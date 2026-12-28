@@ -12,6 +12,7 @@ mod deck;
 mod draw;
 mod keypad;
 mod library;
+mod screen;
 mod writer;
 
 use nih_plug::prelude::*;
@@ -539,13 +540,24 @@ pub struct Editor<P: Params> {
     pub preset: Arc<RwLock<String>>,
     pub surface: Arc<Shared>,
     pub cables: Arc<Board>,
+    /// The scale before a drawer opened, and with it open, if the screen had no room for the first.
+    pub undrawn: Mutex<Option<(f32, f32)>>,
 }
 
 impl<P: Params> Editor<P> {
-    /// Asks for the window's other shape, at the same scale.
+    /// Asks for the window's other shape, at the same scale, or as large as the screen has room for.
     fn turn_drawer(&self, l: &Layout) {
         if let Some(to) = self.panel.shapes().iter().find(|x| x.1 as f32 != l.size.y) {
-            let scale = self.size.size().0 as f32 / l.size.x;
+            let now = self.size.size().0 as f32 / l.size.x;
+            let mut before = self.undrawn.lock().unwrap();
+            let scale = if to.1 as f32 > l.size.y {
+                let fits = screen::fit(now, to.1 as f32, screen::height());
+                *before = (fits < now).then_some((now, fits));
+                fits
+            } else {
+                // a panel that got smaller to make room gets its size back, unless its corner was dragged
+                before.take().filter(|b| (b.1 - now).abs() < 0.005).map_or(now, |b| b.0)
+            };
             self.size.set_requested_size(((to.0 as f32 * scale).round() as u32, (to.1 as f32 * scale).round() as u32));
         }
     }

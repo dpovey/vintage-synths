@@ -567,6 +567,7 @@ impl<I: Instrument> Plugin for Synth<I> {
             preset: self.params.preset.clone(),
             surface: self.shared.clone(),
             cables: self.params.cables.0.clone(),
+            undrawn: Default::default(),
         })
     }
 

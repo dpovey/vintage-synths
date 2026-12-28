@@ -348,7 +348,7 @@ impl Instrument for Table82 {
         let mut sections = vec![
             row(frame("", 24.0, HIGH.0, 60.0, 245.0), HIGH.2, &[(54.0, knob(ix(Ix::basis), "BASIS"))]).place(54.0, LOW.2, knob(ix(Ix::volume), "MASTER\nVOLUME")),
             row(frame("", 0.0, 0.0, 1.0, 1.0), 285.0, &[(888.0, knob(ix(Ix::clock), "SEQU.\nCLOCK"))]),
-            frame("PANEL FUNCTION", 490.0, LOW.0, 85.0, LOW.1),
+            frame("PANEL FUNCTION", 490.0, LOW.0, 84.0, LOW.1),
         ];
         for n in 0..2 {
             let k = |i: Of, label| knob(of(n, i), label);
@@ -358,15 +358,15 @@ impl Instrument for Table82 {
                 row(frame("ADSR-ENVELOPE 1", 274.0, HIGH.0, 208.0, HIGH.1), HIGH.2, &[
                     (302.0, k(Of::attack_1, "ATTACK 1")), (353.0, k(Of::decay_1, "DECAY 1")), (404.0, k(Of::sustain_1, "SUSTAIN 1")), (455.0, k(Of::release_1, "RELEASE 1")),
                 ]),
-                row(frame("MODIFIERS", 490.0, HIGH.0, 236.0, HIGH.1), HIGH.2, &[
+                row(frame("MODIFIERS", 490.0, HIGH.0, 237.0, HIGH.1), HIGH.2, &[
                     (520.0, k(Of::cutoff, "VCF-\nCUTOFF")), (579.0, k(Of::emphasis, "VCF-\nEMPHASIS")), (638.0, k(Of::waves_osc, "WAVES-\nOSC.")), (697.0, k(Of::waves_sub, "WAVES-\nSUB.")),
                 ]),
                 row(frame("AD-ENVELOPE 3", 92.0, LOW.0, 174.0, LOW.1), LOW.2, &[(122.0, k(Of::attack_3, "ATTACK 3")), (179.0, k(Of::decay_3, "DECAY 3")), (236.0, k(Of::env3_amt, "ENV. 3\nATT."))]),
                 row(frame("ADSR-ENVELOPE 2", 274.0, LOW.0, 208.0, LOW.1), LOW.2, &[
                     (302.0, k(Of::attack_2, "ATTACK 2")), (353.0, k(Of::decay_2, "DECAY 2")), (404.0, k(Of::sustain_2, "SUSTAIN 2")), (455.0, k(Of::release_2, "RELEASE 2")),
                 ]),
-                row(frame("MODIFIERS CONTROL", 582.0, LOW.0, 144.0, LOW.1), LOW.2, &[
-                    (606.0, k(Of::env1_vcf, "ENV. 1\n> VCF")), (654.0, k(Of::env2_loud, "ENV. 2\n> LOUDN.")), (702.0, k(Of::env1_waves, "ENV. 1\n> WAVES")),
+                row(frame("MODIFIERS CONTROL", 578.0, LOW.0, 149.0, LOW.1), LOW.2, &[
+                    (604.0, k(Of::env1_vcf, "ENV. 1\n> VCF")), (652.5, k(Of::env2_loud, "ENV. 2\n> LOUDN.")), (701.0, k(Of::env1_waves, "ENV. 1\n> WAVES")),
                 ]),
             ];
             sections.extend(own.map(|s| s.when(ix(Ix::group), &[n as u8])));

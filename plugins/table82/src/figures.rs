@@ -47,7 +47,7 @@ pub fn table(s: &Sketch) {
         let back = i as f32 / (POSITIONS - 1) as f32;
         let (x, y) = (16.0 + 118.0 * back, h - 40.0 - (h - 96.0) * back);
         let wave = wave(table, first + i);
-        (0..2 * HALF).step_by(2).map(|n| (x + (w - 150.0) * n as f32 / (2 * HALF) as f32, y - 19.0 * Waves::sample(wave, n))).collect()
+        (0..2 * HALF).step_by(2).map(|n| (x + (w - 186.0) * n as f32 / (2 * HALF) as f32, y - 19.0 * Waves::sample(wave, n))).collect()
     };
     for i in (0..POSITIONS).rev() { s.line(&line(i), 0.8, if i % 8 == 0 { PRINT.gamma_multiply(0.62) } else { DIM.gamma_multiply(0.8) }) }
     for (at, colour, name) in [(sub, SUB, "SUB"), (Some(main), MAIN, "MAIN")] {

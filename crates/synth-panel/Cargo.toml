@@ -10,3 +10,6 @@ publish.workspace = true
 synth-surface.workspace = true
 nih_plug.workspace = true
 nih_plug_egui.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc = "0.2.7"

@@ -181,6 +181,7 @@ impl<U: Unit> Plugin for Outboard<U> {
             preset: Arc::default(),
             surface: self.shared.clone(),
             cables: Arc::new(synth_surface::cables::Board::new(&[])),
+            undrawn: Default::default(),
         })
     }
 
