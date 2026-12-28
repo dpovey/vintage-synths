@@ -155,7 +155,8 @@ impl eframe::App for App {
                 let (w, h) = p.face.with_panel(Panel::size).unwrap_or(p.face.size());
                 vec2(w as f32, h as f32 + BAR)
             }
-            _ => self.home_size,
+            // the window's title and the menu bar need room too
+            _ => ctx.input(|i| i.viewport().monitor_size).map_or(self.home_size, |m| self.home_size.min(m - vec2(0.0, 90.0)).max(LEAST)),
         };
         // only the first page can be dragged to another size; a panel has a corner of its own for that
         let showing = self.rack.as_ref().is_some_and(|r| r.playing.is_some()) && !self.home;

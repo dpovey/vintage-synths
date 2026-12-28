@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render patches playing their demo phrase, offline, after scripts/check.sh has built the bundles.
 
-  scripts/demo.py OUT_DIR [patches/poly78/songs/*.json ...]     a WAV of each; default: every patch
+  scripts/demo.py OUT_DIR [patches/poly78/songs/*.json ...]     a WAV of each, poly78-warm-pad.wav and so on; default: every patch
   scripts/demo.py --reel [poly78 ...]                           demo/poly78-presets.m4a, all its patches in turn; default: every synth
 
 A reel has the house patches in the order of their file names, then the song patches. Everything in demo/ that is only for listening is AAC in
@@ -20,12 +20,14 @@ def play(f, folder):
     p = json.loads(f.read_text())
     if "demo" not in p:
         return None
-    to = Path(folder, f"{f.stem}.wav")
+    to = Path(folder, f"{f.parts[-3]}-{f.stem}.wav")
     render(f.parts[-3], p, p["demo"], "run", 1.5, "wav", to)
     return to
 
 
 def reel(synth):
+    if not Path("patches", synth).is_dir():
+        raise SystemExit(f"no synth {synth} in patches/")
     with tempfile.TemporaryDirectory() as d, wave.open(f"{d}/reel", "wb") as w:
         w.setparams((2, 2, 48000, 0, "NONE", ""))
         for bank in ("house", "songs"):

@@ -59,7 +59,7 @@ int main(int argc, char **argv) {
   Sleep(2000);
   SIZE a = {0}, b = {0}; RECT c;
 
-  // the first page's cards are 304 wide and 206 high, from 12 and about 60 down
+  // the first page's cards are 200 wide and 184 high, 10 apart, from 18 and about 60 down
   click(app, 160 * k, 160 * k, 160 * k, 160 * k);
   HWND p = panel("the first synth", &a);
   if (p) {
@@ -81,8 +81,8 @@ int main(int argc, char **argv) {
   click(app, 50 * k, 19 * k, 50 * k, 19 * k);
   GetClientRect(app, &c); RECT r = {0};
   if (p) { GetWindowRect(p, &r); MapWindowPoints(NULL, app, (POINT *)&r, 2); }
-  printf("%s the first page again: %ld x %ld, the panel out of sight\n", ok(abs(c.right - (int)(1000 * k)) < 3 && r.right < 0), c.right, c.bottom);
-  click(app, 480 * k, 160 * k, 480 * k, 160 * k);
+  printf("%s the first page again: %ld x %ld, the panel out of sight\n", ok(abs(c.right - (int)(1080 * k)) < 3 && r.right < 0), c.right, c.bottom);
+  click(app, 320 * k, 160 * k, 320 * k, 160 * k);
   panel("the second synth", &a);
   printf("%s the first synth's panel has gone\n", ok(p && !IsWindow(p)));
   fflush(stdout);
