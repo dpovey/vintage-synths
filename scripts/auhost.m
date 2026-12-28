@@ -17,7 +17,7 @@
 //     wav FILE           write everything rendered so far (16-bit stereo)
 //     raw FILE           the same as it came, 32-bit floats without a header
 //     open               open the editor window
-//     shot FILE.png      photograph the editor
+//     shot FILE.png      photograph the editor, without the window's title bar
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
 //     pull X Y DX DY     a drag in any direction; `hold X Y DX DY` leaves the button down and `drop` lets it go
 //     ctl JSON           send a line to the synth's own control socket, as scripts/synth does; prints the answer
@@ -39,6 +39,8 @@ static double tempo = 120, beat; static BOOL playing;
 static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSView *view;
 
 // Says it is visible even behind a locked screen, where the editor would otherwise stop drawing and reading the mouse.
+// a drawer that opens shrinks its panel on a small screen, and the positions given here are those of the full size
+@implementation NSScreen (Large) - (NSRect)visibleFrame { return NSMakeRect(0, 0, 8000, 6000); } @end
 @interface TestWindow : NSWindow @end
 @implementation TestWindow
 - (NSRect)constrainFrameRect:(NSRect)r toScreen:(NSScreen *)s { return r; }
@@ -160,6 +162,9 @@ static void shot(NSString *path) {
   float l[BLOCK], r[BLOCK]; for (int i = 0; i < 20; i++) { block(au, l, r); pump(.02); }
   CGImageRef (*cap)(CGRect, uint32_t, uint32_t, uint32_t) = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
   CGImageRef g = cap(CGRectNull, 1 << 3, (uint32_t)win.windowNumber, 1); if (!g) { fprintf(stderr, "no capture\n"); exit(1); }
+  // without the window's title bar: only the editor, which is at the bottom
+  size_t w = CGImageGetWidth(g), h = view.frame.size.height * win.backingScaleFactor;
+  g = CGImageCreateWithImageInRect(g, CGRectMake(0, CGImageGetHeight(g) - h, w, h));
   [[[[NSBitmapImageRep alloc] initWithCGImage:g] representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:path atomically:YES];
   printf("shot %s %zux%zu\n", path.UTF8String, CGImageGetWidth(g), CGImageGetHeight(g));
 }

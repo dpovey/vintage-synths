@@ -3,26 +3,48 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
-mkdir -p target/check
-P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p mono78 -p twin77 -p digi83 -p bass81 -p table82 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p talk77 -p synth-app)
-cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
-grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 table82 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do
-  if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
-done
-if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
-# everything still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
-if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
-  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,mono78/plugin,twin77/plugin,digi83/plugin,bass81/plugin,table82/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin,talk77/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
-    { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
-  echo "ok   compiles for Windows"
-else echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
+rm -rf target/check/jobs; mkdir -p target/check/jobs
+SECONDS=0
+step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
+P=(plugins/*(/:t))
+# First everything is compiled: the tests, the plug-ins with the app, and a check for Windows, at the same time. cargo takes a turn from this
+# pipe for each job after its first, as from make, so the three never run more than six between them.
+turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 7<>$turns; print -nu 7 +++
+export MAKEFLAGS="-j6 --jobserver-auth=fifo:$PWD/$turns"
+compile_tests() { scripts/tests.py --build; }
+compile_plugins() {
+  cargo build --release -p${^P} --features ${(j:,:)${P/%//plugin}} || return 1
+  for p in $P; do scripts/bundle.sh $p --built || return 1; done
+  scripts/app.sh
+}
+compile_windows() { cargo check --workspace --features ${(j:,:)${P/%//plugin}} --target x86_64-pc-windows-msvc; }
+no_gpl() {
+  for p in $P; do ! cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in $p"; exit 1; }; done
+  ! cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in the app"; exit 1; }
+}
+first=(compile_tests compile_plugins no_gpl)
+# if Rust has that target (rustup target add x86_64-pc-windows-msvc)
+[[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]] && first+=compile_windows || echo "skip Windows: rustup target add x86_64-pc-windows-msvc"
+# runs functions at the same time, and prints what the failed ones said
+together() {
+  local j ids=() bad=0
+  for j in $@; do ( $j ) > target/check/$j.txt 2>&1 & ids+=$!; done
+  for j in $@; do wait ${ids[1]} || { grep -A6 -E '^error|FAIL|panicked' target/check/$j.txt || tail -20 target/check/$j.txt; echo "FAIL $j"; bad=1; }; shift ids; done
+  return $bad
+}
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 table82 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do scripts/bundle.sh $p 2>&1 | tail -1; done
-scripts/app.sh 2>&1 | tail -1
+together $first || exit 1
+unset MAKEFLAGS; exec 7>&-
+step "ok   compiles${${(M)first:#*windows}:+, for Windows too}; no GPL code"
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
-expect() { local want="$1"; shift; local got; got=$(host "$@" | grep ' = ' | tail -1); [[ "$got" == ${~want} ]] && echo "ok   $want" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
+# Most checks are this one: a synth of its own, and a value read from it at the end. A job goes on while they run, sixteen at a time over all jobs.
+expect() {
+  local out=target/check/jobs/$j.$(( ++asked )).txt
+  { read -k 1 -u 6; { asks "$@" || true; } > $out 2>&1; print -nu 6 +; } &
+  answers+=($! $out)
+}
+asks() { local want="$1"; shift; local got; got=$(host "$@" | grep ' = ' | tail -1); [[ "$got" == ${~want} ]] && echo "ok   $want" || echo "FAIL $SUB wanted $want, got $got"; }
 
 pitches() { host open midi 90 39 64 "$@" run .1 | sed -n 's/^run 0.50.*pitch \(.*\)\.. to \(.*\)\.. Hz/\1-\2/p' | tr '\n' ' '; }
 bent() { local want="$1"; shift; local got=$(pitches "$@"); [[ $got == ${~want} ]] && echo "ok   bender: $got" || { echo "FAIL bender: wanted $want, got $got"; exit 1; }; }
@@ -110,12 +132,12 @@ got=$(levels ctlbad '{"cmd":"notes","on":[60]}' run .1 ctl '{"cmd":"notes","on":
 host open click 1079 27 rclick 390 162 shot target/check/list.png
 expect 'Cutoff = 0.3300' open click 1079 27 click 390 225 click 480 60 get Cutoff
 # the command-line tool against a synth running in real time
-target/auhost $DYLIB $SUB live 3 > target/check/live.txt 2>&1 & sleep .7
-s=(scripts/synth --to $!)
+target/auhost $DYLIB $SUB live 5 > target/check/live.txt 2>&1 & local pid=$!
+s=(scripts/synth --to $pid); for i in {1..30}; do $s get cutoff >/dev/null 2>&1 && break; sleep .1; done
 $s patch "warm pad"; $s set cutoff=0.7 track=Full fx_chorus=On fx_chorus_mix=0.3 fx_echo_time='250 ms'; $s play "60+64:.3:.1 67:.2:~ 72:.2"
 rm -f target/check/saved.json; $s save target/check/saved.json; for x in '"cutoff": 0.7' '"fx_chorus": 1.0' '"fx_chorus_mix": 0.3' '"fx_echo_time": 0.25'; do grep -q "$x" target/check/saved.json; done
 [[ $($s get track) == *Full* && $(scripts/synth list) == *'Warm Pad'* ]] || { echo "FAIL scripts/synth"; exit 1; }
-wait $!; [[ $(<target/check/live.txt) != *'peak 0.0000'* ]] && echo "ok   scripts/synth" || { echo "FAIL scripts/synth played nothing"; exit 1; }
+wait $pid; [[ $(<target/check/live.txt) != *'peak 0.0000'* ]] && echo "ok   scripts/synth" || { echo "FAIL scripts/synth played nothing"; exit 1; }
 }
 three() {
 use Mono-70 Mo70
@@ -498,7 +520,7 @@ expect 'Crescendo = 0.5*' open midi BF 06 00 run .1 midi BF 06 40 run .1 click 7
 effects() {
 use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Twin-77:Tw77 Digi-83:Dg83 Bass-81:Ba81 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Mono-78:Mo78 Table-82:Ta82 Twin-77:Tw77 Digi-83:Dg83 Bass-81:Ba81 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
   use ${x%%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX (EQ|Drive|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$') -eq 6 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Drive=1' set 'FX Drive Drive=0.8' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
@@ -509,6 +531,9 @@ use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 972 159 
 use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 1188 171 get 'FX Reverb'
 use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1200 159 get 'FX Reverb'
 use Octa-80 Oc80; expect 'FX Reverb = 1.0000' open click 1255 334 click 1196 157 get 'FX Reverb'
+use Mono-78 Mo78; expect 'FX Reverb = 1.0000' open click 1247 413 click 1215 187 get 'FX Reverb'
+use Table-82 Ta82; expect 'FX Reverb = 1.0000' open click 1380 24 click 1298 201 get 'FX Reverb'
+use Twin-77 Tw77; expect 'FX Reverb = 1.0000' open click 1349 23 click 1296 197 get 'FX Reverb'
 use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1218 155 get 'FX Reverb'
 use Bass-81 Ba81; expect 'FX Reverb = 1.0000' open click 971 92 click 1083 271 get 'FX Reverb'
 use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 962 26 click 1303 200 get 'FX Reverb'
@@ -680,9 +705,18 @@ expect 'Level 1 = 0.7000' open midi BF 05 20 run .1 click 700 20 get 'Level 1'
 expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700 20 click 700 20 get 'Level 1'
 host open $voice $chord run 2.55 shot target/check/talk77.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 table82 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app) ids=()
-for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
-ok=0; for i in $ids; do wait $i || ok=1; done
+units() { scripts/tests.py; }
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 table82 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app units)
+turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
+# at the end of a job, also of one that has failed
+collect() {
+  local r=$? pid out
+  for pid out in $answers; do wait $pid || true; cat $out; grep -q '^ok' $out || r=1; done
+  exit $r
+}
+ids=()
+for j in $jobs; do ( asked=0 answers=(); trap collect EXIT; $j ) > target/check/$j.txt 2>&1 & ids+=$!; done
+failed=(); for j in $jobs; do wait ${ids[1]} || failed+=$j; shift ids; done
 for j in $jobs; do cat target/check/$j.txt; done
-(( ok == 0 )) || exit 1
-echo "all checks passed"
+(( $#failed == 0 )) || { grep FAIL target/check/${^failed}.txt || true; echo "failed: $failed"; exit 1; }
+step "all checks passed"

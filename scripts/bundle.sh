@@ -3,6 +3,7 @@
 #   scripts/bundle.sh mono82             build into target/bundle/<Name>.component (ad-hoc signed)
 #   scripts/bundle.sh mono82 --install   and copy it to ~/Library/Audio/Plug-Ins/Components
 #   scripts/bundle.sh mono82 --uninstall
+#   scripts/bundle.sh mono82 --built    package what check.sh has compiled
 # Installing refuses while Logic Pro or MainStage runs (OK_HOST_OPEN=1 overrides). Every install raises the version's
 # last number, which makes the hosts validate the plug-in again.
 set -euo pipefail
@@ -24,7 +25,7 @@ if [[ "${2:-}" == --uninstall ]]; then
 fi
 
 source scripts/kache.sh
-cargo build --release -j 6 -p "$CRATE" --features plugin
+[[ "${2:-}" == --built ]] || cargo build --release -j 6 -p "$CRATE" --features plugin   # check.sh compiles them all at once
 v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
 maj=${v%%.*}; min=${${v#*.}%%.*}; patch=${v##*.}
 if [[ -f "$DEST/Contents/Info.plist" ]]; then
