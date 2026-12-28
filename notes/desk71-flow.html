@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desk-71: from a pin to the sound</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1280px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:680px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>As in Grid-71</span><span><i style="color:var(--split)"></i>Larger than in Grid-71</span><span><i style="color:var(--unk)"></i>New</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 894 446" role="group" aria-label="Pins come from the panel, a patch or a project and go to the two boards. The boards say which modules run. Each column adds its pins, and the modules run in a fixed order; what comes late goes back to the columns. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=158,H=54,X=[8,188,368,548,728],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, Grid-71, Desk-71, inputs, outputs, decision, check
+const N=[
+["panel", 0, 0, "Panel", "four pages", "split", "One page with a 16 x 16 matrix in its middle.", "The console, a page for each matrix, and one for the sequencer. A matrix page shows every name, searches them, lists the pins that are in and follows the selected module both ways. A lens makes the holes twice as large.", "Mouse, search", "A pin in or out, a control, an event", "The whole matrix stays readable, so the lens is for aiming and not for reading", "photographs at real size; typing and clicking in the offline host"],
+["patch", 0, 1, "Patches", "pins by name", "ok", "A list such as noise > filter_in green, beside the parameters.", "The same, with the events of the sequencer. Both matrices share one list, since a name says which it is on.", "JSON", "Pins, knobs, events", "A pin from one matrix to the other is refused", "each patch's names are tested"],
+["project", 0, 2, "Project", "saved by the host", "ok", "The same text in one field.", "The same. 600 pins and 256 events take 34 kB.", "The host's state", "Pins, knobs, events", "A damaged entry is dropped and the rest kept", "600 pins and 256 events saved and loaded; damaged states"],
+["touch", 0, 3, "Keys, buttons, RUN", "wake the synth", "ok", "Silent until one of them is touched. A load puts it back to sleep unless a key is held.", "The same, and a song that starts with RUN on wakes it as well.", "A player, the song", "Awake or asleep", "No project starts a drone when it opens", "a loaded drone, then a touch"],
+["board", 1, 1, "Two boards", "one byte for each hole", "split", "One board of 16 rows by 16 columns.", "Signals: 47 rows by 54 columns. Voltages: 50 by 59.", "Pins", "Pins of each column", "Not parameters: hosts would list every hole", "random pins; the boards stay apart"],
+["sum", 2, 1, "Columns", "add up their pins", "split", "Each column adds all 16 rows.", "Each column has a short list of its pins and adds only those. White and red pins count 1, green 0.2.", "Volts of the rows", "Volts for each input", "The specification says the control inputs add up", "sums, colours and the 30 ms fade"],
+["runs", 2, 0, "What runs", "only what can be heard", "unk", "Everything always runs.", "Worked out backwards from the channels, the sequencer and the displays each time a pin moves. A module that leads to none of them stands still.", "Pins", "A list of modules", "Cost follows the pins: 0.6 % of a core with none, 5.5 % with every module in use", "the list for known patches; CPU"],
+["control", 3, 0, "What moves others", "once a sample", "split", "A trapezoid that repeats, and a slow oscillator.", "Two keyboards, two joysticks, random voltages, two followers, pitch to voltage, three slew limiters, oscillators 10 to 12, three envelopes with four times.", "Volts, keys", "Volts", "They run first, so what they move isn't late", "times, ranges and volts of the specification"],
+["sources", 3, 1, "Oscillators, noise", "twice a sample", "split", "Two oscillators with a shape knob each, and noise with a colour.", "Nine oscillators that another can start again, and two noises.", "Volts for pitch, a wave for sync", "Volts", "0.5 V an octave everywhere, so a white pin from a keyboard is in tune", "tuning, sync, what folds back"],
+["shape", 3, 2, "Filters, bank, ring", "twice a sample", "split", "A diode ladder that whistles by itself; a ring modulator.", "Four low-pass ladders, four high-pass filters that sing as well, a bank of eight octave bands, three ring modulators.", "Volts for sound and frequency", "Volts", "Filters move an octave in 2 ms at the fastest, as specified", "slopes, singing in tune, inputs 60 dB down"],
+["out", 3, 3, "Reverbs, channels", "last", "split", "Two springs with a voltage for the mix; two channels.", "Two reverbs; eight channels with a tone, a pan, a level and an off switch.", "Volts", "Volts, and the sound", "One stereo output for the original's four. The channels are rows as well", "6 dB for 0.5 V; the tail"],
+["late", 2, 3, "One step late", "10.4 µs", "ok", "A column fed by a module that runs later gets the value of the step before.", "The same. A loop at 1 kHz is 7 cents sharp.", "Volts of the last step", "Volts", "No equations across modules, and no sorting", "the same loop at 8 times the rate"],
+["limits", 2, 4, "Limits", "5 V on most rows", "ok", "Rows stop at 5 V, columns at 15 V. What isn't a number becomes 0.", "The same.", "Volts", "Volts that can't run away", "A loop may howl but has a ceiling", "random pins with extreme knobs"],
+["seq", 1, 4, "Sequencer", "256 events", "split", "One voice, 256 notes, in your own time.", "Three layers of two voltages and a key, and a fourth of keys. It records through pins, runs both ways, follows its own clock, another module or the song, and its events are drawn and moved on their own page.", "Keys and volts through pins, a clock", "Volts and keys", "With the song's clock its place comes from the song's position, so jumps and loops stay right", "recording, editing, both directions, the song's jumps"],
+["show", 4, 2, "Displays", "scope, meters, counter", "unk", "One meter.", "An oscilloscope with its own pins, a frequency meter, eight channel meters and the sequencer's place.", "Volts", "A picture", "They get their signal from pins, as on the original", "what they show against what was played"]
+];
+const E=[["panel", "board"], ["patch", "board"], ["project", "board"], ["board", "sum"], ["board", "runs"], ["sum", "control"], ["sum", "sources"], ["sum", "shape"], ["sum", "out"], ["out", "limits"], ["limits", "late", 1], ["late", "sum", 1], ["touch", "seq"], ["seq", "sum"], ["shape", "show"]];
+const T={ok:"As in Grid-71",split:"Larger than in Grid-71",unk:"New"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b,back])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:back?"e maybe":"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("Grid-71 today",n[6],"Desk-71",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("board");
+</script>
+</body>
+</html>

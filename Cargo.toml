@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["app", "crates/synth-dsp", "crates/synth-panel", "crates/synth-parts", "crates/synth-plugin", "crates/synth-surface", "plugins/bass81", "plugins/chorus82", "plugins/digi83", "plugins/drum80", "plugins/duo78", "plugins/ensemble74", "plugins/graft26", "plugins/grid71", "plugins/hybrid87", "plugins/mono70", "plugins/mono78", "plugins/mono82", "plugins/octa80", "plugins/phase74", "plugins/poly78", "plugins/poly82", "plugins/quad78", "plugins/string74", "plugins/table82", "plugins/talk77", "plugins/tape70", "plugins/twin77"]
+members = ["app", "crates/synth-dsp", "crates/synth-panel", "crates/synth-parts", "crates/synth-plugin", "crates/synth-surface", "plugins/bass81", "plugins/chorus82", "plugins/desk71", "plugins/digi83", "plugins/drum80", "plugins/duo78", "plugins/ensemble74", "plugins/graft26", "plugins/grid71", "plugins/hybrid87", "plugins/mono70", "plugins/mono78", "plugins/mono82", "plugins/octa80", "plugins/phase74", "plugins/poly78", "plugins/poly82", "plugins/quad78", "plugins/string74", "plugins/table82", "plugins/talk77", "plugins/tape70", "plugins/twin77"]
 exclude = ["vendor"]
 
 [workspace.package]
@@ -18,7 +18,7 @@ synth-surface = { path = "crates/synth-surface" }
 # default-features off: the default `vst3` feature pulls in GPL bindings, which an MIT release cannot ship.
 nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", default-features = false }
 nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
-clap-wrapper = { version = "0.18.0", default-features = false, features = ["auv2", "vst3", "parallel"] }
+clap-wrapper = { version = "0.18.0", default-features = false, features = ["auv2", "parallel"] }
 
 [profile.release]
 lto = "thin"
@@ -28,6 +28,8 @@ strip = "symbols"
 [profile.dev.package.synth-dsp]
 opt-level = 3
 [profile.dev.package.bass81]
+opt-level = 3
+[profile.dev.package.desk71]
 opt-level = 3
 [profile.dev.package.drum80]
 opt-level = 3

@@ -38,7 +38,7 @@ Optional: `cargo install kache --locked`. `check.sh` and `bundle.sh` then compil
 [kache](https://github.com/kunobi-ninja/kache), so a second worktree reuses the first one's compiled crates.
 `NO_KACHE=1` turns it off. For direct `cargo` commands, `source scripts/kache.sh` first.
 
-Installers for Mac and Windows: [making a release](notes/releasing.md), and [why they are made this way](notes/packaging.md).
+Installers for Mac and Windows are not built yet: [the investigation and plan](notes/packaging.md).
 
 ## Layers
 
@@ -87,5 +87,5 @@ Copy the crate of a similar one, set its names and an unused four-letter `SUBTYP
 
 ## Licences
 
-- nih-plug's `vst3` feature stays off: it brings in GPL code. VST3 comes from clap-wrapper, with Steinberg's SDK, which is MIT. `scripts/check.sh` fails if any GPL crate is linked.
+- nih-plug's `vst3` feature stays off: it brings in GPL code. `scripts/check.sh` fails if any GPL crate is linked.
 - GPL synths are references to run and measure, never sources to copy. Their renders go in `reference/` (not in git).

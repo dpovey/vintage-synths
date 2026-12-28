@@ -65,7 +65,10 @@ An instrument with `MATRIX` has the same `Jack` list and saved text, but its boa
 input takes several outputs. Each is a pin with a colour, which the engine may read as a strength: `"osc1 > filter green"`; white is
 the usual one and isn't written. The engine gets the board itself (`Engine::pins`). `Board::version` tells it that a pin has moved, and
 `Board::loads` that a patch or project put them all in, so a load can't be mistaken for a player's hand. The number of jacks has
-no fixed limit there. Grid-71 is that instrument: [its note](matrix.md) covers strengths, sums and loops in volts.
+no fixed limit there. [Grid-71's note](matrix.md) covers strengths, sums and loops in volts.
+
+A jack also says which of two matrices it is on (`Jack.board`; `out2` and `input2` make those of the second). They share one board and one list in
+files, and a pin from one to the other is refused. [Desk-71](desk71.md) uses both.
 
 ## What Graft-26 does differently
 

@@ -17,14 +17,14 @@ Strength: measured | estimate | unverified | negative.
 
 ## Packaging
 
-F-345 to F-349 cover all 22 plug-ins. F-76, F-77 and F-80 to F-84 come from trials with the first five synths; F-97, F-132 and F-133 cover the first nine synths
-and three effects.
+Evidence for F-76, F-77 and F-80 to F-84 is `notes/packaging.md`; the proofs are on the branch `proof/packaging`. They cover the first five
+synths. F-97, F-132 and F-133 cover the nine synths and three effects there were on 29 Dec, and none covers the plug-ins built since (F-251).
 
 - **F-76** (2026-12-28, measured) VST3 through clap-wrapper 0.18.0 needs no GPL code: Steinberg's SDK in it is MIT. All five
   synths pass Steinberg's validator (47 of 47) and pluginval at level 10 on a Mac. Affects: the rule in CONTRIBUTING.md that
   nih-plug's `vst3` feature stays off, which still holds.
 - **F-77** (2026-12-28, measured) All five synths build for Windows x64 after two one-line fixes and with live control off,
-  all on main.
+  all on main; VST3 itself is only on the branch.
   Under Wine they load, play a note and draw their panels. Not run on Windows, nor built with Microsoft's compiler; our Rust
   code alone passes `cargo check` for it.
 - **F-132** (2026-12-29, measured) Without OpenGL 3.2 on Windows a panel no longer ends the host. All nine synths and three effects say in the
@@ -42,17 +42,8 @@ and three effects.
   2^63 bytes. Unreadable data is refused and the synth stays as it is, which in a newly opened project means its defaults. A second fault, found on the way: a
   value such as 1e300 loaded, was saved again as something unreadable, and so lost the project. Values are now brought into range.
   Evidence: `app/src/clap/tests.rs`, `state` in `scripts/auhost.m`.
-- **F-345** (2026-12-29, measured) From the Mac installer, version 0.1.0, unsigned, all 22 plug-ins pass Steinberg's validator, pluginval at level 10 with panels, clap-validator and `scripts/formats.cpp`,
-  on Apple silicon and as Intel under Rosetta, and all 24 Audio Units pass auval. The installer was taken apart, not installed. Evidence: `scripts/release/check-mac.sh`. Affects: release.
-- **F-346** (2026-12-29, measured) Building VST3 and CLAP into the plug-ins changes nothing for the Audio Units: the same IDs, and the same samples in all 397 renders of every patch,
-  from the universal release files too. A plug-in's VST3 and CLAP also play the same samples as each other. Evidence: `scripts/same_sound.py`, `scripts/formats.cpp`.
-- **F-347** (2026-12-29, measured) The app opens every panel under the hardened runtime, signed ad hoc and without any exception to it, on Apple silicon and under Rosetta. Not tried with a Developer ID.
-  Evidence: `scripts/release/check-mac.sh`. Affects: notarising.
-- **F-348** (2026-12-29, measured) Talk-77 gave NaN at sample rates below about 1.7 kHz: its tone step was matched above half the sample rate. No host uses such a rate; clap-validator does. Fixed, with no
-  change to its patches' sound at 48 kHz. Evidence: `rates_and_rubbish_do_no_harm`, `crates/synth-dsp/src/vocoder/bands.rs`.
-- **F-349** (2026-12-29, measured) The Windows installer, built on a Mac without Microsoft's compiler, installs and uninstalls all 22 plug-ins and the app under Wine, for one user and for everyone. All pass clap-validator and
-  `scripts/formats.cpp`, and say so in the panel's place without OpenGL 3.2. In 3 of about 130 runs `scripts/winhost.c` died while a panel opened, with a different plug-in each time; 94 further runs did not show it, and the
-  cause is unknown. Evidence: `scripts/release/check-windows.sh`. Affects: release.
+- **F-251** (2026-12-29, unverified) Whether Octa-80, Twin-77, Bass-81, Mono-78, Table-82, Grid-71, Tape-70 and Talk-77 pass clap-validator, or open on Windows
+  without OpenGL 3.2, has not been recorded: F-97, F-132 and F-133 came before them. They share the same wrapper code. Affects: `notes/packaging.md`, release.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
   gives the same CLAP results under Rosetta. No Intel Mac, and no macOS before 27.2, was tried.
 - **F-81** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
@@ -799,6 +790,48 @@ Sources:
   as installed from main). In Graft-26 its oscillator and filter are in tune, at the others' level, and change without a click. Evidence: `scripts/same_sound.py`, `plugins/graft26/src/voice/tests.rs`.
 - **F-237** (2026-12-29, measured) Grid-71 passes `auval -v aumu Gd71 Dpvy`. It has not been opened in Logic or MainStage, nor played from a keyboard. Evidence: `auval`.
 
+### Desk-71 (based on the EMS Synthi 100)
+
+Sources:
+
+- *Specification*: EMS, Synthi 100 brochure and specification, 1971 ([scan](https://whitefiles.org/rwz/zxe/1971_synthi_100.pdf)); also in the
+  [heritage nomination of the University of Melbourne's](https://portal.engineersaustralia.org.au/system/files/engineering-heritage-australia/nomination-title/Synthi%20100.Nomination.V7.27%20May%202016_0.pdf).
+- *Manual*: the operating manual and the patch sheet of a restored unit, by Matthew Jefferies ([Pete Townshend Synth Collection](https://www.petetownshendsynthcollection.co.uk/ems-synthi/)).
+- *Product list*: [EMS](https://emssynthesisers.co.uk/emsprods.html). *Hinton*, *Stinchcombe* and the Synthi A's *Handbook*: as for Grid-71.
+
+- **F-345** (2026-12-29, unverified, sourced) The Specification and the Manual are complete for what each module does, its ranges, levels and connections, and not for its circuit. The [schematics scan](https://elektrotanya.com/ems_synthi_100_sch.pdf/download.html)
+  (63 pages) and that of the Sequencer 256 are behind a check for people only and were not read. For each module:
+
+  | Module | Sourced | Ours, from the nearest known circuit |
+  |---|---|---|
+  | 12 oscillators | ranges, waves, 0.5 V an octave, sync, linearity (Specification); dials (Manual) | the waves' exact shape off centre |
+  | 2 noises, random voltages | flat within 3 dB from 100 Hz to 10 kHz, low- and high-pass; ±2.5 V, 10 ms to 10 s, variance to 1000:1 | the tone's corner; how the times are spread |
+  | 4 low-pass filters | 5 Hz to 20 kHz, 12 dB for the first octave and then 18 dB, Q of 20, 2 ms an octave | the Synthi A's diode ladder with four stages alike (Stinchcombe) |
+  | 4 high-pass filters | "similar but complementary" | all of the circuit; that they sing |
+  | Octave bank | eight bands from 62.5 Hz to 8 kHz | their width |
+  | 3 envelopes | four times of 2 ms to 20 s, two trapezoids a quarter of a cycle apart, 60 dB in even decibels, four modes | nothing that is known to matter |
+  | 3 ring modulators | 1.5 V peak to peak, inputs 60 dB down | the curve at overload |
+  | 2 reverberations | springs of 35 and 40 ms, 2.4 s, mix by ±2 V | chirp and colour, as in Grid-71; the second pair's slightly longer times |
+  | 3 slew limiters, 2 followers, pitch to voltage | 1 ms to 10 s; up to 1 V for 6 dB; a sound's pitch as volts | how they get there |
+  | 8 output channels | 0.5 V for 6 dB, tone, pan, off switch | the curve at overload |
+  | 2 joysticks, 2 keyboards | ±2 V; five octaves, 4 to 40 notes an octave, velocity, a key's voltage, highest key wins | how one MIDI keyboard is shared between them |
+  | Sequencer | 256 events, three layers of two 6-bit voltages and a key, a fourth of keys, both directions, 0.1 to 200 Hz or an outside clock, editing (Specification, Manual, Product list) | the song's clock |
+  | Matrices | the names and numbers of all rows and columns (Manual); pins of 10 k (Hinton, search result only) | the green pin's fifth |
+
+  Evidence: `plugins/desk71/src/places.rs`, `plugins/desk71/src/voice.rs`. Affects: any claim that it sounds like a Synthi 100.
+- **F-346** (2026-12-29, unverified, sourced) The Synthi 100 has two envelope followers and three slew limiters, not one of each as EMS's product list suggests, and also a random voltage generator, two joysticks, eight output channels, an
+  oscilloscope and a frequency meter (Specification, Manual).
+- **F-347** (2026-12-29, measured) The figures of F-345 hold in the engine: ranges and dials, volts, the envelope's times and 60 dB, 0.5 V for 6 dB, ring modulator inputs 60 dB down, bands, springs. The low-pass filters sing within 32 cents of their dial from 100 Hz to
+  2 kHz and are 56 cents sharp at 6 kHz. Evidence: `plugins/desk71/src/voice/tests.rs`, `plugins/desk71/src/settings.rs`.
+- **F-348** (2026-12-29, measured) One late step puts a loop through a filter and a ring modulator 7, 7 and 10 cents sharp at 0.3, 0.9 and 2.7 kHz, against the same patch at eight times the rate. Random pins with extreme knobs stay finite and within their limits.
+  Evidence: `plugins/desk71/src/voice/tests.rs`.
+- **F-349** (2026-12-29, measured) Desk-71's engine takes 0.6 % of one core of an M5 Pro at 48 kHz without pins, 2.1 % with the ten it starts with, 5.5 % with a pin in every column, so that all modules run, and 16 % with all 5,488.
+  Targets: 3 %, 6 % and 15 %; only the last is missed. Evidence: `cargo test --release -p desk71 cost -- --ignored --nocapture`.
+- **F-350** (2026-12-29, measured) What folds back in Desk-71 is 73 dB below a ramp or a square at 523 Hz, 63 dB at 2.1 kHz and 60 dB at 4.2 kHz; 65, 59 and 58 dB for one that another starts again; at least 94 dB for a triangle.
+  Evidence: `cargo test --release -p desk71 folds -- --ignored --nocapture`.
+- **F-351** (2026-12-29, measured) 600 pins and 256 events come back unchanged from a host's saved project of 34 kB. Letters typed quickly into the search all arrive; at first every other one went to the host, because egui takes the focus from an item it doesn't draw.
+  Evidence: `scripts/auhost.m` (`save`, `load`, `type`).
+
 ### String-74 (based on the ARP Solina String Ensemble)
 
 Sources:
@@ -1092,9 +1125,6 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-296** (2026-12-29, negative) No recording of a CS-80 was found that can be had without an account, so Twin-77 stays uncompared. A Freesound member offers its raw waves and presets, key by key; that set could settle
   the waves, and perhaps the filters and VOICE SPREAD. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a CS-80.
   Superseded by F-338 to F-341 (2026-12-29): that set was downloaded with an account and measured.
-- **F-251** (2026-12-29, unverified) Whether Octa-80, Twin-77, Bass-81, Mono-78, Table-82, Grid-71, Tape-70 and Talk-77 pass clap-validator, or open on Windows
-  without OpenGL 3.2, has not been recorded: F-97, F-132 and F-133 came before them. They share the same wrapper code. Affects: `notes/packaging.md`, release.
-  Superseded by F-345 and F-349 (2026-12-29): checked for all of them.
 - **F-288** (2026-12-29, estimate) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
   The envelope adds up to about 10 V to that and falls in 90 ms to 1.09 s. The schematic's parts make the shortest 68 ms, but the service notes' 200 ms, to a tenth, are 87, and on a recorded TB-303 an accent's loudness falls as with 100 to 120 ms (0.25 off with 68, 0.10 with 120, where a plain note is 1).
   90 lies between. ENV MOD never closes: at its lowest a sixth is left, and turning it up also lowers the

@@ -1,11 +1,11 @@
-# Grid-71's pin matrix, and the way to a Synthi 100
+# Grid-71's pin matrix
 
-For whoever changes the matrix or builds the larger synth. [Interactive diagram](matrix-flow.html): each part in Grid-71 today beside what a Synthi 100 needs
+For whoever changes the matrix. [Interactive diagram](matrix-flow.html): each part in Grid-71 beside what a Synthi 100 was expected to need before Desk-71 was built
 (download it and open it in a browser). How to play Grid-71 is in [its manual](../plugins/grid71/README.md).
 
 ## Decision
 
-Build the synth of the Synthi A's size first, with a matrix that any size can use. Grid-71 is that stage. The full Synthi 100 is stage 2, not started; its size is XL.
+Build the synth of the Synthi A's size first, with a matrix that any size can use. Grid-71 is that stage, and [Desk-71](desk71.md) the second.
 
 | Option | For | Against | Verdict |
 |---|---|---|---|
@@ -56,24 +56,12 @@ at once drive the channels to their limit and hold them there. The output has no
 Most drones need no key: a pin from an oscillator to a channel is enough. Nothing sounds until a key, ATTACK or PLAY is touched, and loading a patch or project puts the synth back to that unless a key is
 held. A host sets switches while it loads, so for half a second after a load a switch that moves doesn't count as a touch.
 
-## What stage 2 would add
+## The Synthi 100
 
-The Synthi 100 has two 60 x 60 matrices, one for sound and one for control, and between them 12 oscillators, 2 noises, 4 low-pass and 4 high-pass filters, 3 ring modulators, 3 trapezoid
-envelopes, 2 reverbs, an octave filter bank, a slew limiter, an envelope follower and a pitch-to-voltage converter, with a 256-event sequencer
-([EMS's product list](https://emssynthesisers.co.uk/emsprods.html)).
+Stage 2 is [Desk-71](desk71.md): the same board, pins, volts and loops, with two matrices, all modules and the 256-event sequencer.
 
-| Part | From Grid-71 | New |
-|---|---|---|
-| Matrices | the board takes any number of rows and columns; pins, colours, saving and scripts | a second board; a panel that shows 7,200 holes, with a lens or a view of one part; pins of one strength (10 k) |
-| Engine | the fixed order and the limits | adding up only the pins that are in, or 7,200 sums a step cost about 28 times Grid-71's; several modules of a kind |
-| Oscillators, filters, envelopes, ring modulators, springs | the blocks in `synth-dsp` | the ranges of the 100's own modules, its high-pass filter, slew limiter and envelope follower |
-| Sequencer | the recorder, which plays one key at a time | three layers of two voltages and a key, a fourth of keys only, editing, playing backwards, an external clock |
-| Octave filter bank | the band filters of `synth-dsp` | the bank |
-
-**Patches stay valid** if stage 2 follows three rules. It is a synth of its own, so Grid-71's parameters and jacks don't change. Shared blocks keep their sound, checked with `scripts/same_sound.py`. Jacks are saved by name and new ones go
+**Patches stay valid** by three rules. Desk-71 is a synth of its own, so Grid-71's parameters and jacks don't change. Shared blocks keep their sound, checked with `scripts/same_sound.py`. Jacks are saved by name and new ones go
 at the end of a board's rows or columns.
-
-**Open before it starts:** whether its schematics scan is complete (listed, not checked), and whether anyone wants to play 7,200 holes on a screen. Trying Grid-71 first answers the second.
 
 ## In Graft-26
 

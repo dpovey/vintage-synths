@@ -15,7 +15,7 @@ Made by the author on 29 Dec 2026.
 | 1 | Publish with panels that look like the originals? | Yes, while it is free. Ask a lawyer before anything is sold | The likely trouble is a maker's request to change or remove a panel; Roland is the likeliest |
 | 2 | Keep the settings that come from printed sheets and one other person's patch? | Yes | They are published as they are |
 | 3 | Leave the history as it is? | Yes: nothing in it had to go, so size was the only reason to rewrite | A full clone is about 300 MB. A rewrite now would also break other people's clones |
-| 4 | Delete the merged branches on GitHub? | Yes, all 15 | `proof/packaging` stayed because the installers needed it. What they needed is now on `main` |
+| 4 | Delete the merged branches on GitHub? | Yes, all 15. `proof/packaging` stays: it is not merged, and the installers need it | |
 | 5 | Turn on GitHub's private vulnerability reporting? | Yes | [SECURITY.md](../SECURITY.md) points to it |
 | 6 | Where do recordings of the originals and other people's DX7 banks go? | In a private repository, never in this one | [Their sources](recordings.md#sources) are public, so anyone can fetch them |
 | 7 | May the address on the commits be public? | Yes | |
@@ -70,7 +70,7 @@ A rewrite saves about half. It gives nearly every commit a new number, so every 
 | Secrets | none | gitleaks over all branches, and a search of every version of every file for keys, addresses and home folders |
 | Names of people | the author, authors of the vendored code, and musicians and engineers quoted from published interviews | the same search, and reading the documents and commit messages |
 | Pictures and sound files | nothing private in their metadata | every version read. `demo/app.png` named two connected instruments, both ordinary products; the new one names none, the old one stays in the history |
-| Vendored code | MIT, ISC, Apache 2.0, and one header in the public domain. Since then also Steinberg's VST3 SDK (MIT) | licence files; `scripts/check.sh` fails on linked GPL code |
+| Vendored code | MIT, ISC, Apache 2.0, and one header in the public domain. On `proof/packaging`, also Steinberg's SDK (MIT) | licence files; `scripts/check.sh` fails on linked GPL code |
 | Copied code | none found | the history, for GPL notices; the comments and findings, for where each method comes from. A search can't prove that nobody ever copied a line |
 | Fonts | all under the Open Font Licence, each with its text | `crates/synth-panel/fonts` |
 | The voice in `demo/talk77-voice.wav` | may be published: H. G. Wells, The Time Machine, read by Cliff Stone for LibriVox | [the recording's page](https://archive.org/details/thetimemachineversion_7_2105_librivox) marks it as public domain |
