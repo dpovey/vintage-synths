@@ -2,6 +2,7 @@
 # Everything that can be checked without Logic, a keyboard or ears. Opens a test window for a few seconds; no sound.
 set -euo pipefail
 cd "${0:A:h}/.."
+source scripts/kache.sh
 mkdir -p target/check
 P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }

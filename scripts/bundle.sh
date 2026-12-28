@@ -17,6 +17,7 @@ if [[ "${2:-}" == --uninstall ]]; then
   rm -rf "$DEST"; refresh; echo "removed $DEST"; exit 0
 fi
 
+source scripts/kache.sh
 cargo build --release -j 6 -p "$CRATE" --features plugin
 v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
 maj=${v%%.*}; min=${${v#*.}%%.*}; patch=${v##*.}

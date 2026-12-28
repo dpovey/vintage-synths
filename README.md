@@ -48,6 +48,10 @@ scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
 ```
 
+Optional: `cargo install kache --locked`. `check.sh` and `bundle.sh` then compile through
+[kache](https://github.com/kunobi-ninja/kache), so a second worktree reuses the first one's compiled crates.
+`NO_KACHE=1` turns it off. For direct `cargo` commands, `source scripts/kache.sh` first.
+
 In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
 
 ## Controllers
