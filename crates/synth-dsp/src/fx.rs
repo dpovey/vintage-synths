@@ -12,10 +12,16 @@ pub mod chorus;
 pub mod echo;
 pub mod eq;
 pub mod reverb;
+pub mod sweeps;
 
 /// The effects there are, in the order a synth runs them. Tone first, so that it shapes the synth and not the room; the chorus
 /// thickens the sound before it is repeated; the reverb is last, so that the echoes are in the room too.
 pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO];
+
+/// All of them: the chain's, and those that are only plug-ins of their own.
+pub fn every() -> impl Iterator<Item = &'static Info> {
+    ALL.iter().copied().chain([&sweeps::INFO])
+}
 
 pub struct Info {
     /// Lower-case, for parameter ids.
@@ -43,6 +49,8 @@ pub enum Unit {
     Hertz,
     Seconds,
     Decibels,
+    /// Whole numbers, each a setting of its own.
+    Step,
 }
 
 /// `values` below are the knobs', in the order of `Info::knobs`.
@@ -87,6 +95,8 @@ pub struct Slot {
     running: bool,
     /// Fading out to forget its sound, though it is on.
     cut: bool,
+    /// Nothing went through since it was made or cleared: if it is on, it starts at its full mix instead of fading in.
+    fresh: bool,
 }
 
 impl Slot {
@@ -94,14 +104,19 @@ impl Slot {
         assert!(info.knobs.len() <= MAX_KNOBS);
         Self {
             effect: (info.make)(sample_rate), knobs: info.knobs.len(), values: [0.0; MAX_KNOBS], now: [1.0, 0.0], feed: 0.0,
-            k: 1.0 - (-1.0 / (0.01 * sample_rate)).exp(), sr: sample_rate, quiet: 0, running: false, cut: false,
+            k: 1.0 - (-1.0 / (0.01 * sample_rate)).exp(), sr: sample_rate, quiet: 0, running: false, cut: false, fresh: true,
         }
     }
     /// There is or may be something to hear after its input has ended.
     pub fn sounding(&self) -> bool {
         self.running
     }
+    /// Forgets all sound, for a new start: the next sound has the effect from its first sample.
     pub fn clear(&mut self) {
+        self.stop();
+        self.fresh = true;
+    }
+    fn stop(&mut self) {
         self.effect.clear();
         (self.now, self.feed, self.quiet, self.running, self.cut) = ([1.0, 0.0], 0.0, 0, false, false);
     }
@@ -122,9 +137,10 @@ impl Slot {
         let on = on && !self.cut;
         let values = &self.values[..self.knobs];
         let goal = if on { self.effect.levels(values) } else { [1.0, 0.0] };
+        if std::mem::take(&mut self.fresh) && on { (self.now, self.feed) = (goal, 1.0) }
         if !on && self.now[1] == 0.0 && self.now[0] == 1.0 {
             // it may have been on, with a mix of 0
-            if self.running { self.clear() }
+            if self.running { self.stop() }
             return;
         }
         let peak = |l: &[f32], r: &[f32]| l.iter().chain(r).fold(0.0f32, |m, x| m.max(x.abs()));
@@ -134,7 +150,7 @@ impl Slot {
             // resting: nothing to fade either
             self.now = goal;
             self.running = false;
-            if !on { self.clear() }
+            if !on { self.stop() }
             return;
         }
         self.running = true;
@@ -156,7 +172,7 @@ impl Slot {
         for (now, goal) in self.now.iter_mut().zip(goal) {
             if (*now - goal).abs() < 1e-4 { *now = goal }
         }
-        if !on && self.now == goal { self.clear() }
+        if !on && self.now == goal { self.stop() }
     }
 }
 

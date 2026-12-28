@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Build a synth and package it as an Audio Unit.
+# Build a synth or an effect and package it as an Audio Unit.
 #   scripts/bundle.sh mono82             build into target/bundle/<Name>.component (ad-hoc signed)
 #   scripts/bundle.sh mono82 --install   and copy it to ~/Library/Audio/Plug-Ins/Components
 #   scripts/bundle.sh mono82 --uninstall
@@ -8,6 +8,7 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 source "plugins/$1/bundle.env"
+if [[ "${KIND:-synth}" == effect ]]; then TYPE=aufx WHAT=effect TAG=Effects; else TYPE=aumu WHAT=synthesizer TAG=Synthesizer; fi
 DEST="$HOME/Library/Audio/Plug-Ins/Components/$NAME.component"
 host_open() { [[ "${OK_HOST_OPEN:-}" != 1 ]] && { pgrep -x "Logic Pro" || pgrep -x MainStage; } >/dev/null; }
 refresh() { killall -9 AudioComponentRegistrar 2>/dev/null || true; }
@@ -30,7 +31,7 @@ fi
 B="target/bundle/$NAME.component"
 rm -rf "$B"; mkdir -p "$B/Contents/MacOS"
 cp "target/release/lib$CRATE.dylib" "$B/Contents/MacOS/$NAME"
-sed -e "s/@NAME@/$NAME/g; s/@CRATE@/$CRATE/g; s/@SUBTYPE@/$SUBTYPE/g; s/@VERSION@/$maj.$min.$patch/g" \
+sed -e "s/@NAME@/$NAME/g; s/@CRATE@/$CRATE/g; s/@SUBTYPE@/$SUBTYPE/g; s/@TYPE@/$TYPE/g; s/@WHAT@/$WHAT/g; s/@TAG@/$TAG/g; s/@VERSION@/$maj.$min.$patch/g" \
     -e "s/@AU_VERSION@/$(( maj << 16 | min << 8 | patch ))/g" scripts/Info.plist.in > "$B/Contents/Info.plist"
 printf 'BNDL????' > "$B/Contents/PkgInfo"
 plutil -lint "$B/Contents/Info.plist" >/dev/null

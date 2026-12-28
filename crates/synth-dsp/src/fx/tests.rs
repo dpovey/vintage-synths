@@ -39,7 +39,7 @@ fn sum(o: &[Vec<f32>; 2]) -> Vec<f32> {
 #[test]
 fn off_is_the_input_to_the_bit_before_and_after_being_on() {
     let x = &sounds(0.5)[0];
-    for info in ALL {
+    for info in every() {
         let (mut s, v) = (Slot::new(info, SR), set(info, &[]));
         let same = |o: [Vec<f32>; 2]| assert!(o[0] == *x && o[1] == *x && !s.sounding(), "{}", info.name);
         same(run(&mut Slot::new(info, SR), false, &v, x));
@@ -53,7 +53,7 @@ fn off_is_the_input_to_the_bit_before_and_after_being_on() {
 #[test]
 fn switched_off_at_a_mix_of_0_it_forgets_its_sound() {
     let x = &sounds(0.5)[0];
-    for info in [&chorus::INFO, &echo::INFO, &reverb::INFO] {
+    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO] {
         let (mut s, dry) = (Slot::new(info, SR), set(info, &[("mix", 0.0)]));
         run(&mut s, true, &set(info, &[]), x);
         run(&mut s, true, &dry, x);
@@ -91,7 +91,7 @@ fn a_mix_of_40_percent_is_40_parts_to_60() {
 
 #[test]
 fn switching_one_on_keeps_the_loudness_and_mono_keeps_the_sound() {
-    for info in [&chorus::INFO, &echo::INFO, &reverb::INFO] {
+    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO] {
         for (which, x) in sounds(12.0).iter().enumerate() {
             for mix in [0.15, 0.25, 0.4, 0.5] {
                 let o = run(&mut Slot::new(info, SR), true, &set(info, &[("mix", mix)]), x);
@@ -128,7 +128,7 @@ fn corner(x: &[f32]) -> f32 {
 #[test]
 fn switching_and_jumping_knobs_does_not_click() {
     let full = sine(100.0, 0.29);
-    for info in ALL {
+    for info in every() {
         // the EQ can add 18 dB: a sine that this brings to full scale
         let level = if info.id == "eq" { 0.125 } else { 1.0 };
         let x: Vec<f32> = full.iter().map(|x| x * level).collect();
@@ -155,6 +155,7 @@ fn tails_ring_out_and_then_it_rests_at_any_sample_rate() {
     for sr in [44100.0, 48000.0, 96000.0, 192000.0] {
         for (info, knobs, at_least, at_most) in [
             (&chorus::INFO, &[][..], 0.0, 0.3),
+            (&sweeps::INFO, &[][..], 0.0, 0.3),
             (&echo::INFO, &[("time", 1.2), ("repeats", 0.0)][..], 1.2, 2.8),
             (&echo::INFO, &[("time", 0.3), ("repeats", 0.6)][..], 3.0, 12.0),
             (&reverb::INFO, &[("decay", 1.0)][..], 1.0, 3.5),
@@ -232,4 +233,50 @@ fn chorus_makes_a_mono_sound_wide() {
     let dot = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>();
     let alike = dot(&l, &r) / (dot(&l, &l) * dot(&r, &r)).sqrt();
     assert!(alike < 0.8, "{alike}");
+}
+
+/// At its default mix it is the synths' built-in chorus, only held to the loudness of the dry sound.
+#[test]
+fn the_classic_sweeps_are_the_built_in_chorus() {
+    let x = &sounds(3.0)[1];
+    for (i, sweep) in sweeps::SWEEPS.iter().enumerate() {
+        let v = set(&sweeps::INFO, &[("sweep", i as f32)]);
+        let dry = blend(v[1], 1.0)[0];
+        let o = run(&mut Slot::new(&sweeps::INFO, SR), true, &v, x);
+        let mut built_in = crate::chorus::Chorus::new(SR);
+        let off = x.iter().zip(o[0].iter().zip(&o[1])).map(|(x, (l, r))| {
+            let (a, b) = built_in.process(*x, *x, Some(sweep));
+            (l - dry * a).abs().max((r - dry * b).abs())
+        }).skip(SR as usize / 2) // `Chorus` fades itself in
+        .fold(0.0, f32::max);
+        println!("sweep {i}: {off}");
+        assert!(off < 1e-4, "sweep {i} differs by {off}");
+    }
+}
+
+/// Every setting at the default mix, which the test above for all effects stops short of.
+#[test]
+fn the_classic_sweeps_keep_the_loudness() {
+    for x in &sounds(12.0) {
+        for i in 0..3 {
+            let o = run(&mut Slot::new(&sweeps::INFO, SR), true, &set(&sweeps::INFO, &[("sweep", i as f32)]), x);
+            let rise = [&o[0], &o[1], &sum(&o)].map(|o| db(&o[4 * SR as usize..]) - db(&x[4 * SR as usize..]));
+            println!("sweep {i}: left, right and mono {rise:.1?} dB");
+            assert!(rise[..2].iter().all(|r| r.abs() < 1.5) && rise[2] > -3.0, "sweep {i}: {rise:?} dB");
+        }
+    }
+}
+
+/// As when a host rewinds and renders again: the first hit must not be drier than the rest.
+#[test]
+fn made_or_cleared_it_starts_at_its_full_mix() {
+    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO] {
+        let (mut s, v) = (Slot::new(info, SR), set(info, &[("mix", 1.0)]));
+        for time in ["new", "cleared"] {
+            let o = run(&mut s, true, &v, &[1.0; 4]);
+            assert!(o[0].iter().all(|x| x.abs() < 0.1), "{} {time}: {:?}", info.name, o[0]);
+            run(&mut s, true, &v, &sine(100.0, 0.3));
+            s.clear();
+        }
+    }
 }

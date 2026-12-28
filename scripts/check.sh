@@ -4,15 +4,15 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p synth-app)
+P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p chorus82 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78; do
+for p in mono82 poly78 mono70 poly82 duo78 chorus82; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78 chorus82; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
@@ -203,7 +203,7 @@ host open ctl '{"cmd":"patch","name":"rule the world pulse"}' click 878 27 shot 
 }
 app() {
 echo "-- the app"
-for p in plugins/*(/:t); do grep -q "^    $p,$" app/src/synths.rs || { echo "FAIL $p is not in app/src/synths.rs"; exit 1; }; done
+for p in plugins/*(/:t); do grep -q KIND=effect plugins/$p/bundle.env || grep -q "^    $p,$" app/src/synths.rs || { echo "FAIL $p is not in app/src/synths.rs"; exit 1; }; done
 # with no sound device, every synth's panel in turn; then one is set and played from outside, and is as it was left the next time
 APP="target/Vintage Synths.app/Contents/MacOS/Vintage Synths"; D=target/check/app; rm -rf $D
 "$APP" --silent --data $D --tour --for 6 | grep -q '^peak' && echo "ok   every panel" || { echo "FAIL the tour"; exit 1; }
@@ -216,7 +216,32 @@ s=(scripts/synth --to $pid); for i in {1..30}; do $s get cutoff >/dev/null 2>&1 
 [[ $($s get cutoff) == 'cutoff '*' 0.25 '* && $(scripts/synth list) == *"Poly-78, process $pid"* ]] && echo "ok   settings are kept" || { echo "FAIL settings are lost"; exit 1; }
 wait $pid
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 effects app) ids=()
+chorus82() {
+use Chorus-82 aufx:Ch82
+# what goes in comes out unchanged when it is off, also after it was on; on, a sine becomes wide without getting louder
+through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
+for SUB in aufx:Ch82 aufx1:Ch82 aufx11:Ch82; do
+  through '*changed 0.0000000' tone 440 .3 run .5 set Chorus=0 run .5 run .5
+  through '*changed 0.[1-9]*' tone 440 .3 run .5 run 1
+  through '*peak 0.0000 *' tone 440 .3 run .5 tone 0 0 run .5 run .5
+done
+SUB=aufx1:Ch82; through '*L-R 0.[1-9]*' tone 440 .3 run .5 run 1
+SUB=aufx11:Ch82; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1
+SUB=aufx:Ch82
+host tone 440 .3 run .1 info | grep -qx 'tail 0.060 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
+host set Chorus=3 set Mix=0.3 tone 440 .3 run .1 state
+# the buttons: I is on; II joins it; I goes; OFF; between their row and the title there is nothing to push
+expect 'Chorus = 3.0000' open click 183 148 get Chorus
+expect 'Chorus = 2.0000' open click 183 148 click 131 148 get Chorus
+expect 'Chorus = 0.0000' open click 79 148 get Chorus
+expect 'Chorus = 1.0000' open click 183 80 get Chorus
+expect 'Mix = 0.7*' open drag 315 123 -36 get Mix
+expect 'Mix = 0.5652' open drag 315 123 -36 click 315 123 click 315 123 get Mix
+# nothing here can be bound, played or opened: right-clicks and clicks beside the controls do nothing
+expect 'Mix = 0.5652' open rclick 315 123 click 200 24 click 390 100 get Mix
+host open tone 440 .3 shot target/check/chorus82.png
+}
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 effects chorus82 app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

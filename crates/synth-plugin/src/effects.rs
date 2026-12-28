@@ -28,6 +28,7 @@ fn knob(effect: &str, k: &Knob) -> FloatParam {
         Unit::Share => p
             .with_value_to_string(Arc::new(|v| format!("{:.0} %", v * 100.0)))
             .with_string_to_value(Arc::new(move |s| number(s).map(|v| v / 100.0))),
+        Unit::Step => p.with_step_size(1.0),
         Unit::Hertz => p.with_unit(" Hz").with_value_to_string(formatters::v2s_f32_rounded(2)),
         Unit::Seconds => p
             .with_value_to_string(Arc::new(|v| if v < 1.0 { format!("{:.0} ms", v * 1e3) } else { format!("{v:.1} s") }))

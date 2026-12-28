@@ -1,7 +1,8 @@
 # vintage-synths
 
-Software versions of classic synths, in Rust, with panels that look and work like hardware. They run as Audio Unit
-instruments in Logic Pro and MainStage, and in [an app of their own](#play-without-a-daw). MIT licensed.
+Software versions of classic synths, and of effects from them, in Rust, with panels that look and work like hardware. They
+run as Audio Units in Logic Pro and MainStage, and the synths also in [an app of their own](#play-without-a-daw). MIT
+licensed.
 
 | Synth | Based on | State |
 |---|---|---|
@@ -11,14 +12,19 @@ instruments in Logic Pro and MainStage, and in [an app of their own](#play-witho
 | Poly-82 | Roland Juno-60 | plays; ranges set from the service notes and recordings of a real unit, chorus matched to those recordings; whole patches not yet compared with a real one |
 | Duo-78 | ARP Odyssey Mk III | plays; ranges set from the service manual and schematics, sound not yet compared with a real one |
 
+| Effect | Based on | State |
+|---|---|---|
+| Chorus-82 | the chorus in the Roland Juno-60 | works on any track; sweeps, balance and tone matched to recordings of a real unit; without the original's noise |
+
 This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to
-their owners and are used here only to say what each synth is based on.
+their owners and are used here only to say what each synth or effect is based on.
 
 ![Mono-82](demo/mono82.png)
 ![Poly-78](demo/poly78.png)
 ![Mono-70](demo/mono70.png)
 ![Poly-82](demo/poly82.png)
 ![Duo-78](demo/duo78.png)
+![Chorus-82](demo/chorus82.png)
 
 ## Play without a DAW
 
@@ -53,15 +59,19 @@ To add a synth to the app: a line in `app/src/synths.rs`, its crate in `app/Carg
 | `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, effects (EQ, chorus, echo, reverb), arpeggiator with a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
-| `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`; live control from outside | all of the above |
+| `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`, or for an effect on its own (`outboard`); live control of synths from outside | all of the above |
 | `patches/<synth>` | the patch library, built into the synth ([how patches work](patches/README.md)) | nothing |
 | `plugins/<synth>` | parameters, panel layout, voice | all of the above |
+| `plugins/<effect>` | parameters, panel layout | all but `patches` |
 | `app` | plays any of the synths without a DAW | all of the above |
 
 MIDI reaches the voice directly. A bound CC changes the sound at once; the open editor then passes the change to the
 host, which moves the panel and records automation. A new synth
 implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`, and exports itself with
 `synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
+
+A new effect plug-in implements `outboard::Effect` for an effect in `synth_dsp::fx`, exports itself with
+`synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-82 is the example to copy.
 
 ## Build and check
 
@@ -71,6 +81,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
 auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78)
+auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82)
 scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
 ```
@@ -79,7 +90,8 @@ Optional: `cargo install kache --locked`. `check.sh` and `bundle.sh` then compil
 [kache](https://github.com/kunobi-ninja/kache), so a second worktree reuses the first one's compiled crates.
 `NO_KACHE=1` turns it off. For direct `cargo` commands, `source scripts/kache.sh` first.
 
-In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
+In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82. An effect is in any track's Audio FX slot:
+Audio Units > Dpvy > Chorus-82.
 
 ## Controllers
 
@@ -108,7 +120,20 @@ In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
 Limit: a hardware move made while the editor is closed is heard but not saved until the editor is next opened. In the app,
 that means while its window is minimised or covered.
 
-## Effects
+## Chorus-82
+
+The Juno-60's chorus for any track, mono or stereo. On a mono track, choose the mono to stereo version: the width comes from
+the two sides sweeping in opposite directions.
+
+- **OFF, I and II** work as on the original: I is slow, II faster, and both together a quick, shallow shimmer. OFF passes the
+  sound unchanged.
+- **Mix** is ours. Double-click it for the original's balance, 57 %. Up to there the loudness
+  changes by about 1.5 dB at most.
+- Its controls can be automated in the host. Controller learn, presets and `scripts/synth` are for the synths only.
+
+It has the same sweeps as Poly-82's own chorus. The Chorus in the next section has free rate and depth instead.
+
+## Effects in every synth
 
 ![The effects open over Poly-78's panel](demo/effects.png)
 

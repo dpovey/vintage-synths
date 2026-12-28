@@ -22,7 +22,7 @@ const BUTTON: f32 = 18.4;
 const STEP: f32 = 15.0;
 const KNOB: f32 = 13.0;
 
-const RED: Color32 = Color32::from_rgb(0xff, 0x2a, 0x32);
+pub(super) const RED: Color32 = Color32::from_rgb(0xff, 0x2a, 0x32);
 
 pub(crate) fn frame(w: f32, h: f32) -> Frame {
     let strip = Rect::from_min_max(pos2(END, BAR.min), pos2(w - END, FOOT.max));
@@ -58,6 +58,16 @@ fn button_x(c: &Placed, i: usize, n: usize) -> f32 {
     c.x + (BUTTON + 1.0) * (i as f32 - (n as f32 - 1.0) / 2.0)
 }
 
+/// The `n` buttons of a `Kind::Set` at the value `now`: its value once the `i`th is pushed, and whether that one is on.
+pub(super) fn pushed(now: f32, i: usize, n: usize) -> f32 {
+    let all = ((1u32 << (n - 1)) - 1) as f32;
+    if i == 0 { 0.0 } else { ((now * all).round() as u32 ^ 1 << (i - 1)) as f32 / all }
+}
+pub(super) fn lit(now: f32, i: usize, n: usize) -> bool {
+    let bits = (now * ((1u32 << (n - 1)) - 1) as f32).round() as u32;
+    if i == 0 { bits == 0 } else { bits >> (i - 1) & 1 == 1 }
+}
+
 /// Whether a height within a control's section is on the control: not on the title bar, nor beside a switch or button.
 pub(crate) fn touches(c: &Placed, y: f32) -> bool {
     let half = match c.kind {
@@ -82,10 +92,7 @@ pub(crate) fn pointed(c: &Placed, now: f32, at: Pos2) -> Option<f32> {
         }
         Kind::Set(names) => {
             let n = names.len();
-            let all = ((1u32 << (n - 1)) - 1) as f32;
-            let bits = (now * all).round() as u32;
-            let i = nearest(n, &|i| (at.x - button_x(c, i, n)).abs());
-            Some(if i == 0 { 0.0 } else { (bits ^ 1 << (i - 1)) as f32 / all })
+            Some(pushed(now, nearest(n, &|i| (at.x - button_x(c, i, n)).abs()), n))
         }
         _ => None,
     }
@@ -148,7 +155,7 @@ fn lever(p: &Pen, from: Pos2, tip: Pos2, hot: bool) {
 }
 
 /// A square cap of coloured plastic.
-fn button(p: &Pen, r: Rect, col: Color32, down: bool, ghost: bool, hot: bool) {
+pub(super) fn button(p: &Pen, r: Rect, col: Color32, down: bool, ghost: bool, hot: bool) {
     p.fill(r.expand(1.4), 2.0, Color32::BLACK);
     p.shadow(r, 2.0, 3.0, 5.0, 180);
     let lit = |c: Color32, t: f32| mix(c, Color32::WHITE, t + if hot { 0.12 } else { 0.0 });
@@ -160,7 +167,7 @@ fn button(p: &Pen, r: Rect, col: Color32, down: bool, ghost: bool, hot: bool) {
     p.grad(face, &[(0.0, lit(col, 0.10)), (0.25, lit(col, 0.0)), (1.0, mix(lit(col, 0.0), Color32::BLACK, 0.10))]);
     if ghost { p.edge(r.expand(2.6), 3.0, 1.4, AMBER) }
 }
-fn light(p: &Pen, c: Pos2, on: bool, col: Color32) {
+pub(super) fn light(p: &Pen, c: Pos2, on: bool, col: Color32) {
     if on {
         for (r, a) in [(9.0, 0.10), (6.5, 0.2), (4.6, 0.35)] { p.p.circle_filled(p.at(c), r * p.s, col.gamma_multiply(a)); }
     }
@@ -169,10 +176,9 @@ fn light(p: &Pen, c: Pos2, on: bool, col: Color32) {
     p.disc(c - vec2(0.3, 0.4), 2.0, mix(core, Color32::WHITE, if on { 0.65 } else { 0.25 }), core);
 }
 
-fn knob(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool) {
-    let m = middle(c) + vec2(0.0, 2.0);
+/// `centred`: marked - 0 + instead of 0 to 10.
+pub(super) fn knob(p: &Pen, m: Pos2, centred: bool, v: f32, ghost: Option<f32>, hot: bool) {
     let turn = |v: f32| { let a = (120.0 + 300.0 * v).to_radians(); vec2(a.cos(), a.sin()) };
-    let centred = c.kind == Kind::Tuning;
     for i in 0..=10 {
         let d = turn(i as f32 / 10.0);
         p.line(m + d * (KNOB + 2.0), m + d * (KNOB + 5.6), 0.9, p.ink());
@@ -231,7 +237,7 @@ fn key(p: &Pen, r: Rect, black: bool, down: bool) {
 }
 
 /// One end of the case, in reddish veneer with its front edge rounded off.
-fn end(p: &Pen, r: Rect, right: bool) {
+pub(super) fn end(p: &Pen, r: Rect, right: bool) {
     wood(p, r);
     p.fill(r, 0.0, Color32::from_rgba_unmultiplied(0x6c, 0x1c, 0x08, 0x58));
     p.fill(r, 0.0, shade(56));
@@ -271,10 +277,9 @@ fn controls(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View, strip: bool) 
             Kind::Slide(names) => slide(p, c, names, at, hot),
             Kind::Set(names) => {
                 let n = names.len();
-                let bits = (at * ((1u32 << (n - 1)) - 1) as f32).round() as u32;
                 for (i, name) in names.iter().enumerate() {
                     let m = pos2(button_x(c, i, n), ROW);
-                    let on = if i == 0 { bits == 0 } else { bits >> (i - 1) & 1 == 1 };
+                    let on = lit(at, i, n);
                     button(p, Rect::from_center_size(m, vec2(BUTTON, BUTTON)), SHADES[i.min(2)], on && i > 0, ghost.is_some(), hot);
                     if i > 0 { light(p, m - vec2(0.0, 22.0), on, RED) }
                     p.bold(pos2(m.x, LABEL + 14.0), Align2::CENTER_CENTER, name, 6.8, ink);
@@ -287,7 +292,7 @@ fn controls(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View, strip: bool) 
                 label.y = LABEL + 14.0 - 6.0 * c.label.starts_with('~') as u8 as f32;
             }
             Kind::Pad(col) => button(p, Rect::from_min_max(c.rect.min + vec2(0.0, 14.0), c.rect.max), col, at > 0.5 || sh.panel_pad.load(Relaxed) as usize == c.index, ghost.is_some(), hot),
-            _ => knob(p, c, at, ghost, hot),
+            _ => knob(p, middle(c) + vec2(0.0, 2.0), c.kind == Kind::Tuning, at, ghost, hot),
         }
         let more = c.label.matches('\n').count() as f32;
         p.lines(label - vec2(0.0, more * 4.0), Align2::CENTER_CENTER, c.label, 6.8);

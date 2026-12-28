@@ -101,6 +101,8 @@ enum Look {
     Banded,
     /// A black steel panel printed with the signal's path: orange boxes joined by lines to the sliders that feed them.
     Diagram,
+    /// An effect on its own: a small black steel panel between wooden ends, without keys, presets or a display.
+    Outboard,
 }
 /// Black panel with white print.
 pub const BLACK: Style = Style {
@@ -133,6 +135,11 @@ pub const SHADES: [Color32; 3] = [Color32::from_rgb(0xf0, 0xce, 0x86), Color32::
 pub const DIAGRAM: Style = Style {
     top: Color32::from_rgb(0x20, 0x20, 0x21), bottom: Color32::from_rgb(0x1a, 0x1a, 0x1b), ink: Color32::from_rgb(0xe8, 0xe6, 0xe0), look: Look::Diagram,
 };
+
+/// Black steel with cream print for an effect's own plug-in, of any size. Sections with a fixed place get a coloured title bar;
+/// their controls are placed one by one, `Set` or `Knob`, and a knob's value is printed below it. There is nothing to play,
+/// so hardware controls can't be bound.
+pub const OUTBOARD: Style = Style { look: Look::Outboard, ..BANDED };
 
 pub struct Control {
     /// The parameter's number in the plug-in's `Params` order, as `synth_surface` counts them.
@@ -288,6 +295,7 @@ impl Look {
             Look::Moulded => draw::moulded::frame(w, h),
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
+            Look::Outboard => draw::outboard::frame(w, h),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -693,7 +701,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     v.hover = v.drag.as_ref().map(|d| d.hit).or(hit);
     let kind = |i: usize| l.controls.iter().chain(&l.pedals).find(|c| c.index == i);
 
-    if secondary {
+    if secondary && ed.panel.style.look != Look::Outboard {
         if let Some(Hit::Control(i)) = hit {
             if fine {
                 sh.unbind(i);

@@ -1,8 +1,10 @@
 //! The part every synth shares: an `Instrument` describes the parameters, panel and engine; `Synth<I>` is the plug-in,
-//! with the host's side, MIDI, hardware controllers and the editor wired up.
+//! with the host's side, MIDI, hardware controllers and the editor wired up. An effect that is a plug-in of its own is an
+//! `outboard::Effect` instead.
 
 pub mod controls;
 pub mod effects;
+pub mod outboard;
 mod remote;
 
 use nih_plug::prelude::*;
@@ -122,6 +124,24 @@ struct Saved<P: Params> {
     /// After the instrument's own, so that those keep their numbers.
     #[nested(group = "Effects")]
     fx: effects::FxParams,
+}
+
+/// Makes a saved state fit `all`, today's parameters, and a panel of this size. A window saved before the panel changed shape
+/// would show it small, with a bare strip: forget its size. A parameter that the project is too old to have goes to its
+/// default, or loading it would leave, say, an effect on.
+fn tidy(state: &mut PluginState, all: &dyn Params, (w, h): (u32, u32)) {
+    for (id, p, _) in all.param_map() {
+        // Safety: `all` outlives the pointers
+        let v = unsafe { p.preview_plain(p.default_normalized_value()) };
+        match p {
+            ParamPtr::FloatParam(_) => { state.params.entry(id).or_insert(ParamValue::F32(v)); }
+            ParamPtr::IntParam(_) => { state.params.entry(id).or_insert(ParamValue::I32(v as i32)); }
+            _ => {}
+        }
+    }
+    let fits = state.fields.get("window").and_then(|t| serde_json::from_str::<EguiState>(t).ok())
+        .is_some_and(|s| ((s.size().0 * h) as f32 / (s.size().1 * w).max(1) as f32 - 1.0).abs() < 0.02);
+    if !fits { state.fields.remove("window"); }
 }
 
 pub struct Synth<I: Instrument> {
@@ -354,23 +374,9 @@ impl<I: Instrument> Plugin for Synth<I> {
         true
     }
 
-    /// A window saved before the panel changed shape would show it small, with a bare strip: forget its size. A parameter that
-    /// the project is too old to have goes to its default, or loading it would leave, say, an effect on.
     fn filter_state(state: &mut PluginState) {
         let all = Saved::<I::Params> { size: EguiState::from_size(1, 1), bindings: Default::default(), preset: Default::default(), inner: Default::default(), fx: Default::default() };
-        for (id, p, _) in all.param_map() {
-            // Safety: `all` outlives the pointers
-            let v = unsafe { p.preview_plain(p.default_normalized_value()) };
-            match p {
-                ParamPtr::FloatParam(_) => { state.params.entry(id).or_insert(ParamValue::F32(v)); }
-                ParamPtr::IntParam(_) => { state.params.entry(id).or_insert(ParamValue::I32(v as i32)); }
-                _ => {}
-            }
-        }
-        let (w, h) = I::panel().size;
-        let fits = state.fields.get("window").and_then(|t| serde_json::from_str::<EguiState>(t).ok())
-            .is_some_and(|s| ((s.size().0 * h) as f32 / (s.size().1 * w).max(1) as f32 - 1.0).abs() < 0.02);
-        if !fits { state.fields.remove("window"); }
+        tidy(state, &all, I::panel().size);
     }
 
     fn reset(&mut self) {

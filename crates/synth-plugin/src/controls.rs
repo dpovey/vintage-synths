@@ -9,6 +9,13 @@ pub fn amount(name: &str, default: f32) -> FloatParam {
         .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 10.0)))
 }
 
+/// 0..1, shown as 0 to 100 %.
+pub fn percent(name: &str, default: f32) -> FloatParam {
+    FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 1.0 })
+        .with_value_to_string(Arc::new(|v| format!("{:.0} %", v * 100.0)))
+        .with_string_to_value(Arc::new(|s| s.trim_end_matches(['%', ' ']).trim().parse::<f32>().ok().map(|v| v / 100.0)))
+}
+
 /// Seconds. `max * travel^power` over the control's travel, from `min`.
 pub fn time(name: &str, default: f32, min: f32, max: f32, power: f32) -> FloatParam {
     FloatParam::new(name, default, FloatRange::Skewed { min, max, factor: 1.0 / power })

@@ -1,7 +1,7 @@
 //! Alone in its binary, because it counts every allocation of its thread.
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
-use synth_dsp::fx::{ALL, Slot};
+use synth_dsp::fx::{Slot, every};
 
 thread_local!(static COUNT: Cell<usize> = const { Cell::new(0) });
 struct Counting;
@@ -20,7 +20,7 @@ static A: Counting = Counting;
 
 #[test]
 fn effects_neither_allocate_nor_free_while_they_run() {
-    for info in ALL {
+    for info in every() {
         let mut s = Slot::new(info, 48000.0);
         let settings: Vec<Vec<f32>> = [0.0, 1.0].iter().map(|t| info.knobs.iter().map(|k| k.min + t * (k.max - k.min)).collect()).collect();
         let (mut l, mut r) = ([0.1; 512], [0.1; 512]);

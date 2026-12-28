@@ -10,6 +10,10 @@ Strength: measured | estimate | unverified | negative.
   notes, CC, state and the egui editor all pass the offline host, with no GPL crate linked. Pitch bend arrives as a tuning
   event for all notes, not as pitch bend; until `synth-plugin` handled that, a keyboard's pitch wheel did nothing in any
   of the synths. Evidence: `scripts/check.sh` (the bender checks).
+- **F-74** (2026-12-28, measured) The same route works for an effect: it takes stereo or mono, gives stereo or mono, adds no
+  latency and passes the offline host. Evidence: `crates/synth-plugin/src/outboard.rs`,
+  `scripts/check.sh` (`chorus82`). It passes auval, with a warning that the wrapper accepts MIDI though an `aufx` takes none.
+  Affects: a vocoder and a flanger. Not tried in Logic.
 
 ## Sound
 
@@ -267,6 +271,11 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
 - **F-46** (2026-12-28, unverified, sourced) The CE-1's delay and sweep ranges were found only second-hand, and the Solina
   ensemble's not at all, only how it works. A real CE-3 pedal has been recorded with its dry signal, under CC BY 4.0.
   Evidence: `notes/vintage-choruses.md`. Affects: which effect plug-in follows the Juno-60's chorus.
+- **F-75** (2026-12-28, measured) At its default mix Chorus-82 gives the same sound as Poly-82's chorus, which was fitted to
+  recordings (F-31, F-32), to within 0.00001 of full scale on a saw chord, apart from one fixed gain that keeps the loudness.
+  Switching it on changes the level by -1.1 to -0.3 dB on pink noise and that chord, and by -0.7 to +1.5 dB on the
+  Poly-78 patch Rule the World Chords (+1.5 with both buttons in); summed to mono it loses up to 2.7 dB. It costs 0.09 % of a core. The original's noise is left out. Evidence: `crates/synth-dsp/src/fx/tests.rs`
+  (`the_classic_sweeps_...`), `cargo run --release -p synth-dsp --example fx_cost`.
 
 ## Doctor Who theme (1980)
 
@@ -283,8 +292,6 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
 - **F-16** (2026-12-28, unverified) The faulty "phaser" is probably a Countryman 968 (a gear site's identification). Its
   brochure describes a 0.1 to 30 ms controllable delay with an envelope follower, which is a flanger. Whether it is on the
   record is disputed. Affects: one delay block could serve this and the Juno-60's chorus.
-- **F-43** (2026-12-28, measured) Our plug-ins can't be effects yet: `synth-plugin` declares no audio input, and the bundle is
-  typed as an instrument. Evidence: `crates/synth-plugin/src/lib.rs`, `scripts/Info.plist.in`. Affects: a vocoder and a flanger.
 - **F-19** (2026-12-28, estimate) Every piece of gear named for the 1980 theme can be built from public information, in seven
   builds: M for the Odyssey, Jupiter-4 and tape machine, S for the phase unit, L for the vocoder, XL for the CS-80 and
   Synthi 100. The goal is to show the gear, with the theme as the demo. Evidence: the note's gear table and build order.
@@ -329,3 +336,6 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
   filter and drive switch, which we don't have; Astradyne and Fade to Grey from descriptions; Gimme! Gimme! Gimme! and the Doctor
   Who melody guessed, though sources name an Odyssey for both. Evidence: `patches/duo78/songs/`.
   Superseded by F-62 to F-64 (2026-12-28): the Doctor Who patch is now set from measurements, not guessed.
+- **F-43** (2026-12-28, measured) Our plug-ins can't be effects yet: `synth-plugin` declares no audio input, and the bundle is
+  typed as an instrument. Evidence: `crates/synth-plugin/src/lib.rs`, `scripts/Info.plist.in`. Affects: a vocoder and a flanger.
+  Superseded by F-74 (2026-12-28): a wrapper for effects was added.

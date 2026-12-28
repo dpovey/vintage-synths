@@ -16,15 +16,15 @@
   <key>AudioComponents</key>
   <array>
     <dict>
-      <key>type</key><string>aumu</string>
+      <key>type</key><string>@TYPE@</string>
       <key>subtype</key><string>@SUBTYPE@</string>
       <key>manufacturer</key><string>Dpvy</string>
       <key>name</key><string>Dpvy: @NAME@</string>
-      <key>description</key><string>@NAME@ synthesizer</string>
+      <key>description</key><string>@NAME@ @WHAT@</string>
       <key>version</key><integer>@AU_VERSION@</integer>
       <key>factoryFunction</key><string>GetPluginFactoryAUV2</string>
       <key>sandboxSafe</key><true/>
-      <key>tags</key><array><string>Synthesizer</string></array>
+      <key>tags</key><array><string>@TAG@</string></array>
     </dict>
   </array>
 </dict>

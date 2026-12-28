@@ -1,12 +1,16 @@
 // A small offline host for the synths here: no install, no sound, no Logic.
-//   auhost DYLIB SUBTYPE [actions...]   actions run in order on one instance at 48 kHz, stereo, blocks of 256:
-//     info               parameters, channel layouts, latency
+//   auhost DYLIB SUBTYPE [actions...]   actions run in order on one instance at 48 kHz, stereo, blocks of 256.
+//   SUBTYPE is Po82 for a synth, aufx:Ch82 for an effect (stereo in) and aufx1:Ch82 for one on a mono track (stereo out),
+//   or aufx11:Ch82 (mono out).
+//     tone HZ LEVEL      what goes into an effect from here on: this sine
+//     feed FILE.wav      or this file (16-bit stereo, as `wav` writes), from its start, then silence
+//     info               parameters, latency, and an effect's tail
 //     set NAME=VALUE     set a parameter (the host's own scale)
 //     get NAME           print a parameter
 //     midi S D1 D2       send a MIDI message (hex) before the next block
 //     tempo BPM | play BEAT | stop    the host's tempo; play its song from this beat; stop it
 //     run SECONDS        render; prints peak, RMS, the render's CPU share, and the shortest and longest gap between
-//                        rising zero crossings as pitches
+//                        rising zero crossings as pitches; for an effect also how far the output is from the input
 //     live SECONDS       the same in real time, so another process can play the synth meanwhile
 //     wav FILE           write everything rendered so far (16-bit stereo)
 //     open               open the editor window
@@ -38,6 +42,19 @@ static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSVi
 - (NSWindowOcclusionState)occlusionState { return NSWindowOcclusionStateVisible; }
 @end
 
+// what an effect hears
+static BOOL effect; static int ins = 2, outs = 2; static double hz, level; static NSData *file; static long fileAt; static float heard[2][BLOCK];
+static OSStatus input(void *x, AudioUnitRenderActionFlags *f, const AudioTimeStamp *t, UInt32 bus, UInt32 n, AudioBufferList *b) {
+  for (UInt32 c = 0; c < b->mNumberBuffers; c++) memcpy(b->mBuffers[c].mData, heard[c], n * 4);
+  return noErr;
+}
+static void prepare(void) {
+  const int16_t *w = (const int16_t *)((const char *)file.bytes + 44); long n = file.length > 44 ? (file.length - 44) / 4 : 0;
+  for (int i = 0; i < BLOCK; i++, fileAt++) {
+    double s = level * sin(2 * M_PI * fmod(hz * (pos + i) / SR, 1));
+    for (int c = 0; c < 2; c++) heard[c][i] = s + (fileAt < n ? w[2 * fileAt + c] / 32768.0 : 0);
+  }
+}
 static OSStatus beats(void *x, Float64 *b, Float64 *t) { if (b) *b = beat; if (t) *t = tempo; return noErr; }
 static OSStatus state2(void *x, Boolean *p, Boolean *r, Boolean *c, Float64 *s, Boolean *l, Float64 *a, Float64 *b) {
   if (p) *p = playing; if (r) *r = 0; if (c) *c = 0; if (s) *s = pos; if (l) *l = 0; if (a) *a = 0; if (b) *b = 0; return noErr;
@@ -46,8 +63,13 @@ static AudioUnit make(void) {
   AudioUnit u; CK(AudioComponentInstanceNew(comp, &u));
   HostCallbackInfo k = {.beatAndTempoProc = beats, .transportStateProc2 = state2};
   CK(AudioUnitSetProperty(u, kAudioUnitProperty_HostCallbacks, kAudioUnitScope_Global, 0, &k, sizeof k));
-  AudioStreamBasicDescription f = {SR, kAudioFormatLinearPCM, kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved, 4, 1, 4, 2, 32, 0};
+  AudioStreamBasicDescription f = {SR, kAudioFormatLinearPCM, kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved, 4, 1, 4, outs, 32, 0};
   CK(AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &f, sizeof f));
+  if (effect) {
+    f.mChannelsPerFrame = ins; AURenderCallbackStruct in = {input, 0};
+    CK(AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &f, sizeof f));
+    CK(AudioUnitSetProperty(u, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 0, &in, sizeof in));
+  }
   UInt32 m = BLOCK; CK(AudioUnitSetProperty(u, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &m, sizeof m));
   CK(AudioUnitInitialize(u)); return u;
 }
@@ -71,24 +93,28 @@ static void pump(double s) {
   }
 }
 static void block(AudioUnit u, float *l, float *r) {
-  struct { UInt32 n; AudioBuffer b[2]; } a = {2, {{1, BLOCK * 4, l}, {1, BLOCK * 4, r}}};
+  prepare();
+  struct { UInt32 n; AudioBuffer b[2]; } a = {outs, {{1, BLOCK * 4, l}, {1, BLOCK * 4, r}}};
   AudioTimeStamp t = {0}; t.mFlags = kAudioTimeStampSampleTimeValid; t.mSampleTime = pos; pos += BLOCK;
   AudioUnitRenderActionFlags f = 0; CK(AudioUnitRender(u, &f, &t, 0, BLOCK, (AudioBufferList *)&a));
+  if (outs == 1) memcpy(r, l, BLOCK * 4);
   if (playing) beat += tempo / 60 * BLOCK / SR;
 }
 static void run(double s, BOOL live) {
-  float l[BLOCK], r[BLOCK]; double pk = 0, sq = 0, diff = 0; long n = 0;
+  float l[BLOCK], r[BLOCK]; double pk = 0, sq = 0, diff = 0, moved = 0; long n = 0;
   double was = -1, lo = 1e9, hi = 0; float prev = 0; long at = 0;
   clock_t c = clock();
   for (; n < s * SR; n += BLOCK) {
     block(au, l, r); if (live) usleep(1e6 * BLOCK / SR);
-    for (int i = 0; i < BLOCK; i++) { pk = fmax(pk, fabs(l[i])); sq += l[i] * l[i]; diff = fmax(diff, fabs(l[i] - r[i]));
+    for (int i = 0; i < BLOCK; i++) { pk = fmax(pk, fabs(l[i])); sq += l[i] * l[i]; diff = fmax(diff, fabs(l[i] - r[i])); moved = fmax(moved, fmax(fabs(l[i] - heard[0][i]), fabs(r[i] - heard[ins - 1][i])));
       if (prev < 0 && l[i] >= 0) { double t = at + prev / (prev - l[i]); if (was >= 0) { double hz = SR / (t - was); lo = fmin(lo, hz); hi = fmax(hi, hz); } was = t; }
       prev = l[i]; at++; }
     for (int i = 0; i < BLOCK; i++) { [rec appendBytes:l + i length:4]; [rec appendBytes:r + i length:4]; }
   }
   double cpu = (double)(clock() - c) / CLOCKS_PER_SEC / (n / SR);
-  printf("run %.2f s: peak %.4f rms %.4f L-R %.4f cpu %.2f%% pitch %.1f to %.1f Hz\n", n / SR, pk, sqrt(sq / n), diff, cpu * 100, hi ? lo : 0, hi);
+  printf("run %.2f s: peak %.4f rms %.4f L-R %.4f cpu %.2f%% pitch %.1f to %.1f Hz", n / SR, pk, sqrt(sq / n), diff, cpu * 100, hi ? lo : 0, hi);
+  if (effect) printf(" changed %.7f", moved);
+  printf("\n");
 }
 static void wav(NSString *path) {
   const float *x = rec.bytes; uint32_t n = (uint32_t)(rec.length / 4), sr = SR, z = n * 2, a = 36 + z, sixteen = 16, br = sr * 4;
@@ -165,7 +191,9 @@ int main(int c, char **v) { @autoreleasepool {
   if (c < 3) { fprintf(stderr, "auhost DYLIB SUBTYPE actions...\n"); return 2; }
   [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory]; rec = [NSMutableData data];
   void *h = dlopen(v[1], RTLD_NOW); if (!h) { fprintf(stderr, "%s\n", dlerror()); return 1; }
-  const char *s = v[2]; AudioComponentDescription d = {'aumu', s[0] << 24 | s[1] << 16 | s[2] << 8 | s[3], 'Dpvy', 0, 0};
+  const char *s = v[2], *colon = strchr(s, ':');
+  if (colon) { effect = YES; if (s[4] == '1') { ins = 1; if (s[5] == '1') outs = 1; } s = colon + 1; }
+  AudioComponentDescription d = {effect ? 'aufx' : 'aumu', s[0] << 24 | s[1] << 16 | s[2] << 8 | s[3], 'Dpvy', 0, 0};
   comp = AudioComponentRegister(&d, CFSTR("Dpvy: test"), 0x7fffffff, (AudioComponentFactoryFunction)dlsym(h, "GetPluginFactoryAUV2"));
   au = make();
   for (int i = 3; i < c; i++) {
@@ -175,9 +203,12 @@ int main(int c, char **v) { @autoreleasepool {
       AudioUnitParameterID q[256]; UInt32 n = ids(au, q); printf("%u parameters\n", n);
       for (UInt32 k = 0; k < n; k++) { AudioUnitParameterInfo f = pinfo(au, q[k]); printf("  %-14s %g..%g now %g\n", ((__bridge NSString *)f.cfNameString).UTF8String, f.minValue, f.maxValue, val(au, q[k])); }
       Float64 t; UInt32 z = sizeof t; CK(AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &t, &z)); printf("latency %.0f samples\n", t * SR);
+      if (effect) { CK(AudioUnitGetProperty(au, kAudioUnitProperty_TailTime, kAudioUnitScope_Global, 0, &t, &z)); printf("tail %.3f s\n", t); }
     } else if ([a isEqual:@"set"]) { NSArray *p = [@(ARG) componentsSeparatedByString:@"="]; CK(AudioUnitSetParameter(au, find(p[0]), kAudioUnitScope_Global, 0, [p[1] floatValue], 0)); }
     else if ([a isEqual:@"get"]) { NSString *n = @(ARG); printf("%s = %.4f\n", n.UTF8String, val(au, find(n))); }
     else if ([a isEqual:@"midi"]) { long x = strtol(ARG, 0, 16), y = strtol(ARG, 0, 16), z = strtol(ARG, 0, 16); CK(MusicDeviceMIDIEvent(au, x, y, z, 0)); }
+    else if ([a isEqual:@"tone"]) { hz = atof(ARG); level = atof(ARG); }
+    else if ([a isEqual:@"feed"]) { file = [NSData dataWithContentsOfFile:@(ARG)]; fileAt = 0; if (!file) { fprintf(stderr, "no file %s\n", v[i]); return 1; } }
     else if ([a isEqual:@"tempo"]) tempo = atof(ARG);
     else if ([a isEqual:@"play"]) { beat = atof(ARG); playing = YES; }
     else if ([a isEqual:@"stop"]) playing = NO;
