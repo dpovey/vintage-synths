@@ -317,10 +317,72 @@ fn a_silent_synth_stays_silent() {
 }
 
 #[test]
+fn a_note_after_one_that_the_pedal_holds_has_its_own_attack() {
+    for mode in [Mode::Mono, Mode::Unison] {
+        let mut p = Patch { mode, ..plain() };
+        p.env[1].1.adsr = Adsr { attack_s: 0.001, decay_s: 0.2, sustain: 0.0, release_s: 0.1 };
+        let mut s = Graft::new(SR);
+        s.pedal(true, &p);
+        s.note_on(45, 1.0, &p);
+        s.note_off(45, &p);
+        render(&mut s, &p, 2.0);
+        s.note_on(52, 1.0, &p);
+        assert!(rms(&render(&mut s, &p, 0.1)[0]) > 0.02, "{mode:?}");
+        // but a key played while another is down is still legato
+        render(&mut s, &p, 2.0);
+        s.note_on(57, 1.0, &p);
+        assert!(rms(&render(&mut s, &p, 0.1)[0]) < 0.002, "{mode:?}");
+    }
+}
+
+#[test]
+fn a_level_turned_off_or_a_new_mode_makes_no_step() {
+    // a triangle has no edges to hide a step
+    let dull = Patch { osc: [Oscillating { wave: Wave::Triangle, ..oscillating(1) }; 2], cutoff_hz: 4000.0, ..plain() };
+    // a new mode lets the notes go, which must not be what is heard
+    let mut slow = dull;
+    slow.env[1].1.adsr = Adsr { attack_s: 0.1, decay_s: 1.0, sustain: 1.0, release_s: 3.0 };
+    let silent = |p: Patch| Patch { level: [0.0; 2], ring: 0.0, noise: 0.0, ..p };
+    let cases = [
+        (dull, silent(dull)), (Patch { level: [0.0, 0.8], ..dull }, silent(dull)),
+        (slow, Patch { mode: Mode::Unison, ..slow }),
+    ];
+    for (i, (p, q)) in cases.into_iter().enumerate() {
+        let mut s = Graft::new(SR);
+        for n in [45, 52] { s.note_on(n, 1.0, &p) }
+        let still = jerk(&render(&mut s, &p, 0.5)[0][4800..]);
+        // the step comes at another place in the cycle each time
+        for _ in 0..8 {
+            let change = jerk(&render(&mut s, &q, 0.02)[0]);
+            assert!(change < 1.5 * still + 1e-3, "{i}: {still} {change}");
+            if p.mode != q.mode { break }
+            s.note_on(45, 1.0, &p);
+            render(&mut s, &p, 0.513);
+        }
+    }
+}
+
+#[test]
+fn after_a_change_of_mode_every_voice_glides_from_the_last_key() {
+    let mut s = Graft::new(SR);
+    for n in 0..8 { s.note_on(40 + 3 * n, 1.0, &plain()) }
+    render(&mut s, &plain(), 0.1);
+    let p = Patch { mode: Mode::Unison, glide_s: 0.5, ..plain() };
+    render(&mut s, &p, 0.01);
+    s.note_on(50, 1.0, &p);
+    assert!(s.voices.iter().all(|v| v.note == 61.0));
+}
+
+#[test]
 fn the_sampler_with_a_clock_is_the_same_in_every_voice() {
     let mut s = Graft::new(SR);
     let p = Patch { sampler: 1, rows: [(Origin::Held, Target::Pan, 1.0); ROWS], ..plain() };
-    for n in 0..4 { s.note_on(50 + n, 1.0, &p) }
+    s.note_on(50, 1.0, &p);
+    render(&mut s, &p, 0.1);
+    // to the other part and back while one voice sounds
+    render(&mut s, &Patch { sampler: 0, ..p }, 0.1);
+    render(&mut s, &p, 0.1);
+    for n in 1..4 { s.note_on(50 + n, 1.0, &p) }
     render(&mut s, &p, 0.5);
     let probe = Sample { source: Source::Noise, osc: [0.0; 2], cycle: false, key: false, by_key: false, rate_hz: 0.0, lag_s: 0.0 };
     let held: Vec<f32> = s.voices.iter_mut().map(|v| v.sampler.run(|_, h| h.next(&probe, SR))).collect();

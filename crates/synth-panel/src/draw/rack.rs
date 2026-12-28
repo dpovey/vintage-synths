@@ -36,8 +36,8 @@ pub fn reach(k: Kind) -> Vec2 {
     match k {
         Kind::Part(_) => PLATE + vec2(6.0, 4.0),
         Kind::Pick(list) => vec2(54.0, ENTRY * list.len() as f32 + 2.0),
-        Kind::Field(w) if w < 60.0 => vec2(w, 60.0),
         Kind::Field(w) => vec2(w, 22.0),
+        Kind::Stepper => vec2(42.0, 60.0),
         _ => vec2(42.0, TRAVEL + 26.0),
     }
 }
@@ -57,8 +57,8 @@ pub(crate) fn pointed(c: &Placed, now: f32, n: Option<usize>, at: Pos2) -> Optio
             let i = ((at.y - r.min.y - 1.0) / ENTRY).clamp(0.0, list.len() as f32 - 1.0) as usize;
             Some(list[i].steps[0] as f32 / n)
         }
-        Kind::Field(w) => {
-            let (down, up) = if w < 60.0 { (at.y > r.max.y - ARROW, at.y < r.min.y + ARROW) } else { (at.x < r.min.x + ARROW, at.x > r.max.x - ARROW) };
+        Kind::Field(_) | Kind::Stepper => {
+            let (down, up) = if matches!(c.kind, Kind::Stepper) { (at.y > r.max.y - ARROW, at.y < r.min.y + ARROW) } else { (at.x < r.min.x + ARROW, at.x > r.max.x - ARROW) };
             (down || up).then(|| ((step + if up { 1.0 } else { -1.0 }) / n).clamp(0.0, 1.0))
         }
         _ => None,
@@ -242,7 +242,7 @@ fn pick(p: &Pen, c: &Placed, list: &[Step], on: usize, ghost: bool, hot: bool) {
 /// A dark window with its value; for a parameter without steps, a bar shows it as well.
 fn field(p: &Pen, c: &Placed, text: &str, v: f32, steps: bool, ghost: Option<f32>, hot: bool) {
     let r = c.rect;
-    let tall = r.height() > 40.0;
+    let tall = matches!(c.kind, Kind::Stepper);
     let glass = if tall { Rect::from_center_size(r.center(), vec2(r.width() - 4.0, 19.0)) } else { r.shrink2(vec2(if steps { ARROW } else { 1.0 }, 1.0)) };
     p.fill(glass.expand(1.0), 2.5, shade(120));
     p.fill(glass, 2.0, Color32::from_rgb(0x1c, 0x0b, 0x05));
@@ -292,7 +292,7 @@ fn controls(rack: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
                 plate(p, c, names.get(i).unwrap_or(&"?"), ghost.is_some(), hot);
             }
             Kind::Pick(list) => pick(p, c, list, picked(list, at, steps.unwrap_or(1)), ghost.is_some(), hot),
-            Kind::Field(_) => {
+            Kind::Field(_) | Kind::Stepper => {
                 let text = q.text(at);
                 field(p, c, text.trim_end_matches(" st"), at, steps.is_some(), ghost, hot);
             }

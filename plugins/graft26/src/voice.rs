@@ -208,15 +208,19 @@ pub struct Graft {
     mode: Mode,
     /// Where the next glide starts, once a key has been played.
     from: Option<u8>,
+    /// The mode has changed since the last key, so the voices are not where its glide starts.
+    changed: bool,
     lfo: Slot<dyn Lfo>,
     /// Since the first key of a phrase went down.
     phrase_s: f32,
     /// The rows as they are connected now: a new connection waits until the old one has faded out.
     rows: [(Origin, Target); ROWS],
     amounts: [f32; ROWS],
+    /// Of the oscillators, the ring modulator and the noise, on their way to what the patch says: a source runs until it has faded out.
+    levels: [f32; 4],
     bend: f32,
     wheel: f32,
-    smooth: Smooth<35>,
+    smooth: Smooth<36>,
     amp: Slot<dyn Amplifier>,
     dec: [Decimate2; 2],
     dc: [(f32, f32); 2],
@@ -230,7 +234,7 @@ impl Graft {
     fn follow_mode(&mut self, p: &Patch) {
         if p.mode != self.mode {
             self.all_off();
-            self.mode = p.mode;
+            (self.mode, self.changed) = (p.mode, true);
         }
     }
     fn release(&mut self, voices: u32) {
@@ -268,10 +272,12 @@ impl Engine for Graft {
             stack: NoteStack::default(),
             mode: Mode::Poly,
             from: None,
+            changed: true,
             lfo: Slot::new(LFOS, &make, sr),
             phrase_s: 0.0,
             rows: [(Origin::Off, Target::Off); ROWS],
             amounts: [0.0; ROWS],
+            levels: [0.0; 4],
             bend: 0.0,
             wheel: 0.0,
             smooth: Smooth::new(sr),
@@ -291,7 +297,14 @@ impl Engine for Graft {
             v.note = self.from.unwrap_or(note) as f64;
             v.start(note, velocity, true);
         } else {
-            if self.from.is_none() { self.voices.iter_mut().for_each(|v| v.note = note as f64) }
+            let from = self.from.unwrap_or(note) as f64;
+            // a note that only the pedal holds is over: the next one gets its own attack
+            let held = self.stack.key_down();
+            for v in &mut self.voices {
+                if self.changed { v.note = from }
+                v.gate &= held;
+            }
+            self.changed = false;
             self.stack.on(note, velocity);
             self.follow_keys();
         }
@@ -352,12 +365,12 @@ impl Engine for Graft {
         let to = |t: Target| rows.iter().any(|r| r.1 == t && r.0 != Origin::Off);
         // an oscillator that nothing listens to rests
         let sampled = |s| p.sample_source == s && from(Origin::Held);
-        let audible = |x: f32, t| x > 0.0 || to(t);
-        let ringing = audible(p.ring, Target::Ring);
+        let audible = |x: f32, now: usize, t| x > 0.0 || self.levels[now] > 1e-5 || to(t);
+        let ringing = audible(p.ring, 2, Target::Ring);
         let synced = p.osc[1].sync && OSCILLATORS[p.osc[1].part.min(OSCILLATORS.len() - 1)].has.syncs;
-        let second = audible(p.level[1], Target::Osc2) || ringing || from(Origin::Osc2) || sampled(Source::Osc2);
-        let needed = [audible(p.level[0], Target::Osc1) || ringing || from(Origin::Osc1) || sampled(Source::Osc1) || second && synced, second];
-        let noisy = audible(p.noise, Target::Noise) || from(Origin::Noise);
+        let second = audible(p.level[1], 1, Target::Osc2) || ringing || from(Origin::Osc2) || sampled(Source::Osc2);
+        let needed = [audible(p.level[0], 0, Target::Osc1) || ringing || from(Origin::Osc1) || sampled(Source::Osc1) || second && synced, second];
+        let noisy = audible(p.noise, 3, Target::Noise) || from(Origin::Noise);
 
         let high = &HIGH_PASSES[p.high_pass.min(HIGH_PASSES.len() - 1)].has;
         let high_hz = if high.is_empty() { p.high_hz } else { high[p.high_step.min(high.len() - 1)] };
@@ -369,10 +382,9 @@ impl Engine for Graft {
             p.level[0], p.level[1], p.ring, p.noise, p.pink as u8 as f32, 10f32.powf(p.drive_db / 20.0),
             high_hz.log2(), p.cutoff_hz.log2(), p.resonance, 8.0 * p.filter_env, 4.0 * p.filter_lfo * p.filter_lfo, p.filter_key,
             p.amp_drive, p.velocity, if p.mode == Mode::Unison { 0.35 * p.detune * p.detune } else { 0.0 },
-            amount[0], amount[1], amount[2], amount[3], amount[4], amount[5],
+            amount[0], amount[1], amount[2], amount[3], amount[4], amount[5], VOICE * if p.mode == Mode::Unison { 1.6 / (VOICES as f32).sqrt() } else { 1.0 },
         ];
         let glide = if p.glide_s < 1e-3 { 1.0 } else { 1.0 - (-4.6 / (p.glide_s as f64 * sr as f64)).exp() };
-        let gain = VOICE * if p.mode == Mode::Unison { 1.6 / (VOICES as f32).sqrt() } else { 1.0 };
 
         self.lfo.choose(p.lfo, quiet);
         self.amp.choose(p.amp, quiet);
@@ -384,7 +396,8 @@ impl Engine for Graft {
             for (o, set) in v.osc.iter_mut().zip(&p.osc) { o.choose(set.part, rests) }
             v.high.iter_mut().for_each(|h| h.choose(p.high_pass, rests));
             v.filter.choose(p.filter, rests);
-            v.sampler.choose(p.sampler, rests);
+            // in all of them together: those with a clock of their own have to stay in step
+            v.sampler.choose(p.sampler, quiet);
             for (e, set) in v.env.iter_mut().zip(&p.env) { e.choose(set.0) }
             // about a second long, spread 1, however long the run is
             for w in &mut v.wander { *w += (6.0 * seconds).sqrt() * v.noise.next() - *w * seconds }
@@ -396,9 +409,10 @@ impl Engine for Graft {
                 tune1, width1, pwm1, vibrato1, sub1, tune2, width2, pwm2, vibrato2, sub2,
                 level1, level2, ring_level, noise_level, pinkness, drive,
                 high, cutoff, resonance, filter_env, filter_lfo, filter_key,
-                amp_drive, velocity, detune, a0, a1, a2, a3, a4, a5,
+                amp_drive, velocity, detune, a0, a1, a2, a3, a4, a5, gain,
             ] = self.smooth.next(&goal);
             self.amounts = [a0, a1, a2, a3, a4, a5];
+            self.levels = [level1, level2, ring_level, noise_level];
             let depth: [f32; ROWS] = std::array::from_fn(|i| rows[i].1.depth(self.amounts[i]));
             let (tunes, widths, pwms, vibratos, subs) = ([tune1, tune2], [width1, width2], [pwm1, pwm2], [vibrato1, vibrato2], [sub1, sub2]);
 

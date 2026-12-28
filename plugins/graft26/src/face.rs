@@ -89,7 +89,7 @@ fn colours(bar: Color32, tip: Color32) -> impl Fn(Skin) -> Color32 {
 }
 
 pub fn panel() -> Panel {
-    use Kind::{Centred, Fader, Field, Pick};
+    use Kind::{Centred, Fader, Field, Pick, Stepper};
     let l: &'static Lists = &LISTS;
     let mut all = Vec::new();
 
@@ -99,7 +99,7 @@ pub fn panel() -> Panel {
         } else {
             [Ix::osc1_wave, Ix::osc1_semi, Ix::osc1_fine, Ix::osc1_width, Ix::osc1_pwm, Ix::osc1_lfo, Ix::osc1_sub, Ix::osc1_sub_kind]
         };
-        let mut c = vec![(wave, "Wave", Pick(&l.waves[i])), (semi, "Pitch", Field(42.0)), (fine, "Fine", Centred), (vibrato, "Pitch\nLFO", Fader)];
+        let mut c = vec![(wave, "Wave", Pick(&l.waves[i])), (semi, "Pitch", Stepper), (fine, "Fine", Centred), (vibrato, "Pitch\nLFO", Fader)];
         if has.width { c.extend([(width, "Pulse\nwidth", Fader), (pwm, "Width\nLFO", Fader)]) }
         if !has.subs.is_empty() { c.push((sub, "Sub", Fader)) }
         if has.subs.len() > 1 {
@@ -164,7 +164,7 @@ pub fn panel() -> Panel {
     all.push(matrix);
     let play = [
         (Ix::volume, "Volume", Fader), (Ix::tune, "Tune", Centred), (Ix::mode, "Mode", Pick(&l.modes)), (Ix::glide, "Glide", Fader),
-        (Ix::spread, "Pan\nspread", Fader), (Ix::drift, "Drift", Fader), (Ix::bend, "Bend\nrange", Field(42.0)), (Ix::detune, "Detune", Fader),
+        (Ix::spread, "Pan\nspread", Fader), (Ix::drift, "Drift", Fader), (Ix::bend, "Bend\nrange", Stepper), (Ix::detune, "Detune", Fader),
     ];
     let place = Place(920.0, 418.0, 2);
     all.push(module(place, "PLAY", Skin::Plain, WHITE, None, &play[..7]).when(Ix::mode as usize, &[0, 1]));

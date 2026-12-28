@@ -70,6 +70,8 @@ pub enum Kind {
     Pick(&'static [Step]),
     /// A box this wide with the value in it: drag it, or, if it has steps, click an arrow at its side.
     Field(f32),
+    /// The same for a whole number, with an arrow above and one below it.
+    Stepper,
 }
 /// An entry of a `Pick`.
 #[derive(Clone, PartialEq)]
@@ -218,7 +220,7 @@ pub const DIGITAL_VOLUME: (f32, f32) = draw::digital::VOLUME;
 
 /// A steel rack for modules, laid out for a panel of 1360 by 700. Every section is a module with a fixed place, the look of its
 /// `Section::skin`, a title and controls placed one by one: `Fader` and `Centred`, which the skin draws as sliders or knobs, `Part`,
-/// `Pick` and `Field`. `Section::when` lets a module change with the part in it.
+/// `Pick`, `Field` and `Stepper`. `Section::when` lets a module change with the part in it.
 pub const RACK: Style = Style {
     top: Color32::from_rgb(0x3a, 0x3c, 0x40), bottom: Color32::from_rgb(0x30, 0x32, 0x36), ink: Color32::from_rgb(0xec, 0xec, 0xe8), look: Look::Rack,
 };
@@ -437,7 +439,7 @@ fn width(k: Kind) -> f32 {
         Kind::Fader | Kind::Centred | Kind::Slider(..) => 42.0,
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper => 66.0,
     }
 }
 
