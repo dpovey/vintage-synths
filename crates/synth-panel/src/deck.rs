@@ -264,13 +264,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], l: &L
             ps[i].begin(s);
             return value(i);
         },
-        Part::Drawer => {
-            let shapes = ed.panel.shapes();
-            if let Some(to) = shapes.iter().find(|x| x.1 as f32 != l.size.y) {
-                let scale = ed.size.size().0 as f32 / l.size.x;
-                ed.size.set_requested_size(((to.0 as f32 * scale).round() as u32, (to.1 as f32 * scale).round() as u32));
-            }
-        }
+        Part::Drawer => ed.turn_drawer(l),
     }
     0.0
 }

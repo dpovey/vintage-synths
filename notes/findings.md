@@ -423,6 +423,48 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
 - **F-111** (2026-12-29, unverified) The host is told of a change of parameters only, so after STORE or LOAD Digi-83 also sets one parameter to the
   value it has, for the project to count as changed. Whether Logic then asks to save has not been tried.
 
+### Bass-81 (based on the Roland TB-303)
+
+Sources:
+
+- *Service notes*: [Roland TB-303 Service Notes, 19 February 1982](https://archive.org/details/synthmanual-roland-tb-303-service-notes), with the schematic.
+- *Whittle*: Robin Whittle's measurements of a stock unit and his Devil Fish modification, [the TB-303's unique characteristics](https://www.firstpr.com.au/rwi/dfish/303-unique.html)
+  and [its slide](https://www.firstpr.com.au/rwi/dfish/303-slide.html).
+- *Stinchcombe*: Tim Stinchcombe's analysis of the diode ladder, [first part](https://www.timstinchcombe.co.uk/index.php?pge=diode) and
+  [second](https://www.timstinchcombe.co.uk/index.php?pge=diode2).
+
+"Calculated" is from the parts on the schematic. Tests named are in `plugins/bass81/src/voice/tests.rs`, or in the file of the block.
+
+- **F-173** (2026-12-29, unverified, sourced) The TB-303 has one oscillator, a four-pole filter of diodes, a decay-only envelope for the filter, a second one with
+  a fixed long decay for the amplifier, and 64 patterns of 1 to 16 steps with note, transpose up or down, accent and slide. The keys C to C with
+  transpose span MIDI 24 to 60, TUNING moves them 700 cents either way, and TEMPO goes from 40 to 300. The filter does not follow the key.
+  Sources: Service notes, Whittle. The owner's manual could not be read, so how Bass-81's buttons write a pattern comes from their
+  names on a [photo of the panel](https://commons.wikimedia.org/wiki/File:Roland_TB-303_Panel.jpg) and is our reading of them.
+- **F-174** (2026-12-29, unverified, sourced) A slide is the pitch voltage through 100 k into 0.22 uF, a time constant of 22 ms, so it takes about 60 ms however far it
+  goes. The gate is open for 3.5 of a step's 6 clocks, on one unit; a step with a slide keeps it open into the next, which then gets no new envelope. Sources: Service notes,
+  Whittle. Evidence for ours: `an_overlap_slides_and_a_gap_does_not`, `notes_ties_rests_and_slides`.
+- **F-175** (2026-12-29, unverified, sourced) The filter is `s^4 + 6.727 s^3 + 14.142 s^2 + 9.514 s + 1`, because its bottom capacitor is half the others. It rings at 1.19 times
+  its corner and would need a loop gain of 17 to go on by itself. Capacitors in the signal's path and in the loop thin the bass and take the resonance away below a few hundred Hz.
+  A stock TB-303 does not oscillate. Sources: Stinchcombe, Whittle. Ours stays within 0.35 dB of that formula and stops at a gain of 16.6. Evidence: `crates/synth-dsp/src/diode.rs`.
+- **F-176** (2026-12-29, unverified, calculated) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
+  The envelope adds up to about 10 V to that and falls in 68 ms to 1.07 s. ENV MOD never closes: at its lowest a sixth is left, and turning it up also lowers the
+  resting point. Evidence: `the_original_s_calibration_point_gives_500_hz`, `crates/synth-dsp/src/accent.rs`.
+- **F-177** (2026-12-29, unverified, calculated) An accent does three things. DECAY goes to its shortest, 68 ms, wherever the knob is. The filter's envelope is added to the
+  amplifier, up to 126 uA on a plain note's 48, about 11 dB. And it charges 1 uF through 47 k and the second half of the RESONANCE knob, which opens the filter further and
+  empties in 100 to 150 ms, so accents in a row climb. On our reading of the schematic the gate doesn't cut what an accent adds to the amplifier, so a short accented note sounds for about 0.15 s, and a step that is slid into
+  keeps the accent of the one before. That half is 50 k on the schematic and 100 k according to Whittle; ours has 50. Evidence: `crates/synth-dsp/src/accent.rs`.
+- **F-178** (2026-12-29, estimate) The square is made from the saw by one transistor, so its width changes with pitch and its top sinks. Our shape is from a simulation of
+  that stage: 48 % wide at C2 and 4.6 points narrower with each octave, falling to 60 % in 7 ms. Its level, 0.55 of the saw, is uncertain: the sketch in the service notes shows 5 to 8 V, the simulation 3.6.
+- **F-179** (2026-12-29, unverified) Our choices, not the circuit's: the filter's envelope rises in 0.5 ms; the original's note starts 4 ms after its clock and ours does not;
+  velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz.
+  Nothing was compared with a recording or a real unit. Affects: any claim that it sounds like a TB-303.
+- **F-180** (2026-12-29, measured) The pattern starts each step on the sample the song's position asks for. Blocks of any size give the same sound, a tempo change moves the steps with the song, a cycle plays its first step once, and no
+  edit, stop, jump or mode change leaves a note open. Evidence: `crates/synth-dsp/src/pattern.rs`, `the_pattern_follows_the_song_to_the_sample_and_the_key_transposes`,
+  `no_note_is_left_sounding`. In Logic it has not been tried.
+- **F-181** (2026-12-29, measured) Bass-81 takes 0.8 % of one core of an M5 Pro while its pattern plays. Evidence: `cargo test --release -p bass81 cost -- --ignored --nocapture`.
+- **F-182** (2026-12-29, unverified) Bass-81's song patches: all six records are documented as having a TB-303, but only for Everybody Needs a 303 is there a published
+  recipe, and that is for a software synth. The rest are descriptions or guesses. None was compared with its record, and the stored patterns are ours. Evidence: `patches/bass81/songs`.
+
 ### Graft-26
 
 - **F-112** (2026-12-29, measured) Moving five formulas from Mono-70, Duo-78, Poly-82 and Quad-78 into `synth-dsp` didn't change how those synths
@@ -601,6 +643,11 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   measured. Affects: any claim that it sounds like a particular recorder.
 - **F-150** (2026-12-29, unverified) While Tape-70 has a phrase to play or a bar to wait for, it reports a tail without end so that a host keeps
   calling it in silence. The offline host reads that back; how Logic treats it, in playing and in a bounce, has not been tried.
+
+- **F-183** (2026-12-29, measured) The Drive pedal keeps a synth's level within 6.5 dB over the whole of its knob. Averaging the clipping between samples keeps what folds back at least 32 dB below a 3.1 kHz note driven hard.
+  It is off by default. Its curve and its slight lean, which adds even harmonics, are ours and follow no particular pedal. Evidence: `crates/synth-dsp/src/fx/tests.rs`.
+- **F-184** (2026-12-29, measured) The other synths and Talk-77 are unchanged by Bass-81's shared parts and the Drive pedal: their 197 patches with a demo phrase render the same
+  files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
 
 ## Vintage choruses
 

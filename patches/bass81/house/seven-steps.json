@@ -1,0 +1,9 @@
+{
+  "name": "Seven Steps",
+  "demo": "36:3.7",
+  "values": {
+    "cutoff": 0.36, "resonance": 0.78, "env_mod": 0.55, "decay": 0.3, "accent": 0.75, "tempo": 128, "mode": 1, "volume": 0.87,
+    "last": 7, "accent_1": 1, "time_1": 1, "note_3": 3, "slide_3": 1, "time_3": 1, "note_4": 7, "time_4": 1, "octave_6": 1,
+    "accent_6": 1, "time_6": 1, "note_7": 10, "octave_7": 2, "time_7": 1
+  }
+}

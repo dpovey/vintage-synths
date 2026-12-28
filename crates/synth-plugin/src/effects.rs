@@ -104,6 +104,7 @@ pub fn pedals(start: usize) -> Vec<Pedal> {
             "chorus" => Color32::from_rgb(0x4f, 0x9c, 0xc4),
             "echo" => Color32::from_rgb(0xd9, 0x8a, 0x2b),
             "reverb" => Color32::from_rgb(0x5f, 0x8f, 0x5c),
+            "drive" => Color32::from_rgb(0xc8, 0x4c, 0x3a),
             "phase" => Color32::from_rgb(0xa9, 0xb0, 0xb8),
             _ => Color32::from_rgb(0x9a, 0x7c, 0xb0),
         };

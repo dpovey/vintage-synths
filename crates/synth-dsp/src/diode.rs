@@ -1,0 +1,172 @@
+//! Four-pole low-pass made of a ladder of diodes. Unlike in a ladder of transistors, nothing stands between its stages, so each
+//! loads the one before: the corner is soft, the slope reaches 24 dB per octave only far above it, and the filter has to be fed
+//! back 17 times to ring. The capacitor at the bottom is half the size of the others.
+
+use crate::filter::sat_gain;
+use std::f32::consts::{FRAC_1_SQRT_2, PI, TAU};
+
+/// The feedback at which the ladder alone would ring for ever. The capacitors in the loop take a little away, and more of it the
+/// lower the cutoff.
+pub const RINGS: f32 = 17.0;
+
+/// The ladder with the capacitors around it, which keep the bass out of the feedback and thin it in the sound. The same scheme as the
+/// other filters here: trapezoidal integrators, solved without a delay in the loop, with each pair's tanh taken as a gain from the
+/// previous sample. Run it oversampled.
+#[derive(Clone)]
+pub struct DiodeLadder {
+    s: [f32; 4],
+    v: [f32; 4],
+    /// The difference at the input pair.
+    u: f32,
+    /// The capacitors around it, and how much of a step each passes at `rate`.
+    held: [f32; 4],
+    pass: [f32; 4],
+    rate: f32,
+}
+
+/// Corners in Hz of the high-passes after the ladder: two in the sound and the feedback alike, then two in the feedback only.
+const CORNERS: [f32; 4] = [578.1 / TAU, 20.0 / TAU, 97.5 / TAU, 7.41 / TAU];
+const HEARD: usize = 2;
+
+impl Default for DiodeLadder {
+    fn default() -> Self {
+        Self { s: [0.0; 4], v: [0.0; 4], u: 0.0, held: [0.0; 4], pass: [1.0; 4], rate: 0.0 }
+    }
+}
+
+impl DiodeLadder {
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    /// `x`: in units of the input pair's tanh. `hz`: where it rings. `feedback`: up to `RINGS`.
+    #[inline]
+    pub fn process(&mut self, x: f32, hz: f32, feedback: f32, sample_rate: f32) -> f32 {
+        if self.rate != sample_rate {
+            self.rate = sample_rate;
+            self.pass = CORNERS.map(|hz| 1.0 / (1.0 + (PI * hz / sample_rate).tan()));
+        }
+        let g = FRAC_1_SQRT_2 * (PI * hz.clamp(5.0, 0.45 * sample_rate) / sample_rate).tan();
+        let [v1, v2, v3, v4] = self.v;
+        // the current from each stage to the next, per unit of the voltage between them
+        let c = [v1 - v2, v2 - v3, v3 - v4, v4].map(|d| g * sat_gain(d));
+        let s = self.s;
+        // from the top stage down to the bottom one: v[i] = a[i] * v[i - 1] + b[i]
+        let d4 = 1.0 / (1.0 + c[2] + c[3]);
+        let (a4, b4) = (c[2] * d4, s[3] * d4);
+        let d3 = 1.0 / (1.0 + c[1] + c[2] * (1.0 - a4));
+        let (a3, b3) = (c[1] * d3, (s[2] + c[2] * b4) * d3);
+        let d2 = 1.0 / (1.0 + c[0] + c[1] * (1.0 - a3));
+        let (a2, b2) = (c[0] * d2, (s[1] + c[1] * b3) * d2);
+        let d1 = 1.0 / (1.0 + 2.0 * c[0] * (1.0 - a2));
+        let (a1, b1) = (2.0 * g * sat_gain(self.u) * d1, (s[0] + 2.0 * c[0] * b2) * d1);
+        // so the last stage is a * u + b, and what comes back is h * v4 + r
+        let (a, b) = (a1 * a2 * a3 * a4, ((b1 * a2 + b2) * a3 + b3) * a4 + b4);
+        let (mut h, mut r) = (1.0, 0.0);
+        for (held, pass) in self.held.iter().zip(self.pass) { (h, r) = (h * pass, (r - held) * pass) }
+        let u = (x - feedback * (h * b + r)) / (1.0 + feedback * h * a);
+        self.u = u;
+        let v1 = a1 * u + b1;
+        let v2 = a2 * v1 + b2;
+        let v3 = a3 * v2 + b3;
+        let v4 = a4 * v3 + b4;
+        self.v = [v1, v2, v3, v4];
+        for (s, v) in self.s.iter_mut().zip(self.v) { *s = 2.0 * v - *s }
+        let (mut x, mut y) = (v4, 0.0);
+        for (i, (held, pass)) in self.held.iter_mut().zip(self.pass).enumerate() {
+            let step = (x - *held) * pass;
+            *held += 2.0 * (x - *held - step);
+            x = step;
+            if i + 1 == HEARD { y = x }
+        }
+        y
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SR: f32 = 96000.0;
+
+    /// Gain at a frequency for a small sine, once it has settled.
+    fn gain(hz: f32, cutoff: f32, feedback: f32) -> f32 {
+        let mut f = DiodeLadder::default();
+        let n = SR as usize;
+        let (mut re, mut im) = (0.0f64, 0.0f64);
+        for i in 0..2 * n {
+            let a = std::f64::consts::TAU * (hz as f64 * i as f64 / SR as f64).fract();
+            let y = f.process(1e-3 * a.sin() as f32, cutoff, feedback, SR) as f64;
+            if i >= n { (re, im) = (re + y * a.sin(), im + y * a.cos()) }
+        }
+        ((re * re + im * im).sqrt() * 2.0 / n as f64 * 1e3) as f32
+    }
+    type C = (f64, f64);
+    fn mul(a: C, b: C) -> C { (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0) }
+    fn size(a: C) -> f64 { a.0.hypot(a.1) }
+    /// The published response of the ladder with its capacitors, at s = i*w: 1 / (s^4 + 6.727 s^3 + 14.142 s^2 + 9.514 s + 1), where the
+    /// ringing is at 2^(1/4).
+    fn published(hz: f32, cutoff: f32, feedback: f32) -> f64 {
+        let w = hz as f64 / cutoff as f64 * 2f64.powf(0.25);
+        let ladder = (w.powi(4) - 10.0 * 2f64.sqrt() * w * w + 1.0, 2f64.powf(3.25) * w - 2f64.powf(2.75) * w.powi(3));
+        let high = |corners: &[f32]| corners.iter().fold((1.0, 0.0), |a, c| {
+            let x = hz as f64 / *c as f64;
+            mul(a, (x * x / (1.0 + x * x), x / (1.0 + x * x)))
+        });
+        let (o, b) = (high(&CORNERS[..HEARD]), high(&CORNERS[HEARD..]));
+        let back = mul(o, b);
+        size(o) / size((ladder.0 + feedback as f64 * back.0, ladder.1 + feedback as f64 * back.1))
+    }
+
+    #[test]
+    fn answers_as_published() {
+        for cutoff in [300.0, 1000.0, 3000.0] {
+            for feedback in [0.0, 8.0, 15.0] {
+                for hz in [50.0, 150.0, 500.0, 1000.0, 2000.0, 4000.0] {
+                    let (got, want) = (gain(hz, cutoff, feedback) as f64, published(hz, cutoff, feedback));
+                    let db = 20.0 * (got / want).log10();
+                    assert!(db.abs() < 0.35, "{hz} Hz through {cutoff} with {feedback}: {got} for {want}, {db:.2} dB off");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn far_above_the_cutoff_it_falls_24_db_per_octave_and_near_it_less() {
+        let fall = |hz: f32| 20.0 * (gain(hz, 500.0, 0.0) / gain(2.0 * hz, 500.0, 0.0)).log10();
+        assert!((21.5..25.0).contains(&fall(4000.0)), "{}", fall(4000.0));
+        assert!((9.0..17.0).contains(&fall(700.0)), "{}", fall(700.0));
+    }
+
+    /// The strongest frequency, by zero crossings, and the level of what is left after a knock.
+    fn ring(cutoff: f32, feedback: f32) -> (f32, f32) {
+        let mut f = DiodeLadder::default();
+        let y: Vec<f32> = (0..2 * SR as usize).map(|i| f.process(if i < 4 { 1.0 } else { 0.0 }, cutoff, feedback, SR)).collect();
+        let late = &y[SR as usize..];
+        let ups: Vec<f32> = late.windows(2).enumerate().filter(|(_, w)| w[0] <= 0.0 && w[1] > 0.0).map(|(i, w)| i as f32 - w[0] / (w[1] - w[0])).collect();
+        let hz = if ups.len() > 2 { SR * (ups.len() - 1) as f32 / (ups[ups.len() - 1] - ups[0]) } else { 0.0 };
+        (hz, late.iter().fold(0.0, |m, x| m.max(x.abs())))
+    }
+
+    #[test]
+    fn rings_at_its_cutoff_only_past_the_feedback_it_needs() {
+        for cutoff in [1000.0, 2500.0, 8000.0] {
+            let (hz, level) = ring(cutoff, 1.4 * RINGS);
+            assert!((hz / cutoff - 1.0).abs() < 0.08 && level > 0.02 && level < 4.0, "{cutoff}: {hz} at {level}");
+            assert!(ring(cutoff, 0.97 * RINGS).1 < 1e-3, "{cutoff} rings by itself");
+        }
+    }
+
+    #[test]
+    fn stays_bounded_whatever_it_is_given() {
+        let mut f = DiodeLadder::default();
+        let mut noise = crate::Noise::new(3);
+        for i in 0..400_000 {
+            let (hz, k) = (20.0 * (0.5 + 0.5 * noise.next()).powi(2) * 1400.0, 0.5 + 0.5 * noise.next());
+            let y = f.process(20.0 * noise.next(), if i % 50 < 25 { hz } else { 28000.0 }, 1.2 * RINGS * k, 88200.0);
+            assert!(y.is_finite() && y.abs() < 40.0, "{y} at {i}");
+        }
+        for _ in 0..200_000 { f.process(0.0, 500.0, 0.0, 88200.0); }
+        assert!(f.process(0.0, 500.0, 0.0, 88200.0).abs() < 1e-6);
+    }
+}

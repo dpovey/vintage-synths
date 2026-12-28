@@ -20,7 +20,7 @@ the slots don't have.
 |---|---|
 | Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78 |
 | High-pass | off, Poly-82 (four positions), Duo-78, both after the filter; Quad-78, before it |
-| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable) |
+| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable), Bass-81 (diode ladder, with little resonance below about 500 Hz) |
 | Envelope 1, envelope 2 | Mono-82 (also Poly-78's and Duo-78's), Mono-70, Poly-82, Duo-78's attack-release |
 | LFO | Mono-82, Poly-78, Poly-82, Duo-78, Quad-78 |
 | Sample and hold | Duo-78, Quad-78 |

@@ -1,6 +1,7 @@
 use super::*;
 use synth_dsp::{
     cascade::{IntegratorCascade, ceiling},
+    diode::DiodeLadder,
     filter::OtaLadder,
     highpass::HighPass,
     ladder::TransistorLadder,
@@ -101,6 +102,26 @@ impl Filter for TwoPole {
 }
 pub fn octa80(_: &Make) -> Box<dyn Filter> {
     Box::new(TwoPole(StateVariable::new(2.7 * TwoPole::IN, 0.19)))
+}
+
+/// Diodes and the capacitors around them: thinner in the bass than the others, and its resonance stops just short of ringing.
+#[derive(Default)]
+struct Diodes(DiodeLadder);
+impl Part for Diodes {
+    fn clear(&mut self) {
+        self.0.reset();
+    }
+}
+impl Filter for Diodes {
+    #[inline]
+    fn next(&mut self, x: f32, cutoff_hz: f32, resonance: f32, sample_rate: f32) -> f32 {
+        const IN: f32 = 0.63;
+        // resonance takes the level down; the synth's amplifier gives some of it back, and so does this
+        self.0.process(IN * x, cutoff_hz, 16.6 * resonance, sample_rate) / IN * (1.0 + 2.2 * resonance)
+    }
+}
+pub fn bass81(_: &Make) -> Box<dyn Filter> {
+    Box::<Diodes>::default()
 }
 
 /// Where a high-pass sits.

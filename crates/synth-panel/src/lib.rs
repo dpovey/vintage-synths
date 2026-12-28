@@ -9,6 +9,7 @@
 mod deck;
 mod draw;
 mod library;
+mod writer;
 
 use nih_plug::prelude::*;
 use nih_plug_egui::egui::{self, Pos2, Rect, Vec2, pos2, vec2};
@@ -18,6 +19,7 @@ use std::time::Instant;
 use synth_surface::Shared;
 
 pub use deck::Membrane;
+pub use writer::Writer;
 pub use draw::figure::Sketch;
 pub use library::{CARTRIDGE, Files, LONGEST, Library, Loaded, Preset, Sound, Values, unhex};
 pub use nih_plug_egui::egui::Color32;
@@ -79,6 +81,8 @@ pub enum Kind {
     Pins(u8),
     /// A short lever with a tip of this colour that goes down for more; `true` if it rests in the middle. `TOURING` only.
     Paddle(Color32, bool),
+    /// A column of cells, one for each step of the parameter from the lowest up. `plated` only.
+    Column(&'static [&'static str]),
 }
 /// An entry of a `Pick`.
 #[derive(Clone, PartialEq)]
@@ -150,6 +154,9 @@ enum Look {
     Fascia,
     /// A steel rack of modules over a keyboard, each with the face of the synth it is from.
     Rack,
+    /// A small silver plastic box: knobs on a sloping top, and in front of them a framed board of silver buttons, thirteen of them laid
+    /// out as keys, that write a pattern. A drawer below it has the whole pattern.
+    Plated(&'static Writer),
     /// Black with blue lines across it, between wooden ends, with small black knobs and buttons and two levers beside five octaves
     /// of keys.
     Pinstripe,
@@ -172,6 +179,7 @@ pub enum Skin {
     Quad78,
     Octa80,
     Twin77,
+    Bass81,
 }
 impl Skin {
     /// By the name of a synth, or the rack's own if there is none for it yet.
@@ -186,6 +194,7 @@ impl Skin {
             "Quad-78" => Self::Quad78,
             "Octa-80" => Self::Octa80,
             "Twin-77" => Self::Twin77,
+            "Bass-81" => Self::Bass81,
             _ => Self::Plain,
         }
     }
@@ -291,6 +300,17 @@ pub const TOURING: Style = Style {
 };
 pub const MEMORY_TOP: f32 = 91.0;
 pub const MEMORY_STEP: f32 = 54.0;
+
+/// The plated look's plastic, from the top down, and its print.
+const SILVER: [Color32; 3] = [Color32::from_rgb(0xd6, 0xd5, 0xd1), Color32::from_rgb(0xc6, 0xc5, 0xc1), Color32::from_rgb(0x1a, 0x1a, 0x1b)];
+/// Silver plastic with black print, for a panel of 1200 by 590. Every control has a place of its own: `Knob`, larger ones as `Silver` (`true`
+/// for one marked from off to full), `Rotary` with up to three positions beside it or more above it, a `Slide` and a
+/// `Cap`. Those below the panel's own height go in the drawer: `Column`, `Choice` and `Button` as cells, and `Value`. The buttons
+/// that write are not parameters; what they do is in the `Writer`. `Section::light` is lit while the pattern runs.
+pub const fn plated(w: &'static Writer) -> Style {
+    let [top, bottom, ink] = SILVER;
+    Style { top, bottom, ink, look: Look::Plated(w) }
+}
 
 pub struct Control {
     /// The parameter's number in the plug-in's `Params` order, as `synth_surface` counts them.
@@ -449,6 +469,16 @@ pub struct Editor<P: Params> {
     pub surface: Arc<Shared>,
 }
 
+impl<P: Params> Editor<P> {
+    /// Asks for the window's other shape, at the same scale.
+    fn turn_drawer(&self, l: &Layout) {
+        if let Some(to) = self.panel.shapes().iter().find(|x| x.1 as f32 != l.size.y) {
+            let scale = self.size.size().0 as f32 / l.size.x;
+            self.size.set_requested_size(((to.0 as f32 * scale).round() as u32, (to.1 as f32 * scale).round() as u32));
+        }
+    }
+}
+
 /// How far the panel can be resized.
 pub const MIN_SCALE: f32 = 0.7;
 pub const MAX_SCALE: f32 = 2.0;
@@ -502,6 +532,7 @@ impl Look {
             Look::Pinstripe => draw::pinstripe::frame(w, h),
             Look::Fascia => draw::fascia::frame(w, h),
             Look::Touring => draw::touring::frame(w, h),
+            Look::Plated(_) => draw::plated::frame(w),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -529,7 +560,7 @@ fn width(k: Kind) -> f32 {
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Across => 100.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Column(_) => 66.0,
     }
 }
 
@@ -547,6 +578,8 @@ enum Hit {
     List,
     /// A button or slider of the `digital` look.
     Deck(deck::Part),
+    /// A button of the `plated` look.
+    Write(writer::Part),
     /// The button for the effects' board, and the board itself beside its controls.
     Effects,
     Board,
@@ -597,7 +630,7 @@ struct Layout {
 impl Panel {
     /// Its shapes: the design size, and the one with its drawer open if it has one.
     pub fn shapes(&self) -> Vec<(u32, u32)> {
-        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), _ => None };
+        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), Look::Plated(w) => Some((self.size.0, w.open)), _ => None };
         std::iter::once(self.size).chain(open).collect()
     }
 }
@@ -708,6 +741,7 @@ impl Layout {
             if self.display.contains(p) { return Some(Hit::List) }
         }
         if look == Look::Touring && let Some(h) = draw::touring::hit(p) { return Some(h) }
+        if let Look::Plated(w) = look && let Some(part) = writer::at(p, self.size.y >= w.open as f32) { return Some(Hit::Write(part)) }
         let d = self.display;
         if !matches!(look, Look::Digital(_)) && p.y > d.min.y && p.y < d.max.y {
             if (d.min.x - 28.0..d.min.x).contains(&p.x) { return Some(Hit::Preset(-1)); }
@@ -749,6 +783,7 @@ struct View {
     lid: bool,
     over_item: Option<usize>,
     deck: deck::Deck,
+    desk: writer::Desk,
 }
 
 impl View {
@@ -872,13 +907,15 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let sh = &ed.surface;
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Deck(p)) => 1100 + p.number(), _ => 999 };
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), _ => 999 };
             let keys = sh.sounding();
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
                 sh.learning().map_or(999, |p| p as u32),
                 sh.panel_pad.load(Relaxed) as u32,
                 (layout.light.is_some() && sh.light.load(Relaxed)) as u32,
+                sh.step.load(Relaxed) as u32,
+                view.desk.mode as u32 + 4 * view.desk.step as u32 + 256 * view.desk.sure as u32,
                 sh.wheel(0).to_bits(),
                 sh.wheel(1).to_bits(),
                 hover,
@@ -984,7 +1021,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         // the list covers the controls; a click anywhere closes it
         let presets = ed.library.all();
         v.over_item = list_items(l.list, &presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
-        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid)) && l.list.contains(at) { hit = None }
+        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::Write(_))) && l.list.contains(at) { hit = None }
         if pressed && hit != Some(Hit::List) {
             v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_) | Hit::Bender | Hit::Pad(_) | Hit::Ribbon));
             if let Some(i) = v.over_item { choose(s, ed, ps, &presets[i], v.deck.edited.take()) }
@@ -1046,6 +1083,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         let double = v.last_click.is_some_and(|(x, t)| x == h && t.elapsed().as_millis() < 350);
         v.last_click = Some((h, Instant::now()));
         let mut value = 0.0;
+        // PATTERN CLEAR asks again unless its second press comes next
+        if h != Hit::Write(writer::Part::Clear) { v.desk.sure = false }
         match h {
             Hit::Control(i) if pad(i) => sh.panel_pad.store(i as u8, Relaxed),
             Hit::Control(i) => {
@@ -1053,6 +1092,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 p.begin(s);
                 value = p.value();
                 if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, p, at, false)) {
+                    if let (Look::Plated(w), Some(Kind::Column(_))) = (ed.panel.style.look, kind(i).map(|c| c.kind)) { writer::cell(s, w, ps, i, value, v) }
                     value = v;
                     p.set(s, value);
                 } else if kind(i).is_some_and(|c| c.kind.is_button()) {
@@ -1067,7 +1107,13 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     p.set(s, value);
                 }
             }
-            Hit::Key(n) => sh.panel_note.store(n, Relaxed),
+            Hit::Key(n) => {
+                let sounds = match ed.panel.style.look {
+                    Look::Plated(w) if v.desk.mode == writer::Mode::Pitch => writer::key(s, w, ps, sh, &mut v.desk, n),
+                    _ => Some(n),
+                };
+                if let Some(n) = sounds { sh.panel_note.store(n, Relaxed) }
+            }
             Hit::Wheel(i) => {
                 if double { sh.move_wheel(i, 0.0) }
                 value = sh.wheel(i);
@@ -1083,6 +1129,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
             Hit::Preset(step) => step_preset(s, ed, ps, step, None),
             Hit::Deck(part) => value = deck::press(s, ed, ps, l, v, part),
+            Hit::Write(part) => if let Look::Plated(w) = ed.panel.style.look { writer::press(s, ed, w, ps, l, &mut v.desk, part) }
             Hit::Corner | Hit::Board => {}
         }
         v.drag = Some(Drag { hit: h, from: at, value, bend: value, moved: false, fine });
@@ -1103,7 +1150,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     // the pin has just been taken out: a hand that shakes doesn't put it back
                     Kind::Pins(_) if p.value() == 0.0 && (at.y - d.from.y).abs() < Kind::PIN => return,
                     Kind::Switch(_) | Kind::Slide(_) | Kind::Pins(_) => match draw::pointed(ed.panel.style.look, c, p, at, true) { Some(v) => v, None => return },
-                    Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) => return,
+                    Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Column(_) => return,
                     Kind::Value if p.steps().is_some_and(|n| n <= 3) => return,
                     Kind::Across => d.value + (at.x - d.from.x) / draw::fader_travel(ed.panel.style.look, c.rect) * if fine { 0.1 } else { 1.0 },
                     k => {
@@ -1137,6 +1184,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 if d.moved { sh.push_modulation(push.max(0.0)) }
             }
             Hit::Pad(i) => press(sh, l.pads[i], i, at, &mut d.bend),
+            // a button that writes has written once
+            Hit::Key(_) if v.desk.mode == writer::Mode::Pitch => {}
             Hit::Key(_) => {
                 if let Some(n) = l.key_at(at) { sh.panel_note.store(n, Relaxed) }
             }
@@ -1149,7 +1198,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 v.resize_to = Some((want.x / l.size.x).clamp(MIN_SCALE, MAX_SCALE));
             }
             Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
-            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid => {}
+            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid | Hit::Write(_) => {}
         }
         return;
     }
@@ -1171,7 +1220,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         },
         Hit::Deck(part) => deck::release(s, ed, ps, &v.deck, part),
         Hit::Ribbon => sh.touch_ribbon(None),
-        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid => {}
+        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid | Hit::Write(_) => {}
     }
     v.drag = None;
 }

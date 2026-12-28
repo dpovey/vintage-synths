@@ -56,6 +56,8 @@ pub struct Shared {
     sounding: [AtomicU64; 2],
     /// The panel's own light, such as an LFO's.
     pub light: AtomicBool,
+    /// The step of the engine's pattern that plays, from 0; 0xff if none does.
+    pub step: AtomicU8,
     /// What a panel shows besides its parameters, such as where a tape is; what each means is between the engine and its look.
     readings: [AtomicU32; READINGS],
     /// Pitch (-1..1) and modulation (0..1) wheels: where they are, and where the mouse has just put them.
@@ -114,6 +116,7 @@ impl Default for Shared {
             panel_pad: AtomicU8::new(NONE),
             sounding: Default::default(),
             light: AtomicBool::new(false),
+            step: AtomicU8::new(NONE),
             readings: Default::default(),
             wheels: Default::default(),
             wheel_moved: [f32::NAN.to_bits(), f32::NAN.to_bits()].map(AtomicU32::new),

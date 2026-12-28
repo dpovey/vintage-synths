@@ -252,6 +252,10 @@ impl Clock {
         if !self.playing { self.beat = 0.0 }
         (self.step, self.last, self.since, self.jumped) = (step, Self::count(self.beat, step), 0.0, false);
     }
+    /// From here on every line of a playing song counts, however close the next one is.
+    pub fn join(&mut self) {
+        self.since = f64::INFINITY;
+    }
     /// The last grid line at or before this beat. A hair early rather than a sample late when the host's position is rounded.
     fn count(beat: f64, step: f64) -> i64 {
         (beat / step + 1e-5).floor() as i64
@@ -277,6 +281,17 @@ impl Clock {
         self.beat += by;
         self.since += by;
         tick
+    }
+    /// The grid line it last passed, counted from the start of the song or, while that is stopped, from the last `restart`.
+    pub fn line(&self) -> i64 {
+        self.last
+    }
+    /// How far it has come from that line to the next one, 0..1.
+    pub fn progress(&self) -> f64 {
+        if self.step > 0.0 { self.beat / self.step - self.last as f64 } else { 0.0 }
+    }
+    pub fn playing(&self) -> bool {
+        self.playing
     }
 }
 

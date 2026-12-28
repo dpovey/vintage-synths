@@ -1,0 +1,18 @@
+{
+  "name": "The Other Half",
+  "after": "Da Funk, Daft Punk (1995): the bass line from halfway",
+  "basis": "described",
+  "sources": [
+    "https://reverbmachine.com/blog/daft-punk-homework-synth-sounds/",
+    "https://en.wikipedia.org/wiki/Da_Funk"
+  ],
+  "notes": "Thomas Bangalter's own TB-303, with a pattern he already had. Reverb Machine's remake turns the drive and distortion of a software TB-303 almost all the way up, and says the filter was moved by hand while the pattern played. The settings are ours. Not compared with the record. The stored pattern is ours, not the song's: hold a key to play it.",
+  "demo": "33:4.3",
+  "values": {
+    "cutoff": 0.4, "resonance": 0.85, "env_mod": 0.5, "decay": 0.4, "accent": 0.7, "tempo": 111, "mode": 1, "fx_drive": 1,
+    "fx_drive_amount": 0.9, "volume": 0.71, "accent_1": 1, "time_1": 1, "octave_3": 1, "slide_3": 1, "time_3": 1, "note_4": 10,
+    "time_4": 1, "time_6": 1, "note_7": 7, "accent_7": 1, "slide_7": 1, "time_7": 1, "note_8": 5, "time_8": 1, "time_10": 1,
+    "note_12": 3, "octave_12": 1, "accent_12": 1, "time_12": 1, "time_13": 1, "note_15": 5, "slide_15": 1, "time_15": 1,
+    "note_16": 7, "time_16": 1
+  }
+}

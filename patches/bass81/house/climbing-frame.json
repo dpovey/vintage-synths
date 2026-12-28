@@ -1,0 +1,11 @@
+{
+  "name": "Climbing Frame",
+  "demo": "36:3.7",
+  "values": {
+    "cutoff": 0.32, "resonance": 0.88, "env_mod": 0.45, "decay": 0.1, "accent": 1, "tempo": 130, "mode": 1, "volume": 0.75,
+    "accent_1": 1, "time_1": 1, "accent_2": 1, "time_2": 1, "accent_3": 1, "time_3": 1, "accent_4": 1, "time_4": 1, "time_6": 1,
+    "time_7": 1, "note_8": 3, "slide_8": 1, "time_8": 1, "accent_9": 1, "time_9": 1, "accent_10": 1, "time_10": 1,
+    "accent_11": 1, "time_11": 1, "accent_12": 1, "time_12": 1, "octave_13": 1, "slide_13": 1, "time_13": 1, "note_14": 7,
+    "time_14": 1, "note_15": 3, "time_15": 1
+  }
+}

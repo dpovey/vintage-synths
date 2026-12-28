@@ -1,0 +1,10 @@
+{
+  "name": "Polite Robot",
+  "demo": "36:4.1",
+  "values": {
+    "cutoff": 0.5, "resonance": 0.3, "env_mod": 0.35, "decay": 0.25, "accent": 0.35, "wave": 1, "tempo": 116, "mode": 1,
+    "volume": 1, "time_1": 1, "octave_3": 1, "time_3": 1, "note_5": 5, "octave_5": 2, "time_5": 1, "note_7": 5, "time_7": 1,
+    "note_9": 7, "octave_9": 2, "time_9": 1, "note_11": 7, "time_11": 1, "time_13": 1, "octave_14": 1, "accent_14": 1,
+    "time_14": 1, "note_15": 7, "time_15": 1, "note_16": 4, "time_16": 1
+  }
+}

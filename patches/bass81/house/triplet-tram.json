@@ -1,0 +1,11 @@
+{
+  "name": "Triplet Tram",
+  "demo": "36:4.4",
+  "values": {
+    "cutoff": 0.4, "resonance": 0.7, "env_mod": 0.5, "decay": 0.3, "accent": 0.65, "tempo": 108, "mode": 1, "rate": 3,
+    "volume": 0.93, "last": 12, "accent_1": 1, "time_1": 1, "note_2": 3, "time_2": 1, "note_3": 7, "time_3": 1, "octave_4": 1,
+    "accent_4": 1, "slide_4": 1, "time_4": 1, "note_5": 7, "time_5": 1, "note_6": 3, "time_6": 1, "note_7": 5, "accent_7": 1,
+    "time_7": 1, "note_8": 8, "time_8": 1, "octave_9": 1, "time_9": 1, "note_10": 8, "slide_10": 1, "time_10": 1, "note_11": 5,
+    "time_11": 1, "note_12": 3, "time_12": 1
+  }
+}

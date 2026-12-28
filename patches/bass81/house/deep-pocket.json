@@ -1,0 +1,10 @@
+{
+  "name": "Deep Pocket",
+  "demo": "33:5",
+  "values": {
+    "cutoff": 0.2, "resonance": 0.15, "env_mod": 0.4, "decay": 0.45, "accent": 0.4, "tempo": 96, "mode": 1, "volume": 1,
+    "time_1": 1, "accent_4": 1, "time_4": 1, "note_6": 3, "time_6": 1, "note_8": 5, "time_8": 1, "note_11": 7, "octave_11": 2,
+    "accent_11": 1, "time_11": 1, "note_13": 10, "octave_13": 2, "time_13": 1, "note_15": 11, "octave_15": 2, "slide_15": 1,
+    "time_15": 1, "time_16": 1
+  }
+}

@@ -9,6 +9,7 @@
 //! whole stays about as loud as the dry sound alone.
 
 pub mod chorus;
+pub mod drive;
 pub mod echo;
 pub mod ensemble;
 pub mod eq;
@@ -17,11 +18,11 @@ pub mod reverb;
 pub mod sweeps;
 
 /// The effects a synth has, in the order of their parameters: add new ones at the end, so that the others keep their numbers.
-pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO, &phase::INFO];
-/// The order a synth runs them in, as places in `ALL`. Tone first, so that it shapes the synth and not the room; then the phase unit, which
-/// follows the level of the notes themselves; the chorus thickens the sound before it is repeated; the reverb is last, so that the
+pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO, &phase::INFO, &drive::INFO];
+/// The order a synth runs them in, as places in `ALL`. Tone first, so that it shapes the synth and not the room, and what the drive gets to
+/// distort; then the phase unit, which follows the level of the notes themselves; the chorus thickens the sound before it is repeated; the reverb is last, so that the
 /// echoes are in the room too.
-pub const ORDER: [usize; ALL.len()] = [0, 4, 1, 2, 3];
+pub const ORDER: [usize; ALL.len()] = [0, 5, 4, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {

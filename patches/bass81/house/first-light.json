@@ -1,0 +1,10 @@
+{
+  "name": "First Light",
+  "demo": "36:3.9",
+  "values": {
+    "cutoff": 0.38, "resonance": 0.72, "env_mod": 0.5, "decay": 0.35, "accent": 0.6, "tempo": 122, "mode": 1, "volume": 0.97,
+    "time_1": 1, "accent_2": 1, "time_2": 1, "note_4": 3, "time_4": 1, "octave_5": 1, "slide_5": 1, "time_5": 1, "time_6": 1,
+    "note_8": 7, "time_8": 1, "note_9": 10, "octave_9": 2, "accent_9": 1, "time_9": 1, "time_10": 1, "note_12": 3,
+    "slide_12": 1, "time_12": 1, "note_13": 5, "time_13": 1, "note_14": 3, "time_14": 1, "accent_16": 1, "time_16": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Upper Storey",
+  "after": "Higher State of Consciousness, Josh Wink (1995): the rising line",
+  "basis": "guess",
+  "sources": [
+    "https://mixmag.net/feature/josh-wink-tells-us-how-he-really-made-higher-state-of-consciousness",
+    "https://articles.roland.com/higher-state-of-consciousness-josh-wink/"
+  ],
+  "notes": "Wink: \"two original, non-modified 303s\". How they were set or distorted is not in what we found; the settings, the drive included, are ours. Open CUT OFF FREQ and RESONANCE slowly while it plays. Not compared with the record. The stored pattern is ours, not the song's: hold a key to play it.",
+  "demo": "36:3.7",
+  "values": {
+    "cutoff": 0.55, "resonance": 1, "env_mod": 0.6, "decay": 0.25, "accent": 0.9, "tempo": 130, "mode": 1, "fx_drive": 1,
+    "fx_drive_amount": 0.8, "fx_drive_tone": 0.75, "volume": 0.66, "accent_1": 1, "time_1": 1, "time_2": 1, "octave_3": 1,
+    "accent_3": 1, "time_3": 1, "time_4": 1, "note_5": 3, "slide_5": 1, "time_5": 1, "time_6": 1, "octave_7": 1, "time_7": 1,
+    "note_8": 10, "accent_8": 1, "time_8": 1, "time_9": 1, "octave_10": 1, "slide_10": 1, "time_10": 1, "time_11": 1,
+    "note_12": 7, "accent_12": 1, "time_12": 1, "time_13": 1, "note_14": 3, "octave_14": 1, "slide_14": 1, "time_14": 1,
+    "octave_15": 1, "time_15": 1, "time_16": 1
+  }
+}

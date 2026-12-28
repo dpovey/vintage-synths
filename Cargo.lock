@@ -218,6 +218,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bass81"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "bitflags"
 version = "1.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2773,6 +2784,7 @@ name = "synth-app"
 version = "0.1.0"
 dependencies = [
  "atomic_refcell",
+ "bass81",
  "clap-sys",
  "cpal",
  "crossbeam-queue",

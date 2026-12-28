@@ -1,0 +1,17 @@
+{
+  "name": "Everybody Kneads",
+  "after": "Everybody Needs a 303, Fatboy Slim (1995): bass",
+  "basis": "published recipe",
+  "sources": [
+    "https://www.syntorial.com/preset-recipe/fatboy-slim-everybody-needs-a-303-bass/"
+  ],
+  "notes": "From Syntorial's recipe for a software synth: square wave, cutoff 45 %, resonance 90 %, envelope 20 %, decay 450 ms, drive 65 %, reverb 10 %. Its scales are not this synth's, so CUT OFF FREQ and ENV MOD, which here never closes fully, are set by us. Accents are ours. Not compared with the record. The stored pattern is ours, not the song's: hold a key to play it.",
+  "demo": "33:3.9",
+  "values": {
+    "cutoff": 0.45, "resonance": 0.9, "env_mod": 0.15, "decay": 0.68, "accent": 0.5, "wave": 1, "tempo": 122, "mode": 1,
+    "fx_drive": 1, "fx_drive_amount": 0.65, "fx_reverb": 1, "fx_reverb_mix": 0.1, "volume": 1.0, "time_1": 1, "time_2": 2,
+    "accent_4": 1, "time_4": 1, "note_6": 7, "octave_6": 2, "slide_6": 1, "time_6": 1, "time_7": 1, "note_9": 3, "time_9": 1,
+    "time_10": 2, "time_11": 1, "note_13": 5, "accent_13": 1, "time_13": 1, "note_14": 3, "slide_14": 1, "time_14": 1,
+    "time_15": 1
+  }
+}

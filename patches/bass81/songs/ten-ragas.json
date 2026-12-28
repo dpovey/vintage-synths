@@ -1,0 +1,18 @@
+{
+  "name": "Disco Drone",
+  "after": "Synthesizing: Ten Ragas to a Disco Beat, Charanjit Singh (1982): bass",
+  "basis": "guess",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Synthesizing:_Ten_Ragas_to_a_Disco_Beat",
+    "https://djmag.com/features/how-charanjit-singh-reimagined-indian-classical-music-electronic-age"
+  ],
+  "notes": "The TB-303, a TR-808 and a Jupiter-8 are documented on this record; the settings are ours. Not compared with the record. The stored pattern is ours, not the song's: hold a key to play it.",
+  "demo": "36:3.7",
+  "values": {
+    "cutoff": 0.42, "resonance": 0.7, "env_mod": 0.4, "decay": 0.35, "accent": 0.45, "tempo": 127, "mode": 1, "volume": 1,
+    "time_1": 1, "time_2": 1, "note_3": 7, "time_3": 1, "octave_4": 1, "slide_4": 1, "time_4": 1, "time_5": 1, "time_6": 1,
+    "note_7": 1, "accent_7": 1, "time_7": 1, "time_8": 1, "note_9": 7, "time_9": 1, "time_10": 1, "octave_11": 1, "time_11": 1,
+    "slide_12": 1, "time_12": 1, "note_13": 11, "octave_13": 2, "time_13": 1, "time_14": 1, "note_15": 1, "time_15": 1,
+    "time_16": 1
+  }
+}

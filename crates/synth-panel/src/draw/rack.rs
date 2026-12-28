@@ -81,6 +81,7 @@ fn enamel(k: Skin) -> (Color32, Color32, Color32) {
         Skin::Quad78 => of(CONSOLE),
         Skin::Twin77 => of(TOURING),
         Skin::Octa80 => (pinstripe::PLASTIC, pinstripe::PLASTIC, PINSTRIPE.ink),
+        Skin::Bass81 => SILVER.into(),
     }
 }
 
@@ -160,6 +161,10 @@ fn module(rack: &Pen, r: Rect, title: &str, skin: Skin, accent: Color32) {
             for i in 0..3 { p.line(pos2(r.min.x + 14.0, y(i)), pos2(r.max.x - 14.0, y(i)), 1.1, pinstripe::BLUE) }
             pinstripe::caption(p, at, title, 9.0);
         }
+        Skin::Bass81 => {
+            plated::tab(p, at, title, 9.5);
+            p.line(pos2(r.min.x + 8.0, r.min.y + 25.0), pos2(r.max.x - 8.0, r.min.y + 25.0), 1.1, ink);
+        }
     }
     // the wooden synths bring their wood
     if skin == Skin::Poly78 { for x in [r.min.x, r.max.x - 7.0] { wood(p, Rect::from_min_size(pos2(x, r.min.y), vec2(7.0, r.height()))) } }
@@ -229,6 +234,7 @@ fn knob(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool) {
     let dir = |v: f32| { let a = (120.0 + 300.0 * v).to_radians(); vec2(a.cos(), a.sin()) };
     for i in 0..=10 { p.line(m + dir(i as f32 / 10.0) * (KNOB + 2.0), m + dir(i as f32 / 10.0) * (KNOB + 4.6), 0.9, p.ink()) }
     for (at, t) in marks { p.bold(m + dir(at) * (KNOB + 9.0), Align2::CENTER_CENTER, t, 6.5, p.ink()); }
+    if c.skin == Skin::Bass81 { return plated::knob(p, m, KNOB - 1.5, v, ghost, hot) }
     if c.skin == Skin::Octa80 { return pinstripe::knob(p, m, v, ghost, hot) }
     if let Some(g) = ghost { p.line(m + dir(g) * KNOB, m + dir(g) * (KNOB + 6.0), 2.4, AMBER) }
     p.shadow(Rect::from_center_size(m, Vec2::splat(2.0 * KNOB)), KNOB, 5.0, 9.0, 200);
@@ -310,7 +316,7 @@ fn controls(rack: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
                 let text = q.text(at);
                 field(p, c, text.trim_end_matches(" st"), at, steps.is_some(), ghost, hot);
             }
-            _ if matches!(c.skin, Skin::Mono70 | Skin::Poly78 | Skin::Octa80) => knob(p, c, at, ghost, hot),
+            _ if matches!(c.skin, Skin::Mono70 | Skin::Poly78 | Skin::Octa80 | Skin::Bass81) => knob(p, c, at, ghost, hot),
             _ => slider(p, c, at, ghost, hot),
         }
     }

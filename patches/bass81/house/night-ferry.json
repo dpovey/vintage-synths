@@ -1,0 +1,10 @@
+{
+  "name": "Night Ferry",
+  "demo": "33:4.8",
+  "values": {
+    "cutoff": 0.24, "resonance": 0.35, "env_mod": 0.3, "decay": 0.75, "accent": 0.3, "wave": 1, "tempo": 100, "mode": 1,
+    "volume": 1, "time_1": 1, "time_2": 2, "time_3": 2, "note_5": 7, "octave_5": 2, "time_5": 1, "time_6": 2, "time_7": 1,
+    "note_9": 3, "time_9": 1, "time_10": 2, "time_11": 2, "note_12": 2, "slide_12": 1, "time_12": 1, "time_13": 1, "time_14": 2,
+    "note_16": 7, "octave_16": 2, "time_16": 1
+  }
+}

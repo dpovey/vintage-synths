@@ -1,0 +1,17 @@
+{
+  "name": "Fifteen Minute Tape",
+  "after": "Acid Tracks, Phuture (1987): the line all through it",
+  "basis": "described",
+  "sources": [
+    "https://daily.redbullmusicacademy.com/2012/12/dj-pierre-interview",
+    "https://en.wikipedia.org/wiki/Acid_Tracks"
+  ],
+  "notes": "DJ Pierre: Spanky had a TB-303 synchronised to a beat, and \"I started just tweaking knobs\", for the whole fifteen minutes. So there is no one setting to copy: turn CUT OFF FREQ, RESONANCE, ENV MOD and DECAY while it plays. Where they start is ours. Not compared with the record. The stored pattern is ours, not the song's: hold a key to play it.",
+  "demo": "33:4",
+  "values": {
+    "cutoff": 0.3, "resonance": 0.9, "env_mod": 0.4, "decay": 0.3, "accent": 0.8, "tempo": 120, "mode": 1, "volume": 0.88,
+    "accent_1": 1, "time_1": 1, "time_2": 1, "octave_4": 1, "slide_4": 1, "time_4": 1, "time_5": 1, "note_7": 10, "octave_7": 2,
+    "accent_7": 1, "time_7": 1, "time_8": 1, "note_9": 3, "slide_9": 1, "time_9": 1, "time_10": 1, "octave_12": 1,
+    "accent_12": 1, "time_12": 1, "time_14": 1, "note_15": 7, "octave_15": 2, "slide_15": 1, "time_15": 1, "time_16": 1
+  }
+}

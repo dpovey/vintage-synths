@@ -51,6 +51,10 @@ impl Vco {
     pub fn at_phase(phase: f32) -> Self {
         Self { phase, ..Self::default() }
     }
+    /// Where in its cycle it is, 0..1.
+    pub fn phase(&self) -> f32 {
+        self.phase
+    }
 
     /// `dt`: frequency over sample rate. `width`: 0.02 to 0.98. `sync`: another oscillator's `wrap`, which restarts
     /// this one's cycle.

@@ -90,6 +90,19 @@ side chain.
 | Blade Runner, Vangelis: brass of the main titles | Offworld Brass | a published recipe, for another synth; the touch is ours |
 | Mr. Crowley, Ozzy Osbourne: opening | Seance Organ | a published recipe, for another software version |
 
+### Bass-81
+
+The stored patterns are ours, not the songs': hold a key to hear one.
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Rip It Up, Orange Juice: bass | Tear Along Here | our guess; the synth is documented |
+| Acid Tracks, Phuture | Fifteen Minute Tape | the player's description; the settings are ours |
+| Everybody Needs a 303, Fatboy Slim | Everybody Kneads | a published recipe, for a software synth |
+| Da Funk, Daft Punk: bass line from halfway | The Other Half | a description of a remake; the settings are ours |
+| Higher State of Consciousness, Josh Wink | Upper Storey | our guess; the synth is documented |
+| Synthesizing: Ten Ragas to a Disco Beat, Charanjit Singh: bass | Disco Drone | our guess; the synth is documented |
+
 ### Digi-83
 
 | Song | Patch | Settings come from |
@@ -123,6 +136,11 @@ recipe and which are ours, and how to play it.
 
 ## House patches
 
+### Bass-81
+
+Each has a pattern of its own, which plays while you hold a key, except Hand Played and Round Corner, which are for playing by hand.
+[demo/bass81-presets.wav](../demo/bass81-presets.wav) plays Climbing Frame, Deep Pocket, First Light, Glass Marble, Hand Played, Hot Wire, Loose Tooth, Night Ferry, Polite Robot, Puddle Jumper, Round Corner, Seven Steps, Slow Thaw, Triplet Tram, then the song patches: Fifteen Minute Tape, The Other Half, Everybody Kneads, Upper Storey, Tear Along Here and Disco Drone.
+
 ### Twin-77
 
 [demo/twin77-presets.wav](../demo/twin77-presets.wav) plays Slow Sunrise, Lean In, Two Tempers, Glass Stairs, Vortex Bass, Harbour Lights, Weather Glass,
@@ -142,6 +160,7 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 
 | Patch | What it combines |
 |---|---|
+| Blotting Paper | Poly-82's saw and sub, wrung through Bass-81's diodes until they squeak |
 | Copper Wire | Both of Duo-78's pulses ring in Mono-82's filter, plucked, eight at a time |
 | Eight Ladders | Sixteen of Mono-70's oscillators through eight of its ladders, on one key |
 | Fifth Column | Quad-78's oscillator and Poly-82's a fifth above, into Duo-78's filter and Quad-78's overload |

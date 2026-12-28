@@ -48,6 +48,8 @@ pub trait Engine: Send {
     fn light(&self) -> bool { false }
     /// What the panel shows besides the parameters, for a look that does. It is drawn again whenever one of them changes.
     fn readings(&self) -> [f32; READINGS] { [0.0; READINGS] }
+    /// The step of its pattern that plays, from 0, for a panel that shows one.
+    fn step(&self) -> Option<usize> { None }
     /// How far the sound lags behind the notes, in samples of the host, which makes up for it.
     fn latency(&self) -> f32 { synth_dsp::oversample::Decimate2::DELAY }
     /// Fills both channels; at most `BLOCK` samples.
@@ -582,6 +584,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         self.shared.set_sounding(self.engine.sounding());
         self.shared.light.store(self.engine.light(), Relaxed);
         self.shared.show_readings(self.engine.readings());
+        self.shared.step.store(self.engine.step().map_or(0xff, |s| s as u8), Relaxed);
         if self.engine.silent() && !self.chain.sounding() { ProcessStatus::Normal } else { ProcessStatus::KeepAlive }
     }
 }

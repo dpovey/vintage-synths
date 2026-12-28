@@ -130,7 +130,8 @@ fn switching_and_jumping_knobs_does_not_click() {
     let full = sine(100.0, 0.29);
     for info in every() {
         // the EQ can add 18 dB: a sine that this brings to full scale
-        let level = if info.id == "eq" { 0.125 } else { 1.0 };
+        // and the drive 40: square waves have corners of their own
+        let level = match info.id { "eq" => 0.125, "drive" => 0.004, _ => 1.0 };
         let x: Vec<f32> = full.iter().map(|x| x * level).collect();
         let mut s = Slot::new(info, SR);
         let low: Vec<f32> = info.knobs.iter().map(|k| k.min).collect();
@@ -160,6 +161,7 @@ fn tails_ring_out_and_then_it_rests_at_any_sample_rate() {
             (&echo::INFO, &[("time", 0.3), ("repeats", 0.6)][..], 3.0, 12.0),
             (&reverb::INFO, &[("decay", 1.0)][..], 1.0, 3.5),
             (&eq::INFO, &[][..], 0.0, 0.3),
+            (&drive::INFO, &[][..], 0.0, 0.5),
             (&phase::INFO, &[("delay", phase::FAR_S), ("follow", 0.0)][..], phase::FAR_S, 1.2),
             (&phase::INFO, &[("delay", phase::FAR_S), ("fault", 1.0), ("follow", 0.0)][..], 0.2, phase::TAIL_S + 1.1),
         ] {
@@ -226,6 +228,42 @@ fn the_eq_turns_the_bass_down_and_leaves_the_rest() {
     let change = |hz| { let x = sine(hz, 1.0); db(&run(&mut Slot::new(&eq::INFO, SR), true, &v, &x)[0][4800..]) - db(&x[4800..]) };
     println!("{:?}", [40.0, 150.0, 300.0, 1000.0, 5000.0].map(change));
     assert!((change(40.0) + 5.0).abs() < 0.3 && change(5000.0).abs() < 0.1);
+}
+
+#[test]
+fn the_drive_keeps_the_loudness_adds_harmonics_and_folds_little_back() {
+    for x in &sounds(6.0) {
+        // brought to a synth's level
+        let to = 0.12 / 10f32.powf(db(x) / 20.0);
+        let x: Vec<f32> = x.iter().map(|v| v * to).collect();
+        for amount in [0.0, 0.4, 0.7, 1.0] {
+            let v = set(&drive::INFO, &[("amount", amount), ("tone", 1.0)]);
+            let rise = db(&run(&mut Slot::new(&drive::INFO, SR), true, &v, &x)[0][4800..]) - db(&x[4800..]);
+            println!("{amount}: {rise:.1} dB");
+            assert!(rise.abs() < 6.5, "{amount}: {rise} dB");
+        }
+    }
+    // 3100 Hz driven hard: its harmonics fall on multiples of 100 Hz, those that fold back too, at 48000 - 3100 n
+    let x: Vec<f32> = sine(3100.0, 1.0).iter().map(|x| 0.3 * x).collect();
+    let v = set(&drive::INFO, &[("amount", 0.6), ("tone", 1.0)]);
+    let y = &run(&mut Slot::new(&drive::INFO, SR), true, &v, &x)[0][24000..];
+    let at = |hz: f32| {
+        let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, y)| { let t = TAU * ((hz as f64 * i as f64 / SR as f64) % 1.0) as f32; (a + y * t.sin(), b + y * t.cos()) });
+        20.0 * (a.hypot(b) * 2.0 / y.len() as f32).max(1e-9).log10()
+    };
+    let (note, second, third) = (at(3100.0), at(6200.0), at(9300.0));
+    let folded = (9..16).map(|n| at((48000.0 - 3100.0 * n as f32).abs())).fold(f32::MIN, f32::max);
+    println!("note {note:.1}, second {second:.1}, third {third:.1}, folded {folded:.1}");
+    assert!(third > note - 20.0 && second > note - 45.0 && folded < note - 32.0);
+}
+
+#[test]
+fn the_drive_starts_without_a_click() {
+    for amount in [0.0, 1.0] {
+        let v = set(&drive::INFO, &[("amount", amount), ("tone", 1.0)]);
+        let y = &run(&mut Slot::new(&drive::INFO, SR), true, &v, &[0.0; 480])[0];
+        assert!(y.iter().all(|y| y.abs() < 1e-6), "{amount}");
+    }
 }
 
 #[test]

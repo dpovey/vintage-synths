@@ -1,0 +1,16 @@
+{
+  "name": "Tear Along Here",
+  "after": "Rip It Up, Orange Juice (1983): bass",
+  "basis": "guess",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Roland_TB-303",
+    "https://www.musicradar.com/news/best-roland-tb-303-tracks-ever"
+  ],
+  "notes": "The TB-303 is documented on this record; no source gives its settings, so all of them are ours: a little resonance and a short decay, for a rounder squelch than acid house has. Not compared with the record. The stored pattern is ours, not the song's: hold a key to play it.",
+  "demo": "33:4.2",
+  "values": {
+    "cutoff": 0.36, "resonance": 0.6, "env_mod": 0.45, "decay": 0.3, "accent": 0.4, "tempo": 112, "mode": 1, "volume": 1,
+    "time_1": 1, "time_3": 1, "note_5": 7, "octave_5": 2, "time_5": 1, "note_7": 10, "octave_7": 2, "slide_7": 1, "time_7": 1,
+    "time_8": 1, "note_11": 3, "time_11": 1, "note_13": 5, "slide_13": 1, "time_13": 1, "note_14": 7, "time_14": 1
+  }
+}

@@ -4,21 +4,21 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p twin77 -p digi83 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p talk77 -p synth-app)
+P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p twin77 -p digi83 -p bass81 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p talk77 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 twin77 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 twin77 digi83 bass81 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 # everything still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
-  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,twin77/plugin,digi83/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin,talk77/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
+  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,twin77/plugin,digi83/plugin,bass81/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin,talk77/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
     { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
   echo "ok   compiles for Windows"
 else echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 twin77 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 twin77 digi83 bass81 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
@@ -301,6 +301,50 @@ host open hold 300 420 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 expect 'OP1 Coarse = 1[0-9].0000' open click 1288 251 run .1 drag 85 711 -60 get 'OP1 Coarse'
 host open click 647 166 midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/digi83_folded.png click 1288 251 run .1 shot target/check/digi83.png
 }
+bass81() {
+use Bass-81 Ba81
+host set Mode=1 set 'Step 1 Time=1' set 'Step 2 Time=1' set 'Step 2 Accent=1' set 'Step 2 Slide=1' set 'Step 3 Time=2' midi 90 24 64 run 1 state
+expect 'Cut Off Freq = 0.5*' open drag 447 73 -30 get 'Cut Off Freq'
+expect 'Waveform = 1.0000' open click 178 62 get Waveform
+expect 'Mode = 2.0000' open click 588 247 get Mode
+expect 'Step = 0.0000' open click 300 205 get Step
+expect 'Run = 1.0000' open click 90 451 get Run
+expect 'Run = 0.0000' open click 90 451 click 90 451 get Run
+# writing: in PITCH MODE a key writes its note and goes on; TIME MODE makes a tie; accents and slides go to the step that is chosen
+expect 'Step 2 Note = 2.0000' open click 207 373 click 297 451 click 363 451 get 'Step 2 Note'
+expect 'Step 2 Time = 1.0000' open click 207 373 click 297 451 click 363 451 get 'Step 2 Time'
+expect 'Step 2 Time = 2.0000' open click 1013 357 click 820 451 click 884 451 get 'Step 2 Time'
+expect 'Step 3 Slide = 1.0000' open click 347 505 click 1013 451 get 'Step 3 Slide'
+expect 'Step 3 Accent = 1.0000' open click 347 505 click 949 451 get 'Step 3 Accent'
+# PATTERN CLEAR asks once more, and only if nothing else is pushed in between
+wrote=(click 207 373 click 363 451)
+expect 'Step 1 Note = 2.0000' open $wrote click 90 373 get 'Step 1 Note'
+expect 'Step 1 Note = 2.0000' open $wrote click 90 373 click 183 451 click 90 373 get 'Step 1 Note'
+expect 'Step 1 Note = 0.0000' open $wrote click 90 373 click 90 373 get 'Step 1 Note'
+# the drawer's grid: a cell is a note, the same cell again a rest
+expect 'Step 1 Note = 7.0000' open click 1069 92 run .1 click 140 677 get 'Step 1 Note'
+expect 'Step 1 Time = 1.0000' open click 1069 92 run .1 click 140 677 get 'Step 1 Time'
+expect 'Step 1 Time = 0.0000' open click 1069 92 run .1 click 140 677 click 140 677 get 'Step 1 Time'
+expect 'Steps = 1[0-5].0000' open click 1069 92 run .1 drag 1132 634 20 get Steps
+# the song starts the pattern: A3 C4 (rest) G3 in eighths, over four steps, which the host counts from 0; a held key moves it, from C1
+line=(set Resonance=0 set 'Env Mod=0' set 'Cut Off Freq=0.8' set Step=0 set Steps=3 set 'Step 1 Note=9' set 'Step 1 Octave=1' set 'Step 1 Time=1'
+  set 'Step 2 Note=12' set 'Step 2 Octave=1' set 'Step 2 Time=1' set 'Step 4 Note=7' set 'Step 4 Octave=1' set 'Step 4 Time=1')
+row() { local want="$1"; shift; local a=() i; for ((i = 0; i < 5; i++)); do a+=(run .02 run .06 run .1333); done
+  local got=$(host tempo 140.625 "$@" $a | sed -n 's/^run 0.06.*peak \([^ ]*\).*pitch \(.*\)\.. to \(.*\)\.. Hz.*/\1 \2/p' | awk '{print ($1 < 0.0005) ? "-" : $2}' | tr '\n' ' ')
+  [[ $got == ${~want} ]] && echo "ok   pattern: $got" || { echo "FAIL pattern: wanted $want, got $got"; exit 1; }; }
+row '2[12]? 2[56]? - 19? 2[12]? ' $line set Mode=2 play 0
+row '- - - - - ' $line set Mode=2
+row '29? 34? - 26? 29? ' $line set Mode=2 play 0 midi 90 29 40
+host $line set Mode=1 midi 90 24 40 run 1 midi 80 24 0 run 1 run .5 | tail -1 | grep -q 'peak 0.0000' && echo "ok   the key ends it" || { echo "FAIL it goes on"; exit 1; }
+# keys that overlap slide; the pitch wheel
+bent '2[12]?-2[12]? 24[67]-24[67] 2[12]?-2[12]? ' run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
+host open hold 297 451 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# a Launchkey knob waits until it reaches the cutoff
+expect 'Cut Off Freq = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 700 40 click 700 40 get 'Cut Off Freq'
+# a patch while it plays, as in the README's pictures
+host open ctl '{"cmd":"patch","name":"first light"}' midi 90 24 64 run .9 shot target/check/bass81.png
+host open ctl '{"cmd":"patch","name":"hot wire"}' click 1069 92 run .1 midi 90 24 64 run .9 shot target/check/bass81-pattern.png
+}
 graft26() {
 use Graft-26 Gr26
 all8=(); for n in 24 2b 30 34 37 3c 40 43; do all8+=(midi 90 $n 64); done
@@ -319,8 +363,8 @@ expect 'Mode = 2.0000' open click 1053 493 get Mode
 expect 'Matrix 2 Source = 2.0000' open drag 497 484 -30 get 'Matrix 2 Source'
 expect 'Matrix 1 Amount = 0.7*' open drag 653 446 -40 get 'Matrix 1 Amount'
 # every part of the filter slot is chosen while a chord sounds, and it goes on sounding
-host open midi 90 30 64 midi 90 37 64 run .3 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 > target/check/graft26_swap.txt
-[[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/graft26_swap.txt) == 6 ]] && echo "ok   parts change under a chord" || { echo "FAIL a part is silent"; exit 1; }
+host open midi 90 30 64 midi 90 37 64 run .3 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 > target/check/graft26_swap.txt
+[[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/graft26_swap.txt) == 7 ]] && echo "ok   parts change under a chord" || { echo "FAIL a part is silent"; exit 1; }
 bent '220-220 24[67]-24[67] 220-220 ' set Drift=0 run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
 host open hold 300 640 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 # a Launchkey knob waits until it reaches the cutoff
@@ -354,30 +398,31 @@ expect 'Crescendo = 0.5*' open midi BF 06 00 run .1 midi BF 06 40 run .1 click 7
 effects() {
 use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Twin-77:Tw77 Digi-83:Dg83 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Twin-77:Tw77 Digi-83:Dg83 Bass-81:Ba81 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
   use ${x%%:*} ${x#*:}
-  [[ $(host info | grep -cE '^  FX (EQ|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$') -eq 5 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
-  host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
+  [[ $(host info | grep -cE '^  FX (EQ|Drive|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$') -eq 6 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
+  host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Drive=1' set 'FX Drive Drive=0.8' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
 done
-use Mono-82 Mo82; expect 'FX Reverb = 1.0000' open click 794 255 click 1059 180 get 'FX Reverb'
-use Mono-70 Mo70; expect 'FX Reverb = 1.0000' open click 876 20 click 1145 207 get 'FX Reverb'
+use Mono-82 Mo82; expect 'FX Reverb = 1.0000' open click 794 255 click 1076 180 get 'FX Reverb'
+use Mono-70 Mo70; expect 'FX Reverb = 1.0000' open click 876 20 click 1164 207 get 'FX Reverb'
 use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 972 159 get 'FX Reverb'
-use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 1169 171 get 'FX Reverb'
-use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1181 159 get 'FX Reverb'
-use Octa-80 Oc80; expect 'FX Reverb = 1.0000' open click 1255 334 click 1177 157 get 'FX Reverb'
-use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1198 155 get 'FX Reverb'
-use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 882 26 click 1203 200 get 'FX Reverb'
-use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1177 157 get 'FX Reverb'
-use Talk-77 aumf:Tk77; expect 'FX Reverb = 1.0000' open click 406 215 click 1172 411 get 'FX Reverb'
+use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 1188 171 get 'FX Reverb'
+use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1200 159 get 'FX Reverb'
+use Octa-80 Oc80; expect 'FX Reverb = 1.0000' open click 1255 334 click 1196 157 get 'FX Reverb'
+use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1218 155 get 'FX Reverb'
+use Bass-81 Ba81; expect 'FX Reverb = 1.0000' open click 971 92 click 1083 271 get 'FX Reverb'
+use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 882 26 click 1223 200 get 'FX Reverb'
+use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1196 157 get 'FX Reverb'
+use Talk-77 aumf:Tk77; expect 'FX Reverb = 1.0000' open click 406 215 click 1190 411 get 'FX Reverb'
 use Poly-78 Po78
-expect 'FX Chorus = 1.0000'  open click 878 27 click 695 209 get 'FX Chorus'
-expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 767 97 -20 get 'FX Chorus Mix'
+expect 'FX Chorus = 1.0000'  open click 878 27 click 791 209 get 'FX Chorus'
+expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 852 97 -20 get 'FX Chorus Mix'
 # what the board covers can't be moved through it, what it leaves free can; closed, its place is the panel's again
 expect 'Resonance = 0.1000'  open click 878 27 drag 864 130 -40 get Resonance
 expect 'Vintage = 0.4*'      open click 878 27 drag 650 380 -30 get Vintage
-expect 'FX Chorus = 0.0000'  open click 878 27 click 878 27 click 695 209 get 'FX Chorus'
+expect 'FX Chorus = 0.0000'  open click 878 27 click 878 27 click 791 209 get 'FX Chorus'
 # a hardware knob can be bound to a pedal's
-expect 'FX Chorus Mix = 0.75*' open click 878 27 rclick 767 97 midi B0 4A 0E run .1 midi B0 4A 60 run .1 click 1100 460 click 1100 460 get 'FX Chorus Mix'
+expect 'FX Chorus Mix = 0.75*' open click 878 27 rclick 852 97 midi B0 4A 0E run .1 midi B0 4A 60 run .1 click 1100 460 click 1100 460 get 'FX Chorus Mix'
 # a patch brings its effects, and one without them turns them off
 expect 'FX Chorus Mix = 0.4000' open ctl '{"cmd":"patch","name":"rule the world chords"}' click 1100 460 get 'FX Chorus Mix'
 expect 'FX Chorus = 0.0000' open ctl '{"cmd":"patch","name":"rule the world chords"}' click 1100 460 ctl '{"cmd":"patch","name":"warm pad"}' click 1100 460 get 'FX Chorus'
@@ -535,7 +580,7 @@ expect 'Level 1 = 0.7000' open midi BF 05 20 run .1 click 700 20 get 'Level 1'
 expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700 20 click 700 20 get 'Level 1'
 host open $voice $chord run 2.55 shot target/check/talk77.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 twin77 digi83 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app) ids=()
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 twin77 digi83 bass81 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

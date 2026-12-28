@@ -1,8 +1,10 @@
 //! Building blocks shared by every synth. Nothing here allocates after construction or knows about a plug-in host.
+pub mod accent;
 pub mod arp;
 pub mod cascade;
 pub mod chorus;
 pub mod circuit;
+pub mod diode;
 pub mod divider;
 pub mod ensemble;
 pub mod env;
@@ -16,10 +18,12 @@ pub mod notes;
 pub mod multimode;
 pub mod osc;
 pub mod oversample;
+pub mod pattern;
 pub mod resample;
 pub mod ring;
 pub mod rotor;
 pub mod sample_hold;
+pub mod saw_square;
 pub mod sinc;
 pub mod svf;
 pub mod tape;

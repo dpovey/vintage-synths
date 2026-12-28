@@ -1,0 +1,10 @@
+{
+  "name": "Glass Marble",
+  "demo": "48:3.8",
+  "values": {
+    "cutoff": 0.62, "resonance": 0.9, "env_mod": 0.25, "decay": 0.15, "accent": 0.7, "wave": 1, "tempo": 124, "mode": 1,
+    "fx_echo": 1, "fx_echo_mix": 0.3, "volume": 1, "time_1": 1, "note_4": 7, "time_4": 1, "note_6": 3, "octave_6": 1,
+    "accent_6": 1, "time_6": 1, "octave_9": 1, "time_9": 1, "note_12": 10, "slide_12": 1, "time_12": 1, "note_13": 7,
+    "time_13": 1, "note_15": 3, "time_15": 1
+  }
+}

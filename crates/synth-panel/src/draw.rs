@@ -12,6 +12,7 @@ pub mod moulded;
 pub mod outboard;
 pub mod pedals;
 pub mod pinstripe;
+pub mod plated;
 pub mod rack;
 pub mod touring;
 pub mod upright;
@@ -63,7 +64,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Touring => touring::travel(r),
         Look::Cabinet => cabinet::TRAVEL,
         // it has no faders
-        Look::Pinstripe => 180.0,
+        Look::Pinstripe | Look::Plated(_) => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -80,6 +81,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Touring => touring::reach(k),
         Look::Cabinet => cabinet::reach(k),
         Look::Pinstripe => pinstripe::reach(k),
+        Look::Plated(_) => plated::reach(k),
         _ => upright::reach(k),
     }
 }
@@ -109,6 +111,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Pinstripe, _) => pinstripe::pointed(c, now, q.steps(), at),
         (Look::Fascia, _) => fascia::pointed(c, now, at, dragging),
         (Look::Touring, _) => touring::pointed(c, at),
+        (Look::Plated(_), _) => plated::pointed(c, now, q.steps(), at, dragging),
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
     }
@@ -429,6 +432,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Cabinet => cabinet::panel(&p, def, l, ps, sh, v, preset),
         Look::Pinstripe => pinstripe::panel(&p, def, l, ps, sh, v, preset),
         Look::Fascia => fascia::panel(&p, def, l, ps, sh, v, preset),
+        Look::Plated(w) => plated::panel(&p, w, def, l, ps, sh, v, preset),
     }
     if !board.is_empty() {
         let any_on = board.iter().any(|d| ps[d.switch].value() > 0.5);
@@ -526,7 +530,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
         match c.kind {
             Kind::Fader | Kind::Centred | Kind::Slider(..) | Kind::Value | Kind::Across | Kind::Paddle(..) => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
-            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) => dial(p, c.rect, q.value(), ghost, hot, None),
+            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Column(_) => dial(p, c.rect, q.value(), ghost, hot, None),
             Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Switch(names) => switch(p, c.rect, names, q.value(), hot),
         }
