@@ -21,6 +21,21 @@ host Quad-78 Qu78 ctl '{"cmd":"patch","name":"Dotted Lanterns"}' set 'FX Echo No
   set 'FX Echo Note=8' ${=$(chord 90 60)} run 6.9 tempo 84 run 7 ${=$(chord 80 0)} run 2 wav $W/echo.wav
 keep $W/echo.wav effects-tempo-echo
 
+# Chorus-82 and Ensemble-74: the same three chords with the effect off, then with each of its settings. The chorus hears two saws of Poly-78, all voices
+# alike and in the middle; the ensemble String-74 without its own ensemble, and then those saws
+chords() { local c n; for c in 32:39:3d:41 2e:3a:3d:41 33:3a:3f:43; do
+  for n in ${(s.:.)c}; do print -r -- midi 90 $n 60; done; print -r -- run 1.4
+  for n in ${(s.:.)c}; do print -r -- midi 80 $n 0; done; print -r -- run .05; done; }
+saws='{"cmd":"patch","name":"Saws","values":{"b_fine":0,"b_freq":-12,"cutoff":0.62,"resonance":0.1,"env_amt":0.15,"attack":0.02,"release":0.25,"sustain":1,"vintage":0,"spread":0,"volume":0.7}}'
+host Poly-78 Po78 ctl $saws run .1 ${=$(chords)} run .7 wav $W/saws.wav
+host String-74 St74 ctl '{"cmd":"patch","name":"Bare Dividers"}' set Volume=0.5 run .1 ${=$(chords)} run .7 wav $W/strings.wav
+C=(); for n in 0 1 2 3; do C+=(set Chorus=$n feed $W/saws.wav run 5.1); done
+host Chorus-82 aufx:Ch82 $C wav $W/chorus.wav
+keep $W/chorus.wav chorus82-settings
+C=(); for s in strings saws; do for n in 0 1; do C+=(set Modulation=$n feed $W/$s.wav run 5.1); done; done
+host Ensemble-74 aufx:En74 $C wav $W/ensemble.wav
+keep $W/ensemble.wav ensemble74-off-on
+
 # Phase-74: one noise explosion from Duo-78, dry; through the unit; and through one with a fault
 boom='{"cmd":"patch","name":"Explosion","values":{"level1":0,"level2":0,"noise":1,"noise_type":0,"cutoff":0.93,"resonance":0.12,"vcf_env":0,
   "vcf_key":0,"attack":0.005,"decay":4.5,"sustain":0,"release":4.5,"vca_env_from":1,"volume":0.8}}'

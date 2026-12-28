@@ -5,6 +5,8 @@ the two sides sweeping in opposite directions.
 
 ![Chorus-82's panel](../../demo/chorus82.png)
 
+[Hear it](../../demo/chorus82-settings.m4a): the same chords four times, at OFF, I, II and both. They are plain saws from Poly-78.
+
 ## Controls
 
 - **OFF, I and II** work as on the original: I is slow, II faster, and both together a quick, shallow shimmer. OFF passes the

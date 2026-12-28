@@ -6,7 +6,7 @@ Audio Units in Logic Pro and MainStage, and the synths also in [an app of their 
 An independent project, not made or endorsed by the makers of the originals. Read [how close the synths come to them](#how-close-to-the-originals),
 or [build one](#build-and-hear-one).
 
-Click a name for its manual, with a large picture. The synths' and Talk-77's have a recording of the patches; Phase-74's and Tape-70's have a demo.
+Click a name for its manual, with a large picture. Each has something to listen to: every patch of a synth or of Talk-77, or a demo of the effect.
 
 | | Synth | Based on | What it is |
 |---|---|---|---|

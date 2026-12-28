@@ -5,6 +5,8 @@ The inputs are summed to mono first, as the original has one. On a mono track, c
 
 ![Ensemble-74's panel](../../demo/ensemble74.png)
 
+[Hear it](../../demo/ensemble74-off-on.m4a): String-74 without its own ensemble, then through this one; then plain saws from Poly-78 the same way.
+
 ## Controls
 
 - **MODULATION** off passes the sound unchanged.
