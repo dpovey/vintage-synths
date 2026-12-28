@@ -3,6 +3,9 @@
 One JSON file per patch, in `<synth>/<bank>/`. They are built into the synth and listed when you click its display,
 one column per bank. To try a file without rebuilding: `scripts/synth patch FILE.json`.
 
+[Listen to them](../demo): each synth has a recording of all its patches in turn, `demo/<synth>-presets.m4a`, with the house patches in the order of
+their file names and then the song patches.
+
 ## Song patches
 
 ### Poly-78
@@ -160,7 +163,6 @@ recipe and which are ours, and how to play it.
 
 ### Mono-78
 
-[demo/mono78-presets.wav](../demo/mono78-presets.wav) plays the house patches in alphabetical order, then Alpine Whistle, Homework Excuse, Sandbag Bass, Wide Awake Signal and Yellow Nodder.
 These use cables:
 
 | Patch | What the cables do |
@@ -179,12 +181,10 @@ These use cables:
 ### Bass-81
 
 Each has a pattern of its own, which plays while you hold a key, except Hand Played and Round Corner, which are for playing by hand.
-[demo/bass81-presets.wav](../demo/bass81-presets.wav) plays Climbing Frame, Deep Pocket, First Light, Glass Marble, Hand Played, Hot Wire, Loose Tooth, Night Ferry, Polite Robot, Puddle Jumper, Round Corner, Seven Steps, Slow Thaw, Triplet Tram, then the song patches: Fifteen Minute Tape, The Other Half, Everybody Kneads, Upper Storey, Tear Along Here and Disco Drone.
 
 ### Twin-77
 
-[demo/twin77-presets.wav](../demo/twin77-presets.wav) plays Slow Sunrise, Lean In, Two Tempers, Glass Stairs, Vortex Bass, Harbour Lights, Weather Glass,
-Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Riff and Grey Gulls. All these answer to touch:
+These answer to touch:
 
 | Patch | What touch does |
 |---|---|
@@ -198,7 +198,6 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 
 ### Table-82
 
-[demo/table82-presets.wav](../demo/table82-presets.wav) plays the house patches in alphabetical order, from Bowed Wire to Upper Storeys, then Rouge Lenses, See Again Bells, See Again Choir, Taken On Trust and Turbine Bass.
 These show what a wavetable can do:
 
 | Patch | What moves |
@@ -268,4 +267,7 @@ These show what a wavetable can do:
 
 Only `name` and `values` are required. To add a patch: set the synth by ear, run `scripts/synth save FILE.json "Name"`,
 add the other keys, then run `scripts/check.sh`, which rejects unknown ids, values out of range and repeated names.
+Set its volume by [the levels of the others](../notes/levels.md#setting-the-volume-of-a-new-patch), and record the synth's patches again with
+`scripts/demo.py --reel poly78`. Demo audio is AAC in an `.m4a` file, never WAV: git keeps every version ever added.
+
 Write settings yourself from sheets, recipes or your ears; don't convert other people's patch files.

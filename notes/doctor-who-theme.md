@@ -96,7 +96,7 @@ Two choices below favour the showcase over certainty. Both are marked, so nobody
 | Part | Played on | Until that exists |
 |---|---|---|
 | Opening whoosh | Synthi 100 noise and falling oscillator, through the tape machine's run-up. **Our choice** | Poly-78 noise through Tape-70, whose MOTOR is the run-up |
-| Bass | CS-80 into the tape machine, reversed through reverb (Logic's: which one Howell used is unknown) | Twin-77, patch Vortex Bass, into Tape-70. The demo made so far uses Mono-82 ([demo](../demo/tape70-gulp.wav), with our own reverb) |
+| Bass | CS-80 into the tape machine, reversed through reverb (Logic's: which one Howell used is unknown) | Twin-77, patch Vortex Bass, into Tape-70. The demo made so far uses Mono-82 ([demo](../demo/tape70-gulp.m4a), with our own reverb) |
 | Melody | Odyssey: Duo-78, patch Vortex Melody | (built) |
 | Answering phrase | Vocoder: Talk-77, patch Vortex Answer, or Talk-77 Insert with a CS-80 or Jupiter-4 chord as its carrier. The original input is unknown, and every setting is our guess | (built) |
 | Middle eight | Jupiter-4 arpeggiator: Quad-78, patch Vortex Arpeggio. Every setting is our guess | (built) |

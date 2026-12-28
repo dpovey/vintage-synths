@@ -36,7 +36,7 @@ Numbers are F-148 and the assumptions F-149 in [findings.md](findings.md).
 
 - Backwards twice gives the phrase back to within 0.00075 of full scale, and starting in the middle is the same to within a millionth.
 - It uses under 1 % of one core at any setting.
-- The gulp in `demo/tape70-gulp.wav`, made by `scripts/effect_demos.sh`, swells up to each note and stops just before it.
+- The gulp in `demo/tape70-gulp.m4a`, made by `scripts/effect_demos.sh`, swells up to each note and stops just before it.
 
 ## What could go wrong
 

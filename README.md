@@ -114,7 +114,7 @@ auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78
 auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74; Phase-74: phase74, Ph74; Tape-70: tape70, Ta70; Talk-77 Insert: talk77, Ti77)
 auval -v aumf Tk77 Dpvy               # and for Talk-77 itself
 scripts/bundle.sh mono82 --uninstall
-scripts/demo.py demo/songs            # render every patch that has a demo phrase
+scripts/demo.py --reel poly78         # record a synth's patches into demo/; without a name, every synth's
 scripts/effect_demos.sh               # render the effects' and Talk-77's demos into demo/
 ```
 
@@ -202,7 +202,7 @@ that means while its window is minimised or covered.
 ## Twin-77
 
 Eight voices, each of two complete synths, I and II, that you mix. Most of its expression is in the keys.
-[demo/twin77-presets.wav](demo/twin77-presets.wav) plays 14 patches with velocity and pressure, [in this order](patches/README.md#twin-77).
+[demo/twin77-presets.m4a](demo/twin77-presets.m4a) has every patch, played with velocity and pressure.
 
 - **Tones:** the upper row of the TONE SELECTOR chooses what I plays, the lower row what II plays. Eleven buttons in each row are fixed tones, set from the
   charts in the original's owner's manual. PANEL plays the sliders at the top right, whose upper row is I and lower row II.
@@ -227,8 +227,7 @@ Eight voices, each of two complete synths, I and II, that you mix. Most of its e
 
 ## Mono-78
 
-Two oscillators through a high-pass and then a low-pass, which both whistle by themselves at a high PEAK. [demo/mono78-presets.wav](demo/mono78-presets.wav) has every patch,
-[in this order](patches/README.md#mono-78).
+Two oscillators through a high-pass and then a low-pass, which both whistle by themselves at a high PEAK. [demo/mono78-presets.m4a](demo/mono78-presets.m4a) has every patch.
 
 - **FILTER TYPE** is ours: EARLY is the circuit of the first units, whose diodes bend everything loud that passes; LATE, that of the later ones, bends mostly the resonance and is cleaner.
 - **RING** on VCO 2 multiplies both oscillators' pulses, so PW changes it too.
@@ -256,7 +255,7 @@ Drag from a jack to another to plug a cable; the jacks that can take it light up
 
 ## Bass-81
 
-One oscillator, saw or square, and a sixteen-step pattern to play it. [demo/bass81-presets.wav](demo/bass81-presets.wav) has every patch, [in this order](patches/README.md#bass-81).
+One oscillator, saw or square, and a sixteen-step pattern to play it. [demo/bass81-presets.m4a](demo/bass81-presets.m4a) has every patch.
 
 ![Bass-81 with its pattern editor open](demo/bass81-pattern.png)
 
@@ -304,7 +303,7 @@ Six sine-wave operators, joined by one of 32 algorithms: the lower ones are hear
 ## Table-82
 
 Eight voices, each with a main and a sub oscillator that read one wavetable, an analogue-style four-pole filter and three envelopes. A table has 64 waves; moving
-through them is the sound. [demo/table82-presets.wav](demo/table82-presets.wav) has every patch, [in this order](patches/README.md#table-82).
+through them is the sound. [demo/table82-presets.m4a](demo/table82-presets.m4a) has every patch.
 
 **The wavetables are ours,** calculated by `crates/synth-dsp/src/wavetable/tables.rs`. None of the original's wave data is here, and Table-82 doesn't load it.
 
@@ -401,7 +400,7 @@ The inputs are summed to mono first, as the original has one. On a mono track, c
 
 A flanger that follows the sound instead of sweeping by itself: the louder it gets, the shorter the delay. Mixed with the dry sound,
 the delay cuts a comb of notches, which slides down as each note fades. The panel is the block diagram, as on the original.
-[demo/phase74-explosion.wav](demo/phase74-explosion.wav) has a noise explosion from Duo-78 three times: dry, through the unit, and
+[demo/phase74-explosion.m4a](demo/phase74-explosion.m4a) has a noise explosion from Duo-78 three times: dry, through the unit, and
 with FAULT at 70 %.
 
 - **DELAY BIAS** sets the delay of a silent input, 0.1 to 30 ms. Towards + is shorter. Automate it for a sweep by hand.
@@ -442,8 +441,8 @@ so a change of signature before the last bar it uses puts it in the wrong place.
 it plays fully wet, and a second Tape-70 turns that round again. Set both to SONG and REVERSE with MOTOR, WOW, DRIVE and INPUT at 0. Record a bar or
 two more on the second for the reverb's tail, then move the result slightly early against the dry bass.
 
-- [demo/tape70-gulp.wav](demo/tape70-gulp.wav): a Mono-82 bass phrase dry, its gulp alone, then both.
-- [demo/tape70-motor.wav](demo/tape70-motor.wav): the phrase, then played from a standing start, turned round and stopped, with echo.
+- [demo/tape70-gulp.m4a](demo/tape70-gulp.m4a): a Mono-82 bass phrase dry, its gulp alone, then both.
+- [demo/tape70-motor.m4a](demo/tape70-motor.m4a): the phrase, then played from a standing start, turned round and stopped, with echo.
 
 [How it works, and why](notes/tape-machine.md).
 
@@ -479,8 +478,8 @@ notes to a plug-in in this slot, so its own oscillator drones at OSC. PITCH.
 - **SWELL:** the mod wheel fades from the vocoder to the voice or the excitation, as a pedal does on the original.
 - **OSC. PITCH** at 261.63 Hz, the start, puts the keys in tune. PULSE is the original's thin buzz; SAW is ours and fuller.
 
-Put the voice in at a level where the meter reaches about 0. [demo/talk77-presets.wav](demo/talk77-presets.wav) has the house patches in alphabetical order, all
-with the same words, then the one for the Doctor Who theme; [demo/talk77-insert.wav](demo/talk77-insert.wav) is Quad-78 speaking through the insert. The words are from a public-domain reading.
+Put the voice in at a level where the meter reaches about 0. [demo/talk77-presets.m4a](demo/talk77-presets.m4a) has the house patches in alphabetical order, all
+with the same words, then the one for the Doctor Who theme; [demo/talk77-insert.m4a](demo/talk77-insert.m4a) is Quad-78 speaking through the insert. The words are from a public-domain reading.
 
 [What comes from the circuit, what is a guess, and why there are two plug-ins](notes/vocoder.md).
 
