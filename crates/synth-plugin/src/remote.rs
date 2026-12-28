@@ -14,16 +14,20 @@ use crossbeam_queue::ArrayQueue;
 use nih_plug::prelude::*;
 use serde_json::{Map, Value, json};
 use std::any::Any;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
-use std::sync::{Arc, RwLock};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::{Acquire, Relaxed, Release}};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 use synth_panel::Preset;
 use synth_surface::Shared;
 
-/// Notes on their way to the audio thread.
+/// Notes on their way to the audio thread. A note that starts can be refused; one that ends always gets there.
 pub struct Notes {
     /// (note, velocity), velocity 0 for off.
-    pub queue: ArrayQueue<(u8, f32)>,
+    queue: ArrayQueue<(u8, f32)>,
+    /// Bit n: note n ends, once the queue is empty. Only for when the queue is full.
+    ends: [AtomicU64; 2],
+    /// Held while adding, so that nothing comes between a check for room and the notes. Not for the audio thread.
+    adding: Mutex<()>,
     panic: AtomicBool,
     /// When the audio thread last looked, in ms after `start`; 0 is never.
     seen: AtomicU64,
@@ -32,7 +36,7 @@ pub struct Notes {
 
 impl Default for Notes {
     fn default() -> Self {
-        Self { queue: ArrayQueue::new(256), panic: AtomicBool::new(false), seen: AtomicU64::new(0), start: Instant::now() }
+        Self { queue: ArrayQueue::new(256), ends: Default::default(), adding: Mutex::new(()), panic: AtomicBool::new(false), seen: AtomicU64::new(0), start: Instant::now() }
     }
 }
 
@@ -45,12 +49,45 @@ impl Notes {
         self.seen.store(self.now(), Relaxed);
         self.panic.swap(false, Relaxed)
     }
+    /// Lets every note go, those on their way too.
+    fn panic(&self) {
+        let _adding = self.adding.lock().unwrap_or_else(|e| e.into_inner());
+        self.clear();
+        self.panic.store(true, Relaxed);
+    }
     fn heard(&self) -> bool {
         let seen = self.seen.load(Relaxed);
         seen != 0 && self.now().saturating_sub(seen) < 1000
     }
+    /// The audio thread: every note since the last call, velocity 0 for off.
+    pub fn take(&self, mut play: impl FnMut(u8, f32)) {
+        // these came after everything now in the queue, so they are read first and played last; until they are cleared no
+        // note can start
+        let ends = [0, 1].map(|i| self.ends[i].load(Acquire));
+        while let Some((n, v)) = self.queue.pop() { play(n, v) }
+        for (i, all) in ends.into_iter().enumerate() {
+            let mut bits = all;
+            while bits != 0 {
+                play((i * 64) as u8 + bits.trailing_zeros() as u8, 0.0);
+                bits &= bits - 1;
+            }
+            self.ends[i].fetch_and(!all, Release);
+        }
+    }
+    /// Forgets them.
     pub fn clear(&self) {
-        while self.queue.pop().is_some() {}
+        self.take(|_, _| {});
+    }
+    /// Adds all of `on`, then `off`; or nothing, and false, if there is no room for `on`.
+    fn add(&self, on: &[(u8, f32)], off: &[u8]) -> bool {
+        let _adding = self.adding.lock().unwrap_or_else(|e| e.into_inner());
+        let waiting = |i: usize| self.ends[i].load(Acquire) != 0;
+        if !on.is_empty() && (waiting(0) || waiting(1) || self.queue.len() + on.len() > self.queue.capacity()) { return false }
+        for n in on { let _ = self.queue.push(*n); }
+        for n in off {
+            if self.queue.push((*n, 0.0)).is_err() { self.ends[*n as usize / 64].fetch_or(1 << (n % 64), Release); }
+        }
+        true
     }
 }
 
@@ -179,24 +216,16 @@ impl Target {
                 if !on.is_empty() && !self.notes.heard() {
                     return Err("the host is not running audio through this synth; select its track or start playback".into());
                 }
-                let queue = &self.notes.queue;
-                if queue.len() + on.len() + off.len() > queue.capacity() { return Err("too many notes at once".into()) }
                 // new notes first, so that a slide from one to the next is legato
-                for (n, v) in on {
-                    held.retain(|h| *h != n);
-                    held.push(n);
-                    let _ = queue.push((n, v));
-                }
-                for n in off {
-                    held.retain(|h| *h != n);
-                    let _ = queue.push((n, 0.0));
-                }
+                if !self.notes.add(&on, &off) { return Err("too many notes at once".into()) }
+                held.retain(|h| !on.iter().any(|n| n.0 == *h));
+                held.extend(on.iter().map(|n| n.0));
+                held.retain(|h| !off.contains(h));
                 Ok(Map::new())
             }
             "panic" => {
                 held.clear();
-                self.notes.clear();
-                self.notes.panic.store(true, Relaxed);
+                self.notes.panic();
                 Ok(Map::new())
             }
             c => Err(format!("unknown command \"{c}\"")),

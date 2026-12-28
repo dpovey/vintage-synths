@@ -291,6 +291,10 @@ The tests named are in `plugins/quad78/src/voice/tests.rs` unless a path is give
 - **F-12** (2026-12-28, measured) A synth can be set, played and read from another process over a Unix socket with the
   editor closed; changes reach the host's parameters once an editor is open. Tested in the offline host, not in Logic or
   MainStage. Neither app is sandboxed, so nothing is expected to block it there. Evidence: `scripts/check.sh`.
+- **F-96** (2026-12-29, measured) Live control had three faults, each reproduced by a test and now fixed. Its listener outlived
+  the synth when the socket's file had been removed. A lasting error on the listener took a whole core; running out of file
+  handles, the likelier error, did not, because macOS drops the client. Notes stayed on when 256 were waiting and their end
+  was refused or lost: now only the start of a note can be refused. Evidence: `crates/synth-plugin/src/remote/socket/tests.rs`.
 
 ## The app
 

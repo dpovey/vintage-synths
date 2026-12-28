@@ -2,13 +2,16 @@
 
 use super::Target;
 use serde_json::{Map, Value, json};
+use std::io::ErrorKind::{ConnectionAborted, Interrupted, WouldBlock};
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
+use std::time::Duration;
 use std::{fs, net::Shutdown};
 
 const MAX_LINE: u64 = 64 * 1024;
@@ -16,7 +19,8 @@ const MAX_CLIENTS: usize = 8;
 
 pub struct Server {
     path: PathBuf,
-    stop: Arc<AtomicBool>,
+    /// Shutting it down ends the thread that waits for clients.
+    stop: UnixStream,
     clients: Arc<Mutex<Vec<(UnixStream, JoinHandle<()>)>>>,
     accept: Option<JoinHandle<()>>,
 }
@@ -24,42 +28,65 @@ pub struct Server {
 impl Server {
     /// None if the socket can't be made, for example in a sandboxed host: the synth then works without it.
     pub fn start(t: Target) -> Option<Self> {
+        Self::start_in(&PathBuf::from(std::env::var_os("HOME")?).join("Library/Caches/vintage-synths"), t)
+    }
+
+    fn start_in(dir: &Path, t: Target) -> Option<Self> {
         static COUNT: AtomicU32 = AtomicU32::new(1);
-        let dir = PathBuf::from(std::env::var_os("HOME")?).join("Library/Caches/vintage-synths");
-        fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir).ok()?;
-        fs::set_permissions(&dir, fs::Permissions::from_mode(0o700)).ok()?;
-        let path = dir.join(format!("{}-{}-{}.sock", t.name, std::process::id(), COUNT.fetch_add(1, Relaxed)));
+        fs::DirBuilder::new().recursive(true).mode(0o700).create(dir).ok()?;
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o700)).ok()?;
+        let (stop, stopped) = UnixStream::pair().ok()?;
+        let path = loop {
+            let path = dir.join(format!("{}-{}-{}.sock", t.name, std::process::id(), COUNT.fetch_add(1, Relaxed)));
+            // the same synth in another format, in the same host, counts for itself
+            if UnixStream::connect(&path).is_err() { break path }
+        };
         let _ = fs::remove_file(&path); // a crashed process may have had our number
         let listener = UnixListener::bind(&path).ok()?;
-        let (stop, clients) = (Arc::new(AtomicBool::new(false)), Arc::new(Mutex::new(Vec::new())));
-        let accept = {
-            let (stop, clients, t) = (stop.clone(), clients.clone(), Arc::new(t));
+        // from here on, dropping it removes the file
+        let mut server = Self { path, stop, clients: Arc::default(), accept: None };
+        listener.set_nonblocking(true).ok()?;
+        let (clients, t) = (server.clients.clone(), Arc::new(t));
+        server.accept = Some(
             std::thread::Builder::new().name("synth-remote".into()).spawn(move || {
-                for c in listener.incoming() {
-                    if stop.load(Relaxed) { return }
-                    let Ok(c) = c else { continue };
+                let mut failed = false;
+                while !wait(&stopped, if failed { None } else { Some(&listener) }) {
+                    let c = listener.accept();
+                    // the handle for a client may come back, so try again, but not at once
+                    failed = matches!(&c, Err(e) if !matches!(e.kind(), WouldBlock | Interrupted | ConnectionAborted));
+                    let Ok((c, _)) = c else { continue };
                     let Ok(mut list) = clients.lock() else { return };
                     list.retain(|(_, h): &(UnixStream, JoinHandle<()>)| !h.is_finished());
-                    if list.len() >= MAX_CLIENTS { continue }
+                    if list.len() >= MAX_CLIENTS || c.set_nonblocking(false).is_err() { continue }
                     let (Ok(ours), t) = (c.try_clone(), t.clone()) else { continue };
                     if let Ok(h) = std::thread::Builder::new().name("synth-client".into()).spawn(move || serve(c, &t)) {
                         list.push((ours, h));
                     }
                 }
-            })
-        };
-        Some(Self { path, stop, clients, accept: Some(accept.ok()?) })
+            }).ok()?
+        );
+        Some(server)
     }
+}
+
+/// Waits for a client, or without a listener for half a second. True when it is time to end.
+fn wait(stopped: &UnixStream, listener: Option<&UnixListener>) -> bool {
+    let on = |fd| libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
+    // a negative handle is passed over
+    let mut fds = [on(stopped.as_raw_fd()), on(listener.map_or(-1, |l| l.as_raw_fd()))];
+    // Safety: `fds` is valid for its length
+    let n = unsafe { libc::poll(fds.as_mut_ptr(), 2, if listener.is_some() { -1 } else { 500 }) };
+    if n < 0 { std::thread::sleep(Duration::from_millis(100)) }
+    n > 0 && fds[0].revents != 0
 }
 
 impl Drop for Server {
     /// Ends every thread: the host may unload this code next.
     fn drop(&mut self) {
-        self.stop.store(true, Relaxed);
-        let woken = UnixStream::connect(&self.path).is_ok();
+        // not only closed: a child process of the host may have a copy
+        let _ = self.stop.shutdown(Shutdown::Both);
+        if let Some(a) = self.accept.take() { let _ = a.join(); }
         let _ = fs::remove_file(&self.path);
-        // if the socket file is gone the thread can't be woken, and waiting for it would hang the host
-        if let (true, Some(a)) = (woken, self.accept.take()) { let _ = a.join(); }
         if let Ok(mut list) = self.clients.lock() {
             for (c, h) in list.drain(..) {
                 let _ = c.shutdown(Shutdown::Both);
@@ -92,6 +119,9 @@ fn serve(c: UnixStream, t: &Target) {
         };
         if writeln!(out, "{}", Value::Object(answer)).is_err() { break }
     }
-    held.iter().for_each(|n| { t.notes.queue.push((*n, 0.0)).ok(); });
+    t.notes.add(&[], &held);
     let _ = out.shutdown(Shutdown::Both); // `Server` has a copy, which would keep it open
 }
+
+#[cfg(test)]
+mod tests;

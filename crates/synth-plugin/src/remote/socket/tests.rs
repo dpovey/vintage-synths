@@ -1,0 +1,151 @@
+use super::super::Notes;
+use super::*;
+use nih_plug::prelude::Params;
+use std::collections::BTreeSet;
+use std::os::fd::FromRawFd;
+use std::sync::Weak;
+use std::time::Instant;
+
+struct Rig {
+    dir: PathBuf,
+    server: Option<Server>,
+    notes: Arc<Notes>,
+    /// Gone when no thread holds the parameters any more.
+    params: Weak<crate::effects::FxParams>,
+}
+
+impl Rig {
+    fn new() -> Self {
+        static N: AtomicU32 = AtomicU32::new(0);
+        let dir = std::env::temp_dir().join(format!("vs-{}-{}", std::process::id(), N.fetch_add(1, Relaxed)));
+        let params = Arc::new(crate::effects::FxParams::default());
+        let (ids, ptrs) = params.param_map().into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, Vec<_>>();
+        let notes = Arc::new(Notes::default());
+        let weak = Arc::downgrade(&params);
+        let target = Target {
+            name: "Test", ids: Arc::new(ids), ptrs, _params: params, preset: Arc::default(), presets: Arc::default(), shared: Arc::default(), notes: notes.clone(),
+        };
+        Self { server: Some(Server::start_in(&dir, target).unwrap()), dir, notes, params: weak }
+    }
+    fn connect(&self) -> Client {
+        let c = UnixStream::connect(&self.server.as_ref().unwrap().path).unwrap();
+        c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        Client(BufReader::new(c))
+    }
+    /// What the audio thread does in a block.
+    fn block(&self, keys: &mut BTreeSet<u8>) {
+        if self.notes.audio_thread() { keys.clear() }
+        self.notes.take(|n, v| if v > 0.0 { keys.insert(n); } else { keys.remove(&n); });
+    }
+}
+impl Drop for Rig {
+    fn drop(&mut self) {
+        self.server = None;
+        let _ = fs::remove_dir_all(&self.dir);
+    }
+}
+
+struct Client(BufReader<UnixStream>);
+impl Client {
+    fn ask(&mut self, q: &Value) -> Value {
+        writeln!(self.0.get_mut(), "{q}").unwrap();
+        let mut a = String::new();
+        self.0.read_line(&mut a).unwrap();
+        serde_json::from_str(&a).unwrap()
+    }
+}
+
+fn soon(what: &str, mut ok: impl FnMut() -> bool) {
+    let t = Instant::now();
+    while !ok() {
+        assert!(t.elapsed() < Duration::from_secs(5), "{what}");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn closing_ends_every_thread() {
+    // also when something has removed the socket's file, and with a client that says nothing
+    for remove in [false, true] {
+        let mut r = Rig::new();
+        let mut c = r.connect();
+        assert_eq!(c.ask(&json!({"cmd": "info"}))["synth"], "Test");
+        if remove { fs::remove_file(&r.server.as_ref().unwrap().path).unwrap() }
+        let t = Instant::now();
+        r.server = None;
+        assert!(t.elapsed() < Duration::from_secs(1));
+        assert!(r.params.upgrade().is_none(), "a thread is still running, file removed: {remove}");
+    }
+}
+
+#[test]
+fn every_note_ends_when_the_queue_is_full() {
+    let (r, mut keys) = (Rig::new(), BTreeSet::new());
+    r.block(&mut keys);
+    let all: Vec<u8> = (0..128).collect();
+    // twice 128 notes fill the queue before the audio thread looks again
+    let mut c = r.connect();
+    for _ in 0..2 { assert_eq!(c.ask(&json!({"cmd": "notes", "on": all}))["ok"], true) }
+    assert_eq!(c.ask(&json!({"cmd": "notes", "on": [60]}))["ok"], false, "there is no room");
+    assert_eq!(c.ask(&json!({"cmd": "notes", "off": [1, 2]}))["ok"], true, "a note can always end");
+    r.block(&mut keys);
+    assert!(!keys.contains(&1) && !keys.contains(&2) && keys.contains(&3), "{keys:?}");
+    // and again, with the client going away
+    r.notes.audio_thread();
+    for _ in 0..2 { assert_eq!(c.ask(&json!({"cmd": "notes", "on": all}))["ok"], true) }
+    drop(c);
+    soon("notes are left hanging", || { r.block(&mut keys); keys.is_empty() });
+    // the way is clear again
+    let mut c = r.connect();
+    assert_eq!(c.ask(&json!({"cmd": "notes", "on": [60]}))["ok"], true);
+    r.block(&mut keys);
+    assert_eq!(keys, BTreeSet::from([60]));
+}
+
+fn cpu() -> Duration {
+    let mut u: libc::rusage = unsafe { std::mem::zeroed() };
+    unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut u) };
+    let d = |t: libc::timeval| Duration::new(t.tv_sec as u64, t.tv_usec as u32 * 1000);
+    d(u.ru_utime) + d(u.ru_stime)
+}
+
+/// Run by the test below in a process of its own, because it measures the whole process and breaks its file handles.
+#[test]
+#[ignore]
+fn failing_accept_child() {
+    let r = Rig::new();
+    let idle = |what: &str| {
+        let before = cpu();
+        std::thread::sleep(Duration::from_millis(500));
+        let used = cpu() - before;
+        assert!(used < Duration::from_millis(50), "{what}: {used:?} of processor time in half a second");
+    };
+    // no file handles left: a client is turned away, and the next one is served
+    let mut limit: libc::rlimit = unsafe { std::mem::zeroed() };
+    unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) };
+    limit.rlim_cur = 64;
+    assert_eq!(unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &limit) }, 0);
+    let mut taken = Vec::new();
+    while let Ok(f) = fs::File::open("/dev/null") { taken.push(f) }
+    taken.pop();
+    let c = UnixStream::connect(&r.server.as_ref().unwrap().path);
+    idle("no handles");
+    drop((taken, c));
+    assert_eq!(r.connect().ask(&json!({"cmd": "info"}))["ok"], true);
+    // an error that stays: the handle is no socket any more
+    let null = fs::File::open("/dev/null").unwrap();
+    let listener = (3..64).find(|fd| {
+        let s = std::mem::ManuallyDrop::new(unsafe { UnixStream::from_raw_fd(*fd) });
+        s.local_addr().is_ok_and(|a| a.as_pathname() == Some(&r.server.as_ref().unwrap().path)) && s.peer_addr().is_err()
+    }).unwrap();
+    assert_eq!(unsafe { libc::dup2(null.as_raw_fd(), listener) }, listener);
+    idle("a dead listener");
+}
+
+#[test]
+fn a_failing_accept_takes_no_processor_time() {
+    let name = "remote::socket::tests::failing_accept_child";
+    let out = std::process::Command::new(std::env::current_exe().unwrap()).args(["--ignored", "--exact", name]).output().unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success() && text.contains("1 passed"), "{text}");
+}

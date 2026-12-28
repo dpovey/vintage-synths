@@ -38,6 +38,17 @@ class Synth:
         return a
 
 
+def alive(path):
+    """Whether the process in a socket's name, SYNTH-PROCESS-NUMBER.sock, still runs."""
+    try:
+        os.kill(int(path.split("-")[-2]), 0)
+    except (ProcessLookupError, ValueError, IndexError):
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
 def running():
     out = []
     for p in sorted(glob.glob(DIR + "/*.sock")):
@@ -45,6 +56,9 @@ def running():
             s = Synth(p)
             s.info = s.ask("info")
         except ConnectionRefusedError:
+            if alive(p):
+                print(f"{os.path.basename(p)[:-5]} does not answer", file=sys.stderr)
+                continue
             try:
                 os.unlink(p)  # left behind by a host that crashed
             except FileNotFoundError:

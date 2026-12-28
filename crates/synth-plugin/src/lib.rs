@@ -416,9 +416,8 @@ impl<I: Instrument> Plugin for Synth<I> {
             self.engine.all_off();
             self.chain.cut();
         }
-        while let Some((note, velocity)) = self.notes.queue.pop() {
-            if velocity > 0.0 { self.engine.note_on(note, velocity, &patch) } else { self.engine.note_off(note, &patch) }
-        }
+        let engine = &mut self.engine;
+        self.notes.take(|note, velocity| if velocity > 0.0 { engine.note_on(note, velocity, &patch) } else { engine.note_off(note, &patch) });
 
         let mut next = ctx.next_event();
         let mut at = 0;
