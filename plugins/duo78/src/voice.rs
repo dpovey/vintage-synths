@@ -5,7 +5,7 @@
 
 use synth_dsp::{
     Noise, Pink, Smooth,
-    cascade::IntegratorCascade,
+    cascade::{IntegratorCascade, ceiling},
     env::{Adsr, Ar, Env},
     highpass::HighPass,
     lfo::IntegratorLfo,
@@ -115,23 +115,12 @@ const MIX_SQUARE: f32 = 2.3;
 const MIX_NOISE: f32 = 2.4;
 /// Semitones of vibrato either way with the middle pad, or the wheel, all the way down.
 const VIBRATO: f32 = 1.0;
-/// The original's filter stops here however high it is asked to go.
-const CEILING: f32 = 12000.0;
 /// One source at full slider, as the filter's limiter sees it.
 const INTO_FILTER: f32 = 0.3;
 /// The amplifier passes nothing until an envelope gets this far.
 const VCA_DEAD: f32 = 0.06;
 /// Semitones: how far each oscillator wanders by itself, about.
 const DRIFT: f32 = 0.006;
-
-/// Exact until near the ceiling: 8 cents flat at 8 kHz.
-#[inline]
-fn ceiling(hz: f32) -> f32 {
-    let r = (hz / CEILING).min(100.0);
-    let r2 = r * r;
-    let r4 = r2 * r2;
-    hz.min(100.0 * CEILING) / (1.0 + r4 * r4).sqrt().sqrt().sqrt()
-}
 
 pub struct Voice {
     sr: f32,

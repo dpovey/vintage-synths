@@ -7,10 +7,9 @@ use synth_dsp::{
     chorus::{Chorus, Sweep},
     env::{Adsr, Env},
     filter::OtaLadder,
-    lfo::{Lfo, LfoShape},
-    note_hz,
+    lfo::{Lfo, LfoShape, stepped_delay},
     notes::Allocator,
-    osc::{Osc, Sub},
+    osc::{Osc, Sub, divided_hz},
     oversample::Decimate2,
 };
 use synth_plugin::Engine;
@@ -70,8 +69,6 @@ const VCF_LFO: f32 = 3.3;
 const VCF_BEND: f32 = 4.0;
 /// Corners of the high-pass filter. The first position is a direct path; 5 Hz stands for the coupling capacitors.
 const HPF_HZ: [f32; 4] = [5.0, 235.0, 516.0, 1098.0];
-/// The oscillators divide one clock by whole numbers. This is the one for A 440.
-const A4_DIVISOR: f32 = 4305.0;
 /// Full scale of the four sources, the pulse at 1.
 const SAW: f32 = 1.06;
 const SUB: f32 = 0.94;
@@ -80,21 +77,6 @@ const NOISE: f32 = 0.4;
 const NOISE_POLE_HZ: f32 = 4500.0;
 /// The attack's curve: an RC charge that ends at 63 % of where it was going.
 const ATTACK_TARGET: f32 = 1.58;
-
-/// Seconds before the LFO fades in and seconds the fade takes, at 0, 2.5, 5, 7.5 and 10 on the slider.
-const LFO_DELAY: [(f32, f32); 5] = [(0.0, 0.0), (0.064, 0.053), (0.85, 0.188), (1.2, 0.348), (2.786, 1.0)];
-
-fn lfo_delay(v: f32) -> (f32, f32) {
-    let x = v.clamp(0.0, 1.0) * 4.0;
-    let i = (x as usize).min(3);
-    let (a, b, t) = (LFO_DELAY[i], LFO_DELAY[i + 1], x - i as f32);
-    (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
-}
-
-/// The pitch the clock divider really gives for a note.
-fn dco_hz(note: f32) -> f32 {
-    440.0 * A4_DIVISOR / (440.0 * A4_DIVISOR / note_hz(note)).round().max(1.0)
-}
 
 struct Voice {
     osc: Osc,
@@ -237,12 +219,12 @@ impl Engine for Poly {
             let v = &mut self.voices[i];
             if v.active(p.gate) { busy |= 1 << i } else { v.env = Env::with_target(ATTACK_TARGET) }
             let note = v.key as f32 + 12.0 * p.octave as f32;
-            (dco_hz(note) / sr2, (note - 60.0) / 12.0, 1.0 - p.vel_vcf * (1.0 - v.velocity), 1.0 - p.vel_vca * (1.0 - v.velocity * v.velocity))
+            (divided_hz(note) / sr2, (note - 60.0) / 12.0, 1.0 - p.vel_vcf * (1.0 - v.velocity), 1.0 - p.vel_vca * (1.0 - v.velocity * v.velocity))
         });
         self.idle_s = if busy != 0 { 0.0 } else { self.idle_s + dt };
 
         self.phrase_s += dt;
-        let (wait, rise) = lfo_delay(p.lfo_delay);
+        let (wait, rise) = stepped_delay(p.lfo_delay);
         let goal = [
             p.pwm, on(p.pulse), on(p.saw) * SAW, on(p.sub) * p.sub_level * SUB, p.noise, p.cutoff, p.resonance,
             p.env_amt * if p.invert { -VCF_ENV } else { VCF_ENV },

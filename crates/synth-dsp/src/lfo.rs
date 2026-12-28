@@ -86,6 +86,22 @@ impl Lfo {
     }
 }
 
+/// Seconds before the LFO fades in and seconds the fade takes, at 0, 2.5, 5, 7.5 and 10 on the slider.
+const DELAY: [(f32, f32); 5] = [(0.0, 0.0), (0.064, 0.053), (0.85, 0.188), (1.2, 0.348), (2.786, 1.0)];
+
+/// The wait and the fade that a delay slider at `v`, 0..1, stands for, on a six-voice synth of 1982.
+pub fn stepped_delay(v: f32) -> (f32, f32) {
+    let x = v.clamp(0.0, 1.0) * 4.0;
+    let i = (x as usize).min(3);
+    let (a, b, t) = (DELAY[i], DELAY[i + 1], x - i as f32);
+    (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
+}
+
+/// How far a delayed LFO has come in: nothing at first, half after `wait_s`, then soon all of it.
+pub fn swell(since_s: f32, wait_s: f32) -> f32 {
+    if wait_s < 1e-3 { 1.0 } else { (-49.0 * (-4.26 * since_s / wait_s).exp()).exp() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

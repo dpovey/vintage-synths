@@ -1,4 +1,5 @@
 use super::*;
+use synth_dsp::note_hz;
 use std::f64::consts::TAU;
 
 const SR: f32 = 48000.0;
@@ -61,12 +62,12 @@ fn it_plays_in_tune_as_nearly_as_whole_divisors_allow() {
     for note in [24, 45, 69, 93, 108] {
         let want = note_hz(note as f32) as f64;
         let f = peak_hz(&play(&plain(), note, 1.2)[9600..], want, 12);
-        let off = cents(dco_hz(note as f32) as f64, want);
+        let off = cents(divided_hz(note as f32) as f64, want);
         println!("{note}: {:.2} cents, the divider gives {off:.2}", cents(f, want));
         assert!((cents(f, want) - off).abs() <= 1.0 && off.abs() < 2.0, "{note}: {f}");
     }
-    assert_eq!(dco_hz(69.0), 440.0);
-    assert!(cents(dco_hz(100.0) as f64, note_hz(100.0) as f64).abs() > 0.05, "high notes are a little off");
+    assert_eq!(divided_hz(69.0), 440.0);
+    assert!(cents(divided_hz(100.0) as f64, note_hz(100.0) as f64).abs() > 0.05, "high notes are a little off");
     let up = Patch { octave: 1, tune_cents: 50.0, ..plain() };
     let f = peak_hz(&play(&up, 57, 1.2)[9600..], 440.0, 80);
     assert!((cents(f, 440.0) - 50.0).abs() <= 2.0, "{f}");
@@ -93,7 +94,7 @@ fn aliases_stay_far_below_the_note() {
     let all = Patch { sub: true, sub_level: 1.0, pulse: true, ..plain() };
     for (name, p) in [("saw", saw), ("pulse", pulse), ("all three", all)] {
         // the sub is an octave down, so its harmonics count too
-        let f0 = dco_hz(96.0) as f64 * if p.sub { 0.5 } else { 1.0 };
+        let f0 = divided_hz(96.0) as f64 * if p.sub { 0.5 } else { 1.0 };
         let worst = worst_alias(&play(&p, 96, 1.0)[9600..], f0);
         println!("{name}: worst alias {worst:.1} dB");
         assert!(worst < -60.0, "{name} {worst}");
@@ -388,5 +389,23 @@ fn extremes_stay_finite() {
             let pk = x.iter().fold(0.0f32, |a, v| a.max(v.abs()));
             assert!(x.iter().all(|v| v.is_finite()) && pk < 16.0, "{seed}: {pk}");
         }
+    }
+}
+
+/// What it played before some of its formulas moved to `synth-dsp`: every 5555th sample of each of these patches.
+#[test]
+fn it_sounds_as_it_did() {
+    const WAS: &[[f32; 12]] = &[
+        [0.04865, 0.06297, 0.03037, -0.05825, -0.05951, -0.04402, 0.00669, -0.09200, 0.06086, 0.03085, -0.02149, 0.00502],
+        [-0.04449, 0.07960, 0.02480, 0.00982, 0.01415, 0.03614, 0.07645, -0.01413, -0.02736, -0.18467, -0.03408, -0.00066],
+        [-0.04449, 0.08003, 0.00710, 0.00956, -0.06812, 0.05871, -0.01473, -0.01232, -0.14065, 0.05493, -0.00639, 0.01972],
+    ];
+    let now: Vec<[f32; 12]> = [0.0, 0.3, 0.6].map(|lfo_delay| {
+        let p = Patch { lfo_delay, dco_lfo: 0.6, vcf_lfo: 0.5, cutoff: 0.6, resonance: 0.4, sub: true, sub_level: 0.5, ..plain() };
+        let x = play(&p, 57, 1.5);
+        std::array::from_fn(|k| x[5555 * (k + 1)])
+    }).to_vec();
+    for (i, now) in now.iter().enumerate() {
+        for (a, b) in now.iter().zip(&WAS[i]) { assert!((a - b).abs() < 1e-4, "patch {i}: {now:?}") }
     }
 }

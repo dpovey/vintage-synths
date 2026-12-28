@@ -456,3 +456,21 @@ fn all_off_stops_auto_repeat_until_the_next_key() {
     v.note_on(60, 1.0, &p);
     assert!(loud(render(&mut v, &p, 1.0)));
 }
+
+/// What it played before some of its formulas moved to `synth-dsp`: every 1111th sample of each of these patches.
+#[test]
+fn it_sounds_as_it_did() {
+    const WAS: &[[f32; 12]] = &[
+        [0.00155, 0.04720, -0.02657, 0.02574, -0.02659, 0.00110, 0.04677, -0.02353, 0.02509, -0.01640, 0.00066, 0.04626],
+        [0.00236, 0.04760, -0.02575, 0.02623, -0.06057, 0.00158, 0.04718, -0.02662, 0.02555, -0.05495, 0.00083, 0.04667],
+        [0.00236, 0.04760, -0.02575, 0.02623, -0.06037, 0.00158, 0.04718, -0.02662, 0.02555, -0.05518, 0.00083, 0.04667],
+    ];
+    let now: Vec<[f32; 12]> = [2000.0, 11000.0, 16000.0].map(|cutoff_hz| {
+        let p = Patch { cutoff_hz, feedback: 3.0, env_cv: 0.1, ..plain() };
+        let x = play(&p, &[50, 57], 0.3);
+        std::array::from_fn(|k| x[1111 * (k + 1)])
+    }).to_vec();
+    for (i, now) in now.iter().enumerate() {
+        for (a, b) in now.iter().zip(&WAS[i]) { assert!((a - b).abs() < 1e-4, "patch {i}: {now:?}") }
+    }
+}

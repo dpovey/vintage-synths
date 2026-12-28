@@ -5,10 +5,10 @@ mod voice;
 
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_dsp::env::Adsr;
+use synth_dsp::{env::Adsr, vco::Shape};
 use synth_panel::{Color32, Control, Kind, Panel, Rocker, Section, UPRIGHT};
 use synth_plugin::{Instrument, controls::*};
-use voice::{LO, Patch, SHORT_S, Shape, Voice};
+use voice::{LO, Patch, SHORT_S, Voice};
 
 synth_plugin::params!(
     tune, glide, mod_mix, mod_osc, range1, wave1, range2, freq2, wave2, range3, freq3, wave3, osc3_control,

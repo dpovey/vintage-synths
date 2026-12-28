@@ -9,8 +9,8 @@ use synth_dsp::{
     env::{Adsr, Env},
     filter::{MAX_FEEDBACK, OtaLadder},
     highpass::HighPass,
-    lfo::{Lfo, LfoShape},
-    note_hz,
+    lfo::{Lfo, LfoShape, swell},
+    note_hz, overload,
     notes::{Assign, Assigner, Changes},
     osc::{Osc, Sub},
     oversample::Decimate2,
@@ -379,7 +379,7 @@ impl Engine for Poly {
         let [vco_bend, vcf_bend, vca_bend] = blocks.map(|b| on(b == Lever::Bend, p.bend_sens * self.bend));
 
         let wait = delay_s(p.lfo_delay);
-        let faded = if wait < 1e-3 { 1.0 } else { (-49.0 * (-4.26 * self.phrase_s / wait).exp()).exp() };
+        let faded = swell(self.phrase_s, wait);
         // the delay holds back the slider's share, not the lever's; together they reach no further than the slider does
         let depth = |law: fn(f32) -> f32, v: f32, hand: f32| law(v) * faded + law((v + hand).min(1.0)) - law(v);
         let swing = 0.5 - WIDTHS[p.pw.clamp(1, 4) - 1];
@@ -440,8 +440,7 @@ impl Engine for Poly {
                     *sum += v.filter.process(DRIVE * v.high.process(x, high_hz, sr2), hz, resonance, sr2) * amp;
                 }
             }
-            // clean up to a point, then it clips
-            let [a, b] = sum.map(|x| { let x = gain * x; x / (1.0 + x * x * x * x).sqrt().sqrt() });
+            let [a, b] = sum.map(|x| overload(gain * x));
             let x = OUTPUT * self.dec.process(a, b);
             let (a, b) = self.chorus.delayed(x, x, p.ensemble.then_some(&Sweep::DEEP));
             (*l, *r) = (volume * (x + wet * a), volume * (x + wet * b));

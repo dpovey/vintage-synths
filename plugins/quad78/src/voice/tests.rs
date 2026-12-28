@@ -396,3 +396,21 @@ fn extremes_stay_finite() {
     render(&mut s, &plain(), 1.0);
     assert!(s.silent() && s.sounding() == 0);
 }
+
+/// What it played before some of its formulas moved to `synth-dsp`: every 5555th sample of each of these patches.
+#[test]
+fn it_sounds_as_it_did() {
+    const WAS: &[[f32; 12]] = &[
+        [0.02163, 0.03479, -0.05946, 0.08450, -0.25768, 0.09742, 0.10372, 0.08532, -0.11094, 0.05260, 0.00848, 0.05016],
+        [0.33091, 0.11557, 0.31947, 0.09670, 0.27389, 0.06658, 0.21423, 0.16059, 0.28963, -0.05937, -0.84128, -0.39784],
+        [0.26478, 0.09246, 0.25598, 0.06052, 0.24593, 0.02647, 0.23209, 0.00019, 0.22311, -0.10376, 0.24746, -0.37422],
+    ];
+    let now: Vec<[f32; 12]> = [(0.0, 0.3), (0.25, 1.0), (0.35, 0.8)].map(|(lfo_delay, level)| {
+        let p = Patch { lfo_delay, level, vco_lfo: 0.6, vcf_lfo: 0.6, sub: true, cutoff: 0.7, resonance: 0.4, ..plain() };
+        let x = play(&p, 50, 1.5);
+        std::array::from_fn(|k| x[5555 * (k + 1)])
+    }).to_vec();
+    for (i, now) in now.iter().enumerate() {
+        for (a, b) in now.iter().zip(&WAS[i]) { assert!((a - b).abs() < 1e-4, "patch {i}: {now:?}") }
+    }
+}

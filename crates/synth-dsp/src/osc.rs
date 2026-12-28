@@ -23,6 +23,8 @@ pub struct OscOut {
     pub saw: f32,
     pub pulse: f32,
     pub sub: f32,
+    /// When a cycle started during the sample: how long before the sample's end, 0..1.
+    pub wrap: Option<f32>,
 }
 
 #[inline]
@@ -67,10 +69,19 @@ impl Osc {
             Sub::Oct2Pulse => pulse((self.cycle as f32 + p) * 0.25, dt * 0.25, 0.25),
         };
         self.phase += dt;
+        let mut wrap = None;
         if self.phase >= 1.0 {
             self.phase -= 1.0;
             self.cycle = (self.cycle + 1) & 3;
+            wrap = Some(self.phase / dt);
         }
-        OscOut { saw, pulse: sq, sub }
+        OscOut { saw, pulse: sq, sub, wrap }
     }
+}
+
+/// The number the clock is divided by for A 440.
+const A4_DIVISOR: f32 = 4305.0;
+/// The pitch of a note on an oscillator that divides one clock by whole numbers.
+pub fn divided_hz(note: f32) -> f32 {
+    440.0 * A4_DIVISOR / (440.0 * A4_DIVISOR / crate::note_hz(note)).round().max(1.0)
 }

@@ -11,6 +11,18 @@
 /// Feedback at which the loop starts to oscillate.
 pub const OSCILLATES_AT: f32 = 4.0;
 
+/// The filter this follows stops here however high it is asked to go.
+pub const CEILING: f32 = 12000.0;
+
+/// The cutoff it gives when asked for this one. Exact until near the ceiling: 8 cents flat at 8 kHz.
+#[inline]
+pub fn ceiling(hz: f32) -> f32 {
+    let r = (hz / CEILING).min(100.0);
+    let r2 = r * r;
+    let r4 = r2 * r2;
+    hz.min(100.0 * CEILING) / (1.0 + r4 * r4).sqrt().sqrt().sqrt()
+}
+
 #[derive(Clone, Default)]
 pub struct IntegratorCascade {
     s: [f32; 4],

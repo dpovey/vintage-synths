@@ -118,3 +118,52 @@ impl Vco {
         }
     }
 }
+
+/// A waveform as a mono synth of 1970 makes it from the outputs of a `Vco`, with the traces and uneven widths of a real one.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Shape {
+    Triangle,
+    /// Triangle and sawtooth mixed.
+    Shark,
+    /// A saw upside down.
+    Fall,
+    Saw,
+    Square,
+    Wide,
+    Narrow,
+}
+
+impl Shape {
+    /// The share of the cycle the pulse is high. The square's and the narrow one's are measured.
+    pub fn width(self) -> f32 {
+        match self {
+            Shape::Wide => 0.35,
+            Shape::Narrow => 0.166,
+            Shape::Square => 0.482,
+            _ => 0.5,
+        }
+    }
+    #[inline]
+    pub fn of(self, o: &VcoOut) -> f32 {
+        match self {
+            // both measured: the triangle has a trace of saw
+            Shape::Triangle => 0.973 * o.tri + 0.027 * o.saw,
+            Shape::Shark => 0.83 * o.tri + 0.17 * o.saw,
+            Shape::Fall => -o.saw,
+            Shape::Saw => o.saw,
+            Shape::Square | Shape::Wide | Shape::Narrow => o.pulse,
+        }
+    }
+    /// The same shape as modulation, within -1 to 1. The triangle has no step and the square goes as far down as up.
+    #[inline]
+    pub fn modulation(self, o: &VcoOut) -> f32 {
+        let width = self.width();
+        match self {
+            Shape::Triangle => o.tri,
+            Shape::Square => o.pulse + 2.0 * width - 1.0,
+            // an uneven pulse swings further to one side; it must not pass the range
+            Shape::Wide | Shape::Narrow => o.pulse * 0.5 / width.max(1.0 - width),
+            _ => self.of(o),
+        }
+    }
+}

@@ -1,7 +1,7 @@
 //! ADSR with the exponential curves of a capacitor charging through a resistor.
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Stage {
+pub enum Stage {
     Idle,
     Attack,
     Decay,
@@ -62,6 +62,14 @@ impl Env {
     pub fn active(&self) -> bool {
         self.stage != Stage::Idle
     }
+    /// Where it is, for another generator to go on from.
+    pub fn stage(&self) -> (f32, Stage) {
+        (self.v, self.stage)
+    }
+    /// Goes on from where another one was.
+    pub fn resume(&mut self, (v, stage): (f32, Stage)) {
+        (self.v, self.stage, self.peak) = (v, stage, v.max(1.0));
+    }
     /// Attack time is 0 to full; decay and release times are to within 1 % of their target.
     #[inline]
     pub fn next(&mut self, p: &Adsr, sr: f32) -> f32 {
@@ -93,6 +101,13 @@ impl Env {
 pub struct Ar(f32);
 
 impl Ar {
+    /// Goes on from this level.
+    pub fn at(level: f32) -> Self {
+        Self(level)
+    }
+    pub fn level(&self) -> f32 {
+        self.0
+    }
     /// Both times are to within 1 %.
     #[inline]
     pub fn next(&mut self, gate: bool, attack_s: f32, release_s: f32, sr: f32) -> f32 {
@@ -122,6 +137,19 @@ mod tests {
 
     fn until(e: &mut Env, p: &Adsr, done: impl Fn(f32) -> bool) -> f32 {
         (1..960_000).find(|_| done(e.next(p, 48000.0))).unwrap() as f32 / 48000.0
+    }
+
+    #[test]
+    fn one_goes_on_where_another_was() {
+        for (n, release) in [(1000, false), (9000, false), (9000, true)] {
+            let (mut a, mut b) = (Env::with_target(1.58), Env::default());
+            a.trigger();
+            (0..n).for_each(|_| { a.next(&P, 48000.0); });
+            if release { a.release() }
+            let was = a.next(&P, 48000.0);
+            b.resume(a.stage());
+            assert!((b.next(&P, 48000.0) - was).abs() < 1e-3 && b.stage().1 == a.stage().1);
+        }
     }
 
     #[test]

@@ -71,3 +71,9 @@ impl<const N: usize> Smooth<N> {
 pub fn note_hz(note: f32) -> f32 {
     440.0 * ((note - 69.0) / 12.0).exp2()
 }
+
+/// An amplifier that is clean up to a point, then clips at 1.
+#[inline]
+pub fn overload(x: f32) -> f32 {
+    x / (1.0 + x * x * x * x).sqrt().sqrt()
+}

@@ -1,4 +1,5 @@
 use super::*;
+use synth_dsp::vco::VcoOut;
 use std::f64::consts::TAU;
 
 const SR: f32 = 48000.0;
@@ -336,5 +337,30 @@ fn waveforms_have_the_harmonics_measured_on_an_original() {
         let got = [2.0, 3.0, 4.0].map(|n| h(n) - h(1.0));
         println!("{shape:?}: {got:.1?}");
         assert!(got.iter().zip(want).all(|(g, w)| (g - w).abs() < 2.2), "{shape:?} {got:.1?}");
+    }
+}
+
+/// What it played before some of its formulas moved to `synth-dsp`: every 1111th sample of each of these patches.
+#[test]
+fn it_sounds_as_it_did() {
+    const WAS: &[[f32; 12]] = &[
+        [0.02832, 0.04065, -0.05637, 0.08494, -0.04493, -0.03766, 0.06791, -0.07929, 0.01655, 0.04700, -0.05857, 0.09111],
+        [0.02241, 0.04204, -0.04567, 0.06545, -0.04192, -0.04221, 0.05360, -0.06452, 0.04648, 0.01970, -0.03822, 0.06269],
+        [0.05799, -0.08302, 0.01800, 0.01436, -0.12358, -0.01607, -0.03040, 0.07312, 0.07606, -0.07408, 0.02332, 0.02308],
+        [-0.05492, 0.06888, -0.00578, -0.01781, 0.11501, -0.12418, 0.02208, -0.08896, -0.05741, 0.06398, -0.01349, -0.02247],
+        [0.17176, -0.03640, -0.10217, 0.05430, -0.03994, -0.16958, 0.05883, 0.19238, -0.20400, 0.08506, 0.05830, -0.02924],
+        [0.00321, -0.12657, 0.10040, 0.01150, -0.12415, 0.09999, 0.01377, -0.12457, 0.10207, -0.08623, 0.06148, -0.02948],
+        [-0.06447, -0.05954, -0.08473, -0.05865, 0.19625, 0.07132, -0.05732, 0.16957, -0.05217, -0.05814, -0.05164, -0.05628],
+    ];
+    let now: Vec<[f32; 12]> = [Shape::Triangle, Shape::Shark, Shape::Fall, Shape::Saw, Shape::Square, Shape::Wide, Shape::Narrow].map(|shape| {
+        let p = Patch { shape: [shape, Shape::Saw, shape], level: [0.5, 0.0, 0.3], mod_osc: true, mod_filter: true, cutoff: 0.6, emphasis: 0.4, contour: 0.3, ..plain() };
+        let mut v = Voice::new(SR);
+        v.wheel(0.5);
+        v.note_on(50, 1.0, &p);
+        let x = render(&mut v, &p, 0.3);
+        std::array::from_fn(|k| x[1111 * (k + 1)])
+    }).to_vec();
+    for (i, now) in now.iter().enumerate() {
+        for (a, b) in now.iter().zip(&WAS[i]) { assert!((a - b).abs() < 1e-4, "patch {i}: {now:?}") }
     }
 }
