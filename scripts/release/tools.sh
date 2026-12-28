@@ -9,13 +9,13 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$1/dl"; cd "$1"; T=$(pwd)
 [[ $(uname) == Darwin ]] && os=mac || os=windows
-[[ $os == mac ]] && untar=bsdtar || untar=/c/Windows/System32/tar.exe
+[[ $os == mac ]] && untar=bsdtar sha="shasum -a 256" || untar=/c/Windows/System32/tar.exe sha=sha256sum
 
 # NAME SHA-256 ADDRESS: download, check and unpack into NAME
 get() {
   [[ -e "$1/.done" ]] && return
   local f="dl/${3##*/}" inner
-  sum() { [[ $(shasum -a 256 "$f" 2>/dev/null | cut -c1-64) == "$1" ]]; }
+  sum() { [[ $($sha "$f" 2>/dev/null | cut -c1-64) == "$1" ]]; }
   sum "$2" || curl -fsSL --retry 3 -o "$f" "$3"
   sum "$2" || { echo "FAIL $f is not the file expected" >&2; return 1; }
   rm -rf "${1:?}"; mkdir -p "$1"

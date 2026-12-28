@@ -58,6 +58,6 @@ if [[ -n $trial ]]; then
   export WINEPREFIX="$SYNTH_TOOLS/wineprefix" WINEDEBUG=-all WINEDLLOVERRIDES=winemenubuilder.exe=
   (cd "$OUT/files" && "$(echo "$SYNTH_TOOLS"/wine/*/Contents/Resources/wine/bin/wine)" 'C:\InnoSetup\ISCC.exe' "${args[@]}" 2>/dev/null)
 else (cd "$OUT/files" && MSYS2_ARG_CONV_EXCL='*' "$SYNTH_TOOLS/InnoSetup/ISCC.exe" "${args[@]}"); fi
-(cd "$OUT" && shasum -a 256 "$name.exe" > "$name.exe.sha256")
+(cd "$OUT" && $([[ -n $trial ]] && echo shasum -a 256 || echo sha256sum) "$name.exe" > "$name.exe.sha256")
 echo "UNSIGNED: Windows will warn whoever opens it."
 echo "made $OUT/$name.exe, $(( $(wc -c < "$OUT/$name.exe") / 1000000 )) MB"
