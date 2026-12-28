@@ -1,7 +1,7 @@
 # Building, packaging and installing the synths on Mac and Windows
 
 Investigated 28 Dec 2026; prices and terms were read at their source that day. **Recommendation:** one installer per
-system, holding every synth and the standalone app, with a choice of which to install.
+system, holding every synth, the effect plug-ins and the standalone app, with a choice of which to install.
 
 | | Mac | Windows |
 |---|---|---|
@@ -38,6 +38,9 @@ The Windows fixes are on main; the VST3 build, installers and test host are on t
 | Panel through Mesa's software OpenGL | not applicable | yes, all five |
 | Installer | unsigned `.pkg`, 79 MB, without the app; contents inspected, not installed | unsigned `.exe`, about 5 MB, without the app; installed for one user and for everyone; uninstalled cleanly for one user, not tried for everyone |
 | [Standalone app](app.md) | plays every synth with its panel, on Apple silicon (`scripts/check.sh`); not in the trial installer | an unfinished copy started and opened a sound device, without a panel; the finished one has only been through `cargo check` |
+
+Chorus-82, the first effect plug-in, came after these proofs. It compiles for Windows; none of the other checks has been run on
+it, and as a VST3 it must be listed as an effect, not an instrument.
 
 The Intel half passed the same CLAP tests as the Apple silicon half, under Rosetta. No Intel Mac was used.
 

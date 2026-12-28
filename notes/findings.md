@@ -17,31 +17,32 @@ Strength: measured | estimate | unverified | negative.
 
 ## Packaging
 
-Evidence for all of these is `notes/packaging.md`; the proofs are on the branch `proof/packaging`.
+Evidence for all of these is `notes/packaging.md`; the proofs are on the branch `proof/packaging`. They cover the five
+synths, not Chorus-82, which came later.
 
-- **F-74** (2026-12-28, measured) VST3 through clap-wrapper 0.18.0 needs no GPL code: Steinberg's SDK in it is MIT. All five
+- **F-76** (2026-12-28, measured) VST3 through clap-wrapper 0.18.0 needs no GPL code: Steinberg's SDK in it is MIT. All five
   synths pass Steinberg's validator (47 of 47) and pluginval at level 10 on a Mac. Affects: the README's rule that
   nih-plug's `vst3` feature stays off, which still holds.
-- **F-75** (2026-12-28, measured) All five synths build for Windows x64 after two one-line fixes and with live control off,
+- **F-77** (2026-12-28, measured) All five synths build for Windows x64 after two one-line fixes and with live control off,
   all on main; VST3 itself is only on the branch.
   Under Wine they load, play a note and draw their panels. Not run on Windows, nor built with Microsoft's compiler; our Rust
   code alone passes `cargo check` for it.
-- **F-76** (2026-12-28, measured) On Windows, opening a panel aborts the host if OpenGL 3.2 can't be had, as with
+- **F-78** (2026-12-28, measured) On Windows, opening a panel aborts the host if OpenGL 3.2 can't be had, as with
   Windows' own OpenGL 1.1. Simulated under Wine with Mono-82. With Mesa's software OpenGL all five panels draw. Affects: any test in a VM,
   and release.
-- **F-77** (2026-12-28, measured) As CLAP, every synth fails 5 of clap-validator's 44 tests:
+- **F-79** (2026-12-28, measured) As CLAP, every synth fails 5 of clap-validator's 44 tests:
   loading a state doesn't tell the host that values changed (three tests), corrupt state aborts the host, and some values read back
   in another format. The same on Mac and under Wine.
-- **F-78** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
+- **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
   gives the same CLAP results under Rosetta. No Intel Mac, and no macOS before 27.2, was tried.
-- **F-79** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
+- **F-81** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
   (installed and uninstalled under Wine) can hold all synths with a choice of each. macOS rejects the unsigned `.pkg`.
-- **F-80** (2026-12-28, unverified, sourced) An Australian individual can't use Azure Artifact Signing; an Australian
+- **F-82** (2026-12-28, unverified, sourced) An Australian individual can't use Azure Artifact Signing; an Australian
   organisation can. Open to an individual: SignPath (free) and Certum (€49), both for open source only. None removes the SmartScreen
   warning at once.
-- **F-81** (2026-12-28, unverified, sourced) On Windows on ARM, x64 and Arm64EC hosts can load our x64 plug-ins and plain
+- **F-83** (2026-12-28, unverified, sourced) On Windows on ARM, x64 and Arm64EC hosts can load our x64 plug-ins and plain
   ARM64 hosts can't, by Microsoft's documentation. Not tried.
-- **F-82** (2026-12-28, measured) Release files contain the builder's home folder path (355 times in Mono-82) unless built
+- **F-84** (2026-12-28, measured) Release files contain the builder's home folder path (355 times in Mono-82) unless built
   with `--remap-path-prefix`.
 
 ## Sound
