@@ -62,6 +62,7 @@ Write down:
 | Octa-80 | | | | |
 | Twin-77 | | | | |
 | Digi-83 | | | | |
+| Hybrid-87 | | | | |
 | Table-82 | | | | |
 | Grid-71 | | | | |
 | Graft-26 | | | | |

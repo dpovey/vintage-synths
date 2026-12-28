@@ -199,7 +199,7 @@ table! {
     Pt PATCH PATCHES patch_ids;
     key_mode "Key Mode" "Key mode" 0 6 0 18 List(KEY_MODES);
     split "Split Point" "Split" 0 60 24 19 Key(36);
-    porta_mode "Portamento Mode" "Porta" 0 2 2 20 List(PEDALS);
+    porta_mode "Portamento Mode" "Por mode" 0 2 2 20 List(PEDALS);
     hold_mode "Hold Mode" "Hold" 0 2 2 21 List(PEDALS);
     u_shift "Upper Key Shift" "U shift" -24 24 0 22 Number;
     l_shift "Lower Key Shift" "L shift" -24 24 0 23 Number;
@@ -213,7 +213,7 @@ table! {
     room_bal "Reverb Balance" "Rev bal" 0 100 25 31 Number;
     total "Total Volume" "Total vol" 0 100 80 32 Number;
     balance "Tone Balance" "Tones" 0 100 50 33 Number;
-    chase_mode "Chase Mode" "Chase" 0 2 0 34 List(&["UL", "ULL", "ULU"]);
+    chase_mode "Chase Mode" "Ch mode" 0 2 0 34 List(&["UL", "ULL", "ULU"]);
     chase_level "Chase Level" "Ch level" 0 100 60 35 Number;
     chase_time "Chase Time" "Ch time" 0 100 50 36 Number;
     porta "Portamento" "Porta on" 0 1 0 OURS List(OFF_ON);

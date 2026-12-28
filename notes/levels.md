@@ -1,8 +1,9 @@
 # How loud the patches are
 
-All 333 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+All 360 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
-Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later. They count only in their rows' columns for
+Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did
+Hybrid-87, whose volumes were set as its patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak.
 
 `scripts/levels.py OUT.tsv` measures every patch in under a minute; [levels.tsv](levels.tsv) is its last output. Each patch plays its demo phrase
@@ -15,6 +16,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
 | Graft-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
 | Grid-71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −4.0 | 0 |
+| Hybrid-87 | 27 | — | −17.5 (−17.7 to −17.3) | −2.1 | 0 |
 | Mono-70 | 15 | −13.3 (−17.9 to −10.7) | −15.5 (−21.6 to −15.3) | −1.6 | 8 |
 | Mono-78 | 26 | −14.1 (−22.9 to −9.3) | −16.3 (−22.9 to −9.3) | −1.0 | 9 |
 | Mono-82 | 7 | −20.6 (−27.4 to −10.2) | −19.5 (−23.5 to −14.6) | −1.7 | 5 |
@@ -46,7 +48,7 @@ Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent wi
 
 ## Chords played as hard as they go
 
-The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127; it is blank for patches that an outside sound plays. 90 patches then go over full scale, by up to
+The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127; it is blank for patches that an outside sound plays. 103 patches then go over full scale, by up to
 8.8 dB. The plug-ins send floating-point samples, so a host's fader takes that back without harm. Leaving room for it would make those
 patches too quiet to play normally.
 

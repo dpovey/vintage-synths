@@ -4,6 +4,7 @@ digi83		init		-15.9	-6.0	-1.7
 duo78		init		-18.9	-8.6	-8.7
 graft26		init		-17.3	-5.6	-0.4
 grid71		init		-19.5	-13.0	-16.2
+hybrid87		init		-26.2	-12.9	-5.7
 mono70		init		-15.4	-8.7	-8.9
 mono78		init		-21.0	-9.4	-12.8
 mono82		init		-18.5	-10.0	-10.3
@@ -140,6 +141,33 @@ grid71	house	Walking Machine		-18.1	-4.7	-3.8
 grid71	house	Weather Warning		-18.0	-5.1	-4.2
 grid71	songs	Vortex Swirl		-18.0	-4.6	-5.0
 grid71	songs	Vortex Whoosh		-18.0	-11.6	-11.7
+hybrid87	house	Struck and Sung	0.69	-17.5	-6.5	-2.3
+hybrid87	house	Glass Weather	0.64	-17.6	-4.2	0.4
+hybrid87	house	Bottle Talk	0.77	-17.4	-10.9	4.0
+hybrid87	house	Steel and Straw	0.72	-17.7	-2.1	3.6
+hybrid87	house	Rosin Row	0.64	-17.3	-5.4	-0.7
+hybrid87	house	Brass Handshake	0.68	-17.4	-6.9	1.2
+hybrid87	house	High Nave	0.65	-17.3	-3.5	-3.7
+hybrid87	house	Rosewood and Pulse	0.84	-17.4	-4.5	3.6
+hybrid87	house	Ring of Keys	0.65	-17.4	-6.0	2.7
+hybrid87	house	Iron Garden	0.79	-17.5	-5.6	5.8
+hybrid87	house	Clock Room	0.75	-17.5	-3.7	1.2
+hybrid87	house	Thumb Bass	0.86	-17.6	-7.5	6.4
+hybrid87	house	Cellar Door Bass	0.85	-17.4	-7.0	-11.0
+hybrid87	house	Tine Cabinet	0.63	-17.3	-6.5	-0.2
+hybrid87	house	Slow Shutters	0.61	-17.4	-5.7	-0.6
+hybrid87	house	Reed Alone	0.82	-17.5	-9.1	-6.3
+hybrid87	house	Two at the Table	0.85	-17.5	-5.9	0.1
+hybrid87	house	Second Opinion	0.89	-17.5	-6.3	5.5
+hybrid87	house	Noon Organ	0.67	-17.5	-5.0	-5.3
+hybrid87	house	Quill and Lattice	0.93	-17.6	-3.6	0.9
+hybrid87	house	Under the Pier	0.69	-17.5	-4.5	-23.8
+hybrid87	house	Wrong Side of the Tape	0.75	-17.6	-4.3	3.9
+hybrid87	songs	Sail Past Pizzicato	0.7	-17.6	-4.3	-1.0
+hybrid87	songs	Mirror Bells	0.64	-17.5	-7.6	-0.8
+hybrid87	songs	Winter Sun Haze	0.67	-17.5	-6.5	-1.0
+hybrid87	songs	Good Faith Pipes	0.62	-17.4	-6.8	-5.8
+hybrid87	songs	Better Love Chorale	0.63	-17.6	-6.1	-2.4
 mono70	house	Brass Swell	0.54	-15.4	-8.3	-8.0
 mono70	house	Even Keel	0.9	-21.6	-1.6	-4.3
 mono70	house	Filter Whistle	0.63	-15.5	-16.3	-16.7

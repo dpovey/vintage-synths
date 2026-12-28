@@ -19,6 +19,7 @@ bass81 = { path = "../plugins/bass81" }
 octa80 = { path = "../plugins/octa80" }
 twin77 = { path = "../plugins/twin77" }
 digi83 = { path = "../plugins/digi83" }
+hybrid87 = { path = "../plugins/hybrid87" }
 table82 = { path = "../plugins/table82" }
 grid71 = { path = "../plugins/grid71" }
 graft26 = { path = "../plugins/graft26" }

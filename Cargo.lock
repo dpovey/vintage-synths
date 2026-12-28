@@ -2826,6 +2826,7 @@ dependencies = [
  "eframe",
  "graft26",
  "grid71",
+ "hybrid87",
  "midir",
  "mono70",
  "mono78",

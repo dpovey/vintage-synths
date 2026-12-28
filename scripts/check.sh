@@ -444,6 +444,48 @@ host open hold 300 420 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 expect 'OP1 Coarse = 1[0-9].0000' open click 1288 251 run .1 drag 85 711 -60 get 'OP1 Coarse'
 host open click 647 166 midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/digi83_folded.png click 1288 251 run .1 shot target/check/digi83.png
 }
+hybrid87() {
+use Hybrid-87 Hy87
+# all 32 partials, sixteen voices of one tone and eight of both, as the original computes them and clean
+all16=(); for n in 24 28 2b 30 34 37 3c 40 43 48 4c 4f 54 58 5b 60; do all16+=(midi 90 $n 64); done
+for sound in 0 1; do for mode in 0 1; do for s in 1 6; do
+  host set Sound=$sound set "Key Mode=$mode" set "Upper Structure=$s" set "Lower Structure=$s" set 'U2 On=1' set 'L2 On=1' $all16 run 1 state
+done; done; done
+# a patch by its bank and number; the edit buttons, a group, a page, and a value by the ten keys, by INCREMENT and by a drag on the display
+expect 'Upper Structure = 2.0000' open click 476 194 click 876 194 get 'Upper Structure'
+expect 'Upper Structure = 6.0000' open click 994 137 click 1078 87 get 'Upper Structure'
+edit=(open click 734 155 click 520 194)
+expect 'U1 TVF Env Velocity = 42.0000' $edit click 911 194 click 675 102 click 994 112 click 1036 137 click 1078 162 get 'U1 TVF Env Velocity'
+expect 'U1 TVF Cutoff = 81.0000' $edit click 924 137 get 'U1 TVF Cutoff'
+expect 'U1 TVF Cutoff = [89]?.0000' $edit drag 590 102 -30 get 'U1 TVF Cutoff'
+expect 'Upper Fine Tune = -7.0000' open click 479 155 click 994 162 click 994 87 click 1078 162 get 'Upper Fine Tune'
+# COPY, and UNDO
+expect 'L1 TVF Cutoff = 81.0000' $edit click 924 137 click 856 112 run .1 get 'L1 TVF Cutoff'
+expect 'L1 TVF Cutoff = 80.0000' $edit click 924 137 click 856 112 run .1 click 856 137 run .1 get 'L1 TVF Cutoff'
+# COMPARE brings the patch back as it was, and then the edited one
+edited=(open click 476 194 click 876 194 run .1 click 734 155 click 698 194 click 924 162 run .1 click 856 87 run .1)
+expect 'Upper Structure = 2.0000' $edited get 'Upper Structure'
+# a patch written to the card's second place is still there after another; without a card there is nothing
+expect 'Upper Structure = 2.0000' open click 476 194 click 876 194 run .1 click 924 112 click 476 194 click 876 194 click 384 194 click 476 194 click 842 194 run .1 click 424 194 click 476 194 click 876 194 run .1 get 'Upper Structure'
+expect 'Upper Structure = 1.0000' open click 424 194 click 476 194 click 876 194 run .1 get 'Upper Structure'
+host ctlbad '{"cmd":"load","file":"f0410014120000002400f7"}' | grep -q '"ok":false' && echo "ok   a broken file is refused" || { echo "FAIL a broken file was taken"; exit 1; }
+# the stick moves both balances, the buttons and the volume by the keys, the lever
+expect 'Upper Partial Balance = [6-9]?.0000' open pull 326 124 40 0 get 'Upper Partial Balance'
+expect 'Tone Balance = [6-9]?.0000' open pull 326 124 0 -40 get 'Tone Balance'
+expect 'Chase = 1.0000' open click 118 312 get Chase
+expect 'Sound = 1.0000' open click 118 284 get Sound
+one=(set 'U1 TVF Cutoff=50' set 'Reverb Balance=0')
+bent '220-220 24[67]-24[67] 220-220 ' $one run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
+bent '220-220 24[67]-24[67] 220-220 ' $one run .3 run .5 hold 86 428 60 0 run .3 run .5 drop run .3 run .5
+host open hold 300 420 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# a Launchkey fader and a knob wait until they reach what they set
+expect 'U1 TVA Level = 7[0-9].0000' open midi BF 05 10 run .1 midi BF 05 60 run .1 click 700 20 click 700 20 get 'U1 TVA Level'
+expect 'Tone Balance = 50.0000' open midi BF 15 10 run .1 click 700 20 get 'Tone Balance'
+# the drawer makes the window taller, its boxes work, and it shows the other tone
+expect 'U1 TVF Cutoff = [89]?.0000' open click 406 137 run .1 drag 326 577 -40 get 'U1 TVF Cutoff'
+expect 'L1 TVF Cutoff = [89]?.0000' open click 406 137 click 406 112 run .1 drag 326 577 -40 get 'L1 TVF Cutoff'
+host open click 476 194 click 842 194 midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/hybrid87_folded.png click 406 137 run .1 shot target/check/hybrid87.png
+}
 bass81() {
 use Bass-81 Ba81
 host set Mode=1 set 'Step 1 Time=1' set 'Step 2 Time=1' set 'Step 2 Accent=1' set 'Step 2 Slide=1' set 'Step 3 Time=2' midi 90 24 64 run 1 state
@@ -601,7 +643,7 @@ expect 'Crescendo = 0.5*' open midi BF 06 00 run .1 midi BF 06 40 run .1 click 7
 effects() {
 use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Mono-78:Mo78 Mono-78:aufx:Mi78@1 Table-82:Ta82 Twin-77:Tw77 Digi-83:Dg83 Bass-81:Ba81 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Mono-78:Mo78 Mono-78:aufx:Mi78@1 Table-82:Ta82 Twin-77:Tw77 Digi-83:Dg83 Hybrid-87:Hy87 Bass-81:Ba81 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
   use ${x%%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX (EQ|Compressor|Drive|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$|^  FX Echo Note +0\.\.14 now 0$') -eq 8 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Drive=1' set 'FX Drive Drive=0.8' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' \
@@ -617,6 +659,7 @@ use Mono-78 Mo78; expect 'FX Reverb = 1.0000' open click 1262 543 click 1232 187
 use Table-82 Ta82; expect 'FX Reverb = 1.0000' open click 1380 24 click 1317 201 get 'FX Reverb'
 use Twin-77 Tw77; expect 'FX Reverb = 1.0000' open click 1349 23 click 1316 197 get 'FX Reverb'
 use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1236 155 get 'FX Reverb'
+use Hybrid-87 Hy87; expect 'FX Reverb = 1.0000' open click 1288 45 click 1221 183 get 'FX Reverb'
 use Bass-81 Ba81; expect 'FX Reverb = 1.0000' open click 971 92 click 1098 271 get 'FX Reverb'
 use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 962 26 click 1316 200 get 'FX Reverb'
 use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1213 157 get 'FX Reverb'
@@ -813,7 +856,7 @@ expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700
 host open $voice $chord run 2.55 shot target/check/talk77.png
 }
 units() { scripts/tests.py; }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 twin77 digi83 bass81 table82 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app units)
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 twin77 digi83 hybrid87 bass81 table82 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app units)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

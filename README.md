@@ -20,6 +20,7 @@ Click a name for its manual, with a large picture. The synths' and Talk-77's hav
 | [<img src="demo/small/twin77.png" width="200" alt="Twin-77">](plugins/twin77/README.md) | [Twin-77](plugins/twin77/README.md) | Yamaha CS-80 | eight voices of two layers; answers to touch and pressure on each key |
 | [<img src="demo/small/table82.png" width="200" alt="Table-82">](plugins/table82/README.md) | [Table-82](plugins/table82/README.md) | PPG Wave 2.2 | eight voices; sweeps through 31 wavetables of our own |
 | [<img src="demo/small/digi83.png" width="200" alt="Digi-83">](plugins/digi83/README.md) | [Digi-83](plugins/digi83/README.md) | Yamaha DX7 | sixteen voices of FM; loads the original's patch files |
+| [<img src="demo/small/hybrid87.png" width="200" alt="Hybrid-87">](plugins/hybrid87/README.md) | [Hybrid-87](plugins/hybrid87/README.md) | Roland D-50 | sixteen voices, or eight of two layers: short sampled attacks joined to digital waves; loads the original's patch files |
 | [<img src="demo/small/string74.png" width="200" alt="String-74">](plugins/string74/README.md) | [String-74](plugins/string74/README.md) | ARP Solina String Ensemble | strings on every key at once |
 | [<img src="demo/small/graft26.png" width="200" alt="Graft-26">](plugins/graft26/README.md) | [Graft-26](plugins/graft26/README.md) | no original: parts of the other synths | eight voices; you choose which synth's oscillators, filter, envelopes and other parts it is made of, and patch cables between them |
 
@@ -76,7 +77,6 @@ Click a panel's display for its patches. [Using the synths](docs/using.md) cover
 
 In no order yet:
 
-- Roland D-50
 - parts from later synths in Graft-26
 - the rest of the Synthi 100, whose first stage is Grid-71: [what is left](notes/matrix.md#what-stage-2-would-add), from the
   [Doctor Who theme study](notes/doctor-who-theme.md)

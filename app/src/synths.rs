@@ -33,6 +33,7 @@ synths! {
     octa80,
     twin77,
     digi83,
+    hybrid87,
     table82,
     grid71,
     graft26,

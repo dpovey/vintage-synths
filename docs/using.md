@@ -95,7 +95,7 @@ scripts/synth play "62+66:.2:.12 60+64:.5"      # notes : seconds held : gap
 scripts/synth play "60@110^0-127:2"             # one note at velocity 110, pressed harder and harder
 scripts/synth save my-patch.json "My Patch"
 scripts/synth plug "mg_tri > vca_in"            # Mono-78, Graft-26 and Grid-71: plug a cable or pin; `cables` lists them and the jacks, `unplug` takes them out
-scripts/synth load bank.syx                     # Digi-83 only: the original's patch files
+scripts/synth load bank.syx                     # Digi-83 and Hybrid-87: the original's patch files
 ```
 
 `scripts/synth --help` has the rest. It talks to a Unix socket that each synth opens in `~/Library/Caches/vintage-synths`,

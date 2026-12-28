@@ -144,6 +144,19 @@ The stored patterns are ours, not the songs': hold a key to hear one.
 The original's factory voices are not included, and none of ours was converted from one. If you have them as a file, Digi-83 loads it.
 The numbers at the front of these files give each voice its button.
 
+### Hybrid-87
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Orinoco Flow, Enya: plucked strings | Sail Past Pizzicato | the name of the factory patch; the settings are ours |
+| Man in the Mirror, Michael Jackson: keyboard under the verses | Mirror Bells | the name of the factory patch; the settings are ours |
+| Hazy Shade of Winter, The Bangles: introduction | Winter Sun Haze | the name of the factory patch and its chiming attack; the settings are ours |
+| Faith, George Michael: church organ of the introduction | Good Faith Pipes | the name of the patch, from a Roland card; the settings are ours |
+| Bad Love, Eric Clapton: introduction | Better Love Chorale | the name of the factory patch and a description; the settings are ours |
+
+The original's factory patches are not included, and none of ours was converted from one. If you have them as a file, Hybrid-87 loads it, with
+[sampled sounds of ours](../plugins/hybrid87/README.md) in place of Roland's.
+
 ### Table-82
 
 The synth is documented for each song, by a player or the producer. No source gives its settings, so all of them are ours, and so are the wavetables.
@@ -249,6 +262,17 @@ These answer to touch:
 | Heat Haze | The wobble gets faster and deeper as you press |
 | Glass Stairs | Hard notes bring out the tines |
 | Grey Gulls | Pressure opens the filters that give noise its pitch |
+
+### Hybrid-87
+
+Most play two tones on every key. These differ:
+
+| Patch | Keys |
+|---|---|
+| Bottle Talk, Rosewood and Pulse, Thumb Bass | one tone, sixteen voices |
+| Cellar Door Bass, Reed Alone | one tone, one note at a time |
+| Two at the Table | split at E2: an upright bass below, a piano above |
+| Second Opinion | CHASE: the second tone answers each key |
 
 ### Table-82
 

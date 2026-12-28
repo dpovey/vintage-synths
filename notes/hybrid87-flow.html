@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid-87: from a key to sound</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>In each voice</span><span><i style="color:var(--split)"></i>Touch and control</span><span><i style="color:var(--unk)"></i>For all voices together</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 740 372" role="group" aria-label="From a key and its controls through a digital wave or a sampled sound, a structure that joins two of them, the sum, equaliser, chorus, reverb, resampling and effects to the output. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,X=[8,196,384,572],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, today, proposal, inputs, outputs, decision, check
+const N=[
+["notes", 0, 0, "Keys", "who plays which tone", "split", "WHOLE, DUAL and SPLIT, their solo forms, and two modes with a MIDI channel for each tone.", "WHOLE, DUAL and SPLIT and their solo forms. CHASE answers a key with the other tone.", "MIDI notes, velocity, hold", "Up to sixteen voices of one tone or eight of both", "The oldest voice gives way; the separate modes are left out", "sixteen, eight, a seventeenth note, solo, split and chase"],
+["touch", 0, 1, "Bender and pressure", "lever, wheel, touch", "split", "Each reaches pitch, cutoff, width or level by an amount set in the patch.", "The same ranges, from the service notes.", "MIDI bend, CC 1, channel pressure", "Amounts for every partial", "None", "the ends of both ranges"],
+["lfo", 0, 2, "Three LFOs", "for each tone", "split", "Four waves, a rate, a delay, and a start with the key if wanted.", "The same.", "Rate, delay, sync", "Vibrato, moving width, wah and tremolo", "The slowest rate is printed as 0.0004 Hz, read here as 0.04", "wait, then pitch, level and width"],
+["penv", 0, 3, "Pitch envelope", "for each tone", "split", "Five levels and four times, up to two octaves.", "The same.", "Key, velocity", "Pitch of the partials that let it", "None", "moves only the partials set to it"],
+["wave", 1, 0, "Digital wave", "square or saw", "ok", "A square with a width; the saw is made at the filter.", "A pulse whose edges are pieces of a cosine. The saw is that pulse multiplied by a cosine.", "Pitch, width, cutoff, resonance", "One partial", "Edges and filter are one calculation, as the original is described", "harmonics against width, cutoff and resonance"],
+["filter", 1, 1, "Filter", "part of the wave", "ok", "A resonant low-pass, for digital waves only.", "The cutoff sets how long an edge takes; the resonance adds a dying sine at each edge.", "Cutoff, five-stage envelope, keys, touch", "The shape of the wave's edges", "No filter for a sampled sound, as the original", "opens with envelope, velocity and keys"],
+["sound", 1, 2, "Sampled sound", "a hundred, ours", "ok", "A hundred attacks and loops in ROM. They are Roland's.", "A hundred of the same kinds, calculated from sines and shaped noise when the synth starts.", "Pitch, number", "One partial", "Nothing is copied from the original", "level, pitch, seamless loops, no two alike"],
+["amp", 1, 3, "Level envelope", "for each partial", "ok", "Five times and levels; it can end above silence.", "The same.", "Key, velocity, bias, LFO", "0 to 1", "A sampled attack that has run out frees its voice", "each stage's level and time"],
+["pair", 2, 0, "Structure", "one of seven", "ok", "Two partials side by side, or the first beside the product of both.", "The same seven.", "Two partials", "One tone of one voice", "The product's level is ours", "each structure, and ring modulation without either partial"],
+["bus", 2, 1, "Sum", "16 bits, or clean", "unk", "32,000 samples a second, 16 bits.", "ORIGINAL rounds and clips to 16 bits at 32 kHz. CLEAN computes at twice the host's rate and does neither.", "All voices of a tone", "One signal for each tone", "Room for sixteen partials in step before it clips; ours", "aliasing, tuning, level and delay of both"],
+["eq", 2, 2, "Equaliser", "for each tone", "unk", "A low shelf and a high peak.", "The same frequencies, widths and gains.", "One tone", "One tone", "None", "gains reached, the rest left alone"],
+["chorus", 2, 3, "Chorus", "eight types", "unk", "Its own 16-bit chip.", "Eight of the same names: delays, flangers, feedback, tremolo and a dimension.", "One tone", "Left and right", "Depths and delays are ours", "each does something; feedback stays in bounds"],
+["reverb", 3, 0, "Reverb", "32 rooms", "unk", "Its own 16-bit chip; half of its 32 types come with a bank.", "32 of our own in the same order: halls, plates, gates, delays, reversed.", "One or both tones, by the output mode", "Left and right", "Reverb data in a patch file is ignored", "each dies away; decay, repeats and gates"],
+["rate", 3, 1, "To the host's rate", "resampling", "unk", "A 16-bit converter with 4 more bits for level, then a low-pass.", "A resampler from 32 kHz, or from twice the host's rate.", "Left and right", "The host's rate", "ORIGINAL and CLEAN arrive at the same moment", "both settings' delay"],
+["fx", 3, 2, "Effects", "shared board", "unk", "None.", "EQ, compressor, drive, phase, chorus, echo and reverb, as in every synth here.", "Left and right", "Left and right", "Ours", "scripts/check.sh"],
+["out", 3, 3, "Output", "volume", "unk", "Four output modes: both tones together, or one on each side.", "The same four, heard as left and right.", "Left and right", "The host", "None", "the tones part left and right"],
+];
+const E=[["notes","wave"],["touch","filter"],["lfo","filter"],["penv","sound"],["filter","wave"],["wave","pair"],["sound","pair"],["amp","pair"],["pair","bus"],["bus","eq"],["eq","chorus"],["chorus","reverb"],["reverb","rate"],["rate","fx"],["fx","out"]];const T={ok:"In each voice",split:"Touch and control",unk:"For all voices together"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("In the original",n[6],"In Hybrid-87",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("pair");
+</script>
+</body>
+</html>
