@@ -4,14 +4,15 @@ All 360 patches play without going over full scale, and 49 have had their volume
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
 Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did
 Hybrid-87, whose volumes were set as its patches were made. They count only in their rows' columns for
-the number, the loudness after and the peak.
+the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS; the table has them as they are now,
+and the list at the end as they were when the volumes changed.
 
 `scripts/levels.py OUT.tsv` measures every patch in under a minute; [levels.tsv](levels.tsv) is its last output. Each patch plays its demo phrase
 through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R 128, in LUFS, and the peak is the true peak.
 
 | Synth | Patches | Median loudness before (range) | After (range) | Highest true peak, dBTP | Changed |
 |---|---|---|---|---|---|
-| Bass-81 | 21 | −22.7 (−27.9 to −14.7) | −23.0 (−27.9 to −14.7) | −1.4 | 0 |
+| Bass-81 | 21 | −22.7 (−27.9 to −14.7) | −22.5 (−27.9 to −14.5) | −0.5 | 0 |
 | Digi-83 | 32 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −3.8 | 3 |
 | Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
 | Graft-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
@@ -36,6 +37,8 @@ Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent wi
 - Louder than −14 LUFS: turn it down to about −15.5.
 - Quieter than −21 LUFS: turn it up towards −19.5, as far as the volume goes and with the true peak below −1.5 dBTP.
 - Between the two, leave it.
+
+Ten patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-81 at −0.5.
 
 ## Different on purpose
 

@@ -86,5 +86,5 @@ and reverberation MIX.
 - **Pins add up.** In the original, each further pin in a column weakens the others, unless the matrix has been fitted with buffers.
 - **Ours:** silence until the first touch, the held key that keeps the envelope on, velocity, and the sequence starting with the song.
 
-Ranges and levels are from the maker's handbook and service notes. Its sound has not been compared with a real unit. [How the matrix works, and what a Synthi 100 would add](../../notes/matrix.md). Where the numbers come from:
+Ranges and levels are from the maker's handbook and service notes. Its sound has not been compared with a real unit: [no usable recording was found](../../notes/recordings.md#looked-at-and-not-used). [How the matrix works, and what a Synthi 100 would add](../../notes/matrix.md). Where the numbers come from:
 [findings](../../notes/findings.md#grid-71-based-on-the-ems-synthi-a).

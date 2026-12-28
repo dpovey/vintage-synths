@@ -20,5 +20,6 @@ envelope amount, and portamento.
 
 ## What differs from the original
 
-Ranges are set from the service manual and schematics. Its sound has not been compared with a real unit. Where the numbers come from:
+Ranges are set from the service manual and schematics. The filter's slope agrees with [samples of an Odyssey](../../notes/recordings.md#duo-78-and-the-odyssey);
+the rest of its sound has not been compared with a real unit. Where the numbers come from:
 [findings](../../notes/findings.md#duo-78-based-on-the-arp-odyssey-mk-iii).

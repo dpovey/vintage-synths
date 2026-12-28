@@ -21,5 +21,5 @@ Faders: both envelopes and volume. Knobs: the filter, mixer, LFO and poly-mod.
 
 ## What differs from the original
 
-Several ranges are set from the service manual. Its sound has not been compared with a real unit. Where the numbers come from:
+Several ranges are set from the service manual. Its sound has not been compared with a real unit: [no usable recording was found](../../notes/recordings.md#looked-at-and-not-used). Where the numbers come from:
 [findings](../../notes/findings.md#sound).

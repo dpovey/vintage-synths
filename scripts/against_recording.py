@@ -7,8 +7,9 @@ the file for its second channel. notes/recordings.md says what was compared and 
   glide PART ...          the pitch from one note to another; start a part once it moves. Fits a move in hertz (an exponential, no faster than from L Hz above its end)
                           and one in semitones, and says how far each is off
   decay PART ...          one steady note through a resonant filter, from its start to before its end: how the filter's peak falls, fitted
-                          with an exponential towards where it ends
-  self-test               measures waves and glides it makes itself
+                          with an exponential towards where it ends. Nothing below four times the note's pitch is seen
+  louder PLAIN ACCENT     how many times louder one steady note is than another, in harmonics 1, 3, 5 and 7, at 20, 45, 75, 105 and 135 ms
+  self-test               measures waves, glides and decays it makes itself
 
   uv run --with numpy --with scipy --with soundfile scripts/against_recording.py waves "saw.wav@0.1-0.6" "pulse.wav@0.1-0.6"
 """
@@ -155,7 +156,7 @@ def glide(name, x, sr):
 def fall(t, y):
     """Time constant, depth and misfit of an exponential."""
     most = np.log(4 * t[-1])
-    r = min((least_squares(lambda p: p[0] + p[1] * np.exp(-t / np.exp(p[2])) - y, [y[-1], y[0] - y[-1], np.log(tau)], loss="soft_l1", f_scale=0.05,
+    r = min((least_squares(lambda p: p[0] + p[1] * np.exp(-t / np.exp(p[2])) - y, [y[-1], y[0] - y[-1], min(np.log(tau), most - 0.1)], loss="soft_l1", f_scale=0.05,
                            bounds=([-np.inf, -np.inf, np.log(0.01)], [np.inf, np.inf, most])) for tau in (0.03, 0.1, 0.2)), key=lambda r: r.cost)
     return np.exp(r.x[2]), r.x[1], np.sqrt((r.fun ** 2).mean())
 
@@ -166,14 +167,32 @@ def decay(name, x, sr):
     hz = np.fft.rfftfreq(size, 1 / sr)
     inside, blur = (hz > 4 * f) & (hz < 10000), np.hanning(int(2.5 * f / (sr / size)))
     t = np.arange(n / 2 / sr + 0.004, (len(x) - n / 2 - 1) / sr, 0.5 / f)
+    if len(t) < 8:
+        raise SystemExit(f"{name}: too short for a decay")
     peak = []
     for at in t:
         s = x[int(at * sr) - n // 2:][:n + 1]
         p = np.abs(np.fft.rfft(np.diff(s) * np.hanning(n), size)) ** 2  # tilted, so that the peak stands out of a saw's or square's fall
         peak.append(hz[inside][np.convolve(p, blur, "same")[inside].argmax()])
+    if min(peak) < 4.5 * f:
+        print(f"{name}: the peak falls below what is seen; end the part sooner or play a lower note")
     tau, depth, off = fall(t, np.log(peak))
     print(f"{name}: {f:.1f} Hz, peak {peak[0]:.0f} to {peak[-1]:.0f} Hz, {depth / np.log(2):+.2f} octaves in {tau:.3f} s, off by {off / np.log(2):.2f}")
     return tau
+
+
+def louder(plain, accent):
+    def loud(x, sr):
+        if len(x) < 0.15 * sr:
+            raise SystemExit("each part needs 0.15 s from the note's start")
+        f = pitch(x[int(0.02 * sr):int(0.12 * sr)], sr)
+        n = int(sr / f)
+        part = lambda at: x[int(at * sr) - n // 2:][:n]
+        turn = lambda k: np.exp(-2j * np.pi * k * f * np.arange(n) / sr)
+        return np.array([np.sqrt(sum(np.abs((part(at) * turn(k)).sum() / n) ** 2 for k in (1, 3, 5, 7))) for at in (0.02, 0.045, 0.075, 0.105, 0.135)])
+    ratio = loud(*accent) / loud(*plain)
+    print("louder by", " ".join(f"{v:.2f}" for v in ratio))
+    return ratio
 
 
 def self_test():
@@ -217,6 +236,8 @@ if __name__ == "__main__":
         case ["decay", *parts]:
             for p in parts:
                 decay(p, *part(p))
+        case ["louder", plain, accent]:
+            louder(part(plain), part(accent))
         case ["self-test"]:
             self_test()
         case _:

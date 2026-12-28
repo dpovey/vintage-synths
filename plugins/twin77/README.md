@@ -40,7 +40,7 @@ ring modulator and tremolo.
 
 ## What differs from the original
 
-Ranges are calculated from the service manual's circuits, tones from the owner's manual. Its sound has not been compared with a real unit.
+Ranges are calculated from the service manual's circuits, tones from the owner's manual. Its sound has not been compared with a real unit: [no usable recording was found](../../notes/recordings.md#looked-at-and-not-used).
 
 [The signal's path, box by box](../../notes/twin77-flow.html): download it and open it in a browser. Where the numbers come from:
 [findings](../../notes/findings.md#twin-77-based-on-the-yamaha-cs-80).

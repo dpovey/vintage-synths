@@ -61,8 +61,9 @@ synths. F-97, F-132 and F-133 cover the nine synths and three effects there were
 - **F-2** (2026-12-28, measured) A four-stage filter that saturates mostly in its stages oscillates flat, by 92 to 287
   cents across 55 Hz to 5 kHz at full resonance. With the limiting in the feedback path it stays within about 10 cents
   to 5 kHz and 20 at 12 kHz. Evidence: `cargo run --release -p synth-dsp --example filter_osc`.
-- **F-3** (2026-12-28, unverified) Mono-82's control ranges, curves and drive levels are plausible, not measured from a
-  real unit or a reference emulation. Affects: any claim that it sounds like an SH-101.
+- **F-292** (2026-12-29, measured) Parts of Mono-82 agree with samples titled as an SH-101's: modulation takes the pulse from 51 to 4.3 % there and from 50 to 4.9 % here, and self-oscillation is as clean (3rd harmonic −41 and −57 dB
+  in two samples, −57 here). An LFO there reaches 39.6 Hz; ours stops at the manual's 30, left on one unit's word. The page doesn't say outright that the unit is hardware. The other ranges, curves and drive levels, with
+  the filter's slope, the envelopes and the bass at high resonance, stay plausible and unmeasured. Evidence: `notes/recordings.md`. Affects: any claim that it sounds like an SH-101.
 - **F-4** (2026-12-28, measured) Worst alias found on a C7 saw is 67 dB below the note, below 16 kHz, at 48 kHz.
   Evidence: the `aliases_stay_far_below_the_note` test.
 
@@ -99,6 +100,7 @@ synths. F-97, F-132 and F-133 cover the nine synths and three effects there were
 - **F-11** (2026-12-28, unverified) The song patches are as good as their sources: one from a factory sheet, three from
   published recipes (two of them for a Prophet T-8 part), one from a description, two guessed. None has been compared
   with its record. Evidence: `basis` and `notes` in `patches/poly78/songs/`.
+- **F-294** (2026-12-29, negative) No usable recording of a Prophet-5 was found, so Poly-78 stays uncompared: the free ones are MP3 demos of finished patches, with no settings or revision. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Prophet-5.
 
 ### Mono-70 (based on the Minimoog Model D)
 
@@ -191,7 +193,7 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
 
 ### Duo-78 (based on the ARP Odyssey Mk III)
 
-Nothing here has been compared with a real unit. Sources:
+Only the filter's slope has been compared with samples of a real unit (F-293). Sources:
 
 - *Service manual*: ARP's, for models 2800 to 2823 ([archive.org](https://archive.org/details/arp_ARP_Odyssey_Service_Manual)),
   sections 1.3, 1.9 and 2.4 to 2.6, and its schematics.
@@ -226,6 +228,8 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
 - **F-54** (2026-12-28, unverified) Plausible, not sourced: Duo-78's vibrato depth (a semitone), drive into the filter, the top half of the
   resonance slider, oscillator drift, slider curves, and which half of the LFO's square goes with its falling triangle.
   Affects: any claim that it sounds like an Odyssey.
+- **F-293** (2026-12-29, measured) In two collections of Odyssey samples the filter falls by 24 to 30 dB an octave, so it has four poles, as Duo-78's and unlike the first Odyssey's; the four-pole fit is off by 0.4 to 0.6 dB.
+  Neither says which model it is. They are finished patches with unknown settings, so waves, envelopes, resonance and ranges can't be told. Evidence: `notes/recordings.md`.
 - **F-55** (2026-12-28, measured) Duo-78's worst alias on a C7: saw -92 dB, sync -85, pulse -86, synced pulse -80, ring modulator -68,
   below 16 kHz at 48 kHz. Two notes take 0.7 % of one core of an M5 Pro. Evidence: `aliases_stay_far_below_the_note`,
   `scripts/check.sh`.
@@ -304,7 +308,7 @@ Sources:
 - *Filter chip*: Electric Druid's [CEM3320 filter designs](https://electricdruid.net/cem3320-filter-designs/). The makers' data sheets for the
   CEM3310 and CEM3320 were not found.
 
-No recording of a real unit was measured. The tests named are in `plugins/octa80/src/voice/tests.rs`.
+The tests named are in `plugins/octa80/src/voice/tests.rs`.
 
 - **F-136** (2026-12-29, unverified, sourced) The OB-Xa (December 1980): four, six or eight voices, each a card with two CEM3340 oscillators, two CEM3310
   envelopes, a CA3080 amplifier and two CEM3320 filters, one wired as a two-pole state-variable, the other as a four-pole cascade; a switch
@@ -362,6 +366,7 @@ No recording of a real unit was measured. The tests named are in `plugins/octa80
   page 26). Hard to one side is 4.6 dB louder than the middle, calculated from the pan circuit, and Octa-80 does the same.
 - **F-248** (2026-12-29, measured) Differences from the original, by choice: CHORD puts the chord's lowest note on the key you press, where the original counts from its low C;
   AUTO is a switch for tuned or untuned, not a tuning run; velocity to the filter and loudness, SPREAD and VARIATION are ours; there is no filter pedal.
+- **F-295** (2026-12-29, negative) No usable recording of an OB-Xa was found, so Octa-80 stays uncompared: the free ones are MP3 demos of finished patches, with no settings. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like an OB-Xa.
 
 ### Twin-77 (based on the Yamaha CS-80)
 
@@ -390,6 +395,8 @@ Tests named are in `plugins/twin77/src/voice/tests.rs`.
   a little differently. Read by eye from the scan, to about half a mark. Affects: any claim that a button sounds like the original's.
 - **F-167** (2026-12-29, unverified) What the manuals did not settle, so ours is a guess: how strong and wide the chorus is and how far it sways, how deep the sub oscillator goes on the level and the wah pedal on the filter, the colours of the tone buttons (the scan is grey), how the original gives keys to voices (ours takes the oldest),
   whether SUSTAIN also lengthens the filter's release (ours lengthens the amplifier's only), and how far apart its voices drift (VOICE SPREAD at 2.5 is up to 3 cents and 0.05 octaves). No recording of a real unit was measured.
+- **F-296** (2026-12-29, negative) No recording of a CS-80 was found that can be had without an account, so Twin-77 stays uncompared. A Freesound member offers its raw waves and presets, key by key; that set could settle
+  the waves, and perhaps the filters and VOICE SPREAD. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a CS-80.
 - **F-168** (2026-12-29, measured) Velocity, the pressure of a single key, channel pressure and the mod wheel all reach the sound through the Audio Unit wrapper: with one key held, its own pressure raises the level by 4.5 dB, another key's
   by nothing, and channel pressure and the wheel by the same 4.5 dB. The wrapper needed no change. It hands on 7-bit values. Not tested: whether Logic or MainStage passes on the
   pressure of single keys, and whether the Launchkey 61 or the microKEY sends any. Evidence: `scripts/check.sh` (`twin77`), `crates/synth-plugin/src/lib.rs`. Affects: every later synth with touch.
@@ -525,7 +532,7 @@ Sources:
   its corner and would need a loop gain of 17 to go on by itself. Capacitors in the signal's path and in the loop thin the bass and take the resonance away below a few hundred Hz.
   A stock TB-303 does not oscillate. Sources: Stinchcombe, Whittle. Ours stays within 0.35 dB of that formula and stops at a gain of 16.6. Evidence: `crates/synth-dsp/src/diode.rs`.
 - **F-288** (2026-12-29, estimate) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
-  The envelope adds up to about 10 V to that and falls in 90 ms to 1.09 s. The schematic's parts make the shortest 68 ms, but the service notes' 200 ms, to a tenth, are 87, and on a recorded TB-303 an accent's loudness falls as with 100 to 120 ms (0.25 off with 68, 0.10 with 120, where a plain note is 1).
+  The envelope adds up to about 10 V to that and falls in 90 ms to 1.09 s. The schematic's parts make the shortest 68 ms, but the service notes' 200 ms, to a tenth, are 80, and on a recorded TB-303 an accent's loudness falls as with 100 to 120 ms (0.25 off with 68, 0.13 with 100 and 0.10 with 120, where a plain note is 1).
   90 lies between. ENV MOD never closes: at its lowest a sixth is left, and turning it up also lowers the
   resting point. Evidence: `notes/recordings.md`, `the_original_s_calibration_point_gives_500_hz`, `crates/synth-dsp/src/accent.rs`.
 - **F-289** (2026-12-29, unverified, calculated) An accent does three things. DECAY goes to its shortest, 90 ms, wherever the knob is. The filter's envelope is added to the
@@ -641,6 +648,7 @@ The tests named are in `plugins/table82/src/voice/tests.rs` unless a path is giv
   The two manuals disagree on two: the English one has automatic attacks from 31, and says that KW 4 runs backwards. We follow the German one, which describes later software. Sources: both manuals.
 - **F-213** (2026-12-29, estimate) Set by us because no source gives them: the curves between the shortest and longest envelope times (the longest, 15 s for attack and 30 s for decay, are the Wave 2 manual's), LFO rates of 0.05 to 25 Hz, the delay, DETU 1 to 4 in cents, the filter's range in Hz,
   and how far the wheel, pressure and envelope 3 reach. The filter is our OTA ladder, not a model of the SSM2044, and stops short of oscillating by itself because the service manual trims it so. Affects: as F-211.
+- **F-297** (2026-12-29, negative) No usable recording of a PPG Wave was found, so Table-82 stays uncompared: the free ones are MP3 demos of finished sounds, with no settings. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Wave.
 - **F-214** (2026-12-29, measured) Eight voices with both oscillators take 3.4 to 3.5 % of one core of an M5 Pro at 48 kHz, in either sound. Evidence: `scripts/check.sh` (`table82`).
 - **F-215** (2026-12-29, unverified) Song patches: a player's or producer's word places a PPG on See You (Alan Wilder names the choir and the bell), Windpower (Thomas Dolby, model not named), Red Lenses (Geddy Lee) and Take On Me (Alan Tarney). No source found gives a setting, so all are ours.
   None was compared with its record. Evidence: `patches/table82/songs`.
@@ -715,6 +723,7 @@ Sources:
   signals; the matrix always adds up every hole. Evidence: `scripts/auhost.m` (`run`).
 - **F-234** (2026-12-29, unverified) Not sourced, so set by us: the green pin's 68 k and the share it lets through, that a held key keeps the envelope on from OFF 8, how RESPONSE runs between its known points, the shape of the sine
   off centre, the filter's input level, the tone controls, the springs' chirp, colour and level, and the meter's speed. Affects: any claim that it sounds like a Synthi.
+- **F-298** (2026-12-29, negative) No recording of a Synthi A, AKS or VCS3 was found that can be had without an account or payment, so Grid-71 stays uncompared. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Synthi.
 - **F-235** (2026-12-29, unverified) Grid-71's 20 patches were set by measuring them and looking at their spectrograms, all to -18 LUFS. Nobody has judged them by ear, and none was compared with a record. Evidence: `patches/grid71/`.
 - **F-236** (2026-12-29, measured) The other synths and effects are unchanged by Grid-71's shared parts and by its two parts in Graft-26: 302 patches and starting sounds render the same samples as with the bundles of e5a233a (Table-82's
   as installed from main). In Graft-26 its oscillator and filter are in tune, at the others' level, and change without a click. Evidence: `scripts/same_sound.py`, `plugins/graft26/src/voice/tests.rs`.
@@ -759,9 +768,8 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
 - **F-125** (2026-12-29, unverified) String-74's five song patches: the instrument is documented for each
   ([Wikipedia](https://en.wikipedia.org/wiki/ARP_String_Ensemble), and [MusicBrainz](https://musicbrainz.org/instrument/54fc9c17-b16f-4d10-a372-c3f1bb6da70f/recordings)
   for "Heroes"), but no source gives settings, so those are guesses. None has been compared with its record. Evidence: `patches/string74/songs/`.
-- **F-223** (2026-12-29, measured) No patch goes over full scale with its demo phrase: the highest true peak of 297 is −1.2 dBTP. Loudness ran from −28.7 to −5.4 LUFS; 49 patches
-  had their volume changed, and all but two are now below −14 LUFS. Those two, on Mono-78, use the volume as part of their tone. Eight keys struck together at velocity 127 take
-  90 patches over full scale, by up to 8.8 dB. Evidence: `notes/levels.md`, `scripts/levels.py`.
+- **F-299** (2026-12-29, measured) No patch goes over full scale with its demo phrase: the highest true peak of 360 is −0.5 dBTP, Rain Gauge on Bass-81. All but two are below −13.8 LUFS; those two, on Mono-78, use
+  the volume as part of their tone. When the volumes were evened out, 49 patches were changed. Eight keys struck together at velocity 127 take 103 patches over full scale, by up to 8.8 dB. Evidence: `notes/levels.md`, `scripts/levels.py`.
 
 ## Controllers
 
@@ -994,6 +1002,13 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 
 ## History
 
+- **F-3** (2026-12-28, unverified) Mono-82's control ranges, curves and drive levels are plausible, not measured from a
+  real unit or a reference emulation. Affects: any claim that it sounds like an SH-101.
+  Superseded by F-292 (2026-12-29): the pulse and the self-oscillation have been compared with samples.
+- **F-223** (2026-12-29, measured) No patch goes over full scale with its demo phrase: the highest true peak of 297 is −1.2 dBTP. Loudness ran from −28.7 to −5.4 LUFS; 49 patches
+  had their volume changed, and all but two are now below −14 LUFS. Those two, on Mono-78, use the volume as part of their tone. Eight keys struck together at velocity 127 take
+  90 patches over full scale, by up to 8.8 dB. Evidence: `notes/levels.md`, `scripts/levels.py`.
+  Superseded by F-299 (2026-12-29): there are more patches, and corrections raised some peaks.
 - **F-252** (2026-12-29, measured) A new effect for every synth is added after the older ones, so their parameters keep their ids and order, and runs where it
   belongs: EQ, drive, phase, chorus, echo, reverb. For the phase unit, a Mono-82 note with the four older effects on was the same to the byte before and
   after. Evidence: `ORDER` in `crates/synth-dsp/src/fx.rs`.
@@ -1087,4 +1102,4 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-179** (2026-12-29, unverified) Our choices, not the circuit's: the filter's envelope rises in 0.5 ms; the original's note starts 4 ms after its clock and ours does not;
   velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz.
   Nothing was compared with a recording or a real unit. Affects: any claim that it sounds like a TB-303.
-  Superseded by F-290 (2026-12-29): parts have been compared with a recording.
+  Superseded by F-290 and F-291 (2026-12-29): parts have been compared with a recording; F-291 has the choices that remain.

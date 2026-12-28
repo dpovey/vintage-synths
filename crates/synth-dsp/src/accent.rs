@@ -65,8 +65,8 @@ pub fn audio_taper(x: f32) -> f32 {
     const TOP: f32 = 32.1;
     (TOP.powf(x.clamp(0.0, 1.0)) - 1.0) / (TOP - 1.0)
 }
-/// Seconds the filter's envelope takes to fall to 1/e. The shortest is between a recording's 95 to 100 ms and the 87 that the service notes'
-/// 200 ms to a tenth come to; the schematic's parts alone make it 68.
+/// Seconds the filter's envelope takes to fall to 1/e. The shortest is between the 80 ms that the service notes' 200 ms
+/// to a tenth come to and a recording's 100 to 120; the schematic's parts alone make it 68.
 pub fn decay_s(knob: f32) -> f32 {
     0.09 + audio_taper(knob)
 }

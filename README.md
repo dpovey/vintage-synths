@@ -32,8 +32,8 @@ Click a name for its manual, with a large picture. The synths' and Talk-77's hav
 | [<img src="demo/small/tape70.png" width="200" alt="Tape-70">](plugins/tape70/README.md) | [Tape-70](plugins/tape70/README.md) | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed |
 | [<img src="demo/small/talk77.png" width="200" alt="Talk-77">](plugins/talk77/README.md) | [Talk-77](plugins/talk77/README.md) | EMS Vocoder 2000 | makes a chord or another synth speak with a voice; not yet tried in Logic |
 
-Most ranges come from the originals' manuals and circuits. Parts of Mono-70, Mono-78, Bass-81, Poly-82, Quad-78, String-74, Chorus-82 and Ensemble-74 have been
-[checked against recordings of real units](notes/recordings.md); the rest have not been compared with one, and no synth has been patch by patch. The end of each manual says what was measured and
+Most ranges come from the originals' manuals and circuits. Parts of Mono-70, Mono-78, Mono-82, Duo-78, Bass-81, Poly-82, Quad-78, String-74, Chorus-82 and Ensemble-74 have been
+[checked against recordings of the originals](notes/recordings.md); the rest have not been compared with one, and no synth has been patch by patch. The end of each manual says what was measured and
 what was left out. Graft-26 has no original to compare with.
 
 This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to

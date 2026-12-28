@@ -46,7 +46,7 @@ and the wavetable.
   at once, and the brightness knob for the
   display, whose place SEQU. CLOCK has. MIDI velocity (VF and VL) came to the original with its MIDI software. The drawer is ours.
 - The 31 wavetables are in the original's format, but the factory sounds won't match exactly. Display, keypad and pages follow the manuals; envelope and LFO
-  times and the steps of its software are partly ours. Its sound has not been compared with a real unit.
+  times and the steps of its software are partly ours. Its sound has not been compared with a real unit: [no usable recording was found](../../notes/recordings.md#looked-at-and-not-used).
 
 [The signal's path, box by box](../../notes/table82-flow.html): download it and open it in a browser. Where the numbers come from:
 [findings](../../notes/findings.md#table-82-based-on-the-ppg-wave-22).
