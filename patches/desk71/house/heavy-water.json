@@ -1,0 +1,37 @@
+{
+  "name": "Heavy Water",
+  "basis": "guess",
+  "notes": "A bass with a high-pass and a low-pass filter that move against each other.",
+  "demo": "36:.3:.05 36:.14:.1 48:.2:.05 34:.5:.05 41:.3:.05 39:.3:.05 36:1.1",
+  "cables": [
+    "upper_pitch > osc7_freq",
+    "upper_pitch > osc1_freq",
+    "osc7_square > filter1_in",
+    "osc1_ramp > filter1_in",
+    "osc1_sine > env1_in",
+    "filter1 > filter5_in",
+    "filter5 > env1_in",
+    "env1_t1 > filter1_freq",
+    "env1_t2 > filter5_freq green",
+    "upper_gate > env1_key",
+    "env1 > ch1"
+  ],
+  "values": {
+    "osc7_freq": 4.7094,
+    "osc7_width": 0.5,
+    "osc7_square": 0.6,
+    "osc1_freq": 3.7094,
+    "osc1_ramp": 0.45,
+    "osc1_sine": 0.7,
+    "filter1_freq": 4.018,
+    "filter1_response": 0.42,
+    "filter5_freq": 3.727,
+    "filter5_response": 0.3,
+    "env1_trap1": 0.62,
+    "env1_trap2": 0.5,
+    "env1_attack": 0.003,
+    "env1_on": 0.03,
+    "env1_decay": 0.45,
+    "out1_level": 0.791
+  }
+}

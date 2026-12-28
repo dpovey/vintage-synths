@@ -1,6 +1,6 @@
 # Building the gear behind the 1980 Doctor Who theme
 
-Checked 28 Dec 2026. This is research and a plan; of the gear below the Odyssey, Jupiter-4 and CS-80 style synths are built (Duo-78, Quad-78 and Twin-77), and so are the first stage of the Synthi 100 (Grid-71), the phase unit (Phase-74), the tape machine (Tape-70) and the vocoder (Talk-77). Only Duo-78's melody patch has been measured against a recording.
+Checked 28 Dec 2026. This is research and a plan; of the gear below the Odyssey, Jupiter-4 and CS-80 style synths are built (Duo-78, Quad-78 and Twin-77), and so are the Synthi 100 in two stages (Grid-71 and Desk-71), the phase unit (Phase-74), the tape machine (Tape-70) and the vocoder (Talk-77). Only Duo-78's melody patch has been measured against a recording.
 
 ## Recommendation
 
@@ -17,7 +17,7 @@ information to build each one in the style of the original, though not to claim 
 | EMS style vocoder | the phrase that answers the melody | L |
 | Synthi 100 style synth, complete | the whoosh and the swirl: our choice, because no source says what it played | XL |
 
-**The two XL instruments go in stages.** The CS-80 is done: Twin-77. The Synthi 100 comes last, after its first stage, Grid-71: it is the least documented in sound and
+**The two XL instruments go in stages.** Both are done: Twin-77 for the CS-80, and Grid-71 and then Desk-71 for the Synthi 100, which came last because it is the least documented in sound and
 has the hardest panel.
 
 **Two things could limit "everything":** nobody here has the real instruments to compare with, and the CS-80's
@@ -74,7 +74,7 @@ oscillators, a four-pole low-pass, ADSR, LFO (with random steps), noise, note ha
 | "Phaser": probably a Countryman 968 | [Maker's brochure](https://www.nicolascollins.com/semi-conducting/pictures/968brochure.pdf): a 0.1 to 30 ms controllable delay that can follow the signal's level; no schematic found | Any flanger, including Logic's | Modulated delay line, envelope follower | S, plus audio input | Howell said the unit had "gone wrong". The fault is part of the sound and is not documented |
 | Tape machine | Method described by Howell and Ayres | Logic reverses audio but has no machine to play; [Airwindows](https://github.com/airwindows/airwindows) (MIT) and [AnalogTapeModel](https://github.com/jatinchowdhury18/AnalogTapeModel) (GPL, reference only) for tape colour | Recorder that plays back in reverse and at any speed, motor run-up, echo with feedback, tape colour | M | Reversing needs the whole phrase first, so it is record then play, not a live effect |
 | Synthi 100, stage 1: the size of a Synthi A. Built: Grid-71 | [Filter model compared with a circuit simulation](https://dafx.de/paper-archive/details/y9N6dG2Rw_L1-hVzFviCrw) (abstract only read) | [synthi-js](https://github.com/AlexNisnevich/synthi-js) (no licence, so not reusable) | Diode ladder filter, trapezoid envelope, spring reverb, ring modulator, patch matrix | L | Any output can feed any input, so the engine must cope with loops: [how it does](matrix.md#loops) |
-| Synthi 100, complete | [Operating manual](https://www.petetownshendsynthcollection.co.uk/ems-synthi/) for a restored unit, [module list](https://emssynthesisers.co.uk/emsprods.html); a [schematics scan](https://elektrotanya.com/ems_synthi_100_sch.pdf/download.html) is behind a check for people only, and was not read | [Centum](https://aletebon.com/en/centum/); [Synthi100](https://github.com/GeorgeKazakis/Synthi100) (no licence) | 12 oscillators, 8 filters, 3 envelopes, 3 ring modulators, 2 reverbs, octave filter bank, 256-step sequencer, two 60 x 60 matrices | XL | 7,200 pin positions can't each be a host parameter, and must still be usable on screen |
+| Synthi 100, complete. Built: Desk-71 | [Operating manual](https://www.petetownshendsynthcollection.co.uk/ems-synthi/) for a restored unit, [module list](https://emssynthesisers.co.uk/emsprods.html); a [schematics scan](https://elektrotanya.com/ems_synthi_100_sch.pdf/download.html) is behind a check for people only, and was not read | [Centum](https://aletebon.com/en/centum/); [Synthi100](https://github.com/GeorgeKazakis/Synthi100) (no licence) | 12 oscillators, 8 filters, 3 envelopes, 3 ring modulators, 2 reverbs, octave filter bank, 256-step sequencer, two 60 x 60 matrices | XL | 7,200 pin positions can't each be a host parameter, and must still be usable on screen |
 
 **Phaser identity.** The model comes from Equipboard's reading of the video; the BBC says only "phase shifter unit". The
 brochure makes the 968 a flanger rather than a phaser: it delays the whole signal instead of shifting its phase in stages.
@@ -121,7 +121,7 @@ a musical test and always leaves something to play.
 | 6 | Vocoder: built, Talk-77, without the frequency shifter | band-pass bank, voiced/unvoiced detector | **The whole theme now plays on our own gear,** except the reverb. Twin-77 has no patch for the CS-80's chords yet |
 | 7 | CS-80, complete: built, Twin-77 | key pressure, ribbon, tremolo | Playable from any keyboard: velocity, and the mod wheel for pressure |
 | 8 | Synthi 100, stage 1: built, Grid-71 | diode filter that whistles, trapezoid envelope, spring reverb, recorder of keys, pin matrix | A playable small EMS synth in its own right |
-| 9 | Synthi 100, complete | octave filter bank, larger sequencer, the full matrices | The matrix has been proved at a small size first. [How it is built](desk71.md) |
+| 9 | Synthi 100, complete: built, Desk-71 | octave filter bank, larger sequencer, the full matrices | The matrix has been proved at a small size first. [How it is built](desk71.md) |
 
 Steps 1, 2, 3 and 5 don't depend on each other, so they can run as parallel threads if they agree who owns each shared part.
 
@@ -176,8 +176,7 @@ Patches we write ourselves follow the existing rules in the [patch library](../p
 
 ## Open decisions
 
-1. **How far does "everything" go for the Synthi 100?** Stage 1 is built (Grid-71). Recommended: decide on the full console after
-   using it. The full one is a project the size of the CS-80, for an instrument whose part in the theme is unknown.
+1. **How far does "everything" go for the Synthi 100?** Decided on 29 Dec 2026: all of it. Built: Desk-71.
 2. **What do we compare with?** Without a reference we can only claim "in the style of". Running a commercial version beside
    ours would help: Oddity3, Mercury-4, CS-80 V, XILS 5000 and Centum are the candidates, and most cost money.
 3. **Which controller for the CS-80?** The Launchkey's [pads sense pressure one by one](https://www.soundonsound.com/news/novation-unveil-launchkey-mk4-range);

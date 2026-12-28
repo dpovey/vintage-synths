@@ -1,6 +1,6 @@
 # Grid-71's pin matrix
 
-For whoever changes the matrix. [Interactive diagram](matrix-flow.html): each part in Grid-71 beside what a Synthi 100 was expected to need before Desk-71 was built
+For whoever changes the matrix. [Interactive diagram](matrix-flow.html): each part in Grid-71 beside what a Synthi 100 was expected to need, before Desk-71 was built
 (download it and open it in a browser). How to play Grid-71 is in [its manual](../plugins/grid71/README.md).
 
 ## Decision

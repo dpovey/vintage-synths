@@ -256,6 +256,33 @@ These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-
 | Walking Machine | The sequencer's line; the keys move it | sequence |
 | Weather Warning | Thunder | |
 
+### Desk-71
+
+[demo/desk71-presets.m4a](../demo/desk71-presets.m4a) plays them in this order. Those that go on by themselves start with the first key.
+
+| Patch | What it is | Goes on by itself |
+|---|---|---|
+| Brass Plaque | Three saws; each note opens the filter in two steps | |
+| Cloud Chamber | Drops at random moments and pitches | drone |
+| Comb Works | Noise and a square through the octave filter bank; the mod wheel opens it | |
+| Dividing Engine | One oscillator starts another again at each wave: a bright, tearing lead | |
+| Echo Sounder | A second voice hears the first and follows it down | |
+| Eight Bells | Two ring modulators in a row | |
+| Far Carriage | A train across fields; the mod wheel makes it hurry | drone |
+| Fault Finder | A note that stumbles and gets lower | |
+| Heavy Water | A bass through two filters that move against each other | |
+| Long Playing | Bass, tune and ticking from three layers; goes round after four bars | sequence |
+| Moon Tide | The highest and the lowest key have a voice each, one at either side | |
+| Observatory | A slow phrase on three sines, played backwards | sequence |
+| Paper Engine | A drum machine of noise, a falling sine and a ring modulator | sequence |
+| Paternoster | Climbs while a key is held, and falls back | |
+| Quarry Blast | Explosions; higher keys are smaller | |
+| Shortwave Reader | Two whistling filters nearly speak | sequence |
+| Siren Court | No oscillator plays: the filters whistle, and the keys play them | |
+| Slow Lantern | Three oscillators bend each other's pitch | drone |
+| Time Room | A machine about to leave; the left joystick sets how far and how fast | drone |
+| Two Manuals | Bass below middle C, a lead above | |
+
 ### Bass-81
 
 Each has a pattern of its own, which plays while you hold a key, except Hand Played and Round Corner, which are for playing by hand.

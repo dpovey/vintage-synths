@@ -1,9 +1,9 @@
 # How loud the patches are
 
-All 379 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+All 399 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
 Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did
-Drum-80 and Hybrid-87, whose volumes were set as their patches were made. They count only in their rows' columns for
+Drum-80, Hybrid-87 and Desk-71, whose volumes were set as their patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave; the table has them as they are now,
 and the list at the end as they were when the volumes changed.
 
@@ -13,6 +13,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Synth | Patches | Median loudness before (range) | After (range) | Highest true peak, dBTP | Changed |
 |---|---|---|---|---|---|
 | Bass-81 | 21 | −22.7 (−27.9 to −14.7) | −22.5 (−27.9 to −14.5) | −0.5 | 0 |
+| Desk-71 | 20 | — | −18.0 (−18.1 to −17.9) | −2.6 | 0 |
 | Digi-83 | 32 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −3.8 | 3 |
 | Drum-80 | 19 | — | −20.6 (−23.1 to −19.4) | −1.6 | 0 |
 | Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |

@@ -124,7 +124,7 @@ fn saved_state_comes_back_and_a_damaged_one_does_no_harm() {
         let text = String::from_utf8(fresh[8..].to_vec()).unwrap();
         // another value for the volume, another window size, a binding
         let mut state: serde_json::Value = serde_json::from_str(&text).unwrap();
-        let level = if state["params"]["volume"].is_null() { "level1" } else { "volume" };
+        let level = ["volume", "level1", "out1_level"].into_iter().find(|l| !state["params"][l].is_null()).expect(e.id);
         state["params"][level]["f32"] = 0.25.into();
         let (w, h) = f.size();
         state["fields"]["window"] = format!(r#"{{"size":[{},{}]}}"#, w * 3 / 4, h * 3 / 4).into();

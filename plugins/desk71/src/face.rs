@@ -54,7 +54,7 @@ pub fn panel() -> Panel {
         let x = along(left, wide, 9);
         let e = |k| at(ENV, i, k);
         plate(&mut all, NUMBERED[2][i], places::ENVELOPE + i, [left, y, wide, 58.0], &[
-            (e(0), "mode", Rotary(MODES), YELLOW, x(0), y + 28.0), (e(8), "start", Pad(RED), RED, x(1), y + 28.0), (e(1), "delay", Knob, RED, x(2), y + 28.0),
+            (e(0), "mode", Rotary(MODES), YELLOW, x(0) + 4.0, y + 28.0), (e(8), "start", Pad(RED), RED, x(1), y + 28.0), (e(1), "delay", Knob, RED, x(2), y + 28.0),
             (e(2), "attack", Knob, RED, x(3), y + 28.0), (e(3), "on", Knob, RED, x(4), y + 28.0), (e(4), "decay", Knob, RED, x(5), y + 28.0),
             (e(5), "trapezoid I", Knob, GREY, x(6), y + 28.0), (e(6), "trapezoid II", Knob, GREY, x(7), y + 28.0), (e(7), "signal", Knob, GREY, x(8), y + 28.0),
         ]);

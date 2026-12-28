@@ -24,6 +24,7 @@ macro_rules! synths {
 
 synths! {
     mono70,
+    desk71,
     grid71,
     string74,
     twin77,

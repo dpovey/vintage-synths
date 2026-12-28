@@ -840,6 +840,11 @@ Sources:
   Evidence: `cargo test --release -p desk71 folds -- --ignored --nocapture`.
 - **F-351** (2026-12-29, measured) 600 pins and 256 events come back unchanged from a host's saved project of 34 kB. Letters typed quickly into the search all arrive; at first every other one went to the host, because egui takes the focus from an item it doesn't draw.
   Evidence: `scripts/auhost.m` (`save`, `load`, `type`).
+- **F-357** (2026-12-29, measured) Desk-71's 20 patches play their demo phrases at −18.1 to −17.9 LUFS with true peaks of at most −2.6 dBTP, and eight hard notes together stay below full scale in all of them. Nobody has judged them by ear.
+  Evidence: `notes/levels.tsv`, `scripts/levels.py`.
+- **F-358** (2026-12-29, measured) Desk-71's open window costs about 12 % of one core of an M5 Pro while the console's meters move and Long Playing plays, as much as Grid-71's; it was 30 % while every movement of a meter drew the page again at up to 60 times a second.
+  Evidence: `EVERY` in `crates/synth-panel/src/studio.rs`; processor time of the app over 6 s, with the engine's 4 % taken off.
+- **F-359** (2026-12-29, measured) No other synth or effect changed with Desk-71: 397 sounds are the same to the last bit as before it. Evidence: `scripts/same_sound.py`.
 
 ### String-74 (based on the ARP Solina String Ensemble)
 

@@ -22,7 +22,7 @@ struct Desk71;
 impl Instrument for Desk71 {
     const NAME: &'static str = "Desk-71";
     const CLAP_ID: &'static str = "dev.dpvy.desk71";
-    const DESCRIPTION: &'static str = "Studio synth with two pin matrices, based on the EMS Synthi 100";
+    const DESCRIPTION: &'static str = "Studio synth with two matrices, based on the EMS Synthi 100";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[

@@ -1,6 +1,6 @@
 # Desk-71: the Synthi 100
 
-For whoever changes Desk-71, or anything it shares with Grid-71. [Interactive diagram](desk71-flow.html): each part in Grid-71 beside the same part here (download it and open it in a browser).
+For whoever changes Desk-71, or anything it shares with Grid-71. How to play it is in [its manual](../plugins/desk71/README.md). [Interactive diagram](desk71-flow.html): each part in Grid-71 beside the same part here (download it and open it in a browser).
 What the original did, from which source, and what is only our choice is in [the findings](findings.md#desk-71-based-on-the-ems-synthi-100).
 
 Desk-71 has every module of EMS's specification and all their connections: two matrices of 7,200 printed places, of which 5,488 have something behind them, and a sequencer of 256 events.
@@ -63,7 +63,10 @@ for that again.
 | one in every column, so that all modules run | 5.5 | 6 |
 | every hole | 16 | 15 |
 
-The last is past its target and nobody's patch. `cargo test --release -p desk71 cost -- --ignored --nocapture` measures it again.
+The last is past its target and nobody's patch. Of the patches made for it, Long Playing takes 4.5 with the whole plug-in around it. `cargo test --release -p desk71 cost -- --ignored --nocapture` measures it again.
+
+The open window adds about 12 while the console's meters move, as Grid-71's does. Each change of a display draws the whole page, so displays are looked at 25 times a second and no more
+(`EVERY` in `crates/synth-panel/src/studio.rs`), and the small matrices are stripes, not 5,488 dots.
 
 ## The sequencer
 

@@ -11,6 +11,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | | Synth | Based on | What it is |
 |---|---|---|---|
 | [<img src="demo/small/mono70.png" width="200" alt="Mono-70">](plugins/mono70/README.md) | [Mono-70](plugins/mono70/README.md) | Minimoog Model D | one note at a time; three oscillators |
+| [<img src="demo/small/desk71.png" width="200" alt="Desk-71">](plugins/desk71/README.md) | [Desk-71](plugins/desk71/README.md) | EMS Synthi 100 | one note at a time on each of two keyboards; a studio of modules, two matrices of pins and a sequencer of 256 events |
 | [<img src="demo/small/grid71.png" width="200" alt="Grid-71">](plugins/grid71/README.md) | [Grid-71](plugins/grid71/README.md) | EMS Synthi A, with the AKS's keyboard and sequencer | one note at a time; pins instead of cables, a joystick, and drones that play themselves |
 | [<img src="demo/small/string74.png" width="200" alt="String-74">](plugins/string74/README.md) | [String-74](plugins/string74/README.md) | ARP Solina String Ensemble | strings on every key at once |
 | [<img src="demo/small/twin77.png" width="200" alt="Twin-77">](plugins/twin77/README.md) | [Twin-77](plugins/twin77/README.md) | Yamaha CS-80 | eight voices of two layers; answers to touch and pressure on each key |
@@ -99,8 +100,6 @@ In no order yet:
 
 - for Drum-80: 32 steps, songs made of patterns, writing by tapping along
 - parts from later synths in Graft-26
-- the full Synthi 100, whose first stage is Grid-71: [how it is being built](notes/desk71.md), from the
-  [Doctor Who theme study](notes/doctor-who-theme.md)
 - publishing [installers for Mac and Windows](notes/releasing.md)
 
 ## Work on it

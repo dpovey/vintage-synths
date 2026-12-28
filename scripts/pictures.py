@@ -17,6 +17,7 @@ CHORD = "midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1".split()
 VOICE = "feed demo/talk77-voice.wav midi 90 30 64 midi 90 37 64 midi 90 3c 64 midi 90 40 64 run 2.55".split()
 BASS = "midi 90 24 64 run .9".split()
 RUN = "midi 90 18 64 run 1.2".split()
+SONG = "midi 90 3c 64 run 6.6".split()
 TONE = "tone 440 .3 run .1".split()
 
 
@@ -36,7 +37,9 @@ PICTURES = {
     "drum80": ("drum80", "Night Bakery", RUN), "drum80-pattern": ("drum80", "Broken Lift", [*click(500, 31), *RUN]),
     "bass81-pattern": ("bass81", "Hot Wire", [*click(1069, 92), *BASS]), "table82": ("table82", "Long Dawn", CHORD),
     "table82-drawer": ("table82", "Long Dawn", [*CHORD, "run", "2", *click(1202, 238)]), "graft26": ("graft26", "Cheap Clock", CHORD),
-    "grid71": ("grid71", "Vortex Swirl", "midi 90 3c 64 run 1.2".split()), "string74": ("string74", "Full Strings", CHORD), "chorus82": ("chorus82", None, TONE), "ensemble74": ("ensemble74", None, TONE),
+    "grid71": ("grid71", "Vortex Swirl", "midi 90 3c 64 run 1.2".split()), 
+    "desk71": ("desk71", "Long Playing", SONG), "desk71-pins": ("desk71", "Long Playing", [*click(330, 19), *click(120, 497), *SONG]),
+    "desk71-sequencer": ("desk71", "Long Playing", [*click(547, 19), *SONG]), "string74": ("string74", "Full Strings", CHORD), "chorus82": ("chorus82", None, TONE), "ensemble74": ("ensemble74", None, TONE),
     "phase74": ("phase74", None, TONE), "talk77": ("talk77", "Broad Daylight", VOICE),
     "tape70": ("tape70", None, "tone 440 .3 set Key=2 run 6 set Reverse=1 set Key=1 run 1.5".split()),
     "effects": ("poly78", "Rule the World Pulse", ["set", "FX Compressor=1", "set", "FX Compressor Threshold=0.15", "set", "FX Echo=1", "set", "FX Echo Note=8", *CHORD, *click(878, 27)]),

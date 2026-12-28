@@ -3,6 +3,7 @@
 //! selected is a module; the same one stays selected from page to page.
 
 use super::*;
+use std::time::{Duration, Instant};
 use synth_surface::cables::{Cable, PINS};
 pub(crate) use roll::*;
 
@@ -111,10 +112,23 @@ pub(crate) struct Desk {
     /// The hole that was last found in the list.
     pub spot: Option<(u8, u8)>,
     pub roll: Roll,
+    /// What moved by itself when that was last looked at, and when.
+    moved: Option<(Instant, Vec<u32>)>,
 }
+/// Meters, traces and the clock are drawn no more often than this: each time costs a drawing of all controls.
+const EVERY: Duration = Duration::from_millis(40);
 impl Desk {
     /// What moves by itself on the page that is open.
     pub fn watch(&mut self, sh: &Shared, now: &mut Vec<u32>) {
+        if self.moved.as_ref().is_none_or(|(at, _)| at.elapsed() >= EVERY) {
+            let mut all = Vec::new();
+            self.moving(sh, &mut all);
+            self.moved = Some((Instant::now(), all));
+        }
+        now.extend(self.moved.iter().flat_map(|(_, all)| all));
+        now.push(sh.tape.as_ref().map_or(0, |t| t.version()));
+    }
+    fn moving(&mut self, sh: &Shared, now: &mut Vec<u32>) {
         let s = &sh.screen;
         let mut see = |from: usize, to: usize| now.extend((from..to).map(|i| s.get(i).to_bits()));
         match self.page {
@@ -125,7 +139,6 @@ impl Desk {
             }
             _ => {}
         }
-        now.push(sh.tape.as_ref().map_or(0, |t| t.version()));
     }
     pub fn digest(&self, now: &mut Vec<u32>) {
         let lens = self.lens.map_or(0, |l| 1 + l[0] as u32 + 256 * l[1] as u32);

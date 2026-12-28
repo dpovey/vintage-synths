@@ -205,8 +205,13 @@ fn console(p: &Pen, d: &Studio, l: &Layout, sh: &Shared, v: &View, board: &Board
         fine(p, pos2(r.max.x - 8.0, r.min.y + 9.0), Align2::RIGHT_CENTER, "click to open", 7.4, Color32::from_gray(0xa0));
         let field = Rect::from_min_max(r.min + vec2(8.0, 18.0), r.max - vec2(8.0, 8.0));
         let sheet = d.sheet(board, i as u8, field, 2.0, None);
-        for a in &sheet.rows {
-            for b in &sheet.columns { p.p.rect_filled(Rect::from_center_size(p.at(pos2(b.mid, a.mid)), Vec2::splat(1.2 * p.s)), 0.0, Color32::from_gray(0x50)); }
+        // the holes: a stripe for each row, cut between the columns, because thousands of dots cost too much each time a meter moves
+        let bar = |from: Pos2, to: Pos2, c: u8| { p.p.rect_filled(Rect::from_min_max(p.at(from), p.at(to)), 0.0, Color32::from_gray(c)); };
+        for a in &sheet.rows { bar(pos2(field.min.x, a.mid - 0.6), pos2(field.max.x, a.mid + 0.6), 0x50); }
+        let mut x = field.min.x;
+        for end in sheet.columns.iter().map(|b| b.mid - 0.6).chain([field.max.x]) {
+            bar(pos2(x, field.min.y), pos2(end, field.max.y), 0x14);
+            x = end + 1.2;
         }
         small_pins(p, &sheet, board, 2.7);
     }

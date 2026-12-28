@@ -2843,6 +2843,7 @@ dependencies = [
  "clap-sys",
  "cpal",
  "crossbeam-queue",
+ "desk71",
  "digi83",
  "drum80",
  "duo78",

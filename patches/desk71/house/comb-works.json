@@ -1,0 +1,42 @@
+{
+  "name": "Comb Works",
+  "basis": "guess",
+  "notes": "Noise and a low square wave through the octave filter bank. The mod wheel moves the left joystick up, which opens the low-pass after it.",
+  "demo": "36:.15:.1 36:.15:.1 39:.15:.1 36:.4:.1 34:.15:.1 31:.15:.1 36:1.2",
+  "cables": [
+    "noise1 > bank_in green",
+    "osc7_square > bank_in",
+    "upper_pitch > osc7_freq",
+    "bank > filter1_in",
+    "left_y > filter1_freq",
+    "env1_t1 > filter1_freq green",
+    "filter1 > env1_in",
+    "upper_gate > env1_key",
+    "env1 > ch1",
+    "env1 > reverb1_in",
+    "reverb1 > ch2"
+  ],
+  "values": {
+    "osc7_freq": 4.7094,
+    "osc7_width": 0.2,
+    "noise1_level": 0.8,
+    "bank_62": 0.7,
+    "bank_125": 0.95,
+    "bank_250": 0,
+    "bank_500": 0.9,
+    "bank_1k": 0,
+    "bank_2k": 0.95,
+    "bank_4k": 0,
+    "bank_8k": 0.7,
+    "filter1_freq": 7.493,
+    "filter1_response": 0.3,
+    "left_range_y": 0.7,
+    "env1_attack": 0.002,
+    "env1_on": 0.05,
+    "env1_decay": 0.28,
+    "env1_trap1": 0.7,
+    "reverb1_mix": 1,
+    "out2_level": 0.581,
+    "out1_level": 0.721
+  }
+}
