@@ -59,6 +59,8 @@ through `[patch."https://github.com/robbert-vdh/nih-plug.git"]` in `../Cargo.tom
   nothing renders nothing (Rsup draws at most 30 times a second, when something visible changed; `src/pace.rs`).
 
 - `Cargo.toml`: `serde` is a dependency on every system; under macOS only, Windows didn't compile.
+- `src/fallback.rs`, used in `src/editor.rs`: on Windows a panic while the editor opens is caught and a message takes its place.
+  baseview and egui-baseview panic when OpenGL 3.2 can't be had, which ended the host (F-112). `scripts/winhost.c` checks it.
 
 To update nih_plug_egui: copy the new version here the same way and re-apply its patch.
 

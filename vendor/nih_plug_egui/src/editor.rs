@@ -2,6 +2,7 @@
 
 use crate::egui::Vec2;
 use crate::egui::ViewportCommand;
+use crate::fallback;
 use crate::EguiState;
 use baseview::gl::GlConfig;
 use baseview::PhySize;
@@ -80,7 +81,8 @@ where
         };
         let visible_state = self.egui_state.clone();
         let scaling_factor = self.scaling_factor.load();
-        let window = EguiWindow::open_parented(
+        // Patch (vintage-synths): without OpenGL 3.2 opening the window panics, which would end the host
+        let open = || EguiWindow::open_parented(
             &ParentWindowHandleAdapter(parent),
             WindowOpenOptions {
                 title: String::from("egui window"),
@@ -180,6 +182,8 @@ where
             },
         );
 
+        let window = fallback::or_message(parent, (unscaled_width, unscaled_height), scaling_factor, open);
+
         self.egui_state.open.store(true, Ordering::Release);
         Box::new(EguiEditorHandle {
             egui_state: self.egui_state.clone(),
@@ -226,7 +230,7 @@ where
 /// The window handle used for [`EguiEditor`].
 struct EguiEditorHandle {
     egui_state: Arc<EguiState>,
-    window: WindowHandle,
+    window: Result<WindowHandle, fallback::Message>,
 }
 
 /// The window handle enum stored within 'WindowHandle' contains raw pointers. Is there a way around
@@ -238,7 +242,9 @@ impl Drop for EguiEditorHandle {
         self.egui_state.open.store(false, Ordering::Release);
         self.egui_state.visible.store(false, Ordering::Release);
         // XXX: This should automatically happen when the handle gets dropped, but apparently not
-        self.window.close();
+        if let Ok(window) = &mut self.window {
+            window.close();
+        }
     }
 }
 

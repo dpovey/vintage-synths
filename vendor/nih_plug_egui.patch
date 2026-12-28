@@ -1,6 +1,6 @@
 diff -ruN upstream/nih_plug_egui/Cargo.toml vendor/nih_plug_egui/Cargo.toml
---- upstream/nih_plug_egui/Cargo.toml
-+++ vendor/nih_plug_egui/Cargo.toml
+--- upstream/nih_plug_egui/Cargo.toml	2026-12-29 00:36:36
++++ vendor/nih_plug_egui/Cargo.toml	2026-12-29 00:38:16
 @@ -16,7 +16,7 @@
  rayon = ["egui-baseview/rayon"]
  
@@ -10,17 +10,28 @@ diff -ruN upstream/nih_plug_egui/Cargo.toml vendor/nih_plug_egui/Cargo.toml
  raw-window-handle = "0.5"
  baseview = { git = "https://github.com/RustAudio/baseview.git", rev = "9a0b42c09d712777b2edb4c5e0cb6baf21e988f0" }
  crossbeam = "0.8"
-@@ -24,3 +24,6 @@
+@@ -24,3 +24,9 @@
  parking_lot = "0.12"
  # To make the state persistable
  serde = { version = "1.0", features = ["derive"] }
 +
 +[target.'cfg(target_os = "macos")'.dependencies]
 +objc = "0.2.7"
++
++[target.'cfg(target_os = "windows")'.dependencies]
++winapi = { version = "0.3.8", features = ["windef", "wingdi", "winuser"] }
 diff -ruN upstream/nih_plug_egui/src/editor.rs vendor/nih_plug_egui/src/editor.rs
---- upstream/nih_plug_egui/src/editor.rs	2026-12-02 23:54:54
-+++ vendor/nih_plug_egui/src/editor.rs	2026-12-02 23:54:54
-@@ -72,6 +72,13 @@
+--- upstream/nih_plug_egui/src/editor.rs	2026-12-29 00:36:36
++++ vendor/nih_plug_egui/src/editor.rs	2026-12-29 00:38:16
+@@ -2,6 +2,7 @@
+ 
+ use crate::egui::Vec2;
+ use crate::egui::ViewportCommand;
++use crate::fallback;
+ use crate::EguiState;
+ use baseview::gl::GlConfig;
+ use baseview::PhySize;
+@@ -72,8 +73,16 @@
          let egui_state = self.egui_state.clone();
  
          let (unscaled_width, unscaled_height) = self.egui_state.size();
@@ -32,9 +43,13 @@ diff -ruN upstream/nih_plug_egui/src/editor.rs vendor/nih_plug_egui/src/editor.r
 +        };
 +        let visible_state = self.egui_state.clone();
          let scaling_factor = self.scaling_factor.load();
-         let window = EguiWindow::open_parented(
+-        let window = EguiWindow::open_parented(
++        // Patch (vintage-synths): without OpenGL 3.2 opening the window panics, which would end the host
++        let open = || EguiWindow::open_parented(
              &ParentWindowHandleAdapter(parent),
-@@ -107,12 +114,33 @@
+             WindowOpenOptions {
+                 title: String::from("egui window"),
+@@ -107,12 +116,33 @@
              move |egui_ctx, queue, state| {
                  let setter = ParamSetter::new(context.as_ref());
  
@@ -73,7 +88,7 @@ diff -ruN upstream/nih_plug_egui/src/editor.rs vendor/nih_plug_egui/src/editor.r
                          egui_ctx.send_viewport_cmd(ViewportCommand::InnerSize(Vec2::new(
                              new_size.0 as f32,
                              new_size.1 as f32,
-@@ -121,13 +149,33 @@
+@@ -121,17 +151,39 @@
                          // Update the state
                          egui_state.size.store(new_size);
                      }
@@ -108,13 +123,31 @@ diff -ruN upstream/nih_plug_egui/src/editor.rs vendor/nih_plug_egui/src/editor.r
                  (update)(egui_ctx, &setter, &mut state.write());
              },
          );
-@@ -188,7 +236,116 @@
+ 
++        let window = fallback::or_message(parent, (unscaled_width, unscaled_height), scaling_factor, open);
++
+         self.egui_state.open.store(true, Ordering::Release);
+         Box::new(EguiEditorHandle {
+             egui_state: self.egui_state.clone(),
+@@ -178,7 +230,7 @@
+ /// The window handle used for [`EguiEditor`].
+ struct EguiEditorHandle {
+     egui_state: Arc<EguiState>,
+-    window: WindowHandle,
++    window: Result<WindowHandle, fallback::Message>,
+ }
+ 
+ /// The window handle enum stored within 'WindowHandle' contains raw pointers. Is there a way around
+@@ -188,7 +240,118 @@
  impl Drop for EguiEditorHandle {
      fn drop(&mut self) {
          self.egui_state.open.store(false, Ordering::Release);
 +        self.egui_state.visible.store(false, Ordering::Release);
          // XXX: This should automatically happen when the handle gets dropped, but apparently not
-         self.window.close();
+-        self.window.close();
++        if let Ok(window) = &mut self.window {
++            window.close();
++        }
      }
 +}
 +
@@ -225,10 +258,157 @@ diff -ruN upstream/nih_plug_egui/src/editor.rs vendor/nih_plug_egui/src/editor.r
 +fn view_size(_view: usize) -> Option<(u32, u32)> {
 +    None
  }
+diff -ruN upstream/nih_plug_egui/src/fallback.rs vendor/nih_plug_egui/src/fallback.rs
+--- upstream/nih_plug_egui/src/fallback.rs	1970-01-01 10:00:00
++++ vendor/nih_plug_egui/src/fallback.rs	2026-12-29 00:38:16
+@@ -0,0 +1,135 @@
++//! Patch (vintage-synths): what stands in for the editor on a computer whose graphics can't show it. baseview and egui-baseview
++//! panic there, which would end the host.
++
++use nih_plug::prelude::ParentWindowHandle;
++
++pub use system::{or_message, Message};
++
++#[cfg(target_os = "windows")]
++mod system {
++    use super::ParentWindowHandle;
++    use std::panic::{catch_unwind, AssertUnwindSafe};
++    use std::ptr::null_mut;
++    use winapi::shared::windef::{HFONT, HWND};
++    use winapi::um::wingdi::{CreateFontW, DeleteObject, wglDeleteContext, wglGetCurrentContext, wglGetCurrentDC, wglMakeCurrent};
++    use winapi::um::winuser::*;
++
++    const TEXT: &str = "\n\n\nThis panel can't be shown. The usual cause is graphics without OpenGL 3.2, which it needs.\n\n\
++        The sound still works, and the host's own list of controls still changes it.";
++
++    /// Runs `open`, which puts the editor's window in `parent`. If it panics, takes away what it left there and puts up a message.
++    pub fn or_message<T>(
++        parent: ParentWindowHandle,
++        size: (u32, u32),
++        scale: Option<f32>,
++        open: impl FnOnce() -> T,
++    ) -> Result<T, Message> {
++        let before = children(parent);
++        let (dc, context) = unsafe { (wglGetCurrentDC(), wglGetCurrentContext()) };
++        // Unwind safety: the closure owns what it uses, apart from locks that aren't held while it opens the window
++        catch_unwind(AssertUnwindSafe(open)).map_err(|_| {
++            nih_plug::nih_error!("The editor could not open; this computer may not have OpenGL 3.2");
++            unsafe {
++                // baseview can panic with its new context still current
++                let left = wglGetCurrentContext();
++                if left != context {
++                    wglMakeCurrent(dc, context);
++                    wglDeleteContext(left);
++                }
++            }
++            remove_new_children(parent, &before);
++            Message::new(parent, size, scale)
++        })
++    }
++
++    fn wide(s: &str) -> Vec<u16> {
++        s.encode_utf16().chain([0]).collect()
++    }
++
++    fn hwnd(parent: ParentWindowHandle) -> HWND {
++        match parent {
++            ParentWindowHandle::Win32Hwnd(h) => h as HWND,
++            _ => null_mut(),
++        }
++    }
++
++    fn children(parent: ParentWindowHandle) -> Vec<HWND> {
++        let mut all = Vec::new();
++        let mut next = match hwnd(parent) {
++            p if p.is_null() => p,
++            p => unsafe { GetWindow(p, GW_CHILD) },
++        };
++        while !next.is_null() && !all.contains(&next) {
++            all.push(next);
++            next = unsafe { GetWindow(next, GW_HWNDNEXT) };
++        }
++        all
++    }
++
++    fn remove_new_children(parent: ParentWindowHandle, before: &[HWND]) {
++        for child in children(parent) {
++            if !before.contains(&child) {
++                unsafe { DestroyWindow(child) };
++            }
++        }
++    }
++
++    /// A plain window with a text, in the editor's place until it is dropped.
++    pub struct Message {
++        window: HWND,
++        font: HFONT,
++    }
++
++    impl Message {
++        fn new(parent: ParentWindowHandle, size: (u32, u32), scale: Option<f32>) -> Self {
++            let parent = hwnd(parent);
++            unsafe {
++                let scale = scale.unwrap_or_else(|| GetDpiForWindow(parent).max(96) as f32 / 96.0);
++                let px = |points: u32| (points as f32 * scale).round() as i32;
++                let window = CreateWindowExW(
++                    0,
++                    wide("STATIC").as_ptr(),
++                    wide(TEXT).as_ptr(),
++                    WS_CHILD | WS_VISIBLE | SS_CENTER | SS_NOPREFIX,
++                    0,
++                    0,
++                    px(size.0),
++                    px(size.1),
++                    parent,
++                    null_mut(),
++                    null_mut(),
++                    null_mut(),
++                );
++                let font = CreateFontW(-px(16), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide("Segoe UI").as_ptr());
++                SendMessageW(window, WM_SETFONT, font as usize, 1);
++                Self { window, font }
++            }
++        }
++    }
++
++    impl Drop for Message {
++        fn drop(&mut self) {
++            unsafe {
++                DestroyWindow(self.window);
++                DeleteObject(self.font as _);
++            }
++        }
++    }
++}
++
++/// Elsewhere a panic goes on as before: on a Mac baseview leaves a view behind that would crash the host later.
++#[cfg(not(target_os = "windows"))]
++mod system {
++    use super::ParentWindowHandle;
++
++    pub enum Message {}
++
++    pub fn or_message<T>(
++        _: ParentWindowHandle,
++        _: (u32, u32),
++        _: Option<f32>,
++        open: impl FnOnce() -> T,
++    ) -> Result<T, Message> {
++        Ok(open())
++    }
++}
 diff -ruN upstream/nih_plug_egui/src/lib.rs vendor/nih_plug_egui/src/lib.rs
---- upstream/nih_plug_egui/src/lib.rs	2026-12-02 23:54:54
-+++ vendor/nih_plug_egui/src/lib.rs	2026-12-02 23:54:54
-@@ -75,6 +75,10 @@
+--- upstream/nih_plug_egui/src/lib.rs	2026-12-29 00:36:36
++++ vendor/nih_plug_egui/src/lib.rs	2026-12-29 00:38:16
+@@ -21,6 +21,7 @@
+ pub use egui_baseview::egui;
+ 
+ mod editor;
++mod fallback;
+ pub mod resizable_window;
+ pub mod widgets;
+ 
+@@ -75,6 +76,10 @@
      /// Whether the editor's window is currently open.
      #[serde(skip)]
      open: AtomicBool,
@@ -239,7 +419,7 @@ diff -ruN upstream/nih_plug_egui/src/lib.rs vendor/nih_plug_egui/src/lib.rs
  }
  
  impl<'a> PersistentField<'a, EguiState> for Arc<EguiState> {
-@@ -98,6 +102,7 @@
+@@ -98,6 +103,7 @@
              size: AtomicCell::new((width, height)),
              requested_size: Default::default(),
              open: AtomicBool::new(false),
@@ -247,7 +427,7 @@ diff -ruN upstream/nih_plug_egui/src/lib.rs vendor/nih_plug_egui/src/lib.rs
          })
      }
  
-@@ -112,8 +117,14 @@
+@@ -112,8 +118,14 @@
          self.open.load(Ordering::Acquire)
      }
  

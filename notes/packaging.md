@@ -15,7 +15,6 @@ system, holding every synth, the effect plug-ins and the standalone app, with a 
 Every part of the route has been tried except Apple's signing and real Windows. All five synths build as VST3 and CLAP for
 both systems, and the VST3s pass Steinberg's validator on a Mac. Before a Windows release:
 
-- opening a panel **crashes the host on a machine without OpenGL 3.2**, and must not;
 - the standalone app needs its panel on Windows;
 - the build must use Microsoft's compiler, be tested on real Windows, and be signed.
 
@@ -24,7 +23,7 @@ sheet](windows-test.md) is for whoever tries the first build.
 
 ## What the proofs showed
 
-The Windows fixes are on main; the VST3 build, installers and test host are on the branch `proof/packaging`. Windows files were built on a Mac with
+The Windows fixes are on main; the VST3 build and installers are on the branch `proof/packaging`. Windows files were built on a Mac with
 [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) and run under Wine 11.23, which imitates Windows and is not Windows.
 
 | Check | Mac | Windows files, under Wine |
@@ -32,15 +31,15 @@ The Windows fixes are on main; the VST3 build, installers and test host are on t
 | All five synths build | yes, Apple silicon and Intel | yes, after three small fixes |
 | VST3: Steinberg's validator | 47 of 47, all five | not run |
 | VST3: pluginval | passes at its strictest level (10), panels included | passes at level 5 without panels; with panels it timed out, cause unknown |
-| CLAP: clap-validator, 44 tests | none fail, Chorus-82 and Quad-78 included; 8 to 10 do not apply | not repeated since the faults it found were fixed |
-| Plays a note, draws its panel, closes | yes (`scripts/check.sh`, with the VST3 part built in) | yes, all five, in a small test host |
-| Panel without OpenGL 3.2, simulated | not applicable | **the host is aborted** (Mono-82) |
+| CLAP: clap-validator, 44 tests | none fail, Chorus-82 and Quad-78 included; 8 to 10 do not apply | none fail, all seven synths and Chorus-82; 9 to 11 do not apply |
+| Plays a note, draws its panel, closes | yes (`scripts/check.sh`, with the VST3 part built in) | yes, all seven and Chorus-82, in a small test host (`scripts/winhost.c`) |
+| Panel without OpenGL 3.2, simulated | not applicable | a message takes the panel's place and the sound goes on, all seven and Chorus-82 |
 | Panel through Mesa's software OpenGL | not applicable | yes, all five |
 | Installer | unsigned `.pkg`, 79 MB, without the app; contents inspected, not installed | unsigned `.exe`, about 5 MB, without the app; installed for one user and for everyone; uninstalled cleanly for one user, not tried for everyone |
 | [Standalone app](app.md) | plays every synth with its panel, on Apple silicon (`scripts/check.sh`); not in the trial installer | an unfinished copy started and opened a sound device, without a panel; the finished one has only been through `cargo check` |
 
-Chorus-82, the first effect plug-in, and Quad-78 came after these proofs. They compile for Windows, and only the CLAP check has been
-run on them. As a VST3, Chorus-82 must be listed as an effect, not an instrument.
+Chorus-82, the first effect plug-in, Quad-78 and Digi-83 came after these proofs. Of the checks above, only the CLAP and panel
+ones have been run on them. As a VST3, Chorus-82 must be listed as an effect, not an instrument.
 
 The Intel half gave the same CLAP results as the Apple silicon half, under Rosetta, before those fixes. No Intel Mac was used.
 
@@ -55,10 +54,10 @@ cut-short, mislabelled and random data, and settings with bytes changed, into ev
 | `vendor/clap-wrapper` | VST3 did not link: a system library was missing | fixed on main |
 | `remote.rs` (live control) | uses a Unix socket and a Mac folder | off on Windows; a named pipe would restore it (S) |
 | `scripts/synth` | the client of that socket | follows `remote.rs` |
-| OpenGL set-up in `baseview` | compiles; aborts without OpenGL 3.2 | must fail politely before release (S to M) |
+| OpenGL set-up in `baseview` | panics without OpenGL 3.2 | caught on main, in `nih_plug_egui`; the panel shows a message |
 | `bank_build.rs` | works from a Mac; not run on Windows | check in the first Windows build |
 | `bundle.sh`, `check.sh` | zsh and Mac tools | keep for Mac; the Windows build needs its own script |
-| `auhost.m` | Audio Units only | the branch's `scripts/winhost.c` is a start for Windows |
+| `auhost.m` | Audio Units only | `scripts/winhost.c` is a start for Windows |
 
 A release should use Microsoft's compiler. Our Rust code passes `cargo check` for it, now part of
 `scripts/check.sh`. The C++ wrapper has not been compiled with it, because Microsoft's headers were not installed.
@@ -264,7 +263,7 @@ minute. Exchange rates are assumed: US$1 is A$1.50, €1 is A$1.75.
 
 | Risk | Effect | What to do |
 |---|---|---|
-| No OpenGL 3.2: VMs, remote desktops, bare drivers | the host crashes and may lose work | fix before anyone outside tests |
+| No OpenGL 3.2: VMs, remote desktops, bare drivers | no panel, only a message; the sound and the host's own controls work | see it once on real Windows |
 | Wine hid a Windows fault | rework after the first real test | test in the VM early, then on a PC |
 | The panel libraries see little Windows use in our versions | faults in scaling, keyboard or resizing | look for these on the test sheet |
 | An ID changes after release | saved projects lose the synth | a check that compares IDs with the last release |
@@ -273,16 +272,15 @@ minute. Exchange rates are assumed: US$1 is A$1.50, €1 is A$1.75.
 
 Sizes are relative to each other.
 
-1. **Make a missing OpenGL safe (S to M).** The change is in `baseview`, which we don't yet vendor.
-2. **Finish the app's panel on Windows (S to M).** Its Windows part, in `app/src/embed.rs`, is an empty stand-in.
-3. **Mac release script (M).** Universal build, the VST3 part from the branch, all formats, app, licence list, `.pkg`, signing, notarising. Unknown: the app
+1. **Finish the app's panel on Windows (S to M).** Its Windows part, in `app/src/embed.rs`, is an empty stand-in.
+2. **Mac release script (M).** Universal build, the VST3 part from the branch, all formats, app, licence list, `.pkg`, signing, notarising. Unknown: the app
    under the hardened runtime. Needs the two certificates.
-4. **Windows build with Microsoft's compiler on GitHub (M).** Static runtime, installer, validators. Unknown: the C++ wrapper
+3. **Windows build with Microsoft's compiler on GitHub (M).** Static runtime, installer, validators. Unknown: the C++ wrapper
    under that compiler. Needs approval to add a workflow.
-5. **Test in the VM (S),** with the [test sheet](windows-test.md), then on a real x64 PC.
-6. **Windows signing (S)** once the choice is made, then the first public release.
+4. **Test in the VM (S),** with the [test sheet](windows-test.md), then on a real x64 PC.
+5. **Windows signing (S)** once the choice is made, then the first public release.
 
-Steps 1 and 2 come first. Step 3 doesn't depend on them.
+Step 1 comes first. Step 2 doesn't depend on it.
 
 ## Decisions for the owner
 

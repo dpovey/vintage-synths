@@ -27,9 +27,13 @@ synths, not Chorus-82, which came later.
   all on main; VST3 itself is only on the branch.
   Under Wine they load, play a note and draw their panels. Not run on Windows, nor built with Microsoft's compiler; our Rust
   code alone passes `cargo check` for it.
-- **F-78** (2026-12-28, measured) On Windows, opening a panel aborts the host if OpenGL 3.2 can't be had, as with
-  Windows' own OpenGL 1.1. Simulated under Wine with Mono-82. With Mesa's software OpenGL all five panels draw. Affects: any test in a VM,
-  and release.
+- **F-112** (2026-12-29, measured) Without OpenGL 3.2 on Windows a panel no longer ends the host. All seven synths and Chorus-82 say in the
+  panel's place that it can't be shown, keep playing, and close and open again. Reproduced first with Mono-82: the host was aborted in each
+  of three simulated cases (no extensions, no 3.2 context, a missing function). Under Wine, not on Windows. Evidence:
+  `scripts/winhost.c`, `vendor/nih_plug_egui/src/fallback.rs`. Affects: any test in a VM, and release.
+- **F-113** (2026-12-29, measured) The Windows files of all seven synths and Chorus-82 pass clap-validator under Wine: none of 44 tests fail,
+  and 9 to 11 do not apply. The validator gives no more than one warning each. Evidence: `clap-validator validate`
+  (0.4.1, git 152b982, its Windows build) on each file. Affects: `notes/packaging.md`.
 - **F-97** (2026-12-29, measured) No synth fails clap-validator any more, nor does Chorus-82 (44 tests, of which 8 to 10 do not
   apply). The five failures of F-79 are fixed, and one that only Chorus-82 had: it offered its mono input and stereo output one
   buffer. The fixes are patches to nih-plug, now vendored, and rounding where a value's text changes unit. Measured on a Mac.
@@ -491,3 +495,7 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
 - **F-43** (2026-12-28, measured) Our plug-ins can't be effects yet: `synth-plugin` declares no audio input, and the bundle is
   typed as an instrument. Evidence: `crates/synth-plugin/src/lib.rs`, `scripts/Info.plist.in`. Affects: a vocoder and a flanger.
   Superseded by F-74 (2026-12-28): a wrapper for effects was added.
+- **F-78** (2026-12-28, measured) On Windows, opening a panel aborts the host if OpenGL 3.2 can't be had, as with
+  Windows' own OpenGL 1.1. Simulated under Wine with Mono-82. With Mesa's software OpenGL all five panels draw. Affects: any test in a VM,
+  and release.
+  Superseded by F-112 (2026-12-29): the panel now fails politely.

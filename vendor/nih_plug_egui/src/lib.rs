@@ -21,6 +21,7 @@ compile_error!("There's currently no software rendering support for egui");
 pub use egui_baseview::egui;
 
 mod editor;
+mod fallback;
 pub mod resizable_window;
 pub mod widgets;
 

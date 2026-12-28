@@ -23,7 +23,7 @@ beside each step; a photo or screenshot of anything odd helps most.
    hearing the synths can still be tested.
 4. Use x64 programs throughout. An ARM64 program can't load our plug-ins.
 
-**On an ordinary PC:** nothing to prepare. Leave out the `software-opengl` steps. If a panel doesn't open, or the program
+**On an ordinary PC:** nothing to prepare. Leave out the `software-opengl` steps. If a panel says it can't be shown, or the program
 closes as it opens, note that, then try again with those files.
 
 Write down:
