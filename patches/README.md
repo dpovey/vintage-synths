@@ -336,7 +336,7 @@ These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-
 | Cathedral Glass | Bowed glasses over a bell; touch lifts the bell | |
 | Clockwork Tram | Drums, bass and a muted string; the keys play brass | song of two bars |
 | Factory Floor | A drum kit on the usual keys from C2 | |
-| Held Breath | Two voices an octave apart | |
+| Held Breath | A voice and a breath an octave above it | |
 | Kitchen Orchestra | A door, a bottle, an anvil, a shaker and an engine for drums | song of two bars |
 | Light Pen | A drawn ramp for solos that runs in semitones | |
 | Low Memory | Loops that are too short, on purpose | |

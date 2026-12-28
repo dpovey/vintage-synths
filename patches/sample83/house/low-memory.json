@@ -1,7 +1,7 @@
 {
   "name": "Low Memory",
   "basis": "our own",
-  "notes": "Everything is looped too short on purpose: a vowel's last few segments buzz at the loop's own pitch.",
+  "notes": "Everything is looped too short on purpose: a few segments of a shout and of a vowel buzz at the loop's own pitch.",
   "demo": "36:.9:.1 43:.45:.05 46:.45:.05 41:1.8",
   "sounds": ["HEY", "VOICE AH", "SWEEP", "MOTOR", "ORCH STAB", "BREATH", "SLAM", "BRASS"],
   "values": { "keys": 1, "follow": 1, "looped_1": 1, "loop_start_1": 14, "loop_length_1": 3, "damping_1": 250, "filter_1": 13, "looped_2": 1, "loop_start_2": 40, "loop_length_2": 2, "damping_2": 250, "pan_2": 40, "level_2": 205, "filter_2": 11, "fine_2": 8, "tune_2": 12, "low_3": 127, "low_4": 127, "low_5": 127, "low_6": 127, "low_7": 127, "low_8": 127, "volume": 0.62 }

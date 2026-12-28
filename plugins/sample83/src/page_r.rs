@@ -72,11 +72,9 @@ impl Player {
     /// Where it is, while it runs and until the song ends.
     pub fn place(&self) -> Option<Place> { self.place.filter(|_| self.on) }
 
-    /// The tracks with notes in the pattern that plays, or that would play first, a bit for each.
-    pub fn lines(&self, c: &Composer, p: &Plays) -> u32 {
-        if !(p.run || p.with_host) { return 0 }
-        let Some(at) = self.place().or_else(|| find(c, p, 0)) else { return 0 };
-        (0..TRACKS).filter(|t| (0..SLOTS).any(|s| c.note(at.pattern, *t, s).is_some())).fold(0, |all, t| all | 1 << t)
+    /// The tracks with notes in what is to play, a bit for each.
+    pub fn lines(&self, c: &Composer, p: &Plays) -> u8 {
+        if p.run || p.with_host { c.lines(p.song, p.pattern) } else { 0 }
     }
 
     /// Starts or stops as the settings say. True if it has just stopped.

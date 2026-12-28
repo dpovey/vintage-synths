@@ -68,7 +68,7 @@ A pattern is a bar with a line for each of the eight sounds, one note at a time.
 - **It plays when your song plays,** at its tempo and from its place, also when you jump or cycle. PLAY at the top runs it without the song. WITH THE HOST turned off leaves
   only PLAY.
 - **Write:** click a staff for a note. Drag up or down for its key, along for its length. LINE UP WITH sets the grid.
-- **Record:** press RECORD, start the song and play. Notes go to the chosen sound's line over what is there.
+- **Record:** press RECORD, start the song and play. Notes go to the chosen sound's line, or with BY KEY to the lines of the sounds that a key plays, over what is there.
 - **Copy:** COPY LINE or COPY BAR, go to another line or pattern, PASTE. Choose a pattern by dragging PATTERN.
 - **Song:** press SONG. Drag a step up or down to choose its pattern, and set how often it plays. Letters are sections: up to eight steps that a song calls as one.
   Set PLAYS to SONG to hear it.

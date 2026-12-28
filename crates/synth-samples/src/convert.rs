@@ -35,10 +35,12 @@ pub struct Converted {
 
 /// Where the sound begins and ends: what is 48 dB below its peak is taken off, for the converter can't tell it from nothing.
 pub fn trim(a: &Audio) -> (usize, usize) {
+    // a loop that starts or ends quietly is still all of the sound's
     let peak = a.samples.iter().fold(0.0, |m: f32, x| m.max(x.abs()));
     let loud = |x: &f32| x.abs() > peak / 256.0;
     let from = a.samples.iter().position(loud).unwrap_or(0);
-    (from, a.samples.iter().rposition(loud).map_or(a.samples.len(), |i| i + 1))
+    let to = a.samples.iter().rposition(loud).map_or(a.samples.len(), |i| i + 1);
+    a.looped.map_or((from, to), |(b, e)| (from.min(b), to.max(e.min(a.samples.len()))))
 }
 
 /// The note's frequency between 27 Hz and 2 kHz, or none if it has no clear one: the first strong peak of how like itself it is after a while
@@ -85,11 +87,7 @@ fn period(x: &[f32], shortest: usize) -> Option<f64> {
 pub fn convert(a: &Audio, name: &str, wish: &Wish) -> Result<Converted, String> {
     let all = a.samples.len();
     let at = |s: f64| ((s.max(0.0) * a.rate).round() as usize).min(all);
-    let (from, to) = if wish.start == 0.0 && wish.end <= 0.0 {
-        // a loop that ends quietly is still all of the sound's
-        let (from, to) = trim(a);
-        a.looped.map_or((from, to), |(b, e)| (from.min(b), to.max(e.min(all))))
-    } else { (at(wish.start), if wish.end <= 0.0 { all } else { at(wish.end) }) };
+    let (from, to) = if wish.start == 0.0 && wish.end <= 0.0 { trim(a) } else { (at(wish.start), if wish.end <= 0.0 { all } else { at(wish.end) }) };
     if to < from + 16 { return Err("nothing is left between the ends".into()) }
     let part = &a.samples[from..to];
     let mean = part.iter().sum::<f32>() / part.len() as f32;
@@ -192,6 +190,14 @@ mod tests {
                 assert!(last.chunks(32).all(|x| x.iter().any(|x| x.abs_diff(128) > 60)), "a gap in the loop of {n} samples");
             }
         }
+        // all of a file, which starts at nothing and dies away: also with the ends the panel sends
+        let mut a = tone(220.0, 44100.0, 1.0);
+        let n = a.samples.len();
+        for (i, x) in a.samples.iter_mut().enumerate() { *x *= (-12.0 * i as f32 / n as f32).exp() }
+        a.looped = Some((0, n));
+        let (from, to) = trim(&a);
+        assert_eq!(convert(&a, "all", &Wish { start: from as f64 / a.rate, end: to as f64 / a.rate, ..Wish::default() }).unwrap().looped.unwrap().0, 0);
+        let mut a = tone(220.0, 44100.0, 1.0);
         a.looped = Some((13230, 35280));
         assert_eq!(convert(&a, "cut", &Wish { root: Some(57.0), start: 0.0, end: 0.7, rate: None }).unwrap().looped, None);
         assert!(convert(&a, "whole", &Wish { root: Some(57.0), start: 0.0, end: 0.9, rate: None }).unwrap().looped.is_some());

@@ -186,6 +186,11 @@ impl Default for Shared {
 }
 
 impl Shared {
+    /// What a patch that brings no sequence puts in its place. A composer plays with the host's song, so the last patch's patterns must not go on under another;
+    /// the other sequencers keep what they have, and so does a sound that is only a part of a patch.
+    pub fn empty(&self, partial: bool) -> Option<Recording> {
+        (self.composer.is_some() && !partial).then(|| Recording::Plan(Box::default()))
+    }
     /// What the sequencer has recorded, as text.
     pub fn recorded(&self) -> String {
         match (&self.tape, &self.composer) { (Some(t), _) => t.text(), (_, Some(c)) => c.text(), _ => self.score.text() }

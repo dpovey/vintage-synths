@@ -27,7 +27,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Poly-78 | 17 | −17.0 (−28.7 to −11.9) | −17.0 (−24.9 to −14.6) | −1.9 | 6 |
 | Poly-82 | 14 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
 | Quad-78 | 24 | −17.2 (−24.5 to −14.4) | −17.2 (−24.5 to −14.4) | −1.6 | 1 |
-| Sample-83 | 22 | — | −17.9 (−20.1 to −17.3) | −2.1 | 0 |
+| Sample-83 | 22 | — | −17.9 (−20.3 to −17.1) | −2.1 | 0 |
 | String-74 | 17 | −17.3 (−20.1 to −14.3) | −17.3 (−20.1 to −14.3) | −1.6 | 0 |
 | Table-82 | 23 | −17.7 (−22.8 to −15.5) | −17.7 (−21.8 to −15.5) | −3.8 | 1 |
 | Talk-77 | 14 | −19.2 (−22.3 to −16.8) | −19.2 (−21.1 to −16.8) | −1.3 | 2 |
@@ -42,7 +42,7 @@ Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent wi
 - Quieter than −21 LUFS: turn it up towards −19.5, as far as the volume goes and with the true peak below −1.5 dBTP.
 - Between the two, leave it.
 
-Ten patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-81 at −0.5.
+Eleven patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-81 at −0.5.
 
 ## Different on purpose
 

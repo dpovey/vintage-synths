@@ -127,7 +127,7 @@ pub(crate) fn tools(page: u8) -> &'static [(&'static str, Do, &'static str)] {
     const ANALYSE: (&str, Do, &str) = ("ANALYSE", Do::Analyse, "FINDS THE HARMONICS OF THE WAVE; THE WAVE STAYS AS IT IS UNTIL COMPUTE");
     const COMPUTE: (&str, Do, &str) = ("COMPUTE", Do::Compute, "MAKES THE WAVE FROM THE HARMONICS; AFTER THAT DRAWING IS HEARD AT ONCE");
     const UNDO: (&str, Do, &str) = ("UNDO", Do::Undo, "TAKES THE LAST CHANGE BACK, AND AGAIN PUTS IT BACK");
-    const RECORD: (&str, Do, &str) = ("RECORD", Do::Record, "WHILE IT IS LIT AND PLAYS, YOUR KEYS GO INTO THE PATTERN, ON THE CHOSEN SOUND'S LINE");
+    const RECORD: (&str, Do, &str) = ("RECORD", Do::Record, "WHILE IT IS LIT AND PLAYS, YOUR KEYS GO INTO THE PATTERN, ON THE LINES OF THE SOUNDS THEY PLAY");
     const COPY: (&str, Do, &str) = ("COPY TO END", Do::Copy, "FROM HERE TO THE END OF THE SOUND THE SAME");
     match page {
         HARMONY => &[ANALYSE, COMPUTE, ("RISE", Do::Rise, "FROM NOTHING TO FULL OVER THE WHOLE SOUND"), ("FALL", Do::Fall, "FROM FULL TO NOTHING OVER THE WHOLE SOUND"),

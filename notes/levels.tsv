@@ -15,6 +15,28 @@ poly78		init		-18.0	-4.2	-1.3
 poly82		init		-15.7	-3.5	-3.2
 quad78		init		-14.5	-4.0	-4.2
 sample83		init		-17.4	-6.0	1.8
+sample83	house	Bottle Choir	0.96	-17.9	-4.6	5.7
+sample83	house	Cathedral Glass	0.54	-17.9	-7.0	-1.9
+sample83	house	Clockwork Tram	0.64	-18.0	-2.3	1.1
+sample83	house	Factory Floor	0.95	-17.7	-3.4	6.1
+sample83	house	Held Breath		-17.3	-9.0	-3.0
+sample83	house	Kitchen Orchestra	0.87	-20.3	-2.6	0.1
+sample83	house	Light Pen	0.5	-17.7	-10.6	1.6
+sample83	house	Low Memory	0.62	-17.8	-11.1	2.7
+sample83	house	Lumber Room	0.99	-18.9	-2.1	8.3
+sample83	house	Ministry of Brass	0.51	-18.0	-6.7	2.7
+sample83	house	Night Choir	0.42	-17.1	-7.8	-4.3
+sample83	house	Paper Stab	1	-19.8	-3.2	3.0
+sample83	house	Parlour Ghost	0.92	-18.5	-2.1	7.0
+sample83	house	Pizzicato Rain	0.87	-17.8	-3.4	5.3
+sample83	house	Rosin	0.65	-17.8	-10.5	6.3
+sample83	house	Rubber Thumb	0.98	-18.4	-2.3	11.1
+sample83	house	Seven Steps Down	0.56	-17.8	-5.2	-5.3
+sample83	house	Tin Telescope	0.59	-17.9	-6.6	3.8
+sample83	songs	Hill Weather	0.57	-18.0	-5.8	-6.0
+sample83	songs	Slow Breath	0.52	-17.9	-6.6	0.2
+sample83	songs	Stalled Hatchback	0.65	-17.8	-3.0	-0.3
+sample83	songs	Tin Soldiers	0.6	-17.7	-6.8	3.4
 string74		init		-22.0	-5.6	-0.7
 table82		init		-14.7	-3.7	-0.3
 talk77		init		-22.6	-7.3	3.6
@@ -343,28 +365,6 @@ quad78	songs	Vortex Arpeggio	0.73	-15.6	-3.7	-4.8
 quad78	songs	Vortex Chords	0.58	-17.0	-5.9	-7.1
 quad78	songs	Rain Arpeggio	0.67	-17.2	-5.0	-6.5
 quad78	songs	Rio Arpeggio	0.85	-16.2	-3.4	-2.6
-sample83	house	Bottle Choir	0.96	-17.9	-4.6	5.7
-sample83	house	Cathedral Glass	0.54	-17.9	-7.0	-1.9
-sample83	house	Clockwork Tram	0.64	-18.0	-2.3	1.1
-sample83	house	Factory Floor	0.95	-17.7	-3.4	6.1
-sample83	house	Held Breath		-17.3	-8.5	-2.8
-sample83	house	Kitchen Orchestra	0.87	-20.1	-2.3	1.4
-sample83	house	Light Pen	0.5	-17.7	-10.6	1.6
-sample83	house	Low Memory	0.62	-17.8	-11.1	2.7
-sample83	house	Lumber Room	0.99	-18.9	-2.1	8.3
-sample83	house	Ministry of Brass	0.51	-18.0	-6.7	2.7
-sample83	house	Night Choir	0.42	-17.8	-8.0	-4.3
-sample83	house	Paper Stab	1	-19.8	-3.2	3.0
-sample83	house	Parlour Ghost	0.92	-18.5	-2.1	7.0
-sample83	house	Pizzicato Rain	0.87	-17.8	-3.4	5.3
-sample83	house	Rosin	0.65	-17.8	-10.5	6.3
-sample83	house	Rubber Thumb	0.98	-18.4	-2.3	11.1
-sample83	house	Seven Steps Down	0.56	-17.7	-5.1	-5.4
-sample83	house	Tin Telescope	0.59	-17.9	-6.6	3.8
-sample83	songs	Hill Weather	0.57	-17.8	-5.6	-5.9
-sample83	songs	Slow Breath	0.52	-17.9	-6.6	0.2
-sample83	songs	Stalled Hatchback	0.65	-17.4	-3.2	-0.5
-sample83	songs	Tin Soldiers	0.6	-17.7	-6.8	3.4
 string74	house	Bare Dividers	0.85	-16.1	-3.9	3.6
 string74	house	Dark Room	0.71	-18.4	-6.1	-2.4
 string74	house	Disco Stabs	1	-14.8	-1.9	8.2

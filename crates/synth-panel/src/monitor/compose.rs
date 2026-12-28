@@ -55,6 +55,8 @@ pub(crate) struct Paper {
     before: Option<Plan>,
     /// What the mouse went down on: goes to `before` once that changes something.
     down: Option<Plan>,
+    /// When RECORD was pressed: goes to `before` with the first note that is recorded.
+    armed: Option<(u32, Plan)>,
     grip: Option<Grip>,
     /// The step that is dragged, and what it was.
     pull: Option<(f32, u16)>,
@@ -62,7 +64,7 @@ pub(crate) struct Paper {
 impl Default for Paper {
     fn default() -> Self {
         Self {
-            song: false, erase: false, note: Note { key: 60, vel: 8, dur: 6 }, slot: None, place: 0, scroll: 0, pattern: 1, used: 0, length: None, seen: None, key: (0.0, 0.0), own: None, follow: true, chosen: (0, 0), clip: None, before: None, down: None,
+            song: false, erase: false, note: Note { key: 60, vel: 8, dur: 6 }, slot: None, place: 0, scroll: 0, pattern: 1, used: 0, length: None, seen: None, key: (0.0, 0.0), own: None, follow: true, chosen: (0, 0), clip: None, before: None, down: None, armed: None,
             grip: None, pull: None,
         }
     }
@@ -70,6 +72,7 @@ impl Default for Paper {
 
 impl Paper {
     /// The mouse has changed something: UNDO goes back to before it went down.
+    fn recorded(&mut self, c: &Composer) { if let Some((_, was)) = self.armed.take_if(|a| a.0 != c.version()) { self.before = Some(was) } }
     fn changed(&mut self) { if let Some(p) = self.down.take() { self.before = Some(p) } }
 }
 
@@ -161,6 +164,7 @@ pub(crate) fn says(d: &Paper, part: Part) -> String {
 pub(crate) fn attend(sh: &Shared, m: &Monitor, ps: &[P1], d: &mut Paper) {
     let Some(c) = &sh.composer else { return };
     let cell = |i| sh.screen.get(CELLS + i);
+    d.recorded(c);
     let song = ps[m.plays as usize].plain() > 0.5;
     if d.grip.is_none() {
         let (sound, pattern) = (ps[m.sound as usize].plain() as usize, ps[m.pattern as usize].plain().round().clamp(1.0, PATTERNS as f32) as u8);
@@ -271,6 +275,8 @@ pub(super) fn press(sh: &Shared, s: &ParamSetter, m: &Monitor, ps: &[P1], desk: 
             let was = (n != MOVE).then(|| (c.version(), c.plan()));
             match n {
                 KEY | VEL | DUR => {
+                    // it may be another by now
+                    if let Some(n) = d.slot.and_then(|k| c.note(d.pattern, track, k)) { d.note = n }
                     match n { KEY => d.note.key = by(d.note.key, 0, 127), VEL => d.note.vel = by(d.note.vel, 1, 8), _ => d.note.dur = by(d.note.dur, 0, SLOTS as u8) }
                     if let Some(k) = d.slot && c.note(d.pattern, track, k).is_some() { c.put(d.pattern, track, k, Some(d.note)) }
                 }
@@ -358,7 +364,11 @@ pub(super) fn work(sh: &Shared, s: &ParamSetter, m: &Monitor, ps: &[P1], d: &mut
         Do::Editor => { d.song = !d.song; return Ok(()) }
         Do::Erase => { (d.erase, d.slot) = (!d.erase, None); return Ok(()) }
         // UNDO takes back all that was recorded
-        Do::Record => { if !c.record.fetch_xor(true, Relaxed) { d.before = Some(c.plan()) } return Ok(()) }
+        Do::Record => {
+            d.recorded(c);
+            d.armed = (!c.record.fetch_xor(true, Relaxed)).then(|| (c.version(), c.plan()));
+            return Ok(());
+        }
         Do::Follow => { d.follow = !d.follow; return Ok(()) }
         Do::CopyLine => { d.clip = Some(Clip::Line(line_of(c, p, track))); return Ok(()) }
         Do::CopyBar => { d.clip = Some(Clip::Bar(c.time(p), (0..TRACKS).map(|t| line_of(c, p, t)).collect())); return Ok(()) }
@@ -372,6 +382,8 @@ pub(super) fn work(sh: &Shared, s: &ParamSetter, m: &Monitor, ps: &[P1], d: &mut
             return Ok(());
         }
         Do::Undo => {
+            d.recorded(c);
+            d.armed = None;
             let now = c.plan();
             let Some(was) = d.before.replace(now) else { return Err("nothing to undo".into()) };
             let armed = c.record.load(Relaxed);
@@ -558,6 +570,12 @@ mod tests {
         r.now(2, 1, false);
         for n in [KEY, VEL, DUR] { r.click(Part::Less(n)) }
         assert_eq!(r.c.text(), "1 1 12:61:8:6");
+        // another note is in its place, as after a patch
+        r.now(0, 1, false);
+        r.slot(0, 12);
+        r.c.load(&Plan::parse("1 1 12:40:3:2").unwrap());
+        r.click(Part::More(KEY));
+        assert_eq!(r.c.text(), "1 1 12:41:3:2");
     }
 
     #[test]
@@ -588,6 +606,13 @@ mod tests {
         r.tool(Do::Undo);
         assert!(!r.c.used(1), "UNDO again puts the last one back");
         r.tool(Do::Undo);
+        // RECORD alone changes nothing
+        r.tool(Do::ZeroAll);
+        r.tool(Do::Record);
+        r.look();
+        r.tool(Do::Undo);
+        assert_eq!(r.c.text(), was);
+        r.tool(Do::Record);
         // what is recorded goes at once, and what was there before stays
         r.tool(Do::Record);
         r.c.put(1, 3, 6, Some(Note { key: 50, vel: 8, dur: 3 }));

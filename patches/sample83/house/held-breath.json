@@ -1,8 +1,8 @@
 {
   "name": "Held Breath",
   "basis": "our own",
-  "notes": "Two calculated voices an octave apart, looped, with slow attacks. High keys are short of breath, as samples are.",
+  "notes": "A calculated voice and a breath an octave above it, looped, with slow attacks. High keys are short of breath, as samples are.",
   "demo": "57+64:1.4:.1 55+62:1.4:.1 53+60+69:2.6",
   "sounds": ["VOICE AH", "BREATH", "ORCH STAB", "PAN PIPE", "SLAP BASS", "KICK", "GATED SNARE", "HAT"],
-  "values": { "keys": 1, "attack_1": 90, "damping_1": 700, "looped_1": 1, "loop_start_1": 49, "loop_length_1": 64, "filter_1": 10, "level_2": 215, "attack_2": 40, "damping_2": 500, "low_3": 127, "low_4": 127, "low_5": 127, "low_6": 127, "low_7": 127, "low_8": 127 }
+  "values": { "keys": 1, "attack_1": 90, "damping_1": 700, "looped_1": 1, "loop_start_1": 49, "loop_length_1": 64, "filter_1": 10, "level_2": 215, "tune_2": 12, "attack_2": 40, "damping_2": 500, "low_3": 127, "low_4": 127, "low_5": 127, "low_6": 127, "low_7": 127, "low_8": 127 }
 }

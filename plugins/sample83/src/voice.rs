@@ -240,7 +240,7 @@ impl Voices {
 
     /// The card for a note: its own if it plays there already, a quiet one, or the one let go longest ago, then the oldest. Those of Page R's `lines`, a bit for
     /// each, come last.
-    fn card(&self, sound: usize, note: u8, lines: u32) -> usize {
+    fn card(&self, sound: usize, note: u8, lines: u8) -> usize {
         (0..CARDS).min_by_key(|&i| {
             let c = &self.cards[i];
             let (same, busy) = (c.coming(), c.on() || c.next.is_some());

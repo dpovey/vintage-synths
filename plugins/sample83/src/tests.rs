@@ -420,13 +420,17 @@ fn keys_and_tracks_leave_each_other_alone() {
     let mut p = with(full(defaults()), &[(Of::looped, 1.0), (Of::loop_start, 60.0), (Of::loop_length, 60.0), (Of::slur, 1.0)]);
     p.all[Global::run as usize] = 0.0;
     let mut r = Rig::new("SINE", p);
-    composed(&mut r, "1 1 0:60:8:48 2 0:50:8:48");
+    composed(&mut r, "song 1 2; 1 1 0:60:8:48 2 0:50:8:48; 2 1 0:60:8:48 2 0:50:8:48 3 0:40:8:48");
+    r.p.all[Global::plays as usize] = 1.0;
     r.e.transport(&synth_dsp::arp::Transport { tempo: 120.0, beat: None });
     r.on(72);
     r.run(0.2);
     r.p.all[Global::run as usize] = 1.0;
     r.run(0.3);
     assert_eq!(r.e.sounding(), 1 << 72 | 1 << 60 | 1 << 50);
+    // nor does a line that comes in only with the song's second pattern take it
+    r.run(2.0);
+    assert_eq!(r.e.sounding(), 1 << 72 | 1 << 60 | 1 << 50 | 1 << 40);
     // tied notes are the keys' own: one beside a track's note starts from the beginning
     r.off(72);
     r.run(0.5);

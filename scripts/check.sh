@@ -1009,9 +1009,9 @@ host open $voice $chord run 2.55 shot target/check/talk77.png
 sample83() {
 use Sample-83 Sa83
 host midi 90 3c 64 run 1 state
-expect 'Sound = 2.0000' open click 288 69 get Sound
+expect 'Sound = 1.0000' open click 166 69 get Sound
 expect 'Play = 1.0000' open click 946 69 get Play
-expect 'Volume = 0.*' open drag 390 631 20 get Volume
+expect 'Volume = 1.0000' open pull 380 623 200 0 get Volume
 # a file that is dropped on the screen is taken, and is in the project without the file; a damaged one is refused
 python3 - <<'PY'
 import math, struct, wave
@@ -1025,7 +1025,7 @@ got=$(host open onto target/check/drop.wav run .3 save target/check/sample83.pli
 [[ $got == *DROP* ]] && echo "ok   a dropped file is taken" || { echo "FAIL a dropped file: $got"; exit 1; }
 rm target/check/drop.wav
 [[ $(host load target/check/sample83.plist run .1 ctl '{"cmd":"sounds"}' | names) == $got ]] && echo "ok   it comes back with the project" || { echo "FAIL the project lost a sound"; exit 1; }
-[[ $(host load target/check/sample83.plist run .1 midi 90 39 64 run .5 run .3 | tail -1) == *'pitch 2[12]'* ]] && echo "ok   at its own pitch" || { echo "FAIL a loaded sound is out of tune"; exit 1; }
+[[ $(host load target/check/sample83.plist run .1 midi 90 39 64 run .5 run .3 | tail -1) == *'pitch 2'[12]* ]] && echo "ok   at its own pitch" || { echo "FAIL a loaded sound is out of tune"; exit 1; }
 [[ $(host open onto target/check/bad.wav run .3 ctl '{"cmd":"sounds"}' | names) != *BAD* ]] && echo "ok   a damaged file is refused" || { echo "FAIL a damaged file was taken"; exit 1; }
 # patterns: silent until the song plays, with it and with PLAY; kept by the project
 tram='{"cmd":"patch","name":"clockwork tram"}'
@@ -1036,6 +1036,7 @@ done
 text() { grep -o '"notes":"[^"]*"' | tail -1; }
 was=$(host ctl $tram run .1 save target/check/sample83_r.plist ctl '{"cmd":"sequence"}' | text)
 [[ $was == *'song A'* && $(host load target/check/sample83_r.plist run .1 ctl '{"cmd":"sequence"}' | text) == $was ]] && echo "ok   patterns are kept" || { echo "FAIL patterns changed: $was"; exit 1; }
+[[ $(host ctl $tram run .1 ctl '{"cmd":"patch","name":"held breath"}' play 0 run 1 run 1 | tail -1) == *'peak 0.0000'* ]] && echo "ok   patterns go with their patch" || { echo "FAIL a pattern outlives its patch"; exit 1; }
 # a note drawn with the mouse
 got=$(host open click 1130 39 click 500 116 ctl '{"cmd":"sequence"}' | text)
 [[ $got == '"notes":"1 1 '* ]] && echo "ok   note: $got" || { echo "FAIL a click drew $got"; exit 1; }

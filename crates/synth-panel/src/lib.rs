@@ -1261,7 +1261,7 @@ fn choose<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], preset: &Preset
         ed.cables.set(&preset.cables);
         cables::changed(s, ps);
     }
-    if let Some(notes) = &preset.sequence {
+    if let Some(notes) = preset.sequence.as_ref().or(ed.surface.empty(preset.partial).as_ref()) {
         ed.surface.play_back(notes);
         cables::changed(s, ps);
     }

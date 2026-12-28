@@ -15,7 +15,7 @@ What the original did, by source, and what is only our choice is in [the finding
 | Saved state with eight full sounds | 200 KB | 186 KB with noise, 243 bytes empty |
 | Loading a file of 10 s at 96 kHz | 1 s, never on the audio thread | 31 ms, on a thread of its own |
 | Page R's notes, against their place in the song | none was set | 1.5 samples |
-| Patches | as [all of ours](levels.md): -15.5 to -19.5 LUFS, peaks under -1.5 dBTP | -17.3 to -20.1 LUFS, -2.1 dBTP. The quietest, Kitchen Orchestra, is held back by its peaks |
+| Patches | as [all of ours](levels.md): -15.5 to -19.5 LUFS, peaks under -1.5 dBTP | -17.1 to -20.3 LUFS, -2.1 dBTP. The quietest, Kitchen Orchestra, is held back by its peaks |
 
 ## Decisions
 

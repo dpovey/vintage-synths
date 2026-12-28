@@ -4,5 +4,5 @@
   "notes": "OOH below middle C, AH above it, the two overlapping for a fifth. Eight voices, so play four notes in the middle at most.",
   "demo": "41+48+56:1.8:.1 43+50+58+62:1.8:.1 48+55+63+67:3.2",
   "sounds": ["VOICE OOH", "VOICE AH", "BREATH", "GLASS", "BELL", "PIPE", "STRINGS", "HEY"],
-  "values": { "keys": 1, "fx_chorus": 1, "fx_chorus_mix": 0.35, "looped_1": 1, "loop_start_1": 33, "loop_length_1": 96, "attack_1": 220, "damping_1": 900, "high_1": 66, "tune_1": 12, "vib_depth_1": 6, "vib_speed_1": 78, "looped_2": 1, "loop_start_2": 33, "loop_length_2": 96, "attack_2": 160, "damping_2": 800, "low_2": 60, "level_2": 225, "vib_depth_2": 8, "vib_speed_2": 82, "filter_2": 12, "low_3": 127, "low_4": 127, "low_5": 127, "low_6": 127, "low_7": 127, "low_8": 127, "volume": 0.42 }
+  "values": { "keys": 1, "fx_chorus": 1, "fx_chorus_mix": 0.35, "looped_1": 1, "loop_start_1": 33, "loop_length_1": 96, "attack_1": 220, "damping_1": 900, "high_1": 67, "tune_1": 12, "vib_depth_1": 6, "vib_speed_1": 78, "looped_2": 1, "loop_start_2": 33, "loop_length_2": 96, "attack_2": 160, "damping_2": 800, "low_2": 60, "level_2": 225, "vib_depth_2": 8, "vib_speed_2": 82, "filter_2": 12, "low_3": 127, "low_4": 127, "low_5": 127, "low_6": 127, "low_7": 127, "low_8": 127, "volume": 0.42 }
 }

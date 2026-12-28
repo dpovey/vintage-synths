@@ -6,7 +6,7 @@
     "https://www.wikipedia.org/wiki/Army_Dreamers",
     "https://reverbmachine.com/blog/kate-bush-synth-sounds/"
   ],
-  "notes": "A waltz whose drum is a mechanism, not a skin: one source tells of a rifle being cocked, played from the Fairlight, another of a sampled solo string. Ours are a calculated anvil, latch and string. The settings, chords and pattern are ours, not yet compared with the record.",
+  "notes": "A waltz whose drum is a mechanism, not a skin: the sources tell of sampled gun cocks and of a sampled solo string. Ours are a calculated anvil, latch and string. The settings, chords and pattern are ours, not yet compared with the record.",
   "demo": "62:.9:.1 65:.45:.05 69:.95:.05 67:.45:.05 64:1.4",
   "tempo": 126,
   "sounds": ["BOWED", "ANVIL", "SLAM", "PLUCK", "PIZZ", "VOICE OOH", "SHAKER", "MALLET"],

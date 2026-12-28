@@ -17,7 +17,7 @@ struct Sample83;
 impl Instrument for Sample83 {
     const NAME: &'static str = "Sample-83";
     const CLAP_ID: &'static str = "dev.dpvy.sample83";
-    const DESCRIPTION: &'static str = "Eight-voice 8-bit sampler, based on the Fairlight CMI Series IIx";
+    const DESCRIPTION: &'static str = "Eight-voice 8-bit sampler, based on the Fairlight CMI";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[

@@ -215,7 +215,7 @@ impl Target {
     }
 
     fn play(&self, p: &Preset) -> Result<(), String> {
-        if let Some(notes) = &p.sequence { self.shared.play_back(notes) }
+        if let Some(notes) = p.sequence.as_ref().or(self.shared.empty(p.partial).as_ref()) { self.shared.play_back(notes) }
         if let Some(names) = &p.sounds { self.shared.take_sounds(names) }
         self.sound(&p.name, &self.read(&p.values.iter().map(|(k, v)| (k.clone(), json!(v))).collect(), false)?, (!p.partial).then_some(&p.cables));
         Ok(())

@@ -990,11 +990,10 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 - **F-387** (2026-12-29, measured) Page R's notes are within 1.5 samples of their place at 48 kHz, from 60 to 300 beats a minute, in blocks of 64 to 1,024 samples, with the host's position rounded to a millionth of a beat. Jumps, cycles and starts in the middle of a bar keep the song in place.
   Evidence: `plugins/sample83/src/page_r/tests.rs`. Not tried in Logic.
 - **F-388** (2026-12-29, measured) With Page R playing seven or eight lines, Sample-83 takes 2.0 to 2.2 % of a core of an M5 Pro at 48 kHz, effects included. An instance takes 0.5 to 1.9 MB more memory
-  than one of Desk-71 or Poly-78. Its 22 patches are between -20.1 and -17.3 LUFS with their demo phrases, the highest true peak at -2.1 dBTP. Evidence: `scripts/levels.py`, the offline host's `cpu`.
+  than one of Desk-71 or Poly-78. Its 22 patches are between -20.3 and -17.1 LUFS with their demo phrases, the highest true peak at -2.1 dBTP. Evidence: `scripts/levels.py`, the offline host's `cpu`.
 - **F-389** (2026-12-29, unverified, sourced) The records that four patches follow: [MusicRadar](https://www.musicradar.com/news/the-40-greatest-synth-sounds-of-all-time-no-24-kate-bush-running-up-that-hill)
   and [Reverb Machine](https://reverbmachine.com/blog/kate-bush-synth-sounds/) name a sampled cello of the Fairlight's library with bent notes for Running Up That Hill;
-  [Wikipedia](https://en.wikipedia.org/wiki/Close_(to_the_Edit)) a neighbour's car that stalls for Close (to the Edit), and [a rifle](https://www.wikipedia.org/wiki/Army_Dreamers) for Army Dreamers, about which
-  sources differ. Nothing was found on Moments in Love, so its patch is a guess.
+  [Wikipedia](https://en.wikipedia.org/wiki/Close_(to_the_Edit)) a neighbour's car that stalls for Close (to the Edit), and [sampled gun cocks](https://www.wikipedia.org/wiki/Army_Dreamers) in Army Dreamers. Nothing was found on Moments in Love, so its patch is a guess.
 
 ## Live control
 

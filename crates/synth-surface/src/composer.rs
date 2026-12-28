@@ -142,6 +142,8 @@ pub struct Composer {
     times: [AtomicU16; PATTERNS],
     song: [AtomicU16; STEPS],
     sections: [[AtomicU16; INNER]; SECTIONS],
+    /// The tracks with notes, a bit for each, by pattern.
+    lines: [AtomicU8; PATTERNS],
     version: AtomicU32,
     /// Keys that are played go into the pattern that plays. Not saved.
     pub record: AtomicBool,
@@ -154,7 +156,7 @@ impl Default for Composer {
         let notes: Box<[[[AtomicU16; SLOTS]; TRACKS]; PATTERNS]> = (0..PATTERNS).map(|_| std::array::from_fn(|_| std::array::from_fn(|_| AtomicU16::new(EMPTY)))).collect::<Vec<_>>().try_into().unwrap_or_else(|_| unreachable!());
         let c = Self {
             notes, times: std::array::from_fn(|_| AtomicU16::new(Time::default().pack())), song: std::array::from_fn(|_| AtomicU16::new(Step::default().pack())),
-            sections: std::array::from_fn(|_| std::array::from_fn(|_| AtomicU16::new(Step::default().pack()))), version: AtomicU32::new(0), record: AtomicBool::new(false), grid: AtomicU8::new(3),
+            sections: std::array::from_fn(|_| std::array::from_fn(|_| AtomicU16::new(Step::default().pack()))), lines: std::array::from_fn(|_| AtomicU8::new(0)), version: AtomicU32::new(0), record: AtomicBool::new(false), grid: AtomicU8::new(3),
         };
         c.song[0].store(Plan::default().song[0].pack(), Relaxed);
         c
@@ -176,7 +178,31 @@ impl Composer {
     pub fn put(&self, pattern: u8, track: usize, slot: usize, n: Option<Note>) {
         if let Some(c) = self.cell(pattern, track, slot) {
             let v = n.map_or(EMPTY, Note::pack);
-            if c.swap(v, Relaxed) != v { self.changed() }
+            if c.swap(v, Relaxed) != v {
+                self.count(pattern, track);
+                self.changed();
+            }
+        }
+    }
+    fn count(&self, pattern: u8, track: usize) {
+        let (cell, bit) = (&self.lines[pattern as usize - 1], 1 << track);
+        if (0..SLOTS).any(|s| self.note(pattern, track, s).is_some()) { cell.fetch_or(bit, Relaxed) } else { cell.fetch_and(!bit, Relaxed) };
+    }
+    /// The tracks that have notes in this pattern, or in any that the song plays, a bit for each. Quick enough for the audio thread.
+    pub fn lines(&self, song: bool, pattern: u8) -> u8 {
+        let of = |p: u8| self.lines.get((p as usize).wrapping_sub(1)).map_or(0, |l| l.load(Relaxed));
+        if !song { return of(pattern) }
+        let (mut all, mut todo, mut seen) = (0, 0u32, 0u32);
+        let mut list: &[AtomicU16] = &self.song;
+        loop {
+            for s in list {
+                match Step::unpack(s.load(Relaxed)).play { Play::End => break, Play::Pattern(p) => all |= of(p), Play::Section(n) => todo |= 1 << n }
+            }
+            todo &= !seen;
+            if todo == 0 { return all }
+            let n = todo.trailing_zeros();
+            seen |= 1 << n;
+            list = &self.sections[n as usize];
         }
     }
     pub fn time(&self, pattern: u8) -> Time {
@@ -288,6 +314,7 @@ impl Composer {
             let mut cells = [[EMPTY; SLOTS]; TRACKS];
             for (t, s, note) in mine.iter().flat_map(|m| &m.2) { cells[*t as usize][*s as usize] = note.pack() }
             for (to, from) in self.notes[n as usize - 1].iter().flatten().zip(cells.iter().flatten()) { to.store(*from, Relaxed) }
+            self.lines[n as usize - 1].store((0..TRACKS).filter(|t| cells[*t].iter().any(|c| *c != EMPTY)).fold(0, |all, t| all | 1 << t), Relaxed);
             self.times[n as usize - 1].store(mine.map_or(Time::default(), |m| m.1).pack(), Relaxed);
         }
         let fill = |cells: &[AtomicU16], steps: &[Step]| for (i, c) in cells.iter().enumerate() { c.store(steps.get(i).copied().unwrap_or_default().pack(), Relaxed) };
@@ -426,6 +453,17 @@ mod tests {
         let text = c.text();
         assert!(text.len() < TEXT, "{}", text.len());
         assert_eq!(Plan::parse(&text).unwrap(), c.plan());
+    }
+
+    #[test]
+    fn lines_with_notes_are_known() {
+        let c = with("song 1*2 A; A 2 B; B 3; 1 1 0:60:8:1; 2 3 0:60:8:1; 3 8 47:60:8:1; 4 5 0:60:8:1");
+        assert_eq!((c.lines(false, 1), c.lines(false, 9), c.lines(true, 1)), (1, 0, 0b1000_0101));
+        c.put(3, 7, 47, None);
+        c.put(1, 1, 3, Some(Note { key: 1, vel: 1, dur: 1 }));
+        assert_eq!(c.lines(true, 1), 0b111);
+        c.load(&Plan::default());
+        assert_eq!(c.lines(true, 1), 0);
     }
 
     #[test]
