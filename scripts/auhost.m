@@ -4,12 +4,14 @@
 //     set NAME=VALUE     set a parameter (the host's own scale)
 //     get NAME           print a parameter
 //     midi S D1 D2       send a MIDI message (hex) before the next block
-//     run SECONDS        render; prints peak, RMS and the render's CPU share
+//     run SECONDS        render; prints peak, RMS, the render's CPU share, and the shortest and longest gap between
+//                        rising zero crossings as pitches
 //     live SECONDS       the same in real time, so another process can play the synth meanwhile
 //     wav FILE           write everything rendered so far (16-bit stereo)
 //     open               open the editor window
 //     shot FILE.png      photograph the editor
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
+//     pull X Y DX DY     a drag in any direction; `hold X Y DX DY` leaves the button down and `drop` lets it go
 //     ctl JSON           send a line to the synth's own control socket, as scripts/synth does; prints the answer
 //     ctlbad JSON        the same for a request that must be refused
 //     state              save the state, change every parameter in a new instance, restore it there, compare
@@ -30,6 +32,7 @@ static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSVi
 // Says it is visible even behind a locked screen, where the editor would otherwise stop drawing and reading the mouse.
 @interface TestWindow : NSWindow @end
 @implementation TestWindow
+- (NSRect)constrainFrameRect:(NSRect)r toScreen:(NSScreen *)s { return r; }
 - (NSWindowOcclusionState)occlusionState { return NSWindowOcclusionStateVisible; }
 @end
 
@@ -66,14 +69,17 @@ static void block(AudioUnit u, float *l, float *r) {
 }
 static void run(double s, BOOL live) {
   float l[BLOCK], r[BLOCK]; double pk = 0, sq = 0, diff = 0; long n = 0;
+  double was = -1, lo = 1e9, hi = 0; float prev = 0; long at = 0;
   clock_t c = clock();
   for (; n < s * SR; n += BLOCK) {
     block(au, l, r); if (live) usleep(1e6 * BLOCK / SR);
-    for (int i = 0; i < BLOCK; i++) { pk = fmax(pk, fabs(l[i])); sq += l[i] * l[i]; diff = fmax(diff, fabs(l[i] - r[i])); }
+    for (int i = 0; i < BLOCK; i++) { pk = fmax(pk, fabs(l[i])); sq += l[i] * l[i]; diff = fmax(diff, fabs(l[i] - r[i]));
+      if (prev < 0 && l[i] >= 0) { double t = at + prev / (prev - l[i]); if (was >= 0) { double hz = SR / (t - was); lo = fmin(lo, hz); hi = fmax(hi, hz); } was = t; }
+      prev = l[i]; at++; }
     for (int i = 0; i < BLOCK; i++) { [rec appendBytes:l + i length:4]; [rec appendBytes:r + i length:4]; }
   }
   double cpu = (double)(clock() - c) / CLOCKS_PER_SEC / (n / SR);
-  printf("run %.2f s: peak %.4f rms %.4f L-R %.4f cpu %.2f%%\n", n / SR, pk, sqrt(sq / n), diff, cpu * 100);
+  printf("run %.2f s: peak %.4f rms %.4f L-R %.4f cpu %.2f%% pitch %.1f to %.1f Hz\n", n / SR, pk, sqrt(sq / n), diff, cpu * 100, hi ? lo : 0, hi);
 }
 static void wav(NSString *path) {
   const float *x = rec.bytes; uint32_t n = (uint32_t)(rec.length / 4), sr = SR, z = n * 2, a = 36 + z, sixteen = 16, br = sr * 4;
@@ -96,6 +102,7 @@ static void open_editor(void) {
   printf("editor %.0f x %.0f\n", view.frame.size.width, view.frame.size.height);
 }
 static void shot(NSString *path) {
+  if (!NSEqualSizes(view.frame.size, win.contentView.frame.size)) { [win setContentSize:view.frame.size]; [view setFrameOrigin:NSZeroPoint]; }   // the corner was dragged
   // paints a few more frames while audio runs, so held notes show
   float l[BLOCK], r[BLOCK]; for (int i = 0; i < 20; i++) { block(au, l, r); pump(.02); }
   CGImageRef (*cap)(CGRect, uint32_t, uint32_t, uint32_t) = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
@@ -103,20 +110,24 @@ static void shot(NSString *path) {
   [[[[NSBitmapImageRep alloc] initWithCGImage:g] representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:path atomically:YES];
   printf("shot %s %zux%zu\n", path.UTF8String, CGImageGetWidth(g), CGImageGetHeight(g));
 }
-static void mouse(double x, double y, double dy, BOOL right) {
-  __block double yy = y; float l[BLOCK], r[BLOCK];
-  NSEvent *(^ev)(NSEventType) = ^(NSEventType t) {
-    return [NSEvent mouseEventWithType:t location:NSMakePoint(x, view.frame.size.height - yy) modifierFlags:0
-      timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:win.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1]; };
+static NSEvent *event(NSEventType t, double x, double y) {
+  return [NSEvent mouseEventWithType:t location:NSMakePoint(x, view.frame.size.height - y) modifierFlags:0
+    timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:win.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1];
+}
+static NSView *held; static double heldX, heldY;
+static void settle(void) { float l[BLOCK], r[BLOCK]; pump(.08); block(au, l, r); pump(.06); }
+static void hold(double x, double y, double dx, double dy) {
+  float l[BLOCK], r[BLOCK]; held = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
+  [held mouseMoved:event(NSEventTypeMouseMoved, x, y)]; pump(.06);
+  [held mouseDown:event(NSEventTypeLeftMouseDown, x, y)]; pump(.08); block(au, l, r);
+  heldX = x + dx; heldY = y + dy;
+  for (int i = 1; i <= 10 && (dx || dy); i++) { [held mouseDragged:event(NSEventTypeLeftMouseDragged, x + dx * i / 10, y + dy * i / 10)]; pump(.03); }
+}
+static void drop(void) { [held mouseUp:event(NSEventTypeLeftMouseUp, heldX, heldY)]; held = nil; settle(); }
+static void rclick(double x, double y) {
   NSView *t = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
-  [t mouseMoved:ev(NSEventTypeMouseMoved)]; pump(.06);
-  if (right) { [t rightMouseDown:ev(NSEventTypeRightMouseDown)]; pump(.08); [t rightMouseUp:ev(NSEventTypeRightMouseUp)]; }
-  else {
-    [t mouseDown:ev(NSEventTypeLeftMouseDown)]; pump(.08); block(au, l, r);
-    for (int i = 1; i <= 10 && dy; i++) { yy = y + dy * i / 10; [t mouseDragged:ev(NSEventTypeLeftMouseDragged)]; pump(.03); }
-    [t mouseUp:ev(NSEventTypeLeftMouseUp)];
-  }
-  pump(.08); block(au, l, r); pump(.06);
+  [t mouseMoved:event(NSEventTypeMouseMoved, x, y)]; pump(.06);
+  [t rightMouseDown:event(NSEventTypeRightMouseDown, x, y)]; pump(.08); [t rightMouseUp:event(NSEventTypeRightMouseUp, x, y)]; settle();
 }
 static void ctl(NSString *line, BOOL good) {
   static FILE *f;   // stays connected: the synth lets a client's notes go when it leaves
@@ -163,8 +174,12 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"wav"]) wav(@(ARG));
     else if ([a isEqual:@"open"]) open_editor();
     else if ([a isEqual:@"shot"]) shot(@(ARG));
-    else if ([a isEqual:@"click"] || [a isEqual:@"rclick"]) { double x = atof(ARG), y = atof(ARG); mouse(x, y, 0, [a isEqual:@"rclick"]); }
-    else if ([a isEqual:@"drag"]) { double x = atof(ARG), y = atof(ARG), dy = atof(ARG); mouse(x, y, dy, NO); }
+    else if ([a isEqual:@"rclick"]) { double x = atof(ARG), y = atof(ARG); rclick(x, y); }
+    else if ([a isEqual:@"click"]) { double x = atof(ARG), y = atof(ARG); hold(x, y, 0, 0); drop(); }
+    else if ([a isEqual:@"drag"]) { double x = atof(ARG), y = atof(ARG), dy = atof(ARG); hold(x, y, 0, dy); drop(); }
+    else if ([a isEqual:@"pull"] || [a isEqual:@"hold"]) {
+      double x = atof(ARG), y = atof(ARG), dx = atof(ARG), dy = atof(ARG); hold(x, y, dx, dy); if ([a isEqual:@"pull"]) drop(); }
+    else if ([a isEqual:@"drop"]) drop();
     else if ([a isEqual:@"ctl"]) ctl(@(ARG), YES);
     else if ([a isEqual:@"ctlbad"]) ctl(@(ARG), NO);
     else if ([a isEqual:@"state"]) state();

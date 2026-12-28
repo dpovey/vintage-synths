@@ -154,6 +154,8 @@ impl<I: Instrument> Synth<I> {
             NoteEvent::NoteOn { note, velocity, .. } => self.engine.note_on(note, velocity, p),
             NoteEvent::NoteOff { note, .. } | NoteEvent::Choke { note, .. } => self.engine.note_off(note, p),
             NoteEvent::MidiPitchBend { value, .. } => self.wheel(0, value * 2.0 - 1.0),
+            // the Audio Unit wrapper turns the pitch wheel into this: a tuning of every note (key -1), 2 semitones at the end
+            NoteEvent::PolyTuning { note: 0xff, tuning, .. } => self.wheel(0, (tuning / 2.0).clamp(-1.0, 1.0)),
             NoteEvent::MidiCC { channel, cc, value, .. } => {
                 let ptrs = &self.ptrs;
                 let bound = self.surface.cc(
@@ -163,7 +165,7 @@ impl<I: Instrument> Synth<I> {
                 );
                 match cc {
                     _ if bound => {}
-                    1 => self.wheel(1, value),
+                    1 => if !self.shared.rest_modulation(value) { self.wheel(1, value) },
                     64 => self.engine.pedal(value >= 0.5, p),
                     120 | 123 => self.engine.all_off(),
                     _ => {}
@@ -191,6 +193,12 @@ impl<I: Instrument> Synth<I> {
     pub fn check_panel_and_presets() {
         let s = Self::default();
         let panel = I::panel();
+        for (size, kept) in [(panel.size, true), ((panel.size.0 * 7 / 10, panel.size.1 * 7 / 10), true), ((panel.size.0, panel.size.1 / 2), false)] {
+            let window = serde_json::to_string(&*EguiState::from_size(size.0, size.1)).unwrap();
+            let mut state = PluginState { version: String::new(), params: Default::default(), fields: [("window".to_string(), window)].into() };
+            <Self as Plugin>::filter_state(&mut state);
+            assert_eq!(state.fields.contains_key("window"), kept, "a saved window of {size:?}");
+        }
         let mut on_panel: Vec<usize> = panel.rows.iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect();
         on_panel.sort();
         assert_eq!(on_panel, (0..I::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
@@ -257,6 +265,14 @@ impl<I: Instrument> Plugin for Synth<I> {
         true
     }
 
+    /// A window saved before the panel changed shape would show it small, with a bare strip: forget its size.
+    fn filter_state(state: &mut PluginState) {
+        let (w, h) = I::panel().size;
+        let fits = state.fields.get("window").and_then(|t| serde_json::from_str::<EguiState>(t).ok())
+            .is_some_and(|s| ((s.size().0 * h) as f32 / (s.size().1 * w).max(1) as f32 - 1.0).abs() < 0.02);
+        if !fits { state.fields.remove("window"); }
+    }
+
     fn reset(&mut self) {
         self.engine.all_off();
         self.notes.clear();
@@ -270,6 +286,7 @@ impl<I: Instrument> Plugin for Synth<I> {
             // closed with the mouse still down: nothing else would let these go
             self.shared.panel_note.store(0xff, Relaxed);
             if self.mouse_bend { self.shared.move_wheel(0, 0.0) }
+            self.shared.release_modulation();
         }
         for i in 0..2 {
             if let Some(v) = self.shared.take_wheel(i) {

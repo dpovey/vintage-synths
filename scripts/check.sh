@@ -15,21 +15,42 @@ use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
 expect() { local want="$1"; shift; local got; got=$(host "$@" | grep ' = ' | tail -1); [[ "$got" == ${~want} ]] && echo "ok   $want" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
 
-# each synth in its own window, side by side
+# groups of checks, side by side, each in its own windows
 mono() {
 use Mono-82 Mo82
 host midi 90 45 64 run 1 midi 80 45 0 run 1.5 run .5 state
-# a mouse drag on the cutoff fader (points, title bar excluded), a switch click, a preset
-expect 'Cutoff = 0.8*'     open drag 53 342 -24 get Cutoff
-expect 'Range = 3.0000'    open click 293 184 get Range
-expect 'Resonance = 0.8200' open click 865 27 click 865 27 get Resonance
+# a slider dragged, a rotary switch by its label and by its knob, a slider switch by its label, the slide switch, presets
+expect 'Cutoff = 0.85*'    open drag 701 142 -16 get Cutoff
+expect 'Range = 3.0000'    open click 350 122 get Range
+expect 'LFO Shape = 2.0000' open drag 196 144 -110 get 'LFO Shape'
+expect 'Range = 1.0000'    open click 324 76 get Range   # its title is not a position
+expect 'Sub Mode = 2.0000' open click 600 163 get 'Sub Mode'
+expect 'VCA Mode = 1.0000' open click 892 154 get 'VCA Mode'
+expect 'Trigger = 2.0000'  open drag 1026 122 40 get Trigger
+expect 'Glide Mode = 1.0000' open click 123 426 get 'Glide Mode'
+expect 'Bend Range = 12.0000' open drag 50 460 -30 get 'Bend Range'
+expect 'Resonance = 0.8200' open click 507 255 click 507 255 get Resonance
+}
+mono_midi() {
+use Mono-82 Mo82
 # a Launchkey MK4 encoder (channel 16, CC 21 as MK3; value 0x10) far from the cutoff: must wait; then crosses it
-expect 'Cutoff = 0.6000'   open midi BF 15 10 run .1 click 480 60 get Cutoff
-expect 'Cutoff = 0.7*'     open midi BF 15 10 run .1 midi BF 15 60 run .1 click 480 60 click 480 60 get Cutoff
-# learn: right-click the resonance fader, turn CC 74 on channel 1
-expect 'Resonance = 0.75*'  open rclick 101 390 midi B0 4A 0E run .1 midi B0 4A 60 run .1 click 480 60 click 480 60 get Resonance
-host open midi 90 30 64 midi BF 15 10 run .1 rclick 101 390 shot target/check/learn.png
-host open click 865 27 click 865 27 click 865 27 click 480 60 midi 90 24 64 shot target/check/preset.png
+expect 'Cutoff = 0.6000'   open midi BF 15 10 run .1 click 600 40 get Cutoff
+expect 'Cutoff = 0.7*'     open midi BF 15 10 run .1 midi BF 15 60 run .1 click 600 40 click 600 40 get Cutoff
+# learn: right-click the resonance slider, turn CC 74 on channel 1
+expect 'Resonance = 0.75*'  open rclick 731 142 midi B0 4A 0E run .1 midi B0 4A 60 run .1 click 600 40 click 600 40 get Resonance
+# the bender: sideways bends A3 by the range (2 semitones), up brings in vibrato, and it springs back, modulation to
+# where the keyboard's wheel had it; bending alone adds no vibrato
+pitches() { host open midi 90 39 64 "$@" run .1 | sed -n 's/^run 0.50.*pitch \(.*\)\.. to \(.*\)\.. Hz/\1-\2/p' | tr '\n' ' '; }
+bent() { local want="$1"; shift; local got=$(pitches "$@"); [[ $got == ${~want} ]] && echo "ok   bender: $got" || { echo "FAIL bender: wanted $want, got $got"; exit 1; }; }
+bent '220-220 246-246 220-220 ' run .3 run .5 hold 92 547 60 -4 run .3 run .5 drop run .3 run .5
+bent '20?-23? 220-220 ' run .3 hold 92 547 0 -40 run .3 run .5 drop run .3 run .5
+bent '21?-22? 20?-23? 21?-22? ' midi B0 01 20 run .3 run .5 hold 92 547 0 -40 run .3 run .5 drop run .3 run .5
+# the keyboard's pitch wheel still bends while the lever is pushed
+bent '23?-26? 246-246 ' run .3 hold 92 547 0 -40 midi E0 7F 7F run .3 run .5 drop run .3 run .5
+# a key on the panel's keyboard
+host open hold 210 560 0 0 run .3 | grep -q 'peak 0.[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+host open midi 90 30 64 midi BF 15 10 run .1 rclick 731 142 shot target/check/learn.png
+host open click 507 255 click 507 255 click 507 255 click 600 40 midi 90 2D 64 shot target/check/preset.png
 }
 poly() {
 use Poly-78 Po78
@@ -58,9 +79,9 @@ rm -f target/check/saved.json; $s save target/check/saved.json; grep -q '"cutoff
 [[ $($s get track) == *Full* && $(scripts/synth list) == *'Warm Pad'* ]] || { echo "FAIL scripts/synth"; exit 1; }
 wait $!; [[ $(<target/check/live.txt) != *'peak 0.0000'* ]] && echo "ok   scripts/synth" || { echo "FAIL scripts/synth played nothing"; exit 1; }
 }
-mono > target/check/mono.txt 2>&1 & m=$!
-poly > target/check/poly.txt 2>&1 & p=$!
-ok=0; wait $m || ok=1; wait $p || ok=1
-cat target/check/mono.txt target/check/poly.txt
+jobs=(mono mono_midi poly) ids=()
+for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
+ok=0; for i in $ids; do wait $i || ok=1; done
+for j in $jobs; do cat target/check/$j.txt; done
 (( ok == 0 )) || exit 1
 echo "all checks passed"

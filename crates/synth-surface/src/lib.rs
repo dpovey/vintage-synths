@@ -54,6 +54,8 @@ pub struct Shared {
     /// Pitch (-1..1) and modulation (0..1) wheels: where they are, and where the mouse has just put them.
     wheels: [AtomicU32; 2],
     wheel_moved: [AtomicU32; 2],
+    /// Where modulation springs back to when the mouse lets the bender go.
+    rest: AtomicU32,
 }
 
 fn cells(n: usize) -> Vec<AtomicU32> {
@@ -86,6 +88,7 @@ impl Default for Shared {
             sounding: Default::default(),
             wheels: Default::default(),
             wheel_moved: [f32::NAN.to_bits(), f32::NAN.to_bits()].map(AtomicU32::new),
+            rest: AtomicU32::new(f32::NAN.to_bits()),
         }
     }
 }
@@ -109,6 +112,27 @@ impl Shared {
     pub fn move_wheel(&self, i: usize, v: f32) {
         self.show_wheel(i, v);
         put(&self.wheel_moved[i], Some(v));
+    }
+    /// The panel: the mouse pushes the bender by this much, on top of where modulation rests.
+    pub fn push_modulation(&self, by: f32) {
+        let rest = get(&self.rest).unwrap_or_else(|| {
+            put(&self.rest, Some(self.wheel(1)));
+            self.wheel(1)
+        });
+        let to = (rest + by).min(1.0);
+        if to != self.wheel(1) { self.move_wheel(1, to) }
+    }
+    /// The audio thread: a hardware wheel set modulation. True if the bender is pushed: then this is where it will rest,
+    /// and the push goes on.
+    pub fn rest_modulation(&self, v: f32) -> bool {
+        let pushed = get(&self.rest).is_some();
+        if pushed { put(&self.rest, Some(v)) }
+        pushed
+    }
+    /// The bender was let go, or the panel closed under it.
+    pub fn release_modulation(&self) {
+        let v = f32::from_bits(self.rest.swap(f32::NAN.to_bits(), Relaxed));
+        if !v.is_nan() { self.move_wheel(1, v) }
     }
     /// The audio thread: where the mouse put a wheel. Returned once.
     pub fn take_wheel(&self, i: usize) -> Option<f32> {
@@ -275,6 +299,22 @@ impl Surface {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pushed_bender_springs_back_to_where_the_hardware_wheel_is() {
+        let sh = Shared::default();
+        sh.show_wheel(1, 0.5);
+        assert!(!sh.rest_modulation(0.5), "nothing is pushed");
+        sh.push_modulation(0.3);
+        assert_eq!(sh.take_wheel(1), Some(0.8));
+        assert!(sh.rest_modulation(0.0), "the wheel is pulled down meanwhile");
+        sh.push_modulation(0.3);
+        assert_eq!(sh.take_wheel(1), Some(0.3));
+        sh.release_modulation();
+        assert_eq!(sh.take_wheel(1), Some(0.0));
+        sh.release_modulation();
+        assert_eq!(sh.take_wheel(1), None, "released once");
+    }
 
     fn cc(s: &mut Surface, sh: &Shared, v: f32, param: f32) {
         s.cc(sh, 15, 5, v, |_| param, |_| false);

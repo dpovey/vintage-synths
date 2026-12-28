@@ -6,9 +6,10 @@ Strength: measured | estimate | unverified | negative.
 
 ## Plug-in route
 
-- **F-1** (2026-12-28, measured) nih-plug (ISC) as CLAP, wrapped to AUv2 by clap-wrapper (MIT), works for an instrument:
-  notes, CC, pitch bend, state and the egui editor all pass the offline host, with no GPL crate linked.
-  Evidence: `scripts/check.sh`.
+- **F-22** (2026-12-28, measured) nih-plug (ISC) as CLAP, wrapped to AUv2 by clap-wrapper (MIT), works for an instrument:
+  notes, CC, state and the egui editor all pass the offline host, with no GPL crate linked. Pitch bend arrives as a tuning
+  event for all notes, not as pitch bend; until `synth-plugin` handled that, a keyboard's pitch wheel did nothing in any
+  of the synths. Evidence: `scripts/check.sh` (the bender checks).
 
 ## Sound
 
@@ -54,6 +55,14 @@ Strength: measured | estimate | unverified | negative.
   editor closed; changes reach the host's parameters once an editor is open. Tested in the offline host, not in Logic or
   MainStage. Neither app is sandboxed, so nothing is expected to block it there. Evidence: `scripts/check.sh`.
 
+## Panels
+
+- **F-21** (2026-12-28, measured) Mono-82's panel has the SH-101's sections and controls in the original's order, checked
+  against a photo of a grey one from above (commons.wikimedia.org, `SH-101.jpg`) and the drawing in the owner's manual
+  (page 3). It leaves out what the synth has no parameter for: the sequencer, the arpeggiator with hold and key transpose,
+  the transpose switch, the bender's VCF and LFO MOD sliders, the LFO rate light, the power switch and the sockets. It
+  adds a velocity slider, in VCA. The bender's VCO slider counts semitones, 0 to 12. Evidence: `demo/mono82.png`.
+
 ## Doctor Who theme (1980)
 
 "Sourced" below means a cited source says it; nothing here has been compared with the record. Detail and links:
@@ -84,3 +93,7 @@ Strength: measured | estimate | unverified | negative.
 - **F-17** (2026-12-28, estimate) A convincing version needs three new things: an Odyssey style synth, a one-voice CS-80 style
   bass and a modulated delay effect. Logic can stand in for the vocoder and the tape work. A mock-up should test this first.
   Superseded by F-19 (2026-12-28): the goal is to build and show all the gear, not to find the least that plays the theme.
+- **F-1** (2026-12-28, measured) nih-plug (ISC) as CLAP, wrapped to AUv2 by clap-wrapper (MIT), works for an instrument:
+  notes, CC, pitch bend, state and the egui editor all pass the offline host, with no GPL crate linked.
+  Evidence: `scripts/check.sh`.
+  Superseded by F-22 (2026-12-28): pitch bend had not been tested, and did not work.

@@ -52,6 +52,8 @@ In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
 - **Launchkey 61:** the CC numbers of its DAW mode are bound by default. Mono-82: faders to the mixer, envelope and
   volume; knobs to the filter, LFO, width and glide. Poly-78: faders to both envelopes and volume; knobs to the filter,
   mixer, LFO and poly-mod. In a host, the keyboard's custom modes send their own numbers: use learn.
+- **On the panel:** wheels and the bender work with the mouse. Mono-82's bender goes sideways for pitch and up for vibrato,
+  and springs back.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else.
 
 Limit: a hardware move made while the editor is closed is heard but not saved until the editor is next opened.
@@ -88,6 +90,7 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 - Code and presets here: MIT.
 - `vendor/` holds patched MIT and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
-  editor embeds egui's default fonts (OFL and Ubuntu font licence) and Michroma (OFL, `crates/synth-panel/fonts`); a binary release must include those notices.
+  editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma and Liberation Sans Bold (OFL,
+  `crates/synth-panel/fonts`); a binary release must include those notices.
 - nih-plug's `vst3` feature stays off: it brings in GPL code. `scripts/check.sh` fails if any GPL crate is linked.
 - GPL synths are references to run and measure, never sources to copy. Their renders go in `reference/` (not in git).

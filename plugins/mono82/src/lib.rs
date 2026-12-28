@@ -1,10 +1,10 @@
-//! Mono-82, a mono synth plug-in: parameters, the panel's layout, and the glue between host, hardware and voice.
+//! Mono-82, a mono synth plug-in based on the SH-101: parameters, the panel's layout, and the glue between host, hardware and voice.
 
 mod voice;
 
 use nih_plug::prelude::*;
 use synth_dsp::{env::Adsr, lfo::LfoShape, osc::Sub};
-use synth_panel::{Color32, Control, Kind, Panel, STEEL, Section};
+use synth_panel::{Color32, Control, Kind, MOULDED, Panel, Section};
 use synth_plugin::{Instrument, Synth, controls::*};
 use voice::{Glide, Patch, PwmSource, Trigger, Voice};
 
@@ -94,7 +94,7 @@ struct Mono82;
 impl Instrument for Mono82 {
     const NAME: &'static str = "Mono-82";
     const CLAP_ID: &'static str = "dev.dpvy.mono82";
-    const DESCRIPTION: &'static str = "Mono synth in the early-80s style";
+    const DESCRIPTION: &'static str = "Mono synth based on the SH-101";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[
@@ -109,43 +109,49 @@ impl Instrument for Mono82 {
     type Engine = Voice;
 
     fn panel() -> Panel {
-        use Kind::{Fader, Knob, Switch};
+        use Kind::{Fader, Knob, Rotary, Slide, Switch, Tuning};
         let c = |ix: Ix, label, kind| Control { index: ix as usize, label, kind };
-        let s = |title, (r, g, b), controls| Section::new(title, Color32::from_rgb(r, g, b), controls);
-        let (blue, rust, olive, plum) = ((0x2f, 0x5d, 0x7c), (0xb4, 0x4a, 0x26), (0x5f, 0x6b, 0x35), (0x6d, 0x3f, 0x5b));
+        let (orange, green) = (Color32::from_rgb(0xff, 0x8a, 0x2a), Color32::from_rgb(0x4c, 0xd9, 0x4a));
+        let s = |title, line, controls| Section::new(title, line, controls);
+        // the sections in the original's order, filling the width between the case's sides
+        let row = |x: f32, w: f32, s: Section| s.at(x, 54.0, w, 162.0);
+        // the playing controls, left of the keys
+        let own = |x: f32, y: f32, w: f32, h: f32, line, control| Section::new("", line, vec![control]).at(x, y, w, h).spots(&[(w / 2.0, w / 2.0, w / 2.0)]);
+        const F: f32 = 15.0; // a slider's reach to either side
         Panel {
             name: "Mono-82",
-            size: (960, 560),
-            style: STEEL,
             tagline: "monophonic synthesizer",
-            rows: vec![
-                vec![
-                    s("MODULATOR", plum, vec![c(Ix::lfo_rate, "Rate", Fader), c(Ix::lfo_shape, "Shape", Switch(SHAPES))]),
-                    s("OSCILLATOR", blue, vec![
-                        c(Ix::tune, "Tune", Knob), c(Ix::range, "Range", Switch(RANGES)), c(Ix::pitch_mod, "Mod", Fader),
-                        c(Ix::width, "Width", Fader), c(Ix::pwm, "PWM", Switch(PWMS)),
-                    ]),
-                    s("MIXER", olive, vec![
-                        c(Ix::pulse, "Pulse", Fader), c(Ix::saw, "Saw", Fader), c(Ix::sub, "Sub", Fader),
-                        c(Ix::noise, "Noise", Fader), c(Ix::sub_mode, "Sub osc", Switch(SUBS)),
-                    ]),
-                ],
-                vec![
-                    s("FILTER", rust, vec![
-                        c(Ix::cutoff, "Freq", Fader), c(Ix::resonance, "Res", Fader), c(Ix::env_amt, "Env", Fader),
-                        c(Ix::filter_mod, "Mod", Fader), c(Ix::key_follow, "Key", Fader),
-                    ]),
-                    s("ENVELOPE", blue, vec![
-                        c(Ix::trigger, "Trigger", Switch(TRIGGERS)), c(Ix::attack, "A", Fader), c(Ix::decay, "D", Fader),
-                        c(Ix::sustain, "S", Fader), c(Ix::release, "R", Fader),
-                    ]),
-                    s("AMP", olive, vec![c(Ix::vca_mode, "Source", Switch(VCAS)), c(Ix::velocity, "Velo", Fader)]),
-                    s("PERFORM", plum, vec![
-                        c(Ix::glide_mode, "Glide", Switch(GLIDES)), c(Ix::glide_time, "Time", Fader),
-                        c(Ix::bend_range, "Bend", Knob), c(Ix::volume, "Volume", Knob),
-                    ]),
-                ],
-            ],
+            size: (1200, 600),
+            style: MOULDED,
+            rows: vec![vec![
+                row(24.0, 88.0, s("", orange, vec![c(Ix::tune, "Tune", Tuning)]).spots(&[(44.0, 30.0, 30.0)])),
+                row(112.0, 128.0, s("MODULATOR", green, vec![
+                    c(Ix::lfo_rate, "LFO\nRate", Fader), c(Ix::lfo_shape, "Wave form", Rotary(&["~tri", "~square", "Random", "Noise"])),
+                ]).spots(&[(28.0, 24.0, F), (84.0, 40.0, 44.0)])),
+                row(240.0, 218.0, s("VCO", orange, vec![
+                    c(Ix::pitch_mod, "Mod", Fader), c(Ix::range, "Range", Rotary(RANGES)), c(Ix::width, "", Fader),
+                    c(Ix::pwm, "", Switch(&["LFO\n~tri", "Man", "Env\n~env"])),
+                ]).spots(&[(28.0, 24.0, F), (84.0, 38.0, 38.0), (142.0, F, F), (181.0, F, 36.0)]).group(2, 3, "Pulse width")),
+                row(458.0, 216.0, s("SOURCE MIXER", green, vec![
+                    c(Ix::pulse, "~square", Fader), c(Ix::saw, "~saw", Fader), c(Ix::sub, "", Fader),
+                    c(Ix::sub_mode, "", Switch(&["-1 oct\n~square", "-2 oct\n~square", "-2 oct\n~pulse"])), c(Ix::noise, "Noise", Fader),
+                ]).spots(&[(27.0, F, F), (57.0, F, F), (87.0, F, F), (123.0, F, 42.0), (190.0, 24.0, 24.0)]).group(2, 3, "Sub osc")),
+                row(674.0, 198.0, s("VCF", orange, vec![
+                    c(Ix::cutoff, "Freq", Fader), c(Ix::resonance, "Res", Fader), c(Ix::env_amt, "Env", Fader),
+                    c(Ix::filter_mod, "Mod", Fader), c(Ix::key_follow, "Kybd", Fader),
+                ]).spots(&[(27.0, F, F), (57.0, F, F), (109.0, F, F), (139.0, F, F), (169.0, F, F)])),
+                row(872.0, 108.0, s("VCA", orange, vec![
+                    c(Ix::vca_mode, "", Switch(&["Env\n~env", "Gate\n~gate"])), c(Ix::velocity, "Velo", Fader),
+                ]).spots(&[(42.0, 40.0, F), (82.0, F, F)])),
+                row(980.0, 196.0, s("ENV", orange, vec![
+                    c(Ix::trigger, "", Switch(&["Gate\n+ Trig", "Gate", "LFO"])),
+                    c(Ix::attack, "A", Fader), c(Ix::decay, "D", Fader), c(Ix::sustain, "S", Fader), c(Ix::release, "R", Fader),
+                ]).spots(&[(46.0, 44.0, F), (84.0, F, 14.0), (113.0, 14.0, 14.0), (142.0, 14.0, 14.0), (171.0, 14.0, F)])),
+                own(14.0, 304.0, 72.0, 84.0, orange, c(Ix::volume, "Volume", Knob)),
+                own(102.0, 304.0, 80.0, 84.0, orange, c(Ix::glide_time, "Portamento", Knob)),
+                own(112.0, 404.0, 60.0, 44.0, orange, c(Ix::glide_mode, "Portamento", Slide(&[("AUTO", 1), ("OFF", 0), ("ON", 2)]))),
+                own(30.0, 388.0, 40.0, 128.0, orange, c(Ix::bend_range, "Bender\nVCO", Fader)),
+            ]],
         }
     }
 

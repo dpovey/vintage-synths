@@ -1,6 +1,6 @@
 [package]
 name = "mono82"
-description = "Mono-82: a one-oscillator mono synth in the style of early-80s Roland monosynths."
+description = "Mono-82: a one-oscillator mono synth based on the SH-101."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

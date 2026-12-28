@@ -1,8 +1,9 @@
 //! Hardware-look panels. A synth describes its panel (rows of sections of controls); this crate lays it out, draws
 //! it and handles the mouse. Everything is painted with gradients, so it is sharp at any size and needs no images.
 //!
-//! Mouse: drag a fader, knob or switch; click a button or a switch position; scroll to nudge; double-click to reset; Shift for
-//! fine. Right-click a control, then move a hardware knob, to bind it; Shift-right-click removes the binding.
+//! Mouse: drag a fader, knob or switch; click a button, a switch position or a rotary
+//! switch's label; scroll to nudge; double-click to reset; Shift for
+//! fine. The bender springs back when let go. Right-click a control, then move a hardware knob, to bind it; Shift-right-click removes the binding.
 
 mod draw;
 
@@ -30,6 +31,12 @@ pub enum Kind {
     Wave(Wave),
     /// A larger silver knob; `true` if its middle is zero.
     Silver(bool),
+    /// A knob whose middle is in tune. `MOULDED` only, like the next two.
+    Tuning,
+    /// A knob with these positions, clockwise in the parameter's order.
+    Rotary(&'static [&'static str]),
+    /// A slide switch lying on its side: what is printed at each position, left to right, and its step.
+    Slide(&'static [(&'static str, u8)]),
 }
 #[derive(Clone, Copy, PartialEq)]
 pub enum Wave {
@@ -54,18 +61,19 @@ pub struct Style {
 /// The case and the way it is drawn. A new look gets its own `frame` below and its own painting, called from `draw::panel`.
 #[derive(Clone, Copy, PartialEq)]
 enum Look {
-    /// Sections with coloured title bars between wooden cheeks.
-    Steel,
     /// Printed outlines with the title set into them, in a wooden case with a five-octave keyboard and wheels.
     Wood,
+    /// A moulded plastic case cut into sections by grooves, long keys, and a bender lever.
+    Moulded,
 }
-/// Pale enamelled steel with coloured section bars.
-pub const STEEL: Style = Style {
-    top: Color32::from_rgb(0xd3, 0xcf, 0xc4), bottom: Color32::from_rgb(0xb4, 0xaf, 0xa3), ink: Color32::from_rgb(0x2b, 0x2a, 0x28), look: Look::Steel,
-};
 /// Black panel with white print.
 pub const BLACK: Style = Style {
     top: Color32::from_rgb(0x2b, 0x2b, 0x2d), bottom: Color32::from_rgb(0x1b, 0x1b, 0x1d), ink: Color32::from_rgb(0xe6, 0xe2, 0xd6), look: Look::Wood,
+};
+/// Grey plastic with white print. A label or a switch position may have several lines (`\n`), and a line can be a symbol:
+/// `~tri`, `~square`, `~pulse`, `~saw`, `~env` or `~gate`. A section's accent is the colour of the line on its sliders.
+pub const MOULDED: Style = Style {
+    top: Color32::from_rgb(0x8b, 0x8d, 0x8a), bottom: Color32::from_rgb(0x79, 0x7b, 0x78), ink: Color32::from_rgb(0xfa, 0xfa, 0xf6), look: Look::Moulded,
 };
 
 pub struct Control {
@@ -81,12 +89,13 @@ pub struct Section {
     pub controls: Vec<Control>,
     place: Option<Rect>,
     lines: usize,
+    spots: Vec<(f32, f32, f32)>,
     groups: Vec<(usize, usize, &'static str)>,
 }
 
 impl Section {
     pub fn new(title: &'static str, accent: Color32, controls: Vec<Control>) -> Self {
-        Self { title, accent, controls, place: None, lines: 1, groups: Vec::new() }
+        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new() }
     }
     /// Puts the section at a fixed place in the design instead of in its row's flow. Without a title it has no outline.
     pub fn at(mut self, x: f32, y: f32, w: f32, h: f32) -> Self {
@@ -98,7 +107,15 @@ impl Section {
         self.lines = n;
         self
     }
-    /// Names the buttons from the `a`th to the `b`th together, below them; their own labels then go above.
+    /// Puts each control at (centre, reach to the left, reach to the right), from the left edge of a section with a fixed
+    /// place, over its whole height. A slider switch has its names on the side with the longer reach.
+    pub fn spots(mut self, spots: &[(f32, f32, f32)]) -> Self {
+        assert_eq!(spots.len(), self.controls.len());
+        self.spots = spots.to_vec();
+        self
+    }
+    /// Names the buttons from the `a`th to the `b`th together, below them; their own labels then go above. `MOULDED`
+    /// prints the name above and a bracket below.
     pub fn group(mut self, a: usize, b: usize, name: &'static str) -> Self {
         self.groups.push((a, b, name));
         self
@@ -152,6 +169,8 @@ struct Frame {
     black_h: f32,
     /// Pitch and modulation.
     wheels: Vec<Rect>,
+    /// Or one lever for both: sideways for pitch, away from you for modulation.
+    bender: Option<Rect>,
     /// Shows the preset; an arrow sits on either side.
     display: Rect,
     /// The open preset list. It must leave the display and the keys free.
@@ -160,18 +179,22 @@ struct Frame {
 
 impl Look {
     fn frame(self, w: f32, h: f32) -> Frame {
-        let wood = match self { Look::Steel => false, Look::Wood => true };
-        let bottom = h - KEYS_H - if wood { STRIP } else { 0.0 };
+        match self {
+            Look::Wood => Self::wood(w, h),
+            Look::Moulded => draw::moulded::frame(w, h),
+        }
+    }
+    fn wood(w: f32, h: f32) -> Frame {
+        let bottom = h - KEYS_H - STRIP;
         let y = h - KEYS_H + 8.0;
-        let x = CHEEK + 2.0 + if wood { WHEELS } else { 0.0 };
+        let x = CHEEK + 2.0 + WHEELS;
         Frame {
             rows: Rect::from_min_max(pos2(CHEEK + 8.0, HEADER + 6.0), pos2(w - CHEEK - 8.0, bottom + 6.0)),
             keys: Rect::from_min_max(pos2(x, y), pos2(w - CHEEK - 2.0, h - 2.0)),
-            range: if wood { (36, 96) } else { (36, 84) },
+            range: (36, 96),
             black_h: 64.0,
-            wheels: if !wood { Vec::new() } else {
-                [0.0, 1.0].map(|i| Rect::from_min_size(pos2(CHEEK + 23.0 + 38.0 * i, y + 10.0), vec2(20.0, 72.0))).to_vec()
-            },
+            wheels: [0.0, 1.0].map(|i| Rect::from_min_size(pos2(CHEEK + 23.0 + 38.0 * i, y + 10.0), vec2(20.0, 72.0))).to_vec(),
+            bender: None,
             display: Rect::from_min_size(pos2(w - 340.0, 13.0), vec2(230.0, 28.0)),
             list: Rect::from_min_max(pos2(CHEEK + 8.0, HEADER + 6.0), pos2(w - CHEEK - 8.0, bottom - 2.0)),
         }
@@ -181,9 +204,9 @@ impl Look {
 fn width(k: Kind) -> f32 {
     match k {
         Kind::Fader => 42.0,
-        Kind::Knob | Kind::Silver(_) => 58.0,
+        Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Button | Kind::Wave(_) => 38.0,
-        Kind::Switch(_) => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) => 66.0,
     }
 }
 
@@ -193,6 +216,7 @@ enum Hit {
     Key(u8),
     /// 0 pitch, 1 modulation.
     Wheel(usize),
+    Bender,
     Preset(i32),
     /// The display, which opens and closes the list.
     List,
@@ -204,6 +228,9 @@ struct Placed {
     kind: Kind,
     label: &'static str,
     rect: Rect,
+    /// Where across it the control itself is.
+    x: f32,
+    accent: Color32,
     /// The label goes above, because a group's name is below.
     grouped: bool,
 }
@@ -216,6 +243,7 @@ struct Layout {
     groups: Vec<(Rect, &'static str)>,
     keys: Vec<(u8, Rect, bool)>,
     wheels: Vec<Rect>,
+    bender: Option<Rect>,
     display: Rect,
     list: Rect,
 }
@@ -237,13 +265,20 @@ impl Layout {
                     sections.push((place, s.title, s.accent));
                     let lh = (place.height() - 24.0) / s.lines as f32;
                     let mut rects = Vec::new();
-                    for (k, line) in s.controls.chunks(s.controls.len().div_ceil(s.lines)).enumerate() {
+                    for (c, (x, left, right)) in s.controls.iter().zip(&s.spots) {
+                        let x = place.min.x + x;
+                        let rect = Rect::from_min_max(pos2(x - left, place.min.y), pos2(x + right, place.max.y));
+                        controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, x, accent: s.accent, grouped: false });
+                        rects.push(Rect::from_center_size(pos2(x, rect.center().y), vec2(0.0, rect.height())));
+                    }
+                    let flowed: &[Control] = if s.spots.is_empty() { &s.controls } else { &[] };
+                    for (k, line) in flowed.chunks(s.controls.len().div_ceil(s.lines)).enumerate() {
                         let stretch = (place.width() - 8.0) / line.iter().map(|c| width(c.kind)).sum::<f32>();
                         let mut x = place.min.x + 4.0;
                         for c in line {
                             let rect = Rect::from_min_size(pos2(x, place.min.y + 20.0 + k as f32 * lh), vec2(width(c.kind) * stretch, lh));
                             let grouped = s.groups.iter().any(|g| (g.0..=g.1).contains(&rects.len()));
-                            controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, grouped });
+                            controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, x: rect.center().x, accent: s.accent, grouped });
                             rects.push(rect);
                             x += rect.width();
                         }
@@ -256,7 +291,7 @@ impl Layout {
                 for c in &s.controls {
                     let cw = width(c.kind) * stretch;
                     let rect = Rect::from_min_size(pos2(x, y + 24.0), vec2(cw, row_h - 38.0));
-                    controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, grouped: false });
+                    controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, x: rect.center().x, accent: s.accent, grouped: false });
                     x += cw;
                 }
                 x += 8.0;
@@ -277,7 +312,7 @@ impl Layout {
                 i += 1.0;
             }
         }
-        Self { size: vec2(w, h), sections, controls, groups, keys, wheels: frame.wheels, display: frame.display, list: frame.list }
+        Self { size: vec2(w, h), sections, controls, groups, keys, wheels: frame.wheels, bender: frame.bender, display: frame.display, list: frame.list }
     }
 
     fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -299,6 +334,7 @@ impl Layout {
             if (d.max.x..d.max.x + 28.0).contains(&p.x) { return Some(Hit::Preset(1)); }
         }
         if let Some(i) = self.wheels.iter().position(|r| r.expand(5.0).contains(p)) { return Some(Hit::Wheel(i)) }
+        if self.bender.is_some_and(|r| r.contains(p)) { return Some(Hit::Bender) }
         self.key_at(p).map(Hit::Key)
     }
 }
@@ -307,6 +343,8 @@ struct Drag {
     hit: Hit,
     from: Pos2,
     value: f32,
+    /// The bend last sent. Only a new one is, so that a hardware wheel still works while the lever is held.
+    bend: f32,
     moved: bool,
     fine: bool,
 }
@@ -407,7 +445,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let sh = &ed.surface;
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, _ => 999 };
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, _ => 999 };
             let keys = sh.sounding();
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
@@ -481,7 +519,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         v.over_item = list_items(l.list, &ed.presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
         if matches!(hit, Some(Hit::Control(_))) { hit = None }
         if pressed && hit != Some(Hit::List) {
-            v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_)));
+            v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_) | Hit::Bender));
             if let Some(i) = v.over_item { choose(s, ed, ps, i) }
         }
     }
@@ -509,6 +547,11 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         if let Some(Hit::Control(i)) = hit {
             let p = &ps[i];
             let next = match p.steps() {
+                Some(n) if let Some(Placed { kind: Kind::Slide(names), .. }) = kind(i) => {
+                    // along the switch, whatever order the parameter has
+                    let now = names.iter().position(|x| x.1 as usize == (p.value() * n as f32).round() as usize).unwrap_or(0);
+                    names[(now as f32 + wheel.signum()).clamp(0.0, n as f32) as usize].1 as f32 / n as f32
+                }
                 Some(n) => {
                     // a slide switch counts downwards
                     let up = if matches!(kind(i), Some(Placed { kind: Kind::Switch(_), .. })) { -1.0 } else { 1.0 };
@@ -529,8 +572,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 let p = &ps[i];
                 p.begin(s);
                 value = p.value();
-                if let Some(Placed { kind: Kind::Switch(names), rect, .. }) = kind(i) {
-                    value = draw::switch_pos(*rect, names.len(), at.y);
+                if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, at, false)) {
+                    value = v;
                     p.set(s, value);
                 } else if kind(i).is_some_and(|c| c.kind.is_button()) {
                     value = 1.0 - p.value().round();
@@ -545,6 +588,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 if double { sh.move_wheel(i, 0.0) }
                 value = sh.wheel(i);
             }
+            Hit::Bender => value = sh.wheel(0),
             Hit::List => v.list = !v.list,
             Hit::Preset(step) => {
                 let list = &ed.presets;
@@ -558,7 +602,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             }
             Hit::Corner => {}
         }
-        v.drag = Some(Drag { hit: h, from: at, value, moved: false, fine });
+        v.drag = Some(Drag { hit: h, from: at, value, bend: value, moved: false, fine });
         return;
     }
     let Some(d) = v.drag.as_mut() else { return };
@@ -573,13 +617,15 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 d.moved |= (at - d.from).length() > 2.0;
                 if !d.moved { return }
                 let new = match c.kind {
-                    Kind::Switch(names) => draw::switch_pos(c.rect, names.len(), at.y),
+                    Kind::Switch(_) | Kind::Slide(_) => match draw::pointed(ed.panel.style.look, c, at, true) { Some(v) => v, None => return },
                     Kind::Button | Kind::Wave(_) => return,
                     k => {
-                        let travel = if k == Kind::Fader { draw::fader_travel(c.rect) } else { 180.0 };
+                        let travel = if k == Kind::Fader { draw::fader_travel(ed.panel.style.look, c.rect) } else { 180.0 };
                         d.value + (d.from.y - at.y) / travel * if fine { 0.1 } else { 1.0 }
                     }
                 };
+                // the host must not see a value between two steps
+                let new = p.steps().map_or(new, |n| (new * n as f32).round() / n as f32);
                 if new.clamp(0.0, 1.0) != p.value() { p.set(s, new) }
             }
             Hit::Wheel(i) => {
@@ -587,6 +633,17 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 // the pitch wheel's travel is twice as long in value
                 let v = d.value + (d.from.y - at.y) / 50.0 * if i == 0 { 2.0 } else { 1.0 } * if fine { 0.1 } else { 1.0 };
                 sh.move_wheel(i, v.clamp(if i == 0 { -1.0 } else { 0.0 }, 1.0));
+            }
+            Hit::Bender => {
+                let to = (d.value + (at.x - d.from.x) / draw::moulded::BEND).clamp(-1.0, 1.0);
+                if to != d.bend {
+                    d.bend = to;
+                    sh.move_wheel(0, to);
+                }
+                // a little slack, so that bending alone adds no modulation
+                let push = (d.from.y - at.y - 6.0) / 30.0;
+                d.moved |= push > 0.0;
+                if d.moved { sh.push_modulation(push.max(0.0)) }
             }
             Hit::Key(_) => {
                 if let Some(n) = l.key_at(at) { sh.panel_note.store(n, Relaxed) }
@@ -605,6 +662,10 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         Hit::Key(_) => sh.panel_note.store(0xff, Relaxed),
         Hit::Wheel(0) => sh.move_wheel(0, 0.0), // sprung
         Hit::Wheel(_) => {}
+        Hit::Bender => {
+            if d.bend != d.value { sh.move_wheel(0, 0.0) }
+            sh.release_modulation();
+        }
         Hit::Corner => if let Some(k) = v.resize_to.take() {
             ed.size.set_requested_size(((l.size.x * k) as u32, (l.size.y * k) as u32));
         },
