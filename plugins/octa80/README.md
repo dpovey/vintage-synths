@@ -2,7 +2,7 @@
 
 A synth with eight voices and two filters in each, based on the Oberheim OB-Xa.
 
-![Octa-80's dark blue panel, between wooden ends](../../demo/octa80.png)
+![Octa-80's black panel with blue lines, between wooden ends, and a bar over the keys that shows the split](../../demo/octa80.png)
 
 [Hear every patch](../../demo/octa80-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
