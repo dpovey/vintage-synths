@@ -49,17 +49,23 @@ pub struct Style {
     top: Color32,
     bottom: Color32,
     ink: Color32,
-    /// Sections have a coloured title bar; otherwise a printed outline with the title set into it, and the panel sits in a
-    /// wooden case with a five-octave keyboard and wheels.
-    bars: bool,
+    look: Look,
+}
+/// The case and the way it is drawn. A new look gets its own `frame` below and its own painting, called from `draw::panel`.
+#[derive(Clone, Copy, PartialEq)]
+enum Look {
+    /// Sections with coloured title bars between wooden cheeks.
+    Steel,
+    /// Printed outlines with the title set into them, in a wooden case with a five-octave keyboard and wheels.
+    Wood,
 }
 /// Pale enamelled steel with coloured section bars.
 pub const STEEL: Style = Style {
-    top: Color32::from_rgb(0xd3, 0xcf, 0xc4), bottom: Color32::from_rgb(0xb4, 0xaf, 0xa3), ink: Color32::from_rgb(0x2b, 0x2a, 0x28), bars: true,
+    top: Color32::from_rgb(0xd3, 0xcf, 0xc4), bottom: Color32::from_rgb(0xb4, 0xaf, 0xa3), ink: Color32::from_rgb(0x2b, 0x2a, 0x28), look: Look::Steel,
 };
 /// Black panel with white print.
 pub const BLACK: Style = Style {
-    top: Color32::from_rgb(0x2b, 0x2b, 0x2d), bottom: Color32::from_rgb(0x1b, 0x1b, 0x1d), ink: Color32::from_rgb(0xe6, 0xe2, 0xd6), bars: false,
+    top: Color32::from_rgb(0x2b, 0x2b, 0x2d), bottom: Color32::from_rgb(0x1b, 0x1b, 0x1d), ink: Color32::from_rgb(0xe6, 0xe2, 0xd6), look: Look::Wood,
 };
 
 pub struct Control {
@@ -132,19 +138,43 @@ const MAX_SCALE: f32 = 2.0;
 const HEADER: f32 = 54.0;
 const CHEEK: f32 = 22.0;
 const KEYS_H: f32 = 116.0;
-const FIRST_KEY: u8 = 36;
+/// The wooden look: the board between the panel and the keys, and the room for the wheels left of the keys.
+const STRIP: f32 = 44.0;
+const WHEELS: f32 = 104.0;
 
-impl Style {
-    /// The wood between the panel and the keys.
-    fn strip(&self) -> f32 {
-        if self.bars { 0.0 } else { 44.0 }
-    }
-    /// Room for the wheels, left of the keys.
-    fn wheels(&self) -> f32 {
-        if self.bars { 0.0 } else { 104.0 }
-    }
-    fn last_key(&self) -> u8 {
-        if self.bars { 84 } else { 96 }
+/// Where a look puts what is not a control, in design points.
+struct Frame {
+    /// Where rows of sections without a fixed place flow.
+    rows: Rect,
+    /// The keyboard, and its first and last keys.
+    keys: Rect,
+    range: (u8, u8),
+    black_h: f32,
+    /// Pitch and modulation.
+    wheels: Vec<Rect>,
+    /// Shows the preset; an arrow sits on either side.
+    display: Rect,
+    /// The open preset list. It must leave the display and the keys free.
+    list: Rect,
+}
+
+impl Look {
+    fn frame(self, w: f32, h: f32) -> Frame {
+        let wood = match self { Look::Steel => false, Look::Wood => true };
+        let bottom = h - KEYS_H - if wood { STRIP } else { 0.0 };
+        let y = h - KEYS_H + 8.0;
+        let x = CHEEK + 2.0 + if wood { WHEELS } else { 0.0 };
+        Frame {
+            rows: Rect::from_min_max(pos2(CHEEK + 8.0, HEADER + 6.0), pos2(w - CHEEK - 8.0, bottom + 6.0)),
+            keys: Rect::from_min_max(pos2(x, y), pos2(w - CHEEK - 2.0, h - 2.0)),
+            range: if wood { (36, 96) } else { (36, 84) },
+            black_h: 64.0,
+            wheels: if !wood { Vec::new() } else {
+                [0.0, 1.0].map(|i| Rect::from_min_size(pos2(CHEEK + 23.0 + 38.0 * i, y + 10.0), vec2(20.0, 72.0))).to_vec()
+            },
+            display: Rect::from_min_size(pos2(w - 340.0, 13.0), vec2(230.0, 28.0)),
+            list: Rect::from_min_max(pos2(CHEEK + 8.0, HEADER + 6.0), pos2(w - CHEEK - 8.0, bottom - 2.0)),
+        }
     }
 }
 
@@ -186,19 +216,22 @@ struct Layout {
     groups: Vec<(Rect, &'static str)>,
     keys: Vec<(u8, Rect, bool)>,
     wheels: Vec<Rect>,
+    display: Rect,
+    list: Rect,
 }
 
 impl Layout {
     fn new(panel: &Panel) -> Self {
         let (w, h) = (panel.size.0 as f32, panel.size.1 as f32);
         let (mut sections, mut controls, mut groups) = (Vec::new(), Vec::new(), Vec::new());
-        let row_h = (h - HEADER - KEYS_H - panel.style.strip()) / panel.rows.len() as f32;
+        let frame = panel.style.look.frame(w, h);
+        let row_h = frame.rows.height() / panel.rows.len() as f32;
         for (r, row) in panel.rows.iter().enumerate() {
-            let inner = w - 2.0 * CHEEK - 16.0 - 8.0 * (row.iter().filter(|s| s.place.is_none()).count() as f32 - 1.0);
+            let inner = frame.rows.width() - 8.0 * (row.iter().filter(|s| s.place.is_none()).count() as f32 - 1.0);
             let natural: f32 = row.iter().filter(|s| s.place.is_none()).flat_map(|s| &s.controls).map(|c| width(c.kind)).sum();
             let stretch = inner / natural;
-            let mut x = CHEEK + 8.0;
-            let y = HEADER + 6.0 + r as f32 * row_h;
+            let mut x = frame.rows.min.x;
+            let y = frame.rows.min.y + r as f32 * row_h;
             for s in row {
                 if let Some(place) = s.place {
                     sections.push((place, s.title, s.accent));
@@ -230,24 +263,21 @@ impl Layout {
             }
         }
         let black = |n: u8| matches!(n % 12, 1 | 3 | 6 | 8 | 10);
-        let last = panel.style.last_key();
-        let whites = (FIRST_KEY..=last).filter(|n| !black(*n)).count() as f32;
-        let (x0, y0) = (CHEEK + 2.0 + panel.style.wheels(), h - KEYS_H + 8.0);
-        let kw = (w - CHEEK - 2.0 - x0) / whites;
+        let (first, last) = frame.range;
+        let whites = (first..=last).filter(|n| !black(*n)).count() as f32;
+        let (x0, y0) = (frame.keys.min.x, frame.keys.min.y);
+        let kw = frame.keys.width() / whites;
         let mut keys = Vec::new();
         let mut i = 0.0;
-        for n in FIRST_KEY..=last {
+        for n in first..=last {
             if black(n) {
-                keys.push((n, Rect::from_min_size(pos2(x0 + i * kw - kw * 0.29, y0), vec2(kw * 0.58, 64.0)), true));
+                keys.push((n, Rect::from_min_size(pos2(x0 + i * kw - kw * 0.29, y0), vec2(kw * 0.58, frame.black_h)), true));
             } else {
-                keys.push((n, Rect::from_min_size(pos2(x0 + i * kw, y0), vec2(kw, KEYS_H - 10.0)), false));
+                keys.push((n, Rect::from_min_size(pos2(x0 + i * kw, y0), vec2(kw, frame.keys.height())), false));
                 i += 1.0;
             }
         }
-        let wheels = if panel.style.bars { Vec::new() } else {
-            [0.0, 1.0].map(|i| Rect::from_min_size(pos2(CHEEK + 23.0 + 38.0 * i, y0 + 10.0), vec2(20.0, 72.0))).to_vec()
-        };
-        Self { size: vec2(w, h), sections, controls, groups, keys, wheels }
+        Self { size: vec2(w, h), sections, controls, groups, keys, wheels: frame.wheels, display: frame.display, list: frame.list }
     }
 
     fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -262,7 +292,7 @@ impl Layout {
         if let Some(c) = self.controls.iter().find(|c| c.rect.contains(p)) {
             return Some(Hit::Control(c.index));
         }
-        let d = draw::preset_window(self.size.x);
+        let d = self.display;
         if p.y > d.min.y && p.y < d.max.y {
             if (d.min.x - 28.0..d.min.x).contains(&p.x) { return Some(Hit::Preset(-1)); }
             if (d.min.x..d.max.x).contains(&p.x) { return Some(Hit::List); }
@@ -318,9 +348,9 @@ impl P1 {
 }
 
 /// The list of presets: headings (no number) and entries, in columns over the controls. A bank starts a column.
-fn list_items(size: Vec2, strip: f32, presets: &[Preset]) -> Vec<(Rect, Option<usize>, &str)> {
+fn list_items(list: Rect, presets: &[Preset]) -> Vec<(Rect, Option<usize>, &str)> {
     const ROW: f32 = 21.0;
-    let area = Rect::from_min_max(pos2(CHEEK + 18.0, HEADER + 14.0), pos2(size.x - CHEEK - 18.0, size.y - KEYS_H - strip - 34.0));
+    let area = Rect::from_min_max(list.min + vec2(10.0, 8.0), list.max - vec2(10.0, 32.0));
     let rows = (area.height() / ROW) as usize;
     let mut lines = Vec::new();
     let mut k = 0;
@@ -399,7 +429,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             view.drawn = now;
             ctx.request_repaint();
             draw::panel(ctx, scale, &ed.panel, &layout, &ps, sh, view, &preset);
-            if view.list { draw::list(ctx, scale, &ed.panel, &list_items(layout.size, ed.panel.style.strip(), &ed.presets), view.over_item, &preset, view.over_item.map_or("", |i| &ed.presets[i].about)) }
+            if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &ed.presets), view.over_item, &preset, view.over_item.map_or("", |i| &ed.presets[i].about)) }
         },
     )
 }
@@ -448,7 +478,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     v.over_item = None;
     if v.list && v.drag.is_none() {
         // the list covers the controls; a click anywhere closes it
-        v.over_item = list_items(l.size, ed.panel.style.strip(), &ed.presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
+        v.over_item = list_items(l.list, &ed.presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
         if matches!(hit, Some(Hit::Control(_))) { hit = None }
         if pressed && hit != Some(Hit::List) {
             v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_)));

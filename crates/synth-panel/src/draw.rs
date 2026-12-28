@@ -18,9 +18,6 @@ pub fn fonts() -> egui::FontDefinitions {
     f
 }
 
-pub fn preset_window(panel_width: f32) -> Rect {
-    Rect::from_min_size(pos2(panel_width - 340.0, 13.0), vec2(230.0, 28.0))
-}
 fn slot(r: Rect) -> Rect {
     Rect::from_min_max(pos2(r.center().x - 3.0, r.min.y + 14.0), pos2(r.center().x + 3.0, r.max.y - 24.0))
 }
@@ -54,7 +51,7 @@ fn shine(a: u8) -> Color32 { Color32::from_white_alpha(a) }
 impl Pen {
     fn ink(&self) -> Color32 { self.style.ink }
     /// The highlight on an edge cut into the panel; faint on black.
-    fn bevel(&self) -> Color32 { shine(if self.style.bars { 110 } else { 28 }) }
+    fn bevel(&self) -> Color32 { shine(if self.style.look == Look::Steel { 110 } else { 28 }) }
     fn at(&self, p: Pos2) -> Pos2 { (p.to_vec2() * self.s).to_pos2() }
     fn r(&self, r: Rect) -> Rect { Rect::from_min_max(self.at(r.min), self.at(r.max)) }
     fn fill(&self, r: Rect, round: f32, c: Color32) { self.p.rect_filled(self.r(r), round * self.s, c); }
@@ -365,6 +362,7 @@ fn key(p: &Pen, r: Rect, black: bool, down: bool) {
 pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str) {
     let p = Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style };
     let (w, h) = (l.size.x, l.size.y);
+    let steel = match def.style.look { Look::Steel => true, Look::Wood => false };
     p.p.rect_filled(ctx.screen_rect(), 0.0, Color32::from_gray(0x12));
 
     // body: enamelled steel between two wooden cheeks
@@ -373,17 +371,17 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
     let mut rnd = synth_noise(99);
     for i in 0..140 {
         let y = h * i as f32 / 140.0 + rnd() * 3.0;
-        let c = if rnd() > 0.5 { shine((rnd() * if def.style.bars { 3.0 } else { 1.6 }) as u8) } else { shade((rnd() * 7.0) as u8) };
+        let c = if rnd() > 0.5 { shine((rnd() * if steel { 3.0 } else { 1.6 }) as u8) } else { shade((rnd() * 7.0) as u8) };
         p.line(pos2(CHEEK, y), pos2(w - CHEEK, y), 0.7, c);
     }
 
     // header
     let head = Rect::from_min_max(pos2(CHEEK, 0.0), pos2(w - CHEEK, HEADER));
     p.grad(head, &[(0.0, Color32::from_gray(0x3a)), (0.06, Color32::from_gray(0x2a)), (1.0, Color32::from_gray(0x1a))]);
-    if def.style.bars { p.line(head.left_bottom(), head.right_bottom(), 1.2, shade(200));
+    if steel { p.line(head.left_bottom(), head.right_bottom(), 1.2, shade(200));
     p.line(head.left_bottom() + vec2(0.0, 1.2), head.right_bottom() + vec2(0.0, 1.2), 1.0, shine(120)) }
-    if def.style.bars { p.text(pos2(CHEEK + 32.0, 26.0), Align2::LEFT_CENTER, def.name, 27.0, Color32::from_rgb(0xee, 0xe9, 0xdc)) }
-    p.text(pos2(CHEEK + if def.style.bars { 152.0 } else { 32.0 }, 29.0), Align2::LEFT_CENTER, def.tagline, 11.0, Color32::from_gray(0x9a));
+    if steel { p.text(pos2(CHEEK + 32.0, 26.0), Align2::LEFT_CENTER, def.name, 27.0, Color32::from_rgb(0xee, 0xe9, 0xdc)) }
+    p.text(pos2(CHEEK + if steel { 152.0 } else { 32.0 }, 29.0), Align2::LEFT_CENTER, def.tagline, 11.0, Color32::from_gray(0x9a));
     let sounding = sh.sounding();
     p.led(pos2(CHEEK + 380.0, 28.0), sounding != 0, LED);
     p.text(pos2(CHEEK + 391.0, 28.0), Align2::LEFT_CENTER, "GATE", 9.5, Color32::from_gray(0x9a));
@@ -391,7 +389,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
     p.text(pos2(CHEEK + 451.0, 28.0), Align2::LEFT_CENTER, "LEARN", 9.5, Color32::from_gray(0x9a));
 
     // the display shows the preset, or the control being pointed at
-    let d = preset_window(w);
+    let d = l.display;
     p.fill(d.expand(2.0), 4.0, Color32::from_gray(0x08));
     p.grad(d, &[(0.0, Color32::from_rgb(0x1a, 0x09, 0x04)), (1.0, Color32::from_rgb(0x2c, 0x10, 0x06))]);
     let shown = if let Some(i) = sh.learning() {
@@ -416,7 +414,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
     }
 
     for (r, title, accent) in &l.sections {
-        if !def.style.bars {
+        if !steel {
             // printed: an outline, broken by the title
             if title.is_empty() { continue }
             let r = Rect::from_min_max(r.min + vec2(0.0, 6.0), r.max);
@@ -443,13 +441,13 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
         match c.kind {
             Kind::Fader => fader(&p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(&p, c.rect, q.value(), ghost, hot, Some(zero)),
-            Kind::Knob if !def.style.bars => dial(&p, c.rect, q.value(), ghost, hot, None),
+            Kind::Knob if !steel => dial(&p, c.rect, q.value(), ghost, hot, None),
             Kind::Knob => knob(&p, c.rect, q.value(), ghost, hot),
-            Kind::Button | Kind::Wave(_) if !def.style.bars => lit_button(&p, c.rect, q.value() > 0.5, ghost, hot),
+            Kind::Button | Kind::Wave(_) if !steel => lit_button(&p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Button | Kind::Wave(_) => button(&p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Switch(names) => switch(&p, c.rect, names, q.value(), hot),
         }
-        if !def.style.bars {
+        if !steel {
             let label = c.label.to_uppercase();
             let size = 7.0f32.min(7.0 * (c.rect.width() - 8.0) / p.print_width(&label, 7.0).max(1.0));
             let above = pos2(c.rect.center().x, c.rect.center().y - 28.0);
@@ -481,12 +479,12 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
         }
     }
     p.grad(Rect::from_min_size(pos2(CHEEK, h - KEYS_H + 8.0), vec2(w - 2.0 * CHEEK, 9.0)), &[(0.0, shade(150)), (1.0, shade(0))]);
-    if def.style.bars { p.fill(Rect::from_min_size(pos2(CHEEK, h - KEYS_H + 4.0), vec2(w - 2.0 * CHEEK, 4.0)), 0.0, Color32::from_rgb(0x8c, 0x1f, 0x1c)) }
+    if steel { p.fill(Rect::from_min_size(pos2(CHEEK, h - KEYS_H + 4.0), vec2(w - 2.0 * CHEEK, 4.0)), 0.0, Color32::from_rgb(0x8c, 0x1f, 0x1c)) }
 
-    if !def.style.bars {
+    if !steel {
         // the case: a rail above the panel, the board below it with the name plate, and the wheels
         let rail = Rect::from_min_max(pos2(0.0, HEADER - 11.0), pos2(w, HEADER));
-        let strip = Rect::from_min_size(pos2(0.0, h - KEYS_H - def.style.strip() + 4.0), vec2(w, def.style.strip()));
+        let strip = Rect::from_min_size(pos2(0.0, h - KEYS_H - STRIP + 4.0), vec2(w, STRIP));
         for (r, drop) in [(rail, 7.0), (strip, 9.0)] {
             board(&p, r);
             p.grad(Rect::from_min_size(r.left_bottom(), vec2(w, drop)), &[(0.0, shade(170)), (1.0, shade(0))]);
@@ -496,7 +494,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
         p.fill(plate, 4.0, Color32::from_rgb(0x9a, 0x92, 0x82));
         p.grad(plate.shrink2(vec2(1.0, 1.5)), &[(0.0, Color32::from_rgb(0xf0, 0xea, 0xdc)), (0.5, Color32::from_rgb(0xd8, 0xd1, 0xc0)), (1.0, Color32::from_rgb(0xc2, 0xba, 0xa8))]);
         p.print(plate.center(), def.name, 16.0, Color32::from_rgb(0x1c, 0x1a, 0x18));
-        let block = Rect::from_min_max(pos2(CHEEK, h - KEYS_H + 8.0), pos2(CHEEK + def.style.wheels() - 2.0, h));
+        let block = Rect::from_min_max(pos2(CHEEK, h - KEYS_H + 8.0), pos2(CHEEK + WHEELS - 2.0, h));
         p.grad(block, &[(0.0, def.style.top), (1.0, def.style.bottom)]);
         p.edge(block.shrink(5.0), 5.0, 1.2, p.ink().gamma_multiply(0.8));
         for (i, (r, name)) in l.wheels.iter().zip(["PITCH", "MOD"]).enumerate() {
@@ -520,10 +518,10 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
 }
 
 /// The open preset list, over the controls.
-pub(super) fn list(ctx: &egui::Context, s: f32, def: &Panel, items: &[(Rect, Option<usize>, &str)], over: Option<usize>, current: &str, about: &str) {
+#[allow(clippy::too_many_arguments)]
+pub(super) fn list(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, items: &[(Rect, Option<usize>, &str)], over: Option<usize>, current: &str, about: &str) {
     let p = Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style };
-    let (w, h) = (def.size.0 as f32, def.size.1 as f32);
-    let r = Rect::from_min_max(pos2(CHEEK + 8.0, HEADER + 6.0), pos2(w - CHEEK - 8.0, h - KEYS_H - def.style.strip() - 2.0));
+    let r = l.list;
     p.shadow(r, 5.0, 4.0, 10.0, 170);
     p.fill(r, 5.0, Color32::from_rgb(0x1a, 0x0c, 0x07));
     p.edge(r, 5.0, 1.2, AMBER.gamma_multiply(0.5));
