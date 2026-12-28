@@ -84,8 +84,12 @@ fn period(x: &[f32], shortest: usize) -> Option<f64> {
 /// Converts a part of a recording. It is quick enough to do again each time an end is moved, but not for the audio thread.
 pub fn convert(a: &Audio, name: &str, wish: &Wish) -> Result<Converted, String> {
     let all = a.samples.len();
-    let at = |s: f64| ((s.max(0.0) * a.rate) as usize).min(all);
-    let (from, to) = if wish.start == 0.0 && wish.end <= 0.0 { trim(a) } else { (at(wish.start), if wish.end <= 0.0 { all } else { at(wish.end) }) };
+    let at = |s: f64| ((s.max(0.0) * a.rate).round() as usize).min(all);
+    let (from, to) = if wish.start == 0.0 && wish.end <= 0.0 {
+        // a loop that ends quietly is still all of the sound's
+        let (from, to) = trim(a);
+        a.looped.map_or((from, to), |(b, e)| (from.min(b), to.max(e.min(all))))
+    } else { (at(wish.start), if wish.end <= 0.0 { all } else { at(wish.end) }) };
     if to < from + 16 { return Err("nothing is left between the ends".into()) }
     let part = &a.samples[from..to];
     let mean = part.iter().sum::<f32>() / part.len() as f32;
@@ -113,10 +117,11 @@ pub fn convert(a: &Audio, name: &str, wish: &Wish) -> Result<Converted, String> 
         [*o] = sinc.read((p - whole as f64) as f32, cut as f32, |k| [usize::try_from(whole + k).ok().and_then(|j| part.get(j)).map_or(0.0, |x| x - mean)]);
     }
     let peak = out.iter().fold(1e-9, |m: f32, x| m.max(x.abs()));
-    let end = ((taken as f64 / speed) as usize).min(LENGTH);
+    let end = ((taken as f64 / speed - 1e-6).ceil() as usize).min(LENGTH);
     // a loop that isn't all there is none
     let segment = |s: usize| (s as f64 - from as f64) / speed / SEGMENT as f64;
-    let looped = a.looped.filter(|l| l.0 >= from && l.1 <= from + taken).map(|(b, e)| (segment(b).round() as usize, (segment(e).round() as usize).min(SEGMENTS))).filter(|(b, e)| e > b);
+    // its end moves to a segment's, but not to one that the sound no longer fills
+    let looped = a.looped.filter(|l| l.0 >= from && l.1 <= from + taken).map(|(b, e)| (segment(b).round() as usize, (segment(e).round() as usize).min(end / SEGMENT))).filter(|(b, e)| e > b);
     // 3 ms at a cut end, so that it doesn't click; a loop up to there goes on instead
     let fade = ((0.003 * rate) as usize).clamp(4, 256).min(end);
     if looped.is_none_or(|l| l.1 * SEGMENT + fade <= end) {
@@ -175,6 +180,18 @@ mod tests {
         let (b, n) = c.looped.unwrap();
         let loud = |s: usize| (96..128).map(|i| (c.sound.wave[s * 128 + i] as i32 - 128).abs()).max().unwrap();
         assert!(loud(b + n - 1) * 10 > loud(b + n - 2) * 9, "{} after {}", loud(b + n - 1), loud(b + n - 2));
+        // to the last sample, in files of any length, by their ends in seconds as the panel has them or found: kept, and full to its end
+        for n in (30_000..30_600).step_by(7) {
+            let mut a = tone(220.0, 44100.0, 1.0);
+            a.samples.truncate(n);
+            a.looped = Some((n / 2, n));
+            for end in [0.0, n as f64 / a.rate] {
+                let c = convert(&a, "loop", &Wish { root: Some(57.0), start: 0.0, end, rate: None }).unwrap();
+                let (b, len) = c.looped.unwrap_or_else(|| panic!("the loop of {n} samples is lost"));
+                let last = &c.sound.wave[(b + len - 1) * 128..(b + len) * 128];
+                assert!(last.chunks(32).all(|x| x.iter().any(|x| x.abs_diff(128) > 60)), "a gap in the loop of {n} samples");
+            }
+        }
         a.looped = Some((13230, 35280));
         assert_eq!(convert(&a, "cut", &Wish { root: Some(57.0), start: 0.0, end: 0.7, rate: None }).unwrap().looped, None);
         assert!(convert(&a, "whole", &Wish { root: Some(57.0), start: 0.0, end: 0.9, rate: None }).unwrap().looped.is_some());

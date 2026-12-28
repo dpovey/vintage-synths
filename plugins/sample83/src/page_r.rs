@@ -72,6 +72,13 @@ impl Player {
     /// Where it is, while it runs and until the song ends.
     pub fn place(&self) -> Option<Place> { self.place.filter(|_| self.on) }
 
+    /// The tracks with notes in the pattern that plays, or that would play first, a bit for each.
+    pub fn lines(&self, c: &Composer, p: &Plays) -> u32 {
+        if !(p.run || p.with_host) { return 0 }
+        let Some(at) = self.place().or_else(|| find(c, p, 0)) else { return 0 };
+        (0..TRACKS).filter(|t| (0..SLOTS).any(|s| c.note(at.pattern, *t, s).is_some())).fold(0, |all, t| all | 1 << t)
+    }
+
     /// Starts or stops as the settings say. True if it has just stopped.
     pub fn set(&mut self, p: &Plays, c: &Composer) -> bool {
         let on = p.run || p.with_host && self.host;
@@ -89,6 +96,23 @@ impl Player {
         for t in 0..TRACKS { self.close(c, t, self.last as f64 + 1.0) }
         (self.ends, self.skip) = Default::default();
     }
+    /// The song goes on at `line` and not after the last one. A note that was recorded just before, a little ahead of its place, goes along if its place does, as
+    /// when the host cycles over whole bars.
+    fn jump(&mut self, c: &Composer, p: &Plays, line: i64) {
+        self.ends = Default::default();
+        let by = line.wrapping_sub(self.last.wrapping_add(1));
+        let same = |a: i64, b: i64| find(c, p, a).zip(find(c, p, b)).is_some_and(|(a, b)| (a.pattern, a.tick) == (b.pattern, b.tick));
+        for t in 0..TRACKS {
+            let ahead = self.skip[t].take().filter(|s| *s > self.last && same(*s, *s + by));
+            match (ahead, &mut self.open[t]) {
+                (Some(s), open) => {
+                    self.skip[t] = Some(s + by);
+                    if let Some(o) = open { o.from += by as f64 }
+                }
+                _ => self.close(c, t, self.last as f64 + 1.0),
+            }
+        }
+    }
     pub fn reset(&mut self) {
         (self.on, self.ends, self.open, self.skip, self.place) = Default::default();
     }
@@ -104,7 +128,7 @@ impl Player {
             if line != self.last.wrapping_add(1) {
                 // the song jumped
                 for (track, e) in self.ends.iter().enumerate() { if e.is_some() { out(Event::Off { track }) } }
-                self.drop_all(c);
+                self.jump(c, p, line);
             }
             self.last = line;
             self.place = find(c, p, line);

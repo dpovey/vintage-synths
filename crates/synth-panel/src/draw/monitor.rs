@@ -176,7 +176,7 @@ fn screen(p: &Pen, m: &Monitor, l: &Layout, ps: &[P1], sh: &Shared, v: &View, d:
 
     for (i, (name, ..)) in desk::tools(d.kit()).iter().enumerate() {
         let part = Part::Tool(i as u8);
-        let lit = match d.page { DRAW => i == 0 && d.whole, COMPOSE => i == 1 && sh.composer.as_ref().is_some_and(|c| c.record.load(std::sync::atomic::Ordering::Relaxed)) || i == 2 && !d.paper.song && d.paper.erase, _ => false };
+        let lit = match d.page { DRAW => i == 0 && d.whole, COMPOSE => i == 1 && sh.composer.as_ref().is_some_and(|c| c.record.load(std::sync::atomic::Ordering::Relaxed)) || !d.paper.song && (i == 2 && d.paper.erase || i == 14 && d.paper.follow), _ => false };
         let name = if name.is_empty() { if d.whole { "ON: WHOLE" } else { "ON: SEGMENT" } } else { name };
         boxed(p, desk::tool(i), name, lit, on(part));
     }

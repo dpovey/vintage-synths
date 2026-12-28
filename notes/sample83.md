@@ -28,7 +28,7 @@ What the original did, by source, and what is only our choice is in [the finding
 | Can harmonics of a recording be edited? | Yes, after ANALYSE; COMPUTE then replaces its wave | A calculated wave has one cycle in a segment and loses the recording's phases and noise |
 | Can it read the original's disks? | No | We found no public description of the disks' or voice files' bytes |
 | Which sounds come with it? | 36 that we calculate, none recorded | The rights to the original's library are unclear |
-| What does Page R play? | Eight lines of one note each: line 1 plays sound 1 on card 1, and so on | Keys take the other cards first. A pattern is one bar, as in the original |
+| What does Page R play? | Eight lines of one note each: line 1 plays sound 1 on card 1, and so on | Keys take the cards of lines without notes in the pattern first. A pattern is one bar, as in the original |
 | What does it follow? | The host's tempo and place in the song, found afresh for every tick; alone it runs from its start at the host's tempo | It can start anywhere, jump and cycle. SPEED and the original's tape sync aren't needed |
 | Left out | Mode 1's profile of durations, voices with settings of their own, the disk pages, the composition language | One TIME for a sound does what the first is mostly used for. The rest needs more than one instrument in the host |
 
@@ -59,6 +59,7 @@ Pages have the original's numbers. The mouse is the light pen.
 | Song | up to 255 steps, each a pattern or a section, 1 to 127 times or for ever |
 | Section | A to Z, eight steps each, which may play other sections but not itself |
 | Recording | keys go into the pattern that plays, on the nearest line of the grid, over what is there |
+| The page | shows the pattern that plays. Opening another one while the song goes on turns FOLLOW off, so that edits go where the page is |
 
 A tick is 1/24 of a beat. For each one the engine finds the pattern and its place in the song from the position alone (`Composer::at`), so nothing is counted that could drift.
 `crates/synth-surface/src/composer.rs` has the memory and its text in a project, `plugins/sample83/src/page_r.rs` the player.

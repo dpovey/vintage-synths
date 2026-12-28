@@ -96,6 +96,8 @@ pub(crate) enum Do {
     Copy,
     /// In straight lines to the last.
     Ramp,
+    /// Page R goes along with the song.
+    Follow,
     Scope,
     Work(Tool),
     Blend,
@@ -145,7 +147,8 @@ pub(crate) fn tools(page: u8) -> &'static [(&'static str, Do, &'static str)] {
             ("FILL", Do::Fill, "THE NOTE OF THE TABLE ON EVERY LINE OF THE GRID"), ("ZERO", Do::Zero, "EMPTIES THIS LINE"), ("COPY LINE", Do::CopyLine, "KEEPS THIS LINE, FOR ANOTHER SOUND OR PATTERN"),
             ("COPY BAR", Do::CopyBar, "KEEPS THIS PATTERN, FOR ANOTHER"), ("PASTE", Do::Paste, "PUTS THE LINE OR BAR THAT WAS COPIED HERE"), ("KEY UP", Do::Up, "THIS LINE, OR THE CHOSEN NOTE, A SEMITONE UP"),
             ("KEY DOWN", Do::Down, "THIS LINE, OR THE CHOSEN NOTE, A SEMITONE DOWN"), ("LOUDER", Do::Harder, "THIS LINE, OR THE CHOSEN NOTE, A STEP HARDER"), ("SOFTER", Do::Softer, "THIS LINE, OR THE CHOSEN NOTE, A STEP SOFTER"),
-            ("RESET BAR", Do::ZeroAll, "EMPTIES THE WHOLE PATTERN"), UNDO],
+            ("RESET BAR", Do::ZeroAll, "EMPTIES THE WHOLE PATTERN"), UNDO,
+            ("FOLLOW", Do::Follow, "WHILE IT IS LIT AND A SONG PLAYS, THE PAGE SHOWS THE PATTERN THAT PLAYS")],
         SONG => &[("PATTERN", Do::Editor, "TO THE PATTERN EDITOR"), RECORD, ("INSERT", Do::Insert, "A STEP MORE HERE; THE OTHERS MOVE UP"), ("DELETE", Do::Delete, "TAKES THIS STEP OUT"),
             ("END HERE", Do::End, "THIS STEP AND THOSE AFTER IT GO"), ("MAKE SECTION", Do::Make, "THE NEXT EIGHT STEPS BECOME A SECTION, WHICH PLAYS IN THEIR PLACE"), ("OPEN", Do::Open, "TO THIS STEP'S PATTERN"), UNDO],
         _ => &[],

@@ -20,6 +20,8 @@ const FOUR: f32 = 0.434_979;
 const OPEN_HZ: f32 = 14_600.0;
 /// A card that is needed lets its note go in this time, as does one whose sound is replaced.
 const CUT_S: f32 = 0.003;
+/// Samples in which a card's filter and gain go to those of a note that takes it over.
+const RAMP: usize = 64;
 /// How far down an envelope of 8 bits can be told from nothing.
 const DEPTH_DB: f32 = 48.0;
 
@@ -103,12 +105,14 @@ struct Card {
     poles: [Pole; 4],
     k: f32,
     gain: [f32; 2],
+    /// Samples until its filter and gain are those of a note that took it over.
+    ramp: usize,
 }
 impl Card {
     fn new() -> Self {
         Self {
             stage: Stage::Off, now: Start { sound: 0, note: 60, velocity: 0.0, gate: false, inside: false, track: false }, next: None, fresh: false, since: 0, segment: 0, at: 0, clock: 0.0, place: 0.0, env: 0.0,
-            pitch: 60.0, slide: 0.0, swing: 0.0, stairs: Stairs::default(), poles: [Pole::default(); 4], k: 0.0, gain: [0.0; 2],
+            pitch: 60.0, slide: 0.0, swing: 0.0, stairs: Stairs::default(), poles: [Pole::default(); 4], k: 0.0, gain: [0.0; 2], ramp: 0,
         }
     }
     fn on(&self) -> bool {
@@ -234,12 +238,13 @@ impl Voices {
         c.slide = (goal - from).abs();
     }
 
-    /// The card for a note: its own if it plays there already, a quiet one, or the one let go longest ago, then the oldest.
-    fn card(&self, sound: usize, note: u8) -> usize {
+    /// The card for a note: its own if it plays there already, a quiet one, or the one let go longest ago, then the oldest. Those of Page R's `lines`, a bit for
+    /// each, come last.
+    fn card(&self, sound: usize, note: u8, lines: u32) -> usize {
         (0..CARDS).min_by_key(|&i| {
             let c = &self.cards[i];
             let (same, busy) = (c.coming(), c.on() || c.next.is_some());
-            (!(busy && !same.track && same.sound == sound && same.note == note), busy, c.held() || self.kept >> i & 1 == 1, c.since)
+            (!(busy && !same.track && same.sound == sound && same.note == note), busy, c.held() || self.kept >> i & 1 == 1, lines >> i & 1, c.since)
         }).unwrap_or(0)
     }
 
@@ -299,7 +304,7 @@ impl Voices {
             right.fill(0.0);
             return;
         }
-        let goal = p.all(Global::volume).powi(2) * 0.5;
+        let goal = p.all(Global::volume).powi(2);
         if self.volume < 0.0 { self.volume = goal }
         let by = (goal - self.volume) / len as f32;
         for (i, (l, r)) in left.iter_mut().zip(right).enumerate() {
@@ -359,14 +364,15 @@ impl Voices {
             }
             let c = &mut self.cards[n];
             if c.fresh {
-                // a new note is at its own level and filter at once, unless the filter still rings from the last: then it goes there over this run
-                if c.poles.iter().all(|p| p.0.abs() < 1e-3) { (c.k, c.gain) = (pace.k, pace.gain) }
+                // a new note is at its own level and filter at once, unless the filter still rings from the last: then it goes there slowly, however short the runs
+                if c.poles.iter().all(|p| p.0.abs() < 1e-3) { (c.k, c.gain, c.ramp) = (pace.k, pace.gain, 0) } else { c.ramp = RAMP }
                 c.fresh = false;
                 if !c.now.gate { c.stage = Self::after(p, c.now.sound); c.env = 1.0; pace = self.pace(n, p, len); }
             }
             let c = &mut self.cards[n];
             let sound = &self.memory[c.now.sound];
-            let near = 1.0 / (len - i) as f32;
+            let near = 1.0 / (len - i).max(c.ramp) as f32;
+            c.ramp = c.ramp.saturating_sub(1);
             c.k += (pace.k - c.k) * near;
             for (g, to) in c.gain.iter_mut().zip(pace.gain) { *g += (to - *g) * near }
             for j in 2 * i..2 * i + 2 {
@@ -439,10 +445,11 @@ impl Engine for Voices {
     }
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
         self.key = (note, velocity);
+        let lines = self.composer.as_ref().map_or(0, |c| self.player.lines(c, &p.plays()));
         for sound in Self::sounds(p, note) {
             if let Some(c) = &self.composer && c.record.load(Relaxed) { self.player.record(c, &p.plays(), sound, note, velocity) }
-            let inside = p.on(sound, Of::slur) && self.cards.iter().any(|c| c.held() && c.coming().sound == sound);
-            let n = self.card(sound, note);
+            let inside = p.on(sound, Of::slur) && self.cards.iter().any(|c| c.held() && !c.coming().track && c.coming().sound == sound);
+            let n = self.card(sound, note, lines);
             self.begin(n, Start { sound, note, velocity, gate: true, inside, track: false }, p);
         }
     }

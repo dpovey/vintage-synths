@@ -166,6 +166,17 @@ fn what_is_played_is_recorded() {
     r.run(0.1);
     let n = r.c.note(2, 0, 3).unwrap();
     assert!(n.key == 40 && n.vel == 1 && (3..=5).contains(&n.dur), "{n:?}");
+    // just before the host cycles over the bar: it isn't heard twice, and is as long as it was played
+    let mut one = Rig::new("", Plays { song: false, ..SONG });
+    one.c.record.store(true, Relaxed);
+    one.c.grid.store(3, Relaxed);
+    one.run(3.95);
+    one.p.record(&one.c, &one.plays, 0, 60, 1.0);
+    one.run(0.05);
+    one.beat = Some(0.0);
+    assert!(ons(&one.run(1.0)).is_empty());
+    one.p.stop(&one.c, 60);
+    assert_eq!(one.c.note(1, 0, 0), Some(Note { key: 60, vel: 8, dur: 13 }));
     // nothing is recorded while nothing runs
     r.p.record(&r.c, &r.plays, 1, 40, 1.0);
     assert!((0..48).all(|s| r.c.note(2, 1, s).is_none()));

@@ -45,8 +45,16 @@ pub(crate) struct Paper {
     pub length: Option<u64>,
     seen: Option<u32>,
     key: (f32, f32),
+    /// The panel plays a note itself, or did until just now: that isn't a key that was played.
+    own: Option<Instant>,
+    /// While a song plays, the page shows the pattern that plays.
+    pub follow: bool,
+    /// The sound and the pattern that were chosen when it last looked.
+    chosen: (usize, u8),
     clip: Option<Clip>,
     before: Option<Plan>,
+    /// What the mouse went down on: goes to `before` once that changes something.
+    down: Option<Plan>,
     grip: Option<Grip>,
     /// The step that is dragged, and what it was.
     pull: Option<(f32, u16)>,
@@ -54,10 +62,15 @@ pub(crate) struct Paper {
 impl Default for Paper {
     fn default() -> Self {
         Self {
-            song: false, erase: false, note: Note { key: 60, vel: 8, dur: 6 }, slot: None, place: 0, scroll: 0, pattern: 1, used: 0, length: None, seen: None, key: (0.0, 0.0), clip: None, before: None,
+            song: false, erase: false, note: Note { key: 60, vel: 8, dur: 6 }, slot: None, place: 0, scroll: 0, pattern: 1, used: 0, length: None, seen: None, key: (0.0, 0.0), own: None, follow: true, chosen: (0, 0), clip: None, before: None, down: None,
             grip: None, pull: None,
         }
     }
+}
+
+impl Paper {
+    /// The mouse has changed something: UNDO goes back to before it went down.
+    fn changed(&mut self) { if let Some(p) = self.down.take() { self.before = Some(p) } }
 }
 
 // where things are
@@ -150,13 +163,20 @@ pub(crate) fn attend(sh: &Shared, m: &Monitor, ps: &[P1], d: &mut Paper) {
     let cell = |i| sh.screen.get(CELLS + i);
     let song = ps[m.plays as usize].plain() > 0.5;
     if d.grip.is_none() {
-        let now = if song && cell(2) > 0.5 && cell(3) >= 1.0 { cell(3) as u8 } else { ps[m.pattern as usize].plain().round().clamp(1.0, PATTERNS as f32) as u8 };
+        let (sound, pattern) = (ps[m.sound as usize].plain() as usize, ps[m.pattern as usize].plain().round().clamp(1.0, PATTERNS as f32) as u8);
+        let plays = song && cell(2) > 0.5 && cell(3) >= 1.0;
+        if sound != d.chosen.0 { d.slot = None }
+        // who chooses a pattern while another plays wants to see it
+        if pattern != d.chosen.1 && d.chosen.1 > 0 && plays { d.follow = false }
+        d.chosen = (sound, pattern);
+        let now = if plays && d.follow { cell(3) as u8 } else { pattern };
         if now != d.pattern { (d.pattern, d.slot) = (now, None) }
     }
     let key = (cell(0), cell(1));
     if key != d.key {
         d.key = key;
-        if key.1 >= 1.0 { (d.note.key, d.note.vel, d.slot) = (key.0 as u8, key.1 as u8, None) }
+        let own = d.grip.is_some() || d.own.is_some_and(|t| t.elapsed().as_millis() < 250);
+        if key.1 >= 1.0 && !own { (d.note.key, d.note.vel, d.slot) = (key.0 as u8, key.1 as u8, None) }
     }
     if d.seen != Some(c.version()) {
         d.seen = Some(c.version());
@@ -166,7 +186,7 @@ pub(crate) fn attend(sh: &Shared, m: &Monitor, ps: &[P1], d: &mut Paper) {
 }
 pub(crate) fn digest(sh: &Shared, d: &Paper, now: &mut Vec<u32>) {
     let Some(c) = &sh.composer else { return };
-    now.extend([c.version(), c.record.load(Relaxed) as u32 | (c.grid.load(Relaxed) as u32) << 8 | (d.song as u32) << 16 | (d.erase as u32) << 17, d.slot.map_or(99, |s| s as u32) | (d.pattern as u32) << 8,
+    now.extend([c.version(), c.record.load(Relaxed) as u32 | (c.grid.load(Relaxed) as u32) << 8 | (d.song as u32) << 16 | (d.erase as u32) << 17 | (d.follow as u32) << 18, d.slot.map_or(99, |s| s as u32) | (d.pattern as u32) << 8,
         d.note.key as u32 | (d.note.vel as u32) << 8 | (d.note.dur as u32) << 16, d.place as u32 | (d.scroll as u32) << 16]);
 }
 
@@ -210,7 +230,8 @@ pub(super) fn press(sh: &Shared, s: &ParamSetter, m: &Monitor, ps: &[P1], desk: 
         Part::Staff(t) => {
             let t = t as usize;
             if t != track { set(s, &ps[m.sound as usize], t as f32) }
-            d.before = Some(c.plan());
+            d.chosen.0 = t;
+            d.down = Some(c.plan());
             let slots = c.time(d.pattern).slots();
             let (exact, grid) = (slot_at(at.x, slots), grid_now(c));
             if d.erase {
@@ -220,11 +241,19 @@ pub(super) fn press(sh: &Shared, s: &ParamSetter, m: &Monitor, ps: &[P1], desk: 
             }
             // the note under the mouse, or a new one on the grid
             let line = exact / grid * grid;
-            let there = [exact, exact.wrapping_sub(1), exact + 1].into_iter().find(|k| *k < slots && c.note(d.pattern, t, *k).is_some());
+            let near = if grid > 1 { 3 } else { 1 };
+            let there = [exact, exact.wrapping_sub(1), exact + 1].into_iter().take(near).find(|k| *k < slots && c.note(d.pattern, t, *k).is_some());
             let slot = there.unwrap_or(line);
-            match c.note(d.pattern, t, slot) { Some(n) => d.note = n, None => c.put(d.pattern, t, slot, Some(d.note)) }
+            match c.note(d.pattern, t, slot) {
+                Some(n) => d.note = n,
+                None => {
+                    c.put(d.pattern, t, slot, Some(d.note));
+                    d.changed();
+                }
+            }
             d.slot = Some(slot);
             d.grip = Some(Grip { from: at, pattern: d.pattern, track: t, slot, note: d.note, sideways: None });
+            d.own = Some(Instant::now());
             if !c.record.load(Relaxed) { sh.panel_note.store(d.note.key, Relaxed) }
         }
         Part::Grid(n) => c.grid.store(GRIDS[n as usize], Relaxed),
@@ -233,17 +262,17 @@ pub(super) fn press(sh: &Shared, s: &ParamSetter, m: &Monitor, ps: &[P1], desk: 
             // the first free one, if it is after the end
             let k = k.min(c.steps(list).len());
             d.place = i as usize - list_of(i as usize).1 + k;
-            d.before = Some(c.plan());
+            d.down = Some(c.plan());
             d.pull = Some((at.y, c.step(list, k).play.number()));
         }
         Part::Less(n) | Part::More(n) if n >= KEY => {
             let up = matches!(part, Part::More(_));
             let by = |x: u8, lo: u8, hi: u8| if up { x.saturating_add(1).min(hi) } else { x.saturating_sub(1).max(lo) };
-            if n != MOVE { d.before = Some(c.plan()) }
+            let was = (n != MOVE).then(|| (c.version(), c.plan()));
             match n {
                 KEY | VEL | DUR => {
                     match n { KEY => d.note.key = by(d.note.key, 0, 127), VEL => d.note.vel = by(d.note.vel, 1, 8), _ => d.note.dur = by(d.note.dur, 0, SLOTS as u8) }
-                    if let Some(k) = d.slot { c.put(d.pattern, track, k, Some(d.note)) }
+                    if let Some(k) = d.slot && c.note(d.pattern, track, k).is_some() { c.put(d.pattern, track, k, Some(d.note)) }
                 }
                 BEATS | UNIT => {
                     let t = c.time(d.pattern);
@@ -258,7 +287,10 @@ pub(super) fn press(sh: &Shared, s: &ParamSetter, m: &Monitor, ps: &[P1], desk: 
                 TIMES_ => wrong = set_step(c, d, |s| s.times = by(s.times, 0, 127)).err(),
                 _ => d.scroll = if up { (d.scroll + 16).min(STEPS / 16 * 16 - 32) } else { d.scroll.saturating_sub(16) },
             }
-            if n != MOVE { cables::changed(s, ps) }
+            if let Some((version, was)) = was && version != c.version() {
+                d.before = Some(was);
+                cables::changed(s, ps);
+            }
         }
         _ => return false,
     }
@@ -275,8 +307,13 @@ pub(super) fn drag(sh: &Shared, _: &ParamSetter, _: &[P1], desk: &mut Desk, part
             if d.erase {
                 // everything between here and where it was
                 let k = slot_at(at.x, slots);
-                for i in k.min(g.slot)..=k.max(g.slot) { c.put(g.pattern, g.track, i, None) }
+                let mut any = false;
+                for i in k.min(g.slot)..=k.max(g.slot) {
+                    any |= c.note(g.pattern, g.track, i).is_some();
+                    c.put(g.pattern, g.track, i, None);
+                }
                 (g.slot, d.slot) = (k, None);
+                if any { d.changed() }
                 return;
             }
             let by = at - g.from;
@@ -291,6 +328,7 @@ pub(super) fn drag(sh: &Shared, _: &ParamSetter, _: &[P1], desk: &mut Desk, part
             c.put(g.pattern, g.track, g.slot, Some(n));
             if n.key != d.note.key && !c.record.load(Relaxed) { sh.panel_note.store(n.key, Relaxed) }
             d.note = n;
+            d.changed();
         }
         Part::Place(_) => {
             let Some((from, was)) = d.pull else { return };
@@ -299,13 +337,15 @@ pub(super) fn drag(sh: &Shared, _: &ParamSetter, _: &[P1], desk: &mut Desk, part
             if c.step(list, k).play == to { return }
             // through the end and back out the steps after it would be gone
             let done = if to == Play::End { Ok(()) } else { set_step(c, d, |s| s.play = to) };
-            if let Err(e) = done { desk.say(e) }
+            match done { Ok(()) if to != Play::End => d.changed(), Ok(()) => {} Err(e) => desk.say(e) }
         }
         _ => {}
     }
 }
 pub(super) fn release(sh: &Shared, s: &ParamSetter, ps: &[P1], d: &mut Paper) {
-    let moved = d.grip.take().is_some() | d.pull.take().is_some();
+    if d.grip.is_some() { d.own = Some(Instant::now()) }
+    let moved = (d.grip.take().is_some() | d.pull.take().is_some()) && d.down.take().is_none();
+    d.down = None;
     sh.panel_note.store(0xff, Relaxed);
     if moved { cables::changed(s, ps) }
 }
@@ -317,13 +357,17 @@ pub(super) fn work(sh: &Shared, s: &ParamSetter, m: &Monitor, ps: &[P1], d: &mut
     match what {
         Do::Editor => { d.song = !d.song; return Ok(()) }
         Do::Erase => { (d.erase, d.slot) = (!d.erase, None); return Ok(()) }
-        Do::Record => { c.record.fetch_xor(true, Relaxed); return Ok(()) }
+        // UNDO takes back all that was recorded
+        Do::Record => { if !c.record.fetch_xor(true, Relaxed) { d.before = Some(c.plan()) } return Ok(()) }
+        Do::Follow => { d.follow = !d.follow; return Ok(()) }
         Do::CopyLine => { d.clip = Some(Clip::Line(line_of(c, p, track))); return Ok(()) }
         Do::CopyBar => { d.clip = Some(Clip::Bar(c.time(p), (0..TRACKS).map(|t| line_of(c, p, t)).collect())); return Ok(()) }
         Do::Open => {
             let (list, k) = list_of(d.place);
             let Play::Pattern(n) = c.step(list, k).play else { return Err("choose a step that plays a pattern".into()) };
             set(s, &ps[m.pattern as usize], n as f32);
+            // it stays there while the song goes on
+            if sh.screen.get(CELLS + 2) > 0.5 { d.follow = false }
             d.song = false;
             return Ok(());
         }
@@ -339,7 +383,7 @@ pub(super) fn work(sh: &Shared, s: &ParamSetter, m: &Monitor, ps: &[P1], d: &mut
         }
         _ => {}
     }
-    let before = c.plan();
+    let (version, before) = (c.version(), c.plan());
     let (list, k) = list_of(d.place);
     let mut steps = c.steps(list);
     let k = k.min(steps.len());
@@ -386,6 +430,7 @@ pub(super) fn work(sh: &Shared, s: &ParamSetter, m: &Monitor, ps: &[P1], d: &mut
         _ => return Ok(()),
     }
     if matches!(what, Do::Fill | Do::Zero | Do::ZeroAll | Do::Paste) { d.slot = None }
+    if c.version() == version { return Ok(()) }
     d.before = Some(before);
     cables::changed(s, ps);
     Ok(())
@@ -437,5 +482,147 @@ mod tests {
         d.place = 0;
         set_step(&c, &d, |s| s.play = Play::End).unwrap();
         assert_eq!(c.text(), "song; B 4");
+    }
+
+    struct Host;
+    impl nih_plug::prelude::GuiContext for Host {
+        fn plugin_api(&self) -> nih_plug::prelude::PluginApi { nih_plug::prelude::PluginApi::Clap }
+        fn request_resize(&self) -> bool { true }
+        unsafe fn raw_begin_set_parameter(&self, _: ParamPtr) {}
+        unsafe fn raw_set_parameter_normalized(&self, _: ParamPtr, _: f32) {}
+        unsafe fn raw_end_set_parameter(&self, _: ParamPtr) {}
+        fn get_state(&self) -> nih_plug::prelude::PluginState { unimplemented!() }
+        fn set_state(&self, _: nih_plug::prelude::PluginState) {}
+    }
+    const M: Monitor = Monitor { sound: 0, looped: |_| [0; 4], pattern: 1, plays: 2 };
+
+    /// A panel without a window. What the host would do, setting parameters, the test does.
+    struct Rig {
+        sh: Shared,
+        c: std::sync::Arc<Composer>,
+        desk: Desk,
+        params: Vec<IntParam>,
+    }
+    impl Rig {
+        fn new(text: &str) -> Self {
+            let c = std::sync::Arc::new(Composer::default());
+            c.load(&Plan::parse(text).unwrap());
+            let mut sh = Shared::default();
+            sh.composer = Some(c.clone());
+            c.grid.store(3, Relaxed);
+            let mut r = Self { sh, c, desk: Desk::default(), params: Vec::new() };
+            r.now(0, 1, false);
+            r
+        }
+        /// The sound, the pattern and whether the song is what plays.
+        fn now(&mut self, sound: i32, pattern: i32, song: bool) {
+            let p = |v, max| IntParam::new("x", v, IntRange::Linear { min: 0, max });
+            self.params = vec![p(sound, 7), p(pattern, 255), p(song as i32, 1)];
+            self.look();
+        }
+        fn ps(&self) -> Vec<P1> { self.params.iter().map(|p| P1 { id: String::new(), ptr: p.as_ptr() }).collect() }
+        fn look(&mut self) { let ps = self.ps(); attend(&self.sh, &M, &ps, &mut self.desk.paper) }
+        fn track(&self) -> usize { self.params[0].value() as usize }
+        fn down(&mut self, part: Part, at: Pos2) {
+            let (ps, t) = (self.ps(), self.track());
+            press(&self.sh, &ParamSetter::new(&Host), &M, &ps, &mut self.desk, t, part, at);
+        }
+        fn up(&mut self) { let ps = self.ps(); release(&self.sh, &ParamSetter::new(&Host), &ps, &mut self.desk.paper) }
+        fn click(&mut self, part: Part) {
+            self.down(part, pos2(0.0, 0.0));
+            self.up();
+            self.look();
+        }
+        fn slot(&mut self, track: u8, slot: usize) {
+            self.down(Part::Staff(track), pos2(slot_x(slot as f32, 48), staff(track as usize).center().y));
+            self.up();
+            self.look();
+        }
+        fn tool(&mut self, what: Do) {
+            let (ps, t) = (self.ps(), self.track());
+            work(&self.sh, &ParamSetter::new(&Host), &M, &ps, &mut self.desk.paper, t, what).unwrap();
+        }
+        fn cells(&mut self, cells: &[(usize, f32)]) {
+            for (i, v) in cells { self.sh.screen.put(CELLS + i, *v) }
+            self.look();
+        }
+    }
+
+    #[test]
+    fn a_note_s_buttons_change_only_the_note() {
+        let mut r = Rig::new("1 1 12:60:8:6");
+        r.slot(0, 12);
+        r.click(Part::More(KEY));
+        assert_eq!(r.c.text(), "1 1 12:61:8:6");
+        // another sound is chosen: none of its notes is
+        r.now(2, 1, false);
+        for n in [KEY, VEL, DUR] { r.click(Part::Less(n)) }
+        assert_eq!(r.c.text(), "1 1 12:61:8:6");
+    }
+
+    #[test]
+    fn a_drawn_note_stays_chosen_and_a_played_key_does_not() {
+        let mut r = Rig::new("");
+        r.slot(0, 12);
+        // the engine tells of the key that the panel played
+        r.cells(&[(0, 60.0), (1, 7.0)]);
+        assert_eq!((r.desk.paper.slot, r.desk.paper.note.vel), (Some(12), 8));
+        r.desk.paper.own = None;
+        r.cells(&[(0, 64.0), (1, 5.0)]);
+        assert_eq!((r.desk.paper.slot, r.desk.paper.note.key, r.desk.paper.note.vel), (None, 64, 5));
+    }
+
+    #[test]
+    fn undo_goes_back_to_the_last_change() {
+        let mut r = Rig::new("song 1 2; 1 1 0:60:8:6 12:62:8:6");
+        let was = r.c.text();
+        r.tool(Do::ZeroAll);
+        // choosing changes nothing
+        r.click(Part::Place(1));
+        r.click(Part::Less(KEY));
+        r.tool(Do::Undo);
+        assert_eq!(r.c.text(), was);
+        r.tool(Do::Zero);
+        r.tool(Do::Undo);
+        r.slot(0, 12);
+        r.tool(Do::Undo);
+        assert!(!r.c.used(1), "UNDO again puts the last one back");
+        r.tool(Do::Undo);
+        // what is recorded goes at once, and what was there before stays
+        r.tool(Do::Record);
+        r.c.put(1, 3, 6, Some(Note { key: 50, vel: 8, dur: 3 }));
+        r.tool(Do::Undo);
+        assert_eq!(r.c.text(), was);
+        // a click on an empty line, and a drag, count
+        r.slot(0, 24);
+        r.tool(Do::Undo);
+        assert_eq!(r.c.text(), was);
+    }
+
+    #[test]
+    fn a_pattern_that_is_opened_stays_up_while_the_song_plays() {
+        let mut r = Rig::new("song 1*4 9; 1 1 0:60:8:6");
+        r.now(0, 1, true);
+        r.cells(&[(2, 1.0), (3, 1.0)]);
+        r.click(Part::Place(1));
+        r.tool(Do::Open);
+        r.now(0, 9, true);
+        assert_eq!(r.desk.paper.pattern, 9);
+        r.tool(Do::Fill);
+        assert!(r.c.used(9) && r.c.note(1, 0, 3).is_none());
+        r.tool(Do::Follow);
+        r.look();
+        assert_eq!(r.desk.paper.pattern, 1);
+        // so does one that is chosen by its number
+        r.now(0, 5, true);
+        assert_eq!(r.desk.paper.pattern, 5);
+    }
+
+    #[test]
+    fn notes_can_be_side_by_side_on_the_finest_grid() {
+        let mut r = Rig::new("");
+        r.c.grid.store(1, Relaxed);
+        for s in 0..6 { r.slot(0, s) }
+        assert!((0..6).all(|s| r.c.note(1, 0, s).is_some()));
     }
 }

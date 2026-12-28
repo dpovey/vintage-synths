@@ -128,7 +128,7 @@ table! { 1 2 3 4 5 6 7 8;
     bend || whole("Bend Range".into(), 2, 0, 12),
     tune || whole("Master Tune".into(), 0, -100, 100),
     filter || Any::Real(FloatParam::new("All Filters", 0.0, FloatRange::Linear { min: -8.0, max: 8.0 }).with_value_to_string(formatters::v2s_f32_rounded(1))),
-    volume || Any::Real(amount("Volume", 0.7)),
+    volume || Any::Real(amount("Volume", 0.5)),
     run || named("Play".into(), 0, SWITCH),
     plays || named("Plays".into(), 0, PLAYS),
     with_host || named("Play With Song".into(), 1, SWITCH),

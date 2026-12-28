@@ -20,7 +20,7 @@ fn with(mut p: Patch, set: &[(Of, f32)]) -> Patch {
 }
 fn full(p: Patch) -> Patch {
     let mut p = with(p, &[(Of::touch_level, 0.0)]);
-    p.all[Global::volume as usize] = 1.0;
+    p.all[Global::volume as usize] = std::f32::consts::FRAC_1_SQRT_2;
     p
 }
 struct Rig {
@@ -394,11 +394,49 @@ fn a_card_that_is_taken_over_does_not_click() {
     for i in 0..8 { r.on(60 + i) }
     r.run(0.5);
     let steady = step(&r.run(0.5));
-    r.p.of[0][Of::pan as usize] = 100.0;
-    for i in 0..8 { r.on(70 + i) }
-    let (left, right) = r.both(0.1);
-    println!("steady {steady:.4}, taken over {:.4} {:.4}", step(&left), step(&right));
-    assert!(step(&left) < 1.5 * steady && step(&right) < 2.0 * steady);
+    // whatever run the old notes' last sample ends
+    for first in 0..32 {
+        let mut r = Rig::new("SINE", with(full(defaults()), &[(Of::looped, 1.0), (Of::filter, 3.0), (Of::pan, -100.0)]));
+        for i in 0..8 { r.on(60 + i) }
+        r.run(0.5);
+        let (mut left, mut right) = r.both(0.01);
+        r.p.of[0][Of::pan as usize] = 100.0;
+        for i in 0..8 { r.on(70 + i) }
+        for (len, times) in [(first as f32, 1), (1.0, 200)] { for _ in 0..times {
+            let (l, r) = r.both(len / SR);
+            left.extend(l);
+            right.extend(r);
+        } }
+        let (l, r) = r.both(0.1);
+        left.extend(l);
+        right.extend(r);
+        assert!(step(&left) < 1.5 * steady && step(&right) < 2.0 * steady, "a first run of {first}: {:.4} {:.4}, steady {steady:.4}", step(&left), step(&right));
+    }
+}
+
+/// A key that is held when the pattern starts keeps its card, as long as others are free, and doesn't take over from a track's note.
+#[test]
+fn keys_and_tracks_leave_each_other_alone() {
+    let mut p = with(full(defaults()), &[(Of::looped, 1.0), (Of::loop_start, 60.0), (Of::loop_length, 60.0), (Of::slur, 1.0)]);
+    p.all[Global::run as usize] = 0.0;
+    let mut r = Rig::new("SINE", p);
+    composed(&mut r, "1 1 0:60:8:48 2 0:50:8:48");
+    r.e.transport(&synth_dsp::arp::Transport { tempo: 120.0, beat: None });
+    r.on(72);
+    r.run(0.2);
+    r.p.all[Global::run as usize] = 1.0;
+    r.run(0.3);
+    assert_eq!(r.e.sounding(), 1 << 72 | 1 << 60 | 1 << 50);
+    // tied notes are the keys' own: one beside a track's note starts from the beginning
+    r.off(72);
+    r.run(0.5);
+    let before: Vec<f32> = { let s = synth_plugin::Screen::default(); r.e.show(&s); (0..8).map(|i| s.get(3 * i)).collect() };
+    r.on(75);
+    r.run(0.01);
+    let s = synth_plugin::Screen::default();
+    r.e.show(&s);
+    let new = (0..8).find(|i| before[*i] == 0.0 && s.get(3 * i) > 0.0).unwrap();
+    assert!(s.get(3 * new + 1) < 50.0, "it starts at {}", s.get(3 * new + 1));
 }
 
 fn composed(r: &mut Rig, text: &str) -> Arc<synth_plugin::Composer> {
