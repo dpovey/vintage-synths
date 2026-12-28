@@ -345,9 +345,21 @@ impl<I: Instrument> Synth<I> {
             <Self as Plugin>::filter_state(&mut state);
             assert_eq!(state.fields.contains_key("window"), kept, "a saved window of {size:?}");
         }
-        let mut on_panel: Vec<usize> = panel.rows.iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect();
-        on_panel.sort();
-        assert_eq!(on_panel, (0..I::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
+        // whatever is chosen, no parameter has two controls; and each has one with some choice, always if nothing is to choose
+        let default = |i: usize| unsafe { s.ptrs[i].preview_plain(s.ptrs[i].default_normalized_value()) as u8 };
+        let mut seen = std::collections::BTreeSet::new();
+        let mut look = |chosen: Option<(usize, u8)>| {
+            let mut on = panel.controls(&|i| chosen.filter(|c| c.0 == i).map_or_else(|| default(i), |c| c.1));
+            seen.extend(on.iter().copied());
+            on.sort();
+            assert!(on.windows(2).all(|w| w[0] != w[1]), "a parameter is on the panel twice with {chosen:?}");
+            for i in panel.deciders() { assert!(on.contains(&i), "{} can't be changed back with {chosen:?}", I::IDS[i]) }
+        };
+        look(None);
+        for i in panel.deciders() {
+            for step in 0..=unsafe { s.ptrs[i].step_count() }.unwrap() { look(Some((i, step as u8))) }
+        }
+        assert!(seen.into_iter().eq(0..I::IDS.len()), "every parameter is on the panel");
         // a project from before the effects, loaded over a synth that has them on
         let mut old = PluginState { version: String::new(), params: Default::default(), fields: Default::default() };
         <Self as Plugin>::filter_state(&mut old);

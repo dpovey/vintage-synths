@@ -64,6 +64,19 @@ pub enum Kind {
     Slider(Color32, &'static [(f32, &'static str)]),
     /// A box with the value in it: drag it, or click it if it has only a few. `digital` only.
     Value,
+    /// For `RACK`, like the next two: a plate with the name of the part a slot has, and an arrow either side to change it.
+    Part(&'static [&'static str]),
+    /// A short list, top to bottom, with a lamp at the one that is chosen.
+    Pick(&'static [Step]),
+    /// A box this wide with the value in it: drag it, or, if it has steps, click an arrow at its side.
+    Field(f32),
+}
+/// An entry of a `Pick`.
+#[derive(Clone, PartialEq)]
+pub struct Step {
+    pub label: &'static str,
+    /// The parameter's steps that mean this one here. Clicking it sets the first.
+    pub steps: Vec<u8>,
 }
 #[derive(PartialEq)]
 pub struct Rocker {
@@ -116,6 +129,37 @@ enum Look {
     /// Dark brown sheet metal with a strip of flat coloured buttons, a data slider and a small display, and a drawer below the
     /// keys with every value in it.
     Digital(&'static Membrane),
+    /// A steel rack of modules over a keyboard, each with the face of the synth it is from.
+    Rack,
+}
+/// The face of a section in `RACK`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Skin {
+    /// The rack's own.
+    Plain,
+    /// Nothing but a blank plate and what is placed on it.
+    Blank,
+    Mono82,
+    Poly78,
+    Mono70,
+    Poly82,
+    Duo78,
+    Quad78,
+}
+impl Skin {
+    /// By the name of a synth, or the rack's own if there is none for it yet.
+    pub fn of(synth: &str) -> Self {
+        match synth {
+            "" => Self::Blank,
+            "Mono-82" => Self::Mono82,
+            "Poly-78" => Self::Poly78,
+            "Mono-70" => Self::Mono70,
+            "Poly-82" => Self::Poly82,
+            "Duo-78" => Self::Duo78,
+            "Quad-78" => Self::Quad78,
+            _ => Self::Plain,
+        }
+    }
 }
 /// Black panel with white print.
 pub const BLACK: Style = Style {
@@ -172,6 +216,13 @@ pub const fn digital(m: &'static Membrane) -> Style {
 }
 pub const DIGITAL_VOLUME: (f32, f32) = draw::digital::VOLUME;
 
+/// A steel rack for modules, laid out for a panel of 1360 by 700. Every section is a module with a fixed place, the look of its
+/// `Section::skin`, a title and controls placed one by one: `Fader` and `Centred`, which the skin draws as sliders or knobs, `Part`,
+/// `Pick` and `Field`. `Section::when` lets a module change with the part in it.
+pub const RACK: Style = Style {
+    top: Color32::from_rgb(0x3a, 0x3c, 0x40), bottom: Color32::from_rgb(0x30, 0x32, 0x36), ink: Color32::from_rgb(0xec, 0xec, 0xe8), look: Look::Rack,
+};
+
 pub struct Control {
     /// The parameter's number in the plug-in's `Params` order, as `synth_surface` counts them.
     pub index: usize,
@@ -194,13 +245,15 @@ pub struct Section {
     light: Option<Pos2>,
     blocks: Vec<(Rect, &'static str)>,
     figures: Vec<Figure>,
+    skin: Skin,
+    when: Option<(usize, Vec<u8>)>,
 }
 /// Draws in its rectangle from the parameters' values.
 type Figure = (Rect, fn(&Sketch));
 
 impl Section {
     pub fn new(title: &'static str, accent: Color32, controls: Vec<Control>) -> Self {
-        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new(), middles: Vec::new(), prints: Vec::new(), rules: Vec::new(), blocks: Vec::new(), figures: Vec::new(), light: None }
+        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new(), middles: Vec::new(), prints: Vec::new(), rules: Vec::new(), blocks: Vec::new(), figures: Vec::new(), light: None, skin: Skin::Plain, when: None }
     }
     /// Puts the section at a fixed place in the design instead of in its row's flow. Without a title it has no outline.
     pub fn at(mut self, x: f32, y: f32, w: f32, h: f32) -> Self {
@@ -211,6 +264,16 @@ impl Section {
     pub fn place(mut self, x: f32, y: f32, c: Control) -> Self {
         self.controls.push(c);
         self.middles.push((x, y));
+        self
+    }
+    /// For `RACK`.
+    pub fn skin(mut self, skin: Skin) -> Self {
+        self.skin = skin;
+        self
+    }
+    /// It is there only while this parameter is at one of these steps.
+    pub fn when(mut self, index: usize, steps: &[u8]) -> Self {
+        self.when = Some((index, steps.to_vec()));
         self
     }
     /// Prints a small heading, centred here.
@@ -265,6 +328,24 @@ pub struct Panel {
     pub size: (u32, u32),
     pub style: Style,
     pub rows: Vec<Vec<Section>>,
+}
+
+impl Panel {
+    /// The parameters that decide which sections are there.
+    pub fn deciders(&self) -> Vec<usize> {
+        let mut d: Vec<usize> = self.rows.iter().flatten().filter_map(|s| s.when.as_ref().map(|w| w.0)).collect();
+        d.sort();
+        d.dedup();
+        d
+    }
+    /// The sections that are there when the deciders are at these steps, row by row.
+    fn shown(&self, step: &dyn Fn(usize) -> u8) -> Vec<Vec<&Section>> {
+        self.rows.iter().map(|r| r.iter().filter(|s| s.when.as_ref().is_none_or(|(i, steps)| steps.contains(&step(*i)))).collect()).collect()
+    }
+    /// The parameters that have a control then.
+    pub fn controls(&self, step: &dyn Fn(usize) -> u8) -> Vec<usize> {
+        self.shown(step).into_iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect()
+    }
 }
 
 /// An effect on the board that every synth has: a foot switch and a few knobs, by their parameters' numbers.
@@ -329,6 +410,7 @@ impl Look {
             Look::Outboard => draw::outboard::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
+            Look::Rack => draw::rack::frame(w, h),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -355,7 +437,7 @@ fn width(k: Kind) -> f32 {
         Kind::Fader | Kind::Centred | Kind::Slider(..) => 42.0,
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) => 66.0,
     }
 }
 
@@ -389,12 +471,15 @@ struct Placed {
     accent: Color32,
     /// The label goes above, because a group's name is below.
     grouped: bool,
+    skin: Skin,
 }
 
 /// Where everything is, in design points.
 struct Layout {
     size: Vec2,
     sections: Vec<(Rect, &'static str, Color32)>,
+    /// The skins of those, in the same order.
+    skins: Vec<Skin>,
     controls: Vec<Placed>,
     groups: Vec<(Rect, &'static str)>,
     prints: Vec<(f32, f32, &'static str)>,
@@ -424,17 +509,18 @@ impl Panel {
 }
 
 impl Layout {
-    /// `size` is one of the panel's `shapes`; what lies below it is left out.
-    fn new(panel: &Panel, pedals: &[Pedal], size: (u32, u32)) -> Self {
+    /// `size` is one of the panel's `shapes`; what lies below it is left out. `step`: where the parameters that decide are.
+    fn new(panel: &Panel, pedals: &[Pedal], size: (u32, u32), step: &dyn Fn(usize) -> u8) -> Self {
         let (w, h) = (size.0 as f32, size.1 as f32);
         let (mut sections, mut controls, mut groups) = (Vec::new(), Vec::new(), Vec::new());
-        let own = || panel.rows.iter().flatten();
+        let rows = panel.shown(step);
+        let own = || rows.iter().flatten();
         let (prints, rules) = (own().flat_map(|s| s.prints.clone()).collect(), own().flat_map(|s| s.rules.clone()).collect());
         let blocks = own().flat_map(|s| s.blocks.clone()).collect();
         let figures = own().flat_map(|s| s.figures.clone()).filter(|f| f.0.min.y < h).collect();
         let frame = panel.style.look.frame(w, h);
-        let row_h = frame.rows.height() / panel.rows.len() as f32;
-        for (r, row) in panel.rows.iter().enumerate() {
+        let row_h = frame.rows.height() / rows.len() as f32;
+        for (r, row) in rows.iter().enumerate() {
             let inner = frame.rows.width() - 8.0 * (row.iter().filter(|s| s.place.is_none()).count() as f32 - 1.0);
             let natural: f32 = row.iter().filter(|s| s.place.is_none()).flat_map(|s| &s.controls).map(|c| width(c.kind)).sum();
             let stretch = inner / natural;
@@ -445,7 +531,7 @@ impl Layout {
                     sections.push((place, s.title, s.accent));
                     if !s.middles.is_empty() {
                         controls.extend(s.controls.iter().zip(&s.middles).map(|(c, (x, y))| Placed {
-                            index: c.index, kind: c.kind, label: c.label, grouped: false,
+                            index: c.index, kind: c.kind, label: c.label, grouped: false, skin: s.skin,
                             rect: Rect::from_center_size(pos2(*x, *y), draw::reach(panel.style.look, c.kind)), x: *x, accent: s.accent,
                         }));
                         continue;
@@ -455,7 +541,7 @@ impl Layout {
                     for (c, (x, left, right)) in s.controls.iter().zip(&s.spots) {
                         let x = place.min.x + x;
                         let rect = Rect::from_min_max(pos2(x - left, place.min.y), pos2(x + right, place.max.y));
-                        controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, x, accent: s.accent, grouped: false });
+                        controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, x, accent: s.accent, grouped: false, skin: s.skin });
                         rects.push(Rect::from_center_size(pos2(x, rect.center().y), vec2(0.0, rect.height())));
                     }
                     let flowed: &[Control] = if s.spots.is_empty() { &s.controls } else { &[] };
@@ -465,7 +551,7 @@ impl Layout {
                         for c in line {
                             let rect = Rect::from_min_size(pos2(x, place.min.y + 20.0 + k as f32 * lh), vec2(width(c.kind) * stretch, lh));
                             let grouped = s.groups.iter().any(|g| (g.0..=g.1).contains(&rects.len()));
-                            controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, x: rect.center().x, accent: s.accent, grouped });
+                            controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, x: rect.center().x, accent: s.accent, grouped, skin: s.skin });
                             rects.push(rect);
                             x += rect.width();
                         }
@@ -478,7 +564,7 @@ impl Layout {
                 for c in &s.controls {
                     let cw = width(c.kind) * stretch;
                     let rect = Rect::from_min_size(pos2(x, y + 24.0), vec2(cw, row_h - 38.0));
-                    controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, x: rect.center().x, accent: s.accent, grouped: false });
+                    controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, x: rect.center().x, accent: s.accent, grouped: false, skin: s.skin });
                     x += cw;
                 }
                 x += 8.0;
@@ -502,7 +588,8 @@ impl Layout {
         }
         let board = draw::pedals::board(frame.list);
         let (cases, pedals) = draw::pedals::place(board, pedals);
-        Self { effects: frame.effects, board, cases, pedals, size: vec2(w, h), sections, controls, groups, prints, rules, blocks, figures, light: own().find_map(|s| s.light), keys, wheels: frame.wheels, bender: frame.bender, pads: frame.pads, display: frame.display, list: frame.list }
+        let skins = own().map(|s| s.skin).collect();
+        Self { effects: frame.effects, board, cases, pedals, size: vec2(w, h), sections, skins, controls, groups, prints, rules, blocks, figures, light: own().find_map(|s| s.light), keys, wheels: frame.wheels, bender: frame.bender, pads: frame.pads, display: frame.display, list: frame.list }
     }
 
     fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -556,6 +643,8 @@ struct View {
     hover: Option<Hit>,
     last_click: Option<(Hit, Instant)>,
     drawn: Vec<u32>,
+    /// Where everything is with the deciders at these steps and this shape.
+    layout: Option<(Vec<u8>, (u32, u32), Arc<Layout>)>,
     resize_to: Option<f32>,
     /// The preset list is open.
     list: bool,
@@ -563,6 +652,22 @@ struct View {
     effects: bool,
     over_item: Option<usize>,
     deck: deck::Deck,
+}
+
+impl View {
+    /// The layout for the parts chosen now.
+    fn place(&mut self, panel: &Panel, pedals: &[Pedal], size: (u32, u32), deciders: &[usize], ps: &[P1]) -> Arc<Layout> {
+        let step = |i: usize| (ps[i].value() * ps[i].steps().unwrap_or(1) as f32).round() as u8;
+        let now: Vec<u8> = deciders.iter().map(|i| step(*i)).collect();
+        match &self.layout {
+            Some((then, was, l)) if *then == now && *was == size => l.clone(),
+            _ => {
+                let l = Arc::new(Layout::new(panel, pedals, size, &step));
+                self.layout = Some((now, size, l.clone()));
+                l
+            }
+        }
+    }
 }
 
 /// One parameter as the panel needs it.
@@ -593,6 +698,12 @@ impl P1 {
         self.set(s, v);
         self.end(s);
     }
+}
+
+/// Which entry of a `Pick` a value stands for; `n`: the parameter's steps after the first.
+fn picked(list: &[Step], v: f32, n: usize) -> usize {
+    let step = (v * n as f32).round() as u8;
+    list.iter().position(|s| s.steps.contains(&step)).unwrap_or(0)
 }
 
 /// The list of presets: headings (no number) and entries, in columns over the controls. A bank starts a column.
@@ -634,7 +745,7 @@ fn load_preset(s: &ParamSetter, ps: &[P1], preset: &Preset, was: Option<Vec<f32>
 }
 
 pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::prelude::Editor>> {
-    let layouts: Vec<Layout> = ed.panel.shapes().into_iter().map(|s| Layout::new(&ed.panel, &ed.pedals, s)).collect();
+    let (shapes, deciders) = (ed.panel.shapes(), ed.panel.deciders());
     let ps: Vec<P1> = ed.params.param_map().into_iter().map(|(id, ptr, _)| P1 { id, ptr }).collect();
     create_egui_editor(
         ed.size.clone(),
@@ -651,11 +762,14 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             surface_to_params(&ed, setter, &ps, &mut view.deck.edited);
             let full = ctx.screen_rect();
             // the window's shape says which: a drawer is open if the window has room for it
-            let off = |l: &Layout| (l.size.y / l.size.x - full.height() / full.width()).abs();
-            let Some(layout) = layouts.iter().min_by(|a, b| off(a).total_cmp(&off(b))) else { return };
+            let off = |s: &(u32, u32)| (s.1 as f32 / s.0 as f32 - full.height() / full.width()).abs();
+            let Some(&size) = shapes.iter().min_by(|a, b| off(a).total_cmp(&off(b))) else { return };
             let presets = ed.library.all();
+            let layout = view.place(&ed.panel, &ed.pedals, size, &deciders, &ps);
             let scale = (full.width() / layout.size.x).min(full.height() / layout.size.y);
-            input(ctx, setter, &ed, &ps, layout, view, scale);
+            input(ctx, setter, &ed, &ps, &layout, view, scale);
+            // a click may have changed what is there
+            let layout = view.place(&ed.panel, &ed.pedals, size, &deciders, &ps);
 
             // Draw only when what is shown changed: an idle window then costs nothing.
             let sh = &ed.surface;
@@ -687,8 +801,8 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             }
             view.drawn = now;
             ctx.request_repaint();
-            draw::panel(ctx, scale, &ed.panel, &ed.pedals, layout, &ps, sh, view, &preset, &ed.library);
-            if view.list { draw::list(ctx, scale, &ed.panel, layout, &list_items(layout.list, &presets), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
+            draw::panel(ctx, scale, &ed.panel, &ed.pedals, &layout, &ps, sh, view, &preset, &ed.library);
+            if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &presets), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
         },
     )
 }
@@ -812,6 +926,10 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     let now = names.iter().position(|x| x.1 as usize == (p.value() * n as f32).round() as usize).unwrap_or(0);
                     names[(now as f32 + wheel.signum()).clamp(0.0, n as f32) as usize].1 as f32 / n as f32
                 }
+                Some(n) if let Some(Placed { kind: Kind::Pick(list), .. }) = kind(i) => {
+                    let now = picked(list, p.value(), n) as f32 - wheel.signum();
+                    list[now.clamp(0.0, list.len() as f32 - 1.0) as usize].steps[0] as f32 / n.max(1) as f32
+                }
                 Some(n) => {
                     // a slide switch counts downwards
                     let up = if matches!(kind(i), Some(Placed { kind: Kind::Switch(_), .. })) { -1.0 } else { 1.0 };
@@ -833,7 +951,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 let p = &ps[i];
                 p.begin(s);
                 value = p.value();
-                if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, value, at, false)) {
+                if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, p, at, false)) {
                     value = v;
                     p.set(s, value);
                 } else if kind(i).is_some_and(|c| c.kind.is_button()) {
@@ -879,8 +997,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 d.moved |= (at - d.from).length() > 2.0;
                 if !d.moved { return }
                 let new = match c.kind {
-                    Kind::Switch(_) | Kind::Slide(_) => match draw::pointed(ed.panel.style.look, c, p.value(), at, true) { Some(v) => v, None => return },
-                    Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) => return,
+                    Kind::Switch(_) | Kind::Slide(_) => match draw::pointed(ed.panel.style.look, c, p, at, true) { Some(v) => v, None => return },
+                    Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) => return,
                     Kind::Value if p.steps().is_some_and(|n| n <= 3) => return,
                     k => {
                         let travel = if matches!(k, Kind::Fader | Kind::Centred | Kind::Slider(..)) { draw::fader_travel(ed.panel.style.look, c.rect) } else { 180.0 };

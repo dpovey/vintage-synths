@@ -223,13 +223,13 @@ fn a_slot_fades_and_makes_one_change_at_a_time() {
     let mut last = 0.0;
     for n in 0..2000 {
         s.choose(if n < 100 { 1 } else { 2 }, false);
-        let v = s.run(|p| p.0);
+        let v = s.run(|_, p| p.0);
         assert!((v - last).abs() < 0.005, "{n}: {last} to {v}");
         last = v;
     }
     assert_eq!(last, -1.0);
     s.choose(1, true);
-    assert_eq!(s.run(|p| p.0), 1.0);
+    assert_eq!(s.run(|_, p| p.0), 1.0);
     s.choose(99, true);
-    assert_eq!(s.run(|p| p.0), -1.0, "a part from a later version: the last there is");
+    assert_eq!(s.run(|_, p| p.0), -1.0, "a part from a later version: the last there is");
 }

@@ -11,6 +11,13 @@ impl Blend for f32 {
         self + (to - self) * t
     }
 }
+/// A value, and whether something happened in the one that takes over.
+impl Blend for (f32, bool) {
+    #[inline]
+    fn blend(self, to: Self, t: f32) -> Self {
+        (self.0.blend(to.0, t), to.1)
+    }
+}
 impl Blend for [f32; 2] {
     #[inline]
     fn blend(self, to: Self, t: f32) -> Self {
@@ -47,17 +54,21 @@ impl<T: Part + ?Sized> Slot<T> {
         }
         if at_once { self.t = 1.0 }
     }
+    /// `f` gets the part's number too, because the two may read a setting differently.
     #[inline]
-    pub fn run<O: Blend>(&mut self, mut f: impl FnMut(&mut T) -> O) -> O {
-        let new = f(&mut self.parts[self.now]);
+    pub fn run<O: Blend>(&mut self, mut f: impl FnMut(usize, &mut T) -> O) -> O {
+        let new = f(self.now, &mut self.parts[self.now]);
         if self.t >= 1.0 { return new }
         self.t += self.step;
-        f(&mut self.parts[self.was]).blend(new, self.t.min(1.0))
+        f(self.was, &mut self.parts[self.was]).blend(new, self.t.min(1.0))
     }
     /// Tells the parts something, without running them.
     pub fn tell(&mut self, mut f: impl FnMut(&mut T)) {
         f(&mut self.parts[self.now]);
         if self.t < 1.0 { f(&mut self.parts[self.was]) }
+    }
+    pub fn part(&self) -> &T {
+        &self.parts[self.now]
     }
 }
 
@@ -78,6 +89,10 @@ impl EnvelopeSlot {
             self.parts[part].resume(at);
             self.now = part;
         }
+    }
+    /// Stops at once.
+    pub fn stop(&mut self) {
+        self.parts[self.now].resume((0.0, synth_dsp::env::Stage::Idle));
     }
     pub fn trigger(&mut self) {
         self.parts[self.now].trigger();

@@ -26,7 +26,7 @@ pub(crate) fn place(board: Rect, pedals: &[Pedal]) -> (Vec<Rect>, Vec<Placed>) {
             pos2(board.min.x + CAPTION + (i + 1) as f32 * step - 10.0, board.max.y - 11.0),
         );
         let mut add = |index, kind, label, at: Pos2, size| {
-            controls.push(Placed { index, kind, label, rect: Rect::from_center_size(at, size), x: at.x, accent: d.colour, grouped: false });
+            controls.push(Placed { index, kind, label, rect: Rect::from_center_size(at, size), x: at.x, accent: d.colour, grouped: false, skin: Skin::Plain });
         };
         let room = case.width() / d.knobs.len() as f32;
         for (k, (index, label)) in d.knobs.iter().enumerate() {

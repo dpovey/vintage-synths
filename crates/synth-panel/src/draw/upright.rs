@@ -75,7 +75,7 @@ impl Pen {
         for d in [-half, half] { self.p.text(self.at(at) + d, a, t, font.clone(), self.ink()); }
     }
     /// Lines of print whose last one is centred at `foot`.
-    fn heading(&self, foot: Pos2, t: &str, size: f32) {
+    pub(super) fn heading(&self, foot: Pos2, t: &str, size: f32) {
         let n = t.split('\n').count();
         for (i, line) in t.split('\n').enumerate() {
             self.thin(foot - vec2(0.0, (n - 1 - i) as f32 * size * 1.05), Align2::CENTER_CENTER, line, size, true);
@@ -84,7 +84,7 @@ impl Pen {
 }
 
 /// Walnut with the grain along it.
-fn walnut(p: &Pen, r: Rect, lit: f32) {
+pub(super) fn walnut(p: &Pen, r: Rect, lit: f32) {
     let k = |c: Color32| mix(c, Color32::WHITE, lit);
     let (a, b) = (k(Color32::from_rgb(0x6f, 0x46, 0x2a)), k(Color32::from_rgb(0x4b, 0x2c, 0x19)));
     let along = r.width() > r.height();
@@ -106,7 +106,7 @@ fn walnut(p: &Pen, r: Rect, lit: f32) {
     }
 }
 
-fn metal(p: &Pen, c: Pos2, r: f32, k: u8) {
+pub(super) fn metal(p: &Pen, c: Pos2, r: f32, k: u8) {
     p.disc(c, r, Color32::from_gray(0xee - k / 2), Color32::from_gray(0x8c + k));
     // turned metal: light catches it in two opposite wedges
     for i in 0..72 {
@@ -118,7 +118,7 @@ fn metal(p: &Pen, c: Pos2, r: f32, k: u8) {
     }
 }
 
-fn dial(p: &Pen, c: Pos2, r: f32, marks: &[(f32, &str)], v: f32, ghost: Option<f32>, hot: bool) {
+pub(super) fn dial(p: &Pen, c: Pos2, r: f32, marks: &[(f32, &str)], v: f32, ghost: Option<f32>, hot: bool) {
     for (at, text) in marks {
         let d = dir(*at);
         p.line(c + d * (r + 3.0), c + d * (r + 7.5), 1.1, p.ink());
