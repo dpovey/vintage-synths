@@ -6,35 +6,35 @@ Audio Units in Logic Pro and MainStage, and the synths also in [an app of their 
 An independent project, not made or endorsed by the makers of the originals. Read [how close the synths come to them](#how-close-to-the-originals),
 or [build one](#build-and-hear-one).
 
-Click a name for its manual, with a large picture. Each has something to listen to: every patch of a synth or of Talk-77, or a demo of the effect.
+In the order of the originals' years, which end each name. Click a name for its manual, with a large picture. Each has something to listen to: every patch of a synth or of Talk-77, or a demo of the effect.
 
 | | Synth | Based on | What it is |
 |---|---|---|---|
-| [<img src="demo/small/mono82.png" width="200" alt="Mono-82">](plugins/mono82/README.md) | [Mono-82](plugins/mono82/README.md) | Roland SH-101 | one note at a time; arpeggiator |
 | [<img src="demo/small/mono70.png" width="200" alt="Mono-70">](plugins/mono70/README.md) | [Mono-70](plugins/mono70/README.md) | Minimoog Model D | one note at a time; three oscillators |
-| [<img src="demo/small/mono78.png" width="200" alt="Mono-78">](plugins/mono78/README.md) | [Mono-78](plugins/mono78/README.md) | Korg MS-20 | one note at a time; two filters, and cables you drag between its jacks. A guitar or drums can play it; that is not yet tried in Logic |
 | [<img src="demo/small/grid71.png" width="200" alt="Grid-71">](plugins/grid71/README.md) | [Grid-71](plugins/grid71/README.md) | EMS Synthi A, with the AKS's keyboard and sequencer | one note at a time; pins instead of cables, a joystick, and drones that play themselves |
-| [<img src="demo/small/bass81.png" width="200" alt="Bass-81">](plugins/bass81/README.md) | [Bass-81](plugins/bass81/README.md) | Roland TB-303 | bass lines, from a sixteen-step pattern |
-| [<img src="demo/small/drum80.png" width="200" alt="Drum-80">](plugins/drum80/README.md) | [Drum-80](plugins/drum80/README.md) | Roland TR-808 | sixteen drum sounds, from keys and pads or a sixteen-step pattern |
-| [<img src="demo/small/duo78.png" width="200" alt="Duo-78">](plugins/duo78/README.md) | [Duo-78](plugins/duo78/README.md) | ARP Odyssey Mk III | two notes at a time |
-| [<img src="demo/small/quad78.png" width="200" alt="Quad-78">](plugins/quad78/README.md) | [Quad-78](plugins/quad78/README.md) | Roland Jupiter-4 | four voices; arpeggiator and ensemble |
-| [<img src="demo/small/poly82.png" width="200" alt="Poly-82">](plugins/poly82/README.md) | [Poly-82](plugins/poly82/README.md) | Roland Juno-60 | six voices; stereo chorus |
-| [<img src="demo/small/poly78.png" width="200" alt="Poly-78">](plugins/poly78/README.md) | [Poly-78](plugins/poly78/README.md) | Sequential Circuits Prophet-5 | five or ten voices; modulation between the oscillators |
-| [<img src="demo/small/octa80.png" width="200" alt="Octa-80">](plugins/octa80/README.md) | [Octa-80](plugins/octa80/README.md) | Oberheim OB-Xa | eight voices with two filters each; one patch, or two at once: split over the keys or both on every key |
+| [<img src="demo/small/string74.png" width="200" alt="String-74">](plugins/string74/README.md) | [String-74](plugins/string74/README.md) | ARP Solina String Ensemble | strings on every key at once |
 | [<img src="demo/small/twin77.png" width="200" alt="Twin-77">](plugins/twin77/README.md) | [Twin-77](plugins/twin77/README.md) | Yamaha CS-80 | eight voices of two layers; answers to touch and pressure on each key |
+| [<img src="demo/small/duo78.png" width="200" alt="Duo-78">](plugins/duo78/README.md) | [Duo-78](plugins/duo78/README.md) | ARP Odyssey Mk III | two notes at a time |
+| [<img src="demo/small/mono78.png" width="200" alt="Mono-78">](plugins/mono78/README.md) | [Mono-78](plugins/mono78/README.md) | Korg MS-20 | one note at a time; two filters, and cables you drag between its jacks. A guitar or drums can play it; that is not yet tried in Logic |
+| [<img src="demo/small/poly78.png" width="200" alt="Poly-78">](plugins/poly78/README.md) | [Poly-78](plugins/poly78/README.md) | Sequential Circuits Prophet-5 | five or ten voices; modulation between the oscillators |
+| [<img src="demo/small/quad78.png" width="200" alt="Quad-78">](plugins/quad78/README.md) | [Quad-78](plugins/quad78/README.md) | Roland Jupiter-4 | four voices; arpeggiator and ensemble |
+| [<img src="demo/small/drum80.png" width="200" alt="Drum-80">](plugins/drum80/README.md) | [Drum-80](plugins/drum80/README.md) | Roland TR-808 | sixteen drum sounds, from keys and pads or a sixteen-step pattern |
+| [<img src="demo/small/octa80.png" width="200" alt="Octa-80">](plugins/octa80/README.md) | [Octa-80](plugins/octa80/README.md) | Oberheim OB-Xa | eight voices with two filters each; one patch, or two at once: split over the keys or both on every key |
+| [<img src="demo/small/bass81.png" width="200" alt="Bass-81">](plugins/bass81/README.md) | [Bass-81](plugins/bass81/README.md) | Roland TB-303 | bass lines, from a sixteen-step pattern |
+| [<img src="demo/small/mono82.png" width="200" alt="Mono-82">](plugins/mono82/README.md) | [Mono-82](plugins/mono82/README.md) | Roland SH-101 | one note at a time; arpeggiator |
+| [<img src="demo/small/poly82.png" width="200" alt="Poly-82">](plugins/poly82/README.md) | [Poly-82](plugins/poly82/README.md) | Roland Juno-60 | six voices; stereo chorus |
 | [<img src="demo/small/table82.png" width="200" alt="Table-82">](plugins/table82/README.md) | [Table-82](plugins/table82/README.md) | PPG Wave 2.2 | eight voices; sweeps through 31 wavetables of our own |
 | [<img src="demo/small/digi83.png" width="200" alt="Digi-83">](plugins/digi83/README.md) | [Digi-83](plugins/digi83/README.md) | Yamaha DX7 | sixteen voices of FM; loads the original's patch files |
 | [<img src="demo/small/hybrid87.png" width="200" alt="Hybrid-87">](plugins/hybrid87/README.md) | [Hybrid-87](plugins/hybrid87/README.md) | Roland D-50 | sixteen voices, or eight of two layers: short sampled attacks joined to digital waves; loads the original's patch files |
-| [<img src="demo/small/string74.png" width="200" alt="String-74">](plugins/string74/README.md) | [String-74](plugins/string74/README.md) | ARP Solina String Ensemble | strings on every key at once |
 | [<img src="demo/small/graft26.png" width="200" alt="Graft-26">](plugins/graft26/README.md) | [Graft-26](plugins/graft26/README.md) | no original: parts of the other synths | eight voices; you choose which synth's oscillators, filter, envelopes and other parts it is made of, and patch cables between them |
 
 | | Effect | Based on | What it is |
 |---|---|---|---|
-| [<img src="demo/small/chorus82.png" width="200" alt="Chorus-82">](plugins/chorus82/README.md) | [Chorus-82](plugins/chorus82/README.md) | the chorus in the Roland Juno-60 | a slow or a faster stereo chorus |
+| [<img src="demo/small/tape70.png" width="200" alt="Tape-70">](plugins/tape70/README.md) | [Tape-70](plugins/tape70/README.md) | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed |
 | [<img src="demo/small/ensemble74.png" width="200" alt="Ensemble-74">](plugins/ensemble74/README.md) | [Ensemble-74](plugins/ensemble74/README.md) | the ensemble in the ARP Solina String Ensemble | three detuned copies of the sound |
 | [<img src="demo/small/phase74.png" width="200" alt="Phase-74">](plugins/phase74/README.md) | [Phase-74](plugins/phase74/README.md) | Countryman 968 | a flanger for any track that follows how loud the sound is |
-| [<img src="demo/small/tape70.png" width="200" alt="Tape-70">](plugins/tape70/README.md) | [Tape-70](plugins/tape70/README.md) | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed |
 | [<img src="demo/small/talk77.png" width="200" alt="Talk-77">](plugins/talk77/README.md) | [Talk-77](plugins/talk77/README.md) | EMS Vocoder 2000 | makes a chord or another synth speak with a voice; not yet tried in Logic |
+| [<img src="demo/small/chorus82.png" width="200" alt="Chorus-82">](plugins/chorus82/README.md) | [Chorus-82](plugins/chorus82/README.md) | the chorus in the Roland Juno-60 | a slow or a faster stereo chorus |
 
 ## How close to the originals
 
