@@ -591,7 +591,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   MainStage documents the same routing for its own vocoder ([Apple](https://support.apple.com/en-sg/guide/mainstage/lgsifc36886a/mac)).
   Affects: Talk-77 is two Audio Units.
 - **F-152** (2026-12-29, measured) One bundle can hold an `aumf` and an `aufx`, and both work in the offline host: mono or stereo in and out, and a
-  stereo side chain on the `aufx`. The wrapper needed a patch: it refused every mono layout of a plug-in with a side chain. Not
+  stereo side chain on the `aufx`. Both pass auval, the `aufx` with F-74's warning about MIDI. The wrapper needed a patch: it refused every mono layout of a plug-in with a side chain. Not
   tried in Logic or MainStage. Evidence: `scripts/check.sh` (`talk77`), `vendor/README.md`.
 - **F-153** (2026-12-29, measured) Component values in the manual fix the lowest band (low-pass, 129 Hz), the highest (high-pass, 6.0 kHz) and one
   between (4.1 kHz), the lift of the treble before the bands (20 dB) and its removal after them (12.5 dB). Our filters match the calculated curves
