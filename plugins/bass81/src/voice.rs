@@ -1,5 +1,5 @@
 //! Bass-81's sound: one oscillator, a diode ladder, a decay-only envelope with an accent, and a sixteen-step pattern to play them.
-//! What is worked out from the original's circuit, and what is our choice, is in notes/findings.md (F-173 to F-179).
+//! What is worked out from the original's circuit, and what is our choice, is in notes/findings.md under Bass-81.
 
 use synth_dsp::{
     Smooth,

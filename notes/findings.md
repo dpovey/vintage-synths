@@ -524,18 +524,22 @@ Sources:
 - **F-175** (2026-12-29, unverified, sourced) The filter is `s^4 + 6.727 s^3 + 14.142 s^2 + 9.514 s + 1`, because its bottom capacitor is half the others. It rings at 1.19 times
   its corner and would need a loop gain of 17 to go on by itself. Capacitors in the signal's path and in the loop thin the bass and take the resonance away below a few hundred Hz.
   A stock TB-303 does not oscillate. Sources: Stinchcombe, Whittle. Ours stays within 0.35 dB of that formula and stops at a gain of 16.6. Evidence: `crates/synth-dsp/src/diode.rs`.
-- **F-176** (2026-12-29, unverified, calculated) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
-  The envelope adds up to about 10 V to that and falls in 68 ms to 1.07 s. ENV MOD never closes: at its lowest a sixth is left, and turning it up also lowers the
-  resting point. Evidence: `the_original_s_calibration_point_gives_500_hz`, `crates/synth-dsp/src/accent.rs`.
-- **F-177** (2026-12-29, unverified, calculated) An accent does three things. DECAY goes to its shortest, 68 ms, wherever the knob is. The filter's envelope is added to the
+- **F-288** (2026-12-29, estimate) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
+  The envelope adds up to about 10 V to that and falls in 90 ms to 1.09 s. The schematic's parts make the shortest 68 ms, but the service notes' 200 ms, to a tenth, are 87, and on a recorded TB-303 an accent's loudness falls as with 100 to 120 ms (0.25 off with 68, 0.10 with 120, where a plain note is 1).
+  90 lies between. ENV MOD never closes: at its lowest a sixth is left, and turning it up also lowers the
+  resting point. Evidence: `notes/recordings.md`, `the_original_s_calibration_point_gives_500_hz`, `crates/synth-dsp/src/accent.rs`.
+- **F-289** (2026-12-29, unverified, calculated) An accent does three things. DECAY goes to its shortest, 90 ms, wherever the knob is. The filter's envelope is added to the
   amplifier, up to 126 uA on a plain note's 48, about 11 dB. And it charges 1 uF through 47 k and the second half of the RESONANCE knob, which opens the filter further and
-  empties in 100 to 150 ms, so accents in a row climb. On our reading of the schematic the gate doesn't cut what an accent adds to the amplifier, so a short accented note sounds for about 0.15 s, and a step that is slid into
+  empties in 100 to 150 ms, so accents in a row climb. On our reading of the schematic the gate doesn't cut what an accent adds to the amplifier, so a short accented note sounds for about 0.2 s, as it does on the recording, and a step that is slid into
   keeps the accent of the one before. That half is 50 k on the schematic and 100 k according to Whittle; ours has 50. Evidence: `crates/synth-dsp/src/accent.rs`.
 - **F-178** (2026-12-29, estimate) The square is made from the saw by one transistor, so its width changes with pitch and its top sinks. Our shape is from a simulation of
   that stage: 48 % wide at C2 and 4.6 points narrower with each octave, falling to 60 % in 7 ms. Its level, 0.55 of the saw, is uncertain: the sketch in the service notes shows 5 to 8 V, the simulation 3.6.
-- **F-179** (2026-12-29, unverified) Our choices, not the circuit's: the filter's envelope rises in 0.5 ms; the original's note starts 4 ms after its clock and ours does not;
-  velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz.
-  Nothing was compared with a recording or a real unit. Affects: any claim that it sounds like a TB-303.
+- **F-290** (2026-12-29, measured) A TB-303's square, 64.7 Hz with the resonance at both ends of its knob and accents, matches ours: with only the panel fitted, after a note's first 15 ms harmonics 1 to 13 are within 1.5 dB with no resonance and within 4 dB with much. The square there is
+  47.6 % wide, ours 48.1 (F-178). An accent starts 7.8 dB louder than a plain note, within our knob's 11. A step's gate is open for about 3.7 of its 6 clocks, ours 3.5. What each harmonic does was measured on one unit, against a TT-303 in the other channel, from an MP3.
+  Evidence: `notes/recordings.md`.
+- **F-291** (2026-12-29, unverified) Our choices, not the circuit's: the filter's envelope rises in 0.5 ms; the original's note starts 4 ms after its clock and ours does not; velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the
+  diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz; the recording of F-290 loses 1 dB more than ours at 65 Hz. In that recording an accent opens the filter furthest 40 ms after it starts, ours after 30, and up to 20 % less far; one unit, so it stays. The saw, the slide
+  and the square at other pitches could not be compared. Affects: any claim that it sounds like a TB-303.
 - **F-180** (2026-12-29, measured) The pattern starts each step on the sample the song's position asks for. Blocks of any size give the same sound, a tempo change moves the steps with the song, a cycle plays its first step once, and no
   edit, stop, jump or mode change leaves a note open. Evidence: `crates/synth-dsp/src/pattern.rs`, `the_pattern_follows_the_song_to_the_sample_and_the_key_transposes`,
   `no_note_is_left_sounding`. In Logic it has not been tried.
@@ -1071,3 +1075,16 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-193** (2026-12-29, unverified) Not found, so set by us: how unevenly the early diodes bend, the most feedback of each filter, the later filter's limit, the width of oscillator 2's narrow pulse, each oscillator's exact wave and drift (none here), that 8' is the pitch of the MIDI note, and
   the range of MASTER TUNE, where the manuals disagree (2 semitones here). That the highest key wins and envelopes start only once per phrase is from SOS alone. Affects: any claim that it sounds like an MS-20. Nothing was compared with a recording or a real unit.
   Superseded by F-270, F-271 and F-273 (2026-12-29): the narrow pulse and the triangle have been measured.
+- **F-176** (2026-12-29, unverified, calculated) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
+  The envelope adds up to about 10 V to that and falls in 68 ms to 1.07 s. ENV MOD never closes: at its lowest a sixth is left, and turning it up also lowers the
+  resting point. Evidence: `the_original_s_calibration_point_gives_500_hz`, `crates/synth-dsp/src/accent.rs`.
+  Superseded by F-288 (2026-12-29): the shortest decay is longer than the schematic's parts say.
+- **F-177** (2026-12-29, unverified, calculated) An accent does three things. DECAY goes to its shortest, 68 ms, wherever the knob is. The filter's envelope is added to the
+  amplifier, up to 126 uA on a plain note's 48, about 11 dB. And it charges 1 uF through 47 k and the second half of the RESONANCE knob, which opens the filter further and
+  empties in 100 to 150 ms, so accents in a row climb. On our reading of the schematic the gate doesn't cut what an accent adds to the amplifier, so a short accented note sounds for about 0.15 s, and a step that is slid into
+  keeps the accent of the one before. That half is 50 k on the schematic and 100 k according to Whittle; ours has 50. Evidence: `crates/synth-dsp/src/accent.rs`.
+  Superseded by F-289 (2026-12-29): the same.
+- **F-179** (2026-12-29, unverified) Our choices, not the circuit's: the filter's envelope rises in 0.5 ms; the original's note starts 4 ms after its clock and ours does not;
+  velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz.
+  Nothing was compared with a recording or a real unit. Affects: any claim that it sounds like a TB-303.
+  Superseded by F-290 (2026-12-29): parts have been compared with a recording.

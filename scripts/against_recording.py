@@ -6,6 +6,8 @@ the file for its second channel. notes/recordings.md says what was compared and 
                           harmonics in dB below the wave's first, the pulse width that fits them, and its height in saws
   glide PART ...          the pitch from one note to another; start a part once it moves. Fits a move in hertz (an exponential, no faster than from L Hz above its end)
                           and one in semitones, and says how far each is off
+  decay PART ...          one steady note through a resonant filter, from its start to before its end: how the filter's peak falls, fitted
+                          with an exponential towards where it ends
   self-test               measures waves and glides it makes itself
 
   uv run --with numpy --with scipy --with soundfile scripts/against_recording.py waves "saw.wav@0.1-0.6" "pulse.wav@0.1-0.6"
@@ -150,6 +152,30 @@ def glide(name, x, sr):
     return abs(p[1]) + 1e-3, abs(p[3])
 
 
+def fall(t, y):
+    """Time constant, depth and misfit of an exponential."""
+    most = np.log(4 * t[-1])
+    r = min((least_squares(lambda p: p[0] + p[1] * np.exp(-t / np.exp(p[2])) - y, [y[-1], y[0] - y[-1], np.log(tau)], loss="soft_l1", f_scale=0.05,
+                           bounds=([-np.inf, -np.inf, np.log(0.01)], [np.inf, np.inf, most])) for tau in (0.03, 0.1, 0.2)), key=lambda r: r.cost)
+    return np.exp(r.x[2]), r.x[1], np.sqrt((r.fun ** 2).mean())
+
+
+def decay(name, x, sr):
+    f = pitch(x[int(0.02 * sr):int(0.12 * sr)], sr)
+    n, size = int(2 * sr / f), 1 << 16
+    hz = np.fft.rfftfreq(size, 1 / sr)
+    inside, blur = (hz > 4 * f) & (hz < 10000), np.hanning(int(2.5 * f / (sr / size)))
+    t = np.arange(n / 2 / sr + 0.004, (len(x) - n / 2 - 1) / sr, 0.5 / f)
+    peak = []
+    for at in t:
+        s = x[int(at * sr) - n // 2:][:n + 1]
+        p = np.abs(np.fft.rfft(np.diff(s) * np.hanning(n), size)) ** 2  # tilted, so that the peak stands out of a saw's or square's fall
+        peak.append(hz[inside][np.convolve(p, blur, "same")[inside].argmax()])
+    tau, depth, off = fall(t, np.log(peak))
+    print(f"{name}: {f:.1f} Hz, peak {peak[0]:.0f} to {peak[-1]:.0f} Hz, {depth / np.log(2):+.2f} octaves in {tau:.3f} s, off by {off / np.log(2):.2f}")
+    return tau
+
+
 def self_test():
     sr = 44100
     t = np.arange(int(0.6 * sr)) / sr
@@ -167,6 +193,18 @@ def self_test():
         phase = np.cumsum(f) / sr % 1
         got = glide("glide", 2 * phase - 1, sr)
         assert abs(got[0] / tau - 1) < 0.1 and (b > a or abs(got[1] / most - 1) < 0.1), got
+    # a saw through a two-pole whose peak falls from 6 kHz towards 1.5
+    for tau in (0.07, 0.1):
+        saw, y, s1, s2 = 2 * (t * 65 % 1) - 1, [], 0.0, 0.0
+        for i, v in enumerate(saw[:int(0.2 * sr)]):
+            g = np.tan(np.pi * 1500 * 4 ** np.exp(-i / sr / tau) / sr)
+            high = (v - (0.15 + g) * s1 - s2) / (1 + 0.15 * g + g * g)
+            band = g * high + s1
+            low = g * band + s2
+            s1, s2 = g * high + band, g * band + low
+            y.append(low)
+        got = decay("decay", np.array(y), sr)
+        assert abs(got / tau - 1) < 0.15, got
 
 
 if __name__ == "__main__":
@@ -176,6 +214,9 @@ if __name__ == "__main__":
         case ["glide", *parts]:
             for p in parts:
                 glide(p, *part(p))
+        case ["decay", *parts]:
+            for p in parts:
+                decay(p, *part(p))
         case ["self-test"]:
             self_test()
         case _:

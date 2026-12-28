@@ -65,9 +65,10 @@ pub fn audio_taper(x: f32) -> f32 {
     const TOP: f32 = 32.1;
     (TOP.powf(x.clamp(0.0, 1.0)) - 1.0) / (TOP - 1.0)
 }
-/// Seconds the filter's envelope takes to fall to 1/e.
+/// Seconds the filter's envelope takes to fall to 1/e. The shortest is between a recording's 95 to 100 ms and the 87 that the service notes'
+/// 200 ms to a tenth come to; the schematic's parts alone make it 68.
 pub fn decay_s(knob: f32) -> f32 {
-    0.068 + audio_taper(knob)
+    0.09 + audio_taper(knob)
 }
 
 impl Accent {
@@ -195,7 +196,7 @@ mod tests {
             a.trigger(accented);
             (0..400_000).find(|_| { a.next(&Knobs { decay, ..KNOBS }); a.env < 0.1 * PEAK }).unwrap() as f32 / SR
         };
-        assert!((0.14..0.21).contains(&fall(0.0, false)) && (2.2..2.8).contains(&fall(1.0, false)), "{} {}", fall(0.0, false), fall(1.0, false));
+        assert!((0.19..0.23).contains(&fall(0.0, false)) && (2.2..2.8).contains(&fall(1.0, false)), "{} {}", fall(0.0, false), fall(1.0, false));
         assert_eq!(fall(1.0, true), fall(0.0, false));
         // a held note ends by itself
         let mut a = Accent::new(SR);
@@ -208,8 +209,8 @@ mod tests {
     fn an_accent_ends_soon_after_its_gate() {
         let mut a = Accent::new(SR);
         a.trigger(true);
-        let y: Vec<f32> = (0..9600).map(|i| { if i == 960 { a.release() } a.next(&KNOBS).level }).collect();
-        assert!(y[2400] > 0.1 && y[8160..].iter().all(|l| *l < 1e-3), "{} {}", y[2400], y[8160]);
+        let y: Vec<f32> = (0..12000).map(|i| { if i == 960 { a.release() } a.next(&KNOBS).level }).collect();
+        assert!(y[2400] > 0.1 && y[11000..].iter().all(|l| *l < 1e-3), "{} {}", y[2400], y[11000]);
     }
 
     #[test]

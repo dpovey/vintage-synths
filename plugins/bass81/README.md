@@ -45,5 +45,6 @@ Knobs: cutoff, resonance, envelope, decay, accent, tuning, tempo and number of s
 
 - **Left out:** its 64 pattern memories, tracks and sync sockets.
 - The mod wheel does nothing.
-- Filter, envelopes, accent and slide are calculated from the service notes' schematic and published analyses. Its sound has not been compared with a real
-  unit. Where the numbers come from: [findings](../../notes/findings.md#bass-81-based-on-the-roland-tb-303).
+- Filter, envelopes, accent and slide are calculated from the service notes' schematic and published analyses. The square, the filter and accents were
+  [compared with a recording](../../notes/recordings.md#bass-81-and-the-tb-303) of a real unit, which made the shortest decay longer; the saw and the slide have not been. Where the numbers come from:
+  [findings](../../notes/findings.md#bass-81-based-on-the-roland-tb-303).
