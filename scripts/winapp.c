@@ -57,6 +57,10 @@ int main(int argc, char **argv) {
   if (!app) { puts("FAIL no window"); TerminateProcess(pi.hProcess, 1); return 1; }
   k = GetDpiForWindow(app) / 96.0;
   Sleep(2000);
+  // a click on a window behind another may do no more than bring it to the front
+  for (int i = 0; i < 50 && GetForegroundWindow() != app; i++) { SetForegroundWindow(app); Sleep(100); }
+  if (GetForegroundWindow() != app) puts("     the window is not in front");
+  Sleep(300);
   SIZE a = {0}, b = {0}; RECT c;
 
   // the first page's cards are 200 wide and 184 high, 10 apart, from 18 and about 60 down

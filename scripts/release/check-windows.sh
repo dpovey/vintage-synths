@@ -66,8 +66,8 @@ one() {
   win "$L/formats.exe" "$(native "$vst/Contents/x86_64-win/$1.vst3")" --ids > "$f.formats.txt" && echo "ok   formats $1" || echo "FAIL formats $1"
   win "$(find "$SYNTH_TOOLS/clap-validator-win" -name clap-validator.exe | head -1)" validate "$(native "$clap")" | sed $'s/\x1b\\[[0-9;]*m//g' > "$f.clap.txt" || true
   grep -q ' 0 failed' "$f.clap.txt" && echo "ok   clap $1" || echo "FAIL clap $1"
-  win "$L/winhost.exe" "$(native "$clap")" "$(native "$f.bmp")" > "$f.winhost.txt" && echo "ok   winhost $1" || echo "FAIL winhost $1"
-  win "$L/winhost.exe" "$(native "$clap")" "$(native "$f.none.bmp")" no-context > "$f.no-opengl.txt" && echo "ok   without OpenGL $1" || echo "FAIL without OpenGL $1"
+  win "$L/winhost.exe" "$(native "$clap")" "$(native "$f.bmp")" > "$f.winhost.txt" && echo "ok   winhost $1" || echo "FAIL winhost $1, exit $?: $(tail -1 "$f.winhost.txt")"
+  win "$L/winhost.exe" "$(native "$clap")" "$(native "$f.none.bmp")" no-context > "$f.no-opengl.txt" && echo "ok   without OpenGL $1" || echo "FAIL without OpenGL $1, exit $?: $(tail -1 "$f.no-opengl.txt")"
   if [[ $C == /c ]]; then
     win "$SYNTH_TOOLS/vst3-validator.exe" "$(native "$vst")" > "$f.vst3.txt" || true
     grep -q ' 0 tests failed' "$f.vst3.txt" && echo "ok   vst3 $1" || echo "FAIL vst3 $1"
