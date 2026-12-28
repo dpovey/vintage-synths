@@ -11,10 +11,10 @@ history, and a fresh clone builds and plays. Six decisions are left.
 | | Question | Recommended | If it is skipped |
 |---|---|---|---|
 | 1 | Publish with panels that look like the originals? | Yes, while it is free. Ask a lawyer before anything is sold | They are published as they are. The likely trouble is a maker's request to change or remove a panel; Roland is the likeliest |
-| 2 | Keep the settings that come from the makers' printed sheets? | Yes | They are published as they are |
-| 3 | Leave the author's address on the commits? | Yes: another public repository already has it | It is public with the first clone, for good |
+| 2 | Keep the settings that come from printed sheets and one other person's patch? | Yes | They are published as they are |
+| 3 | Leave the author's address on the commits? | Yes: the author's public repository gigsteady already has it | It is public with the first clone, for good |
 | 4 | Leave the history as it is? | Yes | A full clone stays at about 300 MB. After publication a rewrite also breaks other people's clones |
-| 5 | Delete the 16 merged branches on GitHub? | Yes. Keep `proof/packaging` until the installers are done | Visitors see 17 old branches. Nothing private is in them |
+| 5 | Delete the 15 merged branches on GitHub? | Yes. Not `proof/packaging`: it is not merged, and the installers need it | Visitors see 16 old branches. Nothing private is in them |
 | 6 | Turn on GitHub's private vulnerability reporting once public? | Yes | Somebody who finds a hole can only report it in public |
 
 ### 1. Panels that look like the originals
@@ -30,7 +30,7 @@ A maker can claim that look itself, apart from its name.
 
 *For a lawyer:* were the two filings granted, and where? Does a free download count as use in trade? Does selling or a donation button change the answer?
 
-### 2. Settings from the makers' sheets
+### 2. Settings from other people
 
 Digi-83 and Hybrid-87 have none of the originals' factory patches. These do hold a maker's published settings, typed in from manuals:
 
@@ -43,7 +43,7 @@ Digi-83 and Hybrid-87 have none of the originals' factory patches. These do hold
 | Poly-78, Let's Go Sync | sheet 3-2 | factory patch sheets |
 | Mono-78, Steel Yard | the cables and three filter settings | [a repository without a licence](https://github.com/nbirnel/korg-ms-20-patches) |
 
-Each file names its source. They are knob positions, with no code or sound in them. To be stricter, replace Steel Yard's filter settings first, since a private person wrote them, and then Quad-78's
+Each file names its source. They are knob positions, with no code or sound in them. Mono-78's Clockwork Thrush takes only its idea from the same repository as Steel Yard. To be stricter, replace Steel Yard first, since a private person wrote it, and then Quad-78's
 ten, since they are a complete set.
 
 *For a lawyer:* is a list of knob positions protected, alone or as a set of ten or 22?
@@ -92,8 +92,8 @@ is a switch in a public repository's settings and needs no address. The parts th
 | D-50 patches and samples | no patch file or Roland sample in any version. Not compared with the factory bank, which we don't have | file list, the sources noted in each patch, `crates/synth-dsp/src/hybrid/sounds.rs` |
 | Songs | no melody written out as notation or MIDI file; the patches say that their phrases and patterns are our own. Not compared with the songs by ear | patch files |
 | Names | makers' names appear in descriptions only, never as a plug-in's name or on a panel | the plug-ins' code and pictures |
-| Claims of accuracy | each manual says what was measured and that the rest was not | all manuals and the README |
-| Clean start | from a fresh clone, with no caches: the app builds in 81 s on an M5 Pro and plays; a plug-in then builds in 18 s and plays in the test host | [the README's steps](../README.md#build-and-hear-one), sound off. A Mac without Rust or the command line tools was not tried |
+| Claims of accuracy | each manual of a synth or effect with an original says what was compared with one | all manuals and the README |
+| Clean start | From a fresh clone, with no caches: the app builds in 81 s on an M5 Pro and gives out sound, measured and not heard; a plug-in then builds in 18 s and plays in the test host | [the README's steps](../README.md#build-and-hear-one). A Mac without Rust or the command line tools was not tried |
 
 ## What was fixed
 
@@ -102,6 +102,6 @@ is a switch in a public repository's settings and needs no address. The parts th
 - **Licence text** beside `vendor/nih_plug_egui`, which had none.
 - **`demo/app.png`** taken again: it lacked two synths.
 - **CONTRIBUTING:** what may be sent, and under which licence.
-- References to private work in `vendor/README.md` and one plan.
+- References to private work in `vendor/` and one plan.
 
 No issue templates: CONTRIBUTING says in three lines what a report needs. They can come when reports lack it.

@@ -73,7 +73,7 @@ where
         let egui_state = self.egui_state.clone();
 
         let (unscaled_width, unscaled_height) = self.egui_state.size();
-        // Patch (native-ui runplan): the parent view, to skip work while its window can't be seen. AUv2 hosts
+        // Patch: the parent view, to skip work while its window can't be seen. AUv2 hosts
         // (through clap-wrapper) never call CLAP hide, so this is the only way to know.
         let parent_view = match parent {
             ParentWindowHandle::AppKitNsView(v) => v as usize,
@@ -116,7 +116,7 @@ where
             move |egui_ctx, queue, state| {
                 let setter = ParamSetter::new(context.as_ref());
 
-                // Patch (native-ui runplan): clear to the panel colour, so a frame drawn into a surface that has
+                // Patch: clear to the panel colour, so a frame drawn into a surface that has
                 // just grown (egui laid it out for the old size) shows no black strip.
                 queue.bg_color(egui_ctx.style().visuals.panel_fill.into());
 
@@ -135,7 +135,7 @@ where
                         if let Some(got) = view_size(parent_view) {
                             new_size = got;
                         }
-                        // Resize the content of egui window. Patch (native-ui runplan): PhySize is physical
+                        // Resize the content of egui window. Patch: PhySize is physical
                         // pixels; upstream passed the logical size, which drew the content at half size on Retina.
                         let ppp = egui_ctx.pixels_per_point();
                         queue.resize(PhySize::new(
@@ -170,13 +170,13 @@ where
                 // need a redraw. Later we can try to be a bit more sophisticated about this. Without
                 // this we would also have a blank GUI when it gets first opened because most DAWs open
                 // their GUI while the window is still unmapped.
-                // Patch (native-ui runplan): nothing to draw while the window is hidden or fully covered.
+                // Patch: nothing to draw while the window is hidden or fully covered.
                 let visible = view_visible(parent_view);
                 visible_state.visible.store(visible, Ordering::Release);
                 if !visible {
                     return;
                 }
-                // Patch (native-ui runplan): the editor requests a repaint when it draws (Rsup's draws at most 30
+                // Patch: the editor requests a repaint when it draws (Rsup's draws at most 30
                 // times a second, when something visible changed); upstream requested one every frame.
                 (update)(egui_ctx, &setter, &mut state.write());
             },
@@ -274,7 +274,7 @@ fn view_visible(_view: usize) -> bool {
     true
 }
 
-/// Patch (native-ui runplan): resize baseview's view and its OpenGL view now and update the GL context, before
+/// Patch: resize baseview's view and its OpenGL view now and update the GL context, before
 /// this frame renders. Otherwise baseview resizes them after the frame is laid out, the frame renders into the
 /// stale drawable. baseview's own resize later in the frame then finds the size already set. (One black frame,
 /// about 5-10 ms, can still show in the grown part of the window: the window server resizes an NSOpenGLView's

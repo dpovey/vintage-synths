@@ -1207,7 +1207,7 @@ OSStatus WrapAsAUV2::GetProperty(AudioUnitPropertyID inID, AudioUnitScope inScop
         {
           // A second view on the same instance (CLAP has one GUI per plugin): the earlier view's GUI goes
           // first and its canary is cleared, so that view neither destroys the new GUI later nor is left
-          // pointed at (patch 3, native-ui runplan; without it closing the first view asserts).
+          // pointed at (without it closing the first view asserts).
           if (this->_uiIsOpened && this->_uiconn._canary && this->_uiconn._canary != y)
           {
             *(this->_uiconn._canary) = 0;

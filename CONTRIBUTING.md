@@ -6,7 +6,8 @@ wrong, a recording of the original and its settings help most. Before a large ch
 **What you send** is under this project's [MIT licence](LICENSE), and must be yours to give:
 
 - no code from GPL projects or from ones without a licence;
-- no factory patches, ROM data or samples of the originals, and no patch files converted from somebody else's;
+- no ROM data or samples of the originals, and no patch files, whether the maker's or somebody else's, copied or converted. A few patches here have settings
+  typed in from a manual's printed sheet; ask before you add more;
 - no recordings or notation of songs; a patch's demo phrase is your own.
 
 Run `scripts/check.sh` before you send it. It opens a test window for a few seconds and makes no sound.

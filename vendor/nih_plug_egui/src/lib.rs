@@ -77,7 +77,7 @@ pub struct EguiState {
     #[serde(skip)]
     open: AtomicBool,
 
-    /// Patch (native-ui runplan): whether the open editor can be seen (not hidden, not fully covered).
+    /// Patch: whether the open editor can be seen (not hidden, not fully covered).
     #[serde(skip)]
     visible: AtomicBool,
 }
@@ -118,12 +118,12 @@ impl EguiState {
         self.open.load(Ordering::Acquire)
     }
 
-    /// Patch (native-ui runplan): open and on screen; false while hidden, fully covered or closed.
+    /// Patch: open and on screen; false while hidden, fully covered or closed.
     pub fn is_visible(&self) -> bool {
         self.open.load(Ordering::Acquire) && self.visible.load(Ordering::Acquire)
     }
 
-    /// Set the new size that will be used to resize the window if the host allows. Patch (native-ui runplan):
+    /// Set the new size that will be used to resize the window if the host allows. Patch:
     /// public, so an editor can resize once on release instead of every frame of a drag.
     pub fn set_requested_size(&self, new_size: (u32, u32)) {
         self.requested_size.store(Some(new_size));

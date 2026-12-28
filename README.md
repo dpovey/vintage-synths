@@ -3,8 +3,8 @@
 Software versions of classic synths, and of effects from them, in Rust, with panels that look and work like hardware. They run as
 Audio Units in Logic Pro and MainStage, and the synths also in [an app of their own](#play-without-a-daw). MIT licensed.
 
-An independent project, not made or endorsed by the makers of the originals. [How close the synths come to them](#how-close-to-the-originals), and
-[what you need to build one](#build-and-hear-one).
+An independent project, not made or endorsed by the makers of the originals. Read [how close the synths come to them](#how-close-to-the-originals),
+or [build one](#build-and-hear-one).
 
 Click a name for its manual, with a large picture. The synths' and Talk-77's have a recording of the patches; Phase-74's and Tape-70's have a demo.
 
@@ -47,18 +47,21 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 ## Build and hear one
 
-You need a Mac with Apple silicon, about 2 GB of free disk space, the Xcode command line tools and [Rust](https://rustup.rs) 1.88 or later. There are no
-installers yet. Tried on macOS 27.2 with the newest Rust only.
+You need a Mac with Apple silicon, about 2 GB of free disk space and an internet connection. There are no installers yet. Tried on macOS 27.2 with Rust 1.99 only;
+Rust older than 1.88 can't build it.
+
+1. Install the Xcode command line tools: run `xcode-select --install` and wait until its window says that it is done.
+2. Install Rust as [rustup.rs](https://rustup.rs) says, then open a new Terminal window.
+3. Get the code and build the app, which takes a few minutes:
 
 ```sh
-xcode-select --install                  # if you don't have the command line tools
-git clone --depth 1 https://github.com/dpovey/vintage-synths.git    # without --depth 1 the old recordings come too, 200 MB more
+git clone --depth 1 https://github.com/dpovey/vintage-synths.git    # without --depth 1 every old version comes too, 200 MB more
 cd vintage-synths
 scripts/app.sh                          # builds the app; warnings are normal
 open "target/Vintage Synths.app"
 ```
 
-Click a synth and press A on the computer's keyboard: that is a C.
+Click Mono-82 and press A on the computer's keyboard: that is a C.
 
 ## Install in Logic and MainStage
 

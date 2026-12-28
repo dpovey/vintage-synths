@@ -355,7 +355,7 @@ where
             viewport_output.repaint_delay.is_zero()
         };
 
-        // Patch (Rsup, native-ui runplan): a pass that drew nothing is not presented. egui answers every
+        // Patch (Rsup): a pass that drew nothing is not presented. egui answers every
         // `request_repaint()` with two repaints, so an editor that draws only some passes (Rsup's draws at most 30
         // times a second) would otherwise present an empty panel on the pass after each drawn one, at the full
         // frame rate (measured: 33 % of a core instead of about 14 %). Texture changes are never dropped.
