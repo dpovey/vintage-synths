@@ -123,7 +123,8 @@ fn saved_state_comes_back_and_a_damaged_one_does_no_harm() {
         let text = String::from_utf8(fresh[8..].to_vec()).unwrap();
         // another value for the volume, another window size, a binding
         let mut state: serde_json::Value = serde_json::from_str(&text).unwrap();
-        state["params"]["volume"]["f32"] = 0.25.into();
+        let level = if state["params"]["volume"].is_null() { "level1" } else { "volume" };
+        state["params"][level]["f32"] = 0.25.into();
         let (w, h) = f.size();
         state["fields"]["window"] = format!(r#"{{"size":[{},{}]}}"#, w * 3 / 4, h * 3 / 4).into();
         let body = serde_json::to_vec(&state).unwrap();
@@ -132,7 +133,7 @@ fn saved_state_comes_back_and_a_damaged_one_does_no_harm() {
         let kept = f.save();
         assert_ne!(kept, fresh, "{}", e.id);
         let kept: serde_json::Value = serde_json::from_slice(&kept[8..]).unwrap();
-        assert_eq!((&kept["params"]["volume"], &kept["fields"]["window"]), (&state["params"]["volume"], &state["fields"]["window"]), "{}", e.id);
+        assert_eq!((&kept["params"][level], &kept["fields"]["window"]), (&state["params"][level], &state["fields"]["window"]), "{}", e.id);
         for bad in [&[][..], &changed[..5], &changed[..changed.len() - 1], &[0xff; 64], b"\x02\0\0\0\0\0\0\0{]"] { assert!(!f.load(bad), "{}", e.id) }
     }
 }

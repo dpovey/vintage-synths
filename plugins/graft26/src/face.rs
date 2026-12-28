@@ -133,8 +133,13 @@ pub fn panel() -> Panel {
             ]);
         }
         if has.width {
-            // String-74's gates, partly closed; the place in Table-82's tables
-            let [by, lfo] = if has.clocked() { ["Mellow", "Mellow\nLFO"] } else if OSCILLATORS[i].id == "table82" { ["Place in\ntable", "Place\nLFO"] } else { ["Pulse\nwidth", "Width\nLFO"] };
+            let [by, lfo] = match OSCILLATORS[i].id {
+                // its gates, partly closed
+                "string74" => ["Mellow", "Mellow\nLFO"],
+                "table82" => ["Place in\ntable", "Place\nLFO"],
+                "grid71" => ["Shape", "Shape\nLFO"],
+                _ => ["Pulse\nwidth", "Width\nLFO"],
+            };
             c.extend([(width, by, Fader), (pwm, lfo, Fader)]);
         }
         if !has.subs.is_empty() { c.push((sub, "Sub", Fader)) }

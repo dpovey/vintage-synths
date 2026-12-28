@@ -1,6 +1,7 @@
 //! Patch cables under the mouse, for jacks; the holes of a matrix need no dragging. notes/cables.md has the design.
 
 use super::*;
+use synth_surface::cables::PINS;
 
 /// How far from a jack's middle the mouse is on it.
 pub const REACH: f32 = 15.0;
@@ -63,6 +64,12 @@ impl Loose {
     }
 }
 
+/// A click on a hole of a matrix: the pin that is in comes out, or one of this colour goes in.
+pub(super) fn poke(b: &Board, row: usize, column: usize, colour: u8) {
+    let Some((o, i)) = b.hole(row, column) else { return };
+    if b.pin(o, i).is_some() { b.pull(o, i) } else { b.plug((o, i, colour)) }
+}
+
 /// The host hears of parameters only: setting one to what it is tells it that the project has changed.
 pub(super) fn changed(s: &ParamSetter, ps: &[P1]) {
     if let Some(p) = ps.first() { p.set_once(s, p.value()) }
@@ -80,6 +87,11 @@ pub(super) fn digest(b: &Board, v: &mut View, now: &mut Vec<u32>) {
             let name = b.jacks()[i].name;
             Some(if to.is_empty() { name.into() } else { format!("{name}  {}  {}", if b.jacks()[i].out { "to" } else { "from" }, to.join(", ")) })
         }
+        Some(Hit::Hole(r, c)) => b.hole(r, c).map(|(o, i)| {
+            let pin = b.pin(o, i).map_or(String::new(), |k| format!("   {} pin", PINS[k as usize]));
+            format!("{} > {}{pin}", b.jacks()[o].name, b.jacks()[i].name)
+        }),
+        Some(Hit::Store(k)) => Some(["White pins: up to 5 % off", "Red pins: exact, for tuning", "Green pins: a fifth as strong"][k as usize].into()),
         _ => None,
     };
 }
@@ -109,6 +121,17 @@ mod tests {
         assert_eq!(drag(&b, 0, Some(2)), is("a > x", true));
         assert_eq!(drag(&b, 3, Some(0)), is("a > x, a > y", true), "from an input to an output works too");
         assert_eq!(drag(&b, 2, Some(1)), is("a > y", true), "a plug dropped on an output is out");
+    }
+
+    #[test]
+    fn a_click_on_a_hole_puts_a_pin_in_and_takes_it_out() {
+        let b = Board::matrix(&JACKS);
+        poke(&b, 1, 0, 1);
+        poke(&b, 0, 0, 0);
+        poke(&b, 9, 0, 0);
+        assert_eq!(b.text(), "a > x, b > x red");
+        poke(&b, 1, 0, 2);
+        assert_eq!(b.text(), "a > x", "whatever colour is in the hand");
     }
 
     #[test]

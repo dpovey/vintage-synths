@@ -1,0 +1,13 @@
+{
+  "name": "Weather Warning",
+  "basis": "guess",
+  "notes": "Thunder: dark noise shaken at random, into the springs. Hold the key for a longer roll.",
+  "demo": "60:.2:2.6 60:.6:3",
+  "cables": ["noise > filter_in", "trapezoid > filter_freq green", "osc3_ramp > filter_freq green", "filter > env_in", "envelope > reverb_in", "reverb > ch1", "reverb > ch2", "noise > osc3_freq green"],
+  "values": {
+    "noise_level": 1.0, "noise_colour": 0.1, "filter_freq": 5.4, "response": 0.2, "filter_level": 1.0,
+    "osc3_freq": 4.8, "osc3_tri": 0.8, "trapezoid": 0.5, "attack": 0.02, "on": 0.15, "decay": 6, "env_level": 1.0,
+    "reverb_mix": 0.62, "reverb_level": 1.0, "tone1": 0.35, "tone2": 0.5, "pan1": 0.25, "pan2": 0.75, "level1": 0.749,
+    "level2": 0.689
+  }
+}

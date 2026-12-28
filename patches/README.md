@@ -144,6 +144,13 @@ The synth is documented for each song, by a player or the producer. No source gi
 | Red Lenses, Rush | Rouge Lenses | our guess |
 | Take On Me, a-ha: a layer of the lead | Taken On Trust | our guess |
 
+### Grid-71
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Doctor Who theme, 1980: swirl near the end of the titles | Vortex Swirl (a drone) | our choice of instrument and our guess: no source found says what the Synthi 100 played |
+| The same: opening whoosh | Vortex Whoosh | the same |
+
 ### String-74
 
 The instrument is documented for each song, but no source gives its settings, so all of them are ours.
@@ -177,6 +184,31 @@ These use cables:
 | Steel Yard | Oscillator 2 gets its pitch through the sample-and-hold |
 | Thumb Siren | The wheel sweeps the low-pass |
 | Homework Excuse | Envelope 1 opens the low-pass |
+
+### Grid-71
+
+[demo/grid71-presets.m4a](../demo/grid71-presets.m4a) plays them in this order, then the two song patches. The drones start with the first key and go on when you let go.
+
+| Patch | What it is | Goes on by itself |
+|---|---|---|
+| Bell Foundry | Two oscillators through the ring modulator | |
+| Briefcase Bass | Two oscillators an octave apart; each note brightens as it dies | |
+| Cross Purposes | Two oscillators in each other's pitch | |
+| Engine Room | Something large below deck; the stick changes gear | drone |
+| Glass Corridor | A soft high tone with a long reverberation | |
+| Harbour at Six | Gulls over a swell | drone |
+| Kettle Laboratory | Bubbles; the envelope repeats by itself | drone |
+| Lost Signal | Two oscillators in a loop, on a bad radio | drone |
+| Night Watchman | The filter whistles and the keys play it | |
+| North Pier | Wind | drone |
+| Second Post | A short knock with a pitch | |
+| Slow Siren | One oscillator moves another; the mod wheel makes it hurry | drone |
+| Spring Garden | The filter and the springs feed each other | drone |
+| Talking Barrel | A drum whose skin tightens | |
+| Telegraph Office | The sequencer taps out a message | sequence |
+| Two Rooms | A lead with an oscillator in each ear | |
+| Walking Machine | The sequencer's line; the keys move it | sequence |
+| Weather Warning | Thunder | |
 
 ### Bass-81
 
@@ -219,6 +251,7 @@ These show what a wavetable can do:
 |---|---|
 | Bent Pipe | Poly-82's saw and sub between Mono-78's high-pass and low-pass, both close to whistling, with String-74's ensemble |
 | Blotting Paper | Poly-82's saw and sub, wrung through Bass-81's diodes until they squeak |
+| Brass Lantern | Grid-71's bent sine and leaning triangle, their shapes swept by Poly-82's LFO, in Grid-71's diode ladder at the edge of ringing, with String-74's ensemble |
 | Cheap Clock | Poly-78's saw read by Duo-78's sample and hold as often as Quad-78's square says, and rounded by Mono-82's filter. The cables make a low sample rate that follows no key, so each note has its own false tones |
 | Clear over Dark | String-74's tones, dulled by Octa-80's filter, under Digi-83's struck operators. The cable takes the operators past the filter, straight to the amplifier |
 | Cold Chapel | String-74's divided tones, every octave in step, through Twin-77's filter pair under Poly-82's slow envelope, then String-74's own ensemble |

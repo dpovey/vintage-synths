@@ -9,6 +9,7 @@ licensed.
 | Mono-82 | Roland SH-101 | plays; ranges and curves not yet matched to a real unit |
 | Poly-78 | Sequential Circuits Prophet-5 | plays; several ranges set from the service manual, sound not yet compared with a real one |
 | Mono-78 | Korg MS-20 | plays, with a patch panel whose cables you drag; both versions of the filter; ranges from the owner's and service manuals, filters from published circuit analyses, sound not yet compared with a real one; without the external signal processor |
+| [Grid-71](plugins/grid71/README.md) | EMS Synthi A, with the AKS's keyboard and sequencer | plays, with a matrix of 16 by 16 pins; ranges and levels from the maker's handbook and service notes, sound not yet compared with a real one; without the audio inputs |
 | Mono-70 | Minimoog Model D | plays; ranges set from the published specification, waveforms and drift from recordings of a real unit; filter drive and whole patches not yet compared with a real one |
 | Poly-82 | Roland Juno-60 | plays; ranges set from the service notes and recordings of a real unit, chorus matched to those recordings; whole patches not yet compared with a real one |
 | Duo-78 | ARP Odyssey Mk III | plays; ranges set from the service manual and schematics, sound not yet compared with a real one |
@@ -18,7 +19,7 @@ licensed.
 | Bass-81 | Roland TB-303 | plays, with the sixteen-step sequencer; filter, envelopes, accent and slide calculated from the service notes' schematic and published analyses, sound not yet compared with a real one |
 | Digi-83 | Yamaha DX7 | plays, and loads the original's patch files; built from published studies of the sound chip and its firmware, and checked against another open-source engine; not yet compared with a real one |
 | Table-82 | PPG Wave 2.2 | plays, with 31 wavetables of our own in the original's format, so the factory sounds won't match exactly; display, keypad and pages follow the manuals, envelope and LFO times and the steps of its software are partly ours; sound not yet compared with a real one; without the eight-track sequencer |
-| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's divided tones and ensemble, Twin-77's filter pair, ring modulator, chorus and tremolo, Bass-81's filter, Mono-78's filters, a pair of Digi-83's operators and six of Table-82's wavetables | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of, and patch cables between them |
+| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's divided tones and ensemble, Twin-77's filter pair, ring modulator, chorus and tremolo, Bass-81's filter, Mono-78's filters, a pair of Digi-83's operators, six of Table-82's wavetables, and Grid-71's oscillators and filter | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of, and patch cables between them |
 | String-74 | ARP Solina String Ensemble | plays; circuit taken from the service manual, tone and ensemble checked against recordings of real units; whole patches not yet compared with a real one |
 
 | Effect | Based on | State |
@@ -35,6 +36,7 @@ their owners and are used here only to say what each synth or effect is based on
 ![Mono-82](demo/mono82.png)
 ![Poly-78](demo/poly78.png)
 ![Mono-78](demo/mono78.png)
+![Grid-71](demo/grid71.png)
 ![Mono-70](demo/mono70.png)
 ![Poly-82](demo/poly82.png)
 ![Duo-78](demo/duo78.png)
@@ -110,7 +112,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 ```sh
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
-auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Octa-80: octa80, Oc80; Twin-77: twin77, Tw77; Bass-81: bass81, Ba81; Mono-78: mono78, Mo78; Digi-83: digi83, Dg83; Table-82: table82, Ta82; Graft-26: graft26, Gr26; String-74: string74, St74)
+auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Octa-80: octa80, Oc80; Twin-77: twin77, Tw77; Bass-81: bass81, Ba81; Mono-78: mono78, Mo78; Grid-71: grid71, Gd71; Digi-83: digi83, Dg83; Table-82: table82, Ta82; Graft-26: graft26, Gr26; String-74: string74, St74)
 auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74; Phase-74: phase74, Ph74; Tape-70: tape70, Ta70; Talk-77 Insert: talk77, Ti77)
 auval -v aumf Tk77 Dpvy               # and for Talk-77 itself
 scripts/bundle.sh mono82 --uninstall
@@ -150,6 +152,7 @@ Audio Units > Dpvy > Chorus-82. Talk-77 needs [a few steps more](#talk-77).
   algorithm, the LFO's two depths and delay, operator 1's decay and release, transpose, and portamento time.
   Table-82: faders to group A's envelopes 1 and 2 and volume; knobs to group A's cutoff, emphasis, both WAVES knobs, envelope 1's amounts on filter and waves and LFO rate, and to the
   wavetable.
+  Grid-71: [in its manual](plugins/grid71/README.md#launchkey-61).
   Graft-26: faders to both envelopes and volume; knobs to the filter's cutoff, resonance and envelope amount, drive, both
   oscillators' levels, ring modulator and LFO rate.
   String-74: faders to the bass volume, crescendo, sustain, all the registers but the horn, and volume; knobs to the horn,
@@ -329,7 +332,7 @@ plate for the next part, and the module takes on that synth's face and the contr
 
 - **Slots:** two oscillators, a high-pass, a filter, two envelopes, an LFO, sample-and-hold, a ring modulator, an amplifier and a chorus. The mixer
   is ours; its RING MOD is Duo-78's, of the two oscillators' pulses. Octa-80 gives only its two-pole filter, Twin-77 its filter pair, ring modulator and chorus or tremolo, Bass-81 its
-  filter, and Mono-78 both versions of its low-pass and high-pass. That high-pass is the only one in its slot with a resonance.
+  filter, Grid-71 its oscillators' shapes and its filter, and Mono-78 both versions of its low-pass and high-pass. That high-pass is the only one in its slot with a resonance.
 - **Digi-83 as an oscillator** is two of its operators: one plays the note, the other modulates it. RATIO sets the second one's
   pitch, INDEX how far it bends the first and so how bright the sound is, and FEEDBACK roughens it. The index has its own attack, decay and
   sustain. Route Velocity to Index 1 or 2 for a sound that opens with touch.
@@ -337,6 +340,7 @@ plate for the next part, and the module takes on that synth's face and the contr
   it. 8' is the note, 4' the octave above, and SUB the octave below. MELLOW keeps the gates partly closed, which dulls the sound. The registers'
   own filters aren't here: the filter slot takes their place.
 - **Table-82 as an oscillator** has six of its wavetables: Opens, Synced, Folds, Vowels, Choir and Bells. PLACE IN TABLE chooses the wave, and PLACE LFO or the matrix's Width moves it.
+- **Grid-71 as an oscillator** has a SHAPE for each wave: the sine bends into a row of arches, the triangle leans until it is a saw, and the pulse narrows. The saw has none.
 - **Changing a part keeps the settings.** The cutoff stays at the same frequency, and a control the new part lacks comes back with
   the old one. Notes go on sounding.
 - **Twin-77's filter** is a high-pass and a low-pass, each with its own resonance. Bring them together for a narrow band. What moves the low-pass
@@ -522,7 +526,7 @@ scripts/synth set cutoff=0.4 track=Half         # change parameters; `get` lists
 scripts/synth play "62+66:.2:.12 60+64:.5"      # notes : seconds held : gap
 scripts/synth play "60@110^0-127:2"             # one note at velocity 110, pressed harder and harder
 scripts/synth save my-patch.json "My Patch"
-scripts/synth plug "mg_tri > vca_in"            # Mono-78 and Graft-26: plug a cable; `cables` lists them and the jacks, `unplug` takes them out
+scripts/synth plug "mg_tri > vca_in"            # Mono-78, Graft-26 and Grid-71: plug a cable or pin; `cables` lists them and the jacks, `unplug` takes them out
 scripts/synth load bank.syx                     # Digi-83 only: the original's patch files
 ```
 
@@ -535,7 +539,7 @@ The limit above applies here too: with the synth's window closed, changes are he
 ## Roadmap
 
 Order open: parts from later synths in Graft-26; split and layer for Octa-80; Roland D-50; the external signal processor for Mono-78. The
-[Doctor Who theme study](notes/doctor-who-theme.md) adds the Synthi 100.
+[Doctor Who theme study](notes/doctor-who-theme.md) adds the full Synthi 100, whose first stage is Grid-71 ([what is left](notes/matrix.md#what-stage-2-would-add)).
 
 ## Rules for a new synth
 

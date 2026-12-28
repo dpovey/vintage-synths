@@ -5,6 +5,7 @@ use synth_dsp::{
     note_hz,
     osc::{Osc, Sub, divided_hz},
     resample::Resample,
+    shapes::{Bent, Leaning},
     vco::{Shape, Vco},
     wavetable::{CHIP, POSITIONS, Stepped, waves},
 };
@@ -363,4 +364,36 @@ pub fn table82(m: &Make) -> Box<dyn Oscillator> {
     waves();
     let rate = 2.0 * m.sample_rate;
     Box::new(Table { core: Stepped::at_phase(phase(m)), out: Resample::new(CHIP, rate as f64), rate })
+}
+
+/// Shapes on a knob: the sine bends into a row of arches, the triangle leans until it is a saw, and the pulse is as wide as its rise.
+struct Shaped {
+    bent: Bent,
+    leaning: Leaning,
+    /// Theirs, which they keep to themselves.
+    phase: f32,
+    /// The width that `mean` is for.
+    width: f32,
+    mean: f32,
+}
+impl Part for Shaped {}
+impl Oscillator for Shaped {
+    #[inline]
+    fn next(&mut self, n: &Note) -> Sound {
+        if n.width != self.width { (self.width, self.mean) = (n.width, Bent::mean(n.width)) }
+        let high = 0.5 + 0.49 * n.width;
+        // both, so that a change of wave goes on in the same place
+        let ([sine, saw], [tri, pulse]) = (self.bent.next(n.dt, n.width), self.leaning.next(n.dt, high));
+        self.phase += n.dt;
+        let wrap = (self.phase >= 1.0).then(|| {
+            self.phase -= 1.0;
+            self.phase / n.dt
+        });
+        let wave = match n.wave { Wave::Sine => sine - self.mean, Wave::Triangle => tri, Wave::Pulse => pulse - 2.0 * high + 1.0, _ => saw };
+        Sound { wave, sub: 0.0, pulse, wrap }
+    }
+}
+pub fn grid71(m: &Make) -> Box<dyn Oscillator> {
+    let phase = phase(m);
+    Box::new(Shaped { bent: Bent::at_phase(phase), leaning: Leaning::at_phase(phase), phase, width: 0.0, mean: 0.0 })
 }

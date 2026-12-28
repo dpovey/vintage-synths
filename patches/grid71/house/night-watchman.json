@@ -1,0 +1,12 @@
+{
+  "name": "Night Watchman",
+  "basis": "guess",
+  "notes": "The filter whistles by itself and the keys play it: they give 0.32 V an octave and it wants 0.2, so PITCH SPREAD is at 3.1. No envelope: the keyboard's dynamics open the channel.",
+  "demo": "67:.4:.05 72:.3:.05 74:.9:.15 71:.4:.05 67:1.2",
+  "cables": ["key_pitch > filter_freq red", "noise > filter_in green", "osc3_ramp > filter_freq green", "filter > ch1", "key_touch > level1_cv"],
+  "values": {
+    "key_spread": 0.3125, "filter_freq": 6.8, "response": 0.62, "filter_level": 0.62, "noise_level": 0.45,
+    "noise_colour": 0.6, "osc3_freq": 6.9, "osc3_tri": 0.35, "touch": 1.0, "level1": 0.484, "fx_reverb": 1,
+    "fx_reverb_mix": 0.25
+  }
+}

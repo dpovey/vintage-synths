@@ -19,9 +19,9 @@ fn numbers_never_change() {
     fn ids<T: ?Sized, H>(l: &[Info<T, H>]) -> Vec<&'static str> {
         l.iter().map(|i| i.id).collect()
     }
-    assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78", "digi83", "string74", "table82"]);
+    assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78", "digi83", "string74", "table82", "grid71"]);
     assert_eq!(ids(HIGH_PASSES), ["off", "poly82", "duo78", "quad78", "mono78", "mono78late"]);
-    assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78", "octa80", "bass81", "mono78", "mono78late", "twin77"]);
+    assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78", "octa80", "bass81", "mono78", "mono78late", "twin77", "grid71"]);
     assert_eq!(ids(ENVELOPES), ["mono82", "mono70", "poly82", "duo78"]);
     assert_eq!(ids(LFOS), ["mono82", "poly78", "poly82", "duo78", "quad78"]);
     assert_eq!(ids(SAMPLERS), ["duo78", "quad78"]);

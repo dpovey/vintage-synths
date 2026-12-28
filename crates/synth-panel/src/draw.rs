@@ -17,6 +17,7 @@ pub mod pedals;
 pub mod pinstripe;
 pub mod plated;
 pub mod rack;
+pub mod suitcase;
 pub mod touring;
 pub mod upright;
 
@@ -67,7 +68,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Touring => touring::travel(r),
         Look::Cabinet => cabinet::TRAVEL,
         // these have no faders
-        Look::Pinstripe | Look::Plated(_) | Look::Patchbay | Look::Keyed(_) => 180.0,
+        Look::Pinstripe | Look::Plated(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -86,6 +87,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Pinstripe => pinstripe::reach(k),
         Look::Plated(_) => plated::reach(k),
         Look::Patchbay => patchbay::reach(k),
+        Look::Suitcase => suitcase::reach(k),
         Look::Keyed(_) => keyed::reach(k),
         _ => upright::reach(k),
     }
@@ -105,6 +107,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
     match (look, c.kind) {
         (Look::Upright, _) => if dragging { None } else { upright::pointed(c, at) },
         (Look::Patchbay, _) => if dragging { None } else { patchbay::pointed(c, at) },
+        (Look::Suitcase, _) => suitcase::pointed(c, now, at, dragging),
         (Look::Moulded, _) => moulded::pointed(c, now, at, dragging),
         (Look::Banded, _) => banded::pointed(c, now, at),
         (Look::Diagram, _) => diagram::pointed(c, at),
@@ -441,6 +444,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Fascia => fascia::panel(&p, def, l, ps, sh, v, preset),
         Look::Plated(w) => plated::panel(&p, w, def, l, ps, sh, v, preset),
         Look::Patchbay => patchbay::panel(&p, def, l, ps, sh, v, preset, cables),
+        Look::Suitcase => suitcase::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Keyed(k) => keyed::panel(&p, k, def, l, ps, sh, v, preset, library),
     }
     if !board.is_empty() {
@@ -483,6 +487,11 @@ fn display(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, 
     {
         // what it means here, which may not be what the parameter's step is called
         shown = format!("{}  {}", ps[i].name(), list[picked(list, ps[i].value(), ps[i].steps().unwrap_or(1))].label);
+    }
+    if let Some(Hit::Control(i)) = v.hover.filter(|_| sh.learning().is_none())
+        && let Some(Placed { kind: Kind::Stick(y), .. }) = l.controls.iter().find(|c| c.index == i)
+    {
+        shown = [i, *y].map(|k| format!("{}  {}", ps[k].name(), ps[k].text(ps[k].value()))).join("   ");
     }
     let wide = p.p.layout_no_wrap(shown.clone(), FontId::proportional(13.0 * p.s), AMBER).size().x / p.s;
     p.text(d.center(), Align2::CENTER_CENTER, &shown, 13.0f32.min(13.0 * (d.width() - 10.0) / wide), AMBER);
@@ -541,7 +550,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
         match c.kind {
             Kind::Fader | Kind::Centred | Kind::Slider(..) | Kind::Value | Kind::Across | Kind::Paddle(..) => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
-            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Column(_) => dial(p, c.rect, q.value(), ghost, hot, None),
+            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Column(_) | Kind::Stick(_) => dial(p, c.rect, q.value(), ghost, hot, None),
             Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Switch(names) => switch(p, c.rect, names, q.value(), hot),
         }

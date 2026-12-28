@@ -1,6 +1,6 @@
 # Building the gear behind the 1980 Doctor Who theme
 
-Checked 28 Dec 2026. This is research and a plan; of the gear below the Odyssey, Jupiter-4 and CS-80 style synths are built (Duo-78, Quad-78 and Twin-77), and so are the phase unit (Phase-74), the tape machine (Tape-70) and the vocoder (Talk-77). Only Duo-78's melody patch has been measured against a recording.
+Checked 28 Dec 2026. This is research and a plan; of the gear below the Odyssey, Jupiter-4 and CS-80 style synths are built (Duo-78, Quad-78 and Twin-77), and so are the first stage of the Synthi 100 (Grid-71), the phase unit (Phase-74), the tape machine (Tape-70) and the vocoder (Talk-77). Only Duo-78's melody patch has been measured against a recording.
 
 ## Recommendation
 
@@ -74,7 +74,7 @@ oscillators, a four-pole low-pass, ADSR, LFO (with random steps), noise, note ha
 | EMS vocoder | [Vocoder 2000 service manual](https://archive.org/details/ems_VOCODER-2000_SERVICE_MANUAL): 16 bands. The 5000 has 22 bands; I could not open the one page found that lists its schematics | [XILS 5000](https://www.xils-lab.com/store/xils-5000/), [Logic's EVOC 20](https://help.apple.com/logicpro-effects/mac/10.2/en.lproj/lgcef21816be.html); [Mutable Instruments Warps](https://github.com/pichenettes/eurorack/tree/master/warps) (MIT code) | Band-pass bank, envelope followers, voiced/unvoiced detector, frequency shifter, 22 x 22 patch board | L | The 14 middle bands' values aren't all in the manual |
 | "Phaser": probably a Countryman 968 | [Maker's brochure](https://www.nicolascollins.com/semi-conducting/pictures/968brochure.pdf): a 0.1 to 30 ms controllable delay that can follow the signal's level; no schematic found | Any flanger, including Logic's | Modulated delay line, envelope follower | S, plus audio input | Howell said the unit had "gone wrong". The fault is part of the sound and is not documented |
 | Tape machine | Method described by Howell and Ayres | Logic reverses audio but has no machine to play; [Airwindows](https://github.com/airwindows/airwindows) (MIT) and [AnalogTapeModel](https://github.com/jatinchowdhury18/AnalogTapeModel) (GPL, reference only) for tape colour | Recorder that plays back in reverse and at any speed, motor run-up, echo with feedback, tape colour | M | Reversing needs the whole phrase first, so it is record then play, not a live effect |
-| Synthi 100, stage 1: the size of a Synthi A | [Filter model compared with a circuit simulation](https://dafx.de/paper-archive/details/y9N6dG2Rw_L1-hVzFviCrw) (abstract only read) | [synthi-js](https://github.com/AlexNisnevich/synthi-js) (no licence, so not reusable) | Diode ladder filter, trapezoid envelope, spring reverb, ring modulator, patch matrix | L | Any output can feed any input, so the engine must cope with loops |
+| Synthi 100, stage 1: the size of a Synthi A. Built: Grid-71 | [Filter model compared with a circuit simulation](https://dafx.de/paper-archive/details/y9N6dG2Rw_L1-hVzFviCrw) (abstract only read) | [synthi-js](https://github.com/AlexNisnevich/synthi-js) (no licence, so not reusable) | Diode ladder filter, trapezoid envelope, spring reverb, ring modulator, patch matrix | L | Any output can feed any input, so the engine must cope with loops: [how it does](matrix.md#loops) |
 | Synthi 100, complete | [Operating manual](https://www.petetownshendsynthcollection.co.uk/ems-synthi/) for a restored unit, [module list](https://emssynthesisers.co.uk/emsprods.html); a [schematics scan](https://elektrotanya.com/ems_synthi_100_sch.pdf/download.html) is listed but not checked | [Centum](https://aletebon.com/en/centum/); [Synthi100](https://github.com/GeorgeKazakis/Synthi100) (no licence) | 12 oscillators, 8 filters, 3 envelopes, 3 ring modulators, 2 reverbs, octave filter bank, 256-step sequencer, two 60 x 60 matrices | XL | 7,200 pin positions can't each be a host parameter, and must still be usable on screen |
 
 **Phaser identity.** The model comes from Equipboard's reading of the video; the BBC says only "phase shifter unit". The
@@ -95,13 +95,13 @@ Two choices below favour the showcase over certainty. Both are marked, so nobody
 
 | Part | Played on | Until that exists |
 |---|---|---|
-| Opening whoosh | Synthi 100 noise and falling oscillator, through the tape machine's run-up. **Our choice** | Poly-78 noise through Tape-70, whose MOTOR is the run-up |
+| Opening whoosh | Synthi 100 noise and falling oscillator, through the tape machine's run-up: Grid-71, patch Vortex Whoosh, into Tape-70, whose MOTOR is the run-up. **Our choice**; every setting is ours | (built) |
 | Bass | CS-80 into the tape machine, reversed through reverb (Logic's: which one Howell used is unknown) | Twin-77, patch Vortex Bass, into Tape-70. The demo made so far uses Mono-82 ([demo](../demo/tape70-gulp.m4a), with our own reverb) |
 | Melody | Odyssey: Duo-78, patch Vortex Melody | (built) |
 | Answering phrase | Vocoder: Talk-77, patch Vortex Answer, or Talk-77 Insert with a CS-80 or Jupiter-4 chord as its carrier. The original input is unknown, and every setting is our guess | (built) |
 | Middle eight | Jupiter-4 arpeggiator: Quad-78, patch Vortex Arpeggio. Every setting is our guess | (built) |
 | Chords | Jupiter-4 and CS-80 together, following Ayres, although Howell's account differs | Quad-78, patch Vortex Chords, with Twin-77 (no patch for it yet) |
-| Swirl | Synthi 100 and a recorded match, looped through the tape machine. **Synthi is our choice** | Our own noise, looped through Tape-70 |
+| Swirl | Synthi 100 and a recorded match, looped through the tape machine: Grid-71, patch Vortex Swirl, into Tape-70. **Synthi is our choice**; every setting is ours | (built, without the match) |
 | Closing explosion | Odyssey through the phase unit, as Howell demonstrated in 1982: Duo-78 into Phase-74. Every setting is ours | (built) |
 
 The best showcase is likely to be the parts one at a time, as in Howell's 1982 demonstration, then all together. Each instrument also gets
@@ -119,10 +119,10 @@ a musical test and always leaves something to play.
 | 3 | Phase unit: built, Phase-74 | modulated delay line, envelope follower | Audio input came with Chorus-82 |
 | 4 | Tape machine: built, Tape-70 | recorder with reverse and speed, echo | Uses step 3's audio input and delay |
 | 5 | CS-80, stage 1: built, Twin-77 | resonant high-pass and low-pass pair, its filter envelope | Plays the bass |
-| 6 | Vocoder: built, Talk-77, without the frequency shifter | band-pass bank, voiced/unvoiced detector | **The whole theme now plays on our own gear,** except the reverb. Poly-78 stands in for the Synthi, and for the CS-80's chords |
+| 6 | Vocoder: built, Talk-77, without the frequency shifter | band-pass bank, voiced/unvoiced detector | **The whole theme now plays on our own gear,** except the reverb. Poly-78 stands in for the CS-80's chords |
 | 7 | CS-80, complete: built, Twin-77 | key pressure, ribbon, tremolo | Playable from any keyboard: velocity, and the mod wheel for pressure |
-| 8 | Synthi 100, stage 1 | diode filter, trapezoid envelope, spring reverb, patch matrix | A playable small EMS synth in its own right |
-| 9 | Synthi 100, complete | sequencer, octave filter bank, the full matrices | The matrix has been proved at a small size first |
+| 8 | Synthi 100, stage 1: built, Grid-71 | diode filter that whistles, trapezoid envelope, spring reverb, recorder of keys, pin matrix | A playable small EMS synth in its own right |
+| 9 | Synthi 100, complete | octave filter bank, larger sequencer, the full matrices | The matrix has been proved at a small size first. [What it would add](matrix.md#what-stage-2-would-add) |
 
 Steps 1, 2, 3 and 5 don't depend on each other, so they can run as parallel threads if they agree who owns each shared part.
 
@@ -177,7 +177,7 @@ Patches we write ourselves follow the existing rules in the [patch library](../p
 
 ## Decisions for Dean
 
-1. **How far does "everything" go for the Synthi 100?** Recommended: commit to stage 1, then decide on the full console after
+1. **How far does "everything" go for the Synthi 100?** Stage 1 is built (Grid-71). Recommended: decide on the full console after
    using it. The full one is a project the size of the CS-80, for an instrument whose part in the theme is unknown.
 2. **What do we compare with?** Without a reference we can only claim "in the style of". Running a commercial version beside
    ours would help: Oddity3, Mercury-4, CS-80 V, XILS 5000 and Centum are the candidates, and most cost money.

@@ -74,6 +74,11 @@ impl Board {
     pub fn matrix(jacks: &'static [Jack]) -> Self {
         Self { jacks, holes: (0..jacks.len() * jacks.len()).map(|_| AtomicU8::new(EMPTY)).collect(), ..Self::new(&[]) }
     }
+    /// The output and the input of a hole, by its row and column.
+    pub fn hole(&self, row: usize, column: usize) -> Option<(usize, usize)> {
+        let nth = |out: bool, n: usize| self.jacks.iter().enumerate().filter(|j| j.1.out == out).nth(n).map(|j| j.0);
+        Some((nth(true, row)?, nth(false, column)?))
+    }
     pub fn is_matrix(&self) -> bool {
         !self.holes.is_empty()
     }

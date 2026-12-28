@@ -1,0 +1,13 @@
+{
+  "name": "Lost Signal",
+  "basis": "guess",
+  "notes": "Two oscillators bending each other round a loop, heard on a bad radio. Drones from the first key on; tune it with the stick.",
+  "demo": "60:2.5:.05 67:1.8:.05 53:2.2",
+  "cables": ["osc1 > osc2_freq green", "osc2 > osc1_freq", "osc3_sq > osc1_freq green", "osc3_ramp > osc2_freq green", "osc1 > ring_a", "osc2 > ring_b", "ring > filter_in", "noise > filter_in green", "filter > ch1", "filter > reverb_in", "reverb > ch2", "stick_x > osc1_freq", "stick_y > osc2_freq", "key_pitch > osc1_freq"],
+  "values": {
+    "osc1_freq": 6.4, "osc1_sine": 0.7, "osc1_ramp": 0, "osc2_freq": 5.1, "osc2_tri": 0.55, "osc3_freq": 3.7,
+    "osc3_square": 0.6, "osc3_tri": 0.7, "noise_level": 0.6, "ring_level": 0.75, "filter_freq": 8.0, "response": 0.28,
+    "filter_level": 0.7, "reverb_mix": 0.6, "reverb_level": 0.6, "pan1": 0.35, "pan2": 0.7, "level1": 0.87,
+    "level2": 0.82
+  }
+}

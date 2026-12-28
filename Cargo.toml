@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["app", "crates/synth-dsp", "crates/synth-panel", "crates/synth-parts", "crates/synth-plugin", "crates/synth-surface", "plugins/bass81", "plugins/chorus82", "plugins/digi83", "plugins/duo78", "plugins/ensemble74", "plugins/graft26", "plugins/mono70", "plugins/mono78", "plugins/mono82", "plugins/octa80", "plugins/phase74", "plugins/poly78", "plugins/poly82", "plugins/quad78", "plugins/string74", "plugins/table82", "plugins/talk77", "plugins/tape70", "plugins/twin77"]
+members = ["app", "crates/synth-dsp", "crates/synth-panel", "crates/synth-parts", "crates/synth-plugin", "crates/synth-surface", "plugins/bass81", "plugins/chorus82", "plugins/digi83", "plugins/duo78", "plugins/ensemble74", "plugins/graft26", "plugins/grid71", "plugins/mono70", "plugins/mono78", "plugins/mono82", "plugins/octa80", "plugins/phase74", "plugins/poly78", "plugins/poly82", "plugins/quad78", "plugins/string74", "plugins/table82", "plugins/talk77", "plugins/tape70", "plugins/twin77"]
 exclude = ["vendor"]
 
 [workspace.package]
@@ -28,6 +28,8 @@ strip = "symbols"
 [profile.dev.package.synth-dsp]
 opt-level = 3
 [profile.dev.package.bass81]
+opt-level = 3
+[profile.dev.package.grid71]
 opt-level = 3
 [profile.dev.package.digi83]
 opt-level = 3

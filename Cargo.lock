@@ -1178,6 +1178,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "grid71"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2803,6 +2814,7 @@ dependencies = [
  "duo78",
  "eframe",
  "graft26",
+ "grid71",
  "midir",
  "mono70",
  "mono78",

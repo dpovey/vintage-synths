@@ -34,6 +34,7 @@ synths! {
     twin77,
     digi83,
     table82,
+    grid71,
     graft26,
     string74,
 }

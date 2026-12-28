@@ -9,7 +9,7 @@ use std::f32::consts::{FRAC_1_SQRT_2, PI, TAU};
 /// lower the cutoff.
 pub const RINGS: f32 = 17.0;
 
-/// The ladder with the capacitors around it, which keep the bass out of the feedback and thin it in the sound. The same scheme as the
+/// The bass synth's ladder with the capacitors around it, which keep the bass out of the feedback and thin it in the sound. The same scheme as the
 /// other filters here: trapezoidal integrators, solved without a delay in the loop, with each pair's tanh taken as a gain from the
 /// previous sample. Run it oversampled.
 #[derive(Clone)]
@@ -27,6 +27,67 @@ pub struct DiodeLadder {
 /// Corners in Hz of the high-passes after the ladder: two in the sound and the feedback alike, then two in the feedback only.
 const CORNERS: [f32; 4] = [578.1 / TAU, 20.0 / TAU, 97.5 / TAU, 7.41 / TAU];
 const HEARD: usize = 2;
+
+/// Solves a ladder's four stages against each other: each stage as (a, b) in `v[i] = a * v[i - 1] + b`, the first from the input.
+/// `c`: what flows from each to the next per volt, and out of the last. `first`: how much faster the first one's capacitor charges.
+#[inline]
+fn climb(s: [f32; 4], c: [f32; 4], first: f32, input: f32) -> [(f32, f32); 4] {
+    let d4 = 1.0 / (1.0 + c[2] + c[3]);
+    let (a4, b4) = (c[2] * d4, s[3] * d4);
+    let d3 = 1.0 / (1.0 + c[1] + c[2] * (1.0 - a4));
+    let (a3, b3) = (c[1] * d3, (s[2] + c[2] * b4) * d3);
+    let d2 = 1.0 / (1.0 + c[0] + c[1] * (1.0 - a3));
+    let (a2, b2) = (c[0] * d2, (s[1] + c[1] * b3) * d2);
+    let d1 = 1.0 / (1.0 + first * c[0] * (1.0 - a2));
+    [(first * input * d1, (s[0] + first * c[0] * b2) * d1), (a2, b2), (a3, b3), (a4, b4)]
+}
+
+/// The feedback at which `EvenLadder` rings: its response is 1 / (s^4 + 19/3 s^3 + 35/3 s^2 + 6 s + 1/3), so at s = i * sqrt(18/19).
+pub const EVEN_RINGS: f32 = 35.0 / 3.0 * 18.0 / 19.0 - (18.0 / 19.0) * (18.0 / 19.0) - 1.0 / 3.0;
+/// The feedback of `EvenLadder` for its RESPONSE knob, 0..1: it rings by itself just past the middle, and from there on ever harder.
+pub fn even_feedback(knob: f32) -> f32 {
+    const LEAST: f32 = 0.5;
+    const NEAR: f32 = 0.985;
+    const PAST: f32 = 1.35;
+    let u = 2.0 * knob;
+    if u <= 1.0 { LEAST + (NEAR * EVEN_RINGS - LEAST) * (1.0 - (1.0 - u) * (1.0 - u)) } else { EVEN_RINGS * (NEAR + (PAST - NEAR) * (u - 1.0)) }
+}
+/// Its top's three diodes in a row.
+const TOP: f32 = 3.0;
+
+/// The ladder of the British matrix synths: four equal capacitors, three diodes in a row at the top, and no capacitors in the loop, so it
+/// rings down to the lowest notes. What comes out is taken after the feedback's amplifier, so it keeps its level as the feedback rises.
+#[derive(Clone, Default)]
+pub struct EvenLadder {
+    s: [f32; 4],
+    v: [f32; 4],
+    u: f32,
+}
+
+impl EvenLadder {
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+    /// `x`: in units of the input pair's tanh. `hz`: where it rings. `feedback`: the amplifier's gain, which rings from `EVEN_RINGS`.
+    #[inline]
+    pub fn process(&mut self, x: f32, hz: f32, feedback: f32, sample_rate: f32) -> f32 {
+        const AT: f32 = 1.027_402_4; // sqrt(19 / 18)
+        let g = AT * (PI * hz.clamp(1.0, 0.45 * sample_rate) / sample_rate).tan();
+        let [v1, v2, v3, v4] = self.v;
+        let c = [g * sat_gain(v1 - v2), g * sat_gain(v2 - v3), g * sat_gain(v3 - v4), g / TOP * sat_gain(v4 / TOP)];
+        let [(a1, b1), (a2, b2), (a3, b3), (a4, b4)] = climb(self.s, c, 1.0, g * sat_gain(self.u));
+        let (a, b) = (a1 * a2 * a3 * a4, ((b1 * a2 + b2) * a3 + b3) * a4 + b4);
+        let u = (x - feedback * b) / (1.0 + feedback * a);
+        self.u = u;
+        let v1 = a1 * u + b1;
+        let v2 = a2 * v1 + b2;
+        let v3 = a3 * v2 + b3;
+        let v4 = a4 * v3 + b4;
+        self.v = [v1, v2, v3, v4];
+        for (s, v) in self.s.iter_mut().zip(self.v) { *s = 2.0 * v - *s }
+        feedback * v4
+    }
+}
 
 impl Default for DiodeLadder {
     fn default() -> Self {
@@ -50,16 +111,7 @@ impl DiodeLadder {
         let [v1, v2, v3, v4] = self.v;
         // the current from each stage to the next, per unit of the voltage between them
         let c = [v1 - v2, v2 - v3, v3 - v4, v4].map(|d| g * sat_gain(d));
-        let s = self.s;
-        // from the top stage down to the bottom one: v[i] = a[i] * v[i - 1] + b[i]
-        let d4 = 1.0 / (1.0 + c[2] + c[3]);
-        let (a4, b4) = (c[2] * d4, s[3] * d4);
-        let d3 = 1.0 / (1.0 + c[1] + c[2] * (1.0 - a4));
-        let (a3, b3) = (c[1] * d3, (s[2] + c[2] * b4) * d3);
-        let d2 = 1.0 / (1.0 + c[0] + c[1] * (1.0 - a3));
-        let (a2, b2) = (c[0] * d2, (s[1] + c[1] * b3) * d2);
-        let d1 = 1.0 / (1.0 + 2.0 * c[0] * (1.0 - a2));
-        let (a1, b1) = (2.0 * g * sat_gain(self.u) * d1, (s[0] + 2.0 * c[0] * b2) * d1);
+        let [(a1, b1), (a2, b2), (a3, b3), (a4, b4)] = climb(self.s, c, 2.0, g * sat_gain(self.u));
         // so the last stage is a * u + b, and what comes back is h * v4 + r
         let (a, b) = (a1 * a2 * a3 * a4, ((b1 * a2 + b2) * a3 + b3) * a4 + b4);
         let (mut h, mut r) = (1.0, 0.0);
@@ -168,5 +220,60 @@ mod tests {
         }
         for _ in 0..200_000 { f.process(0.0, 500.0, 0.0, 88200.0); }
         assert!(f.process(0.0, 500.0, 0.0, 88200.0).abs() < 1e-6);
+    }
+
+    fn even(hz: f32, cutoff: f32, feedback: f32) -> f64 {
+        let mut f = EvenLadder::default();
+        let n = SR as usize;
+        let (mut re, mut im) = (0.0f64, 0.0f64);
+        for i in 0..2 * n {
+            let a = std::f64::consts::TAU * (hz as f64 * i as f64 / SR as f64).fract();
+            let y = f.process(1e-3 * a.sin() as f32, cutoff, feedback, SR) as f64;
+            if i >= n { (re, im) = (re + y * a.sin(), im + y * a.cos()) }
+        }
+        (re * re + im * im).sqrt() * 2.0 / n as f64 * 1e3
+    }
+
+    #[test]
+    fn the_even_ladder_answers_as_its_equations_say() {
+        for cutoff in [100.0, 1000.0, 3000.0] {
+            for feedback in [0.5, 5.0, 9.0] {
+                for hz in [20.0, 150.0, 1000.0, 2000.0, 6000.0] {
+                    let w = hz as f64 / cutoff as f64 * (18f64 / 19.0).sqrt();
+                    let below = (w.powi(4) - 35.0 / 3.0 * w * w + 1.0 / 3.0 + feedback as f64, 6.0 * w - 19.0 / 3.0 * w.powi(3));
+                    let (got, want) = (even(hz, cutoff, feedback), feedback as f64 / size(below));
+                    let db = 20.0 * (got / want).log10();
+                    assert!(db.abs() < 0.6, "{hz} Hz through {cutoff} with {feedback}: {got} for {want}, {db:.2} dB off");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_even_ladder_rings_in_tune_from_its_feedback_on() {
+        for cutoff in [30.0, 261.6, 1000.0, 8000.0] {
+            let ring = |feedback: f32| {
+                let mut f = EvenLadder::default();
+                let y: Vec<f32> = (0..4 * SR as usize).map(|i| f.process(if i < 40 { 1.0 } else { 0.0 }, cutoff, feedback, SR)).collect();
+                let late = &y[3 * SR as usize..];
+                let ups: Vec<f32> = late.windows(2).enumerate().filter(|(_, w)| w[0] <= 0.0 && w[1] > 0.0).map(|(i, w)| i as f32 - w[0] / (w[1] - w[0])).collect();
+                let hz = if ups.len() > 2 { SR * (ups.len() - 1) as f32 / (ups[ups.len() - 1] - ups[0]) } else { 0.0 };
+                (hz, late.iter().fold(0.0f32, |m, x| m.max(x.abs())))
+            };
+            let (hz, level) = ring(1.1 * EVEN_RINGS);
+            assert!((hz / cutoff - 1.0).abs() < 0.03 && level > 0.2 && level < 4.0, "{cutoff}: {hz} at {level}");
+            if cutoff > 100.0 { assert!(ring(0.97 * EVEN_RINGS).1 < 1e-2, "{cutoff} rings by itself") }
+        }
+    }
+
+    #[test]
+    fn the_even_ladder_stays_bounded() {
+        let mut f = EvenLadder::default();
+        let mut noise = crate::Noise::new(3);
+        for i in 0..400_000 {
+            let (hz, k) = (20.0 * (0.5 + 0.5 * noise.next()).powi(2) * 1400.0, 0.5 + 0.5 * noise.next());
+            let y = f.process(20.0 * noise.next(), if i % 50 < 25 { hz } else { 28000.0 }, 1.4 * EVEN_RINGS * k, 88200.0);
+            assert!(y.is_finite() && y.abs() < 200.0, "{y} at {i}");
+        }
     }
 }

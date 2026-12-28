@@ -575,6 +575,38 @@ The tests named are in `plugins/table82/src/voice/tests.rs` unless a path is giv
 - **F-222** (2026-12-29, measured) Graft-26 with cables, and Mono-78 with its cable drawing in the shared crate, pass `auval`, Apple's validator, as installed. Evidence: `auval -v aumu Gr26 Dpvy`,
   `auval -v aumu Mo78 Dpvy`.
 
+### Grid-71 (based on the EMS Synthi A)
+
+Sources:
+
+- *Handbook*: Peter Grogono, Synthi Educational Handbook, EMS America, April 1972 ([archive.org](https://archive.org/details/ems-synthi-aks-educational-handbook)), chapter I.
+- *Hinton*: Hinton Instruments, A Guide to EMS: [adjustments](http://www.hinton-instruments.co.uk/ems/essential.html), [recommended](http://www.hinton-instruments.co.uk/ems/recommended.html) and
+  [optional](http://www.hinton-instruments.co.uk/ems/optional.html) modifications, [notes](http://www.hinton-instruments.co.uk/ems/emsmisc.html).
+- *SOS*: [Sound on Sound's review of the VCS3](https://www.soundonsound.com/reviews/ems-vcs3-retrozone). *Stinchcombe*: [Tim Stinchcombe's filter analyses](https://www.timstinchcombe.co.uk).
+
+- **F-226** (2026-12-29, unverified, sourced) Oscillators 1 and 2 follow 0.32 V an octave, oscillator 3 0.26 V, the filter 0.2 V (Handbook). At 6 on the dial the first two play 261 Hz and at 8 2,088 Hz;
+  oscillator 3 plays 63 Hz at 8; the filter rings at 261 Hz at 5 (Hinton). SOS gives 0.6 Hz to 16.7 kHz and 0.015 to 500 Hz. Ours follow all of these. Evidence: `plugins/grid71/src/voice.rs`.
+- **F-227** (2026-12-29, unverified, sourced) Levels, peak to peak (Handbook): oscillator 1 2 V, oscillator 2 square 2 V, triangle 1.5 V and ramp 3 V, oscillator 3 twice that, noise 3 V, ring modulator up to 6 V with its
+  inputs 50 dB down, envelope signal and reverberation 5 V, trapezoid and joystick ±3 V and ±1.5 V; the channels open 15 dB a volt. Our rows are within 6 % of these. Evidence: `plugins/grid71/src/voice/tests.rs`.
+- **F-228** (2026-12-29, unverified, sourced) The envelope rises in 2 ms to 1 s, stays up to 2.5 s, falls in 3 ms to 15 s and waits 10 ms to 5 s before it starts by itself; its loudness falls evenly in dB, and the
+  trapezoid is low while the envelope is on (Handbook). Hinton agrees that it is upside down.
+- **F-229** (2026-12-29, unverified, sourced) The filter is a ladder of diodes with four equal capacitors and three diodes at its top, called 18 dB an octave; a later one has five stages (Stinchcombe). Ours is the first.
+  Bass-81's ladder has a half-size capacitor at the bottom and high-passes in its loop, so the two share the method and not the filter. Civolani and Fontana compared a model with a circuit simulation
+  ([DAFx 2008](https://dafx.de/paper-archive/details/y9N6dG2Rw_L1-hVzFviCrw)); only the abstract was read. Evidence: `crates/synth-dsp/src/diode.rs`.
+- **F-230** (2026-12-29, unverified, sourced) White pins have 2.7 k at 5 %, red ones 2 % (Hinton). A column is a weighted average of its pins, and a known modification makes it a true sum (Hinton), which is what ours does.
+  The springs take 25 and 30 ms and ring up to 2 s (Handbook).
+- **F-231** (2026-12-29, measured) In Grid-71 red pins keep both oscillators within 1.5 cents over two octaves, white ones put them 5 to 120 cents off. The filter whistles within 45 cents of its dial. The ring modulator's inputs are over
+  40 dB below its product. Loops through the filter are 11, 22 and 38 cents sharp at 0.5, 1.1 and 2.5 kHz, of which the late step costs 8 at most. Evidence: `plugins/grid71/src/voice/tests.rs`; [matrix.md](matrix.md#loops).
+- **F-232** (2026-12-29, measured) 40 random and full matrices with random and extreme knobs stay finite and within their limits, and it is a normal synth again once the pins are out. A drone stays silent until a key, ATTACK or PLAY.
+  Evidence: `plugins/grid71/src/voice/tests.rs`, `scripts/check.sh` (`grid71`).
+- **F-233** (2026-12-29, measured) Grid-71 takes 3.2 % of one core of an M5 Pro with its four starting pins and 4.0 % with all 256, at 48 kHz (three runs of 3 s of each, while other builds ran). The difference is what the modules do with louder
+  signals; the matrix always adds up every hole. Evidence: `scripts/auhost.m` (`run`).
+- **F-234** (2026-12-29, unverified) Not sourced, so set by us: the green pin's 68 k and the share it lets through, that a held key keeps the envelope on from OFF 8, how RESPONSE runs between its known points, the shape of the sine
+  off centre, the filter's input level, the tone controls, the springs' chirp, colour and level, and the meter's speed. Affects: any claim that it sounds like a Synthi.
+- **F-235** (2026-12-29, unverified) Grid-71's 20 patches were set by measuring them and looking at their spectrograms, all to -18 LUFS. Nobody has judged them by ear, and none was compared with a record. Evidence: `patches/grid71/`.
+- **F-236** (2026-12-29, measured) The other synths and effects are unchanged by Grid-71's shared parts and by its two parts in Graft-26: 302 patches and starting sounds render the same samples as with the bundles of e5a233a (Table-82's
+  as installed from main). In Graft-26 its oscillator and filter are in tune, at the others' level, and change without a click. Evidence: `scripts/same_sound.py`, `plugins/graft26/src/voice/tests.rs`.
+
 ### String-74 (based on the ARP Solina String Ensemble)
 
 Sources:
@@ -815,6 +847,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   into reverb, reversed again and set slightly early. It can be done in Logic, so it needs no new part.
 - **F-15** (2026-12-28, unverified, sourced) Howell used a Synthi 100, but no source found says for what. "EMS Vocoder 500" is
   not in EMS's product list; the maker is confirmed, the model is not.
+- **F-238** (2026-12-29, unverified) Grid-71's patches Vortex Whoosh and Vortex Swirl are our choice of instrument and our own settings: no source found says what the Synthi 100 played (F-15). Evidence: `patches/grid71/songs/`.
 - **F-159** (2026-12-29, unverified) Talk-77's patch Vortex Answer is a guess throughout: the sources name the vocoder, and neither what it heard
   nor what it was given to speak with. Evidence: `patches/talk77/songs/doctor-who-answer.json`.
 - **F-16** (2026-12-28, unverified) The faulty "phaser" is probably a Countryman 968 (a gear site's identification). Its

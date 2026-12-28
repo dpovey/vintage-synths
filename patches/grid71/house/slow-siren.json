@@ -1,0 +1,12 @@
+{
+  "name": "Slow Siren",
+  "basis": "guess",
+  "notes": "The first thing anybody patches. From the first key on; the mod wheel makes it hurry.",
+  "demo": "60:3:.05 64:2.4:.05 55:2",
+  "cables": ["osc3_ramp > osc1_freq", "osc3_ramp > osc2_freq", "osc1 > ch1", "osc2 > ch2", "osc1 > reverb_in green", "reverb > ch2", "stick_y > osc3_freq", "key_pitch > osc1_freq red", "key_pitch > osc2_freq red"],
+  "values": {
+    "osc1_freq": 6, "osc1_ramp": 0.6, "osc1_shape": 0.5, "osc2_freq": 6.02, "osc2_square": 0.55, "osc2_shape": 0.3,
+    "osc3_freq": 2.1, "osc3_tri": 0.45, "osc3_shape": 0.5, "tone1": 0.38, "tone2": 0.36, "reverb_mix": 0.8,
+    "reverb_level": 0.6, "pan1": 0.3, "pan2": 0.7, "level1": 0.811, "level2": 0.781, "range_y": 0.7
+  }
+}

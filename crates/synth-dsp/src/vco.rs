@@ -23,20 +23,24 @@ const SAW: usize = 0;
 const TRI: usize = 1;
 const PULSE: usize = 2;
 
-struct Smear<'a> {
+/// Up to three waves' steps and corners in the sample that is going out and the one after it.
+pub(crate) struct Smear<'a> {
     before: &'a mut [f32; 3],
-    after: [f32; 3],
+    pub after: [f32; 3],
 }
-impl Smear<'_> {
+impl<'a> Smear<'a> {
+    pub fn new(before: &'a mut [f32; 3]) -> Self {
+        Self { before, after: [0.0; 3] }
+    }
     /// A jump of `h`, `d` samples before the newest sample.
     #[inline]
-    fn step(&mut self, w: usize, h: f32, d: f32) {
+    pub fn step(&mut self, w: usize, h: f32, d: f32) {
         self.before[w] += h * 0.5 * d * d;
         self.after[w] -= h * 0.5 * (1.0 - d) * (1.0 - d);
     }
     /// A change of slope by `m` per sample.
     #[inline]
-    fn corner(&mut self, w: usize, m: f32, d: f32) {
+    pub fn corner(&mut self, w: usize, m: f32, d: f32) {
         self.before[w] += m * d * d * d / 6.0;
         self.after[w] += m * (1.0 - d) * (1.0 - d) * (1.0 - d) / 6.0;
     }
@@ -63,7 +67,7 @@ impl Vco {
         let dt = dt.clamp(1e-7, 0.45);
         let w = width.clamp(0.02, 0.98);
         let mut out = self.last;
-        let mut s = Smear { before: &mut out, after: [0.0; 3] };
+        let mut s = Smear::new(&mut out);
         let mut wrap = None;
         // the width moved past the phase since the last sample
         if (self.phase < w) != self.high {

@@ -84,7 +84,7 @@ pub(crate) fn pointed(c: &Placed, now: f32, at: Pos2, dragging: bool) -> Option<
     }
 }
 
-fn knob(p: &Pen, m: Pos2, r: f32, to: Vec2, cap: Color32, hot: bool) {
+pub(super) fn knob(p: &Pen, m: Pos2, r: f32, to: Vec2, cap: Color32, hot: bool) {
     p.shadow(Rect::from_center_size(m + vec2(1.0, 1.0), Vec2::splat(2.0 * r)), r, 4.0, 8.0, 130);
     let g = |x: u8| Color32::from_gray(x + if hot { 0x18 } else { 0 });
     p.disc(m, r, g(0x4a), g(0x06));
@@ -109,7 +109,7 @@ fn scale(p: &Pen, m: Pos2, r: f32, ghost: Option<f32>) {
     }
     if let Some(g) = ghost { p.line(m + dir(g) * (r + 0.5), m + dir(g) * (r + 7.0), 2.4, Color32::from_rgb(0xe8, 0x80, 0x00)) }
 }
-fn toggle(p: &Pen, m: Pos2, to: Vec2, hot: bool) {
+pub(super) fn toggle(p: &Pen, m: Pos2, to: Vec2, hot: bool) {
     let g = |x: u8| Color32::from_gray(x.saturating_add(if hot { 16 } else { 0 }));
     p.shadow(Rect::from_center_size(m, Vec2::splat(12.0)), 6.0, 1.5, 4.0, 110);
     p.disc(m, 6.0, g(0xe8), g(0x78));

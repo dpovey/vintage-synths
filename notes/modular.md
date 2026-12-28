@@ -18,9 +18,9 @@ the slots don't have. [Cables](#cables) replace the connections between the slot
 
 | Slot | Parts, in the order of their numbers |
 |---|---|
-| Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78, Digi-83 (two operators, one modulating the other), String-74 (a key's gate on a divided clock), Table-82 (six of its wavetables) |
+| Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78, Digi-83 (two operators, one modulating the other), String-74 (a key's gate on a divided clock), Table-82 (six of its wavetables), Grid-71 (a sine that bends, a triangle that leans, a saw and a pulse) |
 | High-pass | off, Poly-82 (four positions), Duo-78, both after the filter; Quad-78, before it; Mono-78 and Mono-78 Late, before it, with a resonance |
-| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable), Bass-81 (diode ladder, with little resonance below about 500 Hz), Mono-78 (two-pole Sallen-Key, diodes in the signal), Mono-78 Late (the same with buffers, diodes in the feedback), Twin-77 (a resonant high-pass, then a resonant low-pass, both state-variable) |
+| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable), Bass-81 (diode ladder, with little resonance below about 500 Hz), Mono-78 (two-pole Sallen-Key, diodes in the signal), Mono-78 Late (the same with buffers, diodes in the feedback), Twin-77 (a resonant high-pass, then a resonant low-pass, both state-variable), Grid-71 (diode ladder with equal capacitors, which whistles down to the lowest notes) |
 | Envelope 1, envelope 2 | Mono-82 (also Poly-78's and Duo-78's), Mono-70, Poly-82, Duo-78's attack-release |
 | LFO | Mono-82, Poly-78, Poly-82, Duo-78, Quad-78 |
 | Sample and hold | Duo-78, Quad-78 |
@@ -33,6 +33,7 @@ the slots don't have. [Cables](#cables) replace the connections between the slot
 - **No duplicates:** where two synths share a block and its settings, the part is listed once and its plate names one of them. Quad-78's
   envelope is left out too: it differs from Mono-82's by less than 2 %. Octa-80's four-pole is Poly-78's filter with its resonance stopped short of
   ringing. Its oscillators have Duo-78's two waves, and its envelopes are ADSRs like Mono-82's with other times, so they aren't listed.
+- **Not every new block fits.** Grid-71's trapezoid and springs stay out: [why](matrix.md#in-graft-26).
 - **Quad-78's pulse** has four widths on its own panel; here the width is continuous.
 - **Unison, glide and the effects** are the shared ones.
 
@@ -56,6 +57,11 @@ when a silent voice starts; a voice that still sounds keeps its phase, which avo
 
 The tables are waves of the part, and the pulse's width is the place in the table, so the width's LFO and the matrix move it without a new parameter. It
 always sounds as Table-82's ORIGINAL, at the hardware's own clock. A table outside these six needs a new wave at the end of the list.
+
+## Grid-71's shapes as an oscillator
+
+The pulse's width is the SHAPE of all its waves, as for Table-82, so its LFO and the matrix move it. The bent sine loses the direct current it has in Grid-71. Its filter keeps its bass as the resonance rises, unlike the others, so it gets
+up to 6 dB softer instead, and its whistle stops at 2.5 times one oscillator's level.
 
 ## Twin-77's filter as one part
 

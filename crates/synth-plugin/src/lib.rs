@@ -128,6 +128,8 @@ pub trait Instrument: 'static {
     const JACKS: &'static [Jack] = &[];
     /// They are the rows (the outputs) and columns of a pin matrix, where any output goes to any input, and several to one.
     const MATRIX: bool = false;
+    /// What is plugged in at first, as a project's text has it: for a synth that is silent without.
+    const PLUGGED: &'static str = "";
     /// For one that also takes sound in.
     const INPUTS: Inputs = Inputs::None;
     type Params: Params + Default;
@@ -238,7 +240,9 @@ impl PersistentField<'_, String> for Cables {
 }
 
 fn board<I: Instrument>() -> Arc<Board> {
-    Arc::new(if I::MATRIX { Board::matrix(I::JACKS) } else { Board::new(I::JACKS) })
+    let b = if I::MATRIX { Board::matrix(I::JACKS) } else { Board::new(I::JACKS) };
+    b.set(&b.read(I::PLUGGED));
+    Arc::new(b)
 }
 
 /// What the sequencer has recorded, saved as text. Damaged text is no sequence.
@@ -320,10 +324,10 @@ pub struct Synth<I: Instrument> {
 }
 
 /// "Init", which is every parameter at its default, then the library.
-fn presets(json: &str, board: &Board) -> Vec<Preset> {
+fn presets(json: &str, board: &Board, first: &str) -> Vec<Preset> {
     let library: serde_json::Value = serde_json::from_str(json).expect("the patch library is JSON");
     let text = |v: &serde_json::Value| v.as_str().expect("a patch has a name").to_string();
-    let mut all = vec![Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new(), cables: Vec::new(), sequence: None, partial: false }];
+    let mut all = vec![Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new(), cables: board.read(first), sequence: None, partial: false }];
     all.extend(library.as_array().into_iter().flatten().map(|p| Preset {
         name: text(&p["patch"]["name"]),
         bank: text(&p["bank"]),
@@ -359,7 +363,7 @@ impl<I: Instrument> Default for Synth<I> {
         assert!(map.len() < synth_surface::MAX_PARAMS);
         assert!(map.iter().map(|m| m.0.as_str()).take(map.len() - effects::COUNT).eq(I::IDS.iter().copied()), "IDS and Params differ in order");
         let (ids, ptrs) = map.into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, _>();
-        let library = Library::new(presets(I::PATCHES, &params.cables.0), I::FILES, params.cartridge.clone());
+        let library = Library::new(presets(I::PATCHES, &params.cables.0, I::PLUGGED), I::FILES, params.cartridge.clone());
         Self {
             params, ids: Arc::new(ids), ptrs, shared, surface: Default::default(), engine: I::Engine::new(48000.0),
             chain: effects::Chain::new(48000.0),
@@ -505,7 +509,8 @@ impl<I: Instrument> Synth<I> {
         }
         let mut places: Vec<usize> = panel.jacks().map(|j| j.index).collect();
         places.sort();
-        assert!(places.into_iter().eq(0..I::JACKS.len()), "every jack is on the panel once");
+        // the holes of a matrix are the look's to place
+        if !I::MATRIX { assert!(places.into_iter().eq(0..I::JACKS.len()), "every jack is on the panel once") }
         if let (Some(out), Some(input)) = (I::JACKS.iter().position(|j| j.out), I::JACKS.iter().position(|j| !j.out)) {
             let load = |field: Option<&str>| {
                 board.set(&[(out, input, 0)]);

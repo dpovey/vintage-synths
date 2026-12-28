@@ -15,6 +15,7 @@ pub const OSCILLATORS: &[Info<dyn Oscillator, OscillatorHas>] = {
         Info { id: "digi83", from: "Digi-83", make: osc::digi83, has: OscillatorHas { waves: &[Sine], width: false, subs: &[], syncs: false, pair: true } },
         Info { id: "string74", from: "String-74", make: osc::string74, has: OscillatorHas { waves: &[Eight, Four, EightFour], width: true, subs: &[Oct1], syncs: false, pair: false } },
         Info { id: "table82", from: "Table-82", make: osc::table82, has: OscillatorHas { waves: &[Opens, Synced, Folds, Vowels, Choir, Bells], width: true, subs: &[], syncs: false, pair: false } },
+        Info { id: "grid71", from: "Grid-71", make: osc::grid71, has: OscillatorHas { waves: &[Sine, Triangle, Saw, Pulse], width: true, subs: &[], syncs: false, pair: false } },
     ]
 };
 
@@ -46,6 +47,7 @@ pub const FILTERS: &[Info<dyn Filter>] = &[
     Info { id: "mono78", from: "Mono-78", make: filter::mono78, has: () },
     Info { id: "mono78late", from: "Mono-78 Late", make: filter::mono78_late, has: () },
     Info { id: "twin77", from: "Twin-77", make: filter::twin77, has: () },
+    Info { id: "grid71", from: "Grid-71", make: filter::grid71, has: () },
 ];
 
 /// Mono-82's is also in Poly-78 and Duo-78; Quad-78's differs from Poly-82's by less than 2 % of its level.

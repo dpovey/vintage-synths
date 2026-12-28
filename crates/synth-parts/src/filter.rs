@@ -1,7 +1,7 @@
 use super::*;
 use synth_dsp::{
     cascade::{IntegratorCascade, ceiling},
-    diode::DiodeLadder,
+    diode::{DiodeLadder, EvenLadder, even_feedback},
     filter::OtaLadder,
     highpass::HighPass,
     ladder::TransistorLadder,
@@ -137,6 +137,34 @@ impl Filter for Diodes {
 }
 pub fn bass81(_: &Make) -> Box<dyn Filter> {
     Box::<Diodes>::default()
+}
+
+/// Diodes with nothing in the loop but themselves: it rings by itself from the middle of the control on, down to the lowest notes.
+#[derive(Default)]
+struct EvenDiodes(EvenLadder);
+impl EvenDiodes {
+    const IN: f32 = 1.2;
+    /// Its ringing grows with the feedback until the amplifier after it holds it, here somewhat sooner than in its synth.
+    const ROOF: f32 = 2.5;
+}
+impl Part for EvenDiodes {
+    fn clear(&mut self) {
+        self.0.reset();
+    }
+}
+impl Filter for EvenDiodes {
+    #[inline]
+    fn next(&mut self, x: f32, cutoff_hz: f32, resonance: f32, sample_rate: f32) -> f32 {
+        // what it passes far below the cutoff, for its feedback
+        let k = even_feedback(resonance);
+        let low = 3.0 * k / (1.0 + 3.0 * k);
+        let y = self.0.process(Self::IN * x, cutoff_hz, k, sample_rate) / (Self::IN * low);
+        // the others lose bass as their resonance rises; this one doesn't, so all of it gets softer
+        (1.0 - 0.5 * resonance) * Self::ROOF * overload(y / Self::ROOF)
+    }
+}
+pub fn grid71(_: &Make) -> Box<dyn Filter> {
+    Box::<EvenDiodes>::default()
 }
 
 /// Two poles that ring by themselves, in one of the circuit's two builds. `limit`: how many oscillators reach its diodes.

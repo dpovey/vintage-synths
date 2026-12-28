@@ -94,6 +94,7 @@ fn enamel(k: Skin) -> (Color32, Color32, Color32) {
         Skin::Mono78 => of(PATCHBAY),
         Skin::Table82 => (keyed::BLUE.0, keyed::BLUE.1, keyed::PALE),
         Skin::Strip => (Color32::from_rgb(0x2b, 0x2d, 0x30), Color32::from_rgb(0x1e, 0x20, 0x22), Color32::from_rgb(0xe4, 0xe4, 0xe0)),
+        Skin::Grid71 => of(SUITCASE),
     }
 }
 
@@ -179,6 +180,13 @@ fn module(rack: &Pen, r: Rect, title: &str, skin: Skin, accent: Color32) {
             let wide = p.p.layout_no_wrap(title.into(), FontId::new(9.5 * p.s, moulded::lettering()), ink).size().x / p.s + 12.0;
             p.fill(Rect::from_center_size(at, vec2(wide, 6.0)), 0.0, mix(top, bottom, 0.08));
             p.bold(at, Align2::CENTER_CENTER, title, 9.5, ink);
+        }
+        // small print, and a thin black line round it all
+        Skin::Grid71 => {
+            p.edge(Rect::from_min_max(pos2(r.min.x + 5.0, at.y), r.max - vec2(5.0, 5.0)), 0.0, 1.1, ink);
+            let wide = p.p.layout_no_wrap(title.into(), FontId::new(9.0 * p.s, diagram::lettering()), ink).size().x / p.s + 12.0;
+            p.fill(Rect::from_center_size(at, vec2(wide, 6.0)), 0.0, mix(top, bottom, 0.08));
+            suitcase::fine(p, at, Align2::CENTER_CENTER, title, 9.0, ink);
         }
         Skin::Octa80 => {
             // the lines stop at the title and leave the controls alone

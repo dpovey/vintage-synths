@@ -1,0 +1,12 @@
+{
+  "name": "Kettle Laboratory",
+  "basis": "guess",
+  "notes": "Drones from the first key on. The envelope repeats by itself and speeds the third oscillator up and down, which draws bubbles out of the first. Mod wheel, or the stick upwards: smaller bubbles.",
+  "demo": "60:3:.1 72:2:.1 55:2",
+  "cables": ["osc1 > ch1", "osc3_ramp > osc1_freq", "osc3_sq > osc3_freq green", "trapezoid > osc3_freq green", "osc2 > osc1_freq green", "osc1 > reverb_in", "reverb > ch2", "trapezoid > level1_cv green", "stick_y > osc1_freq", "key_pitch > osc1_freq"],
+  "values": {
+    "osc1_freq": 6.2, "osc1_sine": 0.9, "osc1_ramp": 0, "osc2_freq": 1.4, "osc2_tri": 0.8, "osc3_freq": 4.6,
+    "osc3_tri": 0.55, "osc3_square": 0.6, "osc3_shape": 0.9, "trapezoid": 0.7, "attack": 0.4, "on": 0.5, "decay": 1.4,
+    "off": 4.5, "reverb_mix": 0.7, "reverb_level": 0.8, "pan1": 0.35, "pan2": 0.7, "level1": 0.609, "level2": 0.609
+  }
+}

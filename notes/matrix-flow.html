@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid-71 and the Synthi 100: from a pin to the sound</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1280px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:680px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>Carries over as it is</span><span><i style="color:var(--split)"></i>Has to grow</span><span><i style="color:var(--unk)"></i>New in stage 2</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 894 446" role="group" aria-label="Pins come from the panel, a patch or a project and go to the board. The engine adds up each column and runs the modules in a fixed order; what comes late goes back to the matrix. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=158,H=54,X=[8,188,368,548,728],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, Grid-71, Synthi 100, inputs, outputs, decision, check
+const N=[
+["panel", 0, 0, "Panel", "click a hole", "split", "A 16 x 16 matrix in the middle of the panel. A click puts a pin of the chosen colour in, or takes it out.", "Two matrices of 60 x 60. At this spacing they would be 1,800 pixels wide side by side, so the panel needs a lens or a view of one part at a time.", "Mouse", "A pin in or out", "No dragging: a hole is small, and a click can't miss halfway", "offline host: white, red and green pins, in and out"],
+["patch", 0, 1, "Patches", "pins by name", "ok", "A list such as noise > filter_in green, beside the parameters.", "The same list, longer.", "JSON", "Pins, knobs, sequence", "Names, never numbers", "each patch's names are tested"],
+["project", 0, 2, "Project", "saved by the host", "ok", "The same text in one field.", "The same. All 7,200 pins would be about 150 kB of text; a patch has a few dozen.", "The host's state", "Pins, knobs, sequence", "A damaged entry is dropped and the rest kept", "missing and damaged fields"],
+["touch", 0, 3, "Keys, ATTACK, PLAY", "wake the synth", "ok", "Silent until one of them is touched. A load puts it back to sleep unless a key is held.", "The same, with more start buttons.", "A player", "Awake or asleep", "No project starts a drone when it opens", "every kind of touch, and loads"],
+["board", 1, 1, "Board", "one byte for each hole", "ok", "16 rows by 16 columns. The byte is the pin's colour, or none. Atomic, so the audio thread never waits.", "Two boards. The type already takes any size.", "Pins", "A strength for each hole", "Not parameters: hosts would list every hole", "random text, every hole, versions"],
+["sum", 2, 1, "Columns", "add up their pins", "split", "Each column adds all 16 rows, each times its pin's strength. White is 1 ± 5 %, red 1, green 0.19.", "Add up only the pins that are in, since most of 7,200 holes are empty. One strength: 10 k pins.", "Volts of every row, strengths", "Volts for each input", "A true sum, as after the buffering modification; the original's columns are weighted averages", "levels against the handbook's volts"],
+["control", 3, 0, "Envelope, oscillator 3", "run first", "split", "A trapezoid that repeats, and a slow oscillator.", "Three envelopes, a slew limiter and an envelope follower.", "Volts", "Volts", "What moves other modules runs first, so it isn't late", "times and ranges"],
+["sources", 3, 1, "Oscillators, noise", "run second", "split", "Two oscillators with a shape knob each, and noise with a colour.", "Twelve oscillators and two noises.", "Volts for pitch", "Volts", "Oscillator 1 before 2: the second hears the first without delay", "in tune through red pins; aliases"],
+["shape", 3, 2, "Filter, ring modulator", "run third", "split", "A diode ladder that whistles by itself; a ring modulator.", "Four low-pass and four high-pass filters; three ring modulators.", "Volts for sound and frequency", "Volts", "The filter's own resonance is solved without delay", "rings where its dial says; inputs 40 dB down"],
+["out", 3, 3, "Springs, channels", "run last", "split", "Two springs with a voltage for the mix; two channels with tone, level and pan.", "Two reverbs, and more channels.", "Volts", "Volts, and the sound", "The channels are rows as well, as on the original", "15 dB a volt; the tail"],
+["late", 2, 3, "One step late", "10.4 µs", "ok", "A column fed by a module that runs later gets the value of the step before. That is 3.75° for each kHz, and cost a measured loop 8 cents at most.", "The same. More modules make more ways round, each still with one late step.", "Volts of the last step", "Volts", "No equations across modules, and no sorting", "the same loop at 8 times the rate"],
+["limits", 2, 4, "Limits", "5 V on most rows", "ok", "Rows stop at 5 V; the keyboard, the row the sequencer shares, and the columns at 15 V. What isn't a number becomes 0.", "The same.", "Volts", "Volts that can't run away", "A loop may howl but has a ceiling", "random and full matrices, any knobs"],
+["seq", 1, 4, "Sequencer", "records what you play", "split", "One voice, 256 notes, in your own time. It goes out on the stick's upward row.", "Three layers of two voltages and a key, editing, playing backwards, and a clock from outside.", "Keys, RECORD, PLAY", "Pitch, and a start for the envelope", "A row as on the original", "record, play, reload, a song that starts"],
+["bank", 4, 2, "Octave filter bank", "only on the 100", "unk", "None.", "Fixed bands an octave apart, with a level each.", "Volts", "Volts", "The band filters in synth-dsp could serve", "not built"]
+];
+const E=[["panel", "board"], ["patch", "board"], ["project", "board"], ["board", "sum"], ["sum", "control"], ["sum", "sources"], ["sum", "shape"], ["sum", "out"], ["out", "limits"], ["limits", "late", 1], ["late", "sum", 1], ["touch", "seq"], ["seq", "sum"], ["shape", "bank"]];
+const T={ok:"Carries over as it is",split:"Has to grow",unk:"New in stage 2"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b,back])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:back?"e maybe":"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("Grid-71 today",n[6],"A Synthi 100 (proposal)",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("board");
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "Brass Lantern",
+  "after": "Grid-71's bent sine and leaning triangle, their shapes swept by Poly-82's LFO, in Grid-71's diode ladder at the edge of ringing, with String-74's ensemble",
+  "demo": "45+57+60:1.6 43+55+62:1.6 41+57+64:1.6 40+56+59+64:2.4",
+  "values": {
+    "mode": 0, "osc1": 9, "osc1_wave": 8, "osc1_width": 0.35, "osc1_pwm": 0.5, "osc2": 9, "osc2_wave": 1, "osc2_width": 0.2, "osc2_pwm": 0.6, "osc2_fine": 5,
+    "mix1": 0.5, "mix2": 0.4, "filter": 9, "cutoff": 520, "resonance": 0.38, "filter_env": 0.4, "filter_key": 0.5,
+    "lfo": 2, "lfo_rate": 0.35, "env1": 2, "env1_a": 0.25, "env1_d": 1.4, "env1_s": 0.35, "env1_r": 0.6,
+    "env2": 0, "env2_a": 0.05, "env2_d": 1.0, "env2_s": 0.8, "env2_r": 0.5, "chorus": 3, "volume": 0.5
+  }
+}
