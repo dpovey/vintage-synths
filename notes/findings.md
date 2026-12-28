@@ -373,6 +373,8 @@ Tests named are in `plugins/twin77/src/voice/tests.rs`.
 - **F-170** (2026-12-29, measured) The other synths are unchanged by Twin-77's shared parts: the 162 patches of ten synths render the same files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
 - **F-171** (2026-12-29, unverified) Twin-77's six song patches: five follow published recipes made on software versions or other synths, and Vortex Bass, for the 1980 Doctor Who bass, is ours from descriptions that give no setting. The recipe for Wonderful Christmastime takes it to be a CS-80;
   other accounts name a Prophet-5. Who played the CS-80 on Billie Jean is disputed. None has been compared with its record. Evidence: `patches/twin77/songs/`.
+- **F-172** (2026-12-29, measured) Twin-77 0.1.0, installed, passes auval (`auval -v aumu Tw77 Dpvy`) with no warnings. Not yet opened in Logic or
+  MainStage.
 
 ### Digi-83 (based on the Yamaha DX7)
 
