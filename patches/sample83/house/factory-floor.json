@@ -1,0 +1,8 @@
+{
+  "name": "Factory Floor",
+  "basis": "our own",
+  "notes": "A drum kit on the keys, in the usual places: C2 kick, D2 snare, E2 the gated one, F#2 to B2 hats and claps, C3 up toms.",
+  "demo": "36:.1:.15 42:.1:.15 38:.1:.15 42:.1:.15 36:.1:.02 36:.1:.03 46:.1:.15 40:.1:.4 36:.1:.15 48:.1:.02 50:.1:.02 53:.1:.03 40:.6",
+  "sounds": ["KICK", "SNARE", "GATED SNARE", "HAT", "OPEN HAT", "CLAP", "TOM", "ANVIL"],
+  "values": { "keys": 1, "sustain_1": 1, "filter_1": 15, "touch_level_1": 60, "low_1": 35, "high_1": 37, "tune_1": 24, "sustain_2": 1, "filter_2": 15, "touch_level_2": 60, "low_2": 38, "high_2": 39, "tune_2": 22, "sustain_3": 1, "filter_3": 15, "touch_level_3": 60, "low_3": 40, "high_3": 41, "tune_3": 20, "sustain_4": 1, "filter_4": 15, "touch_level_4": 60, "low_4": 42, "high_4": 44, "tune_4": 18, "level_4": 215, "pan_4": 25, "sustain_5": 1, "filter_5": 15, "touch_level_5": 60, "low_5": 45, "high_5": 46, "tune_5": 14, "level_5": 210, "pan_5": 25, "sustain_6": 1, "filter_6": 15, "touch_level_6": 60, "low_6": 47, "high_6": 47, "tune_6": 13, "level_6": 230, "pan_6": -15, "sustain_7": 1, "filter_7": 15, "touch_level_7": 60, "low_7": 48, "high_7": 59, "tune_7": 7, "pan_7": -25, "sustain_8": 1, "filter_8": 15, "touch_level_8": 60, "low_8": 60, "high_8": 96, "level_8": 200, "volume": 0.95 }
+}

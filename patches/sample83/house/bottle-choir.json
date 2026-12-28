@@ -1,0 +1,8 @@
+{
+  "name": "Bottle Choir",
+  "basis": "our own",
+  "notes": "Air first, the note after. The left hand has the breath, the right the pipes.",
+  "demo": "45:3.4:0 69:.5:.1 72:.5:.1 76:1.1:.1 74:.5:.1 67:1.6",
+  "sounds": ["BREATH", "PAN PIPE", "BOTTLE", "PIPE", "GLASS", "VOICE OOH", "SHAKER", "MALLET"],
+  "values": { "keys": 1, "fx_reverb": 1, "fx_reverb_mix": 0.25, "looped_1": 1, "loop_start_1": 33, "loop_length_1": 96, "attack_1": 300, "damping_1": 900, "high_1": 59, "level_1": 235, "tune_1": 12, "looped_2": 1, "loop_start_2": 33, "loop_length_2": 96, "low_2": 60, "damping_2": 350, "vib_depth_2": 10, "filter_2": 13, "low_3": 127, "low_4": 127, "low_5": 127, "low_6": 127, "low_7": 127, "low_8": 127, "volume": 0.96 }
+}

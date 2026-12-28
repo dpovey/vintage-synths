@@ -214,6 +214,17 @@ C0 to hear one.
 | Sexual Healing, Marvin Gaye | Seaside Studio | our guess; the engineer says the drums were programmed on it |
 | 1000 Knives, Yellow Magic Orchestra | Budokan Clap | our guess; Roland says it was first heard live in this song |
 
+### Sample-83
+
+All sounds are calculated and the notes are ours. None of them has been compared with its record yet.
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Running Up That Hill (A Deal with God), Kate Bush: string line and drums | Hill Weather | descriptions of the sounds; the amounts are ours |
+| Army Dreamers, Kate Bush: percussion and strings | Tin Soldiers | descriptions of the sounds; the amounts are ours |
+| Close (to the Edit), Art of Noise: engine, voice and drums | Stalled Hatchback | descriptions of the sounds; the amounts are ours |
+| Moments in Love, Art of Noise: voice and drums | Slow Breath | our guess |
+
 ## House patches
 
 ### Mono-78
@@ -314,6 +325,31 @@ These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-
 | Slow Lantern | Three oscillators bend each other's pitch | drone |
 | Time Room | A machine about to leave; the left joystick sets how fast, and sideways how high | drone |
 | Two Manuals | Bass below middle C, a lead above | |
+
+### Sample-83
+
+[demo/sample83-presets.m4a](../demo/sample83-presets.m4a) plays them in this order, then the song patches. Those with a pattern play it while the host's song plays, or after PLAY.
+
+| Patch | What it is | Pattern |
+|---|---|---|
+| Bottle Choir | Breath in the left hand, pan pipes in the right | |
+| Cathedral Glass | Bowed glasses over a bell; touch lifts the bell | |
+| Clockwork Tram | Drums, bass and a muted string; the keys play brass | song of two bars |
+| Factory Floor | A drum kit on the usual keys from C2 | |
+| Held Breath | Two voices an octave apart | |
+| Kitchen Orchestra | A door, a bottle, an anvil, a shaker and an engine for drums | song of two bars |
+| Light Pen | A drawn ramp for solos that runs in semitones | |
+| Low Memory | Loops that are too short, on purpose | |
+| Lumber Room | Eight noises side by side on the keyboard | |
+| Ministry of Brass | Brass whose highs come late | |
+| Night Choir | Dark voices below, open ones above | |
+| Paper Stab | An orchestra's chord, calculated from sines and noise | |
+| Parlour Ghost | A piano and a mallet, not quite in tune | |
+| Pizzicato Rain | Plucked strings and echoes | |
+| Rosin | One bowed string that slides between tied notes | |
+| Rubber Thumb | Slapped bass, brighter when hit harder | |
+| Seven Steps Down | Bells over plucked strings | song in 7/8 |
+| Tin Telescope | A hump of harmonics that climbs and falls | |
 
 ### Bass-81
 
@@ -428,6 +464,7 @@ These show what a wavetable can do:
 | `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described`, `guess`, or `our own` for a sound that follows no record or machine |
 | `sources`, `notes` | links, and what is known, what is ours and how to play it |
 | `demo` | a phrase for `scripts/demo.py`, written as for `scripts/synth play`, with velocity and pressure where touch matters (`60@110^0-127`). Our own notes, not the song's tune |
+| `tempo` | for a patch with a pattern that goes by the song: the song plays along in the demo, this fast |
 | `hears` | `guitar` or `drums`, for a patch of Mono-78 Insert: the sound from `scripts/sounds.py` that plays it in the demo, in place of a phrase |
 
 Only `name` and `values` are required. To add a patch: set the synth by ear, run `scripts/synth save FILE.json "Name"`,

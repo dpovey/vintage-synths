@@ -1,0 +1,8 @@
+{
+  "name": "Cathedral Glass",
+  "basis": "our own",
+  "notes": "Bowed glasses over a slow bell. A touch lifts the bell.",
+  "demo": "60+67:1.6:.1 62+65:1.6:.1 57+64+72:3",
+  "sounds": ["GLASS", "BELL", "STRINGS", "VOICE OOH", "PIPE", "BOWED", "MALLET", "BREATH"],
+  "values": { "keys": 1, "fx_reverb": 1, "fx_reverb_mix": 0.3, "looped_1": 1, "loop_start_1": 33, "loop_length_1": 96, "attack_1": 350, "damping_1": 1400, "pan_1": -30, "filter_1": 12, "level_2": 205, "damping_2": 2500, "touch_level_2": 80, "pan_2": 30, "tune_2": 12, "low_3": 127, "low_4": 127, "low_5": 127, "low_6": 127, "low_7": 127, "low_8": 127, "volume": 0.54 }
+}

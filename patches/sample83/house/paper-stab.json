@@ -1,0 +1,8 @@
+{
+  "name": "Paper Stab",
+  "basis": "our own",
+  "notes": "An orchestra of sines, calculated and not taken from a record. Low keys are slow and dark, high ones quick and thin; short notes work best.",
+  "demo": "48:.35:.15 48:.2:.1 60:.3:.35 43:.6:.2 55+62:.25:.1 55+62:.9",
+  "sounds": ["ORCH STAB", "BRASS STAB", "KICK", "SLAM", "STRINGS", "BRASS", "TOM", "ANVIL"],
+  "values": { "keys": 1, "filter_1": 15, "damping_1": 500, "touch_level_1": 60, "level_2": 205, "low_2": 60, "damping_2": 400, "filter_2": 13, "low_3": 127, "low_4": 127, "low_5": 127, "low_6": 127, "low_7": 127, "low_8": 127, "volume": 1 }
+}

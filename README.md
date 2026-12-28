@@ -27,6 +27,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/poly82.png" width="200" alt="Poly-82">](plugins/poly82/README.md) | [Poly-82](plugins/poly82/README.md) | Roland Juno-60 | six voices; stereo chorus |
 | [<img src="demo/small/table82.png" width="200" alt="Table-82">](plugins/table82/README.md) | [Table-82](plugins/table82/README.md) | PPG Wave 2.2 | eight voices; sweeps through 31 wavetables of our own |
 | [<img src="demo/small/digi83.png" width="200" alt="Digi-83">](plugins/digi83/README.md) | [Digi-83](plugins/digi83/README.md) | Yamaha DX7 | sixteen voices of FM; loads the original's patch files |
+| [<img src="demo/small/sample83.png" width="200" alt="Sample-83">](plugins/sample83/README.md) | [Sample-83](plugins/sample83/README.md) | Fairlight CMI Series IIx | eight voices of 8-bit samples: your own files, or sounds you draw; and a pattern sequencer |
 | [<img src="demo/small/hybrid87.png" width="200" alt="Hybrid-87">](plugins/hybrid87/README.md) | [Hybrid-87](plugins/hybrid87/README.md) | Roland D-50 | sixteen voices, or eight of two layers: short sampled attacks joined to digital waves; loads the original's patch files |
 | [<img src="demo/small/frankensynth26.png" width="200" alt="Frankensynth-26">](plugins/frankensynth26/README.md) | [Frankensynth-26](plugins/frankensynth26/README.md) | no original: parts of the other synths | eight voices; you choose which synth's oscillators, filter, envelopes and other parts it is made of, and patch cables between them |
 

@@ -1,0 +1,10 @@
+{
+  "name": "Seven Steps Down",
+  "basis": "our own",
+  "notes": "A pattern of 7/8 with bells over plucked strings. Eight lines leave no card free, so a key takes one of theirs.",
+  "demo": "69:.4:5.96",
+  "tempo": 132,
+  "sounds": ["KICK", "CLAP", "SHAKER", "PLUCK", "BELL", "BOWED", "TOM", "PIPE"],
+  "sequence": "song 1*2 2*0; 1 7/8 1 0:60:8:2 18:60:6:2 30:60:6:2 3 0:60:6:2 6:60:3:2 12:60:6:2 18:60:3:2 24:60:6:2 30:60:6:2 33:60:3:2 36:60:6:2 39:60:3:2 4 0:62:8:6 6:65:6:6 12:69:6:6 18:74:8:6 24:72:6:6 30:69:6:6 36:65:6:6 6 0:38:6:18 18:41:6:12 30:36:6:12; 2 7/8 1 0:60:8:2 18:60:6:2 30:60:6:2 2 12:60:6:2 36:60:6:2 3 0:60:6:2 6:60:3:2 12:60:6:2 18:60:3:2 24:60:6:2 30:60:6:2 33:60:3:2 36:60:6:2 39:60:3:2 4 0:62:8:6 6:65:6:6 12:69:6:6 18:74:8:6 24:72:6:6 30:69:6:6 36:65:6:6 5 0:81:5:18 18:77:4:24 6 0:34:6:18 18:41:6:12 30:36:6:12 7 39:55:6:2 8 0:69:5:24 24:67:6:9 33:65:6:9",
+  "values": { "plays": 1, "sound": 4, "fx_reverb": 1, "fx_reverb_mix": 0.2, "sustain_1": 1, "filter_1": 15, "touch_level_1": 60, "sustain_2": 1, "filter_2": 15, "touch_level_2": 60, "level_2": 205, "sustain_3": 1, "filter_3": 15, "touch_level_3": 60, "level_3": 205, "pan_3": 40, "damping_4": 160, "pan_4": -35, "filter_4": 13, "damping_5": 900, "level_5": 190, "pan_5": 30, "sustain_5": 1, "looped_6": 1, "loop_start_6": 33, "loop_length_6": 96, "attack_6": 80, "damping_6": 250, "filter_6": 9, "level_6": 225, "sustain_7": 1, "filter_7": 15, "touch_level_7": 60, "level_7": 215, "pan_7": -20, "looped_8": 1, "loop_start_8": 33, "loop_length_8": 96, "damping_8": 250, "level_8": 205, "vib_depth_8": 8, "volume": 0.56 }
+}

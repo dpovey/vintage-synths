@@ -1,0 +1,8 @@
+{
+  "name": "Tin Telescope",
+  "basis": "our own",
+  "notes": "A hump of harmonics climbs and falls over the whole sound, slower on lower keys. The loop takes in all of it, so it sweeps for as long as you hold.",
+  "demo": "36:3.2:.1 48+55:2:.1 60+63:1.6",
+  "sounds": ["SWEEP", "SAW", "PULSE", "SINE", "BELL", "GLASS", "ORGAN", "PLUCK"],
+  "values": { "looped_1": 1, "loop_start_1": 1, "loop_length_1": 128, "damping_1": 600, "filter_1": 14, "fx_echo": 1, "fx_echo_mix": 0.25, "volume": 0.59 }
+}

@@ -1,20 +1,21 @@
 # Sample-83: the Fairlight CMI Series IIx
 
-For whoever changes Sample-83 or the sample code. It is being built in stages and is not in the app yet. [Interactive diagram](sample83-flow.html): each part beside the nearest one in our other synths (download it and open it in a browser).
+For whoever changes [Sample-83](../plugins/sample83/README.md) or the sample code. [Interactive diagram](sample83-flow.html): each part beside the nearest one in our other synths (download it and open it in a browser).
 What the original did, by source, and what is only our choice is in [the findings](findings.md#sample-83-based-on-the-fairlight-cmi-series-iix).
 
 ## Targets, set before the engine was written
 
-| What | Target |
-|---|---|
-| Pitch, against the original's own grid of pitches | within 0.1 cent; the grid itself is up to 0.9 cents off equal temperament |
-| What our sampling rate adds to a voice (folding), below 20 kHz | 75 dB under the voice |
-| The filter's -3 dB point, against the service manual's graph | within 0.5 dB at that frequency |
-| Eight voices, engine only, at 48 kHz on an M5 Pro | 3 % of a core |
-| Memory of an instance over that of our other synths | 2 MB |
-| Saved state with eight full sounds | 200 KB |
-| Loading a file of 10 s at 96 kHz | 1 s, never on the audio thread |
-| Patches | as [all of ours](levels.md): -15.5 to -19.5 LUFS, peaks under -1.5 dBTP |
+| What | Target | Measured |
+|---|---|---|
+| Pitch, against the original's own grid of pitches | within 0.1 cent; the grid itself is up to 0.9 cents off equal temperament | 0.01 cent |
+| What our sampling rate adds to a voice (folding), below 20 kHz | 75 dB under the voice | 94 dB at 44.1 kHz, 99 at 48, 101 at 96 |
+| The filter's -3 dB point, against the service manual's graph | within 0.5 dB at that frequency | 0.15 dB |
+| Eight voices, engine only, at 48 kHz on an M5 Pro | 3 % of a core | 0.95 %, 1.9 % in the highest octaves |
+| Memory of an instance over that of our other synths | 2 MB | 0.5 to 1.9 MB |
+| Saved state with eight full sounds | 200 KB | 186 KB with noise, 243 bytes empty |
+| Loading a file of 10 s at 96 kHz | 1 s, never on the audio thread | 31 ms, on a thread of its own |
+| Page R's notes, against their place in the song | none was set | 1.5 samples |
+| Patches | as [all of ours](levels.md): -15.5 to -19.5 LUFS, peaks under -1.5 dBTP | -17.3 to -20.1 LUFS, -2.1 dBTP. The quietest, Kitchen Orchestra, is held back by its peaks |
 
 ## Decisions
 

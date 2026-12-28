@@ -39,7 +39,7 @@ Write down:
 1. Double-click the installer. Windows will probably warn "Windows protected your PC": choose More info > Run anyway. Note
    whether it did. If there is no "Run anyway", stop and note the exact words.
 2. Choose "Install for all users", then "Everything": the app, and every synth and effect.
-3. Check that `C:\Program Files\Common Files\VST3` has a folder for each of the 22 plug-ins, and `C:\Program Files\Common Files\CLAP` a
+3. Check that `C:\Program Files\Common Files\VST3` has a folder for each of the 25 plug-ins, and `C:\Program Files\Common Files\CLAP` a
    file for each.
 
 ## 2. The app
@@ -69,6 +69,7 @@ Write down:
 | Frankensynth-26 | | | | |
 | String-74 | | | | |
 | Wire-75 | | | | |
+| Sample-83 | | | | |
 
 3. On the first page choose About. Does it say the version you installed? Close it.
 4. If there is no sound, check the sound output chosen in Windows and, if it offers one, in the app.

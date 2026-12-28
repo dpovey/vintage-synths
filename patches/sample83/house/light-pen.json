@@ -1,0 +1,8 @@
+{
+  "name": "Light Pen",
+  "basis": "our own",
+  "notes": "A plain drawn ramp for solos: tied notes run up in steps, as if on keys. Draw on page 6 while you play.",
+  "demo": "64:.4:~ 71:.5:~ 69:.25:~ 76:1:.1 74:.25:~ 67:.4:~ 72:1.4",
+  "sounds": ["SAW", "PULSE", "SINE", "SWEEP", "ORGAN", "GLASS", "BRASS", "VOICE AH"],
+  "values": { "glide": 1, "glissando": 1, "speed": 104, "fx_echo": 1, "fx_echo_mix": 0.25, "looped_1": 1, "loop_start_1": 1, "loop_length_1": 1, "attack_1": 4, "damping_1": 140, "slur_1": 1, "vib_depth_1": 22, "vib_speed_1": 95, "filter_1": 12, "volume": 0.5 }
+}

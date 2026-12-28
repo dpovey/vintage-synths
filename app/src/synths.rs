@@ -40,6 +40,7 @@ synths! {
     poly82,
     table82,
     digi83,
+    sample83,
     hybrid87,
     frankensynth26,
 }

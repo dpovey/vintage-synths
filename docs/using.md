@@ -95,6 +95,8 @@ scripts/synth play "62+66:.2:.12 60+64:.5"      # notes : seconds held : gap
 scripts/synth play "60@110^0-127:2"             # one note at velocity 110, pressed harder and harder
 scripts/synth save my-patch.json "My Patch"
 scripts/synth plug "mg_tri > vca_in"            # Mono-78, Frankensynth-26, Grid-71 and Desk-71: plug a cable or pin; `cables` lists them and the jacks, `unplug` takes them out
+scripts/synth sound 2 door.wav                  # Sample-83: a WAV or AIFF file, or one of its own sounds, into slot 2; `sounds` lists them
+scripts/synth sequence                          # the synths with a sequencer that is part of a patch: prints it as text, or sets it
 scripts/synth load bank.syx                     # Digi-83 and Hybrid-87: the original's patch files
 ```
 

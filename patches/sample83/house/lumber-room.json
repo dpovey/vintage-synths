@@ -1,0 +1,8 @@
+{
+  "name": "Lumber Room",
+  "basis": "our own",
+  "notes": "Eight noises side by side, four or five keys each from C2, the lowest key of each at its own pitch: kick, snare, clap, bottle, shaker, anvil, door and engine.",
+  "demo": "36:.25:.05 50:.1:.2 42:.2:.1 54:.2:.1 58:.3:.0 36:.25:.05 47:.1:.2 62:.4:.2 66:1.2:.1 51+58:.6",
+  "sounds": ["KICK", "SNARE", "CLAP", "BOTTLE", "SHAKER", "ANVIL", "SLAM", "MOTOR"],
+  "values": { "keys": 1, "sustain_1": 1, "filter_1": 15, "touch_level_1": 60, "low_1": 36, "high_1": 41, "tune_1": 24, "sustain_2": 1, "filter_2": 15, "touch_level_2": 60, "low_2": 42, "high_2": 45, "tune_2": 18, "sustain_3": 1, "filter_3": 15, "touch_level_3": 60, "low_3": 46, "high_3": 49, "tune_3": 14, "sustain_4": 1, "filter_4": 15, "touch_level_4": 60, "low_4": 50, "high_4": 53, "tune_4": 10, "sustain_5": 1, "filter_5": 15, "touch_level_5": 60, "low_5": 54, "high_5": 57, "tune_5": 6, "sustain_6": 1, "filter_6": 15, "touch_level_6": 60, "low_6": 58, "high_6": 61, "tune_6": 2, "sustain_7": 1, "filter_7": 15, "touch_level_7": 60, "low_7": 62, "high_7": 65, "tune_7": -2, "sustain_8": 0, "filter_8": 15, "touch_level_8": 60, "low_8": 66, "high_8": 96, "tune_8": -6, "looped_8": 1, "loop_start_8": 33, "loop_length_8": 96, "damping_8": 350, "level_8": 230, "volume": 0.99 }
+}

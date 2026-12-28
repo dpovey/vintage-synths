@@ -1,0 +1,15 @@
+{
+  "name": "Hill Weather",
+  "after": "Running Up That Hill (A Deal with God), Kate Bush, 1985: string line and drums",
+  "basis": "described",
+  "sources": [
+    "https://www.musicradar.com/news/the-40-greatest-synth-sounds-of-all-time-no-24-kate-bush-running-up-that-hill",
+    "https://reverbmachine.com/blog/kate-bush-synth-sounds/"
+  ],
+  "notes": "The sources name a sampled cello of the original’s library, with bent and tied notes, over a drum machine’s toms. Ours is a calculated string and calculated drums. The settings, the line and the drum pattern are ours; not yet compared with the record.",
+  "demo": "57+64:3.4:.1 55+62:3.4:.1",
+  "tempo": 108,
+  "sounds": ["BOWED", "KICK", "SNARE", "TOM", "BREATH", "STRINGS", "SHAKER", "HAT"],
+  "sequence": "song A*0; A 1 2; 1 1 3:69:6:6 9:71:6:3 12:72:7:12 30:67:6:6 36:69:5:12 2 0:60:8:2 12:60:6:2 24:60:8:2 36:60:6:2 3 12:60:6:2 36:60:6:2 4 0:55:7:3 9:55:5:3 18:50:6:3 24:55:7:3 33:55:5:3 36:50:6:3 45:48:5:3 7 0:60:6:2 6:60:3:2 12:60:6:2 18:60:3:2 24:60:6:2 30:60:3:2 36:60:6:2 42:60:3:2; 2 1 3:64:6:9 12:65:6:9 21:67:7:15 2 0:60:8:2 12:60:6:2 24:60:8:2 36:60:6:2 3 12:60:6:2 36:60:6:2 4 0:55:7:3 9:55:5:3 18:50:6:3 24:55:7:3 33:55:5:3 36:50:6:3 39:48:6:3 42:48:6:3 45:46:6:3 7 0:60:6:2 6:60:3:2 12:60:6:2 18:60:3:2 24:60:6:2 30:60:3:2 36:60:6:2 42:60:3:2",
+  "values": { "plays": 1, "sound": 5, "glide": 1, "speed": 100, "fx_reverb": 1, "fx_reverb_mix": 0.28, "looped_1": 1, "loop_start_1": 33, "loop_length_1": 96, "attack_1": 8, "damping_1": 260, "slur_1": 1, "filter_1": 11, "vib_depth_1": 8, "sustain_2": 1, "filter_2": 15, "touch_level_2": 60, "sustain_3": 1, "filter_3": 15, "touch_level_3": 60, "level_3": 215, "sustain_4": 1, "filter_4": 15, "touch_level_4": 60, "level_4": 240, "pan_4": -20, "looped_5": 1, "loop_start_5": 33, "loop_length_5": 96, "attack_5": 300, "damping_5": 900, "level_5": 215, "looped_6": 1, "loop_start_6": 33, "loop_length_6": 96, "attack_6": 500, "damping_6": 1200, "level_6": 190, "filter_6": 9, "sustain_7": 1, "filter_7": 15, "touch_level_7": 60, "level_7": 180, "pan_7": 35, "sustain_8": 1, "filter_8": 15, "touch_level_8": 60, "level_8": 170, "volume": 0.57 }
+}

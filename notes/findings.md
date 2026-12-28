@@ -964,31 +964,37 @@ The tests named are in `plugins/wire75/src/voice/tests.rs` unless a path is give
 Sources: the [service manual](https://www.hermannseib.com/documents/CMI_IIx_Service_Manual.pdf) of February 1985 (SM, pages of the PDF); the operation manual for software 3.09, August 1982 (OM); the Page R manual of July 1983;
 two articles on the Computer Musical Instrument in E&MM, August and October 1984. The first four are on [Hermann Seib's page](https://www.hermannseib.com/english/synths/fairlight/default.htm) or linked from it. Nothing of them is in the repo.
 
-- **F-362** (2026-12-29, unverified, sourced) Eight identical voice cards, each with 16 KB of 8-bit memory in 128 segments of 128 samples (SM 35, 78, 115). A card's pitch is the rate it reads its memory at: an octave register and 1,024 steps in each octave
+- **F-376** (2026-12-29, unverified, sourced) Eight identical voice cards, each with 16 KB of 8-bit memory in 128 segments of 128 samples (SM 35, 78, 115). A card's pitch is the rate it reads its memory at: an octave register and 1,024 steps in each octave
   (SM 120), 16.32 Hz at the lowest for a cycle that fills a segment (SM 111). SM's overview says 12 bits for the steps, its detailed text 10; ours has 10. The cards' own circuit diagrams aren't in the manual (SM 108).
-- **F-363** (2026-12-29, unverified, sourced) The filter is an analogue low-pass on each card, a CEM3320 on the first two revisions and an SSM2045 on the later two. Its control adds the pitch's octave to eight bits in steps of 1/32 octave, so the hardware follows
+- **F-377** (2026-12-29, unverified, sourced) The filter is an analogue low-pass on each card, a CEM3320 on the first two revisions and an SSM2045 on the later two. Its control adds the pitch's octave to eight bits in steps of 1/32 octave, so the hardware follows
   the key by octaves, not by semitones; [MAME's driver](https://github.com/mamedev/mame/blob/master/src/mame/fairlight/cmi01a.cpp) (BSD-3-Clause, read for facts only) agrees. The SSM card's graph (SM 164) fits four equal poles: the 6 dB point is about 1.5 times the 3 dB point. Fully open it is 6 dB down at 21.6 kHz; the
   CEM card at 19.3 kHz.
-- **F-364** (2026-12-29, unverified, sourced) The envelope is an 8-bit counter whose converter is the reference of the sound's converter; a separate 8-bit volume goes to a VCA (SM). Signal to noise is 85 dB on the later cards. Sampling is with 10 bits, of which the upper 8 are kept
+- **F-378** (2026-12-29, unverified, sourced) The envelope is an 8-bit counter whose converter is the reference of the sound's converter; a separate 8-bit volume goes to a VCA (SM). Signal to noise is 85 dB on the later cards. Sampling is with 10 bits, of which the upper 8 are kept
   (E&MM). SM's recording rates are 2,100 to 30,200 Hz with 14,080 as the default (OM).
-- **F-365** (2026-12-29, unverified, sourced) A loop is a number of whole segments, and a sound is in tune and loops well only if whole cycles fit a segment (E&MM). With SUSTAIN off, a key let go fades by DAMPING while the loop goes on; with it on, the loop ends and the rest plays out
+- **F-379** (2026-12-29, unverified, sourced) A loop is a number of whole segments, and a sound is in tune and loops well only if whole cycles fit a segment (E&MM). With SUSTAIN off, a key let go fades by DAMPING while the loop goes on; with it on, the loop ends and the rest plays out
   (OM, text; a figure there reads otherwise).
-- **F-366** (2026-12-29, unverified) What we remembered and the sources correct: the filter doesn't follow every note (F-363). Page R's pattern is one bar for eight parts of one note each, not a pattern for each voice, and it was already in the Series II. Confirmed: eight voices, 16 KB, 8 bits, pitch by rate, a low-pass for each voice, loops,
+- **F-380** (2026-12-29, unverified) What we remembered and the sources correct: the filter doesn't follow every note (F-377). Page R's pattern is one bar for eight parts of one note each, not a pattern for each voice, and it was already in the Series II. Confirmed: eight voices, 16 KB, 8 bits, pitch by rate, a low-pass for each voice, loops,
   attack, damping and vibrato.
-- **F-367** (2026-12-29, negative) No public description of the bytes of the original's disks or voice files was found, so Sample-83 reads none.
-- **F-368** (2026-12-29, measured) Sample-83 is within 0.01 cent of the original's grid of pitches, which is up to 0.6 cents off equal temperament for keys 24 to 101. From key 105 a sound with one cycle in a segment passes the top of the register and is flat.
+- **F-381** (2026-12-29, negative) No public description of the bytes of the original's disks or voice files was found, so Sample-83 reads none.
+- **F-382** (2026-12-29, measured) Sample-83 is within 0.01 cent of the original's grid of pitches, which is up to 0.6 cents off equal temperament for keys 24 to 101. From key 105 a sound with one cycle in a segment passes the top of the register and is flat.
   Evidence: the tests of `plugins/sample83`.
-- **F-369** (2026-12-29, measured) What our sampling rate adds is 94 dB under the voice at 44.1 kHz, 99 at 48 and 101 at 96 (target 75). The first image of the staircase is at -43.0 dB where -43.1 is calculated. The filter is within 0.15 dB of four equal poles up to its corner and
+- **F-383** (2026-12-29, measured) What our sampling rate adds is 94 dB under the voice at 44.1 kHz, 99 at 48 and 101 at 96 (target 75). The first image of the staircase is at -43.0 dB where -43.1 is calculated. The filter is within 0.15 dB of four equal poles up to its corner and
   0.7 dB to three times that. A loop of whole cycles adds nothing above -141 dB between the harmonics.
-- **F-370** (2026-12-29, measured) Eight voices take 0.95 % of a core of an M5 Pro, 1.9 % in the highest octaves (engine alone, 48 kHz, target 3). Eight sounds of noise are 186 KB in a project (target 200), eight silent ones 243 bytes. A file of 10 s at 96 kHz is converted in 31 ms.
+- **F-384** (2026-12-29, measured) Eight voices take 0.95 % of a core of an M5 Pro, 1.9 % in the highest octaves (engine alone, 48 kHz, target 3). Eight sounds of noise are 186 KB in a project (target 200), eight silent ones 243 bytes. A file of 10 s at 96 kHz is converted in 31 ms.
   Evidence: `cargo test --release -p sample83 cost -- --ignored --nocapture`, the tests of `synth-samples`.
-- **F-371** (2026-12-29, unverified) Our choices, not the original's: a step of LEVEL is 0.25 dB; touch takes up to 40 dB off; damping falls 48 dB in its time; the depth, up to a semitone, and rate of the vibrato, 0.5 to 12 Hz; the times of the glide; 3 ms for a voice that is taken; four octaves under the lowest pitch, for sounds with
+- **F-385** (2026-12-29, unverified) Our choices, not the original's: a step of LEVEL is 0.25 dB; touch takes up to 40 dB off; damping falls 48 dB in its time; the depth, up to a semitone, and rate of the vibrato, 0.5 to 12 Hz; the times of the glide; 3 ms for a voice that is taken; four octaves under the lowest pitch, for sounds with
   many cycles in a segment; pan, key ranges, touch to filter and attack; the filter by key; that the loudness of page 4 also shapes recordings. The operation manual gives most of these settings a range but no unit. Nothing was compared with a recording or a real unit. Affects: any claim that it sounds like a CMI.
 
-- **F-372** (2026-12-29, unverified, sourced) Page R: up to 255 patterns of one bar for eight parts; 48 slots in a bar of 3/4 or 4/4, twice as fine up to a half note and half as fine over a whole one; velocity 1 to 8; lengths 0 to 48; a song of 255 steps and 26 sections of 8, each step 1 to 127
+- **F-386** (2026-12-29, unverified, sourced) Page R: up to 255 patterns of one bar for eight parts; 48 slots in a bar of 3/4 or 4/4, twice as fine up to a half note and half as fine over a whole one; velocity 1 to 8; lengths 0 to 48; a song of 255 steps and 26 sections of 8, each step 1 to 127
   times or for ever. Evidence: Page R manual, July 1983 (PDF pages 26, 28 to 31, 40 and 49).
-- **F-373** (2026-12-29, measured) Page R's notes are within 1.5 samples of their place at 48 kHz, from 60 to 300 beats a minute, in blocks of 64 to 1,024 samples, with the host's position rounded to a millionth of a beat. Jumps, cycles and starts in the middle of a bar keep the song in place.
+- **F-387** (2026-12-29, measured) Page R's notes are within 1.5 samples of their place at 48 kHz, from 60 to 300 beats a minute, in blocks of 64 to 1,024 samples, with the host's position rounded to a millionth of a beat. Jumps, cycles and starts in the middle of a bar keep the song in place.
   Evidence: `plugins/sample83/src/page_r/tests.rs`. Not tried in Logic.
+- **F-388** (2026-12-29, measured) With Page R playing seven or eight lines, Sample-83 takes 2.0 to 2.2 % of a core of an M5 Pro at 48 kHz, effects included. An instance takes 0.5 to 1.9 MB more memory
+  than one of Desk-71 or Poly-78. Its 22 patches are between -20.1 and -17.3 LUFS with their demo phrases, the highest true peak at -2.1 dBTP. Evidence: `scripts/levels.py`, the offline host's `cpu`.
+- **F-389** (2026-12-29, unverified, sourced) The records that four patches follow: [MusicRadar](https://www.musicradar.com/news/the-40-greatest-synth-sounds-of-all-time-no-24-kate-bush-running-up-that-hill)
+  and [Reverb Machine](https://reverbmachine.com/blog/kate-bush-synth-sounds/) name a sampled cello of the Fairlight's library with bent notes for Running Up That Hill;
+  [Wikipedia](https://en.wikipedia.org/wiki/Close_(to_the_Edit)) a neighbour's car that stalls for Close (to the Edit), and [a rifle](https://www.wikipedia.org/wiki/Army_Dreamers) for Army Dreamers, about which
+  sources differ. Nothing was found on Moments in Love, so its patch is a guess.
 
 ## Live control
 

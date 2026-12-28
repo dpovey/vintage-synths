@@ -1,0 +1,15 @@
+{
+  "name": "Tin Soldiers",
+  "after": "Army Dreamers, Kate Bush, 1980: the percussion and strings",
+  "basis": "described",
+  "sources": [
+    "https://www.wikipedia.org/wiki/Army_Dreamers",
+    "https://reverbmachine.com/blog/kate-bush-synth-sounds/"
+  ],
+  "notes": "A waltz whose drum is a mechanism, not a skin: one source tells of a rifle being cocked, played from the Fairlight, another of a sampled solo string. Ours are a calculated anvil, latch and string. The settings, chords and pattern are ours, not yet compared with the record.",
+  "demo": "62:.9:.1 65:.45:.05 69:.95:.05 67:.45:.05 64:1.4",
+  "tempo": 126,
+  "sounds": ["BOWED", "ANVIL", "SLAM", "PLUCK", "PIZZ", "VOICE OOH", "SHAKER", "MALLET"],
+  "sequence": "song A*0; A 1 2; 1 3/4 2 12:67:6:2 21:67:6:2 3 12:67:6:2 4 0:38:7:6 12:57:4:6 24:57:4:6 5 12:62:6:3 24:65:6:3 7 0:60:6:2 24:60:6:2 30:60:6:2; 2 3/4 2 12:67:6:2 21:67:6:2 3 12:67:6:2 4 0:36:7:6 12:55:4:6 24:55:4:6 5 12:60:6:3 24:64:6:3 7 0:60:6:2 24:60:6:2 30:60:6:2",
+  "values": { "sound": 0, "plays": 1, "fx_reverb": 1, "fx_reverb_mix": 0.2, "looped_1": 1, "loop_start_1": 33, "loop_length_1": 96, "attack_1": 40, "damping_1": 300, "filter_1": 10, "vib_depth_1": 12, "sustain_2": 1, "filter_2": 15, "touch_level_2": 60, "level_2": 150, "pan_2": 25, "sustain_3": 1, "filter_3": 15, "touch_level_3": 60, "level_3": 205, "damping_4": 250, "pan_4": -30, "filter_4": 12, "sustain_5": 1, "pan_5": 20, "looped_6": 1, "loop_start_6": 33, "loop_length_6": 96, "attack_6": 200, "damping_6": 600, "level_6": 200, "sustain_7": 1, "filter_7": 15, "touch_level_7": 60, "level_7": 195, "pan_7": 35, "sustain_8": 1, "level_8": 190, "volume": 0.6 }
+}

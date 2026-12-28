@@ -1,0 +1,8 @@
+{
+  "name": "Rosin",
+  "basis": "our own",
+  "notes": "One bowed string: play a line, tie the notes, and it slides. Vibrato is slow and shallow.",
+  "demo": "50:.7:~ 57:.5:~ 53:.9:.1 52:.5:~ 48:1.2:.1 55:.4:~ 50:1.6",
+  "sounds": ["BOWED", "STRINGS", "PLUCK", "PIZZ", "BREATH", "GLASS", "VOICE AH", "MUTED"],
+  "values": { "glide": 1, "speed": 96, "looped_1": 1, "loop_start_1": 33, "loop_length_1": 96, "attack_1": 60, "damping_1": 350, "slur_1": 1, "vib_depth_1": 18, "vib_speed_1": 85, "filter_1": 10, "volume": 0.65 }
+}

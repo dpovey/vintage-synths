@@ -1,0 +1,8 @@
+{
+  "name": "Ministry of Brass",
+  "basis": "our own",
+  "notes": "The highs come late, as when someone blows harder. Play it in fourths.",
+  "demo": "48+53+58:.5:.1 50+55+60:.25:.1 53+58+63:.9:.2 48+55+60:1.4",
+  "sounds": ["BRASS", "BRASS STAB", "STRINGS", "ORGAN", "TOM", "SNARE", "ORCH STAB", "KICK"],
+  "values": { "looped_1": 1, "loop_start_1": 33, "loop_length_1": 96, "attack_1": 15, "damping_1": 180, "filter_1": 13, "touch_filter_1": 3, "vib_depth_1": 5, "volume": 0.51 }
+}

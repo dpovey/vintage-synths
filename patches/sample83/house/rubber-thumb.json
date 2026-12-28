@@ -1,0 +1,8 @@
+{
+  "name": "Rubber Thumb",
+  "basis": "our own",
+  "notes": "Slapped bass, brighter the harder you play. Let go early: the damping is short.",
+  "demo": "40@120:.2:.05 40@60:.1:.15 52@125:.12:.13 43@90:.2:.05 45@110:.3:.2 47@70:.12:.08 40@120:.7",
+  "sounds": ["SLAP BASS", "MUTED", "PLUCK", "KICK", "SNARE", "HAT", "PIZZ", "CLAP"],
+  "values": { "tune_1": 0, "damping_1": 90, "filter_1": 9, "touch_filter_1": 6, "touch_level_1": 55, "volume": 0.98 }
+}

@@ -2875,6 +2875,7 @@ dependencies = [
  "poly82",
  "quad78",
  "raw-window-handle 0.6.2",
+ "sample83",
  "serde",
  "serde_json",
  "string74",

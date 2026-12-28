@@ -1,9 +1,9 @@
 # How loud the patches are
 
-All 417 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+All 439 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
 Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did
-Drum-80, Hybrid-87, Desk-71 and Wire-75, whose volumes were set as their patches were made. They count only in their rows' columns for
+Drum-80, Hybrid-87, Desk-71, Wire-75 and Sample-83, whose volumes were set as their patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave; the table has them as they are now,
 and the list at the end as they were when the volumes changed.
 
@@ -27,6 +27,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Poly-78 | 17 | −17.0 (−28.7 to −11.9) | −17.0 (−24.9 to −14.6) | −1.9 | 6 |
 | Poly-82 | 14 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
 | Quad-78 | 24 | −17.2 (−24.5 to −14.4) | −17.2 (−24.5 to −14.4) | −1.6 | 1 |
+| Sample-83 | 22 | — | −17.9 (−20.1 to −17.3) | −2.1 | 0 |
 | String-74 | 17 | −17.3 (−20.1 to −14.3) | −17.3 (−20.1 to −14.3) | −1.6 | 0 |
 | Table-82 | 23 | −17.7 (−22.8 to −15.5) | −17.7 (−21.8 to −15.5) | −3.8 | 1 |
 | Talk-77 | 14 | −19.2 (−22.3 to −16.8) | −19.2 (−21.1 to −16.8) | −1.3 | 2 |
@@ -57,8 +58,8 @@ Ten patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass
 
 ## Chords played as hard as they go
 
-The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127; it is blank for patches that an outside sound plays. 103 patches then go over full scale, by up to
-8.8 dB. The plug-ins send floating-point samples, so a host's fader takes that back without harm. Leaving room for it would make those
+The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127; it is blank for patches that an outside sound plays. 119 patches then go over full scale, by up to
+11.1 dB. The plug-ins send floating-point samples, so a host's fader takes that back without harm. Leaving room for it would make those
 patches too quiet to play normally.
 
 ## The volumes that changed

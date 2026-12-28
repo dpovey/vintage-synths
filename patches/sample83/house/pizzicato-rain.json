@@ -1,0 +1,8 @@
+{
+  "name": "Pizzicato Rain",
+  "basis": "our own",
+  "notes": "Plucked strings and dotted echoes. Works in any chord that stays put.",
+  "demo": "62:.12:.13 65:.12:.13 69:.12:.13 74:.12:.38 72:.12:.13 67:.12:.38 60+76:.12:1",
+  "sounds": ["PIZZ", "PLUCK", "MALLET", "BOTTLE", "GLASS", "MUTED", "BELL", "SHAKER"],
+  "values": { "keys": 1, "fx_echo": 1, "fx_echo_mix": 0.35, "fx_reverb": 1, "fx_reverb_mix": 0.18, "sustain_1": 1, "filter_1": 13, "sustain_2": 1, "level_2": 195, "pan_2": 35, "filter_2": 12, "tune_2": 12, "low_3": 127, "low_4": 127, "low_5": 127, "low_6": 127, "low_7": 127, "low_8": 127, "volume": 0.87 }
+}
