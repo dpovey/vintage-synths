@@ -133,6 +133,50 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
   documented](https://www.soundonsound.com/techniques/classic-tracks-ha-take-me), the settings are a guess. None has been
   compared with its record. Evidence: `patches/poly82/songs/`.
 
+### Duo-78 (based on the ARP Odyssey Mk III)
+
+Nothing here has been compared with a real unit. Sources:
+
+- *Service manual*: ARP's, for models 2800 to 2823 ([archive.org](https://archive.org/details/arp_ARP_Odyssey_Service_Manual)),
+  sections 1.3, 1.9 and 2.4 to 2.6, and its schematics.
+- *Patent*: [US 4,011,466](https://patents.google.com/patent/US4011466A/en), the circuit of the 4075 filter.
+- *Module list*: [ARP's sealed modules by model](https://till.com/arptech/modmain.htm).
+
+The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given.
+
+- **F-47** (2026-12-28, unverified, sourced) What the Mk III was: models 2820 to 2823, with the four-pole 4075 filter and, for pitch,
+  three pressure pads (flat, vibrato, sharp) in place of the first models' knob. The service manual gives the pads about five
+  semitones either way.
+- **F-48** (2026-12-28, unverified, sourced) The 4075's cutoff stops near 12 kHz because of a design mistake (module list; a
+  replacement maker says about 11), while the service manual and the panel both say 16. Duo-78 stops at 11.9 kHz (measured by
+  our test) and keeps the panel's 16 kHz mark.
+- **F-49** (2026-12-28, estimate) The high-pass is marked to 16 kHz on the original, but its parts on the schematic give 16 Hz to
+  about 4.4 kHz. Duo-78 uses the calculated range and marks it so. A real unit would settle it.
+- **F-50** (2026-12-28, measured) The 4075-type filter is a third kind: it limits once, at its input and feedback, and its four stages are
+  linear (patent). With a 100 Hz sine and the cutoff at 1 kHz, no resonance: 5.8 % distortion at level 1, against 9.1 % for the
+  ladder and under 0.01 % for the OTA; at level 0.3, 0.6 % against 0.8. At resonance 0.9 its bass drops 13.2 dB, as the ladder's
+  does, against 6 for the OTA. When it oscillates with a sine passing, it stays at 1000 Hz where the ladder is pulled to 994 and the
+  OTA to 998. Evidence: `cargo run --release -p synth-dsp --example filter_compare`.
+- **F-51** (2026-12-28, measured) That filter doesn't have the fault of F-2: when oscillating it is within 1 cent of its cutoff from
+  55 Hz to 12 kHz up to a feedback of 5, and within 4.5 at 8. Evidence: the tests in `crates/synth-dsp/src/cascade.rs`, the
+  `filter_osc` example. Affects: F-2.
+- **F-52** (2026-12-28, measured) Ranges and behaviour Duo-78 takes from the service manual, checked by its tests: oscillators 20 Hz to
+  2 kHz at the lowest C, and a hundredth of that at LF; the lowest key drives oscillator 1 and the filter, the highest
+  oscillator 2; a new key triggers and a release does not; attack 5 ms to 5 s, decay 10 ms to 8 s, release up to 10 s (ADSR) or 8 s
+  (AR); a ring modulator that is an exclusive-or of the two pulse waves; a sample taken on the LFO's rising edge or a key.
+- **F-53** (2026-12-28, estimate) Calculated from the schematics' parts, not measured on a unit: modulation depths, sample-and-hold mixer
+  levels and lag (0.5 to 47 ms), pulse width and its modulation, the envelopes' longest time constant (3.3 s), and the LFO's
+  range. Evidence: the constants in `plugins/duo78/src/voice.rs`.
+- **F-54** (2026-12-28, unverified) Plausible, not sourced: Duo-78's vibrato depth (a semitone), drive into the filter, the top half of the
+  resonance slider, oscillator drift, slider curves, and which half of the LFO's square goes with its falling triangle.
+  Affects: any claim that it sounds like an Odyssey.
+- **F-55** (2026-12-28, measured) Duo-78's worst alias on a C7: saw -92 dB, sync -85, pulse -86, synced pulse -80, ring modulator -68,
+  below 16 kHz at 48 kHz. Two notes take 0.7 % of one core of an M5 Pro. Evidence: `aliases_stay_far_below_the_note`,
+  `scripts/check.sh`.
+- **F-56** (2026-12-28, unverified) Duo-78's song patches: Chameleon from a published recipe written on the reissue, with its two-pole
+  filter and drive switch, which we don't have; Astradyne and Fade to Grey from descriptions; Gimme! Gimme! Gimme! and the Doctor
+  Who melody guessed, though sources name an Odyssey for both. Evidence: `patches/duo78/songs/`.
+
 ## Controllers
 
 - **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel
@@ -155,6 +199,9 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
   [Roland's photo](https://articles.roland.com/wp-content/uploads/2021/02/JUNO-60_LK-TOP_IMG_0031-1536x1024.jpg). It leaves out the arpeggiator (there was no shared one yet; there is now, F-40), key
   transpose, the power switch and the tape controls. Tune sits where the power switch was, velocity where the arpeggiator
   was, and the preset display fills Memory. Evidence: `demo/poly82.png`.
+- **F-57** (2026-12-28, measured) Duo-78's panel has the Mk III's sliders, routing switches, boxes and signal lines in the original's
+  order, checked against photos of a Mk III and of Korg's reissue. It leaves out the external audio input and the sockets. Our
+  additions sit beside the keys: a bend range, five semitones by default, and a volume. Evidence: `demo/duo78.png`.
 
 ## Vintage choruses
 

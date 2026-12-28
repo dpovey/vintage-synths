@@ -34,6 +34,7 @@ pub(crate) fn frame(w: f32, h: f32) -> Frame {
         black_h: 176.0,
         wheels: Vec::new(),
         bender: Some(Rect::from_min_max(pos2(32.0, 526.0), pos2(152.0, 566.0))),
+        pads: Vec::new(),
         display: Rect::from_min_size(pos2(486.0, 241.0), vec2(230.0, 28.0)),
         list: Rect::from_min_max(pos2(EDGE, TITLES + 2.0), pos2(w - EDGE, BOTTOM - 2.0)),
     }
@@ -357,7 +358,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
         if sh.learning() == Some(c.index) { p.fill(c.rect.shrink2(vec2(0.5, 4.0)), 4.0, AMBER.gamma_multiply(0.45)) }
         let mut label = pos2(c.x, c.rect.min.y + 22.0);
         match c.kind {
-            Kind::Fader | Kind::Centred => {
+            Kind::Fader | Kind::Centred | Kind::Slider(..) => {
                 // the scale runs on to the next slider in the row, or ends with numbers
                 let side = |s: f32| {
                     let near = l.controls.iter().filter(|o| o.kind == Kind::Fader && o.rect.min.y == c.rect.min.y)

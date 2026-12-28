@@ -1,0 +1,11 @@
+{
+  "name": "Tin Staircase",
+  "notes": "Oscillator 1 runs slowly, off the keyboard; the sample-and-hold turns its saw into steps for oscillator 2. Move its coarse slider for other patterns.",
+  "demo": "48:3.2:~ 55:2.4:.4",
+  "values": {
+    "range1": 1, "coarse1": 14, "sh1": 0.8, "sh2": 0, "level1": 0, "level2": 0.95, "wave2": 1,
+    "width2": 0.3, "fm2_sh": 0.75, "lfo_rate": 0.79, "cutoff": 0.6, "resonance": 0.25, "vcf_env": 0.2,
+    "vcf_key": 0.4, "adsr_gate": 1, "attack": 0.005, "decay": 0.2, "sustain": 0.1, "release": 0.15,
+    "vca_env_from": 1, "volume": 0.9
+  }
+}

@@ -87,9 +87,36 @@ impl Env {
     }
 }
 
+/// Attack-release generator: rises towards 1 while the gate is open and falls towards 0 while it is shut, from wherever it
+/// is. It takes no trigger and has no peak to reach, so a short gate gives a small envelope.
+#[derive(Clone, Copy, Default)]
+pub struct Ar(f32);
+
+impl Ar {
+    /// Both times are to within 1 %.
+    #[inline]
+    pub fn next(&mut self, gate: bool, attack_s: f32, release_s: f32, sr: f32) -> f32 {
+        let (goal, time) = if gate { (1.0, attack_s) } else { (0.0, release_s) };
+        self.0 += (goal - self.0) * coef(time / 4.6, sr);
+        self.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn attack_release_takes_its_times_and_starts_from_where_it_is() {
+        let mut e = Ar::default();
+        let mut run = |gate, n: usize| (0..n).map(|_| e.next(gate, 0.1, 0.4, 48000.0)).last().unwrap();
+        assert!((run(true, 4800) - 0.99).abs() < 0.001);
+        run(true, 48000);
+        let half = run(false, 9600);
+        assert!((half - 0.1).abs() < 0.002, "a tenth left half way: {half}");
+        assert!(run(true, 1) > half, "a new gate goes up from there");
+        assert!(run(false, 480) < run(true, 480));
+    }
 
     const P: Adsr = Adsr { attack_s: 0.1, decay_s: 0.5, sustain: 0.4, release_s: 0.2 };
 

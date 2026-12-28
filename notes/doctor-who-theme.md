@@ -1,6 +1,6 @@
 # Building the gear behind the 1980 Doctor Who theme
 
-Checked 28 Dec 2026. This is research and a plan; nothing has been built or compared with the record by ear.
+Checked 28 Dec 2026. This is research and a plan; of the gear below only the Odyssey style synth is built (Duo-78), and nothing has been compared with the record by ear.
 
 ## Recommendation
 
@@ -96,12 +96,12 @@ Two choices below favour the showcase over certainty. Both are marked, so nobody
 |---|---|---|
 | Opening whoosh | Synthi 100 noise and falling oscillator, through the tape machine's run-up. **Our choice** | Poly-78 noise, speed ramp in Logic |
 | Bass | CS-80 into the tape machine, reversed through reverb (Logic's: which one Howell used is unknown) | Mono-82, reversed in Logic |
-| Melody | Odyssey | Mono-82 with glide |
+| Melody | Odyssey: Duo-78, patch Vortex Melody | (built) |
 | Answering phrase | Vocoder, with a CS-80 or Jupiter-4 chord as its carrier. The original input is unknown | Logic's vocoder on Poly-78 |
 | Middle eight | Jupiter-4 arpeggiator | Poly-78 with the notes written out |
 | Chords | Jupiter-4 and CS-80 together, following Ayres, although Howell's account differs | Poly-78 |
 | Swirl | Synthi 100 and a recorded match, looped through the tape machine. **Synthi is our choice** | Our own noise in Logic |
-| Closing explosion | Odyssey through the phase unit, as Howell demonstrated in 1982 | Poly-78 and Logic's flanger |
+| Closing explosion | Odyssey through the phase unit, as Howell demonstrated in 1982 | Duo-78 and Logic's flanger |
 
 The best showcase is likely to be the parts one at a time, as in Howell's 1982 demonstration, then all together. Each instrument also gets
 patches and a demo phrase of its own, so it isn't tied to one tune.
@@ -113,7 +113,7 @@ a musical test and always leaves something to play.
 
 | Step | Build | New shared parts | Why here |
 |---|---|---|---|
-| 1 | Odyssey style synth | 4075-type filter, high-pass, ring modulator, sample-and-hold, two-note keyboard | Plays the most famous part, well documented, needs no framework change |
+| 1 | Odyssey style synth: built, Duo-78 | 4075-type filter, high-pass, ring modulator, sample-and-hold, two-note keyboard | Plays the most famous part, well documented, needs no framework change |
 | 2 | Jupiter-4 style synth | nothing | Reuses the Juno-60's chorus and Mono-82's arpeggiator, both in `synth-dsp` |
 | 3 | Phase unit | audio input, modulated delay line, envelope follower | Smallest possible first effect |
 | 4 | Tape machine | recorder with reverse and speed, echo | Uses step 3's audio input and delay |

@@ -28,6 +28,7 @@ pub(crate) fn frame(w: f32, h: f32) -> Frame {
         range: (29, 72),
         black_h: 112.0,
         bender: None,
+        pads: Vec::new(),
         wheels: [45.0, 117.0].map(|x| Rect::from_min_size(pos2(SIDE + x - 9.0, y + 64.0), vec2(18.0, 106.0))).to_vec(),
         display: Rect::from_min_size(pos2(w - 340.0, 7.0), vec2(230.0, 25.0)),
         list: Rect::from_min_max(pos2(SIDE + 8.0, TOP + 8.0), pos2(w - SIDE - 8.0, FOOT - 8.0)),

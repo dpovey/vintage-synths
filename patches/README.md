@@ -35,6 +35,16 @@ one column per bank. To try a file without rebuilding: `scripts/synth patch FILE
 | Last Christmas: bell | Last Christmas Bell | a published recipe |
 | Take On Me, a-ha: lead | Take On Me Lead | our guess; the Juno-60 itself is documented |
 
+### Duo-78
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Chameleon, Herbie Hancock: bass | Colour Change Bass | a published recipe, for the reissue with its other filter |
+| Astradyne, Ultravox: solo | Star Dyne Solo | descriptions; the amounts are ours |
+| Fade to Grey, Visage: slide in the introduction | Grey Swoop | the player's description; the amounts are ours |
+| Gimme! Gimme! Gimme!, ABBA: lead line | After Midnight Lead | our guess |
+| Doctor Who theme (1980), Peter Howell: opening melody | Vortex Melody | our guess; the Odyssey itself is documented |
+
 None has been compared with its record. Each file has the sources, what to add (chorus, reverb) and how to play it.
 
 ## Format

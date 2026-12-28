@@ -1,6 +1,6 @@
 //! Prints how each filter at high resonance rings after a click: level each quarter second, and its pitch from zero
 //! crossings.
-use synth_dsp::{filter::OtaLadder, ladder::TransistorLadder};
+use synth_dsp::{cascade::IntegratorCascade, filter::OtaLadder, ladder::TransistorLadder};
 
 const SR: f32 = 96000.0;
 
@@ -26,6 +26,12 @@ fn main() {
         for hz in HZ {
             let mut f = TransistorLadder::new(12.0);
             ring("transistor feedback ", k, |x, hz| f.process(x, hz, k, SR), hz);
+        }
+    }
+    for k in [3.9f32, 4.2, 5.0, 8.0] {
+        for hz in HZ {
+            let mut f = IntegratorCascade::default();
+            ring("integrators feedback", k, |x, hz| f.process(x, hz, k, SR), hz);
         }
     }
 }

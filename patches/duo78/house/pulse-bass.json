@@ -1,0 +1,10 @@
+{
+  "name": "Pulse Bass",
+  "notes": "A narrow pulse and a saw, with a quick filter.",
+  "demo": "36:.18:.05 36:.1:.12 48:.1:.1 39:.18:.05 41:.18:.05 43:.1:.12 36:.6:.3",
+  "values": {
+    "level1": 1, "wave1": 1, "width1": 0.45, "level2": 0.8, "fine2": -7, "cutoff": 0.32, "resonance": 0.3,
+    "vcf_env": 0.35, "vcf_key": 0.4, "attack": 0.005, "decay": 0.5, "sustain": 0.15, "release": 0.15,
+    "vca_env_from": 0, "ar_release": 0.12, "volume": 0.8
+  }
+}

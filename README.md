@@ -9,6 +9,7 @@ look and work like hardware. MIT licensed.
 | Poly-78 | Sequential Circuits Prophet-5 | plays; several ranges set from the service manual, sound not yet compared with a real one |
 | Mono-70 | Minimoog Model D | plays; ranges set from the published specification, sound not yet compared with a real one |
 | Poly-82 | Roland Juno-60 | plays; ranges set from the service notes and recordings of a real unit, chorus matched to those recordings; whole patches not yet compared with a real one |
+| Duo-78 | ARP Odyssey Mk III | plays; ranges set from the service manual and schematics, sound not yet compared with a real one |
 
 This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to
 their owners and are used here only to say what each synth is based on.
@@ -17,12 +18,13 @@ their owners and are used here only to say what each synth is based on.
 ![Poly-78](demo/poly78.png)
 ![Mono-70](demo/mono70.png)
 ![Poly-82](demo/poly82.png)
+![Duo-78](demo/duo78.png)
 
 ## Layers
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA and transistor-ladder filters, envelope, LFO, stereo chorus, arpeggiator with a song clock, mono and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, arpeggiator with a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`; live control from outside | all of the above |
@@ -41,7 +43,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 ```sh
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
-auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82)
+auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78)
 scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
 ```
@@ -58,9 +60,14 @@ In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
   volume; knobs to the filter, LFO, width and glide. Poly-78: faders to both envelopes and volume; knobs to the filter,
   mixer, LFO and poly-mod. Mono-70: faders to the mixer, contours and volume; knobs to the filter, attacks, tuning of
   oscillators 2 and 3, and glide. Poly-82: faders to the envelope, sub, noise, PWM, level and volume; knobs to both
-  filters, LFO rate and chorus. In a host, the keyboard's custom modes send their own numbers: use learn.
+  filters, LFO rate and chorus. Duo-78: faders to the mixer, both envelopes and volume; knobs to both filters, their
+  envelope and sample-and-hold amounts, LFO rate, oscillator 2's sample-and-hold or envelope amount, and portamento.
+  In a host, the keyboard's custom modes send their own numbers: use learn.
 - **On the panel:** wheels and the bender work with the mouse. Mono-82's bender goes sideways for pitch and filter and
   up for vibrato, by the three sliders above it, and springs back. Poly-82's bends pitch and filter by the amounts set above it, and pushing it up brings in the LFO.
+- **Duo-78's keys and pads:** oscillator 1 and the filter follow the lowest key held, oscillator 2 the highest, so two keys
+  give two notes. The pads bend down, add vibrato and bend up, more the lower you click. The pitch and mod wheels do the
+  same.
 - **Mono-82's arpeggiator:** choose Down, U & D or Up and hold a chord; Hold keeps it going after you let go. CLOCK at LFO
   steps once per cycle of the LFO, as the original does; at a note value it follows the host's tempo, on the song's grid
   while it plays.
@@ -91,13 +98,12 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 Next, in this order:
 
-1. ARP Odyssey
-2. Roland Jupiter-4
-3. A first modular synth that mixes oscillators, filters and effects from the others
-4. ARP Solina string machine
-5. Yamaha CS-80, one voice first, then complete with velocity and both kinds of MIDI aftertouch; the mod wheel stands in
+1. Roland Jupiter-4
+2. A first modular synth that mixes oscillators, filters and effects from the others
+3. ARP Solina string machine
+4. Yamaha CS-80, one voice first, then complete with velocity and both kinds of MIDI aftertouch; the mod wheel stands in
    for keyboards that send none
-6. Yamaha DX7
+5. Yamaha DX7
 
 After those, order open: Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds a phase unit, a tape machine, an EMS vocoder and the Synthi 100.
@@ -116,7 +122,7 @@ After those, order open: Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Ro
 
 - Code and presets here: MIT.
 - `vendor/` holds patched MIT and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
-  editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost and Liberation Sans Bold (OFL,
+  editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost and Liberation Sans, regular and bold (OFL,
   `crates/synth-panel/fonts`); a binary release must include those notices.
 - nih-plug's `vst3` feature stays off: it brings in GPL code. `scripts/check.sh` fails if any GPL crate is linked.
 - GPL synths are references to run and measure, never sources to copy. Their renders go in `reference/` (not in git).

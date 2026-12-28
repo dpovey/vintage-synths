@@ -1,5 +1,6 @@
 //! Painting. All coordinates are design points, scaled on the way out.
 pub mod banded;
+pub mod diagram;
 pub mod moulded;
 pub mod upright;
 
@@ -22,6 +23,9 @@ pub fn fonts() -> egui::FontDefinitions {
     let data = egui::FontData::from_static(include_bytes!("../fonts/LiberationSans-Bold.ttf"));
     f.font_data.insert("liberation".into(), Arc::new(data));
     f.families.insert(moulded::lettering(), vec!["liberation".into()]);
+    let data = egui::FontData::from_static(include_bytes!("../fonts/LiberationSans-Regular.ttf"));
+    f.font_data.insert("liberation regular".into(), Arc::new(data));
+    f.families.insert(diagram::lettering(), vec!["liberation regular".into()]);
     for (name, bytes) in upright::FONTS {
         f.font_data.insert(name.into(), Arc::new(egui::FontData::from_static(bytes)));
         f.families.insert(egui::FontFamily::Name(name.into()), vec![name.into()]);
@@ -37,7 +41,12 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Wood | Look::Upright => slot(r).height() - 16.0,
         Look::Moulded => moulded::travel(r).span(),
         Look::Banded => banded::travel(r).span(),
+        Look::Diagram => diagram::TRAVEL,
     }
+}
+/// The room a control that is placed by its middle takes for the mouse.
+pub fn reach(look: Look, k: Kind) -> Vec2 {
+    if look == Look::Diagram { diagram::reach(k) } else { upright::reach(k) }
 }
 fn switch_slot(r: Rect, n: usize) -> Rect {
     let h = 17.0 * n as f32;
@@ -54,6 +63,7 @@ pub(super) fn pointed(look: Look, c: &Placed, now: f32, at: Pos2, dragging: bool
         (Look::Upright, _) => if dragging { None } else { upright::pointed(c, at) },
         (Look::Moulded, _) => moulded::pointed(c, now, at, dragging),
         (Look::Banded, _) => banded::pointed(c, now, at),
+        (Look::Diagram, _) => diagram::pointed(c, at),
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
     }
@@ -363,6 +373,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
         Look::Moulded => moulded::panel(&p, def, l, ps, sh, v, preset),
         Look::Upright => upright::panel(&p, def, l, ps, sh, v, preset),
         Look::Banded => banded::panel(&p, def, l, ps, sh, v, preset),
+        Look::Diagram => diagram::panel(&p, def, l, ps, sh, v, preset),
     }
     for i in 1..=3 {
         let k = 4.0 * i as f32;
@@ -447,7 +458,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
             p.fill(c.rect.shrink(1.0), 4.0, AMBER.gamma_multiply(0.45));
         }
         match c.kind {
-            Kind::Fader | Kind::Centred => fader(p, c.rect, q.value(), ghost, hot),
+            Kind::Fader | Kind::Centred | Kind::Slider(..) => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
             Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) => dial(p, c.rect, q.value(), ghost, hot, None),
             Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),

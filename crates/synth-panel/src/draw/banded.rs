@@ -33,6 +33,7 @@ pub(crate) fn frame(w: f32, h: f32) -> Frame {
         black_h: 132.0,
         wheels: Vec::new(),
         bender: Some(Rect::from_min_max(pos2(112.0, 488.0), pos2(226.0, 526.0))),
+        pads: Vec::new(),
         display: Rect::from_min_size(pos2(w - END - 200.0, 176.0), vec2(166.0, 32.0)),
         list: Rect::from_min_max(pos2(END + 8.0, 10.0), pos2(w - END - 240.0, 314.0)),
     }
@@ -252,7 +253,7 @@ fn controls(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View, strip: bool) 
         }
         let mut label = pos2(c.x, if strip { LABEL } else { c.rect.min.y + 6.0 });
         match c.kind {
-            Kind::Fader | Kind::Centred => {
+            Kind::Fader | Kind::Centred | Kind::Slider(..) => {
                 let side = |s: f32| {
                     let near = l.controls.iter().filter(|o| matches!(o.kind, Kind::Fader | Kind::Centred) && o.rect.min.y == c.rect.min.y)
                         .map(|o| (o.x - c.x) * s).filter(|d| *d > 0.0 && *d < 25.0).fold(f32::NAN, f32::min);

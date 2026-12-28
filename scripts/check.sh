@@ -3,14 +3,14 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 mkdir -p target/check
-P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82)
+P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82; do
+for p in mono82 poly78 mono70 poly82 duo78; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78; do scripts/bundle.sh $p 2>&1 | tail -1; done
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
 expect() { local want="$1"; shift; local got; got=$(host "$@" | grep ' = ' | tail -1); [[ "$got" == ${~want} ]] && echo "ok   $want" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
@@ -142,7 +142,31 @@ host open hold 370 522 0 0 run .3 | grep -q 'peak 0.[1-9]' && echo "ok   panel k
 # the arrow beside the display: Init, then the first preset
 expect 'VCF Env = 0.[1-9]*' open click 1296 192 click 1296 192 click 600 40 get 'VCF Env'
 }
-jobs=(mono mono_midi arpeggio poly three poly82) ids=()
+duo78() {
+use Duo-78 Du78
+# two notes held: the low one from oscillator 1, the high one from oscillator 2
+host set 'Mixer VCO 2=0.9' midi 90 30 64 midi 90 37 64 run 1 state
+host open midi 90 30 64 midi 90 37 64 shot target/check/duo78.png
+expect 'VCF Frequency = 0.[67]*' open drag 772 100 -20 get 'VCF Frequency'
+# switches: by the lower label, by the upper one, and a middle position without a label
+expect 'Mixer Source 1 = 1.0000' open click 770 438 get 'Mixer Source 1'
+expect 'Mixer Source 1 = 0.0000' open click 770 438 click 770 378 get 'Mixer Source 1'
+expect 'Sync = 1.0000' open click 514 118 get Sync
+expect 'Transpose = 2.0000' open click 128 326 get Transpose
+expect 'Transpose = 1.0000' open click 128 326 click 128 296 get Transpose
+# the pads: flat, vibrato and sharp for as long as they are pressed, harder towards the front
+bent '220-220 16[4-9]-16[4-9] 220-220 ' run .3 run .5 hold 51 439 0 0 run .3 run .5 drop run .3 run .5
+bent '220-220 29[0-4]-29[0-4] 220-220 ' run .3 run .5 hold 145 439 0 0 run .3 run .5 drop run .3 run .5
+bent '220-220 20?-23? 220-220 ' run .3 run .5 hold 98 439 0 0 run .3 run .5 drop run .3 run .5
+host open hold 210 640 0 0 run .3 | grep -q 'peak 0.[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# a Launchkey knob waits until it reaches the slider
+expect 'VCF Frequency = 0.5500' open midi BF 15 10 run .1 click 600 505 get 'VCF Frequency'
+expect 'VCF Frequency = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 600 505 click 600 505 get 'VCF Frequency'
+# the arrow beside the display: Init, then the first preset
+host open click 405 526 click 405 526 click 600 505 shot target/check/duo78_preset.png
+expect 'VCF Frequency = 0.3600' open click 405 526 click 405 526 click 600 505 get 'VCF Frequency'
+}
+jobs=(mono mono_midi arpeggio poly three poly82 duo78) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

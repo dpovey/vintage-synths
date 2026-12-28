@@ -1,13 +1,17 @@
 //! Building blocks shared by every synth. Nothing here allocates after construction or knows about a plug-in host.
 pub mod arp;
+pub mod cascade;
 pub mod chorus;
 pub mod env;
 pub mod filter;
+pub mod highpass;
 pub mod ladder;
 pub mod lfo;
 pub mod notes;
 pub mod osc;
 pub mod oversample;
+pub mod ring;
+pub mod sample_hold;
 pub mod vco;
 
 /// White noise in -1..1 (xorshift32).

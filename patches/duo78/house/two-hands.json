@@ -1,0 +1,9 @@
+{
+  "name": "Two Hands",
+  "notes": "One key plays both oscillators; a second one takes the upper. Hold a low note and play above it.",
+  "demo": "48:.4:~ 48+55:.5:~ 48+60:.5:~ 48+63:.5:~ 48+62:.9:.1 43+58:1.2:.4",
+  "values": {
+    "level1": 0.9, "level2": 0.9, "fine2": 4, "cutoff": 0.5, "resonance": 0.2, "vcf_env": 0.25,
+    "vcf_key": 0.5, "attack": 0.01, "decay": 0.9, "sustain": 0.4, "release": 0.5, "volume": 0.8
+  }
+}

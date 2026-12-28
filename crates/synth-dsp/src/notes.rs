@@ -1,5 +1,5 @@
 //! Which notes sound. `NoteStack` for a mono synth: the newest key still down, or the lowest. `Allocator` for a poly synth: which
-//! voice takes a note. Both let the sustain pedal hold released keys.
+//! voice takes a note. `TwoNotes`: the lowest and the highest key. All let the sustain pedal hold released keys.
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Held {
@@ -148,9 +148,90 @@ impl Allocator {
     }
 }
 
+/// The two-note keyboard: hears the lowest and the highest key held. With all keys up it stays at the lowest one it last
+/// heard, and the upper note falls back to it.
+#[derive(Clone, Default)]
+pub struct TwoNotes {
+    down: u128,
+    /// Keys down, or held by the pedal.
+    held: u128,
+    pedal: bool,
+    low: u8,
+}
+
+impl TwoNotes {
+    pub fn on(&mut self, note: u8) {
+        // a new key takes over from notes only the pedal is holding
+        self.down |= 1 << note;
+        self.held = self.down;
+        self.settle();
+    }
+    pub fn off(&mut self, note: u8) {
+        self.down &= !(1 << note);
+        if !self.pedal { self.held = self.down }
+        self.settle();
+    }
+    pub fn pedal(&mut self, on: bool) {
+        self.pedal = on;
+        if !on { self.held = self.down }
+        self.settle();
+    }
+    pub fn clear(&mut self) {
+        *self = Self { low: self.low, pedal: self.pedal, ..Self::default() };
+    }
+    pub fn gate(&self) -> bool {
+        self.held != 0
+    }
+    pub fn low(&self) -> u8 {
+        self.low
+    }
+    /// Semitones from the lowest note to the highest; 0 with one key or none.
+    pub fn interval(&self) -> u8 {
+        if self.held == 0 { 0 } else { self.held.ilog2() as u8 - self.low }
+    }
+    fn settle(&mut self) {
+        if self.held != 0 { self.low = self.held.trailing_zeros() as u8 }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_notes_keep_the_pedal_through_a_clear() {
+        let mut k = TwoNotes::default();
+        k.pedal(true);
+        k.clear();
+        k.on(60);
+        k.off(60);
+        assert!(k.gate());
+    }
+
+    #[test]
+    fn two_notes_are_the_outer_keys() {
+        let mut k = TwoNotes::default();
+        let now = |k: &TwoNotes| (k.low(), k.interval(), k.gate());
+        for (n, want) in [(60, (60, 0, true)), (67, (60, 7, true)), (64, (60, 7, true)), (55, (55, 12, true))] {
+            k.on(n);
+            assert_eq!(now(&k), want);
+        }
+        for (n, want) in [(67, (55, 9, true)), (55, (60, 4, true)), (60, (64, 0, true)), (64, (64, 0, false))] {
+            k.off(n);
+            assert_eq!(now(&k), want);
+        }
+        k.on(48);
+        k.on(127);
+        k.pedal(true);
+        k.off(48);
+        k.off(127);
+        assert_eq!(now(&k), (48, 79, true), "the pedal holds both");
+        k.on(50);
+        assert_eq!(now(&k), (50, 0, true));
+        k.off(50);
+        k.pedal(false);
+        assert_eq!(now(&k), (50, 0, false));
+    }
 
     #[test]
     fn voices_go_round_and_the_oldest_released_is_taken_first() {

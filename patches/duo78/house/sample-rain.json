@@ -1,0 +1,10 @@
+{
+  "name": "Sample Rain",
+  "notes": "Pink noise sampled by the LFO sets the filter; the lag rounds the drops. Hold one low note or two.",
+  "demo": "45:1.6:~ 45+52:1.6:~ 41+53:2:.4",
+  "values": {
+    "level1": 0.85, "level2": 0.85, "fine2": 6, "wave2": 1, "cutoff": 0.42, "resonance": 0.45,
+    "vcf_env": 0, "vcf_key": 0.5, "vcf_sh": 0.45, "sh2": 0.9, "sh_lag": 0.004, "lfo_rate": 0.77,
+    "vca_env_from": 0, "ar_attack": 0.05, "ar_release": 0.8, "volume": 0.85
+  }
+}
