@@ -1,0 +1,17 @@
+{
+  "name": "Quill and Lattice",
+  "basis": "guess",
+  "notes": "Ours: no record, factory patch or description behind it. Set from measurements and not yet listened to.",
+  "demo": "57:.15:~ 64:.15:~ 69:.15:~ 71:.15:~ 72:.15:~ 71:.15:~ 69:.15:~ 64:.15:~ 55:.15:~ 62:.15:~ 67:.15:~ 71:.15:~ 48+60+64+67:1.4",
+  "values": {
+    "u1_on": 1, "u_structure": 6, "u1_level": 92, "u1_sound": 18, "u1_vel": 5, "u1_at1": 0, "u1_at2": 70, "u1_at3": 72,
+    "u1_at4": 20, "u1_at5": 34, "u1_al1": 100, "u1_al2": 55, "u1_al3": 0, "u1_asus": 0, "u2_on": 1, "u2_level": 84,
+    "u2_sound": 53, "u2_vel": 5, "u2_at1": 0, "u2_at2": 68, "u2_at3": 70, "u2_at4": 20, "u2_at5": 32, "u2_al1": 100,
+    "u2_al2": 45, "u2_al3": 0, "u2_asus": 0, "u_part_bal": 58, "u_lo_db": -3, "u_lo_hz": 3, "u_hi_hz": 17, "u_hi_db": 2,
+    "l_structure": 6, "l1_on": 1, "l1_level": 88, "l1_sound": 18, "l1_vel": 5, "l1_coarse": 48, "l1_at1": 0, "l1_at2": 66,
+    "l1_at3": 68, "l1_at4": 20, "l1_at5": 34, "l1_al1": 100, "l1_al2": 50, "l1_al3": 0, "l1_asus": 0, "l2_on": 1,
+    "l2_level": 78, "l2_sound": 52, "l2_vel": 5, "l2_at1": 0, "l2_at2": 64, "l2_at3": 66, "l2_at4": 20, "l2_at5": 32,
+    "l2_al1": 100, "l2_al2": 40, "l2_al3": 0, "l2_asus": 0, "l_part_bal": 62, "key_mode": 1, "room": 8, "room_bal": 28,
+    "balance": 62, "total": 94, "volume": 0.93
+  }
+}

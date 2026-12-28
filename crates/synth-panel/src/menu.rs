@@ -212,7 +212,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
             let bank = desk.bank.take().or(here.map(|h| h.1 / 8)).unwrap_or(0);
             let at = bank * 8 + n as usize;
             if d.armed {
-                let name = ed.preset.read().map(|p| plain_name(&p).to_string()).unwrap_or_default();
+                let name = ed.preset.read().ok().filter(|p| !p.is_empty()).map_or("Init".into(), |p| plain_name(&p).to_string());
                 ed.library.store(at, Sound { name, values: ps.iter().map(|p| (p.id.clone(), p.plain())).collect() });
                 if let Some(p) = ed.library.all().get(own + at) { rename(ed, &p.name) }
                 (d.armed, d.cartridge) = (false, true);

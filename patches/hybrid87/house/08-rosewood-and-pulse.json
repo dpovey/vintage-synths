@@ -1,0 +1,14 @@
+{
+  "name": "Rosewood and Pulse",
+  "basis": "guess",
+  "notes": "Ours: no record, factory patch or description behind it. Set from measurements and not yet listened to.",
+  "demo": "48:.16:~ 60:.16:~ 67:.16:~ 72:.16:~ 76:.16:~ 72:.16:~ 53:.16:~ 65:.16:~ 69:.16:~ 77:.16:~ 74:.16:~ 72:.16:~ 48+60+67+76:.9",
+  "values": {
+    "u1_on": 1, "u_structure": 3, "u1_level": 96, "u1_sound": 0, "u1_vel": 30, "u1_at1": 0, "u1_at2": 66, "u1_at3": 78,
+    "u1_at4": 20, "u1_at5": 60, "u1_al1": 100, "u1_al2": 60, "u1_al3": 0, "u1_asus": 0, "u2_on": 1, "u2_level": 84,
+    "u2_wave": 0, "u2_width": 0, "u2_cutoff": 62, "u2_cut_env": 26, "u2_cut_vel": 50, "u2_ft1": 0, "u2_ft2": 44, "u2_ft3":
+    54, "u2_ft4": 40, "u2_ft5": 40, "u2_fl1": 100, "u2_fl2": 20, "u2_fl3": 0, "u2_fsus": 0, "u2_at1": 0, "u2_at2": 56,
+    "u2_at3": 58, "u2_at4": 20, "u2_at5": 52, "u2_al1": 100, "u2_al2": 30, "u2_al3": 0, "u2_asus": 0, "u2_amp_time_follow":
+    2, "u_part_bal": 56, "room": 8, "room_bal": 26, "total": 98, "volume": 0.84
+  }
+}

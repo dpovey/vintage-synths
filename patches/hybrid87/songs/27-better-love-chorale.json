@@ -1,0 +1,22 @@
+{
+  "name": "Better Love Chorale",
+  "after": "Bad Love, Eric Clapton, 1989: introduction",
+  "basis": "described",
+  "sources": [
+    "https://articles.roland.com/listening-guide-sounds-of-the-d-50/"
+  ],
+  "notes": "The source names the original’s factory patch O K Chorale and calls it a musical lead blended with a noisy layer. None of the settings come from it. Set from measurements and not yet listened to.",
+  "demo": "50+57+62+65:1.6:.1 48+55+60+64:1.6:.1 46+53+58+62+65:2.8",
+  "values": {
+    "u1_on": 1, "u_structure": 3, "u1_level": 78, "u1_sound": 9, "u1_vel": 20, "u1_at1": 0, "u1_at2": 54, "u1_at3": 66,
+    "u1_at4": 20, "u1_at5": 50, "u1_al1": 100, "u1_al2": 50, "u1_al3": 0, "u1_asus": 0, "u2_on": 1, "u2_level": 74,
+    "u2_wave": 1, "u2_cutoff": 60, "u2_cut_env": 30, "u2_resonance": 6, "u2_fine": 4, "u2_ft1": 0, "u2_ft2": 60, "u2_ft3":
+    60, "u2_ft4": 60, "u2_ft5": 56, "u2_fl1": 100, "u2_fl2": 55, "u2_fl3": 50, "u2_fsus": 50, "u2_at1": 18, "u2_at2": 0,
+    "u2_at3": 0, "u2_at4": 0, "u2_at5": 54, "u2_al1": 100, "u2_al2": 100, "u2_al3": 100, "u2_asus": 100, "u_part_bal": 44,
+    "u_ch_type": 0, "u_ch_rate": 34, "u_ch_depth": 45, "u_ch_bal": 55, "l_structure": 6, "l1_on": 1, "l1_level": 74,
+    "l1_sound": 64, "l1_at1": 48, "l1_at2": 0, "l1_at3": 0, "l1_at4": 0, "l1_at5": 58, "l1_al1": 100, "l1_al2": 100,
+    "l1_al3": 100, "l1_asus": 100, "l2_on": 1, "l2_level": 58, "l2_sound": 32, "l2_at1": 0, "l2_at2": 68, "l2_at3": 70,
+    "l2_at4": 20, "l2_at5": 56, "l2_al1": 100, "l2_al2": 60, "l2_al3": 0, "l2_asus": 0, "l_part_bal": 58, "l_ch_type": 2,
+    "l_ch_rate": 22, "l_ch_depth": 50, "l_ch_bal": 45, "key_mode": 1, "room": 2, "room_bal": 38, "total": 92, "volume": 0.63
+  }
+}

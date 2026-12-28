@@ -19,8 +19,9 @@ use synth_plugin::{Engine, Expression};
 pub const VOICES: usize = 16;
 /// The original's sample rate: its crystal, 32.768 MHz, divided by 1024.
 pub const CHIP: f32 = 32000.0;
-/// A partial at full level, of the original's 16 bits: four of them in step reach the end.
-const FULL: f32 = 8192.0;
+/// A partial at full level, of the original's 16 bits: sixteen of them in step reach the end, four keys of a patch with
+/// all its partials. How much room the original leaves is not known.
+const FULL: f32 = 2048.0;
 const WORD: f32 = 32768.0;
 /// How often levels, pitch and modulation are worked out; in between they move in straight lines.
 const TICKS: f32 = 1000.0;
@@ -274,13 +275,14 @@ impl Voice {
             p.step_by = (step - p.step) / s.n;
             p.level_by = (level - p.level) / s.n;
             let over = sampled[n] && sounds::all()[(get(Pa::sound) as usize).min(99)].over(&p.play);
-            p.done = !on || over || p.amp.done() && get(Pa::aend) < 0.5 && p.level < 1e-5;
+            p.done = over || (!on || p.amp.done() && get(Pa::aend) < 0.5) && p.level < 1e-5;
         }
         self.fresh = false;
         if self.parts.iter().all(|p| p.done) && self.next.is_none() { self.active = false }
     }
+    /// A partial that has ended moves no more, whatever level it had then.
     fn level_is_down(&self) -> bool {
-        self.parts.iter().all(|p| p.level < 1e-6)
+        self.parts.iter().all(|p| p.done || p.level < 1e-6)
     }
 
     /// One sample of both partials joined, -1..1 for each at full level.
@@ -487,7 +489,7 @@ pub struct Hybrid {
 }
 /// The highest corner of the output's coupling, in Hz.
 const COUPLING: f32 = 5.0;
-const OUTPUT: f32 = 1.0;
+const OUTPUT: f32 = 2.5;
 
 impl Hybrid {
     /// Brings everything that follows the panel up to date.

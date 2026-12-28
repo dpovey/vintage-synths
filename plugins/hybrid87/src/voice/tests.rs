@@ -147,11 +147,11 @@ fn each_structure_hears_its_partials() {
         let x = play(&p, 60, 1.0);
         let x = at(&x, 0.3, 1.0);
         let (own, second, sum, difference) = (level(x, low), level(x, high), level(x, high + low), level(x, high - low));
-        assert!(own > 0.004, "structure {n}: {own}");
+        assert!(own > 0.0025, "structure {n}: {own}");
         if structure(n as f32).1 {
-            assert!(sum > 0.002 && difference > 0.002 && second < 0.25 * sum, "structure {n}: {sum} {difference} {second}");
+            assert!(sum > 0.00125 && difference > 0.00125 && second < 0.25 * sum, "structure {n}: {sum} {difference} {second}");
         } else {
-            assert!(second > 0.004 && sum < 0.02 * second, "structure {n}: {second} {difference}");
+            assert!(second > 0.0025 && sum < 0.02 * second, "structure {n}: {second} {difference}");
         }
     }
     // which of them play sounds
@@ -257,6 +257,28 @@ fn a_solo_tone_goes_back_to_the_key_still_down() {
     s.note_off(60, &p);
     render(&mut s, &p, 0.5);
     assert!(s.voices.iter().all(|v| !v.active));
+}
+
+#[test]
+fn a_voice_whose_sound_has_run_out_can_be_taken_again() {
+    // the sound is over long before the wave that it began
+    let own = [(tone(0, To::structure), 3.0), (partial(0, Pa::sound), 0.0), (partial(1, Pa::on), 1.0)];
+    for mode in [0.0, 3.0] {
+        let p = with(&[&own[..], &[(patch(Pt::key_mode), mode)]].concat());
+        let mut s = Hybrid::new(SR);
+        // more keys than there are voices
+        for n in 0..20 {
+            s.note_on(48 + n, 1.0, &p);
+            render(&mut s, &p, 0.02);
+        }
+        render(&mut s, &p, 3.0);
+        for n in 0..20 {
+            s.note_on(70 + n, 1.0, &p);
+            let x = render(&mut s, &p, 0.1);
+            let f = hz(70.0 + n as f64);
+            assert!(level(at(&x[0], 0.03, 0.1), f) > 0.005, "mode {mode}, key {n}");
+        }
+    }
 }
 
 #[test]

@@ -1,0 +1,23 @@
+{
+  "name": "Sail Past Pizzicato",
+  "after": "Orinoco Flow, Enya, 1988: plucked strings throughout",
+  "basis": "described",
+  "sources": [
+    "https://articles.roland.com/listening-guide-sounds-of-the-d-50/",
+    "https://bobbyblues.recup.ch/roland_d-50/d-50_examples.html"
+  ],
+  "notes": "Both sources name the original’s factory patch 44, Pizzagogo. None of the settings come from it: the plucked sounds are calculated and the patch is ours. Set from measurements and not yet listened to.",
+  "demo": "48+55+60:.22:.02 60+64+67:.22:.02 48+55+60:.22:.02 60+64+67:.22:.26 50+57+62:.22:.02 62+65+69:.22:.26 47+55+62:.22:.02 62+67+71:.9",
+  "values": {
+    "u1_on": 1, "u_structure": 6, "u1_level": 88, "u1_sound": 46, "u1_vel": 22, "u1_at1": 0, "u1_at2": 64, "u1_at3": 64,
+    "u1_at4": 20, "u1_at5": 56, "u1_al1": 100, "u1_al2": 50, "u1_al3": 0, "u1_asus": 0, "u2_on": 1, "u2_level": 78,
+    "u2_sound": 19, "u2_coarse": 48, "u2_vel": 25, "u2_at1": 0, "u2_at2": 58, "u2_at3": 60, "u2_at4": 20, "u2_at5": 54,
+    "u2_al1": 100, "u2_al2": 35, "u2_al3": 0, "u2_asus": 0, "u_part_bal": 62, "u_ch_type": 0, "u_ch_rate": 34, "u_ch_depth":
+    35, "u_ch_bal": 45, "l_structure": 3, "l1_on": 1, "l1_level": 82, "l1_sound": 46, "l1_fine": 7, "l1_vel": 22, "l1_at1":
+    0, "l1_at2": 62, "l1_at3": 64, "l1_at4": 20, "l1_at5": 56, "l1_al1": 100, "l1_al2": 50, "l1_al3": 0, "l1_asus": 0,
+    "l2_on": 1, "l2_level": 70, "l2_wave": 0, "l2_width": 20, "l2_cutoff": 58, "l2_cut_env": 26, "l2_ft1": 0, "l2_ft2": 44,
+    "l2_ft3": 50, "l2_ft4": 40, "l2_ft5": 40, "l2_fl1": 100, "l2_fl2": 20, "l2_fl3": 0, "l2_fsus": 0, "l2_at1": 0, "l2_at2":
+    54, "l2_at3": 56, "l2_at4": 20, "l2_at5": 56, "l2_al1": 100, "l2_al2": 30, "l2_al3": 0, "l2_asus": 0, "l_part_bal": 64,
+    "key_mode": 1, "room": 2, "room_bal": 38, "total": 96, "volume": 0.7
+  }
+}

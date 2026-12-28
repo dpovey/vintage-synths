@@ -1,0 +1,15 @@
+{
+  "name": "Bottle Talk",
+  "basis": "guess",
+  "notes": "Ours: no record, factory patch or description behind it. Set from measurements and not yet listened to.",
+  "demo": "67:.35 72:.35 74:.35 79:.7:.1 76:.35 72:.35 74:1.2",
+  "values": {
+    "u1_on": 1, "u_structure": 3, "u1_level": 92, "u1_sound": 37, "u1_vel": 30, "u1_at1": 0, "u1_at2": 56, "u1_at3": 68,
+    "u1_at4": 20, "u1_at5": 40, "u1_al1": 100, "u1_al2": 55, "u1_al3": 0, "u1_asus": 0, "u2_on": 1, "u2_level": 88,
+    "u2_wave": 0, "u2_cutoff": 60, "u2_cut_follow": 9, "u2_cut_env": 14, "u2_cut_vel": 50, "u2_width": 0, "u2_ft1": 34,
+    "u2_ft2": 50, "u2_ft3": 50, "u2_ft4": 50, "u2_ft5": 50, "u2_fl1": 100, "u2_fl2": 60, "u2_fl3": 60, "u2_fsus": 60,
+    "u2_at1": 33, "u2_at2": 0, "u2_at3": 0, "u2_at4": 0, "u2_at5": 40, "u2_al1": 100, "u2_al2": 100, "u2_al3": 100,
+    "u2_asus": 100, "u_part_bal": 48, "u_vib_lfo": 16, "u_l1_rate": 70, "u_l1_delay": 52, "room": 7, "room_bal": 30,
+    "total": 96, "volume": 0.77
+  }
+}

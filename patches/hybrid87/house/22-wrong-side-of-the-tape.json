@@ -1,0 +1,16 @@
+{
+  "name": "Wrong Side of the Tape",
+  "basis": "guess",
+  "notes": "Ours: no record, factory patch or description behind it. Set from measurements and not yet listened to.",
+  "demo": "60+67:1.5:.1 58+65:1.5:.1 55+63+70:1.5",
+  "values": {
+    "u1_on": 1, "u_structure": 6, "u1_level": 100, "u1_sound": 12, "u1_at1": 57, "u1_at2": 30, "u1_at3": 30, "u1_at4": 30,
+    "u1_at5": 40, "u1_al1": 100, "u1_al2": 0, "u1_al3": 0, "u1_asus": 0, "u2_on": 1, "u2_level": 98, "u2_sound": 69,
+    "u2_at1": 57, "u2_at2": 34, "u2_at3": 30, "u2_at4": 30, "u2_at5": 40, "u2_al1": 100, "u2_al2": 0, "u2_al3": 0,
+    "u2_asus": 0, "u_part_bal": 50, "u_ch_type": 2, "u_ch_rate": 24, "u_ch_depth": 60, "u_ch_bal": 50, "l_structure": 1,
+    "l1_on": 1, "l1_level": 96, "l1_wave": 1, "l1_cutoff": 44, "l1_cut_env": 70, "l1_ft1": 57, "l1_ft2": 30, "l1_ft3": 30,
+    "l1_ft4": 30, "l1_ft5": 40, "l1_fl1": 100, "l1_fl2": 0, "l1_fl3": 0, "l1_fsus": 0, "l1_at1": 57, "l1_at2": 34, "l1_at3":
+    30, "l1_at4": 30, "l1_at5": 40, "l1_al1": 100, "l1_al2": 0, "l1_al3": 0, "l1_asus": 0, "l2_on": 0, "key_mode": 1,
+    "room": 26, "room_bal": 46, "total": 98, "volume": 0.75
+  }
+}

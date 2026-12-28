@@ -1,0 +1,17 @@
+{
+  "name": "Iron Garden",
+  "basis": "guess",
+  "notes": "Ours: no record, factory patch or description behind it. Set from measurements and not yet listened to.",
+  "demo": "48:.5:~ 55:.25:~ 60:.25:~ 53:.5:~ 63:.5:~ 41+58:2.6",
+  "values": {
+    "u1_on": 1, "u_structure": 7, "u1_level": 88, "u1_sound": 1, "u1_at1": 0, "u1_at2": 74, "u1_at3": 74, "u1_at4": 20,
+    "u1_at5": 68, "u1_al1": 100, "u1_al2": 55, "u1_al3": 0, "u1_asus": 0, "u2_on": 1, "u2_level": 88, "u2_sound": 11,
+    "u2_coarse": 31, "u2_fine": 30, "u2_at1": 0, "u2_at2": 70, "u2_at3": 70, "u2_at4": 20, "u2_at5": 66, "u2_al1": 100,
+    "u2_al2": 50, "u2_al3": 0, "u2_asus": 0, "u_part_bal": 46, "u_lo_db": 3, "u_lo_hz": 2, "u_hi_hz": 15, "u_hi_db": -2,
+    "l_structure": 5, "l1_on": 1, "l1_level": 78, "l1_wave": 0, "l1_coarse": 24, "l1_cutoff": 66, "l1_at1": 0, "l1_at2": 74,
+    "l1_at3": 76, "l1_at4": 20, "l1_at5": 68, "l1_al1": 100, "l1_al2": 45, "l1_al3": 0, "l1_asus": 0, "l2_on": 1,
+    "l2_level": 86, "l2_sound": 12, "l2_coarse": 41, "l2_at1": 0, "l2_at2": 70, "l2_at3": 70, "l2_at4": 20, "l2_at5": 66,
+    "l2_al1": 100, "l2_al2": 50, "l2_al3": 0, "l2_asus": 0, "l_part_bal": 50, "key_mode": 1, "room": 5, "room_bal": 36,
+    "total": 92, "volume": 0.79
+  }
+}

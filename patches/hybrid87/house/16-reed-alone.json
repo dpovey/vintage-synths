@@ -1,0 +1,16 @@
+{
+  "name": "Reed Alone",
+  "basis": "guess",
+  "notes": "Ours: no record, factory patch or description behind it. Set from measurements and not yet listened to.",
+  "demo": "64:.35:~ 67:.35:~ 69:.7:~ 71:.18:~ 69:.18:~ 67:.35:~ 64:.35:~ 62:.35:~ 64:1.6",
+  "values": {
+    "u1_on": 1, "u_structure": 3, "u1_level": 88, "u1_sound": 30, "u1_vel": 20, "u1_at1": 0, "u1_at2": 54, "u1_at3": 66,
+    "u1_at4": 20, "u1_at5": 34, "u1_al1": 100, "u1_al2": 55, "u1_al3": 0, "u1_asus": 0, "u2_on": 1, "u2_level": 88,
+    "u2_wave": 0, "u2_width": 52, "u2_cutoff": 66, "u2_cut_env": 16, "u2_cut_touch": 3, "u2_resonance": 6, "u2_ft1": 34,
+    "u2_ft2": 50, "u2_ft3": 50, "u2_ft4": 50, "u2_ft5": 40, "u2_fl1": 100, "u2_fl2": 70, "u2_fl3": 70, "u2_fsus": 70,
+    "u2_at1": 28, "u2_at2": 0, "u2_at3": 0, "u2_at4": 0, "u2_at5": 34, "u2_al1": 100, "u2_al2": 100, "u2_al3": 100,
+    "u2_asus": 100, "u2_amp_touch": 2, "u_part_bal": 42, "u_vib_lfo": 17, "u_l1_rate": 71, "u_l1_delay": 48, "u_vib_touch":
+    40, "u_vib_lever": 45, "u_lo_db": -2, "u_lo_hz": 3, "u_hi_hz": 12, "u_hi_db": 3, "key_mode": 3, "porta": 1,
+    "porta_time": 28, "room": 20, "room_bal": 26, "total": 96, "volume": 0.82
+  }
+}
