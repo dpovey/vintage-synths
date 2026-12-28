@@ -7,25 +7,47 @@ type EventLoop = eframe::EventLoopBuilder<eframe::UserEvent>;
 #[cfg(target_os = "macos")]
 mod system {
     use objc2::rc::Retained;
-    use objc2::runtime::{AnyClass, AnyObject, Sel};
+    use objc2::runtime::{AnyClass, AnyObject, Bool, Sel};
     use objc2::{ClassType, class, ffi, msg_send, msg_send_id, sel};
     use objc2_app_kit::{NSView, NSWindow};
-    use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize};
+    use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize, ns_string};
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use std::ffi::{CStr, c_void};
 
-    /// Opens the app without making it the active one, and without an icon in the Dock. For checks: its windows also say
-    /// they can be seen when they can't, behind a locked screen, where a panel would otherwise stop drawing.
+    /// Opens the app behind the desktop picture, without making it the active one and without an icon in the Dock. For
+    /// checks: its windows also say they can be seen, as a panel would otherwise stop drawing there.
     pub fn stay_behind(l: &mut super::EventLoop) {
         use winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
         l.with_activation_policy(ActivationPolicy::Accessory).with_activate_ignoring_other_apps(false);
-        extern "C" fn seen(_: *mut AnyObject, _: Sel) -> usize { 1 << 1 }
-        let (class, name) = (NSWindow::class() as *const AnyClass as *mut ffi::objc_class, sel!(occlusionState).as_ptr());
-        // Safety: `seen` has the method's own signature
+        // That comes too late for an app in a bundle: the system has made it the active one by then, if the app that was
+        // started it. So it also says so where the system looks first, in its own copy of Info.plist.
+        // Safety: the dictionary is one that can be changed, and nothing else reads it yet
         unsafe {
-            let types = ffi::method_getTypeEncoding(ffi::class_getInstanceMethod(class, name));
-            let imp = std::mem::transmute::<extern "C" fn(*mut AnyObject, Sel) -> usize, unsafe extern "C" fn()>(seen);
-            ffi::class_replaceMethod(class, name, Some(imp), types);
+            let bundle: *mut AnyObject = msg_send![class!(NSBundle), mainBundle];
+            let info: *mut AnyObject = msg_send![bundle, infoDictionary];
+            let _: () = msg_send![info, setObject: ns_string!("1"), forKey: ns_string!("LSUIElement")];
+        }
+        extern "C" fn seen(_: *mut AnyObject, _: Sel) -> usize { 1 << 1 }
+        // just above the lowest level there is (CGWindowLevel.h)
+        extern "C" fn open(window: *mut AnyObject, _: Sel, _: *mut AnyObject) {
+            unsafe {
+                let _: () = msg_send![window, setLevel: (i32::MIN + 2) as isize];
+                let _: () = msg_send![window, orderFrontRegardless];
+            }
+        }
+        // winit calls this even when asked not to
+        extern "C" fn activate(_: *mut AnyObject, _: Sel, _: Bool) {}
+        // Safety: the functions have the signatures of the methods they replace
+        unsafe {
+            let replace = |class: &AnyClass, name: Sel, imp| {
+                let class = class as *const AnyClass as *mut ffi::objc_class;
+                let types = ffi::method_getTypeEncoding(ffi::class_getInstanceMethod(class, name.as_ptr()));
+                ffi::class_replaceMethod(class, name.as_ptr(), Some(imp), types);
+            };
+            type Method = unsafe extern "C" fn();
+            replace(NSWindow::class(), sel!(occlusionState), std::mem::transmute::<extern "C" fn(*mut AnyObject, Sel) -> usize, Method>(seen));
+            replace(NSWindow::class(), sel!(makeKeyAndOrderFront:), std::mem::transmute::<extern "C" fn(*mut AnyObject, Sel, *mut AnyObject), Method>(open));
+            replace(class!(NSApplication), sel!(activateIgnoringOtherApps:), std::mem::transmute::<extern "C" fn(*mut AnyObject, Sel, Bool), Method>(activate));
         }
     }
 

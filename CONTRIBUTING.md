@@ -10,7 +10,7 @@ wrong, a recording of the original and its settings help most. Before a large ch
   typed in from a manual's printed sheet; ask before you add more;
 - no recordings or notation of songs; a patch's demo phrase is your own.
 
-Run `scripts/check.sh` before you send it. It opens a test window for a few seconds and makes no sound.
+Run `scripts/check.sh` before you send it. Its test windows stay out of sight behind the desktop picture, and it makes no sound.
 
 ## Build and check
 

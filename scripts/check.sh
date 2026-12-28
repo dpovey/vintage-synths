@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Everything that can be checked without Logic, a keyboard or ears. Opens a test window for a few seconds; no sound.
+# Everything that can be checked without Logic, a keyboard or ears. Its test windows open behind the desktop picture; no sound.
 set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh

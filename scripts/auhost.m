@@ -17,7 +17,7 @@
 //     live SECONDS       the same in real time, so another process can play the synth meanwhile
 //     wav FILE           write everything rendered so far (16-bit stereo)
 //     raw FILE           the same as it came, 32-bit floats without a header
-//     open               open the editor window
+//     open               open the editor window, behind the desktop picture
 //     shot FILE.png      photograph the editor, without the window's title bar
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
 //     pull X Y DX DY     a drag in any direction; `hold X Y DX DY` leaves the button down and `drop` lets it go
@@ -167,7 +167,8 @@ static void open_editor(void) {
   view = [(id<AUCocoaUIBase>)[[k alloc] init] uiViewForAudioUnit:au withSize:NSZeroSize];
   if (!view) { fprintf(stderr, "no view\n"); exit(1); }
   win = [[TestWindow alloc] initWithContentRect:NSMakeRect(60, 100, view.frame.size.width, view.frame.size.height) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
-  win.level = NSStatusWindowLevel; [win.contentView addSubview:view]; [view setFrameOrigin:NSZeroPoint]; [win orderFrontRegardless]; pump(.6);
+  // behind the desktop picture: nobody sees it or clicks on it, and it draws and is photographed there as anywhere else
+  win.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1; [win.contentView addSubview:view]; [view setFrameOrigin:NSZeroPoint]; [win orderFrontRegardless]; pump(.6);
   printf("editor %.0f x %.0f\n", view.frame.size.width, view.frame.size.height);
 }
 static void shot(NSString *path) {

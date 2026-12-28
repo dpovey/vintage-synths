@@ -6,7 +6,7 @@ use synth_app::{audio::Sound, rack::Rack, settings::Store, synths, window};
 const HELP: &str = "Plays the vintage synths without a DAW.
   --synth ID     start with this synth
   --data DIR     keep settings here instead of the usual place
-  --silent       open no sound device, and leave the keyboard to the app in front
+  --silent       open no sound device, leave the keyboard to the app in front, and on a Mac stay out of sight
   --muted        open the sound device, but send it silence
   --for SECONDS  then quit, and print the loudest sample and the load
   --tour         spend that time going through every synth

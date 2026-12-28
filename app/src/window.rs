@@ -64,7 +64,8 @@ fn drawn() -> Option<egui::IconData> {
 
 /// Returns when the window is closed, or after `quit` seconds, spent on every synth in turn for a `tour`.
 ///
-/// `background` is for checks: the window stays in front, so that it draws, but doesn't take the keyboard from another app.
+/// `background` is for checks: the window doesn't take the keyboard from another app. On a Mac it is out of sight behind the
+/// desktop picture; elsewhere it stays in front, so that it draws.
 pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool, size: Option<Vec2>) -> eframe::Result {
     let (home, size) = (rack.playing.is_none(), size.unwrap_or(HOME));
     let mut viewport = egui::ViewportBuilder::default().with_inner_size(size).with_resizable(home).with_maximize_button(false).with_icon(icon());
