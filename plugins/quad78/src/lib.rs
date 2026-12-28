@@ -91,9 +91,9 @@ const MODES: &[&str] = &["Arp Up", "Arp Down", "Arp Up & Down", "Arp Random", "U
 fn law(name: &str, default: f32, to: fn(f32) -> f32, unit: &'static str) -> FloatParam {
     FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 1.0 })
         .with_value_to_string(Arc::new(move |v| match (to(v), unit) {
-            (x, "s") if x < 1.0 => format!("{:.*} ms", (x < 0.01) as usize, x * 1e3),
-            (x, "Hz") if x >= 1000.0 => format!("{:.2} kHz", x / 1e3),
-            (x, u) if x < 10.0 => format!("{x:.2} {u}"),
+            (x, "s") if x < 0.9995 => format!("{:.*} ms", (x < 0.00995) as usize, x * 1e3),
+            (x, "Hz") if x >= 999.5 => format!("{:.2} kHz", x / 1e3),
+            (x, u) if x < 9.995 => format!("{x:.2} {u}"),
             (x, u) => format!("{x:.0} {u}"),
         }))
         .with_string_to_value(Arc::new(move |s| {

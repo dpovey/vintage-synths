@@ -1,9 +1,9 @@
-# Vendored clap-wrapper 0.18.0, nih_plug_egui and egui-baseview (patched)
+# Vendored clap-wrapper 0.18.0, nih-plug, nih_plug_egui and egui-baseview (patched)
 
 ## clap-wrapper 0.18.0
 
 Copied from crates.io `clap-wrapper` 0.18.0 without `external/vst3sdk` (the crate is built with the `auv2` feature
-only). Four patches, in `clap-wrapper.patch` (1-2: RP-001 Wave 7, F-60; 3-4: native-ui runplan Wave 1):
+only). Three patches, in `clap-wrapper.patch` (1-2: RP-001 Wave 7, F-60; 3: native-ui runplan Wave 1):
 
 - `clap_proxy.cpp`: a plugin that lists its layouts only through `clap.audio-ports-config` (nih-plug does) gets a
   `clap.configurable-audio-ports` shim, so the AUv2 wrapper's layout probe sees every layout. Without it only the
@@ -13,13 +13,27 @@ only). Four patches, in `clap-wrapper.patch` (1-2: RP-001 Wave 7, F-60; 3-4: nat
 - `wrapasauv2.cpp`, `_registerWindow`: a second editor view on the same AU instance takes the GUI over: the earlier
   view's GUI is destroyed and its canary cleared first. Without it, closing the first view after the second hit
   `assert(canary == 0)` in `wrappedview.asinclude.mm` and aborted the host (found by `scripts/rsupview.m`).
-- `wrapasauv2.cpp`, `RestoreState`: re-reads parameter values (`param_rescan(CLAP_PARAM_RESCAN_VALUES)`) after
-  loading the state, as CLAP expects a host to. Without it the AU's parameter values stayed at their defaults after a
-  ClassInfo restore (a project reload) although the plug-in had the restored state; v0.2.1 has this bug.
 
 `build.rs` also links Windows' `uuid` library, which its VST3 part needs there (last in `clap-wrapper.patch`, whose paths start from `external/clap-wrapper/src`).
 
 To update clap-wrapper: copy the new version here the same way and re-apply the patch.
+
+## nih_plug (nih-plug de421011)
+
+Copied from nih-plug at rev de421011 (the plug-in's pinned rev): `src`, `Cargo.toml` and `LICENSE` (ISC), without the VST3 and
+standalone wrappers, which stay switched off. It is used through the same `[patch]` in `../Cargo.toml` as nih_plug_egui. Patches, in
+`nih_plug.patch`, in `src/wrapper/clap/wrapper.rs` and `src/wrapper/state.rs`:
+
+- Loading a state takes memory as the data arrives. Upstream set aside whatever length the data claimed, so a damaged project
+  aborted the host.
+- A parameter value that can't be read is left out of the state. Upstream refused the whole state.
+- After a state is loaded the host is told that the values changed (`CLAP_PARAM_RESCAN_VALUES`), as CLAP asks. Without it a host
+  could go on showing the old ones. The Audio Unit wrapper relies on this too.
+- Main input and output are offered as sharing buffers only if they have as many channels. Chorus-82 in mono to stereo has not.
+
+`Cargo.toml` is changed to stand outside nih-plug's own workspace, and takes `nih_plug_derive` from git: raise its rev with the copy.
+
+To update nih_plug: copy the new version here the same way and re-apply its patch.
 
 ## nih_plug_egui (nih-plug de421011)
 

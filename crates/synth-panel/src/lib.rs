@@ -270,8 +270,9 @@ pub struct Editor<P: Params> {
     pub surface: Arc<Shared>,
 }
 
-const MIN_SCALE: f32 = 0.7;
-const MAX_SCALE: f32 = 2.0;
+/// How far the panel can be resized.
+pub const MIN_SCALE: f32 = 0.7;
+pub const MAX_SCALE: f32 = 2.0;
 const HEADER: f32 = 54.0;
 const CHEEK: f32 = 22.0;
 const KEYS_H: f32 = 116.0;

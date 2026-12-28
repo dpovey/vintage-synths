@@ -73,8 +73,8 @@ Write down:
 6. Close and open the synth's window five times. Resize it from its bottom-right corner. In Windows' display settings change
    Scale to 150% and open it again: is it still sharp, and do the controls follow the mouse? Set Scale back.
 7. Click a control in the synth, then press the space bar. REAPER should start or stop.
-8. Repeat steps 4 to 7 with the CLAP version, then the VST3 of one other synth. With CLAP, REAPER's own list of values may be
-   out of date after reopening a project. That is known.
+8. Repeat steps 4 to 7 with the CLAP version, then the VST3 of one other synth. With CLAP, check that REAPER's own list of
+   values is right after reopening the project.
 
 ## 4. Uninstall
 

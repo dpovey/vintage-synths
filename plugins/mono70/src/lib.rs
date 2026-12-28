@@ -91,7 +91,7 @@ fn times(name: &str, default_s: f32, ends: (f32, f32)) -> FloatParam {
     FloatParam::new(name, knob_at(default_s, ends), FloatRange::Linear { min: 0.0, max: 1.0 })
         .with_value_to_string(Arc::new(move |v| {
             let s = seconds(v, ends);
-            if s < 0.01 { format!("{:.1} ms", s * 1e3) } else if s < 1.0 { format!("{:.0} ms", s * 1e3) } else { format!("{s:.2} s") }
+            if s < 0.00995 { format!("{:.1} ms", s * 1e3) } else if s < 0.9995 { format!("{:.0} ms", s * 1e3) } else { format!("{s:.2} s") }
         }))
         .with_string_to_value(Arc::new(move |t| {
             let n = t.trim_end_matches(|c: char| c.is_alphabetic() || c == ' ').trim().parse::<f32>().ok()?;

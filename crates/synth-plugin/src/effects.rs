@@ -31,7 +31,7 @@ fn knob(effect: &str, k: &Knob) -> FloatParam {
         Unit::Step => p.with_step_size(1.0),
         Unit::Hertz => p.with_unit(" Hz").with_value_to_string(formatters::v2s_f32_rounded(2)),
         Unit::Seconds => p
-            .with_value_to_string(Arc::new(|v| if v < 1.0 { format!("{:.0} ms", v * 1e3) } else { format!("{v:.1} s") }))
+            .with_value_to_string(Arc::new(|v| if v < 0.9995 { format!("{:.0} ms", v * 1e3) } else { format!("{v:.1} s") }))
             .with_string_to_value(Arc::new(move |s| number(s).map(|v| if s.contains("ms") { v / 1e3 } else { v }))),
         Unit::Decibels => p.with_unit(" dB").with_value_to_string(Arc::new(|v| if v.abs() < 0.05 { "0.0".into() } else { format!("{v:+.1}") })),
     }

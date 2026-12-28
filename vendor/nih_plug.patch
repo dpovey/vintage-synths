@@ -1,0 +1,146 @@
+--- upstream/Cargo.toml
++++ vendor/nih_plug/Cargo.toml
+@@ -10,42 +10,6 @@
+ description = "A simple but modern API-agnostic audio plugin framework"
+ repository = "https://github.com/robbert-vdh/nih-plug"
+ 
+-[workspace]
+-resolver = "2"
+-members = [
+-  "nih_plug_derive",
+-  "nih_plug_egui",
+-  "nih_plug_iced",
+-  "nih_plug_vizia",
+-  "nih_plug_xtask",
+-
+-  "cargo_nih_plug",
+-  "xtask",
+-
+-  "plugins/examples/byo_gui_gl",
+-  "plugins/examples/byo_gui_softbuffer",
+-  "plugins/examples/byo_gui_wgpu",
+-  "plugins/examples/gain",
+-  "plugins/examples/gain_gui_egui",
+-  "plugins/examples/gain_gui_iced",
+-  "plugins/examples/gain_gui_vizia",
+-  "plugins/examples/midi_inverter",
+-  "plugins/examples/poly_mod_synth",
+-  "plugins/examples/sine",
+-  "plugins/examples/stft",
+-  "plugins/examples/sysex",
+-
+-  "plugins/soft_vacuum",
+-  "plugins/buffr_glitch",
+-  "plugins/crisp",
+-  "plugins/crossover",
+-  "plugins/diopser",
+-  "plugins/loudness_war_winner",
+-  "plugins/puberty_simulator",
+-  "plugins/safety_limiter",
+-  "plugins/spectral_compressor",
+-]
+-
+ [features]
+ default = ["vst3"]
+ 
+@@ -76,7 +40,7 @@
+ docs = []
+ 
+ [dependencies]
+-nih_plug_derive = { path = "nih_plug_derive" }
++nih_plug_derive = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+ 
+ anyhow = "1.0"
+ anymap3 = "1.0.1"
+@@ -136,12 +100,3 @@
+   "Win32_System_LibraryLoader",
+   "Win32_System_Performance",
+ ]
+-
+-[profile.release]
+-lto = "thin"
+-strip = "symbols"
+-
+-[profile.profiling]
+-inherits = "release"
+-debug = true
+-strip = "none"
+--- upstream/src/wrapper/clap/wrapper.rs
++++ vendor/nih_plug/src/wrapper/clap/wrapper.rs
+@@ -2505,7 +2505,10 @@
+         } else {
+             index + num_input_ports
+         };
+-        let pair_stable_id = match (is_input, is_main_port) {
++        // Patch: only ports with as many channels can share buffers
++        let same_channels = current_audio_io_layout.main_input_channels
++            == current_audio_io_layout.main_output_channels;
++        let pair_stable_id = match (is_input, is_main_port && same_channels) {
+             // Ports are named linearly with inputs coming before outputs, so this is the index of
+             // the first output port
+             (true, true) if has_main_output => num_input_ports,
+@@ -3153,20 +3156,29 @@
+         }
+         let length = u64::from_le_bytes(length_bytes);
+ 
+-        let mut read_buffer: Vec<u8> = Vec::with_capacity(length as usize);
+-        if !read_stream(&*stream, read_buffer.spare_capacity_mut()) {
+-            nih_debug_assert_failure!(
+-                "Error or end of stream while reading the state buffer from the stream."
+-            );
+-            return false;
++        // Patch: the length may be damaged, so take only as much memory as the stream turns out to fill
++        let mut read_buffer: Vec<u8> = Vec::new();
++        while (read_buffer.len() as u64) < length {
++            let start = read_buffer.len();
++            let chunk = (length - start as u64).min(1 << 16) as usize;
++            read_buffer.resize(start + chunk, 0);
++            if !read_stream(&*stream, &mut read_buffer[start..]) {
++                nih_debug_assert_failure!(
++                    "Error or end of stream while reading the state buffer from the stream."
++                );
++                return false;
++            }
+         }
+-        read_buffer.set_len(length as usize);
+ 
+         match state::deserialize_json(&read_buffer) {
+             Some(mut state) => {
+                 let success = wrapper.set_state_inner(&mut state);
+                 if success {
+                     nih_trace!("Loaded state ({} bytes)", read_buffer.len());
++
++                    // Patch: the host may otherwise go on showing the old values
++                    let task_posted = wrapper.schedule_gui(Task::RescanParamValues);
++                    nih_debug_assert!(task_posted, "The task queue is full, dropping task...");
+                 }
+ 
+                 success
+--- upstream/src/wrapper/state.rs
++++ vendor/nih_plug/src/wrapper/state.rs
+@@ -42,6 +42,7 @@
+     /// The plugin's parameter values. These are stored unnormalized. This means the old values will
+     /// be recalled when when the parameter's range gets increased. Doing so may still mess with
+     /// parameter automation though, depending on how the host implements that.
++    #[serde(deserialize_with = "readable_params")]
+     pub params: BTreeMap<String, ParamValue>,
+     /// Arbitrary fields that should be persisted together with the plugin's parameters. Any field
+     /// on the [`Params`][crate::params::Params] struct that's annotated with `#[persist =
+@@ -50,6 +51,17 @@
+     /// The individual fields are also serialized as JSON so they can safely be restored
+     /// independently of the other fields.
+     pub fields: BTreeMap<String, String>,
++}
++
++/// Patch: leaves out the values that can't be read, so that one of them doesn't lose the whole state.
++fn readable_params<'de, D: serde::Deserializer<'de>>(
++    deserializer: D,
++) -> Result<BTreeMap<String, ParamValue>, D::Error> {
++    let all = BTreeMap::<String, serde_json::Value>::deserialize(deserializer)?;
++    Ok(all
++        .into_iter()
++        .filter_map(|(id, value)| Some((id, serde_json::from_value(value).ok()?)))
++        .collect())
+ }
+ 
+ /// Create a parameters iterator from the hashtables stored in the plugin wrappers. This avoids

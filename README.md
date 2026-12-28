@@ -215,7 +215,7 @@ After those, order open: Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Ro
 ## Licences
 
 - Code and presets here: MIT.
-- `vendor/` holds patched MIT and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
+- `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
   editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost and Liberation Sans, regular and bold (OFL,
   `crates/synth-panel/fonts`); a binary release must include those notices.
 - nih-plug's `vst3` feature stays off: it brings in GPL code. `scripts/check.sh` fails if any GPL crate is linked.

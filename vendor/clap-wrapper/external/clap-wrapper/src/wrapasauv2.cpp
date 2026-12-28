@@ -2533,9 +2533,6 @@ OSStatus WrapAsAUV2::RestoreState(CFPropertyListRef plist)
       Clap::StateMemento chunk;
       chunk.setData(pData, lLen);
       _plugin->_ext._state->load(_plugin->_plugin, chunk);
-      // CLAP leaves it to the host to re-read parameter values after a state load; without this the AU's
-      // parameter values stay at their pre-load values (patch 4, native-ui runplan).
-      param_rescan(CLAP_PARAM_RESCAN_VALUES);
     }
   }
   return noErr;

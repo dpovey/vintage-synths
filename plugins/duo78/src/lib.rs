@@ -97,8 +97,8 @@ impl Sweep {
     fn param(self, name: &str, default: f32) -> FloatParam {
         FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 1.0 })
             .with_value_to_string(Arc::new(move |v| match self.hz(v) {
-                f if f < 10.0 => format!("{f:.2} Hz"),
-                f if f < 1000.0 => format!("{f:.0} Hz"),
+                f if f < 9.995 => format!("{f:.2} Hz"),
+                f if f < 999.5 => format!("{f:.0} Hz"),
                 f => format!("{:.2} kHz", f / 1e3),
             }))
             .with_string_to_value(Arc::new(move |s| {

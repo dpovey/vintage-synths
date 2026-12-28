@@ -177,13 +177,11 @@ impl Face {
         if ok { all } else { Vec::new() }
     }
 
-    /// False if the synth can't read it; it then has its defaults.
+    /// False if the synth can't read it; it then stays as it is.
     pub fn load(&self, saved: &[u8]) -> bool {
-        // nih-plug sets aside as much memory as the first eight bytes say
-        let whole = saved.first_chunk::<8>().is_some_and(|n| u64::from_le_bytes(*n) == saved.len() as u64 - 8);
         let mut rest = saved;
         let stream = clap_istream { ctx: &raw mut rest as *mut c_void, read: Some(read) };
-        whole && unsafe { self.extension::<clap_plugin_state>(CLAP_EXT_STATE).load.expect("CLAP requires it")(self.plugin, &stream) }
+        unsafe { self.extension::<clap_plugin_state>(CLAP_EXT_STATE).load.expect("CLAP requires it")(self.plugin, &stream) }
     }
 
     pub fn latency(&self) -> u32 {
@@ -237,7 +235,10 @@ unsafe extern "C" fn is_main(_: *const clap_host) -> bool {
 unsafe extern "C" fn is_audio(_: *const clap_host) -> bool {
     !MAIN.get()
 }
-unsafe extern "C" fn rescan(_: *const clap_host, _: clap_param_rescan_flags) {}
+unsafe extern "C" fn rescan(_: *const clap_host, _flags: clap_param_rescan_flags) {
+    #[cfg(test)]
+    tests::RESCANS.with_borrow_mut(|r| r.push(_flags));
+}
 unsafe extern "C" fn clear(_: *const clap_host, _: u32, _: clap_param_clear_flags) {}
 unsafe extern "C" fn request_resize(h: *const clap_host, w: u32, height: u32) -> bool {
     unsafe { host_of(h) }.panel.borrow().as_ref().map(|p| p.resize(w, height)).is_some()
@@ -285,3 +286,6 @@ unsafe extern "C" fn read(s: *const clap_istream, to: *mut c_void, n: u64) -> i6
         n as i64
     }
 }
+
+#[cfg(test)]
+mod tests;

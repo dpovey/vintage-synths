@@ -32,25 +32,20 @@ The Windows fixes are on main; the VST3 build, installers and test host are on t
 | All five synths build | yes, Apple silicon and Intel | yes, after three small fixes |
 | VST3: Steinberg's validator | 47 of 47, all five | not run |
 | VST3: pluginval | passes at its strictest level (10), panels included | passes at level 5 without panels; with panels it timed out, cause unknown |
-| CLAP: clap-validator, 44 tests | 5 fail for every synth | the same 5 fail |
+| CLAP: clap-validator, 44 tests | none fail, Chorus-82 and Quad-78 included; 8 to 10 do not apply | not repeated since the faults it found were fixed |
 | Plays a note, draws its panel, closes | yes (`scripts/check.sh`, with the VST3 part built in) | yes, all five, in a small test host |
 | Panel without OpenGL 3.2, simulated | not applicable | **the host is aborted** (Mono-82) |
 | Panel through Mesa's software OpenGL | not applicable | yes, all five |
 | Installer | unsigned `.pkg`, 79 MB, without the app; contents inspected, not installed | unsigned `.exe`, about 5 MB, without the app; installed for one user and for everyone; uninstalled cleanly for one user, not tried for everyone |
 | [Standalone app](app.md) | plays every synth with its panel, on Apple silicon (`scripts/check.sh`); not in the trial installer | an unfinished copy started and opened a sound device, without a panel; the finished one has only been through `cargo check` |
 
-Chorus-82, the first effect plug-in, came after these proofs. It compiles for Windows; none of the other checks has been run on
-it, and as a VST3 it must be listed as an effect, not an instrument.
+Chorus-82, the first effect plug-in, and Quad-78 came after these proofs. They compile for Windows, and only the CLAP check has been
+run on them. As a VST3, Chorus-82 must be listed as an effect, not an instrument.
 
-The Intel half passed the same CLAP tests as the Apple silicon half, under Rosetta. No Intel Mac was used.
+The Intel half gave the same CLAP results as the Apple silicon half, under Rosetta, before those fixes. No Intel Mac was used.
 
-**The CLAP failures** are the same faults in every synth:
-
-- Loading a project does not tell the host that the values changed (three tests), so a CLAP host may show old ones. The
-  Audio Unit and VST3 wrappers read the values again themselves, so those formats are not affected.
-- Corrupt saved data aborts the host. The likely cause, from reading nih-plug's code, is that it sets aside as much memory
-  as the data asks for, without a limit.
-- Some values read back in another form, such as "1.0 s" as "1000 ms". Harmless.
+**A damaged project** opens with the synth's defaults, or with its readable values if only some are wrong. `scripts/check.sh` loads
+cut-short, mislabelled and random data, and settings with bytes changed, into every synth.
 
 **What was Mac only in our code**
 
@@ -270,7 +265,6 @@ minute. Exchange rates are assumed: US$1 is A$1.50, €1 is A$1.75.
 | Risk | Effect | What to do |
 |---|---|---|
 | No OpenGL 3.2: VMs, remote desktops, bare drivers | the host crashes and may lose work | fix before anyone outside tests |
-| Corrupt saved data aborts the host | a damaged project crashes the host | limit the size in nih-plug, which needs a vendored copy or a fix upstream |
 | Wine hid a Windows fault | rework after the first real test | test in the VM early, then on a PC |
 | The panel libraries see little Windows use in our versions | faults in scaling, keyboard or resizing | look for these on the test sheet |
 | An ID changes after release | saved projects lose the synth | a check that compares IDs with the last release |
@@ -286,8 +280,7 @@ Sizes are relative to each other.
 4. **Windows build with Microsoft's compiler on GitHub (M).** Static runtime, installer, validators. Unknown: the C++ wrapper
    under that compiler. Needs approval to add a workflow.
 5. **Test in the VM (S),** with the [test sheet](windows-test.md), then on a real x64 PC.
-6. **Fix the CLAP failures (S to M).** Needs a change in nih-plug.
-7. **Windows signing (S)** once the choice is made, then the first public release.
+6. **Windows signing (S)** once the choice is made, then the first public release.
 
 Steps 1 and 2 come first. Step 3 doesn't depend on them.
 

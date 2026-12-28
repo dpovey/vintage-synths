@@ -30,9 +30,14 @@ synths, not Chorus-82, which came later.
 - **F-78** (2026-12-28, measured) On Windows, opening a panel aborts the host if OpenGL 3.2 can't be had, as with
   Windows' own OpenGL 1.1. Simulated under Wine with Mono-82. With Mesa's software OpenGL all five panels draw. Affects: any test in a VM,
   and release.
-- **F-79** (2026-12-28, measured) As CLAP, every synth fails 5 of clap-validator's 44 tests:
-  loading a state doesn't tell the host that values changed (three tests), corrupt state aborts the host, and some values read back
-  in another format. The same on Mac and under Wine.
+- **F-97** (2026-12-29, measured) No synth fails clap-validator any more, nor does Chorus-82 (44 tests, of which 8 to 10 do not
+  apply). The five failures of F-79 are fixed, and one that only Chorus-82 had: it offered its mono input and stereo output one
+  buffer. The fixes are patches to nih-plug, now vendored, and rounding where a value's text changes unit. Measured on a Mac.
+  Evidence: `vendor/README.md`.
+- **F-98** (2026-12-29, measured) Damaged settings no longer end the host, in CLAP or Audio Unit; both did, on a length that asked for
+  2^63 bytes. Unreadable data is refused and the synth stays as it is, which in a newly opened project means its defaults. A second fault, found on the way: a
+  value such as 1e300 loaded, was saved again as something unreadable, and so lost the project. Values are now brought into range.
+  Evidence: `app/src/clap/tests.rs`, `state` in `scripts/auhost.m`.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
   gives the same CLAP results under Rosetta. No Intel Mac, and no macOS before 27.2, was tried.
 - **F-81** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
@@ -390,6 +395,10 @@ The tests named are in `plugins/quad78/src/voice/tests.rs` unless a path is give
 
 ## History
 
+- **F-79** (2026-12-28, measured) As CLAP, every synth fails 5 of clap-validator's 44 tests:
+  loading a state doesn't tell the host that values changed (three tests), corrupt state aborts the host, and some values read back
+  in another format. The same on Mac and under Wine.
+  Superseded by F-97 (2026-12-29): all are fixed.
 - **F-17** (2026-12-28, estimate) A convincing version needs three new things: an Odyssey style synth, a one-voice CS-80 style
   bass and a modulated delay effect. Logic can stand in for the vocoder and the tape work. A mock-up should test this first.
   Superseded by F-19 (2026-12-28): the goal is to build and show all the gear, not to find the least that plays the theme.

@@ -128,19 +128,35 @@ struct Saved<P: Params> {
 
 /// Makes a saved state fit `all`, today's parameters, and a panel of this size. A window saved before the panel changed shape
 /// would show it small, with a bare strip: forget its size. A parameter that the project is too old to have goes to its
-/// default, or loading it would leave, say, an effect on.
+/// default, or loading it would leave, say, an effect on. So does one whose value is damaged; one out of its range goes to
+/// the range's end.
 fn tidy(state: &mut PluginState, all: &dyn Params, (w, h): (u32, u32)) {
     for (id, p, _) in all.param_map() {
         // Safety: `all` outlives the pointers
-        let v = unsafe { p.preview_plain(p.default_normalized_value()) };
-        match p {
-            ParamPtr::FloatParam(_) => { state.params.entry(id).or_insert(ParamValue::F32(v)); }
-            ParamPtr::IntParam(_) => { state.params.entry(id).or_insert(ParamValue::I32(v as i32)); }
-            _ => {}
-        }
+        let plain = |n| unsafe { p.preview_plain(n) };
+        let (ends, default) = ([plain(0.0), plain(1.0)], plain(unsafe { p.default_normalized_value() }));
+        let (lo, hi) = (ends[0].min(ends[1]), ends[0].max(ends[1]));
+        // the ends are rounded, so a value a hair outside is left alone
+        let slack = (hi - lo) * 1e-4;
+        let old = state.params.get(&id);
+        let new = match p {
+            ParamPtr::FloatParam(_) => match old {
+                Some(ParamValue::F32(v)) if (lo - slack..=hi + slack).contains(v) => continue,
+                Some(ParamValue::F32(v)) if !v.is_nan() => ParamValue::F32(v.clamp(lo, hi)),
+                _ => ParamValue::F32(default),
+            },
+            ParamPtr::IntParam(_) => match old {
+                Some(ParamValue::I32(v)) => ParamValue::I32((*v).clamp(lo as i32, hi as i32)),
+                _ => ParamValue::I32(default as i32),
+            },
+            _ => continue,
+        };
+        state.params.insert(id, new);
     }
-    let fits = state.fields.get("window").and_then(|t| serde_json::from_str::<EguiState>(t).ok())
-        .is_some_and(|s| ((s.size().0 * h) as f32 / (s.size().1 * w).max(1) as f32 - 1.0).abs() < 0.02);
+    let fits = state.fields.get("window").and_then(|t| serde_json::from_str::<EguiState>(t).ok()).is_some_and(|s| {
+        let (x, y) = (s.size().0 as f32 / w as f32, s.size().1 as f32 / h as f32);
+        (x / y - 1.0).abs() < 0.02 && (synth_panel::MIN_SCALE - 0.02..=synth_panel::MAX_SCALE + 0.02).contains(&x)
+    });
     if !fits { state.fields.remove("window"); }
 }
 

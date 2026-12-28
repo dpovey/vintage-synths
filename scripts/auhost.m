@@ -19,7 +19,7 @@
 //     pull X Y DX DY     a drag in any direction; `hold X Y DX DY` leaves the button down and `drop` lets it go
 //     ctl JSON           send a line to the synth's own control socket, as scripts/synth does; prints the answer
 //     ctlbad JSON        the same for a request that must be refused
-//     state              save the state, change every parameter in a new instance, restore it there, compare
+//     state              save the state, change every parameter in a new instance, restore it there, compare; then damaged copies
 // Build: scripts/check.sh does it.
 #import <AppKit/AppKit.h>
 #import <AudioToolbox/AudioToolbox.h>
@@ -185,6 +185,17 @@ static void state(void) {
   block(b, l, r); CK(AudioUnitSetProperty(b, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &p, sizeof p)); block(b, l, r);
   for (UInt32 i = 0; i < n; i++) if (fabsf(val(au, a[i]) - val(b, a[i])) > 1e-4) bad++;
   printf("state: %d of %u parameters differ after restoring\n", bad, n); if (bad) exit(1);
+  // the same damaged: cut short, a length that isn't true, noise; each must leave b as it is
+  NSDictionary *good = (__bridge NSDictionary *)p; NSData *d = good[@"data"];
+  NSMutableData *lies = [d mutableCopy], *noise = [NSMutableData dataWithLength:1 << 20];
+  memset(lies.mutableBytes, 0x7f, 8); arc4random_buf(noise.mutableBytes, noise.length);
+  for (NSData *x in @[[d subdataWithRange:NSMakeRange(0, d.length / 2)], [d subdataWithRange:NSMakeRange(0, 5)], lies, noise]) {
+    NSMutableDictionary *m = [good mutableCopy]; m[@"data"] = x; CFPropertyListRef q = (__bridge CFPropertyListRef)m;
+    AudioUnitSetProperty(b, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &q, sizeof q); block(b, l, r);
+    CFPropertyListRef now; z = sizeof now; CK(AudioUnitGetProperty(b, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &now, &z));
+    if (![((__bridge NSDictionary *)now)[@"data"] isEqual:d]) bad++;
+  }
+  printf("state: %d of 4 damaged states changed something\n", bad); if (bad) exit(1);
   AudioComponentInstanceDispose(b);
 }
 int main(int c, char **v) { @autoreleasepool {

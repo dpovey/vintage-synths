@@ -19,7 +19,8 @@ pub fn percent(name: &str, default: f32) -> FloatParam {
 /// Seconds. `max * travel^power` over the control's travel, from `min`.
 pub fn time(name: &str, default: f32, min: f32, max: f32, power: f32) -> FloatParam {
     FloatParam::new(name, default, FloatRange::Skewed { min, max, factor: 1.0 / power })
-        .with_value_to_string(Arc::new(|v| if v < 1.0 { format!("{:.0} ms", v * 1e3) } else { format!("{v:.2} s") }))
+        // here and wherever a text changes unit: at the value that rounds up to the next one, or 0.9999 would be "1000 ms"
+        .with_value_to_string(Arc::new(|v| if v < 0.9995 { format!("{:.0} ms", v * 1e3) } else { format!("{v:.2} s") }))
         .with_string_to_value(Arc::new(|s| {
             let n = s.trim_end_matches(|c: char| c.is_alphabetic() || c == ' ').parse::<f32>().ok()?;
             Some(if s.contains("ms") { n / 1e3 } else { n })
@@ -29,7 +30,7 @@ pub fn time(name: &str, default: f32, min: f32, max: f32, power: f32) -> FloatPa
 pub fn hertz(name: &str, default: f32, min: f32, max: f32, power: f32) -> FloatParam {
     FloatParam::new(name, default, FloatRange::Skewed { min, max, factor: 1.0 / power })
         .with_unit(" Hz")
-        .with_value_to_string(Arc::new(|v| if v < 1.0 { format!("{v:.2}") } else { format!("{v:.1}") }))
+        .with_value_to_string(Arc::new(|v| if v < 0.995 { format!("{v:.2}") } else { format!("{v:.1}") }))
 }
 
 pub fn cents(name: &str, max: f32) -> FloatParam {

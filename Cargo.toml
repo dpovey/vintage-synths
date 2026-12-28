@@ -47,6 +47,7 @@ debug-assertions = false
 [patch.crates-io]
 clap-wrapper = { path = "vendor/clap-wrapper" }
 [patch."https://github.com/robbert-vdh/nih-plug.git"]
+nih_plug = { path = "vendor/nih_plug" }
 nih_plug_egui = { path = "vendor/nih_plug_egui" }
 [patch."https://github.com/BillyDM/egui-baseview.git"]
 egui-baseview = { path = "vendor/egui-baseview" }
