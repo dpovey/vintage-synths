@@ -1,0 +1,16 @@
+{
+  "name": "Fog Lamp",
+  "after": "Double: a struck chime an octave up, and a slow pad that rises under it",
+  "basis": "guess",
+  "notes": "Ours: no record, factory program or description behind it. Set from measurements and not yet listened to.",
+  "demo": "60+67:1.2:.1 64+71:1.2:.1 62+69:1.2:.1 57+64+72:3",
+  "values": {
+    "keyboard": 2, "osc2_freq": 0, "detune": 9, "cutoff": 0.42, "resonance": 0.12, "env_amt": 0.16, "vcf_a":
+    0.68, "vcf_d": 0.7, "vcf_s": 0.7, "vcf_r": 0.66, "vca_a": 0.66, "vca_s": 0.95, "vca_r": 0.66,
+    "shift_upper": 12, "u_osc1_freq": 1, "u_osc2_freq": 31, "u_osc2_level": 2, "u_detune": 3, "u_osc1_wave":
+    1, "u_cutoff": 0.64, "u_resonance": 0.3, "u_env_amt": 0.24, "u_vcf_a": 0, "u_vcf_d": 0.6, "u_vcf_s": 0,
+    "u_vcf_r": 0.5, "u_vca_a": 0, "u_vca_d": 0.7, "u_vca_s": 0, "u_vca_r": 0.6, "u_vel_loud": 1, "balance":
+    0.45, "spread": 0.55, "volume": 0.72, "fx_echo": 1, "fx_echo_mix": 0.16, "fx_reverb": 1, "fx_reverb_mix":
+    0.28
+  }
+}

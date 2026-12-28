@@ -25,7 +25,7 @@ def click(x, y):
 PICTURES = {
     "mono82": ("mono82", "Rubber Bass", CHORD), "poly78": ("poly78", "Warm Pad", CHORD), "mono70": ("mono70", "Round Bass", CHORD),
     "poly82": ("poly82", "Hollow Choir", CHORD), "duo78": ("duo78", "Brass Pair", CHORD), "quad78": ("quad78", "Strings", CHORD),
-    "octa80": ("octa80", "Cold Front", CHORD), "mono78": ("mono78", "Late Arrival", CHORD), "twin77": ("twin77", "Lean In", CHORD),
+    "octa80": ("octa80", "Strings and a Signal", [*CHORD, "midi", "90", "48", "64", "run", ".1"]), "mono78": ("mono78", "Late Arrival", CHORD), "twin77": ("twin77", "Lean In", CHORD),
     "twin77-memories": ("twin77", "Lean In", [*click(183, 276), *CHORD]), "digi83": ("digi83", "Tine Piano", CHORD),
     "digi83-editor": ("digi83", "Tine Piano", [*click(1288, 251), *CHORD]), "bass81": ("bass81", "First Light", BASS),
     "bass81-pattern": ("bass81", "Hot Wire", [*click(1069, 92), *BASS]), "table82": ("table82", "Long Dawn", CHORD),

@@ -1,0 +1,16 @@
+{
+  "name": "Engine Room",
+  "after": "Split at C2: a low machine with random steps in its filter, and a hollow organ above it that the machine leaves alone",
+  "basis": "guess",
+  "notes": "Ours: no record, factory program or description behind it. Set from measurements and not yet listened to.",
+  "demo": "36+60+67:1.2:.05 36+63+70:1.2:.05 34+62+65:1.2:.05 36+60+63+67:2.4",
+  "values": {
+    "keyboard": 1, "split": 48, "osc2_freq": 7, "osc2_wave": 1, "detune": -6, "noise": 1, "four_pole": 1,
+    "cutoff": 0.3, "resonance": 0.45, "env_amt": 0, "lfo_wave": 2, "lfo_rate": 0.72, "fm_depth": 0.3,
+    "fm_filter": 1, "vca_a": 0.1, "vca_s": 0.9, "vca_r": 0.4, "u_osc1_wave": 1, "u_osc2_wave": 1,
+    "u_osc2_freq": 19, "u_osc2_level": 1, "u_pw": 0, "u_cutoff": 0.5, "u_resonance": 0.08, "u_env_amt": 0.06,
+    "u_vcf_a": 0, "u_vcf_d": 0.4, "u_vcf_s": 0.5, "u_vca_a": 0.08, "u_vca_s": 0.95, "u_vca_r": 0.3, "spread":
+    0.5, "balance": 0.1, "volume": 0.66, "fx_chorus": 1, "fx_chorus_mix": 0.35, "fx_reverb": 1,
+    "fx_reverb_mix": 0.18
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Strings and a Signal",
+  "after": "Split at C3: strings, and a gliding lead with all four of its voices on one key. The levers move only the lead",
+  "basis": "guess",
+  "notes": "Ours: no record, factory program or description behind it. Set from measurements and not yet listened to.",
+  "demo": "48+55+72:.8:.05 48+55+74:.4:.05 48+55+76:1.0:.05 45+52+71:.8:.05 45+52+69:.8:.05 41+53+67:1.8",
+  "values": {
+    "keyboard": 1, "split": 60, "mod_lower": 0, "osc2_freq": 12, "detune": 8, "cutoff": 0.52, "resonance":
+    0.1, "env_amt": 0.08, "vcf_a": 0.4, "vcf_d": 0.7, "vcf_s": 0.7, "vcf_r": 0.6, "vca_a": 0.36, "vca_s":
+    0.95, "vca_r": 0.58, "u_unison": 1, "u_porta": 0.14, "u_osc2_freq": 0, "u_detune": 10, "u_osc2_wave": 1,
+    "u_four_pole": 1, "u_cutoff": 0.55, "u_resonance": 0.3, "u_env_amt": 0.22, "u_vcf_a": 0.05, "u_vcf_d":
+    0.6, "u_vcf_s": 0.5, "u_vcf_r": 0.3, "u_vca_a": 0.06, "u_vca_s": 0.9, "u_vca_r": 0.3, "spread": 0.4,
+    "balance": -0.1, "volume": 0.6, "fx_echo": 1, "fx_echo_mix": 0.18, "fx_reverb": 1, "fx_reverb_mix": 0.18
+  }
+}

@@ -14,7 +14,7 @@ licensed.
 | Poly-82 | Roland Juno-60 | plays; ranges set from the service notes and recordings of a real unit, chorus matched to those recordings; whole patches not yet compared with a real one |
 | Duo-78 | ARP Odyssey Mk III | plays; ranges set from the service manual and schematics, sound not yet compared with a real one |
 | Quad-78 | Roland Jupiter-4 | plays; ranges set from the service notes, voice spread and glide checked against recordings of a real unit; whole patches not yet compared with a real one |
-| Octa-80 | Oberheim OB-Xa | plays; ranges set from the owner's and service manuals and calculated from the schematics, sound not yet compared with a real one; one patch at a time, without the original's split and layer |
+| Octa-80 | Oberheim OB-Xa | plays; ranges set from the owner's and service manuals and calculated from the schematics, sound not yet compared with a real one; one patch, or two at once: split over the keys or both on every key |
 | Twin-77 | Yamaha CS-80 | plays, with velocity and pressure on each key; ranges calculated from the service manual's circuits, tones from the owner's manual, sound not yet compared with a real one |
 | Bass-81 | Roland TB-303 | plays, with the sixteen-step sequencer; filter, envelopes, accent and slide calculated from the service notes' schematic and published analyses, sound not yet compared with a real one |
 | Digi-83 | Yamaha DX7 | plays, and loads the original's patch files; built from published studies of the sound chip and its firmware, and checked against another open-source engine; not yet compared with a real one |
@@ -176,11 +176,17 @@ Audio Units > Dpvy > Chorus-82. Talk-77 needs [a few steps more](#talk-77).
   level or brings in the LFO on them.
 - **Octa-80's voices:** each key takes the next of eight voices, and each has its own small errors in tuning, filter and envelopes. VARIATION
   sets how large they are and SPREAD how far apart the voices stand from left to right. AUTO keeps the oscillators tuned; off, they are as far out
-  as before the original's tuning routine. UNISON puts all eight on the lowest key held.
+  as before the original's tuning routine. UNISON puts all eight, or a half's four, on the lowest key held.
+- **Octa-80's two patches:** SPLIT plays one patch below a key and another from it up, DOUBLE both on every key, each with four of the eight voices.
+  LOWER and UPPER choose the one whose knobs you see; colours on the panel and over the keys show which. SPLIT POINT and the two TRANSPOSE
+  boxes are set by dragging, and BALANCE turns one half up and the other down. The other pair of LOWER and UPPER buttons, by the levers, chooses which half bend and vibrato
+  reach. SPREAD at 10 puts the lower half on the left and the upper on the right, as the original leaves the factory. With SPLIT and DOUBLE off,
+  the patch you see plays on all eight voices. In a host the upper half's parameters are the ones that start with "Upper"; a Launchkey's knobs and faders stay with the
+  lower half.
 - **Octa-80's filters:** a two-pole, bright and open, and with 4 POLE a darker one. The mixer has switches and no knobs, as the original does: the
   other colour is in the oscillators, with SYNC, and F-ENV, which sends the filter's envelope to oscillator 2's pitch.
 - **Octa-80's CHORD and HOLD:** press CHORD while you hold a chord, and one key then plays it, from its lowest note up. The chord isn't
-  saved with the project. HOLD keeps notes going after you let go. The PORTAMENTO buttons beside the keys make it go in semitones (STEPS) or at a different speed in each voice (OFFSET).
+  saved with the project. In a split each half keeps its own notes of it. HOLD keeps notes going after you let go. The PORTAMENTO buttons beside the keys make it go in semitones (STEPS) or at a different speed in each voice (OFFSET).
 - **Twin-77's touch:** how hard you play and how hard you then press each set brightness and level, by an amount for each layer. Pressure can come
   for each key or for the whole keyboard. For keyboards that send neither, the mod wheel presses every key you hold.
 - **Bass-81's keys:** a key played before you let go of the last one slides, and a hard one (velocity 105 and up) is accented. [Its sequencer](#bass-81) is below.
@@ -538,7 +544,7 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 ## Roadmap
 
-Order open: parts from later synths in Graft-26; split and layer for Octa-80; Roland D-50; the external signal processor for Mono-78. The
+Order open: parts from later synths in Graft-26; Roland D-50; the external signal processor for Mono-78. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds the full Synthi 100, whose first stage is Grid-71 ([what is left](notes/matrix.md#what-stage-2-would-add)).
 
 ## Rules for a new synth

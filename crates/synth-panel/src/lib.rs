@@ -166,7 +166,7 @@ enum Look {
     Plated(&'static Writer),
     /// Black with blue lines across it, between wooden ends, with small black knobs and buttons and two levers beside five octaves
     /// of keys.
-    Pinstripe,
+    Pinstripe(&'static Halves),
     /// A large black leathered case with rows of coloured sliders, more of them under a lid, a plate of levers and square buttons,
     /// and a ribbon.
     Touring,
@@ -311,12 +311,23 @@ pub const RACK: Style = Style {
     top: Color32::from_rgb(0x3a, 0x3c, 0x40), bottom: Color32::from_rgb(0x30, 0x32, 0x36), ink: Color32::from_rgb(0xec, 0xec, 0xe8), look: Look::Rack,
 };
 /// Black with blue pinstripes and wide white lettering, laid out for a panel of 1360 by 634. Every control has a place of its own:
-/// knobs, `Button` and `Choice`, which stands upright if it has three buttons. Pushing the lit button of a `Choice` puts it out if
+/// knobs, `Button`, `Value` and `Choice`, which stands upright if it has three buttons. Pushing the lit button of a `Choice` puts it out if
 /// step 0 has no button. `Centred` is a knob with a light that is on when it is off its middle. An upright `Section::rule` is a gap in
-/// the lines, a level one a printed line.
-pub const PINSTRIPE: Style = Style {
-    top: Color32::from_rgb(0x1b, 0x1c, 0x20), bottom: Color32::from_rgb(0x1b, 0x1c, 0x20), ink: Color32::from_rgb(0xf0, 0xee, 0xe6), look: Look::Pinstripe,
-};
+/// the lines, a level one a printed line. The keys can play two patches, a `lower` and an `upper` half: the titles of the sections whose
+/// accent is one of `HALVES` say which half they are for, and bars over the keys show which keys play which.
+pub const fn pinstripe(h: &'static Halves) -> Style {
+    Style { top: draw::pinstripe::PLASTIC, bottom: draw::pinstripe::PLASTIC, ink: draw::pinstripe::INK, look: Look::Pinstripe(h) }
+}
+/// The colours of the lower and the upper half.
+pub const HALVES: [Color32; 2] = [Color32::from_rgb(0x7b, 0xe0, 0xb0), Color32::from_rgb(0xc9, 0xa2, 0xff)];
+/// The parameters that share the keys of the `pinstripe` look: 0 one patch, 1 split, 2 both on every key; the first key of the upper half;
+/// and which half the panel shows, which is also the one that is heard alone.
+#[derive(PartialEq)]
+pub struct Halves {
+    pub mode: usize,
+    pub split: usize,
+    pub edit: usize,
+}
 
 /// Black with white print, laid out for a panel of 1440 by 716. Every control has a place of its own. Two rows of `Slider`s go around y 108
 /// and y 226 from x 390 on, `Paddle`s and a `Choice` of square buttons around y 364, and the playing controls left of the keys, from y 490.
@@ -627,7 +638,7 @@ impl Look {
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),
             Look::Rack => draw::rack::frame(w, h),
-            Look::Pinstripe => draw::pinstripe::frame(w, h),
+            Look::Pinstripe(_) => draw::pinstripe::frame(w, h),
             Look::Fascia => draw::fascia::frame(w, h),
             Look::Touring => draw::touring::frame(w, h),
             Look::Plated(_) => draw::plated::frame(w),

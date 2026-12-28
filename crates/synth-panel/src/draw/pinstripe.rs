@@ -15,7 +15,8 @@ const FOOT: f32 = 14.0;
 /// Between the lines.
 const LINE: f32 = 12.6;
 pub(super) const BLUE: Color32 = Color32::from_rgb(0x3a, 0x5c, 0xc4);
-pub(super) const PLASTIC: Color32 = Color32::from_rgb(0x1b, 0x1c, 0x20);
+pub(crate) const PLASTIC: Color32 = Color32::from_rgb(0x1b, 0x1c, 0x20);
+pub(crate) const INK: Color32 = Color32::from_rgb(0xf0, 0xee, 0xe6);
 
 const SKIRT: f32 = 17.0;
 const GRIP: f32 = 10.0;
@@ -36,8 +37,8 @@ pub(crate) fn frame(w: f32, h: f32) -> Frame {
         wheels: [131.0, 105.0].map(|x| Rect::from_center_size(pos2(x, 526.0), vec2(16.0, 58.0))).to_vec(),
         bender: None,
         pads: Vec::new(),
-        display: Rect::from_min_size(pos2(752.0, 320.0), vec2(290.0, 28.0)),
-        effects: Rect::from_min_size(pos2(1212.0, 322.0), vec2(86.0, 24.0)),
+        display: Rect::from_min_size(pos2(752.0, 298.0), vec2(290.0, 28.0)),
+        effects: Rect::from_min_size(pos2(1212.0, 300.0), vec2(86.0, 24.0)),
         list: Rect::from_min_max(pos2(END + 10.0, 8.0), pos2(w - END - 10.0, 264.0)),
     }
 }
@@ -48,6 +49,7 @@ pub fn reach(k: Kind) -> Vec2 {
         Kind::Button => vec2(25.0, 30.0),
         Kind::Choice(names) if names.len() == 3 => vec2(30.0, 3.0 * DOWN),
         Kind::Choice(_) => vec2(62.0, 30.0),
+        Kind::Value => vec2(48.0, 18.0),
         _ => vec2(44.0, 44.0),
     }
 }
@@ -121,6 +123,38 @@ pub(super) fn caption(p: &Pen, at: Pos2, t: &str, size: f32) {
     p.fill(Rect::from_center_size(at, vec2(wide + 5.0, size + 3.4)), 0.0, PLASTIC);
     p.print(at, t, size, p.ink());
 }
+const NAMES: [&str; 2] = ["LOWER", "UPPER"];
+/// A section's title, with the half it is for on a plate behind it, or below it if there is no `room`.
+fn title(p: &Pen, at: Pos2, t: &str, half: usize, room: f32) {
+    let (wide, tag) = (p.print_width(t, TITLE), p.print_width(NAMES[half], SMALL) + 7.0);
+    let below = wide + 5.0 + tag > room - 12.0;
+    let all = if below { wide } else { wide + 5.0 + tag };
+    p.fill(Rect::from_center_size(at, vec2(all + 5.0, TITLE + 3.4)), 0.0, PLASTIC);
+    p.print(at + vec2(0.5 * (wide - all), 0.0), t, TITLE, HALVES[half]);
+    let plate = Rect::from_center_size(at + if below { vec2(0.0, 13.0) } else { vec2(0.5 * (all - tag), 0.0) }, vec2(tag, SMALL + 4.4));
+    p.fill(plate, 1.5, HALVES[half]);
+    p.print(plate.center(), NAMES[half], SMALL, Color32::BLACK);
+}
+
+/// Bars over the keys that each half plays, the one that the panel shows brighter.
+fn bars(p: &Pen, l: &Layout, mode: usize, split: f32, edit: usize) {
+    let across = l.keys.iter().fold(Rect::NOTHING, |r, k| r.union(k.1));
+    let at = l.keys.iter().find(|k| k.0 as f32 == split).map_or(across.max.x, |k| k.1.min.x);
+    let (top, foot) = (406.0, 428.0);
+    for half in 0..2 {
+        let r = match (mode, half) {
+            (1, 0) => Rect::from_min_max(pos2(across.min.x, top + 4.0), pos2(at - 1.5, foot - 4.0)),
+            (1, _) => Rect::from_min_max(pos2(at + 1.5, top + 4.0), pos2(across.max.x, foot - 4.0)),
+            (_, 0) => Rect::from_min_max(pos2(across.min.x, 0.5 * (top + foot) + 0.75), pos2(across.max.x, foot)),
+            _ => Rect::from_min_max(pos2(across.min.x, top), pos2(across.max.x, 0.5 * (top + foot) - 0.75)),
+        };
+        if r.width() < 1.0 { continue }
+        let on = half == edit;
+        p.fill(r, 1.5, if on { HALVES[half] } else { mix(HALVES[half], Color32::BLACK, 0.62) });
+        if r.width() > 40.0 { p.print(r.center(), NAMES[half], 7.0, if on { Color32::BLACK } else { INK }); }
+    }
+    if mode == 1 { p.line(pos2(at, top), pos2(at, KEYS + 4.0), 2.0, INK) }
+}
 
 /// Lines across a plate, cut by gaps: x, and from where to where.
 fn stripes(p: &Pen, r: Rect, gaps: &[[f32; 3]]) {
@@ -174,6 +208,13 @@ fn controls(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
                     name(b, t);
                 }
             }
+            Kind::Value => {
+                caption(p, m - vec2(0.0, 19.0), c.label, SMALL);
+                p.fill(c.rect.expand(1.0), 2.5, Color32::from_gray(if hot { 0x60 } else { 0x3c }));
+                p.fill(c.rect, 2.0, Color32::from_gray(0x06));
+                p.print(m, &q.text(at), 8.5, AMBER);
+                if let Some(g) = ghost { p.fill(Rect::from_center_size(pos2(c.rect.min.x + c.rect.width() * g, c.rect.max.y - 1.5), vec2(2.0, 5.0)), 0.0, AMBER) }
+            }
             k => {
                 knob(p, m, at, ghost, hot);
                 caption(p, m + vec2(0.0, if beside_keys { 24.0 } else { -28.0 }), c.label, SMALL);
@@ -205,7 +246,8 @@ fn key(p: &Pen, r: Rect, black: bool, down: bool) {
     p.grad(Rect::from_min_max(r.min, r.max - vec2(0.7, if down { 1.0 } else { 6.0 })), &[(0.0, cream(a - 60)), (0.05, cream(a)), (1.0, cream(b))]);
 }
 
-pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str) {
+#[allow(clippy::too_many_arguments)]
+pub(super) fn panel(p: &Pen, halves: &Halves, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str) {
     let (w, h) = (l.size.x, l.size.y);
     let g = Color32::from_gray;
     let across = |y0: f32, y1: f32| Rect::from_min_max(pos2(END, y0), pos2(w - END, y1));
@@ -218,9 +260,19 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     p.grad(across(PLATE.min, PLATE.min + 3.0), &[(0.0, shade(160)), (1.0, shade(0))]);
     paint(p, across(PLATE.max, KEYS - 6.0), &[(0.0, g(0x1a)), (0.72, g(0x22)), (0.76, g(0x50)), (0.82, g(0x16)), (1.0, g(0x06))]);
 
-    for (r, title, _) in &l.sections {
-        if !title.is_empty() { caption(p, pos2(r.center().x, r.min.y + 14.0), title, TITLE) }
+    let step = |i: usize| (ps[i].value() * ps[i].steps().unwrap_or(1) as f32).round() as usize;
+    let (mode, edit) = (step(halves.mode), step(halves.edit));
+    // one patch, the lower one, is what it looks like when nobody has touched any of this
+    let two = mode > 0 || edit > 0;
+    for (r, name, accent) in &l.sections {
+        let at = pos2(r.center().x, r.min.y + 14.0);
+        match HALVES.iter().position(|c| c == accent).filter(|_| two) {
+            _ if name.is_empty() => {}
+            Some(half) => title(p, at, name, half, r.width()),
+            None => caption(p, at, name, TITLE),
+        }
     }
+    if mode > 0 { bars(p, l, mode, ps[halves.split].plain(), edit) }
 
     // the block with the levers, and the keys
     p.fill(across(KEYS - 6.0, h), 0.0, g(0x05));

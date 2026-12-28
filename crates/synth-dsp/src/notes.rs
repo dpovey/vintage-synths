@@ -260,6 +260,34 @@ impl Assigner {
         let to = if self.pedal { Use::Held } else { Use::Free };
         self.let_go(to, |s| s.0 == Use::Down && s.1 == note)
     }
+    /// The key goes to another keyboard half: its voices let go even if the pedal is down.
+    pub fn cut(&mut self, note: u8) -> Changes {
+        self.down &= !(1 << (note & 127));
+        self.held &= !(1 << (note & 127));
+        if self.how == Assign::Lowest { return self.lower() }
+        self.let_go(Use::Free, |s| s.0 != Use::Free && s.1 == note)
+    }
+    /// A key that already sounds comes from another half, `down` or only held by the pedal. Unlike a new key it takes nothing from
+    /// what the pedal holds here.
+    pub fn take(&mut self, note: u8, down: bool) -> Changes {
+        let bit = 1 << (note & 127);
+        if self.how == Assign::Lowest {
+            self.held |= bit;
+            if down { self.down |= bit }
+            let low = self.held.trailing_zeros() as u8;
+            return if self.slot[0].0 == Use::Free || self.slot[0].1 != low { self.all(low, true) } else { Changes::default() };
+        }
+        // `on` takes the voices in turn, also one that the pedal holds
+        let next = |s: &Self, used| (0..s.n).map(|i| (s.turn + i) % s.n).find(|i| s.slot[*i].0 == used);
+        if let Some(voice) = next(self, Use::Free).or_else(|| next(self, Use::Held)) { self.turn = voice }
+        let c = self.on(note);
+        if !down { self.off(note); }
+        c
+    }
+    /// The keys that count for `Assign::Lowest`: those that are down, and what the pedal holds besides.
+    pub fn held(&self) -> u128 {
+        self.held
+    }
     pub fn pedal(&mut self, on: bool) -> Changes {
         self.pedal = on;
         if on { return Changes::default() }
@@ -440,6 +468,27 @@ mod tests {
         let mut a = Assigner::new(4, Assign::First);
         a.on(60);
         assert_eq!(bits(a.switch(Assign::Lowest)), [0, 0, 1]);
+        for (how, all) in [(Assign::Rotate, 1), (Assign::Lowest, 15)] {
+            let mut a = Assigner::new(4, how);
+            a.on(60);
+            a.pedal(true);
+            a.off(60);
+            assert_eq!((bits(a.cut(60)), bits(a.pedal(false))), ([0, 0, all], [0; 3]), "what the pedal holds can be taken away");
+        }
+        let mut a = Assigner::new(4, Assign::Lowest);
+        a.on(60);
+        a.pedal(true);
+        a.off(60);
+        assert_eq!((bits(a.take(64, true)), bits(a.take(55, false))), ([0; 3], [15, 0, 0]), "and a key that joins them takes nothing away");
+        a.off(64);
+        assert_eq!(bits(a.pedal(false)), [0, 0, 15]);
+        // in turn it would be the first voice's again
+        let mut a = Assigner::new(4, Assign::Rotate);
+        for n in [62, 70, 71, 72] { a.on(n); }
+        [70, 71, 72].map(|n| a.off(n));
+        a.pedal(true);
+        a.off(62);
+        assert_eq!(bits(a.take(55, true)), [2, 0, 0], "a free voice goes before one that the pedal holds");
     }
 
     #[test]

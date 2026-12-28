@@ -241,7 +241,24 @@ expect 'Osc 2 = 0.0000' open click 862 226 get 'Osc 2'
 expect 'Osc 1 Wave = 1.0000' open click 569 226 click 569 226 get 'Osc 1 Wave'
 expect 'LFO Wave = 2.0000' open click 315 328 get 'LFO Wave'
 expect 'Transpose = 2.0000' open click 187 576 get Transpose
-expect 'Vibrato Wave = 0.0000' open click 131 474 click 131 474 get 'Vibrato Wave'
+expect 'Vibrato Wave = 0.0000' open click 71 526 click 71 526 get 'Vibrato Wave'
+# two patches: the panel's knobs are those of the half it shows; the lit button of SPLIT and DOUBLE goes out, that of LOWER and UPPER stays
+expect 'Upper Filter Frequency = 0.7*' open click 531 315 click 663 315 drag 806 172 -20 get 'Upper Filter Frequency'
+expect 'Filter Frequency = 0.6000' open click 531 315 click 663 315 drag 806 172 -20 get 'Filter Frequency'
+expect 'Keyboard = 2.0000' open click 531 315 click 565 315 get Keyboard
+expect 'Keyboard = 0.0000' open click 565 315 click 565 315 get Keyboard
+expect 'Panel Half = 1.0000' open click 663 315 click 663 315 get 'Panel Half'
+expect 'Split Point = 31.0000' open drag 531 368 -20 get 'Split Point'
+expect 'Levers Lower = 0.0000' open click 104 464 get 'Levers Lower'
+host ctl '{"cmd":"set","values":{"keyboard":"Split","split":"F#3","u_cutoff":"1 kHz"}}' ctl '{"cmd":"get"}' > target/check/both.txt
+for want in '"id":"split","max":96.0,"min":36.0,"name":"Split Point","text":"F#3"' '"name":"Upper Filter Frequency","text":"1.00 kHz"' '"name":"Filter Frequency","text":"523 Hz"'; do grep -qF "$want" target/check/both.txt && echo "ok   $want" || { echo "FAIL wanted $want"; exit 1; }; done
+for mode in 0 1 2; do host set Keyboard=$mode set "Split Point=17" $all8 run 1; host set Keyboard=$mode set "Split Point=17" set "4 Pole=1" set Noise=1 set 'Upper 4 Pole=1' set 'Upper Noise=1' $all8 run 1; done
+host set Keyboard=1 set 'Panel Half=1' set 'Upper Filter Frequency=.3' run .1 state
+# a project from the version with one patch, over a synth that plays two
+old=(load plugins/octa80/before-halves.aupreset)
+expect 'Keyboard = 0.0000' set Keyboard=2 set 'Panel Half=1' run .1 $old run .1 get Keyboard
+expect 'Panel Half = 0.0000' set Keyboard=2 set 'Panel Half=1' run .1 $old run .1 get 'Panel Half'
+expect 'Filter Frequency = 0.5100' $old run .1 get 'Filter Frequency'
 # the bender: a whole step with NARROW, an octave without
 bent '220-220 24[67]-24[67] 220-220 ' set Variation=0 set 'Osc 2=0' run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
 bent '220-220 4[34]?-4[34]? ' set Variation=0 set 'Osc 2=0' set 'Bend Narrow=0' run .3 run .5 midi E0 7F 7F run .3 run .5
@@ -256,6 +273,7 @@ expect 'Filter Frequency = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 
 expect 'Filter Attack = 0.5*' open midi BF 05 00 run .1 midi BF 05 40 run .1 click 700 40 click 700 40 get 'Filter Attack'
 # a patch, as in the README's picture
 host open ctl '{"cmd":"patch","name":"cold front"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/octa80.png
+host open ctl '{"cmd":"patch","name":"two weathers"}' click 663 315 midi 90 30 64 run .1 shot target/check/octa80-double.png
 }
 twin77() {
 use Twin-77 Tw77
@@ -563,7 +581,7 @@ use Mono-70 Mo70; expect 'FX Reverb = 1.0000' open click 876 20 click 1164 207 g
 use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 972 159 get 'FX Reverb'
 use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 1188 171 get 'FX Reverb'
 use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1200 159 get 'FX Reverb'
-use Octa-80 Oc80; expect 'FX Reverb = 1.0000' open click 1255 334 click 1196 157 get 'FX Reverb'
+use Octa-80 Oc80; expect 'FX Reverb = 1.0000' open click 1255 312 click 1196 157 get 'FX Reverb'
 use Mono-78 Mo78; expect 'FX Reverb = 1.0000' open click 1247 413 click 1215 187 get 'FX Reverb'
 use Table-82 Ta82; expect 'FX Reverb = 1.0000' open click 1380 24 click 1298 201 get 'FX Reverb'
 use Twin-77 Tw77; expect 'FX Reverb = 1.0000' open click 1349 23 click 1296 197 get 'FX Reverb'

@@ -87,7 +87,7 @@ fn enamel(k: Skin) -> (Color32, Color32, Color32) {
         Skin::Duo78 => of(DIAGRAM),
         Skin::Quad78 => of(CONSOLE),
         Skin::Twin77 => of(TOURING),
-        Skin::Octa80 => (pinstripe::PLASTIC, pinstripe::PLASTIC, PINSTRIPE.ink),
+        Skin::Octa80 => (pinstripe::PLASTIC, pinstripe::PLASTIC, pinstripe::INK),
         Skin::Bass81 => SILVER.into(),
         Skin::Digi83 => (Color32::from_rgb(0x2f, 0x29, 0x26), Color32::from_rgb(0x23, 0x1f, 0x1d), Color32::from_rgb(0xe0, 0xda, 0xcf)),
         Skin::String74 => (Color32::from_rgb(0x20, 0x20, 0x22), Color32::from_rgb(0x15, 0x15, 0x17), CABINET.ink),

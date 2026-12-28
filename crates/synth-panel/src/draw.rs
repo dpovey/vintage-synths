@@ -68,7 +68,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Touring => touring::travel(r),
         Look::Cabinet => cabinet::TRAVEL,
         // these have no faders
-        Look::Pinstripe | Look::Plated(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase => 180.0,
+        Look::Pinstripe(_) | Look::Plated(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -84,7 +84,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Fascia => fascia::reach(k),
         Look::Touring => touring::reach(k),
         Look::Cabinet => cabinet::reach(k),
-        Look::Pinstripe => pinstripe::reach(k),
+        Look::Pinstripe(_) => pinstripe::reach(k),
         Look::Plated(_) => plated::reach(k),
         Look::Patchbay => patchbay::reach(k),
         Look::Suitcase => suitcase::reach(k),
@@ -117,7 +117,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Console, _) => console::pointed(c, at, dragging),
         (Look::Rack, _) => if dragging { None } else { rack::pointed(c, now, q.steps(), at) },
         (Look::Cabinet, _) => cabinet::pointed(c, at),
-        (Look::Pinstripe, _) => pinstripe::pointed(c, now, q.steps(), at),
+        (Look::Pinstripe(_), _) => pinstripe::pointed(c, now, q.steps(), at),
         (Look::Fascia, _) => fascia::pointed(c, now, at, dragging),
         (Look::Touring, _) => touring::pointed(c, at),
         (Look::Plated(_), _) => plated::pointed(c, now, q.steps(), at, dragging),
@@ -440,7 +440,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Rack => rack::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Touring => touring::panel(&p, def, l, ps, sh, v, preset),
         Look::Cabinet => cabinet::panel(&p, def, l, ps, sh, v, preset),
-        Look::Pinstripe => pinstripe::panel(&p, def, l, ps, sh, v, preset),
+        Look::Pinstripe(h) => pinstripe::panel(&p, h, def, l, ps, sh, v, preset),
         Look::Fascia => fascia::panel(&p, def, l, ps, sh, v, preset),
         Look::Plated(w) => plated::panel(&p, w, def, l, ps, sh, v, preset),
         Look::Patchbay => patchbay::panel(&p, def, l, ps, sh, v, preset, cables),

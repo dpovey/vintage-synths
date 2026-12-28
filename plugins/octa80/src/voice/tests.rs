@@ -17,15 +17,31 @@ fn plain() -> Patch {
         lever_shape: LeverShape::Sine, lever_depth: 0.0, lever_osc: [true; 2], bend_osc_2: false, narrow: false, transpose: 0.0,
     }
 }
-fn render(s: &mut Poly, p: &Patch, secs: f32) -> [Vec<f32>; 2] {
+/// One patch on all eight voices, or two as they are.
+impl From<&Patch> for Both {
+    fn from(p: &Patch) -> Self {
+        Both { halves: [*p; 2], play: Play::One(LOWER), balance: 0.0, shift: [0.0; 2], levers: [true; 2] }
+    }
+}
+impl From<&Both> for Both {
+    fn from(p: &Both) -> Self { *p }
+}
+fn both(p: impl Into<Both>) -> Both {
+    p.into()
+}
+fn render(s: &mut Poly, p: impl Into<Both>, secs: f32) -> [Vec<f32>; 2] {
+    let p = &p.into();
     let n = (s.sr * secs) as usize;
     let (mut l, mut r) = (vec![0.0; n], vec![0.0; n]);
     l.chunks_mut(32).zip(r.chunks_mut(32)).for_each(|(l, r)| s.render(p, l, r));
     [l, r]
 }
-fn play(p: &Patch, note: u8, secs: f32) -> Vec<f32> {
+fn play<P>(p: &P, note: u8, secs: f32) -> Vec<f32>
+where
+    for<'a> &'a P: Into<Both>,
+{
     let mut s = Poly::new(SR);
-    s.note_on(note, 1.0, p);
+    s.note_on(note, 1.0, &both(p));
     let [l, _] = render(&mut s, p, secs);
     l
 }
@@ -61,9 +77,12 @@ fn keys(s: &Poly) -> Vec<u8> {
     k.sort();
     k
 }
-fn playing(p: &Patch, notes: &[u8]) -> Poly {
+fn playing<P>(p: &P, notes: &[u8]) -> Poly
+where
+    for<'a> &'a P: Into<Both>,
+{
     let mut s = Poly::new(SR);
-    notes.iter().for_each(|n| s.note_on(*n, 1.0, p));
+    notes.iter().for_each(|n| s.note_on(*n, 1.0, &both(p)));
     s
 }
 /// Rising zero crossings a second, over the middle of a held note: its pitch, if the wave is simple.
@@ -92,10 +111,10 @@ fn auto_tunes_the_voices_and_without_it_they_drift_apart() {
         let mut s = Poly::new(SR);
         let mut off = Vec::new();
         for _ in 0..VOICES {
-            s.note_on(69, 1.0, &p);
+            s.note_on(69, 1.0, &both(&p));
             let [x, _] = render(&mut s, &p, 0.8);
             off.push(cents(peak_hz(&x[9600..], 440.0, 40), 440.0));
-            s.note_off(69, &p);
+            s.note_off(69, &both(&p));
             render(&mut s, &p, 0.3);
         }
         off.iter().fold(0.0f64, |a, c| a.max(c.abs()))
@@ -127,6 +146,11 @@ fn aliases_stay_far_below_the_note() {
             let a = worst_alias(&play(&p, note, 0.6)[4800..24000], note_hz(note as f32) as f64);
             println!("{wave:?} {note}: {a:.1} dB");
             assert!(a < -58.0, "{wave:?} {note}: {a}");
+            for mode in [SPLIT, Play::Double] {
+                let b = worst_alias(&play(&Both { halves: [p; 2], play: mode, ..both(&p) }, note, 0.6)[4800..24000], note_hz(note as f32) as f64);
+                println!("{wave:?} {note} {mode:?}: {b:.1} dB");
+                assert!(b < -58.0, "{wave:?} {note} {mode:?}: {b}");
+            }
         }
     }
 }
@@ -268,8 +292,8 @@ fn portamento_is_polyphonic_and_can_go_in_steps() {
         // in step, so that the voices sound as one
         s.voices.iter_mut().for_each(|v| v.osc = [Vco::at_phase(0.0), Vco::at_phase(0.0)]);
         render(&mut s, p, 0.3);
-        s.note_off(57, p);
-        s.note_on(69, 1.0, p);
+        s.note_off(57, &both(p));
+        s.note_on(69, 1.0, &both(p));
         render(&mut s, p, 0.45);
         let notes: Vec<f64> = s.voices.iter().map(|v| v.note).collect();
         (notes, crossings(&render(&mut s, p, 0.05)[0]))
@@ -289,7 +313,7 @@ fn voices_take_turns_and_stand_apart() {
     let p = plain();
     let mut s = playing(&p, &[60, 60, 64]);
     assert_eq!(keys(&s), [60, 60, 64]);
-    s.note_off(60, &p);
+    s.note_off(60, &both(&p));
     assert_eq!(keys(&s), [64]);
     let mut s = playing(&p, &[48, 50, 52, 53, 55, 57, 59, 60, 62]);
     assert_eq!(keys(&s), [50, 52, 53, 55, 57, 59, 60, 62]);
@@ -307,7 +331,7 @@ fn unison_puts_every_voice_on_the_lowest_key() {
     let p = Patch { unison: true, ..plain() };
     let mut s = playing(&p, &[64, 60, 67]);
     assert_eq!(keys(&s), [60; 8]);
-    s.note_off(60, &p);
+    s.note_off(60, &both(&p));
     assert_eq!(keys(&s), [64; 8]);
     // the button changes the keys that are down, without a new note
     render(&mut s, &plain(), 0.1);
@@ -320,8 +344,8 @@ fn hold_and_chord() {
     let held = Patch { hold: true, ..p };
     let chord = Patch { chord: true, ..p };
     let mut s = playing(&held, &[60, 64]);
-    s.note_off(60, &held);
-    s.note_off(64, &held);
+    s.note_off(60, &both(&held));
+    s.note_off(64, &both(&held));
     assert_eq!(keys(&s), [60, 64]);
     render(&mut s, &p, 0.1);
     assert!(keys(&s).is_empty());
@@ -329,22 +353,22 @@ fn hold_and_chord() {
     let mut s = playing(&p, &[60, 64, 67, 71]);
     render(&mut s, &chord, 0.1);
     assert_eq!(keys(&s), [60, 64, 67, 71]);
-    [60, 64, 67, 71].iter().for_each(|n| s.note_off(*n, &chord));
+    [60, 64, 67, 71].iter().for_each(|n| s.note_off(*n, &both(&chord)));
     assert!(keys(&s).is_empty());
-    s.note_on(50, 1.0, &chord);
+    s.note_on(50, 1.0, &both(&chord));
     assert_eq!(keys(&s), [50, 54, 57, 61]);
-    s.note_on(48, 1.0, &chord);
+    s.note_on(48, 1.0, &both(&chord));
     assert_eq!(keys(&s), [48, 52, 55, 59]);
-    s.note_off(48, &chord);
+    s.note_off(48, &both(&chord));
     assert_eq!(keys(&s), [50, 54, 57, 61]);
-    s.pedal(true, &chord);
-    s.note_off(50, &chord);
+    s.pedal(true, &both(&chord));
+    s.note_off(50, &both(&chord));
     assert_eq!(keys(&s), [50, 54, 57, 61]);
-    s.pedal(false, &chord);
+    s.pedal(false, &both(&chord));
     assert!(keys(&s).is_empty());
     // HOLD keeps a chord for the CHORD button too, and for UNISON and back, until it goes out
     let mut s = playing(&held, &[60, 64, 67]);
-    [60, 64, 67].iter().for_each(|n| s.note_off(*n, &held));
+    [60, 64, 67].iter().for_each(|n| s.note_off(*n, &both(&held)));
     for (p, want) in [
         (Patch { chord: true, ..held }, &[60, 64, 67][..]), (held, &[60, 64, 67]), (Patch { unison: true, ..held }, &[60]), (held, &[60, 64, 67]), (p, &[]),
     ] {
@@ -354,14 +378,14 @@ fn hold_and_chord() {
         assert_eq!(now, want);
     }
     // out again it plays what is pressed; a patch that comes with the button in, before anything was played, too
-    s.note_on(50, 1.0, &p);
+    s.note_on(50, 1.0, &both(&p));
     assert_eq!(keys(&s), [50]);
     assert_eq!(keys(&playing(&chord, &[50])), [50]);
     // near the top the notes that don't exist are left out
     let mut s = playing(&p, &[0, 100]);
     render(&mut s, &chord, 0.1);
     s.all_off();
-    s.note_on(60, 1.0, &chord);
+    s.note_on(60, 1.0, &both(&chord));
     assert_eq!(keys(&s), [60]);
 }
 
@@ -382,7 +406,7 @@ fn moving_spread_does_not_step() {
 fn velocity_only_does_what_its_buttons_say() {
     let soft = |p: &Patch| {
         let mut s = Poly::new(SR);
-        s.note_on(48, 0.3, p);
+        s.note_on(48, 0.3, &both(p));
         rms(&render(&mut s, p, 0.5)[0][4800..]) / rms(&play(p, 48, 0.5)[4800..])
     };
     assert!((soft(&plain()) - 1.0).abs() < 1e-3);
@@ -403,5 +427,286 @@ fn eight_loud_voices_stay_finite_whatever_is_set() {
         let x = render(&mut s, &p, 0.5);
         let top = x.iter().flatten().fold(0f32, |a, v| a.max(v.abs()));
         assert!(top.is_finite() && top < 30.0, "{top}");
+    }
+}
+
+const SPLIT: Play = Play::Split(60);
+/// Oscillator 1's saw below, oscillator 2's above.
+fn two(play: Play) -> Both {
+    Both { halves: [plain(), Patch { osc_1: false, osc_2: 1.0, ..plain() }], play, ..both(&plain()) }
+}
+/// The keys a half's voices are down on.
+fn of(s: &Poly, half: usize) -> Vec<u8> {
+    let mut k: Vec<u8> = s.voices.iter().filter(|v| v.gate && v.half == half).map(|v| v.key).collect();
+    k.sort();
+    k
+}
+fn halves(s: &Poly) -> [Vec<u8>; 2] {
+    [of(s, 0), of(s, 1)]
+}
+
+#[test]
+fn a_split_gives_each_half_four_voices_of_its_own() {
+    let p = two(SPLIT);
+    let mut s = playing(&p, &[40, 45, 59, 60, 64]);
+    assert_eq!(halves(&s), [vec![40, 45, 59], vec![60, 64]]);
+    // the first four voices are the lower half's
+    assert!(s.voices.iter().enumerate().all(|(i, v)| !v.gate || v.half == i / 4));
+    // a fifth key takes the oldest note of its own half and none of the other's
+    [47, 50].iter().for_each(|n| s.note_on(*n, 1.0, &p));
+    assert_eq!(halves(&s), [vec![45, 47, 50, 59], vec![60, 64]]);
+    [67, 71, 72, 74].iter().for_each(|n| s.note_on(*n, 1.0, &p));
+    assert_eq!(halves(&s), [vec![45, 47, 50, 59], vec![67, 71, 72, 74]]);
+    s.note_off(59, &p);
+    s.note_off(72, &p);
+    assert_eq!(halves(&s), [vec![45, 47, 50], vec![67, 71, 74]]);
+}
+
+#[test]
+fn double_plays_both_patches_on_four_keys() {
+    let p = two(Play::Double);
+    let mut s = playing(&p, &[40, 60, 64, 67]);
+    assert_eq!(halves(&s), [vec![40, 60, 64, 67], vec![40, 60, 64, 67]]);
+    s.note_on(72, 1.0, &p);
+    assert_eq!(halves(&s), [vec![60, 64, 67, 72], vec![60, 64, 67, 72]]);
+    s.note_off(60, &p);
+    assert_eq!(halves(&s), [vec![64, 67, 72], vec![64, 67, 72]]);
+}
+
+#[test]
+fn each_half_has_its_patch_its_side_and_its_transposition() {
+    let hear = |p: &Both, note| render(&mut playing(p, &[note]), p, 1.2).map(|x| x[9600..].to_vec());
+    let mut p = two(SPLIT);
+    p.halves.iter_mut().for_each(|h| h.spread = 1.0);
+    p.shift = [12.0, -12.0];
+    // what is right of the split is on the right, and the other way round
+    let [l, r] = hear(&p, 57);
+    assert!(rms(&r) < 1e-6 && cents(peak_hz(&l, 440.0, 40), 440.0).abs() < 1.6);
+    let [l, r] = hear(&p, 69);
+    assert!(rms(&l) < 1e-6 && cents(peak_hz(&r, 220.0, 40), 220.0).abs() < 1.6);
+    p.play = Play::Double;
+    let [l, r] = hear(&p, 69);
+    assert!(cents(peak_hz(&l, 880.0, 40), 880.0).abs() < 1.6 && cents(peak_hz(&r, 220.0, 40), 220.0).abs() < 1.6);
+    // alone, a patch is neither moved nor on one side for good, whatever is set for two
+    p.play = Play::One(1);
+    let [l, _] = hear(&p, 69);
+    assert!(cents(peak_hz(&l, 440.0, 40), 440.0).abs() < 1.6);
+}
+
+#[test]
+fn balance_turns_one_half_up_and_the_other_down() {
+    let at = |balance: f32, note| rms(&play(&Both { balance, ..two(SPLIT) }, note, 0.6)[9600..]) as f64;
+    for (b, note, want) in [(1.0, 48, -8.4), (1.0, 72, 4.2), (-1.0, 48, 4.2), (-1.0, 72, -8.4)] {
+        let got = db(at(b, note) / at(0.0, note));
+        assert!((got - want).abs() < 0.3, "{b} {note}: {got}");
+    }
+    let alone = |balance| play(&Both { balance, ..two(Play::One(0)) }, 48, 0.3);
+    assert_eq!(alone(1.0), alone(0.0));
+}
+
+#[test]
+fn a_held_note_goes_over_when_the_split_point_passes_it() {
+    let mut p = two(SPLIT);
+    p.halves.iter_mut().for_each(|h| h.vca = env(0.005, 0.01, 0.3, 0.05));
+    let at = |split| Both { play: Play::Split(split), ..p };
+    let mut s = playing(&p, &[48, 55, 62, 70]);
+    render(&mut s, &p, 0.1);
+    render(&mut s, &at(65), 0.005);
+    assert_eq!(halves(&s), [vec![48, 55, 62], vec![70]]);
+    // it starts again there; the others go on
+    for v in s.voices.iter().filter(|v| v.gate) { assert_eq!(v.vca.stage().0 > 0.5, v.key == 62, "{}", v.key) }
+    s.note_off(62, &at(65));
+    assert_eq!(halves(&s), [vec![48, 55], vec![70]]);
+    // what the pedal holds goes over too, and is let go with it
+    s.pedal(true, &at(65));
+    s.note_off(55, &at(65));
+    render(&mut s, &at(50), 0.05);
+    assert_eq!(halves(&s), [vec![48], vec![55, 70]]);
+    s.pedal(false, &at(50));
+    assert_eq!(halves(&s), [vec![48], vec![70]]);
+    s.note_off(48, &at(50));
+    s.note_off(70, &at(50));
+    assert!(keys(&s).is_empty());
+}
+
+#[test]
+fn held_notes_play_on_when_the_mode_changes_and_none_is_left_behind() {
+    let p = two(Play::One(0));
+    let mode = |play| Both { play, ..p };
+    let mut s = playing(&p, &[48, 52, 55, 60, 64, 67]);
+    for (play, want) in [
+        (SPLIT, [vec![48, 52, 55], vec![60, 64, 67]]),
+        // six keys and four voices for each: the highest are the last to come
+        (Play::Double, [vec![55, 60, 64, 67], vec![55, 60, 64, 67]]), (Play::One(1), [vec![], vec![48, 52, 55, 60, 64, 67]]),
+        (SPLIT, [vec![48, 52, 55], vec![60, 64, 67]]), (Play::One(0), [vec![48, 52, 55, 60, 64, 67], vec![]]),
+    ] {
+        render(&mut s, &mode(play), 0.05);
+        assert_eq!(halves(&s), want, "{play:?}");
+    }
+    render(&mut s, &mode(SPLIT), 0.05);
+    [48, 52, 55, 60, 64, 67].iter().for_each(|n| s.note_off(*n, &mode(SPLIT)));
+    render(&mut s, &mode(SPLIT), 0.5);
+    assert!(s.silent());
+}
+
+#[test]
+fn a_tail_keeps_its_patch_when_the_mode_changes() {
+    let mut p = two(SPLIT);
+    p.halves[1].vca.release_s = 1.0;
+    let mut s = playing(&p, &[69]);
+    render(&mut s, &p, 0.2);
+    s.note_off(69, &p);
+    let after = Both { play: Play::One(0), ..p };
+    let x = render(&mut s, &after, 0.3);
+    assert!(level(&x[0][2400..], 440.0) > 0.01 && s.voices.iter().any(|v| v.half == 1 && v.vca.active()));
+}
+
+#[test]
+fn unison_and_portamento_are_each_halfs_own() {
+    let mut p = two(SPLIT);
+    p.halves[0].unison = true;
+    let mut s = playing(&p, &[50, 45, 64, 67]);
+    assert_eq!(halves(&s), [vec![45; 4], vec![64, 67]]);
+    p.halves[0].unison = false;
+    p.halves[1].unison = true;
+    render(&mut s, &p, 0.05);
+    assert_eq!(halves(&s), [vec![45, 50], vec![64; 4]]);
+}
+
+#[test]
+fn chord_and_hold_over_two_halves() {
+    let p = two(SPLIT);
+    let with = |play, chord, hold| {
+        let mut q = Both { play, ..p };
+        q.halves.iter_mut().for_each(|h| (h.chord, h.hold) = (chord, hold));
+        q
+    };
+    // each note stays in the half it came from, and the lowest key moves them all
+    let chord = with(SPLIT, true, false);
+    let mut s = playing(&p, &[48, 55, 64, 67]);
+    render(&mut s, &chord, 0.05);
+    [48, 55, 64, 67].iter().for_each(|n| s.note_off(*n, &chord));
+    assert!(keys(&s).is_empty());
+    s.note_on(50, 1.0, &chord);
+    assert_eq!(halves(&s), [vec![50, 57], vec![66, 69]]);
+    s.note_on(72, 1.0, &chord);
+    assert_eq!(halves(&s), [vec![50, 57], vec![66, 69]]);
+    s.note_off(50, &chord);
+    assert_eq!(halves(&s), [vec![72, 79], vec![88, 91]]);
+    // in double both play all of it
+    render(&mut s, &with(Play::Double, true, false), 0.05);
+    assert_eq!(halves(&s), [vec![72, 79, 88, 91], vec![72, 79, 88, 91]]);
+    s.note_off(72, &with(Play::Double, true, false));
+    assert!(keys(&s).is_empty());
+    // HOLD sustains both halves; the pedal does too
+    let hold = with(SPLIT, false, true);
+    let mut s = playing(&hold, &[48, 64]);
+    [48, 64].iter().for_each(|n| s.note_off(*n, &hold));
+    assert_eq!(halves(&s), [vec![48], vec![64]]);
+    render(&mut s, &p, 0.05);
+    assert!(keys(&s).is_empty());
+}
+
+#[test]
+fn the_levers_act_on_the_halves_that_are_lit() {
+    let f = |levers, play, note| {
+        let p = Both { levers, ..two(play) };
+        let mut s = playing(&p, &[note]);
+        s.bend(1.0);
+        cents(crossings(&render(&mut s, &p, 0.6)[0][9600..]), note_hz(note as f32) as f64).abs()
+    };
+    assert!(f([true, false], SPLIT, 48) > 1190.0 && f([true, false], SPLIT, 72) < 3.0);
+    assert!(f([false, true], SPLIT, 48) < 3.0 && f([false, true], SPLIT, 72) > 1190.0);
+    assert!(f([false, false], Play::One(0), 48) > 1190.0, "one patch always bends");
+}
+
+#[test]
+fn each_half_has_an_lfo_of_its_own() {
+    let mut p = two(SPLIT);
+    p.halves.iter_mut().zip([0.3, 0.8]).for_each(|(h, rate)| (h.lfo_rate, h.fm_depth, h.fm_osc) = (rate, 0.3, [true; 2]));
+    let turns = |note| {
+        let x = play(&p, note, 3.0);
+        let f: Vec<f64> = x[4800..].chunks(960).map(|c| if c.len() == 960 { crossings(c) } else { 0.0 }).filter(|f| *f > 0.0).collect();
+        let mid = note_hz(note as f32) as f64;
+        f.windows(2).filter(|w| (w[0] < mid) != (w[1] < mid)).count()
+    };
+    let (slow, fast) = (turns(57), turns(81));
+    assert!(fast > 2 * slow.max(1), "{slow} {fast}");
+}
+
+#[test]
+fn a_tail_keeps_its_pitch_and_level_when_the_mode_changes() {
+    let mut p = two(SPLIT);
+    (p.shift, p.balance, p.levers) = ([-12.0, 0.0], -1.0, [false, true]);
+    p.halves[0].vca.release_s = 4.0;
+    let tail = |after: Play| {
+        let mut s = playing(&p, &[69]);
+        s.all_off();
+        render(&mut s, &p, 1.0);
+        s.note_on(57, 1.0, &p);
+        s.bend(1.0);
+        render(&mut s, &p, 0.2);
+        s.note_off(57, &p);
+        render(&mut s, &Both { play: after, ..p }, 0.3)[0].clone()
+    };
+    assert_eq!(tail(SPLIT), tail(Play::One(1)));
+}
+
+#[test]
+fn moving_the_split_point_wakes_nothing_and_keeps_each_touch() {
+    let hold = |split| {
+        let mut p = two(Play::Split(split));
+        p.halves.iter_mut().for_each(|h| (h.hold, h.vel_amp) = (true, true));
+        p
+    };
+    // four notes that lost their voices to others stay lost
+    let mut s = Poly::new(SR);
+    for n in [55, 56, 57, 58, 40, 41, 42, 43] {
+        s.note_on(n, 1.0, &hold(60));
+        s.note_off(n, &hold(60));
+    }
+    render(&mut s, &hold(50), 0.05);
+    assert_eq!(halves(&s), [vec![40, 41, 42, 43], vec![]]);
+    // a soft note stays soft on the other side
+    let mut s = Poly::new(SR);
+    s.note_on(62, 0.1, &hold(60));
+    s.note_on(40, 1.0, &hold(60));
+    render(&mut s, &hold(65), 0.05);
+    assert!(s.voices.iter().any(|v| v.gate && v.key == 62 && v.half == 0 && v.velocity == 0.1));
+    // unison is on the lowest of what comes over
+    let mut p = hold(65);
+    p.halves[1].unison = true;
+    let mut s = Poly::new(SR);
+    for n in [62, 64] {
+        s.note_on(n, 1.0, &p);
+        s.note_off(n, &p);
+    }
+    p.play = Play::Split(60);
+    render(&mut s, &p, 0.05);
+    assert_eq!(of(&s, 1), [62; 4]);
+    // and not on one that a later key had taken the place of
+    p.play = Play::Split(50);
+    let mut s = Poly::new(SR);
+    for n in [55, 62] {
+        s.note_on(n, 1.0, &p);
+        s.note_off(n, &p);
+    }
+    p.play = Play::Split(60);
+    render(&mut s, &p, 0.05);
+    assert_eq!(halves(&s), [vec![], vec![62; 4]]);
+}
+
+#[test]
+fn a_chord_goes_on_when_the_split_point_moves_past_none_of_it() {
+    let mut p = two(SPLIT);
+    p.halves.iter_mut().for_each(|h| h.vca = env(0.005, 0.01, 0.3, 0.05));
+    let mut s = playing(&p, &[48, 55, 64, 67]);
+    p.halves.iter_mut().for_each(|h| h.chord = true);
+    render(&mut s, &p, 0.1);
+    for (split, moved, want) in [(61, None, [vec![48, 55], vec![64, 67]]), (65, Some(64), [vec![48, 55, 64], vec![67]])] {
+        p.play = Play::Split(split);
+        render(&mut s, &p, 0.005);
+        assert_eq!(halves(&s), want);
+        for v in s.voices.iter().filter(|v| v.gate) { assert_eq!(v.vca.stage().0 > 0.5, moved == Some(v.key), "{}", v.key) }
     }
 }

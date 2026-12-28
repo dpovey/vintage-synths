@@ -71,7 +71,19 @@ Trumpet and Voice. The rest are ours.
 | Delirious, Prince: high lead | Dizzy Organ | a player's description; the settings are ours |
 | Strange Little Girl, The Stranglers: keyboard behind the voice | Runaway Strings | our guess |
 
-Its house bank is ours: the original's factory programs are not included, and none was converted.
+Its house bank is ours: the original's factory programs are not included, and none was converted. These seven play two patches:
+
+| Patch | Keys | What it is |
+|---|---|---|
+| Engine Room | split at C2 | A low machine with random steps in its filter, and a hollow organ |
+| Fog Lamp | double | A struck chime an octave up, and a slow pad |
+| Harbour Brass | double | A brass section, and its weight an octave down |
+| Night Bus | split at F#2 | A dark bass, and soft pulses |
+| Spark and Ember | double | A synced attack that is gone at once, and a warm chord |
+| Strings and a Signal | split at C3 | Strings, and a gliding lead that alone answers the levers |
+| Two Weathers | double | A bright patch on the left, a dark one on the right |
+
+None is a song patch: no source we found says that a record uses the original's split or double.
 
 ### Talk-77
 

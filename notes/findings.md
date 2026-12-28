@@ -312,9 +312,6 @@ No recording of a real unit was measured. The tests named are in `plugins/octa80
   pitch, took its place. An oscillator gives saw or pulse, not both, while the OB-8 mixes them. The mixer has switches only: oscillator 1, oscillator 2 at half or
   full, noise. Oscillator 1 steps in octaves over four (we read this as 0 to 4 up), oscillator 2 in semitones over five octaves. Three LFOs: one for each half of
   the keyboard and one at the levers. Voices take turns, also when one key is repeated.
-- **F-138** (2026-12-29, unverified, sourced) Each voice has a pan pot inside the case. The factory sets voices 1 to 4 all the way left and 5 to 8 right, so that split and layered patches come out apart.
-  Octa-80 plays one patch, so by our choice its voices alternate between the sides, at eight different places. Hard to one side is 4.6 dB louder
-  than the middle, calculated from the pan circuit, and Octa-80 does the same.
 - **F-139** (2026-12-29, estimate) Ranges calculated from the schematics' parts, or from the manuals where they give one: FREQUENCY 5 octaves, from 65.4 Hz at the lowest key with
   TRACK on; envelope to 9 octaves on the filter and one on oscillator 2; LFOs 0.14 to 28 Hz, where the manual says 0.1 to 20, up to 6 semitones on pitch, 3.4 octaves on the filter and 31 % on
   the width; pulse 50 to 87 %; attack 1.7 ms to 20 s, decay and release 5 ms to 40 s; portamento up to 4 s an octave (service manual: 3 to 5); the bender an octave, or a
@@ -335,8 +332,34 @@ No recording of a real unit was measured. The tests named are in `plugins/octa80
   Girl is a guess. The sources disagree on whether Jump has an OB-Xa or an OB-X, and name the OB-X for Subdivisions. None has been compared with its record. Evidence:
   `patches/octa80/songs/`.
 - **F-145** (2026-12-29, measured) The other synths are unchanged by Octa-80's shared parts: the 156 patches of the nine synths render the same files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
-- **F-146** (2026-12-29, measured) Differences from the original, by choice: no split, double or balance; CHORD puts the chord's lowest note on the key you press, where the original counts from its low C;
-  AUTO is a switch for tuned or untuned, not a tuning run; velocity to the filter and loudness, SPREAD and VARIATION are ours.
+- **F-239** (2026-12-29, unverified, sourced) How the OB-Xa shares its voices: they sit in two groups, Lower and Upper, each with its own control circuits and LFO. In split and double each half gets half
+  of them: four and four, three and three in the six-voice, two and two in the four-voice. The split point is the lowest key of the upper half, middle C unless you hold SPLIT and press another.
+  Holding SPLIT or DOUBLE with LOWER or UPPER and pressing a key moves that half: LOWER counts from the lowest C, UPPER from middle C. LOWER and UPPER show and edit one patch and leave the
+  other; MANUAL mode can't be used. A split can only be left with no key down. Source: owner's manual, 3rd edition (April 1982, archive.org), pages 5, 8, 13 and 14.
+- **F-240** (2026-12-29, unverified, sourced) What acts on which half in the OB-Xa. For each half: its patch, with UNISON on its lowest key and its LFO; in one patch the lower LFO serves all voices. For the halves
+  whose button is lit at the levers: bend, the levers' vibrato and their LFO; without split or double both are lit. For everything: the levers' TRANSPOSE, both pedals and
+  AUTO. CHORD moves the whole chord by the lowest key, in a split too, and HOLD may be used in both modes. Sources: owner's manual pages 7, 8 and 17 to 19; service manual, 3rd edition (June 1982), calibration.
+- **F-241** (2026-12-29, estimate) BALANCE sets the halves' relative volume, not left and right. The computer reads the pot, and a CA3080 adds its voltage to one half's amplifiers and takes it from
+  the other's. From the parts, and if the amplifiers answer in proportion: at either end one half is 4.2 dB up, the other 8.4 dB down, and neither is ever silent. Octa-80 does that. Sources: owner's
+  manual pages 6 and 18; service manual, schematics 1518C and 1519C. Evidence: `balance_turns_one_half_up_and_the_other_down`.
+- **F-242** (2026-12-29, unverified) Not settled by any source found: whether the original's eight split and eight double programs keep BALANCE, and whether they hold copies of two patches or point to them (the
+  page on programming them is missing from both scans); which half a chord's notes belong to in a split; what the pedal does to one half; how a stolen voice is chosen in a half. No
+  source names a record that uses split or double.
+- **F-243** (2026-12-29, measured) What we chose for Octa-80's two halves. Everything is saved with the patch. A voice always takes notes of its own half, the oldest first. In a split each note of a chord stays with the half
+  it was taken from. Pedal and HOLD keep both halves. Held notes play on when the mode changes, and when the split point passes them they start again in the other half, as hard as they were
+  played; notes that ring out keep the patch, pitch and side they began with. SPLIT POINT and TRANSPOSE are boxes you drag, not held buttons. With one patch the half that the panel shows is heard, on eight voices, without BALANCE or TRANSPOSE. The
+  halves stand at the factory's sides (left and right) at SPREAD 10; one patch keeps our eight places. Evidence: `plugins/octa80/src/voice/tests.rs`.
+- **F-244** (2026-12-29, measured) The upper half has parameters of its own, 37 with "Upper" in their names, and the lower half keeps the old ones. The other way, one set of parameters that follows LOWER and UPPER, would send
+  recorded automation to whichever half the panel happens to show. The price is that a Launchkey's fixed knobs reach only the lower half; learning a knob works for both.
+- **F-245** (2026-12-29, measured) Projects saved before the second half open with it off and sound the same, byte for byte: a save from the previous version, `plugins/octa80/before-halves.aupreset`, gives identical samples in both. So do
+  all 318 patches that the synths had, rendered before and after. Evidence: `scripts/same_sound.py`, `scripts/check.sh` (`octa80`).
+- **F-246** (2026-12-29, measured) Eight voices take the same whatever the mode: 2.3 % of one core of an M5 Pro through the two-pole for one patch, split and double, and 3.6, 3.6 and 3.7 % through the four-pole with noise. The
+  worst alias stays 68 dB below the note in each. Eight notes at full velocity on the opening patch peak at −4.2, −4.9 and −3.8 dBFS. With the four-pole and noise on, notes at velocity 100 go over, to +1.9, +2.0 and +3.7. The seven
+  new patches play their phrases between −17.9 and −15.4 LUFS with true peaks up to −3.7 dBTP. Evidence: `aliases_stay_far_below_the_note`, `scripts/check.sh` (`octa80`), `notes/levels.tsv`.
+- **F-247** (2026-12-29, unverified, sourced) Each voice of the OB-Xa has a pan pot inside the case. The factory sets voices 1 to 4 all the way left and 5 to 8 right, so that split and layered patches come out apart (owner's manual
+  page 26). Hard to one side is 4.6 dB louder than the middle, calculated from the pan circuit, and Octa-80 does the same.
+- **F-248** (2026-12-29, measured) Differences from the original, by choice: CHORD puts the chord's lowest note on the key you press, where the original counts from its low C;
+  AUTO is a switch for tuned or untuned, not a tuning run; velocity to the filter and loudness, SPREAD and VARIATION are ours; there is no filter pedal.
 
 ### Twin-77 (based on the Yamaha CS-80)
 
@@ -733,14 +756,14 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:PPG_Wave_2.2_front_panel.jpg) and the manuals. SEQU. CLOCK, a note value, replaces the display's brightness knob; the PANEL key opens our drawer, where the original turns the knobs to a second
   set of functions; the sequencer's modes and LOOPS aren't in the printed lists. Evidence: `demo/table82.png`.
 
-- **F-147** (2026-12-29, measured) Octa-80's panel has the OB-Xa's sections, knobs, buttons and lettering style in the original's order, with its blue lines, wooden ends and the levers left of the keys,
-  checked against a [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Oberheim_OBX-a_Front.jpg) and the owner's manual. It leaves out what belongs to split and double, the program
-  buttons, WRITE and the cassette controls. The patch display, GATE, LEARN and EFFECTS fill the programmer. SPREAD stands where BALANCE was, and VARIATION and the KEYBOARD section are ours.
-  Beside the levers, SAW and SQUARE replace the two buttons for the keyboard's halves. Evidence: `demo/octa80.png`.
 - **F-224** (2026-12-29, measured) The dark band over some demo pictures was the title bar of the test host's window, not part of a panel. Evidence: `scripts/auhost.m` (`shot`).
 - **F-225** (2026-12-29, measured) No panel is larger than 1440 by 796 points with its drawer shut. With the drawer open Bass-81 is 862 points tall, Digi-83 838 and Table-82 830,
   more than a 13-inch screen has below the menu bar beside the host's own controls, so a drawer now opens at the scale that fits. Tested as a calculation, not on such a screen.
   Evidence: `crates/synth-panel/src/screen.rs`.
+- **F-249** (2026-12-29, measured) Octa-80's panel has the OB-Xa's sections, knobs, buttons and lettering style in the original's order, with its blue lines, wooden ends and the levers left of the keys,
+  checked against a [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Oberheim_OBX-a_Front.jpg) and the owner's manual. BALANCE is beside VOLUME, and SPLIT, DOUBLE, LOWER and UPPER are in one row
+  under the oscillators, as there; a second LOWER and UPPER are between the levers' two knobs. Ours: the boxes for split point and transposition, the coloured titles and the bars over the keys, SPREAD, VARIATION, and
+  SAW and SQUARE beside the levers, where the original has a pull switch. The patch display, GATE, LEARN and EFFECTS take the place of the program buttons, WRITE and the cassette controls. Evidence: `demo/octa80.png`.
 
 ## Effects
 
@@ -921,3 +944,15 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   7.9 % of one core of an M5 Pro with eight voices, 8.5 % while other checks run beside it. Across all oscillators and filters the load
   is 5.6 to 7.9 %. Evidence: `scripts/check.sh` (`graft26`).
   Superseded by F-203 (2026-12-29): there are more parts and one more slot.
+- **F-138** (2026-12-29, unverified, sourced) Each voice has a pan pot inside the case. The factory sets voices 1 to 4 all the way left and 5 to 8 right, so that split and layered patches come out apart.
+  Octa-80 plays one patch, so by our choice its voices alternate between the sides, at eight different places. Hard to one side is 4.6 dB louder
+  than the middle, calculated from the pan circuit, and Octa-80 does the same.
+  Superseded by F-243 and F-247 (2026-12-29): Octa-80 plays two patches.
+- **F-146** (2026-12-29, measured) Differences from the original, by choice: no split, double or balance; CHORD puts the chord's lowest note on the key you press, where the original counts from its low C;
+  AUTO is a switch for tuned or untuned, not a tuning run; velocity to the filter and loudness, SPREAD and VARIATION are ours.
+  Superseded by F-243 and F-248 (2026-12-29): it has split, double and balance.
+- **F-147** (2026-12-29, measured) Octa-80's panel has the OB-Xa's sections, knobs, buttons and lettering style in the original's order, with its blue lines, wooden ends and the levers left of the keys,
+  checked against a [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Oberheim_OBX-a_Front.jpg) and the owner's manual. It leaves out what belongs to split and double, the program
+  buttons, WRITE and the cassette controls. The patch display, GATE, LEARN and EFFECTS fill the programmer. SPREAD stands where BALANCE was, and VARIATION and the KEYBOARD section are ours.
+  Beside the levers, SAW and SQUARE replace the two buttons for the keyboard's halves. Evidence: `demo/octa80.png`.
+  Superseded by F-249 (2026-12-29): the panel has the controls of split and double.

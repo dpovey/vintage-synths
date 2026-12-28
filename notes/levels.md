@@ -1,6 +1,6 @@
 # How loud the patches are
 
-All 318 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+All 325 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
 Nothing but the volume was changed. Measured on 29 December 2026.
 
 `scripts/levels.py OUT.tsv` measures every patch in under a minute; [levels.tsv](levels.tsv) is its last output. Each patch plays its demo phrase
@@ -16,7 +16,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Mono-70 | 14 | −13.3 (−17.9 to −10.7) | −15.4 (−17.9 to −15.3) | −2.3 | 8 |
 | Mono-78 | 21 | −14.1 (−22.9 to −9.3) | −15.6 (−22.9 to −9.3) | −1.5 | 9 |
 | Mono-82 | 7 | −20.6 (−27.4 to −10.2) | −19.5 (−23.5 to −14.6) | −1.7 | 5 |
-| Octa-80 | 22 | −16.1 (−21.1 to −14.3) | −16.1 (−21.1 to −14.3) | −3.4 | 0 |
+| Octa-80 | 29 | −16.0 (−21.1 to −14.3) | −16.0 (−21.1 to −14.3) | −3.4 | 0 |
 | Poly-78 | 17 | −17.0 (−28.7 to −11.9) | −17.0 (−24.9 to −14.6) | −1.9 | 6 |
 | Poly-82 | 14 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
 | Quad-78 | 23 | −17.2 (−24.5 to −14.4) | −17.2 (−24.5 to −14.4) | −1.6 | 1 |

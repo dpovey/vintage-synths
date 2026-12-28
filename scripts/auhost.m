@@ -23,6 +23,7 @@
 //     ctl JSON           send a line to the synth's own control socket, as scripts/synth does; prints the answer
 //     ctlbad JSON        the same for a request that must be refused
 //     state              save the state, change every parameter in a new instance, restore it there, compare; then damaged copies
+//     save FILE | load FILE    the state as an .aupreset, which another version of the synth can load
 // Build: scripts/check.sh does it.
 #import <AppKit/AppKit.h>
 #import <AudioToolbox/AudioToolbox.h>
@@ -221,6 +222,14 @@ static void state(void) {
   printf("state: %d of 4 damaged states changed something\n", bad); if (bad) exit(1);
   AudioComponentInstanceDispose(b);
 }
+static void save(NSString *f) {
+  CFPropertyListRef p; UInt32 z = sizeof p; CK(AudioUnitGetProperty(au, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &p, &z));
+  if (![CFBridgingRelease(p) writeToFile:f atomically:YES]) { fprintf(stderr, "can't write %s\n", f.UTF8String); exit(1); }
+}
+static void load(NSString *f) {
+  NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:f]; if (!d) { fprintf(stderr, "can't read %s\n", f.UTF8String); exit(1); }
+  CFPropertyListRef p = (__bridge CFPropertyListRef)d; CK(AudioUnitSetProperty(au, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &p, sizeof p));
+}
 int main(int c, char **v) { @autoreleasepool {
   if (c < 3) { fprintf(stderr, "auhost DYLIB SUBTYPE actions...\n"); return 2; }
   [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory]; rec = [NSMutableData data];
@@ -252,6 +261,8 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"live"]) run(atof(ARG), YES);
     else if ([a isEqual:@"wav"]) wav(@(ARG));
     else if ([a isEqual:@"raw"]) [rec writeToFile:@(ARG) atomically:YES];
+    else if ([a isEqual:@"save"]) save(@(ARG));
+    else if ([a isEqual:@"load"]) load(@(ARG));
     else if ([a isEqual:@"open"]) open_editor();
     else if ([a isEqual:@"shot"]) shot(@(ARG));
     else if ([a isEqual:@"rclick"]) { double x = atof(ARG), y = atof(ARG); rclick(x, y); }
