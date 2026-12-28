@@ -76,6 +76,21 @@ block the socket; the synth then works without it. Notes need the host's audio r
 
 The limit above applies here too: with the synth's window closed, changes are heard but not saved with the project.
 
+## Roadmap
+
+Being built: synths based on the Juno-60 and the Minimoog Model D. Then, in this order:
+
+1. ARP Odyssey
+2. Roland Jupiter-4
+3. A first modular synth that mixes oscillators, filters and effects from the others
+4. ARP Solina string machine
+5. Yamaha CS-80, one voice first, then complete with velocity and both kinds of MIDI aftertouch; the mod wheel stands in
+   for keyboards that send none
+6. Yamaha DX7
+
+After those, order open: Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
+[Doctor Who theme study](notes/doctor-who-theme.md) adds a phase unit, a tape machine, an EMS vocoder and the Synthi 100.
+
 ## Rules for a new synth
 
 - **Naming:** descriptions say "based on the Juno-60". The original's name never goes in the synth's own name, on its
