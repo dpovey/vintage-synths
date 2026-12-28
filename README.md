@@ -71,10 +71,18 @@ block the socket; the synth then works without it. Notes need the host's audio r
 
 The limit above applies here too: with the synth's window closed, changes are heard but not saved with the project.
 
+## Rules for a new synth
+
+- **Look:** the panel follows the original's arrangement, case, controls and style of lettering, closely enough that its
+  owner would know where everything is. Name, nameplate and artwork are ours; no logos or copied graphics.
+- **Parts:** oscillators, filters, envelopes and effects go in `synth-dsp` as blocks that know nothing about the synth
+  they came from, with cutoff in Hz, times in seconds and levels as plain numbers. A later synth will mix parts from
+  different ones. The plug-in holds only the wiring, the ranges and the panel.
+
 ## Licences
 
 - Code and presets here: MIT.
 - `vendor/` holds patched MIT and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
-  editor embeds egui's default fonts (OFL and Ubuntu font licence); a binary release must include those notices.
+  editor embeds egui's default fonts (OFL and Ubuntu font licence) and Michroma (OFL, `crates/synth-panel/fonts`); a binary release must include those notices.
 - nih-plug's `vst3` feature stays off: it brings in GPL code. `scripts/check.sh` fails if any GPL crate is linked.
 - GPL synths are references to run and measure, never sources to copy. Their renders go in `reference/` (not in git).

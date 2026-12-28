@@ -4,7 +4,7 @@ mod voice;
 
 use nih_plug::prelude::*;
 use synth_dsp::env::Adsr;
-use synth_panel::{BLACK, Color32, Control, Kind, Panel, Section};
+use synth_panel::{BLACK, Color32, Control, Kind, Panel, Section, Wave};
 use synth_plugin::{Instrument, Synth, controls::*};
 use voice::{Patch, Poly, Track};
 
@@ -171,60 +171,64 @@ impl Instrument for Poly78 {
     type Engine = Poly;
 
     fn panel() -> Panel {
-        use Kind::{Button, Knob, Switch};
+        use Kind::{Button, Knob, Silver, Switch};
         let c = |ix: Ix, label, kind| Control { index: ix as usize, label, kind };
-        let s = |title, controls| Section { title, accent: Color32::from_rgb(0xf0, 0xec, 0xe0), controls };
+        let wave = |ix: Ix, w| Control { index: ix as usize, label: "", kind: Kind::Wave(w) };
+        let s = |title, controls| Section::new(title, Color32::from_rgb(0xf4, 0xf0, 0xe6), controls);
+        // three lines of sections in four columns, placed as on the original
+        const Y: [f32; 3] = [59.0, 187.0, 315.0];
+        const H: f32 = 122.0;
         Panel {
             name: "Poly-78",
             tagline: "polyphonic synthesizer",
-            size: (1120, 620),
+            size: (1304, 600),
             style: BLACK,
-            rows: vec![
-                vec![
-                    s("POLY-MOD", vec![
-                        c(Ix::pm_env, "Filt Env", Knob), c(Ix::pm_b, "Osc B", Knob),
-                        c(Ix::pm_freq, "Freq A", Button), c(Ix::pm_width, "PW A", Button), c(Ix::pm_filter, "Filter", Button),
-                    ]),
-                    s("OSCILLATOR A", vec![
-                        c(Ix::a_freq, "Freq", Knob), c(Ix::a_saw, "Saw", Button), c(Ix::a_pulse, "Pulse", Button),
-                        c(Ix::a_width, "Width", Knob), c(Ix::sync, "Sync", Button),
-                    ]),
-                    s("OSCILLATOR B", vec![
-                        c(Ix::b_freq, "Freq", Knob), c(Ix::b_fine, "Fine", Knob), c(Ix::b_saw, "Saw", Button),
-                        c(Ix::b_tri, "Tri", Button), c(Ix::b_pulse, "Pulse", Button), c(Ix::b_width, "Width", Knob),
-                        c(Ix::b_low, "Lo Freq", Button), c(Ix::b_key, "Kbd", Button),
-                    ]),
-                    s("MIXER", vec![c(Ix::mix_a, "Osc A", Knob), c(Ix::mix_b, "Osc B", Knob), c(Ix::mix_noise, "Noise", Knob)]),
-                ],
-                vec![
-                    s("LFO", vec![
-                        c(Ix::lfo_rate, "Freq", Knob), c(Ix::lfo_amt, "Initial", Knob),
-                        c(Ix::lfo_saw, "Saw", Button), c(Ix::lfo_tri, "Tri", Button), c(Ix::lfo_square, "Sqr", Button),
-                    ]),
-                    s("WHEEL-MOD", vec![
-                        c(Ix::wheel_mix, "LFO-Noise", Knob), c(Ix::wheel_a, "Freq A", Button), c(Ix::wheel_b, "Freq B", Button),
-                        c(Ix::wheel_width_a, "PW A", Button), c(Ix::wheel_width_b, "PW B", Button), c(Ix::wheel_filter, "Filter", Button),
-                    ]),
-                    s("FILTER", vec![
-                        c(Ix::cutoff, "Cutoff", Knob), c(Ix::resonance, "Res", Knob), c(Ix::env_amt, "Env Amt", Knob),
-                        c(Ix::track, "Keyboard", Switch(TRACKS)), c(Ix::vel_filter, "Velocity", Button),
-                        c(Ix::f_attack, "Attack", Knob), c(Ix::f_decay, "Decay", Knob), c(Ix::f_sustain, "Sustain", Knob),
-                        c(Ix::f_release, "Release", Knob),
-                    ]),
-                ],
-                vec![
-                    s("PERFORM", vec![
-                        c(Ix::glide, "Glide", Knob), c(Ix::unison, "Unison", Button), c(Ix::detune, "Detune", Knob),
-                        c(Ix::release_on, "Release", Button), c(Ix::voices, "Voices", Switch(COUNTS)), c(Ix::vintage, "Vintage", Knob),
-                        c(Ix::spread, "Spread", Knob), c(Ix::bend_range, "Bend", Knob), c(Ix::tune, "Tune", Knob),
-                        c(Ix::volume, "Volume", Knob),
-                    ]),
-                    s("AMPLIFIER", vec![
-                        c(Ix::vel_amp, "Velocity", Button), c(Ix::attack, "Attack", Knob), c(Ix::decay, "Decay", Knob),
-                        c(Ix::sustain, "Sustain", Knob), c(Ix::release, "Release", Knob),
-                    ]),
-                ],
-            ],
+            rows: vec![vec![
+                s("POLY-MOD", vec![
+                    c(Ix::pm_env, "Filter Env", Knob), c(Ix::pm_b, "Osc B", Knob),
+                    c(Ix::pm_freq, "Freq A", Button), c(Ix::pm_width, "PW A", Button), c(Ix::pm_filter, "Filter", Button),
+                ]).group(2, 4, "DESTINATION").at(30.0, Y[0], 270.0, H),
+                s("LFO", vec![
+                    c(Ix::lfo_rate, "Frequency", Knob), c(Ix::lfo_amt, "Initial", Knob),
+                    wave(Ix::lfo_saw, Wave::Saw), wave(Ix::lfo_tri, Wave::Triangle), wave(Ix::lfo_square, Wave::Pulse),
+                ]).group(2, 4, "SHAPE").at(30.0, Y[1], 270.0, H),
+                s("WHEEL-MOD", vec![
+                    c(Ix::wheel_mix, "LFO/Noise", Knob), c(Ix::wheel_a, "Freq A", Button), c(Ix::wheel_b, "Freq B", Button),
+                    c(Ix::wheel_width_a, "PW A", Button), c(Ix::wheel_width_b, "PW B", Button), c(Ix::wheel_filter, "Filter", Button),
+                ]).group(1, 5, "DESTINATION").at(30.0, Y[2], 270.0, H),
+                s("OSCILLATOR A", vec![
+                    c(Ix::a_freq, "Frequency", Knob), wave(Ix::a_saw, Wave::Saw), wave(Ix::a_pulse, Wave::Pulse),
+                    c(Ix::a_width, "Pulse Width", Knob), c(Ix::sync, "Sync", Button),
+                ]).group(1, 2, "SHAPE").at(316.0, Y[0], 252.0, H),
+                s("MIXER", vec![c(Ix::mix_a, "Osc A", Knob), c(Ix::mix_b, "Osc B", Knob), c(Ix::mix_noise, "Noise", Knob)])
+                    .at(576.0, Y[0], 188.0, H),
+                s("OSCILLATOR B", vec![
+                    c(Ix::b_freq, "Frequency", Knob), c(Ix::b_fine, "Fine", Knob), wave(Ix::b_saw, Wave::Saw),
+                    wave(Ix::b_tri, Wave::Triangle), wave(Ix::b_pulse, Wave::Pulse), c(Ix::b_width, "Pulse Width", Knob),
+                    c(Ix::b_low, "Lo Freq", Button), c(Ix::b_key, "Kbd", Button),
+                ]).group(2, 4, "SHAPE").at(316.0, Y[1], 448.0, H),
+                s("", vec![c(Ix::glide, "Glide", Knob), c(Ix::unison, "Unison", Button), c(Ix::detune, "Detune", Knob)])
+                    .at(316.0, Y[2], 200.0, H),
+                s("VOICES", vec![
+                    c(Ix::voices, "Number", Switch(COUNTS)), c(Ix::vintage, "Vintage", Knob), c(Ix::spread, "Spread", Knob),
+                ]).at(524.0, Y[2], 240.0, H),
+                s("FILTER", vec![
+                    c(Ix::cutoff, "Cutoff", Knob), c(Ix::resonance, "Resonance", Knob), c(Ix::env_amt, "Env Amt", Knob),
+                    c(Ix::track, "Keyboard", Switch(TRACKS)),
+                    c(Ix::f_attack, "Attack", Knob), c(Ix::f_decay, "Decay", Knob), c(Ix::f_sustain, "Sustain", Knob),
+                    c(Ix::f_release, "Release", Knob),
+                ]).lines(2).at(772.0, Y[0], 254.0, Y[1] + H - Y[0]),
+                s("PLAYING", vec![
+                    c(Ix::vel_filter, "Filter", Button), c(Ix::vel_amp, "Amp", Button), c(Ix::release_on, "Release", Button),
+                    c(Ix::bend_range, "Bend Range", Knob),
+                ]).group(0, 1, "VELOCITY").at(772.0, Y[2], 254.0, H),
+                s("", vec![c(Ix::tune, "Master Tune", Silver(true)), c(Ix::volume, "Volume", Silver(false))])
+                    .at(1034.0, Y[0], 240.0, H),
+                s("AMPLIFIER", vec![
+                    c(Ix::attack, "Attack", Knob), c(Ix::decay, "Decay", Knob),
+                    c(Ix::sustain, "Sustain", Knob), c(Ix::release, "Release", Knob),
+                ]).at(1034.0, Y[1], 240.0, H),
+            ]],
         }
     }
 

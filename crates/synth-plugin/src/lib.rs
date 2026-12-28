@@ -65,7 +65,7 @@ macro_rules! params {
 /// What is saved with the project: the instrument's parameters and the panel's own state.
 #[derive(Params)]
 struct Saved<P: Params> {
-    #[persist = "editor"]
+    #[persist = "window"]
     size: Arc<EguiState>,
     #[persist = "bindings"]
     bindings: Arc<RwLock<Bindings>>,
@@ -83,6 +83,8 @@ pub struct Synth<I: Instrument> {
     surface: Surface,
     engine: I::Engine,
     panel_note: u8,
+    /// The mouse holds the pitch wheel off centre.
+    mouse_bend: bool,
     presets: Arc<Vec<Preset>>,
     notes: Arc<remote::Notes>,
     remote: Option<remote::Server>,
@@ -122,6 +124,7 @@ impl<I: Instrument> Default for Synth<I> {
         Self {
             params, ptrs, shared: Default::default(), surface: Default::default(), engine: I::Engine::new(48000.0),
             panel_note: 0xff,
+            mouse_bend: false,
             presets: Arc::new(presets(I::PATCHES)),
             notes: Arc::default(),
             remote: None,
@@ -141,11 +144,16 @@ impl<I: Instrument> Synth<I> {
         })
     }
 
+    fn wheel(&mut self, i: usize, v: f32) {
+        self.shared.show_wheel(i, v);
+        if i == 0 { self.engine.bend(v) } else { self.engine.wheel(v) }
+    }
+
     fn event(&mut self, e: NoteEvent<()>, p: &Patch<I>) {
         match e {
             NoteEvent::NoteOn { note, velocity, .. } => self.engine.note_on(note, velocity, p),
             NoteEvent::NoteOff { note, .. } | NoteEvent::Choke { note, .. } => self.engine.note_off(note, p),
-            NoteEvent::MidiPitchBend { value, .. } => self.engine.bend(value * 2.0 - 1.0),
+            NoteEvent::MidiPitchBend { value, .. } => self.wheel(0, value * 2.0 - 1.0),
             NoteEvent::MidiCC { channel, cc, value, .. } => {
                 let ptrs = &self.ptrs;
                 let bound = self.surface.cc(
@@ -155,7 +163,7 @@ impl<I: Instrument> Synth<I> {
                 );
                 match cc {
                     _ if bound => {}
-                    1 => self.engine.wheel(value),
+                    1 => self.wheel(1, value),
                     64 => self.engine.pedal(value >= 0.5, p),
                     120 | 123 => self.engine.all_off(),
                     _ => {}
@@ -230,6 +238,8 @@ impl<I: Instrument> Plugin for Synth<I> {
 
     fn initialize(&mut self, _: &AudioIOLayout, config: &BufferConfig, ctx: &mut impl InitContext<Self>) -> bool {
         self.engine = I::Engine::new(config.sample_rate);
+        self.shared.show_wheel(0, 0.0);
+        self.shared.show_wheel(1, 0.0);
         self.load_bindings();
         if self.remote.is_none() {
             self.remote = remote::Server::start(remote::Target {
@@ -256,6 +266,17 @@ impl<I: Instrument> Plugin for Synth<I> {
         let n = buffer.samples();
         let mut patch = self.patch();
 
+        if !self.params.size.is_open() {
+            // closed with the mouse still down: nothing else would let these go
+            self.shared.panel_note.store(0xff, Relaxed);
+            if self.mouse_bend { self.shared.move_wheel(0, 0.0) }
+        }
+        for i in 0..2 {
+            if let Some(v) = self.shared.take_wheel(i) {
+                if i == 0 { self.mouse_bend = v != 0.0 }
+                self.wheel(i, v);
+            }
+        }
         let key = self.shared.panel_note.load(Relaxed);
         if key != self.panel_note {
             // the new key first, so sliding along the panel's keyboard is legato

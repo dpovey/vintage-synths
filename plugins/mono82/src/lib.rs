@@ -111,7 +111,7 @@ impl Instrument for Mono82 {
     fn panel() -> Panel {
         use Kind::{Fader, Knob, Switch};
         let c = |ix: Ix, label, kind| Control { index: ix as usize, label, kind };
-        let s = |title, (r, g, b), controls| Section { title, accent: Color32::from_rgb(r, g, b), controls };
+        let s = |title, (r, g, b), controls| Section::new(title, Color32::from_rgb(r, g, b), controls);
         let (blue, rust, olive, plum) = ((0x2f, 0x5d, 0x7c), (0xb4, 0x4a, 0x26), (0x5f, 0x6b, 0x35), (0x6d, 0x3f, 0x5b));
         Panel {
             name: "Mono-82",

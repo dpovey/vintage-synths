@@ -51,6 +51,9 @@ pub struct Shared {
     pub panel_note: AtomicU8,
     /// One bit per key: which are sounding.
     sounding: [AtomicU64; 2],
+    /// Pitch (-1..1) and modulation (0..1) wheels: where they are, and where the mouse has just put them.
+    wheels: [AtomicU32; 2],
+    wheel_moved: [AtomicU32; 2],
 }
 
 fn cells(n: usize) -> Vec<AtomicU32> {
@@ -81,6 +84,8 @@ impl Default for Shared {
             learned: AtomicU32::new(0),
             panel_note: AtomicU8::new(NONE),
             sounding: Default::default(),
+            wheels: Default::default(),
+            wheel_moved: [f32::NAN.to_bits(), f32::NAN.to_bits()].map(AtomicU32::new),
         }
     }
 }
@@ -92,6 +97,23 @@ impl Shared {
     }
     pub fn sounding(&self) -> u128 {
         self.sounding[0].load(Relaxed) as u128 | (self.sounding[1].load(Relaxed) as u128) << 64
+    }
+    pub fn wheel(&self, i: usize) -> f32 {
+        f32::from_bits(self.wheels[i].load(Relaxed))
+    }
+    /// The audio thread: a wheel is now here.
+    pub fn show_wheel(&self, i: usize, v: f32) {
+        put(&self.wheels[i], Some(v));
+    }
+    /// The panel: the mouse moved a wheel.
+    pub fn move_wheel(&self, i: usize, v: f32) {
+        self.show_wheel(i, v);
+        put(&self.wheel_moved[i], Some(v));
+    }
+    /// The audio thread: where the mouse put a wheel. Returned once.
+    pub fn take_wheel(&self, i: usize) -> Option<f32> {
+        let v = f32::from_bits(self.wheel_moved[i].swap(f32::NAN.to_bits(), Relaxed));
+        (!v.is_nan()).then_some(v)
     }
     fn slot(&self, ch: u8, cc: u8) -> &AtomicU8 {
         &self.map[(ch as usize & 15) * 128 + (cc as usize & 127)]

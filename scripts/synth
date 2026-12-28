@@ -45,7 +45,10 @@ def running():
             s = Synth(p)
             s.info = s.ask("info")
         except ConnectionRefusedError:
-            os.unlink(p)  # left behind by a host that crashed
+            try:
+                os.unlink(p)  # left behind by a host that crashed
+            except FileNotFoundError:
+                pass  # or one that was just closing
             continue
         except (OSError, ValueError) as e:
             print(f"{os.path.basename(p)[:-5]} does not answer: {e}", file=sys.stderr)

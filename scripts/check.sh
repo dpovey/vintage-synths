@@ -15,6 +15,8 @@ use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
 expect() { local want="$1"; shift; local got; got=$(host "$@" | grep ' = ' | tail -1); [[ "$got" == ${~want} ]] && echo "ok   $want" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
 
+# each synth in its own window, side by side
+mono() {
 use Mono-82 Mo82
 host midi 90 45 64 run 1 midi 80 45 0 run 1.5 run .5 state
 # a mouse drag on the cutoff fader (points, title bar excluded), a switch click, a preset
@@ -28,7 +30,8 @@ expect 'Cutoff = 0.7*'     open midi BF 15 10 run .1 midi BF 15 60 run .1 click 
 expect 'Resonance = 0.75*'  open rclick 101 390 midi B0 4A 0E run .1 midi B0 4A 60 run .1 click 480 60 click 480 60 get Resonance
 host open midi 90 30 64 midi BF 15 10 run .1 rclick 101 390 shot target/check/learn.png
 host open click 865 27 click 865 27 click 865 27 click 480 60 midi 90 24 64 shot target/check/preset.png
-
+}
+poly() {
 use Poly-78 Po78
 host midi 90 30 64 midi 90 34 64 midi 90 37 64 midi 90 3B 64 midi 90 3E 64 run 1 state
 host open midi 90 30 64 midi 90 34 64 midi 90 37 64 shot target/check/poly78.png
@@ -45,8 +48,8 @@ levels() { host "$@" | sed -n 's/^run.*peak \([^ ]*\).*/\1/p' | tr '\n' ' '; }
 got=$(levels ctlbad '{"cmd":"notes","on":[60]}' run .1 ctl '{"cmd":"notes","on":[60]}' run .2 midi B0 40 7F run .05 ctl '{"cmd":"notes","off":[60]}' run 3 run .1 ctl '{"cmd":"panic"}' run 6 run .1)
 [[ $got == '0.0000 0.'*[1-9]*' 0.'*' 0.'*' 0.'*' 0.0000 ' && ${${=got}[4]} != 0.0000 ]] && echo "ok   notes and panic: $got" || { echo "FAIL notes and panic: $got"; exit 1; }
 # the preset list: hover over one entry, click another
-host open click 900 27 rclick 330 162 shot target/check/list.png
-expect 'Cutoff = 0.3300' open click 900 27 click 330 225 click 480 60 get Cutoff
+host open click 1079 27 rclick 390 162 shot target/check/list.png
+expect 'Cutoff = 0.3300' open click 1079 27 click 390 225 click 480 60 get Cutoff
 # the command-line tool against a synth running in real time
 target/auhost $DYLIB $SUB live 3 > target/check/live.txt 2>&1 & sleep .7
 s=(scripts/synth --to $!)
@@ -54,4 +57,10 @@ $s patch "warm pad"; $s set cutoff=0.7 track=Full; $s play "60+64:.3:.1 67:.2:~ 
 rm -f target/check/saved.json; $s save target/check/saved.json; grep -q '"cutoff": 0.7' target/check/saved.json
 [[ $($s get track) == *Full* && $(scripts/synth list) == *'Warm Pad'* ]] || { echo "FAIL scripts/synth"; exit 1; }
 wait $!; [[ $(<target/check/live.txt) != *'peak 0.0000'* ]] && echo "ok   scripts/synth" || { echo "FAIL scripts/synth played nothing"; exit 1; }
+}
+mono > target/check/mono.txt 2>&1 & m=$!
+poly > target/check/poly.txt 2>&1 & p=$!
+ok=0; wait $m || ok=1; wait $p || ok=1
+cat target/check/mono.txt target/check/poly.txt
+(( ok == 0 )) || exit 1
 echo "all checks passed"

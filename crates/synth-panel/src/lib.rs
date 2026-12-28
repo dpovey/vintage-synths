@@ -26,6 +26,21 @@ pub enum Kind {
     Switch(&'static [&'static str]),
     /// An on/off push button with a light.
     Button,
+    /// The same, marked with a waveform instead of a word. Drawn in the `BLACK` style only.
+    Wave(Wave),
+    /// A larger silver knob; `true` if its middle is zero.
+    Silver(bool),
+}
+#[derive(Clone, Copy, PartialEq)]
+pub enum Wave {
+    Saw,
+    Triangle,
+    Pulse,
+}
+impl Kind {
+    fn is_button(self) -> bool {
+        matches!(self, Kind::Button | Kind::Wave(_))
+    }
 }
 
 /// The enamel, its lettering, and how sections are marked.
@@ -34,7 +49,8 @@ pub struct Style {
     top: Color32,
     bottom: Color32,
     ink: Color32,
-    /// Sections have a coloured title bar; otherwise a printed outline with the title set into it.
+    /// Sections have a coloured title bar; otherwise a printed outline with the title set into it, and the panel sits in a
+    /// wooden case with a five-octave keyboard and wheels.
     bars: bool,
 }
 /// Pale enamelled steel with coloured section bars.
@@ -57,6 +73,30 @@ pub struct Section {
     pub title: &'static str,
     pub accent: Color32,
     pub controls: Vec<Control>,
+    place: Option<Rect>,
+    lines: usize,
+    groups: Vec<(usize, usize, &'static str)>,
+}
+
+impl Section {
+    pub fn new(title: &'static str, accent: Color32, controls: Vec<Control>) -> Self {
+        Self { title, accent, controls, place: None, lines: 1, groups: Vec::new() }
+    }
+    /// Puts the section at a fixed place in the design instead of in its row's flow. Without a title it has no outline.
+    pub fn at(mut self, x: f32, y: f32, w: f32, h: f32) -> Self {
+        self.place = Some(Rect::from_min_size(pos2(x, y), vec2(w, h)));
+        self
+    }
+    /// Splits the controls evenly over this many lines; only for a section with a fixed place.
+    pub fn lines(mut self, n: usize) -> Self {
+        self.lines = n;
+        self
+    }
+    /// Names the buttons from the `a`th to the `b`th together, below them; their own labels then go above.
+    pub fn group(mut self, a: usize, b: usize, name: &'static str) -> Self {
+        self.groups.push((a, b, name));
+        self
+    }
 }
 
 pub struct Preset {
@@ -93,13 +133,26 @@ const HEADER: f32 = 54.0;
 const CHEEK: f32 = 22.0;
 const KEYS_H: f32 = 116.0;
 const FIRST_KEY: u8 = 36;
-const LAST_KEY: u8 = 84;
+
+impl Style {
+    /// The wood between the panel and the keys.
+    fn strip(&self) -> f32 {
+        if self.bars { 0.0 } else { 44.0 }
+    }
+    /// Room for the wheels, left of the keys.
+    fn wheels(&self) -> f32 {
+        if self.bars { 0.0 } else { 104.0 }
+    }
+    fn last_key(&self) -> u8 {
+        if self.bars { 84 } else { 96 }
+    }
+}
 
 fn width(k: Kind) -> f32 {
     match k {
         Kind::Fader => 42.0,
-        Kind::Knob => 58.0,
-        Kind::Button => 38.0,
+        Kind::Knob | Kind::Silver(_) => 58.0,
+        Kind::Button | Kind::Wave(_) => 38.0,
         Kind::Switch(_) => 66.0,
     }
 }
@@ -108,6 +161,8 @@ fn width(k: Kind) -> f32 {
 enum Hit {
     Control(usize),
     Key(u8),
+    /// 0 pitch, 1 modulation.
+    Wheel(usize),
     Preset(i32),
     /// The display, which opens and closes the list.
     List,
@@ -119,6 +174,8 @@ struct Placed {
     kind: Kind,
     label: &'static str,
     rect: Rect,
+    /// The label goes above, because a group's name is below.
+    grouped: bool,
 }
 
 /// Where everything is, in design points.
@@ -126,39 +183,60 @@ struct Layout {
     size: Vec2,
     sections: Vec<(Rect, &'static str, Color32)>,
     controls: Vec<Placed>,
+    groups: Vec<(Rect, &'static str)>,
     keys: Vec<(u8, Rect, bool)>,
+    wheels: Vec<Rect>,
 }
 
 impl Layout {
     fn new(panel: &Panel) -> Self {
         let (w, h) = (panel.size.0 as f32, panel.size.1 as f32);
-        let (mut sections, mut controls) = (Vec::new(), Vec::new());
-        let row_h = (h - HEADER - KEYS_H) / panel.rows.len() as f32;
+        let (mut sections, mut controls, mut groups) = (Vec::new(), Vec::new(), Vec::new());
+        let row_h = (h - HEADER - KEYS_H - panel.style.strip()) / panel.rows.len() as f32;
         for (r, row) in panel.rows.iter().enumerate() {
-            let inner = w - 2.0 * CHEEK - 16.0 - 8.0 * (row.len() as f32 - 1.0);
-            let natural: f32 = row.iter().flat_map(|s| &s.controls).map(|c| width(c.kind)).sum();
+            let inner = w - 2.0 * CHEEK - 16.0 - 8.0 * (row.iter().filter(|s| s.place.is_none()).count() as f32 - 1.0);
+            let natural: f32 = row.iter().filter(|s| s.place.is_none()).flat_map(|s| &s.controls).map(|c| width(c.kind)).sum();
             let stretch = inner / natural;
             let mut x = CHEEK + 8.0;
             let y = HEADER + 6.0 + r as f32 * row_h;
             for s in row {
+                if let Some(place) = s.place {
+                    sections.push((place, s.title, s.accent));
+                    let lh = (place.height() - 24.0) / s.lines as f32;
+                    let mut rects = Vec::new();
+                    for (k, line) in s.controls.chunks(s.controls.len().div_ceil(s.lines)).enumerate() {
+                        let stretch = (place.width() - 8.0) / line.iter().map(|c| width(c.kind)).sum::<f32>();
+                        let mut x = place.min.x + 4.0;
+                        for c in line {
+                            let rect = Rect::from_min_size(pos2(x, place.min.y + 20.0 + k as f32 * lh), vec2(width(c.kind) * stretch, lh));
+                            let grouped = s.groups.iter().any(|g| (g.0..=g.1).contains(&rects.len()));
+                            controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, grouped });
+                            rects.push(rect);
+                            x += rect.width();
+                        }
+                    }
+                    groups.extend(s.groups.iter().map(|(a, b, name)| (rects[*a].union(rects[*b]), *name)));
+                    continue;
+                }
                 let sw: f32 = s.controls.iter().map(|c| width(c.kind) * stretch).sum();
                 sections.push((Rect::from_min_size(pos2(x, y), vec2(sw, row_h - 10.0)), s.title, s.accent));
                 for c in &s.controls {
                     let cw = width(c.kind) * stretch;
                     let rect = Rect::from_min_size(pos2(x, y + 24.0), vec2(cw, row_h - 38.0));
-                    controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect });
+                    controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect, grouped: false });
                     x += cw;
                 }
                 x += 8.0;
             }
         }
         let black = |n: u8| matches!(n % 12, 1 | 3 | 6 | 8 | 10);
-        let whites = (FIRST_KEY..=LAST_KEY).filter(|n| !black(*n)).count() as f32;
-        let (x0, y0) = (CHEEK + 2.0, h - KEYS_H + 8.0);
-        let kw = (w - 2.0 * CHEEK - 4.0) / whites;
+        let last = panel.style.last_key();
+        let whites = (FIRST_KEY..=last).filter(|n| !black(*n)).count() as f32;
+        let (x0, y0) = (CHEEK + 2.0 + panel.style.wheels(), h - KEYS_H + 8.0);
+        let kw = (w - CHEEK - 2.0 - x0) / whites;
         let mut keys = Vec::new();
         let mut i = 0.0;
-        for n in FIRST_KEY..=LAST_KEY {
+        for n in FIRST_KEY..=last {
             if black(n) {
                 keys.push((n, Rect::from_min_size(pos2(x0 + i * kw - kw * 0.29, y0), vec2(kw * 0.58, 64.0)), true));
             } else {
@@ -166,7 +244,10 @@ impl Layout {
                 i += 1.0;
             }
         }
-        Self { size: vec2(w, h), sections, controls, keys }
+        let wheels = if panel.style.bars { Vec::new() } else {
+            [0.0, 1.0].map(|i| Rect::from_min_size(pos2(CHEEK + 23.0 + 38.0 * i, y0 + 10.0), vec2(20.0, 72.0))).to_vec()
+        };
+        Self { size: vec2(w, h), sections, controls, groups, keys, wheels }
     }
 
     fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -187,6 +268,7 @@ impl Layout {
             if (d.min.x..d.max.x).contains(&p.x) { return Some(Hit::List); }
             if (d.max.x..d.max.x + 28.0).contains(&p.x) { return Some(Hit::Preset(1)); }
         }
+        if let Some(i) = self.wheels.iter().position(|r| r.expand(5.0).contains(p)) { return Some(Hit::Wheel(i)) }
         self.key_at(p).map(Hit::Key)
     }
 }
@@ -236,9 +318,9 @@ impl P1 {
 }
 
 /// The list of presets: headings (no number) and entries, in columns over the controls. A bank starts a column.
-fn list_items(size: Vec2, presets: &[Preset]) -> Vec<(Rect, Option<usize>, &str)> {
+fn list_items(size: Vec2, strip: f32, presets: &[Preset]) -> Vec<(Rect, Option<usize>, &str)> {
     const ROW: f32 = 21.0;
-    let area = Rect::from_min_max(pos2(CHEEK + 18.0, HEADER + 14.0), pos2(size.x - CHEEK - 18.0, size.y - KEYS_H - 34.0));
+    let area = Rect::from_min_max(pos2(CHEEK + 18.0, HEADER + 14.0), pos2(size.x - CHEEK - 18.0, size.y - KEYS_H - strip - 34.0));
     let rows = (area.height() / ROW) as usize;
     let mut lines = Vec::new();
     let mut k = 0;
@@ -277,7 +359,10 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
     create_egui_editor(
         ed.size.clone(),
         (),
-        |ctx, _| ctx.set_visuals(egui::Visuals::dark()),
+        |ctx, _| {
+            ctx.set_visuals(egui::Visuals::dark());
+            ctx.set_fonts(draw::fonts());
+        },
         move |ctx, setter, _| {
             let _keep_alive = &ed.params;
             let view = ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<View>>>(egui::Id::new("panel")).clone());
@@ -292,11 +377,13 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let sh = &ed.surface;
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, _ => 999 };
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, _ => 999 };
             let keys = sh.sounding();
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
                 sh.learning().map_or(99, |p| p as u32),
+                sh.wheel(0).to_bits(),
+                sh.wheel(1).to_bits(),
                 hover,
                 view.list as u32 + view.over_item.map_or(0, |i| 2 + 2 * i as u32),
                 full.width().to_bits(),
@@ -312,7 +399,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             view.drawn = now;
             ctx.request_repaint();
             draw::panel(ctx, scale, &ed.panel, &layout, &ps, sh, view, &preset);
-            if view.list { draw::list(ctx, scale, &ed.panel, &list_items(layout.size, &ed.presets), view.over_item, &preset, view.over_item.map_or("", |i| &ed.presets[i].about)) }
+            if view.list { draw::list(ctx, scale, &ed.panel, &list_items(layout.size, ed.panel.style.strip(), &ed.presets), view.over_item, &preset, view.over_item.map_or("", |i| &ed.presets[i].about)) }
         },
     )
 }
@@ -361,10 +448,10 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     v.over_item = None;
     if v.list && v.drag.is_none() {
         // the list covers the controls; a click anywhere closes it
-        v.over_item = list_items(l.size, &ed.presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
+        v.over_item = list_items(l.size, ed.panel.style.strip(), &ed.presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
         if matches!(hit, Some(Hit::Control(_))) { hit = None }
         if pressed && hit != Some(Hit::List) {
-            v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_)));
+            v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_)));
             if let Some(i) = v.over_item { choose(s, ed, ps, i) }
         }
     }
@@ -386,6 +473,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         }
     }
     if wheel != 0.0 {
+        if hit == Some(Hit::Wheel(1)) {
+            sh.move_wheel(1, (sh.wheel(1) + wheel * if fine { 0.002 } else { 0.02 }).clamp(0.0, 1.0));
+        }
         if let Some(Hit::Control(i)) = hit {
             let p = &ps[i];
             let next = match p.steps() {
@@ -412,7 +502,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 if let Some(Placed { kind: Kind::Switch(names), rect, .. }) = kind(i) {
                     value = draw::switch_pos(*rect, names.len(), at.y);
                     p.set(s, value);
-                } else if kind(i).is_some_and(|c| c.kind == Kind::Button) {
+                } else if kind(i).is_some_and(|c| c.kind.is_button()) {
                     value = 1.0 - p.value().round();
                     p.set(s, value);
                 } else if double {
@@ -421,6 +511,10 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 }
             }
             Hit::Key(n) => sh.panel_note.store(n, Relaxed),
+            Hit::Wheel(i) => {
+                if double { sh.move_wheel(i, 0.0) }
+                value = sh.wheel(i);
+            }
             Hit::List => v.list = !v.list,
             Hit::Preset(step) => {
                 let list = &ed.presets;
@@ -450,13 +544,19 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 if !d.moved { return }
                 let new = match c.kind {
                     Kind::Switch(names) => draw::switch_pos(c.rect, names.len(), at.y),
-                    Kind::Button => return,
+                    Kind::Button | Kind::Wave(_) => return,
                     k => {
                         let travel = if k == Kind::Fader { draw::fader_travel(c.rect) } else { 180.0 };
                         d.value + (d.from.y - at.y) / travel * if fine { 0.1 } else { 1.0 }
                     }
                 };
                 if new.clamp(0.0, 1.0) != p.value() { p.set(s, new) }
+            }
+            Hit::Wheel(i) => {
+                if fine != d.fine { (d.from, d.value, d.fine) = (at, sh.wheel(i), fine) }
+                // the pitch wheel's travel is twice as long in value
+                let v = d.value + (d.from.y - at.y) / 50.0 * if i == 0 { 2.0 } else { 1.0 } * if fine { 0.1 } else { 1.0 };
+                sh.move_wheel(i, v.clamp(if i == 0 { -1.0 } else { 0.0 }, 1.0));
             }
             Hit::Key(_) => {
                 if let Some(n) = l.key_at(at) { sh.panel_note.store(n, Relaxed) }
@@ -473,6 +573,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     match d.hit {
         Hit::Control(i) => ps[i].end(s),
         Hit::Key(_) => sh.panel_note.store(0xff, Relaxed),
+        Hit::Wheel(0) => sh.move_wheel(0, 0.0), // sprung
+        Hit::Wheel(_) => {}
         Hit::Corner => if let Some(k) = v.resize_to.take() {
             ed.size.set_requested_size(((l.size.x * k) as u32, (l.size.y * k) as u32));
         },
