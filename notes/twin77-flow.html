@@ -74,7 +74,7 @@ const N=[
 ["mix", 2, 3, "Mix", "layer I and II", "unk", "One lever.", "The same; each layer is whole in the middle.", "Two layers, eight voices", "One signal", "None", "both layers in tune"],
 ["ring", 3, 0, "Ring modulator", "own envelope", "unk", "A sine whose pitch follows an attack-decay envelope, for all voices together.", "The same. The envelope waits until every key is up.", "The mix", "Sum and difference tones, blended in", "None", "both tones; the envelope's wait"],
 ["rotor", 3, 1, "Tremolo or chorus", "two delays", "unk", "Two taps of a delay line faded against each other left and right.", "The same idea. Its strength and sway are estimates.", "One signal", "Left and right", "Not matched to a recording", "off passes the sound unchanged"],
-["fx", 3, 2, "Effects", "shared board", "unk", "None.", "EQ, phase, chorus, echo and reverb, as in every synth here.", "Left and right", "Left and right", "Ours", "scripts/check.sh"],
+["fx", 3, 2, "Effects", "shared board", "unk", "None.", "EQ, drive, phase, chorus, echo and reverb, as in every synth here.", "Left and right", "Left and right", "Ours", "scripts/check.sh"],
 ["out", 3, 3, "Output", "volume, pedal", "unk", "Volume and an expression pedal, which can also close the filters.", "The same, before the chorus; EXP WAH's depth is an estimate.", "Left and right", "The host", "None", "the pedal at rest changes nothing"],
 ];
 const E=[["touch","voices"],["voices","osc"],["ribbon","osc"],["sub","osc"],["osc","hpf"],["hpf","lpf"],["env1","lpf"],["sine","amp"],["lpf","amp"],["env2","amp"],["amp","mix"],["mix","ring"],["ring","rotor"],["rotor","fx"],["fx","out"]];const T={ok:"In each layer of each voice",split:"Touch and control",unk:"Once for all voices"};

@@ -17,8 +17,7 @@ information to build each one in the style of the original, though not to claim 
 | EMS style vocoder | the phrase that answers the melody | L |
 | Synthi 100 style synth, complete | the whoosh and the swirl: our choice, because no source says what it played | XL |
 
-**Do the two XL instruments in stages.** The CS-80's first stage plays the bass, so a version of the theme made entirely on
-our own gear exists before either giant is finished. The Synthi 100 comes last: it is the least documented in sound and
+**The two XL instruments go in stages.** The CS-80 is done: Twin-77. The Synthi 100 comes last, after its first stage, Grid-71: it is the least documented in sound and
 has the hardest panel.
 
 **Two things could limit "everything":** nobody here has the real instruments to compare with, and the CS-80's
@@ -62,7 +61,7 @@ come from listening. Howell's book *Radiophonic Times* (2021) may say more; I ha
 
 ## The gear: what exists and what we lack
 
-Sizes compare the rows with each other. "Have" means in `crates/synth-dsp` today: saw, pulse, triangle and hard sync
+Sizes compare the rows with each other. "New" parts are those `crates/synth-dsp` lacked on 28 Dec 2026, before these builds. It had saw, pulse, triangle and hard sync
 oscillators, a four-pole low-pass, ADSR, LFO (with random steps), noise, note handling and 2x oversampling.
 
 | Gear | Public information | Existing versions | New reusable parts | Size | Main risk |
@@ -119,14 +118,14 @@ a musical test and always leaves something to play.
 | 3 | Phase unit: built, Phase-74 | modulated delay line, envelope follower | Audio input came with Chorus-82 |
 | 4 | Tape machine: built, Tape-70 | recorder with reverse and speed, echo | Uses step 3's audio input and delay |
 | 5 | CS-80, stage 1: built, Twin-77 | resonant high-pass and low-pass pair, its filter envelope | Plays the bass |
-| 6 | Vocoder: built, Talk-77, without the frequency shifter | band-pass bank, voiced/unvoiced detector | **The whole theme now plays on our own gear,** except the reverb. Poly-78 stands in for the CS-80's chords |
+| 6 | Vocoder: built, Talk-77, without the frequency shifter | band-pass bank, voiced/unvoiced detector | **The whole theme now plays on our own gear,** except the reverb. Twin-77 has no patch for the CS-80's chords yet |
 | 7 | CS-80, complete: built, Twin-77 | key pressure, ribbon, tremolo | Playable from any keyboard: velocity, and the mod wheel for pressure |
 | 8 | Synthi 100, stage 1: built, Grid-71 | diode filter that whistles, trapezoid envelope, spring reverb, recorder of keys, pin matrix | A playable small EMS synth in its own right |
 | 9 | Synthi 100, complete | octave filter bank, larger sequencer, the full matrices | The matrix has been proved at a small size first. [What it would add](matrix.md#what-stage-2-would-add) |
 
 Steps 1, 2, 3 and 5 don't depend on each other, so they can run as parallel threads if they agree who owns each shared part.
 
-**For the "Frankenstein" synth,** each new block follows the rule in the [README](../README.md): cutoff in Hz, times in seconds,
+**For the "Frankenstein" synth,** each new block follows the [rules for a new synth](../CONTRIBUTING.md#to-add-a-synth-or-an-effect): cutoff in Hz, times in seconds,
 nothing about the synth it came from. Three choices keep the parts mixable:
 
 - the high-pass and low-pass are separate filters, joined only in the CS voice;

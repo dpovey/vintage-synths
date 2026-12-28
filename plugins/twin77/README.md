@@ -1,0 +1,46 @@
+# Twin-77
+
+Eight voices, each of two complete synths, I and II, that you mix. Most of its expression is in the keys. Based on the Yamaha CS-80.
+
+![Twin-77's panel with coloured levers, two rows of small sliders and a ribbon above the keys](../../demo/twin77.png)
+
+[Hear every patch](../../demo/twin77-presets.m4a), played with velocity and pressure. Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+
+## Touch
+
+How hard you play and how hard you then press each set brightness and level, by an amount for each layer. Pressure can come
+for each key or for the whole keyboard. For keyboards that send neither, the mod wheel presses every key you hold.
+
+## The panel
+
+- **Tones:** the upper row of the TONE SELECTOR chooses what I plays, the lower row what II plays. Eleven buttons in each row are fixed tones, set from the
+  charts in the original's owner's manual. PANEL plays the sliders at the top right, whose upper row is I and lower row II.
+- **Memories:** MEMORIES, under the diagram, opens the lid. The four rows of small sliders are what the Memory buttons play. They take the
+  place of the two panels until you close it, and are saved with the patch like any other control.
+
+![Twin-77 with the lid open: four rows of small sliders in place of the two panels](../../demo/twin77-memories.png)
+
+- **Levers go down for more.** MIX, BRILLIANCE, RESONANCE and KEYBOARD CONTROL rest in the middle. BRILLIANCE and RESONANCE move all the filters of whatever
+  tones you
+  chose, fixed ones too.
+- **IL and AL:** the filter's envelope starts below the slider's cutoff by IL, rises above it by AL, and settles on it.
+- **The sine** goes round both filters, so it stays when they close.
+- **TOUCH RESPONSE:** INITIAL and AFTER beside each panel, 0 to 10. The levers in the middle add a bend up to the note when you strike, and speed, vibrato and
+  wah from the sub oscillator when you press.
+- **Ribbon:** drag along the strip above the keys. The pitch follows how far you go from where you started, up to an octave up or down to nothing, and returns when
+  you let go. A hardware ribbon or wheel that sends pitch bend works too, by BEND RANGE.
+- **Foot switch:** the sustain pedal holds notes. If you turn on SUSTAIN or PORTA/GLISS under FOOT SWITCH, it brings those in instead, as on the original.
+  An expression pedal (CC 11) sets the volume, or volume and filter with EXP WAH.
+- **Ours:** VOICE SPREAD, how much the voices differ; BEND RANGE; and OFF for the sub oscillator, where the original has an input for an external signal.
+
+## Launchkey 61
+
+Faders: the mix, brilliance, resonance, sustain, portamento, the three amounts of pressure on the sub oscillator, and volume. Knobs: the sub oscillator,
+ring modulator and tremolo.
+
+## What differs from the original
+
+Ranges are calculated from the service manual's circuits, tones from the owner's manual. Its sound has not been compared with a real unit.
+
+[The signal's path, box by box](../../notes/twin77-flow.html): download it and open it in a browser. Where the numbers come from:
+[findings](../../notes/findings.md#twin-77-based-on-the-yamaha-cs-80).

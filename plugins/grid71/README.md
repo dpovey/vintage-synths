@@ -4,13 +4,15 @@ A monophonic synth with a pin matrix, based on the EMS Synthi A with the AKS's k
 
 ![Grid-71's panel: a silver panel in a black case, a matrix with coloured pins in its middle, a joystick at the right and a blue keyboard below](../../demo/grid71.png)
 
-[demo/grid71-presets.m4a](../../demo/grid71-presets.m4a) has every patch, [in this order](../../patches/README.md#grid-71-1).
+[Hear every patch](../../demo/grid71-presets.m4a), [in this order](../../patches/README.md#grid-71-1). Bindings, effects and scripts work [the same in every
+synth](../../docs/using.md).
 
 ## Pins
 
-Each row of the matrix is an output, each column an input. A pin joins them. Click a hole to put one in, and click it again to take it out.
+The matrix has 16 rows and 16 columns. Each row is an output, each column an input. A pin joins them. Click a hole to put one in, and click it again to take it out.
 
-- **Colours set the amount.** Click WHITE, RED or GREEN below the matrix first. White is the ordinary pin and up to 5 % off, differently in each hole. Red lets the same through, exactly.
+- **Colours set the amount.** Click WHITE, RED or GREEN below the matrix first. White is the ordinary pin and up to 5 % off, differently in each hole. Red
+  lets the same through, exactly.
   Green lets a fifth of it through.
 - **Use red for pitch.** Through a white pin from KEYBOARD PITCH, an oscillator drifts out of tune along the keys, as on the original.
 - **Several pins in a column add up,** and a row feeds as many columns as you like. Any output goes to any input, also back into its own module.
@@ -30,27 +32,33 @@ Some to add:
 
 ## When it sounds
 
-**It stays silent until you play a key, press ATTACK or press PLAY.** Loading a patch or a project never starts it, and silences what the last one left running unless you hold a key.
+**It stays silent until you play a key, press ATTACK or press PLAY.** Loading a patch or a project never starts it, and silences what the last one left
+running unless you hold a key.
 
-- **Drones:** Engine Room, Harbour at Six, Kettle Laboratory, Lost Signal, North Pier, Slow Siren, Spring Garden and Vortex Swirl go on after you let go. Telegraph Office and Walking Machine
+- **Drones:** Engine Room, Harbour at Six, Kettle Laboratory, Lost Signal, North Pier, Slow Siren, Spring Garden and Vortex Swirl go on after you let go.
+  Telegraph Office and Walking Machine
   play their own sequence the same way.
 - **To stop one,** load another patch, take out its pin to CHANNEL 1 or 2, or stop all notes in the host.
 
 ## The modules
 
-- **OSCILLATORS 1 and 2** go from about 0.5 Hz to 17 kHz and **OSCILLATOR 3** from 0.015 to 500 Hz. SHAPE bends the sine, and leans the triangle until it is a saw while the
+- **OSCILLATORS 1 and 2** go from about 0.5 Hz to 17 kHz and **OSCILLATOR 3** from 0.015 to 500 Hz. SHAPE bends the sine, and leans the triangle until it is
+  a saw while the
   rectangle's width goes along.
 - **FILTER / OSCILLATOR** whistles by itself from RESPONSE 5 on. It then has its own pitch, which KEYBOARD PITCH can play.
-- **ENVELOPE SHAPER:** the sound rises for ATTACK, stays for ON, falls for DECAY and waits for OFF. Then it starts again by itself. From OFF 8 up it waits for a key or the ATTACK button instead, and a held
+- **ENVELOPE SHAPER:** the sound rises for ATTACK, stays for ON, falls for DECAY and waits for OFF. Then it starts again by itself. From OFF 8 up it waits
+  for a key or the ATTACK button instead, and a held
   key keeps it on. A signal goes in at the ENVELOPE column and comes out in the ENVELOPE SIGNAL row; TRAPEZOID is the envelope as a voltage.
 - **REVERBERATION** is two springs. MIX does nothing below 2.
-- **KEYBOARD:** PITCH SPREAD at 5 gives the oscillators an octave for an octave. DYNAMICS is a voltage while a key is held, larger for harder keys. A pin from it to CH. 1 LEVEL plays the channel
+- **KEYBOARD:** PITCH SPREAD at 5 gives the oscillators an octave for an octave. DYNAMICS is a voltage while a key is held, larger for harder keys. A pin
+  from it to CH. 1 LEVEL plays the channel
   without the envelope.
 - **The meter** shows the column METER, in volts or as a level. Without a pin there it shows where the sequencer is.
 
 ## Joystick, wheels and keys
 
-- **Joystick:** drag it. It stays where you leave it; a double click centres it. RANGE sets how much it gives. Right-click beside its middle to bind a controller to the sideways movement, above or
+- **Joystick:** drag it. It stays where you leave it; a double click centres it. RANGE sets how much it gives. Right-click beside its middle to bind a
+  controller to the sideways movement, above or
   below it for the other.
 - **Pitch wheel:** moves the stick sideways if a pin is in that row, and otherwise bends the keyboard two semitones.
 - **Mod wheel:** pushes the stick up.
@@ -62,12 +70,14 @@ Some to add:
 2. Play, one note at a time, in any rhythm. There is room for 256 notes.
 3. Press PLAY. It goes round from the first note to where you pressed PLAY.
 
-LENGTH changes the tempo afterwards. The sequence comes out of the STICK UP row, so give it a red pin to an oscillator's frequency. ENVELOPE BY chooses whether the keys or the sequence start the envelope.
+LENGTH changes the tempo afterwards. The sequence comes out of the STICK UP row, so give it a red pin to an oscillator's frequency. ENVELOPE BY chooses
+whether the keys or the sequence start the envelope.
 FIFTH, THIRD, TONE and SEMITONE raise the sequence while you hold them. It starts from the beginning when the host's song starts, but doesn't follow its tempo.
 
 ## Launchkey 61
 
-Faders: the levels of oscillator 1's saw, oscillator 2's rectangle and oscillator 3's triangle, noise, ring modulator, trapezoid, envelope signal, reverberation and channel 1. Knobs: the four frequencies, RESPONSE, ATTACK, DECAY
+Faders: the levels of oscillator 1's saw, oscillator 2's rectangle and oscillator 3's triangle, noise, ring modulator, trapezoid, envelope signal,
+reverberation and channel 1. Knobs: the four frequencies, RESPONSE, ATTACK, DECAY
 and reverberation MIX.
 
 ## What differs from the original
@@ -76,5 +86,5 @@ and reverberation MIX.
 - **Pins add up.** In the original, each further pin in a column weakens the others, unless the matrix has been fitted with buffers.
 - **Ours:** silence until the first touch, the held key that keeps the envelope on, velocity, and the sequence starting with the song.
 
-Its sound hasn't been compared with a real unit. [How the matrix works, and what a Synthi 100 would add](../../notes/matrix.md). Where the numbers come from:
+Ranges and levels are from the maker's handbook and service notes. Its sound has not been compared with a real unit. [How the matrix works, and what a Synthi 100 would add](../../notes/matrix.md). Where the numbers come from:
 [findings](../../notes/findings.md#grid-71-based-on-the-ems-synthi-a).

@@ -1,7 +1,7 @@
 # Talk-77: a vocoder based on the EMS Vocoder 2000
 
 For whoever changes it. [Interactive diagram](vocoder-flow.html) of the signal's path (download it and open it in a browser). How to
-play it is in the [README](../README.md#talk-77).
+play it is in [its manual](../plugins/talk77/README.md).
 
 A vocoder measures how loud a voice is in each of 16 frequency bands and sets the same bands of another sound, the excitation, to
 those levels. The excitation then speaks.

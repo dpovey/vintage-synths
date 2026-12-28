@@ -1,7 +1,7 @@
 # Graft-26: a synth built from the others' parts
 
 For whoever adds a part, a slot or cables. [Interactive diagram](modular-flow.html) of the signal's path (download it and
-open it in a browser). How to play it is in the [README](../README.md#graft-26).
+open it in a browser). How to play it is in [its manual](../plugins/graft26/README.md).
 
 ## Decision
 
@@ -31,7 +31,7 @@ the slots don't have. [Cables](#cables) replace the connections between the slot
 - **The mixer** is ours. Its ring modulator is Duo-78's, and takes both oscillators' pulses, unless a cable is in RING A or RING B. It clips softly at four times one
   oscillator's full level, because everything turned up would drive a filter far beyond what it does in its own synth.
 - **No duplicates:** where two synths share a block and its settings, the part is listed once and its plate names one of them. Quad-78's
-  envelope is left out too: it differs from Mono-82's by less than 2 %. Octa-80's four-pole is Poly-78's filter with its resonance stopped short of
+  envelope is left out too: it differs from Poly-82's by less than 2 %. Octa-80's four-pole is Poly-78's filter with its resonance stopped short of
   ringing. Its oscillators have Duo-78's two waves, and its envelopes are ADSRs like Mono-82's with other times, so they aren't listed.
 - **Not every new block fits.** Grid-71's trapezoid and springs stay out: [why](matrix.md#in-graft-26).
 - **Quad-78's pulse** has four widths on its own panel; here the width is continuous.

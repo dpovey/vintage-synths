@@ -1,6 +1,6 @@
 # The app: how it hosts the synths
 
-For whoever changes the app or takes it to Windows. How to use it is in the [README](../README.md#play-without-a-daw).
+For whoever changes the app or takes it to Windows. How to use it: [using the synths](../docs/using.md#the-app).
 [Interactive diagram](app-flow.html) of the paths below (download it and open it in a browser).
 
 ## Decision

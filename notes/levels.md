@@ -25,7 +25,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Talk-77 | 14 | −19.2 (−22.3 to −16.8) | −19.2 (−21.1 to −16.8) | −1.3 | 2 |
 | Twin-77 | 21 | −17.7 (−20.5 to −13.4) | −17.7 (−20.5 to −14.8) | −2.1 | 1 |
 
-Talk-77's range leaves out Borrowed Voice, which is silent without a sound in the side chain.
+Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent without a sound in the side chain.
 
 ## Setting the volume of a new patch
 

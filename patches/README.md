@@ -303,7 +303,7 @@ These show what a wavetable can do:
 | Key | Meaning |
 |---|---|
 | `name` | shown on the display; unique within the synth |
-| `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges. The effects are `fx_...`; a patch without them turns them off. What a mix means: [Effects](../README.md#effects) |
+| `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges. The effects are `fx_...`; a patch without them turns them off. What a mix means: [Effects](../docs/using.md#effects-in-every-synth) |
 | `cables` | for a synth with a patch panel: a list of `"output > input"`. `scripts/synth cables` lists the jacks. A patch without it takes all cables out |
 | `after` | song, artist, year and part; for Graft-26, what the patch combines |
 | `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described` or `guess` |

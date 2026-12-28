@@ -17,11 +17,11 @@ Strength: measured | estimate | unverified | negative.
 
 ## Packaging
 
-Evidence for all of these is `notes/packaging.md`; the proofs are on the branch `proof/packaging`. They cover the five
-synths, not Chorus-82, which came later.
+Evidence for F-76, F-77, F-80, F-81 and F-84 is `notes/packaging.md`; the proofs are on the branch `proof/packaging`. They cover the first five
+synths. F-97, F-132 and F-133 cover the nine synths and three effects there were on 29 Dec, and none covers the plug-ins built since (F-240).
 
 - **F-76** (2026-12-28, measured) VST3 through clap-wrapper 0.18.0 needs no GPL code: Steinberg's SDK in it is MIT. All five
-  synths pass Steinberg's validator (47 of 47) and pluginval at level 10 on a Mac. Affects: the README's rule that
+  synths pass Steinberg's validator (47 of 47) and pluginval at level 10 on a Mac. Affects: the rule in CONTRIBUTING.md that
   nih-plug's `vst3` feature stays off, which still holds.
 - **F-77** (2026-12-28, measured) All five synths build for Windows x64 after two one-line fixes and with live control off,
   all on main; VST3 itself is only on the branch.
@@ -42,6 +42,8 @@ synths, not Chorus-82, which came later.
   2^63 bytes. Unreadable data is refused and the synth stays as it is, which in a newly opened project means its defaults. A second fault, found on the way: a
   value such as 1e300 loaded, was saved again as something unreadable, and so lost the project. Values are now brought into range.
   Evidence: `app/src/clap/tests.rs`, `state` in `scripts/auhost.m`.
+- **F-240** (2026-12-29, unverified) Whether Octa-80, Twin-77, Bass-81, Mono-78, Table-82, Grid-71, Tape-70 and Talk-77 pass clap-validator, or open on Windows
+  without OpenGL 3.2, has not been recorded: F-97, F-132 and F-133 came before them. They share the same wrapper code. Affects: `notes/packaging.md`, release.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
   gives the same CLAP results under Rosetta. No Intel Mac, and no macOS before 27.2, was tried.
 - **F-81** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
@@ -715,7 +717,7 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
 - **F-73** (2026-12-28, measured) When a Core Audio device in use was removed, the app moved to the system's output, said so,
   and went back when it returned. Tried with an aggregate device made for the purpose, not by pulling out an interface.
   Evidence: `--muted` with that device chosen, and the first page's text before, during and after.
-- **F-226** (2026-12-29, measured) With 14 synths the app's file was 63 MB, held 289 MB with its first page open and used 0.68 s of processor time to open it, because it carried and unpacked every
+- **F-239** (2026-12-29, measured) With 14 synths the app's file was 63 MB, held 289 MB with its first page open and used 0.68 s of processor time to open it, because it carried and unpacked every
   panel's full picture. With pictures 480 pixels wide it is 15 MB, holds 234 MB and uses 0.16 s. It opens in about a second either way. Evidence: `/usr/bin/time -l` and `footprint` on the app with
   `--silent`, no synth on.
 
@@ -797,9 +799,9 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   sensitivity moves the delay 8.7 times its range at full scale; the follower rectifies both halves of the wave; the sensitivity knob is
   a square law. FAULT (crackles up to 45 a second, and up to 75 % of the delayed sound leaking back) is a guess at an undocumented
   fault. Affects: any claim that it sounds like a 968.
-- **F-130** (2026-12-29, measured) Adding the phase unit to every synth's effects leaves the older effects' parameters with their ids and
-  their order; it is added after them and runs second. A Mono-82 note with the four older effects on is the
-  same to the byte before and after. Evidence: `ORDER` in `crates/synth-dsp/src/fx.rs`.
+- **F-241** (2026-12-29, measured) A new effect for every synth is added after the older ones, so their parameters keep their ids and order, and runs where it
+  belongs: EQ, drive, phase, chorus, echo, reverb. For the phase unit, a Mono-82 note with the four older effects on was the same to the byte before and
+  after. Evidence: `ORDER` in `crates/synth-dsp/src/fx.rs`.
 - **F-148** (2026-12-29, measured) Tape-70 turned round twice gives the phrase back to within 0.00075 of full scale; played from the middle of
   a song it is within 0.000001 of playing through. DRIVE at 25, 50 and 100 % puts the third harmonic at -36, -21 and -13 dB and changes the
   level by +0.9, +0.6 and -2.2 dB; what folds back is at -119 dB. WOW at its most moves the speed by about 1.5 % either way.
@@ -886,6 +888,10 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 
 ## History
 
+- **F-130** (2026-12-29, measured) Adding the phase unit to every synth's effects leaves the older effects' parameters with their ids and
+  their order; it is added after them and runs second. A Mono-82 note with the four older effects on is the
+  same to the byte before and after. Evidence: `ORDER` in `crates/synth-dsp/src/fx.rs`.
+  Superseded by F-241 (2026-12-29): drive was added before it (F-183), so the phase unit runs third.
 - **F-79** (2026-12-28, measured) As CLAP, every synth fails 5 of clap-validator's 44 tests:
   loading a state doesn't tell the host that values changed (three tests), corrupt state aborts the host, and some values read back
   in another format. The same on Mac and under Wine.

@@ -22,7 +22,8 @@ no_gpl() {
   for p in $P; do ! cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in $p"; exit 1; }; done
   ! cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in the app"; exit 1; }
 }
-first=(compile_tests compile_plugins no_gpl)
+documents() { scripts/docs.py; }
+first=(compile_tests compile_plugins no_gpl documents)
 # if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]] && first+=compile_windows || echo "skip Windows: rustup target add x86_64-pc-windows-msvc"
 # runs functions at the same time, and prints what the failed ones said
@@ -35,7 +36,7 @@ together() {
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
 together $first || exit 1
 unset MAKEFLAGS; exec 7>&-
-step "ok   compiles${${(M)first:#*windows}:+, for Windows too}; no GPL code"
+step "ok   compiles${${(M)first:#*windows}:+, for Windows too}; no GPL code; documents"
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
 # Most checks are this one: a synth of its own, and a value read from it at the end. A job goes on while they run, sixteen at a time over all jobs.
@@ -271,7 +272,7 @@ host open hold 300 580 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 # a Launchkey knob waits until it reaches the cutoff; a fader moves an envelope
 expect 'Filter Frequency = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 700 40 click 700 40 get 'Filter Frequency'
 expect 'Filter Attack = 0.5*' open midi BF 05 00 run .1 midi BF 05 40 run .1 click 700 40 click 700 40 get 'Filter Attack'
-# a patch, as in the README's picture
+# a patch, as in the manual's picture
 host open ctl '{"cmd":"patch","name":"cold front"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/octa80.png
 host open ctl '{"cmd":"patch","name":"two weathers"}' click 663 315 midi 90 30 64 run .1 shot target/check/octa80-double.png
 }
@@ -308,7 +309,7 @@ host open hold 320 640 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 # a Launchkey fader waits until it reaches the control
 expect 'Volume = 0.7000' open midi BF 0D 10 run .1 click 700 40 get Volume
 expect 'Volume = 0.7[5-9]*' open midi BF 0D 10 run .1 midi BF 0D 62 run .1 click 700 40 click 700 40 get Volume
-# a patch, as in the README's picture
+# a patch, as in the manual's picture
 host open ctl '{"cmd":"patch","name":"lean in"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/twin77.png
 }
 mono78() {
@@ -348,7 +349,7 @@ bent '2[12]?-2[12]? 2[12]?-2[12]? ' ctl '{"cmd":"cables","plug":["wheel > lp_fre
 host open hold 300 680 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 # a Launchkey knob waits until it reaches the cutoff
 expect 'Low-Pass Cutoff = 0.7*' open midi BF 17 10 run .1 midi BF 17 60 run .1 click 700 20 click 700 20 get 'Low-Pass Cutoff'
-# a patch, as in the README's picture
+# a patch, as in the manual's picture
 host open ctl '{"cmd":"patch","name":"late arrival"}' $wired midi 90 40 64 run 1 shot target/check/mono78.png
 }
 grid71() {
@@ -454,7 +455,7 @@ bent '2[12]?-2[12]? 24[67]-24[67] 2[12]?-2[12]? ' run .3 run .5 midi E0 7F 7F ru
 host open hold 297 451 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 # a Launchkey knob waits until it reaches the cutoff
 expect 'Cut Off Freq = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 700 40 click 700 40 get 'Cut Off Freq'
-# a patch while it plays, as in the README's pictures
+# a patch while it plays, as in the manual's pictures
 host open ctl '{"cmd":"patch","name":"first light"}' midi 90 24 64 run .9 shot target/check/bass81.png
 host open ctl '{"cmd":"patch","name":"hot wire"}' click 1069 92 run .1 midi 90 24 64 run .9 shot target/check/bass81-pattern.png
 }
@@ -528,7 +529,7 @@ bent '220-220 24[67]-24[67] 220-220 ' set Drift=0 run .3 run .5 midi E0 7F 7F ru
 host open hold 300 736 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 # a Launchkey knob waits until it reaches the cutoff
 expect 'Cutoff = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 700 20 click 700 20 get Cutoff
-# a patch, as in the README's picture
+# a patch, as in the manual's picture
 host open ctl '{"cmd":"patch","name":"cheap clock"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/graft26.png
 # a cable from jack to jack, moved to another input, and pulled out again; its plug, and not a control under the cable, is what the mouse gets
 wired() { local want="$1"; shift; local got=$(host open "$@" ctl '{"cmd":"cables"}' | sed -n 's/^ctl {"cables":\(\[[^]]*\]\).*/\1/p' | tail -1)

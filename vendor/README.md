@@ -1,9 +1,11 @@
 # Vendored clap-wrapper 0.18.0, nih-plug, nih_plug_egui and egui-baseview (patched)
 
+Some of the patches were first made for another project, Rsup. `rsupview`, `src/pace.rs` and the wave numbers below are from there, not from this repo.
+
 ## clap-wrapper 0.18.0
 
 Copied from crates.io `clap-wrapper` 0.18.0 without `external/vst3sdk` (the crate is built with the `auv2` feature
-only). Three patches, in `clap-wrapper.patch` (1-2: RP-001 Wave 7, F-60; 3: native-ui runplan Wave 1):
+only). Three patches, in `clap-wrapper.patch`:
 
 - `clap_proxy.cpp`: a plugin that lists its layouts only through `clap.audio-ports-config` (nih-plug does) gets a
   `clap.configurable-audio-ports` shim, so the AUv2 wrapper's layout probe sees every layout. Without it only the

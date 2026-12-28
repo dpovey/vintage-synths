@@ -49,12 +49,23 @@ Write down:
    Windows asks for permission: choose Continue.
 2. Open Vintage synths from the Start menu. Pick each synth in turn.
 
-| For each synth | Mono-82 | Poly-78 | Mono-70 | Poly-82 | Duo-78 |
-|---|---|---|---|---|---|
-| The whole panel shows, with sharp lettering | | | | | |
-| Clicking a key on the panel makes a sound | | | | | |
-| A knob or slider follows the mouse and changes the sound | | | | | |
-| Another preset loads from the list | | | | | |
+| Synth | The whole panel shows, with sharp lettering | Clicking a key on the panel makes a sound | A knob or slider follows the mouse and changes the sound | Another preset loads from the list |
+|---|---|---|---|---|
+| Bass-81 | | | | |
+| Mono-78 | | | | |
+| Mono-82 | | | | |
+| Poly-78 | | | | |
+| Mono-70 | | | | |
+| Poly-82 | | | | |
+| Duo-78 | | | | |
+| Quad-78 | | | | |
+| Octa-80 | | | | |
+| Twin-77 | | | | |
+| Digi-83 | | | | |
+| Table-82 | | | | |
+| Grid-71 | | | | |
+| Graft-26 | | | | |
+| String-74 | | | | |
 
 3. If there is no sound, check the sound output chosen in Windows and, if it offers one, in the app.
 4. Close the app and open it again. Does it start normally?

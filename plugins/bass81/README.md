@@ -1,0 +1,49 @@
+# Bass-81
+
+One oscillator, saw or square, and a sixteen-step pattern to play it. Based on the Roland TB-303.
+
+![Bass-81's silver panel, with buttons laid out as a keyboard](../../demo/bass81.png)
+
+[Hear every patch](../../demo/bass81-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+
+## Keys
+
+A key played before you let go of the last one slides, and a hard one (velocity 105 and up) is accented.
+
+## The sequencer
+
+![Bass-81 with its pattern editor open](../../demo/bass81-pattern.png)
+
+**When the pattern plays:**
+
+| MODE | The pattern plays | The keyboard |
+|---|---|---|
+| KEYS | only with RUN/STOP on | plays notes; while the pattern runs, moves it |
+| HELD KEY | while you hold a key, from step 1 | moves the pattern: C1 (MIDI 36) is as written |
+| SONG | while the song plays | moves it too |
+
+While the song plays, its tempo and position run the pattern, in every mode. Otherwise TEMPO does. A new key takes effect at the next step. STEP sets how
+long a step is, and STEPS, in the drawer, how many there are.
+
+**Writing a pattern:** PATTERN, under the display, opens all sixteen steps in a drawer. Click a cell for its note, and again for a rest. Or write on the
+panel, much as on the original:
+
+1. Press PITCH MODE, then the notes. Each goes in the next step.
+2. Press TIME MODE, then DOWN for a note, UP to hold the last one (a tie) or ACCENT for a rest, step by step.
+3. Press PITCH MODE again and click a number under the keys, then TRANSPOSE, ACCENT or SLIDE to mark that step.
+4. Press NORMAL MODE when you are done. PATTERN CLEAR asks for a second press.
+
+- **SLIDE** holds the step's note and glides into the next one, which gets no new attack and goes on with this one's accent, or without.
+- **ACCENT** makes a step louder, brighter and shorter, and accents in a row climb. The ACCENT knob sets how much.
+- The pattern is saved with the project and in patches. Loading a patch replaces it and turns RUN off.
+
+## Launchkey 61
+
+Knobs: cutoff, resonance, envelope, decay, accent, tuning, tempo and number of steps. The first eight faders do the same, the ninth is volume.
+
+## What differs from the original
+
+- **Left out:** its 64 pattern memories, tracks and sync sockets.
+- The mod wheel does nothing.
+- Filter, envelopes, accent and slide are calculated from the service notes' schematic and published analyses. Its sound has not been compared with a real
+  unit. Where the numbers come from: [findings](../../notes/findings.md#bass-81-based-on-the-roland-tb-303).

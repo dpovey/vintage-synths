@@ -1,0 +1,75 @@
+# Working on vintage-synths
+
+## Build and check
+
+macOS on Apple silicon, with Rust and the Xcode command line tools.
+
+```sh
+scripts/check.sh                      # tests, licences, documents' links, offline host checks (no sound, no Logic)
+scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
+scripts/bundle.sh mono82 --uninstall
+auval -v aumu Mo82 Dpvy               # Apple's validator, for a synth
+auval -v aufx Ch82 Dpvy               # for an effect, and for Talk-77 Insert (Ti77)
+auval -v aumf Tk77 Dpvy               # for Talk-77 itself
+scripts/demo.py --reel poly78         # record a synth's patches into demo/; without a name, every synth's
+scripts/effect_demos.sh               # render the effects' and Talk-77's demos into demo/
+scripts/pictures.py poly78            # photograph a panel into demo/ and demo/small/; without a name, all of them
+scripts/same_sound.py target/bundle OUT.txt   # a digest of every patch's sound: run before and after a change, and diff the two
+```
+
+The four letters `auval` wants are `SUBTYPE` in the plug-in's `bundle.env`.
+
+Optional: `cargo install kache --locked`. `check.sh` and `bundle.sh` then compile through
+[kache](https://github.com/kunobi-ninja/kache), so a second worktree reuses the first one's compiled crates.
+`NO_KACHE=1` turns it off. For direct `cargo` commands, `source scripts/kache.sh` first.
+
+Installers for Mac and Windows are not built yet: [the investigation and plan](notes/packaging.md).
+
+## Layers
+
+| Crate | Does | Depends on |
+|---|---|---|
+| `crates/synth-dsp` | oscillators (one with hard sync), a wavetable oscillator with its tables (8 bits in steps, or clean), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder, diode-ladder and integrator-cascade low-pass filters, a two-pole one, a two-pole low- and high-pass pair in the two builds of the MS-20, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, a sixteen-step pattern player, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, drive, phase, chorus, echo, reverb), a vocoder in parts, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-parts` | the parts of the synths by kind (oscillators, filters, envelopes and so on), numbered for good, in slots that change part without a click | `synth-dsp` |
+| `crates/synth-surface` | hardware controllers: bindings, learn, pickup; patch cables | nothing |
+| `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
+| `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`, or for an effect on its own (`outboard`); live control of synths from outside | all of the above |
+| `patches/<synth>` | the patch library, built into the synth ([how patches work](patches/README.md)) | nothing |
+| `plugins/<synth>` | parameters, panel layout, voice | all of the above |
+| `plugins/<effect>` | parameters, panel layout | all but `patches` |
+| `app` | plays any of the synths without a DAW | all of the above |
+
+MIDI reaches the voice directly. A bound CC changes the sound at once; the open editor then passes the change to the
+host, which moves the panel and records automation. A new synth
+implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`, and exports itself with
+`synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
+
+A new effect plug-in implements `outboard::Effect` for an effect in `synth_dsp::fx`, exports itself with
+`synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-82 is the example to copy.
+
+An effect that also needs notes, a panel with keys or a side chain is an `Instrument` that says which `INPUTS` it has. Talk-77 is the
+example, and also of two Audio Units in one bundle.
+
+## To add a synth or an effect
+
+- **Naming:** descriptions say "based on the Juno-60". The original's name never goes in the synth's own name, on its
+  panel or in a logo.
+- **Look:** the panel follows the original's arrangement, case, controls and style of lettering, closely enough that its
+  owner would know where everything is. Name, nameplate and artwork are ours; no logos or copied graphics.
+- **Parts:** oscillators, filters, envelopes and effects go in `synth-dsp` as blocks that know nothing about the synth
+  they came from, with cutoff in Hz, times in seconds and levels as plain numbers. Graft-26 mixes parts from
+  different ones: [add the new synth's](notes/modular.md#to-add-a-part) to `synth-parts`. The plug-in holds only the wiring, the ranges and the panel.
+
+Copy the crate of a similar one, set its names and an unused four-letter `SUBTYPE` in `bundle.env`, and add it to `members` in `Cargo.toml`. It also needs:
+
+1. **A manual** in `plugins/<id>/README.md`, in the form of [Grid-71's](plugins/grid71/README.md), and a row in the [README's table](README.md).
+2. **A picture:** an entry in `scripts/pictures.py`, which makes the large one for the manual and the small one for the README and the app.
+3. **A place in the app** (synths only): a line in `app/src/synths.rs` and its crate in `app/Cargo.toml`. `scripts/check.sh` fails until it is there.
+   Effects and Talk-77 are not in it: the app has no sound input.
+   [How the app hosts the synths](notes/app.md) has the design, and what Windows still needs.
+4. **Patches,** their volumes and their recording: [how patches work](patches/README.md#format). Demo audio is `.m4a`, never WAV.
+
+## Licences
+
+- nih-plug's `vst3` feature stays off: it brings in GPL code. `scripts/check.sh` fails if any GPL crate is linked.
+- GPL synths are references to run and measure, never sources to copy. Their renders go in `reference/` (not in git).

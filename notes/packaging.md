@@ -12,7 +12,7 @@ system, holding every synth, the effect plug-ins and the standalone app, with a 
 | Installs for | everyone by default, or one user | everyone by default, or one user |
 | Signing | the existing Apple membership | unsigned while testing; for the public, depends on whether the repo goes public ([options](#windows)) |
 
-Every part of the route has been tried except Apple's signing and real Windows. All five synths build as VST3 and CLAP for
+Every part of the route has been tried except Apple's signing and real Windows. The first five synths build as VST3 and CLAP for
 both systems, and the VST3s pass Steinberg's validator on a Mac. Before a Windows release:
 
 - the build must use Microsoft's compiler, be tested on real Windows, and be signed.
@@ -27,18 +27,20 @@ The Windows fixes are on main; the VST3 build and installers are on the branch `
 
 | Check | Mac | Windows files, under Wine |
 |---|---|---|
-| All five synths build | yes, Apple silicon and Intel | yes, after three small fixes |
-| VST3: Steinberg's validator | 47 of 47, all five | not run |
+| The first five synths build | yes, Apple silicon and Intel | yes, after three small fixes |
+| VST3: Steinberg's validator | 47 of 47, the first five | not run |
 | VST3: pluginval | passes at its strictest level (10), panels included | passes at level 5 without panels; with panels it timed out, cause unknown |
-| CLAP: clap-validator, 44 tests | none fail, all nine synths and three effects; 8 to 10 do not apply | none fail, all nine synths and three effects; 9 to 11 do not apply |
-| Plays a note, draws its panel, closes | yes (`scripts/check.sh`, with the VST3 part built in) | yes, all nine and three effects, in a small test host (`scripts/winhost.c`) |
-| Panel without OpenGL 3.2, simulated | not applicable | a message takes the panel's place and the sound goes on, all nine and three effects |
-| Panel through Mesa's software OpenGL | not applicable | yes, all five |
+| CLAP: clap-validator, 44 tests | none fail, nine synths and three effects; 8 to 10 do not apply | none fail, the same twelve; 9 to 11 do not apply |
+| Plays a note, draws its panel, closes | yes (`scripts/check.sh`, with the VST3 part built in) | yes, the same twelve, in a small test host (`scripts/winhost.c`) |
+| Panel without OpenGL 3.2, simulated | not applicable | a message takes the panel's place and the sound goes on, the same twelve |
+| Panel through Mesa's software OpenGL | not applicable | yes, the first five |
 | Installer | unsigned `.pkg`, 79 MB, without the app; contents inspected, not installed | unsigned `.exe`, about 5 MB, without the app; installed for one user and for everyone; uninstalled cleanly for one user, not tried for everyone |
 | [Standalone app](app.md) | plays every synth with its panel, on Apple silicon (`scripts/check.sh`); not in the trial installer | plays every synth with its panel, at 100% and 150% scale (`--tour`, `scripts/winapp.c`), without a sound device; an earlier copy opened one |
 
 Quad-78, Digi-83, Graft-26, String-74 and the effects Chorus-82, Ensemble-74 and Phase-74 came after these proofs. Of the checks above, only the CLAP and panel
-ones have been run on them. As VST3s, the effects must be listed as effects, not instruments.
+ones have been run on them.
+Octa-80, Twin-77, Bass-81, Mono-78, Table-82, Grid-71, Tape-70 and Talk-77 came later still, and none of the checks is recorded for them, except
+`scripts/check.sh` and the app's on a Mac. As VST3s, the effects must be listed as effects, not instruments.
 
 The Intel half gave the same CLAP results as the Apple silicon half, under Rosetta, before those fixes. No Intel Mac was used.
 

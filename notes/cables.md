@@ -2,7 +2,7 @@
 
 For whoever changes the cables or brings them to another synth. This describes Mono-78's;
 [Graft-26's](modular.md#cables) follow the same rules but for [these](#what-graft-26-does-differently). [Interactive diagram](cables-flow.html) of a cable's way
-from the mouse to the sound (download it and open it in a browser). How to use them is in the [README](../README.md#patch-cables).
+from the mouse to the sound (download it and open it in a browser). How to use them is in [Mono-78's manual](../plugins/mono78/README.md#patch-cables).
 
 ## Decision
 
@@ -17,7 +17,7 @@ A cable is one number: for each input jack, which output it is plugged into, or 
 ## What a jack is
 
 - Each has a **name** used in files and by scripts (`mg_tri`), a **label** on the panel, a direction and a place. A synth
-  lists them in `Instrument::JACKS`; for every other synth the list is empty.
+  lists them in `Instrument::JACKS`; for a synth without a patch panel the list is empty.
 - **An input takes one plug.** A second one replaces the first. **An output feeds any number of inputs.** On the real unit
   that takes a multiple; here it needs no extra part.
 - **Every output may go to every input**, as on the original. An input deals with what it gets: a trigger input is on

@@ -2,8 +2,8 @@
 
 An effect plug-in that records a phrase, then plays it backwards or at any speed. It is for the tape work in the 1980 Doctor Who theme: the
 backwards-reverb "gulp" in the bass, the machine still running up to speed, and loops through echo
-([study](doctor-who-theme.md), F-14 and F-15 in [findings.md](findings.md)). Built on 29 Dec 2026; how to use it is in the
-[README](../README.md#tape-70). Diagram: [tape-machine-flow.html](tape-machine-flow.html); select a box for what was there before and what
+([study](doctor-who-theme.md), F-14 in [findings.md](findings.md)). Built on 29 Dec 2026; how to use it is in the
+[manual](../plugins/tape70/README.md). Diagram: [tape-machine-flow.html](tape-machine-flow.html); select a box for what was there before and what
 Tape-70 does.
 
 ## Record, then play
