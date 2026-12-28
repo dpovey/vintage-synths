@@ -1,0 +1,235 @@
+use super::*;
+use std::f32::consts::TAU;
+use synth_dsp::{env::Adsr, osc::Sub};
+
+const SR: f32 = 96000.0;
+const MAKE: Make = Make { sample_rate: 48000.0, voice: 0 };
+
+fn rms(x: &[f32]) -> f32 {
+    (x.iter().map(|x| x * x).sum::<f32>() / x.len() as f32).sqrt()
+}
+fn play(o: &mut dyn Oscillator, n: Note) -> Vec<Sound> {
+    (0..9600).map(|_| o.next(&n)).collect()
+}
+const NOTE: Note = Note { dt: 220.0 / SR, wave: Wave::Saw, width: 0.3, sub: Sub::Oct1, sync: None };
+
+/// Patches save numbers. If this fails, a part was put anywhere but at the end of its list.
+#[test]
+fn numbers_never_change() {
+    fn ids<T: ?Sized, H>(l: &[Info<T, H>]) -> Vec<&'static str> {
+        l.iter().map(|i| i.id).collect()
+    }
+    assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78"]);
+    assert_eq!(ids(HIGH_PASSES), ["off", "poly82", "duo78", "quad78"]);
+    assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78"]);
+    assert_eq!(ids(ENVELOPES), ["mono82", "mono70", "poly82", "duo78"]);
+    assert_eq!(ids(LFOS), ["mono82", "poly78", "poly82", "duo78", "quad78"]);
+    assert_eq!(ids(SAMPLERS), ["duo78", "quad78"]);
+    assert_eq!(ids(AMPS), ["poly78", "quad78"]);
+    assert_eq!(ids(CHORUSES), ["off", "poly82", "quad78"]);
+    assert_eq!(Wave::ALL.map(Wave::name), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse"]);
+    assert_eq!(LfoWave::ALL.map(LfoWave::name), ["Triangle", "Square", "Random", "Noise", "Sine", "Saw", "Fall"]);
+}
+
+#[test]
+fn every_oscillator_plays_every_wave_in_tune_and_at_one_level() {
+    for i in OSCILLATORS {
+        assert!(Wave::ALL.iter().all(|w| i.has.waves.contains(&i.has.wave(*w))));
+        for &wave in i.has.waves {
+            let mut o = (i.make)(&MAKE);
+            let s = play(&mut *o, Note { wave, ..NOTE });
+            let level = rms(&s.iter().map(|s| s.wave).collect::<Vec<_>>());
+            assert!((0.4..1.3).contains(&level), "{} {wave:?}: {level}", i.id);
+            let cycles = s.iter().filter(|s| s.wrap.is_some()).count();
+            assert!((21..=23).contains(&cycles), "{} {wave:?}: {cycles} cycles", i.id);
+            assert!(s.iter().all(|s| s.pulse.abs() < 1.5 && s.wrap.is_none_or(|w| (0.0..=1.0).contains(&w))));
+            let mean = s.iter().map(|s| s.wave).sum::<f32>() / s.len() as f32;
+            assert!(mean.abs() < 0.1, "{} {wave:?}: mean {mean}", i.id);
+        }
+        for &sub in i.has.subs {
+            let s = play(&mut *(i.make)(&MAKE), Note { sub, ..NOTE });
+            assert!(rms(&s.iter().map(|s| s.sub).collect::<Vec<_>>()) > 0.3, "{} {sub:?}", i.id);
+        }
+        let mut o = (i.make)(&MAKE);
+        assert!(!i.has.subs.is_empty() || play(&mut *o, NOTE).iter().all(|s| s.sub == 0.0));
+        assert!((1200.0 * (o.hz(69.0) / 440.0).log2()).abs() < 5.0);
+    }
+}
+
+#[test]
+fn width_and_sync_are_where_the_list_says() {
+    let changes = |i: &Info<dyn Oscillator, OscillatorHas>, wave, a: Note| {
+        let (x, y) = (play(&mut *(i.make)(&MAKE), Note { wave, ..NOTE }), play(&mut *(i.make)(&MAKE), Note { wave, ..a }));
+        x.iter().zip(&y).any(|(x, y)| (x.wave - y.wave).abs() > 0.01)
+    };
+    for i in OSCILLATORS {
+        assert_eq!(changes(i, i.has.wave(Wave::Pulse), Note { width: 0.9, ..NOTE }), i.has.width, "{}", i.id);
+        assert_eq!(changes(i, Wave::Saw, Note { sync: Some(0.5), ..NOTE }), i.has.syncs, "{}", i.id);
+    }
+}
+
+#[test]
+fn every_filter_passes_the_same_level_and_opens_at_its_cutoff() {
+    for i in FILTERS {
+        let through = |hz: f32, cutoff, level: f32, res| {
+            let mut f = (i.make)(&MAKE);
+            let y: Vec<f32> = (0..19200).map(|n| f.next(level * (TAU * hz * n as f32 / SR).sin(), cutoff, res, SR)).collect();
+            rms(&y[9600..]) / (level * std::f32::consts::FRAC_1_SQRT_2)
+        };
+        let small = through(200.0, 10000.0, 0.02, 0.0);
+        assert!((0.8..1.25).contains(&small), "{}: {small}", i.id);
+        let loud = through(200.0, 10000.0, 1.0, 0.0);
+        assert!((0.55..1.2).contains(&loud), "{}: loud {loud}", i.id);
+        let above = through(4000.0, 500.0, 0.02, 0.0);
+        assert!(above < 0.01, "{}: three octaves above {above}", i.id);
+    }
+}
+
+#[test]
+fn every_filter_rings_at_its_cutoff_when_resonance_is_full() {
+    for i in FILTERS {
+        for cutoff in [200.0, 1000.0, 4000.0] {
+            let mut f = (i.make)(&MAKE);
+            let y: Vec<f32> = (0..96000).map(|n| f.next(if n < 50 { 0.5 } else { 0.0 }, cutoff, 1.0, SR)).collect();
+            let y = &y[48000..];
+            let hz = y.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count() as f32 / 0.5;
+            let level = rms(y);
+            assert!((hz / cutoff).log2().abs() < 0.12, "{} at {cutoff}: {hz} Hz", i.id);
+            assert!((0.1..3.0).contains(&level), "{} at {cutoff}: level {level}", i.id);
+        }
+    }
+}
+
+#[test]
+fn a_high_pass_works_only_on_its_side() {
+    for i in HIGH_PASSES {
+        let mut h = (i.make)(&MAKE);
+        let worked: Vec<bool> = [Side::Before, Side::After].iter().map(|s| (0..5000).map(|_| h.next(*s, 1.0, 500.0, SR)).last().unwrap() < 0.01).collect();
+        let want = match i.id { "off" => [false, false], "quad78" => [true, false], _ => [false, true] };
+        assert_eq!(worked, want, "{}", i.id);
+    }
+}
+
+const SET: EnvelopeSet = EnvelopeSet { adsr: Adsr { attack_s: 0.01, decay_s: 0.2, sustain: 0.5, release_s: 0.1 }, tail: false };
+
+#[test]
+fn every_envelope_opens_holds_and_ends() {
+    for (n, i) in ENVELOPES.iter().enumerate() {
+        let mut s = EnvelopeSlot::new(&MAKE);
+        s.choose(n);
+        assert!(!s.active() && s.next(&SET, 48000.0) == 0.0);
+        s.trigger();
+        let held = (0..48000).map(|_| s.next(&SET, 48000.0)).last().unwrap();
+        assert!((0.49..=1.0).contains(&held) && s.active(), "{}: {held}", i.id);
+        s.release();
+        let left = (0..48000).find(|_| { s.next(&SET, 48000.0); !s.active() });
+        assert!(left.is_some_and(|n| n < 24000), "{}: {left:?}", i.id);
+    }
+}
+
+#[test]
+fn a_change_of_envelope_makes_no_step() {
+    for from in 0..ENVELOPES.len() {
+        for to in 0..ENVELOPES.len() {
+            for (wait, release) in [(200, false), (3000, false), (20000, false), (20000, true)] {
+                let mut s = EnvelopeSlot::new(&MAKE);
+                s.choose(from);
+                s.trigger();
+                (0..wait).for_each(|_| { s.next(&SET, 48000.0); });
+                if release { s.release() }
+                let mut last = s.next(&SET, 48000.0);
+                s.choose(to);
+                for _ in 0..4800 {
+                    let v = s.next(&SET, 48000.0);
+                    assert!((v - last).abs() < 0.03, "{from} to {to} after {wait}: {last} to {v}");
+                    last = v;
+                }
+                s.release();
+                (0..96000).for_each(|_| { s.next(&SET, 48000.0); });
+                assert!(!s.active(), "{from} to {to} never ends");
+            }
+        }
+    }
+}
+
+#[test]
+fn every_lfo_keeps_its_rate_and_range() {
+    for i in LFOS {
+        assert!(LfoWave::ALL.iter().all(|w| i.has.waves.contains(&i.has.wave(*w))));
+        for &wave in i.has.waves {
+            let mut l = (i.make)(&MAKE);
+            let v: Vec<_> = (0..48000).map(|_| l.next(5.0, wave, 48000.0)).collect();
+            let cycles = v.iter().filter(|v| v.1).count();
+            assert!((4..=6).contains(&cycles), "{} {wave:?}: {cycles}", i.id);
+            assert!(v.iter().all(|v| v.0.abs() <= 1.001), "{} {wave:?}", i.id);
+            assert!(v.iter().map(|v| v.0).fold(0.0, f32::max) > 0.4, "{} {wave:?}", i.id);
+        }
+        if let Some(delay) = i.has.delay {
+            assert!(delay(10.0, 0.0) == 1.0 && delay(0.0, 1.0) < 1e-6, "{}", i.id);
+            assert!(delay(100.0, 1.0) > 0.99);
+        }
+    }
+}
+
+#[test]
+fn every_sampler_steps() {
+    for i in SAMPLERS {
+        let mut s = (i.make)(&MAKE);
+        let mut last = 0.0;
+        let mut steps = 0;
+        for n in 0..48000 {
+            let cycle = n % 4800 == 0;
+            let v = s.next(&Sample { source: Source::Noise, osc: [0.0; 2], cycle, key: false, by_key: false, rate_hz: 10.0, lag_s: 0.0005 }, 48000.0);
+            assert!(v.abs() < 2.5);
+            if n % 4800 == 4700 {
+                steps += ((v - last) as f32).abs().gt(&0.001) as u32;
+                last = v;
+            }
+        }
+        assert!(steps >= 8, "{}: {steps}", i.id);
+    }
+}
+
+#[test]
+fn amps_and_choruses_keep_the_level() {
+    let tone: Vec<f32> = (0..24000).map(|n| 0.05 * (TAU * 300.0 * n as f32 / SR).sin()).collect();
+    for i in AMPS {
+        let mut a = (i.make)(&MAKE);
+        let g = rms(&tone.iter().map(|&x| a.next([x; 2], 0.5)[0]).collect::<Vec<_>>()) / rms(&tone);
+        assert!((0.9..1.1).contains(&g), "{}: {g}", i.id);
+    }
+    let mut noise = synth_dsp::Noise::new(1);
+    let mut soft = 0.0;
+    let noise: Vec<f32> = (0..96000).map(|_| { soft += 0.1 * (noise.next() - soft); soft }).collect();
+    for i in CHORUSES {
+        for setting in 0..i.has.len().max(1) {
+            let mut c = (i.make)(&MAKE);
+            let g = rms(&noise.iter().map(|&x| c.next([x; 2], setting)[0]).collect::<Vec<_>>()) / rms(&noise);
+            assert!((0.8..1.2).contains(&g), "{} {setting}: {g}", i.id);
+        }
+    }
+}
+
+#[test]
+fn a_slot_fades_and_makes_one_change_at_a_time() {
+    struct Level(f32);
+    impl Part for Level {}
+    const LIST: &[Info<Level>] = &[
+        Info { id: "a", from: "", has: (), make: |_| Box::new(Level(0.0)) },
+        Info { id: "b", from: "", has: (), make: |_| Box::new(Level(1.0)) },
+        Info { id: "c", from: "", has: (), make: |_| Box::new(Level(-1.0)) },
+    ];
+    let mut s = Slot::new(LIST, &MAKE, 48000.0);
+    let mut last = 0.0;
+    for n in 0..2000 {
+        s.choose(if n < 100 { 1 } else { 2 }, false);
+        let v = s.run(|p| p.0);
+        assert!((v - last).abs() < 0.005, "{n}: {last} to {v}");
+        last = v;
+    }
+    assert_eq!(last, -1.0);
+    s.choose(1, true);
+    assert_eq!(s.run(|p| p.0), 1.0);
+    s.choose(99, true);
+    assert_eq!(s.run(|p| p.0), -1.0, "a part from a later version: the last there is");
+}

@@ -2754,6 +2754,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "synth-parts"
+version = "0.1.0"
+dependencies = [
+ "synth-dsp",
+]
+
+[[package]]
 name = "synth-plugin"
 version = "0.1.0"
 dependencies = [

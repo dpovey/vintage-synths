@@ -1,0 +1,10 @@
+[package]
+name = "synth-parts"
+description = "The oscillators, filters, envelopes and the rest of every synth here, by kind, ready to be mixed in one synth."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+synth-dsp.workspace = true

@@ -1,0 +1,69 @@
+//! Every part there is. To add one, add its line at the end of its list, and its id to the test that holds them: patches save a part
+//! by its place here.
+use super::*;
+use synth_dsp::osc::Sub::{Oct1, Oct2, Oct2Pulse};
+
+pub const OSCILLATORS: &[Info<dyn Oscillator, OscillatorHas>] = {
+    use Wave::*;
+    &[
+        Info { id: "mono82", from: "Mono-82", make: osc::mono82, has: OscillatorHas { waves: &[Saw, Pulse, SawPulse], width: true, subs: &[Oct1, Oct2, Oct2Pulse], syncs: false } },
+        Info { id: "poly78", from: "Poly-78", make: osc::poly78, has: OscillatorHas { waves: &[Saw, Triangle, Pulse, SawPulse], width: true, subs: &[], syncs: true } },
+        Info { id: "mono70", from: "Mono-70", make: osc::mono70, has: OscillatorHas { waves: &[Triangle, Shark, Saw, Square, Wide, Narrow], width: false, subs: &[], syncs: false } },
+        Info { id: "poly82", from: "Poly-82", make: osc::poly82, has: OscillatorHas { waves: &[Saw, Pulse, SawPulse], width: true, subs: &[Oct1], syncs: false } },
+        Info { id: "duo78", from: "Duo-78", make: osc::duo78, has: OscillatorHas { waves: &[Saw, Pulse], width: true, subs: &[], syncs: true } },
+        Info { id: "quad78", from: "Quad-78", make: osc::quad78, has: OscillatorHas { waves: &[Saw, Square, Pulse], width: true, subs: &[Oct1], syncs: false } },
+    ]
+};
+
+/// `has`: the only cutoffs it can be set to, in Hz; empty for any.
+pub const HIGH_PASSES: &[Info<HighPassPart, &[f32]>] = &[
+    Info { id: "off", from: "", make: filter::no_high_pass, has: &[] },
+    Info { id: "poly82", from: "Poly-82", make: filter::high_pass_after, has: &[5.0, 235.0, 516.0, 1098.0] },
+    Info { id: "duo78", from: "Duo-78", make: filter::high_pass_after, has: &[] },
+    Info { id: "quad78", from: "Quad-78", make: filter::high_pass_before, has: &[] },
+];
+
+/// Poly-78's is also in Poly-82 and Quad-78, which only mark the resonance differently.
+pub const FILTERS: &[Info<dyn Filter>] = &[
+    Info { id: "mono70", from: "Mono-70", make: filter::mono70, has: () },
+    Info { id: "mono82", from: "Mono-82", make: filter::mono82, has: () },
+    Info { id: "poly78", from: "Poly-78", make: filter::poly78, has: () },
+    Info { id: "duo78", from: "Duo-78", make: filter::duo78, has: () },
+];
+
+/// Mono-82's is also in Poly-78 and Duo-78; Quad-78's differs from Poly-82's by less than 2 % of its level.
+pub const ENVELOPES: &[Info<dyn Envelope>] = &[
+    Info { id: "mono82", from: "Mono-82", make: modulation::mono82_env, has: () },
+    Info { id: "mono70", from: "Mono-70", make: modulation::mono70_env, has: () },
+    Info { id: "poly82", from: "Poly-82", make: modulation::poly82_env, has: () },
+    Info { id: "duo78", from: "Duo-78", make: modulation::duo78_env, has: () },
+];
+
+pub const LFOS: &[Info<dyn Lfo, LfoHas>] = {
+    use LfoWave::*;
+    &[
+        Info { id: "mono82", from: "Mono-82", make: modulation::phase_lfo, has: LfoHas { waves: &[Triangle, Square, Random, Noise], delay: None } },
+        Info { id: "poly78", from: "Poly-78", make: modulation::poly78_lfo, has: LfoHas { waves: &[Triangle, Saw, Square], delay: None } },
+        Info { id: "poly82", from: "Poly-82", make: modulation::phase_lfo, has: LfoHas { waves: &[Triangle], delay: Some(modulation::poly82_delay) } },
+        Info { id: "duo78", from: "Duo-78", make: modulation::duo78_lfo, has: LfoHas { waves: &[Sine, Square], delay: None } },
+        Info { id: "quad78", from: "Quad-78", make: modulation::phase_lfo, has: LfoHas { waves: &[Sine, Square, Saw, Fall], delay: Some(modulation::quad78_delay) } },
+    ]
+};
+
+pub const SAMPLERS: &[Info<dyn Sampler, SamplerHas>] = &[
+    Info { id: "duo78", from: "Duo-78", make: modulation::duo78_sampler, has: SamplerHas { clock: false } },
+    Info { id: "quad78", from: "Quad-78", make: modulation::quad78_sampler, has: SamplerHas { clock: true } },
+];
+
+/// `has`: a drive.
+pub const AMPS: &[Info<dyn Amplifier, bool>] = &[
+    Info { id: "poly78", from: "Poly-78", make: out::clean, has: false },
+    Info { id: "quad78", from: "Quad-78", make: out::quad78_amp, has: true },
+];
+
+/// `has`: its settings' names, if it has several.
+pub const CHORUSES: &[Info<dyn Chorus, &[&str]>] = &[
+    Info { id: "off", from: "", make: out::dry, has: &[] },
+    Info { id: "poly82", from: "Poly-82", make: out::poly82_chorus, has: &["I", "II", "I+II"] },
+    Info { id: "quad78", from: "Quad-78", make: out::quad78_chorus, has: &[] },
+];
