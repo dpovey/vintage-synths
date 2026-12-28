@@ -465,39 +465,39 @@ Sources:
 Tests named are in `plugins/hybrid87/src/voice/tests.rs`, `plugins/hybrid87/src/sysex.rs` or `crates/synth-dsp/src/hybrid/`. The signal's path is drawn in
 [hybrid87-flow.html](hybrid87-flow.html).
 
-- **F-270** (2026-12-29, unverified, sourced) A patch has two tones, a tone two partials, and there are 32 partials: 16 voices of one tone, 8 of two. A
+- **F-274** (2026-12-29, unverified, sourced) A patch has two tones, a tone two partials, and there are 32 partials: 16 voices of one tone, 8 of two. A
   partial is a digital wave (S) with a filter, or a sampled sound (P) without filter, pulse width or level modulation. The seven structures: S+S; S+ring of S,S; P+S; P+ring of
   P,S; S+ring of S,P; P+P; P+ring of P,P. Each tone has a pitch envelope, three LFOs, an equaliser and a chorus; the patch has a reverb. From the owner's manual. Evidence:
   `each_structure_hears_its_partials`, `ring_modulation_needs_both_and_follows_the_first_partials_levels`.
-- **F-271** (2026-12-29, unverified, sourced) The hardware, from the service notes: a synthesis chip with a 32.768 MHz crystal and 16-bit output, 512 KB of sampled sounds,
+- **F-275** (2026-12-29, unverified, sourced) The hardware, from the service notes: a synthesis chip with a 32.768 MHz crystal and 16-bit output, 512 KB of sampled sounds,
   a reverb chip and a chorus chip of 16 bits each, and a 16-bit converter with a 4-bit ladder after it for level. The sample rate is not printed; 32,000 Hz is our inference.
-- **F-272** (2026-12-29, unverified, sourced) Ranges from the service notes, which Hybrid-87 follows: filter and level times 4 ms to 80 s, pitch times 9 ms to 9 s, pitch
+- **F-276** (2026-12-29, unverified, sourced) Ranges from the service notes, which Hybrid-87 follows: filter and level times 4 ms to 80 s, pitch times 9 ms to 9 s, pitch
   envelope, bender and pressure up to two octaves, LFO pitch up to 600 cents, LFO delay to 10 s, chorus rate 0.098 to 20 Hz. The slowest LFO rate is printed as 0.0004 Hz, against 27 Hz at the
   top; it is taken as a misprint for 0.04. The laws between the ends are not documented, so ours are guesses. Affects: how close a loaded patch comes.
-- **F-273** (2026-12-29, unverified, sourced) The wave and the filter are one calculation. The owner's manual says that every wave is a square at the generator and that the
+- **F-277** (2026-12-29, unverified, sourced) The wave and the filter are one calculation. The owner's manual says that every wave is a square at the generator and that the
   saw is made at the filter; the account of the LA32 says that the cutoff sets the width of a cosine edge, that resonance adds a dying sine at each edge, and that the saw is the square
   times a cosine. That the D-50's own chip works in the same way is assumed. Two things follow that the manual also states: a saw at pulse width 50 is an octave higher, and high levels
   distort. Evidence: `a_saw_from_an_even_pulse_is_an_octave_up_and_a_narrow_pulse_brings_the_note_back`.
-- **F-274** (2026-12-29, unverified) In a ring structure partial 2 takes partial 1's pulse width and filter modulation: from the owner's manual. That it also takes its level modulation is
+- **F-278** (2026-12-29, unverified) In a ring structure partial 2 takes partial 1's pulse width and filter modulation: from the owner's manual. That it also takes its level modulation is
   assumed.
-- **F-275** (2026-12-29, measured) The hundred sampled sounds are ours: 47 attacks, 29 loops and 24 loops of several sounds in turn, made from sines and shaped noise when the synth starts, under
+- **F-279** (2026-12-29, measured) The hundred sampled sounds are ours: 47 attacks, 29 loops and 24 loops of several sounds in turn, made from sines and shaped noise when the synth starts, under
   6 MB in memory. No Roland data was downloaded, heard or measured for them; only the kinds and the order follow the manual's list. Evidence: `crates/synth-dsp/src/hybrid/sounds.rs`. Affects: loaded
   patches with sampled partials sound different from the original.
-- **F-276** (2026-12-29, measured) ORIGINAL sums at 32 kHz, rounds and clips to 16 bits; CLEAN computes at twice the host's rate. They are equally loud and equally late. Energy that is not a harmonic,
+- **F-280** (2026-12-29, measured) ORIGINAL sums at 32 kHz, rounds and clips to 16 bits; CLEAN computes at twice the host's rate. They are equally loud and equally late. Energy that is not a harmonic,
   against the whole, filter fully open: saw at C5 −27.6 dB ORIGINAL, −51.0 CLEAN; saw at C7 −21.1 and −53.3; square at C7 −20.4 and −53.9. The original's own aliasing was not measured. The remake
   offers an "Original" and a "Clear" setting, but its guide doesn't say what they change. Evidence: `the_clean_setting_has_little_aliasing`,
   `both_settings_come_at_the_same_time_and_as_loud`.
-- **F-277** (2026-12-29, measured) All 32 partials take 1.4 % of one core of an M5 Pro in ORIGINAL and 3.1 % in CLEAN as digital waves, 0.6 % and 2.2 % as sampled sounds, at 48 kHz with chorus and
+- **F-281** (2026-12-29, measured) All 32 partials take 1.4 % of one core of an M5 Pro in ORIGINAL and 3.1 % in CLEAN as digital waves, 0.6 % and 2.2 % as sampled sounds, at 48 kHz with chorus and
   reverb. Evidence: the ignored test `speed`.
-- **F-278** (2026-12-29, measured) Patch files are treated as untrusted: wrong framing, a wrong checksum, a cut message or a patch with a part missing refuses the file, values out of range are brought into it, and no bytes tried make it panic. The
+- **F-282** (2026-12-29, measured) Patch files are treated as untrusted: wrong framing, a wrong checksum, a cut message or a patch with a part missing refuses the file, values out of range are brought into it, and no bytes tried make it panic. The
   layout is that of *MIDI*; the checksums of its three examples come out right. All settings come back as written, for a bank of 64. No file from a real unit or a downloaded bank was tried. Evidence:
   `plugins/hybrid87/src/sysex.rs`.
-- **F-279** (2026-12-29, unverified) Ours, because no source gives them: the tuning of the eight choruses and 32 reverbs, the timing of the chase, the level of the ring product, and the room above one partial
+- **F-283** (2026-12-29, unverified) Ours, because no source gives them: the tuning of the eight choruses and 32 reverbs, the timing of the chase, the level of the ring product, and the room above one partial
   before the 16 bits clip (sixteen partials in step). Affects: any claim that it sounds like a D-50.
-- **F-280** (2026-12-29, unverified) The five song patches rest on sources that name the original's patch, not its settings; ours are our own. None has been compared with its record. Evidence:
+- **F-284** (2026-12-29, unverified) The five song patches rest on sources that name the original's patch, not its settings; ours are our own. None has been compared with its record. Evidence:
   `patches/hybrid87/songs/`.
-- **F-281** (2026-12-29, measured) Differences by choice: a seventeenth note takes the oldest voice; no separate key modes for two MIDI channels; no SysEx over MIDI; reverb data in a file is ignored.
-- **F-282** (2026-12-29, negative) A fault found while making the patches: a voice whose sampled attack had run out could never be taken again, so a solo patch went silent. A partial that has ended now counts as
+- **F-285** (2026-12-29, measured) Differences by choice: a seventeenth note takes the oldest voice; no separate key modes for two MIDI channels; no SysEx over MIDI; reverb data in a file is ignored.
+- **F-286** (2026-12-29, negative) A fault found while making the patches: a voice whose sampled attack had run out could never be taken again, so a solo patch went silent. A partial that has ended now counts as
   silent. Evidence: `a_voice_whose_sound_has_run_out_can_be_taken_again`.
 
 ### Bass-81 (based on the Roland TB-303)
