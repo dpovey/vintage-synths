@@ -14,7 +14,7 @@
 
 static const void *no_ext(const clap_host_t *h, const char *id) { return NULL; }
 static void nothing(const clap_host_t *h) {}
-static const clap_host_t HOST = {CLAP_VERSION_INIT, NULL, "winhost", "Dpvy", "", "1", no_ext, nothing, nothing, nothing};
+static const clap_host_t HOST = {{CLAP_VERSION_MAJOR, CLAP_VERSION_MINOR, CLAP_VERSION_REVISION}, NULL, "winhost", "Dpvy", "", "1", no_ext, nothing, nothing, nothing};
 
 static clap_event_note_t on = {{sizeof on, 0, CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_NOTE_ON, 0}, -1, 0, 0, 57, 0.8};
 static int first = 1;

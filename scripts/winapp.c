@@ -16,6 +16,12 @@ static void click(HWND w, int x, int y, int tox, int toy) {
   ClientToScreen(w, &a); ClientToScreen(w, &b);
   INPUT i = {INPUT_MOUSE};
   SetCursorPos(a.x, a.y); Sleep(150);
+  // somebody else's mouse, or a window on top, would explain a failure
+  POINT c; GetCursorPos(&c); HWND under = GetAncestor(WindowFromPoint(c), GA_ROOT);
+  if (c.x != a.x || c.y != a.y || under != GetAncestor(w, GA_ROOT) || GetForegroundWindow() != under) {
+    char t[64] = ""; GetWindowTextA(under, t, sizeof t);
+    printf("     clicking at %ld, %ld: the pointer is at %ld, %ld over \"%s\", %s\n", a.x, a.y, c.x, c.y, t, GetForegroundWindow() == under ? "in front" : "not in front");
+  }
   i.mi.dwFlags = MOUSEEVENTF_LEFTDOWN; SendInput(1, &i, sizeof i); Sleep(150);
   for (int s = 1; s <= 10 && (x != tox || y != toy); s++) { SetCursorPos(a.x + (b.x - a.x) * s / 10, a.y + (b.y - a.y) * s / 10); Sleep(40); }
   i.mi.dwFlags = MOUSEEVENTF_LEFTUP; SendInput(1, &i, sizeof i); Sleep(1200);
