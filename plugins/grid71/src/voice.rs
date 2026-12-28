@@ -14,6 +14,7 @@ use synth_dsp::{
     recorder::{Heard, Held, Mode, Recorder},
     shapes::{Bent, Leaning},
     springs::Springs,
+    tilt::Tilt,
     trapezoid::{Times, Trapezoid, loudness},
 };
 use synth_plugin::{Board, Engine, NOTES, Note, READINGS, Score};
@@ -150,23 +151,6 @@ fn taper(knob: f32) -> f32 {
 /// Decibels of a channel's LEVEL: nothing at 8.
 fn channel_db(knob: f32) -> f32 {
     80.0 * (knob - 0.8)
-}
-
-/// A tone control: even in the middle, only what is low at one end, only what is high at the other.
-#[derive(Clone, Default)]
-struct Tilt(f32);
-impl Tilt {
-    const HZ: f32 = 900.0;
-    /// `k`: from `pole`.
-    #[inline]
-    fn next(&mut self, x: f32, knob: f32, k: f32) -> f32 {
-        self.0 += (x - self.0) * k;
-        let keep = |t: f32| 0.02 + 0.98 * t.clamp(0.0, 1.0);
-        self.0 * keep(2.0 - 2.0 * knob) + (x - self.0) * keep(2.0 * knob)
-    }
-    fn pole(sr: f32) -> f32 {
-        1.0 - (-std::f32::consts::TAU * Self::HZ / sr).exp()
-    }
 }
 
 /// The matrix as the engine has it: for each column, what each row's pin lets through.
