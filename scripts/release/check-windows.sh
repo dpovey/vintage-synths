@@ -61,7 +61,8 @@ win "$OUT/$exe" "${quiet[@]}" /ALLUSERS >> "$L/install.txt" || say FAIL "install
 [[ -f "$all/Vintage Synths/Licences.txt" ]] && say ok "licences" || say FAIL "no licences"
 
 mesa=
-if [[ -n "${SOFTWARE_OPENGL:-}" ]]; then mesa=1; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl}.dll "$L/"; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl}.dll "$all/Vintage Synths/"; fi
+# without dxil.dll Mesa ends the program instead of drawing
+if [[ -n "${SOFTWARE_OPENGL:-}" ]]; then mesa=1; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl,dxil}.dll "$L/"; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl,dxil}.dll "$all/Vintage Synths/"; fi
 one() {
   local vst="$all/Common Files/VST3/$1.vst3" clap="$all/Common Files/CLAP/$1.clap" f="$L/$1"
   win "$L/formats.exe" "$(native "$vst/Contents/x86_64-win/$1.vst3")" --ids > "$f.formats.txt" && echo "ok   formats $1" || echo "FAIL formats $1"
@@ -90,7 +91,7 @@ win "$app" --silent --data "$(native "$L/app")" --tour --for 30 > "$L/app.txt" |
 grep -q '^peak' "$L/app.txt" && say ok "the app opened every panel" || say FAIL "the app"
 mkdir -p "$L/winapp"; win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winapp")" > "$L/winapp.txt" && say ok "the app's window" || { say FAIL "the app's window"; cat "$L/winapp.txt"; }
 
-[[ -z $mesa ]] || rm -f "$all/Vintage Synths/opengl32.dll" "$all/Vintage Synths/libgallium_wgl.dll"
+[[ -z $mesa ]] || rm -f "$all/Vintage Synths/"{opengl32,libgallium_wgl,dxil}.dll
 win "$all/Vintage Synths/unins000.exe" "${quiet[@]}" >> "$L/uninstall.txt" || true
 gone "$all/Common Files" "$all/Vintage Synths" && say ok "uninstalled for everyone" || say FAIL "left behind for everyone: $(there "$all/Common Files" "$all/Vintage Synths")"
 (( bad == 0 )) && echo "all passed" || { echo "some failed: see $L"; exit 1; }

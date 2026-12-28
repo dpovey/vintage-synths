@@ -8,8 +8,8 @@ The developer sends the test kit as one zip, to download inside Windows.
 ## The test kit
 
 - `vintage-synths-` and the version, `-windows-unsigned.exe`: the installer. It comes from the run of the [Windows installer workflow](../.github/workflows/windows-installer.yml)
-- `software-opengl`, a folder with two files from [Mesa](https://github.com/pal1000/mesa-dist-win): `opengl32.dll` and
-  `libgallium_wgl.dll`, from its x64 folder. `scripts/release/tools.sh` fetches them into `mesa/x64`
+- `software-opengl`, a folder with three files from [Mesa](https://github.com/pal1000/mesa-dist-win): `opengl32.dll`, `libgallium_wgl.dll` and `dxil.dll`, from its x64 folder.
+  `scripts/release/tools.sh` fetches them into `mesa/x64`. Always use all three: without `dxil.dll` the program closes when a panel opens
 
 ## Before you start
 
@@ -44,7 +44,7 @@ Write down:
 
 ## 2. The app
 
-1. In the VM only: copy the two `software-opengl` files into the app's folder, `C:\Program Files\Vintage Synths`.
+1. In the VM only: copy the three `software-opengl` files into the app's folder, `C:\Program Files\Vintage Synths`.
    Windows asks for permission: choose Continue.
 2. Open Vintage Synths from the Start menu. Pick each synth in turn.
 
@@ -78,7 +78,7 @@ Write down:
 
 1. Download **Windows x64** from [reaper.fm](https://www.reaper.fm/download.php), not the arm64ec version. The trial is free
    for 60 days. In its installer choose "Portable install", into a new folder.
-2. In the VM only: copy the two `software-opengl` files into that folder, beside `reaper.exe`.
+2. In the VM only: copy the three `software-opengl` files into that folder, beside `reaper.exe`.
 3. Start REAPER. Choose Insert > Virtual instrument on new track, and search for "Mono-82". There should be a VST3 and a CLAP
    entry.
 4. If REAPER asks about an audio device, choose Yes and pick WASAPI. Add the VST3. Does the panel open? Choose View > Virtual MIDI keyboard and play some notes.
@@ -95,7 +95,7 @@ Write down:
 
 1. Close REAPER and the app. In Settings > Apps > Installed apps, uninstall Vintage Synths.
 2. Check that both folders from section 1 no longer hold our synths. If `C:\Program Files\Vintage Synths` is still there, it
-   should hold only the two Mesa files.
+   should hold only the three Mesa files.
 3. In the VM, delete the REAPER folder and shut the VM down. Check the Mac's free space again.
 
 ## Results
