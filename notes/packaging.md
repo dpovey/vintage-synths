@@ -30,14 +30,14 @@ The Windows fixes are on main; the VST3 build and installers are on the branch `
 | All five synths build | yes, Apple silicon and Intel | yes, after three small fixes |
 | VST3: Steinberg's validator | 47 of 47, all five | not run |
 | VST3: pluginval | passes at its strictest level (10), panels included | passes at level 5 without panels; with panels it timed out, cause unknown |
-| CLAP: clap-validator, 44 tests | none fail, all nine synths and both effects; 8 to 10 do not apply | none fail, all nine synths and both effects; 9 to 11 do not apply |
-| Plays a note, draws its panel, closes | yes (`scripts/check.sh`, with the VST3 part built in) | yes, all nine and both effects, in a small test host (`scripts/winhost.c`) |
-| Panel without OpenGL 3.2, simulated | not applicable | a message takes the panel's place and the sound goes on, all nine and both effects |
+| CLAP: clap-validator, 44 tests | none fail, all nine synths and three effects; 8 to 10 do not apply | none fail, all nine synths and three effects; 9 to 11 do not apply |
+| Plays a note, draws its panel, closes | yes (`scripts/check.sh`, with the VST3 part built in) | yes, all nine and three effects, in a small test host (`scripts/winhost.c`) |
+| Panel without OpenGL 3.2, simulated | not applicable | a message takes the panel's place and the sound goes on, all nine and three effects |
 | Panel through Mesa's software OpenGL | not applicable | yes, all five |
 | Installer | unsigned `.pkg`, 79 MB, without the app; contents inspected, not installed | unsigned `.exe`, about 5 MB, without the app; installed for one user and for everyone; uninstalled cleanly for one user, not tried for everyone |
 | [Standalone app](app.md) | plays every synth with its panel, on Apple silicon (`scripts/check.sh`); not in the trial installer | plays every synth with its panel, at 100% and 150% scale (`--tour`, `scripts/winapp.c`), without a sound device; an earlier copy opened one |
 
-Quad-78, Digi-83, Graft-26, String-74 and the effects Chorus-82 and Ensemble-74 came after these proofs. Of the checks above, only the CLAP and panel
+Quad-78, Digi-83, Graft-26, String-74 and the effects Chorus-82, Ensemble-74 and Phase-74 came after these proofs. Of the checks above, only the CLAP and panel
 ones have been run on them. As VST3s, the effects must be listed as effects, not instruments.
 
 The Intel half gave the same CLAP results as the Apple silicon half, under Rosetta, before those fixes. No Intel Mac was used.

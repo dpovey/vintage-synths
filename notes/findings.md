@@ -27,14 +27,14 @@ synths, not Chorus-82, which came later.
   all on main; VST3 itself is only on the branch.
   Under Wine they load, play a note and draw their panels. Not run on Windows, nor built with Microsoft's compiler; our Rust
   code alone passes `cargo check` for it.
-- **F-127** (2026-12-29, measured) Without OpenGL 3.2 on Windows a panel no longer ends the host. All nine synths and both effects say in the
+- **F-127** (2026-12-29, measured) Without OpenGL 3.2 on Windows a panel no longer ends the host. All nine synths and three effects say in the
   panel's place that it can't be shown, keep playing, and close and open again. Reproduced first with Mono-82: the host was aborted in each
   of three simulated cases (no extensions, no 3.2 context, a missing function). Under Wine, not on Windows. Evidence:
   `scripts/winhost.c`, `vendor/nih_plug_egui/src/fallback.rs`. Affects: any test in a VM, and release.
-- **F-128** (2026-12-29, measured) The Windows files of all nine synths and both effects pass clap-validator under Wine: none of 44 tests fail,
+- **F-128** (2026-12-29, measured) The Windows files of all nine synths and three effects pass clap-validator under Wine: none of 44 tests fail,
   and 9 to 11 do not apply. The validator gives no more than one warning each. Evidence: `clap-validator validate`
   (0.4.1, git 152b982, its Windows build) on each file. Affects: `notes/packaging.md`.
-- **F-97** (2026-12-29, measured) No plug-in fails clap-validator any more: nine synths and two effects (44 tests, of which 8 to 10 do not
+- **F-97** (2026-12-29, measured) No plug-in fails clap-validator any more: nine synths and three effects (44 tests, of which 8 to 10 do not
   apply). The five failures of F-79 are fixed, and one that only Chorus-82 had: it offered its mono input and stereo output one
   buffer. The fixes are patches to nih-plug, now vendored, and rounding where a value's text changes unit. Measured on a Mac.
   Evidence: `vendor/README.md`.
