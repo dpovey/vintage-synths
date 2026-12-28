@@ -18,8 +18,8 @@ use std::sync::{Arc, RwLock, atomic::Ordering::Relaxed};
 use synth_panel::{Bindings, Editor as PanelEditor, Files, Library, Panel, Preset};
 use synth_dsp::arp::Transport;
 pub use synth_surface::READINGS;
-use synth_surface::cables::Board;
-pub use synth_surface::cables::{Jack, Plugged};
+pub use synth_surface::cables::{Board, Jack, Plugged};
+pub use synth_surface::score::{NOTES, Note, Score};
 use synth_surface::{LAUNCHKEY_61, Shared, Surface};
 
 /// Makes sound from notes and a patch (everything the panel sets, in plain units).
@@ -49,6 +49,10 @@ pub trait Engine: Send {
     fn hear(&mut self, _main: &[f32], _side: &[f32]) {}
     /// What is plugged into what, before the notes and samples it is for. Only for an instrument with `JACKS`.
     fn cables(&mut self, _: &Plugged) {}
+    /// The same for a `MATRIX`; its `version` says whether anything has changed.
+    fn pins(&mut self, _: &Board) {}
+    /// What its own sequencer has recorded: to be read when its `version` has changed, and written to while it records.
+    fn score(&mut self, _: &Score) {}
     /// Whether the panel's own light is on (`Section::light`).
     fn light(&self) -> bool { false }
     /// What the panel shows besides the parameters, for a look that does. It is drawn again whenever one of them changes.
@@ -122,6 +126,8 @@ pub trait Instrument: 'static {
     const FILES: Option<&'static Files> = None;
     /// The sockets of its patch panel, in the order the engine numbers them.
     const JACKS: &'static [Jack] = &[];
+    /// They are the rows (the outputs) and columns of a pin matrix, where any output goes to any input, and several to one.
+    const MATRIX: bool = false;
     /// For one that also takes sound in.
     const INPUTS: Inputs = Inputs::None;
     type Params: Params + Default;
@@ -194,6 +200,9 @@ struct Saved<P: Params> {
     /// Empty for a synth without jacks.
     #[persist = "cables"]
     cables: Cables,
+    /// Empty for a synth without a sequencer that records.
+    #[persist = "sequence"]
+    sequence: Sequence,
     #[nested]
     inner: P,
     /// After the instrument's own, so that those keep their numbers.
@@ -216,10 +225,29 @@ impl PersistentField<'_, String> for Cables {
     }
 }
 
+fn board<I: Instrument>() -> Arc<Board> {
+    Arc::new(if I::MATRIX { Board::matrix(I::JACKS) } else { Board::new(I::JACKS) })
+}
+
+/// What the sequencer has recorded, saved as text. Damaged text is no sequence.
+struct Sequence(Arc<Score>);
+
+impl PersistentField<'_, String> for Sequence {
+    fn set(&self, text: String) {
+        self.0.load(&Score::parse(&text).unwrap_or_else(|_| Score::parse("").unwrap()));
+    }
+    fn map<F, R>(&self, f: F) -> R
+    where
+        F: Fn(&String) -> R,
+    {
+        f(&self.0.text())
+    }
+}
+
 /// Makes a saved state fit `all`, today's parameters, and a panel of one of these sizes. A window saved before the panel changed shape
 /// would show it small, with a bare strip: forget its size. A parameter that the project is too old to have goes to its
 /// default, or loading it would leave, say, an effect on. So does one whose value is damaged; one out of its range goes to
-/// the range's end. A project from before patch cables, or whose cables aren't text, has none: those plugged in now must go.
+/// the range's end. A project from before patch cables or sequences, or whose aren't text, has none: those there now must go.
 fn tidy(state: &mut PluginState, all: &dyn Params, shapes: &[(u32, u32)]) {
     for (id, p, _) in all.param_map() {
         // Safety: `all` outlives the pointers
@@ -243,8 +271,10 @@ fn tidy(state: &mut PluginState, all: &dyn Params, shapes: &[(u32, u32)]) {
         };
         state.params.insert(id, new);
     }
-    if state.fields.get("cables").is_none_or(|t| serde_json::from_str::<String>(t).is_err()) {
-        state.fields.insert("cables".into(), "\"\"".into());
+    for id in ["cables", "sequence"] {
+        if state.fields.get(id).is_none_or(|t| serde_json::from_str::<String>(t).is_err()) {
+            state.fields.insert(id.into(), "\"\"".into());
+        }
     }
     let fits = state.fields.get("window").and_then(|t| serde_json::from_str::<EguiState>(t).ok()).is_some_and(|s| shapes.iter().any(|(w, h)| {
         let (x, y) = (s.size().0 as f32 / *w as f32, s.size().1 as f32 / *h as f32);
@@ -281,7 +311,7 @@ pub struct Synth<I: Instrument> {
 fn presets(json: &str, board: &Board) -> Vec<Preset> {
     let library: serde_json::Value = serde_json::from_str(json).expect("the patch library is JSON");
     let text = |v: &serde_json::Value| v.as_str().expect("a patch has a name").to_string();
-    let mut all = vec![Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new(), cables: Vec::new(), partial: false }];
+    let mut all = vec![Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new(), cables: Vec::new(), sequence: None, partial: false }];
     all.extend(library.as_array().into_iter().flatten().map(|p| Preset {
         name: text(&p["patch"]["name"]),
         bank: text(&p["bank"]),
@@ -290,6 +320,7 @@ fn presets(json: &str, board: &Board) -> Vec<Preset> {
             .map(|(k, v)| (k.clone(), v.as_f64().expect("patch values are numbers") as f32)).collect(),
         cables: p["patch"]["cables"].as_array().into_iter().flatten()
             .map(|c| board.parse(&text(c)).unwrap_or_else(|e| panic!("{}: {e}", p["patch"]["name"]))).collect(),
+        sequence: p["patch"]["sequence"].as_str().map(|t| Score::parse(t).unwrap_or_else(|e| panic!("{}: {e}", p["patch"]["name"]))),
         partial: false,
     }));
     all
@@ -301,12 +332,14 @@ unsafe impl<I: Instrument> Send for Synth<I> {}
 impl<I: Instrument> Default for Synth<I> {
     fn default() -> Self {
         let size = I::panel().size;
+        let shared: Arc<Shared> = Default::default();
         let params = Arc::new(Saved {
             size: EguiState::from_size(size.0, size.1),
             bindings: Default::default(),
             preset: Default::default(),
             cartridge: Default::default(),
-            cables: Cables(Arc::new(Board::new(I::JACKS))),
+            cables: Cables(board::<I>()),
+            sequence: Sequence(shared.score.clone()),
             inner: I::Params::default(),
             fx: Default::default(),
         });
@@ -316,7 +349,7 @@ impl<I: Instrument> Default for Synth<I> {
         let (ids, ptrs) = map.into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, _>();
         let library = Library::new(presets(I::PATCHES, &params.cables.0), I::FILES, params.cartridge.clone());
         Self {
-            params, ids: Arc::new(ids), ptrs, shared: Default::default(), surface: Default::default(), engine: I::Engine::new(48000.0),
+            params, ids: Arc::new(ids), ptrs, shared, surface: Default::default(), engine: I::Engine::new(48000.0),
             chain: effects::Chain::new(48000.0),
             fx: [0.0; effects::COUNT],
             panel_note: 0xff,
@@ -463,15 +496,15 @@ impl<I: Instrument> Synth<I> {
         assert!(places.into_iter().eq(0..I::JACKS.len()), "every jack is on the panel once");
         if let (Some(out), Some(input)) = (I::JACKS.iter().position(|j| j.out), I::JACKS.iter().position(|j| !j.out)) {
             let load = |field: Option<&str>| {
-                board.set(&[(out, input)]);
+                board.set(&[(out, input, 0)]);
                 let mut state = PluginState { version: String::new(), params: Default::default(), fields: field.map(|f| ("cables".to_string(), f.to_string())).into_iter().collect() };
                 <Self as Plugin>::filter_state(&mut state);
                 s.params.deserialize_fields(&state.fields);
                 board.cables()
             };
-            board.set(&[(out, input)]);
+            board.set(&[(out, input, 0)]);
             let saved = s.params.serialize_fields();
-            assert_eq!(load(Some(&saved["cables"])), [(out, input)]);
+            assert_eq!(load(Some(&saved["cables"])), [(out, input, 0)]);
             for bad in [None, Some("\"\""), Some("7"), Some("{"), Some("null"), Some("[\"a > b\"]"), Some("\"no > such, > ,,\"")] {
                 assert_eq!(load(bad), [], "from {bad:?}");
             }
@@ -551,7 +584,7 @@ impl<I: Instrument> Plugin for Synth<I> {
     }
 
     fn filter_state(state: &mut PluginState) {
-        let all = Saved::<I::Params> { size: EguiState::from_size(1, 1), bindings: Default::default(), preset: Default::default(), cartridge: Default::default(), cables: Cables(Arc::new(Board::new(I::JACKS))), inner: Default::default(), fx: Default::default() };
+        let all = Saved::<I::Params> { size: EguiState::from_size(1, 1), bindings: Default::default(), preset: Default::default(), cartridge: Default::default(), cables: Cables(board::<I>()), sequence: Sequence(Arc::default()), inner: Default::default(), fx: Default::default() };
         tidy(state, &all, &I::panel().shapes());
     }
 
@@ -566,7 +599,12 @@ impl<I: Instrument> Plugin for Synth<I> {
         let mut patch = self.patch();
         let song = self.song(ctx.transport());
         self.engine.transport(&song);
-        if !I::JACKS.is_empty() { self.engine.cables(&self.params.cables.0.now()) }
+        if I::MATRIX {
+            self.engine.pins(&self.params.cables.0);
+        } else if !I::JACKS.is_empty() {
+            self.engine.cables(&self.params.cables.0.now());
+        }
+        self.engine.score(&self.shared.score);
 
         if !self.params.size.is_open() {
             // closed with the mouse still down: nothing else would let these go

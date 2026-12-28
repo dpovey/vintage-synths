@@ -2,6 +2,7 @@
 //! belongs to the project.
 
 use std::sync::{Arc, RwLock};
+use synth_surface::{cables::Cable, score::Note};
 
 pub type Values = Vec<(String, f32)>;
 
@@ -12,8 +13,10 @@ pub struct Preset {
     pub about: String,
     /// (parameter id, plain value).
     pub values: Values,
-    /// Patch cables: (output, input), by the numbers of the instrument's jacks. All others are taken out, unless it is `partial`.
-    pub cables: Vec<(usize, usize)>,
+    /// Patch cables or pins, by the numbers of the instrument's jacks. All others are taken out, unless it is `partial`.
+    pub cables: Vec<Cable>,
+    /// For the synth's own sequencer: where it ends, and its notes. Without one, what was recorded stays.
+    pub sequence: Option<(f32, Vec<Note>)>,
     /// Parameters not listed keep their values, instead of going to their defaults.
     pub partial: bool,
 }
@@ -110,7 +113,7 @@ impl Library {
 /// A slot's number keeps a cartridge's names apart from each other and from the synth's own.
 fn preset(s: Sound, slot: String) -> Preset {
     let name = if s.name.is_empty() { "-" } else { &s.name };
-    Preset { name: format!("{slot}{name}"), bank: CARTRIDGE.into(), about: String::new(), values: s.values, cables: Vec::new(), partial: true }
+    Preset { name: format!("{slot}{name}"), bank: CARTRIDGE.into(), about: String::new(), values: s.values, cables: Vec::new(), sequence: None, partial: true }
 }
 /// A patch's name without its slot.
 pub fn plain_name(name: &str) -> &str {
@@ -144,7 +147,7 @@ mod tests {
         write: |s| std::iter::once(2).chain((0..2).map(|i| s.get(i).map_or(0, |s| s.values[0].1 as u8))).collect(),
     };
     fn library(saved: &str) -> Library {
-        let own = Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new(), cables: Vec::new(), partial: false };
+        let own = Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new(), cables: Vec::new(), sequence: None, partial: false };
         Library::new(vec![own], Some(&TWO), Arc::new(RwLock::new(saved.into())))
     }
     fn names(l: &Library) -> String {

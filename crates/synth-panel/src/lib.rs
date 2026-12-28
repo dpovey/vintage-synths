@@ -1061,8 +1061,13 @@ fn surface_to_params<P: Params>(ed: &Editor<P>, s: &ParamSetter, ps: &[P1], edit
 
 fn choose<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], preset: &Preset, was: Option<Vec<f32>>) {
     load_preset(s, ps, preset, was);
-    if !preset.partial && ed.cables.cables() != preset.cables {
+    // the engine of a matrix is to know that a patch came, whatever pins were in
+    if !preset.partial && (ed.cables.is_matrix() || ed.cables.cables() != preset.cables) {
         ed.cables.set(&preset.cables);
+        cables::changed(s, ps);
+    }
+    if let Some(notes) = &preset.sequence {
+        ed.surface.score.load(notes);
         cables::changed(s, ps);
     }
     rename(ed, &preset.name);

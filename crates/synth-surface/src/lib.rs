@@ -6,8 +6,9 @@
 //! Everything shared is atomic: no locks or allocation on the audio thread.
 
 pub mod cables;
+pub mod score;
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering::Relaxed};
 
 pub const MAX_PARAMS: usize = 256;
@@ -69,6 +70,8 @@ pub struct Shared {
     rest: AtomicU32,
     /// Where the mouse is on the panel's ribbon, 0..1, if it is.
     ribbon: AtomicU32,
+    /// What the engine's sequencer has recorded, for an engine with one.
+    pub score: Arc<score::Score>,
 }
 
 pub const READINGS: usize = 4;
@@ -124,6 +127,7 @@ impl Default for Shared {
             wheel_moved: [f32::NAN.to_bits(), f32::NAN.to_bits()].map(AtomicU32::new),
             rest: AtomicU32::new(f32::NAN.to_bits()),
             ribbon: AtomicU32::new(f32::NAN.to_bits()),
+            score: Arc::default(),
         }
     }
 }

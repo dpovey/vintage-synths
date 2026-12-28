@@ -1,7 +1,9 @@
 //! Patch cables: for each input jack, which output is plugged into it, or none. One atomic byte each, so the audio thread
 //! never waits and no cable is ever half there. notes/cables.md has the design.
+//!
+//! Or a pin matrix, where any number of outputs go to one input, each through a pin of its own.
 
-use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU8, AtomicU32, Ordering::{Acquire, Relaxed, Release}};
 
 /// A socket on a panel.
 #[derive(Clone, Copy, Debug)]
@@ -39,16 +41,49 @@ impl Plugged {
     }
 }
 
+/// What goes from an output to an input: the output, the input, and which of `PINS` it is; a cable is always the first.
+pub type Cable = (usize, usize, u8);
+/// The pins of a matrix, as saved. The first is the usual one, and isn't written out.
+pub const PINS: [&str; 3] = ["white", "red", "green"];
+
 /// A synth's jacks and the cables between them. Synths without jacks have an empty one.
 pub struct Board {
     jacks: &'static [Jack],
     source: [AtomicU8; MAX_JACKS],
+    /// For a matrix: which pin is in each hole, `EMPTY` if none, output by output.
+    holes: Vec<AtomicU8>,
+    version: AtomicU32,
+    loads: AtomicU32,
 }
 
 impl Board {
     pub fn new(jacks: &'static [Jack]) -> Self {
         assert!(jacks.len() <= MAX_JACKS);
-        Self { jacks, source: std::array::from_fn(|_| AtomicU8::new(EMPTY)) }
+        Self { jacks, source: std::array::from_fn(|_| AtomicU8::new(EMPTY)), holes: Vec::new(), version: AtomicU32::new(0), loads: AtomicU32::new(0) }
+    }
+    /// A pin matrix with as many rows and columns as there are outputs and inputs.
+    pub fn matrix(jacks: &'static [Jack]) -> Self {
+        Self { jacks, holes: (0..jacks.len() * jacks.len()).map(|_| AtomicU8::new(EMPTY)).collect(), ..Self::new(&[]) }
+    }
+    pub fn is_matrix(&self) -> bool {
+        !self.holes.is_empty()
+    }
+    /// The pin in this hole of a matrix.
+    pub fn pin(&self, output: usize, input: usize) -> Option<u8> {
+        self.holes.get(output * self.jacks.len() + input).map(|h| h.load(Relaxed)).filter(|p| *p != EMPTY)
+    }
+    /// Takes the pin out of this hole.
+    pub fn pull(&self, output: usize, input: usize) {
+        if let Some(h) = self.holes.get(output * self.jacks.len() + input) { h.store(EMPTY, Relaxed) }
+        self.version.fetch_add(1, Release);
+    }
+    /// Goes up with every change.
+    pub fn version(&self) -> u32 {
+        self.version.load(Acquire)
+    }
+    /// Goes up when a patch or a project puts everything in at once: before it does, and again after.
+    pub fn loads(&self) -> u32 {
+        self.loads.load(Acquire)
     }
     pub fn jacks(&self) -> &'static [Jack] {
         self.jacks
@@ -64,44 +99,74 @@ impl Board {
             _ => None,
         }
     }
-    /// Plugs an output into an input, in place of what was there.
-    pub fn plug(&self, (output, input): (usize, usize)) {
-        if self.pair(output, input) == Some((output, input)) { self.source[input].store(output as u8, Relaxed) }
+    /// Plugs an output into an input, in place of the cable that was there or of the pin in that hole.
+    pub fn plug(&self, (output, input, pin): Cable) {
+        if self.pair(output, input) != Some((output, input)) { return }
+        match self.holes.get(output * self.jacks.len() + input) {
+            Some(h) => h.store(pin.min(PINS.len() as u8 - 1), Relaxed),
+            None => self.source[input].store(output as u8, Relaxed),
+        }
+        self.version.fetch_add(1, Release);
     }
+    /// Takes out what goes to an input: its cable, or every pin.
     pub fn unplug(&self, input: usize) {
-        if let Some(s) = self.source.get(input) { s.store(EMPTY, Relaxed) }
+        if self.is_matrix() && input < self.jacks.len() {
+            for o in 0..self.jacks.len() { self.pull(o, input) }
+        } else if let Some(s) = self.source.get(input) {
+            s.store(EMPTY, Relaxed);
+        }
+        self.version.fetch_add(1, Release);
     }
     pub fn now(&self) -> Plugged {
         Plugged(std::array::from_fn(|i| self.source[i].load(Relaxed)))
     }
     /// Every cable, as (output, input), in the order of the inputs.
-    pub fn cables(&self) -> Vec<(usize, usize)> {
+    pub fn cables(&self) -> Vec<Cable> {
+        let n = self.jacks.len();
+        if self.is_matrix() { return (0..n * n).filter_map(|h| Some((h % n, h / n, self.pin(h % n, h / n)?))).collect() }
         let now = self.now();
-        (0..self.jacks.len()).filter_map(|i| Some((now.source(i)?, i))).collect()
+        (0..n).filter_map(|i| Some((now.source(i)?, i, 0))).collect()
     }
     /// These cables and no others.
-    pub fn set(&self, cables: &[(usize, usize)]) {
+    pub fn set(&self, cables: &[Cable]) {
+        // so whoever sees a new cable knows that it was loaded, even from half way through
+        self.loads.fetch_add(1, Release);
         for i in 0..self.jacks.len() {
+            if self.is_matrix() {
+                for o in 0..self.jacks.len() {
+                    if !cables.iter().any(|c| (c.0, c.1) == (o, i)) { self.pull(o, i) }
+                }
+                cables.iter().filter(|c| c.1 == i).for_each(|c| self.plug(*c));
+                continue;
+            }
             match cables.iter().rev().find(|c| c.1 == i) {
                 Some(c) => self.plug(*c),
                 None => self.unplug(i),
             }
         }
+        self.loads.fetch_add(1, Release);
     }
 
-    /// Reads "output > input", or says what is wrong with it.
-    pub fn parse(&self, cable: &str) -> Result<(usize, usize), String> {
+    /// Reads "output > input", or "output > input red" for a pin, or says what is wrong with it.
+    pub fn parse(&self, cable: &str) -> Result<Cable, String> {
+        let (whole, mut pin) = (cable, 0);
+        let mut cable = cable;
+        if self.is_matrix() && let Some((rest, word)) = whole.trim().rsplit_once(' ') && rest.trim_end().rsplit(['>', ' ']).next().is_some_and(|w| !w.is_empty()) {
+            pin = PINS.iter().position(|p| *p == word).ok_or_else(|| format!("no pin \"{}\"; there are {}", short(word), PINS.join(", ")))? as u8;
+            cable = rest;
+        }
         let (a, b) = cable.split_once('>').ok_or_else(|| format!("\"{}\" must be \"output > input\"", short(cable)))?;
         let jack = |id: &str| self.find(id.trim()).ok_or_else(|| format!("no jack \"{}\"", short(id.trim())));
         let (a, b) = (jack(a)?, jack(b)?);
-        self.pair(a, b).filter(|p| *p == (a, b)).ok_or_else(|| format!("a cable goes from an output to an input, not from {} to {}", self.jacks[a].id, self.jacks[b].id))
+        self.pair(a, b).filter(|p| *p == (a, b)).map(|_| (a, b, pin)).ok_or_else(|| format!("a cable goes from an output to an input, not from {} to {}", self.jacks[a].id, self.jacks[b].id))
     }
     /// Reads a list as `text` writes it. What is damaged is left out.
-    pub fn read(&self, text: &str) -> Vec<(usize, usize)> {
+    pub fn read(&self, text: &str) -> Vec<Cable> {
         text.split(',').filter_map(|c| self.parse(c).ok()).collect()
     }
-    pub fn write(&self, (output, input): (usize, usize)) -> String {
-        format!("{} > {}", self.jacks[output].id, self.jacks[input].id)
+    pub fn write(&self, (output, input, pin): Cable) -> String {
+        let colour = if pin == 0 { String::new() } else { format!(" {}", PINS[pin as usize]) };
+        format!("{} > {}{colour}", self.jacks[output].id, self.jacks[input].id)
     }
     pub fn text(&self) -> String {
         self.cables().into_iter().map(|c| self.write(c)).collect::<Vec<_>>().join(", ")
@@ -125,15 +190,15 @@ mod tests {
     #[test]
     fn an_input_takes_one_plug_and_an_output_feeds_many() {
         let b = Board::new(JACKS);
-        for (from, to) in [(0, 1), (2, 1), (2, 3)] { b.plug(b.pair(to, from).unwrap()) }
-        assert_eq!(b.cables(), [(2, 1), (2, 3)]);
+        for (from, to) in [(0, 1), (2, 1), (2, 3)] { b.plug((from, to, 0)) }
+        assert_eq!(b.cables(), [(2, 1, 0), (2, 3, 0)]);
         assert_eq!((b.now().source(1), b.now().source(3)), (Some(2), Some(2)));
         b.unplug(1);
         assert_eq!(b.text(), "b > y");
         assert_eq!((b.pair(0, 2), b.pair(1, 3), b.pair(0, 9)), (None, None, None));
-        b.plug((1, 3));
-        b.plug((0, 2));
-        b.plug((99, 1));
+        b.plug((1, 3, 0));
+        b.plug((0, 2, 0));
+        b.plug((99, 1, 0));
         b.unplug(99);
         assert_eq!(b.text(), "b > y", "impossible cables change nothing");
     }
@@ -141,8 +206,8 @@ mod tests {
     #[test]
     fn text_comes_back_and_damage_is_dropped() {
         let b = Board::new(JACKS);
-        b.set(&[(0, 1), (2, 3)]);
-        assert_eq!(b.read(&b.text()), [(0, 1), (2, 3)]);
+        b.set(&[(0, 1, 0), (2, 3, 0)]);
+        assert_eq!(b.read(&b.text()), [(0, 1, 0), (2, 3, 0)]);
         for (text, left) in [
             ("a>x,b>y", "a > x, b > y"), ("a > nowhere, b>y", "b > y"), ("x > a", ""), ("a > b", ""), ("a >", ""), ("", ""),
             (">,>>>,,a>x>y", ""), ("a>x, b>x", "b > x"), ("\u{0}\u{1F39B}>x, a>x", "a > x"),
@@ -152,5 +217,53 @@ mod tests {
         }
         assert!(b.parse(&"z".repeat(9999)).unwrap_err().len() < 100);
         assert!(Board::new(&[]).read("a>x").is_empty());
+    }
+
+    #[test]
+    fn a_matrix_takes_a_pin_in_every_hole() {
+        let b = Board::matrix(JACKS);
+        b.plug((0, 1, 0));
+        b.plug((2, 1, 1));
+        b.plug((2, 3, 2));
+        assert_eq!(b.text(), "a > x, b > x red, b > y green");
+        assert_eq!(b.read(&b.text()), b.cables());
+        b.plug((2, 1, 2));
+        assert_eq!((b.pin(2, 1), b.pin(0, 3)), (Some(2), None), "another pin takes its place");
+        b.pull(2, 1);
+        assert_eq!(b.text(), "a > x, b > y green");
+        b.plug((2, 1, 1));
+        b.unplug(1);
+        assert_eq!(b.text(), "b > y green", "an input lets all its pins go");
+        let was = (b.version(), b.loads());
+        b.set(&[(0, 1, 1), (0, 3, 0)]);
+        assert_eq!(b.text(), "a > x red, a > y");
+        assert!(b.version() != was.0 && b.loads() == was.1 + 2);
+        b.plug((1, 3, 0));
+        b.plug((0, 2, 0));
+        b.plug((99, 1, 0));
+        b.pull(99, 1);
+        assert_eq!(b.text(), "a > x red, a > y", "impossible pins change nothing");
+        for (text, left) in [("a>x red,b>y", "a > x red, b > y"), ("a > x blue, b>y", "b > y"), ("a > red", ""), ("a >", ""), ("a>x a>x", ""), ("a > x  red", "a > x red")] {
+            b.set(&b.read(text));
+            assert_eq!(b.text(), left, "from {text:?}");
+        }
+    }
+
+    #[test]
+    fn a_matrix_can_have_far_more_holes_than_a_panel_has_jacks() {
+        // two of 60 by 60, as on the largest synths of the kind
+        const MANY: [Jack; 240] = {
+            let mut all = [jack("", false); 240];
+            let mut i = 0;
+            while i < 240 {
+                all[i].out = i % 2 == 0;
+                i += 1;
+            }
+            all
+        };
+        static ALL: [Jack; 240] = MANY;
+        let b = Board::matrix(&ALL);
+        b.plug((238, 239, 1));
+        assert_eq!(b.cables(), [(238, 239, 1)]);
     }
 }

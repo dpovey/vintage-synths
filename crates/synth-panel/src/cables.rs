@@ -1,4 +1,4 @@
-//! Patch cables under the mouse. notes/cables.md has the design.
+//! Patch cables under the mouse, for jacks; the holes of a matrix need no dragging. notes/cables.md has the design.
 
 use super::*;
 
@@ -37,7 +37,7 @@ impl Loose {
     pub fn drop(self, b: &Board, over: Option<usize>) -> bool {
         if !self.out { return false }
         let cable = over.and_then(|j| b.pair(self.fixed, j));
-        if let Some(c) = cable { b.plug(c) }
+        if let Some((o, i)) = cable { b.plug((o, i, 0)) }
         cable.map(|c| c.1) != self.was
     }
 }
@@ -50,7 +50,7 @@ pub(super) fn changed(s: &ParamSetter, ps: &[P1]) {
 /// What the drawing depends on; and, for the display, what the mouse is on.
 pub(super) fn digest(b: &Board, v: &mut View, now: &mut Vec<u32>) {
     if b.jacks().is_empty() { return }
-    now.extend(b.cables().into_iter().map(|(o, i)| (o << 8 | i) as u32));
+    now.extend(b.cables().into_iter().map(|(o, i, pin)| (o << 16 | i << 4) as u32 | pin as u32));
     if let Some(c) = v.loose.filter(|c| c.out) { now.extend([c.fixed as u32, c.at.x.to_bits(), c.at.y.to_bits()]) }
     v.jack = match v.hover {
         Some(Hit::Jack(i)) => {
@@ -92,7 +92,7 @@ mod tests {
     #[test]
     fn a_plug_put_back_or_only_clicked_changes_nothing() {
         let b = Board::new(&JACKS);
-        b.plug((0, 2));
+        b.plug((0, 2, 0));
         assert_eq!(drag(&b, 2, Some(2)), ("a > x".into(), false));
         assert!(!Loose::pick(&b, 2, pos2(0.0, 0.0)).drop(&b, Some(2)));
         assert_eq!(b.text(), "a > x", "a click leaves it in");

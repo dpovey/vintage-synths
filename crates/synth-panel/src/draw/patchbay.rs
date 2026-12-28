@@ -339,7 +339,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     let place = |i: usize| l.jacks.iter().find(|j| j.index == i).map(|j| pos2(j.x, j.y));
     let loose = v.loose.filter(|c| c.out);
     for j in &l.jacks { jack(p, j, v.hover == Some(Hit::Jack(j.index)), loose.is_some_and(|c| cables.pair(c.fixed, j.index).is_some())) }
-    let mut hanging: Vec<(Pos2, Pos2, usize)> = cables.cables().into_iter().filter_map(|(o, i)| Some((place(o)?, place(i)?, o))).collect();
+    let mut hanging: Vec<(Pos2, Pos2, usize)> = cables.cables().into_iter().filter_map(|(o, i, _)| Some((place(o)?, place(i)?, o))).collect();
     if let Some(c) = loose && let Some(at) = place(c.fixed) { hanging.push((at, c.at, c.fixed)) }
     for (a, b, o) in &hanging { cable(p, *a, *b, CABLES[o % CABLES.len()]) }
     for (a, b, o) in &hanging { for c in [a, b] { plug(p, *c, CABLES[o % CABLES.len()]) } }

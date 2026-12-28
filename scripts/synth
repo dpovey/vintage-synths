@@ -13,6 +13,10 @@
   synth cables                        the cables plugged in, and the jacks there are, on a synth with a patch panel
   synth plug "mg_tri > vca_in"        plug cables, each from an output to an input; it takes the place of one that is there
   synth unplug vca_in                 take out the cables in some inputs, or in all with no names
+  synth plug "osc1 > filter green"    on a synth with a pin matrix: a pin, white if no colour is named; an input takes several
+  synth unplug "osc1 > filter"        one pin
+  synth sequence ["250: 60 0 100"]    what the synth's own sequencer has recorded, or put notes in it: where it ends, then
+                                      each key with its start and stop, in thousandths of the longest sequence
   synth panic                         let every note go
 
 With several running, add --to NAME or --to PID before the command. --json prints the raw answers of list, get and
@@ -132,7 +136,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--to")
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("cmd", choices="list get set patches patch load save play cables plug unplug panic".split())
+    ap.add_argument("cmd", choices="list get set patches patch load save play cables plug unplug sequence panic".split())
     ap.add_argument("args", nargs="*")
     a = ap.parse_args()
     need = {"set": 1, "patch": 1, "load": 1, "save": 1, "play": 1, "plug": 1}.get(a.cmd, 0)
@@ -172,7 +176,7 @@ def main():
         if a.args[0].endswith(".json"):
             with open(a.args[0]) as f:
                 p = json.load(f)
-            s.ask("patch", **{k: p[k] for k in ("name", "values", "cables") if k in p})
+            s.ask("patch", **{k: p[k] for k in ("name", "values", "cables", "sequence") if k in p})
         else:
             s.ask("patch", name=a.args[0])
     elif a.cmd == "load":
@@ -184,6 +188,8 @@ def main():
         patch = {"name": name, "values": values}
         if s.info.get("cables"):
             patch["cables"] = s.ask("cables")["cables"]
+        if s.info.get("sequence") and (notes := s.ask("sequence")["notes"]):
+            patch["sequence"] = notes
         with open(a.args[0], "x") as f:
             json.dump(patch, f, indent=2)
             f.write("\n")
@@ -196,13 +202,15 @@ def main():
         if a.cmd == "plug":
             now = s.ask("cables", plug=a.args)
         elif a.cmd == "unplug":
-            now = s.ask("cables", unplug=a.args or [c.split(" > ")[1] for c in now["cables"]])
+            now = s.ask("cables", unplug=a.args or [c.split(" > ")[1].split()[0] for c in now["cables"]])
         if a.json:
             print(json.dumps(now))
         else:
             print("\n".join(now["cables"]) or "no cables")
             for j in now["jacks"] if a.cmd == "cables" else []:
                 print(f"  {'out' if j['out'] else 'in':4} {j['id']:10} {j['name']}")
+    elif a.cmd == "sequence":
+        print(s.ask("sequence", **({"notes": a.args[0]} if a.args else {}))["notes"] or "nothing recorded")
     elif a.cmd == "panic":
         s.ask("panic")
 

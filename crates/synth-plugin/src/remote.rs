@@ -3,10 +3,13 @@
 //!
 //!   {"cmd":"info"}                                  {"cmd":"get"}
 //!   {"cmd":"set","values":{"cutoff":0.4}}           {"cmd":"patches"}
-//!   {"cmd":"patch","name":"Warm Pad"}               or with "values" (and "cables"): sets those, everything else to its default
+//!   {"cmd":"patch","name":"Warm Pad"}               or with "values" (and "cables", "sequence"): sets those, everything else to its default
 //!   {"cmd":"load","file":"f0430900..."}             a patch file of the original's, in hexadecimal digits
 //!   {"cmd":"cables"}                                the jacks and what is plugged in, "output > input"
 //!   {"cmd":"cables","plug":["mg_tri > total"],"unplug":["freq"]}
+//!   {"cmd":"cables","plug":["osc1 > ring_a red"],"unplug":["osc1 > filter"]}   a pin matrix has several pins to an input
+//!   {"cmd":"sequence"}                              what the synth's own sequencer has recorded
+//!   {"cmd":"sequence","notes":"250: 60 0 100, 62 125 225"}
 //!   {"cmd":"notes","on":[[60,0.8]],"off":[64]}      {"cmd":"panic"}
 //!   {"cmd":"notes","press":[[60,0.5]]}              how hard a held key is pressed
 //!
@@ -22,7 +25,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::{Acquire, Relaxed, Rele
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 use synth_panel::{CARTRIDGE, Library, Preset, unhex};
-use synth_surface::{Shared, cables::Board};
+use synth_surface::{Shared, cables::{Board, Cable}, score::{Note, Score}};
 
 /// What a key does; levels are 0 to 1.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -154,6 +157,15 @@ fn list_of(v: &Value, what: &str) -> Result<Vec<String>, String> {
     }
 }
 
+/// A sequence as a request gives it; none if it doesn't.
+fn score_of(v: &Value) -> Result<Option<(f32, Vec<Note>)>, String> {
+    match v {
+        Value::Null => Ok(None),
+        Value::String(t) => Score::parse(t).map(Some),
+        _ => Err("a sequence must be a text".into()),
+    }
+}
+
 type Answer = Result<Map<String, Value>, String>;
 
 fn object(v: Value) -> Answer {
@@ -191,12 +203,13 @@ impl Target {
     }
 
     fn play(&self, p: &Preset) -> Result<(), String> {
+        if let Some(notes) = &p.sequence { self.shared.score.load(notes) }
         self.sound(&p.name, &self.read(&p.values.iter().map(|(k, v)| (k.clone(), json!(v))).collect(), false)?, (!p.partial).then_some(&p.cables));
         Ok(())
     }
     /// Sets these parameters and cables, and all other parameters to their defaults. Without cables it is a partial sound, which
     /// leaves the rest as it is.
-    fn sound(&self, name: &str, set: &[(usize, f32)], cables: Option<&Vec<(usize, usize)>>) {
+    fn sound(&self, name: &str, set: &[(usize, f32)], cables: Option<&Vec<Cable>>) {
         if let Some(c) = cables { self.cables.set(c) }
         for i in 0..self.ids.len() {
             match set.iter().find(|x| x.0 == i) {
@@ -213,7 +226,7 @@ impl Target {
         self.shared.drive(0, self.value(0));
     }
     /// Cables as a request gives them; none if it doesn't.
-    fn cable_list(&self, v: &Value) -> Result<Vec<(usize, usize)>, String> {
+    fn cable_list(&self, v: &Value) -> Result<Vec<Cable>, String> {
         list_of(v, "cables")?.iter().map(|c| self.cables.parse(c)).collect()
     }
 
@@ -223,7 +236,7 @@ impl Target {
             "info" => {
                 let pending = self.shared.pending_name.lock().ok().and_then(|p| p.clone());
                 let preset = pending.unwrap_or_else(|| self.preset.read().map(|p| p.clone()).unwrap_or_default());
-                object(json!({"synth": self.name, "pid": std::process::id(), "preset": preset, "cables": !self.cables.jacks().is_empty()}))
+                object(json!({"synth": self.name, "pid": std::process::id(), "preset": preset, "cables": !self.cables.jacks().is_empty(), "sequence": true}))
             }
             "get" => {
                 // through text, or 0.588 would be sent as 0.5879999995231628
@@ -250,6 +263,8 @@ impl Target {
                 }
                 let set = self.read(values()?, false)?;
                 let cables = self.cable_list(&q["cables"])?;
+                let notes = score_of(&q["sequence"])?;
+                if let Some(notes) = &notes { self.shared.score.load(notes) }
                 self.sound(name, &set, Some(&cables));
                 Ok(Map::new())
             }
@@ -269,18 +284,31 @@ impl Target {
             }
             "cables" => {
                 let plug = self.cable_list(&q["plug"])?;
+                // an input, or one cable or pin with both its ends, whatever the pin's colour
                 let unplug = list_of(&q["unplug"], "unplug")?.iter().map(|id| match self.cables.find(id) {
-                    Some(i) if !self.cables.jacks()[i].out => Ok(i),
+                    _ if id.contains('>') => self.cables.parse(id).map(|c| (Some(c.0), c.1)),
+                    Some(i) if !self.cables.jacks()[i].out => Ok((None, i)),
                     Some(_) => Err(format!("{id} is an output; unplug the input its cable goes to")),
                     None => Err(format!("no jack \"{id}\"")),
                 }).collect::<Result<Vec<_>, _>>()?;
-                unplug.iter().for_each(|i| self.cables.unplug(*i));
+                unplug.iter().for_each(|(o, i)| match o {
+                    Some(o) if self.cables.is_matrix() => self.cables.pull(*o, *i),
+                    Some(o) if self.cables.now().source(*i) != Some(*o) => {}
+                    _ => self.cables.unplug(*i),
+                });
                 plug.iter().for_each(|c| self.cables.plug(*c));
                 if !(plug.is_empty() && unplug.is_empty()) { self.changed() }
                 object(json!({
                     "jacks": self.cables.jacks().iter().map(|j| json!({"id": j.id, "name": j.name, "out": j.out})).collect::<Vec<_>>(),
                     "cables": self.cables.cables().into_iter().map(|c| self.cables.write(c)).collect::<Vec<_>>(),
                 }))
+            }
+            "sequence" => {
+                if let Some(notes) = score_of(&q["notes"])? {
+                    self.shared.score.load(&notes);
+                    self.changed();
+                }
+                object(json!({"notes": self.shared.score.text()}))
             }
             "notes" => {
                 let key = |v: &Value| v.as_u64().filter(|n| *n < 128).map(|n| n as u8).ok_or(format!("{v} is not a note (0 to 127)"));

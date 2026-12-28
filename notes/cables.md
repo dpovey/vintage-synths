@@ -58,6 +58,14 @@ Drag from a jack to another. A free cable follows the mouse, and the jacks that 
 an input to move it, and let go anywhere else to remove it. A cable's colour comes from its output, so nothing about it needs saving.
 Cables hang in front of the controls but don't catch the mouse; only jacks do.
 
+## A matrix instead of jacks
+
+An instrument with `MATRIX` has the same `Jack` list and saved text, but its board keeps a byte for every output and input pair, so an
+input takes several outputs. Each is a pin with a colour, which the engine may read as a strength: `"osc1 > filter green"`; white is
+the usual one and isn't written. The engine gets the board itself (`Engine::pins`). `Board::version` tells it that a pin has moved, and
+`Board::loads` that a patch or project put them all in, so a load can't be mistaken for a player's hand. The number of jacks has
+no fixed limit there.
+
 ## What Graft-26 could reuse
 
 | Part | As it is | Needs work |

@@ -17,7 +17,7 @@ for f in map(Path, sys.argv[2:] or sorted(Path("patches").glob("*/*/*.json"))):
     if "demo" not in p:
         continue
     env = dict(l.split("=", 1) for l in Path("plugins", f.parts[-3], "bundle.env").read_text().split() if "=" in l)
-    todo = ["run", ".1", "ctl", json.dumps({"cmd": "patch", **{k: p[k] for k in ("name", "values", "cables") if k in p}})]
+    todo = ["run", ".1", "ctl", json.dumps({"cmd": "patch", **{k: p[k] for k in ("name", "values", "cables", "sequence") if k in p}})]
     if env.get("KIND") == "vocoder":
         env["SUBTYPE"] = "aumf:" + env["SUBTYPE"]
         todo += ["feed", "demo/talk77-voice.wav"]

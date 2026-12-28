@@ -20,6 +20,9 @@ struct Rig {
 
 impl Rig {
     fn new() -> Self {
+        Self::with(Board::new(JACKS))
+    }
+    fn with(board: Board) -> Self {
         static N: AtomicU32 = AtomicU32::new(0);
         let dir = std::env::temp_dir().join(format!("vs-{}-{}", std::process::id(), N.fetch_add(1, Relaxed)));
         let params = Arc::new(crate::effects::FxParams::default());
@@ -28,7 +31,7 @@ impl Rig {
         let weak = Arc::downgrade(&params);
         let target = Target {
             name: "Test", ids: Arc::new(ids), ptrs, _params: params, preset: Arc::default(), library: Arc::new(Library::new(Vec::new(), None, Arc::default())), shared: Arc::default(), notes: notes.clone(),
-            cables: Arc::new(Board::new(JACKS)),
+            cables: Arc::new(board),
         };
         Self { server: Some(Server::start_in(&dir, target).unwrap()), dir, notes, params: weak }
     }
@@ -138,6 +141,10 @@ fn cables_are_listed_plugged_and_taken_out_and_a_mistake_changes_nothing() {
     assert_eq!((now(&a), a.1["jacks"][2].clone()), (json!([]), json!({"id": "x", "name": "X", "out": false})));
     assert_eq!(now(&ask(json!({"cmd": "cables", "plug": ["a > x", "b>y"]}))), json!(["a > x", "b > y"]));
     assert_eq!(now(&ask(json!({"cmd": "cables", "unplug": ["x"], "plug": ["a > y"]}))), json!(["a > y"]));
+    ask(json!({"cmd": "cables", "unplug": ["b > y"]}));
+    assert_eq!(now(&ask(json!({"cmd": "cables"}))), json!(["a > y"]), "that cable isn't in");
+    assert_eq!(now(&ask(json!({"cmd": "cables", "unplug": ["a > y"]}))), json!([]));
+    ask(json!({"cmd": "cables", "plug": ["a > y"]}));
     for bad in [
         json!({"plug": ["b > x", "a > nowhere"]}), json!({"plug": ["x > a"]}), json!({"plug": "b > x"}), json!({"plug": [1]}),
         json!({"unplug": ["y", "z"]}), json!({"unplug": ["a"]}), json!({"unplug": {}}),
@@ -152,6 +159,27 @@ fn cables_are_listed_plugged_and_taken_out_and_a_mistake_changes_nothing() {
     assert_eq!(now(&ask(json!({"cmd": "cables"}))), json!(["b > x"]));
     assert!(ask(json!({"cmd": "patch", "name": "None", "values": {}})).0);
     assert_eq!(now(&ask(json!({"cmd": "cables"}))), json!([]), "a patch without cables takes them out");
+}
+
+#[test]
+fn a_matrix_has_pins_of_three_kinds_and_a_sequence_goes_in_and_out() {
+    let r = Rig::with(Board::matrix(JACKS));
+    let mut c = r.connect();
+    let mut cables = |q: Value| c.ask(&q);
+    assert_eq!(cables(json!({"cmd": "cables", "plug": ["a > x", "b > x red", "b > y green"]}))["cables"], json!(["a > x", "b > x red", "b > y green"]));
+    assert_eq!(cables(json!({"cmd": "cables", "unplug": ["a > x"]}))["cables"], json!(["b > x red", "b > y green"]));
+    assert_eq!(cables(json!({"cmd": "cables", "unplug": ["x"]}))["cables"], json!(["b > y green"]));
+    assert_eq!(cables(json!({"cmd": "cables", "plug": ["a > x blue"]}))["ok"], false);
+    assert_eq!(cables(json!({"cmd": "sequence", "notes": "20: 60 0 10"}))["notes"], "20: 60 0 10");
+    assert_eq!(cables(json!({"cmd": "sequence", "notes": "20: 60"}))["ok"], false);
+    for bad in [json!("x"), json!(["20: 60 0 10"]), json!(1)] {
+        assert_eq!(cables(json!({"cmd": "patch", "name": "One", "values": {}, "sequence": bad}))["ok"], false);
+        assert_eq!(cables(json!({"cmd": "sequence", "notes": bad}))["ok"], false);
+    }
+    assert_eq!(cables(json!({"cmd": "patch", "name": "One", "values": {}}))["ok"], true);
+    assert_eq!(cables(json!({"cmd": "sequence"}))["notes"], "20: 60 0 10", "a patch without a sequence leaves it alone");
+    assert_eq!(cables(json!({"cmd": "patch", "name": "Two", "values": {}, "sequence": "30: 61 0 10"}))["ok"], true);
+    assert_eq!(cables(json!({"cmd": "sequence"}))["notes"], "30: 61 0 10");
 }
 
 fn cpu() -> Duration {
