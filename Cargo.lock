@@ -1747,8 +1747,10 @@ dependencies = [
 name = "synth-plugin"
 version = "0.1.0"
 dependencies = [
+ "crossbeam-queue",
  "nih_plug",
  "nih_plug_egui",
+ "serde_json",
  "synth-dsp",
  "synth-panel",
  "synth-surface",

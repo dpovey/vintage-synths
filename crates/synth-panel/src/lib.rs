@@ -60,9 +60,12 @@ pub struct Section {
 }
 
 pub struct Preset {
-    pub name: &'static str,
+    pub name: String,
+    pub bank: String,
+    /// What it is after, for the foot of the preset list; may be empty.
+    pub about: String,
     /// (parameter id, plain value); anything not listed goes to its default.
-    pub values: &'static [(&'static str, f32)],
+    pub values: Vec<(String, f32)>,
 }
 
 pub struct Panel {
@@ -72,11 +75,11 @@ pub struct Panel {
     pub size: (u32, u32),
     pub style: Style,
     pub rows: Vec<Vec<Section>>,
-    pub presets: &'static [Preset],
 }
 
 pub struct Editor<P: Params> {
     pub panel: Panel,
+    pub presets: Arc<Vec<Preset>>,
     pub params: Arc<P>,
     pub size: Arc<EguiState>,
     pub bindings: Arc<RwLock<Bindings>>,
@@ -106,6 +109,8 @@ enum Hit {
     Control(usize),
     Key(u8),
     Preset(i32),
+    /// The display, which opens and closes the list.
+    List,
     Corner,
 }
 
@@ -179,7 +184,8 @@ impl Layout {
         let d = draw::preset_window(self.size.x);
         if p.y > d.min.y && p.y < d.max.y {
             if (d.min.x - 28.0..d.min.x).contains(&p.x) { return Some(Hit::Preset(-1)); }
-            if (d.min.x..d.max.x + 28.0).contains(&p.x) { return Some(Hit::Preset(1)); }
+            if (d.min.x..d.max.x).contains(&p.x) { return Some(Hit::List); }
+            if (d.max.x..d.max.x + 28.0).contains(&p.x) { return Some(Hit::Preset(1)); }
         }
         self.key_at(p).map(Hit::Key)
     }
@@ -201,6 +207,9 @@ struct View {
     last_click: Option<(Hit, Instant)>,
     drawn: Vec<u32>,
     resize_to: Option<f32>,
+    /// The preset list is open.
+    list: bool,
+    over_item: Option<usize>,
 }
 
 /// One parameter as the panel needs it.
@@ -224,6 +233,30 @@ impl P1 {
         self.set(s, v);
         self.end(s);
     }
+}
+
+/// The list of presets: headings (no number) and entries, in columns over the controls. A bank starts a column.
+fn list_items(size: Vec2, presets: &[Preset]) -> Vec<(Rect, Option<usize>, &str)> {
+    const ROW: f32 = 21.0;
+    let area = Rect::from_min_max(pos2(CHEEK + 18.0, HEADER + 14.0), pos2(size.x - CHEEK - 18.0, size.y - KEYS_H - 34.0));
+    let rows = (area.height() / ROW) as usize;
+    let mut lines = Vec::new();
+    let mut k = 0;
+    let mut bank = "";
+    for (i, p) in presets.iter().enumerate() {
+        if p.bank != bank {
+            bank = &p.bank;
+            k = usize::next_multiple_of(k, rows);
+            lines.push((k, None, bank));
+            k += 1;
+        }
+        lines.push((k, Some(i), p.name.as_str()));
+        k += 1;
+    }
+    let columns = k.div_ceil(rows).max(4);
+    let w = area.width() / columns as f32;
+    let place = |k: usize| Rect::from_min_size(area.min + vec2((k / rows) as f32 * w, (k % rows) as f32 * ROW), vec2(w - 6.0, ROW));
+    lines.into_iter().map(|(k, i, t)| (place(k), i, t)).collect()
 }
 
 fn load_preset(s: &ParamSetter, ps: &[P1], preset: &Preset) {
@@ -259,12 +292,13 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let sh = &ed.surface;
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, _ => 999 };
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, _ => 999 };
             let keys = sh.sounding();
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
                 sh.learning().map_or(99, |p| p as u32),
                 hover,
+                view.list as u32 + view.over_item.map_or(0, |i| 2 + 2 * i as u32),
                 full.width().to_bits(),
                 full.height().to_bits(),
                 ctx.pixels_per_point().to_bits(),
@@ -278,6 +312,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             view.drawn = now;
             ctx.request_repaint();
             draw::panel(ctx, scale, &ed.panel, &layout, &ps, sh, view, &preset);
+            if view.list { draw::list(ctx, scale, &ed.panel, &list_items(layout.size, &ed.presets), view.over_item, &preset, view.over_item.map_or("", |i| &ed.presets[i].about)) }
         },
     )
 }
@@ -291,12 +326,19 @@ fn surface_to_params<P: Params>(ed: &Editor<P>, s: &ParamSetter, ps: &[P1]) {
             ed.surface.committed(i, v);
         }
     }
+    if let (Some(name), Ok(mut p)) = (ed.surface.pending_name.lock().ok().and_then(|mut n| n.take()), ed.preset.write()) { *p = name }
     if let Some((ch, cc, i)) = ed.surface.take_learned() {
         if let (Ok(mut b), Some(p)) = (ed.bindings.write(), ps.get(i)) {
             b.retain(|x| x.2 != p.id && (x.0, x.1) != (ch, cc));
             b.push((ch, cc, p.id.clone()));
         }
     }
+}
+
+fn choose<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], i: usize) {
+    load_preset(s, ps, &ed.presets[i]);
+    if let Ok(mut p) = ed.surface.pending_name.lock() { *p = None }
+    if let Ok(mut p) = ed.preset.write() { *p = ed.presets[i].name.clone(); }
 }
 
 fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[P1], l: &Layout, v: &mut View, scale: f32) {
@@ -310,9 +352,22 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         (i.pointer.latest_pos(), i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.secondary_pressed(),
          i.modifiers.shift || i.modifiers.command, wheel, i.key_pressed(egui::Key::Escape))
     });
-    if escape { sh.learn(None); }
+    if escape {
+        sh.learn(None);
+        v.list = false;
+    }
     let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()) else { return };
-    let hit = l.hit(at);
+    let mut hit = l.hit(at);
+    v.over_item = None;
+    if v.list && v.drag.is_none() {
+        // the list covers the controls; a click anywhere closes it
+        v.over_item = list_items(l.size, &ed.presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
+        if matches!(hit, Some(Hit::Control(_))) { hit = None }
+        if pressed && hit != Some(Hit::List) {
+            v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_)));
+            if let Some(i) = v.over_item { choose(s, ed, ps, i) }
+        }
+    }
     v.hover = v.drag.as_ref().map(|d| d.hit).or(hit);
     let kind = |i: usize| l.controls.iter().find(|c| c.index == i);
 
@@ -366,16 +421,16 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 }
             }
             Hit::Key(n) => sh.panel_note.store(n, Relaxed),
+            Hit::List => v.list = !v.list,
             Hit::Preset(step) => {
-                let list = ed.panel.presets;
+                let list = &ed.presets;
                 let name = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
                 let cur = list.iter().position(|p| p.name == name);
                 let next = match cur {
                     Some(c) => (c as i32 + step).rem_euclid(list.len() as i32) as usize,
                     None => 0,
                 };
-                load_preset(s, ps, &list[next]);
-                if let Ok(mut p) = ed.preset.write() { *p = list[next].name.to_string(); }
+                choose(s, ed, ps, next);
             }
             Hit::Corner => {}
         }
@@ -410,7 +465,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 let want: Vec2 = at.to_vec2() * scale;
                 v.resize_to = Some((want.x / l.size.x).clamp(MIN_SCALE, MAX_SCALE));
             }
-            Hit::Preset(_) => {}
+            Hit::Preset(_) | Hit::List => {}
         }
         return;
     }
@@ -421,7 +476,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         Hit::Corner => if let Some(k) = v.resize_to.take() {
             ed.size.set_requested_size(((l.size.x * k) as u32, (l.size.y * k) as u32));
         },
-        Hit::Preset(_) => {}
+        Hit::Preset(_) | Hit::List => {}
     }
     v.drag = None;
 }

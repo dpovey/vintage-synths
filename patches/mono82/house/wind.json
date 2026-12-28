@@ -1,0 +1,8 @@
+{
+  "name": "Wind",
+  "values": {
+    "saw": 0, "noise": 0.9, "cutoff": 0.55, "resonance": 0.85, "filter_mod": 0.2,
+    "lfo_rate": 0.15, "env_amt": 0, "attack": 1.2, "sustain": 1, "release": 2,
+    "key_follow": 1
+  }
+}

@@ -350,3 +350,24 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
         p.text(pos2(w - 30.0, h - 22.0), Align2::RIGHT_BOTTOM, &t, 20.0, LED);
     }
 }
+
+/// The open preset list, over the controls.
+pub(super) fn list(ctx: &egui::Context, s: f32, def: &Panel, items: &[(Rect, Option<usize>, &str)], over: Option<usize>, current: &str, about: &str) {
+    let p = Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style };
+    let (w, h) = (def.size.0 as f32, def.size.1 as f32);
+    let r = Rect::from_min_max(pos2(CHEEK + 8.0, HEADER + 6.0), pos2(w - CHEEK - 8.0, h - KEYS_H - 4.0));
+    p.shadow(r, 5.0, 4.0, 10.0, 170);
+    p.fill(r, 5.0, Color32::from_rgb(0x1a, 0x0c, 0x07));
+    p.edge(r, 5.0, 1.2, AMBER.gamma_multiply(0.5));
+    p.text(pos2(r.min.x + 14.0, r.max.y - 15.0), Align2::LEFT_CENTER, about, 12.0, AMBER.gamma_multiply(0.8));
+    for (r, i, text) in items {
+        let at = pos2(r.min.x + if i.is_some() { 16.0 } else { 4.0 }, r.center().y);
+        if i.is_none() {
+            p.text(at, Align2::LEFT_CENTER, &text.to_uppercase(), 10.5, AMBER.gamma_multiply(0.65));
+            continue;
+        }
+        if *i == over { p.fill(*r, 3.0, AMBER.gamma_multiply(0.22)) }
+        if *text == current { p.led(pos2(r.min.x + 7.0, r.center().y), true, LED) }
+        p.text(at, Align2::LEFT_CENTER, text, 13.0, AMBER);
+    }
+}

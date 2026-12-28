@@ -1,0 +1,19 @@
+{
+  "name": "Let's Go Sync",
+  "after": "Let's Go, The Cars (1979): the lead",
+  "basis": "factory sheet",
+  "sources": [
+    "https://midi.org/wp-content/uploads/2024/12/Original-Prophet-5-Patch-Sheets-1.1.pdf",
+    "https://www.syntorial.com/preset-recipe/the-cars-lets-go-lead/"
+  ],
+  "notes": "Knob positions read from the original factory sheet 3-2, Sync II, which Greg Hawkes used or slightly varied. Only the mixer levels and volume are ours. Single notes; hold them to hear the sweep. Mod wheel adds vibrato.",
+  "demo": "69:.28:.06 72:.28:.06 76:.62:.08 74:.28:.06 72:.28:.06 67:1.3:.2 69:.28:.06 74:.28:.06 77:.62:.08 76:2.4:.5",
+  "values": {
+    "pm_env": 0.7, "pm_freq": 1, "a_freq": -12, "a_saw": 0, "a_pulse": 1,
+    "sync": 1, "b_freq": -12, "b_fine": 0, "b_saw": 0, "mix_a": 0.9,
+    "mix_b": 0.4, "wheel_a": 0, "cutoff": 0.33, "resonance": 0, "env_amt": 0.5,
+    "track": 2, "f_attack": 0.094, "f_decay": 2.47, "f_sustain": 0.27, "f_release": 0.044,
+    "attack": 0.0015, "decay": 20, "sustain": 0.87, "release": 0.02, "vel_amp": 0,
+    "volume": 0.66
+  }
+}

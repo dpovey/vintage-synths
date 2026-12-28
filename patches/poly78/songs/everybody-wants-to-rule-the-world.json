@@ -1,0 +1,18 @@
+{
+  "name": "Rule the World Chords",
+  "after": "Everybody Wants to Rule the World, Tears for Fears (1985): the two-chord motif",
+  "basis": "published recipe",
+  "sources": [
+    "https://reverbmachine.com/blog/tears-for-fears-everybody-wants-to-rule-the-world-synths/"
+  ],
+  "notes": "Two narrow pulses, one 31 % and one 83 % wide, a 482 Hz filter that ignores the keyboard, and a 3.3 s filter decay to a low sustain. Numbers from the article, the other knobs from its screenshot. The record used a Prophet T-8, the Prophet-5's successor. The recipe adds 40 % chorus and compression, which this synth does not have. Two-note chords, short and rhythmic.",
+  "demo": "62+66:.2:.12 62+66:.2:.12 60+64:.45:.2 62+66:.2:.12 62+67:.2:.12 60+65:.5:.2 57+62:.2:.12 60+64:1.8:.8",
+  "values": {
+    "a_saw": 0, "a_pulse": 1, "a_width": 0.31, "b_saw": 0, "b_pulse": 1,
+    "b_width": 0.83, "b_fine": 0.05, "mix_a": 0.67, "mix_b": 0.59, "cutoff": 0.588,
+    "resonance": 0.11, "env_amt": 0.375, "track": 0, "f_attack": 0.002, "f_decay": 3.27,
+    "f_sustain": 0.1, "f_release": 0.2, "attack": 0.002, "decay": 0.6, "sustain": 1,
+    "release": 0.2, "lfo_rate": 6.82, "lfo_amt": 0.172, "wheel_a": 0, "wheel_b": 0,
+    "wheel_width_a": 1, "wheel_width_b": 1
+  }
+}

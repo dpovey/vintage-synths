@@ -12,3 +12,5 @@ synth-panel.workspace = true
 synth-surface.workspace = true
 nih_plug.workspace = true
 nih_plug_egui.workspace = true
+serde_json = "1"
+crossbeam-queue = "0.3"

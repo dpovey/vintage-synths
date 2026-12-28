@@ -5,21 +5,33 @@
 //     get NAME           print a parameter
 //     midi S D1 D2       send a MIDI message (hex) before the next block
 //     run SECONDS        render; prints peak, RMS and the render's CPU share
+//     live SECONDS       the same in real time, so another process can play the synth meanwhile
 //     wav FILE           write everything rendered so far (16-bit stereo)
 //     open               open the editor window
 //     shot FILE.png      photograph the editor
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
+//     ctl JSON           send a line to the synth's own control socket, as scripts/synth does; prints the answer
+//     ctlbad JSON        the same for a request that must be refused
 //     state              save the state, change every parameter in a new instance, restore it there, compare
 // Build: scripts/check.sh does it.
 #import <AppKit/AppKit.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AUCocoaUIView.h>
 #include <dlfcn.h>
+#include <glob.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #define CK(x) do { OSStatus e_ = (x); if (e_) { fprintf(stderr, "%s: %d\n", #x, (int)e_); exit(1); } } while (0)
 #define SR 48000.0
 #define BLOCK 256
 static AudioUnit au; static AudioComponent comp;
 static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSView *view;
+
+// Says it is visible even behind a locked screen, where the editor would otherwise stop drawing and reading the mouse.
+@interface TestWindow : NSWindow @end
+@implementation TestWindow
+- (NSWindowOcclusionState)occlusionState { return NSWindowOcclusionStateVisible; }
+@end
 
 static AudioUnit make(void) {
   AudioUnit u; CK(AudioComponentInstanceNew(comp, &u));
@@ -52,11 +64,11 @@ static void block(AudioUnit u, float *l, float *r) {
   AudioTimeStamp t = {0}; t.mFlags = kAudioTimeStampSampleTimeValid; t.mSampleTime = pos; pos += BLOCK;
   AudioUnitRenderActionFlags f = 0; CK(AudioUnitRender(u, &f, &t, 0, BLOCK, (AudioBufferList *)&a));
 }
-static void run(double s) {
+static void run(double s, BOOL live) {
   float l[BLOCK], r[BLOCK]; double pk = 0, sq = 0, diff = 0; long n = 0;
   clock_t c = clock();
   for (; n < s * SR; n += BLOCK) {
-    block(au, l, r);
+    block(au, l, r); if (live) usleep(1e6 * BLOCK / SR);
     for (int i = 0; i < BLOCK; i++) { pk = fmax(pk, fabs(l[i])); sq += l[i] * l[i]; diff = fmax(diff, fabs(l[i] - r[i])); }
     for (int i = 0; i < BLOCK; i++) { [rec appendBytes:l + i length:4]; [rec appendBytes:r + i length:4]; }
   }
@@ -79,7 +91,7 @@ static void open_editor(void) {
   if (!k) k = [[NSBundle bundleWithURL:(__bridge NSURL *)i->mCocoaAUViewBundleLocation] classNamed:c];
   view = [(id<AUCocoaUIBase>)[[k alloc] init] uiViewForAudioUnit:au withSize:NSZeroSize];
   if (!view) { fprintf(stderr, "no view\n"); exit(1); }
-  win = [[NSWindow alloc] initWithContentRect:NSMakeRect(60, 100, view.frame.size.width, view.frame.size.height) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  win = [[TestWindow alloc] initWithContentRect:NSMakeRect(60, 100, view.frame.size.width, view.frame.size.height) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
   win.level = NSStatusWindowLevel; [win.contentView addSubview:view]; [view setFrameOrigin:NSZeroPoint]; [win orderFrontRegardless]; pump(.6);
   printf("editor %.0f x %.0f\n", view.frame.size.width, view.frame.size.height);
 }
@@ -105,6 +117,20 @@ static void mouse(double x, double y, double dy, BOOL right) {
     [t mouseUp:ev(NSEventTypeLeftMouseUp)];
   }
   pump(.08); block(au, l, r); pump(.06);
+}
+static void ctl(NSString *line, BOOL good) {
+  static FILE *f;   // stays connected: the synth lets a client's notes go when it leaves
+  if (!f) {
+    glob_t g; NSString *p = [NSString stringWithFormat:@"%@/Library/Caches/vintage-synths/*-%d-*.sock", NSHomeDirectory(), getpid()];
+    if (glob(p.UTF8String, 0, 0, &g)) { fprintf(stderr, "no control socket\n"); exit(1); }
+    struct sockaddr_un a = {.sun_family = AF_UNIX}; strlcpy(a.sun_path, g.gl_pathv[0], sizeof a.sun_path); globfree(&g);
+    int s = socket(AF_UNIX, SOCK_STREAM, 0); if (connect(s, (void *)&a, sizeof a)) { perror("connect"); exit(1); }
+    f = fdopen(s, "r");
+  }
+  line = [line stringByAppendingString:@"\n"]; write(fileno(f), line.UTF8String, strlen(line.UTF8String));
+  char *r = 0; size_t z = 0; if (getline(&r, &z, f) < 0) { fprintf(stderr, "no answer\n"); exit(1); }
+  printf("ctl %s", r); BOOL ok = strstr(r, "\"ok\":true") != 0; free(r); if (ok != good) exit(1);
+  float x[BLOCK], y[BLOCK]; block(au, x, y);
 }
 static void state(void) {
   CFPropertyListRef p; UInt32 z = sizeof p; CK(AudioUnitGetProperty(au, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &p, &z));
@@ -132,12 +158,15 @@ int main(int c, char **v) { @autoreleasepool {
     } else if ([a isEqual:@"set"]) { NSArray *p = [@(ARG) componentsSeparatedByString:@"="]; CK(AudioUnitSetParameter(au, find(p[0]), kAudioUnitScope_Global, 0, [p[1] floatValue], 0)); }
     else if ([a isEqual:@"get"]) { NSString *n = @(ARG); printf("%s = %.4f\n", n.UTF8String, val(au, find(n))); }
     else if ([a isEqual:@"midi"]) { long x = strtol(ARG, 0, 16), y = strtol(ARG, 0, 16), z = strtol(ARG, 0, 16); CK(MusicDeviceMIDIEvent(au, x, y, z, 0)); }
-    else if ([a isEqual:@"run"]) run(atof(ARG));
+    else if ([a isEqual:@"run"]) run(atof(ARG), NO);
+    else if ([a isEqual:@"live"]) run(atof(ARG), YES);
     else if ([a isEqual:@"wav"]) wav(@(ARG));
     else if ([a isEqual:@"open"]) open_editor();
     else if ([a isEqual:@"shot"]) shot(@(ARG));
     else if ([a isEqual:@"click"] || [a isEqual:@"rclick"]) { double x = atof(ARG), y = atof(ARG); mouse(x, y, 0, [a isEqual:@"rclick"]); }
     else if ([a isEqual:@"drag"]) { double x = atof(ARG), y = atof(ARG), dy = atof(ARG); mouse(x, y, dy, NO); }
+    else if ([a isEqual:@"ctl"]) ctl(@(ARG), YES);
+    else if ([a isEqual:@"ctlbad"]) ctl(@(ARG), NO);
     else if ([a isEqual:@"state"]) state();
     else { fprintf(stderr, "unknown action %s\n", v[i]); return 2; }
   }

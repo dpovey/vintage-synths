@@ -35,10 +35,24 @@ Strength: measured | estimate | unverified | negative.
   16 kHz at 48 kHz. A five-note chord takes about 2 % of one core. Evidence: `aliases_stay_far_below_the_note`,
   `scripts/check.sh`.
 
+- **F-10** (2026-12-28, measured) Poly-78 set to the factory sheet for Sync II (3-2), the preset on The Cars' "Let's Go",
+  sweeps oscillator A from 29 semitones above the key down to 8. A published by-ear recipe for the record has 28 and 9.
+  This supports the poly-mod depth and envelope ranges at one setting only; it is not a comparison with a real unit.
+  Evidence: `patches/poly78/songs/lets-go.json`, whose sources are the sheet and the recipe. Affects: F-8.
+- **F-11** (2026-12-28, unverified) The song patches are as good as their sources: one from a factory sheet, three from
+  published recipes (two of them for a Prophet T-8 part), one from a description, two guessed. None has been compared
+  with its record. Evidence: `basis` and `notes` in `patches/poly78/songs/`.
+
 ## Controllers
 
 - **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel
   16; the MK4 encoder numbers conflict within the guide, so both sets are bound). Not tried on a keyboard.
+
+## Live control
+
+- **F-12** (2026-12-28, measured) A synth can be set, played and read from another process over a Unix socket with the
+  editor closed; changes reach the host's parameters once an editor is open. Tested in the offline host, not in Logic or
+  MainStage. Neither app is sandboxed, so nothing is expected to block it there. Evidence: `scripts/check.sh`.
 
 ## History
 

@@ -1,0 +1,33 @@
+# Patch library
+
+One JSON file per patch, in `<synth>/<bank>/`. They are built into the synth and listed when you click its display,
+one column per bank. To try a file without rebuilding: `scripts/synth patch FILE.json`.
+
+## Song patches (Poly-78)
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Let's Go, The Cars | Let's Go Sync | the factory sheet for the preset used |
+| Everybody Wants to Rule the World, Tears for Fears: chords | Rule the World Chords | a published recipe |
+| Everybody Wants to Rule the World: repeated note from 1:05 | Rule the World Pulse | a published recipe |
+| Everything in Its Right Place, Radiohead | Right Place Keys | a published recipe |
+| Burning Down the House, Talking Heads | House Fire Lead | descriptions; the amounts are ours |
+| In the Air Tonight, Phil Collins | Night Air Pad | our guess |
+| Bette Davis Eyes, Kim Carnes | Film Star Eyes | our guess |
+
+None has been compared with its record. Each file has the sources, what to add (chorus, reverb) and how to play it.
+
+## Format
+
+| Key | Meaning |
+|---|---|
+| `name` | shown on the display; unique within the synth |
+| `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges |
+| `after` | song, artist, year and part |
+| `basis` | `factory sheet`, `published recipe`, `described` or `guess` |
+| `sources`, `notes` | links, and what is known, what is ours and how to play it |
+| `demo` | a phrase for `scripts/demo.py`, written as for `scripts/synth play`. Our own notes, not the song's tune |
+
+Only `name` and `values` are required. To add a patch: set the synth by ear, run `scripts/synth save FILE.json "Name"`,
+add the other keys, then run `scripts/check.sh`, which rejects unknown ids, values out of range and repeated names.
+Write settings yourself from sheets, recipes or your ears; don't convert other people's patch files.

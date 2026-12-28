@@ -5,6 +5,7 @@
 //! moves the panel). Any other change to the parameter (automation, a preset, the mouse) drops the override.
 //! Everything shared is atomic: no locks or allocation on the audio thread.
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, AtomicU32, AtomicU64, Ordering::Relaxed};
 
 pub const MAX_PARAMS: usize = 64;
@@ -37,6 +38,12 @@ pub struct Shared {
     committed: Vec<AtomicU32>,
     /// Where a hardware control is while it waits to be picked up.
     ghost: Vec<AtomicU32>,
+    /// Bit n: parameter n was set by `drive`, so a hardware control must pick it up again.
+    driven: AtomicU64,
+    /// Bit n: and it must be sent to the host even if it equals the value last sent.
+    resend: AtomicU64,
+    /// The name of a patch set from outside, until an editor has sent its values to the host. Not for the audio thread.
+    pub pending_name: Mutex<Option<String>>,
     learning: AtomicU8,
     /// 1<<24 | param<<16 | channel<<8 | cc, for the editor to save
     learned: AtomicU32,
@@ -67,6 +74,9 @@ impl Default for Shared {
             over: cells(MAX_PARAMS),
             committed: cells(MAX_PARAMS),
             ghost: cells(MAX_PARAMS),
+            driven: AtomicU64::new(0),
+            resend: AtomicU64::new(0),
+            pending_name: Mutex::new(None),
             learning: AtomicU8::new(NONE),
             learned: AtomicU32::new(0),
             panel_note: AtomicU8::new(NONE),
@@ -124,10 +134,24 @@ impl Shared {
     /// A hardware change the parameter does not have yet. Call `committed` when it is sent to the host.
     pub fn uncommitted(&self, param: usize) -> Option<f32> {
         let v = get(&self.over[param])?;
-        (get(&self.committed[param]) != Some(v)).then_some(v)
+        (get(&self.committed[param]) != Some(v) || self.resend.load(Relaxed) >> param & 1 == 1).then_some(v)
     }
     pub fn committed(&self, param: usize, v: f32) {
+        self.resend.fetch_and(!(1 << param), Relaxed);
         put(&self.committed[param], Some(v));
+    }
+    /// Sets a parameter from outside the host and the panel, as if a control had moved: heard at once, and passed on to
+    /// the host by an open editor.
+    pub fn drive(&self, param: usize, v: f32) {
+        // `committed` stays: the host may still be about to echo it, and that must not cancel this
+        put(&self.over[param], Some(v));
+        put(&self.ghost[param], None);
+        self.resend.fetch_or(1 << param, Relaxed);
+        self.driven.fetch_or(1 << param, Relaxed);
+    }
+    /// The value being played, given the host's.
+    pub fn playing(&self, param: usize, host: f32) -> f32 {
+        get(&self.over[param]).unwrap_or(host)
     }
     pub fn ghost(&self, param: usize) -> Option<f32> {
         get(&self.ghost[param])
@@ -155,6 +179,12 @@ const PICKUP: f32 = 0.016;
 impl Surface {
     /// The value to play for a parameter whose host value is `param`.
     pub fn value(&mut self, sh: &Shared, i: usize, param: f32) -> f32 {
+        let driven = sh.driven.load(Relaxed) >> i & 1 == 1;
+        if driven {
+            sh.driven.fetch_and(!(1 << i), Relaxed);
+            self.held[i] = false;
+            self.seen[i] = param;
+        }
         let over = get(&sh.over[i]);
         if param != self.seen[i] {
             let first = self.seen[i].is_nan();
@@ -163,6 +193,8 @@ impl Surface {
             let echo = get(&sh.committed[i]).is_some_and(|c| near(c, param));
             if !echo && !first {
                 put(&sh.over[i], None);
+                // or a later move to the value last committed would not be sent on
+                put(&sh.committed[i], None);
                 self.held[i] = false;
                 return param;
             }
@@ -259,6 +291,35 @@ mod tests {
         assert_eq!(s.value(&sh, 3, 0.2), 0.2, "automation takes over");
         cc(&mut s, &sh, 0.8, 0.2);
         assert_eq!(s.value(&sh, 3, 0.2), 0.2, "and the fader must be picked up again");
+    }
+
+    #[test]
+    fn a_driven_value_plays_is_sent_on_and_lets_go_of_the_hardware() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind(15, 5, 3);
+        s.value(&sh, 3, 0.5);
+        cc(&mut s, &sh, 0.5, 0.5); // the fader has hold
+        for _ in 0..2 {
+            sh.drive(3, 0.2);
+            assert_eq!((s.value(&sh, 3, 0.5), sh.uncommitted(3)), (0.2, Some(0.2)));
+            cc(&mut s, &sh, 0.6, 0.5);
+            assert_eq!(s.value(&sh, 3, 0.5), 0.2, "the fader waits again");
+            sh.committed(3, 0.2);
+            assert_eq!(s.value(&sh, 3, 0.2), 0.2);
+            assert_eq!(s.value(&sh, 3, 0.5), 0.5, "the mouse moves it; the same drive must work a second time");
+        }
+    }
+
+    #[test]
+    fn an_older_commit_coming_back_does_not_undo_a_newer_drive() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        s.value(&sh, 3, 0.5);
+        sh.drive(3, 0.3);
+        sh.committed(3, 0.3);
+        sh.drive(3, 0.8);
+        assert_eq!(s.value(&sh, 3, 0.5), 0.8);
+        assert_eq!(s.value(&sh, 3, 0.3), 0.8, "0.3 arrives late");
+        assert_eq!(sh.uncommitted(3), Some(0.8));
     }
 
     #[test]

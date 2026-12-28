@@ -1,0 +1,8 @@
+{
+  "name": "Loose Rattle",
+  "values": {
+    "b_saw": 1, "b_pulse": 1, "b_low": 1, "b_key": 0, "b_freq": 11,
+    "mix_b": 0, "pm_b": 0.6, "pm_filter": 1, "cutoff": 0.35, "resonance": 0.7,
+    "env_amt": 0.15, "sustain": 1, "release": 0.6
+  }
+}

@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Play and set a running synth from the command line, or from an agent. Needs only Python 3.
+
+  synth list                          the synths running now, in any host
+  synth get [ID...]                   every parameter, or some: id, value, range, what the panel calls it
+  synth set cutoff=0.4 track=Half     set parameters at once
+  synth patches                       the patches the synth carries
+  synth patch "Warm Pad"              load one of them, or a patch file (path ending in .json)
+  synth save FILE.json [NAME]         write what is playing now as a patch file
+  synth play "60 64+67:.5 72:1:.2"    play notes: note[+note...][:seconds held[:seconds of gap, or ~ to slide]]
+  synth panic                         let every note go
+
+With several running, add --to NAME or --to PID before the command. --json prints the raw answers of list, get and
+patches. Changes made while the synth's window is closed are heard, but the host saves them only once it is opened.
+"""
+import argparse, glob, json, os, socket, sys, time
+
+DIR = os.path.expanduser("~/Library/Caches/vintage-synths")
+
+
+class Synth:
+    def __init__(self, path):
+        self.path = path
+        self.s = socket.socket(socket.AF_UNIX)
+        self.s.settimeout(3)
+        self.s.connect(path)
+        self.f = self.s.makefile("rw")
+
+    def ask(self, cmd, **q):
+        self.f.write(json.dumps({"cmd": cmd, **q}) + "\n")
+        self.f.flush()
+        line = self.f.readline()
+        if not line:
+            raise ConnectionError("the synth closed the connection")
+        a = json.loads(line)
+        if not a.pop("ok"):
+            sys.exit(a["error"])
+        return a
+
+
+def running():
+    out = []
+    for p in sorted(glob.glob(DIR + "/*.sock")):
+        try:
+            s = Synth(p)
+            s.info = s.ask("info")
+        except ConnectionRefusedError:
+            os.unlink(p)  # left behind by a host that crashed
+            continue
+        except (OSError, ValueError) as e:
+            print(f"{os.path.basename(p)[:-5]} does not answer: {e}", file=sys.stderr)
+            continue
+        out.append(s)
+    return out
+
+
+def pick(to):
+    all_ = running()
+    some = [s for s in all_ if to is None or to.lower() == s.info["synth"].lower() or to == str(s.info["pid"])
+            or to == os.path.basename(s.path)[:-5]]
+    if len(some) == 1:
+        return some[0]
+    if not all_:
+        sys.exit("no synth is running: open Logic or MainStage with one on a track")
+    sys.exit(("no such synth" if not some else "more than one; choose with --to") + ":\n" + "\n".join(map(describe, all_)))
+
+
+def describe(s):
+    return f"{os.path.basename(s.path)[:-5]:24} {s.info['synth']}, process {s.info['pid']}, preset {s.info['preset']}"
+
+
+def phrase(text):
+    """[(notes, seconds held, gap or None to slide)]"""
+    out = []
+    for step in text.split():
+        notes, held, gap = (step.split(":") + ["", ""])[:3]
+        out.append(([int(n) for n in notes.split("+")], float(held or 0.4), None if gap == "~" else float(gap or 0.05)))
+    return out
+
+
+def events(text):
+    """[(seconds to wait first, notes on, notes off)]; a slide starts the next note before letting go of the last."""
+    out, wait, sliding = [], 0.0, []
+    for notes, held, gap in phrase(text):
+        out.append((wait, notes, [n for n in sliding if n not in notes]))
+        sliding, wait = (notes, held) if gap is None else ([], gap)
+        if gap is not None:
+            out.append((held, [], notes))
+    if sliding:
+        out.append((wait, [], sliding))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--to")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("cmd", choices="list get set patches patch save play panic".split())
+    ap.add_argument("args", nargs="*")
+    a = ap.parse_args()
+    need = {"set": 1, "patch": 1, "save": 1, "play": 1}.get(a.cmd, 0)
+    if len(a.args) < need:
+        ap.error(f"{a.cmd} needs more")
+
+    if a.cmd == "list":
+        all_ = running()
+        print(json.dumps([{"id": os.path.basename(s.path)[:-5], **s.info} for s in all_]) if a.json else
+              "\n".join(map(describe, all_)) or "none running")
+        return
+    s = pick(a.to)
+    if a.cmd == "get":
+        ps = s.ask("get")["params"]
+        if missing := set(a.args) - {p["id"] for p in ps}:
+            sys.exit(f"no parameter {', '.join(sorted(missing))}")
+        ps = [p for p in ps if not a.args or p["id"] in a.args]
+        for p in [] if a.json else ps:
+            print(f"{p['id']:14} {p['value']:<9.4g} {p['text']:>10}   {p['min']:g} to {p['max']:g}   {p['name']}")
+        if a.json:
+            print(json.dumps(ps))
+    elif a.cmd == "set":
+        values = {}
+        for x in a.args:
+            k, eq, v = x.partition("=")
+            if not eq:
+                sys.exit(f"write {x} as id=value")
+            try:
+                values[k] = float(v)
+            except ValueError:
+                values[k] = v
+        s.ask("set", values=values)
+    elif a.cmd == "patches":
+        ps = s.ask("patches")["patches"]
+        print(json.dumps(ps) if a.json else "\n".join(f"{p['bank']:8} {p['name']}" for p in ps))
+    elif a.cmd == "patch":
+        if a.args[0].endswith(".json"):
+            with open(a.args[0]) as f:
+                p = json.load(f)
+            s.ask("patch", name=p["name"], values=p["values"])
+        else:
+            s.ask("patch", name=a.args[0])
+    elif a.cmd == "save":
+        name = a.args[1] if len(a.args) > 1 else os.path.basename(a.args[0]).removesuffix(".json")
+        values = {p["id"]: float(f"{p['value']:.4g}") for p in s.ask("get")["params"] if abs(p["value"] - p["default"]) > 1e-4}
+        with open(a.args[0], "x") as f:
+            json.dump({"name": name, "values": values}, f, indent=2)
+            f.write("\n")
+    elif a.cmd == "play":
+        for wait, on, off in events(a.args[0]):
+            time.sleep(wait)
+            s.ask("notes", on=on, off=off)
+    elif a.cmd == "panic":
+        s.ask("panic")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except OSError as e:
+        sys.exit(str(e))

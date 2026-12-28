@@ -1,0 +1,18 @@
+{
+  "name": "House Fire Lead",
+  "after": "Burning Down the House, Talking Heads (1983): the lead",
+  "basis": "described",
+  "sources": [
+    "https://www.synthtopia.com/content/2024/04/06/recreating-the-lead-sound-from-talking-heads-burning-down-the-house/",
+    "https://reverb.com/news/video-the-synth-sounds-of-parliament-funkadelics-bernie-worrell"
+  ],
+  "notes": "Published descriptions give the ingredients: pulse waves, sync, detuned unison, glide, filter wide open, fast attack and release. The amounts are ours. Play it legato and use the pitch wheel, set to a fifth. Reportedly recorded through a Boss T Wah pedal.",
+  "demo": "64:.16:~ 67:.3:.08 64:.14:.06 62:.14:~ 64:.5:.14 71:.16:~ 74:.5:~ 71:.2:.08 67:.14:~ 64:1.6:.4",
+  "values": {
+    "a_saw": 0, "a_pulse": 1, "a_width": 0.3, "a_freq": 7, "sync": 1,
+    "b_saw": 0, "b_pulse": 1, "b_fine": 0, "mix_a": 0.9, "mix_b": 0.5,
+    "cutoff": 1, "resonance": 0, "env_amt": 0, "attack": 0.002, "sustain": 1,
+    "release": 0.03, "unison": 1, "detune": 0.55, "glide": 0.09, "bend_range": 7,
+    "volume": 0.56, "vintage": 0.4
+  }
+}

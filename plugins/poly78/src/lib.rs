@@ -1,6 +1,5 @@
 //! Poly-78, a five-voice synth plug-in in the style of the Prophet-5: parameters and the panel's layout.
 
-mod presets;
 mod voice;
 
 use nih_plug::prelude::*;
@@ -159,6 +158,7 @@ impl Instrument for Poly78 {
     const CLAP_ID: &'static str = "dev.dpvy.poly78";
     const DESCRIPTION: &'static str = "Poly synth in the late-70s style";
     const IDS: &'static [&'static str] = IDS;
+    const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[
         Ix::f_attack as usize, Ix::f_decay as usize, Ix::f_sustain as usize, Ix::f_release as usize,
         Ix::attack as usize, Ix::decay as usize, Ix::sustain as usize, Ix::release as usize, Ix::volume as usize,
@@ -225,7 +225,6 @@ impl Instrument for Poly78 {
                     ]),
                 ],
             ],
-            presets: presets::PRESETS,
         }
     }
 

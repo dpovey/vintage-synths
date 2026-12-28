@@ -1,0 +1,16 @@
+{
+  "name": "Film Star Eyes",
+  "after": "Bette Davis Eyes, Kim Carnes (1981): the riff",
+  "basis": "guess",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Bette_Davis_Eyes"
+  ],
+  "notes": "Bill Cuomo played the riff on a Prophet-5, but no settings were found: this is a guess at a bright, plucked chord sound.",
+  "demo": "60+64+67:.3:.06 60+65+69:.3:.06 59+62+67:.6:.1 57+60+64:.3:.06 59+62+67:.3:.06 60+64+67+72:1.8:1",
+  "values": {
+    "a_pulse": 1, "a_saw": 0, "a_width": 0.35, "b_saw": 1, "b_fine": 0.1,
+    "cutoff": 0.45, "resonance": 0.2, "env_amt": 0.38, "f_attack": 0.003, "f_decay": 0.7,
+    "f_sustain": 0.25, "f_release": 0.4, "decay": 1.6, "sustain": 0.55, "release": 0.45,
+    "track": 1, "vintage": 0.4, "volume": 0.82
+  }
+}

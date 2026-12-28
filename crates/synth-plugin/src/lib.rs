@@ -2,12 +2,13 @@
 //! with the host's side, MIDI, hardware controllers and the editor wired up.
 
 pub mod controls;
+mod remote;
 
 use nih_plug::prelude::*;
 use nih_plug_egui::EguiState;
 use std::num::NonZeroU32;
 use std::sync::{Arc, RwLock, atomic::Ordering::Relaxed};
-use synth_panel::{Bindings, Editor as PanelEditor, Panel};
+use synth_panel::{Bindings, Editor as PanelEditor, Panel, Preset};
 use synth_surface::{LAUNCHKEY_61, Shared, Surface};
 
 /// Makes sound from notes and a patch (everything the panel sets, in plain units).
@@ -38,6 +39,8 @@ pub trait Instrument: 'static {
     const DESCRIPTION: &'static str;
     /// The parameters' ids in the order `Params` declares them; `params!` makes both this and the numbering.
     const IDS: &'static [&'static str];
+    /// The patch library as the build script gathers it: `include_str!(concat!(env!("OUT_DIR"), "/bank.json"))`.
+    const PATCHES: &'static str;
     /// What the nine faders and eight knobs of a known keyboard move, left to right.
     const FADERS: &'static [usize];
     const KNOBS: &'static [usize];
@@ -80,6 +83,24 @@ pub struct Synth<I: Instrument> {
     surface: Surface,
     engine: I::Engine,
     panel_note: u8,
+    presets: Arc<Vec<Preset>>,
+    notes: Arc<remote::Notes>,
+    remote: Option<remote::Server>,
+}
+
+/// "Init", which is every parameter at its default, then the library.
+fn presets(json: &str) -> Vec<Preset> {
+    let library: serde_json::Value = serde_json::from_str(json).expect("the patch library is JSON");
+    let text = |v: &serde_json::Value| v.as_str().expect("a patch has a name").to_string();
+    let mut all = vec![Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new() }];
+    all.extend(library.as_array().into_iter().flatten().map(|p| Preset {
+        name: text(&p["patch"]["name"]),
+        bank: text(&p["bank"]),
+        about: p["patch"]["after"].as_str().unwrap_or("").into(),
+        values: p["patch"]["values"].as_object().expect("a patch has values").iter()
+            .map(|(k, v)| (k.clone(), v.as_f64().expect("patch values are numbers") as f32)).collect(),
+    }));
+    all
 }
 
 // Safety: the `ParamPtr`s point into `params`, which this struct keeps alive.
@@ -101,6 +122,9 @@ impl<I: Instrument> Default for Synth<I> {
         Self {
             params, ptrs, shared: Default::default(), surface: Default::default(), engine: I::Engine::new(48000.0),
             panel_note: 0xff,
+            presets: Arc::new(presets(I::PATCHES)),
+            notes: Arc::default(),
+            remote: None,
         }
     }
 }
@@ -162,8 +186,9 @@ impl<I: Instrument> Synth<I> {
         let mut on_panel: Vec<usize> = panel.rows.iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect();
         on_panel.sort();
         assert_eq!(on_panel, (0..I::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
-        for p in panel.presets {
-            for (id, plain) in p.values {
+        for (n, p) in s.presets.iter().enumerate() {
+            assert!(s.presets[..n].iter().all(|q| q.name != p.name), "two patches are called {}", p.name);
+            for (id, plain) in &p.values {
                 let i = I::IDS.iter().position(|x| x == id).unwrap_or_else(|| panic!("{}: {id}", p.name));
                 let back = unsafe { s.ptrs[i].preview_plain(s.ptrs[i].preview_normalized(*plain)) };
                 assert!((back - plain).abs() < 1e-2, "{}: {id} {plain} is out of range", p.name);
@@ -194,6 +219,7 @@ impl<I: Instrument> Plugin for Synth<I> {
     fn editor(&mut self, _: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         synth_panel::create(PanelEditor {
             panel: I::panel(),
+            presets: self.presets.clone(),
             params: self.params.clone(),
             size: self.params.size.clone(),
             bindings: self.params.bindings.clone(),
@@ -205,12 +231,25 @@ impl<I: Instrument> Plugin for Synth<I> {
     fn initialize(&mut self, _: &AudioIOLayout, config: &BufferConfig, ctx: &mut impl InitContext<Self>) -> bool {
         self.engine = I::Engine::new(config.sample_rate);
         self.load_bindings();
+        if self.remote.is_none() {
+            self.remote = remote::Server::start(remote::Target {
+                name: I::NAME,
+                ids: I::IDS,
+                ptrs: self.ptrs.clone(),
+                _params: self.params.clone(),
+                preset: self.params.preset.clone(),
+                presets: self.presets.clone(),
+                shared: self.shared.clone(),
+                notes: self.notes.clone(),
+            });
+        }
         ctx.set_latency_samples(synth_dsp::oversample::Decimate2::DELAY.round() as u32);
         true
     }
 
     fn reset(&mut self) {
         self.engine.all_off();
+        self.notes.clear();
     }
 
     fn process(&mut self, buffer: &mut Buffer, _: &mut AuxiliaryBuffers, ctx: &mut impl ProcessContext<Self>) -> ProcessStatus {
@@ -223,6 +262,11 @@ impl<I: Instrument> Plugin for Synth<I> {
             if key != 0xff { self.engine.note_on(key, 0.8, &patch) }
             if self.panel_note != 0xff { self.engine.note_off(self.panel_note, &patch) }
             self.panel_note = key;
+        }
+
+        if self.notes.audio_thread() { self.engine.all_off() }
+        while let Some((note, velocity)) = self.notes.queue.pop() {
+            if velocity > 0.0 { self.engine.note_on(note, velocity, &patch) } else { self.engine.note_off(note, &patch) }
         }
 
         let mut next = ctx.next_event();

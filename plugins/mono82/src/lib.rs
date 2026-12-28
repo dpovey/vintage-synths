@@ -1,6 +1,5 @@
 //! Mono-82, a mono synth plug-in: parameters, the panel's layout, and the glue between host, hardware and voice.
 
-mod presets;
 mod voice;
 
 use nih_plug::prelude::*;
@@ -97,6 +96,7 @@ impl Instrument for Mono82 {
     const CLAP_ID: &'static str = "dev.dpvy.mono82";
     const DESCRIPTION: &'static str = "Mono synth in the early-80s style";
     const IDS: &'static [&'static str] = IDS;
+    const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[
         Ix::pulse as usize, Ix::saw as usize, Ix::sub as usize, Ix::noise as usize,
         Ix::attack as usize, Ix::decay as usize, Ix::sustain as usize, Ix::release as usize, Ix::volume as usize,
@@ -146,7 +146,6 @@ impl Instrument for Mono82 {
                     ]),
                 ],
             ],
-            presets: presets::PRESETS,
         }
     }
 

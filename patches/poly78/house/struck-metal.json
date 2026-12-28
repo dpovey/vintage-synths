@@ -1,0 +1,9 @@
+{
+  "name": "Struck Metal",
+  "values": {
+    "volume": 0.9, "a_saw": 0, "a_pulse": 1, "b_saw": 0, "b_tri": 1,
+    "b_freq": 19, "b_fine": 0.35, "mix_b": 0.15, "pm_b": 0.55, "pm_freq": 1,
+    "cutoff": 0.55, "env_amt": 0.3, "f_decay": 1.8, "f_sustain": 0, "decay": 3,
+    "sustain": 0, "release": 2, "f_release": 2, "track": 2
+  }
+}

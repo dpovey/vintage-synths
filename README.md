@@ -6,7 +6,6 @@ look and work like hardware. MIT licensed.
 | Synth | In the style of | State |
 |---|---|---|
 | Mono-82 | early-80s Roland mono synths (SH-101 type) | plays; ranges and curves not yet matched to a real unit |
-
 | Poly-78 | Prophet-5 | plays; several ranges set from the service manual, sound not yet compared with a real one |
 
 ![Mono-82](demo/mono82.png)
@@ -18,9 +17,10 @@ look and work like hardware. MIT licensed.
 |---|---|---|
 | `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA filter, envelope, LFO, mono and poly note handling, 2x oversampling | nothing |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
-| `crates/synth-panel` | draws a panel from a description; mouse, presets, keyboard | nih-plug, egui |
-| `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument` | all of the above |
-| `plugins/<synth>` | parameters, panel layout, voice, presets | all of the above |
+| `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
+| `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`; live control from outside | all of the above |
+| `patches/<synth>` | the patch library, built into the synth ([how patches work](patches/README.md)) | nothing |
+| `plugins/<synth>` | parameters, panel layout, voice | all of the above |
 
 MIDI reaches the voice directly. A bound CC changes the sound at once; the open editor then passes the change to the
 host, which moves the panel and records automation. A new synth
@@ -35,7 +35,7 @@ scripts/check.sh                      # tests, licence check, offline host check
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
 auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78)
 scripts/bundle.sh mono82 --uninstall
-scripts/demo.sh                       # render every preset to a file (usage inside)
+scripts/demo.py demo/songs            # render every patch that has a demo phrase
 ```
 
 In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
@@ -52,6 +52,24 @@ In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else.
 
 Limit: a hardware move made while the editor is closed is heard but not saved until the editor is next opened.
+
+## Live control
+
+`scripts/synth` sets and plays a synth that is running in any host, from a shell or an AI agent. It needs only Python 3.
+
+```sh
+scripts/synth list                              # which synths are running
+scripts/synth patch "Rule the World Chords"     # load a built-in patch, or a .json file
+scripts/synth set cutoff=0.4 track=Half         # change parameters; `get` lists them with their ranges
+scripts/synth play "62+66:.2:.12 60+64:.5"      # notes : seconds held : gap
+scripts/synth save my-patch.json "My Patch"
+```
+
+`scripts/synth --help` has the rest. It talks to a Unix socket that each synth opens in `~/Library/Caches/vintage-synths`,
+readable only by you: one JSON object per line, described in `crates/synth-plugin/src/remote.rs`. A sandboxed host may
+block the socket; the synth then works without it. Notes need the host's audio running.
+
+The limit above applies here too: with the synth's window closed, changes are heard but not saved with the project.
 
 ## Licences
 
