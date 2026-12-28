@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn the_panel_shows_every_parameter_and_presets_fit() {
-    synth_plugin::Synth::<Graft26>::check_panel_and_presets();
+    synth_plugin::Synth::<Frankensynth26>::check_panel_and_presets();
 }
 
 /// Patches save numbers. If this fails, something was put anywhere but at the end of its list.
@@ -30,7 +30,7 @@ fn a_ratio_is_a_half_or_a_whole_number_and_up_to_99_percent_more() {
             i if i == Ix::osc1_ratio_fine as usize => fine as f32,
             _ => unsafe { map[i].1.preview_plain(map[i].1.default_normalized_value()) },
         };
-        Graft26::patch(&mut read).osc[0].pair.ratio
+        Frankensynth26::patch(&mut read).osc[0].pair.ratio
     };
     assert_eq!([ratio(0, 0), ratio(1, 0), ratio(3, 50), ratio(31, 99)].map(|r| (100.0 * r).round()), [50.0, 100.0, 450.0, 6169.0]);
 }
@@ -42,7 +42,7 @@ fn each_parameter_reaches_the_sound() {
     let map = params.param_map();
     let at = |changed: usize, v: f32| {
         let mut read = |i: usize| unsafe { map[i].1.preview_plain(if i == changed { v } else { map[i].1.default_normalized_value() }) };
-        format!("{:?}", Graft26::patch(&mut read))
+        format!("{:?}", Frankensynth26::patch(&mut read))
     };
     let default = at(usize::MAX, 0.0);
     for (i, (id, p, _)) in map.iter().enumerate() {

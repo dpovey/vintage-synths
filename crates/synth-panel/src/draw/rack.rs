@@ -406,8 +406,10 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     feet.dedup();
     for y in feet { p.grad(Rect::from_x_y_ranges(well.x_range(), Rangef::new(y, y + 6.0)), &[(0.0, g(0x20)), (0.4, g(0x6a)), (1.0, g(0x18))]) }
 
-    p.print(pos2(RAIL + 78.0, 25.0), &def.name.to_uppercase(), 17.0, ink);
-    p.bold(pos2(RAIL + 172.0, 26.0), Align2::LEFT_CENTER, def.tagline, 11.0, ink.gamma_multiply(0.75));
+    let name = def.name.to_uppercase();
+    let wide = p.print_width(&name, 17.0);
+    p.print(pos2(RAIL + 16.0 + wide / 2.0, 25.0), &name, 17.0, ink);
+    p.bold(pos2(RAIL + 48.0 + wide, 26.0), Align2::LEFT_CENTER, def.tagline, 11.0, ink.gamma_multiply(0.75));
     let sounding = sh.sounding();
     for (x, name, on, col) in [(w - 650.0, "GATE", sounding != 0, RED), (w - 590.0, "LEARN", sh.learning().is_some(), AMBER)] {
         light(p, pos2(x, 25.0), on, col);

@@ -341,7 +341,7 @@ These show what a wavetable can do:
 | Marble Run | The arpeggio, in the order the keys were pressed |
 | Glass Ladder, Loft Insulation, Paper Organ | CLEAN; the others are ORIGINAL |
 
-### Graft-26
+### Frankensynth-26
 
 | Patch | What it combines |
 |---|---|
@@ -390,7 +390,7 @@ These show what a wavetable can do:
 | `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges. The effects are `fx_...`; a patch without them turns them off. What a mix means: [Effects](../docs/using.md#effects-in-every-synth) |
 | `values` of Drum-80 | a row of a pattern (`bd_1` to `ch_3`) is a sum: 1 for step 1, 2 for step 2, 4 for step 3, up to 32768 for step 16. Write rows as `x...x...` with `scripts/synth set`, then `scripts/synth save` |
 | `cables` | for a synth with a patch panel: a list of `"output > input"`. `scripts/synth cables` lists the jacks. A patch without it takes all cables out |
-| `after` | song, artist, year and part; for Graft-26, what the patch combines |
+| `after` | song, artist, year and part; for Frankensynth-26, what the patch combines |
 | `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described`, `guess`, or `our own` for a sound that follows no record or machine |
 | `sources`, `notes` | links, and what is known, what is ours and how to play it |
 | `demo` | a phrase for `scripts/demo.py`, written as for `scripts/synth play`, with velocity and pressure where touch matters (`60@110^0-127`). Our own notes, not the song's tune |

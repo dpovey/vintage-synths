@@ -238,5 +238,5 @@ pub fn panel() -> Panel {
         strip(place, &[(J::out_in, "TO OUT"), (J::key, "KEY"), (J::gate, "GATE"), (J::velocity, "VELOC."), (J::wheel, "WHEEL"), (J::pressure, "PRESS.")]),
     ]);
 
-    Panel { name: "Graft-26", tagline: "Built from parts of the other synths", size: (1440, 796), style: RACK, rows: vec![all] }
+    Panel { name: "Frankensynth-26", tagline: "Built from parts of the other synths", size: (1440, 796), style: RACK, rows: vec![all] }
 }

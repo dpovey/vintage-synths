@@ -1,4 +1,4 @@
-//! Graft-26, an eight-voice synth plug-in built from the parts of the others: parameters and the panel's layout.
+//! Frankensynth-26, an eight-voice synth plug-in built from the parts of the others: parameters and the panel's layout.
 
 mod face;
 mod voice;
@@ -10,7 +10,7 @@ use synth_dsp::{env::Adsr, fm::pair::{IndexEnvelope, PairSet}, osc::Sub};
 use synth_panel::Panel;
 use synth_parts::*;
 use synth_plugin::{Instrument, Jack, controls::*};
-use voice::{Origin, Graft, Mode, Oscillating, Patch, Target};
+use voice::{Origin, Frankensynth, Mode, Oscillating, Patch, Target};
 use wires::{J, JACKS};
 
 synth_plugin::params!(
@@ -334,11 +334,11 @@ impl Default for SynthParams {
     }
 }
 
-struct Graft26;
+struct Frankensynth26;
 
-impl Instrument for Graft26 {
-    const NAME: &'static str = "Graft-26";
-    const CLAP_ID: &'static str = "dev.dpvy.graft26";
+impl Instrument for Frankensynth26 {
+    const NAME: &'static str = "Frankensynth-26";
+    const CLAP_ID: &'static str = "dev.dpvy.frankensynth26";
     const DESCRIPTION: &'static str = "Eight-voice synth built from the parts of the others";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
@@ -352,7 +352,7 @@ impl Instrument for Graft26 {
     ];
     const JACKS: &'static [Jack] = JACKS;
     type Params = SynthParams;
-    type Engine = Graft;
+    type Engine = Frankensynth;
 
     fn panel() -> Panel {
         face::panel()
@@ -444,7 +444,7 @@ impl Instrument for Graft26 {
     }
 }
 
-synth_plugin::export!(Graft26);
+synth_plugin::export!(Frankensynth26);
 
 #[cfg(test)]
 mod tests;

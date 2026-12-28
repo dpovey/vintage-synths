@@ -1041,6 +1041,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "frankensynth26"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-parts",
+ "synth-plugin",
+]
+
+[[package]]
 name = "futures-core"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1184,18 +1196,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2c4ee00b289aba7a9e5306d57c2d05499b2e5dc427f84ac708bd2c090212cf3e"
 dependencies = [
  "gl_generator",
-]
-
-[[package]]
-name = "graft26"
-version = "0.1.0"
-dependencies = [
- "clap-wrapper",
- "nih_plug",
- "synth-dsp",
- "synth-panel",
- "synth-parts",
- "synth-plugin",
 ]
 
 [[package]]
@@ -2847,7 +2847,7 @@ dependencies = [
  "drum80",
  "duo78",
  "eframe",
- "graft26",
+ "frankensynth26",
  "grid71",
  "hybrid87",
  "midir",

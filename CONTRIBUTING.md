@@ -73,7 +73,7 @@ is always an ordinary effect, named by `SECOND` and `SECOND_SUBTYPE` in `bundle.
 - **Look:** the panel follows the original's arrangement, case, controls and style of lettering, closely enough that its
   owner would know where everything is. Name, nameplate and artwork are ours; no logos or copied graphics.
 - **Parts:** oscillators, filters, envelopes and effects go in `synth-dsp` as blocks that know nothing about the synth
-  they came from, with cutoff in Hz, times in seconds and levels as plain numbers. Graft-26 mixes parts from
+  they came from, with cutoff in Hz, times in seconds and levels as plain numbers. Frankensynth-26 mixes parts from
   different ones: [add the new synth's](notes/modular.md#to-add-a-part) to `synth-parts`. The plug-in holds only the wiring, the ranges and the panel.
 
 Copy the crate of a similar one, set its names and an unused four-letter `SUBTYPE` in `bundle.env`, and add it to `members` in `Cargo.toml`. It also needs:

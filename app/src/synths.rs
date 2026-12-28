@@ -40,7 +40,7 @@ synths! {
     table82,
     digi83,
     hybrid87,
-    graft26,
+    frankensynth26,
 }
 
 pub fn find(id: &str) -> Option<&'static Entry> {

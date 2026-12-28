@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Graft-26: from a key to sound</title>
+<title>Frankensynth-26: from a key to sound</title>
 <style>
 :root{
   --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
@@ -75,7 +75,7 @@ const N=[
 ["amp",3,3,"Amplifier","two parts","ok","Clean, except Quad-78's, which overloads.","Works on all voices together, as the overload does in Quad-78, so chords distort more than notes.","All voices","Left and right","After the sum","level of both","Output: amp. Input: amp_in replaces the ring modulator slot."],
 ["chorus",3,4,"Chorus","off or four parts","ok","In Poly-82, Quad-78, String-74 and Twin-77.","Poly-82's three settings, Quad-78's ensemble, String-74's, or Twin-77's chorus or tremolo.","Left and right","Left and right","Beside the shared chorus, which has free knobs","swaps","Output: chorus. Inputs: chorus_in replaces the amplifier, out_in the chorus itself on its way to the effects."],
 ["fx",3,5,"Effects","six, from EQ to reverb","unk","After every synth: EQ, drive, phase, chorus, echo and reverb.","The same.","Left and right","The host","None","scripts/check.sh","None: the effects come after everything, as in every synth."],
-["cables", 1, 4, "Cables", "57 jacks, any out to any in", "cab", "Mono-78 has a patch panel; Graft-26 had only the matrix.", "Each connection in this picture is a cable already plugged in. A plug in an input takes its place; pulling it out brings it back. An input takes one cable, an output feeds as many as you like.", "Any output of any module", "Any input, sound and control alike", "The knobs keep their meaning, and the matrix stays", "every output into every input; a cable in place of a fixed connection sounds the same", "The strips below the modules. They stay where they are when a part changes."],
+["cables", 1, 4, "Cables", "57 jacks, any out to any in", "cab", "Mono-78 has a patch panel; Frankensynth-26 had only the matrix.", "Each connection in this picture is a cable already plugged in. A plug in an input takes its place; pulling it out brings it back. An input takes one cable, an output feeds as many as you like.", "Any output of any module", "Any input, sound and control alike", "The knobs keep their meaning, and the matrix stays", "every output into every input; a cable in place of a fixed connection sounds the same", "The strips below the modules. They stay where they are when a part changes."],
 ["loops", 2, 4, "Loops", "one step late, and limited", "cab", "Mono-78's cables carry each signal one step late.", "Modules run in a fixed order. A cable that goes back gives the value from one step before: half a sample inside a voice, a whole one from a shared module.", "A cable that goes back", "A sound that sings and doesn't grow", "A soft ceiling where a signal comes in late, not in every cable", "every module fed back into itself; wild wirings with everything turned up", "From a shared module every voice gets the same signal, both sides added up. Into one, each voice goes through its own amplifier first."],
 ["saved", 1, 5, "Saving", "by the jacks' names", "cab", "Mono-78 saves its cables by the names of their jacks.", "The same code. A cable whose name is unknown, or that goes from an input to an input, is left out, and the rest stay.", "A project, a patch file, or scripts/synth plug", "The cables that make sense", "Jacks are added at the end and never renumbered or renamed", "damaged and unknown cables; a project saved and opened", "Every jack has a name for files and scripts, such as filter_in, and a short one on the panel."],
 ["none", 2, 5, "No cables", "the voice as it was", "cab", "Not applicable.", "The voice is compiled twice from one source. Without cables the one that runs has no cable code in it.", "A patch without cables", "The same samples, at the same cost", "Two copies of the code, instead of a test at every jack", "every earlier patch, rendered before and after (scripts/same_sound.py)", "Nothing is plugged in."],
@@ -96,7 +96,7 @@ function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttrib
  lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
  p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
  const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
- p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two(n[5]=="cab"?"Before":"In the other synths",n[6],"In Graft-26",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]),h("h3","Jacks"),h("p",n[12]))}
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two(n[5]=="cab"?"Before":"In the other synths",n[6],"In Frankensynth-26",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]),h("h3","Jacks"),h("p",n[12]))}
 N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
  add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
  add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);

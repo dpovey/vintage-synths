@@ -4,7 +4,7 @@ desk71		init		-11.1	-3.8	-4.4
 digi83		init		-15.9	-6.0	-1.7
 drum80		init		-27.6	-8.5	-3.9
 duo78		init		-18.9	-8.6	-8.7
-graft26		init		-17.3	-5.6	-0.4
+frankensynth26		init		-17.3	-5.6	-0.4
 grid71		init		-19.5	-13.0	-16.2
 hybrid87		init		-26.2	-12.9	-5.7
 mono70		init		-15.4	-8.7	-8.9
@@ -126,42 +126,42 @@ duo78	songs	Vortex Melody Bright	0.45	-15.4	-16.6	-14.8
 duo78	songs	Vortex Melody	0.51	-15.6	-14.8	-15.5
 duo78	songs	Grey Swoop	0.75	-16.0	-6.2	-9.0
 duo78	songs	After Midnight Lead	0.76	-15.5	-4.6	-6.0
-graft26	house	Bent Pipe	0.42	-16.0	-4.0	2.9
-graft26	house	Blotting Paper	1	-23.9	-7.3	-6.9
-graft26	house	Brass Lantern	0.5	-19.1	-7.0	-1.2
-graft26	house	Cheap Clock	0.62	-18.4	-6.4	3.5
-graft26	house	Clear over Dark	0.55	-16.6	-3.9	4.8
-graft26	house	Cold Chapel	0.35	-17.8	-1.4	5.6
-graft26	house	Cold Harbour	0.61	-15.5	-4.3	-1.0
-graft26	house	Copper Wire	0.71	-15.4	-5.5	5.4
-graft26	house	Eight Ladders	0.75	-19.8	-6.1	-8.8
-graft26	house	Fifth Column	0.59	-18.3	-4.7	0.6
-graft26	house	Glass Rods	0.83	-16.2	-4.5	5.2
-graft26	house	Grafted Brass	0.66	-16.8	-6.6	-1.2
-graft26	house	Gravel Bass	0.47	-19.7	-5.1	-4.4
-graft26	house	Ladder Pad	0.64	-16.9	-6.0	-0.9
-graft26	house	Long Corridor	0.45	-18.4	-6.4	2.3
-graft26	house	Loose Bearing	0.52	-21.0	-6.7	-5.3
-graft26	house	Night Bus Keys	0.62	-16.9	-4.0	2.1
-graft26	house	Number Station	0.8	-18.9	-8.4	0.4
-graft26	house	Open Window	0.43	-16.3	-5.0	-0.3
-graft26	house	Paper Lantern	0.8	-17.5	-3.0	1.7
-graft26	house	Pier Organ	0.37	-16.4	-3.1	0.1
-graft26	house	Rain Gutter	0.74	-19.7	-2.5	1.2
-graft26	house	Ring Choir	0.62	-16.5	-7.3	-1.2
-graft26	house	Rust Bells	1	-15.5	-1.2	7.3
-graft26	house	Shark Strings	0.57	-16.4	-5.8	-1.2
-graft26	house	Silver Worm	0.97	-18.2	-3.2	-4.3
-graft26	house	Slow Comet	0.43	-15.9	-3.3	2.6
-graft26	house	Split Tide	0.5	-16.8	-6.2	-1.1
-graft26	house	Swarm	0.86	-16.8	-6.2	-3.5
-graft26	house	Tail Eater	0.8	-17.4	-7.6	-6.4
-graft26	house	Tide Table	0.63	-17.8	-6.1	-2.3
-graft26	house	Tin Whistler	0.56	-14.6	-4.7	4.6
-graft26	house	Torn Lead	0.85	-15.2	-7.2	-6.3
-graft26	house	Velvet Clav	1	-18.6	-3.6	5.3
-graft26	house	Weather Station	0.72	-16.5	-5.5	0.4
-graft26	house	Wet Cable	0.7	-20.8	-8.8	-4.1
+frankensynth26	house	Bent Pipe	0.42	-16.0	-4.0	2.9
+frankensynth26	house	Blotting Paper	1	-23.9	-7.3	-6.9
+frankensynth26	house	Brass Lantern	0.5	-19.1	-7.0	-1.2
+frankensynth26	house	Cheap Clock	0.62	-18.4	-6.4	3.5
+frankensynth26	house	Clear over Dark	0.55	-16.6	-3.9	4.8
+frankensynth26	house	Cold Chapel	0.35	-17.8	-1.4	5.6
+frankensynth26	house	Cold Harbour	0.61	-15.5	-4.3	-1.0
+frankensynth26	house	Copper Wire	0.71	-15.4	-5.5	5.4
+frankensynth26	house	Eight Ladders	0.75	-19.8	-6.1	-8.8
+frankensynth26	house	Fifth Column	0.59	-18.3	-4.7	0.6
+frankensynth26	house	Glass Rods	0.83	-16.2	-4.5	5.2
+frankensynth26	house	Grafted Brass	0.66	-16.8	-6.6	-1.2
+frankensynth26	house	Gravel Bass	0.47	-19.7	-5.1	-4.4
+frankensynth26	house	Ladder Pad	0.64	-16.9	-6.0	-0.9
+frankensynth26	house	Long Corridor	0.45	-18.4	-6.4	2.3
+frankensynth26	house	Loose Bearing	0.52	-21.0	-6.7	-5.3
+frankensynth26	house	Night Bus Keys	0.62	-16.9	-4.0	2.1
+frankensynth26	house	Number Station	0.8	-18.9	-8.4	0.4
+frankensynth26	house	Open Window	0.43	-16.3	-5.0	-0.3
+frankensynth26	house	Paper Lantern	0.8	-17.5	-3.0	1.7
+frankensynth26	house	Pier Organ	0.37	-16.4	-3.1	0.1
+frankensynth26	house	Rain Gutter	0.74	-19.7	-2.5	1.2
+frankensynth26	house	Ring Choir	0.62	-16.5	-7.3	-1.2
+frankensynth26	house	Rust Bells	1	-15.5	-1.2	7.3
+frankensynth26	house	Shark Strings	0.57	-16.4	-5.8	-1.2
+frankensynth26	house	Silver Worm	0.97	-18.2	-3.2	-4.3
+frankensynth26	house	Slow Comet	0.43	-15.9	-3.3	2.6
+frankensynth26	house	Split Tide	0.5	-16.8	-6.2	-1.1
+frankensynth26	house	Swarm	0.86	-16.8	-6.2	-3.5
+frankensynth26	house	Tail Eater	0.8	-17.4	-7.6	-6.4
+frankensynth26	house	Tide Table	0.63	-17.8	-6.1	-2.3
+frankensynth26	house	Tin Whistler	0.56	-14.6	-4.7	4.6
+frankensynth26	house	Torn Lead	0.85	-15.2	-7.2	-6.3
+frankensynth26	house	Velvet Clav	1	-18.6	-3.6	5.3
+frankensynth26	house	Weather Station	0.72	-16.5	-5.5	0.4
+frankensynth26	house	Wet Cable	0.7	-20.8	-8.8	-4.1
 grid71	house	Bell Foundry		-18.0	-15.0	-15.1
 grid71	house	Briefcase Bass		-17.9	-5.4	-6.3
 grid71	house	Cross Purposes		-18.0	-10.3	-9.8

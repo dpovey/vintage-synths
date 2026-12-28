@@ -27,14 +27,14 @@ pub(super) fn plain() -> Patch {
 }
 pub(super) const PAIR: usize = 6;
 pub(super) const FILTER_PAIR: usize = 8;
-pub(super) fn render(s: &mut Graft, p: &Patch, secs: f32) -> [Vec<f32>; 2] {
+pub(super) fn render(s: &mut Frankensynth, p: &Patch, secs: f32) -> [Vec<f32>; 2] {
     let n = (s.sr * secs) as usize;
     let (mut l, mut r) = (vec![0.0; n], vec![0.0; n]);
     l.chunks_mut(32).zip(r.chunks_mut(32)).for_each(|(l, r)| s.render(p, l, r));
     [l, r]
 }
 pub(super) fn play(p: &Patch, note: u8, secs: f32) -> Vec<f32> {
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     s.note_on(note, 1.0, p);
     let [l, _] = render(&mut s, p, secs);
     l
@@ -146,7 +146,7 @@ fn it_never_blows_up() {
         (Origin::Held, Target::HighPass, -1.0), (Origin::Osc2, Target::Resonance, 1.0), (Origin::Osc1, Target::Amp, 1.0),
     ];
     for (what, p) in every_part(p) {
-        let mut s = Graft::new(SR);
+        let mut s = Frankensynth::new(SR);
         for n in 0..9 { s.note_on(24 + 11 * n, 1.0, &p) }
         s.wheel(1.0);
         s.bend(1.0);
@@ -168,7 +168,7 @@ fn a_part_changes_without_a_click() {
         let parts: Vec<_> = all.iter().filter(|a| a.0.starts_with(slot)).map(|a| a.1).collect();
         for a in &parts {
             for b in &parts {
-                let mut s = Graft::new(SR);
+                let mut s = Frankensynth::new(SR);
                 for n in [45, 52] { s.note_on(n, 1.0, a) }
                 render(&mut s, a, 0.5);
                 let still = jerk(&render(&mut s, a, 0.2)[0]);
@@ -183,8 +183,8 @@ fn a_part_changes_without_a_click() {
 #[test]
 fn pressure_moves_only_the_key_that_is_pressed_or_all_of_them() {
     let p = Patch { rows: { let mut r = plain().rows; r[1] = (Origin::Pressure, Target::Amp, -0.9); r }, ..plain() };
-    let level = |act: &dyn Fn(&mut Graft)| {
-        let mut s = Graft::new(SR);
+    let level = |act: &dyn Fn(&mut Frankensynth)| {
+        let mut s = Frankensynth::new(SR);
         s.note_on(60, 1.0, &p);
         act(&mut s);
         render(&mut s, &p, 0.2);
@@ -206,7 +206,7 @@ fn a_new_connection_makes_no_step() {
     q.rows[2] = (Origin::Wheel, Target::Cutoff, 0.5);
     let mut r = p;
     r.rows[2] = (Origin::Velocity, Target::Pan, 1.0);
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     s.wheel(1.0);
     s.note_on(45, 1.0, &p);
     render(&mut s, &p, 0.5);
@@ -231,7 +231,7 @@ fn rows_reach_every_destination() {
         for from in Origin::ALL.into_iter().skip(1) {
             let mut p = base;
             p.rows[3] = (from, to, 0.7);
-            let mut s = Graft::new(SR);
+            let mut s = Frankensynth::new(SR);
             s.wheel(1.0);
             s.express(Expression::Pressure, 1.0);
             s.note_on(57, 0.8, &p);
@@ -250,7 +250,7 @@ fn a_filter_pair_moves_together() {
         let mut p = Patch { filter: FILTER_PAIR, cutoff_hz: 16000.0, pair_hz: 880.0, osc: [Oscillating { wave: Wave::Triangle, ..oscillating(2) }; 2], ..plain() };
         p.env[0].1.adsr.sustain = 1.0;
         set(&mut p);
-        let mut s = Graft::new(SR);
+        let mut s = Frankensynth::new(SR);
         s.wheel(1.0);
         s.note_on(57, 1.0, &p);
         // 12 dB an octave below it
@@ -273,7 +273,7 @@ fn a_row_moves_pitch_by_what_it_says() {
     let mut p = plain();
     // half the amount is a quarter of 48 semitones
     p.rows[0] = (Origin::Wheel, Target::Pitch, 0.5);
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     s.wheel(1.0);
     s.note_on(57, 1.0, &p);
     let hz = peak_hz(&render(&mut s, &p, 1.0)[0][9600..], 440.0, 40);
@@ -298,7 +298,7 @@ fn a_struck_pair_plucks_each_time_and_an_index_can_follow_the_velocity() {
     let mut p = Patch { osc: [oscillating(PAIR); 2], ..plain() };
     p.osc[0].pair = PairSet { ratio: 3.5, index: 0.75, feedback: 0.3, env: IndexEnvelope { attack_s: 0.001, decay_s: 0.2, sustain: 0.0 } };
     let bright = |x: &[f32]| rms(&x.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>()) / rms(x);
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     let mut heard = Vec::new();
     for _ in 0..3 {
         s.note_on(57, 1.0, &p);
@@ -316,7 +316,7 @@ fn a_struck_pair_plucks_each_time_and_an_index_can_follow_the_velocity() {
     assert!(bright(&render(&mut s, &p, 0.05)[0][480..]) > 0.8 * heard[0]);
     p.osc[0].pair.index = 0.4;
     p.rows[0] = (Origin::Velocity, Target::Index1, 0.4);
-    let struck = |v| { let mut s = Graft::new(SR); s.note_on(57, v, &p); bright(&render(&mut s, &p, 0.06)[0][480..]) };
+    let struck = |v| { let mut s = Frankensynth::new(SR); s.note_on(57, v, &p); bright(&render(&mut s, &p, 0.06)[0][480..]) };
     assert!(struck(1.0) > 1.5 * struck(0.2), "{} {}", struck(1.0), struck(0.2));
 }
 
@@ -324,7 +324,7 @@ fn a_struck_pair_plucks_each_time_and_an_index_can_follow_the_velocity() {
 fn a_ratio_that_was_moved_ends_exact() {
     let mut p = Patch { osc: [oscillating(PAIR); 2], cutoff_hz: 5000.0, ..plain() };
     p.osc[0].pair.env.sustain = 1.0;
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     s.note_on(69, 1.0, &p);
     render(&mut s, &p, 0.5);
     p.osc[0].pair.ratio = 14.0;
@@ -341,7 +341,7 @@ fn a_divider_keeps_octaves_in_step_between_voices() {
     let spread = |part, vibrato, stolen: bool| {
         let p = Patch { osc: [Oscillating { wave: Wave::EightFour, pitch_lfo: vibrato, ..oscillating(part) }; 2], ..plain() };
         let all = [0.1f32, 0.1007, 0.1013, 0.1021].map(|gap| {
-            let mut s = Graft::new(SR);
+            let mut s = Frankensynth::new(SR);
             s.note_on(45, 1.0, &p);
             render(&mut s, &p, gap);
             if stolen {
@@ -368,7 +368,7 @@ fn a_divider_keeps_octaves_in_step_between_voices() {
     // the second one taken up later adds up with the first as if it had been there from the start
     let one = oscillating(of("string74"));
     let (both, single) = (Patch { osc: [one; 2], level: [0.8; 2], ..plain() }, Patch { osc: [one, oscillating(0)], level: [0.8; 2], ..plain() });
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     s.note_on(57, 1.0, &single);
     render(&mut s, &single, 0.313);
     render(&mut s, &both, 0.1);
@@ -383,9 +383,9 @@ fn each_phrase_sweeps_the_second_ring_modulator() {
         let sine = Oscillating { part: PAIR, pair: PairSet { index: 0.0, ..oscillating(PAIR).pair }, ..oscillating(PAIR) };
         let ring_set = RingSet { mix: 1.0, log_hz: 100f32.log2(), depth: 0.6, attack_s: 0.001, decay_s: 1.5 };
         let p = Patch { mode, osc: [sine; 2], ring_part: 1, ring_set, ..plain() };
-        let still = |s: &mut Graft| { let x = &render(s, &p, 0.2)[0]; level(x, 980.0) / rms(x) as f64 };
+        let still = |s: &mut Frankensynth| { let x = &render(s, &p, 0.2)[0]; level(x, 980.0) / rms(x) as f64 };
         // the part is taken up in the same block as the key
-        let mut s = Graft::new(SR);
+        let mut s = Frankensynth::new(SR);
         s.note_on(81, 1.0, &p);
         assert!(still(&mut s) < 0.3, "{mode:?}");
         render(&mut s, &p, 8.0);
@@ -416,7 +416,7 @@ fn the_ring_modulator_gives_sum_and_difference() {
 #[test]
 fn eight_notes_then_the_oldest_gives_way() {
     let p = plain();
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     for n in 0..9 { s.note_on(40 + n, 1.0, &p) }
     assert_eq!(s.sounding(), 0b1_1111_1110 << 40);
     s.pedal(true, &p);
@@ -432,7 +432,7 @@ fn eight_notes_then_the_oldest_gives_way() {
 fn mono_and_unison_play_the_newest_key_and_go_back() {
     for mode in [Mode::Mono, Mode::Unison] {
         let p = Patch { mode, detune: 0.3, ..plain() };
-        let mut s = Graft::new(SR);
+        let mut s = Frankensynth::new(SR);
         s.note_on(45, 1.0, &p);
         s.note_on(57, 1.0, &p);
         assert_eq!(s.sounding(), 1 << 57);
@@ -454,7 +454,7 @@ fn mono_and_unison_play_the_newest_key_and_go_back() {
 fn a_glide_starts_at_the_last_note() {
     for mode in [Mode::Poly, Mode::Mono, Mode::Unison] {
         let p = Patch { mode, glide_s: 0.5, ..plain() };
-        let mut s = Graft::new(SR);
+        let mut s = Frankensynth::new(SR);
         s.note_on(45, 1.0, &p);
         assert!((s.voices[0].note - 45.0).abs() < 1e-6, "the first note has nothing to glide from");
         render(&mut s, &p, 0.2);
@@ -472,7 +472,7 @@ fn a_glide_starts_at_the_last_note() {
 fn a_silent_synth_stays_silent() {
     let mut p = busy();
     p.resonance = 1.0;
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     assert!(render(&mut s, &p, 0.2).iter().flatten().all(|v| *v == 0.0));
     s.note_on(60, 1.0, &p);
     render(&mut s, &p, 0.2);
@@ -487,7 +487,7 @@ fn a_note_after_one_that_the_pedal_holds_has_its_own_attack() {
     for mode in [Mode::Mono, Mode::Unison] {
         let mut p = Patch { mode, ..plain() };
         p.env[1].1.adsr = Adsr { attack_s: 0.001, decay_s: 0.2, sustain: 0.0, release_s: 0.1 };
-        let mut s = Graft::new(SR);
+        let mut s = Frankensynth::new(SR);
         s.pedal(true, &p);
         s.note_on(45, 1.0, &p);
         s.note_off(45, &p);
@@ -514,7 +514,7 @@ fn a_level_turned_off_or_a_new_mode_makes_no_step() {
         (slow, Patch { mode: Mode::Unison, ..slow }),
     ];
     for (i, (p, q)) in cases.into_iter().enumerate() {
-        let mut s = Graft::new(SR);
+        let mut s = Frankensynth::new(SR);
         for n in [45, 52] { s.note_on(n, 1.0, &p) }
         let still = jerk(&render(&mut s, &p, 0.5)[0][4800..]);
         // the step comes at another place in the cycle each time
@@ -530,7 +530,7 @@ fn a_level_turned_off_or_a_new_mode_makes_no_step() {
 
 #[test]
 fn after_a_change_of_mode_every_voice_glides_from_the_last_key() {
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     for n in 0..8 { s.note_on(40 + 3 * n, 1.0, &plain()) }
     render(&mut s, &plain(), 0.1);
     let p = Patch { mode: Mode::Unison, glide_s: 0.5, ..plain() };
@@ -541,7 +541,7 @@ fn after_a_change_of_mode_every_voice_glides_from_the_last_key() {
 
 #[test]
 fn the_sampler_with_a_clock_is_the_same_in_every_voice() {
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     let p = Patch { sampler: 1, rows: [(Origin::Held, Target::Pan, 1.0); ROWS], ..plain() };
     s.note_on(50, 1.0, &p);
     render(&mut s, &p, 0.1);
@@ -574,7 +574,7 @@ static COUNTING: Counting = Counting;
 #[test]
 fn nothing_allocates_while_parts_change_and_notes_play() {
     let all = every_part(busy());
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     let (mut l, mut r) = ([0.0; 32], [0.0; 32]);
     let before = ALLOCATED.get();
     for (i, (_, p)) in all.iter().enumerate() {

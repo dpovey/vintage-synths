@@ -36,7 +36,7 @@ PICTURES = {
     "hybrid87-editor": ("hybrid87", "Struck and Sung", [*click(406, 137), *CHORD]), "bass81": ("bass81", "First Light", BASS),
     "drum80": ("drum80", "Night Bakery", RUN), "drum80-pattern": ("drum80", "Broken Lift", [*click(500, 31), *RUN]),
     "bass81-pattern": ("bass81", "Hot Wire", [*click(1069, 92), *BASS]), "table82": ("table82", "Long Dawn", CHORD),
-    "table82-drawer": ("table82", "Long Dawn", [*CHORD, "run", "2", *click(1202, 238)]), "graft26": ("graft26", "Cheap Clock", CHORD),
+    "table82-drawer": ("table82", "Long Dawn", [*CHORD, "run", "2", *click(1202, 238)]), "frankensynth26": ("frankensynth26", "Cheap Clock", CHORD),
     "grid71": ("grid71", "Vortex Swirl", "midi 90 3c 64 run 1.2".split()), 
     "desk71": ("desk71", "Long Playing", SONG), "desk71-pins": ("desk71", "Long Playing", [*click(330, 19), *click(120, 497), *SONG]),
     "desk71-sequencer": ("desk71", "Long Playing", [*click(547, 19), *SONG]), "string74": ("string74", "Full Strings", CHORD), "chorus82": ("chorus82", None, TONE), "ensemble74": ("ensemble74", None, TONE),

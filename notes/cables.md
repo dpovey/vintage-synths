@@ -1,7 +1,7 @@
-# Patch cables: Mono-78 and Graft-26
+# Patch cables: Mono-78 and Frankensynth-26
 
 For whoever changes the cables or brings them to another synth. This describes Mono-78's;
-[Graft-26's](modular.md#cables) follow the same rules but for [these](#what-graft-26-does-differently). [Interactive diagram](cables-flow.html) of a cable's way
+[Frankensynth-26's](modular.md#cables) follow the same rules but for [these](#what-frankensynth-26-does-differently). [Interactive diagram](cables-flow.html) of a cable's way
 from the mouse to the sound (download it and open it in a browser). How to use them is in [Mono-78's manual](../plugins/mono78/README.md#patch-cables).
 
 ## Decision
@@ -70,7 +70,7 @@ no fixed limit there. [Grid-71's note](matrix.md) covers strengths, sums and loo
 A jack also says which of two matrices it is on (`Jack.board`; `out2` and `input2` make those of the second). They share one board and one list in
 files, and a pin from one to the other is refused. [Desk-71](desk71.md) uses both.
 
-## What Graft-26 does differently
+## What Frankensynth-26 does differently
 
 It uses the same board, text form, saving, scripts and dragging. [Its note](modular.md#cables) has its jacks and rules. The differences:
 

@@ -1,9 +1,9 @@
-# Graft-26
+# Frankensynth-26
 
 A synth made of the others' parts. Each voice has fixed slots; the plate in a module says which synth its part comes from. Click the
 plate for the next part, and the module takes on that synth's face and the controls the part has.
 
-![Graft-26's panel: modules in the colours of the synths they come from, joined by cables](../../demo/graft26.png)
+![Frankensynth-26's panel: modules in the colours of the synths they come from, joined by cables](../../demo/frankensynth26.png)
 
 Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
@@ -36,7 +36,7 @@ Bindings, wheels, effects and scripts work [the same in every synth](../../docs/
 - **MODE:** eight voices, one, or all eight on one key. DETUNE appears in Unison.
 - **CABLES,** at the top, shows the [patch cables](#cables) in full, dimmed, or only their plugs. Point at a jack to see its own cables anyway.
 - **House patches:** each combines parts that no other synth here has together. Hear them in
-  [demo/graft26-presets.m4a](../../demo/graft26-presets.m4a), in alphabetical order; [the list](../../patches/README.md#graft-26) says what
+  [demo/frankensynth26-presets.m4a](../../demo/frankensynth26-presets.m4a), in alphabetical order; [the list](../../patches/README.md#frankensynth-26) says what
   each is made of.
 
 ## Cables

@@ -1,6 +1,6 @@
 [package]
-name = "graft26"
-description = "Graft-26: an eight-voice synth whose oscillators, filters, envelopes and the rest are chosen from the other synths."
+name = "frankensynth26"
+description = "Frankensynth-26: an eight-voice synth whose oscillators, filters, envelopes and the rest are chosen from the other synths."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

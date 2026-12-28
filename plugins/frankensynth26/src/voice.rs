@@ -1,4 +1,4 @@
-//! Graft-26's sound. Eight voices with the same slots: two oscillators, a mixer with a ring modulator, a high-pass, a filter and
+//! Frankensynth-26's sound. Eight voices with the same slots: two oscillators, a mixer with a ring modulator, a high-pass, a filter and
 //! two envelopes, and a sample-and-hold; for all voices together an LFO, a second ring modulator, an amplifier and a chorus. `synth-parts` has what can go
 //! in each slot. Six rows route any source to any destination, and cables take the place of the connections between the slots (`wires`).
 //! notes/modular.md explains the design.
@@ -243,7 +243,7 @@ impl Voice {
     }
 }
 
-pub struct Graft {
+pub struct Frankensynth {
     sr: f32,
     voices: [Voice; VOICES],
     alloc: Allocator,
@@ -303,7 +303,7 @@ fn couple(dc: &mut (f32, f32), x: f32, sr: f32) -> f32 {
     y
 }
 
-impl Graft {
+impl Frankensynth {
     /// Changing how keys reach voices lets go of everything first.
     fn follow_mode(&mut self, p: &Patch) {
         if p.mode != self.mode {
@@ -334,7 +334,7 @@ impl Graft {
     }
 }
 
-impl Engine for Graft {
+impl Engine for Frankensynth {
     type Patch = Patch;
 
     fn new(sr: f32) -> Self {
@@ -456,7 +456,7 @@ impl Engine for Graft {
     }
 }
 
-impl Graft {
+impl Frankensynth {
     /// Takes up the cables that are plugged in now, as far as fades under way let it.
     fn follow_cables(&mut self, p: &Patch) {
         let after = HIGH_PASSES[p.high_pass.min(HIGH_PASSES.len() - 1)].has.after;
@@ -832,7 +832,7 @@ impl Graft {
 }
 
 /// What all voices share, with cables.
-impl Graft {
+impl Frankensynth {
     /// What reaches one of the `SHARED` inputs that has `inside` connected to it. A loop bends around full scale and dies away with the last voice.
     #[inline]
     fn reach(&self, i: usize, inside: [f32; 2], tap: &[f32; 2]) -> [f32; 2] {

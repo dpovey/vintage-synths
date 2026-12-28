@@ -63,7 +63,7 @@ Stage 2 is [Desk-71](desk71.md): the same board, pins, volts and loops, with two
 **Patches stay valid** by three rules. Desk-71 is a synth of its own, so Grid-71's parameters and jacks don't change. Shared blocks keep their sound, checked with `scripts/same_sound.py`. Jacks are saved by name and new ones go
 at the end of a board's rows or columns.
 
-## In Graft-26
+## In Frankensynth-26
 
-Two parts fit its slots: the oscillators' shapes and the filter ([modular.md](modular.md#slots-and-their-parts)). Two don't. The trapezoid has no sustain level or release, and starts itself again, which Graft-26's envelope
+Two parts fit its slots: the oscillators' shapes and the filter ([modular.md](modular.md#slots-and-their-parts)). Two don't. The trapezoid has no sustain level or release, and starts itself again, which Frankensynth-26's envelope
 controls can't say. The springs need a MIX and a slot of their own; the chorus slot has neither, and the shared effects already have a reverb.

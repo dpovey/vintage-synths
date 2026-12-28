@@ -664,9 +664,9 @@ Tests named are in `plugins/mono78/src/voice/tests.rs`, or in the file of the bl
   manuals disagree (2 semitones here). That the highest key wins and envelopes start only once per phrase is from SOS alone. The recording has pulses 0.69 to 0.77 of the saw's height where we calculated 0.66 (F-192), 1 dB; one unit, so it stays. Its filter sweeps
   oscillate and pass in a second, too fast to tell a slope or a peak. Affects: any claim that it sounds like an MS-20.
 - **F-194** (2026-12-29, measured) Patch cables work: each jack has a test, drags on the panel plug, replace, move and take out, and the project keeps the cables. Every output into every input, all at once in random sets, stays finite and under a ceiling. A damaged list drops the entries it can't read.
-  Evidence: the voice tests, `crates/synth-surface/src/cables.rs`, `scripts/check.sh` (`mono78`). Not tried in Logic. Affects: `notes/cables.md`, cables in Graft-26.
+  Evidence: the voice tests, `crates/synth-surface/src/cables.rs`, `scripts/check.sh` (`mono78`). Not tried in Logic. Affects: `notes/cables.md`, cables in Frankensynth-26.
 - **F-195** (2026-12-29, measured) Mono-78 takes 1.0 to 1.2 % of one core of an M5 Pro with both filters oscillating, four cables and a feedback loop among them. Evidence: `scripts/check.sh` (`mono78`).
-- **F-196** (2026-12-29, measured) The other synths are unchanged by Mono-78's shared parts: all 251 patches and starting sounds from before, Graft-26's among them, render the same samples with this build as with one
+- **F-196** (2026-12-29, measured) The other synths are unchanged by Mono-78's shared parts: all 251 patches and starting sounds from before, Frankensynth-26's among them, render the same samples with this build as with one
   without it. Evidence: `scripts/same_sound.py`.
 - **F-197** (2026-12-29, unverified) Mono-78's song patches: only Open Eye Signal has its player's word for the MS-20 on that part. For Flat Beat a magazine says so and the player that he bought one; for Bunker Soldiers and Lovely Head a magazine and a fan site; for Da Funk it is disputed. No settings are published for any: two
   come from recipes for a software synth and three are guesses. None was compared with its record. Evidence: `patches/mono78/songs`.
@@ -730,44 +730,46 @@ The tests named are in `plugins/table82/src/voice/tests.rs` unless a path is giv
 - **F-216** (2026-12-29, measured) The other synths are unchanged by Table-82's shared parts: all 276 patches and starting sounds from before render the same samples with this build as with one of a4e553b. Evidence: `scripts/same_sound.py`.
 - **F-217** (2026-12-29, measured) Table-82 passes `auval`, Apple's validator, as installed. Evidence: `auval -v aumu Ta82 Dpvy`.
 
-### Graft-26
+### Frankensynth-26
+
+Called Graft-26 until 29 December 2026; the findings below use the new name for the synth, its files and its AU code.
 
 - **F-112** (2026-12-29, measured) Moving five formulas from Mono-70, Duo-78, Poly-82 and Quad-78 into `synth-dsp` didn't change how those synths
   sound: each has a test against a rendering from before the move. Evidence: the voice tests in those four plug-ins.
 - **F-114** (2026-12-29, measured) Every part can be changed while notes sound without a click, an allocation or silence. Envelopes hand over their
-  level and stage, the rest crossfade over 10 ms. Evidence: `plugins/graft26/src/voice/tests.rs`, `crates/synth-parts/src/tests.rs`.
+  level and stage, the rest crossfade over 10 ms. Evidence: `plugins/frankensynth26/src/voice/tests.rs`, `crates/synth-parts/src/tests.rs`.
 - **F-115** (2026-12-29, unverified) The parts are those of our synths, so what is not yet compared with a real unit there isn't here either. How the
   mixer's drive and soft clip, the matrix ranges and the voice spread feel is our choice; nobody has judged the sound or the patches by
   ear yet.
-- **F-186** (2026-12-29, measured) Digi-83's operator pair in Graft-26 left every patch of every synth as it was: 249 renders are equal, sample for sample,
+- **F-186** (2026-12-29, measured) Digi-83's operator pair in Frankensynth-26 left every patch of every synth as it was: 249 renders are equal, sample for sample,
   between builds of 964f4af and of the commit that adds it. Evidence: `scripts/same_sound.py`.
 - **F-187** (2026-12-29, measured) Two operators need an exact ratio. A smoothed ratio stopped 0.04 cents short of 14, enough to turn the tone's colour
-  every seven seconds, so the voice takes the patch's own number once it is within a thousandth of an octave. Evidence: `plugins/graft26/src/voice/tests.rs`.
-- **F-200** (2026-12-29, measured) Twin-77's filter pair in Graft-26 also left the 249 renders of 964f4af and the 274 of fb65a42 as they were. With eight voices it is lighter than Duo-78's
+  every seven seconds, so the voice takes the patch's own number once it is within a thousandth of an octave. Evidence: `plugins/frankensynth26/src/voice/tests.rs`.
+- **F-200** (2026-12-29, measured) Twin-77's filter pair in Frankensynth-26 also left the 249 renders of 964f4af and the 274 of fb65a42 as they were. With eight voices it is lighter than Duo-78's
   cascade: 5.5 to 5.7 % of one core of an M5 Pro against 7.5 to 7.8 %, and 6.9 % against 8.9 % under Digi-83's operators. Evidence: `scripts/same_sound.py`, `scripts/auhost.m` (`run`).
-- **F-199** (2026-12-29, measured) In Graft-26 one envelope moves the pair's high-pass 0.47 times as far as its low-pass, and the LFO and the matrix 0.325 times, the shares of
-  Twin-77. Evidence: `plugins/graft26/src/voice/tests.rs`.
-- **F-201** (2026-12-29, measured) Twin-77's ring modulator in a slot of Graft-26 leaves a tone's sum and difference and nothing of the tone itself. With the slot off, the
+- **F-199** (2026-12-29, measured) In Frankensynth-26 one envelope moves the pair's high-pass 0.47 times as far as its low-pass, and the LFO and the matrix 0.325 times, the shares of
+  Twin-77. Evidence: `plugins/frankensynth26/src/voice/tests.rs`.
+- **F-201** (2026-12-29, measured) Twin-77's ring modulator in a slot of Frankensynth-26 leaves a tone's sum and difference and nothing of the tone itself. With the slot off, the
   274 renders of fb65a42 are unchanged. Evidence: `crates/synth-parts/src/tests.rs`, `scripts/same_sound.py`.
-- **F-202** (2026-12-29, measured) In Graft-26, String-74's oscillator adds a note and its octave up to the same level, within 1 %, however late the second key comes, with
+- **F-202** (2026-12-29, measured) In Frankensynth-26, String-74's oscillator adds a note and its octave up to the same level, within 1 %, however late the second key comes, with
   vibrato, and when it takes a voice that still sounds; Mono-82's does not. The octaves line up no longer after a glide or a matrix row has moved one voice's pitch, until its
-  next key. Evidence: `plugins/graft26/src/voice/tests.rs`.
+  next key. Evidence: `plugins/frankensynth26/src/voice/tests.rs`.
 - **F-203** (2026-12-29, measured) With all of its slots' heaviest parts (Digi-83's or String-74's oscillators, Mono-78's later high-pass, Duo-78's filter, the ring
-  modulator, Quad-78's overload and ensemble) and two oscillators as modulators, Graft-26 takes 12.3 % of one core of an M5 Pro with eight voices, measured while other builds ran.
+  modulator, Quad-78's overload and ensemble) and two oscillators as modulators, Frankensynth-26 takes 12.3 % of one core of an M5 Pro with eight voices, measured while other builds ran.
   Evidence: `scripts/auhost.m` (`run`), best of three runs of 3 s.
-- **F-204** (2026-12-29, unverified) The parts from Digi-83, Twin-77 and String-74 sound in Graft-26 as our synths have them. Nobody has judged the new patches by ear; their
+- **F-204** (2026-12-29, unverified) The parts from Digi-83, Twin-77 and String-74 sound in Frankensynth-26 as our synths have them. Nobody has judged the new patches by ear; their
   levels were set by measurement. Affects: the patches Cold Chapel, Loose Bearing, Paper Lantern, Pier Organ, Rust Bells, Slow Comet, Tin Whistler and Wet Cable.
-- **F-205** (2026-12-29, measured) Graft-26 with the parts from Digi-83, Twin-77 and String-74 passes `auval -v aumu Gr26 Dpvy`, and the 274 patches and starting sounds of every synth
+- **F-205** (2026-12-29, measured) Frankensynth-26 with the parts from Digi-83, Twin-77 and String-74 passes `auval -v aumu Fr26 Dpvy`, and the 274 patches and starting sounds of every synth
   at fb65a42 render the same samples. Not tried in Logic or MainStage. Evidence: `scripts/same_sound.py`.
-- **F-219** (2026-12-29, measured) Cables in Graft-26 leave a patch without them as it was: 306 patches and starting sounds of all synths render the same with the
+- **F-219** (2026-12-29, measured) Cables in Frankensynth-26 leave a patch without them as it was: 306 patches and starting sounds of all synths render the same with the
   bundles of 7f66a88 and with cables, byte for byte. Eight voices of a heavy patch without cables take 9.6 % of one core of an M5 Pro, before and after (median of five runs of each,
-  spread 0.9). One cable raises that to 13.5 %, 34 cables to 16.8 %. Evidence: `scripts/same_sound.py`, `scripts/check.sh` (`graft26`). Affects: [modular.md](modular.md#cables).
-- **F-220** (2026-12-29, measured) Every output of Graft-26 reaches every input, and ten wirings full of loops stay finite with every part. Cables make the loudest settings no louder:
+  spread 0.9). One cable raises that to 13.5 %, 34 cables to 16.8 %. Evidence: `scripts/same_sound.py`, `scripts/check.sh` (`frankensynth26`). Affects: [modular.md](modular.md#cables).
+- **F-220** (2026-12-29, measured) Every output of Frankensynth-26 reaches every input, and ten wirings full of loops stay finite with every part. Cables make the loudest settings no louder:
   with eight keys and every level at its top the output peaks at 17.9 times full scale without cables and at 18.5 over 53 wirings; with the knobs as the synth opens, one output into all
-  34 inputs peaks at 2.8 at most. Plugging, unplugging and changing a part under a soft chord make no click and allocate nothing. Evidence: `plugins/graft26/src/voice/cable_tests.rs`; the
+  34 inputs peaks at 2.8 at most. Plugging, unplugging and changing a part under a soft chord make no click and allocate nothing. Evidence: `plugins/frankensynth26/src/voice/cable_tests.rs`; the
   peaks from renders in `auhost`, which aren't kept.
-- **F-221** (2026-12-29, unverified) The six patches with cables were set by measuring them with and without their cables. Nobody has judged them by ear. Evidence: `patches/graft26/house/`.
-- **F-222** (2026-12-29, measured) Graft-26 with cables, and Mono-78 with its cable drawing in the shared crate, pass `auval`, Apple's validator, as installed. Evidence: `auval -v aumu Gr26 Dpvy`,
+- **F-221** (2026-12-29, unverified) The six patches with cables were set by measuring them with and without their cables. Nobody has judged them by ear. Evidence: `patches/frankensynth26/house/`.
+- **F-222** (2026-12-29, measured) Frankensynth-26 with cables, and Mono-78 with its cable drawing in the shared crate, pass `auval`, Apple's validator, as installed. Evidence: `auval -v aumu Fr26 Dpvy`,
   `auval -v aumu Mo78 Dpvy`.
 
 ### Grid-71 (based on the EMS Synthi A)
@@ -800,8 +802,8 @@ Sources:
   off centre, the filter's input level, the tone controls, the springs' chirp, colour and level, and the meter's speed. Affects: any claim that it sounds like a Synthi.
 - **F-298** (2026-12-29, negative) No recording of a Synthi A, AKS or VCS3 was found that can be had without an account or payment, so Grid-71 stays uncompared. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Synthi.
 - **F-235** (2026-12-29, unverified) Grid-71's 20 patches were set by measuring them and looking at their spectrograms, all to -18 LUFS. Nobody has judged them by ear, and none was compared with a record. Evidence: `patches/grid71/`.
-- **F-236** (2026-12-29, measured) The other synths and effects are unchanged by Grid-71's shared parts and by its two parts in Graft-26: 302 patches and starting sounds render the same samples as with the bundles of e5a233a (Table-82's
-  as installed from main). In Graft-26 its oscillator and filter are in tune, at the others' level, and change without a click. Evidence: `scripts/same_sound.py`, `plugins/graft26/src/voice/tests.rs`.
+- **F-236** (2026-12-29, measured) The other synths and effects are unchanged by Grid-71's shared parts and by its two parts in Frankensynth-26: 302 patches and starting sounds render the same samples as with the bundles of e5a233a (Table-82's
+  as installed from main). In Frankensynth-26 its oscillator and filter are in tune, at the others' level, and change without a click. Evidence: `scripts/same_sound.py`, `plugins/frankensynth26/src/voice/tests.rs`.
 - **F-237** (2026-12-29, measured) Grid-71 passes `auval -v aumu Gd71 Dpvy`. It has not been opened in Logic or MainStage, nor played from a keyboard. Evidence: `auval`.
 
 ### Desk-71 (based on the EMS Synthi 100)
@@ -1221,9 +1223,9 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   respond to touch. Not tested: whether Logic and the Audio Unit wrapper pass it on. Evidence: the event match in
   `crates/synth-plugin/src/lib.rs`.
   Superseded by F-168 (2026-12-29): key pressure is passed on, and tested through the wrapper.
-- **F-113** (2026-12-29, measured) Graft-26's heaviest combination, Quad-78's oscillators with Duo-78's filter and an oscillator moving the cutoff, takes
+- **F-113** (2026-12-29, measured) Frankensynth-26's heaviest combination, Quad-78's oscillators with Duo-78's filter and an oscillator moving the cutoff, takes
   7.9 % of one core of an M5 Pro with eight voices, 8.5 % while other checks run beside it. Across all oscillators and filters the load
-  is 5.6 to 7.9 %. Evidence: `scripts/check.sh` (`graft26`).
+  is 5.6 to 7.9 %. Evidence: `scripts/check.sh` (`frankensynth26`).
   Superseded by F-203 (2026-12-29): there are more parts and one more slot.
 - **F-138** (2026-12-29, unverified, sourced) Each voice has a pan pot inside the case. The factory sets voices 1 to 4 all the way left and 5 to 8 right, so that split and layered patches come out apart.
   Octa-80 plays one patch, so by our choice its voices alternate between the sides, at eight different places. Hard to one side is 4.6 dB louder

@@ -673,8 +673,8 @@ expect 'A VCF Cutoff = [45]?.0000' open midi BF 15 7F run .1 midi BF 15 60 run .
 expect 'SEMIT 2 = [1-9]*' open click 1202 238 run .1 drag 789 642 -40 get 'SEMIT 2'
 host open ctl '{"cmd":"patch","name":"long dawn"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run 2 shot target/check/table82_folded.png click 1202 238 run .5 shot target/check/table82.png
 }
-graft26() {
-use Graft-26 Gr26
+frankensynth26() {
+use Frankensynth-26 Fr26
 all8=(); for n in 24 2b 30 34 37 3c 40 43; do all8+=(midi 90 $n 64); done
 host $all8 run 1 state
 # the heaviest parts, with the filter moved by an oscillator, on eight voices
@@ -708,14 +708,14 @@ expect 'Ring Modulator Part = 1.0000' open click 1055 287 get 'Ring Modulator Pa
 expect 'Ring Modulator Mix = 0.8*' open set 'Ring Modulator Part=1' run .1 drag 959 344 -20 get 'Ring Modulator Mix'
 expect 'Ring Modulator Mix = 0.5000' open drag 959 344 -20 get 'Ring Modulator Mix'
 # every part of the filter slot is chosen while a chord sounds, and it goes on sounding
-host open midi 90 30 64 midi 90 37 64 run .3 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 > target/check/graft26_swap.txt
-[[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/graft26_swap.txt) == 10 ]] && echo "ok   parts change under a chord" || { echo "FAIL a part is silent"; exit 1; }
+host open midi 90 30 64 midi 90 37 64 run .3 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 click 315 287 run .1 > target/check/frankensynth26_swap.txt
+[[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/frankensynth26_swap.txt) == 10 ]] && echo "ok   parts change under a chord" || { echo "FAIL a part is silent"; exit 1; }
 bent '220-220 24[67]-24[67] 220-220 ' set Drift=0 run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
 host open hold 300 736 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 # a Launchkey knob waits until it reaches the cutoff
 expect 'Cutoff = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 700 20 click 700 20 get Cutoff
 # a patch, as in the manual's picture
-host open ctl '{"cmd":"patch","name":"cheap clock"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/graft26.png
+host open ctl '{"cmd":"patch","name":"cheap clock"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/frankensynth26.png
 # a cable from jack to jack, moved to another input, and pulled out again; its plug, and not a control under the cable, is what the mouse gets
 wired() { local want="$1"; shift; local got=$(host open "$@" ctl '{"cmd":"cables"}' | sed -n 's/^ctl {"cables":\(\[[^]]*\]\).*/\1/p' | tail -1)
   [[ $got == $want ]] && echo "ok   cables: $got" || { echo "FAIL cables: wanted $want, got $got"; exit 1; }; }
@@ -725,11 +725,11 @@ wired '[]' pull 343 237 333 0 pull 676 237 0 60
 wired '["lfo > cut_env"]' ctl '{"cmd":"cables","plug":["lfo > cut_env"]}' click 700 25 click 700 25
 # cables from every part to every other, eight voices with both heaviest oscillators; then the same patch without them
 dense='["osc2 > key1","noise > fm1","env1 > pw1","lfo > key2","osc1 > fm2","held > pw2","sub1 > sync2","filter > ring_a","osc2 > ring_b","osc1 > in1","osc2 > in2","ring > in_ring","noise > in_noise","mix > hpf_in","hpf > filter_in","env2 > cut_env","osc2 > cut_lfo","key > cut_key","lfo > gate1","filter > vca_in","chorus > vca_add","env1 > vca_cv","osc2 > sh_in","sub2 > sh_trig","ring > row1","osc1 > row2","held > row3","pressure > row4","velocity > row5","wheel > row6","chorus > rm_in","rm > amp_in","amp > chorus_in","voices > out_in"]'
-[[ $(host open $heavy ctl "{\"cmd\":\"cables\",\"plug\":$dense}" $all8 run 1 | tee target/check/graft26_dense.txt | grep -c 'peak 0.[0-9]*[1-9]') -ge 1 ]] && grep '^run' target/check/graft26_dense.txt || { echo "FAIL a dense patch is silent"; exit 1; }
+[[ $(host open $heavy ctl "{\"cmd\":\"cables\",\"plug\":$dense}" $all8 run 1 | tee target/check/frankensynth26_dense.txt | grep -c 'peak 0.[0-9]*[1-9]') -ge 1 ]] && grep '^run' target/check/frankensynth26_dense.txt || { echo "FAIL a dense patch is silent"; exit 1; }
 host open $heavy $all8 run 1
 # plugged and unplugged under a chord
-host open midi 90 30 64 midi 90 37 64 run .2 ctl '{"cmd":"cables","plug":["osc1 > cut_lfo"]}' run .2 ctl '{"cmd":"cables","unplug":["cut_lfo"]}' run .2 > target/check/graft26_plug.txt
-[[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/graft26_plug.txt) == 3 ]] && echo "ok   cables under a chord" || { echo "FAIL a cable silences the chord"; exit 1; }
+host open midi 90 30 64 midi 90 37 64 run .2 ctl '{"cmd":"cables","plug":["osc1 > cut_lfo"]}' run .2 ctl '{"cmd":"cables","unplug":["cut_lfo"]}' run .2 > target/check/frankensynth26_plug.txt
+[[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/frankensynth26_plug.txt) == 3 ]] && echo "ok   cables under a chord" || { echo "FAIL a cable silences the chord"; exit 1; }
 }
 string74() {
 use String-74 St74
@@ -757,7 +757,7 @@ expect 'Crescendo = 0.5*' open midi BF 06 00 run .1 midi BF 06 40 run .1 click 7
 effects() {
 use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Mono-78:Mo78 Mono-78:aufx:Mi78@1 Table-82:Ta82 Twin-77:Tw77 Digi-83:Dg83 Hybrid-87:Hy87 Bass-81:Ba81 Drum-80:Dr80 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Mono-78:Mo78 Mono-78:aufx:Mi78@1 Table-82:Ta82 Twin-77:Tw77 Digi-83:Dg83 Hybrid-87:Hy87 Bass-81:Ba81 Drum-80:Dr80 Frankensynth-26:Fr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
   use ${x%%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX (EQ|Compressor|Drive|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$|^  FX Echo Note +0\.\.14 now 0$') -eq 8 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Drive=1' set 'FX Drive Drive=0.8' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' \
@@ -776,7 +776,7 @@ use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1236 155
 use Drum-80 Dr80; expect 'FX Reverb = 1.0000' open click 635 31 click 1106 211 get 'FX Reverb'
 use Hybrid-87 Hy87; expect 'FX Reverb = 1.0000' open click 1288 45 click 1239 206 get 'FX Reverb'
 use Bass-81 Ba81; expect 'FX Reverb = 1.0000' open click 971 92 click 1098 271 get 'FX Reverb'
-use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 962 26 click 1316 200 get 'FX Reverb'
+use Frankensynth-26 Fr26; expect 'FX Reverb = 1.0000' open click 962 26 click 1316 200 get 'FX Reverb'
 use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1213 157 get 'FX Reverb'
 use Talk-77 aumf:Tk77; expect 'FX Reverb = 1.0000' open click 406 215 click 1208 411 get 'FX Reverb'
 use Poly-78 Po78
@@ -977,7 +977,7 @@ expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700
 host open $voice $chord run 2.55 shot target/check/talk77.png
 }
 units() { scripts/tests.py; }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 desk71 twin77 digi83 hybrid87 bass81 drum80 table82 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 formats app units)
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 desk71 twin77 digi83 hybrid87 bass81 drum80 table82 frankensynth26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 formats app units)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

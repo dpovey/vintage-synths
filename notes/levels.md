@@ -17,7 +17,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Digi-83 | 32 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −3.8 | 3 |
 | Drum-80 | 19 | — | −20.6 (−23.1 to −19.4) | −1.6 | 0 |
 | Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
-| Graft-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
+| Frankensynth-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
 | Grid-71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −4.0 | 0 |
 | Hybrid-87 | 27 | — | −17.5 (−17.7 to −17.3) | −2.1 | 0 |
 | Mono-70 | 15 | −13.3 (−17.9 to −10.7) | −15.5 (−21.6 to −15.3) | −1.6 | 8 |
@@ -50,7 +50,7 @@ Ten patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass
 - **Bitten Fence** and **Homework Excuse** on Mono-78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
   runs into the drive pedal, both after the volume, so the volume is part of their tone.
 - **Alpine Whistle** on Mono-78 is at −13.9, just over the limit since its triangle was corrected; it was left.
-- **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-83; Corner Shop and Slow Tide on Drum-80; Blotting Paper on Graft-26; Cellar Kick and Rotor Wash on
+- **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-83; Corner Shop and Slow Tide on Drum-80; Blotting Paper on Frankensynth-26; Cellar Kick and Rotor Wash on
   Mono-78; Random Robot and Rubber Bass on Mono-82; Growl Bass and Loose Rattle on Poly-78; Synth, Trumpet and Voice on Quad-78; Hammered Pipe
   on Table-82. Most are short or sparse sounds, which this measure reads low.
 
@@ -75,10 +75,10 @@ patches too quiet to play normally.
 | Duo-78 | Vortex Melody Bright | default → 0.45 | −5.4 | −15.4 |
 | Duo-78 | Vortex Melody | default → 0.51 | −7.8 | −15.6 |
 | Duo-78 | After Midnight Lead | 0.9 → 0.76 | −12.6 | −15.5 |
-| Graft-26 | Blotting Paper | 0.95 → 1 | −24.8 | −23.9 |
-| Graft-26 | Cold Chapel | 0.37 → 0.35 | −16.8 | −17.8 |
-| Graft-26 | Cold Harbour | 0.7 → 0.61 | −13.1 | −15.5 |
-| Graft-26 | Gravel Bass | 0.41 → 0.47 | −22.0 | −19.7 |
+| Frankensynth-26 | Blotting Paper | 0.95 → 1 | −24.8 | −23.9 |
+| Frankensynth-26 | Cold Chapel | 0.37 → 0.35 | −16.8 | −17.8 |
+| Frankensynth-26 | Cold Harbour | 0.7 → 0.61 | −13.1 | −15.5 |
+| Frankensynth-26 | Gravel Bass | 0.41 → 0.47 | −22.0 | −19.7 |
 | Mono-70 | Brass Swell | 0.62 → 0.54 | −13.0 | −15.4 |
 | Mono-70 | Filter Whistle | 0.8 → 0.63 | −11.3 | −15.5 |
 | Mono-70 | Round Bass | 0.62 → 0.56 | −13.7 | −15.4 |

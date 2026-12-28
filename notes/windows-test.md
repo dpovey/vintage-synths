@@ -66,7 +66,7 @@ Write down:
 | Table-82 | | | | |
 | Grid-71 | | | | |
 | Desk-71 | | | | |
-| Graft-26 | | | | |
+| Frankensynth-26 | | | | |
 | String-74 | | | | |
 
 3. On the first page choose About. Does it say the version you installed? Close it.

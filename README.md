@@ -27,7 +27,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/table82.png" width="200" alt="Table-82">](plugins/table82/README.md) | [Table-82](plugins/table82/README.md) | PPG Wave 2.2 | eight voices; sweeps through 31 wavetables of our own |
 | [<img src="demo/small/digi83.png" width="200" alt="Digi-83">](plugins/digi83/README.md) | [Digi-83](plugins/digi83/README.md) | Yamaha DX7 | sixteen voices of FM; loads the original's patch files |
 | [<img src="demo/small/hybrid87.png" width="200" alt="Hybrid-87">](plugins/hybrid87/README.md) | [Hybrid-87](plugins/hybrid87/README.md) | Roland D-50 | sixteen voices, or eight of two layers: short sampled attacks joined to digital waves; loads the original's patch files |
-| [<img src="demo/small/graft26.png" width="200" alt="Graft-26">](plugins/graft26/README.md) | [Graft-26](plugins/graft26/README.md) | no original: parts of the other synths | eight voices; you choose which synth's oscillators, filter, envelopes and other parts it is made of, and patch cables between them |
+| [<img src="demo/small/frankensynth26.png" width="200" alt="Frankensynth-26">](plugins/frankensynth26/README.md) | [Frankensynth-26](plugins/frankensynth26/README.md) | no original: parts of the other synths | eight voices; you choose which synth's oscillators, filter, envelopes and other parts it is made of, and patch cables between them |
 
 | | Effect | Based on | What it is |
 |---|---|---|---|
@@ -41,7 +41,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 
 Most ranges come from the originals' manuals and circuits. Parts of Mono-70, Mono-78, Mono-82, Duo-78, Bass-81, Poly-82, Quad-78, String-74, Chorus-82 and Ensemble-74 have been
 [checked against recordings of the originals](notes/recordings.md); the rest have not been compared with one, and no synth has been patch by patch. The end of each manual says what was measured and
-what was left out. Graft-26 has no original to compare with.
+what was left out. Frankensynth-26 has no original to compare with.
 
 The makers' product names belong to their owners and are used here only to say what each synth or effect is based on. Songs, artists and
 Doctor Who are named to say which sound a patch is after; none of them endorses it.
@@ -99,7 +99,7 @@ Click a panel's display for its patches. [Using the synths](docs/using.md) cover
 In no order yet:
 
 - for Drum-80: 32 steps, songs made of patterns, writing by tapping along
-- parts from later synths in Graft-26
+- parts from later synths in Frankensynth-26
 - publishing [installers for Mac and Windows](notes/releasing.md)
 
 ## Work on it

@@ -1,7 +1,7 @@
-# Graft-26: a synth built from the others' parts
+# Frankensynth-26: a synth built from the others' parts
 
 For whoever adds a part, a slot or cables. [Interactive diagram](modular-flow.html) of the signal's path (download it and
-open it in a browser). How to play it is in [its manual](../plugins/graft26/README.md).
+open it in a browser). How to play it is in [its manual](../plugins/frankensynth26/README.md).
 
 ## Decision
 
@@ -33,7 +33,7 @@ the slots don't have. [Cables](#cables) replace the connections between the slot
 - **No duplicates:** where two synths share a block and its settings, the part is listed once and its plate names one of them. Quad-78's
   envelope is left out too: it differs from Poly-82's by less than 2 %. Octa-80's four-pole is Poly-78's filter with its resonance stopped short of
   ringing. Its oscillators have Duo-78's two waves, and its envelopes are ADSRs like Mono-82's with other times, so they aren't listed.
-- **Not every new block fits.** Grid-71's trapezoid and springs stay out: [why](matrix.md#in-graft-26).
+- **Not every new block fits.** Grid-71's trapezoid and springs stay out: [why](matrix.md#in-frankensynth-26).
 - **Quad-78's pulse** has four widths on its own panel; here the width is continuous.
 - **Unison, glide and the effects** are the shared ones.
 
@@ -71,7 +71,7 @@ cutoff and resonance more (`pair_freq`, `pair_res`), and the high-pass slot stay
 
 ## String-74's divider as an oscillator
 
-Its voices must share a phase, so the phase isn't the part's. `Graft` runs one `Divider` for each of the two oscillator slots, and each voice's part is
+Its voices must share a phase, so the phase isn't the part's. `Frankensynth` runs one `Divider` for each of the two oscillator slots, and each voice's part is
 told where that stands for its key (`Note::clock`). What all voices share tunes the clock itself: TUNE, the bender, pitch, fine and the LFO. What one
 voice does alone, a glide or a row of the matrix, the part adds to the phase, and octaves then keep their distance but no longer line
 up until the next key. Two String-74 oscillators at one pitch add up; FINE spreads them. Three things differ from the original:
@@ -101,7 +101,7 @@ Every voice has all the parts from the start, so a change allocates nothing.
   test in each of the four plug-ins holds a rendering from before the move.
 - `synth-parts` has a trait for each kind of part, and in `lists.rs` one line for each part: its id, the synth it came
   from, what it can do, and how to make it. This is the only crate that knows both.
-- `plugins/graft26` has the voice, the matrix, the parameters and the panel.
+- `plugins/frankensynth26` has the voice, the matrix, the parameters and the panel.
 - `synth-panel` draws a section only for some settings of a parameter (`Section::when`), and has the look `RACK`, in which each
   module has the face of the synth its part came from.
 
@@ -109,7 +109,7 @@ Every voice has all the parts from the start, so a change allocates nothing.
 
 1. Put the block in `synth-dsp`, with its own tests.
 2. In `synth-parts`, implement the trait for it and add its line at the end of the list.
-3. In `plugins/graft26`, add its face: which controls it has.
+3. In `plugins/frankensynth26`, add its face: which controls it has.
 
 The tests then play it with every filter, check its level and swap it while it sounds.
 

@@ -10,8 +10,8 @@ fn board(cables: &[(J, J)]) -> Plugged {
         p.with(*from as usize, *to as usize)
     })
 }
-fn wired(cables: &[(J, J)]) -> Graft {
-    let mut s = Graft::new(SR);
+fn wired(cables: &[(J, J)]) -> Frankensynth {
+    let mut s = Frankensynth::new(SR);
     s.cables(&board(cables));
     s
 }
@@ -96,7 +96,7 @@ fn every_output_reaches_every_input_and_none_runs_away() {
     side_by_side(ins().collect(), |i| {
         let mut heard = 0;
         for o in outs() {
-            let mut s = Graft::new(SR);
+            let mut s = Frankensynth::new(SR);
             s.cables(&Plugged::default().with(o, i));
             s.wheel(0.6);
             s.express(Expression::Pressure, 0.5);
@@ -214,7 +214,7 @@ fn loops_stay_finite_and_within_reach() {
     let wirings: Vec<(usize, Plugged)> = wirings.into_iter().enumerate().collect();
     side_by_side(wirings, |(n, wiring)| {
         for (what, p) in every_part(p) {
-            let mut s = Graft::new(SR);
+            let mut s = Frankensynth::new(SR);
             s.cables(&wiring);
             for n in 0..8 { s.note_on(24 + 11 * n, 1.0, &p) }
             s.wheel(1.0);
@@ -250,7 +250,7 @@ fn a_plug_goes_in_and_out_without_a_click() {
         (J::osc1, J::out_in), (J::osc2, J::amp_in), (J::held, J::fm1), (J::env1, J::vca_cv), (J::filter, J::vca_add), (J::chorus, J::rm_in),
     ];
     for c in cables {
-        let mut s = Graft::new(SR);
+        let mut s = Frankensynth::new(SR);
         for n in [45, 52] { s.note_on(n, 1.0, &p) }
         render(&mut s, &p, 0.5);
         let mut still = jerk(&render(&mut s, &p, 0.2)[0]);
@@ -339,7 +339,7 @@ fn envelope_one_belongs_to_the_key_or_the_cable_but_never_to_neither() {
     let p = Patch { lfo_hz: 40.0, ..soft() };
     let cable = board(&[(J::lfo, J::gate1)]);
     // in and out again, within the time a fade takes
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     s.note_on(45, 1.0, &p);
     render(&mut s, &p, 0.3);
     for c in [cable, Plugged::default()] {
@@ -347,7 +347,7 @@ fn envelope_one_belongs_to_the_key_or_the_cable_but_never_to_neither() {
         render(&mut s, &p, 0.002);
     }
     render(&mut s, &p, 0.5);
-    let level = |s: &Graft| s.voices.iter().map(|v| v.outs.get(J::env1 as usize)).fold(0.0, f32::max);
+    let level = |s: &Frankensynth| s.voices.iter().map(|v| v.outs.get(J::env1 as usize)).fold(0.0, f32::max);
     // the jack is read only while there are cables
     s.cables(&board(&[(J::env1, J::row1)]));
     render(&mut s, &p, 0.05);
@@ -374,7 +374,7 @@ fn unplugging_everything_brings_the_first_sound_back() {
     render(&mut s, &p, 1.0);
     assert!(!s.wires.any());
     let x = rms(&render(&mut s, &p, 0.5)[0]);
-    let mut t = Graft::new(SR);
+    let mut t = Frankensynth::new(SR);
     t.note_on(45, 1.0, &p);
     render(&mut t, &p, 1.5);
     let y = rms(&render(&mut t, &p, 0.5)[0]);
@@ -384,7 +384,7 @@ fn unplugging_everything_brings_the_first_sound_back() {
 #[test]
 fn nothing_allocates_while_cables_and_parts_change() {
     let all = every_part(busy());
-    let mut s = Graft::new(SR);
+    let mut s = Frankensynth::new(SR);
     let (mut l, mut r) = ([0.0; 32], [0.0; 32]);
     let boards: Vec<Plugged> = outs().flat_map(|o| ins().map(move |i| Plugged::default().with(o, i).with((o + 5) % 23, 23 + (i + 7) % 34))).collect();
     let before = ALLOCATED.get();
