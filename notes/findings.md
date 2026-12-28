@@ -606,6 +606,7 @@ Sources:
 - **F-235** (2026-12-29, unverified) Grid-71's 20 patches were set by measuring them and looking at their spectrograms, all to -18 LUFS. Nobody has judged them by ear, and none was compared with a record. Evidence: `patches/grid71/`.
 - **F-236** (2026-12-29, measured) The other synths and effects are unchanged by Grid-71's shared parts and by its two parts in Graft-26: 302 patches and starting sounds render the same samples as with the bundles of e5a233a (Table-82's
   as installed from main). In Graft-26 its oscillator and filter are in tune, at the others' level, and change without a click. Evidence: `scripts/same_sound.py`, `plugins/graft26/src/voice/tests.rs`.
+- **F-237** (2026-12-29, measured) Grid-71 passes `auval -v aumu Gd71 Dpvy`. It has not been opened in Logic or MainStage, nor played from a keyboard. Evidence: `auval`.
 
 ### String-74 (based on the ARP Solina String Ensemble)
 
