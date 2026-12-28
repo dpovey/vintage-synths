@@ -21,6 +21,7 @@
 //     shot FILE.png      photograph the editor, without the window's title bar
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
 //     pull X Y DX DY     a drag in any direction; `hold X Y DX DY` leaves the button down and `drop` lets it go
+//     type TEXT          type it on the computer's keyboard, into what was clicked last
 //     ctl JSON           send a line to the synth's own control socket, as scripts/synth does; prints the answer
 //     ctlbad JSON        the same for a request that must be refused
 //     state              save the state, change every parameter in a new instance, restore it there, compare; then damaged copies
@@ -193,6 +194,14 @@ static void hold(double x, double y, double dx, double dy) {
   for (int i = 1; i <= 10 && (dx || dy); i++) { [held mouseDragged:event(NSEventTypeLeftMouseDragged, x + dx * i / 10, y + dy * i / 10)]; pump(.03); }
 }
 static void drop(void) { [held mouseUp:event(NSEventTypeLeftMouseUp, heldX, heldY)]; held = nil; settle(); }
+static void type(NSString *text) {
+  NSView *t = [win.contentView hitTest:NSMakePoint(10, 10)];
+  for (NSUInteger i = 0; i < text.length; i++) { NSString *c = [text substringWithRange:NSMakeRange(i, 1)];
+    for (int up = 0; up < 2; up++) { NSEvent *e = [NSEvent keyEventWithType:up ? NSEventTypeKeyUp : NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
+        windowNumber:win.windowNumber context:nil characters:c charactersIgnoringModifiers:c isARepeat:NO keyCode:0];
+      if (up) [t keyUp:e]; else [t keyDown:e]; pump(.03); } }
+  settle();
+}
 static void rclick(double x, double y) {
   NSView *t = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
   [t mouseMoved:event(NSEventTypeMouseMoved, x, y)]; pump(.06);
@@ -277,6 +286,7 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"open"]) open_editor();
     else if ([a isEqual:@"shot"]) shot(@(ARG));
     else if ([a isEqual:@"rclick"]) { double x = atof(ARG), y = atof(ARG); rclick(x, y); }
+    else if ([a isEqual:@"type"]) type(@(ARG));
     else if ([a isEqual:@"click"]) { double x = atof(ARG), y = atof(ARG); hold(x, y, 0, 0); drop(); }
     else if ([a isEqual:@"drag"]) { double x = atof(ARG), y = atof(ARG), dy = atof(ARG); hold(x, y, 0, dy); drop(); }
     else if ([a isEqual:@"pull"] || [a isEqual:@"hold"]) {

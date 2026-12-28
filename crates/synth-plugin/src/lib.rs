@@ -20,7 +20,9 @@ use synth_dsp::arp::Transport;
 pub use synth_surface::READINGS;
 pub use synth_surface::cables::{Board, Jack, Plugged};
 pub use synth_surface::score::{NOTES, Note, Score};
-use synth_surface::{LAUNCHKEY_61, Shared, Surface};
+pub use synth_surface::screen::{CELLS, Screen};
+pub use synth_surface::tape::{self, Tape};
+use synth_surface::{LAUNCHKEY_61, Recording, Shared, Surface};
 
 /// Makes sound from notes and a patch (everything the panel sets, in plain units).
 pub trait Engine: Send {
@@ -55,6 +57,10 @@ pub trait Engine: Send {
     fn pins(&mut self, _: &Board) {}
     /// What its own sequencer has recorded: to be read when its `version` has changed, and written to while it records.
     fn score(&mut self, _: &Score) {}
+    /// The same for an instrument with a `TAPE`, which it may keep: both read and write it as they go.
+    fn tape(&mut self, _: &Arc<Tape>) {}
+    /// Puts what the panel's displays need on the screen, for a look that has them.
+    fn show(&mut self, _: &Screen) {}
     /// Whether the panel's own light is on (`Section::light`).
     fn light(&self) -> bool { false }
     /// What the panel shows besides the parameters, for a look that does. It is drawn again whenever one of them changes.
@@ -139,6 +145,8 @@ pub trait Instrument: 'static {
     const JACKS: &'static [Jack] = &[];
     /// They are the rows (the outputs) and columns of a pin matrix, where any output goes to any input, and several to one.
     const MATRIX: bool = false;
+    /// Its sequencer has a memory of events, `Tape`, and not a `Score`.
+    const TAPE: bool = false;
     /// What is plugged in at first, as a project's text has it: for a synth that is silent without.
     const PLUGGED: &'static str = "";
     /// For one that also takes sound in.
@@ -165,8 +173,8 @@ macro_rules! params {
     };
 }
 
-/// Numbers a synth's jacks: `enum J` with one name per jack, and `JACKS` in the same order. Each is `out` or `input`, its name in files,
-/// and its name for people. New ones go at the end.
+/// Numbers a synth's jacks: `enum J` with one name per jack, and `JACKS` in the same order. Each is `out` or `input` (`out2` or `input2` on a second
+/// matrix), its name in files, and its name for people. New ones go at the end.
 #[macro_export]
 macro_rules! jacks {
     ($($way:ident $name:ident $text:literal),* $(,)?) => {
@@ -211,8 +219,6 @@ macro_rules! export {
         nih_export_clap!(Synth<$instrument> $(, Synth<$more>)*);
         #[cfg(feature = "plugin")]
         clap_wrapper::export_auv2!();
-        #[cfg(feature = "plugin")]
-        clap_wrapper::export_vst3!();
     };
 }
 
@@ -263,17 +269,18 @@ fn board<I: Instrument>() -> Arc<Board> {
 }
 
 /// What the sequencer has recorded, saved as text. Damaged text is no sequence.
-struct Sequence(Arc<Score>);
+struct Sequence(Arc<Shared>);
 
 impl PersistentField<'_, String> for Sequence {
     fn set(&self, text: String) {
-        self.0.load(&Score::parse(&text).unwrap_or_else(|_| Score::parse("").unwrap()));
+        let read = |t: &str| Recording::parse(t, self.0.tape.is_some());
+        if let Ok(r) = read(&text).or_else(|_| read("")) { self.0.play_back(&r) }
     }
     fn map<F, R>(&self, f: F) -> R
     where
         F: Fn(&String) -> R,
     {
-        f(&self.0.text())
+        f(&self.0.recorded())
     }
 }
 
@@ -343,7 +350,7 @@ pub struct Synth<I: Instrument> {
 }
 
 /// "Init", which is every parameter at its default, then the library.
-fn presets(json: &str, board: &Board, first: &str) -> Vec<Preset> {
+fn presets(json: &str, board: &Board, first: &str, tape: bool) -> Vec<Preset> {
     let library: serde_json::Value = serde_json::from_str(json).expect("the patch library is JSON");
     let text = |v: &serde_json::Value| v.as_str().expect("a patch has a name").to_string();
     let mut all = vec![Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new(), cables: board.read(first), sequence: None, partial: false }];
@@ -355,7 +362,7 @@ fn presets(json: &str, board: &Board, first: &str) -> Vec<Preset> {
             .map(|(k, v)| (k.clone(), v.as_f64().expect("patch values are numbers") as f32)).collect(),
         cables: p["patch"]["cables"].as_array().into_iter().flatten()
             .map(|c| board.parse(&text(c)).unwrap_or_else(|e| panic!("{}: {e}", p["patch"]["name"]))).collect(),
-        sequence: p["patch"]["sequence"].as_str().map(|t| Score::parse(t).unwrap_or_else(|e| panic!("{}: {e}", p["patch"]["name"]))),
+        sequence: p["patch"]["sequence"].as_str().map(|t| Recording::parse(t, tape).unwrap_or_else(|e| panic!("{}: {e}", p["patch"]["name"]))),
         partial: false,
     }));
     all
@@ -367,14 +374,16 @@ unsafe impl<I: Instrument> Send for Synth<I> {}
 impl<I: Instrument> Default for Synth<I> {
     fn default() -> Self {
         let size = I::panel().size;
-        let shared: Arc<Shared> = Default::default();
+        let mut shared = Shared::default();
+        if I::TAPE { shared.tape = Some(Arc::default()) }
+        let shared = Arc::new(shared);
         let params = Arc::new(Saved {
             size: EguiState::from_size(size.0, size.1),
             bindings: Default::default(),
             preset: Default::default(),
             cartridge: Default::default(),
             cables: Cables(board::<I>()),
-            sequence: Sequence(shared.score.clone()),
+            sequence: Sequence(shared.clone()),
             inner: I::Params::default(),
             fx: Default::default(),
         });
@@ -382,7 +391,7 @@ impl<I: Instrument> Default for Synth<I> {
         assert!(map.len() < synth_surface::MAX_PARAMS);
         assert!(map.iter().map(|m| m.0.as_str()).take(map.len() - effects::COUNT).eq(I::IDS.iter().copied()), "IDS and Params differ in order");
         let (ids, ptrs) = map.into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, _>();
-        let mut library = Library::new(presets(I::PATCHES, &params.cables.0, I::PLUGGED), I::FILES, params.cartridge.clone());
+        let mut library = Library::new(presets(I::PATCHES, &params.cables.0, I::PLUGGED, I::TAPE), I::FILES, params.cartridge.clone());
         library.kept = I::KEPT;
         Self {
             params, ids: Arc::new(ids), ptrs, shared, surface: Default::default(), engine: I::Engine::new(48000.0),
@@ -644,6 +653,7 @@ impl<I: Instrument> Plugin for Synth<I> {
             self.engine.cables(&self.params.cables.0.now());
         }
         self.engine.score(&self.shared.score);
+        if let Some(t) = &self.shared.tape { self.engine.tape(t) }
 
         if !self.params.size.is_open() {
             // closed with the mouse still down: nothing else would let these go
@@ -728,6 +738,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         self.shared.set_sounding(self.engine.sounding());
         self.shared.light.store(self.engine.light(), Relaxed);
         self.shared.show_readings(self.engine.readings());
+        self.engine.show(&self.shared.screen);
         let [reduction, echo_s] = self.chain.shows();
         self.shared.show_effects(reduction, echo_s);
         self.shared.step.store(self.engine.step().map_or(0xff, |s| s as u8), Relaxed);

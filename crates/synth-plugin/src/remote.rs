@@ -5,11 +5,12 @@
 //!   {"cmd":"set","values":{"cutoff":0.4}}           {"cmd":"patches"}
 //!   {"cmd":"patch","name":"Warm Pad"}               or with "values" (and "cables", "sequence"): sets those, everything else to its default
 //!   {"cmd":"load","file":"f0430900..."}             a patch file of the original's, in hexadecimal digits
-//!   {"cmd":"cables"}                                the jacks and what is plugged in, "output > input"
+//!   {"cmd":"cables"}                                the jacks and what is plugged in, "output > input"; both ends are on one "board"
 //!   {"cmd":"cables","plug":["mg_tri > total"],"unplug":["freq"]}
 //!   {"cmd":"cables","plug":["osc1 > ring_a red"],"unplug":["osc1 > filter"]}   a pin matrix has several pins to an input
 //!   {"cmd":"sequence"}                              what the synth's own sequencer has recorded
 //!   {"cmd":"sequence","notes":"250: 60 0 100, 62 125 225"}
+//!   {"cmd":"sequence","notes":"1 0 5 24 36, 4 24 25"}     a sequencer of events: LAYER START STOP and two voltages of 64 steps, none for layer 4
 //!   {"cmd":"notes","on":[[60,0.8]],"off":[64]}      {"cmd":"panic"}
 //!   {"cmd":"notes","press":[[60,0.5]]}              how hard a held key is pressed
 //!
@@ -25,7 +26,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::{Acquire, Relaxed, Rele
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 use synth_panel::{CARTRIDGE, Library, Preset, unhex};
-use synth_surface::{Shared, cables::{Board, Cable}, score::{Note, Score}};
+use synth_surface::{Shared, Recording, cables::{Board, Cable}};
 
 /// What a key does; levels are 0 to 1.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -160,10 +161,10 @@ fn list_of(v: &Value, what: &str) -> Result<Vec<String>, String> {
 }
 
 /// A sequence as a request gives it; none if it doesn't.
-fn score_of(v: &Value) -> Result<Option<(f32, Vec<Note>)>, String> {
+fn sequence_of(v: &Value, tape: bool) -> Result<Option<Recording>, String> {
     match v {
         Value::Null => Ok(None),
-        Value::String(t) => Score::parse(t).map(Some),
+        Value::String(t) => Recording::parse(t, tape).map(Some),
         _ => Err("a sequence must be a text".into()),
     }
 }
@@ -207,7 +208,7 @@ impl Target {
     }
 
     fn play(&self, p: &Preset) -> Result<(), String> {
-        if let Some(notes) = &p.sequence { self.shared.score.load(notes) }
+        if let Some(notes) = &p.sequence { self.shared.play_back(notes) }
         self.sound(&p.name, &self.read(&p.values.iter().map(|(k, v)| (k.clone(), json!(v))).collect(), false)?, (!p.partial).then_some(&p.cables));
         Ok(())
     }
@@ -267,8 +268,8 @@ impl Target {
                 }
                 let set = self.read(values()?, false)?;
                 let cables = self.cable_list(&q["cables"])?;
-                let notes = score_of(&q["sequence"])?;
-                if let Some(notes) = &notes { self.shared.score.load(notes) }
+                let notes = sequence_of(&q["sequence"], self.shared.tape.is_some())?;
+                if let Some(notes) = &notes { self.shared.play_back(notes) }
                 self.sound(name, &set, Some(&cables));
                 Ok(Map::new())
             }
@@ -303,16 +304,16 @@ impl Target {
                 plug.iter().for_each(|c| self.cables.plug(*c));
                 if !(plug.is_empty() && unplug.is_empty()) { self.changed() }
                 object(json!({
-                    "jacks": self.cables.jacks().iter().map(|j| json!({"id": j.id, "name": j.name, "out": j.out})).collect::<Vec<_>>(),
+                    "jacks": self.cables.jacks().iter().map(|j| json!({"id": j.id, "name": j.name, "out": j.out, "board": j.board})).collect::<Vec<_>>(),
                     "cables": self.cables.cables().into_iter().map(|c| self.cables.write(c)).collect::<Vec<_>>(),
                 }))
             }
             "sequence" => {
-                if let Some(notes) = score_of(&q["notes"])? {
-                    self.shared.score.load(&notes);
+                if let Some(notes) = sequence_of(&q["notes"], self.shared.tape.is_some())? {
+                    self.shared.play_back(&notes);
                     self.changed();
                 }
-                object(json!({"notes": self.shared.score.text()}))
+                object(json!({"notes": self.shared.recorded()}))
             }
             "notes" => {
                 let key = |v: &Value| v.as_u64().filter(|n| *n < 128).map(|n| n as u8).ok_or(format!("{v} is not a note (0 to 127)"));

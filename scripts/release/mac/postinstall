@@ -1,4 +1,0 @@
-#!/bin/sh
-# Runs at the end of an installation: macOS then looks for Audio Units again, so that Logic finds the new ones without a restart.
-killall -9 AudioComponentRegistrar 2>/dev/null
-exit 0

@@ -8,7 +8,7 @@ use std::os::fd::FromRawFd;
 use std::sync::Weak;
 use std::time::Instant;
 
-const JACKS: &[Jack] = &[Jack { id: "a", name: "A", out: true }, Jack { id: "b", name: "B", out: true }, Jack { id: "x", name: "X", out: false }, Jack { id: "y", name: "Y", out: false }];
+const JACKS: &[Jack] = &[Jack { id: "a", name: "A", out: true, board: 0 }, Jack { id: "b", name: "B", out: true, board: 0 }, Jack { id: "x", name: "X", out: false, board: 0 }, Jack { id: "y", name: "Y", out: false, board: 0 }];
 
 struct Rig {
     dir: PathBuf,
@@ -138,7 +138,7 @@ fn cables_are_listed_plugged_and_taken_out_and_a_mistake_changes_nothing() {
     };
     let now = |a: &(bool, Value)| a.1["cables"].clone();
     let a = ask(json!({"cmd": "cables"}));
-    assert_eq!((now(&a), a.1["jacks"][2].clone()), (json!([]), json!({"id": "x", "name": "X", "out": false})));
+    assert_eq!((now(&a), a.1["jacks"][2].clone()), (json!([]), json!({"id": "x", "name": "X", "out": false, "board": 0})));
     assert_eq!(now(&ask(json!({"cmd": "cables", "plug": ["a > x", "b>y"]}))), json!(["a > x", "b > y"]));
     assert_eq!(now(&ask(json!({"cmd": "cables", "unplug": ["x"], "plug": ["a > y"]}))), json!(["a > y"]));
     ask(json!({"cmd": "cables", "unplug": ["b > y"]}));

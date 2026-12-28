@@ -14,14 +14,22 @@ pub struct Jack {
     pub name: &'static str,
     /// An output; otherwise an input.
     pub out: bool,
+    /// Which matrix it belongs to, on a synth with two. A pin joins two jacks of the same one.
+    pub board: u8,
 }
 
 impl Jack {
     pub const fn out(id: &'static str, name: &'static str) -> Self {
-        Self { id, name, out: true }
+        Self { id, name, out: true, board: 0 }
     }
     pub const fn input(id: &'static str, name: &'static str) -> Self {
-        Self { id, name, out: false }
+        Self { id, name, out: false, board: 0 }
+    }
+    pub const fn out2(id: &'static str, name: &'static str) -> Self {
+        Self { id, name, out: true, board: 1 }
+    }
+    pub const fn input2(id: &'static str, name: &'static str) -> Self {
+        Self { id, name, out: false, board: 1 }
     }
 }
 
@@ -74,10 +82,13 @@ impl Board {
     pub fn matrix(jacks: &'static [Jack]) -> Self {
         Self { jacks, holes: (0..jacks.len() * jacks.len()).map(|_| AtomicU8::new(EMPTY)).collect(), ..Self::new(&[]) }
     }
-    /// The output and the input of a hole, by its row and column.
+    /// The output and the input of a hole of the first matrix, by its row and column.
     pub fn hole(&self, row: usize, column: usize) -> Option<(usize, usize)> {
-        let nth = |out: bool, n: usize| self.jacks.iter().enumerate().filter(|j| j.1.out == out).nth(n).map(|j| j.0);
-        Some((nth(true, row)?, nth(false, column)?))
+        Some((self.side(0, true).nth(row)?, self.side(0, false).nth(column)?))
+    }
+    /// The outputs of a matrix, or its inputs: its rows or columns, in order.
+    pub fn side(&self, board: u8, out: bool) -> impl Iterator<Item = usize> {
+        self.jacks.iter().enumerate().filter(move |j| (j.1.board, j.1.out) == (board, out)).map(|j| j.0)
     }
     pub fn is_matrix(&self) -> bool {
         !self.holes.is_empty()
@@ -105,9 +116,11 @@ impl Board {
     pub fn find(&self, id: &str) -> Option<usize> {
         self.jacks.iter().position(|j| j.id == id)
     }
-    /// The cable between two jacks, in whichever order they are given: (output, input). None if both go the same way.
+    /// The cable between two jacks, in whichever order they are given: (output, input). None if both go the same way, or
+    /// belong to different matrices.
     pub fn pair(&self, a: usize, b: usize) -> Option<(usize, usize)> {
-        match (self.jacks.get(a)?.out, self.jacks.get(b)?.out) {
+        if self.jacks.get(a)?.board != self.jacks.get(b)?.board { return None }
+        match (self.jacks[a].out, self.jacks[b].out) {
             (true, false) => Some((a, b)),
             (false, true) => Some((b, a)),
             _ => None,
@@ -145,14 +158,18 @@ impl Board {
     pub fn set(&self, cables: &[Cable]) {
         // so whoever sees a new cable knows that it was loaded, even from half way through
         self.loads.fetch_add(1, Release);
+        if self.is_matrix() {
+            // once through the holes and once through the pins: two matrices of 60 by 60 have thousands of the one and hundreds of the other
+            let n = self.jacks.len();
+            let mut wanted = vec![false; self.holes.len()];
+            for c in cables { if c.0 < n && c.1 < n { wanted[c.0 * n + c.1] = true } }
+            for (h, _) in self.holes.iter().zip(wanted).filter(|h| !h.1) { h.store(EMPTY, Relaxed) }
+            cables.iter().for_each(|c| self.plug(*c));
+            self.version.fetch_add(1, Release);
+            self.loads.fetch_add(1, Release);
+            return;
+        }
         for i in 0..self.jacks.len() {
-            if self.is_matrix() {
-                for o in 0..self.jacks.len() {
-                    if !cables.iter().any(|c| (c.0, c.1) == (o, i)) { self.pull(o, i) }
-                }
-                cables.iter().filter(|c| c.1 == i).for_each(|c| self.plug(*c));
-                continue;
-            }
             match cables.iter().rev().find(|c| c.1 == i) {
                 Some(c) => self.plug(*c),
                 None => self.unplug(i),
@@ -172,7 +189,11 @@ impl Board {
         let (a, b) = cable.split_once('>').ok_or_else(|| format!("\"{}\" must be \"output > input\"", short(cable)))?;
         let jack = |id: &str| self.find(id.trim()).ok_or_else(|| format!("no jack \"{}\"", short(id.trim())));
         let (a, b) = (jack(a)?, jack(b)?);
-        self.pair(a, b).filter(|p| *p == (a, b)).map(|_| (a, b, pin)).ok_or_else(|| format!("a cable goes from an output to an input, not from {} to {}", self.jacks[a].id, self.jacks[b].id))
+        self.pair(a, b).filter(|p| *p == (a, b)).map(|_| (a, b, pin)).ok_or_else(|| {
+            let (a, b) = (self.jacks[a], self.jacks[b]);
+            if a.out && !b.out { return format!("{} and {} are on different matrices", a.id, b.id) }
+            format!("a cable goes from an output to an input, not from {} to {}", a.id, b.id)
+        })
     }
     /// Reads a list as `text` writes it. What is damaged is left out.
     pub fn read(&self, text: &str) -> Vec<Cable> {
@@ -197,7 +218,7 @@ mod tests {
     use super::*;
 
     const fn jack(id: &'static str, out: bool) -> Jack {
-        Jack { id, name: id, out }
+        Jack { id, name: id, out, board: 0 }
     }
     const JACKS: &[Jack] = &[jack("a", true), jack("x", false), jack("b", true), jack("y", false)];
 
@@ -261,6 +282,20 @@ mod tests {
             b.set(&b.read(text));
             assert_eq!(b.text(), left, "from {text:?}");
         }
+    }
+
+    #[test]
+    fn a_pin_stays_within_its_matrix() {
+        static TWO: [Jack; 6] = [Jack::out("a", "A"), Jack::input("x", "X"), Jack::out2("b", "B"), Jack::input2("y", "Y"), Jack::out("c", "C"), Jack::input2("z", "Z")];
+        let b = Board::matrix(&TWO);
+        assert_eq!((b.hole(1, 0), b.hole(2, 0), b.hole(0, 1)), (Some((4, 1)), None, None), "the first is what `hole` means");
+        assert_eq!((b.side(1, true).collect::<Vec<_>>(), b.side(1, false).collect::<Vec<_>>()), (vec![2], vec![3, 5]));
+        b.set(&b.read("a > x, a > y, b > z red, b > x"));
+        assert_eq!(b.text(), "a > x, b > z red");
+        b.plug((0, 3, 0));
+        assert_eq!(b.text(), "a > x, b > z red");
+        assert_eq!(b.parse("a > y").unwrap_err(), "a and y are on different matrices");
+        assert_eq!(b.parse("x > a").unwrap_err(), "a cable goes from an output to an input, not from x to a");
     }
 
     #[test]

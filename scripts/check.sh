@@ -6,7 +6,7 @@ source scripts/kache.sh
 rm -rf target/check/jobs; mkdir -p target/check/jobs
 SECONDS=0
 step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
-P=(plugins/*(/:t))
+P=(plugins/*/bundle.env(:h:t))   # one without a bundle.env isn't ready to be shown: only its tests run
 # First everything is compiled: the tests, the plug-ins with the app, and a check for Windows, at the same time. cargo takes a turn from this
 # pipe for each job after its first, as from make, so the three never run more than six between them.
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 7<>$turns; print -nu 7 +++
@@ -17,7 +17,7 @@ compile_plugins() {
   for p in $P; do scripts/bundle.sh $p --built || return 1; done
   scripts/app.sh
 }
-compile_windows() { CLAP_WRAPPER_NO_CPP=1 cargo check --workspace --features ${(j:,:)${P/%//plugin}} --target x86_64-pc-windows-msvc; }
+compile_windows() { cargo check --workspace --features ${(j:,:)${P/%//plugin}} --target x86_64-pc-windows-msvc; }
 no_gpl() {
   for p in $P; do ! cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in $p"; exit 1; }; done
   ! cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in the app"; exit 1; }
@@ -34,7 +34,6 @@ together() {
   return $bad
 }
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-clang++ -std=c++17 -O1 -I vendor/clap-wrapper/external/clap/include -I vendor/clap-wrapper/external/vst3sdk scripts/formats.cpp -o target/formats
 together $first || exit 1
 unset MAKEFLAGS; exec 7>&-
 step "ok   compiles${${(M)first:#*windows}:+, for Windows too}; no GPL code; documents"
@@ -767,15 +766,9 @@ expect 'FX Echo Note = 0.0000' load plugins/octa80/before-halves.aupreset get 'F
 use Poly-78 Po78
 host open ctl '{"cmd":"patch","name":"rule the world pulse"}' click 878 27 shot target/check/effects.png
 }
-# every plug-in as CLAP and VST3 too: listed as what it is, and playing the same samples in both
-formats() {
-echo "-- CLAP and VST3"
-source scripts/bundles.sh
-for p in $P; do named $p; target/formats target/bundle/$NAME.component/Contents/MacOS/$NAME 2>/dev/null | grep -v '^id' || { echo "FAIL $p as CLAP or VST3"; exit 1; }; done
-}
 app() {
 echo "-- the app"
-for p in plugins/*(/:t); do grep -qE 'KIND=(effect|vocoder)' plugins/$p/bundle.env || grep -q "^    $p,$" app/src/synths.rs || { echo "FAIL $p is not in app/src/synths.rs"; exit 1; }; done
+for p in $P; do grep -qE 'KIND=(effect|vocoder)' plugins/$p/bundle.env || grep -q "^    $p,$" app/src/synths.rs || { echo "FAIL $p is not in app/src/synths.rs"; exit 1; }; done
 # with no sound device, every synth's panel in turn; then one is set and played from outside, and is as it was left the next time
 APP="target/Vintage Synths.app/Contents/MacOS/Vintage Synths"; D=target/check/app; rm -rf $D
 "$APP" --silent --data $D --tour --for 6 | grep -q '^peak' && echo "ok   every panel" || { echo "FAIL the tour"; exit 1; }
@@ -922,7 +915,7 @@ expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700
 host open $voice $chord run 2.55 shot target/check/talk77.png
 }
 units() { scripts/tests.py; }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 twin77 digi83 hybrid87 bass81 drum80 table82 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 formats app units)
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 twin77 digi83 hybrid87 bass81 drum80 table82 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app units)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

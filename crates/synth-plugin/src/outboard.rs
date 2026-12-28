@@ -90,8 +90,6 @@ macro_rules! export_effect {
         nih_export_clap!(Outboard<$effect>);
         #[cfg(feature = "plugin")]
         clap_wrapper::export_auv2!();
-        #[cfg(feature = "plugin")]
-        clap_wrapper::export_vst3!();
     };
 }
 

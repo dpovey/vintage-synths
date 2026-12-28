@@ -7,6 +7,8 @@
 
 pub mod cables;
 pub mod score;
+pub mod screen;
+pub mod tape;
 
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU16, AtomicU32, AtomicU64, Ordering::Relaxed};
@@ -76,6 +78,23 @@ pub struct Shared {
     ribbon: AtomicU32,
     /// What the engine's sequencer has recorded, for an engine with one.
     pub score: Arc<score::Score>,
+    /// The same, for one whose sequencer has a [`tape::Tape`] instead.
+    pub tape: Option<Arc<tape::Tape>>,
+    pub screen: screen::Screen,
+}
+
+/// What a sequencer has recorded, as a patch keeps it.
+#[derive(Clone, PartialEq, Debug)]
+pub enum Recording {
+    /// Where it ends, and its notes.
+    Score(f32, Vec<score::Note>),
+    Tape(Vec<tape::Event>),
+}
+impl Recording {
+    /// `tape`: for an engine with that. An empty text is an empty sequence.
+    pub fn parse(text: &str, tape: bool) -> Result<Self, String> {
+        if tape { tape::Tape::parse(text).map(Self::Tape) } else { score::Score::parse(text).map(|(end, notes)| Self::Score(end, notes)) }
+    }
 }
 
 pub const READINGS: usize = 4;
@@ -133,11 +152,25 @@ impl Default for Shared {
             rest: AtomicU32::new(f32::NAN.to_bits()),
             ribbon: AtomicU32::new(f32::NAN.to_bits()),
             score: Arc::default(),
+            tape: None,
+            screen: Default::default(),
         }
     }
 }
 
 impl Shared {
+    /// What the sequencer has recorded, as text.
+    pub fn recorded(&self) -> String {
+        self.tape.as_ref().map_or_else(|| self.score.text(), |t| t.text())
+    }
+    /// Puts this in place of it.
+    pub fn play_back(&self, r: &Recording) {
+        match (r, &self.tape) {
+            (Recording::Tape(events), Some(t)) => t.load(events),
+            (Recording::Score(end, notes), None) => self.score.load(&(*end, notes.clone())),
+            _ => {}
+        }
+    }
     pub fn set_sounding(&self, keys: u128) {
         self.sounding[0].store(keys as u64, Relaxed);
         self.sounding[1].store((keys >> 64) as u64, Relaxed);

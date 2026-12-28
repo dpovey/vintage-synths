@@ -66,8 +66,11 @@ impl Loose {
 
 /// A click on a hole of a matrix: the pin that is in comes out, or one of this colour goes in.
 pub(super) fn poke(b: &Board, row: usize, column: usize, colour: u8) {
-    let Some((o, i)) = b.hole(row, column) else { return };
-    if b.pin(o, i).is_some() { b.pull(o, i) } else { b.plug((o, i, colour)) }
+    if let Some((o, i)) = b.hole(row, column) { turn(b, o, i, colour) }
+}
+/// The same, by its output and input.
+pub(super) fn turn(b: &Board, output: usize, input: usize, colour: u8) {
+    if b.pin(output, input).is_some() { b.pull(output, input) } else { b.plug((output, input, colour)) }
 }
 
 /// The host hears of parameters only: setting one to what it is tells it that the project has changed.
@@ -102,7 +105,7 @@ mod tests {
     use synth_surface::cables::Jack;
 
     const fn jack(id: &'static str, out: bool) -> Jack {
-        Jack { id, name: id, out }
+        Jack { id, name: id, out, board: 0 }
     }
     static JACKS: [Jack; 4] = [jack("a", true), jack("b", true), jack("x", false), jack("y", false)];
 

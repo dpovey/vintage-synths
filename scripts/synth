@@ -17,6 +17,8 @@
   synth unplug "osc1 > filter"        one pin
   synth sequence ["250: 60 0 100"]    what the synth's own sequencer has recorded, or put notes in it: where it ends, then
                                       each key with its start and stop, in thousandths of the longest sequence
+  synth sequence ["1 0 5 24 36"]      on a sequencer of events: each one's layer, start and stop in clock pulses, and two
+                                      voltages in steps of 64; layer 4 has none
   synth panic                         let every note go
 
 With several running, add --to NAME or --to PID before the command. --json prints the raw answers of list, get and
@@ -208,7 +210,7 @@ def main():
         else:
             print("\n".join(now["cables"]) or "no cables")
             for j in now["jacks"] if a.cmd == "cables" else []:
-                print(f"  {'out' if j['out'] else 'in':4} {j['id']:10} {j['name']}")
+                print(f"  {'out' if j['out'] else 'in':4} {j['id']:12} {j['name']}{'  (second matrix)' if j.get('board') else ''}")
     elif a.cmd == "sequence":
         print(s.ask("sequence", **({"notes": a.args[0]} if a.args else {}))["notes"] or "nothing recorded")
     elif a.cmd == "panic":

@@ -15,6 +15,7 @@ mod keypad;
 mod library;
 mod menu;
 mod screen;
+pub mod studio;
 mod writer;
 
 use nih_plug::prelude::*;
@@ -28,6 +29,7 @@ pub use deck::Membrane;
 pub use grid::Grid;
 pub use keypad::{Field, Keypad, Legend, Page, Shows};
 pub use menu::{Book, Menu};
+pub use studio::{Module, Place, Studio};
 pub use writer::Writer;
 pub use draw::figure::Sketch;
 pub use library::{CARTRIDGE, Files, LONGEST, Library, Loaded, Preset, Sound, Values, unhex};
@@ -186,6 +188,8 @@ enum Look {
     Patchbay,
     /// A black case with a silver panel in its lid, a pin matrix in the middle, and a flat blue keyboard in its lower half.
     Suitcase,
+    /// A console of small modules in a wooden case, with pages for its two pin matrices and its sequencer.
+    Studio(&'static Studio),
     /// Saturated blue under a dark lid, with heavy white frames, small black knobs, a long green display and a keypad. A drawer below the keys
     /// has the waves and every number.
     Keyed(&'static Keypad),
@@ -385,6 +389,14 @@ pub const SUITCASE: Style = Style {
     top: Color32::from_rgb(0xd6, 0xd8, 0xd9), bottom: Color32::from_rgb(0xbe, 0xc0, 0xc2), ink: Color32::from_rgb(0x14, 0x14, 0x16), look: Look::Suitcase,
 };
 
+/// Pale grey with black print in a wooden case, for a panel of 1360 by 764. Every control has a place of its own, and its section's accent is the colour
+/// of its cap: `Knob`, `Rotary`, which says where it stands, a `Slide` that is an upright toggle, `Button`, `Pad`, `Choice`, `Stick` and `Fader`. Each
+/// section says which page it is on (`Section::page`) and which module it belongs to (`Section::module`); one with a size is that module's
+/// plate. The matrices, the oscilloscope, the meters and the sequencer's page are the look's own.
+pub const fn studio(s: &'static Studio) -> Style {
+    Style { top: Color32::from_rgb(0xd2, 0xd2, 0xcc), bottom: Color32::from_rgb(0xc2, 0xc2, 0xbc), ink: Color32::from_rgb(0x16, 0x16, 0x18), look: Look::Studio(s) }
+}
+
 impl Style {
     /// Its pitch wheel has no spring: it stays where the mouse leaves it.
     pub fn wheel_stays(&self) -> bool {
@@ -448,6 +460,9 @@ pub struct Section {
     when: Option<(usize, Vec<u8>)>,
     /// There only while the lid is open, or only while it is shut.
     lid: Option<bool>,
+    /// `studio` only: the page it is on, and its module.
+    page: Option<u8>,
+    module: Option<u8>,
 }
 /// A printed line through these points, with an arrow at its end or without.
 type Path = (Vec<Pos2>, bool);
@@ -456,7 +471,7 @@ type Figure = (Rect, fn(&Sketch));
 
 impl Section {
     pub fn new(title: &'static str, accent: Color32, controls: Vec<Control>) -> Self {
-        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new(), middles: Vec::new(), prints: Vec::new(), rules: Vec::new(), blocks: Vec::new(), figures: Vec::new(), jacks: Vec::new(), paths: Vec::new(), light: None, skin: Skin::Plain, when: None, lid: None }
+        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new(), middles: Vec::new(), prints: Vec::new(), rules: Vec::new(), blocks: Vec::new(), figures: Vec::new(), jacks: Vec::new(), paths: Vec::new(), light: None, skin: Skin::Plain, when: None, lid: None, page: None, module: None }
     }
     /// Puts the section at a fixed place in the design instead of in its row's flow. Without a title it has no outline.
     pub fn at(mut self, x: f32, y: f32, w: f32, h: f32) -> Self {
@@ -487,6 +502,16 @@ impl Section {
     /// It is there only while the lid is shut.
     pub fn beside_lid(mut self) -> Self {
         self.lid = Some(false);
+        self
+    }
+    /// `studio` only: it is there only on this page.
+    pub fn page(mut self, page: u8) -> Self {
+        self.page = Some(page);
+        self
+    }
+    /// And it belongs to this module.
+    pub fn module(mut self, module: u8) -> Self {
+        self.module = Some(module);
         self
     }
     /// Prints a small heading, centred here.
@@ -561,9 +586,10 @@ impl Panel {
         d.dedup();
         d
     }
-    /// The sections that are there when the deciders are at these steps and the lid is open or shut, row by row.
-    fn shown(&self, step: &dyn Fn(usize) -> u8, lid: Option<bool>) -> Vec<Vec<&Section>> {
-        let there = |s: &&Section| s.when.as_ref().is_none_or(|(i, steps)| steps.contains(&step(*i))) && (lid.is_none() || s.lid.is_none() || s.lid == lid);
+    /// The sections that are there when the deciders are at these steps, the lid is open or shut and this page is up, row by row.
+    fn shown(&self, step: &dyn Fn(usize) -> u8, view: Option<(bool, u8)>) -> Vec<Vec<&Section>> {
+        let seen = |s: &Section| view.is_none_or(|(lid, page)| s.lid.is_none_or(|l| l == lid) && s.page.is_none_or(|p| p == page));
+        let there = |s: &&Section| s.when.as_ref().is_none_or(|(i, steps)| steps.contains(&step(*i))) && seen(s);
         self.rows.iter().map(|r| r.iter().filter(there).collect()).collect()
     }
     pub fn jacks(&self) -> impl Iterator<Item = &Socket> {
@@ -678,6 +704,7 @@ impl Look {
             Look::Gridded(_) => draw::gridded::frame(w),
             Look::Patchbay => draw::patchbay::frame(w, h),
             Look::Suitcase => draw::suitcase::frame(w, h),
+            Look::Studio(_) => draw::studio::frame(w, h),
             Look::Keyed(_) => draw::keyed::frame(w),
             Look::Sparse(_) => draw::sparse::frame(w),
         }
@@ -738,6 +765,8 @@ enum Hit {
     Grid(grid::Part),
     /// A key beside the display of the `keyed` look.
     Keypad(keypad::Part),
+    /// Something of the `studio` look's own.
+    Studio(studio::Part),
     /// A button or the display of the `sparse` look.
     Menu(menu::Part),
     /// The button for the effects' board, and the board itself beside its controls.
@@ -777,6 +806,8 @@ struct Layout {
     jacks: Vec<Socket>,
     paths: Vec<Path>,
     lights: Vec<Pos2>,
+    /// `studio` only: the modules' plates.
+    modules: Vec<(u8, Rect)>,
     keys: Vec<(u8, Rect, bool)>,
     wheels: Vec<Rect>,
     bender: Option<Rect>,
@@ -802,10 +833,10 @@ impl Panel {
 
 impl Layout {
     /// `size` is one of the panel's `shapes`; what lies below it is left out. `step`: where the parameters that decide are.
-    fn new(panel: &Panel, pedals: &[Pedal], size: (u32, u32), lid: bool, step: &dyn Fn(usize) -> u8) -> Self {
+    fn new(panel: &Panel, pedals: &[Pedal], size: (u32, u32), lid: bool, page: u8, module: Option<u8>, step: &dyn Fn(usize) -> u8) -> Self {
         let (w, h) = (size.0 as f32, size.1 as f32);
         let (mut sections, mut controls, mut groups) = (Vec::new(), Vec::new(), Vec::new());
-        let rows = panel.shown(step, Some(lid));
+        let rows = panel.shown(step, Some((lid, page)));
         let own = || rows.iter().flatten();
         let (prints, rules) = (own().flat_map(|s| s.prints.clone()).collect(), own().flat_map(|s| s.rules.clone()).collect());
         let blocks = own().flat_map(|s| s.blocks.clone()).collect();
@@ -863,6 +894,13 @@ impl Layout {
             }
         }
         controls.retain(|c| c.rect.min.y < h);
+        if let Look::Studio(d) = panel.style.look && page != studio::CONSOLE {
+            // these controls are on another page; here they are again
+            let of = |s: &Section, c: &Control| Placed { index: c.index, kind: c.kind, label: c.label, rect: Rect::NOTHING, x: 0.0, accent: s.accent, grouped: false, skin: s.skin };
+            let all: Vec<(u8, Placed)> = panel.rows.iter().flatten().filter_map(|s| Some((s.module?, s))).flat_map(|(m, s)| s.controls.iter().map(move |c| (m, of(s, c)))).collect();
+            if page == studio::SEQUENCER { controls.extend(studio::strip(all, d.sequencer)) } else if let Some(m) = module { controls.extend(studio::dock(&all, m)) }
+        }
+        let modules = own().filter_map(|s| Some((s.module?, s.place?))).filter(|m| m.1.is_positive()).collect();
         let black = |n: u8| matches!(n % 12, 1 | 3 | 6 | 8 | 10);
         let (first, last) = frame.range;
         let whites = (first..=last).filter(|n| !black(*n)).count() as f32;
@@ -882,7 +920,7 @@ impl Layout {
         let (cases, pedals) = draw::pedals::place(board, pedals);
         let skins = own().map(|s| s.skin).collect();
         let cables = (panel.style.look == Look::Rack && panel.jacks().next().is_some()).then(|| draw::rack::cables(w));
-        Self { effects: frame.effects, cables, board, cases, pedals, size: vec2(w, h), sections, skins, controls, groups, prints, rules, blocks, figures, jacks: own().flat_map(|s| s.jacks.clone()).collect(), paths: own().flat_map(|s| s.paths.clone()).collect(), lights: own().filter_map(|s| s.light).collect(), light: own().find_map(|s| s.light), keys, wheels: frame.wheels, bender: frame.bender, pads: frame.pads, display: frame.display, list: frame.list }
+        Self { modules, effects: frame.effects, cables, board, cases, pedals, size: vec2(w, h), sections, skins, controls, groups, prints, rules, blocks, figures, jacks: own().flat_map(|s| s.jacks.clone()).collect(), paths: own().flat_map(|s| s.paths.clone()).collect(), lights: own().filter_map(|s| s.light).collect(), light: own().find_map(|s| s.light), keys, wheels: frame.wheels, bender: frame.bender, pads: frame.pads, display: frame.display, list: frame.list }
     }
 
     fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -951,7 +989,7 @@ struct View {
     last_click: Option<(Hit, Instant)>,
     drawn: Vec<u32>,
     /// Where everything is with the deciders at these steps and this shape.
-    layout: Option<(Vec<u8>, (u32, u32), bool, Arc<Layout>)>,
+    layout: Option<(Vec<u8>, (u32, u32), (bool, u8, Option<u8>), Arc<Layout>)>,
     resize_to: Option<f32>,
     /// The preset list is open.
     list: bool,
@@ -973,6 +1011,7 @@ struct View {
     chosen: grid::Desk,
     pad: keypad::Desk,
     menu: menu::Desk,
+    studio: studio::Desk,
 }
 
 impl View {
@@ -984,11 +1023,12 @@ impl View {
     fn place(&mut self, panel: &Panel, pedals: &[Pedal], size: (u32, u32), deciders: &[usize], ps: &[P1]) -> Arc<Layout> {
         let step = |i: usize| (ps[i].value() * ps[i].steps().unwrap_or(1) as f32).round() as u8;
         let now: Vec<u8> = deciders.iter().map(|i| step(*i)).collect();
+        let view = (self.lid, self.studio.page, self.studio.module);
         match &self.layout {
-            Some((then, was, lid, l)) if *then == now && *was == size && *lid == self.lid => l.clone(),
+            Some((then, was, seen, l)) if *then == now && *was == size && *seen == view => l.clone(),
             _ => {
-                let l = Arc::new(Layout::new(panel, pedals, size, self.lid, &step));
-                self.layout = Some((now, size, self.lid, l.clone()));
+                let l = Arc::new(Layout::new(panel, pedals, size, view.0, view.1, view.2, &step));
+                self.layout = Some((now, size, view, l.clone()));
                 l
             }
         }
@@ -1103,7 +1143,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let sh = &ed.surface;
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Grid(p)) => 1700 + p.number(), Some(Hit::Menu(p)) => 1600 + p.number(), Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, _ => 999 };
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Grid(p)) => 1700 + p.number(), Some(Hit::Menu(p)) => 1600 + p.number(), Some(Hit::Studio(p)) => 1 << 24 | p.number(), Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, _ => 999 };
             let keys = sh.sounding();
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
@@ -1132,7 +1172,10 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             now.extend(preset.bytes().map(u32::from));
             view.deck.digest(&mut now);
             view.menu.digest(&mut now);
+            if let Look::Studio(_) = ed.panel.style.look { view.studio.watch(sh, &mut now) }
+            view.studio.digest(&mut now);
             cables::digest(&ed.cables, view, &mut now);
+            if let (Look::Studio(st), Some(Hit::Studio(part))) = (ed.panel.style.look, view.hover) { view.jack = studio::says(st, &ed.cables, part) }
             now.push(view.pin as u32);
             now.push(Arc::as_ptr(&presets) as usize as u32);
             if now == view.drawn {
@@ -1177,7 +1220,7 @@ fn choose<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], preset: &Preset
         cables::changed(s, ps);
     }
     if let Some(notes) = &preset.sequence {
-        ed.surface.score.load(notes);
+        ed.surface.play_back(notes);
         cables::changed(s, ps);
     }
     rename(ed, &preset.name);
@@ -1218,6 +1261,11 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             egui::Event::MouseWheel { delta, .. } => delta.y / 20.0,
             _ => 0.0,
         }).sum();
+        // a Mac turns a wheel with Shift into one that goes sideways, and egui-baseview turns that round
+        let aside = |i: &egui::InputState| -> f32 {
+            i.events.iter().map(|e| match e { egui::Event::MouseWheel { unit, delta, .. } if delta.y == 0.0 => -delta.x / if *unit == egui::MouseWheelUnit::Line { 1.0 } else { 20.0 }, _ => 0.0 }).sum()
+        };
+        let wheel = if wheel == 0.0 && i.modifiers.shift && matches!(ed.panel.style.look, Look::Studio(_)) { aside(i) } else { wheel };
         (i.pointer.latest_pos(), i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.secondary_pressed(),
          i.modifiers.shift || i.modifiers.command, wheel, i.key_pressed(egui::Key::Escape))
     });
@@ -1226,14 +1274,19 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         (v.list, v.effects) = (false, false);
     }
     deck::attend(s, ed, ps, v);
+    if let Look::Studio(st) = ed.panel.style.look {
+        studio::typed(ctx, &mut v.studio);
+        studio::within(st, &ed.cables, &mut v.studio);
+    }
     let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()) else { return };
     let mut hit = l.hit(ed.panel.style.look, v.effects, at);
+    if let (None, Look::Studio(st)) = (hit, ed.panel.style.look) { hit = studio::at(st, &ed.cables, l, &v.studio, at).map(Hit::Studio) }
     v.over_item = None;
     if v.list && v.drag.is_none() {
         // the list covers the controls; a click anywhere closes it
         let presets = ed.library.all();
         v.over_item = list_items(l.list, &presets, v.listed(ed.panel.style.look)).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
-        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Jack(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::Menu(_))) && l.list.contains(at) { hit = None }
+        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Jack(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::Menu(_) | Hit::Studio(_))) && l.list.contains(at) { hit = None }
         if pressed && hit != Some(Hit::List) {
             v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_) | Hit::Bender | Hit::Pad(_) | Hit::Ribbon));
             if let Some(i) = v.over_item {
@@ -1272,11 +1325,16 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     }
     let pad = |i: usize| kind(i).is_some_and(|c| matches!(c.kind, Kind::Pad(_)));
     if wheel != 0.0 {
+        if let (Look::Studio(st), Some(Hit::Studio(part))) = (ed.panel.style.look, hit) { studio::wheel(st, &ed.cables, &mut v.studio, Some(part), wheel, fine) }
         if hit == Some(Hit::Wheel(1)) {
             sh.move_wheel(1, (sh.wheel(1) + wheel * if fine { 0.002 } else { 0.02 }).clamp(0.0, 1.0));
         }
         // the wheel must not run over RECORD, which empties the tape or the sequence
-        let keys = |i: usize| matches!(ed.panel.style.look, Look::Reels | Look::Suitcase) && kind(i).is_some_and(|c| matches!(c.kind, Kind::Choice(_)));
+        let keys = |i: usize| match ed.panel.style.look {
+            Look::Reels | Look::Suitcase => kind(i).is_some_and(|c| matches!(c.kind, Kind::Choice(_))),
+            Look::Studio(st) => i == st.run as usize || kind(i).is_some_and(|c| c.kind == Kind::Button),
+            _ => false,
+        };
         if let Some(Hit::Control(i)) = hit && !pad(i) && !keys(i) && kind(i).is_none_or(|c| c.kind != Kind::Steps) {
             let p = &ps[i];
             let next = match p.steps() {
@@ -1300,6 +1358,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         }
     }
     if pressed {
+        v.studio.typing = false;
         let Some(h) = hit else { return };
         let double = v.last_click.is_some_and(|(x, t)| x == h && t.elapsed().as_millis() < 350);
         v.last_click = Some((h, Instant::now()));
@@ -1307,6 +1366,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         // PATTERN CLEAR asks again unless its second press comes next
         if h != Hit::Write(writer::Part::Clear) { v.desk.sure = false }
         if h != Hit::Grid(grid::Part::Clear) { v.chosen.sure = false }
+        if !matches!(h, Hit::Studio(studio::Part::Tool(i)) if i == v.studio.roll.sure) { v.studio.roll.sure = 0 }
         match h {
             Hit::Control(i) if pad(i) => sh.panel_pad.store(i as u16, Relaxed),
             Hit::Control(i) => {
@@ -1366,6 +1426,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 cables::changed(s, ps);
             }
             Hit::Store(k) => v.pin = k,
+            Hit::Studio(part) => if let Look::Studio(st) = ed.panel.style.look { studio::press(s, ed, st, ps, v, part, at) }
             Hit::Menu(part) => if let Look::Sparse(m) = ed.panel.style.look { value = menu::press(s, ed, m, ps, l, v, part) }
             Hit::Corner | Hit::Board => {}
         }
@@ -1449,6 +1510,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 v.resize_to = Some((want.x / l.size.x).clamp(MIN_SCALE, MAX_SCALE));
             }
             Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
+            Hit::Studio(part) => if studio::drag(&ed.cables, sh, &mut v.studio, part, at) { cables::changed(s, ps) },
             Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
         }
         return;
@@ -1477,6 +1539,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         Hit::Menu(part) => if let Look::Sparse(m) = ed.panel.style.look { menu::release(s, m, ps, &mut v.menu, part) },
         Hit::Ribbon => sh.touch_ribbon(None),
         Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
+        Hit::Studio(_) => v.studio.roll.let_go(),
         Hit::Jack(_) => if let Some(c) = v.loose.take() && c.drop(&ed.cables, l.jack_at(at)) { cables::changed(s, ps) },
     }
     v.drag = None;

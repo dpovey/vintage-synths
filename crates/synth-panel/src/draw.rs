@@ -19,6 +19,7 @@ pub mod pinstripe;
 pub mod plated;
 pub mod rack;
 pub mod sparse;
+pub mod studio;
 pub mod suitcase;
 pub mod touring;
 pub mod upright;
@@ -70,6 +71,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Touring => touring::travel(r),
         Look::Cabinet => cabinet::TRAVEL,
         Look::Sparse(_) => sparse::TRAVEL,
+        Look::Studio(_) => studio::TRAVEL,
         // these have no faders
         Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase => 180.0,
     }
@@ -92,6 +94,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Gridded(_) => gridded::reach(k),
         Look::Patchbay => patchbay::reach(k),
         Look::Suitcase => suitcase::reach(k),
+        Look::Studio(_) => studio::reach(k),
         Look::Keyed(_) => keyed::reach(k),
         Look::Sparse(_) => sparse::reach(k),
         _ => upright::reach(k),
@@ -113,6 +116,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (_, Kind::Note) => if dragging { None } else { pedals::pointed(c, now, q.steps(), at) },
         (Look::Upright, _) => if dragging { None } else { upright::pointed(c, at) },
         (Look::Patchbay, _) => if dragging { None } else { patchbay::pointed(c, at) },
+        (Look::Studio(_), _) => studio::pointed(c, q.steps(), now, at, dragging),
         (Look::Suitcase, _) => suitcase::pointed(c, now, at, dragging),
         (Look::Moulded, _) => moulded::pointed(c, now, at, dragging),
         (Look::Banded, _) => banded::pointed(c, now, at),
@@ -453,6 +457,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Gridded(g) => gridded::panel(&p, g, def, l, ps, sh, v, preset),
         Look::Patchbay => patchbay::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Suitcase => suitcase::panel(&p, def, l, ps, sh, v, preset, cables),
+        Look::Studio(d) => studio::panel(&p, d, def, l, ps, sh, v, preset, cables),
         Look::Keyed(k) => keyed::panel(&p, k, def, l, ps, sh, v, preset, library),
         Look::Sparse(m) => sparse::panel(&p, m, def, l, ps, sh, v, preset, library),
     }

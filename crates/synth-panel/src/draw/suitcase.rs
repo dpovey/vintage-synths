@@ -39,7 +39,7 @@ const COLUMNS: [&str; SIDE] = [
 /// The pins in their store: where the first is, and from one to the next.
 const STORE: Pos2 = pos2(700.0, 541.0);
 const APART: f32 = 74.0;
-const PINS: [(Color32, &str); 3] = [
+pub(super) const PINS: [(Color32, &str); 3] = [
     (Color32::from_rgb(0xf0, 0xee, 0xe6), "white"), (Color32::from_rgb(0xe0, 0x2a, 0x22), "red"), (Color32::from_rgb(0x2c, 0xa8, 0x50), "green"),
 ];
 
@@ -103,7 +103,7 @@ pub(super) fn fine(p: &Pen, at: Pos2, a: Align2, t: &str, size: f32, c: Color32)
     p.p.text(p.at(at), a, t, FontId::new(size * p.s, diagram::lettering()), c);
 }
 /// Print with a symbol at its end, or only the symbol.
-fn print(p: &Pen, at: Pos2, a: Align2, t: &str, size: f32) {
+pub(super) fn print(p: &Pen, at: Pos2, a: Align2, t: &str, size: f32) {
     let Some((words, sign)) = t.split_once('~') else { return fine(p, at, a, t, size, INK) };
     let wide = |t: &str| p.p.layout_no_wrap(t.into(), FontId::new(size * p.s, diagram::lettering()), INK).size().x / p.s;
     let (w, s) = (wide(words), 13.0);
@@ -119,7 +119,7 @@ fn print(p: &Pen, at: Pos2, a: Align2, t: &str, size: f32) {
     p.path(pos2(x + w + s / 2.0 + 1.0, at.y), pts, 0.9);
 }
 /// Print that runs upwards from its foot.
-fn upright(p: &Pen, foot: Pos2, t: &str, size: f32) {
+pub(super) fn upright(p: &Pen, foot: Pos2, t: &str, size: f32) {
     let g = p.p.layout_no_wrap(t.into(), FontId::new(size * p.s, diagram::lettering()), INK);
     let at = p.at(foot) - vec2(g.size().y / 2.0, 0.0);
     p.p.add(egui::epaint::TextShape::new(at, g, INK).with_angle(-std::f32::consts::FRAC_PI_2));
@@ -330,7 +330,7 @@ fn control(p: &Pen, c: &Placed, ps: &[P1], sh: &Shared, v: &View) {
     }
 }
 
-fn leather(p: &Pen, r: Rect, seed: u32) {
+pub(super) fn leather(p: &Pen, r: Rect, seed: u32) {
     p.grad(r, &[(0.0, Color32::from_gray(0x2c)), (1.0, Color32::from_gray(0x1c))]);
     let mut rnd = synth_noise(seed);
     for _ in 0..(r.area() / 30.0) as usize {

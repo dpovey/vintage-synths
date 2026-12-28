@@ -2,7 +2,7 @@
 //! belongs to the project.
 
 use std::sync::{Arc, RwLock};
-use synth_surface::{cables::Cable, score::Note};
+use synth_surface::{Recording, cables::Cable};
 
 pub type Values = Vec<(String, f32)>;
 
@@ -15,8 +15,8 @@ pub struct Preset {
     pub values: Values,
     /// Patch cables or pins, by the numbers of the instrument's jacks. All others are taken out, unless it is `partial`.
     pub cables: Vec<Cable>,
-    /// For the synth's own sequencer: where it ends, and its notes. Without one, what was recorded stays.
-    pub sequence: Option<(f32, Vec<Note>)>,
+    /// For the synth's own sequencer. Without one, what was recorded stays.
+    pub sequence: Option<Recording>,
     /// Parameters not listed keep their values, instead of going to their defaults.
     pub partial: bool,
 }
