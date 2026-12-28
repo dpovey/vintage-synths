@@ -3,7 +3,7 @@
 Software versions of classic synths, and of effects from them, in Rust, with panels that look and work like hardware. They run as
 Audio Units in Logic Pro and MainStage, and the synths also in [an app of their own](#play-without-a-daw). MIT licensed.
 
-Click a name for its manual, with a large picture and a recording of its patches.
+Click a name for its manual, with a large picture. The synths' and Talk-77's have a recording of the patches; Phase-74's and Tape-70's have a demo.
 
 | | Synth | Based on | What it is |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Click a name for its manual, with a large picture and a recording of its patches
 
 Most ranges come from the originals' manuals and circuits. Parts of Mono-70, Poly-82, Quad-78, String-74, Chorus-82 and Ensemble-74 have been checked against
 recordings of real units; the rest have not been compared with one, and no synth has been patch by patch. The end of each manual says what was measured and
-what was left out.
+what was left out. Graft-26 has no original to compare with.
 
 This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to
 their owners and are used here only to say what each synth or effect is based on.

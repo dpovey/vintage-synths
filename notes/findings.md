@@ -17,7 +17,7 @@ Strength: measured | estimate | unverified | negative.
 
 ## Packaging
 
-Evidence for F-76, F-77, F-80, F-81 and F-84 is `notes/packaging.md`; the proofs are on the branch `proof/packaging`. They cover the first five
+Evidence for F-76, F-77 and F-80 to F-84 is `notes/packaging.md`; the proofs are on the branch `proof/packaging`. They cover the first five
 synths. F-97, F-132 and F-133 cover the nine synths and three effects there were on 29 Dec, and none covers the plug-ins built since (F-240).
 
 - **F-76** (2026-12-28, measured) VST3 through clap-wrapper 0.18.0 needs no GPL code: Steinberg's SDK in it is MIT. All five

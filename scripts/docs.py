@@ -19,9 +19,12 @@ def anchors(page):
     return out
 
 
-listed = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "*.md", "*.html"], capture_output=True, text=True, check=True).stdout.split("\n")
+# what git has or would add: the disk also holds what it ignores, and forgives wrong capitals
+listed = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True, check=True).stdout.split("\n")
+listed = {f for f in listed if f and os.path.exists(f)}
+known = listed | {str(up) for f in listed for up in Path(f).parents}
 # what is vendored keeps its own documents
-pages = [Path(f) for f in listed if f and os.path.exists(f) and (not f.startswith("vendor/") or f == "vendor/README.md")]
+pages = [Path(f) for f in sorted(listed) if f.endswith((".md", ".html")) and (not f.startswith("vendor/") or f == "vendor/README.md")]
 links = 0
 for page in pages:
     text = page.read_text()
@@ -30,8 +33,8 @@ for page in pages:
             continue
         links += 1
         file, _, head = link.partition("#")
-        to = page.parent / file if file else page
-        if not to.exists():
+        to = Path(os.path.normpath(page.parent / file)) if file else page
+        if str(to) not in known:
             bad.append(f"{page}: no file {link}")
         elif head and to.suffix == ".md" and head not in anchors(to):
             bad.append(f"{page}: no heading {link}")
@@ -39,7 +42,7 @@ for page in pages:
 readme = Path("README.md").read_text()
 for crate in sorted(p.parent.name for p in Path("plugins").glob("*/bundle.env")):
     manual = f"plugins/{crate}/README.md"
-    bad += [f"{crate}: no {need}" for need in (manual, f"demo/{crate}.png", f"demo/small/{crate}.png") if not Path(need).exists()]
+    bad += [f"{crate}: no {need}" for need in (manual, f"demo/{crate}.png", f"demo/small/{crate}.png") if need not in known]
     if f"]({manual})" not in readme:
         bad.append(f"{crate}: not in README.md")
 
@@ -47,5 +50,5 @@ numbers = collections.Counter(re.findall(r"^- \*\*(F-\d+)\*\*", Path("notes/find
 bad += [f"notes/findings.md: {f} is there {n} times" for f, n in numbers.items() if n > 1]
 
 if bad:
-    sys.exit("\n".join(["FAIL documents", *bad]))
+    sys.exit("\n".join(f"FAIL {b}" for b in bad))
 print(f"ok documents: {len(pages)} with {links} links, {len(numbers)} findings")

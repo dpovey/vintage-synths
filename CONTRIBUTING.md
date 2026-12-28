@@ -17,6 +17,9 @@ scripts/pictures.py poly78            # photograph a panel into demo/ and demo/s
 scripts/same_sound.py target/bundle OUT.txt   # a digest of every patch's sound: run before and after a change, and diff the two
 ```
 
+The last four use what `scripts/check.sh` has built, so run that first. For `same_sound.py`, build again after the change, and give it the patches from
+before as a third argument if they changed too.
+
 The four letters `auval` wants are `SUBTYPE` in the plug-in's `bundle.env`.
 
 Optional: `cargo install kache --locked`. `check.sh` and `bundle.sh` then compile through
