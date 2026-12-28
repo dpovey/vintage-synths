@@ -22,7 +22,7 @@ synth_plugin::params!(
     osc1_ratio, osc1_ratio_fine, osc1_index, osc1_feedback, osc1_index_a, osc1_index_d, osc1_index_s,
     osc2_ratio, osc2_ratio_fine, osc2_index, osc2_feedback, osc2_index_a, osc2_index_d, osc2_index_s,
     hpf_peak,
-    pair_freq, pair_res,
+    pair_freq, pair_res, rm, rm_mix, rm_speed, rm_depth, rm_a, rm_d,
 );
 
 #[derive(Params)]
@@ -130,6 +130,12 @@ struct SynthParams {
     #[id = "hpf_peak"] hpf_peak: FloatParam,
     #[id = "pair_freq"] pair_freq: FloatParam,
     #[id = "pair_res"] pair_res: FloatParam,
+    #[id = "rm"] rm: IntParam,
+    #[id = "rm_mix"] rm_mix: FloatParam,
+    #[id = "rm_speed"] rm_speed: FloatParam,
+    #[id = "rm_depth"] rm_depth: FloatParam,
+    #[id = "rm_a"] rm_a: FloatParam,
+    #[id = "rm_d"] rm_d: FloatParam,
 }
 
 /// The names of a slot's parts, by number.
@@ -146,6 +152,7 @@ names! {
     ENV_NAMES: ENVELOPES.len() => |i| part(ENVELOPES[i].from);
     LFO_NAMES: LFOS.len() => |i| part(LFOS[i].from);
     SH_NAMES: SAMPLERS.len() => |i| part(SAMPLERS[i].from);
+    RING_NAMES: RING_MODS.len() => |i| part(RING_MODS[i].from);
     AMP_NAMES: AMPS.len() => |i| part(AMPS[i].from);
     CHORUS_NAMES: CHORUSES.len() => |i| part(CHORUSES[i].from);
     WAVE_NAMES: Wave::ALL.len() => |i| Wave::ALL[i].name();
@@ -314,6 +321,13 @@ impl Default for SynthParams {
             hpf_peak: amount("High-pass Resonance", 0.0),
             pair_freq: frequency("Filter HP Cutoff", 60.0, 16.0, 10000.0),
             pair_res: amount("Filter HP Resonance", 0.0),
+            rm: choice("Ring Modulator Part", 0, &RING_NAMES),
+            rm_mix: amount("Ring Modulator Mix", 0.5),
+            // the ranges of Twin-77's levers
+            rm_speed: hertz("Ring Modulator Speed", 60.0, 0.22, 198.0, 6.8),
+            rm_depth: amount("Ring Modulator Depth", 0.0),
+            rm_a: time("Ring Modulator Attack", 0.001, 0.001, 1.0, 5.0),
+            rm_d: time("Ring Modulator Decay", 0.3, 0.01, 10.0, 5.0),
         }
     }
 }
@@ -415,6 +429,8 @@ impl Instrument for Graft26 {
             sample_source: [Source::Noise, Source::Osc1, Source::Osc2][(v(Ix::sh_source) as usize).min(2)],
             sample_by_key: v(Ix::sh_trigger) > 0.5,
             sample_lag_s: v(Ix::sh_lag),
+            ring_part: v(Ix::rm) as usize,
+            ring_set: RingSet { mix: v(Ix::rm_mix), log_hz: v(Ix::rm_speed).log2(), depth: v(Ix::rm_depth), attack_s: v(Ix::rm_a), decay_s: v(Ix::rm_d) },
             amp: v(Ix::amp) as usize,
             amp_drive: v(Ix::amp_drive),
             velocity: v(Ix::amp_velocity),

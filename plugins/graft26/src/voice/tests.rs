@@ -22,7 +22,7 @@ fn plain() -> Patch {
         high_pass: 0, high_hz: 100.0, high_step: 1, high_peak: 0.0, filter: 1, cutoff_hz: 12000.0, resonance: 0.0, pair_hz: 30.0, pair_resonance: 0.0, filter_env: 0.0, filter_lfo: 0.0, filter_key: 0.0,
         env: [env(0), env(0)], lfo: 0, lfo_hz: 5.0, lfo_wave: LfoWave::Triangle, lfo_delay: 0.0,
         sampler: 0, sample_hz: 8.0, sample_source: Source::Noise, sample_by_key: false, sample_lag_s: 0.0005,
-        amp: 0, amp_drive: 0.5, velocity: 0.0, chorus: 0, chorus_setting: 0, rows: [(Origin::Off, Target::Off, 0.0); ROWS],
+        ring_part: 0, ring_set: RingSet { mix: 0.5, log_hz: 6.0, depth: 0.0, attack_s: 0.01, decay_s: 0.3 }, amp: 0, amp_drive: 0.5, velocity: 0.0, chorus: 0, chorus_setting: 0, rows: [(Origin::Off, Target::Off, 0.0); ROWS],
     }
 }
 const PAIR: usize = 6;
@@ -81,6 +81,7 @@ fn every_part(p: Patch) -> Vec<(String, Patch)> {
     add("env 2", ENVELOPES.len(), &|p, i| p.env[1].0 = i);
     add("lfo", LFOS.len(), &|p, i| p.lfo = i);
     add("sampler", SAMPLERS.len(), &|p, i| p.sampler = i);
+    add("ring mod", RING_MODS.len(), &|p, i| p.ring_part = i);
     add("amp", AMPS.len(), &|p, i| p.amp = i);
     add("chorus", CHORUSES.len(), &|p, i| p.chorus = i);
     all
@@ -139,7 +140,7 @@ fn every_oscillator_with_every_filter_and_wave_is_about_as_loud() {
 fn it_never_blows_up() {
     let mut p = busy();
     (p.resonance, p.drive_db, p.amp_drive, p.level, p.ring, p.noise) = (1.0, 18.0, 1.0, [1.0; 2], 1.0, 1.0);
-    (p.pair_resonance, p.pair_hz) = (1.0, p.cutoff_hz);
+    (p.pair_resonance, p.pair_hz, p.ring_set) = (1.0, p.cutoff_hz, RingSet { mix: 1.0, log_hz: 7.6, depth: 1.0, ..p.ring_set });
     p.rows = [
         (Origin::Osc1, Target::Pitch2, 1.0), (Origin::Osc2, Target::Pitch1, 1.0), (Origin::Noise, Target::Cutoff, 1.0),
         (Origin::Held, Target::HighPass, -1.0), (Origin::Osc2, Target::Resonance, 1.0), (Origin::Osc1, Target::Amp, 1.0),
@@ -163,7 +164,7 @@ fn a_part_changes_without_a_click() {
     (soft.cutoff_hz, soft.filter_lfo, soft.high_pass) = (300.0, 0.3, 2);
     soft.rows[0] = (Origin::Held, Target::Cutoff, 0.2);
     let all = every_part(soft);
-    for slot in ["osc 1", "high-pass", "filter", "env 1", "env 2", "lfo", "sampler", "amp", "chorus"] {
+    for slot in ["osc 1", "high-pass", "filter", "env 1", "env 2", "lfo", "sampler", "ring mod", "amp", "chorus"] {
         let parts: Vec<_> = all.iter().filter(|a| a.0.starts_with(slot)).map(|a| a.1).collect();
         for a in &parts {
             for b in &parts {
@@ -331,6 +332,33 @@ fn a_ratio_that_was_moved_ends_exact() {
     // 440 cycles a second later it is the same wave
     let change: Vec<f32> = x.iter().zip(&x[96000..]).map(|(a, b)| a - b).collect();
     assert!(db(rms(&change) / rms(x)) < -30.0, "{}", db(rms(&change) / rms(x)));
+}
+
+#[test]
+fn each_phrase_sweeps_the_second_ring_modulator() {
+    for mode in [Mode::Poly, Mode::Mono, Mode::Unison] {
+        // a sine at 880 Hz in the ring modulator: while the envelope is up there is nothing at 880 + 100
+        let sine = Oscillating { part: PAIR, pair: PairSet { index: 0.0, ..oscillating(PAIR).pair }, ..oscillating(PAIR) };
+        let ring_set = RingSet { mix: 1.0, log_hz: 100f32.log2(), depth: 0.6, attack_s: 0.001, decay_s: 1.5 };
+        let p = Patch { mode, osc: [sine; 2], ring_part: 1, ring_set, ..plain() };
+        let still = |s: &mut Graft| { let x = &render(s, &p, 0.2)[0]; level(x, 980.0) / rms(x) as f64 };
+        // the part is taken up in the same block as the key
+        let mut s = Graft::new(SR);
+        s.note_on(81, 1.0, &p);
+        assert!(still(&mut s) < 0.3, "{mode:?}");
+        render(&mut s, &p, 8.0);
+        assert!(still(&mut s) > 0.7, "{mode:?}: the sweep ends");
+        s.note_on(81, 1.0, &p);
+        assert!(still(&mut s) > 0.7, "{mode:?}: a key is still down");
+        if mode != Mode::Poly {
+            s.pedal(true, &p);
+            s.note_off(81, &p);
+        } else {
+            s.all_off();
+        }
+        s.note_on(81, 1.0, &p);
+        assert!(still(&mut s) < 0.3, "{mode:?}: a new phrase");
+    }
 }
 
 #[test]

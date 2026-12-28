@@ -520,6 +520,8 @@ Tests named are in `plugins/mono78/src/voice/tests.rs`, or in the file of the bl
   cascade: 5.5 to 5.7 % of one core of an M5 Pro against 7.5 to 7.8 %, and 6.9 % against 8.9 % under Digi-83's operators. Evidence: `scripts/same_sound.py`, `scripts/auhost.m` (`run`).
 - **F-199** (2026-12-29, measured) In Graft-26 one envelope moves the pair's high-pass 0.47 times as far as its low-pass, and the LFO and the matrix 0.325 times, the shares of
   Twin-77. Evidence: `plugins/graft26/src/voice/tests.rs`.
+- **F-201** (2026-12-29, measured) Twin-77's ring modulator in a slot of Graft-26 leaves a tone's sum and difference and nothing of the tone itself. With the slot off, the
+  274 renders of fb65a42 are unchanged. Evidence: `crates/synth-parts/src/tests.rs`, `scripts/same_sound.py`.
 
 ### String-74 (based on the ARP Solina String Ensemble)
 

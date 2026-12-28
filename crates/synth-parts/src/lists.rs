@@ -82,3 +82,9 @@ pub const CHORUSES: &[Info<dyn Chorus, &[&str]>] = &[
     Info { id: "string74", from: "String-74", make: out::string74_ensemble, has: &[] },
     Info { id: "twin77", from: "Twin-77", make: out::twin77_rotor, has: &["Chorus", "Tremolo"] },
 ];
+
+/// The mixer's own, of the two oscillators' pulses, is not here: it is Duo-78's and always there.
+pub const RING_MODS: &[Info<dyn RingMod>] = &[
+    Info { id: "off", from: "", make: ring::none, has: () },
+    Info { id: "twin77", from: "Twin-77", make: ring::twin77, has: () },
+];

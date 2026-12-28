@@ -153,14 +153,17 @@ pub fn panel() -> Panel {
         "duo78" => vec![(a, "Attack", Fader), (r, "Release", Fader)],
         _ => vec![(a, "Attack", Fader), (d, "Decay", Fader), (s, "Sustain", Fader), (r, "Release", Fader)],
     };
-    all.extend(parts(Place(486.0, 226.0, 1), "ENVELOPE 1", Ix::env1, &ENV_NAMES, colours(BLUE, RED), ENVELOPES, |i, _| env(i, [Ix::env1_a, Ix::env1_d, Ix::env1_s, Ix::env1_r, Ix::env1_tail])));
-    all.extend(parts(Place(720.0, 226.0, 1), "ENVELOPE 2 / AMP", Ix::env2, &ENV_NAMES, colours(BLUE, RED), ENVELOPES, |i, _| env(i, [Ix::env2_a, Ix::env2_d, Ix::env2_s, Ix::env2_r, Ix::env2_tail])));
-    all.extend(parts(Place(954.0, 228.0, 1), "AMPLIFIER", Ix::amp, &AMP_NAMES, colours(RED, WHITE), AMPS, |_, drives| {
+    all.extend(parts(Place(486.0, 212.0, 1), "ENVELOPE 1", Ix::env1, &ENV_NAMES, colours(BLUE, RED), ENVELOPES, |i, _| env(i, [Ix::env1_a, Ix::env1_d, Ix::env1_s, Ix::env1_r, Ix::env1_tail])));
+    all.extend(parts(Place(706.0, 212.0, 1), "ENVELOPE 2 / AMP", Ix::env2, &ENV_NAMES, colours(BLUE, RED), ENVELOPES, |i, _| env(i, [Ix::env2_a, Ix::env2_d, Ix::env2_s, Ix::env2_r, Ix::env2_tail])));
+    all.extend(parts(Place(926.0, 244.0, 1), "RING MODULATOR", Ix::rm, &RING_NAMES, colours(RED, WHITE), RING_MODS, |i, _| if RING_MODS[i].from.is_empty() { vec![] } else {
+        vec![(Ix::rm_mix, "Mix", Fader), (Ix::rm_speed, "Speed", Fader), (Ix::rm_depth, "Depth", Fader), (Ix::rm_a, "Attack", Fader), (Ix::rm_d, "Decay", Fader)]
+    }));
+    all.extend(parts(Place(1178.0, 124.0, 1), "AMPLIFIER", Ix::amp, &AMP_NAMES, colours(RED, WHITE), AMPS, |_, drives| {
         let mut c = vec![(Ix::amp_velocity, "Velocity", Fader)];
         if *drives { c.insert(0, (Ix::amp_drive, "Over-\nload", Fader)) }
         c
     }));
-    all.extend(parts(Place(1190.0, 228.0, 1), "CHORUS", Ix::chorus, &CHORUS_NAMES, colours(RED, WHITE), CHORUSES, |i, settings| {
+    all.extend(parts(Place(1310.0, 108.0, 1), "CHORUS", Ix::chorus, &CHORUS_NAMES, colours(RED, WHITE), CHORUSES, |i, settings| {
         if settings.is_empty() { vec![] } else { vec![(Ix::chorus_set, "Mode", Pick(&l.settings[i]))] }
     }));
 

@@ -1,5 +1,5 @@
 //! Graft-26's sound. Eight voices with the same slots: two oscillators, a mixer with a ring modulator, a high-pass, a filter and
-//! two envelopes, and a sample-and-hold; for all voices together an LFO, an amplifier and a chorus. `synth-parts` has what can go
+//! two envelopes, and a sample-and-hold; for all voices together an LFO, a second ring modulator, an amplifier and a chorus. `synth-parts` has what can go
 //! in each slot. Six rows route any source to any destination. notes/modular.md explains the design.
 
 use synth_dsp::{
@@ -113,6 +113,8 @@ pub struct Patch {
     pub sample_source: Source,
     pub sample_by_key: bool,
     pub sample_lag_s: f32,
+    pub ring_part: usize,
+    pub ring_set: RingSet,
     pub amp: usize,
     pub amp_drive: f32,
     pub velocity: f32,
@@ -239,7 +241,9 @@ pub struct Graft {
     /// How hard the whole keyboard and each key are pressed.
     channel: f32,
     keys: [f32; 128],
-    smooth: Smooth<45>,
+    smooth: Smooth<48>,
+    /// Works on the sum of the voices, as in its synth.
+    ring: Slot<dyn RingMod>,
     amp: Slot<dyn Amplifier>,
     dec: [Decimate2; 2],
     dc: [(f32, f32); 2],
@@ -302,6 +306,7 @@ impl Engine for Graft {
             channel: 0.0,
             keys: [0.0; 128],
             smooth: Smooth::new(sr),
+            ring: Slot::new(RING_MODS, &make, 2.0 * sr),
             amp: Slot::new(AMPS, &make, 2.0 * sr),
             dec: Default::default(),
             dc: Default::default(),
@@ -312,6 +317,9 @@ impl Engine for Graft {
 
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
         self.follow_mode(p);
+        // where one note plays at a time, one that only the pedal holds is over
+        let phrase = if p.mode == Mode::Poly { self.voices.iter().all(|v| !v.gate) } else { !self.stack.key_down() };
+        if phrase { self.ring.tell_all(|r| r.key()) }
         self.key();
         self.keys[note as usize & 127] = 0.0;
         if p.mode == Mode::Poly {
@@ -414,12 +422,14 @@ impl Engine for Graft {
             p.amp_drive, p.velocity, if p.mode == Mode::Unison { 0.35 * p.detune * p.detune } else { 0.0 },
             amount[0], amount[1], amount[2], amount[3], amount[4], amount[5], VOICE * if p.mode == Mode::Unison { 1.6 / (VOICES as f32).sqrt() } else { 1.0 },
             log_ratios[0], a.pair.index, a.pair.feedback, log_ratios[1], b.pair.index, b.pair.feedback, p.pair_hz.log2(), p.pair_resonance,
+            p.ring_set.mix, p.ring_set.log_hz, p.ring_set.depth,
         ];
         // 20 ms: keyboards send pressure in steps
         let press_k = 1.0 - (-50.0 / sr).exp();
         let glide = if p.glide_s < 1e-3 { 1.0 } else { 1.0 - (-4.6 / (p.glide_s as f64 * sr as f64)).exp() };
 
         self.lfo.choose(p.lfo, quiet);
+        self.ring.choose(p.ring_part, quiet);
         self.amp.choose(p.amp, quiet);
         self.chorus.choose(p.chorus, quiet);
         for v in &mut self.voices {
@@ -444,6 +454,7 @@ impl Engine for Graft {
                 high, high_peak, cutoff, resonance, filter_env, filter_lfo, filter_key,
                 amp_drive, velocity, detune, a0, a1, a2, a3, a4, a5, gain,
                 ratio1, index1, feedback1, ratio2, index2, feedback2, pair_high, pair_resonance,
+                ring_mix, ring_log_hz, ring_depth,
             ] = self.smooth.next(&goal);
             self.amounts = [a0, a1, a2, a3, a4, a5];
             self.levels = [level1, level2, ring_level, noise_level];
@@ -558,7 +569,11 @@ impl Engine for Graft {
                     out[1] += std::f32::consts::SQRT_2 * right * x;
                 }
             }
-            let [first, second] = sum.map(|x| self.amp.run(|_, a| a.next(x, amp_drive)));
+            let ring = RingSet { mix: ring_mix, log_hz: ring_log_hz, depth: ring_depth, ..p.ring_set };
+            let [first, second] = sum.map(|x| {
+                let x = self.ring.run(|_, r| r.next(x, &ring));
+                self.amp.run(|_, a| a.next(x, amp_drive))
+            });
             let x = std::array::from_fn(|c| {
                 let x = self.dec[c].process(first[c], second[c]);
                 // output coupling capacitor: 5 Hz high-pass

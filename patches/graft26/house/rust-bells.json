@@ -1,0 +1,11 @@
+{
+  "name": "Rust Bells",
+  "after": "Digi-83's operators, thrown off pitch by Twin-77's ring modulator, whose tone falls with each new phrase, then Quad-78's ensemble",
+  "demo": "57+64:.5:.4 60+67:.5:.4 55+62+69:1.6",
+  "values": {
+    "osc1": 6, "osc1_ratio": 3, "osc1_ratio_fine": 41, "osc1_index": 0.66, "osc1_index_d": 1.6, "osc1_index_s": 0.2, "filter": 2,
+    "cutoff": 6000, "filter_env": 0, "rm": 1, "rm_mix": 0.7, "rm_speed": 35, "rm_depth": 0.4, "rm_a": 0.002, "rm_d": 0.6,
+    "chorus": 2, "env2": 0, "env2_a": 0.001, "env2_d": 2.6, "env2_s": 0, "env2_r": 1.2, "amp_velocity": 0.5, "m1_from": 2, "m1_to": 1,
+    "m1_amount": 0.08, "mix1": 1, "volume": 1
+  }
+}

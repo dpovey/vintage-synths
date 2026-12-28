@@ -24,6 +24,7 @@ the slots don't have.
 | Envelope 1, envelope 2 | Mono-82 (also Poly-78's and Duo-78's), Mono-70, Poly-82, Duo-78's attack-release |
 | LFO | Mono-82, Poly-78, Poly-82, Duo-78, Quad-78 |
 | Sample and hold | Duo-78, Quad-78 |
+| Ring modulator | off, Twin-77 (a sine with an envelope for its speed) |
 | Amplifier | Poly-78 (clean), Quad-78 (overloads) |
 | Chorus | off, Poly-82, Quad-78, String-74 (its ensemble), Twin-77 (chorus or tremolo, at one speed each) |
 
@@ -43,7 +44,7 @@ the slots don't have.
   control that the chosen part lacks keeps its value but is not drawn.
 - **A wave the part lacks** becomes its nearest one, and the panel shows the one you hear. Change back and the old one returns.
 - **A new part that needs a new control** gets a new parameter after the existing ones. Old patches then have it at its
-  default. There are 103 parameters and 25 for the effects; `synth-surface` holds 256 (`MAX_PARAMS`).
+  default. There are 109 parameters and 25 for the effects; `synth-surface` holds 256 (`MAX_PARAMS`).
 
 ## Digi-83's operators as an oscillator
 
@@ -56,6 +57,12 @@ when a silent voice starts; a voice that still sounds keeps its phase, which avo
 Its halves belong together: one envelope moves both, the high-pass 0.47 times as far. So the pair is one part of the filter slot, with a
 cutoff and resonance more (`pair_freq`, `pair_res`), and the high-pass slot stays free. A filter with a high-pass inside answers
 `Filter::next_pair`; the others ignore what it adds.
+
+## Two ring modulators
+
+The mixer's knob is Duo-78's, inside each voice, before the filter. Twin-77's has a slot of its own because it works elsewhere: one for all voices,
+between their sum and the amplifier, as in its synth. Its envelope starts with the first key of a phrase. The matrix belongs to each voice, so it
+can't reach this slot.
 
 ## Changing a part while it plays
 
@@ -87,7 +94,6 @@ The tests then play it with every filter, check its level and swap it while it s
 | Coming from | Part | Needs |
 |---|---|---|
 | String-74, based on the Solina | divider | fits as an oscillator with new waves. The real one divides one top octave for all notes, so its voices must share a phase: `make` gets the voice's number now and would get the shared phase too |
-| Twin-77, based on the CS-80 | ring modulator | a slot in place of the mixer's knob, because it has its own sine and envelope |
 
 ## How cables can follow
 

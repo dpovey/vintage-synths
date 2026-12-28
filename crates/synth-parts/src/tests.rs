@@ -27,6 +27,7 @@ fn numbers_never_change() {
     assert_eq!(ids(SAMPLERS), ["duo78", "quad78"]);
     assert_eq!(ids(AMPS), ["poly78", "quad78"]);
     assert_eq!(ids(CHORUSES), ["off", "poly82", "quad78", "string74", "twin77"]);
+    assert_eq!(ids(RING_MODS), ["off", "twin77"]);
     assert_eq!(Wave::ALL.map(Wave::name), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine"]);
     assert_eq!(LfoWave::ALL.map(LfoWave::name), ["Triangle", "Square", "Random", "Noise", "Sine", "Saw", "Fall"]);
 }
@@ -258,6 +259,34 @@ fn amps_and_choruses_keep_the_level() {
             let g = rms(&noise.iter().map(|&x| c.next([x; 2], setting)[0]).collect::<Vec<_>>()) / rms(&noise);
             assert!((0.8..1.2).contains(&g), "{} {setting}: {g}", i.id);
         }
+    }
+}
+
+#[test]
+fn a_ring_modulator_moves_a_tone_to_both_sides_and_sweeps_with_the_key() {
+    let tone: Vec<f32> = (0..96000).map(|n| (TAU * 1000.0 * n as f32 / SR).sin()).collect();
+    let level = |x: &[f32], hz: f32| {
+        let (a, b) = x.iter().enumerate().fold((0.0, 0.0), |(a, b), (n, v)| {
+            let t = std::f64::consts::TAU * hz as f64 * n as f64 / SR as f64;
+            (a + *v as f64 * t.cos(), b + *v as f64 * t.sin())
+        });
+        2.0 * (a * a + b * b).sqrt() / x.len() as f64
+    };
+    for i in RING_MODS {
+        let play = |set: RingSet, key| {
+            let mut r = (i.make)(&MAKE);
+            if key { r.key() }
+            tone.iter().map(|&x| r.next([x, -x], &set)).inspect(|y| assert!(y[0] == -y[1])).map(|y| y[0]).collect::<Vec<_>>()
+        };
+        let set = RingSet { mix: 1.0, log_hz: 200f32.log2(), depth: 0.0, attack_s: 0.001, decay_s: 1.0 };
+        assert_eq!(play(RingSet { mix: 0.0, ..set }, true), tone, "{}: passes the sound when it is down", i.id);
+        if i.id == "off" { assert_eq!(play(set, true), tone); continue }
+        let x = play(set, true);
+        assert!(level(&x, 1000.0) < 0.01 && [800.0, 1200.0].iter().all(|hz| (level(&x, *hz) - 0.5).abs() < 0.01), "{}", i.id);
+        // half the depth is up to 2.75 octaves, and it comes back
+        let swept = play(RingSet { depth: 0.5, decay_s: 0.2, ..set }, true);
+        assert!(level(&swept[..9600], 1200.0) < 0.3 && level(&swept[76800..], 1200.0) > 0.4, "{}", i.id);
+        assert!(level(&play(RingSet { depth: 0.5, ..set }, false), 1200.0) > 0.4, "{}: no key", i.id);
     }
 }
 
