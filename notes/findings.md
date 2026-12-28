@@ -17,14 +17,14 @@ Strength: measured | estimate | unverified | negative.
 
 ## Packaging
 
-Evidence for F-76, F-77 and F-80 to F-84 is `notes/packaging.md`; the proofs are on the branch `proof/packaging`. They cover the first five
-synths. F-97, F-132 and F-133 cover the nine synths and three effects there were on 29 Dec, and none covers the plug-ins built since (F-251).
+F-345 to F-349 cover all 22 plug-ins. F-76, F-77 and F-80 to F-84 come from trials with the first five synths; F-97, F-132 and F-133 cover the first nine synths
+and three effects.
 
 - **F-76** (2026-12-28, measured) VST3 through clap-wrapper 0.18.0 needs no GPL code: Steinberg's SDK in it is MIT. All five
   synths pass Steinberg's validator (47 of 47) and pluginval at level 10 on a Mac. Affects: the rule in CONTRIBUTING.md that
   nih-plug's `vst3` feature stays off, which still holds.
 - **F-77** (2026-12-28, measured) All five synths build for Windows x64 after two one-line fixes and with live control off,
-  all on main; VST3 itself is only on the branch.
+  all on main.
   Under Wine they load, play a note and draw their panels. Not run on Windows, nor built with Microsoft's compiler; our Rust
   code alone passes `cargo check` for it.
 - **F-132** (2026-12-29, measured) Without OpenGL 3.2 on Windows a panel no longer ends the host. All nine synths and three effects say in the
@@ -42,8 +42,17 @@ synths. F-97, F-132 and F-133 cover the nine synths and three effects there were
   2^63 bytes. Unreadable data is refused and the synth stays as it is, which in a newly opened project means its defaults. A second fault, found on the way: a
   value such as 1e300 loaded, was saved again as something unreadable, and so lost the project. Values are now brought into range.
   Evidence: `app/src/clap/tests.rs`, `state` in `scripts/auhost.m`.
-- **F-251** (2026-12-29, unverified) Whether Octa-80, Twin-77, Bass-81, Mono-78, Table-82, Grid-71, Tape-70 and Talk-77 pass clap-validator, or open on Windows
-  without OpenGL 3.2, has not been recorded: F-97, F-132 and F-133 came before them. They share the same wrapper code. Affects: `notes/packaging.md`, release.
+- **F-345** (2026-12-29, measured) From the Mac installer, version 0.1.0, unsigned, all 22 plug-ins pass Steinberg's validator, pluginval at level 10 with panels, clap-validator and `scripts/formats.cpp`,
+  on Apple silicon and as Intel under Rosetta, and all 24 Audio Units pass auval. The installer was taken apart, not installed. Evidence: `scripts/release/check-mac.sh`. Affects: release.
+- **F-346** (2026-12-29, measured) Building VST3 and CLAP into the plug-ins changes nothing for the Audio Units: the same IDs, and the same samples in all 397 renders of every patch,
+  from the universal release files too. A plug-in's VST3 and CLAP also play the same samples as each other. Evidence: `scripts/same_sound.py`, `scripts/formats.cpp`.
+- **F-347** (2026-12-29, measured) The app opens every panel under the hardened runtime, signed ad hoc and without any exception to it, on Apple silicon and under Rosetta. Not tried with a Developer ID.
+  Evidence: `scripts/release/check-mac.sh`. Affects: notarising.
+- **F-348** (2026-12-29, measured) Talk-77 gave NaN at sample rates below about 1.7 kHz: its tone step was matched above half the sample rate. No host uses such a rate; clap-validator does. Fixed, with no
+  change to its patches' sound at 48 kHz. Evidence: `rates_and_rubbish_do_no_harm`, `crates/synth-dsp/src/vocoder/bands.rs`.
+- **F-349** (2026-12-29, measured) The Windows installer, built on a Mac without Microsoft's compiler, installs and uninstalls all 22 plug-ins and the app under Wine, for one user and for everyone. All pass clap-validator and
+  `scripts/formats.cpp`, and say so in the panel's place without OpenGL 3.2. In 3 of about 130 runs `scripts/winhost.c` died while a panel opened, with a different plug-in each time; 94 further runs did not show it, and the
+  cause is unknown. Evidence: `scripts/release/check-windows.sh`. Affects: release.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
   gives the same CLAP results under Rosetta. No Intel Mac, and no macOS before 27.2, was tried.
 - **F-81** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
@@ -1125,6 +1134,9 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-296** (2026-12-29, negative) No recording of a CS-80 was found that can be had without an account, so Twin-77 stays uncompared. A Freesound member offers its raw waves and presets, key by key; that set could settle
   the waves, and perhaps the filters and VOICE SPREAD. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a CS-80.
   Superseded by F-338 to F-341 (2026-12-29): that set was downloaded with an account and measured.
+- **F-251** (2026-12-29, unverified) Whether Octa-80, Twin-77, Bass-81, Mono-78, Table-82, Grid-71, Tape-70 and Talk-77 pass clap-validator, or open on Windows
+  without OpenGL 3.2, has not been recorded: F-97, F-132 and F-133 came before them. They share the same wrapper code. Affects: `notes/packaging.md`, release.
+  Superseded by F-345 and F-349 (2026-12-29): checked for all of them.
 - **F-288** (2026-12-29, estimate) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
   The envelope adds up to about 10 V to that and falls in 90 ms to 1.09 s. The schematic's parts make the shortest 68 ms, but the service notes' 200 ms, to a tenth, are 87, and on a recorded TB-303 an accent's loudness falls as with 100 to 120 ms (0.25 off with 68, 0.10 with 120, where a plain note is 1).
   90 lies between. ENV MOD never closes: at its lowest a sixth is left, and turning it up also lowers the

@@ -45,13 +45,11 @@ Because the host side is plain CLAP, loading synths from files later would chang
 
 It has run as a Windows program under Wine, which is not Windows: `scripts/winapp.c` clicks through two synths, resizes a panel and
 plays a key; `--tour` opened them all. Moving the window to another screen is not tried, and one of
-the same scale but smaller keeps the old screen's limit until the panel is next opened. [Packaging](packaging.md) has the plan for its installer and
+the same scale but smaller keeps the old screen's limit until the panel is next opened. [Packaging](packaging.md) covers its installer and
 signing.
 
 - `synth-plugin`'s live control and `scripts/synth` use Unix sockets.
 - `cpal`'s default there is WASAPI, with more delay than Core Audio. ASIO needs Steinberg's SDK, whose licence must be checked first.
 - `app/tests/midi.rs` makes its own MIDI ports, which Windows' MIDI interface can't.
-- An installer in place of `scripts/app.sh`.
 
-A copy given to anyone else, on either system, also needs a Developer ID or Windows signature, an icon, and the notices of
-the libraries and fonts it contains.
+Give others the app from an [installer](releasing.md), not from `scripts/app.sh`, whose copy is signed for the Mac that made it only.

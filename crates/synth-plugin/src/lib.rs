@@ -219,6 +219,8 @@ macro_rules! export {
         nih_export_clap!(Synth<$instrument> $(, Synth<$more>)*);
         #[cfg(feature = "plugin")]
         clap_wrapper::export_auv2!();
+        #[cfg(feature = "plugin")]
+        clap_wrapper::export_vst3!();
     };
 }
 

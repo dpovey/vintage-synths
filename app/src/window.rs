@@ -39,9 +39,27 @@ struct App {
     devices: Vec<(String, String)>,
     /// How many messages the keyboards had sent when last looked at, and when that changed.
     heard: (u32, Option<Instant>),
+    /// The page about the app covers the first one.
+    about: bool,
     quit: Option<Instant>,
     /// For checks: how long each synth stays on, and what is still to come.
     tour: Option<(Duration, Instant, std::slice::Iter<'static, Entry>)>,
+}
+
+const NOTICES: &str = include_str!("../../THIRD-PARTY.txt");
+
+/// A Mac takes it from the app's bundle; without one of ours, eframe shows its own. On Windows this is the window's.
+fn icon() -> egui::IconData {
+    if cfg!(windows) { drawn().unwrap_or_default() } else { egui::IconData::default() }
+}
+
+/// The icon's largest picture, which is the last in its file, and a PNG.
+fn drawn() -> Option<egui::IconData> {
+    let ico = &include_bytes!("../icon/icon.ico")[..];
+    let last = 6 + 16 * (ico[4] as usize - 1);
+    let at = u32::from_le_bytes(ico[last + 12..last + 16].try_into().unwrap()) as usize;
+    let i = read_png(&ico[at..])?;
+    Some(egui::IconData { width: i.size[0] as u32, height: i.size[1] as u32, rgba: i.pixels.iter().flat_map(|c| c.to_srgba_unmultiplied()).collect() })
 }
 
 /// Returns when the window is closed, or after `quit` seconds, spent on every synth in turn for a `tour`.
@@ -49,7 +67,7 @@ struct App {
 /// `background` is for checks: the window stays in front, so that it draws, but doesn't take the keyboard from another app.
 pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool, size: Option<Vec2>) -> eframe::Result {
     let (home, size) = (rack.playing.is_none(), size.unwrap_or(HOME));
-    let mut viewport = egui::ViewportBuilder::default().with_inner_size(size).with_resizable(home).with_maximize_button(false);
+    let mut viewport = egui::ViewportBuilder::default().with_inner_size(size).with_resizable(home).with_maximize_button(false).with_icon(icon());
     if home { viewport = viewport.with_min_inner_size(LEAST) }
     if background { viewport = viewport.with_always_on_top().with_active(false) }
     let options = eframe::NativeOptions {
@@ -72,6 +90,7 @@ pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool, size: Op
             pictures: vec![None; synths::ALL.len()],
             devices: Audio::devices(),
             heard: (0, None),
+            about: false,
             tour: quit.filter(|_| tour).map(|s| (Duration::from_secs_f32(s / synths::ALL.len() as f32), Instant::now(), synths::ALL.iter())),
             quit: quit.map(|s| Instant::now() + Duration::from_secs_f32(s)),
         }))
@@ -124,7 +143,7 @@ impl eframe::App for App {
         if self.home {
             let edge = egui::Frame::new().fill(GROUND).inner_margin(egui::Margin::symmetric(20, 0));
             egui::TopBottomPanel::bottom("settings").frame(edge).show_separator_line(false).show(ctx, |ui| self.settings(ui));
-            egui::CentralPanel::default().show(ctx, |ui| pick = self.chooser(ui));
+            egui::CentralPanel::default().show(ctx, |ui| if self.about { self.about(ui) } else { pick = self.chooser(ui) });
         } else {
             let edge = egui::Frame::new().fill(GROUND).inner_margin(egui::Margin::symmetric(10, 0));
             egui::TopBottomPanel::top("bar").exact_height(BAR).frame(edge).show_separator_line(false).show(ctx, |ui| pick = self.bar(ui));
@@ -194,6 +213,10 @@ impl App {
         ui.horizontal(|ui| {
             ui.add_space(12.0);
             ui.label(medium("Pick a synth", 24.0));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_space(12.0);
+                if ui.button("About").clicked() { self.about = true }
+            });
         });
         ui.add_space(6.0);
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
@@ -214,6 +237,31 @@ impl App {
             ui.add_space(GAP);
         });
         pick
+    }
+
+    /// Which version this is, and the notices of what others made in it.
+    fn about(&mut self, ui: &mut egui::Ui) {
+        ui.add_space(10.0);
+        ui.horizontal(|ui| {
+            ui.add_space(12.0);
+            ui.label(medium(concat!("Vintage Synths ", env!("CARGO_PKG_VERSION")), 24.0));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_space(12.0);
+                if ui.button("Close").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) { self.about = false }
+            });
+        });
+        ui.add_space(6.0);
+        let lines: Vec<&str> = NOTICES.lines().collect();
+        let font = FontId::proportional(13.0);
+        let tall = ui.fonts(|f| f.row_height(&font));
+        egui::ScrollArea::both().auto_shrink(false).show_rows(ui, tall, lines.len(), |ui, seen| {
+            for line in &lines[seen] {
+                ui.horizontal(|ui| {
+                    ui.add_space(12.0);
+                    ui.add(egui::Label::new(RichText::new(*line).font(font.clone())).extend());
+                });
+            }
+        });
     }
 
     fn settings(&mut self, ui: &mut egui::Ui) {
@@ -339,6 +387,11 @@ mod tests {
     #[test]
     fn every_picture_can_be_read() {
         for e in synths::ALL { assert!(read_png(e.picture).is_some_and(|i| i.size[0] > 400), "{}", e.id) }
+    }
+
+    #[test]
+    fn the_icon_can_be_read() {
+        assert_eq!(drawn().map(|i| i.width), Some(256));
     }
 
     /// A synth's `DESCRIPTION` shows whole on its card: about 30 letters up to "based on", or 60 without it.

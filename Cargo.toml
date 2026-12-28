@@ -18,7 +18,7 @@ synth-surface = { path = "crates/synth-surface" }
 # default-features off: the default `vst3` feature pulls in GPL bindings, which an MIT release cannot ship.
 nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", default-features = false }
 nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
-clap-wrapper = { version = "0.18.0", default-features = false, features = ["auv2", "parallel"] }
+clap-wrapper = { version = "0.18.0", default-features = false, features = ["auv2", "vst3", "parallel"] }
 
 [profile.release]
 lto = "thin"
