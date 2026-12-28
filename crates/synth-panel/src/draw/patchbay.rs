@@ -6,8 +6,10 @@ use super::*;
 const SIDE: f32 = 24.0;
 /// The panel, and the keys.
 const TOP: f32 = 30.0;
-const FOOT: f32 = 522.0;
-const KEYS: f32 = 548.0;
+const FOOT: f32 = 562.0;
+const KEYS: f32 = 588.0;
+/// The line along the panel's foot of what the original has not.
+const OURS: f32 = 543.0;
 const FRONT: f32 = 12.0;
 /// The block left of the keys.
 const BLOCK: f32 = 176.0;
@@ -30,8 +32,8 @@ pub(crate) fn frame(w: f32, h: f32) -> Frame {
         wheels: vec![Rect::from_center_size(pos2(SIDE + 66.0, KEYS + 70.0), vec2(26.0, 84.0))],
         bender: None,
         pads: Vec::new(),
-        display: Rect::from_min_size(pos2(894.0, 398.0), vec2(250.0, 28.0)),
-        effects: Rect::from_min_size(pos2(1196.0, 400.0), vec2(104.0, 25.0)),
+        display: Rect::from_center_size(pos2(1019.0, OURS), vec2(250.0, 26.0)),
+        effects: Rect::from_center_size(pos2(1262.0, OURS), vec2(104.0, 25.0)),
         list: Rect::from_min_max(pos2(SIDE + 10.0, TOP + 8.0), pos2(w - SIDE - 10.0, 386.0)),
     }
 }
@@ -268,11 +270,12 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     }
 
     // the name, where the original's is
-    p.p.text(p.at(pos2(1312.0, 470.0)), Align2::RIGHT_CENTER, def.name, FontId::new(31.0 * p.s, lettering()), p.ink());
-    fine(p, pos2(1311.0, 494.0), Align2::RIGHT_CENTER, def.tagline, 14.0);
-    for (x, on, colour, name) in [(900.0, sounding != 0, LED, "GATE"), (960.0, sh.learning().is_some(), AMBER, "LEARN")] {
-        p.led(pos2(x, 446.0), on, colour);
-        fine(p, pos2(x + 9.0, 446.0), Align2::LEFT_CENTER, name, SMALL);
+    let (name, insert) = def.name.split_once(' ').unwrap_or((def.name, ""));
+    p.p.text(p.at(pos2(1322.0, 476.0)), Align2::RIGHT_CENTER, name, FontId::new(26.0 * p.s, lettering()), p.ink());
+    fine(p, pos2(1321.0, 497.0), Align2::RIGHT_CENTER, if insert.is_empty() { def.tagline } else { "INSERT FOR A TRACK" }, 9.0);
+    for (x, on, colour, name) in [(740.0, sounding != 0, LED, "GATE"), (795.0, sh.learning().is_some(), AMBER, "LEARN")] {
+        p.led(pos2(x, OURS), on, colour);
+        fine(p, pos2(x + 9.0, OURS), Align2::LEFT_CENTER, name, SMALL);
     }
     display(p, l, ps, sh, v, preset, 0x30);
 

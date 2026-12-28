@@ -6,7 +6,7 @@
 
 A reel has the house patches in the order of their file names, then the song patches. Everything in demo/ that is only for listening is AAC in
 an .m4a file, made by macOS's afconvert: a browser and Quick Look play it, and git keeps every version ever added, at a tenth of a WAV's size.
-A vocoder hears demo/talk77-voice.wav, from its start. A patch is loaded from its file through the control socket, so a file can be tried before it is
+A vocoder hears demo/talk77-voice.wav, from its start; a patch with "hears" plays to that sound from scripts/sounds.py. A patch is loaded from its file through the control socket, so a file can be tried before it is
 built in.
 """
 import json, os, subprocess, sys, tempfile, wave
@@ -18,10 +18,10 @@ from render import render
 
 def play(f, folder):
     p = json.loads(f.read_text())
-    if "demo" not in p:
+    if "demo" not in p and "hears" not in p:
         return None
     to = Path(folder, f"{f.parts[-3]}-{f.stem}.wav")
-    render(f.parts[-3], p, p["demo"], "run", 1.5, "wav", to)
+    render(f.parts[-3], p, p.get("demo", ""), "run", 1.5, "wav", to)
     return to
 
 

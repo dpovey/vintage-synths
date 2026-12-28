@@ -320,10 +320,10 @@ host $hot ctl '{"cmd":"cables","plug":["mg_tri > vca_in","vca > total","signal >
 expect 'Low-Pass Cutoff = 0.8[5-9]*' open drag 510 112 -30 get 'Low-Pass Cutoff'
 expect 'VCO 2 Wave Form = 3.0000' open click 230 88 get 'VCO 2 Wave Form'
 expect 'VCO 1 Scale = 0.0000' open click 51 280 get 'VCO 1 Scale'
-expect 'Filter Type = 1.0000' open click 946 484 get 'Filter Type'
+expect 'Filter Type = 1.0000' open click 160 543 get 'Filter Type'
 # the switch by the keys grounds its jack while it is down
 pushed=(open ctl '{"cmd":"cables","plug":["button > trig"]}' midi 90 30 64 midi 80 30 0 run 1)
-[[ $(host $pushed run .3 | tail -1) == *'peak 0.0000'* ]] && host $pushed hold 150 654 0 0 run .3 | tail -1 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   momentary switch" || { echo "FAIL momentary switch"; exit 1; }
+[[ $(host $pushed run .3 | tail -1) == *'peak 0.0000'* ]] && host $pushed hold 150 694 0 0 run .3 | tail -1 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   momentary switch" || { echo "FAIL momentary switch"; exit 1; }
 # cables, dragged from jack to jack: from either end; a second plug takes the place of the first; an input's plug is moved or taken out; and
 # two outputs, or a jack and nothing, are not joined
 cables() { local want="$1"; shift; local got=$(host open "$@" ctl '{"cmd":"cables"}' | grep -o '"cables":\[[^]]*\]' | tail -1)
@@ -349,6 +349,34 @@ bent '2[12]?-2[12]? 2[12]?-2[12]? ' ctl '{"cmd":"cables","plug":["wheel > lp_fre
 host open hold 300 680 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 # a Launchkey knob waits until it reaches the cutoff
 expect 'Low-Pass Cutoff = 0.7*' open midi BF 17 10 run .1 midi BF 17 60 run .1 click 700 20 click 700 20 get 'Low-Pass Cutoff'
+# a project from before the external signal processor sounds as the same settings do now, and has its cables
+old=(load plugins/mono78/before-external.aupreset); play=(midi 90 30 64 run 1 midi 80 30 0 midi 90 37 64 run 1)
+cables '"vca > total","signal > ext","sh > hp_freq","mg_rect > clock","white > sh_in","mg_tri > vca_in"' $old
+host $old run .1 $play raw target/check/mono78_old.raw > /dev/null
+host set 'VCO 1 Wave Form=2' set 'VCO 2 Level=.7' set 'Low-Pass Peak=.8' set 'Low-Pass Cutoff=.45' set 'Filter Type=1' set 'FX Echo=1' set 'EG 1 Delay=.3' \
+  ctl '{"cmd":"cables","plug":["mg_tri > vca_in","vca > total","signal > ext","white > sh_in","mg_rect > clock","sh > hp_freq"]}' save target/check/mono78.aupreset > /dev/null
+host load target/check/mono78.aupreset run .1 $play raw target/check/mono78_new.raw > /dev/null
+cmp target/check/mono78_old.raw target/check/mono78_new.raw && echo "ok   an old project" || { echo "FAIL an old project sounds different"; exit 1; }
+# the external signal processor: its knobs, its switch, and its jacks
+expect 'Signal Level = 0.8*' open drag 891 475 -20 get 'Signal Level'
+expect 'Threshold Level = 0.[67]*' open drag 1155 475 20 get 'Threshold Level'
+expect 'Pitch Follow = 1.0000' open click 392 543 get 'Pitch Follow'
+cables '"signal > esp_in"' pull 1288 62 -408 357
+cables '"esp_trig > trig"' pull 1292 419 -43 -141
+cables '"esp_env > gain"' pull 1251 419 -103 -284
+host ctl '{"cmd":"cables","plug":["signal > esp_in","esp_cv > vco2_cv","esp_amp > ext","esp_env > hp_freq","esp_filter > total"]}' set 'VCO 2 Level=1' midi 90 30 64 run 1 state
+# the second Audio Unit goes on a track, whose sound plays it at its own pitch, and goes through its filters; it is silent when the track is
+for SUB in aufx:Mi78@1 aufx1:Mi78@1 aufx11:Mi78@1; do
+  through '*peak 0.[0-9]*[1-9] * pitch 2[12]?.? to 2[12]?.? Hz*' tone 220 .2 set 'Low-Pass Cutoff=.4' run 1 run .5
+  through '*peak 0.0000 *' run 1
+  through '*peak 0.0000 *' ctl '{"cmd":"cables","plug":["button > gain"]}' run 1
+  through '*peak 0.[0-9]*[1-9] * pitch 2[12]?.? to 2[12]?.? Hz*' tone 220 .2 set 'VCO 1 Level=0' ctl '{"cmd":"cables","plug":["button > gain","esp_amp > ext"]}' run 1 run .5
+done
+SUB=aufx:Mi78@1
+host tone 220 .2 set 'Pitch Follow=1' set 'Low Cut Freq=.2' ctl '{"cmd":"cables","plug":["esp_env > lp_freq"]}' run 1 state
+host open hold 300 680 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL the panel key of the Insert is silent"; exit 1; }
+host open ctl '{"cmd":"patch","name":"second player"}' tone 220 .3 run 1 shot target/check/mono78_insert.png
+SUB=Mo78
 # a patch, as in the manual's picture
 host open ctl '{"cmd":"patch","name":"late arrival"}' $wired midi 90 40 64 run 1 shot target/check/mono78.png
 }
@@ -572,7 +600,7 @@ expect 'Crescendo = 0.5*' open midi BF 06 00 run .1 midi BF 06 40 run .1 click 7
 effects() {
 use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Mono-78:Mo78 Table-82:Ta82 Twin-77:Tw77 Digi-83:Dg83 Bass-81:Ba81 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Mono-78:Mo78 Mono-78:aufx:Mi78@1 Table-82:Ta82 Twin-77:Tw77 Digi-83:Dg83 Bass-81:Ba81 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
   use ${x%%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX (EQ|Drive|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$') -eq 6 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Drive=1' set 'FX Drive Drive=0.8' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
@@ -583,7 +611,7 @@ use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 972 159 
 use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 1188 171 get 'FX Reverb'
 use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1200 159 get 'FX Reverb'
 use Octa-80 Oc80; expect 'FX Reverb = 1.0000' open click 1255 312 click 1196 157 get 'FX Reverb'
-use Mono-78 Mo78; expect 'FX Reverb = 1.0000' open click 1247 413 click 1215 187 get 'FX Reverb'
+use Mono-78 Mo78; expect 'FX Reverb = 1.0000' open click 1262 543 click 1215 187 get 'FX Reverb'
 use Table-82 Ta82; expect 'FX Reverb = 1.0000' open click 1380 24 click 1298 201 get 'FX Reverb'
 use Twin-77 Tw77; expect 'FX Reverb = 1.0000' open click 1349 23 click 1296 197 get 'FX Reverb'
 use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1218 155 get 'FX Reverb'

@@ -1,19 +1,20 @@
 //! Mono-78, a mono synth plug-in based on the Korg MS-20: parameters, a panel arranged like the original's, its patch panel
-//! included, and the glue between host, hardware and voice. The original's external signal processor is left out: it needs sound
-//! coming in, which an instrument doesn't get.
+//! included, and the glue between host, hardware and voice. It is two plug-ins with one sound: `Mono78` is an instrument and takes no sound
+//! in, so that projects made before it had an external signal processor see the plug-in they know; `Mono78Insert` goes on a track, whose
+//! sound comes in at SIGNAL IN.
 
 mod voice;
 
 use nih_plug::prelude::*;
-use synth_dsp::env::Adsr;
+use synth_dsp::{env::Adsr, external::{Follow, Knobs}};
 use synth_panel::{Color32, Control, Kind, PATCHBAY, Panel, Rocker, Section};
-use synth_plugin::{Instrument, Jack, controls::*};
+use synth_plugin::{Inputs, Instrument, Jack, controls::*};
 use voice::{FilterKnobs, J, JACKS, Patch, Voice, Wave1, Wave2};
 
 synth_plugin::params!(
     wave1, width, scale1, wave2, pitch2, scale2, portamento, tune, level1, level2, fm_mg, fm_eg, hp_cutoff, hp_peak, hp_mg, hp_eg,
     lp_cutoff, lp_peak, lp_mg, lp_eg, mg_wave, mg_freq, eg1_delay, eg1_attack, eg1_release, hold, attack, decay, sustain, release,
-    volume, filter_type, button,
+    volume, filter_type, button, esp_level, esp_low, esp_high, esp_adjust, esp_threshold, esp_follow,
 );
 
 #[derive(Params)]
@@ -51,6 +52,12 @@ struct SynthParams {
     #[id = "volume"] volume: FloatParam,
     #[id = "filter_type"] filter_type: IntParam,
     #[id = "button"] button: IntParam,
+    #[id = "esp_level"] esp_level: FloatParam,
+    #[id = "esp_low"] esp_low: FloatParam,
+    #[id = "esp_high"] esp_high: FloatParam,
+    #[id = "esp_adjust"] esp_adjust: FloatParam,
+    #[id = "esp_threshold"] esp_threshold: FloatParam,
+    #[id = "esp_follow"] esp_follow: IntParam,
 }
 
 /// Semitones either way, in fractions.
@@ -98,11 +105,21 @@ impl Default for SynthParams {
             volume: amount("Volume", 0.8),
             filter_type: choice("Filter Type", 0, &["Early", "Late"]),
             button: button("Momentary Switch", false),
+            esp_level: amount("Signal Level", 0.7),
+            esp_low: amount("Low Cut Freq", 0.0),
+            esp_high: amount("High Cut Freq", 0.5),
+            esp_adjust: amount("CV Adjust", 1.0),
+            esp_threshold: amount("Threshold Level", 0.8),
+            esp_follow: choice("Pitch Follow", 0, &["Count", "Hold"]),
         }
     }
 }
 
-struct Mono78;
+/// `INSERT`: the one for a track.
+struct Unit<const INSERT: bool>;
+type Mono78 = Unit<false>;
+#[cfg_attr(not(any(test, feature = "plugin")), allow(dead_code))]
+type Mono78Insert = Unit<true>;
 
 const TEN: &[(f32, &str)] = &[
     (0.0, "0"), (0.1, "1"), (0.2, "2"), (0.3, "3"), (0.4, "4"), (0.5, "5"), (0.6, "6"), (0.7, "7"), (0.8, "8"), (0.9, "9"), (1.0, "10"),
@@ -118,6 +135,7 @@ const LEANS: &[(f32, &str)] = &[
 ];
 const WHITE: Color32 = Color32::from_rgb(0xe9, 0xe9, 0xe6);
 const VERSIONS: &Rocker = &Rocker { colour: WHITE, upright: false, ends: ["EARLY", "LATE"], first_is_on: false };
+const FOLLOWS: &Rocker = &Rocker { colour: WHITE, upright: false, ends: ["COUNT", "HOLD"], first_is_on: false };
 
 /// The patch panel's artwork is laid out in the units of a picture of the original's; this is where a point of it goes.
 const fn m(x: f32, y: f32) -> (f32, f32) {
@@ -185,9 +203,40 @@ fn patch_panel() -> Section {
     s.print(one.0, one.1, "VCO 1").print(two.0, two.1, "VCO 2")
 }
 
-impl Instrument for Mono78 {
-    const NAME: &'static str = "Mono-78";
-    const CLAP_ID: &'static str = "dev.dpvy.mono78";
+/// Under it, as on the original: its jacks along the signal's way, and its knobs. The lamps are the third and fourth reading.
+fn external() -> Section {
+    const Y: f32 = 419.0;
+    let mut s = Section::new("", WHITE, Vec::new()).at(850.0, 380.0, 480.0, 136.0)
+        .print(948.0, 388.0, "EXTERNAL SIGNAL PROCESSOR")
+        .block(987.0, Y - 9.0, 43.0, 18.0, "BAND PASS\nFILTER").block(1074.0, Y - 9.0, 43.0, 18.0, "F-V\nCONVERTER")
+        .block(1174.0, Y - 9.0, 43.0, 18.0, "ENVELOPE\nFOLLOWER")
+        .path(&[(910.0, Y - 10.0), (930.0, Y), (910.0, Y + 10.0), (910.0, Y - 10.0)], false)
+        .light(1210.0, 401.0).print(1190.0, 401.0, "PEAK");
+    for (arrow, points) in [
+        (false, &[(893.0, Y), (910.0, Y)][..]), (false, &[(930.0, Y), (953.0, Y)]), (true, &[(979.0, Y), (987.0, Y)]), (false, &[(1030.0, Y), (1039.0, Y)]),
+        (true, &[(1065.0, Y), (1074.0, Y)]), (false, &[(1117.0, Y), (1125.0, Y)]), (false, &[(1217.0, Y), (1238.0, Y)]), (true, &[(1264.0, Y), (1279.0, Y)]),
+        // the follower hears the amplifier, not the band-pass
+        (true, &[(941.0, Y), (941.0, Y + 18.0), (1163.0, Y + 18.0), (1163.0, Y), (1174.0, Y)]),
+    ] {
+        s = s.path(points, arrow);
+    }
+    for (jack, x, above, below) in [
+        (J::esp_in, 880.0, "SIGNAL IN", ""), (J::esp_amp, 966.0, "OUT", ""), (J::esp_filter, 1052.0, "OUT", ""), (J::esp_cv, 1138.0, "CV OUT", ""),
+        (J::esp_env, 1251.0, "ENV OUT", ""), (J::esp_trig, 1292.0, "TRIG OUT", "~gate"),
+    ] {
+        s = s.jack(x, Y, jack as usize, above, below);
+    }
+    for (i, (ix, label)) in [
+        (Ix::esp_level, "SIGNAL LEVEL"), (Ix::esp_low, "LOW CUT FREQ"), (Ix::esp_high, "HIGH CUT FREQ"), (Ix::esp_adjust, "CV ADJUST"), (Ix::esp_threshold, "THRESHOLD LEVEL"),
+    ].into_iter().enumerate() {
+        s = s.place(891.0 + 66.0 * i as f32, 475.0, Control { index: ix as usize, label, kind: Kind::Dial(TEN) });
+    }
+    s
+}
+
+impl<const INSERT: bool> Instrument for Unit<INSERT> {
+    const NAME: &'static str = if INSERT { "Mono-78 Insert" } else { "Mono-78" };
+    const CLAP_ID: &'static str = if INSERT { "dev.dpvy.mono78.insert" } else { "dev.dpvy.mono78" };
     const DESCRIPTION: &'static str = "Mono synth based on the Korg MS-20";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
@@ -200,6 +249,7 @@ impl Instrument for Mono78 {
         Ix::lp_eg as usize, Ix::lp_mg as usize, Ix::mg_freq as usize, Ix::pitch2 as usize,
     ];
     const JACKS: &'static [Jack] = JACKS;
+    const INPUTS: Inputs = if INSERT { Inputs::Main } else { Inputs::None };
     type Params = SynthParams;
     type Engine = Voice;
 
@@ -218,9 +268,9 @@ impl Instrument for Mono78 {
         const E: f32 = 454.0;
         const TIMES: [f32; 5] = [100.0, 190.0, 280.0, 370.0, 460.0];
         Panel {
-            name: "Mono-78",
+            name: Self::NAME,
             tagline: "PATCHABLE SYNTHESIZER",
-            size: (1360, 716),
+            size: (1360, 756),
             style: PATCHBAY,
             rows: vec![vec![
                 s("VOLTAGE CONTROLLED\nOSCILLATOR 1", 0, TOP)
@@ -284,8 +334,14 @@ impl Instrument for Mono78 {
                 patch_panel()
                     .rule(X[8] + 6.0, 376.0, 1330.0, 376.0)
                     .place(1226.0, 108.0, c(Ix::volume, "VOLUME", BigDial(TEN)))
-                    .place(946.0, 484.0, c(Ix::filter_type, "FILTER TYPE", Kind::Rocker(VERSIONS)))
-                    .place(150.0, 654.0, c(Ix::button, "", Kind::Pad(WHITE))),
+                    .place(150.0, 694.0, c(Ix::button, "", Kind::Pad(WHITE))),
+                external(),
+                Section::new("", WHITE, Vec::new()).at(1300.0, 400.0, 20.0, 40.0).light(1313.0, 419.0),
+                // what the original has not
+                Section::new("", WHITE, Vec::new()).at(24.0, 524.0, 600.0, 38.0)
+                    .rule(28.0, 524.0, 1330.0, 524.0)
+                    .print(66.0, 543.0, "FILTER TYPE").place(160.0, 543.0, c(Ix::filter_type, "", Kind::Rocker(VERSIONS)))
+                    .print(290.0, 543.0, "PITCH FOLLOW").place(392.0, 543.0, c(Ix::esp_follow, "", Kind::Rocker(FOLLOWS))),
             ]],
         }
     }
@@ -315,11 +371,19 @@ impl Instrument for Mono78 {
             volume: v(Ix::volume),
             late: v(Ix::filter_type) > 0.5,
             button: v(Ix::button) > 0.5,
+            external: Knobs {
+                level: v(Ix::esp_level),
+                low_cut: v(Ix::esp_low),
+                high_cut: v(Ix::esp_high),
+                trim: v(Ix::esp_adjust),
+                threshold: v(Ix::esp_threshold),
+                follow: if v(Ix::esp_follow) > 0.5 { Follow::Hold } else { Follow::Count },
+            },
         }
     }
 }
 
-synth_plugin::export!(Mono78);
+synth_plugin::export!(Mono78, Mono78Insert);
 
 #[cfg(test)]
 mod tests {
@@ -328,5 +392,6 @@ mod tests {
     #[test]
     fn panel_and_presets_name_real_parameters() {
         synth_plugin::Synth::<Mono78>::check_panel_and_presets();
+        synth_plugin::Synth::<Mono78Insert>::check_panel_and_presets();
     }
 }

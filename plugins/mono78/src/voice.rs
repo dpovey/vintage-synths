@@ -1,10 +1,11 @@
 //! Mono-78's sound: two oscillators, a high-pass and a low-pass that both oscillate, two envelopes, a modulation generator, and a
 //! patch panel with a sample-and-hold, a modulation amplifier and noise. Every jack carries the volts printed on the original's
-//! panel. notes/findings.md says which ranges are sourced and which are only plausible; notes/cables.md how the jacks work.
+//! panel. An outside sound comes in at SIGNAL IN, and can play all of it. notes/findings.md says which ranges are sourced and which are only plausible; notes/cables.md how the jacks work.
 
 use synth_dsp::{
     Noise, Pink, Smooth, overload,
     env::{Adsr, Ar, Delay, Env, Hold},
+    external::{External, Jacks, Knobs, Set},
     lfo::Skewed,
     notes::NoteStack,
     oversample::Decimate2,
@@ -13,7 +14,7 @@ use synth_dsp::{
     sample_hold::SampleHold,
     vco::Vco,
 };
-use synth_plugin::{Engine, Plugged, READINGS};
+use synth_plugin::{BLOCK, Engine, Plugged, READINGS};
 
 synth_plugin::jacks!(
     out mg_tri "MG triangle", out mg_rect "MG rectangle", out eg1 "EG 1", out eg1_rev "EG 1 reversed", out eg2_rev "EG 2 reversed",
@@ -23,8 +24,10 @@ synth_plugin::jacks!(
     input lp_freq "Low-pass cutoff in", input gain "Initial gain in", input vco2_cv "VCO 2 CV in", input vco_cv "VCO 1+2 CV in",
     input clock "S & H clock in", input eg1_trig "EG 1 trigger in", input trig "Trigger in", input sh_in "S & H in",
     input vca_in "Modulation VCA in", input control "Modulation VCA control in",
+    // the external signal processor
+    input esp_in "Signal in", out esp_amp "Amplifier out", out esp_filter "Band-pass out", out esp_cv "Pitch CV out",
+    out esp_env "Envelope out", out esp_trig "Trigger out",
 );
-const OUTS: usize = J::total as usize;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Wave1 {
@@ -68,6 +71,7 @@ pub struct Patch {
     /// The later filter circuit.
     pub late: bool,
     pub button: bool,
+    pub external: Knobs,
 }
 #[derive(Clone, Copy, Debug)]
 pub struct FilterKnobs {
@@ -107,6 +111,9 @@ const VIBRATO: f32 = 1.0;
 const LOUDNESS: f32 = 0.5;
 /// Where the amplifier clips, in oscillators at full level. Ours: a feedback loop would otherwise come out at 12 dB over full scale.
 const CEILING: f32 = 4.0;
+/// Of a track, what counts as sound, and how long after its end the sound may stop.
+const FAINT: f32 = 1e-4;
+const REST_S: f32 = 0.5;
 
 /// Octaves from 500 Hz for a cutoff knob: 50 Hz at 0, 500 Hz in the middle, 15 kHz at 10.
 fn cutoff_octaves(knob: f32) -> f32 {
@@ -166,7 +173,16 @@ pub struct Voice {
     wheel: f32,
     plugged: Plugged,
     /// What each output carries, in volts.
-    volts: [f32; OUTS],
+    volts: [f32; JACKS.len()],
+    external: External,
+    /// It processes a track, whose sound this is, at one volt for full scale. Then no keys come from the host.
+    insert: bool,
+    track: [f32; BLOCK],
+    /// Its last sample.
+    was: f32,
+    quiet_s: f32,
+    /// The external signal processor was in use in the last block.
+    listened: bool,
     smooth: Smooth<20>,
     dc: (f32, f32),
 }
@@ -209,16 +225,23 @@ impl Voice {
         self.volts[jack as usize] = if volts.is_finite() { volts.clamp(-5.0, 5.0) } else { 0.0 };
     }
     fn uses(&self, output: J) -> bool {
-        (OUTS..JACKS.len()).any(|i| self.plugged.source(i) == Some(output as usize))
+        (0..JACKS.len()).any(|i| self.plugged.source(i) == Some(output as usize))
     }
     /// A cable may be holding the amplifier open.
     fn held_open(&self) -> bool {
         self.awake && [J::trig, J::gain].iter().any(|j| self.plugged.source(*j as usize).is_some())
     }
 
-    /// One step at twice the host's rate: the modules in a fixed order. Returns the signal after the amplifier.
+    fn show(&mut self, j: Jacks) {
+        for (jack, v) in [(J::esp_amp, j.amp), (J::esp_filter, j.filter), (J::esp_cv, j.pitch), (J::esp_env, j.envelope), (J::esp_trig, j.trigger)] {
+            self.volts[jack as usize] = v;
+        }
+    }
+
+    /// One step at twice the host's rate: the modules in a fixed order. `outside` is what the external signal processor hears without a
+    /// cable, and its knobs, if anything can reach it. Returns the signal after the amplifier.
     #[inline]
-    fn step(&mut self, p: &Patch, k: &Now, sr: f32) -> f32 {
+    fn step(&mut self, p: &Patch, k: &Now, outside: Option<(f32, &Set)>, sr: f32) -> f32 {
         // the keyboard, the wheel, the switch and the noise
         self.volts[J::kbd_cv as usize] = (8.0 * ((self.note - TOP_KEY) / 12.0).exp2()).min(CV_MOST);
         let key_down = self.gate && self.gap == 0;
@@ -239,7 +262,14 @@ impl Voice {
         let held = self.sh.next(self.at(J::sh_in, 0.0), self.at(J::clock, 0.0) >= GROUND, 0.0, sr);
         self.put(J::sh, held);
 
-        let trig = self.at(J::trig, self.volts[J::kbd_trig as usize]);
+        if let Some((sound, set)) = outside {
+            let jacks = self.external.next(self.at(J::esp_in, sound), set);
+            self.show(jacks);
+        }
+        // on a track, which has no keys, the outside sound takes the keyboard's place until one is pressed on the panel
+        let played = self.insert && !self.gate;
+
+        let trig = self.at(J::trig, self.volts[if played { J::esp_trig } else { J::kbd_trig } as usize]);
         let on2 = self.awake && trig < GROUND;
         let on1 = self.awake && self.at(J::eg1_trig, trig) < GROUND;
         let e1 = {
@@ -261,7 +291,7 @@ impl Voice {
         let total = self.at(J::total, self.volts[J::mg_tri as usize]);
         let freq = self.at(J::freq, 5.0 * (e1 - 1.0));
         let bent = (total * (k.fm[0] + k.vibrato) + freq * k.fm[1] + k.bend).clamp(-10.0, 10.0).exp2();
-        let cv = self.at(J::vco_cv, self.volts[J::kbd_cv as usize]);
+        let cv = self.at(J::vco_cv, self.volts[if played { J::esp_cv } else { J::kbd_cv } as usize]);
         let cv = [cv, self.at(J::vco2_cv, cv)];
         let step = |i: usize| cv[i].max(0.0) / 8.0 * TOP_HZ * k.pitch[i] * bent / sr;
         let one = self.vco[0].next(step(0), k.width, None);
@@ -306,7 +336,7 @@ impl Voice {
 impl Engine for Voice {
     type Patch = Patch;
     fn new(sr: f32) -> Self {
-        Self {
+        let mut new = Self {
             sr,
             vco: [0.13, 0.57].map(Vco::at_phase),
             noise: Noise::new(0x2f6e_2b1d),
@@ -332,10 +362,18 @@ impl Engine for Voice {
             bend: 0.0,
             wheel: 0.0,
             plugged: Plugged::default(),
-            volts: [0.0; OUTS],
+            volts: [0.0; JACKS.len()],
+            external: External::new(2.0 * sr),
+            insert: false,
+            track: [0.0; BLOCK],
+            was: 0.0,
+            quiet_s: 0.0,
+            listened: false,
             smooth: Smooth::new(sr),
             dc: (0.0, 0.0),
-        }
+        };
+        new.show(Jacks::REST);
+        new
     }
 
     // the original's keys have no velocity
@@ -366,6 +404,14 @@ impl Engine for Voice {
         self.hold.cut();
         self.awake = false;
     }
+    /// The host only calls this for the plug-in that goes on a track. Sound wakes it, as a key does the other one.
+    fn hear(&mut self, main: &[f32], _: &[f32]) {
+        self.insert = true;
+        for (t, x) in self.track.iter_mut().zip(main) { *t = if x.is_finite() { x.clamp(-14.0, 14.0) } else { 0.0 } }
+        let loud = main.iter().any(|x| x.abs() > FAINT);
+        self.awake |= loud;
+        self.quiet_s = if loud { 0.0 } else { self.quiet_s + main.len() as f32 / self.sr };
+    }
     fn cables(&mut self, c: &Plugged) {
         // a patch, or a plug, must not start a drone by itself: that takes a key
         let opened = |j: J| { let now = c.source(j as usize); now.is_some() && now != self.plugged.source(j as usize) };
@@ -373,14 +419,14 @@ impl Engine for Voice {
         self.plugged = *c;
     }
     fn readings(&self) -> [f32; READINGS] {
-        // the modulation generator's lamp and the trigger's
-        [(self.volts[J::mg_rect as usize] > GROUND) as u8 as f32, self.was_on as u8 as f32, 0.0, 0.0]
+        // the modulation generator's lamp and the trigger's, then the external signal processor's two
+        [self.volts[J::mg_rect as usize] > GROUND, self.was_on, self.external.peak(), self.external.on()].map(|on| on as u8 as f32)
     }
     fn sounding(&self) -> u128 {
         if self.gate { 1 << self.target as u8 } else { 0 }
     }
     fn silent(&self) -> bool {
-        !self.eg2.active() && !self.gate && !self.held_open()
+        !self.eg2.active() && !self.gate && !self.held_open() && (!self.insert || self.quiet_s > REST_S)
     }
 
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
@@ -400,7 +446,15 @@ impl Engine for Voice {
         let glide = if glide * sr < 1.0 { 1.0 } else { 1.0 - (-1.0 / (glide * sr)).exp() };
         let fade = 1.0 / (0.003 * sr);
 
-        for o in out.iter_mut() {
+        let listens = self.insert || self.plugged.source(J::esp_in as usize).is_some();
+        let set = self.external.set(&p.external);
+        if !listens && self.listened {
+            self.external.reset();
+            self.show(Jacks::REST);
+        }
+        self.listened = listens;
+
+        for (i, o) in out.iter_mut().enumerate() {
             // the other circuit comes in once this one is faded out
             if p.late != self.late {
                 self.fade -= fade;
@@ -419,7 +473,10 @@ impl Engine for Voice {
                 lean: g[15], volume: g[16], bend: g[17], vibrato: g[18], sustain: g[19],
             };
             self.note += (self.target - self.note) * glide;
-            let y = [self.step(p, &k, 2.0 * sr), self.step(p, &k, 2.0 * sr)];
+            let now = if self.insert { self.track[i] } else { 0.0 };
+            let half = 0.5 * (self.was + now);
+            self.was = now;
+            let y = [half, now].map(|x| self.step(p, &k, listens.then_some((x, &set)), 2.0 * sr));
             let x = self.dec.process(y[0], y[1]);
             // output coupling capacitor: 5 Hz high-pass
             let hp = x - self.dc.0 + (1.0 - std::f32::consts::TAU * 5.0 / sr) * self.dc.1;

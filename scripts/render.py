@@ -1,6 +1,8 @@
 """Plays patches into the built plug-ins, offline. Used by demo.py, same_sound.py and levels.py; run from the repository's root."""
-import json, runpy, subprocess
+import json, runpy, subprocess, wave
 from pathlib import Path
+
+from sounds import sound
 
 events = runpy.run_path(str(Path(__file__).with_name("synth")))["events"]
 CHORD = "45:1:0 57+60+64+69:1:.3 72:.5"
@@ -8,7 +10,8 @@ CHORD = "45:1:0 57+60+64+69:1:.3 72:.5"
 
 def render(folder, patch, phrase, *end, bundles=Path("target/bundle"), host="target/auhost"):
     """Loads `patch`, a patch file's contents, or None for the synth as it opens; plays `phrase`; then does the host's actions in `end`.
-    A vocoder hears demo/talk77-voice.wav from its start."""
+    A vocoder hears demo/talk77-voice.wav from its start. A patch with "hears" plays
+    in the plug-in that goes on a track, to that sound in place of the phrase."""
     env = dict(l.split("=", 1) for l in Path("plugins", folder, "bundle.env").read_text().split() if "=" in l)
     todo = ["run", ".1"]
     if patch is not None:
@@ -16,6 +19,11 @@ def render(folder, patch, phrase, *end, bundles=Path("target/bundle"), host="tar
     if env.get("KIND") == "vocoder":
         env["SUBTYPE"] = "aumf:" + env["SUBTYPE"]
         todo += ["feed", "demo/talk77-voice.wav"]
+    elif hears := (patch or {}).get("hears"):
+        env["SUBTYPE"] = f"aufx:{env['SECOND_SUBTYPE']}@1"
+        file, phrase = sound(hears), ""
+        with wave.open(file) as w:
+            todo += ["feed", file, "run", str(w.getnframes() / w.getframerate())]
     for wait, on, off, press in events(phrase):
         todo += ["run", str(wait)] if wait else []
         for n, v in on:

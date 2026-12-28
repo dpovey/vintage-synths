@@ -9,7 +9,8 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 source "plugins/$1/bundle.env"
-# a vocoder is an effect that hears the keys, and its bundle holds a second Audio Unit, an ordinary effect
+# SECOND: the bundle holds a second Audio Unit, an ordinary effect for an audio track
+# a vocoder is an effect that hears the keys
 case "${KIND:-synth}" in
   effect) TYPE=aufx WHAT=effect TAG=Effects ;;
   vocoder) TYPE=aumf WHAT=vocoder TAG=Effects ;;
@@ -43,7 +44,8 @@ if [[ -n "${SECOND:-}" ]]; then
   p() { /usr/libexec/PlistBuddy -c "$1" "$B/Contents/Info.plist"; }
   p "Copy :AudioComponents:0 :AudioComponents:1"
   p "Set :AudioComponents:1:type aufx"; p "Set :AudioComponents:1:subtype $SECOND_SUBTYPE"
-  p "Set :AudioComponents:1:name Dpvy: $NAME $SECOND"; p "Set :AudioComponents:1:description $NAME $SECOND $WHAT"
+  p "Set :AudioComponents:1:name Dpvy: $NAME $SECOND"; p "Set :AudioComponents:1:description $NAME $SECOND ${WHAT/synthesizer/effect}"
+  p "Set :AudioComponents:1:tags:0 Effects"
   p "Set :AudioComponents:1:factoryFunction GetPluginFactoryAUV2_1"
 fi
 printf 'BNDL????' > "$B/Contents/PkgInfo"

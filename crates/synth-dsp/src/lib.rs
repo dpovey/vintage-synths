@@ -8,6 +8,7 @@ pub mod diode;
 pub mod divider;
 pub mod ensemble;
 pub mod env;
+pub mod external;
 pub mod filter;
 pub mod fm;
 pub mod fx;

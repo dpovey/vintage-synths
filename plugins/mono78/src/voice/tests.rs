@@ -1,5 +1,6 @@
 use super::*;
 use std::f64::consts::TAU;
+use synth_dsp::external::{Follow, VOLTS_PER_HZ};
 
 const SR: f32 = 48000.0;
 
@@ -11,6 +12,7 @@ fn plain() -> Patch {
         wave1: Wave1::Saw, width: 0.0, octave: [0.0; 2], wave2: Wave2::Saw, pitch2: 0.0, portamento: 0.0, tune: 0.0, level: [0.7, 0.0],
         fm: [0.0; 2], high: SHUT, low: OPEN, lean: 0.5, mg_hz: 4.0, eg1: [0.0, 0.001, 0.001], hold_s: 0.0,
         eg2: Adsr { attack_s: 0.001, decay_s: 0.1, sustain: 1.0, release_s: 0.01 }, volume: 1.0, late: false, button: false,
+        external: Knobs { level: 0.6, low_cut: 0.0, high_cut: 0.5, trim: 1.0, threshold: 0.75, follow: Follow::Count },
     }
 }
 fn render(v: &mut Voice, p: &Patch, secs: f32) -> Vec<f32> {
@@ -69,6 +71,13 @@ fn bright(x: &[f32]) -> f32 {
 #[track_caller]
 fn near(got: f32, want: f32, slack: f32) {
     assert!((got - want).abs() <= slack, "{got} for {want}");
+}
+
+fn outputs() -> impl Iterator<Item = usize> + Clone {
+    (0..JACKS.len()).filter(|i| JACKS[*i].out)
+}
+fn inputs() -> impl Iterator<Item = usize> + Clone {
+    (0..JACKS.len()).filter(|i| !JACKS[*i].out)
 }
 
 #[test]
@@ -426,15 +435,18 @@ fn the_modulation_amplifier_follows_envelope_1_or_its_control_jack() {
 
 #[test]
 fn every_jack_is_an_output_or_an_input_and_numbered_in_place() {
-    assert!(JACKS[..OUTS].iter().all(|j| j.out) && JACKS[OUTS..].iter().all(|j| !j.out));
-    assert_eq!((JACKS.len(), JACKS[J::control as usize].id, JACKS[J::signal as usize].id), (28, "control", "signal"));
+    let ids: Vec<&str> = JACKS.iter().map(|j| j.id).collect();
+    assert_eq!(ids.join(" "), "mg_tri mg_rect eg1 eg1_rev eg2_rev kbd_cv kbd_trig sh vca pink white wheel button signal \
+        total freq ext hp_freq lp_freq gain vco2_cv vco_cv clock eg1_trig trig sh_in vca_in control \
+        esp_in esp_amp esp_filter esp_cv esp_env esp_trig", "new ones go at the end");
+    assert!(outputs().eq((0..14).chain(29..34)));
 }
 
 #[test]
 fn every_output_can_go_into_every_input() {
     let p = Patch { fm: [0.7; 2], level: [1.0; 2], ..plain() };
     let p = Patch { low: FilterKnobs { cutoff: 0.6, peak: 0.9, modulation: [0.7; 2] }, high: FilterKnobs { cutoff: 0.3, peak: 0.9, modulation: [0.7; 2] }, ..p };
-    for (o, i) in (0..OUTS).flat_map(|o| (OUTS..JACKS.len()).map(move |i| (o, i))) {
+    for (o, i) in outputs().flat_map(|o| inputs().map(move |i| (o, i))) {
         let mut v = Voice::new(SR);
         v.cables(&Plugged::default().with(o, i));
         v.bend(0.6);
@@ -447,21 +459,25 @@ fn every_output_can_go_into_every_input() {
 #[test]
 fn loops_stay_bounded() {
     // the output back into the filters, the filters by their own sound, the oscillators too, and envelope 1 starting itself
-    let loops = [(J::signal, J::ext), (J::signal, J::total), (J::signal, J::hp_freq), (J::vca, J::vca_in), (J::sh, J::sh_in), (J::eg1, J::eg1_trig), (J::signal, J::gain)];
+    let loops = [(J::signal, J::ext), (J::signal, J::total), (J::signal, J::hp_freq), (J::vca, J::vca_in), (J::sh, J::sh_in), (J::eg1, J::eg1_trig), (J::signal, J::gain),
+        (J::esp_amp, J::esp_in), (J::esp_trig, J::esp_in), (J::esp_cv, J::esp_in)];
     let mut dice = Noise::new(99);
     let mut any = move || dice.next().abs().min(0.999);
     for round in 0..60 {
         let mut plugged = Plugged::default();
-        if round < 7 {
+        if round < loops.len() {
             plugged = plugged.with(loops[round].0 as usize, loops[round].1 as usize);
         } else {
-            for i in OUTS..JACKS.len() { if any() < 0.8 { plugged = plugged.with((any() * OUTS as f32) as usize, i) } }
+            let from: Vec<usize> = outputs().collect();
+            for i in inputs() { if any() < 0.8 { plugged = plugged.with(from[(any() * from.len() as f32) as usize], i) } }
         }
         let knobs = |a: &mut dyn FnMut() -> f32| FilterKnobs { cutoff: a(), peak: a().sqrt(), modulation: [a(), a()] };
         let p = Patch {
             wave1: [Wave1::Triangle, Wave1::Saw, Wave1::Pulse, Wave1::Noise][round % 4], wave2: [Wave2::Ring, Wave2::Narrow, Wave2::Saw][round % 3],
             width: any(), level: [any(), any()], fm: [any(), any()], high: knobs(&mut any), low: knobs(&mut any), lean: any(), mg_hz: 0.1 + 20.0 * any(),
-            late: round % 2 == 1, button: round % 5 == 0, ..plain()
+            late: round % 2 == 1, button: round % 5 == 0,
+            external: Knobs { level: any(), low_cut: any(), high_cut: any(), trim: any(), threshold: any(), follow: if round % 2 == 0 { Follow::Count } else { Follow::Hold } },
+            ..plain()
         };
         let mut v = Voice::new(SR);
         v.cables(&plugged);
@@ -550,4 +566,133 @@ fn sounds_the_same_whatever_the_block_size() {
         out
     };
     assert_eq!(run(32), run(7));
+    let track = tone(180.0, 0.3, 0.2, 0.05);
+    let run = |size: usize| track.chunks(size).flat_map({
+        let mut v = with(&[(J::esp_amp, J::ext), (J::esp_cv, J::vco2_cv)]);
+        move |x| through(&mut v, &p, x)
+    }).collect::<Vec<_>>();
+    assert_eq!(run(32), run(7));
+}
+
+// --- the external signal processor
+
+/// A sine as from a track, for this long, then silence.
+fn tone(hz: f32, level: f32, secs: f32, then: f32) -> Vec<f32> {
+    let n = (SR * secs) as usize;
+    (0..n + (SR * then) as usize).map(|i| if i < n { level * (TAU * hz as f64 * i as f64 / SR as f64).sin() as f32 } else { 0.0 }).collect()
+}
+/// The insert with this track through it.
+fn through(v: &mut Voice, p: &Patch, track: &[f32]) -> Vec<f32> {
+    let mut out = vec![0.0; track.len()];
+    for (x, o) in track.chunks(32).zip(out.chunks_mut(32)) {
+        v.hear(x, &[0.0; 32][..x.len()]);
+        v.render(p, o, &mut [0.0; 32][..x.len()]);
+    }
+    out
+}
+
+#[test]
+fn a_track_plays_the_synth_in_unison_without_keys_or_cables() {
+    let p = plain();
+    for n in [40, 52, 64, 76] {
+        let hz = 440.0 * ((n as f32 - 69.0) / 12.0).exp2();
+        let mut v = with(&[]);
+        let out = through(&mut v, &p, &tone(hz, 0.2, 1.0, 0.5));
+        near(1200.0 * (ups(&out[24000..47000]) / hz).log2(), 0.0, 40.0);
+        assert!(rms(&out[24000..47000]) > 0.05);
+        assert!(rms(&out[60000..]) < 1e-4, "it ends with the track");
+        assert_eq!(v.readings()[3], 0.0);
+    }
+    // a key on the panel takes over while it is down
+    let mut v = with(&[]);
+    v.note_on(81, 1.0, &p);
+    near(ups(&through(&mut v, &p, &tone(220.0, 0.2, 1.0, 0.0))[9600..]), 880.0, 3.0);
+}
+
+#[test]
+fn a_cable_from_the_amplifier_takes_the_track_through_the_filters() {
+    let p = Patch { level: [0.0; 2], ..plain() };
+    let track = tone(300.0, 0.2, 1.0, 0.0);
+    let run = |cables: &[(J, J)], p: &Patch| rms(&through(&mut with(cables), p, &track)[24000..]);
+    let open = run(&[(J::esp_amp, J::ext)], &p);
+    assert!(open > 0.05 && run(&[], &p) < 1e-3 * open);
+    assert!(run(&[(J::esp_filter, J::ext)], &p) > 0.05);
+    let dark = Patch { low: FilterKnobs { cutoff: 0.1, ..OPEN }, ..p };
+    assert!(run(&[(J::esp_amp, J::ext)], &dark) < 0.3 * open);
+}
+
+#[test]
+fn a_silent_track_makes_no_sound_and_lets_the_host_rest() {
+    // even with cables that would hold the amplifier open, and for a track that isn't a number
+    for cables in [&[][..], &[(J::mg_rect, J::trig)], &[(J::button, J::gain), (J::esp_amp, J::ext)]] {
+        for silence in [0.0, f32::NAN] {
+            let mut v = with(cables);
+            assert!(through(&mut v, &plain(), &vec![silence; 48000]).iter().all(|x| x.abs() < 1e-6));
+            assert!(v.silent());
+        }
+    }
+    let mut v = with(&[]);
+    through(&mut v, &plain(), &tone(220.0, 0.2, 0.2, 0.3));
+    assert!(!v.silent());
+    through(&mut v, &plain(), &vec![0.0; 24000]);
+    assert!(v.silent());
+}
+
+#[test]
+fn with_nothing_in_its_input_the_processor_rests() {
+    let p = plain();
+    for (jack, want) in [(J::esp_amp, 0.0), (J::esp_filter, 0.0), (J::esp_cv, 0.0), (J::esp_env, 0.0)] {
+        assert!(volts(&p, &[], jack, 0.1, 0.2).iter().all(|v| *v == want));
+    }
+    assert!(volts(&p, &[], J::esp_trig, 0.1, 0.2).iter().all(|v| *v > 4.9), "off");
+    // as a cable that is pulled leaves it
+    let mut v = with(&[(J::signal, J::esp_in)]);
+    v.note_on(69, 1.0, &p);
+    render(&mut v, &p, 0.3);
+    assert!(v.volts[J::esp_env as usize] > 1.0);
+    v.cables(&Plugged::default());
+    render(&mut v, &p, 0.01);
+    assert_eq!((v.volts[J::esp_env as usize], v.volts[J::esp_cv as usize]), (0.0, 0.0));
+}
+
+#[test]
+fn the_instrument_hears_what_a_cable_brings() {
+    // its own first oscillator, whose pitch then comes back as volts
+    let p = Patch { wave1: Wave1::Triangle, ..plain() };
+    let x = volts(&p, &[(J::signal, J::esp_in)], J::esp_cv, 9.0, 1.0);
+    let mean = x[24000..].iter().sum::<f32>() / 24000.0;
+    near(1200.0 * (mean / VOLTS_PER_HZ / 523.25).log2(), 0.0, 8.0);
+}
+
+#[test]
+fn the_trigger_and_envelope_jacks_work_at_the_other_inputs() {
+    let p = Patch { eg2: Adsr { decay_s: 0.05, sustain: 0.0, ..plain().eg2 }, ..plain() };
+    // three strokes, three envelopes
+    let track: Vec<f32> = (0..3).flat_map(|_| tone(900.0, 0.25, 0.1, 0.2)).collect();
+    let mut v = with(&[(J::esp_trig, J::trig)]);
+    let (mut starts, mut was) = (0, false);
+    for x in track.chunks(32) {
+        through(&mut v, &p, x);
+        starts += (v.was_on && !was) as u32;
+        was = v.was_on;
+    }
+    assert_eq!(starts, 3);
+    // louder opens the low-pass further
+    let bent = |level: f32| {
+        let p = Patch { low: FilterKnobs { cutoff: 0.3, peak: 0.2, modulation: [0.0, 0.7] }, eg2: plain().eg2, ..p };
+        bright(&through(&mut with(&[(J::esp_env, J::lp_freq), (J::button, J::gain)]), &p, &tone(110.0, level, 0.6, 0.0))[14400..])
+    };
+    assert!(bent(0.25) > 1.5 * bent(0.05));
+}
+
+#[test]
+fn a_loop_through_the_processor_stays_bounded_on_a_track() {
+    let mut dice = Noise::new(3);
+    let track: Vec<f32> = (0..48000).map(|_| dice.next()).collect();
+    for cables in [vec![(J::signal, J::esp_in), (J::esp_amp, J::ext)], vec![(J::esp_amp, J::ext), (J::esp_cv, J::vco_cv), (J::signal, J::total), (J::esp_env, J::gain)],
+        vec![(J::esp_cv, J::total), (J::signal, J::esp_in), (J::esp_trig, J::trig), (J::esp_filter, J::ext)]] {
+        let p = Patch { level: [1.0; 2], fm: [1.0; 2], low: FilterKnobs { cutoff: 0.6, peak: 1.0, modulation: [1.0; 2] }, external: Knobs { level: 1.0, ..plain().external }, ..plain() };
+        let out = through(&mut with(&cables), &p, &track);
+        assert!(out.iter().all(|x| x.abs() < 2.6), "{cables:?} {:?}", ends(&out));
+    }
 }
