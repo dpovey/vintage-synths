@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/synth-dsp", "crates/synth-panel", "crates/synth-plugin", "crates/synth-surface", "plugins/mono70", "plugins/mono82", "plugins/poly78"]
+members = ["crates/synth-dsp", "crates/synth-panel", "crates/synth-plugin", "crates/synth-surface", "plugins/mono70", "plugins/mono82", "plugins/poly78", "plugins/poly82"]
 exclude = ["vendor"]
 
 [workspace.package]
@@ -31,6 +31,8 @@ opt-level = 3
 [profile.dev.package.mono82]
 opt-level = 3
 [profile.dev.package.poly78]
+opt-level = 3
+[profile.dev.package.poly82]
 opt-level = 3
 
 # Patched copies; what each patch fixes is in vendor/README.md

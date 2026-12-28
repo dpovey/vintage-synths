@@ -49,6 +49,8 @@ pub struct Shared {
     learned: AtomicU32,
     /// The key the mouse holds on the panel's keyboard.
     pub panel_note: AtomicU8,
+    /// The parameter whose pad the mouse holds: full on until it is let go, whatever the parameter says.
+    pub panel_pad: AtomicU8,
     /// One bit per key: which are sounding.
     sounding: [AtomicU64; 2],
     /// Pitch (-1..1) and modulation (0..1) wheels: where they are, and where the mouse has just put them.
@@ -85,6 +87,7 @@ impl Default for Shared {
             learning: AtomicU8::new(NONE),
             learned: AtomicU32::new(0),
             panel_note: AtomicU8::new(NONE),
+            panel_pad: AtomicU8::new(NONE),
             sounding: Default::default(),
             wheels: Default::default(),
             wheel_moved: [f32::NAN.to_bits(), f32::NAN.to_bits()].map(AtomicU32::new),

@@ -1,4 +1,5 @@
 //! Painting. All coordinates are design points, scaled on the way out.
+pub mod banded;
 pub mod moulded;
 pub mod upright;
 
@@ -35,18 +36,24 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
     match look {
         Look::Wood | Look::Upright => slot(r).height() - 16.0,
         Look::Moulded => moulded::travel(r).span(),
+        Look::Banded => banded::travel(r).span(),
     }
 }
 fn switch_slot(r: Rect, n: usize) -> Rect {
     let h = 17.0 * n as f32;
     Rect::from_center_size(pos2(r.min.x + 17.0, r.center().y - 5.0), vec2(14.0, h))
 }
+/// Whether the mouse, inside a control's room, is on the control itself.
+pub(super) fn touches(look: Look, c: &Placed, at: Pos2) -> bool {
+    look != Look::Banded || banded::touches(c, at.y)
+}
 /// The normalised value of the switch position the mouse points at, if the control has any there; the nearest one once it
-/// is `dragging`.
-pub(super) fn pointed(look: Look, c: &Placed, at: Pos2, dragging: bool) -> Option<f32> {
+/// is `dragging`. `now` is its value.
+pub(super) fn pointed(look: Look, c: &Placed, now: f32, at: Pos2, dragging: bool) -> Option<f32> {
     match (look, c.kind) {
         (Look::Upright, _) => if dragging { None } else { upright::pointed(c, at) },
         (Look::Moulded, _) => moulded::pointed(c, at, dragging),
+        (Look::Banded, _) => banded::pointed(c, now, at),
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
     }
@@ -355,6 +362,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
         Look::Wood => wood_panel(&p, def, l, ps, sh, v, preset),
         Look::Moulded => moulded::panel(&p, def, l, ps, sh, v, preset),
         Look::Upright => upright::panel(&p, def, l, ps, sh, v, preset),
+        Look::Banded => banded::panel(&p, def, l, ps, sh, v, preset),
     }
     for i in 1..=3 {
         let k = 4.0 * i as f32;
@@ -366,12 +374,9 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
     }
 }
 
-/// The display shows the preset, or the control being pointed at. `grey` is the shade of the arrow buttons.
-fn display(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, grey: u8) {
-    let d = l.display;
-    p.fill(d.expand(2.0), 4.0, Color32::from_gray(0x08));
-    p.grad(d, &[(0.0, Color32::from_rgb(0x1a, 0x09, 0x04)), (1.0, Color32::from_rgb(0x2c, 0x10, 0x06))]);
-    let shown = if let Some(i) = sh.learning() {
+/// What the display says: the preset, or the control being pointed at.
+fn shown(ps: &[P1], sh: &Shared, v: &View, preset: &str) -> String {
+    if let Some(i) = sh.learning() {
         format!("Move a control for {}", ps[i].name())
     } else if let Some(Hit::Control(i)) = v.hover {
         format!("{}  {}", ps[i].name(), ps[i].text(ps[i].value()))
@@ -379,7 +384,14 @@ fn display(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, 
         "Init".into()
     } else {
         preset.into()
-    };
+    }
+}
+/// The display shows the preset, or the control being pointed at. `grey` is the shade of the arrow buttons.
+fn display(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, grey: u8) {
+    let d = l.display;
+    p.fill(d.expand(2.0), 4.0, Color32::from_gray(0x08));
+    p.grad(d, &[(0.0, Color32::from_rgb(0x1a, 0x09, 0x04)), (1.0, Color32::from_rgb(0x2c, 0x10, 0x06))]);
+    let shown = shown(ps, sh, v, preset);
     let wide = p.p.layout_no_wrap(shown.clone(), FontId::proportional(13.0 * p.s), AMBER).size().x / p.s;
     p.text(d.center(), Align2::CENTER_CENTER, &shown, 13.0f32.min(13.0 * (d.width() - 10.0) / wide), AMBER);
     p.grad(Rect::from_min_max(d.min, pos2(d.max.x, d.center().y)), &[(0.0, shine(26)), (1.0, shine(6))]);
@@ -435,10 +447,10 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
             p.fill(c.rect.shrink(1.0), 4.0, AMBER.gamma_multiply(0.45));
         }
         match c.kind {
-            Kind::Fader => fader(p, c.rect, q.value(), ghost, hot),
+            Kind::Fader | Kind::Centred => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
-            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Dial(_) | Kind::BigDial(_) => dial(p, c.rect, q.value(), ghost, hot, None),
-            Kind::Button | Kind::Wave(_) | Kind::Rocker(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),
+            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) => dial(p, c.rect, q.value(), ghost, hot, None),
+            Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Switch(names) => switch(p, c.rect, names, q.value(), hot),
         }
         let label = c.label.to_uppercase();

@@ -87,15 +87,15 @@ pub(crate) fn pointed(c: &Placed, at: Pos2, dragging: bool) -> Option<f32> {
 }
 
 impl Pen {
-    fn bold(&self, at: Pos2, a: Align2, t: &str, size: f32, c: Color32) -> f32 {
+    pub(super) fn bold(&self, at: Pos2, a: Align2, t: &str, size: f32, c: Color32) -> f32 {
         self.p.text(self.at(at), a, t, FontId::new(size * self.s, lettering()), c).width() / self.s
     }
-    fn path(&self, at: Pos2, pts: &[(f32, f32)], w: f32) {
+    pub(super) fn path(&self, at: Pos2, pts: &[(f32, f32)], w: f32) {
         let pts = pts.iter().map(|(x, y)| self.at(at + vec2(*x, *y))).collect();
         self.p.add(Shape::line(pts, Stroke::new(w * self.s, self.ink())));
     }
     /// Print of one or more lines, centred on `at` in height; a line may be a symbol. See `MOULDED`.
-    fn lines(&self, at: Pos2, a: Align2, t: &str, size: f32) {
+    pub(super) fn lines(&self, at: Pos2, a: Align2, t: &str, size: f32) {
         let n = t.split('\n').count() as f32;
         for (i, line) in t.split('\n').enumerate() {
             let y = at.y + (i as f32 - (n - 1.0) / 2.0) * (size + 1.2);
@@ -105,6 +105,7 @@ impl Pen {
                 "~pulse" => &[(-6.0, 3.0), (-6.0, -3.0), (-3.5, -3.0), (-3.5, 3.0), (3.5, 3.0), (3.5, -3.0), (6.0, -3.0), (6.0, 3.0)],
                 "~saw" => &[(-6.0, 3.0), (5.0, -3.0), (5.0, 3.0)],
                 "~env" => &[(-6.5, 3.0), (-3.5, -3.0), (-1.0, -0.8), (3.0, -0.8), (6.5, 3.0)],
+                "~dip" => &[(-6.5, -3.0), (-3.5, 3.0), (-1.0, 0.8), (3.0, 0.8), (6.5, -3.0)],
                 "~gate" => &[(-6.5, 3.0), (-3.0, 3.0), (-3.0, -3.0), (3.0, -3.0), (3.0, 3.0), (6.5, 3.0)],
                 _ => {
                     self.bold(pos2(at.x, y), Align2([a.x(), egui::Align::Center]), &line.to_uppercase(), size, self.ink());
@@ -333,7 +334,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
         if sh.learning() == Some(c.index) { p.fill(c.rect.shrink2(vec2(0.5, 4.0)), 4.0, AMBER.gamma_multiply(0.45)) }
         let mut label = pos2(c.x, c.rect.min.y + 22.0);
         match c.kind {
-            Kind::Fader => {
+            Kind::Fader | Kind::Centred => {
                 // the scale runs on to the next slider in the row, or ends with numbers
                 let side = |s: f32| {
                     let near = l.controls.iter().filter(|o| o.kind == Kind::Fader && o.rect.min.y == c.rect.min.y)
@@ -348,11 +349,11 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
                 continue;
             }
             Kind::Rotary(names) => rotary(p, c, names, at, ghost, hot),
-            Kind::Knob | Kind::Dial(_) | Kind::BigDial(_) | Kind::Silver(_) | Kind::Tuning => {
+            Kind::Knob | Kind::Dial(_) | Kind::BigDial(_) | Kind::Silver(_) | Kind::Tuning | Kind::Set(_) => {
                 if c.rect.min.y > PLATE.max { label.y = c.rect.min.y + 9.0 }
                 knob(p, c, at, ghost, hot);
             }
-            Kind::Button | Kind::Wave(_) | Kind::Rocker(_) => lit_button(p, c.rect, at > 0.5, ghost, hot),
+            Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, at > 0.5, ghost, hot),
         }
         let more = c.label.matches('\n').count() as f32;
         p.lines(label - vec2(0.0, more * 4.6), Align2::CENTER_CENTER, c.label, 8.0);

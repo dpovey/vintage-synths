@@ -1,0 +1,9 @@
+{
+  "name": "Rotary Organ",
+  "demo": "48+60+64+67:.5:.05 48+60+65+69:.5:.05 47+59+62+67:.9",
+  "values": {
+    "saw": 0, "pulse": 1, "pwm": 0.0, "sub": 1, "sub_level": 0.9, "cutoff": 0.4,
+    "resonance": 0.5, "env_amt": 0.15, "track": 1.0, "vca_mode": 1, "attack": 0.001, "decay": 0.0202,
+    "sustain": 0.0, "release": 0.002, "chorus": 3, "level": 0
+  }
+}

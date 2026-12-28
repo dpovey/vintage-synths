@@ -3,7 +3,9 @@
 One JSON file per patch, in `<synth>/<bank>/`. They are built into the synth and listed when you click its display,
 one column per bank. To try a file without rebuilding: `scripts/synth patch FILE.json`.
 
-## Song patches (Poly-78)
+## Song patches
+
+### Poly-78
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -15,7 +17,7 @@ one column per bank. To try a file without rebuilding: `scripts/synth patch FILE
 | In the Air Tonight, Phil Collins | Night Air Pad | our guess |
 | Bette Davis Eyes, Kim Carnes | Film Star Eyes | our guess |
 
-## Song patches (Mono-70)
+### Mono-70
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -24,7 +26,16 @@ one column per bank. To try a file without rebuilding: `scripts/synth patch FILE
 | Shine On You Crazy Diamond, Pink Floyd: solo of Part III | Crazy Shine Lead | descriptions; the filter is ours |
 | Autobahn, Kraftwerk: bass | Long Road Bass | our guess |
 
-None of these songs' patches has been compared with its record. Each file has the sources, what to add (chorus, reverb) and how to play it.
+### Poly-82
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Time After Time, Cyndi Lauper: pad | Time After Time Pad | the factory sheet for the preset used (patch 61) |
+| Last Christmas, Wham!: strings | Last Christmas Strings | a published recipe |
+| Last Christmas: bell | Last Christmas Bell | a published recipe |
+| Take On Me, a-ha: lead | Take On Me Lead | our guess; the Juno-60 itself is documented |
+
+None has been compared with its record. Each file has the sources, what to add (chorus, reverb) and how to play it.
 
 ## Format
 

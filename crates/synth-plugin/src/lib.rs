@@ -138,8 +138,9 @@ impl<I: Instrument> Synth<I> {
     fn patch(&mut self) -> Patch<I> {
         let Self { surface, shared, ptrs, .. } = self;
         // Safety: see `Send` above
+        let pad = shared.panel_pad.load(Relaxed) as usize;
         I::patch(&mut |i| unsafe {
-            let v = surface.value(shared, i, ptrs[i].unmodulated_normalized_value());
+            let v = if i == pad { 1.0 } else { surface.value(shared, i, ptrs[i].unmodulated_normalized_value()) };
             ptrs[i].preview_plain(v)
         })
     }
@@ -285,6 +286,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         if !self.params.size.is_open() {
             // closed with the mouse still down: nothing else would let these go
             self.shared.panel_note.store(0xff, Relaxed);
+            self.shared.panel_pad.store(0xff, Relaxed);
             if self.mouse_bend { self.shared.move_wheel(0, 0.0) }
             self.shared.release_modulation();
         }

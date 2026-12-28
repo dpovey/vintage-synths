@@ -1,0 +1,9 @@
+{
+  "name": "Glass Sweep",
+  "demo": "57+64+69+72:2.6 55+62+67+71:3",
+  "values": {
+    "saw": 1, "pulse": 1, "pwm": 0.7, "pwm_mode": 2, "hpf": 2, "cutoff": 0.68,
+    "resonance": 0.65, "env_dir": 1, "env_amt": 0.35, "track": 0.8, "attack": 0.477, "decay": 4.24,
+    "sustain": 0.2, "release": 2.87, "chorus": 2, "level": 2, "volume": 0.94
+  }
+}

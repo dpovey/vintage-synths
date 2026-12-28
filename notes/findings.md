@@ -85,6 +85,43 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
   read only as a search summary, Autobahn guessed. Left out: Thriller's bass (reported as an ARP 2600), Billie Jean (disputed),
   Lucky Man (a modular) and Tom Sawyer (an Oberheim, or undocumented). Evidence: `patches/mono70/songs/`.
 
+### Poly-82 (based on the Juno-60)
+
+- **F-31** (2026-12-28, measured) The Juno-60's chorus, fitted to 32 harmonics of [MIT-licensed recordings of a real
+  unit](https://github.com/pendragon-andyh/Juno60) to 0.6 to 1.0 dB rms: I sweeps at 0.513 Hz and II at 0.863 Hz, triangle,
+  left 1.37 to 5.10 ms and right 1.66 to 5.37 ms in opposite directions; I and II together 9.75 Hz, sine, 3.19 to 3.51 and
+  3.26 to 3.59 ms, both sides moving together. The delayed sound is 1.3 times the dry one, in phase, and cut below about
+  27 Hz. The [published delays](https://github.com/jpcima/rc-effect-playground/issues/2), 1.66 to 5.35 and 3.3 to 3.7 ms,
+  fit these recordings less well (1.0 to 3.8 dB). Evidence: `crates/synth-dsp/src/chorus.rs`. Affects: any synth that uses
+  the chorus.
+- **F-32** (2026-12-28, measured) Poly-82's chorus against the same recordings, rms difference in the range each harmonic's
+  level moves over, on an A2 saw, left and right: I 0.72 and 0.78 dB, II 0.66 and 0.64, I and II together 0.97 and 1.3.
+  Switching it on raises the level by 2.5 to 2.9 dB, the real one by 2.9 to 3.7. The real one's noise and distortion are
+  not modelled. Evidence: the recordings in F-31; the constants in `crates/synth-dsp/src/chorus.rs`.
+- **F-33** (2026-12-28, measured) Ranges Poly-82 takes from the Juno-60's [service
+  notes](https://archive.org/details/synthmanual-roland-juno-60-service-notes): the filter's calibration (248 Hz at FREQ 3
+  with RES 10, following the keys exactly), which Poly-82 meets within 9 cents; high-pass corners of 235, 516 and 1098 Hz,
+  where the recorded unit has 250, 554 and 1021; pitch from a clock divider, so notes are up to 2 cents off. Evidence:
+  `plugins/poly82/src/voice/tests.rs`.
+- **F-34** (2026-12-28, measured) Taken from the recordings where the notes don't say or the unit differs: sub 0.94 and saw 1.06
+  times the pulse, noise 0.40; pulse width 50 to 5 %; LFO on pitch about 96 cents either way at 5. The unit's bender reaches
+  7.5 semitones at DCO 10 and about 1.3 at 5; Poly-82's has the same curve but stops at the specified 7. The unit's filter
+  runs 0.5 to 1.2 octaves below the service notes at the same slider marks; the marks were set by hand, and Poly-82 follows
+  the notes. Evidence: the recordings in F-31; the constants in `plugins/poly82/src/voice.rs`.
+- **F-35** (2026-12-28, unverified) Plausible, not measured: Poly-82's bass loss with resonance, drive into the filter, filter bend
+  range (4 octaves), gate edge (2 ms), and that PWM from the LFO ignores the LFO delay. The voices are identical, where a
+  real unit's differ. The recorded unit's low saw is duller than ours, cause unknown. Whole patches have not been compared
+  with a real unit. Evidence: the constants in `plugins/poly82/src/voice.rs`. Affects: any claim that it sounds like a Juno-60.
+- **F-36** (2026-12-28, measured) Poly-82's worst alias on a C7: saw -63 dB, pulse -66, all sources together -67, below 16 kHz at
+  48 kHz. Six voices with the chorus take 1.4 % of one core of an M5 Pro. Evidence: `aliases_stay_far_below_the_note`,
+  `scripts/check.sh`.
+- **F-37** (2026-12-28, unverified) Poly-82's song patches: Rob Hyman names the Juno-60 and [preset 61 for Time After
+  Time](https://articles.roland.com/rob-hyman-the-hooters-time-after-time-and-the-juno-60/), set here from the owner's manual's
+  [factory sheet](https://archive.org/details/synthmanual-roland-juno-60-owners-manual) (page 27); Last Christmas follows a
+  [published recipe](https://reverbmachine.com/blog/how-wham-created-last-christmas/); for Take On Me the [synth is
+  documented](https://www.soundonsound.com/techniques/classic-tracks-ha-take-me), the settings are a guess. None has been
+  compared with its record. Evidence: `patches/poly82/songs/`.
+
 ## Controllers
 
 - **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel
@@ -103,6 +140,10 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
   (page 3). It leaves out what the synth has no parameter for: the sequencer, the arpeggiator with hold and key transpose,
   the transpose switch, the bender's VCF and LFO MOD sliders, the LFO rate light, the power switch and the sockets. It
   adds a velocity slider, in VCA. The bender's VCO slider counts semitones, 0 to 12. Evidence: `demo/mono82.png`.
+- **F-38** (2026-12-28, measured) Poly-82's panel has the Juno-60's strip of sections in the original's order, checked against
+  [Roland's photo](https://articles.roland.com/wp-content/uploads/2021/02/JUNO-60_LK-TOP_IMG_0031-1536x1024.jpg). It leaves out the arpeggiator (the host's tempo isn't passed on, F-18), key
+  transpose, the power switch and the tape controls. Tune sits where the power switch was, velocity where the arpeggiator
+  was, and the preset display fills Memory. Evidence: `demo/poly82.png`.
 
 ## Doctor Who theme (1980)
 

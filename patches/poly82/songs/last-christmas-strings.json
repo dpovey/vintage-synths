@@ -1,0 +1,16 @@
+{
+  "name": "Last Christmas Strings",
+  "after": "Last Christmas, Wham!, 1984: the string chords",
+  "basis": "published recipe",
+  "sources": [
+    "https://reverbmachine.com/blog/how-wham-created-last-christmas/",
+    "https://archive.org/details/synthmanual-roland-juno-60-owners-manual"
+  ],
+  "notes": "Reverb Machine starts from factory patch 13, Strings 3, turns the sub off, shortens the release and adds some filter envelope. The slider positions are read off its picture of a software copy, whose scales may differ from the original's.",
+  "demo": "50+57+61+66:1.2 47+54+57+62:1.2 52+55+59+64:1.2 57+61+64+67:1.6",
+  "values": {
+    "saw": 1, "pulse": 1, "lfo_rate": 0.914, "lfo_delay": 0.8, "lfo_mode": 1, "pwm": 0.32,
+    "pwm_mode": 0, "cutoff": 0.5, "resonance": 0.0, "env_amt": 0.33, "track": 1.0, "level": -2,
+    "attack": 0.0361, "decay": 0.002, "sustain": 1.0, "release": 0.108, "chorus": 2
+  }
+}

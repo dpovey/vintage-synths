@@ -1,0 +1,16 @@
+{
+  "name": "Take On Me Lead",
+  "after": "Take On Me, a-ha, 1985: the synth theme",
+  "basis": "guess",
+  "sources": [
+    "https://www.soundonsound.com/techniques/classic-tracks-ha-take-me"
+  ],
+  "notes": "Alan Tarney, who produced the single, says his Juno-60 played the main theme. No settings are published, and the record almost certainly layers other synths, so every value here is ours. Double it an octave up with a brighter sound to get nearer the record.",
+  "demo": "71:.13:.04 74:.13:.04 78:.13:.04 76:.13:.04 71:.13:.04 69:.13:.21 73:.13:.04 76:.13:.04 81:.3:.1",
+  "values": {
+    "saw": 1, "pulse": 1, "lfo_rate": 3.42, "lfo_delay": 0.6, "pwm": 0.5, "pwm_mode": 1,
+    "sub": 0, "sub_level": 0.0, "cutoff": 0.5, "resonance": 0.15, "env_amt": 0.3, "track": 0.6,
+    "level": 3, "attack": 0.001, "decay": 1.17, "sustain": 0.5, "release": 0.143, "chorus": 1,
+    "volume": 1.0
+  }
+}

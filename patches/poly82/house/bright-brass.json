@@ -1,0 +1,8 @@
+{
+  "name": "Bright Brass",
+  "demo": "53+57+60+65:.25:.15 53+58+62+65:.25:.15 55+60+64+67:.9",
+  "values": {
+    "saw": 1, "cutoff": 0.24, "resonance": 0.1, "env_amt": 0.54, "track": 0.5, "attack": 0.0281,
+    "decay": 0.983, "sustain": 0.6, "release": 0.0807, "chorus": 1, "vel_vcf": 0.4, "level": 1
+  }
+}

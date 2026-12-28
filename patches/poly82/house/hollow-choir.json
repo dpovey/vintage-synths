@@ -1,0 +1,9 @@
+{
+  "name": "Hollow Choir",
+  "demo": "57+60+64+71:2 55+59+62+69:2.4",
+  "values": {
+    "saw": 0, "pulse": 1, "pwm": 0.3, "pwm_mode": 0, "lfo_rate": 1.05, "noise": 0.12,
+    "hpf": 1, "cutoff": 0.46, "resonance": 0.52, "env_amt": 0.06, "track": 0.8, "attack": 0.241,
+    "decay": 0.373, "sustain": 0.8, "release": 0.983, "chorus": 2, "level": 2
+  }
+}

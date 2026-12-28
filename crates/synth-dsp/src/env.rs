@@ -23,10 +23,11 @@ pub struct Env {
     /// How much of what is left of the last note a new one adds to its peak.
     build_up: f32,
     peak: f32,
+    /// The attack charges towards this and stops at 1, which gives it its curve.
+    target: f32,
+    /// Time constants from 0 to 1 on the way there.
+    rise: f32,
 }
-
-/// The attack charges towards this and stops at 1, which gives it its curve.
-const ATTACK_TARGET: f32 = 1.3;
 
 #[inline]
 fn coef(tc_s: f32, sr: f32) -> f32 {
@@ -35,15 +36,19 @@ fn coef(tc_s: f32, sr: f32) -> f32 {
 
 impl Default for Env {
     fn default() -> Self {
-        Self::building_up(0.0)
+        Self::with_target(1.3)
     }
 }
 
 impl Env {
+    /// `target`: over 1. The nearer to 1, the more the attack slows towards its end.
+    pub fn with_target(target: f32) -> Self {
+        Self { stage: Stage::Idle, v: 0.0, build_up: 0.0, peak: 1.0, target, rise: (target / (target - 1.0)).ln() }
+    }
     /// A generator whose peak is higher, by this share of the level it starts from, when it is triggered before it has
     /// died away. Fast playing then gets louder and brighter.
     pub fn building_up(share: f32) -> Self {
-        Self { stage: Stage::Idle, v: 0.0, build_up: share, peak: 1.0 }
+        Self { build_up: share, ..Self::default() }
     }
     pub fn trigger(&mut self) {
         self.peak = 1.0 + self.build_up * self.v;
@@ -63,8 +68,7 @@ impl Env {
         match self.stage {
             Stage::Idle => self.v = 0.0,
             Stage::Attack => {
-                // ln(1.3 / 0.3): time constants from 0 to 1 on the way to 1.3
-                self.v += (ATTACK_TARGET * self.peak - self.v) * coef(p.attack_s / 1.466, sr);
+                self.v += (self.target * self.peak - self.v) * coef(p.attack_s / self.rise, sr);
                 if self.v >= self.peak {
                     self.v = self.peak;
                     self.stage = Stage::Decay;

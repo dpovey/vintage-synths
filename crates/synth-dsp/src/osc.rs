@@ -50,6 +50,10 @@ fn pulse(phase: f32, dt: f32, width: f32) -> f32 {
 }
 
 impl Osc {
+    /// Starts part of the way through a cycle, 0..1.
+    pub fn at_phase(phase: f32) -> Self {
+        Self { phase, cycle: 0 }
+    }
     /// `dt`: frequency over sample rate. `width`: pulse width, 0.05 to 0.95.
     #[inline]
     pub fn next(&mut self, dt: f32, width: f32, sub: Sub) -> OscOut {

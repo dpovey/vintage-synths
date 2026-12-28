@@ -8,6 +8,7 @@ look and work like hardware. MIT licensed.
 | Mono-82 | Roland SH-101 | plays; ranges and curves not yet matched to a real unit |
 | Poly-78 | Sequential Circuits Prophet-5 | plays; several ranges set from the service manual, sound not yet compared with a real one |
 | Mono-70 | Minimoog Model D | plays; ranges set from the published specification, sound not yet compared with a real one |
+| Poly-82 | Roland Juno-60 | plays; ranges set from the service notes and recordings of a real unit, chorus matched to those recordings; whole patches not yet compared with a real one |
 
 This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to
 their owners and are used here only to say what each synth is based on.
@@ -15,12 +16,13 @@ their owners and are used here only to say what each synth is based on.
 ![Mono-82](demo/mono82.png)
 ![Poly-78](demo/poly78.png)
 ![Mono-70](demo/mono70.png)
+![Poly-82](demo/poly82.png)
 
 ## Layers
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA and transistor-ladder filters, envelope, LFO, mono and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA and transistor-ladder filters, envelope, LFO, stereo chorus, mono and poly note handling, 2x oversampling | nothing |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`; live control from outside | all of the above |
@@ -38,7 +40,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 ```sh
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
-auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70)
+auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82)
 scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
 ```
@@ -54,10 +56,12 @@ In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
 - **Launchkey 61:** the CC numbers of its DAW mode are bound by default. Mono-82: faders to the mixer, envelope and
   volume; knobs to the filter, LFO, width and glide. Poly-78: faders to both envelopes and volume; knobs to the filter,
   mixer, LFO and poly-mod. Mono-70: faders to the mixer, contours and volume; knobs to the filter, attacks, tuning of
-  oscillators 2 and 3, and glide. In a host, the keyboard's custom modes send their own numbers: use learn.
+  oscillators 2 and 3, and glide. Poly-82: faders to the envelope, sub, noise, PWM, level and volume; knobs to both
+  filters, LFO rate and chorus. In a host, the keyboard's custom modes send their own numbers: use learn.
 - **On the panel:** wheels and the bender work with the mouse. Mono-82's bender goes sideways for pitch and up for vibrato,
-  and springs back.
-- **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else.
+  and springs back. Poly-82's bends pitch and filter by the amounts set above it, and pushing it up brings in the LFO.
+- **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else. On Poly-82 the
+  mod wheel acts as its LFO TRIG button, by degrees.
 
 Limit: a hardware move made while the editor is closed is heard but not saved until the editor is next opened.
 
@@ -81,7 +85,7 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 ## Roadmap
 
-Being built: synths based on the Juno-60 and the Minimoog Model D. Then, in this order:
+Next, in this order:
 
 1. ARP Odyssey
 2. Roland Jupiter-4

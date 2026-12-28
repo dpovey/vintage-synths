@@ -43,6 +43,14 @@ pub enum Kind {
     BigDial(&'static [(f32, &'static str)]),
     /// A two-position rocker switch.
     Rocker(&'static Rocker),
+    /// A fader marked -5 to +5. `BANDED` only, like the next three.
+    Centred,
+    /// A push button of this colour, with a light above it.
+    Cap(Color32),
+    /// A wide button that is on only while it is held.
+    Pad(Color32),
+    /// Buttons for one parameter that counts in bits: the first clears it, each other one switches its own bit.
+    Set(&'static [&'static str]),
 }
 #[derive(PartialEq)]
 pub struct Rocker {
@@ -62,7 +70,7 @@ pub enum Wave {
 }
 impl Kind {
     fn is_button(self) -> bool {
-        matches!(self, Kind::Button | Kind::Wave(_) | Kind::Rocker(_))
+        matches!(self, Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_))
     }
 }
 
@@ -83,6 +91,8 @@ enum Look {
     Moulded,
     /// A black panel standing up behind the keys, parted by white lines, with large titles at its foot.
     Upright,
+    /// A strip of sections under coloured title bars on black steel, between wooden ends, and a bender lever.
+    Banded,
 }
 /// Black panel with white print.
 pub const BLACK: Style = Style {
@@ -99,6 +109,16 @@ pub const MOULDED: Style = Style {
 pub const UPRIGHT: Style = Style {
     top: Color32::from_rgb(0x17, 0x17, 0x18), bottom: Color32::from_rgb(0x25, 0x25, 0x27), ink: Color32::from_rgb(0xec, 0xea, 0xe4), look: Look::Upright,
 };
+/// Black steel with cream print, laid out for a panel of 1360 by 560. Sections at a height of `BANDED_TOP` make the strip, and
+/// their accents colour its bars; the others are the playing controls left of the keys. Labels as for `MOULDED`, with `~dip` for
+/// an envelope upside down. A group is joined by a line above, whatever its name.
+pub const BANDED: Style = Style {
+    top: Color32::from_rgb(0x1c, 0x1c, 0x1d), bottom: Color32::from_rgb(0x15, 0x15, 0x16), ink: Color32::from_rgb(0xe4, 0xde, 0xca), look: Look::Banded,
+};
+pub const BANDED_TOP: f32 = 112.0;
+pub const BANDED_HEIGHT: f32 = 178.0;
+/// Its buttons: cream, yellow and orange.
+pub const SHADES: [Color32; 3] = [Color32::from_rgb(0xf0, 0xce, 0x86), Color32::from_rgb(0xf2, 0xc2, 0x14), Color32::from_rgb(0xf4, 0x84, 0x12)];
 
 pub struct Control {
     /// The parameter's number in the plug-in's `Params` order, as `synth_surface` counts them.
@@ -227,6 +247,7 @@ impl Look {
             Look::Wood => Self::wood(w, h),
             Look::Upright => draw::upright::frame(w, h),
             Look::Moulded => draw::moulded::frame(w, h),
+            Look::Banded => draw::banded::frame(w, h),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -248,10 +269,10 @@ impl Look {
 
 fn width(k: Kind) -> f32 {
     match k {
-        Kind::Fader => 42.0,
+        Kind::Fader | Kind::Centred => 42.0,
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
-        Kind::Button | Kind::Wave(_) => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) => 66.0,
+        Kind::Button | Kind::Wave(_) | Kind::Cap(_) => 38.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) => 66.0,
     }
 }
 
@@ -328,7 +349,7 @@ impl Layout {
                         rects.push(Rect::from_center_size(pos2(x, rect.center().y), vec2(0.0, rect.height())));
                     }
                     let flowed: &[Control] = if s.spots.is_empty() { &s.controls } else { &[] };
-                    for (k, line) in flowed.chunks(s.controls.len().div_ceil(s.lines)).enumerate() {
+                    for (k, line) in flowed.chunks(s.controls.len().div_ceil(s.lines).max(1)).enumerate() {
                         let stretch = (place.width() - 8.0) / line.iter().map(|c| width(c.kind)).sum::<f32>();
                         let mut x = place.min.x + 4.0;
                         for c in line {
@@ -376,11 +397,11 @@ impl Layout {
         find(true).or_else(|| find(false))
     }
 
-    fn hit(&self, p: Pos2) -> Option<Hit> {
+    fn hit(&self, look: Look, p: Pos2) -> Option<Hit> {
         if p.x > self.size.x - 18.0 && p.y > self.size.y - 18.0 {
             return Some(Hit::Corner);
         }
-        if let Some(c) = self.controls.iter().find(|c| c.rect.contains(p)) {
+        if let Some(c) = self.controls.iter().find(|c| c.rect.contains(p) && draw::touches(look, c, p)) {
             return Some(Hit::Control(c.index));
         }
         let d = self.display;
@@ -511,6 +532,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
                 sh.learning().map_or(99, |p| p as u32),
+                sh.panel_pad.load(Relaxed) as u32,
                 sh.wheel(0).to_bits(),
                 sh.wheel(1).to_bits(),
                 hover,
@@ -573,7 +595,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         v.list = false;
     }
     let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()) else { return };
-    let mut hit = l.hit(at);
+    let mut hit = l.hit(ed.panel.style.look, at);
     v.over_item = None;
     if v.list && v.drag.is_none() {
         // the list covers the controls; a click anywhere closes it
@@ -601,11 +623,12 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             }
         }
     }
+    let pad = |i: usize| kind(i).is_some_and(|c| matches!(c.kind, Kind::Pad(_)));
     if wheel != 0.0 {
         if hit == Some(Hit::Wheel(1)) {
             sh.move_wheel(1, (sh.wheel(1) + wheel * if fine { 0.002 } else { 0.02 }).clamp(0.0, 1.0));
         }
-        if let Some(Hit::Control(i)) = hit {
+        if let Some(Hit::Control(i)) = hit && !pad(i) {
             let p = &ps[i];
             let next = match p.steps() {
                 Some(n) if let Some(Placed { kind: Kind::Slide(names), .. }) = kind(i) => {
@@ -629,11 +652,12 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         v.last_click = Some((h, Instant::now()));
         let mut value = 0.0;
         match h {
+            Hit::Control(i) if pad(i) => sh.panel_pad.store(i as u8, Relaxed),
             Hit::Control(i) => {
                 let p = &ps[i];
                 p.begin(s);
                 value = p.value();
-                if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, at, false)) {
+                if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, value, at, false)) {
                     value = v;
                     p.set(s, value);
                 } else if kind(i).is_some_and(|c| c.kind.is_button()) {
@@ -678,10 +702,10 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 d.moved |= (at - d.from).length() > 2.0;
                 if !d.moved { return }
                 let new = match c.kind {
-                    Kind::Switch(_) | Kind::Slide(_) => match draw::pointed(ed.panel.style.look, c, at, true) { Some(v) => v, None => return },
-                    Kind::Button | Kind::Wave(_) | Kind::Rocker(_) => return,
+                    Kind::Switch(_) | Kind::Slide(_) => match draw::pointed(ed.panel.style.look, c, p.value(), at, true) { Some(v) => v, None => return },
+                    Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) => return,
                     k => {
-                        let travel = if k == Kind::Fader { draw::fader_travel(ed.panel.style.look, c.rect) } else { 180.0 };
+                        let travel = if matches!(k, Kind::Fader | Kind::Centred) { draw::fader_travel(ed.panel.style.look, c.rect) } else { 180.0 };
                         d.value + (d.from.y - at.y) / travel * if fine { 0.1 } else { 1.0 }
                     }
                 };
@@ -717,6 +741,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     }
     // the button came up
     match d.hit {
+        Hit::Control(i) if pad(i) => sh.panel_pad.store(0xff, Relaxed),
         Hit::Control(i) => ps[i].end(s),
         Hit::Key(_) => sh.panel_note.store(0xff, Relaxed),
         Hit::Wheel(0) => sh.move_wheel(0, 0.0), // sprung

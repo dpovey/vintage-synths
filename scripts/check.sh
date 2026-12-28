@@ -3,17 +3,20 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 mkdir -p target/check
-P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70)
+P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70; do
+for p in mono82 poly78 mono70 poly82; do
   if cargo tree -p $p -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82; do scripts/bundle.sh $p 2>&1 | tail -1; done
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
 expect() { local want="$1"; shift; local got; got=$(host "$@" | grep ' = ' | tail -1); [[ "$got" == ${~want} ]] && echo "ok   $want" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
+
+pitches() { host open midi 90 39 64 "$@" run .1 | sed -n 's/^run 0.50.*pitch \(.*\)\.. to \(.*\)\.. Hz/\1-\2/p' | tr '\n' ' '; }
+bent() { local want="$1"; shift; local got=$(pitches "$@"); [[ $got == ${~want} ]] && echo "ok   bender: $got" || { echo "FAIL bender: wanted $want, got $got"; exit 1; }; }
 
 # groups of checks, side by side, each in its own windows
 mono() {
@@ -40,8 +43,6 @@ expect 'Cutoff = 0.7*'     open midi BF 15 10 run .1 midi BF 15 60 run .1 click 
 expect 'Resonance = 0.75*'  open rclick 731 142 midi B0 4A 0E run .1 midi B0 4A 60 run .1 click 600 40 click 600 40 get Resonance
 # the bender: sideways bends A3 by the range (2 semitones), up brings in vibrato, and it springs back, modulation to
 # where the keyboard's wheel had it; bending alone adds no vibrato
-pitches() { host open midi 90 39 64 "$@" run .1 | sed -n 's/^run 0.50.*pitch \(.*\)\.. to \(.*\)\.. Hz/\1-\2/p' | tr '\n' ' '; }
-bent() { local want="$1"; shift; local got=$(pitches "$@"); [[ $got == ${~want} ]] && echo "ok   bender: $got" || { echo "FAIL bender: wanted $want, got $got"; exit 1; }; }
 bent '220-220 246-246 220-220 ' run .3 run .5 hold 92 547 60 -4 run .3 run .5 drop run .3 run .5
 bent '20?-23? 220-220 ' run .3 hold 92 547 0 -40 run .3 run .5 drop run .3 run .5
 bent '21?-22? 20?-23? 21?-22? ' midi B0 01 20 run .3 run .5 hold 92 547 0 -40 run .3 run .5 drop run .3 run .5
@@ -95,7 +96,29 @@ expect 'Cutoff Frequency = 0.5000' open midi BF 15 10 run .1 click 440 20 get "C
 expect 'Cutoff Frequency = 0.7*'   open midi BF 15 10 run .1 midi BF 15 60 run .1 click 440 20 click 440 20 get "Cutoff Frequency"
 host open midi 90 30 64 shot target/check/mono70.png
 }
-jobs=(mono mono_midi poly three) ids=()
+poly82() {
+use Poly-82 Po82
+# six voices with the chorus, which is on by default
+host midi 90 30 64 midi 90 34 64 midi 90 37 64 midi 90 3B 64 midi 90 3E 64 midi 90 41 64 run 1 state
+host open midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/poly82.png
+expect 'VCF Freq = 0.8*'  open drag 659 207 -18 get 'VCF Freq'
+expect 'PWM Mode = 2.0000' open click 426 234 get 'PWM Mode'
+expect 'Octave Transpose = 2.0000' open click 225 444 get 'Octave Transpose'
+# the chorus buttons: I is on; II joins it; I goes; OFF
+expect 'Chorus = 3.0000'  open click 1062 215 get Chorus
+expect 'Chorus = 2.0000'  open click 1062 215 click 1043 215 get Chorus
+expect 'Chorus = 0.0000'  open click 1062 215 click 1023 215 get Chorus
+expect 'Chorus = 1.0000'  open click 1043 124 get Chorus   # its title is not a button
+# the LFO pad is on only while it is pressed: a wide, fast vibrato, with the trigger switch at manual and no chorus
+vib=(click 1023 215 click 326 223 drag 374 250 -60)
+bent '220-220 1??-2[3-9]? 220-220 ' $vib run .3 run .5 hold 150 446 0 0 run .3 run .5 drop run .3 run .5
+# the bender, with the DCO slider at 6 and no chorus: up a tone and more, and back
+bent '220-220 247-247 220-220 ' click 1023 215 run .3 run .5 hold 169 508 60 0 run .3 run .5 drop run .3 run .5
+host open hold 370 522 0 0 run .3 | grep -q 'peak 0.[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# the arrow beside the display: Init, then the first preset
+expect 'VCF Env = 0.[1-9]*' open click 1296 192 click 1296 192 click 600 40 get 'VCF Env'
+}
+jobs=(mono mono_midi poly three poly82) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done
