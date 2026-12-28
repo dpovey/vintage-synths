@@ -462,6 +462,7 @@ Sources:
   edit, stop, jump or mode change leaves a note open. Evidence: `crates/synth-dsp/src/pattern.rs`, `the_pattern_follows_the_song_to_the_sample_and_the_key_transposes`,
   `no_note_is_left_sounding`. In Logic it has not been tried.
 - **F-181** (2026-12-29, measured) Bass-81 takes 0.8 % of one core of an M5 Pro while its pattern plays. Evidence: `cargo test --release -p bass81 cost -- --ignored --nocapture`.
+- **F-185** (2026-12-29, measured) Bass-81 passes Apple's validator. Evidence: `auval -v aumu Ba81 Dpvy`.
 - **F-182** (2026-12-29, unverified) Bass-81's song patches: all six records are documented as having a TB-303, but only for Everybody Needs a 303 is there a published
   recipe, and that is for a software synth. The rest are descriptions or guesses. None was compared with its record, and the stored patterns are ours. Evidence: `patches/bass81/songs`.
 
