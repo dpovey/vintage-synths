@@ -10,18 +10,21 @@ system, holding every synth and the standalone app, with a choice of which to in
 | System | macOS 15 and later; the files allow macOS 11 | Windows 11; the files allow Windows 10 |
 | Installer | `.pkg`, signed with Developer ID and notarised | Inno Setup `.exe` |
 | Installs for | everyone by default, or one user | everyone by default, or one user |
-| Signing | the existing Apple membership | unsigned for named testers; before a public release, SignPath if the repo goes public, otherwise Certum |
+| Signing | the existing Apple membership | unsigned while testing; for the public, depends on whether the repo goes public ([options](#windows)) |
 
-The route works in proof: all five synths build as VST3 and CLAP for both systems, pass Steinberg's VST3 checks and make
-sound. Three things stop a Windows release: opening a panel **crashes the host on a machine without OpenGL 3.2**, the
-standalone app has no synth panel on Windows, and nothing has run on real Windows.
+Every part of the route has been tried except Apple's signing and real Windows. All five synths build as VST3 and CLAP for
+both systems, and the VST3s pass Steinberg's validator on a Mac. Before a Windows release:
+
+- opening a panel **crashes the host on a machine without OpenGL 3.2**, and must not;
+- the standalone app needs its panel on Windows;
+- the build must use Microsoft's compiler, be tested on real Windows, and be signed.
 
 The [flow diagram](packaging-flow.html) shows each step today against the proposal. The [Windows test
 sheet](windows-test.md) is for whoever tries the first build.
 
 ## What the proofs showed
 
-The proofs are on the branch `proof/packaging`, not on main. Windows files were built on a Mac with
+The Windows fixes are on main; the VST3 build, installers and test host are on the branch `proof/packaging`. Windows files were built on a Mac with
 [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) and run under Wine 11.23, which imitates Windows and is not Windows.
 
 | Check | Mac | Windows files, under Wine |
@@ -29,38 +32,38 @@ The proofs are on the branch `proof/packaging`, not on main. Windows files were 
 | All five synths build | yes, Apple silicon and Intel | yes, after three small fixes |
 | VST3: Steinberg's validator | 47 of 47, all five | not run |
 | VST3: pluginval | passes at its strictest level (10), panels included | passes at level 5 without panels; with panels it timed out, cause unknown |
-| CLAP: clap-validator, 44 tests | 4 or 5 fail for each synth | the same tests fail |
-| Plays a note, draws its panel, closes | yes (`scripts/check.sh`, before Duo-78 was added) | yes, all five, in a small test host |
-| Panel without OpenGL 3.2 | not applicable | **the host is aborted** |
+| CLAP: clap-validator, 44 tests | 5 fail for every synth | the same 5 fail |
+| Plays a note, draws its panel, closes | yes (`scripts/check.sh`, with the VST3 part built in) | yes, all five, in a small test host |
+| Panel without OpenGL 3.2, simulated | not applicable | **the host is aborted** (Mono-82) |
 | Panel through Mesa's software OpenGL | not applicable | yes, all five |
-| Installer | unsigned `.pkg`, 78 MB, contents inspected, not installed | unsigned `.exe`, 4.8 MB; installed chosen parts, for one user and for everyone; the one-user uninstall left nothing |
-| Standalone app | being built in its own thread | an unfinished copy starts and opens a sound device, without a panel |
+| Installer | unsigned `.pkg`, 79 MB, without the app; contents inspected, not installed | unsigned `.exe`, about 5 MB, without the app; installed for one user and for everyone; uninstalled cleanly for one user, not tried for everyone |
+| [Standalone app](app.md) | plays every synth with its panel, on Apple silicon (`scripts/check.sh`); not in the trial installer | an unfinished copy started and opened a sound device, without a panel; the finished one has only been through `cargo check` |
 
 The Intel half passed the same CLAP tests as the Apple silicon half, under Rosetta. No Intel Mac was used.
 
 **The CLAP failures** are the same faults in every synth:
 
-- Loading a project does not tell the host that the values changed (three tests). The Audio Unit and VST3 wrappers make up
-  for this. A CLAP host may show old values.
-- Corrupt saved data aborts the host. nih-plug sets aside as much memory as the data asks for, without a limit. That cause
-  is from reading its code, not from a fix.
-- In Mono-82 and Duo-78, "1.00 s" reads back as "1000 ms", and "10 Hz" as "10.00 Hz". Harmless.
+- Loading a project does not tell the host that the values changed (three tests), so a CLAP host may show old ones. The
+  Audio Unit and VST3 wrappers read the values again themselves, so those formats are not affected.
+- Corrupt saved data aborts the host. The likely cause, from reading nih-plug's code, is that it sets aside as much memory
+  as the data asks for, without a limit.
+- Some values read back in another form, such as "1.0 s" as "1000 ms". Harmless.
 
 **What was Mac only in our code**
 
 | Part | State on Windows | To do |
 |---|---|---|
-| Vendored window code (`nih_plug_egui`) | did not compile: a library was listed for Mac only | fixed on the branch, one line moved |
-| `vendor/clap-wrapper` | did not link: a system library was missing | fixed on the branch, one line |
-| `remote.rs` (live control) | uses a Unix socket and a Mac folder | switched off on the branch; a named pipe would restore it (S) |
+| Vendored window code (`nih_plug_egui`) | did not compile: a library was listed for Mac only | fixed on main |
+| `vendor/clap-wrapper` | VST3 did not link: a system library was missing | fixed on main |
+| `remote.rs` (live control) | uses a Unix socket and a Mac folder | off on Windows; a named pipe would restore it (S) |
 | `scripts/synth` | the client of that socket | follows `remote.rs` |
 | OpenGL set-up in `baseview` | compiles; aborts without OpenGL 3.2 | must fail politely before release (S to M) |
 | `bank_build.rs` | works from a Mac; not run on Windows | check in the first Windows build |
 | `bundle.sh`, `check.sh` | zsh and Mac tools | keep for Mac; the Windows build needs its own script |
 | `auhost.m` | Audio Units only | the branch's `scripts/winhost.c` is a start for Windows |
 
-A release should use Microsoft's compiler. Our Rust code passes `cargo check` for it, but the C++ wrapper has not been
-compiled with it, because Microsoft's headers were not installed.
+A release should use Microsoft's compiler. Our Rust code passes `cargo check` for it, now part of
+`scripts/check.sh`. The C++ wrapper has not been compiled with it, because Microsoft's headers were not installed.
 
 ## Formats
 
@@ -157,9 +160,13 @@ hand.
 | Signing option | Price | Open to us? | Signer shown |
 |---|---|---|---|
 | [SignPath Foundation](https://signpath.org/terms.html) | free | if the project is open source, already released, and built automatically from its repository | SignPath Foundation |
-| [Certum Open Source, cloud](https://shop.certum.eu/open-source-code-signing-on-simplysign.html) | €49, probably a year | yes, for an individual's open-source work; signing needs a code from a phone | "Open Source Developer" and the person's name |
+| [Certum Open Source, cloud](https://shop.certum.eu/open-source-code-signing-on-simplysign.html) | €49, probably for a year | if the project is open source; for a named individual; signing needs a code from a phone | "Open Source Developer" and the person's name |
 | [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) | from [US$9.99 a month](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) | only as an Australian organisation; individuals must be in the US or Canada | the organisation |
-| [SSL.com OV](https://www.ssl.com/products/software-integrity/code-signing/ov/) | US$129 a year, plus a key device or cloud signing | yes | the certificate holder |
+| [SSL.com OV](https://www.ssl.com/products/software-integrity/code-signing/ov/) | US$129 a year, plus a key device or cloud signing | yes, open source or not; not checked whether an individual can buy this one | the certificate holder |
+
+**Which to use.** If the repo goes public: release an unsigned beta there, which gives SignPath the released project it asks
+for, then apply; use Certum if SignPath declines. If the repo stays private, both are out: use Artifact Signing if an
+Australian organisation can hold it, or pay for a certificate such as SSL.com's.
 
 ### The virtual machine as the first Windows test
 
@@ -168,7 +175,7 @@ device. The x64 build should run there under Windows' own emulation: the app dir
 Microsoft states that ["an x64 or Arm64EC process can load" x64 code, "whereas an Arm64 process can only load Arm64
 binaries"](https://learn.microsoft.com/en-us/windows/arm/arm64ec). Use REAPER for x64.
 
-**Don't make an ARM build yet.** x64 covers most Windows machines, and x64 and Arm64EC hosts on ARM can load it. Look again
+**Don't make an ARM build yet.** x64 and Arm64EC hosts on ARM can load the x64 one. Look again
 if a tester uses a host that runs only as plain ARM64.
 
 | A pass in this VM shows | It can't show |
@@ -185,9 +192,9 @@ A real x64 PC is still needed before release.
 One installer per system means one thing to sign, notarise, test and download. Its cost is that a fix to one synth reissues
 the set.
 
-- **Versions:** one version for the set, from `Cargo.toml`, matching a git tag. Today every local install raises the last
-  number, starting from whatever that Mac has installed, so two Macs can give different files the same number. Keep that for
-  development and give each release a new middle number: 0.2.0, then 0.3.0. By default Apple's installer skips a plug-in when a
+- **Versions:** one version for the set, from `Cargo.toml`, matching a git tag. Give each release a new middle number: 0.2.0,
+  then 0.3.0. Keep the present rule, where every local install raises the last number, for development only: it counts
+  separately on each Mac, so the same number can mean different files. By default Apple's installer skips a plug-in when a
   newer version is on disk, so a release numbered 0.1.1 would do nothing on a Mac with a local 0.1.7.
 - **Two copies:** the installer for everyone and `bundle.sh` use different folders, so a developer's Mac can hold both.
   Remove the local copy before testing a release.
@@ -214,8 +221,8 @@ pluginval is GPL; we run it and don't ship it.
 GitHub Actions has [runners for all of this](https://github.com/actions/runner-images). A private repo pays [US$0.062 a
 minute for macOS and US$0.010 for Windows](https://docs.github.com/en/billing/reference/actions-runner-pricing), after
 [US$12 a month included on the Free plan or US$18 on Pro](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
-At a guessed 15 minutes on each system a full run costs US$1.08, so Free covers about 11 runs a month. A public repo pays
-nothing. Run the full build for releases and by hand, not on every push.
+At a guessed 15 minutes on each system, a run costs US$0.93 on macOS and US$0.15 on Windows, so Free covers about 11 full
+runs a month. A public repo pays nothing. Run the full build for releases and by hand, not on every push.
 
 **Signing secrets.** Sign and notarise the Mac installer on the account holder's Mac at first, so the keys never leave its keychain. If
 signing moves to GitHub, repository secrets can hold them, but on a private repo the Free, Pro and Team plans [can't require
@@ -241,18 +248,19 @@ folder path, 355 times in Mono-82. The branch's `scripts/build-proof.sh` removes
 |---|---|---|
 | Apple Developer Program | [US$99 a year](https://developer.apple.com/programs/whats-included/) | already paid |
 | GitHub Actions | nothing within the allowance above | yes, for Windows builds |
-| Windows signing | free to €49, see the table above | before a public release |
+| Windows signing | free to about €49 a year if open source, otherwise from about US$120 a year | before a public release |
 | Inno Setup, validators, cargo-about, Mesa | free | yes |
 | REAPER for testing | [60-day free trial](https://www.reaper.fm/download.php) | yes |
 | Real x64 Windows PC | borrow one, or a tester's | before a public release |
 
-Managed against self-run, at A$2 a developer minute, assuming US$1 is A$1.50 and €1 is A$1.75:
+Is paying for a service cheaper than doing it ourselves? Break-even is the developer minutes a month it must save, at A$2 a
+minute. Exchange rates are assumed: US$1 is A$1.50, €1 is A$1.75.
 
 | Choice | Cost gap a month | Break-even | Verdict |
 |---|---|---|---|
-| GitHub Actions or our own Windows build PC, 11 runs a month | A$0 | 0 minutes | Actions: any upkeep of a PC costs more |
-| The same, 30 runs a month | A$31 | 15 minutes | Actions, unless a kept-up Windows PC already exists |
-| Artifact Signing or Certum | A$8 | 4 minutes | Artifact Signing if an organisation exists, since Certum's phone code makes each release a manual step |
+| Windows builds on GitHub, or on our own PC; 30 runs a month | A$0, inside the allowance | 0 minutes | GitHub: any upkeep of a PC costs more |
+| Mac builds on GitHub too, or on the developer's Mac; 30 runs a month | A$31 | 15 minutes | the developer's Mac for now, since signing happens there |
+| Artifact Signing, or Certum with a code typed for each release | A$8 | 4 minutes | Artifact Signing, but only if an organisation can hold it |
 
 ## Risks
 
@@ -268,23 +276,21 @@ Managed against self-run, at A$2 a developer minute, assuming US$1 is A$1.50 and
 
 Sizes are relative to each other.
 
-1. **Bring the Windows fixes to main (S).** The two one-line fixes and the switched-off live control. Low risk: the Mac
-   checks passed with them.
-2. **Make a missing OpenGL safe (S to M).** The change is in `baseview`, which we don't yet vendor.
-3. **Finish the app's panel on Windows (S to M).** Its Windows part is an empty stand-in in the copy we tried.
-4. **Mac release script (M).** Universal build, all formats, app, licence list, `.pkg`, signing, notarising. Unknown: the app
+1. **Make a missing OpenGL safe (S to M).** The change is in `baseview`, which we don't yet vendor.
+2. **Finish the app's panel on Windows (S to M).** Its Windows part, in `app/src/embed.rs`, is an empty stand-in.
+3. **Mac release script (M).** Universal build, the VST3 part from the branch, all formats, app, licence list, `.pkg`, signing, notarising. Unknown: the app
    under the hardened runtime. Needs the two certificates.
-5. **Windows build with Microsoft's compiler on GitHub (M).** Static runtime, installer, validators. Unknown: the C++ wrapper
+4. **Windows build with Microsoft's compiler on GitHub (M).** Static runtime, installer, validators. Unknown: the C++ wrapper
    under that compiler. Needs approval to add a workflow.
-6. **Test in the VM (S),** with the [test sheet](windows-test.md), then on a real x64 PC.
-7. **Fix the CLAP failures (S to M).** Needs a change in nih-plug.
-8. **Windows signing (S)** once the choice is made, then the first public release.
+5. **Test in the VM (S),** with the [test sheet](windows-test.md), then on a real x64 PC.
+6. **Fix the CLAP failures (S to M).** Needs a change in nih-plug.
+7. **Windows signing (S)** once the choice is made, then the first public release.
 
-Steps 2 and 3 come before 6; 4 can run beside them.
+Steps 1 and 2 come first. Step 3 doesn't depend on them.
 
 ## Decisions for the owner
 
-1. **Will the repo go public?** It makes the free SignPath signing possible and GitHub's runners free.
-2. **If not, is Certum's €49 certificate acceptable?** It shows your name as the signer.
-3. **May we add a GitHub workflow?** It is the plan's only way to build with Microsoft's compiler.
+1. **Will the repo go public?** It opens the cheap Windows signing and makes GitHub's runners free.
+2. **If not, is there an Australian organisation that could hold the signing account?** Otherwise a paid certificate is needed.
+3. **May we add a GitHub workflow?** It is how the plan gets Microsoft's compiler without our own Windows PC.
 4. **Is your legal name on the Mac signature acceptable?** An individual membership is expected to show it.

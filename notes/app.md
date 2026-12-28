@@ -40,7 +40,8 @@ Because the host side is plain CLAP, loading synths from files later would chang
 
 ## What Windows needs
 
-Not built or run on Windows.
+It compiles for Windows (`scripts/check.sh`), but has not been run there. [Packaging](packaging.md) has the plan for its installer and
+signing.
 
 - `embed.rs`: a child window for `Panel`. The outline is there; its calls do nothing.
 - `synth-plugin`'s live control and `scripts/synth` use Unix sockets.

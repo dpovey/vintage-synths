@@ -119,8 +119,8 @@
      }
    }
    return noErr;
---- build.rs.orig
-+++ build.rs
+--- ../../../build.rs.orig
++++ ../../../build.rs
 @@ -125,6 +125,7 @@
              println!("cargo:rustc-link-lib=Shell32");
              println!("cargo:rustc-link-lib=user32");

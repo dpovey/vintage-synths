@@ -46,13 +46,13 @@ dt{color:var(--dim);font-size:13px;font-weight:600}dd{margin:0}
 <body>
 <div class="wrap">
   <div>
-    <p class="key"><span><i style="background:var(--proof)"></i>Proved on a branch</span><span><i style="background:var(--todo)"></i>Not built yet</span></p>
+    <p class="key"><span><i style="background:var(--proof)"></i>Tried on a branch</span><span><i style="background:var(--todo)"></i>Not built yet</span></p>
     <div class="scroll"><svg id="g" viewBox="0 0 620 664" role="group" aria-label="Steps from source to an installed synth, Mac on the left and Windows on the right. Select a step for details."></svg></div>
   </div>
   <section class="panel" aria-live="polite" id="p"></section>
 </div>
 <script>
-const label={proof:"Proved on a branch",todo:"Not built yet"};
+const label={proof:"Tried on a branch",todo:"Not built yet"};
 // id, column (0 Mac, 1 Windows, 2 both), row, title, subtitle, status, today, proposal, inputs, outputs, decision, check
 const N=[
 ["src",2,0,"Source and version","one version for every synth and the app","todo",
@@ -64,8 +64,8 @@ const N=[
  "Both processors joined in one file, marked for macOS 11 or later. macOS 15 and later is what we promise.",
  "Tagged commit","One library per synth, and the app","When to drop Intel: macOS 26 is the last to run on it","Tests pass; no GPL code; no home folder paths in the files"],
 ["wb",1,1,"Build for Windows","x64, Microsoft's compiler","proof",
- "None. The code did not compile for Windows.",
- "Built on GitHub's Windows runner with the C runtime inside. The proof used another compiler, on a Mac.",
+ "The code compiles for Windows, but nothing builds a plug-in there.",
+ "Built on GitHub's Windows runner with the C runtime inside. The trial used another compiler, on a Mac; Microsoft's has not built the C++ part yet.",
  "Tagged commit","One DLL per synth, and the app","Approval to add a GitHub workflow","The same tests; no extra runtime libraries needed"],
 ["mf",0,2,"Wrap the formats","Audio Unit, VST3, CLAP","proof",
  "Audio Unit only.",
@@ -77,40 +77,40 @@ const N=[
  "x64 DLLs","Two plug-ins per synth","None","Both kinds load in a test host"],
 ["mc",0,3,"Check","auval, auhost, VST3, CLAP","proof",
  "Offline Audio Unit checks run by hand with scripts/check.sh.",
- "The same, plus Steinberg's validator, pluginval and clap-validator. VST3 passes them all. CLAP fails 4 or 5 of 44 tests, from faults listed in packaging.md.",
+ "The same, plus Steinberg's validator, pluginval and clap-validator. VST3 passes them all. CLAP fails 5 of 44 tests, from faults listed in packaging.md.",
  "Bundles","Pass or stop","None","Audio Unit, VST3, CLAP, panel and pitch"],
 ["wc",1,3,"Check","VST3, CLAP, panel","proof",
  "None.",
- "The same validators and a small Windows host in place of auhost. Proved under Wine only. A machine without OpenGL 3.2 crashes when a panel opens: fix this first.",
+ "The same validators and a small Windows host in place of auhost. Tried under Wine only, where pluginval timed out with panels open and Steinberg's validator was not run. A machine without OpenGL 3.2 crashes when a panel opens: fix this first.",
  "Plug-ins","Pass or stop","None","The panel opens, or fails politely"],
 ["lic",2,4,"Licence list","crates, fonts, vendored C++","proof",
  "Notices sit in the repo and don't ship.",
- "cargo-about writes the crate list; a fixed list adds our fonts, the C++ libraries and Rust's own. One THIRD-PARTY.txt goes into both installers and the app.",
+ "cargo-about writes the crate list; a fixed list adds our fonts, the C++ libraries and Rust's own. One THIRD-PARTY.txt goes into both installers and the app. Only the crate list has been tried.",
  "Cargo.lock, vendored licences","THIRD-PARTY.txt","None","The build stops on a licence outside the allowed list"],
 ["ms",0,5,"Sign","Developer ID","todo",
  "A local signature that only works on the Mac that made it.",
  "Plug-ins and app signed with a Developer ID on the account holder's Mac, so the keys stay in its keychain.",
  "Bundles, app, certificate","Signed bundles and app","The account holder makes two certificates; their name is expected to show","codesign --verify"],
-["ws",1,5,"Sign","SignPath or Certum","todo",
+["ws",1,5,"Sign","depends on the repo going public","todo",
  "None.",
- "Unsigned for named testers. For a public release: SignPath, free, if the repo is public; otherwise Certum at 49 euros. Windows still warns until enough people have installed it.",
+ "Unsigned while testing. If the repo goes public: SignPath, free, or Certum, 49 euros. If it stays private: Azure through an organisation, or a paid certificate. Windows still warns until enough people have installed it.",
  "DLLs, app, installer","Signed files","Which signer","The signature shows the expected name"],
 ["mp",0,6,"Package",".pkg, choose your synths","proof",
  "bundle.sh copies one synth to the user's folder.",
- "One .pkg with every synth and the app, for everyone or one user. Signed, notarised by Apple and stapled. The proof is unsigned, has no app and was not installed.",
+ "One .pkg with every synth and the app, for everyone or one user. Signed, notarised by Apple and stapled. The trial one is unsigned, has no app and was not installed.",
  "Signed bundles and app","A notarised .pkg","None","spctl accepts it; trial install on a runner"],
 ["wp",1,6,"Package","Inno Setup .exe","proof",
  "None.",
- "One .exe with every synth and the app, for everyone or one user, with an uninstaller. The proof, without the app, installed and uninstalled under Wine.",
+ "One .exe with every synth and the app, for everyone or one user, with an uninstaller. The trial one, without the app, installed and uninstalled under Wine.",
  "Signed files","Installer .exe","None","Install, validate, uninstall on a runner"],
 ["mi",0,7,"Installed on a Mac","/Library/Audio/Plug-Ins","todo",
  "The developer's Mac only, one synth at a time.",
  "The host finds the new version and checks it. A small script uninstalls.",
- "The .pkg","Synths in Logic, Live, REAPER and others, and the app","None","A project saved with the last release still opens and sounds the same"],
+ "The .pkg","The synths, for hosts such as Logic, Live and REAPER, and the app","None","A project saved with the last release still opens and sounds the same"],
 ["wi",1,7,"Installed on Windows","Common Files\\VST3 and CLAP","todo",
  "None.",
  "Tested first in the Windows on ARM VM with the test sheet, then on a real x64 PC.",
- "The .exe","Synths in Live, FL Studio, REAPER and others, and the app","Who has an x64 PC","The Windows test sheet"]];
+ "The .exe","The synths, for hosts such as Live, FL Studio and REAPER, and the app","Who has an x64 PC","The Windows test sheet"]];
 const g=document.getElementById("g"),p=document.getElementById("p"),byId=Object.fromEntries(N.map(n=>[n[0],n]));
 const el=(t,a,parent,txt)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(txt)e.textContent=txt;parent.append(e);return e};
 const H=54,Y=r=>28+r*80,box=n=>n[1]==2?[4,Y(n[2]),612,H]:[n[1]?324:4,Y(n[2]),292,H];

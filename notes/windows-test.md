@@ -3,8 +3,8 @@
 For anyone trying the synths on Windows for the first time. No music software is needed beforehand. Write what happened
 beside each step; a photo or screenshot of anything odd helps most.
 
-**Not ready to use yet.** The test kit must first contain a Windows app that shows the synth panels ([plan, steps 2 and
-3](packaging.md#plan)).
+**Not ready to use yet.** The developer makes the test kit once the app shows its panels on Windows ([plan, steps 1 and
+2](packaging.md#plan)), and sends it as one zip to download inside Windows.
 
 ## The test kit
 
@@ -23,7 +23,8 @@ beside each step; a photo or screenshot of anything odd helps most.
    hearing the synths can still be tested.
 4. Use x64 programs throughout. An ARM64 program can't load our plug-ins.
 
-**On an ordinary PC:** nothing to prepare. Leave out the `software-opengl` steps, unless a panel fails to open.
+**On an ordinary PC:** nothing to prepare. Leave out the `software-opengl` steps. If a panel doesn't open, or the program
+closes as it opens, note that, then try again with those files.
 
 Write down:
 
@@ -36,8 +37,8 @@ Write down:
 
 ## 1. Install
 
-1. Double-click the installer. Windows should warn "Windows protected your PC". Choose More info > Run anyway. If there is no
-   "Run anyway", stop and note the exact words.
+1. Double-click the installer. Windows will probably warn "Windows protected your PC": choose More info > Run anyway. Note
+   whether it did. If there is no "Run anyway", stop and note the exact words.
 2. Choose "Install for all users", then every synth, VST3, CLAP and the app.
 3. Check that `C:\Program Files\Common Files\VST3` has one folder for each synth, and `C:\Program Files\Common Files\CLAP` one
    file for each.
@@ -45,6 +46,7 @@ Write down:
 ## 2. The app
 
 1. In the VM only: copy the two `software-opengl` files into the app's folder, `C:\Program Files\Vintage synths`.
+   Windows asks for permission: choose Continue.
 2. Open Vintage synths from the Start menu. Pick each synth in turn.
 
 | For each synth | Mono-82 | Poly-78 | Mono-70 | Poly-82 | Duo-78 |
@@ -54,8 +56,9 @@ Write down:
 | A knob or slider follows the mouse and changes the sound | | | | | |
 | Another preset loads from the list | | | | | |
 
-3. Close the app and open it again. Does it start normally?
-4. If you have a MIDI keyboard, plug it in and play. Say whether the sound feels late.
+3. If there is no sound, check the sound output chosen in Windows and, if it offers one, in the app.
+4. Close the app and open it again. Does it start normally?
+5. On a PC with a MIDI keyboard: plug it in and play. Does the sound feel late? A VM can't answer this.
 
 ## 3. A plug-in in REAPER
 
@@ -64,11 +67,14 @@ Write down:
 2. In the VM only: copy the two `software-opengl` files into that folder, beside `reaper.exe`.
 3. Start REAPER. Choose Insert > Virtual instrument on new track, and search for "Mono-82". There should be a VST3 and a CLAP
    entry.
-4. Add the VST3. Does the panel open? Choose View > Virtual MIDI keyboard and play some notes.
+4. If REAPER asks about an audio device, choose Yes and pick WASAPI. Add the VST3. Does the panel open? Choose View > Virtual MIDI keyboard and play some notes.
 5. Move three controls and note their positions. Save the project, close REAPER, open the project again. Are the three
    controls where you left them, in the panel and in the sound?
-6. Close and open the synth's window five times. Resize it from its bottom-right corner.
-7. Repeat steps 4 to 6 with the CLAP version, then the VST3 of one other synth.
+6. Close and open the synth's window five times. Resize it from its bottom-right corner. In Windows' display settings change
+   Scale to 150% and open it again: is it still sharp, and do the controls follow the mouse? Set Scale back.
+7. Click a control in the synth, then press the space bar. REAPER should start or stop.
+8. Repeat steps 4 to 7 with the CLAP version, then the VST3 of one other synth. With CLAP, REAPER's own list of values may be
+   out of date after reopening a project. That is known.
 
 ## 4. Uninstall
 

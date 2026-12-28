@@ -17,7 +17,7 @@ only). Four patches, in `clap-wrapper.patch` (1-2: RP-001 Wave 7, F-60; 3-4: nat
   loading the state, as CLAP expects a host to. Without it the AU's parameter values stayed at their defaults after a
   ClassInfo restore (a project reload) although the plug-in had the restored state; v0.2.1 has this bug.
 
-`build.rs` also links Windows' `uuid` library, which its VST3 part needs there (last in `clap-wrapper.patch`).
+`build.rs` also links Windows' `uuid` library, which its VST3 part needs there (last in `clap-wrapper.patch`, whose paths start from `external/clap-wrapper/src`).
 
 To update clap-wrapper: copy the new version here the same way and re-apply the patch.
 
