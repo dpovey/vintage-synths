@@ -69,7 +69,7 @@ pub fn pointed(c: &Placed, at: Pos2) -> Option<f32> {
 
 impl Pen {
     /// Panel print in thin geometric capitals, twice a pixel apart so it is as heavy as silk screen.
-    fn thin(&self, at: Pos2, a: Align2, t: &str, size: f32, medium: bool) {
+    pub(super) fn thin(&self, at: Pos2, a: Align2, t: &str, size: f32, medium: bool) {
         let font = FontId::new(size * self.s, egui::FontFamily::Name(FONTS[medium as usize].0.into()));
         let half = vec2(0.5 / self.p.ctx().pixels_per_point(), 0.0);
         for d in [-half, half] { self.p.text(self.at(at) + d, a, t, font.clone(), self.ink()); }

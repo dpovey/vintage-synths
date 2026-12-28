@@ -20,6 +20,7 @@ licensed.
 |---|---|---|
 | Chorus-82 | the chorus in the Roland Juno-60 | works on any track; sweeps, balance and tone matched to recordings of a real unit; without the original's noise |
 | Ensemble-74 | the ensemble in the ARP Solina String Ensemble | works on any track; sweeps matched to recordings of a real unit; without the original's noise |
+| Phase-74 | Countryman 968 | works on any track; delays, follower and slewing from the maker's data sheet; not yet compared with a real one |
 
 This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to
 their owners and are used here only to say what each synth or effect is based on.
@@ -35,6 +36,7 @@ their owners and are used here only to say what each synth or effect is based on
 ![String-74](demo/string74.png)
 ![Chorus-82](demo/chorus82.png)
 ![Ensemble-74](demo/ensemble74.png)
+![Phase-74](demo/phase74.png)
 
 ## Play without a DAW
 
@@ -66,7 +68,7 @@ To add a synth to the app: a line in `app/src/synths.rs`, its crate in `app/Carg
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, three-line string ensemble, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, chorus, echo, reverb), two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, three-line string ensemble, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, phase, chorus, echo, reverb), a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-parts` | the parts of the synths by kind (oscillators, filters, envelopes and so on), numbered for good, in slots that change part without a click | `synth-dsp` |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
@@ -92,9 +94,10 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
 auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Digi-83: digi83, Dg83; Graft-26: graft26, Gr26; String-74: string74, St74)
-auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74)
+auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74; Phase-74: phase74, Ph74)
 scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
+scripts/effect_demos.sh               # render the effects' demos into demo/
 ```
 
 Optional: `cargo install kache --locked`. `check.sh` and `bundle.sh` then compile through
@@ -212,31 +215,49 @@ The inputs are summed to mono first, as the original has one. On a mono track, c
 - **MODULATION** off passes the sound unchanged.
 - **MIX** is ours. At 100 %, the default, only the three copies are heard, as in the original.
 
+## Phase-74
+
+A flanger that follows the sound instead of sweeping by itself: the louder it gets, the shorter the delay. Mixed with the dry sound,
+the delay cuts a comb of notches, which slides down as each note fades. The panel is the block diagram, as on the original.
+[demo/phase74-explosion.wav](demo/phase74-explosion.wav) has a noise explosion from Duo-78 three times: dry, through the unit, and
+with FAULT at 70 %.
+
+- **DELAY BIAS** sets the delay of a silent input, 0.1 to 30 ms. Towards + is shorter. Automate it for a sweep by hand.
+- **CONTROL SENSITIVITY** sets how far the level moves it. At ZERO it stays where DELAY BIAS puts it.
+- **The switch:** DIRECT SIGNAL passes the sound unchanged; BOTH is the flanger; DELAYED SIGNAL is the delay alone, which bends the pitch.
+- **FAULT is our guess,** and not on the original, which has its battery switch there. The BBC's unit "had gone wrong", and nobody has said how.
+  Ours crackles, throwing the delay about, and leaks the delayed sound back in, which makes it whistle. After silence it starts over,
+  so a bounce comes out the same each time.
+
+The original's DELAY BIAS reaches four times as far as ours either way, to offset strong control signals, and it takes a control
+signal from outside. Ours has no such input.
+
 ## Effects in every synth
 
 ![The effects open over Poly-78's panel](demo/effects.png)
 
-Every synth has the same four effects after it. EFFECTS on the panel opens and closes them; its light is on when any effect
+Every synth has the same five effects after it. EFFECTS on the panel opens and closes them; its light is on when any effect
 is. They are ours, not part of the originals, so they sit on a board of their own. Poly-82's built-in chorus is separate
 and stays on its panel.
 
 | In order | Knobs | |
 |---|---|---|
 | EQ | bass, treble, level | bass and treble are gentle slopes, about half way at 250 Hz and 3 kHz; level makes up for them |
+| Phase | delay, follow, fault, mix | [Phase-74](#phase-74) without its panel; a mix of 50 % is its BOTH, 100 % its DELAYED SIGNAL |
 | Chorus | rate, depth, mix | the two sides sweep in opposite directions, so a mono synth becomes stereo |
 | Echo | time, repeats, mix | each repeat is a little duller and thinner; the time is in ms, not tied to the host's tempo |
 | Reverb | decay, tone, mix | decay is the time to fall by 60 dB; tone sets how long the treble lasts |
 
 - **What a mix of 40 % means:** 40 parts of the effect to 60 of the dry sound, then both scaled together to keep the loudness.
-  At a mix of 15 to 50 %, switching the chorus, echo or reverb on changes the level by less than 1.5 dB.
-- **Why this order:** the EQ shapes the synth and not the room, the chorus thickens a note before it repeats, and the reverb
+  At a mix of 15 to 50 %, switching the phase unit, chorus, echo or reverb on changes the level by less than 1.5 dB.
+- **Why this order:** the EQ shapes the synth and not the room, the phase unit hears each note's own level, the chorus thickens a note before it repeats, and the reverb
   comes last so the echoes are in the room too. The order is fixed.
 - **Off by default,** and then the sound passes unchanged. A patch brings its own effects, and a patch without any turns them
   off. Projects saved before there were effects open with them off.
 - They are parameters like the rest: automate them in the host, bind them to a knob, or set them with `scripts/synth`
   (`fx_chorus=On fx_chorus_mix=0.4`).
 
-Later: a phase unit, a tape machine, a compressor, and echo times that follow the tempo.
+Later: a tape machine, a compressor, and echo times that follow the tempo.
 
 ## Live control
 
@@ -263,7 +284,7 @@ Next: Yamaha CS-80, one voice first, then complete with velocity and both kinds 
 for keyboards that send none.
 
 After that, order open: parts from Digi-83 and later synths in Graft-26, then patch cables between its modules; Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
-[Doctor Who theme study](notes/doctor-who-theme.md) adds a phase unit, a tape machine, an EMS vocoder and the Synthi 100.
+[Doctor Who theme study](notes/doctor-who-theme.md) adds a tape machine, an EMS vocoder and the Synthi 100.
 
 ## Rules for a new synth
 

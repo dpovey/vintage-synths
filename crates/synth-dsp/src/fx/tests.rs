@@ -53,7 +53,7 @@ fn off_is_the_input_to_the_bit_before_and_after_being_on() {
 #[test]
 fn switched_off_at_a_mix_of_0_it_forgets_its_sound() {
     let x = &sounds(0.5)[0];
-    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO] {
+    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO, &phase::INFO] {
         let (mut s, dry) = (Slot::new(info, SR), set(info, &[("mix", 0.0)]));
         run(&mut s, true, &set(info, &[]), x);
         run(&mut s, true, &dry, x);
@@ -91,7 +91,7 @@ fn a_mix_of_40_percent_is_40_parts_to_60() {
 
 #[test]
 fn switching_one_on_keeps_the_loudness_and_mono_keeps_the_sound() {
-    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO] {
+    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO, &phase::INFO] {
         for (which, x) in sounds(12.0).iter().enumerate() {
             for mix in [0.15, 0.25, 0.4, 0.5] {
                 let o = run(&mut Slot::new(info, SR), true, &set(info, &[("mix", mix)]), x);
@@ -160,6 +160,8 @@ fn tails_ring_out_and_then_it_rests_at_any_sample_rate() {
             (&echo::INFO, &[("time", 0.3), ("repeats", 0.6)][..], 3.0, 12.0),
             (&reverb::INFO, &[("decay", 1.0)][..], 1.0, 3.5),
             (&eq::INFO, &[][..], 0.0, 0.3),
+            (&phase::INFO, &[("delay", phase::FAR_S), ("follow", 0.0)][..], phase::FAR_S, 1.2),
+            (&phase::INFO, &[("delay", phase::FAR_S), ("fault", 1.0), ("follow", 0.0)][..], 0.2, phase::TAIL_S + 1.1),
         ] {
             let (mut s, v) = (Slot::new(info, sr), set(info, knobs));
             let (mut l, mut r) = (vec![0.0; sr as usize / 2], vec![0.0; sr as usize / 2]);
@@ -270,7 +272,7 @@ fn the_classic_sweeps_keep_the_loudness() {
 /// As when a host rewinds and renders again: the first hit must not be drier than the rest.
 #[test]
 fn made_or_cleared_it_starts_at_its_full_mix() {
-    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO] {
+    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO, &phase::INFO] {
         let (mut s, v) = (Slot::new(info, SR), set(info, &[("mix", 1.0)]));
         for time in ["new", "cleared"] {
             let o = run(&mut s, true, &v, &[1.0; 4]);
@@ -279,4 +281,82 @@ fn made_or_cleared_it_starts_at_its_full_mix() {
             s.clear();
         }
     }
+}
+
+#[test]
+fn every_effect_is_run_once() {
+    let mut order = ORDER.to_vec();
+    order.sort();
+    assert!(order.into_iter().eq(0..ALL.len()));
+}
+
+/// The phase unit's delay, read off as where one click comes back, with a tone of this level under it that sets it: the difference between with and without.
+fn phase_delay(delay: f32, follow: f32, level: f32) -> f32 {
+    let v = set(&phase::INFO, &[("delay", delay), ("follow", follow), ("mix", 1.0)]);
+    let n = SR as usize;
+    let tone = sine(100.0, 1.0);
+    let with: Vec<f32> = tone.iter().enumerate().map(|(i, x)| level * x + if i == n - 4800 { 0.01 } else { 0.0 }).collect();
+    let without: Vec<f32> = tone.iter().map(|x| level * x).collect();
+    let [a, b] = [with, without].map(|x| run(&mut Slot::new(&phase::INFO, SR), true, &v, &x)[0].clone());
+    let peak = (n - 4800..n).max_by(|i, j| (a[*i] - b[*i]).abs().total_cmp(&(a[*j] - b[*j]).abs())).unwrap();
+    (peak - (n - 4800)) as f32 / SR
+}
+#[test]
+fn the_phase_units_delay_covers_its_range_and_a_louder_sound_shortens_it() {
+    for s in [phase::NEAR_S, 1.0e-3, 5.0e-3, phase::FAR_S] {
+        let d = phase_delay(s, 0.0, 0.1);
+        assert!((d - s).abs() < 0.05e-3, "{s}: {d}");
+    }
+    let d = [0.0, 0.05, 0.1, 0.3].map(|level| phase_delay(phase::FAR_S, 0.5, level));
+    println!("{d:?}");
+    assert!((d[0] - phase::FAR_S).abs() < 1e-3 && d.windows(2).all(|w| w[1] < 0.8 * w[0]), "{d:?}");
+}
+
+#[test]
+fn the_phase_unit_cuts_a_comb_of_notches() {
+    let v = set(&phase::INFO, &[("delay", 1.0e-3), ("follow", 0.0)]);
+    let level = |hz: f32| { let x = sine(hz, 0.5); db(&run(&mut Slot::new(&phase::INFO, SR), true, &v, &x)[0][9600..]) - db(&x[9600..]) };
+    let got = [500.0, 1000.0, 1500.0, 2000.0, 9500.0, 10000.0].map(level);
+    println!("{got:.1?}");
+    for (i, d) in got.iter().enumerate() { assert!(if i % 2 == 0 { *d < -20.0 } else { *d > -0.5 }, "{got:?}") }
+}
+
+/// Whatever the knobs and the sound do, it stays finite and bounded, and blocks of another size change nothing.
+#[test]
+fn the_phase_unit_is_the_same_in_any_blocks_and_never_blows_up() {
+    let x = &sounds(4.0)[0];
+    for knobs in [&[("fault", 1.0), ("follow", 1.0), ("mix", 1.0)][..], &[("fault", 0.6), ("delay", 0.02)], &[("follow", 0.6)]] {
+        let v = set(&phase::INFO, knobs);
+        let render = |sizes: &[usize]| {
+            let (mut s, mut l, mut r) = (Slot::new(&phase::INFO, SR), x.clone(), x.clone());
+            let mut at = 0;
+            for n in sizes.iter().cycle() {
+                if at >= x.len() { break }
+                let end = (at + n).min(x.len());
+                s.process(true, &v, &mut l[at..end], &mut r[at..end]);
+                at = end;
+            }
+            l
+        };
+        let y = render(&[512]);
+        assert!(y.iter().all(|y| y.is_finite() && y.abs() < 6.0), "{knobs:?}");
+        assert!(render(&[1, 7, 64, 33, 1000]) == y, "{knobs:?}: block sizes matter");
+    }
+}
+
+/// The crackling is random, but starts over after silence.
+#[test]
+fn the_phase_units_fault_repeats_itself() {
+    let burst = &sounds(0.4)[0];
+    let v = set(&phase::INFO, &[("fault", 0.8)]);
+    let mut s = Slot::new(&phase::INFO, SR);
+    let a = run(&mut s, true, &v, burst)[0].clone();
+    let clean = run(&mut Slot::new(&phase::INFO, SR), true, &set(&phase::INFO, &[]), burst)[0].clone();
+    run(&mut s, true, &v, &vec![0.0; 4 * SR as usize]);
+    let b = run(&mut s, true, &v, burst)[0].clone();
+    let most = |b: &[f32]| a.iter().zip(b).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+    println!("again {}, without it {}", most(&b), most(&clean));
+    assert!(most(&b) < 0.02 && most(&clean) > 0.1);
+    s.clear();
+    assert!(run(&mut s, true, &v, burst)[0] == a);
 }

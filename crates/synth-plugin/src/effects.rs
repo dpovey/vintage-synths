@@ -6,7 +6,7 @@
 use crate::controls::button;
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_dsp::fx::{ALL, Knob, Slot, Unit};
+use synth_dsp::fx::{ALL, Knob, ORDER, Slot, Unit};
 use synth_panel::{Color32, Pedal};
 
 enum Param1 {
@@ -31,7 +31,7 @@ fn knob(effect: &str, k: &Knob) -> FloatParam {
         Unit::Step => p.with_step_size(1.0),
         Unit::Hertz => p.with_unit(" Hz").with_value_to_string(formatters::v2s_f32_rounded(2)),
         Unit::Seconds => p
-            .with_value_to_string(Arc::new(|v| if v < 0.9995 { format!("{:.0} ms", v * 1e3) } else { format!("{v:.1} s") }))
+            .with_value_to_string(Arc::new(|v| if v < 0.9995 { format!("{:.*} ms", (v < 0.00995) as usize, v * 1e3) } else { format!("{v:.1} s") }))
             .with_string_to_value(Arc::new(move |s| number(s).map(|v| if s.contains("ms") { v / 1e3 } else { v }))),
         Unit::Decibels => p.with_unit(" dB").with_value_to_string(Arc::new(|v| if v.abs() < 0.05 { "0.0".into() } else { format!("{v:+.1}") })),
     }
@@ -65,6 +65,11 @@ pub const COUNT: usize = {
 /// Plain values, in the parameters' order.
 pub type Values = [f32; COUNT];
 
+/// The number of an effect's switch; its knobs follow.
+fn first(effect: usize) -> usize {
+    ALL[..effect].iter().map(|e| 1 + e.knobs.len()).sum()
+}
+
 /// The effects in `ALL`'s order.
 pub struct Chain(Vec<Slot>);
 
@@ -73,11 +78,9 @@ impl Chain {
         Self(ALL.iter().map(|e| Slot::new(e, sample_rate)).collect())
     }
     pub fn process(&mut self, values: &Values, left: &mut [f32], right: &mut [f32]) {
-        let mut rest = &values[..];
-        for (slot, e) in self.0.iter_mut().zip(ALL) {
-            let (own, after) = rest.split_at(1 + e.knobs.len());
-            slot.process(own[0] > 0.5, &own[1..], left, right);
-            rest = after;
+        for e in ORDER {
+            let own = &values[first(e)..];
+            self.0[e].process(own[0] > 0.5, &own[1..], left, right);
         }
     }
     /// Ends the tails, for a panic button.
@@ -92,19 +95,18 @@ impl Chain {
     }
 }
 
-/// Their pedals, for parameters numbered from `first`.
-pub fn pedals(first: usize) -> Vec<Pedal> {
-    let mut at = first;
-    ALL.iter().map(|e| {
+/// Their pedals, left to right as the sound goes, for parameters numbered from `start`.
+pub fn pedals(start: usize) -> Vec<Pedal> {
+    ORDER.iter().map(|i| {
+        let (e, at) = (ALL[*i], start + first(*i));
         let colour = match e.id {
             "eq" => Color32::from_rgb(0xc9, 0xc4, 0xb4),
             "chorus" => Color32::from_rgb(0x4f, 0x9c, 0xc4),
             "echo" => Color32::from_rgb(0xd9, 0x8a, 0x2b),
             "reverb" => Color32::from_rgb(0x5f, 0x8f, 0x5c),
+            "phase" => Color32::from_rgb(0xa9, 0xb0, 0xb8),
             _ => Color32::from_rgb(0x9a, 0x7c, 0xb0),
         };
-        let p = Pedal { name: e.name, colour, switch: at, knobs: e.knobs.iter().enumerate().map(|(i, k)| (at + 1 + i, k.name)).collect() };
-        at += 1 + e.knobs.len();
-        p
+        Pedal { name: e.name, colour, switch: at, knobs: e.knobs.iter().enumerate().map(|(i, k)| (at + 1 + i, k.name)).collect() }
     }).collect()
 }

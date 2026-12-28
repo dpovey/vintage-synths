@@ -461,6 +461,10 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   the original's order, checked against photos of real units. The patch display and EFFECTS, left of the keys, are ours. So are the lights over the buttons. The output switch
   replaces two sockets, and the power switch is left out. Evidence: `demo/string74.png`.
 
+- **F-131** (2026-12-29, measured) Phase-74's panel has the Countryman 968's plate, block diagram, two knobs and output switch in the original's
+  places, checked against the data sheet's drawing and [a photo](https://www.nicolascollins.com/countryman.htm). The sockets are printed
+  terminals, the control input is a printed level follower, and FAULT replaces the battery switch. Values are printed by the knobs. Evidence: `demo/phase74.png`.
+
 ## Effects
 
 - **F-65** (2026-12-28, measured) With the effects off, every synth sounds exactly as it did without them: all patches, rendered
@@ -478,6 +482,24 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   puts a Prophet-5 plug-in's own chorus on the chords at 40 % dry/wet with some compression, and at 50 % on the repeated note with
   5 dB less bass. It gives no rate, depth or EQ corner, so those are ours, and what that plug-in's 40 % means in level is not
   published. Evidence: the two patches in `patches/poly78/songs`.
+
+- **F-127** (2026-12-29, unverified, sourced) The Countryman 968's [data sheet](https://www.nicolascollins.com/semi-conducting/pictures/968brochure.pdf):
+  a delay of 100 µs to 30 ms, exponential in its control ("LOG⁻¹" on the panel), shortened by a positive control; an envelope follower with a
+  1 ms attack and a 100 ms release; slewing of 0.5 ms per ms shorter and 10 ms per ms longer, measured from 0.5 to 1.5 ms; 1 kHz control bandwidth at 1 ms; half a volt
+  covers the whole range at full sensitivity; the bias is worth ±2 V; clipping above +12 dBm. The output switch has direct, both and
+  delayed, and there is no feedback control. A seller's text says the later 968A was
+  [used at the Radiophonic Workshop](https://www.matrixsynth.com/2018/04/countryman-associates-type-968a-phase.html).
+- **F-128** (2026-12-29, measured) Phase-74's delay is within 0.05 ms of its knob from 0.1 to 30 ms, and at 1 ms it cuts more than 20 dB at 0.5, 1.5 and
+  9.5 kHz and less than 0.5 dB between. Switching it on at a mix of 15 to 50 % changes the level by 0.2 to 0.8 dB. It costs
+  0.28 % of one core at 48 kHz on an M5 Pro. Evidence: `crates/synth-dsp/src/fx/tests.rs`,
+  `cargo run --release -p synth-dsp --example fx_cost`.
+- **F-129** (2026-12-29, estimate) Assumed in Phase-74, not sourced: digital full scale is the original's clipping level, so full
+  sensitivity moves the delay 8.7 times its range at full scale; the follower rectifies both halves of the wave; the sensitivity knob is
+  a square law. FAULT (crackles up to 45 a second, and up to 75 % of the delayed sound leaking back) is a guess at an undocumented
+  fault. Affects: any claim that it sounds like a 968.
+- **F-130** (2026-12-29, measured) Adding the phase unit to every synth's effects leaves the older effects' parameters with their ids and
+  their order; it is added after them and runs second. A Mono-82 note with the four older effects on is the
+  same to the byte before and after. Evidence: `ORDER` in `crates/synth-dsp/src/fx.rs`.
 
 ## Vintage choruses
 

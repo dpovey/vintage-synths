@@ -127,6 +127,8 @@ enum Look {
     Diagram,
     /// An effect on its own: a small black steel panel between wooden ends, without keys, presets or a display.
     Outboard,
+    /// An effect on its own: a small aluminium unit printed with its block diagram, between dark handles.
+    Bench,
     /// A blue-grey plate of boxed sections under a leathered lid, between wooden ends, with a rail of coloured buttons in front of
     /// a four-octave keyboard.
     Console,
@@ -219,6 +221,11 @@ pub const SIGNAL: Color32 = Color32::from_rgb(0xf0, 0x74, 0x2c);
 /// their controls are placed one by one, `Set` or `Knob`, and a knob's value is printed below it. There is nothing to play,
 /// so hardware controls can't be bound.
 pub const OUTBOARD: Style = Style { look: Look::Outboard, ..BANDED };
+/// Brushed aluminium with black print, for the phase unit's own plug-in, of 680 by 318. It draws the unit's block diagram around its
+/// controls, which it knows by their kind: `Knob`, `Silver` for the large one, `Tuning` for the small one and a `Switch`.
+pub const BENCH: Style = Style {
+    top: Color32::from_rgb(0xda, 0xda, 0xda), bottom: Color32::from_rgb(0xb4, 0xb4, 0xb4), ink: Color32::from_rgb(0x16, 0x18, 0x1e), look: Look::Bench,
+};
 /// Dark brown metal with coloured membrane buttons, for a panel of 1360 by 480. What the buttons do is in the `Membrane`. The
 /// volume slider's place is `DIGITAL_VOLUME`; everything else goes in the drawer, below the panel's own height, as `Kind::Value`.
 /// `Section::figure` draws there too. A section's title is printed at its top left.
@@ -411,6 +418,10 @@ struct Frame {
 }
 
 impl Look {
+    /// It hears no MIDI, so there is nothing to bind.
+    fn is_effect(self) -> bool {
+        matches!(self, Look::Outboard | Look::Bench)
+    }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
             Look::Wood => Self::wood(w, h),
@@ -419,6 +430,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
+            Look::Bench => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),
@@ -907,7 +919,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     v.hover = v.drag.as_ref().map(|d| d.hit).or(hit);
     let kind = |i: usize| l.controls.iter().chain(&l.pedals).find(|c| c.index == i);
 
-    if secondary && ed.panel.style.look != Look::Outboard {
+    if secondary && !ed.panel.style.look.is_effect() {
         if let Some(Hit::Control(i)) = hit {
             if fine {
                 sh.unbind(i);

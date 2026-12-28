@@ -1,5 +1,6 @@
 //! Painting. All coordinates are design points, scaled on the way out.
 pub mod banded;
+pub mod bench;
 pub mod cabinet;
 pub mod console;
 pub mod diagram;
@@ -51,7 +52,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Moulded => moulded::travel(r).span(),
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
-        Look::Outboard => 180.0,
+        Look::Outboard | Look::Bench => 180.0,
         Look::Console => console::TRAVEL,
         Look::Digital(_) => digital::TRAVEL,
         Look::Rack => rack::TRAVEL,
@@ -63,6 +64,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
     match look {
         Look::Diagram => diagram::reach(k),
         Look::Outboard => outboard::reach(k),
+        Look::Bench => bench::reach(k),
         Look::Digital(_) => digital::reach(k),
         Look::Console => console::reach(k),
         Look::Rack => rack::reach(k),
@@ -88,6 +90,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Banded, _) => banded::pointed(c, now, at),
         (Look::Diagram, _) => diagram::pointed(c, at),
         (Look::Outboard, _) => outboard::pointed(c, now, at),
+        (Look::Bench, _) => bench::pointed(c, at),
         (Look::Console, _) => console::pointed(c, at, dragging),
         (Look::Rack, _) => if dragging { None } else { rack::pointed(c, now, q.steps(), at) },
         (Look::Cabinet, _) => cabinet::pointed(c, at),
@@ -402,6 +405,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Banded => banded::panel(&p, def, l, ps, sh, v, preset),
         Look::Diagram => diagram::panel(&p, def, l, ps, sh, v, preset),
         Look::Outboard => outboard::panel(&p, def, l, ps, v),
+        Look::Bench => bench::panel(&p, def, l, ps, v),
         Look::Digital(m) => digital::panel(&p, m, def, l, ps, sh, v, preset, library),
         Look::Console => console::panel(&p, def, l, ps, sh, v, preset),
         Look::Rack => rack::panel(&p, def, l, ps, sh, v, preset),

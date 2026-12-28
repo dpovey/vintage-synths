@@ -4,21 +4,21 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p digi83 -p graft26 -p string74 -p chorus82 -p ensemble74 -p synth-app)
+P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p digi83 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 graft26 string74 chorus82 ensemble74; do
+for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 graft26 string74 chorus82 ensemble74 phase74; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 # everything still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
-  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,digi83/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
+  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,digi83/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
     { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
   echo "ok   compiles for Windows"
 else echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 graft26 string74 chorus82 ensemble74; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 graft26 string74 chorus82 ensemble74 phase74; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
@@ -290,26 +290,26 @@ use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
 for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Digi-83:Dg83 Graft-26:Gr26 String-74:St74; do
   use ${x%:*} ${x#*:}
-  [[ $(host info | grep -cE '^  FX .* 0\.\.1 now 0$') -ge 4 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
+  [[ $(host info | grep -cE '^  FX (EQ|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$') -eq 5 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
 done
-use Mono-82 Mo82; expect 'FX Reverb = 1.0000' open click 794 255 click 998 180 get 'FX Reverb'
-use Mono-70 Mo70; expect 'FX Reverb = 1.0000' open click 876 20 click 1004 207 get 'FX Reverb'
-use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 948 159 get 'FX Reverb'
-use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 996 171 get 'FX Reverb'
-use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1026 159 get 'FX Reverb'
-use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1004 155 get 'FX Reverb'
-use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 882 26 click 1000 200 get 'FX Reverb'
-use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1030 157 get 'FX Reverb'
+use Mono-82 Mo82; expect 'FX Reverb = 1.0000' open click 794 255 click 1059 180 get 'FX Reverb'
+use Mono-70 Mo70; expect 'FX Reverb = 1.0000' open click 876 20 click 1145 207 get 'FX Reverb'
+use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 972 159 get 'FX Reverb'
+use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 1169 171 get 'FX Reverb'
+use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1181 159 get 'FX Reverb'
+use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1198 155 get 'FX Reverb'
+use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 882 26 click 1203 200 get 'FX Reverb'
+use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1177 157 get 'FX Reverb'
 use Poly-78 Po78
-expect 'FX Chorus = 1.0000'  open click 878 27 click 504 209 get 'FX Chorus'
-expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 584 97 -20 get 'FX Chorus Mix'
+expect 'FX Chorus = 1.0000'  open click 878 27 click 695 209 get 'FX Chorus'
+expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 767 97 -20 get 'FX Chorus Mix'
 # what the board covers can't be moved through it, what it leaves free can; closed, its place is the panel's again
 expect 'Resonance = 0.1000'  open click 878 27 drag 864 130 -40 get Resonance
 expect 'Vintage = 0.4*'      open click 878 27 drag 650 380 -30 get Vintage
-expect 'FX Chorus = 0.0000'  open click 878 27 click 878 27 click 504 209 get 'FX Chorus'
+expect 'FX Chorus = 0.0000'  open click 878 27 click 878 27 click 695 209 get 'FX Chorus'
 # a hardware knob can be bound to a pedal's
-expect 'FX Chorus Mix = 0.75*' open click 878 27 rclick 584 97 midi B0 4A 0E run .1 midi B0 4A 60 run .1 click 1100 460 click 1100 460 get 'FX Chorus Mix'
+expect 'FX Chorus Mix = 0.75*' open click 878 27 rclick 767 97 midi B0 4A 0E run .1 midi B0 4A 60 run .1 click 1100 460 click 1100 460 get 'FX Chorus Mix'
 # a patch brings its effects, and one without them turns them off
 expect 'FX Chorus Mix = 0.4000' open ctl '{"cmd":"patch","name":"rule the world chords"}' click 1100 460 get 'FX Chorus Mix'
 expect 'FX Chorus = 0.0000' open ctl '{"cmd":"patch","name":"rule the world chords"}' click 1100 460 ctl '{"cmd":"patch","name":"warm pad"}' click 1100 460 get 'FX Chorus'
@@ -334,10 +334,11 @@ s=(scripts/synth --to $pid); for i in {1..30}; do $s get cutoff >/dev/null 2>&1 
 [[ $($s get cutoff) == 'cutoff '*' 0.25 '* && $(scripts/synth list) == *"Poly-78, process $pid"* ]] && echo "ok   settings are kept" || { echo "FAIL settings are lost"; exit 1; }
 wait $pid
 }
+# an effect's last run, by what it printed
+through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
 chorus82() {
 use Chorus-82 aufx:Ch82
 # what goes in comes out unchanged when it is off, also after it was on; on, a sine becomes wide without getting louder
-through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
 for SUB in aufx:Ch82 aufx1:Ch82 aufx11:Ch82; do
   through '*changed 0.0000000' tone 440 .3 run .5 set Chorus=0 run .5 run .5
   through '*changed 0.[1-9]*' tone 440 .3 run .5 run 1
@@ -370,7 +371,26 @@ SUB=aufx:En74
 expect 'Modulation = 0.0000' open click 101 148 get Modulation
 host open tone 440 .3 shot target/check/ensemble74.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 digi83 graft26 string74 effects chorus82 ensemble74 app) ids=()
+phase74() {
+use Phase-74 aufx:Ph74
+# direct is the sound unchanged, also after it was mixed; both and delayed change it, and it ends after its input
+for SUB in aufx:Ph74 aufx1:Ph74 aufx11:Ph74; do
+  through '*changed 0.0000000' tone 440 .3 run .5 set Output=0 run .5 run .5
+  through '*changed 0.[1-9]*' tone 440 .3 run .5 run 1
+  through '*peak 0.0000 *' set Fault=1 tone 440 .3 run .5 tone 0 0 run 1.5 run .5
+done
+SUB=aufx:Ph74
+host tone 440 .3 run .1 info | grep -qx 'tail 1.500 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
+host set Output=2 set Fault=0.3 set 'Delay Bias=0.2' tone 440 .3 run .1 state
+expect 'Output = 0.0000' open click 190 258 get Output
+expect 'Output = 2.0000' open click 285 258 get Output
+expect 'Delay Bias = 0.6*' open drag 515 142 -40 get 'Delay Bias'
+expect 'Control Sensitivity = 0.1*' open drag 285 70 36 get 'Control Sensitivity'
+expect 'Fault = 0.5*' open drag 392 252 -90 get Fault
+expect 'Fault = 0.0000' open drag 392 252 -90 click 392 252 click 392 252 get Fault
+host open tone 440 .3 shot target/check/phase74.png
+}
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 digi83 graft26 string74 effects chorus82 ensemble74 phase74 app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

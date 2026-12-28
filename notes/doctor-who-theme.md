@@ -1,6 +1,6 @@
 # Building the gear behind the 1980 Doctor Who theme
 
-Checked 28 Dec 2026. This is research and a plan; of the gear below the Odyssey and Jupiter-4 style synths are built (Duo-78 and Quad-78). Only Duo-78's melody patch has been measured against a recording.
+Checked 28 Dec 2026. This is research and a plan; of the gear below the Odyssey and Jupiter-4 style synths are built (Duo-78 and Quad-78), and so is the phase unit (Phase-74). Only Duo-78's melody patch has been measured against a recording.
 
 ## Recommendation
 
@@ -102,7 +102,7 @@ Two choices below favour the showcase over certainty. Both are marked, so nobody
 | Middle eight | Jupiter-4 arpeggiator: Quad-78, patch Vortex Arpeggio. Every setting is our guess | (built) |
 | Chords | Jupiter-4 and CS-80 together, following Ayres, although Howell's account differs | Quad-78 alone, patch Vortex Chords |
 | Swirl | Synthi 100 and a recorded match, looped through the tape machine. **Synthi is our choice** | Our own noise in Logic |
-| Closing explosion | Odyssey through the phase unit, as Howell demonstrated in 1982 | Duo-78 and Logic's flanger |
+| Closing explosion | Odyssey through the phase unit, as Howell demonstrated in 1982: Duo-78 into Phase-74. Every setting is ours | (built) |
 
 The best showcase is likely to be the parts one at a time, as in Howell's 1982 demonstration, then all together. Each instrument also gets
 patches and a demo phrase of its own, so it isn't tied to one tune.
@@ -116,7 +116,7 @@ a musical test and always leaves something to play.
 |---|---|---|---|
 | 1 | Odyssey style synth: built, Duo-78 | 4075-type filter, high-pass, ring modulator, sample-and-hold, two-note keyboard | Plays the most famous part, well documented, needs no framework change |
 | 2 | Jupiter-4 style synth: built, Quad-78 | arpeggiator over octaves, voice assigner with unison | Reuses the Juno-60's filter and chorus, with its own chorus sweep |
-| 3 | Phase unit | audio input, modulated delay line, envelope follower | Smallest possible first effect |
+| 3 | Phase unit: built, Phase-74 | modulated delay line, envelope follower | Audio input came with Chorus-82 |
 | 4 | Tape machine | recorder with reverse and speed, echo | Uses step 3's audio input and delay |
 | 5 | CS-80, stage 1 | resonant high-pass and low-pass pair, its filter envelope | Plays the bass |
 | 6 | Vocoder | band-pass bank, voiced/unvoiced detector, frequency shifter | **The whole theme now plays on our own gear,** except the reverb. Poly-78 stands in for the Synthi, and for the CS-80's chords |
