@@ -55,5 +55,6 @@ codesign --verify --strict "$B"
 echo "bundled $B $maj.$min.$patch"
 [[ "${2:-}" == --install ]] || exit 0
 host_open && { echo "Close Logic Pro and MainStage first." >&2; exit 2; }
-rm -rf "$DEST"; cp -R "$B" "$DEST"; refresh
+rm -rf "$DEST"; mkdir -p "${DEST:h}"   # a Mac that never had a plug-in has no such folder
+cp -R "$B" "$DEST"; refresh
 echo "installed $DEST"

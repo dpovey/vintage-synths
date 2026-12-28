@@ -4,7 +4,7 @@
   scripts/pictures.py [mono82 effects ...]     default: all of them
 
 Each goes in demo/NAME.png at two pixels to a point. One named after a plug-in is made small too, in demo/small/, for the README's table and the
-app's first page. One whose name ends in -insert is of the bundle's plug-in for a track. demo/app.png is the app's window, taken by hand.
+app's first page. One whose name ends in -insert is of the bundle's plug-in for a track. demo/app.png is the app's window, taken by hand with no MIDI keyboard connected, whose name would show.
 """
 import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor

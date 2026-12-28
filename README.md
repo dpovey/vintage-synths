@@ -3,6 +3,9 @@
 Software versions of classic synths, and of effects from them, in Rust, with panels that look and work like hardware. They run as
 Audio Units in Logic Pro and MainStage, and the synths also in [an app of their own](#play-without-a-daw). MIT licensed.
 
+An independent project, not made or endorsed by the makers of the originals. [How close the synths come to them](#how-close-to-the-originals), and
+[what you need to build one](#build-and-hear-one).
+
 Click a name for its manual, with a large picture. The synths' and Talk-77's have a recording of the patches; Phase-74's and Tape-70's have a demo.
 
 | | Synth | Based on | What it is |
@@ -33,16 +36,33 @@ Click a name for its manual, with a large picture. The synths' and Talk-77's hav
 | [<img src="demo/small/tape70.png" width="200" alt="Tape-70">](plugins/tape70/README.md) | [Tape-70](plugins/tape70/README.md) | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed |
 | [<img src="demo/small/talk77.png" width="200" alt="Talk-77">](plugins/talk77/README.md) | [Talk-77](plugins/talk77/README.md) | EMS Vocoder 2000 | makes a chord or another synth speak with a voice; not yet tried in Logic |
 
+## How close to the originals
+
 Most ranges come from the originals' manuals and circuits. Parts of Mono-70, Mono-78, Mono-82, Duo-78, Bass-81, Poly-82, Quad-78, String-74, Chorus-82 and Ensemble-74 have been
 [checked against recordings of the originals](notes/recordings.md); the rest have not been compared with one, and no synth has been patch by patch. The end of each manual says what was measured and
 what was left out. Graft-26 has no original to compare with.
 
-This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to
-their owners and are used here only to say what each synth or effect is based on.
+The makers' product names belong to their owners and are used here only to say what each synth or effect is based on. Songs, artists and
+Doctor Who are named to say which sound a patch is after; none of them endorses it.
+
+## Build and hear one
+
+You need a Mac with Apple silicon, about 2 GB of free disk space, the Xcode command line tools and [Rust](https://rustup.rs) 1.88 or later. There are no
+installers yet. Tried on macOS 27.2 with the newest Rust only.
+
+```sh
+xcode-select --install                  # if you don't have the command line tools
+git clone --depth 1 https://github.com/dpovey/vintage-synths.git    # without --depth 1 the old recordings come too, 200 MB more
+cd vintage-synths
+scripts/app.sh                          # builds the app; warnings are normal
+open "target/Vintage Synths.app"
+```
+
+Click a synth and press A on the computer's keyboard: that is a C.
 
 ## Install in Logic and MainStage
 
-You need a Mac with Apple silicon, Rust and the Xcode command line tools. There are no installers yet. Close Logic and MainStage, then:
+Get the code [as above](#build-and-hear-one), close Logic and MainStage, then:
 
 ```sh
 scripts/bundle.sh mono82 --install      # one synth or effect: its name in small letters without the dash
@@ -56,11 +76,7 @@ scripts/bundle.sh mono82 --uninstall
 
 ## Play without a DAW
 
-```sh
-scripts/app.sh                          # builds target/Vintage Synths.app; double-click it
-```
-
-Click a synth and play it from a MIDI keyboard, or from the computer's keys. [More about the app](docs/using.md#the-app).
+The app is what [Build and hear one](#build-and-hear-one) makes. Click a synth and play it from a MIDI keyboard, or from the computer's keys. [More about the app](docs/using.md#the-app).
 
 ![The app's first page: a picture of each synth to click, with the sound output and MIDI keyboards below](demo/app.png)
 
@@ -92,6 +108,7 @@ designs, and [the findings](notes/findings.md) with their evidence.
 ## Licences
 
 - Code and presets here: MIT.
+- The voice in `demo/talk77-voice.wav`, and in Talk-77's recordings, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
   editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,
   `crates/synth-panel/fonts`); a binary release must include those notices.

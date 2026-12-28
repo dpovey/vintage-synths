@@ -1,6 +1,6 @@
 # Vendored clap-wrapper 0.18.0, nih-plug, nih_plug_egui and egui-baseview (patched)
 
-Some of the patches were first made for another project, Rsup. `rsupview`, `src/pace.rs` and the wave numbers below are from there, not from this repo.
+Some of the patches were first made for another plug-in, which their comments and function names call Rsup. It is not in this repo.
 
 ## clap-wrapper 0.18.0
 
@@ -15,7 +15,7 @@ only). Three patches, in `clap-wrapper.patch`:
   `kAudioUnitProperty_TailTime` (auval warned it was unsupported).
 - `wrapasauv2.cpp`, `_registerWindow`: a second editor view on the same AU instance takes the GUI over: the earlier
   view's GUI is destroyed and its canary cleared first. Without it, closing the first view after the second hit
-  `assert(canary == 0)` in `wrappedview.asinclude.mm` and aborted the host (found by `scripts/rsupview.m`).
+  `assert(canary == 0)` in `wrappedview.asinclude.mm` and aborted the host.
 
 `build.rs` also links Windows' `uuid` library, which its VST3 part needs there (last in `clap-wrapper.patch`, whose paths start from `external/clap-wrapper/src`).
 
@@ -44,24 +44,23 @@ To update nih_plug: copy the new version here the same way and re-apply its patc
 
 Copied from nih-plug at rev de421011 (the plug-in's pinned rev), `nih_plug` pointed at the same git rev, and used
 through `[patch."https://github.com/robbert-vdh/nih-plug.git"]` in `../Cargo.toml`. Patches, in
-`nih_plug_egui.patch` (native-ui runplan Wave 1):
+`nih_plug_egui.patch`:
 
 - Resize order: the new size is stored before the host is asked (upstream cleared the request first, so the host
   was told the old size and a drag only converged by re-asking every frame, a frame late). `set_requested_size` is
-  public so an editor can resize once, on release; Rsup's corner does (resizing every frame of a drag made Logic's
-  window bounce and flash, Dean 2026-12-02).
+  public so an editor can resize once, on release (resizing every frame of a drag made Logic's window bounce and flash).
 - Resize on Retina: the egui window's physical size is the logical size times the pixels per point (upstream passed
   the logical size, so after a resize the content drew at half size).
 - The editor follows the size the host actually gives its view (also when the host resizes it), so the drawing
   surface always matches the view.
 - baseview's view and its NSOpenGLView are resized, and the GL context updated, before the frame renders, and the
   clear colour is the panel colour. One black frame (about 5-10 ms) can still show in the grown part of the window
-  after a resize: the window server resizes an NSOpenGLView's surface asynchronously (`rsupview` window captures).
+  after a resize: the window server resizes an NSOpenGLView's surface asynchronously.
 - No egui pass and no repaint while the editor's view is hidden, out of a window, or its window is fully covered
   (`NSWindow.occlusionState`). AUv2 hosts never call CLAP `hide` through clap-wrapper and upstream repainted every
   frame. `EguiState::is_visible()` exposes it (the display tap runs only while visible).
 - No forced repaint every frame: the editor calls `request_repaint()` on the passes it draws, so a pass that draws
-  nothing renders nothing (Rsup draws at most 30 times a second, when something visible changed; `src/pace.rs`).
+  nothing renders nothing.
 
 - `Cargo.toml`: `serde` is a dependency on every system; under macOS only, Windows didn't compile.
 - `src/fallback.rs`, used in `src/editor.rs`: on Windows a panic while the editor opens is caught and a message takes its place.
@@ -75,12 +74,12 @@ Copied from the git checkout without examples, used through `[patch."https://git
 in `../Cargo.toml`. Three patches, in `egui-baseview.patch`:
 
 - A pass with no shapes and no texture changes is not presented. egui answers each `request_repaint()` with two
-  repaints, so an editor that draws only some passes (Rsup draws at most 33 times a second, `src/pace.rs`) presented
+  repaints, so an editor that draws only some passes (at most 33 times a second in the case measured) presented
   an empty panel on the pass after each drawn one, at the full frame rate: 33.4 % of a core instead of 14.5 %, and
-  a flicker. (Wave 3)
+  a flicker.
 - Key presses go to the host unless a text field has focus. egui-baseview reported every key as handled, so the
   plug-in window swallowed Logic's key commands (Space and the rest); now it takes keys only while a knob value is
-  being typed. (Wave 4)
+  being typed.
 - On Windows a drag that leaves the panel still ends when the button is let go. egui-baseview forgot where the mouse was and dropped
   the release, so the control stayed held (F-135). `scripts/winapp.c` checks it.
 

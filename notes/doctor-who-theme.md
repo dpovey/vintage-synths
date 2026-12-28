@@ -21,7 +21,7 @@ information to build each one in the style of the original, though not to claim 
 has the hardest panel.
 
 **Two things could limit "everything":** nobody here has the real instruments to compare with, and the CS-80's
-pressure-sensitive keys need a controller that senses pressure on each key; Twin-77 accepts the mod wheel in its place. Both are under [Decisions](#decisions-for-dean).
+pressure-sensitive keys need a controller that senses pressure on each key; Twin-77 accepts the mod wheel in its place. Both are under [Decisions](#open-decisions).
 
 The 1963 and 1967 versions are a different job: tape editing of single notes, not synths ([below](#the-1963-and-1967-versions)).
 
@@ -160,7 +160,7 @@ General information for Australia and the UK, not legal advice. Several rights e
 | The 1980 recording | 70 years from release in [both](https://www.legislation.gov.uk/ukpga/1988/48/section/13A) countries: the end of 2050, or 2051 if the single came out in 1981 (listings disagree) |
 | Sound effects | Separate BBC recordings. The [BBC archive site](https://sound-effects.bbcrewind.co.uk/licensing) allows personal and educational projects and licenses other uses |
 
-| Dean wants to | What applies |
+| To do this | What applies |
 |---|---|
 | Play it at home | Low risk. The restricted act is performing [in public](https://www.legislation.gov.uk/ukpga/1988/48/section/19). Making and keeping recordings or notation is copying, though, and there is no blanket permission for that |
 | Play it live | In Australia the venue's or promoter's licence normally covers a cover version; [report it to APRA AMCOS](https://www.apraamcos.com.au/resources/creativity/performing-covers). UK venues are licensed in a similar way; I did not check the terms. Check that a licence exists for a private or ticketed event |
@@ -174,7 +174,7 @@ show, or Doctor Who names, logos or pictures in the promotion.
 **The showcase stays outside this repository.** In here: no BBC audio, no MIDI or notation of the tune, no copied service manuals, and demo phrases of our own.
 Patches we write ourselves follow the existing rules in the [patch library](../patches/README.md).
 
-## Decisions for Dean
+## Open decisions
 
 1. **How far does "everything" go for the Synthi 100?** Stage 1 is built (Grid-71). Recommended: decide on the full console after
    using it. The full one is a project the size of the CS-80, for an instrument whose part in the theme is unknown.

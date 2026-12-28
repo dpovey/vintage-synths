@@ -1,5 +1,16 @@
 # Working on vintage-synths
 
+Reports and pull requests are welcome. For a fault, say which synth, which host and its version, your macOS version, and what you did. For a sound that is
+wrong, a recording of the original and its settings help most. Before a large change, open an issue to agree on it.
+
+**What you send** is under this project's [MIT licence](LICENSE), and must be yours to give:
+
+- no code from GPL projects or from ones without a licence;
+- no factory patches, ROM data or samples of the originals, and no patch files converted from somebody else's;
+- no recordings or notation of songs; a patch's demo phrase is your own.
+
+Run `scripts/check.sh` before you send it. It opens a test window for a few seconds and makes no sound.
+
 ## Build and check
 
 macOS on Apple silicon, with Rust and the Xcode command line tools.
