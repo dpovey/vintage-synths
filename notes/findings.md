@@ -498,6 +498,7 @@ Tests named are in `plugins/mono78/src/voice/tests.rs`, or in the file of the bl
   without it. Evidence: `scripts/same_sound.py`.
 - **F-197** (2026-12-29, unverified) Mono-78's song patches: only Open Eye Signal has its player's word for the MS-20 on that part. For Flat Beat a magazine says so and the player that he bought one; for Bunker Soldiers and Lovely Head a magazine and a fan site; for Da Funk it is disputed. No settings are published for any: two
   come from recipes for a software synth and three are guesses. None was compared with its record. Evidence: `patches/mono78/songs`.
+- **F-198** (2026-12-29, measured) Mono-78 passes Apple's validator. Evidence: `auval -v aumu Mo78 Dpvy`.
 
 ### Graft-26
 
