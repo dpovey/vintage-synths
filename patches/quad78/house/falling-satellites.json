@@ -1,0 +1,21 @@
+{
+  "name": "Falling Satellites",
+  "notes": "Hold a key. A reversed saw from the LFO drops the pitch over and over.",
+  "demo": "60:4",
+  "values": {
+    "wave": 1,
+    "lfo_shape": 3,
+    "lfo_rate": 0.55,
+    "vco_lfo": 0.85,
+    "cutoff": 0.6,
+    "resonance": 0.5,
+    "vca_a": 0.1,
+    "vca_s": 1,
+    "vca_r": 0.7,
+    "ensemble": 1,
+    "level": 0.4,
+    "fx_echo": 1,
+    "fx_echo_mix": 0.3,
+    "volume": 1
+  }
+}

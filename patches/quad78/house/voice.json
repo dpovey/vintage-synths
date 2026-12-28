@@ -1,0 +1,34 @@
+{
+  "name": "Voice",
+  "after": "The original's own preset: voice",
+  "basis": "factory sheet",
+  "sources": [
+    "https://archive.org/details/roland_JP-4_SERVICE_NOTES",
+    "https://archive.org/details/manualzilla-id-6863503"
+  ],
+  "notes": "Slider voltages from the service notes, page 35. The switches are read from small drawings in the owner's manual (pages 22 to 25), so one or two may be a position out. The envelope pulls the filter down.",
+  "demo": "60:.8:~ 64:.8:~ 67:.8:~ 65:1.4",
+  "values": {
+    "vca_a": 0.766,
+    "vca_r": 0.266,
+    "vca_d": 0.859,
+    "vcf_r": 0.969,
+    "vcf_d": 0.641,
+    "vco_lfo": 0.391,
+    "vcf_lfo": 0.437,
+    "vcf_a": 0.5,
+    "level": 0.984,
+    "lfo_rate": 0.609,
+    "hpf": 0.797,
+    "env_amt": 0.594,
+    "vca_s": 0.859,
+    "resonance": 0.172,
+    "cutoff": 0.797,
+    "vcf_s": 0.766,
+    "range": 1,
+    "wave": 1,
+    "follow": 1,
+    "polarity": 1,
+    "volume": 1
+  }
+}

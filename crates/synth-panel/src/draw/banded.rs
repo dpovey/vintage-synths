@@ -143,7 +143,7 @@ fn toggle(p: &Pen, c: &Placed, names: &[&str], v: f32, hot: bool) {
     p.fill(hole, 5.0, Color32::BLACK);
     lever(p, m, pos2(m.x, y((v * (n - 1.0)).round())), hot);
 }
-fn lever(p: &Pen, from: Pos2, tip: Pos2, hot: bool) {
+pub(super) fn lever(p: &Pen, from: Pos2, tip: Pos2, hot: bool) {
     let g = |x: u8| Color32::from_gray(x + if hot { 10 } else { 0 });
     let along = (tip - from).normalized();
     let off = along.rot90() * 1.1;

@@ -1,0 +1,34 @@
+{
+  "name": "Sax",
+  "after": "The original's own preset: sax",
+  "basis": "factory sheet",
+  "sources": [
+    "https://archive.org/details/roland_JP-4_SERVICE_NOTES",
+    "https://archive.org/details/manualzilla-id-6863503"
+  ],
+  "notes": "Slider voltages from the service notes, page 35. The switches are read from small drawings in the owner's manual (pages 22 to 25), so one or two may be a position out. The range switch can't be read; 8' is our choice.",
+  "demo": "62:.25 65:.25 67:.5 65:.25 62:.8",
+  "values": {
+    "vca_a": 0.516,
+    "vca_r": 0.297,
+    "vca_d": 0.5,
+    "vcf_r": 0.484,
+    "vcf_d": 0.312,
+    "vco_lfo": 0.0,
+    "vcf_lfo": 0.344,
+    "vcf_a": 0.594,
+    "level": 0.469,
+    "lfo_rate": 0.906,
+    "hpf": 0.453,
+    "env_amt": 0.656,
+    "vca_s": 0.719,
+    "resonance": 0.25,
+    "cutoff": 0.234,
+    "vcf_s": 0.687,
+    "range": 1,
+    "wave": 3,
+    "pw": 0,
+    "follow": 3,
+    "volume": 1
+  }
+}

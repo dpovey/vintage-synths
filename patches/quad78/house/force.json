@@ -1,0 +1,36 @@
+{
+  "name": "Force",
+  "after": "The original's own preset: force",
+  "basis": "factory sheet",
+  "sources": [
+    "https://archive.org/details/roland_JP-4_SERVICE_NOTES",
+    "https://archive.org/details/manualzilla-id-6863503"
+  ],
+  "notes": "Slider voltages from the service notes, page 35. The switches are read from small drawings in the owner's manual (pages 22 to 25), so one or two may be a position out. Hold a key: it takes a second and a half to arrive. The width switch is drawn in a middle position; 3 is our reading.",
+  "demo": "48+55:4",
+  "values": {
+    "vca_a": 0.922,
+    "vca_r": 0.0,
+    "vca_d": 0.687,
+    "vcf_r": 0.0,
+    "vcf_d": 0.422,
+    "vco_lfo": 0.437,
+    "vcf_lfo": 0.312,
+    "vcf_a": 0.0,
+    "level": 0.406,
+    "lfo_rate": 0.844,
+    "hpf": 0.0,
+    "env_amt": 0.469,
+    "vca_s": 0.406,
+    "resonance": 0.391,
+    "cutoff": 0.344,
+    "vcf_s": 0.281,
+    "range": 0,
+    "wave": 3,
+    "pw": 1,
+    "pw_mode": 1,
+    "lfo_shape": 1,
+    "follow": 1,
+    "volume": 1
+  }
+}

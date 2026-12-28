@@ -49,13 +49,13 @@ pub enum Kind {
     Rocker(&'static Rocker),
     /// A fader marked -5 to +5. `BANDED` only, like the next three.
     Centred,
-    /// A push button of this colour, with a light above it.
+    /// A push button of this colour, with a light above it. For `BANDED` and `CONSOLE`.
     Cap(Color32),
     /// A wide button that is on only while it is held.
     Pad(Color32),
     /// Buttons for one parameter that counts in bits: the first clears it, each other one switches its own bit.
     Set(&'static [&'static str]),
-    /// A slider whose cap has a tip of this colour, with its own printed scale at the right. `DIAGRAM` only.
+    /// A slider whose cap has a tip of this colour, with its own printed scale at the right. For `DIAGRAM` and `CONSOLE`.
     Slider(Color32, &'static [(f32, &'static str)]),
 }
 #[derive(PartialEq)]
@@ -103,6 +103,9 @@ enum Look {
     Diagram,
     /// An effect on its own: a small black steel panel between wooden ends, without keys, presets or a display.
     Outboard,
+    /// A blue-grey plate of boxed sections under a leathered lid, between wooden ends, with a rail of coloured buttons in front of
+    /// a four-octave keyboard.
+    Console,
 }
 /// Black panel with white print.
 pub const BLACK: Style = Style {
@@ -135,6 +138,17 @@ pub const SHADES: [Color32; 3] = [Color32::from_rgb(0xf0, 0xce, 0x86), Color32::
 pub const DIAGRAM: Style = Style {
     top: Color32::from_rgb(0x20, 0x20, 0x21), bottom: Color32::from_rgb(0x1a, 0x1a, 0x1b), ink: Color32::from_rgb(0xe8, 0xe6, 0xe0), look: Look::Diagram,
 };
+/// Blue-grey steel with cream print and orange signal lines, laid out for a panel of 1360 by 620. Every control has a place of its
+/// own. A section with a title stands on the plate, in a box between `CONSOLE_TOP` and `CONSOLE_BOTTOM`, and an accent in `SIGNAL`
+/// fills its title bar; one without gets a thin box. Labels as for `MOULDED`, with `~sine` and `~fall`. A `Switch` with two or three
+/// positions is a lever, one with more a slide. A `Slider`'s scale goes on its freer side. `Choice` is a row of buttons of which one
+/// is always on, the first half white and the rest blue. `Section::rule` draws signal lines on the plate and brackets beside it.
+pub const CONSOLE: Style = Style {
+    top: Color32::from_rgb(0x46, 0x4b, 0x54), bottom: Color32::from_rgb(0x3a, 0x3f, 0x47), ink: Color32::from_rgb(0xe9, 0xe7, 0xd8), look: Look::Console,
+};
+pub const CONSOLE_TOP: f32 = 150.0;
+pub const CONSOLE_BOTTOM: f32 = 290.0;
+pub const SIGNAL: Color32 = Color32::from_rgb(0xf0, 0x74, 0x2c);
 
 /// Black steel with cream print for an effect's own plug-in, of any size. Sections with a fixed place get a coloured title bar;
 /// their controls are placed one by one, `Set` or `Knob`, and a knob's value is printed below it. There is nothing to play,
@@ -184,7 +198,7 @@ impl Section {
         self.prints.push((x, y, text));
         self
     }
-    /// Puts the light an engine works (`Engine::light`) here in the design; a panel has one. For `MOULDED`.
+    /// Puts the light an engine works (`Engine::light`) here in the design; a panel has one. For `MOULDED` and `CONSOLE`.
     pub fn light(mut self, x: f32, y: f32) -> Self {
         self.light = Some(pos2(x, y));
         self
@@ -194,7 +208,7 @@ impl Section {
         self.rules.push([x0, y0, x1, y1]);
         self
     }
-    /// Prints a filled box with a name in it. `DIAGRAM` only.
+    /// Prints a filled box with a name in it. For `DIAGRAM` and `CONSOLE`.
     pub fn block(mut self, x: f32, y: f32, w: f32, h: f32, name: &'static str) -> Self {
         self.blocks.push((Rect::from_min_size(pos2(x, y), vec2(w, h)), name));
         self
@@ -296,6 +310,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
+            Look::Console => draw::console::frame(w, h),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {

@@ -1,0 +1,25 @@
+{
+  "name": "Four on One",
+  "notes": "All four voices on one key, sliding. The wheel adds vibrato.",
+  "demo": "60:.4:~ 67:.4:~ 65:.3:~ 63:.3:~ 60:1.4",
+  "values": {
+    "mode": 4,
+    "wave": 1,
+    "porta_on": 1,
+    "porta": 0.28,
+    "cutoff": 0.55,
+    "resonance": 0.25,
+    "env_amt": 0.25,
+    "vcf_a": 0.1,
+    "vcf_d": 0.6,
+    "vcf_s": 0.5,
+    "vca_a": 0.1,
+    "vca_s": 0.9,
+    "vca_r": 0.45,
+    "follow": 1,
+    "level": 0.3,
+    "vco_lfo": 0.15,
+    "lfo_delay": 0.25,
+    "volume": 0.86
+  }
+}

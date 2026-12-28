@@ -13,6 +13,7 @@ poly78 = { path = "../plugins/poly78" }
 mono70 = { path = "../plugins/mono70" }
 poly82 = { path = "../plugins/poly82" }
 duo78 = { path = "../plugins/duo78" }
+quad78 = { path = "../plugins/quad78" }
 # the same source as nih-plug's, so that the types are the same
 clap-sys = { git = "https://github.com/micahrj/clap-sys.git", rev = "25d7f53fdb6363ad63fbd80049cb7a42a97ac156" }
 cpal = "0.18"

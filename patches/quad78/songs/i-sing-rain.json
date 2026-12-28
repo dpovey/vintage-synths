@@ -1,0 +1,39 @@
+{
+  "name": "Rain Arpeggio",
+  "after": "I Sing Rain, Gary Numan: the arpeggio",
+  "basis": "described",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Roland_Jupiter-4",
+    "https://commons.wikimedia.org/wiki/File:JP-4_Bass_Arpeggio.ogg"
+  ],
+  "notes": "Known, from Wikipedia: the bass preset with more release and some portamento, and the arpeggiator at random. The amounts are ours; the filter was opened until its balance of lows and highs came within 4 dB, octave by octave, of a recording of a real Jupiter-4 playing its bass preset this way. The arpeggio runs on the trigger's own rate; use the EXT clock to follow a song.",
+  "demo": "48+51+55+58:5",
+  "values": {
+    "vca_a": 0.0,
+    "vca_r": 0.72,
+    "vca_d": 0.687,
+    "vcf_r": 0.72,
+    "vcf_d": 0.422,
+    "vco_lfo": 0.0,
+    "vcf_lfo": 0.0,
+    "vcf_a": 0.0,
+    "level": 0.422,
+    "lfo_rate": 0.609,
+    "hpf": 0.0,
+    "env_amt": 0.453,
+    "vca_s": 0.953,
+    "resonance": 0.156,
+    "cutoff": 0.32,
+    "vcf_s": 0.0,
+    "range": 0,
+    "sub": 1,
+    "wave": 3,
+    "pw": 0,
+    "follow": 1,
+    "mode": 3,
+    "trig_rate": 0.48,
+    "porta_on": 1,
+    "porta": 0.42,
+    "volume": 0.67
+  }
+}

@@ -231,6 +231,56 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
   two-pole filter and drive switch, which we don't have; Astradyne and Fade to Grey from descriptions; Gimme! Gimme! Gimme! guessed,
   though sources name an Odyssey. None has been compared with its record. Evidence: `patches/duo78/songs/`.
 
+### Quad-78 (based on the Roland Jupiter-4)
+
+Sources:
+
+- *Service notes*: Roland's, second edition, 1981 ([archive.org](https://archive.org/details/roland_JP-4_SERVICE_NOTES)).
+- *Owner's manual*: [archive.org](https://archive.org/details/manualzilla-id-6863503).
+- *Recordings*: four of one real unit, CC0, by Raymangold22 on Wikimedia Commons: [bass
+  arpeggio](https://commons.wikimedia.org/wiki/File:JP-4_Bass_Arpeggio.ogg), [PWM
+  strings](https://commons.wikimedia.org/wiki/File:JP-4_PWM_Strings.ogg), [sample and
+  hold](https://commons.wikimedia.org/wiki/File:JP-4_Sample_and_Hold.ogg) and
+  [monophonic](https://commons.wikimedia.org/wiki/File:JP-4_Monophonic.ogg). No slider settings are given.
+
+The tests named are in `plugins/quad78/src/voice/tests.rs` unless a path is given.
+
+- **F-85** (2026-12-29, unverified, sourced) The Jupiter-4 as the service notes and manual describe it: 49 keys; four voices, each with
+  one oscillator (saw, square or pulse of 50, 40, 20 or 10 %), a square sub an octave down, a 6 dB high-pass, a four-pole low-pass
+  and two ADSRs; one LFO (sine, square, saw, falling saw), one noise source and one trigger clock for all; an arpeggiator (up, down,
+  up and down, random), unison and poly assignment, a bender and an ensemble chorus. No velocity.
+- **F-86** (2026-12-29, unverified, sourced) Two low-pass designs were made: four BA662 amplifiers up to serial 942749, and one IR3109 from
+  952750. Quad-78 follows the IR3109: the notes give its whole circuit, `OtaLadder` already models it, and the recorded unit has it by
+  its owner's account. The BA662 version isn't modelled.
+- **F-87** (2026-12-29, measured) Ranges Quad-78 takes from the service notes, checked by its tests: low-pass 880 Hz at CUTOFF 5 with RES 10,
+  met within 10 cents, and exact key tracking at FOLLOW 3; ringing from RES 7.5; envelope to 500 Hz from CUTOFF 0 at half amount;
+  high-pass 40 Hz to 5 kHz; trigger 1 to 25 Hz; LFO 0.066 to 80 Hz, with 5 Hz at the voltage the notes give for it; attack 0.6 ms to
+  3 s; bender 1 octave, 2 octaves and 12 dB; the arpeggio stops at the top C. Roland's [support
+  page](https://support.roland.com/hc/en-us/articles/201955089-Jupiter-4-Technical-Specifications) gives the high-pass 2 kHz (seen only
+  in a search summary); we use the service notes.
+- **F-88** (2026-12-29, measured) From the recordings: unison voices spread about 6 cents; glide at a steady rate, about 1.16 s an octave at the
+  slowest (the notes say 1; Quad-78 uses 1); each arpeggio note rings for four steps, so the arpeggio goes round all four voices, though the
+  service text says it takes the lowest free one. Quad-78 goes round.
+- **F-89** (2026-12-29, estimate) Calculated from the schematics' parts, not measured on a unit: 10.6 octaves of CUTOFF travel, 9 of envelope,
+  2 either way of sample-and-hold; exponential LFO depths up to about 28 semitones on pitch; the LFO's rate bend, 0.25 or 3.3 octaves either
+  way; the shape of the LFO's delay; the ensemble's sweep, 0.34 Hz, 1.6 to 6.8 ms, the sides opposed, 0.9 of the dry level.
+  The delayed sound's tone is the Juno-60's (F-31), a little darker than this circuit's. Evidence: `plugins/quad78/src/voice.rs`,
+  `Sweep::DEEP` in `crates/synth-dsp/src/chorus.rs`.
+- **F-90** (2026-12-29, unverified) Plausible, not sourced: how the random pattern picks notes, the tapers of DELAY TIME and PORTAMENTO, levels
+  of sub, pulse and noise beside the saw, drive into the filter, where the level overloads, what a fifth key does, when unison starts its
+  envelopes again, and the LFO's depth on the level. Affects: any claim that it sounds like a Jupiter-4.
+- **F-91** (2026-12-29, measured) Rain Arpeggio (the bass preset with the filter opened to 3.2) against the bass arpeggio recording: with each
+  spectrum set to 0 dB at its strongest octave, every octave band from 31 Hz to 8 kHz agrees within 4 dB. The notes played and the unit's settings
+  are not known, so this checks the overall balance only. With CUTOFF at 2.0 ours is 8 dB darker at 1 kHz, and the factory sheet's 1.1 is darker still. Affects:
+  `patches/quad78/songs/i-sing-rain.json`.
+- **F-92** (2026-12-29, measured) Quad-78's worst alias is at least 60 dB below the note, below 16 kHz at 48 kHz. Four voices with the ensemble and
+  every source on take 1.5 % of one core of an M5 Pro. Evidence: `aliases_stay_far_below_the_note`, `scripts/check.sh`.
+- **F-93** (2026-12-29, unverified) Quad-78's patches: the ten factory presets from the sheet's slider voltages (service notes, page 35), with the
+  switches read from small drawings in the owner's manual, so some may be a position out; Rio and I Sing Rain from descriptions; both Doctor
+  Who patches without any documented setting. None has been compared with its record or with the real preset. Evidence: `patches/quad78/`.
+- **F-94** (2026-12-29, measured) The new parts in the shared crate leave the other five synths unchanged: every patch rendered before and after is the same file
+  byte for byte.
+
 ## Controllers
 
 - **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel
@@ -274,6 +324,11 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
 - **F-57** (2026-12-28, measured) Duo-78's panel has the Mk III's sliders, routing switches, boxes and signal lines in the original's
   order, checked against photos of a Mk III and of Korg's reissue. It leaves out the external audio input and the sockets. Our
   additions sit beside the keys: a bend range, five semitones by default, and a volume. Evidence: `demo/duo78.png`.
+
+- **F-95** (2026-12-29, measured) Quad-78's panel has the Jupiter-4's sections, sliders, signal lines and button rail in the original's order, checked
+  against photos on Wikimedia Commons (`Roland Jupiter-4, PNW SynthFest 2013.jpg`) and the owner's manual. The preset display replaces the
+  preset and memory buttons, and WRITE, PROTECTION and MANUAL with them; EXT CLOCK, a note value, replaces the clock socket. It leaves out the
+  power switch and the OVERLOAD light. Evidence: `demo/quad78.png`.
 
 ## Effects
 

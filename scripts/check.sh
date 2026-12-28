@@ -4,21 +4,21 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p chorus82 -p synth-app)
+P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p chorus82 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78 chorus82; do
+for p in mono82 poly78 mono70 poly82 duo78 quad78 chorus82; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 # everything still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
-  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,chorus82/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
+  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,chorus82/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
     { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
   echo "ok   compiles for Windows"
 else echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78 chorus82; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78 quad78 chorus82; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
@@ -26,6 +26,11 @@ expect() { local want="$1"; shift; local got; got=$(host "$@" | grep ' = ' | tai
 
 pitches() { host open midi 90 39 64 "$@" run .1 | sed -n 's/^run 0.50.*pitch \(.*\)\.. to \(.*\)\.. Hz/\1-\2/p' | tr '\n' ' '; }
 bent() { local want="$1"; shift; local got=$(pitches "$@"); [[ $got == ${~want} ]] && echo "ok   bender: $got" || { echo "FAIL bender: wanted $want, got $got"; exit 1; }; }
+
+# the pitch in the middle of each step; at this tempo a sixteenth is 20 blocks.
+steps() { local want="$1" n=$2; shift 2; local a=() i; for ((i = 0; i < n; i++)); do a+=(run .02 run .06 run .025); done
+  local got=$(host tempo 140.625 "$@" $a | sed -n 's/^run 0.06.*pitch \(.*\)\.. to \(.*\)\.. Hz/\1-\2/p' | tr '\n' ' ')
+  [[ $got == ${~want} ]] && echo "ok   arpeggio: $got" || { echo "FAIL arpeggio: wanted $want, got $got"; exit 1; }; }
 
 # groups of checks, side by side, each in its own windows
 mono() {
@@ -75,10 +80,7 @@ host open click 731 255 click 731 255 click 731 255 click 600 40 midi 90 2D 64 s
 }
 arpeggio() {
 use Mono-82 Mo82
-# the pitch in the middle of each step; at this tempo a sixteenth is 20 blocks. A2 C#3 E3 are 110, 138.6 and 164.8 Hz
-steps() { local want="$1" n=$2; shift 2; local a=() i; for ((i = 0; i < n; i++)); do a+=(run .02 run .06 run .025); done
-  local got=$(host tempo 140.625 "$@" $a | sed -n 's/^run 0.06.*pitch \(.*\)\.. to \(.*\)\.. Hz/\1-\2/p' | tr '\n' ' ')
-  [[ $got == ${~want} ]] && echo "ok   arpeggio: $got" || { echo "FAIL arpeggio: wanted $want, got $got"; exit 1; }; }
+# A2 C#3 E3 are 110, 138.6 and 164.8 Hz
 A='1[01][09]-1[01][09] ' C='13[89]-13[89] ' E='16[45]-16[45] '
 chord=(midi 90 2D 64 midi 90 31 64 midi 90 34 64)
 steps $A$C$E$C$A 5   set Arpeggio=2 set 'Arpeggio Clock=4' $chord
@@ -177,10 +179,36 @@ expect 'VCF Frequency = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 cli
 host open click 405 526 click 405 526 click 600 505 shot target/check/duo78_preset.png
 expect 'VCF Frequency = 0.3600' open click 405 526 click 405 526 click 600 505 get 'VCF Frequency'
 }
+quad78() {
+use Quad-78 Qu78
+# four voices with the ensemble
+host set Ensemble=1 midi 90 30 64 midi 90 37 64 midi 90 3C 64 midi 90 40 64 run 1 state
+host open midi 90 30 64 midi 90 34 64 midi 90 39 64 shot target/check/quad78.png
+expect 'LPF Cutoff = 0.[89]*' open drag 874 199 -20 get 'LPF Cutoff'
+expect 'LFO Wave = 2.0000' open click 467 212 get 'LFO Wave'
+expect 'VCO Wave = 0.0000' open click 703 198 get 'VCO Wave'
+expect 'Noise = 1.0000' open click 785 226 get Noise
+expect 'Bender VCF = 0.0000' open click 117 401 get 'Bender VCF'
+# the buttons: one mode at a time; ensemble and hold by themselves
+expect 'Mode = 4.0000' open click 230 583 click 326 583 get Mode
+expect 'Ensemble = 1.0000' open click 166 583 get Ensemble
+expect 'Hold = 1.0000' open click 446 583 click 446 583 click 446 583 get Hold
+# the lever bends by the amount set above it, and springs back; switched to the LFO it brings in vibrato instead
+bent '219-219 246-246 219-219 ' run .3 run .5 hold 159 488 60 0 run .3 run .5 drop run .3 run .5
+bent '219-219 210-229 219-219 ' set 'Bender VCO=0' run .3 run .5 hold 159 488 60 0 run .3 run .5 drop run .3 run .5
+host open hold 300 500 0 0 run .3 | grep -q 'peak 0.[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# the arpeggio in the song's sixteenths: up through the octaves; held, it goes on
+arp=(set 'VCA Release=0' set 'Arpeggio Clock=0' set 'Ext Clock=3' set Mode=0)
+C='13[01]-13[01] ' E='16[45]-16[45] ' G='19[56]-19[56] '
+steps "$C$E${G}26[12]-26[12] 3[23][0-9]-3[23][0-9] " 5 $arp midi 90 30 64 midi 90 34 64 midi 90 37 64
+steps "$C$E${G}26[12]-26[12] " 4 $arp set Hold=1 play 0 midi 90 30 64 midi 90 34 64 midi 90 37 64 midi 80 30 0 midi 80 34 0 midi 80 37 0
+# the arrow beside the display: Init, then the first preset
+expect 'LPF Cutoff = 0.1090' open click 941 581 click 941 581 click 700 40 get 'LPF Cutoff'
+}
 effects() {
 use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78; do
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78; do
   use ${x%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX .* 0\.\.1 now 0$') -ge 4 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
@@ -189,6 +217,7 @@ use Mono-82 Mo82; expect 'FX Reverb = 1.0000' open click 794 255 click 998 180 g
 use Mono-70 Mo70; expect 'FX Reverb = 1.0000' open click 876 20 click 1004 207 get 'FX Reverb'
 use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 948 159 get 'FX Reverb'
 use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 996 171 get 'FX Reverb'
+use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1026 159 get 'FX Reverb'
 use Poly-78 Po78
 expect 'FX Chorus = 1.0000'  open click 878 27 click 504 209 get 'FX Chorus'
 expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 584 97 -20 get 'FX Chorus Mix'
@@ -247,7 +276,7 @@ expect 'Mix = 0.5652' open drag 315 123 -36 click 315 123 click 315 123 get Mix
 expect 'Mix = 0.5652' open rclick 315 123 click 200 24 click 390 100 get Mix
 host open tone 440 .3 shot target/check/chorus82.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 effects chorus82 app) ids=()
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 effects chorus82 app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

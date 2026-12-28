@@ -1,0 +1,21 @@
+{
+  "name": "Slow Brass",
+  "demo": "55+59+62+67:.5 53+57+60+65:.5 52+55+60+64:1.4",
+  "values": {
+    "wave": 1,
+    "cutoff": 0.28,
+    "resonance": 0.12,
+    "env_amt": 0.45,
+    "vcf_a": 0.62,
+    "vcf_d": 0.7,
+    "vcf_s": 0.55,
+    "vcf_r": 0.5,
+    "vca_a": 0.4,
+    "vca_s": 0.9,
+    "vca_r": 0.45,
+    "follow": 1,
+    "ensemble": 1,
+    "level": 0.45,
+    "volume": 0.53
+  }
+}

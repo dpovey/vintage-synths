@@ -1,0 +1,30 @@
+{
+  "name": "Random Stars",
+  "notes": "Sixteenths in the song's tempo.",
+  "demo": "55+62+66+69:5",
+  "values": {
+    "mode": 3,
+    "arp_clock": 0,
+    "ext_step": 3,
+    "wave": 2,
+    "hpf": 0.3,
+    "cutoff": 0.5,
+    "resonance": 0.35,
+    "env_amt": 0.2,
+    "vcf_a": 0,
+    "vcf_d": 0.5,
+    "vcf_s": 0,
+    "vcf_r": 0.6,
+    "vca_a": 0,
+    "vca_d": 0.55,
+    "vca_s": 0,
+    "vca_r": 0.65,
+    "ensemble": 1,
+    "level": 0.65,
+    "fx_echo": 1,
+    "fx_echo_time": 0.375,
+    "fx_echo_repeats": 0.4,
+    "fx_echo_mix": 0.3,
+    "volume": 0.76
+  }
+}

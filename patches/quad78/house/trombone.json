@@ -1,0 +1,34 @@
+{
+  "name": "Trombone",
+  "after": "The original's own preset: trombone",
+  "basis": "factory sheet",
+  "sources": [
+    "https://archive.org/details/roland_JP-4_SERVICE_NOTES",
+    "https://archive.org/details/manualzilla-id-6863503"
+  ],
+  "notes": "Slider voltages from the service notes, page 35. The switches are read from small drawings in the owner's manual (pages 22 to 25), so one or two may be a position out.",
+  "demo": "58:.4 60:.4 62:.8 57:1",
+  "values": {
+    "vca_a": 0.437,
+    "vca_r": 0.484,
+    "vca_d": 0.906,
+    "vcf_r": 0.437,
+    "vcf_d": 0.422,
+    "vco_lfo": 0.156,
+    "vcf_lfo": 0.406,
+    "vcf_a": 0.578,
+    "level": 0.516,
+    "lfo_rate": 0.875,
+    "hpf": 0.594,
+    "env_amt": 0.422,
+    "vca_s": 0.812,
+    "resonance": 0.203,
+    "cutoff": 0.406,
+    "vcf_s": 0.422,
+    "range": 0,
+    "wave": 3,
+    "pw": 0,
+    "follow": 2,
+    "volume": 1
+  }
+}

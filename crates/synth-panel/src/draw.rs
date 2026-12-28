@@ -1,5 +1,6 @@
 //! Painting. All coordinates are design points, scaled on the way out.
 pub mod banded;
+pub mod console;
 pub mod diagram;
 pub mod moulded;
 pub mod outboard;
@@ -45,6 +46,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
         Look::Outboard => 180.0,
+        Look::Console => console::TRAVEL,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -52,6 +54,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
     match look {
         Look::Diagram => diagram::reach(k),
         Look::Outboard => outboard::reach(k),
+        Look::Console => console::reach(k),
         _ => upright::reach(k),
     }
 }
@@ -72,6 +75,7 @@ pub(super) fn pointed(look: Look, c: &Placed, now: f32, at: Pos2, dragging: bool
         (Look::Banded, _) => banded::pointed(c, now, at),
         (Look::Diagram, _) => diagram::pointed(c, at),
         (Look::Outboard, _) => outboard::pointed(c, now, at),
+        (Look::Console, _) => console::pointed(c, at, dragging),
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
     }
@@ -383,6 +387,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Banded => banded::panel(&p, def, l, ps, sh, v, preset),
         Look::Diagram => diagram::panel(&p, def, l, ps, sh, v, preset),
         Look::Outboard => outboard::panel(&p, def, l, ps, v),
+        Look::Console => console::panel(&p, def, l, ps, sh, v, preset),
     }
     if !board.is_empty() {
         let any_on = board.iter().any(|d| ps[d.switch].value() > 0.5);

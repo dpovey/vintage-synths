@@ -36,6 +36,11 @@ pub enum LfoShape {
     /// A new random level each cycle.
     Random,
     Noise,
+    Sine,
+    /// Rises, then drops back.
+    Saw,
+    /// Jumps up, then falls.
+    Fall,
 }
 
 #[derive(Clone)]
@@ -73,6 +78,9 @@ impl Lfo {
             LfoShape::Square => if self.phase < 0.5 { 1.0 } else { -1.0 },
             LfoShape::Random => self.held,
             LfoShape::Noise => self.noise.next(),
+            LfoShape::Sine => (std::f32::consts::TAU * self.phase).sin(),
+            LfoShape::Saw => 2.0 * self.phase - 1.0,
+            LfoShape::Fall => 1.0 - 2.0 * self.phase,
         };
         (v, wrapped)
     }
@@ -81,6 +89,17 @@ impl Lfo {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sine_and_saws_reach_both_ends_once_a_cycle() {
+        for (shape, start, later) in [(LfoShape::Sine, 0.0, 1.0), (LfoShape::Saw, -1.0, -0.5), (LfoShape::Fall, 1.0, 0.5)] {
+            let mut l = Lfo::new(1);
+            let x: Vec<f32> = (0..48000).map(|_| l.next(4.0, shape, 48000.0).0).collect();
+            assert!((x[0] - start).abs() < 1e-3 && (x[3000] - later).abs() < 1e-3, "{shape:?}: {} {}", x[0], x[3000]);
+            let (lo, hi) = x.iter().fold((0.0f32, 0.0f32), |(a, b), v| (a.min(*v), b.max(*v)));
+            assert!(lo < -0.999 && hi > 0.999 && x.iter().sum::<f32>().abs() < 10.0, "{shape:?}: {lo} {hi}");
+        }
+    }
 
     #[test]
     fn integrator_keeps_its_rate_and_restarts_only_its_triangle() {

@@ -1,4 +1,6 @@
-//! An arpeggiator for any synth: `Arp` says which note is next, `Clock` when, in time with the host's song.
+//! Arpeggiators for any synth: `Arp` or `OctaveArp` says which note is next, `Clock` when, in time with the host's song.
+
+use crate::Noise;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Order {
@@ -70,6 +72,137 @@ impl Arp {
             }
         };
         Some(self.at)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Climb {
+    Up,
+    Down,
+    /// The end notes play once, as in `Order::UpDown`.
+    UpDown,
+    Random,
+}
+
+/// An arpeggiator that plays the keys in the order they were pressed, then the same an octave up, for as many octaves as it is
+/// given and never above its top note, though the keys themselves always play. Like `Arp`, it only counts keys.
+#[derive(Clone)]
+pub struct OctaveArp {
+    /// The chord, first pressed first, and whether each key is still down.
+    keys: [(u8, bool); Self::MAX],
+    n: usize,
+    hold: bool,
+    /// Octave and key of the note that sounds.
+    at: (usize, usize),
+    /// The key that sounds was let go: `at` is the one that came after it, which has not been played.
+    gone: bool,
+    falling: bool,
+    octaves: usize,
+    top: u8,
+    noise: Noise,
+}
+
+impl OctaveArp {
+    /// Keys it hears at once.
+    const MAX: usize = 32;
+
+    pub fn new(octaves: usize, top: u8, seed: u32) -> Self {
+        Self { keys: [(0, false); Self::MAX], n: 0, hold: false, at: (0, 0), gone: false, falling: false, octaves: octaves.max(1), top, noise: Noise::new(seed) }
+    }
+    /// True if this key starts a chord: no other key was down. A chord that was only held is then forgotten.
+    pub fn on(&mut self, note: u8) -> bool {
+        let first = !self.keys[..self.n].iter().any(|k| k.1);
+        if first { self.n = 0 }
+        if let Some(k) = self.keys[..self.n].iter_mut().find(|k| k.0 == note) {
+            k.1 = true;
+        } else if self.n < Self::MAX {
+            self.keys[self.n] = (note, true);
+            self.n += 1;
+        }
+        first
+    }
+    pub fn off(&mut self, note: u8) {
+        self.keys[..self.n].iter_mut().filter(|k| k.0 == note).for_each(|k| k.1 = false);
+        self.drop_released();
+    }
+    pub fn hold(&mut self, on: bool) {
+        self.hold = on;
+        self.drop_released();
+    }
+    pub fn clear(&mut self) {
+        self.n = 0;
+    }
+    pub fn is_empty(&self) -> bool {
+        self.n == 0
+    }
+    /// The chord as it was pressed, and whether each key is still down.
+    pub fn keys(&self) -> impl Iterator<Item = (u8, bool)> + use<> {
+        self.keys.into_iter().take(self.n)
+    }
+    /// The first note of the pattern: the first key, for `Down` the last one that plays in the highest octave.
+    pub fn start(&mut self, climb: Climb) -> Option<u8> {
+        if self.n == 0 { return None }
+        self.falling = climb == Climb::Down;
+        self.gone = false;
+        self.at = self.end(climb == Climb::Down);
+        Some(self.note(self.at))
+    }
+    /// The next note.
+    pub fn next(&mut self, climb: Climb) -> Option<u8> {
+        if self.n == 0 { return None }
+        let (below, above) = (self.beside(false), self.beside(true));
+        self.at = match climb {
+            Climb::Up => above.unwrap_or_else(|| self.end(false)),
+            Climb::Down => below.unwrap_or_else(|| self.end(true)),
+            Climb::UpDown => {
+                if self.falling && below.is_none() { self.falling = false }
+                if !self.falling && above.is_none() { self.falling = true }
+                (if self.falling { below } else { above }).unwrap_or(self.at)
+            }
+            Climb::Random => {
+                let all = self.n * self.octaves;
+                let from = ((0.5 + 0.5 * self.noise.next()) * all as f32) as usize;
+                let last = (!self.gone).then(|| self.note(self.at));
+                // from a random place, the first that plays and is a new note
+                (0..all).map(|i| self.place((from + i) % all)).find(|p| self.plays(*p) && Some(self.note(*p)) != last).unwrap_or(self.at)
+            }
+        };
+        self.gone = false;
+        Some(self.note(self.at))
+    }
+
+    /// The first or last place that plays.
+    fn end(&self, last: bool) -> (usize, usize) {
+        let all = self.n * self.octaves;
+        (0..all).map(|i| self.place(if last { all - 1 - i } else { i })).find(|p| self.plays(*p)).unwrap_or((0, 0))
+    }
+    fn place(&self, i: usize) -> (usize, usize) {
+        (i / self.n, i % self.n)
+    }
+    fn plays(&self, (octave, key): (usize, usize)) -> bool {
+        octave == 0 || self.keys[key].0 as usize + 12 * octave <= self.top as usize
+    }
+    fn note(&self, (octave, key): (usize, usize)) -> u8 {
+        self.keys[key].0 + 12 * octave as u8
+    }
+    fn beside(&self, up: bool) -> Option<(usize, usize)> {
+        let (at, all) = (self.at.0 * self.n + self.at.1, self.n * self.octaves);
+        if up { (at + !self.gone as usize..all).map(|i| self.place(i)).find(|p| self.plays(*p)) } else { (0..at).rev().map(|i| self.place(i)).find(|p| self.plays(*p)) }
+    }
+    fn drop_released(&mut self) {
+        if self.hold { return }
+        let (mut n, mut key) = (0, self.at.1);
+        for i in 0..self.n {
+            if self.keys[i].1 {
+                self.keys[n] = self.keys[i];
+                n += 1;
+            } else if i < self.at.1 {
+                key -= 1;
+            } else if i == self.at.1 {
+                self.gone = true;
+            }
+        }
+        (self.n, self.at.1) = (n, key);
     }
 }
 
@@ -212,6 +345,92 @@ mod tests {
         assert_eq!(play(&mut a, Order::Up, 2), [53, 53]);
         a.off(53);
         assert!(a.is_empty());
+    }
+
+    fn climb(keys: &[u8], how: Climb, n: usize) -> Vec<u8> {
+        let mut a = OctaveArp::new(4, 96, 1);
+        for k in keys { a.on(*k); }
+        (0..n).map(|i| if i == 0 { a.start(how).unwrap() } else { a.next(how).unwrap() }).collect()
+    }
+
+    #[test]
+    fn octaves_go_over_the_keys_as_they_were_pressed_up_to_the_top_note() {
+        assert_eq!(climb(&[48], Climb::Up, 6), [48, 60, 72, 84, 48, 60]);
+        assert_eq!(climb(&[48], Climb::Down, 6), [84, 72, 60, 48, 84, 72]);
+        assert_eq!(climb(&[48], Climb::UpDown, 8), [48, 60, 72, 84, 72, 60, 48, 60]);
+        // G is pressed after C, though E is between them
+        assert_eq!(climb(&[60, 67, 64], Climb::Up, 11), [60, 67, 64, 72, 79, 76, 84, 91, 88, 96, 60]);
+        assert_eq!(climb(&[60, 67, 64], Climb::Down, 11), [96, 88, 91, 84, 76, 79, 72, 64, 67, 60, 96]);
+        assert_eq!(climb(&[100, 60], Climb::Up, 6), [100, 60, 72, 84, 96, 100], "a key above the top still plays");
+        for how in [Climb::Up, Climb::Down, Climb::UpDown, Climb::Random] { assert_eq!(climb(&[96], how, 3), [96; 3]) }
+    }
+
+    #[test]
+    fn random_uses_every_note_and_repeats_none_at_once() {
+        let x = climb(&[60, 64, 67], Climb::Random, 400);
+        assert!(x.windows(2).all(|w| w[0] != w[1]));
+        let set: std::collections::BTreeSet<u8> = x.iter().copied().collect();
+        assert_eq!(set.into_iter().collect::<Vec<_>>(), [60, 64, 67, 72, 76, 79, 84, 88, 91, 96]);
+        assert_eq!(x[0], 60);
+    }
+
+    #[test]
+    fn letting_go_of_the_key_that_sounds_skips_nothing() {
+        for (climb, let_go, want) in [
+            (Climb::Up, 48, [52, 55, 64]), (Climb::Up, 52, [55, 60, 67]), (Climb::Up, 55, [60, 64, 72]),
+            (Climb::Down, 48, [55, 52, 0]), (Climb::Down, 52, [48, 0, 0]), (Climb::UpDown, 52, [55, 60, 67]),
+        ] {
+            let mut a = OctaveArp::new(4, 96, 1);
+            for n in [48, 52, 55] { a.on(n); }
+            let mut at = a.start(Climb::Up).unwrap();
+            while at != let_go { at = a.next(Climb::Up).unwrap() }
+            if climb == Climb::Down && let_go == 48 {
+                // from the octave above, down over the gap
+                while at != 60 { at = a.next(Climb::Up).unwrap() }
+            }
+            a.off(let_go);
+            for w in want.into_iter().take_while(|w| *w != 0) { assert_eq!(a.next(climb), Some(w), "{climb:?} without {let_go}") }
+        }
+        // two let go at once, and at random the ones that are left
+        let mut a = OctaveArp::new(1, 96, 1);
+        for n in [48, 52, 55] { a.on(n); }
+        a.start(Climb::Up);
+        a.off(48);
+        a.off(52);
+        for climb in [Climb::Up, Climb::Down, Climb::UpDown, Climb::Random] {
+            let mut a = a.clone();
+            assert_eq!([a.next(climb), a.next(climb)], [Some(55); 2], "{climb:?}");
+        }
+    }
+
+    #[test]
+    fn down_starts_at_the_top_with_a_chord_already_held() {
+        let mut a = OctaveArp::new(4, 96, 1);
+        a.on(67);
+        a.on(60);
+        assert_eq!(a.start(Climb::Down), Some(96));
+        assert_eq!([(); 3].map(|_| a.next(Climb::Down).unwrap()), [84, 91, 72]);
+    }
+
+    #[test]
+    fn keys_leave_an_octave_pattern_and_hold_keeps_them() {
+        let mut a = OctaveArp::new(4, 96, 1);
+        for k in [48, 52, 55] { a.on(k); }
+        a.start(Climb::Up);
+        a.next(Climb::Up);
+        a.next(Climb::Up);
+        a.off(48); // before the one that sounds: the pattern goes on from there
+        assert_eq!([(); 3].map(|_| a.next(Climb::Up).unwrap()), [64, 67, 76]);
+        a.off(55);
+        assert_eq!(a.next(Climb::Up), Some(88));
+        a.hold(true);
+        a.off(52);
+        assert_eq!(a.next(Climb::Up), Some(52));
+        assert!(a.on(50), "a new chord");
+        assert_eq!(a.start(Climb::Up), Some(50));
+        a.off(50);
+        a.hold(false);
+        assert!(a.is_empty() && a.next(Climb::Random).is_none());
     }
 
     /// Ticks as sample numbers, over blocks of 512 as a host sends them.

@@ -1,0 +1,26 @@
+{
+  "name": "Warm Pad",
+  "demo": "48+55+64+71:2.4:.1 53+57+64+67:2.8",
+  "values": {
+    "wave": 3,
+    "pw": 1,
+    "pw_mode": 1,
+    "sub": 1,
+    "lfo_rate": 0.35,
+    "cutoff": 0.42,
+    "resonance": 0.12,
+    "env_amt": 0.15,
+    "vcf_a": 0.8,
+    "vcf_d": 0.8,
+    "vcf_s": 0.6,
+    "vcf_r": 0.75,
+    "vca_a": 0.72,
+    "vca_d": 0.8,
+    "vca_s": 0.85,
+    "vca_r": 0.72,
+    "ensemble": 1,
+    "level": 0.25,
+    "follow": 2,
+    "volume": 0.54
+  }
+}

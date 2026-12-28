@@ -1,0 +1,32 @@
+{
+  "name": "Trumpet",
+  "after": "The original's own preset: trumpet",
+  "basis": "factory sheet",
+  "sources": [
+    "https://archive.org/details/roland_JP-4_SERVICE_NOTES",
+    "https://archive.org/details/manualzilla-id-6863503"
+  ],
+  "notes": "Slider voltages from the service notes, page 35. The switches are read from small drawings in the owner's manual (pages 22 to 25), so one or two may be a position out. The filter's follow switch can't be read; 1 is our choice.",
+  "demo": "67:.2 67:.2 72:.6 71:.2 69:.2 67:.8",
+  "values": {
+    "vca_a": 0.437,
+    "vca_r": 0.422,
+    "vca_d": 0.453,
+    "vcf_r": 0.437,
+    "vcf_d": 0.391,
+    "vco_lfo": 0.0,
+    "vcf_lfo": 0.437,
+    "vcf_a": 0.531,
+    "level": 0.766,
+    "lfo_rate": 0.906,
+    "hpf": 0.797,
+    "env_amt": 0.531,
+    "vca_s": 0.781,
+    "resonance": 0.094,
+    "cutoff": 0.109,
+    "vcf_s": 0.656,
+    "range": 1,
+    "wave": 1,
+    "volume": 1
+  }
+}

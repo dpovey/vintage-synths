@@ -27,6 +27,7 @@ synths! {
     mono70,
     poly82,
     duo78,
+    quad78,
 }
 
 pub fn find(id: &str) -> Option<&'static Entry> {

@@ -46,7 +46,19 @@ one column per bank. To try a file without rebuilding: `scripts/synth patch FILE
 | Doctor Who theme (1980), Peter Howell: opening melody, as on the record | Vortex Melody | measurements of the title music and of Howell playing it |
 | The same, as he demonstrated it in 1982 | Vortex Melody Bright | measurements of Howell playing it |
 
-Only the two Doctor Who patches have been measured against a recording. Each file has the sources, which effects are from the
+### Quad-78
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Rio, Duran Duran: arpeggio | Rio Arpeggio | descriptions; the amounts are ours |
+| I Sing Rain, Gary Numan: arpeggio | Rain Arpeggio | a description; the amounts are ours |
+| Doctor Who theme (1980), Peter Howell: arpeggios in the middle eight | Vortex Arpeggio | descriptions; every setting is ours |
+| The same: chords under the middle eight | Vortex Chords | our guess |
+
+Its house bank includes the original's ten presets, from the factory sheet: Bass, Clav, Force, Piano, Sax, Strings, Synth, Trombone,
+Trumpet and Voice. The rest are ours.
+
+Only Duo-78's two Doctor Who patches have been measured against a recording of their song. Each file has the sources, which effects are from the
 recipe and which are ours, and how to play it.
 
 ## Format

@@ -4,7 +4,7 @@
 
 use std::f32::consts::TAU;
 
-/// How the delays move. Any values will do; the constants are three classic settings.
+/// How the delays move. Any values will do; the constants are classic settings.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Sweep {
     pub hz: f32,
@@ -26,6 +26,8 @@ impl Sweep {
     pub const FAST: Self = Self { hz: 0.863, ..Self::SLOW };
     /// Quick and shallow, near a vibrato and nearly mono.
     pub const SHIMMER: Self = Self { hz: 9.75, near_s: 3.22e-3, far_s: 3.55e-3, apart_s: 0.075e-3, opposed: false, sine: true };
+    /// Slower and deeper than `SLOW`: an ensemble.
+    pub const DEEP: Self = Self { hz: 0.34, near_s: 1.6e-3, far_s: 6.8e-3, apart_s: 0.0, opposed: true, sine: false };
 }
 
 /// Level of the delayed signal with the dry at 1.
@@ -217,7 +219,7 @@ mod tests {
 
     #[test]
     fn the_delay_sweeps_over_its_range_with_the_sides_opposed_or_together() {
-        for s in [Sweep::SLOW, Sweep::FAST, Sweep::SHIMMER] {
+        for s in [Sweep::SLOW, Sweep::FAST, Sweep::SHIMMER, Sweep::DEEP] {
             let [l, r] = delays(&s, 4.0);
             // the band-limiting filters add about 0.1 ms
             for (side, apart) in [(&l, -0.5 * s.apart_s), (&r, 0.5 * s.apart_s)] {
@@ -234,7 +236,7 @@ mod tests {
 
     #[test]
     fn the_sweep_runs_at_its_rate() {
-        for sweep in [Sweep::SLOW, Sweep::FAST, Sweep::SHIMMER] {
+        for sweep in [Sweep::SLOW, Sweep::FAST, Sweep::SHIMMER, Sweep::DEEP] {
             let secs = 20.0;
             let [l, _] = delays(&sweep, secs);
             let mid = l.iter().sum::<f32>() / l.len() as f32;

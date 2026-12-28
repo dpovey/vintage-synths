@@ -11,6 +11,7 @@ licensed.
 | Mono-70 | Minimoog Model D | plays; ranges set from the published specification, waveforms and drift from recordings of a real unit; filter drive and whole patches not yet compared with a real one |
 | Poly-82 | Roland Juno-60 | plays; ranges set from the service notes and recordings of a real unit, chorus matched to those recordings; whole patches not yet compared with a real one |
 | Duo-78 | ARP Odyssey Mk III | plays; ranges set from the service manual and schematics, sound not yet compared with a real one |
+| Quad-78 | Roland Jupiter-4 | plays; ranges set from the service notes, voice spread and glide checked against recordings of a real unit; whole patches not yet compared with a real one |
 
 | Effect | Based on | State |
 |---|---|---|
@@ -24,6 +25,7 @@ their owners and are used here only to say what each synth or effect is based on
 ![Mono-70](demo/mono70.png)
 ![Poly-82](demo/poly82.png)
 ![Duo-78](demo/duo78.png)
+![Quad-78](demo/quad78.png)
 ![Chorus-82](demo/chorus82.png)
 
 ## Play without a DAW
@@ -44,7 +46,7 @@ panel's bottom right corner to resize it.
 - **Settings:** the app opens with the last synth as you left it, with its bindings. They are kept in
   `~/Library/Application Support/vintage-synths`.
 
-There is no song to follow, so Mono-82's arpeggiator keeps 120 beats a minute at note values.
+There is no song to follow, so the arpeggiators of Mono-82 and Quad-78 keep 120 beats a minute at note values.
 [Live control](#live-control) works as it does in a DAW. `--help` on the program inside the app lists its options for
 testing.
 
@@ -56,7 +58,7 @@ To add a synth to the app: a line in `app/src/synths.rs`, its crate in `app/Carg
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, effects (EQ, chorus, echo, reverb), arpeggiator with a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, effects (EQ, chorus, echo, reverb), two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`, or for an effect on its own (`outboard`); live control of synths from outside | all of the above |
@@ -80,7 +82,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 ```sh
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
-auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78)
+auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78)
 auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82)
 scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
@@ -107,6 +109,8 @@ Audio Units > Dpvy > Chorus-82.
   oscillators 2 and 3, and glide. Poly-82: faders to the envelope, sub, noise, PWM, level and volume; knobs to both
   filters, LFO rate and chorus. Duo-78: faders to the mixer, both envelopes and volume; knobs to both filters, their
   envelope and sample-and-hold amounts, LFO rate, oscillator 2's sample-and-hold or envelope amount, and portamento.
+  Quad-78: faders to both envelopes and volume; knobs to both filters, the filter's envelope and LFO amounts, the trigger and
+  LFO rates, and vibrato.
   In a host, the keyboard's custom modes send their own numbers: use learn.
 - **On the panel:** wheels and the bender work with the mouse. Mono-82's bender goes sideways for pitch and filter and
   up for vibrato, by the three sliders above it, and springs back. Poly-82's bends pitch and filter by the amounts set above it, and pushing it up brings in the LFO.
@@ -116,6 +120,12 @@ Audio Units > Dpvy > Chorus-82.
 - **Mono-82's arpeggiator:** choose Down, U & D or Up and hold a chord; Hold keeps it going after you let go. CLOCK at LFO
   steps once per cycle of the LFO, as the original does; at a note value it follows the host's tempo, on the song's grid
   while it plays.
+- **Quad-78's arpeggiator:** push Up, Down, Up & Down or Random and hold a chord. It repeats the keys, in the order you pressed
+  them, over up to four octaves. The TRIGGER RATE slider sets its speed; with ARPEGGIO at EXT it follows the host's tempo at
+  the note value on EXT CLOCK. HOLD keeps it going after you let go. The same clocks can step the filter at random (VCF MOD).
+- **Quad-78's voices:** Poly 1 takes the next voice in turn, Poly 2 the lowest free one. Unison 1 puts all four on the lowest key
+  held; Unison 2 shares them between the keys. The bender springs back; three switches choose whether it bends the pitch, filter and
+  level or brings in the LFO on them.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else. On Poly-82 the
   mod wheel acts as its LFO TRIG button, by degrees.
 
@@ -183,12 +193,11 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 Next, in this order:
 
-1. Roland Jupiter-4
-2. A first modular synth that mixes oscillators, filters and effects from the others
-3. ARP Solina string machine
-4. Yamaha CS-80, one voice first, then complete with velocity and both kinds of MIDI aftertouch; the mod wheel stands in
+1. A first modular synth that mixes oscillators, filters and effects from the others
+2. ARP Solina string machine
+3. Yamaha CS-80, one voice first, then complete with velocity and both kinds of MIDI aftertouch; the mod wheel stands in
    for keyboards that send none
-5. Yamaha DX7
+4. Yamaha DX7
 
 After those, order open: Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds a phase unit, a tape machine, an EMS vocoder and the Synthi 100.

@@ -1,5 +1,6 @@
 //! Which notes sound. `NoteStack` for a mono synth: the newest key still down, or the lowest. `Allocator` for a poly synth: which
-//! voice takes a note. `TwoNotes`: the lowest and the highest key. All let the sustain pedal hold released keys.
+//! voice takes a note. `Assigner`: four ways to share a few voices, unison among them. `TwoNotes`: the lowest and the highest
+//! key. All let the sustain pedal hold released keys.
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Held {
@@ -148,6 +149,163 @@ impl Allocator {
     }
 }
 
+/// How an `Assigner` shares its voices.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Assign {
+    /// All on the lowest key.
+    Lowest,
+    /// Evenly over the keys, so one key gets them all and as many keys as voices get one each.
+    Spread,
+    /// The next voice in turn, even for a key that is repeated.
+    Rotate,
+    /// The first that is not held.
+    First,
+}
+
+/// What a key or the pedal did to an `Assigner`'s voices, as bits.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Changes {
+    /// These begin a note.
+    pub start: u32,
+    /// These go on to another note without a new attack.
+    pub moved: u32,
+    /// These let go.
+    pub stop: u32,
+}
+
+/// Shares `n` voices out among the keys, in a way that can be switched. A voice that only the pedal holds counts as free. When
+/// more keys are down than there are voices, a new one takes the voice held longest.
+#[derive(Clone)]
+pub struct Assigner {
+    how: Assign,
+    /// Use, note, and when that use began.
+    slot: [(Use, u8, u32); Self::MAX],
+    n: usize,
+    clock: u32,
+    turn: usize,
+    pedal: bool,
+    /// Keys down, and those the pedal keeps besides: for `Lowest`.
+    down: u128,
+    held: u128,
+}
+
+impl Assigner {
+    pub const MAX: usize = 16;
+
+    pub fn new(n: usize, how: Assign) -> Self {
+        Self { how, slot: [(Use::Free, 0xff, 0); Self::MAX], n: n.clamp(1, Self::MAX), clock: 0, turn: 0, pedal: false, down: 0, held: 0 }
+    }
+    pub fn how(&self) -> Assign {
+        self.how
+    }
+    pub fn pedal_down(&self) -> bool {
+        self.pedal
+    }
+    /// The note this voice was last given.
+    pub fn note(&self, voice: usize) -> u8 {
+        self.slot[voice].1
+    }
+    /// All voices let go, and the notes are shared out this way from now on.
+    pub fn switch(&mut self, how: Assign) -> Changes {
+        let stop = self.busy();
+        *self = Self { pedal: self.pedal, turn: self.turn, ..Self::new(self.n, how) };
+        Changes { stop, ..Changes::default() }
+    }
+    /// All voices are free; the pedal stays as it is.
+    pub fn clear(&mut self) {
+        self.switch(self.how);
+    }
+
+    pub fn on(&mut self, note: u8) -> Changes {
+        let note = note & 127;
+        self.clock += 1;
+        self.down |= 1 << note;
+        self.held = self.down;
+        let down = |s: &(Use, u8, u32)| s.0 == Use::Down;
+        let voice = match self.how {
+            Assign::Lowest => {
+                let low = self.held.trailing_zeros() as u8;
+                let was = self.slot[0];
+                // a key above the lowest changes nothing, unless it is what the pedal held below that gave way
+                return if low == note || was.1 != low { self.all(low, true) } else { Changes::default() };
+            }
+            Assign::Spread => return self.spread(note),
+            Assign::Rotate => (0..self.n).map(|i| (self.turn + i) % self.n).find(|i| !down(&self.slot[*i])),
+            Assign::First => (0..self.n).find(|i| !down(&self.slot[*i])),
+        };
+        let voice = voice.unwrap_or_else(|| self.oldest());
+        self.turn = (voice + 1) % self.n;
+        self.slot[voice] = (Use::Down, note, self.clock);
+        Changes { start: 1 << voice, ..Changes::default() }
+    }
+    pub fn off(&mut self, note: u8) -> Changes {
+        self.down &= !(1 << (note & 127));
+        if !self.pedal { self.held = self.down }
+        if self.how == Assign::Lowest { return self.lower() }
+        let to = if self.pedal { Use::Held } else { Use::Free };
+        self.let_go(to, |s| s.0 == Use::Down && s.1 == note)
+    }
+    pub fn pedal(&mut self, on: bool) -> Changes {
+        self.pedal = on;
+        if on { return Changes::default() }
+        self.held = self.down;
+        if self.how == Assign::Lowest { return self.lower() }
+        self.let_go(Use::Free, |s| s.0 == Use::Held)
+    }
+
+    fn busy(&self) -> u32 {
+        (0..self.n).filter(|i| self.slot[*i].0 != Use::Free).fold(0, |b, i| b | 1 << i)
+    }
+    fn oldest(&self) -> usize {
+        (0..self.n).min_by_key(|i| self.slot[*i].2).unwrap_or(0)
+    }
+    fn let_go(&mut self, to: Use, which: impl Fn(&(Use, u8, u32)) -> bool) -> Changes {
+        let mut stop = 0;
+        for (i, s) in self.slot[..self.n].iter_mut().enumerate().filter(|(_, s)| which(s)) {
+            s.0 = to;
+            stop |= ((to == Use::Free) as u32) << i;
+        }
+        Changes { stop, ..Changes::default() }
+    }
+    fn all(&mut self, note: u8, start: bool) -> Changes {
+        self.slot[..self.n].fill((Use::Down, note, self.clock));
+        let bits = (1 << self.n) - 1;
+        if start { Changes { start: bits, ..Changes::default() } } else { Changes { moved: bits, ..Changes::default() } }
+    }
+    /// For `Lowest`, after a key came up.
+    fn lower(&mut self) -> Changes {
+        match self.held {
+            0 => self.let_go(Use::Free, |s| s.0 != Use::Free),
+            held if held.trailing_zeros() as u8 != self.slot[0].1 => self.all(held.trailing_zeros() as u8, false),
+            _ => Changes::default(),
+        }
+    }
+    fn spread(&mut self, note: u8) -> Changes {
+        let was = self.busy();
+        for s in &mut self.slot[..self.n] {
+            if s.0 == Use::Held || s.1 == note { s.0 = Use::Free }
+        }
+        let first = |s: &Self, i: usize| s.slot[i].0 == Use::Down && !s.slot[..i].iter().any(|o| o.0 == Use::Down && o.1 == s.slot[i].1);
+        let keys = |s: &Self| (0..s.n).filter(|i| first(s, *i)).count();
+        if keys(self) == self.n {
+            let i = (0..self.n).min_by_key(|i| self.slot[*i].2).unwrap_or(0);
+            self.slot[i].0 = Use::Free;
+        }
+        let each = self.n / (keys(self) + 1);
+        // the others give up what is more than their share
+        for i in 0..self.n {
+            let (used, k, _) = self.slot[i];
+            if used == Use::Down && self.slot[..i].iter().filter(|s| s.0 == Use::Down && s.1 == k).count() >= each { self.slot[i].0 = Use::Free }
+        }
+        let mut start = 0;
+        for i in (0..self.n).filter(|i| self.slot[*i].0 == Use::Free).take(each) { start |= 1 << i }
+        for i in 0..self.n {
+            if start >> i & 1 == 1 { self.slot[i] = (Use::Down, note, self.clock) }
+        }
+        Changes { start, moved: 0, stop: was & !self.busy() }
+    }
+}
+
 /// The two-note keyboard: hears the lowest and the highest key held. With all keys up it stays at the lowest one it last
 /// heard, and the upper note falls back to it.
 #[derive(Clone, Default)]
@@ -197,6 +355,77 @@ impl TwoNotes {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn bits(c: Changes) -> [u32; 3] {
+        [c.start, c.moved, c.stop]
+    }
+
+    #[test]
+    fn lowest_puts_every_voice_on_the_lowest_key() {
+        let mut a = Assigner::new(4, Assign::Lowest);
+        assert_eq!(bits(a.on(60)), [15, 0, 0]);
+        assert_eq!(bits(a.on(64)), [0, 0, 0]);
+        assert_eq!((bits(a.on(55)), a.note(3)), ([15, 0, 0], 55));
+        assert_eq!((bits(a.off(55)), a.note(0)), ([0, 15, 0], 60), "back to the next, without a new attack");
+        a.pedal(true);
+        a.off(60);
+        assert_eq!((bits(a.off(64)), a.note(0)), ([0, 0, 0], 60));
+        assert_eq!((bits(a.on(72)), a.note(0)), ([15, 0, 0], 72), "a new key takes over from what the pedal held");
+        a.off(72);
+        assert_eq!(bits(a.pedal(false)), [0, 0, 15]);
+    }
+
+    #[test]
+    fn spread_shares_the_voices_evenly() {
+        let mut a = Assigner::new(4, Assign::Spread);
+        let notes = |a: &Assigner| [0, 1, 2, 3].map(|i| a.note(i));
+        assert_eq!(bits(a.on(60)), [15, 0, 0]);
+        assert_eq!((bits(a.on(64)), notes(&a)), ([12, 0, 0], [60, 60, 64, 64]));
+        assert_eq!((bits(a.on(67)), a.note(1), a.note(0), a.note(2)), ([2, 0, 8], 67, 60, 64), "three keys leave one out");
+        assert_eq!((bits(a.on(70)), notes(&a)), ([8, 0, 0], [60, 67, 64, 70]));
+        assert_eq!((bits(a.on(72)), notes(&a)), ([1, 0, 0], [72, 67, 64, 70]), "a fifth takes the oldest");
+        assert_eq!(bits(a.off(67)), [0, 0, 2]);
+        for n in [64, 70] { a.off(n); }
+        assert_eq!(bits(a.off(72)), [0, 0, 1]);
+        a.pedal(true);
+        a.on(50);
+        a.off(50);
+        assert_eq!((bits(a.on(52)), notes(&a)), ([15, 0, 0], [52; 4]), "what the pedal holds gives way");
+        assert_eq!(bits(a.on(52)), [15, 0, 0], "the same key again");
+    }
+
+    #[test]
+    fn rotate_goes_round_and_first_stays_at_the_first() {
+        let mut a = Assigner::new(4, Assign::Rotate);
+        let mut b = Assigner::new(4, Assign::First);
+        for want in [1, 2, 4, 8, 1] {
+            assert_eq!((a.on(60).start, a.off(60).stop), (want, want));
+            assert_eq!((b.on(60).start, b.off(60).stop), (1, 1));
+        }
+        a.on(48); // the second voice, which keeps it
+        assert_eq!([50, 50, 50, 50].map(|n| { let v = a.on(n).start; a.off(n); v }), [4, 8, 1, 4]);
+        for a in [&mut a, &mut b] {
+            a.clear();
+            for n in 60..64 { a.on(n); }
+            let oldest = (0..4).find(|i| a.note(*i) == 60).unwrap();
+            assert_eq!(a.on(70).start, 1 << oldest);
+        }
+    }
+
+    #[test]
+    fn with_the_pedal_a_line_replaces_a_chord_one_voice_at_a_time_or_only_one_of_it() {
+        for (how, want) in [(Assign::Rotate, [1, 2, 4, 8]), (Assign::First, [1; 4])] {
+            let mut a = Assigner::new(4, how);
+            for n in 60..64 { a.on(n); }
+            a.pedal(true);
+            for n in 60..64 { assert_eq!(a.off(n), Changes::default()); }
+            assert_eq!([72, 74, 76, 77].map(|n| { let v = a.on(n).start; a.off(n); v }), want);
+            assert_eq!(bits(a.pedal(false)), [0, 0, 15]);
+        }
+        let mut a = Assigner::new(4, Assign::First);
+        a.on(60);
+        assert_eq!(bits(a.switch(Assign::Lowest)), [0, 0, 1]);
+    }
 
     #[test]
     fn two_notes_keep_the_pedal_through_a_clear() {

@@ -1,0 +1,39 @@
+{
+  "name": "Rio Arpeggio",
+  "after": "Rio, Duran Duran, 1982: Nick Rhodes's arpeggio",
+  "basis": "described",
+  "sources": [
+    "https://articles.roland.com/rio-by-duran-duran/",
+    "https://docs.cherryaudio.com/cherry-audio/instruments/mercury-4"
+  ],
+  "notes": "Known: Roland's article says it is a Jupiter-4 with its arpeggiator at random over a C major 7 chord, and Cherry Audio's manual says it starts from the bass preset. Ours: how far the filter is opened, the tempo clock in sixteenths, and the ensemble. Hold C E G B; the random order never comes out the same twice. The phrase is another chord.",
+  "demo": "50+54+57+61:5",
+  "values": {
+    "vca_a": 0.0,
+    "vca_r": 0.6,
+    "vca_d": 0.687,
+    "vcf_r": 0.6,
+    "vcf_d": 0.422,
+    "vco_lfo": 0.0,
+    "vcf_lfo": 0.0,
+    "vcf_a": 0.0,
+    "level": 0.422,
+    "lfo_rate": 0.609,
+    "hpf": 0.0,
+    "env_amt": 0.5,
+    "vca_s": 0.953,
+    "resonance": 0.156,
+    "cutoff": 0.35,
+    "vcf_s": 0.0,
+    "range": 1,
+    "sub": 0,
+    "wave": 3,
+    "pw": 0,
+    "follow": 1,
+    "mode": 3,
+    "arp_clock": 0,
+    "ext_step": 3,
+    "ensemble": 1,
+    "volume": 0.85
+  }
+}

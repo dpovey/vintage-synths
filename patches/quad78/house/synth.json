@@ -1,0 +1,35 @@
+{
+  "name": "Synth",
+  "after": "The original's own preset: synth",
+  "basis": "factory sheet",
+  "sources": [
+    "https://archive.org/details/roland_JP-4_SERVICE_NOTES",
+    "https://archive.org/details/manualzilla-id-6863503"
+  ],
+  "notes": "Slider voltages from the service notes, page 35. The switches are read from small drawings in the owner's manual (pages 22 to 25), so one or two may be a position out. The LFO wobbles the filter five times a second.",
+  "demo": "48:.25 55:.25 60:.25 58:.25 53:.25 48:1",
+  "values": {
+    "vca_a": 0.0,
+    "vca_r": 0.344,
+    "vca_d": 0.687,
+    "vcf_r": 0.625,
+    "vcf_d": 0.734,
+    "vco_lfo": 0.0,
+    "vcf_lfo": 0.531,
+    "vcf_a": 0.156,
+    "level": 0.25,
+    "lfo_rate": 0.641,
+    "hpf": 0.0,
+    "env_amt": 0.75,
+    "vca_s": 0.969,
+    "resonance": 0.641,
+    "cutoff": 0.0,
+    "vcf_s": 0.5,
+    "range": 0,
+    "sub": 1,
+    "wave": 3,
+    "pw": 0,
+    "follow": 2,
+    "volume": 1
+  }
+}

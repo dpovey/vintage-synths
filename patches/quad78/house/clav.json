@@ -1,0 +1,34 @@
+{
+  "name": "Clav",
+  "after": "The original's own preset: clav",
+  "basis": "factory sheet",
+  "sources": [
+    "https://archive.org/details/roland_JP-4_SERVICE_NOTES",
+    "https://archive.org/details/manualzilla-id-6863503"
+  ],
+  "notes": "Slider voltages from the service notes, page 35. The switches are read from small drawings in the owner's manual (pages 22 to 25), so one or two may be a position out. The range switch can't be read; 8' is our choice.",
+  "demo": "48:.12 60:.1:.12 55:.1 58:.1 60:.12:.1 48:.12 63:.1 60:.1 58:.12 55:.2",
+  "values": {
+    "vca_a": 0.0,
+    "vca_r": 0.297,
+    "vca_d": 0.719,
+    "vcf_r": 0.469,
+    "vcf_d": 0.297,
+    "vco_lfo": 0.0,
+    "vcf_lfo": 0.609,
+    "vcf_a": 0.0,
+    "level": 0.484,
+    "lfo_rate": 0.344,
+    "hpf": 0.0,
+    "env_amt": 0.0,
+    "vca_s": 0.062,
+    "resonance": 0.672,
+    "cutoff": 0.641,
+    "vcf_s": 0.109,
+    "range": 1,
+    "wave": 3,
+    "pw": 0,
+    "follow": 1,
+    "volume": 1
+  }
+}

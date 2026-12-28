@@ -1,0 +1,31 @@
+{
+  "name": "Vortex Chords",
+  "after": "Doctor Who theme, Peter Howell's version (1980): the chords under the middle eight",
+  "basis": "guess",
+  "sources": [
+    "https://web.archive.org/web/20110106235128/http://markayres.rwsprojects.co.uk/DWTheme.htm",
+    "https://www.electricityclub.co.uk/peter-howell-interview/"
+  ],
+  "notes": "Ayres says a Jupiter-4 was layered with a CS-80 for the chords; Howell says the CS-80 played only the bass, so even the instrument is disputed. The sound is a guess: a slow saw pad with the ensemble on. The phrase is ours, not the tune.",
+  "demo": "52+55+59+64:2.2:.1 50+54+57+62:2.2:.1 48+52+55+59:2.8",
+  "values": {
+    "wave": 1,
+    "hpf": 0.25,
+    "cutoff": 0.42,
+    "resonance": 0.1,
+    "env_amt": 0.15,
+    "vcf_a": 0.72,
+    "vcf_d": 0.7,
+    "vcf_s": 0.7,
+    "vcf_r": 0.6,
+    "vca_a": 0.68,
+    "vca_s": 0.95,
+    "vca_r": 0.6,
+    "follow": 2,
+    "ensemble": 1,
+    "level": 0.4,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.3,
+    "volume": 0.58
+  }
+}
