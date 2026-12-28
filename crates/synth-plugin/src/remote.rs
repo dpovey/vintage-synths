@@ -11,6 +11,7 @@
 //!   {"cmd":"sequence"}                              what the synth's own sequencer has recorded
 //!   {"cmd":"sequence","notes":"250: 60 0 100, 62 125 225"}
 //!   {"cmd":"sequence","notes":"1 0 5 24 36, 4 24 25"}     a sequencer of events: LAYER START STOP and two voltages of 64 steps, none for layer 4
+//!   {"cmd":"sequence","notes":"song 1*4 A; A 2 3; 1 1 0:60:8:12"}     a composer of patterns: see `synth_surface::composer::Plan::text`
 //!   {"cmd":"sounds"}                                the samples of a sampler, whole as "text" for "patch", and the sounds it can make
 //!   {"cmd":"sound","slot":2,"make":"BELL"}          one of those, in slot 1 to 8
 //!   {"cmd":"sound","slot":2,"file":"52494646...","name":"DOOR"}   a WAV or AIFF; also "start", "end" (seconds), "root" (MIDI note), "rate" (Hz)
@@ -30,7 +31,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 use synth_panel::{CARTRIDGE, Library, Preset, unhex};
 use synth_samples::{Bank, convert::{Wish, convert}, factory};
-use synth_surface::{Shared, Recording, cables::{Board, Cable}};
+use synth_surface::{Shared, Recording, Sequencer, cables::{Board, Cable}};
 
 /// What a key does; levels are 0 to 1.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -123,6 +124,8 @@ pub struct Target {
     pub shared: Arc<Shared>,
     pub notes: Arc<Notes>,
     pub cables: Arc<Board>,
+    /// What its bank has at first.
+    pub sounds: &'static [&'static str],
 }
 
 // Safety: the parameters behind `ptrs` are atomics and outlive them, see `_params`.
@@ -165,10 +168,10 @@ fn list_of(v: &Value, what: &str) -> Result<Vec<String>, String> {
 }
 
 /// A sequence as a request gives it; none if it doesn't.
-fn sequence_of(v: &Value, tape: bool) -> Result<Option<Recording>, String> {
+fn sequence_of(v: &Value, kind: Sequencer) -> Result<Option<Recording>, String> {
     match v {
         Value::Null => Ok(None),
-        Value::String(t) => Recording::parse(t, tape).map(Some),
+        Value::String(t) => Recording::parse(t, kind).map(Some),
         _ => Err("a sequence must be a text".into()),
     }
 }
@@ -274,7 +277,7 @@ impl Target {
                 }
                 let set = self.read(values()?, false)?;
                 let cables = self.cable_list(&q["cables"])?;
-                let notes = sequence_of(&q["sequence"], self.shared.tape.is_some())?;
+                let notes = sequence_of(&q["sequence"], self.shared.sequencer())?;
                 // names of sounds it can make, or all eight as `sounds` gives them
                 let whole = q["sounds"].as_str().map(Bank::parse).transpose()?;
                 let sounds = if whole.is_some() { Vec::new() } else { list_of(&q["sounds"], "sounds")? };
@@ -283,7 +286,8 @@ impl Target {
                 match (whole, &self.shared.bank) {
                     (Some(all), Some(bank)) => bank.put_all(all),
                     _ if !q["sounds"].is_null() => self.shared.take_sounds(&sounds),
-                    _ => {}
+                    // as a patch of the library without any
+                    _ => self.shared.take_sounds(self.sounds),
                 }
                 self.sound(name, &set, Some(&cables));
                 Ok(Map::new())
@@ -324,7 +328,7 @@ impl Target {
                 }))
             }
             "sequence" => {
-                if let Some(notes) = sequence_of(&q["notes"], self.shared.tape.is_some())? {
+                if let Some(notes) = sequence_of(&q["notes"], self.shared.sequencer())? {
                     self.shared.play_back(&notes);
                     self.changed();
                 }

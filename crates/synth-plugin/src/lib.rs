@@ -21,7 +21,9 @@ pub use synth_surface::READINGS;
 pub use synth_surface::cables::{Board, Jack, Plugged};
 pub use synth_surface::score::{NOTES, Note, Score};
 pub use synth_surface::screen::{CELLS, Screen};
+pub use synth_surface::composer::{self, Composer};
 pub use synth_surface::tape::{self, Tape};
+pub use synth_surface::Sequencer;
 pub use synth_samples::Bank;
 use synth_surface::{LAUNCHKEY_61, Recording, Shared, Surface};
 
@@ -60,8 +62,10 @@ pub trait Engine: Send {
     fn pins(&mut self, _: &Board) {}
     /// What its own sequencer has recorded: to be read when its `version` has changed, and written to while it records.
     fn score(&mut self, _: &Score) {}
-    /// The same for an instrument with a `TAPE`, which it may keep: both read and write it as they go.
+    /// The same for an instrument with `Sequencer::Tape`, which it may keep: both read and write it as they go.
     fn tape(&mut self, _: &Arc<Tape>) {}
+    /// The same for one with `Sequencer::Composer`.
+    fn composer(&mut self, _: &Arc<Composer>) {}
     /// Its samples, for an instrument with `SOUNDS`, which it may keep: the panel changes them while it plays.
     fn bank(&mut self, _: &Arc<Bank>) {}
     /// Puts what the panel's displays need on the screen, for a look that has them.
@@ -150,8 +154,8 @@ pub trait Instrument: 'static {
     const JACKS: &'static [Jack] = &[];
     /// They are the rows (the outputs) and columns of a pin matrix, where any output goes to any input, and several to one.
     const MATRIX: bool = false;
-    /// Its sequencer has a memory of events, `Tape`, and not a `Score`.
-    const TAPE: bool = false;
+    /// Which kind of sequencer it has, if it has one that records.
+    const SEQUENCER: Sequencer = Sequencer::Score;
     /// It plays samples from a bank of eight, and these are there at first, by the names `synth_samples::factory` makes them by.
     const SOUNDS: &'static [&'static str] = &[];
     /// What is plugged in at first, as a project's text has it: for a synth that is silent without.
@@ -289,7 +293,7 @@ struct Sequence(Arc<Shared>);
 
 impl PersistentField<'_, String> for Sequence {
     fn set(&self, text: String) {
-        let read = |t: &str| Recording::parse(t, self.0.tape.is_some());
+        let read = |t: &str| Recording::parse(t, self.0.sequencer());
         if let Ok(r) = read(&text).or_else(|_| read("")) { self.0.play_back(&r) }
     }
     fn map<F, R>(&self, f: F) -> R
@@ -382,7 +386,7 @@ pub struct Synth<I: Instrument> {
 }
 
 /// "Init", which is every parameter at its default, then the library.
-fn presets(json: &str, board: &Board, first: &str, tape: bool, sounds: &[&str]) -> Vec<Preset> {
+fn presets(json: &str, board: &Board, first: &str, sequencer: Sequencer, sounds: &[&str]) -> Vec<Preset> {
     let library: serde_json::Value = serde_json::from_str(json).expect("the patch library is JSON");
     let text = |v: &serde_json::Value| v.as_str().expect("a patch has a name").to_string();
     let named = |list: &[&str]| (!sounds.is_empty()).then(|| list.iter().map(|n| n.to_string()).collect::<Vec<_>>());
@@ -395,7 +399,7 @@ fn presets(json: &str, board: &Board, first: &str, tape: bool, sounds: &[&str]) 
             .map(|(k, v)| (k.clone(), v.as_f64().expect("patch values are numbers") as f32)).collect(),
         cables: p["patch"]["cables"].as_array().into_iter().flatten()
             .map(|c| board.parse(&text(c)).unwrap_or_else(|e| panic!("{}: {e}", p["patch"]["name"]))).collect(),
-        sequence: p["patch"]["sequence"].as_str().map(|t| Recording::parse(t, tape).unwrap_or_else(|e| panic!("{}: {e}", p["patch"]["name"]))),
+        sequence: p["patch"]["sequence"].as_str().map(|t| Recording::parse(t, sequencer).unwrap_or_else(|e| panic!("{}: {e}", p["patch"]["name"]))),
         sounds: p["patch"]["sounds"].as_array().map_or_else(|| named(sounds), |l| Some(l.iter().map(&text).collect())),
         partial: false,
     }));
@@ -409,7 +413,11 @@ impl<I: Instrument> Default for Synth<I> {
     fn default() -> Self {
         let size = I::panel().size;
         let mut shared = Shared::default();
-        if I::TAPE { shared.tape = Some(Arc::default()) }
+        match I::SEQUENCER {
+            Sequencer::Score => {}
+            Sequencer::Tape => shared.tape = Some(Arc::default()),
+            Sequencer::Composer => shared.composer = Some(Arc::default()),
+        }
         if !I::SOUNDS.is_empty() { shared.bank = Some(Arc::default()) }
         let shared = Arc::new(shared);
         shared.take_sounds(I::SOUNDS);
@@ -428,7 +436,7 @@ impl<I: Instrument> Default for Synth<I> {
         assert!(map.len() < synth_surface::MAX_PARAMS);
         assert!(map.iter().map(|m| m.0.as_str()).take(map.len() - effects::COUNT).eq(I::IDS.iter().copied()), "IDS and Params differ in order");
         let (ids, ptrs) = map.into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, _>();
-        let mut library = Library::new(presets(I::PATCHES, &params.cables.0, I::PLUGGED, I::TAPE, I::SOUNDS), I::FILES, params.cartridge.clone());
+        let mut library = Library::new(presets(I::PATCHES, &params.cables.0, I::PLUGGED, I::SEQUENCER, I::SOUNDS), I::FILES, params.cartridge.clone());
         library.kept = I::KEPT;
         library.pressed = I::PRESSED;
         library.looped = I::looped;
@@ -678,6 +686,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         if self.remote.is_none() {
             self.remote = remote::Server::start(remote::Target {
                 name: I::NAME,
+                sounds: I::SOUNDS,
                 ids: self.ids.clone(),
                 ptrs: self.ptrs.clone(),
                 _params: self.params.clone(),
@@ -716,6 +725,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         }
         self.engine.score(&self.shared.score);
         if let Some(t) = &self.shared.tape { self.engine.tape(t) }
+        if let Some(c) = &self.shared.composer { self.engine.composer(c) }
         if let Some(b) = &self.shared.bank { self.engine.bank(b) }
 
         if !self.params.size.is_open() {

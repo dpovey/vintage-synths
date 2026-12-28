@@ -19,6 +19,8 @@
                                       each key with its start and stop, in thousandths of the longest sequence
   synth sequence ["1 0 5 24 36"]      on a sequencer of events: each one's layer, start and stop in clock pulses, and two
                                       voltages in steps of 64; layer 4 has none
+  synth sequence ["song 1*4 A; ..."]  on a composer: the song and the sections A to Z with their steps, PATTERN*TIMES, and each
+                                      pattern as NUMBER [TIME] LINE SLOT:KEY:VELOCITY:LENGTH ..., all but the first with "; "
   synth sounds                        the eight samples of a sampler, and the sounds it can make by itself
   synth sound 2 BELL                  one of those into slot 2; or a WAV or AIFF file, of which it finds the note, the rate and
   synth sound 2 door.wav root=60      the silent ends unless told: root=NOTE rate=HZ start=SECONDS end=SECONDS name=NAME

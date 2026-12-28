@@ -2,6 +2,9 @@
 //! converted by a thread of their own; the panel only asks whether it has finished.
 
 use super::*;
+
+pub(crate) mod compose;
+
 use crate::deck::Dialog;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
@@ -18,7 +21,11 @@ pub const DRAW: u8 = 3;
 pub const CONTROL: u8 = 4;
 pub const SAMPLE: u8 = 5;
 pub const RELIEF: u8 = 6;
-pub(crate) const PAGES: [(&str, &str); 7] = [("3", "SOUNDS"), ("4", "HARMONICS"), ("5", "SPECTRUM"), ("6", "DRAW"), ("7", "CONTROL"), ("8", "SAMPLE"), ("D", "DISPLAY")];
+/// Page R.
+pub const COMPOSE: u8 = 7;
+/// What `tools` has for its song editor.
+const SONG: u8 = 8;
+pub(crate) const PAGES: [(&str, &str); 8] = [("3", "SOUNDS"), ("4", "HARMONICS"), ("5", "SPECTRUM"), ("6", "DRAW"), ("7", "CONTROL"), ("8", "SAMPLE"), ("D", "DISPLAY"), ("R", "COMPOSER")];
 
 /// What a synth tells the look about its sounds. Its engine puts three numbers for each voice on the `Screen`: the sound it plays, from 1, or 0; the
 /// segment it is in; and how far its envelope is up.
@@ -27,6 +34,9 @@ pub struct Monitor {
     pub sound: u16,
     /// A sound's parameters: whether it is looped, the loop's first segment and its length, and the segment it starts at.
     pub looped: fn(usize) -> [usize; 4],
+    /// The pattern that Page R shows, and whether it plays that or the song.
+    pub pattern: u16,
+    pub plays: u16,
 }
 impl PartialEq for Monitor {
     fn eq(&self, other: &Self) -> bool {
@@ -57,13 +67,17 @@ pub enum Part {
     Less(u8),
     More(u8),
     Auto(u8),
+    /// Page R: a track's staff, what notes are lined up with, and a step of the song or a section.
+    Staff(u8),
+    Grid(u8),
+    Place(u16),
 }
 impl Part {
     pub(crate) fn number(self) -> u32 {
         let (k, n) = match self {
             Part::Page(n) => (1, n), Part::Slot(n) => (2, n), Part::Name => (3, 0), Part::Built(n) => (4, n), Part::Line(n) => (5, n), Part::Graph => (6, 0),
             Part::Tool(n) => (7, n), Part::Strip => (8, 0), Part::Loop(n) => (9, n), Part::Mark(n) => (10, n), Part::Less(n) => (11, n), Part::More(n) => (12, n),
-            Part::Auto(n) => (13, n),
+            Part::Auto(n) => (13, n), Part::Staff(n) => (14, n), Part::Grid(n) => (15, n), Part::Place(n) => return 16 << 16 | n as u32,
         };
         k << 8 | n as u32
     }
@@ -88,12 +102,30 @@ pub(crate) enum Do {
     Load,
     Whole,
     Undo,
+    // Page R's
+    Editor,
+    Record,
+    Erase,
+    Fill,
+    CopyLine,
+    CopyBar,
+    Paste,
+    Up,
+    Down,
+    Harder,
+    Softer,
+    Insert,
+    Delete,
+    End,
+    Make,
+    Open,
 }
 /// What the buttons at the right of a page do, and what the foot of the screen says about them.
 pub(crate) fn tools(page: u8) -> &'static [(&'static str, Do, &'static str)] {
     const ANALYSE: (&str, Do, &str) = ("ANALYSE", Do::Analyse, "FINDS THE HARMONICS OF THE WAVE; THE WAVE STAYS AS IT IS UNTIL COMPUTE");
     const COMPUTE: (&str, Do, &str) = ("COMPUTE", Do::Compute, "MAKES THE WAVE FROM THE HARMONICS; AFTER THAT DRAWING IS HEARD AT ONCE");
     const UNDO: (&str, Do, &str) = ("UNDO", Do::Undo, "TAKES THE LAST CHANGE BACK, AND AGAIN PUTS IT BACK");
+    const RECORD: (&str, Do, &str) = ("RECORD", Do::Record, "WHILE IT IS LIT AND PLAYS, YOUR KEYS GO INTO THE PATTERN, ON THE CHOSEN SOUND'S LINE");
     const COPY: (&str, Do, &str) = ("COPY TO END", Do::Copy, "FROM HERE TO THE END OF THE SOUND THE SAME");
     match page {
         HARMONY => &[ANALYSE, COMPUTE, ("RISE", Do::Rise, "FROM NOTHING TO FULL OVER THE WHOLE SOUND"), ("FALL", Do::Fall, "FROM FULL TO NOTHING OVER THE WHOLE SOUND"),
@@ -109,6 +141,13 @@ pub(crate) fn tools(page: u8) -> &'static [(&'static str, Do, &'static str)] {
             ("GAIN", Do::Work(Tool::Gain), "AS LOUD AS IT CAN BE"), ("HALVE", Do::Work(Tool::Halve), "HALF AS LOUD"), COPY, UNDO],
         CONTROL => &[("BLEND LOOP", Do::Blend, "FADES THE LOOP'S FIRST HALF INTO ITS SECOND, WHICH IS THE NEW LOOP: FOR A LOOP THAT CLICKS"), UNDO],
         SAMPLE => &[("LOAD FILE", Do::Load, "A WAV OR AIFF FILE FOR THE CHOSEN SOUND; OR DROP ONE ON THE SCREEN"), ("WHOLE FILE", Do::Whole, "TAKES ALL OF THE FILE, WITHOUT ITS SILENT ENDS"), UNDO],
+        COMPOSE => &[("SONG", Do::Editor, "TO THE SONG EDITOR: WHICH PATTERNS PLAY WHEN"), RECORD, ("DELETE", Do::Erase, "WHILE IT IS LIT, THE MOUSE TAKES NOTES OUT"),
+            ("FILL", Do::Fill, "THE NOTE OF THE TABLE ON EVERY LINE OF THE GRID"), ("ZERO", Do::Zero, "EMPTIES THIS LINE"), ("COPY LINE", Do::CopyLine, "KEEPS THIS LINE, FOR ANOTHER SOUND OR PATTERN"),
+            ("COPY BAR", Do::CopyBar, "KEEPS THIS PATTERN, FOR ANOTHER"), ("PASTE", Do::Paste, "PUTS THE LINE OR BAR THAT WAS COPIED HERE"), ("KEY UP", Do::Up, "THIS LINE, OR THE CHOSEN NOTE, A SEMITONE UP"),
+            ("KEY DOWN", Do::Down, "THIS LINE, OR THE CHOSEN NOTE, A SEMITONE DOWN"), ("LOUDER", Do::Harder, "THIS LINE, OR THE CHOSEN NOTE, A STEP HARDER"), ("SOFTER", Do::Softer, "THIS LINE, OR THE CHOSEN NOTE, A STEP SOFTER"),
+            ("RESET BAR", Do::ZeroAll, "EMPTIES THE WHOLE PATTERN"), UNDO],
+        SONG => &[("PATTERN", Do::Editor, "TO THE PATTERN EDITOR"), RECORD, ("INSERT", Do::Insert, "A STEP MORE HERE; THE OTHERS MOVE UP"), ("DELETE", Do::Delete, "TAKES THIS STEP OUT"),
+            ("END HERE", Do::End, "THIS STEP AND THOSE AFTER IT GO"), ("MAKE SECTION", Do::Make, "THE NEXT EIGHT STEPS BECOME A SECTION, WHICH PLAYS IN THEIR PLACE"), ("OPEN", Do::Open, "TO THIS STEP'S PATTERN"), UNDO],
         _ => &[],
     }
 }
@@ -173,6 +212,7 @@ enum Work {
 #[derive(Default)]
 pub(crate) struct Desk {
     pub page: u8,
+    pub paper: compose::Paper,
     pub harmonic: u8,
     pub time: usize,
     pub segment: usize,
@@ -197,12 +237,20 @@ pub(crate) struct Desk {
     /// Where the pen was last, so that a quick stroke has no gaps.
     pen: Option<(usize, f32)>,
     moving: Option<(Instant, Vec<u32>)>,
+    /// Parameters the mouse moves without a control of their own.
+    held: Vec<usize>,
+    /// The composer as it was last frame.
+    heard: Option<u32>,
 }
 const EVERY: Duration = Duration::from_millis(40);
 
 impl Desk {
     pub fn busy(&self) -> bool {
         matches!(self.work, Work::Converting(..))
+    }
+    /// Whose tools are up.
+    pub fn kit(&self) -> u8 {
+        if self.page == COMPOSE && self.paper.song { SONG } else { self.page }
     }
     fn say(&mut self, t: impl Into<String>) {
         self.message = Some(t.into().to_uppercase());
@@ -222,8 +270,8 @@ impl Desk {
         was.map(|w| w.1) != self.moving.as_ref().map(|m| m.1.clone())
     }
     pub fn look(&mut self, sh: &Shared) {
-        let shown = matches!(self.page, SOUNDS | CONTROL | RELIEF | DRAW);
-        self.moving = Some((Instant::now(), if shown { (0..3 * VOICES).map(|i| sh.screen.get(i).to_bits()).collect() } else { Vec::new() }));
+        let shown = matches!(self.page, SOUNDS | CONTROL | RELIEF | DRAW | COMPOSE);
+        self.moving = Some((Instant::now(), if shown { (0..3 * VOICES + 8).filter(|i| self.page == COMPOSE || *i < 3 * VOICES).map(|i| sh.screen.get(i).to_bits()).collect() } else { Vec::new() }));
     }
     pub fn digest(&self, now: &mut Vec<u32>) {
         now.extend([self.page as u32 | (self.harmonic as u32) << 8 | (self.time as u32) << 16 | (self.whole as u32) << 24, self.segment as u32,
@@ -241,9 +289,10 @@ pub(crate) fn at(d: &Desk, p: Pos2) -> Option<Part> {
     if !SCREEN.contains(p) { return None }
     if let Some(n) = (0..PAGES.len() as u8).find(|n| tab(*n).contains(p)) { return Some(Part::Page(n)) }
     if NAME.contains(p) { return Some(Part::Name) }
-    if let Some(n) = (0..tools(d.page).len()).find(|n| tool(*n).contains(p)) { return Some(Part::Tool(n as u8)) }
+    if let Some(n) = (0..tools(d.kit()).len()).find(|n| tool(*n).contains(p)) { return Some(Part::Tool(n as u8)) }
     let g = graph(d.page);
     match d.page {
+        COMPOSE => compose::at(&d.paper, p),
         SOUNDS => (0..SLOTS as u8).find(|n| slot(*n).contains(p)).map(Part::Slot).or_else(|| (0..factory::NAMES.len() as u8).find(|n| built(*n).contains(p)).map(Part::Built)),
         HARMONY => (0..=HARMONICS as u8).find(|n| line(*n).contains(p)).map(Part::Line).or(g.expand(6.0).contains(p).then_some(Part::Graph)),
         WAVES | DRAW if strip(d.page).expand(4.0).contains(p) => Some(Part::Strip),
@@ -273,7 +322,10 @@ pub(crate) fn marks(a: &Take, w: &Wish) -> [f32; 2] {
 pub(crate) fn says(d: &Desk, part: Option<Part>) -> String {
     let Some(part) = part else { return String::new() };
     match part {
-        Part::Page(n) => format!("PAGE {}  {}", PAGES[n as usize].0, ["THE EIGHT SOUNDS, THEIR KEYS AND LEVELS", "EACH HARMONIC'S LOUDNESS OVER TIME", "ALL HARMONICS AT ONE TIME", "THE WAVE ITSELF, ONE SEGMENT AT A TIME", "LOOP, FILTER, ENVELOPE, VIBRATO AND TOUCH OF ONE SOUND", "A RECORDING FROM A FILE", "THE WHOLE SOUND AS A RELIEF"][n as usize]),
+        Part::Slot(n) if d.page == COMPOSE => format!("LINE {} PLAYS SOUND {}: ONE NOTE AT A TIME", n + 1, n + 1),
+        Part::Staff(_) | Part::Grid(_) | Part::Place(_) => compose::says(&d.paper, part),
+        Part::Less(n) | Part::More(n) if n >= compose::KEY => compose::says(&d.paper, part),
+        Part::Page(n) => format!("PAGE {}  {}", PAGES[n as usize].0, ["THE EIGHT SOUNDS, THEIR KEYS AND LEVELS", "EACH HARMONIC'S LOUDNESS OVER TIME", "ALL HARMONICS AT ONE TIME", "THE WAVE ITSELF, ONE SEGMENT AT A TIME", "LOOP, FILTER, ENVELOPE, VIBRATO AND TOUCH OF ONE SOUND", "A RECORDING FROM A FILE", "THE WHOLE SOUND AS A RELIEF", "PATTERNS FOR THE EIGHT SOUNDS, AND SONGS OF THEM, IN TIME WITH THE HOST"][n as usize]),
         Part::Slot(n) => format!("SOUND {}  THE OTHER PAGES WORK ON THIS ONE", n + 1),
         Part::Name => "CLICK TO TYPE ANOTHER NAME, RETURN WHEN DONE".into(),
         Part::Built(n) => format!("PUTS {} INTO THE CHOSEN SOUND", factory::NAMES[n as usize]),
@@ -281,7 +333,7 @@ pub(crate) fn says(d: &Desk, part: Option<Part>) -> String {
         Part::Line(n) => format!("HARMONIC {}", n + 1),
         Part::Graph if matches!(d.page, HARMONY | WAVES) && !d.sound.drawn && !(d.page == HARMONY && d.harmonic as usize == HARMONICS) => "DRAW, THEN COMPUTE: THIS WAVE ISN'T MADE FROM HARMONICS YET".into(),
         Part::Graph => "DRAW WITH THE MOUSE".into(),
-        Part::Tool(n) => tools(d.page).get(n as usize).map_or(String::new(), |t| t.2.into()),
+        Part::Tool(n) => tools(d.kit()).get(n as usize).map_or(String::new(), |t| t.2.into()),
         Part::Strip => if d.page == DRAW { format!("SEGMENT {} OF {SEGMENTS}", d.segment + 1) } else { format!("TIME {} OF {TIMES}", d.time + 1) },
         Part::Loop(3) => "DRAG WHERE A NOTE STARTS".into(),
         Part::Loop(_) => "DRAG THE LOOP'S ENDS, OR ITS MIDDLE TO MOVE IT".into(),
@@ -294,6 +346,11 @@ pub(crate) fn says(d: &Desk, part: Option<Part>) -> String {
 fn set(s: &ParamSetter, p: &P1, plain: f32) {
     let v = unsafe { p.ptr.preview_normalized(plain) };
     if p.snap(v) != p.value() { p.set_once(s, v) }
+}
+/// The same between `begin` and `end`.
+fn slide(s: &ParamSetter, p: &P1, plain: f32) {
+    let v = unsafe { p.ptr.preview_normalized(plain) };
+    if p.snap(v) != p.value() { p.set(s, v) }
 }
 fn loop_of(m: &Monitor, ps: &[P1], slot: usize) -> [f32; 4] {
     (m.looped)(slot).map(|i| ps[i].plain())
@@ -329,6 +386,7 @@ pub(super) fn name_it<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Monitor, p
     let (Some(b), Some(name)) = (&ed.surface.bank, d.typing.take()) else { return };
     let name = synth_samples::tidy_name(&name);
     if name.is_empty() || name == d.sound.name { return }
+    keep(ed, m, ps, d, chosen(m, ps));
     b.edit(chosen(m, ps), |s| s.name = name);
     cables::changed(s, ps);
 }
@@ -374,6 +432,13 @@ pub(super) fn attend<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Edito
     ctx.data_mut(|x| x.insert_temp(egui::Id::new("takes files"), true));
     let (over, dropped) = ctx.input(|i| (!i.raw.hovered_files.is_empty(), i.raw.dropped_files.iter().find_map(|f| f.path.clone())));
     d.over = over;
+    if let Some(c) = &ed.surface.composer {
+        compose::attend(&ed.surface, m, ps, &mut d.paper);
+        // what is recorded belongs to the project
+        let now = c.version();
+        if c.record.load(Relaxed) && d.heard.is_some_and(|v| v != now) { cables::changed(s, ps) }
+        d.heard = Some(now);
+    }
     if let Some(path) = dropped {
         d.page = SAMPLE;
         load(d, chosen(m, ps), path);
@@ -413,6 +478,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Monitor, ps:
     let Some(b) = &ed.surface.bank else { return };
     let n = chosen(m, ps);
     d.message = None;
+    if d.page == COMPOSE && compose::press(&ed.surface, s, m, ps, d, n, part, at) { return }
     match part {
         Part::Page(p) => d.page = p,
         Part::Slot(k) => set(s, &ps[m.sound as usize], k as f32),
@@ -432,10 +498,16 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Monitor, ps:
             stroke(b, n, d, at);
         }
         Part::Tool(k) => {
-            if let Some(t) = tools(d.page).get(k as usize) { work(s, ed, m, ps, d, n, t.1) }
+            if let Some(t) = tools(d.kit()).get(k as usize) { work(s, ed, m, ps, d, n, t.1) }
         }
         Part::Strip | Part::Loop(_) | Part::Mark(_) => {
             d.pen = None;
+            if let Part::Loop(k) = part {
+                keep(ed, m, ps, d, n);
+                // one move for the host, from press to release
+                d.held = if k == 3 { vec![(m.looped)(n)[3]] } else { (m.looped)(n)[1..3].to_vec() };
+                for i in &d.held { ps[*i].begin(s) }
+            }
             drag(s, ed, m, ps, d, part, at);
         }
         Part::Less(0) | Part::More(0) => {
@@ -454,6 +526,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Monitor, ps:
             if k == 0 { d.wish.root = None } else { d.wish.rate = None }
             again(d);
         }
+        Part::Staff(_) | Part::Grid(_) | Part::Place(_) => {}
     }
 }
 
@@ -484,6 +557,10 @@ fn stroke(b: &Bank, n: usize, d: &mut Desk, at: Pos2) {
 /// A button at the right of the page.
 fn work<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Monitor, ps: &[P1], d: &mut Desk, n: usize, what: Do) {
     let Some(b) = &ed.surface.bank else { return };
+    if d.page == COMPOSE {
+        if let Err(e) = compose::work(&ed.surface, s, m, ps, &mut d.paper, n, what) { d.say(e) }
+        return;
+    }
     match what {
         Do::Scope => return d.whole = !d.whole,
         Do::Load => return match Dialog::ask("choose file with prompt \"A recording for the sampler (WAV or AIFF)\" of type {\"wav\", \"wave\", \"aif\", \"aiff\", \"aifc\"}") {
@@ -550,6 +627,7 @@ fn work<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Monitor, ps: &[P1], d: &
 pub(super) fn drag<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Monitor, ps: &[P1], d: &mut Desk, part: Part, at: Pos2) {
     let Some(b) = &ed.surface.bank else { return };
     let n = chosen(m, ps);
+    if d.page == COMPOSE { return compose::drag(&ed.surface, s, ps, d, part, at) }
     let g = graph(d.page);
     match part {
         Part::Graph => {
@@ -558,7 +636,7 @@ pub(super) fn drag<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Monitor, ps: 
         }
         Part::Strip if d.page == WAVES => d.time = along(strip(WAVES), at.x, TIMES),
         Part::Strip => d.segment = along(strip(DRAW), at.x, SEGMENTS),
-        Part::Loop(3) => set(s, &ps[(m.looped)(n)[3]], along(g, at.x, SEGMENTS) as f32 + 1.0),
+        Part::Loop(3) => slide(s, &ps[(m.looped)(n)[3]], along(g, at.x, SEGMENTS) as f32 + 1.0),
         Part::Loop(_) => {
             let [on, start, len, _] = loop_of(m, ps, n);
             let (from, to) = (start - 1.0, (start - 1.0 + len).min(SEGMENTS as f32));
@@ -575,8 +653,8 @@ pub(super) fn drag<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Monitor, ps: 
                 _ => { let a = (x - grip).round().clamp(0.0, SEGMENTS as f32 - (to - from)); (a, a + to - from) }
             };
             if on < 0.5 { set(s, &ps[i[0]], 1.0) }
-            set(s, &ps[i[1]], a + 1.0);
-            set(s, &ps[i[2]], z - a);
+            slide(s, &ps[i[1]], a + 1.0);
+            slide(s, &ps[i[2]], z - a);
         }
         Part::Mark(k) => {
             let Some(t) = &d.take else { return };
@@ -589,12 +667,14 @@ pub(super) fn drag<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Monitor, ps: 
         _ => {}
     }
 }
-pub(super) fn release(s: &ParamSetter, ps: &[P1], d: &mut Desk, part: Part) {
+pub(super) fn release(sh: &Shared, s: &ParamSetter, ps: &[P1], d: &mut Desk, part: Part) {
     match part {
+        Part::Staff(_) | Part::Place(_) => compose::release(sh, s, ps, &mut d.paper),
         Part::Graph => cables::changed(s, ps),
         Part::Mark(_) => again(d),
         _ => {}
     }
+    for i in d.held.drain(..) { ps[i].end(s) }
     d.pen = None;
 }
 

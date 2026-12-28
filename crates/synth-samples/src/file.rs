@@ -46,8 +46,13 @@ fn extended(b: &[u8]) -> Option<f64> {
     (e >> 15 == 0).then(|| m as f64 * 2f64.powi(e as i32 - 16383 - 63))
 }
 
-/// (name, contents) of each part, in order. The last may be longer than the file only if it is sound of unknown length.
+/// (name, contents) of each part, in order. The last may be longer than the file only if it is sound of unknown length. What comes after the sound may
+/// be damaged: it is then left out.
 fn parts(b: &[u8], little: bool) -> Result<Vec<([u8; 4], &[u8])>, String> {
+    fn whole(all: &[([u8; 4], &[u8])]) -> bool {
+        let has = |n: &[u8; 4]| all.iter().any(|p| p.0 == *n);
+        has(b"fmt ") && has(b"data") || has(b"COMM") && has(b"SSND")
+    }
     let mut all = Vec::new();
     let mut at = 12;
     while at + 8 <= b.len() {
@@ -55,9 +60,9 @@ fn parts(b: &[u8], little: bool) -> Result<Vec<([u8; 4], &[u8])>, String> {
         let size = u32_at(b, at + 4, little).unwrap() as usize;
         let rest = &b[at + 8..];
         // a program that streams its sound can't know the length beforehand
-        let open = &name == b"data" && (size == 0xffff_ffff || size == 0);
+        let open = &name == b"data" && (size >= 0x7fff_f000 && size > rest.len() || size == 0 && !(rest.len() >= 8 && rest[..4].iter().all(|c| c.is_ascii_graphic() || *c == b' ') && u32_at(rest, 4, little).is_some_and(|n| n as usize <= rest.len() - 8)));
         let size = if open { rest.len() } else { size };
-        if size > rest.len() { return Err(CUT.into()) }
+        if size > rest.len() { return if whole(&all) { Ok(all) } else { Err(CUT.into()) } }
         all.push((name, &rest[..size]));
         at += 8 + size + size % 2;
     }
@@ -274,6 +279,26 @@ mod tests {
         let both: Vec<u8> = (0..400).flat_map(|_| [16384i16, -8192]).flat_map(|x| x.to_le_bytes()).collect();
         let a = read(&wav(44100, 2, 1, 16, &both, &more)).unwrap();
         assert_eq!((a.samples.len(), a.samples[7], a.root, a.looped), (400, 0.125, Some(60.0), Some((100, 300))));
+    }
+
+    /// What comes after the sound doesn't spoil it, and an empty sound isn't what comes after it.
+    #[test]
+    fn an_untidy_tail_is_left_out() {
+        let t = tone(400, 44100.0);
+        let data: Vec<u8> = t.iter().flat_map(|x| ((x * 32767.0).round() as i16).to_le_bytes()).collect();
+        let good = wav(44100, 1, 1, 16, &data, &[]);
+        for tail in [&b"TAG some loose words"[..], b"LIST\xff\0\0\0INFO", b"\0\0\0"] {
+            near(&read(&[&good, tail].concat()).unwrap(), &t, 1e-4);
+        }
+        // the length a program writes before it knows it
+        let mut open = good.clone();
+        let at = open.windows(4).position(|w| w == b"data").unwrap() + 4;
+        for n in [0u32, u32::MAX, 0x7fff_f000] {
+            open[at..at + 4].copy_from_slice(&n.to_le_bytes());
+            near(&read(&open).unwrap(), &t, 1e-4);
+        }
+        let empty = [&wav(44100, 1, 1, 16, &[], &[])[..], b"LIST\x0c\0\0\0INFOabcdefgh"].concat();
+        assert!(read(&empty).is_err());
     }
 
     #[test]

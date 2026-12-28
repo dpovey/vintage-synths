@@ -9,6 +9,7 @@ pub mod cables;
 pub mod score;
 pub mod screen;
 pub mod tape;
+pub mod composer;
 
 use std::sync::{Arc, Mutex};
 use synth_samples::{Bank, SLOTS, factory};
@@ -83,6 +84,8 @@ pub struct Shared {
     pub score: Arc<score::Score>,
     /// The same, for one whose sequencer has a [`tape::Tape`] instead.
     pub tape: Option<Arc<tape::Tape>>,
+    /// The same, for one that composes patterns and songs.
+    pub composer: Option<Arc<composer::Composer>>,
     /// The sounds of an engine that plays samples.
     pub bank: Option<Arc<Bank>>,
     pub screen: screen::Screen,
@@ -94,11 +97,27 @@ pub enum Recording {
     /// Where it ends, and its notes.
     Score(f32, Vec<score::Note>),
     Tape(Vec<tape::Event>),
+    Plan(Box<composer::Plan>),
+}
+/// Which kind of sequencer a synth has.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Sequencer {
+    /// Notes in the order they were played: [`score::Score`].
+    #[default]
+    Score,
+    /// A memory of events: [`tape::Tape`].
+    Tape,
+    /// Patterns and songs: [`composer::Composer`].
+    Composer,
 }
 impl Recording {
-    /// `tape`: for an engine with that. An empty text is an empty sequence.
-    pub fn parse(text: &str, tape: bool) -> Result<Self, String> {
-        if tape { tape::Tape::parse(text).map(Self::Tape) } else { score::Score::parse(text).map(|(end, notes)| Self::Score(end, notes)) }
+    /// An empty text is an empty sequence.
+    pub fn parse(text: &str, kind: Sequencer) -> Result<Self, String> {
+        match kind {
+            Sequencer::Score => score::Score::parse(text).map(|(end, notes)| Self::Score(end, notes)),
+            Sequencer::Tape => tape::Tape::parse(text).map(Self::Tape),
+            Sequencer::Composer => composer::Plan::parse(text).map(|p| Self::Plan(Box::new(p))),
+        }
     }
 }
 
@@ -159,6 +178,7 @@ impl Default for Shared {
             ribbon_press: AtomicU32::new(0),
             score: Arc::default(),
             tape: None,
+            composer: None,
             bank: None,
             screen: Default::default(),
         }
@@ -168,13 +188,17 @@ impl Default for Shared {
 impl Shared {
     /// What the sequencer has recorded, as text.
     pub fn recorded(&self) -> String {
-        self.tape.as_ref().map_or_else(|| self.score.text(), |t| t.text())
+        match (&self.tape, &self.composer) { (Some(t), _) => t.text(), (_, Some(c)) => c.text(), _ => self.score.text() }
+    }
+    pub fn sequencer(&self) -> Sequencer {
+        if self.tape.is_some() { Sequencer::Tape } else if self.composer.is_some() { Sequencer::Composer } else { Sequencer::Score }
     }
     /// Puts this in place of it.
     pub fn play_back(&self, r: &Recording) {
-        match (r, &self.tape) {
-            (Recording::Tape(events), Some(t)) => t.load(events),
-            (Recording::Score(end, notes), None) => self.score.load(&(*end, notes.clone())),
+        match (r, &self.tape, &self.composer) {
+            (Recording::Tape(events), Some(t), _) => t.load(events),
+            (Recording::Plan(p), _, Some(c)) => c.load(p),
+            (Recording::Score(end, notes), None, None) => self.score.load(&(*end, notes.clone())),
             _ => {}
         }
     }

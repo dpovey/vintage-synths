@@ -1211,6 +1211,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let studio = matches!(ed.panel.style.look, Look::Studio(_));
             let moved = studio && view.studio.moved(sh) || screen && view.monitor.moved(sh);
             now.push(sh.tape.as_ref().map_or(0, |t| t.version()));
+            monitor::compose::digest(sh, &view.monitor.paper, &mut now);
             view.studio.digest(&mut now);
             view.monitor.digest(&mut now);
             cables::digest(&ed.cables, view, &mut now);
@@ -1619,7 +1620,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         Hit::Ribbon => sh.touch_ribbon(None),
         Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
         Hit::Studio(_) => v.studio.roll.let_go(),
-        Hit::Monitor(part) => monitor::release(s, ps, &mut v.monitor, part),
+        Hit::Monitor(part) => monitor::release(sh, s, ps, &mut v.monitor, part),
         Hit::Jack(_) => if let Some(c) = v.loose.take() && c.drop(&ed.cables, l.jack_at(at)) { cables::changed(s, ps) },
     }
     v.drag = None;

@@ -317,7 +317,7 @@ fn keys_choose_sounds_by_their_range() {
     let mut r = Rig::new("SINE", p);
     for i in 1..3 { r.bank.put(i, factory::make("SINE").unwrap()) }
     let screen = synth_plugin::Screen::default();
-    let mut which = |r: &mut Rig, key: u8| {
+    let which = |r: &mut Rig, key: u8| {
         r.e.reset();
         r.on(key);
         r.run(0.01);
@@ -371,4 +371,91 @@ fn cost() {
     run("VOICE AH", 60, 8, 20.0);
     run("SAW", 36, 8, 20.0);
     run("SAW", 96, 8, 20.0);
+}
+
+/// The end of a loop may move to before where a held note is: the note goes on in the loop.
+#[test]
+fn a_loop_can_shrink_under_a_note() {
+    for timed in [0.0, 1.0] {
+        let mut r = Rig::new("SINE", with(full(defaults()), &[(Of::looped, 1.0), (Of::loop_length, 100.0), (Of::timed, timed), (Of::time, 1.0)]));
+        r.on(60);
+        r.run(0.35);
+        r.p.of[0][Of::loop_length as usize] = 20.0;
+        r.run(1.5);
+        assert!(rms(&r.run(0.2)) > 0.1 && r.e.sounding() != 0);
+    }
+}
+
+/// Eight notes give way to eight others at the other side without a step the notes themselves don't have.
+#[test]
+fn a_card_that_is_taken_over_does_not_click() {
+    let mut r = Rig::new("SINE", with(full(defaults()), &[(Of::looped, 1.0), (Of::filter, 3.0), (Of::pan, -100.0)]));
+    let step = |x: &[f32]| x.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
+    for i in 0..8 { r.on(60 + i) }
+    r.run(0.5);
+    let steady = step(&r.run(0.5));
+    r.p.of[0][Of::pan as usize] = 100.0;
+    for i in 0..8 { r.on(70 + i) }
+    let (left, right) = r.both(0.1);
+    println!("steady {steady:.4}, taken over {:.4} {:.4}", step(&left), step(&right));
+    assert!(step(&left) < 1.5 * steady && step(&right) < 2.0 * steady);
+}
+
+fn composed(r: &mut Rig, text: &str) -> Arc<synth_plugin::Composer> {
+    let c = Arc::new(synth_plugin::Composer::default());
+    c.load(&synth_plugin::composer::Plan::parse(text).unwrap());
+    r.e.composer(&c);
+    c
+}
+
+/// Tracks play their own sounds on their own cards, exactly where the pattern has them, and keys play beside them.
+#[test]
+fn page_r_plays_the_cards() {
+    let mut p = full(defaults());
+    p.all[Global::run as usize] = 1.0;
+    for s in &mut p.of { s[Of::damping as usize] = 5.0 }
+    let mut r = Rig::new("SINE", p);
+    r.bank.put(1, factory::make("SINE").unwrap());
+    let c = composed(&mut r, "1 1 12:60:8:6 2 36:72:8:6");
+    r.e.transport(&synth_dsp::arp::Transport { tempo: 120.0, beat: None });
+    let x = r.run(2.0);
+    let beat = 24000;
+    assert!(rms(&x[..beat]) == 0.0 && rms(&x[beat + 1000..beat + 9000]) > 0.1 && rms(&x[beat + 16000..3 * beat]) < 1e-3 && rms(&x[3 * beat + 1000..3 * beat + 9000]) > 0.1);
+    let start = x.iter().position(|x| x.abs() > 1e-4).unwrap();
+    println!("the note of sample {beat} is heard from sample {start}, latency {}", r.e.latency());
+    assert!((start as f32 - beat as f32 - r.e.latency()).abs() < 12.0);
+    assert!(!r.e.silent());
+    // a key of the same pitch doesn't take the track's note away, nor its release end it
+    r.run(0.55);
+    r.on(60);
+    r.off(60);
+    assert_eq!(r.e.sounding(), 1 << 60);
+    // recording goes to the chosen sound's track
+    c.record.store(true, std::sync::atomic::Ordering::Relaxed);
+    r.p.all[Global::sound as usize] = 6.0;
+    r.on(40);
+    r.run(0.1);
+    r.off(40);
+    assert!((0..48).any(|s| c.note(1, 6, s).is_some_and(|n| n.key == 40)));
+    r.p.all[Global::run as usize] = 0.0;
+    r.run(0.2);
+    assert!(r.e.silent() && r.e.sounding() == 0);
+}
+
+/// Eight tracks with a note in every slot, at any tempo and in pieces of any length: finite, and quiet afterwards.
+#[test]
+fn a_full_pattern_at_any_tempo() {
+    let mut p = full(defaults());
+    p.all[Global::run as usize] = 1.0;
+    let mut r = Rig::new("SAW", p);
+    for i in 1..8 { r.bank.put(i, factory::make(factory::NAMES[i * 3]).unwrap()) }
+    let all: String = (1..=8).map(|t| format!(" {t}{}", (0..48).map(|s| format!(" {s}:{}:8:{}", 30 + (s * 7 + t * 5) % 70, s % 49)).collect::<String>())).collect();
+    composed(&mut r, &format!("1{all}"));
+    for tempo in [5.0, 120.0, 999.0, 100_000.0] {
+        r.e.transport(&synth_dsp::arp::Transport { tempo, beat: None });
+        assert!(r.run(0.5).iter().all(|x| x.is_finite() && x.abs() < 8.0));
+    }
+    r.p.all[Global::run as usize] = 0.0;
+    r.run(0.6);
+    assert!(r.e.silent());
 }

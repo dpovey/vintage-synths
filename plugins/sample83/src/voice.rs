@@ -1,10 +1,11 @@
 //! Eight voice cards, each playing one sound out of a memory of its own at the pace of its note: a converter's staircase, an envelope of 8 bits that the
-//! converter multiplies by, four poles that follow the note's octave, and a level.
+//! converter multiplies by, four poles that follow the note's octave, and a level. Page R plays its tracks on the same cards.
 
+use crate::page_r::{Event, Player, Plays};
 use crate::settings::{GLOBALS, Global, OF, Of, SETS};
-use std::sync::Arc;
-use synth_dsp::{note_hz, oversample::Decimate2, stairs::Stairs};
-use synth_plugin::{BLOCK, Engine, Expression, Screen};
+use std::sync::{Arc, atomic::Ordering::Relaxed};
+use synth_dsp::{arp::Transport, note_hz, oversample::Decimate2, stairs::Stairs};
+use synth_plugin::{BLOCK, Composer, Engine, Expression, Screen};
 use synth_samples::{Bank, LENGTH, SEGMENT, SEGMENTS, TIMES, bank::Heard, level};
 
 pub const CARDS: usize = 8;
@@ -32,6 +33,10 @@ impl Patch {
     fn get(&self, sound: usize, i: Of) -> f32 { self.of[sound][i as usize] }
     fn on(&self, sound: usize, i: Of) -> bool { self.get(sound, i) > 0.5 }
     fn all(&self, i: Global) -> f32 { self.all[i as usize] }
+    fn plays(&self) -> Plays {
+        let on = |i| self.all(i) > 0.5;
+        Plays { run: on(Global::run), with_host: on(Global::with_host), song: on(Global::plays), pattern: self.all(Global::pattern) as u8 }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -55,6 +60,8 @@ pub struct Start {
     pub gate: bool,
     /// It begins at the loop, for SLUR.
     pub inside: bool,
+    /// Page R plays it: no key lets it go.
+    pub track: bool,
 }
 
 /// One pole, solved for the sample it is at.
@@ -100,7 +107,7 @@ struct Card {
 impl Card {
     fn new() -> Self {
         Self {
-            stage: Stage::Off, now: Start { sound: 0, note: 60, velocity: 0.0, gate: false, inside: false }, next: None, fresh: false, since: 0, segment: 0, at: 0, clock: 0.0, place: 0.0, env: 0.0,
+            stage: Stage::Off, now: Start { sound: 0, note: 60, velocity: 0.0, gate: false, inside: false, track: false }, next: None, fresh: false, since: 0, segment: 0, at: 0, clock: 0.0, place: 0.0, env: 0.0,
             pitch: 60.0, slide: 0.0, swing: 0.0, stairs: Stairs::default(), poles: [Pole::default(); 4], k: 0.0, gain: [0.0; 2],
         }
     }
@@ -153,6 +160,10 @@ pub struct Voices {
     /// Left and right, at twice the host's rate.
     bus: [[f32; 2 * BLOCK]; 2],
     down: [Decimate2; 2],
+    player: Player,
+    composer: Option<Arc<Composer>>,
+    /// The key played last, and how hard, for the panel.
+    key: (u8, f32),
     /// Runs since the last card was heard: the low-pass before the output has a little left.
     quiet: u32,
 }
@@ -228,7 +239,7 @@ impl Voices {
         (0..CARDS).min_by_key(|&i| {
             let c = &self.cards[i];
             let (same, busy) = (c.coming(), c.on() || c.next.is_some());
-            (!(busy && same.sound == sound && same.note == note), busy, c.held() || self.kept >> i & 1 == 1, c.since)
+            (!(busy && !same.track && same.sound == sound && same.note == note), busy, c.held() || self.kept >> i & 1 == 1, c.since)
         }).unwrap_or(0)
     }
 
@@ -256,6 +267,46 @@ impl Voices {
     /// What the end of a key does.
     fn after(p: &Patch, sound: usize) -> Stage {
         if p.on(sound, Of::sustain) { Stage::Tail } else { Stage::Damping }
+    }
+
+    /// What Page R does; a track has the card of its number.
+    fn play_track(&mut self, e: Event, p: &Patch) {
+        match e {
+            Event::On { track, key, velocity } => {
+                let c = &self.cards[track];
+                let inside = p.on(track, Of::slur) && c.held() && c.coming().track;
+                self.begin(track, Start { sound: track, note: key, velocity, gate: true, inside, track: true }, p);
+            }
+            Event::Off { track } => if self.cards[track].coming().track && self.cards[track].held() { self.let_go(track, p) },
+        }
+    }
+
+    /// All cards for a run without anything of Page R's in it.
+    fn cards(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
+        let len = left.len();
+        if len == 0 { return }
+        self.bus.iter_mut().for_each(|b| b[..2 * len].fill(0.0));
+        self.quiet = (self.quiet + 1).min(100);
+        for n in 0..CARDS {
+            if self.cards[n].rings() || self.cards[n].next.is_some() {
+                self.play(n, p, len);
+                self.quiet = 0;
+            }
+        }
+        // a run may be a single sample
+        if self.quiet > Decimate2::TAPS as u32 {
+            left.fill(0.0);
+            right.fill(0.0);
+            return;
+        }
+        let goal = p.all(Global::volume).powi(2) * 0.5;
+        if self.volume < 0.0 { self.volume = goal }
+        let by = (goal - self.volume) / len as f32;
+        for (i, (l, r)) in left.iter_mut().zip(right).enumerate() {
+            self.volume += by;
+            *l = self.down[0].process(self.bus[0][2 * i], self.bus[0][2 * i + 1]) * self.volume;
+            *r = self.down[1].process(self.bus[1][2 * i], self.bus[1][2 * i + 1]) * self.volume;
+        }
     }
 
     fn pace(&mut self, n: usize, p: &Patch, samples: usize) -> Pace {
@@ -308,8 +359,9 @@ impl Voices {
             }
             let c = &mut self.cards[n];
             if c.fresh {
-                // a new note is at its own level and filter at once
-                (c.k, c.gain, c.fresh) = (pace.k, pace.gain, false);
+                // a new note is at its own level and filter at once, unless the filter still rings from the last: then it goes there over this run
+                if c.poles.iter().all(|p| p.0.abs() < 1e-3) { (c.k, c.gain) = (pace.k, pace.gain) }
+                c.fresh = false;
                 if !c.now.gate { c.stage = Self::after(p, c.now.sound); c.env = 1.0; pace = self.pace(n, p, len); }
             }
             let c = &mut self.cards[n];
@@ -346,7 +398,7 @@ impl Voices {
                             c.at = 0;
                             c.segment = match (pace.timed, pace.looped) {
                                 (Some(_), _) => c.place as usize,
-                                (None, Some((a, z))) if c.segment + 1 == z => a,
+                                (None, Some((a, z))) if c.segment + 1 >= z => a,
                                 _ => c.segment + 1,
                             };
                             if c.segment >= SEGMENTS {
@@ -375,7 +427,7 @@ impl Engine for Voices {
     fn new(sample_rate: f32) -> Self {
         Self {
             sr: sample_rate, cards: std::array::from_fn(|_| Card::new()), count: 0, bank: None, memory: Box::new(std::array::from_fn(|_| Heard::default())), seen: [(0, 0); SETS], last: [None; SETS],
-            pedal: false, kept: 0, bend: 0.0, wheel: 0.0, pressure: 0.0, volume: -1.0, bus: [[0.0; 2 * BLOCK]; 2], down: Default::default(), quiet: 9,
+            pedal: false, kept: 0, bend: 0.0, wheel: 0.0, pressure: 0.0, volume: -1.0, bus: [[0.0; 2 * BLOCK]; 2], down: Default::default(), player: Player::default(), composer: None, key: (0, 0.0), quiet: 9,
         }
     }
     fn bank(&mut self, b: &Arc<Bank>) {
@@ -386,15 +438,18 @@ impl Engine for Voices {
         self.refresh();
     }
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
+        self.key = (note, velocity);
         for sound in Self::sounds(p, note) {
+            if let Some(c) = &self.composer && c.record.load(Relaxed) { self.player.record(c, &p.plays(), sound, note, velocity) }
             let inside = p.on(sound, Of::slur) && self.cards.iter().any(|c| c.held() && c.coming().sound == sound);
             let n = self.card(sound, note);
-            self.begin(n, Start { sound, note, velocity, gate: true, inside }, p);
+            self.begin(n, Start { sound, note, velocity, gate: true, inside, track: false }, p);
         }
     }
     fn note_off(&mut self, note: u8, p: &Patch) {
+        if let Some(c) = &self.composer { self.player.stop(c, note) }
         for n in 0..CARDS {
-            if self.cards[n].held() && self.cards[n].coming().note == note && self.kept >> n & 1 == 0 {
+            if self.cards[n].held() && self.cards[n].coming().note == note && !self.cards[n].coming().track && self.kept >> n & 1 == 0 {
                 if self.pedal { self.kept |= 1 << n } else { self.let_go(n, p) }
             }
         }
@@ -418,6 +473,7 @@ impl Engine for Voices {
     fn reset(&mut self) {
         self.kept = 0;
         self.last = [None; SETS];
+        self.player.reset();
         for c in &mut self.cards { *c = Card { since: c.since, ..Card::new() } }
         self.down = Default::default();
     }
@@ -427,40 +483,43 @@ impl Engine for Voices {
             s.put(i * 3 + 1, c.segment as f32);
             s.put(i * 3 + 2, if c.on() { c.env } else { 0.0 });
         }
+        let at = self.player.place();
+        let inner = at.and_then(|a| a.inner);
+        let more = [
+            self.key.0 as f32, (self.key.1 * 8.0).ceil(), self.player.running() as u8 as f32, at.map_or(0.0, |a: synth_plugin::composer::Place| a.pattern as f32), at.map_or(0.0, |a| a.tick as f32),
+            at.map_or(-1.0, |a| a.step as f32), inner.map_or(-1.0, |i| i.0 as f32), inner.map_or(0.0, |i| i.1 as f32),
+        ];
+        for (i, v) in more.into_iter().enumerate() { s.put(3 * CARDS + i, v) }
     }
+    fn composer(&mut self, c: &Arc<Composer>) {
+        if self.composer.as_ref().is_none_or(|x| !Arc::ptr_eq(x, c)) { self.composer = Some(c.clone()) }
+    }
+    fn transport(&mut self, t: &Transport) { self.player.follow(t) }
     fn latency(&self) -> f32 {
         Decimate2::DELAY + Stairs::DELAY / 2.0
     }
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
         self.refresh();
-        let len = left.len();
-        self.bus.iter_mut().for_each(|b| b[..2 * len].fill(0.0));
-        self.quiet = (self.quiet + 1).min(100);
-        for n in 0..CARDS {
-            if self.cards[n].rings() || self.cards[n].next.is_some() {
-                self.play(n, p, len);
-                self.quiet = 0;
-            }
+        let Some(c) = self.composer.clone() else { return self.cards(p, left, right) };
+        let plays = p.plays();
+        if self.player.set(&plays, &c) { for track in 0..CARDS { self.play_track(Event::Off { track }, p) } }
+        // up to each event, then on from there
+        let mut from = 0;
+        for i in 0..left.len() {
+            let mut events = [None; 2 * CARDS];
+            let mut n = 0;
+            self.player.next(&c, &plays, self.sr, &mut |e| if n < events.len() { events[n] = Some(e); n += 1 });
+            if n == 0 { continue }
+            self.cards(p, &mut left[from..i], &mut right[from..i]);
+            from = i;
+            for e in events.into_iter().flatten() { self.play_track(e, p) }
         }
-        // a run may be a single sample
-        if self.quiet > Decimate2::TAPS as u32 {
-            left.fill(0.0);
-            right.fill(0.0);
-            return;
-        }
-        let goal = p.all(Global::volume).powi(2) * 0.5;
-        if self.volume < 0.0 { self.volume = goal }
-        let by = (goal - self.volume) / left.len().max(1) as f32;
-        for (i, (l, r)) in left.iter_mut().zip(right).enumerate() {
-            self.volume += by;
-            *l = self.down[0].process(self.bus[0][2 * i], self.bus[0][2 * i + 1]) * self.volume;
-            *r = self.down[1].process(self.bus[1][2 * i], self.bus[1][2 * i + 1]) * self.volume;
-        }
+        self.cards(p, &mut left[from..], &mut right[from..]);
     }
     fn sounding(&self) -> u128 {
         self.cards.iter().filter(|c| c.held()).fold(0, |k, c| k | 1 << (c.coming().note & 127))
     }
     fn silent(&self) -> bool {
-        self.quiet > Decimate2::TAPS as u32 && self.cards.iter().all(|c| !c.rings() && c.next.is_none())
+        !self.player.running() && self.quiet > Decimate2::TAPS as u32 && self.cards.iter().all(|c| !c.rings() && c.next.is_none())
     }
 }

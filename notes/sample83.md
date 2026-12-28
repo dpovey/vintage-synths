@@ -28,6 +28,8 @@ What the original did, by source, and what is only our choice is in [the finding
 | Can harmonics of a recording be edited? | Yes, after ANALYSE; COMPUTE then replaces its wave | A calculated wave has one cycle in a segment and loses the recording's phases and noise |
 | Can it read the original's disks? | No | We found no public description of the disks' or voice files' bytes |
 | Which sounds come with it? | 36 that we calculate, none recorded | The rights to the original's library are unclear |
+| What does Page R play? | Eight lines of one note each: line 1 plays sound 1 on card 1, and so on | Keys take the other cards first. A pattern is one bar, as in the original |
+| What does it follow? | The host's tempo and place in the song, found afresh for every tick; alone it runs from its start at the host's tempo | It can start anywhere, jump and cycle. SPEED and the original's tape sync aren't needed |
 | Left out | Mode 1's profile of durations, voices with settings of their own, the disk pages, the composition language | One TIME for a sound does what the first is mostly used for. The rest needs more than one instrument in the host |
 
 ## The screen
@@ -43,13 +45,29 @@ Pages have the original's numbers. The mouse is the light pen.
 | 7 CONTROL | loop, filter, envelope, vibrato and touch of one sound |
 | 8 SAMPLE | a file: the part to take, its note and its rate |
 | D DISPLAY | the whole sound as a relief, with the voices moving through it |
+| R COMPOSER | patterns on eight staves, and the song editor: which patterns and sections play when |
 
 `crates/synth-panel/src/monitor.rs` has what they do and `draw/monitor.rs` how they look. Moving parts are looked at 25 times a second and no more.
+
+## Page R
+
+| Part | How |
+|---|---|
+| Pattern | up to 255, each a bar of 48 slots or fewer, with a time of its own up to 8/4 |
+| Slot | 1/12 of a beat; 1/24 in a bar up to a half note, 1/6 in one longer than a whole note, as in the original |
+| Note | key, velocity 1 to 8, length 0 to 48 slots. The next note on the line ends it; a long one goes on into the next pattern |
+| Song | up to 255 steps, each a pattern or a section, 1 to 127 times or for ever |
+| Section | A to Z, eight steps each, which may play other sections but not itself |
+| Recording | keys go into the pattern that plays, on the nearest line of the grid, over what is there |
+
+A tick is 1/24 of a beat. For each one the engine finds the pattern and its place in the song from the position alone (`Composer::at`), so nothing is counted that could drift.
+`crates/synth-surface/src/composer.rs` has the memory and its text in a project, `plugins/sample83/src/page_r.rs` the player.
+Not taken over: comments, commands typed for a range of patterns, and files of songs, which the project replaces.
 
 ## Files
 
 `crates/synth-samples` reads, converts, calculates and saves. It knows nothing of the plug-in, and reading stops at the first length or number that isn't true.
 
 - **Reading:** WAV and AIFF, also AIFC without compression: 8 to 32 bits, whole numbers or floating point. A file over 64 MB is refused; of a long one the first 30 seconds count. Loop and note are taken from the file if it has them.
-- **Converting:** the ends 48 dB under the peak come off. The rate is as near 14,080 Hz as lets whole cycles fit a segment, and higher or lower for a short or long sound, between 2,100 and 30,200 Hz.
+- **Converting:** the ends 48 dB under the peak come off. The rate is as near 14,080 Hz as lets whole cycles fit a segment, and higher or lower for a short or long sound, between 2,100 and 30,200 Hz; the lowest and highest notes, where no whole number of cycles gives such a rate, go beyond.
 - **Text in a project:** `S1:` and base64 of the deflated sounds. Waves are saved as differences between neighbours, which halves most of them.

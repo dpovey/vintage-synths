@@ -31,7 +31,7 @@ impl Rig {
         let weak = Arc::downgrade(&params);
         let target = Target {
             name: "Test", ids: Arc::new(ids), ptrs, _params: params, preset: Arc::default(), library: Arc::new(Library::new(Vec::new(), None, Arc::default())), shared: Arc::default(), notes: notes.clone(),
-            cables: Arc::new(board),
+            cables: Arc::new(board), sounds: &[],
         };
         Self { server: Some(Server::start_in(&dir, target).unwrap()), dir, notes, params: weak }
     }

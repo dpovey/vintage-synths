@@ -1,8 +1,9 @@
 //! The monitor look's painting: a pale case with a green screen in it, and a keyboard before it. Everything on the screen is green on black, in one size
 //! of a typewriter's letters and two of brightness.
 use super::*;
-use crate::monitor::{self as desk, CONTROL, DRAW, Desk, FOOT, HARMONY, Monitor, NAME, PAGES, Part, RELIEF, SAMPLE, SCREEN, SOUNDS, VOICES, WAVES, graph, strip};
-use synth_samples::{HARMONICS, LENGTH, SEGMENT, SEGMENTS, SLOTS, TIMES, convert, factory, make};
+mod compose;
+use crate::monitor::{self as desk, COMPOSE, CONTROL, DRAW, Desk, FOOT, HARMONY, Monitor, NAME, PAGES, Part, RELIEF, SAMPLE, SCREEN, SOUNDS, VOICES, WAVES, graph, strip};
+use synth_samples::{HARMONICS, LENGTH, SEGMENT, SEGMENTS, SLOTS, TIMES, factory, make};
 
 /// The case at its top and its foot.
 pub const CASE: (Color32, Color32) = (Color32::from_rgb(0xe2, 0xdd, 0xd0), Color32::from_rgb(0xcf, 0xc9, 0xba));
@@ -33,7 +34,7 @@ pub(crate) fn frame(w: f32) -> Frame {
 /// The room a control takes for the mouse, about its middle. A `Value` is a line of the screen, a `Stepper` a cell of a table.
 pub fn reach(k: Kind) -> Vec2 {
     match k {
-        Kind::Choice(names) => vec2(28.0 * names.len() as f32, 22.0),
+        Kind::Choice(names) => vec2((names.iter().map(|n| n.0.len()).max().unwrap_or(1) as f32 * 7.4 + 12.0).max(28.0) * names.len() as f32, 22.0),
         Kind::Stepper => vec2(62.0, 24.0),
         Kind::Across => vec2(TRAVEL + 24.0, 34.0),
         _ => vec2(212.0, 24.0),
@@ -173,10 +174,11 @@ fn screen(p: &Pen, m: &Monitor, l: &Layout, ps: &[P1], sh: &Shared, v: &View, d:
     left(p, 580.0, 69.0, &made, HALF);
     if d.busy() { mono(p, pos2(1204.0, 69.0), Align2::RIGHT_CENTER, "WORKING...", 13.0, GREEN) }
 
-    for (i, (name, ..)) in desk::tools(d.page).iter().enumerate() {
+    for (i, (name, ..)) in desk::tools(d.kit()).iter().enumerate() {
         let part = Part::Tool(i as u8);
+        let lit = match d.page { DRAW => i == 0 && d.whole, COMPOSE => i == 1 && sh.composer.as_ref().is_some_and(|c| c.record.load(std::sync::atomic::Ordering::Relaxed)) || i == 2 && !d.paper.song && d.paper.erase, _ => false };
         let name = if name.is_empty() { if d.whole { "ON: WHOLE" } else { "ON: SEGMENT" } } else { name };
-        boxed(p, desk::tool(i), name, d.page == DRAW && i == 0 && d.whole, on(part));
+        boxed(p, desk::tool(i), name, lit, on(part));
     }
     let cells: Vec<f32> = (0..3 * VOICES).map(|i| sh.screen.get(i)).collect();
     let voices: Vec<(usize, f32, f32)> = cells.chunks(3).filter(|c| c[0] > 0.0).map(|c| (c[0] as usize - 1, c[1], c[2])).collect();
@@ -188,6 +190,7 @@ fn screen(p: &Pen, m: &Monitor, l: &Layout, ps: &[P1], sh: &Shared, v: &View, d:
         CONTROL => control(p, m, ps, d, chosen, &voices, &on),
         SAMPLE => sample(p, d, &on),
         RELIEF => relief(p, d, chosen, &voices),
+        COMPOSE => compose::page(p, d, sh, chosen, &on),
         _ => {}
     }
     for (x, y, t) in &l.prints { left(p, *x, *y, t, HALF) }
@@ -423,7 +426,7 @@ fn sample(p: &Pen, d: &Desk, on: &dyn Fn(Part) -> bool) {
         for (k, (t, part)) in [("-", Part::Less(row)), ("+", Part::More(row)), ("AUTO", Part::Auto(row))].into_iter().enumerate() { boxed(p, desk::step(row, k as u8), t, k == 2 && auto, on(part)) }
         left(p, 450.0, y, by, HALF);
     }
-    left(p, 112.0, 496.0, &format!("A SOUND HOLDS {:.2} S AT THIS RATE; RATES GO FROM {:.0} TO {:.0} HZ", LENGTH as f64 / rate, convert::RATES.0, convert::RATES.1), HALF);
+    left(p, 112.0, 496.0, &format!("A SOUND HOLDS {:.2} S AT THIS RATE", LENGTH as f64 / rate), HALF);
 }
 
 /// The sound as a relief: a line for every other segment, the first at the back, each hiding what is behind it.

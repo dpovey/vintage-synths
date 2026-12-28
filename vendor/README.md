@@ -87,7 +87,7 @@ in `../Cargo.toml`. Four patches, in `egui-baseview.patch`:
 - On Windows a drag that leaves the panel still ends when the button is let go. egui-baseview forgot where the mouse was and dropped
   the release, so the control stayed held (F-135). `scripts/winapp.c` checks it.
 - Files can be dragged onto an editor that asks for them, by setting egui's temporary value "takes files" to true. egui-baseview had
-  the window refuse every file. All other editors still refuse them. `scripts/auhost.m` checks both (`onto`).
+  the window refuse every file. All other editors still refuse them. `scripts/check.sh` drops a file on Mono-82 to see it refused.
 
 To update: copy the new rev here the same way and re-apply the patch.
 

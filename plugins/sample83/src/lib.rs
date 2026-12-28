@@ -1,6 +1,7 @@
 //! Sample-83, an eight-voice sampler plug-in based on the Fairlight CMI Series IIx: the glue between host, panel and engine. notes/sample83.md has the design.
 
 mod face;
+mod page_r;
 mod settings;
 mod voice;
 
@@ -8,7 +9,7 @@ mod voice;
 use nih_plug::prelude::*;
 use settings::{GLOBALS, Global, IDS, OF, Of, SETS, Settings, all, of};
 use synth_panel::Panel;
-use synth_plugin::Instrument;
+use synth_plugin::{Instrument, Sequencer};
 use voice::{Patch, Voices};
 
 struct Sample83;
@@ -25,6 +26,7 @@ impl Instrument for Sample83 {
     const KNOBS: &'static [usize] = &[
         all(Global::filter), of(0, Of::filter), of(0, Of::attack), of(0, Of::damping), of(0, Of::loop_start), of(0, Of::loop_length), of(0, Of::start), all(Global::speed),
     ];
+    const SEQUENCER: Sequencer = Sequencer::Composer;
     const SOUNDS: &'static [&'static str] = &["VOICE AH", "BOWED", "ORCH STAB", "PAN PIPE", "SLAP BASS", "KICK", "GATED SNARE", "HAT"];
     /// The pitch of the whole belongs to the place it is used in.
     const KEPT: &'static [usize] = &[all(Global::tune)];

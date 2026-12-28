@@ -985,6 +985,11 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 - **F-369** (2026-12-29, unverified) Our choices, not the original's: a step of LEVEL is 0.25 dB; touch takes up to 40 dB off; damping falls 48 dB in its time; the depth, up to a semitone, and rate of the vibrato, 0.5 to 12 Hz; the times of the glide; 3 ms for a voice that is taken; four octaves under the lowest pitch, for sounds with
   many cycles in a segment; pan, key ranges, touch to filter and attack; the filter by key; that the loudness of page 4 also shapes recordings. The operation manual gives most of these settings a range but no unit. Nothing was compared with a recording or a real unit. Affects: any claim that it sounds like a CMI.
 
+- **F-370** (2026-12-29, unverified, sourced) Page R: up to 255 patterns of one bar for eight parts; 48 slots in a bar of 3/4 or 4/4, twice as fine up to a half note and half as fine over a whole one; velocity 1 to 8; lengths 0 to 48; a song of 255 steps and 26 sections of 8, each step 1 to 127
+  times or for ever. Evidence: Page R manual, July 1983 (PDF pages 26, 28 to 31, 40 and 49).
+- **F-371** (2026-12-29, measured) Page R's notes are within 1.5 samples of their place at 48 kHz, from 60 to 300 beats a minute, in blocks of 64 to 1,024 samples, with the host's position rounded to a millionth of a beat. Jumps, cycles and starts in the middle of a bar keep the song in place.
+  Evidence: `plugins/sample83/src/page_r/tests.rs`. Not tried in Logic.
+
 ## Live control
 
 - **F-12** (2026-12-28, measured) A synth can be set, played and read from another process over a Unix socket with the

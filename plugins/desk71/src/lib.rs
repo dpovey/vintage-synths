@@ -14,7 +14,7 @@ use nih_plug::prelude::*;
 use places::JACKS;
 use settings::{IDS, Settings, at};
 use synth_panel::Panel;
-use synth_plugin::{Instrument, Jack};
+use synth_plugin::{Instrument, Jack, Sequencer};
 use voice::{Desk, Patch};
 
 struct Desk71;
@@ -36,7 +36,7 @@ impl Instrument for Desk71 {
     const PRESSED: &'static [usize] = &[settings::RECORD];
     const JACKS: &'static [Jack] = JACKS;
     const MATRIX: bool = true;
-    const TAPE: bool = true;
+    const SEQUENCER: Sequencer = Sequencer::Tape;
     const PLUGGED: &'static str = voice::PLUGGED;
     type Params = Settings;
     type Engine = Desk;

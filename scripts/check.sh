@@ -59,6 +59,7 @@ steps() { local want="$1" n=$2; shift 2; local a=() i; for ((i = 0; i < n; i++))
 # groups of checks, side by side, each in its own windows
 mono() {
 use Mono-82 Mo82
+[[ $(host open onto docs/using.md | tail -1) == *refused* ]] && echo 'ok   a file that is dropped on it is refused' || { echo 'FAIL a synth without samples took a file'; exit 1; }
 host midi 90 45 64 run 1 midi 80 45 0 run 1.5 run .5 state
 # a slider dragged, a rotary switch by its label and by its knob, a slider switch by its label, the slide switch, presets
 expect 'Cutoff = 0.85*'    open drag 701 142 -16 get Cutoff

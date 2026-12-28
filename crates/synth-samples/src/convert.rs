@@ -96,7 +96,7 @@ pub fn convert(a: &Audio, name: &str, wish: &Wish) -> Result<Converted, String> 
     // the highest rate at which it all fits, but no lower than usual for a long one, whose end is then left out
     let seconds = part.len() as f64 / a.rate;
     let want = wish.rate.unwrap_or((LENGTH as f64 / seconds).max(USUAL)).clamp(RATES.0, RATES.1);
-    // whole cycles in a segment. A note too low for one is kept an octave or more down: its key then plays it right all the same
+    // whole cycles in a segment. The lowest and highest few notes go beyond the range: their rate is what one cycle, or the most, needs
     let rate_of = |c: u32| SEGMENT as f64 * hz / c as f64;
     let cycles = (1..=CYCLES as u32).filter(|c| rate_of(*c) <= want * 1.0001).min().unwrap_or(CYCLES as u32);
     let rate = rate_of(cycles);
@@ -113,15 +113,18 @@ pub fn convert(a: &Audio, name: &str, wish: &Wish) -> Result<Converted, String> 
         [*o] = sinc.read((p - whole as f64) as f32, cut as f32, |k| [usize::try_from(whole + k).ok().and_then(|j| part.get(j)).map_or(0.0, |x| x - mean)]);
     }
     let peak = out.iter().fold(1e-9, |m: f32, x| m.max(x.abs()));
-    // 3 ms at a cut end, so that it doesn't click
     let end = ((taken as f64 / speed) as usize).min(LENGTH);
+    // a loop that isn't all there is none
+    let segment = |s: usize| (s as f64 - from as f64) / speed / SEGMENT as f64;
+    let looped = a.looped.filter(|l| l.0 >= from && l.1 <= from + taken).map(|(b, e)| (segment(b).round() as usize, (segment(e).round() as usize).min(SEGMENTS))).filter(|(b, e)| e > b);
+    // 3 ms at a cut end, so that it doesn't click; a loop up to there goes on instead
     let fade = ((0.003 * rate) as usize).clamp(4, 256).min(end);
-    for (i, x) in out[end - fade..end].iter_mut().enumerate() { *x *= 1.0 - (i + 1) as f32 / fade as f32 }
+    if looped.is_none_or(|l| l.1 * SEGMENT + fade <= end) {
+        for (i, x) in out[end - fade..end].iter_mut().enumerate() { *x *= 1.0 - (i + 1) as f32 / fade as f32 }
+    }
     let mut sound = Sound { name: tidy_name(name), cycles: cycles as u8, ..Sound::default() };
     for (to, x) in sound.wave.iter_mut().zip(&out) { *to = code(x / peak) }
-    let segment = |s: usize| (s as f64 - from as f64) / speed / SEGMENT as f64;
-    let looped = a.looped.map(|(b, e)| (segment(b).round(), segment(e).round())).filter(|(b, e)| *b >= 0.0 && e > b && *e <= SEGMENTS as f64).map(|(b, e)| (b as usize, (e - b) as usize));
-    Ok(Converted { sound, rate, root: 69.0 + 12.0 * (hz / 440.0).log2() as f32, sure, taken: (from as f64 / a.rate, (from + taken) as f64 / a.rate), looped })
+    Ok(Converted { sound, rate, root: 69.0 + 12.0 * (hz / 440.0).log2() as f32, sure, taken: (from as f64 / a.rate, (from + taken) as f64 / a.rate), looped: looped.map(|(b, e)| (b, e - b)) })
 }
 
 #[cfg(test)]
@@ -161,6 +164,20 @@ mod tests {
             println!("{hz}: {} cycles at {:.0} Hz, segments differ by {worst}", c.sound.cycles, c.rate);
             assert!(worst <= 4, "{hz}: {worst}");
         }
+    }
+
+    /// A loop up to the end of the file keeps its level there, and one that the end cuts through is none.
+    #[test]
+    fn a_loop_at_the_end_has_no_fade_in_it() {
+        let mut a = tone(220.0, 44100.0, 1.0);
+        a.looped = Some((22050, 44100));
+        let c = convert(&a, "loop", &Wish { root: Some(57.0), start: 0.0, end: 1.0, rate: None }).unwrap();
+        let (b, n) = c.looped.unwrap();
+        let loud = |s: usize| (96..128).map(|i| (c.sound.wave[s * 128 + i] as i32 - 128).abs()).max().unwrap();
+        assert!(loud(b + n - 1) * 10 > loud(b + n - 2) * 9, "{} after {}", loud(b + n - 1), loud(b + n - 2));
+        a.looped = Some((13230, 35280));
+        assert_eq!(convert(&a, "cut", &Wish { root: Some(57.0), start: 0.0, end: 0.7, rate: None }).unwrap().looped, None);
+        assert!(convert(&a, "whole", &Wish { root: Some(57.0), start: 0.0, end: 0.9, rate: None }).unwrap().looped.is_some());
     }
 
     #[test]

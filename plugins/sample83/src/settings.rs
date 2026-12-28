@@ -90,6 +90,7 @@ const TIMED: &[&str] = &["Once", "Timed"];
 const KEYS: &[&str] = &["One Sound", "By Key"];
 const FOLLOW: &[&str] = &["Octave", "Key"];
 const SLIDES: &[&str] = &["Portamento", "Glissando"];
+const PLAYS: &[&str] = &["Pattern", "Song"];
 const SOUNDS: &[&str] = &["1", "2", "3", "4", "5", "6", "7", "8"];
 const LAST: i32 = SEGMENTS as i32;
 
@@ -128,6 +129,10 @@ table! { 1 2 3 4 5 6 7 8;
     tune || whole("Master Tune".into(), 0, -100, 100),
     filter || Any::Real(FloatParam::new("All Filters", 0.0, FloatRange::Linear { min: -8.0, max: 8.0 }).with_value_to_string(formatters::v2s_f32_rounded(1))),
     volume || Any::Real(amount("Volume", 0.7)),
+    run || named("Play".into(), 0, SWITCH),
+    plays || named("Plays".into(), 0, PLAYS),
+    with_host || named("Play With Song".into(), 1, SWITCH),
+    pattern || whole("Pattern".into(), 1, 1, 255),
 }
 
 pub const fn of(n: usize, i: Of) -> usize { n * OF + i as usize }
