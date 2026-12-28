@@ -1,28 +1,33 @@
-# Can we rebuild the 1980 Doctor Who theme?
+# Building the gear behind the 1980 Doctor Who theme
 
-Checked 28 Dec 2026. This is research and a recommendation; nothing has been built or compared with the record by ear.
+Checked 28 Dec 2026. This is research and a plan; nothing has been built or compared with the record by ear.
 
 ## Recommendation
 
-**Yes, and without cloning most of the gear.** Peter Howell's 1980 version is a few plain synth parts plus careful tape
-work. Three new things are worth building:
+**Build all seven pieces, and use the theme to show them off.** There is enough public
+information to build each one in the style of the original, though not to claim an exact copy. Each piece is useful without the theme, and each gets a part in it:
 
-1. **An ARP Odyssey style synth.** It plays the opening melody, and Howell demonstrated the closing explosion on one.
-2. **A bass voice cut down from the CS-80.** Howell says the CS-80 played the bass and nothing else, so the other seven
-   voices, the ribbon and the pressure-sensitive keyboard can go.
-3. **A short modulated delay, as an effect.** The broken "phaser" was probably a voltage-controlled delay. The Juno-60's
-   chorus needs the same block.
+| Build | Its moment in the theme | Size |
+|---|---|---|
+| ARP Odyssey style synth | the opening melody, and the closing explosion | M |
+| Jupiter-4 style synth | the arpeggios in the middle eight, and half of the chords | M |
+| Phase unit effect | the "fireworks" on the closing explosion | S, plus effect support |
+| Tape machine effect | the backwards "gulp" in the bass, the opening whoosh, the swirl | M |
+| CS-80 style synth, complete | the bass line, and the other half of the chords | XL |
+| EMS style vocoder | the phrase that answers the melody | L |
+| Synthi 100 style synth, complete | the whoosh and the swirl: our choice, because no source says what it played | XL |
 
-**Leave out:** the Synthi 100 (Howell used it, but no source says for what) and a full CS-80.
-**Fake first:** the vocoder with Logic's own, the Jupiter-4 with the Juno-60 style synth, and the backwards reverb by
-reversing audio in Logic.
+**Do the two XL instruments in stages.** The CS-80's first stage plays the bass, so a version of the theme made entirely on
+our own gear exists before either giant is finished. The Synthi 100 comes last: it is the least documented in sound and
+has the hardest panel.
 
-**Before building any of it, make a mock-up** in Logic with Poly-78, Mono-82 and Logic's effects. It shows which sounds
-fail to convince, and so which of the three to build.
+**Two things could limit "everything":** nobody here has the real instruments to compare with, and the CS-80's
+pressure-sensitive keys need a controller that senses pressure on each key. Both are under [Decisions](#decisions-for-dean).
 
 The 1963 and 1967 versions are a different job: tape editing of single notes, not synths ([below](#the-1963-and-1967-versions)).
 
-The [interactive diagram](doctor-who-theme-flow.html) shows each part from source to mix (download it and open it in a browser).
+The [interactive diagram](doctor-who-theme-flow.html) shows each part from source to mix, with what was used then and what we
+would build (download it and open it in a browser).
 
 ## Who played what in 1980
 
@@ -62,14 +67,14 @@ oscillators, a four-pole low-pass, ADSR, LFO (with random steps), noise, note ha
 | Gear | Public information | Existing versions | New reusable parts | Size | Main risk |
 |---|---|---|---|---|---|
 | ARP Odyssey Mk III | [Service manual](https://archive.org/details/arp_ARP_Odyssey_Service_Manual), covering 2820-2823, with the 4075 filter's parts list | [GForce Oddity3](https://www.gforcesoftware.com/product/oddity3/); [Andoracle](https://github.com/mikeyoung/andoracle) (MIT, browser) | 4075-type low-pass, plain high-pass, two-note keyboard, sample-and-hold mixer, ring modulator, attack-release envelope | M | The filter's character: nothing here to compare with |
-| CS-80, bass voice only | [Service manual](https://therogoffs.com/cs80/manuals/CS80_Service_Manual/) with schematics and block diagram | [Arturia CS-80 V](https://www.arturia.com/products/software-instruments/cs-80v/overview), [Cherry Audio GX-80](https://cherryaudio.com/products/gx-80); [cs80maths](https://github.com/sdf-gr/cs80maths) (MIT, "not yet a calibrated replica") | Resonant high-pass and low-pass pair, filter envelope with start and attack levels, sine added after the filter | M | We don't know the patch Howell used |
-| CS-80, whole | As above | As above | Also two layers of eight voices, per-key pressure, ribbon, ring modulator, chorus and tremolo | XL | Performance controls are most of the instrument |
-| Jupiter-4 | Service notes exist ([ManualsLib](https://www.manualslib.com/manual/1011906/Roland-Jp-4.html), which blocked my check) | [Cherry Audio Mercury-4](https://cherryaudio.com/products/mercury-4); no open-source one found | Arpeggiator that follows the song's tempo, chorus | S after the Juno-60, M alone | [Two filter designs](https://en.wikipedia.org/wiki/Roland_Jupiter-4) were made; which one the BBC had is unknown |
-| EMS vocoder | [Vocoder 2000 service manual](https://archive.org/details/ems_VOCODER-2000_SERVICE_MANUAL): 16 bands. The 5000 has 22 bands; I could not open the one page found that lists its schematics | [XILS 5000](https://www.xils-lab.com/store/xils-5000/), [Logic's EVOC 20](https://help.apple.com/logicpro-effects/mac/10.2/en.lproj/lgcef21816be.html); [Mutable Instruments Warps](https://github.com/pichenettes/eurorack/tree/master/warps) (MIT code) | Band-pass bank, envelope followers, voiced/unvoiced detector | M | Needs audio input, which our plug-ins don't have |
+| CS-80, stage 1: one voice with both layers | [Service manual](https://therogoffs.com/cs80/manuals/CS80_Service_Manual/) with schematics and block diagram | [Arturia CS-80 V](https://www.arturia.com/products/software-instruments/cs-80v/overview), [Cherry Audio GX-80](https://cherryaudio.com/products/gx-80); [cs80maths](https://github.com/sdf-gr/cs80maths) (MIT, "not yet a calibrated replica") | Resonant high-pass and low-pass pair, filter envelope with start and attack levels, sine added after the filter | M | We don't know the patch Howell used |
+| CS-80, complete | As above | As above | Eight voices of two layers, pressure for each key, ribbon, ring modulator with its own envelope, chorus and tremolo | XL | Touch is most of the instrument, and `synth-plugin` ignores key pressure today |
+| Jupiter-4 | [Service notes](https://archive.org/details/roland_JP-4_SERVICE_NOTES) with circuits, including the filter, arpeggiator and chorus | [Cherry Audio Mercury-4](https://cherryaudio.com/products/mercury-4); no open-source one found | Arpeggiator (up, down, both, random) that follows the song's tempo | M | [Two filter designs](https://en.wikipedia.org/wiki/Roland_Jupiter-4) were made; which one the BBC had is unknown |
+| EMS vocoder | [Vocoder 2000 service manual](https://archive.org/details/ems_VOCODER-2000_SERVICE_MANUAL): 16 bands. The 5000 has 22 bands; I could not open the one page found that lists its schematics | [XILS 5000](https://www.xils-lab.com/store/xils-5000/), [Logic's EVOC 20](https://help.apple.com/logicpro-effects/mac/10.2/en.lproj/lgcef21816be.html); [Mutable Instruments Warps](https://github.com/pichenettes/eurorack/tree/master/warps) (MIT code) | Band-pass bank, envelope followers, voiced/unvoiced detector, frequency shifter, 22 x 22 patch board | L | Needs two audio inputs, which our plug-ins don't have |
 | "Phaser": probably a Countryman 968 | [Maker's brochure](https://www.nicolascollins.com/semi-conducting/pictures/968brochure.pdf): a 0.1 to 30 ms controllable delay that can follow the signal's level; no schematic found | Any flanger, including Logic's | Modulated delay line, envelope follower | S, plus audio input | Howell said the unit had "gone wrong". The fault is part of the sound and is not documented |
-| Tape: reversing, splicing, run-up | Method described by Howell and Ayres | Logic reverses audio itself; [Airwindows](https://github.com/airwindows/airwindows) (MIT) and [AnalogTapeModel](https://github.com/jatinchowdhury18/AnalogTapeModel) (GPL, reference only) for tape colour | None at first. Later a tape echo, from the modulated delay line | S | Placing the reversed reverb by ear |
-| Synthi 100, whole | [Module list](https://emssynthesisers.co.uk/emsprods.html): 12 oscillators, 8 filters, two 60 x 60 patch boards, sequencer | [Centum](https://aletebon.com/en/centum/); [Synthi100](https://github.com/GeorgeKazakis/Synthi100) (no licence, so not reusable) | Diode filter, trapezoid envelope, spring reverb, patch matrix | XL | No known part to aim at |
-| Synthi 100, cut down | As above | [synthi-js](https://github.com/AlexNisnevich/synthi-js) (no licence), an EMS Synthi A | Three oscillators, one filter, ring modulator, trapezoid envelope and a small matrix | L | Useful for sound effects, not needed for this tune |
+| Tape machine | Method described by Howell and Ayres | Logic reverses audio but has no machine to play; [Airwindows](https://github.com/airwindows/airwindows) (MIT) and [AnalogTapeModel](https://github.com/jatinchowdhury18/AnalogTapeModel) (GPL, reference only) for tape colour | Recorder that plays back in reverse and at any speed, motor run-up, echo with feedback, tape colour | M | Reversing needs the whole phrase first, so it is record then play, not a live effect |
+| Synthi 100, stage 1: the size of a Synthi A | [Filter model compared with a circuit simulation](https://dafx.de/paper-archive/details/y9N6dG2Rw_L1-hVzFviCrw) (abstract only read) | [synthi-js](https://github.com/AlexNisnevich/synthi-js) (no licence, so not reusable) | Diode ladder filter, trapezoid envelope, spring reverb, ring modulator, patch matrix | L | Any output can feed any input, so the engine must cope with loops |
+| Synthi 100, complete | [Operating manual](https://www.petetownshendsynthcollection.co.uk/ems-synthi/) for a restored unit, [module list](https://emssynthesisers.co.uk/emsprods.html); a [schematics scan](https://elektrotanya.com/ems_synthi_100_sch.pdf/download.html) is listed but not checked | [Centum](https://aletebon.com/en/centum/); [Synthi100](https://github.com/GeorgeKazakis/Synthi100) (no licence) | 12 oscillators, 8 filters, 3 envelopes, 3 ring modulators, 2 reverbs, octave filter bank, 256-step sequencer, two 60 x 60 matrices | XL | 7,200 pin positions can't each be a host parameter, and must still be usable on screen |
 
 **Phaser identity.** The model comes from Equipboard's reading of the video; the BBC says only "phase shifter unit". The
 brochure makes the 968 a flanger rather than a phaser: it delays the whole signal instead of shifting its phase in stages.
@@ -78,34 +83,48 @@ brochure makes the 968 a flanger rather than a phaser: it delays the whole signa
 [ladder filter patent](https://patents.google.com/patent/US3475623A/en), for example, is listed as expired. I did not search
 every maker's patents. Brand names are still protected, so our own names stay.
 
-**A gap in our framework.** Every plug-in we build is an instrument with no audio input (`crates/synth-plugin`), packaged as
-one (`scripts/Info.plist.in`). A vocoder or flanger that processes a track needs an effect version of both. The arpeggiator
-needs the host's tempo, which `synth-plugin` does not pass on yet.
+**Gaps in our framework** (`crates/synth-plugin`), each filled by the first build that needs it:
 
-## The smallest convincing set
+- no audio input, and the bundle is packaged as an instrument (`scripts/Info.plist.in`): phase unit, tape machine, vocoder;
+- the host's tempo is not passed on: arpeggiator, sequencer;
+- key pressure is ignored: CS-80. Whether it survives the trip through Logic and the Audio Unit wrapper is untested.
 
-| Part | Use | Compromise |
+## How the theme shows each instrument
+
+Two choices below favour the showcase over certainty. Both are marked, so nobody takes them for history.
+
+| Part | Played on | Until that exists |
 |---|---|---|
-| Bass | CS-style bass voice; Mono-82 or the Minimoog style synth in the mock-up | One voice instead of eight |
-| "Gulp" before the bass | In Logic: record the bass, reverse it, add reverb, record that, reverse again, move it slightly early | None: this is Howell's method |
-| Melody | Odyssey style synth; Mono-82 in the mock-up | None |
-| Answering phrase | A Logic vocoder on a Poly-78 chord | Different bands; the original input is unknown |
-| Middle eight | Juno-60 style synth with an arpeggiator and chorus | Different oscillators and filter from the Jupiter-4 |
-| Chords | Poly-78 or the Juno-60 style synth | The sources disagree about the original anyway |
-| Whoosh and swirl | Our own noise and recorded match flare, with speed ramps, echo and splicing in Logic | None of Derbyshire's recording, for the reasons under [Rights](#rights) |
-| Explosion | Odyssey style noise burst through the modulated delay | The fault has to be invented |
+| Opening whoosh | Synthi 100 noise and falling oscillator, through the tape machine's run-up. **Our choice** | Poly-78 noise, speed ramp in Logic |
+| Bass | CS-80 into the tape machine, reversed through reverb (Logic's: which one Howell used is unknown) | Mono-82, reversed in Logic |
+| Melody | Odyssey | Mono-82 with glide |
+| Answering phrase | Vocoder, with a CS-80 or Jupiter-4 chord as its carrier. The original input is unknown | Logic's vocoder on Poly-78 |
+| Middle eight | Jupiter-4 arpeggiator | Poly-78 with the notes written out |
+| Chords | Jupiter-4 and CS-80 together, following Ayres, although Howell's account differs | Poly-78 |
+| Swirl | Synthi 100 and a recorded match, looped through the tape machine. **Synthi is our choice** | Our own noise in Logic |
+| Closing explosion | Odyssey through the phase unit, as Howell demonstrated in 1982 | Poly-78 and Logic's flanger |
+
+The best showcase is likely to be the parts one at a time, as in Howell's 1982 demonstration, then all together. Each instrument also gets
+patches and a demo phrase of its own, so it isn't tied to one tune.
 
 ## Build order
 
-| Step | Build | Why here |
-|---|---|---|
-| 0 | Mock-up in Logic | Cheapest test of everything below, and it can cancel steps |
-| 1 | From the Juno-60 and Minimoog threads: modulated delay line, tempo-following arpeggiator and transistor ladder, each as its own `synth-dsp` block | They are building close relatives of these now. Asking early avoids separating them later |
-| 2 | Odyssey style synth | Two parts of the theme, well documented, and a good instrument in its own right |
-| 3 | Effect plug-ins, starting with the modulated delay | Small first effect that proves audio input for the vocoder |
-| 4 | CS-style bass voice | Its high-pass and low-pass pair is the most useful new filter for a later mixed synth |
-| 5 | Vocoder, only if Logic's fails the mock-up | Needs step 3 |
-| 6 | Jupiter-4 style synth, only if the Juno-60 fails the mock-up | Mostly parts from step 1 |
+Start one Logic project now with the stand-ins above, then swap in each instrument as it is finished. That gives every build
+a musical test and always leaves something to play.
+
+| Step | Build | New shared parts | Why here |
+|---|---|---|---|
+| 1 | Odyssey style synth | 4075-type filter, high-pass, ring modulator, sample-and-hold, two-note keyboard | Plays the most famous part, well documented, needs no framework change |
+| 2 | Jupiter-4 style synth | tempo and arpeggiator | Reuses the Juno-60 thread's chorus. That thread has no arpeggiator so far |
+| 3 | Phase unit | audio input, modulated delay line, envelope follower | Smallest possible first effect |
+| 4 | Tape machine | recorder with reverse and speed, echo | Uses step 3's audio input and delay |
+| 5 | CS-80, stage 1 | resonant high-pass and low-pass pair, its filter envelope | Plays the bass |
+| 6 | Vocoder | band-pass bank, voiced/unvoiced detector, frequency shifter | **The whole theme now plays on our own gear,** except the reverb. Poly-78 stands in for the Synthi, and for the CS-80's chords |
+| 7 | CS-80, complete | key pressure, ribbon, tremolo | Can start once a controller is chosen |
+| 8 | Synthi 100, stage 1 | diode filter, trapezoid envelope, spring reverb, patch matrix | A playable small EMS synth in its own right |
+| 9 | Synthi 100, complete | sequencer, octave filter bank, the full matrices | The matrix has been proved at a small size first |
+
+Steps 1, 2, 3 and 5 don't depend on each other, so they can run as parallel threads if they agree who owns each shared part.
 
 **For the "Frankenstein" synth,** each new block follows the rule in the [README](../README.md): cutoff in Hz, times in seconds,
 nothing about the synth it came from. Three choices keep the parts mixable:
@@ -147,26 +166,29 @@ General information for Australia and the UK, not legal advice. Several rights e
 | Play it at home | Low risk. The restricted act is performing [in public](https://www.legislation.gov.uk/ukpga/1988/48/section/19). Making and keeping recordings or notation is copying, though, and there is no blanket permission for that |
 | Play it live | In Australia the venue's or promoter's licence normally covers a cover version; [report it to APRA AMCOS](https://www.apraamcos.com.au/resources/creativity/performing-covers). UK venues are licensed in a similar way; I did not check the terms. Check that a licence exists for a private or ticketed event |
 | Release an audio recording | Needs a licence for the tune: in Australia, APRA AMCOS's Audio Manufacture Licence |
-| Post a video | APRA AMCOS says a licence covers covers on YouTube, TikTok, Facebook and Instagram, for [personal and non-commercial use only](https://www.apraamcos.com.au/resources/get-paid/covers). Commercial use needs the publisher's permission |
+| Post a video | APRA AMCOS says a licence covers covers on YouTube, TikTok, Facebook and Instagram, for [personal and non-commercial use only](https://www.apraamcos.com.au/resources/get-paid/covers). Commercial use, which could include promoting the synths, needs the publisher's permission |
 | Use any of the original recording, including one whoosh | Needs the owner's permission. Don't sample it |
 
 **Get a lawyer or a licence first** for a commercial release, a close copy of Howell's arrangement on sale, use in a film or
 show, or Doctor Who names, logos or pictures in the promotion.
 
-**In this repository:** no BBC audio, no MIDI or notation of the tune, no copied service manuals, and demo phrases of our own.
+**The showcase stays outside this repository.** In here: no BBC audio, no MIDI or notation of the tune, no copied service manuals, and demo phrases of our own.
 Patches we write ourselves follow the existing rules in the [patch library](../patches/README.md).
 
 ## Decisions for Dean
 
-1. **How close?** Recognisable from the first bar, or able to stand beside the record? The second makes the vocoder and
-   Jupiter-4 steps more likely.
-2. **Mock-up first?** Recommended. It needs someone to judge each part by ear.
-3. **Do we want effect plug-ins at all?** They are new ground for the framework, and Logic's flanger may do.
-4. **Home, stage or published?** Publishing decides whether to get licences before work starts.
+1. **How far does "everything" go for the Synthi 100?** Recommended: commit to stage 1, then decide on the full console after
+   using it. The full one is a project the size of the CS-80, for an instrument whose part in the theme is unknown.
+2. **What do we compare with?** Without a reference we can only claim "in the style of". Running a commercial version beside
+   ours would help: Oddity3, Mercury-4, CS-80 V, XILS 5000 and Centum are the candidates, and most cost money.
+3. **Which controller for the CS-80?** The Launchkey's [pads sense pressure one by one](https://www.soundonsound.com/news/novation-unveil-launchkey-mk4-range);
+   I found nothing saying its keys do. The choice is a keyboard with polyphonic aftertouch, or pressure on the pads only.
+4. **Where will the showcase be seen?** Posting it for a personal project and using it to promote something are licensed
+   differently. See [Rights](#rights) before recording a public version.
 
 ## Sources that could not be opened
 
 - The 1982 video's captions (empty response from YouTube).
-- ManualsLib (refused automated access), so the Jupiter-4 service notes are unread.
-- Anaphonic's Vocoder 5000 page (no response).
+- The full text of the EMS filter paper (the paper archives refused or didn't answer).
+- Anaphonic's Vocoder 5000 page (no response), so its schematics are unconfirmed.
 - AustLII (blocked), so Australian terms come from the National Library.

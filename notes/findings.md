@@ -69,12 +69,18 @@ Strength: measured | estimate | unverified | negative.
 - **F-16** (2026-12-28, unverified) The faulty "phaser" is probably a Countryman 968 (a gear site's identification). Its
   brochure describes a 0.1 to 30 ms controllable delay with an envelope follower, which is a flanger. Whether it is on the
   record is disputed. Affects: one delay block could serve this and the Juno-60's chorus.
-- **F-17** (2026-12-28, estimate) A convincing version needs three new things: an Odyssey style synth, a one-voice CS-80 style
-  bass and a modulated delay effect. Logic can stand in for the vocoder and the tape work. A mock-up should test this first.
 - **F-18** (2026-12-28, measured) Our plug-ins can't be effects yet: `synth-plugin` declares no audio input, the bundle is typed
   as an instrument, and the host's tempo isn't passed on. Evidence: `crates/synth-plugin/src/lib.rs`, `scripts/Info.plist.in`.
   Affects: a vocoder, a flanger, and an arpeggiator that follows the song.
+- **F-19** (2026-12-28, estimate) Every piece of gear named for the 1980 theme can be built from public information, in seven
+  builds: M for the Odyssey, Jupiter-4 and tape machine, S for the phase unit, L for the vocoder, XL for the CS-80 and
+  Synthi 100. The goal is to show the gear, with the theme as the demo. Evidence: the note's gear table and build order.
+- **F-20** (2026-12-28, measured) `synth-plugin` ignores key pressure, although nih-plug has an event for it, so a CS-80 can't yet
+  respond to touch. Not tested: whether Logic and the Audio Unit wrapper pass it on. Evidence: the event match in
+  `crates/synth-plugin/src/lib.rs`.
 
 ## History
 
-(none yet)
+- **F-17** (2026-12-28, estimate) A convincing version needs three new things: an Odyssey style synth, a one-voice CS-80 style
+  bass and a modulated delay effect. Logic can stand in for the vocoder and the tape work. A mock-up should test this first.
+  Superseded by F-19 (2026-12-28): the goal is to build and show all the gear, not to find the least that plays the theme.
