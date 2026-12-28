@@ -1,6 +1,6 @@
 // The smallest Windows CLAP host, for checks under Wine or on Windows. Loads a synth, plays a note (an effect
 // gets a tone to work on), opens its editor in a window
-// for a moment, twice, saves a picture of it, and prints one line for each. No sound. Exits with 1 if anything failed.
+// for a moment, twice, saves a picture of it, unloads the synth just after closing a third, and prints one line for each. No sound. Exits with 1 if anything failed.
 //   x86_64-w64-mingw32-clang -O1 -I vendor/clap-wrapper/external/clap/include scripts/winhost.c -o winhost.exe -lopengl32 -lgdi32 -luser32
 //   winhost.exe Mono-82.clap editor.bmp [no-extensions | no-context | no-shaders]
 // The last argument simulates a computer whose graphics can't show the editor. It must then say so, and go on playing.
@@ -155,8 +155,14 @@ int main(int argc, char **argv) {
   HWND w = CreateWindowA("winhost", d->name, WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN, 0, 0, cx, cy, NULL, NULL, c.hInstance, NULL);
   editor(g, w, argv[2]);
   editor(g, w, argv[2]);
+  // A host may unload a plug-in as soon as its editor is closed. A window left behind would then run code that is gone.
+  clap_window_t cw = {CLAP_WINDOW_API_WIN32}; cw.win32 = w;
+  if (!g->create(p, CLAP_WINDOW_API_WIN32, false) || !g->set_parent(p, &cw)) DIE("third editor");
+  g->show(p); pump(200); g->destroy(p);
+  printf("%s editor gone as soon as it is closed\n", ok(!GetWindow(w, GW_CHILD))); fflush(stdout);
+  p->stop_processing(p); p->deactivate(p); p->destroy(p); e->deinit(); FreeLibrary(m);
+  pump(100);
   DestroyWindow(w);
-  p->stop_processing(p); p->deactivate(p); p->destroy(p); e->deinit();
   puts("ok   unloaded"); fflush(stdout);
   return failed;
 }

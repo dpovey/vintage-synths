@@ -4,9 +4,11 @@ use winapi::shared::windef::{HWND, RECT};
 use winapi::um::combaseapi::CoCreateGuid;
 use winapi::um::ole2::{OleInitialize, RegisterDragDrop, RevokeDragDrop};
 use winapi::um::oleidl::LPDROPTARGET;
+use winapi::um::processthreadsapi::GetCurrentThreadId;
 use winapi::um::winuser::{
     AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
-    GetDpiForWindow, GetFocus, GetMessageW, GetWindowLongPtrW, LoadCursorW, PostMessageW,
+    GetDpiForWindow, GetFocus, GetMessageW, GetWindowLongPtrW, GetWindowThreadProcessId,
+    LoadCursorW, PostMessageW,
     RegisterClassW, ReleaseCapture, SetCapture, SetCursor, SetFocus, SetProcessDpiAwarenessContext,
     SetTimer, SetWindowLongPtrW, SetWindowPos, TrackMouseEvent, TranslateMessage, UnregisterClassW,
     CS_OWNDC, GET_XBUTTON_WPARAM, GWLP_USERDATA, HTCLIENT, IDC_ARROW, MSG, SWP_NOMOVE,
@@ -75,7 +77,16 @@ impl WindowHandle {
     pub fn close(&mut self) {
         if let Some(hwnd) = self.hwnd.take() {
             unsafe {
-                PostMessageW(hwnd, BV_WINDOW_MUST_CLOSE, 0, 0);
+                // Patch (vintage-synths): closed before this returns. The host may unload the plug-in next, and a posted
+                // message, or the window's timer, would then call code that is gone. Only the window's own thread may destroy it.
+                if !self.is_open.get() {
+                    return;
+                }
+                if GetWindowThreadProcessId(hwnd, null_mut()) == GetCurrentThreadId() {
+                    DestroyWindow(hwnd);
+                } else {
+                    PostMessageW(hwnd, BV_WINDOW_MUST_CLOSE, 0, 0);
+                }
             }
         }
     }
@@ -126,15 +137,13 @@ unsafe extern "system" fn wnd_proc(
         return 0;
     }
 
-    // Patch (vintage-synths): the window's state is freed inside `DestroyWindow`, so this is done before anything borrows it.
-    // From `wnd_proc_inner`, the loop below went on to read the freed state.
-    if msg == BV_WINDOW_MUST_CLOSE {
-        DestroyWindow(hwnd);
-        return 0;
-    }
-
     let window_state_ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut WindowState;
     if !window_state_ptr.is_null() {
+        // Patch (vintage-synths): the window can be destroyed while one of its messages is handled. `WM_NCDESTROY` then dropped
+        // the last reference, and the calls it was nested in went on to use the freed state. This one keeps it until they are done.
+        Rc::increment_strong_count(window_state_ptr as *const WindowState);
+        let _until_done = Rc::from_raw(window_state_ptr as *const WindowState);
+
         let result = wnd_proc_inner(hwnd, msg, wparam, lparam, &*window_state_ptr);
 
         // If any of the above event handlers caused tasks to be pushed to the deferred tasks list,
@@ -336,8 +345,9 @@ unsafe fn wnd_proc_inner(
                     .on_event(&mut window, Event::Window(WindowEvent::WillClose));
             }
 
-            // Patch (vintage-synths): `wnd_proc` calls `DefWindowProcW`, which destroys the window, after its last use of the state
-            None
+            // DestroyWindow(hwnd);
+            // Some(0)
+            Some(DefWindowProcW(hwnd, msg, wparam, lparam))
         }
         WM_CHAR | WM_SYSCHAR | WM_KEYDOWN | WM_SYSKEYDOWN | WM_KEYUP | WM_SYSKEYUP
         | WM_INPUTLANGCHANGE => {
@@ -456,6 +466,10 @@ unsafe fn wnd_proc_inner(
         }
         // NOTE: `WM_NCDESTROY` is handled in the outer function because this deallocates the window
         //        state
+        BV_WINDOW_MUST_CLOSE => {
+            DestroyWindow(hwnd);
+            Some(0)
+        }
         _ => None,
     }
 }

@@ -91,10 +91,12 @@ To update: copy the new rev here the same way and re-apply the patch.
 
 ## baseview (rev 9a0b42c0, the rev egui-baseview pins)
 
-Copied from the git checkout without examples, used through `[patch."https://github.com/RustAudio/baseview.git"]` in
-`../Cargo.toml`. One patch, in `baseview.patch`:
+Copied from the git checkout without examples (`Cargo.toml` no longer lists them), used through
+`[patch."https://github.com/RustAudio/baseview.git"]` in `../Cargo.toml`. Two patches, both for Windows, in `baseview.patch`:
 
-- Closing a panel on Windows no longer reads memory that has just been freed. baseview destroyed the window, and freed its
-  state, while its message handler still used that state; now and then this ended the host. `scripts/winhost.c` opens and closes a panel twice.
+- Closing a panel no longer reads memory that has just been freed. Destroying the window freed its state while its message
+  handler still used it, and now and then this ended the host (F-360).
+- A panel is closed before the call that closes it returns. baseview only posted a message to itself, so a host that unloaded the plug-in
+  first would have been left with a window whose code was gone. `scripts/winhost.c` closes a panel and unloads the plug-in at once.
 
-To update: copy the new rev here the same way and re-apply the patch, or drop it if upstream has fixed the fault.
+To update: copy the new rev here the same way and re-apply the patches, or drop those upstream has made unnecessary.
