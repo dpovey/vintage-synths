@@ -53,6 +53,11 @@ and three effects.
 - **F-356** (2026-12-29, measured) The Windows installer, built on a Mac without Microsoft's compiler, installs and uninstalls all 22 plug-ins and the app under Wine, for one user and for everyone. All pass clap-validator and
   `scripts/formats.cpp`, and say so in the panel's place without OpenGL 3.2. In 3 of about 130 runs `scripts/winhost.c` died while a panel opened, with a different plug-in each time; 94 further runs did not show it, and the
   cause is unknown. Evidence: `scripts/release/check-windows.sh`. Affects: release.
+- **F-360** (2026-12-29, measured) Closing a panel could end the host on Windows: baseview went on using the panel's memory after freeing it. On Windows Server 2025, with Mesa drawing, it ended the test
+  host in 16 of 68 runs, each opening and closing two panels; with the vendored fix, in none of 200. All five crash dumps read stopped at that line. Under Wine 1 of 72 runs still ended early with the
+  fix, cause unknown, and 168 more did not. Evidence: `vendor/README.md` (baseview), `scripts/winhost.c`. Affects: every Windows panel.
+- **F-361** (2026-12-29, measured) Mesa's software OpenGL on Windows needs `dxil.dll` beside `opengl32.dll` and `libgallium_wgl.dll`; without it, it ends the program instead of drawing. Only testing uses
+  Mesa. Evidence: `scripts/release/check-windows.sh`. Affects: `notes/windows-test.md`.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
   gives the same CLAP results under Rosetta. No Intel Mac, and no macOS before 27.2, was tried.
 - **F-81** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
