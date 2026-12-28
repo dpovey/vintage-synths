@@ -2080,7 +2080,7 @@ impl<P: ClapPlugin> Wrapper<P> {
                                 .enumerate()
                             {
                                 let aux_input_idx = aux_input_no + aux_input_start_idx;
-                                if aux_input_idx > process.audio_inputs_count as usize {
+                                if aux_input_idx >= process.audio_inputs_count as usize {
                                     break;
                                 }
 
@@ -2104,7 +2104,7 @@ impl<P: ClapPlugin> Wrapper<P> {
                                 .enumerate()
                             {
                                 let aux_output_idx = aux_output_no + aux_output_start_idx;
-                                if aux_output_idx > process.audio_outputs_count as usize {
+                                if aux_output_idx >= process.audio_outputs_count as usize {
                                     break;
                                 }
 
@@ -2129,12 +2129,8 @@ impl<P: ClapPlugin> Wrapper<P> {
                 // to empty slices since there is no storage to point them to. The auxiliary input
                 // buffers always point to valid storage.
                 let mut buffer_is_valid = true;
-                for output_buffer_slice in buffers.main_buffer.as_slice_immutable().iter().chain(
-                    buffers
-                        .aux_outputs
-                        .iter()
-                        .flat_map(|buffer| buffer.as_slice_immutable().iter()),
-                ) {
+                // An auxiliary output the host leaves out is an empty slice for the plugin to skip.
+                for output_buffer_slice in buffers.main_buffer.as_slice_immutable() {
                     if output_buffer_slice.is_empty() {
                         buffer_is_valid = false;
                         break;

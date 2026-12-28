@@ -16,6 +16,7 @@ os.chdir(Path(__file__).resolve().parent.parent)
 CHORD = "midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1".split()
 VOICE = "feed demo/talk77-voice.wav midi 90 30 64 midi 90 37 64 midi 90 3c 64 midi 90 40 64 run 2.55".split()
 BASS = "midi 90 24 64 run .9".split()
+RUN = "midi 90 18 64 run 1.2".split()
 TONE = "tone 440 .3 run .1".split()
 
 
@@ -32,6 +33,7 @@ PICTURES = {
     "twin77-memories": ("twin77", "Lean In", [*click(183, 276), *CHORD]), "digi83": ("digi83", "Tine Piano", CHORD),
     "digi83-editor": ("digi83", "Tine Piano", [*click(1288, 251), *CHORD]), "hybrid87": ("hybrid87", "Struck and Sung", CHORD),
     "hybrid87-editor": ("hybrid87", "Struck and Sung", [*click(406, 137), *CHORD]), "bass81": ("bass81", "First Light", BASS),
+    "drum80": ("drum80", "Night Bakery", RUN), "drum80-pattern": ("drum80", "Broken Lift", [*click(500, 31), *RUN]),
     "bass81-pattern": ("bass81", "Hot Wire", [*click(1069, 92), *BASS]), "table82": ("table82", "Long Dawn", CHORD),
     "table82-drawer": ("table82", "Long Dawn", [*CHORD, "run", "2", *click(1202, 238)]), "graft26": ("graft26", "Cheap Clock", CHORD),
     "grid71": ("grid71", "Vortex Swirl", "midi 90 3c 64 run 1.2".split()), "string74": ("string74", "Full Strings", CHORD), "chorus82": ("chorus82", None, TONE), "ensemble74": ("ensemble74", None, TONE),

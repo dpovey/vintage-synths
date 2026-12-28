@@ -52,6 +52,7 @@ Write down:
 | Synth | The whole panel shows, with sharp lettering | Clicking a key on the panel makes a sound | A knob or slider follows the mouse and changes the sound | Another preset loads from the list |
 |---|---|---|---|---|
 | Bass-81 | | | | |
+| Drum-80 | | | | |
 | Mono-78 | | | | |
 | Mono-82 | | | | |
 | Poly-78 | | | | |

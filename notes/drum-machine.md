@@ -1,0 +1,65 @@
+# Drum-80: a drum machine made of circuits
+
+How Drum-80 makes its sixteen sounds and keeps its pattern on the song. Built on 29 December 2026; how to use it is in the
+[manual](../plugins/drum80/README.md), and sources are in the [findings](findings.md#drum-80-based-on-the-roland-tr-808). Diagram:
+[drum-machine-flow.html](drum-machine-flow.html); select a box for what the original does there and what Drum-80 does.
+
+## Two kinds of circuit
+
+- **A filter that rings when it is struck.** An op-amp with a bridged T in its feedback: two capacitors, a resistor across them and one to ground. A 1 ms pulse sets it off, and the parts
+  fix its pitch and how long it lasts. Bass drum, snare drum, toms, congas, rim shot and claves are these.
+- **An envelope that a sound chops up.** A capacitor is charged by the pulse and runs empty, and one transistor connects it through or not, as fast as the sound at its base says. The
+  sound decides the timbre and the envelope the loudness. Hi-hats, cymbal, cow bell, maracas and the snare drum's wires are these.
+
+The metal sounds start from the same six square waves, which never stop, so no two strokes are the same.
+
+Each circuit is worked out from the service notes' parts list, as volts and currents, at twice the host's sample rate. So accents, a second stroke while the first still rings, and the knobs act on
+it as they do on the parts.
+
+## Decisions
+
+| Question | Choice | Why |
+|---|---|---|
+| How hard is a stroke? | the trigger's voltage: 4.4 V for a plain step, up to 14.4 V for an accent | That is what ACCENT sets in the original. Bass drum, toms and metal change in tone with it, not only in level |
+| What is velocity 64? | a plain step | Kits and pads send most strokes above it, so they reach the accents. Below it the original has nothing, so the plain sound is turned down |
+| When does a step sound? | on the sample the song's position asks for, worked out from the position | Loops, jumps and tempo changes need no memory of what came before |
+| Which bar is a fill? | counted from the song's start | The same bar has the fill wherever playback begins |
+| How is a pattern stored? | a number for each row, a bit for each step | 36 parameters instead of 576, saved and undone by the host; a script reads and writes it as `x...x...` |
+| What about separate outputs? | eleven more stereo outputs, used when OUTPUTS is on APART | A host with one output works as before. The plug-in library read past its list of outputs and went silent when a host left some out; both are [patched](../vendor/README.md) |
+| How loud is it? | 8 dB of gain after the mixer | A drum's peaks are far above its loudness, and without the gain a kit was about 15 dB quieter than the other synths' patches |
+
+## Against the service notes
+
+The notes list what a typical unit gives at each output, read off a scope: the time until a sound is a tenth as loud, and volts from peak to peak on a plain step. Ours are with
+LEVEL up and the other knobs in the middle.
+
+| Sound | Time to a tenth, ms: notes | Ours | Volts: notes | Ours |
+|---|---|---|---|---|
+| Bass drum | 300 (50 to 800 with DECAY) | 331 (43 to 1214) | 3.5 | 5.0 |
+| Snare drum | 60 | 50 | 3 | 4.4 |
+| Low, mid, hi tom | 200, 130, 100 | 187, 125, 97 | 3.5, 3, 3.5 | 4.9, 4.6, 5.0 |
+| Low, mid, hi conga | 180, 100, 80 | 213, 103, 103 | 3.5, 3, 3.5 | 3.7, 2.4, 3.8 |
+| Rim shot | 10 | 12 | 3 | 3.8 |
+| Claves | 25 | 31 | 2.5 | 2.8 |
+| Hand clap | 100 | 57 | 6 | 5.0 |
+| Maracas | 25 to 35 | 22 | 3 | 4.8 |
+| Cow bell | 50 | 130 | 3.5 | 4.2 |
+| Cymbal | 800 (350 to 1200) | 354 (211 to 570) | 3.5 | 4.0 |
+| Open hi-hat | 450 (90 to 600) | 465 (95 to 642) | 3.5 | 3.9 |
+| Closed hi-hat | 50 | 34 | 3 | 2.7 |
+
+The cow bell and the cymbal are furthest off. Both fall fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
+Pitches are within 4 % of what the parts give: 49 to 52 Hz for the bass drum, for which the notes' table has 56.
+
+The hi-hats and the cymbal came out of our circuits too loud, by a cause we did not find; they are turned down to 0.6.
+
+## Measured
+
+- **Folding:** the six oscillators' strongest line that comes back from above the sample rate is 66 dB below their loudest; the cow bell's is 51 dB below, close beside its 800 Hz. Hi-hats and
+  cymbal are within 3 dB, in each third of an octave down to 30 dB below the strongest, of what they are at eight times the rate.
+- **CPU:** 3.3 % of one core of an M5 Pro for a usual pattern, 8.6 % with every sound on every step at 48 kHz, 1 % when nothing sounds.
+- **Loudness:** kits play between −23.1 and −19.4 LUFS, with true peaks up to −1.6 dBTP ([all patches](levels.md)).
+
+## Not covered
+
+It has not been listened to, compared with a real unit or recordings of one, or opened in Logic. Our circuits leave out how parts differ from unit to unit, and how they warm up.

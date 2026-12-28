@@ -48,6 +48,8 @@ pub struct Library {
     own: Vec<Arc<Preset>>,
     all: RwLock<Arc<Vec<Arc<Preset>>>>,
     pub files: Option<&'static Files>,
+    /// Parameters that a patch leaves alone unless it names them.
+    pub kept: &'static [usize],
     /// The cartridge's file in hexadecimal digits, as the project saves it; empty for none.
     saved: Arc<RwLock<String>>,
 }
@@ -55,7 +57,7 @@ pub struct Library {
 impl Library {
     pub fn new(own: Vec<Preset>, files: Option<&'static Files>, saved: Arc<RwLock<String>>) -> Self {
         let own: Vec<_> = own.into_iter().map(Arc::new).collect();
-        Self { all: RwLock::new(Arc::new(own.clone())), own, files, saved }
+        Self { all: RwLock::new(Arc::new(own.clone())), own, files, kept: &[], saved }
     }
     /// The synth's own patches, then the cartridge's.
     pub fn all(&self) -> Arc<Vec<Arc<Preset>>> {

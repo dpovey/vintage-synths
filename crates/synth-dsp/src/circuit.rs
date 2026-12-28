@@ -1,6 +1,10 @@
-//! A linear circuit from its parts list: resistors, capacitors and transistors at a fixed operating point, driven by currents.
+//! A linear circuit from its parts list: resistors, capacitors, ideal op-amps and transistors at a fixed operating point, driven by
+//! currents and voltages.
 //! For a network whose stages load each other, where separate filters would be wrong. `Circuit` is the drawing; `build`
 //! turns it into a small state-space filter with one state for each capacitor (trapezoidal rule).
+//!
+//! A part that is not linear can join in from outside. Make its current an input; `outputs` without that current then gives the voltage
+//! the part sees and `through` the resistance it sees it through, from which the part works out its current for `advance`.
 
 /// A node by number; `GROUND` is not one of the circuit's own.
 pub type Node = usize;
@@ -13,6 +17,9 @@ pub struct Circuit {
     capacitors: Vec<(Node, Node, f64)>,
     /// Base, collector, emitter and transconductance.
     transistors: Vec<(Node, Node, Node, f64)>,
+    /// Its two inputs and its output.
+    amplifiers: Vec<(Node, Node, Node)>,
+    sources: Vec<Node>,
 }
 
 impl Circuit {
@@ -31,6 +38,17 @@ impl Circuit {
         let gm = amperes / 0.026;
         self.resistor(base, emitter, gain / gm);
         self.transistors.push((base, collector, emitter, gm));
+    }
+
+    /// An ideal op-amp. It needs feedback from `out` to `minus`; the two may be the same node, which makes it a buffer.
+    pub fn amplifier(&mut self, plus: Node, minus: Node, out: Node) {
+        self.amplifiers.push((plus, minus, out));
+    }
+    /// A node held at a voltage. As one of the `inputs` it takes volts instead of amperes; otherwise it is at 0.
+    pub fn source(&mut self) -> Node {
+        let n = self.node();
+        self.sources.push(n);
+        n
     }
 
     /// `N` currents flow into the nodes `inputs`; the results are the voltages at `outputs`.
@@ -52,8 +70,16 @@ impl Circuit {
             add(e, b, -gm);
             add(e, e, gm);
         }
+        // what holds a node takes up any current that flows there, so the node's row says instead where it is held
+        let mut held = vec![false; n];
+        for (out, to) in self.sources.iter().map(|s| (*s, [(*s, 1.0), (GROUND, 0.0)])).chain(self.amplifiers.iter().map(|(p, m, o)| (*o, [(*p, 1.0), (*m, -1.0)]))) {
+            held[out] = true;
+            y[out].fill(0.0);
+            for (node, x) in to { if node != GROUND { y[out][node] += x } }
+        }
         let z = invert(y);
-        let at = |a: Node, b: Node| if a == GROUND || b == GROUND { 0.0 } else { z[a][b] };
+        let at = |a: Node, b: Node| if a == GROUND || b == GROUND || held[b] { 0.0 } else { z[a][b] };
+        let drive = |a: Node, b: Node| if a == GROUND || b == GROUND { 0.0 } else { z[a][b] };
         // the voltage across capacitor i (or at an output) for a current into node b
         let across = |i: usize, b: Node| at(self.capacitors[i].0, b) - at(self.capacitors[i].1, b);
         let caps = self.capacitors.len();
@@ -65,12 +91,12 @@ impl Circuit {
                 // by column, so that the sum runs over the states next to each other
                 f.a[j * states + i] = (g * (across(i, c.0) - across(i, c.1)) - (i == j) as u8 as f64) as f32;
             }
-            for (k, u) in inputs.iter().enumerate() { f.b[i][k] = (g * across(i, *u)) as f32 }
+            for (k, u) in inputs.iter().enumerate() { f.b[i][k] = (g * (drive(self.capacitors[i].0, *u) - drive(self.capacitors[i].1, *u))) as f32 }
             let c = &self.capacitors[i];
             for (m, o) in outputs.iter().enumerate() { f.c[i][m] = (at(*o, c.0) - at(*o, c.1)) as f32 }
         }
         for (m, o) in outputs.iter().enumerate() {
-            for (k, u) in inputs.iter().enumerate() { f.d[m][k] = at(*o, *u) as f32 }
+            for (k, u) in inputs.iter().enumerate() { f.d[m][k] = drive(*o, *u) as f32 }
         }
         f
     }
@@ -95,7 +121,6 @@ fn invert(mut m: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
     m.into_iter().map(|r| r[n..].to_vec()).collect()
 }
 
-#[derive(Clone)]
 pub struct Filter<const N: usize, const M: usize> {
     a: Vec<f32>,
     b: Vec<[f32; N]>,
@@ -105,19 +130,48 @@ pub struct Filter<const N: usize, const M: usize> {
     next: Vec<f32>,
 }
 
+impl<const N: usize, const M: usize> Clone for Filter<N, M> {
+    fn clone(&self) -> Self {
+        Self { a: self.a.clone(), b: self.b.clone(), c: self.c.clone(), d: self.d, s: self.s.clone(), next: self.next.clone() }
+    }
+    /// Without a new allocation from a filter of the same circuit.
+    fn clone_from(&mut self, other: &Self) {
+        self.a.clone_from(&other.a);
+        self.b.clone_from(&other.b);
+        self.c.clone_from(&other.c);
+        self.d = other.d;
+        self.s.clone_from(&other.s);
+    }
+}
+
 impl<const N: usize, const M: usize> Filter<N, M> {
     #[inline]
     pub fn process(&mut self, x: [f32; N]) -> [f32; M] {
+        let y = self.outputs(x);
+        self.advance(x);
+        y
+    }
+    /// The first half of `process`.
+    #[inline]
+    pub fn outputs(&self, x: [f32; N]) -> [f32; M] {
         let mut y = std::array::from_fn(|m| (0..N).map(|k| self.d[m][k] * x[k]).sum::<f32>());
         for (s, c) in self.s.iter().zip(&self.c) {
             for (y, c) in y.iter_mut().zip(c) { *y += s * c }
         }
+        y
+    }
+    /// The second half of `process`.
+    #[inline]
+    pub fn advance(&mut self, x: [f32; N]) {
         for (n, b) in self.next.iter_mut().zip(&self.b) { *n = b.iter().zip(&x).map(|(b, x)| b * x).sum() }
         for (s, col) in self.s.iter().zip(self.a.chunks_exact(self.s.len())) {
             for (n, a) in self.next.iter_mut().zip(col) { *n += a * s }
         }
         std::mem::swap(&mut self.s, &mut self.next);
-        y
+    }
+    /// What input `k` adds to output `m` at once: a resistance, if one is a current and the other a voltage.
+    pub fn through(&self, m: usize, k: usize) -> f32 {
+        self.d[m][k]
     }
     /// Takes over from `other`, the same circuit with some resistors changed: the capacitors keep their charge.
     pub fn take_over(&mut self, other: &Self) {
@@ -175,5 +229,43 @@ mod tests {
         // about 1 k in, times 4.7 k over 470 + 26 ohm
         let got = gain(&mut c.build([b], [k], 96000.0), 1000.0, 96000.0);
         assert!((got / 9400.0 - 1.0).abs() < 0.05, "{got}");
+    }
+
+    #[test]
+    fn an_op_amp_rings_with_a_bridged_t_around_it() {
+        // two capacitors in series with a resistor from their middle to ground, and a resistor across both
+        let (c1, r, leg) = (15e-9, 1e6, 20e3);
+        let mut c = Circuit::default();
+        let (input, minus, mid, out) = (c.source(), c.node(), c.node(), c.node());
+        c.amplifier(input, minus, out);
+        c.resistor(minus, out, r);
+        c.capacitor(minus, mid, c1);
+        c.capacitor(mid, out, c1);
+        c.resistor(mid, GROUND, leg);
+        let mut f = c.build([input], [out], 96000.0);
+        let hz = (1.0 / (std::f64::consts::TAU * (r * leg).sqrt() * c1)) as f32;
+        // at its own pitch it is 1 + r / (2 leg) times louder
+        let got = gain(&mut f, hz, 96000.0);
+        assert!((got / 26.0 - 1.0).abs() < 0.01, "{got}");
+        assert!((gain(&mut f, 1.0, 96000.0) - 1.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_current_from_outside_sees_the_circuit_as_one_resistor() {
+        // 10 V through 30k, with 15k to ground there: 3.33 V behind 10k
+        let mut c = Circuit::default();
+        let (v, x) = (c.source(), c.node());
+        c.resistor(v, x, 30e3);
+        c.resistor(x, GROUND, 15e3);
+        c.capacitor(x, GROUND, 1e-15);
+        let f = c.build([v, x], [x], 48000.0);
+        assert!((f.outputs([10.0, 0.0])[0] - 10.0 / 3.0).abs() < 1e-3);
+        assert!((f.through(0, 1) - 10e3).abs() < 10.0);
+        // a buffer passes on the voltage and not the load
+        let (o, load) = (c.node(), c.node());
+        c.amplifier(x, o, o);
+        c.resistor(o, load, 1e3);
+        c.resistor(load, GROUND, 1e3);
+        assert!((c.build([v], [load], 48000.0).outputs([10.0])[0] - 10.0 / 6.0).abs() < 1e-3);
     }
 }

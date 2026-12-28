@@ -73,7 +73,8 @@ fn every_synth_plays_without_allocating() {
         b.link.send([0x90, 48, 100]);
         assert!(b.play(0.5) > 0.02, "{} is silent", e.id);
         for m in [[0xE0, 0, 100], [0xB0, 1, 90], [0xB0, 74, 30], [0xB0, 64, 127], [0xD0, 80, 0], [0xA0, 48, 80], [0x80, 48, 0]] { b.link.send(m) }
-        assert!(b.play(0.2) > 1e-3, "{} ignores the pedal", e.id);
+        // a drum rings as long as it does, whatever the pedal
+        assert!(b.play(0.2) > 1e-3 || e.id == "drum80", "{} ignores the pedal", e.id);
         b.link.release();
         b.play(8.0);
         assert!(b.play(0.2) < 1e-3, "{} doesn't let go", e.id);

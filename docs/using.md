@@ -15,8 +15,8 @@ above the panel changes to another synth. Drag the panel's bottom right corner t
 - **Settings:** the app opens with the last synth as you left it, with its bindings. They are kept in
   `~/Library/Application Support/vintage-synths`.
 
-There is no song to follow, so the arpeggiators of Mono-82 and Quad-78, and an echo set to a note, keep 120 beats a minute. Once Bass-81's
-pattern has run, its echo keeps to the TEMPO knob.
+There is no song to follow, so the arpeggiators of Mono-82 and Quad-78, and an echo set to a note, keep 120 beats a minute. Once the pattern of
+Bass-81 or Drum-80 has run, its echo keeps to the TEMPO knob.
 [Live control](#live-control) works as it does in a DAW. `--help` on the program inside the app lists its options for
 testing.
 
@@ -81,7 +81,7 @@ note lasts at the song's tempo.
 - **A song too slow:** the longest echo is 4 seconds. A note that would last longer is halved until it fits, so the echoes stay in time: 1/1 at 40
   beats a minute repeats every 3 seconds, as 1/2 would.
 - **A stopped song** keeps its tempo. If the host gives none, the last one it gave counts, and 120 if it never gave one.
-- **Bass-81** goes by its TEMPO knob from when its pattern runs by itself until the song plays.
+- **Bass-81 and Drum-80** go by their TEMPO knob from when the pattern runs by itself until the song plays.
 
 ## Live control
 

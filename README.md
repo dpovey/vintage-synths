@@ -12,6 +12,7 @@ Click a name for its manual, with a large picture. The synths' and Talk-77's hav
 | [<img src="demo/small/mono78.png" width="200" alt="Mono-78">](plugins/mono78/README.md) | [Mono-78](plugins/mono78/README.md) | Korg MS-20 | one note at a time; two filters, and cables you drag between its jacks. A guitar or drums can play it; that is not yet tried in Logic |
 | [<img src="demo/small/grid71.png" width="200" alt="Grid-71">](plugins/grid71/README.md) | [Grid-71](plugins/grid71/README.md) | EMS Synthi A, with the AKS's keyboard and sequencer | one note at a time; pins instead of cables, a joystick, and drones that play themselves |
 | [<img src="demo/small/bass81.png" width="200" alt="Bass-81">](plugins/bass81/README.md) | [Bass-81](plugins/bass81/README.md) | Roland TB-303 | bass lines, from a sixteen-step pattern |
+| [<img src="demo/small/drum80.png" width="200" alt="Drum-80">](plugins/drum80/README.md) | [Drum-80](plugins/drum80/README.md) | Roland TR-808 | sixteen drum sounds, from keys and pads or a sixteen-step pattern |
 | [<img src="demo/small/duo78.png" width="200" alt="Duo-78">](plugins/duo78/README.md) | [Duo-78](plugins/duo78/README.md) | ARP Odyssey Mk III | two notes at a time |
 | [<img src="demo/small/quad78.png" width="200" alt="Quad-78">](plugins/quad78/README.md) | [Quad-78](plugins/quad78/README.md) | Roland Jupiter-4 | four voices; arpeggiator and ensemble |
 | [<img src="demo/small/poly82.png" width="200" alt="Poly-82">](plugins/poly82/README.md) | [Poly-82](plugins/poly82/README.md) | Roland Juno-60 | six voices; stereo chorus |
@@ -77,6 +78,7 @@ Click a panel's display for its patches. [Using the synths](docs/using.md) cover
 
 In no order yet:
 
+- for Drum-80: 32 steps, songs made of patterns, writing by tapping along
 - parts from later synths in Graft-26
 - the rest of the Synthi 100, whose first stage is Grid-71: [what is left](notes/matrix.md#what-stage-2-would-add), from the
   [Doctor Who theme study](notes/doctor-who-theme.md)

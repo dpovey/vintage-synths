@@ -555,6 +555,52 @@ Sources:
 - **F-182** (2026-12-29, unverified) Bass-81's song patches: all six records are documented as having a TB-303, but only for Everybody Needs a 303 is there a published
   recipe, and that is for a software synth. The rest are descriptions or guesses. None was compared with its record, and the stored patterns are ours. Evidence: `patches/bass81/songs`.
 
+### Drum-80 (based on the Roland TR-808)
+
+Sources:
+
+- *Service notes*: [Roland TR-808 Service Notes, 15 June 1981](https://archive.org/details/synthmanual-roland-tr-808-service-notes), with schematics, parts, a description of the circuits and a table of
+  each sound's volts, pitch and decay.
+- *Owner's manual*: [Roland TR-808 owner's manual](https://archive.org/details/synthmanual-roland-tr-808-owners-manual).
+- *Bass drum paper*: Werner, Abel and Smith, [A physically-informed, circuit-bendable, digital model of the Roland TR-808 bass drum circuit](https://www.dafx14.fau.de/papers/dafx14_kurt_james_werner_a_physically_informed,_ci.pdf), DAFx-14.
+- *Cymbal paper*: Werner, Abel and Smith, [The TR-808 cymbal: a physically-informed, circuit-bendable, digital model](https://speech.di.uoa.gr/ICMC-SMC-2014/images/VOL_2/1453.pdf), ICMC and SMC 2014.
+
+Not read: the same authors' paper on the cow bell (AES 137, 2014), which is sold. "Calculated" is from the parts on the schematic. Tests named are in `plugins/drum80/src/voice/tests.rs` and
+`plugins/drum80/src/kit/tests.rs`. The design is in [drum-machine.md](drum-machine.md).
+
+- **F-320** (2026-12-29, unverified, sourced) The TR-808 has sixteen sounds on eleven channels: each tom shares its channel with a conga, the rim shot with the claves and the hand clap with the
+  maracas, by a switch. Every sound has a LEVEL; bass drum and cymbal have TONE and DECAY, the snare drum TONE and SNAPPY, toms and congas TUNING, the open hi-hat DECAY. A pattern has an A and a B
+  variation of up to sixteen steps, a second part for 32, four step lengths, a fill every 2 to 16 bars, and one accent row for all sounds. Sources: Service notes, Owner's manual.
+- **F-321** (2026-12-29, unverified, calculated) ACCENT is a voltage of 5 to 15 V, less a junction: a plain step triggers a voice with 4.4 V and an accented one with up to 14.4 V, for 1 ms. The metal sounds get it through a
+  buffer that raises small pulses more, 0.82 times it plus 3.6 V, up to 14 V. Source: Service notes. Evidence: `an_accent_is_louder_by_as_much_as_its_knob_says`.
+- **F-322** (2026-12-29, unverified, calculated) The bass drum is a bridged T around an op-amp, 49 to 52 Hz. A transistor shorts part of its leg to ground for the first 5 ms, so it starts more than an octave higher; as that
+  ends, a capacitor strikes it again. While it swings widely a transistor leaks and holds it slightly sharp: a stroke sinks as it fades. DECAY is feedback around it. The model of that leakage is the bass drum paper's. The service notes' table says 56 Hz.
+  Evidence: `the_bass_drum_starts_high_and_strikes_twice`, `drums_ring_where_their_parts_say`.
+- **F-323** (2026-12-29, unverified, calculated) Snare drum: two bridged T's, 238 and 476 Hz in the notes, and white noise through a chopped envelope. Toms and congas: one bridged T whose leg is TUNING, and
+  a pair of diodes across it that make a loud stroke start sharp; a tom adds low noise, a conga has smaller capacitors. Claves: a bridged T at 2.5 kHz close to ringing for ever, which a transistor damps after 15 ms.
+  The rim shot is two, at 452 Hz and 1.79 kHz by their parts (455 and 1667 in the notes), chopped. Evidence: `drums_ring_where_their_parts_say`.
+- **F-324** (2026-12-29, unverified, calculated) Hi-hats, cymbal and cow bell share six square waves at 205, 304, 370, 523, 800 and 540 Hz, 48 % wide; the last two have trimmers, and are the cow bell's. For the others their sum goes through two
+  band-passes. Each sound then chops an envelope with it, the cymbal in three bands. Sources: Service notes, Cymbal paper.
+- **F-325** (2026-12-29, unverified, calculated) A closed hi-hat holds a transistor on that empties the open one's envelope through 100k. How long depends on how low a voltage still holds it; with ours, about 0.1 s, the open one is gone, and one struck a sixteenth later
+  at 120 beats a minute rings normally. Source: Service notes. Evidence: `the_closed_hi_hat_stops_the_open_one`.
+- **F-326** (2026-12-29, unverified, calculated) The hand clap is noise at about 1 kHz behind an amplifier that a sawtooth opens three times, 13 ms apart, and once more at 30 ms, with a softer tail beside it. The maracas are noise that swells for as long as a
+  capacitor holds a transistor on, about 22 ms. Source: Service notes. Evidence: `sounds_last_as_long_as_the_service_notes_say_and_are_as_loud`.
+- **F-327** (2026-12-29, estimate) Set by us, not read from the schematic: R324, whose value can't be read in the scan, chosen for the rim shot's level in the table; the toms' diodes, taken as germanium; what damps the claves (420k for the
+  printed 390k, with which ours would never stop); the hi-hats' and the cymbal's level, 0.6 of what our circuits give, to meet the table's volts. Parts that changed between production runs have their later values for the noise and the earlier ones for the snare drum.
+  Transistors that only follow a voltage are taken as perfect. Affects: any claim that it sounds like a TR-808.
+- **F-328** (2026-12-29, measured) Pitches are within 4 % of what the parts give, the three TUNING knobs at both ends included. Against the service notes' table, thirteen of the sixteen sounds fall to a tenth within a factor of 1.5 of the printed time. The hand clap takes 57 ms for 100, the
+  cow bell 130 for 50, the cymbal 354 for 800. Volts are 0.8 to 1.6 times the table's. The figures are in [drum-machine.md](drum-machine.md#against-the-service-notes).
+  Nothing was compared with a recording or a real unit.
+- **F-329** (2026-12-29, measured) What folds back at 48 kHz: the oscillators' strongest false line is 66 dB below their loudest; the cow bell's is 51 dB below, at 970 Hz beside its 800. Hi-hats and cymbal are within 3 dB in each third of an octave of what they are at eight
+  times the rate, down to 30 dB below the strongest. Evidence: `the_oscillators_fold_back_little`, `the_cowbell_folds_back_little`, `cymbal_and_hats_are_as_they_are_at_a_far_higher_rate`.
+- **F-330** (2026-12-29, measured) The pattern starts each step on the sample the song's position asks for, also through a loop and a change of tempo, with blocks of any size. Every one of 104 parameters survives saving and loading. With all knobs thrown about at 44.1 to 192 kHz nothing
+  exceeds the mixer's limit, allocates or goes on for ever. Evidence: `the_pattern_keeps_to_the_song_through_loops_and_changes_of_tempo`, `anything_goes_without_blowing_up_allocating_or_going_on_for_ever`, `scripts/check.sh` (`drum80`).
+- **F-331** (2026-12-29, measured) It takes 3.3 % of one core of an M5 Pro for a kit of its own at 48 kHz, 8.6 % with every sound and accent on every step, and about 1 % at rest, because the pattern may start without a note. Evidence: `scripts/check.sh` (`drum80`).
+- **F-332** (2026-12-29, measured) Separate outputs work through the Audio Unit wrapper: twelve stereo outputs, each heard alone in the test host. Upstream nih-plug went silent as a whole when a host left one out, and read past the end of the list; both are patched
+  ([vendor/README.md](../vendor/README.md)). A stereo host still hears the mix. Not tried in Logic. Evidence: `scripts/check.sh` (`drum80`), `target/auhost ... hear N`.
+- **F-333** (2026-12-29, unverified) Ours, not the original's: velocity 64 is a plain step, softer strokes are the plain sound turned down, harder ones rise to the accent; the General MIDI map; 8 dB of gain after the mixer. The three song patches rest on sources that
+  place the machine on the record and give no setting. A fourth, I Wanna Dance with Somebody, was dropped: the magazine interview about its recording names no drum machine. Evidence: `patches/drum80/songs`.
+
 ### Mono-78 (based on the Korg MS-20)
 
 Sources:
@@ -861,6 +907,10 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   checked against a [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Oberheim_OBX-a_Front.jpg) and the owner's manual. BALANCE is beside VOLUME, and SPLIT, DOUBLE, LOWER and UPPER are in one row
   under the oscillators, as there; a second LOWER and UPPER are between the levers' two knobs. Ours: the boxes for split point and transposition, the coloured titles and the bars over the keys, SPREAD, VARIATION, and
   SAW and SQUARE beside the levers, where the original has a pull switch. The patch display, GATE, LEARN and EFFECTS take the place of the program buttons, WRITE and the cassette controls. Evidence: `demo/octa80.png`.
+
+- **F-334** (2026-12-29, measured) Drum-80's panel has the TR-808's twelve columns with their orange and white knobs, cream labels, tempo dial, table of step lengths and sixteen buttons in red, orange, yellow and white, checked against photos on Wikimedia Commons
+  ([front](https://commons.wikimedia.org/wiki/File:Roland_TR-808_(large).png), [at an angle](https://commons.wikimedia.org/wiki/File:TR-808_-_MIM,_Phoenix_(2019-08-30_14.59.26_by_Bryan_Pocius)_(cropped).jpg)). START BY, LAST STEP and OUTPUTS are ours and take the place of the
+  mode switch, the rhythm selectors and the intro; the drawer with all rows is ours. Evidence: `demo/drum80.png`, `demo/drum80-pattern.png`.
 
 ## Effects
 

@@ -143,7 +143,8 @@ impl Server {
 /// The normalised value of a switch's position with this label, or of a ratio by its first number: 4 is 4:1.
 fn label(p: ParamPtr, text: &str) -> Option<f32> {
     if unsafe { p.normalized_value_to_string(0.0, true) }.ends_with(":1") { return unsafe { p.string_to_normalized_value(text) } }
-    let steps = unsafe { p.step_count() }?;
+    // a row of a drum pattern has 65,536 values, and none is a label
+    let steps = unsafe { p.step_count() }.filter(|n| *n < 1000)?;
     let text = text.strip_suffix(".0").unwrap_or(text);
     (0..=steps).map(|k| k as f32 / steps as f32).find(|n| unsafe { p.normalized_value_to_string(*n, false) } == text)
 }
@@ -210,14 +211,14 @@ impl Target {
         self.sound(&p.name, &self.read(&p.values.iter().map(|(k, v)| (k.clone(), json!(v))).collect(), false)?, (!p.partial).then_some(&p.cables));
         Ok(())
     }
-    /// Sets these parameters and cables, and all other parameters to their defaults. Without cables it is a partial sound, which
+    /// Sets these parameters and cables, and all other parameters but the library's `kept` to their defaults. Without cables it is a partial sound, which
     /// leaves the rest as it is.
     fn sound(&self, name: &str, set: &[(usize, f32)], cables: Option<&Vec<Cable>>) {
         if let Some(c) = cables { self.cables.set(c) }
         for i in 0..self.ids.len() {
             match set.iter().find(|x| x.0 == i) {
                 Some(x) => self.shared.drive(i, x.1),
-                None if cables.is_none() => {}
+                None if cables.is_none() || self.library.kept.contains(&i) => {}
                 None => self.shared.drive(i, unsafe { self.ptrs[i].default_normalized_value() }),
             }
         }

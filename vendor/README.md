@@ -25,13 +25,15 @@ To update clap-wrapper: copy the new version here the same way and re-apply the 
 
 Copied from nih-plug at rev de421011 (the plug-in's pinned rev): `src`, `Cargo.toml` and `LICENSE` (ISC), without the VST3 and
 standalone wrappers, which stay switched off. It is used through the same `[patch]` in `../Cargo.toml` as nih_plug_egui. Patches, in
-`nih_plug.patch`, in `src/wrapper/clap/wrapper.rs` and `src/wrapper/state.rs`:
+`nih_plug.patch`, in `src/wrapper/clap/wrapper.rs`, `src/wrapper/util/buffer_management.rs` and `src/wrapper/state.rs`:
 
 - Loading a state takes memory as the data arrives. Upstream set aside whatever length the data claimed, so a damaged project
   aborted the host.
 - A parameter value that can't be read is left out of the state. Upstream refused the whole state.
 - After a state is loaded the host is told that the values changed (`CLAP_PARAM_RESCAN_VALUES`), as CLAP asks. Without it a host
   could go on showing the old ones. The Audio Unit wrapper relies on this too.
+- A host may leave out separate outputs, or give one without channels. Upstream then rendered nothing at all, the main output included, and compared the number of outputs so that it could read
+  one past the end of the list. Now the ones left out are empty and the rest play. Drum-80 needs this: a stereo track connects only its first output.
 - Main input and output are offered as sharing buffers only if they have as many channels. Chorus-82 in mono to stereo has not.
 
 `Cargo.toml` is changed to stand outside nih-plug's own workspace, and takes `nih_plug_derive` from git: raise its rev with the copy.

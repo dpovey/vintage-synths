@@ -747,6 +747,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
+name = "drum80"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "duo78"
 version = "0.1.0"
 dependencies = [
@@ -2822,6 +2833,7 @@ dependencies = [
  "cpal",
  "crossbeam-queue",
  "digi83",
+ "drum80",
  "duo78",
  "eframe",
  "graft26",

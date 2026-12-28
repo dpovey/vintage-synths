@@ -537,6 +537,57 @@ expect 'Cut Off Freq = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 clic
 host open ctl '{"cmd":"patch","name":"first light"}' midi 90 24 64 run .9 shot target/check/bass81.png
 host open ctl '{"cmd":"patch","name":"hot wire"}' click 1069 92 run .1 midi 90 24 64 run .9 shot target/check/bass81-pattern.png
 }
+drum80() {
+use Drum-80 Dr80
+host set 'Bass Drum Decay=0.8' set 'Hi Tom Sound=1' set 'Last Step=11' set 'Pattern A Bass Drum=17' set 'Fill In Snare Drum=65535' midi 90 24 64 run 1 state
+expect 'Bass Drum Decay = 0.6*' open drag 387 263 -20 get 'Bass Drum Decay'
+expect 'Low Tom Sound = 1.0000' open click 535 259 get 'Low Tom Sound'
+expect 'Run = 0.0000' open click 116 592 click 116 592 get Run
+expect 'Basic Variation = 2.0000' open click 137 508 get 'Basic Variation'
+expect 'Auto Fill In = 3.0000' open click 227 202 get 'Auto Fill In'
+# the step buttons write the chosen instrument into the chosen pattern, and take it out again; a click on a name chooses
+expect 'Pattern A Bass Drum = 17.0000' open click 293 590 click 491 590 get 'Pattern A Bass Drum'
+expect 'Pattern A Bass Drum = 1.0000' open click 293 590 click 491 590 click 491 590 get 'Pattern A Bass Drum'
+expect 'Pattern A Snare Drum = 32768.0000' open click 460 331 click 1037 590 get 'Pattern A Snare Drum'
+expect 'Pattern A Closed Hihat = 1.0000' open click 229 183 click 293 590 get 'Pattern A Closed Hihat'
+expect 'Pattern A Low Tom = 1.0000' open click 535 331 click 293 590 get 'Pattern A Low Tom'
+expect 'Low Tom Sound = 0.0000' open click 535 331 get 'Low Tom Sound'
+# another kit leaves OUTPUTS and START BY alone, from the panel and from a script, but not the rest
+expect 'Outputs = 1.0000' open set Outputs=1 set Start=1 click 1157 31 run .1 get Outputs
+expect 'Start = 1.0000' open set Outputs=1 set Start=1 click 1157 31 run .1 get Start
+expect 'Pre-Scale = 2.0000' open set Pre-Scale=0 click 1157 31 run .1 get Pre-Scale
+host open set Outputs=1 run .1 ctl '{"cmd":"patch","name":"rust belt"}' run .1 ctl '{"cmd":"get"}' | grep -q '"text":"Apart"' && echo "ok   a kit from a script" || { echo "FAIL a kit from a script"; exit 1; }
+expect 'Fill In Bass Drum = 1.0000' open click 137 115 click 293 590 get 'Fill In Bass Drum'
+# the drawer; PATTERN CLEAR empties the pattern that is written, once it has been pushed twice
+expect 'Pattern A Low Tom = 4.0000' open click 500 31 run .1 click 392 809 get 'Pattern A Low Tom'
+expect 'Pattern A Bass Drum = 1.0000' open click 293 590 click 98 212 get 'Pattern A Bass Drum'
+expect 'Pattern A Bass Drum = 0.0000' open click 293 590 click 98 212 click 98 212 get 'Pattern A Bass Drum'
+# at this tempo a sixteenth is 20 blocks: which of the first six steps start a stroke
+strokes() { local want="$1"; shift; local a=() i; for ((i = 0; i < 6; i++)); do a+=(run .10666); done
+  local got=$(host tempo 140.625 set 'Closed Hihat Level=1' set 'Pattern A Closed Hihat=5' "$@" $a | sed -n 's/^run 0.11.*peak \([^ ]*\).*/\1/p' | awk '{printf ($1 < 0.02) ? "-" : "x"}')
+  [[ $got == $want ]] && echo "ok   pattern: $got" || { echo "FAIL pattern: wanted $want, got $got"; exit 1; }; }
+strokes x-x--- set 'Start=1' play 0
+strokes ------ set 'Start=1'
+strokes ------ play 0
+strokes x-x--- set 'Tempo=0.387019' set Run=1       # its own tempo while the song stands still
+strokes x-x--- play 4 midi 90 18 64
+strokes x-xx-x set Start=1 set 'Last Step=2' play 0          # the host counts the last step from 0
+# a step is as loud as the same key at velocity 64, and each channel has an output
+loud() { host "$@" | sed -n 's/^run.*peak \([^ ]*\).*/\1/p' | tail -1; }
+[[ $(host info | grep '^outputs') == 'outputs 12' ]] && echo "ok   12 outputs" || { echo "FAIL outputs"; exit 1; }
+[[ $(loud midi 90 24 64 run .3) == 0.[1-9]* && $(loud hear 1 midi 90 24 64 run .3) == 0.0000 && $(loud set Outputs=1 midi 90 24 64 run .3) == 0.0000 \
+  && $(loud set Outputs=1 hear 1 midi 90 24 64 run .3) == 0.*[1-9]* && $(loud set Outputs=1 hear 11 midi 90 24 64 run .3) == 0.0000 ]] && echo "ok   outputs" || { echo "FAIL outputs"; exit 1; }
+# a name on the panel plays its drum; a Launchkey knob waits until it reaches the control
+host open click 387 331 run .1 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel name" || { echo "FAIL panel name is silent"; exit 1; }
+expect 'Bass Drum Tone = 0.5000' open midi BF 15 10 run .1 click 700 30 get 'Bass Drum Tone'
+# the control socket takes a row of steps as text
+host open ctl '{"cmd":"set","values":{"cb_2":"x..x"}}' run .1 ctl '{"cmd":"get"}' | grep -q '"text":"x..x............","value":9.0' && echo "ok   a row as text" || { echo "FAIL a row as text"; exit 1; }
+# every channel at once, for the CPU
+all=(set Run=1 set 'Tempo=0.3'); for r in Accent 'Bass Drum' 'Snare Drum' 'Low Tom' 'Mid Tom' 'Hi Tom' 'Rim Shot' 'Hand Clap' 'Cow Bell' Cymbal 'Open Hihat' 'Closed Hihat'; do all+=(set "Pattern A $r=65535"); done
+host $all run 1
+host open ctl '{"cmd":"patch","name":"night bakery"}' midi 90 18 64 run 1.05 shot target/check/drum80.png
+host open ctl '{"cmd":"patch","name":"broken lift"}' click 500 31 run .1 midi 90 18 64 run 1.2 shot target/check/drum80-pattern.png
+}
 table82() {
 use Table-82 Ta82
 # eight voices with both oscillators, in each sound
@@ -650,7 +701,7 @@ expect 'Crescendo = 0.5*' open midi BF 06 00 run .1 midi BF 06 40 run .1 click 7
 effects() {
 use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Mono-78:Mo78 Mono-78:aufx:Mi78@1 Table-82:Ta82 Twin-77:Tw77 Digi-83:Dg83 Hybrid-87:Hy87 Bass-81:Ba81 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Mono-78:Mo78 Mono-78:aufx:Mi78@1 Table-82:Ta82 Twin-77:Tw77 Digi-83:Dg83 Hybrid-87:Hy87 Bass-81:Ba81 Drum-80:Dr80 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
   use ${x%%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX (EQ|Compressor|Drive|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$|^  FX Echo Note +0\.\.14 now 0$') -eq 8 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Drive=1' set 'FX Drive Drive=0.8' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' \
@@ -666,6 +717,7 @@ use Mono-78 Mo78; expect 'FX Reverb = 1.0000' open click 1262 543 click 1232 187
 use Table-82 Ta82; expect 'FX Reverb = 1.0000' open click 1380 24 click 1317 201 get 'FX Reverb'
 use Twin-77 Tw77; expect 'FX Reverb = 1.0000' open click 1349 23 click 1316 197 get 'FX Reverb'
 use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1236 155 get 'FX Reverb'
+use Drum-80 Dr80; expect 'FX Reverb = 1.0000' open click 635 31 click 1106 211 get 'FX Reverb'
 use Hybrid-87 Hy87; expect 'FX Reverb = 1.0000' open click 1288 45 click 1239 206 get 'FX Reverb'
 use Bass-81 Ba81; expect 'FX Reverb = 1.0000' open click 971 92 click 1098 271 get 'FX Reverb'
 use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 962 26 click 1316 200 get 'FX Reverb'
@@ -863,7 +915,7 @@ expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700
 host open $voice $chord run 2.55 shot target/check/talk77.png
 }
 units() { scripts/tests.py; }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 twin77 digi83 hybrid87 bass81 table82 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app units)
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 twin77 digi83 hybrid87 bass81 drum80 table82 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app units)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

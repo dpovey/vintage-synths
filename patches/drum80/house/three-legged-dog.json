@@ -1,0 +1,10 @@
+{
+  "name": "Three Legged Dog",
+  "demo": "24:5.17:.05",
+  "values": {
+    "volume": 0.95, "scale": 1, "last": 12, "bd_decay": 0.5, "sd_tone": 0.35, "sd_snappy": 0.45, "ch_level": 0.6,
+    "oh_level": 0.5, "oh_decay": 0.3, "tempo": 92, "every": 4, "vary": 1, "ac_1": 65, "bd_1": 33, "sd_1": 64,
+    "ch_1": 2925, "ac_2": 65, "bd_2": 1057, "sd_2": 2112, "ch_2": 877, "oh_2": 1024, "ac_3": 65, "bd_3": 65,
+    "sd_3": 3944, "ch_3": 45
+  }
+}

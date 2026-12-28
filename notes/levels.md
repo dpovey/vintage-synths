@@ -1,9 +1,9 @@
 # How loud the patches are
 
-All 360 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+All 379 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
 Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did
-Hybrid-87, whose volumes were set as its patches were made. They count only in their rows' columns for
+Drum-80 and Hybrid-87, whose volumes were set as their patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS; the table has them as they are now,
 and the list at the end as they were when the volumes changed.
 
@@ -14,6 +14,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 |---|---|---|---|---|---|
 | Bass-81 | 21 | −22.7 (−27.9 to −14.7) | −22.5 (−27.9 to −14.5) | −0.5 | 0 |
 | Digi-83 | 32 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −3.8 | 3 |
+| Drum-80 | 19 | — | −20.6 (−23.1 to −19.4) | −1.6 | 0 |
 | Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
 | Graft-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
 | Grid-71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −4.0 | 0 |
@@ -43,10 +44,12 @@ Ten patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass
 ## Different on purpose
 
 - **Bass-81** is about 6 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
+- **Drum-80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Marching Ants (−22.6) and Paper Lanterns (−22.8) stop
+  short of full volume to keep their peaks under −1.5 dBTP.
 - **Bitten Fence** and **Homework Excuse** on Mono-78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
   runs into the drive pedal, both after the volume, so the volume is part of their tone.
 - **Alpine Whistle** on Mono-78 is at −13.9, just over the limit since its triangle was corrected; it was left.
-- **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-83; Blotting Paper on Graft-26; Cellar Kick and Rotor Wash on
+- **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-83; Corner Shop and Slow Tide on Drum-80; Blotting Paper on Graft-26; Cellar Kick and Rotor Wash on
   Mono-78; Random Robot and Rubber Bass on Mono-82; Growl Bass and Loose Rattle on Poly-78; Synth, Trumpet and Voice on Quad-78; Hammered Pipe
   on Table-82. Most are short or sparse sounds, which this measure reads low.
 

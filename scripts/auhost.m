@@ -7,6 +7,7 @@
 //     feed FILE.wav      or this file (16-bit, stereo as `wav` writes or mono), from its start, then silence
 //     side FILE.wav      the same into the side chain
 //     info               parameters, latency, and an effect's tail
+//     hear N             from here on measure and record this output instead of the main one, 0; the others are rendered too
 //     set NAME=VALUE     set a parameter (the host's own scale)
 //     get NAME           print a parameter
 //     midi S D1 D2       send a MIDI message (hex) before the next block
@@ -51,7 +52,7 @@ static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSVi
 
 // what an effect hears
 typedef struct { NSData *data; long at; } Sound;
-static BOOL effect, chained; static int ins = 2, outs = 2; static double hz, level; static Sound file, side; static float heard[2][BLOCK], beside[2][BLOCK];
+static UInt32 heard_bus, buses = 1; static BOOL effect, chained; static int ins = 2, outs = 2; static double hz, level; static Sound file, side; static float heard[2][BLOCK], beside[2][BLOCK];
 static OSStatus input(void *x, AudioUnitRenderActionFlags *f, const AudioTimeStamp *t, UInt32 bus, UInt32 n, AudioBufferList *b) {
   for (UInt32 c = 0; c < b->mNumberBuffers; c++) memcpy(b->mBuffers[c].mData, (bus ? beside : heard)[c], n * 4);
   return noErr;
@@ -82,6 +83,9 @@ static AudioUnit make(void) {
   CK(AudioUnitSetProperty(u, kAudioUnitProperty_HostCallbacks, kAudioUnitScope_Global, 0, &k, sizeof k));
   AudioStreamBasicDescription f = {SR, kAudioFormatLinearPCM, kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved, 4, 1, 4, outs, 32, 0};
   CK(AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &f, sizeof f));
+  UInt32 bz = sizeof buses; CK(AudioUnitGetProperty(u, kAudioUnitProperty_ElementCount, kAudioUnitScope_Output, 0, &buses, &bz));
+  AudioStreamBasicDescription two = f; two.mChannelsPerFrame = 2;
+  for (UInt32 i = 1; i < buses; i++) CK(AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, i, &two, sizeof two));
   if (effect) {
     f.mChannelsPerFrame = ins; AURenderCallbackStruct in = {input, 0};
     CK(AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &f, sizeof f));
@@ -120,6 +124,11 @@ static void block(AudioUnit u, float *l, float *r) {
   AudioTimeStamp t = {0}; t.mFlags = kAudioTimeStampSampleTimeValid; t.mSampleTime = pos; pos += BLOCK;
   AudioUnitRenderActionFlags f = 0; CK(AudioUnitRender(u, &f, &t, 0, BLOCK, (AudioBufferList *)&a));
   if (outs == 1) memcpy(r, l, BLOCK * 4);
+  for (UInt32 i = 1; i < buses; i++) {   // as a host does that has them connected: the same time again, on each
+    static float x[2][BLOCK]; struct { UInt32 n; AudioBuffer b[2]; } o = {2, {{1, BLOCK * 4, x[0]}, {1, BLOCK * 4, x[1]}}};
+    f = 0; CK(AudioUnitRender(u, &f, &t, i, BLOCK, (AudioBufferList *)&o));
+    if (i == heard_bus) { memcpy(l, x[0], BLOCK * 4); memcpy(r, x[1], BLOCK * 4); }
+  }
   if (playing) beat += tempo / 60 * BLOCK / SR;
 }
 static void run(double s, BOOL live) {
@@ -247,9 +256,10 @@ int main(int c, char **v) { @autoreleasepool {
     if ([a isEqual:@"info"]) {
       AudioUnitParameterID q[MOST]; UInt32 n = ids(au, q); printf("%u parameters\n", n);
       for (UInt32 k = 0; k < n; k++) { AudioUnitParameterInfo f = pinfo(au, q[k]); printf("  %-14s %g..%g now %g\n", ((__bridge NSString *)f.cfNameString).UTF8String, f.minValue, f.maxValue, val(au, q[k])); }
-      Float64 t; UInt32 z = sizeof t; CK(AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &t, &z)); printf("latency %.0f samples\n", t * SR);
+      Float64 t; UInt32 z = sizeof t; CK(AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &t, &z)); printf("latency %.0f samples\noutputs %u\n", t * SR, buses);
       if (effect) { CK(AudioUnitGetProperty(au, kAudioUnitProperty_TailTime, kAudioUnitScope_Global, 0, &t, &z)); printf("tail %.3f s\n", t); }
-    } else if ([a isEqual:@"set"]) { NSArray *p = [@(ARG) componentsSeparatedByString:@"="]; CK(AudioUnitSetParameter(au, find(p[0]), kAudioUnitScope_Global, 0, [p[1] floatValue], 0)); }
+    } else if ([a isEqual:@"hear"]) { heard_bus = atoi(ARG); if (heard_bus >= buses) { fprintf(stderr, "there are %u outputs\n", buses); return 1; } }
+    else if ([a isEqual:@"set"]) { NSArray *p = [@(ARG) componentsSeparatedByString:@"="]; CK(AudioUnitSetParameter(au, find(p[0]), kAudioUnitScope_Global, 0, [p[1] floatValue], 0)); }
     else if ([a isEqual:@"get"]) { NSString *n = @(ARG); printf("%s = %.4f\n", n.UTF8String, val(au, find(n))); }
     else if ([a isEqual:@"midi"]) { long x = strtol(ARG, 0, 16), y = strtol(ARG, 0, 16), z = strtol(ARG, 0, 16); CK(MusicDeviceMIDIEvent(au, x, y, z, 0)); }
     else if ([a isEqual:@"tone"]) { hz = atof(ARG); level = atof(ARG); }

@@ -1,0 +1,10 @@
+{
+  "name": "Rain On Tin",
+  "demo": "24:10.16:.05",
+  "values": {
+    "volume": 1, "cp_sound": 1, "rs_sound": 1, "cp_level": 0.55, "rs_level": 0.55, "cb_level": 0.4, "bd_decay": 0.65,
+    "ht_sound": 1, "ht_tuning": 0.3, "tempo": 94, "every": 4, "vary": 1, "ac_1": 321, "bd_1": 4097, "rs_1": 18724,
+    "cb_1": 16400, "cp_1": 65535, "ac_2": 321, "bd_2": 5121, "rs_2": 18724, "cb_2": 1040, "cp_2": 65535,
+    "ht_2": 10240, "ac_3": 321, "bd_3": 257, "rs_3": 23381, "ht_3": 50320, "cp_3": 65535
+  }
+}

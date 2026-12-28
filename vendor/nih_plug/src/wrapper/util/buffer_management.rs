@@ -353,9 +353,7 @@ impl BufferManager {
                         output_slices[output_channel_pointers.num_channels..].fill_with(|| &mut [])
                     }
                     None => {
-                        nih_debug_assert_eq!(output_slices.len(), 0);
-
-                        // Same as above
+                        // The host left this one out
                         output_slices.fill_with(|| &mut [])
                     }
                 }

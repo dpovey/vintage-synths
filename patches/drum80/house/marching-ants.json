@@ -1,0 +1,9 @@
+{
+  "name": "Marching Ants",
+  "demo": "24:10.86:.05",
+  "values": {
+    "volume": 0.82, "sd_level": 0.65, "sd_snappy": 0.9, "sd_tone": 0.6, "accent": 0.8, "bd_decay": 0.2, "tempo": 88,
+    "every": 4, "vary": 1, "ac_1": 4369, "sd_1": 22365, "bd_1": 257, "ch_1": 4112, "ac_2": 4369, "sd_2": 65373,
+    "bd_2": 4353, "ch_2": 16, "ac_3": 4437, "sd_3": 7679, "bd_3": 4369, "cy_3": 4096
+  }
+}

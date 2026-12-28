@@ -191,6 +191,17 @@ The instrument is documented for each song, but no source gives its settings, so
 Only Duo-78's two Doctor Who patches have been measured against a recording of their song. Each file has the sources, which effects are from the
 recipe and which are ours, and how to play it.
 
+### Drum-80
+
+Named sources place a TR-808 on each of these records, but no source gives a setting, so the knobs are ours. So are the patterns: they are not the songs'. Press START/STOP or hold
+C0 to hear one.
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Planet Rock, Afrika Bambaataa & the Soulsonic Force | Borrowed Machine | our guess; the producer says who brought the machine, and that kick and clap led |
+| Sexual Healing, Marvin Gaye | Seaside Studio | our guess; the engineer says the drums were programmed on it |
+| 1000 Knives, Yellow Magic Orchestra | Budokan Clap | our guess; Roland says it was first heard live in this song |
+
 ## House patches
 
 ### Mono-78
@@ -262,6 +273,18 @@ These answer to touch:
 | Heat Haze | The wobble gets faster and deeper as you press |
 | Glass Stairs | Hard notes bring out the tines |
 | Grey Gulls | Pressure opens the filters that give noise its pitch |
+
+### Drum-80
+
+Each is a kit with patterns A and B, and a fill in every fourth bar. Most are sixteenths in 4/4. These differ:
+
+| Patch | What is different |
+|---|---|
+| Three Legged Dog | sixteenth triplets, twelve to a bar |
+| Seven League Boots | fourteen steps: 7/8 |
+| Tin Garden, Rain On Tin, Paper Lanterns | congas, claves and maracas in place of toms, rim shot and hand clap |
+| Ghost Train, Night Bakery | a fill in every second bar |
+| Long Shadow, Ghost Train | the bass drum's DECAY near its longest |
 
 ### Hybrid-87
 
@@ -338,6 +361,7 @@ These show what a wavetable can do:
 |---|---|
 | `name` | shown on the display; unique within the synth |
 | `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges. The effects are `fx_...`; a patch without them turns them off. What a mix means: [Effects](../docs/using.md#effects-in-every-synth) |
+| `values` of Drum-80 | a row of a pattern (`bd_1` to `ch_3`) is a sum: 1 for step 1, 2 for step 2, 4 for step 3, up to 32768 for step 16. Write rows as `x...x...` with `scripts/synth set`, then `scripts/synth save` |
 | `cables` | for a synth with a patch panel: a list of `"output > input"`. `scripts/synth cables` lists the jacks. A patch without it takes all cables out |
 | `after` | song, artist, year and part; for Graft-26, what the patch combines |
 | `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described`, `guess`, or `our own` for a sound that follows no record or machine |

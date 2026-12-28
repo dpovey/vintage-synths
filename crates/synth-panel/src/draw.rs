@@ -9,6 +9,7 @@ pub mod diagram;
 pub mod digital;
 pub mod fascia;
 pub mod figure;
+pub mod gridded;
 pub mod keyed;
 pub mod moulded;
 pub mod outboard;
@@ -70,7 +71,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Cabinet => cabinet::TRAVEL,
         Look::Sparse(_) => sparse::TRAVEL,
         // these have no faders
-        Look::Pinstripe(_) | Look::Plated(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase => 180.0,
+        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -88,6 +89,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Cabinet => cabinet::reach(k),
         Look::Pinstripe(_) => pinstripe::reach(k),
         Look::Plated(_) => plated::reach(k),
+        Look::Gridded(_) => gridded::reach(k),
         Look::Patchbay => patchbay::reach(k),
         Look::Suitcase => suitcase::reach(k),
         Look::Keyed(_) => keyed::reach(k),
@@ -101,7 +103,7 @@ fn switch_slot(r: Rect, n: usize) -> Rect {
 }
 /// Whether the mouse, inside a control's room, is on the control itself.
 pub(super) fn touches(look: Look, c: &Placed, at: Pos2) -> bool {
-    look != Look::Banded || banded::touches(c, at.y)
+    match look { Look::Banded => banded::touches(c, at.y), Look::Gridded(_) => gridded::touches(c, at), _ => true }
 }
 /// The normalised value of the switch position the mouse points at, if the control has any there; the nearest one once it
 /// is `dragging`. `q` is its parameter.
@@ -125,6 +127,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Fascia, _) => fascia::pointed(c, now, at, dragging),
         (Look::Touring, _) => touring::pointed(c, at),
         (Look::Plated(_), _) => plated::pointed(c, now, q.steps(), at, dragging),
+        (Look::Gridded(_), _) => gridded::pointed(c, now, q.steps(), at, dragging),
         (Look::Keyed(_), _) => keyed::pointed(c, at, dragging),
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
@@ -447,6 +450,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Pinstripe(h) => pinstripe::panel(&p, h, def, l, ps, sh, v, preset),
         Look::Fascia => fascia::panel(&p, def, l, ps, sh, v, preset),
         Look::Plated(w) => plated::panel(&p, w, def, l, ps, sh, v, preset),
+        Look::Gridded(g) => gridded::panel(&p, g, def, l, ps, sh, v, preset),
         Look::Patchbay => patchbay::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Suitcase => suitcase::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Keyed(k) => keyed::panel(&p, k, def, l, ps, sh, v, preset, library),
@@ -555,7 +559,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
         match c.kind {
             Kind::Fader | Kind::Centred | Kind::Slider(..) | Kind::Value | Kind::Across | Kind::Paddle(..) => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
-            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Note => dial(p, c.rect, q.value(), ghost, hot, None),
+            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note => dial(p, c.rect, q.value(), ghost, hot, None),
             Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Switch(names) => switch(p, c.rect, names, q.value(), hot),
         }

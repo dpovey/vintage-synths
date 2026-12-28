@@ -65,6 +65,8 @@ pub trait Engine: Send {
     fn latency(&self) -> f32 { synth_dsp::oversample::Decimate2::DELAY }
     /// Fills both channels; at most `BLOCK` samples.
     fn render(&mut self, p: &Self::Patch, left: &mut [f32], right: &mut [f32]);
+    /// What the last `render` gave for one of the instrument's `OUTPUTS`, mono.
+    fn part(&self, _: usize) -> &[f32] { &[] }
     /// Bit n set: key n is sounding.
     fn sounding(&self) -> u128;
     fn silent(&self) -> bool;
@@ -110,6 +112,13 @@ impl Inputs {
     }
 }
 
+/// With outputs besides the main one, stereo as it is, because the Audio Unit wrapper wants them alike in every layout.
+const fn parted(outputs: u32, parts: &'static [&'static str]) -> AudioIOLayout {
+    const TWOS: &[NonZeroU32] = &[new_nonzero_u32(2); 16];
+    let all = layout(0, outputs, false);
+    AudioIOLayout { aux_output_ports: TWOS.split_at(parts.len()).0, names: PortNames { aux_outputs: parts, ..all.names }, ..all }
+}
+
 /// Longest run rendered with one patch.
 pub const BLOCK: usize = 32;
 
@@ -134,6 +143,10 @@ pub trait Instrument: 'static {
     const PLUGGED: &'static str = "";
     /// For one that also takes sound in.
     const INPUTS: Inputs = Inputs::None;
+    /// Names of its outputs besides the main one, for parts that can be mixed apart: see `Engine::part`. Not for one with `INPUTS`.
+    const OUTPUTS: &'static [&'static str] = &[];
+    /// Parameters that belong to the place it is used in rather than to a sound: a patch leaves them as they are, unless it names them.
+    const KEPT: &'static [usize] = &[];
     type Params: Params + Default;
     type Engine: Engine + 'static;
     fn panel() -> Panel;
@@ -367,7 +380,8 @@ impl<I: Instrument> Default for Synth<I> {
         assert!(map.len() < synth_surface::MAX_PARAMS);
         assert!(map.iter().map(|m| m.0.as_str()).take(map.len() - effects::COUNT).eq(I::IDS.iter().copied()), "IDS and Params differ in order");
         let (ids, ptrs) = map.into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, _>();
-        let library = Library::new(presets(I::PATCHES, &params.cables.0, I::PLUGGED), I::FILES, params.cartridge.clone());
+        let mut library = Library::new(presets(I::PATCHES, &params.cables.0, I::PLUGGED), I::FILES, params.cartridge.clone());
+        library.kept = I::KEPT;
         Self {
             params, ids: Arc::new(ids), ptrs, shared, surface: Default::default(), engine: I::Engine::new(48000.0),
             chain: effects::Chain::new(48000.0),
@@ -556,7 +570,7 @@ impl<I: Instrument> Plugin for Synth<I> {
     const URL: &'static str = "";
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
-    const AUDIO_IO_LAYOUTS: &'static [AudioIOLayout] = I::INPUTS.layouts();
+    const AUDIO_IO_LAYOUTS: &'static [AudioIOLayout] = if I::OUTPUTS.is_empty() { I::INPUTS.layouts() } else { const { &[parted(2, I::OUTPUTS), parted(1, I::OUTPUTS)] } };
     const MIDI_INPUT: MidiConfig = MidiConfig::MidiCCs;
     const SAMPLE_ACCURATE_AUTOMATION: bool = false;
     type SysExMessage = ();
@@ -700,6 +714,12 @@ impl<I: Instrument> Plugin for Synth<I> {
                     l.iter_mut().zip(r).for_each(|(l, r)| *l = 0.5 * (*l + *r));
                 }
                 [] => {}
+            }
+            for (i, to) in aux.outputs.iter_mut().enumerate() {
+                for c in to.as_slice() {
+                    // a host may leave one unconnected
+                    if c.len() == n { c[at..end].copy_from_slice(&self.engine.part(i)[..end - at]) }
+                }
             }
             at = end;
         }
