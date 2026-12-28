@@ -1,0 +1,17 @@
+{
+  "name": "Party Year Stabs",
+  "after": "1999, Prince (1982): the chords of the introduction",
+  "basis": "published recipe",
+  "sources": [
+    "https://musictech.net/tutorials/weekend-workshop-prince-van-halen-synth-ob-xd/",
+    "https://reverb.com/news/the-synth-sounds-of-princes-1999",
+    "https://www.guitarcloud.org/index.php/equipment/oberheim-ob-xa"
+  ],
+  "notes": "From MusicTech's recipe for a software synth: two slightly detuned saws, the second two octaves up and quieter, filter fully open, short stabs, and a chorus after it. Prince's gear archive and Reverb say the record layers an OB-Xa with an ARP Omni-2, so one synth is only half of it. Ours: the envelopes and the amount of chorus. Not compared with the record. The phrase is ours, not the tune.",
+  "demo": "53+57+60+65:.25:.1 53+57+60+65:.15:.1 55+58+62+67:.5:.1 57+60+65+69:1",
+  "values": {
+    "osc2_freq": 24, "osc2_level": 1, "detune": -4, "cutoff": 1, "resonance": 0.05, "env_amt": 0.05, "vcf_a": 0,
+    "vcf_d": 0.5, "vcf_s": 0.5, "vca_a": 0.08, "vca_d": 0.62, "vca_s": 0.85, "vca_r": 0.36, "volume": 0.76,
+    "fx_chorus": 1, "fx_chorus_mix": 0.6
+  }
+}

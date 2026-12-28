@@ -1,0 +1,10 @@
+{
+  "name": "Low Gear",
+  "after": "A dry bass from one pulse, two-pole and a short envelope",
+  "demo": "43:.2 43:.1:.1 46:.2 48:.2 43:.2 41:.2 43:.5",
+  "values": {
+    "transpose": 1, "osc1_wave": 1, "pw": 0.3, "osc2_level": 1, "osc2_freq": 0, "cutoff": 0.36, "resonance": 0.38,
+    "env_amt": 0.26, "vcf_a": 0, "vcf_d": 0.44, "vcf_s": 0.1, "vcf_r": 0.3, "vca_a": 0, "vca_d": 0.55, "vca_s": 0.6,
+    "vca_r": 0.2, "spread": 0, "variation": 0.3, "volume": 1.0
+  }
+}

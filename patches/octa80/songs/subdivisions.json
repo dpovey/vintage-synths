@@ -1,0 +1,16 @@
+{
+  "name": "Suburban Grid",
+  "after": "Subdivisions, Rush (1982): the opening chords",
+  "basis": "published recipe",
+  "sources": [
+    "https://presetpatch.com/articles/rush-subdivisions-synth-patch-design",
+    "https://en.wikipedia.org/wiki/Subdivisions_(song)"
+  ],
+  "notes": "The recipe's author and Wikipedia name an OB-X, the older model, whose two-pole filter differs from this one. From the recipe, made on another synth: two saws an octave apart at about the same level, two-pole filter, resonance about a third, no key tracking, filter envelope with a very short attack, full sustain and long release, loudness the same with a slightly shorter release, spread 30 %, medium chorus, a light delay and reverb. Ours: cutoff, envelope amount and the times. Not compared with the record. The phrase is ours, not the tune.",
+  "demo": "45+52+57:.9:.05 43+50+57:.9:.05 41+48+57:.9:.05 40+47+55:1.4",
+  "values": {
+    "osc2_freq": 12, "detune": 5, "cutoff": 0.5, "resonance": 0.34, "env_amt": 0.24, "track": 0, "vcf_a": 0.08,
+    "vcf_s": 1, "vcf_r": 0.6, "vca_a": 0, "vca_s": 1, "vca_r": 0.54, "spread": 0.3, "volume": 0.7, "fx_chorus": 1,
+    "fx_chorus_mix": 0.4, "fx_echo": 1, "fx_echo_mix": 0.12, "fx_reverb": 1, "fx_reverb_mix": 0.25
+  }
+}

@@ -170,5 +170,5 @@ pub fn panel() -> Panel {
     all.push(module(place, "PLAY", Skin::Plain, WHITE, None, &play[..7]).when(Ix::mode as usize, &[0, 1]));
     all.push(module(place, "PLAY", Skin::Plain, WHITE, None, &play).when(Ix::mode as usize, &[2]));
 
-    Panel { name: "Graft-26", tagline: "Parts of six synths in one", size: (1360, 700), style: RACK, rows: vec![all] }
+    Panel { name: "Graft-26", tagline: "Parts of eight synths in one", size: (1360, 700), style: RACK, rows: vec![all] }
 }

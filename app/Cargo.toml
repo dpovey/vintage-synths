@@ -14,6 +14,7 @@ mono70 = { path = "../plugins/mono70" }
 poly82 = { path = "../plugins/poly82" }
 duo78 = { path = "../plugins/duo78" }
 quad78 = { path = "../plugins/quad78" }
+octa80 = { path = "../plugins/octa80" }
 digi83 = { path = "../plugins/digi83" }
 graft26 = { path = "../plugins/graft26" }
 string74 = { path = "../plugins/string74" }

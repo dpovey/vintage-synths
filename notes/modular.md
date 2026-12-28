@@ -20,7 +20,7 @@ the slots don't have.
 |---|---|
 | Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78 |
 | High-pass | off, Poly-82 (four positions), Duo-78, both after the filter; Quad-78, before it |
-| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade) |
+| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable) |
 | Envelope 1, envelope 2 | Mono-82 (also Poly-78's and Duo-78's), Mono-70, Poly-82, Duo-78's attack-release |
 | LFO | Mono-82, Poly-78, Poly-82, Duo-78, Quad-78 |
 | Sample and hold | Duo-78, Quad-78 |
@@ -30,7 +30,8 @@ the slots don't have.
 - **The mixer** is ours. Its ring modulator is Duo-78's, and always takes both oscillators' pulses. It clips softly at four times one
   oscillator's full level, because everything turned up would drive a filter far beyond what it does in its own synth.
 - **No duplicates:** where two synths share a block and its settings, the part is listed once and its plate names one of them. Quad-78's
-  envelope is left out too: it differs from Mono-82's by less than 2 %.
+  envelope is left out too: it differs from Mono-82's by less than 2 %. Octa-80's four-pole is Poly-78's filter with its resonance stopped short of
+  ringing. Its oscillators have Duo-78's two waves, and its envelopes are ADSRs like Mono-82's with other times, so they aren't listed.
 - **Quad-78's pulse** has four widths on its own panel; here the width is continuous.
 - **Unison, glide and the effects** are the shared ones.
 

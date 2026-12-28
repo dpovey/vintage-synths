@@ -1,0 +1,10 @@
+{
+  "name": "Half Light",
+  "after": "Slow strings from the four-pole, one saw an octave above",
+  "demo": "43+55+59+62:3:.1 40+55+59+64:3:.1 45+52+60+64:3.4",
+  "values": {
+    "osc2_freq": 12, "osc2_level": 1, "detune": 8, "four_pole": 1, "cutoff": 0.66, "resonance": 0.05, "env_amt": 0.06,
+    "vcf_a": 0.66, "vcf_s": 0.8, "vcf_r": 0.6, "vca_a": 0.62, "vca_s": 0.95, "vca_r": 0.6, "spread": 0.85,
+    "volume": 0.52, "fx_chorus": 1, "fx_chorus_mix": 0.4, "fx_reverb": 1, "fx_reverb_mix": 0.28
+  }
+}

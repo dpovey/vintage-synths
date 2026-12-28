@@ -1,0 +1,10 @@
+{
+  "name": "Fifth Floor",
+  "after": "Oscillator 2 a fifth above: play one key at a time",
+  "demo": "45:.3 48:.3 50:.6 48:.3 43:.3 45:1.2",
+  "values": {
+    "osc2_freq": 7, "detune": 3, "cutoff": 0.46, "resonance": 0.25, "env_amt": 0.26, "vcf_a": 0.08, "vcf_d": 0.6,
+    "vcf_s": 0.45, "vcf_r": 0.45, "vca_a": 0.06, "vca_s": 0.88, "vca_r": 0.42, "spread": 0.6, "volume": 0.93,
+    "fx_echo": 1, "fx_echo_mix": 0.18
+  }
+}

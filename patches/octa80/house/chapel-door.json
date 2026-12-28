@@ -1,0 +1,10 @@
+{
+  "name": "Chapel Door",
+  "after": "An organ of square waves, two octaves apart",
+  "demo": "55+59+62+67:1.2:.05 53+57+60+65:1.2:.05 55+59+62+67:1.8",
+  "values": {
+    "osc1_wave": 1, "osc2_wave": 1, "osc2_freq": 24, "osc2_level": 1, "pw": 0, "cutoff": 0.72, "resonance": 0.05,
+    "env_amt": 0.04, "vcf_a": 0, "vcf_d": 0.35, "vcf_s": 0, "vca_a": 0.05, "vca_s": 1, "vca_r": 0.24,
+    "vib_depth": 0.05, "vib_rate": 0.73, "variation": 0.35, "volume": 0.63, "fx_reverb": 1, "fx_reverb_mix": 0.25
+  }
+}

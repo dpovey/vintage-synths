@@ -290,6 +290,54 @@ The tests named are in `plugins/quad78/src/voice/tests.rs` unless a path is give
 - **F-94** (2026-12-29, measured) The new parts in the shared crate leave the other five synths unchanged: every patch rendered before and after is the same file
   byte for byte.
 
+### Octa-80 (based on the Oberheim OB-Xa)
+
+Sources:
+
+- *Owner's manual*: third edition ([archive.org](https://archive.org/details/synthmanual-oberheim-ob-xa-owners-manual-3rd-ed)).
+- *Service manual*: third edition ([archive.org](https://archive.org/details/synthmanual-oberheim-ob-xa-service-notes-3rd-ed)), and the first edition's
+  [schematics](https://synthfool.com/docs/Oberheim/Oberheim_OBXa/).
+- *The models beside it*: the OB-8's service manual ([archive.org](https://archive.org/details/Oberheim_OB-8_ServiceManual)) and Sound on Sound's
+  [article on all three](https://www.soundonsound.com/reviews/oberheim-obx-obxa-ob8).
+- *Filter chip*: Electric Druid's [CEM3320 filter designs](https://electricdruid.net/cem3320-filter-designs/). The makers' data sheets for the
+  CEM3310 and CEM3320 were not found.
+
+No recording of a real unit was measured. The tests named are in `plugins/octa80/src/voice/tests.rs`.
+
+- **F-136** (2026-12-29, unverified, sourced) The OB-Xa (December 1980): four, six or eight voices, each a card with two CEM3340 oscillators, two CEM3310
+  envelopes, a CA3080 amplifier and two CEM3320 filters, one wired as a two-pole state-variable, the other as a four-pole cascade; a switch
+  chooses which is heard. The OB-X before it had only a two-pole made of separate transistors and amplifiers, and Curtis chips for the envelopes
+  alone. The OB-8 after it has one CEM3320 per voice, rewired by switches for either slope.
+- **F-137** (2026-12-29, unverified, sourced) How the OB-Xa differs from what one might expect: no cross-modulation, which the OB-X had; F-ENV, the filter envelope on oscillator 2's
+  pitch, took its place. An oscillator gives saw or pulse, not both, while the OB-8 mixes them. The mixer has switches only: oscillator 1, oscillator 2 at half or
+  full, noise. Oscillator 1 steps in octaves over four (we read this as 0 to 4 up), oscillator 2 in semitones over five octaves. Three LFOs: one for each half of
+  the keyboard and one at the levers. Voices take turns, also when one key is repeated.
+- **F-138** (2026-12-29, unverified, sourced) Each voice has a pan pot inside the case. The factory sets voices 1 to 4 all the way left and 5 to 8 right, so that split and layered patches come out apart.
+  Octa-80 plays one patch, so by our choice its voices alternate between the sides, at eight different places. Hard to one side is 4.6 dB louder
+  than the middle, calculated from the pan circuit, and Octa-80 does the same.
+- **F-139** (2026-12-29, estimate) Ranges calculated from the schematics' parts, or from the manuals where they give one: FREQUENCY 5 octaves, from 65.4 Hz at the lowest key with
+  TRACK on; envelope to 9 octaves on the filter and one on oscillator 2; LFOs 0.14 to 28 Hz, where the manual says 0.1 to 20, up to 6 semitones on pitch, 3.4 octaves on the filter and 31 % on
+  the width; pulse 50 to 87 %; attack 1.7 ms to 20 s, decay and release 5 ms to 40 s; portamento up to 4 s an octave (service manual: 3 to 5); the bender an octave, or a
+  whole step with NARROW. Resistors marked only with a star are taken as 100 kΩ, inferred from the range of the fine tuning. Which of two timing capacitors the envelopes
+  have is not certain, so their times could be off by a factor of two. Evidence: the constants in `plugins/octa80/src/voice.rs`.
+- **F-140** (2026-12-29, estimate) Levels from the same parts: the pulse is 0.78 of the saw, HALF is -6 dB (the manual says -5, the parts -7), the two-pole path is 6.6 dB below the four-pole's,
+  and its noise, relative to the saw, twice as strong. The absolute level of the noise is a guess. Affects: any claim that it sounds like an OB-Xa.
+- **F-141** (2026-12-29, unverified, sourced) Resonance: diodes hold the two-pole's peak, and a trimmer is set to where oscillation has just stopped, so it rings and does not sing. The four-pole has no
+  trimmer, and whether a real one oscillates at full RESONANCE was not found; ours stops short of it. The manual says that resonance makes the two-pole louder and the four-pole
+  quieter. Ours do: 3.3 dB up and 7.8 dB down at RESONANCE 9 (measured). Evidence: `resonance_makes_the_two_pole_louder_and_the_four_pole_quieter`,
+  `neither_filter_sings_by_itself`.
+- **F-142** (2026-12-29, estimate) Voice spread. The one figure found is the service procedure's: tuned oscillators beat slower than once a second. The rest is our guess: at VARIATION 5, up to 1.6 cents in
+  tuning (12 with AUTO off), 0.06 octaves in cutoff, 5 % in envelope depth and level, and 15 % in envelope times. Measured over the eight voices, the worst is 2.0 cents out
+  tuned and 10.0 untuned. Evidence: `auto_tunes_the_voices_and_without_it_they_drift_apart`.
+- **F-143** (2026-12-29, measured) Octa-80's worst alias is 68 dB below the note, for keys up to C7. Eight voices take 2.3 % of one core of an M5 Pro through the two-pole and 3.6 % through the
+  four-pole with every source on. Evidence: `aliases_stay_far_below_the_note`, `scripts/check.sh` (`octa80`).
+- **F-144** (2026-12-29, unverified) Octa-80's five song patches: Jump, 1999 and Subdivisions follow published recipes made on other synths; Delirious follows a player's description; Strange Little
+  Girl is a guess. The sources disagree on whether Jump has an OB-Xa or an OB-X, and name the OB-X for Subdivisions. None has been compared with its record. Evidence:
+  `patches/octa80/songs/`.
+- **F-145** (2026-12-29, measured) The other synths are unchanged by Octa-80's shared parts: the 156 patches of the nine synths render the same files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
+- **F-146** (2026-12-29, measured) Differences from the original, by choice: no split, double or balance; CHORD puts the chord's lowest note on the key you press, where the original counts from its low C;
+  AUTO is a switch for tuned or untuned, not a tuning run; velocity to the filter and loudness, SPREAD and VARIATION are ours.
+
 ### Digi-83 (based on the Yamaha DX7)
 
 Sources:
@@ -464,6 +512,11 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
 - **F-131** (2026-12-29, measured) Phase-74's panel has the Countryman 968's plate, block diagram, two knobs and output switch in the original's
   places, checked against the data sheet's drawing and [a photo](https://www.nicolascollins.com/countryman.htm). The sockets are printed
   terminals, the control input is a printed level follower, and FAULT replaces the battery switch. Values are printed by the knobs. Evidence: `demo/phase74.png`.
+
+- **F-147** (2026-12-29, measured) Octa-80's panel has the OB-Xa's sections, knobs, buttons and lettering style in the original's order, with its blue lines, wooden ends and the levers left of the keys,
+  checked against a [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Oberheim_OBX-a_Front.jpg) and the owner's manual. It leaves out what belongs to split and double, the program
+  buttons, WRITE and the cassette controls. The patch display, GATE, LEARN and EFFECTS fill the programmer. SPREAD stands where BALANCE was, and VARIATION and the KEYBOARD section are ours.
+  Beside the levers, SAW and SQUARE replace the two buttons for the keyboard's halves. Evidence: `demo/octa80.png`.
 
 ## Effects
 

@@ -58,6 +58,18 @@ one column per bank. To try a file without rebuilding: `scripts/synth patch FILE
 Its house bank includes the original's ten presets, from the factory sheet: Bass, Clav, Force, Piano, Sax, Strings, Synth, Trombone,
 Trumpet and Voice. The rest are ours.
 
+### Octa-80
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Jump, Van Halen: chords | Leap Day Brass | published recipes, for other synths; which Oberheim it was is disputed |
+| 1999, Prince: chords of the introduction | Party Year Stabs | a published recipe, for a software synth |
+| Subdivisions, Rush: opening chords | Suburban Grid | a published recipe, for another synth; the record has the older OB-X |
+| Delirious, Prince: high lead | Dizzy Organ | a player's description; the settings are ours |
+| Strange Little Girl, The Stranglers: keyboard behind the voice | Runaway Strings | our guess |
+
+Its house bank is ours: the original's factory programs are not included, and none was converted.
+
 ### Digi-83
 
 | Song | Patch | Settings come from |
@@ -103,6 +115,7 @@ recipe and which are ours, and how to play it.
 | Gravel Bass | An oscillator from Quad-78 moves Mono-82's filter at audio rate, then Quad-78's amplifier overloads |
 | Ladder Pad | Poly-82's steady oscillators and chorus around Mono-70's ladder, eight voices of it |
 | Night Bus Keys | Mono-70's wide pulse and Poly-82's sub in Poly-78's filter, with Quad-78's vibrato that comes in late |
+| Open Window | Poly-82's steady saws and sub through Octa-80's two-pole, so that the top stays airy, with String-74's ensemble |
 | Ring Choir | Duo-78's ring modulator, in chords, under Quad-78's ensemble |
 | Shark Strings | Mono-70's shark-tooth wave, in chords, through Quad-78's high-pass and ensemble |
 | Silver Worm | Mono-82's oscillator and sub into Duo-78's filter, close to ringing, then Poly-82's chorus |

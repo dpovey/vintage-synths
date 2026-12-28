@@ -1,0 +1,10 @@
+{
+  "name": "Cold Front",
+  "after": "The two-pole near its peak, swept slowly",
+  "demo": "40+52+59+64:4.5:.1 43+50+59+67:4.5",
+  "values": {
+    "osc2_freq": 12, "detune": 9, "cutoff": 0.22, "resonance": 0.72, "env_amt": 0.42, "vcf_a": 0.82, "vcf_d": 0.82,
+    "vcf_s": 0.35, "vcf_r": 0.72, "vca_a": 0.52, "vca_s": 0.95, "vca_r": 0.66, "spread": 0.9, "volume": 0.59,
+    "fx_reverb": 1, "fx_reverb_mix": 0.3
+  }
+}

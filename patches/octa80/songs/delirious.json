@@ -1,0 +1,15 @@
+{
+  "name": "Dizzy Organ",
+  "after": "Delirious, Prince (1982): the high lead",
+  "basis": "described",
+  "sources": [
+    "https://www.guitarcloud.org/index.php/equipment/oberheim-ob-xa"
+  ],
+  "notes": "Matt Fink, who played with Prince: \"a real high Oberheim patch with a lot of modulation in there ... kind of a cross between an organ and a square wave.\" He doesn't say which Oberheim. Every setting is ours: square waves an octave apart, with a deep, quick vibrato. Not compared with the record. The phrase is ours, not the tune.",
+  "demo": "79:.15 81:.15 84:.3 81:.15 79:.15 76:.3 79:.15 74:.15 76:.6",
+  "values": {
+    "osc1_wave": 1, "osc2_wave": 1, "osc2_freq": 12, "osc2_level": 1, "pw": 0, "cutoff": 0.8, "resonance": 0.1,
+    "env_amt": 0.05, "vcf_a": 0, "vcf_d": 0.4, "vcf_s": 0.2, "vca_a": 0, "vca_d": 0.5, "vca_s": 0.9, "vca_r": 0.2,
+    "vib_rate": 0.75, "vib_depth": 0.16, "transpose": 0, "volume": 0.91, "fx_reverb": 1, "fx_reverb_mix": 0.15
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Leap Day Brass",
+  "after": "Jump, Van Halen (1984): the chords",
+  "basis": "published recipe",
+  "sources": [
+    "https://www.syntorial.com/preset-recipe/van-halen-jump-brass/",
+    "https://musicradar.com/tuition/tech/how-to-make-a-van-halen-jump-style-synth-sound-213604",
+    "https://www.musicradar.com/news/van-halens-Jump-at-40-how-the-most-famous-keyboard-riff-of-all-time-was-created-and-how-you-can-too",
+    "https://musictech.net/tutorials/weekend-workshop-prince-van-halen-synth-ob-xd/"
+  ],
+  "notes": "Whether the record has an OB-Xa or an OB-X is disputed. From the recipes, all made on other synths: detuned saws, the filter nearly open with a little resonance, a filter envelope slightly slower than the loudness, reverb at 30 %. They disagree on the slope; two of them take the four-pole, and so does this. Ours: the amounts of the envelopes and the detuning. Not compared with the record. The phrase is ours, not the tune.",
+  "demo": "55+60+64:.3:.1 55+62+65:.2:.1 53+57+60:.4:.1 55+59+62+67:1.2",
+  "values": {
+    "osc2_freq": 0, "detune": 9, "four_pole": 1, "cutoff": 0.66, "resonance": 0.25, "env_amt": 0.2, "vcf_a": 0.3,
+    "vcf_d": 0.6, "vcf_s": 0.55, "vcf_r": 0.4, "vca_a": 0.18, "vca_d": 0.62, "vca_s": 0.88, "vca_r": 0.38, "track": 1,
+    "volume": 0.64, "fx_reverb": 1, "fx_reverb_mix": 0.3
+  }
+}

@@ -28,6 +28,7 @@ synths! {
     poly82,
     duo78,
     quad78,
+    octa80,
     digi83,
     graft26,
     string74,

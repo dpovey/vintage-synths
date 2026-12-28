@@ -1,0 +1,10 @@
+{
+  "name": "Paper Fan",
+  "after": "A pluck that opens further the harder you play",
+  "demo": "60:.15 64:.15 67:.15 71:.15 74:.15 71:.15 67:.15 64:.15 60+67+76:1",
+  "values": {
+    "osc2_freq": 12, "detune": -7, "osc2_level": 1, "cutoff": 0.34, "resonance": 0.3, "env_amt": 0.38, "vcf_a": 0,
+    "vcf_d": 0.52, "vcf_s": 0, "vcf_r": 0.5, "vca_a": 0, "vca_d": 0.62, "vca_s": 0, "vca_r": 0.56, "vel_filter": 1,
+    "vel_loud": 1, "spread": 1, "volume": 1.0, "fx_echo": 1, "fx_echo_mix": 0.25
+  }
+}

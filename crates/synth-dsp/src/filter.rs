@@ -47,7 +47,7 @@ impl Default for OtaLadder {
 
 /// tanh(x)/x: the gain a saturating stage has at input `x`.
 #[inline]
-fn sat_gain(x: f32) -> f32 {
+pub(crate) fn sat_gain(x: f32) -> f32 {
     let x2 = x * x;
     if x2 < 1e-4 { 1.0 - x2 / 3.0 } else { x.tanh() / x }
 }

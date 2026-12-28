@@ -1,0 +1,11 @@
+{
+  "name": "Blue Lines",
+  "after": "Two pulses an octave apart, their widths moving",
+  "demo": "48+55+60+64:2.4:.1 45+52+60+67:2.4:.1 53+57+60+65:3",
+  "values": {
+    "osc1_wave": 1, "osc2_wave": 1, "osc2_freq": 12, "osc2_level": 1, "detune": -6, "pw": 0.15, "pwm_depth": 0.55,
+    "pwm_osc1": 1, "pwm_osc2": 1, "lfo_rate": 0.32, "cutoff": 0.5, "resonance": 0.12, "env_amt": 0.1, "vcf_a": 0.68,
+    "vcf_d": 0.7, "vcf_s": 0.6, "vcf_r": 0.62, "vca_a": 0.58, "vca_s": 0.95, "vca_r": 0.6, "spread": 0.8,
+    "volume": 0.61, "fx_reverb": 1, "fx_reverb_mix": 0.28
+  }
+}

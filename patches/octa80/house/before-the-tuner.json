@@ -1,0 +1,10 @@
+{
+  "name": "Before the Tuner",
+  "after": "AUTO off: eight voices as they are before the original has tuned itself",
+  "demo": "48+55+60+64:1.8:.1 46+53+58+62:1.8:.1 48+55+60+67:2.4",
+  "values": {
+    "auto": 0, "variation": 0.6, "osc2_freq": 0, "cutoff": 0.5, "resonance": 0.12, "env_amt": 0.16, "vcf_a": 0.3,
+    "vcf_d": 0.66, "vcf_s": 0.5, "vcf_r": 0.5, "vca_a": 0.25, "vca_s": 0.9, "vca_r": 0.5, "spread": 0.9,
+    "volume": 0.63, "fx_reverb": 1, "fx_reverb_mix": 0.2
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Tin Chimes",
+  "after": "A thin pulse two octaves and a fifth above, struck against a resonant two-pole",
+  "demo": "72:.3 79:.3 76:.3 84:.6 83:.3 79:.3 72+79+88:1.6",
+  "values": {
+    "osc1_wave": 1, "osc2_wave": 1, "pw": 0.7, "osc2_freq": 31, "osc2_level": 1, "cutoff": 0.5, "resonance": 0.82,
+    "env_amt": 0.24, "vcf_a": 0, "vcf_d": 0.5, "vcf_s": 0, "vcf_r": 0.55, "vca_a": 0, "vca_d": 0.72, "vca_s": 0,
+    "vca_r": 0.7, "vel_loud": 1, "spread": 1, "volume": 1.0, "fx_reverb": 1, "fx_reverb_mix": 0.35
+  }
+}

@@ -21,7 +21,7 @@ fn numbers_never_change() {
     }
     assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78"]);
     assert_eq!(ids(HIGH_PASSES), ["off", "poly82", "duo78", "quad78"]);
-    assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78"]);
+    assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78", "octa80"]);
     assert_eq!(ids(ENVELOPES), ["mono82", "mono70", "poly82", "duo78"]);
     assert_eq!(ids(LFOS), ["mono82", "poly78", "poly82", "duo78", "quad78"]);
     assert_eq!(ids(SAMPLERS), ["duo78", "quad78"]);
@@ -81,21 +81,26 @@ fn every_filter_passes_the_same_level_and_opens_at_its_cutoff() {
         let loud = through(200.0, 10000.0, 1.0, 0.0);
         assert!((0.55..1.2).contains(&loud), "{}: loud {loud}", i.id);
         let above = through(4000.0, 500.0, 0.02, 0.0);
-        assert!(above < 0.01, "{}: three octaves above {above}", i.id);
+        // 12 dB per octave leaves 1/64, 24 dB next to nothing
+        assert!(above < if i.id == "octa80" { 0.02 } else { 0.01 }, "{}: three octaves above {above}", i.id);
     }
 }
 
 #[test]
 fn every_filter_rings_at_its_cutoff_when_resonance_is_full() {
     for i in FILTERS {
+        // this one only answers a knock
+        let dies = i.id == "octa80";
         for cutoff in [200.0, 1000.0, 4000.0] {
             let mut f = (i.make)(&MAKE);
             let y: Vec<f32> = (0..96000).map(|n| f.next(if n < 50 { 0.5 } else { 0.0 }, cutoff, 1.0, SR)).collect();
-            let y = &y[48000..];
-            let hz = y.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count() as f32 / 0.5;
+            let (first, last) = (&y[100..100 + (SR * 20.0 / cutoff) as usize], &y[48000..]);
+            let y = if dies { first } else { last };
+            let hz = y.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count() as f32 * SR / y.len() as f32;
             let level = rms(y);
             assert!((hz / cutoff).log2().abs() < 0.12, "{} at {cutoff}: {hz} Hz", i.id);
-            assert!((0.1..3.0).contains(&level), "{} at {cutoff}: level {level}", i.id);
+            assert!((if dies { 0.01 } else { 0.1 }..3.0).contains(&level), "{} at {cutoff}: level {level}", i.id);
+            assert!(!dies || rms(last) < 0.01 * level, "{} at {cutoff} goes on: {}", i.id, rms(last));
         }
     }
 }

@@ -1,0 +1,10 @@
+{
+  "name": "Torn Sail",
+  "after": "All voices on one key, their second oscillators in SYNC while the filter envelope tears at them through F-ENV",
+  "demo": "52:.3 55:.3 57:.6 59:.3 57:.3 52:1.2",
+  "values": {
+    "sync": 1, "f_env": 1, "osc2_freq": 7, "osc1_on": 0, "cutoff": 0.62, "resonance": 0.25, "env_amt": 0.55,
+    "vcf_a": 0.05, "vcf_d": 0.64, "vcf_s": 0.2, "vcf_r": 0.5, "vca_a": 0.05, "vca_s": 0.85, "vca_r": 0.42,
+    "unison": 1, "porta": 0.08, "volume": 0.81, "fx_echo": 1, "fx_echo_mix": 0.22
+  }
+}

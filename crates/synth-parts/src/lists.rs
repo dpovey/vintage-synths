@@ -23,12 +23,14 @@ pub const HIGH_PASSES: &[Info<HighPassPart, &[f32]>] = &[
     Info { id: "quad78", from: "Quad-78", make: filter::high_pass_before, has: &[] },
 ];
 
-/// Poly-78's is also in Poly-82 and Quad-78, which only mark the resonance differently.
+/// Poly-78's is also in Poly-82 and Quad-78, which only mark the resonance differently, and it is Octa-80's four-pole, whose resonance
+/// stops just short of ringing. Octa-80's here is its two-pole.
 pub const FILTERS: &[Info<dyn Filter>] = &[
     Info { id: "mono70", from: "Mono-70", make: filter::mono70, has: () },
     Info { id: "mono82", from: "Mono-82", make: filter::mono82, has: () },
     Info { id: "poly78", from: "Poly-78", make: filter::poly78, has: () },
     Info { id: "duo78", from: "Duo-78", make: filter::duo78, has: () },
+    Info { id: "octa80", from: "Octa-80", make: filter::octa80, has: () },
 ];
 
 /// Mono-82's is also in Poly-78 and Duo-78; Quad-78's differs from Poly-82's by less than 2 % of its level.

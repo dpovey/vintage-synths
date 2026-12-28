@@ -1,0 +1,10 @@
+{
+  "name": "Arriving Late",
+  "after": "Each voice glides at its own speed, so chords arrive one note at a time",
+  "demo": "48+55+64+67:2.6:.05 53+57+60+69:2.6:.05 50+59+62+67:3",
+  "values": {
+    "porta": 0.36, "offset": 1, "variation": 0.8, "osc2_freq": 0, "detune": 10, "cutoff": 0.48, "resonance": 0.15,
+    "env_amt": 0.14, "vcf_a": 0.5, "vcf_d": 0.7, "vcf_s": 0.55, "vcf_r": 0.6, "vca_a": 0.4, "vca_s": 0.95,
+    "vca_r": 0.58, "spread": 0.9, "volume": 0.63, "fx_reverb": 1, "fx_reverb_mix": 0.28
+  }
+}

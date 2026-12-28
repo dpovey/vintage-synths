@@ -1,0 +1,10 @@
+{
+  "name": "Sea Wall",
+  "after": "NOISE alone in the two-pole, which whistles faintly at its peak. Tracks the keys",
+  "demo": "52:3 59:2.6 64:3",
+  "values": {
+    "osc1_on": 0, "osc2_level": 0, "noise": 1, "cutoff": 0.5, "resonance": 0.94, "env_amt": 0.18, "vcf_a": 0.74,
+    "vcf_d": 0.74, "vcf_s": 0.4, "vcf_r": 0.7, "vca_a": 0.6, "vca_s": 0.9, "vca_r": 0.68, "spread": 0.9,
+    "volume": 0.85, "fx_reverb": 1, "fx_reverb_mix": 0.35
+  }
+}

@@ -139,6 +139,9 @@ enum Look {
     Cabinet,
     /// A steel rack of modules over a keyboard, each with the face of the synth it is from.
     Rack,
+    /// Black with blue lines across it, between wooden ends, with small black knobs and buttons and two levers beside five octaves
+    /// of keys.
+    Pinstripe,
 }
 /// The face of a section in `RACK`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -153,6 +156,7 @@ pub enum Skin {
     Poly82,
     Duo78,
     Quad78,
+    Octa80,
 }
 impl Skin {
     /// By the name of a synth, or the rack's own if there is none for it yet.
@@ -165,6 +169,7 @@ impl Skin {
             "Poly-82" => Self::Poly82,
             "Duo-78" => Self::Duo78,
             "Quad-78" => Self::Quad78,
+            "Octa-80" => Self::Octa80,
             _ => Self::Plain,
         }
     }
@@ -239,6 +244,13 @@ pub const DIGITAL_VOLUME: (f32, f32) = draw::digital::VOLUME;
 /// `Pick`, `Field` and `Stepper`. `Section::when` lets a module change with the part in it.
 pub const RACK: Style = Style {
     top: Color32::from_rgb(0x3a, 0x3c, 0x40), bottom: Color32::from_rgb(0x30, 0x32, 0x36), ink: Color32::from_rgb(0xec, 0xec, 0xe8), look: Look::Rack,
+};
+/// Black with blue pinstripes and wide white lettering, laid out for a panel of 1360 by 634. Every control has a place of its own:
+/// knobs, `Button` and `Choice`, which stands upright if it has three buttons. Pushing the lit button of a `Choice` puts it out if
+/// step 0 has no button. `Centred` is a knob with a light that is on when it is off its middle. An upright `Section::rule` is a gap in
+/// the lines, a level one a printed line.
+pub const PINSTRIPE: Style = Style {
+    top: Color32::from_rgb(0x1b, 0x1c, 0x20), bottom: Color32::from_rgb(0x1b, 0x1c, 0x20), ink: Color32::from_rgb(0xf0, 0xee, 0xe6), look: Look::Pinstripe,
 };
 
 pub struct Control {
@@ -435,6 +447,7 @@ impl Look {
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),
             Look::Rack => draw::rack::frame(w, h),
+            Look::Pinstripe => draw::pinstripe::frame(w, h),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {

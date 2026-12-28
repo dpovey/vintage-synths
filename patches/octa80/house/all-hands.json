@@ -1,0 +1,10 @@
+{
+  "name": "All Hands",
+  "after": "All eight voices on one key",
+  "demo": "57:.4 60:.2 62:.4 64:.6 67:.2 64:.2 62:1.2",
+  "values": {
+    "unison": 1, "porta": 0.12, "osc2_freq": 0, "detune": 11, "variation": 0.62, "cutoff": 0.62, "resonance": 0.2,
+    "env_amt": 0.2, "four_pole": 1, "vcf_a": 0.12, "vcf_d": 0.6, "vcf_s": 0.5, "vcf_r": 0.4, "vca_a": 0.1,
+    "vca_s": 0.9, "vca_r": 0.36, "vib_rate": 0.71, "volume": 0.64, "fx_echo": 1, "fx_echo_mix": 0.2
+  }
+}

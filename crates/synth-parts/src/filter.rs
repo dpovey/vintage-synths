@@ -4,6 +4,8 @@ use synth_dsp::{
     filter::OtaLadder,
     highpass::HighPass,
     ladder::TransistorLadder,
+    overload,
+    svf::StateVariable,
 };
 
 /// A low-pass. Below the cutoff, with no resonance and a small input, it passes the level unchanged; an input of 1 is as hard
@@ -76,6 +78,29 @@ impl Filter for Cascade {
 }
 pub fn duo78(_: &Make) -> Box<dyn Filter> {
     Box::<Cascade>::default()
+}
+
+/// Two poles, so it lets more through above the cutoff, and its resonance stops short of ringing by itself.
+struct TwoPole(StateVariable);
+impl TwoPole {
+    const IN: f32 = 0.47;
+    /// Far above what one voice of Octa-80 reaches: the chip's output has to end somewhere.
+    const ROOF: f32 = 4.0;
+}
+impl Part for TwoPole {
+    fn clear(&mut self) {
+        self.0.reset();
+    }
+}
+impl Filter for TwoPole {
+    #[inline]
+    fn next(&mut self, x: f32, cutoff_hz: f32, resonance: f32, sample_rate: f32) -> f32 {
+        let y = self.0.process(Self::IN * x, cutoff_hz, 0.02 + 1.8 * (1.0 - resonance), sample_rate) / Self::IN;
+        Self::ROOF * overload(y / Self::ROOF)
+    }
+}
+pub fn octa80(_: &Make) -> Box<dyn Filter> {
+    Box::new(TwoPole(StateVariable::new(2.7 * TwoPole::IN, 0.19)))
 }
 
 /// Where a high-pass sits.

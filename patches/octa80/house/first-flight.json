@@ -1,0 +1,10 @@
+{
+  "name": "First Flight",
+  "after": "A bright brass section: two saws, a hair apart, through the two-pole",
+  "demo": "55+59+62:.4:.1 57+60+64:.4:.1 55+62+67+71:1.6",
+  "values": {
+    "osc2_freq": 0, "detune": 7, "cutoff": 0.42, "resonance": 0.08, "env_amt": 0.24, "vcf_a": 0.36, "vcf_d": 0.56,
+    "vcf_s": 0.62, "vcf_r": 0.42, "vca_a": 0.24, "vca_d": 0.6, "vca_s": 0.88, "vca_r": 0.42, "vel_filter": 1,
+    "volume": 0.69, "fx_reverb": 1, "fx_reverb_mix": 0.18
+  }
+}

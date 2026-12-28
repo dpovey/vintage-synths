@@ -9,6 +9,7 @@ pub mod figure;
 pub mod moulded;
 pub mod outboard;
 pub mod pedals;
+pub mod pinstripe;
 pub mod rack;
 pub mod upright;
 
@@ -57,6 +58,8 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Digital(_) => digital::TRAVEL,
         Look::Rack => rack::TRAVEL,
         Look::Cabinet => cabinet::TRAVEL,
+        // it has no faders
+        Look::Pinstripe => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -69,6 +72,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Console => console::reach(k),
         Look::Rack => rack::reach(k),
         Look::Cabinet => cabinet::reach(k),
+        Look::Pinstripe => pinstripe::reach(k),
         _ => upright::reach(k),
     }
 }
@@ -94,6 +98,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Console, _) => console::pointed(c, at, dragging),
         (Look::Rack, _) => if dragging { None } else { rack::pointed(c, now, q.steps(), at) },
         (Look::Cabinet, _) => cabinet::pointed(c, at),
+        (Look::Pinstripe, _) => pinstripe::pointed(c, now, q.steps(), at),
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
     }
@@ -410,6 +415,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Console => console::panel(&p, def, l, ps, sh, v, preset),
         Look::Rack => rack::panel(&p, def, l, ps, sh, v, preset),
         Look::Cabinet => cabinet::panel(&p, def, l, ps, sh, v, preset),
+        Look::Pinstripe => pinstripe::panel(&p, def, l, ps, sh, v, preset),
     }
     if !board.is_empty() {
         let any_on = board.iter().any(|d| ps[d.switch].value() > 0.5);
