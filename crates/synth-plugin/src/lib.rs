@@ -14,7 +14,7 @@ use nih_plug::wrapper::state::ParamValue;
 use nih_plug_egui::EguiState;
 use std::num::NonZeroU32;
 use std::sync::{Arc, RwLock, atomic::Ordering::Relaxed};
-use synth_panel::{Bindings, Editor as PanelEditor, Panel, Preset};
+use synth_panel::{Bindings, Editor as PanelEditor, Files, Library, Panel, Preset};
 use synth_dsp::arp::Transport;
 use synth_surface::{LAUNCHKEY_61, Shared, Surface};
 
@@ -29,16 +29,31 @@ pub trait Engine: Send {
     fn bend(&mut self, v: f32);
     /// 0..1
     fn wheel(&mut self, v: f32);
+    /// Another way to play with expression, 0..1. What an engine has no use for it ignores.
+    fn express(&mut self, _: Expression, _: f32) {}
     fn all_off(&mut self);
     /// The host's tempo and position, before the notes and samples they are for.
     fn transport(&mut self, _: &Transport) {}
     /// Whether the panel's own light is on (`Section::light`).
     fn light(&self) -> bool { false }
+    /// How far the sound lags behind the notes, in samples of the host, which makes up for it.
+    fn latency(&self) -> f32 { synth_dsp::oversample::Decimate2::DELAY }
     /// Fills both channels; at most `BLOCK` samples.
     fn render(&mut self, p: &Self::Patch, left: &mut [f32], right: &mut [f32]);
     /// Bit n set: key n is sounding.
     fn sounding(&self) -> u128;
     fn silent(&self) -> bool;
+}
+
+/// What a keyboard may send besides its wheels, and an `Engine` may follow.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Expression {
+    Breath,
+    Foot,
+    /// Channel aftertouch.
+    Pressure,
+    /// The portamento pedal; on from 0.5.
+    Portamento,
 }
 
 /// Longest run rendered with one patch.
@@ -55,6 +70,8 @@ pub trait Instrument: 'static {
     /// What the nine faders and eight knobs of a known keyboard move, left to right.
     const FADERS: &'static [usize];
     const KNOBS: &'static [usize];
+    /// For a synth that also takes its original's patch files.
+    const FILES: Option<&'static Files> = None;
     type Params: Params + Default;
     type Engine: Engine + 'static;
     fn panel() -> Panel;
@@ -119,6 +136,9 @@ struct Saved<P: Params> {
     bindings: Arc<RwLock<Bindings>>,
     #[persist = "preset"]
     preset: Arc<RwLock<String>>,
+    /// Voices loaded from the original's patch files; empty for most synths.
+    #[persist = "cartridge"]
+    cartridge: Arc<RwLock<String>>,
     #[nested]
     inner: P,
     /// After the instrument's own, so that those keep their numbers.
@@ -126,11 +146,11 @@ struct Saved<P: Params> {
     fx: effects::FxParams,
 }
 
-/// Makes a saved state fit `all`, today's parameters, and a panel of this size. A window saved before the panel changed shape
+/// Makes a saved state fit `all`, today's parameters, and a panel of one of these sizes. A window saved before the panel changed shape
 /// would show it small, with a bare strip: forget its size. A parameter that the project is too old to have goes to its
 /// default, or loading it would leave, say, an effect on. So does one whose value is damaged; one out of its range goes to
 /// the range's end.
-fn tidy(state: &mut PluginState, all: &dyn Params, (w, h): (u32, u32)) {
+fn tidy(state: &mut PluginState, all: &dyn Params, shapes: &[(u32, u32)]) {
     for (id, p, _) in all.param_map() {
         // Safety: `all` outlives the pointers
         let plain = |n| unsafe { p.preview_plain(n) };
@@ -153,10 +173,10 @@ fn tidy(state: &mut PluginState, all: &dyn Params, (w, h): (u32, u32)) {
         };
         state.params.insert(id, new);
     }
-    let fits = state.fields.get("window").and_then(|t| serde_json::from_str::<EguiState>(t).ok()).is_some_and(|s| {
-        let (x, y) = (s.size().0 as f32 / w as f32, s.size().1 as f32 / h as f32);
+    let fits = state.fields.get("window").and_then(|t| serde_json::from_str::<EguiState>(t).ok()).is_some_and(|s| shapes.iter().any(|(w, h)| {
+        let (x, y) = (s.size().0 as f32 / *w as f32, s.size().1 as f32 / *h as f32);
         (x / y - 1.0).abs() < 0.02 && (synth_panel::MIN_SCALE - 0.02..=synth_panel::MAX_SCALE + 0.02).contains(&x)
-    });
+    }));
     if !fits { state.fields.remove("window"); }
 }
 
@@ -175,7 +195,7 @@ pub struct Synth<I: Instrument> {
     mouse_bend: bool,
     /// Where the host last said the song is.
     song: Option<f64>,
-    presets: Arc<Vec<Preset>>,
+    library: Arc<Library>,
     notes: Arc<remote::Notes>,
     remote: Option<remote::Server>,
 }
@@ -184,13 +204,14 @@ pub struct Synth<I: Instrument> {
 fn presets(json: &str) -> Vec<Preset> {
     let library: serde_json::Value = serde_json::from_str(json).expect("the patch library is JSON");
     let text = |v: &serde_json::Value| v.as_str().expect("a patch has a name").to_string();
-    let mut all = vec![Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new() }];
+    let mut all = vec![Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new(), partial: false }];
     all.extend(library.as_array().into_iter().flatten().map(|p| Preset {
         name: text(&p["patch"]["name"]),
         bank: text(&p["bank"]),
         about: p["patch"]["after"].as_str().unwrap_or("").into(),
         values: p["patch"]["values"].as_object().expect("a patch has values").iter()
             .map(|(k, v)| (k.clone(), v.as_f64().expect("patch values are numbers") as f32)).collect(),
+        partial: false,
     }));
     all
 }
@@ -205,13 +226,15 @@ impl<I: Instrument> Default for Synth<I> {
             size: EguiState::from_size(size.0, size.1),
             bindings: Default::default(),
             preset: Default::default(),
+            cartridge: Default::default(),
             inner: I::Params::default(),
             fx: Default::default(),
         });
         let map = params.param_map();
-        assert!(map.len() <= synth_surface::MAX_PARAMS);
+        assert!(map.len() < synth_surface::MAX_PARAMS);
         assert!(map.iter().map(|m| m.0.as_str()).take(map.len() - effects::COUNT).eq(I::IDS.iter().copied()), "IDS and Params differ in order");
         let (ids, ptrs) = map.into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, _>();
+        let library = Library::new(presets(I::PATCHES), I::FILES, params.cartridge.clone());
         Self {
             params, ids: Arc::new(ids), ptrs, shared: Default::default(), surface: Default::default(), engine: I::Engine::new(48000.0),
             chain: effects::Chain::new(48000.0),
@@ -219,7 +242,7 @@ impl<I: Instrument> Default for Synth<I> {
             panel_note: 0xff,
             mouse_bend: false,
             song: None,
-            presets: Arc::new(presets(I::PATCHES)),
+            library: Arc::new(library),
             notes: Arc::default(),
             remote: None,
         }
@@ -263,6 +286,8 @@ impl<I: Instrument> Synth<I> {
             NoteEvent::MidiPitchBend { value, .. } => self.wheel(0, value * 2.0 - 1.0),
             // the Audio Unit wrapper turns the pitch wheel into this: a tuning of every note (key -1), 2 semitones at the end
             NoteEvent::PolyTuning { note: 0xff, tuning, .. } => self.wheel(0, (tuning / 2.0).clamp(-1.0, 1.0)),
+            // and channel pressure into this
+            NoteEvent::PolyPressure { note: 0xff, pressure, .. } | NoteEvent::MidiChannelPressure { pressure, .. } => self.engine.express(Expression::Pressure, pressure),
             NoteEvent::MidiCC { channel, cc, value, .. } => {
                 let ptrs = &self.ptrs;
                 let bound = self.surface.cc(
@@ -272,6 +297,9 @@ impl<I: Instrument> Synth<I> {
                 );
                 match cc {
                     _ if bound => {}
+                    2 => self.engine.express(Expression::Breath, value),
+                    4 => self.engine.express(Expression::Foot, value),
+                    65 => self.engine.express(Expression::Portamento, value),
                     1 => if !self.shared.rest_modulation(value) { self.wheel(1, value) },
                     64 => self.engine.pedal(value >= 0.5, p),
                     120 => {
@@ -283,6 +311,7 @@ impl<I: Instrument> Synth<I> {
                         self.wheel(0, 0.0);
                         if !self.shared.rest_modulation(0.0) { self.wheel(1, 0.0) }
                         self.engine.pedal(false, p);
+                        for e in [Expression::Breath, Expression::Foot, Expression::Pressure] { self.engine.express(e, 0.0) }
                     }
                     123 => self.engine.all_off(),
                     _ => {}
@@ -310,7 +339,7 @@ impl<I: Instrument> Synth<I> {
     pub fn check_panel_and_presets() {
         let s = Self::default();
         let panel = I::panel();
-        for (size, kept) in [(panel.size, true), ((panel.size.0 * 7 / 10, panel.size.1 * 7 / 10), true), ((panel.size.0, panel.size.1 / 2), false)] {
+        for (size, kept) in [(panel.size, true), ((panel.size.0 * 7 / 10, panel.size.1 * 7 / 10), true), (panel.shapes()[panel.shapes().len() - 1], true), ((panel.size.0, panel.size.1 / 2), false)] {
             let window = serde_json::to_string(&*EguiState::from_size(size.0, size.1)).unwrap();
             let mut state = PluginState { version: String::new(), params: Default::default(), fields: [("window".to_string(), window)].into() };
             <Self as Plugin>::filter_state(&mut state);
@@ -325,8 +354,9 @@ impl<I: Instrument> Synth<I> {
         for e in synth_dsp::fx::ALL {
             assert!(matches!(old.params.get(&format!("fx_{}", e.id)), Some(ParamValue::I32(0))), "{} must be off", e.name);
         }
-        for (n, p) in s.presets.iter().enumerate() {
-            assert!(s.presets[..n].iter().all(|q| q.name != p.name), "two patches are called {}", p.name);
+        let all = s.library.all();
+        for (n, p) in all.iter().enumerate() {
+            assert!(all[..n].iter().all(|q| q.name != p.name), "two patches are called {}", p.name);
             for (id, plain) in &p.values {
                 let i = s.ids.iter().position(|x| x == id).unwrap_or_else(|| panic!("{}: {id}", p.name));
                 let back = unsafe { s.ptrs[i].preview_plain(s.ptrs[i].preview_normalized(*plain)) };
@@ -359,7 +389,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         synth_panel::create(PanelEditor {
             panel: I::panel(),
             pedals: effects::pedals(I::IDS.len()),
-            presets: self.presets.clone(),
+            library: self.library.clone(),
             params: self.params.clone(),
             size: self.params.size.clone(),
             bindings: self.params.bindings.clone(),
@@ -374,6 +404,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         self.shared.show_wheel(0, 0.0);
         self.shared.show_wheel(1, 0.0);
         self.load_bindings();
+        self.library.restore();
         if self.remote.is_none() {
             self.remote = remote::Server::start(remote::Target {
                 name: I::NAME,
@@ -381,18 +412,18 @@ impl<I: Instrument> Plugin for Synth<I> {
                 ptrs: self.ptrs.clone(),
                 _params: self.params.clone(),
                 preset: self.params.preset.clone(),
-                presets: self.presets.clone(),
+                library: self.library.clone(),
                 shared: self.shared.clone(),
                 notes: self.notes.clone(),
             });
         }
-        ctx.set_latency_samples(synth_dsp::oversample::Decimate2::DELAY.round() as u32);
+        ctx.set_latency_samples(self.engine.latency().round() as u32);
         true
     }
 
     fn filter_state(state: &mut PluginState) {
-        let all = Saved::<I::Params> { size: EguiState::from_size(1, 1), bindings: Default::default(), preset: Default::default(), inner: Default::default(), fx: Default::default() };
-        tidy(state, &all, I::panel().size);
+        let all = Saved::<I::Params> { size: EguiState::from_size(1, 1), bindings: Default::default(), preset: Default::default(), cartridge: Default::default(), inner: Default::default(), fx: Default::default() };
+        tidy(state, &all, &I::panel().shapes());
     }
 
     fn reset(&mut self) {

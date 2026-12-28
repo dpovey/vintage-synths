@@ -14,7 +14,8 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 use std::{fs, net::Shutdown};
 
-const MAX_LINE: u64 = 64 * 1024;
+/// Room for the longest patch file in hexadecimal digits.
+const MAX_LINE: u64 = 2 * synth_panel::LONGEST + 1024;
 const MAX_CLIENTS: usize = 8;
 
 pub struct Server {
@@ -106,7 +107,7 @@ fn serve(c: UnixStream, t: &Target) {
             Ok(n) if n > 0 && line.ends_with('\n') => {}
             Ok(0) => break,
             _ => {
-                let _ = writeln!(out, "{}", json!({"ok": false, "error": "a request is one line of UTF-8 under 64 KB"}));
+                let _ = writeln!(out, "{}", json!({"ok": false, "error": "a request is one line of UTF-8 under 2 MB"}));
                 break;
             }
         }

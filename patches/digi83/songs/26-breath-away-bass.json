@@ -1,0 +1,19 @@
+{
+  "name": "Breath Away Bass",
+  "after": "Take My Breath Away, Berlin, 1986: bass",
+  "basis": "described",
+  "sources": [
+    "https://reverbmachine.com/blog/exploring-the-yamaha-dx7-pt2/"
+  ],
+  "notes": "Reverb Machine names the original's factory voice 16, Bass 2. None of the settings come from the factory voice: the operators are our own.",
+  "demo": "36:.3:.05 36:.15:.05 43:.3:.05 41:.3:.05 41:.15:.05 39:.6",
+  "values": {
+    "algorithm": 1, "volume": 0.87, "feedback": 6, "r1_1": 94, "r2_1": 34, "r3_1": 24, "r4_1": 64, "l2_1": 92, "l3_1": 60,
+    "vel_1": 2, "rs_1": 1, "r1_2": 94, "r2_2": 34, "r3_2": 24, "r4_2": 62, "l2_2": 84, "l3_2": 60, "level_2": 89,
+    "vel_2": 3, "r1_3": 94, "r2_3": 34, "r3_3": 24, "r4_3": 64, "l2_3": 92, "l3_3": 60, "level_3": 88,
+    "vel_3": 2, "coarse_3": 0, "r1_4": 94, "r2_4": 36, "r3_4": 24, "r4_4": 62, "l2_4": 80, "l3_4": 50,
+    "level_4": 86, "vel_4": 3, "r1_5": 96, "r2_5": 46, "r3_5": 30, "r4_5": 62, "l2_5": 65, "l3_5": 0,
+    "level_5": 73, "vel_5": 4, "coarse_5": 3, "r1_6": 96, "r2_6": 42, "r3_6": 30, "r4_6": 62, "l2_6": 70,
+    "l3_6": 0, "level_6": 74, "vel_6": 3
+  }
+}

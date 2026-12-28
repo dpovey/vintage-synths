@@ -6,6 +6,7 @@
   synth set cutoff=0.4 track=Half     set parameters at once
   synth patches                       the patches the synth carries
   synth patch "Warm Pad"              load one of them, or a patch file (path ending in .json)
+  synth load FILE.syx                 a patch file of the original's: a cartridge of voices, or one that is then played
   synth save FILE.json [NAME]         write what is playing now as a patch file
   synth play "60 64+67:.5 72:1:.2"    play notes: note[+note...][:seconds held[:seconds of gap, or ~ to slide]]
   synth panic                         let every note go
@@ -112,10 +113,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--to")
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("cmd", choices="list get set patches patch save play panic".split())
+    ap.add_argument("cmd", choices="list get set patches patch load save play panic".split())
     ap.add_argument("args", nargs="*")
     a = ap.parse_args()
-    need = {"set": 1, "patch": 1, "save": 1, "play": 1}.get(a.cmd, 0)
+    need = {"set": 1, "patch": 1, "load": 1, "save": 1, "play": 1}.get(a.cmd, 0)
     if len(a.args) < need:
         ap.error(f"{a.cmd} needs more")
 
@@ -155,6 +156,9 @@ def main():
             s.ask("patch", name=p["name"], values=p["values"])
         else:
             s.ask("patch", name=a.args[0])
+    elif a.cmd == "load":
+        with open(a.args[0], "rb") as f:
+            print("loaded:", s.ask("load", file=f.read((1 << 20) + 1).hex())["loaded"])
     elif a.cmd == "save":
         name = a.args[1] if len(a.args) > 1 else os.path.basename(a.args[0]).removesuffix(".json")
         values = {p["id"]: float(f"{p['value']:.4g}") for p in s.ask("get")["params"] if abs(p["value"] - p["default"]) > 1e-4}

@@ -1,0 +1,12 @@
+{
+  "name": "Nine Bars",
+  "notes": "Full organ on six sines, the highest with a click. The wheel adds vibrato.",
+  "demo": "48+60+64+67:.8:.05 48+58+64+67:.8:.05 41+57+60+65:.8:.05 43+59+62+65:1.4",
+  "values": {
+    "algorithm": 32, "volume": 0.94, "feedback": 2, "lfo_speed": 62, "lfo_wave": 4, "wheel_range": 45, "r1_1": 92, "r4_1": 82,
+    "level_1": 92, "r1_2": 92, "r4_2": 82, "level_2": 90, "coarse_2": 0, "detune_2": 1, "r1_3": 92, "r4_3": 82,
+    "level_3": 82, "fine_3": 50, "r1_4": 92, "r4_4": 82, "level_4": 84, "coarse_4": 2, "detune_4": -1,
+    "r1_5": 92, "r4_5": 82, "level_5": 74, "coarse_5": 3, "r2_6": 55, "r3_6": 40, "r4_6": 82, "l2_6": 70,
+    "l3_6": 55, "level_6": 80, "rs_6": 3, "coarse_6": 4
+  }
+}

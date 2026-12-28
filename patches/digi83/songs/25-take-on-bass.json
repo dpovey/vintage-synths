@@ -1,0 +1,19 @@
+{
+  "name": "Take On Bass",
+  "after": "Take On Me, a-ha, 1985: bass",
+  "basis": "described",
+  "sources": [
+    "https://reverbmachine.com/blog/exploring-the-yamaha-dx7-pt2/"
+  ],
+  "notes": "Reverb Machine names the original's factory voice 15, Bass 1, through a chorus. None of the settings come from the factory voice: the operators are our own. Play it short; a hard touch slaps.",
+  "demo": "47:.12:.08 47:.12:.08 40:.12:.08 40:.2:.2 45:.12:.08 45:.12:.08 50:.12:.08 49:.3",
+  "values": {
+    "algorithm": 17, "volume": 0.82, "feedback": 6, "fx_chorus": 1, "fx_chorus_mix": 0.35, "r1_1": 98, "r2_1": 40, "r3_1": 28,
+    "r4_1": 76, "l2_1": 91, "l3_1": 0, "vel_1": 2, "rs_1": 2, "r1_2": 98, "r2_2": 46, "r3_2": 30, "r4_2": 72,
+    "l2_2": 85, "l3_2": 55, "level_2": 80, "vel_2": 3, "rs_2": 1, "r2_3": 56, "r3_3": 40, "r4_3": 72, "l2_3": 68,
+    "l3_3": 0, "level_3": 72, "vel_3": 6, "rs_3": 1, "coarse_3": 3, "r2_4": 62, "r3_4": 45, "r4_4": 72,
+    "l2_4": 50, "l3_4": 0, "level_4": 58, "vel_4": 5, "coarse_4": 5, "r2_5": 74, "r3_5": 55, "r4_5": 72,
+    "l2_5": 25, "l3_5": 0, "level_5": 62, "vel_5": 7, "coarse_5": 8, "r2_6": 70, "r3_6": 50, "r4_6": 72,
+    "l2_6": 30, "l3_6": 0, "level_6": 66, "vel_6": 5
+  }
+}

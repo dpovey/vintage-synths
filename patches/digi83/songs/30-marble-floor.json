@@ -1,0 +1,20 @@
+{
+  "name": "Marble Floor",
+  "after": "Versace on the Floor, Bruno Mars, 2016: electric piano",
+  "basis": "described",
+  "sources": [
+    "https://reverbmachine.com/blog/exploring-the-yamaha-dx7-pt2/"
+  ],
+  "notes": "Reverb Machine describes the original's electric piano, dull when played softly and like a bell when played hard, with a quarter of chorus. None of the settings come from the factory voice: the operators are our own.",
+  "demo": "48+55+60+64+67:1.4:.1 45+52+60+64+69:1.4:.1 41+53+57+60+64:1.8",
+  "values": {
+    "algorithm": 5, "volume": 0.71, "feedback": 6, "fx_chorus": 1, "fx_chorus_mix": 0.25, "r1_1": 95, "r2_1": 29, "r3_1": 21,
+    "r4_1": 58, "l2_1": 84, "l3_1": 0, "vel_1": 3, "rs_1": 2, "r1_2": 98, "r2_2": 52, "r3_2": 38, "r4_2": 52,
+    "l2_2": 50, "l3_2": 0, "level_2": 62, "vel_2": 7, "rs_2": 3, "coarse_2": 13, "bp_2": 51, "rd_2": 32,
+    "r1_3": 95, "r2_3": 26, "r3_3": 20, "r4_3": 58, "l2_3": 86, "l3_3": 0, "level_3": 96, "vel_3": 3, "rs_3": 2,
+    "detune_3": 5, "r1_4": 96, "r2_4": 31, "r3_4": 20, "r4_4": 56, "l2_4": 84, "l3_4": 0, "level_4": 80,
+    "vel_4": 6, "rs_4": 1, "bp_4": 46, "rd_4": 24, "r1_5": 95, "r2_5": 26, "r3_5": 20, "r4_5": 58, "l2_5": 86,
+    "l3_5": 0, "level_5": 90, "vel_5": 2, "rs_5": 2, "detune_5": -5, "r1_6": 96, "r2_6": 28, "r3_6": 20,
+    "r4_6": 56, "l2_6": 88, "l3_6": 0, "level_6": 72, "vel_6": 6, "bp_6": 46, "rd_6": 22
+  }
+}

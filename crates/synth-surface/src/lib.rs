@@ -8,7 +8,8 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering::Relaxed};
 
-pub const MAX_PARAMS: usize = 128;
+pub const MAX_PARAMS: usize = 256;
+/// So there can be 255 parameters.
 const NONE: u8 = 0xff;
 /// The sustain pedal and channel-mode messages can't be bound.
 pub const fn bindable(cc: u8) -> bool {
@@ -167,7 +168,7 @@ impl Shared {
         self.map.iter().for_each(|m| m.store(NONE, Relaxed));
     }
     pub fn bind(&self, ch: u8, cc: u8, param: usize) {
-        if bindable(cc) && param < MAX_PARAMS {
+        if bindable(cc) && param < NONE as usize {
             self.slot(ch, cc).store(param as u8, Relaxed);
         }
     }
@@ -242,6 +243,8 @@ impl Default for Surface {
 
 /// Close enough to take hold without an audible jump: about two CC steps.
 const PICKUP: f32 = 0.016;
+/// From this many steps on, a parameter is a scale and not a switch.
+const SCALE: usize = 90;
 
 impl Surface {
     /// The value to play for a parameter whose host value is `param`.
@@ -307,7 +310,7 @@ impl Surface {
         let was = std::mem::replace(&mut self.phys[p], v);
         let steps = steps(p).filter(|n| *n > 0);
         let crossed = (was - cur) * (v - cur) <= 0.0; // false when `was` is NaN
-        if steps.is_some() || self.held[p] || crossed || (v - cur).abs() <= PICKUP {
+        if steps.is_some_and(|n| n < SCALE) || self.held[p] || crossed || (v - cur).abs() <= PICKUP {
             self.held[p] = true;
             // the value the parameter will really have, or its echo would pass for automation
             put(&sh.over[p], Some(steps.map_or(v, |n| (v * n as f32).round() / n as f32)));
@@ -423,13 +426,26 @@ mod tests {
         let (sh, mut s) = (Shared::default(), Surface::default());
         sh.bind(15, 5, 3);
         s.value(&sh, 3, 0.0);
-        let mut turn = |s: &mut Surface, v| s.cc(&sh, 15, 5, v, |_| 0.0, |_| Some(5));
+        let turn = |s: &mut Surface, v| s.cc(&sh, 15, 5, v, |_| 0.0, |_| Some(5));
         turn(&mut s, 0.47);
         let sent = sh.uncommitted(3).unwrap();
         sh.committed(3, sent);
         turn(&mut s, 0.62);
         assert!(near(s.value(&sh, 3, 0.4), 0.6), "0.4 is the first move coming back");
         assert!(near(sh.uncommitted(3).unwrap(), 0.6));
+    }
+
+    #[test]
+    fn a_long_scale_waits_to_be_picked_up() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind(15, 5, 200);
+        s.value(&sh, 200, 0.0);
+        let turn = |s: &mut Surface, v| s.cc(&sh, 15, 5, v, |_| 0.0, |_| Some(99));
+        turn(&mut s, 0.5);
+        assert_eq!((s.value(&sh, 200, 0.0), sh.ghost(200)), (0.0, Some(0.5)));
+        turn(&mut s, 0.0);
+        turn(&mut s, 0.5);
+        assert!(near(s.value(&sh, 200, 0.0), 50.0 / 99.0));
     }
 
     #[test]

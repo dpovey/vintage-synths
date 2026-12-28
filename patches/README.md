@@ -58,6 +58,22 @@ one column per bank. To try a file without rebuilding: `scripts/synth patch FILE
 Its house bank includes the original's ten presets, from the factory sheet: Bass, Clav, Force, Piano, Sax, Strings, Synth, Trombone,
 Trumpet and Voice. The rest are ours.
 
+### Digi-83
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Take On Me, a-ha: bass | Take On Bass | the name of the factory voice; the settings are ours |
+| Take My Breath Away, Berlin: bass | Breath Away Bass | the name of the factory voice; the settings are ours |
+| What's Love Got to Do with It, Tina Turner: harmonica solo | Throwaway Harp | descriptions; the settings are ours |
+| The same: flute-like opening | Uneven Whistle | the name of the factory voice; the settings are ours |
+| Falling (Twin Peaks theme): electric piano | Northwest Tines | the name of the factory voice; the settings are ours |
+| Versace on the Floor, Bruno Mars: electric piano | Marble Floor | a description; the settings are ours |
+| Axel F, Harold Faltermeyer: marimba | Detroit Marimba | the synth is only believed to be the one used; the settings are ours |
+| Who Wants to Live Forever, Queen: opening | Live Orchestra | the name of the factory voice and its algorithm; the settings are ours |
+
+The original's factory voices are not included, and none of ours was converted from one. If you have them as a file, Digi-83 loads it.
+The numbers at the front of these files give each voice its button.
+
 Only Duo-78's two Doctor Who patches have been measured against a recording of their song. Each file has the sources, which effects are from the
 recipe and which are ours, and how to play it.
 

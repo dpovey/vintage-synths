@@ -6,7 +6,7 @@ use nih_plug_egui::EguiState;
 use std::num::NonZeroU32;
 use std::sync::Arc;
 use synth_dsp::fx::{Info, MAX_KNOBS, Slot};
-use synth_panel::{Editor as PanelEditor, Panel};
+use synth_panel::{Editor as PanelEditor, Library, Panel};
 
 pub trait Effect: 'static {
     const NAME: &'static str;
@@ -113,7 +113,7 @@ impl<E: Effect> Plugin for Outboard<E> {
         synth_panel::create(PanelEditor {
             panel: E::panel(),
             pedals: Vec::new(),
-            presets: Arc::default(),
+            library: Arc::new(Library::new(Vec::new(), None, Arc::default())),
             params: self.params.clone(),
             size: self.params.size.clone(),
             bindings: Arc::default(),
@@ -131,7 +131,7 @@ impl<E: Effect> Plugin for Outboard<E> {
 
     fn filter_state(state: &mut PluginState) {
         let size = E::panel().size;
-        crate::tidy(state, &Saved::<E::Params>::new(size), size);
+        crate::tidy(state, &Saved::<E::Params>::new(size), &[size]);
     }
 
     fn reset(&mut self) {

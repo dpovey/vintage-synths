@@ -1,0 +1,19 @@
+{
+  "name": "Detroit Marimba",
+  "after": "Axel F, Harold Faltermeyer, 1984: marimba",
+  "basis": "described",
+  "sources": [
+    "https://www.musicradar.com/news/axel-f-original-synths"
+  ],
+  "notes": "MusicRadar says that Faltermeyer is believed to have used this synth for the marimba. Its settings aren't documented: these are ours.",
+  "demo": "65:.1:.14 65:.1:.06 68:.1:.06 65:.1:.14 63:.1:.1 65:.1:.1 72:.1:.1 65:.5",
+  "values": {
+    "algorithm": 7, "volume": 0.96, "feedback": 5, "fx_reverb": 1, "fx_reverb_mix": 0.15, "r2_1": 46, "r3_1": 36, "r4_1": 50,
+    "l2_1": 72, "l3_1": 0, "vel_1": 2, "rs_1": 3, "r2_2": 62, "r3_2": 45, "r4_2": 50, "l2_2": 35, "l3_2": 0,
+    "level_2": 66, "vel_2": 4, "rs_2": 3, "coarse_2": 4, "r2_3": 52, "r3_3": 40, "r4_3": 50, "l2_3": 60,
+    "l3_3": 0, "level_3": 88, "vel_3": 2, "rs_3": 3, "detune_3": 3, "r2_4": 68, "r3_4": 50, "r4_4": 50,
+    "l2_4": 20, "l3_4": 0, "level_4": 58, "vel_4": 5, "coarse_4": 10, "r2_5": 62, "r3_5": 45, "r4_5": 50,
+    "l2_5": 40, "l3_5": 0, "level_5": 64, "vel_5": 4, "coarse_5": 3, "r2_6": 66, "r3_6": 45, "r4_6": 50,
+    "l2_6": 30, "l3_6": 0, "level_6": 66
+  }
+}

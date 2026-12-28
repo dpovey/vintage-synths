@@ -1,0 +1,21 @@
+{
+  "name": "Live Orchestra",
+  "after": "Who Wants to Live Forever, Queen, 1986: orchestral opening",
+  "basis": "described",
+  "sources": [
+    "https://reverbmachine.com/blog/exploring-the-yamaha-dx7-pt2/"
+  ],
+  "notes": "Reverb Machine names the original's factory voice 14, Syn-Orch, on algorithm 25: five carriers at different ratios. The algorithm is the only setting taken from there; the ratios and all else are ours.",
+  "demo": "40+52+59+64+67:2.6:~ 36+48+60+64+67:2.6:~ 38+50+57+62+66:3.2",
+  "values": {
+    "algorithm": 25, "volume": 0.88, "feedback": 7, "lfo_speed": 34, "lfo_delay": 30, "lfo_pitch": 7, "lfo_sync": 0,
+    "fx_reverb": 1, "fx_reverb_mix": 0.35, "fx_reverb_decay": 3.5, "r1_1": 46, "r2_1": 38, "r4_1": 44,
+    "l2_1": 94, "l3_1": 94, "level_1": 96, "vel_1": 1, "detune_1": 4, "r1_2": 44, "r2_2": 38, "r4_2": 44,
+    "l2_2": 92, "l3_2": 92, "level_2": 95, "vel_2": 1, "coarse_2": 0, "detune_2": -3, "r1_3": 48, "r2_3": 38,
+    "r4_3": 44, "l2_3": 92, "l3_3": 92, "level_3": 88, "vel_3": 1, "coarse_3": 2, "detune_3": -5, "r1_4": 50,
+    "r2_4": 38, "r4_4": 44, "l2_4": 92, "l3_4": 92, "level_4": 98, "vel_4": 2, "detune_4": -6, "r1_5": 52,
+    "r2_5": 38, "r4_5": 44, "l2_5": 90, "l3_5": 90, "level_5": 80, "vel_5": 2, "coarse_5": 3, "detune_5": 5,
+    "r1_6": 46, "r2_6": 36, "r4_6": 42, "l2_6": 92, "l3_6": 90, "level_6": 82, "vel_6": 2, "bp_6": 46,
+    "rd_6": 20
+  }
+}

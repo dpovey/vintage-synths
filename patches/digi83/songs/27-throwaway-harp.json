@@ -1,0 +1,21 @@
+{
+  "name": "Throwaway Harp",
+  "after": "What's Love Got to Do with It, Tina Turner, 1984: harmonica solo",
+  "basis": "described",
+  "sources": [
+    "https://en.wikipedia.org/wiki/What%27s_Love_Got_to_Do_with_It_(song)",
+    "https://reverbmachine.com/blog/exploring-the-yamaha-dx7-pt2/"
+  ],
+  "notes": "Wikipedia credits Billy Livsey with the solo on this synth. The voice and its settings aren't documented; Reverb Machine guesses at a changed Flute 1. None of the settings come from the factory voice: the operators are our own. Each note slides up into pitch; bend and aftertouch do the rest.",
+  "demo": "71:.3:~ 74:.2:~ 76:.5:~ 74:.2:~ 71:.3:~ 69:.8",
+  "values": {
+    "algorithm": 5, "volume": 0.97, "feedback": 6, "pl4": 44, "pr1": 68, "lfo_speed": 38, "lfo_delay": 25, "lfo_pitch": 9,
+    "lfo_amp": 20, "lfo_wave": 4, "touch_range": 60, "r1_1": 74, "r2_1": 45, "r4_1": 68, "l2_1": 95, "l3_1": 95,
+    "vel_1": 2, "r1_2": 68, "r2_2": 45, "r4_2": 66, "l2_2": 92, "l3_2": 92, "level_2": 80, "vel_2": 3,
+    "ams_2": 1, "r1_3": 72, "r2_3": 45, "r4_3": 68, "l2_3": 92, "l3_3": 92, "level_3": 90, "vel_3": 2,
+    "coarse_3": 2, "detune_3": 3, "r1_4": 68, "r2_4": 45, "r4_4": 66, "l2_4": 90, "l3_4": 90, "level_4": 74,
+    "vel_4": 3, "ams_4": 1, "coarse_4": 2, "r1_5": 80, "r2_5": 50, "r4_5": 68, "l2_5": 88, "l3_5": 88,
+    "level_5": 80, "vel_5": 2, "detune_5": -3, "r1_6": 76, "r2_6": 45, "r4_6": 66, "l2_6": 92, "l3_6": 92,
+    "level_6": 78, "vel_6": 2, "coarse_6": 3
+  }
+}

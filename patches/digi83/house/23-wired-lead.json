@@ -1,0 +1,14 @@
+{
+  "name": "Wired Lead",
+  "notes": "Slides between held notes. The wheel, or aftertouch, adds vibrato.",
+  "demo": "67:.3:~ 69:.15:~ 72:.6:~ 71:.3:~ 67:.3:~ 64:.9",
+  "values": {
+    "algorithm": 4, "volume": 0.79, "feedback": 6, "mono": 1, "porta_time": 28, "lfo_speed": 36, "wheel_range": 40, "fx_echo": 1,
+    "fx_echo_mix": 0.25, "r1_1": 90, "r2_1": 50, "r4_1": 68, "l2_1": 96, "l3_1": 96, "level_1": 98, "vel_1": 1,
+    "detune_1": 3, "r1_2": 90, "r2_2": 45, "r4_2": 66, "l2_2": 92, "l3_2": 90, "level_2": 80, "vel_2": 2,
+    "r1_3": 90, "r2_3": 45, "r4_3": 66, "l2_3": 90, "l3_3": 88, "level_3": 68, "vel_3": 3, "coarse_3": 2,
+    "r1_4": 90, "r2_4": 50, "r4_4": 68, "l2_4": 96, "l3_4": 96, "level_4": 96, "vel_4": 1, "detune_4": -4,
+    "r1_5": 90, "r2_5": 45, "r4_5": 66, "l2_5": 92, "l3_5": 90, "level_5": 78, "vel_5": 2, "r1_6": 90,
+    "r2_6": 45, "r4_6": 66, "l2_6": 90, "l3_6": 90, "level_6": 70, "vel_6": 2
+  }
+}

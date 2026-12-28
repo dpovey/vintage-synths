@@ -12,6 +12,7 @@ licensed.
 | Poly-82 | Roland Juno-60 | plays; ranges set from the service notes and recordings of a real unit, chorus matched to those recordings; whole patches not yet compared with a real one |
 | Duo-78 | ARP Odyssey Mk III | plays; ranges set from the service manual and schematics, sound not yet compared with a real one |
 | Quad-78 | Roland Jupiter-4 | plays; ranges set from the service notes, voice spread and glide checked against recordings of a real unit; whole patches not yet compared with a real one |
+| Digi-83 | Yamaha DX7 | plays, and loads the original's patch files; built from published studies of the sound chip and its firmware, and checked against another open-source engine; not yet compared with a real one |
 
 | Effect | Based on | State |
 |---|---|---|
@@ -26,6 +27,7 @@ their owners and are used here only to say what each synth or effect is based on
 ![Poly-82](demo/poly82.png)
 ![Duo-78](demo/duo78.png)
 ![Quad-78](demo/quad78.png)
+![Digi-83](demo/digi83.png)
 ![Chorus-82](demo/chorus82.png)
 
 ## Play without a DAW
@@ -58,7 +60,7 @@ To add a synth to the app: a line in `app/src/synths.rs`, its crate in `app/Carg
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, effects (EQ, chorus, echo, reverb), two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, chorus, echo, reverb), two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`, or for an effect on its own (`outboard`); live control of synths from outside | all of the above |
@@ -82,7 +84,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 ```sh
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
-auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78)
+auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Digi-83: digi83, Dg83)
 auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82)
 scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
@@ -110,7 +112,8 @@ Audio Units > Dpvy > Chorus-82.
   filters, LFO rate and chorus. Duo-78: faders to the mixer, both envelopes and volume; knobs to both filters, their
   envelope and sample-and-hold amounts, LFO rate, oscillator 2's sample-and-hold or envelope amount, and portamento.
   Quad-78: faders to both envelopes and volume; knobs to both filters, the filter's envelope and LFO amounts, the trigger and
-  LFO rates, and vibrato.
+  LFO rates, and vibrato. Digi-83: faders to the six operators' output levels, feedback, LFO speed and volume; knobs to the
+  algorithm, the LFO's two depths and delay, operator 1's decay and release, transpose, and portamento time.
   In a host, the keyboard's custom modes send their own numbers: use learn.
 - **On the panel:** wheels and the bender work with the mouse. Mono-82's bender goes sideways for pitch and filter and
   up for vibrato, by the three sliders above it, and springs back. Poly-82's bends pitch and filter by the amounts set above it, and pushing it up brings in the LFO.
@@ -126,11 +129,33 @@ Audio Units > Dpvy > Chorus-82.
 - **Quad-78's voices:** Poly 1 takes the next voice in turn, Poly 2 the lowest free one. Unison 1 puts all four on the lowest key
   held; Unison 2 shares them between the keys. The bender springs back; three switches choose whether it bends the pitch, filter and
   level or brings in the LFO on them.
+- **Digi-83's controllers:** how hard you play matters most, by an amount set for each operator. The mod wheel, foot control (CC 4), breath
+  control (CC 2) and the keys' pressure (channel aftertouch) each have a range and three switches: pitch, amplitude and EG bias, which
+  opens the operators that have amplitude sensitivity. The wheel and the pressure start out as vibrato.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else. On Poly-82 the
   mod wheel acts as its LFO TRIG button, by degrees.
 
 Limit: a hardware move made while the editor is closed is heard but not saved until the editor is next opened. In the app,
 that means while its window is minimised or covered.
+
+## Digi-83
+
+Six sine-wave operators, joined by one of 32 algorithms: the lower ones are heard, the others change their tone.
+
+![Digi-83 with its editor open](demo/digi83-editor.png)
+
+- **Playing:** the 32 buttons play the synth's own voices, or the cartridge's after you press CARTRIDGE. A click on the display lists
+  them all.
+- **Editing on the panel**, as on the original: press EDIT and the buttons take the functions printed in lilac, press FUNCTION and
+  they take the brown ones. Then move DATA ENTRY, or press NO and YES. A button with several values, such as EG RATE, goes to the next
+  one each time you press it. OPERATOR SELECT chooses the operator. EDIT again compares with the voice as it was.
+- **Editing in the drawer:** EDITOR opens it under the keys, with every value. Drag a box up or down; double-click it for its default.
+- **Patch files:** LOAD takes the original's SysEx files (`.syx`): a bank of 32 voices goes in the cartridge, a single voice is played.
+  SAVE writes the cartridge as such a file. STORE and then a number keeps the voice you hear in the cartridge, which is saved with
+  the project. From a shell: `scripts/synth load FILE.syx`. A damaged file is refused. The files have no room for effects, volume or
+  the function settings, and voices sent as SysEx over MIDI are ignored.
+- **ORIGINAL or CLEAN** (function button 8): ORIGINAL computes with the chip's tables, at its sample rate, and rounds as its converter did, which
+  leaves a fine grain in loud and fading notes. CLEAN is the same synth without the rounding.
 
 ## Chorus-82
 
@@ -181,6 +206,7 @@ scripts/synth patch "Rule the World Chords"     # load a built-in patch, or a .j
 scripts/synth set cutoff=0.4 track=Half         # change parameters; `get` lists them with their ranges
 scripts/synth play "62+66:.2:.12 60+64:.5"      # notes : seconds held : gap
 scripts/synth save my-patch.json "My Patch"
+scripts/synth load bank.syx                     # Digi-83 only: the original's patch files
 ```
 
 `scripts/synth --help` has the rest. It talks to a Unix socket that each synth opens in `~/Library/Caches/vintage-synths`,
@@ -197,7 +223,6 @@ Next, in this order:
 2. ARP Solina string machine
 3. Yamaha CS-80, one voice first, then complete with velocity and both kinds of MIDI aftertouch; the mod wheel stands in
    for keyboards that send none
-4. Yamaha DX7
 
 After those, order open: Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds a phase unit, a tape machine, an EMS vocoder and the Synthi 100.

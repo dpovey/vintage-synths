@@ -2,6 +2,8 @@
 pub mod banded;
 pub mod console;
 pub mod diagram;
+pub mod digital;
+pub mod figure;
 pub mod moulded;
 pub mod outboard;
 pub mod pedals;
@@ -47,6 +49,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Diagram => diagram::TRAVEL,
         Look::Outboard => 180.0,
         Look::Console => console::TRAVEL,
+        Look::Digital(_) => digital::TRAVEL,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -54,6 +57,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
     match look {
         Look::Diagram => diagram::reach(k),
         Look::Outboard => outboard::reach(k),
+        Look::Digital(_) => digital::reach(k),
         Look::Console => console::reach(k),
         _ => upright::reach(k),
     }
@@ -376,7 +380,7 @@ fn key(p: &Pen, r: Rect, black: bool, down: bool) {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str) {
+pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, library: &Library) {
     let p = Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style };
     let (w, h) = (l.size.x, l.size.y);
     p.p.rect_filled(ctx.screen_rect(), 0.0, Color32::from_gray(0x12));
@@ -387,6 +391,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Banded => banded::panel(&p, def, l, ps, sh, v, preset),
         Look::Diagram => diagram::panel(&p, def, l, ps, sh, v, preset),
         Look::Outboard => outboard::panel(&p, def, l, ps, v),
+        Look::Digital(m) => digital::panel(&p, m, def, l, ps, sh, v, preset, library),
         Look::Console => console::panel(&p, def, l, ps, sh, v, preset),
     }
     if !board.is_empty() {
@@ -477,7 +482,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
             p.fill(c.rect.shrink(1.0), 4.0, AMBER.gamma_multiply(0.45));
         }
         match c.kind {
-            Kind::Fader | Kind::Centred | Kind::Slider(..) => fader(p, c.rect, q.value(), ghost, hot),
+            Kind::Fader | Kind::Centred | Kind::Slider(..) | Kind::Value => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
             Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) => dial(p, c.rect, q.value(), ghost, hot, None),
             Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),

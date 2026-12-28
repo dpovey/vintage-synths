@@ -102,6 +102,7 @@ fn wrong_values_become_right_ones() {
         let fields = [
             ("window", r#"{"size":[4294967295,4294967295]}"#), ("window", r#"{"size":[0,0]}"#), ("window", r#"{"size":[-1,"x"]}"#), ("window", "\u{0}"),
             ("bindings", r#"[[255,255,"cutoff"],[200,200,"nothing"]]"#), ("bindings", "{}"), ("preset", "7"),
+            ("cartridge", r#""f0430900""#), ("cartridge", r#""not a file""#), ("cartridge", "[]"),
         ];
         for (k, v) in fields {
             let mut bad = all.clone();

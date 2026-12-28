@@ -6,7 +6,9 @@
 //! fine. The bender and the pads spring back when let go; a pad presses harder the lower you click it. A button near the display opens the effects,
 //! a board of pedals over the panel. Right-click a control, then move a hardware knob, to bind it; Shift-right-click removes the binding.
 
+mod deck;
 mod draw;
+mod library;
 
 use nih_plug::prelude::*;
 use nih_plug_egui::egui::{self, Pos2, Rect, Vec2, pos2, vec2};
@@ -15,6 +17,9 @@ use std::sync::{Arc, Mutex, RwLock, atomic::Ordering::Relaxed};
 use std::time::Instant;
 use synth_surface::Shared;
 
+pub use deck::Membrane;
+pub use draw::figure::Sketch;
+pub use library::{CARTRIDGE, Files, LONGEST, Library, Loaded, Preset, Sound, Values, unhex};
 pub use nih_plug_egui::egui::Color32;
 
 /// Saved bindings: (channel, cc, parameter id).
@@ -57,6 +62,8 @@ pub enum Kind {
     Set(&'static [&'static str]),
     /// A slider whose cap has a tip of this colour, with its own printed scale at the right. For `DIAGRAM` and `CONSOLE`.
     Slider(Color32, &'static [(f32, &'static str)]),
+    /// A box with the value in it: drag it, or click it if it has only a few. `digital` only.
+    Value,
 }
 #[derive(PartialEq)]
 pub struct Rocker {
@@ -106,6 +113,9 @@ enum Look {
     /// A blue-grey plate of boxed sections under a leathered lid, between wooden ends, with a rail of coloured buttons in front of
     /// a four-octave keyboard.
     Console,
+    /// Dark brown sheet metal with a strip of flat coloured buttons, a data slider and a small display, and a drawer below the
+    /// keys with every value in it.
+    Digital(&'static Membrane),
 }
 /// Black panel with white print.
 pub const BLACK: Style = Style {
@@ -154,6 +164,13 @@ pub const SIGNAL: Color32 = Color32::from_rgb(0xf0, 0x74, 0x2c);
 /// their controls are placed one by one, `Set` or `Knob`, and a knob's value is printed below it. There is nothing to play,
 /// so hardware controls can't be bound.
 pub const OUTBOARD: Style = Style { look: Look::Outboard, ..BANDED };
+/// Dark brown metal with coloured membrane buttons, for a panel of 1360 by 480. What the buttons do is in the `Membrane`. The
+/// volume slider's place is `DIGITAL_VOLUME`; everything else goes in the drawer, below the panel's own height, as `Kind::Value`.
+/// `Section::figure` draws there too. A section's title is printed at its top left.
+pub const fn digital(m: &'static Membrane) -> Style {
+    Style { top: Color32::from_rgb(0x2a, 0x25, 0x22), bottom: Color32::from_rgb(0x22, 0x1e, 0x1c), ink: Color32::from_rgb(0xd8, 0xd2, 0xc8), look: Look::Digital(m) }
+}
+pub const DIGITAL_VOLUME: (f32, f32) = draw::digital::VOLUME;
 
 pub struct Control {
     /// The parameter's number in the plug-in's `Params` order, as `synth_surface` counts them.
@@ -176,11 +193,14 @@ pub struct Section {
     rules: Vec<[f32; 4]>,
     light: Option<Pos2>,
     blocks: Vec<(Rect, &'static str)>,
+    figures: Vec<Figure>,
 }
+/// Draws in its rectangle from the parameters' values.
+type Figure = (Rect, fn(&Sketch));
 
 impl Section {
     pub fn new(title: &'static str, accent: Color32, controls: Vec<Control>) -> Self {
-        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new(), middles: Vec::new(), prints: Vec::new(), rules: Vec::new(), blocks: Vec::new(), light: None }
+        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new(), middles: Vec::new(), prints: Vec::new(), rules: Vec::new(), blocks: Vec::new(), figures: Vec::new(), light: None }
     }
     /// Puts the section at a fixed place in the design instead of in its row's flow. Without a title it has no outline.
     pub fn at(mut self, x: f32, y: f32, w: f32, h: f32) -> Self {
@@ -213,6 +233,11 @@ impl Section {
         self.blocks.push((Rect::from_min_size(pos2(x, y), vec2(w, h)), name));
         self
     }
+    /// Leaves a rectangle of the design to a function that draws there. `digital` only.
+    pub fn figure(mut self, x: f32, y: f32, w: f32, h: f32, draw: fn(&Sketch)) -> Self {
+        self.figures.push((Rect::from_min_size(pos2(x, y), vec2(w, h)), draw));
+        self
+    }
     /// Splits the controls evenly over this many lines; only for a section with a fixed place.
     pub fn lines(mut self, n: usize) -> Self {
         self.lines = n;
@@ -231,15 +256,6 @@ impl Section {
         self.groups.push((a, b, name));
         self
     }
-}
-
-pub struct Preset {
-    pub name: String,
-    pub bank: String,
-    /// What it is after, for the foot of the preset list; may be empty.
-    pub about: String,
-    /// (parameter id, plain value); anything not listed goes to its default.
-    pub values: Vec<(String, f32)>,
 }
 
 pub struct Panel {
@@ -262,7 +278,7 @@ pub struct Pedal {
 pub struct Editor<P: Params> {
     pub panel: Panel,
     pub pedals: Vec<Pedal>,
-    pub presets: Arc<Vec<Preset>>,
+    pub library: Arc<Library>,
     pub params: Arc<P>,
     pub size: Arc<EguiState>,
     pub bindings: Arc<RwLock<Bindings>>,
@@ -312,6 +328,7 @@ impl Look {
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
             Look::Console => draw::console::frame(w, h),
+            Look::Digital(_) => draw::digital::frame(w),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -337,7 +354,7 @@ fn width(k: Kind) -> f32 {
     match k {
         Kind::Fader | Kind::Centred | Kind::Slider(..) => 42.0,
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
-        Kind::Button | Kind::Wave(_) | Kind::Cap(_) => 38.0,
+        Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
         Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) => 66.0,
     }
 }
@@ -354,6 +371,8 @@ enum Hit {
     Preset(i32),
     /// The display, which opens and closes the list.
     List,
+    /// A button or slider of the `digital` look.
+    Deck(deck::Part),
     /// The button for the effects' board, and the board itself beside its controls.
     Effects,
     Board,
@@ -382,6 +401,7 @@ struct Layout {
     rules: Vec<[f32; 4]>,
     light: Option<Pos2>,
     blocks: Vec<(Rect, &'static str)>,
+    figures: Vec<Figure>,
     keys: Vec<(u8, Rect, bool)>,
     wheels: Vec<Rect>,
     bender: Option<Rect>,
@@ -395,13 +415,23 @@ struct Layout {
     pedals: Vec<Placed>,
 }
 
+impl Panel {
+    /// Its shapes: the design size, and the one with its drawer open if it has one.
+    pub fn shapes(&self) -> Vec<(u32, u32)> {
+        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), _ => None };
+        std::iter::once(self.size).chain(open).collect()
+    }
+}
+
 impl Layout {
-    fn new(panel: &Panel, pedals: &[Pedal]) -> Self {
-        let (w, h) = (panel.size.0 as f32, panel.size.1 as f32);
+    /// `size` is one of the panel's `shapes`; what lies below it is left out.
+    fn new(panel: &Panel, pedals: &[Pedal], size: (u32, u32)) -> Self {
+        let (w, h) = (size.0 as f32, size.1 as f32);
         let (mut sections, mut controls, mut groups) = (Vec::new(), Vec::new(), Vec::new());
         let own = || panel.rows.iter().flatten();
         let (prints, rules) = (own().flat_map(|s| s.prints.clone()).collect(), own().flat_map(|s| s.rules.clone()).collect());
         let blocks = own().flat_map(|s| s.blocks.clone()).collect();
+        let figures = own().flat_map(|s| s.figures.clone()).filter(|f| f.0.min.y < h).collect();
         let frame = panel.style.look.frame(w, h);
         let row_h = frame.rows.height() / panel.rows.len() as f32;
         for (r, row) in panel.rows.iter().enumerate() {
@@ -454,6 +484,7 @@ impl Layout {
                 x += 8.0;
             }
         }
+        controls.retain(|c| c.rect.min.y < h);
         let black = |n: u8| matches!(n % 12, 1 | 3 | 6 | 8 | 10);
         let (first, last) = frame.range;
         let whites = (first..=last).filter(|n| !black(*n)).count() as f32;
@@ -471,7 +502,7 @@ impl Layout {
         }
         let board = draw::pedals::board(frame.list);
         let (cases, pedals) = draw::pedals::place(board, pedals);
-        Self { effects: frame.effects, board, cases, pedals, size: vec2(w, h), sections, controls, groups, prints, rules, blocks, light: own().find_map(|s| s.light), keys, wheels: frame.wheels, bender: frame.bender, pads: frame.pads, display: frame.display, list: frame.list }
+        Self { effects: frame.effects, board, cases, pedals, size: vec2(w, h), sections, controls, groups, prints, rules, blocks, figures, light: own().find_map(|s| s.light), keys, wheels: frame.wheels, bender: frame.bender, pads: frame.pads, display: frame.display, list: frame.list }
     }
 
     fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -491,8 +522,12 @@ impl Layout {
         if let Some(c) = self.controls.iter().find(|c| c.rect.contains(p) && draw::touches(look, c, p)) {
             return Some(Hit::Control(c.index));
         }
+        if let Look::Digital(_) = look {
+            if let Some(part) = deck::at(p) { return Some(Hit::Deck(part)) }
+            if self.display.contains(p) { return Some(Hit::List) }
+        }
         let d = self.display;
-        if p.y > d.min.y && p.y < d.max.y {
+        if !matches!(look, Look::Digital(_)) && p.y > d.min.y && p.y < d.max.y {
             if (d.min.x - 28.0..d.min.x).contains(&p.x) { return Some(Hit::Preset(-1)); }
             if (d.min.x..d.max.x).contains(&p.x) { return Some(Hit::List); }
             if (d.max.x..d.max.x + 28.0).contains(&p.x) { return Some(Hit::Preset(1)); }
@@ -527,6 +562,7 @@ struct View {
     /// So is the effects' board. Never both.
     effects: bool,
     over_item: Option<usize>,
+    deck: deck::Deck,
 }
 
 /// One parameter as the panel needs it.
@@ -538,6 +574,8 @@ struct P1 {
 /// Safety, for every `unsafe` below: the pointers come from `params`, which the editor's closure keeps alive.
 impl P1 {
     fn value(&self) -> f32 { unsafe { self.ptr.unmodulated_normalized_value() } }
+    fn plain(&self) -> f32 { self.plain_of(self.value()) }
+    fn plain_of(&self, v: f32) -> f32 { unsafe { self.ptr.preview_plain(v) } }
     fn default(&self) -> f32 { unsafe { self.ptr.default_normalized_value() } }
     fn steps(&self) -> Option<usize> { unsafe { self.ptr.step_count() } }
     fn name(&self) -> &str { unsafe { self.ptr.name() } }
@@ -558,7 +596,7 @@ impl P1 {
 }
 
 /// The list of presets: headings (no number) and entries, in columns over the controls. A bank starts a column.
-fn list_items(list: Rect, presets: &[Preset]) -> Vec<(Rect, Option<usize>, &str)> {
+fn list_items(list: Rect, presets: &[Arc<Preset>]) -> Vec<(Rect, Option<usize>, &str)> {
     const ROW: f32 = 21.0;
     let area = Rect::from_min_max(list.min + vec2(10.0, 8.0), list.max - vec2(10.0, 32.0));
     let rows = (area.height() / ROW) as usize;
@@ -581,10 +619,12 @@ fn list_items(list: Rect, presets: &[Preset]) -> Vec<(Rect, Option<usize>, &str)
     lines.into_iter().map(|(k, i, t)| (place(k), i, t)).collect()
 }
 
-fn load_preset(s: &ParamSetter, ps: &[P1], preset: &Preset) {
-    for p in ps {
+/// `was` has the values that a partial preset leaves alone, if they aren't the present ones.
+fn load_preset(s: &ParamSetter, ps: &[P1], preset: &Preset, was: Option<Vec<f32>>) {
+    for (i, p) in ps.iter().enumerate() {
         let v = match preset.values.iter().find(|(id, _)| *id == p.id) {
             Some((_, plain)) => unsafe { p.ptr.preview_normalized(*plain) },
+            None if preset.partial => was.as_ref().map_or_else(|| p.value(), |w| w[i]),
             None => p.default(),
         };
         if (v - p.value()).abs() > 1e-6 {
@@ -594,7 +634,7 @@ fn load_preset(s: &ParamSetter, ps: &[P1], preset: &Preset) {
 }
 
 pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::prelude::Editor>> {
-    let layout = Layout::new(&ed.panel, &ed.pedals);
+    let layouts: Vec<Layout> = ed.panel.shapes().into_iter().map(|s| Layout::new(&ed.panel, &ed.pedals, s)).collect();
     let ps: Vec<P1> = ed.params.param_map().into_iter().map(|(id, ptr, _)| P1 { id, ptr }).collect();
     create_egui_editor(
         ed.size.clone(),
@@ -608,16 +648,20 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let view = ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<View>>>(egui::Id::new("panel")).clone());
             let Ok(mut view) = view.lock() else { return };
             let view = &mut *view;
-            surface_to_params(&ed, setter, &ps);
+            surface_to_params(&ed, setter, &ps, &mut view.deck.edited);
             let full = ctx.screen_rect();
+            // the window's shape says which: a drawer is open if the window has room for it
+            let off = |l: &Layout| (l.size.y / l.size.x - full.height() / full.width()).abs();
+            let Some(layout) = layouts.iter().min_by(|a, b| off(a).total_cmp(&off(b))) else { return };
+            let presets = ed.library.all();
             let scale = (full.width() / layout.size.x).min(full.height() / layout.size.y);
-            input(ctx, setter, &ed, &ps, &layout, view, scale);
+            input(ctx, setter, &ed, &ps, layout, view, scale);
 
             // Draw only when what is shown changed: an idle window then costs nothing.
             let sh = &ed.surface;
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, _ => 999 };
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Deck(p)) => 1100 + p.number(), _ => 999 };
             let keys = sh.sounding();
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
@@ -636,27 +680,34 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             ]);
             let preset = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
             now.extend(preset.bytes().map(u32::from));
+            view.deck.digest(&mut now);
+            now.push(Arc::as_ptr(&presets) as usize as u32);
             if now == view.drawn {
                 return;
             }
             view.drawn = now;
             ctx.request_repaint();
-            draw::panel(ctx, scale, &ed.panel, &ed.pedals, &layout, &ps, sh, view, &preset);
-            if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &ed.presets), view.over_item, &preset, view.over_item.map_or("", |i| &ed.presets[i].about)) }
+            draw::panel(ctx, scale, &ed.panel, &ed.pedals, layout, &ps, sh, view, &preset, &ed.library);
+            if view.list { draw::list(ctx, scale, &ed.panel, layout, &list_items(layout.list, &presets), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
         },
     )
 }
 
 /// Sends hardware moves on to the host's parameters, and saves newly learned bindings.
-fn surface_to_params<P: Params>(ed: &Editor<P>, s: &ParamSetter, ps: &[P1]) {
+/// They also go into `edited`, the values put aside while the original is compared; a new patch ends that.
+fn surface_to_params<P: Params>(ed: &Editor<P>, s: &ParamSetter, ps: &[P1], edited: &mut Option<Vec<f32>>) {
     for (i, p) in ps.iter().enumerate() {
         if let Some(v) = ed.surface.uncommitted(i) {
             // a switch settles on a step: commit the value the parameter will really have
             p.set_once(s, v);
             ed.surface.committed(i, v);
+            if let Some(e) = edited { e[i] = v }
         }
     }
-    if let (Some(name), Ok(mut p)) = (ed.surface.pending_name.lock().ok().and_then(|mut n| n.take()), ed.preset.write()) { *p = name }
+    if let (Some(name), Ok(mut p)) = (ed.surface.pending_name.lock().ok().and_then(|mut n| n.take()), ed.preset.write()) {
+        *p = name;
+        *edited = None;
+    }
     if let Some((ch, cc, i)) = ed.surface.take_learned() {
         if let (Ok(mut b), Some(p)) = (ed.bindings.write(), ps.get(i)) {
             b.retain(|x| x.2 != p.id && (x.0, x.1) != (ch, cc));
@@ -665,10 +716,20 @@ fn surface_to_params<P: Params>(ed: &Editor<P>, s: &ParamSetter, ps: &[P1]) {
     }
 }
 
-fn choose<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], i: usize) {
-    load_preset(s, ps, &ed.presets[i]);
+fn choose<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], preset: &Preset, was: Option<Vec<f32>>) {
+    load_preset(s, ps, preset, was);
+    rename(ed, &preset.name);
+}
+fn rename<P: Params>(ed: &Editor<P>, name: &str) {
     if let Ok(mut p) = ed.surface.pending_name.lock() { *p = None }
-    if let Ok(mut p) = ed.preset.write() { *p = ed.presets[i].name.clone(); }
+    if let Ok(mut p) = ed.preset.write() { *p = name.into() }
+}
+/// The preset this many places on from the current one, or the first.
+fn step_preset<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], step: i32, was: Option<Vec<f32>>) {
+    let list = ed.library.all();
+    let name = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
+    let next = list.iter().position(|p| p.name == name).map_or(0, |c| (c as i32 + step).rem_euclid(list.len() as i32) as usize);
+    choose(s, ed, ps, &list[next], was);
 }
 
 /// The mouse on a pad: the lower, the harder.
@@ -702,16 +763,18 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         sh.learn(None);
         (v.list, v.effects) = (false, false);
     }
+    deck::attend(s, ed, ps, v);
     let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()) else { return };
     let mut hit = l.hit(ed.panel.style.look, v.effects, at);
     v.over_item = None;
     if v.list && v.drag.is_none() {
         // the list covers the controls; a click anywhere closes it
-        v.over_item = list_items(l.list, &ed.presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
-        if matches!(hit, Some(Hit::Control(_))) { hit = None }
+        let presets = ed.library.all();
+        v.over_item = list_items(l.list, &presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
+        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_))) && l.list.contains(at) { hit = None }
         if pressed && hit != Some(Hit::List) {
             v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_) | Hit::Bender | Hit::Pad(_)));
-            if let Some(i) = v.over_item { choose(s, ed, ps, i) }
+            if let Some(i) = v.over_item { choose(s, ed, ps, &presets[i], v.deck.edited.take()) }
         }
     }
     v.hover = v.drag.as_ref().map(|d| d.hit).or(hit);
@@ -730,6 +793,11 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 sh.learn(if sh.learning() == Some(i) { None } else { Some(i) });
             }
         }
+    }
+    // the first touch of a control while voices are compared brings the edited one back
+    if (pressed || wheel != 0.0) && matches!(hit, Some(Hit::Control(_))) && let Some(e) = v.deck.edited.take() {
+        deck::put(s, ps, &e);
+        return;
     }
     let pad = |i: usize| kind(i).is_some_and(|c| matches!(c.kind, Kind::Pad(_)));
     if wheel != 0.0 {
@@ -771,6 +839,10 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 } else if kind(i).is_some_and(|c| c.kind.is_button()) {
                     value = 1.0 - p.value().round();
                     p.set(s, value);
+                } else if let (Some(n @ 1..=3), Some(Kind::Value)) = (p.steps(), kind(i).map(|c| c.kind)) {
+                    // round and round
+                    value = ((p.value() * n as f32).round() as usize + 1) as f32 % (n + 1) as f32 / n as f32;
+                    p.set(s, value);
                 } else if double {
                     value = p.default();
                     p.set(s, value);
@@ -788,16 +860,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             }
             Hit::List => (v.list, v.effects) = (!v.list, false),
             Hit::Effects => v.effects = !v.effects,
-            Hit::Preset(step) => {
-                let list = &ed.presets;
-                let name = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
-                let cur = list.iter().position(|p| p.name == name);
-                let next = match cur {
-                    Some(c) => (c as i32 + step).rem_euclid(list.len() as i32) as usize,
-                    None => 0,
-                };
-                choose(s, ed, ps, next);
-            }
+            Hit::Preset(step) => step_preset(s, ed, ps, step, None),
+            Hit::Deck(part) => value = deck::press(s, ed, ps, l, v, part),
             Hit::Corner | Hit::Board => {}
         }
         v.drag = Some(Drag { hit: h, from: at, value, bend: value, moved: false, fine });
@@ -817,6 +881,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 let new = match c.kind {
                     Kind::Switch(_) | Kind::Slide(_) => match draw::pointed(ed.panel.style.look, c, p.value(), at, true) { Some(v) => v, None => return },
                     Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) => return,
+                    Kind::Value if p.steps().is_some_and(|n| n <= 3) => return,
                     k => {
                         let travel = if matches!(k, Kind::Fader | Kind::Centred | Kind::Slider(..)) { draw::fader_travel(ed.panel.style.look, c.rect) } else { 180.0 };
                         d.value + (d.from.y - at.y) / travel * if fine { 0.1 } else { 1.0 }
@@ -845,6 +910,10 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Key(_) => {
                 if let Some(n) = l.key_at(at) { sh.panel_note.store(n, Relaxed) }
             }
+            Hit::Deck(part) => {
+                if fine != d.fine { (d.from, d.value, d.fine) = (at, deck::held(ed, ps, &v.deck), fine) }
+                deck::drag(s, ed, ps, &v.deck, part, d.value, d.from.y - at.y, fine);
+            }
             Hit::Corner => {
                 let want: Vec2 = at.to_vec2() * scale;
                 v.resize_to = Some((want.x / l.size.x).clamp(MIN_SCALE, MAX_SCALE));
@@ -869,6 +938,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         Hit::Corner => if let Some(k) = v.resize_to.take() {
             ed.size.set_requested_size(((l.size.x * k) as u32, (l.size.y * k) as u32));
         },
+        Hit::Deck(part) => deck::release(s, ed, ps, &v.deck, part),
         Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board => {}
     }
     v.drag = None;

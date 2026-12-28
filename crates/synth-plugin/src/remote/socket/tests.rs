@@ -1,5 +1,6 @@
 use super::super::Notes;
 use super::*;
+use synth_panel::Library;
 use nih_plug::prelude::Params;
 use std::collections::BTreeSet;
 use std::os::fd::FromRawFd;
@@ -23,7 +24,7 @@ impl Rig {
         let notes = Arc::new(Notes::default());
         let weak = Arc::downgrade(&params);
         let target = Target {
-            name: "Test", ids: Arc::new(ids), ptrs, _params: params, preset: Arc::default(), presets: Arc::default(), shared: Arc::default(), notes: notes.clone(),
+            name: "Test", ids: Arc::new(ids), ptrs, _params: params, preset: Arc::default(), library: Arc::new(Library::new(Vec::new(), None, Arc::default())), shared: Arc::default(), notes: notes.clone(),
         };
         Self { server: Some(Server::start_in(&dir, target).unwrap()), dir, notes, params: weak }
     }

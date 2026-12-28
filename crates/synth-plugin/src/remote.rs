@@ -4,6 +4,7 @@
 //!   {"cmd":"info"}                                  {"cmd":"get"}
 //!   {"cmd":"set","values":{"cutoff":0.4}}           {"cmd":"patches"}
 //!   {"cmd":"patch","name":"Warm Pad"}               or with "values": sets those, everything else to its default
+//!   {"cmd":"load","file":"f0430900..."}             a patch file of the original's, in hexadecimal digits
 //!   {"cmd":"notes","on":[[60,0.8]],"off":[64]}      {"cmd":"panic"}
 //!
 //! Values are plain numbers in the parameter's unit, or its text ("Half"). Answers have "ok", and "error" if false. A
@@ -17,7 +18,7 @@ use std::any::Any;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::{Acquire, Relaxed, Release}};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
-use synth_panel::Preset;
+use synth_panel::{CARTRIDGE, Library, Preset, unhex};
 use synth_surface::Shared;
 
 /// Notes on their way to the audio thread. A note that starts can be refused; one that ends always gets there.
@@ -98,7 +99,7 @@ pub struct Target {
     /// Keeps what `ptrs` point to alive.
     pub _params: Arc<dyn Any + Send + Sync>,
     pub preset: Arc<RwLock<String>>,
-    pub presets: Arc<Vec<Preset>>,
+    pub library: Arc<Library>,
     pub shared: Arc<Shared>,
     pub notes: Arc<Notes>,
 }
@@ -166,6 +167,22 @@ impl Target {
         }).collect()
     }
 
+    fn play(&self, p: &Preset) -> Result<(), String> {
+        self.sound(&p.name, &self.read(&p.values.iter().map(|(k, v)| (k.clone(), json!(v))).collect(), false)?, p.partial);
+        Ok(())
+    }
+    /// Sets these parameters, and all others to their defaults or, for a `partial` sound, not at all.
+    fn sound(&self, name: &str, set: &[(usize, f32)], partial: bool) {
+        for i in 0..self.ids.len() {
+            match set.iter().find(|x| x.0 == i) {
+                Some(x) => self.shared.drive(i, x.1),
+                None if partial => {}
+                None => self.shared.drive(i, unsafe { self.ptrs[i].default_normalized_value() }),
+            }
+        }
+        if let Ok(mut p) = self.shared.pending_name.lock() { *p = Some(name.chars().take(60).collect()) }
+    }
+
     fn answer(&self, q: &Value, held: &mut Vec<u8>) -> Answer {
         let values = || q["values"].as_object().ok_or("\"values\" must be an object".to_string());
         match q["cmd"].as_str().unwrap_or("") {
@@ -184,26 +201,37 @@ impl Target {
                 };
                 object(json!({"params": (0..self.ids.len()).map(one).collect::<Vec<_>>()}))
             }
-            "patches" => object(json!({"patches": self.presets.iter().map(|p| json!({"name": p.name, "bank": p.bank})).collect::<Vec<_>>()})),
+            "patches" => object(json!({"patches": self.library.all().iter().map(|p| json!({"name": p.name, "bank": p.bank})).collect::<Vec<_>>()})),
             "set" => {
                 self.read(values()?, true)?.into_iter().for_each(|(i, v)| self.shared.drive(i, v));
                 Ok(Map::new())
             }
             "patch" => {
-                let mut name = q["name"].as_str().ok_or("a patch needs a \"name\"")?;
-                let set = if q["values"].is_null() {
-                    let p = self.presets.iter().find(|p| p.name.eq_ignore_ascii_case(name)).ok_or_else(|| format!("no patch \"{name}\""))?;
-                    name = &p.name;
-                    self.read(&p.values.iter().map(|(k, v)| (k.clone(), json!(v))).collect(), false)?
-                } else {
-                    self.read(values()?, false)?
-                };
-                for i in 0..self.ids.len() {
-                    let v = set.iter().find(|x| x.0 == i).map_or_else(|| unsafe { self.ptrs[i].default_normalized_value() }, |x| x.1);
-                    self.shared.drive(i, v);
+                let name = q["name"].as_str().ok_or("a patch needs a \"name\"")?;
+                if q["values"].is_null() {
+                    let all = self.library.all();
+                    let p = all.iter().find(|p| p.name.eq_ignore_ascii_case(name)).ok_or_else(|| format!("no patch \"{name}\""))?;
+                    self.play(p)?;
+                    return Ok(Map::new());
                 }
-                if let Ok(mut p) = self.shared.pending_name.lock() { *p = Some(name.chars().take(60).collect()) }
+                let set = self.read(values()?, false)?;
+                self.sound(name, &set, false);
                 Ok(Map::new())
+            }
+            "load" => {
+                let bytes = q["file"].as_str().and_then(unhex).ok_or("\"file\" must be hexadecimal digits")?;
+                let loaded = match self.library.load(&bytes)? {
+                    Some(p) => {
+                        self.play(&p)?;
+                        p.name
+                    }
+                    None => {
+                        // the host hears of parameters only: moving one to where it is tells it that the project has changed
+                        self.shared.drive(0, self.value(0));
+                        CARTRIDGE.into()
+                    }
+                };
+                object(json!({"loaded": loaded}))
             }
             "notes" => {
                 let key = |v: &Value| v.as_u64().filter(|n| *n < 128).map(|n| n as u8).ok_or(format!("{v} is not a note (0 to 127)"));

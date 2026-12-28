@@ -286,10 +286,59 @@ The tests named are in `plugins/quad78/src/voice/tests.rs` unless a path is give
 - **F-94** (2026-12-29, measured) The new parts in the shared crate leave the other five synths unchanged: every patch rendered before and after is the same file
   byte for byte.
 
+### Digi-83 (based on the Yamaha DX7)
+
+Sources:
+
+- *Chip*: Ken Shirriff's reverse engineering of the sound chip from die photos: [the chip](https://www.righto.com/2021/11/reverse-engineering-yamaha-dx7.html),
+  [the exponent circuit](https://www.righto.com/2021/11/reverse-engineering-yamaha-dx7_28.html),
+  [the log-sine table](https://www.righto.com/2021/12/yamaha-dx7-reverse-engineering-part-iii.html),
+  [the algorithms](https://www.righto.com/2021/12/yamaha-dx7-chip-reverse-engineering.html) and
+  [the output](https://www.righto.com/2022/02/yamaha-dx7-chip-reverse-engineering.html).
+- *Firmware*: the [annotated disassembly](https://github.com/ajxs/yamaha_dx7_rom_disassembly) of ROM 1.8. It has no licence: read for facts, nothing copied.
+- *MSFA*: Google's [music-synthesizer-for-android](https://github.com/google/music-synthesizer-for-android) (Apache 2.0) and its wiki. Read, and run for
+  comparison outside the repo; no code copied or ported.
+
+Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/fm/tests.rs`.
+
+- **F-99** (2026-12-29, unverified, sourced) The sound chip as the die photos show it: 16 voices of six operators at 49,096 Hz, computed from the sixth to the
+  first; a 12-bit phase into a table of the sine's logarithm; levels added as logarithms, then an exponent table; each carrier divided by the number of
+  carriers; feedback from the mean of the last two outputs, halved for each step below 7; a 15-bit sum sent to a 12-bit converter with a
+  scale of 1, 2, 4 or 8. Digi-83 follows all of it in ORIGINAL. The low-pass after the converter, about 16 kHz, is simplified to two poles.
+- **F-100** (2026-12-29, unverified, sourced) From the firmware: the tables for level, velocity and keyboard scaling; the LFO's speeds, delay, fade and random
+  sequence; pitch bend, controller ranges and EG bias; portamento, glissando and which key mono follows; key sync. From MSFA: the envelope's rates in
+  steps of 0.0235 dB, its curved attack and its rate scaling. No unit was measured.
+- **F-101** (2026-12-29, unverified) Plausible, not sourced: how far amplitude sensitivity 1, 2 and 3 scale the modulation (a quarter, half, all); the size of a detune
+  step (about 1.2 cents; MSFA measured 0.9 to 1.3); the firmware's 375 Hz tick, inferred from its timer; the pitch envelope's rates between the 13 points we
+  took; portamento staying on when no pedal is connected; the 5 Hz corner that removes the offset feedback makes. Affects: any claim that it
+  sounds like a DX7.
+- **F-102** (2026-12-29, measured) ORIGINAL is the default because the rounding is part of the sound; CLEAN keeps everything else, and at a steady level the
+  two are equally loud. Evidence: `the_original_mode_is_grainy_and_the_clean_one_is_not`, `both_modes_are_equally_loud`.
+- **F-103** (2026-12-29, measured) Against MSFA, all 32 of our voices as a patch file, detune and LFO at 0, keys C2, C4 and C6 at velocity 100: loudness
+  over the note agrees within 0.25 dB (median of the voices, after matching the overall level). The spectrum, in half-octave bands, agrees within
+  1.1 to 2.2 dB at C2 and C4 and 3.0 to 5.3 dB at C6 (medians). Harmonics of one operator modulating another agree within about 1 dB up to
+  level 82; above it both grow irregular and differ more.
+- **F-104** (2026-12-29, measured) MSFA leaves out two things the chip does, so the level differs by algorithm: 6 dB for two carriers, 16 for six. Also feedback
+  taken from a carrier (algorithms 4, 6 and 32) is weaker on the chip, because the division comes before the feedback register. Digi-83
+  follows the chip; feedback on a modulator agrees with MSFA within about 1 dB up to feedback 6. Affects: a loaded voice may sound duller than in software built on MSFA.
+- **F-105** (2026-12-29, measured) Sixteen voices take 2.7 to 2.9 % of one core of an M5 Pro in ORIGINAL and 4.5 to 4.8 % in CLEAN, effects included.
+  Evidence: `scripts/check.sh` (`digi83`), with Tine Piano and Far Weather.
+- **F-106** (2026-12-29, measured) Patch files are treated as untrusted: wrong framing, length or checksum is refused, values out of range are clamped, and
+  no input tried makes it panic. All 32 of our voices, packed by a separate script, load with the same values. No file from a real unit or a
+  downloaded bank was tried. Evidence: `plugins/digi83/src/sysex.rs`.
+- **F-107** (2026-12-29, unverified) Digi-83's song patches use sources that name the factory voice or describe the sound; no settings were published in them, so ours are our own. None has been
+  compared with its record. Evidence: `patches/digi83/songs/`.
+- **F-108** (2026-12-29, measured) Differences from the original, by choice: a seventeenth note takes the oldest voice, where the firmware drops the new note; a
+  voice name can't be typed; no SysEx over MIDI.
+- **F-111** (2026-12-29, unverified) The host is told of a change of parameters only, so after STORE or LOAD Digi-83 also sets one parameter to the
+  value it has, for the project to count as changed. Whether Logic then asks to save has not been tried.
+
 ## Controllers
 
 - **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel
   16; the MK4 encoder numbers conflict within the guide, so both sets are bound). Not tried on a keyboard.
+- **F-109** (2026-12-29, measured) Channel aftertouch reaches a synth as a pressure of every note, not as channel pressure, in the same way as pitch bend
+  (F-22). `synth-plugin` handles both. Tested in the offline host; neither Launchkey nor any other keyboard has been checked for sending it. Evidence: `scripts/check.sh` (`digi83`).
 
 ## Live control
 
@@ -338,6 +387,11 @@ The tests named are in `plugins/quad78/src/voice/tests.rs` unless a path is give
   against photos on Wikimedia Commons (`Roland Jupiter-4, PNW SynthFest 2013.jpg`) and the owner's manual. The preset display replaces the
   preset and memory buttons, and WRITE, PROTECTION and MANUAL with them; EXT CLOCK, a note value, replaces the clock socket. It leaves out the
   power switch and the OVERLOAD light. Evidence: `demo/quad78.png`.
+
+- **F-110** (2026-12-29, measured) Digi-83's panel has the DX7's sliders, membrane buttons, display and printed charts in the original's order, checked against
+  photos on Wikimedia Commons ([whole](https://commons.wikimedia.org/wiki/File:Yamaha_DX7.jpg), [buttons](https://commons.wikimedia.org/wiki/File:Yamaha_DX7_settings.jpg)).
+  The two memory-protect buttons became the cartridge's LOAD and SAVE, and function button 8 the ORIGINAL/CLEAN switch. EFFECTS, EDITOR and the drawer
+  are ours. Evidence: `demo/digi83.png`, `demo/digi83-editor.png`.
 
 ## Effects
 
