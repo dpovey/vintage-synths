@@ -60,7 +60,7 @@ through `[patch."https://github.com/robbert-vdh/nih-plug.git"]` in `../Cargo.tom
 
 - `Cargo.toml`: `serde` is a dependency on every system; under macOS only, Windows didn't compile.
 - `src/fallback.rs`, used in `src/editor.rs`: on Windows a panic while the editor opens is caught and a message takes its place.
-  baseview and egui-baseview panic when OpenGL 3.2 can't be had, which ended the host (F-112). `scripts/winhost.c` checks it.
+  baseview and egui-baseview panic when OpenGL 3.2 can't be had, which ended the host (F-127). `scripts/winhost.c` checks it.
 
 To update nih_plug_egui: copy the new version here the same way and re-apply its patch.
 
@@ -77,6 +77,6 @@ in `../Cargo.toml`. Three patches, in `egui-baseview.patch`:
   plug-in window swallowed Logic's key commands (Space and the rest); now it takes keys only while a knob value is
   being typed. (Wave 4)
 - On Windows a drag that leaves the panel still ends when the button is let go. egui-baseview forgot where the mouse was and dropped
-  the release, so the control stayed held (F-115). `scripts/winapp.c` checks it.
+  the release, so the control stayed held (F-130). `scripts/winapp.c` checks it.
 
 To update: copy the new rev here the same way and re-apply the patch.
