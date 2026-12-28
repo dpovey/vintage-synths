@@ -1,4 +1,4 @@
-//! Poly-78, a five-voice synth plug-in in the style of the Prophet-5: parameters and the panel's layout.
+//! Poly-78, a five-voice synth plug-in based on the Prophet-5: parameters and the panel's layout.
 
 mod voice;
 
@@ -156,7 +156,7 @@ struct Poly78;
 impl Instrument for Poly78 {
     const NAME: &'static str = "Poly-78";
     const CLAP_ID: &'static str = "dev.dpvy.poly78";
-    const DESCRIPTION: &'static str = "Poly synth in the late-70s style";
+    const DESCRIPTION: &'static str = "Poly synth based on the Prophet-5";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[

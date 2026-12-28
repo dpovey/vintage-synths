@@ -1,6 +1,6 @@
 [package]
 name = "poly78"
-description = "Poly-78: a five-voice, two-oscillator poly synth in the style of the Prophet-5."
+description = "Poly-78: a five-voice, two-oscillator poly synth based on the Prophet-5."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

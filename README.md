@@ -3,10 +3,13 @@
 Software versions of classic synths as Audio Unit instruments for Logic Pro and MainStage, in Rust, with panels that
 look and work like hardware. MIT licensed.
 
-| Synth | In the style of | State |
+| Synth | Based on | State |
 |---|---|---|
-| Mono-82 | early-80s Roland mono synths (SH-101 type) | plays; ranges and curves not yet matched to a real unit |
-| Poly-78 | Prophet-5 | plays; several ranges set from the service manual, sound not yet compared with a real one |
+| Mono-82 | Roland SH-101 | plays; ranges and curves not yet matched to a real unit |
+| Poly-78 | Sequential Circuits Prophet-5 | plays; several ranges set from the service manual, sound not yet compared with a real one |
+
+This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to
+their owners and are used here only to say what each synth is based on.
 
 ![Mono-82](demo/mono82.png)
 ![Poly-78](demo/poly78.png)
@@ -73,6 +76,8 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 ## Rules for a new synth
 
+- **Naming:** descriptions say "based on the Juno-60". The original's name never goes in the synth's own name, on its
+  panel or in a logo.
 - **Look:** the panel follows the original's arrangement, case, controls and style of lettering, closely enough that its
   owner would know where everything is. Name, nameplate and artwork are ours; no logos or copied graphics.
 - **Parts:** oscillators, filters, envelopes and effects go in `synth-dsp` as blocks that know nothing about the synth
