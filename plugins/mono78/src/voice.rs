@@ -13,24 +13,9 @@ use synth_dsp::{
     sample_hold::SampleHold,
     vco::Vco,
 };
-use synth_plugin::{Engine, Jack, Plugged, READINGS};
+use synth_plugin::{Engine, Plugged, READINGS};
 
-const fn out(id: &'static str, name: &'static str) -> Jack {
-    Jack { id, name, out: true }
-}
-const fn input(id: &'static str, name: &'static str) -> Jack {
-    Jack { id, name, out: false }
-}
-/// The jacks, numbered as in `JACKS`.
-macro_rules! jacks {
-    ($($kind:ident $name:ident $text:literal),* $(,)?) => {
-        #[allow(non_camel_case_types)]
-        #[derive(Clone, Copy, PartialEq, Debug)]
-        pub enum J { $($name),* }
-        pub const JACKS: &[Jack] = &[$($kind(stringify!($name), $text)),*];
-    };
-}
-jacks!(
+synth_plugin::jacks!(
     out mg_tri "MG triangle", out mg_rect "MG rectangle", out eg1 "EG 1", out eg1_rev "EG 1 reversed", out eg2_rev "EG 2 reversed",
     out kbd_cv "Keyboard CV", out kbd_trig "Keyboard trigger", out sh "S & H", out vca "Modulation VCA", out pink "Pink noise",
     out white "White noise", out wheel "Control wheel", out button "Momentary switch", out signal "Signal out",

@@ -1,0 +1,12 @@
+{
+  "name": "Split Tide",
+  "after": "Two of Poly-82's saws through Mono-78's low-pass and its high-pass side by side, under Duo-78's sine. One cable takes the mixer straight to the low-pass, the other adds the high-pass at the amplifier; the LFO moves the gap between them through the chord",
+  "demo": "45+52+57+60:2.4:.1 41+53+57+64:2.4:.1 43+50+59+62:2.8",
+  "cables": ["mix > filter_in", "hpf > vca_add"],
+  "values": {
+    "osc1": 3, "osc1_wave": 0, "osc1_sub": 0.2, "osc2": 3, "osc2_wave": 0, "osc2_fine": 8, "mix1": 0.6, "mix2": 0.55, "hpf": 4,
+    "hpf_freq": 1500, "hpf_peak": 0.45, "filter": 6, "cutoff": 380, "resonance": 0.35, "filter_env": 0.12, "filter_lfo": 0.35,
+    "lfo": 3, "lfo_rate": 0.17, "env1_a": 0.8, "env1_d": 2, "env1_s": 0.5, "env1_r": 1, "env2_a": 0.3, "env2_d": 1, "env2_s": 0.9,
+    "env2_r": 1, "chorus": 2, "volume": 0.5
+  }
+}

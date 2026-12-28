@@ -21,11 +21,6 @@ const TITLE: f32 = 7.6;
 const BOXED: f32 = 5.0;
 const TINY: f32 = 5.6;
 
-const CABLES: [Color32; 7] = [
-    Color32::from_rgb(0xd9, 0x3a, 0x2f), Color32::from_rgb(0xe8, 0xb4, 0x22), Color32::from_rgb(0x2f, 0x7f, 0xd0), Color32::from_rgb(0x37, 0xa3, 0x5a),
-    Color32::from_rgb(0xe9, 0xe6, 0xdc), Color32::from_rgb(0xe8, 0x74, 0x1f), Color32::from_rgb(0x9a, 0x5c, 0xc6),
-];
-
 pub(crate) fn frame(w: f32, h: f32) -> Frame {
     Frame {
         rows: Rect::from_min_max(pos2(SIDE, TOP), pos2(w - SIDE, FOOT)),
@@ -232,29 +227,6 @@ fn jack(p: &Pen, j: &Socket, hot: bool, ring: bool) {
     lines(p, c + vec2(0.0, JACK + 6.0), j.below, TINY);
 }
 
-/// A plug in a jack, seen end on.
-fn plug(p: &Pen, c: Pos2, col: Color32) {
-    p.shadow(Rect::from_center_size(c, Vec2::splat(15.0)), 7.5, 3.0, 6.0, 190);
-    p.disc(c, 7.8, mix(col, Color32::WHITE, 0.35), mix(col, Color32::BLACK, 0.55));
-    p.disc(c, 4.6, mix(col, Color32::BLACK, 0.15), mix(col, Color32::BLACK, 0.45));
-}
-fn cable(p: &Pen, a: Pos2, b: Pos2, col: Color32) {
-    let far = a.distance(b);
-    // it hangs: the ends leave downwards, and a long one sinks further
-    let sag = 16.0 + 0.32 * far;
-    let pts: Vec<Pos2> = (0..=40).map(|i| {
-        let t = i as f32 / 40.0;
-        a + (b - a) * t + vec2(0.0, sag * 4.0 * t * (1.0 - t) * (1.0 - 0.25 * (2.0 * t - 1.0).powi(2)))
-    }).collect();
-    let draw = |off: Vec2, w: f32, c: Color32| {
-        p.p.add(Shape::line(pts.iter().map(|q| p.at(*q + off)).collect(), Stroke::new(w * p.s, c)));
-    };
-    draw(vec2(2.0, 5.0), 6.0, shade(80));
-    draw(Vec2::ZERO, 5.0, mix(col, Color32::BLACK, 0.5));
-    draw(vec2(-0.3, -0.4), 3.7, col);
-    draw(vec2(-0.6, -1.1), 1.0, mix(col, Color32::WHITE, 0.45));
-}
-
 #[allow(clippy::too_many_arguments)]
 pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, cables: &Board) {
     let (w, h) = (l.size.x, l.size.y);
@@ -336,11 +308,6 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     p.line(pos2(w - SIDE, 0.0), pos2(w - SIDE, h), 1.6, shade(210));
 
     // jacks, then the cables over everything
-    let place = |i: usize| l.jacks.iter().find(|j| j.index == i).map(|j| pos2(j.x, j.y));
-    let loose = v.loose.filter(|c| c.out);
-    for j in &l.jacks { jack(p, j, v.hover == Some(Hit::Jack(j.index)), loose.is_some_and(|c| cables.pair(c.fixed, j.index).is_some())) }
-    let mut hanging: Vec<(Pos2, Pos2, usize)> = cables.cables().into_iter().filter_map(|(o, i, _)| Some((place(o)?, place(i)?, o))).collect();
-    if let Some(c) = loose && let Some(at) = place(c.fixed) { hanging.push((at, c.at, c.fixed)) }
-    for (a, b, o) in &hanging { cable(p, *a, *b, CABLES[o % CABLES.len()]) }
-    for (a, b, o) in &hanging { for c in [a, b] { plug(p, *c, CABLES[o % CABLES.len()]) } }
+    for j in &l.jacks { jack(p, j, v.hover == Some(Hit::Jack(j.index)), cables::fits(v, cables, j.index)) }
+    cables::draw(p, l, v, cables, 1.0, 0.32);
 }

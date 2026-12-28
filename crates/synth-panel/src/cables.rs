@@ -5,6 +5,27 @@ use super::*;
 /// How far from a jack's middle the mouse is on it.
 pub const REACH: f32 = 15.0;
 
+/// How the cables of a panel full of controls are shown. A button there goes from one to the next.
+#[derive(Clone, Copy, PartialEq, Default, Debug)]
+pub enum Shown {
+    #[default]
+    Full,
+    Dim,
+    /// Only their plugs.
+    Off,
+}
+impl Shown {
+    pub fn next(self) -> Self {
+        match self { Self::Full => Self::Dim, Self::Dim => Self::Off, Self::Off => Self::Full }
+    }
+    pub fn strength(self) -> f32 {
+        match self { Self::Full => 1.0, Self::Dim => 0.28, Self::Off => 0.0 }
+    }
+    pub fn name(self) -> &'static str {
+        match self { Self::Full => "FULL", Self::Dim => "DIM", Self::Off => "OFF" }
+    }
+}
+
 /// A cable with one end in a jack and the other in the mouse's hand.
 #[derive(Clone, Copy, Debug)]
 pub struct Loose {
@@ -51,6 +72,7 @@ pub(super) fn changed(s: &ParamSetter, ps: &[P1]) {
 pub(super) fn digest(b: &Board, v: &mut View, now: &mut Vec<u32>) {
     if b.jacks().is_empty() { return }
     now.extend(b.cables().into_iter().map(|(o, i, pin)| (o << 16 | i << 4) as u32 | pin as u32));
+    now.push(v.shown as u32);
     if let Some(c) = v.loose.filter(|c| c.out) { now.extend([c.fixed as u32, c.at.x.to_bits(), c.at.y.to_bits()]) }
     v.jack = match v.hover {
         Some(Hit::Jack(i)) => {

@@ -194,6 +194,8 @@ pub enum Skin {
     String74,
     Mono78,
     Table82,
+    /// A dark strip for jacks, below a module.
+    Strip,
 }
 impl Skin {
     /// By the name of a synth, or the rack's own if there is none for it yet.
@@ -458,12 +460,12 @@ impl Section {
         self.figures.push((Rect::from_min_size(pos2(x, y), vec2(w, h)), draw));
         self
     }
-    /// Puts a jack here in the design. For `PATCHBAY`, like the next one.
+    /// Puts a jack here in the design. For `PATCHBAY` and `RACK`.
     pub fn jack(mut self, x: f32, y: f32, index: usize, above: &'static str, below: &'static str) -> Self {
         self.jacks.push(Socket { index, x, y, above, below });
         self
     }
-    /// Prints a thin line through these points, with an arrow at its end if asked.
+    /// Prints a thin line through these points, with an arrow at its end if asked. For `PATCHBAY`.
     pub fn path(mut self, points: &[(f32, f32)], arrow: bool) -> Self {
         self.paths.push((points.iter().map(|(x, y)| pos2(*x, *y)).collect(), arrow));
         self
@@ -640,6 +642,8 @@ fn width(k: Kind) -> f32 {
 enum Hit {
     Control(usize),
     Jack(usize),
+    /// The button that shows cables in full, faintly or not at all.
+    Cables,
     Key(u8),
     /// 0 pitch, 1 modulation.
     Wheel(usize),
@@ -699,6 +703,8 @@ struct Layout {
     display: Rect,
     list: Rect,
     effects: Rect,
+    /// The button for the cables, in `RACK` with jacks.
+    cables: Option<Rect>,
     board: Rect,
     cases: Vec<Rect>,
     /// The controls on the effects' board, which are there only while it is open.
@@ -794,7 +800,8 @@ impl Layout {
         let board = draw::pedals::board(frame.list);
         let (cases, pedals) = draw::pedals::place(board, pedals);
         let skins = own().map(|s| s.skin).collect();
-        Self { effects: frame.effects, board, cases, pedals, size: vec2(w, h), sections, skins, controls, groups, prints, rules, blocks, figures, jacks: own().flat_map(|s| s.jacks.clone()).collect(), paths: own().flat_map(|s| s.paths.clone()).collect(), lights: own().filter_map(|s| s.light).collect(), light: own().find_map(|s| s.light), keys, wheels: frame.wheels, bender: frame.bender, pads: frame.pads, display: frame.display, list: frame.list }
+        let cables = (panel.style.look == Look::Rack && panel.jacks().next().is_some()).then(|| draw::rack::cables(w));
+        Self { effects: frame.effects, cables, board, cases, pedals, size: vec2(w, h), sections, skins, controls, groups, prints, rules, blocks, figures, jacks: own().flat_map(|s| s.jacks.clone()).collect(), paths: own().flat_map(|s| s.paths.clone()).collect(), lights: own().filter_map(|s| s.light).collect(), light: own().find_map(|s| s.light), keys, wheels: frame.wheels, bender: frame.bender, pads: frame.pads, display: frame.display, list: frame.list }
     }
 
     fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -812,6 +819,7 @@ impl Layout {
             return Some(Hit::Corner);
         }
         if self.effects.contains(p) { return Some(Hit::Effects) }
+        if self.cables.is_some_and(|r| r.contains(p)) { return Some(Hit::Cables) }
         if open && self.board.contains(p) {
             return Some(self.pedals.iter().find(|c| c.rect.contains(p)).map_or(Hit::Board, |c| Hit::Control(c.index)));
         }
@@ -868,6 +876,8 @@ struct View {
     over_item: Option<usize>,
     /// The cable in the mouse's hand.
     loose: Option<cables::Loose>,
+    /// How the others are drawn.
+    shown: cables::Shown,
     /// What the display says about the jack the mouse is on.
     jack: Option<String>,
     deck: deck::Deck,
@@ -997,7 +1007,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let sh = &ed.surface;
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), _ => 999 };
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), _ => 999 };
             let keys = sh.sounding();
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
@@ -1227,6 +1237,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             }
             Hit::List => (v.list, v.effects) = (!v.list, false),
             Hit::Effects => v.effects = !v.effects,
+            Hit::Cables => v.shown = v.shown.next(),
             Hit::Lid => (v.lid, v.effects) = (!v.lid, false),
             Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
             Hit::Preset(step) => step_preset(s, ed, ps, step, None),
@@ -1306,7 +1317,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 v.resize_to = Some((want.x / l.size.x).clamp(MIN_SCALE, MAX_SCALE));
             }
             Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
-            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) => {}
+            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) => {}
         }
         return;
     }
@@ -1329,7 +1340,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         },
         Hit::Deck(part) => deck::release(s, ed, ps, &v.deck, part),
         Hit::Ribbon => sh.touch_ribbon(None),
-        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) => {}
+        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) => {}
         Hit::Jack(_) => if let Some(c) = v.loose.take() && c.drop(&ed.cables, l.jack_at(at)) { cables::changed(s, ps) },
     }
     v.drag = None;

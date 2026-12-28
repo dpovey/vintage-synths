@@ -1,0 +1,12 @@
+{
+  "name": "Clear over Dark",
+  "after": "String-74's tones, dulled by Octa-80's filter, under Digi-83's struck operators. The cable takes the operators past the filter, straight to the amplifier",
+  "demo": "48+55:1.6:0 64:.5:.05 67:.5:.05 72:.5:.1 45+52:1.6:0 60:.5:.05 64:.5:.05 71:.9",
+  "cables": ["osc2 > vca_add"],
+  "values": {
+    "osc1": 7, "osc1_wave": 11, "osc1_sub": 0.5, "mix1": 0.9, "osc2": 6, "osc2_semi": 12, "osc2_ratio": 3, "osc2_index": 0.62,
+    "osc2_index_d": 0.7, "osc2_index_s": 0.2, "mix2": 0, "filter": 4, "cutoff": 420, "resonance": 0.15, "filter_env": 0.2,
+    "env1_a": 0.02, "env1_d": 1.2, "env1_s": 0.2, "env2_a": 0.003, "env2_d": 2.2, "env2_s": 0.35, "env2_r": 0.7, "chorus": 1,
+    "chorus_set": 0, "volume": 0.55
+  }
+}

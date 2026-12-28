@@ -2,6 +2,7 @@
 pub mod banded;
 pub mod bench;
 pub mod cabinet;
+mod cables;
 pub mod console;
 pub mod reels;
 pub mod diagram;
@@ -433,7 +434,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Reels => reels::panel(&p, def, l, ps, sh, v),
         Look::Digital(m) => digital::panel(&p, m, def, l, ps, sh, v, preset, library),
         Look::Console => console::panel(&p, def, l, ps, sh, v, preset),
-        Look::Rack => rack::panel(&p, def, l, ps, sh, v, preset),
+        Look::Rack => rack::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Touring => touring::panel(&p, def, l, ps, sh, v, preset),
         Look::Cabinet => cabinet::panel(&p, def, l, ps, sh, v, preset),
         Look::Pinstripe => pinstripe::panel(&p, def, l, ps, sh, v, preset),

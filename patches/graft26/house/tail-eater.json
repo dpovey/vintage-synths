@@ -1,0 +1,12 @@
+{
+  "name": "Tail Eater",
+  "after": "Mono-82's pulse in Mono-70's ladder. A cable takes the filter's output back to the pulse's width, so the wave bends itself and growls as the filter opens",
+  "demo": "33:.5:.05 33:.15:.05 40:.2:.05 38:.45:.05 31:.3:~ 33:1.2",
+  "cables": ["filter > pw1"],
+  "values": {
+    "mode": 1, "glide": 0.04, "osc1": 0, "osc1_wave": 3, "osc1_width": 0.35, "osc1_pwm": 1, "mix1": 0.9, "osc2": 2, "osc2_wave": 3,
+    "osc2_semi": -12, "mix2": 0.25, "filter": 0, "cutoff": 700, "resonance": 0.5, "filter_env": 0.55, "drive": 6, "env1": 1,
+    "env1_a": 0.004, "env1_d": 0.5, "env1_s": 0.25, "env1_r": 0.2, "env2": 1, "env2_a": 0.003, "env2_d": 0.8, "env2_s": 0.8,
+    "env2_r": 0.12, "volume": 0.8
+  }
+}

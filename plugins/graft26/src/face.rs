@@ -60,9 +60,24 @@ static LISTS: LazyLock<Lists> = LazyLock::new(|| Lists {
 #[derive(Clone, Copy)]
 struct Place(f32, f32, usize);
 const HEIGHT: f32 = 162.0;
+/// The strip for the jacks below each module.
+const STRIP: f32 = 32.0;
+const fn top(row: usize) -> f32 {
+    54.0 + (HEIGHT + STRIP + 6.0) * row as f32
+}
+
+/// The jacks below a module, whatever part is in it: inputs first, then outputs.
+fn strip(Place(x, w, row): Place, jacks: &[(J, &'static str)]) -> Section {
+    let y = top(row) + HEIGHT;
+    let each = (w - 8.0) / jacks.len() as f32;
+    // under a wide module they stay together
+    let each = each.min(76.0);
+    let first = x + w / 2.0 - each * (jacks.len() as f32 - 1.0) / 2.0;
+    jacks.iter().enumerate().fold(Section::new("", WHITE, vec![]).at(x, y, w, STRIP).skin(Skin::Strip), |s, (i, (j, name))| s.jack(first + each * i as f32, y + 21.0, *j as usize, name, ""))
+}
 
 fn module(Place(x, w, row): Place, title: &'static str, skin: Skin, accent: Color32, part: Option<(Ix, &'static [&'static str])>, cells: &[Cell]) -> Section {
-    let y = 54.0 + 168.0 * row as f32;
+    let y = top(row);
     let mut s = Section::new(title, accent, vec![]).at(x, y, w, HEIGHT).skin(skin);
     if let Some((ix, names)) = part { s = s.place(x + w / 2.0, y + 33.0, Control { index: ix as usize, label: "", kind: Kind::Part(names) }) }
     let room = |k: Kind| match k { Kind::Pick(_) => 62.0, _ => 50.0 };
@@ -183,11 +198,12 @@ pub fn panel() -> Panel {
         vec![(Ix::sh_source, "Source", Pick(&l.sources)), (Ix::sh_trigger, "Trigger", Pick(&l.triggers)), (Ix::sh_lag, "Lag", Fader)]
     }));
     let mut matrix = module(Place(458.0, 468.0, 2), "MODULATION", Skin::Plain, WHITE, None, &[]);
+    let y0 = top(2);
     for x in [466.0, 694.0] {
-        matrix = matrix.print(x + 45.0, 424.0, "From").print(x + 134.0, 424.0, "To").print(x + 201.0, 424.0, "Amount");
+        matrix = matrix.print(x + 45.0, y0 + 34.0, "From").print(x + 134.0, y0 + 34.0, "To").print(x + 201.0, y0 + 34.0, "Amount");
     }
     for (i, [from, to, amount]) in MATRIX.into_iter().enumerate() {
-        let (x, y) = (466.0 + 228.0 * (i / 3) as f32, 446.0 + 38.0 * (i % 3) as f32);
+        let (x, y) = (466.0 + 228.0 * (i / 3) as f32, y0 + 56.0 + 38.0 * (i % 3) as f32);
         let c = |index: Ix, w| Control { index: index as usize, label: "", kind: Field(w) };
         matrix = matrix.place(x + 45.0, y, c(from, 88.0)).place(x + 134.0, y, c(to, 88.0)).place(x + 201.0, y, c(amount, 42.0));
     }
@@ -200,5 +216,22 @@ pub fn panel() -> Panel {
     all.push(module(place, "PLAY", Skin::Plain, WHITE, None, &play[..7]).when(Ix::mode as usize, &[0, 1]));
     all.push(module(place, "PLAY", Skin::Plain, WHITE, None, &play).when(Ix::mode as usize, &[2]));
 
-    Panel { name: "Graft-26", tagline: "Built from parts of the other synths", size: (1440, 700), style: RACK, rows: vec![all] }
+    all.extend([
+        strip(Place(22.0, 490.0, 0), &[(J::key1, "PITCH"), (J::fm1, "FM"), (J::pw1, "WIDTH"), (J::osc1, "OSC 1"), (J::sub1, "SUB 1")]),
+        strip(Place(520.0, 540.0, 0), &[(J::key2, "PITCH"), (J::fm2, "FM"), (J::pw2, "WIDTH"), (J::sync2, "SYNC"), (J::osc2, "OSC 2"), (J::sub2, "SUB 2")]),
+        strip(Place(1068.0, 350.0, 0), &[(J::in1, "OSC 1"), (J::in2, "OSC 2"), (J::ring_a, "RING A"), (J::ring_b, "RING B"), (J::in_ring, "RING"), (J::in_noise, "NOISE"), (J::ring, "RING"), (J::noise, "NOISE"), (J::mix, "MIX")]),
+        strip(Place(22.0, 108.0, 1), &[(J::hpf_in, "IN"), (J::hpf, "OUT")]),
+        strip(Place(138.0, 340.0, 1), &[(J::filter_in, "IN"), (J::cut_env, "ENV"), (J::cut_lfo, "LFO"), (J::cut_key, "KEY"), (J::filter, "OUT")]),
+        strip(Place(486.0, 212.0, 1), &[(J::gate1, "GATE"), (J::env1, "ENV 1")]),
+        strip(Place(706.0, 212.0, 1), &[(J::vca_in, "IN"), (J::vca_add, "ADD"), (J::vca_cv, "LEVEL"), (J::env2, "ENV 2"), (J::voice, "VOICE")]),
+        strip(Place(926.0, 244.0, 1), &[(J::rm_in, "IN"), (J::voices, "VOICES"), (J::rm, "OUT")]),
+        strip(Place(1178.0, 124.0, 1), &[(J::amp_in, "IN"), (J::amp, "OUT")]),
+        strip(Place(1310.0, 108.0, 1), &[(J::chorus_in, "IN"), (J::chorus, "OUT")]),
+        strip(Place(22.0, 206.0, 2), &[(J::lfo, "LFO")]),
+        strip(Place(236.0, 214.0, 2), &[(J::sh_in, "IN"), (J::sh_trig, "TRIG"), (J::held, "S&H")]),
+        strip(Place(458.0, 468.0, 2), &[(J::row1, "ROW 1"), (J::row2, "ROW 2"), (J::row3, "ROW 3"), (J::row4, "ROW 4"), (J::row5, "ROW 5"), (J::row6, "ROW 6")]),
+        strip(place, &[(J::out_in, "TO OUT"), (J::key, "KEY"), (J::gate, "GATE"), (J::velocity, "VELOC."), (J::wheel, "WHEEL"), (J::pressure, "PRESS.")]),
+    ]);
+
+    Panel { name: "Graft-26", tagline: "Built from parts of the other synths", size: (1440, 796), style: RACK, rows: vec![all] }
 }

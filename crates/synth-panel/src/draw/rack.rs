@@ -1,12 +1,13 @@
 //! The rack: a steel case with three rows of modules over a keyboard. A module has the face of the synth its part came from: its
-//! enamel, the way it prints a title, and its sliders or knobs. The faces share one grid, so that the rack holds together.
+//! enamel, the way it prints a title, and its sliders or knobs. The faces share one grid, so that the rack holds together. Below each
+//! module a strip holds its jacks, which stay where they are when the module changes.
 use super::banded::{RED, light};
 use super::*;
 use egui::Rangef;
 
 const RAIL: f32 = 18.0;
 const HEAD: f32 = 50.0;
-const KEYS: f32 = 566.0;
+const KEYS: f32 = 662.0;
 const BLOCK: f32 = 122.0;
 pub const TRAVEL: f32 = 60.0;
 const KNOB: f32 = 15.0;
@@ -16,6 +17,12 @@ const LABEL: f32 = 8.0;
 /// An arrow's room at the side of a box or plate.
 const ARROW: f32 = 16.0;
 const PLATE: Vec2 = vec2(104.0, 17.0);
+const JACK: f32 = 7.6;
+
+/// The button for the cables.
+pub(crate) fn cables(w: f32) -> Rect {
+    Rect::from_min_size(pos2(w - 800.0, 13.0), vec2(112.0, 25.0))
+}
 
 pub(crate) fn frame(w: f32, h: f32) -> Frame {
     Frame {
@@ -86,6 +93,7 @@ fn enamel(k: Skin) -> (Color32, Color32, Color32) {
         Skin::String74 => (Color32::from_rgb(0x20, 0x20, 0x22), Color32::from_rgb(0x15, 0x15, 0x17), CABINET.ink),
         Skin::Mono78 => of(PATCHBAY),
         Skin::Table82 => (keyed::BLUE.0, keyed::BLUE.1, keyed::PALE),
+        Skin::Strip => (Color32::from_rgb(0x2b, 0x2d, 0x30), Color32::from_rgb(0x1e, 0x20, 0x22), Color32::from_rgb(0xe4, 0xe4, 0xe0)),
     }
 }
 
@@ -102,6 +110,7 @@ fn module(rack: &Pen, r: Rect, title: &str, skin: Skin, accent: Color32) {
     p.shadow(r, 2.0, 2.0, 5.0, 170);
     p.fill(r, 2.0, mix(bottom, Color32::BLACK, 0.55));
     p.grad(r.shrink(1.0), &[(0.0, mix(top, Color32::WHITE, 0.22)), (0.012, top), (1.0, bottom)]);
+    if skin == Skin::Strip { return }
     let at = pos2(r.center().x, r.min.y + 13.0);
     let bar = Rect::from_center_size(at, vec2(r.width() - 26.0, 15.0));
     let plain = |size| { p.bold(at, Align2::CENTER_CENTER, title, size, ink); };
@@ -189,6 +198,7 @@ fn module(rack: &Pen, r: Rect, title: &str, skin: Skin, accent: Color32) {
             p.grad(key, &[(0.0, mix(digital::TEAL, Color32::WHITE, 0.25)), (0.12, digital::TEAL), (1.0, mix(digital::TEAL, Color32::BLACK, 0.2))]);
             p.bold(at, Align2::CENTER_CENTER, title, 9.5, Color32::from_rgb(0x0c, 0x26, 0x23));
         }
+        Skin::Strip => {}
         // a nameplate with a silver rim
         Skin::String74 => {
             let plate = Rect::from_center_size(at + vec2(0.0, 0.5), vec2(p.p.layout_no_wrap(title.into(), FontId::new(9.5 * p.s, moulded::lettering()), ink).size().x / p.s + 24.0, 16.0));
@@ -331,6 +341,19 @@ fn plate(p: &Pen, c: &Placed, name: &str, ghost: bool, hot: bool) {
     for s in [-1.0, 1.0] { arrow(p, pos2(r.center().x + s * (PLATE.x / 2.0 - 9.0), r.center().y), vec2(s, 0.0), AMBER) }
 }
 
+/// An output stands on a light plate.
+fn jack(p: &Pen, j: &Socket, out: bool, hot: bool, ring: bool) {
+    let c = pos2(j.x, j.y);
+    let ink = enamel(Skin::Strip).2;
+    if out { p.fill(Rect::from_center_size(c - vec2(0.0, 6.0), vec2(37.0, 27.0)), 2.5, ink) }
+    p.shadow(Rect::from_center_size(c, Vec2::splat(2.0 * JACK)), JACK, 1.5, 3.0, 170);
+    upright::metal(p, c, JACK, if hot { 0x18 } else { 0 });
+    p.p.circle_stroke(p.at(c), 5.1 * p.s, Stroke::new(1.0 * p.s, shine(170)));
+    p.disc(c, 4.3, Color32::from_gray(0x04), Color32::from_gray(0x1c));
+    if ring { p.p.circle_stroke(p.at(c), (JACK + 1.8) * p.s, Stroke::new(1.8 * p.s, AMBER)); }
+    p.bold(c - vec2(0.0, JACK + 6.0), Align2::CENTER_CENTER, j.above, 7.0, if out { Color32::from_gray(0x18) } else { ink });
+}
+
 fn controls(rack: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     for c in &l.controls {
         let p = &Pen { p: rack.p.clone(), s: rack.s, style: Style { ink: enamel(c.skin).2, ..rack.style } };
@@ -360,7 +383,8 @@ fn controls(rack: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     }
 }
 
-pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str) {
+#[allow(clippy::too_many_arguments)]
+pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, cables: &Board) {
     let (w, h) = (l.size.x, l.size.y);
     let g = Color32::from_gray;
     let ink = p.ink();
@@ -370,6 +394,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     let well = Rect::from_min_max(pos2(RAIL, HEAD), pos2(w - RAIL, KEYS - 8.0));
     p.fill(well, 0.0, g(0x0b));
     let mut feet: Vec<f32> = l.sections.iter().map(|s| s.0.max.y).collect();
+    feet.sort_by(f32::total_cmp);
     feet.dedup();
     for y in feet { p.grad(Rect::from_x_y_ranges(well.x_range(), Rangef::new(y, y + 6.0)), &[(0.0, g(0x20)), (0.4, g(0x6a)), (1.0, g(0x18))]) }
 
@@ -379,6 +404,13 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     for (x, name, on, col) in [(w - 650.0, "GATE", sounding != 0, RED), (w - 590.0, "LEARN", sh.learning().is_some(), AMBER)] {
         light(p, pos2(x, 25.0), on, col);
         p.bold(pos2(x + 9.0, 25.5), Align2::LEFT_CENTER, name, 8.5, ink.gamma_multiply(0.8));
+    }
+    if let Some(r) = l.cables {
+        let k = |x: u8| g(x + if v.hover == Some(Hit::Cables) { 0x12 } else { 0 });
+        p.fill(r, 3.0, k(0x0e));
+        p.grad(r.shrink(1.2), &[(0.0, k(0x4a)), (0.12, k(0x2c)), (1.0, k(0x1c))]);
+        p.bold(pos2(r.min.x + 10.0, r.center().y), Align2::LEFT_CENTER, "CABLES", 9.5, k(0xe4));
+        p.bold(pos2(r.max.x - 10.0, r.center().y), Align2::RIGHT_CENTER, v.shown.name(), 9.5, AMBER);
     }
     display(p, l, ps, sh, v, preset, 0x4c);
 
@@ -404,7 +436,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     for x in [0.0, w - RAIL] {
         let side = Rect::from_min_size(pos2(x, 0.0), vec2(RAIL, h));
         p.grad(side, &[(0.0, g(0x52)), (0.5, g(0x40)), (1.0, g(0x34))]);
-        for y in [20.0, 226.0, 392.0, 540.0, h - 24.0] {
+        for y in [20.0, 252.0, 452.0, 640.0, h - 24.0] {
             let hole = Rect::from_center_size(pos2(side.center().x, y), vec2(8.0, 13.0));
             p.fill(hole.translate(vec2(0.0, 1.0)), 4.0, shine(50));
             p.fill(hole, 4.0, g(0x08));
@@ -412,4 +444,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
         let edge = if x == 0.0 { side.max.x } else { side.min.x };
         p.line(pos2(edge, 0.0), pos2(edge, h), 1.4, shade(170));
     }
+
+    for j in &l.jacks { jack(p, j, cables.jacks().get(j.index).is_some_and(|k| k.out), v.hover == Some(Hit::Jack(j.index)), cables::fits(v, cables, j.index)) }
+    cables::draw(p, l, v, cables, 0.8, 0.12);
 }

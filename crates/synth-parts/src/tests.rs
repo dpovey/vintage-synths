@@ -353,3 +353,11 @@ fn a_slot_fades_and_makes_one_change_at_a_time() {
     s.choose(99, true);
     assert_eq!(s.run(|_, p| p.0), -1.0, "a part from a later version: the last there is");
 }
+
+#[test]
+fn a_high_pass_is_on_the_side_its_line_says() {
+    for i in HIGH_PASSES {
+        let side = (i.make)(&Make { sample_rate: 48000.0, voice: 0 }).side();
+        assert_eq!(side == Some(Side::After), i.has.after, "{}", i.id);
+    }
+}

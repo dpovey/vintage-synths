@@ -8,13 +8,13 @@
 :root{
   --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
   --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
-  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --cab:#b8324f; --font:var(--font-sans,system-ui,sans-serif);
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
-  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0; --cab:#f0849a;
 }}
-:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0;--cab:#f0849a}
 *{box-sizing:border-box}
 body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
 .wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
@@ -35,24 +35,24 @@ svg text{font-family:var(--font);fill:var(--fg)}
 .e{fill:none;stroke:var(--dim);stroke-width:1.5}
 .e.maybe{stroke-dasharray:5 4}
 .e.on{stroke:var(--fg);stroke-width:2.6}
-.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}.cab{fill:var(--cab)}
 .panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
 .panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
 .st{font-size:13px;font-weight:600;margin:0 0 12px}
-.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}.st.cab{color:var(--cab)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
 @media (max-width:480px){.two{grid-template-columns:1fr}}
 h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
 .panel p{margin:0 0 8px}
 .miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
-.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}.n .bar.cab{fill:var(--cab)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div>
-    <p class="key"><span><i style="color:var(--ok)"></i>Slot: choose the part</span><span><i style="color:var(--split)"></i>Fixed</span><span><i style="color:var(--unk)"></i>Shared by all synths</span><span>Select a box for details</span></p>
-    <div class="scroll"><svg id="g" viewBox="0 0 740 556" role="group" aria-label="From a key through the oscillators, mixer, filters, ring modulator, amplifier, chorus and effects to the output, with the envelopes, LFO, sample-and-hold and matrix that move them. Select a box for details."></svg></div>
+    <p class="key"><span><i style="color:var(--ok)"></i>Slot: choose the part</span><span><i style="color:var(--split)"></i>Fixed</span><span><i style="color:var(--unk)"></i>Shared by all synths</span><span><i style="color:var(--cab)"></i>Cables; dashed: two that go back, as examples</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 740 556" role="group" aria-label="From a key through the oscillators, mixer, filters, ring modulator, amplifier, chorus and effects to the output, with the envelopes, LFO, sample-and-hold and matrix that move them. The last boxes explain the patch cables. Select a box for details."></svg></div>
   </div>
   <section class="panel" aria-live="polite" id="p"></section>
 </div>
@@ -60,41 +60,48 @@ h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
 const W=162,H=54,X=[8,196,384,572],R=i=>16+i*92;
 // id, column, row, title, subtitle, kind, today, proposal, inputs, outputs, decision, check
 const N=[
-["keys",0,0,"Keys","poly, mono, unison","split","Each synth has its own way with keys and its own number of voices.","Eight voices. Poly gives each key one, Mono plays one with legato, Unison puts all eight on the newest key, detuned.","Notes, pedal, wheels","Pitch, gate and velocity for each voice","Eight, between Poly-82's six and Poly-78's ten","tests for each mode"],
-["osc1",1,0,"Oscillator 1","one of the synths'","ok","Fixed in each synth.","Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 or Quad-78, with that part's waves, pulse widths and sub, two of Digi-83's operators with ratio, index and feedback, String-74's divided tones, whose octaves stay in step, or six of Table-82's wavetables.","Pitch, width, wave","Sound, its pulse, and the moment a cycle starts","A wave the part lacks becomes its nearest","every part in tune, at a like level, with aliases measured"],
-["osc2",1,1,"Oscillator 2","the same, and sync","ok","Two synths have a second one that syncs.","The same parts. Sync to oscillator 1 shows only for the parts that can: Poly-78 and Duo-78.","As oscillator 1, and its cycle starts","Sound and pulse","Oscillator 1 always runs first","sync tested against every oscillator 1"],
-["mix",2,0,"Mixer","levels, ring, noise, drive","split","Fixed levels into each filter.","Levels, Duo-78's ring modulator on both pulses, white or pink noise, and drive into the filter. The sum clips softly.","Both oscillators","One signal","Drive is ours: the filters differ most when pushed","levels in the tests"],
-["hpf",3,0,"High-pass","off or five parts","ok","Four synths have one: two after the filter, two before it.","Each stays on the side of the filter where its synth has it.","The mix, or the filter's output","The same, thinner","Side belongs to the part","every part"],
-["filter",3,1,"Filter","one of the synths'","ok","Fixed in each synth.","Mono-70's ladder, Mono-82's and Poly-78's OTA filters, Duo-78's cascade, Octa-80's two-pole, Bass-81's diodes, Mono-78's two, or Twin-77's high-pass and low-pass together. Cutoff is in Hz for all of them.","The mix, cutoff, resonance","Filtered sound","Identical filters are listed once","all combinations stay finite; swaps while playing don't click"],
-["env1",2,1,"Envelope 1","four parts","ok","One or two in each synth.","Moves the filter, and anything through the matrix. A changed part takes over level and stage.","Gate","0 to 1","Hand over; no fade","a swap in every stage"],
-["env2",2,2,"Envelope 2","four parts","ok","As envelope 1.","Sets each voice's level, before the voices are added up, and anything through the matrix.","Gate","0 to 1","The same parts as envelope 1","as envelope 1"],
-["lfo",0,2,"LFO","five parts","ok","One in each synth, with its own waves and delay.","One for all voices. Knobs on the oscillators and filter set how much they take.","Rate, wave, delay","-1 to 1","The delay shows for Poly-82 and Quad-78","every wave"],
-["sh",0,3,"Sample and hold","two parts","ok","Duo-78 samples its oscillators or noise; Quad-78 samples noise on its own clock.","One for each voice, so that Duo-78's can sample that voice's oscillators.","Noise or an oscillator; a clock","Steps, -1 to 1","Reaches things only through the matrix","both parts, both clocks"],
-["matrix",1,3,"Matrix","six rows","split","None. Poly-78 has poly-mod, Duo-78 switches.","Each row: a source, a destination and an amount either way. Oscillators and noise work at audio rate.","LFO, sample-and-hold, envelopes, velocity, pressure, key, wheel, oscillators, noise","Pitch, width, index, cutoff, resonance, levels, pan","Numbers of sources and destinations only grow","every source into every destination"],
-["ring",3,2,"Ring modulator","off or Twin-77's","ok","Twin-77 has one for all its voices.","A sine multiplies the sum of the voices; its own envelope sweeps its speed once for each phrase.","All voices","Left and right","A slot of its own, because the mixer's works in each voice, on the oscillators' pulses","sum and difference of a tone; swaps"],
-["amp",3,3,"Amplifier","two parts","ok","Clean, except Quad-78's, which overloads.","Works on all voices together, as the overload does in Quad-78, so chords distort more than notes.","All voices","Left and right","After the sum","level of both"],
-["chorus",3,4,"Chorus","off or four parts","ok","In Poly-82, Quad-78, String-74 and Twin-77.","Poly-82's three settings, Quad-78's ensemble, String-74's, or Twin-77's chorus or tremolo.","Left and right","Left and right","Beside the shared chorus, which has free knobs","swaps"],
-["fx",3,5,"Effects","EQ, drive, phase, chorus, echo, reverb","unk","After every synth.","The same.","Left and right","The host","None","scripts/check.sh"],
+["keys",0,0,"Keys","poly, mono, unison","split","Each synth has its own way with keys and its own number of voices.","Eight voices. Poly gives each key one, Mono plays one with legato, Unison puts all eight on the newest key, detuned.","Notes, pedal, wheels","Pitch, gate and velocity for each voice","Eight, between Poly-82's six and Poly-78's ten","tests for each mode","Outputs: key, gate, velocity, wheel, pressure."],
+["osc1",1,0,"Oscillator 1","one of the synths'","ok","Fixed in each synth.","Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 or Quad-78, with that part's waves, pulse widths and sub, two of Digi-83's operators with ratio, index and feedback, String-74's divided tones, whose octaves stay in step, or six of Table-82's wavetables.","Pitch, width, wave","Sound, its pulse, and the moment a cycle starts","A wave the part lacks becomes its nearest","every part in tune, at a like level, with aliases measured","Outputs: osc1, sub1. Inputs: key1 replaces the keyboard's pitch, fm1 the LFO at PITCH LFO, pw1 the LFO at WIDTH LFO."],
+["osc2",1,1,"Oscillator 2","the same, and sync","ok","Two synths have a second one that syncs.","The same parts. Sync to oscillator 1 shows only for the parts that can: Poly-78 and Duo-78.","As oscillator 1, and its cycle starts","Sound and pulse","Oscillator 1 always runs first","sync tested against every oscillator 1","Outputs: osc2, sub2. Inputs: key2, fm2 and pw2 as for oscillator 1; sync2 replaces oscillator 1 at SYNC."],
+["mix",2,0,"Mixer","levels, ring, noise, drive","split","Fixed levels into each filter.","Levels, Duo-78's ring modulator on both pulses, white or pink noise, and drive into the filter. The sum clips softly.","Both oscillators","One signal","Drive is ours: the filters differ most when pushed","levels in the tests","Outputs: ring, noise, mix. Inputs: in1, in2, in_ring and in_noise replace what each fader sets; ring_a and ring_b the ring modulator's two pulses."],
+["hpf",3,0,"High-pass","off or five parts","ok","Four synths have one: two after the filter, two before it.","Each stays on the side of the filter where its synth has it.","The mix, or the filter's output","The same, thinner","Side belongs to the part","every part","Output: hpf. Input: hpf_in replaces the mixer, or the filter for a part that comes after it."],
+["filter",3,1,"Filter","one of the synths'","ok","Fixed in each synth.","Mono-70's ladder, Mono-82's and Poly-78's OTA filters, Duo-78's cascade, Octa-80's two-pole, Bass-81's diodes, Mono-78's two, or Twin-77's high-pass and low-pass together. Cutoff is in Hz for all of them.","The mix, cutoff, resonance","Filtered sound","Identical filters are listed once","all combinations stay finite; swaps while playing don't click","Output: filter. Inputs: filter_in replaces the mixer or high-pass; cut_env, cut_lfo and cut_key what ENV 1, LFO and KEY set the amount of."],
+["env1",2,1,"Envelope 1","four parts","ok","One or two in each synth.","Moves the filter, and anything through the matrix. A changed part takes over level and stage.","Gate","0 to 1","Hand over; no fade","a swap in every stage","Output: env1. Input: gate1 replaces the key, so an LFO or an oscillator can start it again and again."],
+["env2",2,2,"Envelope 2","four parts","ok","As envelope 1.","Sets each voice's level, before the voices are added up, and anything through the matrix.","Gate","0 to 1","The same parts as envelope 1","as envelope 1","Outputs: env2, voice. Inputs: vca_in replaces the filter, vca_add adds a second signal, vca_cv replaces this envelope as the level. It still ends the voice."],
+["lfo",0,2,"LFO","five parts","ok","One in each synth, with its own waves and delay.","One for all voices. Knobs on the oscillators and filter set how much they take.","Rate, wave, delay","-1 to 1","The delay shows for Poly-82 and Quad-78","every wave","Output: lfo. No input: it runs before the voices."],
+["sh",0,3,"Sample and hold","two parts","ok","Duo-78 samples its oscillators or noise; Quad-78 samples noise on its own clock.","One for each voice, so that Duo-78's can sample that voice's oscillators.","Noise or an oscillator; a clock","Steps, -1 to 1","Reaches things only through the matrix","both parts, both clocks","Output: held. Inputs: sh_in replaces SOURCE, sh_trig replaces TRIGGER, for Duo-78's part."],
+["matrix",1,3,"Matrix","six rows","split","None. Poly-78 has poly-mod, Duo-78 switches.","Each row: a source, a destination and an amount either way. Oscillators and noise work at audio rate.","LFO, sample-and-hold, envelopes, velocity, pressure, key, wheel, oscillators, noise","Pitch, width, index, cutoff, resonance, levels, pan","Numbers of sources and destinations only grow","every source into every destination","Inputs: row1 to row6 replace what FROM says. The row keeps its destination and amount, so a cable reaches every destination."],
+["ring",3,2,"Ring modulator","off or Twin-77's","ok","Twin-77 has one for all its voices.","A sine multiplies the sum of the voices; its own envelope sweeps its speed once for each phrase.","All voices","Left and right","A slot of its own, because the mixer's works in each voice, on the oscillators' pulses","sum and difference of a tone; swaps","Outputs: voices, the sum of all voices, and rm. Input: rm_in replaces that sum."],
+["amp",3,3,"Amplifier","two parts","ok","Clean, except Quad-78's, which overloads.","Works on all voices together, as the overload does in Quad-78, so chords distort more than notes.","All voices","Left and right","After the sum","level of both","Output: amp. Input: amp_in replaces the ring modulator slot."],
+["chorus",3,4,"Chorus","off or four parts","ok","In Poly-82, Quad-78, String-74 and Twin-77.","Poly-82's three settings, Quad-78's ensemble, String-74's, or Twin-77's chorus or tremolo.","Left and right","Left and right","Beside the shared chorus, which has free knobs","swaps","Output: chorus. Inputs: chorus_in replaces the amplifier, out_in the chorus itself on its way to the effects."],
+["fx",3,5,"Effects","six, from EQ to reverb","unk","After every synth: EQ, drive, phase, chorus, echo and reverb.","The same.","Left and right","The host","None","scripts/check.sh","None: the effects come after everything, as in every synth."],
+["cables", 1, 4, "Cables", "57 jacks, any out to any in", "cab", "Mono-78 has a patch panel; Graft-26 had only the matrix.", "Each connection in this picture is a cable already plugged in. A plug in an input takes its place; pulling it out brings it back. An input takes one cable, an output feeds as many as you like.", "Any output of any module", "Any input, sound and control alike", "The knobs keep their meaning, and the matrix stays", "every output into every input; a cable in place of a fixed connection sounds the same", "The strips below the modules. They stay where they are when a part changes."],
+["loops", 2, 4, "Loops", "one step late, and limited", "cab", "Mono-78's cables carry each signal one step late.", "Modules run in a fixed order. A cable that goes back gives the value from one step before: half a sample inside a voice, a whole one from a shared module.", "A cable that goes back", "A sound that sings and doesn't grow", "A soft ceiling where a signal comes in late, not in every cable", "every module fed back into itself; wild wirings with everything turned up", "From a shared module every voice gets the same signal, both sides added up. Into one, each voice goes through its own amplifier first."],
+["saved", 1, 5, "Saving", "by the jacks' names", "cab", "Mono-78 saves its cables by the names of their jacks.", "The same code. A cable whose name is unknown, or that goes from an input to an input, is left out, and the rest stay.", "A project, a patch file, or scripts/synth plug", "The cables that make sense", "Jacks are added at the end and never renumbered or renamed", "damaged and unknown cables; a project saved and opened", "Every jack has a name for files and scripts, such as filter_in, and a short one on the panel."],
+["none", 2, 5, "No cables", "the voice as it was", "cab", "Not applicable.", "The voice is compiled twice from one source. Without cables the one that runs has no cable code in it.", "A patch without cables", "The same samples, at the same cost", "Two copies of the code, instead of a test at every jack", "every earlier patch, rendered before and after (scripts/same_sound.py)", "Nothing is plugged in."],
 ];
 const E=[["keys","osc1"],["osc1","osc2"],["osc1","mix"],["osc2","mix"],["mix","hpf"],["hpf","filter"],["env1","filter"],["env2","ring"],["filter","ring"],["ring","amp"],["amp","chorus"],["chorus","fx"],["lfo","osc2"],["lfo","sh"],["sh","matrix"]];
-const T={ok:"Slot",split:"Fixed",unk:"Shared by all synths"};
+// examples of cables that go back
+const BACK=[["filter","osc2",`M${X[3]+30} ${R(1)+H}V${R(1)+H+19}H${X[1]+W/2}V${R(1)+H}`],["chorus","ring",`M${X[3]} ${R(4)+H/2}H${X[3]-14}V${R(2)+H-10}H${X[3]}`]];
+const T={ok:"Slot",split:"Fixed",unk:"Shared by all synths",cab:"Cables"};
 const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
 const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
 const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
-const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
- if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+const lines=[...E,...BACK].map(([a,b,path],i)=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(path)d=path;
+ else if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
  else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
- return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+ return add(g,"path",{class:i<E.length?"e":"e maybe",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
 function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
  lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
  p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
  const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
- p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("In the other synths",n[6],"In Graft-26",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two(n[5]=="cab"?"Before":"In the other synths",n[6],"In Graft-26",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]),h("h3","Jacks"),h("p",n[12]))}
 N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
  add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
  add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
  o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
-show("filter");
+show("cables");
 </script>
 </body>
 </html>

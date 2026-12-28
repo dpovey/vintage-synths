@@ -2,20 +2,20 @@ use super::*;
 use std::f64::consts::TAU;
 use synth_dsp::{env::Adsr, fm::pair::IndexEnvelope};
 
-const SR: f32 = 48000.0;
+pub(super) const SR: f32 = 48000.0;
 
-fn oscillating(part: usize) -> Oscillating {
+pub(super) fn oscillating(part: usize) -> Oscillating {
     let env = IndexEnvelope { attack_s: 0.001, decay_s: 0.5, sustain: 0.9 };
     Oscillating {
         part, tune: 0.0, wave: Wave::Saw, width: 0.0, width_lfo: 0.0, pitch_lfo: 0.0, sub: 0.0, sub_kind: Sub::Oct1,
         pair: PairSet { ratio: 1.0, index: 0.7, feedback: 0.0, env }, sync: false,
     }
 }
-fn env(part: usize) -> (usize, EnvelopeSet) {
+pub(super) fn env(part: usize) -> (usize, EnvelopeSet) {
     (part, EnvelopeSet { adsr: Adsr { attack_s: 0.003, decay_s: 0.3, sustain: 0.7, release_s: 0.1 }, tail: true })
 }
 /// One saw through an open filter.
-fn plain() -> Patch {
+pub(super) fn plain() -> Patch {
     Patch {
         volume: 1.0, tune_cents: 0.0, mode: Mode::Poly, glide_s: 0.0, detune: 0.0, spread: 0.0, drift: 0.0, bend: 2.0,
         osc: [oscillating(0), oscillating(0)], level: [0.8, 0.0], ring: 0.0, noise: 0.0, pink: false, drive_db: 0.0,
@@ -25,28 +25,28 @@ fn plain() -> Patch {
         ring_part: 0, ring_set: RingSet { mix: 0.5, log_hz: 6.0, depth: 0.0, attack_s: 0.01, decay_s: 0.3 }, amp: 0, amp_drive: 0.5, velocity: 0.0, chorus: 0, chorus_setting: 0, rows: [(Origin::Off, Target::Off, 0.0); ROWS],
     }
 }
-const PAIR: usize = 6;
-const FILTER_PAIR: usize = 8;
-fn render(s: &mut Graft, p: &Patch, secs: f32) -> [Vec<f32>; 2] {
+pub(super) const PAIR: usize = 6;
+pub(super) const FILTER_PAIR: usize = 8;
+pub(super) fn render(s: &mut Graft, p: &Patch, secs: f32) -> [Vec<f32>; 2] {
     let n = (s.sr * secs) as usize;
     let (mut l, mut r) = (vec![0.0; n], vec![0.0; n]);
     l.chunks_mut(32).zip(r.chunks_mut(32)).for_each(|(l, r)| s.render(p, l, r));
     [l, r]
 }
-fn play(p: &Patch, note: u8, secs: f32) -> Vec<f32> {
+pub(super) fn play(p: &Patch, note: u8, secs: f32) -> Vec<f32> {
     let mut s = Graft::new(SR);
     s.note_on(note, 1.0, p);
     let [l, _] = render(&mut s, p, secs);
     l
 }
-fn rms(x: &[f32]) -> f32 {
+pub(super) fn rms(x: &[f32]) -> f32 {
     (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).sqrt()
 }
-fn db(x: f32) -> f32 {
+pub(super) fn db(x: f32) -> f32 {
     20.0 * x.log10()
 }
 /// Level of one frequency by a Hann-windowed single-bin transform. 1.0 for a full-scale sine.
-fn level(x: &[f32], hz: f64) -> f64 {
+pub(super) fn level(x: &[f32], hz: f64) -> f64 {
     let n = x.len() as f64;
     let (re, im) = x.iter().enumerate().fold((0.0, 0.0), |(re, im), (i, v)| {
         let (w, a) = (1.0 - (TAU * i as f64 / n).cos(), TAU * hz * i as f64 / SR as f64);
@@ -55,16 +55,16 @@ fn level(x: &[f32], hz: f64) -> f64 {
     2.0 * (re * re + im * im).sqrt() / n
 }
 /// The strongest frequency within so many cents.
-fn peak_hz(x: &[f32], around: f64, cents: i32) -> f64 {
+pub(super) fn peak_hz(x: &[f32], around: f64, cents: i32) -> f64 {
     let f = |c: i32| around * 2f64.powf(c as f64 / 1200.0);
     f((-cents..=cents).max_by(|a, b| level(x, f(*a)).total_cmp(&level(x, f(*b)))).unwrap())
 }
 /// The largest jump from one sample to the next, above 5 kHz or so: what a click is made of.
-fn jerk(x: &[f32]) -> f32 {
+pub(super) fn jerk(x: &[f32]) -> f32 {
     x.windows(3).map(|w| (w[2] - 2.0 * w[1] + w[0]).abs()).fold(0.0, f32::max)
 }
 /// Every slot with every part, the others as they are in `p`.
-fn every_part(p: Patch) -> Vec<(String, Patch)> {
+pub(super) fn every_part(p: Patch) -> Vec<(String, Patch)> {
     let mut all = Vec::new();
     let mut add = |slot: &str, n: usize, set: &dyn Fn(&mut Patch, usize)| {
         for i in 0..n {
@@ -87,7 +87,7 @@ fn every_part(p: Patch) -> Vec<(String, Patch)> {
     all
 }
 /// Everything at work, a little.
-fn busy() -> Patch {
+pub(super) fn busy() -> Patch {
     let p = plain();
     Patch {
         osc: [Oscillating { sub: 0.4, width: 0.4, width_lfo: 0.3, pitch_lfo: 0.1, wave: Wave::Pulse, ..p.osc[0] }, Oscillating { tune: 7.05, sync: true, ..p.osc[1] }],
@@ -555,7 +555,7 @@ fn the_sampler_with_a_clock_is_the_same_in_every_voice() {
     assert!(held.iter().all(|h| *h == held[0]) && held[0] != 0.0, "{held:?}");
 }
 
-thread_local!(static ALLOCATED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
+thread_local!(pub(super) static ALLOCATED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
 /// Counts what each thread allocates and frees.
 struct Counting;
 unsafe impl std::alloc::GlobalAlloc for Counting {

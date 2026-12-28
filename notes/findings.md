@@ -564,6 +564,14 @@ The tests named are in `plugins/table82/src/voice/tests.rs` unless a path is giv
   levels were set by measurement. Affects: the patches Cold Chapel, Loose Bearing, Paper Lantern, Pier Organ, Rust Bells, Slow Comet, Tin Whistler and Wet Cable.
 - **F-205** (2026-12-29, measured) Graft-26 with the parts from Digi-83, Twin-77 and String-74 passes `auval -v aumu Gr26 Dpvy`, and the 274 patches and starting sounds of every synth
   at fb65a42 render the same samples. Not tried in Logic or MainStage. Evidence: `scripts/same_sound.py`.
+- **F-219** (2026-12-29, measured) Cables in Graft-26 leave a patch without them as it was: 306 patches and starting sounds of all synths render the same with the
+  bundles of 7f66a88 and with cables, byte for byte. Eight voices of a heavy patch without cables take 9.6 % of one core of an M5 Pro, before and after (median of five runs of each,
+  spread 0.9). One cable raises that to 13.5 %, 34 cables to 16.8 %. Evidence: `scripts/same_sound.py`, `scripts/check.sh` (`graft26`). Affects: [modular.md](modular.md#cables).
+- **F-220** (2026-12-29, measured) Every output of Graft-26 reaches every input, and ten wirings full of loops stay finite with every part. Cables make the loudest settings no louder:
+  with eight keys and every level at its top the output peaks at 17.9 times full scale without cables and at 18.5 over 53 wirings; with the knobs as the synth opens, one output into all
+  34 inputs peaks at 2.8 at most. Plugging, unplugging and changing a part under a soft chord make no click and allocate nothing. Evidence: `plugins/graft26/src/voice/cable_tests.rs`; the
+  peaks from renders in `auhost`, which aren't kept.
+- **F-221** (2026-12-29, unverified) The six patches with cables were set by measuring them with and without their cables. Nobody has judged them by ear. Evidence: `patches/graft26/house/`.
 
 ### String-74 (based on the ARP Solina String Ensemble)
 

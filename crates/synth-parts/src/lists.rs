@@ -22,14 +22,16 @@ pub struct HighPassHas {
     /// The only cutoffs it can be set to, in Hz; empty for any.
     pub steps: &'static [f32],
     pub resonance: bool,
+    /// It comes after the filter.
+    pub after: bool,
 }
 pub const HIGH_PASSES: &[Info<HighPassPart, HighPassHas>] = &[
-    Info { id: "off", from: "", make: filter::no_high_pass, has: HighPassHas { steps: &[], resonance: false } },
-    Info { id: "poly82", from: "Poly-82", make: filter::high_pass_after, has: HighPassHas { steps: &[5.0, 235.0, 516.0, 1098.0], resonance: false } },
-    Info { id: "duo78", from: "Duo-78", make: filter::high_pass_after, has: HighPassHas { steps: &[], resonance: false } },
-    Info { id: "quad78", from: "Quad-78", make: filter::high_pass_before, has: HighPassHas { steps: &[], resonance: false } },
-    Info { id: "mono78", from: "Mono-78", make: filter::mono78_high_pass, has: HighPassHas { steps: &[], resonance: true } },
-    Info { id: "mono78late", from: "Mono-78 Late", make: filter::mono78_late_high_pass, has: HighPassHas { steps: &[], resonance: true } },
+    Info { id: "off", from: "", make: filter::no_high_pass, has: HighPassHas { steps: &[], resonance: false, after: false } },
+    Info { id: "poly82", from: "Poly-82", make: filter::high_pass_after, has: HighPassHas { steps: &[5.0, 235.0, 516.0, 1098.0], resonance: false, after: true } },
+    Info { id: "duo78", from: "Duo-78", make: filter::high_pass_after, has: HighPassHas { steps: &[], resonance: false, after: true } },
+    Info { id: "quad78", from: "Quad-78", make: filter::high_pass_before, has: HighPassHas { steps: &[], resonance: false, after: false } },
+    Info { id: "mono78", from: "Mono-78", make: filter::mono78_high_pass, has: HighPassHas { steps: &[], resonance: true, after: false } },
+    Info { id: "mono78late", from: "Mono-78 Late", make: filter::mono78_late_high_pass, has: HighPassHas { steps: &[], resonance: true, after: false } },
 ];
 
 /// Poly-78's is also in Poly-82 and Quad-78, which only mark the resonance differently, and it is Octa-80's four-pole, whose resonance

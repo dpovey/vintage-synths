@@ -2,14 +2,16 @@
 
 mod face;
 mod voice;
+mod wires;
 
 use nih_plug::prelude::*;
 use std::sync::{Arc, LazyLock};
 use synth_dsp::{env::Adsr, fm::pair::{IndexEnvelope, PairSet}, osc::Sub};
 use synth_panel::Panel;
 use synth_parts::*;
-use synth_plugin::{Instrument, controls::*};
+use synth_plugin::{Instrument, Jack, controls::*};
 use voice::{Origin, Graft, Mode, Oscillating, Patch, Target};
+use wires::{J, JACKS};
 
 synth_plugin::params!(
     volume, tune, mode, glide, detune, spread, drift, bend, osc1, osc1_wave, osc1_semi, osc1_fine, osc1_width, osc1_pwm,
@@ -348,6 +350,7 @@ impl Instrument for Graft26 {
         Ix::cutoff as usize, Ix::resonance as usize, Ix::filter_env as usize, Ix::drive as usize,
         Ix::mix1 as usize, Ix::mix2 as usize, Ix::ring as usize, Ix::lfo_rate as usize,
     ];
+    const JACKS: &'static [Jack] = JACKS;
     type Params = SynthParams;
     type Engine = Graft;
 

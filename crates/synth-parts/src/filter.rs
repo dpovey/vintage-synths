@@ -234,6 +234,9 @@ pub struct HighPassPart {
     side: Option<Side>,
 }
 impl HighPassPart {
+    pub fn side(&self) -> Option<Side> {
+        self.side
+    }
     #[inline]
     pub fn next(&mut self, side: Side, x: f32, cutoff_hz: f32, resonance: f32, sample_rate: f32) -> f32 {
         if self.side != Some(side) { return x }

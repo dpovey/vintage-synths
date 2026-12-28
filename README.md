@@ -18,7 +18,7 @@ licensed.
 | Bass-81 | Roland TB-303 | plays, with the sixteen-step sequencer; filter, envelopes, accent and slide calculated from the service notes' schematic and published analyses, sound not yet compared with a real one |
 | Digi-83 | Yamaha DX7 | plays, and loads the original's patch files; built from published studies of the sound chip and its firmware, and checked against another open-source engine; not yet compared with a real one |
 | Table-82 | PPG Wave 2.2 | plays, with 31 wavetables of our own in the original's format, so the factory sounds won't match exactly; display, keypad and pages follow the manuals, envelope and LFO times and the steps of its software are partly ours; sound not yet compared with a real one; without the eight-track sequencer |
-| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's divided tones and ensemble, Twin-77's filter pair, ring modulator, chorus and tremolo, Bass-81's filter, Mono-78's filters, a pair of Digi-83's operators and six of Table-82's wavetables | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
+| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's divided tones and ensemble, Twin-77's filter pair, ring modulator, chorus and tremolo, Bass-81's filter, Mono-78's filters, a pair of Digi-83's operators and six of Table-82's wavetables | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of, and patch cables between them |
 | String-74 | ARP Solina String Ensemble | plays; circuit taken from the service manual, tone and ensemble checked against recordings of real units; whole patches not yet compared with a real one |
 
 | Effect | Based on | State |
@@ -252,7 +252,7 @@ Drag from a jack to another to plug a cable; the jacks that can take it light up
 | WHITE to SAMPLE & HOLD IN, MG rectangle to CLOCK, OUT to the low-pass's CUTOFF FREQ | a new random brightness at each step |
 | the wheel's jack to the low-pass's CUTOFF FREQ | the wheel opens the filter |
 
-[How the cables work, and what Graft-26 could take from them](notes/cables.md).
+[How the cables work](notes/cables.md).
 
 ## Bass-81
 
@@ -347,11 +347,34 @@ plate for the next part, and the module takes on that synth's face and the contr
 - **MODULATION:** six rows, each with a source, a destination and an amount either way. Drag a box up or down, or click its
   arrows. Pressure is one of the sources. Oscillators and noise move their destination at audio rate. The first row starts as vibrato on the mod wheel.
 - **MODE:** eight voices, one, or all eight on one key. DETUNE appears in Unison.
+- **CABLES,** at the top, shows the [patch cables](#cables-in-graft-26) in full, dimmed, or only their plugs. Point at a jack to see its own cables anyway.
 - **House patches:** each combines parts that no other synth here has together. Hear them in
-  [demo/graft26-presets.wav](demo/graft26-presets.wav), in alphabetical order; [the list](patches/README.md#graft-26) says what
+  [demo/graft26-presets.m4a](demo/graft26-presets.m4a), in alphabetical order; [the list](patches/README.md#graft-26) says what
   each is made of.
 
-[The design](notes/modular.md) says how to add a part, and how free patch cables can follow without breaking saved patches.
+### Cables in Graft-26
+
+The strip below each module holds its jacks; outputs stand on a light plate. Plugging works [as on Mono-78](#patch-cables), and any output goes to any
+input.
+
+- **With no cable, the synth is connected as ever.** A plug in an input takes the place of what comes there from inside; pull it out and that comes back.
+- **A cable sets where a signal goes, and the knob how much.** A cable in the filter's LFO jack moves the cutoff by what the LFO knob is set to, and does nothing at 0.
+- **ROW 1 to ROW 6** replace the FROM of a row in MODULATION, so a cable can reach every destination there, by any amount.
+- **Loops are allowed,** and get about as loud at most as the synth can be without cables. With everything turned up that is loud: turn VOLUME down first.
+- **No key, no sound:** envelope 2 still ends each note, whatever is plugged into its LEVEL.
+- **Each voice has its own set of cables.** After VOICES the sound of all keys is one signal, and a cable from there back into the voices feeds all of them.
+- **Changing a part leaves its cables in.** A jack that the new part has no use for does nothing until a part that has one is back.
+
+| Cables | What they do | Patch |
+|---|---|---|
+| MIX to the filter's IN, the high-pass's OUT to ADD under ENVELOPE 2 / AMP | the two filters side by side, not one after the other | Split Tide |
+| the filter's OUT to oscillator 1's WIDTH | the filtered sound bends the wave it is made from | Tail Eater |
+| OSC 2 to the same ADD | the second oscillator goes past the filter | Clear over Dark |
+| OSC 1 to the sample and hold's IN, OSC 2 to its TRIG, S&H to the mixer's OSC 1 | a low sample rate, with its false tones | Cheap Clock |
+| LFO to envelope 1's GATE | the envelope starts again at every turn of the LFO | Rain Gutter |
+| the chorus's OUT to the mixer's NOISE | the whole sound comes back into each voice's filter | Long Corridor |
+
+[The design](notes/modular.md) says how to add a part or a jack.
 
 ## Chorus-82
 
@@ -500,7 +523,7 @@ scripts/synth set cutoff=0.4 track=Half         # change parameters; `get` lists
 scripts/synth play "62+66:.2:.12 60+64:.5"      # notes : seconds held : gap
 scripts/synth play "60@110^0-127:2"             # one note at velocity 110, pressed harder and harder
 scripts/synth save my-patch.json "My Patch"
-scripts/synth plug "mg_tri > vca_in"            # Mono-78 only: plug a cable; `cables` lists them and the jacks, `unplug` takes them out
+scripts/synth plug "mg_tri > vca_in"            # Mono-78 and Graft-26: plug a cable; `cables` lists them and the jacks, `unplug` takes them out
 scripts/synth load bank.syx                     # Digi-83 only: the original's patch files
 ```
 
@@ -512,7 +535,7 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 ## Roadmap
 
-Order open: parts from later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; Roland D-50; the external signal processor for Mono-78. The
+Order open: parts from later synths in Graft-26; split and layer for Octa-80; Roland D-50; the external signal processor for Mono-78. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds the Synthi 100.
 
 ## Rules for a new synth

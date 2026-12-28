@@ -16,6 +16,15 @@ pub struct Jack {
     pub out: bool,
 }
 
+impl Jack {
+    pub const fn out(id: &'static str, name: &'static str) -> Self {
+        Self { id, name, out: true }
+    }
+    pub const fn input(id: &'static str, name: &'static str) -> Self {
+        Self { id, name, out: false }
+    }
+}
+
 pub const MAX_JACKS: usize = 64;
 const EMPTY: u8 = 0xff;
 

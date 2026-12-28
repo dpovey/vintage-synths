@@ -1,6 +1,7 @@
 //! Graft-26's sound. Eight voices with the same slots: two oscillators, a mixer with a ring modulator, a high-pass, a filter and
 //! two envelopes, and a sample-and-hold; for all voices together an LFO, a second ring modulator, an amplifier and a chorus. `synth-parts` has what can go
-//! in each slot. Six rows route any source to any destination. notes/modular.md explains the design.
+//! in each slot. Six rows route any source to any destination, and cables take the place of the connections between the slots (`wires`).
+//! notes/modular.md explains the design.
 
 use synth_dsp::{
     Noise, Pink, Smooth,
@@ -13,7 +14,8 @@ use synth_dsp::{
     ring::ring,
 };
 use synth_parts::*;
-use synth_plugin::{BLOCK, Engine, Expression};
+use synth_plugin::{BLOCK, Engine, Expression, Plugged};
+use crate::wires::{self, AFTER, BUS, J, Outs, ROW, SHARED, Wires};
 
 /// Numbered in this order in patches: only add at the end.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -136,6 +138,13 @@ const CLIP: f32 = 4.0;
 const PAIR_SHARE: [f32; 2] = [0.47, 0.325];
 /// A trace of noise, which a filter needs to start ringing on its own.
 const HISS: f32 = 1e-4;
+/// Of envelope 2, with a cable in place of it: below this the voice fades out, so that it never stops with a step.
+const CLOSING: f32 = 0.02;
+/// With cables, what a voice's amplifier gets bends at the first of these, in oscillators at full level, and what it gives at the second.
+/// Without, the first is under 4 and the second under 1.6, which this changes by less than a tenth.
+const MOST: [f32; 2] = [6.0, 2.0];
+/// Loops among what all voices share die away in this time after the last voice.
+const LOOP_S: f32 = 1.0;
 /// Longer than any chorus goes on after its input stops.
 const TAIL_S: f32 = synth_dsp::chorus::Chorus::TAIL_S;
 
@@ -150,6 +159,13 @@ struct Voice {
     pink: Pink,
     /// What the oscillators and the noise last gave, which is what they modulate with.
     last: [f32; 3],
+    /// The same and all else, for cables.
+    outs: Outs,
+    /// What a cable into envelope 1's gate last said, and into the sample-and-hold's trigger; and the last value at oscillator 2's sync.
+    opened: [bool; 2],
+    /// The gate as its jack gives it.
+    risen: f32,
+    edge: f32,
     /// Pitch now, and where the glide is taking it. A slow glide's steps are too small to add up in single precision.
     note: f64,
     key: u8,
@@ -187,6 +203,10 @@ impl Voice {
             noise,
             pink: Pink::default(),
             last: [0.0; 3],
+            outs: Outs::default(),
+            opened: [false; 2],
+            risen: 0.0,
+            edge: 0.0,
             note: 60.0,
             key: 60,
             velocity: 1.0,
@@ -197,21 +217,26 @@ impl Voice {
             wander: [0.0; 2],
         }
     }
-    fn start(&mut self, note: u8, velocity: f32, retrigger: bool) {
+    /// `own`: envelope 1 hears of the key too, because no cable is in its gate.
+    fn start(&mut self, note: u8, velocity: f32, retrigger: bool, own: bool) {
         self.key = note;
         self.gate = true;
         if retrigger {
             let key = if self.active() { Key::Again } else { Key::First };
             self.osc.iter_mut().for_each(|o| o.tell_all(|o| o.key(key)));
             (self.velocity, self.struck) = (velocity, true);
-            if !self.active() { self.pressed = 0.0 }
-            self.env.iter_mut().for_each(EnvelopeSlot::trigger);
+            if !self.active() { (self.pressed, self.outs, self.opened[0]) = (0.0, Outs::default(), false) }
+            self.env[!own as usize..].iter_mut().for_each(EnvelopeSlot::trigger);
         }
     }
-    fn release(&mut self) {
+    fn release(&mut self, own: bool) {
         self.gate = false;
         self.osc.iter_mut().for_each(|o| o.tell_all(|o| o.key(Key::Up)));
-        self.env.iter_mut().for_each(EnvelopeSlot::release);
+        self.env[!own as usize..].iter_mut().for_each(EnvelopeSlot::release);
+    }
+    /// Envelope 1 starts or lets go, by whatever has its gate now.
+    fn open(&mut self, on: bool) {
+        if on { self.env[0].trigger() } else { self.env[0].release() }
     }
     fn active(&self) -> bool {
         self.env[1].active()
@@ -254,6 +279,28 @@ pub struct Graft {
     chorus: Slot<dyn Chorus>,
     /// Since the last voice stopped, which the chorus outlasts.
     idle_s: f32,
+    plugged: Plugged,
+    wires: Wires,
+    /// No cable is in envelope 1's gate.
+    own: bool,
+    /// What the `BUS` jacks last gave, left and right; and for the voices, both sides together at each half of the last sample.
+    bus: [[f32; 2]; BUS.len()],
+    feed: [[f32; BUS.len()]; 2],
+    /// The chorus runs once a sample: its last output and the one before.
+    slow: [[f32; 2]; 2],
+    /// How much of a loop among them goes on: all, until the last voice stops.
+    alive: f32,
+    /// The way of a cable to the output.
+    out_dec: [Decimate2; 2],
+    out_dc: [(f32, f32); 2],
+}
+
+/// Output coupling capacitor: 5 Hz high-pass.
+#[inline]
+fn couple(dc: &mut (f32, f32), x: f32, sr: f32) -> f32 {
+    let y = x - dc.0 + (1.0 - std::f32::consts::TAU * 5.0 / sr) * dc.1;
+    *dc = (x, y);
+    y
 }
 
 impl Graft {
@@ -265,17 +312,17 @@ impl Graft {
         }
     }
     fn release(&mut self, voices: u32) {
-        (0..VOICES).filter(|i| voices >> i & 1 == 1).for_each(|i| self.voices[i].release());
+        (0..VOICES).filter(|i| voices >> i & 1 == 1).for_each(|i| self.voices[i].release(self.own));
     }
     /// Sends the voice, or in unison all of them, to the newest key still held, or lets go.
     fn follow_keys(&mut self) {
         let n = if self.mode == Mode::Unison { VOICES } else { 1 };
         match self.stack.current() {
-            None => self.voices[..n].iter_mut().for_each(Voice::release),
+            None => self.voices[..n].iter_mut().for_each(|v| v.release(self.own)),
             Some(h) => {
                 for v in &mut self.voices[..n] {
                     let legato = v.gate;
-                    v.start(h.note, h.velocity, !legato);
+                    v.start(h.note, h.velocity, !legato, self.own);
                 }
             }
         }
@@ -317,11 +364,22 @@ impl Engine for Graft {
             dc: Default::default(),
             chorus: Slot::new(CHORUSES, &make, sr),
             idle_s: f32::MAX,
+            plugged: Plugged::default(),
+            wires: Wires::new(sr),
+            own: true,
+            bus: Default::default(),
+            feed: Default::default(),
+            slow: Default::default(),
+            alive: 0.0,
+            out_dec: Default::default(),
+            out_dc: Default::default(),
         }
     }
 
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
         self.follow_mode(p);
+        // while it is still quiet, so that the first note of a new patch has all its cables
+        self.follow_cables(p);
         // where one note plays at a time, one that only the pedal holds is over
         let phrase = if p.mode == Mode::Poly { self.voices.iter().all(|v| !v.gate) } else { !self.stack.key_down() };
         if phrase { self.ring.tell_all(|r| r.key()) }
@@ -330,7 +388,7 @@ impl Engine for Graft {
         if p.mode == Mode::Poly {
             let v = &mut self.voices[self.alloc.on(note)];
             v.note = self.from.unwrap_or(note) as f64;
-            v.start(note, velocity, true);
+            v.start(note, velocity, true, self.own);
         } else {
             let from = self.from.unwrap_or(note) as f64;
             // a note that only the pedal holds is over: the next one gets its own attack
@@ -377,21 +435,47 @@ impl Engine for Graft {
         self.alloc.clear();
         self.stack.clear();
         self.keys = [0.0; 128];
-        self.voices.iter_mut().for_each(Voice::release);
+        self.voices.iter_mut().for_each(|v| v.release(self.own));
+    }
+    fn cables(&mut self, c: &Plugged) {
+        self.plugged = *c;
     }
     fn sounding(&self) -> u128 {
         self.voices.iter().filter(|v| v.gate).fold(0, |k, v| k | 1 << v.key)
     }
     fn silent(&self) -> bool {
-        self.idle_s > TAIL_S
+        self.idle_s > if self.wires.any() { TAIL_S + LOOP_S } else { TAIL_S }
     }
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
         debug_assert!(left.len() <= BLOCK);
         self.follow_mode(p);
+        let quiet = !self.voices.iter().any(Voice::active);
+        self.follow_cables(p);
+        if self.wires.any() { self.run::<true>(p, quiet, left, right) } else { self.run::<false>(p, quiet, left, right) }
+    }
+}
+
+impl Graft {
+    /// Takes up the cables that are plugged in now, as far as fades under way let it.
+    fn follow_cables(&mut self, p: &Patch) {
+        let after = HIGH_PASSES[p.high_pass.min(HIGH_PASSES.len() - 1)].has.after;
+        // what the voices share may still sound when they don't
+        let (quiet, silent) = (!self.voices.iter().any(Voice::active), self.silent());
+        self.wires.follow(&self.plugged, after, quiet, silent);
+        let own = self.wires.source(J::gate1).is_none();
+        if own != self.own {
+            self.own = own;
+            for v in &mut self.voices {
+                // the key and the cable hand envelope 1 over as it is
+                if !own { v.opened[0] = v.gate } else if v.opened[0] != v.gate { v.open(v.gate) }
+            }
+        }
+    }
+    /// `WIRED`: with what cables need. Without it a patch without cables costs nothing more and gives the same samples as before there were any.
+    fn run<const WIRED: bool>(&mut self, p: &Patch, quiet: bool, left: &mut [f32], right: &mut [f32]) {
         let (sr, sr2) = (self.sr, 2.0 * self.sr);
         let seconds = left.len() as f32 / sr;
-        let quiet = !self.voices.iter().any(Voice::active);
         self.idle_s = if quiet { self.idle_s + seconds } else { 0.0 };
         self.phrase_s += seconds;
 
@@ -403,16 +487,18 @@ impl Engine for Graft {
         let connected = |i: usize| rows[i].0 != Origin::Off && rows[i].1 != Target::Off;
         let fast = |i: usize| connected(i) && rows[i].0.fast();
         let any_fast = (0..ROWS).any(fast);
-        let from = |f: Origin| rows.iter().any(|r| r.0 == f && r.1 != Target::Off);
-        let to = |t: Target| rows.iter().any(|r| r.1 == t && r.0 != Origin::Off);
+        // the outputs that cables listen to
+        let used = |j: J| WIRED && self.wires.uses(j);
+        let from = |f: Origin| rows.iter().any(|r| r.0 == f && r.1 != Target::Off) || f == Origin::Held && used(J::held);
+        let to = |t: Target| rows.iter().enumerate().any(|(i, r)| r.1 == t && (r.0 != Origin::Off || WIRED && self.wires.on(ROW[i])));
         // an oscillator that nothing listens to rests
         let sampled = |s| p.sample_source == s && from(Origin::Held);
         let audible = |x: f32, now: usize, t| x > 0.0 || self.levels[now] > 1e-5 || to(t);
-        let ringing = audible(p.ring, 2, Target::Ring);
+        let ringing = audible(p.ring, 2, Target::Ring) || used(J::ring);
         let synced = p.osc[1].sync && OSCILLATORS[p.osc[1].part.min(OSCILLATORS.len() - 1)].has.syncs;
-        let second = audible(p.level[1], 1, Target::Osc2) || ringing || from(Origin::Osc2) || sampled(Source::Osc2);
-        let needed = [audible(p.level[0], 0, Target::Osc1) || ringing || from(Origin::Osc1) || sampled(Source::Osc1) || second && synced, second];
-        let noisy = audible(p.noise, 3, Target::Noise) || from(Origin::Noise);
+        let second = audible(p.level[1], 1, Target::Osc2) || ringing || from(Origin::Osc2) || sampled(Source::Osc2) || used(J::osc2) || used(J::sub2);
+        let needed = [audible(p.level[0], 0, Target::Osc1) || ringing || from(Origin::Osc1) || sampled(Source::Osc1) || second && synced || used(J::osc1) || used(J::sub1), second];
+        let noisy = audible(p.noise, 3, Target::Noise) || from(Origin::Noise) || used(J::noise);
 
         let high = &HIGH_PASSES[p.high_pass.min(HIGH_PASSES.len() - 1)].has.steps;
         let high_hz = if high.is_empty() { p.high_hz } else { high[p.high_step.min(high.len() - 1)] };
@@ -432,6 +518,7 @@ impl Engine for Graft {
         ];
         // 20 ms: keyboards send pressure in steps
         let press_k = 1.0 - (-50.0 / sr).exp();
+        let rise = 1.0 / (0.003 * sr);
         let glide = if p.glide_s < 1e-3 { 1.0 } else { 1.0 - (-4.6 / (p.glide_s as f64 * sr as f64)).exp() };
 
         self.lfo.choose(p.lfo, quiet);
@@ -441,7 +528,10 @@ impl Engine for Graft {
         for v in &mut self.voices {
             let rests = !v.active();
             // so that an envelope left part of the way does not start the next note there
-            if rests { v.env[0].stop() }
+            if rests {
+                v.env[0].stop();
+                v.risen = 0.0;
+            }
             for (o, set) in v.osc.iter_mut().zip(&p.osc) { o.choose(set.part, rests) }
             v.high.iter_mut().for_each(|h| h.choose(p.high_pass, rests));
             v.filter.choose(p.filter, rests);
@@ -470,6 +560,10 @@ impl Engine for Graft {
             // smoothing stops just short, which would leave the two operators beating
             let ratios: [f32; 2] = std::array::from_fn(|k| if (ratios[k] - log_ratios[k]).abs() < 1e-3 { p.osc[k].pair.ratio } else { ratios[k].exp2() });
 
+            if WIRED {
+                self.wires.advance();
+                self.alive = if quiet { (self.alive - 1.0 / (LOOP_S * sr)).max(0.0) } else { (self.alive + 100.0 / sr).min(1.0) };
+            }
             let phrase_s = self.phrase_s;
             // whole, and as far as its delay has let it in
             let ([lfo, faded], cycle) = {
@@ -492,7 +586,9 @@ impl Engine for Graft {
                 // set out together with the other one, or two alike would add up differently each time
                 if self.clocks[k].1.is_nan() && !self.clocks[1 - k].1.is_nan() { self.clocks[k].0 = self.clocks[1 - k].0.clone() }
                 let (clock, tuned) = &mut self.clocks[k];
-                let tune = tunes[k] + bend + vibratos[k] * faded - 12.0;
+                let mut tune = tunes[k] + bend + vibratos[k] * faded - 12.0;
+                // a cable for the vibrato belongs to each voice, so the clock leaves that out
+                if WIRED { tune = tunes[k] + bend + vibratos[k] * faded * self.wires.split(&Outs::default(), [J::fm1, J::fm2][k]).0 - 12.0 }
                 if tune != *tuned {
                     clock.tune(tune, sr2);
                     *tuned = tune;
@@ -500,17 +596,42 @@ impl Engine for Graft {
             }
 
             let mut sum = [[0.0f32; 2]; 2];
+            // from the voices straight to a shared module, by the half, the module and the side
+            let mut taps = [[[0.0f32; 2]; SHARED.len()]; 2];
             for (n, v) in self.voices.iter_mut().enumerate() {
+                let struck = std::mem::take(&mut v.struck);
                 let held = {
-                    let s = Sample {
-                        source: p.sample_source, osc: [v.last[0], v.last[1]], cycle, key: std::mem::take(&mut v.struck),
+                    let mut s = Sample {
+                        source: p.sample_source, osc: [v.last[0], v.last[1]], cycle, key: struck,
                         by_key: p.sample_by_key, rate_hz: p.sample_hz, lag_s: p.sample_lag_s,
                     };
+                    if WIRED {
+                        if let Some(x) = self.wires.moment(&v.outs, J::sh_in, v.gate) { (s.source, s.osc[0]) = (Source::Osc1, x) }
+                        if let Some(x) = self.wires.moment(&v.outs, J::sh_trig, v.gate && !struck) {
+                            let on = wires::high(v.opened[1], x);
+                            (s.cycle, s.by_key) = (on && !v.opened[1], false);
+                            v.opened[1] = on;
+                        }
+                    }
                     v.sampler.run(|_, h| h.next(&s, sr))
                 };
                 v.note += (v.key as f64 - v.note) * glide;
                 if !v.active() { continue }
                 v.pressed += (self.keys[v.key as usize & 127].max(self.channel) - v.pressed) * press_k;
+                if WIRED {
+                    // as a level it takes a moment to rise and fall, or it would click
+                    v.risen = if v.gate { (v.risen + rise).min(1.0) } else { (v.risen - rise).max(0.0) };
+                    for (jack, x) in [
+                        (J::lfo, faded), (J::held, held), (J::key, (v.note as f32 - 60.0) / 36.0), (J::gate, v.risen), (J::velocity, v.velocity),
+                        (J::wheel, wheel), (J::pressure, v.pressed),
+                    ] { v.outs.put(jack, x); }
+                    // a key struck again is let go of for a moment, so that what waits for the gate hears it
+                    if let Some(x) = self.wires.moment(&v.outs, J::gate1, v.gate && !struck) {
+                        let on = wires::high(v.opened[0], x);
+                        if on != v.opened[0] { v.open(on) }
+                        v.opened[0] = on;
+                    }
+                }
                 let env = [v.env[0].next(&p.env[0].1, sr), v.env[1].next(&p.env[1].1, sr)];
                 let note = v.note as f32;
                 let alone = (v.note - v.key as f64) as f32 + detune * places(n).0;
@@ -543,11 +664,26 @@ impl Engine for Graft {
                 let pair_high = pair_high + by_env * filter_env * env[0] + by_rest * filter_lfo * faded + filter_key * (note + bend - 60.0) / 12.0 + 0.3 * p.drift * v.off[2];
                 let amp = gain * env[1] * (1.0 - velocity + velocity * (0.1 + 0.9 * v.velocity * v.velocity));
 
+                if WIRED {
+                    v.outs.put(J::env1, env[0]);
+                    v.outs.put(J::env2, env[1]);
+                }
+
                 for (half, out) in sum.iter_mut().enumerate() {
                     let mut m = slow;
+                    if WIRED {
+                        for (jack, x) in BUS.into_iter().zip(self.feed[half]) { v.outs.put(jack, x); }
+                        for i in (0..ROWS).filter(|i| self.wires.on(ROW[*i])) {
+                            // what the row says is in there already, but for a fast source
+                            let (share, cable) = self.wires.split(&v.outs, ROW[i]);
+                            let inside = if connected(i) { source(rows[i].0, &v.last) } else { 0.0 };
+                            let there = if fast(i) { 0.0 } else { inside };
+                            m[rows[i].1 as usize] += depth[i] * (inside * share + cable - there);
+                        }
+                    }
                     if any_fast {
                         for i in 0..ROWS {
-                            if fast(i) { m[rows[i].1 as usize] += depth[i] * source(rows[i].0, &v.last) }
+                            if fast(i) && !(WIRED && self.wires.on(ROW[i])) { m[rows[i].1 as usize] += depth[i] * source(rows[i].0, &v.last) }
                         }
                     }
                     let m = |t: Target| m[t as usize];
@@ -559,6 +695,23 @@ impl Engine for Graft {
                         let set = &p.osc[k];
                         let sync = if k == 1 && set.sync { sounds[0].wrap } else { None };
                         let width = (widths[k] + pwms[k] * faded + m(Target::Width)).clamp(0.0, 1.0);
+                        // with cables, where the pitch is and how far from what all voices of a clock share
+                        let (sync, width, pitch, alone) = if WIRED {
+                            let (by_key, by_lfo, by_width) = [(J::key1, J::fm1, J::pw1), (J::key2, J::fm2, J::pw2)][k];
+                            let sync = match self.wires.moment(&v.outs, J::sync2, v.gate).filter(|_| k == 1) {
+                                Some(x) => {
+                                    let was = std::mem::replace(&mut v.edge, x);
+                                    (set.sync && was <= 0.0 && x > 0.0).then(|| x / (x - was))
+                                }
+                                None => sync,
+                            };
+                            let width = widths[k] + pwms[k] * self.wires.at(&v.outs, by_width, faded) + m(Target::Width);
+                            let (share, cable) = self.wires.split(&v.outs, by_key);
+                            let height = (note * share + 60.0 * (1.0 - share) + 36.0 * cable).clamp(-36.0, 156.0);
+                            let (share, cable) = self.wires.split(&v.outs, by_lfo);
+                            let vibrato = vibratos[k] * cable;
+                            (sync, width.clamp(0.0, 1.0), pitch[k] + (height - note) + vibratos[k] * faded * (share - 1.0) + vibrato, alone + (height - note) + vibrato)
+                        } else { (sync, width, pitch[k], alone) };
                         sounds[k] = v.osc[k].run(|i, o| {
                             let has = &OSCILLATORS[i].has;
                             let pair = if has.pair {
@@ -569,52 +722,160 @@ impl Engine for Graft {
                                 let phase = c.phase(v.key).wrapping_add(half as u32 * c.step(v.key));
                                 Clock { phase, rate: c.rate(v.key), key: v.key, off: alone + bent[k], apart: p.mode == Mode::Unison }
                             });
-                            let dt = (o.hz(pitch[k] + bent[k]) / sr2).min(0.45);
+                            let dt = (o.hz(pitch + bent[k]) / sr2).min(0.45);
                             o.next(&Note { dt, wave: has.wave(set.wave), width, sub: has.sub(set.sub_kind).unwrap_or(Sub::Oct1), sync, pair, clock })
                         });
+                        if WIRED {
+                            let [wave, sub] = [[J::osc1, J::sub1], [J::osc2, J::sub2]][k];
+                            v.outs.put(wave, sounds[k].wave);
+                            v.outs.put(sub, sounds[k].sub);
+                        }
                     }
                     let [a, b] = sounds;
                     let white = v.noise.next();
                     let noise = if noisy { white + (2.0 * v.pink.next(white) - white) * pinkness } else { 0.0 };
                     v.last = [a.wave, b.wave, noise];
-                    let x = (level1 + m(Target::Osc1)).max(0.0) * (a.wave + subs[0] * a.sub)
-                        + (level2 + m(Target::Osc2)).max(0.0) * (b.wave + subs[1] * b.sub)
-                        + if ringing { (ring_level + m(Target::Ring)).max(0.0) * ring(a.pulse, b.pulse) } else { 0.0 }
-                        + (noise_level + m(Target::Noise)).max(0.0) * noise + HISS * white;
+                    let levels = [level1 + m(Target::Osc1), level2 + m(Target::Osc2), ring_level + m(Target::Ring), noise_level + m(Target::Noise)].map(|l| l.max(0.0));
+                    let x = if WIRED {
+                        let (w, o) = (&self.wires, &mut v.outs);
+                        o.put(J::noise, noise);
+                        let product = if ringing { ring(w.at(o, J::ring_a, a.pulse), w.at(o, J::ring_b, b.pulse)) } else { 0.0 };
+                        o.put(J::ring, product);
+                        let inside = [a.wave + subs[0] * a.sub, b.wave + subs[1] * b.sub, product, noise];
+                        [J::in1, J::in2, J::in_ring, J::in_noise].into_iter().enumerate().map(|(i, j)| levels[i] * w.at(o, j, inside[i])).sum::<f32>() + HISS * white
+                    } else {
+                        levels[0] * (a.wave + subs[0] * a.sub)
+                            + levels[1] * (b.wave + subs[1] * b.sub)
+                            + if ringing { levels[2] * ring(a.pulse, b.pulse) } else { 0.0 }
+                            + levels[3] * noise + HISS * white
+                    };
                     // the mixer clips softly, so that drive ends in a thicker sound and not only in a louder one
                     let x = CLIP * overload(x * drive / CLIP);
                     let high_hz = (high + m(Target::HighPass)).clamp(1.0, 14.0).exp2();
+                    let x = if WIRED {
+                        let x = v.outs.put(J::mix, x);
+                        self.wires.at(&v.outs, J::hpf_in, x)
+                    } else { x };
+                    let x = v.high[0].run(|_, h| h.next(Side::Before, x, high_hz, high_peak, sr2));
+                    // a loop must not leave a filter broken for good
+                    if WIRED && !x.is_finite() { v.high[0].tell(|h| h.clear()) }
+                    let x = if WIRED { v.outs.put(J::hpf, x) } else { x };
+                    let (open, pair_high) = if WIRED {
+                        let w = |j, inside| self.wires.at(&v.outs, j, inside);
+                        let (env, lfo) = (filter_env * (w(J::cut_env, env[0]) - env[0]), filter_lfo * (w(J::cut_lfo, faded) - faded));
+                        let height = (note + bend - 60.0) / 12.0;
+                        // a cable has three octaves as 1, as the pitch has them
+                        let (share, cable) = self.wires.split(&v.outs, J::cut_key);
+                        let key = filter_key * (height * (share - 1.0) + 3.0 * cable);
+                        (open + env + lfo + key, pair_high + by_env * env + by_rest * lfo + key)
+                    } else { (open, pair_high) };
                     let cutoff_hz = (open + m(Target::Cutoff)).clamp(3.0, 14.4).exp2();
                     let resonance = (resonance + m(Target::Resonance)).clamp(0.0, 1.0);
                     let high_half = HighHalf { log_hz: (pair_high + by_rest * m(Target::Cutoff) + m(Target::FilterHigh)).clamp(3.0, 14.0), resonance: (pair_resonance + m(Target::Resonance)).clamp(0.0, 1.0) };
-                    let x = v.high[0].run(|_, h| h.next(Side::Before, x, high_hz, high_peak, sr2));
+                    let x = if WIRED { self.wires.at(&v.outs, J::filter_in, x) } else { x };
                     let x = v.filter.run(|_, f| f.next_pair(x, high_half, cutoff_hz, resonance, sr2));
+                    let x = if WIRED {
+                        if !x.is_finite() { v.filter.tell(|f| f.clear()) }
+                        let x = v.outs.put(J::filter, x);
+                        self.wires.at_place(&v.outs, AFTER, x)
+                    } else { x };
                     let x = v.high[1].run(|_, h| h.next(Side::After, x, high_hz, high_peak, sr2));
-                    let x = x * amp * (1.0 + m(Target::Amp)).clamp(0.0, 2.0);
+                    if WIRED && !x.is_finite() { v.high[1].tell(|h| h.clear()) }
+                    let swell = (1.0 + m(Target::Amp)).clamp(0.0, 2.0);
+                    let (x, amp) = if WIRED {
+                        let (w, o) = (&self.wires, &mut v.outs);
+                        let x = o.put_at(AFTER, x);
+                        let x = w.at(o, J::vca_in, x) + w.split(o, J::vca_add).1;
+                        // loops through a filter can swell far beyond what it gives without cables
+                        let x = MOST[0] * overload(x / MOST[0]);
+                        let (share, cable) = w.split(o, J::vca_cv);
+                        let opened = env[1] * share + cable.clamp(0.0, 1.0) * (env[1] / CLOSING).min(1.0);
+                        (x, gain * opened * (1.0 - velocity + velocity * (0.1 + 0.9 * v.velocity * v.velocity)))
+                    } else { (x, amp) };
+                    let x = x * amp * swell;
+                    let x = if WIRED { MOST[1] * overload(x / MOST[1]) } else { x };
                     let angle = ((side * spread + m(Target::Pan)).clamp(-1.0, 1.0) + 1.0) * std::f32::consts::FRAC_PI_4;
                     let (right, left) = angle.sin_cos();
                     out[0] += std::f32::consts::SQRT_2 * left * x;
                     out[1] += std::f32::consts::SQRT_2 * right * x;
+                    if WIRED {
+                        v.outs.put(J::voice, x / VOICE);
+                        for (i, tap) in taps[half].iter_mut().enumerate() {
+                            for (from, share) in self.wires.from_voice(i) {
+                                // through the voice's amplifier, unless it has been
+                                let x = share * if from == J::voice as usize { x } else { v.outs.get(from) * amp * swell };
+                                tap[0] += std::f32::consts::SQRT_2 * left * x;
+                                tap[1] += std::f32::consts::SQRT_2 * right * x;
+                            }
+                        }
+                    }
                 }
             }
             self.clocks.iter_mut().for_each(|c| c.0.advance(2));
             let ring = RingSet { mix: ring_mix, log_hz: ring_log_hz, depth: ring_depth, ..p.ring_set };
-            let [first, second] = sum.map(|x| {
-                let x = self.ring.run(|_, r| r.next(x, &ring));
-                self.amp.run(|_, a| a.next(x, amp_drive))
-            });
+            let ([first, second], past) = if WIRED { self.shared(&sum, &taps, &ring, amp_drive) } else {
+                let x = sum.map(|x| {
+                    let x = self.ring.run(|_, r| r.next(x, &ring));
+                    self.amp.run(|_, a| a.next(x, amp_drive))
+                });
+                (x, x)
+            };
             let x = std::array::from_fn(|c| {
                 let x = self.dec[c].process(first[c], second[c]);
-                // output coupling capacitor: 5 Hz high-pass
-                let y = x - self.dc[c].0 + (1.0 - std::f32::consts::TAU * 5.0 / sr) * self.dc[c].1;
-                self.dc[c] = (x, y);
-                y
+                couple(&mut self.dc[c], x, sr)
             });
-            let [a, b] = self.chorus.run(|_, c| c.next(x, p.chorus_setting));
+            let out = self.chorus.run(|_, c| c.next(x, p.chorus_setting));
+            let [a, b] = if WIRED { self.leave(out, &past, sr) } else { out };
             (*l, *r) = (volume * a, volume * b);
         }
     }
 }
 
+/// What all voices share, with cables.
+impl Graft {
+    /// What reaches one of the `SHARED` inputs that has `inside` connected to it. A loop bends around full scale and dies away with the last voice.
+    #[inline]
+    fn reach(&self, i: usize, inside: [f32; 2], tap: &[f32; 2]) -> [f32; 2] {
+        let (share, cables) = self.wires.from_shared(i);
+        let mut x = [inside[0] * share + tap[0], inside[1] * share + tap[1]];
+        for (from, share) in cables {
+            for (x, b) in x.iter_mut().zip(self.bus[from]) { *x += share * if from > i { self.alive * overload(b) } else { b } }
+        }
+        x
+    }
+    /// The ring modulator and the amplifier, for both halves of a sample: what the chorus gets, and what cables take past it to the output.
+    fn shared(&mut self, sum: &[[f32; 2]; 2], taps: &[[[f32; 2]; SHARED.len()]; 2], ring: &RingSet, drive: f32) -> ([[f32; 2]; 2], [[f32; 2]; 2]) {
+        let (mut on, mut past) = ([[0.0; 2]; 2], [[0.0; 2]; 2]);
+        let [was, now] = self.slow;
+        for half in 0..2 {
+            self.bus[3] = if half == 0 { std::array::from_fn(|c| 0.5 * (was[c] + now[c])) } else { now };
+            self.bus[0] = sum[half];
+            let x = self.reach(0, sum[half], &taps[half][0]);
+            self.bus[1] = self.ring.run(|_, r| r.next(x, ring));
+            let x = self.reach(1, self.bus[1], &taps[half][1]);
+            self.bus[2] = self.amp.run(|_, a| a.next(x, drive));
+            on[half] = self.reach(2, self.bus[2], &taps[half][2]);
+            // the chorus has yet to run
+            let chorus = std::mem::take(&mut self.bus[3]);
+            past[half] = self.reach(3, [0.0; 2], &taps[half][3]);
+            self.bus[3] = chorus;
+            for (feed, [l, r]) in self.feed[half].iter_mut().zip(self.bus) { *feed = self.alive * overload(0.5 * (l + r)) / VOICE }
+        }
+        (on, past)
+    }
+    /// The output: the chorus, unless a cable has taken its place.
+    fn leave(&mut self, chorus: [f32; 2], past: &[[f32; 2]; 2], sr: f32) -> [f32; 2] {
+        self.slow = [self.slow[1], chorus];
+        let (inside, cables) = self.wires.from_shared(3);
+        let share = inside + cables.filter(|c| c.0 == 3).map(|c| c.1).sum::<f32>();
+        std::array::from_fn(|c| {
+            let x = self.out_dec[c].process(past[0][c], past[1][c]);
+            share * chorus[c] + couple(&mut self.out_dc[c], x, sr)
+        })
+    }
+}
+
+#[cfg(test)]
+mod cable_tests;
 #[cfg(test)]
 mod tests;

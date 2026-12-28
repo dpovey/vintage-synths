@@ -220,6 +220,8 @@ These show what a wavetable can do:
 |---|---|
 | Bent Pipe | Poly-82's saw and sub between Mono-78's high-pass and low-pass, both close to whistling, with String-74's ensemble |
 | Blotting Paper | Poly-82's saw and sub, wrung through Bass-81's diodes until they squeak |
+| Cheap Clock | Poly-78's saw read by Duo-78's sample and hold as often as Quad-78's square says, and rounded by Mono-82's filter. The cables make a low sample rate that follows no key, so each note has its own false tones |
+| Clear over Dark | String-74's tones, dulled by Octa-80's filter, under Digi-83's struck operators. The cable takes the operators past the filter, straight to the amplifier |
 | Cold Chapel | String-74's divided tones, every octave in step, through Twin-77's filter pair under Poly-82's slow envelope, then String-74's own ensemble |
 | Cold Harbour | Two of Table-82's oscillators, a choir and its opening saw, moved through their tables by Quad-78's LFO, in Duo-78's filter with Poly-82's chorus |
 | Copper Wire | Both of Duo-78's pulses ring in Mono-82's filter, plucked, eight at a time |
@@ -229,18 +231,22 @@ These show what a wavetable can do:
 | Grafted Brass | Poly-78's saws through Duo-78's filter, with contours that build up when you play fast, from Mono-70 |
 | Gravel Bass | An oscillator from Quad-78 moves Mono-82's filter at audio rate, then Quad-78's amplifier overloads |
 | Ladder Pad | Poly-82's steady oscillators and chorus around Mono-70's ladder, eight voices of it |
+| Long Corridor | Quad-78's saws, high-pass and amplifier with String-74's ensemble. A cable brings the ensemble's output back into every voice's filter at NOISE, so the chord feeds itself and answers late |
 | Loose Bearing | Mono-70's wide pulse in Mono-78's later filter; Twin-77's ring modulator starts as a slow throb and winds up to a growl |
 | Night Bus Keys | Mono-70's wide pulse and Poly-82's sub in Poly-78's filter, with Quad-78's vibrato that comes in late |
 | Number Station | Table-82's vowels, swept by the first envelope, over Mono-82's sub, through Mono-70's ladder |
 | Open Window | Poly-82's steady saws and sub through Octa-80's two-pole, so that the top stays airy, with String-74's ensemble |
 | Paper Lantern | Digi-83's operators twice, a soft body and a tine on top, in Poly-78's filter with Twin-77's tremolo; play harder for more tine |
 | Pier Organ | String-74's divider for the pipes and Digi-83's operators for the click, into Quad-78's overload and Twin-77's tremolo |
+| Rain Gutter | One held chord of Table-82's bells and Mono-82's pulse in Twin-77's filter pair. A cable from the LFO to envelope 1's gate starts the filter's envelope again and again, and another gives that envelope the level too |
 | Ring Choir | Duo-78's ring modulator, in chords, under Quad-78's ensemble |
 | Rust Bells | Digi-83's operators, thrown off pitch by Twin-77's ring modulator, whose tone falls with each new phrase, then Quad-78's ensemble |
 | Shark Strings | Mono-70's shark-tooth wave, in chords, through Quad-78's high-pass and ensemble |
 | Silver Worm | Mono-82's oscillator and sub into Duo-78's filter, close to ringing, then Poly-82's chorus |
 | Slow Comet | Mono-82's and Quad-78's saws in Twin-77's filter pair, both halves swelling under Poly-82's envelope, into String-74's ensemble |
+| Split Tide | Two of Poly-82's saws through Mono-78's low-pass and its high-pass side by side, under Duo-78's sine. One cable takes the mixer straight to the low-pass, the other adds the high-pass at the amplifier; the LFO moves the gap between them through the chord |
 | Swarm | Eight voices on one key, each with its own random steps from Duo-78, in Duo-78's filter |
+| Tail Eater | Mono-82's pulse in Mono-70's ladder. A cable takes the filter's output back to the pulse's width, so the wave bends itself and growls as the filter opens |
 | Tide Table | Duo-78's sine sweeps Mono-70's ladder, slowly; every voice drifts by itself |
 | Tin Whistler | Twin-77's filter squeezed to a narrow band around Digi-83's operators, stepped by Quad-78's random clock |
 | Torn Lead | Poly-78's hard sync from one of Mono-70's oscillators, into its ladder; the first envelope sweeps the sync |

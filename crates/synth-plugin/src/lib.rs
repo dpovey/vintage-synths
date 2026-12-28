@@ -148,6 +148,18 @@ macro_rules! params {
     };
 }
 
+/// Numbers a synth's jacks: `enum J` with one name per jack, and `JACKS` in the same order. Each is `out` or `input`, its name in files,
+/// and its name for people. New ones go at the end.
+#[macro_export]
+macro_rules! jacks {
+    ($($way:ident $name:ident $text:literal),* $(,)?) => {
+        #[allow(non_camel_case_types)]
+        #[derive(Clone, Copy, PartialEq, Debug)]
+        pub enum J { $($name),* }
+        pub const JACKS: &[$crate::Jack] = &[$($crate::Jack::$way(stringify!($name), $text)),*];
+    };
+}
+
 /// A synth to be run inside another program, through the same CLAP interface a host uses.
 #[derive(Clone, Copy)]
 pub struct Linked {

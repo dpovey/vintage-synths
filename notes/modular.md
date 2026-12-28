@@ -6,12 +6,12 @@ open it in a browser). How to play it is in the [README](../README.md#graft-26).
 ## Decision
 
 Each voice has fixed slots. In each slot you choose which synth's part to use, and a six-row matrix adds the routings
-the slots don't have.
+the slots don't have. [Cables](#cables) replace the connections between the slots.
 
 | Option | For | Against | Verdict |
 |---|---|---|---|
 | **Slots, and a matrix** | every patch makes a sound; the panel stays readable; parameters are a fixed list, as hosts need | one signal path | chosen |
-| Free cables | any path | needs a cable editor, and patches that save a graph; the parts have to exist first | later, on the same parts |
+| Free cables alone | any path | an empty patch is silent | no: [cables](#cables) take the place of the slots' connections, one by one |
 | Whole voices of the other synths, layered | least new code | mixes synths, not their parts | rejected |
 
 ## Slots and their parts
@@ -28,7 +28,7 @@ the slots don't have.
 | Amplifier | Poly-78 (clean), Quad-78 (overloads) |
 | Chorus | off, Poly-82, Quad-78, String-74 (its ensemble), Twin-77 (chorus or tremolo, at one speed each) |
 
-- **The mixer** is ours. Its ring modulator is Duo-78's, and always takes both oscillators' pulses. It clips softly at four times one
+- **The mixer** is ours. Its ring modulator is Duo-78's, and takes both oscillators' pulses, unless a cable is in RING A or RING B. It clips softly at four times one
   oscillator's full level, because everything turned up would drive a filter far beyond what it does in its own synth.
 - **No duplicates:** where two synths share a block and its settings, the part is listed once and its plate names one of them. Quad-78's
   envelope is left out too: it differs from Mono-82's by less than 2 %. Octa-80's four-pole is Poly-78's filter with its resonance stopped short of
@@ -107,19 +107,70 @@ Every voice has all the parts from the start, so a change allocates nothing.
 
 The tests then play it with every filter, check its level and swap it while it sounds.
 
-## How cables can follow
+## Cables
 
-- **The fixed connections become cables that are plugged in already.** The voice computes its slots one sample at a time in one
-  order, and anything that feeds back arrives a sample late. Reordering the slots changes nothing else.
-- **A patch without cables keeps its fixed connections**, so patches made now sound the same.
-- **Mono-78 has them already:** its [cable note](cables.md#what-graft-26-could-reuse) says which parts of the code carry over.
-- **Some modules are not in the voice.** The LFO, the ring modulator, the amplifier and the chorus are one for all voices, and each oscillator slot's String-74
-  clock is too. A cable from one of them into a voice reaches all eight; one the other way has to say which voice it takes, or take their sum. A
-  pitch jack on a String-74 oscillator reaches one voice and not the clock.
-- **Matrix sources and destinations are the jacks**, already numbered. Cables need more of them (the filter's output, for
-  one) and storage for a list of pairs, which nih-plug can save beside the parameters. Hosts can't automate it.
+Below each row of modules is a rail of jacks. **A connection that is there anyway is a cable already plugged in:** putting a plug in an input
+takes the place of what comes there from inside, and taking it out brings that back. [Cable note](cables.md): what a jack is, how cables
+are saved, and what happens to damaged ones. Those rules and that code are Mono-78's, already in `synth-surface` and `synth-panel`.
+
+| Option | For | Against | Verdict |
+|---|---|---|---|
+| **A jack for each connection the slots already have** | every knob keeps its meaning; a patch without cables is unchanged; a cable's effect can be said in one sentence | the modules keep their number and their order | chosen |
+| Only the matrix's rows drawn as cables | least work | no new sound: the filter could still not go into an oscillator | rejected |
+| Modules added and wired freely | any synth | a new engine and panel; hosts need a fixed list of parameters | not planned |
+
+### The jacks
+
+| Module | Outputs | Inputs, and what each takes the place of |
+|---|---|---|
+| Oscillator 1, 2 | `osc1`, `sub1`; `osc2`, `sub2` | `key1`, `key2`: the keyboard's pitch. `fm1`, `fm2`: the LFO at PITCH LFO. `pw1`, `pw2`: the LFO at WIDTH LFO. `sync2`: oscillator 1, at SYNC |
+| Mixer | `ring`, `noise`, `mix` | `in1`, `in2`, `in_ring`, `in_noise`: what each fader sets the level of. `ring_a`, `ring_b`: the ring modulator's two pulses |
+| High-pass | `hpf` | `hpf_in`: the mixer, or the filter for a part that comes after it |
+| Filter | `filter` | `filter_in`: the high-pass, or the mixer. `cut_env`, `cut_lfo`, `cut_key`: what ENV 1, LFO and KEY set the amount of |
+| Envelope 1 | `env1` | `gate1`: the key. It starts above a quarter and lets go below 0.15 |
+| Envelope 2 / Amp | `env2`, `voice` | `vca_in`: the filter, or the high-pass. `vca_add`: nothing; it is added to the first. `vca_cv`: envelope 2 |
+| Sample and hold | `held` | `sh_in`: SOURCE. `sh_trig`: TRIGGER. For Duo-78's; Quad-78's has its own noise and clock |
+| Modulation | | `row1` to `row6`: what FROM says |
+| LFO, keys | `lfo`, `key`, `gate`, `velocity`, `wheel`, `pressure` | |
+| Ring modulator slot, amplifier, chorus | `voices` (their sum), `rm`, `amp`, `chorus` | `rm_in`, `amp_in`, `chorus_in`: the module before it. `out_in`: the chorus |
+
+- **The knob stays.** A cable into `cut_lfo` moves the cutoff by what LFO is set to; at 0 it does nothing.
+- **Sound and control are the same thing.** Every output goes to every input, and a cable in a voice carries both at twice the host's rate. Oscillators
+  are about -1 to 1, envelopes 0 to 1, the LFO -1 to 1. The key is 0 at middle C and 1 three octaves up, and `key1` reads it so. The gate rises and falls over 3 ms, so that it can be a level without a click.
+- **No level for a cable.** What needs one goes through a mixer fader or a row of the matrix.
+- **A slot that is off** lets through what its input gets. A jack that the chosen part has no use for stays where it is and does nothing.
+- **The matrix stays.** A row with a cable keeps its destination and its amount. So a cable reaches every destination, also those without a jack.
+
+### Voices and what they share
+
+- **Inside the voices** a cable is there once for each of them: each filter hears its own oscillator.
+- **From a shared module into the voices** (`voices`, `rm`, `amp`, `chorus`), all eight get the same signal, both sides added up, one sample of the host late.
+- **From a voice into a shared module**, the voices are added up, each through its own amplifier and pan first. Without that, an oscillator would drone on and stop
+  with a click.
+- **Envelope 2 always ends a voice**, also with a cable in `vca_cv`: a voice fades out over the envelope's last 2 %. So no cable makes a sound without a key.
+- **String-74's clock** is one for all voices. A cable in `key1` or `fm1` moves each voice's phase against it, as a row of the matrix does.
+- **The LFO** has no input: it runs before the voices, and nothing in its slot is connected from inside.
+
+### Loops
+
+The modules run in a fixed order: sample and hold, envelopes, oscillators, noise, ring modulator, mixer, high-pass, filter, high-pass, amplifier; then for all voices
+together ring modulator, amplifier, chorus. A cable that goes back in that order gives the value from one step before: half a sample of the host inside a voice, a whole one from a
+shared module. There it also passes a soft ceiling, four times an oscillator's level in a voice and once around full scale among the shared modules, so a loop with
+gain sings and doesn't grow. The voice's amplifier bends softly at its input and output as well while cables are in, for wirings that add up many loud signals. A value that is no finite number becomes 0. Loops among shared modules fade out within a second after the last voice.
+
+### Changes while it plays
+
+Plugging, unplugging and moving a cable fade over 10 ms from the old source to the new one, like a change of part; one made during a fade waits for its end. A part that
+puts the high-pass on the other side of the filter moves its connections with it in the same way. `sync2`, `sh_in`, `sh_trig` and `gate1` are read only at moments, so they change at
+once. Nothing allocates.
+
+### What stays the same without cables
+
+The voice is compiled twice from one source, with and without cables, and the second has none of this in it. So a patch without cables costs what it did and gives the
+same samples.
 
 ## What it costs
 
 Every slot is reached through a function pointer once a sample, twice for what runs oversampled. The heaviest
-combination takes about 12 % of one core with eight voices ([findings](findings.md), F-203).
+combination takes about 12 % of one core with eight voices ([findings](findings.md), F-203). Cables cost nothing until one is plugged in; with 34 of
+them the load about doubles (F-219).

@@ -1,6 +1,7 @@
-# Patch cables: Mono-78 first, Graft-26 later
+# Patch cables: Mono-78 and Graft-26
 
-For whoever changes the cables or brings them to another synth. [Interactive diagram](cables-flow.html) of a cable's way
+For whoever changes the cables or brings them to another synth. This describes Mono-78's;
+[Graft-26's](modular.md#cables) follow the same rules but for [these](#what-graft-26-does-differently). [Interactive diagram](cables-flow.html) of a cable's way
 from the mouse to the sound (download it and open it in a browser). How to use them is in the [README](../README.md#patch-cables).
 
 ## Decision
@@ -66,16 +67,11 @@ the usual one and isn't written. The engine gets the board itself (`Engine::pins
 `Board::loads` that a patch or project put them all in, so a load can't be mistaken for a player's hand. The number of jacks has
 no fixed limit there.
 
-## What Graft-26 could reuse
+## What Graft-26 does differently
 
-| Part | As it is | Needs work |
-|---|---|---|
-| `synth-surface::cables`: the board, its text form, dropping what is damaged | yes | up to 64 jacks; Graft-26's 13 matrix destinations and 12 sources fit |
-| Saving, patch files, `scripts/synth`, the "project changed" nudge | yes: it only needs `Instrument::JACKS` | |
-| Drawing and dragging cables | yes | places for the jacks. They could sit on each module's face, but a section that changes with the chosen part must keep its jacks still |
-| Fixed order, with loops one step late | yes | Graft-26 has up to eight voices, so each cable runs once for every voice. Sources such as the LFO are shared |
-| Volts | no | Graft-26's parts use plain numbers and octaves. Its matrix amounts already do the scaling, so a cable there would replace a matrix row's source rather than carry volts |
-| Built-in connections given up by a plug | the rule, not the code | its slots have fixed connections in `voice.rs`; each needs its jack looked up first |
+It uses the same board, text form, saving, scripts and dragging. [Its note](modular.md#cables) has its jacks and rules. The differences:
 
-The smallest useful step there is the six matrix rows drawn as cables from sources to destinations. It changes no sound and no
-saved patch, and it shows whether cables help before the slots' own connections are opened up.
+- **Up to eight voices**, so a cable runs once for each, and shared modules need a rule for adding them up.
+- **Plain numbers, not volts,** as its parts use them.
+- **A plug fades in** over 10 ms, because its cables can be changed under a held chord without the thump of a real jack.
+- **No sound without a key,** whatever is plugged, so nothing has to wait for the first one.
