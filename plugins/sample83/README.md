@@ -88,5 +88,5 @@ Faders: the levels of the eight sounds, and volume. Knobs: all filters, then sou
   vibrato's range, which the manuals don't give.
 - The screens are our own drawings in the original's manner.
 
-Rates, filter and memory come from the service manual. It has not been compared with a real unit. Where the numbers come from:
+Rates, filter and memory come from the service manual. One low note recorded from a real unit agrees with the rate and the staircase; nothing else has been compared. Where the numbers come from:
 [findings](../../notes/findings.md#sample-83-based-on-the-fairlight-cmi-series-iix). [How it is built](../../notes/sample83.md).

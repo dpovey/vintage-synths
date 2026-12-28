@@ -14,6 +14,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | [Hybrid-87](#hybrid-87-and-the-d-550) | the factory bank's settings, eight factory patches made of waves only | patch files, pitches, harmonics of open waves, length of times | nothing; [envelopes and low cutoffs](#proposed-corrections) | touch, chorus, reverb and LFO rates; its sampled sounds are our own |
 | [Quad-78](#quad-78-and-the-jupiter-4) | saw, square and pulse on 18 keys; spread, glide and arpeggio | saw, square, spread, glide | nothing | why the pulse's width follows the keys there, filter, envelopes |
 | [String-74](#string-74-and-the-solina) | tuning, 26 keys' harmonics, ensemble, release, crescendo | all five, the highest keys apart | set from these recordings | bass cut and bass level, stereo |
+| [Sample-83](#sample-83-and-the-fairlight-cmi) | playback rate of one low note, the images around it | rate, and a staircase through a low-pass | nothing | filter's slope and range, envelopes, loops, vibrato, touch, sampling |
 | Mono-70 (Minimoog) | triangle, shark tooth, square, narrow pulse, pitch wander: F-58, F-59 | saw | the four waves, drift | filter, drive, contours: F-60 |
 | Poly-82 (Juno-60) | chorus, levels, pulse width, high-pass, bender: F-31 to F-34 | filter's calibration | set from these recordings | bass lost to resonance, drive: F-35 |
 | Digi-83 (DX7) | no recording; 256 factory voices against MSFA, an open-source engine: F-337 | loudness within 0.2 dB, spectrum within 1.6 dB | nothing | everything only a real unit can show: F-101 |
@@ -229,6 +230,23 @@ Nothing in the service notes explains a width that follows the keys, or a pulse 
 Two units: every key of one, with the ensemble on, and clips of one made in 1976, by MFbay. F-117 to F-120 have tuning, release, ensemble and harmonics. With the crescendo at its longest a chord reaches a quarter, half and
 0.71 of its top after 0.18, 0.42 and 0.74 s there, and after 0.16, 0.38 and 0.68 here.
 
+## Sample-83 and the Fairlight CMI
+
+Greg Holmes recorded phrases straight from a Series IIx, 16-bit but at 11 kHz, so nothing over 5.5 kHz is there. They are for comparison only: nothing of them is in the repository or in a sound of ours.
+
+One sound answers a question. `snare.wav` ends with a snare played very low, and its spectrum repeats, mirrored, around the rate at which the memory is read:
+
+| | Recording | Calculated |
+|---|---|---|
+| Playback rate | 2,793.75 Hz, in the first 0.4 s | 2,793.83 Hz: the lowest F, 21.83 Hz, times 128 samples |
+| Images from 1.5 to 2.7 kHz, against the sound they mirror | 1.9 dB lower than calculated, on average (0.6 to 3.6) | a staircase, without a filter |
+| Images from 2.9 to 4.1 kHz | 4.8 dB lower (2.7 to 6.5) | the same |
+| Images from 4.3 to 4.7 kHz | 9.7 dB lower (7.5 to 11.3) | the same |
+
+What is missing grows with frequency, as a low-pass after the converter would have it. One to six poles fit alike, within 1.4 to 1.8 dB, so the recording doesn't say how steep the filter is.
+The rate was found by comparing the spectrum with itself moved up by each rate from 1.5 to 5 kHz: 0.43 at the best, 0.05 at a typical one. The same search gives no clear rate in `tibet.wav`, `aahh.wav`, `oohh.wav`, `drips.wav`, `dog.wav` and `trambass.wav`.
+The ratio between the low snare and the normal one before it couldn't be told either. The other files are phrases with unknown settings, and were left at that.
+
 ## Emulators as a yardstick
 
 None was built or used to propose anything. An emulator is evidence only as far as someone has checked it against the original:
@@ -289,6 +307,7 @@ Downloaded on 28 and 29 December 2026, all but the CS-80 without an account. "SH
 | Jupiter-4, 12-bit, by Ton Rueckert | [FUNET, yamaha-typhoon/SYNTH/JUPITER4](https://www-test.nic.funet.fi/pub/sci/audio/instruments/yamaha-typhoon/SYNTH/JUPITER4/) | none stated | `jup4-1t.zip` 2063d3298c35fcf6, `jup4-2t.zip` 5b42ee513bbf884e, `jup4-3t.zip` 505173be666b3e86 |
 | TB-303, 12-bit | [FUNET, yamaha-typhoon/SYNTH/BASSES](https://www-test.nic.funet.fi/pub/sci/audio/instruments/yamaha-typhoon/SYNTH/BASSES/) | none stated | `syntbas3.zip` a30efc2f10f1562a |
 | SH-101 bass notes, by Martin Fay | [archive.org, roland samples](https://archive.org/details/tr808all) | none stated | `101-All-Samples.zip` 62c8dd60551f2d86 |
+| Fairlight CMI Series IIx, 18 phrases, 11 kHz | [Greg Holmes, Fairlight CMI Examples](http://www.ghservices.com/gregh/fairligh/examples.htm) | none stated | `snare.wav` 07bc48ea666253c5 |
 | Solina's crescendo, Ogg | [MFbay on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:ARP-Solina_Crescendo_clean.ogg) | public domain | b420765d679da268 |
 
 Where no terms are stated, the recording is its maker's: we measured it, and pass nothing on.
