@@ -61,8 +61,8 @@ synths. F-97, F-132 and F-133 cover the nine synths and three effects there were
 - **F-2** (2026-12-28, measured) A four-stage filter that saturates mostly in its stages oscillates flat, by 92 to 287
   cents across 55 Hz to 5 kHz at full resonance. With the limiting in the feedback path it stays within about 10 cents
   to 5 kHz and 20 at 12 kHz. Evidence: `cargo run --release -p synth-dsp --example filter_osc`.
-- **F-292** (2026-12-29, measured) Parts of Mono-82 agree with samples titled as an SH-101's: modulation takes the pulse from 51 to 4.3 % there and from 50 to 4.9 % here, and self-oscillation is as clean (3rd harmonic −41 and −57 dB
-  in two samples, −57 here). An LFO there reaches 39.6 Hz; ours stops at the manual's 30, left on one unit's word. The page doesn't say outright that the unit is hardware. The other ranges, curves and drive levels, with
+- **F-292** (2026-12-29, measured) Parts of Mono-82 agree with samples titled as an SH-101's: modulation takes the pulse from 51 to 4.3 % there and from 50 to 4.9 % here, and the filter's own tone has its 3rd harmonic at −57 dB
+  at 579 Hz in both. In another sample, at 289 Hz, it is at −41 and ours still at −57; one sample, so it stays. An LFO there reaches 39.6 Hz; ours stops at the manual's 30, left on one unit's word. The page doesn't say outright that the unit is hardware. The other ranges, curves and drive levels, with
   the filter's slope, the envelopes and the bass at high resonance, stay plausible and unmeasured. Evidence: `notes/recordings.md`. Affects: any claim that it sounds like an SH-101.
 - **F-4** (2026-12-28, measured) Worst alias found on a C7 saw is 67 dB below the note, below 16 kHz, at 48 kHz.
   Evidence: the `aliases_stay_far_below_the_note` test.
@@ -193,7 +193,7 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
 
 ### Duo-78 (based on the ARP Odyssey Mk III)
 
-Only the filter's slope has been compared with samples of a real unit (F-293). Sources:
+Only the filter's slope has been compared with samples, whose makers don't name the model (F-293). Sources:
 
 - *Service manual*: ARP's, for models 2800 to 2823 ([archive.org](https://archive.org/details/arp_ARP_Odyssey_Service_Manual)),
   sections 1.3, 1.9 and 2.4 to 2.6, and its schematics.
@@ -531,7 +531,7 @@ Sources:
 - **F-175** (2026-12-29, unverified, sourced) The filter is `s^4 + 6.727 s^3 + 14.142 s^2 + 9.514 s + 1`, because its bottom capacitor is half the others. It rings at 1.19 times
   its corner and would need a loop gain of 17 to go on by itself. Capacitors in the signal's path and in the loop thin the bass and take the resonance away below a few hundred Hz.
   A stock TB-303 does not oscillate. Sources: Stinchcombe, Whittle. Ours stays within 0.35 dB of that formula and stops at a gain of 16.6. Evidence: `crates/synth-dsp/src/diode.rs`.
-- **F-288** (2026-12-29, estimate) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
+- **F-300** (2026-12-29, estimate) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
   The envelope adds up to about 10 V to that and falls in 90 ms to 1.09 s. The schematic's parts make the shortest 68 ms, but the service notes' 200 ms, to a tenth, are 80, and on a recorded TB-303 an accent's loudness falls as with 100 to 120 ms (0.25 off with 68, 0.13 with 100 and 0.10 with 120, where a plain note is 1).
   90 lies between. ENV MOD never closes: at its lowest a sixth is left, and turning it up also lowers the
   resting point. Evidence: `notes/recordings.md`, `the_original_s_calibration_point_gives_500_hz`, `crates/synth-dsp/src/accent.rs`.
@@ -1002,6 +1002,11 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 
 ## History
 
+- **F-288** (2026-12-29, estimate) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
+  The envelope adds up to about 10 V to that and falls in 90 ms to 1.09 s. The schematic's parts make the shortest 68 ms, but the service notes' 200 ms, to a tenth, are 87, and on a recorded TB-303 an accent's loudness falls as with 100 to 120 ms (0.25 off with 68, 0.10 with 120, where a plain note is 1).
+  90 lies between. ENV MOD never closes: at its lowest a sixth is left, and turning it up also lowers the
+  resting point. Evidence: `notes/recordings.md`, `the_original_s_calibration_point_gives_500_hz`, `crates/synth-dsp/src/accent.rs`.
+  Superseded by F-300 (2026-12-29): the service notes' figure comes to 80 ms, not 87, because the envelope falls to 0.2 V and not to nothing.
 - **F-3** (2026-12-28, unverified) Mono-82's control ranges, curves and drive levels are plausible, not measured from a
   real unit or a reference emulation. Affects: any claim that it sounds like an SH-101.
   Superseded by F-292 (2026-12-29): the pulse and the self-oscillation have been compared with samples.
@@ -1093,7 +1098,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-176** (2026-12-29, unverified, calculated) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
   The envelope adds up to about 10 V to that and falls in 68 ms to 1.07 s. ENV MOD never closes: at its lowest a sixth is left, and turning it up also lowers the
   resting point. Evidence: `the_original_s_calibration_point_gives_500_hz`, `crates/synth-dsp/src/accent.rs`.
-  Superseded by F-288 (2026-12-29): the shortest decay is longer than the schematic's parts say.
+  Superseded by F-288, now F-300 (2026-12-29): the shortest decay is longer than the schematic's parts say.
 - **F-177** (2026-12-29, unverified, calculated) An accent does three things. DECAY goes to its shortest, 68 ms, wherever the knob is. The filter's envelope is added to the
   amplifier, up to 126 uA on a plain note's 48, about 11 dB. And it charges 1 uF through 47 k and the second half of the RESONANCE knob, which opens the filter further and
   empties in 100 to 150 ms, so accents in a row climb. On our reading of the schematic the gate doesn't cut what an accent adds to the amplifier, so a short accented note sounds for about 0.15 s, and a step that is slid into

@@ -1,12 +1,12 @@
 # Synths against recordings of the originals
 
-What recordings of real units say about our synths, what was corrected, and what no recording could tell. For whoever changes a synth's sound or finds a better recording.
+What recordings of the originals say about our synths, what was corrected, and what no recording could tell. Two sources, for the SH-101 and the Odyssey, don't say outright that they are of hardware or which model. For whoever changes a synth's sound or finds a better recording.
 The numbers are findings in [findings.md](findings.md); this page has the overview, the method and the sources. Mono-70, Poly-82, Quad-78, String-74, Chorus-82 and
 Ensemble-74 were compared earlier, and only findings.md has theirs.
 
 | Synth | Compared | Agreement | Corrected | Still unknown |
 |---|---|---|---|---|
-| [Mono-82](#mono-82-and-the-sh-101) | pulse width and its modulation, self-oscillation | all of it, except that the original's LFO goes faster | nothing | filter slope, envelopes, bass at high resonance |
+| [Mono-82](#mono-82-and-the-sh-101) | pulse width and its modulation, self-oscillation | pulse width; self-oscillation in one sample of two; its LFO goes faster | nothing | filter slope, envelopes, bass at high resonance |
 | [Duo-78](#duo-78-and-the-odyssey) | how steeply the filter falls | four poles, as ours | nothing | waves, envelopes, resonance, ranges |
 | [Mono-78](#mono-78-and-the-ms-20) | waves, glide | square, PW range | narrow pulse 12 → 7 %; triangle rounded at one tip; glide in volts, with an even fall | filter slope and peak, envelopes, drift |
 | [Bass-81](#bass-81-and-the-tb-303) | square, filter, accents, gate | square's width and tone, filter with and without resonance, accent's height, gate | shortest decay 68 → 90 ms, which is also every accent's | saw, slide, the square at other pitches, how the knobs turn |
@@ -23,10 +23,10 @@ Thumb Siren, Alpine Whistle and Yellow Nodder, by up to 0.2. No setting of a pat
 - **Waves:** each is divided by a saw recorded through the same path, which takes the filter, the output and the recorder out of both. A pulse's width is where its harmonics vanish.
 - **Glides:** the pitch every 5 ms, fitted with a move in hertz and one in semitones.
 - **Decays:** where the resonant filter peaks, every half cycle, fitted with an exponential. It reads up to 20 % long: Bass-81's 68 ms as 82, its 90 as 91.
-- **Accents:** harmonics 1, 3, 5 and 7 of an accented note against a plain one, at five moments.
+- **Accents:** harmonics 1, 3, 5 and 7 of an accented note against a plain one, at five moments; within 3 % on tones with a known ratio.
 
-`against_recording.py self-test` measures sounds with known settings: widths come back within 0.4 points, heights within 4 %, glide times within 10 % and decays within 15 %. A synth is corrected only where the difference is clearly
-beyond that and, where there are two recordings or units, beyond the difference between them. No recording is in this repository.
+`against_recording.py self-test` measures sounds with known settings: widths come back within 0.4 points, heights within 4 %, glide times within 10 %, decays within 15 % (20 % in practice, as above). A synth is corrected only where the difference is clearly
+beyond the larger figure and, where there are two recordings or units, beyond the difference between them. No recording is in this repository.
 
 ## Mono-82 and the SH-101
 
@@ -36,9 +36,9 @@ The samples are titled "Roland SH-101 synth samples" and come from a magazine's 
 |---|---|---|
 | Pulse width as its modulation goes from end to end (FX 36, 149 Hz) | 51 to 4.3 % | 50 to 4.9 % |
 | Fastest LFO heard | 39.6 Hz | 30 Hz, the manual's figure |
-| Self-oscillation, 3rd harmonic below the 1st | −57 dB at 579 Hz (FX 30), −41 at 289 Hz (FX 20) | −57 dB |
+| Self-oscillation, 3rd harmonic below the 1st | −57 dB at 579 Hz (FX 30), −41 at 289 Hz (FX 20) | −57 dB at any pitch |
 
-The LFO stays: one recording against the manual isn't enough to change it.
+The LFO stays: one recording against the manual isn't enough to change it. Nor is one of two samples enough to make the filter's own tone less clean.
 
 ## Duo-78 and the Odyssey
 

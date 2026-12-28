@@ -9,7 +9,7 @@ the file for its second channel. notes/recordings.md says what was compared and 
   decay PART ...          one steady note through a resonant filter, from its start to before its end: how the filter's peak falls, fitted
                           with an exponential towards where it ends. Nothing below four times the note's pitch is seen
   louder PLAIN ACCENT     how many times louder one steady note is than another, in harmonics 1, 3, 5 and 7, at 20, 45, 75, 105 and 135 ms
-  self-test               measures waves, glides and decays it makes itself
+  self-test               measures waves, glides, decays and accents it makes itself
 
   uv run --with numpy --with scipy --with soundfile scripts/against_recording.py waves "saw.wav@0.1-0.6" "pulse.wav@0.1-0.6"
 """
@@ -183,10 +183,10 @@ def decay(name, x, sr):
 
 def louder(plain, accent):
     def loud(x, sr):
-        if len(x) < 0.15 * sr:
-            raise SystemExit("each part needs 0.15 s from the note's start")
         f = pitch(x[int(0.02 * sr):int(0.12 * sr)], sr)
         n = int(sr / f)
+        if len(x) < 0.135 * sr + n:
+            raise SystemExit(f"each part needs {0.135 + 1 / f:.2f} s from the note's start")
         part = lambda at: x[int(at * sr) - n // 2:][:n]
         turn = lambda k: np.exp(-2j * np.pi * k * f * np.arange(n) / sr)
         return np.array([np.sqrt(sum(np.abs((part(at) * turn(k)).sum() / n) ** 2 for k in (1, 3, 5, 7))) for at in (0.02, 0.045, 0.075, 0.105, 0.135)])
@@ -224,6 +224,10 @@ def self_test():
             y.append(low)
         got = decay("decay", np.array(y), sr)
         assert abs(got / tau - 1) < 0.15, got
+
+    notes = [sum(np.exp(-t[:8000] / tau) * np.sin(2 * np.pi * k * 65 * t[:8000]) / k for k in range(1, 20)) * a for a, tau in ((1, 1.0), (2.5, 0.2))]
+    got = louder(*((y, sr) for y in notes))
+    assert np.allclose(got, 2.5 * np.exp(-4 * np.array([0.02, 0.045, 0.075, 0.105, 0.135])), rtol=0.03), got
 
 
 if __name__ == "__main__":

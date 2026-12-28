@@ -45,6 +45,7 @@ Ten patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass
 - **Bass-81** is about 6 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
 - **Bitten Fence** and **Homework Excuse** on Mono-78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
   runs into the drive pedal, both after the volume, so the volume is part of their tone.
+- **Alpine Whistle** on Mono-78 is at −13.9, just over the limit since its triangle was corrected; it was left.
 - **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-83; Blotting Paper on Graft-26; Cellar Kick and Rotor Wash on
   Mono-78; Random Robot and Rubber Bass on Mono-82; Growl Bass and Loose Rattle on Poly-78; Synth, Trumpet and Voice on Quad-78; Hammered Pipe
   on Table-82. Most are short or sparse sounds, which this measure reads low.

@@ -19,5 +19,5 @@ Faders: the mixer, envelope and volume. Knobs: the filter, LFO, width and glide.
 
 ## What differs from the original
 
-The pulse's width and the filter's own tone agree with [samples titled as an SH-101's](../../notes/recordings.md#mono-82-and-the-sh-101), whose LFO goes faster: 40 Hz, where the manual and ours say 30.
+The pulse's width agrees with [samples titled as an SH-101's](../../notes/recordings.md#mono-82-and-the-sh-101), whose LFO goes faster: 40 Hz, where the manual and ours say 30.
 The other ranges and curves have not been matched to a real unit. Where the numbers come from, and which are our choices: [findings](../../notes/findings.md#sound).
