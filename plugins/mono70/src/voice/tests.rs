@@ -237,9 +237,14 @@ fn modulation_reaches_pitch_and_filter_as_far_as_specified() {
     let x = render(&mut v, &p, 3.0);
     let up = 220.0 * 2f64.powf(1.25);
     let best = (4800..x.len() - 9600).step_by(4800).map(|i| level(&x[i..i + 9600], up)).fold(0.0, f64::max);
+    let down = 220.0 * 2f64.powf(-1.25);
+    let low = (4800..x.len() - 9600).step_by(4800).map(|i| level(&x[i..i + 9600], down)).fold(0.0, f64::max);
     let still = level(&play(&p, 57, 0.5)[4800..14400], up);
-    println!("modulated {best:.3}, wheel down {still:.5}");
-    assert!(best > 0.05 && still < 1e-3);
+    println!("modulated up {best:.3}, down {low:.3}, wheel down {still:.5}");
+    assert!(best > 0.05 && low > 0.05 && still < 1e-3);
+    // a triangle modulates without a step, whatever its trace of saw
+    let o = |saw| VcoOut { tri: 0.0, saw, ..Default::default() };
+    assert_eq!(Shape::Triangle.modulation(&o(1.0)), Shape::Triangle.modulation(&o(-1.0)));
     // noise through the filter modulation makes a steady tone rough
     let q = Patch { mod_mix: 1.0, mod_filter: true, cutoff: 0.4, ..plain() };
     let side = |wheel: f32| {
@@ -312,5 +317,24 @@ fn a_key_after_a_note_only_the_pedal_holds_starts_the_contours() {
         assert!(rms(&render(&mut v, &p, 0.05)) > 0.02, "{note}");
         v.note_off(note, &p);
         render(&mut v, &p, 0.5);
+    }
+}
+
+#[test]
+fn waveforms_have_the_harmonics_measured_on_an_original() {
+    // second, third and fourth harmonics below the first in dB, as recorded: a sub bass at 33 Hz, a lead at 129 Hz, a bass
+    // at 65 Hz and a lead at 132 Hz. The recordings went through a filter, which ours do not, hence the tolerance.
+    for (shape, want) in [
+        (Shape::Triangle, [-38.6, -19.4, -45.8]),
+        (Shape::Shark, [-21.8, -19.4, -28.4]),
+        (Shape::Square, [-25.0, -9.6, -25.2]),
+        (Shape::Narrow, [-2.1, -5.1, -9.2]),
+    ] {
+        let x = play(&Patch { shape: [shape; 3], level: [0.2, 0.0, 0.0], ..plain() }, 48, 1.5);
+        let x = &x[24000..];
+        let h = |n: f64| 20.0 * level(x, n * note_hz(48.0) as f64).log10();
+        let got = [2.0, 3.0, 4.0].map(|n| h(n) - h(1.0));
+        println!("{shape:?}: {got:.1?}");
+        assert!(got.iter().zip(want).all(|(g, w)| (g - w).abs() < 2.2), "{shape:?} {got:.1?}");
     }
 }

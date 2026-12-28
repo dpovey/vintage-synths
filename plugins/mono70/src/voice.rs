@@ -27,22 +27,36 @@ pub enum Shape {
 }
 
 impl Shape {
-    /// The share of the cycle the pulse is high.
+    /// The share of the cycle the pulse is high. The square's and the narrow one's are measured from an original.
     fn width(self) -> f32 {
         match self {
             Shape::Wide => 0.35,
-            Shape::Narrow => 0.15,
+            Shape::Narrow => 0.166,
+            Shape::Square => 0.482,
             _ => 0.5,
         }
     }
     #[inline]
     fn of(self, o: &VcoOut) -> f32 {
         match self {
-            Shape::Triangle => o.tri,
-            Shape::Shark => 0.6 * o.tri + 0.4 * o.saw,
+            // both measured from the same original: its triangle has a trace of saw
+            Shape::Triangle => 0.973 * o.tri + 0.027 * o.saw,
+            Shape::Shark => 0.83 * o.tri + 0.17 * o.saw,
             Shape::Fall => -o.saw,
             Shape::Saw => o.saw,
             Shape::Square | Shape::Wide | Shape::Narrow => o.pulse,
+        }
+    }
+    /// The same shape as modulation, within -1 to 1. The triangle has no step and the square goes as far down as up.
+    #[inline]
+    fn modulation(self, o: &VcoOut) -> f32 {
+        let width = self.width();
+        match self {
+            Shape::Triangle => o.tri,
+            Shape::Square => o.pulse + 2.0 * width - 1.0,
+            // an uneven pulse swings further to one side; it must not pass the range
+            Shape::Wide | Shape::Narrow => o.pulse * 0.5 / width.max(1.0 - width),
+            _ => self.of(o),
         }
     }
 }
@@ -236,8 +250,6 @@ impl Engine for Voice {
         ];
         let glide = glide_step(p.glide_s, sr);
         let width = p.shape.map(Shape::width);
-        // an uneven pulse swings further to one side; as modulation it must not pass the range
-        let swing = 0.5 / width[2].max(1.0 - width[2]);
 
         // Slow wander, about a second long, that grows to the original's 0.25 % at full drift.
         let dt = out.len() as f32 / sr;
@@ -278,13 +290,14 @@ impl Engine for Voice {
 
             let mut y = [0.0f32; 2];
             for (y, white) in y.iter_mut().zip(white) {
-                let m = depth * (self.three * swing * (1.0 - mod_mix) + mod_noise * mod_mix);
+                let m = depth * (self.three * (1.0 - mod_mix) + mod_noise * mod_mix);
                 let bent = if depth * mod_osc > 1e-6 { (m * mod_osc).exp2() } else { 1.0 };
                 let bent3 = if p.three_follows { bent } else { 1.0 };
                 let one = self.osc[0].next(hz[0] * bent / sr2, width[0], None);
                 let two = self.osc[1].next(hz[1] * bent / sr2, width[1], None);
-                self.three = p.shape[2].of(&self.osc[2].next(hz[2] * bent3 / sr2, width[2], None));
-                let mix = level1 * p.shape[0].of(&one) + level2 * p.shape[1].of(&two) + level3 * self.three
+                let three = self.osc[2].next(hz[2] * bent3 / sr2, width[2], None);
+                self.three = p.shape[2].modulation(&three);
+                let mix = level1 * p.shape[0].of(&one) + level2 * p.shape[1].of(&two) + level3 * p.shape[2].of(&three)
                     + noise * if p.pink { pink } else { white };
                 let fc = CUTOFF.0 * (oct + m * mod_filter).clamp(-3.0, 9.6).exp2();
                 *y = self.filter.process(INTO_FILTER * mix, fc, emphasis * FEEDBACK, sr2) * ae;

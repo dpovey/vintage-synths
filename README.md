@@ -7,7 +7,7 @@ look and work like hardware. MIT licensed.
 |---|---|---|
 | Mono-82 | Roland SH-101 | plays; ranges and curves not yet matched to a real unit |
 | Poly-78 | Sequential Circuits Prophet-5 | plays; several ranges set from the service manual, sound not yet compared with a real one |
-| Mono-70 | Minimoog Model D | plays; ranges set from the published specification, sound not yet compared with a real one |
+| Mono-70 | Minimoog Model D | plays; ranges set from the published specification, waveforms and drift from recordings of a real unit; filter drive and whole patches not yet compared with a real one |
 | Poly-82 | Roland Juno-60 | plays; ranges set from the service notes and recordings of a real unit, chorus matched to those recordings; whole patches not yet compared with a real one |
 | Duo-78 | ARP Odyssey Mk III | plays; ranges set from the service manual and schematics, sound not yet compared with a real one |
 

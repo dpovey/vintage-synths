@@ -85,13 +85,24 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
   about 30 s, oscillators 2 and 3 detuned up to 7 semitones, no key following at the bottom F, and self-oscillation that dies at low
   cutoffs. Ours starts at 8.2 on the emphasis dial with the cutoff in the middle (measured by our test); the review found about 9 on the original and
   8 on the reissue.
-- **F-28** (2026-12-28, measured) Mono-70's worst alias on a C7, below 16 kHz at 48 kHz, is 62 dB below the note, on a narrow pulse
+- **F-58** (2026-12-28, measured) Mono-70's triangle, shark tooth, square and narrow pulse are set from recordings of one original,
+  a 1970s Minimoog (serial 5529, dry mono notes, [Legowelt's free pack](https://legowelt.org/samples)). Its square is 48.2 or
+  48.3 % wide on 14 notes; its narrow pulse 16.6 % on one; its shark tooth 16 % saw on two leads (13 to 20 % fits nearly as well;
+  we use 17 and had 40); its triangle has about 3 % saw in it on six notes. Its saw fits an ideal one. As modulation, the triangle
+  stays pure and the square even. Evidence: `scripts/measure_note.py` on the pack;
+  `waveforms_have_the_harmonics_measured_on_an_original`. Limits: one unit, settings not given.
+- **F-59** (2026-12-28, measured) Pitch wander in the same recordings, in cents (standard deviation at 50 ms steps, trend removed):
+  0.15 to 0.23 on the six steadiest notes, 0.5 to 1.7 on others that may have modulation in them. Mono-70 has 0.23 with Drift at 1,
+  now the default, and 0.69 at 3, the old one. Slower drift, over minutes, can't be measured from these. Evidence:
+  `scripts/measure_note.py`.
+- **F-60** (2026-12-28, unverified) Still plausible, not sourced: Mono-70's wide pulse (35 %; two notes that seem to contain one fit
+  36 %, poorly), drive into the filter, the emphasis dial's curve, the glide dial's curve, release with the decay switch off (12 ms),
+  and how much fast playing raises the contours. Free recordings can't settle these, because their knob settings aren't given.
+  Low notes in the recordings are also shifted in phase, with no loss of level; it may be the recording chain, so we left it out.
+  The Drift knob is our own addition, where the original has its headphone volume. Affects: any claim that it sounds like a Minimoog.
+- **F-61** (2026-12-28, measured) Mono-70's worst alias on a C7, below 16 kHz at 48 kHz, is 60 dB below the note, on a narrow pulse
   driven hard; the saw is at -71 dB clean and -66 driven. It takes about 0.8 % of one core. Evidence:
   `aliases_stay_far_below_the_note`, `scripts/check.sh`.
-- **F-29** (2026-12-28, unverified) Plausible, not sourced: Mono-70's pulse widths (from a forum post seen only in a search
-  result), drive into the filter, the emphasis dial's curve, the glide dial's curve, release with the decay switch
-  off (12 ms), and how much fast playing raises the contours. The review heard that rise but gives no figure. The Drift knob is our
-  own addition, where the original has its headphone volume. Affects: any claim that it sounds like a Minimoog.
 - **F-30** (2026-12-28, unverified) Mono-70's song patches: Flash Light and Cars from published recipes, Shine On from a description
   read only as a search summary, Autobahn guessed. Left out: Thriller's bass (reported as an ARP 2600), Billie Jean (disputed),
   Lucky Man (a modular) and Tom Sawyer (an Oberheim, or undocumented). Evidence: `patches/mono70/songs/`.
@@ -260,3 +271,12 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
   transpose, the power switch and the tape controls. Tune sits where the power switch was, velocity where the arpeggiator
   was, and the preset display fills Memory. Evidence: `demo/poly82.png`.
   Superseded by F-44 (2026-12-28): the reason for leaving out the arpeggiator no longer holds.
+- **F-28** (2026-12-28, measured) Mono-70's worst alias on a C7, below 16 kHz at 48 kHz, is 62 dB below the note, on a narrow pulse
+  driven hard; the saw is at -71 dB clean and -66 driven. It takes about 0.8 % of one core. Evidence:
+  `aliases_stay_far_below_the_note`, `scripts/check.sh`.
+  Superseded by F-61 (2026-12-28): the narrow pulse is wider now.
+- **F-29** (2026-12-28, unverified) Plausible, not sourced: Mono-70's pulse widths (from a forum post seen only in a search
+  result), drive into the filter, the emphasis dial's curve, the glide dial's curve, release with the decay switch
+  off (12 ms), and how much fast playing raises the contours. The review heard that rise but gives no figure. The Drift knob is our
+  own addition, where the original has its headphone volume. Affects: any claim that it sounds like a Minimoog.
+  Superseded by F-60 (2026-12-28): the square, narrow pulse and shark tooth have been measured (F-58).

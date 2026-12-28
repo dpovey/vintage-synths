@@ -145,7 +145,7 @@ impl Default for SynthParams {
             volume: amount("Volume", 0.8),
             output: button("Main Output", true),
             a440: button("A-440", false),
-            drift: amount("Drift", 0.3),
+            drift: amount("Drift", 0.1),
             glide_on: button("Glide On", false),
             decay_on: button("Decay On", true),
         }
