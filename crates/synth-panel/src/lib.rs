@@ -37,6 +37,9 @@ pub enum Kind {
     Rotary(&'static [&'static str]),
     /// A slide switch lying on its side: what is printed at each position, left to right, and its step.
     Slide(&'static [(&'static str, u8)]),
+    /// Push buttons with lights, of which at most one is on: what is printed under each, left to right, and its step. Pushing
+    /// the one that is on goes back to step 0.
+    Choice(&'static [(&'static str, u8)]),
     /// A knob with its own printed scale: where along the travel, and what it says there. For `UPRIGHT`, like the next two.
     Dial(&'static [(f32, &'static str)]),
     /// The same, larger.
@@ -139,11 +142,12 @@ pub struct Section {
     middles: Vec<(f32, f32)>,
     prints: Vec<(f32, f32, &'static str)>,
     rules: Vec<[f32; 4]>,
+    light: Option<Pos2>,
 }
 
 impl Section {
     pub fn new(title: &'static str, accent: Color32, controls: Vec<Control>) -> Self {
-        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new(), middles: Vec::new(), prints: Vec::new(), rules: Vec::new() }
+        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new(), middles: Vec::new(), prints: Vec::new(), rules: Vec::new(), light: None }
     }
     /// Puts the section at a fixed place in the design instead of in its row's flow. Without a title it has no outline.
     pub fn at(mut self, x: f32, y: f32, w: f32, h: f32) -> Self {
@@ -159,6 +163,11 @@ impl Section {
     /// Prints a small heading, centred here.
     pub fn print(mut self, x: f32, y: f32, text: &'static str) -> Self {
         self.prints.push((x, y, text));
+        self
+    }
+    /// Puts the light an engine works (`Engine::light`) here in the design; a panel has one. For `MOULDED`.
+    pub fn light(mut self, x: f32, y: f32) -> Self {
+        self.light = Some(pos2(x, y));
         self
     }
     /// Prints a line between two points.
@@ -272,7 +281,7 @@ fn width(k: Kind) -> f32 {
         Kind::Fader | Kind::Centred => 42.0,
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) => 66.0,
     }
 }
 
@@ -309,6 +318,7 @@ struct Layout {
     groups: Vec<(Rect, &'static str)>,
     prints: Vec<(f32, f32, &'static str)>,
     rules: Vec<[f32; 4]>,
+    light: Option<Pos2>,
     keys: Vec<(u8, Rect, bool)>,
     wheels: Vec<Rect>,
     bender: Option<Rect>,
@@ -389,7 +399,7 @@ impl Layout {
                 i += 1.0;
             }
         }
-        Self { size: vec2(w, h), sections, controls, groups, prints, rules, keys, wheels: frame.wheels, bender: frame.bender, display: frame.display, list: frame.list }
+        Self { size: vec2(w, h), sections, controls, groups, prints, rules, light: own().find_map(|s| s.light), keys, wheels: frame.wheels, bender: frame.bender, display: frame.display, list: frame.list }
     }
 
     fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -533,6 +543,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             now.extend([
                 sh.learning().map_or(99, |p| p as u32),
                 sh.panel_pad.load(Relaxed) as u32,
+                (layout.light.is_some() && sh.light.load(Relaxed)) as u32,
                 sh.wheel(0).to_bits(),
                 sh.wheel(1).to_bits(),
                 hover,
@@ -703,7 +714,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 if !d.moved { return }
                 let new = match c.kind {
                     Kind::Switch(_) | Kind::Slide(_) => match draw::pointed(ed.panel.style.look, c, p.value(), at, true) { Some(v) => v, None => return },
-                    Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) => return,
+                    Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) => return,
                     k => {
                         let travel = if matches!(k, Kind::Fader | Kind::Centred) { draw::fader_travel(ed.panel.style.look, c.rect) } else { 180.0 };
                         d.value + (d.from.y - at.y) / travel * if fine { 0.1 } else { 1.0 }

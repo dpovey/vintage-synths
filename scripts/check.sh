@@ -30,9 +30,18 @@ expect 'Range = 1.0000'    open click 324 76 get Range   # its title is not a po
 expect 'Sub Mode = 2.0000' open click 600 163 get 'Sub Mode'
 expect 'VCA Mode = 1.0000' open click 892 154 get 'VCA Mode'
 expect 'Trigger = 2.0000'  open drag 1026 122 40 get Trigger
-expect 'Glide Mode = 1.0000' open click 123 426 get 'Glide Mode'
-expect 'Bend Range = 12.0000' open drag 50 460 -30 get 'Bend Range'
-expect 'Resonance = 0.8200' open click 507 255 click 507 255 get Resonance
+expect 'Glide Mode = 1.0000' open click 125 426 get 'Glide Mode'
+expect 'Bend Range = 12.0000' open drag 28 460 -30 get 'Bend Range'
+expect 'Resonance = 0.8200' open click 731 255 click 731 255 get Resonance
+# the arpeggio buttons: one at a time, and pushing the lit one turns it off; hold; the clock by its label and its knob
+expect 'Arpeggio = 2.0000' open click 190 247 click 223 247 get Arpeggio
+expect 'Arpeggio = 0.0000' open click 190 247 click 190 247 get Arpeggio
+expect 'Hold = 1.0000'     open click 302 247 get Hold
+expect 'Arpeggio Clock = 4.0000' open click 397 236 get 'Arpeggio Clock'
+expect 'Arpeggio Clock = 6.0000' open drag 380 264 -180 get 'Arpeggio Clock'
+expect 'Transpose = 2.0000' open click 163 474 get Transpose
+expect 'Bend Filter = 1.0000' open drag 59 470 -30 get 'Bend Filter'
+expect 'Bend Mod = 0.0000' open drag 92 455 30 get 'Bend Mod'
 }
 mono_midi() {
 use Mono-82 Mo82
@@ -51,7 +60,22 @@ bent '23?-26? 246-246 ' run .3 hold 92 547 0 -40 midi E0 7F 7F run .3 run .5 dro
 # a key on the panel's keyboard
 host open hold 210 560 0 0 run .3 | grep -q 'peak 0.[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 host open midi 90 30 64 midi BF 15 10 run .1 rclick 731 142 shot target/check/learn.png
-host open click 507 255 click 507 255 click 507 255 click 600 40 midi 90 2D 64 shot target/check/preset.png
+host open click 731 255 click 731 255 click 731 255 click 600 40 midi 90 2D 64 shot target/check/preset.png
+}
+arpeggio() {
+use Mono-82 Mo82
+# the pitch in the middle of each step; at this tempo a sixteenth is 20 blocks. A2 C#3 E3 are 110, 138.6 and 164.8 Hz
+steps() { local want="$1" n=$2; shift 2; local a=() i; for ((i = 0; i < n; i++)); do a+=(run .02 run .06 run .025); done
+  local got=$(host tempo 140.625 "$@" $a | sed -n 's/^run 0.06.*pitch \(.*\)\.. to \(.*\)\.. Hz/\1-\2/p' | tr '\n' ' ')
+  [[ $got == ${~want} ]] && echo "ok   arpeggio: $got" || { echo "FAIL arpeggio: wanted $want, got $got"; exit 1; }; }
+A='1[01][09]-1[01][09] ' C='13[89]-13[89] ' E='16[45]-16[45] '
+chord=(midi 90 2D 64 midi 90 31 64 midi 90 34 64)
+steps $A$C$E$C$A 5   set Arpeggio=2 set 'Arpeggio Clock=4' $chord
+steps $A$C$E$A 4     set Arpeggio=1 set 'Arpeggio Clock=4' play 7 $chord
+# hold: the keys come up and it goes on; a slower song slows it
+steps $A$E$C$A 4     set Arpeggio=3 set Hold=1 set 'Arpeggio Clock=4' play 0 $chord midi 80 2D 0 midi 80 31 0 midi 80 34 0
+steps $A$A$C$C$E 5   set Arpeggio=1 set 'Arpeggio Clock=4' tempo 70.3125 play 0 $chord
+steps $A$A$C$C$E 5   set Arpeggio=1 set 'Arpeggio Clock=2' $chord
 }
 poly() {
 use Poly-78 Po78
@@ -118,7 +142,7 @@ host open hold 370 522 0 0 run .3 | grep -q 'peak 0.[1-9]' && echo "ok   panel k
 # the arrow beside the display: Init, then the first preset
 expect 'VCF Env = 0.[1-9]*' open click 1296 192 click 1296 192 click 600 40 get 'VCF Env'
 }
-jobs=(mono mono_midi poly three poly82) ids=()
+jobs=(mono mono_midi arpeggio poly three poly82) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

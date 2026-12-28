@@ -6,7 +6,7 @@
 //! Everything shared is atomic: no locks or allocation on the audio thread.
 
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU8, AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering::Relaxed};
 
 pub const MAX_PARAMS: usize = 64;
 const NONE: u8 = 0xff;
@@ -53,6 +53,8 @@ pub struct Shared {
     pub panel_pad: AtomicU8,
     /// One bit per key: which are sounding.
     sounding: [AtomicU64; 2],
+    /// The panel's own light, such as an LFO's.
+    pub light: AtomicBool,
     /// Pitch (-1..1) and modulation (0..1) wheels: where they are, and where the mouse has just put them.
     wheels: [AtomicU32; 2],
     wheel_moved: [AtomicU32; 2],
@@ -89,6 +91,7 @@ impl Default for Shared {
             panel_note: AtomicU8::new(NONE),
             panel_pad: AtomicU8::new(NONE),
             sounding: Default::default(),
+            light: AtomicBool::new(false),
             wheels: Default::default(),
             wheel_moved: [f32::NAN.to_bits(), f32::NAN.to_bits()].map(AtomicU32::new),
             rest: AtomicU32::new(f32::NAN.to_bits()),

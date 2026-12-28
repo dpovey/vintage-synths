@@ -4,6 +4,7 @@
 //     set NAME=VALUE     set a parameter (the host's own scale)
 //     get NAME           print a parameter
 //     midi S D1 D2       send a MIDI message (hex) before the next block
+//     tempo BPM | play BEAT | stop    the host's tempo; play its song from this beat; stop it
 //     run SECONDS        render; prints peak, RMS, the render's CPU share, and the shortest and longest gap between
 //                        rising zero crossings as pitches
 //     live SECONDS       the same in real time, so another process can play the synth meanwhile
@@ -27,6 +28,7 @@
 #define SR 48000.0
 #define BLOCK 256
 static AudioUnit au; static AudioComponent comp;
+static double tempo = 120, beat; static BOOL playing;
 static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSView *view;
 
 // Says it is visible even behind a locked screen, where the editor would otherwise stop drawing and reading the mouse.
@@ -36,8 +38,14 @@ static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSVi
 - (NSWindowOcclusionState)occlusionState { return NSWindowOcclusionStateVisible; }
 @end
 
+static OSStatus beats(void *x, Float64 *b, Float64 *t) { if (b) *b = beat; if (t) *t = tempo; return noErr; }
+static OSStatus state2(void *x, Boolean *p, Boolean *r, Boolean *c, Float64 *s, Boolean *l, Float64 *a, Float64 *b) {
+  if (p) *p = playing; if (r) *r = 0; if (c) *c = 0; if (s) *s = pos; if (l) *l = 0; if (a) *a = 0; if (b) *b = 0; return noErr;
+}
 static AudioUnit make(void) {
   AudioUnit u; CK(AudioComponentInstanceNew(comp, &u));
+  HostCallbackInfo k = {.beatAndTempoProc = beats, .transportStateProc2 = state2};
+  CK(AudioUnitSetProperty(u, kAudioUnitProperty_HostCallbacks, kAudioUnitScope_Global, 0, &k, sizeof k));
   AudioStreamBasicDescription f = {SR, kAudioFormatLinearPCM, kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved, 4, 1, 4, 2, 32, 0};
   CK(AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &f, sizeof f));
   UInt32 m = BLOCK; CK(AudioUnitSetProperty(u, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &m, sizeof m));
@@ -66,6 +74,7 @@ static void block(AudioUnit u, float *l, float *r) {
   struct { UInt32 n; AudioBuffer b[2]; } a = {2, {{1, BLOCK * 4, l}, {1, BLOCK * 4, r}}};
   AudioTimeStamp t = {0}; t.mFlags = kAudioTimeStampSampleTimeValid; t.mSampleTime = pos; pos += BLOCK;
   AudioUnitRenderActionFlags f = 0; CK(AudioUnitRender(u, &f, &t, 0, BLOCK, (AudioBufferList *)&a));
+  if (playing) beat += tempo / 60 * BLOCK / SR;
 }
 static void run(double s, BOOL live) {
   float l[BLOCK], r[BLOCK]; double pk = 0, sq = 0, diff = 0; long n = 0;
@@ -169,6 +178,9 @@ int main(int c, char **v) { @autoreleasepool {
     } else if ([a isEqual:@"set"]) { NSArray *p = [@(ARG) componentsSeparatedByString:@"="]; CK(AudioUnitSetParameter(au, find(p[0]), kAudioUnitScope_Global, 0, [p[1] floatValue], 0)); }
     else if ([a isEqual:@"get"]) { NSString *n = @(ARG); printf("%s = %.4f\n", n.UTF8String, val(au, find(n))); }
     else if ([a isEqual:@"midi"]) { long x = strtol(ARG, 0, 16), y = strtol(ARG, 0, 16), z = strtol(ARG, 0, 16); CK(MusicDeviceMIDIEvent(au, x, y, z, 0)); }
+    else if ([a isEqual:@"tempo"]) tempo = atof(ARG);
+    else if ([a isEqual:@"play"]) { beat = atof(ARG); playing = YES; }
+    else if ([a isEqual:@"stop"]) playing = NO;
     else if ([a isEqual:@"run"]) run(atof(ARG), NO);
     else if ([a isEqual:@"live"]) run(atof(ARG), YES);
     else if ([a isEqual:@"wav"]) wav(@(ARG));

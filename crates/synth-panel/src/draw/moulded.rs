@@ -34,7 +34,7 @@ pub(crate) fn frame(w: f32, h: f32) -> Frame {
         black_h: 176.0,
         wheels: Vec::new(),
         bender: Some(Rect::from_min_max(pos2(32.0, 526.0), pos2(152.0, 566.0))),
-        display: Rect::from_min_size(pos2(262.0, 241.0), vec2(230.0, 28.0)),
+        display: Rect::from_min_size(pos2(486.0, 241.0), vec2(230.0, 28.0)),
         list: Rect::from_min_max(pos2(EDGE, TITLES + 2.0), pos2(w - EDGE, BOTTOM - 2.0)),
     }
 }
@@ -58,11 +58,16 @@ fn rotary_dir(i: usize, n: usize) -> Vec2 {
     let a = (-90.0 + 30.0 * (i as f32 - (n as f32 - 1.0) / 2.0)).to_radians();
     vec2(a.cos(), a.sin())
 }
+/// Between push buttons.
+const BUTTONS: f32 = 33.0;
+fn button_x(c: &Placed, i: usize, n: usize) -> f32 {
+    c.x + BUTTONS * (i as f32 - (n as f32 - 1.0) / 2.0)
+}
 fn slide_x(c: &Placed, i: usize, n: usize) -> f32 {
     c.x + 19.0 * (i as f32 - (n as f32 - 1.0) / 2.0)
 }
 
-pub(crate) fn pointed(c: &Placed, at: Pos2, dragging: bool) -> Option<f32> {
+pub(crate) fn pointed(c: &Placed, now: f32, at: Pos2, dragging: bool) -> Option<f32> {
     let nearest = |n: usize, off: &dyn Fn(usize) -> f32| (0..n).min_by(|a, b| off(*a).total_cmp(&off(*b))).unwrap_or(0);
     let share = |i: usize, n: usize| i as f32 / (n as f32 - 1.0).max(1.0);
     match c.kind {
@@ -76,11 +81,17 @@ pub(crate) fn pointed(c: &Placed, at: Pos2, dragging: bool) -> Option<f32> {
             let i = nearest(names.len(), &|i| (at.x - slide_x(c, i, names.len())).abs());
             Some(share(names[i].1 as usize, names.len()))
         }
+        Kind::Choice(names) => {
+            let i = nearest(names.len(), &|i| (at.x - button_x(c, i, names.len())).abs());
+            let to = names[i].1 as f32 / names.len() as f32;
+            // the one that is on goes off
+            Some(if (to - now).abs() < 1e-3 { 0.0 } else { to })
+        }
         // the knob itself is dragged; only its labels are pointed at
         Kind::Rotary(names) => {
             let d = at - knob_middle(c);
             let n = names.len();
-            ((KNOB + 1.0..KNOB + 28.0).contains(&d.length()) && d.y < 0.0).then(|| share(nearest(n, &|i| -rotary_dir(i, n).dot(d.normalized())), n))
+            ((KNOB + 1.0..KNOB + 28.0).contains(&d.length()) && d.y < 5.0).then(|| share(nearest(n, &|i| -rotary_dir(i, n).dot(d.normalized())), n))
         }
         _ => None,
     }
@@ -163,7 +174,7 @@ fn slider(p: &Pen, c: &Placed, q: &P1, ghost: Option<f32>, hot: bool, sides: [(f
     let t = travel(c.rect);
     let y = |v: f32| t.max - v * t.span();
     let n = q.steps().unwrap_or(10);
-    for (side, (reach, end)) in [-1.0, 1.0].into_iter().zip(sides) {
+    for (side, (reach, end)) in [-1.0, 1.0].into_iter().zip(sides).filter(|x| x.1.0 > 0.0) {
         for i in 0..=n {
             let yy = y(i as f32 / n as f32);
             let numbered = end && (i == 0 || i == n || 2 * i == n);
@@ -211,6 +222,18 @@ fn slide(p: &Pen, c: &Placed, names: &[(&str, u8)], v: f32, hot: bool) {
     p.bold(pos2(c.x, slot.max.y + 8.0), Align2::CENTER_CENTER, &c.label.to_uppercase(), 7.0, p.ink());
 }
 
+/// A push button under its light.
+fn push(p: &Pen, x: f32, r: Rect, name: &str, on: bool, hot: bool) {
+    p.lamp(pos2(x, r.min.y + 9.0), on, LED);
+    let b = Rect::from_center_size(pos2(x, r.min.y + 26.0), vec2(25.0, 13.0));
+    let g = |x: u8| Color32::from_rgb(x + if hot { 14 } else { 0 }, x - 3 + if hot { 14 } else { 0 }, x - 17 + if hot { 14 } else { 0 });
+    p.fill(b.expand(1.8), 1.5, Color32::from_gray(0x1a));
+    p.shadow(b.translate(vec2(1.0, 0.0)), 1.0, 1.5, 3.0, 110);
+    p.fill(b, 1.0, g(0x84));
+    p.grad(b.shrink2(vec2(1.4, 1.6)), &[(0.0, g(0xd6)), (0.7, g(0xbc)), (1.0, g(0xa6))]);
+    p.bold(pos2(x, r.min.y + 42.0), Align2::CENTER_CENTER, &name.to_uppercase(), 6.6, p.ink());
+}
+
 fn cap_knob(p: &Pen, c: Pos2, dir: Vec2, ghost: Option<Vec2>, hot: bool) {
     if let Some(g) = ghost { p.line(c + g * (KNOB - 1.0), c + g * (KNOB + 5.0), 2.6, AMBER) }
     p.shadow(Rect::from_center_size(c + vec2(3.0, 0.0), vec2(2.0, 2.0) * KNOB), KNOB, 5.0, 10.0, 160);
@@ -255,7 +278,7 @@ fn rotary(p: &Pen, m: &Placed, names: &[&str], v: f32, ghost: Option<f32>, hot: 
     for (i, name) in names.iter().enumerate() {
         let d = rotary_dir(i, n);
         p.line(c + d * 21.5, c + d * 25.5, 1.0, p.ink());
-        let short = name.len() < 3 || name.starts_with('~');
+        let short = name.len() < 5 || name.starts_with('~');
         let (at, a) = match d.x {
             x if x < -0.5 => (d * 28.0, Align2::RIGHT_CENTER),
             x if x > 0.5 && short => (d * 28.0, Align2::LEFT_CENTER),
@@ -338,8 +361,13 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
                 // the scale runs on to the next slider in the row, or ends with numbers
                 let side = |s: f32| {
                     let near = l.controls.iter().filter(|o| o.kind == Kind::Fader && o.rect.min.y == c.rect.min.y)
-                        .map(|o| (o.x - c.x) * s).filter(|d| *d > 0.0 && *d < 40.0).fold(f32::NAN, f32::min);
-                    if near.is_nan() { (15.5, true) } else { (near / 2.0, false) }
+                        .map(|o| ((o.x - c.x) * s, o)).filter(|(d, _)| *d > 0.0 && *d < 40.0).min_by(|a, b| a.0.total_cmp(&b.0));
+                    match near {
+                        None => (15.5, true),
+                        // a count of steps leaves the space between to a neighbour's 0 to 10
+                        Some((_, o)) if q.steps().is_some() && ps[o.index].steps().is_none() => (0.0, false),
+                        Some((d, _)) => (d / 2.0, false),
+                    }
                 };
                 slider(p, c, q, ghost, hot, [side(-1.0), side(1.0)]);
             }
@@ -348,12 +376,22 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
                 slide(p, c, names, at, hot);
                 continue;
             }
+            Kind::Choice(names) => {
+                for (i, (name, step)) in names.iter().enumerate() {
+                    push(p, button_x(c, i, names.len()), c.rect, name, (at * names.len() as f32).round() as u8 == *step, hot);
+                }
+                continue;
+            }
+            Kind::Button => {
+                push(p, c.x, c.rect, c.label, at > 0.5, hot);
+                continue;
+            }
             Kind::Rotary(names) => rotary(p, c, names, at, ghost, hot),
             Kind::Knob | Kind::Dial(_) | Kind::BigDial(_) | Kind::Silver(_) | Kind::Tuning | Kind::Set(_) => {
                 if c.rect.min.y > PLATE.max { label.y = c.rect.min.y + 9.0 }
                 knob(p, c, at, ghost, hot);
             }
-            Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, at > 0.5, ghost, hot),
+            Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, at > 0.5, ghost, hot),
         }
         let more = c.label.matches('\n').count() as f32;
         p.lines(label - vec2(0.0, more * 4.6), Align2::CENTER_CENTER, c.label, 8.0);
@@ -363,6 +401,9 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
         let y = r.max.y - 13.0;
         p.path(pos2(0.0, y), &[(r.min.x, 0.0), (r.min.x, 6.0), (r.max.x, 6.0), (r.max.x, 0.0)], 1.0);
     }
+
+    for (x, y, text) in &l.prints { p.lines(pos2(*x, *y), Align2::CENTER_CENTER, text, 8.0) }
+    if let Some(at) = l.light { p.lamp(at, sh.light.load(Relaxed), LED) }
 
     // below the sections: lamps, the display, and the name
     let sounding = sh.sounding();
@@ -393,8 +434,9 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
 
     if let Some(r) = l.bender { bender(p, r, sh.wheel(0), sh.wheel(1), v.hover == Some(Hit::Bender)) }
     // the knob works the switch below it
-    for c in &l.controls {
-        if let (Kind::Slide(names), Some(k)) = (c.kind, l.controls.iter().find(|k| k.kind == Kind::Knob && k.x == c.x)) {
+    for k in l.controls.iter().filter(|k| k.kind == Kind::Knob) {
+        let below = l.controls.iter().filter(|c| c.x == k.x && c.rect.min.y > k.rect.min.y).min_by(|a, b| a.rect.min.y.total_cmp(&b.rect.min.y));
+        if let Some(c @ Placed { kind: Kind::Slide(names), .. }) = below {
             let (from, y) = (knob_middle(k).y + 23.0, c.rect.center().y - 20.0);
             p.path(pos2(c.x, 0.0), &[(0.0, from), (0.0, y - 6.0)], 1.0);
             let x = slide_x(c, names.len() - 1, names.len()) - c.x;
@@ -430,8 +472,7 @@ fn bender(p: &Pen, r: Rect, pitch: f32, modulation: f32, hot: bool) {
     arrow(pos2(well.min.x, y), vec2(-1.0, 0.0));
     arrow(pos2(well.max.x, y), vec2(1.0, 0.0));
     p.bold(pos2(c.x, y + 9.0), Align2::CENTER_CENTER, "BENDER", 8.0, ink);
-    let up = well.min.y - 32.0;
+    let up = well.min.y - 34.0;
     p.line(pos2(c.x, well.min.y - 10.0), pos2(c.x, up + 3.0), 1.0, ink);
     arrow(pos2(c.x, up), vec2(0.0, -1.0));
-    p.lines(pos2(c.x, up - 7.0), Align2::CENTER_CENTER, "LFO MOD", 7.0);
 }

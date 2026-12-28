@@ -9,6 +9,7 @@ use nih_plug_egui::EguiState;
 use std::num::NonZeroU32;
 use std::sync::{Arc, RwLock, atomic::Ordering::Relaxed};
 use synth_panel::{Bindings, Editor as PanelEditor, Panel, Preset};
+use synth_dsp::arp::Transport;
 use synth_surface::{LAUNCHKEY_61, Shared, Surface};
 
 /// Makes sound from notes and a patch (everything the panel sets, in plain units).
@@ -23,6 +24,10 @@ pub trait Engine: Send {
     /// 0..1
     fn wheel(&mut self, v: f32);
     fn all_off(&mut self);
+    /// The host's tempo and position, before the notes and samples they are for.
+    fn transport(&mut self, _: &Transport) {}
+    /// Whether the panel's own light is on (`Section::light`).
+    fn light(&self) -> bool { false }
     /// Fills both channels; at most `BLOCK` samples.
     fn render(&mut self, p: &Self::Patch, left: &mut [f32], right: &mut [f32]);
     /// Bit n set: key n is sounding.
@@ -85,6 +90,8 @@ pub struct Synth<I: Instrument> {
     panel_note: u8,
     /// The mouse holds the pitch wheel off centre.
     mouse_bend: bool,
+    /// Where the host last said the song is.
+    song: Option<f64>,
     presets: Arc<Vec<Preset>>,
     notes: Arc<remote::Notes>,
     remote: Option<remote::Server>,
@@ -125,6 +132,7 @@ impl<I: Instrument> Default for Synth<I> {
             params, ptrs, shared: Default::default(), surface: Default::default(), engine: I::Engine::new(48000.0),
             panel_note: 0xff,
             mouse_bend: false,
+            song: None,
             presets: Arc::new(presets(I::PATCHES)),
             notes: Arc::default(),
             remote: None,
@@ -143,6 +151,15 @@ impl<I: Instrument> Synth<I> {
             let v = if i == pad { 1.0 } else { surface.value(shared, i, ptrs[i].unmodulated_normalized_value()) };
             ptrs[i].preview_plain(v)
         })
+    }
+
+    fn song(&mut self, t: &nih_plug::prelude::Transport) -> Transport {
+        let at = t.pos_beats().filter(|_| t.playing);
+        // a host may say it plays without moving: then only its tempo counts
+        let moving = at != self.song;
+        self.song = at;
+        let tempo = t.tempo.filter(|b| *b > 0.0).unwrap_or(Transport::default().tempo);
+        Transport { tempo, beat: at.filter(|_| moving) }
     }
 
     fn wheel(&mut self, i: usize, v: f32) {
@@ -282,6 +299,8 @@ impl<I: Instrument> Plugin for Synth<I> {
     fn process(&mut self, buffer: &mut Buffer, _: &mut AuxiliaryBuffers, ctx: &mut impl ProcessContext<Self>) -> ProcessStatus {
         let n = buffer.samples();
         let mut patch = self.patch();
+        let song = self.song(ctx.transport());
+        self.engine.transport(&song);
 
         if !self.params.size.is_open() {
             // closed with the mouse still down: nothing else would let these go
@@ -312,7 +331,10 @@ impl<I: Instrument> Plugin for Synth<I> {
         let mut next = ctx.next_event();
         let mut at = 0;
         let out = buffer.as_slice();
+        let beats_per_sample = song.tempo / 60.0 / ctx.transport().sample_rate as f64;
         while at < n {
+            let now = Transport { beat: song.beat.map(|b| b + at as f64 * beats_per_sample), ..song };
+            self.engine.transport(&now);
             while let Some(e) = next {
                 if e.timing() as usize > at { break }
                 self.event(e, &patch);
@@ -334,6 +356,7 @@ impl<I: Instrument> Plugin for Synth<I> {
             at = end;
         }
         self.shared.set_sounding(self.engine.sounding());
+        self.shared.light.store(self.engine.light(), Relaxed);
         if self.engine.silent() { ProcessStatus::Normal } else { ProcessStatus::KeepAlive }
     }
 }

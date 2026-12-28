@@ -3,6 +3,7 @@
 
 use synth_dsp::{
     Noise, Smooth,
+    arp::{Arp, Clock, Order, Transport},
     env::{Adsr, Env},
     filter::OtaLadder,
     lfo::{Lfo, LfoShape},
@@ -49,6 +50,15 @@ pub struct Patch {
     pub glide: Glide,
     pub bend_range: f32,
     pub volume: f32,
+    pub bend_vcf: f32,
+    /// How much modulation a full push of the bender, or the wheel, brings in.
+    pub bend_mod: f32,
+    /// Octaves.
+    pub transpose: f32,
+    pub arp: Option<Order>,
+    pub hold: bool,
+    /// The arpeggiator's step in beats; none: a cycle of the LFO.
+    pub clock: Option<f64>,
 }
 
 pub struct Voice {
@@ -60,6 +70,13 @@ pub struct Voice {
     filter: OtaLadder,
     dec: Decimate2,
     notes: NoteStack,
+    arp: Arp,
+    clock: Clock,
+    /// The arpeggiator was on when last looked at.
+    arping: bool,
+    pedal: bool,
+    /// By the pedal or the button.
+    holding: bool,
     note: f32,
     target: f32,
     velocity: f32,
@@ -68,29 +85,64 @@ pub struct Voice {
     wheel: f32,
     gate_amp: f32,
     sounding: bool,
-    smooth: Smooth<11>,
+    smooth: Smooth<13>,
     dc: (f32, f32),
 }
 
 impl Voice {
+    /// Takes up a change of the hold and arpeggio buttons.
+    fn settle(&mut self, p: &Patch) {
+        let hold = self.pedal || p.hold;
+        if hold != self.holding {
+            self.holding = hold;
+            self.notes.pedal(hold);
+            self.arp.hold(hold);
+            self.after_release(p);
+        }
+        if p.arp.is_some() != self.arping {
+            self.arping = p.arp.is_some();
+            if self.arping {
+                self.arp.start(self.target as u8);
+                self.restart_clock(p);
+            }
+            self.after_release(p);
+        }
+    }
+    fn restart_clock(&mut self, p: &Patch) {
+        match p.clock {
+            Some(step) => self.clock.restart(step),
+            None => self.lfo.restart(),
+        }
+    }
+    /// A tick of the arpeggiator's clock: the next key of the chord, played legato.
+    fn step(&mut self, p: &Patch) {
+        let Some(order) = p.arp else { return };
+        if let Some(n) = self.arp.next(order).filter(|n| *n as f32 != self.target) {
+            self.play(n, self.velocity, true, p);
+        }
+    }
     fn after_release(&mut self, p: &Patch) {
-        match self.notes.current() {
+        if self.arping && !self.arp.is_empty() {
+            // the next tick moves on from a key let go
+            return;
+        }
+        match self.notes.current().filter(|_| !self.arping) {
             None => {
                 self.gate = false;
                 self.env.release();
             }
-            Some(h) if h.note as f32 != self.target => self.play(true, p),
+            Some(h) if h.note as f32 != self.target => self.play(h.note, h.velocity, true, p),
             Some(_) => {}
         }
     }
-    fn play(&mut self, legato: bool, p: &Patch) {
-        let Some(h) = self.notes.current() else { return };
-        self.target = h.note as f32;
-        if p.glide == Glide::Off || (p.glide == Glide::Auto && !legato) {
+    fn play(&mut self, note: u8, velocity: f32, legato: bool, p: &Patch) {
+        self.target = note as f32;
+        // arpeggios glide only with the switch at On
+        if p.glide == Glide::Off || (p.glide == Glide::Auto && (!legato || self.arping)) {
             self.note = self.target;
         }
         if !legato {
-            self.velocity = h.velocity;
+            self.velocity = velocity;
         }
         self.gate = true;
         if p.trigger == Trigger::GateTrig || (p.trigger == Trigger::Gate && !legato) {
@@ -111,6 +163,11 @@ impl Engine for Voice {
             filter: OtaLadder::default(),
             dec: Decimate2::default(),
             notes: NoteStack::default(),
+            arp: Arp::default(),
+            clock: Clock::default(),
+            arping: false,
+            pedal: false,
+            holding: false,
             note: 60.0,
             target: 60.0,
             velocity: 1.0,
@@ -125,17 +182,31 @@ impl Engine for Voice {
     }
 
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
+        self.settle(p);
         let legato = self.gate;
         self.notes.on(note, velocity);
-        self.play(legato, p);
+        let first = self.arp.on(note);
+        if self.arping && !first {
+            return; // it joins the pattern
+        }
+        if first && (self.arping || p.hold) {
+            self.velocity = velocity; // though the gate may be open, for what was held
+        }
+        if self.arping {
+            self.restart_clock(p);
+            if p.trigger == Trigger::Lfo { self.env.trigger() }
+        }
+        if let Some(h) = self.notes.current() { self.play(h.note, h.velocity, legato, p) }
     }
     fn note_off(&mut self, note: u8, p: &Patch) {
+        self.settle(p);
         self.notes.off(note);
+        self.arp.off(note);
         self.after_release(p);
     }
     fn pedal(&mut self, on: bool, p: &Patch) {
-        self.notes.pedal(on);
-        self.after_release(p);
+        self.pedal = on;
+        self.settle(p);
     }
     fn bend(&mut self, v: f32) {
         self.bend = v;
@@ -146,8 +217,15 @@ impl Engine for Voice {
     }
     fn all_off(&mut self) {
         self.notes.clear();
+        self.arp.clear();
         self.gate = false;
         self.env.release();
+    }
+    fn transport(&mut self, t: &Transport) {
+        self.clock.follow(t);
+    }
+    fn light(&self) -> bool {
+        self.lfo.lit()
     }
     fn sounding(&self) -> u128 {
         if self.gate { 1 << self.target as u8 } else { 0 }
@@ -157,20 +235,30 @@ impl Engine for Voice {
     }
 
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
+        self.settle(p);
         let sr = self.sr;
         let sr2 = sr * 2.0;
         let goal = [
             p.pitch_mod, p.width, p.pulse, p.saw, p.sub, p.noise, p.cutoff, p.resonance, p.env_amt, p.filter_mod, p.volume,
+            p.bend_vcf, p.bend_mod,
         ];
         let glide = if p.glide_s < 1e-3 { 1.0 } else { 1.0 - (-4.6 / (p.glide_s * sr)).exp() };
         let gate_sm = 1.0 - (-1.0 / (0.0015 * sr)).exp();
         let vel_gain = 1.0 - p.velocity * (1.0 - self.velocity);
         for o in out.iter_mut() {
-            let [pitch_mod, width, pulse, saw, sub, noise, cutoff, resonance, env_amt, filter_mod, volume] = self.smooth.next(&goal);
+            let [pitch_mod, width, pulse, saw, sub, noise, cutoff, resonance, env_amt, filter_mod, volume, bend_vcf, bend_mod] = self.smooth.next(&goal);
 
             let (lfo, cycle) = self.lfo.next(p.lfo_hz, p.lfo_shape, sr);
-            if cycle && self.gate && p.trigger == Trigger::Lfo {
-                self.env.trigger();
+            // the song's clock takes the LFO's place for the envelope too, so both keep time
+            let tick = match p.clock {
+                Some(step) => self.clock.next(step, sr),
+                None => cycle,
+            };
+            if tick {
+                self.step(p);
+                if self.gate && p.trigger == Trigger::Lfo {
+                    self.env.trigger();
+                }
             }
             let env = self.env.next(&p.env, sr);
             self.gate_amp += (if self.gate { 1.0 } else { 0.0 } - self.gate_amp) * gate_sm;
@@ -178,8 +266,11 @@ impl Engine for Voice {
             self.sounding = self.env.active() || self.gate_amp > 1e-5;
 
             self.note += (self.target - self.note) * glide;
-            let vib = lfo * (pitch_mod * pitch_mod * 12.0 + self.wheel * self.wheel);
-            let pitch = self.note + p.range * 12.0 + p.tune_cents * 0.01 + self.bend * p.bend_range + vib;
+            let push = lfo * self.wheel * self.wheel * bend_mod;
+            // half way up it is a semitone each way, at the top four
+            let vib = lfo * pitch_mod * pitch_mod * 12.0 + push * bend_mod * 4.0;
+            let key = self.note + p.transpose * 12.0;
+            let pitch = key + p.range * 12.0 + p.tune_cents * 0.01 + self.bend * p.bend_range + vib;
             let dt = note_hz(pitch) / sr2;
             let w = 0.5
                 + 0.45
@@ -190,7 +281,8 @@ impl Engine for Voice {
                     };
 
             // cutoff is 10 Hz to 20 kHz over the fader's travel: 11 octaves
-            let oct = cutoff * 11.0 + env_amt * env * 10.0 + filter_mod * lfo * 4.0 + p.key_follow * (self.note - 60.0) / 12.0;
+            let oct = cutoff * 11.0 + env_amt * env * 10.0 + filter_mod * lfo * 4.0 + p.key_follow * (key - 60.0) / 12.0
+                + (self.bend + push) * bend_vcf * 5.0;
             let fc = 10.0 * oct.clamp(-1.0, 11.2).exp2();
 
             let mut y = [0.0f32; 2];
@@ -217,6 +309,7 @@ pub(crate) fn test_patch() -> Patch {
         resonance: 0.0, env_amt: 0.0, filter_mod: 0.0, key_follow: 1.0, vca_gate: true, velocity: 0.0,
         trigger: Trigger::GateTrig, env: Adsr { attack_s: 0.002, decay_s: 0.3, sustain: 1.0, release_s: 0.05 },
         glide_s: 0.0, glide: Glide::Off, bend_range: 2.0, volume: 0.8,
+        bend_vcf: 0.0, bend_mod: 0.5, transpose: 0.0, arp: None, hold: false, clock: None,
     }
 }
 
@@ -347,5 +440,101 @@ mod tests {
         assert_eq!(v.sounding(), 1 << 60);
         v.pedal(false, &p);
         assert_eq!(v.sounding(), 0);
+    }
+
+    /// The key sounding at the end of each stretch of `n` samples.
+    fn keys(v: &mut Voice, p: &Patch, n: usize, times: usize) -> Vec<u32> {
+        let mut b = [0.0; 16];
+        (0..times).map(|_| {
+            for _ in 0..n / 16 { v.render(p, &mut b, &mut [0.0; 16]) }
+            if v.sounding() == 0 { 0 } else { v.sounding().trailing_zeros() }
+        }).collect()
+    }
+
+    #[test]
+    fn arpeggio_runs_on_the_lfo_or_the_song() {
+        for clock in [None, Some(0.25)] {
+            // 8 steps a second either way, so 6000 samples each
+            let p = Patch { arp: Some(Order::UpDown), lfo_hz: 8.0, clock, ..test_patch() };
+            let mut v = Voice::new(48000.0);
+            v.transport(&Transport::default());
+            for n in [60, 64, 67] { v.note_on(n, 1.0, &p) }
+            assert_eq!(keys(&mut v, &p, 3008, 1), [60], "starts at once");
+            assert_eq!(keys(&mut v, &p, 6000, 5), [64, 67, 64, 60, 64], "{clock:?}");
+            v.note_off(64, &p);
+            assert_eq!(keys(&mut v, &p, 6000, 2), [67, 60]);
+            v.note_off(60, &p);
+            v.note_off(67, &p);
+            assert_eq!(v.sounding(), 0);
+        }
+    }
+
+    #[test]
+    fn hold_latches_a_note_or_a_chord_and_lets_go() {
+        let mut p = Patch { hold: true, lfo_hz: 8.0, ..test_patch() };
+        let mut v = Voice::new(48000.0);
+        v.note_on(60, 1.0, &p);
+        v.note_off(60, &p);
+        assert_eq!(keys(&mut v, &p, 6000, 1), [60]);
+        v.pedal(true, &p);
+        p.hold = false;
+        assert_eq!(keys(&mut v, &p, 16, 1), [60], "the pedal still holds it");
+        v.pedal(false, &p);
+        assert_eq!(v.sounding(), 0);
+        (p.hold, p.arp) = (true, Some(Order::Down));
+        for n in [60, 64] { v.note_on(n, 1.0, &p) }
+        for n in [60, 64] { v.note_off(n, &p) }
+        assert_eq!(keys(&mut v, &p, 3008, 1), [60]);
+        assert_eq!(keys(&mut v, &p, 6000, 2), [64, 60]);
+        v.note_on(50, 0.3, &p);
+        assert_eq!(v.velocity, 0.3, "with its own velocity");
+        assert_eq!(keys(&mut v, &p, 6000, 2), [50, 50], "a new chord takes its place");
+        p.hold = false;
+        assert_eq!(keys(&mut v, &p, 6000, 1), [50], "still down");
+        v.note_off(50, &p);
+        assert_eq!(v.sounding(), 0);
+    }
+
+    #[test]
+    fn switching_the_arpeggiator_while_keys_are_down() {
+        let mut p = Patch { lfo_hz: 8.0, ..test_patch() };
+        let mut v = Voice::new(48000.0);
+        for n in [60, 64, 67] { v.note_on(n, 1.0, &p) }
+        p.arp = Some(Order::Up);
+        assert_eq!(keys(&mut v, &p, 3008, 1), [67]);
+        assert_eq!(keys(&mut v, &p, 6000, 2), [60, 64]);
+        p.arp = None;
+        assert_eq!(keys(&mut v, &p, 16, 1), [67], "back to the last key");
+        for n in [60, 64, 67] { v.note_off(n, &p) }
+        assert_eq!(v.sounding(), 0);
+    }
+
+    #[test]
+    fn transpose_moves_the_octave_and_not_the_key() {
+        for (octaves, hz) in [(-1.0, 220.0), (1.0, 880.0)] {
+            let p = Patch { transpose: octaves, ..test_patch() };
+            let x = play(&p, 69, 48000.0, 1.2);
+            let f = peak_hz(&x[9600..], hz, 48000.0);
+            assert!((1200.0 * (f / hz).log2()).abs() <= 1.0, "{f}");
+        }
+        let mut v = Voice::new(48000.0);
+        v.note_on(69, 1.0, &Patch { transpose: 1.0, ..test_patch() });
+        assert_eq!(v.sounding(), 1 << 69);
+    }
+
+    #[test]
+    fn the_bender_opens_the_filter_by_its_slider() {
+        let level = |bend: f32, bend_vcf: f32| {
+            let p = Patch { cutoff: 0.5, key_follow: 0.0, bend_range: 0.0, bend_vcf, ..test_patch() };
+            let mut v = Voice::new(48000.0);
+            v.bend(bend);
+            v.note_on(60, 1.0, &p);
+            let mut x = vec![0.0; 24000];
+            x.chunks_mut(16).for_each(|c| v.render(&p, c, &mut [0.0; 16][..c.len()]));
+            super::tests::level(&x[12000..], 261.626 * 4.0, 48000.0)
+        };
+        let flat = level(0.0, 1.0);
+        assert!(level(1.0, 1.0) > 2.0 * flat && level(-1.0, 1.0) < 0.1 * flat);
+        assert!((level(1.0, 0.0) / flat - 1.0).abs() < 1e-3);
     }
 }

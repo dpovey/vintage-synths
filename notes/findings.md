@@ -21,6 +21,17 @@ Strength: measured | estimate | unverified | negative.
 - **F-4** (2026-12-28, measured) Worst alias found on a C7 saw is 67 dB below the note, below 16 kHz, at 48 kHz.
   Evidence: the `aliases_stay_far_below_the_note` test.
 
+- **F-40** (2026-12-28, measured) Mono-82's arpeggiator does what the SH-101's manual describes (pages 32, 36 and 38): a step per
+  clock from the moment the keys go down, no octaves added, up-and-down without repeating the end notes, a single key
+  played as normal, the gate open between steps, portamento only at ON, and hold keeping the chord until a new one.
+  Evidence: the tests in `crates/synth-dsp/src/arp.rs` and `plugins/mono82/src/voice.rs`.
+- **F-41** (2026-12-28, measured) The host's tempo and song position reach the engine through the Audio Unit wrapper, and
+  arpeggio steps fall on the song's grid to within a sample. Tested in the offline host, not in Logic or MainStage.
+  Evidence: `scripts/check.sh` (arpeggio), `ticks_stay_on_the_song`. Affects: the Juno-60's arpeggiator, a Jupiter-4.
+- **F-42** (2026-12-28, unverified) Our choices where the manual gives no figure or we differ: the bender moves Mono-82's filter by up
+  to 5 octaves and brings in up to 4 semitones of vibrato; the modulation has the shape set on WAVE FORM, where the
+  original's is always a triangle; and with the clock on a note value, the envelope's LFO trigger follows it too.
+
 - **F-6** (2026-12-28, measured) Ranges Poly-78 takes from the Prophet-5 service manual (Rev 3), checked by its tests:
   oscillator knobs four octaves in semitones, fine tune up one semitone; oscillator B in Lo Freq 0.1 to 40 Hz; cutoff at
   one octave a volt, with 440 Hz at 2.000 V plus the third A (we land 20 cents flat); self-oscillation starting between
@@ -135,13 +146,13 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
 
 ## Panels
 
-- **F-21** (2026-12-28, measured) Mono-82's panel has the SH-101's sections and controls in the original's order, checked
-  against a photo of a grey one from above (commons.wikimedia.org, `SH-101.jpg`) and the drawing in the owner's manual
-  (page 3). It leaves out what the synth has no parameter for: the sequencer, the arpeggiator with hold and key transpose,
-  the transpose switch, the bender's VCF and LFO MOD sliders, the LFO rate light, the power switch and the sockets. It
-  adds a velocity slider, in VCA. The bender's VCO slider counts semitones, 0 to 12. Evidence: `demo/mono82.png`.
-- **F-38** (2026-12-28, measured) Poly-82's panel has the Juno-60's strip of sections in the original's order, checked against
-  [Roland's photo](https://articles.roland.com/wp-content/uploads/2021/02/JUNO-60_LK-TOP_IMG_0031-1536x1024.jpg). It leaves out the arpeggiator (the host's tempo isn't passed on, F-18), key
+- **F-39** (2026-12-28, measured) Mono-82's panel has the SH-101's sections and controls in the original's order, checked
+  against a photo of a grey one from above (commons.wikimedia.org, `SH-101.jpg`) and the [owner's
+  manual](https://www.manualslib.com/manual/1029350/Roland-Sh-101.html?page=31). It leaves out the sequencer, key transpose,
+  the power switch and the sockets. It adds a velocity slider, in VCA, and a clock knob in place of the external clock
+  socket. The bender's VCO slider counts semitones, 0 to 12 as in the manual. Evidence: `demo/mono82.png`.
+- **F-44** (2026-12-28, measured) Poly-82's panel has the Juno-60's strip of sections in the original's order, checked against
+  [Roland's photo](https://articles.roland.com/wp-content/uploads/2021/02/JUNO-60_LK-TOP_IMG_0031-1536x1024.jpg). It leaves out the arpeggiator (there was no shared one yet; there is now, F-40), key
   transpose, the power switch and the tape controls. Tune sits where the power switch was, velocity where the arpeggiator
   was, and the preset display fills Memory. Evidence: `demo/poly82.png`.
 
@@ -160,9 +171,8 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
 - **F-16** (2026-12-28, unverified) The faulty "phaser" is probably a Countryman 968 (a gear site's identification). Its
   brochure describes a 0.1 to 30 ms controllable delay with an envelope follower, which is a flanger. Whether it is on the
   record is disputed. Affects: one delay block could serve this and the Juno-60's chorus.
-- **F-18** (2026-12-28, measured) Our plug-ins can't be effects yet: `synth-plugin` declares no audio input, the bundle is typed
-  as an instrument, and the host's tempo isn't passed on. Evidence: `crates/synth-plugin/src/lib.rs`, `scripts/Info.plist.in`.
-  Affects: a vocoder, a flanger, and an arpeggiator that follows the song.
+- **F-43** (2026-12-28, measured) Our plug-ins can't be effects yet: `synth-plugin` declares no audio input, and the bundle is
+  typed as an instrument. Evidence: `crates/synth-plugin/src/lib.rs`, `scripts/Info.plist.in`. Affects: a vocoder and a flanger.
 - **F-19** (2026-12-28, estimate) Every piece of gear named for the 1980 theme can be built from public information, in seven
   builds: M for the Odyssey, Jupiter-4 and tape machine, S for the phase unit, L for the vocoder, XL for the CS-80 and
   Synthi 100. The goal is to show the gear, with the theme as the demo. Evidence: the note's gear table and build order.
@@ -179,3 +189,18 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
   notes, CC, pitch bend, state and the egui editor all pass the offline host, with no GPL crate linked.
   Evidence: `scripts/check.sh`.
   Superseded by F-22 (2026-12-28): pitch bend had not been tested, and did not work.
+- **F-21** (2026-12-28, measured) Mono-82's panel has the SH-101's sections and controls in the original's order, checked
+  against a photo of a grey one from above (commons.wikimedia.org, `SH-101.jpg`) and the drawing in the owner's manual
+  (page 3). It leaves out what the synth has no parameter for: the sequencer, the arpeggiator with hold and key transpose,
+  the transpose switch, the bender's VCF and LFO MOD sliders, the LFO rate light, the power switch and the sockets. It
+  adds a velocity slider, in VCA. The bender's VCO slider counts semitones, 0 to 12. Evidence: `demo/mono82.png`.
+  Superseded by F-39 (2026-12-28): the arpeggiator, hold, transpose, bender sliders and LFO light were added.
+- **F-18** (2026-12-28, measured) Our plug-ins can't be effects yet: `synth-plugin` declares no audio input, the bundle is typed
+  as an instrument, and the host's tempo isn't passed on. Evidence: `crates/synth-plugin/src/lib.rs`, `scripts/Info.plist.in`.
+  Affects: a vocoder, a flanger, and an arpeggiator that follows the song.
+  Superseded by F-43 (2026-12-28): the tempo is passed on now (F-41).
+- **F-38** (2026-12-28, measured) Poly-82's panel has the Juno-60's strip of sections in the original's order, checked against
+  [Roland's photo](https://articles.roland.com/wp-content/uploads/2021/02/JUNO-60_LK-TOP_IMG_0031-1536x1024.jpg). It leaves out the arpeggiator (the host's tempo isn't passed on, F-18), key
+  transpose, the power switch and the tape controls. Tune sits where the power switch was, velocity where the arpeggiator
+  was, and the preset display fills Memory. Evidence: `demo/poly82.png`.
+  Superseded by F-44 (2026-12-28): the reason for leaving out the arpeggiator no longer holds.

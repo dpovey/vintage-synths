@@ -52,7 +52,7 @@ pub(super) fn touches(look: Look, c: &Placed, at: Pos2) -> bool {
 pub(super) fn pointed(look: Look, c: &Placed, now: f32, at: Pos2, dragging: bool) -> Option<f32> {
     match (look, c.kind) {
         (Look::Upright, _) => if dragging { None } else { upright::pointed(c, at) },
-        (Look::Moulded, _) => moulded::pointed(c, at, dragging),
+        (Look::Moulded, _) => moulded::pointed(c, now, at, dragging),
         (Look::Banded, _) => banded::pointed(c, now, at),
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
@@ -449,7 +449,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
         match c.kind {
             Kind::Fader | Kind::Centred => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
-            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) => dial(p, c.rect, q.value(), ghost, hot, None),
+            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) => dial(p, c.rect, q.value(), ghost, hot, None),
             Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Switch(names) => switch(p, c.rect, names, q.value(), hot),
         }

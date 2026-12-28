@@ -86,7 +86,6 @@ every maker's patents. Brand names are still protected, so our own names stay.
 **Gaps in our framework** (`crates/synth-plugin`), each filled by the first build that needs it:
 
 - no audio input, and the bundle is packaged as an instrument (`scripts/Info.plist.in`): phase unit, tape machine, vocoder;
-- the host's tempo is not passed on: arpeggiator, sequencer;
 - key pressure is ignored: CS-80. Whether it survives the trip through Logic and the Audio Unit wrapper is untested.
 
 ## How the theme shows each instrument
@@ -115,7 +114,7 @@ a musical test and always leaves something to play.
 | Step | Build | New shared parts | Why here |
 |---|---|---|---|
 | 1 | Odyssey style synth | 4075-type filter, high-pass, ring modulator, sample-and-hold, two-note keyboard | Plays the most famous part, well documented, needs no framework change |
-| 2 | Jupiter-4 style synth | tempo and arpeggiator | Reuses the Juno-60 thread's chorus. That thread has no arpeggiator so far |
+| 2 | Jupiter-4 style synth | nothing | Reuses the Juno-60's chorus and Mono-82's arpeggiator, both in `synth-dsp` |
 | 3 | Phase unit | audio input, modulated delay line, envelope follower | Smallest possible first effect |
 | 4 | Tape machine | recorder with reverse and speed, echo | Uses step 3's audio input and delay |
 | 5 | CS-80, stage 1 | resonant high-pass and low-pass pair, its filter envelope | Plays the bass |

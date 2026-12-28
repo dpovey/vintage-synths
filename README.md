@@ -22,7 +22,7 @@ their owners and are used here only to say what each synth is based on.
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA and transistor-ladder filters, envelope, LFO, stereo chorus, mono and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA and transistor-ladder filters, envelope, LFO, stereo chorus, arpeggiator with a song clock, mono and poly note handling, 2x oversampling | nothing |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`; live control from outside | all of the above |
@@ -58,8 +58,11 @@ In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
   mixer, LFO and poly-mod. Mono-70: faders to the mixer, contours and volume; knobs to the filter, attacks, tuning of
   oscillators 2 and 3, and glide. Poly-82: faders to the envelope, sub, noise, PWM, level and volume; knobs to both
   filters, LFO rate and chorus. In a host, the keyboard's custom modes send their own numbers: use learn.
-- **On the panel:** wheels and the bender work with the mouse. Mono-82's bender goes sideways for pitch and up for vibrato,
-  and springs back. Poly-82's bends pitch and filter by the amounts set above it, and pushing it up brings in the LFO.
+- **On the panel:** wheels and the bender work with the mouse. Mono-82's bender goes sideways for pitch and filter and
+  up for vibrato, by the three sliders above it, and springs back. Poly-82's bends pitch and filter by the amounts set above it, and pushing it up brings in the LFO.
+- **Mono-82's arpeggiator:** choose Down, U & D or Up and hold a chord; Hold keeps it going after you let go. CLOCK at LFO
+  steps once per cycle of the LFO, as the original does; at a note value it follows the host's tempo, on the song's grid
+  while it plays.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else. On Poly-82 the
   mod wheel acts as its LFO TRIG button, by degrees.
 

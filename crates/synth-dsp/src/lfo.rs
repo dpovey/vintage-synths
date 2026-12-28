@@ -21,6 +21,15 @@ impl Lfo {
         let mut noise = Noise::new(seed);
         Self { phase: 0.0, held: noise.next(), noise }
     }
+    /// A cycle starts now.
+    pub fn restart(&mut self) {
+        self.phase = 0.0;
+        self.held = self.noise.next();
+    }
+    /// In the first half of its cycle, for a light.
+    pub fn lit(&self) -> bool {
+        self.phase < 0.5
+    }
     /// The value, and whether a new cycle started on this sample.
     #[inline]
     pub fn next(&mut self, hz: f32, shape: LfoShape, sr: f32) -> (f32, bool) {

@@ -3,7 +3,7 @@
 mod voice;
 
 use nih_plug::prelude::*;
-use synth_dsp::{env::Adsr, lfo::LfoShape, osc::Sub};
+use synth_dsp::{arp::Order, env::Adsr, lfo::LfoShape, osc::Sub};
 use synth_panel::{Color32, Control, Kind, MOULDED, Panel, Section};
 use synth_plugin::{Instrument, Synth, controls::*};
 use voice::{Glide, Patch, PwmSource, Trigger, Voice};
@@ -11,7 +11,7 @@ use voice::{Glide, Patch, PwmSource, Trigger, Voice};
 synth_plugin::params!(
     lfo_rate, lfo_shape, range, tune, pitch_mod, width, pwm, pulse, saw, sub, noise, sub_mode, cutoff, resonance,
     env_amt, filter_mod, key_follow, vca_mode, velocity, trigger, attack, decay, sustain, release, glide_time,
-    glide_mode, bend_range, volume,
+    glide_mode, bend_range, volume, bend_vcf, bend_mod, transpose, arp, hold, clock,
 );
 
 #[derive(Params)]
@@ -44,6 +44,12 @@ struct SynthParams {
     #[id = "glide_mode"] glide_mode: IntParam,
     #[id = "bend_range"] bend_range: IntParam,
     #[id = "volume"] volume: FloatParam,
+    #[id = "bend_vcf"] bend_vcf: FloatParam,
+    #[id = "bend_mod"] bend_mod: FloatParam,
+    #[id = "transpose"] transpose: IntParam,
+    #[id = "arp"] arp: IntParam,
+    #[id = "hold"] hold: IntParam,
+    #[id = "clock"] clock: IntParam,
 }
 
 const SHAPES: &[&str] = &["Tri", "Sqr", "Rnd", "Noise"];
@@ -53,6 +59,11 @@ const SUBS: &[&str] = &["-1 oct", "-2 oct", "-2 pls"];
 const VCAS: &[&str] = &["Env", "Gate"];
 const TRIGGERS: &[&str] = &["G+Trig", "Gate", "LFO"];
 const GLIDES: &[&str] = &["Off", "Auto", "On"];
+const TRANSPOSES: &[&str] = &["L", "M", "H"];
+const ARPS: &[&str] = &["Off", "Up", "U&D", "Down"];
+/// The arpeggiator's clock: the LFO, or notes of the song.
+const CLOCKS: &[&str] = &["LFO", "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"];
+const BEATS: [f64; 7] = [0.0, 1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125];
 
 impl Default for SynthParams {
     fn default() -> Self {
@@ -85,6 +96,12 @@ impl Default for SynthParams {
             glide_mode: choice("Glide Mode", 0, GLIDES),
             bend_range: semitones("Bend Range", 2, 0, 12),
             volume: amount("Volume", 0.8),
+            bend_vcf: amount("Bend Filter", 0.0),
+            bend_mod: amount("Bend Mod", 0.5),
+            transpose: choice("Transpose", 1, TRANSPOSES),
+            arp: choice("Arpeggio", 0, ARPS),
+            hold: button("Hold", false),
+            clock: choice("Arpeggio Clock", 0, CLOCKS),
         }
     }
 }
@@ -109,7 +126,7 @@ impl Instrument for Mono82 {
     type Engine = Voice;
 
     fn panel() -> Panel {
-        use Kind::{Fader, Knob, Rotary, Slide, Switch, Tuning};
+        use Kind::{Button, Choice, Fader, Knob, Rotary, Slide, Switch, Tuning};
         let c = |ix: Ix, label, kind| Control { index: ix as usize, label, kind };
         let (orange, green) = (Color32::from_rgb(0xff, 0x8a, 0x2a), Color32::from_rgb(0x4c, 0xd9, 0x4a));
         let s = |title, line, controls| Section::new(title, line, controls);
@@ -126,8 +143,8 @@ impl Instrument for Mono82 {
             rows: vec![vec![
                 row(24.0, 88.0, s("", orange, vec![c(Ix::tune, "Tune", Tuning)]).spots(&[(44.0, 30.0, 30.0)])),
                 row(112.0, 128.0, s("MODULATOR", green, vec![
-                    c(Ix::lfo_rate, "LFO\nRate", Fader), c(Ix::lfo_shape, "Wave form", Rotary(&["~tri", "~square", "Random", "Noise"])),
-                ]).spots(&[(28.0, 24.0, F), (84.0, 40.0, 44.0)])),
+                    c(Ix::lfo_rate, "LFO/CLK\nRate", Fader), c(Ix::lfo_shape, "Wave form", Rotary(&["~tri", "~square", "Random", "Noise"])),
+                ]).spots(&[(28.0, 24.0, F), (84.0, 40.0, 44.0)]).light(162.0, 76.0)),
                 row(240.0, 218.0, s("VCO", orange, vec![
                     c(Ix::pitch_mod, "Mod", Fader), c(Ix::range, "Range", Rotary(RANGES)), c(Ix::width, "", Fader),
                     c(Ix::pwm, "", Switch(&["LFO\n~tri", "Man", "Env\n~env"])),
@@ -148,9 +165,16 @@ impl Instrument for Mono82 {
                     c(Ix::attack, "A", Fader), c(Ix::decay, "D", Fader), c(Ix::sustain, "S", Fader), c(Ix::release, "R", Fader),
                 ]).spots(&[(46.0, 44.0, F), (84.0, F, 14.0), (113.0, 14.0, 14.0), (142.0, 14.0, 14.0), (171.0, 14.0, F)])),
                 own(14.0, 304.0, 72.0, 84.0, orange, c(Ix::volume, "Volume", Knob)),
-                own(102.0, 304.0, 80.0, 84.0, orange, c(Ix::glide_time, "Portamento", Knob)),
-                own(112.0, 404.0, 60.0, 44.0, orange, c(Ix::glide_mode, "Portamento", Slide(&[("AUTO", 1), ("OFF", 0), ("ON", 2)]))),
-                own(30.0, 388.0, 40.0, 128.0, orange, c(Ix::bend_range, "Bender\nVCO", Fader)),
+                own(104.0, 304.0, 80.0, 84.0, orange, c(Ix::glide_time, "Portamento", Knob)),
+                own(114.0, 404.0, 60.0, 44.0, orange, c(Ix::glide_mode, "Portamento", Slide(&[("AUTO", 1), ("OFF", 0), ("ON", 2)]))),
+                own(114.0, 452.0, 60.0, 44.0, orange, c(Ix::transpose, "Transpose", Slide(&[("L", 0), ("M", 1), ("H", 2)]))),
+                Section::new("", orange, vec![
+                    c(Ix::bend_range, "VCO", Fader), c(Ix::bend_vcf, "VCF", Fader), c(Ix::bend_mod, "LFO\nMod", Fader),
+                ]).at(14.0, 384.0, 96.0, 128.0).spots(&[(14.0, 14.0, F), (45.0, F, F), (78.0, F, F)]).group(0, 1, "").print(43.5, 512.0, "Bender"),
+                Section::new("", orange, vec![
+                    c(Ix::arp, "", Choice(&[("Down", 3), ("U & D", 2), ("Up", 1)])), c(Ix::hold, "Hold", Button),
+                    c(Ix::clock, "", Rotary(CLOCKS)),
+                ]).at(168.0, 220.0, 260.0, 74.0).spots(&[(55.0, 51.0, 51.0), (134.0, 18.0, 18.0), (212.0, 48.0, 48.0)]).print(223.0, 281.0, "Arpeggio").print(343.0, 281.0, "Clock"),
             ]],
         }
     }
@@ -188,6 +212,12 @@ impl Instrument for Mono82 {
             glide: [Glide::Off, Glide::Auto, Glide::On][(v(Ix::glide_mode) as usize).min(2)],
             bend_range: v(Ix::bend_range),
             volume: v(Ix::volume),
+            bend_vcf: v(Ix::bend_vcf),
+            bend_mod: v(Ix::bend_mod),
+            transpose: v(Ix::transpose) - 1.0,
+            arp: [None, Some(Order::Up), Some(Order::UpDown), Some(Order::Down)][v(Ix::arp) as usize & 3],
+            hold: v(Ix::hold) > 0.5,
+            clock: Some(BEATS[(v(Ix::clock) as usize).min(6)]).filter(|b| *b > 0.0),
         }
     }
 }
