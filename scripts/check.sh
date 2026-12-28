@@ -4,21 +4,21 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p mono78 -p twin77 -p digi83 -p bass81 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p talk77 -p synth-app)
+P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p mono78 -p twin77 -p digi83 -p bass81 -p table82 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p talk77 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 table82 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 # everything still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
-  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,mono78/plugin,twin77/plugin,digi83/plugin,bass81/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin,talk77/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
+  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,mono78/plugin,twin77/plugin,digi83/plugin,bass81/plugin,table82/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin,talk77/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
     { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
   echo "ok   compiles for Windows"
 else echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 table82 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
@@ -385,6 +385,35 @@ expect 'Cut Off Freq = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 clic
 host open ctl '{"cmd":"patch","name":"first light"}' midi 90 24 64 run .9 shot target/check/bass81.png
 host open ctl '{"cmd":"patch","name":"hot wire"}' click 1069 92 run .1 midi 90 24 64 run .9 shot target/check/bass81-pattern.png
 }
+table82() {
+use Table-82 Ta82
+# eight voices with both oscillators, in each sound
+all8=(set 'A VCF Emphasis=40' set 'A Env 1 > Waves=40'); for n in 24 2b 30 34 37 3c 40 43; do all8+=(midi 90 $n 64); done
+host $all8 run 1 state
+host set Sound=1 $all8 run 1
+# the digits set what the cursor is on: KEYB. and the arrows move it, and a number of two digits builds up
+expect 'KEYB = 3.0000' open click 1159 238 click 1007 253 get KEYB
+expect 'Wavetable = 12.0000' open click 1007 293 click 943 253 click 975 253 get Wavetable
+expect 'A KL = 7.0000' open click 1115 180 click 1007 293 click 1007 293 click 1007 293 click 1007 293 click 1007 293 click 943 173 get 'A KL'
+# a program's number has two digits and loads it; the cursor is there from the start
+expect 'KEYB = 2.0000' open click 975 293 click 975 253 run .2 get KEYB
+# GROUP turns the knobs to the other group, and DATAT. copies
+expect 'B VCF Cutoff = [2-5]?.0000' open click 1072 238 run .1 drag 520 121 40 get 'B VCF Cutoff'
+expect 'A VCF Cutoff = 63.0000' open click 1072 238 run .1 drag 520 121 40 get 'A VCF Cutoff'
+expect 'B VCF Cutoff = 20.0000' open set 'A VCF Cutoff=20' run .1 click 1115 238 click 943 213 run .1 get 'B VCF Cutoff'
+expect 'A LFO Wave = 3.0000' open click 200 121 get 'A LFO Wave'
+expect 'Run = 1.0000' open click 1246 238 get Run
+# the arpeggio keeps the order in which the keys were pressed; the triangle is the wave whose pitch is easy to measure
+local C='13[01]-13[01] ' E='16[45]-16[45] ' G='19[56]-19[56] '
+steps "$C$G$E$C" 4 set SEQM=1 set Run=1 set Clock=5 set 'A Release 2=14' set 'A Waves Osc=60' midi 90 30 64 midi 90 37 64 midi 90 34 64
+bent '2[12][90]-220 24[67]-24[67] 2[12][90]-220 ' set 'A Waves Osc=60' run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
+host open hold 300 480 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# a Launchkey knob waits until it reaches the cutoff
+expect 'A VCF Cutoff = [45]?.0000' open midi BF 15 7F run .1 midi BF 15 60 run .1 click 700 40 click 700 40 get 'A VCF Cutoff'
+# the drawer makes the window taller, and its boxes work
+expect 'SEMIT 2 = [1-9]*' open click 1202 238 run .1 drag 789 642 -40 get 'SEMIT 2'
+host open ctl '{"cmd":"patch","name":"long dawn"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run 2 shot target/check/table82_folded.png click 1202 238 run .5 shot target/check/table82.png
+}
 graft26() {
 use Graft-26 Gr26
 all8=(); for n in 24 2b 30 34 37 3c 40 43; do all8+=(midi 90 $n 64); done
@@ -395,6 +424,8 @@ heavy=(set 'Osc 1 Part=5' set 'Osc 2 Part=5' set 'Osc 1 Sub=0.5' set 'Osc 2 Sub=
 host $heavy $all8 run 1 state
 # the same with Digi-83's operators, the heaviest oscillator, one moving the other's index, and Twin-77's ring modulator
 host $heavy set 'Ring Modulator Part=1' set 'Osc 1 Part=6' set 'Osc 2 Part=6' set 'Osc 1 Feedback=1' set 'Osc 2 Feedback=1' set 'Matrix 3 Source=10' set 'Matrix 3 Destination=14' set 'Matrix 3 Amount=0.3' $all8 run 1 state
+# and with two wavetables, which run at a clock of their own
+host $heavy set 'Osc 1 Part=8' set 'Osc 2 Part=8' set 'Osc 1 Wave=15' set 'Osc 2 Wave=12' $all8 run 1 state
 # a part's plate steps to the next one; its module changes with it, and so do the controls that are there to move
 expect 'Filter Part = 1.0000' open click 315 255 get 'Filter Part'
 expect 'Cutoff = 0.9*' open click 315 255 run .1 drag 178 312 -20 get Cutoff
@@ -635,7 +666,7 @@ expect 'Level 1 = 0.7000' open midi BF 05 20 run .1 click 700 20 get 'Level 1'
 expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700 20 click 700 20 get 'Level 1'
 host open $voice $chord run 2.55 shot target/check/talk77.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app) ids=()
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 table82 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

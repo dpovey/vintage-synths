@@ -166,7 +166,8 @@ fn display(p: &Pen, number: &str, lines: &[String; 2], open: bool) {
     p.p.add(Shape::convex_polygon(tri, p.ink().gamma_multiply(0.8), Stroke::NONE));
 }
 
-fn value(p: &Pen, c: &Placed, text: &str, share: f32, ghost: Option<f32>, hot: bool) {
+/// A box with a value; the `keyed` look's drawer has them too.
+pub(super) fn value(p: &Pen, c: &Placed, text: &str, share: f32, ghost: Option<f32>, hot: bool) {
     let r = c.rect;
     let label = c.label.to_uppercase();
     let wide = p.p.layout_no_wrap(label.clone(), FontId::new(6.6 * p.s, thin()), p.ink()).size().x / p.s;
@@ -214,7 +215,7 @@ pub(super) fn panel(p: &Pen, m: &deck::Membrane, def: &Panel, l: &Layout, ps: &[
     }
     small(p, pos2(x0 + 1.0, y1 - 2.0), Align2::LEFT_CENTER, &def.tagline.to_uppercase(), 7.6, ink.gamma_multiply(0.85));
     let chart = Rect::from_min_max(pos2(GRID.0, 10.0), pos2(W - CHEEK - 8.0, BAND.0 - 8.0));
-    (m.chart)(&figure::Sketch { pen: p, ps, rect: chart });
+    (m.chart)(&figure::Sketch { pen: p, ps, rect: chart, readings: sh.readings() });
 
     // sliders
     let param = d.param(m);
@@ -345,7 +346,7 @@ pub(super) fn panel(p: &Pen, m: &deck::Membrane, def: &Panel, l: &Layout, ps: &[
             p.p.text(p.at(r.min + vec2(8.0, 10.0)), Align2::LEFT_CENTER, title, FontId::new(8.6 * p.s, bold()), mix(*accent, Color32::WHITE, 0.25));
         }
         for (x, y, t) in &l.prints { small(p, pos2(*x, *y), Align2::LEFT_CENTER, t, 7.0, ink); }
-        for (rect, draw) in &l.figures { draw(&figure::Sketch { pen: p, ps, rect: *rect }) }
+        for (rect, draw) in &l.figures { draw(&figure::Sketch { pen: p, ps, rect: *rect, readings: sh.readings() }) }
     }
     for c in &l.controls {
         let q = &ps[c.index];

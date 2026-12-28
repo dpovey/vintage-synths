@@ -1,0 +1,18 @@
+{
+  "name": "See Again Bells",
+  "after": "See You, Depeche Mode, 1982: bell riff",
+  "basis": "described",
+  "sources": [
+    "https://www.side-line.com/iconic-manufacturer-of-audio-synthesizers-ppg-synths-acquired-by-brainworx-alan-wilder-the-ppg-was-a-sensitive-delicate-bloody-difficult-beast/"
+  ],
+  "notes": "Named beside the choir by Alan Wilder. The settings are ours, and the riff is not in the demo.",
+  "demo": "76:.18:.04 81:.18:.04 79:.18:.04 76:.3:.1 74:.18:.04 76:.8",
+  "values": {
+    "wavetable": 23, "attack_1_1": 0, "decay_1_1": 36, "sustain_1_1": 0, "release_1_1": 36, "attack_2_1": 0, "decay_2_1": 44,
+    "sustain_2_1": 0, "release_2_1": 40, "cutoff_1": 54, "emphasis_1": 2, "env1_vcf_1": 8, "waves_osc_1": 6, "env1_waves_1": 30,
+    "sw_1": 0, "waves_sub_1": 4, "detu_1": 6, "kf_1": 3, "attack_1_2": 0, "decay_1_2": 36, "sustain_1_2": 0, "release_1_2": 36,
+    "attack_2_2": 0, "decay_2_2": 44, "sustain_2_2": 0, "release_2_2": 40, "cutoff_2": 54, "emphasis_2": 2, "env1_vcf_2": 8,
+    "waves_osc_2": 6, "env1_waves_2": 30, "sw_2": 0, "waves_sub_2": 4, "detu_2": 6, "kf_2": 3, "fx_reverb": 1,
+    "fx_reverb_mix": 0.2, "volume": 0.88
+  }
+}

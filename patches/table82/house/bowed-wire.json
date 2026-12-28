@@ -1,0 +1,12 @@
+{
+  "name": "Bowed Wire",
+  "demo": "55:.5:~ 58:.5:~ 62:.8:~ 60:1.2",
+  "values": {
+    "wavetable": 29, "attack_1_1": 30, "decay_1_1": 44, "sustain_1_1": 40, "release_1_1": 32, "attack_2_1": 26, "sustain_2_1": 63,
+    "release_2_1": 30, "cutoff_1": 50, "emphasis_1": 5, "waves_osc_1": 8, "env1_waves_1": 30, "sw_1": 0, "waves_sub_1": 4,
+    "detu_1": 3, "kf_1": 3, "lfo_delay_1": 36, "lfo_rate_1": 48, "mo_1": 1, "ms_1": 1, "attack_1_2": 30, "decay_1_2": 44,
+    "sustain_1_2": 40, "release_1_2": 32, "attack_2_2": 26, "sustain_2_2": 63, "release_2_2": 30, "cutoff_2": 50, "emphasis_2": 5,
+    "waves_osc_2": 8, "env1_waves_2": 30, "sw_2": 0, "waves_sub_2": 4, "detu_2": 3, "kf_2": 3, "lfo_delay_2": 36,
+    "lfo_rate_2": 48, "mo_2": 1, "ms_2": 1, "mod_depth": 9, "fx_reverb": 1, "fx_reverb_mix": 0.25, "volume": 0.77
+  }
+}

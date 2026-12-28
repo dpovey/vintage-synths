@@ -1,0 +1,14 @@
+{
+  "name": "Rusty Gate",
+  "notes": "Eight voices on one key. The sub oscillator goes through the table with the third envelope.",
+  "demo": "48:.5:.05 55:.5:.05 51:1.2",
+  "values": {
+    "wavetable": 25, "keyb": 3, "attack_1_1": 0, "decay_1_1": 50, "sustain_1_1": 20, "release_1_1": 36, "attack_2_1": 4,
+    "sustain_2_1": 63, "release_2_1": 30, "cutoff_1": 50, "emphasis_1": 16, "env1_vcf_1": 14, "waves_osc_1": 30,
+    "env1_waves_1": 33, "sw_1": 2, "waves_sub_1": 10, "attack_3_1": 20, "decay_3_1": 44, "env3_amt_1": 50, "detu_1": 3, "kf_1": 2,
+    "bd_1": 3, "attack_1_2": 0, "decay_1_2": 50, "sustain_1_2": 20, "release_1_2": 36, "attack_2_2": 4, "sustain_2_2": 63,
+    "release_2_2": 30, "cutoff_2": 50, "emphasis_2": 16, "env1_vcf_2": 14, "waves_osc_2": 30, "env1_waves_2": 33, "sw_2": 2,
+    "waves_sub_2": 10, "attack_3_2": 20, "decay_3_2": 44, "env3_amt_2": 50, "detu_2": 3, "kf_2": 2, "bd_2": 3, "basis": 0.9,
+    "volume": 1.0
+  }
+}

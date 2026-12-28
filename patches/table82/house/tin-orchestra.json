@@ -1,0 +1,12 @@
+{
+  "name": "Tin Orchestra",
+  "demo": "55+62+67+71:.3:.1 55+62+67+71:.15:.1 53+60+65+69:.9",
+  "values": {
+    "wavetable": 28, "keyb": 1, "attack_1_1": 20, "decay_1_1": 36, "sustain_1_1": 36, "release_1_1": 22, "attack_2_1": 12,
+    "decay_2_1": 40, "sustain_2_1": 54, "release_2_1": 20, "cutoff_1": 24, "emphasis_1": 8, "env1_vcf_1": 32, "waves_osc_1": 6,
+    "env1_waves_1": 40, "sw_1": 0, "waves_sub_1": 0, "detu_1": 3, "kf_1": 2, "vf_1": 1, "attack_1_2": 20, "decay_1_2": 36,
+    "sustain_1_2": 36, "release_1_2": 22, "attack_2_2": 12, "decay_2_2": 40, "sustain_2_2": 54, "release_2_2": 20, "cutoff_2": 24,
+    "emphasis_2": 8, "env1_vcf_2": 32, "waves_osc_2": 6, "env1_waves_2": 40, "sw_2": 0, "waves_sub_2": 0, "detu_2": 3, "kf_2": 2,
+    "vf_2": 1, "volume": 0.63
+  }
+}

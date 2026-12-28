@@ -19,6 +19,7 @@ bass81 = { path = "../plugins/bass81" }
 octa80 = { path = "../plugins/octa80" }
 twin77 = { path = "../plugins/twin77" }
 digi83 = { path = "../plugins/digi83" }
+table82 = { path = "../plugins/table82" }
 graft26 = { path = "../plugins/graft26" }
 string74 = { path = "../plugins/string74" }
 # the same source as nih-plug's, so that the types are the same

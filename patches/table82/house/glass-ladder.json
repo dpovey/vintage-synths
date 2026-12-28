@@ -1,0 +1,12 @@
+{
+  "name": "Glass Ladder",
+  "demo": "60:.25:.03 67:.25:.03 72:.25:.03 76:.25:.03 79:.6:.1 60+67+76:1.4",
+  "values": {
+    "wavetable": 24, "attack_1_1": 0, "decay_1_1": 38, "sustain_1_1": 0, "release_1_1": 36, "attack_2_1": 0, "decay_2_1": 46,
+    "sustain_2_1": 8, "release_2_1": 42, "cutoff_1": 48, "emphasis_1": 4, "env1_vcf_1": 12, "waves_osc_1": 4, "env1_waves_1": 40,
+    "sw_1": 0, "waves_sub_1": 5, "detu_1": 2, "kf_1": 3, "vl_1": 1, "vf_1": 1, "attack_1_2": 0, "decay_1_2": 38, "sustain_1_2": 0,
+    "release_1_2": 36, "attack_2_2": 0, "decay_2_2": 46, "sustain_2_2": 8, "release_2_2": 42, "cutoff_2": 48, "emphasis_2": 4,
+    "env1_vcf_2": 12, "waves_osc_2": 4, "env1_waves_2": 40, "sw_2": 0, "waves_sub_2": 5, "detu_2": 2, "kf_2": 3, "vl_2": 1,
+    "vf_2": 1, "sound": 1, "fx_echo": 1, "fx_echo_mix": 0.2, "fx_reverb": 1, "fx_reverb_mix": 0.25, "volume": 1.0
+  }
+}

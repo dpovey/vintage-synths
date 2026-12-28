@@ -1,0 +1,17 @@
+{
+  "name": "See Again Choir",
+  "after": "See You, Depeche Mode, 1982: choir",
+  "basis": "described",
+  "sources": [
+    "https://www.side-line.com/iconic-manufacturer-of-audio-synthesizers-ppg-synths-acquired-by-brainworx-alan-wilder-the-ppg-was-a-sensitive-delicate-bloody-difficult-beast/"
+  ],
+  "notes": "Alan Wilder recalls 'the very recognisable choir sound, plus the bell riff' from this synth. The settings are ours.",
+  "demo": "57+64+69:1:.1 55+62+67:1:.1 53+60+65:1.6",
+  "values": {
+    "wavetable": 17, "keyb": 1, "attack_1_1": 30, "decay_1_1": 44, "sustain_1_1": 34, "release_1_1": 34, "attack_2_1": 24,
+    "sustain_2_1": 63, "release_2_1": 34, "cutoff_1": 48, "emphasis_1": 3, "waves_osc_1": 24, "env1_waves_1": 14, "sw_1": 0,
+    "waves_sub_1": 4, "detu_1": 3, "kf_1": 2, "attack_1_2": 30, "decay_1_2": 44, "sustain_1_2": 34, "release_1_2": 34,
+    "attack_2_2": 24, "sustain_2_2": 63, "release_2_2": 34, "cutoff_2": 48, "emphasis_2": 3, "waves_osc_2": 24,
+    "env1_waves_2": 14, "sw_2": 0, "waves_sub_2": 4, "detu_2": 3, "kf_2": 2, "fx_reverb": 1, "fx_reverb_mix": 0.25, "volume": 0.7
+  }
+}

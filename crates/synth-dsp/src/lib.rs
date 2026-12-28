@@ -30,6 +30,7 @@ pub mod svf;
 pub mod tape;
 pub mod vco;
 pub mod vocoder;
+pub mod wavetable;
 
 /// White noise in -1..1 (xorshift32).
 #[derive(Clone)]

@@ -1,0 +1,13 @@
+{
+  "name": "Broken Radiator",
+  "notes": "A bass for one hand: four voices to a key, one of them an octave up.",
+  "demo": "36:.18:.06 36:.18:.06 48:.1:.02 39:.2:.04 41:.2:.04 36:.6",
+  "values": {
+    "wavetable": 4, "keyb": 2, "attack_1_1": 0, "decay_1_1": 30, "sustain_1_1": 0, "release_1_1": 22, "attack_2_1": 0,
+    "decay_2_1": 42, "sustain_2_1": 30, "release_2_1": 12, "cutoff_1": 36, "emphasis_1": 22, "env1_vcf_1": 30, "waves_osc_1": 4,
+    "env1_waves_1": 50, "sw_1": 0, "waves_sub_1": 0, "detu_1": 2, "kf_1": 2, "vf_1": 1, "attack_1_2": 0, "decay_1_2": 30,
+    "sustain_1_2": 0, "release_1_2": 22, "attack_2_2": 0, "decay_2_2": 42, "sustain_2_2": 30, "release_2_2": 12, "cutoff_2": 36,
+    "emphasis_2": 22, "env1_vcf_2": 30, "waves_osc_2": 4, "env1_waves_2": 50, "sw_2": 0, "waves_sub_2": 0, "detu_2": 2, "kf_2": 2,
+    "vf_2": 1, "semit2": 0, "semit4": 12, "volume": 1.0
+  }
+}

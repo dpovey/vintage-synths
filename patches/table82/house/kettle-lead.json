@@ -1,0 +1,13 @@
+{
+  "name": "Kettle Lead",
+  "notes": "Press harder and the sweep goes further.",
+  "demo": "67:.3:~ 70:.3:~ 72:.6:~ 75:.2:~ 72:.9",
+  "values": {
+    "wavetable": 5, "keyb": 2, "attack_1_1": 14, "decay_1_1": 42, "sustain_1_1": 36, "release_1_1": 26, "attack_2_1": 4,
+    "sustain_2_1": 63, "release_2_1": 22, "cutoff_1": 48, "emphasis_1": 12, "waves_osc_1": 12, "env1_waves_1": 40, "sw_1": 0,
+    "waves_sub_1": 2, "detu_1": 2, "kf_1": 3, "tw_1": 1, "lfo_delay_1": 34, "lfo_rate_1": 48, "attack_1_2": 14, "decay_1_2": 42,
+    "sustain_1_2": 36, "release_1_2": 26, "attack_2_2": 4, "sustain_2_2": 63, "release_2_2": 22, "cutoff_2": 48, "emphasis_2": 12,
+    "waves_osc_2": 12, "env1_waves_2": 40, "sw_2": 0, "waves_sub_2": 2, "detu_2": 2, "kf_2": 3, "tw_2": 1, "lfo_delay_2": 34,
+    "lfo_rate_2": 48, "mod_depth": 8, "fx_echo": 1, "fx_echo_mix": 0.22, "volume": 0.66
+  }
+}

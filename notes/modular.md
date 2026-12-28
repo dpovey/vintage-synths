@@ -18,7 +18,7 @@ the slots don't have.
 
 | Slot | Parts, in the order of their numbers |
 |---|---|
-| Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78, Digi-83 (two operators, one modulating the other), String-74 (a key's gate on a divided clock) |
+| Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78, Digi-83 (two operators, one modulating the other), String-74 (a key's gate on a divided clock), Table-82 (six of its wavetables) |
 | High-pass | off, Poly-82 (four positions), Duo-78, both after the filter; Quad-78, before it; Mono-78 and Mono-78 Late, before it, with a resonance |
 | Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable), Bass-81 (diode ladder, with little resonance below about 500 Hz), Mono-78 (two-pole Sallen-Key, diodes in the signal), Mono-78 Late (the same with buffers, diodes in the feedback), Twin-77 (a resonant high-pass, then a resonant low-pass, both state-variable) |
 | Envelope 1, envelope 2 | Mono-82 (also Poly-78's and Duo-78's), Mono-70, Poly-82, Duo-78's attack-release |
@@ -51,6 +51,11 @@ the slots don't have.
 A pair fits where six operators would need too many controls. It has the chip's envelope steps and range of index, but clean
 sines instead of its rounded tables, because other oscillators don't have that grain either. Its phase and its index's envelope restart
 when a silent voice starts; a voice that still sounds keeps its phase, which avoids a click.
+
+## Table-82's wavetables as an oscillator
+
+The tables are waves of the part, and the pulse's width is the place in the table, so the width's LFO and the matrix move it without a new parameter. It
+always sounds as Table-82's ORIGINAL, at the hardware's own clock. A table outside these six needs a new wave at the end of the list.
 
 ## Twin-77's filter as one part
 

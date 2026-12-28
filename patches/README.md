@@ -129,6 +129,18 @@ The stored patterns are ours, not the songs': hold a key to hear one.
 The original's factory voices are not included, and none of ours was converted from one. If you have them as a file, Digi-83 loads it.
 The numbers at the front of these files give each voice its button.
 
+### Table-82
+
+The synth is documented for each song, by a player or the producer. No source gives its settings, so all of them are ours, and so are the wavetables.
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| See You, Depeche Mode: choir | See Again Choir | the player's description; the settings are ours |
+| The same: bell | See Again Bells | the player's description; the settings are ours |
+| Windpower, Thomas Dolby: bass line | Turbine Bass | the player's description of a table with a rhythm in it; the settings are ours |
+| Red Lenses, Rush | Rouge Lenses | our guess |
+| Take On Me, a-ha: a layer of the lead | Taken On Trust | our guess |
+
 ### String-74
 
 The instrument is documented for each song, but no source gives its settings, so all of them are ours.
@@ -184,6 +196,24 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 | Glass Stairs | Hard notes bring out the tines |
 | Grey Gulls | Pressure opens the filters that give noise its pitch |
 
+### Table-82
+
+[demo/table82-presets.wav](../demo/table82-presets.wav) plays the house patches in alphabetical order, from Bowed Wire to Upper Storeys, then Rouge Lenses, See Again Bells, See Again Choir, Taken On Trust and Turbine Bass.
+These show what a wavetable can do:
+
+| Patch | What moves |
+|---|---|
+| Long Dawn | Envelope 1 walks through a saw that opens, and opens the filter with it |
+| Talking Shop | Each note says its way through the vowels |
+| Clockwork Mice | The table gets louder and softer along its length, so a held chord has a rhythm |
+| Turbine Bass | The same table, slower and lower |
+| Upper Storeys | The sweep runs off the end of the table into the upper waves |
+| Rusty Gate | The third envelope moves the sub oscillator by itself |
+| Kettle Lead | Pressure sweeps the table |
+| Night Bus | Group B is a bass below the split, group A chords above it |
+| Marble Run | The arpeggio, in the order the keys were pressed |
+| Glass Ladder, Loft Insulation, Paper Organ | CLEAN; the others are ORIGINAL |
+
 ### Graft-26
 
 | Patch | What it combines |
@@ -191,6 +221,7 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 | Bent Pipe | Poly-82's saw and sub between Mono-78's high-pass and low-pass, both close to whistling, with String-74's ensemble |
 | Blotting Paper | Poly-82's saw and sub, wrung through Bass-81's diodes until they squeak |
 | Cold Chapel | String-74's divided tones, every octave in step, through Twin-77's filter pair under Poly-82's slow envelope, then String-74's own ensemble |
+| Cold Harbour | Two of Table-82's oscillators, a choir and its opening saw, moved through their tables by Quad-78's LFO, in Duo-78's filter with Poly-82's chorus |
 | Copper Wire | Both of Duo-78's pulses ring in Mono-82's filter, plucked, eight at a time |
 | Eight Ladders | Sixteen of Mono-70's oscillators through eight of its ladders, on one key |
 | Fifth Column | Quad-78's oscillator and Poly-82's a fifth above, into Duo-78's filter and Quad-78's overload |
@@ -200,6 +231,7 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 | Ladder Pad | Poly-82's steady oscillators and chorus around Mono-70's ladder, eight voices of it |
 | Loose Bearing | Mono-70's wide pulse in Mono-78's later filter; Twin-77's ring modulator starts as a slow throb and winds up to a growl |
 | Night Bus Keys | Mono-70's wide pulse and Poly-82's sub in Poly-78's filter, with Quad-78's vibrato that comes in late |
+| Number Station | Table-82's vowels, swept by the first envelope, over Mono-82's sub, through Mono-70's ladder |
 | Open Window | Poly-82's steady saws and sub through Octa-80's two-pole, so that the top stays airy, with String-74's ensemble |
 | Paper Lantern | Digi-83's operators twice, a soft body and a tine on top, in Poly-78's filter with Twin-77's tremolo; play harder for more tine |
 | Pier Organ | String-74's divider for the pipes and Digi-83's operators for the click, into Quad-78's overload and Twin-77's tremolo |

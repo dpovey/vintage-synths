@@ -1,11 +1,13 @@
 //! What a synth draws itself: graphs of its own parameters, which this crate knows nothing about.
 use super::*;
+use synth_surface::READINGS;
 
 /// A rectangle to draw in. Places are in design points from its top left.
 pub struct Sketch<'a> {
     pub(super) pen: &'a Pen,
     pub(super) ps: &'a [P1],
     pub(super) rect: Rect,
+    pub(super) readings: [f32; READINGS],
 }
 
 impl Sketch<'_> {
@@ -15,6 +17,10 @@ impl Sketch<'_> {
     /// A parameter's plain value.
     pub fn value(&self, index: usize) -> f32 {
         self.ps[index].plain()
+    }
+    /// One of `Engine::readings`.
+    pub fn reading(&self, n: usize) -> f32 {
+        self.readings[n]
     }
     fn at(&self, (x, y): (f32, f32)) -> Pos2 {
         self.rect.min + vec2(x, y)

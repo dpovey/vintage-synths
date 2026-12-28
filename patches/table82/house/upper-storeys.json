@@ -1,0 +1,12 @@
+{
+  "name": "Upper Storeys",
+  "notes": "The envelope runs off the end of the wavetable into the upper waves.",
+  "demo": "48+60+67:2.4:.2 46+58+65:2.4",
+  "values": {
+    "wavetable": 19, "keyb": 1, "attack_1_1": 48, "decay_1_1": 48, "sustain_1_1": 40, "release_1_1": 46, "attack_2_1": 38,
+    "sustain_2_1": 63, "release_2_1": 46, "cutoff_1": 44, "emphasis_1": 10, "waves_osc_1": 40, "env1_waves_1": 63, "sw_1": 0,
+    "waves_sub_1": 5, "detu_1": 3, "kf_1": 2, "attack_1_2": 48, "decay_1_2": 48, "sustain_1_2": 40, "release_1_2": 46,
+    "attack_2_2": 38, "sustain_2_2": 63, "release_2_2": 46, "cutoff_2": 44, "emphasis_2": 10, "waves_osc_2": 40,
+    "env1_waves_2": 63, "sw_2": 0, "waves_sub_2": 5, "detu_2": 3, "kf_2": 2, "fx_reverb": 1, "fx_reverb_mix": 0.35, "volume": 0.63
+  }
+}

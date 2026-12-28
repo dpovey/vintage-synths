@@ -1,0 +1,12 @@
+{
+  "name": "Paper Organ",
+  "demo": "60+64+67:.35:.1 62+65+69:.35:.1 64+67+71:.8",
+  "values": {
+    "wavetable": 11, "attack_1_1": 0, "decay_1_1": 26, "sustain_1_1": 0, "release_1_1": 10, "attack_2_1": 2, "sustain_2_1": 63,
+    "release_2_1": 10, "cutoff_1": 60, "waves_osc_1": 26, "env1_waves_1": 16, "sw_1": 1, "waves_sub_1": 10, "detu_1": 6,
+    "kf_1": 3, "lfo_delay_1": 0, "lfo_rate_1": 44, "attack_1_2": 0, "decay_1_2": 26, "sustain_1_2": 0, "release_1_2": 10,
+    "attack_2_2": 2, "sustain_2_2": 63, "release_2_2": 10, "cutoff_2": 60, "waves_osc_2": 26, "env1_waves_2": 16, "sw_2": 1,
+    "waves_sub_2": 10, "detu_2": 6, "kf_2": 3, "lfo_delay_2": 0, "lfo_rate_2": 44, "mod_depth": 5, "sound": 1, "fx_chorus": 1,
+    "fx_chorus_mix": 0.4, "volume": 0.63
+  }
+}

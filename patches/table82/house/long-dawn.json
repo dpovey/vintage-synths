@@ -1,0 +1,13 @@
+{
+  "name": "Long Dawn",
+  "notes": "The first envelope walks through the wavetable and opens the filter at once.",
+  "demo": "48+55+60+64:3:.2 45+52+57+60:3",
+  "values": {
+    "wavetable": 0, "keyb": 1, "attack_1_1": 46, "decay_1_1": 50, "sustain_1_1": 30, "release_1_1": 46, "attack_2_1": 40,
+    "sustain_2_1": 63, "release_2_1": 46, "cutoff_1": 34, "emphasis_1": 14, "env1_vcf_1": 22, "waves_osc_1": 6,
+    "env1_waves_1": 44, "sw_1": 0, "waves_sub_1": 2, "detu_1": 3, "kf_1": 2, "vl_1": 0, "attack_1_2": 46, "decay_1_2": 50,
+    "sustain_1_2": 30, "release_1_2": 46, "attack_2_2": 40, "sustain_2_2": 63, "release_2_2": 46, "cutoff_2": 34,
+    "emphasis_2": 14, "env1_vcf_2": 22, "waves_osc_2": 6, "env1_waves_2": 44, "sw_2": 0, "waves_sub_2": 2, "detu_2": 3, "kf_2": 2,
+    "vl_2": 0, "fx_chorus": 1, "fx_chorus_mix": 0.35, "fx_reverb": 1, "fx_reverb_mix": 0.3, "volume": 0.7
+  }
+}

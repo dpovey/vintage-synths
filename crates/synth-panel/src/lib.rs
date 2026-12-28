@@ -10,6 +10,7 @@
 mod cables;
 mod deck;
 mod draw;
+mod keypad;
 mod library;
 mod writer;
 
@@ -21,6 +22,7 @@ use std::time::Instant;
 use synth_surface::{Shared, cables::Board};
 
 pub use deck::Membrane;
+pub use keypad::{Field, Keypad, Legend, Page, Shows};
 pub use writer::Writer;
 pub use draw::figure::Sketch;
 pub use library::{CARTRIDGE, Files, LONGEST, Library, Loaded, Preset, Sound, Values, unhex};
@@ -66,7 +68,7 @@ pub enum Kind {
     Set(&'static [&'static str]),
     /// A slider whose cap has a tip of this colour, with its own printed scale at the right. For `DIAGRAM` and `CONSOLE`.
     Slider(Color32, &'static [(f32, &'static str)]),
-    /// A box with the value in it: drag it, or click it if it has only a few. `digital` only.
+    /// A box with the value in it: drag it, or click it if it has only a few. For the drawers of `digital`, `plated` and `keyed`.
     Value,
     /// A slider lying on its side, up to the right. `CABINET` only.
     Across,
@@ -168,6 +170,9 @@ enum Look {
     /// A black panel leaning back behind three octaves of keys, black knobs with white pointers at the left, and jacks joined by the
     /// printed signal paths at the right.
     Patchbay,
+    /// Saturated blue under a dark lid, with heavy white frames, small black knobs, a long green display and a keypad. A drawer below the keys
+    /// has the waves and every number.
+    Keyed(&'static Keypad),
 }
 /// The face of a section in `RACK`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -188,6 +193,7 @@ pub enum Skin {
     Digi83,
     String74,
     Mono78,
+    Table82,
 }
 impl Skin {
     /// By the name of a synth, or the rack's own if there is none for it yet.
@@ -206,6 +212,7 @@ impl Skin {
             "Digi-83" => Self::Digi83,
             "String-74" => Self::String74,
             "Mono-78" | "Mono-78 Late" => Self::Mono78,
+            "Table-82" => Self::Table82,
             _ => Self::Plain,
         }
     }
@@ -350,6 +357,13 @@ pub struct Socket {
     pub below: &'static str,
 }
 
+/// Blue with heavy white print, for a panel of 1440 by 520 without its drawer. Every control has a place of its own: `Knob`s and `Rotary`s in
+/// sections whose frames have their title at the top or, if they start below 150, at the foot. What the display and the keys show and set is
+/// in the `Keypad`. Those below the panel's own height go in the drawer, as `Value`s and figures.
+pub const fn keyed(k: &'static Keypad) -> Style {
+    Style { top: draw::keyed::BLUE.0, bottom: draw::keyed::BLUE.1, ink: Color32::from_rgb(0xf2, 0xf4, 0xf6), look: Look::Keyed(k) }
+}
+
 pub struct Control {
     /// The parameter's number in the plug-in's `Params` order, as `synth_surface` counts them.
     pub index: usize,
@@ -439,7 +453,7 @@ impl Section {
         self.blocks.push((Rect::from_min_size(pos2(x, y), vec2(w, h)), name));
         self
     }
-    /// Leaves a rectangle of the design to a function that draws there. `digital` only.
+    /// Leaves a rectangle of the design to a function that draws there. `digital` and `keyed` only.
     pub fn figure(mut self, x: f32, y: f32, w: f32, h: f32, draw: fn(&Sketch)) -> Self {
         self.figures.push((Rect::from_min_size(pos2(x, y), vec2(w, h)), draw));
         self
@@ -590,6 +604,7 @@ impl Look {
             Look::Touring => draw::touring::frame(w, h),
             Look::Plated(_) => draw::plated::frame(w),
             Look::Patchbay => draw::patchbay::frame(w, h),
+            Look::Keyed(_) => draw::keyed::frame(w),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -638,6 +653,8 @@ enum Hit {
     Deck(deck::Part),
     /// A button of the `plated` look.
     Write(writer::Part),
+    /// A key beside the display of the `keyed` look.
+    Keypad(keypad::Part),
     /// The button for the effects' board, and the board itself beside its controls.
     Effects,
     Board,
@@ -691,7 +708,7 @@ struct Layout {
 impl Panel {
     /// Its shapes: the design size, and the one with its drawer open if it has one.
     pub fn shapes(&self) -> Vec<(u32, u32)> {
-        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), Look::Plated(w) => Some((self.size.0, w.open)), _ => None };
+        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), Look::Plated(w) => Some((self.size.0, w.open)), Look::Keyed(k) => Some((self.size.0, k.open)), _ => None };
         std::iter::once(self.size).chain(open).collect()
     }
 }
@@ -808,6 +825,7 @@ impl Layout {
         }
         if look == Look::Touring && let Some(h) = draw::touring::hit(p) { return Some(h) }
         if let Look::Plated(w) = look && let Some(part) = writer::at(p, self.size.y >= w.open as f32) { return Some(Hit::Write(part)) }
+        if let Look::Keyed(_) = look && let Some(part) = keypad::at(p) { return Some(Hit::Keypad(part)) }
         let d = self.display;
         if !matches!(look, Look::Digital(_)) && p.y > d.min.y && p.y < d.max.y {
             if (d.min.x - 28.0..d.min.x).contains(&p.x) { return Some(Hit::Preset(-1)); }
@@ -854,6 +872,7 @@ struct View {
     jack: Option<String>,
     deck: deck::Deck,
     desk: writer::Desk,
+    pad: keypad::Desk,
 }
 
 impl View {
@@ -972,12 +991,13 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             input(ctx, setter, &ed, &ps, &layout, view, scale);
             // a click may have changed what is there
             let layout = view.place(&ed.panel, &ed.pedals, size, &deciders, &ps);
+            if let Look::Keyed(k) = ed.panel.style.look { k.refresh(&mut view.pad, &ps) }
 
             // Draw only when what is shown changed: an idle window then costs nothing.
             let sh = &ed.surface;
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, _ => 999 };
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), _ => 999 };
             let keys = sh.sounding();
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
@@ -989,6 +1009,8 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
                 sh.wheel(0).to_bits(),
                 sh.wheel(1).to_bits(),
                 hover,
+                view.pad.digest(),
+                match view.drag.as_ref().map(|d| d.hit) { Some(Hit::Keypad(p)) => p.number(), _ => 999 },
                 view.effects as u32 + 2 * view.lid as u32,
                 sh.ribbon().map_or(9, f32::to_bits),
                 view.list as u32 + view.over_item.map_or(0, |i| 2 + 2 * i as u32),
@@ -1096,7 +1118,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         // the list covers the controls; a click anywhere closes it
         let presets = ed.library.all();
         v.over_item = list_items(l.list, &presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
-        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::Write(_) | Hit::Jack(_))) && l.list.contains(at) { hit = None }
+        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::Write(_) | Hit::Jack(_) | Hit::Keypad(_))) && l.list.contains(at) { hit = None }
         if pressed && hit != Some(Hit::List) {
             v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_) | Hit::Bender | Hit::Pad(_) | Hit::Ribbon));
             if let Some(i) = v.over_item { choose(s, ed, ps, &presets[i], v.deck.edited.take()) }
@@ -1206,6 +1228,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Deck(part) => value = deck::press(s, ed, ps, l, v, part),
             Hit::Write(part) => if let Look::Plated(w) = ed.panel.style.look { writer::press(s, ed, w, ps, l, &mut v.desk, part) }
             Hit::Jack(i) => v.loose = Some(cables::Loose::pick(&ed.cables, i, at)),
+            Hit::Keypad(part) => if let Look::Keyed(k) = ed.panel.style.look { keypad::press(s, ed, k, ps, l, &mut v.pad, part) }
             Hit::Corner | Hit::Board => {}
         }
         v.drag = Some(Drag { hit: h, from: at, value, bend: value, moved: false, fine });
@@ -1278,7 +1301,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 v.resize_to = Some((want.x / l.size.x).clamp(MIN_SCALE, MAX_SCALE));
             }
             Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
-            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid | Hit::Write(_) => {}
+            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) => {}
         }
         return;
     }
@@ -1301,7 +1324,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         },
         Hit::Deck(part) => deck::release(s, ed, ps, &v.deck, part),
         Hit::Ribbon => sh.touch_ribbon(None),
-        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid | Hit::Write(_) => {}
+        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) => {}
         Hit::Jack(_) => if let Some(c) = v.loose.take() && c.drop(&ed.cables, l.jack_at(at)) { cables::changed(s, ps) },
     }
     v.drag = None;

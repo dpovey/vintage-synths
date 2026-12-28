@@ -500,6 +500,41 @@ Tests named are in `plugins/mono78/src/voice/tests.rs`, or in the file of the bl
   come from recipes for a software synth and three are guesses. None was compared with its record. Evidence: `patches/mono78/songs`.
 - **F-198** (2026-12-29, measured) Mono-78 passes Apple's validator. Evidence: `auval -v aumu Mo78 Dpvy`.
 
+### Table-82 (based on the PPG Wave 2.2)
+
+Sources:
+
+- *German manual*: the Wave 2.2's, version 3 with the software V6 appendix ([hermannseib.com](http://www.hermannseib.com/documents/wave22getxt.pdf)).
+- *English manual*: the Wave 2.2's of 1982 ([hermannseib.com](http://www.hermannseib.com/documents/w22omeng.pdf)).
+- *Service manual*: of the 2.3 and 2.2 ([hermannseib.com](http://www.hermannseib.com/documents/w23_serv.pdf)).
+- *Wave 2 manual*: of the model before ([knetonator.de](http://www.knetonator.de/dashboard/PPG/Manuals/Wave%202%20User%20Manual_EN.pdf)).
+- *Kopper*: Till Kopper's "PPG Wave demystified" ([till-kopper.de](https://www.till-kopper.de/ppg-wave_demystfied.html)).
+- *Format*: studies of the wave memory by [jacajack](https://jacajack.github.io/music/2019/12/10/PPG-EPROM.html) and [xbraindance](https://github.com/xbraindance/wave), read for the format only.
+
+The tests named are in `plugins/table82/src/voice/tests.rs` unless a path is given.
+
+- **F-206** (2026-12-29, unverified, sourced) Table-82 follows the 2.2: eight voices, each with a main and a sub oscillator, a 24 dB low-pass (an SSM2044) and a CEM3360 amplifier, two groups of settings, and an 8-bit converter for each
+  voice. The 2 has one oscillator for each voice. The 2.3 has 12-bit converters, MIDI and eight outputs, but its factory waves are still 8-bit. Sources: German manual; Kopper.
+- **F-207** (2026-12-29, unverified, sourced) A wave has 128 samples of 8 bits, of which 64 are stored; the second half is the first one backwards and upside down. A table has 64 positions, few of them stored: the software fills the gaps with blends. Positions 60 to 63
+  are a triangle, a pulse, a square and a saw in every table, and 64 upper waves follow. The studies disagree on how the blend is rounded, and whether the mirrored half is off by one wasn't settled. Sources: Format; German manual.
+- **F-208** (2026-12-29, measured) No wave of the original is in this repository, and none was used to make ours. All 30 tables and the upper waves are formulas, in the same format: 128 samples, 8 bits, every n-th position computed and the rest blended. So the factory sounds
+  can't match exactly. Evidence: `crates/synth-dsp/src/wavetable/tables.rs`; `every_table_is_whole_and_ends_on_the_plain_waves` in `crates/synth-dsp/src/wavetable/tests.rs`.
+- **F-209** (2026-12-29, unverified, sourced) An oscillator puts out 183,824 samples a second (25 MHz divided by 8 and by 17) and reads the stored samples without interpolating. That its pitch counts in 20 bits, so in steps of 0.18 Hz up to 11.5 kHz, is our reading of the
+  service manual's schematic. Sources: Kopper; service manual, page 29.
+- **F-210** (2026-12-29, measured) ORIGINAL rings on high notes and CLEAN hardly does. On a 1.5 kHz saw the strongest tone between the harmonics below 20 kHz is under -75 dB in CLEAN, and at least 15 dB higher in ORIGINAL. Both play the same level and pitch. Evidence:
+  `a_high_note_rings_where_it_should_not_only_when_stepped` in `crates/synth-dsp/src/wavetable/tests.rs`; `both_ways_are_equally_loud`.
+- **F-211** (2026-12-29, unverified) How often the original's software moves a wave, a pitch or an envelope wasn't found. Kopper gives 38.4 ms for the control voltages, which seems too slow for the attacks it can play. Table-82 uses 5 ms in ORIGINAL. This sets how coarse a sweep sounds. Affects:
+  any claim that it sounds like a Wave.
+- **F-212** (2026-12-29, unverified, sourced) The controls: SW, how the sub's wave follows; KW, KF and KL, how the keys move waves, filter and loudness; nine keyboard modes; attacks of 52 and more, which run by themselves; the arpeggio in the order of the keys; SEMIT for each voice.
+  The two manuals disagree on two: the English one has automatic attacks from 31, and says that KW 4 runs backwards. We follow the German one, which describes later software. Sources: both manuals.
+- **F-213** (2026-12-29, estimate) Set by us because no source gives them: the curves between the shortest and longest envelope times (the longest, 15 s for attack and 30 s for decay, are the Wave 2 manual's), LFO rates of 0.05 to 25 Hz, the delay, DETU 1 to 4 in cents, the filter's range in Hz,
+  and how far the wheel, pressure and envelope 3 reach. The filter is our OTA ladder, not a model of the SSM2044, and stops short of oscillating by itself because the service manual trims it so. Affects: as F-211.
+- **F-214** (2026-12-29, measured) Eight voices with both oscillators take 3.4 to 3.5 % of one core of an M5 Pro at 48 kHz, in either sound. Evidence: `scripts/check.sh` (`table82`).
+- **F-215** (2026-12-29, unverified) Song patches: a player's or producer's word places a PPG on See You (Alan Wilder names the choir and the bell), Windpower (Thomas Dolby, model not named), Red Lenses (Geddy Lee) and Take On Me (Alan Tarney). No source found gives a setting, so all are ours.
+  None was compared with its record. Evidence: `patches/table82/songs`.
+- **F-216** (2026-12-29, measured) The other synths are unchanged by Table-82's shared parts: all 276 patches and starting sounds from before render the same samples with this build as with one of a4e553b. Evidence: `scripts/same_sound.py`.
+- **F-217** (2026-12-29, measured) Table-82 passes `auval`, Apple's validator, as installed. Evidence: `auval -v aumu Ta82 Dpvy`.
+
 ### Graft-26
 
 - **F-112** (2026-12-29, measured) Moving five formulas from Mono-70, Duo-78, Poly-82 and Quad-78 into `synth-dsp` didn't change how those synths
@@ -644,6 +679,10 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
 - **F-131** (2026-12-29, measured) Phase-74's panel has the Countryman 968's plate, block diagram, two knobs and output switch in the original's
   places, checked against the data sheet's drawing and [a photo](https://www.nicolascollins.com/countryman.htm). The sockets are printed
   terminals, the control input is a printed level follower, and FAULT replaces the battery switch. Values are printed by the knobs. Evidence: `demo/phase74.png`.
+
+- **F-218** (2026-12-29, measured) Table-82's panel has the Wave 2.2's blue plate, two rows of knobs in white frames, display, keypad, page keys and printed lists in the original's order, checked against a
+  [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:PPG_Wave_2.2_front_panel.jpg) and the manuals. SEQU. CLOCK, a note value, replaces the display's brightness knob; the PANEL key opens our drawer, where the original turns the knobs to a second
+  set of functions; the sequencer's modes and LOOPS aren't in the printed lists. Evidence: `demo/table82.png`.
 
 - **F-147** (2026-12-29, measured) Octa-80's panel has the OB-Xa's sections, knobs, buttons and lettering style in the original's order, with its blue lines, wooden ends and the levers left of the keys,
   checked against a [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Oberheim_OBX-a_Front.jpg) and the owner's manual. It leaves out what belongs to split and double, the program

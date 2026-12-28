@@ -19,7 +19,7 @@ fn numbers_never_change() {
     fn ids<T: ?Sized, H>(l: &[Info<T, H>]) -> Vec<&'static str> {
         l.iter().map(|i| i.id).collect()
     }
-    assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78", "digi83", "string74"]);
+    assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78", "digi83", "string74", "table82"]);
     assert_eq!(ids(HIGH_PASSES), ["off", "poly82", "duo78", "quad78", "mono78", "mono78late"]);
     assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78", "octa80", "bass81", "mono78", "mono78late", "twin77"]);
     assert_eq!(ids(ENVELOPES), ["mono82", "mono70", "poly82", "duo78"]);
@@ -28,7 +28,7 @@ fn numbers_never_change() {
     assert_eq!(ids(AMPS), ["poly78", "quad78"]);
     assert_eq!(ids(CHORUSES), ["off", "poly82", "quad78", "string74", "twin77"]);
     assert_eq!(ids(RING_MODS), ["off", "twin77"]);
-    assert_eq!(Wave::ALL.map(Wave::name), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine", "8'", "4'", "8'+4'"]);
+    assert_eq!(Wave::ALL.map(Wave::name), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine", "8'", "4'", "8'+4'", "Opens", "Synced", "Folds", "Vowels", "Choir", "Bells"]);
     assert_eq!(LfoWave::ALL.map(LfoWave::name), ["Triangle", "Square", "Random", "Noise", "Sine", "Saw", "Fall"]);
 }
 
@@ -68,6 +68,19 @@ fn width_and_sync_are_where_the_list_says() {
         assert_eq!(changes(i, i.has.wave(Wave::Pulse), Note { width: 0.9, ..NOTE }), i.has.width, "{}", i.id);
         assert_eq!(changes(i, i.has.wave(Wave::Saw), Note { sync: Some(0.5), ..NOTE }), i.has.syncs, "{}", i.id);
     }
+}
+
+/// Its waves are sampled and its places jump, so it names the tables it takes by number.
+#[test]
+fn the_wavetables_are_the_ones_they_are_called() {
+    use synth_dsp::wavetable::NAMES;
+    assert_eq!([0, 4, 7, 16, 17, 23].map(|t| NAMES[t]), ["Saw Opens", "Sync Saw", "Folding", "Vowels", "Choir", "Bells"]);
+    let i = OSCILLATORS.iter().find(|i| i.id == "table82").unwrap();
+    let bright = |width| {
+        let s = play(&mut *(i.make)(&MAKE), Note { wave: Wave::Opens, width, ..NOTE });
+        rms(&s[200..].windows(2).map(|w| w[1].wave - w[0].wave).collect::<Vec<_>>())
+    };
+    assert!(bright(0.9) > 3.0 * bright(0.0), "it opens");
 }
 
 #[test]

@@ -1,0 +1,12 @@
+{
+  "name": "Hammered Pipe",
+  "demo": "57:.3:.05 60:.3:.05 64:.3:.05 69:.8",
+  "values": {
+    "wavetable": 22, "attack_1_1": 0, "decay_1_1": 32, "sustain_1_1": 0, "release_1_1": 30, "attack_2_1": 0, "decay_2_1": 44,
+    "sustain_2_1": 0, "release_2_1": 38, "cutoff_1": 57, "emphasis_1": 2, "env1_vcf_1": 12, "waves_osc_1": 3, "env1_waves_1": 44,
+    "sw_1": 1, "waves_sub_1": 2, "detu_1": 2, "kf_1": 3, "vf_1": 1, "vl_1": 1, "attack_1_2": 0, "decay_1_2": 32, "sustain_1_2": 0,
+    "release_1_2": 30, "attack_2_2": 0, "decay_2_2": 44, "sustain_2_2": 0, "release_2_2": 38, "cutoff_2": 57, "emphasis_2": 2,
+    "env1_vcf_2": 12, "waves_osc_2": 3, "env1_waves_2": 44, "sw_2": 1, "waves_sub_2": 2, "detu_2": 2, "kf_2": 3, "vf_2": 1,
+    "vl_2": 1, "fx_reverb": 1, "fx_reverb_mix": 0.2, "volume": 1.0
+  }
+}

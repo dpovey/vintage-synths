@@ -85,6 +85,7 @@ fn enamel(k: Skin) -> (Color32, Color32, Color32) {
         Skin::Digi83 => (Color32::from_rgb(0x2f, 0x29, 0x26), Color32::from_rgb(0x23, 0x1f, 0x1d), Color32::from_rgb(0xe0, 0xda, 0xcf)),
         Skin::String74 => (Color32::from_rgb(0x20, 0x20, 0x22), Color32::from_rgb(0x15, 0x15, 0x17), CABINET.ink),
         Skin::Mono78 => of(PATCHBAY),
+        Skin::Table82 => (keyed::BLUE.0, keyed::BLUE.1, keyed::PALE),
     }
 }
 
@@ -162,6 +163,13 @@ fn module(rack: &Pen, r: Rect, title: &str, skin: Skin, accent: Color32) {
             patchbay::fine(p, r.min + vec2(14.0, 13.0), Align2::LEFT_CENTER, title, 9.0);
             // the thick lines between its sections
             for x in [r.min.x + 5.0, r.max.x - 5.0] { p.line(pos2(x, r.min.y + 16.0), pos2(x, r.max.y - 8.0), 1.7, ink) }
+        }
+        // a thick frame, broken by its title
+        Skin::Table82 => {
+            p.edge(Rect::from_min_max(pos2(r.min.x + 5.0, at.y), r.max - vec2(5.0, 5.0)), 6.0, 2.2, ink);
+            let wide = p.p.layout_no_wrap(title.into(), FontId::new(9.5 * p.s, moulded::lettering()), ink).size().x / p.s + 12.0;
+            p.fill(Rect::from_center_size(at, vec2(wide, 6.0)), 0.0, mix(top, bottom, 0.08));
+            p.bold(at, Align2::CENTER_CENTER, title, 9.5, ink);
         }
         Skin::Octa80 => {
             // the lines stop at the title and leave the controls alone

@@ -17,7 +17,8 @@ licensed.
 | Twin-77 | Yamaha CS-80 | plays, with velocity and pressure on each key; ranges calculated from the service manual's circuits, tones from the owner's manual, sound not yet compared with a real one |
 | Bass-81 | Roland TB-303 | plays, with the sixteen-step sequencer; filter, envelopes, accent and slide calculated from the service notes' schematic and published analyses, sound not yet compared with a real one |
 | Digi-83 | Yamaha DX7 | plays, and loads the original's patch files; built from published studies of the sound chip and its firmware, and checked against another open-source engine; not yet compared with a real one |
-| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's divided tones and ensemble, Twin-77's filter pair, ring modulator, chorus and tremolo, Bass-81's filter, Mono-78's filters and a pair of Digi-83's operators | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
+| Table-82 | PPG Wave 2.2 | plays, with 31 wavetables of our own in the original's format, so the factory sounds won't match exactly; display, keypad and pages follow the manuals, envelope and LFO times and the steps of its software are partly ours; sound not yet compared with a real one; without the eight-track sequencer |
+| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's divided tones and ensemble, Twin-77's filter pair, ring modulator, chorus and tremolo, Bass-81's filter, Mono-78's filters, a pair of Digi-83's operators and six of Table-82's wavetables | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
 | String-74 | ARP Solina String Ensemble | plays; circuit taken from the service manual, tone and ensemble checked against recordings of real units; whole patches not yet compared with a real one |
 
 | Effect | Based on | State |
@@ -42,6 +43,7 @@ their owners and are used here only to say what each synth or effect is based on
 ![Twin-77](demo/twin77.png)
 ![Bass-81](demo/bass81.png)
 ![Digi-83](demo/digi83.png)
+![Table-82](demo/table82.png)
 ![Graft-26](demo/graft26.png)
 ![String-74](demo/string74.png)
 ![Chorus-82](demo/chorus82.png)
@@ -80,7 +82,7 @@ To add a synth to the app: a line in `app/src/synths.rs`, its crate in `app/Carg
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder, diode-ladder and integrator-cascade low-pass filters, a two-pole one, a two-pole low- and high-pass pair in the two builds of the MS-20, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, a sixteen-step pattern player, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, drive, phase, chorus, echo, reverb), a vocoder in parts, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), a wavetable oscillator with its tables (8 bits in steps, or clean), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder, diode-ladder and integrator-cascade low-pass filters, a two-pole one, a two-pole low- and high-pass pair in the two builds of the MS-20, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, a sixteen-step pattern player, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, drive, phase, chorus, echo, reverb), a vocoder in parts, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-parts` | the parts of the synths by kind (oscillators, filters, envelopes and so on), numbered for good, in slots that change part without a click | `synth-dsp` |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup; patch cables | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
@@ -108,7 +110,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 ```sh
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
-auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Octa-80: octa80, Oc80; Twin-77: twin77, Tw77; Bass-81: bass81, Ba81; Mono-78: mono78, Mo78; Digi-83: digi83, Dg83; Graft-26: graft26, Gr26; String-74: string74, St74)
+auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Octa-80: octa80, Oc80; Twin-77: twin77, Tw77; Bass-81: bass81, Ba81; Mono-78: mono78, Mo78; Digi-83: digi83, Dg83; Table-82: table82, Ta82; Graft-26: graft26, Gr26; String-74: string74, St74)
 auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74; Phase-74: phase74, Ph74; Tape-70: tape70, Ta70; Talk-77 Insert: talk77, Ti77)
 auval -v aumf Tk77 Dpvy               # and for Talk-77 itself
 scripts/bundle.sh mono82 --uninstall
@@ -146,6 +148,8 @@ Audio Units > Dpvy > Chorus-82. Talk-77 needs [a few steps more](#talk-77).
   and VCO 2's pitch.
   Digi-83: faders to the six operators' output levels, feedback, LFO speed and volume; knobs to the
   algorithm, the LFO's two depths and delay, operator 1's decay and release, transpose, and portamento time.
+  Table-82: faders to group A's envelopes 1 and 2 and volume; knobs to group A's cutoff, emphasis, both WAVES knobs, envelope 1's amounts on filter and waves and LFO rate, and to the
+  wavetable.
   Graft-26: faders to both envelopes and volume; knobs to the filter's cutoff, resonance and envelope amount, drive, both
   oscillators' levels, ring modulator and LFO rate.
   String-74: faders to the bass volume, crescendo, sustain, all the registers but the horn, and volume; knobs to the horn,
@@ -182,6 +186,8 @@ Audio Units > Dpvy > Chorus-82. Talk-77 needs [a few steps more](#talk-77).
 - **Digi-83's controllers:** how hard you play matters most, by an amount set for each operator. The mod wheel, foot control (CC 4), breath
   control (CC 2) and the keys' pressure (channel aftertouch) each have a range and three switches: pitch, amplitude and EG bias, which
   opens the operators that have amplitude sensitivity. The wheel and the pressure start out as vibrato.
+- **Table-82's touch:** nothing answers to velocity or pressure until a patch or the DIGITAL page sends it somewhere. The original's keys measure one pressure for the whole keyboard, so here the hardest
+  one counts. The mod wheel brings in the LFO, where the DIGITAL and TUNING pages send it.
 - **String-74's keys:** all of them can sound at once, and how hard you play makes no difference. CONTRABASS and CELLO play only the
   lowest key held, on the lowest 20 keys. HORN takes over from TRUMPET when both are on. CRESCENDO sets how quietly the strings and bass
   start before they fade in, from the first key only; the brass comes in at once. SUSTAIN LENGTH is how long notes last after you let go.
@@ -295,6 +301,28 @@ Six sine-wave operators, joined by one of 32 algorithms: the lower ones are hear
 - **ORIGINAL or CLEAN** (function button 8): ORIGINAL computes with the chip's tables, at its sample rate, and rounds as its converter did, which
   leaves a fine grain in loud and fading notes. CLEAN is the same synth without the rounding.
 
+## Table-82
+
+Eight voices, each with a main and a sub oscillator that read one wavetable, an analogue-style four-pole filter and three envelopes. A table has 64 waves; moving
+through them is the sound. [demo/table82-presets.wav](demo/table82-presets.wav) has every patch, [in this order](patches/README.md#table-82).
+
+**The wavetables are ours,** calculated by `crates/synth-dsp/src/wavetable/tables.rs`. None of the original's wave data is here, and Table-82 doesn't load it.
+
+- **Moving through a table:** WAVES-OSC. sets where the main oscillator starts, and ENV. 1 > WAVES how far envelope 1 pushes it. WAVES-SUB. is the sub's distance from it. Positions 60 to 63 are
+  a triangle, a pulse, a square and a saw in every table. Past 63 a sweep runs on into the upper waves.
+- **Groups A and B** are two sets of settings. GROUP switches the knobs between them, and in KEYB. mode 0 also chooses the one you hear. Modes 1 to 3 stack two, four or eight voices on a key,
+  modes 4 to 8 split the keyboard at KEYB-SPLIT, A above and B below. Odd voices play A and even ones B in modes 1 to 3.
+- **Display and keypad:** a DISPLAY-SELECT key opens a page, the arrows move the cursor and the digits set the number it is on. A program's number has two digits: 07.
+- **PANEL** opens the drawer: the wavetable with the places that are playing, both waves, the envelopes, and every number the display has. Drag a box up or down.
+- **An automatic envelope:** with ATTACK 1 or 2 at 52 or more it runs to its end by itself, whether you hold the key or not.
+- **Arpeggio:** set SEQM on the SEQUENCE page, press RUN/STOP and hold a chord. It plays the keys in the order you pressed them, in time with the host.
+- **ORIGINAL or CLEAN** (SOUND, on the SEQUENCE page): ORIGINAL reads 8-bit samples from a fixed clock and moves everything every 5 ms, so high notes ring with false tones and sweeps come in steps. CLEAN reads the
+  same waves without either.
+- **Left out** of the original: the eight-track sequencer and its LOOPS, two arpeggio modes, the table of sampled attacks (31), knobs that move both groups at once, and the brightness knob for the
+  display, whose place SEQU. CLOCK has. MIDI velocity (VF and VL) came to the original with its MIDI software. The drawer is ours.
+
+[The signal's path, box by box](notes/table82-flow.html): download it and open it in a browser. Where the numbers come from: [findings](notes/findings.md), under Table-82.
+
 ## Graft-26
 
 A synth made of the others' parts. Each voice has fixed slots; the plate in a module says which synth its part comes from. Click the
@@ -309,6 +337,7 @@ plate for the next part, and the module takes on that synth's face and the contr
 - **String-74 as an oscillator** takes all its notes from one clock, so octaves stay in step however many keys you hold, and DRIFT doesn't reach
   it. 8' is the note, 4' the octave above, and SUB the octave below. MELLOW keeps the gates partly closed, which dulls the sound. The registers'
   own filters aren't here: the filter slot takes their place.
+- **Table-82 as an oscillator** has six of its wavetables: Opens, Synced, Folds, Vowels, Choir and Bells. PLACE IN TABLE chooses the wave, and PLACE LFO or the matrix's Width moves it.
 - **Changing a part keeps the settings.** The cutoff stays at the same frequency, and a control the new part lacks comes back with
   the old one. Notes go on sounding.
 - **Twin-77's filter** is a high-pass and a low-pass, each with its own resonance. Bring them together for a narrow band. What moves the low-pass
@@ -483,7 +512,7 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 ## Roadmap
 
-Order open: parts from later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; PPG Wave, Roland D-50; the external signal processor for Mono-78. The
+Order open: parts from later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; Roland D-50; the external signal processor for Mono-78. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds the Synthi 100.
 
 ## Rules for a new synth

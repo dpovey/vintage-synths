@@ -1,0 +1,12 @@
+{
+  "name": "Talking Shop",
+  "notes": "Each note says its way through the vowels.",
+  "demo": "48:.35:.05 48:.2:.05 51:.35:.05 53:.35:.05 48+60:1.2",
+  "values": {
+    "wavetable": 16, "keyb": 2, "attack_1_1": 22, "decay_1_1": 34, "sustain_1_1": 20, "release_1_1": 24, "attack_2_1": 2,
+    "sustain_2_1": 63, "release_2_1": 16, "cutoff_1": 54, "emphasis_1": 6, "waves_osc_1": 2, "env1_waves_1": 58, "sw_1": 0,
+    "waves_sub_1": 0, "detu_1": 2, "kf_1": 2, "attack_1_2": 22, "decay_1_2": 34, "sustain_1_2": 20, "release_1_2": 24,
+    "attack_2_2": 2, "sustain_2_2": 63, "release_2_2": 16, "cutoff_2": 54, "emphasis_2": 6, "waves_osc_2": 2, "env1_waves_2": 58,
+    "sw_2": 0, "waves_sub_2": 0, "detu_2": 2, "kf_2": 2, "volume": 0.85
+  }
+}

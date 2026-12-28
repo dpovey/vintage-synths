@@ -1,0 +1,11 @@
+{
+  "name": "Number Station",
+  "after": "Table-82's vowels, swept by the first envelope, through Mono-70's ladder, with Mono-82's sub under them",
+  "demo": "45:.3:.05 45:.15:.05 48:.3:.05 52:.3:.05 50:.15:.05 45+52:1",
+  "values": {
+    "mode": 0, "osc1": 8, "osc1_wave": 15, "osc1_width": 0.05, "osc2": 0, "osc2_wave": 3, "osc2_width": 0, "osc2_sub": 0.7, "mix1": 0.9, "mix2": 0.25,
+    "filter": 0, "cutoff": 1400, "resonance": 0.2, "filter_env": 0.2, "env1": 0, "env1_a": 0.12, "env1_d": 0.5, "env1_s": 0.3,
+    "env1_r": 0.2, "env2": 0, "env2_a": 0.004, "env2_d": 0.6, "env2_s": 0.8, "env2_r": 0.15, "m1_from": 4, "m1_to": 4,
+    "m1_amount": 0.85, "volume": 0.8
+  }
+}

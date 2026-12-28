@@ -1,0 +1,12 @@
+{
+  "name": "Pocket Bass",
+  "demo": "33:.2:.05 33:.12:.13 45:.12:.05 40:.2:.05 33:.4",
+  "values": {
+    "wavetable": 8, "attack_1_1": 0, "decay_1_1": 30, "sustain_1_1": 0, "release_1_1": 18, "attack_2_1": 0, "decay_2_1": 44,
+    "sustain_2_1": 24, "release_2_1": 12, "cutoff_1": 36, "emphasis_1": 10, "env1_vcf_1": 28, "waves_osc_1": 10,
+    "env1_waves_1": 44, "sw_1": 0, "waves_sub_1": 0, "detu_1": 1, "kf_1": 1, "vf_1": 1, "attack_1_2": 0, "decay_1_2": 30,
+    "sustain_1_2": 0, "release_1_2": 18, "attack_2_2": 0, "decay_2_2": 44, "sustain_2_2": 24, "release_2_2": 12, "cutoff_2": 36,
+    "emphasis_2": 10, "env1_vcf_2": 28, "waves_osc_2": 10, "env1_waves_2": 44, "sw_2": 0, "waves_sub_2": 0, "detu_2": 1,
+    "kf_2": 1, "vf_2": 1, "volume": 1.0
+  }
+}

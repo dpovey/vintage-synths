@@ -4,23 +4,25 @@ use synth_dsp::{
     fm::pair::{IndexEnvelope, Pair, PairSet},
     note_hz,
     osc::{Osc, Sub, divided_hz},
+    resample::Resample,
     vco::{Shape, Vco},
+    wavetable::{CHIP, POSITIONS, Stepped, waves},
 };
 
 /// Numbered in this order in patches: only add at the end.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Wave { Saw, Triangle, Square, Pulse, Shark, Wide, Narrow, SawPulse, Sine, Eight, Four, EightFour }
+pub enum Wave { Saw, Triangle, Square, Pulse, Shark, Wide, Narrow, SawPulse, Sine, Eight, Four, EightFour, Opens, Synced, Folds, Vowels, Choir, Bells }
 impl Wave {
-    pub const ALL: [Self; 12] = [Self::Saw, Self::Triangle, Self::Square, Self::Pulse, Self::Shark, Self::Wide, Self::Narrow, Self::SawPulse, Self::Sine,
-        Self::Eight, Self::Four, Self::EightFour];
+    pub const ALL: [Self; 18] = [Self::Saw, Self::Triangle, Self::Square, Self::Pulse, Self::Shark, Self::Wide, Self::Narrow, Self::SawPulse, Self::Sine,
+        Self::Eight, Self::Four, Self::EightFour, Self::Opens, Self::Synced, Self::Folds, Self::Vowels, Self::Choir, Self::Bells];
     pub fn name(self) -> &'static str {
-        ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine", "8'", "4'", "8'+4'"][self as usize]
+        ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine", "8'", "4'", "8'+4'", "Opens", "Synced", "Folds", "Vowels", "Choir", "Bells"][self as usize]
     }
 }
 
 pub struct OscillatorHas {
     pub waves: &'static [Wave],
-    /// The pulse's width can be set and moved.
+    /// The pulse's width can be set and moved, or the place in a wavetable.
     pub width: bool,
     pub subs: &'static [Sub],
     /// Another oscillator can restart its cycle.
@@ -42,6 +44,7 @@ impl OscillatorHas {
             Narrow => &[Pulse, Square],
             Sine => &[Triangle, Shark, Saw],
             Eight | Four | EightFour => &[Saw],
+            Opens | Synced | Folds | Vowels | Choir | Bells => &[Saw],
         })
     }
     /// All its notes come from one clock, which whoever runs it keeps: `Note::clock`.
@@ -59,7 +62,7 @@ pub struct Note {
     /// Frequency over sample rate.
     pub dt: f32,
     pub wave: Wave,
-    /// The pulse: 0 square, 1 as narrow as the part can.
+    /// The pulse: 0 square, 1 as narrow as the part can. A wavetable: 0 its first wave, 1 its last.
     pub width: f32,
     pub sub: Sub,
     /// The other oscillator's `wrap`, to be synced to it.
@@ -326,4 +329,38 @@ impl Oscillator for Divided {
 pub fn string74(m: &Make) -> Box<dyn Oscillator> {
     let start = (phase(m) as f64 * 2f64.powi(32)) as u32;
     Box::new(Divided { spikes: Spikes::shared(), own: start, last: None, start, fresh: true, again: false, old: 0, t: 1.0, fade: 100.0 / (2.0 * m.sample_rate), rate: 0.0, bands: [None; 3] })
+}
+
+/// Some of the wavetables, read as in the original's sound.
+struct Table {
+    core: Stepped,
+    out: Resample,
+    rate: f32,
+}
+impl Part for Table {
+    fn clear(&mut self) {
+        self.out.reset();
+    }
+}
+impl Oscillator for Table {
+    #[inline]
+    fn next(&mut self, n: &Note) -> Sound {
+        let table = match n.wave { Wave::Synced => 4, Wave::Folds => 7, Wave::Vowels => 16, Wave::Choir => 17, Wave::Bells => 23, _ => 0 };
+        let wave = waves().stored(table, (n.width.clamp(0.0, 1.0) * (POSITIONS - 1) as f32 + 0.5) as usize);
+        let step = Stepped::step(n.dt * self.rate);
+        let wants = self.out.wants();
+        let mut wrap = None;
+        for i in 0..wants {
+            self.out.push(self.core.next(step, wave));
+            if let Some(ago) = self.core.wrapped(step) { wrap = Some(((wants - 1 - i) as f32 + ago) / wants as f32) }
+        }
+        // waves with a peak are quiet for their height, so a little more than their own level
+        let wave = 1.2 * self.out.read();
+        Sound { wave, sub: 0.0, pulse: wave, wrap }
+    }
+}
+pub fn table82(m: &Make) -> Box<dyn Oscillator> {
+    waves();
+    let rate = 2.0 * m.sample_rate;
+    Box::new(Table { core: Stepped::at_phase(phase(m)), out: Resample::new(CHIP, rate as f64), rate })
 }

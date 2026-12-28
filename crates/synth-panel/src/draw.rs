@@ -8,6 +8,7 @@ pub mod diagram;
 pub mod digital;
 pub mod fascia;
 pub mod figure;
+pub mod keyed;
 pub mod moulded;
 pub mod outboard;
 pub mod patchbay;
@@ -65,7 +66,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Touring => touring::travel(r),
         Look::Cabinet => cabinet::TRAVEL,
         // these have no faders
-        Look::Pinstripe | Look::Plated(_) | Look::Patchbay => 180.0,
+        Look::Pinstripe | Look::Plated(_) | Look::Patchbay | Look::Keyed(_) => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -84,6 +85,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Pinstripe => pinstripe::reach(k),
         Look::Plated(_) => plated::reach(k),
         Look::Patchbay => patchbay::reach(k),
+        Look::Keyed(_) => keyed::reach(k),
         _ => upright::reach(k),
     }
 }
@@ -115,6 +117,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Fascia, _) => fascia::pointed(c, now, at, dragging),
         (Look::Touring, _) => touring::pointed(c, at),
         (Look::Plated(_), _) => plated::pointed(c, now, q.steps(), at, dragging),
+        (Look::Keyed(_), _) => keyed::pointed(c, at, dragging),
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
     }
@@ -437,6 +440,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Fascia => fascia::panel(&p, def, l, ps, sh, v, preset),
         Look::Plated(w) => plated::panel(&p, w, def, l, ps, sh, v, preset),
         Look::Patchbay => patchbay::panel(&p, def, l, ps, sh, v, preset, cables),
+        Look::Keyed(k) => keyed::panel(&p, k, def, l, ps, sh, v, preset, library),
     }
     if !board.is_empty() {
         let any_on = board.iter().any(|d| ps[d.switch].value() > 0.5);
