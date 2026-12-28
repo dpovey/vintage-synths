@@ -1,0 +1,63 @@
+#!/bin/zsh
+# Checks the Mac installer that mac.sh made, without installing it: expands it, and tests the very files it would put on a Mac.
+#   scripts/release/check-mac.sh FOLDER/out        needs SYNTH_TOOLS (tools.sh), and Logic and MainStage closed: see validate.sh
+# NO_X86=1 leaves out the Intel half, which runs under Rosetta.
+set -euo pipefail
+cd "${0:A:h}/../.."
+source scripts/bundles.sh
+OUT=${1:A}; pkg=("$OUT"/*.pkg); pkg=$pkg[1]; X="$OUT/expanded"; rm -rf "${X:?}"
+v=$(version); plugins=(plugins/*/bundle.env(:h:t)); bad=0
+ok() { echo "ok   $1"; }; fail() { echo "FAIL $1"; bad=1; }
+pkgutil --expand-full "$pkg" "$X"
+installer -pkg "$pkg" -showChoicesXML -target / > "$X/choices.xml" 2>/dev/null
+# the files go to one folder in the shape of a disk, each where its part says
+R="$X/disk"
+for part in "$X"/*.pkg; do
+  at=$(xmllint --xpath 'string(/pkg-info/@install-location)' "$part/PackageInfo")
+  mkdir -p "$R$at"; mv "$part"/Payload/*(N) "$R$at/"
+  grep -q '<relocate' "$part/PackageInfo" && [[ -n "$(xmllint --xpath '/pkg-info/relocate/*' "$part/PackageInfo" 2>/dev/null)" ]] && fail "${part:t} may be put elsewhere"
+done
+P="$R/Library/Audio/Plug-Ins" A="$R/Applications/Vintage Synths"
+want=(); for p in $plugins; do named $p; want+=("$P/Components/$NAME.component" "$P/VST3/$NAME.vst3" "$P/CLAP/$NAME.clap"); done
+want+=("$A/Vintage Synths.app"); got=("$P"/*/*(N) "$A"/*.app(N))
+want=(${(o)want}); got=(${(o)got})
+[[ "${(F)want}" == "${(F)got}" ]] && ok "$#got bundles, and nothing else" || fail "the bundles differ: ${(j:, :)${got:|want}} ${(j:, :)${want:|got}}"
+[[ -x "$A/Uninstall.command" && -s "$A/Licences.txt" ]] && ok "uninstaller and licences" || fail "no uninstaller or licences"
+(( $(grep -c '<key>choiceIdentifier</key>' "$X/choices.xml") >= 4 * $#plugins )) && ok "a choice of each plug-in and format" || fail "choices"
+
+wrong=()
+for b in $got; do
+  exe="$b/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$b/Contents/Info.plist")"
+  [[ "$(lipo -archs "$exe")" == *x86_64* && "$(lipo -archs "$exe")" == *arm64* ]] || wrong+="${b:t} is not universal"
+  [[ "$(plutil -extract CFBundleShortVersionString raw "$b/Contents/Info.plist")" == $v ]] || wrong+="${b:t} is not $v"
+  codesign --verify --strict --deep "$b" 2>/dev/null || wrong+="${b:t}'s signature is broken"
+  [[ "$(codesign -dv "$b" 2>&1)" == *flags=*runtime* ]] || wrong+="${b:t} lacks the hardened runtime"
+  for a in arm64 x86_64; do [[ "$(vtool -arch $a -show-build "$exe")" == *(minos|version)' 11.0'* ]] || wrong+="${b:t} $a is not for macOS 11"; done
+  [[ -z "$(otool -L "$exe" | grep '^	' | grep -vE "^	(/System/Library/|/usr/lib/|@rpath/${exe:t} )")" ]] || wrong+="${b:t} needs a library that is not part of macOS"
+  # the home folder of whoever built it
+  (( $(strings -a "$exe" | grep -cF -e "$HOME" -e "$PWD" -e "${OUT:h}") == 0 )) || wrong+="${b:t} contains the builder's folder"
+done
+(( $#wrong == 0 )) && ok "universal, version $v, macOS 11, hardened runtime, no strange libraries or paths" || { bad=1; print -l "FAIL "${^wrong}; }
+pkgutil --check-signature "$pkg" | sed -n '2p' | sed 's/^ */     the installer: /' || true
+spctl --assess --type install "$pkg" 2>&1 | sed 's/^/     Gatekeeper: /' || true
+
+# what a project knows them by must be as in the last release, whose list is kept in the repository
+app="$A/Vintage Synths.app/Contents/MacOS/Vintage Synths"
+{ "$app" --silent --data "$X/app-arm" --tour --for 6 | grep '^peak' >/dev/null && echo "ok   the app, hardened, opens every panel" || echo "FAIL the app"; } > "$X/app.txt" 2>/dev/null
+{ [[ -n "${NO_X86:-}" ]] || arch -x86_64 "$app" --silent --data "$X/app-x86" --tour --for 12 | grep '^peak' >/dev/null && echo "ok   the app under Rosetta" || echo "FAIL the app under Rosetta"; } >> "$X/app.txt" 2>/dev/null
+cat "$X/app.txt"; ! grep -q FAIL "$X/app.txt" || bad=1
+rm -rf "$OUT/checks"; mkdir -p "$OUT/checks"
+scripts/release/validate.sh "$P" arm64 | grep -v '^ok' || true
+ln -sfn "$P/checks/arm64" "$OUT/checks/arm64"
+cat "$P"/checks/arm64/*.formats.txt | grep '^id' | sed 's/^id   //' > "$OUT/ids.txt"
+for p in $plugins; do
+  named $p; i=0
+  while u=$(plutil -extract AudioComponents.$i json -o - "$P/Components/$NAME.component/Contents/Info.plist" 2>/dev/null); do
+    echo "$NAME au $(plutil -extract type raw - <<< $u) $(plutil -extract subtype raw - <<< $u) $(plutil -extract manufacturer raw - <<< $u)" >> "$OUT/ids.txt"; (( ++i ))
+  done
+done
+[[ $(grep -c ' au ' "$OUT/ids.txt") -ge $#plugins && $(grep -c ' vst3 ' "$OUT/ids.txt") -ge $#plugins ]] || fail "the list of IDs is short"
+grep -q '^FAIL' "$P/checks/arm64/summary.txt" && bad=1
+if [[ -z "${NO_X86:-}" ]]; then NO_AUVAL=1 scripts/release/validate.sh "$P" x86_64 | grep -v '^ok' || true; ! grep -q '^FAIL' "$P/checks/x86_64/summary.txt" || bad=1; fi
+scripts/release/ids.py "$OUT/ids.txt" || bad=1
+(( bad == 0 )) && echo "all passed" || { echo "some failed"; exit 1; }

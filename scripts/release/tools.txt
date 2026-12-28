@@ -1,0 +1,10 @@
+# What tools.sh fetches. On which system it is used, name, SHA-256, address. pluginval is GPL: run it, never ship it.
+mac clap-validator bbec8cd7d18274e549d5d8c12ece3cec54be966129388dd2e742b9957f2ba9f1 https://github.com/free-audio/clap-validator/releases/download/0.4.1/clap-validator-0.4.1-127-g152b982-macos-universal.zip
+both clap-validator-win d935c3af0a45c3911ea2e900f4aa5d6709dac82bb485f0c4ce28648ab2cd0c10 https://github.com/free-audio/clap-validator/releases/download/0.4.1/clap-validator-0.4.1-127-g152b982-windows.zip
+mac pluginval 3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip
+both pluginval-win c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip
+mac cargo-about 45520df8680978a6e7c4023ace0e3f311c73efc208cd68e5a7f4ed4822fa0349 https://github.com/EmbarkStudios/cargo-about/releases/download/0.9.3/cargo-about-0.9.3-aarch64-apple-darwin.tar.gz
+mac llvm-mingw b4351e7d29b9b0a706802a29e9006b0c617e06608d8d781d521d463c783bf46c https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-macos-universal.tar.xz
+mac wine 65b8b5c9a3efce2c9048e3f1210d2e16800266fd641b4ed608a74332fad23a40 https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.23/wine-devel-11.23-macos-x64.tar.xz
+both mesa 13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z
+both innosetup 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0 https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe

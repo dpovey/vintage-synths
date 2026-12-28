@@ -1,0 +1,95 @@
+#!/bin/bash
+# Installs, checks and uninstalls the Windows installer that windows.sh made, on Windows (in Git Bash) or, on a Mac, under Wine.
+#   scripts/release/check-windows.sh FOLDER/out        needs SYNTH_TOOLS (tools.sh)
+# Each installed plug-in goes through clap-validator, scripts/formats.cpp and scripts/winhost.c, and on Windows through Steinberg's
+# validator and pluginval too. Then the app opens every panel, and scripts/winapp.c works its window. On Windows this uses the real
+# folders of whoever runs it: use a computer that has none of these synths, such as GitHub's.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+: "${SYNTH_TOOLS:?run scripts/release/tools.sh and export SYNTH_TOOLS}"
+OUT=$(cd "$1" && pwd); L="$OUT/checks"; rm -rf "${L:?}"; mkdir -p "$L"
+exe=$(cd "$OUT" && echo vintage-synths-*-windows*.exe)
+V=vendor/clap-wrapper/external
+if [[ $(uname) == Darwin ]]; then
+  export WINEPREFIX="$L/prefix" WINEDEBUG=-all WINEDLLOVERRIDES=winemenubuilder.exe=
+  wine=$(echo "$SYNTH_TOOLS"/wine/*/Contents/Resources/wine/bin/wine)
+  bin=$(echo "$SYNTH_TOOLS"/llvm-mingw/*/bin)
+  "$wine" wineboot -i >/dev/null 2>&1
+  win() { "$wine" "$@" 2>/dev/null | tr -d '\r'; return "${PIPESTATUS[0]}"; }
+  C="$WINEPREFIX/drive_c"; native() { echo "Z:$1" | tr / '\\'; }
+  user="$C/users/$(id -un)"
+  "$bin/x86_64-w64-mingw32-clang++" -std=c++17 -O1 -static -Wno-format-security -include exception -I $V/clap/include -I $V/vst3sdk scripts/formats.cpp -o "$L/formats.exe" -lole32
+  "$bin/x86_64-w64-mingw32-clang" -O1 -I $V/clap/include scripts/winhost.c -o "$L/winhost.exe" -lopengl32 -lgdi32 -luser32
+  "$bin/x86_64-w64-mingw32-clang" -O1 -D_WIN32_WINNT=0x0A00 scripts/winapp.c -o "$L/winapp.exe" -luser32
+  at_once=6
+else
+  win() { MSYS2_ARG_CONV_EXCL='*' "$@" 2>&1 | tr -d '\r'; return "${PIPESTATUS[0]}"; }
+  C=/c; native() { cygpath -w "$1"; }
+  user=$(cygpath "$USERPROFILE")
+  cl=(cl /nologo /O1 /MT /D_CRT_SECURE_NO_WARNINGS "/Fo$(cygpath -w "$L")\\")
+  export MSYS2_ARG_CONV_EXCL='*'
+  "${cl[@]}" /std:c++17 /EHsc /I$V/clap/include /I$V/vst3sdk scripts/formats.cpp "/Fe$(cygpath -w "$L/formats.exe")" ole32.lib > "$L/cl.txt" || { cat "$L/cl.txt"; exit 1; }
+  "${cl[@]}" /std:c11 /I$V/clap/include scripts/winhost.c "/Fe$(cygpath -w "$L/winhost.exe")" opengl32.lib gdi32.lib user32.lib >> "$L/cl.txt" || { cat "$L/cl.txt"; exit 1; }
+  "${cl[@]}" /std:c11 /D_WIN32_WINNT=0x0A00 scripts/winapp.c "/Fe$(cygpath -w "$L/winapp.exe")" user32.lib >> "$L/cl.txt" || { cat "$L/cl.txt"; exit 1; }
+  unset MSYS2_ARG_CONV_EXCL
+  at_once=3
+fi
+bad=0; say() { [[ $1 == ok ]] || bad=1; printf '%-4s %s\n' "$1" "$2"; }
+names=(); for env in plugins/*/bundle.env; do . "$env"; names+=("$NAME"); done
+n=${#names[@]}
+# how many of ours are there: VST3, CLAP, app
+there() { local a b c=0; a=$(find "$1/VST3" -name '*.vst3' -type f 2>/dev/null | wc -l); b=$(find "$1/CLAP" -name '*.clap' 2>/dev/null | wc -l); [[ ! -f "$2/Vintage Synths.exe" ]] || c=1; echo $((a)) $((b)) $c; }
+quiet=(/VERYSILENT /SUPPRESSMSGBOXES /NORESTART)
+gone() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do [[ $(there "$1" "$2") == "0 0 0" && ! -e "$2" ]] && return 0; sleep 1; done; return 1; }
+
+# for one user, and gone again
+mine="$user/AppData/Local/Programs"
+win "$OUT/$exe" "${quiet[@]}" /CURRENTUSER > "$L/install.txt" || say FAIL "installing for one user"
+[[ $(there "$mine/Common" "$mine/Vintage Synths") == "$n $n 1" ]] && say ok "installed for one user" || say FAIL "for one user: $(there "$mine/Common" "$mine/Vintage Synths")"
+win "$mine/Vintage Synths/unins000.exe" "${quiet[@]}" > "$L/uninstall.txt" || true
+gone "$mine/Common" "$mine/Vintage Synths" && say ok "uninstalled for one user" || say FAIL "left behind for one user: $(there "$mine/Common" "$mine/Vintage Synths")"
+# one synth in one format
+win "$OUT/$exe" "${quiet[@]}" /CURRENTUSER '/COMPONENTS=synths\mono82\vst3' >> "$L/install.txt" || say FAIL "installing one synth"
+[[ $(there "$mine/Common" "$mine/Vintage Synths") == "1 0 0" ]] && say ok "installed one synth" || say FAIL "one synth: $(there "$mine/Common" "$mine/Vintage Synths")"
+win "$mine/Vintage Synths/unins000.exe" "${quiet[@]}" >> "$L/uninstall.txt" || true
+gone "$mine/Common" "$mine/Vintage Synths" || say FAIL "left behind after one synth"
+# for everyone
+all="$C/Program Files"
+win "$OUT/$exe" "${quiet[@]}" /ALLUSERS >> "$L/install.txt" || say FAIL "installing for everyone"
+[[ $(there "$all/Common Files" "$all/Vintage Synths") == "$n $n 1" ]] && say ok "installed for everyone" || say FAIL "for everyone: $(there "$all/Common Files" "$all/Vintage Synths")"
+[[ -f "$all/Vintage Synths/Licences.txt" ]] && say ok "licences" || say FAIL "no licences"
+
+mesa=
+if [[ -n "${SOFTWARE_OPENGL:-}" ]]; then mesa=1; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl}.dll "$L/"; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl}.dll "$all/Vintage Synths/"; fi
+one() {
+  local vst="$all/Common Files/VST3/$1.vst3" clap="$all/Common Files/CLAP/$1.clap" f="$L/$1"
+  win "$L/formats.exe" "$(native "$vst/Contents/x86_64-win/$1.vst3")" --ids > "$f.formats.txt" && echo "ok   formats $1" || echo "FAIL formats $1"
+  win "$(find "$SYNTH_TOOLS/clap-validator-win" -name clap-validator.exe | head -1)" validate "$(native "$clap")" | sed $'s/\x1b\\[[0-9;]*m//g' > "$f.clap.txt" || true
+  grep -q ' 0 failed' "$f.clap.txt" && echo "ok   clap $1" || echo "FAIL clap $1"
+  win "$L/winhost.exe" "$(native "$clap")" "$(native "$f.bmp")" > "$f.winhost.txt" && echo "ok   winhost $1" || echo "FAIL winhost $1"
+  win "$L/winhost.exe" "$(native "$clap")" "$(native "$f.none.bmp")" no-context > "$f.no-opengl.txt" && echo "ok   without OpenGL $1" || echo "FAIL without OpenGL $1"
+  if [[ $C == /c ]]; then
+    win "$SYNTH_TOOLS/vst3-validator.exe" "$(native "$vst")" > "$f.vst3.txt" || true
+    grep -q ' 0 tests failed' "$f.vst3.txt" && echo "ok   vst3 $1" || echo "FAIL vst3 $1"
+    win "$SYNTH_TOOLS/pluginval-win/pluginval.exe" --strictness-level 10 --timeout-ms 120000 --validate "$(native "$vst")" > "$f.pluginval.txt" || true
+    grep -q '^SUCCESS' "$f.pluginval.txt" && echo "ok   pluginval $1" || echo "FAIL pluginval $1"
+  fi
+  return 0
+}
+running=()
+for name in "${names[@]}"; do
+  if (( ${#running[@]} >= at_once )); then wait "${running[0]}" || true; running=("${running[@]:1}"); fi
+  one "$name" > "$L/$name.said.txt" 2>&1 & running+=($!)
+done
+wait
+cat "$L"/*.said.txt | sort; ! grep -q '^FAIL' "$L"/*.said.txt || bad=1
+per=4; (( $(cat "$L"/*.said.txt | grep -c '^ok') >= n * per )) || bad=1
+app="$all/Vintage Synths/Vintage Synths.exe"
+win "$app" --silent --data "$(native "$L/app")" --tour --for 30 > "$L/app.txt" || true
+grep -q '^peak' "$L/app.txt" && say ok "the app opened every panel" || say FAIL "the app"
+mkdir -p "$L/winapp"; win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winapp")" > "$L/winapp.txt" && say ok "the app's window" || { say FAIL "the app's window"; cat "$L/winapp.txt"; }
+
+[[ -z $mesa ]] || rm -f "$all/Vintage Synths/opengl32.dll" "$all/Vintage Synths/libgallium_wgl.dll"
+win "$all/Vintage Synths/unins000.exe" "${quiet[@]}" >> "$L/uninstall.txt" || true
+gone "$all/Common Files" "$all/Vintage Synths" && say ok "uninstalled for everyone" || say FAIL "left behind for everyone: $(there "$all/Common Files" "$all/Vintage Synths")"
+(( bad == 0 )) && echo "all passed" || { echo "some failed: see $L"; exit 1; }
