@@ -77,13 +77,36 @@ The numbers at the front of these files give each voice its button.
 Only Duo-78's two Doctor Who patches have been measured against a recording of their song. Each file has the sources, which effects are from the
 recipe and which are ours, and how to play it.
 
+## House patches
+
+### Graft-26
+
+| Patch | What it combines |
+|---|---|
+| Copper Wire | Both of Duo-78's pulses ring in Mono-82's filter, plucked, eight at a time |
+| Eight Ladders | Sixteen of Mono-70's oscillators through eight of its ladders, on one key |
+| Fifth Column | Quad-78's oscillator and Poly-82's a fifth above, into Duo-78's filter and Quad-78's overload |
+| Glass Rods | Poly-78's triangle bends Mono-70's at audio rate; the bells then go through Poly-82's chorus |
+| Grafted Brass | Poly-78's saws through Duo-78's filter, with contours that build up when you play fast, from Mono-70 |
+| Gravel Bass | An oscillator from Quad-78 moves Mono-82's filter at audio rate, then Quad-78's amplifier overloads |
+| Ladder Pad | Poly-82's steady oscillators and chorus around Mono-70's ladder, eight voices of it |
+| Night Bus Keys | Mono-70's wide pulse and Poly-82's sub in Poly-78's filter, with Quad-78's vibrato that comes in late |
+| Ring Choir | Duo-78's ring modulator, in chords, under Quad-78's ensemble |
+| Shark Strings | Mono-70's shark-tooth wave, in chords, through Quad-78's high-pass and ensemble |
+| Silver Worm | Mono-82's oscillator and sub into Duo-78's filter, close to ringing, then Poly-82's chorus |
+| Swarm | Eight voices on one key, each with its own random steps from Duo-78, in Duo-78's filter |
+| Tide Table | Duo-78's sine sweeps Mono-70's ladder, slowly; every voice drifts by itself |
+| Torn Lead | Poly-78's hard sync from one of Mono-70's oscillators, into its ladder; the first envelope sweeps the sync |
+| Velvet Clav | Mono-70's narrow pulse through Poly-82's high-pass and Poly-78's filter; Duo-78's sample-and-hold gives each key its own brightness and place |
+| Weather Station | Quad-78's random clock steps Mono-70's ladder and, the other way, the stereo picture |
+
 ## Format
 
 | Key | Meaning |
 |---|---|
 | `name` | shown on the display; unique within the synth |
 | `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges. The effects are `fx_...`; a patch without them turns them off. What a mix means: [Effects](../README.md#effects) |
-| `after` | song, artist, year and part |
+| `after` | song, artist, year and part; for Graft-26, what the patch combines |
 | `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described` or `guess` |
 | `sources`, `notes` | links, and what is known, what is ours and how to play it |
 | `demo` | a phrase for `scripts/demo.py`, written as for `scripts/synth play`. Our own notes, not the song's tune |

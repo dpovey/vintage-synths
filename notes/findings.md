@@ -337,6 +337,19 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
 - **F-111** (2026-12-29, unverified) The host is told of a change of parameters only, so after STORE or LOAD Digi-83 also sets one parameter to the
   value it has, for the project to count as changed. Whether Logic then asks to save has not been tried.
 
+### Graft-26
+
+- **F-112** (2026-12-29, measured) Moving five formulas from Mono-70, Duo-78, Poly-82 and Quad-78 into `synth-dsp` didn't change how those synths
+  sound: each has a test against a rendering from before the move. Evidence: the voice tests in those four plug-ins.
+- **F-113** (2026-12-29, measured) Graft-26's heaviest combination, Quad-78's oscillators with Duo-78's filter and an oscillator moving the cutoff, takes
+  7.9 % of one core of an M5 Pro with eight voices, 8.5 % while other checks run beside it. Across all oscillators and filters the load
+  is 5.6 to 7.9 %. Evidence: `scripts/check.sh` (`graft26`).
+- **F-114** (2026-12-29, measured) Every part can be changed while notes sound without a click, an allocation or silence. Envelopes hand over their
+  level and stage, the rest crossfade over 10 ms. Evidence: `plugins/graft26/src/voice/tests.rs`, `crates/synth-parts/src/tests.rs`.
+- **F-115** (2026-12-29, unverified) The parts are those of our synths, so what is not yet compared with a real unit there isn't here either. How the
+  mixer's drive and soft clip, the matrix ranges and the voice spread feel is our choice; nobody has judged the sound or the patches by
+  ear yet.
+
 ## Controllers
 
 - **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel

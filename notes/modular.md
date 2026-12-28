@@ -27,8 +27,11 @@ the slots don't have.
 | Amplifier | Poly-78 (clean), Quad-78 (overloads) |
 | Chorus | off, Poly-82, Quad-78 |
 
-- **The mixer** is ours. Its ring modulator is Duo-78's, and always takes both oscillators' pulses.
-- **No duplicates:** where two synths share a block and its settings, the part is listed once and its plate names the first.
+- **The mixer** is ours. Its ring modulator is Duo-78's, and always takes both oscillators' pulses. It clips softly at four times one
+  oscillator's full level, because everything turned up would drive a filter far beyond what it does in its own synth.
+- **No duplicates:** where two synths share a block and its settings, the part is listed once and its plate names one of them. Quad-78's
+  envelope is left out too: it differs from Mono-82's by less than 2 %.
+- **Quad-78's pulse** has four widths on its own panel; here the width is continuous.
 - **Unison, glide and the effects** are the shared ones.
 
 ## Rules that keep saved patches working
@@ -39,7 +42,7 @@ the slots don't have.
   control that the chosen part lacks keeps its value but is not drawn.
 - **A wave the part lacks** becomes its nearest one, and the panel shows the one you hear. Change back and the old one returns.
 - **A new part that needs a new control** gets a new parameter after the existing ones. Old patches then have it at its
-  default. There are 87 parameters and 16 for the effects; the limit is 128, and `synth-surface` can go to 192.
+  default. There are 86 parameters and 16 for the effects; the limit is 128, and `synth-surface` can go to 192.
 
 ## Changing a part while it plays
 
@@ -87,4 +90,5 @@ The tests then play it with every filter, check its level and swap it while it s
 
 ## What it costs
 
-Every slot is reached through a function pointer once a sample, twice for what runs oversampled. The README has the measured load.
+Every slot is reached through a function pointer once a sample, twice for what runs oversampled. The heaviest
+combination takes about 8 % of one core with eight voices ([findings](findings.md), F-113).

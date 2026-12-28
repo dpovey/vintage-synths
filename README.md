@@ -13,6 +13,7 @@ licensed.
 | Duo-78 | ARP Odyssey Mk III | plays; ranges set from the service manual and schematics, sound not yet compared with a real one |
 | Quad-78 | Roland Jupiter-4 | plays; ranges set from the service notes, voice spread and glide checked against recordings of a real unit; whole patches not yet compared with a real one |
 | Digi-83 | Yamaha DX7 | plays, and loads the original's patch files; built from published studies of the sound chip and its firmware, and checked against another open-source engine; not yet compared with a real one |
+| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78 | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
 
 | Effect | Based on | State |
 |---|---|---|
@@ -28,6 +29,7 @@ their owners and are used here only to say what each synth or effect is based on
 ![Duo-78](demo/duo78.png)
 ![Quad-78](demo/quad78.png)
 ![Digi-83](demo/digi83.png)
+![Graft-26](demo/graft26.png)
 ![Chorus-82](demo/chorus82.png)
 
 ## Play without a DAW
@@ -61,6 +63,7 @@ To add a synth to the app: a line in `app/src/synths.rs`, its crate in `app/Carg
 | Crate | Does | Depends on |
 |---|---|---|
 | `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, chorus, echo, reverb), two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-parts` | the parts of the synths by kind (oscillators, filters, envelopes and so on), numbered for good, in slots that change part without a click | `synth-dsp` |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`, or for an effect on its own (`outboard`); live control of synths from outside | all of the above |
@@ -84,7 +87,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 ```sh
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
-auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Digi-83: digi83, Dg83)
+auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Digi-83: digi83, Dg83; Graft-26: graft26, Gr26)
 auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82)
 scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
@@ -114,6 +117,8 @@ Audio Units > Dpvy > Chorus-82.
   Quad-78: faders to both envelopes and volume; knobs to both filters, the filter's envelope and LFO amounts, the trigger and
   LFO rates, and vibrato. Digi-83: faders to the six operators' output levels, feedback, LFO speed and volume; knobs to the
   algorithm, the LFO's two depths and delay, operator 1's decay and release, transpose, and portamento time.
+  Graft-26: faders to both envelopes and volume; knobs to the filter's cutoff, resonance and envelope amount, drive, both
+  oscillators' levels, ring modulator and LFO rate.
   In a host, the keyboard's custom modes send their own numbers: use learn.
 - **On the panel:** wheels and the bender work with the mouse. Mono-82's bender goes sideways for pitch and filter and
   up for vibrato, by the three sliders above it, and springs back. Poly-82's bends pitch and filter by the amounts set above it, and pushing it up brings in the LFO.
@@ -156,6 +161,24 @@ Six sine-wave operators, joined by one of 32 algorithms: the lower ones are hear
   the function settings, and voices sent as SysEx over MIDI are ignored.
 - **ORIGINAL or CLEAN** (function button 8): ORIGINAL computes with the chip's tables, at its sample rate, and rounds as its converter did, which
   leaves a fine grain in loud and fading notes. CLEAN is the same synth without the rounding.
+
+## Graft-26
+
+A synth made of the others' parts. Each voice has fixed slots; the plate in a module says which synth its part comes from. Click the
+plate for the next part, and the module takes on that synth's face and the controls the part has.
+
+- **Slots:** two oscillators, a high-pass, a filter, two envelopes, an LFO, sample-and-hold, an amplifier and a chorus. The mixer, with
+  drive and a ring modulator, is ours. Digi-83's operators aren't parts yet.
+- **Changing a part keeps the settings.** The cutoff stays at the same frequency, and a control the new part lacks comes back with
+  the old one. Notes go on sounding.
+- **MODULATION:** six rows, each with a source, a destination and an amount either way. Drag a box up or down, or click its
+  arrows. Oscillators and noise move their destination at audio rate. The first row starts as vibrato on the mod wheel.
+- **MODE:** eight voices, one, or all eight on one key. DETUNE appears in Unison.
+- **House patches:** each combines parts that no other synth here has together. Hear them in
+  [demo/graft26-presets.wav](demo/graft26-presets.wav), in alphabetical order; [the list](patches/README.md#graft-26) says what
+  each is made of.
+
+[The design](notes/modular.md) says how to add a part, and how free patch cables can follow without breaking saved patches.
 
 ## Chorus-82
 
@@ -219,12 +242,11 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 Next, in this order:
 
-1. A first modular synth that mixes oscillators, filters and effects from the others
-2. ARP Solina string machine
-3. Yamaha CS-80, one voice first, then complete with velocity and both kinds of MIDI aftertouch; the mod wheel stands in
+1. ARP Solina string machine
+2. Yamaha CS-80, one voice first, then complete with velocity and both kinds of MIDI aftertouch; the mod wheel stands in
    for keyboards that send none
 
-After those, order open: Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
+After those, order open: parts from Digi-83 and later synths in Graft-26, then patch cables between its modules; Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds a phase unit, a tape machine, an EMS vocoder and the Synthi 100.
 
 ## Rules for a new synth
@@ -234,8 +256,8 @@ After those, order open: Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Ro
 - **Look:** the panel follows the original's arrangement, case, controls and style of lettering, closely enough that its
   owner would know where everything is. Name, nameplate and artwork are ours; no logos or copied graphics.
 - **Parts:** oscillators, filters, envelopes and effects go in `synth-dsp` as blocks that know nothing about the synth
-  they came from, with cutoff in Hz, times in seconds and levels as plain numbers. A later synth will mix parts from
-  different ones. The plug-in holds only the wiring, the ranges and the panel.
+  they came from, with cutoff in Hz, times in seconds and levels as plain numbers. Graft-26 mixes parts from
+  different ones: [add the new synth's](notes/modular.md#to-add-a-part) to `synth-parts`. The plug-in holds only the wiring, the ranges and the panel.
 
 ## Licences
 

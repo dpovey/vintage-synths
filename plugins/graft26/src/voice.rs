@@ -117,6 +117,8 @@ pub struct Patch {
 pub const VOICES: usize = 8;
 /// Of one voice, with one oscillator at full level.
 const VOICE: f32 = 0.4;
+/// After the amplifier, so that it is about as loud as the other synths without overloading more.
+const OUTPUT: f32 = 1.8;
 /// Where the mixer clips. One oscillator at full level is 1.
 const CLIP: f32 = 4.0;
 /// A trace of noise, which a filter needs to start ringing on its own.
@@ -361,7 +363,7 @@ impl Engine for Graft {
         let high_hz = if high.is_empty() { p.high_hz } else { high[p.high_step.min(high.len() - 1)] };
         let [a, b] = &p.osc;
         let goal = [
-            p.volume * p.volume, p.tune_cents * 0.01 + p.bend * self.bend, self.wheel, p.spread,
+            OUTPUT * p.volume * p.volume, p.tune_cents * 0.01 + p.bend * self.bend, self.wheel, p.spread,
             a.tune, a.width, a.width_lfo, 12.0 * a.pitch_lfo * a.pitch_lfo, a.sub,
             b.tune, b.width, b.width_lfo, 12.0 * b.pitch_lfo * b.pitch_lfo, b.sub,
             p.level[0], p.level[1], p.ring, p.noise, p.pink as u8 as f32, 10f32.powf(p.drive_db / 20.0),

@@ -4,21 +4,21 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p digi83 -p chorus82 -p synth-app)
+P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p digi83 -p graft26 -p chorus82 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 chorus82; do
+for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 graft26 chorus82; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 # everything still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
-  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,digi83/plugin,chorus82/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
+  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,digi83/plugin,graft26/plugin,chorus82/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
     { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
   echo "ok   compiles for Windows"
 else echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 chorus82; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 graft26 chorus82; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
@@ -235,10 +235,37 @@ host open hold 300 420 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 expect 'OP1 Coarse = 1[0-9].0000' open click 1288 251 run .1 drag 85 711 -60 get 'OP1 Coarse'
 host open click 647 166 midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/digi83_folded.png click 1288 251 run .1 shot target/check/digi83.png
 }
+graft26() {
+use Graft-26 Gr26
+all8=(); for n in 24 2b 30 34 37 3c 40 43; do all8+=(midi 90 $n 64); done
+host $all8 run 1 state
+# the heaviest parts, with the filter moved by an oscillator, on eight voices
+heavy=(set 'Osc 1 Part=5' set 'Osc 2 Part=5' set 'Osc 1 Sub=0.5' set 'Osc 2 Sub=0.5' set 'Osc 2 Level=0.8' set 'Ring Mod Level=0.5' set 'Noise Level=0.3' set 'High-pass Part=3'
+  set 'Filter Part=3' set 'Amp Part=1' set 'Chorus Part=2' set 'Matrix 2 Source=9' set 'Matrix 2 Destination=5' set 'Matrix 2 Amount=0.3')
+host $heavy $all8 run 1 state
+# a part's plate steps to the next one; its module changes with it, and so do the controls that are there to move
+expect 'Filter Part = 1.0000' open click 300 255 get 'Filter Part'
+expect 'Cutoff = 0.9*' open click 300 255 run .1 drag 190 312 -20 get Cutoff
+expect 'High-pass Position = 1.0000' open click 82 255 run .1 drag 82 312 -20 get 'High-pass Position'
+expect 'High-pass Position = 0.0000' open drag 82 312 -20 get 'High-pass Position'
+expect 'Env 1 Part = 2.0000' open click 598 255 click 598 255 get 'Env 1 Part'
+expect 'Mode = 2.0000' open click 1053 493 get Mode
+expect 'Matrix 2 Source = 2.0000' open drag 497 484 -40 get 'Matrix 2 Source'
+expect 'Matrix 1 Amount = 0.7*' open drag 653 446 -40 get 'Matrix 1 Amount'
+# every part of the filter slot is chosen while a chord sounds, and it goes on sounding
+host open midi 90 30 64 midi 90 37 64 run .3 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 > target/check/graft26_swap.txt
+[[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/graft26_swap.txt) == 5 ]] && echo "ok   parts change under a chord" || { echo "FAIL a part is silent"; exit 1; }
+bent '220-220 24[67]-24[67] 220-220 ' set Drift=0 run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
+host open hold 300 640 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# a Launchkey knob waits until it reaches the cutoff
+expect 'Cutoff = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 700 20 click 700 20 get Cutoff
+# a patch, as in the README's picture
+host open ctl '{"cmd":"patch","name":"weather station"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/graft26.png
+}
 effects() {
 use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Digi-83:Dg83; do
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Digi-83:Dg83 Graft-26:Gr26; do
   use ${x%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX .* 0\.\.1 now 0$') -ge 4 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
@@ -249,6 +276,7 @@ use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 948 159 
 use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 996 171 get 'FX Reverb'
 use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1026 159 get 'FX Reverb'
 use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1004 155 get 'FX Reverb'
+use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 882 26 click 1000 200 get 'FX Reverb'
 use Poly-78 Po78
 expect 'FX Chorus = 1.0000'  open click 878 27 click 504 209 get 'FX Chorus'
 expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 584 97 -20 get 'FX Chorus Mix'
@@ -307,7 +335,7 @@ expect 'Mix = 0.5652' open drag 315 123 -36 click 315 123 click 315 123 get Mix
 expect 'Mix = 0.5652' open rclick 315 123 click 200 24 click 390 100 get Mix
 host open tone 440 .3 shot target/check/chorus82.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 digi83 effects chorus82 app) ids=()
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 digi83 graft26 effects chorus82 app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

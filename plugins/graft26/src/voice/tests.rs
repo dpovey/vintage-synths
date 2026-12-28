@@ -123,7 +123,7 @@ fn every_oscillator_with_every_filter_and_wave_is_about_as_loud() {
             for wave in Wave::ALL {
                 let x = play(&Patch { osc: [Oscillating { wave, ..oscillating(o) }; 2], filter, ..plain() }, 57, 0.3);
                 let level = db(rms(&x[4800..]));
-                assert!((-25.0..-9.0).contains(&level), "{} {wave:?} into {}: {level:.1} dB", OSCILLATORS[o].id, FILTERS[filter].id);
+                assert!((-20.0..-4.0).contains(&level), "{} {wave:?} into {}: {level:.1} dB", OSCILLATORS[o].id, FILTERS[filter].id);
             }
         }
     }
