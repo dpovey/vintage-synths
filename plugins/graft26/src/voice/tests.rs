@@ -19,13 +19,14 @@ fn plain() -> Patch {
     Patch {
         volume: 1.0, tune_cents: 0.0, mode: Mode::Poly, glide_s: 0.0, detune: 0.0, spread: 0.0, drift: 0.0, bend: 2.0,
         osc: [oscillating(0), oscillating(0)], level: [0.8, 0.0], ring: 0.0, noise: 0.0, pink: false, drive_db: 0.0,
-        high_pass: 0, high_hz: 100.0, high_step: 1, high_peak: 0.0, filter: 1, cutoff_hz: 12000.0, resonance: 0.0, filter_env: 0.0, filter_lfo: 0.0, filter_key: 0.0,
+        high_pass: 0, high_hz: 100.0, high_step: 1, high_peak: 0.0, filter: 1, cutoff_hz: 12000.0, resonance: 0.0, pair_hz: 30.0, pair_resonance: 0.0, filter_env: 0.0, filter_lfo: 0.0, filter_key: 0.0,
         env: [env(0), env(0)], lfo: 0, lfo_hz: 5.0, lfo_wave: LfoWave::Triangle, lfo_delay: 0.0,
         sampler: 0, sample_hz: 8.0, sample_source: Source::Noise, sample_by_key: false, sample_lag_s: 0.0005,
         amp: 0, amp_drive: 0.5, velocity: 0.0, chorus: 0, chorus_setting: 0, rows: [(Origin::Off, Target::Off, 0.0); ROWS],
     }
 }
 const PAIR: usize = 6;
+const FILTER_PAIR: usize = 8;
 fn render(s: &mut Graft, p: &Patch, secs: f32) -> [Vec<f32>; 2] {
     let n = (s.sr * secs) as usize;
     let (mut l, mut r) = (vec![0.0; n], vec![0.0; n]);
@@ -138,6 +139,7 @@ fn every_oscillator_with_every_filter_and_wave_is_about_as_loud() {
 fn it_never_blows_up() {
     let mut p = busy();
     (p.resonance, p.drive_db, p.amp_drive, p.level, p.ring, p.noise) = (1.0, 18.0, 1.0, [1.0; 2], 1.0, 1.0);
+    (p.pair_resonance, p.pair_hz) = (1.0, p.cutoff_hz);
     p.rows = [
         (Origin::Osc1, Target::Pitch2, 1.0), (Origin::Osc2, Target::Pitch1, 1.0), (Origin::Noise, Target::Cutoff, 1.0),
         (Origin::Held, Target::HighPass, -1.0), (Origin::Osc2, Target::Resonance, 1.0), (Origin::Osc1, Target::Amp, 1.0),
@@ -223,6 +225,7 @@ fn rows_reach_every_destination() {
         let mut base = base;
         // these belong to one part
         if matches!(to, Target::Index1 | Target::Index2) { base.osc.iter_mut().for_each(|o| o.part = PAIR) }
+        if to == Target::FilterHigh { (base.filter, base.pair_hz) = (FILTER_PAIR, 200.0) }
         let straight = play(&base, 57, 0.3);
         for from in Origin::ALL.into_iter().skip(1) {
             let mut p = base;
@@ -237,6 +240,31 @@ fn rows_reach_every_destination() {
             assert!(differs && x.iter().all(|v| v.is_finite()), "{from:?} to {to:?}");
         }
     }
+}
+
+#[test]
+fn a_filter_pair_moves_together() {
+    // the high-pass alone, low-pass out of the way: what 220 Hz comes to says where it is
+    let at = |set: &dyn Fn(&mut Patch)| {
+        let mut p = Patch { filter: FILTER_PAIR, cutoff_hz: 16000.0, pair_hz: 880.0, osc: [Oscillating { wave: Wave::Triangle, ..oscillating(2) }; 2], ..plain() };
+        p.env[0].1.adsr.sustain = 1.0;
+        set(&mut p);
+        let mut s = Graft::new(SR);
+        s.wheel(1.0);
+        s.note_on(57, 1.0, &p);
+        // 12 dB an octave below it
+        (level(&render(&mut s, &p, 1.0)[0][24000..], 220.0).log2() / 2.0) as f32
+    };
+    let still = at(&|_| {});
+    let moved = |set: &dyn Fn(&mut Patch)| still - at(set);
+    // four octaves for the low-pass
+    let env = moved(&|p| p.filter_env = 0.5);
+    assert!((1.6..2.0).contains(&env), "{env}");
+    // half of a cutoff row is two octaves
+    let row = moved(&|p| p.rows[0] = (Origin::Wheel, Target::Cutoff, 0.5));
+    assert!((0.5..0.75).contains(&row), "{row}");
+    let own = moved(&|p| p.rows[0] = (Origin::Wheel, Target::FilterHigh, 0.5));
+    assert!((1.0..1.35).contains(&own), "{own}");
 }
 
 #[test]

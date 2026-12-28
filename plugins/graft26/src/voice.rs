@@ -28,11 +28,11 @@ impl Origin {
 }
 /// The same.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Target { Off, Pitch, Pitch1, Pitch2, Width, Cutoff, Resonance, HighPass, Osc1, Osc2, Ring, Noise, Amp, Pan, Index1, Index2 }
+pub enum Target { Off, Pitch, Pitch1, Pitch2, Width, Cutoff, Resonance, HighPass, Osc1, Osc2, Ring, Noise, Amp, Pan, Index1, Index2, FilterHigh }
 impl Target {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::Off, Self::Pitch, Self::Pitch1, Self::Pitch2, Self::Width, Self::Cutoff, Self::Resonance, Self::HighPass,
-        Self::Osc1, Self::Osc2, Self::Ring, Self::Noise, Self::Amp, Self::Pan, Self::Index1, Self::Index2,
+        Self::Osc1, Self::Osc2, Self::Ring, Self::Noise, Self::Amp, Self::Pan, Self::Index1, Self::Index2, Self::FilterHigh,
     ];
     /// What a full amount does. Pitch and cutoffs get it by the square of the amount, so that slight ones are easy to set.
     fn depth(self, amount: f32) -> f32 {
@@ -40,7 +40,7 @@ impl Target {
             Self::Off => 0.0,
             Self::Pitch | Self::Pitch1 | Self::Pitch2 => 48.0 * amount * amount.abs(),
             Self::Cutoff => 8.0 * amount * amount.abs(),
-            Self::HighPass => 5.0 * amount * amount.abs(),
+            Self::HighPass | Self::FilterHigh => 5.0 * amount * amount.abs(),
             _ => amount,
         }
     }
@@ -95,6 +95,9 @@ pub struct Patch {
     pub filter: usize,
     pub cutoff_hz: f32,
     pub resonance: f32,
+    /// For a filter that is a high-pass and a low-pass: the high-pass's.
+    pub pair_hz: f32,
+    pub pair_resonance: f32,
     /// -1..1.
     pub filter_env: f32,
     pub filter_lfo: f32,
@@ -126,6 +129,8 @@ const VOICE: f32 = 0.4;
 const OUTPUT: f32 = 1.8;
 /// Where the mixer clips. One oscillator at full level is 1.
 const CLIP: f32 = 4.0;
+/// How far a filter's own high-pass goes with its cutoff: when the envelope moves it, and when the LFO or the matrix does. As on Twin-77.
+const PAIR_SHARE: [f32; 2] = [0.47, 0.325];
 /// A trace of noise, which a filter needs to start ringing on its own.
 const HISS: f32 = 1e-4;
 /// Longer than any chorus goes on after its input stops.
@@ -234,7 +239,7 @@ pub struct Graft {
     /// How hard the whole keyboard and each key are pressed.
     channel: f32,
     keys: [f32; 128],
-    smooth: Smooth<43>,
+    smooth: Smooth<45>,
     amp: Slot<dyn Amplifier>,
     dec: [Decimate2; 2],
     dc: [(f32, f32); 2],
@@ -408,7 +413,7 @@ impl Engine for Graft {
             high_hz.log2(), p.high_peak, p.cutoff_hz.log2(), p.resonance, 8.0 * p.filter_env, 4.0 * p.filter_lfo * p.filter_lfo, p.filter_key,
             p.amp_drive, p.velocity, if p.mode == Mode::Unison { 0.35 * p.detune * p.detune } else { 0.0 },
             amount[0], amount[1], amount[2], amount[3], amount[4], amount[5], VOICE * if p.mode == Mode::Unison { 1.6 / (VOICES as f32).sqrt() } else { 1.0 },
-            log_ratios[0], a.pair.index, a.pair.feedback, log_ratios[1], b.pair.index, b.pair.feedback,
+            log_ratios[0], a.pair.index, a.pair.feedback, log_ratios[1], b.pair.index, b.pair.feedback, p.pair_hz.log2(), p.pair_resonance,
         ];
         // 20 ms: keyboards send pressure in steps
         let press_k = 1.0 - (-50.0 / sr).exp();
@@ -438,7 +443,7 @@ impl Engine for Graft {
                 level1, level2, ring_level, noise_level, pinkness, drive,
                 high, high_peak, cutoff, resonance, filter_env, filter_lfo, filter_key,
                 amp_drive, velocity, detune, a0, a1, a2, a3, a4, a5, gain,
-                ratio1, index1, feedback1, ratio2, index2, feedback2,
+                ratio1, index1, feedback1, ratio2, index2, feedback2, pair_high, pair_resonance,
             ] = self.smooth.next(&goal);
             self.amounts = [a0, a1, a2, a3, a4, a5];
             self.levels = [level1, level2, ring_level, noise_level];
@@ -500,6 +505,8 @@ impl Engine for Graft {
                     note + bend + tunes[k] + vibratos[k] * faded + detune * place + p.drift * (0.14 * v.off[k] + 0.03 * v.wander[k])
                 });
                 let open = cutoff + filter_env * env[0] + filter_lfo * faded + filter_key * (note + bend - 60.0) / 12.0 + 0.3 * p.drift * v.off[2];
+                let [by_env, by_rest] = PAIR_SHARE;
+                let pair_high = pair_high + by_env * filter_env * env[0] + by_rest * filter_lfo * faded + filter_key * (note + bend - 60.0) / 12.0 + 0.3 * p.drift * v.off[2];
                 let amp = gain * env[1] * (1.0 - velocity + velocity * (0.1 + 0.9 * v.velocity * v.velocity));
 
                 for out in &mut sum {
@@ -540,8 +547,9 @@ impl Engine for Graft {
                     let high_hz = (high + m(Target::HighPass)).clamp(1.0, 14.0).exp2();
                     let cutoff_hz = (open + m(Target::Cutoff)).clamp(3.0, 14.4).exp2();
                     let resonance = (resonance + m(Target::Resonance)).clamp(0.0, 1.0);
+                    let high_half = HighHalf { log_hz: (pair_high + by_rest * m(Target::Cutoff) + m(Target::FilterHigh)).clamp(3.0, 14.0), resonance: (pair_resonance + m(Target::Resonance)).clamp(0.0, 1.0) };
                     let x = v.high[0].run(|_, h| h.next(Side::Before, x, high_hz, high_peak, sr2));
-                    let x = v.filter.run(|_, f| f.next(x, cutoff_hz, resonance, sr2));
+                    let x = v.filter.run(|_, f| f.next_pair(x, high_half, cutoff_hz, resonance, sr2));
                     let x = v.high[1].run(|_, h| h.next(Side::After, x, high_hz, high_peak, sr2));
                     let x = x * amp * (1.0 + m(Target::Amp)).clamp(0.0, 2.0);
                     let angle = ((side * spread + m(Target::Pan)).clamp(-1.0, 1.0) + 1.0) * std::f32::consts::FRAC_PI_4;

@@ -203,8 +203,10 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 | Ring Choir | Duo-78's ring modulator, in chords, under Quad-78's ensemble |
 | Shark Strings | Mono-70's shark-tooth wave, in chords, through Quad-78's high-pass and ensemble |
 | Silver Worm | Mono-82's oscillator and sub into Duo-78's filter, close to ringing, then Poly-82's chorus |
+| Slow Comet | Mono-82's and Quad-78's saws in Twin-77's filter pair, both halves swelling under Poly-82's envelope, into String-74's ensemble |
 | Swarm | Eight voices on one key, each with its own random steps from Duo-78, in Duo-78's filter |
 | Tide Table | Duo-78's sine sweeps Mono-70's ladder, slowly; every voice drifts by itself |
+| Tin Whistler | Twin-77's filter squeezed to a narrow band around Digi-83's operators, stepped by Quad-78's random clock |
 | Torn Lead | Poly-78's hard sync from one of Mono-70's oscillators, into its ladder; the first envelope sweeps the sync |
 | Velvet Clav | Mono-70's narrow pulse through Poly-82's high-pass and Poly-78's filter; Duo-78's sample-and-hold gives each key its own brightness and place |
 | Weather Station | Quad-78's random clock steps Mono-70's ladder and, the other way, the stereo picture |

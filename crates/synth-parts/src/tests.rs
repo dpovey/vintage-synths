@@ -21,7 +21,7 @@ fn numbers_never_change() {
     }
     assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78", "digi83"]);
     assert_eq!(ids(HIGH_PASSES), ["off", "poly82", "duo78", "quad78", "mono78", "mono78late"]);
-    assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78", "octa80", "bass81", "mono78", "mono78late"]);
+    assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78", "octa80", "bass81", "mono78", "mono78late", "twin77"]);
     assert_eq!(ids(ENVELOPES), ["mono82", "mono70", "poly82", "duo78"]);
     assert_eq!(ids(LFOS), ["mono82", "poly78", "poly82", "duo78", "quad78"]);
     assert_eq!(ids(SAMPLERS), ["duo78", "quad78"]);
@@ -103,7 +103,21 @@ fn every_filter_passes_the_same_level_and_opens_at_its_cutoff() {
         assert!((0.55..1.2).contains(&loud), "{}: loud {loud}", i.id);
         let above = through(4000.0, 500.0, 0.02, 0.0);
         // 12 dB per octave leaves 1/64, 24 dB next to nothing
-        assert!(above < if ["octa80", "mono78", "mono78late"].contains(&i.id) { 0.02 } else { 0.01 }, "{}: three octaves above {above}", i.id);
+        assert!(above < if ["octa80", "mono78", "mono78late", "twin77"].contains(&i.id) { 0.02 } else { 0.01 }, "{}: three octaves above {above}", i.id);
+    }
+}
+
+#[test]
+fn only_a_pair_has_a_high_pass_of_its_own() {
+    for i in FILTERS {
+        let through = |high| {
+            let mut f = (i.make)(&MAKE);
+            rms(&(0..19200).map(|n| f.next_pair(0.1 * (TAU * 200.0 * n as f32 / SR).sin(), high, 5000.0, 0.0, SR)).collect::<Vec<_>>()[9600..])
+        };
+        let [open, shut, peak] = [(4.0, 0.0), (11.0, 0.0), (200f32.log2(), 1.0)].map(|(log_hz, resonance)| through(HighHalf { log_hz, resonance }));
+        if i.id == "twin77" {
+            assert!(shut < 0.02 * open && (4.0..6.0).contains(&(peak / open)), "{open} {shut} {peak}");
+        } else { assert!(open == shut && open == peak, "{}", i.id) }
     }
 }
 
@@ -111,7 +125,7 @@ fn every_filter_passes_the_same_level_and_opens_at_its_cutoff() {
 fn every_filter_rings_at_its_cutoff_when_resonance_is_full() {
     for i in FILTERS {
         // these only answer a knock
-        let dies = ["octa80", "bass81"].contains(&i.id);
+        let dies = ["octa80", "bass81", "twin77"].contains(&i.id);
         for cutoff in [200.0, 1000.0, 4000.0] {
             // the capacitors in this one's loop leave it hardly any resonance so low
             if i.id == "bass81" && cutoff < 1000.0 { continue }

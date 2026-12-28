@@ -17,7 +17,7 @@ licensed.
 | Twin-77 | Yamaha CS-80 | plays, with velocity and pressure on each key; ranges calculated from the service manual's circuits, tones from the owner's manual, sound not yet compared with a real one |
 | Bass-81 | Roland TB-303 | plays, with the sixteen-step sequencer; filter, envelopes, accent and slide calculated from the service notes' schematic and published analyses, sound not yet compared with a real one |
 | Digi-83 | Yamaha DX7 | plays, and loads the original's patch files; built from published studies of the sound chip and its firmware, and checked against another open-source engine; not yet compared with a real one |
-| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's ensemble, Twin-77's chorus and tremolo, Bass-81's filter, Mono-78's filters and a pair of Digi-83's operators | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
+| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's ensemble, Twin-77's filter pair, chorus and tremolo, Bass-81's filter, Mono-78's filters and a pair of Digi-83's operators | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
 | String-74 | ARP Solina String Ensemble | plays; circuit taken from the service manual, tone and ensemble checked against recordings of real units; whole patches not yet compared with a real one |
 
 | Effect | Based on | State |
@@ -301,13 +301,15 @@ A synth made of the others' parts. Each voice has fixed slots; the plate in a mo
 plate for the next part, and the module takes on that synth's face and the controls the part has.
 
 - **Slots:** two oscillators, a high-pass, a filter, two envelopes, an LFO, sample-and-hold, an amplifier and a chorus. The mixer, with
-  drive and a ring modulator, is ours. Octa-80 gives only its two-pole filter, Twin-77 its chorus and tremolo, Bass-81 its filter, and
-  Mono-78 both versions of its low-pass and high-pass. That high-pass is the only one with a resonance.
+  drive and a ring modulator, is ours. Octa-80 gives only its two-pole filter, Twin-77 its filter pair and its chorus or tremolo, Bass-81 its
+  filter, and Mono-78 both versions of its low-pass and high-pass. That high-pass is the only one in its slot with a resonance.
 - **Digi-83 as an oscillator** is two of its operators: one plays the note, the other modulates it. RATIO sets the second one's
   pitch, INDEX how far it bends the first and so how bright the sound is, and FEEDBACK roughens it. The index has its own attack, decay and
   sustain. Route Velocity to Index 1 or 2 for a sound that opens with touch.
 - **Changing a part keeps the settings.** The cutoff stays at the same frequency, and a control the new part lacks comes back with
   the old one. Notes go on sounding.
+- **Twin-77's filter** is a high-pass and a low-pass, each with its own resonance. Bring them together for a narrow band. What moves the low-pass
+  moves the high-pass too, a third to half as far; keys, and a row to Resonance, move both alike. Filter HP, in MODULATION, moves only the high-pass.
 - **MODULATION:** six rows, each with a source, a destination and an amount either way. Drag a box up or down, or click its
   arrows. Pressure is one of the sources. Oscillators and noise move their destination at audio rate. The first row starts as vibrato on the mod wheel.
 - **MODE:** eight voices, one, or all eight on one key. DETUNE appears in Unison.
@@ -476,7 +478,7 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 ## Roadmap
 
-Order open: parts from Twin-77 (its filter pair and ring modulator), String-74 (its divider) and later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; PPG Wave, Roland D-50; the external signal processor for Mono-78. The
+Order open: parts from Twin-77 (its ring modulator), String-74 (its divider) and later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; PPG Wave, Roland D-50; the external signal processor for Mono-78. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds the Synthi 100.
 
 ## Rules for a new synth

@@ -20,7 +20,7 @@ the slots don't have.
 |---|---|
 | Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78, Digi-83 (two operators, one modulating the other) |
 | High-pass | off, Poly-82 (four positions), Duo-78, both after the filter; Quad-78, before it; Mono-78 and Mono-78 Late, before it, with a resonance |
-| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable), Bass-81 (diode ladder, with little resonance below about 500 Hz), Mono-78 (two-pole Sallen-Key, diodes in the signal), Mono-78 Late (the same with buffers, diodes in the feedback) |
+| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable), Bass-81 (diode ladder, with little resonance below about 500 Hz), Mono-78 (two-pole Sallen-Key, diodes in the signal), Mono-78 Late (the same with buffers, diodes in the feedback), Twin-77 (a resonant high-pass, then a resonant low-pass, both state-variable) |
 | Envelope 1, envelope 2 | Mono-82 (also Poly-78's and Duo-78's), Mono-70, Poly-82, Duo-78's attack-release |
 | LFO | Mono-82, Poly-78, Poly-82, Duo-78, Quad-78 |
 | Sample and hold | Duo-78, Quad-78 |
@@ -43,13 +43,19 @@ the slots don't have.
   control that the chosen part lacks keeps its value but is not drawn.
 - **A wave the part lacks** becomes its nearest one, and the panel shows the one you hear. Change back and the old one returns.
 - **A new part that needs a new control** gets a new parameter after the existing ones. Old patches then have it at its
-  default. There are 101 parameters and 25 for the effects; `synth-surface` holds 256 (`MAX_PARAMS`).
+  default. There are 103 parameters and 25 for the effects; `synth-surface` holds 256 (`MAX_PARAMS`).
 
 ## Digi-83's operators as an oscillator
 
 A pair fits where six operators would need too many controls. It has the chip's envelope steps and range of index, but clean
 sines instead of its rounded tables, because other oscillators don't have that grain either. Its phase and its index's envelope restart
 when a silent voice starts; a voice that still sounds keeps its phase, which avoids a click.
+
+## Twin-77's filter as one part
+
+Its halves belong together: one envelope moves both, the high-pass 0.47 times as far. So the pair is one part of the filter slot, with a
+cutoff and resonance more (`pair_freq`, `pair_res`), and the high-pass slot stays free. A filter with a high-pass inside answers
+`Filter::next_pair`; the others ignore what it adds.
 
 ## Changing a part while it plays
 
@@ -81,8 +87,7 @@ The tests then play it with every filter, check its level and swap it while it s
 | Coming from | Part | Needs |
 |---|---|---|
 | String-74, based on the Solina | divider | fits as an oscillator with new waves. The real one divides one top octave for all notes, so its voices must share a phase: `make` gets the voice's number now and would get the shared phase too |
-| Twin-77, based on the CS-80 | filter pair | a second cutoff and resonance; one part in the filter slot, as its two halves belong together |
-| | ring modulator | a slot in place of the mixer's knob, because it has its own sine and envelope |
+| Twin-77, based on the CS-80 | ring modulator | a slot in place of the mixer's knob, because it has its own sine and envelope |
 
 ## How cables can follow
 

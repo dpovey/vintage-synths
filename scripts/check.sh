@@ -393,7 +393,7 @@ host $all8 run 1 state
 heavy=(set 'Osc 1 Part=5' set 'Osc 2 Part=5' set 'Osc 1 Sub=0.5' set 'Osc 2 Sub=0.5' set 'Osc 2 Level=0.8' set 'Ring Mod Level=0.5' set 'Noise Level=0.3' set 'High-pass Part=3'
   set 'Filter Part=3' set 'Amp Part=1' set 'Chorus Part=2' set 'Matrix 2 Source=9' set 'Matrix 2 Destination=5' set 'Matrix 2 Amount=0.3')
 host $heavy $all8 run 1 state
-# the same with Digi-83's operators, at audio rate into the index
+# the same with Digi-83's operators, the heaviest oscillator, and one moves the other's index
 host $heavy set 'Osc 1 Part=6' set 'Osc 2 Part=6' set 'Osc 1 Feedback=1' set 'Osc 2 Feedback=1' set 'Matrix 3 Source=10' set 'Matrix 3 Destination=14' set 'Matrix 3 Amount=0.3' $all8 run 1 state
 # a part's plate steps to the next one; its module changes with it, and so do the controls that are there to move
 expect 'Filter Part = 1.0000' open click 315 255 get 'Filter Part'
@@ -407,9 +407,12 @@ expect 'Matrix 1 Amount = 0.7*' open drag 667 446 -40 get 'Matrix 1 Amount'
 # the operators have controls of their own
 expect 'Osc 1 Ratio = 2.0000' open set 'Osc 1 Part=6' run .1 click 196 123 get 'Osc 1 Ratio'
 expect 'Osc 1 Index = 0.8*' open set 'Osc 1 Part=6' run .1 drag 291 144 -10 get 'Osc 1 Index'
+# Twin-77's filter has a second cutoff, and which the others don't show
+expect 'Filter HP Cutoff = 0.6*' open set 'Filter Part=8' run .1 drag 169 312 -20 get 'Filter HP Cutoff'
+expect 'Filter HP Cutoff = 0.3071' open drag 169 312 -20 get 'Filter HP Cutoff'
 # every part of the filter slot is chosen while a chord sounds, and it goes on sounding
-host open midi 90 30 64 midi 90 37 64 run .3 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 > target/check/graft26_swap.txt
-[[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/graft26_swap.txt) == 9 ]] && echo "ok   parts change under a chord" || { echo "FAIL a part is silent"; exit 1; }
+host open midi 90 30 64 midi 90 37 64 run .3 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 > target/check/graft26_swap.txt
+[[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/graft26_swap.txt) == 10 ]] && echo "ok   parts change under a chord" || { echo "FAIL a part is silent"; exit 1; }
 bent '220-220 24[67]-24[67] 220-220 ' set Drift=0 run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
 host open hold 300 640 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 # a Launchkey knob waits until it reaches the cutoff

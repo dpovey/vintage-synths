@@ -41,6 +41,7 @@ pub const FILTERS: &[Info<dyn Filter>] = &[
     Info { id: "bass81", from: "Bass-81", make: filter::bass81, has: () },
     Info { id: "mono78", from: "Mono-78", make: filter::mono78, has: () },
     Info { id: "mono78late", from: "Mono-78 Late", make: filter::mono78_late, has: () },
+    Info { id: "twin77", from: "Twin-77", make: filter::twin77, has: () },
 ];
 
 /// Mono-82's is also in Poly-78 and Duo-78; Quad-78's differs from Poly-82's by less than 2 % of its level.

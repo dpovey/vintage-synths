@@ -140,9 +140,14 @@ pub fn panel() -> Panel {
         (_, 0) => vec![(Ix::hpf_freq, "Cutoff", Fader)],
         _ => vec![(Ix::hpf_pos, "Position", Fader)],
     }));
-    all.extend(parts(Place(138.0, 340.0, 1), "FILTER", Ix::filter, &FILTER_NAMES, colours(RED, YELLOW), FILTERS, |_, _| vec![
-        (Ix::cutoff, "Cutoff", Fader), (Ix::resonance, "Reso-\nnance", Fader), (Ix::filter_env, "Env 1", Centred), (Ix::filter_lfo, "LFO", Fader), (Ix::filter_key, "Key", Fader),
-    ]));
+    all.extend(parts(Place(138.0, 340.0, 1), "FILTER", Ix::filter, &FILTER_NAMES, colours(RED, YELLOW), FILTERS, |i, _| {
+        let mut c = vec![(Ix::cutoff, "Cutoff", Fader), (Ix::resonance, "Reso-\nnance", Fader), (Ix::filter_env, "Env 1", Centred), (Ix::filter_lfo, "LFO", Fader), (Ix::filter_key, "Key", Fader)];
+        if FILTERS[i].id == "twin77" {
+            (c[0].1, c[1].1) = ("Low-\npass", "LP\nreso.");
+            c.splice(0..0, [(Ix::pair_freq, "High-\npass", Fader), (Ix::pair_res, "HP\nreso.", Fader)]);
+        }
+        c
+    }));
     let env = |i: usize, [a, d, s, r, tail]: [Ix; 5]| match ENVELOPES[i].id {
         "mono70" => vec![(a, "Attack", Fader), (d, "Decay", Fader), (s, "Sustain", Fader), (tail, "On\nrelease", Pick(&l.tails))],
         "duo78" => vec![(a, "Attack", Fader), (r, "Release", Fader)],

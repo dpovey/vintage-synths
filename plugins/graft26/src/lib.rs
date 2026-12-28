@@ -22,6 +22,7 @@ synth_plugin::params!(
     osc1_ratio, osc1_ratio_fine, osc1_index, osc1_feedback, osc1_index_a, osc1_index_d, osc1_index_s,
     osc2_ratio, osc2_ratio_fine, osc2_index, osc2_feedback, osc2_index_a, osc2_index_d, osc2_index_s,
     hpf_peak,
+    pair_freq, pair_res,
 );
 
 #[derive(Params)]
@@ -127,6 +128,8 @@ struct SynthParams {
     #[id = "osc2_index_d"] osc2_index_d: FloatParam,
     #[id = "osc2_index_s"] osc2_index_s: FloatParam,
     #[id = "hpf_peak"] hpf_peak: FloatParam,
+    #[id = "pair_freq"] pair_freq: FloatParam,
+    #[id = "pair_res"] pair_res: FloatParam,
 }
 
 /// The names of a slot's parts, by number.
@@ -158,7 +161,7 @@ const TRIGGERS: &[&str] = &["LFO", "Key"];
 const SETTINGS: &[&str] = &["I", "II", "I+II"];
 const SOURCES: &[&str] = &["Off", "LFO", "LFO x Wheel", "S&H", "Env 1", "Env 2", "Velocity", "Key", "Wheel", "Osc 1", "Osc 2", "Noise", "Pressure"];
 const DESTINATIONS: &[&str] = &[
-    "Off", "Pitch 1+2", "Pitch 1", "Pitch 2", "Width", "Cutoff", "Resonance", "High-pass", "Osc 1", "Osc 2", "Ring Mod", "Noise", "Amp", "Pan", "Index 1", "Index 2",
+    "Off", "Pitch 1+2", "Pitch 1", "Pitch 2", "Width", "Cutoff", "Resonance", "High-pass", "Osc 1", "Osc 2", "Ring Mod", "Noise", "Amp", "Pan", "Index 1", "Index 2", "Filter HP",
 ];
 const MATRIX: [[Ix; 3]; voice::ROWS] = [
     [Ix::m1_from, Ix::m1_to, Ix::m1_amount], [Ix::m2_from, Ix::m2_to, Ix::m2_amount], [Ix::m3_from, Ix::m3_to, Ix::m3_amount],
@@ -309,6 +312,8 @@ impl Default for SynthParams {
             osc2_index_d: stage("Osc 2 Index Decay", 1.0),
             osc2_index_s: level("Osc 2 Index Sustain", 0.8),
             hpf_peak: amount("High-pass Resonance", 0.0),
+            pair_freq: frequency("Filter HP Cutoff", 60.0, 16.0, 10000.0),
+            pair_res: amount("Filter HP Resonance", 0.0),
         }
     }
 }
@@ -395,6 +400,8 @@ impl Instrument for Graft26 {
             filter: v(Ix::filter) as usize,
             cutoff_hz: v(Ix::cutoff),
             resonance: v(Ix::resonance),
+            pair_hz: v(Ix::pair_freq),
+            pair_resonance: v(Ix::pair_res),
             filter_env: v(Ix::filter_env),
             filter_lfo: v(Ix::filter_lfo),
             filter_key: v(Ix::filter_key),

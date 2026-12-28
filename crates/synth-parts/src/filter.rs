@@ -5,6 +5,7 @@ use synth_dsp::{
     filter::OtaLadder,
     highpass::HighPass,
     ladder::TransistorLadder,
+    multimode::{Svf, Tuned},
     overload,
     sallen_key::SallenKey,
     svf::StateVariable,
@@ -15,6 +16,19 @@ use synth_dsp::{
 pub trait Filter: Part {
     /// `resonance`: 0..1, as on its synth.
     fn next(&mut self, x: f32, cutoff_hz: f32, resonance: f32, sample_rate: f32) -> f32;
+    /// The same for a filter with a high-pass of its own in front; `next` leaves that out. The others have none and ignore `high`.
+    #[inline]
+    fn next_pair(&mut self, x: f32, _high: HighHalf, cutoff_hz: f32, resonance: f32, sample_rate: f32) -> f32 {
+        self.next(x, cutoff_hz, resonance, sample_rate)
+    }
+}
+/// The high-pass of a filter that is a pair.
+#[derive(Clone, Copy, Debug)]
+pub struct HighHalf {
+    /// Its cutoff in Hz, as a power of two: only a filter that has one works it out.
+    pub log_hz: f32,
+    /// 0..1.
+    pub resonance: f32,
 }
 
 struct Transistors(TransistorLadder);
@@ -160,6 +174,45 @@ pub fn mono78(_: &Make) -> Box<dyn Filter> {
 }
 pub fn mono78_late(_: &Make) -> Box<dyn Filter> {
     Box::new(Rings::late())
+}
+
+/// Twin-77's high-pass and low-pass, 12 dB per octave each. Linear, and its resonance never rings by itself.
+#[derive(Default)]
+struct Pair {
+    high: Svf,
+    low: Svf,
+}
+impl Pair {
+    /// Two peaks on one harmonic would go far beyond what the mixer lets through.
+    const ROOF: f32 = 3.0;
+    /// The others give a loud input back a little softer; this one doesn't, so it gets 1 dB less at any level.
+    const LEVEL: f32 = 0.9;
+    fn q(resonance: f32) -> f32 {
+        0.5 * 10f32.powf(resonance)
+    }
+    fn low(&mut self, x: f32, hz: f32, resonance: f32, sample_rate: f32) -> f32 {
+        let y = self.low.next(x, &Tuned::new(hz, Self::q(resonance), sample_rate)).low;
+        Self::LEVEL * Self::ROOF * overload(y / Self::ROOF)
+    }
+}
+impl Part for Pair {
+    fn clear(&mut self) {
+        *self = Self::default();
+    }
+}
+impl Filter for Pair {
+    #[inline]
+    fn next(&mut self, x: f32, cutoff_hz: f32, resonance: f32, sample_rate: f32) -> f32 {
+        self.low(x, cutoff_hz, resonance, sample_rate)
+    }
+    #[inline]
+    fn next_pair(&mut self, x: f32, high: HighHalf, cutoff_hz: f32, resonance: f32, sample_rate: f32) -> f32 {
+        let x = self.high.next(x, &Tuned::new(high.log_hz.exp2(), Self::q(high.resonance), sample_rate)).high;
+        self.low(x, cutoff_hz, resonance, sample_rate)
+    }
+}
+pub fn twin77(_: &Make) -> Box<dyn Filter> {
+    Box::<Pair>::default()
 }
 
 /// Where a high-pass sits.

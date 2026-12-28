@@ -11,7 +11,7 @@ mod osc;
 mod out;
 mod slot;
 
-pub use filter::{Filter, HighPassPart, Side};
+pub use filter::{Filter, HighHalf, HighPassPart, Side};
 pub use lists::{AMPS, CHORUSES, ENVELOPES, FILTERS, HIGH_PASSES, LFOS, OSCILLATORS, SAMPLERS};
 pub use modulation::{Envelope, EnvelopeSet, Lfo, LfoHas, LfoWave, Sample, Sampler, SamplerHas, Source};
 pub use osc::{Key, Note, Oscillator, OscillatorHas, Sound, Wave};
