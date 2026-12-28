@@ -171,7 +171,7 @@ fn centred(name: &str) -> FloatParam {
 }
 
 /// What a panel or a memory holds to begin with: a saw that answers to touch.
-const START: Tone = Tone([5., 0., 0.,  0., 1., 0.,  0., 0., 5., 2.,  0., 3., 3., 6., 4.,  10., 0., 2., 6., 8., 4., 5.,  4., 6., 3., 5.]);
+const START: Tone = Tone([5., 0., 0.,  0., 1., 0.,  0., 0., 5., 0.,  0., 3., 3., 6., 4.,  10., 0., 2., 4.8, 8., 4., 5.,  4., 6., 3., 5.]);
 
 impl LayerParams {
     fn new(layer: &str) -> Self {

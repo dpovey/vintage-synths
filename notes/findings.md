@@ -380,23 +380,32 @@ Tests named are in `plugins/twin77/src/voice/tests.rs`.
 - **F-160** (2026-12-29, unverified, sourced) The CS-80 has eight voices of two complete layers, I and II. Each layer has an oscillator with saw, pulse (50 to 90 %, with an oscillator of its own for the width) and noise; a resonant
   high-pass, then a resonant low-pass; an envelope for each of filter and amplifier; and a sine added after the filters. FEET moves the oscillator only, not the filters. MIX is between the
   layers, and a ring modulator, then tremolo or chorus, follow for all voices together.
-- **F-161** (2026-12-29, estimate) Filters, calculated from the filter board: 12 dB per octave each, 1 octave per volt, following the keys octave for octave. At the lowest key (65.4 Hz) the low-pass slider covers 27 Hz to 27 kHz before touch and envelope, and
-  the high-pass slider 16 Hz to 17 kHz. Touch, brilliance and the sub oscillator move the high-pass a third as far as the low-pass. The resonance goes from a Q of 0.5 to 5 and never oscillates; that the slider does so exponentially is
-  assumed. Evidence: the constants in `plugins/twin77/src/voice.rs`; `the_filters_follow_the_keys_and_stand_where_the_sliders_say`.
-- **F-162** (2026-12-29, estimate) The filter's envelope starts at IL (down to -5 V), rises to AL (up to +5 V), falls to 0 and returns to IL: 4.15 octaves on the low-pass at full, 1.95 on the high-pass. Attack 1 ms to 1 s, decay and release 10 ms to 10 s,
-  the same for the amplifier's ADSR. The shape of the curves is ours: exponential.
 - **F-163** (2026-12-29, estimate) Touch, from the wave-shaper and voice boards: full velocity or pressure at 10 adds 6.4 octaves of brightness and 1.33 times the LEVEL slider's top to the level, which add up before the amplifier. Pressure is smoothed over 100 ms. The velocity is held on a
   capacitor that leaks with 3.3 s, so its effect fades while a note is held; ours does the same. Evidence: `velocity_makes_a_note_louder_and_brighter_only_as_far_as_its_sliders_say`.
 - **F-164** (2026-12-29, estimate) Rates and depths from the same circuits: sub oscillator 0.8 to 56 Hz (the specification says 0.7 to 60), up to 3.7 octaves faster from pressure on the hardest pressed key; width oscillator 0.22 to 200 Hz; ring modulator's sine 0.22 to 198 Hz, up to 5.5
   octaves higher from its attack-decay envelope, which starts over only once every key is up; vibrato up to 1 semitone, 1.3 from pressure; detune up to 1 semitone; portamento 0.17 ms to 0.17 s a semitone, at one speed for every
   interval; sustain to about 10 s.
 - **F-165** (2026-12-29, unverified, sourced) The ribbon counts from where the finger first touches it, moves the pitch in proportion to the distance (about an octave up, down to nothing), and moves the filters with it.
-- **F-166** (2026-12-29, unverified, sourced) Twin-77's fixed tones are the slider settings that the [owner's manual](https://therogoffs.com/cs80/) charts give as close to the original's (pages 28 to 30). In the original resistors set them,
-  a little differently. Read by eye from the scan, to about half a mark. Affects: any claim that a button sounds like the original's.
-- **F-167** (2026-12-29, unverified) What the manuals did not settle, so ours is a guess: how strong and wide the chorus is and how far it sways, how deep the sub oscillator goes on the level and the wah pedal on the filter, the colours of the tone buttons (the scan is grey), how the original gives keys to voices (ours takes the oldest),
-  whether SUSTAIN also lengthens the filter's release (ours lengthens the amplifier's only), and how far apart its voices drift (VOICE SPREAD at 2.5 is up to 3 cents and 0.05 octaves). No recording of a real unit was measured.
-- **F-296** (2026-12-29, negative) No recording of a CS-80 was found that can be had without an account, so Twin-77 stays uncompared. A Freesound member offers its raw waves and presets, key by key; that set could settle
-  the waves, and perhaps the filters and VOICE SPREAD. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a CS-80.
+- **F-338** (2026-12-29, measured) One CS-80, recorded note by note, agrees with Twin-77 on the saw, on the pulse's height (within 0.3 dB of the saw's) and on the high-pass's lowest cutoff (0.23 ± 0.01 of the 8' pitch plus 24 ± 4 Hz, ours 0.25).
+  Its voices differ in level by a standard deviation of 1.1 to 1.25 dB, in pitch by about 0.9 cent. The notes go round seven voices, so one was probably out of use. Evidence: `notes/recordings.md` (Twin-77 and the CS-80), `scripts/against_cs80.py`.
+- **F-339** (2026-12-29, measured) Corrected from the recording and the service manual: width modulation to ±40 points (was ±20; the recording's narrowest pulse is 14 ± 2 %), noise that falls by 9 dB from 200 Hz to 1 kHz (was white),
+  a sine with its 2nd and 3rd harmonics at −33 and −27 dB (had none), and VOICE SPREAD on the level, ±2 dB at 10. Evidence: as F-338; `full_modulation_takes_the_pulse_from_a_tenth_to_nine_tenths`,
+  `the_noise_is_darker_than_white`, `the_sine_goes_round_the_filters`, `the_voices_differ_in_level_by_the_spread`.
+- **F-340** (2026-12-29, measured) Filters: 12 dB per octave each, 1 octave per volt, following the keys octave for octave. At the lowest key (65.4 Hz) the low-pass slider covers 27 Hz to 27 kHz before touch and envelope, and the high-pass slider 16 Hz to 17 kHz,
+  calculated from the filter board. Touch, brilliance and the sub oscillator move the high-pass a third as far as the low-pass. Q is exponential: 1.6 to 5 by the slider, times or divided by 1.8 by the lever, never over 5, and it never oscillates.
+  Fits to fixed tones give 4.4, 3.5, 2.5 and 2.0 where ours gives 5.0, 4.0, 2.7 and 2.3; the circuit alone would give 1.6 times less with the lever at rest, so this unit's calibration is in the figure.
+  Evidence: as F-338; `the_lever_and_the_slider_share_the_resonance`, `the_filters_follow_the_keys_and_stand_where_the_sliders_say`.
+- **F-341** (2026-12-29, measured) The amplifier's decay is an exponential that heads 0.155 below nothing and stops at silence, with a time constant of half the time it takes; five fixed tones without a moving filter have constants of 0.7 to 1.1 of what their resistors
+  calculate to, and those that reach silence do so at 2.1 times. Attacks have our curve and also take about twice the calculated time, so the preset lines seem to lose about 1 V. The factory adjusts the panel to 4 ms at 8 V and 125 ms at 3 V,
+  which is our scale. Sustains under 1.55 sink. Evidence: as F-338; `the_amplifiers_decay_ends_after_its_time_and_a_new_note_starts_from_nothing`, `a_sustain_is_what_its_slider_says_but_low_ones_sink`.
+- **F-342** (2026-12-29, estimate) The filter's envelope starts at IL (down to −5 V), rises to AL (up to +5 V), falls to 0 and returns to IL: 4.15 octaves on the low-pass at full, 1.95 on the high-pass. Attack 1 ms to 1 s, decay and release 10 ms to 10 s, the same
+  for the amplifier's attack and release. The shape of the filter's envelope and of both releases is ours, exponential: the recordings of F-338 end before the key is let go and can't separate the filter's settings.
+- **F-343** (2026-12-29, unverified, sourced) Twin-77's fixed tones are the slider settings that the [owner's manual](https://therogoffs.com/cs80/) charts give as close to the original's (pages 28 to 30), read by eye from the scan, to about half a mark.
+  For the amplifier's attack, decay and sustain of 13 tones the resistors and the recording of F-338 replace them. That recording's cutoffs are 0.7 to 2 octaves below the charts', which can't be told from its brilliance or calibration, so ours stay. Clavi 2 still sustains
+  too much (0.27 of its top against 0.01) and String 4 rises too late (210 ms to 80 % against 53). Affects: any claim that a button sounds like the original's.
+- **F-344** (2026-12-29, unverified) What neither the manuals nor the recording of F-338 settle, so ours is a guess: how strong and wide the chorus is and how far it sways, how deep the sub oscillator goes on the level and the wah pedal on the filter, the colours of the tone
+  buttons (the scan is grey), how the original gives keys to voices (ours takes the oldest), whether SUSTAIN also lengthens the filter's release (ours lengthens the amplifier's only), and how far apart the envelopes' times are. At VOICE SPREAD 2.5 the voices drift by up to
+  3 cents, 0.05 octaves and 0.5 dB. The recorded cutoffs spread by 0.2 octaves, but the fits' own error is in that.
 - **F-168** (2026-12-29, measured) Velocity, the pressure of a single key, channel pressure and the mod wheel all reach the sound through the Audio Unit wrapper: with one key held, its own pressure raises the level by 4.5 dB, another key's
   by nothing, and channel pressure and the wheel by the same 4.5 dB. The wrapper needed no change. It hands on 7-bit values. Not tested: whether Logic or MainStage passes on the
   pressure of single keys, and whether the Launchkey 61 or the microKEY sends any. Evidence: `scripts/check.sh` (`twin77`), `crates/synth-plugin/src/lib.rs`. Affects: every later synth with touch.
@@ -1058,6 +1067,22 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 
 ## History
 
+- **F-161** (2026-12-29, estimate) Filters, calculated from the filter board: 12 dB per octave each, 1 octave per volt, following the keys octave for octave. At the lowest key (65.4 Hz) the low-pass slider covers 27 Hz to 27 kHz before touch and envelope, and
+  the high-pass slider 16 Hz to 17 kHz. Touch, brilliance and the sub oscillator move the high-pass a third as far as the low-pass. The resonance goes from a Q of 0.5 to 5 and never oscillates; that the slider does so exponentially is
+  assumed. Evidence: the constants in `plugins/twin77/src/voice.rs`; `the_filters_follow_the_keys_and_stand_where_the_sliders_say`.
+  Superseded by F-340 (2026-12-29): slider and lever share the resonance, which was measured.
+- **F-162** (2026-12-29, estimate) The filter's envelope starts at IL (down to -5 V), rises to AL (up to +5 V), falls to 0 and returns to IL: 4.15 octaves on the low-pass at full, 1.95 on the high-pass. Attack 1 ms to 1 s, decay and release 10 ms to 10 s,
+  the same for the amplifier's ADSR. The shape of the curves is ours: exponential.
+  Superseded by F-341 and F-342 (2026-12-29): the amplifier's decay was measured, the rest was not.
+- **F-166** (2026-12-29, unverified, sourced) Twin-77's fixed tones are the slider settings that the [owner's manual](https://therogoffs.com/cs80/) charts give as close to the original's (pages 28 to 30). In the original resistors set them,
+  a little differently. Read by eye from the scan, to about half a mark. Affects: any claim that a button sounds like the original's.
+  Superseded by F-343 (2026-12-29): resistors and a recording replace the charts for the amplifier of 13 tones.
+- **F-167** (2026-12-29, unverified) What the manuals did not settle, so ours is a guess: how strong and wide the chorus is and how far it sways, how deep the sub oscillator goes on the level and the wah pedal on the filter, the colours of the tone buttons (the scan is grey), how the original gives keys to voices (ours takes the oldest),
+  whether SUSTAIN also lengthens the filter's release (ours lengthens the amplifier's only), and how far apart its voices drift (VOICE SPREAD at 2.5 is up to 3 cents and 0.05 octaves). No recording of a real unit was measured.
+  Superseded by F-344 (2026-12-29): a real unit has been measured, and the voices now differ in level too.
+- **F-296** (2026-12-29, negative) No recording of a CS-80 was found that can be had without an account, so Twin-77 stays uncompared. A Freesound member offers its raw waves and presets, key by key; that set could settle
+  the waves, and perhaps the filters and VOICE SPREAD. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a CS-80.
+  Superseded by F-338 to F-341 (2026-12-29): that set was downloaded with an account and measured.
 - **F-288** (2026-12-29, estimate) CUT OFF FREQ sets 270 Hz to 2.5 kHz with the envelope at rest. The service notes' calibration asks for 500 Hz with the knob at its centre; ours gives 503.
   The envelope adds up to about 10 V to that and falls in 90 ms to 1.09 s. The schematic's parts make the shortest 68 ms, but the service notes' 200 ms, to a tenth, are 87, and on a recorded TB-303 an accent's loudness falls as with 100 to 120 ms (0.25 off with 68, 0.10 with 120, where a plain note is 1).
   90 lies between. ENV MOD never closes: at its lowest a sixth is left, and turning it up also lowers the

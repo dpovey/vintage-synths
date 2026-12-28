@@ -10,8 +10,8 @@
   "notes": "Known: Howell says the CS-80 played the bass line and nothing else, and Mark Ayres, who looks after the Workshop's archive, that it was put together across two tracks. Howell also played the finished line backwards into reverb and set the result slightly early, which gives the swell before each phrase; this patch leaves that out: Tape-70 makes it, as the README says. Guessed: everything else. No source gives a setting or says which tones were used, and this patch has not been compared with the record. Our reading: a saw an octave above a pulse, with a filter that snaps shut, brighter the harder you play. Play it low and short, with some notes harder than others. The phrase is ours, not the tune.",
   "demo": "38@100:.16:.18 38@60:.1:.07 38@110:.16:.18 41@90:.16:.18 43@118:.3:.04 38@70:.1:.07 38@100:.16:.18 45@112:.16:.18 43@80:.16:.18 38@120:.5:.2",
   "values": {
-    "feet_1": 1, "feet_2": 0, "mix": 0.55, "sub_vco": 0, "after_vco": 0, "volume": 1.0, "detune": 0.03, "i_lpf": 3,
-    "i_res_l": 3, "i_al": 6, "i_fa": 0, "i_fd": 4.5, "i_fr": 3, "i_a": 0, "i_d": 5.5, "i_s": 3, "i_r": 2.5, "i_ib": 5,
+    "feet_1": 1, "feet_2": 0, "mix": 0.55, "sub_vco": 0, "after_vco": 0, "volume": 0.79, "detune": 0.03, "i_lpf": 3,
+    "i_res_l": 0, "i_al": 6, "i_fa": 0, "i_fd": 4.5, "i_fr": 3, "i_a": 0, "i_d": 4.3, "i_s": 3, "i_r": 2.5, "i_ib": 5,
     "i_ilv": 5, "i_ab": 2, "ii_square": 1, "ii_saw": 0, "ii_pw": 3, "ii_lpf": 3.5, "ii_al": 5, "ii_fa": 0, "ii_fd": 4,
     "ii_fr": 3, "ii_a": 0, "ii_s": 4, "ii_r": 2.5, "ii_ib": 3.5, "ii_ilv": 4, "ii_ab": 2
   }

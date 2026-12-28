@@ -112,7 +112,9 @@ fn velocity_makes_a_note_louder_and_brighter_only_as_far_as_its_sliders_say() {
     // 1 + 1.33 of the level against 1 + 0.133, a little less as the held velocity leaks away
     assert!((db((b / a) as f32) - 6.0).abs() < 0.8, "{} dB", db((b / a) as f32));
     let [soft, hard] = run(at::INIT_BRIL);
-    assert!(bright(&hard[4800..], 261.63) > bright(&soft[4800..], 261.63) + 12.0);
+    // the 20th harmonic comes back by 11 dB, and the high-pass's peak lifts the first by 4
+    let more = bright(&hard[4800..], 261.63) - bright(&soft[4800..], 261.63);
+    assert!((more - 6.9).abs() < 0.5, "{more} dB");
 }
 
 #[test]
@@ -208,24 +210,103 @@ fn the_sine_goes_round_the_filters() {
     let x = play(&plain(with(&shut)), 60, 1.0, 0.5);
     let y = play(&plain(with(&[shut[0], shut[1], (at::SINE, 10.0)])), 60, 1.0, 0.5);
     assert!(db(rms(&x) / rms(&y)) < -40.0, "{}", db(rms(&x) / rms(&y)));
-    assert!(level(&y[9600..], 523.25) < 0.01 * level(&y[9600..], 261.63));
+    // as in the recordings: some 2nd and 3rd harmonic, and little else
+    let part = |k: f64| db((level(&y[9600..], k * 261.626) / level(&y[9600..], 261.626)) as f32);
+    assert!((part(2.0) + 33.0).abs() < 0.5 && (part(3.0) + 27.0).abs() < 0.5 && part(4.0) < -60.0, "{} {} {}", part(2.0), part(3.0), part(4.0));
 }
 
 #[test]
 fn the_filters_follow_the_keys_and_stand_where_the_sliders_say() {
-    // with no resonance the response at the cutoff is a half
+    // the response at the cutoff is the filter's peak, 1.58 with the slider at 0 and the lever at rest
     for (note, f0) in [(36u8, 65.406f64), (60, 261.63)] {
         let hz = lpf_hz(5.0) as f64 * f0 / 65.406;
         let k = (hz / f0).round();
         let gain = |t: Tone| level(&play(&plain(t), note, 1.0, 0.6)[4800..], k * f0);
         let g = db((gain(with(&[(at::LPF, 5.0)])) / gain(open())) as f32);
-        assert!((g + 6.0).abs() < 1.2, "low-pass at {note}: {g} dB");
+        assert!((g - 4.0).abs() < 1.2, "low-pass at {note}: {g} dB");
         let hz = hpf_hz(6.0) as f64 * f0 / 65.406;
         let k = (hz / f0).round();
         let gain = |t: Tone| level(&play(&plain(t), note, 1.0, 0.6)[4800..], k * f0);
         let g = db((gain(with(&[(at::HPF, 6.0)])) / gain(open())) as f32);
-        assert!((g + 6.0).abs() < 1.2, "high-pass at {note}: {g} dB");
+        assert!((g - 4.0).abs() < 1.2, "high-pass at {note}: {g} dB");
     }
+}
+
+#[test]
+fn the_lever_and_the_slider_share_the_resonance() {
+    for (slider, lever, want) in [(1.0, 0.0, 5.0), (0.0, 0.0, 1.58), (0.0, 1.0, 2.81), (1.0, -1.0, 2.81), (0.0, -1.0, 0.89), (1.0, 1.0, 5.0)] {
+        assert!((q(slider, lever) - want).abs() < 0.01, "{slider} {lever}: {}", q(slider, lever));
+    }
+}
+
+#[test]
+fn full_modulation_takes_the_pulse_from_a_tenth_to_nine_tenths() {
+    let p = plain(with(&[(at::SAW, 0.0), (at::SQUARE, 1.0), (at::PWM, 10.0), (at::SPEED, 3.0)]));
+    let x = play(&p, 60, 1.0, 1.5);
+    // a pulse of width w is high for that share of each cycle
+    let widths: Vec<f32> = x[9600..].chunks(1835).filter(|c| c.len() == 1835).map(|c| {
+        let mid = 0.5 * (c.iter().fold(f32::MIN, |a, b| a.max(*b)) + c.iter().fold(f32::MAX, |a, b| a.min(*b)));
+        c.iter().filter(|v| **v > mid).count() as f32 / 1835.0
+    }).collect();
+    let (lo, hi) = (widths.iter().fold(1.0f32, |a, b| a.min(*b)), widths.iter().fold(0.0f32, |a, b| a.max(*b)));
+    assert!((lo - 0.1).abs() < 0.05 && (hi - 0.9).abs() < 0.05, "{lo} to {hi}");
+}
+
+#[test]
+fn the_noise_is_darker_than_white() {
+    let x = play(&plain(with(&[(at::SAW, 0.0), (at::NOISE, 10.0)])), 36, 1.0, 8.0);
+    // power in half an octave, over its width
+    let band = |hz: f64| {
+        let n = 200;
+        let sum: f64 = (0..n).map(|i| level(&x[9600..], hz * 2f64.powf(0.5 * i as f64 / n as f64 - 0.25)).powi(2)).sum();
+        db((sum / n as f64).sqrt() as f32)
+    };
+    let one = band(1000.0);
+    for (hz, want) in [(200.0, 7.6), (400.0, 4.1), (3200.0, -3.6)] {
+        assert!((band(hz) - one - want).abs() < 1.7, "{hz} Hz: {}", band(hz) - one);
+    }
+}
+
+#[test]
+fn the_amplifiers_decay_ends_after_its_time_and_a_new_note_starts_from_nothing() {
+    let p = plain(with(&[(at::SAW, 0.0), (at::SINE, 10.0), (at::D, 6.0), (at::S, 0.0)]));
+    let mut s = Poly::new(SR);
+    s.note_on(69, 1.0, &p);
+    let x = left(&mut s, &p, 1.0);
+    let t = fall_s(6.0);
+    let at = |part: f32| rms(&x[(part * t * SR) as usize..][..480]) / rms(&x[96..576]);
+    // 1.155 exp(-2 t) - 0.155
+    assert!((at(0.25) - 0.56).abs() < 0.03 && (at(0.5) - 0.27).abs() < 0.02 && at(1.03) < 1e-4, "{} {} {}", at(0.25), at(0.5), at(1.03));
+    s.note_on(69, 1.0, &p);
+    assert!(s.voices.iter().flat_map(|v| &v.layers).all(|l| l.env.stage().0 >= 0.0));
+}
+
+#[test]
+fn a_sustain_is_what_its_slider_says_but_low_ones_sink() {
+    for (slider, want) in [(8.0, 0.8), (2.0, 0.2), (1.0, 0.045), (0.5, 0.0)] {
+        let tone = with(&[(at::SAW, 0.0), (at::SINE, 10.0), (at::D, 3.0), (at::S, slider)]);
+        let x = play(&plain(tone), 69, 1.0, 0.6);
+        let full = play(&sine(), 69, 1.0, 0.6);
+        let got = rms(&x[24000..]) / rms(&full[24000..]);
+        assert!((got - want).abs() < 0.003, "{slider}: {got}");
+    }
+}
+
+#[test]
+fn the_voices_differ_in_level_by_the_spread() {
+    let run = |spread: f32| {
+        let p = Patch { spread, ..sine() };
+        let mut s = Poly::new(SR);
+        let l: Vec<f32> = (60..68).map(|n| {
+            s.note_on(n, 1.0, &p);
+            let x = left(&mut s, &p, 0.3);
+            s.voices.iter_mut().for_each(Voice::release);
+            left(&mut s, &p, 0.1);
+            db(rms(&x[4800..]))
+        }).collect();
+        l.iter().fold(f32::MIN, |a, b| a.max(*b)) - l.iter().fold(f32::MAX, |a, b| a.min(*b))
+    };
+    assert!(run(0.0) < 0.05 && (1.5..=2.0 * SPREAD_DB).contains(&run(1.0)), "{} {}", run(0.0), run(1.0));
 }
 
 #[test]

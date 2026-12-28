@@ -6,10 +6,14 @@
     "https://reverbmachine.com/blog/exploring-the-yamaha-cs-80",
     "https://www.mixonline.com/recording/classic-tracks/classic-tracks-totos-africa-375305"
   ],
-  "notes": "From the recipe, made on another software version: String 1 and String 4, not the brass tones, with about three quarters of the first, brilliance down, resonance up, and a little chorus. That the riff was played on a CS-80 is David Paich's own account; he gives no settings. The amounts of brilliance, resonance and chorus are ours. Not compared with the record. Play the accents harder. The phrase is ours, not the tune.",
+  "notes": "From the recipe, made on another software version: String 1 and String 4, not the brass tones, with about three quarters of the first, brilliance down, resonance up, and a little chorus. That the riff was played on a CS-80 is David Paich's own account; he gives no settings. The amounts of brilliance, resonance and chorus are ours. The two tones are in the memories, as the original's published charts have them: its buttons rise too slowly for these short chords. Not compared with the record. Play the accents harder. The phrase is ours, not the tune.",
   "demo": "57+61+64@88:.16:.1 57+61+64@70:.16:.1 59+62+66@108:.3:.12 55+59+62@84:.16:.1 57+61+64@112:.9:.2",
   "values": {
-    "tone_1": 0, "tone_2": 1, "mix": 0.25, "brilliance": -0.25, "resonance": 0.4, "trem_on": 1, "trem_mode": 1,
-    "trem_speed": 0.2, "trem_depth": 0.35, "volume": 0.63
+    "tone_1": 11, "tone_2": 11, "mix": 0.25, "brilliance": -0.25, "resonance": 0.4, "trem_on": 1, "trem_mode": 1,
+    "trem_speed": 0.2, "trem_depth": 0.35, "m1_speed": 0, "m1_hpf": 4, "m1_res_h": 8, "m1_lpf": 6, "m1_res_l": 8, "m1_il": 7,
+    "m1_al": 6, "m1_fa": 6, "m1_fd": 4, "m1_fr": 2, "m1_a": 6, "m1_d": 10, "m1_s": 6, "m1_r": 2, "m1_level": 10, "m1_ib": 5,
+    "m1_ilv": 10, "m1_ab": 0, "m1_alv": 0, "m2_speed": 0, "m2_hpf": 3, "m2_lpf": 6, "m2_il": 4, "m2_al": 4, "m2_fa": 4,
+    "m2_fd": 6, "m2_fr": 2, "m2_a": 4, "m2_d": 6, "m2_s": 10, "m2_r": 2, "m2_level": 10, "m2_ib": 2, "m2_ilv": 0,
+    "m2_ab": 6, "m2_alv": 10, "volume": 0.63
   }
 }

@@ -118,7 +118,7 @@ pub struct Patch {
 
 // What the controls mean. Sliders are 0..10, levers 0..1.
 pub fn attack_s(v: f32) -> f32 { 0.001 * 1000f32.powf(v * 0.1) }
-/// Decay and release, to within 1 %.
+/// The amplifier's decay until nothing is left; the filter's decay and both releases to within 1 %.
 pub fn fall_s(v: f32) -> f32 { 0.01 * 1000f32.powf(v * 0.1) }
 pub fn pwm_hz(v: f32) -> f32 { 6.67 * 30f32.powf(0.2 * v - 1.0) }
 pub fn sub_hz(v: f32) -> f32 { 6.67 * 8.33f32.powf(2.0 * v - 1.0) }
@@ -132,8 +132,14 @@ pub fn glide_s(v: f32) -> f32 { if v < 0.005 { 0.0 } else { 0.17e-3 * 1000f32.po
 pub fn sustain_s(v: f32) -> f32 { if v < 0.005 { 0.0 } else { 0.01 * 1000f32.powf(v) } }
 /// Of the chorus's fast oscillator, as a tremolo or as a chorus.
 fn trem_hz(v: f32, fast: bool) -> f32 { if fast { 5.0 * 4f32.powf(v) } else { 0.5 * 10f32.powf(v) } }
-/// The filter's peak: 0.5, which is none, to 5.
-fn q(v: f32) -> f32 { 0.5 * 10f32.powf(v.clamp(0.0, 1.0)) }
+/// The filter's peak from its slider, 0..1, and the RESONANCE lever, -1..1. The circuit takes the middle of the two voltages, so neither
+/// alone goes the whole way from no peak to 5, and with the lever at rest there is always some.
+fn q(slider: f32, lever: f32) -> f32 { 5.0 * 10f32.powf((0.5 * (slider - 1.0) + 0.25 * lever).min(0.0)) }
+/// The sine is bent from a triangle, which leaves some of the 2nd and 3rd harmonic.
+fn bent_sine(phase: f32) -> f32 {
+    let s = (std::f32::consts::TAU * phase).sin();
+    s + 0.0227 * (1.0 - 2.0 * s * s) + 0.0435 * s * (3.0 - 4.0 * s * s)
+}
 
 const VOICES: usize = 8;
 /// The filters follow the keys from the lowest, octave for octave.
@@ -178,6 +184,15 @@ const RIBBON_TOP: f32 = 2.0;
 const SPREAD_CENTS: f32 = 12.0;
 const SPREAD_CUTOFF: f32 = 0.2;
 const SPREAD_TIME: f32 = 0.15;
+const SPREAD_DB: f32 = 2.0;
+/// The amplifier's decay with the sustain at 0 heads this far below nothing, so it ends instead of fading for ever.
+const UNDER: f32 = 0.155;
+/// Its time constants in the time it takes to end, for the 4.6 that `Env` puts there.
+const DECAY: f32 = 4.6 / 2.0;
+/// The noise falls from here to a flat part. These make it as strong as white noise from 0 to 20 kHz.
+const HISS_HZ: f32 = 240.0;
+const HISS_LOW: f32 = 3.0;
+const HISS_FLAT: f32 = 0.855;
 const OUTPUT: f32 = 0.28;
 
 struct Layer {
@@ -188,6 +203,8 @@ struct Layer {
     env: Env,
     /// How this one differs from the rest, each -1..1: pitch, cutoff, times. The pitch also wanders.
     own: [f32; 3],
+    /// And its level, a factor for all of the spread, in decibels.
+    loud: f32,
     wander: f32,
     pace: f32,
 }
@@ -235,6 +252,7 @@ pub struct Poly {
     sub_noise: [f32; 2],
     pwm: [Lfo; 2],
     noise: Noise,
+    hiss: f32,
     ring_env: Env,
     ring_phase: f32,
     smooth: Smooth<26>,
@@ -244,6 +262,9 @@ pub struct Poly {
     /// Since the last voice stopped, which the chorus outlasts.
     idle_s: f32,
 }
+
+/// Where the amplifier's decay goes for a sustain of 0..1: low ones sink, and 0 ends below nothing.
+fn sustained(s: f32) -> f32 { s - (UNDER - s).max(0.0) }
 
 /// How far a key is towards the low and the high end, 0..1 each.
 fn ends(note: f32) -> [f32; 2] {
@@ -276,6 +297,8 @@ impl Engine for Poly {
     fn new(sr: f32) -> Self {
         let mut n = Noise::new(0x1f83_d9ab);
         (0..8).for_each(|_| { n.next(); });
+        let mut louder = Noise::new(0x510e_527f);
+        (0..8).for_each(|_| { louder.next(); });
         let mut layer = || Layer {
             osc: Osc::at_phase(0.5 + 0.5 * n.next()),
             high: Svf::default(),
@@ -283,6 +306,7 @@ impl Engine for Poly {
             contour: Contour::default(),
             env: Env::default(),
             own: std::array::from_fn(|_| n.next()),
+            loud: SPREAD_DB * louder.next(),
             wander: 0.5 + 0.5 * n.next(),
             pace: 0.08 + 0.04 * n.next(),
         };
@@ -304,6 +328,7 @@ impl Engine for Poly {
             sub_noise: [0.0; 2],
             pwm: [Lfo::new(1), Lfo::new(3)],
             noise: Noise::new(0x2545_f491),
+            hiss: 0.0,
             ring_env: Env::default(),
             ring_phase: 0.0,
             smooth: Smooth::new(sr),
@@ -336,6 +361,9 @@ impl Engine for Poly {
         (v.key, v.gate, v.cut, v.struck, v.bent) = (note, true, false, velocity, velocity);
         for l in &mut v.layers {
             l.contour.trigger();
+            // a decay that has ended is below nothing
+            let (level, stage) = l.env.stage();
+            if level < 0.0 { l.env.resume((0.0, stage)) }
             l.env.trigger();
         }
     }
@@ -402,7 +430,7 @@ impl Engine for Poly {
             let t = &p.tones[i];
             [
                 SAW * t.v(at::SAW), PULSE * t.v(at::SQUARE), NOISE * t.part(at::NOISE), t.part(at::SINE), t.part(at::VCF),
-                0.5 + 0.4 * t.part(at::PW), 0.2 * t.part(at::PWM), t.v(at::HPF), t.v(at::LPF), t.part(at::RES_H), t.part(at::RES_L), t.part(at::LEVEL),
+                0.5 + 0.4 * t.part(at::PW), 0.4 * t.part(at::PWM), t.v(at::HPF), t.v(at::LPF), t.part(at::RES_H), t.part(at::RES_L), t.part(at::LEVEL),
             ]
         });
         let sustain = self.sustain(p);
@@ -410,10 +438,12 @@ impl Engine for Poly {
         let glide = if glide > 0.0 { 1.0 / (glide * sr) as f64 } else { f64::MAX };
         let envs: [(Levels, Adsr); 2] = p.tones.map(|t| (
             t.contour(),
-            Adsr { attack_s: attack_s(t.v(at::A)), decay_s: fall_s(t.v(at::D)), sustain: t.part(at::S), release_s: fall_s(t.v(at::R)).max(sustain) },
+            Adsr { attack_s: attack_s(t.v(at::A)), decay_s: DECAY * fall_s(t.v(at::D)), sustain: sustained(t.part(at::S)), release_s: fall_s(t.v(at::R)).max(sustain) },
         ));
         let ring_env = Adsr { attack_s: attack_s(10.0 * p.ring_a), decay_s: fall_s(10.0 * p.ring_d), sustain: 0.0, release_s: 1.0 };
         let pwm_rate = p.tones.map(|t| pwm_hz(t.v(at::SPEED)));
+        let loud: [[f32; 2]; VOICES] = std::array::from_fn(|v| [0, 1].map(|i| 10f32.powf(0.05 * p.spread * self.voices[v].layers[i].loud)));
+        let hiss_k = 1.0 - (-std::f32::consts::TAU * HISS_HZ / sr2).exp();
         let sub_shape = p.sub.unwrap_or(LfoShape::Sine);
         let ribbon = self.slid();
         let [press_k, hold_k, bend_k, quick_k] = [slope(PRESS_S), slope(HOLD_S), slope(BEND_S), slope(0.005)];
@@ -440,10 +470,14 @@ impl Engine for Poly {
                 let (w, _) = self.pwm[i].next(pwm_rate[i], LfoShape::Sine, sr);
                 (tones[i][5] + tones[i][6] * w).clamp(0.05, 0.95)
             });
-            let hiss = [self.noise.next(), self.noise.next()];
+            let hiss = [(); 2].map(|_| {
+                let white = self.noise.next();
+                self.hiss += (white - self.hiss) * hiss_k;
+                HISS_LOW * self.hiss + HISS_FLAT * white
+            });
 
             let mut sum = [0.0f32; 2];
-            for v in &mut self.voices {
+            for (v, loud) in self.voices.iter_mut().zip(&loud) {
                 // in a voice that has ended too, as the hardest pressed counts for all of them
                 let want = if v.gate { self.keys[v.key as usize & 127].max(self.channel).max(self.wheel) } else { 0.0 };
                 v.pressed += (want - v.pressed) * press_k;
@@ -474,7 +508,7 @@ impl Engine for Poly {
                     for s in [&mut contour.attack_s, &mut contour.decay_s, &mut contour.release_s, &mut env.attack_s, &mut env.decay_s, &mut env.release_s] { *s *= time }
                     if v.cut { env.release_s = CUT_S }
                     let moved = l.contour.next(&contour, sr);
-                    let gain = l.env.next(&env, sr);
+                    let gain = l.env.next(&env, sr).max(0.0) * loud[i];
 
                     let cents = SPREAD_CENTS * p.spread * (0.7 * l.own[0] + 0.3 * (std::f32::consts::TAU * l.wander).sin());
                     let feet = if i == 0 { feet_1 } else { feet_2 };
@@ -483,8 +517,8 @@ impl Engine for Poly {
 
                     let bright = shared + TOUCH * (t.part(at::INIT_BRIL) * v.struck + t.part(at::AFTER_BRIL) * v.pressed);
                     let own = SPREAD_CUTOFF * p.spread * l.own[1];
-                    let high = Tuned::new(261.6 * (hpf - 4.0 + track + own + HPF_SHARE * bright + CONTOUR[1] * moved).exp2(), q(res_h + resonance), sr2);
-                    let low = Tuned::new(261.6 * (lpf - 3.3 + track + own + bright + CONTOUR[0] * moved).exp2(), q(res_l + resonance), sr2);
+                    let high = Tuned::new(261.6 * (hpf - 4.0 + track + own + HPF_SHARE * bright + CONTOUR[1] * moved).exp2(), q(res_h, resonance), sr2);
+                    let low = Tuned::new(261.6 * (lpf - 3.3 + track + own + bright + CONTOUR[0] * moved).exp2(), q(res_l, resonance), sr2);
                     let level = level + TOUCH_LEVEL * (t.part(at::INIT_LEVEL) * v.struck + t.part(at::AFTER_LEVEL) * v.pressed) + key_level;
                     let gain = gain * level.max(0.0) * tremble * if i == 0 { mix_1 } else { mix_2 };
 
@@ -492,7 +526,7 @@ impl Engine for Poly {
                         let (o, phase) = l.osc.next_with_phase(step, widths[i], Sub::Oct1);
                         let x = saw * o.saw + square * o.pulse + noise * hiss;
                         let x = l.low.next(l.high.next(x, &high).high, &low).low;
-                        *y += gain * (vcf * x + sine * (std::f32::consts::TAU * phase).sin());
+                        *y += gain * (vcf * x + sine * bent_sine(phase));
                     }
                 }
             }

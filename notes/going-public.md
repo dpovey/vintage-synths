@@ -40,7 +40,7 @@ Digi-83 and Hybrid-87 have none of the originals' factory patches. These do hold
 | Where | What | From |
 |---|---|---|
 | Quad-78, house bank | the original's ten presets | service notes and owner's manual |
-| Twin-77, tone buttons | 22 tones | charts in the owner's manual |
+| Twin-77, tone buttons | 22 tones | charts in the owner's manual; for the envelopes of 13, also the service manual's resistors and times measured from [a CC BY-NC recording](recordings.md#twin-77-and-the-cs-80) |
 | Poly-82, Time After Time Pad | patch 61 | owner's manual |
 | Poly-82, two Last Christmas patches | patches 13 and 15, changed | owner's manual and an article |
 | Poly-78, Let's Go Sync | sheet 3-2 | factory patch sheets |

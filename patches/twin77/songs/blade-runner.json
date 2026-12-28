@@ -11,10 +11,10 @@
   "values": {
     "feet_1": 1, "feet_2": 3, "detune": 0.06, "mix": 0.42, "after_vco": 0.25, "sub_speed": 0.62, "trem_on": 1,
     "trem_mode": 1, "trem_speed": 0.15, "trem_depth": 0.3, "fx_reverb": 1, "fx_reverb_mix": 0.38, "fx_reverb_decay": 0.75,
-    "i_square": 1, "i_saw": 0, "i_speed": 3.2, "i_pwm": 6, "i_pw": 2, "i_lpf": 4, "i_res_l": 2.5, "i_il": 3, "i_al": 5,
-    "i_fa": 9.4, "i_fd": 9.5, "i_fr": 8, "i_a": 8, "i_d": 7.6, "i_s": 4, "i_r": 6.3, "i_ilv": 4, "i_ab": 6,
-    "ii_square": 1, "ii_saw": 0, "ii_speed": 3.6, "ii_pwm": 6, "ii_pw": 2, "ii_lpf": 4, "ii_res_l": 2.5, "ii_il": 3,
-    "ii_al": 5, "ii_fa": 9.4, "ii_fd": 9.5, "ii_fr": 8, "ii_a": 8, "ii_d": 7.6, "ii_s": 4, "ii_r": 6.3, "ii_ilv": 4,
-    "ii_ab": 6, "volume": 0.78
+    "i_square": 1, "i_saw": 0, "i_speed": 3.2, "i_pwm": 3, "i_pw": 2, "i_lpf": 4, "i_res_l": 0, "i_il": 3, "i_al": 5,
+    "i_fa": 9.4, "i_fd": 9.5, "i_fr": 8, "i_a": 8, "i_d": 6.4, "i_s": 4, "i_r": 6.3, "i_ilv": 4, "i_ab": 6,
+    "ii_square": 1, "ii_saw": 0, "ii_speed": 3.6, "ii_pwm": 3, "ii_pw": 2, "ii_lpf": 4, "ii_res_l": 0, "ii_il": 3,
+    "ii_al": 5, "ii_fa": 9.4, "ii_fd": 9.5, "ii_fr": 8, "ii_a": 8, "ii_d": 6.4, "ii_s": 4, "ii_r": 6.3, "ii_ilv": 4,
+    "ii_ab": 6, "volume": 0.68
   }
 }

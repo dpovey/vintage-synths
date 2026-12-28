@@ -11,10 +11,12 @@ Ensemble-74 were compared earlier, and only findings.md has theirs.
 | [Mono-78](#mono-78-and-the-ms-20) | waves, glide | square, PW range | narrow pulse 12 → 7 %; triangle rounded at one tip; glide in volts, with an even fall | filter slope and peak, envelopes, drift |
 | [Bass-81](#bass-81-and-the-tb-303) | square, filter, accents, gate | square's width and tone, filter with and without resonance, accent's height, gate | shortest decay 68 → 90 ms, which is also every accent's | saw, slide, the square at other pitches, how the knobs turn |
 | Poly-78, Octa-80, Table-82 | nothing: [only MP3 demos of finished patches](#looked-at-and-not-used) | — | nothing | everything |
-| Twin-77, Grid-71 | nothing: [no recording found that we may use](#looked-at-and-not-used) | — | nothing | everything |
+| [Twin-77](#twin-77-and-the-cs-80) | waves, pulse width, noise, resonance, spread, how 14 fixed tones rise and fall | saw, pulse, high-pass at its lowest | resonance's scale, width modulation ±20 → ±40 points, darker noise, sine with harmonics, voices differ in level, the amplifier's decay, 13 fixed tones | release, the filter's envelope, touch, ring modulator, tremolo and chorus |
+| Grid-71 | nothing: [no recording found that we may use](#looked-at-and-not-used) | — | nothing | everything |
 
-The corrections changed 29 renders and no others: all 21 patches of Bass-81 and how it opens, by up to 0.7 LUFS, and on Mono-78 Cellar Kick, Clockwork Thrush, Hollow Reed, Kettle Choir,
+The corrections of Bass-81 and Mono-78 changed 29 renders and no others: all 21 patches of Bass-81 and how it opens, by up to 0.7 LUFS, and on Mono-78 Cellar Kick, Clockwork Thrush, Hollow Reed, Kettle Choir,
 Thumb Siren, Alpine Whistle and Yellow Nodder, by up to 0.2. No setting of a patch was changed.
+Twin-77's changed all of its own. Its house patches and three of its song patches were set anew to sound as before; a project saved earlier loads with its settings, and sounds different.
 
 ## Method
 
@@ -69,18 +71,67 @@ One channel of a comparison is a real TB-303 (the other is a TT-303 clone, not u
 
 The recording alone would ask for more than 90 ms. It is one unit, 45 years old, so the correction stops between it and the service notes.
 
+## Twin-77 and the CS-80
+
+31 sets of single notes from one CS-80: its raw waves and all 22 fixed tones on 61 keys, 1,891 files. By mogigrumbles on Freesound, whose readme allows non-commercial use with credit.
+The files don't state the instrument's year or its settings. Each is as loud as it can be, begins with half a second or more of hum, and starts at an uneven time, so the keys were
+probably played by hand. "Vel 127" is in every name and says nothing about touch. All sound at 16'. The levels between notes were recovered from the spacing of the sample values.
+
+The second source is the service manual: the resistors that set each fixed tone, the noise and resonance circuits, and the factory's adjustments. A value was changed only where both agree
+or the recording alone leaves no doubt. `scripts/against_cs80.py` measures the recordings and our builds in the same way, on six keys from C3 to E5; ± is the standard deviation over them.
+
+| | CS-80 | Twin-77 before | Twin-77 now |
+|---|---|---|---|
+| Sine, 2nd and 3rd harmonic against the 1st | −34 ± 1, −27 ± 2 dB | below −100 | −33, −27 |
+| Noise at 200, 400 and 3200 Hz against 1 kHz | +9 ± 2, +5 ± 1, −4 ± 0.2 dB | white: −3 ± 2, −1 ± 1, 0 | +9, +5, −3 |
+| Narrowest pulse as its width is modulated, ours at full | 14 ± 2 % | 30 % | 10 % |
+| Low-pass Q with the slider at about 10, 8, 4.8 and 3.3 (fits to fixed tones) | 4.4, 3.5, 2.5, 2.0 | 5.0, 3.2, 1.5, 1.1 | 5.0, 4.0, 2.7, 2.3 |
+| Voices' levels, standard deviation | 1.1 to 1.25 dB | 0 | 1.2 with VOICE SPREAD at 10, 0.3 at 2.5 |
+| Rise to 80 %: String 1, String 3, Flute | 525 ± 40, 790 ± 120, 125 ± 25 ms | 80, 160, 40 | 485, 610, 160 |
+| Rise to 80 %: Brass 1, Brass 2 | 21 ± 3, 27 ± 4 ms | 16, 61 | 29, 49 |
+| Fall by nine tenths: Harpsi 1, Harpsi 2, Bass | 3.9 ± 0.3, 1.06 ± 0.05, 3.0 ± 0.3 s | not in 8 s, 0.32, 0.56 | 3.3, 1.07, 2.8 |
+| Fall by nine tenths: E piano, Guitar 2 | 2.5 ± 0.4, 5.4 ± 1.3 s | not in 8 or 12 s | 3.7, 7.6 |
+| Clavi 1, Organ 2: level they settle at, of the top | 0.10 ± 0.02, 0.28 ± 0.01 | 0.40, 0.82 | 0.12, 0.26 |
+
+**What agrees:**
+
+- The saw is a true saw, and the pulse is as high as the saw within 0.3 dB. The square is 47 to 53 % wide, by voice.
+- The high-pass, with its slider at 0, stands at 0.23 ± 0.01 of the 8' pitch plus 24 ± 4 Hz; ours stands at a quarter of it.
+- One oscillator moves the pulse width of all the voices.
+
+**What was corrected, and why:**
+
+- **Resonance.** The circuit takes the middle of the slider's and the lever's voltages, so neither alone covers the whole range. A slider now takes the Q from 1.6 to 5; it went from 0.5.
+- **Width modulation.** The circuit's resistors allow ±40 points at full. The recordings pass the ±20 we had.
+- **Decay.** The amplifier heads a little below silence and stops there, so a decay's time is when the sound is gone. Ours faded to 1 % in that time, which made it twice as fast at the start.
+- **Fixed tones.** The owner's manual gives slider settings that come close to them; the resistors and the recordings say otherwise for the amplifier. Preset times come out at about twice what their resistors
+  calculate to, for rises and falls alike. Our sliders keep the factory's scale, 125 ms at 3.0 V, and these tones got the longer times.
+
+**What differs and was left:**
+
+- The 90 % pulse is 87 % wide and the 75 % pulse 62 %. The manual says 50 to 90 %, and one unit isn't enough against it.
+- The sine is 5.4 dB above the square, peak to peak. The manual says 1.9, as ours.
+- Its slowest width modulation is 0.16 Hz; ours, from the manual's calibration, 0.22.
+- It is sharp by 30 cents at the bottom of the keyboard and 7 at the top. That is its tuning.
+- Its fixed tones are duller than the charts would make them, by 0.7 to 2 octaves of cutoff. BRILLIANCE, calibration and the charts can't be told apart.
+- Everything falls steeply above 10 to 12 kHz at every key, which may be the recorder.
+- **String 4** rises to 80 % in 53 ms there and 210 here. The filter's envelope shapes ours, and nothing in the recording shows how far it should.
+- **Clavi 2** settles at 0.01 there and 0.27 here. Its resistor gives 0.19, which we now use.
+
+**What they can't settle:** the release, because every file ends before the key is let go; the filter's envelope, whose settings could be traded for each other; touch, as one strength was recorded;
+the ring modulator, tremolo and chorus, which no file names; and which voice a new note gets. The notes go round seven voices, not eight, so one voice of this unit was probably out of use.
+
 ## Looked at and not used
 
 - **Prophet-5 and OB-Xa** (Poly-78, Octa-80): [siliconbreakdown.com's demos](https://siliconbreakdown.com/prophet-5) ([OB-Xa](https://siliconbreakdown.com/ob-xa)) are low-rate MP3s of finished patches, with no settings or revision.
 - **PPG Wave** (Table-82): the demos of the [2.0](https://archive.org/details/ppg_wave_2_0_demos) and [2.2](https://archive.org/details/ppg_wave_2_2_demos) are MP3s of finished sounds, with no settings.
-- **CS-80** (Twin-77): sets of its raw waves and presets exist on Freesound, which needs an account, and on a Yamaha Facebook page. With an account, the Freesound set is the best next step.
 - **EMS Synthi and VCS3** (Grid-71): one set's site is gone, one is sold, and Freesound's needs an account.
 - **Odyssey**: [polynominal.com's demos](https://www.polynominal.com/site/studio/gear/synth/Arp_odyssey/index.html) contradict themselves about the model.
 - **Left out for their source:** packs that don't name the instrument, or that sample software.
 
 ## Sources
 
-Downloaded on 29 December 2026 without an account. "SHA-256" is the first 16 digits.
+Downloaded on 29 December 2026, all but the CS-80 without an account. "SHA-256" is the first 16 digits.
 
 | Recording | From | Terms | Files used, SHA-256 |
 |---|---|---|---|
@@ -90,3 +141,4 @@ Downloaded on 29 December 2026 without an account. "SHA-256" is the first 16 dig
 | SH-101 samples, 24-bit | [MusicRadar, 123 SH-101 samples](https://www.musicradar.com/news/tech/sampleradar-123-free-roland-sh-101-synth-samples-529084) | free to use in music, not to pass on | `SH101 FX 20.wav` a547095e971a3671, `SH101 FX 30.wav` db1e83aa0ea6d12a, `SH101 FX 36.wav` f9e5e33e9a203a5e |
 | Odyssey samples | [MusicRadar, 976 classic synth samples](https://www.musicradar.com/news/tech/sampleradar-976-free-classic-synth-samples-225241) | free to use in music, not to pass on | `Arp B A3.wav` de57229b77b742bc, `Arp B D3.wav` 02cdf1874972d091, `Arp B F3.wav` 2ad0655e1ff9d053 |
 | Odyssey single notes | [archive.org, ArpOdysseySamples](https://archive.org/details/ArpOdysseySamples) | none stated | `ODY-BS03.WAV` 10e3f0d4b62c27cc |
+| CS-80, 31 sets of 61 notes, 16-bit | [mogigrumbles on Freesound](https://freesound.org/people/mogigrumbles/) | [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) | packs 29606 to 29636 |

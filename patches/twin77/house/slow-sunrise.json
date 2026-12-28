@@ -4,9 +4,9 @@
   "demo": "45@70+52@60+57@70^0-0+64@80^0-110:5:.3 43@60+50@60+59@80^0-100+62@70:5",
   "values": {
     "detune": 0.05, "trem_on": 1, "trem_mode": 1, "trem_speed": 0.18, "trem_depth": 0.55, "fx_reverb": 1,
-    "fx_reverb_mix": 0.28, "i_lpf": 2.8, "i_il": 2, "i_al": 4, "i_fa": 10, "i_fd": 10, "i_fr": 8, "i_a": 9.6, "i_d": 8,
+    "fx_reverb_mix": 0.28, "i_lpf": 2.8, "i_il": 2, "i_al": 4, "i_fa": 10, "i_fd": 10, "i_fr": 8, "i_a": 9.6, "i_d": 6.8,
     "i_s": 9, "i_r": 7.6, "i_ib": 2, "i_ilv": 3, "i_ab": 6, "i_alv": 6, "ii_square": 1, "ii_saw": 0, "ii_speed": 3,
-    "ii_pwm": 5, "ii_pw": 3, "ii_hpf": 2.5, "ii_lpf": 4, "ii_res_l": 1, "ii_fa": 10, "ii_fd": 10, "ii_fr": 8, "ii_a": 10,
-    "ii_d": 8, "ii_s": 9, "ii_r": 7.8, "ii_ib": 2, "ii_ilv": 3, "ii_ab": 5, "volume": 0.71
+    "ii_pwm": 2.5, "ii_pw": 3, "ii_hpf": 2.5, "ii_lpf": 4, "ii_res_l": 0, "ii_fa": 10, "ii_fd": 10, "ii_fr": 8, "ii_a": 10,
+    "ii_d": 6.8, "ii_s": 9, "ii_r": 7.8, "ii_ib": 2, "ii_ilv": 3, "ii_ab": 5, "volume": 0.55
   }
 }

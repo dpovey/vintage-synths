@@ -7,12 +7,12 @@
     "https://musicradar.com/news/bill-wolfer-michael-jackson-billie-jean",
     "https://www.musicradar.com/news/thriller-synth-sounds"
   ],
-  "notes": "From the recipe, made on another software version: String 1 and Brass 2 with the mix half way, brilliance at -0.32, resonance at its least, a longer release on the strings and a thick chorus. Bill Wolfer, who says he programmed the sound, describes the same two layers: strings of narrow pulses with their width moving, and a saw like a soft French horn. Our String 1 is the original's published chart, which has a saw. Who played the part on the record is disputed. The amounts of chorus and release are ours. Not compared with the record. The phrase is ours, not the tune.",
+  "notes": "From the recipe, made on another software version: String 1 and Brass 2 with the mix half way, brilliance at -0.32, resonance at its least, a longer release on the strings and a thick chorus. Bill Wolfer, who says he programmed the sound, describes the same two layers: strings of narrow pulses with their width moving, and a saw like a soft French horn. Our String 1 is the original's published chart, which has a saw, and rises faster than the button on the original does. Who played the part on the record is disputed. The amounts of chorus and release are ours. Not compared with the record. The phrase is ours, not the tune.",
   "demo": "52+57+61@90:.12:.35 54+59+62@100:.35:.7 52+57+61@80:.12:.35 50+55+59@104:.5:.6",
   "values": {
     "tone_1": 11, "tone_2": 2, "mix": 0.5, "brilliance": -0.32, "resonance": -1, "trem_on": 1, "trem_mode": 1,
     "trem_speed": 0.25, "trem_depth": 0.75, "sub_vco": 0, "m1_speed": 0, "m1_hpf": 4, "m1_res_h": 8, "m1_lpf": 6,
     "m1_res_l": 8, "m1_il": 7, "m1_al": 6, "m1_fa": 6, "m1_fd": 4, "m1_a": 6, "m1_d": 10, "m1_s": 6, "m1_r": 5,
-    "m1_level": 10, "m1_ib": 5, "m1_ilv": 10, "m1_ab": 0, "m1_alv": 0, "volume": 0.83
+    "m1_level": 10, "m1_ib": 5, "m1_ilv": 10, "m1_ab": 0, "m1_alv": 0, "volume": 0.61
   }
 }

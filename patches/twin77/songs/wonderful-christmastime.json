@@ -9,6 +9,6 @@
   "demo": "59+62+66@100:1.35:.05 57+61+64@90:1.35:.05 55+59+62@100:2:.1",
   "values": {
     "tone_2": 4, "mix": 1, "brilliance": 0.5, "resonance": 1, "sub_wave": 1, "sub_speed": 0.3, "sub_vcf": 0.4,
-    "after_vco": 0, "fx_echo": 1, "fx_echo_mix": 0.25, "volume": 0.58
+    "after_vco": 0, "fx_echo": 1, "fx_echo_mix": 0.25, "volume": 0.49
   }
 }

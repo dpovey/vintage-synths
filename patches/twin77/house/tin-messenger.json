@@ -3,10 +3,10 @@
   "after": "Clavinet: narrow pulses between two resonant filters, very short unless you hold them",
   "demo": "45@110:.12:.08 45@60:.08:.04 57@100:.12:.08 55@120:.12:.2 48@80:.1:.06 50@110:.12:.08 52@124:.5:.1 45@110+52@110+57@120:.6",
   "values": {
-    "mix": 0.5, "feet_2": 3, "after_vco": 0, "i_square": 1, "i_saw": 0, "i_pw": 9, "i_hpf": 4, "i_res_h": 6, "i_lpf": 4,
-    "i_res_l": 5, "i_al": 5, "i_fa": 0, "i_fd": 5.5, "i_a": 0, "i_d": 7, "i_s": 1, "i_r": 1.5, "i_ib": 5, "i_ilv": 8,
-    "i_ab": 0, "i_alv": 0, "ii_square": 1, "ii_saw": 0, "ii_pw": 7, "ii_hpf": 5, "ii_res_h": 4, "ii_lpf": 4,
-    "ii_res_l": 3, "ii_al": 6, "ii_fa": 0, "ii_fd": 4.5, "ii_a": 0, "ii_s": 0, "ii_r": 1.5, "ii_ib": 5, "ii_ilv": 8,
-    "ii_ab": 0, "ii_alv": 0, "volume": 0.91
+    "mix": 0.5, "feet_2": 3, "after_vco": 0, "i_square": 1, "i_saw": 0, "i_pw": 9, "i_hpf": 4, "i_res_h": 2, "i_lpf": 4,
+    "i_res_l": 0, "i_al": 5, "i_fa": 0, "i_fd": 5.5, "i_a": 0, "i_d": 5.8, "i_s": 1.3, "i_r": 1.5, "i_ib": 5, "i_ilv": 8,
+    "i_ab": 0, "i_alv": 0, "ii_square": 1, "ii_saw": 0, "ii_pw": 7, "ii_hpf": 5, "ii_res_h": 0, "ii_lpf": 4,
+    "ii_res_l": 0, "ii_al": 6, "ii_fa": 0, "ii_fd": 4.5, "ii_a": 0, "ii_s": 0, "ii_r": 1.5, "ii_ib": 5, "ii_ilv": 8,
+    "ii_ab": 0, "ii_alv": 0, "volume": 0.89
   }
 }

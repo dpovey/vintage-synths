@@ -4,7 +4,7 @@ All 379 patches play without going over full scale, and 49 have had their volume
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
 Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did
 Drum-80 and Hybrid-87, whose volumes were set as their patches were made. They count only in their rows' columns for
-the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS; the table has them as they are now,
+the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave; the table has them as they are now,
 and the list at the end as they were when the volumes changed.
 
 `scripts/levels.py OUT.tsv` measures every patch in under a minute; [levels.tsv](levels.tsv) is its last output. Each patch plays its demo phrase
@@ -29,7 +29,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | String-74 | 17 | −17.3 (−20.1 to −14.3) | −17.3 (−20.1 to −14.3) | −1.6 | 0 |
 | Table-82 | 23 | −17.7 (−22.8 to −15.5) | −17.7 (−21.8 to −15.5) | −3.8 | 1 |
 | Talk-77 | 14 | −19.2 (−22.3 to −16.8) | −19.2 (−21.1 to −16.8) | −1.3 | 2 |
-| Twin-77 | 21 | −17.7 (−20.5 to −13.4) | −17.7 (−20.5 to −14.8) | −2.1 | 1 |
+| Twin-77 | 21 | −17.7 (−20.5 to −13.4) | −17.8 (−20.5 to −14.4) | −1.1 | 1 |
 
 Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent without a sound in the side chain.
 

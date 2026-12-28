@@ -4,8 +4,8 @@
   "demo": "53@80+57@80+60@100:.3:.1 55@100^0-127+59@100^0-127+62@110^0-127:2.6:.1 53@60^0-40+57@60^0-40+64@90^0-127:3",
   "values": {
     "detune": 0.04, "after_vco": 0.12, "after_speed": 0.3, "sub_speed": 0.58, "fx_reverb": 1, "fx_reverb_mix": 0.28,
-    "i_lpf": 3.4, "i_res_l": 3, "i_il": 6, "i_al": 5.5, "i_fa": 7.2, "i_fd": 7, "i_a": 6, "i_d": 8, "i_s": 8.5,
+    "i_lpf": 3.4, "i_res_l": 0, "i_il": 6, "i_al": 5.5, "i_fa": 7.2, "i_fd": 7, "i_a": 6, "i_d": 6.8, "i_s": 8.5,
     "i_r": 4.5, "i_ilv": 5, "i_ab": 8, "i_alv": 8, "ii_lpf": 3.6, "ii_il": 5, "ii_al": 5, "ii_fa": 7.6, "ii_fd": 7,
-    "ii_a": 6.4, "ii_d": 8, "ii_s": 8.5, "ii_r": 4.5, "ii_ib": 3, "ii_ilv": 5, "ii_ab": 7, "ii_alv": 7, "volume": 0.62
+    "ii_a": 6.4, "ii_d": 6.8, "ii_s": 8.5, "ii_r": 4.5, "ii_ib": 3, "ii_ilv": 5, "ii_ab": 7, "ii_alv": 7, "volume": 0.52
   }
 }

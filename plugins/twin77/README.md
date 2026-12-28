@@ -14,7 +14,7 @@ for each key or for the whole keyboard. For keyboards that send neither, the mod
 ## The panel
 
 - **Tones:** the upper row of the TONE SELECTOR chooses what I plays, the lower row what II plays. Eleven buttons in each row are fixed tones, set from the
-  charts in the original's owner's manual. PANEL plays the sliders at the top right, whose upper row is I and lower row II.
+  charts in the original's owner's manual, its resistors and a recording. PANEL plays the sliders at the top right, whose upper row is I and lower row II.
 - **Memories:** MEMORIES, under the diagram, opens the lid. The four rows of small sliders are what the Memory buttons play. They take the
   place of the two panels until you close it, and are saved with the patch like any other control.
 
@@ -24,6 +24,8 @@ for each key or for the whole keyboard. For keyboards that send neither, the mod
   tones you
   chose, fixed ones too.
 - **IL and AL:** the filter's envelope starts below the slider's cutoff by IL, rises above it by AL, and settles on it.
+- **RESONANCE and the resonance sliders** share the work: a slider alone reaches the full peak, and at 0 leaves a slight one that the lever, moved up, takes away.
+- **D and S:** D is how long the amplifier takes to fall silent with S at 0. A sustain below 1.5 is quieter than its number says, and below 0.8 silent.
 - **The sine** goes round both filters, so it stays when they close.
 - **TOUCH RESPONSE:** INITIAL and AFTER beside each panel, 0 to 10. The levers in the middle add a bend up to the note when you strike, and speed, vibrato and
   wah from the sub oscillator when you press.
@@ -31,7 +33,7 @@ for each key or for the whole keyboard. For keyboards that send neither, the mod
   you let go. A hardware ribbon or wheel that sends pitch bend works too, by BEND RANGE.
 - **Foot switch:** the sustain pedal holds notes. If you turn on SUSTAIN or PORTA/GLISS under FOOT SWITCH, it brings those in instead, as on the original.
   An expression pedal (CC 11) sets the volume, or volume and filter with EXP WAH.
-- **Ours:** VOICE SPREAD, how much the voices differ; BEND RANGE; and OFF for the sub oscillator, where the original has an input for an external signal.
+- **Ours:** VOICE SPREAD, how much the voices differ in pitch, cutoff, times and level; BEND RANGE; and OFF for the sub oscillator, where the original has an input for an external signal.
 
 ## Launchkey 61
 
@@ -40,7 +42,8 @@ ring modulator and tremolo.
 
 ## What differs from the original
 
-Ranges are calculated from the service manual's circuits, tones from the owner's manual. Its sound has not been compared with a real unit: [no usable recording was found](../../notes/recordings.md#looked-at-and-not-used).
+Ranges are calculated from the service manual's circuits. The waves, noise, resonance, amplifier and fixed tones were [compared with a recording of a real CS-80](../../notes/recordings.md#twin-77-and-the-cs-80), by mogigrumbles on Freesound,
+and corrected. The fixed tones are brighter than that unit's. Its release, filter envelope, touch, ring modulator, tremolo and chorus could not be compared.
 
 [The signal's path, box by box](../../notes/twin77-flow.html): download it and open it in a browser. Where the numbers come from:
 [findings](../../notes/findings.md#twin-77-based-on-the-yamaha-cs-80).
