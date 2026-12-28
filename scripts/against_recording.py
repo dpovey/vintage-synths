@@ -4,7 +4,7 @@ the file for its second channel. notes/recordings.md says what was compared and 
 
   waves SAW WAVE ...      each wave against a saw that took the same way through the synth and the recorder, which takes both out of it:
                           harmonics in dB below the wave's first, the pulse width that fits them, and its height in saws
-  glide PART ...          the pitch from one note to another. Fits a move in hertz (an exponential, no faster than from L Hz above its end)
+  glide PART ...          the pitch from one note to another; start a part once it moves. Fits a move in hertz (an exponential, no faster than from L Hz above its end)
                           and one in semitones, and says how far each is off
   self-test               measures waves and glides it makes itself
 
@@ -49,9 +49,9 @@ def pitch(x, sr, lo=25, hi=5000):
     f = sr / (i + 0.5 * (l - r) / (l - 2 * m + r))
     half, t = n // 2, np.arange(n) / sr
     w = np.hanning(half)
-    for _ in range(3):
+    for most in (1, 2, 4, 8, 8):  # a higher harmonic is finer, but may be a whole turn off until the lower ones have been used
         num = den = 0
-        for k in range(1, 9):
+        for k in range(1, most + 1):
             if k * f > 0.4 * sr:
                 break
             z = x * np.exp(-2j * np.pi * k * f * t)
@@ -78,7 +78,7 @@ def waves(saw, others):
         h = harmonics(x, sr, f)
         n = np.arange(1, min(len(h), len(saw)) + 1)
         q = db(h[:len(n)] / saw[:len(n)] / n)  # where the saw's own are 1/n
-        level = np.maximum(q, db(0.02 / n))  # a null of the pulse is as deep as the noise lets it be
+        level = np.maximum(q, q.max() + db(0.02 / n))  # a null of the pulse is as deep as the noise lets it be
         fits = []
         for w in np.arange(0.02, 0.5005, 0.0005):
             m = db(2 * np.maximum(np.abs(np.sin(np.pi * n * w)), 0.01) / n)
@@ -140,14 +140,14 @@ def glide(name, x, sr):
     starts.sort(key=lambda p: np.abs(cents(moved(p))).mean())
     hertz = min((least_squares(lambda p: cents(moved(p)), p, x_scale=[f[0], 0.1, end, 50], loss="soft_l1", f_scale=20) for p in starts[:3]),
                 key=lambda r: r.cost)
-    semis = lambda p: np.log2(end) + (p[0] - np.log2(end)) * np.exp(-t / (abs(p[1]) + 1e-3))
-    other = min((least_squares(lambda p: 1200 * (semis(p) - np.log2(f)), [np.log2(f[0]), tau], x_scale=[1, 0.1], loss="soft_l1", f_scale=20)
+    semis = lambda p: p[2] + (p[0] - p[2]) * np.exp(-t / (abs(p[1]) + 1e-3))
+    other = min((least_squares(lambda p: 1200 * (semis(p) - np.log2(f)), [np.log2(f[0]), tau, np.log2(end)], x_scale=[1, 0.1, 1], loss="soft_l1", f_scale=20)
                  for tau in (0.03, 0.1, 0.4)), key=lambda r: r.cost)
     off = lambda e: np.median(np.abs(e))
     p = hertz.x
-    print(f"{name}: {f[0]:.1f} to {p[2]:.1f} Hz; in hertz {abs(p[1]):.3f} s{f', no faster than from {abs(p[3]):.0f} Hz above' if down else ''}, off by "
-          f"{off(cents(moved(p))):.0f} cents; in semitones {abs(other.x[1]):.3f} s, off by {off(1200 * (semis(other.x) - np.log2(f))):.0f} cents")
-    return abs(p[1]), abs(p[3])
+    print(f"{name}: {f[0]:.1f} to {p[2]:.1f} Hz; in hertz {abs(p[1]) + 1e-3:.3f} s{f', no faster than from {abs(p[3]):.0f} Hz above' if down else ''}, off by "
+          f"{off(cents(moved(p))):.0f} cents; in semitones {abs(other.x[1]) + 1e-3:.3f} s, off by {off(1200 * (semis(other.x) - np.log2(f))):.0f} cents")
+    return abs(p[1]) + 1e-3, abs(p[3])
 
 
 def self_test():
@@ -155,7 +155,7 @@ def self_test():
     t = np.arange(int(0.6 * sr)) / sr
     tone = lambda f, h: sum(2 / np.pi * a * np.sin(2 * np.pi * (n + 1) * f * t + n) / (1 + 1j * (n + 1) * f / 4000).__abs__() for n, a in enumerate(h))
     n = np.arange(1, 80)
-    for f, w in ((65.4, 0.07), (131.1, 0.12), (262.0, 0.45), (524, 0.07)):
+    for f, w in ((65.4, 0.07), (131.1, 0.12), (262.0, 0.45), (524, 0.07), (2000, 0.07)):
         k = n[n * f < 18000]
         got, height, _ = next(waves((tone(f * 1.01, 1 / k), sr), [("pulse", (tone(f, 0.7 * 2 * np.sin(np.pi * k * w) / k), sr))]))
         assert abs(got - w) < 0.004 and abs(height - 0.7) < 0.03, (got, height)

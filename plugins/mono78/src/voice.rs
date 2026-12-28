@@ -173,8 +173,8 @@ pub struct Voice {
     fade: f32,
     dec: Decimate2,
     notes: NoteStack,
-    /// Of the keyboard, in volts: now, and where it glides to.
-    key: f32,
+    /// Of the keyboard, in volts: now, and where it glides to. A slow glide's last steps are too small for f32.
+    key: f64,
     target: f32,
     /// The MIDI note of `target`.
     note: u8,
@@ -229,7 +229,7 @@ impl Voice {
             None => self.gate = false,
             Some(h) => {
                 (self.note, self.target) = (h.note, key_volts(h.note));
-                if std::mem::take(&mut self.fresh) { self.key = self.target }
+                if std::mem::take(&mut self.fresh) { self.key = self.target as f64 }
                 if !self.gate { self.gap = 2 }
                 self.gate = true;
             }
@@ -272,7 +272,7 @@ impl Voice {
         self.gap = self.gap.saturating_sub(1);
         self.keyed = self.gate || self.keyed && self.eg2.active() && !self.external.on();
         self.volts[J::kbd_cv as usize] = if self.insert && !self.keyed { self.volts[J::esp_cv as usize] }
-            else { self.key };
+            else { self.key as f32 };
         let down = key_down || self.insert && !self.gate && self.external.on();
         self.put(J::kbd_trig, if down { 0.0 } else { 5.0 });
         self.put(J::wheel, 5.0 * self.bend);
@@ -375,7 +375,7 @@ impl Engine for Voice {
             fade: 1.0,
             dec: Decimate2::default(),
             notes: NoteStack::highest_first(),
-            key: key_volts(60),
+            key: key_volts(60) as f64,
             target: key_volts(60),
             note: 60,
             fresh: true,
@@ -508,7 +508,10 @@ impl Engine for Voice {
                 filter: [(g[7], g[8], [g[9], g[10]]), (g[11], g[12], [g[13], g[14]])],
                 lean: g[15], volume: g[16], bend: g[17], vibrato: g[18], sustain: g[19],
             };
-            self.key += (self.target - self.key).max(-FALL) * glide;
+            // above the original's 8 V, which nobody could measure, it falls in proportion
+            let left = self.target as f64 - self.key;
+            let most = (FALL * (self.key as f32 / 8.0).max(1.0)) as f64;
+            self.key = if glide == 1.0 || left.abs() < 1e-5 { self.target as f64 } else { self.key + left.max(-most) * glide as f64 };
             let now = if self.insert { self.track[i] } else { 0.0 };
             let half = 0.5 * (self.was + now);
             self.was = now;
