@@ -1,7 +1,7 @@
 {
   "name": "Siren Court",
   "basis": "guess",
-  "notes": "No oscillator plays: filters 1 and 5 whistle, and the keys are their pitch. Oscillator 10 makes one of them waver.",
+  "notes": "No oscillator plays: filters 1 and 5 whistle, and the keys are their pitch. Oscillator 10 makes them waver.",
   "demo": "72:.5:.05 75:.5:.05 79:1:.1 77:.4:.05 74:.4:.05 72:1.6",
   "cables": [
     "upper_pitch > slew1_in",

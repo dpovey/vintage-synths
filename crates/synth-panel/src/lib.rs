@@ -1096,13 +1096,14 @@ fn list_items(list: Rect, presets: &[Arc<Preset>], only: Option<bool>) -> Vec<(R
     lines.into_iter().map(|(k, i, t)| (place(k), i, t)).collect()
 }
 
-/// `was` has the values that a partial preset leaves alone, if they aren't the present ones. `kept`: see `Library`.
-fn load_preset(s: &ParamSetter, ps: &[P1], preset: &Preset, was: Option<Vec<f32>>, kept: &[usize]) {
+/// `was` has the values that a partial preset leaves alone, if they aren't the present ones.
+fn load_preset(s: &ParamSetter, ps: &[P1], preset: &Preset, was: Option<Vec<f32>>, library: Option<&Library>) {
     for (i, p) in ps.iter().enumerate() {
         let v = match preset.values.iter().find(|(id, _)| *id == p.id) {
+            _ if library.is_some_and(|l| l.pressed.contains(&i)) => p.default(),
             Some((_, plain)) => unsafe { p.ptr.preview_normalized(*plain) },
             None if preset.partial => was.as_ref().map_or_else(|| p.value(), |w| w[i]),
-            None if kept.contains(&i) => continue,
+            None if library.is_some_and(|l| l.kept.contains(&i)) => continue,
             None => p.default(),
         };
         if (v - p.value()).abs() > 1e-6 {
@@ -1172,16 +1173,19 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             now.extend(preset.bytes().map(u32::from));
             view.deck.digest(&mut now);
             view.menu.digest(&mut now);
-            if let Look::Studio(_) = ed.panel.style.look { view.studio.watch(sh, &mut now) }
+            let studio = matches!(ed.panel.style.look, Look::Studio(_));
+            let moved = studio && view.studio.moved(sh);
+            now.push(sh.tape.as_ref().map_or(0, |t| t.version()));
             view.studio.digest(&mut now);
             cables::digest(&ed.cables, view, &mut now);
             if let (Look::Studio(st), Some(Hit::Studio(part))) = (ed.panel.style.look, view.hover) { view.jack = studio::says(st, &ed.cables, part) }
             now.push(view.pin as u32);
             now.push(Arc::as_ptr(&presets) as usize as u32);
-            if now == view.drawn {
+            if now == view.drawn && !moved {
                 return;
             }
             view.drawn = now;
+            if studio { view.studio.look(sh) }
             ctx.request_repaint();
             draw::panel(ctx, scale, &ed.panel, &ed.pedals, &layout, &ps, sh, view, &preset, &ed.library, &ed.cables);
             if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &presets, view.listed(ed.panel.style.look)), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
@@ -1213,7 +1217,7 @@ fn surface_to_params<P: Params>(ed: &Editor<P>, s: &ParamSetter, ps: &[P1], edit
 }
 
 fn choose<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], preset: &Preset, was: Option<Vec<f32>>) {
-    load_preset(s, ps, preset, was, ed.library.kept);
+    load_preset(s, ps, preset, was, Some(&ed.library));
     // the engine of a matrix is to know that a patch came, whatever pins were in
     if !preset.partial && (ed.cables.is_matrix() || ed.cables.cables() != preset.cables) {
         ed.cables.set(&preset.cables);

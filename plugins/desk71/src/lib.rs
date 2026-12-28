@@ -33,6 +33,7 @@ impl Instrument for Desk71 {
         at(settings::OSC, 0, 0), at(settings::OSC, 1, 0), at(settings::OSC7, 0, 0), at(settings::LOW, 0, 0), at(settings::LOW, 0, 1),
         at(settings::ENV, 0, 2), at(settings::ENV, 0, 4), at(settings::REVERB, 0, 0),
     ];
+    const PRESSED: &'static [usize] = &[settings::RECORD];
     const JACKS: &'static [Jack] = JACKS;
     const MATRIX: bool = true;
     const TAPE: bool = true;

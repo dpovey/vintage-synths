@@ -1,7 +1,7 @@
 {
   "name": "Paternoster",
   "basis": "guess",
-  "notes": "Plays by itself while a key is held: a slew limiter climbs, and a coarse staircase of pitch is cut from it by the random generator's key. Let go and it falls back.",
+  "notes": "Plays by itself while a key is held: a slew limiter lifts three oscillators, and oscillator 10, which chops the sound, hurries along with them. Let go and it falls back.",
   "demo": "48:2.6:1.2 55:2.6:1.6",
   "cables": [
     "upper_gate > slew1_in",

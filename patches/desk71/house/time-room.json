@@ -1,7 +1,7 @@
 {
   "name": "Time Room",
   "basis": "guess",
-  "notes": "Goes on by itself, like a machine that is about to leave. Two slow waves pull a filtered square up and down; the left joystick sets how far and how fast.",
+  "notes": "Goes on by itself, like a machine that is about to leave. A slow wave pulls a filtered square up and down and a faster one shakes it; the left joystick sets how fast, and sideways how high.",
   "demo": "48:10",
   "cables": [
     "osc10_tri > osc7_freq",

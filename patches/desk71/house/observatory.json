@@ -1,7 +1,7 @@
 {
   "name": "Observatory",
   "basis": "guess",
-  "notes": "The sequence runs backwards through a slow phrase on three sines, each with its own reverberation. It starts with a key; the keys move all of it.",
+  "notes": "The sequence runs backwards through a slow phrase on three sines and two reverberations. It starts with a key; the keys move all of it.",
   "demo": "60:15",
   "cables": [
     "key4 > seq_reset",

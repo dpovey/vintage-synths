@@ -36,7 +36,7 @@ Some to try on a new instance:
 
 | Pin | Page | What it does |
 |---|---|---|
-| Oscillator 10 triangle to Filter 1 frequency | voltage | a slow sweep; lower the oscillator's triangle level for less |
+| Oscillator 10 triangle to Filter 1 frequency | voltage | a wobble; turn the oscillator's frequency down for a slow sweep, and its triangle level down for less of it |
 | Upper keyboard velocity to Filter 1 frequency | voltage | harder keys are brighter |
 | Oscillator 1 ramp to Oscillator 7 sync | signal | oscillator 1 starts oscillator 7 again at every wave: turn oscillator 7's frequency |
 | Oscillator 1 ramp to Oscilloscope Y1 | signal | shows the wave on the console |
@@ -46,17 +46,18 @@ Slow Lantern does this three times.
 
 ## When it sounds
 
-**It stays silent until you play a key, press an envelope's START or press FORWARD or REVERSE.** Loading a patch or a project never starts it, and silences what the last one left running unless you hold a key.
+**It stays silent until you play a key, press an envelope's START or press FORWARD or REVERSE.** Starting the host's song does it too if CLOCK is at SONG and FORWARD or REVERSE is lit. Loading a patch or a project never starts it, and silences
+what the last one left running unless you hold a key.
 
 Cloud Chamber, Far Carriage, Slow Lantern and Time Room then go on by themselves. Long Playing, Observatory, Paper Engine and Shortwave Reader play their own sequence. To stop one, load another patch, or stop all notes in the host; pressing
-the lit FORWARD or REVERSE stops a sequence. A sequence that waits after loading has its button lit already: press a key to start it.
+the lit FORWARD or REVERSE stops a sequence. A sequence that waits after loading has its button lit already: press a key or start the song.
 
 ## The modules
 
 - **OSCILLATORS 1 to 9** go from 10 Hz to 10 kHz, **10 to 12** from 0.5 to 500 Hz. SHAPE bends the sine and leans the triangle until it is a ramp; for a square it is the width. Each wave has its own level and row.
 - **FILTERS 1 to 4** let the low part through, **5 to 8** the high part. Both whistle by themselves when RESPONSE is well past its middle, and a keyboard's pitch pinned to their frequency then plays them in tune.
 - **OCTAVE FILTER BANK:** eight bands, each with a level.
-- **ENVELOPE SHAPERS:** a signal goes in and comes out shaped, over DELAY, ATTACK, ON and DECAY. The two TRAPEZOIDS are the same shape as voltages, upside down left of their middle; the second one comes a quarter of the cycle later. MODE is one
+- **ENVELOPE SHAPERS:** a signal goes in and comes out shaped, over DELAY, ATTACK, ON and DECAY. The two TRAPEZOIDS are the same shape as voltages, upside down left of their middle; the second one is a stage late: it rises during the first one's ON. MODE is one
   of FREE RUN (it repeats), HOLD ON (a key holds it), SINGLE CYCLE and MULTI CYCLE (it repeats while the key is held).
 - **REVERBERATIONS** are two pairs of springs. **RING MODULATORS** give the sums and differences of what goes into A and B.
 - **RANDOM VOLTAGES:** two new ones at each step, with a key. MEAN is the time between steps and VARIANCE how much it varies.
@@ -77,15 +78,15 @@ the lit FORWARD or REVERSE stops a sequence. A sequence that waits after loading
 
 It holds 256 events. An event on layers 1 to 3 has two voltages and a key: A and B on layer 1, C and D on 2, E and F on 3. An event on layer 4 has only a key. **You hear nothing of it until you pin those rows to something.**
 
-1. On the voltage page, pin SEQUENCER A to an oscillator's frequency and SEQUENCER KEY 1 to an envelope's KEY. With the ranges in their middle a step is a semitone.
+1. On the voltage page, pin SEQUENCER A to an oscillator's frequency and SEQUENCER KEY 1 to an envelope's KEY. A step is a semitone while A's range is in its middle. Leave KEY 1's where it is: its middle is nothing.
 2. On the sequencer page, click to add an event. Drag its end to make it longer and its middle to move it. TAKE OUT removes the selected one. The strip below has its second voltage.
 3. For a loop, click in the bottom lane where it should go round, which adds a key on layer 4, and on the signal page pin SEQUENCER KEY 4 to SEQUENCER RESET. Without that pin it runs through all 8,192 counts.
 4. Press FORWARD or REVERSE.
 
 With CLOCK at SONG it follows the host's tempo and place in the song, 4 counts to a beat or as many as you set. At OWN CLOCK it goes by CLOCK RATE.
 
-**To record,** choose a layer, pin UPPER KEYBOARD PITCH to SEQUENCER A, C, E IN and UPPER KEYBOARD KEY to SEQUENCER KEY IN on the voltage page, press RECORD and FORWARD, and play. New events are added to those that are there. RECORD goes off
-when a project is loaded.
+**To record,** choose a layer, pin UPPER KEYBOARD PITCH to SEQUENCER A, C, E IN and UPPER KEYBOARD KEY to SEQUENCER KEY IN on the voltage page, press RECORD and FORWARD, and play. New events are added to those that are there. Loading a
+project or a patch turns RECORD off.
 
 ## Launchkey 61
 

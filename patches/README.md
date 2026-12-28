@@ -269,18 +269,18 @@ These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-
 | Echo Sounder | A second voice hears the first and follows it down | |
 | Eight Bells | Two ring modulators in a row | |
 | Far Carriage | A train across fields; the mod wheel makes it hurry | drone |
-| Fault Finder | A note that stumbles and gets lower | |
+| Fault Finder | A note that stumbles and gets lower while a key is held | |
 | Heavy Water | A bass through two filters that move against each other | |
 | Long Playing | Bass, tune and ticking from three layers; goes round after four bars | sequence |
 | Moon Tide | The highest and the lowest key have a voice each, one at either side | |
 | Observatory | A slow phrase on three sines, played backwards | sequence |
 | Paper Engine | A drum machine of noise, a falling sine and a ring modulator | sequence |
-| Paternoster | Climbs while a key is held, and falls back | |
+| Paternoster | A chopped sound that climbs, faster and faster, while a key is held | |
 | Quarry Blast | Explosions; higher keys are smaller | |
-| Shortwave Reader | Two whistling filters nearly speak | sequence |
+| Shortwave Reader | Two ringing filters move as a mouth does, and nearly speak | sequence |
 | Siren Court | No oscillator plays: the filters whistle, and the keys play them | |
 | Slow Lantern | Three oscillators bend each other's pitch | drone |
-| Time Room | A machine about to leave; the left joystick sets how far and how fast | drone |
+| Time Room | A machine about to leave; the left joystick sets how fast, and sideways how high | drone |
 | Two Manuals | Bass below middle C, a lead above | |
 
 ### Bass-81

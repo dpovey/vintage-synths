@@ -1,12 +1,11 @@
 {
   "name": "Fault Finder",
   "basis": "guess",
-  "notes": "The first envelope's output starts it again: a note stumbles, repeats and gets lower. Harder keys go on for longer.",
-  "demo": "60@120:.1:1.6 67@80:.1:1.4 53@127:.1:2.4",
+  "notes": "While a key is held the first envelope goes round and round: the note stumbles and gets lower, and the second envelope fades it. Harder keys go on for longer.",
+  "demo": "60@120:1.5:.2 67@80:1.3:.2 53@127:2.6:.5",
   "cables": [
     "upper_gate > env1_key",
     "upper_gate > env2_key",
-    "env1_t1 > env1_key",
     "upper_pitch > osc7_freq",
     "env2_t1 > osc7_freq",
     "env2_t1 > env1_on green",
@@ -22,7 +21,6 @@
   ],
   "values": {
     "env1_mode": 3,
-    "env1_trap1": -0.3,
     "env1_trap2": 0.8,
     "env1_attack": 0.003,
     "env1_on": 0.05,
@@ -40,8 +38,8 @@
     "filter1_freq": 6.704,
     "filter1_response": 0.45,
     "reverb1_mix": 1,
-    "out2_level": 0.711,
+    "out2_level": 0.69,
     "upper_touch": 0.8,
-    "out1_level": 0.771
+    "out1_level": 0.75
   }
 }

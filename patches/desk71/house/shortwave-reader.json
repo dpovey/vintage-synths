@@ -1,7 +1,7 @@
 {
   "name": "Shortwave Reader",
   "basis": "guess",
-  "notes": "A sequence spells something out in two whistling filters, which stand in for a mouth. It starts with a key.",
+  "notes": "A sequence spells something out in two ringing filters, which move as a mouth does. It starts with a key.",
   "demo": "55:12",
   "cables": [
     "key4 > seq_reset",

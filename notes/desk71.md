@@ -49,7 +49,7 @@ A column fed from later in that order gets the volts of the step before, [as in 
 | 1 kHz | 17 | 7 |
 | 3 kHz | 44 | 10 |
 
-A row stops at 5 V, a keyboard's pitch and a slew limiter at 15 V, a column at 15 V, and a value that isn't a finite number becomes 0. Nothing sounds until a key, an envelope's button or RUN is touched, and a loaded project or patch waits
+A row stops at 5 V, a keyboard's pitch and a slew limiter at 15 V, a column at 15 V, and a value that isn't a finite number becomes 0. Nothing sounds until a key, an envelope's button or RUN is touched, or the song starts a sequence that goes by it, and a loaded project or patch waits
 for that again.
 
 ## Cost
@@ -65,7 +65,7 @@ for that again.
 
 The last is past its target and nobody's patch. Of the patches made for it, Long Playing takes 4.5 with the whole plug-in around it. `cargo test --release -p desk71 cost -- --ignored --nocapture` measures it again.
 
-The open window adds about 12 while the console's meters move, as Grid-71's does. Each change of a display draws the whole page, so displays are looked at 25 times a second and no more
+The open window adds about 15 while the console's meters move, much as Grid-71's does. Each change of a display draws the whole page, so displays are looked at 25 times a second and no more
 (`EVERY` in `crates/synth-panel/src/studio.rs`), and the small matrices are stripes, not 5,488 dots.
 
 ## The sequencer
@@ -73,11 +73,11 @@ The open window adds about 12 while the console's meters move, as Grid-71's does
 An event has a layer, a start, a stop and two voltages. Layers 1 to 3 have the voltages in 64 steps, layer 4 only a key. `Tape`, in `synth-surface`, holds them for the engine, the panel, the project and patches; in files an event is
 `"1 0 5 24 36"`.
 
-- **A step is a semitone** with the range dials in the middle, and step 24 is middle C, so what was recorded plays in tune.
+- **A step is a semitone** with A, C and E's range dials in the middle, and step 24 is middle C, so what was recorded plays in tune.
 - **It records through pins,** as the original did: a voltage and a key have to be pinned to its inputs.
 - **The song's clock:** with CLOCK at song, the place in the sequence is worked out from the song's position, so it stays right after a jump or a loop in the host. The length is where layer 4's key resets it through a pin; without
   that pin it is all 8,192 pulses.
-- **RECORD doesn't come back with a project:** it has to be pressed again, so opening one never overwrites its events.
+- **RECORD doesn't come back with a project** or a patch: loading turns it off (`PRESSED`), so opening one never overwrites its events.
 
 ## Files
 

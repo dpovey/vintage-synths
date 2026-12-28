@@ -432,7 +432,9 @@ import json, sys
 print(json.dumps({"cmd": "patch", "name": "big", "values": {}, "cables": json.loads(sys.argv[1])["plug"][::9][:600],
                   "sequence": ", ".join(f"{i % 3 + 1} {i * 31} {i * 31 + 20} {i % 64} {63 - i % 64}" for i in range(256))}))' $all)
 what() { grep -o '"cables":\[[^]]*\]\|"notes":"[^"]*"' | sort | shasum; }
-was=$(host ctl $big ctl '{"cmd":"cables"}' ctl '{"cmd":"sequence"}' save target/check/desk71.plist | what)
+is=$(host ctl $big ctl '{"cmd":"cables"}' ctl '{"cmd":"sequence"}' save target/check/desk71.plist)
+[[ $(grep -o ' > ' <<< $is | wc -l) -eq 600 && $(grep -o '"notes":.*' <<< $is | tr , '\n' | grep -c '[0-9] [0-9]') -eq 256 ]] || { echo "FAIL a large patch was not taken whole"; exit 1; }
+was=$(what <<< $is)
 now=$(host load target/check/desk71.plist run .1 ctl '{"cmd":"cables"}' ctl '{"cmd":"sequence"}' | what)
 [[ $was == $now && $was != $(what < /dev/null) ]] && echo "ok   600 pins and 256 events are kept" || { echo "FAIL a large project changed"; exit 1; }
 # pins: in by a click, out by another, in the colour that was picked
@@ -455,6 +457,12 @@ for name in "time room" "long playing"; do
   loud "$name goes on after it" $own midi 90 3c 64 run .5 midi 80 3c 0 run 3 run .5
   quiet "another patch stops $name" $own midi 90 3c 64 run 1 midi 80 3c 0 run .1 ctl '{"cmd":"patch","name":"slow lantern"}' run 1 run 1
 done
+loud "the song starts a sequence that goes by it" ctl '{"cmd":"patch","name":"long playing"}' run .6 play 0 run 1
+# RECORD is off in a project that was saved with it on, and one press takes keys down
+rec='{"cmd":"cables","plug":["upper_pitch > seq_ace_in","upper_gate > seq_key_in"]}'
+host open ctl $bare ctl $rec run .6 shot target/check/desk71_rec.png click 917 463 get 'Sequencer Record' save target/check/desk71_rec.plist | grep -q 'Record = 1' || { echo "FAIL RECORD can't be pressed"; exit 1; }
+got=$(host open load target/check/desk71_rec.plist run .6 get 'Sequencer Record' shot target/check/desk71_rec.png click 917 463 click 813 463 midi 90 3c 64 run .5 midi 80 3c 0 run .3 ctl '{"cmd":"sequence"}')
+[[ $got == *'Record = 0.0000'*'"notes":"1 '* ]] && echo "ok   RECORD" || { echo "FAIL RECORD after a load: $got"; exit 1; }
 loud "an envelope's START" open run .6 click 68 198 run .5
 loud "REVERSE" open ctl '{"cmd":"patch","name":"long playing"}' run 1 click 760 463 run 1
 loud "panel key" open hold 595 728 0 0 run .3

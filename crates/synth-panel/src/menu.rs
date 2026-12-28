@@ -258,7 +258,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
             None => {
                 let name = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
                 match all.iter().find(|p| p.name == name) {
-                    Some(p) => { d.edited = Some(now()); load_preset(s, ps, p, None, &[]) }
+                    Some(p) => { d.edited = Some(now()); load_preset(s, ps, p, None, None) }
                     None => d.message = Some("Nothing to compare with".into()),
                 }
             }

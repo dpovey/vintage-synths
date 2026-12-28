@@ -155,6 +155,8 @@ pub trait Instrument: 'static {
     const OUTPUTS: &'static [&'static str] = &[];
     /// Parameters that belong to the place it is used in rather than to a sound: a patch leaves them as they are, unless it names them.
     const KEPT: &'static [usize] = &[];
+    /// Switches that only a press turns on: a patch and a project turn them off, whatever they say.
+    const PRESSED: &'static [usize] = &[];
     type Params: Params + Default;
     type Engine: Engine + 'static;
     fn panel() -> Panel;
@@ -395,6 +397,7 @@ impl<I: Instrument> Default for Synth<I> {
         let (ids, ptrs) = map.into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, _>();
         let mut library = Library::new(presets(I::PATCHES, &params.cables.0, I::PLUGGED, I::TAPE), I::FILES, params.cartridge.clone());
         library.kept = I::KEPT;
+        library.pressed = I::PRESSED;
         Self {
             params, ids: Arc::new(ids), ptrs, shared, surface: Default::default(), engine: I::Engine::new(48000.0),
             chain: effects::Chain::new(48000.0),
@@ -533,6 +536,10 @@ impl<I: Instrument> Synth<I> {
         for e in synth_dsp::fx::ALL {
             assert!(matches!(old.params.get(&format!("fx_{}", e.id)), Some(ParamValue::I32(0))), "{} must be off", e.name);
         }
+        // a switch that only a press turns on is off after a load
+        let mut on = PluginState { version: String::new(), params: I::PRESSED.iter().map(|i| (I::IDS[*i].to_string(), ParamValue::I32(1))).collect(), fields: Default::default() };
+        <Self as Plugin>::filter_state(&mut on);
+        for i in I::PRESSED { assert!(matches!(on.params.get(I::IDS[*i]), Some(ParamValue::I32(0))), "{}", I::IDS[*i]) }
         // the jacks: each has its place on the panel and a name of its own, and a project's cables come back or go
         let board = &s.params.cables.0;
         for (i, j) in I::JACKS.iter().enumerate() {
@@ -636,6 +643,7 @@ impl<I: Instrument> Plugin for Synth<I> {
     fn filter_state(state: &mut PluginState) {
         let all = Saved::<I::Params> { size: EguiState::from_size(1, 1), bindings: Default::default(), preset: Default::default(), cartridge: Default::default(), cables: Cables(board::<I>()), sequence: Sequence(Arc::default()), inner: Default::default(), fx: Default::default() };
         tidy(state, &all, &I::panel().shapes());
+        for i in I::PRESSED { state.params.insert(I::IDS[*i].into(), ParamValue::I32(0)); }
     }
 
     fn reset(&mut self) {

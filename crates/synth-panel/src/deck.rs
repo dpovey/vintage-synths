@@ -232,7 +232,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], l: &L
                 let name = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
                 if let Some(p) = all.iter().find(|p| p.name == name) {
                     d.edited = Some(ps.iter().map(P1::value).collect());
-                    load_preset(s, ps, p, None, &[]);
+                    load_preset(s, ps, p, None, None);
                 }
             }
         },

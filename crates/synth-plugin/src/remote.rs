@@ -218,6 +218,7 @@ impl Target {
         if let Some(c) = cables { self.cables.set(c) }
         for i in 0..self.ids.len() {
             match set.iter().find(|x| x.0 == i) {
+                _ if self.library.pressed.contains(&i) => self.shared.drive(i, unsafe { self.ptrs[i].default_normalized_value() }),
                 Some(x) => self.shared.drive(i, x.1),
                 None if cables.is_none() || self.library.kept.contains(&i) => {}
                 None => self.shared.drive(i, unsafe { self.ptrs[i].default_normalized_value() }),
