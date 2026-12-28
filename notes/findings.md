@@ -338,6 +338,42 @@ No recording of a real unit was measured. The tests named are in `plugins/octa80
 - **F-146** (2026-12-29, measured) Differences from the original, by choice: no split, double or balance; CHORD puts the chord's lowest note on the key you press, where the original counts from its low C;
   AUTO is a switch for tuned or untuned, not a tuning run; velocity to the filter and loudness, SPREAD and VARIATION are ours.
 
+### Twin-77 (based on the Yamaha CS-80)
+
+Sources:
+
+- *Service manual*: [circuit descriptions, schematics and block diagram](https://therogoffs.com/cs80/manuals/CS80_Service_Manual/).
+- *Owner's manual*: on the [same site](https://therogoffs.com/cs80/).
+
+Tests named are in `plugins/twin77/src/voice/tests.rs`.
+
+- **F-160** (2026-12-29, unverified, sourced) The CS-80 has eight voices of two complete layers, I and II. Each layer has an oscillator with saw, pulse (50 to 90 %, with an oscillator of its own for the width) and noise; a resonant
+  high-pass, then a resonant low-pass; an envelope for each of filter and amplifier; and a sine added after the filters. FEET moves the oscillator only, not the filters. MIX is between the
+  layers, and a ring modulator, then tremolo or chorus, follow for all voices together.
+- **F-161** (2026-12-29, estimate) Filters, calculated from the filter board: 12 dB per octave each, 1 octave per volt, following the keys octave for octave. At the lowest key (65.4 Hz) the low-pass slider covers 27 Hz to 27 kHz before touch and envelope, and
+  the high-pass slider 16 Hz to 17 kHz. Touch, brilliance and the sub oscillator move the high-pass a third as far as the low-pass. The resonance goes from a Q of 0.5 to 5 and never oscillates; that the slider does so exponentially is
+  assumed. Evidence: the constants in `plugins/twin77/src/voice.rs`; `the_filters_follow_the_keys_and_stand_where_the_sliders_say`.
+- **F-162** (2026-12-29, estimate) The filter's envelope starts at IL (down to -5 V), rises to AL (up to +5 V), falls to 0 and returns to IL: 4.15 octaves on the low-pass at full, 1.95 on the high-pass. Attack 1 ms to 1 s, decay and release 10 ms to 10 s,
+  the same for the amplifier's ADSR. The shape of the curves is ours: exponential.
+- **F-163** (2026-12-29, estimate) Touch, from the wave-shaper and voice boards: full velocity or pressure at 10 adds 6.4 octaves of brightness and 1.33 times the LEVEL slider's top to the level, which add up before the amplifier. Pressure is smoothed over 100 ms. The velocity is held on a
+  capacitor that leaks with 3.3 s, so its effect fades while a note is held; ours does the same. Evidence: `velocity_makes_a_note_louder_and_brighter_only_as_far_as_its_sliders_say`.
+- **F-164** (2026-12-29, estimate) Rates and depths from the same circuits: sub oscillator 0.8 to 56 Hz (the specification says 0.7 to 60), up to 3.7 octaves faster from pressure on the hardest pressed key; width oscillator 0.22 to 200 Hz; ring modulator's sine 0.22 to 198 Hz, up to 5.5
+  octaves higher from its attack-decay envelope, which starts over only once every key is up; vibrato up to 1 semitone, 1.3 from pressure; detune up to 1 semitone; portamento 0.17 ms to 0.17 s a semitone, at one speed for every
+  interval; sustain to about 10 s.
+- **F-165** (2026-12-29, unverified, sourced) The ribbon counts from where the finger first touches it, moves the pitch in proportion to the distance (about an octave up, down to nothing), and moves the filters with it.
+- **F-166** (2026-12-29, unverified, sourced) Twin-77's fixed tones are the slider settings that the [owner's manual](https://therogoffs.com/cs80/) charts give as close to the original's (pages 28 to 30). In the original resistors set them,
+  a little differently. Read by eye from the scan, to about half a mark. Affects: any claim that a button sounds like the original's.
+- **F-167** (2026-12-29, unverified) What the manuals did not settle, so ours is a guess: how strong and wide the chorus is and how far it sways, how deep the sub oscillator goes on the level and the wah pedal on the filter, the colours of the tone buttons (the scan is grey), how the original gives keys to voices (ours takes the oldest),
+  whether SUSTAIN also lengthens the filter's release (ours lengthens the amplifier's only), and how far apart its voices drift (VOICE SPREAD at 2.5 is up to 3 cents and 0.05 octaves). No recording of a real unit was measured.
+- **F-168** (2026-12-29, measured) Velocity, the pressure of a single key, channel pressure and the mod wheel all reach the sound through the Audio Unit wrapper: with one key held, its own pressure raises the level by 4.5 dB, another key's
+  by nothing, and channel pressure and the wheel by the same 4.5 dB. The wrapper needed no change. It hands on 7-bit values. Not tested: whether Logic or MainStage passes on the
+  pressure of single keys, and whether the Launchkey 61 or the microKEY sends any. Evidence: `scripts/check.sh` (`twin77`), `crates/synth-plugin/src/lib.rs`. Affects: every later synth with touch.
+- **F-169** (2026-12-29, measured) Twin-77's worst alias is 62 dB below the note, for keys up to C7. Eight voices of two layers take 3.1 % of one core of an M5 Pro, 3.3 % with every source, ring modulator and chorus on, and 4.0 % with all five effects too.
+  Evidence: `aliases_stay_far_below_the_note`; `target/auhost` over 5 s at 48 kHz.
+- **F-170** (2026-12-29, measured) The other synths are unchanged by Twin-77's shared parts: the 162 patches of ten synths render the same files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
+- **F-171** (2026-12-29, unverified) Twin-77's six song patches: five follow published recipes made on software versions or other synths, and Vortex Bass, for the 1980 Doctor Who bass, is ours from descriptions that give no setting. The recipe for Wonderful Christmastime takes it to be a CS-80;
+  other accounts name a Prophet-5. Who played the CS-80 on Billie Jean is disputed. None has been compared with its record. Evidence: `patches/twin77/songs/`.
+
 ### Digi-83 (based on the Yamaha DX7)
 
 Sources:
@@ -630,9 +666,6 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-19** (2026-12-28, estimate) Every piece of gear named for the 1980 theme can be built from public information, in seven
   builds: M for the Odyssey, Jupiter-4 and tape machine, S for the phase unit, L for the vocoder, XL for the CS-80 and
   Synthi 100. The goal is to show the gear, with the theme as the demo. Evidence: the note's gear table and build order.
-- **F-20** (2026-12-28, measured) `synth-plugin` ignores key pressure, although nih-plug has an event for it, so a CS-80 can't yet
-  respond to touch. Not tested: whether Logic and the Audio Unit wrapper pass it on. Evidence: the event match in
-  `crates/synth-plugin/src/lib.rs`.
 
 ## History
 
@@ -686,3 +719,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   ensemble's not at all, only how it works. A real CE-3 pedal has been recorded with its dry signal, under CC BY 4.0.
   Evidence: `notes/vintage-choruses.md`. Affects: which effect plug-in follows the Juno-60's chorus.
   Superseded by F-119 and F-123 (2026-12-29): the Solina's ensemble has been measured.
+- **F-20** (2026-12-28, measured) `synth-plugin` ignores key pressure, although nih-plug has an event for it, so a CS-80 can't yet
+  respond to touch. Not tested: whether Logic and the Audio Unit wrapper pass it on. Evidence: the event match in
+  `crates/synth-plugin/src/lib.rs`.
+  Superseded by F-168 (2026-12-29): key pressure is passed on, and tested through the wrapper.

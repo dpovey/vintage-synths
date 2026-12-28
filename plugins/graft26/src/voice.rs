@@ -11,14 +11,14 @@ use synth_dsp::{
     ring::ring,
 };
 use synth_parts::*;
-use synth_plugin::{BLOCK, Engine};
+use synth_plugin::{BLOCK, Engine, Expression};
 
 /// Numbered in this order in patches: only add at the end.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Origin { Off, Lfo, LfoWheel, Held, Env1, Env2, Velocity, Key, Wheel, Osc1, Osc2, Noise }
+pub enum Origin { Off, Lfo, LfoWheel, Held, Env1, Env2, Velocity, Key, Wheel, Osc1, Osc2, Noise, Pressure }
 impl Origin {
-    pub const ALL: [Self; 12] = [
-        Self::Off, Self::Lfo, Self::LfoWheel, Self::Held, Self::Env1, Self::Env2, Self::Velocity, Self::Key, Self::Wheel, Self::Osc1, Self::Osc2, Self::Noise,
+    pub const ALL: [Self; 13] = [
+        Self::Off, Self::Lfo, Self::LfoWheel, Self::Held, Self::Env1, Self::Env2, Self::Velocity, Self::Key, Self::Wheel, Self::Osc1, Self::Osc2, Self::Noise, Self::Pressure,
     ];
     /// It moves at audio rate.
     fn fast(self) -> bool {
@@ -141,6 +141,7 @@ struct Voice {
     note: f64,
     key: u8,
     velocity: f32,
+    pressed: f32,
     gate: bool,
     /// A key has just started it.
     struck: bool,
@@ -176,6 +177,7 @@ impl Voice {
             note: 60.0,
             key: 60,
             velocity: 1.0,
+            pressed: 0.0,
             gate: false,
             struck: false,
             off,
@@ -187,6 +189,7 @@ impl Voice {
         self.gate = true;
         if retrigger {
             (self.velocity, self.struck) = (velocity, true);
+            if !self.active() { self.pressed = 0.0 }
             self.env.iter_mut().for_each(EnvelopeSlot::trigger);
         }
     }
@@ -220,6 +223,9 @@ pub struct Graft {
     levels: [f32; 4],
     bend: f32,
     wheel: f32,
+    /// How hard the whole keyboard and each key are pressed.
+    channel: f32,
+    keys: [f32; 128],
     smooth: Smooth<36>,
     amp: Slot<dyn Amplifier>,
     dec: [Decimate2; 2],
@@ -280,6 +286,8 @@ impl Engine for Graft {
             levels: [0.0; 4],
             bend: 0.0,
             wheel: 0.0,
+            channel: 0.0,
+            keys: [0.0; 128],
             smooth: Smooth::new(sr),
             amp: Slot::new(AMPS, &make, 2.0 * sr),
             dec: Default::default(),
@@ -292,6 +300,7 @@ impl Engine for Graft {
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
         self.follow_mode(p);
         self.key();
+        self.keys[note as usize & 127] = 0.0;
         if p.mode == Mode::Poly {
             let v = &mut self.voices[self.alloc.on(note)];
             v.note = self.from.unwrap_or(note) as f64;
@@ -332,9 +341,16 @@ impl Engine for Graft {
     fn wheel(&mut self, v: f32) {
         self.wheel = v;
     }
+    fn express(&mut self, w: Expression, v: f32) {
+        if w == Expression::Pressure { self.channel = v }
+    }
+    fn press(&mut self, note: u8, pressure: f32) {
+        self.keys[note as usize & 127] = pressure;
+    }
     fn all_off(&mut self) {
         self.alloc.clear();
         self.stack.clear();
+        self.keys = [0.0; 128];
         self.voices.iter_mut().for_each(Voice::release);
     }
     fn sounding(&self) -> u128 {
@@ -384,6 +400,8 @@ impl Engine for Graft {
             p.amp_drive, p.velocity, if p.mode == Mode::Unison { 0.35 * p.detune * p.detune } else { 0.0 },
             amount[0], amount[1], amount[2], amount[3], amount[4], amount[5], VOICE * if p.mode == Mode::Unison { 1.6 / (VOICES as f32).sqrt() } else { 1.0 },
         ];
+        // 20 ms: keyboards send pressure in steps
+        let press_k = 1.0 - (-50.0 / sr).exp();
         let glide = if p.glide_s < 1e-3 { 1.0 } else { 1.0 - (-4.6 / (p.glide_s as f64 * sr as f64)).exp() };
 
         self.lfo.choose(p.lfo, quiet);
@@ -440,6 +458,7 @@ impl Engine for Graft {
                 };
                 v.note += (v.key as f64 - v.note) * glide;
                 if !v.active() { continue }
+                v.pressed += (self.keys[v.key as usize & 127].max(self.channel) - v.pressed) * press_k;
                 let env = [v.env[0].next(&p.env[0].1, sr), v.env[1].next(&p.env[1].1, sr)];
                 let note = v.note as f32;
                 let (place, side) = places(n);
@@ -457,6 +476,7 @@ impl Engine for Graft {
                     Origin::Osc1 => last[0],
                     Origin::Osc2 => last[1],
                     Origin::Noise => last[2],
+                    Origin::Pressure => v.pressed,
                 };
                 let mut slow = [0.0f32; ENDS];
                 for i in 0..ROWS {

@@ -1,0 +1,14 @@
+{
+  "name": "Seance Organ",
+  "after": "Mr. Crowley, Ozzy Osbourne (1980): the opening",
+  "basis": "published recipe",
+  "sources": [
+    "https://reverbmachine.com/blog/exploring-the-yamaha-cs-80"
+  ],
+  "notes": "From the recipe, made on another software version: both organ tones, one of them an octave up, with chorus, and brilliance and resonance raised. Ours: by how much, which organ is the high one, and the reverb. Not compared with the record. How hard you play makes no difference to these two tones, on the original either. The phrase is ours, not the tune.",
+  "demo": "50+57+62+65:1.8:.05 46+58+62+65:1.8:.05 45+57+61+64:2.4:.1",
+  "values": {
+    "tone_1": 7, "tone_2": 7, "feet_2": 3, "mix": 0.45, "brilliance": 0.35, "resonance": 0.3, "trem_on": 1,
+    "trem_mode": 1, "trem_speed": 0.2, "trem_depth": 0.6, "fx_reverb": 1, "fx_reverb_mix": 0.28, "volume": 0.48
+  }
+}

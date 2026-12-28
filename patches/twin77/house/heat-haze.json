@@ -1,0 +1,11 @@
+{
+  "name": "Heat Haze",
+  "after": "A drone whose wobble speeds up and deepens the harder you press",
+  "demo": "36@90^0-127+43@90^0-127+48@90^0-127:5.5",
+  "values": {
+    "sub_wave": 0, "sub_speed": 0.3, "sub_vcf": 0.12, "after_speed": 0.75, "after_vcf": 0.8, "after_vco": 0.05,
+    "detune": 0.08, "feet_1": 0, "fx_reverb": 1, "fx_reverb_mix": 0.28, "i_lpf": 3.5, "i_res_l": 6, "i_al": 1, "i_a": 8,
+    "i_s": 10, "i_r": 7, "i_ib": 2, "i_alv": 3, "ii_square": 1, "ii_pw": 4, "ii_lpf": 4, "ii_res_l": 7, "ii_al": 1,
+    "ii_a": 8, "ii_s": 10, "ii_r": 7, "ii_ib": 2, "ii_ab": 4, "ii_alv": 3, "volume": 0.65
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Glass Stairs",
+  "after": "Electric piano: a sine under a narrow band of pulse that only hard notes bring out",
+  "demo": "52@50+59@50+64@60:.7:.1 66@80:.35 67@95:.35 71@120:.7 50@60+57@60+62@110:.9 64@50:.5 62@60:1.6",
+  "values": {
+    "trem_on": 1, "trem_mode": 0, "trem_speed": 0.05, "trem_depth": 0.45, "i_saw": 0, "i_square": 1, "i_pw": 2,
+    "i_vcf": 2.5, "i_sine": 9, "i_lpf": 3, "i_al": 4, "i_fa": 0, "i_fd": 5.5, "i_fr": 5, "i_a": 0, "i_d": 8, "i_s": 1.5,
+    "i_r": 5, "i_level": 4, "i_ib": 5, "i_ilv": 8, "i_ab": 0, "i_alv": 0, "ii_square": 1, "ii_saw": 0, "ii_pw": 7,
+    "ii_hpf": 5, "ii_res_h": 5, "ii_lpf": 6, "ii_res_l": 3, "ii_fa": 0, "ii_fd": 5, "ii_a": 0, "ii_d": 6.5, "ii_s": 0,
+    "ii_r": 4.5, "ii_level": 0, "ii_ilv": 9, "ii_ab": 0, "ii_alv": 0, "volume": 0.76
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Spiral Stair",
+  "after": "GLISSANDO: play far apart, and it runs through every semitone between",
+  "demo": "48@90:.3:~ 72@110:1:~ 60@90:.7:~ 79@115^0-100:1.8:~ 55@100:1.6",
+  "values": {
+    "glide": 0.75, "glissando": 1, "trem_on": 1, "trem_mode": 1, "trem_speed": 0.2, "trem_depth": 0.5, "fx_echo": 1,
+    "fx_echo_mix": 0.2, "fx_reverb": 1, "fx_reverb_mix": 0.28, "i_square": 1, "i_saw": 0, "i_lpf": 4, "i_res_l": 5,
+    "i_al": 4, "i_fa": 2, "i_fd": 7, "i_a": 1, "i_d": 7, "i_r": 5, "ii_saw": 0, "ii_sine": 8, "ii_a": 1, "ii_d": 7,
+    "ii_r": 5, "ii_ib": 0, "volume": 0.66
+  }
+}

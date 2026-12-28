@@ -77,6 +77,8 @@ pub enum Kind {
     /// A column of this many holes with a pin in one of them, counted from 1 at the top, or in none. Columns side by side make a
     /// matrix. `FASCIA` only.
     Pins(u8),
+    /// A short lever with a tip of this colour that goes down for more; `true` if it rests in the middle. `TOURING` only.
+    Paddle(Color32, bool),
 }
 /// An entry of a `Pick`.
 #[derive(Clone, PartialEq)]
@@ -151,6 +153,9 @@ enum Look {
     /// Black with blue lines across it, between wooden ends, with small black knobs and buttons and two levers beside five octaves
     /// of keys.
     Pinstripe,
+    /// A large black leathered case with rows of coloured sliders, more of them under a lid, a plate of levers and square buttons,
+    /// and a ribbon.
+    Touring,
 }
 /// The face of a section in `RACK`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -166,6 +171,7 @@ pub enum Skin {
     Duo78,
     Quad78,
     Octa80,
+    Twin77,
 }
 impl Skin {
     /// By the name of a synth, or the rack's own if there is none for it yet.
@@ -179,6 +185,7 @@ impl Skin {
             "Duo-78" => Self::Duo78,
             "Quad-78" => Self::Quad78,
             "Octa-80" => Self::Octa80,
+            "Twin-77" => Self::Twin77,
             _ => Self::Plain,
         }
     }
@@ -275,6 +282,16 @@ pub const PINSTRIPE: Style = Style {
     top: Color32::from_rgb(0x1b, 0x1c, 0x20), bottom: Color32::from_rgb(0x1b, 0x1c, 0x20), ink: Color32::from_rgb(0xf0, 0xee, 0xe6), look: Look::Pinstripe,
 };
 
+/// Black with white print, laid out for a panel of 1440 by 716. Every control has a place of its own. Two rows of `Slider`s go around y 108
+/// and y 226 from x 390 on, `Paddle`s and a `Choice` of square buttons around y 364, and the playing controls left of the keys, from y 490.
+/// A lid at the top left opens on `under_lid` sections, whose `Slider`s have no marks and whose `Button`s are small rockers; they
+/// take the place of the `beside_lid` ones, in rows `MEMORY_STEP` apart from `MEMORY_TOP`. The ribbon is always there.
+pub const TOURING: Style = Style {
+    top: Color32::from_rgb(0x20, 0x20, 0x22), bottom: Color32::from_rgb(0x18, 0x18, 0x1a), ink: Color32::from_rgb(0xea, 0xe8, 0xe2), look: Look::Touring,
+};
+pub const MEMORY_TOP: f32 = 91.0;
+pub const MEMORY_STEP: f32 = 54.0;
+
 pub struct Control {
     /// The parameter's number in the plug-in's `Params` order, as `synth_surface` counts them.
     pub index: usize,
@@ -299,13 +316,15 @@ pub struct Section {
     figures: Vec<Figure>,
     skin: Skin,
     when: Option<(usize, Vec<u8>)>,
+    /// There only while the lid is open, or only while it is shut.
+    lid: Option<bool>,
 }
 /// Draws in its rectangle from the parameters' values.
 type Figure = (Rect, fn(&Sketch));
 
 impl Section {
     pub fn new(title: &'static str, accent: Color32, controls: Vec<Control>) -> Self {
-        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new(), middles: Vec::new(), prints: Vec::new(), rules: Vec::new(), blocks: Vec::new(), figures: Vec::new(), light: None, skin: Skin::Plain, when: None }
+        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new(), middles: Vec::new(), prints: Vec::new(), rules: Vec::new(), blocks: Vec::new(), figures: Vec::new(), light: None, skin: Skin::Plain, when: None, lid: None }
     }
     /// Puts the section at a fixed place in the design instead of in its row's flow. Without a title it has no outline.
     pub fn at(mut self, x: f32, y: f32, w: f32, h: f32) -> Self {
@@ -326,6 +345,16 @@ impl Section {
     /// It is there only while this parameter is at one of these steps.
     pub fn when(mut self, index: usize, steps: &[u8]) -> Self {
         self.when = Some((index, steps.to_vec()));
+        self
+    }
+    /// It is there only while the panel's lid is open. `TOURING` only, like the next one.
+    pub fn under_lid(mut self) -> Self {
+        self.lid = Some(true);
+        self
+    }
+    /// It is there only while the lid is shut.
+    pub fn beside_lid(mut self) -> Self {
+        self.lid = Some(false);
         self
     }
     /// Prints a small heading, centred here.
@@ -390,13 +419,14 @@ impl Panel {
         d.dedup();
         d
     }
-    /// The sections that are there when the deciders are at these steps, row by row.
-    fn shown(&self, step: &dyn Fn(usize) -> u8) -> Vec<Vec<&Section>> {
-        self.rows.iter().map(|r| r.iter().filter(|s| s.when.as_ref().is_none_or(|(i, steps)| steps.contains(&step(*i)))).collect()).collect()
+    /// The sections that are there when the deciders are at these steps and the lid is open or shut, row by row.
+    fn shown(&self, step: &dyn Fn(usize) -> u8, lid: Option<bool>) -> Vec<Vec<&Section>> {
+        let there = |s: &&Section| s.when.as_ref().is_none_or(|(i, steps)| steps.contains(&step(*i))) && (lid.is_none() || s.lid.is_none() || s.lid == lid);
+        self.rows.iter().map(|r| r.iter().filter(there).collect()).collect()
     }
-    /// The parameters that have a control then.
+    /// The parameters that have a control then, under the lid or not.
     pub fn controls(&self, step: &dyn Fn(usize) -> u8) -> Vec<usize> {
-        self.shown(step).into_iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect()
+        self.shown(step, None).into_iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect()
     }
 }
 
@@ -471,6 +501,7 @@ impl Look {
             Look::Rack => draw::rack::frame(w, h),
             Look::Pinstripe => draw::pinstripe::frame(w, h),
             Look::Fascia => draw::fascia::frame(w, h),
+            Look::Touring => draw::touring::frame(w, h),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -494,7 +525,7 @@ impl Look {
 
 fn width(k: Kind) -> f32 {
     match k {
-        Kind::Fader | Kind::Centred | Kind::Slider(..) => 42.0,
+        Kind::Fader | Kind::Centred | Kind::Slider(..) | Kind::Paddle(..) => 42.0,
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Across => 100.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
@@ -519,6 +550,8 @@ enum Hit {
     /// The button for the effects' board, and the board itself beside its controls.
     Effects,
     Board,
+    Lid,
+    Ribbon,
     Corner,
 }
 
@@ -571,10 +604,10 @@ impl Panel {
 
 impl Layout {
     /// `size` is one of the panel's `shapes`; what lies below it is left out. `step`: where the parameters that decide are.
-    fn new(panel: &Panel, pedals: &[Pedal], size: (u32, u32), step: &dyn Fn(usize) -> u8) -> Self {
+    fn new(panel: &Panel, pedals: &[Pedal], size: (u32, u32), lid: bool, step: &dyn Fn(usize) -> u8) -> Self {
         let (w, h) = (size.0 as f32, size.1 as f32);
         let (mut sections, mut controls, mut groups) = (Vec::new(), Vec::new(), Vec::new());
-        let rows = panel.shown(step);
+        let rows = panel.shown(step, Some(lid));
         let own = || rows.iter().flatten();
         let (prints, rules) = (own().flat_map(|s| s.prints.clone()).collect(), own().flat_map(|s| s.rules.clone()).collect());
         let blocks = own().flat_map(|s| s.blocks.clone()).collect();
@@ -674,6 +707,7 @@ impl Layout {
             if let Some(part) = deck::at(p) { return Some(Hit::Deck(part)) }
             if self.display.contains(p) { return Some(Hit::List) }
         }
+        if look == Look::Touring && let Some(h) = draw::touring::hit(p) { return Some(h) }
         let d = self.display;
         if !matches!(look, Look::Digital(_)) && p.y > d.min.y && p.y < d.max.y {
             if (d.min.x - 28.0..d.min.x).contains(&p.x) { return Some(Hit::Preset(-1)); }
@@ -705,12 +739,14 @@ struct View {
     last_click: Option<(Hit, Instant)>,
     drawn: Vec<u32>,
     /// Where everything is with the deciders at these steps and this shape.
-    layout: Option<(Vec<u8>, (u32, u32), Arc<Layout>)>,
+    layout: Option<(Vec<u8>, (u32, u32), bool, Arc<Layout>)>,
     resize_to: Option<f32>,
     /// The preset list is open.
     list: bool,
     /// So is the effects' board. Never both.
     effects: bool,
+    /// And so is the panel's lid.
+    lid: bool,
     over_item: Option<usize>,
     deck: deck::Deck,
 }
@@ -721,10 +757,10 @@ impl View {
         let step = |i: usize| (ps[i].value() * ps[i].steps().unwrap_or(1) as f32).round() as u8;
         let now: Vec<u8> = deciders.iter().map(|i| step(*i)).collect();
         match &self.layout {
-            Some((then, was, l)) if *then == now && *was == size => l.clone(),
+            Some((then, was, lid, l)) if *then == now && *was == size && *lid == self.lid => l.clone(),
             _ => {
-                let l = Arc::new(Layout::new(panel, pedals, size, &step));
-                self.layout = Some((now, size, l.clone()));
+                let l = Arc::new(Layout::new(panel, pedals, size, self.lid, &step));
+                self.layout = Some((now, size, self.lid, l.clone()));
                 l
             }
         }
@@ -836,7 +872,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let sh = &ed.surface;
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Deck(p)) => 1100 + p.number(), _ => 999 };
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Deck(p)) => 1100 + p.number(), _ => 999 };
             let keys = sh.sounding();
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
@@ -846,7 +882,8 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
                 sh.wheel(0).to_bits(),
                 sh.wheel(1).to_bits(),
                 hover,
-                view.effects as u32,
+                view.effects as u32 + 2 * view.lid as u32,
+                sh.ribbon().map_or(9, f32::to_bits),
                 view.list as u32 + view.over_item.map_or(0, |i| 2 + 2 * i as u32),
                 full.width().to_bits(),
                 full.height().to_bits(),
@@ -947,9 +984,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         // the list covers the controls; a click anywhere closes it
         let presets = ed.library.all();
         v.over_item = list_items(l.list, &presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
-        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_))) && l.list.contains(at) { hit = None }
+        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid)) && l.list.contains(at) { hit = None }
         if pressed && hit != Some(Hit::List) {
-            v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_) | Hit::Bender | Hit::Pad(_)));
+            v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_) | Hit::Bender | Hit::Pad(_) | Hit::Ribbon));
             if let Some(i) = v.over_item { choose(s, ed, ps, &presets[i], v.deck.edited.take()) }
         }
     }
@@ -995,11 +1032,11 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     list[now.clamp(0.0, list.len() as f32 - 1.0) as usize].steps[0] as f32 / n.max(1) as f32
                 }
                 Some(n) => {
-                    // a slide switch counts downwards, and so do the rows of pins
-                    let up = if matches!(kind(i), Some(Placed { kind: Kind::Switch(_) | Kind::Pins(_), .. })) { -1.0 } else { 1.0 };
+                    // a slide switch and a paddle count downwards, and so do the rows of pins
+                    let up = if matches!(kind(i), Some(Placed { kind: Kind::Switch(_) | Kind::Pins(_) | Kind::Paddle(..), .. })) { -1.0 } else { 1.0 };
                     p.value() + up * wheel.signum() / n as f32
                 }
-                None => p.value() + wheel * if fine { 0.002 } else { 0.02 },
+                None => p.value() + wheel * if matches!(kind(i), Some(Placed { kind: Kind::Paddle(..), .. })) { -1.0 } else { 1.0 } * if fine { 0.002 } else { 0.02 },
             };
             p.set_once(s, next);
         }
@@ -1042,6 +1079,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             }
             Hit::List => (v.list, v.effects) = (!v.list, false),
             Hit::Effects => v.effects = !v.effects,
+            Hit::Lid => (v.lid, v.effects) = (!v.lid, false),
+            Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
             Hit::Preset(step) => step_preset(s, ed, ps, step, None),
             Hit::Deck(part) => value = deck::press(s, ed, ps, l, v, part),
             Hit::Corner | Hit::Board => {}
@@ -1068,9 +1107,13 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     Kind::Value if p.steps().is_some_and(|n| n <= 3) => return,
                     Kind::Across => d.value + (at.x - d.from.x) / draw::fader_travel(ed.panel.style.look, c.rect) * if fine { 0.1 } else { 1.0 },
                     k => {
-                        let travel = if matches!(k, Kind::Fader | Kind::Centred | Kind::Slider(..)) { draw::fader_travel(ed.panel.style.look, c.rect) }
+                        let travel = match k {
+                            Kind::Fader | Kind::Centred | Kind::Slider(..) => draw::fader_travel(ed.panel.style.look, c.rect),
+                            Kind::Paddle(..) => -draw::touring::THROW,
                             // a long scale moves at least 1.5 points a step
-                            else if k == Kind::Stepper { (1.5 * p.steps().unwrap_or(0) as f32).max(180.0) } else { 180.0 };
+                            Kind::Stepper => (1.5 * p.steps().unwrap_or(0) as f32).max(180.0),
+                            _ => 180.0,
+                        };
                         d.value + (d.from.y - at.y) / travel * if fine { 0.1 } else { 1.0 }
                     }
                 };
@@ -1105,7 +1148,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 let want: Vec2 = at.to_vec2() * scale;
                 v.resize_to = Some((want.x / l.size.x).clamp(MIN_SCALE, MAX_SCALE));
             }
-            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board => {}
+            Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
+            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid => {}
         }
         return;
     }
@@ -1126,7 +1170,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             ed.size.set_requested_size(((l.size.x * k) as u32, (l.size.y * k) as u32));
         },
         Hit::Deck(part) => deck::release(s, ed, ps, &v.deck, part),
-        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board => {}
+        Hit::Ribbon => sh.touch_ribbon(None),
+        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Board | Hit::Lid => {}
     }
     v.drag = None;
 }

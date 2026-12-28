@@ -6,6 +6,7 @@
 //!   {"cmd":"patch","name":"Warm Pad"}               or with "values": sets those, everything else to its default
 //!   {"cmd":"load","file":"f0430900..."}             a patch file of the original's, in hexadecimal digits
 //!   {"cmd":"notes","on":[[60,0.8]],"off":[64]}      {"cmd":"panic"}
+//!   {"cmd":"notes","press":[[60,0.5]]}              how hard a held key is pressed
 //!
 //! Values are plain numbers in the parameter's unit, or its text ("Half"). Answers have "ok", and "error" if false. A
 //! request with a mistake in it changes nothing. Notes a client leaves on are let go when it disconnects.
@@ -21,10 +22,17 @@ use std::time::Instant;
 use synth_panel::{CARTRIDGE, Library, Preset, unhex};
 use synth_surface::Shared;
 
+/// What a key does; levels are 0 to 1.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Key {
+    On(f32),
+    Off,
+    Press(f32),
+}
+
 /// Notes on their way to the audio thread. A note that starts can be refused; one that ends always gets there.
 pub struct Notes {
-    /// (note, velocity), velocity 0 for off.
-    queue: ArrayQueue<(u8, f32)>,
+    queue: ArrayQueue<(u8, Key)>,
     /// Bit n: note n ends, once the queue is empty. Only for when the queue is full.
     ends: [AtomicU64; 2],
     /// Held while adding, so that nothing comes between a check for room and the notes. Not for the audio thread.
@@ -60,8 +68,8 @@ impl Notes {
         let seen = self.seen.load(Relaxed);
         seen != 0 && self.now().saturating_sub(seen) < 1000
     }
-    /// The audio thread: every note since the last call, velocity 0 for off.
-    pub fn take(&self, mut play: impl FnMut(u8, f32)) {
+    /// The audio thread: every key moved since the last call.
+    pub fn take(&self, mut play: impl FnMut(u8, Key)) {
         // these came after everything now in the queue, so they are read first and played last; until they are cleared no
         // note can start
         let ends = [0, 1].map(|i| self.ends[i].load(Acquire));
@@ -69,7 +77,7 @@ impl Notes {
         for (i, all) in ends.into_iter().enumerate() {
             let mut bits = all;
             while bits != 0 {
-                play((i * 64) as u8 + bits.trailing_zeros() as u8, 0.0);
+                play((i * 64) as u8 + bits.trailing_zeros() as u8, Key::Off);
                 bits &= bits - 1;
             }
             self.ends[i].fetch_and(!all, Release);
@@ -80,13 +88,15 @@ impl Notes {
         self.take(|_, _| {});
     }
     /// Adds all of `on`, then `off`; or nothing, and false, if there is no room for `on`.
-    fn add(&self, on: &[(u8, f32)], off: &[u8]) -> bool {
+    fn add(&self, on: &[(u8, f32)], off: &[u8], press: &[(u8, f32)]) -> bool {
         let _adding = self.adding.lock().unwrap_or_else(|e| e.into_inner());
         let waiting = |i: usize| self.ends[i].load(Acquire) != 0;
         if !on.is_empty() && (waiting(0) || waiting(1) || self.queue.len() + on.len() > self.queue.capacity()) { return false }
-        for n in on { let _ = self.queue.push(*n); }
+        for (n, v) in on { let _ = self.queue.push((*n, Key::On(*v))); }
+        // one that finds no room is dropped: the next says the same
+        if !waiting(0) && !waiting(1) { for (n, v) in press { let _ = self.queue.push((*n, Key::Press(*v))); } }
         for n in off {
-            if self.queue.push((*n, 0.0)).is_err() { self.ends[*n as usize / 64].fetch_or(1 << (n % 64), Release); }
+            if self.queue.push((*n, Key::Off)).is_err() { self.ends[*n as usize / 64].fetch_or(1 << (n % 64), Release); }
         }
         true
     }
@@ -241,11 +251,14 @@ impl Target {
                     Ok((key(if v.is_array() { &v[0] } else { v })?, speed.clamp(0.01, 1.0)))
                 }).collect::<Result<Vec<_>, String>>()?;
                 let off = list("off").iter().map(key).collect::<Result<Vec<_>, _>>()?;
-                if !on.is_empty() && !self.notes.heard() {
+                let press = list("press").iter().map(|v| {
+                    Ok((key(&v[0])?, v[1].as_f64().ok_or(format!("{v} is not a key and its pressure"))?.clamp(0.0, 1.0) as f32))
+                }).collect::<Result<Vec<_>, String>>()?;
+                if !(on.is_empty() && press.is_empty()) && !self.notes.heard() {
                     return Err("the host is not running audio through this synth; select its track or start playback".into());
                 }
                 // new notes first, so that a slide from one to the next is legato
-                if !self.notes.add(&on, &off) { return Err("too many notes at once".into()) }
+                if !self.notes.add(&on, &off, &press) { return Err("too many notes at once".into()) }
                 held.retain(|h| !on.iter().any(|n| n.0 == *h));
                 held.extend(on.iter().map(|n| n.0));
                 held.retain(|h| !off.contains(h));

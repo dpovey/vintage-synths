@@ -32,6 +32,10 @@ pub trait Engine: Send {
     fn wheel(&mut self, v: f32);
     /// Another way to play with expression, 0..1. What an engine has no use for it ignores.
     fn express(&mut self, _: Expression, _: f32) {}
+    /// How hard this one key is pressed, 0..1 (polyphonic aftertouch).
+    fn press(&mut self, _note: u8, _pressure: f32) {}
+    /// Where a finger is on the panel's ribbon, 0..1 from its left end, or that there is none.
+    fn ribbon(&mut self, _: Option<f32>) {}
     fn all_off(&mut self);
     /// The host starts afresh: nothing that has sounded may be heard any more. For an engine that keeps sound besides its notes'.
     fn reset(&mut self) { self.all_off() }
@@ -58,6 +62,8 @@ pub trait Engine: Send {
 pub enum Expression {
     Breath,
     Foot,
+    /// The expression pedal, which rests at 1.
+    Pedal,
     /// Channel aftertouch.
     Pressure,
     /// The portamento pedal; on from 0.5.
@@ -328,6 +334,7 @@ impl<I: Instrument> Synth<I> {
             NoteEvent::PolyTuning { note: 0xff, tuning, .. } => self.wheel(0, (tuning / 2.0).clamp(-1.0, 1.0)),
             // and channel pressure into this
             NoteEvent::PolyPressure { note: 0xff, pressure, .. } | NoteEvent::MidiChannelPressure { pressure, .. } => self.engine.express(Expression::Pressure, pressure),
+            NoteEvent::PolyPressure { note, pressure, .. } => self.engine.press(note & 127, pressure),
             NoteEvent::MidiCC { channel, cc, value, .. } => {
                 let ptrs = &self.ptrs;
                 let bound = self.surface.cc(
@@ -339,6 +346,7 @@ impl<I: Instrument> Synth<I> {
                     _ if bound => {}
                     2 => self.engine.express(Expression::Breath, value),
                     4 => self.engine.express(Expression::Foot, value),
+                    11 => self.engine.express(Expression::Pedal, value),
                     65 => self.engine.express(Expression::Portamento, value),
                     1 => if !self.shared.rest_modulation(value) { self.wheel(1, value) },
                     64 => self.engine.pedal(value >= 0.5, p),
@@ -352,6 +360,8 @@ impl<I: Instrument> Synth<I> {
                         if !self.shared.rest_modulation(0.0) { self.wheel(1, 0.0) }
                         self.engine.pedal(false, p);
                         for e in [Expression::Breath, Expression::Foot, Expression::Pressure] { self.engine.express(e, 0.0) }
+                        self.engine.express(Expression::Pedal, 1.0);
+                        for note in 0..128 { self.engine.press(note, 0.0) }
                     }
                     123 => self.engine.all_off(),
                     _ => {}
@@ -501,7 +511,9 @@ impl<I: Instrument> Plugin for Synth<I> {
             self.shared.panel_pad.store(0xff, Relaxed);
             if self.mouse_bend { self.shared.move_wheel(0, 0.0) }
             self.shared.release_modulation();
+            self.shared.touch_ribbon(None);
         }
+        self.engine.ribbon(self.shared.ribbon());
         for i in 0..2 {
             if let Some(v) = self.shared.take_wheel(i) {
                 if i == 0 { self.mouse_bend = v != 0.0 }
@@ -521,7 +533,11 @@ impl<I: Instrument> Plugin for Synth<I> {
             self.chain.cut();
         }
         let engine = &mut self.engine;
-        self.notes.take(|note, velocity| if velocity > 0.0 { engine.note_on(note, velocity, &patch) } else { engine.note_off(note, &patch) });
+        self.notes.take(|note, key| match key {
+            remote::Key::On(velocity) => engine.note_on(note, velocity, &patch),
+            remote::Key::Off => engine.note_off(note, &patch),
+            remote::Key::Press(pressure) => engine.press(note, pressure),
+        });
 
         let mut next = ctx.next_event();
         let mut at = 0;

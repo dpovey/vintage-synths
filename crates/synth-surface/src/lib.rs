@@ -63,6 +63,8 @@ pub struct Shared {
     wheel_moved: [AtomicU32; 2],
     /// Where modulation springs back to when the mouse lets the bender go.
     rest: AtomicU32,
+    /// Where the mouse is on the panel's ribbon, 0..1, if it is.
+    ribbon: AtomicU32,
 }
 
 pub const READINGS: usize = 4;
@@ -116,6 +118,7 @@ impl Default for Shared {
             wheels: Default::default(),
             wheel_moved: [f32::NAN.to_bits(), f32::NAN.to_bits()].map(AtomicU32::new),
             rest: AtomicU32::new(f32::NAN.to_bits()),
+            ribbon: AtomicU32::new(f32::NAN.to_bits()),
         }
     }
 }
@@ -146,6 +149,12 @@ impl Shared {
     pub fn move_wheel(&self, i: usize, v: f32) {
         self.show_wheel(i, v);
         put(&self.wheel_moved[i], Some(v));
+    }
+    pub fn touch_ribbon(&self, at: Option<f32>) {
+        put(&self.ribbon, at);
+    }
+    pub fn ribbon(&self) -> Option<f32> {
+        get(&self.ribbon)
     }
     /// The panel: the mouse pushes the bender by this much, on top of where modulation rests.
     pub fn push_modulation(&self, by: f32) {

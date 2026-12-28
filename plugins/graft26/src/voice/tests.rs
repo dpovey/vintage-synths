@@ -173,6 +173,24 @@ fn a_part_changes_without_a_click() {
 }
 
 #[test]
+fn pressure_moves_only_the_key_that_is_pressed_or_all_of_them() {
+    let p = Patch { rows: { let mut r = plain().rows; r[1] = (Origin::Pressure, Target::Amp, -0.9); r }, ..plain() };
+    let level = |act: &dyn Fn(&mut Graft)| {
+        let mut s = Graft::new(SR);
+        s.note_on(60, 1.0, &p);
+        act(&mut s);
+        render(&mut s, &p, 0.2);
+        rms(&render(&mut s, &p, 0.2)[0])
+    };
+    let rest = level(&|_| {});
+    assert_eq!(level(&|s| s.press(64, 1.0)), rest);
+    let one = level(&|s| s.press(60, 1.0));
+    assert!(one < 0.3 * rest, "{one} {rest}");
+    assert_eq!(level(&|s| s.express(Expression::Pressure, 1.0)), one);
+    assert_eq!(level(&|s| { s.press(60, 1.0); s.note_off(60, &p); s.note_on(60, 1.0, &p) }), rest);
+}
+
+#[test]
 fn a_new_connection_makes_no_step() {
     let mut p = plain();
     p.cutoff_hz = 300.0;
@@ -203,6 +221,7 @@ fn rows_reach_every_destination() {
             p.rows[3] = (from, to, 0.7);
             let mut s = Graft::new(SR);
             s.wheel(1.0);
+            s.express(Expression::Pressure, 1.0);
             s.note_on(57, 0.8, &p);
             let x = &render(&mut s, &p, 0.3)[0];
             // the key's own height is measured from middle C, so A3 counts

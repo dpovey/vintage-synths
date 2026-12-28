@@ -13,8 +13,9 @@ licensed.
 | Duo-78 | ARP Odyssey Mk III | plays; ranges set from the service manual and schematics, sound not yet compared with a real one |
 | Quad-78 | Roland Jupiter-4 | plays; ranges set from the service notes, voice spread and glide checked against recordings of a real unit; whole patches not yet compared with a real one |
 | Octa-80 | Oberheim OB-Xa | plays; ranges set from the owner's and service manuals and calculated from the schematics, sound not yet compared with a real one; one patch at a time, without the original's split and layer |
+| Twin-77 | Yamaha CS-80 | plays, with velocity and pressure on each key; ranges calculated from the service manual's circuits, tones from the owner's manual, sound not yet compared with a real one |
 | Digi-83 | Yamaha DX7 | plays, and loads the original's patch files; built from published studies of the sound chip and its firmware, and checked against another open-source engine; not yet compared with a real one |
-| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter and String-74's ensemble | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
+| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's ensemble and Twin-77's chorus and tremolo | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
 | String-74 | ARP Solina String Ensemble | plays; circuit taken from the service manual, tone and ensemble checked against recordings of real units; whole patches not yet compared with a real one |
 
 | Effect | Based on | State |
@@ -35,6 +36,7 @@ their owners and are used here only to say what each synth or effect is based on
 ![Duo-78](demo/duo78.png)
 ![Quad-78](demo/quad78.png)
 ![Octa-80](demo/octa80.png)
+![Twin-77](demo/twin77.png)
 ![Digi-83](demo/digi83.png)
 ![Graft-26](demo/graft26.png)
 ![String-74](demo/string74.png)
@@ -74,7 +76,7 @@ To add a synth to the app: a line in `app/src/synths.rs`, its crate in `app/Carg
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a two-pole one, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, three-line string ensemble, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, phase, chorus, echo, reverb), a vocoder in parts, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a two-pole one, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, phase, chorus, echo, reverb), a vocoder in parts, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-parts` | the parts of the synths by kind (oscillators, filters, envelopes and so on), numbered for good, in slots that change part without a click | `synth-dsp` |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
@@ -102,7 +104,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 ```sh
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
-auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Octa-80: octa80, Oc80; Digi-83: digi83, Dg83; Graft-26: graft26, Gr26; String-74: string74, St74)
+auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Octa-80: octa80, Oc80; Twin-77: twin77, Tw77; Digi-83: digi83, Dg83; Graft-26: graft26, Gr26; String-74: string74, St74)
 auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74; Phase-74: phase74, Ph74; Tape-70: tape70, Ta70; Talk-77 Insert: talk77, Ti77)
 auval -v aumf Tk77 Dpvy               # and for Talk-77 itself
 scripts/bundle.sh mono82 --uninstall
@@ -133,7 +135,9 @@ Audio Units > Dpvy > Chorus-82. Talk-77 needs [a few steps more](#talk-77).
   envelope and sample-and-hold amounts, LFO rate, oscillator 2's sample-and-hold or envelope amount, and portamento.
   Quad-78: faders to both envelopes and volume; knobs to both filters, the filter's envelope and LFO amounts, the trigger and
   LFO rates, and vibrato. Octa-80: faders to both envelopes and volume; knobs to the filter's frequency, resonance and envelope amount,
-  oscillator 2's frequency, pulse width, LFO rate, and the LFO's depths on pitch and width. Digi-83: faders to the six operators' output levels, feedback, LFO speed and volume; knobs to the
+  oscillator 2's frequency, pulse width, LFO rate, and the LFO's depths on pitch and width. Twin-77: faders to the mix, brilliance,
+  resonance, sustain, portamento, the three amounts of pressure on the sub oscillator, and volume; knobs to the sub oscillator, ring modulator and tremolo.
+  Digi-83: faders to the six operators' output levels, feedback, LFO speed and volume; knobs to the
   algorithm, the LFO's two depths and delay, operator 1's decay and release, transpose, and portamento time.
   Graft-26: faders to both envelopes and volume; knobs to the filter's cutoff, resonance and envelope amount, drive, both
   oscillators' levels, ring modulator and LFO rate.
@@ -163,6 +167,8 @@ Audio Units > Dpvy > Chorus-82. Talk-77 needs [a few steps more](#talk-77).
   other colour is in the oscillators, with SYNC, and F-ENV, which sends the filter's envelope to oscillator 2's pitch.
 - **Octa-80's CHORD and HOLD:** press CHORD while you hold a chord, and one key then plays it, from its lowest note up. The chord isn't
   saved with the project. HOLD keeps notes going after you let go. The PORTAMENTO buttons beside the keys make it go in semitones (STEPS) or at a different speed in each voice (OFFSET).
+- **Twin-77's touch:** how hard you play and how hard you then press each set brightness and level, by an amount for each layer. Pressure can come
+  for each key or for the whole keyboard. For keyboards that send neither, the mod wheel presses every key you hold.
 - **Digi-83's controllers:** how hard you play matters most, by an amount set for each operator. The mod wheel, foot control (CC 4), breath
   control (CC 2) and the keys' pressure (channel aftertouch) each have a range and three switches: pitch, amplitude and EG bias, which
   opens the operators that have amplitude sensitivity. The wheel and the pressure start out as vibrato.
@@ -176,6 +182,32 @@ Audio Units > Dpvy > Chorus-82. Talk-77 needs [a few steps more](#talk-77).
 
 Limit: a hardware move made while the editor is closed is heard but not saved until the editor is next opened. In the app,
 that means while its window is minimised or covered.
+
+## Twin-77
+
+Eight voices, each of two complete synths, I and II, that you mix. Most of its expression is in the keys.
+[demo/twin77-presets.wav](demo/twin77-presets.wav) plays 14 patches with velocity and pressure, [in this order](patches/README.md#twin-77).
+
+- **Tones:** the upper row of the TONE SELECTOR chooses what I plays, the lower row what II plays. Eleven buttons in each row are fixed tones, set from the
+  charts in the original's owner's manual. PANEL plays the sliders at the top right, whose upper row is I and lower row II.
+- **Memories:** MEMORIES, under the diagram, opens the lid. The four rows of small sliders are what the Memory buttons play. They take the
+  place of the two panels until you close it, and are saved with the patch like any other control.
+
+![Twin-77 with the lid open: four rows of small sliders in place of the two panels](demo/twin77-memories.png)
+
+- **Levers go down for more.** MIX, BRILLIANCE, RESONANCE and KEYBOARD CONTROL rest in the middle. BRILLIANCE and RESONANCE move all the filters of whatever tones you
+  chose, fixed ones too.
+- **IL and AL:** the filter's envelope starts below the slider's cutoff by IL, rises above it by AL, and settles on it.
+- **The sine** goes round both filters, so it stays when they close.
+- **TOUCH RESPONSE:** INITIAL and AFTER beside each panel, 0 to 10. The levers in the middle add a bend up to the note when you strike, and speed, vibrato and
+  wah from the sub oscillator when you press.
+- **Ribbon:** drag along the strip above the keys. The pitch follows how far you go from where you started, up to an octave up or down to nothing, and returns when
+  you let go. A hardware ribbon or wheel that sends pitch bend works too, by BEND RANGE.
+- **Foot switch:** the sustain pedal holds notes. If you turn on SUSTAIN or PORTA/GLISS under FOOT SWITCH, it brings those in instead, as on the original.
+  An expression pedal (CC 11) sets the volume, or volume and filter with EXP WAH.
+- **Ours:** VOICE SPREAD, how much the voices differ; BEND RANGE; and OFF for the sub oscillator, where the original has an input for an external signal.
+
+[The signal's path, box by box](notes/twin77-flow.html): download it and open it in a browser. Where the numbers come from: [findings](notes/findings.md), under Twin-77.
 
 ## Digi-83
 
@@ -202,11 +234,12 @@ A synth made of the others' parts. Each voice has fixed slots; the plate in a mo
 plate for the next part, and the module takes on that synth's face and the controls the part has.
 
 - **Slots:** two oscillators, a high-pass, a filter, two envelopes, an LFO, sample-and-hold, an amplifier and a chorus. The mixer, with
-  drive and a ring modulator, is ours. Digi-83's operators aren't parts yet, and of Octa-80 only the two-pole filter is.
+  drive and a ring modulator, is ours. Digi-83's operators aren't parts yet, and of Octa-80 only the two-pole filter
+  and of Twin-77 only the chorus and tremolo are.
 - **Changing a part keeps the settings.** The cutoff stays at the same frequency, and a control the new part lacks comes back with
   the old one. Notes go on sounding.
 - **MODULATION:** six rows, each with a source, a destination and an amount either way. Drag a box up or down, or click its
-  arrows. Oscillators and noise move their destination at audio rate. The first row starts as vibrato on the mod wheel.
+  arrows. Pressure is one of the sources. Oscillators and noise move their destination at audio rate. The first row starts as vibrato on the mod wheel.
 - **MODE:** eight voices, one, or all eight on one key. DETUNE appears in Unison.
 - **House patches:** each combines parts that no other synth here has together. Hear them in
   [demo/graft26-presets.wav](demo/graft26-presets.wav), in alphabetical order; [the list](patches/README.md#graft-26) says what
@@ -358,6 +391,7 @@ scripts/synth list                              # which synths are running
 scripts/synth patch "Rule the World Chords"     # load a built-in patch, or a .json file
 scripts/synth set cutoff=0.4 track=Half         # change parameters; `get` lists them with their ranges
 scripts/synth play "62+66:.2:.12 60+64:.5"      # notes : seconds held : gap
+scripts/synth play "60@110^0-127:2"             # one note at velocity 110, pressed harder and harder
 scripts/synth save my-patch.json "My Patch"
 scripts/synth load bank.syx                     # Digi-83 only: the original's patch files
 ```
@@ -370,10 +404,7 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 ## Roadmap
 
-Next: Yamaha CS-80, one voice first, then complete with velocity and both kinds of MIDI aftertouch; the mod wheel stands in
-for keyboards that send none.
-
-After that, order open: parts from Digi-83 and later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
+Order open: parts from Digi-83, Twin-77 (its filter pair) and later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds the Synthi 100.
 
 ## Rules for a new synth

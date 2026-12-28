@@ -1,0 +1,12 @@
+{
+  "name": "Two Tempers",
+  "after": "A soft sine and saw when you play gently; a bright pulse layer joins from how hard you strike and press",
+  "demo": "60@35:.35 64@40:.35 67@45:.35 72@120^0-0:.6 60@35+64@35+67@35:.9 60@120^0-110+65@120^0-110+69@125^0-110:2.4",
+  "values": {
+    "detune": 0.03, "mix": 0.5, "fx_reverb": 1, "fx_reverb_mix": 0.28, "i_lpf": 2.5, "i_res_l": 1, "i_al": 2, "i_fa": 2,
+    "i_fd": 7, "i_sine": 5, "i_d": 7.5, "i_s": 6, "i_r": 5, "i_level": 7, "i_ib": 1, "i_ilv": 2, "i_ab": 1, "i_alv": 1,
+    "ii_square": 1, "ii_pw": 5, "ii_hpf": 3, "ii_res_h": 3, "ii_lpf": 2.5, "ii_res_l": 5, "ii_al": 6, "ii_fa": 1,
+    "ii_fd": 7, "ii_a": 1, "ii_d": 7.5, "ii_s": 7, "ii_r": 5, "ii_level": 0, "ii_ib": 8, "ii_ilv": 8, "ii_ab": 7,
+    "ii_alv": 8, "volume": 1.0
+  }
+}

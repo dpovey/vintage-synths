@@ -79,6 +79,17 @@ Its house bank is ours: the original's factory programs are not included, and no
 Its patches leave alone what differs between the two plug-ins: Talk-77 follows the keys, and Talk-77 Insert drones. Borrowed Voice needs a sound in the
 side chain.
 
+### Twin-77
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Doctor Who theme (1980), Peter Howell: bass line | Vortex Bass | descriptions of who played it; every setting is our guess |
+| Billie Jean, Michael Jackson: chords | Not My Lover | a published recipe, for another software version |
+| Africa, Toto: opening riff | Rains Riff | a published recipe, for another software version |
+| Wonderful Christmastime, Paul McCartney: chords | Party Echoes | a published recipe, for another software version; which synth the record has is disputed |
+| Blade Runner, Vangelis: brass of the main titles | Offworld Brass | a published recipe, for another synth; the touch is ours |
+| Mr. Crowley, Ozzy Osbourne: opening | Seance Organ | a published recipe, for another software version |
+
 ### Digi-83
 
 | Song | Patch | Settings come from |
@@ -112,6 +123,21 @@ recipe and which are ours, and how to play it.
 
 ## House patches
 
+### Twin-77
+
+[demo/twin77-presets.wav](../demo/twin77-presets.wav) plays Slow Sunrise, Lean In, Two Tempers, Glass Stairs, Vortex Bass, Harbour Lights, Weather Glass,
+Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Riff and Grey Gulls. All these answer to touch:
+
+| Patch | What touch does |
+|---|---|
+| Lean In | Brass that is only half there until you press |
+| Two Tempers | Soft layer I from gentle playing; layer II joins from hard strikes and pressure |
+| Slow Sunrise | The key you press comes forward out of the pad |
+| Harbour Lights | Vibrato from pressure, on a lead that slides |
+| Heat Haze | The wobble gets faster and deeper as you press |
+| Glass Stairs | Hard notes bring out the tines |
+| Grey Gulls | Pressure opens the filters that give noise its pitch |
+
 ### Graft-26
 
 | Patch | What it combines |
@@ -143,7 +169,7 @@ recipe and which are ours, and how to play it.
 | `after` | song, artist, year and part; for Graft-26, what the patch combines |
 | `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described` or `guess` |
 | `sources`, `notes` | links, and what is known, what is ours and how to play it |
-| `demo` | a phrase for `scripts/demo.py`, written as for `scripts/synth play`. Our own notes, not the song's tune |
+| `demo` | a phrase for `scripts/demo.py`, written as for `scripts/synth play`, with velocity and pressure where touch matters (`60@110^0-127`). Our own notes, not the song's tune |
 
 Only `name` and `values` are required. To add a patch: set the synth by ear, run `scripts/synth save FILE.json "Name"`,
 add the other keys, then run `scripts/check.sh`, which rejects unknown ids, values out of range and repeated names.

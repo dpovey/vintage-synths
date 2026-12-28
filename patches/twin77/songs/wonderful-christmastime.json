@@ -1,0 +1,14 @@
+{
+  "name": "Party Echoes",
+  "after": "Wonderful Christmastime, Paul McCartney (1979): the bouncing chords",
+  "basis": "published recipe",
+  "sources": [
+    "https://reverbmachine.com/blog/exploring-the-yamaha-cs-80"
+  ],
+  "notes": "From the recipe, made on another software version: the Bass tone of row II alone, resonance at its most, brilliance up, and the sub oscillator's falling saw at 2.85 Hz moving the filter a little. That source plays it as this synth; others name a Prophet-5, which we could not settle. The brilliance and the depth of the sub oscillator are ours, as the scales differ. Not compared with the record. Hold each chord: the pulse is in the sound. The phrase is ours, not the tune.",
+  "demo": "59+62+66@100:1.35:.05 57+61+64@90:1.35:.05 55+59+62@100:2:.1",
+  "values": {
+    "tone_2": 4, "mix": 1, "brilliance": 0.5, "resonance": 1, "sub_wave": 1, "sub_speed": 0.3, "sub_vcf": 0.4,
+    "after_vco": 0, "fx_echo": 1, "fx_echo_mix": 0.25, "volume": 0.58
+  }
+}

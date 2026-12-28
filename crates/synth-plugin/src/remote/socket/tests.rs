@@ -1,4 +1,4 @@
-use super::super::Notes;
+use super::super::{Key, Notes};
 use super::*;
 use synth_panel::Library;
 use nih_plug::prelude::Params;
@@ -36,7 +36,11 @@ impl Rig {
     /// What the audio thread does in a block.
     fn block(&self, keys: &mut BTreeSet<u8>) {
         if self.notes.audio_thread() { keys.clear() }
-        self.notes.take(|n, v| if v > 0.0 { keys.insert(n); } else { keys.remove(&n); });
+        self.notes.take(|n, k| match k {
+            Key::On(_) => drop(keys.insert(n)),
+            Key::Off => drop(keys.remove(&n)),
+            Key::Press(_) => {}
+        });
     }
 }
 impl Drop for Rig {
@@ -101,6 +105,20 @@ fn every_note_ends_when_the_queue_is_full() {
     assert_eq!(c.ask(&json!({"cmd": "notes", "on": [60]}))["ok"], true);
     r.block(&mut keys);
     assert_eq!(keys, BTreeSet::from([60]));
+}
+
+#[test]
+fn keys_can_be_pressed_harder() {
+    let r = Rig::new();
+    let mut c = r.connect();
+    r.notes.audio_thread();
+    assert_eq!(c.ask(&json!({"cmd": "notes", "on": [[60, 0.5]], "press": [[60, 0.25], [64, 7]], "off": [64]}))["ok"], true);
+    for bad in [json!([60]), json!([[60]]), json!([[128, 0.5]])] {
+        assert_eq!(c.ask(&json!({"cmd": "notes", "press": bad}))["ok"], false, "{bad}");
+    }
+    let mut got = Vec::new();
+    r.notes.take(|n, k| got.push((n, k)));
+    assert_eq!(got, [(60, Key::On(0.5)), (60, Key::Press(0.25)), (64, Key::Press(1.0)), (64, Key::Off)]);
 }
 
 fn cpu() -> Duration {

@@ -69,4 +69,5 @@ pub const CHORUSES: &[Info<dyn Chorus, &[&str]>] = &[
     Info { id: "poly82", from: "Poly-82", make: out::poly82_chorus, has: &["I", "II", "I+II"] },
     Info { id: "quad78", from: "Quad-78", make: out::quad78_chorus, has: &[] },
     Info { id: "string74", from: "String-74", make: out::string74_ensemble, has: &[] },
+    Info { id: "twin77", from: "Twin-77", make: out::twin77_rotor, has: &["Chorus", "Tremolo"] },
 ];

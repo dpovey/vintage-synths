@@ -21,13 +21,15 @@ for f in map(Path, sys.argv[2:] or sorted(Path("patches").glob("*/*/*.json"))):
     if env.get("KIND") == "vocoder":
         env["SUBTYPE"] = "aumf:" + env["SUBTYPE"]
         todo += ["feed", "demo/talk77-voice.wav"]
-    for wait, on, off in events(p["demo"]):
+    for wait, on, off, press in events(p["demo"]):
         if wait:
             todo += ["run", str(wait)]
-        for n in on:
-            todo += ["midi", "90", f"{n:x}", "60"]
+        for n, v in on:
+            todo += ["midi", "90", f"{n:x}", f"{96 if v is None else v:x}"]
         for n in off:
             todo += ["midi", "80", f"{n:x}", "0"]
+        for n, v in press:
+            todo += ["midi", "A0", f"{n:x}", f"{v:x}"]
     wav = out / f"{f.stem}.wav"
     todo += ["run", "1.5", "wav", str(wav)]
     r = subprocess.run(["target/auhost", f"target/bundle/{env['NAME']}.component/Contents/MacOS/{env['NAME']}", env["SUBTYPE"], *todo],

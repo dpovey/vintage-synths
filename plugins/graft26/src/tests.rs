@@ -9,7 +9,7 @@ fn the_panel_shows_every_parameter_and_presets_fit() {
 #[test]
 fn the_matrix_keeps_its_numbers() {
     let sources: Vec<_> = Origin::ALL.iter().map(|o| format!("{o:?}")).collect();
-    assert_eq!(sources, ["Off", "Lfo", "LfoWheel", "Held", "Env1", "Env2", "Velocity", "Key", "Wheel", "Osc1", "Osc2", "Noise"]);
+    assert_eq!(sources, ["Off", "Lfo", "LfoWheel", "Held", "Env1", "Env2", "Velocity", "Key", "Wheel", "Osc1", "Osc2", "Noise", "Pressure"]);
     let ends: Vec<_> = Target::ALL.iter().map(|t| format!("{t:?}")).collect();
     assert_eq!(ends, ["Off", "Pitch", "Pitch1", "Pitch2", "Width", "Cutoff", "Resonance", "HighPass", "Osc1", "Osc2", "Ring", "Noise", "Amp", "Pan"]);
     assert!(Origin::ALL.iter().enumerate().all(|(i, o)| *o as usize == i) && Target::ALL.iter().enumerate().all(|(i, t)| *t as usize == i));

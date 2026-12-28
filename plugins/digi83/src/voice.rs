@@ -489,6 +489,7 @@ impl Engine for Fm {
             Expression::Breath => self.control.inputs[2] = v,
             Expression::Pressure => self.control.inputs[3] = v,
             Expression::Portamento => self.control.porta_pedal = v >= 0.5,
+            Expression::Pedal => {}
         }
     }
 

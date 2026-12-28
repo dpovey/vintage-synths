@@ -4,21 +4,21 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p digi83 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p talk77 -p synth-app)
+P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p twin77 -p digi83 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p talk77 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 twin77 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 # everything still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
-  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,digi83/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin,talk77/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
+  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,twin77/plugin,digi83/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin,talk77/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
     { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
   echo "ok   compiles for Windows"
 else echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 twin77 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
@@ -235,6 +235,42 @@ expect 'Filter Attack = 0.5*' open midi BF 05 00 run .1 midi BF 05 40 run .1 cli
 # a patch, as in the README's picture
 host open ctl '{"cmd":"patch","name":"cold front"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/octa80.png
 }
+twin77() {
+use Twin-77 Tw77
+# eight voices of two layers with everything on
+all8=(); for n in 24 2b 30 34 37 3c 40 43; do all8+=(midi 90 $n 64); done
+host $all8 run 1 state
+host set 'Ring Modulation=0.5' set 'Tremolo/Chorus=1' set 'Sub Osc VCF=0.3' set 'II Square=1' $all8 run 1
+# touch, from MIDI to sound: a harder key is louder; the same key pressed is louder and another's pressure is not; the pressure of
+# the whole keyboard and the mod wheel do the same to every key, and letting go undoes it
+level() { host set 'Voice Spread=0' set 'Touch VCO=0' "$@" run .4 | tail -1 | sed 's/.*rms \([^ ]*\).*/\1/'; }
+soft=$(level midi 90 40 20 run .5) hard=$(level midi 90 40 7F run .5)
+rest=$(level midi 90 40 40 run .5 run .2) other=$(level midi 90 40 40 run .5 midi A0 43 7F run .2)
+key=$(level midi 90 40 40 run .5 midi A0 40 7F run .2) all=$(level midi 90 40 40 run .5 midi D0 7F 00 run .2) wheel=$(level midi 90 40 40 run .5 midi B0 01 7F run .2)
+gone=$(level midi 90 40 40 run .5 midi A0 40 7F run .2 midi A0 40 00 run 1)
+(( hard > 1.3 * soft && other == rest && key > 1.3 * rest && all == key && wheel == key && gone < 1.05 * rest )) &&
+  echo "ok   touch: struck $soft $hard, resting $rest, pressed $key" || { echo "FAIL touch: $soft $hard, $rest $other, $key $all $wheel, $gone"; exit 1; }
+one=(set 'II Level=0' set 'II After Level=0' set 'II Initial Level=0' set 'Voice Spread=0' set 'I LPF=0.3' set 'I After Level=0' set 'I After Brilliance=0')
+# the ribbon counts from where the finger goes down, whichever place that is, and lets go again; the wheel bends
+bent '2[12]?-2[12]? 26?-26? 2[12]?-2[12]? ' $one run .3 run .5 hold 500 453 50 0 run .3 run .5 drop run 1 run .5
+bent '2[12]?-2[12]? 17?-17? 2[12]?-2[12]? ' $one run .3 run .5 hold 700 453 -50 0 run .3 run .5 drop run 1 run .5
+bent '2[12]?-2[12]? 24[67]-24[67] ' $one run .3 run .5 midi E0 7F 7F run .3 run .5
+# sliders, levers that go down for more, buttons, a rocker
+expect 'I LPF = 0.[89]*' open drag 708 140 -22 get 'I LPF'
+expect 'Sub Osc VCO = 0.[3-7]*' open drag 412 347 20 get 'Sub Osc VCO'
+expect 'Tone I = 2.0000' open click 651 347 get 'Tone I'
+expect 'Tone II = 2.0000' open click 651 379 get 'Tone II'
+expect 'Tremolo/Chorus = 1.0000' open click 268 631 get 'Tremolo/Chorus'
+# the lid opens on the memories, which take the place of the panels' sliders
+expect 'I LPF = 0.5000' open click 183 276 drag 708 140 -22 get 'I LPF'
+host open click 183 276 shot target/check/twin77_lid.png
+host open hold 320 640 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# a Launchkey fader waits until it reaches the control
+expect 'Volume = 0.7000' open midi BF 0D 10 run .1 click 700 40 get Volume
+expect 'Volume = 0.7[5-9]*' open midi BF 0D 10 run .1 midi BF 0D 62 run .1 click 700 40 click 700 40 get Volume
+# a patch, as in the README's picture
+host open ctl '{"cmd":"patch","name":"lean in"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/twin77.png
+}
 digi83() {
 use Digi-83 Dg83
 # sixteen voices, as the original computes them and clean
@@ -280,7 +316,7 @@ expect 'High-pass Position = 1.0000' open click 82 255 run .1 drag 82 312 -20 ge
 expect 'High-pass Position = 0.0000' open drag 82 312 -20 get 'High-pass Position'
 expect 'Env 1 Part = 2.0000' open click 598 255 click 598 255 get 'Env 1 Part'
 expect 'Mode = 2.0000' open click 1053 493 get Mode
-expect 'Matrix 2 Source = 2.0000' open drag 497 484 -40 get 'Matrix 2 Source'
+expect 'Matrix 2 Source = 2.0000' open drag 497 484 -30 get 'Matrix 2 Source'
 expect 'Matrix 1 Amount = 0.7*' open drag 653 446 -40 get 'Matrix 1 Amount'
 # every part of the filter slot is chosen while a chord sounds, and it goes on sounding
 host open midi 90 30 64 midi 90 37 64 run .3 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 click 300 255 run .1 > target/check/graft26_swap.txt
@@ -318,7 +354,7 @@ expect 'Crescendo = 0.5*' open midi BF 06 00 run .1 midi BF 06 40 run .1 click 7
 effects() {
 use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Digi-83:Dg83 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Twin-77:Tw77 Digi-83:Dg83 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
   use ${x%%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX (EQ|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$') -eq 5 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
@@ -499,7 +535,7 @@ expect 'Level 1 = 0.7000' open midi BF 05 20 run .1 click 700 20 get 'Level 1'
 expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700 20 click 700 20 get 'Level 1'
 host open $voice $chord run 2.55 shot target/check/talk77.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 digi83 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app) ids=()
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 twin77 digi83 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

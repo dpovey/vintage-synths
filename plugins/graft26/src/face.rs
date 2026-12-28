@@ -34,7 +34,8 @@ struct Lists {
     sync: Vec<Step>,
     sources: Vec<Step>,
     triggers: Vec<Step>,
-    settings: Vec<Step>,
+    /// By the chorus, those it has. The last also stands for what other parts have beyond it.
+    settings: Vec<Vec<Step>>,
     modes: Vec<Step>,
     subs: Vec<Step>,
 }
@@ -46,7 +47,11 @@ static LISTS: LazyLock<Lists> = LazyLock::new(|| Lists {
     sync: plain(&["Free", "Sync"]),
     sources: plain(SH_SOURCES),
     triggers: plain(TRIGGERS),
-    settings: plain(SETTINGS),
+    settings: CHORUSES.iter().map(|i| {
+        let mut own = plain(i.has);
+        if let Some(last) = own.last_mut() { last.steps.extend(i.has.len() as u8..SETTINGS.len() as u8) }
+        own
+    }).collect(),
     modes: plain(MODES),
     subs: plain(SUBS),
 });
@@ -137,8 +142,8 @@ pub fn panel() -> Panel {
         if *drives { c.insert(0, (Ix::amp_drive, "Over-\nload", Fader)) }
         c
     }));
-    all.extend(parts(Place(1190.0, 148.0, 1), "CHORUS", Ix::chorus, &CHORUS_NAMES, colours(RED, WHITE), CHORUSES, |_, settings| {
-        if settings.is_empty() { vec![] } else { vec![(Ix::chorus_set, "Mode", Pick(&l.settings))] }
+    all.extend(parts(Place(1190.0, 148.0, 1), "CHORUS", Ix::chorus, &CHORUS_NAMES, colours(RED, WHITE), CHORUSES, |i, settings| {
+        if settings.is_empty() { vec![] } else { vec![(Ix::chorus_set, "Mode", Pick(&l.settings[i]))] }
     }));
 
     all.extend(parts(Place(22.0, 196.0, 2), "LFO", Ix::lfo, &LFO_NAMES, colours(BLUE, BLUE), LFOS, |i, has| {
@@ -170,5 +175,5 @@ pub fn panel() -> Panel {
     all.push(module(place, "PLAY", Skin::Plain, WHITE, None, &play[..7]).when(Ix::mode as usize, &[0, 1]));
     all.push(module(place, "PLAY", Skin::Plain, WHITE, None, &play).when(Ix::mode as usize, &[2]));
 
-    Panel { name: "Graft-26", tagline: "Parts of eight synths in one", size: (1360, 700), style: RACK, rows: vec![all] }
+    Panel { name: "Graft-26", tagline: "Parts of nine synths in one", size: (1360, 700), style: RACK, rows: vec![all] }
 }

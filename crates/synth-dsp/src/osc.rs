@@ -56,6 +56,12 @@ impl Osc {
     pub fn at_phase(phase: f32) -> Self {
         Self { phase, cycle: 0 }
     }
+    /// `next`, and where in its cycle the sample is, 0..1, for a wave to be shaped from.
+    #[inline]
+    pub fn next_with_phase(&mut self, dt: f32, width: f32, sub: Sub) -> (OscOut, f32) {
+        let phase = self.phase;
+        (self.next(dt, width, sub), phase)
+    }
     /// `dt`: frequency over sample rate. `width`: pulse width, 0.05 to 0.95.
     #[inline]
     pub fn next(&mut self, dt: f32, width: f32, sub: Sub) -> OscOut {

@@ -9,6 +9,7 @@
   synth load FILE.syx                 a patch file of the original's: a cartridge of voices, or one that is then played
   synth save FILE.json [NAME]         write what is playing now as a patch file
   synth play "60 64+67:.5 72:1:.2"    play notes: note[+note...][:seconds held[:seconds of gap, or ~ to slide]]
+                                      a note can have a velocity and a pressure, which may move: 60@110^0-127
   synth panic                         let every note go
 
 With several running, add --to NAME or --to PID before the command. --json prints the raw answers of list, get and
@@ -88,24 +89,39 @@ def describe(s):
 
 
 def phrase(text):
-    """[(notes, seconds held, gap or None to slide)]"""
+    """[([(note, velocity or None, pressure at the start and the end, or None)], seconds held, gap or None to slide)]"""
     out = []
     for step in text.split():
         notes, held, gap = (step.split(":") + ["", ""])[:3]
-        out.append(([int(n) for n in notes.split("+")], float(held or 0.4), None if gap == "~" else float(gap or 0.05)))
+        keys = []
+        for key in notes.split("+"):
+            key, _, press = key.partition("^")
+            note, _, speed = key.partition("@")
+            low, _, high = press.partition("-")
+            keys.append((int(note), int(speed) if speed else None, (int(low), int(high or low)) if press else None))
+            if keys[-1][1] == 0 or not all(0 <= x <= 127 for x in (keys[-1][0], keys[-1][1] or 0, *(keys[-1][2] or ()))):
+                sys.exit(f"{step}: notes and pressures go from 0 to 127, velocities from 1")
+        out.append((keys, float(held or 0.4), None if gap == "~" else float(gap or 0.05)))
     return out
 
 
 def events(text):
-    """[(seconds to wait first, notes on, notes off)]; a slide starts the next note before letting go of the last."""
+    """[(seconds to wait first, [(note on, velocity or None)], notes off, [(note, pressure)])]; a slide starts the next note
+    before letting go of the last."""
     out, wait, sliding = [], 0.0, []
-    for notes, held, gap in phrase(text):
-        out.append((wait, notes, [n for n in sliding if n not in notes]))
+    for keys, held, gap in phrase(text):
+        notes = [k[0] for k in keys]
+        out.append((wait, [k[:2] for k in keys], [n for n in sliding if n not in notes], []))
+        moves = [(n, p) for n, _, p in keys if p]
+        steps = max(1, round(held / 0.03)) if moves else 0
+        for i in range(steps):
+            out.append((held / steps if i else 0.0, [], [], [(n, round(p[0] + (p[1] - p[0]) * i / max(1, steps - 1))) for n, p in moves]))
+        held = held / steps if steps else held
         sliding, wait = (notes, held) if gap is None else ([], gap)
         if gap is not None:
-            out.append((held, [], notes))
+            out.append((held, [], notes, []))
     if sliding:
-        out.append((wait, [], sliding))
+        out.append((wait, [], sliding, []))
     return out
 
 
@@ -166,9 +182,9 @@ def main():
             json.dump({"name": name, "values": values}, f, indent=2)
             f.write("\n")
     elif a.cmd == "play":
-        for wait, on, off in events(a.args[0]):
+        for wait, on, off, press in events(a.args[0]):
             time.sleep(wait)
-            s.ask("notes", on=on, off=off)
+            s.ask("notes", on=[n if v is None else [n, v / 127] for n, v in on], off=off, press=[[n, p / 127] for n, p in press])
     elif a.cmd == "panic":
         s.ask("panic")
 

@@ -1,0 +1,11 @@
+{
+  "name": "Paper Lantern",
+  "after": "Flute: a sine and a breath of filtered noise that comes first",
+  "demo": "72@70:.4:.03 74@80:.4:.03 77@100^0-100:1.4:.05 76@80:.3:.03 74@70:.3:.03 69@90^0-90:2",
+  "values": {
+    "after_vco": 0.18, "sub_speed": 0.62, "mix": 0.35, "fx_reverb": 1, "fx_reverb_mix": 0.28, "i_saw": 0, "i_sine": 9,
+    "i_a": 6, "i_d": 7, "i_s": 8.5, "i_r": 4.5, "i_ib": 0, "i_ilv": 5, "i_ab": 0, "i_alv": 6, "ii_saw": 0, "ii_noise": 9,
+    "ii_hpf": 2.6, "ii_res_h": 7, "ii_lpf": 2.6, "ii_res_l": 8, "ii_al": 2, "ii_fa": 2, "ii_fd": 5, "ii_a": 3,
+    "ii_d": 5.5, "ii_s": 2, "ii_level": 4, "ii_ib": 2, "ii_ilv": 7, "ii_alv": 4, "volume": 0.79
+  }
+}

@@ -120,7 +120,7 @@ fn serve(c: UnixStream, t: &Target) {
         };
         if writeln!(out, "{}", Value::Object(answer)).is_err() { break }
     }
-    t.notes.add(&[], &held);
+    t.notes.add(&[], &held, &[]);
     let _ = out.shutdown(Shutdown::Both); // `Server` has a copy, which would keep it open
 }
 

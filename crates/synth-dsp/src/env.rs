@@ -95,6 +95,70 @@ impl Env {
     }
 }
 
+/// What a `Contour` does. The levels may lie on either side of 0.
+#[derive(Clone, Copy, Debug)]
+pub struct Levels {
+    pub initial: f32,
+    pub peak: f32,
+    pub attack_s: f32,
+    pub decay_s: f32,
+    pub release_s: f32,
+}
+
+/// A generator that moves a sound away from where it is set and back: it starts at the initial level, goes to the peak, settles
+/// at 0 for as long as the key is held and returns to the initial level when it is let go.
+#[derive(Clone)]
+pub struct Contour {
+    stage: Stage,
+    v: f32,
+    /// Where the attack began.
+    from: f32,
+}
+
+impl Default for Contour {
+    fn default() -> Self {
+        Self { stage: Stage::Idle, v: 0.0, from: 0.0 }
+    }
+}
+
+impl Contour {
+    /// As in `Env::default`.
+    const TARGET: f32 = 1.3;
+    const RISE: f32 = 1.4663;
+
+    pub fn trigger(&mut self) {
+        self.from = self.v;
+        self.stage = Stage::Attack;
+    }
+    pub fn release(&mut self) {
+        if self.stage != Stage::Idle { self.stage = Stage::Release }
+    }
+    /// The note is over: the next starts at the initial level.
+    pub fn rest(&mut self) {
+        self.stage = Stage::Idle;
+    }
+    /// Attack time is from the initial level to the peak; the others are to within 1 %.
+    #[inline]
+    pub fn next(&mut self, p: &Levels, sr: f32) -> f32 {
+        match self.stage {
+            Stage::Idle => self.v = p.initial,
+            Stage::Attack => {
+                let way = p.peak - self.from;
+                let before = self.v;
+                self.v += (self.from + Self::TARGET * way - self.v) * coef(p.attack_s / Self::RISE, sr);
+                if (self.v - p.peak) * way >= 0.0 {
+                    // a peak that has been moved below where it is by now makes no step
+                    self.v = if (before - p.peak) * way < 0.0 { p.peak } else { before };
+                    self.stage = Stage::Decay;
+                }
+            }
+            Stage::Decay => self.v -= self.v * coef(p.decay_s / 4.6, sr),
+            Stage::Release => self.v += (p.initial - self.v) * coef(p.release_s / 4.6, sr),
+        }
+        self.v
+    }
+}
+
 /// Attack-release generator: rises towards 1 while the gate is open and falls towards 0 while it is shut, from wherever it
 /// is. It takes no trigger and has no peak to reach, so a short gate gives a small envelope.
 #[derive(Clone, Copy, Default)]
@@ -162,6 +226,43 @@ mod tests {
         let r = until(&mut e, &P, |v| v <= 0.01 * 0.4);
         for (got, want) in [(a, 0.1), (d, 0.5), (r, 0.2)] {
             assert!((got / want - 1.0).abs() < 0.02, "{got} for {want}");
+        }
+    }
+
+    #[test]
+    fn a_contour_goes_from_its_initial_level_over_the_peak_to_nought_and_back() {
+        let p = Levels { initial: -3.0, peak: 5.0, attack_s: 0.1, decay_s: 0.5, release_s: 0.2 };
+        let mut e = Contour::default();
+        assert_eq!(e.next(&p, 48000.0), -3.0);
+        e.trigger();
+        let mut run = |e: &mut Contour, s: f32| (0..(s * 48000.0) as usize).map(|_| e.next(&p, 48000.0)).last().unwrap();
+        assert!(run(&mut e, 0.05) > 0.0 && run(&mut e, 0.048) < 5.0);
+        assert!((run(&mut e, 0.003) - 5.0).abs() < 0.2, "at its peak after the attack time");
+        assert!(run(&mut e, 0.5).abs() < 0.06);
+        e.release();
+        assert!((run(&mut e, 0.2) + 3.0).abs() < 0.04);
+        // a peak lowered on the way up to it
+        let mut e = Contour::default();
+        e.next(&p, 48000.0);
+        e.trigger();
+        let on = (0..100_000).map(|_| e.next(&p, 48000.0)).position(|v| v > 0.8 * p.peak).unwrap();
+        let mut e = Contour::default();
+        e.next(&p, 48000.0);
+        e.trigger();
+        let mut last = (0..on).map(|_| e.next(&p, 48000.0)).last().unwrap();
+        for _ in 0..4800 {
+            let v = e.next(&Levels { peak: 0.2 * p.peak, ..p }, 48000.0);
+            assert!((v - last).abs() < 0.02 * p.peak, "{last} to {v}");
+            last = v;
+        }
+        // a peak below the start, and none at all
+        for peak in [-4.0, -3.0] {
+            let p = Levels { peak, ..p };
+            let mut e = Contour::default();
+            e.next(&p, 48000.0);
+            e.trigger();
+            let v: Vec<f32> = (0..9600).map(|_| e.next(&p, 48000.0)).collect();
+            assert!((v.iter().fold(0.0f32, |a, b| a.min(*b)) - peak).abs() < 1e-3 && v[9599] > -2.0, "peak {peak}");
         }
     }
 

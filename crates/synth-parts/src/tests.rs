@@ -26,7 +26,7 @@ fn numbers_never_change() {
     assert_eq!(ids(LFOS), ["mono82", "poly78", "poly82", "duo78", "quad78"]);
     assert_eq!(ids(SAMPLERS), ["duo78", "quad78"]);
     assert_eq!(ids(AMPS), ["poly78", "quad78"]);
-    assert_eq!(ids(CHORUSES), ["off", "poly82", "quad78", "string74"]);
+    assert_eq!(ids(CHORUSES), ["off", "poly82", "quad78", "string74", "twin77"]);
     assert_eq!(Wave::ALL.map(Wave::name), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse"]);
     assert_eq!(LfoWave::ALL.map(LfoWave::name), ["Triangle", "Square", "Random", "Noise", "Sine", "Saw", "Fall"]);
 }

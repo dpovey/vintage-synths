@@ -79,6 +79,7 @@ fn enamel(k: Skin) -> (Color32, Color32, Color32) {
         Skin::Poly82 => of(BANDED),
         Skin::Duo78 => of(DIAGRAM),
         Skin::Quad78 => of(CONSOLE),
+        Skin::Twin77 => of(TOURING),
         Skin::Octa80 => (pinstripe::PLASTIC, pinstripe::PLASTIC, PINSTRIPE.ink),
     }
 }
@@ -147,6 +148,11 @@ fn module(rack: &Pen, r: Rect, title: &str, skin: Skin, accent: Color32) {
             let wide = p.p.layout_no_wrap(title.into(), FontId::new(9.5 * p.s, moulded::lettering()), ink).size().x / p.s + 14.0;
             p.fill(Rect::from_center_size(at, vec2(wide, 12.6)), 1.0, ORANGE);
             p.bold(at, Align2::CENTER_CENTER, title, 9.5, ink);
+        }
+        Skin::Twin77 => {
+            p.edge(Rect::from_min_max(pos2(r.min.x + 5.0, at.y), r.max - vec2(5.0, 5.0)), 3.0, 1.4, ink);
+            p.fill(Rect::from_center_size(at, vec2(p.print_width(title, 9.0) + 12.0, 6.0)), 0.0, top);
+            p.bold(at, Align2::CENTER_CENTER, title, 9.0, ink);
         }
         Skin::Octa80 => {
             // the lines stop at the title and leave the controls alone

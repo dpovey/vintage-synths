@@ -138,7 +138,7 @@ const TAILS: &[&str] = &["Stop", "Decay"];
 const SH_SOURCES: &[&str] = &["Noise", "Osc 1", "Osc 2"];
 const TRIGGERS: &[&str] = &["LFO", "Key"];
 const SETTINGS: &[&str] = &["I", "II", "I+II"];
-const SOURCES: &[&str] = &["Off", "LFO", "LFO x Wheel", "S&H", "Env 1", "Env 2", "Velocity", "Key", "Wheel", "Osc 1", "Osc 2", "Noise"];
+const SOURCES: &[&str] = &["Off", "LFO", "LFO x Wheel", "S&H", "Env 1", "Env 2", "Velocity", "Key", "Wheel", "Osc 1", "Osc 2", "Noise", "Pressure"];
 const DESTINATIONS: &[&str] = &[
     "Off", "Pitch 1+2", "Pitch 1", "Pitch 2", "Width", "Cutoff", "Resonance", "High-pass", "Osc 1", "Osc 2", "Ring Mod", "Noise", "Amp", "Pan",
 ];

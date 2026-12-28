@@ -1,0 +1,20 @@
+{
+  "name": "Offworld Brass",
+  "after": "Blade Runner, Vangelis (1982): the brass of the main titles",
+  "basis": "published recipe",
+  "sources": [
+    "https://www.syntorial.com/preset-recipe/vangelis-blade-runner-brass/",
+    "https://reverbmachine.com/blog/exploring-the-yamaha-cs-80"
+  ],
+  "notes": "From the recipe, made on another synth: two pulses an octave apart and 6 cents out, the upper one quieter, their widths moving; loudness rising in 250 ms, falling for 1.9 s to 40 % and fading in 750 ms; a filter that opens slower than the sound does, and a large reverb. Ours: the filter's amounts, on this synth's two filters, and the touch, which the recipe leaves out. The recipe plays one note at a time and this patch doesn't force that. Not compared with the record. Lean on a key after it speaks, and the note opens. The phrase is ours, not the tune.",
+  "demo": "45@70+52@70:1.6:~ 45@80^0-0+57@96^0-110+64@90^0-60:2.6:.1 43@80+59@104^0-120+62@84:2.8:.2",
+  "values": {
+    "feet_1": 1, "feet_2": 3, "detune": 0.06, "mix": 0.42, "after_vco": 0.25, "sub_speed": 0.62, "trem_on": 1,
+    "trem_mode": 1, "trem_speed": 0.15, "trem_depth": 0.3, "fx_reverb": 1, "fx_reverb_mix": 0.38, "fx_reverb_decay": 0.75,
+    "i_square": 1, "i_saw": 0, "i_speed": 3.2, "i_pwm": 6, "i_pw": 2, "i_lpf": 4, "i_res_l": 2.5, "i_il": 3, "i_al": 5,
+    "i_fa": 9.4, "i_fd": 9.5, "i_fr": 8, "i_a": 8, "i_d": 7.6, "i_s": 4, "i_r": 6.3, "i_ilv": 4, "i_ab": 6,
+    "ii_square": 1, "ii_saw": 0, "ii_speed": 3.6, "ii_pwm": 6, "ii_pw": 2, "ii_lpf": 4, "ii_res_l": 2.5, "ii_il": 3,
+    "ii_al": 5, "ii_fa": 9.4, "ii_fd": 9.5, "ii_fr": 8, "ii_a": 8, "ii_d": 7.6, "ii_s": 4, "ii_r": 6.3, "ii_ilv": 4,
+    "ii_ab": 6, "volume": 0.78
+  }
+}

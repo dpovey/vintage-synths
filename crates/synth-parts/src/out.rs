@@ -4,6 +4,7 @@ use synth_dsp::{
     ensemble::{Ensemble, Sweeps},
     fx::sweeps::SWEEPS,
     overload,
+    rotor::Rotor,
 };
 
 /// What all voices go through together. Run it oversampled.
@@ -106,4 +107,31 @@ impl Chorus for ThreeLines {
 }
 pub fn string74_ensemble(m: &Make) -> Box<dyn Chorus> {
     Box::new(ThreeLines { core: Ensemble::new(m.sample_rate), wet: ThreeLines::EMPTY, step: 1.0 / (ThreeLines::FADE_S * m.sample_rate) })
+}
+
+/// It has one input. Its delay starts empty, so it plays the dry sound for the samples it still has to wait.
+struct Turning {
+    core: Rotor,
+    wait: u32,
+    fill: u32,
+}
+impl Part for Turning {
+    fn clear(&mut self) {
+        self.core.stop();
+        self.wait = self.fill;
+    }
+}
+impl Chorus for Turning {
+    #[inline]
+    fn next(&mut self, x: [f32; 2], setting: usize) -> [f32; 2] {
+        const SETTINGS: [(f32, f32); 2] = [(1.1, 0.65), (6.5, 0.5)];
+        let (hz, depth) = SETTINGS[setting.min(1)];
+        self.wait = self.wait.saturating_sub(1);
+        let (a, b) = self.core.next(0.5 * (x[0] + x[1]), self.wait == 0, hz, depth);
+        [a, b]
+    }
+}
+pub fn twin77_rotor(m: &Make) -> Box<dyn Chorus> {
+    let fill = (0.008 * m.sample_rate) as u32;
+    Box::new(Turning { core: Rotor::new(m.sample_rate), wait: fill, fill })
 }
