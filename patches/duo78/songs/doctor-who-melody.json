@@ -10,7 +10,7 @@
   "notes": "Set from measurements of the title music in a 1982 BBC film. One oscillator only, with a square wave: the panel is in shot, with VCO-1 up in the mixer and VCO-2 and the noise down, and the sound has odd harmonics only. On the record the line is close to a sine wave: the third harmonic is about 31 dB down on the low notes and 43 on the high ones. The filter settings that give this are ours; the darkening may have been done after the synth. Notes slide with a time constant of about 55 ms. Press the middle pad half way, or use the mod wheel, for his vibrato on long notes: 3.8 Hz, about a quarter of a semitone either way. The record adds echo and reverb. The phrase is ours, not the tune.",
   "demo": "76:.8:~ 83:.35:~ 81:1.1:.05 74:.3:~ 78:.3:~ 76:2:.6",
   "values": {
-    "level1": 1,
+    "volume": 0.51, "level1": 1,
     "wave1": 1,
     "lfo_rate": 0.657,
     "vcf_env": 0,

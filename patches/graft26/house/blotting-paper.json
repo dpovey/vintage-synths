@@ -6,6 +6,6 @@
     "mode": 1, "glide": 0.05, "osc1": 3, "osc1_wave": 0, "osc1_sub": 0.4, "filter": 5, "cutoff": 330, "resonance": 0.95,
     "filter_env": 0.5, "drive": 3, "env1": 0, "env1_a": 0.001, "env1_d": 0.2, "env1_s": 0, "env1_r": 0.15, "env2": 0,
     "env2_a": 0.002, "env2_d": 0.6, "env2_s": 0.6, "env2_r": 0.06, "amp_velocity": 0.4, "m1_from": 2, "m1_to": 1,
-    "m1_amount": 0.08, "volume": 0.95
+    "m1_amount": 0.08, "volume": 1
   }
 }

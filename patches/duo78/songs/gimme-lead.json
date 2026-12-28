@@ -12,6 +12,6 @@
     "level1": 0.9, "wave1": 1, "width1": 0.55, "level2": 0.8, "wave2": 1, "width2": 0.4, "coarse2": 12,
     "fine2": 5, "cutoff": 0.62, "resonance": 0.2, "vcf_env": 0.25, "vcf_key": 0.6, "attack": 0.005,
     "decay": 0.7, "sustain": 0.35, "release": 0.25, "vca_env_from": 1, "hpf": 0.4, "lfo_rate": 0.73,
-    "fm1_lfo": 0.15, "fm2_lfo": 0.15, "volume": 0.9
+    "fm1_lfo": 0.15, "fm2_lfo": 0.15, "volume": 0.76
   }
 }

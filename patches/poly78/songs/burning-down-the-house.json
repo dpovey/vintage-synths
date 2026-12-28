@@ -13,6 +13,6 @@
     "b_saw": 0, "b_pulse": 1, "b_fine": 0, "mix_a": 0.9, "mix_b": 0.5,
     "cutoff": 1, "resonance": 0, "env_amt": 0, "attack": 0.002, "sustain": 1,
     "release": 0.03, "unison": 1, "detune": 0.55, "glide": 0.09, "bend_range": 7,
-    "volume": 0.56, "vintage": 0.4
+    "volume": 0.5, "vintage": 0.4
   }
 }

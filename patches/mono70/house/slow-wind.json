@@ -7,6 +7,6 @@
     "level3": 0, "on3": 0, "freq3": -4, "cutoff": 0.42, "emphasis": 0.72, "contour": 0.3,
     "f_attack": 0.668, "f_decay": 0.682, "f_sustain": 0.4, "attack": 0.513, "decay": 0.63, "sustain": 1,
     "noise": 1, "noise_on": 1, "noise_type": 1, "mod_filter": 1, "mod_osc": 0, "mod_mix": 0.45,
-    "volume": 1
+    "volume": 0.87
   }
 }

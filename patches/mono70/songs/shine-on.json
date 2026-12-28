@@ -12,7 +12,7 @@
   "values": {
     "range1": 3, "wave1": 2, "level1": 0.85, "on1": 1, "cutoff": 0.45, "emphasis": 0.1, "contour": 0.3,
     "f_attack": 0.0, "f_decay": 0.4, "f_sustain": 1, "attack": 0.0, "decay": 0.4, "sustain": 1,
-    "glide": 0.8, "glide_on": 1, "key1": 1, "volume": 0.75,
+    "glide": 0.8, "glide_on": 1, "key1": 1, "volume": 0.64,
     "fx_echo": 1, "fx_echo_time": 0.42, "fx_echo_repeats": 0.35, "fx_echo_mix": 0.22,
     "fx_reverb": 1, "fx_reverb_decay": 3, "fx_reverb_tone": 0.5, "fx_reverb_mix": 0.25
   }

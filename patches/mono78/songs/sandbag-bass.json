@@ -10,6 +10,6 @@
   "demo": "48:.16:.06 48:.16:.06 55:.16:.06 48:.16:.06 51:.16:.06 48:.16:.06 53:.16:.06 55:.4",
   "values": {
     "wave1": 2, "width": 0.25, "level1": 0.95, "scale1": 1, "lp_cutoff": 0.42, "lp_peak": 0.35, "lp_eg": 0.45,
-    "hp_cutoff": 0.08, "attack": 0.002, "decay": 0.22, "sustain": 0.2, "release": 0.06, "volume": 0.9
+    "hp_cutoff": 0.08, "attack": 0.002, "decay": 0.22, "sustain": 0.2, "release": 0.06, "volume": 1
   }
 }

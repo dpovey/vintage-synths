@@ -614,6 +614,9 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
 - **F-125** (2026-12-29, unverified) String-74's five song patches: the instrument is documented for each
   ([Wikipedia](https://en.wikipedia.org/wiki/ARP_String_Ensemble), and [MusicBrainz](https://musicbrainz.org/instrument/54fc9c17-b16f-4d10-a372-c3f1bb6da70f/recordings)
   for "Heroes"), but no source gives settings, so those are guesses. None has been compared with its record. Evidence: `patches/string74/songs/`.
+- **F-223** (2026-12-29, measured) No patch goes over full scale with its demo phrase: the highest true peak of 297 is −1.2 dBTP. Loudness ran from −28.7 to −5.4 LUFS; 49 patches
+  had their volume changed, and all but two are now below −14 LUFS. Those two, on Mono-78, use the volume as part of their tone. Eight keys struck together at velocity 127 take
+  90 patches over full scale, by up to 8.8 dB. Evidence: `notes/levels.md`, `scripts/levels.py`.
 
 ## Controllers
 
@@ -698,6 +701,10 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   checked against a [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Oberheim_OBX-a_Front.jpg) and the owner's manual. It leaves out what belongs to split and double, the program
   buttons, WRITE and the cassette controls. The patch display, GATE, LEARN and EFFECTS fill the programmer. SPREAD stands where BALANCE was, and VARIATION and the KEYBOARD section are ours.
   Beside the levers, SAW and SQUARE replace the two buttons for the keyboard's halves. Evidence: `demo/octa80.png`.
+- **F-224** (2026-12-29, measured) The dark band over some demo pictures was the title bar of the test host's window, not part of a panel. Evidence: `scripts/auhost.m` (`shot`).
+- **F-225** (2026-12-29, measured) No panel is larger than 1440 by 796 points with its drawer shut. With the drawer open Bass-81 is 862 points tall, Digi-83 838 and Table-82 830,
+  more than a 13-inch screen has below the menu bar beside the host's own controls, so a drawer now opens at the scale that fits. Tested as a calculation, not on such a screen.
+  Evidence: `crates/synth-panel/src/screen.rs`.
 
 ## Effects
 

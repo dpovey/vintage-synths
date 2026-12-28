@@ -13,6 +13,6 @@
     "env1_waves_1": 62, "sw_1": 0, "waves_sub_1": 0, "detu_1": 2, "kf_1": 1, "attack_1_2": 0, "decay_1_2": 57, "sustain_1_2": 0,
     "release_1_2": 30, "attack_2_2": 0, "sustain_2_2": 63, "release_2_2": 14, "cutoff_2": 40, "emphasis_2": 16, "env1_vcf_2": 14,
     "waves_osc_2": 2, "env1_waves_2": 62, "sw_2": 0, "waves_sub_2": 0, "detu_2": 2, "kf_2": 1, "fx_echo": 1, "fx_echo_mix": 0.2,
-    "volume": 0.88
+    "volume": 1
   }
 }

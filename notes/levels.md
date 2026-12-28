@@ -1,0 +1,102 @@
+# How loud the patches are
+
+All 297 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+Nothing but the volume was changed. Measured on 29 December 2026.
+
+`scripts/levels.py OUT.tsv` measures every patch in under a minute; [levels.tsv](levels.tsv) is its last output. Each patch plays its demo phrase
+through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R 128, in LUFS, and the peak is the true peak.
+
+| Synth | Patches | Median loudness before (range) | After (range) | Highest true peak, dBTP | Changed |
+|---|---|---|---|---|---|
+| Bass-81 | 20 | −22.7 (−27.9 to −14.7) | −22.7 (−27.9 to −14.7) | −1.4 | 0 |
+| Digi-83 | 32 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −3.8 | 3 |
+| Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
+| Graft-26 | 35 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
+| Mono-70 | 14 | −13.3 (−17.9 to −10.7) | −15.4 (−17.9 to −15.3) | −2.3 | 8 |
+| Mono-78 | 21 | −14.1 (−22.9 to −9.3) | −15.6 (−22.9 to −9.3) | −1.5 | 9 |
+| Mono-82 | 7 | −20.6 (−27.4 to −10.2) | −19.5 (−23.5 to −14.6) | −1.7 | 5 |
+| Octa-80 | 22 | −16.1 (−21.1 to −14.3) | −16.1 (−21.1 to −14.3) | −3.4 | 0 |
+| Poly-78 | 17 | −17.0 (−28.7 to −11.9) | −17.0 (−24.9 to −14.6) | −1.9 | 6 |
+| Poly-82 | 14 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
+| Quad-78 | 23 | −17.2 (−24.5 to −14.4) | −17.2 (−24.5 to −14.4) | −1.6 | 1 |
+| String-74 | 17 | −17.3 (−20.1 to −14.3) | −17.3 (−20.1 to −14.3) | −1.6 | 0 |
+| Table-82 | 23 | −17.7 (−22.8 to −15.5) | −17.7 (−21.8 to −15.5) | −3.8 | 1 |
+| Talk-77 | 14 | −19.2 (−22.3 to −16.8) | −19.2 (−21.1 to −16.8) | −1.3 | 2 |
+| Twin-77 | 21 | −17.7 (−20.5 to −13.4) | −17.7 (−20.5 to −14.8) | −2.1 | 1 |
+
+Talk-77's range leaves out Borrowed Voice, which is silent without a sound in the side chain.
+
+## Setting the volume of a new patch
+
+- Louder than −14 LUFS: turn it down to about −15.5.
+- Quieter than −21 LUFS: turn it up towards −19.5, as far as the volume goes and with the true peak below −1.5 dBTP.
+- Between the two, leave it.
+
+## Different on purpose
+
+- **Bass-81** is about 6 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
+- **Bitten Fence** and **Homework Excuse** on Mono-78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
+  runs into the drive pedal, both after the volume, so the volume is part of their tone.
+- **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-83; Blotting Paper on Graft-26; Cellar Kick and Rotor Wash on
+  Mono-78; Random Robot and Rubber Bass on Mono-82; Growl Bass and Loose Rattle on Poly-78; Synth, Trumpet and Voice on Quad-78; Hammered Pipe
+  on Table-82. Most are short or sparse sounds, which this measure reads low.
+
+## Chords played as hard as they go
+
+The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127. 90 patches then go over full scale, by up to
+8.8 dB. The plug-ins send floating-point samples, so a host's fader takes that back without harm. Leaving room for it would make those
+patches too quiet to play normally.
+
+## The volumes that changed
+
+| Synth | Patch | Volume | LUFS before | LUFS after |
+|---|---|---|---|---|
+| Digi-83 | Tine Piano | 0.65 → 0.76 | −23.5 | −19.4 |
+| Digi-83 | Northwest Tines | 0.73 → 0.78 | −21.1 | −19.3 |
+| Digi-83 | Marble Floor | 0.71 → 0.78 | −22.0 | −19.6 |
+| Duo-78 | Brass Pair | 0.8 → 0.71 | −13.5 | −15.5 |
+| Duo-78 | Ring Bells | 0.9 → 0.62 | −8.9 | −15.4 |
+| Duo-78 | Sample Rain | 0.85 → 0.72 | −12.5 | −15.3 |
+| Duo-78 | Sync Ripper | 0.75 → 0.6 | −11.7 | −15.6 |
+| Duo-78 | Star Dyne Solo | 0.75 → 0.63 | −12.4 | −15.4 |
+| Duo-78 | Vortex Melody Bright | default → 0.45 | −5.4 | −15.4 |
+| Duo-78 | Vortex Melody | default → 0.51 | −7.8 | −15.6 |
+| Duo-78 | After Midnight Lead | 0.9 → 0.76 | −12.6 | −15.5 |
+| Graft-26 | Blotting Paper | 0.95 → 1 | −24.8 | −23.9 |
+| Graft-26 | Cold Chapel | 0.37 → 0.35 | −16.8 | −17.8 |
+| Graft-26 | Cold Harbour | 0.7 → 0.61 | −13.1 | −15.5 |
+| Graft-26 | Gravel Bass | 0.41 → 0.47 | −22.0 | −19.7 |
+| Mono-70 | Brass Swell | 0.62 → 0.54 | −13.0 | −15.4 |
+| Mono-70 | Filter Whistle | 0.8 → 0.63 | −11.3 | −15.5 |
+| Mono-70 | Round Bass | 0.62 → 0.56 | −13.7 | −15.4 |
+| Mono-70 | Shark Flute | 0.75 → 0.59 | −11.2 | −15.3 |
+| Mono-70 | Slow Wind | 1 → 0.87 | −13.0 | −15.4 |
+| Mono-70 | Three-Saw Lead | 0.75 → 0.65 | −12.9 | −15.4 |
+| Mono-70 | Motorway Riff | 0.5 → 0.38 | −10.7 | −15.5 |
+| Mono-70 | Crazy Shine Lead | 0.75 → 0.64 | −12.7 | −15.4 |
+| Mono-78 | Clockwork Thrush | 0.95 → 0.82 | −12.9 | −15.5 |
+| Mono-78 | Hollow Reed | 1 → 0.9 | −13.7 | −15.5 |
+| Mono-78 | Kettle Choir | 0.65 → 0.55 | −12.7 | −15.6 |
+| Mono-78 | Loose Change | 0.8 → 0.68 | −12.7 | −15.5 |
+| Mono-78 | Slow Thaw | 0.8 → 0.63 | −11.4 | −15.5 |
+| Mono-78 | Thumb Siren | 0.75 → 0.61 | −11.9 | −15.5 |
+| Mono-78 | Sandbag Bass | 0.9 → 1 | −22.2 | −20.4 |
+| Mono-78 | Wide Awake Signal | 0.75 → 0.68 | −13.9 | −15.6 |
+| Mono-78 | Yellow Nodder | 0.9 → 0.74 | −12.2 | −15.6 |
+| Mono-82 | Hollow Lead | default → 0.59 | −10.2 | −15.5 |
+| Mono-82 | Moving Pulse | default → 0.61 | −10.9 | −15.6 |
+| Mono-82 | Random Robot | default → 1 | −26.7 | −22.8 |
+| Mono-82 | Rubber Bass | default → 1 | −27.4 | −23.5 |
+| Mono-82 | Sub Floor | default → 0.95 | −22.5 | −19.5 |
+| Poly-78 | Growl Bass | default → 1 | −28.7 | −24.9 |
+| Poly-78 | Loose Rattle | default → 1 | −28.0 | −24.1 |
+| Poly-78 | Whistling Wind | 0.9 → 1 | −21.4 | −19.6 |
+| Poly-78 | House Fire Lead | 0.56 → 0.5 | −13.6 | −15.6 |
+| Poly-78 | Night Air Pad | default → 0.65 | −11.9 | −15.5 |
+| Poly-78 | Let's Go Sync | 0.66 → 0.59 | −13.5 | −15.5 |
+| Poly-82 | Take On Me Lead | 1.0 → 0.87 | −13.0 | −15.4 |
+| Quad-78 | Bass | 0.87 → 0.98 | −21.5 | −19.4 |
+| Table-82 | Turbine Bass | 0.88 → 1 | −22.8 | −20.6 |
+| Talk-77 | Glass Elevator | 0.74 → 0.87 | −22.3 | −19.5 |
+| Talk-77 | Large Persons | 0.83 → 0.88 | −22.1 | −21.1 |
+| Twin-77 | Grey Gulls | 0.67 → 0.59 | −13.4 | −15.6 |

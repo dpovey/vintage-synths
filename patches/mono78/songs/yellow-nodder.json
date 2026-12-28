@@ -11,6 +11,6 @@
   "values": {
     "wave1": 2, "width": 0, "scale1": 1, "level1": 1, "lp_cutoff": 0.3, "lp_peak": 0.55, "lp_mg": 0.55,
     "mg_freq": 1.075, "mg_wave": 0.5, "portamento": 0.35, "attack": 0.001, "sustain": 1, "release": 0.016,
-    "volume": 0.9
+    "volume": 0.74
   }
 }

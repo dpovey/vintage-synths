@@ -8,6 +8,6 @@
     "i_al": 1.5, "i_il": 1, "i_fa": 9.5, "i_fd": 9, "i_a": 8, "i_s": 9, "i_r": 7.4, "i_level": 8, "i_ib": 2, "i_ab": 5,
     "i_alv": 6, "ii_saw": 0, "ii_noise": 10, "ii_hpf": 3.2, "ii_res_h": 9, "ii_lpf": 3.4, "ii_res_l": 10, "ii_al": 1.2,
     "ii_il": 1.5, "ii_fa": 10, "ii_fd": 9, "ii_a": 9, "ii_s": 9, "ii_r": 7.4, "ii_level": 7, "ii_ib": 2, "ii_ab": 6,
-    "ii_alv": 6, "volume": 0.67
+    "ii_alv": 6, "volume": 0.59
   }
 }

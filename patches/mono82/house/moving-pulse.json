@@ -1,7 +1,8 @@
 {
   "name": "Moving Pulse",
+  "demo": "57:.5:.05 64:.5:.05 62:.5:.05 60:.9:.1 55:.5:.05 57:1.4:.2",
   "values": {
-    "saw": 0.2, "pulse": 0.9, "width": 0.75, "pwm": 0, "lfo_rate": 0.7,
+    "volume": 0.61, "saw": 0.2, "pulse": 0.9, "width": 0.75, "pwm": 0, "lfo_rate": 0.7,
     "cutoff": 0.7, "resonance": 0.15, "attack": 0.02, "sustain": 0.9, "release": 0.35
   }
 }

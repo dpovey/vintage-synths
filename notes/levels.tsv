@@ -1,0 +1,313 @@
+synth	bank	patch	volume	LUFS	dBTP	hard
+bass81		init		-26.6	-13.7	-8.4
+digi83		init		-15.9	-6.0	-1.7
+duo78		init		-18.9	-8.6	-8.7
+graft26		init		-17.3	-5.6	-0.4
+mono70		init		-15.4	-8.7	-8.9
+mono78		init		-21.0	-9.4	-12.8
+mono82		init		-18.5	-10.0	-10.3
+octa80		init		-18.1	-6.3	-3.0
+poly78		init		-18.0	-4.2	-1.3
+poly82		init		-15.7	-3.5	-3.2
+quad78		init		-14.5	-4.0	-4.2
+string74		init		-22.0	-5.6	-0.7
+table82		init		-14.7	-3.7	-0.3
+talk77		init		-22.6	-7.3	3.6
+twin77		init		-16.8	-3.0	-1.4
+bass81	house	Climbing Frame	0.75	-22.4	-1.4	-4.3
+bass81	house	Deep Pocket	1	-26.3	-5.8	-22.6
+bass81	house	First Light	0.97	-23.0	-1.4	-6.3
+bass81	house	Glass Marble	1	-21.7	-5.6	-7.0
+bass81	house	Hand Played	1	-23.0	-8.6	-2.0
+bass81	house	Hot Wire	0.84	-17.8	-7.1	-7.9
+bass81	house	Loose Tooth	0.76	-17.0	-8.4	-10.4
+bass81	house	Night Ferry	1	-27.9	-14.5	-17.6
+bass81	house	Polite Robot	1	-25.4	-9.8	-14.4
+bass81	house	Puddle Jumper	0.88	-23.6	-1.5	-7.9
+bass81	house	Round Corner	1	-25.2	-13.8	-12.4
+bass81	house	Seven Steps	0.87	-22.4	-1.5	-5.2
+bass81	house	Slow Thaw	1	-24.7	-3.3	-4.6
+bass81	house	Triplet Tram	0.93	-20.5	-1.6	-5.7
+bass81	songs	Fifteen Minute Tape	0.88	-23.7	-1.4	-6.5
+bass81	songs	The Other Half	0.71	-16.6	-7.5	-10.3
+bass81	songs	Everybody Kneads	1.0	-20.0	-9.9	-9.4
+bass81	songs	Upper Storey	0.66	-14.7	-7.7	-9.8
+bass81	songs	Tear Along Here	1	-26.8	-8.8	-12.9
+bass81	songs	Disco Drone	1	-22.3	-3.5	-6.9
+digi83	house	Tine Piano	0.76	-19.4	-4.5	-0.3
+digi83	house	Suitcase Piano	0.79	-20.7	-6.9	0.3
+digi83	house	Wire Clav	0.76	-20.5	-10.2	1.9
+digi83	house	Nine Bars	0.94	-19.6	-8.8	-4.4
+digi83	house	Chapel Pipes	0.86	-19.9	-10.5	-8.6
+digi83	house	Tower Bells	0.95	-20.0	-10.0	2.8
+digi83	house	Frost Choir	0.79	-20.3	-8.5	-5.0
+digi83	house	Music Box	1	-20.6	-12.6	1.6
+digi83	house	Rosewood Bars	1	-20.8	-9.7	-1.5
+digi83	house	Aluminium Vibes	0.9	-20.1	-8.5	-1.8
+digi83	house	Thumb Tines	0.86	-19.9	-9.3	0.1
+digi83	house	Finger Bass	0.7	-20.4	-14.7	0.9
+digi83	house	Pop Bass	0.79	-20.2	-12.3	4.3
+digi83	house	Iron Bass	0.95	-19.6	-8.1	-8.5
+digi83	house	Brass Section	0.72	-20.3	-6.7	-0.8
+digi83	house	Soft Horns	0.66	-20.6	-9.6	-4.2
+digi83	house	Bowed Section	0.68	-20.4	-10.3	-6.4
+digi83	house	Glass Strings	0.87	-19.9	-10.1	-5.9
+digi83	house	Breath Flute	0.98	-19.9	-12.4	1.8
+digi83	house	Hollow Reed	0.95	-19.4	-15.3	-0.2
+digi83	house	Nylon Strings	0.82	-20.3	-5.9	2.9
+digi83	house	Silk Zither	0.83	-20.0	-12.3	3.7
+digi83	house	Wired Lead	0.79	-20.4	-11.4	-9.9
+digi83	house	Far Weather	0.88	-19.7	-6.7	-0.2
+digi83	songs	Take On Bass	0.82	-19.9	-9.2	5.5
+digi83	songs	Breath Away Bass	0.87	-19.7	-12.8	1.4
+digi83	songs	Throwaway Harp	0.97	-20.0	-11.3	4.4
+digi83	songs	Uneven Whistle	1	-23.8	-13.0	-1.5
+digi83	songs	Northwest Tines	0.78	-19.3	-6.7	-2.0
+digi83	songs	Marble Floor	0.78	-19.6	-3.8	0.2
+digi83	songs	Detroit Marimba	0.96	-19.7	-9.9	2.2
+digi83	songs	Live Orchestra	0.88	-19.2	-8.1	-5.8
+duo78	house	Brass Pair	0.71	-15.5	-6.7	-8.3
+duo78	house	Audio Rate Clang	0.85	-14.8	-5.6	-7.8
+duo78	house	Cold Wind	0.8	-15.1	-7.3	-11.1
+duo78	house	Pulse Bass	0.8	-15.2	-6.0	-5.7
+duo78	house	Ring Bells	0.62	-15.4	-12.3	-13.1
+duo78	house	Robot Chatter	0.85	-19.9	-8.3	-7.5
+duo78	house	Sample Rain	0.72	-15.3	-7.0	-6.7
+duo78	house	Sync Ripper	0.6	-15.6	-11.8	-11.6
+duo78	house	Tin Staircase	0.9	-16.3	-6.1	-6.6
+duo78	house	Two Hands	0.8	-18.9	-6.3	-5.8
+duo78	songs	Star Dyne Solo	0.63	-15.4	-12.5	-11.0
+duo78	songs	Colour Change Bass	0.8	-17.6	-4.8	-6.4
+duo78	songs	Vortex Melody Bright	0.45	-15.4	-16.6	-14.8
+duo78	songs	Vortex Melody	0.51	-15.6	-14.8	-15.5
+duo78	songs	Grey Swoop	0.75	-16.0	-6.2	-9.0
+duo78	songs	After Midnight Lead	0.76	-15.5	-4.6	-6.0
+graft26	house	Bent Pipe	0.42	-16.0	-4.0	2.9
+graft26	house	Blotting Paper	1	-23.9	-7.3	-6.9
+graft26	house	Cheap Clock	0.62	-18.4	-6.4	3.5
+graft26	house	Clear over Dark	0.55	-16.6	-3.9	4.8
+graft26	house	Cold Chapel	0.35	-17.8	-1.4	5.6
+graft26	house	Cold Harbour	0.61	-15.5	-4.3	-1.0
+graft26	house	Copper Wire	0.71	-15.4	-5.5	5.4
+graft26	house	Eight Ladders	0.75	-19.8	-6.1	-8.8
+graft26	house	Fifth Column	0.59	-18.3	-4.7	0.6
+graft26	house	Glass Rods	0.83	-16.2	-4.5	5.2
+graft26	house	Grafted Brass	0.66	-16.8	-6.6	-1.2
+graft26	house	Gravel Bass	0.47	-19.7	-5.1	-4.4
+graft26	house	Ladder Pad	0.64	-16.9	-6.0	-0.9
+graft26	house	Long Corridor	0.45	-18.4	-6.4	2.3
+graft26	house	Loose Bearing	0.52	-21.0	-6.7	-5.3
+graft26	house	Night Bus Keys	0.62	-16.9	-4.0	2.1
+graft26	house	Number Station	0.8	-18.9	-8.4	0.4
+graft26	house	Open Window	0.43	-16.3	-5.0	-0.3
+graft26	house	Paper Lantern	0.8	-17.5	-3.0	1.7
+graft26	house	Pier Organ	0.37	-16.4	-3.1	0.1
+graft26	house	Rain Gutter	0.74	-19.7	-2.5	1.2
+graft26	house	Ring Choir	0.62	-16.5	-7.3	-1.2
+graft26	house	Rust Bells	1	-15.5	-1.2	7.3
+graft26	house	Shark Strings	0.57	-16.4	-5.8	-1.2
+graft26	house	Silver Worm	0.97	-18.2	-3.2	-4.3
+graft26	house	Slow Comet	0.43	-15.9	-3.3	2.6
+graft26	house	Split Tide	0.5	-16.8	-6.2	-1.1
+graft26	house	Swarm	0.86	-16.8	-6.2	-3.5
+graft26	house	Tail Eater	0.8	-17.4	-7.6	-6.4
+graft26	house	Tide Table	0.63	-17.8	-6.1	-2.3
+graft26	house	Tin Whistler	0.56	-14.6	-4.7	4.6
+graft26	house	Torn Lead	0.85	-15.2	-7.2	-6.3
+graft26	house	Velvet Clav	1	-18.6	-3.6	5.3
+graft26	house	Weather Station	0.72	-16.5	-5.5	0.4
+graft26	house	Wet Cable	0.7	-20.8	-8.8	-4.1
+mono70	house	Brass Swell	0.54	-15.4	-8.3	-8.0
+mono70	house	Filter Whistle	0.63	-15.5	-16.3	-16.7
+mono70	house	Metal Growl	0.8	-15.3	-5.4	-5.7
+mono70	house	Round Bass	0.56	-15.4	-2.3	-3.7
+mono70	house	Rubber Pluck	1	-17.8	-4.3	-7.4
+mono70	house	Shark Flute	0.59	-15.3	-11.4	-10.1
+mono70	house	Slow Wind	0.87	-15.4	-5.0	-5.8
+mono70	house	Sub Square	0.68	-16.3	-4.0	-5.0
+mono70	house	Three-Saw Lead	0.65	-15.4	-7.1	-7.6
+mono70	house	Zap Tom	1	-17.9	-8.3	-10.9
+mono70	songs	Long Road Bass	1	-15.5	-4.5	-4.7
+mono70	songs	Motorway Riff	0.38	-15.5	-10.2	-10.7
+mono70	songs	Flash Fun Bass	0.8	-16.1	-5.5	-5.5
+mono70	songs	Crazy Shine Lead	0.64	-15.4	-8.0	-9.9
+mono78	house	Bitten Fence	0.75	-9.3	-3.5	-3.6
+mono78	house	Cellar Kick	1	-22.1	-7.2	-6.5
+mono78	house	Clockwork Thrush	0.82	-15.5	-9.3	-8.8
+mono78	house	Coal Hole	0.8	-20.8	-3.9	-6.1
+mono78	house	Hollow Reed	0.9	-15.5	-10.6	-11.6
+mono78	house	Kettle Choir	0.55	-15.6	-8.6	-8.0
+mono78	house	Late Arrival	0.75	-17.3	-8.4	-9.8
+mono78	house	Loose Change	0.68	-15.5	-5.7	-6.4
+mono78	house	Ring Road	0.9	-15.1	-5.5	-7.8
+mono78	house	Rotor Wash	1	-22.9	-1.5	-3.1
+mono78	house	Rubber Stair	0.8	-17.5	-4.7	-9.4
+mono78	house	Second Draft	0.85	-20.6	-4.2	-7.2
+mono78	house	Slow Thaw	0.63	-15.5	-6.7	-9.1
+mono78	house	Steel Yard	0.85	-18.6	-4.4	-5.6
+mono78	house	Thumb Siren	0.61	-15.5	-9.0	-9.0
+mono78	house	Tin Rain	0.9	-20.9	-2.5	-7.1
+mono78	songs	Alpine Whistle	0.62	-14.1	-7.3	-7.2
+mono78	songs	Homework Excuse	0.7	-12.3	-8.1	-8.5
+mono78	songs	Sandbag Bass	1	-20.4	-4.3	-8.6
+mono78	songs	Wide Awake Signal	0.68	-15.6	-5.2	-7.3
+mono78	songs	Yellow Nodder	0.74	-15.6	-6.6	-7.2
+mono82	house	Acid Line		-14.6	-3.7	-2.8
+mono82	house	Hollow Lead	0.59	-15.5	-11.1	-11.0
+mono82	house	Moving Pulse	0.61	-15.6	-10.4	-10.6
+mono82	house	Random Robot	1	-22.8	-6.4	-4.2
+mono82	house	Rubber Bass	1	-23.5	-3.1	-4.1
+mono82	house	Sub Floor	0.95	-19.5	-1.7	-4.4
+mono82	house	Wind		-20.6	-10.7	-7.5
+octa80	house	All Hands	0.64	-16.1	-5.9	-7.9
+octa80	house	Arriving Late	0.63	-16.1	-6.8	-3.4
+octa80	house	Before the Tuner	0.63	-16.3	-7.5	-3.5
+octa80	house	Blue Lines	0.61	-16.1	-6.3	-3.2
+octa80	house	Cellar Stairs	0.72	-19.1	-7.6	-9.4
+octa80	house	Chapel Door	0.63	-15.3	-7.6	-3.8
+octa80	house	Cold Front	0.59	-15.6	-4.8	-2.5
+octa80	house	Fifth Floor	0.93	-16.2	-7.1	2.3
+octa80	house	First Flight	0.69	-16.0	-7.3	-2.9
+octa80	house	Half Light	0.52	-16.6	-6.9	-4.5
+octa80	house	Loose Gravel	0.65	-16.0	-4.3	-2.7
+octa80	house	Low Gear	1.0	-19.4	-9.6	0.8
+octa80	house	Paper Fan	1.0	-21.1	-6.6	0.1
+octa80	house	Sea Wall	0.85	-14.3	-3.4	7.9
+octa80	house	Slow Propeller	0.58	-16.8	-8.1	-4.1
+octa80	house	Tin Chimes	1.0	-15.3	-3.7	4.1
+octa80	house	Torn Sail	0.81	-16.6	-7.5	-11.0
+octa80	songs	Party Year Stabs	0.76	-15.9	-5.4	-3.6
+octa80	songs	Dizzy Organ	0.91	-15.0	-9.8	2.1
+octa80	songs	Leap Day Brass	0.64	-15.7	-6.6	-1.6
+octa80	songs	Runaway Strings	0.7	-16.0	-6.4	-1.9
+octa80	songs	Suburban Grid	0.7	-16.3	-5.6	-3.9
+poly78	house	Broad Brass		-15.4	-5.9	0.0
+poly78	house	Five-Stack Lead	0.88	-17.3	-6.0	-1.5
+poly78	house	Growl Bass	1	-24.9	-9.1	0.1
+poly78	house	Loose Rattle	1	-24.1	-14.3	-0.5
+poly78	house	Slow Strings	0.68	-14.7	-5.5	1.5
+poly78	house	Struck Metal	0.9	-18.1	-8.7	1.9
+poly78	house	Sync Tear	0.9	-17.4	-10.0	-4.9
+poly78	house	Tine Keys	0.95	-17.6	-2.8	3.1
+poly78	house	Warm Pad	0.78	-17.9	-5.7	-0.3
+poly78	house	Whistling Wind	1	-19.6	-9.1	-0.5
+poly78	songs	Film Star Eyes	0.82	-15.4	-5.5	0.4
+poly78	songs	House Fire Lead	0.5	-15.6	-8.7	-4.3
+poly78	songs	Rule the World Pulse	1	-17.0	-1.9	1.8
+poly78	songs	Rule the World Chords		-16.3	-5.7	2.5
+poly78	songs	Right Place Keys		-14.6	-2.1	1.1
+poly78	songs	Night Air Pad	0.65	-15.5	-5.5	-4.5
+poly78	songs	Let's Go Sync	0.59	-15.5	-14.9	-1.5
+poly82	house	Bright Brass		-15.9	-3.9	-4.2
+poly82	house	Glass Sweep	0.94	-19.5	-5.6	-1.6
+poly82	house	Hollow Choir		-14.3	-3.5	-3.6
+poly82	house	Quick Pluck		-20.7	-6.4	-2.2
+poly82	house	Rotary Organ		-14.1	-5.1	-1.2
+poly82	house	Rubber Bass	1.0	-18.6	-2.3	4.5
+poly82	house	Slow Swell		-19.1	-3.8	-6.8
+poly82	house	Square Bass	1.0	-19.4	-2.4	2.8
+poly82	house	Weather Front	1.0	-18.8	-6.3	4.0
+poly82	house	Wide Strings		-14.9	-5.6	-2.7
+poly82	songs	Last Christmas Bell		-15.9	-4.2	3.5
+poly82	songs	Last Christmas Strings		-15.5	-6.0	-3.2
+poly82	songs	Take On Me Lead	0.87	-15.4	-6.4	0.4
+poly82	songs	Time After Time Pad	0.6	-14.1	-2.7	-2.1
+quad78	house	Bass	0.98	-19.4	-1.6	1.8
+quad78	house	Clav	1	-18.7	-9.6	-3.4
+quad78	house	Falling Satellites	1	-17.0	-5.1	0.2
+quad78	house	Force	1	-20.6	-6.3	-2.1
+quad78	house	Four on One	0.86	-16.6	-7.9	-9.0
+quad78	house	Octave Runner	0.86	-15.4	-5.0	-4.7
+quad78	house	Piano	0.83	-17.9	-3.6	-3.3
+quad78	house	Random Stars	0.76	-16.3	-5.5	-5.9
+quad78	house	Sax	1	-18.8	-8.7	-0.5
+quad78	house	Slow Brass	0.53	-16.8	-6.3	-6.6
+quad78	house	Stepping Filter	0.54	-17.2	-5.6	-5.2
+quad78	house	Strings	0.9	-15.8	-3.9	-2.3
+quad78	house	Synth	1	-22.3	-9.2	-2.1
+quad78	house	Trombone	1	-21.1	-7.1	0.0
+quad78	house	Trumpet	1	-24.5	-11.0	-3.0
+quad78	house	Two Octave Pluck	0.87	-19.1	-2.8	-0.5
+quad78	house	Voice	1	-22.6	-15.4	-3.2
+quad78	house	Warm Pad	0.54	-16.8	-5.2	-6.1
+quad78	house	Whistle	0.71	-14.4	-9.8	-3.7
+quad78	songs	Vortex Arpeggio	0.73	-15.6	-3.7	-4.8
+quad78	songs	Vortex Chords	0.58	-17.0	-5.9	-7.1
+quad78	songs	Rain Arpeggio	0.67	-17.2	-5.0	-6.5
+quad78	songs	Rio Arpeggio	0.85	-16.2	-3.4	-2.6
+string74	house	Bare Dividers	0.85	-16.1	-3.9	3.6
+string74	house	Dark Room	0.71	-18.4	-6.1	-2.4
+string74	house	Disco Stabs	1	-14.8	-1.9	8.2
+string74	house	Full Strings	0.7	-16.7	-3.2	2.1
+string74	house	High Violins	1	-18.6	-7.4	3.0
+string74	house	Horns	1	-19.9	-7.1	0.9
+string74	house	Low Strings	1	-19.6	-4.0	2.0
+string74	house	Phased Strings	0.68	-17.1	-2.3	-1.1
+string74	house	Slow Swell	0.72	-17.2	-2.1	1.9
+string74	house	Strings and Brass	0.6	-17.0	-3.3	1.4
+string74	house	Trumpets	1	-18.4	-3.6	3.9
+string74	house	Viola Section	1	-20.1	-6.0	1.6
+string74	songs	Fool's Strings	0.77	-17.3	-1.6	3.6
+string74	songs	One Day Strings	0.62	-18.2	-5.7	-1.9
+string74	songs	Broadway Strings	0.85	-14.3	-4.1	5.4
+string74	songs	Slow Diamond	0.69	-17.7	-3.3	1.3
+string74	songs	Saved Tonight Strings	0.71	-16.7	-2.8	2.3
+table82	house	Bowed Wire	0.77	-17.6	-9.4	0.6
+table82	house	Broken Radiator	1.0	-18.9	-7.5	-4.2
+table82	house	Clockwork Mice	0.88	-19.4	-7.5	-4.8
+table82	house	Cold Store Choir	0.63	-15.8	-4.7	-5.4
+table82	house	Fan Heater	0.88	-18.4	-6.8	-6.3
+table82	house	Glass Ladder	1.0	-18.6	-6.9	1.1
+table82	house	Hammered Pipe	1.0	-21.8	-8.9	4.4
+table82	house	Kettle Lead	0.66	-17.5	-10.5	-7.9
+table82	house	Loft Insulation	0.49	-18.1	-7.9	-8.2
+table82	house	Long Dawn	0.7	-16.0	-4.8	-6.7
+table82	house	Marble Run	0.87	-18.5	-6.4	-7.1
+table82	house	Night Bus	0.63	-19.7	-6.9	-4.3
+table82	house	Paper Organ	0.63	-15.5	-6.1	-2.8
+table82	house	Pocket Bass	1.0	-21.0	-9.7	2.6
+table82	house	Rusty Gate	1.0	-15.9	-4.7	-4.8
+table82	house	Talking Shop	0.85	-17.3	-4.9	-5.3
+table82	house	Tin Orchestra	0.63	-17.3	-6.7	-7.2
+table82	house	Upper Storeys	0.63	-18.1	-7.3	-6.4
+table82	songs	Rouge Lenses	0.87	-17.7	-5.5	-5.8
+table82	songs	See Again Bells	0.88	-16.0	-4.7	1.9
+table82	songs	See Again Choir	0.7	-15.6	-6.5	-4.7
+table82	songs	Taken On Trust	0.74	-15.8	-7.8	1.6
+table82	songs	Turbine Bass	1	-20.6	-3.8	-0.0
+talk77	house	Borrowed Voice		-70.0	-162.3	-155.3
+talk77	house	Broad Daylight	0.68	-18.4	-3.0	3.6
+talk77	house	Every Other Stair	0.76	-18.7	-2.8	0.1
+talk77	house	Glass Elevator	0.87	-19.5	-1.7	7.4
+talk77	house	Held Breath	0.64	-19.7	-3.2	1.8
+talk77	house	Large Persons	0.88	-21.1	-1.6	8.8
+talk77	house	Mirror Writing	0.66	-19.4	-3.4	2.6
+talk77	house	Night Watchman	0.83	-20.2	-2.3	6.7
+talk77	house	Paper Voices		-18.4	-2.5	-4.2
+talk77	house	Quick Shadow	0.56	-18.3	-3.2	0.8
+talk77	house	Roll Call		-19.0	-2.0	3.6
+talk77	house	Slow Thaw	0.88	-19.4	-6.2	-4.8
+talk77	house	Small Persons		-18.5	-2.4	5.0
+talk77	house	Switchboard	0.57	-19.8	-2.6	2.8
+talk77	songs	Vortex Answer		-16.8	-1.3	3.4
+twin77	house	Choir Loft	0.6	-15.0	-2.8	-0.4
+twin77	house	Glass Stairs	0.76	-18.4	-7.3	-0.6
+twin77	house	Grey Gulls	0.59	-15.6	-6.3	-0.6
+twin77	house	Harbour Lights	0.76	-16.2	-5.1	-0.4
+twin77	house	Heat Haze	0.65	-17.6	-3.3	-0.9
+twin77	house	Iron Gate	0.89	-18.1	-3.0	2.2
+twin77	house	Lean In	0.62	-17.0	-3.3	-1.7
+twin77	house	Low Orbit	0.89	-20.4	-3.0	-0.7
+twin77	house	Night Ferry	0.96	-16.0	-2.8	-2.1
+twin77	house	Paper Lantern	0.79	-17.0	-11.2	-0.6
+twin77	house	Slow Sunrise	0.71	-18.3	-6.9	-5.2
+twin77	house	Spiral Stair	0.66	-17.5	-5.7	-1.7
+twin77	house	Tin Messenger	0.91	-17.7	-2.7	-0.8
+twin77	house	Two Tempers	1.0	-18.2	-3.0	-2.3
+twin77	house	Weather Glass	0.95	-20.3	-3.1	0.4
+twin77	songs	Rains Riff	0.63	-14.8	-2.8	0.2
+twin77	songs	Not My Lover	0.83	-18.2	-2.8	0.3
+twin77	songs	Offworld Brass	0.78	-17.8	-3.9	-0.5
+twin77	songs	Vortex Bass	1.0	-20.5	-3.2	-0.4
+twin77	songs	Seance Organ	0.48	-15.9	-4.5	-4.9
+twin77	songs	Party Echoes	0.58	-18.9	-2.1	-1.3

@@ -6,6 +6,6 @@
     "mode": 0, "osc1": 8, "osc1_wave": 16, "osc1_width": 0.3, "osc1_pwm": 0.4, "osc2": 8, "osc2_wave": 12, "osc2_width": 0.35, "osc2_pwm": 0.5,
     "osc2_fine": 7, "mix1": 0.8, "mix2": 0.6, "filter": 3, "cutoff": 1900, "resonance": 0.1, "filter_env": 0.15, "lfo": 4,
     "lfo_rate": 0.18, "env1_a": 1.2, "env1_d": 2, "env1_s": 0.5, "env1_r": 1.5, "env2_a": 0.7, "env2_d": 1, "env2_s": 0.9,
-    "env2_r": 1.4, "chorus": 1, "chorus_set": 0, "volume": 0.7
+    "env2_r": 1.4, "chorus": 1, "chorus_set": 0, "volume": 0.61
   }
 }

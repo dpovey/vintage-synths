@@ -10,6 +10,6 @@
   "values": {
     "wave1": 0, "level1": 0.9, "scale1": 2, "fm_mg": 1, "lp_cutoff": 0.7, "lp_peak": 0.3, "mg_freq": 9,
     "mg_wave": 0.5, "eg1_delay": 0.35, "eg1_attack": 2.2, "eg1_release": 0.6, "attack": 0.005, "decay": 0.5,
-    "sustain": 0.9, "release": 0.3, "volume": 0.95, "fx_echo": 1, "fx_echo_mix": 0.25
+    "sustain": 0.9, "release": 0.3, "volume": 0.82, "fx_echo": 1, "fx_echo_mix": 0.25
   }
 }

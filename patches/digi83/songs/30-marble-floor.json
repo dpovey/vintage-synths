@@ -8,7 +8,7 @@
   "notes": "Reverb Machine describes the original's electric piano, dull when played softly and like a bell when played hard, with a quarter of chorus. None of the settings come from the factory voice: the operators are our own.",
   "demo": "48+55+60+64+67:1.4:.1 45+52+60+64+69:1.4:.1 41+53+57+60+64:1.8",
   "values": {
-    "algorithm": 5, "volume": 0.71, "feedback": 6, "fx_chorus": 1, "fx_chorus_mix": 0.25, "r1_1": 95, "r2_1": 29, "r3_1": 21,
+    "algorithm": 5, "volume": 0.78, "feedback": 6, "fx_chorus": 1, "fx_chorus_mix": 0.25, "r1_1": 95, "r2_1": 29, "r3_1": 21,
     "r4_1": 58, "l2_1": 84, "l3_1": 0, "vel_1": 3, "rs_1": 2, "r1_2": 98, "r2_2": 52, "r3_2": 38, "r4_2": 52,
     "l2_2": 50, "l3_2": 0, "level_2": 62, "vel_2": 7, "rs_2": 3, "coarse_2": 13, "bp_2": 51, "rd_2": 32,
     "r1_3": 95, "r2_3": 26, "r3_3": 20, "r4_3": 58, "l2_3": 86, "l3_3": 0, "level_3": 96, "vel_3": 3, "rs_3": 2,

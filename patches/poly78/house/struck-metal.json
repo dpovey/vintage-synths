@@ -1,5 +1,6 @@
 {
   "name": "Struck Metal",
+  "demo": "72:.3:.4 67:.3:.4 76:.3:.4 60+79:.4:1.4",
   "values": {
     "volume": 0.9, "a_saw": 0, "a_pulse": 1, "b_saw": 0, "b_tri": 1,
     "b_freq": 19, "b_fine": 0.35, "mix_b": 0.15, "pm_b": 0.55, "pm_freq": 1,

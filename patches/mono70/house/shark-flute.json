@@ -7,6 +7,6 @@
     "level2": 0.35, "on2": 1, "freq2": 0.03, "range3": 0, "wave3": 0, "level3": 0,
     "on3": 0, "freq3": 0.9, "cutoff": 0.5, "emphasis": 0.05, "contour": 0.12, "f_attack": 0.174,
     "f_decay": 0.4, "f_sustain": 0.6, "attack": 0.16, "decay": 0.274, "sustain": 1, "glide": 0.3,
-    "glide_on": 1, "mod_mix": 0.08, "volume": 0.75
+    "glide_on": 1, "mod_mix": 0.08, "volume": 0.59
   }
 }

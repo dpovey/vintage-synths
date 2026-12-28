@@ -10,6 +10,6 @@
   "values": {
     "level1": 0.9, "wave2": 1, "level2": 0.85, "scale1": 1, "scale2": 0, "pitch2": 0.07, "lp_cutoff": 0.38,
     "lp_peak": 0.62, "lp_eg": 0.4, "lp_mg": 0.3, "mg_freq": 0.12, "hp_cutoff": 0.1, "hp_peak": 0.35, "attack": 0.002,
-    "decay": 0.25, "sustain": 0.55, "release": 0.08, "volume": 0.75
+    "decay": 0.25, "sustain": 0.55, "release": 0.08, "volume": 0.68
   }
 }

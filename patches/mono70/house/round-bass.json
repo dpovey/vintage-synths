@@ -11,6 +11,6 @@
     "level2": 0.65, "on2": 1, "freq2": 0.05, "range3": 2, "wave3": 2, "level3": 0.7,
     "on3": 1, "freq3": -0.06, "osc3_control": 1, "cutoff": 0.22, "emphasis": 0, "contour": 0.5,
     "f_attack": 0.096, "f_decay": 0.367, "f_sustain": 0, "attack": 0.0, "decay": 0.559, "sustain": 1,
-    "decay_on": 0, "key1": 1, "volume": 0.62
+    "decay_on": 0, "key1": 1, "volume": 0.56
   }
 }

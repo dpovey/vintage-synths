@@ -8,7 +8,7 @@
   "notes": "Reverb Machine names the original's factory voice 11, E.Piano 1. None of the settings come from the factory voice: the operators are our own. The chorus and reverb are ours. Play it slowly and softly.",
   "demo": "41+53+60+65:1.6:.1 39+55+58+63:1.6:.1 41+53+60+65:2.4",
   "values": {
-    "algorithm": 5, "volume": 0.73, "feedback": 4, "fx_chorus": 1, "fx_chorus_mix": 0.45, "fx_reverb": 1, "fx_reverb_mix": 0.4,
+    "algorithm": 5, "volume": 0.78, "feedback": 4, "fx_chorus": 1, "fx_chorus_mix": 0.45, "fx_reverb": 1, "fx_reverb_mix": 0.4,
     "fx_reverb_decay": 4, "r1_1": 92, "r2_1": 26, "r3_1": 20, "r4_1": 48, "l2_1": 86, "l3_1": 0, "level_1": 98,
     "vel_1": 2, "rs_1": 2, "r1_2": 96, "r2_2": 48, "r3_2": 36, "r4_2": 48, "l2_2": 55, "l3_2": 0, "level_2": 54,
     "vel_2": 5, "rs_2": 3, "coarse_2": 14, "bp_2": 48, "rd_2": 30, "r1_3": 92, "r2_3": 24, "r3_3": 18,

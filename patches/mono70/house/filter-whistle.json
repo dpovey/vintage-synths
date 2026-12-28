@@ -6,6 +6,6 @@
     "range1": 3, "wave1": 2, "level1": 0, "on1": 0, "cutoff": 0.237, "emphasis": 1,
     "contour": 0, "f_attack": 0.0, "f_decay": 0.326, "f_sustain": 1, "attack": 0.146, "decay": 0.274,
     "sustain": 1, "noise": 0.1, "noise_on": 1, "key1": 1, "key2": 1, "glide": 0.45,
-    "glide_on": 1, "volume": 0.8
+    "glide_on": 1, "volume": 0.63
   }
 }
