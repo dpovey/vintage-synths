@@ -4,8 +4,10 @@ Some of the patches were first made for another plug-in, which their comments an
 
 ## clap-wrapper 0.18.0
 
-Copied from crates.io `clap-wrapper` 0.18.0 without `external/vst3sdk` (the crate is built with the `auv2` feature
-only). Three patches, in `clap-wrapper.patch`:
+Copied from crates.io `clap-wrapper` 0.18.0, built with its `auv2` and `vst3` features. `external/vst3sdk` is Steinberg's VST3 SDK
+3.8.0 (MIT, `external/vst3sdk/LICENSE.txt`), the crate's own copy without the folders of `public.sdk/source/vst` that nothing here
+compiles: `aaxwrapper`, `auv3wrapper`, `auwrapper`, `basewrapper`, `hosting`, `interappaudio`, `moduleinfo`, `testsuite` and
+`utility/test`. Patches, in `clap-wrapper.patch`:
 
 - `clap_proxy.cpp`: a plugin that lists its layouts only through `clap.audio-ports-config` (nih-plug does) gets a
   `clap.configurable-audio-ports` shim, so the AUv2 wrapper's layout probe sees every layout. Without it only the
@@ -17,7 +19,9 @@ only). Three patches, in `clap-wrapper.patch`:
   view's GUI is destroyed and its canary cleared first. Without it, closing the first view after the second hit
   `assert(canary == 0)` in `wrappedview.asinclude.mm` and aborted the host.
 
-`build.rs` also links Windows' `uuid` library, which its VST3 part needs there (last in `clap-wrapper.patch`, whose paths start from `external/clap-wrapper/src`).
+`build.rs` also links Windows' `uuid` library, which its VST3 part needs there, and compiles no C++ when
+`CLAP_WRAPPER_NO_CPP` is set: `scripts/check.sh` sets it to check the Windows code on a computer without Windows' headers. Both are in
+`clap-wrapper.patch`, whose paths start from `external/clap-wrapper/src`.
 
 To update clap-wrapper: copy the new version here the same way and re-apply the patch.
 

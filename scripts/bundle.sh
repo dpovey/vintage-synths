@@ -8,14 +8,7 @@
 # last number, which makes the hosts validate the plug-in again.
 set -euo pipefail
 cd "${0:A:h}/.."
-source "plugins/$1/bundle.env"
-# SECOND: the bundle holds a second Audio Unit, an ordinary effect for an audio track
-# a vocoder is an effect that hears the keys
-case "${KIND:-synth}" in
-  effect) TYPE=aufx WHAT=effect TAG=Effects ;;
-  vocoder) TYPE=aumf WHAT=vocoder TAG=Effects ;;
-  *) TYPE=aumu WHAT=synthesizer TAG=Synthesizer ;;
-esac
+source scripts/bundles.sh; named "$1"
 DEST="$HOME/Library/Audio/Plug-Ins/Components/$NAME.component"
 host_open() { [[ "${OK_HOST_OPEN:-}" != 1 ]] && { pgrep -x "Logic Pro" || pgrep -x MainStage; } >/dev/null; }
 refresh() { killall -9 AudioComponentRegistrar 2>/dev/null || true; }
@@ -27,7 +20,7 @@ fi
 
 source scripts/kache.sh
 [[ "${2:-}" == --built ]] || cargo build --release -j 6 -p "$CRATE" --features plugin   # check.sh compiles them all at once
-v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+v=$(version)
 maj=${v%%.*}; min=${${v#*.}%%.*}; patch=${v##*.}
 if [[ -f "$DEST/Contents/Info.plist" ]]; then
   old=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:version" "$DEST/Contents/Info.plist")
@@ -36,20 +29,7 @@ fi
 (( patch < 256 )) || { echo "raise the minor version in Cargo.toml" >&2; exit 1; }
 
 B="target/bundle/$NAME.component"
-rm -rf "$B"; mkdir -p "$B/Contents/MacOS"
-cp "target/release/lib$CRATE.dylib" "$B/Contents/MacOS/$NAME"
-sed -e "s/@NAME@/$NAME/g; s/@CRATE@/$CRATE/g; s/@SUBTYPE@/$SUBTYPE/g; s/@TYPE@/$TYPE/g; s/@WHAT@/$WHAT/g; s/@TAG@/$TAG/g; s/@VERSION@/$maj.$min.$patch/g" \
-    -e "s/@AU_VERSION@/$(( maj << 16 | min << 8 | patch ))/g" scripts/Info.plist.in > "$B/Contents/Info.plist"
-if [[ -n "${SECOND:-}" ]]; then
-  p() { /usr/libexec/PlistBuddy -c "$1" "$B/Contents/Info.plist"; }
-  p "Copy :AudioComponents:0 :AudioComponents:1"
-  p "Set :AudioComponents:1:type aufx"; p "Set :AudioComponents:1:subtype $SECOND_SUBTYPE"
-  p "Set :AudioComponents:1:name Dpvy: $NAME $SECOND"; p "Set :AudioComponents:1:description $NAME $SECOND ${WHAT/synthesizer/effect}"
-  p "Set :AudioComponents:1:tags:0 Effects"
-  p "Set :AudioComponents:1:factoryFunction GetPluginFactoryAUV2_1"
-fi
-printf 'BNDL????' > "$B/Contents/PkgInfo"
-plutil -lint "$B/Contents/Info.plist" >/dev/null
+bundle component "target/release/lib$CRATE.dylib" target/bundle $maj.$min.$patch
 codesign --force --sign - --timestamp=none "$B" 2>/dev/null
 codesign --verify --strict "$B"
 echo "bundled $B $maj.$min.$patch"

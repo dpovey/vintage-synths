@@ -125,3 +125,18 @@
          }
          "linux" => {
              cc.file("./external/vst3sdk/public.sdk/source/main/linuxmain.cpp");
+--- ../../../build.rs.orig
++++ ../../../build.rs
+@@ -15,6 +15,12 @@ fn main() {
+     let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap();
+     let debug = std::env::var("DEBUG").unwrap() == "true";
+ 
++    // set by `cargo check` for a system whose C++ headers are not there, which needs none of this
++    println!("cargo:rerun-if-env-changed=CLAP_WRAPPER_NO_CPP");
++    if std::env::var_os("CLAP_WRAPPER_NO_CPP").is_some() {
++        return;
++    }
++
+     if cfg!(feature = "vst3") {
+         build_vst3(&os, debug, &clap_wrapper_dir);
+     }
