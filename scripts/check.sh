@@ -4,21 +4,21 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p digi83 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p synth-app)
+P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p digi83 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 digi83 graft26 string74 chorus82 ensemble74 phase74; do
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 # everything still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
-  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,digi83/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
+  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,digi83/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
     { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
   echo "ok   compiles for Windows"
 else echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 digi83 graft26 string74 chorus82 ensemble74 phase74; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
@@ -421,7 +421,44 @@ expect 'Fault = 0.5*' open drag 392 252 -90 get Fault
 expect 'Fault = 0.0000' open drag 392 252 -90 click 392 252 click 392 252 get Fault
 host open tone 440 .3 shot target/check/phase74.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 digi83 graft26 string74 effects chorus82 ensemble74 phase74 app) ids=()
+tape70() {
+use Tape-70 aufx:Ta70
+# stopped, the sound goes through unchanged and there is no tail; the host counts the keys as STOP 0, PLAY 1, RECORD 2, SONG 3
+for SUB in aufx:Ta70 aufx1:Ta70 aufx11:Ta70; do through '*changed 0.0000000' tone 440 .3 run .5; done
+SUB=aufx:Ta70
+tail_is() { local want="$1"; shift; local got=$(host "$@" run .1 info | grep '^tail'); [[ $got == "tail "${~want}" s" ]] && echo "ok   $got" || { echo "FAIL wanted a tail of $want, got $got"; exit 1; }; }
+tail_is 0.000 tone 440 .3
+tail_is '<1000->.*' tone 440 .3 set Key=3          # nothing may stop it from waiting for its bar
+# record, then play at half the speed with the input off; the end of the phrase is the end
+hand=(set Wow=0 set Motor=0 set Input=0 tone 440 .3 set Key=2 run 2 tone 0 0)
+through '*pitch 2[12]?.? to 22?.? Hz*' $hand set Speed=0.25 set Key=1 run .2 run 2
+through '*peak 0.0000 *' $hand set Key=1 run 2.2 run .5
+through '*peak 0.0000 *' $hand set Key=1 run .5 set Key=0 set 'Echo Mix=0' run .2 run .5
+# (375 Hz is 128 samples, so each pass gets the same input) run by the song: bars 1 and 2 are recorded, and heard from bar 3; the host's scale starts at 0. The same again, and from the middle of what is played
+bars=(set Input=0 set Reverse=1 set Key=3 set Bars=1 set 'Play From Bar=2' tempo 120)
+pass() { host $bars "$@" | grep '^run' | tail -1 | sed 's/ cpu.*//'; }
+one=$(pass tone 375 .3 play 0 run 4 tone 0 0 run 1 run 1)
+[[ $one == *'peak 0.'[1-9]* && $one == $(pass tone 375 .3 play 0 run 4 tone 0 0 run 1 run 1) ]] && echo "ok   song:$one" || { echo "FAIL song:$one"; exit 1; }
+again=$(pass tone 375 .3 play 0 run 4 tone 0 0 run 3 play 0 tone 375 .3 run 4 tone 0 0 run 1 run 1)
+[[ $again == $one ]] && echo "ok   again:$again" || { echo "FAIL again:$again"; exit 1; }
+middle=$(pass tone 375 .3 play 0 run 4 play 9 tone 0 0 run .5 run 1)
+[[ $middle == $one ]] && echo "ok   middle:$middle" || { echo "FAIL middle:$middle"; exit 1; }
+host set Key=2 set Speed=0.7 set 'Echo Mix=0.4' set 'Record From Bar=500' tone 440 .3 run .1 state
+# the keys, where pushing the lit one stops; the buttons; the steppers' arrows and a drag; the knobs
+expect 'Key = 2.0000' open click 171 420 get Key
+expect 'Key = 1.0000' open click 171 420 run .1 click 265 420 get Key
+expect 'Key = 0.0000' open click 265 420 click 265 420 get Key
+expect 'Key = 3.0000' open click 359 420 get Key
+expect 'Reverse = 1.0000' open click 456 420 get Reverse
+expect 'Loop = 0.0000' open click 534 420 click 534 420 get Loop
+expect 'Bars = 4.0000' open click 764 394 get Bars
+expect 'Play From Bar = 3.0000' open click 886 446 get 'Play From Bar'
+expect 'Record From Bar = 20.0000' open drag 664 420 -30 get 'Record From Bar'
+expect 'Speed = 0.7*' open drag 74 515 -40 get Speed
+expect 'Echo Mix = 0.5*' open drag 866 515 -100 get 'Echo Mix'
+host open tone 440 .3 set Key=2 run 6 set Reverse=1 set Key=1 run 1.5 shot target/check/tape70.png
+}
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 digi83 graft26 string74 effects chorus82 ensemble74 phase74 tape70 app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

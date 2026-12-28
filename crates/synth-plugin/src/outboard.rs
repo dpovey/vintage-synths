@@ -1,12 +1,15 @@
 //! An effect as a plug-in of its own, for any track: an `Effect` names one from `synth_dsp::fx` and describes its parameters
-//! and panel; `Outboard<E>` is the plug-in. It takes mono or stereo, and has no MIDI, presets or control socket.
+//! and panel; `Outboard<E>` is the plug-in. It takes mono or stereo, and has no MIDI, presets or control socket. What needs more than
+//! that, such as the song's position, is a `Unit`.
 
 use nih_plug::prelude::*;
 use nih_plug_egui::EguiState;
 use std::num::NonZeroU32;
 use std::sync::Arc;
 use synth_dsp::fx::{Info, MAX_KNOBS, Slot};
+use synth_dsp::tape::Song;
 use synth_panel::{Editor as PanelEditor, Library, Panel};
+use synth_surface::Shared;
 
 pub trait Effect: 'static {
     const NAME: &'static str;
@@ -21,6 +24,60 @@ pub trait Effect: 'static {
     fn panel() -> Panel;
     /// Whether it is on, from `read(parameter number)`, which gives plain values; fills in the values of `INFO`'s knobs.
     fn settings(read: &dyn Fn(usize) -> f32, knobs: &mut [f32]) -> bool;
+}
+
+/// Anything that changes a sound. Every `Effect` is one.
+pub trait Unit: 'static {
+    const NAME: &'static str;
+    const CLAP_ID: &'static str;
+    const DESCRIPTION: &'static str;
+    const IDS: &'static [&'static str];
+    /// Keep the sound's memory when the host starts it again at the same sample rate, and only `clear` it.
+    const KEEPS: bool = false;
+    type Params: Params + Default;
+    type Sound: Send + 'static;
+    fn panel() -> Panel;
+    fn make(sample_rate: f32) -> Self::Sound;
+    /// For a new start. On the audio thread.
+    fn clear(sound: &mut Self::Sound);
+    /// `read` gives a parameter's plain value; `song` is where the host's song is at the first sample.
+    fn run(sound: &mut Self::Sound, read: &dyn Fn(usize) -> f32, song: &Song, shared: &Shared, left: &mut [f32], right: &mut [f32]);
+    /// How many seconds it goes on after its input ends, as far as it knows now; none if that has no end.
+    fn tail_s(sound: &Self::Sound) -> Option<f32>;
+    /// For tests, with the parameters' defaults.
+    fn check(_read: &dyn Fn(usize) -> f32) {}
+}
+
+impl<E: Effect> Unit for E {
+    const NAME: &'static str = <E as Effect>::NAME;
+    const CLAP_ID: &'static str = <E as Effect>::CLAP_ID;
+    const DESCRIPTION: &'static str = <E as Effect>::DESCRIPTION;
+    const IDS: &'static [&'static str] = <E as Effect>::IDS;
+    type Params = <E as Effect>::Params;
+    type Sound = Slot;
+    fn panel() -> Panel {
+        <E as Effect>::panel()
+    }
+    fn make(sample_rate: f32) -> Slot {
+        Slot::new(E::INFO, sample_rate)
+    }
+    fn clear(slot: &mut Slot) {
+        slot.clear();
+    }
+    fn run(slot: &mut Slot, read: &dyn Fn(usize) -> f32, _: &Song, _: &Shared, left: &mut [f32], right: &mut [f32]) {
+        let mut knobs = [0.0; MAX_KNOBS];
+        let knobs = &mut knobs[..E::INFO.knobs.len()];
+        let on = E::settings(read, knobs);
+        slot.process(on, knobs, left, right);
+    }
+    fn tail_s(_: &Slot) -> Option<f32> {
+        Some(E::TAIL_S)
+    }
+    fn check(read: &dyn Fn(usize) -> f32) {
+        let mut knobs = vec![f32::NAN; E::INFO.knobs.len()];
+        E::settings(read, &mut knobs);
+        for (v, k) in knobs.iter().zip(E::INFO.knobs) { assert!((k.min..=k.max).contains(v), "{}: {v}", k.name) }
+    }
 }
 
 /// Exports an effect as a plug-in, if the crate's `plugin` feature is on.
@@ -49,54 +106,58 @@ impl<P: Params + Default> Saved<P> {
     }
 }
 
-pub struct Outboard<E: Effect> {
-    params: Arc<Saved<E::Params>>,
+pub struct Outboard<U: Unit> {
+    params: Arc<Saved<U::Params>>,
     ptrs: Vec<ParamPtr>,
-    slot: Slot,
+    /// There once the host has said the sample rate.
+    sound: Option<U::Sound>,
+    shared: Arc<Shared>,
     /// One channel comes in and two go out.
     widen: bool,
-    tail: u32,
+    sample_rate: f32,
 }
 
 // Safety: the `ParamPtr`s point into `params`, which this struct keeps alive.
-unsafe impl<E: Effect> Send for Outboard<E> {}
+unsafe impl<U: Unit> Send for Outboard<U> {}
 
-impl<E: Effect> Default for Outboard<E> {
+impl<U: Unit> Default for Outboard<U> {
     fn default() -> Self {
-        let params = Arc::new(Saved::new(E::panel().size));
+        let params = Arc::new(Saved::new(U::panel().size));
         let map = params.param_map();
-        assert!(map.iter().map(|m| m.0.as_str()).eq(E::IDS.iter().copied()), "IDS and Params differ in order");
-        Self { ptrs: map.into_iter().map(|m| m.1).collect(), params, slot: Slot::new(E::INFO, 48000.0), widen: false, tail: 0 }
+        assert!(map.iter().map(|m| m.0.as_str()).eq(U::IDS.iter().copied()), "IDS and Params differ in order");
+        Self { ptrs: map.into_iter().map(|m| m.1).collect(), params, sound: None, shared: Arc::default(), widen: false, sample_rate: 0.0 }
     }
 }
 
-impl<E: Effect> Outboard<E> {
-    fn run(&mut self, left: &mut [f32], right: &mut [f32]) {
-        let mut knobs = [0.0; MAX_KNOBS];
-        let knobs = &mut knobs[..E::INFO.knobs.len()];
+impl<U: Unit> Outboard<U> {
+    fn run(&mut self, song: &Song, left: &mut [f32], right: &mut [f32]) {
+        let Some(sound) = &mut self.sound else { return };
         // Safety: see `Send` above
-        let on = E::settings(&|i| unsafe { self.ptrs[i].preview_plain(self.ptrs[i].modulated_normalized_value()) }, knobs);
-        self.slot.process(on, knobs, left, right);
+        U::run(sound, &|i| unsafe { self.ptrs[i].preview_plain(self.ptrs[i].modulated_normalized_value()) }, song, &self.shared, left, right);
     }
 
     /// For each effect's tests: the panel shows every parameter once, and the defaults are in the knobs' ranges.
     pub fn check_panel() {
         let s = Self::default();
-        let mut on_panel: Vec<usize> = E::panel().rows.iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect();
+        let mut on_panel: Vec<usize> = U::panel().rows.iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect();
         on_panel.sort();
-        assert_eq!(on_panel, (0..E::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
-        let mut knobs = vec![f32::NAN; E::INFO.knobs.len()];
-        E::settings(&|i| unsafe { s.ptrs[i].preview_plain(s.ptrs[i].default_normalized_value()) }, &mut knobs);
-        for (v, k) in knobs.iter().zip(E::INFO.knobs) { assert!((k.min..=k.max).contains(v), "{}: {v}", k.name) }
+        assert_eq!(on_panel, (0..U::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
+        U::check(&|i| unsafe { s.ptrs[i].preview_plain(s.ptrs[i].default_normalized_value()) });
     }
+}
+
+fn song(t: &Transport) -> Song {
+    let (tempo, beat) = (t.tempo.unwrap_or(0.0), t.pos_beats());
+    let bar = t.time_sig_numerator.zip(t.time_sig_denominator).filter(|(n, d)| *n > 0 && *d > 0);
+    Song { playing: t.playing && beat.is_some() && tempo > 0.0, beat: beat.unwrap_or(0.0), tempo, beats_in_bar: bar.map_or(4.0, |(n, d)| 4.0 * n as f64 / d as f64) }
 }
 
 const fn layout(inputs: u32, outputs: u32) -> AudioIOLayout {
     AudioIOLayout { main_input_channels: NonZeroU32::new(inputs), main_output_channels: NonZeroU32::new(outputs), ..AudioIOLayout::const_default() }
 }
 
-impl<E: Effect> Plugin for Outboard<E> {
-    const NAME: &'static str = E::NAME;
+impl<U: Unit> Plugin for Outboard<U> {
+    const NAME: &'static str = U::NAME;
     const VENDOR: &'static str = "Dpvy";
     const URL: &'static str = "";
     const EMAIL: &'static str = "";
@@ -111,55 +172,64 @@ impl<E: Effect> Plugin for Outboard<E> {
 
     fn editor(&mut self, _: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         synth_panel::create(PanelEditor {
-            panel: E::panel(),
+            panel: U::panel(),
             pedals: Vec::new(),
             library: Arc::new(Library::new(Vec::new(), None, Arc::default())),
             params: self.params.clone(),
             size: self.params.size.clone(),
             bindings: Arc::default(),
             preset: Arc::default(),
-            surface: Arc::default(),
+            surface: self.shared.clone(),
         })
     }
 
     fn initialize(&mut self, io: &AudioIOLayout, config: &BufferConfig, _: &mut impl InitContext<Self>) -> bool {
-        self.slot = Slot::new(E::INFO, config.sample_rate);
-        self.tail = (E::TAIL_S * config.sample_rate).ceil() as u32;
+        match &mut self.sound {
+            Some(sound) if U::KEEPS && self.sample_rate == config.sample_rate => U::clear(sound),
+            sound => *sound = Some(U::make(config.sample_rate)),
+        }
+        self.sample_rate = config.sample_rate;
         self.widen = io.main_input_channels != io.main_output_channels;
         true
     }
 
     fn filter_state(state: &mut PluginState) {
-        let size = E::panel().size;
-        crate::tidy(state, &Saved::<E::Params>::new(size), &[size]);
+        let size = U::panel().size;
+        crate::tidy(state, &Saved::<U::Params>::new(size), &[size]);
     }
 
     fn reset(&mut self) {
-        self.slot.clear();
+        if let Some(sound) = &mut self.sound { U::clear(sound) }
     }
 
-    fn process(&mut self, buffer: &mut Buffer, _: &mut AuxiliaryBuffers, _: &mut impl ProcessContext<Self>) -> ProcessStatus {
+    fn process(&mut self, buffer: &mut Buffer, _: &mut AuxiliaryBuffers, context: &mut impl ProcessContext<Self>) -> ProcessStatus {
+        let mut song = song(context.transport());
         match buffer.as_slice() {
             [l, r, ..] => {
                 if self.widen { r.copy_from_slice(l) }
-                self.run(l, r);
+                self.run(&song, l, r);
             }
             [m] => for m in m.chunks_mut(crate::BLOCK) {
                 let mut r = [0.0; crate::BLOCK];
                 let r = &mut r[..m.len()];
                 r.copy_from_slice(m);
-                self.run(m, r);
+                self.run(&song, m, r);
+                song.beat += m.len() as f64 / self.sample_rate as f64 * song.tempo / 60.0;
                 m.iter_mut().zip(r).for_each(|(l, r)| *l = 0.5 * (*l + *r));
             },
             [] => {}
         }
-        ProcessStatus::Tail(self.tail)
+        match self.sound.as_ref().map(U::tail_s) {
+            Some(Some(s)) => ProcessStatus::Tail((s * self.sample_rate).ceil() as u32),
+            Some(None) => ProcessStatus::KeepAlive,
+            None => ProcessStatus::Normal,
+        }
     }
 }
 
-impl<E: Effect> ClapPlugin for Outboard<E> {
-    const CLAP_ID: &'static str = E::CLAP_ID;
-    const CLAP_DESCRIPTION: Option<&'static str> = Some(E::DESCRIPTION);
+impl<U: Unit> ClapPlugin for Outboard<U> {
+    const CLAP_ID: &'static str = U::CLAP_ID;
+    const CLAP_DESCRIPTION: Option<&'static str> = Some(U::DESCRIPTION);
     const CLAP_MANUAL_URL: Option<&'static str> = None;
     const CLAP_SUPPORT_URL: Option<&'static str> = None;
     const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::AudioEffect, ClapFeature::Stereo, ClapFeature::Mono];

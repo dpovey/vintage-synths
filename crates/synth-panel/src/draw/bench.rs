@@ -42,7 +42,7 @@ fn head(p: &Pen, tip: Pos2, d: Vec2) {
     let tri = [tip, tip - d * 9.0 + side, tip - d * 9.0 - side].map(|q| p.at(q)).to_vec();
     p.p.add(Shape::convex_polygon(tri, p.ink(), Stroke::NONE));
 }
-fn words(p: &Pen, c: Pos2, a: Align2, t: &str, size: f32) {
+pub(super) fn words(p: &Pen, c: Pos2, a: Align2, t: &str, size: f32) {
     let n = t.split('\n').count() as f32;
     for (i, line) in t.split('\n').enumerate() { p.thin(c + vec2(0.0, (i as f32 - (n - 1.0) / 2.0) * size * 1.12), a, line, size, true) }
 }
@@ -79,7 +79,7 @@ fn handle(p: &Pen, r: Rect, right: bool) {
     p.line(pos2(edge, r.min.y), pos2(edge, r.max.y), 1.6, shade(150));
 }
 
-fn knob(p: &Pen, c: Pos2, r: f32, v: f32, hot: bool) {
+pub(super) fn knob(p: &Pen, c: Pos2, r: f32, v: f32, hot: bool) {
     p.shadow(Rect::from_center_size(c, Vec2::splat(2.0 * r)), r, 5.0, 11.0, 150);
     let g = |x: u8| Color32::from_gray(x + if hot { 14 } else { 0 });
     // a skirt that carries the mark, and a fluted grip

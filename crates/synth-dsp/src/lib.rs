@@ -20,6 +20,7 @@ pub mod ring;
 pub mod sample_hold;
 pub mod sinc;
 pub mod svf;
+pub mod tape;
 pub mod vco;
 
 /// White noise in -1..1 (xorshift32).

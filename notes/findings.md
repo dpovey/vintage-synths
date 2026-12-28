@@ -553,6 +553,16 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
 - **F-130** (2026-12-29, measured) Adding the phase unit to every synth's effects leaves the older effects' parameters with their ids and
   their order; it is added after them and runs second. A Mono-82 note with the four older effects on is the
   same to the byte before and after. Evidence: `ORDER` in `crates/synth-dsp/src/fx.rs`.
+- **F-148** (2026-12-29, measured) Tape-70 turned round twice gives the phrase back to within 0.00075 of full scale; played from the middle of
+  a song it is within 0.000001 of playing through. DRIVE at 25, 50 and 100 % puts the third harmonic at -36, -21 and -13 dB and changes the
+  level by +0.9, +0.6 and -2.2 dB; what folds back is at -119 dB. WOW at its most moves the speed by about 1.5 % either way.
+  On an M5 Pro at 48 kHz it costs 0.02 % of one core stopped or recording, 0.6 % playing and 1.0 % at four times backwards. Evidence:
+  `crates/synth-dsp/src/tape/tests.rs`, `cargo run --release -p synth-dsp --example tape_cost`.
+- **F-149** (2026-12-29, estimate) Assumed in Tape-70, not sourced: the wow's rates and depths, the saturation curve and treble loss of DRIVE,
+  the shape of the motor's curve, and that the sound fades below an eighth of the speed. There is no hiss, and no real machine was
+  measured. Affects: any claim that it sounds like a particular recorder.
+- **F-150** (2026-12-29, unverified) While Tape-70 has a phrase to play or a bar to wait for, it reports a tail without end so that a host keeps
+  calling it in silence. The offline host reads that back; how Logic treats it, in playing and in a bounce, has not been tried.
 
 ## Vintage choruses
 

@@ -2839,6 +2839,18 @@ name = "synth-surface"
 version = "0.1.0"
 
 [[package]]
+name = "tape70"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "termcolor"
 version = "1.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

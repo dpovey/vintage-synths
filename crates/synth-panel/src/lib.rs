@@ -129,6 +129,8 @@ enum Look {
     Outboard,
     /// An effect on its own: a small aluminium unit printed with its block diagram, between dark handles.
     Bench,
+    /// An effect on its own: a reel-to-reel tape recorder with its reels above and its keys and knobs below.
+    Reels,
     /// A blue-grey plate of boxed sections under a leathered lid, between wooden ends, with a rail of coloured buttons in front of
     /// a four-octave keyboard.
     Console,
@@ -230,6 +232,11 @@ pub const OUTBOARD: Style = Style { look: Look::Outboard, ..BANDED };
 /// controls, which it knows by their kind: `Knob`, `Silver` for the large one, `Tuning` for the small one and a `Switch`.
 pub const BENCH: Style = Style {
     top: Color32::from_rgb(0xda, 0xda, 0xda), bottom: Color32::from_rgb(0xb4, 0xb4, 0xb4), ink: Color32::from_rgb(0x16, 0x18, 0x1e), look: Look::Bench,
+};
+/// A professional tape recorder, for the tape machine's own plug-in, of 940 by 610. The reels turn and the display speaks from the readings
+/// `[state, place, length, 0]`: a `synth_dsp::tape::State` as a number, and seconds. It knows its controls by their labels.
+pub const REELS: Style = Style {
+    top: Color32::from_rgb(0x4a, 0x4d, 0x50), bottom: Color32::from_rgb(0x36, 0x38, 0x3b), ink: Color32::from_rgb(0xee, 0xec, 0xe4), look: Look::Reels,
 };
 /// Dark brown metal with coloured membrane buttons, for a panel of 1360 by 480. What the buttons do is in the `Membrane`. The
 /// volume slider's place is `DIGITAL_VOLUME`; everything else goes in the drawer, below the panel's own height, as `Kind::Value`.
@@ -432,7 +439,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench)
+        matches!(self, Look::Outboard | Look::Bench | Look::Reels)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -442,7 +449,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench => draw::bench::frame(w, h),
+            Look::Bench | Look::Reels => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),
@@ -831,6 +838,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
                 view.resize_to.unwrap_or(0.0).to_bits(),
             ]);
             let preset = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
+            now.extend(sh.readings().map(f32::to_bits));
             now.extend(preset.bytes().map(u32::from));
             view.deck.digest(&mut now);
             now.push(Arc::as_ptr(&presets) as usize as u32);
@@ -956,7 +964,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         if hit == Some(Hit::Wheel(1)) {
             sh.move_wheel(1, (sh.wheel(1) + wheel * if fine { 0.002 } else { 0.02 }).clamp(0.0, 1.0));
         }
-        if let Some(Hit::Control(i)) = hit && !pad(i) {
+        // the wheel must not run over RECORD, which empties the tape
+        let keys = |i: usize| ed.panel.style.look == Look::Reels && kind(i).is_some_and(|c| matches!(c.kind, Kind::Choice(_)));
+        if let Some(Hit::Control(i)) = hit && !pad(i) && !keys(i) {
             let p = &ps[i];
             let next = match p.steps() {
                 Some(n) if let Some(Placed { kind: Kind::Slide(names), .. }) = kind(i) => {
@@ -1040,7 +1050,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     Kind::Value if p.steps().is_some_and(|n| n <= 3) => return,
                     Kind::Across => d.value + (at.x - d.from.x) / draw::fader_travel(ed.panel.style.look, c.rect) * if fine { 0.1 } else { 1.0 },
                     k => {
-                        let travel = if matches!(k, Kind::Fader | Kind::Centred | Kind::Slider(..)) { draw::fader_travel(ed.panel.style.look, c.rect) } else { 180.0 };
+                        let travel = if matches!(k, Kind::Fader | Kind::Centred | Kind::Slider(..)) { draw::fader_travel(ed.panel.style.look, c.rect) }
+                            // a long scale moves at least 1.5 points a step
+                            else if k == Kind::Stepper { (1.5 * p.steps().unwrap_or(0) as f32).max(180.0) } else { 180.0 };
                         d.value + (d.from.y - at.y) / travel * if fine { 0.1 } else { 1.0 }
                     }
                 };

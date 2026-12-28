@@ -22,6 +22,7 @@ licensed.
 | Chorus-82 | the chorus in the Roland Juno-60 | works on any track; sweeps, balance and tone matched to recordings of a real unit; without the original's noise |
 | Ensemble-74 | the ensemble in the ARP Solina String Ensemble | works on any track; sweeps matched to recordings of a real unit; without the original's noise |
 | Phase-74 | Countryman 968 | works on any track; delays, follower and slewing from the maker's data sheet; not yet compared with a real one |
+| Tape-70 | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed; tone set by ear and measurement, not matched to a real machine |
 
 This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to
 their owners and are used here only to say what each synth or effect is based on.
@@ -39,6 +40,7 @@ their owners and are used here only to say what each synth or effect is based on
 ![Chorus-82](demo/chorus82.png)
 ![Ensemble-74](demo/ensemble74.png)
 ![Phase-74](demo/phase74.png)
+![Tape-70](demo/tape70.png)
 
 ## Play without a DAW
 
@@ -96,7 +98,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
 auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Octa-80: octa80, Oc80; Digi-83: digi83, Dg83; Graft-26: graft26, Gr26; String-74: string74, St74)
-auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74; Phase-74: phase74, Ph74)
+auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74; Phase-74: phase74, Ph74; Tape-70: tape70, Ta70)
 scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
 scripts/effect_demos.sh               # render the effects' demos into demo/
@@ -242,6 +244,39 @@ with FAULT at 70 %.
 The original's DELAY BIAS reaches four times as far as ours either way, to offset strong control signals, and it takes a control
 signal from outside. Ours has no such input.
 
+## Tape-70
+
+A tape recorder you play. A sound can't come out backwards before it has gone in, so it works in two steps: record, then play.
+The tape holds 60 seconds of stereo. **A project saves the settings, not the tape.**
+
+By hand: press **1 RECORD**, play the phrase, then press **2 PLAY**. With REVERSE on it plays from the end. STOP lets the reels
+slow down.
+
+In a song, so that every bounce comes out the same:
+
+1. Set RECORD FROM BAR, FOR BARS and PLAY FROM BAR. Playback must start after the recorded bars end.
+2. Press **SONG**. The host's position now runs the machine.
+3. Start playback or a bounce before the bar it records from, because a reopened project has an empty tape.
+
+- **SPEED** runs from a quarter to four times, and pitch follows it.
+- **MOTOR** is how long the reels take to reach speed, stop or turn round, and the pitch bends on the way.
+- **WOW** wavers the pitch. **DRIVE** saturates the tape and dulls the treble. At 0 they leave the sound alone.
+- **INPUT** and **TAPE** set how much you hear of each. Turn INPUT down to hear only the tape.
+- **ECHO** comes after the machine and also repeats the input.
+
+Automate the keys only when a few milliseconds don't matter: a host applies them to the nearest block. SONG is exact to the sample.
+Keep the tempo steady across the recorded bars, or bars and tape drift apart. SONG counts bars from the song's start in one time signature,
+so a change of signature before the last bar it uses puts it in the wrong place.
+
+**The backwards-reverb "gulp"** before each note, as in the 1980 Doctor Who bass: one Tape-70 turns the phrase round, a reverb after
+it plays fully wet, and a second Tape-70 turns that round again. Set both to SONG and REVERSE with MOTOR, WOW, DRIVE and INPUT at 0. Record a bar or
+two more on the second for the reverb's tail, then move the result slightly early against the dry bass.
+
+- [demo/tape70-gulp.wav](demo/tape70-gulp.wav): a Mono-82 bass phrase dry, its gulp alone, then both.
+- [demo/tape70-motor.wav](demo/tape70-motor.wav): the phrase, then played from a standing start, turned round and stopped, with echo.
+
+[How it works, and why](notes/tape-machine.md).
+
 ## Effects in every synth
 
 ![The effects open over Poly-78's panel](demo/effects.png)
@@ -267,7 +302,7 @@ and stays on its panel.
 - They are parameters like the rest: automate them in the host, bind them to a knob, or set them with `scripts/synth`
   (`fx_chorus=On fx_chorus_mix=0.4`).
 
-Later: a tape machine, a compressor, and echo times that follow the tempo.
+Later: a compressor, and echo times that follow the tempo.
 
 ## Live control
 
@@ -294,7 +329,7 @@ Next: Yamaha CS-80, one voice first, then complete with velocity and both kinds 
 for keyboards that send none.
 
 After that, order open: parts from Digi-83 and later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
-[Doctor Who theme study](notes/doctor-who-theme.md) adds a tape machine, an EMS vocoder and the Synthi 100.
+[Doctor Who theme study](notes/doctor-who-theme.md) adds an EMS vocoder and the Synthi 100.
 
 ## Rules for a new synth
 

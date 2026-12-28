@@ -56,12 +56,16 @@ pub struct Shared {
     sounding: [AtomicU64; 2],
     /// The panel's own light, such as an LFO's.
     pub light: AtomicBool,
+    /// What a panel shows besides its parameters, such as where a tape is; what each means is between the engine and its look.
+    readings: [AtomicU32; READINGS],
     /// Pitch (-1..1) and modulation (0..1) wheels: where they are, and where the mouse has just put them.
     wheels: [AtomicU32; 2],
     wheel_moved: [AtomicU32; 2],
     /// Where modulation springs back to when the mouse lets the bender go.
     rest: AtomicU32,
 }
+
+pub const READINGS: usize = 4;
 
 /// One bit per parameter.
 #[derive(Default)]
@@ -108,6 +112,7 @@ impl Default for Shared {
             panel_pad: AtomicU8::new(NONE),
             sounding: Default::default(),
             light: AtomicBool::new(false),
+            readings: Default::default(),
             wheels: Default::default(),
             wheel_moved: [f32::NAN.to_bits(), f32::NAN.to_bits()].map(AtomicU32::new),
             rest: AtomicU32::new(f32::NAN.to_bits()),
@@ -122,6 +127,13 @@ impl Shared {
     }
     pub fn sounding(&self) -> u128 {
         self.sounding[0].load(Relaxed) as u128 | (self.sounding[1].load(Relaxed) as u128) << 64
+    }
+    /// The audio thread. An open panel draws again when one of them changes.
+    pub fn show_readings(&self, r: [f32; READINGS]) {
+        for (to, r) in self.readings.iter().zip(r) { to.store(r.to_bits(), Relaxed) }
+    }
+    pub fn readings(&self) -> [f32; READINGS] {
+        [0, 1, 2, 3].map(|i| f32::from_bits(self.readings[i].load(Relaxed)))
     }
     pub fn wheel(&self, i: usize) -> f32 {
         f32::from_bits(self.wheels[i].load(Relaxed))

@@ -2,6 +2,7 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use synth_dsp::fx::{Slot, every};
+use synth_dsp::tape::{Key, Machine, Settings, Song};
 
 thread_local!(static COUNT: Cell<usize> = const { Cell::new(0) });
 struct Counting;
@@ -32,4 +33,21 @@ fn effects_neither_allocate_nor_free_while_they_run() {
         }
         assert_eq!(COUNT.get(), before, "{}", info.name);
     }
+}
+
+#[test]
+fn the_tape_machine_neither_allocates_nor_frees_while_it_runs() {
+    let mut m = Machine::new(48000.0);
+    let base = Settings { key: Key::Stop, speed: 1.7, reverse: true, motor_s: 0.1, looped: true, wow: 1.0, drive: 1.0, input: 1.0, tape: 1.0, record_bar: 1, bars: 1, play_bar: 2 };
+    let (mut l, mut r) = ([0.1; 512], [0.1; 512]);
+    let before = COUNT.get();
+    for i in 0..800 {
+        let key = [Key::Record, Key::Play, Key::Stop, Key::Song][i / 100 % 4];
+        let song = Song { playing: i % 400 < 390, beat: (i % 170) as f64 * 0.05, tempo: 280.0, beats_in_bar: 4.0 };
+        m.process(&Settings { key, ..base.clone() }, &song, &mut l, &mut r);
+        std::hint::black_box((m.reading(), m.busy()));
+        if i == 450 { m.clear() }
+        (l, r) = ([0.1; 512], [0.1; 512]);
+    }
+    assert_eq!(COUNT.get(), before);
 }

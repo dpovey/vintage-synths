@@ -248,7 +248,7 @@ fn pick(p: &Pen, c: &Placed, list: &[Step], on: usize, ghost: bool, hot: bool) {
 }
 
 /// A dark window with its value; for a parameter without steps, a bar shows it as well.
-fn field(p: &Pen, c: &Placed, text: &str, v: f32, steps: bool, ghost: Option<f32>, hot: bool) {
+pub(super) fn field(p: &Pen, c: &Placed, text: &str, v: f32, steps: bool, ghost: Option<f32>, hot: bool) {
     let r = c.rect;
     let tall = matches!(c.kind, Kind::Stepper);
     let glass = if tall { Rect::from_center_size(r.center(), vec2(r.width() - 4.0, 19.0)) } else { r.shrink2(vec2(if steps { ARROW } else { 1.0 }, 1.0)) };
