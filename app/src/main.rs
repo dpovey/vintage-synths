@@ -1,0 +1,51 @@
+// no console window behind the app on Windows
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use synth_app::{audio::Sound, rack::Rack, settings::Store, synths, window};
+
+const HELP: &str = "Plays the vintage synths without a DAW.
+  --synth ID     start with this synth
+  --data DIR     keep settings here instead of the usual place
+  --silent       open no sound device, and leave the keyboard to the app in front
+  --muted        open the sound device, but send it silence
+  --for SECONDS  then quit, and print the loudest sample and the load
+  --tour         spend that time going through every synth";
+
+fn main() -> std::process::ExitCode {
+    match run() {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("{e}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> Result<(), Box<dyn std::error::Error>> {
+    let (mut sound, mut data, mut synth, mut quit) = (Sound::On, None, None, None);
+    let mut tour = false;
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
+        let mut next = || args.next().ok_or(format!("{a} needs a value"));
+        match a.as_str() {
+            "--synth" => {
+                let id = next()?;
+                synth = Some(synths::find(&id).ok_or(format!("no synth \"{id}\""))?);
+            }
+            "--data" => data = Some(next()?.into()),
+            "--silent" => sound = Sound::Off,
+            "--muted" => sound = Sound::Muted,
+            "--tour" => tour = true,
+            "--for" => quit = Some(next()?.parse()?),
+            "--help" => {
+                println!("{HELP}");
+                return Ok(());
+            }
+            _ => return Err(format!("no option {a}\n{HELP}").into()),
+        }
+    }
+    let mut rack = Rack::new(Store::new(data), sound);
+    if let Some(e) = synth { rack.pick(e) }
+    window::run(rack, quit, tour, sound == Sound::Off)?;
+    Ok(())
+}

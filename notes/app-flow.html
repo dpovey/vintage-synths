@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the app hosts a synth</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>Audio thread</span><span><i style="color:var(--split)"></i>Main thread</span><span><i style="color:var(--unk)"></i>Outside the app</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 720 372" role="group" aria-label="From keys to sound, and from the window to the synth and its files. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,X=[8,192,376,550],R=i=>20+i*92;
+// id, column, row, title, subtitle, thread, in a DAW, in the app, in, out, checked by
+const N=[
+["keys",0,0,"MIDI keyboards","every one connected","unk","The DAW listens and routes them to a track.","midi.rs opens each port and looks for new ones every second. Unplugging one lets its notes go.","Notes, bend, wheel, pedal, controls, aftertouch","Whole messages, to the queue","app/tests/midi.rs, with ports made for the test"],
+["comp",0,1,"Computer keys","A to P, Z and X","split","Logic's Musical Typing.","keys.rs, with the same layout. A key lets go of the note it started, even after an octave change.","Key presses in the window or on the panel","Note on and off, to the queue","a test in keys.rs"],
+["queue",1,0,"Message queue","lock-free","ok","The DAW passes events with each block.","Link in audio.rs. Between two synths it holds messages for the next one.","Messages from any thread","Up to 256 for each block","the tests in audio/tests.rs"],
+["player",2,0,"Player","calls the synth","ok","The DAW's audio engine.","Player::render. It never locks or allocates; it fades a leaving synth over 480 samples.","Messages, and a synth handed over by queue","Blocks of up to 1,024 samples","a test that counts allocations"],
+["out",3,0,"Sound output","device, or none","unk","The DAW's device.","cpal opens the chosen device, or the system's if that has gone. With neither, a thread keeps time and discards the sound.","Two channels","Sound","a test for a lost device; tried by removing a real one"],
+["synth",2,1,"Synth through CLAP","the plug-in's own code","ok","CLAP wrapped as an Audio Unit.","clap.rs calls the same CLAP interface, linked in. Its effects, tails and state come with it.","Messages and blocks","Sound","every synth plays a note in audio/tests.rs"],
+["panel",2,2,"Panel","the plug-in's editor","split","The DAW gives it a window.","embed.rs gives it a place inside the app's window, which follows its size.","Mouse, and moves made on hardware","Parameter changes to the synth","scripts/check.sh opens each in turn"],
+["window",0,2,"Window","first page and bar","split","None: tracks and menus do this.","window.rs draws the pictures, the settings and the bar.","Clicks","Which synth, device and keyboards","scripts/check.sh"],
+["rack",1,2,"Rack","what is on, and saving","split","The project.","rack.rs changes synths and saves what has changed once a second, when a synth is changed and on quitting.","Choices from the window","Synths to the player; state to the files","tests, and scripts/check.sh with a restart"],
+["files",1,3,"Settings files","app.json, one per synth","unk","The project file.","Each synth's whole state as the synth gives it: settings, bindings, preset, window size. A damaged file means defaults.","State from the synth","State at the next start","a test with damaged files"],
+["remote",3,1,"scripts/synth","live control","unk","Finds the synth by its socket.","The same: the socket belongs to the synth, so the app adds nothing.","Commands","Parameters and notes","scripts/check.sh"],
+];
+const E=[["keys","queue"],["comp","queue"],["queue","player"],["player","out"],["player","synth"],["remote","synth"],["panel","synth"],["window","rack"],["rack","panel"],["rack","player"],["rack","files"]];
+const T={ok:"Runs on the audio thread",split:"Runs on the main thread",unk:"Outside the app"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("In a DAW",n[6],"In the app",n[7]),two("In",n[8],"Out",n[9]),h("h3","Checked by"),h("p",n[10]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("synth");
+</script>
+</body>
+</html>

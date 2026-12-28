@@ -1,0 +1,131 @@
+//! Everything but the window: which synth is on, the sound output, the keyboards, and keeping it all between runs.
+
+use crate::audio::{Audio, Sound};
+use crate::clap::{Face, Synth};
+use crate::midi::Midi;
+use crate::settings::{Settings, Store};
+use crate::synths::{self, Entry};
+use std::time::{Duration, Instant};
+
+pub struct Playing {
+    pub entry: &'static Entry,
+    /// Valid while the audio side has the synth: `Rack` drops both together.
+    pub face: Face,
+    saved: Vec<u8>,
+}
+
+pub struct Rack {
+    store: Store,
+    pub settings: Settings,
+    kept: Settings,
+    pub audio: Audio,
+    pub midi: Midi,
+    pub playing: Option<Playing>,
+    scanned: Option<Instant>,
+    /// The settings can't be written.
+    pub unsaved: Option<String>,
+    /// States of synths taken off that couldn't be written yet.
+    waiting: Vec<(&'static str, Vec<u8>)>,
+    /// A synth's saved settings couldn't be read.
+    pub damaged: Option<String>,
+}
+
+impl Rack {
+    /// Main thread, as for all of it.
+    pub fn new(store: Store, sound: Sound) -> Self {
+        let settings = store.settings();
+        let audio = Audio::new(sound, settings.device.clone(), settings.buffer);
+        let midi = Midi::new(audio.link.clone());
+        let mut r = Self { store, kept: settings.clone(), settings, audio, midi, playing: None, scanned: None, unsaved: None, waiting: Vec::new(), damaged: None };
+        if let Some(e) = r.settings.synth.as_deref().and_then(synths::find) { r.pick(e) }
+        r
+    }
+
+    /// Puts this synth on, as it was last left. The panel is for the window to open.
+    pub fn pick(&mut self, entry: &'static Entry) {
+        self.stop();
+        let synth = Synth::new(&entry.synth);
+        let face = synth.face();
+        let waiting = self.waiting.iter().find(|w| w.0 == entry.id).map(|w| w.1.clone());
+        if let Some(state) = waiting.or_else(|| self.store.synth(entry.id)) && !face.load(&state) {
+            let kept = self.store.set_aside(entry.id).map_or(String::new(), |f| format!(" They are kept as {f}."));
+            self.damaged = Some(format!("{}'s settings can't be read, so it has its defaults.{kept}", entry.synth.name));
+        }
+        self.playing = Some(Playing { entry, saved: face.save(), face });
+        self.audio.put(synth);
+        self.settings.synth = Some(entry.id.into());
+        self.keep();
+    }
+
+    /// Takes the synth off, with its panel, and keeps its settings.
+    pub fn stop(&mut self) {
+        let Some(p) = &self.playing else { return };
+        p.face.close();
+        let synth = self.audio.take();
+        self.keep(); // now that the last changes made on the panel have reached it
+        if let Some(p) = &self.playing && p.face.save() != p.saved { self.waiting.push((p.entry.id, p.face.save())) }
+        self.playing = None;
+        drop(synth);
+    }
+
+    /// Writes what has changed since the last time.
+    pub fn keep(&mut self) {
+        let mut done = Ok(());
+        self.waiting.retain(|(id, state)| {
+            let r = self.store.keep_synth(id, state);
+            let failed = r.is_err();
+            if failed { done = r }
+            failed
+        });
+        if let Some(p) = &mut self.playing {
+            let now = p.face.save();
+            if now != p.saved && !now.is_empty() {
+                self.waiting.retain(|w| w.0 != p.entry.id);
+                done = self.store.keep_synth(p.entry.id, &now);
+                if done.is_ok() { p.saved = now }
+            }
+        }
+        if done.is_ok() && self.settings != self.kept {
+            done = self.store.keep(&self.settings);
+            if done.is_ok() { self.kept = self.settings.clone() }
+        }
+        self.unsaved = done.err().map(|e| format!("Settings can't be saved: {e}"));
+    }
+
+    /// Call it often.
+    pub fn tick(&mut self) {
+        if let Some(p) = &self.playing { p.face.tick() }
+        self.audio.tick();
+        if self.scanned.is_none_or(|t| t.elapsed() > Duration::from_secs(1)) {
+            self.scanned = Some(Instant::now());
+            self.midi.scan(&self.settings.midi_off);
+            self.keep();
+        }
+    }
+
+    pub fn choose_output(&mut self, device: Option<String>, buffer: u32) {
+        (self.settings.device, self.settings.buffer) = (device.clone(), buffer);
+        self.audio.choose(device, buffer);
+    }
+
+    pub fn listen(&mut self, keyboard: &str, on: bool) {
+        self.settings.midi_off.retain(|k| k != keyboard);
+        if !on { self.settings.midi_off.push(keyboard.into()) }
+        self.midi.scan(&self.settings.midi_off);
+    }
+
+    /// Seconds from a key to its sound, if the device says.
+    pub fn delay(&self) -> Option<f32> {
+        self.audio.delay(self.playing.as_ref().map_or(0, |p| p.face.latency()))
+    }
+}
+
+impl Drop for Rack {
+    fn drop(&mut self) {
+        self.stop();
+        self.keep();
+    }
+}
+
+#[cfg(test)]
+mod tests;

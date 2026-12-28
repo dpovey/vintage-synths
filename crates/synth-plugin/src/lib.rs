@@ -242,6 +242,12 @@ impl<I: Instrument> Synth<I> {
                         self.engine.all_off();
                         self.chain.cut();
                     }
+                    // reset all controllers
+                    121 => {
+                        self.wheel(0, 0.0);
+                        if !self.shared.rest_modulation(0.0) { self.wheel(1, 0.0) }
+                        self.engine.pedal(false, p);
+                    }
                     123 => self.engine.all_off(),
                     _ => {}
                 }

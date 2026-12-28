@@ -1,7 +1,7 @@
 # vintage-synths
 
-Software versions of classic synths as Audio Unit instruments for Logic Pro and MainStage, in Rust, with panels that
-look and work like hardware. MIT licensed.
+Software versions of classic synths, in Rust, with panels that look and work like hardware. They run as Audio Unit
+instruments in Logic Pro and MainStage, and in [an app of their own](#play-without-a-daw). MIT licensed.
 
 | Synth | Based on | State |
 |---|---|---|
@@ -20,6 +20,32 @@ their owners and are used here only to say what each synth is based on.
 ![Poly-82](demo/poly82.png)
 ![Duo-78](demo/duo78.png)
 
+## Play without a DAW
+
+```sh
+scripts/app.sh                        # builds target/Vintage Synths.app; double-click it
+```
+
+![The app's first page: a picture of each synth to click, with the sound output and MIDI keyboards below](demo/app.png)
+
+Click a synth to open its panel, the same one as in Logic. The bar above the panel changes to another synth. Drag the
+panel's bottom right corner to resize it.
+
+- **Sound:** goes to the Mac's sound output with a 128-sample buffer until you choose others. The first page shows the
+  delay the output adds. If the chosen output is unplugged, the app uses the Mac's until it is back.
+- **Keyboards:** every connected MIDI keyboard plays, including one plugged in later. Untick one to ignore it.
+- **Without a keyboard:** the computer's keys A to P play, laid out as in Logic's Musical Typing. Z and X change octave.
+- **Settings:** the app opens with the last synth as you left it, with its bindings. They are kept in
+  `~/Library/Application Support/vintage-synths`.
+
+There is no song to follow, so Mono-82's arpeggiator keeps 120 beats a minute at note values.
+[Live control](#live-control) works as it does in a DAW. `--help` on the program inside the app lists its options for
+testing.
+
+To add a synth to the app: a line in `app/src/synths.rs`, its crate in `app/Cargo.toml`, and its picture in `demo/`.
+`scripts/check.sh` fails until it is there.
+[How the app hosts the synths](notes/app.md) has the design, and what Windows still needs.
+
 ## Layers
 
 | Crate | Does | Depends on |
@@ -30,6 +56,7 @@ their owners and are used here only to say what each synth is based on.
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`; live control from outside | all of the above |
 | `patches/<synth>` | the patch library, built into the synth ([how patches work](patches/README.md)) | nothing |
 | `plugins/<synth>` | parameters, panel layout, voice | all of the above |
+| `app` | plays any of the synths without a DAW | all of the above |
 
 MIDI reaches the voice directly. A bound CC changes the sound at once; the open editor then passes the change to the
 host, which moves the panel and records automation. A new synth
@@ -78,7 +105,8 @@ In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else. On Poly-82 the
   mod wheel acts as its LFO TRIG button, by degrees.
 
-Limit: a hardware move made while the editor is closed is heard but not saved until the editor is next opened.
+Limit: a hardware move made while the editor is closed is heard but not saved until the editor is next opened. In the app,
+that means while its window is minimised or covered.
 
 ## Effects
 
@@ -108,7 +136,7 @@ Later: a phase unit, a tape machine, a compressor, and echo times that follow th
 
 ## Live control
 
-`scripts/synth` sets and plays a synth that is running in any host, from a shell or an AI agent. It needs only Python 3.
+`scripts/synth` sets and plays a synth that is running in any host or in the app, from a shell or an AI agent. It needs only Python 3.
 
 ```sh
 scripts/synth list                              # which synths are running

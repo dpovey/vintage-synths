@@ -64,7 +64,7 @@ def pick(to):
     if len(some) == 1:
         return some[0]
     if not all_:
-        sys.exit("no synth is running: open Logic or MainStage with one on a track")
+        sys.exit("no synth is running: open the app, or Logic or MainStage with one on a track")
     sys.exit(("no such synth" if not some else "more than one; choose with --to") + ":\n" + "\n".join(map(describe, all_)))
 
 

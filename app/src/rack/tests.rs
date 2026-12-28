@@ -1,0 +1,64 @@
+use super::*;
+use std::fs;
+
+fn folder(name: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("synth-app-{name}-{}", std::process::id()));
+    fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn window(r: &Rack) -> (u32, u32) {
+    r.playing.as_ref().unwrap().face.size()
+}
+
+/// As if the corner of the panel had been dragged.
+fn resize(r: &Rack) {
+    let f = &r.playing.as_ref().unwrap().face;
+    let (w, h) = f.size();
+    let text = String::from_utf8(f.save()[8..].to_vec()).unwrap().replace(&format!("[{w},{h}]"), &format!("[{},{}]", w * 3 / 4, h * 3 / 4));
+    assert!(f.load(&[&(text.len() as u64).to_le_bytes()[..], text.as_bytes()].concat()));
+    assert_eq!(f.size(), (w * 3 / 4, h * 3 / 4));
+}
+
+#[test]
+fn a_change_that_cannot_be_written_waits_until_it_can() {
+    let d = folder("full");
+    let (a, b) = (&synths::ALL[0], &synths::ALL[1]);
+    // a folder where the file should go: nothing can be written there
+    let block = d.join(format!("{}.part", a.id));
+    fs::create_dir_all(&block).unwrap();
+    let mut r = Rack::new(Store::new(Some(d.clone())), Sound::Off);
+    r.pick(a);
+    resize(&r);
+    let size = window(&r);
+    r.pick(b);
+    r.keep();
+    assert!(r.unsaved.is_some(), "no warning");
+    r.pick(a);
+    assert_eq!(window(&r), size, "lost while the app runs");
+    r.pick(b);
+    fs::remove_dir(&block).unwrap();
+    r.keep();
+    assert!(r.unsaved.is_none());
+    drop(r);
+    let mut r = Rack::new(Store::new(Some(d.clone())), Sound::Off);
+    assert_eq!(r.playing.as_ref().unwrap().entry.id, b.id);
+    r.pick(a);
+    assert_eq!(window(&r), size, "lost after a restart");
+    drop(r);
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn settings_that_cannot_be_read_are_set_aside() {
+    let d = folder("damaged");
+    let e = &synths::ALL[0];
+    fs::write(d.join(format!("{}.state", e.id)), b"not a state").unwrap();
+    fs::write(d.join("app.json"), b"{").unwrap();
+    let mut r = Rack::new(Store::new(Some(d.clone())), Sound::Off);
+    r.pick(e);
+    assert!(r.damaged.is_some());
+    assert_eq!(fs::read(d.join(format!("{}.state.bad", e.id))).unwrap(), b"not a state");
+    drop(r);
+    fs::remove_dir_all(d).unwrap();
+}

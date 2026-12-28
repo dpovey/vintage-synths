@@ -1,0 +1,308 @@
+//! The window. Its first page has a picture of every synth, and the sound and MIDI settings; picking a synth replaces it
+//! with that synth's own panel, under a bar with the others' names. The page and the bar are drawn here; the panel is the plug-in's.
+
+use crate::audio::{Audio, BUFFERS};
+use crate::embed::{Drawing, Panel};
+use crate::keys::Keys;
+use crate::rack::Rack;
+use crate::synths::{self, Entry};
+use eframe::egui::{self, Align, Color32, FontData, FontDefinitions, FontFamily, FontId, Layout, RichText, Sense, Stroke, StrokeKind, Vec2, vec2};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+const HOME: Vec2 = vec2(1000.0, 720.0);
+const BAR: f32 = 38.0;
+const CARD: f32 = 304.0;
+const INK: Color32 = Color32::from_rgb(0xe6, 0xe2, 0xd6);
+const DIM: Color32 = Color32::from_rgb(0x9a, 0x96, 0x8c);
+const AMBER: Color32 = Color32::from_rgb(0xf2, 0xa9, 0x3b);
+const GROUND: Color32 = Color32::from_rgb(0x1a, 0x1a, 0x1b);
+const RAISED: Color32 = Color32::from_rgb(0x2a, 0x2a, 0x2c);
+
+struct App {
+    /// None once the window has closed.
+    rack: Option<Rack>,
+    keys: Keys,
+    drawing: Drawing,
+    /// The first page is showing. A synth that is on plays on behind it.
+    home: bool,
+    size: Vec2,
+    pictures: Vec<Option<egui::TextureHandle>>,
+    devices: Vec<(String, String)>,
+    /// How many messages the keyboards had sent when last looked at, and when that changed.
+    heard: (u32, Option<Instant>),
+    quit: Option<Instant>,
+    /// For checks: how long each synth stays on, and what is still to come.
+    tour: Option<(Duration, Instant, std::slice::Iter<'static, Entry>)>,
+}
+
+/// Returns when the window is closed, or after `quit` seconds, spent on every synth in turn for a `tour`.
+///
+/// `background` is for checks: the window stays in front, so that it draws, but doesn't take the keyboard from another app.
+pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool) -> eframe::Result {
+    let mut viewport = egui::ViewportBuilder::default().with_inner_size(HOME).with_resizable(false).with_maximize_button(false);
+    if background { viewport = viewport.with_always_on_top().with_active(false) }
+    let options = eframe::NativeOptions {
+        viewport,
+        // our own settings remember what matters
+        persist_window: false,
+        event_loop_builder: background.then(|| Box::new(crate::embed::stay_behind) as _),
+        ..Default::default()
+    };
+    eframe::run_native("Vintage Synths", options, Box::new(move |cc| {
+        dress(&cc.egui_ctx);
+        Ok(Box::new(App {
+            home: rack.playing.is_none(),
+            rack: Some(rack),
+            keys: Keys::default(),
+            drawing: Drawing::current(),
+            size: HOME,
+            pictures: vec![None; synths::ALL.len()],
+            devices: Audio::devices(),
+            heard: (0, None),
+            tour: quit.filter(|_| tour).map(|s| (Duration::from_secs_f32(s / synths::ALL.len() as f32), Instant::now(), synths::ALL.iter())),
+            quit: quit.map(|s| Instant::now() + Duration::from_secs_f32(s)),
+        }))
+    }))
+}
+
+fn dress(ctx: &egui::Context) {
+    let mut f = FontDefinitions::default();
+    for (name, data) in [
+        ("book", &include_bytes!("../../crates/synth-panel/fonts/Jost-Book.ttf")[..]),
+        ("medium", &include_bytes!("../../crates/synth-panel/fonts/Jost-Medium.ttf")[..]),
+    ] {
+        f.font_data.insert(name.into(), Arc::new(FontData::from_static(data)));
+        // the default fonts after it, for signs it lacks
+        let mut family = vec![name.to_string()];
+        family.extend(f.families[&FontFamily::Proportional].iter().cloned());
+        f.families.insert(FontFamily::Name(name.into()), family);
+    }
+    let book = f.families[&FontFamily::Name("book".into())].clone();
+    f.families.insert(FontFamily::Proportional, book);
+    ctx.set_fonts(f);
+    ctx.set_theme(egui::Theme::Dark);
+    ctx.all_styles_mut(|s| {
+        s.visuals.panel_fill = GROUND;
+        s.visuals.override_text_color = Some(INK);
+        s.interaction.selectable_labels = false;
+        s.text_styles.insert(egui::TextStyle::Body, FontId::proportional(15.0));
+        s.text_styles.insert(egui::TextStyle::Button, FontId::proportional(15.0));
+    });
+}
+
+fn medium(text: &str, size: f32) -> RichText {
+    RichText::new(text).font(FontId::new(size, FontFamily::Name("medium".into())))
+}
+
+impl eframe::App for App {
+    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        let Some(rack) = &mut self.rack else { return };
+        rack.tick();
+        self.keys.update(ctx, &rack.audio.link);
+        let heard = rack.audio.link.heard.load(std::sync::atomic::Ordering::Relaxed);
+        if heard != self.heard.0 { self.heard = (heard, Some(Instant::now())) }
+
+        let mut pick = None;
+        if self.home {
+            let edge = egui::Frame::new().fill(GROUND).inner_margin(egui::Margin::symmetric(20, 0));
+            egui::TopBottomPanel::bottom("settings").frame(edge).show_separator_line(false).show(ctx, |ui| self.settings(ui));
+            egui::CentralPanel::default().show(ctx, |ui| pick = self.chooser(ui));
+        } else {
+            let edge = egui::Frame::new().fill(GROUND).inner_margin(egui::Margin::symmetric(10, 0));
+            egui::TopBottomPanel::top("bar").exact_height(BAR).frame(edge).show_separator_line(false).show(ctx, |ui| pick = self.bar(ui));
+            egui::CentralPanel::default().show(ctx, |_| {});
+        }
+        if let Some((each, next, rest)) = &mut self.tour && Instant::now() >= *next && let Some(e) = rest.next() {
+            *next += *each;
+            pick = Some(e);
+        }
+        let Some(rack) = &mut self.rack else { return };
+        if let Some(e) = pick {
+            if rack.playing.as_ref().is_none_or(|p| p.entry.id != e.id) { rack.pick(e) }
+            self.home = false;
+        }
+        if let Some(p) = &rack.playing {
+            if !self.home && p.face.with_panel(|_| ()).is_none() {
+                // room for the bar here, and the window's title and the menu bar above it
+                let room = ctx.input(|i| i.viewport().monitor_size).map_or((u32::MAX, u32::MAX), |m| (m.x as u32, (m.y - BAR - 90.0) as u32));
+                if let Some(panel) = Panel::new(frame, BAR as u32, room) { p.face.open(panel); }
+            }
+            p.face.with_panel(|panel| panel.show(!self.home));
+        }
+        let size = match &rack.playing {
+            Some(p) if !self.home => {
+                // the panel follows the place it was given a frame later
+                let (w, h) = p.face.with_panel(Panel::size).unwrap_or(p.face.size());
+                vec2(w as f32, h as f32 + BAR)
+            }
+            _ => HOME,
+        };
+        if size != self.size {
+            self.size = size;
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
+        }
+        self.drawing.resume();
+        if self.quit.is_some_and(|t| Instant::now() > t) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
+        // for the lights and figures, and for keyboards and devices that come and go
+        ctx.request_repaint_after(Duration::from_millis(100));
+    }
+
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        if let Some(rack) = self.rack.take()
+            && self.quit.is_some()
+        {
+            println!("peak {:.4} load {:.2}% delay {:.1} ms", rack.audio.peak(), rack.audio.load() * 100.0, rack.delay().unwrap_or(0.0) * 1e3);
+        }
+    }
+}
+
+impl App {
+    /// The first page: a picture of each synth to click.
+    fn chooser(&mut self, ui: &mut egui::Ui) -> Option<&'static Entry> {
+        let mut pick = None;
+        ui.add_space(10.0);
+        ui.horizontal(|ui| {
+            ui.add_space(12.0);
+            ui.label(medium("Pick a synth", 24.0));
+        });
+        ui.add_space(6.0);
+        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            for (row, three) in synths::ALL.chunks(3).enumerate() {
+                ui.horizontal(|ui| {
+                    ui.add_space(12.0);
+                    for (i, e) in three.iter().enumerate() {
+                        let on = self.rack.as_ref().and_then(|r| r.playing.as_ref()).is_some_and(|p| p.entry.id == e.id);
+                        let picture = self.pictures[row * 3 + i].get_or_insert_with(|| picture(ui.ctx(), e));
+                        if card(ui, e, picture, on) { pick = Some(e) }
+                        ui.add_space(6.0);
+                    }
+                });
+                ui.add_space(12.0);
+            }
+        });
+        pick
+    }
+
+    fn settings(&mut self, ui: &mut egui::Ui) {
+        let Some(rack) = &mut self.rack else { return };
+        ui.add_space(10.0);
+        ui.columns(2, |c| {
+            c[0].label(medium("Sound", 17.0));
+            let s = rack.settings.clone();
+            let (mut device, mut buffer) = (s.device.clone(), s.buffer);
+            let auto = "The system's sound output".to_string();
+            c[0].horizontal_top(|ui| {
+                let name = device.as_ref().map_or(auto.clone(), |id| self.devices.iter().find(|d| d.0 == *id).map_or("(not connected)".into(), |d| d.1.clone()));
+                let menu = egui::ComboBox::from_id_salt("device").width(250.0).truncate().selected_text(name).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut device, None, auto);
+                    for (id, name) in &self.devices { ui.selectable_value(&mut device, Some(id.clone()), name); }
+                });
+                if menu.response.clicked() { self.devices = Audio::devices() }
+                egui::ComboBox::from_id_salt("buffer").width(110.0).selected_text(format!("{buffer} samples")).show_ui(ui, |ui| {
+                    for n in BUFFERS { ui.selectable_value(&mut buffer, n, format!("{n} samples")); }
+                }).response.on_hover_text("Smaller is quicker; larger is safer from clicks");
+            });
+            if (&device, buffer) != (&s.device, s.buffer) { rack.choose_output(device, buffer) }
+            let delay = rack.delay().map_or(String::new(), |d| format!(", {:.0} ms from key to sound", d * 1e3));
+            c[0].label(RichText::new(format!("{}{delay}.", rack.audio.place)).color(DIM).size(13.0));
+            for t in rack.audio.trouble.iter().chain(&rack.unsaved).chain(&rack.damaged) { c[0].label(RichText::new(t).color(AMBER)); }
+
+            c[1].horizontal(|ui| {
+                ui.label(medium("Keyboards", 17.0));
+                light(ui, self.heard.1);
+            });
+            if rack.midi.keyboards.is_empty() { c[1].label("No MIDI keyboard is connected. One plugged in now will show up here."); }
+            let mut change = None;
+            c[1].horizontal_wrapped(|ui| for k in &rack.midi.keyboards {
+                let mut on = !rack.settings.midi_off.contains(&k.name);
+                if ui.checkbox(&mut on, &k.name).changed() { change = Some((k.name.clone(), on)) }
+            });
+            if let Some((name, on)) = change { rack.listen(&name, on) }
+            let own = format!("This computer's keys play too: A to P from {}, Z and X change octave.", self.keys.name());
+            c[1].label(RichText::new(own).color(DIM).size(13.0));
+        });
+        ui.add_space(12.0);
+    }
+
+    /// Above a synth's panel.
+    fn bar(&mut self, ui: &mut egui::Ui) -> Option<&'static Entry> {
+        let mut pick = None;
+        let rack = self.rack.as_ref()?;
+        let on = rack.playing.as_ref().map(|p| p.entry.id);
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            let delay = rack.delay().map_or(String::new(), |d| format!("{:.0} ms, ", d * 1e3));
+            ui.label(RichText::new(format!("{delay}{:.0} % load", rack.audio.load() * 100.0)).color(DIM).size(13.0));
+            let keyboards = match rack.midi.listening() { 0 => format!("keys A to P from {}", self.keys.name()), 1 => "1 keyboard".into(), n => format!("{n} keyboards") };
+            ui.label(RichText::new(keyboards).color(DIM).size(13.0));
+            light(ui, self.heard.1);
+            if let Some(t) = rack.audio.trouble.as_ref().or(rack.unsaved.as_ref()).or(rack.damaged.as_ref()) { ui.label(RichText::new("⚠").color(AMBER)).on_hover_text(t); }
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                if ui.button("‹ All synths").clicked() { self.home = true }
+                egui::ScrollArea::horizontal().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+                    for e in synths::ALL {
+                        if ui.selectable_label(on == Some(e.id), e.synth.name).clicked() { pick = Some(e) }
+                    }
+                });
+            });
+        });
+        pick
+    }
+}
+
+/// Lit for a moment after each MIDI message.
+fn light(ui: &mut egui::Ui, heard: Option<Instant>) {
+    let (r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+    let lit = heard.is_some_and(|t| t.elapsed() < Duration::from_millis(150));
+    ui.painter().circle(r.center(), 4.0, if lit { AMBER } else { RAISED }, Stroke::new(1.0_f32, DIM));
+}
+
+fn card(ui: &mut egui::Ui, e: &Entry, picture: &egui::TextureHandle, on: bool) -> bool {
+    let (r, seen) = ui.allocate_exact_size(vec2(CARD, 206.0), Sense::click());
+    let edge = if on || seen.hovered() { AMBER } else { Color32::from_rgb(0x3a, 0x3a, 0x3c) };
+    let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
+    p.rect(r, 6.0, RAISED, Stroke::new(if on { 2.0_f32 } else { 1.0 }, edge), StrokeKind::Inside);
+    // whole, in the middle of its place
+    let place = egui::Rect::from_min_size(r.min + vec2(10.0, 10.0), vec2(CARD - 20.0, 140.0));
+    let size = picture.size_vec2();
+    let size = size * (place.width() / size.x).min(place.height() / size.y);
+    p.image(picture.id(), egui::Rect::from_center_size(place.center(), size), egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
+    p.text(r.min + vec2(12.0, 156.0), egui::Align2::LEFT_TOP, e.synth.name, FontId::new(17.0, FontFamily::Name("medium".into())), INK);
+    let about = p.layout(e.synth.about.into(), FontId::proportional(12.5), DIM, CARD - 24.0);
+    p.galley(r.min + vec2(12.0, 180.0), about, DIM);
+    seen.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+}
+
+/// The panel's photograph, made smaller by averaging squares of pixels.
+fn picture(ctx: &egui::Context, e: &Entry) -> egui::TextureHandle {
+    let image = read_png(e.picture).unwrap_or_else(|| egui::ColorImage::new([1, 1], RAISED));
+    ctx.load_texture(e.id, image, egui::TextureOptions::LINEAR)
+}
+
+fn read_png(data: &[u8]) -> Option<egui::ColorImage> {
+    let mut d = png::Decoder::new(std::io::Cursor::new(data));
+    d.set_transformations(png::Transformations::normalize_to_color8() | png::Transformations::ALPHA);
+    let mut r = d.read_info().ok()?;
+    let mut raw = vec![0; r.output_buffer_size()?];
+    let f = r.next_frame(&mut raw).ok()?;
+    let (w, n) = (f.width as usize, f.color_type.samples());
+    let k = w.div_ceil(2 * CARD as usize); // for a screen with two pixels to a point
+    let size = [w / k, f.height as usize / k];
+    let mut out = egui::ColorImage::new(size, Color32::BLACK);
+    for (i, p) in out.pixels.iter_mut().enumerate() {
+        let (x, y) = (i % size[0] * k, i / size[0] * k);
+        let mean = |c: usize| ((0..k * k).map(|j| raw[((y + j / k) * w + x + j % k) * n + c] as usize).sum::<usize>() / (k * k)) as u8;
+        *p = if n == 4 { Color32::from_rgba_premultiplied(mean(0), mean(1), mean(2), mean(3)) } else { Color32::from_gray(mean(0)) };
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_picture_can_be_read() {
+        for e in synths::ALL { assert!(read_png(e.picture).is_some_and(|i| i.size[0] > 400), "{}", e.id) }
+    }
+}

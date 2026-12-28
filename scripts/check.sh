@@ -4,14 +4,16 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78)
+P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
 for p in mono82 poly78 mono70 poly82 duo78; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
+if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
 for p in mono82 poly78 mono70 poly82 duo78; do scripts/bundle.sh $p 2>&1 | tail -1; done
+scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
 expect() { local want="$1"; shift; local got; got=$(host "$@" | grep ' = ' | tail -1); [[ "$got" == ${~want} ]] && echo "ok   $want" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
@@ -56,6 +58,8 @@ expect 'Resonance = 0.75*'  open rclick 731 142 midi B0 4A 0E run .1 midi B0 4A 
 bent '220-220 246-246 220-220 ' run .3 run .5 hold 92 547 60 -4 run .3 run .5 drop run .3 run .5
 bent '20?-23? 220-220 ' run .3 hold 92 547 0 -40 run .3 run .5 drop run .3 run .5
 bent '21?-22? 20?-23? 21?-22? ' midi B0 01 20 run .3 run .5 hold 92 547 0 -40 run .3 run .5 drop run .3 run .5
+# reset all controllers brings the wheels back
+bent '220-220 ' midi B0 01 7F midi E0 7F 7F run .1 midi B0 79 00 run .3 run .5
 # the keyboard's pitch wheel still bends while the lever is pushed
 bent '23?-26? 246-246 ' run .3 hold 92 547 0 -40 midi E0 7F 7F run .3 run .5 drop run .3 run .5
 # a key on the panel's keyboard
@@ -197,7 +201,22 @@ dry=($(ring)) got=($(ring set 'FX Reverb=1' set 'FX Reverb Decay=0.45'))
 (( got[3] > 0.001 && dry[3] < 0.0001 && got[5] == 0 )) && echo "ok   reverb tail: $got, without: $dry" || { echo "FAIL reverb tail: $got, without: $dry"; exit 1; }
 host open ctl '{"cmd":"patch","name":"rule the world pulse"}' click 878 27 shot target/check/effects.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 effects) ids=()
+app() {
+echo "-- the app"
+for p in plugins/*(/:t); do grep -q "^    $p,$" app/src/synths.rs || { echo "FAIL $p is not in app/src/synths.rs"; exit 1; }; done
+# with no sound device, every synth's panel in turn; then one is set and played from outside, and is as it was left the next time
+APP="target/Vintage Synths.app/Contents/MacOS/Vintage Synths"; D=target/check/app; rm -rf $D
+"$APP" --silent --data $D --tour --for 6 | grep -q '^peak' && echo "ok   every panel" || { echo "FAIL the tour"; exit 1; }
+"$APP" --silent --data $D --synth poly78 --for 4 > target/check/app-run.txt & local pid=$!
+s=(scripts/synth --to $pid); for i in {1..30}; do $s get cutoff >/dev/null 2>&1 && break; sleep .1; done
+$s set cutoff=0.25; $s play "60+64:.5"; wait $pid
+[[ $(<target/check/app-run.txt) == 'peak 0.'[1-9]* ]] && echo "ok   scripts/synth: $(<target/check/app-run.txt)" || { echo "FAIL the app played nothing"; exit 1; }
+"$APP" --silent --data $D --for 3 > /dev/null & pid=$!
+s=(scripts/synth --to $pid); for i in {1..30}; do $s get cutoff >/dev/null 2>&1 && break; sleep .1; done
+[[ $($s get cutoff) == 'cutoff '*' 0.25 '* && $(scripts/synth list) == *"Poly-78, process $pid"* ]] && echo "ok   settings are kept" || { echo "FAIL settings are lost"; exit 1; }
+wait $pid
+}
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 effects app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

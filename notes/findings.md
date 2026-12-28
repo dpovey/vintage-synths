@@ -208,6 +208,24 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
   editor closed; changes reach the host's parameters once an editor is open. Tested in the offline host, not in Logic or
   MainStage. Neither app is sandboxed, so nothing is expected to block it there. Evidence: `scripts/check.sh`.
 
+## The app
+
+- **F-70** (2026-12-28, measured) nih-plug keeps the parts a direct host needs (parameter setters, the transport, the task
+  executor) private, but its CLAP wrapper is public, so an app can link the synths and host them through CLAP in-process.
+  All five synths, their panels, effects and saved state work this way with no change to their code. Its own standalone
+  wrapper can't change synth or device while running and takes a mutex in the audio callback. Evidence: `notes/app.md`,
+  `scripts/check.sh` (the app).
+- **F-71** (2026-12-28, measured) On an M5 Pro the app took 2 to 5% of one core while playing and drawing (Poly-78 with ten
+  voices the most), and 140 MB. Core Audio reported 5.1 ms from the app to a wired headphone output with a 128-sample buffer at
+  48 kHz, 3.8 ms with 64. That is the reported figure, not a recording of a key and its sound. Effects were off.
+  Evidence: the app run with `--muted --for 6` for each synth, a ten-note chord held through `scripts/synth`, and `ps`.
+- **F-72** (2026-12-28, measured) The app adds no allocation to the audio thread: a test counts them for every synth while
+  notes, wheels, pedal and a change of synth go through. nih-plug allocates once, the first time a synth runs, so the app
+  runs each one once before handing it over. Evidence: `app/src/audio/tests.rs`.
+- **F-73** (2026-12-28, measured) When a Core Audio device in use was removed, the app moved to the system's output, said so,
+  and went back when it returned. Tried with an aggregate device made for the purpose, not by pulling out an interface.
+  Evidence: `--muted` with that device chosen, and the first page's text before, during and after.
+
 ## Panels
 
 - **F-39** (2026-12-28, measured) Mono-82's panel has the SH-101's sections and controls in the original's order, checked

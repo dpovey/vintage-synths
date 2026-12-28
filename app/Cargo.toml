@@ -1,0 +1,33 @@
+[package]
+name = "synth-app"
+description = "Plays any of the synths without a DAW."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+synth-plugin.workspace = true
+mono82 = { path = "../plugins/mono82" }
+poly78 = { path = "../plugins/poly78" }
+mono70 = { path = "../plugins/mono70" }
+poly82 = { path = "../plugins/poly82" }
+duo78 = { path = "../plugins/duo78" }
+# the same source as nih-plug's, so that the types are the same
+clap-sys = { git = "https://github.com/micahrj/clap-sys.git", rev = "25d7f53fdb6363ad63fbd80049cb7a42a97ac156" }
+cpal = "0.18"
+midir = "0.11"
+# the egui version the panels use
+eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
+png = "0.18"
+raw-window-handle = "0.6"
+crossbeam-queue = "0.3"
+atomic_refcell = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+winit = { version = "0.30", default-features = false }
+objc2 = "0.5"
+objc2-foundation = "0.2"
+objc2-app-kit = { version = "0.2", features = ["NSResponder", "NSView", "NSWindow"] }
