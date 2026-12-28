@@ -572,6 +572,8 @@ The tests named are in `plugins/table82/src/voice/tests.rs` unless a path is giv
   34 inputs peaks at 2.8 at most. Plugging, unplugging and changing a part under a soft chord make no click and allocate nothing. Evidence: `plugins/graft26/src/voice/cable_tests.rs`; the
   peaks from renders in `auhost`, which aren't kept.
 - **F-221** (2026-12-29, unverified) The six patches with cables were set by measuring them with and without their cables. Nobody has judged them by ear. Evidence: `patches/graft26/house/`.
+- **F-222** (2026-12-29, measured) Graft-26 with cables, and Mono-78 with its cable drawing in the shared crate, pass `auval`, Apple's validator, as installed. Evidence: `auval -v aumu Gr26 Dpvy`,
+  `auval -v aumu Mo78 Dpvy`.
 
 ### String-74 (based on the ARP Solina String Ensemble)
 
