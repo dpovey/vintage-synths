@@ -107,7 +107,12 @@ fn waves_are_what_the_switches_say() {
     let saw = one(Wave1::Saw, 0.0);
     assert!((harmonic(&saw, 2.0) - 0.5).abs() < 0.05);
     let tri = one(Wave1::Triangle, 0.0);
-    assert!(harmonic(&tri, 2.0) < 0.02 && (harmonic(&tri, 3.0) - 1.0 / 9.0).abs() < 0.02);
+    // as measured: harmonics 2 to 5 of three recordings, two units, in dB
+    for (n, low, high) in [(2.0, -27.5, -20.5), (3.0, -23.0, -21.0), (4.0, -33.5, -29.5), (5.0, -35.0, -32.0)] {
+        let db = 20.0 * harmonic(&tri, n).log10();
+        assert!((low..high).contains(&db), "harmonic {n}: {db} dB");
+    }
+    near((level(&tri, 220.0) / level(&saw, 220.0)) as f32, 1.29, 0.04);
     let square = one(Wave1::Pulse, 0.0);
     assert!(harmonic(&square, 2.0) < 0.02 && (harmonic(&square, 3.0) - 1.0 / 3.0).abs() < 0.04);
     assert!(harmonic(&one(Wave1::Pulse, 0.6), 2.0) > 0.5);
@@ -182,15 +187,24 @@ fn the_highest_key_plays_and_legato_does_not_start_the_envelopes_again() {
 }
 
 #[test]
-fn portamento_slides_in_hertz_of_the_same_pitch_scale() {
+fn portamento_glides_in_volts_as_measured_and_falls_evenly_at_first() {
     let p = Patch { portamento: 1.0, ..plain() };
-    let mut v = with(&[]);
-    v.note_on(60, 1.0, &p);
-    render(&mut v, &p, 0.01);
-    near(v.note, 60.0, 1e-3);
-    v.note_on(72, 1.0, &p);
-    render(&mut v, &p, GLIDE_S);
-    near(v.note, 72.0 - 12.0 / std::f32::consts::E, 0.05);
+    let glide = |from: u8, to: u8, secs: f32| {
+        let mut v = with(&[]);
+        v.note_on(from, 1.0, &p);
+        render(&mut v, &p, 0.01);
+        near(v.key, key_volts(from), 1e-3);
+        v.note_off(from, &p);
+        v.note_on(to, 1.0, &p);
+        render(&mut v, &p, secs);
+        v.key
+    };
+    // up, from 1 V to 8, it is 1/e short of the key after its time constant
+    near(glide(48, 84, GLIDE_S), 8.0 - 7.0 / std::f32::consts::E, 0.02);
+    // down, it loses as much in the second time constant as in the first, and later settles on the key
+    near(glide(84, 48, GLIDE_S), 8.0 - FALL, 0.02);
+    near(glide(84, 48, 2.0 * GLIDE_S), 8.0 - 2.0 * FALL, 0.02);
+    near(glide(84, 48, 10.0 * GLIDE_S), 1.0, 0.01);
 }
 
 // --- every output

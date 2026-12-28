@@ -80,5 +80,6 @@ and VCO 2's pitch.
 
 - **Left out:** the headphone socket.
 - **Ours:** the strip along the foot of the panel, and that Mono-78 Insert is played by the track without cables. The original needs a cable each for pitch and trigger.
-- Ranges are from the owner's and service manuals, filters from published circuit analyses. Its sound has not been compared with a real unit. Where the
+- Ranges are from the owner's and service manuals, filters from published circuit analyses. The triangle, the narrow pulse and the portamento's
+  curve are [set from recordings](../../notes/recordings.md#mono-78-and-the-ms-20) of a 1978 unit; filters, envelopes and whole patches have not been compared with one. Where the
   numbers come from: [findings](../../notes/findings.md#mono-78-based-on-the-korg-ms-20).

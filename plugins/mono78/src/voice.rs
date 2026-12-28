@@ -98,13 +98,15 @@ const LIMIT: [f32; 2] = [2.4, 1.9];
 const HISS: [f32; 2] = [3e-4, 1e-4];
 /// The early filter oscillates a little below its cutoff; the service manual tunes it as it oscillates.
 const TRIM: [f32; 2] = [1.04, 1.0];
-/// The narrow pulse of oscillator 2.
-const NARROW: f32 = 0.12;
+/// The narrow pulse of oscillator 2, measured.
+const NARROW: f32 = 0.07;
 /// The pulse and the ring modulator against the saw.
 const PULSE: f32 = 0.66;
 const RING: f32 = 0.55;
 /// Time constant of the portamento at 10.
 const GLIDE_S: f32 = 0.44;
+/// Going down, the portamento is no faster than from this many volts above the key, measured: it falls evenly, then settles.
+const FALL: f32 = 1.9;
 /// Semitones the pitch wheel bends while no cable is in its jack, and the vibrato the mod wheel adds.
 const BEND: f32 = 2.0;
 const VIBRATO: f32 = 1.0;
@@ -128,6 +130,16 @@ fn peak(knob: f32, late: bool) -> f32 {
     let i = points.iter().position(|p| knob <= p.0).unwrap_or(4).max(1);
     let ((x0, y0), (x1, y1)) = (points[i - 1], points[i]);
     y0 + (y1 - y0) * ((knob - x0) / (x1 - x0)).clamp(0.0, 1.0)
+}
+/// Volts at the keyboard's output for a MIDI note.
+fn key_volts(note: u8) -> f32 {
+    (8.0 * ((note as f32 - TOP_KEY) / 12.0).exp2()).min(CV_MOST)
+}
+/// The triangle as measured: its upper tip is rounded off, and it has a trace of the saw.
+#[inline]
+fn blunt(tri: f32, saw: f32) -> f32 {
+    let over = tri - 0.78;
+    1.06 * (tri - 0.5 * (over + (over * over + 0.02).sqrt())) + 0.06 * saw
 }
 /// What a modulation knob lets through: an audio-taper potentiometer.
 fn taper(knob: f32) -> f32 {
@@ -161,8 +173,11 @@ pub struct Voice {
     fade: f32,
     dec: Decimate2,
     notes: NoteStack,
-    note: f32,
+    /// Of the keyboard, in volts: now, and where it glides to.
+    key: f32,
     target: f32,
+    /// The MIDI note of `target`.
+    note: u8,
     /// Not played yet, so there is nothing to glide from.
     fresh: bool,
     gate: bool,
@@ -213,8 +228,8 @@ impl Voice {
         match self.notes.current() {
             None => self.gate = false,
             Some(h) => {
-                self.target = h.note as f32;
-                if std::mem::take(&mut self.fresh) { self.note = self.target }
+                (self.note, self.target) = (h.note, key_volts(h.note));
+                if std::mem::take(&mut self.fresh) { self.key = self.target }
                 if !self.gate { self.gap = 2 }
                 self.gate = true;
             }
@@ -257,7 +272,7 @@ impl Voice {
         self.gap = self.gap.saturating_sub(1);
         self.keyed = self.gate || self.keyed && self.eg2.active() && !self.external.on();
         self.volts[J::kbd_cv as usize] = if self.insert && !self.keyed { self.volts[J::esp_cv as usize] }
-            else { (8.0 * ((self.note - TOP_KEY) / 12.0).exp2()).min(CV_MOST) };
+            else { self.key };
         let down = key_down || self.insert && !self.gate && self.external.on();
         self.put(J::kbd_trig, if down { 0.0 } else { 5.0 });
         self.put(J::wheel, 5.0 * self.bend);
@@ -306,7 +321,7 @@ impl Voice {
         // the pulse gets so narrow that it goes away
         let there = (k.width / 0.02).min(1.0);
         let one_out = match p.wave1 {
-            Wave1::Triangle => one.tri,
+            Wave1::Triangle => blunt(one.tri, one.saw),
             Wave1::Saw => one.saw,
             Wave1::Pulse => PULSE * there * one.pulse,
             Wave1::Noise => white,
@@ -360,8 +375,9 @@ impl Engine for Voice {
             fade: 1.0,
             dec: Decimate2::default(),
             notes: NoteStack::highest_first(),
-            note: 60.0,
-            target: 60.0,
+            key: key_volts(60),
+            target: key_volts(60),
+            note: 60,
             fresh: true,
             gate: false,
             gap: 0,
@@ -440,7 +456,7 @@ impl Engine for Voice {
         [self.volts[J::mg_rect as usize] > GROUND, self.was_on, self.external.peak(), self.external.on()].map(|on| on as u8 as f32)
     }
     fn sounding(&self) -> u128 {
-        if self.gate { return 1 << self.target as u8 }
+        if self.gate { return 1 << self.note }
         // the key nearest to what the track plays
         let hz = self.volts[J::kbd_cv as usize];
         if self.insert && self.was_on && hz > 0.0 { 1 << (TOP_KEY + 12.0 * (hz / 8.0).log2()).round().clamp(0.0, 127.0) as u8 } else { 0 }
@@ -492,7 +508,7 @@ impl Engine for Voice {
                 filter: [(g[7], g[8], [g[9], g[10]]), (g[11], g[12], [g[13], g[14]])],
                 lean: g[15], volume: g[16], bend: g[17], vibrato: g[18], sustain: g[19],
             };
-            self.note += (self.target - self.note) * glide;
+            self.key += (self.target - self.key).max(-FALL) * glide;
             let now = if self.insert { self.track[i] } else { 0.0 };
             let half = 0.5 * (self.was + now);
             self.was = now;
