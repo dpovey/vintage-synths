@@ -1,0 +1,25 @@
+{
+  "name": "Large Persons",
+  "after": "Every band of the voice moved down two places",
+  "demo": "45:1.2:.05 48:1.2:.05 43:1.2:.05 50:1.6",
+  "values": {
+    "wave": 1,
+    "pin1": 3,
+    "pin2": 4,
+    "pin3": 5,
+    "pin4": 6,
+    "pin5": 7,
+    "pin6": 8,
+    "pin7": 9,
+    "pin8": 10,
+    "pin9": 11,
+    "pin10": 12,
+    "pin11": 13,
+    "pin12": 14,
+    "pin13": 15,
+    "pin14": 16,
+    "pin15": 0,
+    "pin16": 0,
+    "volume": 0.83
+  }
+}

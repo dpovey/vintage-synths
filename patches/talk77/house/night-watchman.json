@@ -1,0 +1,11 @@
+{
+  "name": "Night Watchman",
+  "after": "One low note that goes up a little with the voice",
+  "demo": "45:1.2:.05 48:1.2:.05 43:1.2:.05 50:1.6",
+  "values": {
+    "wave": 1,
+    "vary": 1,
+    "slew": 0.95,
+    "volume": 0.83
+  }
+}

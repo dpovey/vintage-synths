@@ -3,7 +3,7 @@
 
   scripts/demo.py OUT_DIR [patches/poly78/songs/*.json ...]     default: every patch that has a "demo"
 
-The patch is loaded from its file through the control socket, so a file can be tried before it is built in.
+A vocoder hears demo/talk77-voice.wav, from its start. The patch is loaded from its file through the control socket, so a file can be tried before it is built in.
 """
 import json, os, runpy, subprocess, sys
 from pathlib import Path
@@ -18,6 +18,9 @@ for f in map(Path, sys.argv[2:] or sorted(Path("patches").glob("*/*/*.json"))):
         continue
     env = dict(l.split("=", 1) for l in Path("plugins", f.parts[-3], "bundle.env").read_text().split() if "=" in l)
     todo = ["run", ".1", "ctl", json.dumps({"cmd": "patch", "name": p["name"], "values": p["values"]})]
+    if env.get("KIND") == "vocoder":
+        env["SUBTYPE"] = "aumf:" + env["SUBTYPE"]
+        todo += ["feed", "demo/talk77-voice.wav"]
     for wait, on, off in events(p["demo"]):
         if wait:
             todo += ["run", str(wait)]

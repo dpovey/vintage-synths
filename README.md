@@ -22,6 +22,7 @@ licensed.
 | Chorus-82 | the chorus in the Roland Juno-60 | works on any track; sweeps, balance and tone matched to recordings of a real unit; without the original's noise |
 | Ensemble-74 | the ensemble in the ARP Solina String Ensemble | works on any track; sweeps matched to recordings of a real unit; without the original's noise |
 | Phase-74 | Countryman 968 | works on any track; delays, follower and slewing from the maker's data sheet; not yet compared with a real one |
+| Talk-77 | EMS Vocoder 2000, with a pin matrix and band levels after the 5000's | makes a chord or another synth speak with a voice; filters and followers from the service manual, where it gives values; not yet compared with a real one, nor tried in Logic |
 | Tape-70 | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed; tone set by ear and measurement, not matched to a real machine |
 
 This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to
@@ -41,6 +42,7 @@ their owners and are used here only to say what each synth or effect is based on
 ![Ensemble-74](demo/ensemble74.png)
 ![Phase-74](demo/phase74.png)
 ![Tape-70](demo/tape70.png)
+![Talk-77](demo/talk77.png)
 
 ## Play without a DAW
 
@@ -65,14 +67,14 @@ There is no song to follow, so the arpeggiators of Mono-82 and Quad-78 keep 120 
 testing.
 
 To add a synth to the app: a line in `app/src/synths.rs`, its crate in `app/Cargo.toml`, and its picture in `demo/`.
-`scripts/check.sh` fails until it is there.
+`scripts/check.sh` fails until it is there. Effects and Talk-77 are not in it: the app has no sound input.
 [How the app hosts the synths](notes/app.md) has the design, and what Windows still needs.
 
 ## Layers
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a two-pole one, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, three-line string ensemble, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, phase, chorus, echo, reverb), a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a two-pole one, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, three-line string ensemble, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, phase, chorus, echo, reverb), a vocoder in parts, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-parts` | the parts of the synths by kind (oscillators, filters, envelopes and so on), numbered for good, in slots that change part without a click | `synth-dsp` |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
@@ -90,6 +92,9 @@ implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from
 A new effect plug-in implements `outboard::Effect` for an effect in `synth_dsp::fx`, exports itself with
 `synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-82 is the example to copy.
 
+An effect that also needs notes, a panel with keys or a side chain is an `Instrument` that says which `INPUTS` it has. Talk-77 is the
+example, and also of two Audio Units in one bundle.
+
 ## Build and check
 
 macOS on Apple silicon, with Rust and the Xcode command line tools.
@@ -98,10 +103,11 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
 auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Octa-80: octa80, Oc80; Digi-83: digi83, Dg83; Graft-26: graft26, Gr26; String-74: string74, St74)
-auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74; Phase-74: phase74, Ph74; Tape-70: tape70, Ta70)
+auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74; Phase-74: phase74, Ph74; Tape-70: tape70, Ta70; Talk-77 Insert: talk77, Ti77)
+auval -v aumf Tk77 Dpvy               # and for Talk-77 itself
 scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
-scripts/effect_demos.sh               # render the effects' demos into demo/
+scripts/effect_demos.sh               # render the effects' and Talk-77's demos into demo/
 ```
 
 Optional: `cargo install kache --locked`. `check.sh` and `bundle.sh` then compile through
@@ -111,7 +117,7 @@ Optional: `cargo install kache --locked`. `check.sh` and `bundle.sh` then compil
 Installers for Mac and Windows are not built yet: [the investigation and plan](notes/packaging.md).
 
 In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82. An effect is in any track's Audio FX slot:
-Audio Units > Dpvy > Chorus-82.
+Audio Units > Dpvy > Chorus-82. Talk-77 needs [a few steps more](#talk-77).
 
 ## Controllers
 
@@ -133,6 +139,8 @@ Audio Units > Dpvy > Chorus-82.
   oscillators' levels, ring modulator and LFO rate.
   String-74: faders to the bass volume, crescendo, sustain, all the registers but the horn, and volume; knobs to the horn,
   modulation, output and tuning.
+  Talk-77: faders to the odd bands' levels and volume; knobs to the speech, excitation, noise and oscillator levels, pitch, slew rate,
+  detune and glide.
   In a host, the keyboard's custom modes send their own numbers: use learn.
 - **On the panel:** wheels and the bender work with the mouse. Mono-82's bender goes sideways for pitch and filter and
   up for vibrato, by the three sliders above it, and springs back. Poly-82's bends pitch and filter by the amounts set above it, and pushing it up brings in the LFO.
@@ -164,7 +172,7 @@ Audio Units > Dpvy > Chorus-82.
 - **String-74's OUTPUT:** the original has two sockets: HIGH is the bright one, LOW is duller at the top. MODULATION off takes the
   ensemble away.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else. On Poly-82 the
-  mod wheel acts as its LFO TRIG button, by degrees.
+  mod wheel acts as its LFO TRIG button, by degrees. On Talk-77 it is the swell pedal.
 
 Limit: a hardware move made while the editor is closed is heard but not saved until the editor is next opened. In the app,
 that means while its window is minimised or covered.
@@ -277,6 +285,43 @@ two more on the second for the reverb's tail, then move the result slightly earl
 
 [How it works, and why](notes/tape-machine.md).
 
+## Talk-77
+
+A vocoder: it measures how loud a voice is in 16 bands and gives another sound, the excitation, the same levels, so that the sound
+speaks. It has oscillators and noise inside, so a voice and a keyboard are enough. It comes as two plug-ins in one file. **None of
+the steps below has been tried in Logic or MainStage yet;** both plug-ins pass the offline checks.
+
+**Play chords with a voice (Talk-77), in Logic:**
+
+1. Put the voice on an audio track: a recording, or a microphone with input monitoring on.
+2. Make a software instrument track. In its Instrument slot choose AU MIDI-controlled Effects > Dpvy > Talk-77.
+3. In the top right of the plug-in's window, set **Side Chain** to the voice's track.
+4. Select the instrument track and play while the voice sounds.
+5. To hear only the vocoder, set the voice track's output to No Output. If that silences the vocoder too, send the voice to an unused bus
+   and choose that bus in Side Chain.
+
+**In MainStage:** add a software instrument channel strip with Talk-77 in its Instrument slot, and choose the voice's audio channel strip
+or a bus in Side Chain.
+
+**Make another synth speak (Talk-77 Insert):** put it in an Audio FX slot of the voice's own track, from Audio Units > Dpvy, and set Side
+Chain to the synth's track. Set the oscillator's GATE to OFF, or choose the patch Borrowed Voice, to hear only that synth. Logic sends no
+notes to a plug-in in this slot, so its own oscillator drones at OSC. PITCH.
+
+- **V/UV:** the lamps show whether the voice is on a vowel (V) or a consonant (UV). At V/UV a GATE lets the noise in only on consonants,
+  or the oscillator only on vowels. 'S' GENERATOR makes consonants out of the side chain's sound.
+- **SLEW RATE** slurs the voice as you turn it down. FROZEN holds the sound of the moment. TIME SYMMETRY to the right starts words quickly and
+  lets them fade slowly.
+- **The pin matrix:** each column is a band of the excitation, and its pin sits in the row of the voice's band that opens it. Click a hole to
+  move the pin there, and click the pin to take it out. On the diagonal the speech is plain.
+- **PAUSE STUFFING** lets the excitation, or the voice itself, through between words.
+- **SWELL:** the mod wheel fades from the vocoder to the voice or the excitation, as a pedal does on the original.
+- **OSC. PITCH** at 261.63 Hz, the start, puts the keys in tune. PULSE is the original's thin buzz; SAW is ours and fuller.
+
+Put the voice in at a level where the meter reaches about 0. [demo/talk77-presets.wav](demo/talk77-presets.wav) has the house patches in alphabetical order, all
+with the same words, then the one for the Doctor Who theme; [demo/talk77-insert.wav](demo/talk77-insert.wav) is Quad-78 speaking through the insert. The words are from a public-domain reading.
+
+[What comes from the circuit, what is a guess, and why there are two plug-ins](notes/vocoder.md).
+
 ## Effects in every synth
 
 ![The effects open over Poly-78's panel](demo/effects.png)
@@ -329,7 +374,7 @@ Next: Yamaha CS-80, one voice first, then complete with velocity and both kinds 
 for keyboards that send none.
 
 After that, order open: parts from Digi-83 and later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
-[Doctor Who theme study](notes/doctor-who-theme.md) adds an EMS vocoder and the Synthi 100.
+[Doctor Who theme study](notes/doctor-who-theme.md) adds the Synthi 100.
 
 ## Rules for a new synth
 

@@ -8,7 +8,12 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 source "plugins/$1/bundle.env"
-if [[ "${KIND:-synth}" == effect ]]; then TYPE=aufx WHAT=effect TAG=Effects; else TYPE=aumu WHAT=synthesizer TAG=Synthesizer; fi
+# a vocoder is an effect that hears the keys, and its bundle holds a second Audio Unit, an ordinary effect
+case "${KIND:-synth}" in
+  effect) TYPE=aufx WHAT=effect TAG=Effects ;;
+  vocoder) TYPE=aumf WHAT=vocoder TAG=Effects ;;
+  *) TYPE=aumu WHAT=synthesizer TAG=Synthesizer ;;
+esac
 DEST="$HOME/Library/Audio/Plug-Ins/Components/$NAME.component"
 host_open() { [[ "${OK_HOST_OPEN:-}" != 1 ]] && { pgrep -x "Logic Pro" || pgrep -x MainStage; } >/dev/null; }
 refresh() { killall -9 AudioComponentRegistrar 2>/dev/null || true; }
@@ -33,6 +38,13 @@ rm -rf "$B"; mkdir -p "$B/Contents/MacOS"
 cp "target/release/lib$CRATE.dylib" "$B/Contents/MacOS/$NAME"
 sed -e "s/@NAME@/$NAME/g; s/@CRATE@/$CRATE/g; s/@SUBTYPE@/$SUBTYPE/g; s/@TYPE@/$TYPE/g; s/@WHAT@/$WHAT/g; s/@TAG@/$TAG/g; s/@VERSION@/$maj.$min.$patch/g" \
     -e "s/@AU_VERSION@/$(( maj << 16 | min << 8 | patch ))/g" scripts/Info.plist.in > "$B/Contents/Info.plist"
+if [[ -n "${SECOND:-}" ]]; then
+  p() { /usr/libexec/PlistBuddy -c "$1" "$B/Contents/Info.plist"; }
+  p "Copy :AudioComponents:0 :AudioComponents:1"
+  p "Set :AudioComponents:1:type aufx"; p "Set :AudioComponents:1:subtype $SECOND_SUBTYPE"
+  p "Set :AudioComponents:1:name Dpvy: $NAME $SECOND"; p "Set :AudioComponents:1:description $NAME $SECOND $WHAT"
+  p "Set :AudioComponents:1:factoryFunction GetPluginFactoryAUV2_1"
+fi
 printf 'BNDL????' > "$B/Contents/PkgInfo"
 plutil -lint "$B/Contents/Info.plist" >/dev/null
 codesign --force --sign - --timestamp=none "$B" 2>/dev/null

@@ -16,6 +16,7 @@ use std::num::NonZeroU32;
 use std::sync::{Arc, RwLock, atomic::Ordering::Relaxed};
 use synth_panel::{Bindings, Editor as PanelEditor, Files, Library, Panel, Preset};
 use synth_dsp::arp::Transport;
+pub use synth_surface::READINGS;
 use synth_surface::{LAUNCHKEY_61, Shared, Surface};
 
 /// Makes sound from notes and a patch (everything the panel sets, in plain units).
@@ -32,10 +33,17 @@ pub trait Engine: Send {
     /// Another way to play with expression, 0..1. What an engine has no use for it ignores.
     fn express(&mut self, _: Expression, _: f32) {}
     fn all_off(&mut self);
+    /// The host starts afresh: nothing that has sounded may be heard any more. For an engine that keeps sound besides its notes'.
+    fn reset(&mut self) { self.all_off() }
     /// The host's tempo and position, before the notes and samples they are for.
     fn transport(&mut self, _: &Transport) {}
+    /// The sound that comes in, mono, for as many samples as the `render` that follows; `side` is the side chain's. Only for an
+    /// instrument with `INPUTS`.
+    fn hear(&mut self, _main: &[f32], _side: &[f32]) {}
     /// Whether the panel's own light is on (`Section::light`).
     fn light(&self) -> bool { false }
+    /// What the panel shows besides the parameters, for a look that does. It is drawn again whenever one of them changes.
+    fn readings(&self) -> [f32; READINGS] { [0.0; READINGS] }
     /// How far the sound lags behind the notes, in samples of the host, which makes up for it.
     fn latency(&self) -> f32 { synth_dsp::oversample::Decimate2::DELAY }
     /// Fills both channels; at most `BLOCK` samples.
@@ -56,6 +64,33 @@ pub enum Expression {
     Portamento,
 }
 
+/// What an instrument hears besides notes.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Inputs {
+    None,
+    /// A track or, for a MIDI-controlled effect, whatever its side chain is set to.
+    Main,
+    /// A track, and a side chain besides.
+    MainAndSide,
+}
+const fn layout(inputs: u32, outputs: u32, side: bool) -> AudioIOLayout {
+    AudioIOLayout {
+        main_input_channels: NonZeroU32::new(inputs),
+        main_output_channels: NonZeroU32::new(outputs),
+        aux_input_ports: if side { const { &[new_nonzero_u32(2)] } } else { &[] },
+        ..AudioIOLayout::const_default()
+    }
+}
+impl Inputs {
+    const fn layouts(self) -> &'static [AudioIOLayout] {
+        match self {
+            Self::None => const { &[layout(0, 2, false), layout(0, 1, false)] },
+            Self::Main => const { &[layout(2, 2, false), layout(1, 2, false), layout(1, 1, false)] },
+            Self::MainAndSide => const { &[layout(2, 2, true), layout(1, 2, true), layout(1, 1, true)] },
+        }
+    }
+}
+
 /// Longest run rendered with one patch.
 pub const BLOCK: usize = 32;
 
@@ -72,6 +107,8 @@ pub trait Instrument: 'static {
     const KNOBS: &'static [usize];
     /// For a synth that also takes its original's patch files.
     const FILES: Option<&'static Files> = None;
+    /// For one that also takes sound in.
+    const INPUTS: Inputs = Inputs::None;
     type Params: Params + Default;
     type Engine: Engine + 'static;
     fn panel() -> Panel;
@@ -112,16 +149,16 @@ impl Linked {
     }
 }
 
-/// Exports an instrument: `SYNTH` for a program that links the crate and, with the crate's `plugin` feature, the entry
+/// Exports an instrument, and others that go in the same bundle: `SYNTH`, the first of them, for a program that links the crate and, with the crate's `plugin` feature, the entry
 /// points of a plug-in. Those have fixed names, so a program that links several synths must leave the feature off.
 #[macro_export]
 macro_rules! export {
-    ($instrument:ident) => {
+    ($instrument:ident $(, $more:ident)*) => {
         pub const SYNTH: $crate::Linked = $crate::Linked::new::<$instrument>();
         #[cfg(feature = "plugin")]
         use $crate::Synth;
         #[cfg(feature = "plugin")]
-        nih_export_clap!(Synth<$instrument>);
+        nih_export_clap!(Synth<$instrument> $(, Synth<$more>)*);
         #[cfg(feature = "plugin")]
         clap_wrapper::export_auv2!();
     };
@@ -195,6 +232,8 @@ pub struct Synth<I: Instrument> {
     mouse_bend: bool,
     /// Where the host last said the song is.
     song: Option<f64>,
+    /// How many channels come in.
+    channels_in: usize,
     library: Arc<Library>,
     notes: Arc<remote::Notes>,
     remote: Option<remote::Server>,
@@ -242,6 +281,7 @@ impl<I: Instrument> Default for Synth<I> {
             panel_note: 0xff,
             mouse_bend: false,
             song: None,
+            channels_in: 0,
             library: Arc::new(library),
             notes: Arc::default(),
             remote: None,
@@ -378,16 +418,20 @@ impl<I: Instrument> Synth<I> {
     }
 }
 
+/// The mean of the channels, from sample `at`.
+fn mix_down(to: &mut [f32], from: &[&mut [f32]], at: usize) {
+    for c in from {
+        for (t, x) in to.iter_mut().zip(c.iter().skip(at)) { *t += x / from.len() as f32 }
+    }
+}
+
 impl<I: Instrument> Plugin for Synth<I> {
     const NAME: &'static str = I::NAME;
     const VENDOR: &'static str = "Dpvy";
     const URL: &'static str = "";
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
-    const AUDIO_IO_LAYOUTS: &'static [AudioIOLayout] = &[
-        AudioIOLayout { main_input_channels: None, main_output_channels: NonZeroU32::new(2), ..AudioIOLayout::const_default() },
-        AudioIOLayout { main_input_channels: None, main_output_channels: NonZeroU32::new(1), ..AudioIOLayout::const_default() },
-    ];
+    const AUDIO_IO_LAYOUTS: &'static [AudioIOLayout] = I::INPUTS.layouts();
     const MIDI_INPUT: MidiConfig = MidiConfig::MidiCCs;
     const SAMPLE_ACCURATE_AUTOMATION: bool = false;
     type SysExMessage = ();
@@ -410,7 +454,8 @@ impl<I: Instrument> Plugin for Synth<I> {
         })
     }
 
-    fn initialize(&mut self, _: &AudioIOLayout, config: &BufferConfig, ctx: &mut impl InitContext<Self>) -> bool {
+    fn initialize(&mut self, io: &AudioIOLayout, config: &BufferConfig, ctx: &mut impl InitContext<Self>) -> bool {
+        self.channels_in = io.main_input_channels.map_or(0, |n| n.get() as usize);
         self.engine = I::Engine::new(config.sample_rate);
         self.chain = effects::Chain::new(config.sample_rate);
         self.shared.show_wheel(0, 0.0);
@@ -439,12 +484,12 @@ impl<I: Instrument> Plugin for Synth<I> {
     }
 
     fn reset(&mut self) {
-        self.engine.all_off();
+        self.engine.reset();
         self.chain.clear();
         self.notes.clear();
     }
 
-    fn process(&mut self, buffer: &mut Buffer, _: &mut AuxiliaryBuffers, ctx: &mut impl ProcessContext<Self>) -> ProcessStatus {
+    fn process(&mut self, buffer: &mut Buffer, aux: &mut AuxiliaryBuffers, ctx: &mut impl ProcessContext<Self>) -> ProcessStatus {
         let n = buffer.samples();
         let mut patch = self.patch();
         let song = self.song(ctx.transport());
@@ -493,6 +538,14 @@ impl<I: Instrument> Plugin for Synth<I> {
             }
             let mut end = (at + BLOCK).min(n);
             if let Some(e) = &next { end = end.min((e.timing() as usize).max(at + 1)) }
+            if I::INPUTS != Inputs::None {
+                // what came in is where the output goes
+                let (mut main, mut side) = ([0.0; BLOCK], [0.0; BLOCK]);
+                let given = self.channels_in.min(out.len());
+                mix_down(&mut main[..end - at], &out[..given], at);
+                if let Some(b) = aux.inputs.first_mut() { mix_down(&mut side[..end - at], b.as_slice(), at) }
+                self.engine.hear(&main[..end - at], &side[..end - at]);
+            }
             match out {
                 [l, r, ..] => {
                     let (l, r) = (&mut l[at..end], &mut r[at..end]);
@@ -512,6 +565,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         }
         self.shared.set_sounding(self.engine.sounding());
         self.shared.light.store(self.engine.light(), Relaxed);
+        self.shared.show_readings(self.engine.readings());
         if self.engine.silent() && !self.chain.sounding() { ProcessStatus::Normal } else { ProcessStatus::KeepAlive }
     }
 }
@@ -521,5 +575,8 @@ impl<I: Instrument> ClapPlugin for Synth<I> {
     const CLAP_DESCRIPTION: Option<&'static str> = Some(I::DESCRIPTION);
     const CLAP_MANUAL_URL: Option<&'static str> = None;
     const CLAP_SUPPORT_URL: Option<&'static str> = None;
-    const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::Instrument, ClapFeature::Synthesizer, ClapFeature::Stereo];
+    const CLAP_FEATURES: &'static [ClapFeature] = match I::INPUTS {
+        Inputs::None => &[ClapFeature::Instrument, ClapFeature::Synthesizer, ClapFeature::Stereo],
+        _ => &[ClapFeature::AudioEffect, ClapFeature::Stereo, ClapFeature::Mono],
+    };
 }

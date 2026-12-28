@@ -1,0 +1,13 @@
+{
+  "name": "Glass Elevator",
+  "after": "One note sliding to the next",
+  "demo": "45:1.2:~ 48:1.2:~ 43:1.2:~ 50:1.6",
+  "values": {
+    "wave": 1,
+    "detune": 5,
+    "glide": 0.45,
+    "fx_echo": 1,
+    "fx_echo_mix": 0.22,
+    "volume": 0.74
+  }
+}

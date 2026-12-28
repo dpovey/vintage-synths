@@ -70,6 +70,15 @@ Trumpet and Voice. The rest are ours.
 
 Its house bank is ours: the original's factory programs are not included, and none was converted.
 
+### Talk-77
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Doctor Who theme (1980), Peter Howell: the phrase that answers the melody | Vortex Answer | our guess; only the vocoder's maker is documented |
+
+Its patches leave alone what differs between the two plug-ins: Talk-77 follows the keys, and Talk-77 Insert drones. Borrowed Voice needs a sound in the
+side chain.
+
 ### Digi-83
 
 | Song | Patch | Settings come from |

@@ -227,8 +227,9 @@ void getExtension(const clap_plugin_t *plugin, T &ref, const char *name)
 }
 
 // ---- suppressor-plugin patch (RP-001 W7): configurable-audio-ports on top of audio-ports-config.
-// A request set matches a config when every request is for port 0 (the main port) and asks for that config's main
-// channel count. Only main ports are described, which is all a plugin without aux ports has.
+// A request set matches a config when every request for port 0 (the main port) asks for that config's main channel
+// count, and every other one for as many channels as that port has now: a config describes only main ports, so a
+// side chain must be the same in all of them.
 static bool rsup_find_config(const clap_plugin_t *plugin,
                              const struct clap_audio_port_configuration_request *requests,
                              uint32_t request_count, clap_id *out)
@@ -236,6 +237,7 @@ static bool rsup_find_config(const clap_plugin_t *plugin,
   auto *apc = static_cast<const clap_plugin_audio_ports_config_t *>(
       plugin->get_extension(plugin, CLAP_EXT_AUDIO_PORTS_CONFIG));
   if (!apc) return false;
+  auto *ap = static_cast<const clap_plugin_audio_ports_t *>(plugin->get_extension(plugin, CLAP_EXT_AUDIO_PORTS));
   const uint32_t n = apc->count(plugin);
   for (uint32_t i = 0; i < n; ++i)
   {
@@ -246,7 +248,11 @@ static bool rsup_find_config(const clap_plugin_t *plugin,
     {
       const auto &q = requests[r];
       if (q.port_index != 0)
-        ok = false;
+      {
+        clap_audio_port_info_t info{};
+        ok = ap && q.port_index < (q.is_input ? cfg.input_port_count : cfg.output_port_count) &&
+             ap->get(plugin, q.port_index, q.is_input, &info) && info.channel_count == q.channel_count;
+      }
       else if (q.is_input)
         ok = cfg.has_main_input && cfg.main_input_channel_count == q.channel_count;
       else

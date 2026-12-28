@@ -1,9 +1,11 @@
 // A small offline host for the synths here: no install, no sound, no Logic.
 //   auhost DYLIB SUBTYPE [actions...]   actions run in order on one instance at 48 kHz, stereo, blocks of 256.
 //   SUBTYPE is Po82 for a synth, aufx:Ch82 for an effect (stereo in) and aufx1:Ch82 for one on a mono track (stereo out),
-//   or aufx11:Ch82 (mono out).
+//   or aufx11:Ch82 (mono out). aumf: in place of aufx: is an effect that is played from the keys. A + before the colon (aufx+:Ti77)
+//   connects the side chain, stereo; @1 at the end (aufx+:Ti77@1) takes the second Audio Unit in the bundle.
 //     tone HZ LEVEL      what goes into an effect from here on: this sine
-//     feed FILE.wav      or this file (16-bit stereo, as `wav` writes), from its start, then silence
+//     feed FILE.wav      or this file (16-bit, stereo as `wav` writes or mono), from its start, then silence
+//     side FILE.wav      the same into the side chain
 //     info               parameters, latency, and an effect's tail
 //     set NAME=VALUE     set a parameter (the host's own scale)
 //     get NAME           print a parameter
@@ -43,17 +45,27 @@ static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSVi
 @end
 
 // what an effect hears
-static BOOL effect; static int ins = 2, outs = 2; static double hz, level; static NSData *file; static long fileAt; static float heard[2][BLOCK];
+typedef struct { NSData *data; long at; } Sound;
+static BOOL effect, chained; static int ins = 2, outs = 2; static double hz, level; static Sound file, side; static float heard[2][BLOCK], beside[2][BLOCK];
 static OSStatus input(void *x, AudioUnitRenderActionFlags *f, const AudioTimeStamp *t, UInt32 bus, UInt32 n, AudioBufferList *b) {
-  for (UInt32 c = 0; c < b->mNumberBuffers; c++) memcpy(b->mBuffers[c].mData, heard[c], n * 4);
+  for (UInt32 c = 0; c < b->mNumberBuffers; c++) memcpy(b->mBuffers[c].mData, (bus ? beside : heard)[c], n * 4);
   return noErr;
 }
+static float next(Sound *s, int c) {   // the 44 bytes before the samples say how many channels there are
+  long z = s->data.length; if (z <= 44) return 0;
+  const int16_t *w = (const int16_t *)((const char *)s->data.bytes + 44); int k = ((const int16_t *)s->data.bytes)[11];
+  return s->at < (z - 44) / (2 * k) ? w[k * s->at + (k > 1 ? c : 0)] / 32768.0 : 0;
+}
 static void prepare(void) {
-  const int16_t *w = (const int16_t *)((const char *)file.bytes + 44); long n = file.length > 44 ? (file.length - 44) / 4 : 0;
-  for (int i = 0; i < BLOCK; i++, fileAt++) {
+  for (int i = 0; i < BLOCK; i++, file.at++, side.at++) {
     double s = level * sin(2 * M_PI * fmod(hz * (pos + i) / SR, 1));
-    for (int c = 0; c < 2; c++) heard[c][i] = s + (fileAt < n ? w[2 * fileAt + c] / 32768.0 : 0);
+    for (int c = 0; c < 2; c++) { heard[c][i] = s + next(&file, c); beside[c][i] = next(&side, c); }
   }
+}
+static Sound sound(const char *path) {
+  Sound s = {[NSData dataWithContentsOfFile:@(path)], 0};
+  const int16_t *w = s.data.bytes; if (s.data.length < 44 || (w[11] != 1 && w[11] != 2) || w[17] != 16) { fprintf(stderr, "no 16-bit wav file %s\n", path); exit(1); }
+  return s;
 }
 static OSStatus beats(void *x, Float64 *b, Float64 *t) { if (b) *b = beat; if (t) *t = tempo; return noErr; }
 static OSStatus state2(void *x, Boolean *p, Boolean *r, Boolean *c, Float64 *s, Boolean *l, Float64 *a, Float64 *b) {
@@ -69,6 +81,11 @@ static AudioUnit make(void) {
     f.mChannelsPerFrame = ins; AURenderCallbackStruct in = {input, 0};
     CK(AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &f, sizeof f));
     CK(AudioUnitSetProperty(u, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 0, &in, sizeof in));
+    if (chained) {
+      f.mChannelsPerFrame = 2;
+      CK(AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 1, &f, sizeof f));
+      CK(AudioUnitSetProperty(u, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 1, &in, sizeof in));
+    }
   }
   UInt32 m = BLOCK; CK(AudioUnitSetProperty(u, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &m, sizeof m));
   CK(AudioUnitInitialize(u)); return u;
@@ -203,9 +220,10 @@ int main(int c, char **v) { @autoreleasepool {
   [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory]; rec = [NSMutableData data];
   void *h = dlopen(v[1], RTLD_NOW); if (!h) { fprintf(stderr, "%s\n", dlerror()); return 1; }
   const char *s = v[2], *colon = strchr(s, ':');
-  if (colon) { effect = YES; if (s[4] == '1') { ins = 1; if (s[5] == '1') outs = 1; } s = colon + 1; }
-  AudioComponentDescription d = {effect ? 'aufx' : 'aumu', s[0] << 24 | s[1] << 16 | s[2] << 8 | s[3], 'Dpvy', 0, 0};
-  comp = AudioComponentRegister(&d, CFSTR("Dpvy: test"), 0x7fffffff, (AudioComponentFactoryFunction)dlsym(h, "GetPluginFactoryAUV2"));
+  BOOL keys = !strncmp(s, "aumf", 4); char factory[] = "GetPluginFactoryAUV2_1"; if (!strstr(s, "@1")) factory[20] = 0;
+  if (colon) { effect = YES; chained = colon[-1] == '+'; if (s[4] == '1') { ins = 1; if (s[5] == '1') outs = 1; } s = colon + 1; }
+  AudioComponentDescription d = {keys ? 'aumf' : effect ? 'aufx' : 'aumu', s[0] << 24 | s[1] << 16 | s[2] << 8 | s[3], 'Dpvy', 0, 0};
+  comp = AudioComponentRegister(&d, CFSTR("Dpvy: test"), 0x7fffffff, (AudioComponentFactoryFunction)dlsym(h, factory));
   au = make();
   for (int i = 3; i < c; i++) {
     NSString *a = @(v[i]);
@@ -219,7 +237,8 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"get"]) { NSString *n = @(ARG); printf("%s = %.4f\n", n.UTF8String, val(au, find(n))); }
     else if ([a isEqual:@"midi"]) { long x = strtol(ARG, 0, 16), y = strtol(ARG, 0, 16), z = strtol(ARG, 0, 16); CK(MusicDeviceMIDIEvent(au, x, y, z, 0)); }
     else if ([a isEqual:@"tone"]) { hz = atof(ARG); level = atof(ARG); }
-    else if ([a isEqual:@"feed"]) { file = [NSData dataWithContentsOfFile:@(ARG)]; fileAt = 0; if (!file) { fprintf(stderr, "no file %s\n", v[i]); return 1; } }
+    else if ([a isEqual:@"feed"]) file = sound(ARG);
+    else if ([a isEqual:@"side"]) side = sound(ARG);
     else if ([a isEqual:@"tempo"]) tempo = atof(ARG);
     else if ([a isEqual:@"play"]) { beat = atof(ARG); playing = YES; }
     else if ([a isEqual:@"stop"]) playing = NO;

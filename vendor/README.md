@@ -7,7 +7,8 @@ only). Three patches, in `clap-wrapper.patch` (1-2: RP-001 Wave 7, F-60; 3: nati
 
 - `clap_proxy.cpp`: a plugin that lists its layouts only through `clap.audio-ports-config` (nih-plug does) gets a
   `clap.configurable-audio-ports` shim, so the AUv2 wrapper's layout probe sees every layout. Without it only the
-  first layout (stereo) reached the AU, and Logic would not insert the plug-in on mono tracks.
+  first layout (stereo) reached the AU, and Logic would not insert the plug-in on mono tracks. A plug-in with a side chain passes too,
+  as long as the side chain has the same channels in every layout.
 - `auv2_base_classes.h`: `SupportsTail()` returns true when the plugin has `clap.tail`, so the AU answers
   `kAudioUnitProperty_TailTime` (auval warned it was unsupported).
 - `wrapasauv2.cpp`, `_registerWindow`: a second editor view on the same AU instance takes the GUI over: the earlier

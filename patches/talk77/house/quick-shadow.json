@@ -1,0 +1,11 @@
+{
+  "name": "Quick Shadow",
+  "after": "Quick to speak and slow to stop",
+  "demo": "48+55+60+64:2:.05 45+52+60+64:2:.05 41+53+57+60:1.6",
+  "values": {
+    "wave": 1,
+    "slew": 0.6,
+    "symmetry": 1,
+    "volume": 0.56
+  }
+}

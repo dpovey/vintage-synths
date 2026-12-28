@@ -1,0 +1,30 @@
+{
+  "name": "Mirror Writing",
+  "after": "Low bands open high ones and the other way round. Not to be understood",
+  "demo": "48+55+60+64:2:.05 45+52+60+64:2:.05 41+53+57+60:1.6",
+  "values": {
+    "wave": 1,
+    "pin1": 16,
+    "pin2": 15,
+    "pin3": 14,
+    "pin4": 13,
+    "pin5": 12,
+    "pin6": 11,
+    "pin7": 10,
+    "pin8": 9,
+    "pin9": 8,
+    "pin10": 7,
+    "pin11": 6,
+    "pin12": 5,
+    "pin13": 4,
+    "pin14": 3,
+    "pin15": 2,
+    "pin16": 1,
+    "level12": 0.5,
+    "level13": 0.5,
+    "level14": 0.5,
+    "level15": 0.5,
+    "level16": 0.5,
+    "volume": 0.66
+  }
+}

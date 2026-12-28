@@ -22,6 +22,7 @@ pub mod sinc;
 pub mod svf;
 pub mod tape;
 pub mod vco;
+pub mod vocoder;
 
 /// White noise in -1..1 (xorshift32).
 #[derive(Clone)]

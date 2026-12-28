@@ -1,0 +1,25 @@
+{
+  "name": "Switchboard",
+  "after": "Only the middle bands, as down a telephone",
+  "demo": "48+55+60+64:2:.05 45+52+60+64:2:.05 41+53+57+60:1.6",
+  "values": {
+    "wave": 1,
+    "level1": 0,
+    "level2": 0,
+    "level3": 0,
+    "level4": 0.82,
+    "level5": 0.82,
+    "level6": 0.82,
+    "level7": 0.82,
+    "level8": 0.82,
+    "level9": 0.82,
+    "level10": 0.82,
+    "level11": 0.82,
+    "level12": 0.82,
+    "level13": 0.82,
+    "level14": 0.82,
+    "level15": 0,
+    "level16": 0,
+    "volume": 0.57
+  }
+}

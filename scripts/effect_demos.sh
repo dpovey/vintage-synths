@@ -57,3 +57,16 @@ PY
 # the same phrase by hand: recorded, played from a standing start, turned round and stopped, with echo
 host Tape-70 aufx:Ta70 set Input=1 set Motor=0.55 set Wow=0.3 set Drive=0.5 set Key=2 feed $W/bass.wav run 4 \
   set Input=0 set Key=1 set 'Echo Mix=0.3' set 'Echo Time=0.55' run 3.6 set Reverse=1 run 3 set Key=0 run 4 wav demo/tape70-motor.wav
+
+# Talk-77: every house patch with its demo phrase, then the theme's, all with the same words; then Quad-78's chords speaking through the insert
+python3 scripts/demo.py $W/talk77 patches/talk77/*/*.json > /dev/null
+host Quad-78 Qu78 ctl '{"cmd":"patch","name":"Vortex Chords"}' run .1 midi 90 34 60 midi 90 37 60 midi 90 3b 60 midi 90 40 60 run 3.4 \
+  midi 80 34 0 midi 80 37 0 midi 80 3b 0 midi 80 40 0 midi 90 32 60 midi 90 36 60 midi 90 39 60 midi 90 3e 60 run 3.4 wav $W/quad.wav
+host Talk-77 aufx+:Ti77@1 ctl '{"cmd":"patch","name":"Borrowed Voice"}' set 'Noise Gate=0' set 'FX Reverb=1' feed demo/talk77-voice.wav side $W/quad.wav run 7 wav demo/talk77-insert.wav
+python3 - $W <<'PY'
+import pathlib, sys, wave
+w = pathlib.Path(sys.argv[1], 'talk77')
+o = wave.open('demo/talk77-presets.wav', 'wb'); o.setnchannels(2); o.setsampwidth(2); o.setframerate(48000)
+for f in sorted(w.glob('*.wav'), key=lambda f: (f.stem == 'doctor-who-answer', f.stem)): o.writeframes(wave.open(str(f)).readframes(10**8))
+PY
+cp $W/talk77/doctor-who-answer.wav demo/talk77-answer.wav

@@ -74,6 +74,9 @@ pub enum Kind {
     Field(f32),
     /// The same for a whole number, with an arrow above and one below it.
     Stepper,
+    /// A column of this many holes with a pin in one of them, counted from 1 at the top, or in none. Columns side by side make a
+    /// matrix. `FASCIA` only.
+    Pins(u8),
 }
 /// An entry of a `Pick`.
 #[derive(Clone, PartialEq)]
@@ -99,6 +102,8 @@ pub enum Wave {
     Pulse,
 }
 impl Kind {
+    /// Between the holes of `Pins`.
+    pub const PIN: f32 = 12.5;
     fn is_button(self) -> bool {
         matches!(self, Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_))
     }
@@ -139,6 +144,8 @@ enum Look {
     Digital(&'static Membrane),
     /// A wooden cabinet with a black strip of red buttons and lying sliders behind a four-octave keyboard, and script nameplates.
     Cabinet,
+    /// White plates on black steel in a brown case, with a VU meter, lamps and a pin matrix, over a keyboard.
+    Fascia,
     /// A steel rack of modules over a keyboard, each with the face of the synth it is from.
     Rack,
     /// Black with blue lines across it, between wooden ends, with small black knobs and buttons and two levers beside five octaves
@@ -221,6 +228,14 @@ pub const CONSOLE_BOTTOM: f32 = 290.0;
 /// strip, around y 164, or on the black block right of the keys. The name goes on a plate at the left, the tagline on one at the right.
 pub const CABINET: Style = Style {
     top: Color32::from_rgb(0x1d, 0x1d, 0x1f), bottom: Color32::from_rgb(0x14, 0x14, 0x15), ink: Color32::from_rgb(0xe8, 0xe6, 0xde), look: Look::Cabinet,
+};
+/// White plates with black print on a unit in a brown case, laid out for a panel of 1360 by 680. Every control has a place of its own,
+/// and its section's accent is the colour of its knobs' caps; a section with a size gets a plate. `Knob`, `Tuning` for a smaller one, a
+/// `Rotary` with three positions, a `Slide` that is a toggle with two or three, and `Pins`. The `Tuning` knobs without a label are the
+/// bands' levels. The first two of `Engine::readings` are the lamps (1 voiced, 2 unvoiced, 4 frozen, added up)
+/// and where the meter's needle is, 0..1.
+pub const FASCIA: Style = Style {
+    top: Color32::from_rgb(0xec, 0xec, 0xe8), bottom: Color32::from_rgb(0xe4, 0xe4, 0xe0), ink: Color32::from_rgb(0x16, 0x16, 0x18), look: Look::Fascia,
 };
 pub const SIGNAL: Color32 = Color32::from_rgb(0xf0, 0x74, 0x2c);
 
@@ -455,6 +470,7 @@ impl Look {
             Look::Cabinet => draw::cabinet::frame(w, h),
             Look::Rack => draw::rack::frame(w, h),
             Look::Pinstripe => draw::pinstripe::frame(w, h),
+            Look::Fascia => draw::fascia::frame(w, h),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -482,7 +498,7 @@ fn width(k: Kind) -> f32 {
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Across => 100.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) => 66.0,
     }
 }
 
@@ -979,8 +995,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     list[now.clamp(0.0, list.len() as f32 - 1.0) as usize].steps[0] as f32 / n.max(1) as f32
                 }
                 Some(n) => {
-                    // a slide switch counts downwards
-                    let up = if matches!(kind(i), Some(Placed { kind: Kind::Switch(_), .. })) { -1.0 } else { 1.0 };
+                    // a slide switch counts downwards, and so do the rows of pins
+                    let up = if matches!(kind(i), Some(Placed { kind: Kind::Switch(_) | Kind::Pins(_), .. })) { -1.0 } else { 1.0 };
                     p.value() + up * wheel.signum() / n as f32
                 }
                 None => p.value() + wheel * if fine { 0.002 } else { 0.02 },
@@ -1045,7 +1061,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 d.moved |= (at - d.from).length() > 2.0;
                 if !d.moved { return }
                 let new = match c.kind {
-                    Kind::Switch(_) | Kind::Slide(_) => match draw::pointed(ed.panel.style.look, c, p, at, true) { Some(v) => v, None => return },
+                    // the pin has just been taken out: a hand that shakes doesn't put it back
+                    Kind::Pins(_) if p.value() == 0.0 && (at.y - d.from.y).abs() < Kind::PIN => return,
+                    Kind::Switch(_) | Kind::Slide(_) | Kind::Pins(_) => match draw::pointed(ed.panel.style.look, c, p, at, true) { Some(v) => v, None => return },
                     Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) => return,
                     Kind::Value if p.steps().is_some_and(|n| n <= 3) => return,
                     Kind::Across => d.value + (at.x - d.from.x) / draw::fader_travel(ed.panel.style.look, c.rect) * if fine { 0.1 } else { 1.0 },

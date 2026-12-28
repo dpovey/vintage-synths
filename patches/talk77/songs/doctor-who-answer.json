@@ -1,0 +1,22 @@
+{
+  "name": "Vortex Answer",
+  "after": "Doctor Who theme, Peter Howell's version (1980): the phrase that answers the melody",
+  "basis": "guess",
+  "sources": [
+    "https://www.electricityclub.co.uk/peter-howell-interview/",
+    "https://web.archive.org/web/20110106235128/http://markayres.rwsprojects.co.uk/DWTheme.htm"
+  ],
+  "notes": "Known: Howell and Mark Ayres both say that an EMS vocoder made it. Not known: which model, what went into it, and what it was given to speak with. Ours: everything else. Detuned saws stand in for a chord on one of the Workshop's polyphonic synths, the voice is slurred a little so that it is heard as a shape more than as words, and there is chorus and reverb. Not compared with the record. The phrase is ours, not the tune.",
+  "demo": "52+59+64+67:1.1:.05 55+59+62+67:1.1:.05 52+59+64+71:2.6",
+  "values": {
+    "wave": 1,
+    "detune": 11,
+    "slew": 0.82,
+    "symmetry": 1,
+    "noise": 0.55,
+    "fx_chorus": 1,
+    "fx_chorus_mix": 0.45,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.34
+  }
+}

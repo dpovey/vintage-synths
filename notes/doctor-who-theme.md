@@ -1,6 +1,6 @@
 # Building the gear behind the 1980 Doctor Who theme
 
-Checked 28 Dec 2026. This is research and a plan; of the gear below the Odyssey and Jupiter-4 style synths are built (Duo-78 and Quad-78), and so are the phase unit (Phase-74) and the tape machine (Tape-70). Only Duo-78's melody patch has been measured against a recording.
+Checked 28 Dec 2026. This is research and a plan; of the gear below the Odyssey and Jupiter-4 style synths are built (Duo-78 and Quad-78), and so are the phase unit (Phase-74), the tape machine (Tape-70) and the vocoder (Talk-77). Only Duo-78's melody patch has been measured against a recording.
 
 ## Recommendation
 
@@ -71,7 +71,7 @@ oscillators, a four-pole low-pass, ADSR, LFO (with random steps), noise, note ha
 | CS-80, stage 1: one voice with both layers | [Service manual](https://therogoffs.com/cs80/manuals/CS80_Service_Manual/) with schematics and block diagram | [Arturia CS-80 V](https://www.arturia.com/products/software-instruments/cs-80v/overview), [Cherry Audio GX-80](https://cherryaudio.com/products/gx-80); [cs80maths](https://github.com/sdf-gr/cs80maths) (MIT, "not yet a calibrated replica") | Resonant high-pass and low-pass pair, filter envelope with start and attack levels, sine added after the filter | M | We don't know the patch Howell used |
 | CS-80, complete | As above | As above | Eight voices of two layers, pressure for each key, ribbon, ring modulator with its own envelope, chorus and tremolo | XL | Touch is most of the instrument, and `synth-plugin` ignores key pressure today |
 | Jupiter-4 | [Service notes](https://archive.org/details/roland_JP-4_SERVICE_NOTES) with circuits, including the filter, arpeggiator and chorus | [Cherry Audio Mercury-4](https://cherryaudio.com/products/mercury-4); no open-source one found | Arpeggiator (up, down, both, random) that follows the song's tempo | M | [Two filter designs](https://en.wikipedia.org/wiki/Roland_Jupiter-4) were made; which one the BBC had is unknown |
-| EMS vocoder | [Vocoder 2000 service manual](https://archive.org/details/ems_VOCODER-2000_SERVICE_MANUAL): 16 bands. The 5000 has 22 bands; I could not open the one page found that lists its schematics | [XILS 5000](https://www.xils-lab.com/store/xils-5000/), [Logic's EVOC 20](https://help.apple.com/logicpro-effects/mac/10.2/en.lproj/lgcef21816be.html); [Mutable Instruments Warps](https://github.com/pichenettes/eurorack/tree/master/warps) (MIT code) | Band-pass bank, envelope followers, voiced/unvoiced detector, frequency shifter, 22 x 22 patch board | L | Needs two audio inputs, which our plug-ins don't have |
+| EMS vocoder | [Vocoder 2000 service manual](https://archive.org/details/ems_VOCODER-2000_SERVICE_MANUAL): 16 bands. The 5000 has 22 bands; I could not open the one page found that lists its schematics | [XILS 5000](https://www.xils-lab.com/store/xils-5000/), [Logic's EVOC 20](https://help.apple.com/logicpro-effects/mac/10.2/en.lproj/lgcef21816be.html); [Mutable Instruments Warps](https://github.com/pichenettes/eurorack/tree/master/warps) (MIT code) | Band-pass bank, envelope followers, voiced/unvoiced detector, frequency shifter, 22 x 22 patch board | L | The 14 middle bands' values aren't all in the manual |
 | "Phaser": probably a Countryman 968 | [Maker's brochure](https://www.nicolascollins.com/semi-conducting/pictures/968brochure.pdf): a 0.1 to 30 ms controllable delay that can follow the signal's level; no schematic found | Any flanger, including Logic's | Modulated delay line, envelope follower | S, plus audio input | Howell said the unit had "gone wrong". The fault is part of the sound and is not documented |
 | Tape machine | Method described by Howell and Ayres | Logic reverses audio but has no machine to play; [Airwindows](https://github.com/airwindows/airwindows) (MIT) and [AnalogTapeModel](https://github.com/jatinchowdhury18/AnalogTapeModel) (GPL, reference only) for tape colour | Recorder that plays back in reverse and at any speed, motor run-up, echo with feedback, tape colour | M | Reversing needs the whole phrase first, so it is record then play, not a live effect |
 | Synthi 100, stage 1: the size of a Synthi A | [Filter model compared with a circuit simulation](https://dafx.de/paper-archive/details/y9N6dG2Rw_L1-hVzFviCrw) (abstract only read) | [synthi-js](https://github.com/AlexNisnevich/synthi-js) (no licence, so not reusable) | Diode ladder filter, trapezoid envelope, spring reverb, ring modulator, patch matrix | L | Any output can feed any input, so the engine must cope with loops |
@@ -86,7 +86,7 @@ every maker's patents. Brand names are still protected, so our own names stay.
 
 **Gaps in our framework** (`crates/synth-plugin`), each filled by the first build that needs it:
 
-- no audio input, and the bundle is packaged as an instrument (`scripts/Info.plist.in`): phase unit, tape machine, vocoder;
+- no audio input, and the bundle is packaged as an instrument: filled by Chorus-82 for effects, and by Talk-77 for notes with audio;
 - key pressure is ignored: CS-80. Whether it survives the trip through Logic and the Audio Unit wrapper is untested.
 
 ## How the theme shows each instrument
@@ -98,7 +98,7 @@ Two choices below favour the showcase over certainty. Both are marked, so nobody
 | Opening whoosh | Synthi 100 noise and falling oscillator, through the tape machine's run-up. **Our choice** | Poly-78 noise through Tape-70, whose MOTOR is the run-up |
 | Bass | CS-80 into the tape machine, reversed through reverb (Logic's: which one Howell used is unknown) | Mono-82, reversed in Tape-70 ([demo](../demo/tape70-gulp.wav), with our own reverb) |
 | Melody | Odyssey: Duo-78, patch Vortex Melody | (built) |
-| Answering phrase | Vocoder, with a CS-80 or Jupiter-4 chord as its carrier. The original input is unknown | Logic's vocoder on Poly-78 |
+| Answering phrase | Vocoder: Talk-77, patch Vortex Answer, or Talk-77 Insert with a CS-80 or Jupiter-4 chord as its carrier. The original input is unknown, and every setting is our guess | (built) |
 | Middle eight | Jupiter-4 arpeggiator: Quad-78, patch Vortex Arpeggio. Every setting is our guess | (built) |
 | Chords | Jupiter-4 and CS-80 together, following Ayres, although Howell's account differs | Quad-78 alone, patch Vortex Chords |
 | Swirl | Synthi 100 and a recorded match, looped through the tape machine. **Synthi is our choice** | Our own noise, looped through Tape-70 |
@@ -119,7 +119,7 @@ a musical test and always leaves something to play.
 | 3 | Phase unit: built, Phase-74 | modulated delay line, envelope follower | Audio input came with Chorus-82 |
 | 4 | Tape machine: built, Tape-70 | recorder with reverse and speed, echo | Uses step 3's audio input and delay |
 | 5 | CS-80, stage 1 | resonant high-pass and low-pass pair, its filter envelope | Plays the bass |
-| 6 | Vocoder | band-pass bank, voiced/unvoiced detector, frequency shifter | **The whole theme now plays on our own gear,** except the reverb. Poly-78 stands in for the Synthi, and for the CS-80's chords |
+| 6 | Vocoder: built, Talk-77, without the frequency shifter | band-pass bank, voiced/unvoiced detector | **The whole theme now plays on our own gear,** except the reverb. Poly-78 stands in for the Synthi, and for the CS-80's chords |
 | 7 | CS-80, complete | key pressure, ribbon, tremolo | Can start once a controller is chosen |
 | 8 | Synthi 100, stage 1 | diode filter, trapezoid envelope, spring reverb, patch matrix | A playable small EMS synth in its own right |
 | 9 | Synthi 100, complete | sequencer, octave filter bank, the full matrices | The matrix has been proved at a small size first |

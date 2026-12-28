@@ -4,21 +4,21 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p digi83 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p synth-app)
+P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p digi83 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p talk77 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70; do
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 # everything still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
-  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,digi83/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
+  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,digi83/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin,talk77/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
     { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
   echo "ok   compiles for Windows"
 else echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 digi83 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
@@ -318,8 +318,8 @@ expect 'Crescendo = 0.5*' open midi BF 06 00 run .1 midi BF 06 40 run .1 click 7
 effects() {
 use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Digi-83:Dg83 Graft-26:Gr26 String-74:St74; do
-  use ${x%:*} ${x#*:}
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Digi-83:Dg83 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
+  use ${x%%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX (EQ|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$') -eq 5 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
 done
@@ -332,6 +332,7 @@ use Octa-80 Oc80; expect 'FX Reverb = 1.0000' open click 1255 334 click 1177 157
 use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1198 155 get 'FX Reverb'
 use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 882 26 click 1203 200 get 'FX Reverb'
 use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1177 157 get 'FX Reverb'
+use Talk-77 aumf:Tk77; expect 'FX Reverb = 1.0000' open click 406 215 click 1172 411 get 'FX Reverb'
 use Poly-78 Po78
 expect 'FX Chorus = 1.0000'  open click 878 27 click 695 209 get 'FX Chorus'
 expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 767 97 -20 get 'FX Chorus Mix'
@@ -352,7 +353,7 @@ host open ctl '{"cmd":"patch","name":"rule the world pulse"}' click 878 27 shot 
 }
 app() {
 echo "-- the app"
-for p in plugins/*(/:t); do grep -q KIND=effect plugins/$p/bundle.env || grep -q "^    $p,$" app/src/synths.rs || { echo "FAIL $p is not in app/src/synths.rs"; exit 1; }; done
+for p in plugins/*(/:t); do grep -qE 'KIND=(effect|vocoder)' plugins/$p/bundle.env || grep -q "^    $p,$" app/src/synths.rs || { echo "FAIL $p is not in app/src/synths.rs"; exit 1; }; done
 # with no sound device, every synth's panel in turn; then one is set and played from outside, and is as it was left the next time
 APP="target/Vintage Synths.app/Contents/MacOS/Vintage Synths"; D=target/check/app; rm -rf $D
 "$APP" --silent --data $D --tour --for 6 | grep -q '^peak' && echo "ok   every panel" || { echo "FAIL the tour"; exit 1; }
@@ -458,7 +459,47 @@ expect 'Speed = 0.7*' open drag 74 515 -40 get Speed
 expect 'Echo Mix = 0.5*' open drag 866 515 -100 get 'Echo Mix'
 host open tone 440 .3 set Key=2 run 6 set Reverse=1 set Key=1 run 1.5 shot target/check/tape70.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 digi83 graft26 string74 effects chorus82 ensemble74 phase74 tape70 app) ids=()
+talk77() {
+use Talk-77 aumf:Tk77
+voice=(feed demo/talk77-voice.wav); chord=(midi 90 30 64 midi 90 37 64 midi 90 3c 64 midi 90 40 64)
+# it speaks when there are both a voice and keys, in stereo and in mono; a voice alone gives its consonants, made of noise
+for SUB in aumf:Tk77 aumf1:Tk77 aumf11:Tk77; do
+  through '*peak 0.[1-9]*' $voice $chord run 3
+  through '*peak 0.0000 *' $voice set 'Noise Gate=1' run 3
+  through '*peak 0.0000 *' $chord run .5
+  through '*changed 0.000000[0-9]' $voice set 'Output Select=0' run .5 run 1
+done
+SUB=aumf:Tk77
+host info | grep -E '^(latency 0|tail 0)'
+host $voice $chord set Wave=1 set 'Pin 3=9' set 'Osc Pitch=0.3' run .5 state
+# the second Audio Unit drones on its own, or speaks with the sound at its side; without one it is silent
+host $chord set 'Output Select=2' set Wave=1 run 3 wav target/check/talk77_side.wav > /dev/null
+for SUB in aufx:Ti77@1 aufx1:Ti77@1 aufx11:Ti77@1; do through '*peak 0.[1-9]*' $voice run 3; done
+for SUB in aufx+:Ti77@1 aufx1+:Ti77@1 aufx11+:Ti77@1; do
+  through '*peak 0.[1-9]*' $voice side target/check/talk77_side.wav set 'Osc Gate=1' set 'Noise Gate=1' run 2.5
+  through '*peak 0.0000 *' $voice set 'Osc Gate=1' set 'Noise Gate=1' run 1
+done
+SUB=aumf:Tk77
+# switches by the side they are clicked on, the rotary switch by its names, knobs; pins go in, come out and are dragged
+expect 'Meter = 1.0000' open click 290 156 get Meter
+expect 'Noise Gate = 0.0000' open click 575 156 click 505 156 get 'Noise Gate'
+expect 'Osc Gate = 1.0000' open click 642 173 get 'Osc Gate'
+expect 'Output Select = 0.0000' open click 1185 88 get 'Output Select'
+expect 'Output Select = 2.0000' open click 1270 88 get 'Output Select'
+expect 'Stuffing Release = 0.0000' open click 1010 114 get 'Stuffing Release'
+expect 'Speech Level = 0.8*' open drag 126 88 -20 get 'Speech Level'
+expect 'Level 16 = 0.5*' open drag 775 444 20 get 'Level 16'
+expect 'Pin 1 = 4.0000' open click 896 334 get 'Pin 1'
+expect 'Pin 1 = 0.0000' open click 896 297 get 'Pin 1'
+expect 'Pin 1 = 0.0000' open pull 896 297 3 2 get 'Pin 1'   # a hand that shakes doesn't put it back
+expect 'Pin 2 = 6.0000' open pull 909 310 0 50 get 'Pin 2'
+host open $voice hold 300 640 0 0 run 2 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# a Launchkey fader waits until it reaches the band's level
+expect 'Level 1 = 0.7000' open midi BF 05 20 run .1 click 700 20 get 'Level 1'
+expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700 20 click 700 20 get 'Level 1'
+host open $voice $chord run 2.55 shot target/check/talk77.png
+}
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 digi83 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

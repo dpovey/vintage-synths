@@ -2839,6 +2839,17 @@ name = "synth-surface"
 version = "0.1.0"
 
 [[package]]
+name = "talk77"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "tape70"
 version = "0.1.0"
 dependencies = [

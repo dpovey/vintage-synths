@@ -580,6 +580,36 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   Poly-78 patch Rule the World Chords (+1.5 with both buttons in); summed to mono it loses up to 2.7 dB. It costs 0.09 % of a core. The original's noise is left out. Evidence: `crates/synth-dsp/src/fx/tests.rs`
   (`the_classic_sweeps_...`), `cargo run --release -p synth-dsp --example fx_cost`.
 
+## Vocoder
+
+Evidence is `notes/vocoder.md` unless given. "The manual" is the
+[Vocoder 2000's service manual](https://archive.org/details/ems_VOCODER-2000_SERVICE_MANUAL) (EMS, May 1977).
+
+- **F-151** (2026-12-29, unverified, sourced) In Logic a third party's effect that needs notes is a MIDI-controlled effect (`aumf`) in an
+  instrument slot, and it gets its audio through Side Chain
+  ([Native Instruments](https://support.native-instruments.com/hc/en-us/articles/69000879791)). An ordinary effect gets no notes.
+  MainStage documents the same routing for its own vocoder ([Apple](https://support.apple.com/en-sg/guide/mainstage/lgsifc36886a/mac)).
+  Affects: Talk-77 is two Audio Units.
+- **F-152** (2026-12-29, measured) One bundle can hold an `aumf` and an `aufx`, and both work in the offline host: mono or stereo in and out, and a
+  stereo side chain on the `aufx`. The wrapper needed a patch: it refused every mono layout of a plug-in with a side chain. Not
+  tried in Logic or MainStage. Evidence: `scripts/check.sh` (`talk77`), `vendor/README.md`.
+- **F-153** (2026-12-29, measured) Component values in the manual fix the lowest band (low-pass, 129 Hz), the highest (high-pass, 6.0 kHz) and one
+  between (4.1 kHz), the lift of the treble before the bands (20 dB) and its removal after them (12.5 dB). Our filters match the calculated curves
+  within 0.5 dB up to 2.5 kHz and 3.5 dB above 6 kHz. Evidence: `crates/synth-dsp/src/vocoder/tests.rs`.
+- **F-154** (2026-12-29, estimate) The other 13 bands sit a third of an octave apart, down to 203 Hz. The manual doesn't say so. At that spacing
+  the known band meets its neighbours at about -3.5 dB, and all bands open add up to within 1.6 dB from 250 Hz to 3.3 kHz.
+- **F-155** (2026-12-29, measured) On 13 s of speech, the rise and fall of each band in Talk-77's output correlates with the voice's at 0.96 on average with a saw
+  chord, 0.95 with a pulse chord, 0.97 with noise and 0.87 with one low note. The excitation alone gives -0.04, and other words from the
+  same reading 0.02. This says that the bands' movement survives. It doesn't say that anybody understands the words; nobody has listened.
+  Evidence: `plugins/talk77/src/voice/tests.rs`.
+- **F-156** (2026-12-29, measured) The circuit's lift suits an excitation like a saw: from band 3 to 15 the output is then within 7 dB of the
+  voice's own balance. With a bare narrow pulse it rises by about 20 dB from the low bands to the high ones, and with white noise by 30. So Talk-77 takes 12 dB
+  of treble off its own pulse and noise; what comes in at the side is left alone. Whether the original sounded as bright is unknown.
+- **F-157** (2026-12-29, measured) Talk-77 takes 0.6 % of one core of an Apple M5 Pro with a voice and four keys, at 48 kHz, and adds no latency. Evidence:
+  `scripts/check.sh` (`talk77`).
+- **F-158** (2026-12-29, estimate) Set by us, not sourced: the threshold and memory of the voiced/unvoiced switch, the slew knob's range, the highest band's
+  trim, the stuffer's threshold and times, and all levels. Affects: any claim that it sounds like an EMS vocoder.
+
 ## Doctor Who theme (1980)
 
 "Sourced" below means a cited source says it; nothing here has been compared with the record. Detail and links:
@@ -592,6 +622,8 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   into reverb, reversed again and set slightly early. It can be done in Logic, so it needs no new part.
 - **F-15** (2026-12-28, unverified, sourced) Howell used a Synthi 100, but no source found says for what. "EMS Vocoder 500" is
   not in EMS's product list; the maker is confirmed, the model is not.
+- **F-159** (2026-12-29, unverified) Talk-77's patch Vortex Answer is a guess throughout: the sources name the vocoder, and neither what it heard
+  nor what it was given to speak with. Evidence: `patches/talk77/songs/doctor-who-answer.json`.
 - **F-16** (2026-12-28, unverified) The faulty "phaser" is probably a Countryman 968 (a gear site's identification). Its
   brochure describes a 0.1 to 30 ms controllable delay with an envelope follower, which is a flanger. Whether it is on the
   record is disputed. Affects: one delay block could serve this and the Juno-60's chorus.
