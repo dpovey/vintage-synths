@@ -527,6 +527,8 @@ Tests named are in `plugins/mono78/src/voice/tests.rs`, or in the file of the bl
   Evidence: `scripts/auhost.m` (`run`), best of three runs of 3 s.
 - **F-204** (2026-12-29, unverified) The parts from Digi-83, Twin-77 and String-74 sound in Graft-26 as our synths have them. Nobody has judged the new patches by ear; their
   levels were set by measurement. Affects: the patches Cold Chapel, Loose Bearing, Paper Lantern, Pier Organ, Rust Bells, Slow Comet, Tin Whistler and Wet Cable.
+- **F-205** (2026-12-29, measured) Graft-26 with the parts from Digi-83, Twin-77 and String-74 passes `auval -v aumu Gr26 Dpvy`, and the 274 patches and starting sounds of every synth
+  at fb65a42 render the same samples. Not tried in Logic or MainStage. Evidence: `scripts/same_sound.py`.
 
 ### String-74 (based on the ARP Solina String Ensemble)
 

@@ -306,11 +306,11 @@ plate for the next part, and the module takes on that synth's face and the contr
 - **Digi-83 as an oscillator** is two of its operators: one plays the note, the other modulates it. RATIO sets the second one's
   pitch, INDEX how far it bends the first and so how bright the sound is, and FEEDBACK roughens it. The index has its own attack, decay and
   sustain. Route Velocity to Index 1 or 2 for a sound that opens with touch.
-- **Changing a part keeps the settings.** The cutoff stays at the same frequency, and a control the new part lacks comes back with
-  the old one. Notes go on sounding.
 - **String-74 as an oscillator** takes all its notes from one clock, so octaves stay in step however many keys you hold, and DRIFT doesn't reach
   it. 8' is the note, 4' the octave above, and SUB the octave below. MELLOW keeps the gates partly closed, which dulls the sound. The registers'
   own filters aren't here: the filter slot takes their place.
+- **Changing a part keeps the settings.** The cutoff stays at the same frequency, and a control the new part lacks comes back with
+  the old one. Notes go on sounding.
 - **Twin-77's filter** is a high-pass and a low-pass, each with its own resonance. Bring them together for a narrow band. What moves the low-pass
   moves the high-pass too, a third to half as far; keys, and a row to Resonance, move both alike. Filter HP, in MODULATION, moves only the high-pass.
 - **RING MODULATOR** holds Twin-77's: a tone that multiplies all you play together. Slow, it throbs; fast, it clangs. DEPTH lets its ATTACK and
