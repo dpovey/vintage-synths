@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 #ifdef _WIN32
+#define NOMINMAX   // its max is a macro
 #include <windows.h>
 #else
 #include <dlfcn.h>
