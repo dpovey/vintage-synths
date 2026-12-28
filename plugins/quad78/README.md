@@ -65,5 +65,5 @@ Faders: both envelopes and volume. Knobs: both filters, the filter's envelope an
 - **Left out:** the OVERLOAD light, and the buttons for presets and memories, whose place the patch display takes.
 - **Ours:** EXT CLOCK chooses a note value of the song, where the original has a socket for a clock.
 
-Ranges are set from the service notes, and voice spread and glide checked against recordings of a real unit. Whole patches have not been compared with a
+Ranges are set from the service notes, and waves, voice spread and glide checked against [recordings of two real units](../../notes/recordings.md#quad-78-and-the-jupiter-4). Whole patches have not been compared with a
 real unit. Where the numbers come from: [findings](../../notes/findings.md#quad-78-based-on-the-roland-jupiter-4).

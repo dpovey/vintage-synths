@@ -9,11 +9,12 @@ the file for its second channel. notes/recordings.md says what was compared and 
   decay PART ...          one steady note through a resonant filter, from its start to before its end: how the filter's peak falls, fitted
                           with an exponential towards where it ends. Nothing below four times the note's pitch is seen
   louder PLAIN ACCENT     how many times louder one steady note is than another, in harmonics 1, 3, 5 and 7, at 20, 45, 75, 105 and 135 ms
-  struck PART ...         a drum: how long it takes to fall to a tenth of its top, its pitch after 20, 60 and 150 ms, its five strongest tones and the
-                          level of each octave from 63 Hz to 16 kHz against the whole
-  filter SOURCE PART ...  a steady note through a low-pass of 2, 3 or 4 equal poles with feedback round them, fitted to its harmonics. SOURCE is saw, square, or
-                          sub for a saw with a square an octave below it, whose height is fitted too
-  level PART ...          how fast a note rises and falls, in dB a second; a fall is even in dB when both its halves are as steep. For a release, start at the key's
+  struck PART ...         a drum: how long it takes to fall to a tenth of its top, its pitch after 20, 60 and 150 ms, its five strongest lines, which
+                          may be the sides of one tone, and the level of each octave from 63 Hz to 16 kHz against the whole
+  filter SOURCE PART ...  a steady note through a low-pass of two, three or four equal poles with feedback round them, fitted to its harmonics. SOURCE is saw,
+                          square, or sub for a saw with a square an octave below it, whose height is fitted too
+  level PART ...          how fast a note rises and falls, in dB a second; a fall is even in dB when both its halves are as steep. A release is
+                          best given as a part of its own
   self-test               measures sounds it makes itself, with known settings
 
   uv run --with numpy --with scipy --with soundfile scripts/against_recording.py waves "saw.wav@0.1-0.6" "pulse.wav@0.1-0.6"
@@ -86,7 +87,7 @@ def waves(saw, others):
         h = harmonics(x, sr, f)
         n = np.arange(1, min(len(h), len(saw)) + 1)
         q = db(h[:len(n)] / saw[:len(n)] / n)  # where the saw's own are 1/n
-        level = np.maximum(q, q.max() + db(0.02 / n))  # a null of the pulse is as deep as the noise lets it be
+        level = np.maximum(q, q.max() + db(0.01 / n))  # a null of the pulse is as deep as the noise lets it be
         fits = []
         for w in np.arange(0.02, 0.5005, 0.0005):
             m = db(2 * np.maximum(np.abs(np.sin(np.pi * n * w)), 0.01) / n)
@@ -201,6 +202,8 @@ def louder(plain, accent):
 
 
 def struck(name, x, sr):
+    if len(x) < 0.1 * sr or not np.any(x):
+        raise SystemExit(f"{name}: silent, or shorter than 0.1 s")
     x = x - np.median(x[-max(1, len(x) // 20):])
     x = x[np.argmax(np.abs(x) > 0.05 * np.abs(x).max()):]
     size = int(0.02 * sr)  # a period of 50 Hz
@@ -259,6 +262,8 @@ def ladder(name, x, sr, source):
 
 
 def level(name, x, sr):
+    if len(x) < 0.1 * sr or not np.any(x):
+        raise SystemExit(f"{name}: silent, or shorter than 0.1 s")
     x = x[np.argmax(np.abs(x) > 0.003 * np.abs(x).max()):]
     size, hop = int(0.03 * sr), int(0.005 * sr)
     total = np.cumsum(np.r_[0, x**2])
@@ -285,7 +290,7 @@ def self_test():
     t = np.arange(int(0.6 * sr)) / sr
     tone = lambda f, h: sum(2 / np.pi * a * np.sin(2 * np.pi * (n + 1) * f * t + n) / (1 + 1j * (n + 1) * f / 4000).__abs__() for n, a in enumerate(h))
     n = np.arange(1, 80)
-    for f, w in ((65.4, 0.07), (131.1, 0.12), (262.0, 0.45), (524, 0.07), (2000, 0.07)):
+    for f, w in ((65.4, 0.07), (131.1, 0.12), (262.0, 0.45), (131, 0.5), (524, 0.07), (2000, 0.07)):
         k = n[n * f < 18000]
         got, height, _ = next(waves((tone(f * 1.01, 1 / k), sr), [("pulse", (tone(f, 0.7 * 2 * np.sin(np.pi * k * w) / k), sr))]))
         assert abs(got - w) < 0.004 and abs(height - 0.7) < 0.03, (got, height)

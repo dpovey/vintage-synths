@@ -51,5 +51,5 @@ Faders: the mixer, envelope and volume. Knobs: the filter, LFO, width and glide.
 - **Left out:** the sequencer, key transpose and the sockets.
 - **Ours:** VELO, and CLOCK's note values in place of the clock socket. WAVE FORM also shapes the bender's vibrato, which is always a triangle on the original.
 
-The pulse's width agrees with [samples titled as an SH-101's](../../notes/recordings.md#mono-82-and-the-sh-101), whose LFO goes faster: 40 Hz, where the manual and ours say 30.
-The other ranges and curves have not been matched to a real unit. Where the numbers come from, and which are our choices: [findings](../../notes/findings.md#sound).
+The pulse's width and the filter's slope agree with [samples titled as an SH-101's](../../notes/recordings.md#mono-82-and-the-sh-101), whose LFO goes faster: 40 Hz, where the manual and ours say 30.
+Its sub is 6 dB quieter than ours at the same slider. The other ranges and curves have not been matched to a real unit. Where the numbers come from, and which are our choices: [findings](../../notes/findings.md#sound).

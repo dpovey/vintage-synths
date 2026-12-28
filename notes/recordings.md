@@ -1,19 +1,47 @@
 # Synths against recordings of the originals
 
-What recordings of the originals say about our synths, what was corrected, and what no recording could tell. Two sources, for the SH-101 and the Odyssey, don't say outright that they are of hardware or which model. For whoever changes a synth's sound or finds a better recording.
-The numbers are findings in [findings.md](findings.md); this page has the overview, the method and the sources. Mono-70, Poly-82, Quad-78, String-74, Chorus-82 and
-Ensemble-74 were compared earlier, and only findings.md has theirs.
+What recordings of the originals say about our synths, what was corrected, what [could be](#proposed-corrections), and what no recording could tell. For whoever changes a synth's sound or finds a better recording.
+Some sources don't say outright that they are of hardware, or which model; each section says so. The numbers are findings in [findings.md](findings.md); this page has the overview, the method and the sources.
 
 | Synth | Compared | Agreement | Corrected | Still unknown |
 |---|---|---|---|---|
-| [Mono-82](#mono-82-and-the-sh-101) | pulse width and its modulation, self-oscillation | pulse width; self-oscillation in one sample of two; its LFO goes faster | nothing | filter slope, envelopes, bass at high resonance |
+| [Mono-82](#mono-82-and-the-sh-101) | pulse width and its modulation, self-oscillation, filter, sub | pulse width; four poles; bass lost to resonance; self-oscillation in one sample of two; its LFO goes faster | nothing; [sub and pulse are too loud](#proposed-corrections) | envelopes, noise's level |
 | [Duo-78](#duo-78-and-the-odyssey) | how steeply the filter falls | four poles, as ours | nothing | waves, envelopes, resonance, ranges |
 | [Mono-78](#mono-78-and-the-ms-20) | waves, glide | square, PW range | narrow pulse 12 → 7 %; triangle rounded at one tip; glide in volts, with an even fall | filter slope and peak, envelopes, drift |
-| [Bass-81](#bass-81-and-the-tb-303) | square, filter, accents, gate | square's width and tone, filter with and without resonance, accent's height, gate | shortest decay 68 → 90 ms, which is also every accent's | saw, slide, the square at other pitches, how the knobs turn |
-| Poly-78, Octa-80, Table-82 | nothing: [only MP3 demos of finished patches](#looked-at-and-not-used) | — | nothing | everything |
+| [Bass-81](#bass-81-and-the-tb-303) | square, saw, filter, accents, gate | square's width and tone, saw up to its 5th harmonic, filter with and without resonance, accent's height, gate | shortest decay 68 → 90 ms, which is also every accent's | slide, the square at other pitches, how the knobs turn |
 | [Twin-77](#twin-77-and-the-cs-80) | waves, pulse width, noise, resonance, spread, how 14 fixed tones rise and fall | saw, pulse, high-pass at its lowest | resonance's scale, width modulation ±20 → ±40 points, darker noise, sine with harmonics, voices differ in level, the amplifier's decay, 13 fixed tones | release, the filter's envelope, touch, ring modulator, tremolo and chorus |
-| Wire-75 | nothing: [no recording of one that may be downloaded](#looked-at-and-not-used) | — | nothing | everything |
-| Grid-71 | nothing: [no recording found that we may use](#looked-at-and-not-used) | — | nothing | everything |
+| [Drum-80](#drum-80-and-the-tr-808) | all sixteen sounds at up to 25 settings, three units | bass drum, toms, congas, rim shot, claves, cow bell, maracas, accents | nothing; [snare, hats, cymbal and hand clap](#proposed-corrections) | volts, the noise's own spectrum, how the knobs turn |
+| [Hybrid-87](#hybrid-87-and-the-d-550) | the factory bank's settings, eight factory patches made of waves only | patch files, pitches, harmonics of open waves, length of times | nothing; [envelopes and low cutoffs](#proposed-corrections) | touch, chorus, reverb and LFO rates; its sampled sounds are our own |
+| [Quad-78](#quad-78-and-the-jupiter-4) | saw, square and pulse on 18 keys; spread, glide and arpeggio | saw, square, spread, glide | nothing | why the pulse's width follows the keys there, filter, envelopes |
+| [String-74](#string-74-and-the-solina) | tuning, 26 keys' harmonics, ensemble, release, crescendo | all five, the highest keys apart | set from these recordings | bass cut and bass level, stereo |
+| Mono-70 (Minimoog) | triangle, shark tooth, square, narrow pulse, pitch wander: F-58, F-59 | saw | the four waves, drift | filter, drive, contours: F-60 |
+| Poly-82 (Juno-60) | chorus, levels, pulse width, high-pass, bender: F-31 to F-34 | filter's calibration | set from these recordings | bass lost to resonance, drive: F-35 |
+| Digi-83 (DX7) | no recording; 256 factory voices against MSFA, an open-source engine: F-337 | loudness within 0.2 dB, spectrum within 1.6 dB | nothing | everything only a real unit can show: F-101 |
+| Chorus-82, Ensemble-74 | the Juno-60's chorus and the Solina's ensemble, as in Poly-82 and String-74: F-31, F-119 | both | set from these recordings | the other choruses |
+| Poly-78 (Prophet-5) | nothing: [what there is needs a person to fetch it](#waiting-for-a-person) | — | nothing | everything |
+| Octa-80 (OB-Xa) | nothing: [only the later OB-8 can be had](#waiting-for-a-person) | — | nothing | everything |
+| Table-82 (PPG Wave 2.2) | nothing: [only finished sounds](#looked-at-and-not-used). Its waves are our own, so only filter and envelopes could be compared | — | nothing | everything |
+| Grid-71 (Synthi A) | nothing: [Freesound has three sets, behind an account](#waiting-for-a-person) | — | nothing | everything |
+| Desk-71 (Synthi 100) | nothing: no recording of single sounds found | — | nothing | everything |
+| Wire-75 (ondes Martenot) | nothing: [no recording of one that may be downloaded](#looked-at-and-not-used) | — | nothing | everything |
+| Frankensynth-26 | has no original | — | — | — |
+
+## Proposed corrections
+
+None of these is made yet. "Certainty" is high where two units or two kinds of source agree, or one unit shows the same on every key; medium otherwise.
+
+| Synth | Now | The original | Certainty | What would sound different |
+|---|---|---|---|---|
+| Drum-80, snare drum | shells at 250 and 498 Hz; a tenth after 36 to 46 ms with SNAPPY at 50 | 172 to 186 and 327 to 340 Hz in three units; 47 to 66 ms, by TONE. The service notes print other parts for them under "portion changed": C58 0.056 µF, C61 0.015 µF, R191 10 kΩ, R200 0 Ω, which calculate to 173 and 336 Hz | high | a lower, fuller and longer snare |
+| Drum-80, SNAPPY | at 0 the wires are still heard: at 4 kHz 22 to 24 dB below the whole at any TONE; at 25, 12 to 14 below | 31 to 46 dB below at 0, by TONE; 26 to 32 at 25 | high | a cleaner drum with SNAPPY low |
+| Mono-82, sub oscillator | as high as the saw | 0.52 of the saw's height: two samples with a steady filter, the mixer's resistors (820 kΩ for 470), and [measurements by others](#mono-82-and-the-sh-101) on three units | high | the sub 6 dB quieter at the same slider: less weight in patches that use it, unless they are set anew |
+| Mono-82, pulse | as high as the saw | about 0.68 of it, from the resistors (680 kΩ for 470) and the same measurements by others; not measured by us | medium | the pulse 3 dB quieter |
+| Hybrid-87, level envelopes | levels move along a cube, so they start slowly and end steeply | falls are even in dB, 50 to 80 dB in the time set; rises come within 3 dB of the top 1.5 to 5 times sooner | high | pads and brass speak at once; tails fall evenly and are gone sooner |
+| Hybrid-87, filter envelopes | the filter closes in 2.0 to 2.4 s (Stereo Polysynth) | in 1.2 s, on one patch | medium | sounds with a falling filter get dark sooner |
+| Hybrid-87, low cutoff | a saw with a low cutoff keeps its pulse width and harmonics, and gets quiet | the width has no effect: Afterthought's saw, set to C2, is a sine at twice that pitch, which is the key's, where ours sounds an octave below the key; Soundtrack is 10 to 21 dB louder than ours | medium | dark patches become purer and louder, and patches like Afterthought go up an octave, to the key |
+| Drum-80, closed hi-hat | a tenth after 29 ms | 40 and 48 to 50 ms in two units; service notes 50 | high | a longer tick |
+| Drum-80, cymbal with TONE at 50 % or more | 364, 293 and 162 ms with both knobs at 50, 75 and 100 % on a plain stroke, 506, 365 and 190 with an accent; weak at 1 to 2 kHz | 563, 527 and 293 ms, on strokes not said to be plain or accented; 5 dB more there | medium | a longer cymbal with more body, but not at low TONE, where ours is long enough |
+| Drum-80, hand clap | a tenth after 57 ms; 27 dB below the whole at 500 Hz | 66 and about 98 ms in two units; 17 to 18 dB below. Of the parts printed under "portion changed", ours lacks 10 kΩ from −15 V to the emitter of Q70, so try that first | medium | a thicker clap with more tail |
 
 The corrections of Bass-81 and Mono-78 changed 29 renders and no others: all 21 patches of Bass-81 and how it opens, by up to 0.7 LUFS, and on Mono-78 Cellar Kick, Clockwork Thrush, Hollow Reed, Kettle Choir,
 Thumb Siren, Alpine Whistle and Yellow Nodder, by up to 0.2. No setting of a patch was changed.
@@ -27,19 +55,30 @@ Twin-77's changed all of its own. Its house patches and three of its song patche
 - **Glides:** the pitch every 5 ms, fitted with a move in hertz and one in semitones.
 - **Decays:** where the resonant filter peaks, every half cycle, fitted with an exponential. It reads up to 20 % long: Bass-81's 68 ms as 82, its 90 as 91.
 - **Accents:** harmonics 1, 3, 5 and 7 of an accented note against a plain one, at five moments; within 3 % on tones with a known ratio.
+- **Filters:** a steady note's harmonics, fitted with a saw, a square or a saw over a square an octave below, through two, three or four equal poles with feedback round them. What it is off by says how many poles there are.
+- **Levels:** how soon a note is within 3 dB of its top, and how many dB a second it falls in the first and the second half of a fall.
+- **Drums:** the time to a tenth of the top, the strongest tones, and each octave's share.
 
-`against_recording.py self-test` measures sounds with known settings: widths come back within 0.4 points, heights within 4 %, glide times within 10 %, decays within 15 % (20 % in practice, as above). A synth is corrected only where the difference is clearly
+`against_recording.py self-test` measures sounds with known settings: widths come back within 0.4 points, heights within 4 %, glide times within 10 %, decays within 15 % (20 % in practice, as above), a filter's
+cutoff within 3 % and its feedback within 0.1, levels' slopes within 10 %, a drum's time within 15 % and its tones within 3 %. A synth is corrected only where the difference is clearly
 beyond the larger figure and, where there are two recordings or units, beyond the difference between them. No recording is in this repository.
 
 ## Mono-82 and the SH-101
 
-The samples are titled "Roland SH-101 synth samples" and come from a magazine's cover disc. The page doesn't say outright that they are of a hardware unit, and gives no settings.
+Two sets of samples, neither with settings. One is titled "Roland SH-101 synth samples" and comes from a magazine's cover disc, whose page doesn't say outright that they are of a hardware unit. The other,
+by Martin Fay, is seven bass notes and sweeps of a saw at 130 or 260 Hz over its sub, passed on by others without its original page.
 
 | | SH-101 | Mono-82 |
 |---|---|---|
 | Pulse width as its modulation goes from end to end (FX 36, 149 Hz) | 51 to 4.3 % | 50 to 4.9 % |
 | Fastest LFO heard | 39.6 Hz | 30 Hz, the manual's figure |
 | Self-oscillation, 3rd harmonic below the 1st | −57 dB at 579 Hz (FX 30), −41 at 289 Hz (FX 20) | −57 dB at any pitch |
+| Filter fitted with four, three and two poles, off by (BS02) | 0.1 to 0.3, 0.3 to 0.6, 0.7 to 1.5 dB | four poles |
+| Feedback with much resonance, which sets how much bass is lost; 4 is where it rings by itself | about 3 to 3.5, in fits off by 2 to 3 dB because the filter moves | 3.2 to 3.7 at the top of RESONANCE with the sub at the original's height, 2.1 with ours |
+| Sub's height, the saw's being 1 | 0.52 with a steady filter (BS01, BS02), 0.5 to 0.7 in most fits of the resonant ones | 1.00 |
+
+The samples don't say where the sub's slider stood, but the height is close to what the mixer's resistors give in the service notes: 470 kΩ for the saw, 680 for the pulse, 820 for the sub, 150 for the noise. The documents of [Lemus](https://github.com/lemus-dev/lemus),
+an open-source emulator, report three units with the sub 0.5 to 0.85 dB below the saw and the pulse 1.1 to 1.5 above it, by their mean power; that is 0.52 to 0.55 and 0.65 to 0.69 of the saw's height.
 
 The LFO stays: one recording against the manual isn't enough to change it. Nor is one of two samples enough to make the filter's own tone less clean.
 
@@ -69,6 +108,10 @@ One channel of a comparison is a real TB-303 (the other is a TT-303 clone, not u
 | Accent over a plain note, at its start | 7.8 dB | up to 11, by the knob | the same |
 | Loudness of an accent, a plain note being 1, after 45, 75, 105 and 135 ms | 2.1, 1.8, 1.6, 1.4 | 2.4, 1.8, 1.4, 1.1 | 2.4, 1.9, 1.6, 1.3 |
 | Shortest decay | 100 to 120 ms from an accent's loudness; service notes 80 | 68 ms | 90 ms |
+
+A second unit, sampled at C2 with a 1990s sampler by an owner who gives no settings, has both waves with the filter open. Its square is 46.7 % wide. Its saw's 2nd to 5th harmonics are −3.0, −5.3, −7.2 and
+−8.8 dB from the 1st, ours −1.2, −3.9, −6.7 and −9.1. The 1st is 1.8 dB stronger there, in its square too, which may be the sampler; and from the 6th up ours is darker, −18 dB for −13 at the 10th. Where the unit's
+filter stood isn't known, so nothing is proposed.
 
 The recording alone would ask for more than 90 ms. It is one unit, 45 years old, so the correction stops between it and the service notes.
 
@@ -122,19 +165,112 @@ or the recording alone leaves no doubt. `scripts/against_cs80.py` measures the r
 **What they can't settle:** the release, because every file ends before the key is let go; the filter's envelope, whose settings could be traded for each other; touch, as one strength was recorded;
 the ring modulator, tremolo and chorus, which no file names; and which voice a new note gets. The notes go round seven voices, not eight, so one voice of this unit was probably out of use.
 
+## Drum-80 and the TR-808
+
+Three units: serial number 103852, whose 116 samples Michael Fischer took from the separate outputs in 1994, each named by its knobs at 0, 25, 50, 75 or 100 %; one its owner calls an early revision, played
+through 455 hits with the knobs turned but not named; and one sampled in the 1990s in 12 bits. Times and tones are Fischer's unless another is named, with ours at the same marks on plain strokes. He doesn't say whether his have an accent.
+
+| | TR-808 | Drum-80 |
+|---|---|---|
+| Bass drum, pitch | 50 to 51 Hz | 49 to 50 Hz |
+| Bass drum, a tenth after, TONE at 50 %, DECAY at 0, 50 and 100 % | 37, 477, 1140 ms | 39, 300, 1132 ms |
+| Low, mid, hi tom at 50 % | 88, 136, 188 Hz; 194, 128, 98 ms | 88, 137, 186 Hz; 175, 110, 88 ms |
+| Rim shot, claves, maracas, cow bell | 9, 22, 20, 122 ms | 9, 29, 18, 128 ms |
+| Cow bell's two tones | 824 and 558 Hz; the early unit 883 and 608 | 800 and 540 Hz |
+| Snare drum's shells | 172 and 340 Hz; the early unit 186 and 339, the third 175 and 328 | 250 and 498 Hz |
+| Snare drum, a tenth after, TONE at 50 %, SNAPPY at 0 and 50 % | 57, 61 ms | 36, 41 ms |
+| Closed hi-hat | 40 ms; the early unit 48 to 50 | 29 ms |
+| Open hi-hat, DECAY at 75 % | 471 ms | 606 ms |
+| Cymbal, TONE and DECAY both at 50, 75 and 100 % | 563, 527, 293 ms | 364, 293, 162 ms; with an accent 506, 365, 190 |
+| Cymbal, TONE at 0, DECAY at 50 % | 773 ms | 837 ms |
+| Hand clap | 66 ms; the early unit mostly 92 to 102 | 57 ms |
+
+- **The snare drum changed in production.** Drum-80 has the parts of the main schematic. The service notes' page 9 prints others for it under "portion changed", and all three units sound like those.
+- **The tones of cow bell, hats and cymbal** differ between units by up to 10 %, so ours stay.
+- **The open hi-hat** is longer in ours than in Fischer's, but the service notes give 450 ms for the middle and the early unit reaches about 730 at full. It stays.
+- **The bass drum** starts a little differently: in Fischer's strokes the third half-cycle is as tall as the first, in ours 0.71 to 0.76 of it. With DECAY in the middle his lasts longer than ours, which has the service notes' 300 ms.
+- **The snare's wires and the hand clap** are brighter in ours: 5 to 9 dB more of them at 16 kHz.
+
+## Hybrid-87 and the D-550
+
+The D-550 is the D-50 without its keyboard. 12bitz sampled 52 of its factory patches every three semitones, at one to three strengths, with their effects on. The factory's own bank of 64 as a SysEx file loads into Hybrid-87
+with every name and value in place, so both play the same settings. Sampled sounds can't be compared, as ours are our own; these eight patches use waves only: Synthetic Electric, Rich Brass, Soundtrack,
+Spacious Sweep, Stereo Polysynth, JX Horns-Strings, Pianissimo and Afterthought. Medians over 16 or 17 keys from F♯2 to F♯6:
+
+| | D-550 | Hybrid-87 |
+|---|---|---|
+| Within 3 dB of the top: Spacious Sweep, Afterthought, Soundtrack | 0.11, 0.12, 0.49 s | 0.53, 0.48, 0.76 s |
+| Release from 5 to 20 dB below, then from 20 to 35, in dB a second: Stereo Polysynth | 93, 95 | 41, 41 |
+| the same: JX Horns-Strings | 30, 30 | 21, 34 |
+| the same: Rich Brass | 73, 70 | 48, 58 |
+| the same: Soundtrack | 16, 17 | 11, 15 |
+| Stereo Polysynth is darkest after | 1.2 s | 2.0 to 2.4 s |
+
+- **What agrees:** pitches and octaves, among them a saw at pulse width 0 that sounds an octave up; the harmonics of Stereo Polysynth's start; octave bands within about 3 dB on five of the eight.
+- **Times** follow our law from 4 ms to 80 s: on five patches with release times set from 52 to 67, the fall in dB a second times the time in seconds is always 50 to 80 dB.
+- **Low cutoffs.** Afterthought's saw has pulse width 67 and cutoff 36. It is set to C2, an octave below the key. The D-550 gives a sine at twice that, so at the key's pitch, with the octave below at −61 to −66 dB. Ours sounds an octave
+  below the key, with harmonics. Afterthought's ring modulation, far above, is 14 to 20 dB below the whole there and 55 to 71 here. Soundtrack, at pulse width 82, is 10 to 21 dB louder there.
+- **What it can't settle:** touch, on which the patches contradict each other; the chorus, reverb and LFO rates, which run through every note; and the patches' loudness, which differs by up to 15 dB either way.
+
+## Quad-78 and the Jupiter-4
+
+Ton Rueckert's Jupiter-4, sampled with a Yamaha TX16W in 12 bits at 33 kHz: a saw on 18 keys, a square and a pulse on 16, with the filter open. Four clips of another unit gave voice spread, glide and the arpeggio's order (F-88, F-91).
+
+| | Jupiter-4 | Quad-78 |
+|---|---|---|
+| Saw against a true one | within 1 dB from 99 Hz to 1 kHz, 2 to 3 dB up from 2 to 4 kHz; −2.2 dB at 66 Hz, −8.2 at 33 | −1.4 dB at 65 Hz |
+| Square | 50 % wide, 0.88 to 0.91 of the saw's height | 50 %, 0.80 |
+| Pulse | 42.4 % wide at C1, growing to 49.5 at C5; 1.11 to 1.18 of the saw's height | 40, 20 or 10 % at every key; 0.80 |
+
+Nothing in the service notes explains a width that follows the keys, or a pulse higher than the square, which may come from separate sessions. It is one unit, so ours stays.
+
+## String-74 and the Solina
+
+Two units: every key of one, with the ensemble on, and clips of one made in 1976, by MFbay. F-117 to F-120 have tuning, release, ensemble and harmonics. With the crescendo at its longest a chord reaches a quarter, half and
+0.71 of its top after 0.18, 0.42 and 0.74 s there, and after 0.16, 0.38 and 0.68 here.
+
+## Emulators as a yardstick
+
+None was built or used to propose anything. An emulator is evidence only as far as someone has checked it against the original:
+
+- **[Lemus](https://github.com/lemus-dev/lemus)** (AGPL) is the best documented: its authors report fits to nine SH-101s, to TB-303s, and to Fischer's TR-808. Those are their own reports. Only its documents were read.
+- **[KR-106](https://github.com/kayrockscreenprinting/ultramaster_kr106)** (Juno-6 to Juno-106) models the circuits, with some measurements of units.
+- **OB-Xf, OB-Xd, SynthiGME, string-machine and Bristol** are after the general sound, with no published comparison with a unit.
+- **For the D-50** every emulator needs Roland's ROM, which hasn't been released, so none can be used.
+- **For the Prophet-5, OB-Xa, PPG Wave and the EMS synths** no free emulator with a published comparison was found. Commercial ones need a purchase, an account or an installed trial.
+
 ## Looked at and not used
 
 - **Prophet-5 and OB-Xa** (Poly-78, Octa-80): [siliconbreakdown.com's demos](https://siliconbreakdown.com/prophet-5) ([OB-Xa](https://siliconbreakdown.com/ob-xa)) are low-rate MP3s of finished patches, with no settings or revision.
-- **PPG Wave** (Table-82): the demos of the [2.0](https://archive.org/details/ppg_wave_2_0_demos) and [2.2](https://archive.org/details/ppg_wave_2_2_demos) are MP3s of finished sounds, with no settings.
-- **EMS Synthi and VCS3** (Grid-71): one set's site is gone, one is sold, and Freesound's needs an account.
+- **PPG Wave** (Table-82): the demos of the [2.0](https://archive.org/details/ppg_wave_2_0_demos), the [2.2](https://archive.org/details/ppg_wave_2_2_demos) and [Hermann Seib's page](https://ppg.synth.net/wave22/) are MP3s of finished sounds, with no
+  settings. [Goldbaby's free pack](https://www.goldbaby.co.nz/freestuff.html) has three programs, recorded through studio equipment.
+- **EMS Synthi and VCS3** (Grid-71): one set's site is gone and one is sold. A commercial sample CD that somebody put on archive.org, "Sounds Of Old", forbids making a competing product from it.
+- **MS-20 on the FUNET archive** (Mono-78): taken from a commercial sample CD.
+- **D-50 single partials** ([Pizzagogo](https://commons.wikimedia.org/wiki/File:D-50_Pizzagogo_-_Patch.wav), CC0): sampled sounds, which in Hybrid-87 are our own.
+- **Jupiter-4 and Juno-6 patches** ([public samples](https://github.com/publicsamples/Roland-Jupiter-4)): finished patches of the owner's, with no settings.
+- **Logic's own samples:** Apple's licence bars using them to test sound generators.
 - **Ondes Martenot** (Wire-75): [Takashi Harada's recital of 2002](https://archive.org/details/Harada) is for listening only; its files may not be downloaded. A [20-second clip of an Ondomo](https://commons.wikimedia.org/wiki/File:Ondomo_audio_recording.ogg), a small
   modern relative, by Popcornduff on Wikimedia Commons (CC BY-SA 4.0), gave the time of a glide only: F-373.
 - **Odyssey**: [polynominal.com's demos](https://www.polynominal.com/site/studio/gear/synth/Arp_odyssey/index.html) contradict themselves about the model.
 - **Left out for their source:** packs that don't name the instrument, or that sample software.
 
+## Waiting for a person
+
+These would settle most of what is unknown, but need an account, a click on terms, or a browser the site trusts:
+
+| For | What | Why it is worth having |
+|---|---|---|
+| Poly-78, Octa-80 | [Principleasure's free samples](https://www.principleasure.com/drop): Prophet-5, OB-8 and seven others, 24-bit, without effects | the only lossless Prophet-5 found; the OB-8 is the OB-Xa's successor, so only its filter's behaviour may carry over |
+| Grid-71 | Freesound: VCS3 [205611](https://freesound.org/s/205611/), the manual's own patches, CC BY 4.0; Synthi AKS [101388](https://freesound.org/s/101388/) and [119644](https://freesound.org/s/119644/), CC0 | patches with known settings |
+| Poly-82, Mono-82, Duo-78, Bass-81 | Freesound: Juno-6 waves by voxlab (pack 40219), SH-101 resonance sweeps [418381](https://freesound.org/s/418381/), Odyssey pulse and glide [152321](https://freesound.org/s/152321/) and [152320](https://freesound.org/s/152320/), all CC0 | raw waves, resonance, glide |
+| Bass-81 | [autodafe.net's TB-303 samples](https://www.autodafe.net/tmp/TB303_samples.zip) | knob settings in the file names |
+| Poly-78, Octa-80, Table-82 | [SynthMania](https://synthmania.com/) refuses automated access | factory patches by name, as MP3, for timing only |
+
+Settings to go with them are published: [the Prophet-5's patch sheets](https://midi.org/wp-content/uploads/2024/12/Original-Prophet-5-Patch-Sheets-1.1.pdf).
+
 ## Sources
 
-Downloaded on 29 December 2026, all but the CS-80 without an account. "SHA-256" is the first 16 digits.
+Downloaded on 28 and 29 December 2026, all but the CS-80 without an account. "SHA-256" is the first 16 digits.
 
 | Recording | From | Terms | Files used, SHA-256 |
 |---|---|---|---|
@@ -145,3 +281,14 @@ Downloaded on 29 December 2026, all but the CS-80 without an account. "SHA-256" 
 | Odyssey samples | [MusicRadar, 976 classic synth samples](https://www.musicradar.com/news/tech/sampleradar-976-free-classic-synth-samples-225241) | free to use in music, not to pass on | `Arp B A3.wav` de57229b77b742bc, `Arp B D3.wav` 02cdf1874972d091, `Arp B F3.wav` 2ad0655e1ff9d053 |
 | Odyssey single notes | [archive.org, ArpOdysseySamples](https://archive.org/details/ArpOdysseySamples) | none stated | `ODY-BS03.WAV` 10e3f0d4b62c27cc |
 | CS-80, 31 sets of 61 notes, 16-bit | [mogigrumbles on Freesound](https://freesound.org/people/mogigrumbles/) | [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) | packs 29606 to 29636 |
+| TR-808, 116 samples, 16-bit | [Michael Fischer, serial number 103852](https://github.com/tidalcycles/sounds-tr808-fischer) | CC0 | all |
+| TR-808, early revision | [archive.org, TR 808 Samples](https://archive.org/details/tr-808-samples) | none stated | `samples.flac` c3e5da67ae35562e, `accent.flac` 4c84a04d294aab0e |
+| TR-808, 12-bit, by "Guy" | [FUNET, yamaha-typhoon/DRUMS](https://www-test.nic.funet.fi/pub/sci/audio/instruments/yamaha-typhoon/DRUMS/) | none stated | `tr808.zip` 843d6d627f8c7bc6 |
+| D-550, 52 factory patches, 2,151 files | [12bitz on archive.org](https://archive.org/details/D-550) | none stated | the archive, 87764bf3637f1df3 |
+| D-50 factory bank, SysEx | [bobbyblues](https://bobbyblues.recup.ch/roland_d-50/d-50_soundbanks.html) | none stated; Roland's settings, not kept here | `PN-D50-00.zip` f487e28692d9981c |
+| Jupiter-4, 12-bit, by Ton Rueckert | [FUNET, yamaha-typhoon/SYNTH/JUPITER4](https://www-test.nic.funet.fi/pub/sci/audio/instruments/yamaha-typhoon/SYNTH/JUPITER4/) | none stated | `jup4-1t.zip` 2063d3298c35fcf6, `jup4-2t.zip` 5b42ee513bbf884e, `jup4-3t.zip` 505173be666b3e86 |
+| TB-303, 12-bit | [FUNET, yamaha-typhoon/SYNTH/BASSES](https://www-test.nic.funet.fi/pub/sci/audio/instruments/yamaha-typhoon/SYNTH/BASSES/) | none stated | `syntbas3.zip` a30efc2f10f1562a |
+| SH-101 bass notes, by Martin Fay | [archive.org, roland samples](https://archive.org/details/tr808all) | none stated | `101-All-Samples.zip` 62c8dd60551f2d86 |
+| Solina's crescendo, Ogg | [MFbay on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:ARP-Solina_Crescendo_clean.ogg) | public domain | b420765d679da268 |
+
+Where no terms are stated, the recording is its maker's: we measured it, and pass nothing on.

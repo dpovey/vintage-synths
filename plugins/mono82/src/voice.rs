@@ -1,5 +1,5 @@
 //! Mono-82's sound: one oscillator (saw, pulse, sub), noise, four-pole filter, one envelope, one LFO.
-//! The pulse's width agrees with samples titled as an SH-101's; the other control ranges are plausible, not measured (notes/findings.md F-292).
+//! The pulse's width and the filter's slope agree with samples titled as an SH-101's; the other control ranges are plausible, not measured (notes/findings.md F-376).
 
 use synth_dsp::{
     Noise, Smooth,

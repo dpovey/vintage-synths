@@ -38,5 +38,5 @@ pulse width, LFO rate, and the LFO's depths on pitch and width.
 ## What differs from the original
 
 Ranges are set from the owner's and service manuals and calculated from the
-schematics. Its sound has not been compared with a real unit: [no usable recording was found](../../notes/recordings.md#looked-at-and-not-used). Where the numbers come from:
+schematics. Its sound has not been compared with a real unit: [no usable recording was found](../../notes/recordings.md#waiting-for-a-person). Where the numbers come from:
 [findings](../../notes/findings.md#octa-80-based-on-the-oberheim-ob-xa).

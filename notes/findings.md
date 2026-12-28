@@ -75,9 +75,11 @@ and three effects.
 - **F-2** (2026-12-28, measured) A four-stage filter that saturates mostly in its stages oscillates flat, by 92 to 287
   cents across 55 Hz to 5 kHz at full resonance. With the limiting in the feedback path it stays within about 10 cents
   to 5 kHz and 20 at 12 kHz. Evidence: `cargo run --release -p synth-dsp --example filter_osc`.
-- **F-292** (2026-12-29, measured) Parts of Mono-82 agree with samples titled as an SH-101's: modulation takes the pulse from 51 to 4.3 % there and from 50 to 4.9 % here, and the filter's own tone has its 3rd harmonic at −57 dB
-  at 579 Hz in both. In another sample, at 289 Hz, it is at −41 and ours still at −57; one sample, so it stays. An LFO there reaches 39.6 Hz; ours stops at the manual's 30, left on one unit's word. The page doesn't say outright that the unit is hardware. The other ranges, curves and drive levels, with
-  the filter's slope, the envelopes and the bass at high resonance, stay plausible and unmeasured. Evidence: `notes/recordings.md`. Affects: any claim that it sounds like an SH-101.
+- **F-376** (2026-12-29, measured) Parts of Mono-82 agree with samples titled as an SH-101's. Modulation takes the pulse from 51 to 4.3 % there and from 50 to 4.9 % here. The filter has four poles: two bass notes of a saw and sub fit them within 0.1 to 0.3 dB, three within 0.3 to 0.6
+  and two within 0.7 to 1.5. With much resonance it loses about as much bass as ours, by fits that are off by 2 to 3 dB. The filter's own tone has its 3rd harmonic at −57 dB at 579 Hz in both; in another sample, at 289 Hz, it is at −41 and ours still at −57; one sample, so it stays. An LFO there reaches 39.6 Hz; ours stops at the
+  manual's 30, left on one unit's word. Neither set of samples says outright that it is of hardware, or gives settings. The envelopes, the noise and the drive levels stay unmeasured. Evidence: `notes/recordings.md`, `scripts/against_recording.py filter`. Affects: any claim that it sounds like an SH-101.
+- **F-377** (2026-12-29, measured) Mono-82's sub oscillator is 6 dB too loud at the same slider: it is as high as the saw, the SH-101's 0.52 of it in the two samples with a steady filter; the resonant ones scatter from 0.5 to 0.7. Where the slider stood isn't given. The mixer's resistors in the service notes agree (820 kΩ for the sub, 470 for the saw), and so do three units measured by the makers of the
+  emulator Lemus (0.52 to 0.55). By the resistors (680 kΩ) and those units the pulse is 0.65 to 0.69 of the saw, ours as high, so 3 dB too loud; we have not measured that. Not corrected yet. Evidence: `notes/recordings.md` (Proposed corrections). Affects: every Mono-82 patch with sub or pulse.
 - **F-4** (2026-12-28, measured) Worst alias found on a C7 saw is 67 dB below the note, below 16 kHz, at 48 kHz.
   Evidence: the `aliases_stay_far_below_the_note` test.
 
@@ -114,7 +116,8 @@ and three effects.
 - **F-11** (2026-12-28, unverified) The song patches are as good as their sources: one from a factory sheet, three from
   published recipes (two of them for a Prophet T-8 part), one from a description, two guessed. None has been compared
   with its record. Evidence: `basis` and `notes` in `patches/poly78/songs/`.
-- **F-294** (2026-12-29, negative) No usable recording of a Prophet-5 was found, so Poly-78 stays uncompared: the free ones are MP3 demos of finished patches, with no settings or revision. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Prophet-5.
+- **F-378** (2026-12-29, negative) No recording of a Prophet-5 that can be used was found without a person to fetch it, so Poly-78 stays uncompared. Free ones are MP3 demos of finished patches; the only lossless set, Principleasure's, sits behind terms to accept. No free emulator of it has a published comparison with a unit.
+  The factory patch sheets are published. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim that it sounds like a Prophet-5.
 
 ### Mono-70 (based on the Minimoog Model D)
 
@@ -302,6 +305,8 @@ The tests named are in `plugins/quad78/src/voice/tests.rs` unless a path is give
   spectrum set to 0 dB at its strongest octave, every octave band from 31 Hz to 8 kHz agrees within 4 dB. The notes played and the unit's settings
   are not known, so this checks the overall balance only. With CUTOFF at 2.0 ours is 8 dB darker at 1 kHz, and the factory sheet's 1.1 is darker still. Affects:
   `patches/quad78/songs/i-sing-rain.json`.
+- **F-383** (2026-12-29, measured) Quad-78's saw and square agree with a second Jupiter-4, 12-bit samples on 16 to 18 keys: the saw is a true one within 1 dB from 99 Hz to 1 kHz and 2 to 3 dB up from 2 to 4 kHz, and the square 50 % wide and 0.88 to 0.91 of the saw's height, ours 0.80. Its pulse, though, is 42.4 % wide at C1 and 49.5 at C5, where ours has the service
+  notes' fixed widths. Nothing in the notes explains that and it is one unit, so ours stays. Evidence: `notes/recordings.md`, `scripts/against_recording.py waves`. Affects: F-90, for the square's level.
 - **F-92** (2026-12-29, measured) Quad-78's worst alias is at least 60 dB below the note, below 16 kHz at 48 kHz. Four voices with the ensemble and
   every source on take 1.5 % of one core of an M5 Pro. Evidence: `aliases_stay_far_below_the_note`, `scripts/check.sh`.
 - **F-93** (2026-12-29, unverified) Quad-78's patches: the ten factory presets from the sheet's slider voltages (service notes, page 35), with the
@@ -380,7 +385,8 @@ The tests named are in `plugins/octa80/src/voice/tests.rs`.
   page 26). Hard to one side is 4.6 dB louder than the middle, calculated from the pan circuit, and Octa-80 does the same.
 - **F-248** (2026-12-29, measured) Differences from the original, by choice: CHORD puts the chord's lowest note on the key you press, where the original counts from its low C;
   AUTO is a switch for tuned or untuned, not a tuning run; velocity to the filter and loudness, SPREAD and VARIATION are ours; there is no filter pedal.
-- **F-295** (2026-12-29, negative) No usable recording of an OB-Xa was found, so Octa-80 stays uncompared: the free ones are MP3 demos of finished patches, with no settings. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like an OB-Xa.
+- **F-379** (2026-12-29, negative) No usable recording of an OB-Xa was found, so Octa-80 stays uncompared: the free ones are MP3 demos of finished patches, with no settings. Lossless sets exist of its successor, the OB-8, but need a person to fetch them. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim
+  that it sounds like an OB-Xa.
 
 ### Twin-77 (based on the Yamaha CS-80)
 
@@ -506,9 +512,12 @@ Tests named are in `plugins/hybrid87/src/voice/tests.rs`, `plugins/hybrid87/src/
   `each_structure_hears_its_partials`, `ring_modulation_needs_both_and_follows_the_first_partials_levels`.
 - **F-275** (2026-12-29, unverified, sourced) The hardware, from the service notes: a synthesis chip with a 32.768 MHz crystal and 16-bit output, 512 KB of sampled sounds,
   a reverb chip and a chorus chip of 16 bits each, and a 16-bit converter with a 4-bit ladder after it for level. The sample rate is not printed; 32,000 Hz is our inference.
-- **F-276** (2026-12-29, unverified, sourced) Ranges from the service notes, which Hybrid-87 follows: filter and level times 4 ms to 80 s, pitch times 9 ms to 9 s, pitch
-  envelope, bender and pressure up to two octaves, LFO pitch up to 600 cents, LFO delay to 10 s, chorus rate 0.098 to 20 Hz. The slowest LFO rate is printed as 0.0004 Hz, against 27 Hz at the
-  top; it is taken as a misprint for 0.04. The laws between the ends are not documented, so ours are guesses. Affects: how close a loaded patch comes.
+- **F-387** (2026-12-29, measured) Ranges from the service notes, which Hybrid-87 follows: filter and level times 4 ms to 80 s, pitch times 9 ms to 9 s, pitch envelope, bender and pressure up to two octaves, LFO pitch up to 600 cents, LFO delay to 10 s, chorus rate 0.098 to 20 Hz. The slowest LFO rate is printed as 0.0004 Hz, against 27 Hz at the
+  top; it is taken as a misprint for 0.04. Between the ends, our law for level times holds: on five factory patches of a D-550, with release times set from 52 to 67, the fall in dB a second times the time in seconds is always 50 to 80 dB. The other laws are guesses. Evidence: `notes/recordings.md`. Affects: how close a loaded patch comes.
+- **F-388** (2026-12-29, measured) Hybrid-87's levels move in the wrong shape. A D-550's fall evenly in dB (93 dB/s in the first 15 dB, 95 in the next; 30 and 30; 73 and 70; 16 and 17), ours start slowly and end steeply (41 and 41; 21 and 34; 48 and 58; 11 and 15), because a straight line is cubed. Rises come within 3 dB of the top after 0.11,
+  0.12 and 0.49 s there, 0.53, 0.48 and 0.76 here. Medians over 17 keys, one unit. The filter's envelope closes in 1.2 s for our 2.0 to 2.4, on one patch. Not corrected yet. Evidence: `notes/recordings.md` (Proposed corrections), `scripts/against_recording.py level`. Affects: every Hybrid-87 patch with a slow envelope, and loaded ones.
+- **F-389** (2026-12-29, measured) With the cutoff low, the D-550's pulse width has no effect: a saw of width 67 at cutoff 36 is a sine at twice the pitch it is set to, with that pitch 61 to 66 dB below. Ours sounds at the pitch it is set to, an octave lower, with harmonics, and a patch of width 82 is 10 to 21 dB quieter than there. The first patch's ring modulation is
+  14 to 20 dB below the whole there and 55 to 71 here. Two patches of one unit. Not corrected yet. Evidence: `notes/recordings.md` (Proposed corrections). Affects: F-277, F-283, dark patches.
 - **F-277** (2026-12-29, unverified, sourced) The wave and the filter are one calculation. The owner's manual says that every wave is a square at the generator and that the
   saw is made at the filter; the account of the LA32 says that the cutoff sets the width of a cosine edge, that resonance adds a dying sine at each edge, and that the saw is the square
   times a cosine. That the D-50's own chip works in the same way is assumed. Two things follow that the manual also states: a saw at pulse width 50 is an octave higher, and high levels
@@ -524,9 +533,8 @@ Tests named are in `plugins/hybrid87/src/voice/tests.rs`, `plugins/hybrid87/src/
   `both_settings_come_at_the_same_time_and_as_loud`.
 - **F-281** (2026-12-29, measured) All 32 partials take 1.4 % of one core of an M5 Pro in ORIGINAL and 3.1 % in CLEAN as digital waves, 0.6 % and 2.2 % as sampled sounds, at 48 kHz with chorus and
   reverb. Evidence: the ignored test `speed`.
-- **F-282** (2026-12-29, measured) Patch files are treated as untrusted: wrong framing, a wrong checksum, a cut message or a patch with a part missing refuses the file, values out of range are brought into it, and no bytes tried make it panic. The
-  layout is that of *MIDI*; the checksums of its three examples come out right. All settings come back as written, for a bank of 64. No file from a real unit or a downloaded bank was tried. Evidence:
-  `plugins/hybrid87/src/sysex.rs`.
+- **F-390** (2026-12-29, measured) The D-50's factory bank of 64, a SysEx file, loads into Hybrid-87 with every name and value in place. Patch files are treated as untrusted: wrong framing, a wrong checksum, a cut message or a patch with a part missing refuses the file, values out of range are brought into it, and no bytes tried make it panic. The
+  layout is that of *MIDI*; the checksums of its three examples come out right. All settings come back as written, for a bank of 64. The factory bank is not in this repository. Evidence: `plugins/hybrid87/src/sysex.rs`, `notes/recordings.md`.
 - **F-283** (2026-12-29, unverified) Ours, because no source gives them: the tuning of the eight choruses and 32 reverbs, the timing of the chase, the level of the ring product, and the room above one partial
   before the 16 bits clip (sixteen partials in step). Affects: any claim that it sounds like a D-50.
 - **F-284** (2026-12-29, unverified) The five song patches rest on sources that name the original's patch, not its settings; ours are our own. None has been compared with its record. Evidence:
@@ -572,9 +580,11 @@ Sources:
 - **F-290** (2026-12-29, measured) A TB-303's square, 64.7 Hz with the resonance at both ends of its knob and accents, matches ours: with only the panel fitted, after a note's first 15 ms harmonics 1 to 13 are within 1.5 dB with no resonance and within 4 dB with much. The square there is
   47.6 % wide, ours 48.1 (F-178). An accent starts 7.8 dB louder than a plain note, within our knob's 11. A step's gate is open for about 3.7 of its 6 clocks, ours 3.5. What each harmonic does was measured on one unit, against a TT-303 in the other channel, from an MP3.
   Evidence: `notes/recordings.md`.
-- **F-291** (2026-12-29, unverified) Our choices, not the circuit's: the filter's envelope rises in 0.5 ms; the original's note starts 4 ms after its clock and ours does not; velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the
-  diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz; the recording of F-290 loses 1 dB more than ours at 65 Hz. In that recording an accent opens the filter furthest 40 ms after it starts, ours after 30, and up to 20 % less far; one unit, so it stays. The saw, the slide
-  and the square at other pitches could not be compared. Affects: any claim that it sounds like a TB-303.
+- **F-391** (2026-12-29, measured) A second TB-303, 12-bit samples at C2 without settings, has a square 46.7 % wide and a saw whose 2nd to 5th harmonics are −3.0, −5.3, −7.2 and −8.8 dB from the 1st; Bass-81's are −1.2, −3.9, −6.7 and −9.1. Its 1st harmonic is 1.8 dB stronger, which may be the sampler, and from the 6th up it is brighter (−13 dB for −18 at the 10th), with its filter's setting not known, so nothing was changed. Evidence:
+  `notes/recordings.md`.
+- **F-393** (2026-12-29, unverified) Our choices, not the circuit's: the filter's envelope rises in 0.5 ms; the original's note starts 4 ms after its clock and ours does not; velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the
+  diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz; the recording of F-290 loses 1 dB more than ours at 65 Hz. In that recording an accent opens the filter furthest 40 ms after it starts, ours after 30, and up to 20 % less far; one unit, so it stays. The slide
+  and the square at other pitches could not be compared; the saw is in F-391. Affects: any claim that it sounds like a TB-303.
 - **F-180** (2026-12-29, measured) The pattern starts each step on the sample the song's position asks for. Blocks of any size give the same sound, a tempo change moves the steps with the song, a cycle plays its first step once, and no
   edit, stop, jump or mode change leaves a note open. Evidence: `crates/synth-dsp/src/pattern.rs`, `the_pattern_follows_the_song_to_the_sample_and_the_key_transposes`,
   `no_note_is_left_sounding`. In Logic it has not been tried.
@@ -616,9 +626,13 @@ Not read: the same authors' paper on the cow bell (AES 137, 2014), which is sold
 - **F-327** (2026-12-29, estimate) Set by us, not read from the schematic: R324, whose value can't be read in the scan, chosen for the rim shot's level in the table; the toms' diodes, taken as germanium; what damps the claves (420k for the
   printed 390k, with which ours would never stop); the hi-hats' and the cymbal's level, 0.6 of what our circuits give, to meet the table's volts. Parts that changed between production runs have their later values for the noise and the earlier ones for the snare drum.
   Transistors that only follow a voltage are taken as perfect. Affects: any claim that it sounds like a TR-808.
-- **F-328** (2026-12-29, measured) Pitches are within 4 % of what the parts give, the three TUNING knobs at both ends included. Against the service notes' table, thirteen of the sixteen sounds fall to a tenth within a factor of 1.5 of the printed time. The hand clap takes 57 ms for 100, the
-  cow bell 130 for 50, the cymbal 354 for 800. Volts are 0.8 to 1.6 times the table's. The figures are in [drum-machine.md](drum-machine.md#against-the-service-notes).
-  Nothing was compared with a recording or a real unit.
+- **F-384** (2026-12-29, measured) Drum-80 agrees with recordings of three TR-808s in the bass drum's pitch (50 Hz) and its decay at both ends of the knob, the toms' and congas' pitches within 3 % and times within 15 %, and the length of rim shot, claves, maracas and cow bell. Pitches are within 4 % of what the parts give. Against the service
+  notes' table, thirteen of the sixteen sounds fall to a tenth within a factor of 1.5 of the printed time, and volts are 0.8 to 1.6 times the table's. The cow bell takes 130 ms for the table's 50, but the recorded one takes 122. Evidence: `notes/recordings.md`, `scripts/against_recording.py struck`,
+  [drum-machine.md](drum-machine.md#against-the-service-notes).
+- **F-385** (2026-12-29, measured) Drum-80's snare drum is too high and too short: its shells are at 250 and 498 Hz, and at 172 to 186 and 327 to 340 in three TR-808s. Those have the parts that the service notes print on page 9 under "portion changed" (C58 0.056 µF, C61 0.015 µF, R191 10 kΩ, R200 0 Ω), which calculate to 173 and 336 Hz; ours
+  has the main schematic's. It falls to a tenth in 41 ms for 61, and SNAPPY at 0 leaves the wires 7 to 23 dB louder than there, by TONE. Not corrected yet. Evidence: `notes/recordings.md` (Proposed corrections). Affects: F-327, every Drum-80 kit.
+- **F-386** (2026-12-29, measured) Three more of Drum-80's sounds are too short: the closed hi-hat (29 ms to a tenth, for 40 and 48 to 50 in two units), the cymbal with TONE at 50 % or more (with both knobs in the middle 364 ms on a plain stroke and 506 with an accent, for 563, and 5 dB weak at 1 to 2 kHz) and the hand clap (57 ms for 66 and about 98, and 9 dB weak at 500 Hz). The metal tones differ by up to 10 % between
+  units, so ours stay. Not corrected yet. Evidence: `notes/recordings.md` (Proposed corrections).
 - **F-329** (2026-12-29, measured) What folds back at 48 kHz: the oscillators' strongest false line is 66 dB below their loudest; the cow bell's is 51 dB below, at 970 Hz beside its 800. Hi-hats and cymbal are within 3 dB in each third of an octave of what they are at eight
   times the rate, down to 30 dB below the strongest. Evidence: `the_oscillators_fold_back_little`, `the_cowbell_folds_back_little`, `cymbal_and_hats_are_as_they_are_at_a_far_higher_rate`.
 - **F-330** (2026-12-29, measured) The pattern starts each step on the sample the song's position asks for, also through a loop and a change of tempo, with blocks of any size. Every one of 104 parameters survives saving and loading. With all knobs thrown about at 44.1 to 192 kHz nothing
@@ -723,7 +737,8 @@ The tests named are in `plugins/table82/src/voice/tests.rs` unless a path is giv
   The two manuals disagree on two: the English one has automatic attacks from 31, and says that KW 4 runs backwards. We follow the German one, which describes later software. Sources: both manuals.
 - **F-213** (2026-12-29, estimate) Set by us because no source gives them: the curves between the shortest and longest envelope times (the longest, 15 s for attack and 30 s for decay, are the Wave 2 manual's), LFO rates of 0.05 to 25 Hz, the delay, DETU 1 to 4 in cents, the filter's range in Hz,
   and how far the wheel, pressure and envelope 3 reach. The filter is our OTA ladder, not a model of the SSM2044, and stops short of oscillating by itself because the service manual trims it so. Affects: as F-211.
-- **F-297** (2026-12-29, negative) No usable recording of a PPG Wave was found, so Table-82 stays uncompared: the free ones are MP3 demos of finished sounds, with no settings. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Wave.
+- **F-380** (2026-12-29, negative) No usable recording of a PPG Wave was found, so Table-82 stays uncompared: the free ones are demos of finished sounds or recorded through studio equipment, with no settings. Table-82's waves are our own, so a recording could only settle its filter and envelopes. Evidence: `notes/recordings.md` (Looked
+  at and not used). Affects: any claim that it sounds like a Wave.
 - **F-214** (2026-12-29, measured) Eight voices with both oscillators take 3.4 to 3.5 % of one core of an M5 Pro at 48 kHz, in either sound. Evidence: `scripts/check.sh` (`table82`).
 - **F-215** (2026-12-29, unverified) Song patches: a player's or producer's word places a PPG on See You (Alan Wilder names the choir and the bell), Windpower (Thomas Dolby, model not named), Red Lenses (Geddy Lee) and Take On Me (Alan Tarney). No source found gives a setting, so all are ours.
   None was compared with its record. Evidence: `patches/table82/songs`.
@@ -800,7 +815,8 @@ Sources:
   signals; the matrix always adds up every hole. Evidence: `scripts/auhost.m` (`run`).
 - **F-234** (2026-12-29, unverified) Not sourced, so set by us: the green pin's 68 k and the share it lets through, that a held key keeps the envelope on from OFF 8, how RESPONSE runs between its known points, the shape of the sine
   off centre, the filter's input level, the tone controls, the springs' chirp, colour and level, and the meter's speed. Affects: any claim that it sounds like a Synthi.
-- **F-298** (2026-12-29, negative) No recording of a Synthi A, AKS or VCS3 was found that can be had without an account or payment, so Grid-71 stays uncompared. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Synthi.
+- **F-381** (2026-12-29, negative) No recording of a Synthi A, AKS or VCS3 was found that can be had without an account or payment, so Grid-71 stays uncompared. Three sets on Freesound have free licences and need a login; one is of the VCS3 manual's own patches. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim
+  that it sounds like a Synthi.
 - **F-235** (2026-12-29, unverified) Grid-71's 20 patches were set by measuring them and looking at their spectrograms, all to -18 LUFS. Nobody has judged them by ear, and none was compared with a record. Evidence: `patches/grid71/`.
 - **F-236** (2026-12-29, measured) The other synths and effects are unchanged by Grid-71's shared parts and by its two parts in Frankensynth-26: 302 patches and starting sounds render the same samples as with the bundles of e5a233a (Table-82's
   as installed from main). In Frankensynth-26 its oscillator and filter are in tune, at the others' level, and change without a click. Evidence: `scripts/same_sound.py`, `plugins/frankensynth26/src/voice/tests.rs`.
@@ -852,6 +868,7 @@ Sources:
 - **F-358** (2026-12-29, measured) With its window open and Long Playing playing, Desk-71 takes 16 to 19 % of one core of an M5 Pro, engine included, beside 14 to 17 % for Grid-71 with Walking Machine. It took 35 % while every movement of a meter drew
   the page again at up to 60 times a second. One reading of 27 % came while the computer was busy with other work. Evidence: `EVERY` in `crates/synth-panel/src/studio.rs`; processor time of the app over 6 s.
 - **F-359** (2026-12-29, measured) No other synth or effect changed with Desk-71: 397 sounds are the same to the last bit as before it. Evidence: `scripts/same_sound.py`.
+- **F-382** (2026-12-29, negative) No recording of single sounds of a Synthi 100 was found, free or sold, so Desk-71 stays uncompared. Evidence: `notes/recordings.md`. Affects: any claim that it sounds like a Synthi 100.
 
 ### String-74 (based on the ARP Solina String Ensemble)
 
@@ -882,10 +899,10 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   0.2 to 1.9 dB rms on 20 of them. The others: the two highest viola and violin keys compared, 3.2 to 4.4 dB, and trumpet's top one, 2.1; the lowest contrabass is 5.3, for a fundamental
   that is nearly absent in the recording. The top keys are also 4 to 7 dB quieter beside the low ones than in the recordings.
   The Commons violin clip agrees with the high output's calculated spectrum within about 2 dB, so High is the default.
-- **F-121** (2026-12-29, estimate) Not measured: the 500 Hz bass cut on the strings (the circuit suggests 300 to 500 Hz, the recordings about 650), the bass level
-  beside the strings, the crescendo's times, and stereo. This manual sums the three lines to one output, and later units have two whose wiring was not
+- **F-392** (2026-12-29, measured) The crescendo at its longest agrees with a Solina's: a chord reaches a quarter, half and 0.71 of its top after 0.18, 0.42 and 0.74 s there, 0.16, 0.38 and 0.68 here. Still not measured: the 500 Hz bass cut on the strings (the circuit suggests 300 to 500 Hz, the recordings about 650), the bass level
+  beside the strings, and stereo. This manual sums the three lines to one output, and later units have two whose wiring was not
   found, so ours puts the lines left, centre and right; summed to mono, that is the original's balance. Pitch bend, vibrato on the wheel and keys beyond the 49
-  are our additions.
+  are our additions. Evidence: `notes/recordings.md`.
 - **F-122** (2026-12-29, measured) All 49 keys with every register on take 2.4 % of one core of an M5 Pro at 48 kHz; one key takes 1.6 %. The worst
   alias of the three high keys tested is 76 dB below the note. The patches of the seven synths from Mono-82 to Digi-83, and Chorus-82, render the same as before, byte for byte. Evidence:
   the ignored cost test and the alias test, `scripts/check.sh`.
@@ -1300,3 +1317,36 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   1.1 to 2.2 dB at C2 and C4 and 3.0 to 5.3 dB at C6 (medians). Harmonics of one operator modulating another agree within about 1 dB up to
   level 82; above it both grow irregular and differ more.
   Superseded by F-337 (2026-12-29): MSFA's own low-pass was in the comparison.
+- **F-292** (2026-12-29, measured) Parts of Mono-82 agree with samples titled as an SH-101's: modulation takes the pulse from 51 to 4.3 % there and from 50 to 4.9 % here, and the filter's own tone has its 3rd harmonic at −57 dB
+  at 579 Hz in both. In another sample, at 289 Hz, it is at −41 and ours still at −57; one sample, so it stays. An LFO there reaches 39.6 Hz; ours stops at the manual's 30, left on one unit's word. The page doesn't say outright that the unit is hardware. The other ranges, curves and drive levels, with
+  the filter's slope, the envelopes and the bass at high resonance, stay plausible and unmeasured. Evidence: `notes/recordings.md`. Affects: any claim that it sounds like an SH-101.
+  Superseded by F-376 and F-377 (2026-12-29): the filter's slope and its bass at high resonance have been compared too.
+- **F-294** (2026-12-29, negative) No usable recording of a Prophet-5 was found, so Poly-78 stays uncompared: the free ones are MP3 demos of finished patches, with no settings or revision. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Prophet-5.
+  Superseded by F-378 (2026-12-29): a lossless set and the patch sheets were found.
+- **F-295** (2026-12-29, negative) No usable recording of an OB-Xa was found, so Octa-80 stays uncompared: the free ones are MP3 demos of finished patches, with no settings. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like an OB-Xa.
+  Superseded by F-379 (2026-12-29): recordings of the OB-8 were found.
+- **F-297** (2026-12-29, negative) No usable recording of a PPG Wave was found, so Table-82 stays uncompared: the free ones are MP3 demos of finished sounds, with no settings. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Wave.
+  Superseded by F-380 (2026-12-29): more was looked at, with the same result.
+- **F-298** (2026-12-29, negative) No recording of a Synthi A, AKS or VCS3 was found that can be had without an account or payment, so Grid-71 stays uncompared. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Synthi.
+  Superseded by F-381 (2026-12-29): the sets behind the account are named.
+- **F-328** (2026-12-29, measured) Pitches are within 4 % of what the parts give, the three TUNING knobs at both ends included. Against the service notes' table, thirteen of the sixteen sounds fall to a tenth within a factor of 1.5 of the printed time. The hand clap takes 57 ms for 100, the
+  cow bell 130 for 50, the cymbal 354 for 800. Volts are 0.8 to 1.6 times the table's. The figures are in [drum-machine.md](drum-machine.md#against-the-service-notes).
+  Nothing was compared with a recording or a real unit.
+  Superseded by F-384 and F-385 and F-386 (2026-12-29): it has been compared with recordings of three units.
+- **F-276** (2026-12-29, unverified, sourced) Ranges from the service notes, which Hybrid-87 follows: filter and level times 4 ms to 80 s, pitch times 9 ms to 9 s, pitch
+  envelope, bender and pressure up to two octaves, LFO pitch up to 600 cents, LFO delay to 10 s, chorus rate 0.098 to 20 Hz. The slowest LFO rate is printed as 0.0004 Hz, against 27 Hz at the
+  top; it is taken as a misprint for 0.04. The laws between the ends are not documented, so ours are guesses. Affects: how close a loaded patch comes.
+  Superseded by F-387 and F-388 and F-389 (2026-12-29): the times between the ends have been compared with a D-550.
+- **F-282** (2026-12-29, measured) Patch files are treated as untrusted: wrong framing, a wrong checksum, a cut message or a patch with a part missing refuses the file, values out of range are brought into it, and no bytes tried make it panic. The
+  layout is that of *MIDI*; the checksums of its three examples come out right. All settings come back as written, for a bank of 64. No file from a real unit or a downloaded bank was tried. Evidence:
+  `plugins/hybrid87/src/sysex.rs`.
+  Superseded by F-390 (2026-12-29): a real bank has been loaded.
+- **F-121** (2026-12-29, estimate) Not measured: the 500 Hz bass cut on the strings (the circuit suggests 300 to 500 Hz, the recordings about 650), the bass level
+  beside the strings, the crescendo's times, and stereo. This manual sums the three lines to one output, and later units have two whose wiring was not
+  found, so ours puts the lines left, centre and right; summed to mono, that is the original's balance. Pitch bend, vibrato on the wheel and keys beyond the 49
+  are our additions.
+  Superseded by F-392 (2026-12-29): the crescendo's times have been measured.
+- **F-291** (2026-12-29, unverified) Our choices, not the circuit's: the filter's envelope rises in 0.5 ms; the original's note starts 4 ms after its clock and ours does not; velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the
+  diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz; the recording of F-290 loses 1 dB more than ours at 65 Hz. In that recording an accent opens the filter furthest 40 ms after it starts, ours after 30, and up to 20 % less far; one unit, so it stays. The saw, the slide
+  and the square at other pitches could not be compared. Affects: any claim that it sounds like a TB-303.
+  Superseded by F-393 (2026-12-29): the saw has been compared (F-391).

@@ -76,7 +76,7 @@ A rewrite saves about half. It gives nearly every commit a new number, so every 
 | The voice in `demo/talk77-voice.wav` | may be published: H. G. Wells, The Time Machine, read by Cliff Stone for LibriVox | [the recording's page](https://archive.org/details/thetimemachineversion_7_2105_librivox) marks it as public domain |
 | Recordings of the originals | none in the repository; they were measured outside it | list of every file there ever was |
 | DX7 voices | Digi-83's 32 share at most 27 % of their settings with any of Yamaha's eight factory banks or the other 27 banks tried. Those factory voices share a median of 79 % with their nearest neighbour | comparison of the operators' settings, the algorithm and the feedback |
-| D-50 patches and samples | no patch file or Roland sample in any version. Not compared with the factory bank, which we don't have | file list, the sources noted in each patch, `crates/synth-dsp/src/hybrid/sounds.rs` |
+| D-50 patches and samples | no patch file or Roland sample in any version. The factory bank was loaded into Hybrid-87 to compare the two, and is not kept here | file list, the sources noted in each patch, `crates/synth-dsp/src/hybrid/sounds.rs` |
 | Songs | no melody written out as notation or MIDI file; the patches say that their phrases and patterns are our own. Not compared with the songs by ear | patch files |
 | Names | makers' names appear in descriptions only, never as a plug-in's name or on a panel | the plug-ins' code and pictures |
 | Claims of accuracy | each manual of a synth or effect with an original says what was compared with one | all manuals and the README |

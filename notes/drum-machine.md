@@ -48,7 +48,7 @@ LEVEL up and the other knobs in the middle.
 | Open hi-hat | 450 (90 to 600) | 465 (95 to 642) | 3.5 | 3.9 |
 | Closed hi-hat | 50 | 34 | 3 | 2.7 |
 
-The cow bell and the cymbal are furthest off. Both fall fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
+The cow bell and the cymbal are furthest off; the recorded units' cow bell takes 122 ms, near ours. Both fall fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
 Pitches are within 4 % of what the parts give: 49 to 52 Hz for the bass drum, for which the notes' table has 56.
 
 The hi-hats and the cymbal came out of our circuits too loud, by a cause we did not find; they are turned down to 0.6.
@@ -62,4 +62,4 @@ The hi-hats and the cymbal came out of our circuits too loud, by a cause we did 
 
 ## Not covered
 
-It has not been listened to, compared with a real unit or recordings of one, or opened in Logic. Our circuits leave out how parts differ from unit to unit, and how they warm up.
+It has not been listened to or opened in Logic. [Recordings of three units](recordings.md#drum-80-and-the-tr-808) show its snare drum too high and too short, and the closed hi-hat, cymbal and hand clap too short; none of that is corrected yet. Our circuits leave out how parts differ from unit to unit, and how they warm up.
