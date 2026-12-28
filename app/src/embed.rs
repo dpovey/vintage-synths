@@ -108,6 +108,7 @@ mod system {
 #[cfg(windows)]
 mod system {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use std::cell::Cell;
     use std::ffi::{CStr, c_void};
     use std::ptr::null_mut;
     use winapi::shared::windef::{HWND, RECT};
@@ -139,6 +140,10 @@ mod system {
         /// In points.
         top: u32,
         room: (u32, u32),
+        /// What its panel was last told to scale by.
+        scaled: Cell<f64>,
+        /// The size the panel asked for needs another scale.
+        refit: Cell<bool>,
     }
 
     fn pixels_to_a_point(window: HWND) -> f64 {
@@ -159,7 +164,7 @@ mod system {
             let place = unsafe {
                 CreateWindowExW(0, class.as_ptr(), null_mut(), style, 0, (top as f64 * k).round() as i32, 0, 0, window, null_mut(), null_mut(), null_mut())
             };
-            (!place.is_null()).then_some(Self { place, window, k, top, room })
+            (!place.is_null()).then_some(Self { place, window, k, top, room, scaled: Cell::new(k), refit: Cell::new(false) })
         }
 
         pub fn view(&self) -> *mut c_void {
@@ -168,13 +173,24 @@ mod system {
 
         /// What to scale a panel of this size by: the screen's own scale, or less if it wouldn't fit.
         pub fn scale(&self, (w, h): (u32, u32)) -> f64 {
-            self.k * (self.room.0 as f64 / w as f64).min(self.room.1 as f64 / h as f64).min(1.0)
+            self.scaled.set(self.fit(w as f64, h as f64));
+            self.scaled.get()
         }
 
-        /// In pixels. False, and as it was, if there isn't room.
+        fn fit(&self, w: f64, h: f64) -> f64 {
+            self.k * (self.room.0 as f64 / w).min(self.room.1 as f64 / h).min(1.0)
+        }
+
+        /// In pixels. A new size of the same shape is refused if there isn't room. For another shape, as when a drawer opens, the
+        /// panel is opened again if that needs another scale: to fit, or to be as large as it can.
         pub fn resize(&self, w: u32, h: u32) -> bool {
-            let fits = |size: u32, room: u32| size as f64 <= (room as f64 * self.k).ceil();
-            let ok = fits(w, self.room.0) && fits(h, self.room.1);
+            let (now, scaled, asked) = (self.size(), self.scaled.get(), (w as f64, h as f64));
+            let reshaped = now.1 > 0 && (asked.0 / asked.1 * now.1 as f64 / now.0 as f64 - 1.0).abs() > 0.02;
+            // a pixel of rounding is not another scale
+            self.refit.set(reshaped && (self.fit(asked.0 / scaled, asked.1 / scaled) / scaled - 1.0).abs() * asked.0.max(asked.1) > 2.0);
+            if self.refit.get() { return true }
+            let fits = |size: f64, room: u32| size <= (room as f64 * self.k).ceil();
+            let ok = fits(asked.0, self.room.0) && fits(asked.1, self.room.1);
             if ok { unsafe { SetWindowPos(self.place, null_mut(), 0, 0, w as i32, h as i32, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) }; }
             ok
         }
@@ -190,9 +206,9 @@ mod system {
             unsafe { SetWindowPos(self.place, null_mut(), x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) };
         }
 
-        /// The window is on a screen of another scale now: open the panel again.
+        /// The panel must be opened again: it needs another scale, or the window is on a screen that has one.
         pub fn outdated(&self) -> bool {
-            pixels_to_a_point(self.window) != self.k
+            self.refit.get() || pixels_to_a_point(self.window) != self.k
         }
     }
 

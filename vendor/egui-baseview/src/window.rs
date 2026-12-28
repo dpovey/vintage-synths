@@ -87,6 +87,9 @@ where
     start_time: Instant,
     egui_input: egui::RawInput,
     pointer_pos_in_points: Option<egui::Pos2>,
+    // Patch (vintage-synths): see `CursorLeft`
+    buttons_down: Vec<baseview::MouseButton>,
+    left_while_down: bool,
     current_cursor_icon: baseview::MouseCursor,
 
     renderer: Renderer,
@@ -188,6 +191,8 @@ where
             start_time,
             egui_input,
             pointer_pos_in_points: None,
+            buttons_down: Vec::new(),
+            left_while_down: false,
             current_cursor_icon: baseview::MouseCursor::Default,
 
             renderer,
@@ -301,6 +306,11 @@ where
         ));
 
         self.egui_ctx.begin_pass(self.egui_input.take());
+        // Patch (vintage-synths): after the pass that hears of the button's release, not in it
+        if self.buttons_down.is_empty() && std::mem::take(&mut self.left_while_down) {
+            self.pointer_pos_in_points = None;
+            self.egui_input.events.push(egui::Event::PointerGone);
+        }
 
         //let mut repaint_requested = false;
         let mut queue = Queue::new(
@@ -424,10 +434,13 @@ where
 
                     let pos = pos2(position.x as f32, position.y as f32);
                     self.pointer_pos_in_points = Some(pos);
+                    self.left_while_down = false;
                     self.egui_input.events.push(egui::Event::PointerMoved(pos));
                 }
                 baseview::MouseEvent::ButtonPressed { button, modifiers } => {
                     self.update_modifiers(modifiers);
+                    self.buttons_down.retain(|b| b != button);
+                    self.buttons_down.push(*button);
 
                     if let Some(pos) = self.pointer_pos_in_points {
                         if let Some(button) = crate::translate::translate_mouse_button(*button) {
@@ -453,6 +466,8 @@ where
                             });
                         }
                     }
+
+                    self.buttons_down.retain(|b| b != button);
                 }
                 baseview::MouseEvent::WheelScrolled {
                     delta: scroll_delta,
@@ -485,6 +500,11 @@ where
                         delta,
                         modifiers: self.egui_input.modifiers,
                     });
+                }
+                // Patch (vintage-synths): Windows reports this during a drag that leaves the window, though the mouse is still
+                // ours. Forgetting its place then lost the button's release, and the control stayed held.
+                baseview::MouseEvent::CursorLeft if cfg!(target_os = "windows") && !self.buttons_down.is_empty() => {
+                    self.left_while_down = true;
                 }
                 baseview::MouseEvent::CursorLeft => {
                     self.pointer_pos_in_points = None;

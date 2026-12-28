@@ -5,7 +5,10 @@
 #include <stdio.h>
 #include <string.h>
 
-static HANDLE out; static HWND app; static int failed; static double k;
+static HANDLE out, process;
+// The app quits by itself long before this.
+static DWORD WINAPI limit(void *_) { Sleep(60000); puts("FAIL the app never quit"); fflush(stdout); TerminateProcess(process, 1); ExitProcess(1); }
+static HWND app; static int failed; static double k;
 static const char *ok(int good) { failed |= !good; return good ? "ok  " : "FAIL"; }
 
 static void click(HWND w, int x, int y, int tox, int toy) {
@@ -41,19 +44,20 @@ static HWND panel(const char *what, SIZE *size) {
 int main(int argc, char **argv) {
   if (argc < 3) { puts("usage: winapp.exe synth-app.exe FOLDER"); return 1; }
   char line[1024], said[4096] = "";
-  snprintf(line, sizeof line, "%s --silent --data %s --for 25", argv[1], argv[2]);
+  snprintf(line, sizeof line, "\"%s\" --silent --data \"%s\" --for 30", argv[1], argv[2]);
   SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE}; HANDLE in;
   CreatePipe(&in, &out, &sa, 0); SetHandleInformation(in, HANDLE_FLAG_INHERIT, 0);
   STARTUPINFOA si = {sizeof si}; si.dwFlags = STARTF_USESTDHANDLES; si.hStdOutput = si.hStdError = out;
   PROCESS_INFORMATION pi;
   if (!CreateProcessA(NULL, line, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) { puts("FAIL start"); return 1; }
   CloseHandle(out);
+  process = pi.hProcess; CreateThread(NULL, 0, limit, NULL, 0, NULL);
   SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
   for (int i = 0; i < 100 && !app; i++) { Sleep(100); EnumWindows(mine, pi.dwProcessId); }
   if (!app) { puts("FAIL no window"); TerminateProcess(pi.hProcess, 1); return 1; }
   k = GetDpiForWindow(app) / 96.0;
   Sleep(2000);
-  SIZE a, b; RECT c;
+  SIZE a = {0}, b = {0}; RECT c;
 
   // the first page's cards are 304 wide and 206 high, from 12 and about 60 down
   click(app, 160 * k, 160 * k, 160 * k, 160 * k);
@@ -61,8 +65,16 @@ int main(int argc, char **argv) {
   if (p) {
     // the corner that changes the size
     click(p, a.cx - 6 * k, a.cy - 6 * k, a.cx - 6 * k - a.cx / 5, a.cy - 6 * k - a.cy / 5);
-    panel("made smaller", &b);
-    printf("%s it is smaller\n", ok(b.cx < a.cx));
+    p = panel("made smaller", &b);
+    printf("%s it is smaller\n", ok(b.cx && b.cx < a.cx));
+    // outwards, letting go outside the window; then to a size the screen has no room for
+    click(p, b.cx - 6 * k, b.cy - 6 * k, b.cx - 6 * k + b.cx / 8, b.cy - 6 * k + b.cy / 8);
+    p = panel("made larger", &a);
+    printf("%s it is larger\n", ok(a.cx > b.cx));
+    int high = GetSystemMetrics(SM_CYSCREEN);
+    click(p, a.cx - 6 * k, a.cy - 6 * k, a.cx - 6 * k + high, a.cy - 6 * k + high);
+    p = panel("made too large", &b);
+    printf("%s it stays as it was\n", ok(a.cx == b.cx && a.cy == b.cy));
     INPUT key = {INPUT_KEYBOARD}; key.ki.wVk = 'A'; key.ki.wScan = 0x1e;
     SendInput(1, &key, sizeof key); Sleep(700); key.ki.dwFlags = KEYEVENTF_KEYUP; SendInput(1, &key, sizeof key);
   }
@@ -72,7 +84,7 @@ int main(int argc, char **argv) {
   printf("%s the first page again: %ld x %ld, the panel out of sight\n", ok(abs(c.right - (int)(1000 * k)) < 3 && r.right < 0), c.right, c.bottom);
   click(app, 480 * k, 160 * k, 480 * k, 160 * k);
   panel("the second synth", &a);
-  printf("%s the first synth's panel has gone\n", ok(!IsWindow(p)));
+  printf("%s the first synth's panel has gone\n", ok(p && !IsWindow(p)));
   fflush(stdout);
 
   DWORD n, code; int len = 0;

@@ -64,7 +64,7 @@ pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool) -> efram
             quit: quit.map(|s| Instant::now() + Duration::from_secs_f32(s)),
         }))
     }));
-    if let Err(e) = &end {
+    if let Err(e) = &end && quit.is_none() {
         complain(&format!("The window can't be opened. The usual cause is graphics without OpenGL, which it needs.\n\n{e}"));
     }
     end
@@ -85,6 +85,7 @@ fn dress(ctx: &egui::Context) {
     let book = f.families[&FontFamily::Name("book".into())].clone();
     f.families.insert(FontFamily::Proportional, book);
     ctx.set_fonts(f);
+    ctx.options_mut(|o| o.zoom_with_keyboard = false); // the panel wouldn't follow
     ctx.set_theme(egui::Theme::Dark);
     ctx.all_styles_mut(|s| {
         s.visuals.panel_fill = GROUND;
@@ -127,8 +128,9 @@ impl eframe::App for App {
             self.home = false;
         }
         if let Some(p) = &rack.playing {
-            if p.face.with_panel(Panel::outdated) == Some(true) { p.face.close() }
-            if !self.home && p.face.with_panel(|_| ()).is_none() {
+            let again = p.face.with_panel(Panel::outdated) == Some(true);
+            if again { p.face.close() }
+            if (again || !self.home) && p.face.with_panel(|_| ()).is_none() {
                 // room for the bar here, and the window's title and the menu bar above it
                 let room = ctx.input(|i| i.viewport().monitor_size).map_or((u32::MAX, u32::MAX), |m| (m.x as u32, (m.y - BAR - 90.0) as u32));
                 if let Some(panel) = Panel::new(frame, BAR as u32, room) { p.face.open(panel); }

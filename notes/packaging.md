@@ -35,7 +35,7 @@ The Windows fixes are on main; the VST3 build and installers are on the branch `
 | Panel without OpenGL 3.2, simulated | not applicable | a message takes the panel's place and the sound goes on, all seven and Chorus-82 |
 | Panel through Mesa's software OpenGL | not applicable | yes, all five |
 | Installer | unsigned `.pkg`, 79 MB, without the app; contents inspected, not installed | unsigned `.exe`, about 5 MB, without the app; installed for one user and for everyone; uninstalled cleanly for one user, not tried for everyone |
-| [Standalone app](app.md) | plays every synth with its panel, on Apple silicon (`scripts/check.sh`); not in the trial installer | plays every synth with its panel, at 100% and 150% scale (`scripts/winapp.c`), without a sound device; an earlier copy opened one |
+| [Standalone app](app.md) | plays every synth with its panel, on Apple silicon (`scripts/check.sh`); not in the trial installer | plays every synth with its panel, at 100% and 150% scale (`--tour`, `scripts/winapp.c`), without a sound device; an earlier copy opened one |
 
 Chorus-82, the first effect plug-in, Quad-78 and Digi-83 came after these proofs. Of the checks above, only the CLAP and panel
 ones have been run on them. As a VST3, Chorus-82 must be listed as an effect, not an instrument.

@@ -424,7 +424,10 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
 - **F-114** (2026-12-29, measured) The Windows app shows the synths' panels. Under Wine, not on Windows: they fill the window at 100% and
   150% scale, resize by the corner, shrink to fit the screen, stay out of the way on the first page, and leave the computer's keys to the
   app. With old OpenGL the app runs and a message takes the panel's place; with none a message box says why it can't start.
-  Not tried: a screen of another scale while it runs, and a real graphics driver. Evidence: `scripts/winapp.c`, `app/src/embed.rs`.
+  Not tried: moving it to another screen, and a real graphics driver. Evidence: `scripts/winapp.c`, `app/src/embed.rs`.
+- **F-115** (2026-12-29, measured) On Windows, letting go of the mouse outside a panel was lost, so a control dragged past the edge stayed
+  held. Found in the app under Wine; the plug-ins' panels use the same code. Fixed in the vendored egui-baseview.
+  Evidence: `vendor/README.md`, `scripts/winapp.c` (it failed before the fix).
 - **F-73** (2026-12-28, measured) When a Core Audio device in use was removed, the app moved to the system's output, said so,
   and went back when it returned. Tried with an aggregate device made for the purpose, not by pulling out an interface.
   Evidence: `--muted` with that device chosen, and the first page's text before, during and after.
