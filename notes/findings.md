@@ -545,6 +545,7 @@ The external signal processor, from the *service manual's* board KLM-129 (page 5
 - **F-260** (2026-12-29, measured) What there was sounds the same: all 341 patches and starting sounds of every synth render the same samples as before the external signal processor, and a project saved before it opens with its cables and renders the same samples. Evidence: `scripts/same_sound.py`; `scripts/check.sh` (`mono78`, `an old project`).
 - **F-261** (2026-12-29, measured) A calculated plucked string plays Second Player and Floor Below at the right pitch on all eleven notes (A2 to C4), COUNT and HOLD, at any HIGH CUT from 0 to 3. A string whose fundamental was up to 27 dB under its overtones lost most notes at HIGH CUT 0 to 1, and with COUNT jumped an octave at 3. So the patches have it at 2. No real guitar,
   voice or drum kit was tried, and nobody has listened to the patches. Evidence: `scripts/sounds.py`, `demo/mono78-external.m4a`.
+- **F-262** (2026-12-29, measured) Mono-78 with this change and Mono-78 Insert pass Apple's validator. For the Insert it warns that the wrapper accepts MIDI though an `aufx` takes none, as for every effect here (F-74). Evidence: `auval -v aumu Mo78 Dpvy`, `auval -v aufx Mi78 Dpvy`.
 
 ### Table-82 (based on the PPG Wave 2.2)
 
