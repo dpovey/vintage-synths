@@ -14,7 +14,7 @@
 //     tempo BPM | play BEAT | stop    the host's tempo; play its song from this beat; stop it
 //     run SECONDS        render; prints peak, RMS, the render's CPU share, and the shortest and longest gap between
 //                        rising zero crossings as pitches; for an effect also how far the output is from the input
-//     live SECONDS       the same in real time, so another process can play the synth meanwhile
+//     live SECONDS       the same in real time, so another process can play the synth meanwhile; SIGTERM ends it early
 //     wav FILE           write everything rendered so far (16-bit stereo)
 //     raw FILE           the same as it came, 32-bit floats without a header
 //     open               open the editor window, behind the desktop picture
@@ -35,6 +35,7 @@
 #import <AudioUnit/AUCocoaUIView.h>
 #include <dlfcn.h>
 #include <glob.h>
+#include <signal.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #define CK(x) do { OSStatus e_ = (x); if (e_) { fprintf(stderr, "%s: %d\n", #x, (int)e_); exit(1); } } while (0)
@@ -115,11 +116,14 @@ static AudioUnitParameterID find(NSString *name) {
   fprintf(stderr, "no parameter %s\n", name.UTF8String); exit(1);
 }
 static float val(AudioUnit u, AudioUnitParameterID i) { float v; CK(AudioUnitGetParameter(u, i, kAudioUnitScope_Global, 0, &v)); return v; }
+// The computer's own mouse, which would move the pointer away from where a test has put it. The tests' events don't come this way.
+static const NSEventMask hands = NSEventMaskMouseMoved | NSEventMaskMouseEntered | NSEventMaskMouseExited | NSEventMaskCursorUpdate | NSEventMaskScrollWheel | NSEventMaskPressure
+  | NSEventMaskLeftMouseDown | NSEventMaskLeftMouseUp | NSEventMaskLeftMouseDragged | NSEventMaskRightMouseDown | NSEventMaskRightMouseUp | NSEventMaskRightMouseDragged;
 static void pump(double s) {
   NSDate *t = [NSDate dateWithTimeIntervalSinceNow:s];
   while (t.timeIntervalSinceNow > 0) @autoreleasepool {
     NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:.005] inMode:NSDefaultRunLoopMode dequeue:YES];
-    if (e) [NSApp sendEvent:e];
+    if (e && !(NSEventMaskFromType(e.type) & hands)) [NSApp sendEvent:e];
   }
 }
 static void block(AudioUnit u, float *l, float *r) {
@@ -135,11 +139,14 @@ static void block(AudioUnit u, float *l, float *r) {
   }
   if (playing) beat += tempo / 60 * BLOCK / SR;
 }
+static volatile sig_atomic_t enough;
+static void end(int s) { enough = 1; }
 static void run(double s, BOOL live) {
+  if (live) signal(SIGTERM, end);
   float l[BLOCK], r[BLOCK]; double pk = 0, sq = 0, diff = 0, moved = 0; long n = 0;
   double was = -1, lo = 1e9, hi = 0; float prev = 0; long at = 0;
   clock_t c = clock();
-  for (; n < s * SR; n += BLOCK) {
+  for (; n < s * SR && !(live && enough); n += BLOCK) {
     block(au, l, r); if (live) usleep(1e6 * BLOCK / SR);
     for (int i = 0; i < BLOCK; i++) { pk = fmax(pk, fabs(l[i])); sq += l[i] * l[i]; diff = fmax(diff, fabs(l[i] - r[i])); moved = fmax(moved, fmax(fabs(l[i] - heard[0][i]), fabs(r[i] - heard[ins - 1][i])));
       if (prev < 0 && l[i] >= 0) { double t = at + prev / (prev - l[i]); if (was >= 0) { double hz = SR / (t - was); lo = fmin(lo, hz); hi = fmax(hi, hz); } was = t; }

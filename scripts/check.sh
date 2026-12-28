@@ -134,13 +134,13 @@ got=$(levels ctlbad '{"cmd":"notes","on":[60]}' run .1 ctl '{"cmd":"notes","on":
 # the preset list: hover over one entry, click another
 host open click 1079 27 rclick 390 162 shot target/check/list.png
 expect 'Cutoff = 0.3300' open click 1079 27 click 390 225 click 480 60 get Cutoff
-# the command-line tool against a synth running in real time
-target/auhost $DYLIB $SUB live 5 > target/check/live.txt 2>&1 & local pid=$!
+# the command-line tool against a synth running in real time, for as long as the tool needs
+target/auhost $DYLIB $SUB live 60 > target/check/live.txt 2>&1 & local pid=$!
 s=(scripts/synth --to $pid); for i in {1..30}; do $s get cutoff >/dev/null 2>&1 && break; sleep .1; done
 $s patch "warm pad"; $s set cutoff=0.7 track=Full fx_chorus=On fx_chorus_mix=0.3 fx_echo_time='250 ms'; $s play "60+64:.3:.1 67:.2:~ 72:.2"
 rm -f target/check/saved.json; $s save target/check/saved.json; for x in '"cutoff": 0.7' '"fx_chorus": 1.0' '"fx_chorus_mix": 0.3' '"fx_echo_time": 0.25'; do grep -q "$x" target/check/saved.json; done
-[[ $($s get track) == *Full* && $(scripts/synth list) == *'Warm Pad'* ]] || { echo "FAIL scripts/synth"; exit 1; }
-wait $pid; [[ $(<target/check/live.txt) != *'peak 0.0000'* ]] && echo "ok   scripts/synth" || { echo "FAIL scripts/synth played nothing"; exit 1; }
+[[ $($s get track) == *Full* && $(scripts/synth list) == *'Warm Pad'* ]] || { echo "FAIL scripts/synth"; kill $pid; exit 1; }
+kill $pid; wait $pid; [[ $(<target/check/live.txt) != *'peak 0.0000'* ]] && echo "ok   scripts/synth" || { echo "FAIL scripts/synth played nothing"; exit 1; }
 }
 three() {
 use Mono-70 Mo70
