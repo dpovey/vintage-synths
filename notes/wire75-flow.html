@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wire-75: from two hands to the sound</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1280px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:680px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>As in a synth we have</span><span><i style="color:var(--split)"></i>Changed for this one</span><span><i style="color:var(--unk)"></i>New</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 894 446" role="group" aria-label="Keys, the ring, the hand on the intensity key and patches go to one pitch and one level. Players turn both into seven mixed waves. After the mute the sound goes to four speakers and out. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=158,H=54,X=[8,188,368,548,728],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, today, Wire-75, inputs, outputs, decision, check
+const N=[
+["keys", 0, 0, "Keys", "MIDI, mouse, wheel", "ok", "Twin-77: eight voices, each with an envelope that a key starts.", "One pitch. The last key wins, or the lowest as on the original. A step has no glide. The pitch wheel moves the key sideways, a semitone either way.", "Notes, pitch bend", "A pitch, and whether a key is down", "The last key is the default: with the lowest, a legato step upwards stays silent", "order of keys, bend, no click at a step"],
+["ring", 0, 1, "Ring on its wire", "mouse, automation", "split", "Twin-77: a ribbon that counts from where it is touched and bends held notes.", "The place is the pitch, from C1 to B6, over the same keys that lie in front of it. How far up the finger is gives the volume, or how hard it presses the trackpad.", "Mouse or trackpad; the host's automation", "A pitch, and a volume", "Height is the default. Pressure is a switch, because nobody has tried it with a finger in a host", "pitch at either end; drag in the offline host"],
+["left", 0, 2, "Intensity", "wheel, breath, pedal", "unk", "Twin-77: pressure opens a layer that an envelope has already started.", "HAND: the furthest of all sources is how far the key is down. EASY: how hard a key is struck, with pressure on top, and a hand's attack and release.", "Mod wheel, CC 2, CC 11, pressure, a knob", "How far down, 0 to 1", "The expression pedal counts only once it has moved off its rest at full", "silence to full from each source"],
+["patch", 0, 3, "Patches", "switches and hands", "ok", "A list of values; what is not named goes to its default.", "The same. How you play (EASY or HAND, FEEL, the ring's place) stays when a patch is chosen.", "JSON", "Settings", "A patch must not take the player's way of playing away", "every name and value is tested; save and load"],
+["hand", 1, 0, "The right hand", "one pitch for both", "unk", "Mono-70: a glide with a fixed time constant, fast at first and slow at its end.", "A hand: it speeds up, slows down and stops, starting from whatever speed it had. Longer ways take longer. A finger on the ring is followed closely.", "Keys, ring", "Where the pitch is", "A step for the keys, a glide for the ring, one place for both, so that neither can jump when the other takes over", "speed and place have no steps; handover both ways"],
+["feel", 1, 2, "The key's travel", "about 50 dB", "unk", "Twin-77: pressure times an amount.", "A table of a real key: nothing until its contact, then about 50 dB in 4.5 mm. FEEL evens it out.", "How far down", "A level", "Half way by default: a wheel has 128 steps, the real curve is too steep for them", "rises all the way, silent at rest, full at the end"],
+["play", 2, 0, "Players", "one, or up to eight", "split", "Twin-77: eight voices for eight keys.", "One. More is ours: each hears the hands a little late, and has its own small error and vibrato.", "Pitch, level", "A phase and a level each", "Players share the mixture and the speakers, so eight cost far less than eight instruments", "CPU; they stay in tune on average"],
+["waves", 2, 1, "Seven waves", "O C g G N 8 and breath", "unk", "Mono-70: one of six waves for each oscillator.", "All come from one triangle, with the circuit's levels and polarity: sine, clipped triangle, square, square through a filter, narrow pulse, folded sine, noise. T puts all of them on.", "Phase", "One wave", "Corners and steps are rounded where they fall between samples, at twice the host's rate", "each spectrum against the circuit's; aliasing"],
+["valves", 2, 2, "VALVES", "the older models", "unk", "None has one.", "The envelope of two beating carriers, worked out at the played pitch, with the two pulling at each other on low notes. At 0 it is the seventh model's sine.", "Phase", "The O wave", "The envelope doesn't depend on the carriers, so running them would cost much and change nothing", "pitch stays exact; bounded"],
+["mute", 2, 3, "Mute", "a pedal", "ok", "Mono-78: a low-pass in front of the output.", "One pole at 337 Hz, faded in by the pedal, after the intensity key.", "The players' sum", "A darker sound", "As in the circuit", "level at 2 kHz"],
+["cone", 3, 0, "D1 plain", "a paper cone", "ok", "Tape-70: a head's response, as a few filters.", "Loses the bottom and the top, comes forward in the middle, and bends when it is pushed.", "Sound", "Sound", "Our estimate of an ordinary cone of its time", "bounded"],
+["springs", 3, 1, "D2 springs", "six of them", "split", "Grid-71: two springs behind a mix knob.", "The same springs, three pairs of other lengths, reached through a cone that hears mostly the middle.", "Sound", "Echoes that go on for seconds", "The block for springs is used as it is", "bounded; dies away"],
+["gong", 3, 2, "D3 gong", "112 ways to swing", "unk", "None has one.", "Low swings, slow to start, and a crowd of high ones that come after them as a wash when it is played loudly.", "Sound", "A gong that speaks", "What passes from low to high is limited, so it can never run away", "starts slowly; blooms when loud; bounded"],
+["palme", 3, 3, "D4 palme", "24 strings", "unk", "None has one.", "Twelve strings on either face, B3 to A#4, that answer their own pitches and overtones. The faces move against each other.", "Sound", "Strings that ring on, left and right", "Strings are loops of a delay, as long as their note", "answers its notes and not those between; bounded"],
+["out", 4, 1, "Balance, output", "D1 against the others", "ok", "Any synth: a volume.", "A switch for each speaker, a wheel between the plain one and the rest, and how far apart they stand.", "Four speakers", "Left and right", "Switches cut what goes in, not what comes out, so a speaker rings to its end", "no click at a switch; loudness of each patch"]
+];
+const E=[["keys","hand"],["ring","hand"],["ring","left"],["patch","left"],["left","feel"],["hand","play"],["feel","play"],["play","waves"],["waves","valves"],["valves","mute"],["mute","cone"],["mute","springs"],["mute","gong"],["mute","palme"],["cone","out"],["springs","out"],["gong","out"],["palme","out"]];
+const T={ok:"As in a synth we have",split:"Changed for this one",unk:"New"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b,back])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:back?"e maybe":"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("A synth we have",n[6],"Wire-75",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("hand");
+</script>
+</body>
+</html>

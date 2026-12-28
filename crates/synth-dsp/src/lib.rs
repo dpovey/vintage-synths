@@ -33,6 +33,7 @@ pub mod sample_hold;
 pub mod saw_square;
 pub mod shapes;
 pub mod sinc;
+pub mod speakers;
 pub mod springs;
 pub mod stages;
 pub mod svf;
