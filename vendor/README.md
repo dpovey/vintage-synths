@@ -1,4 +1,4 @@
-# Vendored clap-wrapper 0.18.0, nih-plug, nih_plug_egui and egui-baseview (patched)
+# Vendored clap-wrapper 0.18.0, nih-plug, nih_plug_egui, egui-baseview and baseview (patched)
 
 Some of the patches were first made for another plug-in, which their comments and function names call Rsup. It is not in this repo.
 
@@ -88,3 +88,13 @@ in `../Cargo.toml`. Three patches, in `egui-baseview.patch`:
   the release, so the control stayed held (F-135). `scripts/winapp.c` checks it.
 
 To update: copy the new rev here the same way and re-apply the patch.
+
+## baseview (rev 9a0b42c0, the rev egui-baseview pins)
+
+Copied from the git checkout without examples, used through `[patch."https://github.com/RustAudio/baseview.git"]` in
+`../Cargo.toml`. One patch, in `baseview.patch`:
+
+- Closing a panel on Windows no longer reads memory that has just been freed. baseview destroyed the window, and freed its
+  state, while its message handler still used that state; now and then this ended the host. `scripts/winhost.c` opens and closes a panel twice.
+
+To update: copy the new rev here the same way and re-apply the patch, or drop it if upstream has fixed the fault.

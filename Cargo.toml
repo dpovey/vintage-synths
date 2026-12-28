@@ -76,6 +76,8 @@ nih_plug = { path = "vendor/nih_plug" }
 nih_plug_egui = { path = "vendor/nih_plug_egui" }
 [patch."https://github.com/BillyDM/egui-baseview.git"]
 egui-baseview = { path = "vendor/egui-baseview" }
+[patch."https://github.com/RustAudio/baseview.git"]
+baseview = { path = "vendor/baseview" }
 [profile.dev.package.synth-parts]
 opt-level = 3
 [profile.dev.package.graft26]

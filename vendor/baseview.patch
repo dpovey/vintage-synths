@@ -1,0 +1,40 @@
+diff -ruN upstream/baseview/src/win/window.rs vendor/baseview/src/win/window.rs
+--- upstream/baseview/src/win/window.rs	2026-12-29 08:15:32
++++ vendor/baseview/src/win/window.rs	2026-12-29 08:15:32
+@@ -126,6 +126,13 @@
+         return 0;
+     }
+ 
++    // Patch (vintage-synths): the window's state is freed inside `DestroyWindow`, so this is done before anything borrows it.
++    // From `wnd_proc_inner`, the loop below went on to read the freed state.
++    if msg == BV_WINDOW_MUST_CLOSE {
++        DestroyWindow(hwnd);
++        return 0;
++    }
++
+     let window_state_ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut WindowState;
+     if !window_state_ptr.is_null() {
+         let result = wnd_proc_inner(hwnd, msg, wparam, lparam, &*window_state_ptr);
+@@ -329,9 +336,8 @@
+                     .on_event(&mut window, Event::Window(WindowEvent::WillClose));
+             }
+ 
+-            // DestroyWindow(hwnd);
+-            // Some(0)
+-            Some(DefWindowProcW(hwnd, msg, wparam, lparam))
++            // Patch (vintage-synths): `wnd_proc` calls `DefWindowProcW`, which destroys the window, after its last use of the state
++            None
+         }
+         WM_CHAR | WM_SYSCHAR | WM_KEYDOWN | WM_SYSKEYDOWN | WM_KEYUP | WM_SYSKEYUP
+         | WM_INPUTLANGCHANGE => {
+@@ -450,10 +456,6 @@
+         }
+         // NOTE: `WM_NCDESTROY` is handled in the outer function because this deallocates the window
+         //        state
+-        BV_WINDOW_MUST_CLOSE => {
+-            DestroyWindow(hwnd);
+-            Some(0)
+-        }
+         _ => None,
+     }
+ }
