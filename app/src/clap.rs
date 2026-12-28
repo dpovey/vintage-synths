@@ -188,7 +188,7 @@ impl Face {
         unsafe { self.extension::<clap_plugin_latency>(CLAP_EXT_LATENCY).get.expect("CLAP requires it")(self.plugin) }
     }
 
-    /// The size its panel has or wants, in points.
+    /// The size its panel has or wants: in points, but in pixels on Windows once a panel has been open.
     pub fn size(&self) -> (u32, u32) {
         let (mut w, mut h) = (0, 0);
         unsafe { self.extension::<clap_plugin_gui>(CLAP_EXT_GUI).get_size.expect("CLAP requires it")(self.plugin, &mut w, &mut h) };
@@ -198,6 +198,11 @@ impl Face {
     /// Shows the synth's own panel in this place.
     pub fn open(&self, panel: Panel) -> bool {
         let gui = self.extension::<clap_plugin_gui>(CLAP_EXT_GUI);
+        if Panel::IN_PIXELS {
+            let scale = |k| unsafe { gui.set_scale.expect("CLAP requires it")(self.plugin, k) };
+            scale(1.0);
+            scale(panel.scale(self.size()));
+        }
         let (w, h) = self.size();
         panel.resize(w, h);
         let window = clap_window { api: Panel::API.as_ptr(), specific: clap_window_handle { ptr: panel.view() } };
@@ -241,7 +246,7 @@ unsafe extern "C" fn rescan(_: *const clap_host, _flags: clap_param_rescan_flags
 }
 unsafe extern "C" fn clear(_: *const clap_host, _: u32, _: clap_param_clear_flags) {}
 unsafe extern "C" fn request_resize(h: *const clap_host, w: u32, height: u32) -> bool {
-    unsafe { host_of(h) }.panel.borrow().as_ref().map(|p| p.resize(w, height)).is_some()
+    unsafe { host_of(h) }.panel.borrow().as_ref().is_some_and(|p| p.resize(w, height))
 }
 unsafe extern "C" fn yes(_: *const clap_host) -> bool {
     true

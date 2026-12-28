@@ -1,6 +1,6 @@
 //! A place in the app's window for a synth's own panel. The only part of the app that is different on each system.
 
-pub use system::{Drawing, Panel, stay_behind};
+pub use system::{Drawing, Panel, complain, stay_behind};
 
 type EventLoop = eframe::EventLoopBuilder<eframe::UserEvent>;
 
@@ -29,6 +29,8 @@ mod system {
         }
     }
 
+    pub fn complain(_: &str) {}
+
     /// Our window's own drawing context. A panel makes its own the current one as it opens, draws and closes, and eframe
     /// doesn't notice (glutin asks our context which view it has, not whether it is current).
     pub struct Drawing(Option<Retained<AnyObject>>);
@@ -53,6 +55,8 @@ mod system {
 
     impl Panel {
         pub const API: &'static CStr = clap_sys::ext::gui::CLAP_WINDOW_API_COCOA;
+        /// The synth counts in the screen's pixels, and has to be told its scale.
+        pub const IN_PIXELS: bool = false;
 
         /// `top` is how far down the window it starts, in points.
         pub fn new(window: &impl HasWindowHandle, top: u32, room: (u32, u32)) -> Option<Self> {
@@ -71,10 +75,15 @@ mod system {
         }
 
         /// Gives the panel this size, or the largest of the same shape that fits; it follows the size it gets.
-        pub fn resize(&self, w: u32, h: u32) {
+        pub fn resize(&self, w: u32, h: u32) -> bool {
             let k = (self.room.0 as f64 / w as f64).min(self.room.1 as f64 / h as f64).min(1.0);
             unsafe { self.view.setFrameSize(NSSize::new((w as f64 * k).round(), (h as f64 * k).round())) };
+            true
         }
+
+        /// The system does the scaling.
+        pub fn scale(&self, _: (u32, u32)) -> f64 { 1.0 }
+        pub fn outdated(&self) -> bool { false }
 
         pub fn size(&self) -> (u32, u32) {
             let s = self.view.frame().size;
@@ -96,15 +105,21 @@ mod system {
     }
 }
 
-/// Windows needs a child window here (`CreateWindowExW`, `SetWindowPos`) and `CLAP_WINDOW_API_WIN32`.
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
 mod system {
-    use raw_window_handle::HasWindowHandle;
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use std::ffi::{CStr, c_void};
-
-    pub struct Panel;
+    use std::ptr::null_mut;
+    use winapi::shared::windef::{HWND, RECT};
+    use winapi::um::winuser::*;
 
     pub fn stay_behind(_: &mut super::EventLoop) {}
+
+    /// The app can't start. It has no console here to say why.
+    pub fn complain(why: &str) {
+        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<_>>();
+        unsafe { MessageBoxW(null_mut(), wide(why).as_ptr(), wide("Vintage Synths").as_ptr(), MB_ICONERROR) };
+    }
 
     /// eframe makes its own context current every time on Windows.
     pub struct Drawing;
@@ -114,12 +129,107 @@ mod system {
         pub fn resume(&self) {}
     }
 
+    /// An empty child window, black until the synth fills it with its panel. Main thread.
+    pub struct Panel {
+        place: HWND,
+        /// The app's window.
+        window: HWND,
+        /// Pixels to a point. Windows counts in pixels.
+        k: f64,
+        /// In points.
+        top: u32,
+        room: (u32, u32),
+    }
+
+    fn pixels_to_a_point(window: HWND) -> f64 {
+        unsafe { GetDpiForWindow(window).max(96) as f64 / 96.0 }
+    }
+
     impl Panel {
         pub const API: &'static CStr = clap_sys::ext::gui::CLAP_WINDOW_API_WIN32;
+        /// The synth counts in the screen's pixels, and has to be told its scale.
+        pub const IN_PIXELS: bool = true;
+
+        pub fn new(window: &impl HasWindowHandle, top: u32, room: (u32, u32)) -> Option<Self> {
+            let RawWindowHandle::Win32(h) = window.window_handle().ok()?.as_raw() else { return None };
+            let (window, class) = (h.hwnd.get() as HWND, "STATIC\0".encode_utf16().collect::<Vec<_>>());
+            let style = WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | SS_BLACKRECT;
+            let k = pixels_to_a_point(window);
+            // Safety: the window is open, and this is its thread
+            let place = unsafe {
+                CreateWindowExW(0, class.as_ptr(), null_mut(), style, 0, (top as f64 * k).round() as i32, 0, 0, window, null_mut(), null_mut(), null_mut())
+            };
+            (!place.is_null()).then_some(Self { place, window, k, top, room })
+        }
+
+        pub fn view(&self) -> *mut c_void {
+            self.place as *mut c_void
+        }
+
+        /// What to scale a panel of this size by: the screen's own scale, or less if it wouldn't fit.
+        pub fn scale(&self, (w, h): (u32, u32)) -> f64 {
+            self.k * (self.room.0 as f64 / w as f64).min(self.room.1 as f64 / h as f64).min(1.0)
+        }
+
+        /// In pixels. False, and as it was, if there isn't room.
+        pub fn resize(&self, w: u32, h: u32) -> bool {
+            let fits = |size: u32, room: u32| size as f64 <= (room as f64 * self.k).ceil();
+            let ok = fits(w, self.room.0) && fits(h, self.room.1);
+            if ok { unsafe { SetWindowPos(self.place, null_mut(), 0, 0, w as i32, h as i32, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) }; }
+            ok
+        }
+
+        pub fn size(&self) -> (u32, u32) {
+            let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+            unsafe { GetClientRect(self.place, &mut r) };
+            ((r.right as f64 / self.k).round() as u32, (r.bottom as f64 / self.k).round() as u32)
+        }
+
+        pub fn show(&self, on: bool) {
+            let (x, y) = (if on { 0 } else { -20000 }, (self.top as f64 * self.k).round() as i32);
+            unsafe { SetWindowPos(self.place, null_mut(), x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) };
+        }
+
+        /// The window is on a screen of another scale now: open the panel again.
+        pub fn outdated(&self) -> bool {
+            pixels_to_a_point(self.window) != self.k
+        }
+    }
+
+    impl Drop for Panel {
+        fn drop(&mut self) {
+            unsafe { DestroyWindow(self.place) };
+        }
+    }
+}
+
+/// Elsewhere there are no panels yet.
+#[cfg(not(any(target_os = "macos", windows)))]
+mod system {
+    use raw_window_handle::HasWindowHandle;
+    use std::ffi::{CStr, c_void};
+
+    pub fn stay_behind(_: &mut super::EventLoop) {}
+    pub fn complain(_: &str) {}
+
+    pub struct Drawing;
+
+    impl Drawing {
+        pub fn current() -> Self { Self }
+        pub fn resume(&self) {}
+    }
+
+    pub enum Panel {}
+
+    impl Panel {
+        pub const API: &'static CStr = clap_sys::ext::gui::CLAP_WINDOW_API_X11;
+        pub const IN_PIXELS: bool = false;
         pub fn new(_: &impl HasWindowHandle, _: u32, _: (u32, u32)) -> Option<Self> { None }
-        pub fn view(&self) -> *mut c_void { std::ptr::null_mut() }
-        pub fn resize(&self, _: u32, _: u32) {}
-        pub fn size(&self) -> (u32, u32) { (0, 0) }
-        pub fn show(&self, _: bool) {}
+        pub fn view(&self) -> *mut c_void { match *self {} }
+        pub fn scale(&self, _: (u32, u32)) -> f64 { match *self {} }
+        pub fn resize(&self, _: u32, _: u32) -> bool { match *self {} }
+        pub fn size(&self) -> (u32, u32) { match *self {} }
+        pub fn show(&self, _: bool) { match *self {} }
+        pub fn outdated(&self) -> bool { match *self {} }
     }
 }

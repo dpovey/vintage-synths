@@ -15,7 +15,6 @@ system, holding every synth, the effect plug-ins and the standalone app, with a 
 Every part of the route has been tried except Apple's signing and real Windows. All five synths build as VST3 and CLAP for
 both systems, and the VST3s pass Steinberg's validator on a Mac. Before a Windows release:
 
-- the standalone app needs its panel on Windows;
 - the build must use Microsoft's compiler, be tested on real Windows, and be signed.
 
 The [flow diagram](packaging-flow.html) shows each step today against the proposal. The [Windows test
@@ -36,7 +35,7 @@ The Windows fixes are on main; the VST3 build and installers are on the branch `
 | Panel without OpenGL 3.2, simulated | not applicable | a message takes the panel's place and the sound goes on, all seven and Chorus-82 |
 | Panel through Mesa's software OpenGL | not applicable | yes, all five |
 | Installer | unsigned `.pkg`, 79 MB, without the app; contents inspected, not installed | unsigned `.exe`, about 5 MB, without the app; installed for one user and for everyone; uninstalled cleanly for one user, not tried for everyone |
-| [Standalone app](app.md) | plays every synth with its panel, on Apple silicon (`scripts/check.sh`); not in the trial installer | an unfinished copy started and opened a sound device, without a panel; the finished one has only been through `cargo check` |
+| [Standalone app](app.md) | plays every synth with its panel, on Apple silicon (`scripts/check.sh`); not in the trial installer | plays every synth with its panel, at 100% and 150% scale (`scripts/winapp.c`), without a sound device; an earlier copy opened one |
 
 Chorus-82, the first effect plug-in, Quad-78 and Digi-83 came after these proofs. Of the checks above, only the CLAP and panel
 ones have been run on them. As a VST3, Chorus-82 must be listed as an effect, not an instrument.
@@ -272,15 +271,14 @@ minute. Exchange rates are assumed: US$1 is A$1.50, €1 is A$1.75.
 
 Sizes are relative to each other.
 
-1. **Finish the app's panel on Windows (S to M).** Its Windows part, in `app/src/embed.rs`, is an empty stand-in.
-2. **Mac release script (M).** Universal build, the VST3 part from the branch, all formats, app, licence list, `.pkg`, signing, notarising. Unknown: the app
+1. **Mac release script (M).** Universal build, the VST3 part from the branch, all formats, app, licence list, `.pkg`, signing, notarising. Unknown: the app
    under the hardened runtime. Needs the two certificates.
-3. **Windows build with Microsoft's compiler on GitHub (M).** Static runtime, installer, validators. Unknown: the C++ wrapper
+2. **Windows build with Microsoft's compiler on GitHub (M).** Static runtime, installer, validators. Unknown: the C++ wrapper
    under that compiler. Needs approval to add a workflow.
-4. **Test in the VM (S),** with the [test sheet](windows-test.md), then on a real x64 PC.
-5. **Windows signing (S)** once the choice is made, then the first public release.
+3. **Test in the VM (S),** with the [test sheet](windows-test.md), then on a real x64 PC.
+4. **Windows signing (S)** once the choice is made, then the first public release.
 
-Step 1 comes first. Step 2 doesn't depend on it.
+Steps 1 and 2 don't depend on each other.
 
 ## Decisions for the owner
 

@@ -3,7 +3,7 @@
 For anyone trying the synths on Windows for the first time. No music software is needed beforehand. Write what happened
 beside each step; a photo or screenshot of anything odd helps most.
 
-**Not ready to use yet.** The developer makes the test kit once the app shows its panels on Windows ([plan, steps 1 and
+**Not ready to use yet.** The developer makes the test kit from the first Windows build ([plan, step
 2](packaging.md#plan)), and sends it as one zip to download inside Windows.
 
 ## The test kit

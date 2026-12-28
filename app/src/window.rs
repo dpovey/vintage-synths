@@ -2,7 +2,7 @@
 //! with that synth's own panel, under a bar with the others' names. The page and the bar are drawn here; the panel is the plug-in's.
 
 use crate::audio::{Audio, BUFFERS};
-use crate::embed::{Drawing, Panel};
+use crate::embed::{Drawing, Panel, complain};
 use crate::keys::Keys;
 use crate::rack::Rack;
 use crate::synths::{self, Entry};
@@ -49,7 +49,7 @@ pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool) -> efram
         event_loop_builder: background.then(|| Box::new(crate::embed::stay_behind) as _),
         ..Default::default()
     };
-    eframe::run_native("Vintage Synths", options, Box::new(move |cc| {
+    let end = eframe::run_native("Vintage Synths", options, Box::new(move |cc| {
         dress(&cc.egui_ctx);
         Ok(Box::new(App {
             home: rack.playing.is_none(),
@@ -63,7 +63,11 @@ pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool) -> efram
             tour: quit.filter(|_| tour).map(|s| (Duration::from_secs_f32(s / synths::ALL.len() as f32), Instant::now(), synths::ALL.iter())),
             quit: quit.map(|s| Instant::now() + Duration::from_secs_f32(s)),
         }))
-    }))
+    }));
+    if let Err(e) = &end {
+        complain(&format!("The window can't be opened. The usual cause is graphics without OpenGL, which it needs.\n\n{e}"));
+    }
+    end
 }
 
 fn dress(ctx: &egui::Context) {
@@ -123,6 +127,7 @@ impl eframe::App for App {
             self.home = false;
         }
         if let Some(p) = &rack.playing {
+            if p.face.with_panel(Panel::outdated) == Some(true) { p.face.close() }
             if !self.home && p.face.with_panel(|_| ()).is_none() {
                 // room for the bar here, and the window's title and the menu bar above it
                 let room = ctx.input(|i| i.viewport().monitor_size).map_or((u32::MAX, u32::MAX), |m| (m.x as u32, (m.y - BAR - 90.0) as u32));

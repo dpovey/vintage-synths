@@ -35,15 +35,17 @@ Because the host side is plain CLAP, loading synths from files later would chang
 - **No sound output:** a thread calls the player on time and discards the sound, so controls and saving still work.
 - **Panel:** the plug-in's view sits inside a view of ours, which the window follows. On the first page it is moved out
   of sight, not hidden: a hidden panel stops passing hardware moves on, and they would not be saved.
+- **Size on Windows:** the plug-in counts in pixels there, so the app tells it the screen's scale, or less if the panel wouldn't fit. It
+  refuses to enlarge a panel past the screen.
 - **Drawing:** a panel makes its own OpenGL context current, and eframe doesn't notice. The app sets its own back after each
   frame.
 
 ## What Windows needs
 
-It compiles for Windows (`scripts/check.sh`), but has not been run there. [Packaging](packaging.md) has the plan for its installer and
+It has run as a Windows program under Wine, which is not Windows: `scripts/winapp.c` clicks through two synths, resizes a panel and
+plays a key. Dragging the window to a screen of another scale is not tried. [Packaging](packaging.md) has the plan for its installer and
 signing.
 
-- `embed.rs`: a child window for `Panel`. The outline is there; its calls do nothing.
 - `synth-plugin`'s live control and `scripts/synth` use Unix sockets.
 - `cpal`'s default there is WASAPI, with more delay than Core Audio. ASIO needs Steinberg's SDK, whose licence must be checked first.
 - `app/tests/midi.rs` makes its own MIDI ports, which Windows' MIDI interface can't.

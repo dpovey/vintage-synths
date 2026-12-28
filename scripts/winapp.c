@@ -1,0 +1,84 @@
+// Works the app's window on Windows, or under Wine, as a player would, and prints one line for each check. Opens no sound device.
+//   x86_64-w64-mingw32-clang -O1 -D_WIN32_WINNT=0x0A00 scripts/winapp.c -o winapp.exe -luser32
+//   winapp.exe synth-app.exe FOLDER        an empty place for its settings
+#include <windows.h>
+#include <stdio.h>
+#include <string.h>
+
+static HANDLE out; static HWND app; static int failed; static double k;
+static const char *ok(int good) { failed |= !good; return good ? "ok  " : "FAIL"; }
+
+static void click(HWND w, int x, int y, int tox, int toy) {
+  POINT a = {x, y}, b = {tox, toy};
+  ClientToScreen(w, &a); ClientToScreen(w, &b);
+  INPUT i = {INPUT_MOUSE};
+  SetCursorPos(a.x, a.y); Sleep(150);
+  i.mi.dwFlags = MOUSEEVENTF_LEFTDOWN; SendInput(1, &i, sizeof i); Sleep(150);
+  for (int s = 1; s <= 10 && (x != tox || y != toy); s++) { SetCursorPos(a.x + (b.x - a.x) * s / 10, a.y + (b.y - a.y) * s / 10); Sleep(40); }
+  i.mi.dwFlags = MOUSEEVENTF_LEFTUP; SendInput(1, &i, sizeof i); Sleep(1200);
+}
+
+static BOOL CALLBACK mine(HWND w, LPARAM pid) {
+  DWORD p; char t[64]; GetWindowThreadProcessId(w, &p); GetWindowTextA(w, t, sizeof t);
+  if (p == pid && IsWindowVisible(w) && !strcmp(t, "Vintage Synths")) app = w;
+  return !app;
+}
+
+// The panel must fill the window under the bar, and be where it is seen. Returns its own window.
+static HWND panel(const char *what, SIZE *size) {
+  RECT c, r; GetClientRect(app, &c);
+  HWND place = GetWindow(app, GW_CHILD), p = place ? GetWindow(place, GW_CHILD) : NULL;
+  if (!p) { printf("%s %s: no panel\n", ok(0), what); return NULL; }
+  GetWindowRect(p, &r); MapWindowPoints(NULL, app, (POINT *)&r, 2);
+  int bar = (int)(38 * k + 0.5);
+  size->cx = r.right - r.left; size->cy = r.bottom - r.top;
+  int good = !GetWindow(place, GW_HWNDNEXT) && !r.left && abs(r.top - bar) < 2 && abs(r.right - c.right) < 3 && abs(r.bottom - c.bottom) < 3;
+  printf("%s %s: a panel of %ld x %ld at %ld, %ld in a window of %ld x %ld\n", ok(good), what, size->cx, size->cy, r.left, r.top, c.right, c.bottom);
+  fflush(stdout);
+  return p;
+}
+
+int main(int argc, char **argv) {
+  if (argc < 3) { puts("usage: winapp.exe synth-app.exe FOLDER"); return 1; }
+  char line[1024], said[4096] = "";
+  snprintf(line, sizeof line, "%s --silent --data %s --for 25", argv[1], argv[2]);
+  SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE}; HANDLE in;
+  CreatePipe(&in, &out, &sa, 0); SetHandleInformation(in, HANDLE_FLAG_INHERIT, 0);
+  STARTUPINFOA si = {sizeof si}; si.dwFlags = STARTF_USESTDHANDLES; si.hStdOutput = si.hStdError = out;
+  PROCESS_INFORMATION pi;
+  if (!CreateProcessA(NULL, line, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) { puts("FAIL start"); return 1; }
+  CloseHandle(out);
+  SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+  for (int i = 0; i < 100 && !app; i++) { Sleep(100); EnumWindows(mine, pi.dwProcessId); }
+  if (!app) { puts("FAIL no window"); TerminateProcess(pi.hProcess, 1); return 1; }
+  k = GetDpiForWindow(app) / 96.0;
+  Sleep(2000);
+  SIZE a, b; RECT c;
+
+  // the first page's cards are 304 wide and 206 high, from 12 and about 60 down
+  click(app, 160 * k, 160 * k, 160 * k, 160 * k);
+  HWND p = panel("the first synth", &a);
+  if (p) {
+    // the corner that changes the size
+    click(p, a.cx - 6 * k, a.cy - 6 * k, a.cx - 6 * k - a.cx / 5, a.cy - 6 * k - a.cy / 5);
+    panel("made smaller", &b);
+    printf("%s it is smaller\n", ok(b.cx < a.cx));
+    INPUT key = {INPUT_KEYBOARD}; key.ki.wVk = 'A'; key.ki.wScan = 0x1e;
+    SendInput(1, &key, sizeof key); Sleep(700); key.ki.dwFlags = KEYEVENTF_KEYUP; SendInput(1, &key, sizeof key);
+  }
+  click(app, 50 * k, 19 * k, 50 * k, 19 * k);
+  GetClientRect(app, &c); RECT r = {0};
+  if (p) { GetWindowRect(p, &r); MapWindowPoints(NULL, app, (POINT *)&r, 2); }
+  printf("%s the first page again: %ld x %ld, the panel out of sight\n", ok(abs(c.right - (int)(1000 * k)) < 3 && r.right < 0), c.right, c.bottom);
+  click(app, 480 * k, 160 * k, 480 * k, 160 * k);
+  panel("the second synth", &a);
+  printf("%s the first synth's panel has gone\n", ok(!IsWindow(p)));
+  fflush(stdout);
+
+  DWORD n, code; int len = 0;
+  while (len < (int)sizeof said - 1 && ReadFile(in, said + len, sizeof said - 1 - len, &n, NULL) && n) len += n;
+  WaitForSingleObject(pi.hProcess, 10000); GetExitCodeProcess(pi.hProcess, &code);
+  float peak = 0; sscanf(said, "peak %f", &peak);
+  printf("%s it played, and quit with %lu: %s\n", ok(!code && peak > 0.01), code, said);
+  return failed;
+}

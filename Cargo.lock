@@ -2773,6 +2773,7 @@ dependencies = [
  "serde_json",
  "string74",
  "synth-plugin",
+ "winapi",
  "winit",
 ]
 
