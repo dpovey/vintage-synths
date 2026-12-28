@@ -1,14 +1,13 @@
 #!/bin/bash
 # Installs, checks and uninstalls the Windows installer that windows.sh made, on Windows (in Git Bash) or, on a Mac, under Wine.
-#   scripts/release/check-windows.sh FOLDER/out        needs SYNTH_TOOLS (tools.sh)
+#   scripts/release/check-windows.sh FOLDER/out        needs SYNTH_TOOLS (tools.sh); ONLY_COMPILE=1 stops once its test programs are compiled
 # Each installed plug-in goes through clap-validator, scripts/formats.cpp and scripts/winhost.c, and on Windows through Steinberg's
 # validator and pluginval too. Then the app opens every panel, and scripts/winapp.c works its window. On Windows this uses the real
 # folders of whoever runs it: use a computer that has none of these synths, such as GitHub's.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${SYNTH_TOOLS:?run scripts/release/tools.sh and export SYNTH_TOOLS}"
-OUT=$(cd "$1" && pwd); L="$OUT/checks"; rm -rf "${L:?}"; mkdir -p "$L"
-exe=$(cd "$OUT" && echo vintage-synths-*-windows*.exe)
+mkdir -p "$1"; OUT=$(cd "$1" && pwd); L="$OUT/checks"; rm -rf "${L:?}"; mkdir -p "$L"
 V=vendor/clap-wrapper/external
 if [[ $(uname) == Darwin ]]; then
   export WINEPREFIX="$L/prefix" WINEDEBUG=-all WINEDLLOVERRIDES=winemenubuilder.exe=
@@ -34,6 +33,8 @@ else
   unset MSYS2_ARG_CONV_EXCL
   at_once=3
 fi
+[[ -z "${ONLY_COMPILE:-}" ]] || { echo "ok   the test programs compile"; exit 0; }
+exe=$(cd "$OUT" && echo vintage-synths-*-windows*.exe)
 bad=0; say() { [[ $1 == ok ]] || bad=1; printf '%-4s %s\n' "$1" "$2"; }
 names=(); for env in plugins/*/bundle.env; do . "$env"; names+=("$NAME"); done
 n=${#names[@]}

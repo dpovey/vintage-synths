@@ -38,7 +38,9 @@ jobs:
           scripts/release/tools.sh "$work/tools"
       - name: Build
         shell: bash
-        run: scripts/release/windows.sh "$MADE"
+        run: |
+          ONLY_COMPILE=1 scripts/release/check-windows.sh "$MADE/try"   # first, since the build takes minutes
+          scripts/release/windows.sh "$MADE"
       - name: Check
         shell: bash
         run: scripts/release/check-windows.sh "$MADE/out"
