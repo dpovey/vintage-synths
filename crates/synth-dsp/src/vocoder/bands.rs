@@ -177,8 +177,8 @@ pub struct Shelf {
 impl Shelf {
     pub fn new(low: f32, zero_hz: f32, pole_hz: f32, sr: f32) -> Self {
         // matched where the step is, not at half the sample rate
-        let k = 1.0 / (PI * (zero_hz * pole_hz).sqrt() / sr).tan();
-        let mid = (zero_hz * pole_hz).sqrt();
+        let mid = (zero_hz * pole_hz).sqrt().min(0.45 * sr);
+        let k = 1.0 / (PI * mid / sr).tan();
         let (z, p) = (k * mid / zero_hz, k * mid / pole_hz);
         let a0 = 1.0 + p;
         Self { b: [low * (1.0 + z) / a0, low * (1.0 - z) / a0], a: (1.0 - p) / a0, z: 0.0 }

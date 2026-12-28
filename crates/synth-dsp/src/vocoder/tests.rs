@@ -119,7 +119,7 @@ fn a_stuffer_opens_in_the_pauses() {
 
 #[test]
 fn rates_and_rubbish_do_no_harm() {
-    for sr in [22050.0, 44100.0, 96000.0, 192000.0] {
+    for sr in [1000.0, 22050.0, 44100.0, 96000.0, 192000.0] {
         let (mut l, mut s, mut h) = (Listener::new(sr), Speaker::new(sr), Hiss::new(sr));
         let mut n = Noise::new(3);
         for i in 0..40000 {
