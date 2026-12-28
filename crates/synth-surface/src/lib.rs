@@ -8,7 +8,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering::Relaxed};
 
-pub const MAX_PARAMS: usize = 64;
+pub const MAX_PARAMS: usize = 128;
 const NONE: u8 = 0xff;
 /// The sustain pedal and channel-mode messages can't be bound.
 pub const fn bindable(cc: u8) -> bool {
@@ -39,9 +39,9 @@ pub struct Shared {
     /// Where a hardware control is while it waits to be picked up.
     ghost: Vec<AtomicU32>,
     /// Bit n: parameter n was set by `drive`, so a hardware control must pick it up again.
-    driven: AtomicU64,
+    driven: Bits,
     /// Bit n: and it must be sent to the host even if it equals the value last sent.
-    resend: AtomicU64,
+    resend: Bits,
     /// The name of a patch set from outside, until an editor has sent its values to the host. Not for the audio thread.
     pub pending_name: Mutex<Option<String>>,
     learning: AtomicU8,
@@ -60,6 +60,21 @@ pub struct Shared {
     wheel_moved: [AtomicU32; 2],
     /// Where modulation springs back to when the mouse lets the bender go.
     rest: AtomicU32,
+}
+
+/// One bit per parameter.
+#[derive(Default)]
+struct Bits([AtomicU64; MAX_PARAMS / 64]);
+impl Bits {
+    fn has(&self, i: usize) -> bool {
+        self.0[i / 64].load(Relaxed) >> (i % 64) & 1 == 1
+    }
+    fn add(&self, i: usize) {
+        self.0[i / 64].fetch_or(1 << (i % 64), Relaxed);
+    }
+    fn remove(&self, i: usize) {
+        self.0[i / 64].fetch_and(!(1 << (i % 64)), Relaxed);
+    }
 }
 
 fn cells(n: usize) -> Vec<AtomicU32> {
@@ -83,8 +98,8 @@ impl Default for Shared {
             over: cells(MAX_PARAMS),
             committed: cells(MAX_PARAMS),
             ghost: cells(MAX_PARAMS),
-            driven: AtomicU64::new(0),
-            resend: AtomicU64::new(0),
+            driven: Bits::default(),
+            resend: Bits::default(),
             pending_name: Mutex::new(None),
             learning: AtomicU8::new(NONE),
             learned: AtomicU32::new(0),
@@ -186,10 +201,10 @@ impl Shared {
     /// A hardware change the parameter does not have yet. Call `committed` when it is sent to the host.
     pub fn uncommitted(&self, param: usize) -> Option<f32> {
         let v = get(&self.over[param])?;
-        (get(&self.committed[param]) != Some(v) || self.resend.load(Relaxed) >> param & 1 == 1).then_some(v)
+        (get(&self.committed[param]) != Some(v) || self.resend.has(param)).then_some(v)
     }
     pub fn committed(&self, param: usize, v: f32) {
-        self.resend.fetch_and(!(1 << param), Relaxed);
+        self.resend.remove(param);
         put(&self.committed[param], Some(v));
     }
     /// Sets a parameter from outside the host and the panel, as if a control had moved: heard at once, and passed on to
@@ -198,8 +213,8 @@ impl Shared {
         // `committed` stays: the host may still be about to echo it, and that must not cancel this
         put(&self.over[param], Some(v));
         put(&self.ghost[param], None);
-        self.resend.fetch_or(1 << param, Relaxed);
-        self.driven.fetch_or(1 << param, Relaxed);
+        self.resend.add(param);
+        self.driven.add(param);
     }
     /// The value being played, given the host's.
     pub fn playing(&self, param: usize, host: f32) -> f32 {
@@ -231,9 +246,9 @@ const PICKUP: f32 = 0.016;
 impl Surface {
     /// The value to play for a parameter whose host value is `param`.
     pub fn value(&mut self, sh: &Shared, i: usize, param: f32) -> f32 {
-        let driven = sh.driven.load(Relaxed) >> i & 1 == 1;
+        let driven = sh.driven.has(i);
         if driven {
-            sh.driven.fetch_and(!(1 << i), Relaxed);
+            sh.driven.remove(i);
             self.held[i] = false;
             self.seen[i] = param;
         }
@@ -322,6 +337,17 @@ mod tests {
         assert_eq!(sh.take_wheel(1), Some(0.0));
         sh.release_modulation();
         assert_eq!(sh.take_wheel(1), None, "released once");
+    }
+
+    #[test]
+    fn parameters_past_the_64th_are_driven_on_their_own() {
+        let (mut s, sh) = (Surface::default(), Shared::default());
+        for i in [3, 67] { s.value(&sh, i, 0.0); }
+        sh.drive(67, 0.5);
+        assert_eq!((sh.uncommitted(67), sh.uncommitted(3)), (Some(0.5), None));
+        assert_eq!((s.value(&sh, 67, 0.0), s.value(&sh, 3, 0.0)), (0.5, 0.0));
+        sh.committed(67, 0.5);
+        assert_eq!(sh.uncommitted(67), None);
     }
 
     fn cc(s: &mut Surface, sh: &Shared, v: f32, param: f32) {

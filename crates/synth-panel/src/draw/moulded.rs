@@ -36,6 +36,7 @@ pub(crate) fn frame(w: f32, h: f32) -> Frame {
         bender: Some(Rect::from_min_max(pos2(32.0, 526.0), pos2(152.0, 566.0))),
         pads: Vec::new(),
         display: Rect::from_min_size(pos2(486.0, 241.0), vec2(230.0, 28.0)),
+        effects: Rect::from_min_size(pos2(756.0, 243.0), vec2(76.0, 24.0)),
         list: Rect::from_min_max(pos2(EDGE, TITLES + 2.0), pos2(w - EDGE, BOTTOM - 2.0)),
     }
 }

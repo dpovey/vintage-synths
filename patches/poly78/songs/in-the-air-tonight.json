@@ -5,12 +5,13 @@
   "sources": [
     "https://en.wikipedia.org/wiki/In_the_Air_Tonight"
   ],
-  "notes": "The Prophet-5 is credited on the record, but no settings were found: this is a guess at a soft, dark pad. Slow held chords. Needs a large reverb.",
+  "notes": "The Prophet-5 is credited on the record, but no settings were found: this is a guess at a soft, dark pad. Slow held chords. The large, dark reverb is our guess too.",
   "demo": "45+57+60+64:2.6:.05 41+53+60+65:2.6:.05 43+55+59+62:2.6:.05 45+57+60+64:3.2:1.6",
   "values": {
     "b_fine": 0.09, "mix_a": 0.8, "mix_b": 0.8, "cutoff": 0.4, "resonance": 0.08,
     "env_amt": 0.16, "track": 1, "f_attack": 0.5, "f_decay": 3, "f_sustain": 0.5,
     "f_release": 1.2, "attack": 0.35, "sustain": 1, "release": 1.2, "vintage": 0.5,
-    "vel_amp": 0
+    "vel_amp": 0,
+    "fx_reverb": 1, "fx_reverb_decay": 4.5, "fx_reverb_tone": 0.35, "fx_reverb_mix": 0.4
   }
 }

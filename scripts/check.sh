@@ -99,8 +99,8 @@ expect 'Cutoff = 0.3300' open click 1079 27 click 390 225 click 480 60 get Cutof
 # the command-line tool against a synth running in real time
 target/auhost $DYLIB $SUB live 3 > target/check/live.txt 2>&1 & sleep .7
 s=(scripts/synth --to $!)
-$s patch "warm pad"; $s set cutoff=0.7 track=Full; $s play "60+64:.3:.1 67:.2:~ 72:.2"
-rm -f target/check/saved.json; $s save target/check/saved.json; grep -q '"cutoff": 0.7' target/check/saved.json
+$s patch "warm pad"; $s set cutoff=0.7 track=Full fx_chorus=On fx_chorus_mix=0.3 fx_echo_time='250 ms'; $s play "60+64:.3:.1 67:.2:~ 72:.2"
+rm -f target/check/saved.json; $s save target/check/saved.json; for x in '"cutoff": 0.7' '"fx_chorus": 1.0' '"fx_chorus_mix": 0.3' '"fx_echo_time": 0.25'; do grep -q "$x" target/check/saved.json; done
 [[ $($s get track) == *Full* && $(scripts/synth list) == *'Warm Pad'* ]] || { echo "FAIL scripts/synth"; exit 1; }
 wait $!; [[ $(<target/check/live.txt) != *'peak 0.0000'* ]] && echo "ok   scripts/synth" || { echo "FAIL scripts/synth played nothing"; exit 1; }
 }
@@ -166,7 +166,37 @@ expect 'VCF Frequency = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 cli
 host open click 405 526 click 405 526 click 600 505 shot target/check/duo78_preset.png
 expect 'VCF Frequency = 0.3600' open click 405 526 click 405 526 click 600 505 get 'VCF Frequency'
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78) ids=()
+effects() {
+use Poly-78 Po78
+# the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78; do
+  use ${x%:*} ${x#*:}
+  [[ $(host info | grep -cE '^  FX .* 0\.\.1 now 0$') -ge 4 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
+  host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
+done
+use Mono-82 Mo82; expect 'FX Reverb = 1.0000' open click 794 255 click 998 180 get 'FX Reverb'
+use Mono-70 Mo70; expect 'FX Reverb = 1.0000' open click 876 20 click 1004 207 get 'FX Reverb'
+use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 948 159 get 'FX Reverb'
+use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 996 171 get 'FX Reverb'
+use Poly-78 Po78
+expect 'FX Chorus = 1.0000'  open click 878 27 click 504 209 get 'FX Chorus'
+expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 584 97 -20 get 'FX Chorus Mix'
+# what the board covers can't be moved through it, what it leaves free can; closed, its place is the panel's again
+expect 'Resonance = 0.1000'  open click 878 27 drag 864 130 -40 get Resonance
+expect 'Vintage = 0.4*'      open click 878 27 drag 650 380 -30 get Vintage
+expect 'FX Chorus = 0.0000'  open click 878 27 click 878 27 click 504 209 get 'FX Chorus'
+# a hardware knob can be bound to a pedal's
+expect 'FX Chorus Mix = 0.75*' open click 878 27 rclick 584 97 midi B0 4A 0E run .1 midi B0 4A 60 run .1 click 1100 460 click 1100 460 get 'FX Chorus Mix'
+# a patch brings its effects, and one without them turns them off
+expect 'FX Chorus Mix = 0.4000' open ctl '{"cmd":"patch","name":"rule the world chords"}' click 1100 460 get 'FX Chorus Mix'
+expect 'FX Chorus = 0.0000' open ctl '{"cmd":"patch","name":"rule the world chords"}' click 1100 460 ctl '{"cmd":"patch","name":"warm pad"}' click 1100 460 get 'FX Chorus'
+# the tail of a note rings on for the reverb's time and then there is nothing
+ring() { host $@ midi 90 3C 64 run .5 midi 80 3C 0 run 1 run .2 run 8 run .2 | sed -n 's/^run.*peak \([^ ]*\).*/\1/p'; }
+dry=($(ring)) got=($(ring set 'FX Reverb=1' set 'FX Reverb Decay=0.45'))
+(( got[3] > 0.001 && dry[3] < 0.0001 && got[5] == 0 )) && echo "ok   reverb tail: $got, without: $dry" || { echo "FAIL reverb tail: $got, without: $dry"; exit 1; }
+host open ctl '{"cmd":"patch","name":"rule the world pulse"}' click 878 27 shot target/check/effects.png
+}
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 effects) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

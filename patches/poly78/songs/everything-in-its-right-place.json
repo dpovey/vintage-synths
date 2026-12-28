@@ -6,11 +6,12 @@
     "https://www.syntorial.com/preset-recipe/radiohead-everything-in-its-right-place-keys/",
     "https://en.wikipedia.org/wiki/Everything_in_Its_Right_Place"
   ],
-  "notes": "A plain saw doubled almost in tune, moderate filter, no filter envelope. Low, close chords with both hands. A little stereo reverb helps.",
+  "notes": "A plain saw doubled almost in tune, moderate filter, no filter envelope. Low, close chords with both hands. The recipe does not ask for an effect; the little stereo reverb is ours.",
   "demo": "45+57+64+69:.5:.08 45+57+64+69:.3:.08 47+59+64+68:.5:.08 50+57+62+66:1.0:.1 45+57+61+69:.5:.08 43+55+62+71:.5:.08 45+57+64+69:2.4:1",
   "values": {
     "b_fine": 0.01, "cutoff": 0.577, "resonance": 0, "env_amt": 0, "track": 1,
     "attack": 0.002, "decay": 2.1, "sustain": 0.7, "release": 0.35, "voices": 1,
-    "spread": 0.8, "vintage": 0.15
+    "spread": 0.8, "vintage": 0.15,
+    "fx_reverb": 1, "fx_reverb_decay": 1.6, "fx_reverb_tone": 0.5, "fx_reverb_mix": 0.2
   }
 }

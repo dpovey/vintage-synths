@@ -138,9 +138,27 @@ impl Chorus {
         }
     }
 
+    /// Forgets all sound.
+    pub fn clear(&mut self) {
+        for s in &mut self.sides {
+            s.line.fill(0.0);
+            (s.pole, s.low) = (0.0, 0.0);
+            s.before.iter_mut().chain(&mut s.after).for_each(|f| f.z = [0.0; 2]);
+        }
+    }
+
     /// One sample of each side in, one of each out. `None`: off.
     #[inline]
     pub fn process(&mut self, left: f32, right: f32, sweep: Option<&Sweep>) -> (f32, f32) {
+        let goal = if sweep.is_some() { WET } else { 0.0 };
+        self.wet += (goal - self.wet) * self.k;
+        let (l, r) = self.delayed(left, right, sweep);
+        if self.wet < 1e-5 && sweep.is_none() { (left, right) } else { (left + self.wet * l, right + self.wet * r) }
+    }
+
+    /// The same, but gives only the delayed sound, always at full level. `None`: the sweep goes on as it was.
+    #[inline]
+    pub fn delayed(&mut self, left: f32, right: f32, sweep: Option<&Sweep>) -> (f32, f32) {
         if let Some(s) = sweep {
             self.hz = s.hz;
             for (now, goal) in [
@@ -153,8 +171,6 @@ impl Chorus {
                 *now += (goal - *now) * self.k;
             }
         }
-        let goal = if sweep.is_some() { WET } else { 0.0 };
-        self.wet += (goal - self.wet) * self.k;
         self.phase += self.hz / self.sr;
         self.phase -= self.phase.floor();
         let triangle = 1.0 - 4.0 * (self.phase - 0.5).abs();
@@ -164,10 +180,9 @@ impl Chorus {
         let turn = triangle + self.sine * ((0.25 * TAU * triangle).sin() - triangle);
         let mut side = |i: usize, x: f32, sweep: f32| {
             let delay = (self.middle + self.width * sweep + (i as f32 - 0.5) * self.apart).clamp(2.0, longest);
-            x + self.wet * self.sides[i].next(x, self.at, delay)
+            self.sides[i].next(x, self.at, delay)
         };
-        let out = (side(0, left, turn), side(1, right, self.right * turn));
-        if self.wet < 1e-5 && sweep.is_none() { (left, right) } else { out }
+        (side(0, left, turn), side(1, right, self.right * turn))
     }
 }
 

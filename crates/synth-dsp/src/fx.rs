@@ -1,0 +1,204 @@
+//! Effects: stereo in, stereo out, each with its own few knobs. They know nothing about notes, synths or hosts, so a synth, a
+//! plug-in of their own or a modular can use the same parts.
+//!
+//! An effect is an [`Info`] (its name, its knobs and how to make one) and an [`Effect`], which makes the effect's own sound. A
+//! [`Slot`] holds one and does what they all need: switching, mixing with the dry sound, and resting when there is nothing to hear.
+//! To add one: write those two in a file here, and put the `Info` in a chain such as `ALL`.
+//!
+//! What a mix of 40 % means, in every effect: 40 parts of the effect's sound to 60 of the dry. Both are then scaled together, so the
+//! whole stays about as loud as the dry sound alone.
+
+pub mod chorus;
+pub mod echo;
+pub mod eq;
+pub mod reverb;
+
+/// The effects there are, in the order a synth runs them. Tone first, so that it shapes the synth and not the room; the chorus
+/// thickens the sound before it is repeated; the reverb is last, so that the echoes are in the room too.
+pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO];
+
+pub struct Info {
+    /// Lower-case, for parameter ids.
+    pub id: &'static str,
+    pub name: &'static str,
+    pub knobs: &'static [Knob],
+    /// For this sample rate.
+    pub make: fn(f32) -> Box<dyn Effect>,
+}
+
+pub struct Knob {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub min: f32,
+    pub max: f32,
+    pub default: f32,
+    /// The value is `min + (max - min) * travel^power`.
+    pub power: f32,
+    pub unit: Unit,
+}
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Unit {
+    /// 0..1, to be shown as 0 to 100 %.
+    Share,
+    Hertz,
+    Seconds,
+    Decibels,
+}
+
+/// `values` below are the knobs', in the order of `Info::knobs`.
+pub trait Effect: Send {
+    /// Replaces the sound with the effect's own, without the dry. Any length; knobs may jump, the sound may not.
+    fn run(&mut self, values: &[f32], left: &mut [f32], right: &mut [f32]);
+    /// How much of the dry sound and of the effect's own to hear.
+    fn levels(&self, values: &[f32]) -> [f32; 2];
+    /// The longest it can be silent and still have something to say, in seconds.
+    fn gap_s(&self, values: &[f32]) -> f32;
+    /// Forgets all sound. Cheap enough for the audio thread.
+    fn clear(&mut self);
+}
+
+/// The levels for a mix of `share`, for an effect `power` times as strong as the dry sound (as a mean square).
+fn blend(share: f32, power: f32) -> [f32; 2] {
+    let (dry, wet) = (1.0 - share, share);
+    let scale = 1.0 / (dry * dry + wet * wet * power).sqrt();
+    [dry * scale, wet * scale]
+}
+
+pub const MAX_KNOBS: usize = 8;
+const RUN: usize = 32;
+/// -120 dB.
+const HUSH: f32 = 1e-6;
+
+/// One effect in a chain. Off, it passes the sound unchanged, to the bit, and costs nothing. On, it rests once its input and its
+/// tail are over. Switching it off fades it out within 0.1 s, tail and all.
+pub struct Slot {
+    effect: Box<dyn Effect>,
+    knobs: usize,
+    /// The knobs when it was last on, for the fade.
+    values: [f32; MAX_KNOBS],
+    now: [f32; 2],
+    /// How much of the input reaches the effect: rises from 0 when it is switched on in the middle of a sound.
+    feed: f32,
+    /// Smoothing per sample: 10 ms.
+    k: f32,
+    sr: f32,
+    /// For how many samples nothing went in or came out.
+    quiet: usize,
+    running: bool,
+    /// Fading out to forget its sound, though it is on.
+    cut: bool,
+}
+
+impl Slot {
+    pub fn new(info: &Info, sample_rate: f32) -> Self {
+        assert!(info.knobs.len() <= MAX_KNOBS);
+        Self {
+            effect: (info.make)(sample_rate), knobs: info.knobs.len(), values: [0.0; MAX_KNOBS], now: [1.0, 0.0], feed: 0.0,
+            k: 1.0 - (-1.0 / (0.01 * sample_rate)).exp(), sr: sample_rate, quiet: 0, running: false, cut: false,
+        }
+    }
+    /// There is or may be something to hear after its input has ended.
+    pub fn sounding(&self) -> bool {
+        self.running
+    }
+    pub fn clear(&mut self) {
+        self.effect.clear();
+        (self.now, self.feed, self.quiet, self.running, self.cut) = ([1.0, 0.0], 0.0, 0, false, false);
+    }
+    /// Ends the tail as switching it off does, for a panic button. If it is on it then starts afresh.
+    pub fn cut(&mut self) {
+        self.cut = self.running;
+    }
+
+    /// `values` has the knobs' values, even when it is off.
+    pub fn process(&mut self, on: bool, values: &[f32], left: &mut [f32], right: &mut [f32]) {
+        if on { self.values[..self.knobs].copy_from_slice(&values[..self.knobs]) }
+        for (l, r) in left.chunks_mut(RUN).zip(right.chunks_mut(RUN)) {
+            self.run(on, l, r);
+        }
+    }
+
+    fn run(&mut self, on: bool, left: &mut [f32], right: &mut [f32]) {
+        let on = on && !self.cut;
+        let values = &self.values[..self.knobs];
+        let goal = if on { self.effect.levels(values) } else { [1.0, 0.0] };
+        if !on && self.now[1] == 0.0 && self.now[0] == 1.0 {
+            // it may have been on, with a mix of 0
+            if self.running { self.clear() }
+            return;
+        }
+        let peak = |l: &[f32], r: &[f32]| l.iter().chain(r).fold(0.0f32, |m, x| m.max(x.abs()));
+        let hushed = peak(left, right) < HUSH;
+        let gap = ((self.effect.gap_s(values) + 0.05) * self.sr) as usize;
+        if hushed && self.quiet > gap {
+            // resting: nothing to fade either
+            self.now = goal;
+            self.running = false;
+            if !on { self.clear() }
+            return;
+        }
+        self.running = true;
+        let n = left.len();
+        let (mut l, mut r) = ([0.0; RUN], [0.0; RUN]);
+        for i in 0..n {
+            self.feed += (1.0 - self.feed) * self.k;
+            (l[i], r[i]) = (left[i] * self.feed, right[i] * self.feed);
+        }
+        self.effect.run(values, &mut l[..n], &mut r[..n]);
+        self.quiet = if hushed && peak(&l[..n], &r[..n]) < HUSH { self.quiet.saturating_add(n) } else { 0 };
+        for i in 0..n {
+            for (now, goal) in self.now.iter_mut().zip(goal) {
+                *now += (goal - *now) * self.k;
+            }
+            left[i] = self.now[0] * left[i] + self.now[1] * l[i];
+            right[i] = self.now[0] * right[i] + self.now[1] * r[i];
+        }
+        for (now, goal) in self.now.iter_mut().zip(goal) {
+            if (*now - goal).abs() < 1e-4 { *now = goal }
+        }
+        if !on && self.now == goal { self.clear() }
+    }
+}
+
+/// A delay line that can be emptied without touching its memory.
+struct Line {
+    held: Box<[f32]>,
+    at: usize,
+    /// How many of the latest samples count; older ones read as silence.
+    filled: usize,
+}
+impl Line {
+    /// Room for delays up to `longest` samples.
+    fn new(longest: usize) -> Self {
+        Self { held: vec![0.0; (longest + 2).next_power_of_two()].into(), at: 0, filled: 0 }
+    }
+    #[inline]
+    fn push(&mut self, x: f32) {
+        self.at = (self.at + 1) & (self.held.len() - 1);
+        self.held[self.at] = x;
+        self.filled = (self.filled + 1).min(self.held.len());
+    }
+    /// What was pushed `delay` pushes before the next one: 1 is the latest.
+    #[inline]
+    fn read(&self, delay: usize) -> f32 {
+        if delay > self.filled { return 0.0 }
+        self.held[(self.at + self.held.len() + 1 - delay) & (self.held.len() - 1)]
+    }
+    #[inline]
+    fn read_between(&self, delay: f32) -> f32 {
+        let whole = delay as usize;
+        let (a, b) = (self.read(whole), self.read(whole + 1));
+        a + (b - a) * (delay - whole as f32)
+    }
+    fn clear(&mut self) {
+        self.filled = 0;
+    }
+}
+
+/// Smoothing per sample for a corner in Hz.
+fn pole(hz: f32, sr: f32) -> f32 {
+    1.0 - (-std::f32::consts::TAU * hz / sr).exp()
+}
+
+#[cfg(test)]
+mod tests;

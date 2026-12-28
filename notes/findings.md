@@ -223,6 +223,24 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
   order, checked against photos of a Mk III and of Korg's reissue. It leaves out the external audio input and the sockets. Our
   additions sit beside the keys: a bend range, five semitones by default, and a volume. Evidence: `demo/duo78.png`.
 
+## Effects
+
+- **F-65** (2026-12-28, measured) With the effects off, every synth sounds exactly as it did without them: all patches, rendered
+  offline before and after the change with one compiler, are the same files byte for byte. The older parameters keep their ids.
+  Evidence: `crates/synth-dsp/src/fx/tests.rs` (off passes every sample unchanged) and the 5 synths' patches in `patches/`.
+- **F-66** (2026-12-28, measured) Switching one on at a mix of 15 to 50 % changes the level, on pink noise and on a saw chord, by -1.1
+  to +0.1 dB (chorus), 0 to +0.9 (echo) and -1.3 to +0.2 (reverb). Summed to mono the chorus and reverb lose up to 2.2 dB.
+  Evidence: `crates/synth-dsp/src/fx/tests.rs`.
+- **F-67** (2026-12-28, measured) Cost at 48 kHz on an Apple M5 Pro: EQ 0.04 % of one core, chorus 0.12, echo 0.04, reverb 0.22.
+  Off they cost nothing, and once a tail has fallen below -120 dB they rest at under 0.01 %. Evidence:
+  `cargo run --release -p synth-dsp --example fx_cost`.
+- **F-68** (2026-12-28, measured) The reverb's decay is within 5 % of its knob from 0.8 to 3.5 s. A bass cut of 5 dB takes off 4.8 dB at
+  40 Hz, 3.1 at 150 Hz, 1.5 at 300 Hz and 0.2 at 1 kHz. Evidence: `crates/synth-dsp/src/fx/tests.rs`.
+- **F-69** (2026-12-28, unverified, sourced) The [recipe](https://reverbmachine.com/blog/tears-for-fears-everybody-wants-to-rule-the-world-synths/) for "Everybody Wants to Rule the World"
+  puts a Prophet-5 plug-in's own chorus on the chords at 40 % dry/wet with some compression, and at 50 % on the repeated note with
+  5 dB less bass. It gives no rate, depth or EQ corner, so those are ours, and what that plug-in's 40 % means in level is not
+  published. Evidence: the two patches in `patches/poly78/songs`.
+
 ## Vintage choruses
 
 - **F-45** (2026-12-28, unverified, sourced) The Dimension D's service notes give each mode's delay range and sweep time: 8 to 12 ms and

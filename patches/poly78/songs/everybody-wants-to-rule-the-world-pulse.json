@@ -5,12 +5,13 @@
   "sources": [
     "https://reverbmachine.com/blog/tears-for-fears-everybody-wants-to-rule-the-world-synths/"
   ],
-  "notes": "Two saws an octave apart with short decays: filter about 350 ms, amp 400 ms, release 147 ms. Numbers from the article, the other knobs from its screenshot; the cutoff and the mixer's overall level are ours. The article thinks, but does not know, that this was the Prophet T-8. Short repeated single notes. The recipe adds 50 % chorus and cuts 5 dB of bass.",
+  "notes": "Two saws an octave apart with short decays: filter about 350 ms, amp 400 ms, release 147 ms. Numbers from the article, the other knobs from its screenshot; the cutoff and the mixer's overall level are ours. The article thinks, but does not know, that this was the Prophet T-8. Short repeated single notes. Effects from the recipe: chorus, 50 % wet, and 5 dB less bass. Ours: the chorus's rate and depth, and where the bass cut begins (250 Hz), which the article does not give, and the 2.2 dB of level that makes up for the cut.",
   "demo": "62:.1:.14 62:.1:.14 62:.1:.14 62:.1:.14 62:.1:.14 62:.1:.14 62:.1:.14 62:.1:.14 64:.1:.14 64:.1:.14 64:.1:.14 64:.1:.6",
   "values": {
     "a_freq": -12, "b_freq": 0, "b_fine": 0.04, "mix_a": 0.8, "mix_b": 1,
     "vel_amp": 0, "cutoff": 0.5, "resonance": 0.06, "env_amt": 0.26, "track": 2,
     "f_attack": 0.002, "f_decay": 0.35, "f_sustain": 0, "f_release": 0.147, "attack": 0.002,
-    "decay": 0.4, "sustain": 0, "release": 0.147, "volume": 1
+    "decay": 0.4, "sustain": 0, "release": 0.147, "volume": 1,
+    "fx_eq": 1, "fx_eq_bass": -5, "fx_eq_level": 2.2, "fx_chorus": 1, "fx_chorus_rate": 0.5, "fx_chorus_depth": 0.5, "fx_chorus_mix": 0.5
   }
 }

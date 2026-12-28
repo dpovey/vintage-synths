@@ -117,7 +117,7 @@ def main():
             sys.exit(f"no parameter {', '.join(sorted(missing))}")
         ps = [p for p in ps if not a.args or p["id"] in a.args]
         for p in [] if a.json else ps:
-            print(f"{p['id']:14} {p['value']:<9.4g} {p['text']:>10}   {p['min']:g} to {p['max']:g}   {p['name']}")
+            print(f"{p['id']:18} {p['value']:<9.4g} {p['text']:>10}   {p['min']:g} to {p['max']:g}   {p['name']}")
         if a.json:
             print(json.dumps(ps))
     elif a.cmd == "set":

@@ -46,14 +46,15 @@ one column per bank. To try a file without rebuilding: `scripts/synth patch FILE
 | Doctor Who theme (1980), Peter Howell: opening melody, as on the record | Vortex Melody | measurements of the title music and of Howell playing it |
 | The same, as he demonstrated it in 1982 | Vortex Melody Bright | measurements of Howell playing it |
 
-Only the two Doctor Who patches have been measured against a recording. Each file has the sources, what to add (chorus, reverb) and how to play it.
+Only the two Doctor Who patches have been measured against a recording. Each file has the sources, which effects are from the
+recipe and which are ours, and how to play it.
 
 ## Format
 
 | Key | Meaning |
 |---|---|
 | `name` | shown on the display; unique within the synth |
-| `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges |
+| `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges. The effects are `fx_...`; a patch without them turns them off. What a mix means: [Effects](../README.md#effects) |
 | `after` | song, artist, year and part |
 | `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described` or `guess` |
 | `sources`, `notes` | links, and what is known, what is ours and how to play it |

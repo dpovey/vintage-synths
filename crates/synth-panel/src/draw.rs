@@ -2,6 +2,7 @@
 pub mod banded;
 pub mod diagram;
 pub mod moulded;
+pub mod pedals;
 pub mod upright;
 
 use super::*;
@@ -364,7 +365,7 @@ fn key(p: &Pen, r: Rect, black: bool, down: bool) {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str) {
+pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str) {
     let p = Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style };
     let (w, h) = (l.size.x, l.size.y);
     p.p.rect_filled(ctx.screen_rect(), 0.0, Color32::from_gray(0x12));
@@ -375,6 +376,9 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
         Look::Banded => banded::panel(&p, def, l, ps, sh, v, preset),
         Look::Diagram => diagram::panel(&p, def, l, ps, sh, v, preset),
     }
+    let any_on = board.iter().any(|d| ps[d.switch].value() > 0.5);
+    pedals::button(&p, l.effects, v.effects, any_on, v.hover == Some(Hit::Effects));
+    if v.effects { pedals::draw(&p, l, board, ps, sh, v) }
     for i in 1..=3 {
         let k = 4.0 * i as f32;
         p.line(pos2(w - k - 2.0, h - 2.0), pos2(w - 2.0, h - k - 2.0), 1.0, shine(120));

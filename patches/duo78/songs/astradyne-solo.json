@@ -6,7 +6,7 @@
     "https://www.musicradar.com/news/arp-odyssey-10-great-things-1",
     "https://en.wikipedia.org/wiki/Billy_Currie"
   ],
-  "notes": "Billy Currie's long Odyssey solo. Wikipedia says that his soaring lines used oscillator sync; no settings are published, so the amounts are ours. Bend up into notes with the sharp pad. The record adds effects, which this synth does not have.",
+  "notes": "Billy Currie's long Odyssey solo. Wikipedia says that his soaring lines used oscillator sync; no settings are published, so the amounts are ours. Bend up into notes with the sharp pad. The record adds effects, which this patch leaves off.",
   "demo": "69:.5:~ 72:.25:~ 76:1:~ 74:.4:~ 71:.9:.05 67:.4:~ 69:1.6:.4",
   "values": {
     "sync": 1, "level1": 0, "level2": 1, "coarse2": 9, "fm2_sh": 0.4, "fm2_sh_from": 1, "cutoff": 0.74,

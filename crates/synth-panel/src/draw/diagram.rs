@@ -29,6 +29,7 @@ pub(crate) fn frame(w: f32, h: f32) -> Frame {
         bender: None,
         pads: [0.0, 1.0, 2.0].map(|i| Rect::from_min_size(pos2(29.0 + 47.0 * i, 396.0), vec2(44.0, 44.0))).to_vec(),
         display: Rect::from_min_size(pos2(156.0, PANEL + 9.0), vec2(240.0, 27.0)),
+        effects: Rect::from_min_size(pos2(590.0, PANEL + 11.0), vec2(84.0, 23.0)),
         list: Rect::from_min_max(pos2(EDGE + 10.0, EDGE + 10.0), pos2(w - EDGE - 10.0, PANEL - 10.0)),
     }
 }

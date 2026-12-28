@@ -24,7 +24,7 @@ their owners and are used here only to say what each synth is based on.
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, arpeggiator with a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, effects (EQ, chorus, echo, reverb), arpeggiator with a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`; live control from outside | all of the above |
@@ -75,6 +75,32 @@ In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
   mod wheel acts as its LFO TRIG button, by degrees.
 
 Limit: a hardware move made while the editor is closed is heard but not saved until the editor is next opened.
+
+## Effects
+
+![The effects open over Poly-78's panel](demo/effects.png)
+
+Every synth has the same four effects after it. EFFECTS on the panel opens and closes them; its light is on when any effect
+is. They are ours, not part of the originals, so they sit on a board of their own. Poly-82's built-in chorus is separate
+and stays on its panel.
+
+| In order | Knobs | |
+|---|---|---|
+| EQ | bass, treble, level | bass and treble are gentle slopes, about half way at 250 Hz and 3 kHz; level makes up for them |
+| Chorus | rate, depth, mix | the two sides sweep in opposite directions, so a mono synth becomes stereo |
+| Echo | time, repeats, mix | each repeat is a little duller and thinner; the time is in ms, not tied to the host's tempo |
+| Reverb | decay, tone, mix | decay is the time to fall by 60 dB; tone sets how long the treble lasts |
+
+- **What a mix of 40 % means:** 40 parts of the effect to 60 of the dry sound, then both scaled together to keep the loudness.
+  At a mix of 15 to 50 %, switching the chorus, echo or reverb on changes the level by less than 1.5 dB.
+- **Why this order:** the EQ shapes the synth and not the room, the chorus thickens a note before it repeats, and the reverb
+  comes last so the echoes are in the room too. The order is fixed.
+- **Off by default,** and then the sound passes unchanged. A patch brings its own effects, and a patch without any turns them
+  off. Projects saved before there were effects open with them off.
+- They are parameters like the rest: automate them in the host, bind them to a knob, or set them with `scripts/synth`
+  (`fx_chorus=On fx_chorus_mix=0.4`).
+
+Later: a phase unit, a tape machine, a compressor, and echo times that follow the tempo.
 
 ## Live control
 

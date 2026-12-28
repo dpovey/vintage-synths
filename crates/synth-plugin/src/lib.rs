@@ -2,11 +2,13 @@
 //! with the host's side, MIDI, hardware controllers and the editor wired up.
 
 pub mod controls;
+pub mod effects;
 mod remote;
 
 use nih_plug::prelude::*;
 use nih_plug::wrapper::clap::Wrapper;
 pub use nih_plug::wrapper::clap::{clap_host, clap_plugin};
+use nih_plug::wrapper::state::ParamValue;
 use nih_plug_egui::EguiState;
 use std::num::NonZeroU32;
 use std::sync::{Arc, RwLock, atomic::Ordering::Relaxed};
@@ -117,15 +119,21 @@ struct Saved<P: Params> {
     preset: Arc<RwLock<String>>,
     #[nested]
     inner: P,
+    /// After the instrument's own, so that those keep their numbers.
+    #[nested(group = "Effects")]
+    fx: effects::FxParams,
 }
 
 pub struct Synth<I: Instrument> {
     params: Arc<Saved<I::Params>>,
-    /// Same order as `I::IDS`.
+    /// The instrument's parameters in the order of `I::IDS`, then the effects'.
+    ids: Arc<Vec<String>>,
     ptrs: Vec<ParamPtr>,
     shared: Arc<Shared>,
     surface: Surface,
     engine: I::Engine,
+    chain: effects::Chain,
+    fx: effects::Values,
     panel_note: u8,
     /// The mouse holds the pitch wheel off centre.
     mouse_bend: bool,
@@ -156,19 +164,22 @@ unsafe impl<I: Instrument> Send for Synth<I> {}
 
 impl<I: Instrument> Default for Synth<I> {
     fn default() -> Self {
-        assert!(I::IDS.len() <= synth_surface::MAX_PARAMS);
         let size = I::panel().size;
         let params = Arc::new(Saved {
             size: EguiState::from_size(size.0, size.1),
             bindings: Default::default(),
             preset: Default::default(),
             inner: I::Params::default(),
+            fx: Default::default(),
         });
         let map = params.param_map();
-        assert!(map.iter().map(|m| m.0.as_str()).eq(I::IDS.iter().copied()), "IDS and Params differ in order");
-        let ptrs = map.into_iter().map(|m| m.1).collect();
+        assert!(map.len() <= synth_surface::MAX_PARAMS);
+        assert!(map.iter().map(|m| m.0.as_str()).take(map.len() - effects::COUNT).eq(I::IDS.iter().copied()), "IDS and Params differ in order");
+        let (ids, ptrs) = map.into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, _>();
         Self {
-            params, ptrs, shared: Default::default(), surface: Default::default(), engine: I::Engine::new(48000.0),
+            params, ids: Arc::new(ids), ptrs, shared: Default::default(), surface: Default::default(), engine: I::Engine::new(48000.0),
+            chain: effects::Chain::new(48000.0),
+            fx: [0.0; effects::COUNT],
             panel_note: 0xff,
             mouse_bend: false,
             song: None,
@@ -182,14 +193,17 @@ impl<I: Instrument> Default for Synth<I> {
 type Patch<I> = <<I as Instrument>::Engine as Engine>::Patch;
 
 impl<I: Instrument> Synth<I> {
+    /// Reads every parameter: the effects' go to `fx`.
     fn patch(&mut self) -> Patch<I> {
-        let Self { surface, shared, ptrs, .. } = self;
+        let Self { surface, shared, ptrs, fx, .. } = self;
         // Safety: see `Send` above
         let pad = shared.panel_pad.load(Relaxed) as usize;
-        I::patch(&mut |i| unsafe {
+        let mut read = |i: usize| unsafe {
             let v = if i == pad { 1.0 } else { surface.value(shared, i, ptrs[i].unmodulated_normalized_value()) };
             ptrs[i].preview_plain(v)
-        })
+        };
+        for (i, v) in fx.iter_mut().enumerate() { *v = read(I::IDS.len() + i) }
+        I::patch(&mut read)
     }
 
     fn song(&mut self, t: &nih_plug::prelude::Transport) -> Transport {
@@ -224,7 +238,11 @@ impl<I: Instrument> Synth<I> {
                     _ if bound => {}
                     1 => if !self.shared.rest_modulation(value) { self.wheel(1, value) },
                     64 => self.engine.pedal(value >= 0.5, p),
-                    120 | 123 => self.engine.all_off(),
+                    120 => {
+                        self.engine.all_off();
+                        self.chain.cut();
+                    }
+                    123 => self.engine.all_off(),
                     _ => {}
                 }
             }
@@ -238,7 +256,7 @@ impl<I: Instrument> Synth<I> {
         self.shared.bind_profile(&LAUNCHKEY_61, I::FADERS, I::KNOBS);
         if let Ok(b) = self.params.bindings.read() {
             for (ch, cc, id) in b.iter() {
-                if let Some(i) = I::IDS.iter().position(|x| x == id) {
+                if let Some(i) = self.ids.iter().position(|x| x == id) {
                     self.shared.unbind(i);
                     self.shared.bind(*ch, *cc, i); // 0xff ("none") is not bindable, so it stays unbound
                 }
@@ -259,10 +277,16 @@ impl<I: Instrument> Synth<I> {
         let mut on_panel: Vec<usize> = panel.rows.iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect();
         on_panel.sort();
         assert_eq!(on_panel, (0..I::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
+        // a project from before the effects, loaded over a synth that has them on
+        let mut old = PluginState { version: String::new(), params: Default::default(), fields: Default::default() };
+        <Self as Plugin>::filter_state(&mut old);
+        for e in synth_dsp::fx::ALL {
+            assert!(matches!(old.params.get(&format!("fx_{}", e.id)), Some(ParamValue::I32(0))), "{} must be off", e.name);
+        }
         for (n, p) in s.presets.iter().enumerate() {
             assert!(s.presets[..n].iter().all(|q| q.name != p.name), "two patches are called {}", p.name);
             for (id, plain) in &p.values {
-                let i = I::IDS.iter().position(|x| x == id).unwrap_or_else(|| panic!("{}: {id}", p.name));
+                let i = s.ids.iter().position(|x| x == id).unwrap_or_else(|| panic!("{}: {id}", p.name));
                 let back = unsafe { s.ptrs[i].preview_plain(s.ptrs[i].preview_normalized(*plain)) };
                 assert!((back - plain).abs() < 1e-2, "{}: {id} {plain} is out of range", p.name);
             }
@@ -292,6 +316,7 @@ impl<I: Instrument> Plugin for Synth<I> {
     fn editor(&mut self, _: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         synth_panel::create(PanelEditor {
             panel: I::panel(),
+            pedals: effects::pedals(I::IDS.len()),
             presets: self.presets.clone(),
             params: self.params.clone(),
             size: self.params.size.clone(),
@@ -303,13 +328,14 @@ impl<I: Instrument> Plugin for Synth<I> {
 
     fn initialize(&mut self, _: &AudioIOLayout, config: &BufferConfig, ctx: &mut impl InitContext<Self>) -> bool {
         self.engine = I::Engine::new(config.sample_rate);
+        self.chain = effects::Chain::new(config.sample_rate);
         self.shared.show_wheel(0, 0.0);
         self.shared.show_wheel(1, 0.0);
         self.load_bindings();
         if self.remote.is_none() {
             self.remote = remote::Server::start(remote::Target {
                 name: I::NAME,
-                ids: I::IDS,
+                ids: self.ids.clone(),
                 ptrs: self.ptrs.clone(),
                 _params: self.params.clone(),
                 preset: self.params.preset.clone(),
@@ -322,8 +348,19 @@ impl<I: Instrument> Plugin for Synth<I> {
         true
     }
 
-    /// A window saved before the panel changed shape would show it small, with a bare strip: forget its size.
+    /// A window saved before the panel changed shape would show it small, with a bare strip: forget its size. A parameter that
+    /// the project is too old to have goes to its default, or loading it would leave, say, an effect on.
     fn filter_state(state: &mut PluginState) {
+        let all = Saved::<I::Params> { size: EguiState::from_size(1, 1), bindings: Default::default(), preset: Default::default(), inner: Default::default(), fx: Default::default() };
+        for (id, p, _) in all.param_map() {
+            // Safety: `all` outlives the pointers
+            let v = unsafe { p.preview_plain(p.default_normalized_value()) };
+            match p {
+                ParamPtr::FloatParam(_) => { state.params.entry(id).or_insert(ParamValue::F32(v)); }
+                ParamPtr::IntParam(_) => { state.params.entry(id).or_insert(ParamValue::I32(v as i32)); }
+                _ => {}
+            }
+        }
         let (w, h) = I::panel().size;
         let fits = state.fields.get("window").and_then(|t| serde_json::from_str::<EguiState>(t).ok())
             .is_some_and(|s| ((s.size().0 * h) as f32 / (s.size().1 * w).max(1) as f32 - 1.0).abs() < 0.02);
@@ -332,6 +369,7 @@ impl<I: Instrument> Plugin for Synth<I> {
 
     fn reset(&mut self) {
         self.engine.all_off();
+        self.chain.clear();
         self.notes.clear();
     }
 
@@ -362,7 +400,10 @@ impl<I: Instrument> Plugin for Synth<I> {
             self.panel_note = key;
         }
 
-        if self.notes.audio_thread() { self.engine.all_off() }
+        if self.notes.audio_thread() {
+            self.engine.all_off();
+            self.chain.cut();
+        }
         while let Some((note, velocity)) = self.notes.queue.pop() {
             if velocity > 0.0 { self.engine.note_on(note, velocity, &patch) } else { self.engine.note_off(note, &patch) }
         }
@@ -383,11 +424,16 @@ impl<I: Instrument> Plugin for Synth<I> {
             let mut end = (at + BLOCK).min(n);
             if let Some(e) = &next { end = end.min((e.timing() as usize).max(at + 1)) }
             match out {
-                [l, r, ..] => self.engine.render(&patch, &mut l[at..end], &mut r[at..end]),
+                [l, r, ..] => {
+                    let (l, r) = (&mut l[at..end], &mut r[at..end]);
+                    self.engine.render(&patch, l, r);
+                    self.chain.process(&self.fx, l, r);
+                }
                 [m] => {
                     let mut r = [0.0; BLOCK];
                     let (l, r) = (&mut m[at..end], &mut r[..end - at]);
                     self.engine.render(&patch, l, r);
+                    self.chain.process(&self.fx, l, r);
                     l.iter_mut().zip(r).for_each(|(l, r)| *l = 0.5 * (*l + *r));
                 }
                 [] => {}
@@ -396,7 +442,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         }
         self.shared.set_sounding(self.engine.sounding());
         self.shared.light.store(self.engine.light(), Relaxed);
-        if self.engine.silent() { ProcessStatus::Normal } else { ProcessStatus::KeepAlive }
+        if self.engine.silent() && !self.chain.sounding() { ProcessStatus::Normal } else { ProcessStatus::KeepAlive }
     }
 }
 

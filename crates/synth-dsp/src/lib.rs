@@ -4,6 +4,7 @@ pub mod cascade;
 pub mod chorus;
 pub mod env;
 pub mod filter;
+pub mod fx;
 pub mod highpass;
 pub mod ladder;
 pub mod lfo;

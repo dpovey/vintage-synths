@@ -1,0 +1,235 @@
+use super::*;
+use crate::{Noise, Pink};
+use std::f32::consts::TAU;
+
+const SR: f32 = 48000.0;
+
+/// An effect and its knobs, from (name, value) pairs; the others at their defaults.
+fn set(info: &Info, knobs: &[(&str, f32)]) -> Vec<f32> {
+    assert!(knobs.iter().all(|(id, _)| info.knobs.iter().any(|k| k.id == *id)));
+    info.knobs.iter().map(|k| knobs.iter().find(|x| x.0 == k.id).map_or(k.default, |x| x.1)).collect()
+}
+/// A mono sound through a slot, in blocks as a host would send them.
+fn run(s: &mut Slot, on: bool, v: &[f32], x: &[f32]) -> [Vec<f32>; 2] {
+    let (mut l, mut r) = (x.to_vec(), x.to_vec());
+    l.chunks_mut(100).zip(r.chunks_mut(100)).for_each(|(l, r)| s.process(on, v, l, r));
+    [l, r]
+}
+fn sine(hz: f32, secs: f32) -> Vec<f32> {
+    (0..(secs * SR) as usize).map(|i| (TAU * ((hz as f64 * i as f64 / SR as f64) % 1.0) as f32).sin()).collect()
+}
+/// Pink noise and a low saw chord: the first is what the levels are set for, the second what a synth sends.
+fn sounds(secs: f32) -> [Vec<f32>; 2] {
+    let (mut n, mut p) = (Noise::new(7), Pink::default());
+    let count = (secs * SR) as usize;
+    let mut phase = [0.0f32; 4];
+    let chord = (0..count).map(|_| phase.iter_mut().zip([110.0, 164.8, 220.5, 277.2]).map(|(p, hz)| {
+        *p = (*p + hz / SR).fract();
+        0.4 * *p - 0.2
+    }).sum()).collect();
+    [(0..count).map(|_| p.next(n.next())).collect(), chord]
+}
+fn db(x: &[f32]) -> f32 {
+    10.0 * (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).max(1e-20).log10()
+}
+fn sum(o: &[Vec<f32>; 2]) -> Vec<f32> {
+    o[0].iter().zip(&o[1]).map(|(l, r)| 0.5 * (l + r)).collect()
+}
+
+#[test]
+fn off_is_the_input_to_the_bit_before_and_after_being_on() {
+    let x = &sounds(0.5)[0];
+    for info in ALL {
+        let (mut s, v) = (Slot::new(info, SR), set(info, &[]));
+        let same = |o: [Vec<f32>; 2]| assert!(o[0] == *x && o[1] == *x && !s.sounding(), "{}", info.name);
+        same(run(&mut Slot::new(info, SR), false, &v, x));
+        run(&mut s, true, &v, x);
+        run(&mut s, false, &v, x);
+        let o = run(&mut s, false, &v, x);
+        assert!(o[0] == *x && o[1] == *x && !s.sounding(), "{} after it was on", info.name);
+    }
+}
+
+#[test]
+fn switched_off_at_a_mix_of_0_it_forgets_its_sound() {
+    let x = &sounds(0.5)[0];
+    for info in [&chorus::INFO, &echo::INFO, &reverb::INFO] {
+        let (mut s, dry) = (Slot::new(info, SR), set(info, &[("mix", 0.0)]));
+        run(&mut s, true, &set(info, &[]), x);
+        run(&mut s, true, &dry, x);
+        run(&mut s, false, &dry, &x[..64]);
+        assert!(!s.sounding(), "{}", info.name);
+        let o = run(&mut s, true, &set(info, &[]), &vec![0.0; 96000]);
+        assert!(o[0].iter().all(|x| *x == 0.0), "{} kept old sound", info.name);
+    }
+}
+
+#[test]
+fn a_panic_ends_the_tail_without_a_click_and_leaves_it_on() {
+    for info in [&echo::INFO, &reverb::INFO] {
+        let (mut s, v) = (Slot::new(info, SR), set(info, &[("mix", 0.5)]));
+        let mut y = run(&mut s, true, &v, &sine(100.0, 1.0))[0].clone();
+        y.extend(run(&mut s, true, &v, &vec![0.0; 9600])[0].iter());
+        // from a moment after the note's own end, which is a corner
+        let from = y.len() - 2;
+        assert!(y[48000..].iter().any(|x| x.abs() > 0.01), "{}", info.name);
+        s.cut();
+        y.extend(run(&mut s, true, &v, &vec![0.0; 9600])[0].iter());
+        assert!(corner(&y[from..]) < 0.006 && y[y.len() - 1000..].iter().all(|x| *x == 0.0), "{}", info.name);
+        let x = sine(100.0, 1.0);
+        assert!(run(&mut s, true, &v, &x)[0][40000..] != x[40000..], "{} is no longer on", info.name);
+    }
+}
+
+#[test]
+fn a_mix_of_40_percent_is_40_parts_to_60() {
+    for power in [1.0, 1.7] {
+        let [dry, wet] = blend(0.4, power);
+        assert!((wet / dry - 40.0 / 60.0).abs() < 1e-5 && (dry * dry + wet * wet * power - 1.0).abs() < 1e-5);
+    }
+}
+
+#[test]
+fn switching_one_on_keeps_the_loudness_and_mono_keeps_the_sound() {
+    for info in [&chorus::INFO, &echo::INFO, &reverb::INFO] {
+        for (which, x) in sounds(12.0).iter().enumerate() {
+            for mix in [0.15, 0.25, 0.4, 0.5] {
+                let o = run(&mut Slot::new(info, SR), true, &set(info, &[("mix", mix)]), x);
+                let late = 4 * SR as usize..;
+                let rise = [&o[0], &o[1]].map(|o| db(&o[late.clone()]) - db(&x[late.clone()]));
+                let mono = db(&sum(&o)[late.clone()]) - db(&x[late]);
+                println!("{} {mix} sound {which}: {rise:.1?} dB, mono {mono:.1}", info.name);
+                assert!(rise.iter().all(|r| r.abs() < 1.5) && (-3.0..1.5).contains(&mono), "{} at {mix}: {rise:?} dB, mono {mono}", info.name);
+            }
+        }
+    }
+}
+
+#[test]
+fn the_reverb_is_as_strong_at_any_setting() {
+    let x = &sounds(12.0)[0];
+    for decay in [0.3, 1.0, 4.0, 12.0] {
+        for tone in [0.0, 0.5, 1.0] {
+            let o = run(&mut Slot::new(&reverb::INFO, SR), true, &set(&reverb::INFO, &[("decay", decay), ("tone", tone), ("mix", 1.0)]), x);
+            let rise = db(&o[0][8 * SR as usize..]) - db(&x[8 * SR as usize..]);
+            println!("{decay} s, tone {tone}: {rise:.1} dB");
+            // below 0 because pink noise has much below the bass cut and above the treble's
+            assert!((-3.5..1.5).contains(&rise), "{decay} s, tone {tone}: {rise} dB");
+        }
+    }
+}
+
+/// The sharpest corner in the sound: what a click has and a low sine has not.
+fn corner(x: &[f32]) -> f32 {
+    assert!(x.iter().all(|x| x.abs() < 4.0), "it blew up");
+    x.windows(3).map(|w| (w[2] - 2.0 * w[1] + w[0]).abs()).fold(0.0, f32::max)
+}
+
+#[test]
+fn switching_and_jumping_knobs_does_not_click() {
+    let full = sine(100.0, 0.29);
+    for info in ALL {
+        // the EQ can add 18 dB: a sine that this brings to full scale
+        let level = if info.id == "eq" { 0.125 } else { 1.0 };
+        let x: Vec<f32> = full.iter().map(|x| x * level).collect();
+        let mut s = Slot::new(info, SR);
+        let low: Vec<f32> = info.knobs.iter().map(|k| k.min).collect();
+        let high: Vec<f32> = info.knobs.iter().map(|k| k.max).collect();
+        let mid = set(info, &[]);
+        let all_wet: Vec<f32> = info.knobs.iter().map(|k| if k.id == "mix" { 1.0 } else { k.default }).collect();
+        let mut y = Vec::new();
+        let mut at = 0;
+        for (on, v) in [(false, &mid), (true, &mid), (true, &high), (true, &low), (true, &all_wet), (false, &low), (true, &all_wet), (true, &high), (false, &mid), (true, &low)] {
+            // the sine goes on without a break: 0.29 s is 29 periods
+            y.extend(run(&mut s, on, v, &x).into_iter().next().unwrap());
+            println!("{} {on} {v:?}: {}", info.name, corner(&y[at..]));
+            at = y.len() - 2;
+        }
+        // a step of 1 % of full scale would be 0.01
+        assert!(corner(&y) < 0.006, "{}: {}", info.name, corner(&y));
+    }
+}
+
+#[test]
+fn tails_ring_out_and_then_it_rests_at_any_sample_rate() {
+    for sr in [44100.0, 48000.0, 96000.0, 192000.0] {
+        for (info, knobs, at_least, at_most) in [
+            (&chorus::INFO, &[][..], 0.0, 0.3),
+            (&echo::INFO, &[("time", 1.2), ("repeats", 0.0)][..], 1.2, 2.8),
+            (&echo::INFO, &[("time", 0.3), ("repeats", 0.6)][..], 3.0, 12.0),
+            (&reverb::INFO, &[("decay", 1.0)][..], 1.0, 3.5),
+            (&eq::INFO, &[][..], 0.0, 0.3),
+        ] {
+            let (mut s, v) = (Slot::new(info, sr), set(info, knobs));
+            let (mut l, mut r) = (vec![0.0; sr as usize / 2], vec![0.0; sr as usize / 2]);
+            for (i, (l, r)) in l.iter_mut().zip(&mut r).enumerate() { (*l, *r) = ((i as f32 * 0.03).sin(), (i as f32 * 0.05).sin()) }
+            s.process(true, &v, &mut l, &mut r);
+            let mut last = 0.0;
+            let mut rest = 0.0;
+            for i in 0..(13.0 * sr / 64.0) as usize {
+                let (mut l, mut r) = ([0.0; 64], [0.0; 64]);
+                s.process(true, &v, &mut l, &mut r);
+                let t = i as f32 * 64.0 / sr;
+                if l.iter().chain(&r).any(|x| x.abs() > 1e-4) { last = t }
+                if s.sounding() { rest = t }
+            }
+            println!("{} at {sr}: heard to {last:.2} s, rests from {rest:.2}", info.name);
+            assert!(last >= at_least * 0.95 && rest >= last && rest < at_most, "{} at {sr}: {last} {rest}", info.name);
+        }
+    }
+}
+
+#[test]
+fn the_reverb_decays_in_its_time() {
+    let mut x = sounds(5.0)[0].clone();
+    let on = SR as usize;
+    x[on..].fill(0.0); // a burst of noise
+    for decay in [0.8, 2.0, 3.5] {
+        let o = run(&mut Slot::new(&reverb::INFO, SR), true, &set(&reverb::INFO, &[("decay", decay), ("tone", 1.0), ("mix", 1.0)]), &x);
+        let level = |t: f32| { let a = on + (t * SR) as usize; db(&o[0][a..a + 9600]) };
+        let (a, b) = (0.1, 0.1 + 0.6 * decay);
+        let t = 60.0 * (b - a) / (level(a) - level(b));
+        println!("{decay} s: {t:.2}");
+        assert!((t / decay - 1.0).abs() < 0.2, "{decay} s: {t}");
+    }
+}
+
+#[test]
+fn echoes_come_at_their_time_and_get_softer() {
+    let mut x = vec![0.0; 2 * SR as usize];
+    x[..2400].copy_from_slice(&sine(800.0, 0.05));
+    let v = set(&echo::INFO, &[("time", 0.4), ("repeats", 0.5), ("mix", 0.5)]);
+    let mut s = Slot::new(&echo::INFO, SR);
+    run(&mut s, true, &v, &vec![0.0; 9600]);
+    let o = run(&mut s, true, &v, &x);
+    let at = |t: f32| db(&o[0][(t * SR) as usize..(t * SR) as usize + 2400]);
+    assert!((at(0.4) - at(0.0)).abs() < 0.1, "at 50 % the first is as loud as the note");
+    assert!((at(0.8) - at(0.4) + 6.3).abs() < 0.5 && at(0.2) < -100.0, "{} {}", at(0.8) - at(0.4), at(0.2));
+}
+
+#[test]
+fn a_longer_echo_time_does_not_bring_back_what_was_heard() {
+    let v = |t| set(&echo::INFO, &[("time", t), ("repeats", 0.0), ("mix", 1.0)]);
+    let mut s = Slot::new(&echo::INFO, SR);
+    run(&mut s, true, &v(0.1), &sine(500.0, 0.5));
+    run(&mut s, true, &v(0.1), &vec![0.0; 9600]);
+    let o = run(&mut s, true, &v(1.0), &vec![0.0; 96000]);
+    assert!(db(&o[0]) < -100.0, "{}", db(&o[0]));
+}
+
+#[test]
+fn the_eq_turns_the_bass_down_and_leaves_the_rest() {
+    let v = set(&eq::INFO, &[("bass", -5.0)]);
+    let change = |hz| { let x = sine(hz, 1.0); db(&run(&mut Slot::new(&eq::INFO, SR), true, &v, &x)[0][4800..]) - db(&x[4800..]) };
+    println!("{:?}", [40.0, 150.0, 300.0, 1000.0, 5000.0].map(change));
+    assert!((change(40.0) + 5.0).abs() < 0.3 && change(5000.0).abs() < 0.1);
+}
+
+#[test]
+fn chorus_makes_a_mono_sound_wide() {
+    let x = &sounds(6.0)[1];
+    let [l, r] = run(&mut Slot::new(&chorus::INFO, SR), true, &set(&chorus::INFO, &[]), x);
+    let dot = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>();
+    let alike = dot(&l, &r) / (dot(&l, &l) * dot(&r, &r)).sqrt();
+    assert!(alike < 0.8, "{alike}");
+}

@@ -63,7 +63,7 @@ const MAX_CLIENTS: usize = 8;
 
 pub struct Target {
     pub name: &'static str,
-    pub ids: &'static [&'static str],
+    pub ids: Arc<Vec<String>>,
     pub ptrs: Vec<ParamPtr>,
     /// Keeps what `ptrs` point to alive.
     pub _params: Arc<dyn Any + Send + Sync>,
