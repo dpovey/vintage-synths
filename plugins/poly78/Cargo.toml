@@ -10,9 +10,14 @@ build = "../../crates/synth-plugin/bank_build.rs"
 [lib]
 crate-type = ["cdylib", "lib"]
 
+[features]
+default = ["plugin"]
+# the plug-in's entry points; off where the synth is linked into the app
+plugin = ["dep:clap-wrapper"]
+
 [dependencies]
 synth-dsp.workspace = true
 synth-panel.workspace = true
 synth-plugin.workspace = true
 nih_plug.workspace = true
-clap-wrapper.workspace = true
+clap-wrapper = { workspace = true, optional = true }

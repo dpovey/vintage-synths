@@ -5,7 +5,7 @@ mod voice;
 use nih_plug::prelude::*;
 use synth_dsp::{arp::Order, env::Adsr, lfo::LfoShape, osc::Sub};
 use synth_panel::{Color32, Control, Kind, MOULDED, Panel, Section};
-use synth_plugin::{Instrument, Synth, controls::*};
+use synth_plugin::{Instrument, controls::*};
 use voice::{Glide, Patch, PwmSource, Trigger, Voice};
 
 synth_plugin::params!(
@@ -222,11 +222,10 @@ impl Instrument for Mono82 {
     }
 }
 
-nih_export_clap!(Synth<Mono82>);
-clap_wrapper::export_auv2!();
+synth_plugin::export!(Mono82);
 
 #[cfg(test)]
 #[test]
 fn panel_and_presets_name_real_parameters() {
-    Synth::<Mono82>::check_panel_and_presets();
+    synth_plugin::Synth::<Mono82>::check_panel_and_presets();
 }

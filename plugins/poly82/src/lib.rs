@@ -5,7 +5,7 @@ mod voice;
 use nih_plug::prelude::*;
 use synth_dsp::{chorus::Sweep, env::Adsr};
 use synth_panel::{BANDED, BANDED_HEIGHT, BANDED_TOP, Color32, Control, Kind, Panel, SHADES, Section};
-use synth_plugin::{Instrument, Synth, controls::*};
+use synth_plugin::{Instrument, controls::*};
 use voice::{Patch, Poly, Pwm};
 
 synth_plugin::params!(
@@ -216,11 +216,10 @@ impl Instrument for Poly82 {
     }
 }
 
-nih_export_clap!(Synth<Poly82>);
-clap_wrapper::export_auv2!();
+synth_plugin::export!(Poly82);
 
 #[cfg(test)]
 #[test]
 fn panel_and_presets_name_real_parameters() {
-    Synth::<Poly82>::check_panel_and_presets();
+    synth_plugin::Synth::<Poly82>::check_panel_and_presets();
 }

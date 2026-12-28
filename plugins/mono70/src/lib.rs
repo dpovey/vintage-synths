@@ -7,7 +7,7 @@ use nih_plug::prelude::*;
 use std::sync::Arc;
 use synth_dsp::env::Adsr;
 use synth_panel::{Color32, Control, Kind, Panel, Rocker, Section, UPRIGHT};
-use synth_plugin::{Instrument, Synth, controls::*};
+use synth_plugin::{Instrument, controls::*};
 use voice::{LO, Patch, SHORT_S, Shape, Voice};
 
 synth_plugin::params!(
@@ -324,8 +324,7 @@ impl Instrument for Mono70 {
     }
 }
 
-nih_export_clap!(Synth<Mono70>);
-clap_wrapper::export_auv2!();
+synth_plugin::export!(Mono70);
 
 #[cfg(test)]
 mod tests {
@@ -333,7 +332,7 @@ mod tests {
 
     #[test]
     fn panel_and_presets_name_real_parameters() {
-        Synth::<Mono70>::check_panel_and_presets();
+        synth_plugin::Synth::<Mono70>::check_panel_and_presets();
     }
 
     #[test]

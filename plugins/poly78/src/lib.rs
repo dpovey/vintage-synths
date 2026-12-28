@@ -5,7 +5,7 @@ mod voice;
 use nih_plug::prelude::*;
 use synth_dsp::env::Adsr;
 use synth_panel::{BLACK, Color32, Control, Kind, Panel, Section, Wave};
-use synth_plugin::{Instrument, Synth, controls::*};
+use synth_plugin::{Instrument, controls::*};
 use voice::{Patch, Poly, Track};
 
 synth_plugin::params!(
@@ -290,11 +290,10 @@ impl Instrument for Poly78 {
     }
 }
 
-nih_export_clap!(Synth<Poly78>);
-clap_wrapper::export_auv2!();
+synth_plugin::export!(Poly78);
 
 #[cfg(test)]
 #[test]
 fn panel_and_presets_name_real_parameters() {
-    Synth::<Poly78>::check_panel_and_presets();
+    synth_plugin::Synth::<Poly78>::check_panel_and_presets();
 }

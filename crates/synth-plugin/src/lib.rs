@@ -5,6 +5,7 @@ pub mod controls;
 mod remote;
 
 use nih_plug::prelude::*;
+use nih_plug::wrapper::clap::{Wrapper, clap_host, clap_plugin};
 use nih_plug_egui::EguiState;
 use std::num::NonZeroU32;
 use std::sync::{Arc, RwLock, atomic::Ordering::Relaxed};
@@ -64,6 +65,42 @@ macro_rules! params {
         #[derive(Clone, Copy)]
         enum Ix { $($id),* }
         const IDS: &[&str] = &[$(stringify!($id)),*];
+    };
+}
+
+/// A synth to be run inside another program, through the same CLAP interface a host uses.
+#[derive(Clone, Copy)]
+pub struct Linked {
+    pub name: &'static str,
+    pub about: &'static str,
+    /// Makes a `clap_plugin` for this host; its own `destroy` frees it.
+    ///
+    /// # Safety
+    /// The host must stay valid for as long as the plug-in lives.
+    pub create: unsafe fn(host: *const clap_host) -> *const clap_plugin,
+}
+
+impl Linked {
+    pub const fn new<I: Instrument>() -> Self {
+        unsafe fn create<I: Instrument>(host: *const clap_host) -> *const clap_plugin {
+            unsafe { (*Arc::into_raw(Wrapper::<Synth<I>>::new(host))).clap_plugin.as_ptr() }
+        }
+        Self { name: I::NAME, about: I::DESCRIPTION, create: create::<I> }
+    }
+}
+
+/// Exports an instrument: `SYNTH` for a program that links the crate and, with the crate's `plugin` feature, the entry
+/// points of a plug-in. Those have fixed names, so only one crate in a program may have the feature on.
+#[macro_export]
+macro_rules! export {
+    ($instrument:ident) => {
+        pub const SYNTH: $crate::Linked = $crate::Linked::new::<$instrument>();
+        #[cfg(feature = "plugin")]
+        use $crate::Synth;
+        #[cfg(feature = "plugin")]
+        nih_export_clap!(Synth<$instrument>);
+        #[cfg(feature = "plugin")]
+        clap_wrapper::export_auv2!();
     };
 }
 
