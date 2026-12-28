@@ -1,20 +1,24 @@
-# Before the repository goes public
+# Going public
 
-Checked 29 Dec 2026: every file on `main`, and everything in the history of `main` and the 16 other branches on GitHub. For the owner, who decides what is left,
-and for whoever wonders later why something was kept. This is not legal advice.
+What was checked and decided before the repository was made public on 29 Dec 2026: every file on `main`, and everything in the history of `main` and the 16 other branches then on
+GitHub. For whoever wonders later why something was kept. This is not legal advice.
 
-**Nothing found has to be removed first.** No keys, passwords or paths of a private computer are in any version of any file, no GPL code is in the tree or its
-history, and a fresh clone builds and plays. Five decisions are left. The author has decided that the address on the commits may be public (29 Dec 2026).
+**Nothing found had to be removed.** No keys, passwords or paths of a private computer are in any version of any file, no GPL code is in the tree or its
+history, and a fresh clone builds and plays.
 
 ## Decisions
 
-| | Question | Recommended | If it is skipped |
+Made by the author on 29 Dec 2026.
+
+| | Question | Decision | What it means |
 |---|---|---|---|
-| 1 | Publish with panels that look like the originals? | Yes, while it is free. Ask a lawyer before anything is sold | They are published as they are. The likely trouble is a maker's request to change or remove a panel; Roland is the likeliest |
+| 1 | Publish with panels that look like the originals? | Yes, while it is free. Ask a lawyer before anything is sold | The likely trouble is a maker's request to change or remove a panel; Roland is the likeliest |
 | 2 | Keep the settings that come from printed sheets and one other person's patch? | Yes | They are published as they are |
-| 3 | Leave the history as it is? | Yes: nothing in it has to go, so size is the only reason to rewrite | A full clone stays at about 300 MB. After publication a rewrite also breaks other people's clones |
-| 4 | Delete the 15 merged branches on GitHub? | Yes. Not `proof/packaging`: it is not merged, and the installers need it | Visitors see 16 old branches. Nothing private is in them |
-| 5 | Turn on GitHub's private vulnerability reporting once public? | Yes | Somebody who finds a hole can only report it in public |
+| 3 | Leave the history as it is? | Yes: nothing in it had to go, so size was the only reason to rewrite | A full clone is about 300 MB. A rewrite now would also break other people's clones |
+| 4 | Delete the merged branches on GitHub? | Yes, all 15. `proof/packaging` stays: it is not merged, and the installers need it | |
+| 5 | Turn on GitHub's private vulnerability reporting? | Yes | [SECURITY.md](../SECURITY.md) points to it |
+| 6 | Where do recordings of the originals and other people's DX7 banks go? | In a private repository, never in this one | [Their sources](recordings.md#sources) are public, so anyone can fetch them |
+| 7 | May the address on the commits be public? | Yes | |
 
 ### 1. Panels that look like the originals
 
@@ -57,13 +61,7 @@ Measured on 29 Dec, on throwaway copies:
 | `git clone --depth 1`, which the README gives | 96 MB, 15 s |
 | `git clone` after removing the old WAV recordings from the history | 147 MB |
 
-A rewrite saves about half. It gives nearly every commit a new number, so every branch and working copy in use would have to be moved over by hand, and commit numbers quoted in these notes would lead nowhere. If it is ever done, the
-time is before publication, with no other work in progress.
-
-### 5. A way to report a vulnerability
-
-[Private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository)
-is a switch in a public repository's settings and needs no address. The parts that read what comes from outside are patch files, saved projects and the live-control socket. Once it is on, add a `SECURITY.md` that points to it.
+A rewrite saves about half. It gives nearly every commit a new number, so every branch and working copy in use would have to be moved over by hand, and commit numbers quoted in these notes would lead nowhere. That is why it wasn't done.
 
 ## What was checked
 
@@ -92,5 +90,6 @@ is a switch in a public repository's settings and needs no address. The parts th
 - **`demo/app.png`** taken again: it lacked two synths.
 - **CONTRIBUTING:** what may be sent, and under which licence.
 - References to private work in `vendor/` and one plan.
+- **Seven short manuals** filled out, and demos recorded for Chorus-82 and Ensemble-74, which had none.
 
 No issue templates: CONTRIBUTING says in three lines what a report needs. They can come when reports lack it.
