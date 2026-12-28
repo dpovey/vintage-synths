@@ -13,7 +13,7 @@ terms were read at their source on 28 Dec 2026.
 | Made by | `scripts/release/mac.sh`, on a Mac | `scripts/release/windows.sh`, through a GitHub workflow started by hand |
 | Signing | Developer ID and notarised, once the certificates are in the keychain | an unsigned beta first, then SignPath |
 
-**Left before the first release:** the owner's Mac certificates, and a test on real Windows.
+**Left before the first release:** the owner's Mac certificates, and a test by hand on Windows.
 
 The [flow diagram](packaging-flow.html) shows each step as it is and as the release needs it (download it and open it in a browser).
 
@@ -28,26 +28,28 @@ The [flow diagram](packaging-flow.html) shows each step as it is and as the rele
 
 ## What has been checked
 
-On 29 Dec 2026, all 22 plug-ins (two of them hold a second unit) and the app, version 0.1.0.
+On 29 Dec 2026, the 24 plug-ins there were then (all but Sample-83; two of them hold a second unit) and the app, version 0.1.0, from the same commit.
 
-| Check | Mac installer | Windows installer, under Wine 11.23 |
+| Check | Mac installer | Windows installer, on GitHub's Windows Server 2025 |
 |---|---|---|
-| Built | by one command; 237 MB | by one command on a Mac, with another compiler than Microsoft's; 14 MB. The GitHub build has not run yet |
+| Built | by one command; 268 MB | by one workflow, with Microsoft's compiler; 17 MB; about 12 minutes with its checks |
 | Contents | everything there and nothing else, both processors, no library that macOS lacks, no builder's folder | everything there and nothing else |
 | Installed and uninstalled | not installed. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
-| Audio Units: `auval` | all 24 pass | none on Windows |
-| VST3: Steinberg's validator | all pass, both processors | only on GitHub |
-| VST3: pluginval, strictest level, with panels | all pass, both processors | only on GitHub |
+| Audio Units: `auval` | all 26 pass | none on Windows |
+| VST3: Steinberg's validator | all pass, both processors | all pass |
+| VST3: pluginval, strictest level, with panels | all pass, both processors | all pass |
 | CLAP: clap-validator | none fail, both processors | none fail |
 | CLAP and VST3 give the same samples | all, both processors | all |
-| Panels | the app opens all of them, hardened, both processors | drawn, or a message without OpenGL; the app's window works |
+| Panels | the app opens all of them, hardened, both processors | all are drawn, or say why not without OpenGL; the app's window works |
 | Signature | none yet, so macOS rejects it | none yet |
 
-Wine imitates Windows and is not Windows. There, 3 of about 130 runs of the small test host died while a panel opened, each time with another plug-in; 94 more runs of it did not, so the cause
-is unknown.
+GitHub's computer has no graphics card, no sound and no music software: Mesa drew the panels. Nobody has yet played the synths on a Windows PC or opened them in a host there.
+
+On a Mac, `windows.sh` and `check-windows.sh` try the same steps with another compiler under Wine 11.23. There the small test host still ends early now and then (the one caught was a fault in
+Wine itself), and the test of the app's window fails if somebody uses the mouse meanwhile. Run those again by themselves; GitHub's result is the one that counts.
 
 The Intel half ran under Rosetta: no Intel Mac was used, and no macOS before 27.2. Adding VST3 and CLAP changed nothing for the Audio Units: their IDs are the same, and
-all 397 patches render the same samples as before.
+all 397 patches of the 22 plug-ins there were then render the same samples as before.
 
 
 **A damaged project** opens with the synth's defaults, or with its readable values if only some are wrong. `scripts/check.sh` loads

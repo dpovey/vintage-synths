@@ -17,7 +17,7 @@ Strength: measured | estimate | unverified | negative.
 
 ## Packaging
 
-F-352 to F-356 cover all 22 plug-ins. F-76, F-77 and F-80 to F-84 come from trials with the first five synths; F-97, F-132 and F-133 cover the first nine synths
+F-409 and F-410 cover the first 24 plug-ins, F-352 to F-356 the first 22. F-76, F-77 and F-80 to F-84 come from trials with the first five synths; F-97, F-132 and F-133 cover the first nine synths
 and three effects.
 
 - **F-76** (2026-12-28, measured) VST3 through clap-wrapper 0.18.0 needs no GPL code: Steinberg's SDK in it is MIT. All five
@@ -58,6 +58,12 @@ and three effects.
   fix, cause unknown, and 168 more did not. Evidence: `vendor/README.md` (baseview), `scripts/winhost.c`. Affects: every Windows panel.
 - **F-361** (2026-12-29, measured) Mesa's software OpenGL on Windows needs `dxil.dll` beside `opengl32.dll` and `libgallium_wgl.dll`; without it, it ends the program instead of drawing. Only testing uses
   Mesa. Evidence: `scripts/release/check-windows.sh`. Affects: `notes/windows-test.md`.
+- **F-409** (2026-12-29, measured) Built with Microsoft's compiler on GitHub's Windows Server 2025, the Windows installer installs and uninstalls the first 24 plug-ins and the app, for one user and for everyone.
+  All pass Steinberg's validator, pluginval at level 10 with panels, clap-validator, `scripts/formats.cpp` and `scripts/winhost.c`, and the app's window works. Mesa drew the panels; no graphics card, sound
+  or host was tried. Evidence: `.github/workflows/windows-installer.yml`. Affects: release.
+- **F-410** (2026-12-29, measured) The Mac installer with the first 24 plug-ins passes the same checks as F-352 lists, on both processors, with 26 Audio Units. Evidence: `scripts/release/check-mac.sh`.
+- **F-411** (2026-12-29, measured) `scripts/winhost.c` still ends early now and then under Wine: in 2 of 576 separate runs, and in 3 of the 48 inside two full checks. The one caught with a trace was a
+  fault in one of Wine's own system threads, in a macOS library, so not in our code; the others left no trace. On Windows none of 200 ended early (F-360).
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
   gives the same CLAP results under Rosetta. No Intel Mac, and no macOS before 27.2, was tried.
 - **F-81** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
