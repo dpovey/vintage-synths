@@ -9,7 +9,8 @@ const HELP: &str = "Plays the vintage synths without a DAW.
   --silent       open no sound device, and leave the keyboard to the app in front
   --muted        open the sound device, but send it silence
   --for SECONDS  then quit, and print the loudest sample and the load
-  --tour         spend that time going through every synth";
+  --tour         spend that time going through every synth
+  --size W H     open the first page at this size";
 
 fn main() -> std::process::ExitCode {
     match run() {
@@ -23,7 +24,7 @@ fn main() -> std::process::ExitCode {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let (mut sound, mut data, mut synth, mut quit) = (Sound::On, None, None, None);
-    let mut tour = false;
+    let (mut tour, mut size) = (false, None);
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let mut next = || args.next().ok_or(format!("{a} needs a value"));
@@ -36,6 +37,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             "--silent" => sound = Sound::Off,
             "--muted" => sound = Sound::Muted,
             "--tour" => tour = true,
+            "--size" => size = Some([next()?.parse::<f32>()?, next()?.parse()?].into()),
             "--for" => quit = Some(next()?.parse()?),
             "--help" => {
                 println!("{HELP}");
@@ -46,6 +48,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let mut rack = Rack::new(Store::new(data), sound);
     if let Some(e) = synth { rack.pick(e) }
-    window::run(rack, quit, tour, sound == Sound::Off)?;
+    window::run(rack, quit, tour, sound == Sound::Off, size)?;
     Ok(())
 }

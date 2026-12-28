@@ -111,7 +111,7 @@ struct Mono82;
 impl Instrument for Mono82 {
     const NAME: &'static str = "Mono-82";
     const CLAP_ID: &'static str = "dev.dpvy.mono82";
-    const DESCRIPTION: &'static str = "Mono synth based on the SH-101";
+    const DESCRIPTION: &'static str = "Mono synth based on the Roland SH-101";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[

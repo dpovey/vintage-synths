@@ -28,7 +28,7 @@ pub struct Chorus82;
 impl Effect for Chorus82 {
     const NAME: &'static str = "Chorus-82";
     const CLAP_ID: &'static str = "dev.dpvy.chorus82";
-    const DESCRIPTION: &'static str = "Stereo chorus based on the one in the Juno-60";
+    const DESCRIPTION: &'static str = "Stereo chorus based on the one in the Roland Juno-60";
     const IDS: &'static [&'static str] = IDS;
     const INFO: &'static Info = &sweeps::INFO;
     const TAIL_S: f32 = Chorus::TAIL_S;

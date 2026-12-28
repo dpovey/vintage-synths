@@ -111,7 +111,7 @@ struct Poly82;
 impl Instrument for Poly82 {
     const NAME: &'static str = "Poly-82";
     const CLAP_ID: &'static str = "dev.dpvy.poly82";
-    const DESCRIPTION: &'static str = "Poly synth with a stereo chorus, based on the Juno-60";
+    const DESCRIPTION: &'static str = "Poly synth with a stereo chorus, based on the Roland Juno-60";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[

@@ -10,9 +10,13 @@ use eframe::egui::{self, Align, Color32, FontData, FontDefinitions, FontFamily, 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-const HOME: Vec2 = vec2(1000.0, 720.0);
+/// The first page: as it opens if the screen has room, with every synth in view, and as small as it goes.
+const HOME: Vec2 = vec2(1080.0, 770.0);
+const LEAST: Vec2 = vec2(720.0, 420.0);
 const BAR: f32 = 38.0;
-const CARD: f32 = 304.0;
+/// The narrowest a synth's card gets, and the space between two.
+const CARD: f32 = 196.0;
+const GAP: f32 = 10.0;
 const INK: Color32 = Color32::from_rgb(0xe6, 0xe2, 0xd6);
 const DIM: Color32 = Color32::from_rgb(0x9a, 0x96, 0x8c);
 const AMBER: Color32 = Color32::from_rgb(0xf2, 0xa9, 0x3b);
@@ -27,6 +31,10 @@ struct App {
     /// The first page is showing. A synth that is on plays on behind it.
     home: bool,
     size: Vec2,
+    /// What the first page goes back to.
+    home_size: Vec2,
+    /// Frames since the window was last told its size.
+    settled: u32,
     pictures: Vec<Option<egui::TextureHandle>>,
     devices: Vec<(String, String)>,
     /// How many messages the keyboards had sent when last looked at, and when that changed.
@@ -39,8 +47,10 @@ struct App {
 /// Returns when the window is closed, or after `quit` seconds, spent on every synth in turn for a `tour`.
 ///
 /// `background` is for checks: the window stays in front, so that it draws, but doesn't take the keyboard from another app.
-pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool) -> eframe::Result {
-    let mut viewport = egui::ViewportBuilder::default().with_inner_size(HOME).with_resizable(false).with_maximize_button(false);
+pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool, size: Option<Vec2>) -> eframe::Result {
+    let (home, size) = (rack.playing.is_none(), size.unwrap_or(HOME));
+    let mut viewport = egui::ViewportBuilder::default().with_inner_size(size).with_resizable(home).with_maximize_button(false);
+    if home { viewport = viewport.with_min_inner_size(LEAST) }
     if background { viewport = viewport.with_always_on_top().with_active(false) }
     let options = eframe::NativeOptions {
         viewport,
@@ -52,11 +62,13 @@ pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool) -> efram
     let end = eframe::run_native("Vintage Synths", options, Box::new(move |cc| {
         dress(&cc.egui_ctx);
         Ok(Box::new(App {
-            home: rack.playing.is_none(),
+            home,
             rack: Some(rack),
             keys: Keys::default(),
             drawing: Drawing::current(),
-            size: HOME,
+            size,
+            home_size: size,
+            settled: 0,
             pictures: vec![None; synths::ALL.len()],
             devices: Audio::devices(),
             heard: (0, None),
@@ -143,11 +155,20 @@ impl eframe::App for App {
                 let (w, h) = p.face.with_panel(Panel::size).unwrap_or(p.face.size());
                 vec2(w as f32, h as f32 + BAR)
             }
-            _ => HOME,
+            _ => self.home_size,
         };
+        // only the first page can be dragged to another size; a panel has a corner of its own for that
+        let showing = self.rack.as_ref().is_some_and(|r| r.playing.is_some()) && !self.home;
         if size != self.size {
             self.size = size;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Resizable(!showing));
+            ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(if showing { Vec2::ZERO } else { LEAST }));
             ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
+            self.settled = 0;
+        } else if !showing && let Some(now) = ctx.input(|i| i.viewport().inner_rect).map(|r| r.size()) {
+            // after a change of page the window reports its old size for a few frames
+            self.settled += 1;
+            if self.settled > 10 && (now - size).length() > 1.0 { (self.size, self.home_size) = (now, now) }
         }
         self.drawing.resume();
         if self.quit.is_some_and(|t| Instant::now() > t) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
@@ -175,18 +196,21 @@ impl App {
         });
         ui.add_space(6.0);
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-            for (row, three) in synths::ALL.chunks(3).enumerate() {
+            ui.spacing_mut().item_spacing = vec2(GAP, GAP);
+            let wide = ui.available_width() - 2.0 * GAP;
+            let across = (((wide + GAP) / (CARD + GAP)) as usize).max(1);
+            let card_w = ((wide + GAP) / across as f32 - GAP).floor();
+            for (row, some) in synths::ALL.chunks(across).enumerate() {
                 ui.horizontal(|ui| {
-                    ui.add_space(12.0);
-                    for (i, e) in three.iter().enumerate() {
+                    ui.add_space(GAP);
+                    for (i, e) in some.iter().enumerate() {
                         let on = self.rack.as_ref().and_then(|r| r.playing.as_ref()).is_some_and(|p| p.entry.id == e.id);
-                        let picture = self.pictures[row * 3 + i].get_or_insert_with(|| picture(ui.ctx(), e));
-                        if card(ui, e, picture, on) { pick = Some(e) }
-                        ui.add_space(6.0);
+                        let picture = self.pictures[row * across + i].get_or_insert_with(|| picture(ui.ctx(), e));
+                        if card(ui, e, picture, on, card_w) { pick = Some(e) }
                     }
                 });
-                ui.add_space(12.0);
             }
+            ui.add_space(GAP);
         });
         pick
     }
@@ -201,7 +225,7 @@ impl App {
             let auto = "The system's sound output".to_string();
             c[0].horizontal_top(|ui| {
                 let name = device.as_ref().map_or(auto.clone(), |id| self.devices.iter().find(|d| d.0 == *id).map_or("(not connected)".into(), |d| d.1.clone()));
-                let menu = egui::ComboBox::from_id_salt("device").width(250.0).truncate().selected_text(name).show_ui(ui, |ui| {
+                let menu = egui::ComboBox::from_id_salt("device").width((ui.available_width() - 130.0).min(250.0)).truncate().selected_text(name).show_ui(ui, |ui| {
                     ui.selectable_value(&mut device, None, auto);
                     for (id, name) in &self.devices { ui.selectable_value(&mut device, Some(id.clone()), name); }
                 });
@@ -264,23 +288,33 @@ fn light(ui: &mut egui::Ui, heard: Option<Instant>) {
     ui.painter().circle(r.center(), 4.0, if lit { AMBER } else { RAISED }, Stroke::new(1.0_f32, DIM));
 }
 
-fn card(ui: &mut egui::Ui, e: &Entry, picture: &egui::TextureHandle, on: bool) -> bool {
-    let (r, seen) = ui.allocate_exact_size(vec2(CARD, 206.0), Sense::click());
+fn card(ui: &mut egui::Ui, e: &Entry, picture: &egui::TextureHandle, on: bool, wide: f32) -> bool {
+    let tall = wide * 0.55; // room for the tallest panel
+    let (r, seen) = ui.allocate_exact_size(vec2(wide, tall + 74.0), Sense::click());
     let edge = if on || seen.hovered() { AMBER } else { Color32::from_rgb(0x3a, 0x3a, 0x3c) };
     let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     p.rect(r, 6.0, RAISED, Stroke::new(if on { 2.0_f32 } else { 1.0 }, edge), StrokeKind::Inside);
     // whole, in the middle of its place
-    let place = egui::Rect::from_min_size(r.min + vec2(10.0, 10.0), vec2(CARD - 20.0, 140.0));
+    let place = egui::Rect::from_min_size(r.min + vec2(8.0, 8.0), vec2(wide - 16.0, tall - 8.0));
     let size = picture.size_vec2();
     let size = size * (place.width() / size.x).min(place.height() / size.y);
     p.image(picture.id(), egui::Rect::from_center_size(place.center(), size), egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
-    p.text(r.min + vec2(12.0, 156.0), egui::Align2::LEFT_TOP, e.synth.name, FontId::new(17.0, FontFamily::Name("medium".into())), INK);
-    let about = p.layout(e.synth.about.into(), FontId::proportional(12.5), DIM, CARD - 24.0);
-    p.galley(r.min + vec2(12.0, 180.0), about, DIM);
-    seen.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+    p.text(r.min + vec2(10.0, tall + 6.0), egui::Align2::LEFT_TOP, e.synth.name, FontId::new(17.0, FontFamily::Name("medium".into())), INK);
+    // what it is, and on a line of its own what it is based on
+    let about = e.synth.about;
+    let lines = match about.find("based on") { Some(i) => vec![about[..i].trim_end_matches([' ', ',']), &about[i..]], None => vec![about] };
+    let mut cut = false;
+    for (i, line) in lines.iter().enumerate() {
+        let mut job = egui::text::LayoutJob::simple(line.to_string(), FontId::proportional(12.5), DIM, wide - 20.0);
+        job.wrap.max_rows = 3 - lines.len();
+        let line = p.layout_job(job);
+        cut |= line.elided;
+        p.galley(r.min + vec2(10.0, tall + 31.0 + 17.0 * i as f32), line, DIM);
+    }
+    let seen = seen.on_hover_cursor(egui::CursorIcon::PointingHand);
+    if cut { seen.on_hover_text(about) } else { seen }.clicked()
 }
 
-/// The panel's photograph, made smaller by averaging squares of pixels.
 fn picture(ctx: &egui::Context, e: &Entry) -> egui::TextureHandle {
     let image = read_png(e.picture).unwrap_or_else(|| egui::ColorImage::new([1, 1], RAISED));
     ctx.load_texture(e.id, image, egui::TextureOptions::LINEAR)
@@ -292,16 +326,7 @@ fn read_png(data: &[u8]) -> Option<egui::ColorImage> {
     let mut r = d.read_info().ok()?;
     let mut raw = vec![0; r.output_buffer_size()?];
     let f = r.next_frame(&mut raw).ok()?;
-    let (w, n) = (f.width as usize, f.color_type.samples());
-    let k = w.div_ceil(2 * CARD as usize); // for a screen with two pixels to a point
-    let size = [w / k, f.height as usize / k];
-    let mut out = egui::ColorImage::new(size, Color32::BLACK);
-    for (i, p) in out.pixels.iter_mut().enumerate() {
-        let (x, y) = (i % size[0] * k, i / size[0] * k);
-        let mean = |c: usize| ((0..k * k).map(|j| raw[((y + j / k) * w + x + j % k) * n + c] as usize).sum::<usize>() / (k * k)) as u8;
-        *p = if n == 4 { Color32::from_rgba_premultiplied(mean(0), mean(1), mean(2), mean(3)) } else { Color32::from_gray(mean(0)) };
-    }
-    Some(out)
+    (f.color_type == png::ColorType::Rgba).then(|| egui::ColorImage::from_rgba_unmultiplied([f.width as usize, f.height as usize], &raw))
 }
 
 #[cfg(test)]

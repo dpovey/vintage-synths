@@ -692,6 +692,9 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
 - **F-73** (2026-12-28, measured) When a Core Audio device in use was removed, the app moved to the system's output, said so,
   and went back when it returned. Tried with an aggregate device made for the purpose, not by pulling out an interface.
   Evidence: `--muted` with that device chosen, and the first page's text before, during and after.
+- **F-226** (2026-12-29, measured) With 14 synths the app's file was 63 MB, held 289 MB with its first page open and used 0.68 s of processor time to open it, because it carried and unpacked every
+  panel's full picture. With pictures 480 pixels wide it is 15 MB, holds 234 MB and uses 0.16 s. It opens in about a second either way. Evidence: `/usr/bin/time -l` and `footprint` on the app with
+  `--silent`, no synth on.
 
 ## Panels
 
