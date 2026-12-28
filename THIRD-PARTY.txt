@@ -1379,7 +1379,7 @@ THIS SOFTWARE.
 --------------------------------------------------------------------------------
 ISC License
 
-Used by: nih_plug 0.0.0
+Used by: nih_plug 0.0.0, nih_plug_egui 0.0.0
 
 ISC License
 
@@ -1423,7 +1423,7 @@ PERFORMANCE OF THIS SOFTWARE.
 --------------------------------------------------------------------------------
 ISC License
 
-Used by: nih_plug_derive 0.1.0, nih_plug_egui 0.0.0
+Used by: nih_plug_derive 0.1.0
 
 ISC License
 
