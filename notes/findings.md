@@ -499,6 +499,7 @@ Tests named are in `plugins/hybrid87/src/voice/tests.rs`, `plugins/hybrid87/src/
 - **F-285** (2026-12-29, measured) Differences by choice: a seventeenth note takes the oldest voice; no separate key modes for two MIDI channels; no SysEx over MIDI; reverb data in a file is ignored.
 - **F-286** (2026-12-29, negative) A fault found while making the patches: a voice whose sampled attack had run out could never be taken again, so a solo patch went silent. A partial that has ended now counts as
   silent. Evidence: `a_voice_whose_sound_has_run_out_can_be_taken_again`.
+- **F-287** (2026-12-29, measured) Hybrid-87 passes `auval -v aumu Hy87 Dpvy`, as installed. It has not been opened in Logic or MainStage, played from a keyboard or listened to. Evidence: `auval`.
 
 ### Bass-81 (based on the Roland TB-303)
 
