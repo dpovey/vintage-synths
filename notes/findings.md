@@ -516,7 +516,7 @@ Tests named are in `plugins/mono78/src/voice/tests.rs`, or in the file of the bl
   between builds of 964f4af and of the commit that adds it. Evidence: `scripts/same_sound.py`.
 - **F-187** (2026-12-29, measured) Two operators need an exact ratio. A smoothed ratio stopped 0.04 cents short of 14, enough to turn the tone's colour
   every seven seconds, so the voice takes the patch's own number once it is within a thousandth of an octave. Evidence: `plugins/graft26/src/voice/tests.rs`.
-- **F-198** (2026-12-29, measured) Twin-77's filter pair in Graft-26 also left the 249 renders of 964f4af as they were. With eight voices it is lighter than Duo-78's
+- **F-200** (2026-12-29, measured) Twin-77's filter pair in Graft-26 also left the 249 renders of 964f4af and the 274 of fb65a42 as they were. With eight voices it is lighter than Duo-78's
   cascade: 5.5 to 5.7 % of one core of an M5 Pro against 7.5 to 7.8 %, and 6.9 % against 8.9 % under Digi-83's operators. Evidence: `scripts/same_sound.py`, `scripts/auhost.m` (`run`).
 - **F-199** (2026-12-29, measured) In Graft-26 one envelope moves the pair's high-pass 0.47 times as far as its low-pass, and the LFO and the matrix 0.325 times, the shares of
   Twin-77. Evidence: `plugins/graft26/src/voice/tests.rs`.
