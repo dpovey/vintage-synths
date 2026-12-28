@@ -1,26 +1,27 @@
 # How loud the patches are
 
-All 330 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
-Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor came later, and count
-only in its row's columns for the number, the loudness after and the peak.
+All 333 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
+Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later. They count only in their rows' columns for
+the number, the loudness after and the peak.
 
 `scripts/levels.py OUT.tsv` measures every patch in under a minute; [levels.tsv](levels.tsv) is its last output. Each patch plays its demo phrase
 through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R 128, in LUFS, and the peak is the true peak.
 
 | Synth | Patches | Median loudness before (range) | After (range) | Highest true peak, dBTP | Changed |
 |---|---|---|---|---|---|
-| Bass-81 | 20 | −22.7 (−27.9 to −14.7) | −22.7 (−27.9 to −14.7) | −1.4 | 0 |
+| Bass-81 | 21 | −22.7 (−27.9 to −14.7) | −23.0 (−27.9 to −14.7) | −1.4 | 0 |
 | Digi-83 | 32 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −3.8 | 3 |
 | Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
 | Graft-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
 | Grid-71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −4.0 | 0 |
-| Mono-70 | 14 | −13.3 (−17.9 to −10.7) | −15.4 (−17.9 to −15.3) | −2.3 | 8 |
+| Mono-70 | 15 | −13.3 (−17.9 to −10.7) | −15.5 (−21.6 to −15.3) | −1.6 | 8 |
 | Mono-78 | 26 | −14.1 (−22.9 to −9.3) | −16.3 (−22.9 to −9.3) | −1.0 | 9 |
 | Mono-82 | 7 | −20.6 (−27.4 to −10.2) | −19.5 (−23.5 to −14.6) | −1.7 | 5 |
 | Octa-80 | 29 | −16.0 (−21.1 to −14.3) | −16.0 (−21.1 to −14.3) | −3.4 | 0 |
 | Poly-78 | 17 | −17.0 (−28.7 to −11.9) | −17.0 (−24.9 to −14.6) | −1.9 | 6 |
 | Poly-82 | 14 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
-| Quad-78 | 23 | −17.2 (−24.5 to −14.4) | −17.2 (−24.5 to −14.4) | −1.6 | 1 |
+| Quad-78 | 24 | −17.2 (−24.5 to −14.4) | −17.2 (−24.5 to −14.4) | −1.6 | 1 |
 | String-74 | 17 | −17.3 (−20.1 to −14.3) | −17.3 (−20.1 to −14.3) | −1.6 | 0 |
 | Table-82 | 23 | −17.7 (−22.8 to −15.5) | −17.7 (−21.8 to −15.5) | −3.8 | 1 |
 | Talk-77 | 14 | −19.2 (−22.3 to −16.8) | −19.2 (−21.1 to −16.8) | −1.3 | 2 |

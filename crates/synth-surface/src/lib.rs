@@ -63,6 +63,8 @@ pub struct Shared {
     pub step: AtomicU8,
     /// What a panel shows besides its parameters, such as where a tape is; what each means is between the engine and its look.
     readings: [AtomicU32; READINGS],
+    /// What the effects' board shows of what they do.
+    effects: [AtomicU32; 2],
     /// Pitch (-1..1) and modulation (0..1) wheels: where they are, and where the mouse has just put them.
     wheels: [AtomicU32; 2],
     wheel_moved: [AtomicU32; 2],
@@ -123,6 +125,7 @@ impl Default for Shared {
             light: AtomicBool::new(false),
             step: AtomicU8::new(NONE),
             readings: Default::default(),
+            effects: Default::default(),
             wheels: Default::default(),
             wheel_moved: [f32::NAN.to_bits(), f32::NAN.to_bits()].map(AtomicU32::new),
             rest: AtomicU32::new(f32::NAN.to_bits()),
@@ -146,6 +149,13 @@ impl Shared {
     }
     pub fn readings(&self) -> [f32; READINGS] {
         [0, 1, 2, 3].map(|i| f32::from_bits(self.readings[i].load(Relaxed)))
+    }
+    /// The audio thread: by how many dB the compressor turns the sound down, and the echo's time in seconds.
+    pub fn show_effects(&self, reduction: f32, echo_s: f32) {
+        for (to, v) in self.effects.iter().zip([reduction, echo_s]) { to.store(v.to_bits(), Relaxed) }
+    }
+    pub fn effects(&self) -> [f32; 2] {
+        [0, 1].map(|i| f32::from_bits(self.effects[i].load(Relaxed)))
     }
     pub fn wheel(&self, i: usize) -> f32 {
         f32::from_bits(self.wheels[i].load(Relaxed))

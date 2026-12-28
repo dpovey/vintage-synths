@@ -371,7 +371,7 @@ fn memories() -> Section {
 impl Instrument for Twin77 {
     const NAME: &'static str = "Twin-77";
     const CLAP_ID: &'static str = "dev.dpvy.twin77";
-    const DESCRIPTION: &'static str = "Eight-voice synth with two layers a voice, played by velocity and key pressure, based on the Yamaha CS-80";
+    const DESCRIPTION: &'static str = "Eight voices with two layers, based on the Yamaha CS-80";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[

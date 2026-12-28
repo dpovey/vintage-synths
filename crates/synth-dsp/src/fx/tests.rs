@@ -130,8 +130,8 @@ fn switching_and_jumping_knobs_does_not_click() {
     let full = sine(100.0, 0.29);
     for info in every() {
         // the EQ can add 18 dB: a sine that this brings to full scale
-        // and the drive 40: square waves have corners of their own
-        let level = match info.id { "eq" => 0.125, "drive" => 0.004, _ => 1.0 };
+        // and the drive 40: square waves have corners of their own; the compressor adds 20
+        let level = match info.id { "eq" => 0.125, "drive" => 0.004, "comp" => 0.1, _ => 1.0 };
         let x: Vec<f32> = full.iter().map(|x| x * level).collect();
         let mut s = Slot::new(info, SR);
         let low: Vec<f32> = info.knobs.iter().map(|k| k.min).collect();
@@ -162,6 +162,7 @@ fn tails_ring_out_and_then_it_rests_at_any_sample_rate() {
             (&reverb::INFO, &[("decay", 1.0)][..], 1.0, 3.5),
             (&eq::INFO, &[][..], 0.0, 0.3),
             (&drive::INFO, &[][..], 0.0, 0.5),
+            (&compressor::INFO, &[][..], 0.0, 1.2),
             (&phase::INFO, &[("delay", phase::FAR_S), ("follow", 0.0)][..], phase::FAR_S, 1.2),
             (&phase::INFO, &[("delay", phase::FAR_S), ("fault", 1.0), ("follow", 0.0)][..], 0.2, phase::TAIL_S + 1.1),
         ] {
@@ -397,4 +398,142 @@ fn the_phase_units_fault_repeats_itself() {
     assert!(most(&b) < 0.02 && most(&clean) > 0.1);
     s.clear();
     assert!(run(&mut s, true, &v, burst)[0] == a);
+}
+
+fn comp(threshold: f32, share: f32) -> Vec<f32> {
+    set(&compressor::INFO, &[("threshold", threshold), ("ratio", share)])
+}
+/// A sine of so many dB below full scale, long enough for the compressor to settle, and what comes out of it.
+fn settled(v: &[f32], below: f32) -> f32 {
+    let x: Vec<f32> = sine(1000.0, 1.0).iter().map(|x| x * 10f32.powf(below / 20.0)).collect();
+    db(&run(&mut Slot::new(&compressor::INFO, SR), true, v, &x)[0][24000..]) + 3.01
+}
+
+#[test]
+fn the_compressors_curve_is_straight_with_a_sharp_knee() {
+    for (name, share, ratio) in [("1:1", 0.0, 1.0), ("2:1", 0.5, 2.0), ("4:1", 0.75, 4.0), ("10:1", 0.9, 10.0), ("inf:1", 1.0, f32::INFINITY)] {
+        let v = comp(-20.0, share);
+        let out = [-60.0, -30.0, -21.0, -20.0, -18.0, -10.0, 0.0].map(|x| (x, settled(&v, x)));
+        println!("{name}: {out:.2?}");
+        for (x, y) in out {
+            let want = if x > -20.0 { -20.0 + (x + 20.0) / ratio } else { x };
+            assert!((y - want).abs() < 0.15, "{name}: {x} dB came out as {y}, not {want}");
+        }
+    }
+}
+
+/// How long until it has done 63 % of the change, for a sound that jumps this far over the threshold; the model's data sheet gives
+/// 15, 5 and 3 ms for 10, 20 and 30 dB.
+#[test]
+fn the_compressors_attack_is_faster_for_a_bigger_step_and_it_lets_go_at_120_db_a_second() {
+    let v = comp(-34.0, 1.0);
+    let steps = [10.0, 20.0, 30.0f32].map(|step| {
+        let mut c = (compressor::INFO.make)(SR);
+        // both sides equal and constant: the level without a wave's ripple
+        let mut go = |level: f32, until: &dyn Fn(f32) -> bool| {
+            let x = 10f32.powf(level / 20.0) * 0.5f32.sqrt();
+            (0..96000).find(|_| { c.run(&v, &mut [x], &mut [x]); until(c.reduction()) }).unwrap() as f32 / SR * 1e3
+        };
+        go(-34.0, &|cut| cut >= 0.0);
+        for _ in 0..48000 { go(-34.0, &|_| true); }
+        let attack = go(step - 34.0, &|cut| cut > 0.63 * step);
+        for _ in 0..48000 { go(step - 34.0, &|_| true); }
+        let release = go(-200.0, &|cut| cut < 1.0);
+        (attack, (step - 1.0) / release * 1e3)
+    });
+    println!("63 % after (ms), and dB a second down: {steps:.1?}");
+    for ((attack, release), (low, high)) in steps.into_iter().zip([(14.0, 18.0), (5.0, 8.0), (2.4, 3.6)]) {
+        assert!((low..high).contains(&attack) && (release - 120.0).abs() < 3.0, "{steps:?}");
+    }
+}
+
+#[test]
+fn the_compressor_turns_both_sides_down_alike() {
+    let loud: Vec<f32> = sine(300.0, 0.5);
+    let soft: Vec<f32> = sine(700.0, 0.5).iter().map(|x| 0.01 * x).collect();
+    let (mut l, mut r) = (loud.clone(), soft.clone());
+    Slot::new(&compressor::INFO, SR).process(true, &comp(-20.0, 0.75), &mut l, &mut r);
+    let change = [(&l, &loud), (&r, &soft)].map(|(y, x)| db(&y[12000..]) - db(&x[12000..]));
+    println!("{change:.2?}");
+    // one side alone has half the power of both: 3 dB less over the threshold
+    assert!((change[0] - change[1]).abs() < 0.1 && (change[0] + 0.75 * 16.99).abs() < 0.15, "{change:?}");
+}
+
+#[test]
+fn the_compressor_is_the_same_in_any_blocks_and_stays_finite() {
+    let x = &sounds(1.0)[0];
+    for v in [[-40.0, 1.0, 20.0], [0.0, 0.0, -20.0], [-40.0, 0.5, 0.0]] {
+        let render = |size: usize| {
+            let (mut s, mut l, mut r) = (Slot::new(&compressor::INFO, SR), x.clone(), x.clone());
+            l.chunks_mut(size).zip(r.chunks_mut(size)).for_each(|(l, r)| s.process(true, &v, l, r));
+            l
+        };
+        let y = render(512);
+        assert!(y.iter().all(|y| y.is_finite()) && y == render(1) && y == render(37), "{v:?}");
+        // silence, sound far over full scale, and silence again
+        let mut s = Slot::new(&compressor::INFO, SR);
+        assert!(run(&mut s, true, &v, &[0.0; 4800])[0].iter().all(|y| *y == 0.0) && s.reduction() == 0.0);
+        let huge = run(&mut s, true, &v, &vec![1e4; 4800]);
+        assert!(huge[0].iter().all(|y| y.is_finite()), "{v:?}");
+        assert!(run(&mut s, true, &v, &vec![0.0; 96000])[0].iter().all(|y| *y == 0.0) && !s.sounding() && s.reduction() == 0.0);
+    }
+}
+
+#[test]
+fn notes_last_as_long_as_the_tempo_says_and_are_halved_until_they_fit() {
+    let beats = |name| echo::NOTES.iter().find(|n| n.0 == name).unwrap().1;
+    for (note, tempo, s) in [
+        ("1/4", 120.0, 0.5), ("1/8D", 120.0, 0.375), ("1/8T", 120.0, 1.0 / 6.0), ("1/1", 60.0, 4.0), ("1/32", 300.0, 0.025),
+        // a whole note at 40 lasts 6 s, one at 10 lasts 24 s
+        ("1/1", 59.9, 240.0 / 59.9), ("1/1", 40.0, 3.0), ("1/1", 10.0, 3.0), ("1/4", 0.0, 3.75), ("1/4", 1e9, 0.06),
+    ] {
+        let got = echo::note_s(beats(note), tempo);
+        assert!((got - s).abs() < 1e-5, "{note} at {tempo}: {got}, not {s}");
+    }
+    // projects and patches keep a note by its place: new ones go at the end
+    let first = ["1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4", "1/2T", "1/4D", "1/2", "1/2D", "1/1"];
+    assert!(echo::NOTES.iter().map(|n| n.0).take(first.len()).eq(first));
+}
+
+#[test]
+fn a_tempo_that_changes_does_not_click_or_flutter() {
+    let x = sine(100.0, 8.0);
+    let v = |tempo: f64| set(&echo::INFO, &[("time", echo::note_s(1.0, tempo)), ("repeats", 0.3), ("mix", 1.0)]);
+    for (name, tempo) in [
+        ("slower bit by bit", &(|t: f64| 120.0 - 7.0 * t) as &dyn Fn(f64) -> f64), ("faster bit by bit", &|t| 120.0 + 7.0 * t),
+        ("a jump down", &|t| if t < 4.0 { 120.0 } else { 70.0 }), ("a jump up", &|t| if t < 4.0 { 70.0 } else { 160.0 }),
+        ("to and fro", &|t| if (t * 40.0) as i32 % 2 == 0 { 120.0 } else { 121.0 }), ("a stop", &|t| if t < 4.0 { 120.0 } else { 0.0 }),
+    ] {
+        let mut s = Slot::new(&echo::INFO, SR);
+        s.follow(true);
+        let (mut l, mut r) = (x.clone(), x.clone());
+        for (i, (l, r)) in l.chunks_mut(32).zip(r.chunks_mut(32)).enumerate() { s.process(true, &v(tempo(i as f64 * 32.0 / SR as f64)), l, r) }
+        // from past the first echo, whose start is a corner of the sine's own
+        let sharp = corner(&l[60000..]);
+        println!("{name}: {sharp}");
+        assert!(sharp < 0.002, "{name}: {sharp}");
+    }
+}
+
+/// The softest 10 ms of the echoes of a sound at 0 dB in a song that slows down, told of its tempo every so many samples.
+fn softest(x: &[f32], beats: f64, tempo: impl Fn(f64) -> f64, every: usize) -> f32 {
+    let mut s = Slot::new(&echo::INFO, SR);
+    s.follow(true);
+    let (mut l, mut r) = (x.to_vec(), x.to_vec());
+    for (i, (l, r)) in l.chunks_mut(every).zip(r.chunks_mut(every)).enumerate() {
+        let time = echo::note_s(beats, tempo((i * every) as f64 / SR as f64));
+        s.process(true, &set(&echo::INFO, &[("time", time), ("repeats", 0.0), ("mix", 1.0)]), l, r);
+    }
+    l[144000..].chunks_exact(480).map(db).fold(0.0, f32::min)
+}
+#[test]
+fn echoes_do_not_flutter_while_a_song_slows_down() {
+    let gentle = softest(&sine(100.0, 8.0), 1.0, |t| 120.0 - 2.0 * t, 32) + 3.01;
+    // a host that tells the tempo only every 85 ms moves a whole note by up to 30 ms at a time. In noise the fade between two such
+    // delays dips by 3 dB; echoes dropped as already heard would go silent
+    let mut n = Noise::new(3);
+    let noise: Vec<f32> = (0..6 * SR as usize).map(|_| n.next()).collect();
+    let coarse = softest(&noise, 4.0, |t| 110.0 - 7.0 * t, 4096) - db(&noise);
+    println!("softest {gentle:.2} and {coarse:.2} dB");
+    assert!(gentle > -0.5 && coarse > -4.5, "{gentle} {coarse}");
 }

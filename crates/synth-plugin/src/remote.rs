@@ -140,8 +140,9 @@ impl Server {
     }
 }
 
-/// The normalised value of a switch's position with this label.
+/// The normalised value of a switch's position with this label, or of a ratio by its first number: 4 is 4:1.
 fn label(p: ParamPtr, text: &str) -> Option<f32> {
+    if unsafe { p.normalized_value_to_string(0.0, true) }.ends_with(":1") { return unsafe { p.string_to_normalized_value(text) } }
     let steps = unsafe { p.step_count() }?;
     let text = text.strip_suffix(".0").unwrap_or(text);
     (0..=steps).map(|k| k as f32 / steps as f32).find(|n| unsafe { p.normalized_value_to_string(*n, false) } == text)
@@ -192,6 +193,8 @@ impl Target {
                 // a switch's position by its label ("10"), where a label is a number, before its position number
                 _ if let Some(n) = by_label.then(|| label(p, &v.to_string())).flatten() => n,
                 _ => {
+                    // a ratio's plain value is the share it takes off, which a script has no reason to know
+                    if by_label && unsafe { p.normalized_value_to_string(0.0, true) }.ends_with(":1") { return Err(bad()) }
                     let plain = v.as_f64().ok_or_else(bad)? as f32;
                     let n = unsafe { p.preview_normalized(plain) };
                     if (unsafe { p.preview_plain(n) } - plain).abs() > 1e-2 { return Err(bad()) }

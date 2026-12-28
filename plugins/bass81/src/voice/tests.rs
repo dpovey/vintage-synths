@@ -55,6 +55,24 @@ fn keys(v: &mut Voice, p: &Patch, samples: usize, beat: impl Fn(usize) -> Option
     out
 }
 
+/// What an echo in time follows: the song, but the TEMPO knob from when the pattern runs by itself until the song plays again.
+#[test]
+fn it_goes_by_its_own_tempo_only_when_its_pattern_ran_without_the_song() {
+    let mut v = Voice::new(SR);
+    let still = || Patch { tempo: 97.0, ..with(&[N], Mode::Song) };
+    let on = || Patch { run: true, ..still() };
+    run(&mut v, &still(), 0.1);
+    assert_eq!(v.tempo(&still()), None);
+    run(&mut v, &on(), 0.1);
+    assert_eq!(v.tempo(&on()), Some(97.0));
+    run(&mut v, &still(), 0.1);
+    assert_eq!(v.tempo(&still()), Some(97.0), "for the echoes after it");
+    render(&mut v, &still(), 4800, 32, song(0.0));
+    assert_eq!(v.tempo(&still()), None);
+    render(&mut v, &on(), 4800, 32, song(1.0));
+    assert_eq!(v.tempo(&on()), None);
+}
+
 #[test]
 fn plays_in_tune_both_waves() {
     for square in [false, true] {

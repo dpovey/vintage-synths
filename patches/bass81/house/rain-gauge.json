@@ -1,0 +1,13 @@
+{
+  "name": "Rain Gauge",
+  "basis": "our own",
+  "notes": "A sparse pattern whose gaps are filled by dotted-eighth echoes. They keep to TEMPO when the pattern runs by itself, and to the song when it plays.",
+  "demo": "33:5",
+  "values": {
+    "cutoff": 0.38, "resonance": 0.55, "env_mod": 0.45, "decay": 0.3, "accent": 0.5, "wave": 1, "tempo": 108, "mode": 1, "volume": 1,
+    "time_1": 1, "accent_1": 1, "note_5": 7, "time_5": 1, "octave_8": 2, "time_8": 1, "note_11": 3, "octave_11": 2, "accent_11": 1, "time_11": 1,
+    "note_15": 10, "time_15": 1,
+    "fx_comp": 1, "fx_comp_threshold": -26, "fx_comp_ratio": 0.667, "fx_comp_level": 8,
+    "fx_echo": 1, "fx_echo_note": 8, "fx_echo_repeats": 0.5, "fx_echo_mix": 0.35
+  }
+}

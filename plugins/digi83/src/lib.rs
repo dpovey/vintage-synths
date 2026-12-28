@@ -338,7 +338,7 @@ struct Digi83;
 impl Instrument for Digi83 {
     const NAME: &'static str = "Digi-83";
     const CLAP_ID: &'static str = "dev.dpvy.digi83";
-    const DESCRIPTION: &'static str = "Six-operator FM synth with sixteen voices, based on the Yamaha DX7";
+    const DESCRIPTION: &'static str = "Six-operator FM synth, based on the Yamaha DX7";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FILES: Option<&'static Files> = Some(&FILES);

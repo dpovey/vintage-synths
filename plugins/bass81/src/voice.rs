@@ -75,6 +75,8 @@ pub struct Voice {
     /// Where the song is, until the player has been told.
     news: Option<Transport>,
     playing: bool,
+    /// The pattern has run at the TEMPO knob's tempo since the song last played.
+    own: bool,
     note: f32,
     target: f32,
     slide: bool,
@@ -116,6 +118,7 @@ impl Voice {
             Mode::HeldKey => self.notes.current().is_some(),
             Mode::Song => self.playing,
         };
+        self.own = !self.playing && (self.own || on);
         if on == self.player.running() { return }
         self.contour.release();
         if on { self.player.start(&p.pattern) } else { self.player.stop(); }
@@ -145,6 +148,7 @@ impl Engine for Voice {
             player: Player::default(),
             news: None,
             playing: false,
+            own: false,
             note: LOW_C as f32,
             target: LOW_C as f32,
             slide: false,
@@ -182,6 +186,10 @@ impl Engine for Voice {
     }
     fn transport(&mut self, t: &Transport) {
         self.news = Some(*t);
+    }
+    fn tempo(&self, p: &Patch) -> Option<f64> {
+        // also after it has stopped, for the echoes that still sound
+        self.own.then_some(p.tempo as f64)
     }
     fn light(&self) -> bool {
         self.player.running()

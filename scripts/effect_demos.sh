@@ -6,6 +6,21 @@ W=target/check/demos; mkdir -p $W
 host() { local n=$1 s=$2; shift 2; target/auhost "target/bundle/$n.component/Contents/MacOS/$n" $s "$@" | { grep '^run' || true; }; }
 keep() { afconvert -f m4af -d aac -b 192000 $1 demo/$2.m4a; }   # why not WAV: scripts/demo.py
 
+# The compressor every synth has: Digi-83's bass with soft and hard notes in turn, without it and then with it, about as loud
+uneven() { local n; for n in 21:70:.4 21:18:.4 2d:30:.2 2b:7f:.2 28:20:.4 28:78:.4 26:28:.4 26:70:.4 24:18:.4 28:7f:.8; do
+  print -r -- midi 90 ${${(s.:.)n}[1]} ${${(s.:.)n}[2]} run ${${(s.:.)n}[3]} midi 80 ${${(s.:.)n}[1]} 0; done; }
+host Digi-83 Dg83 ctl '{"cmd":"patch","name":"Finger Bass"}' run .1 ${=$(uneven)} ${=$(uneven)} run 1 \
+  set 'FX Compressor=1' set 'FX Compressor Threshold=0.15' set 'FX Compressor Ratio=0.8' set 'FX Compressor Level=0.81' ${=$(uneven)} ${=$(uneven)} run 1 wav $W/comp.wav
+keep $W/comp.wav effects-compressor
+
+# Echo in the song's tempo: an arpeggio at 104 bpm with a free time of 350 ms, then with a dotted eighth, which stays in time when the song goes
+# to 84 halfway
+chord() { local n; for n in 34 3b 40 43; do print -r -- midi $1 $n $2; done; }
+host Quad-78 Qu78 ctl '{"cmd":"patch","name":"Dotted Lanterns"}' set 'FX Echo Note=0' set 'FX Echo Time=0.523' tempo 104 play 0 run .1 \
+  ${=$(chord 90 60)} run 6.9 ${=$(chord 80 0)} run 1.5 \
+  set 'FX Echo Note=8' ${=$(chord 90 60)} run 6.9 tempo 84 run 7 ${=$(chord 80 0)} run 2 wav $W/echo.wav
+keep $W/echo.wav effects-tempo-echo
+
 # Phase-74: one noise explosion from Duo-78, dry; through the unit; and through one with a fault
 boom='{"cmd":"patch","name":"Explosion","values":{"level1":0,"level2":0,"noise":1,"noise_type":0,"cutoff":0.93,"resonance":0.12,"vcf_env":0,
   "vcf_key":0,"attack":0.005,"decay":4.5,"sustain":0,"release":4.5,"vca_env_from":1,"volume":0.8}}'

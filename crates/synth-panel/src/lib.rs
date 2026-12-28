@@ -90,6 +90,8 @@ pub enum Kind {
     Column(&'static [&'static str]),
     /// A joystick that stays where it is left: its own parameter sideways, and the one with this number up and down. `SUITCASE` only.
     Stick(usize),
+    /// A box with the value in it and an arrow at each end, on the effects' board only.
+    Note,
 }
 /// An entry of a `Pick`.
 #[derive(Clone, PartialEq)]
@@ -553,6 +555,10 @@ pub struct Pedal {
     pub colour: Color32,
     pub switch: usize,
     pub knobs: Vec<(usize, &'static str)>,
+    /// A parameter that counts notes from 1 and then sets the first knob's time; at 0 the knob does. The time is shown from `Shared::effects`.
+    pub note: Option<usize>,
+    /// It has a meter for how much it turns the sound down, from the same place.
+    pub meter: bool,
 }
 
 pub struct Editor<P: Params> {
@@ -672,7 +678,7 @@ fn width(k: Kind) -> f32 {
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Across => 100.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Column(_) | Kind::Stick(_) => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Note => 66.0,
     }
 }
 
@@ -1078,6 +1084,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             ]);
             let preset = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
             now.extend(sh.readings().map(f32::to_bits));
+            if view.effects { now.extend(draw::pedals::shown(sh)) }
             now.extend(preset.bytes().map(u32::from));
             view.deck.digest(&mut now);
             cables::digest(&ed.cables, view, &mut now);

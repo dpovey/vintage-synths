@@ -603,32 +603,41 @@ use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
 for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Mono-78:Mo78 Mono-78:aufx:Mi78@1 Table-82:Ta82 Twin-77:Tw77 Digi-83:Dg83 Bass-81:Ba81 Graft-26:Gr26 String-74:St74 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
   use ${x%%:*} ${x#*:}
-  [[ $(host info | grep -cE '^  FX (EQ|Drive|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$') -eq 6 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
-  host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Drive=1' set 'FX Drive Drive=0.8' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
+  [[ $(host info | grep -cE '^  FX (EQ|Compressor|Drive|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$|^  FX Echo Note +0\.\.14 now 0$') -eq 8 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
+  host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Drive=1' set 'FX Drive Drive=0.8' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' \
+    set 'FX Compressor=1' set 'FX Compressor Ratio=0.9' set 'FX Echo Note=5' run .1 state
 done
-use Mono-82 Mo82; expect 'FX Reverb = 1.0000' open click 794 255 click 1076 180 get 'FX Reverb'
-use Mono-70 Mo70; expect 'FX Reverb = 1.0000' open click 876 20 click 1164 207 get 'FX Reverb'
-use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 972 159 get 'FX Reverb'
-use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 1188 171 get 'FX Reverb'
-use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1200 159 get 'FX Reverb'
-use Octa-80 Oc80; expect 'FX Reverb = 1.0000' open click 1255 312 click 1196 157 get 'FX Reverb'
-use Mono-78 Mo78; expect 'FX Reverb = 1.0000' open click 1262 543 click 1215 187 get 'FX Reverb'
-use Table-82 Ta82; expect 'FX Reverb = 1.0000' open click 1380 24 click 1298 201 get 'FX Reverb'
-use Twin-77 Tw77; expect 'FX Reverb = 1.0000' open click 1349 23 click 1296 197 get 'FX Reverb'
-use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1218 155 get 'FX Reverb'
-use Bass-81 Ba81; expect 'FX Reverb = 1.0000' open click 971 92 click 1083 271 get 'FX Reverb'
-use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 962 26 click 1303 200 get 'FX Reverb'
-use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1196 157 get 'FX Reverb'
-use Talk-77 aumf:Tk77; expect 'FX Reverb = 1.0000' open click 406 215 click 1190 411 get 'FX Reverb'
+use Mono-82 Mo82; expect 'FX Reverb = 1.0000' open click 794 255 click 1092 180 get 'FX Reverb'
+use Mono-70 Mo70; expect 'FX Reverb = 1.0000' open click 876 20 click 1180 207 get 'FX Reverb'
+use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 1000 159 get 'FX Reverb'
+use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 1205 171 get 'FX Reverb'
+use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1216 159 get 'FX Reverb'
+use Octa-80 Oc80; expect 'FX Reverb = 1.0000' open click 1255 312 click 1227 157 get 'FX Reverb'
+use Mono-78 Mo78; expect 'FX Reverb = 1.0000' open click 1262 543 click 1232 187 get 'FX Reverb'
+use Table-82 Ta82; expect 'FX Reverb = 1.0000' open click 1380 24 click 1317 201 get 'FX Reverb'
+use Twin-77 Tw77; expect 'FX Reverb = 1.0000' open click 1349 23 click 1316 197 get 'FX Reverb'
+use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1236 155 get 'FX Reverb'
+use Bass-81 Ba81; expect 'FX Reverb = 1.0000' open click 971 92 click 1098 271 get 'FX Reverb'
+use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 962 26 click 1316 200 get 'FX Reverb'
+use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1213 157 get 'FX Reverb'
+use Talk-77 aumf:Tk77; expect 'FX Reverb = 1.0000' open click 406 215 click 1208 411 get 'FX Reverb'
 use Poly-78 Po78
-expect 'FX Chorus = 1.0000'  open click 878 27 click 791 209 get 'FX Chorus'
-expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 852 97 -20 get 'FX Chorus Mix'
+expect 'FX Chorus = 1.0000'  open click 878 27 click 869 209 get 'FX Chorus'
+expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 919 97 -20 get 'FX Chorus Mix'
 # what the board covers can't be moved through it, what it leaves free can; closed, its place is the panel's again
 expect 'Resonance = 0.1000'  open click 878 27 drag 864 130 -40 get Resonance
 expect 'Vintage = 0.4*'      open click 878 27 drag 650 380 -30 get Vintage
-expect 'FX Chorus = 0.0000'  open click 878 27 click 878 27 click 791 209 get 'FX Chorus'
+expect 'FX Chorus = 0.0000'  open click 878 27 click 878 27 click 869 209 get 'FX Chorus'
+# a script gives a ratio as it is written on the unit
+expect 'FX Compressor Ratio = 0.7500' open ctl '{"cmd":"set","values":{"fx_comp_ratio":4}}' click 1100 460 get 'FX Compressor Ratio'
+expect 'FX Compressor Ratio = 0.0000' open ctl '{"cmd":"set","values":{"fx_comp_ratio":1}}' click 1100 460 get 'FX Compressor Ratio'
+# the echo's note: its arrows step through the notes and stop at the ends, and the box between them does nothing
+expect 'FX Echo Note = 2.0000' open click 878 27 click 1089 213 click 1089 213 get 'FX Echo Note'
+expect 'FX Echo Note = 1.0000' open click 878 27 click 1089 213 click 1089 213 click 1045 213 get 'FX Echo Note'
+expect 'FX Echo Note = 0.0000' open click 878 27 click 1045 213 click 1067 213 get 'FX Echo Note'
+expect 'FX Echo Note = 14.0000' open set 'FX Echo Note=14' click 878 27 click 1089 213 get 'FX Echo Note'
 # a hardware knob can be bound to a pedal's
-expect 'FX Chorus Mix = 0.75*' open click 878 27 rclick 852 97 midi B0 4A 0E run .1 midi B0 4A 60 run .1 click 1100 460 click 1100 460 get 'FX Chorus Mix'
+expect 'FX Chorus Mix = 0.75*' open click 878 27 rclick 919 97 midi B0 4A 0E run .1 midi B0 4A 60 run .1 click 1100 460 click 1100 460 get 'FX Chorus Mix'
 # a patch brings its effects, and one without them turns them off
 expect 'FX Chorus Mix = 0.4000' open ctl '{"cmd":"patch","name":"rule the world chords"}' click 1100 460 get 'FX Chorus Mix'
 expect 'FX Chorus = 0.0000' open ctl '{"cmd":"patch","name":"rule the world chords"}' click 1100 460 ctl '{"cmd":"patch","name":"warm pad"}' click 1100 460 get 'FX Chorus'
@@ -636,6 +645,23 @@ expect 'FX Chorus = 0.0000' open ctl '{"cmd":"patch","name":"rule the world chor
 ring() { host $@ midi 90 3C 64 run .5 midi 80 3C 0 run 1 run .2 run 8 run .2 | sed -n 's/^run.*peak \([^ ]*\).*/\1/p'; }
 dry=($(ring)) got=($(ring set 'FX Reverb=1' set 'FX Reverb Decay=0.45'))
 (( got[3] > 0.001 && dry[3] < 0.0001 && got[5] == 0 )) && echo "ok   reverb tail: $got, without: $dry" || { echo "FAIL reverb tail: $got, without: $dry"; exit 1; }
+# a click's echo comes back a quarter note later: at the host's tempo, at the last one it gave if it gives none, also while the song is stopped,
+# and at 120 if it never gave one. A whole note at 40 would last 6 s and is halved. In each case the run after the echo is due is the one that sounds
+echoes() { local name="$1" due="$2"; shift 2
+  local got=($(host set 'FX Echo=1' set 'FX Echo Note=9' set 'FX Echo Mix=1' set 'FX Echo Repeats=0' "$@" run .1 midi 90 3C 64 run .05 midi 80 3C 0 run $(( due - .1 )) run .15 | sed -n 's/^run.*peak \([^ ]*\).*/\1/p'))
+  (( got[-2] < 0.001 && got[-1] > 0.01 )) && echo "ok   echo after $due s: $name" || { echo "FAIL echo after $due s, $name: $got"; exit 1; }; }
+echoes 'tempo 60' 1 tempo 60 play 0
+echoes 'the song stopped' 1 tempo 60 stop
+echoes 'no tempo any more' 1 tempo 60 run .1 tempo 0 stop
+echoes 'never a tempo' .5 tempo 0
+echoes 'a whole note at 40' 3 tempo 40 set 'FX Echo Note=14'
+use Bass-81 Ba81
+expect 'FX Echo Note = 8.0000' open ctl '{"cmd":"patch","name":"rain gauge"}' click 1100 580 get 'FX Echo Note'
+# a project from before the compressor and the echo's notes has them off
+use Octa-80 Oc80
+expect 'FX Compressor = 0.0000' load plugins/octa80/before-halves.aupreset get 'FX Compressor'
+expect 'FX Echo Note = 0.0000' load plugins/octa80/before-halves.aupreset get 'FX Echo Note'
+use Poly-78 Po78
 host open ctl '{"cmd":"patch","name":"rule the world pulse"}' click 878 27 shot target/check/effects.png
 }
 app() {

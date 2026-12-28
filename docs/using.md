@@ -15,7 +15,8 @@ above the panel changes to another synth. Drag the panel's bottom right corner t
 - **Settings:** the app opens with the last synth as you left it, with its bindings. They are kept in
   `~/Library/Application Support/vintage-synths`.
 
-There is no song to follow, so the arpeggiators of Mono-82 and Quad-78 keep 120 beats a minute at note values.
+There is no song to follow, so the arpeggiators of Mono-82 and Quad-78, and an echo set to a note, keep 120 beats a minute. Once Bass-81's
+pattern has run, its echo keeps to the TEMPO knob.
 [Live control](#live-control) works as it does in a DAW. `--help` on the program inside the app lists its options for
 testing.
 
@@ -37,27 +38,50 @@ that means while its window is minimised or covered.
 
 ![The effects open over Poly-78's panel](../demo/effects.png)
 
-Every synth has the same six effects after it. EFFECTS on the panel opens and closes them; its light is on when any effect
+Every synth has the same seven effects after it. EFFECTS on the panel opens and closes them; its light is on when any effect
 is. They are ours, not part of the originals, so they sit on a board of their own. Poly-82's built-in chorus is separate
 and stays on its panel.
 
 | In order | Knobs | |
 |---|---|---|
 | EQ | bass, treble, level | bass and treble are gentle slopes, about half way at 250 Hz and 3 kHz; level makes up for them |
+| Compressor | threshold, ratio, level | turns down what is louder than the threshold, so soft and loud notes come closer: to even out a bass, or a synth played live; level makes up for it. The lamps show how much it turns down, from 1 to 20 dB |
 | Drive | drive, tone, mix | an overdriven amplifier; a synth keeps about its level as you turn it up; tone takes the top off |
 | Phase | delay, follow, fault, mix | [Phase-74](../plugins/phase74/README.md) without its panel; a mix of 50 % is its BOTH, 100 % its DELAYED SIGNAL |
 | Chorus | rate, depth, mix | the two sides sweep in opposite directions, so a mono synth becomes stereo |
-| Echo | time, repeats, mix | each repeat is a little duller and thinner; the time is in ms, not tied to the host's tempo |
+| Echo | time, repeats, mix, note | each repeat is a little duller and thinner; the time is in ms, or [a note of the song](#echoes-in-time) |
 | Reverb | decay, tone, mix | decay is the time to fall by 60 dB; tone sets how long the treble lasts |
 
 - **What a mix of 40 % means:** 40 parts of the effect to 60 of the dry sound, then both scaled together to keep the loudness.
   At a mix of 15 to 50 %, switching the phase unit, chorus, echo or reverb on changes the level by less than 1.5 dB.
-- **Why this order:** the EQ shapes the synth and what the drive gets, the phase unit hears each note's own level, the chorus thickens a note before it repeats, and the reverb
-  comes last so the echoes are in the room too. The order is fixed.
+- **Why this order:** the EQ comes first, so a bass cut also keeps low notes from working the compressor. The compressor comes before the drive,
+  which then distorts soft and loud notes about as much, and before the echo and the reverb, whose tails it would otherwise pump. The phase unit
+  hears each note's own level, the chorus thickens a note before it repeats, and the reverb comes last so the echoes are in the room too. The order
+  is fixed.
 - **Off by default,** and then the sound passes unchanged. A patch brings its own effects, and a patch without any turns them
   off. Projects saved before there were effects open with them off.
 - They are parameters like the rest: automate them in the host, bind them to a knob, or set them with `scripts/synth`
   (`fx_chorus=On fx_chorus_mix=0.4`).
+
+Listen: [soft and hard bass notes without and with the compressor](../demo/effects-compressor.m4a), about equally loud; and
+[an arpeggio with free echoes, then with dotted eighths](../demo/effects-tempo-echo.m4a), which stay in time when the song slows down.
+
+### The compressor
+
+Its model is a studio unit of 1976, which has the same three controls. It takes the level of both sides together and turns both down alike, so
+the stereo picture stays still. 0 dB on the threshold is a sine at full scale on both sides. The ratio goes from 1:1 to ∞:1, which holds everything
+at the threshold. There is no knob for speed: the louder a note, the sooner it is caught, and it is let go at 120 dB a second.
+
+### Echoes in time
+
+The arrows beside NOTE step from Free, where TIME sets the time, through 1/32 to 1/1. T is a triplet and D is dotted. TIME is then dimmed and shows how long the
+note lasts at the song's tempo.
+
+- **A tempo that changes** takes the echoes with it, without a click.
+- **A song too slow:** the longest echo is 4 seconds. A note that would last longer is halved until it fits, so the echoes stay in time: 1/1 at 40
+  beats a minute repeats every 3 seconds, as 1/2 would.
+- **A stopped song** keeps its tempo. If the host gives none, the last one it gave counts, and 120 if it never gave one.
+- **Bass-81** goes by its TEMPO knob from when its pattern runs by itself until the song plays.
 
 ## Live control
 

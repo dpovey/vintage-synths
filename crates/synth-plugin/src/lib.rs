@@ -44,6 +44,8 @@ pub trait Engine: Send {
     fn reset(&mut self) { self.all_off() }
     /// The host's tempo and position, before the notes and samples they are for.
     fn transport(&mut self, _: &Transport) {}
+    /// The tempo it keeps by itself, in beats a minute, if it now goes by that instead of the song's: the echo then follows it too.
+    fn tempo(&self, _: &Self::Patch) -> Option<f64> { None }
     /// The sound that comes in, mono, for as many samples as the `render` that follows; `side` is the side chain's. Only for an
     /// instrument with `INPUTS`.
     fn hear(&mut self, _main: &[f32], _side: &[f32]) {}
@@ -316,6 +318,8 @@ pub struct Synth<I: Instrument> {
     sprung: bool,
     /// Where the host last said the song is.
     song: Option<f64>,
+    /// The last tempo the host gave: some give none while the song is stopped.
+    tempo: f64,
     /// How many channels come in.
     channels_in: usize,
     library: Arc<Library>,
@@ -372,6 +376,7 @@ impl<I: Instrument> Default for Synth<I> {
             mouse_bend: false,
             sprung: !I::panel().style.wheel_stays(),
             song: None,
+            tempo: Transport::default().tempo,
             channels_in: 0,
             library: Arc::new(library),
             notes: Arc::default(),
@@ -401,8 +406,8 @@ impl<I: Instrument> Synth<I> {
         // a host may say it plays without moving: then only its tempo counts
         let moving = at != self.song;
         self.song = at;
-        let tempo = t.tempo.filter(|b| *b > 0.0).unwrap_or(Transport::default().tempo);
-        Transport { tempo, beat: at.filter(|_| moving) }
+        if let Some(b) = t.tempo.filter(|b| *b > 0.0) { self.tempo = b }
+        Transport { tempo: self.tempo, beat: at.filter(|_| moving) }
     }
 
     fn wheel(&mut self, i: usize, v: f32) {
@@ -685,13 +690,13 @@ impl<I: Instrument> Plugin for Synth<I> {
                 [l, r, ..] => {
                     let (l, r) = (&mut l[at..end], &mut r[at..end]);
                     self.engine.render(&patch, l, r);
-                    self.chain.process(&self.fx, l, r);
+                    self.chain.process(&self.fx, self.engine.tempo(&patch).unwrap_or(song.tempo), l, r);
                 }
                 [m] => {
                     let mut r = [0.0; BLOCK];
                     let (l, r) = (&mut m[at..end], &mut r[..end - at]);
                     self.engine.render(&patch, l, r);
-                    self.chain.process(&self.fx, l, r);
+                    self.chain.process(&self.fx, self.engine.tempo(&patch).unwrap_or(song.tempo), l, r);
                     l.iter_mut().zip(r).for_each(|(l, r)| *l = 0.5 * (*l + *r));
                 }
                 [] => {}
@@ -701,6 +706,8 @@ impl<I: Instrument> Plugin for Synth<I> {
         self.shared.set_sounding(self.engine.sounding());
         self.shared.light.store(self.engine.light(), Relaxed);
         self.shared.show_readings(self.engine.readings());
+        let [reduction, echo_s] = self.chain.shows();
+        self.shared.show_effects(reduction, echo_s);
         self.shared.step.store(self.engine.step().map_or(0xff, |s| s as u8), Relaxed);
         if self.engine.silent() && !self.chain.sounding() { ProcessStatus::Normal } else { ProcessStatus::KeepAlive }
     }

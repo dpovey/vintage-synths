@@ -170,7 +170,7 @@ struct Quad78;
 impl Instrument for Quad78 {
     const NAME: &'static str = "Quad-78";
     const CLAP_ID: &'static str = "dev.dpvy.quad78";
-    const DESCRIPTION: &'static str = "Four-voice synth with an arpeggiator and an ensemble, based on the Roland Jupiter-4";
+    const DESCRIPTION: &'static str = "Four voices and an arpeggiator, based on the Roland Jupiter-4";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[

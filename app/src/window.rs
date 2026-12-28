@@ -301,19 +301,21 @@ fn card(ui: &mut egui::Ui, e: &Entry, picture: &egui::TextureHandle, on: bool, w
     let size = size * (place.width() / size.x).min(place.height() / size.y);
     p.image(picture.id(), egui::Rect::from_center_size(place.center(), size), egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
     p.text(r.min + vec2(10.0, tall + 6.0), egui::Align2::LEFT_TOP, e.synth.name, FontId::new(17.0, FontFamily::Name("medium".into())), INK);
-    // what it is, and on a line of its own what it is based on
-    let about = e.synth.about;
-    let lines = match about.find("based on") { Some(i) => vec![about[..i].trim_end_matches([' ', ',']), &about[i..]], None => vec![about] };
-    let mut cut = false;
-    for (i, line) in lines.iter().enumerate() {
-        let mut job = egui::text::LayoutJob::simple(line.to_string(), FontId::proportional(12.5), DIM, wide - 20.0);
-        job.wrap.max_rows = 3 - lines.len();
-        let line = p.layout_job(job);
-        cut |= line.elided;
-        p.galley(r.min + vec2(10.0, tall + 31.0 + 17.0 * i as f32), line, DIM);
+    for (i, job) in about(e.synth.about, wide).into_iter().enumerate() {
+        p.galley(r.min + vec2(10.0, tall + 31.0 + 17.0 * i as f32), p.layout_job(job), DIM);
     }
-    let seen = seen.on_hover_cursor(egui::CursorIcon::PointingHand);
-    if cut { seen.on_hover_text(about) } else { seen }.clicked()
+    seen.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+}
+
+/// What a synth is, and on a line of its own what it is based on, for a card this wide. The text must fit the narrowest card: a test checks it.
+fn about(about: &str, wide: f32) -> Vec<egui::text::LayoutJob> {
+    let lines = match about.find("based on") { Some(i) => vec![about[..i].trim_end_matches([' ', ',']), &about[i..]], None => vec![about] };
+    let rows = 3 - lines.len();
+    lines.into_iter().map(|line| {
+        let mut job = egui::text::LayoutJob::simple(line.to_string(), FontId::proportional(12.5), DIM, wide - 20.0);
+        job.wrap.max_rows = rows;
+        job
+    }).collect()
 }
 
 fn picture(ctx: &egui::Context, e: &Entry) -> egui::TextureHandle {
@@ -337,5 +339,18 @@ mod tests {
     #[test]
     fn every_picture_can_be_read() {
         for e in synths::ALL { assert!(read_png(e.picture).is_some_and(|i| i.size[0] > 400), "{}", e.id) }
+    }
+
+    /// A synth's `DESCRIPTION` shows whole on its card: about 30 letters up to "based on", or 60 without it.
+    #[test]
+    fn every_description_fits_the_narrowest_card() {
+        let ctx = egui::Context::default();
+        dress(&ctx);
+        let _ = ctx.run(Default::default(), |ctx| for e in synths::ALL {
+            for job in about(e.synth.about, CARD) {
+                let line = ctx.fonts(|f| f.layout_job(job));
+                assert!(!line.elided, "{}: \"{}\" is too long for its card", e.id, line.text());
+            }
+        });
     }
 }

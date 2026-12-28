@@ -316,7 +316,7 @@ These show what a wavetable can do:
 | `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges. The effects are `fx_...`; a patch without them turns them off. What a mix means: [Effects](../docs/using.md#effects-in-every-synth) |
 | `cables` | for a synth with a patch panel: a list of `"output > input"`. `scripts/synth cables` lists the jacks. A patch without it takes all cables out |
 | `after` | song, artist, year and part; for Graft-26, what the patch combines |
-| `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described` or `guess` |
+| `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described`, `guess`, or `our own` for a sound that follows no record or machine |
 | `sources`, `notes` | links, and what is known, what is ours and how to play it |
 | `demo` | a phrase for `scripts/demo.py`, written as for `scripts/synth play`, with velocity and pressure where touch matters (`60@110^0-127`). Our own notes, not the song's tune |
 | `hears` | `guitar` or `drums`, for a patch of Mono-78 Insert: the sound from `scripts/sounds.py` that plays it in the demo, in place of a phrase |

@@ -1,0 +1,12 @@
+{
+  "name": "Dotted Lanterns",
+  "basis": "our own",
+  "notes": "Hold a chord: eighths in the song's tempo, and echoes a dotted eighth later that fall between them at any tempo.",
+  "demo": "52+59+64+67:5",
+  "values": {
+    "mode": 0, "arp_clock": 0, "ext_step": 1, "wave": 1, "cutoff": 0.38, "resonance": 0.25, "env_amt": 0.3,
+    "vcf_a": 0, "vcf_d": 0.45, "vcf_s": 0, "vcf_r": 0.5, "vca_a": 0, "vca_d": 0.48, "vca_s": 0, "vca_r": 0.5, "follow": 1,
+    "ensemble": 1, "level": 0.6, "volume": 1,
+    "fx_echo": 1, "fx_echo_note": 8, "fx_echo_repeats": 0.45, "fx_echo_mix": 0.4
+  }
+}

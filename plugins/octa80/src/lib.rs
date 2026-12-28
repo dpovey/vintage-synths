@@ -278,7 +278,7 @@ struct Octa80;
 impl Instrument for Octa80 {
     const NAME: &'static str = "Octa-80";
     const CLAP_ID: &'static str = "dev.dpvy.octa80";
-    const DESCRIPTION: &'static str = "Eight-voice synth with two filters in every voice, based on the Oberheim OB-Xa";
+    const DESCRIPTION: &'static str = "Eight voices with two filters, based on the Oberheim OB-Xa";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[

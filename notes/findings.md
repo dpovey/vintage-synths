@@ -821,9 +821,28 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   sensitivity moves the delay 8.7 times its range at full scale; the follower rectifies both halves of the wave; the sensitivity knob is
   a square law. FAULT (crackles up to 45 a second, and up to 75 % of the delayed sound leaking back) is a guess at an undocumented
   fault. Affects: any claim that it sounds like a 968.
-- **F-252** (2026-12-29, measured) A new effect for every synth is added after the older ones, so their parameters keep their ids and order, and runs where it
-  belongs: EQ, drive, phase, chorus, echo, reverb. For the phase unit, a Mono-82 note with the four older effects on was the same to the byte before and
-  after. Evidence: `ORDER` in `crates/synth-dsp/src/fx.rs`.
+- **F-263** (2026-12-29, measured) The effects run in this order: EQ, compressor, drive, phase, chorus, echo, reverb. A new one's parameters come after
+  all the older ones, whichever effect they belong to: the echo's note comes after the compressor's. Against the build before, all 341 sounds that
+  `scripts/same_sound.py` renders (every patch, and every synth as it opens) are the same to the byte, and a Mono-82 and a Poly-78 project saved by the older build
+  with five effects on renders the same file in both. Evidence: `BLOCKS` in `crates/synth-plugin/src/effects.rs`, `scripts/same_sound.py`.
+- **F-264** (2026-12-29, unverified, sourced) The dbx 160 of 1976 has three knobs: threshold (10 mV to 3 V), compression (1:1 to infinity) and output gain
+  (±20 dB). Its [manual](https://www.manualslib.com/manual/3334646/Dbx-160.html) gives true RMS detection with feed-forward gain reduction, 63 % of the change done after 15, 5 and 3 ms
+  for steps of 10, 20 and 30 dB, and a release of 120 dB a second. The later 160XT's [manual](https://www.manualslib.com/manual/1392726/Dbx-160xt.html?page=18) couples
+  two units by adding their power. The detector is that of [US patent 3,681,618](https://patents.google.com/patent/US3681618).
+- **F-265** (2026-12-29, measured) One average explains all four of those times: a mean square with a time constant of 36.2 ms falls by 120 dB a second, and does 63 % of a
+  change after 16.3, 6.9 and 2.9 ms for 10, 20 and 30 dB. The compressor is that average, with no other setting for speed. Its curve is within
+  0.15 dB of straight lines that meet at the threshold, from 1:1 to infinity, 40 dB below it to 20 above. Both sides are turned down by the same
+  amount. Evidence: `crates/synth-dsp/src/fx/tests.rs`.
+- **F-266** (2026-12-29, estimate) Assumed in the compressor, not sourced: that the 160's knee is sharp (the 160XT's manual offers the sharp knee as one of two),
+  that its two sides are linked by power as in the 160XT, though the 160 is mono, and a threshold of -40 to 0 dB of full scale. The distortion the manual gives is left
+  out. No original was measured. Affects: any claim that it sounds like a 160.
+- **F-267** (2026-12-29, measured) The compressor costs 0.03 % of one core at 48 kHz on an M5 Pro while it works. Switched off, it and every other effect measure 0.003 %, which includes
+  making the test's sound. Evidence: `cargo run --release -p synth-dsp --example fx_cost`.
+- **F-268** (2026-12-29, measured) On Digi-83's Finger Bass, played soft and hard in turn, the compressor at -34 dB and 5:1 brings the hard notes from 9.4 dB above the soft ones to
+  3.4 dB. Evidence: `demo/effects-compressor.m4a`, by `scripts/effect_demos.sh`.
+- **F-269** (2026-12-29, measured) An echo in time keeps to the tempo without a click through jumps, ramps, a tempo that wavers and one that stops. While a song slows by 2 beats a minute each second, its
+  echoes stay within 0.1 dB. Through the Audio Unit, a quarter note's echo comes after 1 s at 60 beats a minute, playing or stopped, and also once the
+  host gives no tempo any more; after 0.5 s if it never gave one. Evidence: `crates/synth-dsp/src/fx/tests.rs`, `scripts/check.sh`.
 - **F-148** (2026-12-29, measured) Tape-70 turned round twice gives the phrase back to within 0.00075 of full scale; played from the middle of
   a song it is within 0.000001 of playing through. DRIVE at 25, 50 and 100 % puts the third harmonic at -36, -21 and -13 dB and changes the
   level by +0.9, +0.6 and -2.2 dB; what folds back is at -119 dB. WOW at its most moves the speed by about 1.5 % either way.
@@ -910,6 +929,10 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 
 ## History
 
+- **F-252** (2026-12-29, measured) A new effect for every synth is added after the older ones, so their parameters keep their ids and order, and runs where it
+  belongs: EQ, drive, phase, chorus, echo, reverb. For the phase unit, a Mono-82 note with the four older effects on was the same to the byte before and
+  after. Evidence: `ORDER` in `crates/synth-dsp/src/fx.rs`.
+  Superseded by F-263 (2026-12-29): the compressor runs second, and an older effect can get a new parameter.
 - **F-130** (2026-12-29, measured) Adding the phase unit to every synth's effects leaves the older effects' parameters with their ids and
   their order; it is added after them and runs second. A Mono-82 note with the four older effects on is the
   same to the byte before and after. Evidence: `ORDER` in `crates/synth-dsp/src/fx.rs`.

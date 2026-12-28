@@ -36,7 +36,7 @@ PICTURES = {
     "grid71": ("grid71", "Vortex Swirl", "midi 90 3c 64 run 1.2".split()), "string74": ("string74", "Full Strings", CHORD), "chorus82": ("chorus82", None, TONE), "ensemble74": ("ensemble74", None, TONE),
     "phase74": ("phase74", None, TONE), "talk77": ("talk77", "Broad Daylight", VOICE),
     "tape70": ("tape70", None, "tone 440 .3 set Key=2 run 6 set Reverse=1 set Key=1 run 1.5".split()),
-    "effects": ("poly78", "Rule the World Pulse", click(878, 27)),
+    "effects": ("poly78", "Rule the World Pulse", ["set", "FX Compressor=1", "set", "FX Compressor Threshold=0.15", "set", "FX Echo=1", "set", "FX Echo Note=8", *CHORD, *click(878, 27)]),
 }
 
 

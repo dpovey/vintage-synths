@@ -67,7 +67,7 @@ Click a synth and play it from a MIDI keyboard, or from the computer's keys. [Mo
 Click a panel's display for its patches. [Using the synths](docs/using.md) covers what they share:
 
 - [knobs, faders and wheels](docs/using.md#controllers) of a MIDI controller
-- [the six effects in every synth](docs/using.md#effects-in-every-synth)
+- [the seven effects in every synth](docs/using.md#effects-in-every-synth)
 - [control from a script or an AI agent](docs/using.md#live-control)
 
 [The patch library](patches/README.md) lists the patches made for songs, and where their settings come from.
@@ -78,7 +78,6 @@ In no order yet:
 
 - Roland D-50
 - parts from later synths in Graft-26
-- a compressor among the effects, and echo times that follow the tempo
 - the rest of the Synthi 100, whose first stage is Grid-71: [what is left](notes/matrix.md#what-stage-2-would-add), from the
   [Doctor Who theme study](notes/doctor-who-theme.md)
 - [installers for Mac and Windows](notes/packaging.md)

@@ -319,7 +319,7 @@ struct Table82;
 impl Instrument for Table82 {
     const NAME: &'static str = "Table-82";
     const CLAP_ID: &'static str = "dev.dpvy.table82";
-    const DESCRIPTION: &'static str = "Eight-voice wavetable synth with analogue filters, based on the PPG Wave 2.2";
+    const DESCRIPTION: &'static str = "Eight-voice wavetable synth, based on the PPG Wave 2.2";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[

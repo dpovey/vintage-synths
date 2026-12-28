@@ -1,12 +1,15 @@
 //! The effects after a synth's engine: their parameters, their chain and their pedals. Everything comes from the list in
 //! `synth_dsp::fx`, so an effect added there appears in every synth.
 //!
+//! The echo has one more parameter than the effect itself: the note it lasts, which with the song's tempo gives its time.
+//!
 //! Parameter ids are `fx_chorus` for the switch and `fx_chorus_mix` for a knob; they follow the instrument's own.
 
-use crate::controls::button;
+use crate::controls::{button, choice};
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_dsp::fx::{ALL, Knob, ORDER, Slot, Unit};
+use std::sync::LazyLock;
+use synth_dsp::fx::{ALL, Knob, ORDER, Slot, Unit, echo};
 use synth_panel::{Color32, Pedal};
 
 enum Param1 {
@@ -14,6 +17,39 @@ enum Param1 {
     Knob(FloatParam),
 }
 pub struct FxParams(Box<[(String, Param1)]>);
+
+/// The parameters in their order, which is for good: new ones go at the end, whichever effect they are for.
+#[derive(Clone, Copy)]
+enum Block {
+    /// The switch and the knobs of an effect in `ALL`.
+    Effect(usize),
+    /// What note the echo lasts; `FREE` leaves it to its time knob.
+    EchoNote,
+}
+const BLOCKS: &[Block] = &[
+    Block::Effect(0), Block::Effect(1), Block::Effect(2), Block::Effect(3), Block::Effect(4), Block::Effect(5), Block::Effect(6), Block::EchoNote,
+];
+impl Block {
+    const fn len(self) -> usize {
+        match self { Block::Effect(e) => 1 + ALL[e].knobs.len(), Block::EchoNote => 1 }
+    }
+}
+/// Where the echo is in `ALL`.
+const ECHO: usize = 2;
+const FREE: &str = "Free";
+static NOTES: LazyLock<Vec<&str>> = LazyLock::new(|| std::iter::once(FREE).chain(echo::NOTES.iter().map(|n| n.0)).collect());
+
+/// "4:1" for the share a compressor takes off.
+fn ratio(share: f32) -> String {
+    let r = 1.0 / (1.0 - share).max(1e-9);
+    if r < 9.95 { format!("{r:.1}:1") } else if r < 100.0 { format!("{r:.0}:1") } else { "∞:1".into() }
+}
+/// The same back, from "4", "4:1" or "∞:1".
+fn share(text: &str) -> Option<f32> {
+    let r = text.split(':').next()?.trim();
+    if r == "∞" || r.eq_ignore_ascii_case("inf") { return Some(1.0) }
+    r.parse::<f32>().ok().filter(|r| *r >= 1.0).map(|r| 1.0 - 1.0 / r)
+}
 
 fn knob(effect: &str, k: &Knob) -> FloatParam {
     let range = if k.power == 1.0 {
@@ -33,15 +69,20 @@ fn knob(effect: &str, k: &Knob) -> FloatParam {
         Unit::Seconds => p
             .with_value_to_string(Arc::new(|v| if v < 0.9995 { format!("{:.*} ms", (v < 0.00995) as usize, v * 1e3) } else { format!("{v:.1} s") }))
             .with_string_to_value(Arc::new(move |s| number(s).map(|v| if s.contains("ms") { v / 1e3 } else { v }))),
+        Unit::Ratio => p.with_value_to_string(Arc::new(ratio)).with_string_to_value(Arc::new(share)),
         Unit::Decibels => p.with_unit(" dB").with_value_to_string(Arc::new(|v| if v.abs() < 0.05 { "0.0".into() } else { format!("{v:+.1}") })),
     }
 }
 
 impl Default for FxParams {
     fn default() -> Self {
-        Self(ALL.iter().flat_map(|e| {
-            let switch = (format!("fx_{}", e.id), Param1::Switch(button(&format!("FX {}", e.name), false)));
-            std::iter::once(switch).chain(e.knobs.iter().map(|k| (format!("fx_{}_{}", e.id, k.id), Param1::Knob(knob(e.name, k)))))
+        Self(BLOCKS.iter().flat_map(|b| match b {
+            Block::Effect(e) => {
+                let e = ALL[*e];
+                let switch = (format!("fx_{}", e.id), Param1::Switch(button(&format!("FX {}", e.name), false)));
+                std::iter::once(switch).chain(e.knobs.iter().map(|k| (format!("fx_{}_{}", e.id, k.id), Param1::Knob(knob(e.name, k))))).collect()
+            }
+            Block::EchoNote => vec![("fx_echo_note".to_string(), Param1::Switch(choice("FX Echo Note", 0, &NOTES)))],
         }).collect())
     }
 }
@@ -56,8 +97,8 @@ unsafe impl Params for FxParams {
 /// How many parameters they have.
 pub const COUNT: usize = {
     let (mut n, mut i) = (0, 0);
-    while i < ALL.len() {
-        n += 1 + ALL[i].knobs.len();
+    while i < BLOCKS.len() {
+        n += BLOCKS[i].len();
         i += 1;
     }
     n
@@ -65,23 +106,42 @@ pub const COUNT: usize = {
 /// Plain values, in the parameters' order.
 pub type Values = [f32; COUNT];
 
-/// The number of an effect's switch; its knobs follow.
+/// The number of each effect's switch; its knobs follow. Then that of the echo's note.
+const STARTS: ([usize; ALL.len()], usize) = {
+    let (mut starts, mut note, mut n, mut i) = ([usize::MAX; ALL.len()], 0, 0, 0);
+    while i < BLOCKS.len() {
+        match BLOCKS[i] { Block::Effect(e) => starts[e] = n, Block::EchoNote => note = n }
+        n += BLOCKS[i].len();
+        i += 1;
+    }
+    (starts, note)
+};
 fn first(effect: usize) -> usize {
-    ALL[..effect].iter().map(|e| 1 + e.knobs.len()).sum()
+    STARTS.0[effect]
 }
 
-/// The effects in `ALL`'s order.
-pub struct Chain(Vec<Slot>);
+/// The effects in `ALL`'s order, and how long the echo's delay is now.
+pub struct Chain(Vec<Slot>, f32);
 
 impl Chain {
     pub fn new(sample_rate: f32) -> Self {
-        Self(ALL.iter().map(|e| Slot::new(e, sample_rate)).collect())
+        Self(ALL.iter().map(|e| Slot::new(e, sample_rate)).collect(), 0.0)
     }
-    pub fn process(&mut self, values: &Values, left: &mut [f32], right: &mut [f32]) {
+    /// `tempo`: beats a minute, for an echo that lasts a note.
+    pub fn process(&mut self, values: &Values, tempo: f64, left: &mut [f32], right: &mut [f32]) {
+        let mut values = *values;
+        let note = (values[STARTS.1] as usize).checked_sub(1).and_then(|n| echo::NOTES.get(n));
+        if let Some((_, beats)) = note { values[first(ECHO) + 1] = echo::note_s(*beats, tempo) }
+        self.0[ECHO].follow(note.is_some());
+        self.1 = values[first(ECHO) + 1];
         for e in ORDER {
             let own = &values[first(e)..];
             self.0[e].process(own[0] > 0.5, &own[1..], left, right);
         }
+    }
+    /// For the board: by how many dB the compressor turns the sound down, and the echo's time in seconds.
+    pub fn shows(&self) -> [f32; 2] {
+        [self.0.iter().map(Slot::reduction).fold(0.0, f32::max), self.1]
     }
     /// Ends the tails, for a panic button.
     pub fn cut(&mut self) {
@@ -105,9 +165,13 @@ pub fn pedals(start: usize) -> Vec<Pedal> {
             "echo" => Color32::from_rgb(0xd9, 0x8a, 0x2b),
             "reverb" => Color32::from_rgb(0x5f, 0x8f, 0x5c),
             "drive" => Color32::from_rgb(0xc8, 0x4c, 0x3a),
+            "comp" => Color32::from_rgb(0xb3, 0x9d, 0xc6),
             "phase" => Color32::from_rgb(0xa9, 0xb0, 0xb8),
             _ => Color32::from_rgb(0x9a, 0x7c, 0xb0),
         };
-        Pedal { name: e.name, colour, switch: at, knobs: e.knobs.iter().enumerate().map(|(i, k)| (at + 1 + i, k.name)).collect() }
+        Pedal { name: e.name, colour, switch: at, knobs: e.knobs.iter().enumerate().map(|(i, k)| (at + 1 + i, k.name)).collect(), note: (*i == ECHO).then_some(start + STARTS.1), meter: e.id == "comp" }
     }).collect()
 }
+
+#[cfg(test)]
+mod tests;

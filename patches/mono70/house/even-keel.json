@@ -1,0 +1,13 @@
+{
+  "name": "Even Keel",
+  "basis": "our own",
+  "notes": "A plucked bass through the compressor at 4:1: soft notes and loud ones come out closer together.",
+  "demo": "28:.3:.05 28:.12:.13 40:.15:.1 35:.35:.05 33:.3:.05 33:.12:.13 45:.15:.1 31:.8:.3",
+  "values": {
+    "range1": 1, "wave1": 2, "level1": 0.9, "on1": 1, "range2": 1, "wave2": 3,
+    "level2": 0.6, "on2": 1, "freq2": 0.04, "cutoff": 0.24, "emphasis": 0.15, "contour": 0.45,
+    "f_attack": 0.0, "f_decay": 0.3, "f_sustain": 0.15, "attack": 0.06, "decay": 0.45, "sustain": 0.6,
+    "decay_on": 0, "key1": 1, "volume": 0.9,
+    "fx_comp": 1, "fx_comp_threshold": -22, "fx_comp_ratio": 0.75, "fx_comp_level": 7
+  }
+}

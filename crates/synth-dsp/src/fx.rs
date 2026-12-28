@@ -9,6 +9,7 @@
 //! whole stays about as loud as the dry sound alone.
 
 pub mod chorus;
+pub mod compressor;
 pub mod drive;
 pub mod echo;
 pub mod ensemble;
@@ -18,11 +19,12 @@ pub mod reverb;
 pub mod sweeps;
 
 /// The effects a synth has, in the order of their parameters: add new ones at the end, so that the others keep their numbers.
-pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO, &phase::INFO, &drive::INFO];
-/// The order a synth runs them in, as places in `ALL`. Tone first, so that it shapes the synth and not the room, and what the drive gets to
-/// distort; then the phase unit, which follows the level of the notes themselves; the chorus thickens the sound before it is repeated; the reverb is last, so that the
-/// echoes are in the room too.
-pub const ORDER: [usize; ALL.len()] = [0, 5, 4, 1, 2, 3];
+pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO, &phase::INFO, &drive::INFO, &compressor::INFO];
+/// The order a synth runs them in, as places in `ALL`. Tone first, so that it shapes the synth and not the room, and a bass cut
+/// also keeps the bass from working the compressor. That comes before the drive, which then distorts every note about as much, and
+/// before all that rings on, or it would pump the tails. The phase unit follows the level of the notes, so it too comes before the
+/// echoes. The chorus thickens the sound before it is repeated; the reverb is last, so that the echoes are in the room too.
+pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
@@ -55,6 +57,8 @@ pub enum Unit {
     Hertz,
     Seconds,
     Decibels,
+    /// A compressor's ratio, as the share of what is over the threshold that it takes off: 0 is 1:1, 0.75 is 4:1 and 1 has no end.
+    Ratio,
     /// Whole numbers, each a setting of its own.
     Step,
 }
@@ -69,6 +73,12 @@ pub trait Effect: Send {
     fn gap_s(&self, values: &[f32]) -> f32;
     /// Forgets all sound. Cheap enough for the audio thread.
     fn clear(&mut self);
+    /// Whether its times follow a tempo, which may drift, and not a knob.
+    fn follow(&mut self, _tempo: bool) {}
+    /// By how many dB it turns the sound down at the moment, for a meter.
+    fn reduction(&self) -> f32 {
+        0.0
+    }
 }
 
 /// The levels for a mix of `share`, for an effect `power` times as strong as the dry sound (as a mean square).
@@ -116,6 +126,13 @@ impl Slot {
     /// There is or may be something to hear after its input has ended.
     pub fn sounding(&self) -> bool {
         self.running
+    }
+    pub fn follow(&mut self, tempo: bool) {
+        self.effect.follow(tempo);
+    }
+    /// As the effect's; 0 while it is off or rests.
+    pub fn reduction(&self) -> f32 {
+        if self.running { self.effect.reduction() } else { 0.0 }
     }
     /// Forgets all sound, for a new start: the next sound has the effect from its first sample.
     pub fn clear(&mut self) {

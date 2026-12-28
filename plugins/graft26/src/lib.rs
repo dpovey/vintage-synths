@@ -339,7 +339,7 @@ struct Graft26;
 impl Instrument for Graft26 {
     const NAME: &'static str = "Graft-26";
     const CLAP_ID: &'static str = "dev.dpvy.graft26";
-    const DESCRIPTION: &'static str = "Eight-voice synth whose oscillators, filters, envelopes and the rest are chosen from the other synths";
+    const DESCRIPTION: &'static str = "Eight-voice synth built from the parts of the others";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[
