@@ -43,9 +43,10 @@ one column per bank. To try a file without rebuilding: `scripts/synth patch FILE
 | Astradyne, Ultravox: solo | Star Dyne Solo | descriptions; the amounts are ours |
 | Fade to Grey, Visage: slide in the introduction | Grey Swoop | the player's description; the amounts are ours |
 | Gimme! Gimme! Gimme!, ABBA: lead line | After Midnight Lead | our guess |
-| Doctor Who theme (1980), Peter Howell: opening melody | Vortex Melody | our guess; the Odyssey itself is documented |
+| Doctor Who theme (1980), Peter Howell: opening melody, as on the record | Vortex Melody | measurements of the title music and of Howell playing it |
+| The same, as he demonstrated it in 1982 | Vortex Melody Bright | measurements of Howell playing it |
 
-None has been compared with its record. Each file has the sources, what to add (chorus, reverb) and how to play it.
+Only the two Doctor Who patches have been measured against a recording. Each file has the sources, what to add (chorus, reverb) and how to play it.
 
 ## Format
 
@@ -54,7 +55,7 @@ None has been compared with its record. Each file has the sources, what to add (
 | `name` | shown on the display; unique within the synth |
 | `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges |
 | `after` | song, artist, year and part |
-| `basis` | `factory sheet`, `published recipe`, `described` or `guess` |
+| `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described` or `guess` |
 | `sources`, `notes` | links, and what is known, what is ours and how to play it |
 | `demo` | a phrase for `scripts/demo.py`, written as for `scripts/synth play`. Our own notes, not the song's tune |
 

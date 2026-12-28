@@ -1,0 +1,25 @@
+{
+  "name": "Vortex Melody Bright",
+  "after": "Doctor Who theme, Peter Howell's version (1980): the opening melody, as he demonstrated it in 1982",
+  "basis": "measured",
+  "sources": [
+    "https://www.youtube.com/watch?v=RZuf0LIU-2A",
+    "https://www.electricityclub.co.uk/peter-howell-interview/",
+    "https://web.archive.org/web/20110106235128/http://markayres.rwsprojects.co.uk/DWTheme.htm"
+  ],
+  "notes": "Set from measurements of Howell playing the line on an ARP Odyssey Mk III in a 1982 BBC film. One oscillator only, with a square wave: the panel is in shot, with VCO-1 up in the mixer and VCO-2 and the noise down, and the sound has odd harmonics only. The filter is nearly open, so it is much brighter than the record. Notes slide with a time constant of about 45 ms. Press the middle pad half way, or use the mod wheel, for his vibrato on long notes: 3.8 Hz, about a quarter of a semitone either way. The phrase is ours, not the tune.",
+  "demo": "76:.8:~ 83:.35:~ 81:1.1:.05 74:.3:~ 78:.3:~ 76:2:.6",
+  "values": {
+    "level1": 1,
+    "wave1": 1,
+    "lfo_rate": 0.657,
+    "vcf_env": 0,
+    "vca_env_from": 0,
+    "ar_attack": 0.055,
+    "ar_release": 0.42,
+    "cutoff": 0.835,
+    "resonance": 0.05,
+    "vcf_key": 0.25,
+    "portamento": 0.145
+  }
+}

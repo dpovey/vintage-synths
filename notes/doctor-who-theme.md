@@ -1,6 +1,6 @@
 # Building the gear behind the 1980 Doctor Who theme
 
-Checked 28 Dec 2026. This is research and a plan; of the gear below only the Odyssey style synth is built (Duo-78), and nothing has been compared with the record by ear.
+Checked 28 Dec 2026. This is research and a plan; of the gear below only the Odyssey style synth is built (Duo-78), and only its melody patch has been measured against a recording.
 
 ## Recommendation
 
@@ -50,13 +50,14 @@ who looks after the Workshop's archive. Where Howell and Ayres differ, both are 
 | Additional sounds | EMS Synthi 100 | **Use confirmed, part unknown** | Howell lists it among the sources. No source found says what it played |
 
 **The 1982 video** is real: [The Music Arcade, 2 February 1982](https://www.youtube.com/watch?v=RZuf0LIU-2A), on the BBC Archive
-channel. I did not watch it: YouTube returned empty captions, so this note uses the BBC's description and the quotes on
+channel. Its panel shots and sound were measured for the melody (F-62 and
+F-63 in `findings.md`); the spoken parts were not transcribed, so the quotes here come from the BBC's description and
 [Equipboard](https://web.archive.org/web/20251008221729/https://equipboard.com/pros/peter-howell). Treat it as a
 simplified demonstration, two years after the session. The vocoder in it is a
 [Roland SVC-350](https://articles.roland.com/doctor-who-theme-1980-by-peter-howell/), not the EMS; by 1984 the EMS was
 ["largely retired"](https://www.muzines.co.uk/articles/the-sound-house/3292) in favour of Roland's.
 
-**What no source I found gives:** any synth settings, what was fed into the vocoder, and the reverb used on the bass. Those have to
+**What no source I found gives:** written synth settings (the melody's are measured, F-62), what was fed into the vocoder, and the reverb used on the bass. Those have to
 come from listening. Howell's book *Radiophonic Times* (2021) may say more; I have not read it.
 
 ## The gear: what exists and what we lack

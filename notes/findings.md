@@ -184,9 +184,18 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
 - **F-55** (2026-12-28, measured) Duo-78's worst alias on a C7: saw -92 dB, sync -85, pulse -86, synced pulse -80, ring modulator -68,
   below 16 kHz at 48 kHz. Two notes take 0.7 % of one core of an M5 Pro. Evidence: `aliases_stay_far_below_the_note`,
   `scripts/check.sh`.
-- **F-56** (2026-12-28, unverified) Duo-78's song patches: Chameleon from a published recipe written on the reissue, with its two-pole
-  filter and drive switch, which we don't have; Astradyne and Fade to Grey from descriptions; Gimme! Gimme! Gimme! and the Doctor
-  Who melody guessed, though sources name an Odyssey for both. Evidence: `patches/duo78/songs/`.
+- **F-62** (2026-12-28, measured) The Doctor Who melody, from [a 1982 BBC film](https://www.youtube.com/watch?v=RZuf0LIU-2A) of Howell
+  playing it on an Odyssey Mk III (4:14 to 4:37): one oscillator with a square wave. Even harmonics are at least 37 dB down; the third,
+  fifth, seventh and ninth are at -8, -12, -16 and -20 dB on C#5. The panel in shot agrees: in the mixer only VCO-1 is up. Notes
+  slide with a time constant of about 45 ms, long notes get 3.8 Hz vibrato of about 23 cents either way from the pads, attack is about
+  60 ms and release a few tenths of a second. The switches can't be read. Affects: `patches/duo78/songs/doctor-who-melody-1982.json`.
+- **F-63** (2026-12-28, measured) In the title music in the same film (0:55 to 1:02) the same line is close to a sine wave: the third
+  harmonic is at about -31 dB on C#5 and -44 on C#6, with a slide of about 55 ms. Whether Howell closed the synth's filter or
+  darkened it later is not known. Vortex Melody gives -31 and -41, and its filter settings are ours. Echo, reverb and other parts
+  overlap the line, so its attack and release are taken from F-62. Affects: `patches/duo78/songs/doctor-who-melody.json`.
+- **F-64** (2026-12-28, unverified) Duo-78's other song patches: Chameleon from a published recipe written on the reissue, with its
+  two-pole filter and drive switch, which we don't have; Astradyne and Fade to Grey from descriptions; Gimme! Gimme! Gimme! guessed,
+  though sources name an Odyssey. None has been compared with its record. Evidence: `patches/duo78/songs/`.
 
 ## Controllers
 
@@ -280,3 +289,7 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
   off (12 ms), and how much fast playing raises the contours. The review heard that rise but gives no figure. The Drift knob is our
   own addition, where the original has its headphone volume. Affects: any claim that it sounds like a Minimoog.
   Superseded by F-60 (2026-12-28): the square, narrow pulse and shark tooth have been measured (F-58).
+- **F-56** (2026-12-28, unverified) Duo-78's song patches: Chameleon from a published recipe written on the reissue, with its two-pole
+  filter and drive switch, which we don't have; Astradyne and Fade to Grey from descriptions; Gimme! Gimme! Gimme! and the Doctor
+  Who melody guessed, though sources name an Odyssey for both. Evidence: `patches/duo78/songs/`.
+  Superseded by F-62 to F-64 (2026-12-28): the Doctor Who patch is now set from measurements, not guessed.
