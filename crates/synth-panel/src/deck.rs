@@ -118,13 +118,18 @@ impl Dialog {
         } else {
             format!("choose file with prompt \"Load a cartridge or a voice (.{})\"", files.extension)
         };
-        let child = Command::new("/usr/bin/osascript")
-            .args(["-e", "try", "-e", "activate", "-e", "end try", "-e", &format!("POSIX path of ({ask})")])
-            .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
-        Ok(Self { child, save, extension: files.extension })
+        Ok(Self { child: Self::run(&ask)?, save, extension: files.extension })
+    }
+    /// A dialog of these words of AppleScript, for a file to read.
+    pub(super) fn ask(ask: &str) -> std::io::Result<Self> {
+        Ok(Self { child: Self::run(ask)?, save: false, extension: "" })
+    }
+    fn run(ask: &str) -> std::io::Result<Child> {
+        Command::new("/usr/bin/osascript").args(["-e", "try", "-e", "activate", "-e", "end try", "-e", &format!("POSIX path of ({ask})")])
+            .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()
     }
     /// Once it has closed: the file, or none if it was cancelled.
-    fn answer(&mut self) -> Option<Option<PathBuf>> {
+    pub(super) fn answer(&mut self) -> Option<Option<PathBuf>> {
         let status = self.child.try_wait().ok()??;
         let mut path = String::new();
         if let Some(mut out) = self.child.stdout.take() { let _ = out.read_to_string(&mut path); }

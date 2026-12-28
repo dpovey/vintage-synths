@@ -22,6 +22,7 @@
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
 //     pull X Y DX DY     a drag in any direction; `hold X Y DX DY` leaves the button down and `drop` lets it go
 //     force STAGE P      while it is down: a trackpad's pressure, 0 to 1 within a click (stage 1) or a deep one (2)
+//     onto FILE          drag this file onto the editor and let it go there; says whether the editor took it
 //     type TEXT          type it on the computer's keyboard, into what was clicked last
 //     ctl JSON           send a line to the synth's own control socket, as scripts/synth does; prints the answer
 //     ctlbad JSON        the same for a request that must be refused
@@ -216,6 +217,22 @@ static void type(NSString *text) {
       if (up) [t keyUp:e]; else [t keyDown:e]; pump(.03); } }
   settle();
 }
+// what a file dragged from the Finder looks like to a view
+@interface Dragged : NSObject @property NSPasteboard *draggingPasteboard; @end
+@implementation Dragged
+- (NSPoint)draggingLocation { return NSMakePoint(200, 200); }
+- (NSDragOperation)draggingSourceOperationMask { return NSDragOperationCopy; }
+@end
+static void onto(NSString *file) {
+  NSView *t = [win.contentView hitTest:NSMakePoint(200, 200)]; while (t && !t.registeredDraggedTypes.count) t = t.superview;
+  if (!t) { printf("onto: no view takes files\n"); return; }
+  Dragged *d = [Dragged new]; d.draggingPasteboard = [NSPasteboard pasteboardWithUniqueName];
+  [d.draggingPasteboard declareTypes:@[NSFilenamesPboardType] owner:nil];
+  NSString *path = [NSURL fileURLWithPath:file].path; [d.draggingPasteboard setPropertyList:@[path] forType:NSFilenamesPboardType];
+  id<NSDraggingInfo> info = (id)d; BOOL took = [t draggingEntered:info] != NSDragOperationNone; pump(.1);
+  if (took) { [t draggingUpdated:info]; pump(.05); took = [t performDragOperation:info]; }
+  printf("onto: %s\n", took ? "taken" : "refused"); [d.draggingPasteboard releaseGlobally]; pump(.3); settle();
+}
 static void rclick(double x, double y) {
   NSView *t = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
   [t mouseMoved:event(NSEventTypeMouseMoved, x, y)]; pump(.06);
@@ -300,6 +317,7 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"open"]) open_editor();
     else if ([a isEqual:@"shot"]) shot(@(ARG));
     else if ([a isEqual:@"rclick"]) { double x = atof(ARG), y = atof(ARG); rclick(x, y); }
+    else if ([a isEqual:@"onto"]) onto(@(ARG));
     else if ([a isEqual:@"type"]) type(@(ARG));
     else if ([a isEqual:@"click"]) { double x = atof(ARG), y = atof(ARG); hold(x, y, 0, 0); drop(); }
     else if ([a isEqual:@"drag"]) { double x = atof(ARG), y = atof(ARG), dy = atof(ARG); hold(x, y, 0, dy); drop(); }

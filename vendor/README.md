@@ -75,7 +75,7 @@ To update nih_plug_egui: copy the new version here the same way and re-apply its
 ## egui-baseview (rev ec70c3fe, the rev nih_plug_egui pins)
 
 Copied from the git checkout without examples, used through `[patch."https://github.com/BillyDM/egui-baseview.git"]`
-in `../Cargo.toml`. Three patches, in `egui-baseview.patch`:
+in `../Cargo.toml`. Four patches, in `egui-baseview.patch`:
 
 - A pass with no shapes and no texture changes is not presented. egui answers each `request_repaint()` with two
   repaints, so an editor that draws only some passes (at most 33 times a second in the case measured) presented
@@ -86,6 +86,8 @@ in `../Cargo.toml`. Three patches, in `egui-baseview.patch`:
   being typed.
 - On Windows a drag that leaves the panel still ends when the button is let go. egui-baseview forgot where the mouse was and dropped
   the release, so the control stayed held (F-135). `scripts/winapp.c` checks it.
+- Files can be dragged onto an editor that asks for them, by setting egui's temporary value "takes files" to true. egui-baseview had
+  the window refuse every file. All other editors still refuse them. `scripts/auhost.m` checks both (`onto`).
 
 To update: copy the new rev here the same way and re-apply the patch.
 

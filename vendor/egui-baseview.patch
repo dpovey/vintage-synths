@@ -1,6 +1,6 @@
 diff -ruN upstream/egui-baseview/src/window.rs vendor/egui-baseview/src/window.rs
---- upstream/egui-baseview/src/window.rs	2026-12-29 01:00:45
-+++ vendor/egui-baseview/src/window.rs	2026-12-29 01:05:14
+--- upstream/egui-baseview/src/window.rs	2026-12-29 08:30:15
++++ vendor/egui-baseview/src/window.rs	2026-12-29 08:30:15
 @@ -87,6 +87,9 @@
      start_time: Instant,
      egui_input: egui::RawInput,
@@ -70,7 +70,7 @@ diff -ruN upstream/egui-baseview/src/window.rs vendor/egui-baseview/src/window.r
                  }
                  baseview::MouseEvent::WheelScrolled {
                      delta: scroll_delta,
-@@ -480,6 +501,11 @@
+@@ -480,10 +501,29 @@
                          modifiers: self.egui_input.modifiers,
                      });
                  }
@@ -82,7 +82,25 @@ diff -ruN upstream/egui-baseview/src/window.rs vendor/egui-baseview/src/window.r
                  baseview::MouseEvent::CursorLeft => {
                      self.pointer_pos_in_points = None;
                      self.egui_input.events.push(egui::Event::PointerGone);
-@@ -511,6 +537,11 @@
+                 }
++                // Patch (vintage-synths): files dragged onto an editor that says it takes them. The others refuse them, as before.
++                baseview::MouseEvent::DragEntered { data, .. } | baseview::MouseEvent::DragMoved { data, .. } | baseview::MouseEvent::DragDropped { data, .. } => {
++                    let takes = self.egui_ctx.data(|d| d.get_temp::<bool>(egui::Id::new("takes files"))).unwrap_or(false);
++                    let baseview::DropData::Files(files) = data else { return EventStatus::Ignored };
++                    if !takes { return EventStatus::Ignored }
++                    if matches!(event, baseview::MouseEvent::DragDropped { .. }) {
++                        self.egui_input.hovered_files.clear();
++                        self.egui_input.dropped_files = files.iter().map(|f| egui::DroppedFile { path: Some(f.clone()), ..Default::default() }).collect();
++                    } else {
++                        self.egui_input.hovered_files = files.iter().map(|f| egui::HoveredFile { path: Some(f.clone()), ..Default::default() }).collect();
++                    }
++                    return EventStatus::AcceptDrop(baseview::DropEffect::Copy);
++                }
++                baseview::MouseEvent::DragLeft => self.egui_input.hovered_files.clear(),
+                 _ => {}
+             },
+             baseview::Event::Keyboard(event) => {
+@@ -511,6 +551,11 @@
                          // prevent `rustfmt` from breaking this
                      }
                      _ => (),

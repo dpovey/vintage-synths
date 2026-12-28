@@ -11,6 +11,7 @@ pub mod screen;
 pub mod tape;
 
 use std::sync::{Arc, Mutex};
+use synth_samples::{Bank, SLOTS, factory};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU16, AtomicU32, AtomicU64, Ordering::Relaxed};
 
 pub const MAX_PARAMS: usize = 512;
@@ -82,6 +83,8 @@ pub struct Shared {
     pub score: Arc<score::Score>,
     /// The same, for one whose sequencer has a [`tape::Tape`] instead.
     pub tape: Option<Arc<tape::Tape>>,
+    /// The sounds of an engine that plays samples.
+    pub bank: Option<Arc<Bank>>,
     pub screen: screen::Screen,
 }
 
@@ -156,6 +159,7 @@ impl Default for Shared {
             ribbon_press: AtomicU32::new(0),
             score: Arc::default(),
             tape: None,
+            bank: None,
             screen: Default::default(),
         }
     }
@@ -173,6 +177,10 @@ impl Shared {
             (Recording::Score(end, notes), None) => self.score.load(&(*end, notes.clone())),
             _ => {}
         }
+    }
+    /// Puts these sounds, by the names they are made by, in the bank; the slots after them are empty. Not for the audio thread.
+    pub fn take_sounds<S: AsRef<str>>(&self, names: &[S]) {
+        if let Some(b) = &self.bank { b.put_all(std::array::from_fn::<_, SLOTS, _>(|i| names.get(i).and_then(|n| factory::get(n.as_ref())).unwrap_or_default())) }
     }
     pub fn set_sounding(&self, keys: u128) {
         self.sounding[0].store(keys as u64, Relaxed);

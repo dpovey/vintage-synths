@@ -7,6 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+synth-samples.workspace = true
 synth-surface.workspace = true
 nih_plug.workspace = true
 nih_plug_egui.workspace = true

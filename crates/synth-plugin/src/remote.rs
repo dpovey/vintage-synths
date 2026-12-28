@@ -3,7 +3,7 @@
 //!
 //!   {"cmd":"info"}                                  {"cmd":"get"}
 //!   {"cmd":"set","values":{"cutoff":0.4}}           {"cmd":"patches"}
-//!   {"cmd":"patch","name":"Warm Pad"}               or with "values" (and "cables", "sequence"): sets those, everything else to its default
+//!   {"cmd":"patch","name":"Warm Pad"}               or with "values" (and "cables", "sequence", "sounds"): sets those, everything else to its default
 //!   {"cmd":"load","file":"f0430900..."}             a patch file of the original's, in hexadecimal digits
 //!   {"cmd":"cables"}                                the jacks and what is plugged in, "output > input"; both ends are on one "board"
 //!   {"cmd":"cables","plug":["mg_tri > total"],"unplug":["freq"]}
@@ -11,6 +11,9 @@
 //!   {"cmd":"sequence"}                              what the synth's own sequencer has recorded
 //!   {"cmd":"sequence","notes":"250: 60 0 100, 62 125 225"}
 //!   {"cmd":"sequence","notes":"1 0 5 24 36, 4 24 25"}     a sequencer of events: LAYER START STOP and two voltages of 64 steps, none for layer 4
+//!   {"cmd":"sounds"}                                the samples of a sampler, whole as "text" for "patch", and the sounds it can make
+//!   {"cmd":"sound","slot":2,"make":"BELL"}          one of those, in slot 1 to 8
+//!   {"cmd":"sound","slot":2,"file":"52494646...","name":"DOOR"}   a WAV or AIFF; also "start", "end" (seconds), "root" (MIDI note), "rate" (Hz)
 //!   {"cmd":"notes","on":[[60,0.8]],"off":[64]}      {"cmd":"panic"}
 //!   {"cmd":"notes","press":[[60,0.5]]}              how hard a held key is pressed
 //!
@@ -26,6 +29,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::{Acquire, Relaxed, Rele
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 use synth_panel::{CARTRIDGE, Library, Preset, unhex};
+use synth_samples::{Bank, convert::{Wish, convert}, factory};
 use synth_surface::{Shared, Recording, cables::{Board, Cable}};
 
 /// What a key does; levels are 0 to 1.
@@ -209,6 +213,7 @@ impl Target {
 
     fn play(&self, p: &Preset) -> Result<(), String> {
         if let Some(notes) = &p.sequence { self.shared.play_back(notes) }
+        if let Some(names) = &p.sounds { self.shared.take_sounds(names) }
         self.sound(&p.name, &self.read(&p.values.iter().map(|(k, v)| (k.clone(), json!(v))).collect(), false)?, (!p.partial).then_some(&p.cables));
         Ok(())
     }
@@ -242,7 +247,7 @@ impl Target {
             "info" => {
                 let pending = self.shared.pending_name.lock().ok().and_then(|p| p.clone());
                 let preset = pending.unwrap_or_else(|| self.preset.read().map(|p| p.clone()).unwrap_or_default());
-                object(json!({"synth": self.name, "pid": std::process::id(), "preset": preset, "cables": !self.cables.jacks().is_empty(), "sequence": true}))
+                object(json!({"synth": self.name, "pid": std::process::id(), "preset": preset, "cables": !self.cables.jacks().is_empty(), "sequence": true, "sounds": self.shared.bank.is_some()}))
             }
             "get" => {
                 // through text, or 0.588 would be sent as 0.5879999995231628
@@ -270,7 +275,16 @@ impl Target {
                 let set = self.read(values()?, false)?;
                 let cables = self.cable_list(&q["cables"])?;
                 let notes = sequence_of(&q["sequence"], self.shared.tape.is_some())?;
+                // names of sounds it can make, or all eight as `sounds` gives them
+                let whole = q["sounds"].as_str().map(Bank::parse).transpose()?;
+                let sounds = if whole.is_some() { Vec::new() } else { list_of(&q["sounds"], "sounds")? };
+                if let Some(n) = sounds.iter().find(|n| !n.is_empty() && !factory::NAMES.contains(&n.as_str())) { return Err(format!("no sound \"{n}\"")) }
                 if let Some(notes) = &notes { self.shared.play_back(notes) }
+                match (whole, &self.shared.bank) {
+                    (Some(all), Some(bank)) => bank.put_all(all),
+                    _ if !q["sounds"].is_null() => self.shared.take_sounds(&sounds),
+                    _ => {}
+                }
                 self.sound(name, &set, Some(&cables));
                 Ok(Map::new())
             }
@@ -315,6 +329,33 @@ impl Target {
                     self.changed();
                 }
                 object(json!({"notes": self.shared.recorded()}))
+            }
+            "sounds" => {
+                let bank = self.shared.bank.as_ref().ok_or("this synth has no samples")?;
+                let one = |(i, (name, cycles)): (usize, (String, u8))| json!({"slot": i + 1, "name": name, "cycles": cycles, "made": factory::get(&name).is_some_and(|s| s == bank.sound(i))});
+                object(json!({"text": bank.text(), "sounds": bank.names().into_iter().enumerate().map(one).collect::<Vec<_>>(), "makes": factory::NAMES}))
+            }
+            "sound" => {
+                let bank = self.shared.bank.as_ref().ok_or("this synth has no samples")?;
+                let slot = q["slot"].as_u64().filter(|n| (1..=synth_samples::SLOTS as u64).contains(n)).ok_or("\"slot\" must be 1 to 8")? as usize - 1;
+                let (sound, looped, more) = if let Some(name) = q["make"].as_str() {
+                    let name = name.to_ascii_uppercase();
+                    (factory::get(&name).ok_or_else(|| format!("no sound \"{name}\""))?, factory::looped(&name), json!({}))
+                } else {
+                    let bytes = q["file"].as_str().and_then(unhex).ok_or("a sound needs \"make\" or a \"file\" in hexadecimal digits")?;
+                    let number = |k: &str| if q[k].is_null() { Ok(None) } else { q[k].as_f64().filter(|x| x.is_finite()).map(Some).ok_or_else(|| format!("\"{k}\" must be a number")) };
+                    let wish = Wish { start: number("start")?.unwrap_or(0.0), end: number("end")?.unwrap_or(0.0), root: number("root")?.map(|n| n.clamp(0.0, 127.0) as f32), rate: number("rate")? };
+                    let c = convert(&synth_samples::file::read(&bytes)?, q["name"].as_str().unwrap_or("SAMPLE"), &wish)?;
+                    let about = json!({"rate": c.rate.round(), "root": (c.root * 100.0).round() / 100.0, "sure": c.sure, "start": c.taken.0, "end": c.taken.1});
+                    (c.sound, c.looped, about)
+                };
+                let mut answer = object(more)?;
+                answer.insert("name".into(), sound.name.clone().into());
+                if let Some((at, len)) = looped { answer.insert("loop".into(), json!([at + 1, len])); }
+                bank.put(slot, sound);
+                for (i, v) in (self.library.looped)(slot, looped) { self.shared.drive(i, unsafe { self.ptrs[i].preview_normalized(v) }) }
+                self.changed();
+                Ok(answer)
             }
             "notes" => {
                 let key = |v: &Value| v.as_u64().filter(|n| *n < 128).map(|n| n as u8).ok_or(format!("{v} is not a note (0 to 127)"));

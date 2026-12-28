@@ -2601,6 +2601,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
+name = "sample83"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-samples",
+]
+
+[[package]]
 name = "scoped-tls"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2885,6 +2897,7 @@ dependencies = [
  "nih_plug",
  "nih_plug_egui",
  "objc",
+ "synth-samples",
  "synth-surface",
 ]
 
@@ -2906,12 +2919,24 @@ dependencies = [
  "serde_json",
  "synth-dsp",
  "synth-panel",
+ "synth-samples",
  "synth-surface",
+]
+
+[[package]]
+name = "synth-samples"
+version = "0.1.0"
+dependencies = [
+ "miniz_oxide 0.9.1",
+ "synth-dsp",
 ]
 
 [[package]]
 name = "synth-surface"
 version = "0.1.0"
+dependencies = [
+ "synth-samples",
+]
 
 [[package]]
 name = "table82"

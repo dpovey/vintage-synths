@@ -1,0 +1,12 @@
+[package]
+name = "synth-samples"
+description = "Short 8-bit sampled sounds: reading audio files, converting, making them from harmonics or by hand, and sharing them with an engine."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+synth-dsp.workspace = true
+# MIT, Zlib or Apache-2.0
+miniz_oxide = "0.9"

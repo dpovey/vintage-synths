@@ -1,7 +1,10 @@
 [package]
 name = "synth-surface"
-description = "Hardware controllers: CC bindings, learn, and pickup so a knob never makes a parameter jump. No dependencies."
+description = "Hardware controllers: CC bindings, learn, and pickup so a knob never makes a parameter jump. "
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+
+[dependencies]
+synth-samples.workspace = true

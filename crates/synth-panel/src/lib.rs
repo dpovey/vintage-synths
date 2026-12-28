@@ -16,6 +16,7 @@ mod keypad;
 mod library;
 mod menu;
 mod screen;
+pub mod monitor;
 pub mod studio;
 mod writer;
 
@@ -30,6 +31,7 @@ pub use deck::Membrane;
 pub use grid::Grid;
 pub use keypad::{Field, Keypad, Legend, Page, Shows};
 pub use menu::{Book, Menu};
+pub use monitor::Monitor;
 pub use studio::{Module, Place, Studio};
 pub use writer::Writer;
 pub use draw::figure::Sketch;
@@ -194,6 +196,8 @@ enum Look {
     Suitcase,
     /// A console of small modules in a wooden case, with pages for its two pin matrices and its sequencer.
     Studio(&'static Studio),
+    /// A green screen in a pale case over a keyboard, with a page for each thing one does to a sampled sound.
+    Monitor(&'static Monitor),
     /// Saturated blue under a dark lid, with heavy white frames, small black knobs, a long green display and a keypad. A drawer below the keys
     /// has the waves and every number.
     Keyed(&'static Keypad),
@@ -409,6 +413,11 @@ pub const TABLE_RING: (f32, f32) = (843.0, 413.0);
 /// plate. The matrices, the oscilloscope, the meters and the sequencer's page are the look's own.
 pub const fn studio(s: &'static Studio) -> Style {
     Style { top: Color32::from_rgb(0xd2, 0xd2, 0xcc), bottom: Color32::from_rgb(0xc2, 0xc2, 0xbc), ink: Color32::from_rgb(0x16, 0x16, 0x18), look: Look::Studio(s) }
+}
+/// A green screen in a pale case, over a keyboard. Sections have the number of the page they are on; those without one are there on every page. For a synth
+/// whose engine has a `Bank`.
+pub const fn monitor(m: &'static Monitor) -> Style {
+    Style { top: draw::monitor::CASE.0, bottom: draw::monitor::CASE.1, ink: Color32::from_rgb(0x2c, 0x2a, 0x26), look: Look::Monitor(m) }
 }
 
 impl Style {
@@ -719,6 +728,7 @@ impl Look {
             Look::Patchbay => draw::patchbay::frame(w, h),
             Look::Suitcase => draw::suitcase::frame(w, h),
             Look::Studio(_) => draw::studio::frame(w, h),
+            Look::Monitor(_) => draw::monitor::frame(w),
             Look::Keyed(_) => draw::keyed::frame(w),
             Look::Sparse(_) => draw::sparse::frame(w),
             Look::Table => draw::table::frame(w, h),
@@ -782,6 +792,8 @@ enum Hit {
     Keypad(keypad::Part),
     /// Something of the `studio` look's own.
     Studio(studio::Part),
+    /// Something on the screen of the `monitor` look.
+    Monitor(monitor::Part),
     /// A button or the display of the `sparse` look.
     Menu(menu::Part),
     /// The button for the effects' board, and the board itself beside its controls.
@@ -1033,6 +1045,7 @@ struct View {
     pad: keypad::Desk,
     menu: menu::Desk,
     studio: studio::Desk,
+    monitor: monitor::Desk,
 }
 
 impl View {
@@ -1044,7 +1057,7 @@ impl View {
     fn place(&mut self, panel: &Panel, pedals: &[Pedal], size: (u32, u32), deciders: &[usize], ps: &[P1]) -> Arc<Layout> {
         let step = |i: usize| (ps[i].value() * ps[i].steps().unwrap_or(1) as f32).round() as u8;
         let now: Vec<u8> = deciders.iter().map(|i| step(*i)).collect();
-        let view = (self.lid, self.studio.page, self.studio.module);
+        let view = (self.lid, self.studio.page.max(self.monitor.page), self.studio.module);
         match &self.layout {
             Some((then, was, seen, l)) if *then == now && *was == size && *seen == view => l.clone(),
             _ => {
@@ -1160,12 +1173,13 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             // a click may have changed what is there
             let layout = view.place(&ed.panel, &ed.pedals, size, &deciders, &ps);
             if let Look::Keyed(k) = ed.panel.style.look { k.refresh(&mut view.pad, &ps) }
+            let screen = if let (Look::Monitor(m), Some(b)) = (ed.panel.style.look, &ed.surface.bank) { view.monitor.refresh(b, monitor::chosen(m, &ps)); true } else { false };
 
             // Draw only when what is shown changed: an idle window then costs nothing.
             let sh = &ed.surface;
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Grid(p)) => 1700 + p.number(), Some(Hit::Menu(p)) => 1600 + p.number(), Some(Hit::Studio(p)) => 1 << 24 | p.number(), Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, _ => 999 };
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Grid(p)) => 1700 + p.number(), Some(Hit::Menu(p)) => 1600 + p.number(), Some(Hit::Studio(p)) => 1 << 24 | p.number(), Some(Hit::Monitor(p)) => 1 << 25 | p.number(), Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, _ => 999 };
             let keys = sh.sounding();
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
@@ -1195,9 +1209,10 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             view.deck.digest(&mut now);
             view.menu.digest(&mut now);
             let studio = matches!(ed.panel.style.look, Look::Studio(_));
-            let moved = studio && view.studio.moved(sh);
+            let moved = studio && view.studio.moved(sh) || screen && view.monitor.moved(sh);
             now.push(sh.tape.as_ref().map_or(0, |t| t.version()));
             view.studio.digest(&mut now);
+            view.monitor.digest(&mut now);
             cables::digest(&ed.cables, view, &mut now);
             if let (Look::Studio(st), Some(Hit::Studio(part))) = (ed.panel.style.look, view.hover) { view.jack = studio::says(st, &ed.cables, part) }
             now.push(view.pin as u32);
@@ -1207,6 +1222,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             }
             view.drawn = now;
             if studio { view.studio.look(sh) }
+            if screen { view.monitor.look(sh) }
             ctx.request_repaint();
             draw::panel(ctx, scale, &ed.panel, &ed.pedals, &layout, &ps, sh, view, &preset, &ed.library, &ed.cables);
             if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &presets, view.listed(ed.panel.style.look)), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
@@ -1246,6 +1262,10 @@ fn choose<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], preset: &Preset
     }
     if let Some(notes) = &preset.sequence {
         ed.surface.play_back(notes);
+        cables::changed(s, ps);
+    }
+    if let Some(names) = &preset.sounds && ed.surface.bank.is_some() {
+        ed.surface.take_sounds(names);
         cables::changed(s, ps);
     }
     rename(ed, &preset.name);
@@ -1318,15 +1338,20 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         studio::typed(ctx, &mut v.studio);
         studio::within(st, &ed.cables, &mut v.studio);
     }
+    if let Look::Monitor(m) = ed.panel.style.look {
+        monitor::typed(ctx, s, ed, m, ps, &mut v.monitor);
+        monitor::attend(ctx, s, ed, m, ps, &mut v.monitor);
+    }
     let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()) else { return };
     let mut hit = l.hit(ed.panel.style.look, v.effects, at);
     if let (None, Look::Studio(st)) = (hit, ed.panel.style.look) { hit = studio::at(st, &ed.cables, l, &v.studio, at).map(Hit::Studio) }
+    if let (None, Look::Monitor(_)) = (hit, ed.panel.style.look) { hit = monitor::at(&v.monitor, at).map(Hit::Monitor) }
     v.over_item = None;
     if v.list && v.drag.is_none() {
         // the list covers the controls; a click anywhere closes it
         let presets = ed.library.all();
         v.over_item = list_items(l.list, &presets, v.listed(ed.panel.style.look)).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
-        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Jack(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::Menu(_) | Hit::Studio(_))) && l.list.contains(at) { hit = None }
+        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Jack(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::Menu(_) | Hit::Studio(_) | Hit::Monitor(_))) && l.list.contains(at) { hit = None }
         if pressed && hit != Some(Hit::List) {
             v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_) | Hit::Bender | Hit::Pad(_) | Hit::Ribbon));
             if let Some(i) = v.over_item {
@@ -1399,6 +1424,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     }
     if pressed {
         v.studio.typing = false;
+        if let Look::Monitor(m) = ed.panel.style.look && hit != Some(Hit::Monitor(monitor::Part::Name)) { monitor::name_it(s, ed, m, ps, &mut v.monitor) }
         let Some(h) = hit else { return };
         let double = v.last_click.is_some_and(|(x, t)| x == h && t.elapsed().as_millis() < 350);
         v.last_click = Some((h, Instant::now()));
@@ -1470,6 +1496,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             }
             Hit::Store(k) => v.pin = k,
             Hit::Studio(part) => if let Look::Studio(st) = ed.panel.style.look { studio::press(s, ed, st, ps, v, part, at) }
+            Hit::Monitor(part) => if let Look::Monitor(m) = ed.panel.style.look { monitor::press(s, ed, m, ps, &mut v.monitor, part, at) }
             Hit::Menu(part) => if let Look::Sparse(m) = ed.panel.style.look { value = menu::press(s, ed, m, ps, l, v, part) }
             Hit::Corner | Hit::Board => {}
         }
@@ -1557,6 +1584,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 v.resize_to = Some((want.x / l.size.x).clamp(MIN_SCALE, MAX_SCALE));
             }
             Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
+            Hit::Monitor(part) => if let Look::Monitor(m) = ed.panel.style.look { monitor::drag(s, ed, m, ps, &mut v.monitor, part, at) },
             Hit::Studio(part) => if studio::drag(&ed.cables, sh, &mut v.studio, part, at) { cables::changed(s, ps) },
             Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
         }
@@ -1591,6 +1619,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         Hit::Ribbon => sh.touch_ribbon(None),
         Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
         Hit::Studio(_) => v.studio.roll.let_go(),
+        Hit::Monitor(part) => monitor::release(s, ps, &mut v.monitor, part),
         Hit::Jack(_) => if let Some(c) = v.loose.take() && c.drop(&ed.cables, l.jack_at(at)) { cables::changed(s, ps) },
     }
     v.drag = None;

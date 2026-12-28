@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["app", "crates/synth-dsp", "crates/synth-panel", "crates/synth-parts", "crates/synth-plugin", "crates/synth-surface", "plugins/bass81", "plugins/chorus82", "plugins/desk71", "plugins/digi83", "plugins/drum80", "plugins/duo78", "plugins/ensemble74", "plugins/frankensynth26", "plugins/grid71", "plugins/hybrid87", "plugins/mono70", "plugins/mono78", "plugins/mono82", "plugins/octa80", "plugins/phase74", "plugins/poly78", "plugins/poly82", "plugins/quad78", "plugins/string74", "plugins/table82", "plugins/talk77", "plugins/tape70", "plugins/twin77", "plugins/wire75"]
+members = ["app", "crates/synth-dsp", "crates/synth-panel", "crates/synth-parts", "crates/synth-plugin", "crates/synth-samples", "crates/synth-surface", "plugins/bass81", "plugins/chorus82", "plugins/desk71", "plugins/digi83", "plugins/drum80", "plugins/duo78", "plugins/ensemble74", "plugins/frankensynth26", "plugins/grid71", "plugins/hybrid87", "plugins/mono70", "plugins/mono78", "plugins/mono82", "plugins/octa80", "plugins/phase74", "plugins/poly78", "plugins/poly82", "plugins/quad78", "plugins/sample83", "plugins/string74", "plugins/table82", "plugins/talk77", "plugins/tape70", "plugins/twin77", "plugins/wire75"]
 exclude = ["vendor"]
 
 [workspace.package]
@@ -14,6 +14,7 @@ synth-dsp = { path = "crates/synth-dsp" }
 synth-panel = { path = "crates/synth-panel" }
 synth-parts = { path = "crates/synth-parts" }
 synth-plugin = { path = "crates/synth-plugin" }
+synth-samples = { path = "crates/synth-samples" }
 synth-surface = { path = "crates/synth-surface" }
 # default-features off: the default `vst3` feature pulls in GPL bindings, which an MIT release cannot ship.
 nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", default-features = false }
@@ -54,6 +55,10 @@ opt-level = 3
 [profile.dev.package.poly82]
 opt-level = 3
 [profile.dev.package.quad78]
+opt-level = 3
+[profile.dev.package.sample83]
+opt-level = 3
+[profile.dev.package.synth-samples]
 opt-level = 3
 [profile.dev.package.table82]
 opt-level = 3

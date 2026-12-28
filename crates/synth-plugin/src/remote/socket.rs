@@ -14,8 +14,10 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 use std::{fs, net::Shutdown};
 
-/// Room for the longest patch file in hexadecimal digits.
-const MAX_LINE: u64 = 2 * synth_panel::LONGEST + 1024;
+/// Room for the longest patch file in hexadecimal digits, or for a sampler the longest recording: 16 MB, three minutes of a CD's mono.
+const fn longest_line(sampler: bool) -> u64 {
+    2 * if sampler { 16 << 20 } else { synth_panel::LONGEST } + 1024
+}
 const MAX_CLIENTS: usize = 8;
 
 pub struct Server {
@@ -101,13 +103,14 @@ fn serve(c: UnixStream, t: &Target) {
     let Ok(mut out) = c.try_clone() else { return };
     let mut lines = BufReader::new(c);
     let mut held = Vec::new();
+    let longest = longest_line(t.shared.bank.is_some());
     loop {
         let mut line = String::new();
-        match (&mut lines).take(MAX_LINE).read_line(&mut line) {
+        match (&mut lines).take(longest).read_line(&mut line) {
             Ok(n) if n > 0 && line.ends_with('\n') => {}
             Ok(0) => break,
             _ => {
-                let _ = writeln!(out, "{}", json!({"ok": false, "error": "a request is one line of UTF-8 under 2 MB"}));
+                let _ = writeln!(out, "{}", json!({"ok": false, "error": format!("a request is one line of UTF-8 under {} MB", longest >> 20)}));
                 break;
             }
         }

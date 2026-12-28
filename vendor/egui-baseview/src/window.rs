@@ -510,6 +510,20 @@ where
                     self.pointer_pos_in_points = None;
                     self.egui_input.events.push(egui::Event::PointerGone);
                 }
+                // Patch (vintage-synths): files dragged onto an editor that says it takes them. The others refuse them, as before.
+                baseview::MouseEvent::DragEntered { data, .. } | baseview::MouseEvent::DragMoved { data, .. } | baseview::MouseEvent::DragDropped { data, .. } => {
+                    let takes = self.egui_ctx.data(|d| d.get_temp::<bool>(egui::Id::new("takes files"))).unwrap_or(false);
+                    let baseview::DropData::Files(files) = data else { return EventStatus::Ignored };
+                    if !takes { return EventStatus::Ignored }
+                    if matches!(event, baseview::MouseEvent::DragDropped { .. }) {
+                        self.egui_input.hovered_files.clear();
+                        self.egui_input.dropped_files = files.iter().map(|f| egui::DroppedFile { path: Some(f.clone()), ..Default::default() }).collect();
+                    } else {
+                        self.egui_input.hovered_files = files.iter().map(|f| egui::HoveredFile { path: Some(f.clone()), ..Default::default() }).collect();
+                    }
+                    return EventStatus::AcceptDrop(baseview::DropEffect::Copy);
+                }
+                baseview::MouseEvent::DragLeft => self.egui_input.hovered_files.clear(),
                 _ => {}
             },
             baseview::Event::Keyboard(event) => {

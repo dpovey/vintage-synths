@@ -15,7 +15,7 @@ def render(folder, patch, phrase, *end, bundles=Path("target/bundle"), host="tar
     env = dict(l.split("=", 1) for l in Path("plugins", folder, "bundle.env").read_text().split() if "=" in l)
     todo = ["run", ".1"]
     if patch is not None:
-        todo += ["ctl", json.dumps({"cmd": "patch", **{k: patch[k] for k in ("name", "values", "cables", "sequence") if patch.get(k) is not None}})]
+        todo += ["ctl", json.dumps({"cmd": "patch", **{k: patch[k] for k in ("name", "values", "cables", "sequence", "sounds") if patch.get(k) is not None}})]
     if env.get("KIND") == "vocoder":
         env["SUBTYPE"] = "aumf:" + env["SUBTYPE"]
         todo += ["feed", "demo/talk77-voice.wav"]

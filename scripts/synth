@@ -19,6 +19,9 @@
                                       each key with its start and stop, in thousandths of the longest sequence
   synth sequence ["1 0 5 24 36"]      on a sequencer of events: each one's layer, start and stop in clock pulses, and two
                                       voltages in steps of 64; layer 4 has none
+  synth sounds                        the eight samples of a sampler, and the sounds it can make by itself
+  synth sound 2 BELL                  one of those into slot 2; or a WAV or AIFF file, of which it finds the note, the rate and
+  synth sound 2 door.wav root=60      the silent ends unless told: root=NOTE rate=HZ start=SECONDS end=SECONDS name=NAME
   synth panic                         let every note go
 
 With several running, add --to NAME or --to PID before the command. --json prints the raw answers of list, get and
@@ -138,10 +141,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--to")
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("cmd", choices="list get set patches patch load save play cables plug unplug sequence panic".split())
+    ap.add_argument("cmd", choices="list get set patches patch load save play cables plug unplug sequence sounds sound panic".split())
     ap.add_argument("args", nargs="*")
     a = ap.parse_args()
-    need = {"set": 1, "patch": 1, "load": 1, "save": 1, "play": 1, "plug": 1}.get(a.cmd, 0)
+    need = {"set": 1, "patch": 1, "load": 1, "save": 1, "play": 1, "plug": 1, "sound": 2}.get(a.cmd, 0)
     if len(a.args) < need:
         ap.error(f"{a.cmd} needs more")
 
@@ -178,7 +181,7 @@ def main():
         if a.args[0].endswith(".json"):
             with open(a.args[0]) as f:
                 p = json.load(f)
-            s.ask("patch", **{k: p[k] for k in ("name", "values", "cables", "sequence") if k in p})
+            s.ask("patch", **{k: p[k] for k in ("name", "values", "cables", "sequence", "sounds") if k in p})
         else:
             s.ask("patch", name=a.args[0])
     elif a.cmd == "load":
@@ -192,6 +195,10 @@ def main():
             patch["cables"] = s.ask("cables")["cables"]
         if s.info.get("sequence") and (notes := s.ask("sequence")["notes"]):
             patch["sequence"] = notes
+        if s.info.get("sounds"):
+            now = s.ask("sounds")
+            # by name if it can make them all, else whole
+            patch["sounds"] = [x["name"] for x in now["sounds"]] if all(x["made"] for x in now["sounds"]) else now["text"]
         with open(a.args[0], "x") as f:
             json.dump(patch, f, indent=2)
             f.write("\n")
@@ -213,6 +220,31 @@ def main():
                 print(f"  {'out' if j['out'] else 'in':4} {j['id']:12} {j['name']}{'  (second matrix)' if j.get('board') else ''}")
     elif a.cmd == "sequence":
         print(s.ask("sequence", **({"notes": a.args[0]} if a.args else {}))["notes"] or "nothing recorded")
+    elif a.cmd == "sounds":
+        now = s.ask("sounds")
+        if a.json:
+            print(json.dumps(now))
+        else:
+            print("\n".join(f"{x['slot']}  {x['name']}" for x in now["sounds"]))
+            print("it can make:", ", ".join(now["makes"]))
+    elif a.cmd == "sound":
+        slot, what, *more = a.args
+        wish = dict(x.partition("=")[::2] for x in more)
+        if bad := set(wish) - {"root", "rate", "start", "end", "name"}:
+            sys.exit(f"no setting {', '.join(sorted(bad))}")
+        try:
+            q = {k: v if k == "name" else float(v) for k, v in wish.items()}
+            slot = int(slot)
+        except ValueError as e:
+            sys.exit(str(e))
+        if os.path.exists(what):
+            if os.path.getsize(what) > 8 << 20:
+                sys.exit("over 8 MB: load it in the panel, or cut out the part to use")
+            with open(what, "rb") as f:
+                got = s.ask("sound", slot=slot, **{"name": os.path.splitext(os.path.basename(what))[0], **q}, file=f.read().hex())
+        else:
+            got = s.ask("sound", slot=slot, make=what)
+        print(json.dumps(got) if a.json else f"{got['name']} is sound {slot}" + (f", {got['end'] - got['start']:.2f} s at {got['rate']:.0f} Hz, note {got['root']:g}{'' if got['sure'] else ' (a guess)'}" if "rate" in got else ""))
     elif a.cmd == "panic":
         s.ask("panic")
 

@@ -17,6 +17,8 @@ pub struct Preset {
     pub cables: Vec<Cable>,
     /// For the synth's own sequencer. Without one, what was recorded stays.
     pub sequence: Option<Recording>,
+    /// For a synth with a bank of samples: the names of its sounds, for `Shared::take_sounds`. Without them the bank stays.
+    pub sounds: Option<Vec<String>>,
     /// Parameters not listed keep their values, instead of going to their defaults.
     pub partial: bool,
 }
@@ -52,6 +54,8 @@ pub struct Library {
     pub kept: &'static [usize],
     /// Switches that only a press turns on: a patch and a project turn them off, whatever they say.
     pub pressed: &'static [usize],
+    /// What to set when a sound comes into this slot, with its loop's first segment and length if it has one: (parameter, plain value).
+    pub looped: fn(usize, Option<(usize, usize)>) -> Vec<(usize, f32)>,
     /// The cartridge's file in hexadecimal digits, as the project saves it; empty for none.
     saved: Arc<RwLock<String>>,
 }
@@ -59,7 +63,7 @@ pub struct Library {
 impl Library {
     pub fn new(own: Vec<Preset>, files: Option<&'static Files>, saved: Arc<RwLock<String>>) -> Self {
         let own: Vec<_> = own.into_iter().map(Arc::new).collect();
-        Self { all: RwLock::new(Arc::new(own.clone())), own, files, kept: &[], pressed: &[], saved }
+        Self { all: RwLock::new(Arc::new(own.clone())), own, files, kept: &[], pressed: &[], looped: |_, _| Vec::new(), saved }
     }
     /// The synth's own patches, then the cartridge's.
     pub fn all(&self) -> Arc<Vec<Arc<Preset>>> {
@@ -117,7 +121,7 @@ impl Library {
 /// A slot's number keeps a cartridge's names apart from each other and from the synth's own.
 fn preset(s: Sound, slot: String) -> Preset {
     let name = if s.name.is_empty() { "-" } else { &s.name };
-    Preset { name: format!("{slot}{name}"), bank: CARTRIDGE.into(), about: String::new(), values: s.values, cables: Vec::new(), sequence: None, partial: true }
+    Preset { name: format!("{slot}{name}"), bank: CARTRIDGE.into(), about: String::new(), values: s.values, cables: Vec::new(), sequence: None, sounds: None, partial: true }
 }
 /// A patch's name without its slot.
 pub fn plain_name(name: &str) -> &str {
@@ -151,7 +155,7 @@ mod tests {
         write: |s| std::iter::once(2).chain((0..2).map(|i| s.get(i).map_or(0, |s| s.values[0].1 as u8))).collect(),
     };
     fn library(saved: &str) -> Library {
-        let own = Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new(), cables: Vec::new(), sequence: None, partial: false };
+        let own = Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new(), cables: Vec::new(), sequence: None, sounds: None, partial: false };
         Library::new(vec![own], Some(&TWO), Arc::new(RwLock::new(saved.into())))
     }
     fn names(l: &Library) -> String {
