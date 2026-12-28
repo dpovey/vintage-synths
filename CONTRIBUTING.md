@@ -9,10 +9,10 @@ scripts/check.sh                      # tests, licences, documents' links, offli
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
 scripts/bundle.sh mono82 --uninstall
 auval -v aumu Mo82 Dpvy               # Apple's validator, for a synth
-auval -v aufx Ch82 Dpvy               # for an effect, and for Talk-77 Insert (Ti77)
+auval -v aufx Ch82 Dpvy               # for an effect, and for Talk-77 Insert (Ti77) and Mono-78 Insert (Mi78)
 auval -v aumf Tk77 Dpvy               # for Talk-77 itself
 scripts/demo.py --reel poly78         # record a synth's patches into demo/; without a name, every synth's
-scripts/effect_demos.sh               # render the effects' and Talk-77's demos into demo/
+scripts/effect_demos.sh               # render the effects', Talk-77's and Mono-78 Insert's demos into demo/
 scripts/pictures.py poly78            # photograph a panel into demo/ and demo/small/; without a name, all of them
 scripts/same_sound.py target/bundle OUT.txt   # a digest of every patch's sound: run before and after a change, and diff the two
 ```
@@ -51,7 +51,8 @@ A new effect plug-in implements `outboard::Effect` for an effect in `synth_dsp::
 `synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-82 is the example to copy.
 
 An effect that also needs notes, a panel with keys or a side chain is an `Instrument` that says which `INPUTS` it has. Talk-77 is the
-example, and also of two Audio Units in one bundle.
+example. It is also one of two Audio Units in one bundle, from two sets of parameters; Mono-78 makes both from one, `Unit<INSERT>`. A bundle's second unit
+is always an ordinary effect, named by `SECOND` and `SECOND_SUBTYPE` in `bundle.env`.
 
 ## To add a synth or an effect
 

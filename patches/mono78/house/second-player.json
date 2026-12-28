@@ -10,6 +10,6 @@
   "values": {
     "level1": 0.8, "wave2": 1, "level2": 0.6, "scale2": 1, "pitch2": 0.08, "lp_cutoff": 0.5, "lp_peak": 0.45, "lp_eg": 0.45,
     "attack": 0.002, "decay": 0.35, "sustain": 0.25, "release": 0.06, "volume": 0.9,
-    "esp_level": 0.55, "esp_high": 0.2, "esp_threshold": 0.8
+    "esp_level": 0.55, "esp_high": 0.2, "esp_threshold": 0.9
   }
 }

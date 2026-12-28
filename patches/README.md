@@ -196,6 +196,16 @@ These use cables:
 | Steel Yard | Oscillator 2 gets its pitch through the sample-and-hold |
 | Thumb Siren | The wheel sweeps the low-pass |
 | Homework Excuse | Envelope 1 opens the low-pass |
+| Own Shadow | The synth's output goes to the external signal processor, whose pitch plays oscillator 2 |
+
+These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-sound), on an audio track:
+
+| Patch | What the track does |
+|---|---|
+| Second Player | Plays the synth, as the original's manual sets it up |
+| Opened by Hand | Goes through the filters, and opens the low-pass as it gets louder |
+| Floor Below | Is heard with a square wave an octave under it |
+| Struck by Drums | Starts the envelopes, each time with another random brightness |
 
 ### Grid-71
 
@@ -309,6 +319,7 @@ These show what a wavetable can do:
 | `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described` or `guess` |
 | `sources`, `notes` | links, and what is known, what is ours and how to play it |
 | `demo` | a phrase for `scripts/demo.py`, written as for `scripts/synth play`, with velocity and pressure where touch matters (`60@110^0-127`). Our own notes, not the song's tune |
+| `hears` | `guitar` or `drums`, for a patch of Mono-78 Insert: the sound from `scripts/sounds.py` that plays it in the demo, in place of a phrase |
 
 Only `name` and `values` are required. To add a patch: set the synth by ear, run `scripts/synth save FILE.json "Name"`,
 add the other keys, then run `scripts/check.sh`, which rejects unknown ids, values out of range and repeated names.

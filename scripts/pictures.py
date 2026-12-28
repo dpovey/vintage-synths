@@ -4,11 +4,13 @@
   scripts/pictures.py [mono82 effects ...]     default: all of them
 
 Each goes in demo/NAME.png at two pixels to a point. One named after a plug-in is made small too, in demo/small/, for the README's table and the
-app's first page. demo/app.png is the app's window, taken by hand.
+app's first page. One whose name ends in -insert is of the bundle's plug-in for a track. demo/app.png is the app's window, taken by hand.
 """
 import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from sounds import sound
 
 os.chdir(Path(__file__).resolve().parent.parent)
 CHORD = "midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1".split()
@@ -25,7 +27,8 @@ def click(x, y):
 PICTURES = {
     "mono82": ("mono82", "Rubber Bass", CHORD), "poly78": ("poly78", "Warm Pad", CHORD), "mono70": ("mono70", "Round Bass", CHORD),
     "poly82": ("poly82", "Hollow Choir", CHORD), "duo78": ("duo78", "Brass Pair", CHORD), "quad78": ("quad78", "Strings", CHORD),
-    "octa80": ("octa80", "Strings and a Signal", [*CHORD, "midi", "90", "48", "64", "run", ".1"]), "mono78": ("mono78", "Late Arrival", CHORD), "twin77": ("twin77", "Lean In", CHORD),
+    "octa80": ("octa80", "Strings and a Signal", [*CHORD, "midi", "90", "48", "64", "run", ".1"]), "mono78": ("mono78", "Late Arrival", CHORD),
+    "mono78-insert": ("mono78", "Second Player", ["feed", sound("guitar"), "run", ".12"]), "twin77": ("twin77", "Lean In", CHORD),
     "twin77-memories": ("twin77", "Lean In", [*click(183, 276), *CHORD]), "digi83": ("digi83", "Tine Piano", CHORD),
     "digi83-editor": ("digi83", "Tine Piano", [*click(1288, 251), *CHORD]), "bass81": ("bass81", "First Light", BASS),
     "bass81-pattern": ("bass81", "Hot Wire", [*click(1069, 92), *BASS]), "table82": ("table82", "Long Dawn", CHORD),
@@ -42,8 +45,9 @@ def take(name):
     env = dict(line.split("=", 1) for line in Path("plugins", plugin, "bundle.env").read_text().split() if "=" in line)
     kind = {"effect": "aufx:", "vocoder": "aumf:"}.get(env.get("KIND"), "")
     load = ["ctl", json.dumps({"cmd": "patch", "name": patch}), "run", ".3"] if patch else []
+    unit = f"aufx:{env['SECOND_SUBTYPE']}@1" if name.endswith("-insert") else kind + env["SUBTYPE"]
     to = f"demo/{name}.png"
-    r = subprocess.run(["target/auhost", f"target/bundle/{env['NAME']}.component/Contents/MacOS/{env['NAME']}", kind + env["SUBTYPE"], "open", *load, *todo, "shot", to],
+    r = subprocess.run(["target/auhost", f"target/bundle/{env['NAME']}.component/Contents/MacOS/{env['NAME']}", unit, "open", *load, *todo, "shot", to],
                        capture_output=True, text=True)
     if r.returncode:
         raise SystemExit(f"{name}: {r.stdout}{r.stderr}")

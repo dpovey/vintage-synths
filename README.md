@@ -9,7 +9,7 @@ Click a name for its manual, with a large picture. The synths' and Talk-77's hav
 |---|---|---|---|
 | [<img src="demo/small/mono82.png" width="200" alt="Mono-82">](plugins/mono82/README.md) | [Mono-82](plugins/mono82/README.md) | Roland SH-101 | one note at a time; arpeggiator |
 | [<img src="demo/small/mono70.png" width="200" alt="Mono-70">](plugins/mono70/README.md) | [Mono-70](plugins/mono70/README.md) | Minimoog Model D | one note at a time; three oscillators |
-| [<img src="demo/small/mono78.png" width="200" alt="Mono-78">](plugins/mono78/README.md) | [Mono-78](plugins/mono78/README.md) | Korg MS-20 | one note at a time; two filters, and cables you drag between its jacks |
+| [<img src="demo/small/mono78.png" width="200" alt="Mono-78">](plugins/mono78/README.md) | [Mono-78](plugins/mono78/README.md) | Korg MS-20 | one note at a time; two filters, and cables you drag between its jacks. A guitar or drums can play it; that is not yet tried in Logic |
 | [<img src="demo/small/grid71.png" width="200" alt="Grid-71">](plugins/grid71/README.md) | [Grid-71](plugins/grid71/README.md) | EMS Synthi A, with the AKS's keyboard and sequencer | one note at a time; pins instead of cables, a joystick, and drones that play themselves |
 | [<img src="demo/small/bass81.png" width="200" alt="Bass-81">](plugins/bass81/README.md) | [Bass-81](plugins/bass81/README.md) | Roland TB-303 | bass lines, from a sixteen-step pattern |
 | [<img src="demo/small/duo78.png" width="200" alt="Duo-78">](plugins/duo78/README.md) | [Duo-78](plugins/duo78/README.md) | ARP Odyssey Mk III | two notes at a time |
@@ -77,7 +77,6 @@ Click a panel's display for its patches. [Using the synths](docs/using.md) cover
 In no order yet:
 
 - Roland D-50
-- the external signal processor for Mono-78
 - parts from later synths in Graft-26
 - a compressor among the effects, and echo times that follow the tempo
 - the rest of the Synthi 100, whose first stage is Grid-71: [what is left](notes/matrix.md#what-stage-2-would-add), from the

@@ -39,7 +39,8 @@ saturates, and a value that isn't a finite number becomes 0. A loop can scream, 
 Two cables can open the amplifier with no key held: a trigger input fed by the modulation generator, or anything in INITIAL
 GAIN. The original then sounds until it is switched off. Here the synth **stays silent until the next key** after a project
 is loaded, playback is reset, the host sends "all notes off", or a cable goes into one of those two jacks with no key held. So neither opening a project nor
-choosing a patch starts a drone.
+choosing a patch starts a drone. In Mono-78 Insert the track's sound wakes it as a key does, and half a second after both the track and the envelope have ended the host
+may stop calling it, unless one of those two cables is in.
 
 ## Saving
 

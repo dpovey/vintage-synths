@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Render the effects' and Talk-77's demos into demo/, offline, after scripts/check.sh has built the bundles. The notes and patches are our own.
+# Render the effects', Talk-77's and Mono-78 Insert's demos into demo/, offline, after scripts/check.sh has built the bundles. The notes and patches are our own.
 set -euo pipefail
 cd "${0:A:h}/.."
 W=target/check/demos; mkdir -p $W
@@ -69,3 +69,14 @@ host Quad-78 Qu78 ctl '{"cmd":"patch","name":"Vortex Chords"}' run .1 midi 90 34
   midi 80 34 0 midi 80 37 0 midi 80 3b 0 midi 80 40 0 midi 90 32 60 midi 90 36 60 midi 90 39 60 midi 90 3e 60 run 3.4 wav $W/quad.wav
 host Talk-77 aufx+:Ti77@1 ctl '{"cmd":"patch","name":"Borrowed Voice"}' set 'Noise Gate=0' set 'FX Reverb=1' feed demo/talk77-voice.wav side $W/quad.wav run 7 wav $W/insert.wav
 keep $W/insert.wav talk77-insert
+
+# Mono-78 Insert: a plucked string as it is, then with each patch that hears it; and a drum pattern the same way. Both sounds are calculated
+python3 scripts/demo.py $W patches/mono78/house/{second-player,opened-by-hand,floor-below,struck-by-drums}.json > /dev/null
+for s in guitar drums; do host Chorus-82 aufx:Ch82 set Chorus=0 feed target/sounds/$s.wav run ${${s/guitar/6.6}/drums/4.6} wav $W/$s.wav; done
+python3 - $W/external.wav $W/{guitar,mono78-second-player,mono78-opened-by-hand,mono78-floor-below,drums,mono78-struck-by-drums}.wav <<'P'
+import sys, wave
+with wave.open(sys.argv[1], "wb") as w:
+    w.setparams((2, 2, 48000, 0, "NONE", ""))
+    for f in sys.argv[2:]: w.writeframes(wave.open(f).readframes(10**9))
+P
+keep $W/external.wav mono78-external

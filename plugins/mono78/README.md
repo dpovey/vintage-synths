@@ -1,11 +1,13 @@
 # Mono-78
 
 Two oscillators through a high-pass and then a low-pass, which both whistle by themselves at a high PEAK, with a patch panel. For one note at a time. Based
-on the Korg MS-20.
+on the Korg MS-20. It comes as two plug-ins in one file: Mono-78 for the keys, and Mono-78 Insert, which goes on an audio track and is
+[played by its sound](#play-it-with-another-sound).
 
 ![Mono-78's black panel with a patch panel at the right, three cables in it](../../demo/mono78.png)
 
-[Hear every patch](../../demo/mono78-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Hear every patch](../../demo/mono78-presets.m4a), or [a plucked string and drums playing Mono-78 Insert](../../demo/mono78-external.m4a): first each
+sound as it is, then the patches. Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## The panel
 
@@ -37,6 +39,38 @@ Drag from a jack to another to plug a cable; the jacks that can take it light up
 
 [How the cables work](../../notes/cables.md).
 
+## Play it with another sound
+
+The external signal processor, at the lower right, turns an outside sound into what the synth needs:
+
+| Jack | What it gives |
+|---|---|
+| the first OUT | the sound, amplified by SIGNAL LEVEL; it distorts when PEAK is lit. Plug it into EXT SIGNAL IN to send the sound through the filters |
+| the second OUT | the same between LOW CUT and HIGH CUT, which is what the pitch is taken from |
+| CV OUT | its pitch, for the oscillators; CV ADJUST at 10 is in tune |
+| ENV OUT | its loudness, 0 to 5 V at a good level |
+| TRIG OUT | a trigger while it is louder than THRESHOLD LEVEL asks; more to the right is easier |
+
+![Mono-78 Insert with the patch Second Player, a cable from ENV OUT to INITIAL GAIN](../../demo/mono78-insert.png)
+
+**In Logic, with Mono-78 Insert. These steps have not been tried in Logic or MainStage yet;** the plug-in passes the offline checks.
+
+1. Put a guitar, a bass or a voice, one note at a time, on an audio track: a recording, or a live input with monitoring on.
+2. In an Audio FX slot of that track choose Audio Units > Dpvy > Mono-78 Insert, and the patch Second Player.
+3. Turn SIGNAL LEVEL up until PEAK only flickers on the loudest notes.
+4. Turn THRESHOLD LEVEL until the lamp at TRIG OUT lights for each note and goes out between them.
+5. Set the pitch range. Start with LOW CUT FREQ at 0 and HIGH CUT FREQ at 2. If notes jump up an octave, turn HIGH CUT down. If high or thin notes drop out, turn it up.
+
+No cables are needed for this: Logic sends no notes to a plug-in in that slot, so CV OUT and TRIG OUT play it where the keyboard would. A key on the panel takes over
+while you hold it. The other patches work too, and a track that is silent stays silent. Only the synth is heard; to keep the track's own sound, plug the
+first OUT into EXT SIGNAL IN, as Floor Below does.
+
+**PITCH FOLLOW** is ours. COUNT, the start, is the original's circuit: it counts how often the sound crosses zero. Low notes wobble, a strong overtone makes it jump,
+and the pitch falls as a note ends. HOLD times whole waves instead, so it is steady and keeps the last pitch. LOW CUT FREQ also sets how fast COUNT reacts: higher is
+quicker and wobbles more.
+
+**In Mono-78 itself**, which has no audio input, SIGNAL IN takes a cable from any output. SIGNAL OUT into it lets the synth follow itself: the patch Own Shadow.
+
 ## Launchkey 61
 
 Faders: the mixer, frequency modulation, envelope 2 and volume. Knobs: both filters' cutoff and peak, the low-pass's two modulation amounts, MG frequency
@@ -44,6 +78,7 @@ and VCO 2's pitch.
 
 ## What differs from the original
 
-- **Left out:** the external signal processor, which needs sound coming in, and the headphone socket.
+- **Left out:** the headphone socket.
+- **Ours:** the strip along the foot of the panel, and that Mono-78 Insert is played by the track without cables. The original needs a cable each for pitch and trigger.
 - Ranges are from the owner's and service manuals, filters from published circuit analyses. Its sound has not been compared with a real unit. Where the
   numbers come from: [findings](../../notes/findings.md#mono-78-based-on-the-korg-ms-20).
