@@ -27,11 +27,11 @@ synths, not Chorus-82, which came later.
   all on main; VST3 itself is only on the branch.
   Under Wine they load, play a note and draw their panels. Not run on Windows, nor built with Microsoft's compiler; our Rust
   code alone passes `cargo check` for it.
-- **F-127** (2026-12-29, measured) Without OpenGL 3.2 on Windows a panel no longer ends the host. All nine synths and three effects say in the
+- **F-132** (2026-12-29, measured) Without OpenGL 3.2 on Windows a panel no longer ends the host. All nine synths and three effects say in the
   panel's place that it can't be shown, keep playing, and close and open again. Reproduced first with Mono-82: the host was aborted in each
   of three simulated cases (no extensions, no 3.2 context, a missing function). Under Wine, not on Windows. Evidence:
   `scripts/winhost.c`, `vendor/nih_plug_egui/src/fallback.rs`. Affects: any test in a VM, and release.
-- **F-128** (2026-12-29, measured) The Windows files of all nine synths and three effects pass clap-validator under Wine: none of 44 tests fail,
+- **F-133** (2026-12-29, measured) The Windows files of all nine synths and three effects pass clap-validator under Wine: none of 44 tests fail,
   and 9 to 11 do not apply. The validator gives no more than one warning each. Evidence: `clap-validator validate`
   (0.4.1, git 152b982, its Windows build) on each file. Affects: `notes/packaging.md`.
 - **F-97** (2026-12-29, measured) No plug-in fails clap-validator any more: nine synths and three effects (44 tests, of which 8 to 10 do not
@@ -421,11 +421,11 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
 - **F-72** (2026-12-28, measured) The app adds no allocation to the audio thread: a test counts them for every synth while
   notes, wheels, pedal and a change of synth go through. nih-plug allocates once, the first time a synth runs, so the app
   runs each one once before handing it over. Evidence: `app/src/audio/tests.rs`.
-- **F-129** (2026-12-29, measured) The Windows app shows the synths' panels. Under Wine, not on Windows: they fill the window at 100% and
+- **F-134** (2026-12-29, measured) The Windows app shows the synths' panels. Under Wine, not on Windows: they fill the window at 100% and
   150% scale, resize by the corner, shrink to fit the screen, stay out of the way on the first page, and leave the computer's keys to the
   app. With old OpenGL the app runs and a message takes the panel's place; with none a message box says why it can't start.
   Not tried: moving it to another screen, and a real graphics driver. Evidence: `scripts/winapp.c`, `app/src/embed.rs`.
-- **F-130** (2026-12-29, measured) On Windows, letting go of the mouse outside a panel was lost, so a control dragged past the edge stayed
+- **F-135** (2026-12-29, measured) On Windows, letting go of the mouse outside a panel was lost, so a control dragged past the edge stayed
   held. Found in the app under Wine; the plug-ins' panels use the same code. Fixed in the vendored egui-baseview.
   Evidence: `vendor/README.md`, `scripts/winapp.c` (it failed before the fix).
 - **F-73** (2026-12-28, measured) When a Core Audio device in use was removed, the app moved to the system's output, said so,
@@ -586,7 +586,7 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
 - **F-78** (2026-12-28, measured) On Windows, opening a panel aborts the host if OpenGL 3.2 can't be had, as with
   Windows' own OpenGL 1.1. Simulated under Wine with Mono-82. With Mesa's software OpenGL all five panels draw. Affects: any test in a VM,
   and release.
-  Superseded by F-127 (2026-12-29): the panel now fails politely.
+  Superseded by F-132 (2026-12-29): the panel now fails politely.
 - **F-46** (2026-12-28, unverified, sourced) The CE-1's delay and sweep ranges were found only second-hand, and the Solina
   ensemble's not at all, only how it works. A real CE-3 pedal has been recorded with its dry signal, under CC BY 4.0.
   Evidence: `notes/vintage-choruses.md`. Affects: which effect plug-in follows the Juno-60's chorus.
