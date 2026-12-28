@@ -9,7 +9,12 @@ the file for its second channel. notes/recordings.md says what was compared and 
   decay PART ...          one steady note through a resonant filter, from its start to before its end: how the filter's peak falls, fitted
                           with an exponential towards where it ends. Nothing below four times the note's pitch is seen
   louder PLAIN ACCENT     how many times louder one steady note is than another, in harmonics 1, 3, 5 and 7, at 20, 45, 75, 105 and 135 ms
-  self-test               measures waves, glides, decays and accents it makes itself
+  struck PART ...         a drum: how long it takes to fall to a tenth of its top, its pitch after 20, 60 and 150 ms, its five strongest tones and the
+                          level of each octave from 63 Hz to 16 kHz against the whole
+  filter SOURCE PART ...  a steady note through a low-pass of 2, 3 or 4 equal poles with feedback round them, fitted to its harmonics. SOURCE is saw, square, or
+                          sub for a saw with a square an octave below it, whose height is fitted too
+  level PART ...          how fast a note rises and falls, in dB a second; a fall is even in dB when both its halves are as steep. For a release, start at the key's
+  self-test               measures sounds it makes itself, with known settings
 
   uv run --with numpy --with scipy --with soundfile scripts/against_recording.py waves "saw.wav@0.1-0.6" "pulse.wav@0.1-0.6"
 """
@@ -195,6 +200,86 @@ def louder(plain, accent):
     return ratio
 
 
+def struck(name, x, sr):
+    x = x - np.median(x[-max(1, len(x) // 20):])
+    x = x[np.argmax(np.abs(x) > 0.05 * np.abs(x).max()):]
+    size = int(0.02 * sr)  # a period of 50 Hz
+    level = np.sqrt(np.convolve(np.pad(x, (0, size)) ** 2, np.ones(size) / size, "valid"))
+    top = level.argmax()
+    under = level[top:] < level[top] / 10
+    lasts = np.argmax(under) / sr if under.any() else np.nan
+    turns = np.flatnonzero((x[:-1] < 0) & (x[1:] >= 0))
+    turns = (turns + x[turns] / (x[turns] - x[turns + 1])) / sr  # rising zero crossings
+    pitches = []
+    for at in (0.02, 0.06, 0.15):
+        i = np.searchsorted(turns, at)
+        pitches.append(1 / (turns[i] - turns[i - 1]) if 0 < i < len(turns) else np.nan)
+    size = 1 << 17
+    x = x[:size].copy()
+    fade = len(x) - len(x) // 2
+    x[-fade:] *= np.hanning(2 * fade)[fade:]
+    power = np.abs(np.fft.rfft(x, size)) ** 2
+    hz = np.fft.rfftfreq(size, 1 / sr)
+    tones, left = [], np.where(hz > 30, power, 0)
+    for _ in range(5):
+        i = left.argmax()
+        tones.append((hz[i], 10 * np.log10(power[i] / power[hz > 30].max())))
+        left[np.abs(hz - hz[i]) < max(12, 0.04 * hz[i])] = 0
+    octaves = [10 * np.log10(power[(hz >= c / 2**0.5) & (hz < c * 2**0.5)].sum() / power[hz > 30].sum() + 1e-9) for c in (63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)]
+    print(f"{name}: a tenth after {1000 * lasts:.0f} ms; {' '.join(f'{p:.0f}' for p in pitches)} Hz after 20, 60 and 150 ms; "
+          f"tones {', '.join(f'{f:.0f} ({v:.0f})' for f, v in tones)}; octaves {' '.join(f'{v:.0f}' for v in octaves)} dB")
+    return lasts, pitches, tones, octaves
+
+
+def ladder(name, x, sr, source):
+    f = pitch(x, sr)
+    h = np.abs(harmonics(x, sr, f, 100))
+    n = np.arange(1, len(h) + 1)
+    seen = db(h) > db(h).max() - 60
+    if source == "square":
+        seen &= n % 2 == 1
+    n, h = n[seen], db(h[seen])
+    weight = 1 / np.sqrt(n)
+    weight /= np.sqrt((weight**2).sum())
+    fits = []
+    for poles in (2, 3, 4):
+        most = 1.05 / np.cos(np.pi / poles) ** poles if poles > 2 else 100  # it rings by itself from there
+
+        def off(p):
+            wave = 1 / n if source != "sub" else np.where(n % 2, p[2] / n, 2 / n)  # a square, and a saw an octave above it
+            d = db(wave / ((1 + 1j * n * f / np.exp(p[0])) ** poles + p[1])) - h
+            return (d - (d * weight**2).sum()) * weight
+
+        r = min((least_squares(off, [np.log(hz), k, 1], bounds=([np.log(20), 0, 0.05], [np.log(30000), most, 20]))
+                 for hz in (100, 300, 1000, 3000, 9000) for k in (0.1, 0.6 * min(most, 8))), key=lambda r: r.cost)
+        fits.append((np.sqrt(2 * r.cost), poles, np.exp(r.x[0]), r.x[1], r.x[2]))
+    print(f"{name}: {f:.2f} Hz, {len(n)} harmonics; " + "; ".join(
+        f"{poles} poles at {hz:.0f} Hz, feedback {k:.2f}{f', sub {sub / 2:.2f} saws high' if source == 'sub' else ''}, off by {e:.2f} dB" for e, poles, hz, k, sub in fits))
+    return fits
+
+
+def level(name, x, sr):
+    x = x[np.argmax(np.abs(x) > 0.003 * np.abs(x).max()):]
+    size, hop = int(0.03 * sr), int(0.005 * sr)
+    total = np.cumsum(np.r_[0, x**2])
+    at = np.arange(0, len(x) - size, hop)
+    e = 10 * np.log10((total[at + size] - total[at]) / size + 1e-12)
+    e -= e.max()
+    top = e.argmax()
+
+    def slope(e, high, low):  # between the last time below one and the first time above the other
+        b = np.argmax(e > high)
+        a = b - np.argmax(e[:b + 1][::-1] < low)
+        return np.polyfit(np.arange(b - a + 1) * hop / sr, e[a:b + 1], 1)[0] if e[a] < low and b - a > 2 else np.nan
+
+    near = [np.argmax(e > -d) * hop / sr for d in (12, 6, 3)]
+    rise = slope(e, -4, -24)
+    falls = [slope(e[top:][::-1], h, l) for h, l in ((-5, -20), (-20, -35))]
+    print(f"{name}: within 12, 6 and 3 dB of its top after {' '.join(f'{v:.3f}' for v in near)} s; rises by {rise:.0f} dB/s; "
+          f"falls by {falls[0]:.0f} dB/s from 5 to 20 dB below, then by {falls[1]:.0f} to 35 dB below")
+    return near, rise, falls
+
+
 def self_test():
     sr = 44100
     t = np.arange(int(0.6 * sr)) / sr
@@ -229,6 +314,30 @@ def self_test():
     got = louder(*((y, sr) for y in notes))
     assert np.allclose(got, 2.5 * np.exp(-4 * np.array([0.02, 0.045, 0.075, 0.105, 0.135])), rtol=0.03), got
 
+    # a drum of two tones, the higher one half as high and twice as short; its level falls to a tenth in tau times ln 10
+    for f, tau in ((50, 0.2), (200, 0.05), (900, 0.02)):
+        x = np.exp(-t / tau) * np.sin(2 * np.pi * f * t) + 0.5 * np.exp(-2 * t / tau) * np.sin(2 * np.pi * 3.3 * f * t)
+        lasts, _, tones, octaves = struck("struck", np.r_[np.zeros(500), x], sr)
+        assert abs(lasts / (tau * np.log(10)) - 1) < 0.15 and abs(tones[0][0] / f - 1) < 0.02 and min(abs(g / f / 3.3 - 1) for g, _ in tones) < 0.03, (lasts, tones)
+        assert np.argmax(octaves) == np.abs(np.log2(np.array((63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)) / f)).argmin(), octaves
+
+    n = np.arange(1, 200)
+    for f, hz, k in ((65, 400, 0.8), (65, 1500, 3.2), (131, 3000, 2)):
+        near = lambda fit: fit[0] < 0.3 and abs(fit[2] / hz - 1) < 0.03 and abs(fit[3] - k) < 0.1
+        h = lambda wave: np.abs(wave / ((1 + 1j * n * f / hz) ** 4 + k))[n * f < 20000]
+        for source, wave in (("saw", 1 / n), ("square", n % 2 / n), ("sub", np.where(n % 2, 1.04 / n, 2 / n))):
+            y = sum(a * np.sin(2 * np.pi * m * f * t[:8000] + m) for m, a in zip(n, h(wave)))
+            two, _, four = ladder(source, y, sr, source)
+            assert near(four) and two[0] > 2 * four[0] and (source != "sub" or abs(four[4] - 1.04) < 0.03), four
+
+    t = np.arange(int(1.2 * sr)) / sr
+    wave = np.sin(2 * np.pi * 400 * t)
+    for up, down in ((300, 70), (100, 150)):
+        near, rise, falls = level("level", wave * 10 ** (np.minimum(up * t - 40, np.minimum(0, -down * (t - 0.4))) / 20), sr)
+        assert abs(rise / up - 1) < 0.1 and np.allclose(falls, down, rtol=0.1) and abs(near[2] - 37 / up) < 0.03, (near, rise, falls)
+    _, _, falls = level("level", wave * np.maximum(1 - t, 0) ** 3, sr)  # not even: steeper towards its end
+    assert falls[1] > 1.5 * falls[0], falls
+
 
 if __name__ == "__main__":
     match sys.argv[1:]:
@@ -240,6 +349,15 @@ if __name__ == "__main__":
         case ["decay", *parts]:
             for p in parts:
                 decay(p, *part(p))
+        case ["struck", *parts]:
+            for p in parts:
+                struck(p, *part(p))
+        case ["filter", ("saw" | "square" | "sub") as source, *parts]:
+            for p in parts:
+                ladder(p, *part(p), source)
+        case ["level", *parts]:
+            for p in parts:
+                level(p, *part(p))
         case ["louder", plain, accent]:
             louder(part(plain), part(accent))
         case ["self-test"]:
