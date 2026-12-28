@@ -1,4 +1,4 @@
-//! Which notes sound. `NoteStack` for a mono synth: the newest key still down. `Allocator` for a poly synth: which
+//! Which notes sound. `NoteStack` for a mono synth: the newest key still down, or the lowest. `Allocator` for a poly synth: which
 //! voice takes a note. Both let the sustain pedal hold released keys.
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -13,15 +13,20 @@ pub struct NoteStack {
     held: [Held; 128],
     n: usize,
     pedal: bool,
+    lowest: bool,
 }
 
 impl Default for NoteStack {
     fn default() -> Self {
-        Self { held: [Held { note: 0, velocity: 0.0, down: false }; 128], n: 0, pedal: false }
+        Self { held: [Held { note: 0, velocity: 0.0, down: false }; 128], n: 0, pedal: false, lowest: false }
     }
 }
 
 impl NoteStack {
+    /// The lowest key wins, as in keyboards that read the first closed contact along a resistor chain.
+    pub fn lowest_first() -> Self {
+        Self { lowest: true, ..Self::default() }
+    }
     pub fn on(&mut self, note: u8, velocity: f32) {
         self.remove(|h| h.note == note);
         // a new key takes over from notes only the pedal is holding
@@ -34,8 +39,7 @@ impl NoteStack {
     pub fn off(&mut self, note: u8) {
         if self.pedal {
             // the pedal holds the sounding note; keys underneath it are let go
-            let top = self.n.saturating_sub(1);
-            if self.n > 0 && self.held[top].note == note {
+            if let Some(top) = self.top().filter(|&i| self.held[i].note == note) {
                 self.held[top].down = false;
                 return;
             }
@@ -52,7 +56,14 @@ impl NoteStack {
         self.n = 0;
     }
     pub fn current(&self) -> Option<Held> {
-        self.n.checked_sub(1).map(|i| self.held[i])
+        self.top().map(|i| self.held[i])
+    }
+    /// A key is down; notes that only the pedal holds don't count.
+    pub fn key_down(&self) -> bool {
+        self.held[..self.n].iter().any(|h| h.down)
+    }
+    fn top(&self) -> Option<usize> {
+        if self.lowest { (0..self.n).min_by_key(|&i| self.held[i].note) } else { self.n.checked_sub(1) }
     }
     fn remove(&mut self, gone: impl Fn(&Held) -> bool) {
         let mut w = 0;
@@ -171,5 +182,25 @@ mod tests {
         a.pedal(true);
         assert_eq!(a.off(60), 0);
         assert_eq!(a.pedal(false), 0b01, "64 is still down");
+    }
+
+    #[test]
+    fn the_lowest_key_wins_if_asked() {
+        let mut s = NoteStack::lowest_first();
+        let now = |s: &NoteStack| s.current().map(|h| h.note);
+        for (n, want) in [(60, 60), (64, 60), (55, 55), (57, 55)] {
+            s.on(n, 1.0);
+            assert_eq!(now(&s), Some(want));
+        }
+        s.off(55);
+        assert_eq!(now(&s), Some(57));
+        s.pedal(true);
+        s.off(57);
+        assert_eq!(now(&s), Some(57), "the pedal holds what sounds");
+        s.on(70, 1.0);
+        assert_eq!(now(&s), Some(60), "a new key lets go of what only the pedal held");
+        for n in [60, 64, 70] { s.off(n) }
+        s.pedal(false);
+        assert_eq!(now(&s), None);
     }
 }

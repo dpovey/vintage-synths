@@ -161,7 +161,7 @@ impl<I: Instrument> Synth<I> {
                 let bound = self.surface.cc(
                     &self.shared, channel, cc, value,
                     |i| unsafe { ptrs[i].unmodulated_normalized_value() },
-                    |i| unsafe { ptrs[i].step_count().is_some() },
+                    |i| unsafe { ptrs[i].step_count() },
                 );
                 match cc {
                     _ if bound => {}

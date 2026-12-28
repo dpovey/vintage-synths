@@ -1,0 +1,16 @@
+{
+  "name": "Motorway Riff",
+  "after": "Cars, Gary Numan (1979): the riff",
+  "basis": "published recipe",
+  "sources": [
+    "https://www.musicradar.com/artists/gary-numan-cars-sound-of-repub"
+  ],
+  "notes": "The article's analysis by ear: oscillators 1 and 2 at 16', pulse waves, slightly detuned, the filter nearly open with no emphasis or contour, full sustain, fast attack and release. It gives no amounts for the detune or the pulse widths: those are ours. The record adds a phaser, which this synth does not have.",
+  "demo": "45:.35:.03 45:.17:.03 52:.35:.03 50:.17:.03 45:.35:.03 43:.35:.03 45:.9:.3",
+  "values": {
+    "range1": 2, "wave1": 3, "level1": 0.8, "on1": 1, "range2": 2, "wave2": 4,
+    "level2": 0.8, "on2": 1, "freq2": 0.07, "cutoff": 0.86, "emphasis": 0, "contour": 0,
+    "f_attack": 0.0, "f_decay": 0.18, "f_sustain": 1, "attack": 0.034, "decay": 0.18, "sustain": 1,
+    "decay_on": 0, "key1": 1, "volume": 0.5
+  }
+}

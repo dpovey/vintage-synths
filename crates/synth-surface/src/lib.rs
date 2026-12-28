@@ -255,8 +255,8 @@ impl Surface {
         }
     }
 
-    /// Handles a CC (value 0..1). `current` gives a parameter's playing value; `stepped` says it is a switch, which
-    /// follows the hardware at once. Returns false if nothing is bound to this CC.
+    /// Handles a CC (value 0..1). `current` gives a parameter's playing value; `steps` is how many steps a switch has: it
+    /// follows the hardware at once, to the nearest. Returns false if nothing is bound to this CC.
     pub fn cc(
         &mut self,
         sh: &Shared,
@@ -264,7 +264,7 @@ impl Surface {
         cc: u8,
         v: f32,
         current: impl Fn(usize) -> f32,
-        stepped: impl Fn(usize) -> bool,
+        steps: impl Fn(usize) -> Option<usize>,
     ) -> bool {
         if !bindable(cc) {
             return false;
@@ -284,10 +284,12 @@ impl Surface {
         let p = p as usize;
         let cur = get(&sh.over[p]).unwrap_or_else(|| current(p));
         let was = std::mem::replace(&mut self.phys[p], v);
+        let steps = steps(p).filter(|n| *n > 0);
         let crossed = (was - cur) * (v - cur) <= 0.0; // false when `was` is NaN
-        if stepped(p) || self.held[p] || crossed || (v - cur).abs() <= PICKUP {
+        if steps.is_some() || self.held[p] || crossed || (v - cur).abs() <= PICKUP {
             self.held[p] = true;
-            put(&sh.over[p], Some(v));
+            // the value the parameter will really have, or its echo would pass for automation
+            put(&sh.over[p], Some(steps.map_or(v, |n| (v * n as f32).round() / n as f32)));
             put(&sh.ghost[p], None);
         } else {
             put(&sh.ghost[p], Some(v));
@@ -317,7 +319,7 @@ mod tests {
     }
 
     fn cc(s: &mut Surface, sh: &Shared, v: f32, param: f32) {
-        s.cc(sh, 15, 5, v, |_| param, |_| false);
+        s.cc(sh, 15, 5, v, |_| param, |_| None);
     }
 
     #[test]
@@ -385,15 +387,29 @@ mod tests {
     }
 
     #[test]
+    fn a_quick_turn_of_a_stepped_control_keeps_its_last_step() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind(15, 5, 3);
+        s.value(&sh, 3, 0.0);
+        let mut turn = |s: &mut Surface, v| s.cc(&sh, 15, 5, v, |_| 0.0, |_| Some(5));
+        turn(&mut s, 0.47);
+        let sent = sh.uncommitted(3).unwrap();
+        sh.committed(3, sent);
+        turn(&mut s, 0.62);
+        assert!(near(s.value(&sh, 3, 0.4), 0.6), "0.4 is the first move coming back");
+        assert!(near(sh.uncommitted(3).unwrap(), 0.6));
+    }
+
+    #[test]
     fn learn_binds_the_next_control_and_replaces_the_old_one() {
         let (sh, mut s) = (Shared::default(), Surface::default());
         sh.bind(15, 5, 3);
         sh.learn(Some(3));
-        assert!(!s.cc(&sh, 0, 64, 1.0, |_| 0.0, |_| false), "the sustain pedal is not learnable");
-        assert!(s.cc(&sh, 0, 1, 0.0, |_| 0.0, |_| false));
+        assert!(!s.cc(&sh, 0, 64, 1.0, |_| 0.0, |_| None), "the sustain pedal is not learnable");
+        assert!(s.cc(&sh, 0, 1, 0.0, |_| 0.0, |_| None));
         assert_eq!(sh.take_learned(), Some((0, 1, 3)));
         assert_eq!(sh.take_learned(), None);
-        assert!(!s.cc(&sh, 15, 5, 0.5, |_| 0.0, |_| false));
+        assert!(!s.cc(&sh, 15, 5, 0.5, |_| 0.0, |_| None));
         assert!(sh.learning().is_none());
     }
 }

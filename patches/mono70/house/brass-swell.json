@@ -1,0 +1,11 @@
+{
+  "name": "Brass Swell",
+  "demo": "53:.8:.05 58:.4:.05 60:.4:.05 65:1.6:.6",
+  "values": {
+    "range1": 3, "wave1": 2, "level1": 0.8, "on1": 1, "range2": 3, "wave2": 2,
+    "level2": 0.8, "on2": 1, "freq2": -0.08, "range3": 2, "wave3": 2, "level3": 0.5,
+    "on3": 1, "freq3": 0.05, "osc3_control": 1, "cutoff": 0.3, "emphasis": 0.08, "contour": 0.55,
+    "f_attack": 0.302, "f_decay": 0.559, "f_sustain": 0.7, "attack": 0.165, "decay": 0.274, "sustain": 0.95,
+    "volume": 0.62
+  }
+}

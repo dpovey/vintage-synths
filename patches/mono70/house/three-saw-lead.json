@@ -1,0 +1,11 @@
+{
+  "name": "Three-Saw Lead",
+  "demo": "60:.3:~ 63:.3:~ 67:.5:~ 65:.2:~ 63:.2:~ 62:.5:.1 58:.25:~ 60:1.4:.4",
+  "values": {
+    "range1": 3, "wave1": 2, "level1": 0.8, "on1": 1, "range2": 3, "wave2": 2,
+    "level2": 0.75, "on2": 1, "freq2": 0.07, "range3": 2, "wave3": 2, "level3": 0.6,
+    "on3": 1, "freq3": -0.05, "osc3_control": 1, "cutoff": 0.55, "emphasis": 0.25, "contour": 0.35,
+    "f_attack": 0.134, "f_decay": 0.614, "f_sustain": 0.5, "attack": 0.08, "decay": 0.6, "sustain": 0.9,
+    "glide": 0.42, "glide_on": 1, "key1": 1, "key2": 1, "volume": 0.75
+  }
+}

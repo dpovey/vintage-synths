@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/synth-dsp", "crates/synth-panel", "crates/synth-plugin", "crates/synth-surface", "plugins/mono82", "plugins/poly78"]
+members = ["crates/synth-dsp", "crates/synth-panel", "crates/synth-plugin", "crates/synth-surface", "plugins/mono70", "plugins/mono82", "plugins/poly78"]
 exclude = ["vendor"]
 
 [workspace.package]
@@ -25,6 +25,8 @@ strip = "symbols"
 
 # the tests measure audio, which is slow unoptimised
 [profile.dev.package.synth-dsp]
+opt-level = 3
+[profile.dev.package.mono70]
 opt-level = 3
 [profile.dev.package.mono82]
 opt-level = 3

@@ -20,6 +20,9 @@ pub struct Adsr {
 pub struct Env {
     stage: Stage,
     v: f32,
+    /// How much of what is left of the last note a new one adds to its peak.
+    build_up: f32,
+    peak: f32,
 }
 
 /// The attack charges towards this and stops at 1, which gives it its curve.
@@ -32,12 +35,18 @@ fn coef(tc_s: f32, sr: f32) -> f32 {
 
 impl Default for Env {
     fn default() -> Self {
-        Self { stage: Stage::Idle, v: 0.0 }
+        Self::building_up(0.0)
     }
 }
 
 impl Env {
+    /// A generator whose peak is higher, by this share of the level it starts from, when it is triggered before it has
+    /// died away. Fast playing then gets louder and brighter.
+    pub fn building_up(share: f32) -> Self {
+        Self { stage: Stage::Idle, v: 0.0, build_up: share, peak: 1.0 }
+    }
     pub fn trigger(&mut self) {
+        self.peak = 1.0 + self.build_up * self.v;
         self.stage = Stage::Attack;
     }
     pub fn release(&mut self) {
@@ -55,9 +64,9 @@ impl Env {
             Stage::Idle => self.v = 0.0,
             Stage::Attack => {
                 // ln(1.3 / 0.3): time constants from 0 to 1 on the way to 1.3
-                self.v += (ATTACK_TARGET - self.v) * coef(p.attack_s / 1.466, sr);
-                if self.v >= 1.0 {
-                    self.v = 1.0;
+                self.v += (ATTACK_TARGET * self.peak - self.v) * coef(p.attack_s / 1.466, sr);
+                if self.v >= self.peak {
+                    self.v = self.peak;
                     self.stage = Stage::Decay;
                 }
             }
@@ -71,5 +80,48 @@ impl Env {
             }
         }
         self.v
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const P: Adsr = Adsr { attack_s: 0.1, decay_s: 0.5, sustain: 0.4, release_s: 0.2 };
+
+    fn until(e: &mut Env, p: &Adsr, done: impl Fn(f32) -> bool) -> f32 {
+        (1..960_000).find(|_| done(e.next(p, 48000.0))).unwrap() as f32 / 48000.0
+    }
+
+    #[test]
+    fn takes_the_times_it_is_given() {
+        let mut e = Env::default();
+        e.trigger();
+        let a = until(&mut e, &P, |v| v >= 1.0);
+        let d = until(&mut e, &P, |v| v <= 0.4 + 0.01 * 0.6);
+        e.release();
+        let r = until(&mut e, &P, |v| v <= 0.01 * 0.4);
+        for (got, want) in [(a, 0.1), (d, 0.5), (r, 0.2)] {
+            assert!((got / want - 1.0).abs() < 0.02, "{got} for {want}");
+        }
+    }
+
+    #[test]
+    fn builds_up_only_when_asked_and_only_when_played_fast() {
+        let peaks = |share: f32, gap: usize| -> Vec<f32> {
+            let p = Adsr { sustain: 0.95, ..P };
+            let mut e = Env::building_up(share);
+            (0..4).map(|_| {
+                e.trigger();
+                let top = (0..4900).map(|_| e.next(&p, 48000.0)).fold(0.0, f32::max);
+                e.release();
+                (0..gap).for_each(|_| { e.next(&p, 48000.0); });
+                top
+            }).collect()
+        };
+        assert!(peaks(0.0, 100).iter().all(|p| *p == 1.0));
+        assert!(peaks(0.1, 48000).iter().all(|p| (p - 1.0).abs() < 1e-3));
+        let fast = peaks(0.1, 100);
+        assert!(fast[0] == 1.0 && fast[1..].iter().all(|p| (1.05..1.12).contains(p)), "{fast:?}");
     }
 }

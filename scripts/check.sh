@@ -3,14 +3,14 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 mkdir -p target/check
-P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78)
+P=(-p synth-dsp -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78; do
+for p in mono82 poly78 mono70; do
   if cargo tree -p $p -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70; do scripts/bundle.sh $p 2>&1 | tail -1; done
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
 expect() { local want="$1"; shift; local got; got=$(host "$@" | grep ' = ' | tail -1); [[ "$got" == ${~want} ]] && echo "ok   $want" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
@@ -79,7 +79,23 @@ rm -f target/check/saved.json; $s save target/check/saved.json; grep -q '"cutoff
 [[ $($s get track) == *Full* && $(scripts/synth list) == *'Warm Pad'* ]] || { echo "FAIL scripts/synth"; exit 1; }
 wait $!; [[ $(<target/check/live.txt) != *'peak 0.0000'* ]] && echo "ok   scripts/synth" || { echo "FAIL scripts/synth played nothing"; exit 1; }
 }
-jobs=(mono mono_midi poly) ids=()
+three() {
+use Mono-70 Mo70
+host midi 90 24 64 midi 90 30 64 run 1 midi 80 24 0 run 1 midi 80 30 0 run 3 state
+# a knob drag, a selector's printed position, a pointer knob drag, two rockers, a preset
+expect 'Cutoff Frequency = 0.6*' open drag 893 130 -24 get "Cutoff Frequency"
+expect 'Osc 1 Range = 1.0000'    open click 263 109 get "Osc 1 Range"
+expect 'Osc 3 Waveform = 1.0000' open click 427 297 get "Osc 3 Waveform"
+expect 'Osc 2 Range = 5.0000'    open drag 286 226 -90 get "Osc 2 Range"
+expect 'Glide On = 1.0000'       open click 71 462 get "Glide On"
+expect 'Osc 3 Control = 1.0000'  open click 224 320 get "Osc 3 Control"
+expect 'Emphasis = 0.0800'       open click 1194 20 click 1194 20 get Emphasis
+# a Launchkey MK4 encoder far from the cutoff waits, then crosses it
+expect 'Cutoff Frequency = 0.5000' open midi BF 15 10 run .1 click 440 20 get "Cutoff Frequency"
+expect 'Cutoff Frequency = 0.7*'   open midi BF 15 10 run .1 midi BF 15 60 run .1 click 440 20 click 440 20 get "Cutoff Frequency"
+host open midi 90 30 64 shot target/check/mono70.png
+}
+jobs=(mono mono_midi poly three) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

@@ -15,7 +15,16 @@ one column per bank. To try a file without rebuilding: `scripts/synth patch FILE
 | In the Air Tonight, Phil Collins | Night Air Pad | our guess |
 | Bette Davis Eyes, Kim Carnes | Film Star Eyes | our guess |
 
-None has been compared with its record. Each file has the sources, what to add (chorus, reverb) and how to play it.
+## Song patches (Mono-70)
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Flash Light, Parliament: bass | Flash Fun Bass | a published recipe, for another synth |
+| Cars, Gary Numan: riff | Motorway Riff | a published analysis by ear; some amounts are ours |
+| Shine On You Crazy Diamond, Pink Floyd: solo of Part III | Crazy Shine Lead | descriptions; the filter is ours |
+| Autobahn, Kraftwerk: bass | Long Road Bass | our guess |
+
+None of these songs' patches has been compared with its record. Each file has the sources, what to add (chorus, reverb) and how to play it.
 
 ## Format
 

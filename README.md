@@ -7,18 +7,20 @@ look and work like hardware. MIT licensed.
 |---|---|---|
 | Mono-82 | Roland SH-101 | plays; ranges and curves not yet matched to a real unit |
 | Poly-78 | Sequential Circuits Prophet-5 | plays; several ranges set from the service manual, sound not yet compared with a real one |
+| Mono-70 | Minimoog Model D | plays; ranges set from the published specification, sound not yet compared with a real one |
 
 This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to
 their owners and are used here only to say what each synth is based on.
 
 ![Mono-82](demo/mono82.png)
 ![Poly-78](demo/poly78.png)
+![Mono-70](demo/mono70.png)
 
 ## Layers
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA filter, envelope, LFO, mono and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA and transistor-ladder filters, envelope, LFO, mono and poly note handling, 2x oversampling | nothing |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`; live control from outside | all of the above |
@@ -36,7 +38,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 ```sh
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
-auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78)
+auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70)
 scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
 ```
@@ -51,7 +53,8 @@ In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82.
   line shows where the hardware is.
 - **Launchkey 61:** the CC numbers of its DAW mode are bound by default. Mono-82: faders to the mixer, envelope and
   volume; knobs to the filter, LFO, width and glide. Poly-78: faders to both envelopes and volume; knobs to the filter,
-  mixer, LFO and poly-mod. In a host, the keyboard's custom modes send their own numbers: use learn.
+  mixer, LFO and poly-mod. Mono-70: faders to the mixer, contours and volume; knobs to the filter, attacks, tuning of
+  oscillators 2 and 3, and glide. In a host, the keyboard's custom modes send their own numbers: use learn.
 - **On the panel:** wheels and the bender work with the mouse. Mono-82's bender goes sideways for pitch and up for vibrato,
   and springs back.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else.
@@ -105,7 +108,7 @@ After those, order open: Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Ro
 
 - Code and presets here: MIT.
 - `vendor/` holds patched MIT and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
-  editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma and Liberation Sans Bold (OFL,
+  editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost and Liberation Sans Bold (OFL,
   `crates/synth-panel/fonts`); a binary release must include those notices.
 - nih-plug's `vst3` feature stays off: it brings in GPL code. `scripts/check.sh` fails if any GPL crate is linked.
 - GPL synths are references to run and measure, never sources to copy. Their renders go in `reference/` (not in git).

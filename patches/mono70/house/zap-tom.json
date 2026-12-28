@@ -1,0 +1,9 @@
+{
+  "name": "Zap Tom",
+  "demo": "60:.05:.35 60:.05:.15 55:.05:.35 48:.05:.6 36:.05:.7",
+  "values": {
+    "range1": 3, "wave1": 2, "level1": 0, "on1": 0, "cutoff": 0.014, "emphasis": 1,
+    "contour": 0.85, "f_attack": 0.0, "f_decay": 0.302, "f_sustain": 0, "attack": 0.0, "decay": 0.348,
+    "sustain": 0, "noise": 0.25, "noise_on": 1, "key1": 1, "key2": 1, "volume": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Flash Fun Bass",
+  "after": "Flash Light, Parliament (1977): the bass",
+  "basis": "published recipe",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Flash_Light_(song)",
+    "https://www.syntorial.com/preset-recipe/parliament-funkadelic-flashlight-bass/"
+  ],
+  "notes": "Bernie Worrell played it on three or four Minimoogs connected together; this is one. The recipe, written for another synth, gives a saw at 60 %, a pulse at 40 % tuned 5 cents up, 5 % noise, a 30 ms glide, a 400 ms filter decay to nothing, an open amplifier and a 15 ms release. Cutoff, contour and drive are ours, set by the recipe's description. Play short, overlapping some notes; layer two or three detuned copies for the size of the record.",
+  "demo": "36:.1:.08 48:.16:.06 46:.1:.1 43:.16:.08 36:.1:.2 39:.1:.06 41:.22:.1 34:.12:.1 36:.12:.1 48:.12:.1 36:.4:.4",
+  "values": {
+    "range1": 2, "wave1": 2, "level1": 0.9, "on1": 1, "range2": 2, "wave2": 3,
+    "level2": 0.6, "on2": 1, "freq2": 0.05, "noise": 0.07, "noise_on": 1, "cutoff": 0.36,
+    "emphasis": 0.35, "contour": 0.4, "f_attack": 0.0, "f_decay": 0.326, "f_sustain": 0, "attack": 0.0,
+    "decay": 0.326, "sustain": 1, "decay_on": 0, "glide": 0.31, "glide_on": 1, "key1": 1,
+    "volume": 0.8
+  }
+}

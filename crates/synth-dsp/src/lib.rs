@@ -1,6 +1,7 @@
 //! Building blocks shared by every synth. Nothing here allocates after construction or knows about a plug-in host.
 pub mod env;
 pub mod filter;
+pub mod ladder;
 pub mod lfo;
 pub mod notes;
 pub mod osc;

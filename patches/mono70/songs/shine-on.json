@@ -1,0 +1,17 @@
+{
+  "name": "Crazy Shine Lead",
+  "after": "Shine On You Crazy Diamond, Pink Floyd (1975): the synth solo of Part III",
+  "basis": "described",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Shine_On_You_Crazy_Diamond",
+    "https://reverb.com/news/video-the-synth-sounds-of-5-classic-minimoog-tracks",
+    "https://www.syntorial.com/preset-recipe/pink-floyd-shine-on-your-crazy-diamond-lead/"
+  ],
+  "notes": "Wikipedia credits Richard Wright's Minimoog here; Syntorial says a VCS 3. The description, read only as a search summary: one 8' saw, both attacks at their shortest, 600 ms decays, full sustain, glide at 8. Filter and vibrato are ours. Play it legato; the record adds delay and reverb.",
+  "demo": "67:1:~ 70:.7:~ 69:.5:~ 65:.9:.1 62:.6:~ 63:.4:~ 62:1.8:.5",
+  "values": {
+    "range1": 3, "wave1": 2, "level1": 0.85, "on1": 1, "cutoff": 0.45, "emphasis": 0.1, "contour": 0.3,
+    "f_attack": 0.0, "f_decay": 0.4, "f_sustain": 1, "attack": 0.0, "decay": 0.4, "sustain": 1,
+    "glide": 0.8, "glide_on": 1, "key1": 1, "volume": 0.75
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Metal Growl",
+  "notes": "Oscillator 3 is tuned up and shakes the filter at audio rate: raise the modulation wheel.",
+  "demo": "36:.5:.1 43:.3:.1 41:.3:.1 36:1.2:.4",
+  "values": {
+    "range1": 2, "wave1": 2, "level1": 1, "on1": 1, "range2": 2, "wave2": 3,
+    "level2": 0.6, "on2": 1, "freq2": 0.05, "range3": 3, "wave3": 0, "level3": 0,
+    "on3": 0, "freq3": 1.5, "osc3_control": 1, "cutoff": 0.38, "emphasis": 0.35, "contour": 0.4,
+    "f_attack": 0.069, "f_decay": 0.46, "f_sustain": 0.4, "attack": 0.034, "decay": 0.367, "sustain": 0.9,
+    "mod_filter": 1, "mod_osc": 0, "mod_mix": 0, "volume": 0.8
+  }
+}

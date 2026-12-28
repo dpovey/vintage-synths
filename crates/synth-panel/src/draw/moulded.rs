@@ -348,11 +348,11 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
                 continue;
             }
             Kind::Rotary(names) => rotary(p, c, names, at, ghost, hot),
-            Kind::Knob | Kind::Silver(_) | Kind::Tuning => {
+            Kind::Knob | Kind::Dial(_) | Kind::BigDial(_) | Kind::Silver(_) | Kind::Tuning => {
                 if c.rect.min.y > PLATE.max { label.y = c.rect.min.y + 9.0 }
                 knob(p, c, at, ghost, hot);
             }
-            Kind::Button | Kind::Wave(_) => lit_button(p, c.rect, at > 0.5, ghost, hot),
+            Kind::Button | Kind::Wave(_) | Kind::Rocker(_) => lit_button(p, c.rect, at > 0.5, ghost, hot),
         }
         let more = c.label.matches('\n').count() as f32;
         p.lines(label - vec2(0.0, more * 4.6), Align2::CENTER_CENTER, c.label, 8.0);

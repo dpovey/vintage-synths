@@ -1,5 +1,6 @@
 //! Painting. All coordinates are design points, scaled on the way out.
 pub mod moulded;
+pub mod upright;
 
 use super::*;
 use egui::{Align2, FontId, LayerId, Mesh, Painter, Shape, Stroke, StrokeKind};
@@ -20,6 +21,10 @@ pub fn fonts() -> egui::FontDefinitions {
     let data = egui::FontData::from_static(include_bytes!("../fonts/LiberationSans-Bold.ttf"));
     f.font_data.insert("liberation".into(), Arc::new(data));
     f.families.insert(moulded::lettering(), vec!["liberation".into()]);
+    for (name, bytes) in upright::FONTS {
+        f.font_data.insert(name.into(), Arc::new(egui::FontData::from_static(bytes)));
+        f.families.insert(egui::FontFamily::Name(name.into()), vec![name.into()]);
+    }
     f
 }
 
@@ -28,7 +33,7 @@ fn slot(r: Rect) -> Rect {
 }
 pub fn fader_travel(look: Look, r: Rect) -> f32 {
     match look {
-        Look::Wood => slot(r).height() - 16.0,
+        Look::Wood | Look::Upright => slot(r).height() - 16.0,
         Look::Moulded => moulded::travel(r).span(),
     }
 }
@@ -40,6 +45,7 @@ fn switch_slot(r: Rect, n: usize) -> Rect {
 /// is `dragging`.
 pub(super) fn pointed(look: Look, c: &Placed, at: Pos2, dragging: bool) -> Option<f32> {
     match (look, c.kind) {
+        (Look::Upright, _) => if dragging { None } else { upright::pointed(c, at) },
         (Look::Moulded, _) => moulded::pointed(c, at, dragging),
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
@@ -348,6 +354,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
     match def.style.look {
         Look::Wood => wood_panel(&p, def, l, ps, sh, v, preset),
         Look::Moulded => moulded::panel(&p, def, l, ps, sh, v, preset),
+        Look::Upright => upright::panel(&p, def, l, ps, sh, v, preset),
     }
     for i in 1..=3 {
         let k = 4.0 * i as f32;
@@ -373,7 +380,8 @@ fn display(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, 
     } else {
         preset.into()
     };
-    p.text(d.center(), Align2::CENTER_CENTER, &shown, 13.0, AMBER);
+    let wide = p.p.layout_no_wrap(shown.clone(), FontId::proportional(13.0 * p.s), AMBER).size().x / p.s;
+    p.text(d.center(), Align2::CENTER_CENTER, &shown, 13.0f32.min(13.0 * (d.width() - 10.0) / wide), AMBER);
     p.grad(Rect::from_min_max(d.min, pos2(d.max.x, d.center().y)), &[(0.0, shine(26)), (1.0, shine(6))]);
     for (x, dir, id) in [(d.min.x - 15.0, -1.0, -1), (d.max.x + 15.0, 1.0, 1)] {
         let b = Rect::from_center_size(pos2(x, d.center().y), vec2(20.0, 22.0));
@@ -429,8 +437,8 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
         match c.kind {
             Kind::Fader => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
-            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) => dial(p, c.rect, q.value(), ghost, hot, None),
-            Kind::Button | Kind::Wave(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),
+            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Dial(_) | Kind::BigDial(_) => dial(p, c.rect, q.value(), ghost, hot, None),
+            Kind::Button | Kind::Wave(_) | Kind::Rocker(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Switch(names) => switch(p, c.rect, names, q.value(), hot),
         }
         let label = c.label.to_uppercase();

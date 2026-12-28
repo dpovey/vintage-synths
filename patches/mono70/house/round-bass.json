@@ -1,0 +1,16 @@
+{
+  "name": "Round Bass",
+  "basis": "published recipe",
+  "sources": [
+    "https://www.musicradar.com/news/master-the-minimoog-model-d-create-classic-bass"
+  ],
+  "notes": "The article's three oscillators (32' square, 16' wide pulse, 16' saw, detuned), mixer 10/5-8, cutoff about -3, no emphasis, contour 2-3 and envelope times. We raised the contour to 5, because our curve opens less at that setting.",
+  "demo": "36:.22:.05 36:.1:.17 48:.12:.1 46:.2:.05 43:.3:.12 39:.2:.05 41:.2:.05 36:.9:.3",
+  "values": {
+    "range1": 1, "wave1": 3, "level1": 1, "on1": 1, "range2": 2, "wave2": 4,
+    "level2": 0.65, "on2": 1, "freq2": 0.05, "range3": 2, "wave3": 2, "level3": 0.7,
+    "on3": 1, "freq3": -0.06, "osc3_control": 1, "cutoff": 0.22, "emphasis": 0, "contour": 0.5,
+    "f_attack": 0.096, "f_decay": 0.367, "f_sustain": 0, "attack": 0.0, "decay": 0.559, "sustain": 1,
+    "decay_on": 0, "key1": 1, "volume": 0.62
+  }
+}

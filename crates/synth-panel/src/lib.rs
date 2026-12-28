@@ -31,12 +31,28 @@ pub enum Kind {
     Wave(Wave),
     /// A larger silver knob; `true` if its middle is zero.
     Silver(bool),
-    /// A knob whose middle is in tune. `MOULDED` only, like the next two.
+    /// A knob whose middle is in tune. For `MOULDED`, like the next two; `Rotary` is also for `UPRIGHT`.
     Tuning,
     /// A knob with these positions, clockwise in the parameter's order.
     Rotary(&'static [&'static str]),
     /// A slide switch lying on its side: what is printed at each position, left to right, and its step.
     Slide(&'static [(&'static str, u8)]),
+    /// A knob with its own printed scale: where along the travel, and what it says there. For `UPRIGHT`, like the next two.
+    Dial(&'static [(f32, &'static str)]),
+    /// The same, larger.
+    BigDial(&'static [(f32, &'static str)]),
+    /// A two-position rocker switch.
+    Rocker(&'static Rocker),
+}
+#[derive(PartialEq)]
+pub struct Rocker {
+    pub colour: Color32,
+    /// Stands on end instead of lying.
+    pub upright: bool,
+    /// What is printed at its left or top end, and at the other.
+    pub ends: [&'static str; 2],
+    /// The first end is on.
+    pub first_is_on: bool,
 }
 #[derive(Clone, Copy, PartialEq)]
 pub enum Wave {
@@ -46,7 +62,7 @@ pub enum Wave {
 }
 impl Kind {
     fn is_button(self) -> bool {
-        matches!(self, Kind::Button | Kind::Wave(_))
+        matches!(self, Kind::Button | Kind::Wave(_) | Kind::Rocker(_))
     }
 }
 
@@ -65,6 +81,8 @@ enum Look {
     Wood,
     /// A moulded plastic case cut into sections by grooves, long keys, and a bender lever.
     Moulded,
+    /// A black panel standing up behind the keys, parted by white lines, with large titles at its foot.
+    Upright,
 }
 /// Black panel with white print.
 pub const BLACK: Style = Style {
@@ -74,6 +92,12 @@ pub const BLACK: Style = Style {
 /// `~tri`, `~square`, `~pulse`, `~saw`, `~env` or `~gate`. A section's accent is the colour of the line on its sliders.
 pub const MOULDED: Style = Style {
     top: Color32::from_rgb(0x8b, 0x8d, 0x8a), bottom: Color32::from_rgb(0x79, 0x7b, 0x78), ink: Color32::from_rgb(0xfa, 0xfa, 0xf6), look: Look::Moulded,
+};
+/// Black panel in thin geometric lettering, standing in a walnut case. Every control of its sections has a place of its
+/// own (`Section::place`). A label may have several lines (`\n`). A position of a `Rotary` can be a waveform: `~tri`, `~shark`, `~saw`,
+/// `~fall`, `~square`, `~wide` or `~narrow`.
+pub const UPRIGHT: Style = Style {
+    top: Color32::from_rgb(0x17, 0x17, 0x18), bottom: Color32::from_rgb(0x25, 0x25, 0x27), ink: Color32::from_rgb(0xec, 0xea, 0xe4), look: Look::Upright,
 };
 
 pub struct Control {
@@ -91,15 +115,35 @@ pub struct Section {
     lines: usize,
     spots: Vec<(f32, f32, f32)>,
     groups: Vec<(usize, usize, &'static str)>,
+    /// Each control's middle, in design points, if they are placed one by one.
+    middles: Vec<(f32, f32)>,
+    prints: Vec<(f32, f32, &'static str)>,
+    rules: Vec<[f32; 4]>,
 }
 
 impl Section {
     pub fn new(title: &'static str, accent: Color32, controls: Vec<Control>) -> Self {
-        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new() }
+        Self { title, accent, controls, place: None, lines: 1, spots: Vec::new(), groups: Vec::new(), middles: Vec::new(), prints: Vec::new(), rules: Vec::new() }
     }
     /// Puts the section at a fixed place in the design instead of in its row's flow. Without a title it has no outline.
     pub fn at(mut self, x: f32, y: f32, w: f32, h: f32) -> Self {
         self.place = Some(Rect::from_min_size(pos2(x, y), vec2(w, h)));
+        self
+    }
+    /// Adds a control with its middle at this place in the design; only for a section with a fixed place.
+    pub fn place(mut self, x: f32, y: f32, c: Control) -> Self {
+        self.controls.push(c);
+        self.middles.push((x, y));
+        self
+    }
+    /// Prints a small heading, centred here.
+    pub fn print(mut self, x: f32, y: f32, text: &'static str) -> Self {
+        self.prints.push((x, y, text));
+        self
+    }
+    /// Prints a line between two points.
+    pub fn rule(mut self, x0: f32, y0: f32, x1: f32, y1: f32) -> Self {
+        self.rules.push([x0, y0, x1, y1]);
         self
     }
     /// Splits the controls evenly over this many lines; only for a section with a fixed place.
@@ -181,6 +225,7 @@ impl Look {
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
             Look::Wood => Self::wood(w, h),
+            Look::Upright => draw::upright::frame(w, h),
             Look::Moulded => draw::moulded::frame(w, h),
         }
     }
@@ -206,7 +251,7 @@ fn width(k: Kind) -> f32 {
         Kind::Fader => 42.0,
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Button | Kind::Wave(_) => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) => 66.0,
     }
 }
 
@@ -241,6 +286,8 @@ struct Layout {
     sections: Vec<(Rect, &'static str, Color32)>,
     controls: Vec<Placed>,
     groups: Vec<(Rect, &'static str)>,
+    prints: Vec<(f32, f32, &'static str)>,
+    rules: Vec<[f32; 4]>,
     keys: Vec<(u8, Rect, bool)>,
     wheels: Vec<Rect>,
     bender: Option<Rect>,
@@ -252,6 +299,8 @@ impl Layout {
     fn new(panel: &Panel) -> Self {
         let (w, h) = (panel.size.0 as f32, panel.size.1 as f32);
         let (mut sections, mut controls, mut groups) = (Vec::new(), Vec::new(), Vec::new());
+        let own = || panel.rows.iter().flatten();
+        let (prints, rules) = (own().flat_map(|s| s.prints.clone()).collect(), own().flat_map(|s| s.rules.clone()).collect());
         let frame = panel.style.look.frame(w, h);
         let row_h = frame.rows.height() / panel.rows.len() as f32;
         for (r, row) in panel.rows.iter().enumerate() {
@@ -263,6 +312,13 @@ impl Layout {
             for s in row {
                 if let Some(place) = s.place {
                     sections.push((place, s.title, s.accent));
+                    if !s.middles.is_empty() {
+                        controls.extend(s.controls.iter().zip(&s.middles).map(|(c, (x, y))| Placed {
+                            index: c.index, kind: c.kind, label: c.label, grouped: false,
+                            rect: Rect::from_center_size(pos2(*x, *y), draw::upright::reach(c.kind)), x: *x, accent: s.accent,
+                        }));
+                        continue;
+                    }
                     let lh = (place.height() - 24.0) / s.lines as f32;
                     let mut rects = Vec::new();
                     for (c, (x, left, right)) in s.controls.iter().zip(&s.spots) {
@@ -312,7 +368,7 @@ impl Layout {
                 i += 1.0;
             }
         }
-        Self { size: vec2(w, h), sections, controls, groups, keys, wheels: frame.wheels, bender: frame.bender, display: frame.display, list: frame.list }
+        Self { size: vec2(w, h), sections, controls, groups, prints, rules, keys, wheels: frame.wheels, bender: frame.bender, display: frame.display, list: frame.list }
     }
 
     fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -376,7 +432,12 @@ impl P1 {
     fn name(&self) -> &str { unsafe { self.ptr.name() } }
     fn text(&self, v: f32) -> String { unsafe { self.ptr.normalized_value_to_string(v, true) } }
     fn begin(&self, s: &ParamSetter) { unsafe { s.raw_context.raw_begin_set_parameter(self.ptr) } }
-    fn set(&self, s: &ParamSetter, v: f32) { unsafe { s.raw_context.raw_set_parameter_normalized(self.ptr, v.clamp(0.0, 1.0)) } }
+    /// In range, and for a stepped parameter its nearest step: the host would otherwise keep a value between two.
+    fn snap(&self, v: f32) -> f32 {
+        let v = v.clamp(0.0, 1.0);
+        match self.steps() { Some(n) if n > 0 => (v * n as f32).round() / n as f32, _ => v }
+    }
+    fn set(&self, s: &ParamSetter, v: f32) { unsafe { s.raw_context.raw_set_parameter_normalized(self.ptr, self.snap(v)) } }
     fn end(&self, s: &ParamSetter) { unsafe { s.raw_context.raw_end_set_parameter(self.ptr) } }
     fn set_once(&self, s: &ParamSetter, v: f32) {
         self.begin(s);
@@ -618,15 +679,13 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 if !d.moved { return }
                 let new = match c.kind {
                     Kind::Switch(_) | Kind::Slide(_) => match draw::pointed(ed.panel.style.look, c, at, true) { Some(v) => v, None => return },
-                    Kind::Button | Kind::Wave(_) => return,
+                    Kind::Button | Kind::Wave(_) | Kind::Rocker(_) => return,
                     k => {
                         let travel = if k == Kind::Fader { draw::fader_travel(ed.panel.style.look, c.rect) } else { 180.0 };
                         d.value + (d.from.y - at.y) / travel * if fine { 0.1 } else { 1.0 }
                     }
                 };
-                // the host must not see a value between two steps
-                let new = p.steps().map_or(new, |n| (new * n as f32).round() / n as f32);
-                if new.clamp(0.0, 1.0) != p.value() { p.set(s, new) }
+                if p.snap(new) != p.value() { p.set(s, new) }
             }
             Hit::Wheel(i) => {
                 if fine != d.fine { (d.from, d.value, d.fine) = (at, sh.wheel(i), fine) }

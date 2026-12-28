@@ -1,0 +1,11 @@
+{
+  "name": "Filter Whistle",
+  "notes": "No oscillators: the filter itself sounds, with a little noise through it.",
+  "demo": "67:.6:~ 72:.6:~ 71:.4:~ 67:.8:~ 64:1.4:.6",
+  "values": {
+    "range1": 3, "wave1": 2, "level1": 0, "on1": 0, "cutoff": 0.237, "emphasis": 1,
+    "contour": 0, "f_attack": 0.0, "f_decay": 0.326, "f_sustain": 1, "attack": 0.146, "decay": 0.274,
+    "sustain": 1, "noise": 0.1, "noise_on": 1, "key1": 1, "key2": 1, "glide": 0.45,
+    "glide_on": 1, "volume": 0.8
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Long Road Bass",
+  "after": "Autobahn, Kraftwerk (1974): the bass",
+  "basis": "guess",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Minimoog",
+    "https://www.musicradar.com/how-to/kraftwerk-autobahn"
+  ],
+  "notes": "The Minimoog is on the album, and MusicRadar uses one for this bass, but we found no settings: this is a guess at a round, plucked sound.",
+  "demo": "36:.3:.05 36:.3:.05 43:.3:.05 36:.3:.05 41:.3:.05 41:.3:.05 36:.8:.4",
+  "values": {
+    "range1": 2, "wave1": 2, "level1": 0.9, "on1": 1, "range2": 2, "wave2": 2,
+    "level2": 0.7, "on2": 1, "freq2": 0.05, "cutoff": 0.3, "emphasis": 0.25, "contour": 0.45,
+    "f_attack": 0.054, "f_decay": 0.302, "f_sustain": 0.15, "attack": 0.0, "decay": 0.367, "sustain": 0.6,
+    "key1": 1, "volume": 1
+  }
+}

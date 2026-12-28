@@ -44,6 +44,47 @@ Strength: measured | estimate | unverified | negative.
   published recipes (two of them for a Prophet T-8 part), one from a description, two guessed. None has been compared
   with its record. Evidence: `basis` and `notes` in `patches/poly78/songs/`.
 
+### Mono-70 (based on the Minimoog Model D)
+
+Nothing here has been compared with a real unit. Sources:
+
+- *Specification*: the page in the service manual for the 204D, read as a machine transcription, because the scan and its
+  calibration section could not be opened (lost-manuals.com/pdf/moog-music--minimoog-204d--service--ID9864.pdf).
+- *Reissue manual*: the maker's manual for the later reissue
+  (cdn.inmusicbrands.com/Moog/Model%20D/Minimoog_Model_D_Manual.pdf).
+- *Review*: Gordon Reid's measurements of one original beside a reissue (soundonsound.com/reviews/moog-minimoog-model-d).
+- *Ladder paper*: D'Angelo and Välimäki, "Generalized Moog Ladder Filter: Part I", IEEE/ACM TASLP 22(12), 2014.
+
+The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is given.
+
+- **F-23** (2026-12-28, measured) The transistor ladder, built from the ladder paper's equations, differs clearly from the
+  OTA filter. With a 100 Hz sine and the cutoff at 1 kHz, no resonance: 9 % distortion at level 1 against under 0.01 %, and
+  23 % against 0.01 % at level 2. At half resonance the bass drops 9.5 dB against 4.8. Evidence:
+  `cargo run --release -p synth-dsp --example filter_compare`.
+- **F-24** (2026-12-28, measured) The ladder had the fault of F-2: up to 55 cents flat when oscillating. With a correction
+  fitted to the feedback it stays within 10 cents from 110 Hz to 12 kHz. Evidence: the tests in
+  `crates/synth-dsp/src/ladder.rs`. Affects: F-2.
+- **F-25** (2026-12-28, measured) Ranges Mono-70 takes from the specification, checked by its tests: oscillator 3 from 0.1 Hz to
+  20 kHz; cutoff 40 Hz to 20 kHz; contour up to 4 octaves; modulation up to 1 1/4 octaves; only the lowest key sounds, and only a
+  key pressed with none held starts the contours; glide up to 1 s an octave.
+- **F-26** (2026-12-28, unverified, sourced) From the reissue manual: the waveforms, with a reverse saw on oscillator 3 only (the
+  transcription says oscillator 2); pink noise as modulation when the switch says white, red when it says pink; pitch wheel a fifth
+  either way; keyboard control in thirds. We assume the original did the same.
+- **F-27** (2026-12-28, unverified, sourced) From the review: shortest attack about 1 ms, longest between 9 and 14 s (ours 12), longest decay
+  about 30 s, oscillators 2 and 3 detuned up to 7 semitones, no key following at the bottom F, and self-oscillation that dies at low
+  cutoffs. Ours starts at 8.2 on the emphasis dial with the cutoff in the middle (measured by our test); the review found about 9 on the original and
+  8 on the reissue.
+- **F-28** (2026-12-28, measured) Mono-70's worst alias on a C7, below 16 kHz at 48 kHz, is 62 dB below the note, on a narrow pulse
+  driven hard; the saw is at -71 dB clean and -66 driven. It takes about 0.8 % of one core. Evidence:
+  `aliases_stay_far_below_the_note`, `scripts/check.sh`.
+- **F-29** (2026-12-28, unverified) Plausible, not sourced: Mono-70's pulse widths (from a forum post seen only in a search
+  result), drive into the filter, the emphasis dial's curve, the glide dial's curve, release with the decay switch
+  off (12 ms), and how much fast playing raises the contours. The review heard that rise but gives no figure. The Drift knob is our
+  own addition, where the original has its headphone volume. Affects: any claim that it sounds like a Minimoog.
+- **F-30** (2026-12-28, unverified) Mono-70's song patches: Flash Light and Cars from published recipes, Shine On from a description
+  read only as a search summary, Autobahn guessed. Left out: Thriller's bass (reported as an ARP 2600), Billie Jean (disputed),
+  Lucky Man (a modular) and Tom Sawyer (an Oberheim, or undocumented). Evidence: `patches/mono70/songs/`.
+
 ## Controllers
 
 - **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel
