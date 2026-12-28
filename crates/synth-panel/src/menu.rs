@@ -272,7 +272,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
             d.message = Some(if from == 0 { "COPIED upper to lower\nUNDO takes it back" } else { "COPIED lower to upper\nUNDO takes it back" }.into());
         }
         Part::Undo => match desk.undo.take() {
-            Some((name, was)) => { desk.keep(ed, now()); put(s, ps, &was); rename(ed, &name); d.message = Some("UNDO\nOnce more brings it back".into()) }
+            Some((name, was)) => { desk.keep(ed, now()); put(s, ps, &was); rename(ed, &name); d.cartridge = whose(&ed.library, &name).is_some_and(|w| w.0); d.message = Some("UNDO\nOnce more brings it back".into()) }
             None => d.message = Some("Nothing to undo".into()),
         },
         Part::Transfer => { desk.go(Book::Play, 0, 0, 0); desk.transfer = turned.is_none() }

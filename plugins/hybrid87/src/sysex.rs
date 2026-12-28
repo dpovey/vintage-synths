@@ -48,7 +48,7 @@ fn read(file: &[u8]) -> Result<Loaded, String> {
     let whole = |m: &[u8]| m.iter().all(|b| *b < 0x80);
     // what has come of the patch being played, and of the stored ones
     let mut memory = vec![0xffu8; (1 + BANK) * PATCH];
-    let (mut other, mut played) = (None, Vec::new());
+    let (mut other, mut played, mut last) = (None, Vec::new(), Vec::new());
     let mut rest = file;
     while let Some(start) = rest.iter().position(|b| *b == 0xf0) {
         rest = &rest[start + 1..];
@@ -70,13 +70,16 @@ fn read(file: &[u8]) -> Result<Loaded, String> {
         }
         // each patch sent as the one being played would take the place of the one before
         if whole(&memory[..PATCH]) {
-            played.push(unpack(&memory[..PATCH]));
+            // the same one sent twice is still one
+            if last != memory[..PATCH] { played.push(unpack(&memory[..PATCH])) }
+            last = memory[..PATCH].to_vec();
             memory[..PATCH].fill(0xff);
         }
     }
     let mut bank: Vec<Option<Sound>> = memory[PATCH..].chunks(PATCH).map(|m| whole(m).then(|| unpack(m))).collect();
     let found = bank.iter().flatten().count() + played.len();
     if found > 0 && memory.chunks(PATCH).any(|m| !whole(m) && m.iter().any(|b| *b < 0x80)) { return Err("a patch is incomplete".into()) }
+    if played.len() > 1 && found > BANK { return Err("more patches than a card holds".into()) }
     match found {
         0 => Err(other.unwrap_or("no whole patch in the file").into()),
         1 => Ok(Loaded::Sound(bank.into_iter().flatten().chain(played).next().unwrap())),
@@ -254,6 +257,9 @@ mod tests {
         for n in 0..3 { assert_eq!(sorted(&card[n]), sorted(&sample(n))) }
         file.extend(write(&pack(&sample(7)), STORED));
         assert_eq!([0, 1, 3].map(|n| card_name(&file, n)), ["Test-7", "Test-0", "Test-2"]);
+        assert_eq!(sorted(&single(&write(&pack(&sample(1)), 0).repeat(2))), sorted(&sample(1)));
+        let many = (0..65).flat_map(|n| write(&pack(&sample(n)), 0)).collect::<Vec<_>>();
+        assert!(read(&many).is_err_and(|e| e.contains("more patches")));
         // one that lacks its end
         file.extend(write(&pack(&sample(8))[..256], STORED + 9 * PATCH));
         assert!(read(&file).is_err_and(|e| e.contains("incomplete")));

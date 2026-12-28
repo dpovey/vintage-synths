@@ -489,8 +489,8 @@ host open hold 300 420 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 expect 'U1 TVA Level = 7[0-9].0000' open midi BF 05 10 run .1 midi BF 05 60 run .1 click 700 20 click 700 20 get 'U1 TVA Level'
 expect 'Tone Balance = 50.0000' open midi BF 15 10 run .1 click 700 20 get 'Tone Balance'
 # the drawer makes the window taller, its boxes work, and it shows the other tone
-expect 'U1 TVF Cutoff = [89]?.0000' open click 406 137 run .1 drag 326 577 -40 get 'U1 TVF Cutoff'
-expect 'L1 TVF Cutoff = [89]?.0000' open click 406 137 click 406 112 run .1 drag 326 577 -40 get 'L1 TVF Cutoff'
+expect 'U1 TVF Cutoff = [89]?.0000' open click 406 137 run .1 drag 326 577 -8 get 'U1 TVF Cutoff'
+expect 'L1 TVF Cutoff = [89]?.0000' open click 406 137 click 406 112 run .1 drag 326 577 -8 get 'L1 TVF Cutoff'
 host open click 476 194 click 842 194 midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/hybrid87_folded.png click 406 137 run .1 shot target/check/hybrid87.png
 }
 bass81() {
@@ -666,7 +666,7 @@ use Mono-78 Mo78; expect 'FX Reverb = 1.0000' open click 1262 543 click 1232 187
 use Table-82 Ta82; expect 'FX Reverb = 1.0000' open click 1380 24 click 1317 201 get 'FX Reverb'
 use Twin-77 Tw77; expect 'FX Reverb = 1.0000' open click 1349 23 click 1316 197 get 'FX Reverb'
 use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1236 155 get 'FX Reverb'
-use Hybrid-87 Hy87; expect 'FX Reverb = 1.0000' open click 1288 45 click 1221 183 get 'FX Reverb'
+use Hybrid-87 Hy87; expect 'FX Reverb = 1.0000' open click 1288 45 click 1239 206 get 'FX Reverb'
 use Bass-81 Ba81; expect 'FX Reverb = 1.0000' open click 971 92 click 1098 271 get 'FX Reverb'
 use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 962 26 click 1316 200 get 'FX Reverb'
 use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1213 157 get 'FX Reverb'
