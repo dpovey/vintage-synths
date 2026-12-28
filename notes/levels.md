@@ -1,7 +1,8 @@
 # How loud the patches are
 
-All 325 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
-Nothing but the volume was changed. Measured on 29 December 2026.
+All 330 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor came later, and count
+only in its row's columns for the number, the loudness after and the peak.
 
 `scripts/levels.py OUT.tsv` measures every patch in under a minute; [levels.tsv](levels.tsv) is its last output. Each patch plays its demo phrase
 through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R 128, in LUFS, and the peak is the true peak.
@@ -14,7 +15,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Graft-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
 | Grid-71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −4.0 | 0 |
 | Mono-70 | 14 | −13.3 (−17.9 to −10.7) | −15.4 (−17.9 to −15.3) | −2.3 | 8 |
-| Mono-78 | 21 | −14.1 (−22.9 to −9.3) | −15.6 (−22.9 to −9.3) | −1.5 | 9 |
+| Mono-78 | 26 | −14.1 (−22.9 to −9.3) | −16.3 (−22.9 to −9.3) | −1.0 | 9 |
 | Mono-82 | 7 | −20.6 (−27.4 to −10.2) | −19.5 (−23.5 to −14.6) | −1.7 | 5 |
 | Octa-80 | 29 | −16.0 (−21.1 to −14.3) | −16.0 (−21.1 to −14.3) | −3.4 | 0 |
 | Poly-78 | 17 | −17.0 (−28.7 to −11.9) | −17.0 (−24.9 to −14.6) | −1.9 | 6 |
@@ -44,7 +45,7 @@ Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent wi
 
 ## Chords played as hard as they go
 
-The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127. 90 patches then go over full scale, by up to
+The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127; it is blank for patches that an outside sound plays. 90 patches then go over full scale, by up to
 8.8 dB. The plug-ins send floating-point samples, so a host's fader takes that back without harm. Leaving room for it would make those
 patches too quiet to play normally.
 

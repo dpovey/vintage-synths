@@ -370,6 +370,7 @@ for SUB in aufx:Mi78@1 aufx1:Mi78@1 aufx11:Mi78@1; do
   through '*peak 0.[0-9]*[1-9] * pitch 2[12]?.? to 2[12]?.? Hz*' tone 220 .2 set 'Low-Pass Cutoff=.4' run 1 run .5
   through '*peak 0.0000 *' run 1
   through '*peak 0.0000 *' ctl '{"cmd":"cables","plug":["button > gain"]}' run 1
+  through '*peak 0.0000 *' tone 220 .2 ctl '{"cmd":"cables","plug":["button > gain"]}' run 1 tone 220 0 run 1 run 1
   through '*peak 0.[0-9]*[1-9] * pitch 2[12]?.? to 2[12]?.? Hz*' tone 220 .2 set 'VCO 1 Level=0' ctl '{"cmd":"cables","plug":["button > gain","esp_amp > ext"]}' run 1 run .5
 done
 SUB=aufx:Mi78@1

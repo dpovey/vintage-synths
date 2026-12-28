@@ -114,6 +114,7 @@ const CEILING: f32 = 4.0;
 /// Of a track, what counts as sound, and how long after its end the sound may stop.
 const FAINT: f32 = 1e-4;
 const REST_S: f32 = 0.5;
+const OPEN_S: f32 = 0.02;
 
 /// Octaves from 500 Hz for a cutoff knob: 50 Hz at 0, 500 Hz in the middle, 15 kHz at 10.
 fn cutoff_octaves(knob: f32) -> f32 {
@@ -181,6 +182,10 @@ pub struct Voice {
     /// Its last sample.
     was: f32,
     quiet_s: f32,
+    /// A key of the panel gives the pitch, not the track: from when it is pressed until its note has died away or the track starts another.
+    keyed: bool,
+    /// How far the insert's amplifier has opened after `awake`, so that a drone doesn't end with a click.
+    open: f32,
     /// The external signal processor was in use in the last block.
     listened: bool,
     smooth: Smooth<20>,
@@ -242,11 +247,19 @@ impl Voice {
     /// cable, and its knobs, if anything can reach it. Returns the signal after the amplifier.
     #[inline]
     fn step(&mut self, p: &Patch, k: &Now, outside: Option<(f32, &Set)>, sr: f32) -> f32 {
-        // the keyboard, the wheel, the switch and the noise
-        self.volts[J::kbd_cv as usize] = (8.0 * ((self.note - TOP_KEY) / 12.0).exp2()).min(CV_MOST);
+        if let Some((sound, set)) = outside {
+            let jacks = self.external.next(self.at(J::esp_in, sound), set);
+            self.show(jacks);
+        }
+        // the keyboard, the wheel, the switch and the noise. On a track, which has no keys, the outside sound takes the keyboard's place
+        // until one is pressed on the panel
         let key_down = self.gate && self.gap == 0;
         self.gap = self.gap.saturating_sub(1);
-        self.put(J::kbd_trig, if key_down { 0.0 } else { 5.0 });
+        self.keyed = self.gate || self.keyed && self.eg2.active() && !self.external.on();
+        self.volts[J::kbd_cv as usize] = if self.insert && !self.keyed { self.volts[J::esp_cv as usize] }
+            else { (8.0 * ((self.note - TOP_KEY) / 12.0).exp2()).min(CV_MOST) };
+        let down = key_down || self.insert && !self.gate && self.external.on();
+        self.put(J::kbd_trig, if down { 0.0 } else { 5.0 });
         self.put(J::wheel, 5.0 * self.bend);
         self.put(J::button, if p.button { 0.0 } else { 5.0 });
         let white = self.noise.next();
@@ -262,14 +275,7 @@ impl Voice {
         let held = self.sh.next(self.at(J::sh_in, 0.0), self.at(J::clock, 0.0) >= GROUND, 0.0, sr);
         self.put(J::sh, held);
 
-        if let Some((sound, set)) = outside {
-            let jacks = self.external.next(self.at(J::esp_in, sound), set);
-            self.show(jacks);
-        }
-        // on a track, which has no keys, the outside sound takes the keyboard's place until one is pressed on the panel
-        let played = self.insert && !self.gate;
-
-        let trig = self.at(J::trig, self.volts[if played { J::esp_trig } else { J::kbd_trig } as usize]);
+        let trig = self.at(J::trig, self.volts[J::kbd_trig as usize]);
         let on2 = self.awake && trig < GROUND;
         let on1 = self.awake && self.at(J::eg1_trig, trig) < GROUND;
         let e1 = {
@@ -291,7 +297,7 @@ impl Voice {
         let total = self.at(J::total, self.volts[J::mg_tri as usize]);
         let freq = self.at(J::freq, 5.0 * (e1 - 1.0));
         let bent = (total * (k.fm[0] + k.vibrato) + freq * k.fm[1] + k.bend).clamp(-10.0, 10.0).exp2();
-        let cv = self.at(J::vco_cv, self.volts[if played { J::esp_cv } else { J::kbd_cv } as usize]);
+        let cv = self.at(J::vco_cv, self.volts[J::kbd_cv as usize]);
         let cv = [cv, self.at(J::vco2_cv, cv)];
         let step = |i: usize| cv[i].max(0.0) / 8.0 * TOP_HZ * k.pitch[i] * bent / sr;
         let one = self.vco[0].next(step(0), k.width, None);
@@ -326,7 +332,8 @@ impl Voice {
         let x = f.high.high(mix / LIMIT[i] + hiss[0], cut[0], k.filter[0].1, sr);
         let x = f.low.low(x + hiss[1], cut[1], k.filter[1].1, sr) * LIMIT[i] * self.fade;
 
-        let gain = if self.awake { self.at(J::gain, 0.0).max(0.0) / 5.0 } else { 0.0 };
+        self.open = if self.insert { (self.open + if self.awake { 1.0 } else { -1.0 } / (OPEN_S * sr)).clamp(0.0, 1.0) } else { self.awake as u8 as f32 };
+        let gain = self.open * self.at(J::gain, 0.0).max(0.0) / 5.0;
         let y = CEILING * overload(x / CEILING * (e2 + gain).min(1.0));
         self.put(J::signal, UNIT * y * k.volume);
         y
@@ -368,6 +375,8 @@ impl Engine for Voice {
             track: [0.0; BLOCK],
             was: 0.0,
             quiet_s: 0.0,
+            keyed: false,
+            open: 0.0,
             listened: false,
             smooth: Smooth::new(sr),
             dc: (0.0, 0.0),
@@ -404,6 +413,12 @@ impl Engine for Voice {
         self.hold.cut();
         self.awake = false;
     }
+    fn reset(&mut self) {
+        self.all_off();
+        self.external.reset();
+        self.show(Jacks::REST);
+        (self.track, self.was, self.quiet_s, self.keyed, self.open) = ([0.0; BLOCK], 0.0, 0.0, false, 0.0);
+    }
     /// The host only calls this for the plug-in that goes on a track. Sound wakes it, as a key does the other one.
     fn hear(&mut self, main: &[f32], _: &[f32]) {
         self.insert = true;
@@ -411,6 +426,8 @@ impl Engine for Voice {
         let loud = main.iter().any(|x| x.abs() > FAINT);
         self.awake |= loud;
         self.quiet_s = if loud { 0.0 } else { self.quiet_s + main.len() as f32 / self.sr };
+        // no cable keeps it going once the track has ended
+        if self.quiet_s > REST_S && !self.gate && !self.keyed { self.awake = false }
     }
     fn cables(&mut self, c: &Plugged) {
         // a patch, or a plug, must not start a drone by itself: that takes a key
@@ -423,10 +440,13 @@ impl Engine for Voice {
         [self.volts[J::mg_rect as usize] > GROUND, self.was_on, self.external.peak(), self.external.on()].map(|on| on as u8 as f32)
     }
     fn sounding(&self) -> u128 {
-        if self.gate { 1 << self.target as u8 } else { 0 }
+        if self.gate { return 1 << self.target as u8 }
+        // the key nearest to what the track plays
+        let hz = self.volts[J::kbd_cv as usize];
+        if self.insert && self.was_on && hz > 0.0 { 1 << (TOP_KEY + 12.0 * (hz / 8.0).log2()).round().clamp(0.0, 127.0) as u8 } else { 0 }
     }
     fn silent(&self) -> bool {
-        !self.eg2.active() && !self.gate && !self.held_open() && (!self.insert || self.quiet_s > REST_S)
+        !self.eg2.active() && !self.gate && !self.held_open() && (!self.insert || self.quiet_s > REST_S && self.open <= 0.0)
     }
 
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {

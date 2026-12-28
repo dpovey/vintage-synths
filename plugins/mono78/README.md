@@ -62,7 +62,7 @@ The external signal processor, at the lower right, turns an outside sound into w
 5. Set the pitch range. Start with LOW CUT FREQ at 0 and HIGH CUT FREQ at 2. If notes jump up an octave, turn HIGH CUT down. If high or thin notes drop out, turn it up.
 
 No cables are needed for this: Logic sends no notes to a plug-in in that slot, so CV OUT and TRIG OUT play it where the keyboard would. A key on the panel takes over
-while you hold it. The other patches work too, and a track that is silent stays silent. Only the synth is heard; to keep the track's own sound, plug the
+while you hold it. The other patches work too, and all of them stop half a second after the track does. Only the synth is heard; to keep the track's own sound, plug the
 first OUT into EXT SIGNAL IN, as Floor Below does.
 
 **PITCH FOLLOW** is ours. COUNT, the start, is the original's circuit: it counts how often the sound crosses zero. Low notes wobble, a strong overtone makes it jump,

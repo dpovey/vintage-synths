@@ -696,3 +696,53 @@ fn a_loop_through_the_processor_stays_bounded_on_a_track() {
         assert!(out.iter().all(|x| x.abs() < 2.6), "{cables:?} {:?}", ends(&out));
     }
 }
+
+#[test]
+fn a_key_of_the_insert_keeps_its_pitch_until_its_note_has_died_away() {
+    let p = Patch { eg2: Adsr { release_s: 1.5, ..plain().eg2 }, ..plain() };
+    let mut v = with(&[]);
+    let quiet = vec![0.0; SR as usize / 2];
+    through(&mut v, &p, &quiet);
+    v.note_on(69, 1.0, &p);
+    through(&mut v, &p, &quiet);
+    v.note_off(69, &p);
+    let tail = through(&mut v, &p, &quiet);
+    near(1200.0 * (ups(&tail[2400..]) / 440.0).log2(), 0.0, 10.0);
+    // the track's next note takes over
+    let next = through(&mut v, &p, &tone(220.0, 0.2, 0.6, 0.0));
+    near(1200.0 * (ups(&next[14400..]) / 220.0).log2(), 0.0, 40.0);
+}
+
+#[test]
+fn the_keyboards_jacks_of_the_insert_follow_the_track() {
+    let p = plain();
+    let mut v = with(&[(J::kbd_cv, J::vco_cv), (J::kbd_trig, J::trig)]);
+    let out = through(&mut v, &p, &tone(220.0, 0.2, 0.8, 0.0));
+    near(1200.0 * (ups(&out[14400..]) / 220.0).log2(), 0.0, 40.0);
+    assert_eq!(v.sounding(), 1 << 57, "the panel shows the key it hears");
+}
+
+#[test]
+fn no_cable_keeps_the_insert_going_after_its_track() {
+    let p = Patch { mg_hz: 8.0, ..plain() };
+    for cable in [(J::mg_rect, J::trig), (J::button, J::gain)] {
+        let mut v = with(&[cable]);
+        let out = through(&mut v, &p, &tone(220.0, 0.2, 0.5, 2.5));
+        let end = &out[out.len() - SR as usize..];
+        assert!(end.iter().all(|x| x.abs() < 1e-4) && v.silent(), "{}", JACKS[cable.1 as usize].name);
+        // and without a click
+        let jump = out[SR as usize / 2 + 480..].windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
+        assert!(jump < 0.3, "{jump}");
+    }
+}
+
+#[test]
+fn after_a_reset_nothing_is_left_of_the_track() {
+    let p = Patch { external: Knobs { follow: Follow::Hold, ..plain().external }, ..plain() };
+    let mut used = with(&[]);
+    through(&mut used, &p, &tone(440.0, 0.3, 0.5, 0.0));
+    used.reset();
+    assert!(used.volts[J::esp_cv as usize] == 0.0 && used.volts[J::esp_trig as usize] > GROUND);
+    let out = through(&mut used, &p, &vec![0.0; 24000]);
+    assert!(out[4800..].iter().all(|x| x.abs() < 1e-3), "it stays quiet on a silent track");
+}
