@@ -1,0 +1,10 @@
+{
+  "name": "Bent Pipe",
+  "after": "Poly-82's saw and sub between Mono-78's high-pass and low-pass, both whistling, with String-74's ensemble",
+  "demo": "57+64:1.2:.1 55+62:1.2:.1 53+60+67:2",
+  "values": {
+    "osc1": 3, "osc1_wave": 0, "osc1_sub": 0.3, "hpf": 4, "hpf_freq": 420, "hpf_peak": 0.75, "filter": 6, "cutoff": 1400,
+    "resonance": 0.8, "filter_env": 0.12, "filter_lfo": 0.2, "lfo_rate": 0.3, "env1_a": 0.6, "env1_d": 1.5, "env1_s": 0.4,
+    "env2_a": 0.15, "env2_d": 1, "env2_s": 0.8, "env2_r": 0.8, "chorus": 3, "volume": 0.42
+  }
+}

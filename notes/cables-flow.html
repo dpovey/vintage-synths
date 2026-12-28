@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mono-78: from a dragged cable to the sound</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1280px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:680px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>Exists, used as it is</span><span><i style="color:var(--split)"></i>Changed for cables</span><span><i style="color:var(--unk)"></i>New</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 894 372" role="group" aria-label="A cable comes from the panel, a patch, a script or a project, goes to the board, and the engine reads the board to choose each input's source. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=158,H=54,X=[8,188,368,548,728],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, today, proposal, inputs, outputs, decision, check
+const N=[
+["mouse",0,0,"Drag on the panel","jack to jack","unk","The panel has knobs, switches, keys and wheels. Nothing on it joins two things.","Press on a jack and a cable follows the mouse. Let go on a jack of the other direction to plug it in, anywhere else to remove it.","Mouse","Plug or unplug","Cables don't catch the mouse; only jacks do, so knobs below them still work","offline host: drag, drag off, replace"],
+["patch",0,1,"Patch files","house and songs","split","Name and parameter values.","A list of cables besides. A patch without the list has no cables.","JSON","Values, cables","Names of jacks, never numbers","each synth's own test knows every jack"],
+["script",0,2,"scripts/synth","plug, unplug, cables","split","Sets and reads parameters over a socket only this user can open.","Lists jacks and cables, plugs and unplugs. Saves and plays files with cables.","Text","Plug or unplug","A request with a mistake changes nothing","tests of each answer"],
+["project",0,3,"Project","saved by the host","split","Parameters, window, bindings, patch name.","One more text field, such as mg_tri>vca_in. Missing means no cables.","The host's state","Text","Old projects must not inherit the last project's cables","missing, damaged and oversized fields"],
+["check",1,2,"Reading the text","drops what is damaged","unk","Damaged parameters go to their default.","Unknown names, wrong directions and halves are dropped; the rest is kept.","Text","Pairs of jacks","Losing one cable is better than losing the project","random text never fails"],
+["board",2,1,"The board","one byte for each input","unk","None.","For each input, the number of the output plugged into it, or none. Atomic, so nobody waits.","Pairs of jacks","A source for each input","One plug for each input; an output feeds any number","replace, clear, save, load"],
+["nudge",3,0,"Project changed","one parameter set to itself","ok","Used after loading a cartridge into Digi-83.","The same after each change of a cable, because hosts notice only parameters.","A changed board","The host marks the project","Hosts can't automate or undo a cable","offline host: state saved after a plug"],
+["draw",3,2,"Drawing","cables over the panel","unk","The panel is drawn again only when something on it changes.","The board, and the loose end of a cable being dragged, count as something that changes.","The board, places of the jacks","Hanging cables","Colour from the output, so it needs no saving","pictures in scripts/check.sh"],
+["jacks",3,1,"Choosing sources","plug, or built-in connection","unk","Every connection is fixed in the voice's code.","Each input takes its plug's output or, when empty, what the original connects inside.","The board, outputs in volts","A voltage for each input","Volts as printed on the original","one test for each jack"],
+["order",4,1,"Modules in order","keys to amplifier, 2x","split","The same fixed order, without a choice of sources.","A source that comes later in the order arrives one step late, about 10 µs.","A voltage for each input","Outputs in volts","No sorting, no memory to hand over","every output into every input"],
+["limit",4,2,"Limits","range of each output","unk","Filters saturate in their resonance.","Each output stays in its circuit's range. What isn't a finite number becomes 0.","Outputs","Outputs that can't run away","A loop may scream; its level has a ceiling","all inputs in loops, random knobs"],
+["wake",4,3,"Awake or silent","waits for the first key","unk","A synth is silent when no key is held.","A cable can hold the amplifier open. Nothing sounds until the first key after loading, a reset or all notes off.","Keys, resets","Sound","Opening a project never starts a drone","drone patch: loaded, played, stopped"],
+];
+const E=[["mouse","board"],["patch","board"],["script","check"],["project","check"],["check","board"],["board","nudge"],["board","jacks"],["board","draw"],["jacks","order"],["order","limit"],["limit","jacks"],["limit","wake"]];
+const T={ok:"Exists, used as it is",split:"Changed for cables",unk:"New"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("Before",n[6],"With cables",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("board");
+</script>
+</body>
+</html>

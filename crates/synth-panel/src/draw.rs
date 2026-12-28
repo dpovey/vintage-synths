@@ -10,6 +10,7 @@ pub mod fascia;
 pub mod figure;
 pub mod moulded;
 pub mod outboard;
+pub mod patchbay;
 pub mod pedals;
 pub mod pinstripe;
 pub mod plated;
@@ -63,8 +64,8 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Rack => rack::TRAVEL,
         Look::Touring => touring::travel(r),
         Look::Cabinet => cabinet::TRAVEL,
-        // it has no faders
-        Look::Pinstripe | Look::Plated(_) => 180.0,
+        // these have no faders
+        Look::Pinstripe | Look::Plated(_) | Look::Patchbay => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -82,6 +83,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Cabinet => cabinet::reach(k),
         Look::Pinstripe => pinstripe::reach(k),
         Look::Plated(_) => plated::reach(k),
+        Look::Patchbay => patchbay::reach(k),
         _ => upright::reach(k),
     }
 }
@@ -99,6 +101,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
     let now = q.value();
     match (look, c.kind) {
         (Look::Upright, _) => if dragging { None } else { upright::pointed(c, at) },
+        (Look::Patchbay, _) => if dragging { None } else { patchbay::pointed(c, at) },
         (Look::Moulded, _) => moulded::pointed(c, now, at, dragging),
         (Look::Banded, _) => banded::pointed(c, now, at),
         (Look::Diagram, _) => diagram::pointed(c, at),
@@ -412,7 +415,7 @@ fn key(p: &Pen, r: Rect, black: bool, down: bool) {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, library: &Library) {
+pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, library: &Library, cables: &Board) {
     let p = Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style };
     let (w, h) = (l.size.x, l.size.y);
     p.p.rect_filled(ctx.screen_rect(), 0.0, Color32::from_gray(0x12));
@@ -433,6 +436,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Pinstripe => pinstripe::panel(&p, def, l, ps, sh, v, preset),
         Look::Fascia => fascia::panel(&p, def, l, ps, sh, v, preset),
         Look::Plated(w) => plated::panel(&p, w, def, l, ps, sh, v, preset),
+        Look::Patchbay => patchbay::panel(&p, def, l, ps, sh, v, preset, cables),
     }
     if !board.is_empty() {
         let any_on = board.iter().any(|d| ps[d.switch].value() > 0.5);
@@ -455,6 +459,8 @@ fn shown(ps: &[P1], sh: &Shared, v: &View, preset: &str) -> String {
         format!("Move a control for {}", ps[i].name())
     } else if let Some(Hit::Control(i)) = v.hover {
         format!("{}  {}", ps[i].name(), ps[i].text(ps[i].value()))
+    } else if let Some(t) = &v.jack {
+        t.clone()
     } else if preset.is_empty() {
         "Init".into()
     } else {

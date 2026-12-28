@@ -86,6 +86,26 @@ impl Lfo {
     }
 }
 
+/// A generator whose triangle leans either way, to a saw at each end, with a rectangle that is high while the triangle falls.
+#[derive(Clone, Default)]
+pub struct Skewed {
+    phase: f32,
+}
+
+impl Skewed {
+    /// The shortest part of the cycle a ramp may take.
+    const EDGE: f32 = 0.01;
+
+    /// `lean`: 0 falls all the way, 0.5 is a triangle, 1 rises all the way. The triangle, -1..1, and the rectangle.
+    #[inline]
+    pub fn next(&mut self, hz: f32, lean: f32, sr: f32) -> (f32, bool) {
+        self.phase = (self.phase + hz / sr).fract();
+        let up = lean.clamp(Self::EDGE, 1.0 - Self::EDGE);
+        let falls = self.phase >= up;
+        (if falls { 1.0 - 2.0 * (self.phase - up) / (1.0 - up) } else { 2.0 * self.phase / up - 1.0 }, falls)
+    }
+}
+
 /// Seconds before the LFO fades in and seconds the fade takes, at 0, 2.5, 5, 7.5 and 10 on the slider.
 const DELAY: [(f32, f32); 5] = [(0.0, 0.0), (0.064, 0.053), (0.85, 0.188), (1.2, 0.348), (2.786, 1.0)];
 
@@ -114,6 +134,19 @@ mod tests {
             assert!((x[0] - start).abs() < 1e-3 && (x[3000] - later).abs() < 1e-3, "{shape:?}: {} {}", x[0], x[3000]);
             let (lo, hi) = x.iter().fold((0.0f32, 0.0f32), |(a, b), v| (a.min(*v), b.max(*v)));
             assert!(lo < -0.999 && hi > 0.999 && x.iter().sum::<f32>().abs() < 10.0, "{shape:?}: {lo} {hi}");
+        }
+    }
+
+    #[test]
+    fn a_skewed_triangle_leans_and_its_rectangle_follows() {
+        for (lean, high) in [(0.0, 0.99), (0.5, 0.5), (0.8, 0.2), (1.0, 0.01)] {
+            let mut l = Skewed::default();
+            let x: Vec<_> = (0..48000).map(|_| l.next(2.0, lean, 48000.0)).collect();
+            let share = x.iter().filter(|v| v.1).count() as f32 / 48000.0;
+            assert!((share - high).abs() < 0.002, "high for {share} of the cycle at {lean}");
+            let (lo, hi) = x.iter().fold((0.0f32, 0.0f32), |(a, b), v| (a.min(v.0), b.max(v.0)));
+            assert!(lo < -0.99 && hi > 0.99 && hi <= 1.0 && lo >= -1.0);
+            assert!(x.windows(2).all(|w| w[0].1 != w[1].1 || (w[1].0 < w[0].0) == w[1].1), "falls while high");
         }
     }
 

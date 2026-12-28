@@ -1,0 +1,9 @@
+{
+  "name": "Second Draft",
+  "notes": "The later filter: the oscillators stay clean, and only the resonance is squashed.",
+  "demo": "45:.2:.05 45:.2:.05 52:.2:.05 55:.2:.05 57:.5",
+  "values": {
+    "filter_type": 1, "level1": 0.9, "level2": 0.7, "wave2": 0, "pitch2": -0.08, "scale1": 1, "scale2": 0,
+    "lp_cutoff": 0.34, "lp_peak": 0.7, "lp_eg": 0.65, "decay": 0.3, "sustain": 0.2, "release": 0.1, "volume": 0.85
+  }
+}

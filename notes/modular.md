@@ -19,8 +19,8 @@ the slots don't have.
 | Slot | Parts, in the order of their numbers |
 |---|---|
 | Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78, Digi-83 (two operators, one modulating the other) |
-| High-pass | off, Poly-82 (four positions), Duo-78, both after the filter; Quad-78, before it |
-| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable), Bass-81 (diode ladder, with little resonance below about 500 Hz) |
+| High-pass | off, Poly-82 (four positions), Duo-78, both after the filter; Quad-78, before it; Mono-78 and Mono-78 Late, before it, with a resonance |
+| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable), Bass-81 (diode ladder, with little resonance below about 500 Hz), Mono-78 (two-pole Sallen-Key, diodes in the signal), Mono-78 Late (the same with buffers, diodes in the feedback) |
 | Envelope 1, envelope 2 | Mono-82 (also Poly-78's and Duo-78's), Mono-70, Poly-82, Duo-78's attack-release |
 | LFO | Mono-82, Poly-78, Poly-82, Duo-78, Quad-78 |
 | Sample and hold | Duo-78, Quad-78 |
@@ -43,7 +43,7 @@ the slots don't have.
   control that the chosen part lacks keeps its value but is not drawn.
 - **A wave the part lacks** becomes its nearest one, and the panel shows the one you hear. Change back and the old one returns.
 - **A new part that needs a new control** gets a new parameter after the existing ones. Old patches then have it at its
-  default. There are 100 parameters and 25 for the effects; `synth-surface` holds 256 (`MAX_PARAMS`).
+  default. There are 101 parameters and 25 for the effects; `synth-surface` holds 256 (`MAX_PARAMS`).
 
 ## Digi-83's operators as an oscillator
 
@@ -89,6 +89,7 @@ The tests then play it with every filter, check its level and swap it while it s
 - **The fixed connections become cables that are plugged in already.** The voice computes its slots one sample at a time in one
   order, and anything that feeds back arrives a sample late. Reordering the slots changes nothing else.
 - **A patch without cables keeps its fixed connections**, so patches made now sound the same.
+- **Mono-78 has them already:** its [cable note](cables.md#what-graft-26-could-reuse) says which parts of the code carry over.
 - **Matrix sources and destinations are the jacks**, already numbered. Cables need more of them (the filter's output, for
   one) and storage for a list of pairs, which nih-plug can save beside the parameters. Hosts can't automate it.
 

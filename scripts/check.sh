@@ -4,21 +4,21 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p twin77 -p digi83 -p bass81 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p talk77 -p synth-app)
+P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p octa80 -p mono78 -p twin77 -p digi83 -p bass81 -p graft26 -p string74 -p chorus82 -p ensemble74 -p phase74 -p tape70 -p talk77 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 twin77 digi83 bass81 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 # everything still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
-  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,twin77/plugin,digi83/plugin,bass81/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin,talk77/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
+  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,octa80/plugin,mono78/plugin,twin77/plugin,digi83/plugin,bass81/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin,phase74/plugin,tape70/plugin,talk77/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
     { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
   echo "ok   compiles for Windows"
 else echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 twin77 digi83 bass81 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 graft26 string74 chorus82 ensemble74 phase74 tape70 talk77; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
@@ -271,6 +271,46 @@ expect 'Volume = 0.7[5-9]*' open midi BF 0D 10 run .1 midi BF 0D 62 run .1 click
 # a patch, as in the README's picture
 host open ctl '{"cmd":"patch","name":"lean in"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/twin77.png
 }
+mono78() {
+use Mono-78 Mo78
+hot=(set 'VCO 2 Level=1' set 'High-Pass Peak=1' set 'Low-Pass Peak=1')
+host $hot midi 90 30 64 run 1 state
+host $hot ctl '{"cmd":"cables","plug":["mg_tri > vca_in","vca > total","signal > ext","white > hp_freq"]}' midi 90 30 64 run 1 run 4 | tail -1   # what it costs
+expect 'Low-Pass Cutoff = 0.8[5-9]*' open drag 510 112 -30 get 'Low-Pass Cutoff'
+expect 'VCO 2 Wave Form = 3.0000' open click 230 88 get 'VCO 2 Wave Form'
+expect 'VCO 1 Scale = 0.0000' open click 51 280 get 'VCO 1 Scale'
+expect 'Filter Type = 1.0000' open click 946 484 get 'Filter Type'
+# the switch by the keys grounds its jack while it is down
+pushed=(open ctl '{"cmd":"cables","plug":["button > trig"]}' midi 90 30 64 midi 80 30 0 run 1)
+[[ $(host $pushed run .3 | tail -1) == *'peak 0.0000'* ]] && host $pushed hold 150 654 0 0 run .3 | tail -1 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   momentary switch" || { echo "FAIL momentary switch"; exit 1; }
+# cables, dragged from jack to jack: from either end; a second plug takes the place of the first; an input's plug is moved or taken out; and
+# two outputs, or a jack and nothing, are not joined
+cables() { local want="$1"; shift; local got=$(host open "$@" ctl '{"cmd":"cables"}' | grep -o '"cables":\[[^]]*\]' | tail -1)
+  [[ $got == "\"cables\":[$want]" ]] && echo "ok   cables: $got" || { echo "FAIL cables: wanted $want, got $got"; exit 1; }; }
+plug=(pull 881 216 61 -81)
+cables '"mg_tri > freq"' $plug
+cables '"mg_tri > freq"' pull 942 135 -61 81
+cables '"sh > freq"' $plug pull 967 340 -25 -205
+cables '"mg_tri > lp_freq"' $plug pull 942 135 152 0
+cables '' $plug pull 942 135 0 100
+cables '' pull 881 216 86 124 pull 881 216 0 60
+# they are saved with the project, and a damaged one leaves them alone
+wired=(ctl '{"cmd":"cables","plug":["mg_tri > vca_in","vca > total","signal > ext"]}')
+host $wired midi 90 30 64 run .5 state
+cables '"vca > total","signal > ext","mg_tri > vca_in"' $wired ctl '{"cmd":"cables","plug":["mg_tri > nowhere"]}'
+# nothing sounds before the first key, though the amplifier is held open; then it goes on without one
+drone=(ctl '{"cmd":"cables","plug":["button > gain"]}')
+[[ $(host $drone run 1) == *'peak 0.0000'* ]] && echo "ok   silent until a key" || { echo "FAIL it drones by itself"; exit 1; }
+host $drone midi 90 30 64 run .5 midi 80 30 0 run 1 run .5 | tail -1 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   a cable holds it open" || { echo "FAIL the drone stops"; exit 1; }
+# the wheel bends until its jack is in use
+bent '2[12]?-2[12]? 24[67]-24[67] 2[12]?-2[12]? ' run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
+bent '2[12]?-2[12]? 2[12]?-2[12]? ' ctl '{"cmd":"cables","plug":["wheel > lp_freq"]}' run .3 run .5 midi E0 7F 7F run .3 run .5
+host open hold 300 680 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# a Launchkey knob waits until it reaches the cutoff
+expect 'Low-Pass Cutoff = 0.7*' open midi BF 17 10 run .1 midi BF 17 60 run .1 click 700 20 click 700 20 get 'Low-Pass Cutoff'
+# a patch, as in the README's picture
+host open ctl '{"cmd":"patch","name":"late arrival"}' $wired midi 90 40 64 run 1 shot target/check/mono78.png
+}
 digi83() {
 use Digi-83 Dg83
 # sixteen voices, as the original computes them and clean
@@ -368,8 +408,8 @@ expect 'Matrix 1 Amount = 0.7*' open drag 667 446 -40 get 'Matrix 1 Amount'
 expect 'Osc 1 Ratio = 2.0000' open set 'Osc 1 Part=6' run .1 click 196 123 get 'Osc 1 Ratio'
 expect 'Osc 1 Index = 0.8*' open set 'Osc 1 Part=6' run .1 drag 291 144 -10 get 'Osc 1 Index'
 # every part of the filter slot is chosen while a chord sounds, and it goes on sounding
-host open midi 90 30 64 midi 90 37 64 run .3 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 > target/check/graft26_swap.txt
-[[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/graft26_swap.txt) == 7 ]] && echo "ok   parts change under a chord" || { echo "FAIL a part is silent"; exit 1; }
+host open midi 90 30 64 midi 90 37 64 run .3 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 click 315 255 run .1 > target/check/graft26_swap.txt
+[[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/graft26_swap.txt) == 9 ]] && echo "ok   parts change under a chord" || { echo "FAIL a part is silent"; exit 1; }
 bent '220-220 24[67]-24[67] 220-220 ' set Drift=0 run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
 host open hold 300 640 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 # a Launchkey knob waits until it reaches the cutoff
@@ -585,7 +625,7 @@ expect 'Level 1 = 0.7000' open midi BF 05 20 run .1 click 700 20 get 'Level 1'
 expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700 20 click 700 20 get 'Level 1'
 host open $voice $chord run 2.55 shot target/check/talk77.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 twin77 digi83 bass81 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app) ids=()
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 twin77 digi83 bass81 graft26 string74 effects chorus82 ensemble74 phase74 tape70 talk77 app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

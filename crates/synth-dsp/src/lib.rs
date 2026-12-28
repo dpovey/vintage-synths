@@ -22,6 +22,7 @@ pub mod pattern;
 pub mod resample;
 pub mod ring;
 pub mod rotor;
+pub mod sallen_key;
 pub mod sample_hold;
 pub mod saw_square;
 pub mod sinc;

@@ -84,6 +84,7 @@ fn enamel(k: Skin) -> (Color32, Color32, Color32) {
         Skin::Bass81 => SILVER.into(),
         Skin::Digi83 => (Color32::from_rgb(0x2f, 0x29, 0x26), Color32::from_rgb(0x23, 0x1f, 0x1d), Color32::from_rgb(0xe0, 0xda, 0xcf)),
         Skin::String74 => (Color32::from_rgb(0x20, 0x20, 0x22), Color32::from_rgb(0x15, 0x15, 0x17), CABINET.ink),
+        Skin::Mono78 => of(PATCHBAY),
     }
 }
 
@@ -156,6 +157,11 @@ fn module(rack: &Pen, r: Rect, title: &str, skin: Skin, accent: Color32) {
             p.edge(Rect::from_min_max(pos2(r.min.x + 5.0, at.y), r.max - vec2(5.0, 5.0)), 3.0, 1.4, ink);
             p.fill(Rect::from_center_size(at, vec2(p.print_width(title, 9.0) + 12.0, 6.0)), 0.0, top);
             p.bold(at, Align2::CENTER_CENTER, title, 9.0, ink);
+        }
+        Skin::Mono78 => {
+            patchbay::fine(p, r.min + vec2(14.0, 13.0), Align2::LEFT_CENTER, title, 9.0);
+            // the thick lines between its sections
+            for x in [r.min.x + 5.0, r.max.x - 5.0] { p.line(pos2(x, r.min.y + 16.0), pos2(x, r.max.y - 8.0), 1.7, ink) }
         }
         Skin::Octa80 => {
             // the lines stop at the title and leave the controls alone
@@ -252,6 +258,7 @@ fn knob(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool) {
     for i in 0..=10 { p.line(m + dir(i as f32 / 10.0) * (KNOB + 2.0), m + dir(i as f32 / 10.0) * (KNOB + 4.6), 0.9, p.ink()) }
     for (at, t) in marks { p.bold(m + dir(at) * (KNOB + 9.0), Align2::CENTER_CENTER, t, 6.5, p.ink()); }
     if c.skin == Skin::Bass81 { return plated::knob(p, m, KNOB - 1.5, v, ghost, hot) }
+    if c.skin == Skin::Mono78 { return patchbay::bare(p, m, KNOB, v, ghost, hot) }
     if c.skin == Skin::Octa80 { return pinstripe::knob(p, m, v, ghost, hot) }
     if let Some(g) = ghost { p.line(m + dir(g) * KNOB, m + dir(g) * (KNOB + 6.0), 2.4, AMBER) }
     p.shadow(Rect::from_center_size(m, Vec2::splat(2.0 * KNOB)), KNOB, 5.0, 9.0, 200);
@@ -333,7 +340,7 @@ fn controls(rack: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
                 let text = q.text(at);
                 field(p, c, text.trim_end_matches(" st"), at, steps.is_some(), ghost, hot);
             }
-            _ if matches!(c.skin, Skin::Mono70 | Skin::Poly78 | Skin::Octa80 | Skin::Bass81) => knob(p, c, at, ghost, hot),
+            _ if matches!(c.skin, Skin::Mono70 | Skin::Poly78 | Skin::Octa80 | Skin::Bass81 | Skin::Mono78) => knob(p, c, at, ghost, hot),
             _ => slider(p, c, at, ghost, hot),
         }
     }

@@ -19,7 +19,7 @@ fn plain() -> Patch {
     Patch {
         volume: 1.0, tune_cents: 0.0, mode: Mode::Poly, glide_s: 0.0, detune: 0.0, spread: 0.0, drift: 0.0, bend: 2.0,
         osc: [oscillating(0), oscillating(0)], level: [0.8, 0.0], ring: 0.0, noise: 0.0, pink: false, drive_db: 0.0,
-        high_pass: 0, high_hz: 100.0, high_step: 1, filter: 1, cutoff_hz: 12000.0, resonance: 0.0, filter_env: 0.0, filter_lfo: 0.0, filter_key: 0.0,
+        high_pass: 0, high_hz: 100.0, high_step: 1, high_peak: 0.0, filter: 1, cutoff_hz: 12000.0, resonance: 0.0, filter_env: 0.0, filter_lfo: 0.0, filter_key: 0.0,
         env: [env(0), env(0)], lfo: 0, lfo_hz: 5.0, lfo_wave: LfoWave::Triangle, lfo_delay: 0.0,
         sampler: 0, sample_hz: 8.0, sample_source: Source::Noise, sample_by_key: false, sample_lag_s: 0.0005,
         amp: 0, amp_drive: 0.5, velocity: 0.0, chorus: 0, chorus_setting: 0, rows: [(Origin::Off, Target::Off, 0.0); ROWS],

@@ -6,6 +6,7 @@ use synth_dsp::{
     highpass::HighPass,
     ladder::TransistorLadder,
     overload,
+    sallen_key::SallenKey,
     svf::StateVariable,
 };
 
@@ -124,6 +125,43 @@ pub fn bass81(_: &Make) -> Box<dyn Filter> {
     Box::<Diodes>::default()
 }
 
+/// Two poles that ring by themselves, in one of the circuit's two builds. `limit`: how many oscillators reach its diodes.
+struct Rings {
+    core: SallenKey,
+    limit: f32,
+    trim: f32,
+}
+impl Rings {
+    /// The early one oscillates a little below its cutoff.
+    fn early() -> Self {
+        Self { core: SallenKey::early(), limit: 2.4, trim: 1.04 }
+    }
+    fn late() -> Self {
+        Self { core: SallenKey::late(), limit: 1.9, trim: 1.0 }
+    }
+    #[inline]
+    fn high(&mut self, x: f32, cutoff_hz: f32, resonance: f32, sample_rate: f32) -> f32 {
+        self.limit * self.core.high(x / self.limit, self.trim * cutoff_hz, resonance, sample_rate)
+    }
+}
+impl Part for Rings {
+    fn clear(&mut self) {
+        self.core.reset();
+    }
+}
+impl Filter for Rings {
+    #[inline]
+    fn next(&mut self, x: f32, cutoff_hz: f32, resonance: f32, sample_rate: f32) -> f32 {
+        self.limit * self.core.low(x / self.limit, self.trim * cutoff_hz, resonance, sample_rate)
+    }
+}
+pub fn mono78(_: &Make) -> Box<dyn Filter> {
+    Box::new(Rings::early())
+}
+pub fn mono78_late(_: &Make) -> Box<dyn Filter> {
+    Box::new(Rings::late())
+}
+
 /// Where a high-pass sits.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Side {
@@ -132,29 +170,46 @@ pub enum Side {
     After,
 }
 
-/// All of them are the same 6 dB per octave; where they sit differs, and what they can be set to. A slot runs one in each place, of
-/// which at most one does something.
+enum HighCore {
+    Plain(HighPass),
+    Rings(Rings),
+}
+/// All of them fall by 6 dB per octave. Where they sit differs, and what they can be set to; only Mono-78's two have a resonance. A
+/// slot runs one in each place, of which at most one does something.
 pub struct HighPassPart {
-    core: HighPass,
+    core: HighCore,
     side: Option<Side>,
 }
 impl HighPassPart {
     #[inline]
-    pub fn next(&mut self, side: Side, x: f32, cutoff_hz: f32, sample_rate: f32) -> f32 {
-        if self.side == Some(side) { self.core.process(x, cutoff_hz, sample_rate) } else { x }
+    pub fn next(&mut self, side: Side, x: f32, cutoff_hz: f32, resonance: f32, sample_rate: f32) -> f32 {
+        if self.side != Some(side) { return x }
+        match &mut self.core {
+            HighCore::Plain(f) => f.process(x, cutoff_hz, sample_rate),
+            HighCore::Rings(f) => f.high(x, cutoff_hz, resonance, sample_rate),
+        }
     }
 }
 impl Part for HighPassPart {
     fn clear(&mut self) {
-        self.core = HighPass::default();
+        match &mut self.core {
+            HighCore::Plain(f) => *f = HighPass::default(),
+            HighCore::Rings(f) => f.clear(),
+        }
     }
 }
 pub fn no_high_pass(_: &Make) -> Box<HighPassPart> {
-    Box::new(HighPassPart { core: HighPass::default(), side: None })
+    Box::new(HighPassPart { core: HighCore::Plain(HighPass::default()), side: None })
 }
 pub fn high_pass_before(_: &Make) -> Box<HighPassPart> {
-    Box::new(HighPassPart { core: HighPass::default(), side: Some(Side::Before) })
+    Box::new(HighPassPart { core: HighCore::Plain(HighPass::default()), side: Some(Side::Before) })
 }
 pub fn high_pass_after(_: &Make) -> Box<HighPassPart> {
-    Box::new(HighPassPart { core: HighPass::default(), side: Some(Side::After) })
+    Box::new(HighPassPart { core: HighCore::Plain(HighPass::default()), side: Some(Side::After) })
+}
+pub fn mono78_high_pass(_: &Make) -> Box<HighPassPart> {
+    Box::new(HighPassPart { core: HighCore::Rings(Rings::early()), side: Some(Side::Before) })
+}
+pub fn mono78_late_high_pass(_: &Make) -> Box<HighPassPart> {
+    Box::new(HighPassPart { core: HighCore::Rings(Rings::late()), side: Some(Side::Before) })
 }

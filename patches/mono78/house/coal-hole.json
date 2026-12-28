@@ -1,0 +1,8 @@
+{
+  "name": "Coal Hole",
+  "demo": "45:.3:.05 45:.15:.05 57:.15:.05 48:.3:.05 52:.3:.05 45:.6",
+  "values": {
+    "level1": 0.85, "level2": 0.8, "wave2": 1, "scale1": 1, "scale2": 0, "pitch2": 0.06, "lp_cutoff": 0.36,
+    "lp_peak": 0.45, "lp_eg": 0.6, "decay": 0.35, "sustain": 0.25, "release": 0.08, "volume": 0.8
+  }
+}

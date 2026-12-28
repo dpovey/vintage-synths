@@ -1,0 +1,10 @@
+{
+  "name": "Ring Road",
+  "notes": "Oscillator 2 at RING; envelope 1 bends both oscillators up into tune.",
+  "demo": "50:.4:.05 53:.4:.05 57:.4:.05 62:1",
+  "values": {
+    "wave1": 2, "level1": 0, "wave2": 3, "level2": 1, "pitch2": 7.1, "width": 0.1, "fm_eg": 0.3, "eg1_attack": 0.4,
+    "eg1_release": 0.3, "lp_cutoff": 0.6, "lp_peak": 0.4, "lp_eg": 0.3, "decay": 1.2, "sustain": 0.4, "release": 0.4,
+    "volume": 0.9, "fx_echo": 1, "fx_echo_mix": 0.2
+  }
+}

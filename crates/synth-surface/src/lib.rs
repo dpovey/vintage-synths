@@ -5,6 +5,8 @@
 //! moves the panel). Any other change to the parameter (automation, a preset, the mouse) drops the override.
 //! Everything shared is atomic: no locks or allocation on the audio thread.
 
+pub mod cables;
+
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering::Relaxed};
 

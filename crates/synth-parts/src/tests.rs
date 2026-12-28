@@ -20,8 +20,8 @@ fn numbers_never_change() {
         l.iter().map(|i| i.id).collect()
     }
     assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78", "digi83"]);
-    assert_eq!(ids(HIGH_PASSES), ["off", "poly82", "duo78", "quad78"]);
-    assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78", "octa80", "bass81"]);
+    assert_eq!(ids(HIGH_PASSES), ["off", "poly82", "duo78", "quad78", "mono78", "mono78late"]);
+    assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78", "octa80", "bass81", "mono78", "mono78late"]);
     assert_eq!(ids(ENVELOPES), ["mono82", "mono70", "poly82", "duo78"]);
     assert_eq!(ids(LFOS), ["mono82", "poly78", "poly82", "duo78", "quad78"]);
     assert_eq!(ids(SAMPLERS), ["duo78", "quad78"]);
@@ -103,7 +103,7 @@ fn every_filter_passes_the_same_level_and_opens_at_its_cutoff() {
         assert!((0.55..1.2).contains(&loud), "{}: loud {loud}", i.id);
         let above = through(4000.0, 500.0, 0.02, 0.0);
         // 12 dB per octave leaves 1/64, 24 dB next to nothing
-        assert!(above < if i.id == "octa80" { 0.02 } else { 0.01 }, "{}: three octaves above {above}", i.id);
+        assert!(above < if ["octa80", "mono78", "mono78late"].contains(&i.id) { 0.02 } else { 0.01 }, "{}: three octaves above {above}", i.id);
     }
 }
 
@@ -132,9 +132,18 @@ fn every_filter_rings_at_its_cutoff_when_resonance_is_full() {
 fn a_high_pass_works_only_on_its_side() {
     for i in HIGH_PASSES {
         let mut h = (i.make)(&MAKE);
-        let worked: Vec<bool> = [Side::Before, Side::After].iter().map(|s| (0..5000).map(|_| h.next(*s, 1.0, 500.0, SR)).last().unwrap() < 0.01).collect();
-        let want = match i.id { "off" => [false, false], "quad78" => [true, false], _ => [false, true] };
+        let worked: Vec<bool> = [Side::Before, Side::After].iter().map(|s| (0..5000).map(|_| h.next(*s, 1.0, 500.0, 0.0, SR)).last().unwrap() < 0.01).collect();
+        let want = match i.id { "off" => [false, false], "quad78" | "mono78" | "mono78late" => [true, false], _ => [false, true] };
         assert_eq!(worked, want, "{}", i.id);
+    }
+}
+
+#[test]
+fn a_high_pass_rings_only_if_the_list_says_so() {
+    for i in HIGH_PASSES {
+        let mut h = (i.make)(&MAKE);
+        let y: Vec<f32> = (0..96000).map(|n| h.next(Side::Before, if n < 50 { 0.5 } else { 0.0 }, 1000.0, 1.0, SR)).collect();
+        assert_eq!((0.1..3.0).contains(&rms(&y[48000..])), i.has.resonance, "{}", i.id);
     }
 }
 

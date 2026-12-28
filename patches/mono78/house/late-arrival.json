@@ -1,0 +1,15 @@
+{
+  "name": "Late Arrival",
+  "basis": "described",
+  "sources": [
+    "https://soundonsound.com/node/4925433"
+  ],
+  "notes": "Delayed vibrato, a well-known patch: envelope 1, whose delay is the point, opens the modulation amplifier through its inside connection. The rest is ours.",
+  "demo": "64:1.4:.05 67:.3:.05 71:1.6",
+  "cables": ["mg_tri > vca_in", "vca > total"],
+  "values": {
+    "level1": 0.8, "level2": 0.7, "wave2": 1, "pitch2": 0.07, "scale2": 1, "lp_cutoff": 0.55, "lp_peak": 0.35,
+    "lp_eg": 0.35, "fm_mg": 0.17, "mg_freq": 5.6, "eg1_delay": 0.45, "eg1_attack": 0.5, "attack": 0.02, "decay": 0.8,
+    "sustain": 0.7, "release": 0.25, "volume": 0.75, "fx_reverb": 1, "fx_reverb_mix": 0.2
+  }
+}

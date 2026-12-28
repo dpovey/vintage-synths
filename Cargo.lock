@@ -1656,6 +1656,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mono78"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "mono82"
 version = "0.1.0"
 dependencies = [
@@ -2794,6 +2805,7 @@ dependencies = [
  "graft26",
  "midir",
  "mono70",
+ "mono78",
  "mono82",
  "objc2 0.5.3",
  "objc2-app-kit 0.2.2",

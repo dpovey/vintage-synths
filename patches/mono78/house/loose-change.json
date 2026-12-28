@@ -1,0 +1,10 @@
+{
+  "name": "Loose Change",
+  "notes": "Random steps at the low-pass. MG FREQUENCY is the speed, and CUTOFF FREQUENCY MODULATION EG 2/EXT the depth.",
+  "demo": "45:2.4",
+  "cables": ["white > sh_in", "mg_rect > clock", "sh > lp_freq"],
+  "values": {
+    "level1": 0.85, "level2": 0.7, "wave2": 1, "pitch2": 0.05, "scale1": 1, "scale2": 0, "lp_cutoff": 0.58,
+    "lp_peak": 0.75, "lp_eg": 0.72, "mg_freq": 7.5, "mg_wave": 0.5, "sustain": 1, "release": 0.2, "volume": 0.8
+  }
+}

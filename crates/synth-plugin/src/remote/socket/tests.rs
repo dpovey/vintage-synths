@@ -1,11 +1,14 @@
 use super::super::{Key, Notes};
 use super::*;
 use synth_panel::Library;
+use synth_surface::cables::{Board, Jack};
 use nih_plug::prelude::Params;
 use std::collections::BTreeSet;
 use std::os::fd::FromRawFd;
 use std::sync::Weak;
 use std::time::Instant;
+
+const JACKS: &[Jack] = &[Jack { id: "a", name: "A", out: true }, Jack { id: "b", name: "B", out: true }, Jack { id: "x", name: "X", out: false }, Jack { id: "y", name: "Y", out: false }];
 
 struct Rig {
     dir: PathBuf,
@@ -25,6 +28,7 @@ impl Rig {
         let weak = Arc::downgrade(&params);
         let target = Target {
             name: "Test", ids: Arc::new(ids), ptrs, _params: params, preset: Arc::default(), library: Arc::new(Library::new(Vec::new(), None, Arc::default())), shared: Arc::default(), notes: notes.clone(),
+            cables: Arc::new(Board::new(JACKS)),
         };
         Self { server: Some(Server::start_in(&dir, target).unwrap()), dir, notes, params: weak }
     }
@@ -119,6 +123,35 @@ fn keys_can_be_pressed_harder() {
     let mut got = Vec::new();
     r.notes.take(|n, k| got.push((n, k)));
     assert_eq!(got, [(60, Key::On(0.5)), (60, Key::Press(0.25)), (64, Key::Press(1.0)), (64, Key::Off)]);
+}
+
+#[test]
+fn cables_are_listed_plugged_and_taken_out_and_a_mistake_changes_nothing() {
+    let r = Rig::new();
+    let mut c = r.connect();
+    let mut ask = |q: Value| {
+        let a = c.ask(&q);
+        (a["ok"].as_bool().unwrap(), a)
+    };
+    let now = |a: &(bool, Value)| a.1["cables"].clone();
+    let a = ask(json!({"cmd": "cables"}));
+    assert_eq!((now(&a), a.1["jacks"][2].clone()), (json!([]), json!({"id": "x", "name": "X", "out": false})));
+    assert_eq!(now(&ask(json!({"cmd": "cables", "plug": ["a > x", "b>y"]}))), json!(["a > x", "b > y"]));
+    assert_eq!(now(&ask(json!({"cmd": "cables", "unplug": ["x"], "plug": ["a > y"]}))), json!(["a > y"]));
+    for bad in [
+        json!({"plug": ["b > x", "a > nowhere"]}), json!({"plug": ["x > a"]}), json!({"plug": "b > x"}), json!({"plug": [1]}),
+        json!({"unplug": ["y", "z"]}), json!({"unplug": ["a"]}), json!({"unplug": {}}),
+    ] {
+        let mut q = bad.clone();
+        q["cmd"] = "cables".into();
+        assert!(!ask(q).0, "{bad}");
+    }
+    assert!(!ask(json!({"cmd": "patch", "name": "Bad", "values": {}, "cables": ["a > b"]})).0);
+    assert_eq!(now(&ask(json!({"cmd": "cables"}))), json!(["a > y"]));
+    assert!(ask(json!({"cmd": "patch", "name": "New", "values": {}, "cables": ["b > x"]})).0);
+    assert_eq!(now(&ask(json!({"cmd": "cables"}))), json!(["b > x"]));
+    assert!(ask(json!({"cmd": "patch", "name": "None", "values": {}})).0);
+    assert_eq!(now(&ask(json!({"cmd": "cables"}))), json!([]), "a patch without cables takes them out");
 }
 
 fn cpu() -> Duration {

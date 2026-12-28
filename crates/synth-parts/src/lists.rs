@@ -16,12 +16,18 @@ pub const OSCILLATORS: &[Info<dyn Oscillator, OscillatorHas>] = {
     ]
 };
 
-/// `has`: the only cutoffs it can be set to, in Hz; empty for any.
-pub const HIGH_PASSES: &[Info<HighPassPart, &[f32]>] = &[
-    Info { id: "off", from: "", make: filter::no_high_pass, has: &[] },
-    Info { id: "poly82", from: "Poly-82", make: filter::high_pass_after, has: &[5.0, 235.0, 516.0, 1098.0] },
-    Info { id: "duo78", from: "Duo-78", make: filter::high_pass_after, has: &[] },
-    Info { id: "quad78", from: "Quad-78", make: filter::high_pass_before, has: &[] },
+pub struct HighPassHas {
+    /// The only cutoffs it can be set to, in Hz; empty for any.
+    pub steps: &'static [f32],
+    pub resonance: bool,
+}
+pub const HIGH_PASSES: &[Info<HighPassPart, HighPassHas>] = &[
+    Info { id: "off", from: "", make: filter::no_high_pass, has: HighPassHas { steps: &[], resonance: false } },
+    Info { id: "poly82", from: "Poly-82", make: filter::high_pass_after, has: HighPassHas { steps: &[5.0, 235.0, 516.0, 1098.0], resonance: false } },
+    Info { id: "duo78", from: "Duo-78", make: filter::high_pass_after, has: HighPassHas { steps: &[], resonance: false } },
+    Info { id: "quad78", from: "Quad-78", make: filter::high_pass_before, has: HighPassHas { steps: &[], resonance: false } },
+    Info { id: "mono78", from: "Mono-78", make: filter::mono78_high_pass, has: HighPassHas { steps: &[], resonance: true } },
+    Info { id: "mono78late", from: "Mono-78 Late", make: filter::mono78_late_high_pass, has: HighPassHas { steps: &[], resonance: true } },
 ];
 
 /// Poly-78's is also in Poly-82 and Quad-78, which only mark the resonance differently, and it is Octa-80's four-pole, whose resonance
@@ -33,6 +39,8 @@ pub const FILTERS: &[Info<dyn Filter>] = &[
     Info { id: "duo78", from: "Duo-78", make: filter::duo78, has: () },
     Info { id: "octa80", from: "Octa-80", make: filter::octa80, has: () },
     Info { id: "bass81", from: "Bass-81", make: filter::bass81, has: () },
+    Info { id: "mono78", from: "Mono-78", make: filter::mono78, has: () },
+    Info { id: "mono78late", from: "Mono-78 Late", make: filter::mono78_late, has: () },
 ];
 
 /// Mono-82's is also in Poly-78 and Duo-78; Quad-78's differs from Poly-82's by less than 2 % of its level.

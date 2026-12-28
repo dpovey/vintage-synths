@@ -8,6 +8,7 @@ licensed.
 |---|---|---|
 | Mono-82 | Roland SH-101 | plays; ranges and curves not yet matched to a real unit |
 | Poly-78 | Sequential Circuits Prophet-5 | plays; several ranges set from the service manual, sound not yet compared with a real one |
+| Mono-78 | Korg MS-20 | plays, with a patch panel whose cables you drag; both versions of the filter; ranges from the owner's and service manuals, filters from published circuit analyses, sound not yet compared with a real one; without the external signal processor |
 | Mono-70 | Minimoog Model D | plays; ranges set from the published specification, waveforms and drift from recordings of a real unit; filter drive and whole patches not yet compared with a real one |
 | Poly-82 | Roland Juno-60 | plays; ranges set from the service notes and recordings of a real unit, chorus matched to those recordings; whole patches not yet compared with a real one |
 | Duo-78 | ARP Odyssey Mk III | plays; ranges set from the service manual and schematics, sound not yet compared with a real one |
@@ -16,7 +17,7 @@ licensed.
 | Twin-77 | Yamaha CS-80 | plays, with velocity and pressure on each key; ranges calculated from the service manual's circuits, tones from the owner's manual, sound not yet compared with a real one |
 | Bass-81 | Roland TB-303 | plays, with the sixteen-step sequencer; filter, envelopes, accent and slide calculated from the service notes' schematic and published analyses, sound not yet compared with a real one |
 | Digi-83 | Yamaha DX7 | plays, and loads the original's patch files; built from published studies of the sound chip and its firmware, and checked against another open-source engine; not yet compared with a real one |
-| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's ensemble, Twin-77's chorus and tremolo, Bass-81's filter and a pair of Digi-83's operators | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
+| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's ensemble, Twin-77's chorus and tremolo, Bass-81's filter, Mono-78's filters and a pair of Digi-83's operators | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
 | String-74 | ARP Solina String Ensemble | plays; circuit taken from the service manual, tone and ensemble checked against recordings of real units; whole patches not yet compared with a real one |
 
 | Effect | Based on | State |
@@ -32,6 +33,7 @@ their owners and are used here only to say what each synth or effect is based on
 
 ![Mono-82](demo/mono82.png)
 ![Poly-78](demo/poly78.png)
+![Mono-78](demo/mono78.png)
 ![Mono-70](demo/mono70.png)
 ![Poly-82](demo/poly82.png)
 ![Duo-78](demo/duo78.png)
@@ -78,9 +80,9 @@ To add a synth to the app: a line in `app/src/synths.rs`, its crate in `app/Carg
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder, diode-ladder and integrator-cascade low-pass filters, a two-pole one, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, a sixteen-step pattern player, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, drive, phase, chorus, echo, reverb), a vocoder in parts, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder, diode-ladder and integrator-cascade low-pass filters, a two-pole one, a two-pole low- and high-pass pair in the two builds of the MS-20, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, a sixteen-step pattern player, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, drive, phase, chorus, echo, reverb), a vocoder in parts, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-parts` | the parts of the synths by kind (oscillators, filters, envelopes and so on), numbered for good, in slots that change part without a click | `synth-dsp` |
-| `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
+| `crates/synth-surface` | hardware controllers: bindings, learn, pickup; patch cables | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`, or for an effect on its own (`outboard`); live control of synths from outside | all of the above |
 | `patches/<synth>` | the patch library, built into the synth ([how patches work](patches/README.md)) | nothing |
@@ -106,7 +108,7 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 ```sh
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
-auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Octa-80: octa80, Oc80; Twin-77: twin77, Tw77; Bass-81: bass81, Ba81; Digi-83: digi83, Dg83; Graft-26: graft26, Gr26; String-74: string74, St74)
+auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Octa-80: octa80, Oc80; Twin-77: twin77, Tw77; Bass-81: bass81, Ba81; Mono-78: mono78, Mo78; Digi-83: digi83, Dg83; Graft-26: graft26, Gr26; String-74: string74, St74)
 auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74; Phase-74: phase74, Ph74; Tape-70: tape70, Ta70; Talk-77 Insert: talk77, Ti77)
 auval -v aumf Tk77 Dpvy               # and for Talk-77 itself
 scripts/bundle.sh mono82 --uninstall
@@ -140,6 +142,8 @@ Audio Units > Dpvy > Chorus-82. Talk-77 needs [a few steps more](#talk-77).
   oscillator 2's frequency, pulse width, LFO rate, and the LFO's depths on pitch and width. Twin-77: faders to the mix, brilliance,
   resonance, sustain, portamento, the three amounts of pressure on the sub oscillator, and volume; knobs to the sub oscillator, ring modulator and tremolo.
   Bass-81: knobs to cutoff, resonance, envelope, decay, accent, tuning, tempo and number of steps; the first eight faders to the same, the ninth to volume.
+  Mono-78: faders to the mixer, frequency modulation, envelope 2 and volume; knobs to both filters' cutoff and peak, the low-pass's two modulation amounts, MG frequency
+  and VCO 2's pitch.
   Digi-83: faders to the six operators' output levels, feedback, LFO speed and volume; knobs to the
   algorithm, the LFO's two depths and delay, operator 1's decay and release, transpose, and portamento time.
   Graft-26: faders to both envelopes and volume; knobs to the filter's cutoff, resonance and envelope amount, drive, both
@@ -173,6 +177,8 @@ Audio Units > Dpvy > Chorus-82. Talk-77 needs [a few steps more](#talk-77).
 - **Twin-77's touch:** how hard you play and how hard you then press each set brightness and level, by an amount for each layer. Pressure can come
   for each key or for the whole keyboard. For keyboards that send neither, the mod wheel presses every key you hold.
 - **Bass-81's keys:** a key played before you let go of the last one slides, and a hard one (velocity 105 and up) is accented. [Its sequencer](#bass-81) is below.
+- **Mono-78's keys and wheel:** the highest key held plays, and its envelopes start again only after you let go of all keys. The wheel beside the keys bends the pitch two semitones either way
+  until you plug a cable into its jack; on the panel it stays where you leave it. The mod wheel adds vibrato.
 - **Digi-83's controllers:** how hard you play matters most, by an amount set for each operator. The mod wheel, foot control (CC 4), breath
   control (CC 2) and the keys' pressure (channel aftertouch) each have a range and three switches: pitch, amplitude and EG bias, which
   opens the operators that have amplitude sensitivity. The wheel and the pressure start out as vibrato.
@@ -212,6 +218,35 @@ Eight voices, each of two complete synths, I and II, that you mix. Most of its e
 - **Ours:** VOICE SPREAD, how much the voices differ; BEND RANGE; and OFF for the sub oscillator, where the original has an input for an external signal.
 
 [The signal's path, box by box](notes/twin77-flow.html): download it and open it in a browser. Where the numbers come from: [findings](notes/findings.md), under Twin-77.
+
+## Mono-78
+
+Two oscillators through a high-pass and then a low-pass, which both whistle by themselves at a high PEAK. [demo/mono78-presets.wav](demo/mono78-presets.wav) has every patch,
+[in this order](patches/README.md#mono-78).
+
+- **FILTER TYPE** is ours: EARLY is the circuit of the first units, whose diodes bend everything loud that passes; LATE, that of the later ones, bends mostly the resonance and is cleaner.
+- **RING** on VCO 2 multiplies both oscillators' pulses, so PW changes it too.
+- **EG 1** starts after DELAY TIME, rises and falls. **EG 2** keeps its note for HOLD TIME after you let go.
+- **Left out** of the original: the external signal processor, which needs sound coming in, and the headphone socket.
+
+### Patch cables
+
+Drag from a jack to another to plug a cable; the jacks that can take it light up. Drag a plug out of an input to move it, or let it go over nothing to take it out.
+
+- **A cable goes from an output to an input.** An input takes one, and a second takes its place. An output feeds as many as you like.
+- **With no cable, an input has the connection printed on the panel**: the modulation generator goes to TOTAL, envelope 1 to FREQ, envelope 2 to both cutoffs.
+- **A cable sets where a signal goes, and the knob how much.** At the filters' CUTOFF FREQ, for example, that is the EG 2/EXT knob.
+- **Loops are allowed.** SIGNAL OUT into EXT SIGNAL IN is the classic one. Turn VOLUME down first.
+- **A cable in TRIG IN or INITIAL GAIN can hold a note without a key.** It starts with the next key you play. Pull the cable, or stop all notes in the host, to end it.
+- Cables are saved with the project and in patches. The host can't automate or undo them. A few to try:
+
+| Cables | What it does |
+|---|---|
+| MG triangle to the modulation amplifier's IN, its OUT to TOTAL | vibrato that arrives after EG 1's DELAY TIME |
+| WHITE to SAMPLE & HOLD IN, MG rectangle to CLOCK, OUT to the low-pass's CUTOFF FREQ | a new random brightness at each step |
+| the wheel's jack to the low-pass's CUTOFF FREQ | the wheel opens the filter |
+
+[How the cables work, and what Graft-26 could take from them](notes/cables.md).
 
 ## Bass-81
 
@@ -266,7 +301,8 @@ A synth made of the others' parts. Each voice has fixed slots; the plate in a mo
 plate for the next part, and the module takes on that synth's face and the controls the part has.
 
 - **Slots:** two oscillators, a high-pass, a filter, two envelopes, an LFO, sample-and-hold, an amplifier and a chorus. The mixer, with
-  drive and a ring modulator, is ours. Octa-80 gives only its two-pole filter, Twin-77 its chorus and tremolo, and Bass-81 its filter.
+  drive and a ring modulator, is ours. Octa-80 gives only its two-pole filter, Twin-77 its chorus and tremolo, Bass-81 its filter, and
+  Mono-78 both versions of its low-pass and high-pass. That high-pass is the only one with a resonance.
 - **Digi-83 as an oscillator** is two of its operators: one plays the note, the other modulates it. RATIO sets the second one's
   pitch, INDEX how far it bends the first and so how bright the sound is, and FEEDBACK roughens it. The index has its own attack, decay and
   sustain. Route Velocity to Index 1 or 2 for a sound that opens with touch.
@@ -428,6 +464,7 @@ scripts/synth set cutoff=0.4 track=Half         # change parameters; `get` lists
 scripts/synth play "62+66:.2:.12 60+64:.5"      # notes : seconds held : gap
 scripts/synth play "60@110^0-127:2"             # one note at velocity 110, pressed harder and harder
 scripts/synth save my-patch.json "My Patch"
+scripts/synth plug "mg_tri > vca_in"            # Mono-78 only: plug a cable; `cables` lists them and the jacks, `unplug` takes them out
 scripts/synth load bank.syx                     # Digi-83 only: the original's patch files
 ```
 
@@ -439,7 +476,7 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 ## Roadmap
 
-Order open: parts from Twin-77 (its filter pair and ring modulator), String-74 (its divider) and later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; PPG Wave, Korg MS-20, Roland D-50. The
+Order open: parts from Twin-77 (its filter pair and ring modulator), String-74 (its divider) and later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; PPG Wave, Roland D-50; the external signal processor for Mono-78. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds the Synthi 100.
 
 ## Rules for a new synth

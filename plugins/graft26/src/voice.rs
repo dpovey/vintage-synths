@@ -90,6 +90,8 @@ pub struct Patch {
     pub high_hz: f32,
     /// For a high-pass that has only some cutoffs.
     pub high_step: usize,
+    /// For a high-pass that can ring.
+    pub high_peak: f32,
     pub filter: usize,
     pub cutoff_hz: f32,
     pub resonance: f32,
@@ -232,7 +234,7 @@ pub struct Graft {
     /// How hard the whole keyboard and each key are pressed.
     channel: f32,
     keys: [f32; 128],
-    smooth: Smooth<42>,
+    smooth: Smooth<43>,
     amp: Slot<dyn Amplifier>,
     dec: [Decimate2; 2],
     dc: [(f32, f32); 2],
@@ -394,7 +396,7 @@ impl Engine for Graft {
         let needed = [audible(p.level[0], 0, Target::Osc1) || ringing || from(Origin::Osc1) || sampled(Source::Osc1) || second && synced, second];
         let noisy = audible(p.noise, 3, Target::Noise) || from(Origin::Noise);
 
-        let high = &HIGH_PASSES[p.high_pass.min(HIGH_PASSES.len() - 1)].has;
+        let high = &HIGH_PASSES[p.high_pass.min(HIGH_PASSES.len() - 1)].has.steps;
         let high_hz = if high.is_empty() { p.high_hz } else { high[p.high_step.min(high.len() - 1)] };
         let [a, b] = &p.osc;
         let log_ratios = [a, b].map(|o| o.pair.ratio.log2());
@@ -403,7 +405,7 @@ impl Engine for Graft {
             a.tune, a.width, a.width_lfo, 12.0 * a.pitch_lfo * a.pitch_lfo, a.sub,
             b.tune, b.width, b.width_lfo, 12.0 * b.pitch_lfo * b.pitch_lfo, b.sub,
             p.level[0], p.level[1], p.ring, p.noise, p.pink as u8 as f32, 10f32.powf(p.drive_db / 20.0),
-            high_hz.log2(), p.cutoff_hz.log2(), p.resonance, 8.0 * p.filter_env, 4.0 * p.filter_lfo * p.filter_lfo, p.filter_key,
+            high_hz.log2(), p.high_peak, p.cutoff_hz.log2(), p.resonance, 8.0 * p.filter_env, 4.0 * p.filter_lfo * p.filter_lfo, p.filter_key,
             p.amp_drive, p.velocity, if p.mode == Mode::Unison { 0.35 * p.detune * p.detune } else { 0.0 },
             amount[0], amount[1], amount[2], amount[3], amount[4], amount[5], VOICE * if p.mode == Mode::Unison { 1.6 / (VOICES as f32).sqrt() } else { 1.0 },
             log_ratios[0], a.pair.index, a.pair.feedback, log_ratios[1], b.pair.index, b.pair.feedback,
@@ -434,7 +436,7 @@ impl Engine for Graft {
                 volume, bend, wheel, spread,
                 tune1, width1, pwm1, vibrato1, sub1, tune2, width2, pwm2, vibrato2, sub2,
                 level1, level2, ring_level, noise_level, pinkness, drive,
-                high, cutoff, resonance, filter_env, filter_lfo, filter_key,
+                high, high_peak, cutoff, resonance, filter_env, filter_lfo, filter_key,
                 amp_drive, velocity, detune, a0, a1, a2, a3, a4, a5, gain,
                 ratio1, index1, feedback1, ratio2, index2, feedback2,
             ] = self.smooth.next(&goal);
@@ -538,9 +540,9 @@ impl Engine for Graft {
                     let high_hz = (high + m(Target::HighPass)).clamp(1.0, 14.0).exp2();
                     let cutoff_hz = (open + m(Target::Cutoff)).clamp(3.0, 14.4).exp2();
                     let resonance = (resonance + m(Target::Resonance)).clamp(0.0, 1.0);
-                    let x = v.high[0].run(|_, h| h.next(Side::Before, x, high_hz, sr2));
+                    let x = v.high[0].run(|_, h| h.next(Side::Before, x, high_hz, high_peak, sr2));
                     let x = v.filter.run(|_, f| f.next(x, cutoff_hz, resonance, sr2));
-                    let x = v.high[1].run(|_, h| h.next(Side::After, x, high_hz, sr2));
+                    let x = v.high[1].run(|_, h| h.next(Side::After, x, high_hz, high_peak, sr2));
                     let x = x * amp * (1.0 + m(Target::Amp)).clamp(0.0, 2.0);
                     let angle = ((side * spread + m(Target::Pan)).clamp(-1.0, 1.0) + 1.0) * std::f32::consts::FRAC_PI_4;
                     let (right, left) = angle.sin_cos();

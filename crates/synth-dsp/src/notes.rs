@@ -1,4 +1,4 @@
-//! Which notes sound. `NoteStack` for a mono synth: the newest key still down, or the lowest. `Allocator` for a poly synth: which
+//! Which notes sound. `NoteStack` for a mono synth: the newest key still down, the lowest or the highest. `Allocator` for a poly synth: which
 //! voice takes a note. `Assigner`: four ways to share a few voices, unison among them. `TwoNotes`: the lowest and the highest
 //! key. All let the sustain pedal hold released keys.
 
@@ -14,19 +14,30 @@ pub struct NoteStack {
     held: [Held; 128],
     n: usize,
     pedal: bool,
-    lowest: bool,
+    first: First,
+}
+
+/// Which key goes first.
+#[derive(Clone, Copy, PartialEq)]
+enum First {
+    Newest,
+    Lowest,
+    Highest,
 }
 
 impl Default for NoteStack {
     fn default() -> Self {
-        Self { held: [Held { note: 0, velocity: 0.0, down: false }; 128], n: 0, pedal: false, lowest: false }
+        Self { held: [Held { note: 0, velocity: 0.0, down: false }; 128], n: 0, pedal: false, first: First::Newest }
     }
 }
 
 impl NoteStack {
     /// The lowest key wins, as in keyboards that read the first closed contact along a resistor chain.
     pub fn lowest_first() -> Self {
-        Self { lowest: true, ..Self::default() }
+        Self { first: First::Lowest, ..Self::default() }
+    }
+    pub fn highest_first() -> Self {
+        Self { first: First::Highest, ..Self::default() }
     }
     pub fn on(&mut self, note: u8, velocity: f32) {
         self.remove(|h| h.note == note);
@@ -64,7 +75,11 @@ impl NoteStack {
         self.held[..self.n].iter().any(|h| h.down)
     }
     fn top(&self) -> Option<usize> {
-        if self.lowest { (0..self.n).min_by_key(|&i| self.held[i].note) } else { self.n.checked_sub(1) }
+        match self.first {
+            First::Newest => self.n.checked_sub(1),
+            First::Lowest => (0..self.n).min_by_key(|&i| self.held[i].note),
+            First::Highest => (0..self.n).max_by_key(|&i| self.held[i].note),
+        }
     }
     fn remove(&mut self, gone: impl Fn(&Held) -> bool) {
         let mut w = 0;
@@ -492,6 +507,21 @@ mod tests {
         a.pedal(true);
         assert_eq!(a.off(60), 0);
         assert_eq!(a.pedal(false), 0b01, "64 is still down");
+    }
+
+    #[test]
+    fn the_highest_key_wins_if_asked() {
+        let mut s = NoteStack::highest_first();
+        let now = |s: &NoteStack| s.current().map(|h| h.note);
+        for (n, want) in [(60, 60), (67, 67), (64, 67)] {
+            s.on(n, 1.0);
+            assert_eq!(now(&s), Some(want));
+        }
+        s.off(67);
+        assert_eq!(now(&s), Some(64));
+        s.off(64);
+        s.off(60);
+        assert_eq!(now(&s), None);
     }
 
     #[test]

@@ -23,6 +23,7 @@ macro_rules! synths {
 
 synths! {
     bass81,
+    mono78,
     mono82,
     poly78,
     mono70,

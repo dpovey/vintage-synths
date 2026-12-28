@@ -90,6 +90,16 @@ side chain.
 | Blade Runner, Vangelis: brass of the main titles | Offworld Brass | a published recipe, for another synth; the touch is ours |
 | Mr. Crowley, Ozzy Osbourne: opening | Seance Organ | a published recipe, for another software version |
 
+### Mono-78
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Open Eye Signal, Jon Hopkins: main riff | Wide Awake Signal | our guess; the synth is documented |
+| Flat Beat, Mr. Oizo: bass | Yellow Nodder | a published recipe, for a software synth |
+| Bunker Soldiers, OMD: bass | Sandbag Bass | our guess; one magazine names the synth |
+| Lovely Head, Goldfrapp: the high voice | Alpine Whistle | our guess; on the record it is a voice sent through the synth, says a fan site |
+| Da Funk, Daft Punk: lead | Homework Excuse | a published recipe, for a software synth; that an MS-20 was used is disputed |
+
 ### Bass-81
 
 The stored patterns are ours, not the songs': hold a key to hear one.
@@ -136,6 +146,24 @@ recipe and which are ours, and how to play it.
 
 ## House patches
 
+### Mono-78
+
+[demo/mono78-presets.wav](../demo/mono78-presets.wav) plays the house patches in alphabetical order, then Alpine Whistle, Homework Excuse, Sandbag Bass, Wide Awake Signal and Yellow Nodder.
+These use cables:
+
+| Patch | What the cables do |
+|---|---|
+| Bitten Fence | The output goes back into the filters |
+| Cellar Kick | Envelope 1 drops the pitch |
+| Clockwork Thrush | Envelope 1 triggers itself, and the sample-and-hold turns it into steps of pitch |
+| Late Arrival | Vibrato that comes in late |
+| Loose Change | Random steps at the low-pass |
+| Rotor Wash | The modulation generator triggers the envelopes, so it goes on after the first key |
+| Slow Thaw | Envelope 1 opens the low-pass, slowly |
+| Steel Yard | Oscillator 2 gets its pitch through the sample-and-hold |
+| Thumb Siren | The wheel sweeps the low-pass |
+| Homework Excuse | Envelope 1 opens the low-pass |
+
 ### Bass-81
 
 Each has a pattern of its own, which plays while you hold a key, except Hand Played and Round Corner, which are for playing by hand.
@@ -160,6 +188,7 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 
 | Patch | What it combines |
 |---|---|
+| Bent Pipe | Poly-82's saw and sub between Mono-78's high-pass and low-pass, both close to whistling, with String-74's ensemble |
 | Blotting Paper | Poly-82's saw and sub, wrung through Bass-81's diodes until they squeak |
 | Copper Wire | Both of Duo-78's pulses ring in Mono-82's filter, plucked, eight at a time |
 | Eight Ladders | Sixteen of Mono-70's oscillators through eight of its ladders, on one key |
@@ -187,6 +216,7 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 |---|---|
 | `name` | shown on the display; unique within the synth |
 | `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges. The effects are `fx_...`; a patch without them turns them off. What a mix means: [Effects](../README.md#effects) |
+| `cables` | for a synth with a patch panel: a list of `"output > input"`. `scripts/synth cables` lists the jacks. A patch without it takes all cables out |
 | `after` | song, artist, year and part; for Graft-26, what the patch combines |
 | `basis` | `factory sheet`, `published recipe`, `measured` (from a recording), `described` or `guess` |
 | `sources`, `notes` | links, and what is known, what is ours and how to play it |

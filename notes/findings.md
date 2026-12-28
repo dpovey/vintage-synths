@@ -466,6 +466,39 @@ Sources:
 - **F-182** (2026-12-29, unverified) Bass-81's song patches: all six records are documented as having a TB-303, but only for Everybody Needs a 303 is there a published
   recipe, and that is for a software synth. The rest are descriptions or guesses. None was compared with its record, and the stored patterns are ours. Evidence: `patches/bass81/songs`.
 
+### Mono-78 (based on the Korg MS-20)
+
+Sources:
+
+- *Owner's manual*: [Korg MS-20 owner's manual](https://cdn.korg.com/us/support/download/files/9af7ceee94ace953cb8abbea2d113bcd.pdf), pages 6 and 8 and the drawings of both panels.
+- *Service manual*: [Korg MS-20 service manual](https://archive.org/details/korg_MS-20_SERVICE_MANUAL), and the [KLM-307 board](http://machines.hyperreal.org/manufacturers/Korg/MS-synths/schematics/KLM-307.GIF) with the later filter.
+- *Stinchcombe*: Tim Stinchcombe, [A Study of the Korg MS10 & MS20 Filters](http://www.timstinchcombe.co.uk/synth/MS20_study.pdf).
+- *SOS*: Sound On Sound on [the MS-20](https://www.soundonsound.com/reviews/korg-ms20) and [the MS-20 mini](https://www.soundonsound.com/reviews/korg-ms20-mini).
+
+Tests named are in `plugins/mono78/src/voice/tests.rs`, or in the file of the block.
+
+- **F-188** (2026-12-29, unverified, sourced) The MS-20 has two oscillators, the second with a ring modulator, a high-pass and then a low-pass that both oscillate, an envelope with delay, attack and release, another
+  with hold, attack, decay, sustain and release, a modulation generator from 0.1 to 20 Hz whose triangle leans from a falling saw to a rising one, 37 keys, and a patch panel. Both cutoffs go from 50 Hz to 15 kHz, envelope times to 10 s
+  and hold to 20 s. Sources: Owner's manual; the service manual tunes both filters to oscillate at 500 Hz with cutoff at 5 and peak at 10.
+- **F-189** (2026-12-29, unverified, sourced) The filter was made in two versions. The early one is a Sallen-Key circuit on Korg's own chip, `s^2 + (3 - k)s + 1`, with the diodes in the amplifier that the signal passes through. The later one
+  uses an LM13600 with buffers, `s^2 + (2 - k)s + 1`, with the diodes in the feedback. In both the low-pass falls by 12 dB an octave and the high-pass by 6. Source: Stinchcombe. No source found gives a serial number or year for the change.
+  Evidence for ours: `small_signals_get_the_circuits_response` holds both to those formulas within 2 %.
+- **F-190** (2026-12-29, estimate) Mono-78 starts with the early filter: its distortion is most of what the synth is known for, and Korg chose that circuit for the MS-20 mini (SOS). The later one is the switch FILTER TYPE, which the original lacks.
+  Affects: every house patch but one, Second Draft.
+- **F-191** (2026-12-29, unverified, sourced) What the jacks carry, as printed on the panel: cutoffs 2 octaves a volt, FREQ 1 octave a volt, envelope 1 from 0 to 5 V and its reverse from 5 to 0, the modulation generator 5 V from peak to peak, noise the same, the keyboard 8 V at its
+  top key and half that for each octave down (hertz per volt), triggers on when grounded. The manual's own list has envelope 1 from -5 to 0 V instead; we follow the panel. Sources: Owner's manual. Evidence: a test for every jack.
+- **F-192** (2026-12-29, unverified, calculated) RING is an exclusive-or of both oscillators' pulses, and oscillator 2's is square there whatever its wave. A pulse has about 0.66 of the saw's level and the ring modulator 0.55. The diodes limit the early filter's signal at about 2.4 oscillators
+  at full level. The portamento's time constant reaches 0.44 s. The sample-and-hold follows its input while the clock is high. Read or calculated by us from the service manual's schematics.
+- **F-193** (2026-12-29, unverified) Not found, so set by us: how unevenly the early diodes bend, the most feedback of each filter, the later filter's limit, the width of oscillator 2's narrow pulse, each oscillator's exact wave and drift (none here), that 8' is the pitch of the MIDI note, and
+  the range of MASTER TUNE, where the manuals disagree (2 semitones here). That the highest key wins and envelopes start only once per phrase is from SOS alone. Affects: any claim that it sounds like an MS-20. Nothing was compared with a recording or a real unit.
+- **F-194** (2026-12-29, measured) Patch cables work: each jack has a test, drags on the panel plug, replace, move and take out, and the project keeps the cables. Every output into every input, all at once in random sets, stays finite and under a ceiling. A damaged list drops the entries it can't read.
+  Evidence: the voice tests, `crates/synth-surface/src/cables.rs`, `scripts/check.sh` (`mono78`). Not tried in Logic. Affects: `notes/cables.md`, cables in Graft-26.
+- **F-195** (2026-12-29, measured) Mono-78 takes 1.0 to 1.2 % of one core of an M5 Pro with both filters oscillating, four cables and a feedback loop among them. Evidence: `scripts/check.sh` (`mono78`).
+- **F-196** (2026-12-29, measured) The other synths are unchanged by Mono-78's shared parts: all 251 patches and starting sounds from before, Graft-26's among them, render the same samples with this build as with one
+  without it. Evidence: `scripts/same_sound.py`.
+- **F-197** (2026-12-29, unverified) Mono-78's song patches: only Open Eye Signal has its player's word for the MS-20 on that part. For Flat Beat a magazine says so and the player that he bought one; for Bunker Soldiers and Lovely Head a magazine and a fan site; for Da Funk it is disputed. No settings are published for any: two
+  come from recipes for a software synth and three are guesses. None was compared with its record. Evidence: `patches/mono78/songs`.
+
 ### Graft-26
 
 - **F-112** (2026-12-29, measured) Moving five formulas from Mono-70, Duo-78, Poly-82 and Quad-78 into `synth-dsp` didn't change how those synths

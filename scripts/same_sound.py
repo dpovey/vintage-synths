@@ -19,11 +19,11 @@ CHORD = "45:1:0 57+60+64+69:1:.3 72:.5"
 
 
 def digest(job):
-    folder, name, values, phrase = job
+    folder, name, values, cables, phrase = job
     env = dict(l.split("=", 1) for l in Path("plugins", folder, "bundle.env").read_text().split() if "=" in l)
     todo = ["run", ".1"]
     if values is not None:
-        todo += ["ctl", json.dumps({"cmd": "patch", "name": name, "values": values})]
+        todo += ["ctl", json.dumps({"cmd": "patch", "name": name, "values": values, **({"cables": cables} if cables else {})})]
     if env.get("KIND") == "vocoder":
         env["SUBTYPE"] = "aumf:" + env["SUBTYPE"]
         todo += ["feed", "demo/talk77-voice.wav"]
@@ -46,10 +46,10 @@ def digest(job):
 
 jobs = []
 for folder in sorted(p for p in patches.iterdir() if p.is_dir()):
-    jobs.append((folder.name, "init", None, CHORD))
+    jobs.append((folder.name, "init", None, None, CHORD))
     for f in sorted(folder.glob("*/*.json")):
         p = json.loads(f.read_text())
-        jobs.append((folder.name, p["name"], p["values"], p.get("demo", CHORD)))
+        jobs.append((folder.name, p["name"], p["values"], p.get("cables"), p.get("demo", CHORD)))
 with ThreadPoolExecutor(6) as pool:
     lines = list(pool.map(digest, jobs))
 out.write_text("\n".join(lines) + "\n")

@@ -3,8 +3,10 @@
 //!
 //!   {"cmd":"info"}                                  {"cmd":"get"}
 //!   {"cmd":"set","values":{"cutoff":0.4}}           {"cmd":"patches"}
-//!   {"cmd":"patch","name":"Warm Pad"}               or with "values": sets those, everything else to its default
+//!   {"cmd":"patch","name":"Warm Pad"}               or with "values" (and "cables"): sets those, everything else to its default
 //!   {"cmd":"load","file":"f0430900..."}             a patch file of the original's, in hexadecimal digits
+//!   {"cmd":"cables"}                                the jacks and what is plugged in, "output > input"
+//!   {"cmd":"cables","plug":["mg_tri > total"],"unplug":["freq"]}
 //!   {"cmd":"notes","on":[[60,0.8]],"off":[64]}      {"cmd":"panic"}
 //!   {"cmd":"notes","press":[[60,0.5]]}              how hard a held key is pressed
 //!
@@ -20,7 +22,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::{Acquire, Relaxed, Rele
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 use synth_panel::{CARTRIDGE, Library, Preset, unhex};
-use synth_surface::Shared;
+use synth_surface::{Shared, cables::Board};
 
 /// What a key does; levels are 0 to 1.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -112,6 +114,7 @@ pub struct Target {
     pub library: Arc<Library>,
     pub shared: Arc<Shared>,
     pub notes: Arc<Notes>,
+    pub cables: Arc<Board>,
 }
 
 // Safety: the parameters behind `ptrs` are atomics and outlive them, see `_params`.
@@ -139,6 +142,16 @@ fn label(p: ParamPtr, text: &str) -> Option<f32> {
     let steps = unsafe { p.step_count() }?;
     let text = text.strip_suffix(".0").unwrap_or(text);
     (0..=steps).map(|k| k as f32 / steps as f32).find(|n| unsafe { p.normalized_value_to_string(*n, false) } == text)
+}
+
+/// A list of texts, empty if there is none.
+fn list_of(v: &Value, what: &str) -> Result<Vec<String>, String> {
+    let bad = || format!("\"{what}\" must be a list of texts");
+    match v {
+        Value::Null => Ok(Vec::new()),
+        Value::Array(a) => a.iter().map(|t| t.as_str().map(String::from).ok_or_else(bad)).collect(),
+        _ => Err(bad()),
+    }
 }
 
 type Answer = Result<Map<String, Value>, String>;
@@ -178,19 +191,30 @@ impl Target {
     }
 
     fn play(&self, p: &Preset) -> Result<(), String> {
-        self.sound(&p.name, &self.read(&p.values.iter().map(|(k, v)| (k.clone(), json!(v))).collect(), false)?, p.partial);
+        self.sound(&p.name, &self.read(&p.values.iter().map(|(k, v)| (k.clone(), json!(v))).collect(), false)?, (!p.partial).then_some(&p.cables));
         Ok(())
     }
-    /// Sets these parameters, and all others to their defaults or, for a `partial` sound, not at all.
-    fn sound(&self, name: &str, set: &[(usize, f32)], partial: bool) {
+    /// Sets these parameters and cables, and all other parameters to their defaults. Without cables it is a partial sound, which
+    /// leaves the rest as it is.
+    fn sound(&self, name: &str, set: &[(usize, f32)], cables: Option<&Vec<(usize, usize)>>) {
+        if let Some(c) = cables { self.cables.set(c) }
         for i in 0..self.ids.len() {
             match set.iter().find(|x| x.0 == i) {
                 Some(x) => self.shared.drive(i, x.1),
-                None if partial => {}
+                None if cables.is_none() => {}
                 None => self.shared.drive(i, unsafe { self.ptrs[i].default_normalized_value() }),
             }
         }
         if let Ok(mut p) = self.shared.pending_name.lock() { *p = Some(name.chars().take(60).collect()) }
+    }
+
+    /// The host hears of parameters only: moving one to where it is tells it that the project has changed.
+    fn changed(&self) {
+        self.shared.drive(0, self.value(0));
+    }
+    /// Cables as a request gives them; none if it doesn't.
+    fn cable_list(&self, v: &Value) -> Result<Vec<(usize, usize)>, String> {
+        list_of(v, "cables")?.iter().map(|c| self.cables.parse(c)).collect()
     }
 
     fn answer(&self, q: &Value, held: &mut Vec<u8>) -> Answer {
@@ -199,7 +223,7 @@ impl Target {
             "info" => {
                 let pending = self.shared.pending_name.lock().ok().and_then(|p| p.clone());
                 let preset = pending.unwrap_or_else(|| self.preset.read().map(|p| p.clone()).unwrap_or_default());
-                object(json!({"synth": self.name, "pid": std::process::id(), "preset": preset}))
+                object(json!({"synth": self.name, "pid": std::process::id(), "preset": preset, "cables": !self.cables.jacks().is_empty()}))
             }
             "get" => {
                 // through text, or 0.588 would be sent as 0.5879999995231628
@@ -225,7 +249,8 @@ impl Target {
                     return Ok(Map::new());
                 }
                 let set = self.read(values()?, false)?;
-                self.sound(name, &set, false);
+                let cables = self.cable_list(&q["cables"])?;
+                self.sound(name, &set, Some(&cables));
                 Ok(Map::new())
             }
             "load" => {
@@ -236,12 +261,26 @@ impl Target {
                         p.name
                     }
                     None => {
-                        // the host hears of parameters only: moving one to where it is tells it that the project has changed
-                        self.shared.drive(0, self.value(0));
+                        self.changed();
                         CARTRIDGE.into()
                     }
                 };
                 object(json!({"loaded": loaded}))
+            }
+            "cables" => {
+                let plug = self.cable_list(&q["plug"])?;
+                let unplug = list_of(&q["unplug"], "unplug")?.iter().map(|id| match self.cables.find(id) {
+                    Some(i) if !self.cables.jacks()[i].out => Ok(i),
+                    Some(_) => Err(format!("{id} is an output; unplug the input its cable goes to")),
+                    None => Err(format!("no jack \"{id}\"")),
+                }).collect::<Result<Vec<_>, _>>()?;
+                unplug.iter().for_each(|i| self.cables.unplug(*i));
+                plug.iter().for_each(|c| self.cables.plug(*c));
+                if !(plug.is_empty() && unplug.is_empty()) { self.changed() }
+                object(json!({
+                    "jacks": self.cables.jacks().iter().map(|j| json!({"id": j.id, "name": j.name, "out": j.out})).collect::<Vec<_>>(),
+                    "cables": self.cables.cables().into_iter().map(|c| self.cables.write(c)).collect::<Vec<_>>(),
+                }))
             }
             "notes" => {
                 let key = |v: &Value| v.as_u64().filter(|n| *n < 128).map(|n| n as u8).ok_or(format!("{v} is not a note (0 to 127)"));

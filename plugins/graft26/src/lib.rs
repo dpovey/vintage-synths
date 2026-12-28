@@ -21,6 +21,7 @@ synth_plugin::params!(
     m3_to, m3_amount, m4_from, m4_to, m4_amount, m5_from, m5_to, m5_amount, m6_from, m6_to, m6_amount,
     osc1_ratio, osc1_ratio_fine, osc1_index, osc1_feedback, osc1_index_a, osc1_index_d, osc1_index_s,
     osc2_ratio, osc2_ratio_fine, osc2_index, osc2_feedback, osc2_index_a, osc2_index_d, osc2_index_s,
+    hpf_peak,
 );
 
 #[derive(Params)]
@@ -125,6 +126,7 @@ struct SynthParams {
     #[id = "osc2_index_a"] osc2_index_a: FloatParam,
     #[id = "osc2_index_d"] osc2_index_d: FloatParam,
     #[id = "osc2_index_s"] osc2_index_s: FloatParam,
+    #[id = "hpf_peak"] hpf_peak: FloatParam,
 }
 
 /// The names of a slot's parts, by number.
@@ -306,6 +308,7 @@ impl Default for SynthParams {
             osc2_index_a: stage("Osc 2 Index Attack", 0.001),
             osc2_index_d: stage("Osc 2 Index Decay", 1.0),
             osc2_index_s: level("Osc 2 Index Sustain", 0.8),
+            hpf_peak: amount("High-pass Resonance", 0.0),
         }
     }
 }
@@ -388,6 +391,7 @@ impl Instrument for Graft26 {
             high_pass: v(Ix::hpf) as usize,
             high_hz: v(Ix::hpf_freq),
             high_step: v(Ix::hpf_pos) as usize,
+            high_peak: v(Ix::hpf_peak),
             filter: v(Ix::filter) as usize,
             cutoff_hz: v(Ix::cutoff),
             resonance: v(Ix::resonance),

@@ -134,8 +134,9 @@ pub fn panel() -> Panel {
         (Ix::noise_colour, "Noise", Pick(&l.colours)), (Ix::drive, "Drive", Fader),
     ]));
 
-    all.extend(parts(Place(22.0, 108.0, 1), "HIGH-PASS", Ix::hpf, &HPF_NAMES, colours(RED, YELLOW), HIGH_PASSES, |i, has| match (HIGH_PASSES[i].from, has.len()) {
+    all.extend(parts(Place(22.0, 108.0, 1), "HIGH-PASS", Ix::hpf, &HPF_NAMES, colours(RED, YELLOW), HIGH_PASSES, |i, has| match (HIGH_PASSES[i].from, has.steps.len()) {
         ("", _) => vec![],
+        _ if has.resonance => vec![(Ix::hpf_freq, "Cutoff", Fader), (Ix::hpf_peak, "Reso-\nnance", Fader)],
         (_, 0) => vec![(Ix::hpf_freq, "Cutoff", Fader)],
         _ => vec![(Ix::hpf_pos, "Position", Fader)],
     }));

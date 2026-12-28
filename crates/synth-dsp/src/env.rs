@@ -181,9 +181,53 @@ impl Ar {
     }
 }
 
+/// A gate that opens this long after the one it is given, and shuts with it: the delay of a delay-attack-release generator.
+#[derive(Clone, Copy, Default)]
+pub struct Delay(f64);
+
+impl Delay {
+    #[inline]
+    pub fn next(&mut self, gate: bool, delay_s: f32, sr: f32) -> bool {
+        self.0 = if gate { (self.0 + 1.0 / sr as f64).min(1e4) } else { 0.0 };
+        gate && self.0 > delay_s as f64
+    }
+}
+
+/// A gate that stays open this long after the one it is given has shut.
+#[derive(Clone, Copy, Default)]
+pub struct Hold(f64);
+
+impl Hold {
+    #[inline]
+    pub fn next(&mut self, gate: bool, hold_s: f32, sr: f32) -> bool {
+        self.0 = if gate { hold_s as f64 } else { (self.0 - 1.0 / sr as f64).min(hold_s as f64) };
+        gate || self.0 > 0.0
+    }
+    pub fn cut(&mut self) {
+        self.0 = 0.0;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_gate_is_delayed_or_held() {
+        let (mut d, mut h) = (Delay::default(), Hold::default());
+        // open for 0.3 s from 0
+        let run: Vec<_> = (0..48000).map(|i| (d.next(i < 14400, 0.1, 48000.0), h.next(i < 14400, 0.2, 48000.0))).collect();
+        let open = |f: fn(&(bool, bool)) -> bool| (run.iter().position(f).unwrap() as i32, run.iter().rposition(f).unwrap() as i32);
+        let (a, b) = (open(|x| x.0), open(|x| x.1));
+        assert!((a.0 - 4800).abs() < 5 && a.1 == 14399, "{a:?}");
+        assert!(b.0 == 0 && (b.1 - 24000).abs() < 5, "{b:?}");
+        assert!((0..9600).all(|i| !d.next(i % 4000 != 0, 0.1, 48000.0)), "a gate shorter than the delay never opens it");
+        // single precision would be 37 % late here
+        let (mut h, sr) = (Hold::default(), 384_000.0);
+        h.next(true, 20.0, sr);
+        let n = (0..9_000_000).take_while(|_| h.next(false, 20.0, sr)).count();
+        assert!((n as f32 / sr - 20.0).abs() < 0.01, "{n}");
+    }
 
     #[test]
     fn attack_release_takes_its_times_and_starts_from_where_it_is() {

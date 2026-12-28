@@ -1,0 +1,16 @@
+{
+  "name": "Yellow Nodder",
+  "after": "Flat Beat, Mr. Oizo (1999): bass",
+  "basis": "published recipe",
+  "sources": [
+    "https://syntorial.com/preset-recipe/mr-oizo-flat-beat-bass",
+    "https://daily.redbullmusicacademy.com/2019/03/key-1999-tracks-mr-oizo-flat-beat"
+  ],
+  "notes": "Dupieux says he bought an MS-20, and the article puts it at the centre of the track. The recipe is a third party's for a software synth: one square an octave down, low-pass near 130 Hz with some resonance, and a triangle LFO at a half-note on the cutoff, at 129 BPM here. Theirs restarts with each note, tracks the keys, moves the level too and is compressed; this doesn't. The glide is ours. Not compared with the record. The phrase is ours, not the tune.",
+  "demo": "45:.35:~ 48:.2:~ 45:.35:.05 57:.15:~ 45:.6:.05 43:.3:~ 45:.6",
+  "values": {
+    "wave1": 2, "width": 0, "scale1": 1, "level1": 1, "lp_cutoff": 0.3, "lp_peak": 0.55, "lp_mg": 0.55,
+    "mg_freq": 1.075, "mg_wave": 0.5, "portamento": 0.35, "attack": 0.001, "sustain": 1, "release": 0.016,
+    "volume": 0.9
+  }
+}
