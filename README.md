@@ -47,7 +47,7 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 ## Build and hear one
 
-You need a Mac with Apple silicon, about 2 GB of free disk space and an internet connection. There are no installers yet. Tried on macOS 27.2 with Rust 1.99 only;
+You need a Mac with Apple silicon, about 2 GB of free disk space and an internet connection. No installer has been published yet. Tried on macOS 27.2 with Rust 1.99 only;
 Rust older than 1.88 can't build it.
 
 1. Install the Xcode command line tools: run `xcode-select --install` and wait until its window says that it is done.
@@ -101,7 +101,7 @@ In no order yet:
 - parts from later synths in Graft-26
 - the rest of the Synthi 100, whose first stage is Grid-71: [what is left](notes/matrix.md#what-stage-2-would-add), from the
   [Doctor Who theme study](notes/doctor-who-theme.md)
-- [installers for Mac and Windows](notes/packaging.md)
+- publishing [installers for Mac and Windows](notes/releasing.md)
 
 ## Work on it
 
@@ -114,4 +114,5 @@ designs, and [the findings](notes/findings.md) with their evidence.
 - The voice in `demo/talk77-voice.wav`, and in Talk-77's recordings, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
   editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,
-  `crates/synth-panel/fonts`); a binary release must include those notices.
+  `crates/synth-panel/fonts`). [THIRD-PARTY.txt](THIRD-PARTY.txt) has every notice, and is in the installers and behind About in the app.
+- VST is a registered trademark of Steinberg Media Technologies GmbH.
