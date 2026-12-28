@@ -31,7 +31,8 @@ their owners and are used here only to say what each synth is based on.
 
 MIDI reaches the voice directly. A bound CC changes the sound at once; the open editor then passes the change to the
 host, which moves the panel and records automation. A new synth
-implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`.
+implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`, and exports itself with
+`synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
 
 ## Build and check
 

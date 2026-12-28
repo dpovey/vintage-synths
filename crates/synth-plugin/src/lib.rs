@@ -5,7 +5,8 @@ pub mod controls;
 mod remote;
 
 use nih_plug::prelude::*;
-use nih_plug::wrapper::clap::{Wrapper, clap_host, clap_plugin};
+use nih_plug::wrapper::clap::Wrapper;
+pub use nih_plug::wrapper::clap::{clap_host, clap_plugin};
 use nih_plug_egui::EguiState;
 use std::num::NonZeroU32;
 use std::sync::{Arc, RwLock, atomic::Ordering::Relaxed};
@@ -73,7 +74,8 @@ macro_rules! params {
 pub struct Linked {
     pub name: &'static str,
     pub about: &'static str,
-    /// Makes a `clap_plugin` for this host; its own `destroy` frees it.
+    /// Makes a `clap_plugin` for this host, on the thread CLAP is to call the main one. Then call its `init`; its own
+    /// `destroy` frees it. nih-plug logs only if the program sets up a logger.
     ///
     /// # Safety
     /// The host must stay valid for as long as the plug-in lives.
@@ -90,7 +92,7 @@ impl Linked {
 }
 
 /// Exports an instrument: `SYNTH` for a program that links the crate and, with the crate's `plugin` feature, the entry
-/// points of a plug-in. Those have fixed names, so only one crate in a program may have the feature on.
+/// points of a plug-in. Those have fixed names, so a program that links several synths must leave the feature off.
 #[macro_export]
 macro_rules! export {
     ($instrument:ident) => {

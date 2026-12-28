@@ -11,8 +11,7 @@ build = "../../crates/synth-plugin/bank_build.rs"
 crate-type = ["cdylib", "lib"]
 
 [features]
-default = ["plugin"]
-# the plug-in's entry points; off where the synth is linked into the app
+# the plug-in's entry points; `scripts/bundle.sh` turns it on
 plugin = ["dep:clap-wrapper"]
 
 [dependencies]
