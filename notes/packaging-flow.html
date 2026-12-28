@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From source to an installed synth</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --proof:#1f62b0; --todo:#a85a00; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --proof:#7db4f5; --todo:#f0a24a;
+}}
+:root.dark,:root[data-theme=dark]{--proof:#7db4f5;--todo:#f0a24a}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1180px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 420px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:4px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:560px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n .b{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n{cursor:pointer;outline:none}
+.n:hover .b{stroke:var(--fg)}
+.n:focus-visible .b,.n[aria-pressed=true] .b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 10px}
+dl{border-top:1px solid var(--line);margin:4px 0 0;padding-top:12px;display:grid;grid-template-columns:76px 1fr;gap:8px 12px}
+dt{color:var(--dim);font-size:13px;font-weight:600}dd{margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="background:var(--proof)"></i>Proved on a branch</span><span><i style="background:var(--todo)"></i>Not built yet</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 620 664" role="group" aria-label="Steps from source to an installed synth, Mac on the left and Windows on the right. Select a step for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const label={proof:"Proved on a branch",todo:"Not built yet"};
+// id, column (0 Mac, 1 Windows, 2 both), row, title, subtitle, status, today, proposal, inputs, outputs, decision, check
+const N=[
+["src",2,0,"Source and version","one version for every synth and the app","todo",
+ "Each local install raises the last number, starting from what that Mac has installed.",
+ "A release takes its version from Cargo.toml and a matching git tag, with a new middle number each time. Local installs keep raising the last number.",
+ "Synths, app, patches, version","A tagged commit","Whether the repo goes public","Plug-in and parameter IDs match the last release"],
+["mb",0,1,"Build for Mac","Apple silicon and Intel in one file","proof",
+ "Apple silicon only.",
+ "Both processors joined in one file, marked for macOS 11 or later. macOS 15 and later is what we promise.",
+ "Tagged commit","One library per synth, and the app","When to drop Intel: macOS 26 is the last to run on it","Tests pass; no GPL code; no home folder paths in the files"],
+["wb",1,1,"Build for Windows","x64, Microsoft's compiler","proof",
+ "None. The code did not compile for Windows.",
+ "Built on GitHub's Windows runner with the C runtime inside. The proof used another compiler, on a Mac.",
+ "Tagged commit","One DLL per synth, and the app","Approval to add a GitHub workflow","The same tests; no extra runtime libraries needed"],
+["mf",0,2,"Wrap the formats","Audio Unit, VST3, CLAP","proof",
+ "Audio Unit only.",
+ "The same file goes into three bundles. VST3 comes from clap-wrapper and Steinberg's MIT-licensed SDK.",
+ "Universal libraries","Three bundles per synth","None","Signature and bundle structure"],
+["wf",1,2,"Wrap the formats","VST3, CLAP","proof",
+ "None.",
+ "The same file as a VST3 folder and a .clap file. Windows has no Audio Units.",
+ "x64 DLLs","Two plug-ins per synth","None","Both kinds load in a test host"],
+["mc",0,3,"Check","auval, auhost, VST3, CLAP","proof",
+ "Offline Audio Unit checks run by hand with scripts/check.sh.",
+ "The same, plus Steinberg's validator, pluginval and clap-validator. VST3 passes them all. CLAP fails 4 or 5 of 44 tests, from faults listed in packaging.md.",
+ "Bundles","Pass or stop","None","Audio Unit, VST3, CLAP, panel and pitch"],
+["wc",1,3,"Check","VST3, CLAP, panel","proof",
+ "None.",
+ "The same validators and a small Windows host in place of auhost. Proved under Wine only. A machine without OpenGL 3.2 crashes when a panel opens: fix this first.",
+ "Plug-ins","Pass or stop","None","The panel opens, or fails politely"],
+["lic",2,4,"Licence list","crates, fonts, vendored C++","proof",
+ "Notices sit in the repo and don't ship.",
+ "cargo-about writes the crate list; a fixed list adds our fonts, the C++ libraries and Rust's own. One THIRD-PARTY.txt goes into both installers and the app.",
+ "Cargo.lock, vendored licences","THIRD-PARTY.txt","None","The build stops on a licence outside the allowed list"],
+["ms",0,5,"Sign","Developer ID","todo",
+ "A local signature that only works on the Mac that made it.",
+ "Plug-ins and app signed with a Developer ID on the account holder's Mac, so the keys stay in its keychain.",
+ "Bundles, app, certificate","Signed bundles and app","The account holder makes two certificates; their name is expected to show","codesign --verify"],
+["ws",1,5,"Sign","SignPath or Certum","todo",
+ "None.",
+ "Unsigned for named testers. For a public release: SignPath, free, if the repo is public; otherwise Certum at 49 euros. Windows still warns until enough people have installed it.",
+ "DLLs, app, installer","Signed files","Which signer","The signature shows the expected name"],
+["mp",0,6,"Package",".pkg, choose your synths","proof",
+ "bundle.sh copies one synth to the user's folder.",
+ "One .pkg with every synth and the app, for everyone or one user. Signed, notarised by Apple and stapled. The proof is unsigned, has no app and was not installed.",
+ "Signed bundles and app","A notarised .pkg","None","spctl accepts it; trial install on a runner"],
+["wp",1,6,"Package","Inno Setup .exe","proof",
+ "None.",
+ "One .exe with every synth and the app, for everyone or one user, with an uninstaller. The proof, without the app, installed and uninstalled under Wine.",
+ "Signed files","Installer .exe","None","Install, validate, uninstall on a runner"],
+["mi",0,7,"Installed on a Mac","/Library/Audio/Plug-Ins","todo",
+ "The developer's Mac only, one synth at a time.",
+ "The host finds the new version and checks it. A small script uninstalls.",
+ "The .pkg","Synths in Logic, Live, REAPER and others, and the app","None","A project saved with the last release still opens and sounds the same"],
+["wi",1,7,"Installed on Windows","Common Files\\VST3 and CLAP","todo",
+ "None.",
+ "Tested first in the Windows on ARM VM with the test sheet, then on a real x64 PC.",
+ "The .exe","Synths in Live, FL Studio, REAPER and others, and the app","Who has an x64 PC","The Windows test sheet"]];
+const g=document.getElementById("g"),p=document.getElementById("p"),byId=Object.fromEntries(N.map(n=>[n[0],n]));
+const el=(t,a,parent,txt)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(txt)e.textContent=txt;parent.append(e);return e};
+const H=54,Y=r=>28+r*80,box=n=>n[1]==2?[4,Y(n[2]),612,H]:[n[1]?324:4,Y(n[2]),292,H];
+el("text",{x:4,y:16,class:"col"},g,"Mac");el("text",{x:324,y:16,class:"col"},g,"Windows");
+const defs=el("defs",{},g),m=el("marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"},defs);
+el("path",{d:"M0 0L8 4L0 8z",style:"fill:var(--dim)"},m);
+for(let r=0;r<7;r++)for(const x of [150,470])el("path",{d:`M${x} ${Y(r)+H}V${Y(r+1)-1}`,class:"e","marker-end":"url(#a)"},g);
+const nodes={};
+N.forEach(n=>{
+  const [x,y,w,h]=box(n),q=el("g",{class:"n",tabindex:0,role:"button","aria-pressed":"false","aria-label":n[3]+(n[1]==2?"":n[1]?", Windows":", Mac")+", "+n[4]+". "+label[n[5]]},g);
+  el("rect",{x,y,width:w,height:h,rx:5,class:"b"},q);el("rect",{x:x+1,y:y+6,width:4,height:h-12,rx:2,style:`fill:var(--${n[5]})`},q);
+  el("text",{x:x+15,y:y+23,class:"t"},q,n[3]);el("text",{x:x+15,y:y+41,class:"s"},q,n[4]);
+  q.onclick=()=>show(n[0]);q.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}};
+  nodes[n[0]]=q;
+});
+function show(id){
+  const n=byId[id];
+  for(const k in nodes)nodes[k].setAttribute("aria-pressed",k==id);
+  p.innerHTML=`<h2></h2><p class="st" style="color:var(--${n[5]})">${label[n[5]]}</p><div class="two"><div><h3>Today</h3><p></p></div><div><h3>Proposal</h3><p></p></div></div><dl><dt>Takes in</dt><dd></dd><dt>Gives</dt><dd></dd><dt>To decide</dt><dd></dd><dt>Checked by</dt><dd></dd></dl>`;
+  p.querySelector("h2").textContent=n[3]+(n[1]==2?"":n[1]?" (Windows)":" (Mac)");
+  p.querySelectorAll(".two p,dd").forEach((e,i)=>e.textContent=n[6+i]);
+}
+show("wc");
+</script>
+</body>
+</html>

@@ -90,6 +90,8 @@ Optional: `cargo install kache --locked`. `check.sh` and `bundle.sh` then compil
 [kache](https://github.com/kunobi-ninja/kache), so a second worktree reuses the first one's compiled crates.
 `NO_KACHE=1` turns it off. For direct `cargo` commands, `source scripts/kache.sh` first.
 
+Installers for Mac and Windows are not built yet: [the investigation and plan](notes/packaging.md).
+
 In Logic or MainStage: software instrument > AU Instruments > Dpvy > Mono-82. An effect is in any track's Audio FX slot:
 Audio Units > Dpvy > Chorus-82.
 
