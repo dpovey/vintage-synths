@@ -11,7 +11,7 @@ fn rms(x: &[f32]) -> f32 {
 fn play(o: &mut dyn Oscillator, n: Note) -> Vec<Sound> {
     (0..9600).map(|_| o.next(&n)).collect()
 }
-const NOTE: Note = Note { dt: 220.0 / SR, wave: Wave::Saw, width: 0.3, sub: Sub::Oct1, sync: None, pair: PairSet { index: 0.6, ..Note::NO_PAIR } };
+const NOTE: Note = Note { dt: 220.0 / SR, wave: Wave::Saw, width: 0.3, sub: Sub::Oct1, sync: None, pair: PairSet { index: 0.6, ..Note::NO_PAIR }, clock: None };
 
 /// Patches save numbers. If this fails, a part was put anywhere but at the end of its list.
 #[test]
@@ -19,7 +19,7 @@ fn numbers_never_change() {
     fn ids<T: ?Sized, H>(l: &[Info<T, H>]) -> Vec<&'static str> {
         l.iter().map(|i| i.id).collect()
     }
-    assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78", "digi83"]);
+    assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78", "digi83", "string74"]);
     assert_eq!(ids(HIGH_PASSES), ["off", "poly82", "duo78", "quad78", "mono78", "mono78late"]);
     assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78", "octa80", "bass81", "mono78", "mono78late", "twin77"]);
     assert_eq!(ids(ENVELOPES), ["mono82", "mono70", "poly82", "duo78"]);
@@ -28,7 +28,7 @@ fn numbers_never_change() {
     assert_eq!(ids(AMPS), ["poly78", "quad78"]);
     assert_eq!(ids(CHORUSES), ["off", "poly82", "quad78", "string74", "twin77"]);
     assert_eq!(ids(RING_MODS), ["off", "twin77"]);
-    assert_eq!(Wave::ALL.map(Wave::name), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine"]);
+    assert_eq!(Wave::ALL.map(Wave::name), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine", "8'", "4'", "8'+4'"]);
     assert_eq!(LfoWave::ALL.map(LfoWave::name), ["Triangle", "Square", "Random", "Noise", "Sine", "Saw", "Fall"]);
 }
 
@@ -68,6 +68,33 @@ fn width_and_sync_are_where_the_list_says() {
         assert_eq!(changes(i, i.has.wave(Wave::Pulse), Note { width: 0.9, ..NOTE }), i.has.width, "{}", i.id);
         assert_eq!(changes(i, i.has.wave(Wave::Saw), Note { sync: Some(0.5), ..NOTE }), i.has.syncs, "{}", i.id);
     }
+}
+
+#[test]
+fn keys_of_one_clock_keep_their_octaves_in_step() {
+    use synth_dsp::divider::Divider;
+    let part = OSCILLATORS.iter().find(|i| i.id == "string74").unwrap();
+    assert!(OSCILLATORS.iter().filter(|i| i.has.clocked()).count() == 1);
+    let mut clock = Divider::default();
+    clock.tune(-12.0, SR);
+    let at = |c: &Divider, key: u8, off| Clock { phase: c.phase(key), rate: c.rate(key), key, off, apart: false };
+    let (mut low, mut high) = ((part.make)(&MAKE), (part.make)(&MAKE));
+    let mut last = 0.0;
+    for n in 0..96000 {
+        let bend = if (20000..30000).contains(&n) { 0.3 } else { 0.0 };
+        let a = low.next(&Note { wave: Wave::Four, width: 0.0, clock: Some(at(&clock, 45, bend)), ..NOTE }).wave;
+        // the higher key comes later, and is the same wave as the lower one's 4' all the same, also after both were bent
+        if n > 5000 {
+            let b = high.next(&Note { wave: Wave::Eight, width: 0.0, clock: Some(at(&clock, 57, bend)), ..NOTE }).wave;
+            assert!((a - b).abs() < 1e-2, "{n}: {a} {b}");
+        }
+        clock.advance(1);
+        last = a;
+    }
+    // another key without a new start: no step beyond the wave's own
+    clock.advance(1);
+    let next = low.next(&Note { wave: Wave::Four, width: 0.0, clock: Some(at(&clock, 46, 0.0)), ..NOTE }).wave;
+    assert!((next - last).abs() < 0.3, "{last} {next}");
 }
 
 #[test]

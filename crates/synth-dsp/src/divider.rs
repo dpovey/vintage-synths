@@ -109,6 +109,12 @@ impl Spikes {
         let most = 0.5 / rate;
         (0..BANDS).rev().find(|b| harmonics(*b) as f32 <= most)
     }
+    /// The same by a formula, for a rate that moves all the time. It may be one table lower.
+    #[inline]
+    pub fn band_quickly(rate: f32) -> Option<usize> {
+        let most = 0.5 / rate;
+        (most >= 1.0).then(|| ((2.0 * most.log2()) as usize).min(BANDS - 1))
+    }
     /// The gate's level is 0 to 1.
     #[inline]
     pub fn at(&self, band: usize, phase: u32, level: f32) -> f32 {
@@ -190,7 +196,9 @@ mod tests {
         for rate in [0.0007, 0.013, 0.09, 0.3, 0.49] {
             let b = Spikes::band(rate).unwrap();
             assert!(harmonics(b) as f32 * rate <= 0.5);
+            let quick = Spikes::band_quickly(rate).unwrap();
+            assert!(quick == b || quick + 1 == b, "{rate}: {quick} {b}");
         }
-        assert!(Spikes::band(0.6).is_none());
+        assert!(Spikes::band(0.6).is_none() && Spikes::band_quickly(0.6).is_none());
     }
 }

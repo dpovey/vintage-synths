@@ -117,7 +117,11 @@ pub fn panel() -> Panel {
                 (attack, "Index\nattack", Fader), (decay, "Index\ndecay", Fader), (sustain, "Index\nsustain", Fader),
             ]);
         }
-        if has.width { c.extend([(width, "Pulse\nwidth", Fader), (pwm, "Width\nLFO", Fader)]) }
+        if has.width {
+            // String-74's gates, partly closed
+            let [by, lfo] = if has.clocked() { ["Mellow", "Mellow\nLFO"] } else { ["Pulse\nwidth", "Width\nLFO"] };
+            c.extend([(width, by, Fader), (pwm, lfo, Fader)]);
+        }
         if !has.subs.is_empty() { c.push((sub, "Sub", Fader)) }
         if has.subs.len() > 1 {
             // so far a part has one kind or all of them

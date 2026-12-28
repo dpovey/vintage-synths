@@ -335,6 +335,48 @@ fn a_ratio_that_was_moved_ends_exact() {
 }
 
 #[test]
+fn a_divider_keeps_octaves_in_step_between_voices() {
+    let of = |id| OSCILLATORS.iter().position(|i| i.id == id).unwrap();
+    // the lower key's 4' and the higher key's 8' add up in the same way however late the second comes; free oscillators don't
+    let spread = |part, vibrato, stolen: bool| {
+        let p = Patch { osc: [Oscillating { wave: Wave::EightFour, pitch_lfo: vibrato, ..oscillating(part) }; 2], ..plain() };
+        let all = [0.1f32, 0.1007, 0.1013, 0.1021].map(|gap| {
+            let mut s = Graft::new(SR);
+            s.note_on(45, 1.0, &p);
+            render(&mut s, &p, gap);
+            if stolen {
+                // the higher key takes a voice that still sounds
+                for n in 0..VOICES as u8 { s.note_on(70 + n, 1.0, &p) }
+                s.note_on(45, 1.0, &p);
+                render(&mut s, &p, gap);
+                (0..VOICES as u8).for_each(|n| s.note_off(70 + n, &p));
+            }
+            s.note_on(57, 1.0, &p);
+            render(&mut s, &p, 0.5);
+            rms(&render(&mut s, &p, 0.5)[0])
+        });
+        all.iter().fold(0.0f32, |m, v| m.max(*v)) / all.iter().fold(1.0f32, |m, v| m.min(*v))
+    };
+    assert!(spread(of("string74"), 0.0, false) < 1.01 && spread(of("string74"), 0.2, false) < 1.01);
+    assert!(spread(of("string74"), 0.0, true) < 1.01, "{}", spread(of("string74"), 0.0, true));
+    assert!(spread(of("mono82"), 0.0, false) > 1.02 && spread(of("mono82"), 0.0, true) > 1.02, "the test would notice");
+    // at every pitch, also one that puts the clock where it started
+    for tune in [-12.0, 0.0, 12.0, 24.0] {
+        let p = Patch { osc: [Oscillating { tune, ..oscillating(of("string74")) }; 2], ..plain() };
+        assert!(rms(&play(&p, 57, 0.3)[4800..]) > 0.05, "{tune}");
+    }
+    // the second one taken up later adds up with the first as if it had been there from the start
+    let one = oscillating(of("string74"));
+    let (both, single) = (Patch { osc: [one; 2], level: [0.8; 2], ..plain() }, Patch { osc: [one, oscillating(0)], level: [0.8; 2], ..plain() });
+    let mut s = Graft::new(SR);
+    s.note_on(57, 1.0, &single);
+    render(&mut s, &single, 0.313);
+    render(&mut s, &both, 0.1);
+    let late = rms(&render(&mut s, &both, 0.4)[0]);
+    assert!((late / rms(&play(&both, 57, 0.9)[24000..]) - 1.0).abs() < 0.03);
+}
+
+#[test]
 fn each_phrase_sweeps_the_second_ring_modulator() {
     for mode in [Mode::Poly, Mode::Mono, Mode::Unison] {
         // a sine at 880 Hz in the ring modulator: while the envelope is up there is nothing at 880 + 100

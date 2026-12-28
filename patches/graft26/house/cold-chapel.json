@@ -1,0 +1,11 @@
+{
+  "name": "Cold Chapel",
+  "after": "String-74's divided tones, every octave in step, through Twin-77's filter pair under Poly-82's slow envelope, then String-74's own ensemble",
+  "demo": "45+57+60+64:1.8:.1 41+53+60+65:1.8:.1 43+55+59+62:2.4",
+  "values": {
+    "osc1": 7, "osc1_wave": 11, "osc1_sub": 0.35, "osc1_width": 0.2, "osc1_pwm": 0.2, "osc2": 7, "osc2_wave": 9, "osc2_fine": 6, "mix1": 0.8,
+    "mix2": 0.4, "filter": 8, "pair_freq": 90, "pair_res": 0.1, "cutoff": 1300, "resonance": 0.25, "filter_env": 0.25, "filter_key": 0.4,
+    "lfo_rate": 0.25, "env1": 2, "env1_a": 0.7, "env1_d": 2, "env1_s": 0.6, "env1_r": 1, "env2": 0, "env2_a": 0.25, "env2_d": 1,
+    "env2_s": 1, "env2_r": 0.9, "chorus": 3, "m1_from": 2, "m1_to": 1, "m1_amount": 0.06, "volume": 0.37
+  }
+}

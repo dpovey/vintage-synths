@@ -504,9 +504,6 @@ Tests named are in `plugins/mono78/src/voice/tests.rs`, or in the file of the bl
 
 - **F-112** (2026-12-29, measured) Moving five formulas from Mono-70, Duo-78, Poly-82 and Quad-78 into `synth-dsp` didn't change how those synths
   sound: each has a test against a rendering from before the move. Evidence: the voice tests in those four plug-ins.
-- **F-113** (2026-12-29, measured) Graft-26's heaviest combination, Quad-78's oscillators with Duo-78's filter and an oscillator moving the cutoff, takes
-  7.9 % of one core of an M5 Pro with eight voices, 8.5 % while other checks run beside it. Across all oscillators and filters the load
-  is 5.6 to 7.9 %. Evidence: `scripts/check.sh` (`graft26`).
 - **F-114** (2026-12-29, measured) Every part can be changed while notes sound without a click, an allocation or silence. Envelopes hand over their
   level and stage, the rest crossfade over 10 ms. Evidence: `plugins/graft26/src/voice/tests.rs`, `crates/synth-parts/src/tests.rs`.
 - **F-115** (2026-12-29, unverified) The parts are those of our synths, so what is not yet compared with a real unit there isn't here either. How the
@@ -522,6 +519,14 @@ Tests named are in `plugins/mono78/src/voice/tests.rs`, or in the file of the bl
   Twin-77. Evidence: `plugins/graft26/src/voice/tests.rs`.
 - **F-201** (2026-12-29, measured) Twin-77's ring modulator in a slot of Graft-26 leaves a tone's sum and difference and nothing of the tone itself. With the slot off, the
   274 renders of fb65a42 are unchanged. Evidence: `crates/synth-parts/src/tests.rs`, `scripts/same_sound.py`.
+- **F-202** (2026-12-29, measured) In Graft-26, String-74's oscillator adds a note and its octave up to the same level, within 1 %, however late the second key comes, with
+  vibrato, and when it takes a voice that still sounds; Mono-82's does not. The octaves line up no longer after a glide or a matrix row has moved one voice's pitch, until its
+  next key. Evidence: `plugins/graft26/src/voice/tests.rs`.
+- **F-203** (2026-12-29, measured) With all of its slots' heaviest parts (Digi-83's or String-74's oscillators, Mono-78's later high-pass, Duo-78's filter, the ring
+  modulator, Quad-78's overload and ensemble) and two oscillators as modulators, Graft-26 takes 12.3 % of one core of an M5 Pro with eight voices, measured while other builds ran.
+  Evidence: `scripts/auhost.m` (`run`), best of three runs of 3 s.
+- **F-204** (2026-12-29, unverified) The parts from Digi-83, Twin-77 and String-74 sound in Graft-26 as our synths have them. Nobody has judged the new patches by ear; their
+  levels were set by measurement. Affects: the patches Cold Chapel, Loose Bearing, Paper Lantern, Pier Organ, Rust Bells, Slow Comet, Tin Whistler and Wet Cable.
 
 ### String-74 (based on the ARP Solina String Ensemble)
 
@@ -817,3 +822,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   respond to touch. Not tested: whether Logic and the Audio Unit wrapper pass it on. Evidence: the event match in
   `crates/synth-plugin/src/lib.rs`.
   Superseded by F-168 (2026-12-29): key pressure is passed on, and tested through the wrapper.
+- **F-113** (2026-12-29, measured) Graft-26's heaviest combination, Quad-78's oscillators with Duo-78's filter and an oscillator moving the cutoff, takes
+  7.9 % of one core of an M5 Pro with eight voices, 8.5 % while other checks run beside it. Across all oscillators and filters the load
+  is 5.6 to 7.9 %. Evidence: `scripts/check.sh` (`graft26`).
+  Superseded by F-203 (2026-12-29): there are more parts and one more slot.

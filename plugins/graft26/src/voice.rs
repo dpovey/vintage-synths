@@ -4,6 +4,7 @@
 
 use synth_dsp::{
     Noise, Pink, Smooth,
+    divider::Divider,
     fm::pair::PairSet,
     notes::{Allocator, NoteStack},
     osc::Sub,
@@ -228,6 +229,9 @@ pub struct Graft {
     from: Option<u8>,
     /// The mode has changed since the last key, so the voices are not where its glide starts.
     changed: bool,
+    /// For each oscillator, should its part be one whose notes come from a clock. They always run; the pitch they were last tuned to, not a
+    /// number while no such part is there.
+    clocks: [(Divider, f32); 2],
     lfo: Slot<dyn Lfo>,
     /// Since the first key of a phrase went down.
     phrase_s: f32,
@@ -296,6 +300,7 @@ impl Engine for Graft {
             mode: Mode::Poly,
             from: None,
             changed: true,
+            clocks: [(); 2].map(|_| (Divider::default(), f32::NAN)),
             lfo: Slot::new(LFOS, &make, sr),
             phrase_s: 0.0,
             rows: [(Origin::Off, Target::Off); ROWS],
@@ -411,6 +416,7 @@ impl Engine for Graft {
 
         let high = &HIGH_PASSES[p.high_pass.min(HIGH_PASSES.len() - 1)].has.steps;
         let high_hz = if high.is_empty() { p.high_hz } else { high[p.high_step.min(high.len() - 1)] };
+        let clocked = p.osc.map(|o| OSCILLATORS[o.part.min(OSCILLATORS.len() - 1)].has.clocked());
         let [a, b] = &p.osc;
         let log_ratios = [a, b].map(|o| o.pair.ratio.log2());
         let goal = [
@@ -477,6 +483,22 @@ impl Engine for Graft {
                 (v, cycle)
             };
 
+            // what all voices share goes into the clock itself, which runs an octave low
+            for k in 0..2 {
+                if !clocked[k] {
+                    self.clocks[k].1 = f32::NAN;
+                    continue;
+                }
+                // set out together with the other one, or two alike would add up differently each time
+                if self.clocks[k].1.is_nan() && !self.clocks[1 - k].1.is_nan() { self.clocks[k].0 = self.clocks[1 - k].0.clone() }
+                let (clock, tuned) = &mut self.clocks[k];
+                let tune = tunes[k] + bend + vibratos[k] * faded - 12.0;
+                if tune != *tuned {
+                    clock.tune(tune, sr2);
+                    *tuned = tune;
+                }
+            }
+
             let mut sum = [[0.0f32; 2]; 2];
             for (n, v) in self.voices.iter_mut().enumerate() {
                 let held = {
@@ -491,6 +513,7 @@ impl Engine for Graft {
                 v.pressed += (self.keys[v.key as usize & 127].max(self.channel) - v.pressed) * press_k;
                 let env = [v.env[0].next(&p.env[0].1, sr), v.env[1].next(&p.env[1].1, sr)];
                 let note = v.note as f32;
+                let alone = (v.note - v.key as f64) as f32 + detune * places(n).0;
                 let (place, side) = places(n);
 
                 let source = |f: Origin, last: &[f32; 3]| match f {
@@ -520,7 +543,7 @@ impl Engine for Graft {
                 let pair_high = pair_high + by_env * filter_env * env[0] + by_rest * filter_lfo * faded + filter_key * (note + bend - 60.0) / 12.0 + 0.3 * p.drift * v.off[2];
                 let amp = gain * env[1] * (1.0 - velocity + velocity * (0.1 + 0.9 * v.velocity * v.velocity));
 
-                for out in &mut sum {
+                for (half, out) in sum.iter_mut().enumerate() {
                     let mut m = slow;
                     if any_fast {
                         for i in 0..ROWS {
@@ -541,8 +564,13 @@ impl Engine for Graft {
                             let pair = if has.pair {
                                 PairSet { ratio: ratios[k], index: indexes[k].clamp(0.0, 1.0), feedback: feedbacks[k], env: set.pair.env }
                             } else { Note::NO_PAIR };
+                            let clock = has.clocked().then(|| {
+                                let c = &self.clocks[k].0;
+                                let phase = c.phase(v.key).wrapping_add(half as u32 * c.step(v.key));
+                                Clock { phase, rate: c.rate(v.key), key: v.key, off: alone + bent[k], apart: p.mode == Mode::Unison }
+                            });
                             let dt = (o.hz(pitch[k] + bent[k]) / sr2).min(0.45);
-                            o.next(&Note { dt, wave: has.wave(set.wave), width, sub: has.sub(set.sub_kind).unwrap_or(Sub::Oct1), sync, pair })
+                            o.next(&Note { dt, wave: has.wave(set.wave), width, sub: has.sub(set.sub_kind).unwrap_or(Sub::Oct1), sync, pair, clock })
                         });
                     }
                     let [a, b] = sounds;
@@ -569,6 +597,7 @@ impl Engine for Graft {
                     out[1] += std::f32::consts::SQRT_2 * right * x;
                 }
             }
+            self.clocks.iter_mut().for_each(|c| c.0.advance(2));
             let ring = RingSet { mix: ring_mix, log_hz: ring_log_hz, depth: ring_depth, ..p.ring_set };
             let [first, second] = sum.map(|x| {
                 let x = self.ring.run(|_, r| r.next(x, &ring));

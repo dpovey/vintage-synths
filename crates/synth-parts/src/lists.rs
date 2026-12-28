@@ -13,6 +13,7 @@ pub const OSCILLATORS: &[Info<dyn Oscillator, OscillatorHas>] = {
         Info { id: "duo78", from: "Duo-78", make: osc::duo78, has: OscillatorHas { waves: &[Saw, Pulse], width: true, subs: &[], syncs: true, pair: false } },
         Info { id: "quad78", from: "Quad-78", make: osc::quad78, has: OscillatorHas { waves: &[Saw, Square, Pulse], width: true, subs: &[Oct1], syncs: false, pair: false } },
         Info { id: "digi83", from: "Digi-83", make: osc::digi83, has: OscillatorHas { waves: &[Sine], width: false, subs: &[], syncs: false, pair: true } },
+        Info { id: "string74", from: "String-74", make: osc::string74, has: OscillatorHas { waves: &[Eight, Four, EightFour], width: true, subs: &[Oct1], syncs: false, pair: false } },
     ]
 };
 

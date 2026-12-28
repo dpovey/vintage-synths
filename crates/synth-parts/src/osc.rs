@@ -1,5 +1,6 @@
 use super::*;
 use synth_dsp::{
+    divider::Spikes,
     fm::pair::{IndexEnvelope, Pair, PairSet},
     note_hz,
     osc::{Osc, Sub, divided_hz},
@@ -8,11 +9,12 @@ use synth_dsp::{
 
 /// Numbered in this order in patches: only add at the end.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Wave { Saw, Triangle, Square, Pulse, Shark, Wide, Narrow, SawPulse, Sine }
+pub enum Wave { Saw, Triangle, Square, Pulse, Shark, Wide, Narrow, SawPulse, Sine, Eight, Four, EightFour }
 impl Wave {
-    pub const ALL: [Self; 9] = [Self::Saw, Self::Triangle, Self::Square, Self::Pulse, Self::Shark, Self::Wide, Self::Narrow, Self::SawPulse, Self::Sine];
+    pub const ALL: [Self; 12] = [Self::Saw, Self::Triangle, Self::Square, Self::Pulse, Self::Shark, Self::Wide, Self::Narrow, Self::SawPulse, Self::Sine,
+        Self::Eight, Self::Four, Self::EightFour];
     pub fn name(self) -> &'static str {
-        ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine"][self as usize]
+        ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine", "8'", "4'", "8'+4'"][self as usize]
     }
 }
 
@@ -39,7 +41,12 @@ impl OscillatorHas {
             Wide => &[Pulse, Square],
             Narrow => &[Pulse, Square],
             Sine => &[Triangle, Shark, Saw],
+            Eight | Four | EightFour => &[Saw],
         })
+    }
+    /// All its notes come from one clock, which whoever runs it keeps: `Note::clock`.
+    pub fn clocked(&self) -> bool {
+        matches!(self.waves[0], Wave::Eight)
     }
     pub fn sub(&self, wanted: Sub) -> Option<Sub> {
         if self.subs.contains(&wanted) { Some(wanted) } else { self.subs.first().copied() }
@@ -58,6 +65,21 @@ pub struct Note {
     /// The other oscillator's `wrap`, to be synced to it.
     pub sync: Option<f32>,
     pub pair: PairSet,
+    /// For a part whose notes come from one clock; without it, the part counts for itself.
+    pub clock: Option<Clock>,
+}
+/// Where a clock that all voices share stands for one key.
+#[derive(Clone, Copy)]
+pub struct Clock {
+    /// An octave below the note, 2^32 being a whole cycle.
+    pub phase: u32,
+    /// How far that moves in a sample, in cycles.
+    pub rate: f32,
+    pub key: u8,
+    /// Semitones by which this voice alone is off: a glide, or what the matrix does to it.
+    pub off: f32,
+    /// Voices that share a key start apart, or they would only be louder.
+    pub apart: bool,
 }
 impl Note {
     /// For a part that is no pair.
@@ -213,4 +235,95 @@ impl Oscillator for Operators {
 }
 pub fn digi83(m: &Make) -> Box<dyn Oscillator> {
     Box::new(Operators { core: Pair::new(phase(m), 2.0 * m.sample_rate), phase: phase(m) })
+}
+
+/// One key of a divide-down machine. The clock's phase is that of the note an octave lower, so doubling it gives the note and doubling
+/// again its octave. As long as the voice adds nothing of its own, octaves stay in step across all keys.
+struct Divided {
+    spikes: &'static Spikes,
+    /// What this voice has added to the clock's phase, and the clock's phase and key last time.
+    own: u32,
+    last: Option<(u8, u32)>,
+    start: u32,
+    fresh: bool,
+    /// A key has struck the voice while it sounds: it goes back in step with the clock. What it adds until then fades out against
+    /// what it adds after, `t` from 0 to 1.
+    again: bool,
+    old: u32,
+    t: f32,
+    fade: f32,
+    rate: f32,
+    bands: [Option<usize>; 3],
+}
+impl Divided {
+    const LEVEL: f32 = 2.6;
+    /// How far the gate closes at the end of the control.
+    const SHUT: f32 = 0.95;
+}
+impl Part for Divided {
+    fn clear(&mut self) {
+        self.fresh = true;
+    }
+}
+impl Oscillator for Divided {
+    fn key(&mut self, k: Key) {
+        match k {
+            Key::First => self.fresh = true,
+            Key::Again => self.again = true,
+            Key::Up => {}
+        }
+    }
+    #[inline]
+    fn next(&mut self, n: &Note) -> Sound {
+        let cycles = |x: f32| (x as f64 * 2f64.powi(32)) as i64 as u32;
+        let (key, clock, rate, own) = match n.clock {
+            Some(c) => {
+                let more = if c.off == 0.0 { 0.0 } else { c.rate * ((c.off / 12.0).exp2() - 1.0) };
+                (c.key, c.phase, c.rate + more, more)
+            }
+            None => (0, 0, 0.5 * n.dt, 0.5 * n.dt),
+        };
+        if std::mem::take(&mut self.fresh) {
+            self.own = if n.clock.is_some_and(|c| !c.apart) { 0 } else { self.start };
+            (self.again, self.t) = (false, 1.0);
+        } else if let Some((was, at)) = self.last && was != key {
+            // a voice that still sounds takes another key: its wave goes on from where it is
+            let on = at.wrapping_sub(clock);
+            (self.own, self.old) = (self.own.wrapping_add(on), self.old.wrapping_add(on));
+        }
+        if self.again && self.t >= 1.0 {
+            self.again = false;
+            if self.own != 0 && n.clock.is_some_and(|c| !c.apart) { (self.old, self.own, self.t) = (self.own, 0, 0.0) }
+        }
+        self.last = Some((key, clock));
+        (self.own, self.old) = (self.own.wrapping_add(cycles(own)), self.old.wrapping_add(cycles(own)));
+        let low = clock.wrapping_add(self.own);
+
+        if rate != self.rate {
+            self.rate = rate;
+            self.bands = [1.0, 2.0, 4.0].map(|k| Spikes::band_quickly(k * rate));
+        }
+        let gate = 1.0 - Self::SHUT * n.width;
+        // the closing gate also takes the level down, by about this much
+        let level = gate.powf(-0.45);
+        let at = |low: u32| {
+            let read = |octave: usize| level * self.bands[octave].map_or(0.0, |b| self.spikes.at(b, low << octave, gate));
+            [match n.wave { Wave::Four => read(2), Wave::EightFour => 0.7 * (read(1) + read(2)), _ => read(1) }, read(0)]
+        };
+        let mut now = at(low);
+        if self.t < 1.0 {
+            now = at(clock.wrapping_add(self.old)).blend(now, self.t);
+            self.t += self.fade;
+        }
+        let [wave, sub] = now;
+        // both registers together peak higher
+        let pulse = if n.wave == Wave::EightFour { 0.75 } else { 1.05 } * wave;
+        let phase = (low << 1) as f32 / 2f32.powi(32);
+        let step = (2.0 * rate).max(1e-9);
+        Sound { wave: Self::LEVEL * wave, sub: Self::LEVEL * sub, pulse, wrap: (phase < step).then(|| phase / step) }
+    }
+}
+pub fn string74(m: &Make) -> Box<dyn Oscillator> {
+    let start = (phase(m) as f64 * 2f64.powi(32)) as u32;
+    Box::new(Divided { spikes: Spikes::shared(), own: start, last: None, start, fresh: true, again: false, old: 0, t: 1.0, fade: 100.0 / (2.0 * m.sample_rate), rate: 0.0, bands: [None; 3] })
 }

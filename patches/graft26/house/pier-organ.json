@@ -1,0 +1,11 @@
+{
+  "name": "Pier Organ",
+  "after": "String-74's divider for the pipes and Digi-83's operators for the click, into Quad-78's overload and Twin-77's tremolo",
+  "demo": "48+55+60+64:.3:.05 48+55+60+64:.15:.05 53+57+60+65:.5:.05 55+59+62+67:.3:.05 48+55+60+72:1.2",
+  "values": {
+    "osc1": 7, "osc1_wave": 11, "osc1_sub": 0.5, "osc1_width": 0.45, "osc2": 6, "osc2_ratio": 6, "osc2_semi": 12, "osc2_index": 0.75,
+    "osc2_index_d": 0.05, "osc2_index_s": 0, "mix1": 0.8, "mix2": 0.35, "filter": 2, "cutoff": 5000, "filter_env": 0, "amp": 1,
+    "amp_drive": 0.6, "chorus": 4, "chorus_set": 1, "env2": 0, "env2_a": 0.002, "env2_d": 1, "env2_s": 1, "env2_r": 0.05,
+    "amp_velocity": 0.1, "m1_from": 2, "m1_to": 1, "m1_amount": 0.08, "volume": 0.37
+  }
+}

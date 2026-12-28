@@ -407,6 +407,9 @@ expect 'Matrix 1 Amount = 0.7*' open drag 667 446 -40 get 'Matrix 1 Amount'
 # the operators have controls of their own
 expect 'Osc 1 Ratio = 2.0000' open set 'Osc 1 Part=6' run .1 click 196 123 get 'Osc 1 Ratio'
 expect 'Osc 1 Index = 0.8*' open set 'Osc 1 Part=6' run .1 drag 291 144 -10 get 'Osc 1 Index'
+# String-74's oscillator, eight voices on one clock, and its own waves
+host set 'Osc 1 Part=7' set 'Osc 2 Part=7' set 'Osc 2 Level=0.8' set 'Osc 1 Sub=0.5' $all8 run 1 state
+expect 'Osc 1 Wave = 11.0000' open set 'Osc 1 Part=7' run .1 click 52 156 get 'Osc 1 Wave'
 # Twin-77's filter has a second cutoff, and which the others don't show
 expect 'Filter HP Cutoff = 0.6*' open set 'Filter Part=8' run .1 drag 169 312 -20 get 'Filter HP Cutoff'
 expect 'Filter HP Cutoff = 0.3071' open drag 169 312 -20 get 'Filter HP Cutoff'
@@ -422,7 +425,7 @@ host open hold 300 640 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 # a Launchkey knob waits until it reaches the cutoff
 expect 'Cutoff = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 700 20 click 700 20 get Cutoff
 # a patch, as in the README's picture
-host open ctl '{"cmd":"patch","name":"weather station"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/graft26.png
+host open ctl '{"cmd":"patch","name":"pier organ"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/graft26.png
 }
 string74() {
 use String-74 St74

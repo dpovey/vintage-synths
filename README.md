@@ -17,7 +17,7 @@ licensed.
 | Twin-77 | Yamaha CS-80 | plays, with velocity and pressure on each key; ranges calculated from the service manual's circuits, tones from the owner's manual, sound not yet compared with a real one |
 | Bass-81 | Roland TB-303 | plays, with the sixteen-step sequencer; filter, envelopes, accent and slide calculated from the service notes' schematic and published analyses, sound not yet compared with a real one |
 | Digi-83 | Yamaha DX7 | plays, and loads the original's patch files; built from published studies of the sound chip and its firmware, and checked against another open-source engine; not yet compared with a real one |
-| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's ensemble, Twin-77's filter pair, ring modulator, chorus and tremolo, Bass-81's filter, Mono-78's filters and a pair of Digi-83's operators | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
+| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, Octa-80's two-pole filter, String-74's divided tones and ensemble, Twin-77's filter pair, ring modulator, chorus and tremolo, Bass-81's filter, Mono-78's filters and a pair of Digi-83's operators | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
 | String-74 | ARP Solina String Ensemble | plays; circuit taken from the service manual, tone and ensemble checked against recordings of real units; whole patches not yet compared with a real one |
 
 | Effect | Based on | State |
@@ -308,6 +308,9 @@ plate for the next part, and the module takes on that synth's face and the contr
   sustain. Route Velocity to Index 1 or 2 for a sound that opens with touch.
 - **Changing a part keeps the settings.** The cutoff stays at the same frequency, and a control the new part lacks comes back with
   the old one. Notes go on sounding.
+- **String-74 as an oscillator** takes all its notes from one clock, so octaves stay in step however many keys you hold, and DRIFT doesn't reach
+  it. 8' is the note, 4' the octave above, and SUB the octave below. MELLOW keeps the gates partly closed, which dulls the sound. The registers'
+  own filters aren't here: the filter slot takes their place.
 - **Twin-77's filter** is a high-pass and a low-pass, each with its own resonance. Bring them together for a narrow band. What moves the low-pass
   moves the high-pass too, a third to half as far; keys, and a row to Resonance, move both alike. Filter HP, in MODULATION, moves only the high-pass.
 - **RING MODULATOR** holds Twin-77's: a tone that multiplies all you play together. Slow, it throbs; fast, it clangs. DEPTH lets its ATTACK and
@@ -480,7 +483,7 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 ## Roadmap
 
-Order open: parts from String-74 (its divider) and later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; PPG Wave, Roland D-50; the external signal processor for Mono-78. The
+Order open: parts from later synths in Graft-26, then patch cables between its modules; split and layer for Octa-80; PPG Wave, Roland D-50; the external signal processor for Mono-78. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds the Synthi 100.
 
 ## Rules for a new synth

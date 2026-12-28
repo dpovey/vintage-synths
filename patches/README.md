@@ -190,6 +190,7 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 |---|---|
 | Bent Pipe | Poly-82's saw and sub between Mono-78's high-pass and low-pass, both close to whistling, with String-74's ensemble |
 | Blotting Paper | Poly-82's saw and sub, wrung through Bass-81's diodes until they squeak |
+| Cold Chapel | String-74's divided tones, every octave in step, through Twin-77's filter pair under Poly-82's slow envelope, then String-74's own ensemble |
 | Copper Wire | Both of Duo-78's pulses ring in Mono-82's filter, plucked, eight at a time |
 | Eight Ladders | Sixteen of Mono-70's oscillators through eight of its ladders, on one key |
 | Fifth Column | Quad-78's oscillator and Poly-82's a fifth above, into Duo-78's filter and Quad-78's overload |
@@ -201,6 +202,7 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 | Night Bus Keys | Mono-70's wide pulse and Poly-82's sub in Poly-78's filter, with Quad-78's vibrato that comes in late |
 | Open Window | Poly-82's steady saws and sub through Octa-80's two-pole, so that the top stays airy, with String-74's ensemble |
 | Paper Lantern | Digi-83's operators twice, a soft body and a tine on top, in Poly-78's filter with Twin-77's tremolo; play harder for more tine |
+| Pier Organ | String-74's divider for the pipes and Digi-83's operators for the click, into Quad-78's overload and Twin-77's tremolo |
 | Ring Choir | Duo-78's ring modulator, in chords, under Quad-78's ensemble |
 | Rust Bells | Digi-83's operators, thrown off pitch by Twin-77's ring modulator, whose tone falls with each new phrase, then Quad-78's ensemble |
 | Shark Strings | Mono-70's shark-tooth wave, in chords, through Quad-78's high-pass and ensemble |
