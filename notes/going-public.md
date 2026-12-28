@@ -4,7 +4,7 @@ Checked 29 Dec 2026: every file on `main`, and everything in the history of `mai
 and for whoever wonders later why something was kept. This is not legal advice.
 
 **Nothing found has to be removed first.** No keys, passwords or paths of a private computer are in any version of any file, no GPL code is in the tree or its
-history, and a fresh clone builds and plays. Six decisions are left.
+history, and a fresh clone builds and plays. Five decisions are left. The author has decided that the address on the commits may be public (29 Dec 2026).
 
 ## Decisions
 
@@ -12,10 +12,9 @@ history, and a fresh clone builds and plays. Six decisions are left.
 |---|---|---|---|
 | 1 | Publish with panels that look like the originals? | Yes, while it is free. Ask a lawyer before anything is sold | They are published as they are. The likely trouble is a maker's request to change or remove a panel; Roland is the likeliest |
 | 2 | Keep the settings that come from printed sheets and one other person's patch? | Yes | They are published as they are |
-| 3 | Leave the author's address on the commits? | Yes: the author's public repository gigsteady already has it | It is public with the first clone, for good |
-| 4 | Leave the history as it is? | Yes | A full clone stays at about 300 MB. After publication a rewrite also breaks other people's clones |
-| 5 | Delete the 15 merged branches on GitHub? | Yes. Not `proof/packaging`: it is not merged, and the installers need it | Visitors see 16 old branches. Nothing private is in them |
-| 6 | Turn on GitHub's private vulnerability reporting once public? | Yes | Somebody who finds a hole can only report it in public |
+| 3 | Leave the history as it is? | Yes: nothing in it has to go, so size is the only reason to rewrite | A full clone stays at about 300 MB. After publication a rewrite also breaks other people's clones |
+| 4 | Delete the 15 merged branches on GitHub? | Yes. Not `proof/packaging`: it is not merged, and the installers need it | Visitors see 16 old branches. Nothing private is in them |
+| 5 | Turn on GitHub's private vulnerability reporting once public? | Yes | Somebody who finds a hole can only report it in public |
 
 ### 1. Panels that look like the originals
 
@@ -48,17 +47,7 @@ ten, since they are a complete set.
 
 *For a lawyer:* is a list of knob positions protected, alone or as a set of ten or 22?
 
-### 3. The author's address
-
-All commits carry a personal email address.
-
-| Option | What it does | What it breaks |
-|---|---|---|
-| Leave it | nothing changes | nothing |
-| [GitHub's private address](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address) from now on | new commits hide it | nothing, but the old commits still show it |
-| Rewrite the history | hides it everywhere in this repository | the same as in decision 4 |
-
-### 4. The size of the history
+### 3. The size of the history
 
 Measured on 29 Dec, on throwaway copies:
 
@@ -71,7 +60,7 @@ Measured on 29 Dec, on throwaway copies:
 A rewrite saves about half. It gives nearly every commit a new number, so every branch and working copy in use would have to be moved over by hand, and commit numbers quoted in these notes would lead nowhere. If it is ever done, the
 time is before publication, with no other work in progress.
 
-### 6. A way to report a vulnerability
+### 5. A way to report a vulnerability
 
 [Private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository)
 is a switch in a public repository's settings and needs no address. The parts that read what comes from outside are patch files, saved projects and the live-control socket. Once it is on, add a `SECURITY.md` that points to it.
