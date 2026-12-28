@@ -436,10 +436,15 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
   sounds like a DX7.
 - **F-102** (2026-12-29, measured) ORIGINAL is the default because the rounding is part of the sound; CLEAN keeps everything else, and at a steady level the
   two are equally loud. Evidence: `the_original_mode_is_grainy_and_the_clean_one_is_not`, `both_modes_are_equally_loud`.
-- **F-103** (2026-12-29, measured) Against MSFA, all 32 of our voices as a patch file, detune and LFO at 0, keys C2, C4 and C6 at velocity 100: loudness
-  over the note agrees within 0.25 dB (median of the voices, after matching the overall level). The spectrum, in half-octave bands, agrees within
-  1.1 to 2.2 dB at C2 and C4 and 3.0 to 5.3 dB at C6 (medians). Harmonics of one operator modulating another agree within about 1 dB up to
-  level 82; above it both grow irregular and differ more.
+- **F-336** (2026-12-29, measured) Downloaded banks load as they should. 248 different banks, 7,936 voices, among them Yamaha's eight factory
+  ones: every value reads back as a separate decoder reads it. 598 voices, some of the factory's too, hold a value above its range; it is
+  brought to the highest. Three more files were refused: they hold bytes that SysEx doesn't allow. The banks are not in this repository.
+- **F-337** (2026-12-29, measured) Against MSFA, the 256 factory voices with detune, LFO and pitch envelope at 0, keys C2, C4 and C6: loudness
+  over the note agrees within 0.2 dB and the spectrum, in half-octave bands, within 1.2 to 1.6 dB (medians; one voice in ten differs by more than
+  4 to 9 dB). As they come, detune and LFO included, 1.6 to 2.5 dB. That is with three changes to MSFA: its app's low-pass is bypassed, which
+  dulled it in F-103, and it is given the voice's transpose, which it ignores, and the chip's division of carriers (F-104). One operator
+  modulating another goes 0.7 dB deeper at most; feedback alone agrees within 0.3 dB up to 4 and 1.5 dB at 7. Of the voices that differ most,
+  the ones looked into differ by where envelopes start (MSFA from silence, Digi-83 from level 4 as on the original) or by the phase of carriers that run free.
 - **F-104** (2026-12-29, measured) MSFA leaves out two things the chip does, so the level differs by algorithm: 6 dB for two carriers, 16 for six. Also feedback
   taken from a carrier (algorithms 4, 6 and 32) is weaker on the chip, because the division comes before the feedback register. Digi-83
   follows the chip; feedback on a modulator agrees with MSFA within about 1 dB up to feedback 6. Affects: a loaded voice may sound duller than in software built on MSFA.
@@ -1159,3 +1164,8 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz.
   Nothing was compared with a recording or a real unit. Affects: any claim that it sounds like a TB-303.
   Superseded by F-290 and F-291 (2026-12-29): parts have been compared with a recording; F-291 has the choices that remain.
+- **F-103** (2026-12-29, measured) Against MSFA, all 32 of our voices as a patch file, detune and LFO at 0, keys C2, C4 and C6 at velocity 100: loudness
+  over the note agrees within 0.25 dB (median of the voices, after matching the overall level). The spectrum, in half-octave bands, agrees within
+  1.1 to 2.2 dB at C2 and C4 and 3.0 to 5.3 dB at C6 (medians). Harmonics of one operator modulating another agree within about 1 dB up to
+  level 82; above it both grow irregular and differ more.
+  Superseded by F-337 (2026-12-29): MSFA's own low-pass was in the comparison.
