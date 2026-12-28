@@ -1,0 +1,395 @@
+//! Hardware-look panels. A synth describes its panel (rows of sections of controls); this crate lays it out, draws
+//! it and handles the mouse. Everything is painted with gradients, so it is sharp at any size and needs no images.
+//!
+//! Mouse: drag a fader, knob or switch; click a switch position; scroll to nudge; double-click to reset; Shift for
+//! fine. Right-click a control, then move a hardware knob, to bind it; Shift-right-click removes the binding.
+
+mod draw;
+
+use nih_plug::prelude::*;
+use nih_plug_egui::egui::{self, Pos2, Rect, Vec2, pos2, vec2};
+use nih_plug_egui::{EguiState, create_egui_editor};
+use std::sync::{Arc, Mutex, RwLock, atomic::Ordering::Relaxed};
+use std::time::Instant;
+use synth_surface::Shared;
+
+pub use nih_plug_egui::egui::Color32;
+
+/// Saved bindings: (channel, cc, parameter id).
+pub type Bindings = Vec<(u8, u8, String)>;
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Kind {
+    Fader,
+    Knob,
+    /// A slide switch with these positions, top to bottom in the parameter's order.
+    Switch(&'static [&'static str]),
+}
+
+pub struct Control {
+    /// The parameter's number in the plug-in's `Params` order, as `synth_surface` counts them.
+    pub index: usize,
+    pub label: &'static str,
+    pub kind: Kind,
+}
+
+pub struct Section {
+    pub title: &'static str,
+    pub accent: Color32,
+    pub controls: Vec<Control>,
+}
+
+pub struct Preset {
+    pub name: &'static str,
+    /// (parameter id, plain value); anything not listed goes to its default.
+    pub values: &'static [(&'static str, f32)],
+}
+
+pub struct Panel {
+    pub name: &'static str,
+    pub tagline: &'static str,
+    pub rows: Vec<Vec<Section>>,
+    pub presets: &'static [Preset],
+}
+
+pub struct Editor<P: Params> {
+    pub panel: Panel,
+    pub params: Arc<P>,
+    pub size: Arc<EguiState>,
+    pub bindings: Arc<RwLock<Bindings>>,
+    pub preset: Arc<RwLock<String>>,
+    pub surface: Arc<Shared>,
+}
+
+/// The design size in points; the window scales it.
+pub const SIZE: (u32, u32) = (960, 560);
+const MIN_SCALE: f32 = 0.7;
+const MAX_SCALE: f32 = 2.0;
+const HEADER: f32 = 54.0;
+const CHEEK: f32 = 22.0;
+const KEYS_H: f32 = 116.0;
+const FIRST_KEY: u8 = 36;
+const LAST_KEY: u8 = 84;
+
+fn width(k: Kind) -> f32 {
+    match k {
+        Kind::Fader => 42.0,
+        Kind::Knob => 58.0,
+        Kind::Switch(_) => 66.0,
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Hit {
+    Control(usize),
+    Key(u8),
+    Preset(i32),
+    Corner,
+}
+
+struct Placed {
+    index: usize,
+    kind: Kind,
+    label: &'static str,
+    rect: Rect,
+}
+
+/// Where everything is, in design points.
+struct Layout {
+    sections: Vec<(Rect, &'static str, Color32)>,
+    controls: Vec<Placed>,
+    keys: Vec<(u8, Rect, bool)>,
+}
+
+impl Layout {
+    fn new(panel: &Panel) -> Self {
+        let (w, h) = (SIZE.0 as f32, SIZE.1 as f32);
+        let (mut sections, mut controls) = (Vec::new(), Vec::new());
+        let row_h = (h - HEADER - KEYS_H) / panel.rows.len() as f32;
+        for (r, row) in panel.rows.iter().enumerate() {
+            let inner = w - 2.0 * CHEEK - 16.0 - 8.0 * (row.len() as f32 - 1.0);
+            let natural: f32 = row.iter().flat_map(|s| &s.controls).map(|c| width(c.kind)).sum();
+            let stretch = inner / natural;
+            let mut x = CHEEK + 8.0;
+            let y = HEADER + 6.0 + r as f32 * row_h;
+            for s in row {
+                let sw: f32 = s.controls.iter().map(|c| width(c.kind) * stretch).sum();
+                sections.push((Rect::from_min_size(pos2(x, y), vec2(sw, row_h - 10.0)), s.title, s.accent));
+                for c in &s.controls {
+                    let cw = width(c.kind) * stretch;
+                    let rect = Rect::from_min_size(pos2(x, y + 24.0), vec2(cw, row_h - 38.0));
+                    controls.push(Placed { index: c.index, kind: c.kind, label: c.label, rect });
+                    x += cw;
+                }
+                x += 8.0;
+            }
+        }
+        let black = |n: u8| matches!(n % 12, 1 | 3 | 6 | 8 | 10);
+        let whites = (FIRST_KEY..=LAST_KEY).filter(|n| !black(*n)).count() as f32;
+        let (x0, y0) = (CHEEK + 2.0, h - KEYS_H + 8.0);
+        let kw = (w - 2.0 * CHEEK - 4.0) / whites;
+        let mut keys = Vec::new();
+        let mut i = 0.0;
+        for n in FIRST_KEY..=LAST_KEY {
+            if black(n) {
+                keys.push((n, Rect::from_min_size(pos2(x0 + i * kw - kw * 0.29, y0), vec2(kw * 0.58, 64.0)), true));
+            } else {
+                keys.push((n, Rect::from_min_size(pos2(x0 + i * kw, y0), vec2(kw, KEYS_H - 10.0)), false));
+                i += 1.0;
+            }
+        }
+        Self { sections, controls, keys }
+    }
+
+    fn key_at(&self, p: Pos2) -> Option<u8> {
+        let find = |b: bool| self.keys.iter().find(|k| k.2 == b && k.1.contains(p)).map(|k| k.0);
+        find(true).or_else(|| find(false))
+    }
+
+    fn hit(&self, p: Pos2) -> Option<Hit> {
+        if p.x > SIZE.0 as f32 - 18.0 && p.y > SIZE.1 as f32 - 18.0 {
+            return Some(Hit::Corner);
+        }
+        if let Some(c) = self.controls.iter().find(|c| c.rect.contains(p)) {
+            return Some(Hit::Control(c.index));
+        }
+        let d = draw::preset_window();
+        if p.y > d.min.y && p.y < d.max.y {
+            if (d.min.x - 28.0..d.min.x).contains(&p.x) { return Some(Hit::Preset(-1)); }
+            if (d.min.x..d.max.x + 28.0).contains(&p.x) { return Some(Hit::Preset(1)); }
+        }
+        self.key_at(p).map(Hit::Key)
+    }
+}
+
+struct Drag {
+    hit: Hit,
+    from: Pos2,
+    value: f32,
+    moved: bool,
+    fine: bool,
+}
+
+/// Per-window state.
+#[derive(Default)]
+struct View {
+    drag: Option<Drag>,
+    hover: Option<Hit>,
+    last_click: Option<(Hit, Instant)>,
+    drawn: Vec<u32>,
+    resize_to: Option<f32>,
+}
+
+/// One parameter as the panel needs it.
+struct P1 {
+    id: String,
+    ptr: ParamPtr,
+}
+
+/// Safety, for every `unsafe` below: the pointers come from `params`, which the editor's closure keeps alive.
+impl P1 {
+    fn value(&self) -> f32 { unsafe { self.ptr.unmodulated_normalized_value() } }
+    fn default(&self) -> f32 { unsafe { self.ptr.default_normalized_value() } }
+    fn steps(&self) -> Option<usize> { unsafe { self.ptr.step_count() } }
+    fn name(&self) -> &str { unsafe { self.ptr.name() } }
+    fn text(&self, v: f32) -> String { unsafe { self.ptr.normalized_value_to_string(v, true) } }
+    fn begin(&self, s: &ParamSetter) { unsafe { s.raw_context.raw_begin_set_parameter(self.ptr) } }
+    fn set(&self, s: &ParamSetter, v: f32) { unsafe { s.raw_context.raw_set_parameter_normalized(self.ptr, v.clamp(0.0, 1.0)) } }
+    fn end(&self, s: &ParamSetter) { unsafe { s.raw_context.raw_end_set_parameter(self.ptr) } }
+    fn set_once(&self, s: &ParamSetter, v: f32) {
+        self.begin(s);
+        self.set(s, v);
+        self.end(s);
+    }
+}
+
+fn load_preset(s: &ParamSetter, ps: &[P1], preset: &Preset) {
+    for p in ps {
+        let v = match preset.values.iter().find(|(id, _)| *id == p.id) {
+            Some((_, plain)) => unsafe { p.ptr.preview_normalized(*plain) },
+            None => p.default(),
+        };
+        if (v - p.value()).abs() > 1e-6 {
+            p.set_once(s, v);
+        }
+    }
+}
+
+pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::prelude::Editor>> {
+    let layout = Layout::new(&ed.panel);
+    let ps: Vec<P1> = ed.params.param_map().into_iter().map(|(id, ptr, _)| P1 { id, ptr }).collect();
+    create_egui_editor(
+        ed.size.clone(),
+        (),
+        |ctx, _| ctx.set_visuals(egui::Visuals::dark()),
+        move |ctx, setter, _| {
+            let _keep_alive = &ed.params;
+            let view = ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<View>>>(egui::Id::new("panel")).clone());
+            let Ok(mut view) = view.lock() else { return };
+            let view = &mut *view;
+            surface_to_params(&ed, setter, &ps);
+            let full = ctx.screen_rect();
+            let scale = (full.width() / SIZE.0 as f32).min(full.height() / SIZE.1 as f32);
+            input(ctx, setter, &ed, &ps, &layout, view, scale);
+
+            // Draw only when what is shown changed: an idle window then costs nothing.
+            let sh = &ed.surface;
+            let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
+            now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, _ => 999 };
+            now.extend([
+                sh.sounding.load(Relaxed) as u32,
+                sh.learning().map_or(99, |p| p as u32),
+                hover,
+                full.width().to_bits(),
+                full.height().to_bits(),
+                ctx.pixels_per_point().to_bits(),
+                view.resize_to.unwrap_or(0.0).to_bits(),
+            ]);
+            let preset = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
+            now.extend(preset.bytes().map(u32::from));
+            if now == view.drawn {
+                return;
+            }
+            view.drawn = now;
+            ctx.request_repaint();
+            draw::panel(ctx, scale, &ed.panel, &layout, &ps, sh, view, &preset);
+        },
+    )
+}
+
+/// Sends hardware moves on to the host's parameters, and saves newly learned bindings.
+fn surface_to_params<P: Params>(ed: &Editor<P>, s: &ParamSetter, ps: &[P1]) {
+    for (i, p) in ps.iter().enumerate() {
+        if let Some(v) = ed.surface.uncommitted(i) {
+            // a switch settles on a step: commit the value the parameter will really have
+            p.set_once(s, v);
+            ed.surface.committed(i, v);
+        }
+    }
+    if let Some((ch, cc, i)) = ed.surface.take_learned() {
+        if let (Ok(mut b), Some(p)) = (ed.bindings.write(), ps.get(i)) {
+            b.retain(|x| x.2 != p.id && (x.0, x.1) != (ch, cc));
+            b.push((ch, cc, p.id.clone()));
+        }
+    }
+}
+
+fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[P1], l: &Layout, v: &mut View, scale: f32) {
+    let sh = &ed.surface;
+    let (pos, pressed, down, secondary, fine, wheel, escape) = ctx.input(|i| {
+        let wheel: f32 = i.events.iter().map(|e| match e {
+            egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Line, delta, .. } => delta.y,
+            egui::Event::MouseWheel { delta, .. } => delta.y / 20.0,
+            _ => 0.0,
+        }).sum();
+        (i.pointer.latest_pos(), i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.secondary_pressed(),
+         i.modifiers.shift || i.modifiers.command, wheel, i.key_pressed(egui::Key::Escape))
+    });
+    if escape { sh.learn(None); }
+    let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()) else { return };
+    let hit = l.hit(at);
+    v.hover = v.drag.as_ref().map(|d| d.hit).or(hit);
+    let kind = |i: usize| l.controls.iter().find(|c| c.index == i);
+
+    if secondary {
+        if let Some(Hit::Control(i)) = hit {
+            if fine {
+                sh.unbind(i);
+                if let Ok(mut b) = ed.bindings.write() {
+                    b.retain(|x| x.2 != ps[i].id);
+                    // an empty CC marks "unbound on purpose", so the default binding does not come back
+                    b.push((0, 0xff, ps[i].id.clone()));
+                }
+            } else {
+                sh.learn(if sh.learning() == Some(i) { None } else { Some(i) });
+            }
+        }
+    }
+    if wheel != 0.0 {
+        if let Some(Hit::Control(i)) = hit {
+            let p = &ps[i];
+            let next = match p.steps() {
+                Some(n) => p.value() - wheel.signum() / n as f32,
+                None => p.value() + wheel * if fine { 0.002 } else { 0.02 },
+            };
+            p.set_once(s, next);
+        }
+    }
+    if pressed {
+        let Some(h) = hit else { return };
+        let double = v.last_click.is_some_and(|(x, t)| x == h && t.elapsed().as_millis() < 350);
+        v.last_click = Some((h, Instant::now()));
+        let mut value = 0.0;
+        match h {
+            Hit::Control(i) => {
+                let p = &ps[i];
+                p.begin(s);
+                value = p.value();
+                if let Some(Placed { kind: Kind::Switch(names), rect, .. }) = kind(i) {
+                    value = draw::switch_pos(*rect, names.len(), at.y);
+                    p.set(s, value);
+                } else if double {
+                    value = p.default();
+                    p.set(s, value);
+                }
+            }
+            Hit::Key(n) => sh.panel_note.store(n, Relaxed),
+            Hit::Preset(step) => {
+                let list = ed.panel.presets;
+                let name = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
+                let cur = list.iter().position(|p| p.name == name);
+                let next = match cur {
+                    Some(c) => (c as i32 + step).rem_euclid(list.len() as i32) as usize,
+                    None => 0,
+                };
+                load_preset(s, ps, &list[next]);
+                if let Ok(mut p) = ed.preset.write() { *p = list[next].name.to_string(); }
+            }
+            Hit::Corner => {}
+        }
+        v.drag = Some(Drag { hit: h, from: at, value, moved: false, fine });
+        return;
+    }
+    let Some(d) = v.drag.as_mut() else { return };
+    if down {
+        match d.hit {
+            Hit::Control(i) => {
+                let p = &ps[i];
+                if fine != d.fine {
+                    (d.from, d.value, d.fine) = (at, p.value(), fine);
+                }
+                let Some(c) = kind(i) else { return };
+                d.moved |= (at - d.from).length() > 2.0;
+                if !d.moved { return }
+                let new = match c.kind {
+                    Kind::Switch(names) => draw::switch_pos(c.rect, names.len(), at.y),
+                    k => {
+                        let travel = if k == Kind::Fader { draw::fader_travel(c.rect) } else { 180.0 };
+                        d.value + (d.from.y - at.y) / travel * if fine { 0.1 } else { 1.0 }
+                    }
+                };
+                if new.clamp(0.0, 1.0) != p.value() { p.set(s, new) }
+            }
+            Hit::Key(_) => {
+                if let Some(n) = l.key_at(at) { sh.panel_note.store(n, Relaxed) }
+            }
+            Hit::Corner => {
+                let want: Vec2 = at.to_vec2() * scale;
+                v.resize_to = Some((want.x / SIZE.0 as f32).clamp(MIN_SCALE, MAX_SCALE));
+            }
+            Hit::Preset(_) => {}
+        }
+        return;
+    }
+    // the button came up
+    match d.hit {
+        Hit::Control(i) => ps[i].end(s),
+        Hit::Key(_) => sh.panel_note.store(0xff, Relaxed),
+        Hit::Corner => if let Some(k) = v.resize_to.take() {
+            ed.size.set_requested_size(((SIZE.0 as f32 * k) as u32, (SIZE.1 as f32 * k) as u32));
+        },
+        Hit::Preset(_) => {}
+    }
+    v.drag = None;
+}

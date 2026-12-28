@@ -1,0 +1,42 @@
+#!/bin/zsh
+# Build a synth and package it as an Audio Unit.
+#   scripts/bundle.sh mono82             build into target/bundle/<Name>.component (ad-hoc signed)
+#   scripts/bundle.sh mono82 --install   and copy it to ~/Library/Audio/Plug-Ins/Components
+#   scripts/bundle.sh mono82 --uninstall
+# Installing refuses while Logic Pro or MainStage runs (OK_HOST_OPEN=1 overrides). Every install raises the version's
+# last number, which makes the hosts validate the plug-in again.
+set -euo pipefail
+cd "${0:A:h}/.."
+source "plugins/$1/bundle.env"
+DEST="$HOME/Library/Audio/Plug-Ins/Components/$NAME.component"
+host_open() { [[ "${OK_HOST_OPEN:-}" != 1 ]] && { pgrep -x "Logic Pro" || pgrep -x MainStage; } >/dev/null; }
+refresh() { killall -9 AudioComponentRegistrar 2>/dev/null || true; }
+
+if [[ "${2:-}" == --uninstall ]]; then
+  host_open && { echo "Close Logic Pro and MainStage first." >&2; exit 2; }
+  rm -rf "$DEST"; refresh; echo "removed $DEST"; exit 0
+fi
+
+cargo build --release -j 6 -p "$CRATE"
+v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+maj=${v%%.*}; min=${${v#*.}%%.*}; patch=${v##*.}
+if [[ -f "$DEST/Contents/Info.plist" ]]; then
+  old=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:version" "$DEST/Contents/Info.plist")
+  (( (old >> 8) == ((maj << 8) | min) )) && patch=$(( (old & 0xFF) + 1 ))
+fi
+(( patch < 256 )) || { echo "raise the minor version in Cargo.toml" >&2; exit 1; }
+
+B="target/bundle/$NAME.component"
+rm -rf "$B"; mkdir -p "$B/Contents/MacOS"
+cp "target/release/lib$CRATE.dylib" "$B/Contents/MacOS/$NAME"
+sed -e "s/@NAME@/$NAME/g; s/@CRATE@/$CRATE/g; s/@SUBTYPE@/$SUBTYPE/g; s/@VERSION@/$maj.$min.$patch/g" \
+    -e "s/@AU_VERSION@/$(( maj << 16 | min << 8 | patch ))/g" scripts/Info.plist.in > "$B/Contents/Info.plist"
+printf 'BNDL????' > "$B/Contents/PkgInfo"
+plutil -lint "$B/Contents/Info.plist" >/dev/null
+codesign --force --sign - --timestamp=none "$B" 2>/dev/null
+codesign --verify --strict "$B"
+echo "bundled $B $maj.$min.$patch"
+[[ "${2:-}" == --install ]] || exit 0
+host_open && { echo "Close Logic Pro and MainStage first." >&2; exit 2; }
+rm -rf "$DEST"; cp -R "$B" "$DEST"; refresh
+echo "installed $DEST"

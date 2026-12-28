@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>English</string>
+  <key>CFBundleExecutable</key><string>@NAME@</string>
+  <key>CFBundleIdentifier</key><string>dev.dpvy.@CRATE@.auv2</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>@NAME@</string>
+  <key>CFBundlePackageType</key><string>BNDL</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleSignature</key><string>????</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>NSPrincipalClass</key><string/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>AudioComponents</key>
+  <array>
+    <dict>
+      <key>type</key><string>aumu</string>
+      <key>subtype</key><string>@SUBTYPE@</string>
+      <key>manufacturer</key><string>Dpvy</string>
+      <key>name</key><string>Dpvy: @NAME@</string>
+      <key>description</key><string>@NAME@ synthesizer</string>
+      <key>version</key><integer>@AU_VERSION@</integer>
+      <key>factoryFunction</key><string>GetPluginFactoryAUV2</string>
+      <key>sandboxSafe</key><true/>
+      <key>tags</key><array><string>Synthesizer</string></array>
+    </dict>
+  </array>
+</dict>
+</plist>

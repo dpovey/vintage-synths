@@ -1,0 +1,30 @@
+diff -ruN upstream/egui-baseview/src/window.rs vendor/egui-baseview/src/window.rs
+--- upstream/egui-baseview/src/window.rs	2026-12-03 23:29:22
++++ vendor/egui-baseview/src/window.rs	2026-12-03 23:29:22
+@@ -345,7 +345,13 @@
+             viewport_output.repaint_delay.is_zero()
+         };
+ 
+-        if do_repaint_now {
++        // Patch (Rsup, native-ui runplan): a pass that drew nothing is not presented. egui answers every
++        // `request_repaint()` with two repaints, so an editor that draws only some passes (Rsup's draws at most 30
++        // times a second) would otherwise present an empty panel on the pass after each drawn one, at the full
++        // frame rate (measured: 33 % of a core instead of about 14 %). Texture changes are never dropped.
++        if do_repaint_now && full_output.shapes.is_empty() && full_output.textures_delta.is_empty() {
++            self.repaint_after = None;
++        } else if do_repaint_now {
+             self.renderer.render(
+                 #[cfg(feature = "opengl")]
+                 window,
+@@ -511,6 +517,11 @@
+                         // prevent `rustfmt` from breaking this
+                     }
+                     _ => (),
++                }
++
++                // Rsup patch: keys go to the host (Logic's key commands) unless a text field has focus
++                if !self.egui_ctx.wants_keyboard_input() {
++                    return EventStatus::Ignored;
+                 }
+ 
+                 if let Some(key) = crate::translate::translate_virtual_key(&event.key) {

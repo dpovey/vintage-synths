@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = ["crates/synth-dsp", "crates/synth-panel", "crates/synth-surface", "plugins/mono82"]
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+synth-dsp = { path = "crates/synth-dsp" }
+synth-panel = { path = "crates/synth-panel" }
+synth-surface = { path = "crates/synth-surface" }
+# default-features off: the default `vst3` feature pulls in GPL bindings, which an MIT release cannot ship.
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", default-features = false }
+nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+clap-wrapper = { version = "0.18.0", default-features = false, features = ["auv2", "parallel"] }
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
+
+# the tests measure audio, which is slow unoptimised
+[profile.dev.package.synth-dsp]
+opt-level = 3
+[profile.dev.package.mono82]
+opt-level = 3
+
+# Patched copies; what each patch fixes is in vendor/README.md
+[patch.crates-io]
+clap-wrapper = { path = "vendor/clap-wrapper" }
+[patch."https://github.com/robbert-vdh/nih-plug.git"]
+nih_plug_egui = { path = "vendor/nih_plug_egui" }
+[patch."https://github.com/BillyDM/egui-baseview.git"]
+egui-baseview = { path = "vendor/egui-baseview" }

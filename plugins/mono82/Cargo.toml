@@ -1,0 +1,18 @@
+[package]
+name = "mono82"
+description = "Mono-82: a one-oscillator mono synth in the style of early-80s Roland monosynths."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+synth-dsp.workspace = true
+synth-panel.workspace = true
+synth-surface.workspace = true
+nih_plug.workspace = true
+nih_plug_egui.workspace = true
+clap-wrapper.workspace = true

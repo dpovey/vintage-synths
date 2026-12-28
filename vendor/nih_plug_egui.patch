@@ -1,0 +1,266 @@
+diff -ruN upstream/nih_plug_egui/Cargo.toml vendor/nih_plug_egui/Cargo.toml
+--- upstream/nih_plug_egui/Cargo.toml	2026-12-02 23:54:54
++++ vendor/nih_plug_egui/Cargo.toml	2026-12-02 23:54:54
+@@ -16,11 +16,14 @@
+ rayon = ["egui-baseview/rayon"]
+ 
+ [dependencies]
+-nih_plug = { path = "..", default-features = false }
++nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", default-features = false }
+ raw-window-handle = "0.5"
+ baseview = { git = "https://github.com/RustAudio/baseview.git", rev = "9a0b42c09d712777b2edb4c5e0cb6baf21e988f0" }
+ crossbeam = "0.8"
+ egui-baseview = { git = "https://github.com/BillyDM/egui-baseview.git", rev = "ec70c3fe6b2f070dcacbc22924431edbe24bd1c0" }
+ parking_lot = "0.12"
++
++[target.'cfg(target_os = "macos")'.dependencies]
++objc = "0.2.7"
+ # To make the state persistable
+ serde = { version = "1.0", features = ["derive"] }
+diff -ruN upstream/nih_plug_egui/src/editor.rs vendor/nih_plug_egui/src/editor.rs
+--- upstream/nih_plug_egui/src/editor.rs	2026-12-02 23:54:54
++++ vendor/nih_plug_egui/src/editor.rs	2026-12-02 23:54:54
+@@ -72,6 +72,13 @@
+         let egui_state = self.egui_state.clone();
+ 
+         let (unscaled_width, unscaled_height) = self.egui_state.size();
++        // Patch (native-ui runplan): the parent view, to skip work while its window can't be seen. AUv2 hosts
++        // (through clap-wrapper) never call CLAP hide, so this is the only way to know.
++        let parent_view = match parent {
++            ParentWindowHandle::AppKitNsView(v) => v as usize,
++            _ => 0,
++        };
++        let visible_state = self.egui_state.clone();
+         let scaling_factor = self.scaling_factor.load();
+         let window = EguiWindow::open_parented(
+             &ParentWindowHandleAdapter(parent),
+@@ -107,12 +114,33 @@
+             move |egui_ctx, queue, state| {
+                 let setter = ParamSetter::new(context.as_ref());
+ 
++                // Patch (native-ui runplan): clear to the panel colour, so a frame drawn into a surface that has
++                // just grown (egui laid it out for the old size) shows no black strip.
++                queue.bg_color(egui_ctx.style().visuals.panel_fill.into());
++
+                 // If the window was requested to resize
+-                if let Some(new_size) = egui_state.requested_size.swap(None) {
+-                    // Ask the plugin host to resize to self.size()
+-                    if context.request_resize() {
+-                        // Resize the content of egui window
+-                        queue.resize(PhySize::new(new_size.0, new_size.1));
++                if let Some(mut new_size) = egui_state.requested_size.swap(None) {
++                    // Ask the plugin host to resize to self.size(). Patch: store the size first; upstream cleared
++                    // the request before asking, so self.size() told the host the old size (it worked only by
++                    // re-asking every frame of a drag, a frame late).
++                    let old_size = egui_state.size();
++                    egui_state.size.store(new_size);
++                    let ok = context.request_resize();
++                    if !ok {
++                        egui_state.size.store(old_size);
++                    } else {
++                        // Patch: the host may give the view another size than asked; follow what it gave.
++                        if let Some(got) = view_size(parent_view) {
++                            new_size = got;
++                        }
++                        // Resize the content of egui window. Patch (native-ui runplan): PhySize is physical
++                        // pixels; upstream passed the logical size, which drew the content at half size on Retina.
++                        let ppp = egui_ctx.pixels_per_point();
++                        queue.resize(PhySize::new(
++                            (new_size.0 as f32 * ppp).round() as u32,
++                            (new_size.1 as f32 * ppp).round() as u32,
++                        ));
++                        resize_surface_now(parent_view, new_size);
+                         egui_ctx.send_viewport_cmd(ViewportCommand::InnerSize(Vec2::new(
+                             new_size.0 as f32,
+                             new_size.1 as f32,
+@@ -121,13 +149,33 @@
+                         // Update the state
+                         egui_state.size.store(new_size);
+                     }
++                } else if let Some(got) = view_size(parent_view) {
++                    // Patch: the host resized the view itself (or constrained an earlier request): follow it, so
++                    // the drawing surface always matches the view.
++                    if got != egui_state.size() && got.0 >= 16 && got.1 >= 16 {
++                        let ppp = egui_ctx.pixels_per_point();
++                        queue.resize(PhySize::new(
++                            (got.0 as f32 * ppp).round() as u32,
++                            (got.1 as f32 * ppp).round() as u32,
++                        ));
++                        resize_surface_now(parent_view, got);
++                        egui_ctx.send_viewport_cmd(ViewportCommand::InnerSize(Vec2::new(got.0 as f32, got.1 as f32)));
++                        egui_state.size.store(got);
++                    }
+                 }
+ 
+                 // For now, just always redraw. Most plugin GUIs have meters, and those almost always
+                 // need a redraw. Later we can try to be a bit more sophisticated about this. Without
+                 // this we would also have a blank GUI when it gets first opened because most DAWs open
+                 // their GUI while the window is still unmapped.
+-                egui_ctx.request_repaint();
++                // Patch (native-ui runplan): nothing to draw while the window is hidden or fully covered.
++                let visible = view_visible(parent_view);
++                visible_state.visible.store(visible, Ordering::Release);
++                if !visible {
++                    return;
++                }
++                // Patch (native-ui runplan): the editor requests a repaint when it draws (Rsup's draws at most 30
++                // times a second, when something visible changed); upstream requested one every frame.
+                 (update)(egui_ctx, &setter, &mut state.write());
+             },
+         );
+@@ -188,7 +236,116 @@
+ impl Drop for EguiEditorHandle {
+     fn drop(&mut self) {
+         self.egui_state.open.store(false, Ordering::Release);
++        self.egui_state.visible.store(false, Ordering::Release);
+         // XXX: This should automatically happen when the handle gets dropped, but apparently not
+         self.window.close();
+     }
++}
++
++/// Whether the view's window is on screen and not fully covered (macOS); always true elsewhere. Main thread.
++#[cfg(target_os = "macos")]
++fn view_visible(view: usize) -> bool {
++    use objc::runtime::Object;
++    use objc::{msg_send, sel, sel_impl};
++    if view == 0 {
++        return true;
++    }
++    unsafe {
++        let view = view as *mut Object;
++        let hidden: bool = msg_send![view, isHiddenOrHasHiddenAncestor];
++        let window: *mut Object = msg_send![view, window];
++        if hidden || window.is_null() {
++            return false;
++        }
++        // NSWindowOcclusionStateVisible = 1 << 1
++        let occlusion: usize = msg_send![window, occlusionState];
++        occlusion & 2 != 0
++    }
++}
++
++#[cfg(not(target_os = "macos"))]
++fn view_visible(_view: usize) -> bool {
++    true
++}
++
++/// Patch (native-ui runplan): resize baseview's view and its OpenGL view now and update the GL context, before
++/// this frame renders. Otherwise baseview resizes them after the frame is laid out, the frame renders into the
++/// stale drawable. baseview's own resize later in the frame then finds the size already set. (One black frame,
++/// about 5-10 ms, can still show in the grown part of the window: the window server resizes an NSOpenGLView's
++/// surface asynchronously. Clearing and presenting the new surface here did not remove it.)
++#[cfg(target_os = "macos")]
++fn resize_surface_now(view: usize, size: (u32, u32)) {
++    use objc::runtime::Object;
++    use objc::{class, msg_send, sel, sel_impl};
++    #[repr(C)]
++    #[derive(Clone, Copy)]
++    struct Size {
++        w: f64,
++        h: f64,
++    }
++    unsafe impl objc::Encode for Size {
++        fn encode() -> objc::Encoding {
++            unsafe { objc::Encoding::from_str("{CGSize=dd}") }
++        }
++    }
++    if view == 0 {
++        return;
++    }
++    let sz = Size { w: size.0 as f64, h: size.1 as f64 };
++    unsafe {
++        let gl_class = class!(NSOpenGLView);
++        let subs: *mut Object = msg_send![view as *mut Object, subviews];
++        let n: usize = msg_send![subs, count];
++        for i in 0..n {
++            let bv: *mut Object = msg_send![subs, objectAtIndex: i];
++            let () = msg_send![bv, setFrameSize: sz];
++            let inner: *mut Object = msg_send![bv, subviews];
++            let m: usize = msg_send![inner, count];
++            for j in 0..m {
++                let v: *mut Object = msg_send![inner, objectAtIndex: j];
++                let is_gl: bool = msg_send![v, isKindOfClass: gl_class];
++                if is_gl {
++                    let () = msg_send![v, setFrameSize: sz];
++                    let ctx: *mut Object = msg_send![v, openGLContext];
++                    if !ctx.is_null() {
++                        let () = msg_send![ctx, update];
++                    }
++                }
++            }
++        }
++    }
++}
++
++#[cfg(not(target_os = "macos"))]
++fn resize_surface_now(_view: usize, _size: (u32, u32)) {}
++
++
++/// The parent view's size in points (macOS), rounded; `None` elsewhere or without a view. Main thread.
++#[cfg(target_os = "macos")]
++fn view_size(view: usize) -> Option<(u32, u32)> {
++    use objc::runtime::Object;
++    use objc::{msg_send, sel, sel_impl};
++    #[repr(C)]
++    #[derive(Clone, Copy)]
++    struct Rect {
++        x: f64,
++        y: f64,
++        w: f64,
++        h: f64,
++    }
++    unsafe impl objc::Encode for Rect {
++        fn encode() -> objc::Encoding {
++            unsafe { objc::Encoding::from_str("{CGRect={CGPoint=dd}{CGSize=dd}}") }
++        }
++    }
++    if view == 0 {
++        return None;
++    }
++    let r: Rect = unsafe { msg_send![view as *mut Object, frame] };
++    Some((r.w.round().max(0.0) as u32, r.h.round().max(0.0) as u32))
++}
++
++#[cfg(not(target_os = "macos"))]
++fn view_size(_view: usize) -> Option<(u32, u32)> {
++    None
+ }
+diff -ruN upstream/nih_plug_egui/src/lib.rs vendor/nih_plug_egui/src/lib.rs
+--- upstream/nih_plug_egui/src/lib.rs	2026-12-02 23:54:54
++++ vendor/nih_plug_egui/src/lib.rs	2026-12-02 23:54:54
+@@ -75,6 +75,10 @@
+     /// Whether the editor's window is currently open.
+     #[serde(skip)]
+     open: AtomicBool,
++
++    /// Patch (native-ui runplan): whether the open editor can be seen (not hidden, not fully covered).
++    #[serde(skip)]
++    visible: AtomicBool,
+ }
+ 
+ impl<'a> PersistentField<'a, EguiState> for Arc<EguiState> {
+@@ -98,6 +102,7 @@
+             size: AtomicCell::new((width, height)),
+             requested_size: Default::default(),
+             open: AtomicBool::new(false),
++            visible: AtomicBool::new(false),
+         })
+     }
+ 
+@@ -112,8 +117,14 @@
+         self.open.load(Ordering::Acquire)
+     }
+ 
+-    /// Set the new size that will be used to resize the window if the host allows.
+-    fn set_requested_size(&self, new_size: (u32, u32)) {
++    /// Patch (native-ui runplan): open and on screen; false while hidden, fully covered or closed.
++    pub fn is_visible(&self) -> bool {
++        self.open.load(Ordering::Acquire) && self.visible.load(Ordering::Acquire)
++    }
++
++    /// Set the new size that will be used to resize the window if the host allows. Patch (native-ui runplan):
++    /// public, so an editor can resize once on release instead of every frame of a drag.
++    pub fn set_requested_size(&self, new_size: (u32, u32)) {
+         self.requested_size.store(Some(new_size));
+     }
+ }

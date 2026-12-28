@@ -1,0 +1,269 @@
+//! Hardware controllers for a synth whose parameters are numbered 0..n and valued 0..1.
+//!
+//! The audio thread sees the MIDI; only the host or the editor may change a parameter. So a CC sets an *override*,
+//! which the engine uses at once, and an open editor then commits it to the parameter (which records automation and
+//! moves the panel). Any other change to the parameter (automation, a preset, the mouse) drops the override.
+//! Everything shared is atomic: no locks or allocation on the audio thread.
+
+use std::sync::atomic::{AtomicU8, AtomicU32, Ordering::Relaxed};
+
+pub const MAX_PARAMS: usize = 64;
+const NONE: u8 = 0xff;
+/// The sustain pedal and channel-mode messages can't be bound.
+pub const fn bindable(cc: u8) -> bool {
+    cc != 64 && cc < 120
+}
+
+/// A set of default bindings: (channel 0-15, first CC, how many consecutive CCs).
+pub struct Profile {
+    pub name: &'static str,
+    pub faders: &'static [(u8, u8, u8)],
+    pub knobs: &'static [(u8, u8, u8)],
+}
+
+/// From Novation's programmer's reference guides, DAW-mode controls (channel 16): MK4 faders CC 5-13, MK3 faders
+/// CC 53-61, MK3 pots CC 21-28, MK4 encoders CC 85-92 (from the guide's touch-message example, 55h). Custom modes
+/// send whatever they were set up to send, so those are learned.
+pub const LAUNCHKEY_61: Profile = Profile {
+    name: "Launchkey 61",
+    faders: &[(15, 5, 9), (15, 53, 9)],
+    knobs: &[(15, 21, 8), (15, 85, 8)],
+};
+
+pub struct Shared {
+    /// (channel, cc) -> parameter
+    map: Vec<AtomicU8>,
+    over: Vec<AtomicU32>,
+    committed: Vec<AtomicU32>,
+    /// Where a hardware control is while it waits to be picked up.
+    ghost: Vec<AtomicU32>,
+    learning: AtomicU8,
+    /// 1<<24 | param<<16 | channel<<8 | cc, for the editor to save
+    learned: AtomicU32,
+    /// The key the mouse holds on the panel's keyboard.
+    pub panel_note: AtomicU8,
+    /// The note that is sounding.
+    pub sounding: AtomicU8,
+}
+
+fn cells(n: usize) -> Vec<AtomicU32> {
+    (0..n).map(|_| AtomicU32::new(f32::NAN.to_bits())).collect()
+}
+fn get(c: &AtomicU32) -> Option<f32> {
+    let v = f32::from_bits(c.load(Relaxed));
+    (!v.is_nan()).then_some(v)
+}
+fn put(c: &AtomicU32, v: Option<f32>) {
+    c.store(v.unwrap_or(f32::NAN).to_bits(), Relaxed);
+}
+fn near(a: f32, b: f32) -> bool {
+    (a - b).abs() < 1e-4
+}
+
+impl Default for Shared {
+    fn default() -> Self {
+        Self {
+            map: (0..16 * 128).map(|_| AtomicU8::new(NONE)).collect(),
+            over: cells(MAX_PARAMS),
+            committed: cells(MAX_PARAMS),
+            ghost: cells(MAX_PARAMS),
+            learning: AtomicU8::new(NONE),
+            learned: AtomicU32::new(0),
+            panel_note: AtomicU8::new(NONE),
+            sounding: AtomicU8::new(NONE),
+        }
+    }
+}
+
+impl Shared {
+    fn slot(&self, ch: u8, cc: u8) -> &AtomicU8 {
+        &self.map[(ch as usize & 15) * 128 + (cc as usize & 127)]
+    }
+    pub fn clear_bindings(&self) {
+        self.map.iter().for_each(|m| m.store(NONE, Relaxed));
+    }
+    pub fn bind(&self, ch: u8, cc: u8, param: usize) {
+        if bindable(cc) && param < MAX_PARAMS {
+            self.slot(ch, cc).store(param as u8, Relaxed);
+        }
+    }
+    pub fn unbind(&self, param: usize) {
+        self.map.iter().filter(|m| m.load(Relaxed) == param as u8).for_each(|m| m.store(NONE, Relaxed));
+    }
+    pub fn bind_profile(&self, p: &Profile, faders: &[usize], knobs: &[usize]) {
+        for (ranges, params) in [(p.faders, faders), (p.knobs, knobs)] {
+            for &(ch, first, n) in ranges {
+                params.iter().take(n as usize).enumerate().for_each(|(i, &q)| self.bind(ch, first + i as u8, q));
+            }
+        }
+    }
+    pub fn bound(&self, param: usize) -> bool {
+        self.map.iter().any(|m| m.load(Relaxed) == param as u8)
+    }
+
+    // --- editor side
+    pub fn learn(&self, param: Option<usize>) {
+        self.learning.store(param.map_or(NONE, |p| p as u8), Relaxed);
+    }
+    pub fn learning(&self) -> Option<usize> {
+        let p = self.learning.load(Relaxed);
+        (p != NONE).then_some(p as usize)
+    }
+    /// A binding just learned: (channel, cc, param). Returned once.
+    pub fn take_learned(&self) -> Option<(u8, u8, usize)> {
+        let v = self.learned.swap(0, Relaxed);
+        (v != 0).then_some(((v >> 8) as u8, v as u8, (v >> 16) as usize & 0xff))
+    }
+    /// A hardware change the parameter does not have yet. Call `committed` when it is sent to the host.
+    pub fn uncommitted(&self, param: usize) -> Option<f32> {
+        let v = get(&self.over[param])?;
+        (get(&self.committed[param]) != Some(v)).then_some(v)
+    }
+    pub fn committed(&self, param: usize, v: f32) {
+        put(&self.committed[param], Some(v));
+    }
+    pub fn ghost(&self, param: usize) -> Option<f32> {
+        get(&self.ghost[param])
+    }
+}
+
+/// The audio thread's side.
+pub struct Surface {
+    /// The parameter's own value when last looked at.
+    seen: [f32; MAX_PARAMS],
+    /// The hardware control's last position, and whether it has hold of the parameter.
+    phys: [f32; MAX_PARAMS],
+    held: [bool; MAX_PARAMS],
+}
+
+impl Default for Surface {
+    fn default() -> Self {
+        Self { seen: [f32::NAN; MAX_PARAMS], phys: [f32::NAN; MAX_PARAMS], held: [false; MAX_PARAMS] }
+    }
+}
+
+/// Close enough to take hold without an audible jump: about two CC steps.
+const PICKUP: f32 = 0.016;
+
+impl Surface {
+    /// The value to play for a parameter whose host value is `param`.
+    pub fn value(&mut self, sh: &Shared, i: usize, param: f32) -> f32 {
+        let over = get(&sh.over[i]);
+        if param != self.seen[i] {
+            let first = self.seen[i].is_nan();
+            self.seen[i] = param;
+            // our own commit coming back must not cancel a newer hardware move
+            let echo = get(&sh.committed[i]).is_some_and(|c| near(c, param));
+            if !echo && !first {
+                put(&sh.over[i], None);
+                self.held[i] = false;
+                return param;
+            }
+        }
+        match over {
+            Some(v) if near(v, param) => {
+                put(&sh.over[i], None);
+                param
+            }
+            Some(v) => v,
+            None => param,
+        }
+    }
+
+    /// Handles a CC (value 0..1). `current` gives a parameter's playing value; `stepped` says it is a switch, which
+    /// follows the hardware at once. Returns false if nothing is bound to this CC.
+    pub fn cc(
+        &mut self,
+        sh: &Shared,
+        ch: u8,
+        cc: u8,
+        v: f32,
+        current: impl Fn(usize) -> f32,
+        stepped: impl Fn(usize) -> bool,
+    ) -> bool {
+        if !bindable(cc) {
+            return false;
+        }
+        if let Some(p) = sh.learning() {
+            sh.unbind(p);
+            sh.bind(ch, cc, p);
+            sh.learn(None);
+            sh.learned.store(1 << 24 | (p as u32) << 16 | (ch as u32) << 8 | cc as u32, Relaxed);
+            self.held[p] = false;
+            self.phys[p] = f32::NAN;
+        }
+        let p = sh.slot(ch, cc).load(Relaxed);
+        if p == NONE {
+            return false;
+        }
+        let p = p as usize;
+        let cur = get(&sh.over[p]).unwrap_or_else(|| current(p));
+        let was = std::mem::replace(&mut self.phys[p], v);
+        let crossed = (was - cur) * (v - cur) <= 0.0; // false when `was` is NaN
+        if stepped(p) || self.held[p] || crossed || (v - cur).abs() <= PICKUP {
+            self.held[p] = true;
+            put(&sh.over[p], Some(v));
+            put(&sh.ghost[p], None);
+        } else {
+            put(&sh.ghost[p], Some(v));
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cc(s: &mut Surface, sh: &Shared, v: f32, param: f32) {
+        s.cc(sh, 15, 5, v, |_| param, |_| false);
+    }
+
+    #[test]
+    fn a_fader_waits_until_it_reaches_the_value() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind(15, 5, 3);
+        assert_eq!(s.value(&sh, 3, 0.5), 0.5);
+        cc(&mut s, &sh, 0.1, 0.5);
+        assert_eq!(s.value(&sh, 3, 0.5), 0.5, "must not jump");
+        assert_eq!(sh.ghost(3), Some(0.1));
+        cc(&mut s, &sh, 0.6, 0.5); // crossed it
+        assert_eq!(s.value(&sh, 3, 0.5), 0.6);
+        cc(&mut s, &sh, 0.9, 0.5);
+        assert_eq!(s.value(&sh, 3, 0.5), 0.9);
+        assert_eq!(sh.ghost(3), None);
+    }
+
+    #[test]
+    fn a_commit_coming_back_does_not_undo_a_newer_move() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind(15, 5, 3);
+        s.value(&sh, 3, 0.5);
+        cc(&mut s, &sh, 0.5, 0.5);
+        cc(&mut s, &sh, 0.6, 0.5);
+        let v = sh.uncommitted(3).unwrap();
+        sh.committed(3, v);
+        assert_eq!(sh.uncommitted(3), None);
+        cc(&mut s, &sh, 0.7, 0.5);
+        assert_eq!(s.value(&sh, 3, 0.6), 0.7);
+        assert_eq!(sh.uncommitted(3), Some(0.7));
+        sh.committed(3, 0.7);
+        assert_eq!(s.value(&sh, 3, 0.7), 0.7);
+        assert_eq!(s.value(&sh, 3, 0.2), 0.2, "automation takes over");
+        cc(&mut s, &sh, 0.8, 0.2);
+        assert_eq!(s.value(&sh, 3, 0.2), 0.2, "and the fader must be picked up again");
+    }
+
+    #[test]
+    fn learn_binds_the_next_control_and_replaces_the_old_one() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind(15, 5, 3);
+        sh.learn(Some(3));
+        assert!(!s.cc(&sh, 0, 64, 1.0, |_| 0.0, |_| false), "the sustain pedal is not learnable");
+        assert!(s.cc(&sh, 0, 1, 0.0, |_| 0.0, |_| false));
+        assert_eq!(sh.take_learned(), Some((0, 1, 3)));
+        assert_eq!(sh.take_learned(), None);
+        assert!(!s.cc(&sh, 15, 5, 0.5, |_| 0.0, |_| false));
+        assert!(sh.learning().is_none());
+    }
+}

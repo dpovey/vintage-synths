@@ -1,0 +1,12 @@
+[package]
+name = "synth-panel"
+description = "Hardware-look plug-in panels: faders, knobs, slide switches and a keyboard, laid out from a description."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+synth-surface.workspace = true
+nih_plug.workspace = true
+nih_plug_egui.workspace = true

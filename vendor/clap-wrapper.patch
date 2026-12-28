@@ -1,0 +1,121 @@
+--- clap_proxy.cpp.orig	2026-11-25 06:42:05
++++ clap_proxy.cpp	2026-11-25 06:42:05
+@@ -226,6 +226,64 @@
+   ref = static_cast<T>(plugin->get_extension(plugin, name));
+ }
+ 
++// ---- suppressor-plugin patch (RP-001 W7): configurable-audio-ports on top of audio-ports-config.
++// A request set matches a config when every request is for port 0 (the main port) and asks for that config's main
++// channel count. Only main ports are described, which is all a plugin without aux ports has.
++static bool rsup_find_config(const clap_plugin_t *plugin,
++                             const struct clap_audio_port_configuration_request *requests,
++                             uint32_t request_count, clap_id *out)
++{
++  auto *apc = static_cast<const clap_plugin_audio_ports_config_t *>(
++      plugin->get_extension(plugin, CLAP_EXT_AUDIO_PORTS_CONFIG));
++  if (!apc) return false;
++  const uint32_t n = apc->count(plugin);
++  for (uint32_t i = 0; i < n; ++i)
++  {
++    clap_audio_ports_config_t cfg{};
++    if (!apc->get(plugin, i, &cfg)) continue;
++    bool ok = true;
++    for (uint32_t r = 0; r < request_count && ok; ++r)
++    {
++      const auto &q = requests[r];
++      if (q.port_index != 0)
++        ok = false;
++      else if (q.is_input)
++        ok = cfg.has_main_input && cfg.main_input_channel_count == q.channel_count;
++      else
++        ok = cfg.has_main_output && cfg.main_output_channel_count == q.channel_count;
++    }
++    if (ok)
++    {
++      *out = cfg.id;
++      return true;
++    }
++  }
++  return false;
++}
++
++static bool CLAP_ABI rsup_can_apply_configuration(const clap_plugin_t *plugin,
++                                                  const struct clap_audio_port_configuration_request *requests,
++                                                  uint32_t request_count)
++{
++  clap_id id;
++  return rsup_find_config(plugin, requests, request_count, &id);
++}
++
++static bool CLAP_ABI rsup_apply_configuration(const clap_plugin_t *plugin,
++                                              const struct clap_audio_port_configuration_request *requests,
++                                              uint32_t request_count)
++{
++  clap_id id;
++  if (!rsup_find_config(plugin, requests, request_count, &id)) return false;
++  auto *apc = static_cast<const clap_plugin_audio_ports_config_t *>(
++      plugin->get_extension(plugin, CLAP_EXT_AUDIO_PORTS_CONFIG));
++  return apc->select(plugin, id);
++}
++
++static const clap_plugin_configurable_audio_ports_t rsup_configurable_from_ports_config = {
++    rsup_can_apply_configuration, rsup_apply_configuration};
++// ---- end suppressor-plugin patch
++
+ bool Plugin::connectClap(const clap_plugin_t *clap)
+ {
+   _plugin = clap;
+@@ -245,6 +303,13 @@
+   getExtension(_plugin, _ext._configurable_audio_ports, CLAP_EXT_CONFIGURABLE_AUDIO_PORTS);
+   if (!_ext._configurable_audio_ports)
+     getExtension(_plugin, _ext._configurable_audio_ports, CLAP_EXT_CONFIGURABLE_AUDIO_PORTS_COMPAT);
++  // suppressor-plugin patch (RP-001 W7): a plugin that lists its layouts through clap.audio-ports-config only
++  // (nih-plug does) gets configurable-audio-ports from the shim below, so the AUv2 wrapper can offer them all.
++  if (!_ext._configurable_audio_ports)
++  {
++    const void *apc = _plugin->get_extension(_plugin, CLAP_EXT_AUDIO_PORTS_CONFIG);
++    if (apc) _ext._configurable_audio_ports = &rsup_configurable_from_ports_config;
++  }
+   getExtension(_plugin, _ext._surround, CLAP_EXT_SURROUND);
+   if (!_ext._surround) getExtension(_plugin, _ext._surround, CLAP_EXT_SURROUND_COMPAT);
+   getExtension(_plugin, _ext._ambisonic, CLAP_EXT_AMBISONIC);
+--- detail/auv2/auv2_base_classes.h.orig	2026-11-25 06:42:05
++++ detail/auv2/auv2_base_classes.h	2026-11-25 06:42:05
+@@ -390,7 +390,8 @@
+   virtual Float64 GetTailTime() override;
+   virtual bool SupportsTail() override
+   {
+-    return false;
++    // suppressor-plugin patch (RP-001 W7): GetTailTime() reads clap.tail, so say so when the plugin has it
++    return _plugin && _plugin->_ext._tail;
+   }
+ 
+   bool StreamFormatWritable(AudioUnitScope, AudioUnitElement) override
+--- wrapasauv2.cpp.orig
++++ wrapasauv2.cpp
+@@ -1205,6 +1205,15 @@
+         _uiconn._window = nullptr;
+         _uiconn._registerWindow = [this](auto *x, auto *y)
+         {
++          // A second view on the same instance (CLAP has one GUI per plugin): the earlier view's GUI goes
++          // first and its canary is cleared, so that view neither destroys the new GUI later nor is left
++          // pointed at (patch 3, native-ui runplan; without it closing the first view asserts).
++          if (this->_uiIsOpened && this->_uiconn._canary && this->_uiconn._canary != y)
++          {
++            *(this->_uiconn._canary) = 0;
++            _plugin->_ext._gui->destroy(_plugin->_plugin);
++            this->_uiIsOpened = false;
++          }
+           this->_uiconn._window = x;
+           this->_uiconn._canary = y;
+         };
+@@ -2524,6 +2533,9 @@
+       Clap::StateMemento chunk;
+       chunk.setData(pData, lLen);
+       _plugin->_ext._state->load(_plugin->_plugin, chunk);
++      // CLAP leaves it to the host to re-read parameter values after a state load; without this the AU's
++      // parameter values stay at their pre-load values (patch 4, native-ui runplan).
++      param_rescan(CLAP_PARAM_RESCAN_VALUES);
+     }
+   }
+   return noErr;

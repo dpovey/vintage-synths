@@ -1,0 +1,5 @@
+# clap-wrapper's C++ logs to stdout unless NDEBUG is set, and the cc crate does not set it. Stdout logging breaks
+# auhost's JSON report and spams hosts, so turn it off. (One unconditional "[clap-wrapper] auv2: Initialized" line
+# on stdout remains; callers parse auhost's report from the last line.)
+[env]
+CXXFLAGS = "-DCLAP_WRAPPER_LOGLEVEL=0"

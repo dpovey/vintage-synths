@@ -1,0 +1,146 @@
+// A small offline host for the synths here: no install, no sound, no Logic.
+//   auhost DYLIB SUBTYPE [actions...]   actions run in order on one instance at 48 kHz, stereo, blocks of 256:
+//     info               parameters, channel layouts, latency
+//     set NAME=VALUE     set a parameter (the host's own scale)
+//     get NAME           print a parameter
+//     midi S D1 D2       send a MIDI message (hex) before the next block
+//     run SECONDS        render; prints peak, RMS and the render's CPU share
+//     wav FILE           write everything rendered so far (16-bit)
+//     open               open the editor window
+//     shot FILE.png      photograph the editor
+//     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
+//     state              save the state, change every parameter in a new instance, restore it there, compare
+// Build: scripts/check.sh does it.
+#import <AppKit/AppKit.h>
+#import <AudioToolbox/AudioToolbox.h>
+#import <AudioUnit/AUCocoaUIView.h>
+#include <dlfcn.h>
+#define CK(x) do { OSStatus e_ = (x); if (e_) { fprintf(stderr, "%s: %d\n", #x, (int)e_); exit(1); } } while (0)
+#define SR 48000.0
+#define BLOCK 256
+static AudioUnit au; static AudioComponent comp;
+static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSView *view;
+
+static AudioUnit make(void) {
+  AudioUnit u; CK(AudioComponentInstanceNew(comp, &u));
+  AudioStreamBasicDescription f = {SR, kAudioFormatLinearPCM, kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved, 4, 1, 4, 2, 32, 0};
+  CK(AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &f, sizeof f));
+  UInt32 m = BLOCK; CK(AudioUnitSetProperty(u, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &m, sizeof m));
+  CK(AudioUnitInitialize(u)); return u;
+}
+static UInt32 ids(AudioUnit u, AudioUnitParameterID *o) {
+  UInt32 z = 256 * sizeof *o; CK(AudioUnitGetProperty(u, kAudioUnitProperty_ParameterList, kAudioUnitScope_Global, 0, o, &z)); return z / sizeof *o;
+}
+static AudioUnitParameterInfo pinfo(AudioUnit u, AudioUnitParameterID i) {
+  AudioUnitParameterInfo n; UInt32 z = sizeof n; CK(AudioUnitGetProperty(u, kAudioUnitProperty_ParameterInfo, kAudioUnitScope_Global, i, &n, &z)); return n;
+}
+static AudioUnitParameterID find(NSString *name) {
+  AudioUnitParameterID a[256]; UInt32 n = ids(au, a);
+  for (UInt32 i = 0; i < n; i++) if ([(__bridge NSString *)pinfo(au, a[i]).cfNameString isEqual:name]) return a[i];
+  fprintf(stderr, "no parameter %s\n", name.UTF8String); exit(1);
+}
+static float val(AudioUnit u, AudioUnitParameterID i) { float v; CK(AudioUnitGetParameter(u, i, kAudioUnitScope_Global, 0, &v)); return v; }
+static void pump(double s) {
+  NSDate *t = [NSDate dateWithTimeIntervalSinceNow:s];
+  while (t.timeIntervalSinceNow > 0) @autoreleasepool {
+    NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:.005] inMode:NSDefaultRunLoopMode dequeue:YES];
+    if (e) [NSApp sendEvent:e];
+  }
+}
+static void block(AudioUnit u, float *l, float *r) {
+  struct { UInt32 n; AudioBuffer b[2]; } a = {2, {{1, BLOCK * 4, l}, {1, BLOCK * 4, r}}};
+  AudioTimeStamp t = {0}; t.mFlags = kAudioTimeStampSampleTimeValid; t.mSampleTime = pos; pos += BLOCK;
+  AudioUnitRenderActionFlags f = 0; CK(AudioUnitRender(u, &f, &t, 0, BLOCK, (AudioBufferList *)&a));
+}
+static void run(double s) {
+  float l[BLOCK], r[BLOCK]; double pk = 0, sq = 0, diff = 0; long n = 0;
+  clock_t c = clock();
+  for (; n < s * SR; n += BLOCK) {
+    block(au, l, r);
+    for (int i = 0; i < BLOCK; i++) { pk = fmax(pk, fabs(l[i])); sq += l[i] * l[i]; diff = fmax(diff, fabs(l[i] - r[i])); }
+    [rec appendBytes:l length:sizeof l];
+  }
+  double cpu = (double)(clock() - c) / CLOCKS_PER_SEC / (n / SR);
+  printf("run %.2f s: peak %.4f rms %.4f L-R %.4f cpu %.2f%%\n", n / SR, pk, sqrt(sq / n), diff, cpu * 100);
+}
+static void wav(NSString *path) {
+  const float *x = rec.bytes; uint32_t n = (uint32_t)(rec.length / 4), sr = SR, z = n * 2, a = 36 + z, sixteen = 16, br = sr * 2;
+  uint16_t one = 1, two = 2, bits = 16; NSMutableData *d = [NSMutableData data];
+  [d appendBytes:"RIFF" length:4]; [d appendBytes:&a length:4]; [d appendBytes:"WAVEfmt " length:8]; [d appendBytes:&sixteen length:4];
+  [d appendBytes:&one length:2]; [d appendBytes:&one length:2]; [d appendBytes:&sr length:4]; [d appendBytes:&br length:4];
+  [d appendBytes:&two length:2]; [d appendBytes:&bits length:2]; [d appendBytes:"data" length:4]; [d appendBytes:&z length:4];
+  for (uint32_t i = 0; i < n; i++) { int16_t s = (int16_t)lrintf(fmaxf(-1, fminf(1, x[i])) * 32767); [d appendBytes:&s length:2]; }
+  [d writeToFile:path atomically:YES]; printf("wrote %s\n", path.UTF8String);
+}
+static void open_editor(void) {
+  UInt32 z; Boolean w; CK(AudioUnitGetPropertyInfo(au, kAudioUnitProperty_CocoaUI, kAudioUnitScope_Global, 0, &z, &w));
+  AudioUnitCocoaViewInfo *i = malloc(z); CK(AudioUnitGetProperty(au, kAudioUnitProperty_CocoaUI, kAudioUnitScope_Global, 0, i, &z));
+  NSString *c = (__bridge NSString *)i->mCocoaAUViewClass[0]; Class k = NSClassFromString(c);
+  if (!k) k = [[NSBundle bundleWithURL:(__bridge NSURL *)i->mCocoaAUViewBundleLocation] classNamed:c];
+  view = [(id<AUCocoaUIBase>)[[k alloc] init] uiViewForAudioUnit:au withSize:NSZeroSize];
+  if (!view) { fprintf(stderr, "no view\n"); exit(1); }
+  win = [[NSWindow alloc] initWithContentRect:NSMakeRect(60, 100, view.frame.size.width, view.frame.size.height) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  win.level = NSStatusWindowLevel; [win.contentView addSubview:view]; [view setFrameOrigin:NSZeroPoint]; [win orderFrontRegardless]; pump(.6);
+  printf("editor %.0f x %.0f\n", view.frame.size.width, view.frame.size.height);
+}
+static void shot(NSString *path) {
+  // paints a few more frames while audio runs, so held notes show
+  float l[BLOCK], r[BLOCK]; for (int i = 0; i < 20; i++) { block(au, l, r); pump(.02); }
+  CGImageRef (*cap)(CGRect, uint32_t, uint32_t, uint32_t) = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
+  CGImageRef g = cap(CGRectNull, 1 << 3, (uint32_t)win.windowNumber, 1); if (!g) { fprintf(stderr, "no capture\n"); exit(1); }
+  [[[[NSBitmapImageRep alloc] initWithCGImage:g] representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:path atomically:YES];
+  printf("shot %s %zux%zu\n", path.UTF8String, CGImageGetWidth(g), CGImageGetHeight(g));
+}
+static void mouse(double x, double y, double dy, BOOL right) {
+  __block double yy = y; float l[BLOCK], r[BLOCK];
+  NSEvent *(^ev)(NSEventType) = ^(NSEventType t) {
+    return [NSEvent mouseEventWithType:t location:NSMakePoint(x, view.frame.size.height - yy) modifierFlags:0
+      timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:win.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1]; };
+  NSView *t = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
+  [t mouseMoved:ev(NSEventTypeMouseMoved)]; pump(.06);
+  if (right) { [t rightMouseDown:ev(NSEventTypeRightMouseDown)]; pump(.08); [t rightMouseUp:ev(NSEventTypeRightMouseUp)]; }
+  else {
+    [t mouseDown:ev(NSEventTypeLeftMouseDown)]; pump(.08); block(au, l, r);
+    for (int i = 1; i <= 10 && dy; i++) { yy = y + dy * i / 10; [t mouseDragged:ev(NSEventTypeLeftMouseDragged)]; pump(.03); }
+    [t mouseUp:ev(NSEventTypeLeftMouseUp)];
+  }
+  pump(.08); block(au, l, r); pump(.06);
+}
+static void state(void) {
+  CFPropertyListRef p; UInt32 z = sizeof p; CK(AudioUnitGetProperty(au, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &p, &z));
+  AudioUnit b = make(); AudioUnitParameterID a[256]; UInt32 n = ids(b, a); int bad = 0; float l[BLOCK], r[BLOCK];
+  for (UInt32 i = 0; i < n; i++) CK(AudioUnitSetParameter(b, a[i], kAudioUnitScope_Global, 0, pinfo(b, a[i]).maxValue, 0));
+  block(b, l, r); CK(AudioUnitSetProperty(b, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &p, sizeof p)); block(b, l, r);
+  for (UInt32 i = 0; i < n; i++) if (fabsf(val(au, a[i]) - val(b, a[i])) > 1e-4) bad++;
+  printf("state: %d of %u parameters differ after restoring\n", bad, n); if (bad) exit(1);
+  AudioComponentInstanceDispose(b);
+}
+int main(int c, char **v) { @autoreleasepool {
+  if (c < 3) { fprintf(stderr, "auhost DYLIB SUBTYPE actions...\n"); return 2; }
+  [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory]; rec = [NSMutableData data];
+  void *h = dlopen(v[1], RTLD_NOW); if (!h) { fprintf(stderr, "%s\n", dlerror()); return 1; }
+  const char *s = v[2]; AudioComponentDescription d = {'aumu', s[0] << 24 | s[1] << 16 | s[2] << 8 | s[3], 'Dpvy', 0, 0};
+  comp = AudioComponentRegister(&d, CFSTR("Dpvy: test"), 0x7fffffff, (AudioComponentFactoryFunction)dlsym(h, "GetPluginFactoryAUV2"));
+  au = make();
+  for (int i = 3; i < c; i++) {
+    NSString *a = @(v[i]);
+#define ARG (i + 1 < c ? v[++i] : (fprintf(stderr, "%s needs more\n", a.UTF8String), exit(2), ""))
+    if ([a isEqual:@"info"]) {
+      AudioUnitParameterID q[256]; UInt32 n = ids(au, q); printf("%u parameters\n", n);
+      for (UInt32 k = 0; k < n; k++) { AudioUnitParameterInfo f = pinfo(au, q[k]); printf("  %-14s %g..%g now %g\n", ((__bridge NSString *)f.cfNameString).UTF8String, f.minValue, f.maxValue, val(au, q[k])); }
+      Float64 t; UInt32 z = sizeof t; CK(AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &t, &z)); printf("latency %.0f samples\n", t * SR);
+    } else if ([a isEqual:@"set"]) { NSArray *p = [@(ARG) componentsSeparatedByString:@"="]; CK(AudioUnitSetParameter(au, find(p[0]), kAudioUnitScope_Global, 0, [p[1] floatValue], 0)); }
+    else if ([a isEqual:@"get"]) { NSString *n = @(ARG); printf("%s = %.4f\n", n.UTF8String, val(au, find(n))); }
+    else if ([a isEqual:@"midi"]) { long x = strtol(ARG, 0, 16), y = strtol(ARG, 0, 16), z = strtol(ARG, 0, 16); CK(MusicDeviceMIDIEvent(au, x, y, z, 0)); }
+    else if ([a isEqual:@"run"]) run(atof(ARG));
+    else if ([a isEqual:@"wav"]) wav(@(ARG));
+    else if ([a isEqual:@"open"]) open_editor();
+    else if ([a isEqual:@"shot"]) shot(@(ARG));
+    else if ([a isEqual:@"click"] || [a isEqual:@"rclick"]) { double x = atof(ARG), y = atof(ARG); mouse(x, y, 0, [a isEqual:@"rclick"]); }
+    else if ([a isEqual:@"drag"]) { double x = atof(ARG), y = atof(ARG), dy = atof(ARG); mouse(x, y, dy, NO); }
+    else if ([a isEqual:@"state"]) state();
+    else { fprintf(stderr, "unknown action %s\n", v[i]); return 2; }
+  }
+  if (win) { [view removeFromSuperview]; [win close]; pump(.1); }
+  AudioComponentInstanceDispose(au);
+} return 0; }
