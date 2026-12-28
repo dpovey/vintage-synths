@@ -10,9 +10,9 @@ Bindings, wheels, effects and scripts work [the same in every synth](../../docs/
 ## The panel
 
 - **Slots:** two oscillators, a high-pass, a filter, two envelopes, an LFO, sample-and-hold, a ring modulator, an amplifier and a chorus. The mixer
-is ours; its RING MOD is Duo-78's, of the two oscillators' pulses. Octa-80 gives only its two-pole filter, Twin-77 its filter pair, ring modulator and
+  is ours; its RING MOD is Duo-78's, of the two oscillators' pulses. Octa-80 gives only its two-pole filter, Twin-77 its filter pair, ring modulator and
   chorus or tremolo, Bass-81 its
-filter, Grid-71 its oscillators' shapes and its filter, and Mono-78 both versions of its low-pass and high-pass. That high-pass is the only one in its slot
+  filter, Grid-71 its oscillators' shapes and its filter, and Mono-78 both versions of its low-pass and high-pass. That high-pass is the only one in its slot
   with a resonance.
 - **Parts** come from Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, and those just named. [All of them, slot by slot](../../notes/modular.md#slots-and-their-parts).
 - **Digi-83 as an oscillator** is two of its operators: one plays the note, the other modulates it. RATIO sets the second one's
