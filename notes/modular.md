@@ -1,0 +1,90 @@
+# Graft-26: a synth built from the others' parts
+
+For whoever adds a part, a slot or cables. [Interactive diagram](modular-flow.html) of the signal's path (download it and
+open it in a browser). How to play it is in the [README](../README.md#graft-26).
+
+## Decision
+
+Each voice has fixed slots. In each slot you choose which synth's part to use, and a six-row matrix adds the routings
+the slots don't have.
+
+| Option | For | Against | Verdict |
+|---|---|---|---|
+| **Slots, and a matrix** | every patch makes a sound; the panel stays readable; parameters are a fixed list, as hosts need | one signal path | chosen |
+| Free cables | any path | needs a cable editor, and patches that save a graph; the parts have to exist first | later, on the same parts |
+| Whole voices of the other synths, layered | least new code | mixes synths, not their parts | rejected |
+
+## Slots and their parts
+
+| Slot | Parts, in the order of their numbers |
+|---|---|
+| Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78 |
+| High-pass | off, Poly-82 (four positions), Duo-78, both after the filter; Quad-78, before it |
+| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade) |
+| Envelope 1, envelope 2 | Mono-82 (also Poly-78's and Duo-78's), Mono-70, Poly-82, Duo-78's attack-release |
+| LFO | Mono-82, Poly-78, Poly-82, Duo-78, Quad-78 |
+| Sample and hold | Duo-78, Quad-78 |
+| Amplifier | Poly-78 (clean), Quad-78 (overloads) |
+| Chorus | off, Poly-82, Quad-78 |
+
+- **The mixer** is ours. Its ring modulator is Duo-78's, and always takes both oscillators' pulses.
+- **No duplicates:** where two synths share a block and its settings, the part is listed once and its plate names the first.
+- **Unison, glide and the effects** are the shared ones.
+
+## Rules that keep saved patches working
+
+- **A part's number is its place in its list, and lists only grow at the end.** A test holds the ids in order. The same goes
+  for waves, matrix sources and matrix destinations.
+- **A slot has one set of parameters for all its parts.** Changing the filter keeps the cutoff, in Hz, and the resonance. A
+  control that the chosen part lacks keeps its value but is not drawn.
+- **A wave the part lacks** becomes its nearest one, and the panel shows the one you hear. Change back and the old one returns.
+- **A new part that needs a new control** gets a new parameter after the existing ones. Old patches then have it at its
+  default. There are 87 parameters and 16 for the effects; the limit is 128, and `synth-surface` can go to 192.
+
+## Changing a part while it plays
+
+Every voice has all the parts from the start, so a change allocates nothing.
+
+- **Sound parts** run side by side for 10 ms while one fades into the other. A change made during a fade waits for its end.
+- **Envelopes** hand over their level and their stage instead: fading between two would dip.
+- **The LFO and sample-and-hold** also fade over 10 ms, so a modulated pitch glides to its new place.
+
+## Where things live
+
+- `synth-dsp` keeps the blocks, which know no synth. Five formulas were inside plug-ins and moved there: Mono-70's wave
+  shapes, Duo-78's cutoff ceiling, Poly-82's clock-divided pitch and LFO delay, and Quad-78's overload and LFO fade. A
+  test in each of the four plug-ins holds a rendering from before the move.
+- `synth-parts` has a trait for each kind of part, and in `lists.rs` one line for each part: its id, the synth it came
+  from, what it can do, and how to make it. This is the only crate that knows both.
+- `plugins/graft26` has the voice, the matrix, the parameters and the panel.
+- `synth-panel` draws a section only for some settings of a parameter (`Section::when`), and has the look `RACK`, in which each
+  module has the face of the synth its part came from.
+
+## To add a part
+
+1. Put the block in `synth-dsp`, with its own tests.
+2. In `synth-parts`, implement the trait for it and add its line at the end of the list.
+3. In `plugins/graft26`, add its face: which controls it has.
+
+The tests then play it with every filter, check its level and swap it while it sounds.
+
+| Coming from | Part | Needs |
+|---|---|---|
+| Digi-83, based on the DX7 | operator pair as an oscillator | parameters for ratio, index and feedback, and an envelope of its own for the index. The whole synth's six operators are too many controls for a slot |
+| the Solina-based synth | divider | fits as an oscillator with new waves. The real one divides one top octave for all notes, so its voices must share a phase: `make` gets the voice's number now and would get the shared phase too |
+| | ensemble | fits the chorus slot as it is |
+| the CS-80-based synth | filter pair | a second cutoff and resonance; one part in the filter slot, as its two halves belong together |
+| | ring modulator | a slot in place of the mixer's knob, because it has its own sine and envelope |
+| | aftertouch | two sources at the end of the matrix's list |
+
+## How cables can follow
+
+- **The fixed connections become cables that are plugged in already.** The voice computes its slots one sample at a time in one
+  order, and anything that feeds back arrives a sample late. Reordering the slots changes nothing else.
+- **A patch without cables keeps its fixed connections**, so patches made now sound the same.
+- **Matrix sources and destinations are the jacks**, already numbered. Cables need more of them (the filter's output, for
+  one) and storage for a list of pairs, which nih-plug can save beside the parameters. Hosts can't automate it.
+
+## What it costs
+
+Every slot is reached through a function pointer once a sample, twice for what runs oversampled. The README has the measured load.
