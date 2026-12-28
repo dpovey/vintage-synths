@@ -125,6 +125,7 @@ fn build_vst3(os: &str, debug: bool, clap_wrapper_dir: &Path) {
             println!("cargo:rustc-link-lib=Shell32");
             println!("cargo:rustc-link-lib=user32");
             println!("cargo:rustc-link-lib=ole32");
+            println!("cargo:rustc-link-lib=uuid"); // FOLDERID_*, for the per-user plug-in folder
         }
         "linux" => {
             cc.file("./external/vst3sdk/public.sdk/source/main/linuxmain.cpp");

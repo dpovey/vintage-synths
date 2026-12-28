@@ -17,6 +17,8 @@ only). Four patches, in `clap-wrapper.patch` (1-2: RP-001 Wave 7, F-60; 3-4: nat
   loading the state, as CLAP expects a host to. Without it the AU's parameter values stayed at their defaults after a
   ClassInfo restore (a project reload) although the plug-in had the restored state; v0.2.1 has this bug.
 
+`build.rs` also links Windows' `uuid` library, which its VST3 part needs there (last in `clap-wrapper.patch`).
+
 To update clap-wrapper: copy the new version here the same way and re-apply the patch.
 
 ## nih_plug_egui (nih-plug de421011)
@@ -41,6 +43,8 @@ through `[patch."https://github.com/robbert-vdh/nih-plug.git"]` in `../Cargo.tom
   frame. `EguiState::is_visible()` exposes it (the display tap runs only while visible).
 - No forced repaint every frame: the editor calls `request_repaint()` on the passes it draws, so a pass that draws
   nothing renders nothing (Rsup draws at most 30 times a second, when something visible changed; `src/pace.rs`).
+
+- `Cargo.toml`: `serde` is a dependency on every system; under macOS only, Windows didn't compile.
 
 To update nih_plug_egui: copy the new version here the same way and re-apply its patch.
 

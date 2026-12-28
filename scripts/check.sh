@@ -11,6 +11,12 @@ for p in mono82 poly78 mono70 poly82 duo78 chorus82; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
+# the shared code still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
+if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
+  cargo check -j 6 -p synth-plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
+    { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
+  echo "ok   compiles for Windows"
+fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
 for p in mono82 poly78 mono70 poly82 duo78 chorus82; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1

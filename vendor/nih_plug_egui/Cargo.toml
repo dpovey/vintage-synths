@@ -22,8 +22,8 @@ baseview = { git = "https://github.com/RustAudio/baseview.git", rev = "9a0b42c09
 crossbeam = "0.8"
 egui-baseview = { git = "https://github.com/BillyDM/egui-baseview.git", rev = "ec70c3fe6b2f070dcacbc22924431edbe24bd1c0" }
 parking_lot = "0.12"
+# To make the state persistable
+serde = { version = "1.0", features = ["derive"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = "0.2.7"
-# To make the state persistable
-serde = { version = "1.0", features = ["derive"] }
