@@ -1,14 +1,14 @@
 # Vintage choruses: what each one can be matched to
 
-For building effect plug-ins based on classic choruses. Checked on 28 Dec 2026. Only the Juno-60's has been matched to a
-recording.
+For building effect plug-ins based on classic choruses. Checked on 28 Dec 2026. Only the Juno-60's and the
+Solina's have been matched to recordings.
 
 | Based on | Delays | Sweep | Can be matched to |
 |---|---|---|---|
 | Juno-60 | measured (F-31) | measured (F-31) | recordings of a real unit, already used |
 | Roland Dimension D (SDD-320) | in the service notes, for each mode | in the service notes, for each mode | the service notes; no recording we may use found |
 | Boss CE-1 | 1.28 to 4.27 ms, second-hand | 0.42 to 3.08 Hz chorus, 3.08 to 11.1 Hz vibrato, second-hand | an open project's account of the service notes; no recording found |
-| ARP Solina ensemble | not found | layout known, rates not found | a technical description only |
+| ARP Solina ensemble | sweeps measured; middle, 1.95 ms, only calculated (F-119) | measured (F-119) | the service manual and recordings of a real unit, already used |
 | Boss CE-3 | not looked for | not looked for | recordings of a real pedal with the dry notes, CC BY 4.0 |
 
 ## Dimension D
@@ -38,10 +38,19 @@ other. Its licence is not a standard one, so use its facts and not its code.
 
 ## Solina ensemble
 
-Jürgen Haible's [description](https://github.com/jpcima/ensemble-chorus/blob/master/reference/triple_chorus/triple_chorus.html): three
-delay lines, each moved by a slow and a fast LFO together, with the three lines about 120 degrees apart, and a 12 kHz
-filter before them. The original makes its LFOs from filtered square waves, so the balance and the angles are slightly
-off. He thinks this may be part of its sound.
+Three delay lines, each moved by a slow and a fast sweep together, the three lines about a third of a turn apart. There is no dry
+sound. Built as `crates/synth-dsp/src/ensemble.rs`; the figures and their evidence are in F-119 of [the findings](findings.md).
+
+| | Rate | Delay moves by | Line 2 and 3 against line 1 |
+|---|---|---|---|
+| Slow | 0.725 Hz | ±619 µs | +123° and -114° |
+| Fast | 6.28 Hz | ±217 µs | +144° and -113° |
+
+The angles are not exact thirds because the original makes its sweeps from filtered square waves. Jürgen Haible, whose
+[description](https://github.com/jpcima/ensemble-chorus/blob/master/reference/triple_chorus/triple_chorus.html) gave the layout, thinks this
+may be part of its sound.
+
+Two trimmers set the rates, so units differ: the circuit allows 0.61 to 0.95 Hz and 5.36 to 7.79 Hz.
 
 ## CE-3
 

@@ -1,0 +1,16 @@
+{
+  "name": "Broadway Strings",
+  "after": "Nights on Broadway, Bee Gees (1975): strings",
+  "basis": "guess",
+  "sources": [
+    "https://en.wikipedia.org/wiki/ARP_String_Ensemble"
+  ],
+  "notes": "Known: an ARP String Ensemble is on the song. No source gives a setting, so all of them are ours, and the patch has not been compared with the record. The phrase is ours, not the tune. Play high, in octaves, and let go early.",
+  "demo": "72+84:.25:.1 74+86:.25:.1 77+89:1.6",
+  "values": {
+    "viola": 1,
+    "violin": 1,
+    "sustain": 0.4,
+    "volume": 0.85
+  }
+}

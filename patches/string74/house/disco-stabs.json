@@ -1,0 +1,10 @@
+{
+  "name": "Disco Stabs",
+  "demo": "72+79:.12:.2 72+79:.12:.2 74+81:.12:.2 76+84:.9",
+  "values": {
+    "viola": 1,
+    "violin": 1,
+    "sustain": 0.3,
+    "volume": 1
+  }
+}

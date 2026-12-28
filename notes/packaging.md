@@ -232,7 +232,7 @@ Put one `THIRD-PARTY.txt` in each installer and behind an About button in the ap
 [cargo-about](https://github.com/EmbarkStudios/cargo-about) listed 115 crates for Mono-82 across both systems, all under
 permissive licences, including the fonts inside egui. It missed these, which a short fixed list must add:
 
-- our panel fonts: Michroma, Jost and Liberation Sans (OFL);
+- our panel fonts: Michroma, Jost, Petit Formal Script and Liberation Sans (OFL);
 - C++ inside clap-wrapper: AudioUnitSDK (Apache-2.0), CLAP, clap-wrapper, filesystem, fmt and psl;
 - Rust's standard library.
 

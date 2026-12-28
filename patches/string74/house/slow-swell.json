@@ -1,0 +1,13 @@
+{
+  "name": "Slow Swell",
+  "demo": "48+60+67+75:3.2:.2 46+58+65+74:3.4",
+  "values": {
+    "contrabass": 1,
+    "cello": 1,
+    "viola": 1,
+    "violin": 1,
+    "crescendo": 1,
+    "sustain": 0.9,
+    "volume": 0.72
+  }
+}

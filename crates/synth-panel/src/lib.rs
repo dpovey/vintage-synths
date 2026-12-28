@@ -54,7 +54,7 @@ pub enum Kind {
     Rocker(&'static Rocker),
     /// A fader marked -5 to +5. `BANDED` only, like the next three.
     Centred,
-    /// A push button of this colour, with a light above it. For `BANDED` and `CONSOLE`.
+    /// A push button of this colour, with a light above it. For `BANDED` and `CONSOLE`, and in red for `CABINET`.
     Cap(Color32),
     /// A wide button that is on only while it is held.
     Pad(Color32),
@@ -64,6 +64,8 @@ pub enum Kind {
     Slider(Color32, &'static [(f32, &'static str)]),
     /// A box with the value in it: drag it, or click it if it has only a few. `digital` only.
     Value,
+    /// A slider lying on its side, up to the right. `CABINET` only.
+    Across,
     /// For `RACK`, like the next two: a plate with the name of the part a slot has, and an arrow either side to change it.
     Part(&'static [&'static str]),
     /// A short list, top to bottom, with a lamp at the one that is chosen.
@@ -131,6 +133,8 @@ enum Look {
     /// Dark brown sheet metal with a strip of flat coloured buttons, a data slider and a small display, and a drawer below the
     /// keys with every value in it.
     Digital(&'static Membrane),
+    /// A wooden cabinet with a black strip of red buttons and lying sliders behind a four-octave keyboard, and script nameplates.
+    Cabinet,
     /// A steel rack of modules over a keyboard, each with the face of the synth it is from.
     Rack,
 }
@@ -204,6 +208,11 @@ pub const CONSOLE: Style = Style {
 };
 pub const CONSOLE_TOP: f32 = 150.0;
 pub const CONSOLE_BOTTOM: f32 = 290.0;
+/// A black strip with white print in a wooden cabinet, laid out for a panel of 1360 by 440. Every control has a place of its own: on the
+/// strip, around y 164, or on the black block right of the keys. The name goes on a plate at the left, the tagline on one at the right.
+pub const CABINET: Style = Style {
+    top: Color32::from_rgb(0x1d, 0x1d, 0x1f), bottom: Color32::from_rgb(0x14, 0x14, 0x15), ink: Color32::from_rgb(0xe8, 0xe6, 0xde), look: Look::Cabinet,
+};
 pub const SIGNAL: Color32 = Color32::from_rgb(0xf0, 0x74, 0x2c);
 
 /// Black steel with cream print for an effect's own plug-in, of any size. Sections with a fixed place get a coloured title bar;
@@ -412,6 +421,7 @@ impl Look {
             Look::Outboard => draw::outboard::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
+            Look::Cabinet => draw::cabinet::frame(w, h),
             Look::Rack => draw::rack::frame(w, h),
         }
     }
@@ -438,6 +448,7 @@ fn width(k: Kind) -> f32 {
     match k {
         Kind::Fader | Kind::Centred | Kind::Slider(..) => 42.0,
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
+        Kind::Across => 100.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
         Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper => 66.0,
     }
@@ -1002,6 +1013,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     Kind::Switch(_) | Kind::Slide(_) => match draw::pointed(ed.panel.style.look, c, p, at, true) { Some(v) => v, None => return },
                     Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) => return,
                     Kind::Value if p.steps().is_some_and(|n| n <= 3) => return,
+                    Kind::Across => d.value + (at.x - d.from.x) / draw::fader_travel(ed.panel.style.look, c.rect) * if fine { 0.1 } else { 1.0 },
                     k => {
                         let travel = if matches!(k, Kind::Fader | Kind::Centred | Kind::Slider(..)) { draw::fader_travel(ed.panel.style.look, c.rect) } else { 180.0 };
                         d.value + (d.from.y - at.y) / travel * if fine { 0.1 } else { 1.0 }

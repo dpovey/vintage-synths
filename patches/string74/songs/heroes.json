@@ -1,0 +1,19 @@
+{
+  "name": "One Day Strings",
+  "after": "\"Heroes\", David Bowie (1977): the layer behind the guitars",
+  "basis": "guess",
+  "sources": [
+    "https://musicbrainz.org/instrument/54fc9c17-b16f-4d10-a372-c3f1bb6da70f/recordings"
+  ],
+  "notes": "Known: MusicBrainz credits an ARP Solina on the recording; it does not say which part it plays. No source gives a setting, so all of them are ours, and the patch has not been compared with the record. The phrase is ours, not the tune.",
+  "demo": "50+57+62+66:2.8:.1 55+59+62+67:2.8",
+  "values": {
+    "cello": 1,
+    "viola": 1,
+    "violin": 1,
+    "horn": 1,
+    "sustain": 0.7,
+    "output": 1,
+    "volume": 0.62
+  }
+}

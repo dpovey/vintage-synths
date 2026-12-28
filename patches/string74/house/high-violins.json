@@ -1,0 +1,12 @@
+{
+  "name": "High Violins",
+  "demo": "72:.9 74:.9 79+72:2.4",
+  "values": {
+    "viola": 0,
+    "violin": 1,
+    "sustain": 0.7,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.25,
+    "volume": 1
+  }
+}

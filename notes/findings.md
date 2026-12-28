@@ -350,6 +350,46 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
   mixer's drive and soft clip, the matrix ranges and the voice spread feel is our choice; nobody has judged the sound or the patches by
   ear yet.
 
+### String-74 (based on the ARP Solina String Ensemble)
+
+Sources:
+
+- *Service manual*: the 1976 edition ([archive.org](https://archive.org/details/ARP_Solina_Schematics)) and the 1979 one
+  ([synfo.nl](http://www.synfo.nl/servicemanuals/Solina/SOLINA_STRING-ENSEMBLE_SCHEMATICS.pdf)).
+- *Recordings of every key*: each voice of one real unit, ensemble on ([archive.org](https://archive.org/details/arp-solina)). No licence is
+  stated, so they were measured and are not kept here.
+- *Clips*: two public-domain ones of another unit, made in 1976, on Wikimedia Commons, one of them with the ensemble off.
+
+The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is given.
+
+- **F-116** (2026-12-29, unverified, sourced) The Solina as the service manual draws it: 49 keys from C2; one top-octave chip and dividers, so every
+  key has its own note and all sound at once, with octaves locked. Viola, trumpet and horn at 8', violin at 4'. Contrabass (16') and cello
+  (8') play one note, the lowest key held of the lowest 20. The horn is the trumpet with more capacitors, and wins if both are on. Each key has
+  its own release, and one amplifier makes the crescendo, which starts only when no key was held. Trumpet and horn bypass that
+  amplifier. The filters are fixed. A switch bypasses the ensemble. Two outputs: one direct, one through a filter.
+- **F-117** (2026-12-29, measured) Every key of the recorded unit is within 0.2 cents of equal temperament for its pitch class, and the whole unit 10 to 11 cents sharp.
+  String-74 uses exact equal temperament from twelve clocks.
+- **F-118** (2026-12-29, measured) On the 1976 unit, a released note takes from 0.15 to 0.2 s, at the shortest sustain, to about 2.9 s, at the
+  longest, to fall by 38 dB. It gets duller as it fades, and a new chord cuts a fading one by 10 to 12 dB. String-74 does all three.
+- **F-119** (2026-12-29, measured) The ensemble, from six recorded notes over four voices: slow sweep 0.722 to 0.729 Hz, 615 to 621 µs either way;
+  fast sweep 6.25 to 6.30 Hz, 214 to 220 µs; lines at 0, 123 and -114° in the slow sweep and 0, 144 and -113° in the fast. The circuit's trimmers
+  allow 0.61 to 0.95 Hz and 5.36 to 7.79 Hz. The middle delay, 1.95 ms, is calculated from the circuit and was not measured. Evidence:
+  `Sweeps::CLASSIC` in `crates/synth-dsp/src/ensemble.rs`.
+- **F-120** (2026-12-29, measured) String-74's harmonics against 26 of the recorded keys, at the low output with the ensemble on and the level matched, differ by
+  0.2 to 1.9 dB rms on 20 of them. The others: the two highest viola and violin keys compared, 3.2 to 4.4 dB, and trumpet's top one, 2.1; the lowest contrabass is 5.3, for a fundamental
+  that is nearly absent in the recording. The top keys are also 4 to 7 dB quieter beside the low ones than in the recordings.
+  The Commons violin clip agrees with the high output's calculated spectrum within about 2 dB, so High is the default.
+- **F-121** (2026-12-29, estimate) Not measured: the 500 Hz bass cut on the strings (the circuit suggests 300 to 500 Hz, the recordings about 650), the bass level
+  beside the strings, the crescendo's times, and stereo. This manual sums the three lines to one output, and later units have two whose wiring was not
+  found, so ours puts the lines left, centre and right; summed to mono, that is the original's balance. Pitch bend, vibrato on the wheel and keys beyond the 49
+  are our additions.
+- **F-122** (2026-12-29, measured) All 49 keys with every register on take 2.4 % of one core of an M5 Pro at 48 kHz; one key takes 1.6 %. The worst
+  alias of the three high keys tested is 76 dB below the note. The patches of the seven synths from Mono-82 to Digi-83, and Chorus-82, render the same as before, byte for byte. Evidence:
+  the ignored cost test and the alias test, `scripts/check.sh`.
+- **F-125** (2026-12-29, unverified) String-74's five song patches: the instrument is documented for each
+  ([Wikipedia](https://en.wikipedia.org/wiki/ARP_String_Ensemble), and [MusicBrainz](https://musicbrainz.org/instrument/54fc9c17-b16f-4d10-a372-c3f1bb6da70f/recordings)
+  for "Heroes"), but no source gives settings, so those are guesses. None has been compared with its record. Evidence: `patches/string74/songs/`.
+
 ## Controllers
 
 - **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel
@@ -410,6 +450,10 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
   The two memory-protect buttons became the cartridge's LOAD and SAVE, and function button 8 the ORIGINAL/CLEAN switch. EFFECTS, EDITOR and the drawer
   are ours. Evidence: `demo/digi83.png`, `demo/digi83-editor.png`.
 
+- **F-126** (2026-12-29, measured) String-74's panel has the Solina's wooden case, strip of buttons and sideways sliders, and the ensemble's button right of the keys, in
+  the original's order, checked against photos of real units. The patch display and EFFECTS, left of the keys, are ours. So are the lights over the buttons. The output switch
+  replaces two sockets, and the power switch is left out. Evidence: `demo/string74.png`.
+
 ## Effects
 
 - **F-65** (2026-12-28, measured) With the effects off, every synth sounds exactly as it did without them: all patches, rendered
@@ -433,9 +477,11 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
 - **F-45** (2026-12-28, unverified, sourced) The Dimension D's service notes give each mode's delay range and sweep time: 8 to 12 ms and
   5 to 10 ms in 4 s, then 6 to 9 ms twice in 2 s, with the two sides opposed. This is enough to build one from the
   circuit, but no recording we may use was found to check it against. Evidence: `notes/vintage-choruses.md`.
-- **F-46** (2026-12-28, unverified, sourced) The CE-1's delay and sweep ranges were found only second-hand, and the Solina
-  ensemble's not at all, only how it works. A real CE-3 pedal has been recorded with its dry signal, under CC BY 4.0.
-  Evidence: `notes/vintage-choruses.md`. Affects: which effect plug-in follows the Juno-60's chorus.
+- **F-123** (2026-12-29, unverified, sourced) The CE-1's delay and sweep ranges were found only second-hand. A real CE-3 pedal has been
+  recorded with its dry signal, under CC BY 4.0. The Solina's ensemble has now been measured (F-119). Evidence:
+  `notes/vintage-choruses.md`.
+- **F-124** (2026-12-29, measured) Ensemble-74 is String-74's ensemble with a mix knob. Off, it passes the sound unchanged to the bit. It costs
+  0.13 % of a core. Evidence: `scripts/check.sh`, `cargo run --release -p synth-dsp --example fx_cost`.
 - **F-75** (2026-12-28, measured) At its default mix Chorus-82 gives the same sound as Poly-82's chorus, which was fitted to
   recordings (F-31, F-32), to within 0.00001 of full scale on a saw chord, apart from one fixed gain that keeps the loudness.
   Switching it on changes the level by -1.1 to -0.3 dB on pink noise and that chord, and by -0.7 to +1.5 dB on the
@@ -512,3 +558,7 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
   Windows' own OpenGL 1.1. Simulated under Wine with Mono-82. With Mesa's software OpenGL all five panels draw. Affects: any test in a VM,
   and release.
   Superseded by F-112 (2026-12-29): the panel now fails politely.
+- **F-46** (2026-12-28, unverified, sourced) The CE-1's delay and sweep ranges were found only second-hand, and the Solina
+  ensemble's not at all, only how it works. A real CE-3 pedal has been recorded with its dry signal, under CC BY 4.0.
+  Evidence: `notes/vintage-choruses.md`. Affects: which effect plug-in follows the Juno-60's chorus.
+  Superseded by F-119 and F-123 (2026-12-29): the Solina's ensemble has been measured.

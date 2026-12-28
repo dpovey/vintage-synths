@@ -1,0 +1,21 @@
+{
+  "name": "Saved Tonight Strings",
+  "after": "Someone Saved My Life Tonight, Elton John (1975): strings",
+  "basis": "guess",
+  "sources": [
+    "https://en.wikipedia.org/wiki/ARP_String_Ensemble",
+    "https://www.vintagesynth.com/arp/string.php"
+  ],
+  "notes": "Known: an ARP String Ensemble is on the song. No source gives a setting, so all of them are ours, and the patch has not been compared with the record. The phrase is ours, not the tune.",
+  "demo": "56+60+63+68:2.2:.1 55+58+63+67:2.6",
+  "values": {
+    "cello": 1,
+    "viola": 1,
+    "violin": 1,
+    "crescendo": 0.3,
+    "sustain": 0.65,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.2,
+    "volume": 0.71
+  }
+}

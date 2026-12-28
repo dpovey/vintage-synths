@@ -1,6 +1,7 @@
 use super::*;
 use synth_dsp::{
     chorus::{self, Sweep, WET},
+    ensemble::{Ensemble, Sweeps},
     fx::sweeps::SWEEPS,
     overload,
 };
@@ -74,4 +75,35 @@ pub fn poly82_chorus(m: &Make) -> Box<dyn Chorus> {
 }
 pub fn quad78_chorus(m: &Make) -> Box<dyn Chorus> {
     Box::new(Delays { core: chorus::Chorus::new(m.sample_rate), sweeps: &[Sweep::DEEP], wet: 0.9 })
+}
+/// It has one input, and no dry sound except at first: its delays start empty, and what comes out of them would start with a step.
+struct ThreeLines {
+    core: Ensemble,
+    /// How much of the lines is heard; below 0 while they fill.
+    wet: f32,
+    step: f32,
+}
+impl ThreeLines {
+    const FILL_S: f32 = 0.004;
+    const FADE_S: f32 = 0.01;
+    const EMPTY: f32 = -Self::FILL_S / Self::FADE_S;
+}
+impl Part for ThreeLines {
+    fn clear(&mut self) {
+        self.core.clear();
+        self.wet = Self::EMPTY;
+    }
+}
+impl Chorus for ThreeLines {
+    #[inline]
+    fn next(&mut self, x: [f32; 2], _: usize) -> [f32; 2] {
+        // each side is one line and half of another
+        const LEVEL: f32 = 0.894;
+        let (a, b) = self.core.next(0.5 * (x[0] + x[1]), &Sweeps::CLASSIC);
+        self.wet = (self.wet + self.step).min(1.0);
+        x.blend([LEVEL * a, LEVEL * b], self.wet.max(0.0))
+    }
+}
+pub fn string74_ensemble(m: &Make) -> Box<dyn Chorus> {
+    Box::new(ThreeLines { core: Ensemble::new(m.sample_rate), wet: ThreeLines::EMPTY, step: 1.0 / (ThreeLines::FADE_S * m.sample_rate) })
 }

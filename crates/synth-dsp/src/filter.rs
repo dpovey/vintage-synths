@@ -1,7 +1,35 @@
-//! Four-pole low-pass made of four OTA stages in a feedback loop, the topology of the 1980s polysynth filter chips.
-//! Trapezoidal integrators solved without a delay in the loop; each stage's tanh is applied as a gain taken from the
-//! previous sample, so the loop has a closed form. Run it oversampled.
+//! Two low-pass filters: a plain second-order one, and a four-pole one that can oscillate.
 
+/// Second-order low-pass (bilinear), transposed direct form II.
+#[derive(Clone, Copy)]
+pub struct LowPass {
+    b0: f32,
+    a1: f32,
+    a2: f32,
+    z: [f32; 2],
+}
+impl LowPass {
+    pub fn new(hz: f32, q: f32, sr: f32) -> Self {
+        let w = std::f32::consts::TAU * hz.min(0.45 * sr) / sr;
+        let alpha = w.sin() / (2.0 * q);
+        let a0 = 1.0 + alpha;
+        Self { b0: 0.5 * (1.0 - w.cos()) / a0, a1: -2.0 * w.cos() / a0, a2: (1.0 - alpha) / a0, z: [0.0; 2] }
+    }
+    #[inline]
+    pub fn next(&mut self, x: f32) -> f32 {
+        let y = self.b0 * x + self.z[0];
+        self.z[0] = 2.0 * self.b0 * x - self.a1 * y + self.z[1];
+        self.z[1] = self.b0 * x - self.a2 * y;
+        y
+    }
+    pub fn reset(&mut self) {
+        self.z = [0.0; 2];
+    }
+}
+
+/// Four-pole low-pass made of four OTA stages in a feedback loop, the topology of the 1980s polysynth filter chips.
+/// Trapezoidal integrators solved without a delay in the loop; each stage's tanh is applied as a gain taken from the
+/// previous sample, so the loop has a closed form. Run it oversampled.
 #[derive(Clone)]
 pub struct OtaLadder {
     /// How much of the bass that resonance removes is given back at the input: 0 none, 1 all.

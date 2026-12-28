@@ -1,0 +1,11 @@
+{
+  "name": "Horns",
+  "demo": "53+60:.8 55+62:.8 57+65:2.2",
+  "values": {
+    "viola": 0,
+    "violin": 0,
+    "horn": 1,
+    "sustain": 0.35,
+    "volume": 1
+  }
+}

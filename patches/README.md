@@ -74,6 +74,18 @@ Trumpet and Voice. The rest are ours.
 The original's factory voices are not included, and none of ours was converted from one. If you have them as a file, Digi-83 loads it.
 The numbers at the front of these files give each voice its button.
 
+### String-74
+
+The instrument is documented for each song, but no source gives its settings, so all of them are ours.
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Shine On You Crazy Diamond, Pink Floyd: opening chords | Slow Diamond | our guess |
+| Someone Saved My Life Tonight, Elton John: strings | Saved Tonight Strings | our guess |
+| Nights on Broadway, Bee Gees: strings | Broadway Strings | our guess |
+| Fool to Cry, The Rolling Stones: strings | Fool's Strings | our guess |
+| "Heroes", David Bowie: the layer behind the guitars | One Day Strings | our guess; which part it plays is not documented |
+
 Only Duo-78's two Doctor Who patches have been measured against a recording of their song. Each file has the sources, which effects are from the
 recipe and which are ours, and how to play it.
 

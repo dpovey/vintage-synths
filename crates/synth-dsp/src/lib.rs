@@ -2,6 +2,9 @@
 pub mod arp;
 pub mod cascade;
 pub mod chorus;
+pub mod circuit;
+pub mod divider;
+pub mod ensemble;
 pub mod env;
 pub mod filter;
 pub mod fm;

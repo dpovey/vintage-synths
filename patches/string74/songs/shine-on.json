@@ -1,0 +1,22 @@
+{
+  "name": "Slow Diamond",
+  "after": "Shine On You Crazy Diamond, Pink Floyd (1975): opening chords",
+  "basis": "guess",
+  "sources": [
+    "https://en.wikipedia.org/wiki/ARP_String_Ensemble"
+  ],
+  "notes": "Known: Richard Wright played this instrument on the song. No source gives a setting, so all of them are ours, and the patch has not been compared with the record. The phrase is ours, not the tune. Hold a low minor chord with the highest key an octave or more above it, and change one note at a time.",
+  "demo": "43+55+62+70:4:.1 43+55+63+70:3.4",
+  "values": {
+    "contrabass": 1,
+    "cello": 1,
+    "viola": 1,
+    "violin": 1,
+    "bass": 0.75,
+    "crescendo": 0.6,
+    "sustain": 0.95,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.35,
+    "volume": 0.69
+  }
+}

@@ -30,6 +30,7 @@ synths! {
     quad78,
     digi83,
     graft26,
+    string74,
 }
 
 pub fn find(id: &str) -> Option<&'static Entry> {

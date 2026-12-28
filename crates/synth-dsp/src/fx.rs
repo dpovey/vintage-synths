@@ -10,6 +10,7 @@
 
 pub mod chorus;
 pub mod echo;
+pub mod ensemble;
 pub mod eq;
 pub mod reverb;
 pub mod sweeps;
@@ -20,7 +21,7 @@ pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO])
 }
 
 pub struct Info {

@@ -4,21 +4,21 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p digi83 -p graft26 -p chorus82 -p synth-app)
+P=(-p synth-dsp -p synth-parts -p synth-surface -p synth-panel -p synth-plugin -p mono82 -p poly78 -p mono70 -p poly82 -p duo78 -p quad78 -p digi83 -p graft26 -p string74 -p chorus82 -p ensemble74 -p synth-app)
 cargo test -q -j 6 $P > target/check/tests.txt 2>&1 || { grep -E 'panicked|FAILED|^error' target/check/tests.txt; exit 1; }
 grep -c . target/check/tests.txt >/dev/null && awk '/^test result/ {n += $4} END {print n " tests passed"}' target/check/tests.txt
-for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 graft26 chorus82; do
+for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 graft26 string74 chorus82 ensemble74; do
   if cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in $p" >&2; exit 1; fi
 done
 if cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL; then echo "GPL code in the app" >&2; exit 1; fi
 # everything still compiles for Windows, if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]]; then
-  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,digi83/plugin,graft26/plugin,chorus82/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
+  cargo check -j 6 $P --features mono82/plugin,poly78/plugin,mono70/plugin,poly82/plugin,duo78/plugin,quad78/plugin,digi83/plugin,graft26/plugin,string74/plugin,chorus82/plugin,ensemble74/plugin --target x86_64-pc-windows-msvc > target/check/windows.txt 2>&1 ||
     { grep -A6 '^error' target/check/windows.txt; echo "FAIL does not compile for Windows"; exit 1; }
   echo "ok   compiles for Windows"
 else echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 graft26 chorus82; do scripts/bundle.sh $p 2>&1 | tail -1; done
+for p in mono82 poly78 mono70 poly82 duo78 quad78 digi83 graft26 string74 chorus82 ensemble74; do scripts/bundle.sh $p 2>&1 | tail -1; done
 scripts/app.sh 2>&1 | tail -1
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
@@ -262,10 +262,33 @@ expect 'Cutoff = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 700 
 # a patch, as in the README's picture
 host open ctl '{"cmd":"patch","name":"weather station"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/graft26.png
 }
+string74() {
+use String-74 St74
+# all 49 keys at once with every register on; the last one still adds its note
+all49=(); for ((n = 36; n < 85; n++)); do all49+=(midi 90 $(printf %x $n) 64); done
+host set Contrabass=1 set Cello=1 set Trumpet=1 set Horn=1 $all49 run 1 state
+last() { host $@ run 1 | sed -n 's/ cpu.*//p'; }
+[[ $(last $all49) != $(last ${all49[1,-4]}) ]] && echo "ok   49 keys" || { echo "FAIL the 49th key is silent"; exit 1; }
+host open midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/string74.png
+# buttons, sliders that lie on their sides, and the switch for the output
+expect 'Violin = 0.0000' open click 1070 164 get Violin
+expect 'Cello = 1.0000' open click 508 164 get Cello
+expect 'Modulation = 0.0000' open click 1267 290 get Modulation
+expect 'Output = 1.0000' open click 1275 354 get Output
+expect 'Crescendo = 0.5*' open pull 672 164 40 0 get Crescendo
+expect 'Volume = 0.3[89]*' open pull 939 164 -15 0 get Volume
+expect 'Volume = 0.6000' open drag 939 164 -30 get Volume   # up and down does nothing
+# only the low end of each range is the note; its overtones cross zero more often
+bent '2[12]?-* 24?-* ' set Modulation=0 set Violin=0 run .3 run .5 midi E0 7F 7F run .3 run .5
+host open hold 320 370 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# a Launchkey fader waits until it reaches the slider
+expect 'Crescendo = 0.0000' open midi BF 06 40 run .1 click 700 40 get Crescendo
+expect 'Crescendo = 0.5*' open midi BF 06 00 run .1 midi BF 06 40 run .1 click 700 40 click 700 40 get Crescendo
+}
 effects() {
 use Poly-78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Digi-83:Dg83 Graft-26:Gr26; do
+for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Digi-83:Dg83 Graft-26:Gr26 String-74:St74; do
   use ${x%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX .* 0\.\.1 now 0$') -ge 4 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' run .1 state
@@ -277,6 +300,7 @@ use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 996 171 g
 use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1026 159 get 'FX Reverb'
 use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1004 155 get 'FX Reverb'
 use Graft-26 Gr26; expect 'FX Reverb = 1.0000' open click 882 26 click 1000 200 get 'FX Reverb'
+use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1030 157 get 'FX Reverb'
 use Poly-78 Po78
 expect 'FX Chorus = 1.0000'  open click 878 27 click 504 209 get 'FX Chorus'
 expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 584 97 -20 get 'FX Chorus Mix'
@@ -335,7 +359,18 @@ expect 'Mix = 0.5652' open drag 315 123 -36 click 315 123 click 315 123 get Mix
 expect 'Mix = 0.5652' open rclick 315 123 click 200 24 click 390 100 get Mix
 host open tone 440 .3 shot target/check/chorus82.png
 }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 digi83 graft26 effects chorus82 app) ids=()
+ensemble74() {
+use Ensemble-74 aufx:En74
+SUB=aufx:En74; host tone 440 .3 run .5 run 1
+for SUB in aufx:En74 aufx1:En74; do
+  got=$(host tone 440 .3 run .5 set Modulation=0 run .5 run .5 | grep '^run' | tail -1); [[ $got == *'changed 0.0000000' ]] && echo "ok   $SUB off" || { echo "FAIL $got"; exit 1; }
+  got=$(host tone 440 .3 run .5 run 1 | grep '^run' | tail -1); [[ $got == *'L-R 0.'*[1-9]* ]] && echo "ok   $SUB wide" || { echo "FAIL $got"; exit 1; }
+done
+SUB=aufx:En74
+expect 'Modulation = 0.0000' open click 101 148 get Modulation
+host open tone 440 .3 shot target/check/ensemble74.png
+}
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 digi83 graft26 string74 effects chorus82 ensemble74 app) ids=()
 for j in $jobs; do $j > target/check/$j.txt 2>&1 & ids+=$!; done
 ok=0; for i in $ids; do wait $i || ok=1; done
 for j in $jobs; do cat target/check/$j.txt; done

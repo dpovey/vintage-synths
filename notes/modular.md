@@ -25,7 +25,7 @@ the slots don't have.
 | LFO | Mono-82, Poly-78, Poly-82, Duo-78, Quad-78 |
 | Sample and hold | Duo-78, Quad-78 |
 | Amplifier | Poly-78 (clean), Quad-78 (overloads) |
-| Chorus | off, Poly-82, Quad-78 |
+| Chorus | off, Poly-82, Quad-78, String-74 (its ensemble) |
 
 - **The mixer** is ours. Its ring modulator is Duo-78's, and always takes both oscillators' pulses. It clips softly at four times one
   oscillator's full level, because everything turned up would drive a filter far beyond what it does in its own synth.
@@ -74,8 +74,7 @@ The tests then play it with every filter, check its level and swap it while it s
 | Coming from | Part | Needs |
 |---|---|---|
 | Digi-83, based on the DX7 | operator pair as an oscillator | parameters for ratio, index and feedback, and an envelope of its own for the index. The whole synth's six operators are too many controls for a slot |
-| the Solina-based synth | divider | fits as an oscillator with new waves. The real one divides one top octave for all notes, so its voices must share a phase: `make` gets the voice's number now and would get the shared phase too |
-| | ensemble | fits the chorus slot as it is |
+| String-74, based on the Solina | divider | fits as an oscillator with new waves. The real one divides one top octave for all notes, so its voices must share a phase: `make` gets the voice's number now and would get the shared phase too |
 | the CS-80-based synth | filter pair | a second cutoff and resonance; one part in the filter slot, as its two halves belong together |
 | | ring modulator | a slot in place of the mixer's knob, because it has its own sine and envelope |
 | | aftertouch | two sources at the end of the matrix's list |

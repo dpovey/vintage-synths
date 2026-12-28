@@ -1,0 +1,15 @@
+{
+  "name": "Phased Strings",
+  "demo": "50+57+65+69:2.6:.1 48+55+64+67:2.6",
+  "values": {
+    "cello": 1,
+    "viola": 1,
+    "violin": 1,
+    "sustain": 0.8,
+    "fx_chorus": 1,
+    "fx_chorus_rate": 0.2,
+    "fx_chorus_depth": 0.8,
+    "fx_chorus_mix": 0.45,
+    "volume": 0.68
+  }
+}

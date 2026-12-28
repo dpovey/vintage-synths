@@ -13,11 +13,13 @@ licensed.
 | Duo-78 | ARP Odyssey Mk III | plays; ranges set from the service manual and schematics, sound not yet compared with a real one |
 | Quad-78 | Roland Jupiter-4 | plays; ranges set from the service notes, voice spread and glide checked against recordings of a real unit; whole patches not yet compared with a real one |
 | Digi-83 | Yamaha DX7 | plays, and loads the original's patch files; built from published studies of the sound chip and its firmware, and checked against another open-source engine; not yet compared with a real one |
-| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78 | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
+| Graft-26 | no original: parts of Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, and String-74's ensemble | plays; you choose which synth's oscillators, filter, envelopes and other parts it is made of |
+| String-74 | ARP Solina String Ensemble | plays; circuit taken from the service manual, tone and ensemble checked against recordings of real units; whole patches not yet compared with a real one |
 
 | Effect | Based on | State |
 |---|---|---|
 | Chorus-82 | the chorus in the Roland Juno-60 | works on any track; sweeps, balance and tone matched to recordings of a real unit; without the original's noise |
+| Ensemble-74 | the ensemble in the ARP Solina String Ensemble | works on any track; sweeps matched to recordings of a real unit; without the original's noise |
 
 This is an independent project, not made or endorsed by the makers of the originals. Their product names belong to
 their owners and are used here only to say what each synth or effect is based on.
@@ -30,7 +32,9 @@ their owners and are used here only to say what each synth or effect is based on
 ![Quad-78](demo/quad78.png)
 ![Digi-83](demo/digi83.png)
 ![Graft-26](demo/graft26.png)
+![String-74](demo/string74.png)
 ![Chorus-82](demo/chorus82.png)
+![Ensemble-74](demo/ensemble74.png)
 
 ## Play without a DAW
 
@@ -62,7 +66,7 @@ To add a synth to the app: a line in `app/src/synths.rs`, its crate in `app/Carg
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, chorus, echo, reverb), two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder and integrator-cascade low-pass filters, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, ADSR and attack-release envelopes, LFOs, stereo chorus, three-line string ensemble, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), resampling, effects (EQ, chorus, echo, reverb), two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-parts` | the parts of the synths by kind (oscillators, filters, envelopes and so on), numbered for good, in slots that change part without a click | `synth-dsp` |
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup | nothing |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
@@ -87,8 +91,8 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 ```sh
 scripts/check.sh                      # tests, licence check, offline host checks (no sound, no Logic)
 scripts/bundle.sh mono82 --install    # build and install; close Logic and MainStage first
-auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Digi-83: digi83, Dg83; Graft-26: graft26, Gr26)
-auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82)
+auval -v aumu Mo82 Dpvy               # Apple's validator (Poly-78: poly78, Po78; Mono-70: mono70, Mo70; Poly-82: poly82, Po82; Duo-78: duo78, Du78; Quad-78: quad78, Qu78; Digi-83: digi83, Dg83; Graft-26: graft26, Gr26; String-74: string74, St74)
+auval -v aufx Ch82 Dpvy               # the same for an effect (Chorus-82: chorus82; Ensemble-74: ensemble74, En74)
 scripts/bundle.sh mono82 --uninstall
 scripts/demo.py demo/songs            # render every patch that has a demo phrase
 ```
@@ -119,6 +123,8 @@ Audio Units > Dpvy > Chorus-82.
   algorithm, the LFO's two depths and delay, operator 1's decay and release, transpose, and portamento time.
   Graft-26: faders to both envelopes and volume; knobs to the filter's cutoff, resonance and envelope amount, drive, both
   oscillators' levels, ring modulator and LFO rate.
+  String-74: faders to the bass volume, crescendo, sustain, all the registers but the horn, and volume; knobs to the horn,
+  modulation, output and tuning.
   In a host, the keyboard's custom modes send their own numbers: use learn.
 - **On the panel:** wheels and the bender work with the mouse. Mono-82's bender goes sideways for pitch and filter and
   up for vibrato, by the three sliders above it, and springs back. Poly-82's bends pitch and filter by the amounts set above it, and pushing it up brings in the LFO.
@@ -137,6 +143,11 @@ Audio Units > Dpvy > Chorus-82.
 - **Digi-83's controllers:** how hard you play matters most, by an amount set for each operator. The mod wheel, foot control (CC 4), breath
   control (CC 2) and the keys' pressure (channel aftertouch) each have a range and three switches: pitch, amplitude and EG bias, which
   opens the operators that have amplitude sensitivity. The wheel and the pressure start out as vibrato.
+- **String-74's keys:** all of them can sound at once, and how hard you play makes no difference. CONTRABASS and CELLO play only the
+  lowest key held, on the lowest 20 keys. HORN takes over from TRUMPET when both are on. CRESCENDO sets how quietly the strings and bass
+  start before they fade in, from the first key only; the brass comes in at once. SUSTAIN LENGTH is how long notes last after you let go.
+- **String-74's OUTPUT:** the original has two sockets: HIGH is the bright one, LOW is duller at the top. MODULATION off takes the
+  ensemble away.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else. On Poly-82 the
   mod wheel acts as its LFO TRIG button, by degrees.
 
@@ -191,7 +202,15 @@ the two sides sweeping in opposite directions.
   changes by about 1.5 dB at most.
 - Its controls can be automated in the host. Controller learn, presets and `scripts/synth` are for the synths only.
 
-It has the same sweeps as Poly-82's own chorus. The Chorus in the next section has free rate and depth instead.
+It has the same sweeps as Poly-82's own chorus. The Chorus under [Effects in every synth](#effects-in-every-synth) has free rate and depth instead.
+
+## Ensemble-74
+
+String-74's ensemble for any track: three copies of the sound, each moved by a slow and a fast sweep a third of a turn apart.
+The inputs are summed to mono first, as the original has one. On a mono track, choose the mono to stereo version.
+
+- **MODULATION** off passes the sound unchanged.
+- **MIX** is ours. At 100 %, the default, only the three copies are heard, as in the original.
 
 ## Effects in every synth
 
@@ -240,13 +259,10 @@ The limit above applies here too: with the synth's window closed, changes are he
 
 ## Roadmap
 
-Next, in this order:
+Next: Yamaha CS-80, one voice first, then complete with velocity and both kinds of MIDI aftertouch; the mod wheel stands in
+for keyboards that send none.
 
-1. ARP Solina string machine
-2. Yamaha CS-80, one voice first, then complete with velocity and both kinds of MIDI aftertouch; the mod wheel stands in
-   for keyboards that send none
-
-After those, order open: parts from Digi-83 and later synths in Graft-26, then patch cables between its modules; Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
+After that, order open: parts from Digi-83 and later synths in Graft-26, then patch cables between its modules; Oberheim OB-Xa, PPG Wave, Korg MS-20, Roland TB-303, Roland D-50. The
 [Doctor Who theme study](notes/doctor-who-theme.md) adds a phase unit, a tape machine, an EMS vocoder and the Synthi 100.
 
 ## Rules for a new synth
@@ -263,7 +279,7 @@ After those, order open: parts from Digi-83 and later synths in Graft-26, then p
 
 - Code and presets here: MIT.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
-  editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost and Liberation Sans, regular and bold (OFL,
+  editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,
   `crates/synth-panel/fonts`); a binary release must include those notices.
 - nih-plug's `vst3` feature stays off: it brings in GPL code. `scripts/check.sh` fails if any GPL crate is linked.
 - GPL synths are references to run and measure, never sources to copy. Their renders go in `reference/` (not in git).

@@ -1,0 +1,11 @@
+{
+  "name": "Trumpets",
+  "demo": "60+67:.3:.1 60+67:.3:.1 65+69:1.6",
+  "values": {
+    "viola": 0,
+    "violin": 0,
+    "trumpet": 1,
+    "sustain": 0.2,
+    "volume": 1
+  }
+}

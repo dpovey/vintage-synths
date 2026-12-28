@@ -1,0 +1,11 @@
+{
+  "name": "Bare Dividers",
+  "demo": "60+64+67:1.2:.1 62+65+69:1.6",
+  "values": {
+    "viola": 1,
+    "violin": 1,
+    "modulation": 0,
+    "sustain": 0.15,
+    "volume": 0.85
+  }
+}

@@ -1,5 +1,6 @@
 //! Painting. All coordinates are design points, scaled on the way out.
 pub mod banded;
+pub mod cabinet;
 pub mod console;
 pub mod diagram;
 pub mod digital;
@@ -32,6 +33,8 @@ pub fn fonts() -> egui::FontDefinitions {
     let data = egui::FontData::from_static(include_bytes!("../fonts/LiberationSans-Regular.ttf"));
     f.font_data.insert("liberation regular".into(), Arc::new(data));
     f.families.insert(diagram::lettering(), vec!["liberation regular".into()]);
+    f.font_data.insert("petit formal script".into(), Arc::new(egui::FontData::from_static(cabinet::FONT)));
+    f.families.insert(cabinet::script(), vec!["petit formal script".into()]);
     for (name, bytes) in upright::FONTS {
         f.font_data.insert(name.into(), Arc::new(egui::FontData::from_static(bytes)));
         f.families.insert(egui::FontFamily::Name(name.into()), vec![name.into()]);
@@ -52,6 +55,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Console => console::TRAVEL,
         Look::Digital(_) => digital::TRAVEL,
         Look::Rack => rack::TRAVEL,
+        Look::Cabinet => cabinet::TRAVEL,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -62,6 +66,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Digital(_) => digital::reach(k),
         Look::Console => console::reach(k),
         Look::Rack => rack::reach(k),
+        Look::Cabinet => cabinet::reach(k),
         _ => upright::reach(k),
     }
 }
@@ -85,6 +90,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Outboard, _) => outboard::pointed(c, now, at),
         (Look::Console, _) => console::pointed(c, at, dragging),
         (Look::Rack, _) => if dragging { None } else { rack::pointed(c, now, q.steps(), at) },
+        (Look::Cabinet, _) => cabinet::pointed(c, at),
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
     }
@@ -399,6 +405,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Digital(m) => digital::panel(&p, m, def, l, ps, sh, v, preset, library),
         Look::Console => console::panel(&p, def, l, ps, sh, v, preset),
         Look::Rack => rack::panel(&p, def, l, ps, sh, v, preset),
+        Look::Cabinet => cabinet::panel(&p, def, l, ps, sh, v, preset),
     }
     if !board.is_empty() {
         let any_on = board.iter().any(|d| ps[d.switch].value() > 0.5);
@@ -494,7 +501,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
             p.fill(c.rect.shrink(1.0), 4.0, AMBER.gamma_multiply(0.45));
         }
         match c.kind {
-            Kind::Fader | Kind::Centred | Kind::Slider(..) | Kind::Value => fader(p, c.rect, q.value(), ghost, hot),
+            Kind::Fader | Kind::Centred | Kind::Slider(..) | Kind::Value | Kind::Across => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
             Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper => dial(p, c.rect, q.value(), ghost, hot, None),
             Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),

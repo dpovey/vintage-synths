@@ -2,6 +2,7 @@
 //! an LFO keeps sweeping. When the two sides sweep in opposite directions, a mono source becomes wide.
 //! It needs no oversampling, and works after anything: a mono source goes into both inputs.
 
+use crate::filter::LowPass;
 use std::f32::consts::TAU;
 
 /// How the delays move. Any values will do; the constants are classic settings.
@@ -34,30 +35,6 @@ impl Sweep {
 pub const WET: f32 = 1.3;
 
 const SIZE: usize = 4096;
-
-/// Second-order low-pass (bilinear), transposed direct form II.
-#[derive(Clone, Copy)]
-struct LowPass {
-    b0: f32,
-    a1: f32,
-    a2: f32,
-    z: [f32; 2],
-}
-impl LowPass {
-    fn new(hz: f32, q: f32, sr: f32) -> Self {
-        let w = TAU * hz.min(0.45 * sr) / sr;
-        let alpha = w.sin() / (2.0 * q);
-        let a0 = 1.0 + alpha;
-        Self { b0: 0.5 * (1.0 - w.cos()) / a0, a1: -2.0 * w.cos() / a0, a2: (1.0 - alpha) / a0, z: [0.0; 2] }
-    }
-    #[inline]
-    fn next(&mut self, x: f32) -> f32 {
-        let y = self.b0 * x + self.z[0];
-        self.z[0] = 2.0 * self.b0 * x - self.a1 * y + self.z[1];
-        self.z[1] = self.b0 * x - self.a2 * y;
-        y
-    }
-}
 
 /// One side: a bucket-brigade delay's filters before and after a delay line.
 #[derive(Clone)]
@@ -145,7 +122,7 @@ impl Chorus {
         for s in &mut self.sides {
             s.line.fill(0.0);
             (s.pole, s.low) = (0.0, 0.0);
-            s.before.iter_mut().chain(&mut s.after).for_each(|f| f.z = [0.0; 2]);
+            s.before.iter_mut().chain(&mut s.after).for_each(LowPass::reset);
         }
     }
 
