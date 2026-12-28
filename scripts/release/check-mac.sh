@@ -21,7 +21,7 @@ P="$R/Library/Audio/Plug-Ins" A="$R/Applications/Vintage Synths"
 want=(); for p in $plugins; do named $p; want+=("$P/Components/$NAME.component" "$P/VST3/$NAME.vst3" "$P/CLAP/$NAME.clap"); done
 want+=("$A/Vintage Synths.app"); got=("$P"/*/*(N) "$A"/*.app(N))
 want=(${(o)want}); got=(${(o)got})
-[[ "${(F)want}" == "${(F)got}" ]] && ok "$#got bundles, and nothing else" || fail "the bundles differ: ${(j:, :)${got:|want}} ${(j:, :)${want:|got}}"
+[[ "${(F)want}" == "${(F)got}" ]] && ok "$#got bundles, and nothing else" || fail "the bundles differ: ${${got:|want}[*]:t} ${${want:|got}[*]:t}"
 [[ -x "$A/Uninstall.command" && -s "$A/Licences.txt" ]] && ok "uninstaller and licences" || fail "no uninstaller or licences"
 (( $(grep -c '<key>choiceIdentifier</key>' "$X/choices.xml") >= 4 * $#plugins )) && ok "a choice of each plug-in and format" || fail "choices"
 
@@ -44,7 +44,7 @@ spctl --assess --type install "$pkg" 2>&1 | sed 's/^/     Gatekeeper: /' || true
 # what a project knows them by must be as in the last release, whose list is kept in the repository
 app="$A/Vintage Synths.app/Contents/MacOS/Vintage Synths"
 { "$app" --silent --data "$X/app-arm" --tour --for 6 | grep '^peak' >/dev/null && echo "ok   the app, hardened, opens every panel" || echo "FAIL the app"; } > "$X/app.txt" 2>/dev/null
-{ [[ -n "${NO_X86:-}" ]] || arch -x86_64 "$app" --silent --data "$X/app-x86" --tour --for 12 | grep '^peak' >/dev/null && echo "ok   the app under Rosetta" || echo "FAIL the app under Rosetta"; } >> "$X/app.txt" 2>/dev/null
+if [[ -n "${NO_X86:-}" ]]; then echo "skip the app under Rosetta" >> "$X/app.txt"; else { arch -x86_64 "$app" --silent --data "$X/app-x86" --tour --for 12 | grep '^peak' >/dev/null && echo "ok   the app under Rosetta" || echo "FAIL the app under Rosetta"; } >> "$X/app.txt" 2>/dev/null; fi
 cat "$X/app.txt"; ! grep -q FAIL "$X/app.txt" || bad=1
 rm -rf "$OUT/checks"; mkdir -p "$OUT/checks"
 scripts/release/validate.sh "$P" arm64 | grep -v '^ok' || true

@@ -35,9 +35,12 @@ sign() {
   codesign --verify --strict "$1"
 }
 
-if [[ -n "${SYNTH_TOOLS:-}" ]]; then scripts/release/licences.sh --check; else echo "skip the licence check: SYNTH_TOOLS is not set"; fi
+if [[ -n "${SYNTH_TOOLS:-}" ]]; then scripts/release/licences.sh --check
+elif [[ "${SIGN:-}" == must ]]; then echo "FAIL the licence check needs SYNTH_TOOLS" >&2; exit 1
+else echo "skip the licence check: SYNTH_TOOLS is not set"; fi
 
-# the builder's own folders stay out of the files
+# the builder's own folders stay out of the files; the compilers' flags are split at spaces
+[[ "$HOME$D$PWD" != *' '* ]] || { echo "FAIL the folders for this can't have a space in their names: $HOME, $D, $PWD" >&2; exit 1; }
 export MACOSX_DEPLOYMENT_TARGET=11.0 RUSTFLAGS="--remap-path-prefix=$HOME=/build --remap-path-prefix=$D=/build/target --remap-path-prefix=$PWD=/build/synths"
 export CXXFLAGS="-DCLAP_WRAPPER_LOGLEVEL=0 -ffile-prefix-map=$HOME=/build -ffile-prefix-map=$PWD=/build/synths" CFLAGS="-ffile-prefix-map=$HOME=/build"
 unset RUSTC_WRAPPER

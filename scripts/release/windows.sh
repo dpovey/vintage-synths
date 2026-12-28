@@ -24,7 +24,9 @@ if [[ $(uname) == Darwin ]]; then
   export RUSTFLAGS="-C target-feature=+crt-static -C link-arg=-static -L native=$(echo "$SYNTH_TOOLS"/llvm-mingw/*/x86_64-w64-mingw32/lib) --remap-path-prefix=$HOME=/build --remap-path-prefix=$D=/build/target"
 else
   target=x86_64-pc-windows-msvc trial=
-  export RUSTFLAGS="-C target-feature=+crt-static --remap-path-prefix=$(cygpath -w "$HOME")=/build --remap-path-prefix=$(cygpath -w "$PWD")=/build/synths"
+  export CXXFLAGS="-DCLAP_WRAPPER_LOGLEVEL=0"
+  # split at this character, since a folder's name may have a space
+  s=$'\x1f'; export CARGO_ENCODED_RUSTFLAGS="-Ctarget-feature=+crt-static${s}--remap-path-prefix=$(cygpath -w "$HOME")=/build${s}--remap-path-prefix=$(cygpath -w "$PWD")=/build/synths"
 fi
 # the app is built by itself: it can't hold synths that have a plug-in's entry points
 CARGO_TARGET_DIR="$D/plugins" cargo build --release --locked -j "${JOBS:-6}" "${packages[@]}" --features "$features" --target $target
