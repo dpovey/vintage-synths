@@ -1217,7 +1217,11 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::Write(_) | Hit::Jack(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::Menu(_))) && l.list.contains(at) { hit = None }
         if pressed && hit != Some(Hit::List) {
             v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_) | Hit::Bender | Hit::Pad(_) | Hit::Ribbon));
-            if let Some(i) = v.over_item { choose(s, ed, ps, &presets[i], v.deck.edited.take()) }
+            if let Some(i) = v.over_item {
+                let was = v.deck.edited.take();
+                v.menu.keep(ed, was.clone().unwrap_or_else(|| ps.iter().map(P1::value).collect()));
+                choose(s, ed, ps, &presets[i], was);
+            }
         }
     }
     v.hover = v.drag.as_ref().map(|d| d.hit).or(hit);
@@ -1449,7 +1453,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             ed.size.set_requested_size(((l.size.x * k) as u32, (l.size.y * k) as u32));
         },
         Hit::Deck(part) => deck::release(s, ed, ps, &v.deck, part),
-        Hit::Menu(part) => if let Look::Sparse(m) = ed.panel.style.look { menu::release(s, m, ps, &v.menu, part) },
+        Hit::Menu(part) => if let Look::Sparse(m) = ed.panel.style.look { menu::release(s, m, ps, &mut v.menu, part) },
         Hit::Ribbon => sh.touch_ribbon(None),
         Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
         Hit::Jack(_) => if let Some(c) = v.loose.take() && c.drop(&ed.cables, l.jack_at(at)) { cables::changed(s, ps) },

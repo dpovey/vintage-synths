@@ -42,24 +42,25 @@ pub static FILES: Files = Files {
     },
 };
 
-/// Reads a file's bank, or if it has less than two stored patches the one that it has.
+/// Reads a file's patches: a bank, or the only one. Those sent as the one being played take the free places of the bank.
 fn read(file: &[u8]) -> Result<Loaded, String> {
     if file.len() > MAX_FILE { return Err("too long for a patch file".into()) }
+    let whole = |m: &[u8]| m.iter().all(|b| *b < 0x80);
     // what has come of the patch being played, and of the stored ones
     let mut memory = vec![0xffu8; (1 + BANK) * PATCH];
-    let mut other = None;
+    let (mut other, mut played) = (None, Vec::new());
     let mut rest = file;
     while let Some(start) = rest.iter().position(|b| *b == 0xf0) {
         rest = &rest[start + 1..];
         // a message ends with F7; any other byte above 7F means it was cut short
         let end = rest.iter().position(|b| *b >= 0x80).ok_or("the file is cut short")?;
-        let (body, whole) = (&rest[..end], rest[end] == 0xf7);
+        let (body, ended) = (&rest[..end], rest[end] == 0xf7);
         rest = &rest[end..];
         let [MAKER, _, model, command, data @ ..] = body else { continue };
         if *model != MODEL { other = Some("the file is for another instrument"); continue }
         if !matches!(*command, DT1 | DAT) { continue }
         // a bank with a hole in it would lose patches without a word, so one bad message spoils the file
-        if !whole || data.len() < 5 { return Err("the file is cut short".into()) }
+        if !ended || data.len() < 5 { return Err("the file is cut short".into()) }
         if checksum(data) != 0 { return Err("a checksum is wrong".into()) }
         let (at, data) = (data[..3].iter().fold(0, |a, b| a << 7 | *b as usize), &data[3..data.len() - 1]);
         for (i, b) in data.iter().enumerate() {
@@ -67,17 +68,24 @@ fn read(file: &[u8]) -> Result<Loaded, String> {
             let to = if at < PATCH { Some(at) } else { at.checked_sub(STORED).map(|a| a + PATCH) };
             if let Some(m) = to.and_then(|t| memory.get_mut(t)) { *m = *b }
         }
+        // each patch sent as the one being played would take the place of the one before
+        if whole(&memory[..PATCH]) {
+            played.push(unpack(&memory[..PATCH]));
+            memory[..PATCH].fill(0xff);
+        }
     }
-    let whole = |n: usize| memory[n * PATCH..][..PATCH].iter().all(|b| *b < 0x80);
-    let get = |n: usize| unpack(&memory[n * PATCH..][..PATCH]);
-    let stored: Vec<usize> = (1..=BANK).filter(|n| whole(*n)).collect();
-    if stored.len() > 1 {
-        let empty = pack(&Sound { name: "INIT".into(), values: Vec::new() });
-        return Ok(Loaded::Cartridge((1..=BANK).map(|n| if whole(n) { get(n) } else { unpack(&empty) }).collect()));
-    }
-    match stored.first().copied().or(whole(0).then_some(0)) {
-        Some(n) => Ok(Loaded::Sound(get(n))),
-        None => Err(other.unwrap_or("no whole patch in the file").into()),
+    let mut bank: Vec<Option<Sound>> = memory[PATCH..].chunks(PATCH).map(|m| whole(m).then(|| unpack(m))).collect();
+    let found = bank.iter().flatten().count() + played.len();
+    if found > 0 && memory.chunks(PATCH).any(|m| !whole(m) && m.iter().any(|b| *b < 0x80)) { return Err("a patch is incomplete".into()) }
+    match found {
+        0 => Err(other.unwrap_or("no whole patch in the file").into()),
+        1 => Ok(Loaded::Sound(bank.into_iter().flatten().chain(played).next().unwrap())),
+        _ => {
+            // a full bank has no place for the patch that was being played as well
+            for (place, s) in bank.iter_mut().filter(|b| b.is_none()).zip(played) { *place = Some(s) }
+            let empty = pack(&Sound { name: "INIT".into(), values: Vec::new() });
+            Ok(Loaded::Cartridge(bank.into_iter().map(|s| s.unwrap_or_else(|| unpack(&empty))).collect()))
+        }
     }
 }
 
@@ -238,6 +246,19 @@ mod tests {
         file.extend(write(&[1; 376], (3 << 14) + (0x60 << 7)));
         assert_eq!(sorted(&bank(&file)[1]), sorted(&sample(2)));
     }
+
+    #[test]
+    fn patches_sent_one_by_one_are_all_kept() {
+        let mut file = (0..3).flat_map(|n| write(&pack(&sample(n)), 0)).collect::<Vec<_>>();
+        let card = bank(&file);
+        for n in 0..3 { assert_eq!(sorted(&card[n]), sorted(&sample(n))) }
+        file.extend(write(&pack(&sample(7)), STORED));
+        assert_eq!([0, 1, 3].map(|n| card_name(&file, n)), ["Test-7", "Test-0", "Test-2"]);
+        // one that lacks its end
+        file.extend(write(&pack(&sample(8))[..256], STORED + 9 * PATCH));
+        assert!(read(&file).is_err_and(|e| e.contains("incomplete")));
+    }
+    fn card_name(file: &[u8], n: usize) -> String { bank(file)[n].name.clone() }
 
     #[test]
     fn broken_files_are_refused() {

@@ -495,3 +495,64 @@ fn speed() {
         }
     }
 }
+
+/// Dual or whole, and a chase that answers once.
+fn chasing(mode: f32) -> Patch {
+    with(&[(patch(Pt::key_mode), mode), (patch(Pt::chase), 1.0), (patch(Pt::chase_mode), 0.0), (partial(0, Pa::at5), 20.0), (partial(2, Pa::at5), 20.0)])
+}
+
+#[test]
+fn switching_the_chase_off_lets_its_answer_go() {
+    let p = chasing(1.0);
+    let mut off = p;
+    off.own[Pt::chase as usize] = 0.0;
+    let mut s = Hybrid::new(SR);
+    s.note_on(60, 1.0, &p);
+    render(&mut s, &p, 0.1);
+    s.note_off(60, &p);
+    while !s.voices.iter().any(|v| v.active && v.tone == 1) { render(&mut s, &p, 0.001); }
+    render(&mut s, &off, 1.0);
+    assert!(s.voices.iter().all(|v| !v.active));
+}
+
+#[test]
+fn an_earlier_answer_does_not_cut_off_the_key_itself() {
+    let p = chasing(0.0);
+    let mut s = Hybrid::new(SR);
+    s.note_on(60, 1.0, &p);
+    render(&mut s, &p, 0.1);
+    s.note_off(60, &p);
+    while !s.due.iter().flatten().any(|d| d.ends) { render(&mut s, &p, 0.001); }
+    s.note_on(60, 1.0, &p);
+    render(&mut s, &p, 2.0);
+    assert!(s.voices.iter().any(|v| v.active && !v.released && v.note == 60));
+}
+
+#[test]
+fn a_voice_that_still_rings_takes_on_the_tone_of_its_next_note() {
+    let p = |mode: f32| with(&[(patch(Pt::key_mode), mode), (partial(0, Pa::at5), 80.0), (partial(2, Pa::at5), 80.0)]);
+    for (from, to) in [(0.0, 1.0), (1.0, 0.0)] {
+        let (a, b) = (p(from), p(to));
+        let mut s = Hybrid::new(SR);
+        for n in 0..16 { s.note_on(40 + n, 1.0, &a) }
+        render(&mut s, &a, 0.1);
+        for n in 0..16 { s.note_on(60 + n, 1.0, &b) }
+        render(&mut s, &b, 0.1);
+        let held = |t: usize| s.voices.iter().filter(|v| v.active && !v.released && v.tone == t).count();
+        assert_eq!([held(0), held(1)], if to == 0.0 { [16, 0] } else { [8, 8] });
+    }
+}
+
+#[test]
+fn a_change_of_split_while_a_voice_is_taken_leaves_no_note() {
+    let p = with(&[(patch(Pt::key_mode), 2.0), (patch(Pt::split), 0.0)]);
+    let mut moved = p;
+    moved.own[Pt::split as usize] = 20.0;
+    let mut s = Hybrid::new(SR);
+    for n in 0..8 { s.note_on(60 + n, 1.0, &p) }
+    render(&mut s, &p, 0.2);
+    s.note_on(80, 1.0, &p);
+    s.note_off(80, &p);
+    render(&mut s, &moved, 2.0);
+    assert!(s.voices.iter().all(|v| !v.active));
+}

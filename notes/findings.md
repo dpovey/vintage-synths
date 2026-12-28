@@ -489,7 +489,7 @@ Tests named are in `plugins/hybrid87/src/voice/tests.rs`, `plugins/hybrid87/src/
   `both_settings_come_at_the_same_time_and_as_loud`.
 - **F-277** (2026-12-29, measured) All 32 partials take 1.4 % of one core of an M5 Pro in ORIGINAL and 3.1 % in CLEAN as digital waves, 0.6 % and 2.2 % as sampled sounds, at 48 kHz with chorus and
   reverb. Evidence: the ignored test `speed`.
-- **F-278** (2026-12-29, measured) Patch files are treated as untrusted: wrong framing, a wrong checksum or a cut message refuses the file, values out of range are brought into it, and no bytes tried make it panic. The
+- **F-278** (2026-12-29, measured) Patch files are treated as untrusted: wrong framing, a wrong checksum, a cut message or a patch with a part missing refuses the file, values out of range are brought into it, and no bytes tried make it panic. The
   layout is that of *MIDI*; the checksums of its three examples come out right. All settings come back as written, for a bank of 64. No file from a real unit or a downloaded bank was tried. Evidence:
   `plugins/hybrid87/src/sysex.rs`.
 - **F-279** (2026-12-29, unverified) Ours, because no source gives them: the tuning of the eight choruses and 32 reverbs, the timing of the chase, the level of the ring product, and the room above one partial

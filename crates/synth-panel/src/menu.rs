@@ -108,10 +108,16 @@ pub struct Desk {
     pub bank: Option<usize>,
     /// DATA TRANSFER asks whether to load or to save.
     pub transfer: bool,
-    /// The values before the last patch, copy or new sound.
-    undo: Option<Vec<f32>>,
+    /// A value on the display follows the mouse.
+    dragging: bool,
+    /// The name and the values before the last patch, copy or new sound.
+    undo: Option<(String, Vec<f32>)>,
 }
 impl Desk {
+    /// Before a patch, copy or new sound: what UNDO brings back.
+    pub(super) fn keep<P: Params>(&mut self, ed: &Editor<P>, values: Vec<f32>) {
+        self.undo = Some((ed.preset.read().map(|p| p.clone()).unwrap_or_default(), values));
+    }
     pub(crate) fn digest(&self, now: &mut Vec<u32>) {
         now.extend([
             self.book as u32 + 4 * self.group as u32 + 64 * self.page as u32 + 1024 * self.field as u32 + 8192 * self.transfer as u32,
@@ -184,6 +190,7 @@ pub(super) fn display(m: &Menu, ps: &[P1], sh: &Shared, v: &View, preset: &str, 
 pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[P1], l: &Layout, v: &mut View, part: Part) -> f32 {
     let (desk, d) = (&mut v.menu, &mut v.deck);
     d.message = None;
+    desk.dragging = false;
     let (own, all) = (ed.library.own().len(), ed.library.all());
     let now = || ps.iter().map(P1::value).collect::<Vec<f32>>();
     // anything but COMPARE ends a comparison. The host takes a change in its own time, so what is put back can't be read from `ps` yet
@@ -207,6 +214,8 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
         Part::Bank(b) if desk.book == Book::Play || d.armed => if turned.is_none() { desk.bank = Some(b as usize) },
         Part::Number(n) if turned.is_some() => transfer(ed, d, n),
         Part::Digit(n @ 1..=2) if turned.is_some() => transfer(ed, d, n - 1),
+        // a place on the card is written over for good, so it takes both
+        Part::Number(_) if d.armed && desk.bank.is_none() => {}
         Part::Number(n) if desk.book == Book::Play || d.armed => {
             let here = ed.preset.read().ok().and_then(|p| whose(&ed.library, &p));
             let bank = desk.bank.take().or(here.map(|h| h.1 / 8)).unwrap_or(0);
@@ -222,7 +231,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
             } else {
                 let from = if d.cartridge { own } else { 1 };
                 match all.get(from + at).filter(|_| d.cartridge || from + at < own) {
-                    Some(p) => { desk.undo = Some(now()); choose(s, ed, ps, p, None) }
+                    Some(p) => { desk.keep(ed, now()); choose(s, ed, ps, p, None) }
                     None => d.message = Some(if d.cartridge && all.len() == own { "No card yet\nDATA TRANSFER loads a file".into() } else { format!("Nothing at {}", slot(at)) }),
                 }
             }
@@ -243,7 +252,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
         Part::Internal | Part::Card => { d.cartridge = part == Part::Card; desk.go(Book::Play, 0, 0, 0) }
         Part::Exit => desk.go(Book::Play, 0, 0, 0),
         Part::Drawer => ed.turn_drawer(l),
-        Part::Init => { desk.undo = Some(now()); choose(s, ed, ps, &all[0], None); desk.go(Book::Play, 0, 0, 0) }
+        Part::Init => { desk.keep(ed, now()); choose(s, ed, ps, &all[0], None); desk.go(Book::Play, 0, 0, 0) }
         Part::Compare => match d.edited.take() {
             Some(e) => put(s, ps, &e),
             None => {
@@ -257,13 +266,13 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
         Part::Copy => {
             // from the tone that is edited to the other
             let from = ps[m.edit].plain().round() as usize;
-            desk.undo = Some(now());
+            desk.keep(ed, now());
             let book = [Book::Upper, Book::Lower][from.min(1)];
             for i in (0..BANKS).flat_map(|g| (m.group)(book, g)) { if let Some(to) = (m.twin)(i) { set(to, ps[i].plain()) } }
             d.message = Some(if from == 0 { "COPIED upper to lower\nUNDO takes it back" } else { "COPIED lower to upper\nUNDO takes it back" }.into());
         }
         Part::Undo => match desk.undo.take() {
-            Some(was) => { desk.undo = Some(now()); put(s, ps, &was); d.message = Some("UNDO\nOnce more brings it back".into()) }
+            Some((name, was)) => { desk.keep(ed, now()); put(s, ps, &was); rename(ed, &name); d.message = Some("UNDO\nOnce more brings it back".into()) }
             None => d.message = Some("Nothing to undo".into()),
         },
         Part::Transfer => { desk.go(Book::Play, 0, 0, 0); desk.transfer = turned.is_none() }
@@ -274,7 +283,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
             match desk.param(m) {
                 Some(i) => ps[i].set_once(s, ps[i].value() + by as f32 / ps[i].steps().unwrap_or(100) as f32),
                 None => {
-                    desk.undo = Some(now());
+                    desk.keep(ed, now());
                     step_preset(s, ed, ps, by, None);
                     let name = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
                     d.cartridge = whose(&ed.library, &name).is_some_and(|w| w.0);
@@ -296,6 +305,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
                 (desk.field, desk.typed) = (k as usize - 1, None);
                 if let Some(i) = desk.param(m) {
                     ps[i].begin(s);
+                    desk.dragging = true;
                     return ps[i].value();
                 }
             },
@@ -311,7 +321,7 @@ fn transfer<P: Params>(ed: &Editor<P>, d: &mut deck::Deck, n: u8) {
 
 /// A drag on the display: `up` is how far the mouse has gone since it went down, when the value was `from`.
 pub(super) fn drag(s: &ParamSetter, m: &Menu, ps: &[P1], desk: &Desk, part: Part, from: f32, up: f32) {
-    if !matches!(part, Part::Screen(1..)) { return }
+    if !desk.dragging || !matches!(part, Part::Screen(1..)) { return }
     if let Some(p) = desk.param(m).map(|i| &ps[i]) {
         let to = from + up / 180.0;
         if p.snap(to) != p.value() { p.set(s, to) }
@@ -320,8 +330,8 @@ pub(super) fn drag(s: &ParamSetter, m: &Menu, ps: &[P1], desk: &Desk, part: Part
 pub(super) fn held(m: &Menu, ps: &[P1], desk: &Desk) -> f32 {
     desk.param(m).map_or(0.0, |i| ps[i].value())
 }
-pub(super) fn release(s: &ParamSetter, m: &Menu, ps: &[P1], desk: &Desk, part: Part) {
-    if matches!(part, Part::Screen(1..)) && let Some(i) = desk.param(m) { ps[i].end(s) }
+pub(super) fn release(s: &ParamSetter, m: &Menu, ps: &[P1], desk: &mut Desk, part: Part) {
+    if std::mem::take(&mut desk.dragging) && matches!(part, Part::Screen(1..)) && let Some(i) = desk.param(m) { ps[i].end(s) }
 }
 
 #[cfg(test)]

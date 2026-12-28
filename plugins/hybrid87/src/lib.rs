@@ -45,7 +45,7 @@ struct Hybrid87;
 impl Instrument for Hybrid87 {
     const NAME: &'static str = "Hybrid-87";
     const CLAP_ID: &'static str = "dev.dpvy.hybrid87";
-    const DESCRIPTION: &'static str = "Short sounds joined to digital waves, in two tones, based on the Roland D-50";
+    const DESCRIPTION: &'static str = "Sampled attacks, digital waves, based on the Roland D-50";
     const IDS: &'static [&'static str] = &IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FILES: Option<&'static synth_panel::Files> = Some(&sysex::FILES);

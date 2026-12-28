@@ -168,7 +168,9 @@ pub(super) fn attend<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], v: &
     }
     match read_file(&path).and_then(|b| ed.library.load(&b)) {
         Ok(Some(preset)) => {
-            choose(s, ed, ps, &preset, v.deck.edited.take());
+            let was = v.deck.edited.take();
+            v.menu.keep(ed, was.clone().unwrap_or_else(|| ps.iter().map(P1::value).collect()));
+            choose(s, ed, ps, &preset, was);
             (v.deck.mode, v.deck.picked) = (Mode::Play, None);
         }
         Ok(None) => {

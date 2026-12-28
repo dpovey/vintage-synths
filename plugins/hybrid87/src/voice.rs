@@ -91,6 +91,15 @@ impl Default for Partial {
     }
 }
 
+/// The note that a voice takes up once the one before has faded.
+#[derive(Clone, Copy)]
+struct Next {
+    tone: usize,
+    note: u8,
+    velocity: f32,
+    /// The key that it glides from.
+    from: Option<f32>,
+}
 #[derive(Clone, Copy)]
 struct Voice {
     active: bool,
@@ -111,7 +120,7 @@ struct Voice {
     /// Pressed harder on its own, 0..1.
     press: f32,
     /// A note that waits for the one before to fade: the note, its velocity, and the key to glide from.
-    next: Option<(u8, f32, Option<f32>)>,
+    next: Option<Next>,
 }
 impl Default for Voice {
     fn default() -> Self {
@@ -161,8 +170,7 @@ fn beyond(point: f32, key: f32) -> f32 {
 }
 
 impl Voice {
-    fn start(&mut self, note: u8, velocity: f32, from: Option<f32>, s: &Patch) {
-        let tone = self.tone;
+    fn start(&mut self, Next { tone, note, velocity, from }: Next, s: &Patch) {
         let kept = self.lfo;
         *self = Self { active: true, fresh: true, released: false, tone, note, velocity, key: from.unwrap_or(note as f32), lfo: Slow { phase: 0.0, random: -kept.random }, ..Self::default() };
         self.glide(s);
@@ -177,6 +185,12 @@ impl Voice {
     fn glide(&mut self, s: &Patch) {
         let way = self.note as f32 - self.key;
         self.slide = if way == 0.0 { 0.0 } else { way / law::glide(s.own(Pt::porta_time)).max(1e-3) };
+    }
+    /// Nothing holds it any more, neither its note nor one that waits.
+    fn drop_key(&mut self) {
+        // one with a note waiting may be marked as released while its own note is still held
+        if self.active && (!self.released || self.next.is_some()) { self.release() }
+        self.next = None;
     }
     fn release(&mut self) {
         self.released = true;
@@ -499,7 +513,7 @@ impl Hybrid {
         let clean = p.own(Pt::quality) > 0.5;
         if was.is_none_or(|w| w.own(Pt::key_mode) != p.own(Pt::key_mode)) {
             // the keys that are down belong to no tone any more
-            for v in &mut self.voices { if v.active && !v.released { v.release() } v.next = None }
+            self.voices.iter_mut().for_each(Voice::drop_key);
             self.keys = shares(p.own(Pt::key_mode) as u8).map(|(base, count, solo)| Keys::new(base, count, solo));
             self.due = [None; QUEUE];
         }
@@ -515,7 +529,10 @@ impl Hybrid {
             for v in &mut self.voices { v.active = false; v.next = None }
             self.until = 0;
         }
-        if was.is_none_or(|w| w.own(Pt::chase) != p.own(Pt::chase)) { self.due = [None; QUEUE] }
+        if was.is_none_or(|w| w.own(Pt::chase) != p.own(Pt::chase)) {
+            // an answer that sounds has no key to end it
+            for d in std::mem::replace(&mut self.due, [None; QUEUE]).into_iter().flatten() { if d.ends { self.tone_off(p, d.tone, d.key) } }
+        }
         self.mixes = [0, 1].map(|n| Mix::new(p, n));
         self.set = Settings::new(p);
         if clean { self.pure.set(&self.set) } else { self.chip.set(&self.set) }
@@ -525,7 +542,7 @@ impl Hybrid {
     }
     fn let_go(&mut self) {
         for k in &mut self.keys { k.alloc.clear(); k.stack.clear(); k.down = 0 }
-        for v in &mut self.voices { if v.active && !v.released { v.release() } v.next = None }
+        self.voices.iter_mut().for_each(Voice::drop_key);
         self.due = [None; QUEUE];
     }
     /// Whether a pedal's or portamento's mode includes a tone. A single tone always hears them.
@@ -555,13 +572,13 @@ impl Hybrid {
         let glides = p.own(Pt::porta) > 0.5 || self.porta_pedal;
         let from = self.keys[tone].last.filter(|_| glides && Self::hears(p, Pt::porta_mode, tone));
         self.keys[tone].last = Some(note as f32);
+        let next = Next { tone, note, velocity, from };
         let voice = &mut self.voices[v];
         if voice.active && !voice.level_is_down() {
-            voice.next = Some((note, velocity, from));
+            voice.next = Some(next);
             voice.released = false;
         } else {
-            voice.tone = tone;
-            voice.start(note, velocity, from, p);
+            voice.start(next, p);
         }
         // it begins with the next sample, not the next tick
         self.until = self.until.min(1);
@@ -606,7 +623,7 @@ impl Hybrid {
         let glides = (p.own(Pt::porta) > 0.5 || self.porta_pedal) && Self::hears(p, Pt::porta_mode, tone);
         self.keys[tone].last = Some(held.note as f32);
         let v = &mut self.voices[base];
-        if let Some(n) = &mut v.next { n.0 = held.note; return }
+        if let Some(n) = &mut v.next { n.note = held.note; return }
         v.note = held.note;
         if glides { v.glide(p) } else { v.key = held.note as f32 }
     }
@@ -668,9 +685,9 @@ impl Hybrid {
         });
         for v in &mut self.voices {
             if !v.active { continue }
-            if let Some((note, velocity, from)) = v.next && v.level_is_down() {
+            if let Some(next) = v.next && v.level_is_down() {
                 let gone = v.released;
-                v.start(note, velocity, from, p);
+                v.start(next, p);
                 if gone { v.release() }
             }
             v.lfo.step(law::lfo_hz(p.tone(v.tone, To::l1_rate)) * dt, &mut self.noise);
@@ -746,7 +763,8 @@ impl Engine for Hybrid {
             if plays && !(chases && t == 1) { self.tone_on(p, t, note, velocity) }
         }
         if chases {
-            for d in &mut self.due { if d.is_some_and(|d| d.key == note && !d.ends) { *d = None } }
+            // where the key plays the answering tone itself, the end of an earlier answer would cut it off
+            for d in &mut self.due { if d.is_some_and(|d| d.key == note && (!d.ends || d.tone == 0)) { *d = None } }
             self.follow(p, note, velocity, 1, 0.0);
         }
     }
@@ -833,7 +851,7 @@ impl Engine for Hybrid {
     }
 
     fn sounding(&self) -> u128 {
-        self.voices.iter().filter(|v| v.active && !v.released).fold(0, |k, v| k | 1 << v.next.map_or(v.note, |n| n.0).min(127))
+        self.voices.iter().filter(|v| v.active && !v.released).fold(0, |k, v| k | 1 << v.next.map_or(v.note, |n| n.note).min(127))
     }
     fn silent(&self) -> bool {
         self.tail <= 0.0 && self.voices.iter().all(|v| !v.active)

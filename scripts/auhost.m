@@ -35,6 +35,7 @@
 #define CK(x) do { OSStatus e_ = (x); if (e_) { fprintf(stderr, "%s: %d\n", #x, (int)e_); exit(1); } } while (0)
 #define SR 48000.0
 #define BLOCK 256
+#define MOST 1024 // parameters
 static AudioUnit au; static AudioComponent comp;
 static double tempo = 120, beat; static BOOL playing;
 static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSView *view;
@@ -95,13 +96,13 @@ static AudioUnit make(void) {
   CK(AudioUnitInitialize(u)); return u;
 }
 static UInt32 ids(AudioUnit u, AudioUnitParameterID *o) {
-  UInt32 z = 256 * sizeof *o; CK(AudioUnitGetProperty(u, kAudioUnitProperty_ParameterList, kAudioUnitScope_Global, 0, o, &z)); return z / sizeof *o;
+  UInt32 z = MOST * sizeof *o; CK(AudioUnitGetProperty(u, kAudioUnitProperty_ParameterList, kAudioUnitScope_Global, 0, o, &z)); return z / sizeof *o;
 }
 static AudioUnitParameterInfo pinfo(AudioUnit u, AudioUnitParameterID i) {
   AudioUnitParameterInfo n; UInt32 z = sizeof n; CK(AudioUnitGetProperty(u, kAudioUnitProperty_ParameterInfo, kAudioUnitScope_Global, i, &n, &z)); return n;
 }
 static AudioUnitParameterID find(NSString *name) {
-  AudioUnitParameterID a[256]; UInt32 n = ids(au, a);
+  AudioUnitParameterID a[MOST]; UInt32 n = ids(au, a);
   for (UInt32 i = 0; i < n; i++) if ([(__bridge NSString *)pinfo(au, a[i]).cfNameString isEqual:name]) return a[i];
   fprintf(stderr, "no parameter %s\n", name.UTF8String); exit(1);
 }
@@ -204,7 +205,7 @@ static void ctl(NSString *line, BOOL good) {
 }
 static void state(void) {
   CFPropertyListRef p; UInt32 z = sizeof p; CK(AudioUnitGetProperty(au, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &p, &z));
-  AudioUnit b = make(); AudioUnitParameterID a[256]; UInt32 n = ids(b, a); int bad = 0; float l[BLOCK], r[BLOCK];
+  AudioUnit b = make(); AudioUnitParameterID a[MOST]; UInt32 n = ids(b, a); int bad = 0; float l[BLOCK], r[BLOCK];
   for (UInt32 i = 0; i < n; i++) CK(AudioUnitSetParameter(b, a[i], kAudioUnitScope_Global, 0, pinfo(b, a[i]).maxValue, 0));
   block(b, l, r); CK(AudioUnitSetProperty(b, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &p, sizeof p)); block(b, l, r);
   for (UInt32 i = 0; i < n; i++) if (fabsf(val(au, a[i]) - val(b, a[i])) > 1e-4) bad++;
@@ -244,7 +245,7 @@ int main(int c, char **v) { @autoreleasepool {
     NSString *a = @(v[i]);
 #define ARG (i + 1 < c ? v[++i] : (fprintf(stderr, "%s needs more\n", a.UTF8String), exit(2), ""))
     if ([a isEqual:@"info"]) {
-      AudioUnitParameterID q[256]; UInt32 n = ids(au, q); printf("%u parameters\n", n);
+      AudioUnitParameterID q[MOST]; UInt32 n = ids(au, q); printf("%u parameters\n", n);
       for (UInt32 k = 0; k < n; k++) { AudioUnitParameterInfo f = pinfo(au, q[k]); printf("  %-14s %g..%g now %g\n", ((__bridge NSString *)f.cfNameString).UTF8String, f.minValue, f.maxValue, val(au, q[k])); }
       Float64 t; UInt32 z = sizeof t; CK(AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &t, &z)); printf("latency %.0f samples\n", t * SR);
       if (effect) { CK(AudioUnitGetProperty(au, kAudioUnitProperty_TailTime, kAudioUnitScope_Global, 0, &t, &z)); printf("tail %.3f s\n", t); }
