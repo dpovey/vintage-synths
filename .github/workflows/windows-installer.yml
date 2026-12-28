@@ -41,6 +41,10 @@ jobs:
         run: |
           ONLY_COMPILE=1 scripts/release/check-windows.sh "$MADE/try"   # first, since the build takes minutes
           scripts/release/windows.sh "$MADE"
+      - name: A screen of a usual size
+        # the runner's is 1024 x 768, too small for the app's window
+        shell: powershell
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: Check
         shell: bash
         run: scripts/release/check-windows.sh "$MADE/out"

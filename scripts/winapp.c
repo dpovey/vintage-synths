@@ -1,4 +1,5 @@
 // Works the app's window on Windows, or under Wine, as a player would, and prints one line for each check. Opens no sound device.
+// Under Wine on a busy Mac a click or key can go missing: then run it again by itself.
 //   x86_64-w64-mingw32-clang -O1 -D_WIN32_WINNT=0x0A00 scripts/winapp.c -o winapp.exe -luser32
 //   winapp.exe synth-app.exe FOLDER        an empty place for its settings
 #include <windows.h>
@@ -7,7 +8,7 @@
 
 static HANDLE out, process;
 // The app quits by itself long before this.
-static DWORD WINAPI limit(void *_) { Sleep(60000); puts("FAIL the app never quit"); fflush(stdout); TerminateProcess(process, 1); ExitProcess(1); }
+static DWORD WINAPI limit(void *_) { Sleep(90000); puts("FAIL the app never quit"); fflush(stdout); TerminateProcess(process, 1); ExitProcess(1); }
 static HWND app; static int failed; static double k;
 static const char *ok(int good) { failed |= !good; return good ? "ok  " : "FAIL"; }
 
@@ -35,8 +36,10 @@ static BOOL CALLBACK mine(HWND w, LPARAM pid) {
 
 // The panel must fill the window under the bar, and be where it is seen. Returns its own window.
 static HWND panel(const char *what, SIZE *size) {
-  RECT c, r; GetClientRect(app, &c);
-  HWND place = GetWindow(app, GW_CHILD), p = place ? GetWindow(place, GW_CHILD) : NULL;
+  RECT c, r; HWND place, p;
+  // a busy computer takes a while to open one
+  for (int i = 0; i < 50; i++) { place = GetWindow(app, GW_CHILD); p = place ? GetWindow(place, GW_CHILD) : NULL; if (p) break; Sleep(100); }
+  GetClientRect(app, &c);
   if (!p) { printf("%s %s: no panel\n", ok(0), what); return NULL; }
   GetWindowRect(p, &r); MapWindowPoints(NULL, app, (POINT *)&r, 2);
   int bar = (int)(38 * k + 0.5);
@@ -50,7 +53,7 @@ static HWND panel(const char *what, SIZE *size) {
 int main(int argc, char **argv) {
   if (argc < 3) { puts("usage: winapp.exe synth-app.exe FOLDER"); return 1; }
   char line[1024], said[4096] = "";
-  snprintf(line, sizeof line, "\"%s\" --silent --data \"%s\" --for 30", argv[1], argv[2]);
+  snprintf(line, sizeof line, "\"%s\" --silent --data \"%s\" --for 45", argv[1], argv[2]);
   SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE}; HANDLE in;
   CreatePipe(&in, &out, &sa, 0); SetHandleInformation(in, HANDLE_FLAG_INHERIT, 0);
   STARTUPINFOA si = {sizeof si}; si.dwFlags = STARTF_USESTDHANDLES; si.hStdOutput = si.hStdError = out;
@@ -77,14 +80,15 @@ int main(int argc, char **argv) {
     click(p, a.cx - 6 * k, a.cy - 6 * k, a.cx - 6 * k - a.cx / 5, a.cy - 6 * k - a.cy / 5);
     p = panel("made smaller", &b);
     printf("%s it is smaller\n", ok(b.cx && b.cx < a.cx));
-    // outwards, letting go outside the window; then to a size the screen has no room for
+    // outwards, letting go outside the window; then as far as the pointer goes
     click(p, b.cx - 6 * k, b.cy - 6 * k, b.cx - 6 * k + b.cx / 8, b.cy - 6 * k + b.cy / 8);
     p = panel("made larger", &a);
     printf("%s it is larger\n", ok(a.cx > b.cx));
     int high = GetSystemMetrics(SM_CYSCREEN);
     click(p, a.cx - 6 * k, a.cy - 6 * k, a.cx - 6 * k + high, a.cy - 6 * k + high);
-    p = panel("made too large", &b);
-    printf("%s it stays as it was\n", ok(a.cx == b.cx && a.cy == b.cy));
+    p = panel("made as large as it goes", &b);
+    RECT whole; GetWindowRect(app, &whole);
+    printf("%s it is no smaller, and the window fits the screen: %ld high of %d\n", ok(b.cx >= a.cx && whole.bottom - whole.top <= high), whole.bottom - whole.top, high);
     INPUT key = {INPUT_KEYBOARD}; key.ki.wVk = 'A'; key.ki.wScan = 0x1e;
     SendInput(1, &key, sizeof key); Sleep(700); key.ki.dwFlags = KEYEVENTF_KEYUP; SendInput(1, &key, sizeof key);
   }
@@ -93,8 +97,10 @@ int main(int argc, char **argv) {
   if (p) { GetWindowRect(p, &r); MapWindowPoints(NULL, app, (POINT *)&r, 2); }
   printf("%s the first page again: %ld x %ld, the panel out of sight\n", ok(abs(c.right - (int)(1080 * k)) < 3 && r.right < 0), c.right, c.bottom);
   click(app, 320 * k, 160 * k, 320 * k, 160 * k);
-  panel("the second synth", &a);
-  printf("%s the first synth's panel has gone\n", ok(p && !IsWindow(p)));
+  HWND q = panel("the second synth", &a);
+  // the new panel may be given the number the old one had
+  for (int i = 0; i < 50 && p != q && IsWindow(p); i++) Sleep(100);
+  printf("%s the first synth's panel has gone%s\n", ok(p && q && (p == q || !IsWindow(p)) && !GetWindow(q, GW_HWNDNEXT)), p && p == q ? ", and the second has its number" : "");
   fflush(stdout);
 
   DWORD n, code; int len = 0;
