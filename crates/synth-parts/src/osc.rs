@@ -1,5 +1,6 @@
 use super::*;
 use synth_dsp::{
+    fm::pair::{IndexEnvelope, Pair, PairSet},
     note_hz,
     osc::{Osc, Sub, divided_hz},
     vco::{Shape, Vco},
@@ -7,11 +8,11 @@ use synth_dsp::{
 
 /// Numbered in this order in patches: only add at the end.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Wave { Saw, Triangle, Square, Pulse, Shark, Wide, Narrow, SawPulse }
+pub enum Wave { Saw, Triangle, Square, Pulse, Shark, Wide, Narrow, SawPulse, Sine }
 impl Wave {
-    pub const ALL: [Self; 8] = [Self::Saw, Self::Triangle, Self::Square, Self::Pulse, Self::Shark, Self::Wide, Self::Narrow, Self::SawPulse];
+    pub const ALL: [Self; 9] = [Self::Saw, Self::Triangle, Self::Square, Self::Pulse, Self::Shark, Self::Wide, Self::Narrow, Self::SawPulse, Self::Sine];
     pub fn name(self) -> &'static str {
-        ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse"][self as usize]
+        ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine"][self as usize]
     }
 }
 
@@ -22,6 +23,8 @@ pub struct OscillatorHas {
     pub subs: &'static [Sub],
     /// Another oscillator can restart its cycle.
     pub syncs: bool,
+    /// It is a pair of operators, with a ratio, an index and the rest of `Note::pair`.
+    pub pair: bool,
 }
 impl OscillatorHas {
     /// The wave that sounds when this one is asked for.
@@ -35,6 +38,7 @@ impl OscillatorHas {
             Pulse => &[Square],
             Wide => &[Pulse, Square],
             Narrow => &[Pulse, Square],
+            Sine => &[Triangle, Shark, Saw],
         })
     }
     pub fn sub(&self, wanted: Sub) -> Option<Sub> {
@@ -53,6 +57,21 @@ pub struct Note {
     pub sub: Sub,
     /// The other oscillator's `wrap`, to be synced to it.
     pub sync: Option<f32>,
+    pub pair: PairSet,
+}
+impl Note {
+    /// For a part that is no pair.
+    pub const NO_PAIR: PairSet = PairSet { ratio: 1.0, index: 0.0, feedback: 0.0, env: IndexEnvelope { attack_s: 0.001, decay_s: 1.0, sustain: 1.0 } };
+}
+
+/// What happens to a voice's key.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Key {
+    /// It goes down while the voice rests.
+    First,
+    /// It goes down while the voice still sounds.
+    Again,
+    Up,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -60,7 +79,7 @@ pub struct Sound {
     /// At the level it has in its synth, where a plain saw or pulse is about -1 to 1.
     pub wave: f32,
     pub sub: f32,
-    /// Its pulse whatever its wave, -1 to 1 with its mean left in: for a ring modulator.
+    /// For the mixer's ring modulator, -1 to 1: its pulse whatever its wave, with its mean left in, or its wave if it has no pulse.
     pub pulse: f32,
     /// When a cycle started during the sample: how long before the sample's end, 0..1.
     pub wrap: Option<f32>,
@@ -77,6 +96,8 @@ pub trait Oscillator: Part {
     fn hz(&self, note: f32) -> f32 {
         note_hz(note)
     }
+    /// For a part with an envelope of its own. It hears of the keys even while another part is chosen.
+    fn key(&mut self, _: Key) {}
     /// `n.wave` and `n.sub` must be ones it has.
     fn next(&mut self, n: &Note) -> Sound;
 }
@@ -169,4 +190,27 @@ impl Oscillator for Shapes {
 }
 pub fn mono70(m: &Make) -> Box<dyn Oscillator> {
     Box::new(Shapes(Vco::at_phase(phase(m))))
+}
+
+struct Operators {
+    core: Pair,
+    phase: f32,
+}
+impl Part for Operators {}
+impl Oscillator for Operators {
+    fn key(&mut self, k: Key) {
+        match k {
+            Key::First => self.core.start(self.phase),
+            Key::Again => self.core.key(true),
+            Key::Up => self.core.key(false),
+        }
+    }
+    #[inline]
+    fn next(&mut self, n: &Note) -> Sound {
+        let o = self.core.next(n.dt, &n.pair);
+        Sound { wave: o.wave, sub: 0.0, pulse: o.wave, wrap: o.wrap }
+    }
+}
+pub fn digi83(m: &Make) -> Box<dyn Oscillator> {
+    Box::new(Operators { core: Pair::new(phase(m), 2.0 * m.sample_rate), phase: phase(m) })
 }

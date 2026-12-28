@@ -478,6 +478,10 @@ Sources:
 - **F-115** (2026-12-29, unverified) The parts are those of our synths, so what is not yet compared with a real unit there isn't here either. How the
   mixer's drive and soft clip, the matrix ranges and the voice spread feel is our choice; nobody has judged the sound or the patches by
   ear yet.
+- **F-186** (2026-12-29, measured) Digi-83's operator pair in Graft-26 left every patch of every synth as it was: 249 renders are equal, sample for sample,
+  between builds of 964f4af and of the commit that adds it. Evidence: `scripts/same_sound.py`.
+- **F-187** (2026-12-29, measured) Two operators need an exact ratio. A smoothed ratio stopped 0.04 cents short of 14, enough to turn the tone's colour
+  every seven seconds, so the voice takes the patch's own number once it is within a thousandth of an octave. Evidence: `plugins/graft26/src/voice/tests.rs`.
 
 ### String-74 (based on the ARP Solina String Ensemble)
 

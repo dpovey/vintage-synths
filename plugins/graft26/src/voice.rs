@@ -4,6 +4,7 @@
 
 use synth_dsp::{
     Noise, Pink, Smooth,
+    fm::pair::PairSet,
     notes::{Allocator, NoteStack},
     osc::Sub,
     overload,
@@ -27,11 +28,11 @@ impl Origin {
 }
 /// The same.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Target { Off, Pitch, Pitch1, Pitch2, Width, Cutoff, Resonance, HighPass, Osc1, Osc2, Ring, Noise, Amp, Pan }
+pub enum Target { Off, Pitch, Pitch1, Pitch2, Width, Cutoff, Resonance, HighPass, Osc1, Osc2, Ring, Noise, Amp, Pan, Index1, Index2 }
 impl Target {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 16] = [
         Self::Off, Self::Pitch, Self::Pitch1, Self::Pitch2, Self::Width, Self::Cutoff, Self::Resonance, Self::HighPass,
-        Self::Osc1, Self::Osc2, Self::Ring, Self::Noise, Self::Amp, Self::Pan,
+        Self::Osc1, Self::Osc2, Self::Ring, Self::Noise, Self::Amp, Self::Pan, Self::Index1, Self::Index2,
     ];
     /// What a full amount does. Pitch and cutoffs get it by the square of the amount, so that slight ones are easy to set.
     fn depth(self, amount: f32) -> f32 {
@@ -62,6 +63,8 @@ pub struct Oscillating {
     pub pitch_lfo: f32,
     pub sub: f32,
     pub sub_kind: Sub,
+    /// For a part that is a pair of operators.
+    pub pair: PairSet,
     pub sync: bool,
 }
 
@@ -188,6 +191,8 @@ impl Voice {
         self.key = note;
         self.gate = true;
         if retrigger {
+            let key = if self.active() { Key::Again } else { Key::First };
+            self.osc.iter_mut().for_each(|o| o.tell_all(|o| o.key(key)));
             (self.velocity, self.struck) = (velocity, true);
             if !self.active() { self.pressed = 0.0 }
             self.env.iter_mut().for_each(EnvelopeSlot::trigger);
@@ -195,6 +200,7 @@ impl Voice {
     }
     fn release(&mut self) {
         self.gate = false;
+        self.osc.iter_mut().for_each(|o| o.tell_all(|o| o.key(Key::Up)));
         self.env.iter_mut().for_each(EnvelopeSlot::release);
     }
     fn active(&self) -> bool {
@@ -226,7 +232,7 @@ pub struct Graft {
     /// How hard the whole keyboard and each key are pressed.
     channel: f32,
     keys: [f32; 128],
-    smooth: Smooth<36>,
+    smooth: Smooth<42>,
     amp: Slot<dyn Amplifier>,
     dec: [Decimate2; 2],
     dc: [(f32, f32); 2],
@@ -391,6 +397,7 @@ impl Engine for Graft {
         let high = &HIGH_PASSES[p.high_pass.min(HIGH_PASSES.len() - 1)].has;
         let high_hz = if high.is_empty() { p.high_hz } else { high[p.high_step.min(high.len() - 1)] };
         let [a, b] = &p.osc;
+        let log_ratios = [a, b].map(|o| o.pair.ratio.log2());
         let goal = [
             OUTPUT * p.volume * p.volume, p.tune_cents * 0.01 + p.bend * self.bend, self.wheel, p.spread,
             a.tune, a.width, a.width_lfo, 12.0 * a.pitch_lfo * a.pitch_lfo, a.sub,
@@ -399,6 +406,7 @@ impl Engine for Graft {
             high_hz.log2(), p.cutoff_hz.log2(), p.resonance, 8.0 * p.filter_env, 4.0 * p.filter_lfo * p.filter_lfo, p.filter_key,
             p.amp_drive, p.velocity, if p.mode == Mode::Unison { 0.35 * p.detune * p.detune } else { 0.0 },
             amount[0], amount[1], amount[2], amount[3], amount[4], amount[5], VOICE * if p.mode == Mode::Unison { 1.6 / (VOICES as f32).sqrt() } else { 1.0 },
+            log_ratios[0], a.pair.index, a.pair.feedback, log_ratios[1], b.pair.index, b.pair.feedback,
         ];
         // 20 ms: keyboards send pressure in steps
         let press_k = 1.0 - (-50.0 / sr).exp();
@@ -428,11 +436,15 @@ impl Engine for Graft {
                 level1, level2, ring_level, noise_level, pinkness, drive,
                 high, cutoff, resonance, filter_env, filter_lfo, filter_key,
                 amp_drive, velocity, detune, a0, a1, a2, a3, a4, a5, gain,
+                ratio1, index1, feedback1, ratio2, index2, feedback2,
             ] = self.smooth.next(&goal);
             self.amounts = [a0, a1, a2, a3, a4, a5];
             self.levels = [level1, level2, ring_level, noise_level];
             let depth: [f32; ROWS] = std::array::from_fn(|i| rows[i].1.depth(self.amounts[i]));
             let (tunes, widths, pwms, vibratos, subs) = ([tune1, tune2], [width1, width2], [pwm1, pwm2], [vibrato1, vibrato2], [sub1, sub2]);
+            let (ratios, indexes, feedbacks) = ([ratio1, ratio2], [index1, index2], [feedback1, feedback2]);
+            // smoothing stops just short, which would leave the two operators beating
+            let ratios: [f32; 2] = std::array::from_fn(|k| if (ratios[k] - log_ratios[k]).abs() < 1e-3 { p.osc[k].pair.ratio } else { ratios[k].exp2() });
 
             let phrase_s = self.phrase_s;
             // whole, and as far as its delay has let it in
@@ -497,6 +509,7 @@ impl Engine for Graft {
                     }
                     let m = |t: Target| m[t as usize];
                     let bent = [m(Target::Pitch) + m(Target::Pitch1), m(Target::Pitch) + m(Target::Pitch2)];
+                    let indexes = [indexes[0] + m(Target::Index1), indexes[1] + m(Target::Index2)];
                     let mut sounds = [Sound::default(); 2];
                     for k in 0..2 {
                         if !needed[k] { continue }
@@ -505,8 +518,11 @@ impl Engine for Graft {
                         let width = (widths[k] + pwms[k] * faded + m(Target::Width)).clamp(0.0, 1.0);
                         sounds[k] = v.osc[k].run(|i, o| {
                             let has = &OSCILLATORS[i].has;
+                            let pair = if has.pair {
+                                PairSet { ratio: ratios[k], index: indexes[k].clamp(0.0, 1.0), feedback: feedbacks[k], env: set.pair.env }
+                            } else { Note::NO_PAIR };
                             let dt = (o.hz(pitch[k] + bent[k]) / sr2).min(0.45);
-                            o.next(&Note { dt, wave: has.wave(set.wave), width, sub: has.sub(set.sub_kind).unwrap_or(Sub::Oct1), sync })
+                            o.next(&Note { dt, wave: has.wave(set.wave), width, sub: has.sub(set.sub_kind).unwrap_or(Sub::Oct1), sync, pair })
                         });
                     }
                     let [a, b] = sounds;

@@ -14,7 +14,7 @@ mod slot;
 pub use filter::{Filter, HighPassPart, Side};
 pub use lists::{AMPS, CHORUSES, ENVELOPES, FILTERS, HIGH_PASSES, LFOS, OSCILLATORS, SAMPLERS};
 pub use modulation::{Envelope, EnvelopeSet, Lfo, LfoHas, LfoWave, Sample, Sampler, SamplerHas, Source};
-pub use osc::{Note, Oscillator, OscillatorHas, Sound, Wave};
+pub use osc::{Key, Note, Oscillator, OscillatorHas, Sound, Wave};
 pub use out::{Amplifier, Chorus};
 pub use slot::{Blend, EnvelopeSlot, Slot};
 
@@ -31,6 +31,7 @@ pub struct Info<T: ?Sized, Has = ()> {
 
 /// What a part may need to know when it is made.
 pub struct Make {
+    /// Of the host. What says "run it oversampled" runs at twice this.
     pub sample_rate: f32,
     /// The number of the voice it is for, 0 up; 0 for a part that all voices share.
     pub voice: usize,

@@ -1,6 +1,6 @@
 use super::*;
 use std::f32::consts::TAU;
-use synth_dsp::{env::Adsr, osc::Sub};
+use synth_dsp::{env::Adsr, fm::pair::{IndexEnvelope, PairSet}, osc::Sub};
 
 const SR: f32 = 96000.0;
 const MAKE: Make = Make { sample_rate: 48000.0, voice: 0 };
@@ -11,7 +11,7 @@ fn rms(x: &[f32]) -> f32 {
 fn play(o: &mut dyn Oscillator, n: Note) -> Vec<Sound> {
     (0..9600).map(|_| o.next(&n)).collect()
 }
-const NOTE: Note = Note { dt: 220.0 / SR, wave: Wave::Saw, width: 0.3, sub: Sub::Oct1, sync: None };
+const NOTE: Note = Note { dt: 220.0 / SR, wave: Wave::Saw, width: 0.3, sub: Sub::Oct1, sync: None, pair: PairSet { index: 0.6, ..Note::NO_PAIR } };
 
 /// Patches save numbers. If this fails, a part was put anywhere but at the end of its list.
 #[test]
@@ -19,7 +19,7 @@ fn numbers_never_change() {
     fn ids<T: ?Sized, H>(l: &[Info<T, H>]) -> Vec<&'static str> {
         l.iter().map(|i| i.id).collect()
     }
-    assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78"]);
+    assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78", "digi83"]);
     assert_eq!(ids(HIGH_PASSES), ["off", "poly82", "duo78", "quad78"]);
     assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78", "octa80", "bass81"]);
     assert_eq!(ids(ENVELOPES), ["mono82", "mono70", "poly82", "duo78"]);
@@ -27,7 +27,7 @@ fn numbers_never_change() {
     assert_eq!(ids(SAMPLERS), ["duo78", "quad78"]);
     assert_eq!(ids(AMPS), ["poly78", "quad78"]);
     assert_eq!(ids(CHORUSES), ["off", "poly82", "quad78", "string74", "twin77"]);
-    assert_eq!(Wave::ALL.map(Wave::name), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse"]);
+    assert_eq!(Wave::ALL.map(Wave::name), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine"]);
     assert_eq!(LfoWave::ALL.map(LfoWave::name), ["Triangle", "Square", "Random", "Noise", "Sine", "Saw", "Fall"]);
 }
 
@@ -37,6 +37,7 @@ fn every_oscillator_plays_every_wave_in_tune_and_at_one_level() {
         assert!(Wave::ALL.iter().all(|w| i.has.waves.contains(&i.has.wave(*w))));
         for &wave in i.has.waves {
             let mut o = (i.make)(&MAKE);
+            o.key(Key::First);
             let s = play(&mut *o, Note { wave, ..NOTE });
             let level = rms(&s.iter().map(|s| s.wave).collect::<Vec<_>>());
             assert!((0.4..1.3).contains(&level), "{} {wave:?}: {level}", i.id);
@@ -64,7 +65,27 @@ fn width_and_sync_are_where_the_list_says() {
     };
     for i in OSCILLATORS {
         assert_eq!(changes(i, i.has.wave(Wave::Pulse), Note { width: 0.9, ..NOTE }), i.has.width, "{}", i.id);
-        assert_eq!(changes(i, Wave::Saw, Note { sync: Some(0.5), ..NOTE }), i.has.syncs, "{}", i.id);
+        assert_eq!(changes(i, i.has.wave(Wave::Saw), Note { sync: Some(0.5), ..NOTE }), i.has.syncs, "{}", i.id);
+    }
+}
+
+#[test]
+fn a_pair_hears_its_settings_and_its_keys() {
+    let bright = |s: &[Sound]| rms(&s.windows(2).map(|w| w[1].wave - w[0].wave).collect::<Vec<_>>());
+    for i in OSCILLATORS.iter().filter(|i| i.has.pair) {
+        let sound = |pair| {
+            let mut o = (i.make)(&MAKE);
+            o.key(Key::First);
+            play(&mut *o, Note { wave: i.has.waves[0], pair, ..NOTE })
+        };
+        let base = bright(&sound(Note::NO_PAIR));
+        let set = PairSet { index: 0.7, ..Note::NO_PAIR };
+        assert!(bright(&sound(set)) > 1.5 * base);
+        assert!(bright(&sound(PairSet { ratio: 7.0, ..set })) > 1.5 * bright(&sound(set)));
+        assert!(bright(&sound(PairSet { feedback: 1.0, ..set })) > 1.2 * bright(&sound(set)));
+        // it plucks: the index falls while the key is held
+        let s = sound(PairSet { env: IndexEnvelope { attack_s: 0.001, decay_s: 0.05, sustain: 0.0 }, ..set });
+        assert!(bright(&s[..960]) > 1.2 * bright(&s[7200..]));
     }
 }
 

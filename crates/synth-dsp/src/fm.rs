@@ -7,6 +7,7 @@
 use std::f64::consts::TAU;
 use std::sync::LazyLock;
 
+pub mod pair;
 #[cfg(test)]
 mod tests;
 

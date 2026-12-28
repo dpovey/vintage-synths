@@ -82,6 +82,8 @@ fn enamel(k: Skin) -> (Color32, Color32, Color32) {
         Skin::Twin77 => of(TOURING),
         Skin::Octa80 => (pinstripe::PLASTIC, pinstripe::PLASTIC, PINSTRIPE.ink),
         Skin::Bass81 => SILVER.into(),
+        Skin::Digi83 => (Color32::from_rgb(0x2f, 0x29, 0x26), Color32::from_rgb(0x23, 0x1f, 0x1d), Color32::from_rgb(0xe0, 0xda, 0xcf)),
+        Skin::String74 => (Color32::from_rgb(0x20, 0x20, 0x22), Color32::from_rgb(0x15, 0x15, 0x17), CABINET.ink),
     }
 }
 
@@ -165,10 +167,25 @@ fn module(rack: &Pen, r: Rect, title: &str, skin: Skin, accent: Color32) {
             plated::tab(p, at, title, 9.5);
             p.line(pos2(r.min.x + 8.0, r.min.y + 25.0), pos2(r.max.x - 8.0, r.min.y + 25.0), 1.1, ink);
         }
+        // a teal button for a title, on the line that runs above a group of them
+        Skin::Digi83 => {
+            p.line(pos2(r.min.x + 14.0, at.y), pos2(r.max.x - 14.0, at.y), 1.1, digital::VIOLET);
+            let key = Rect::from_center_size(at, vec2(p.p.layout_no_wrap(title.into(), FontId::new(9.5 * p.s, moulded::lettering()), ink).size().x / p.s + 18.0, 15.0));
+            p.fill(key.expand(2.0), 0.0, top);
+            p.grad(key, &[(0.0, mix(digital::TEAL, Color32::WHITE, 0.25)), (0.12, digital::TEAL), (1.0, mix(digital::TEAL, Color32::BLACK, 0.2))]);
+            p.bold(at, Align2::CENTER_CENTER, title, 9.5, Color32::from_rgb(0x0c, 0x26, 0x23));
+        }
+        // a nameplate with a silver rim
+        Skin::String74 => {
+            let plate = Rect::from_center_size(at + vec2(0.0, 0.5), vec2(p.p.layout_no_wrap(title.into(), FontId::new(9.5 * p.s, moulded::lettering()), ink).size().x / p.s + 24.0, 16.0));
+            p.fill(plate, 3.0, Color32::from_rgb(0xd4, 0xd2, 0xc8));
+            p.fill(plate.shrink(1.2), 2.0, Color32::from_rgb(0x1c, 0x20, 0x2e));
+            p.bold(plate.center(), Align2::CENTER_CENTER, title, 9.5, ink);
+        }
     }
     // the wooden synths bring their wood
     if skin == Skin::Poly78 { for x in [r.min.x, r.max.x - 7.0] { wood(p, Rect::from_min_size(pos2(x, r.min.y), vec2(7.0, r.height()))) } }
-    if skin == Skin::Mono70 { upright::walnut(p, Rect::from_min_max(pos2(r.min.x, r.max.y - 6.0), r.max), 0.1) }
+    if matches!(skin, Skin::Mono70 | Skin::String74) { upright::walnut(p, Rect::from_min_max(pos2(r.min.x, r.max.y - 6.0), r.max), 0.1) }
     // no room for screws beside the plate of a narrow one
     if skin != Skin::Poly78 && !(skin == Skin::Poly82 && r.width() < 130.0) {
         for (i, x) in [r.min.x + 7.0, r.max.x - 7.0].into_iter().enumerate() {

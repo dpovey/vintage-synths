@@ -170,6 +170,7 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 | Ladder Pad | Poly-82's steady oscillators and chorus around Mono-70's ladder, eight voices of it |
 | Night Bus Keys | Mono-70's wide pulse and Poly-82's sub in Poly-78's filter, with Quad-78's vibrato that comes in late |
 | Open Window | Poly-82's steady saws and sub through Octa-80's two-pole, so that the top stays airy, with String-74's ensemble |
+| Paper Lantern | Digi-83's operators twice, a soft body and a tine on top, in Poly-78's filter with Twin-77's tremolo; play harder for more tine |
 | Ring Choir | Duo-78's ring modulator, in chords, under Quad-78's ensemble |
 | Shark Strings | Mono-70's shark-tooth wave, in chords, through Quad-78's high-pass and ensemble |
 | Silver Worm | Mono-82's oscillator and sub into Duo-78's filter, close to ringing, then Poly-82's chorus |
@@ -178,6 +179,7 @@ Offworld Brass, Tin Messenger, Paper Lantern, Not My Lover, Heat Haze, Rains Rif
 | Torn Lead | Poly-78's hard sync from one of Mono-70's oscillators, into its ladder; the first envelope sweeps the sync |
 | Velvet Clav | Mono-70's narrow pulse through Poly-82's high-pass and Poly-78's filter; Duo-78's sample-and-hold gives each key its own brightness and place |
 | Weather Station | Quad-78's random clock steps Mono-70's ladder and, the other way, the stereo picture |
+| Wet Cable | A Digi-83 operator that feeds back on itself, over Mono-82's square sub, squeezed by Duo-78's filter and Quad-78's overload |
 
 ## Format
 

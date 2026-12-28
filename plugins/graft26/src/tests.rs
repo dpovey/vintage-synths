@@ -11,9 +11,28 @@ fn the_matrix_keeps_its_numbers() {
     let sources: Vec<_> = Origin::ALL.iter().map(|o| format!("{o:?}")).collect();
     assert_eq!(sources, ["Off", "Lfo", "LfoWheel", "Held", "Env1", "Env2", "Velocity", "Key", "Wheel", "Osc1", "Osc2", "Noise", "Pressure"]);
     let ends: Vec<_> = Target::ALL.iter().map(|t| format!("{t:?}")).collect();
-    assert_eq!(ends, ["Off", "Pitch", "Pitch1", "Pitch2", "Width", "Cutoff", "Resonance", "HighPass", "Osc1", "Osc2", "Ring", "Noise", "Amp", "Pan"]);
+    assert_eq!(ends, ["Off", "Pitch", "Pitch1", "Pitch2", "Width", "Cutoff", "Resonance", "HighPass", "Osc1", "Osc2", "Ring", "Noise", "Amp", "Pan", "Index1", "Index2"]);
     assert!(Origin::ALL.iter().enumerate().all(|(i, o)| *o as usize == i) && Target::ALL.iter().enumerate().all(|(i, t)| *t as usize == i));
     assert_eq!((SOURCES.len(), DESTINATIONS.len()), (Origin::ALL.len(), Target::ALL.len()));
+}
+
+/// The ratio's two controls together, as Digi-83 has them.
+#[test]
+fn a_ratio_is_a_half_or_a_whole_number_and_up_to_99_percent_more() {
+    let p = SynthParams::default();
+    for (text, coarse) in [("0.5", 0), ("1", 1), ("31", 31)] { assert_eq!(p.osc1_ratio.string_to_normalized_value(text), Some(p.osc1_ratio.preview_normalized(coarse)), "{text}") }
+    for (text, fine) in [("x1.41", 41), ("1.05", 5), ("x1", 0), ("7", 7)] { assert_eq!(p.osc2_ratio_fine.string_to_normalized_value(text), Some(p.osc2_ratio_fine.preview_normalized(fine)), "{text}") }
+    let map = p.param_map();
+    assert_eq!(p.osc1_ratio.string_to_normalized_value("3.9"), None);
+    let ratio = |coarse: i32, fine: i32| {
+        let mut read = |i: usize| match i {
+            i if i == Ix::osc1_ratio as usize => coarse as f32,
+            i if i == Ix::osc1_ratio_fine as usize => fine as f32,
+            _ => unsafe { map[i].1.preview_plain(map[i].1.default_normalized_value()) },
+        };
+        Graft26::patch(&mut read).osc[0].pair.ratio
+    };
+    assert_eq!([ratio(0, 0), ratio(1, 0), ratio(3, 50), ratio(31, 99)].map(|r| (100.0 * r).round()), [50.0, 100.0, 450.0, 6169.0]);
 }
 
 /// Every step of every parameter arrives in the patch it stands for, and only there.

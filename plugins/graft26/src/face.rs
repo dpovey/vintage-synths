@@ -104,7 +104,19 @@ pub fn panel() -> Panel {
         } else {
             [Ix::osc1_wave, Ix::osc1_semi, Ix::osc1_fine, Ix::osc1_width, Ix::osc1_pwm, Ix::osc1_lfo, Ix::osc1_sub, Ix::osc1_sub_kind]
         };
-        let mut c = vec![(wave, "Wave", Pick(&l.waves[i])), (semi, "Pitch", Stepper), (fine, "Fine", Centred), (vibrato, "Pitch\nLFO", Fader)];
+        let mut c = vec![(semi, "Pitch", Stepper), (fine, "Fine", Centred), (vibrato, "Pitch\nLFO", Fader)];
+        if has.waves.len() > 1 { c.insert(0, (wave, "Wave", Pick(&l.waves[i]))) }
+        if has.pair {
+            let [ratio, more, index, feedback, attack, decay, sustain] = if second {
+                [Ix::osc2_ratio, Ix::osc2_ratio_fine, Ix::osc2_index, Ix::osc2_feedback, Ix::osc2_index_a, Ix::osc2_index_d, Ix::osc2_index_s]
+            } else {
+                [Ix::osc1_ratio, Ix::osc1_ratio_fine, Ix::osc1_index, Ix::osc1_feedback, Ix::osc1_index_a, Ix::osc1_index_d, Ix::osc1_index_s]
+            };
+            c.extend([
+                (ratio, "Ratio", Stepper), (more, "Ratio\nfine", Stepper), (index, "Index", Fader), (feedback, "Feed-\nback", Fader),
+                (attack, "Index\nattack", Fader), (decay, "Index\ndecay", Fader), (sustain, "Index\nsustain", Fader),
+            ]);
+        }
         if has.width { c.extend([(width, "Pulse\nwidth", Fader), (pwm, "Width\nLFO", Fader)]) }
         if !has.subs.is_empty() { c.push((sub, "Sub", Fader)) }
         if has.subs.len() > 1 {
@@ -115,19 +127,19 @@ pub fn panel() -> Panel {
         if second && has.syncs { c.push((Ix::osc2_sync, "To osc 1", Pick(&l.sync))) }
         c
     };
-    all.extend(parts(Place(22.0, 454.0, 0), "OSCILLATOR 1", Ix::osc1, &OSC_NAMES, colours(RED, BLUE), OSCILLATORS, |i, h| osc(false, i, h)));
-    all.extend(parts(Place(484.0, 508.0, 0), "OSCILLATOR 2", Ix::osc2, &OSC_NAMES, colours(RED, GREEN), OSCILLATORS, |i, h| osc(true, i, h)));
-    all.push(module(Place(1000.0, 338.0, 0), "MIXER", Skin::Plain, WHITE, None, &[
+    all.extend(parts(Place(22.0, 490.0, 0), "OSCILLATOR 1", Ix::osc1, &OSC_NAMES, colours(RED, BLUE), OSCILLATORS, |i, h| osc(false, i, h)));
+    all.extend(parts(Place(520.0, 540.0, 0), "OSCILLATOR 2", Ix::osc2, &OSC_NAMES, colours(RED, GREEN), OSCILLATORS, |i, h| osc(true, i, h)));
+    all.push(module(Place(1068.0, 350.0, 0), "MIXER", Skin::Plain, WHITE, None, &[
         (Ix::mix1, "Osc 1", Fader), (Ix::mix2, "Osc 2", Fader), (Ix::ring, "Ring\nmod", Fader), (Ix::noise, "Noise", Fader),
         (Ix::noise_colour, "Noise", Pick(&l.colours)), (Ix::drive, "Drive", Fader),
     ]));
 
-    all.extend(parts(Place(22.0, 120.0, 1), "HIGH-PASS", Ix::hpf, &HPF_NAMES, colours(RED, YELLOW), HIGH_PASSES, |i, has| match (HIGH_PASSES[i].from, has.len()) {
+    all.extend(parts(Place(22.0, 108.0, 1), "HIGH-PASS", Ix::hpf, &HPF_NAMES, colours(RED, YELLOW), HIGH_PASSES, |i, has| match (HIGH_PASSES[i].from, has.len()) {
         ("", _) => vec![],
         (_, 0) => vec![(Ix::hpf_freq, "Cutoff", Fader)],
         _ => vec![(Ix::hpf_pos, "Position", Fader)],
     }));
-    all.extend(parts(Place(150.0, 300.0, 1), "FILTER", Ix::filter, &FILTER_NAMES, colours(RED, YELLOW), FILTERS, |_, _| vec![
+    all.extend(parts(Place(138.0, 340.0, 1), "FILTER", Ix::filter, &FILTER_NAMES, colours(RED, YELLOW), FILTERS, |_, _| vec![
         (Ix::cutoff, "Cutoff", Fader), (Ix::resonance, "Reso-\nnance", Fader), (Ix::filter_env, "Env 1", Centred), (Ix::filter_lfo, "LFO", Fader), (Ix::filter_key, "Key", Fader),
     ]));
     let env = |i: usize, [a, d, s, r, tail]: [Ix; 5]| match ENVELOPES[i].id {
@@ -135,34 +147,34 @@ pub fn panel() -> Panel {
         "duo78" => vec![(a, "Attack", Fader), (r, "Release", Fader)],
         _ => vec![(a, "Attack", Fader), (d, "Decay", Fader), (s, "Sustain", Fader), (r, "Release", Fader)],
     };
-    all.extend(parts(Place(458.0, 280.0, 1), "ENVELOPE 1", Ix::env1, &ENV_NAMES, colours(BLUE, RED), ENVELOPES, |i, _| env(i, [Ix::env1_a, Ix::env1_d, Ix::env1_s, Ix::env1_r, Ix::env1_tail])));
-    all.extend(parts(Place(746.0, 280.0, 1), "ENVELOPE 2 / AMP", Ix::env2, &ENV_NAMES, colours(BLUE, RED), ENVELOPES, |i, _| env(i, [Ix::env2_a, Ix::env2_d, Ix::env2_s, Ix::env2_r, Ix::env2_tail])));
-    all.extend(parts(Place(1034.0, 148.0, 1), "AMPLIFIER", Ix::amp, &AMP_NAMES, colours(RED, WHITE), AMPS, |_, drives| {
+    all.extend(parts(Place(486.0, 226.0, 1), "ENVELOPE 1", Ix::env1, &ENV_NAMES, colours(BLUE, RED), ENVELOPES, |i, _| env(i, [Ix::env1_a, Ix::env1_d, Ix::env1_s, Ix::env1_r, Ix::env1_tail])));
+    all.extend(parts(Place(720.0, 226.0, 1), "ENVELOPE 2 / AMP", Ix::env2, &ENV_NAMES, colours(BLUE, RED), ENVELOPES, |i, _| env(i, [Ix::env2_a, Ix::env2_d, Ix::env2_s, Ix::env2_r, Ix::env2_tail])));
+    all.extend(parts(Place(954.0, 228.0, 1), "AMPLIFIER", Ix::amp, &AMP_NAMES, colours(RED, WHITE), AMPS, |_, drives| {
         let mut c = vec![(Ix::amp_velocity, "Velocity", Fader)];
         if *drives { c.insert(0, (Ix::amp_drive, "Over-\nload", Fader)) }
         c
     }));
-    all.extend(parts(Place(1190.0, 148.0, 1), "CHORUS", Ix::chorus, &CHORUS_NAMES, colours(RED, WHITE), CHORUSES, |i, settings| {
+    all.extend(parts(Place(1190.0, 228.0, 1), "CHORUS", Ix::chorus, &CHORUS_NAMES, colours(RED, WHITE), CHORUSES, |i, settings| {
         if settings.is_empty() { vec![] } else { vec![(Ix::chorus_set, "Mode", Pick(&l.settings[i]))] }
     }));
 
-    all.extend(parts(Place(22.0, 196.0, 2), "LFO", Ix::lfo, &LFO_NAMES, colours(BLUE, BLUE), LFOS, |i, has| {
+    all.extend(parts(Place(22.0, 206.0, 2), "LFO", Ix::lfo, &LFO_NAMES, colours(BLUE, BLUE), LFOS, |i, has| {
         let mut c = vec![(Ix::lfo_rate, "Rate", Fader)];
         if has.waves.len() > 1 { c.push((Ix::lfo_wave, "Wave", Pick(&l.lfo_waves[i]))) }
         if has.delay.is_some() { c.push((Ix::lfo_delay, "Delay", Fader)) }
         c
     }));
-    all.extend(parts(Place(226.0, 210.0, 2), "SAMPLE & HOLD", Ix::sh, &SH_NAMES, colours(BLUE, GREEN), SAMPLERS, |_, has| if has.clock {
+    all.extend(parts(Place(236.0, 214.0, 2), "SAMPLE & HOLD", Ix::sh, &SH_NAMES, colours(BLUE, GREEN), SAMPLERS, |_, has| if has.clock {
         vec![(Ix::sh_rate, "Rate", Fader)]
     } else {
         vec![(Ix::sh_source, "Source", Pick(&l.sources)), (Ix::sh_trigger, "Trigger", Pick(&l.triggers)), (Ix::sh_lag, "Lag", Fader)]
     }));
-    let mut matrix = module(Place(444.0, 468.0, 2), "MODULATION", Skin::Plain, WHITE, None, &[]);
-    for x in [452.0, 680.0] {
+    let mut matrix = module(Place(458.0, 468.0, 2), "MODULATION", Skin::Plain, WHITE, None, &[]);
+    for x in [466.0, 694.0] {
         matrix = matrix.print(x + 45.0, 424.0, "From").print(x + 134.0, 424.0, "To").print(x + 201.0, 424.0, "Amount");
     }
     for (i, [from, to, amount]) in MATRIX.into_iter().enumerate() {
-        let (x, y) = (452.0 + 228.0 * (i / 3) as f32, 446.0 + 38.0 * (i % 3) as f32);
+        let (x, y) = (466.0 + 228.0 * (i / 3) as f32, 446.0 + 38.0 * (i % 3) as f32);
         let c = |index: Ix, w| Control { index: index as usize, label: "", kind: Field(w) };
         matrix = matrix.place(x + 45.0, y, c(from, 88.0)).place(x + 134.0, y, c(to, 88.0)).place(x + 201.0, y, c(amount, 42.0));
     }
@@ -171,9 +183,9 @@ pub fn panel() -> Panel {
         (Ix::volume, "Volume", Fader), (Ix::tune, "Tune", Centred), (Ix::mode, "Mode", Pick(&l.modes)), (Ix::glide, "Glide", Fader),
         (Ix::spread, "Pan\nspread", Fader), (Ix::drift, "Drift", Fader), (Ix::bend, "Bend\nrange", Stepper), (Ix::detune, "Detune", Fader),
     ];
-    let place = Place(920.0, 418.0, 2);
+    let place = Place(934.0, 484.0, 2);
     all.push(module(place, "PLAY", Skin::Plain, WHITE, None, &play[..7]).when(Ix::mode as usize, &[0, 1]));
     all.push(module(place, "PLAY", Skin::Plain, WHITE, None, &play).when(Ix::mode as usize, &[2]));
 
-    Panel { name: "Graft-26", tagline: "Parts of ten synths in one", size: (1360, 700), style: RACK, rows: vec![all] }
+    Panel { name: "Graft-26", tagline: "Built from parts of the other synths", size: (1440, 700), style: RACK, rows: vec![all] }
 }

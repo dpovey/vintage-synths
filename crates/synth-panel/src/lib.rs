@@ -180,6 +180,8 @@ pub enum Skin {
     Octa80,
     Twin77,
     Bass81,
+    Digi83,
+    String74,
 }
 impl Skin {
     /// By the name of a synth, or the rack's own if there is none for it yet.
@@ -195,6 +197,8 @@ impl Skin {
             "Octa-80" => Self::Octa80,
             "Twin-77" => Self::Twin77,
             "Bass-81" => Self::Bass81,
+            "Digi-83" => Self::Digi83,
+            "String-74" => Self::String74,
             _ => Self::Plain,
         }
     }

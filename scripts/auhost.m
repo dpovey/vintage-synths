@@ -15,6 +15,7 @@
 //                        rising zero crossings as pitches; for an effect also how far the output is from the input
 //     live SECONDS       the same in real time, so another process can play the synth meanwhile
 //     wav FILE           write everything rendered so far (16-bit stereo)
+//     raw FILE           the same as it came, 32-bit floats without a header
 //     open               open the editor window
 //     shot FILE.png      photograph the editor
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
@@ -245,6 +246,7 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"run"]) run(atof(ARG), NO);
     else if ([a isEqual:@"live"]) run(atof(ARG), YES);
     else if ([a isEqual:@"wav"]) wav(@(ARG));
+    else if ([a isEqual:@"raw"]) [rec writeToFile:@(ARG) atomically:YES];
     else if ([a isEqual:@"open"]) open_editor();
     else if ([a isEqual:@"shot"]) shot(@(ARG));
     else if ([a isEqual:@"rclick"]) { double x = atof(ARG), y = atof(ARG); rclick(x, y); }

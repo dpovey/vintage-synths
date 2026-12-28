@@ -6,12 +6,13 @@ use synth_dsp::osc::Sub::{Oct1, Oct2, Oct2Pulse};
 pub const OSCILLATORS: &[Info<dyn Oscillator, OscillatorHas>] = {
     use Wave::*;
     &[
-        Info { id: "mono82", from: "Mono-82", make: osc::mono82, has: OscillatorHas { waves: &[Saw, Pulse, SawPulse], width: true, subs: &[Oct1, Oct2, Oct2Pulse], syncs: false } },
-        Info { id: "poly78", from: "Poly-78", make: osc::poly78, has: OscillatorHas { waves: &[Saw, Triangle, Pulse, SawPulse], width: true, subs: &[], syncs: true } },
-        Info { id: "mono70", from: "Mono-70", make: osc::mono70, has: OscillatorHas { waves: &[Triangle, Shark, Saw, Square, Wide, Narrow], width: false, subs: &[], syncs: false } },
-        Info { id: "poly82", from: "Poly-82", make: osc::poly82, has: OscillatorHas { waves: &[Saw, Pulse, SawPulse], width: true, subs: &[Oct1], syncs: false } },
-        Info { id: "duo78", from: "Duo-78", make: osc::duo78, has: OscillatorHas { waves: &[Saw, Pulse], width: true, subs: &[], syncs: true } },
-        Info { id: "quad78", from: "Quad-78", make: osc::quad78, has: OscillatorHas { waves: &[Saw, Square, Pulse], width: true, subs: &[Oct1], syncs: false } },
+        Info { id: "mono82", from: "Mono-82", make: osc::mono82, has: OscillatorHas { waves: &[Saw, Pulse, SawPulse], width: true, subs: &[Oct1, Oct2, Oct2Pulse], syncs: false, pair: false } },
+        Info { id: "poly78", from: "Poly-78", make: osc::poly78, has: OscillatorHas { waves: &[Saw, Triangle, Pulse, SawPulse], width: true, subs: &[], syncs: true, pair: false } },
+        Info { id: "mono70", from: "Mono-70", make: osc::mono70, has: OscillatorHas { waves: &[Triangle, Shark, Saw, Square, Wide, Narrow], width: false, subs: &[], syncs: false, pair: false } },
+        Info { id: "poly82", from: "Poly-82", make: osc::poly82, has: OscillatorHas { waves: &[Saw, Pulse, SawPulse], width: true, subs: &[Oct1], syncs: false, pair: false } },
+        Info { id: "duo78", from: "Duo-78", make: osc::duo78, has: OscillatorHas { waves: &[Saw, Pulse], width: true, subs: &[], syncs: true, pair: false } },
+        Info { id: "quad78", from: "Quad-78", make: osc::quad78, has: OscillatorHas { waves: &[Saw, Square, Pulse], width: true, subs: &[Oct1], syncs: false, pair: false } },
+        Info { id: "digi83", from: "Digi-83", make: osc::digi83, has: OscillatorHas { waves: &[Sine], width: false, subs: &[], syncs: false, pair: true } },
     ]
 };
 

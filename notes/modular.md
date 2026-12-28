@@ -18,7 +18,7 @@ the slots don't have.
 
 | Slot | Parts, in the order of their numbers |
 |---|---|
-| Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78 |
+| Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78, Digi-83 (two operators, one modulating the other) |
 | High-pass | off, Poly-82 (four positions), Duo-78, both after the filter; Quad-78, before it |
 | Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable), Bass-81 (diode ladder, with little resonance below about 500 Hz) |
 | Envelope 1, envelope 2 | Mono-82 (also Poly-78's and Duo-78's), Mono-70, Poly-82, Duo-78's attack-release |
@@ -43,7 +43,13 @@ the slots don't have.
   control that the chosen part lacks keeps its value but is not drawn.
 - **A wave the part lacks** becomes its nearest one, and the panel shows the one you hear. Change back and the old one returns.
 - **A new part that needs a new control** gets a new parameter after the existing ones. Old patches then have it at its
-  default. There are 86 parameters and 16 for the effects; the limit is 128, and `synth-surface` can go to 192.
+  default. There are 100 parameters and 25 for the effects; `synth-surface` holds 256 (`MAX_PARAMS`).
+
+## Digi-83's operators as an oscillator
+
+A pair fits where six operators would need too many controls. It has the chip's envelope steps and range of index, but clean
+sines instead of its rounded tables, because other oscillators don't have that grain either. Its phase and its index's envelope restart
+when a silent voice starts; a voice that still sounds keeps its phase, which avoids a click.
 
 ## Changing a part while it plays
 
@@ -74,7 +80,6 @@ The tests then play it with every filter, check its level and swap it while it s
 
 | Coming from | Part | Needs |
 |---|---|---|
-| Digi-83, based on the DX7 | operator pair as an oscillator | parameters for ratio, index and feedback, and an envelope of its own for the index. The whole synth's six operators are too many controls for a slot |
 | String-74, based on the Solina | divider | fits as an oscillator with new waves. The real one divides one top octave for all notes, so its voices must share a phase: `make` gets the voice's number now and would get the shared phase too |
 | Twin-77, based on the CS-80 | filter pair | a second cutoff and resonance; one part in the filter slot, as its two halves belong together |
 | | ring modulator | a slot in place of the mixer's knob, because it has its own sine and envelope |

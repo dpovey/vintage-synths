@@ -1,0 +1,13 @@
+{
+  "name": "Paper Lantern",
+  "after": "Digi-83's operators twice, a soft body and a tine on top, in Poly-78's filter with Twin-77's tremolo; play harder for more tine",
+  "demo": "45@70+52@60+59@75+64@90:.9:.1 67@110:.3 64@70:.3 60@80:.5:.1 41@80+48@60+57@80+63@110:1.8",
+  "values": {
+    "osc1": 6, "osc1_ratio": 1, "osc1_index": 0.6, "osc1_index_d": 2.2, "osc1_index_s": 0.4, "osc2": 6, "osc2_ratio": 14,
+    "osc2_index": 0.45, "osc2_index_d": 0.35, "osc2_index_s": 0, "osc2_fine": 3, "mix1": 0.8, "mix2": 0.35, "filter": 2,
+    "cutoff": 4500, "resonance": 0.05, "filter_env": 0, "filter_key": 0.5, "chorus": 4, "chorus_set": 1, "env2": 0,
+    "env2_a": 0.001, "env2_d": 2.8, "env2_s": 0, "env2_r": 0.35, "amp_velocity": 0.7, "m1_from": 2, "m1_to": 1,
+    "m1_amount": 0.08, "m2_from": 6, "m2_to": 14, "m2_amount": 0.15, "m3_from": 6, "m3_to": 15, "m3_amount": 0.2,
+    "drift": 0.1, "volume": 0.8
+  }
+}

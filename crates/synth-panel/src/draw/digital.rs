@@ -21,8 +21,8 @@ pub const TRAVEL: f32 = 76.0;
 pub const VOLUME: (f32, f32) = (72.0, 200.0);
 const DATA: (f32, f32) = (134.0, 200.0);
 
-const TEAL: Color32 = Color32::from_rgb(0x34, 0xb8, 0xaa);
-const VIOLET: Color32 = Color32::from_rgb(0x8d, 0x86, 0xcc);
+pub(super) const TEAL: Color32 = Color32::from_rgb(0x34, 0xb8, 0xaa);
+pub(super) const VIOLET: Color32 = Color32::from_rgb(0x8d, 0x86, 0xcc);
 const RED: Color32 = Color32::from_rgb(0xdc, 0x58, 0x58);
 const BROWN: Color32 = Color32::from_rgb(0xb8, 0x74, 0x44);
 const CREAM: Color32 = Color32::from_rgb(0xe8, 0xe0, 0xcc);

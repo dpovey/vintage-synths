@@ -67,6 +67,10 @@ impl<T: Part + ?Sized> Slot<T> {
         f(&mut self.parts[self.now]);
         if self.t < 1.0 { f(&mut self.parts[self.was]) }
     }
+    /// The same, and those that rest too.
+    pub fn tell_all(&mut self, mut f: impl FnMut(&mut T)) {
+        for p in &mut self.parts { f(p) }
+    }
     pub fn part(&self) -> &T {
         &self.parts[self.now]
     }

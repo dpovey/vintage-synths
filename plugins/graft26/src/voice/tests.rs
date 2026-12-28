@@ -1,11 +1,15 @@
 use super::*;
 use std::f64::consts::TAU;
-use synth_dsp::env::Adsr;
+use synth_dsp::{env::Adsr, fm::pair::IndexEnvelope};
 
 const SR: f32 = 48000.0;
 
 fn oscillating(part: usize) -> Oscillating {
-    Oscillating { part, tune: 0.0, wave: Wave::Saw, width: 0.0, width_lfo: 0.0, pitch_lfo: 0.0, sub: 0.0, sub_kind: Sub::Oct1, sync: false }
+    let env = IndexEnvelope { attack_s: 0.001, decay_s: 0.5, sustain: 0.9 };
+    Oscillating {
+        part, tune: 0.0, wave: Wave::Saw, width: 0.0, width_lfo: 0.0, pitch_lfo: 0.0, sub: 0.0, sub_kind: Sub::Oct1,
+        pair: PairSet { ratio: 1.0, index: 0.7, feedback: 0.0, env }, sync: false,
+    }
 }
 fn env(part: usize) -> (usize, EnvelopeSet) {
     (part, EnvelopeSet { adsr: Adsr { attack_s: 0.003, decay_s: 0.3, sustain: 0.7, release_s: 0.1 }, tail: true })
@@ -21,6 +25,7 @@ fn plain() -> Patch {
         amp: 0, amp_drive: 0.5, velocity: 0.0, chorus: 0, chorus_setting: 0, rows: [(Origin::Off, Target::Off, 0.0); ROWS],
     }
 }
+const PAIR: usize = 6;
 fn render(s: &mut Graft, p: &Patch, secs: f32) -> [Vec<f32>; 2] {
     let n = (s.sr * secs) as usize;
     let (mut l, mut r) = (vec![0.0; n], vec![0.0; n]);
@@ -214,8 +219,11 @@ fn a_new_connection_makes_no_step() {
 #[test]
 fn rows_reach_every_destination() {
     let base = Patch { resonance: 0.3, cutoff_hz: 1500.0, high_pass: 2, level: [0.5, 0.5], ring: 0.2, noise: 0.2, osc: [Oscillating { wave: Wave::Pulse, width: 0.3, ..oscillating(0) }; 2], ..plain() };
-    let straight = play(&base, 57, 0.3);
     for to in Target::ALL.into_iter().skip(1) {
+        let mut base = base;
+        // these belong to one part
+        if matches!(to, Target::Index1 | Target::Index2) { base.osc.iter_mut().for_each(|o| o.part = PAIR) }
+        let straight = play(&base, 57, 0.3);
         for from in Origin::ALL.into_iter().skip(1) {
             let mut p = base;
             p.rows[3] = (from, to, 0.7);
@@ -254,6 +262,47 @@ fn sync_makes_the_second_follow_the_first() {
     // a part that can't be synced ignores the switch
     free.osc[1] = Oscillating { part: 0, sync: true, ..free.osc[1] };
     assert!(level(&play(&free, 57, 1.0)[9600..], 220.0) < 0.003);
+}
+
+#[test]
+fn a_struck_pair_plucks_each_time_and_an_index_can_follow_the_velocity() {
+    let mut p = Patch { osc: [oscillating(PAIR); 2], ..plain() };
+    p.osc[0].pair = PairSet { ratio: 3.5, index: 0.75, feedback: 0.3, env: IndexEnvelope { attack_s: 0.001, decay_s: 0.2, sustain: 0.0 } };
+    let bright = |x: &[f32]| rms(&x.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>()) / rms(x);
+    let mut s = Graft::new(SR);
+    let mut heard = Vec::new();
+    for _ in 0..3 {
+        s.note_on(57, 1.0, &p);
+        let x = &render(&mut s, &p, 0.6)[0];
+        assert!(bright(&x[480..2880]) > 2.0 * bright(&x[24000..]), "{} {}", bright(&x[480..2880]), bright(&x[24000..]));
+        heard.push(bright(&x[480..2880]));
+        s.note_off(57, &p);
+        render(&mut s, &p, 1.0);
+    }
+    assert!(heard.iter().all(|h| (h / heard[0] - 1.0).abs() < 0.05), "{heard:?}");
+    // the key is let go and struck again while the voice still sounds
+    s.note_on(57, 1.0, &p);
+    render(&mut s, &p, 0.6);
+    s.note_on(57, 1.0, &p);
+    assert!(bright(&render(&mut s, &p, 0.05)[0][480..]) > 0.8 * heard[0]);
+    p.osc[0].pair.index = 0.4;
+    p.rows[0] = (Origin::Velocity, Target::Index1, 0.4);
+    let struck = |v| { let mut s = Graft::new(SR); s.note_on(57, v, &p); bright(&render(&mut s, &p, 0.06)[0][480..]) };
+    assert!(struck(1.0) > 1.5 * struck(0.2), "{} {}", struck(1.0), struck(0.2));
+}
+
+#[test]
+fn a_ratio_that_was_moved_ends_exact() {
+    let mut p = Patch { osc: [oscillating(PAIR); 2], cutoff_hz: 5000.0, ..plain() };
+    p.osc[0].pair.env.sustain = 1.0;
+    let mut s = Graft::new(SR);
+    s.note_on(69, 1.0, &p);
+    render(&mut s, &p, 0.5);
+    p.osc[0].pair.ratio = 14.0;
+    let x = &render(&mut s, &p, 3.5)[0][48000..];
+    // 440 cycles a second later it is the same wave
+    let change: Vec<f32> = x.iter().zip(&x[96000..]).map(|(a, b)| a - b).collect();
+    assert!(db(rms(&change) / rms(x)) < -30.0, "{}", db(rms(&change) / rms(x)));
 }
 
 #[test]

@@ -5,7 +5,7 @@ mod voice;
 
 use nih_plug::prelude::*;
 use std::sync::{Arc, LazyLock};
-use synth_dsp::{env::Adsr, osc::Sub};
+use synth_dsp::{env::Adsr, fm::pair::{IndexEnvelope, PairSet}, osc::Sub};
 use synth_panel::Panel;
 use synth_parts::*;
 use synth_plugin::{Instrument, controls::*};
@@ -19,6 +19,8 @@ synth_plugin::params!(
     env2_d, env2_s, env2_r, env2_tail, lfo, lfo_rate, lfo_wave, lfo_delay, sh, sh_rate, sh_source, sh_trigger, sh_lag,
     amp, amp_drive, amp_velocity, chorus, chorus_set, m1_from, m1_to, m1_amount, m2_from, m2_to, m2_amount, m3_from,
     m3_to, m3_amount, m4_from, m4_to, m4_amount, m5_from, m5_to, m5_amount, m6_from, m6_to, m6_amount,
+    osc1_ratio, osc1_ratio_fine, osc1_index, osc1_feedback, osc1_index_a, osc1_index_d, osc1_index_s,
+    osc2_ratio, osc2_ratio_fine, osc2_index, osc2_feedback, osc2_index_a, osc2_index_d, osc2_index_s,
 );
 
 #[derive(Params)]
@@ -109,6 +111,20 @@ struct SynthParams {
     #[id = "m6_from"] m6_from: IntParam,
     #[id = "m6_to"] m6_to: IntParam,
     #[id = "m6_amount"] m6_amount: FloatParam,
+    #[id = "osc1_ratio"] osc1_ratio: IntParam,
+    #[id = "osc1_ratio_fine"] osc1_ratio_fine: IntParam,
+    #[id = "osc1_index"] osc1_index: FloatParam,
+    #[id = "osc1_feedback"] osc1_feedback: FloatParam,
+    #[id = "osc1_index_a"] osc1_index_a: FloatParam,
+    #[id = "osc1_index_d"] osc1_index_d: FloatParam,
+    #[id = "osc1_index_s"] osc1_index_s: FloatParam,
+    #[id = "osc2_ratio"] osc2_ratio: IntParam,
+    #[id = "osc2_ratio_fine"] osc2_ratio_fine: IntParam,
+    #[id = "osc2_index"] osc2_index: FloatParam,
+    #[id = "osc2_feedback"] osc2_feedback: FloatParam,
+    #[id = "osc2_index_a"] osc2_index_a: FloatParam,
+    #[id = "osc2_index_d"] osc2_index_d: FloatParam,
+    #[id = "osc2_index_s"] osc2_index_s: FloatParam,
 }
 
 /// The names of a slot's parts, by number.
@@ -140,7 +156,7 @@ const TRIGGERS: &[&str] = &["LFO", "Key"];
 const SETTINGS: &[&str] = &["I", "II", "I+II"];
 const SOURCES: &[&str] = &["Off", "LFO", "LFO x Wheel", "S&H", "Env 1", "Env 2", "Velocity", "Key", "Wheel", "Osc 1", "Osc 2", "Noise", "Pressure"];
 const DESTINATIONS: &[&str] = &[
-    "Off", "Pitch 1+2", "Pitch 1", "Pitch 2", "Width", "Cutoff", "Resonance", "High-pass", "Osc 1", "Osc 2", "Ring Mod", "Noise", "Amp", "Pan",
+    "Off", "Pitch 1+2", "Pitch 1", "Pitch 2", "Width", "Cutoff", "Resonance", "High-pass", "Osc 1", "Osc 2", "Ring Mod", "Noise", "Amp", "Pan", "Index 1", "Index 2",
 ];
 const MATRIX: [[Ix; 3]; voice::ROWS] = [
     [Ix::m1_from, Ix::m1_to, Ix::m1_amount], [Ix::m2_from, Ix::m2_to, Ix::m2_amount], [Ix::m3_from, Ix::m3_to, Ix::m3_amount],
@@ -163,6 +179,28 @@ fn both_ways(name: &str, default: f32) -> FloatParam {
 }
 fn decibels(name: &str, default: f32, min: f32, max: f32) -> FloatParam {
     FloatParam::new(name, default, FloatRange::Linear { min, max }).with_unit(" dB").with_value_to_string(formatters::v2s_f32_rounded(1))
+}
+
+/// An operator's level as on Digi-83, 0 to 99.
+fn level(name: &str, default: f32) -> FloatParam {
+    FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 1.0 })
+        .with_value_to_string(Arc::new(|v| format!("{:.0}", v * 99.0)))
+        .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 99.0)))
+}
+/// Digi-83's two controls for an operator's pitch: a half or a whole number, and up to 99 % more.
+fn ratio(name: &str, default: i32) -> IntParam {
+    IntParam::new(name, default, IntRange::Linear { min: 0, max: 31 })
+        .with_value_to_string(Arc::new(|v| if v == 0 { "0.5".to_string() } else { v.to_string() }))
+        .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().filter(|v| *v == 0.5 || v.fract() == 0.0).map(|v| v as i32)))
+}
+fn ratio_fine(name: &str) -> IntParam {
+    IntParam::new(name, 0, IntRange::Linear { min: 0, max: 99 })
+        .with_value_to_string(Arc::new(|v| format!("x1.{v:02}")))
+        .with_string_to_value(Arc::new(|s| {
+            let s = s.trim();
+            let v = s.trim_start_matches('x').parse::<f32>().ok()?;
+            Some(if s.contains(['x', '.']) { ((v - 1.0) * 100.0).round() as i32 } else { v as i32 })
+        }))
 }
 
 impl Default for SynthParams {
@@ -254,6 +292,20 @@ impl Default for SynthParams {
             m6_from: choice("Matrix 6 Source", 0, SOURCES),
             m6_to: choice("Matrix 6 Destination", 0, DESTINATIONS),
             m6_amount: both_ways("Matrix 6 Amount", 0.0),
+            osc1_ratio: ratio("Osc 1 Ratio", 1),
+            osc1_ratio_fine: ratio_fine("Osc 1 Ratio Fine"),
+            osc1_index: level("Osc 1 Index", 0.7),
+            osc1_feedback: amount("Osc 1 Feedback", 0.0),
+            osc1_index_a: stage("Osc 1 Index Attack", 0.001),
+            osc1_index_d: stage("Osc 1 Index Decay", 1.0),
+            osc1_index_s: level("Osc 1 Index Sustain", 0.8),
+            osc2_ratio: ratio("Osc 2 Ratio", 1),
+            osc2_ratio_fine: ratio_fine("Osc 2 Ratio Fine"),
+            osc2_index: level("Osc 2 Index", 0.7),
+            osc2_feedback: amount("Osc 2 Feedback", 0.0),
+            osc2_index_a: stage("Osc 2 Index Attack", 0.001),
+            osc2_index_d: stage("Osc 2 Index Decay", 1.0),
+            osc2_index_s: level("Osc 2 Index Sustain", 0.8),
         }
     }
 }
@@ -283,7 +335,7 @@ impl Instrument for Graft26 {
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
         let mut v = |i: Ix| read(i as usize);
-        let mut osc = |[part, wave, semi, fine, width, pwm, vibrato, sub, kind]: [Ix; 9]| Oscillating {
+        let mut osc = |[part, wave, semi, fine, width, pwm, vibrato, sub, kind]: [Ix; 9], [coarse, more, index, feedback, attack, decay, sustain]: [Ix; 7]| Oscillating {
             part: v(part) as usize,
             tune: v(semi) + 0.01 * v(fine),
             wave: Wave::ALL[(v(wave) as usize).min(Wave::ALL.len() - 1)],
@@ -292,10 +344,18 @@ impl Instrument for Graft26 {
             pitch_lfo: v(vibrato),
             sub: v(sub),
             sub_kind: [Sub::Oct1, Sub::Oct2, Sub::Oct2Pulse][(v(kind) as usize).min(2)],
+            pair: PairSet {
+                ratio: v(coarse).max(0.5) * (1.0 + 0.01 * v(more)),
+                index: v(index),
+                feedback: v(feedback),
+                env: IndexEnvelope { attack_s: v(attack), decay_s: v(decay), sustain: v(sustain) },
+            },
             sync: false,
         };
-        let one = osc([Ix::osc1, Ix::osc1_wave, Ix::osc1_semi, Ix::osc1_fine, Ix::osc1_width, Ix::osc1_pwm, Ix::osc1_lfo, Ix::osc1_sub, Ix::osc1_sub_kind]);
-        let two = osc([Ix::osc2, Ix::osc2_wave, Ix::osc2_semi, Ix::osc2_fine, Ix::osc2_width, Ix::osc2_pwm, Ix::osc2_lfo, Ix::osc2_sub, Ix::osc2_sub_kind]);
+        let one = osc([Ix::osc1, Ix::osc1_wave, Ix::osc1_semi, Ix::osc1_fine, Ix::osc1_width, Ix::osc1_pwm, Ix::osc1_lfo, Ix::osc1_sub, Ix::osc1_sub_kind],
+            [Ix::osc1_ratio, Ix::osc1_ratio_fine, Ix::osc1_index, Ix::osc1_feedback, Ix::osc1_index_a, Ix::osc1_index_d, Ix::osc1_index_s]);
+        let two = osc([Ix::osc2, Ix::osc2_wave, Ix::osc2_semi, Ix::osc2_fine, Ix::osc2_width, Ix::osc2_pwm, Ix::osc2_lfo, Ix::osc2_sub, Ix::osc2_sub_kind],
+            [Ix::osc2_ratio, Ix::osc2_ratio_fine, Ix::osc2_index, Ix::osc2_feedback, Ix::osc2_index_a, Ix::osc2_index_d, Ix::osc2_index_s]);
         let two = Oscillating { sync: v(Ix::osc2_sync) > 0.5, ..two };
         let mut env = |[part, a, d, s, r, tail]: [Ix; 6]| {
             let adsr = Adsr { attack_s: v(a), decay_s: v(d), sustain: v(s), release_s: v(r) };
