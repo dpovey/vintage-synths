@@ -1,0 +1,31 @@
+{
+  "name": "Vanishing Strings",
+  "after": "How to Disappear Completely, Radiohead (2000): the layered ondes",
+  "basis": "guess",
+  "sources": [
+    "https://en.wikipedia.org/wiki/How_to_Disappear_Completely",
+    "https://en.wikipedia.org/wiki/Kid_A"
+  ],
+  "notes": "Known: the string arrangement was written by layering one ondes Martenot many times, and the instrument is on the record beside the orchestra. No source gives its tones or speakers, so the settings are ours and the patch has not been compared with the record. The phrase is ours, not the tune.",
+  "demo": "55@50^0-100:2.6:~ 58@70^90-40:1.4:~ 57@70^40-120:1.8:~ 50@60^110-0:3.4",
+  "values": {
+    "onde": 1,
+    "petit": 1,
+    "petit_level": 1,
+    "mute": 0.25,
+    "players": 7,
+    "loose": 0.65,
+    "play": 1,
+    "hand": 0.75,
+    "attack": 0.7,
+    "fall": 0.9,
+    "vibrato": 13,
+    "vibrato_rate": 4.7,
+    "palme": 1,
+    "balance": 0.5,
+    "apart": 0.9,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.32,
+    "volume": 0.654
+  }
+}

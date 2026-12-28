@@ -1,0 +1,16 @@
+{
+  "name": "Paper Comb",
+  "after": "The short pulse, thin and nasal",
+  "demo": "69@100:.25 70@90:.25 69@90:.25 65@110^0-90:.9:~ 60@80:.4:~ 62@100^80-0:1.5",
+  "values": {
+    "onde": 0,
+    "nasillard": 1,
+    "play": 1,
+    "hand": 0.09,
+    "attack": 0.03,
+    "vibrato": 14,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.1,
+    "volume": 0.754
+  }
+}

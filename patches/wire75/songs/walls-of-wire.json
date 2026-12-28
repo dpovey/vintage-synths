@@ -1,0 +1,28 @@
+{
+  "name": "Walls of Wire",
+  "after": "Where I End and You Begin, Radiohead (2003): the walls of ondes",
+  "basis": "guess",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Hail_to_the_Thief"
+  ],
+  "notes": "Known: the song is described as having walls of ondes Martenot. No source gives their settings, so the settings are ours and the patch has not been compared with the record. The phrase is ours, not the tune.",
+  "demo": "52@60^10-90:2:~ 59@80^90-60:1.6:~ 64@80^60-120:1.6:~ 62@70^110-0:2.8",
+  "values": {
+    "onde": 1,
+    "creux": 1,
+    "mute": 0.2,
+    "players": 5,
+    "loose": 0.55,
+    "play": 1,
+    "hand": 0.6,
+    "attack": 0.5,
+    "fall": 0.8,
+    "vibrato": 11,
+    "springs": 1,
+    "balance": 0.45,
+    "apart": 0.8,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.28,
+    "volume": 0.712
+  }
+}

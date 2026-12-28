@@ -1,0 +1,21 @@
+{
+  "name": "Upper Room",
+  "after": "The folded sine over the plain one, in the high octave",
+  "demo": "67@60^0-90:1.3:~ 74@70^90-40:.9:~ 71@80^40-110:1.2:~ 69@60^90-0:2",
+  "values": {
+    "onde": 1,
+    "octaviant": 1,
+    "octaviant_level": 2,
+    "octave": 1,
+    "play": 1,
+    "hand": 0.4,
+    "attack": 0.25,
+    "fall": 0.4,
+    "vibrato": 12,
+    "palme": 1,
+    "balance": 0.55,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.22,
+    "volume": 0.617
+  }
+}

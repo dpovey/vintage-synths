@@ -18,6 +18,7 @@ string74		init		-22.0	-5.6	-0.7
 table82		init		-14.7	-3.7	-0.3
 talk77		init		-22.6	-7.3	3.6
 twin77		init		-15.3	-1.7	-0.7
+wire75		init		-18.4	-13.9	-11.8
 bass81	house	Climbing Frame	0.75	-21.7	-1.0	-3.1
 bass81	house	Deep Pocket	1	-25.9	-5.7	-22.2
 bass81	house	First Light	0.97	-22.5	-1.4	-5.9
@@ -417,3 +418,21 @@ twin77	songs	Offworld Brass	0.68	-17.8	-5.0	-1.3
 twin77	songs	Vortex Bass	0.79	-20.5	-4.2	-0.5
 twin77	songs	Seance Organ	0.49	-16.0	-4.5	-4.1
 twin77	songs	Party Echoes	0.49	-18.8	-3.0	-1.3
+wire75	house	Full Bench	0.382	-18.0	-13.5	-13.5
+wire75	house	Bare Wave	0.642	-18.0	-11.9	-13.3
+wire75	house	Bronze Door	0.528	-18.0	-7.2	-19.4
+wire75	house	Candle Reed	0.708	-18.0	-11.8	-7.9
+wire75	house	Cellar Wire	0.856	-18.0	-10.2	-9.6
+wire75	house	Coil Room	0.692	-18.0	-6.5	-1.3
+wire75	house	Cold Breath	0.41	-18.0	-6.3	-8.5
+wire75	house	Eight Hands	0.617	-18.0	-7.9	-15.4
+wire75	house	Old Valves	0.635	-18.0	-10.5	-9.8
+wire75	house	Paper Comb	0.754	-18.0	-6.4	-4.5
+wire75	house	Slow Bow	0.595	-18.0	-12.5	-13.1
+wire75	house	Strings Behind	0.579	-18.0	-12.7	-14.5
+wire75	house	Upper Room	0.617	-18.0	-10.4	-7.6
+wire75	songs	Anthem Swoop	0.41	-18.0	-4.0	-5.8
+wire75	songs	Garden of Sleep	0.55	-18.0	-7.2	-6.3
+wire75	songs	Six by the Water	0.989	-18.0	-6.4	-7.1
+wire75	songs	Vanishing Strings	0.654	-18.0	-6.6	-11.1
+wire75	songs	Walls of Wire	0.712	-18.0	-3.7	-4.8

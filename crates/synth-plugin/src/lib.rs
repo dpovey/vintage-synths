@@ -41,6 +41,8 @@ pub trait Engine: Send {
     fn press(&mut self, _note: u8, _pressure: f32) {}
     /// Where a finger is on the panel's ribbon, 0..1 from its left end, or that there is none.
     fn ribbon(&mut self, _: Option<f32>) {}
+    /// How hard it presses, 0..1, for a panel that can tell; comes before `ribbon`.
+    fn ribbon_press(&mut self, _: f32) {}
     fn all_off(&mut self);
     /// The host starts afresh: nothing that has sounded may be heard any more. For an engine that keeps sound besides its notes'.
     fn reset(&mut self) { self.all_off() }
@@ -673,6 +675,7 @@ impl<I: Instrument> Plugin for Synth<I> {
             self.shared.release_modulation();
             self.shared.touch_ribbon(None);
         }
+        self.engine.ribbon_press(self.shared.ribbon_press());
         self.engine.ribbon(self.shared.ribbon());
         for i in 0..2 {
             if let Some(v) = self.shared.take_wheel(i) {

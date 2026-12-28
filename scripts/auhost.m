@@ -21,6 +21,7 @@
 //     shot FILE.png      photograph the editor, without the window's title bar
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
 //     pull X Y DX DY     a drag in any direction; `hold X Y DX DY` leaves the button down and `drop` lets it go
+//     force STAGE P      while it is down: a trackpad's pressure, 0 to 1 within a click (stage 1) or a deep one (2)
 //     type TEXT          type it on the computer's keyboard, into what was clicked last
 //     ctl JSON           send a line to the synth's own control socket, as scripts/synth does; prints the answer
 //     ctlbad JSON        the same for a request that must be refused
@@ -28,6 +29,7 @@
 //     save FILE | load FILE    the state as an .aupreset, which another version of the synth can load
 // Build: scripts/check.sh does it.
 #import <AppKit/AppKit.h>
+#import <objc/runtime.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AUCocoaUIView.h>
 #include <dlfcn.h>
@@ -184,6 +186,17 @@ static NSEvent *event(NSEventType t, double x, double y) {
   return [NSEvent mouseEventWithType:t location:NSMakePoint(x, view.frame.size.height - y) modifierFlags:0
     timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:win.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1];
 }
+// what a trackpad that feels how hard it is pressed sends while a button is down. There is no public way to make one that can be posted, so this only
+// stands where the application keeps the last event it had
+@interface Pressure : NSEvent { @public NSInteger st; float pr; }
+@end
+@implementation Pressure
+- (NSEventType)type { return NSEventTypePressure; }
+- (NSInteger)stage { return st; }
+- (float)pressure { return pr; }
+@end
+static Pressure *pressed;
+static NSEvent *current(id app, SEL s) { return pressed; }
 static NSView *held; static double heldX, heldY;
 static void settle(void) { float l[BLOCK], r[BLOCK]; pump(.08); block(au, l, r); pump(.06); }
 static void hold(double x, double y, double dx, double dy) {
@@ -292,6 +305,8 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"pull"] || [a isEqual:@"hold"]) {
       double x = atof(ARG), y = atof(ARG), dx = atof(ARG), dy = atof(ARG); hold(x, y, dx, dy); if ([a isEqual:@"pull"]) drop(); }
     else if ([a isEqual:@"drop"]) drop();
+    else if ([a isEqual:@"force"]) { Pressure *e = [Pressure new]; e->st = atoi(ARG); e->pr = atof(ARG); pressed = e;
+      method_setImplementation(class_getInstanceMethod(NSApplication.class, @selector(currentEvent)), (IMP)current); settle(); }
     else if ([a isEqual:@"ctl"]) ctl(@(ARG), YES);
     else if ([a isEqual:@"ctlbad"]) ctl(@(ARG), NO);
     else if ([a isEqual:@"state"]) state();

@@ -27,6 +27,7 @@ synths! {
     desk71,
     grid71,
     string74,
+    wire75,
     twin77,
     duo78,
     mono78,

@@ -188,6 +188,18 @@ The instrument is documented for each song, but no source gives its settings, so
 | Fool to Cry, The Rolling Stones: strings | Fool's Strings | our guess |
 | "Heroes", David Bowie: the layer behind the guitars | One Day Strings | our guess; which part it plays is not documented |
 
+### Wire-75
+
+Radiohead's two albums and Messiaen's scores name the ondes Martenot, but no source we found gives its settings, so all of them are ours.
+
+| Song or work | Patch | Settings come from |
+|---|---|---|
+| How to Disappear Completely, Radiohead: layered ondes | Vanishing Strings | our guess; that one ondes was recorded many times is documented |
+| The National Anthem, Radiohead: ondes over the bass | Anthem Swoop | our guess |
+| Where I End and You Begin, Radiohead: walls of ondes | Walls of Wire | our guess |
+| Turangalîla-Symphonie, Olivier Messiaen: slow solo line | Garden of Sleep | our guess |
+| Fête des belles eaux, Olivier Messiaen: six ondes | Six by the Water | our guess |
+
 Only Duo-78's two Doctor Who patches have been measured against a recording of their song. Each file has the sources, which effects are from the
 recipe and which are ours, and how to play it.
 
@@ -230,6 +242,26 @@ These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-
 | Opened by Hand | Goes through the filters, and opens the low-pass as it gets louder |
 | Floor Below | Is heard with a square wave an octave under it |
 | Struck by Drums | Starts the envelopes, each time with another random brightness |
+
+### Wire-75
+
+[demo/wire75-presets.m4a](../demo/wire75-presets.m4a) plays them in this order, then the five song patches.
+
+| Patch | What it is |
+|---|---|
+| Bare Wave | The sine alone, as the original starts |
+| Bronze Door | Low notes that wake a gong |
+| Candle Reed | The clipped triangle: hollow, like a clarinet |
+| Cellar Wire | A bass that slides |
+| Coil Room | The hollow tone sent to a speaker full of springs |
+| Cold Breath | Half noise, half wave, through the springs |
+| Eight Hands | A section of eight that never quite agrees |
+| Full Bench | TUTTI: the tones together through the plain speaker |
+| Old Valves | The partials of an earlier model, made with valves |
+| Paper Comb | The short pulse, thin and nasal |
+| Slow Bow | A square wave behind its low-pass, swelled like a bow |
+| Strings Behind | The palme: twelve strings answer the notes they know |
+| Upper Room | The folded sine over the plain one, in the high octave |
 
 ### Grid-71
 

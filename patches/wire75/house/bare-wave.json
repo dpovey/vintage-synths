@@ -1,0 +1,12 @@
+{
+  "name": "Bare Wave",
+  "after": "The sine alone, as the original starts",
+  "demo": "57@60^20-110:1.6:~ 64@80^60-0:1.4:~ 62^0-90:1.6:~ 57@70^80-0:1.8",
+  "values": {
+    "onde": 1,
+    "play": 1,
+    "hand": 0.3,
+    "vibrato": 9,
+    "volume": 0.642
+  }
+}

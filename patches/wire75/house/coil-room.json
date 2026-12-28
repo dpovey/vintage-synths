@@ -1,0 +1,15 @@
+{
+  "name": "Coil Room",
+  "after": "The hollow tone sent to a speaker full of springs",
+  "demo": "55@100:.4 58@100:.4 62@110^0-80:1:~ 60@90:.5 55@100^60-0:2",
+  "values": {
+    "onde": 0,
+    "creux": 1,
+    "springs": 1,
+    "balance": 0.75,
+    "attack": 0.04,
+    "fall": 0.1,
+    "vibrato": 8,
+    "volume": 0.692
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Bronze Door",
+  "after": "Low notes that wake a gong",
+  "demo": "38@110^0-120:2.6:~ 45@110^100-20:1.2:~ 36@115^30-127:2.6",
+  "values": {
+    "onde": 1,
+    "creux": 1,
+    "gong": 1,
+    "balance": 0.8,
+    "play": 1,
+    "hand": 0.8,
+    "attack": 0.3,
+    "fall": 0.3,
+    "power": 0.7,
+    "volume": 0.528
+  }
+}

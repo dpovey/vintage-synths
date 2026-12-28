@@ -1,0 +1,15 @@
+{
+  "name": "Candle Reed",
+  "after": "The clipped triangle: hollow, like a clarinet",
+  "demo": "62@90:.35 65@95:.35 69@105^0-90:1.1:~ 67@80:.35:~ 64@85^90-0:1.8",
+  "values": {
+    "onde": 0,
+    "creux": 1,
+    "attack": 0.05,
+    "fall": 0.09,
+    "vibrato": 8,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.14,
+    "volume": 0.708
+  }
+}

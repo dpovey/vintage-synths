@@ -1,9 +1,9 @@
 # How loud the patches are
 
-All 399 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+All 417 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
 Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did
-Drum-80, Hybrid-87 and Desk-71, whose volumes were set as their patches were made. They count only in their rows' columns for
+Drum-80, Hybrid-87, Desk-71 and Wire-75, whose volumes were set as their patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave; the table has them as they are now,
 and the list at the end as they were when the volumes changed.
 
@@ -31,6 +31,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Table-82 | 23 | −17.7 (−22.8 to −15.5) | −17.7 (−21.8 to −15.5) | −3.8 | 1 |
 | Talk-77 | 14 | −19.2 (−22.3 to −16.8) | −19.2 (−21.1 to −16.8) | −1.3 | 2 |
 | Twin-77 | 21 | −17.7 (−20.5 to −13.4) | −17.8 (−20.5 to −14.4) | −1.1 | 1 |
+| Wire-75 | 18 | — | −18.0 (−18.0 to −18.0) | −3.7 | 0 |
 
 Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent without a sound in the side chain.
 

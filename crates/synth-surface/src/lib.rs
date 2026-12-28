@@ -76,6 +76,8 @@ pub struct Shared {
     rest: AtomicU32,
     /// Where the mouse is on the panel's ribbon, 0..1, if it is.
     ribbon: AtomicU32,
+    /// How hard it presses, for a panel that can tell.
+    ribbon_press: AtomicU32,
     /// What the engine's sequencer has recorded, for an engine with one.
     pub score: Arc<score::Score>,
     /// The same, for one whose sequencer has a [`tape::Tape`] instead.
@@ -151,6 +153,7 @@ impl Default for Shared {
             wheel_moved: [f32::NAN.to_bits(), f32::NAN.to_bits()].map(AtomicU32::new),
             rest: AtomicU32::new(f32::NAN.to_bits()),
             ribbon: AtomicU32::new(f32::NAN.to_bits()),
+            ribbon_press: AtomicU32::new(0),
             score: Arc::default(),
             tape: None,
             screen: Default::default(),
@@ -209,6 +212,13 @@ impl Shared {
     }
     pub fn ribbon(&self) -> Option<f32> {
         get(&self.ribbon)
+    }
+    /// Said before the finger is put down or moved.
+    pub fn press_ribbon(&self, hard: f32) {
+        self.ribbon_press.store(hard.to_bits(), Relaxed);
+    }
+    pub fn ribbon_press(&self) -> f32 {
+        f32::from_bits(self.ribbon_press.load(Relaxed))
     }
     /// The panel: the mouse pushes the bender by this much, on top of where modulation rests.
     pub fn push_modulation(&self, by: f32) {

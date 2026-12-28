@@ -1,0 +1,17 @@
+{
+  "name": "Full Bench",
+  "after": "TUTTI: the tones together through the plain speaker",
+  "demo": "45@110:.45 52@110:.45 57@120^0-110:1.2:~ 56@100:.4:~ 52@115^100-0:1.7",
+  "values": {
+    "tutti": 1,
+    "attack": 0.03,
+    "fall": 0.12,
+    "power": 0.7,
+    "hand": 0.1,
+    "play": 1,
+    "vibrato": 10,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.12,
+    "volume": 0.382
+  }
+}

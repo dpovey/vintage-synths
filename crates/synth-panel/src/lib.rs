@@ -10,6 +10,7 @@
 mod cables;
 mod deck;
 mod draw;
+mod force;
 mod grid;
 mod keypad;
 mod library;
@@ -100,6 +101,9 @@ pub enum Kind {
     Stick(usize),
     /// A box with the value in it and an arrow at each end, on the effects' board only.
     Note,
+    /// A ring on a wire: its place is where the mouse is, and the engine hears of the finger as a ribbon. The parameter with this number says what
+    /// its volume is: at 1 how hard a trackpad is pressed, if that can be told, else how high the mouse is. `TABLE` only.
+    Ring(usize),
 }
 /// An entry of a `Pick`.
 #[derive(Clone, PartialEq)]
@@ -196,6 +200,8 @@ enum Look {
     /// A black case with a grille along its back, a dark band with a small display, thin grey buttons, blue lines and a joystick, and a
     /// bender lever beside the keys. A drawer below them has every setting.
     Sparse(&'static Menu),
+    /// A wooden table with a ring on a wire over six octaves of keys, an ivory drawer for the left hand, and loudspeakers standing behind it.
+    Table,
 }
 /// The face of a section in `RACK`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -388,6 +394,14 @@ pub const PATCHBAY: Style = Style {
 pub const SUITCASE: Style = Style {
     top: Color32::from_rgb(0xd6, 0xd8, 0xd9), bottom: Color32::from_rgb(0xbe, 0xc0, 0xc2), ink: Color32::from_rgb(0x14, 0x14, 0x16), look: Look::Suitcase,
 };
+
+/// Ivory with dark print on a wooden table, for a panel of 1360 by 700. Every control has a place of its own: `Knob`, `Button`, `Slide`, a `Ring`
+/// on the strip over the keys, at `TABLE_RING`, a `Fader` that is the left hand's key, and four `Cap`s, the switches of the four speakers that are drawn over
+/// them. The engine's readings are where the ring is, how loud it plays, and how much the second and third and the fourth speaker move, all 0..1.
+pub const TABLE: Style = Style {
+    top: Color32::from_rgb(0xec, 0xe4, 0xcc), bottom: Color32::from_rgb(0xd6, 0xca, 0xaa), ink: Color32::from_rgb(0x2a, 0x1c, 0x12), look: Look::Table,
+};
+pub const TABLE_RING: (f32, f32) = (843.0, 413.0);
 
 /// Pale grey with black print in a wooden case, for a panel of 1360 by 764. Every control has a place of its own, and its section's accent is the colour
 /// of its cap: `Knob`, `Rotary`, which says where it stands, a `Slide` that is an upright toggle, `Button`, `Pad`, `Choice`, `Stick` and `Fader`. Each
@@ -707,6 +721,7 @@ impl Look {
             Look::Studio(_) => draw::studio::frame(w, h),
             Look::Keyed(_) => draw::keyed::frame(w),
             Look::Sparse(_) => draw::sparse::frame(w),
+            Look::Table => draw::table::frame(w, h),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -734,7 +749,7 @@ fn width(k: Kind) -> f32 {
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Across => 100.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => 66.0,
     }
 }
 
@@ -1002,6 +1017,12 @@ struct View {
     loose: Option<cables::Loose>,
     /// How the others are drawn.
     shown: cables::Shown,
+    /// How hard the finger on the ring was last known to press.
+    force: Option<f32>,
+    /// It has been known at least once.
+    felt: bool,
+    /// When it came down.
+    pressed: Option<std::time::Instant>,
     /// The colour of the pins the next hole gets.
     pin: u8,
     /// What the display says about the jack the mouse is on.
@@ -1241,6 +1262,21 @@ fn step_preset<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], step: i32,
     choose(s, ed, ps, &list[next], was);
 }
 
+/// The mouse on a ring: its place is the parameter's, and the engine hears of the finger. Gives the place.
+fn ring(s: &ParamSetter, sh: &Shared, p: &P1, by: &P1, at: Pos2, v: &mut View) -> f32 {
+    let (to, high) = draw::table::finger(at);
+    // a trackpad that has told before will tell again: a soft press must not begin as loud as its place is high
+    let soon = v.felt && v.pressed.is_some_and(|t| t.elapsed().as_millis() < 100);
+    v.force = force::now().or(v.force);
+    v.felt |= v.force.is_some();
+    let hard = v.force.or(soon.then_some(0.0));
+    let forced = (by.value() * by.steps().unwrap_or(1) as f32).round() == 1.0;
+    sh.press_ribbon(hard.filter(|_| forced).unwrap_or(high));
+    if to != p.value() { p.set(s, to) }
+    sh.touch_ribbon(Some(to));
+    to
+}
+
 /// The mouse on a pad: the lower, the harder.
 fn press(sh: &Shared, pad: Rect, i: usize, at: Pos2, sent: &mut f32) {
     let hard = ((at.y - pad.min.y) / pad.height()).clamp(0.02, 1.0);
@@ -1339,7 +1375,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Look::Studio(st) => i == st.run as usize || kind(i).is_some_and(|c| c.kind == Kind::Button),
             _ => false,
         };
-        if let Some(Hit::Control(i)) = hit && !pad(i) && !keys(i) && kind(i).is_none_or(|c| c.kind != Kind::Steps) {
+        if let Some(Hit::Control(i)) = hit && !pad(i) && !keys(i) && kind(i).is_none_or(|c| !matches!(c.kind, Kind::Steps | Kind::Ring(_))) {
             let p = &ps[i];
             let next = match p.steps() {
                 Some(n) if let Some(Placed { kind: Kind::Slide(names), .. }) = kind(i) => {
@@ -1382,7 +1418,10 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     if double { ps[y].set(s, ps[y].default()) }
                     up = ps[y].value();
                 }
-                if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, p, at, false)) {
+                if let Some(Kind::Ring(by)) = kind(i).map(|c| c.kind) {
+                    (v.force, v.pressed) = (None, Some(std::time::Instant::now()));
+                    value = ring(s, sh, p, &ps[by], at, v);
+                } else if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, p, at, false)) {
                     if let (Look::Plated(w), Some(Kind::Column(_))) = (ed.panel.style.look, kind(i).map(|c| c.kind)) { writer::cell(s, w, ps, i, value, v) }
                     value = v;
                     p.set(s, value);
@@ -1447,13 +1486,17 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     if let Some(Kind::Stick(y)) = kind(i).map(|c| c.kind) { d.up = ps[y].value() }
                 }
                 let Some(c) = kind(i) else { return };
+                if let Kind::Ring(by) = c.kind {
+                    ring(s, sh, p, &ps[by], at, v);
+                    return;
+                }
                 d.moved |= (at - d.from).length() > 2.0;
                 if !d.moved { return }
                 let new = match c.kind {
                     // the pin has just been taken out: a hand that shakes doesn't put it back
                     Kind::Pins(_) if p.value() == 0.0 && (at.y - d.from.y).abs() < Kind::PIN => return,
                     Kind::Switch(_) | Kind::Slide(_) | Kind::Pins(_) => match draw::pointed(ed.panel.style.look, c, p, at, true) { Some(v) => v, None => return },
-                    Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Column(_) | Kind::Steps => return,
+                    Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Column(_) | Kind::Steps | Kind::Ring(_) => return,
                     Kind::Value if p.steps().is_some_and(|n| n <= 3) => return,
                     Kind::Stick(y) => {
                         let by = (at - d.from) / draw::suitcase::THROW * if fine { 0.1 } else { 1.0 };
@@ -1524,7 +1567,11 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         Hit::Control(i) if pad(i) => sh.panel_pad.store(synth_surface::NO_PARAM, Relaxed),
         Hit::Control(i) => {
             ps[i].end(s);
-            if let Some(Kind::Stick(y)) = kind(i).map(|c| c.kind) { ps[y].end(s) }
+            match kind(i).map(|c| c.kind) {
+                Some(Kind::Stick(y)) => ps[y].end(s),
+                Some(Kind::Ring(_)) => sh.touch_ribbon(None),
+                _ => {}
+            }
         }
         Hit::Key(_) | Hit::Grid(_) => sh.panel_note.store(0xff, Relaxed),
         Hit::Wheel(0) if ed.panel.style.wheel_stays() => {}

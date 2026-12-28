@@ -1,0 +1,28 @@
+{
+  "name": "Garden of Sleep",
+  "after": "Turangalîla-Symphonie, Olivier Messiaen (1946-48): the slow solo line",
+  "basis": "guess",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Turangal%C3%AEla-Symphonie",
+    "https://en.wikipedia.org/wiki/Ondes_Martenot"
+  ],
+  "notes": "Known: the ondes Martenot is one of the two solo instruments. We haven't used the score's directions for the tones and speakers, so the settings are ours and the patch has not been compared with the record. The phrase is ours, not the tune.",
+  "demo": "66@50^0-70:2.4:~ 70@70^60-30:1.4:~ 73@70^30-90:1.8:~ 68@60^80-0:3",
+  "values": {
+    "onde": 1,
+    "petit": 1,
+    "petit_level": 0,
+    "play": 1,
+    "hand": 0.45,
+    "attack": 0.45,
+    "fall": 0.6,
+    "vibrato": 15,
+    "vibrato_rate": 5.4,
+    "palme": 1,
+    "gong": 1,
+    "balance": 0.4,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.26,
+    "volume": 0.55
+  }
+}

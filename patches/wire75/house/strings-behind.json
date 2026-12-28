@@ -1,0 +1,16 @@
+{
+  "name": "Strings Behind",
+  "after": "The palme: twelve strings answer the notes they know",
+  "demo": "60@100:.3 64@100:.3 67@105:.3 71@110^0-80:1:~ 69@90:.5 62@100^60-0:2.4",
+  "values": {
+    "onde": 1,
+    "petit": 1,
+    "petit_level": 1,
+    "palme": 1,
+    "balance": 0.75,
+    "attack": 0.03,
+    "fall": 0.06,
+    "vibrato": 6,
+    "volume": 0.579
+  }
+}

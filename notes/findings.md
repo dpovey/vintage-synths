@@ -895,6 +895,46 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
 - **F-299** (2026-12-29, measured) No patch goes over full scale with its demo phrase: the highest true peak of 360 is −0.5 dBTP, Rain Gauge on Bass-81. All but two are below −13.8 LUFS; those two, on Mono-78, use
   the volume as part of their tone. When the volumes were evened out, 49 patches were changed. Eight keys struck together at velocity 127 take 103 patches over full scale, by up to 8.8 dB. Evidence: `notes/levels.md`, `scripts/levels.py`.
 
+### Wire-75 (based on the ondes Martenot)
+
+Sources:
+
+- *Circuits*: the scans that the technician Jean Landry published, [schematics](https://ondes.net/schematics/) and [documentation](https://ondes.net/documentation/): the seventh model's boards of
+  1971 to 1983 and a drawing of 2016, the sixth model's, and a table of waves from Jeanne Loriod's book of 1993.
+- *Key*: Quartier and others, [Intensity Key of the Ondes Martenot](http://hal.upmc.fr/hal-01587642), Acta Acustica united with Acustica 101, 2015, who measured a real one.
+- *Theses*, most of them in [one collection](https://ondes.net/publications/): Najnudel (2018, for the Musée de la Musique and [IRCAM's project](https://www.ircam.fr/projects/pages/ondes-martenots)), on simulating a model with valves;
+  François, on the technique and the speakers; Schampaert (Leeds, 2018), on the instrument and its players today; Mäkiniemi (2020), on building a relative.
+- *Simulation*: [the AES paper](https://www.aes.org/e-lib/browse.cfm?elib=20707) on the ribbon-controlled oscillator; only its abstract is open.
+
+The tests named are in `plugins/wire75/src/voice/tests.rs` unless a path is given.
+
+- **F-362** (2026-12-29, unverified, sourced) Full schematics are published, against what we had expected: the seventh model's generator, amplifier, mixer and timbre boards, in *Circuits*. That model has no two
+  oscillators at radio frequency. One triangle oscillator follows a voltage through an exponential converter. Schampaert says that the seventh works by heterodyning; its circuit doesn't.
+- **F-363** (2026-12-29, unverified, sourced) Wire-75 follows the seventh model, and takes its year, 1975, from [the player Thomas Bloch's history](https://www.thomasbloch.net/en_ondes-martenot.html) and a tuning sheet for "models 75/80"; the boards are dated from 1971. Jonny Greenwood of Radiohead
+  used a student model by Jean-Louis Martenot, with four octaves and its controls on top, according to Mäkiniemi, who saw it in a film of 2012, and Schampaert; that no technical document of it turned up is why it isn't the one followed.
+- **F-364** (2026-12-29, unverified, sourced) The tone switches are O onde, C creux, g petit gambé, G gambé, N nasillard, 8 octaviant and T tutti; S souffle is noise with a wheel of its own, and F feutre a mute under a pedal. From the
+  circuit: a sine; a triangle clipped at 74 % of its peak; the square through a low-pass at 750 Hz; a square; a pulse of 0.21 ms; a rectified sine. T adds all of them but the petit gambé through resistors of its own. The mute is a low-pass at 337 Hz.
+  The noise falls below 72 Hz and above 470 Hz, which may be why one text calls it white and another pink.
+- **F-365** (2026-12-29, unverified) Sources disagree on the gambé: the circuit's threshold makes its square 22 to 36 % wide, while the book and a mémoire say symmetrical. Wire-75's is symmetrical.
+- **F-366** (2026-12-29, unverified, sourced) The intensity key goes from its contact to full in 4.5 mm: 45, 53, 62, 70, 78, 87 and 95 dB at 4.3, 5.3, 5.9, 6.4, 6.8, 7.3 and 8.8 mm, whatever the speed or the pitch (*Key*). FEEL at 0 is that
+  curve; the level at and below 4.3 mm is ours.
+- **F-367** (2026-12-29, unverified, sourced) The keyboard has 72 keys, the instrument reaches from C1 to B7, the lowest key wins, and the pitch stays after a key is released. Keys move sideways by up to a semitone. Buttons raise the pitch by
+  a quarter tone, semitone, tone, third and fifth while pressed, or lower it by a quarter tone.
+- **F-368** (2026-12-29, unverified, sourced) Four speakers: an ordinary one; résonance, a cone with six or seven large springs; métallique, a gong of 40 to 75 cm driven at its centre, slow and strongly non-linear; palme, of 1950, with
+  twelve steel strings on each face, tuned in semitones from about B3. No source gives measured responses, so the four models' numbers are ours, set to behave as described.
+- **F-369** (2026-12-29, measured) Wire-75 is in tune within 0.01 cents from C1 to B7. Over glides, a glide turned round, and the pitch going from key to ring and back, its wave bends no more than a steady note does, so there are
+  no steps or clicks. A mouse that reports 60 times a second makes a speed within ±4 %.
+- **F-370** (2026-12-29, measured) Aliasing below 16 kHz is -62.5 dB at worst up to B6 and -54 dB up to B7, for the gambé and the nasillard. The harmonics of the six waves agree with the formulas of their shapes within 0.6 dB.
+- **F-371** (2026-12-29, measured) At 48 kHz one player costs 0.6 % of a core; the springs add 1.4 %, the gong 0.3 % and the palme 0.1 %. Eight players with every tone and speaker cost 4.2 % on a quiet computer and 8.3 % on a
+  busy one. With 20 times full scale going in no speaker goes above 6.5; at random settings, changed 160 times, the synth stays under 2.7.
+- **F-372** (2026-12-29, measured) How hard a Force Touch trackpad is pressed can be read from the application's last event without a hook in the host. Tested in the offline host with imitated events; not with a finger, nor in the app,
+  Logic or MainStage. The height of the finger is therefore the default. Evidence: `crates/synth-panel/src/force.rs`, `scripts/check.sh` (`wire75`).
+- **F-373** (2026-12-29, measured) In a 20-second clip of an Ondomo, a small modern relative, ten glides of one or two semitones take from 28 to 240 ms from 10 to 90 %, about 120 in the middle. HAND TIME begins at 0.3 s for an
+  octave, which gives 90 to 105. One player and one clip, whose reverberation blurs the shortest steps. No recording of an original could be downloaded, so no tone or speaker has been compared.
+- **F-374** (2026-12-29, unverified) Neither the Launchkey nor the microKEY has been checked for sending aftertouch, so nothing in Wire-75 depends on it.
+- **F-375** (2026-12-29, unverified, sourced) Wire-75's panel has the original's table, wire with ring, dimples and studs, keyboard, left-hand drawer and four speakers. Ours: EASY, ATTACK, FALL, FEEL, vibrato, section, VALVES, and
+  that the transposition buttons latch. Evidence: `demo/wire75.png`.
+
 ## Controllers
 
 - **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel

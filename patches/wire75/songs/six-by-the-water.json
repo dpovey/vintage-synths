@@ -1,0 +1,28 @@
+{
+  "name": "Six by the Water",
+  "after": "Fête des belles eaux, Olivier Messiaen (1937): six ondes together",
+  "basis": "guess",
+  "sources": [
+    "https://en.wikipedia.org/wiki/F%C3%AAte_des_belles_eaux"
+  ],
+  "notes": "Known: it was written for six ondes, of the models with valves. Theirs were six parts and this is one line played by six; no source we have gives settings, so the settings are ours and the patch has not been compared with the record. The phrase is ours, not the tune.",
+  "demo": "57@50^0-80:2.2:~ 61@70^70-110:1.4:~ 64@70^100-50:1.6:~ 60@60^60-0:3",
+  "values": {
+    "onde": 1,
+    "creux": 1,
+    "octaviant": 1,
+    "octaviant_level": 0,
+    "valves": 0.35,
+    "players": 6,
+    "loose": 0.35,
+    "play": 1,
+    "hand": 0.4,
+    "attack": 0.35,
+    "fall": 0.5,
+    "vibrato": 10,
+    "apart": 0.8,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.24,
+    "volume": 0.989
+  }
+}

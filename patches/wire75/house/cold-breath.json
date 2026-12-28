@@ -1,0 +1,18 @@
+{
+  "name": "Cold Breath",
+  "after": "Half noise, half wave, through the springs",
+  "demo": "60@70^0-120:2.2:~ 67@80^110-20:1.4:~ 63@70^20-90:2.4",
+  "values": {
+    "onde": 1,
+    "breath": 0.55,
+    "play": 1,
+    "hand": 0.7,
+    "attack": 0.5,
+    "fall": 0.7,
+    "springs": 1,
+    "balance": 0.7,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.25,
+    "volume": 0.41
+  }
+}

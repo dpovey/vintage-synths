@@ -1,0 +1,17 @@
+{
+  "name": "Cellar Wire",
+  "after": "A bass that slides",
+  "demo": "33@115:.5 40@100:.25:~ 38@110:.5 31@115^0-100:.8:~ 36@110:.4:~ 33@110^80-0:1.4",
+  "values": {
+    "onde": 1,
+    "creux": 1,
+    "petit": 1,
+    "petit_level": 2,
+    "play": 1,
+    "hand": 0.09,
+    "attack": 0.012,
+    "fall": 0.05,
+    "power": 0.75,
+    "volume": 0.856
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Old Valves",
+  "after": "The partials of an earlier model, made with valves",
+  "demo": "57@80^0-90:1.4:~ 60@90^60-110:.8:~ 65@90^100-20:1.1:~ 64@80^40-0:2",
+  "values": {
+    "onde": 1,
+    "valves": 0.65,
+    "play": 1,
+    "hand": 0.22,
+    "attack": 0.12,
+    "fall": 0.2,
+    "vibrato": 17,
+    "vibrato_rate": 5.8,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.16,
+    "volume": 0.635
+  }
+}

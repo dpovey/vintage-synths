@@ -68,6 +68,7 @@ Write down:
 | Desk-71 | | | | |
 | Frankensynth-26 | | | | |
 | String-74 | | | | |
+| Wire-75 | | | | |
 
 3. On the first page choose About. Does it say the version you installed? Close it.
 4. If there is no sound, check the sound output chosen in Windows and, if it offers one, in the app.

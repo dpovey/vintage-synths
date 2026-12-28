@@ -12,6 +12,7 @@ Ensemble-74 were compared earlier, and only findings.md has theirs.
 | [Bass-81](#bass-81-and-the-tb-303) | square, filter, accents, gate | square's width and tone, filter with and without resonance, accent's height, gate | shortest decay 68 → 90 ms, which is also every accent's | saw, slide, the square at other pitches, how the knobs turn |
 | Poly-78, Octa-80, Table-82 | nothing: [only MP3 demos of finished patches](#looked-at-and-not-used) | — | nothing | everything |
 | [Twin-77](#twin-77-and-the-cs-80) | waves, pulse width, noise, resonance, spread, how 14 fixed tones rise and fall | saw, pulse, high-pass at its lowest | resonance's scale, width modulation ±20 → ±40 points, darker noise, sine with harmonics, voices differ in level, the amplifier's decay, 13 fixed tones | release, the filter's envelope, touch, ring modulator, tremolo and chorus |
+| Wire-75 | nothing: [no recording of one that may be downloaded](#looked-at-and-not-used) | — | nothing | everything |
 | Grid-71 | nothing: [no recording found that we may use](#looked-at-and-not-used) | — | nothing | everything |
 
 The corrections of Bass-81 and Mono-78 changed 29 renders and no others: all 21 patches of Bass-81 and how it opens, by up to 0.7 LUFS, and on Mono-78 Cellar Kick, Clockwork Thrush, Hollow Reed, Kettle Choir,
@@ -126,6 +127,8 @@ the ring modulator, tremolo and chorus, which no file names; and which voice a n
 - **Prophet-5 and OB-Xa** (Poly-78, Octa-80): [siliconbreakdown.com's demos](https://siliconbreakdown.com/prophet-5) ([OB-Xa](https://siliconbreakdown.com/ob-xa)) are low-rate MP3s of finished patches, with no settings or revision.
 - **PPG Wave** (Table-82): the demos of the [2.0](https://archive.org/details/ppg_wave_2_0_demos) and [2.2](https://archive.org/details/ppg_wave_2_2_demos) are MP3s of finished sounds, with no settings.
 - **EMS Synthi and VCS3** (Grid-71): one set's site is gone, one is sold, and Freesound's needs an account.
+- **Ondes Martenot** (Wire-75): [Takashi Harada's recital of 2002](https://archive.org/details/Harada) is for listening only; its files may not be downloaded. A [20-second clip of an Ondomo](https://commons.wikimedia.org/wiki/File:Ondomo_audio_recording.ogg), a small
+  modern relative, by Popcornduff on Wikimedia Commons (CC BY-SA 4.0), gave the time of a glide only: F-373.
 - **Odyssey**: [polynominal.com's demos](https://www.polynominal.com/site/studio/gear/synth/Arp_odyssey/index.html) contradict themselves about the model.
 - **Left out for their source:** packs that don't name the instrument, or that sample software.
 
