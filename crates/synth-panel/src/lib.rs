@@ -1258,7 +1258,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         // PATTERN CLEAR asks again unless its second press comes next
         if h != Hit::Write(writer::Part::Clear) { v.desk.sure = false }
         match h {
-            Hit::Control(i) if pad(i) => sh.panel_pad.store(i as u8, Relaxed),
+            Hit::Control(i) if pad(i) => sh.panel_pad.store(i as u16, Relaxed),
             Hit::Control(i) => {
                 let p = &ps[i];
                 p.begin(s);
@@ -1399,7 +1399,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     }
     // the button came up
     match d.hit {
-        Hit::Control(i) if pad(i) => sh.panel_pad.store(0xff, Relaxed),
+        Hit::Control(i) if pad(i) => sh.panel_pad.store(synth_surface::NO_PARAM, Relaxed),
         Hit::Control(i) => {
             ps[i].end(s);
             if let Some(Kind::Stick(y)) = kind(i).map(|c| c.kind) { ps[y].end(s) }

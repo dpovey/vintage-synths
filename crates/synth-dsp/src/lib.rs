@@ -13,6 +13,7 @@ pub mod filter;
 pub mod fm;
 pub mod fx;
 pub mod highpass;
+pub mod hybrid;
 pub mod ladder;
 pub mod lfo;
 pub mod notes;

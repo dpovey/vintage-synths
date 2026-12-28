@@ -632,7 +632,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         if !self.params.size.is_open() {
             // closed with the mouse still down: nothing else would let these go
             self.shared.panel_note.store(0xff, Relaxed);
-            self.shared.panel_pad.store(0xff, Relaxed);
+            self.shared.panel_pad.store(synth_surface::NO_PARAM, Relaxed);
             if self.mouse_bend && self.sprung { self.shared.move_wheel(0, 0.0) }
             self.shared.release_modulation();
             self.shared.touch_ribbon(None);

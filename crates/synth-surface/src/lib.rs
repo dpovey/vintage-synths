@@ -9,10 +9,12 @@ pub mod cables;
 pub mod score;
 
 use std::sync::{Arc, Mutex};
-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU16, AtomicU32, AtomicU64, Ordering::Relaxed};
 
-pub const MAX_PARAMS: usize = 256;
-/// So there can be 255 parameters.
+pub const MAX_PARAMS: usize = 512;
+/// Where a parameter's number goes: there is none.
+pub const NO_PARAM: u16 = u16::MAX;
+/// The same for a key or a step.
 const NONE: u8 = 0xff;
 /// The sustain pedal and channel-mode messages can't be bound.
 pub const fn bindable(cc: u8) -> bool {
@@ -37,7 +39,7 @@ pub const LAUNCHKEY_61: Profile = Profile {
 
 pub struct Shared {
     /// (channel, cc) -> parameter
-    map: Vec<AtomicU8>,
+    map: Vec<AtomicU16>,
     over: Vec<AtomicU32>,
     committed: Vec<AtomicU32>,
     /// Where a hardware control is while it waits to be picked up.
@@ -48,13 +50,13 @@ pub struct Shared {
     resend: Bits,
     /// The name of a patch set from outside, until an editor has sent its values to the host. Not for the audio thread.
     pub pending_name: Mutex<Option<String>>,
-    learning: AtomicU8,
-    /// 1<<24 | param<<16 | channel<<8 | cc, for the editor to save
+    learning: AtomicU16,
+    /// 1<<31 | param<<16 | channel<<8 | cc, for the editor to save
     learned: AtomicU32,
     /// The key the mouse holds on the panel's keyboard.
     pub panel_note: AtomicU8,
     /// The parameter whose pad the mouse holds: full on until it is let go, whatever the parameter says.
-    pub panel_pad: AtomicU8,
+    pub panel_pad: AtomicU16,
     /// One bit per key: which are sounding.
     sounding: [AtomicU64; 2],
     /// The panel's own light, such as an LFO's.
@@ -110,17 +112,17 @@ fn near(a: f32, b: f32) -> bool {
 impl Default for Shared {
     fn default() -> Self {
         Self {
-            map: (0..16 * 128).map(|_| AtomicU8::new(NONE)).collect(),
+            map: (0..16 * 128).map(|_| AtomicU16::new(NO_PARAM)).collect(),
             over: cells(MAX_PARAMS),
             committed: cells(MAX_PARAMS),
             ghost: cells(MAX_PARAMS),
             driven: Bits::default(),
             resend: Bits::default(),
             pending_name: Mutex::new(None),
-            learning: AtomicU8::new(NONE),
+            learning: AtomicU16::new(NO_PARAM),
             learned: AtomicU32::new(0),
             panel_note: AtomicU8::new(NONE),
-            panel_pad: AtomicU8::new(NONE),
+            panel_pad: AtomicU16::new(NO_PARAM),
             sounding: Default::default(),
             light: AtomicBool::new(false),
             step: AtomicU8::new(NONE),
@@ -201,19 +203,19 @@ impl Shared {
         let v = f32::from_bits(self.wheel_moved[i].swap(f32::NAN.to_bits(), Relaxed));
         (!v.is_nan()).then_some(v)
     }
-    fn slot(&self, ch: u8, cc: u8) -> &AtomicU8 {
+    fn slot(&self, ch: u8, cc: u8) -> &AtomicU16 {
         &self.map[(ch as usize & 15) * 128 + (cc as usize & 127)]
     }
     pub fn clear_bindings(&self) {
-        self.map.iter().for_each(|m| m.store(NONE, Relaxed));
+        self.map.iter().for_each(|m| m.store(NO_PARAM, Relaxed));
     }
     pub fn bind(&self, ch: u8, cc: u8, param: usize) {
-        if bindable(cc) && param < NONE as usize {
-            self.slot(ch, cc).store(param as u8, Relaxed);
+        if bindable(cc) && param < MAX_PARAMS {
+            self.slot(ch, cc).store(param as u16, Relaxed);
         }
     }
     pub fn unbind(&self, param: usize) {
-        self.map.iter().filter(|m| m.load(Relaxed) == param as u8).for_each(|m| m.store(NONE, Relaxed));
+        self.map.iter().filter(|m| m.load(Relaxed) == param as u16).for_each(|m| m.store(NO_PARAM, Relaxed));
     }
     pub fn bind_profile(&self, p: &Profile, faders: &[usize], knobs: &[usize]) {
         for (ranges, params) in [(p.faders, faders), (p.knobs, knobs)] {
@@ -223,21 +225,21 @@ impl Shared {
         }
     }
     pub fn bound(&self, param: usize) -> bool {
-        self.map.iter().any(|m| m.load(Relaxed) == param as u8)
+        self.map.iter().any(|m| m.load(Relaxed) == param as u16)
     }
 
     // --- editor side
     pub fn learn(&self, param: Option<usize>) {
-        self.learning.store(param.map_or(NONE, |p| p as u8), Relaxed);
+        self.learning.store(param.map_or(NO_PARAM, |p| p as u16), Relaxed);
     }
     pub fn learning(&self) -> Option<usize> {
         let p = self.learning.load(Relaxed);
-        (p != NONE).then_some(p as usize)
+        (p != NO_PARAM).then_some(p as usize)
     }
     /// A binding just learned: (channel, cc, param). Returned once.
     pub fn take_learned(&self) -> Option<(u8, u8, usize)> {
         let v = self.learned.swap(0, Relaxed);
-        (v != 0).then_some(((v >> 8) as u8, v as u8, (v >> 16) as usize & 0xff))
+        (v != 0).then_some(((v >> 8) as u8, v as u8, (v >> 16) as usize & 0x7fff))
     }
     /// A hardware change the parameter does not have yet. Call `committed` when it is sent to the host.
     pub fn uncommitted(&self, param: usize) -> Option<f32> {
@@ -337,12 +339,12 @@ impl Surface {
             sh.unbind(p);
             sh.bind(ch, cc, p);
             sh.learn(None);
-            sh.learned.store(1 << 24 | (p as u32) << 16 | (ch as u32) << 8 | cc as u32, Relaxed);
+            sh.learned.store(1 << 31 | (p as u32) << 16 | (ch as u32) << 8 | cc as u32, Relaxed);
             self.held[p] = false;
             self.phys[p] = f32::NAN;
         }
         let p = sh.slot(ch, cc).load(Relaxed);
-        if p == NONE {
+        if p == NO_PARAM {
             return false;
         }
         let p = p as usize;
@@ -391,6 +393,21 @@ mod tests {
         assert_eq!((s.value(&sh, 67, 0.0), s.value(&sh, 3, 0.0)), (0.5, 0.0));
         sh.committed(67, 0.5);
         assert_eq!(sh.uncommitted(67), None);
+    }
+
+    #[test]
+    fn parameters_past_the_255th_are_bound_and_learned_like_the_others() {
+        let (mut s, sh) = (Surface::default(), Shared::default());
+        assert!(sh.panel_pad.load(Relaxed) as usize >= MAX_PARAMS, "with no pad held no parameter is");
+        for i in [255, 256, 300, MAX_PARAMS - 1] {
+            sh.learn(Some(i));
+            assert_eq!(sh.learning(), Some(i));
+            assert!(s.cc(&sh, 15, 7, 0.5, |_| 0.5, |_| None));
+            assert_eq!((sh.take_learned(), sh.learning()), (Some((15, 7, i)), None));
+            assert!(sh.bound(i) && (0..MAX_PARAMS).filter(|n| sh.bound(*n)).eq([i]));
+            sh.unbind(i);
+            assert!(!sh.bound(i));
+        }
     }
 
     fn cc(s: &mut Surface, sh: &Shared, v: f32, param: f32) {
