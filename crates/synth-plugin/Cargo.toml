@@ -1,0 +1,14 @@
+[package]
+name = "synth-plugin"
+description = "Turns an instrument description (parameters, panel, engine) into a plug-in: host, MIDI, controllers, editor."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+synth-dsp.workspace = true
+synth-panel.workspace = true
+synth-surface.workspace = true
+nih_plug.workspace = true
+nih_plug_egui.workspace = true

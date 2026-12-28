@@ -2,7 +2,7 @@
 //! Control ranges are plausible for the type of synth, not measured from a real unit (notes/findings.md F-3).
 
 use synth_dsp::{
-    Noise,
+    Noise, Smooth,
     env::{Adsr, Env},
     filter::OtaLadder,
     lfo::{Lfo, LfoShape},
@@ -11,6 +11,7 @@ use synth_dsp::{
     osc::{Osc, Sub},
     oversample::Decimate2,
 };
+use synth_plugin::Engine;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PwmSource { Lfo, Manual, Env }
@@ -50,9 +51,6 @@ pub struct Patch {
     pub volume: f32,
 }
 
-/// Control moves are smoothed with this time constant, so a CC's 128 steps don't zip.
-const SMOOTH_S: f32 = 0.006;
-
 pub struct Voice {
     sr: f32,
     osc: Osc,
@@ -70,50 +68,11 @@ pub struct Voice {
     wheel: f32,
     gate_amp: f32,
     sounding: bool,
-    /// Smoothed copies of the continuous controls.
-    z: [f32; 11],
-    primed: bool,
+    smooth: Smooth<11>,
     dc: (f32, f32),
 }
 
 impl Voice {
-    pub fn new(sr: f32) -> Self {
-        Self {
-            sr,
-            osc: Osc::default(),
-            noise: Noise::new(0x1234_5678),
-            lfo: Lfo::new(0x9e37_79b9),
-            env: Env::default(),
-            filter: OtaLadder::default(),
-            dec: Decimate2::default(),
-            notes: NoteStack::default(),
-            note: 60.0,
-            target: 60.0,
-            velocity: 1.0,
-            gate: false,
-            bend: 0.0,
-            wheel: 0.0,
-            gate_amp: 0.0,
-            sounding: false,
-            z: [0.0; 11],
-            primed: false,
-            dc: (0.0, 0.0),
-        }
-    }
-
-    pub fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
-        let legato = self.gate;
-        self.notes.on(note, velocity);
-        self.play(legato, p);
-    }
-    pub fn note_off(&mut self, note: u8, p: &Patch) {
-        self.notes.off(note);
-        self.after_release(p);
-    }
-    pub fn pedal(&mut self, on: bool, p: &Patch) {
-        self.notes.pedal(on);
-        self.after_release(p);
-    }
     fn after_release(&mut self, p: &Patch) {
         match self.notes.current() {
             None => {
@@ -138,45 +97,76 @@ impl Voice {
             self.env.trigger();
         }
     }
-    /// -1..1
-    pub fn bend(&mut self, v: f32) {
+}
+
+impl Engine for Voice {
+    type Patch = Patch;
+    fn new(sr: f32) -> Self {
+        Self {
+            sr,
+            osc: Osc::default(),
+            noise: Noise::new(0x1234_5678),
+            lfo: Lfo::new(0x9e37_79b9),
+            env: Env::default(),
+            filter: OtaLadder::default(),
+            dec: Decimate2::default(),
+            notes: NoteStack::default(),
+            note: 60.0,
+            target: 60.0,
+            velocity: 1.0,
+            gate: false,
+            bend: 0.0,
+            wheel: 0.0,
+            gate_amp: 0.0,
+            sounding: false,
+            smooth: Smooth::new(sr),
+            dc: (0.0, 0.0),
+        }
+    }
+
+    fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
+        let legato = self.gate;
+        self.notes.on(note, velocity);
+        self.play(legato, p);
+    }
+    fn note_off(&mut self, note: u8, p: &Patch) {
+        self.notes.off(note);
+        self.after_release(p);
+    }
+    fn pedal(&mut self, on: bool, p: &Patch) {
+        self.notes.pedal(on);
+        self.after_release(p);
+    }
+    fn bend(&mut self, v: f32) {
         self.bend = v;
     }
-    /// 0..1: vibrato from the LFO.
-    pub fn wheel(&mut self, v: f32) {
+    // vibrato from the LFO
+    fn wheel(&mut self, v: f32) {
         self.wheel = v;
     }
-    pub fn all_off(&mut self) {
+    fn all_off(&mut self) {
         self.notes.clear();
         self.gate = false;
         self.env.release();
     }
-    pub fn sounding_note(&self) -> Option<u8> {
-        self.gate.then_some(self.target as u8)
+    fn sounding(&self) -> u128 {
+        if self.gate { 1 << self.target as u8 } else { 0 }
     }
-    pub fn silent(&self) -> bool {
+    fn silent(&self) -> bool {
         !self.sounding
     }
 
-    pub fn render(&mut self, p: &Patch, out: &mut [f32]) {
+    fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
         let sr = self.sr;
         let sr2 = sr * 2.0;
         let goal = [
             p.pitch_mod, p.width, p.pulse, p.saw, p.sub, p.noise, p.cutoff, p.resonance, p.env_amt, p.filter_mod, p.volume,
         ];
-        if !self.primed {
-            self.z = goal;
-            self.primed = true;
-        }
-        let sm = 1.0 - (-1.0 / (SMOOTH_S * sr)).exp();
         let glide = if p.glide_s < 1e-3 { 1.0 } else { 1.0 - (-4.6 / (p.glide_s * sr)).exp() };
         let gate_sm = 1.0 - (-1.0 / (0.0015 * sr)).exp();
         let vel_gain = 1.0 - p.velocity * (1.0 - self.velocity);
         for o in out.iter_mut() {
-            for (z, g) in self.z.iter_mut().zip(&goal) {
-                *z += (g - *z) * sm;
-            }
-            let [pitch_mod, width, pulse, saw, sub, noise, cutoff, resonance, env_amt, filter_mod, volume] = self.z;
+            let [pitch_mod, width, pulse, saw, sub, noise, cutoff, resonance, env_amt, filter_mod, volume] = self.smooth.next(&goal);
 
             let (lfo, cycle) = self.lfo.next(p.lfo_hz, p.lfo_shape, sr);
             if cycle && self.gate && p.trigger == Trigger::Lfo {
@@ -215,6 +205,7 @@ impl Voice {
             self.dc = (x, hp);
             *o = 1.6 * hp * vel_gain * volume * volume;
         }
+        right.copy_from_slice(out);
     }
 }
 
@@ -250,7 +241,7 @@ mod tests {
         let mut v = Voice::new(sr);
         v.note_on(note, 1.0, p);
         let mut out = vec![0.0; (sr * secs) as usize];
-        out.chunks_mut(16).for_each(|c| v.render(p, c));
+        out.chunks_mut(16).for_each(|c| v.render(p, c, &mut [0.0; 16][..c.len()]));
         out
     }
     fn peak_hz(x: &[f32], around: f64, sr: f64) -> f64 {
@@ -324,10 +315,10 @@ mod tests {
         let mut v = Voice::new(48000.0);
         v.note_on(60, 1.0, &p);
         let mut b = vec![0.0; 24000];
-        b.chunks_mut(16).for_each(|c| v.render(&p, c));
+        b.chunks_mut(16).for_each(|c| v.render(&p, c, &mut [0.0; 16][..c.len()]));
         assert!(b.iter().any(|x| x.abs() > 0.1));
         v.note_off(60, &p);
-        for _ in 0..3 { b.chunks_mut(16).for_each(|c| v.render(&p, c)); }
+        for _ in 0..3 { b.chunks_mut(16).for_each(|c| v.render(&p, c, &mut [0.0; 16][..c.len()])); }
         assert!(v.silent() && b.iter().all(|x| x.abs() < 1e-3));
         for (res, cut, m) in [(1.0, 1.0, 1.0), (1.0, 0.0, 1.0), (0.95, 0.5, 0.3)] {
             let mut p = test_patch();
@@ -348,13 +339,13 @@ mod tests {
         let mut v = Voice::new(48000.0);
         v.note_on(60, 1.0, &p);
         v.note_on(64, 1.0, &p);
-        assert_eq!(v.sounding_note(), Some(64));
+        assert_eq!(v.sounding(), 1 << 64);
         v.note_off(64, &p);
-        assert_eq!(v.sounding_note(), Some(60));
+        assert_eq!(v.sounding(), 1 << 60);
         v.pedal(true, &p);
         v.note_off(60, &p);
-        assert_eq!(v.sounding_note(), Some(60));
+        assert_eq!(v.sounding(), 1 << 60);
         v.pedal(false, &p);
-        assert_eq!(v.sounding_note(), None);
+        assert_eq!(v.sounding(), 0);
     }
 }

@@ -5,7 +5,7 @@
 //! moves the panel). Any other change to the parameter (automation, a preset, the mouse) drops the override.
 //! Everything shared is atomic: no locks or allocation on the audio thread.
 
-use std::sync::atomic::{AtomicU8, AtomicU32, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU8, AtomicU32, AtomicU64, Ordering::Relaxed};
 
 pub const MAX_PARAMS: usize = 64;
 const NONE: u8 = 0xff;
@@ -42,8 +42,8 @@ pub struct Shared {
     learned: AtomicU32,
     /// The key the mouse holds on the panel's keyboard.
     pub panel_note: AtomicU8,
-    /// The note that is sounding.
-    pub sounding: AtomicU8,
+    /// One bit per key: which are sounding.
+    sounding: [AtomicU64; 2],
 }
 
 fn cells(n: usize) -> Vec<AtomicU32> {
@@ -70,12 +70,19 @@ impl Default for Shared {
             learning: AtomicU8::new(NONE),
             learned: AtomicU32::new(0),
             panel_note: AtomicU8::new(NONE),
-            sounding: AtomicU8::new(NONE),
+            sounding: Default::default(),
         }
     }
 }
 
 impl Shared {
+    pub fn set_sounding(&self, keys: u128) {
+        self.sounding[0].store(keys as u64, Relaxed);
+        self.sounding[1].store((keys >> 64) as u64, Relaxed);
+    }
+    pub fn sounding(&self) -> u128 {
+        self.sounding[0].load(Relaxed) as u128 | (self.sounding[1].load(Relaxed) as u128) << 64
+    }
     fn slot(&self, ch: u8, cc: u8) -> &AtomicU8 {
         &self.map[(ch as usize & 15) * 128 + (cc as usize & 127)]
     }

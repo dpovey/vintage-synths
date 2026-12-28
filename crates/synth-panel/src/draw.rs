@@ -2,15 +2,12 @@
 use super::*;
 use egui::{Align2, FontId, LayerId, Mesh, Painter, Shape, Stroke, StrokeKind};
 
-const INK: Color32 = Color32::from_rgb(0x2b, 0x2a, 0x28);
-const PANEL_TOP: Color32 = Color32::from_rgb(0xd3, 0xcf, 0xc4);
-const PANEL_BOTTOM: Color32 = Color32::from_rgb(0xb4, 0xaf, 0xa3);
 const DARK: Color32 = Color32::from_rgb(0x1d, 0x1c, 0x1b);
 const LED: Color32 = Color32::from_rgb(0xff, 0x4a, 0x2e);
 const AMBER: Color32 = Color32::from_rgb(0xff, 0xb0, 0x45);
 
-pub fn preset_window() -> Rect {
-    Rect::from_min_size(pos2(620.0, 13.0), vec2(230.0, 28.0))
+pub fn preset_window(panel_width: f32) -> Rect {
+    Rect::from_min_size(pos2(panel_width - 340.0, 13.0), vec2(230.0, 28.0))
 }
 fn slot(r: Rect) -> Rect {
     Rect::from_min_max(pos2(r.center().x - 3.0, r.min.y + 14.0), pos2(r.center().x + 3.0, r.max.y - 24.0))
@@ -32,6 +29,7 @@ pub fn switch_pos(r: Rect, n: usize, y: f32) -> f32 {
 struct Pen {
     p: Painter,
     s: f32,
+    style: Style,
 }
 
 fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
@@ -42,6 +40,9 @@ fn shade(a: u8) -> Color32 { Color32::from_black_alpha(a) }
 fn shine(a: u8) -> Color32 { Color32::from_white_alpha(a) }
 
 impl Pen {
+    fn ink(&self) -> Color32 { self.style.ink }
+    /// The highlight on an edge cut into the panel; faint on black.
+    fn bevel(&self) -> Color32 { shine(if self.style.bars { 110 } else { 28 }) }
     fn at(&self, p: Pos2) -> Pos2 { (p.to_vec2() * self.s).to_pos2() }
     fn r(&self, r: Rect) -> Rect { Rect::from_min_max(self.at(r.min), self.at(r.max)) }
     fn fill(&self, r: Rect, round: f32, c: Color32) { self.p.rect_filled(self.r(r), round * self.s, c); }
@@ -141,10 +142,10 @@ fn fader(p: &Pen, r: Rect, v: f32, ghost: Option<f32>, hot: bool) {
         let yy = y(i as f32 / 10.0);
         for side in [-1.0, 1.0] {
             let x = s.center().x + side * 7.0;
-            p.line(pos2(x, yy), pos2(x + side * w * 0.8, yy), 0.9, INK.gamma_multiply(0.75));
+            p.line(pos2(x, yy), pos2(x + side * w * 0.8, yy), 0.9, p.ink().gamma_multiply(0.75));
         }
     }
-    p.fill(s.expand(1.5).translate(vec2(0.0, 0.8)), 4.0, shine(110));
+    p.fill(s.expand(1.5).translate(vec2(0.0, 0.8)), 4.0, p.bevel());
     p.fill(s.expand(1.0), 4.0, DARK);
     p.grad(s.shrink2(vec2(1.0, 3.0)), &[(0.0, Color32::BLACK), (0.15, DARK), (1.0, Color32::from_gray(0x2c))]);
     if let Some(g) = ghost {
@@ -169,7 +170,7 @@ fn knob(p: &Pen, r: Rect, v: f32, ghost: Option<f32>, hot: bool) {
     let dir = |v: f32| vec2(ang(v).cos(), ang(v).sin());
     for i in 0..=10 {
         let d = dir(i as f32 / 10.0);
-        p.line(c + d * 21.0, c + d * if i % 5 == 0 { 26.0 } else { 24.0 }, 1.0, INK);
+        p.line(c + d * 21.0, c + d * if i % 5 == 0 { 26.0 } else { 24.0 }, 1.0, p.ink());
     }
     if let Some(g) = ghost { p.line(c + dir(g) * 20.0, c + dir(g) * 27.0, 2.4, AMBER) }
     p.shadow(Rect::from_center_size(c, vec2(36.0, 36.0)), 18.0, 5.0, 9.0, 150);
@@ -190,13 +191,13 @@ fn switch(p: &Pen, r: Rect, names: &[&str], v: f32, hot: bool) {
     let s = switch_slot(r, n);
     let step = s.height() / n as f32;
     let sel = (v * (n as f32 - 1.0)).round() as usize;
-    p.fill(s.expand(1.5).translate(vec2(0.0, 0.8)), 3.0, shine(110));
+    p.fill(s.expand(1.5).translate(vec2(0.0, 0.8)), 3.0, p.bevel());
     p.fill(s.expand(1.0), 3.0, DARK);
     for (i, name) in names.iter().enumerate() {
         let y = s.min.y + step * (i as f32 + 0.5);
         let on = i == sel;
-        p.line(pos2(s.max.x + 3.0, y), pos2(s.max.x + 6.0, y), 0.9, INK);
-        p.text(pos2(s.max.x + 8.0, y), Align2::LEFT_CENTER, name, 9.5, if on { INK } else { INK.gamma_multiply(0.72) });
+        p.line(pos2(s.max.x + 3.0, y), pos2(s.max.x + 6.0, y), 0.9, p.ink());
+        p.text(pos2(s.max.x + 8.0, y), Align2::LEFT_CENTER, name, 9.5, if on { p.ink() } else { p.ink().gamma_multiply(0.72) });
     }
     let cap = Rect::from_center_size(pos2(s.center().x, s.min.y + step * (sel as f32 + 0.5)), vec2(12.0, step - 2.0));
     let g = |x: u8| Color32::from_gray(x + if hot { 10 } else { 0 });
@@ -206,6 +207,18 @@ fn switch(p: &Pen, r: Rect, names: &[&str], v: f32, hot: bool) {
         let y = cap.center().y + k;
         p.line(pos2(cap.min.x + 2.0, y), pos2(cap.max.x - 2.0, y), 0.9, shade(130));
     }
+}
+
+fn button(p: &Pen, r: Rect, on: bool, ghost: Option<f32>, hot: bool) {
+    let c = pos2(r.center().x, r.center().y + 1.0);
+    p.led(c - vec2(0.0, 21.0), on, LED);
+    let cap = Rect::from_center_size(c + vec2(0.0, if on { 1.0 } else { 0.0 }), vec2(21.0, 21.0));
+    p.fill(Rect::from_center_size(c, vec2(25.0, 25.0)).translate(vec2(0.0, 0.8)), 3.0, p.bevel());
+    p.fill(Rect::from_center_size(c, vec2(25.0, 25.0)), 3.0, Color32::from_gray(0x08));
+    let g = |x: u8| Color32::from_gray(x + if hot { 14 } else { 0 });
+    p.fill(cap, 2.0, g(0x20));
+    p.grad(cap.shrink(1.0), &[(0.0, g(if on { 0x5a } else { 0x8a })), (0.1, g(if on { 0x46 } else { 0x62 })), (0.9, g(0x3c)), (1.0, g(0x24))]);
+    if ghost.is_some() { p.edge(cap.expand(3.5), 4.0, 1.4, AMBER) }
 }
 
 fn key(p: &Pen, r: Rect, black: bool, down: bool) {
@@ -225,17 +238,17 @@ fn key(p: &Pen, r: Rect, black: bool, down: bool) {
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str) {
-    let p = Pen { p: ctx.layer_painter(LayerId::background()), s };
-    let (w, h) = (SIZE.0 as f32, SIZE.1 as f32);
+    let p = Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style };
+    let (w, h) = (l.size.x, l.size.y);
     p.p.rect_filled(ctx.screen_rect(), 0.0, Color32::from_gray(0x12));
 
     // body: enamelled steel between two wooden cheeks
     let body = Rect::from_min_max(pos2(CHEEK, 0.0), pos2(w - CHEEK, h));
-    p.grad(body, &[(0.0, PANEL_TOP), (1.0, PANEL_BOTTOM)]);
+    p.grad(body, &[(0.0, def.style.top), (1.0, def.style.bottom)]);
     let mut rnd = synth_noise(99);
     for i in 0..140 {
         let y = h * i as f32 / 140.0 + rnd() * 3.0;
-        let c = if rnd() > 0.5 { shine((rnd() * 3.0) as u8) } else { shade((rnd() * 7.0) as u8) };
+        let c = if rnd() > 0.5 { shine((rnd() * if def.style.bars { 3.0 } else { 1.6 }) as u8) } else { shade((rnd() * 7.0) as u8) };
         p.line(pos2(CHEEK, y), pos2(w - CHEEK, y), 0.7, c);
     }
 
@@ -246,14 +259,14 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
     p.line(head.left_bottom() + vec2(0.0, 1.2), head.right_bottom() + vec2(0.0, 1.2), 1.0, shine(120));
     p.text(pos2(CHEEK + 32.0, 26.0), Align2::LEFT_CENTER, def.name, 27.0, Color32::from_rgb(0xee, 0xe9, 0xdc));
     p.text(pos2(CHEEK + 152.0, 29.0), Align2::LEFT_CENTER, def.tagline, 11.0, Color32::from_gray(0x9a));
-    let sounding = sh.sounding.load(Relaxed);
-    p.led(pos2(CHEEK + 380.0, 28.0), sounding != 0xff, LED);
+    let sounding = sh.sounding();
+    p.led(pos2(CHEEK + 380.0, 28.0), sounding != 0, LED);
     p.text(pos2(CHEEK + 391.0, 28.0), Align2::LEFT_CENTER, "GATE", 9.5, Color32::from_gray(0x9a));
     p.led(pos2(CHEEK + 440.0, 28.0), sh.learning().is_some(), AMBER);
     p.text(pos2(CHEEK + 451.0, 28.0), Align2::LEFT_CENTER, "LEARN", 9.5, Color32::from_gray(0x9a));
 
     // the display shows the preset, or the control being pointed at
-    let d = preset_window();
+    let d = preset_window(w);
     p.fill(d.expand(2.0), 4.0, Color32::from_gray(0x08));
     p.grad(d, &[(0.0, Color32::from_rgb(0x1a, 0x09, 0x04)), (1.0, Color32::from_rgb(0x2c, 0x10, 0x06))]);
     let shown = if let Some(i) = sh.learning() {
@@ -278,6 +291,16 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
     }
 
     for (r, title, accent) in &l.sections {
+        if !def.style.bars {
+            // printed: an outline, broken by the title
+            let r = Rect::from_min_max(r.min + vec2(0.0, 8.0), r.max);
+            p.edge(r, 5.0, 1.2, p.ink().gamma_multiply(0.75));
+            let half = title.len() as f32 * 4.3 + 8.0;
+            let gap = Rect::from_center_size(pos2(r.center().x, r.min.y), vec2(half * 2.0, 6.0));
+            p.fill(gap, 0.0, mix(def.style.top, def.style.bottom, r.min.y / h));
+            p.text(pos2(r.center().x, r.min.y), Align2::CENTER_CENTER, title, 12.0, *accent);
+            continue;
+        }
         p.edge(r.translate(vec2(0.0, 1.0)), 4.0, 1.0, shine(120));
         p.edge(*r, 4.0, 1.0, shade(90));
         let bar = Rect::from_min_size(r.min, vec2(r.width(), 18.0));
@@ -295,11 +318,12 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
         match c.kind {
             Kind::Fader => fader(&p, c.rect, q.value(), ghost, hot),
             Kind::Knob => knob(&p, c.rect, q.value(), ghost, hot),
+            Kind::Button => button(&p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Switch(names) => switch(&p, c.rect, names, q.value(), hot),
         }
         let y = c.rect.max.y - 9.0;
-        p.text(pos2(c.rect.center().x, y + 0.8), Align2::CENTER_CENTER, c.label, 10.0, shine(120));
-        p.text(pos2(c.rect.center().x, y), Align2::CENTER_CENTER, c.label, 10.0, INK);
+        p.text(pos2(c.rect.center().x, y + 0.8), Align2::CENTER_CENTER, c.label, 10.0, if def.style.bars { shine(120) } else { shade(120) });
+        p.text(pos2(c.rect.center().x, y), Align2::CENTER_CENTER, c.label, 10.0, p.ink());
     }
 
     // keyboard
@@ -307,7 +331,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, l: &Layout, ps: &[
     p.fill(bed, 0.0, Color32::from_gray(0x10));
     for black in [false, true] {
         for (n, r, b) in l.keys.iter().filter(|k| k.2 == black) {
-            key(&p, *r, *b, *n == sounding);
+            key(&p, *r, *b, sounding >> *n & 1 == 1);
         }
     }
     p.grad(Rect::from_min_size(pos2(CHEEK, h - KEYS_H + 8.0), vec2(w - 2.0 * CHEEK, 9.0)), &[(0.0, shade(150)), (1.0, shade(0))]);

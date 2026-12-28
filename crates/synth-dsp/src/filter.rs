@@ -2,11 +2,19 @@
 //! Trapezoidal integrators solved without a delay in the loop; each stage's tanh is applied as a gain taken from the
 //! previous sample, so the loop has a closed form. Run it oversampled.
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct OtaLadder {
+    /// How much of the bass that resonance removes is given back at the input: 0 none, 1 all.
+    bass_return: f32,
     s: [f32; 4],
     y: [f32; 4],
     u: f32,
+}
+
+impl Default for OtaLadder {
+    fn default() -> Self {
+        Self { bass_return: 0.35, s: [0.0; 4], y: [0.0; 4], u: 0.0 }
+    }
 }
 
 /// tanh(x)/x: the gain a saturating stage has at input `x`.
@@ -26,8 +34,11 @@ const STAGE_DRIVE: f32 = 0.22;
 const FEEDBACK_DRIVE: f32 = 1.8;
 
 impl OtaLadder {
+    pub fn new(bass_return: f32) -> Self {
+        Self { bass_return, ..Self::default() }
+    }
     pub fn reset(&mut self) {
-        *self = Self::default();
+        *self = Self::new(self.bass_return);
     }
 
     /// `resonance` 0..1; self-oscillates above about 0.91.
@@ -49,8 +60,7 @@ impl OtaLadder {
             prev = self.y[i];
         }
         let kf = k * sat_gain(FEEDBACK_DRIVE * self.y[3]);
-        // Part of the level resonance takes out of the bass is given back at the input.
-        let x = x * (1.0 + 0.35 * k);
+        let x = x * (1.0 + self.bass_return * k);
         let y4 = (a * x + b) / (1.0 + a * kf);
         self.u = x - kf * y4;
         let mut inp = self.u;

@@ -1,0 +1,263 @@
+//! The part every synth shares: an `Instrument` describes the parameters, panel and engine; `Synth<I>` is the plug-in,
+//! with the host's side, MIDI, hardware controllers and the editor wired up.
+
+pub mod controls;
+
+use nih_plug::prelude::*;
+use nih_plug_egui::EguiState;
+use std::num::NonZeroU32;
+use std::sync::{Arc, RwLock, atomic::Ordering::Relaxed};
+use synth_panel::{Bindings, Editor as PanelEditor, Panel};
+use synth_surface::{LAUNCHKEY_61, Shared, Surface};
+
+/// Makes sound from notes and a patch (everything the panel sets, in plain units).
+pub trait Engine: Send {
+    type Patch: Copy;
+    fn new(sample_rate: f32) -> Self;
+    fn note_on(&mut self, note: u8, velocity: f32, p: &Self::Patch);
+    fn note_off(&mut self, note: u8, p: &Self::Patch);
+    fn pedal(&mut self, on: bool, p: &Self::Patch);
+    /// -1..1
+    fn bend(&mut self, v: f32);
+    /// 0..1
+    fn wheel(&mut self, v: f32);
+    fn all_off(&mut self);
+    /// Fills both channels; at most `BLOCK` samples.
+    fn render(&mut self, p: &Self::Patch, left: &mut [f32], right: &mut [f32]);
+    /// Bit n set: key n is sounding.
+    fn sounding(&self) -> u128;
+    fn silent(&self) -> bool;
+}
+
+/// Longest run rendered with one patch.
+pub const BLOCK: usize = 32;
+
+pub trait Instrument: 'static {
+    const NAME: &'static str;
+    const CLAP_ID: &'static str;
+    const DESCRIPTION: &'static str;
+    /// The parameters' ids in the order `Params` declares them; `params!` makes both this and the numbering.
+    const IDS: &'static [&'static str];
+    /// What the nine faders and eight knobs of a known keyboard move, left to right.
+    const FADERS: &'static [usize];
+    const KNOBS: &'static [usize];
+    type Params: Params + Default;
+    type Engine: Engine + 'static;
+    fn panel() -> Panel;
+    /// Builds the patch from `read(parameter number)`, which gives plain values with hardware moves included.
+    fn patch(read: &mut dyn FnMut(usize) -> f32) -> <Self::Engine as Engine>::Patch;
+}
+
+/// Numbers the parameters: `enum Ix` with one name per parameter, and `IDS` in the same order.
+#[macro_export]
+macro_rules! params {
+    ($($id:ident),* $(,)?) => {
+        #[allow(non_camel_case_types, clippy::upper_case_acronyms)]
+        #[derive(Clone, Copy)]
+        enum Ix { $($id),* }
+        const IDS: &[&str] = &[$(stringify!($id)),*];
+    };
+}
+
+/// What is saved with the project: the instrument's parameters and the panel's own state.
+#[derive(Params)]
+struct Saved<P: Params> {
+    #[persist = "editor"]
+    size: Arc<EguiState>,
+    #[persist = "bindings"]
+    bindings: Arc<RwLock<Bindings>>,
+    #[persist = "preset"]
+    preset: Arc<RwLock<String>>,
+    #[nested]
+    inner: P,
+}
+
+pub struct Synth<I: Instrument> {
+    params: Arc<Saved<I::Params>>,
+    /// Same order as `I::IDS`.
+    ptrs: Vec<ParamPtr>,
+    shared: Arc<Shared>,
+    surface: Surface,
+    engine: I::Engine,
+    panel_note: u8,
+}
+
+// Safety: the `ParamPtr`s point into `params`, which this struct keeps alive.
+unsafe impl<I: Instrument> Send for Synth<I> {}
+
+impl<I: Instrument> Default for Synth<I> {
+    fn default() -> Self {
+        assert!(I::IDS.len() <= synth_surface::MAX_PARAMS);
+        let size = I::panel().size;
+        let params = Arc::new(Saved {
+            size: EguiState::from_size(size.0, size.1),
+            bindings: Default::default(),
+            preset: Default::default(),
+            inner: I::Params::default(),
+        });
+        let map = params.param_map();
+        assert!(map.iter().map(|m| m.0.as_str()).eq(I::IDS.iter().copied()), "IDS and Params differ in order");
+        let ptrs = map.into_iter().map(|m| m.1).collect();
+        Self {
+            params, ptrs, shared: Default::default(), surface: Default::default(), engine: I::Engine::new(48000.0),
+            panel_note: 0xff,
+        }
+    }
+}
+
+type Patch<I> = <<I as Instrument>::Engine as Engine>::Patch;
+
+impl<I: Instrument> Synth<I> {
+    fn patch(&mut self) -> Patch<I> {
+        let Self { surface, shared, ptrs, .. } = self;
+        // Safety: see `Send` above
+        I::patch(&mut |i| unsafe {
+            let v = surface.value(shared, i, ptrs[i].unmodulated_normalized_value());
+            ptrs[i].preview_plain(v)
+        })
+    }
+
+    fn event(&mut self, e: NoteEvent<()>, p: &Patch<I>) {
+        match e {
+            NoteEvent::NoteOn { note, velocity, .. } => self.engine.note_on(note, velocity, p),
+            NoteEvent::NoteOff { note, .. } | NoteEvent::Choke { note, .. } => self.engine.note_off(note, p),
+            NoteEvent::MidiPitchBend { value, .. } => self.engine.bend(value * 2.0 - 1.0),
+            NoteEvent::MidiCC { channel, cc, value, .. } => {
+                let ptrs = &self.ptrs;
+                let bound = self.surface.cc(
+                    &self.shared, channel, cc, value,
+                    |i| unsafe { ptrs[i].unmodulated_normalized_value() },
+                    |i| unsafe { ptrs[i].step_count().is_some() },
+                );
+                match cc {
+                    _ if bound => {}
+                    1 => self.engine.wheel(value),
+                    64 => self.engine.pedal(value >= 0.5, p),
+                    120 | 123 => self.engine.all_off(),
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Default bindings, then the project's own on top.
+    fn load_bindings(&self) {
+        self.shared.clear_bindings();
+        self.shared.bind_profile(&LAUNCHKEY_61, I::FADERS, I::KNOBS);
+        if let Ok(b) = self.params.bindings.read() {
+            for (ch, cc, id) in b.iter() {
+                if let Some(i) = I::IDS.iter().position(|x| x == id) {
+                    self.shared.unbind(i);
+                    self.shared.bind(*ch, *cc, i); // 0xff ("none") is not bindable, so it stays unbound
+                }
+            }
+        }
+    }
+
+    /// For each synth's tests: the panel shows every parameter once, and presets use real ids and legal values.
+    pub fn check_panel_and_presets() {
+        let s = Self::default();
+        let panel = I::panel();
+        let mut on_panel: Vec<usize> = panel.rows.iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect();
+        on_panel.sort();
+        assert_eq!(on_panel, (0..I::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
+        for p in panel.presets {
+            for (id, plain) in p.values {
+                let i = I::IDS.iter().position(|x| x == id).unwrap_or_else(|| panic!("{}: {id}", p.name));
+                let back = unsafe { s.ptrs[i].preview_plain(s.ptrs[i].preview_normalized(*plain)) };
+                assert!((back - plain).abs() < 1e-2, "{}: {id} {plain} is out of range", p.name);
+            }
+        }
+    }
+}
+
+impl<I: Instrument> Plugin for Synth<I> {
+    const NAME: &'static str = I::NAME;
+    const VENDOR: &'static str = "Dpvy";
+    const URL: &'static str = "";
+    const EMAIL: &'static str = "";
+    const VERSION: &'static str = env!("CARGO_PKG_VERSION");
+    const AUDIO_IO_LAYOUTS: &'static [AudioIOLayout] = &[
+        AudioIOLayout { main_input_channels: None, main_output_channels: NonZeroU32::new(2), ..AudioIOLayout::const_default() },
+        AudioIOLayout { main_input_channels: None, main_output_channels: NonZeroU32::new(1), ..AudioIOLayout::const_default() },
+    ];
+    const MIDI_INPUT: MidiConfig = MidiConfig::MidiCCs;
+    const SAMPLE_ACCURATE_AUTOMATION: bool = false;
+    type SysExMessage = ();
+    type BackgroundTask = ();
+
+    fn params(&self) -> Arc<dyn Params> {
+        self.params.clone()
+    }
+
+    fn editor(&mut self, _: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
+        synth_panel::create(PanelEditor {
+            panel: I::panel(),
+            params: self.params.clone(),
+            size: self.params.size.clone(),
+            bindings: self.params.bindings.clone(),
+            preset: self.params.preset.clone(),
+            surface: self.shared.clone(),
+        })
+    }
+
+    fn initialize(&mut self, _: &AudioIOLayout, config: &BufferConfig, ctx: &mut impl InitContext<Self>) -> bool {
+        self.engine = I::Engine::new(config.sample_rate);
+        self.load_bindings();
+        ctx.set_latency_samples(synth_dsp::oversample::Decimate2::DELAY.round() as u32);
+        true
+    }
+
+    fn reset(&mut self) {
+        self.engine.all_off();
+    }
+
+    fn process(&mut self, buffer: &mut Buffer, _: &mut AuxiliaryBuffers, ctx: &mut impl ProcessContext<Self>) -> ProcessStatus {
+        let n = buffer.samples();
+        let mut patch = self.patch();
+
+        let key = self.shared.panel_note.load(Relaxed);
+        if key != self.panel_note {
+            // the new key first, so sliding along the panel's keyboard is legato
+            if key != 0xff { self.engine.note_on(key, 0.8, &patch) }
+            if self.panel_note != 0xff { self.engine.note_off(self.panel_note, &patch) }
+            self.panel_note = key;
+        }
+
+        let mut next = ctx.next_event();
+        let mut at = 0;
+        let out = buffer.as_slice();
+        while at < n {
+            while let Some(e) = next {
+                if e.timing() as usize > at { break }
+                self.event(e, &patch);
+                patch = self.patch();
+                next = ctx.next_event();
+            }
+            let mut end = (at + BLOCK).min(n);
+            if let Some(e) = &next { end = end.min((e.timing() as usize).max(at + 1)) }
+            match out {
+                [l, r, ..] => self.engine.render(&patch, &mut l[at..end], &mut r[at..end]),
+                [m] => {
+                    let mut r = [0.0; BLOCK];
+                    let (l, r) = (&mut m[at..end], &mut r[..end - at]);
+                    self.engine.render(&patch, l, r);
+                    l.iter_mut().zip(r).for_each(|(l, r)| *l = 0.5 * (*l + *r));
+                }
+                [] => {}
+            }
+            at = end;
+        }
+        self.shared.set_sounding(self.engine.sounding());
+        if self.engine.silent() { ProcessStatus::Normal } else { ProcessStatus::KeepAlive }
+    }
+}
+
+impl<I: Instrument> ClapPlugin for Synth<I> {
+    const CLAP_ID: &'static str = I::CLAP_ID;
+    const CLAP_DESCRIPTION: Option<&'static str> = Some(I::DESCRIPTION);
+    const CLAP_MANUAL_URL: Option<&'static str> = None;
+    const CLAP_SUPPORT_URL: Option<&'static str> = None;
+    const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::Instrument, ClapFeature::Synthesizer, ClapFeature::Stereo];
+}

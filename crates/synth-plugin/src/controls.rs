@@ -1,0 +1,48 @@
+//! Parameters with the scales and texts the panels use.
+use nih_plug::prelude::*;
+use std::sync::Arc;
+
+/// 0..1, shown as 0 to 10 like a panel's markings.
+pub fn amount(name: &str, default: f32) -> FloatParam {
+    FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 1.0 })
+        .with_value_to_string(Arc::new(|v| format!("{:.1}", v * 10.0)))
+        .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 10.0)))
+}
+
+/// Seconds. `max * travel^power` over the control's travel, from `min`.
+pub fn time(name: &str, default: f32, min: f32, max: f32, power: f32) -> FloatParam {
+    FloatParam::new(name, default, FloatRange::Skewed { min, max, factor: 1.0 / power })
+        .with_value_to_string(Arc::new(|v| if v < 1.0 { format!("{:.0} ms", v * 1e3) } else { format!("{v:.2} s") }))
+        .with_string_to_value(Arc::new(|s| {
+            let n = s.trim_end_matches(|c: char| c.is_alphabetic() || c == ' ').parse::<f32>().ok()?;
+            Some(if s.contains("ms") { n / 1e3 } else { n })
+        }))
+}
+
+pub fn hertz(name: &str, default: f32, min: f32, max: f32, power: f32) -> FloatParam {
+    FloatParam::new(name, default, FloatRange::Skewed { min, max, factor: 1.0 / power })
+        .with_unit(" Hz")
+        .with_value_to_string(Arc::new(|v| if v < 1.0 { format!("{v:.2}") } else { format!("{v:.1}") }))
+}
+
+pub fn cents(name: &str, max: f32) -> FloatParam {
+    FloatParam::new(name, 0.0, FloatRange::Linear { min: -max, max })
+        .with_unit(" ct")
+        .with_value_to_string(formatters::v2s_f32_rounded(0))
+}
+
+pub fn semitones(name: &str, default: i32, min: i32, max: i32) -> IntParam {
+    IntParam::new(name, default, IntRange::Linear { min, max }).with_unit(" st")
+}
+
+/// A switch; `names` in the order of its positions.
+pub fn choice(name: &str, default: i32, names: &'static [&'static str]) -> IntParam {
+    IntParam::new(name, default, IntRange::Linear { min: 0, max: names.len() as i32 - 1 })
+        .with_value_to_string(Arc::new(move |v| names.get(v as usize).copied().unwrap_or("?").to_string()))
+        .with_string_to_value(Arc::new(move |s| names.iter().position(|n| n.eq_ignore_ascii_case(s.trim())).map(|i| i as i32)))
+}
+
+/// An on/off button.
+pub fn button(name: &str, on: bool) -> IntParam {
+    choice(name, on as i32, &["Off", "On"])
+}

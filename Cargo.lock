@@ -954,10 +954,9 @@ version = "0.1.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
- "nih_plug_egui",
  "synth-dsp",
  "synth-panel",
- "synth-surface",
+ "synth-plugin",
 ]
 
 [[package]]
@@ -1451,6 +1450,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "poly78"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "powerfmt"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1730,6 +1740,17 @@ version = "0.1.0"
 dependencies = [
  "nih_plug",
  "nih_plug_egui",
+ "synth-surface",
+]
+
+[[package]]
+name = "synth-plugin"
+version = "0.1.0"
+dependencies = [
+ "nih_plug",
+ "nih_plug_egui",
+ "synth-dsp",
+ "synth-panel",
  "synth-surface",
 ]
 

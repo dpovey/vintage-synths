@@ -1,7 +1,7 @@
 //! Hardware-look panels. A synth describes its panel (rows of sections of controls); this crate lays it out, draws
 //! it and handles the mouse. Everything is painted with gradients, so it is sharp at any size and needs no images.
 //!
-//! Mouse: drag a fader, knob or switch; click a switch position; scroll to nudge; double-click to reset; Shift for
+//! Mouse: drag a fader, knob or switch; click a button or a switch position; scroll to nudge; double-click to reset; Shift for
 //! fine. Right-click a control, then move a hardware knob, to bind it; Shift-right-click removes the binding.
 
 mod draw;
@@ -24,7 +24,27 @@ pub enum Kind {
     Knob,
     /// A slide switch with these positions, top to bottom in the parameter's order.
     Switch(&'static [&'static str]),
+    /// An on/off push button with a light.
+    Button,
 }
+
+/// The enamel, its lettering, and how sections are marked.
+#[derive(Clone, Copy)]
+pub struct Style {
+    top: Color32,
+    bottom: Color32,
+    ink: Color32,
+    /// Sections have a coloured title bar; otherwise a printed outline with the title set into it.
+    bars: bool,
+}
+/// Pale enamelled steel with coloured section bars.
+pub const STEEL: Style = Style {
+    top: Color32::from_rgb(0xd3, 0xcf, 0xc4), bottom: Color32::from_rgb(0xb4, 0xaf, 0xa3), ink: Color32::from_rgb(0x2b, 0x2a, 0x28), bars: true,
+};
+/// Black panel with white print.
+pub const BLACK: Style = Style {
+    top: Color32::from_rgb(0x2b, 0x2b, 0x2d), bottom: Color32::from_rgb(0x1b, 0x1b, 0x1d), ink: Color32::from_rgb(0xe6, 0xe2, 0xd6), bars: false,
+};
 
 pub struct Control {
     /// The parameter's number in the plug-in's `Params` order, as `synth_surface` counts them.
@@ -48,6 +68,9 @@ pub struct Preset {
 pub struct Panel {
     pub name: &'static str,
     pub tagline: &'static str,
+    /// The design size in points; the window scales it.
+    pub size: (u32, u32),
+    pub style: Style,
     pub rows: Vec<Vec<Section>>,
     pub presets: &'static [Preset],
 }
@@ -61,8 +84,6 @@ pub struct Editor<P: Params> {
     pub surface: Arc<Shared>,
 }
 
-/// The design size in points; the window scales it.
-pub const SIZE: (u32, u32) = (960, 560);
 const MIN_SCALE: f32 = 0.7;
 const MAX_SCALE: f32 = 2.0;
 const HEADER: f32 = 54.0;
@@ -75,6 +96,7 @@ fn width(k: Kind) -> f32 {
     match k {
         Kind::Fader => 42.0,
         Kind::Knob => 58.0,
+        Kind::Button => 38.0,
         Kind::Switch(_) => 66.0,
     }
 }
@@ -96,6 +118,7 @@ struct Placed {
 
 /// Where everything is, in design points.
 struct Layout {
+    size: Vec2,
     sections: Vec<(Rect, &'static str, Color32)>,
     controls: Vec<Placed>,
     keys: Vec<(u8, Rect, bool)>,
@@ -103,7 +126,7 @@ struct Layout {
 
 impl Layout {
     fn new(panel: &Panel) -> Self {
-        let (w, h) = (SIZE.0 as f32, SIZE.1 as f32);
+        let (w, h) = (panel.size.0 as f32, panel.size.1 as f32);
         let (mut sections, mut controls) = (Vec::new(), Vec::new());
         let row_h = (h - HEADER - KEYS_H) / panel.rows.len() as f32;
         for (r, row) in panel.rows.iter().enumerate() {
@@ -138,7 +161,7 @@ impl Layout {
                 i += 1.0;
             }
         }
-        Self { sections, controls, keys }
+        Self { size: vec2(w, h), sections, controls, keys }
     }
 
     fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -147,13 +170,13 @@ impl Layout {
     }
 
     fn hit(&self, p: Pos2) -> Option<Hit> {
-        if p.x > SIZE.0 as f32 - 18.0 && p.y > SIZE.1 as f32 - 18.0 {
+        if p.x > self.size.x - 18.0 && p.y > self.size.y - 18.0 {
             return Some(Hit::Corner);
         }
         if let Some(c) = self.controls.iter().find(|c| c.rect.contains(p)) {
             return Some(Hit::Control(c.index));
         }
-        let d = draw::preset_window();
+        let d = draw::preset_window(self.size.x);
         if p.y > d.min.y && p.y < d.max.y {
             if (d.min.x - 28.0..d.min.x).contains(&p.x) { return Some(Hit::Preset(-1)); }
             if (d.min.x..d.max.x + 28.0).contains(&p.x) { return Some(Hit::Preset(1)); }
@@ -229,7 +252,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let view = &mut *view;
             surface_to_params(&ed, setter, &ps);
             let full = ctx.screen_rect();
-            let scale = (full.width() / SIZE.0 as f32).min(full.height() / SIZE.1 as f32);
+            let scale = (full.width() / layout.size.x).min(full.height() / layout.size.y);
             input(ctx, setter, &ed, &ps, &layout, view, scale);
 
             // Draw only when what is shown changed: an idle window then costs nothing.
@@ -237,8 +260,9 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
             let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, _ => 999 };
+            let keys = sh.sounding();
+            now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
-                sh.sounding.load(Relaxed) as u32,
                 sh.learning().map_or(99, |p| p as u32),
                 hover,
                 full.width().to_bits(),
@@ -310,7 +334,11 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         if let Some(Hit::Control(i)) = hit {
             let p = &ps[i];
             let next = match p.steps() {
-                Some(n) => p.value() - wheel.signum() / n as f32,
+                Some(n) => {
+                    // a slide switch counts downwards
+                    let up = if matches!(kind(i), Some(Placed { kind: Kind::Switch(_), .. })) { -1.0 } else { 1.0 };
+                    p.value() + up * wheel.signum() / n as f32
+                }
                 None => p.value() + wheel * if fine { 0.002 } else { 0.02 },
             };
             p.set_once(s, next);
@@ -328,6 +356,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 value = p.value();
                 if let Some(Placed { kind: Kind::Switch(names), rect, .. }) = kind(i) {
                     value = draw::switch_pos(*rect, names.len(), at.y);
+                    p.set(s, value);
+                } else if kind(i).is_some_and(|c| c.kind == Kind::Button) {
+                    value = 1.0 - p.value().round();
                     p.set(s, value);
                 } else if double {
                     value = p.default();
@@ -364,6 +395,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 if !d.moved { return }
                 let new = match c.kind {
                     Kind::Switch(names) => draw::switch_pos(c.rect, names.len(), at.y),
+                    Kind::Button => return,
                     k => {
                         let travel = if k == Kind::Fader { draw::fader_travel(c.rect) } else { 180.0 };
                         d.value + (d.from.y - at.y) / travel * if fine { 0.1 } else { 1.0 }
@@ -376,7 +408,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             }
             Hit::Corner => {
                 let want: Vec2 = at.to_vec2() * scale;
-                v.resize_to = Some((want.x / SIZE.0 as f32).clamp(MIN_SCALE, MAX_SCALE));
+                v.resize_to = Some((want.x / l.size.x).clamp(MIN_SCALE, MAX_SCALE));
             }
             Hit::Preset(_) => {}
         }
@@ -387,7 +419,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         Hit::Control(i) => ps[i].end(s),
         Hit::Key(_) => sh.panel_note.store(0xff, Relaxed),
         Hit::Corner => if let Some(k) = v.resize_to.take() {
-            ed.size.set_requested_size(((SIZE.0 as f32 * k) as u32, (SIZE.1 as f32 * k) as u32));
+            ed.size.set_requested_size(((l.size.x * k) as u32, (l.size.y * k) as u32));
         },
         Hit::Preset(_) => {}
     }

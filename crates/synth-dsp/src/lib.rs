@@ -5,6 +5,7 @@ pub mod lfo;
 pub mod notes;
 pub mod osc;
 pub mod oversample;
+pub mod vco;
 
 /// White noise in -1..1 (xorshift32).
 #[derive(Clone)]
@@ -19,6 +20,40 @@ impl Noise {
         self.0 ^= self.0 >> 17;
         self.0 ^= self.0 << 5;
         self.0 as i32 as f32 / 2_147_483_648.0
+    }
+}
+
+/// White noise in, pink noise out: -3 dB per octave to within about 0.5 dB over the audio band (Paul Kellet's filter).
+#[derive(Clone, Default)]
+pub struct Pink([f32; 3]);
+impl Pink {
+    #[inline]
+    pub fn next(&mut self, white: f32) -> f32 {
+        let b = &mut self.0;
+        b[0] = 0.99765 * b[0] + white * 0.0990460;
+        b[1] = 0.96300 * b[1] + white * 0.2965164;
+        b[2] = 0.57000 * b[2] + white * 1.0526913;
+        0.25 * (b[0] + b[1] + b[2] + white * 0.1848)
+    }
+}
+
+/// Smooths panel controls, so a CC's 128 steps don't zip. Starts at the first goal it is given.
+#[derive(Clone)]
+pub struct Smooth<const N: usize> {
+    z: Option<[f32; N]>,
+    k: f32,
+}
+impl<const N: usize> Smooth<N> {
+    pub fn new(sample_rate: f32) -> Self {
+        Self { z: None, k: 1.0 - (-1.0 / (0.006 * sample_rate)).exp() }
+    }
+    #[inline]
+    pub fn next(&mut self, goal: &[f32; N]) -> [f32; N] {
+        let z = self.z.get_or_insert(*goal);
+        for (z, g) in z.iter_mut().zip(goal) {
+            *z += (g - *z) * self.k;
+        }
+        *z
     }
 }
 

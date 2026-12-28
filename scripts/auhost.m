@@ -5,7 +5,7 @@
 //     get NAME           print a parameter
 //     midi S D1 D2       send a MIDI message (hex) before the next block
 //     run SECONDS        render; prints peak, RMS and the render's CPU share
-//     wav FILE           write everything rendered so far (16-bit)
+//     wav FILE           write everything rendered so far (16-bit stereo)
 //     open               open the editor window
 //     shot FILE.png      photograph the editor
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
@@ -58,17 +58,17 @@ static void run(double s) {
   for (; n < s * SR; n += BLOCK) {
     block(au, l, r);
     for (int i = 0; i < BLOCK; i++) { pk = fmax(pk, fabs(l[i])); sq += l[i] * l[i]; diff = fmax(diff, fabs(l[i] - r[i])); }
-    [rec appendBytes:l length:sizeof l];
+    for (int i = 0; i < BLOCK; i++) { [rec appendBytes:l + i length:4]; [rec appendBytes:r + i length:4]; }
   }
   double cpu = (double)(clock() - c) / CLOCKS_PER_SEC / (n / SR);
   printf("run %.2f s: peak %.4f rms %.4f L-R %.4f cpu %.2f%%\n", n / SR, pk, sqrt(sq / n), diff, cpu * 100);
 }
 static void wav(NSString *path) {
-  const float *x = rec.bytes; uint32_t n = (uint32_t)(rec.length / 4), sr = SR, z = n * 2, a = 36 + z, sixteen = 16, br = sr * 2;
-  uint16_t one = 1, two = 2, bits = 16; NSMutableData *d = [NSMutableData data];
+  const float *x = rec.bytes; uint32_t n = (uint32_t)(rec.length / 4), sr = SR, z = n * 2, a = 36 + z, sixteen = 16, br = sr * 4;
+  uint16_t one = 1, two = 2, four = 4, bits = 16; NSMutableData *d = [NSMutableData data];
   [d appendBytes:"RIFF" length:4]; [d appendBytes:&a length:4]; [d appendBytes:"WAVEfmt " length:8]; [d appendBytes:&sixteen length:4];
-  [d appendBytes:&one length:2]; [d appendBytes:&one length:2]; [d appendBytes:&sr length:4]; [d appendBytes:&br length:4];
-  [d appendBytes:&two length:2]; [d appendBytes:&bits length:2]; [d appendBytes:"data" length:4]; [d appendBytes:&z length:4];
+  [d appendBytes:&one length:2]; [d appendBytes:&two length:2]; [d appendBytes:&sr length:4]; [d appendBytes:&br length:4];
+  [d appendBytes:&four length:2]; [d appendBytes:&bits length:2]; [d appendBytes:"data" length:4]; [d appendBytes:&z length:4];
   for (uint32_t i = 0; i < n; i++) { int16_t s = (int16_t)lrintf(fmaxf(-1, fminf(1, x[i])) * 32767); [d appendBytes:&s length:2]; }
   [d writeToFile:path atomically:YES]; printf("wrote %s\n", path.UTF8String);
 }
