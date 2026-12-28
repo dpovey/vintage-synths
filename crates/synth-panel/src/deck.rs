@@ -86,7 +86,7 @@ pub struct Deck {
     /// The edited values, while the voice they came from sounds instead.
     pub edited: Option<Vec<f32>>,
     pub message: Option<String>,
-    dialog: Option<Dialog>,
+    pub(super) dialog: Option<Dialog>,
 }
 
 impl Deck {
@@ -106,13 +106,13 @@ impl Deck {
 }
 
 /// The system's own panel to choose a file, in a process of its own so that the host never waits for it.
-struct Dialog {
+pub(super) struct Dialog {
     child: Child,
     save: bool,
     extension: &'static str,
 }
 impl Dialog {
-    fn open(save: bool, files: &Files) -> std::io::Result<Self> {
+    pub(super) fn open(save: bool, files: &Files) -> std::io::Result<Self> {
         let ask = if save {
             format!("choose file name with prompt \"Save the cartridge\" default name \"cartridge.{}\"", files.extension)
         } else {
@@ -159,6 +159,7 @@ pub(super) fn attend<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], v: &
     let Some(answer) = d.answer() else { return };
     let (save, extension) = (d.save, d.extension);
     v.deck.dialog = None;
+    v.menu.book = menu::Book::Play;
     let Some(path) = answer else { return };
     if save {
         let done = ed.library.file().map(|b| write_file(&path, extension, &b));

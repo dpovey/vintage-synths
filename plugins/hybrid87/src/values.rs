@@ -151,7 +151,7 @@ table! {
     amp_sel "TVA LFO" "LFO" 0 5 0 51 List(LFOS);
     amp_lfo "TVA LFO Depth" "LFO dep" 0 100 0 52 Number;
     amp_touch "TVA Aftertouch" "Touch" -7 7 0 53 Number;
-    on "On" "" 0 1 1 OURS List(OFF_ON);
+    on "On" "Partial" 0 1 1 OURS List(OFF_ON);
 }
 table! {
     /// What a tone's partials share.
@@ -216,8 +216,8 @@ table! {
     chase_mode "Chase Mode" "Chase" 0 2 0 34 List(&["UL", "ULL", "ULU"]);
     chase_level "Chase Level" "Ch level" 0 100 60 35 Number;
     chase_time "Chase Time" "Ch time" 0 100 50 36 Number;
-    porta "Portamento" "Portamento" 0 1 0 OURS List(OFF_ON);
-    chase "Chase" "Chase" 0 1 0 OURS List(OFF_ON);
+    porta "Portamento" "Porta on" 0 1 0 OURS List(OFF_ON);
+    chase "Chase" "Chase on" 0 1 0 OURS List(OFF_ON);
     tune "Master Tune" "Tune" -50 50 0 OURS Number;
     volume "Volume" "Volume" 0 10 8 OURS Amount;
     quality "Sound" "Sound" 0 1 0 OURS List(&["Original", "Clean"]);

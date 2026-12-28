@@ -12,6 +12,7 @@ mod deck;
 mod draw;
 mod keypad;
 mod library;
+mod menu;
 mod screen;
 mod writer;
 
@@ -24,6 +25,7 @@ use synth_surface::{Shared, cables::Board};
 
 pub use deck::Membrane;
 pub use keypad::{Field, Keypad, Legend, Page, Shows};
+pub use menu::{Book, Menu};
 pub use writer::Writer;
 pub use draw::figure::Sketch;
 pub use library::{CARTRIDGE, Files, LONGEST, Library, Loaded, Preset, Sound, Values, unhex};
@@ -69,7 +71,7 @@ pub enum Kind {
     Set(&'static [&'static str]),
     /// A slider whose cap has a tip of this colour, with its own printed scale at the right. For `DIAGRAM` and `CONSOLE`.
     Slider(Color32, &'static [(f32, &'static str)]),
-    /// A box with the value in it: drag it, or click it if it has only a few. For the drawers of `digital`, `plated` and `keyed`.
+    /// A box with the value in it: drag it, or click it if it has only a few. For the drawers of `digital`, `plated`, `keyed` and `sparse`.
     Value,
     /// A slider lying on its side, up to the right. `CABINET` only.
     Across,
@@ -88,7 +90,7 @@ pub enum Kind {
     Paddle(Color32, bool),
     /// A column of cells, one for each step of the parameter from the lowest up. `plated` only.
     Column(&'static [&'static str]),
-    /// A joystick that stays where it is left: its own parameter sideways, and the one with this number up and down. `SUITCASE` only.
+    /// A joystick that stays where it is left: its own parameter sideways, and the one with this number up and down. For `SUITCASE` and `sparse`.
     Stick(usize),
     /// A box with the value in it and an arrow at each end, on the effects' board only.
     Note,
@@ -180,6 +182,9 @@ enum Look {
     /// Saturated blue under a dark lid, with heavy white frames, small black knobs, a long green display and a keypad. A drawer below the keys
     /// has the waves and every number.
     Keyed(&'static Keypad),
+    /// A black case with a grille along its back, a dark band with a small display, thin grey buttons, blue lines and a joystick, and a
+    /// bender lever beside the keys. A drawer below them has every setting.
+    Sparse(&'static Menu),
 }
 /// The face of a section in `RACK`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -386,6 +391,16 @@ pub struct Socket {
     pub below: &'static str,
 }
 
+/// Black with fine white print and blue lines, for a panel of 1360 by 482 without its drawer. The volume's `Fader`, the `Stick` and three
+/// `Button`s left of the keys have their places in `SPARSE_VOLUME`, `SPARSE_STICK` and `SPARSE_SWITCHES`. What the display and the buttons show
+/// and set is in the `Menu`. The settings below the panel's own height go in the drawer, as `Value`s, `Field`s and figures.
+pub const fn sparse(m: &'static Menu) -> Style {
+    Style { top: Color32::from_rgb(0x1c, 0x1d, 0x20), bottom: Color32::from_rgb(0x12, 0x13, 0x15), ink: Color32::from_rgb(0xe6, 0xe8, 0xec), look: Look::Sparse(m) }
+}
+pub const SPARSE_VOLUME: (f32, f32) = draw::sparse::VOLUME;
+pub const SPARSE_STICK: (f32, f32) = draw::sparse::STICK;
+pub const SPARSE_SWITCHES: [(f32, f32); 3] = draw::sparse::SWITCHES;
+
 /// Blue with heavy white print, for a panel of 1440 by 520 without its drawer. Every control has a place of its own: `Knob`s and `Rotary`s in
 /// sections whose frames have their title at the top or, if they start below 150, at the foot. What the display and the keys show and set is
 /// in the `Keypad`. Those below the panel's own height go in the drawer, as `Value`s and figures.
@@ -482,7 +497,7 @@ impl Section {
         self.blocks.push((Rect::from_min_size(pos2(x, y), vec2(w, h)), name));
         self
     }
-    /// Leaves a rectangle of the design to a function that draws there. `digital` and `keyed` only.
+    /// Leaves a rectangle of the design to a function that draws there. `digital`, `keyed` and `sparse` only.
     pub fn figure(mut self, x: f32, y: f32, w: f32, h: f32, draw: fn(&Sketch)) -> Self {
         self.figures.push((Rect::from_min_size(pos2(x, y), vec2(w, h)), draw));
         self
@@ -651,6 +666,7 @@ impl Look {
             Look::Patchbay => draw::patchbay::frame(w, h),
             Look::Suitcase => draw::suitcase::frame(w, h),
             Look::Keyed(_) => draw::keyed::frame(w),
+            Look::Sparse(_) => draw::sparse::frame(w),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -707,6 +723,8 @@ enum Hit {
     Write(writer::Part),
     /// A key beside the display of the `keyed` look.
     Keypad(keypad::Part),
+    /// A button or the display of the `sparse` look.
+    Menu(menu::Part),
     /// The button for the effects' board, and the board itself beside its controls.
     Effects,
     Board,
@@ -762,7 +780,7 @@ struct Layout {
 impl Panel {
     /// Its shapes: the design size, and the one with its drawer open if it has one.
     pub fn shapes(&self) -> Vec<(u32, u32)> {
-        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), Look::Plated(w) => Some((self.size.0, w.open)), Look::Keyed(k) => Some((self.size.0, k.open)), _ => None };
+        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), Look::Plated(w) => Some((self.size.0, w.open)), Look::Keyed(k) => Some((self.size.0, k.open)), Look::Sparse(m) => Some((self.size.0, m.open)), _ => None };
         std::iter::once(self.size).chain(open).collect()
     }
 }
@@ -883,8 +901,9 @@ impl Layout {
         if look == Look::Touring && let Some(h) = draw::touring::hit(p) { return Some(h) }
         if let Look::Plated(w) = look && let Some(part) = writer::at(p, self.size.y >= w.open as f32) { return Some(Hit::Write(part)) }
         if let Look::Keyed(_) = look && let Some(part) = keypad::at(p) { return Some(Hit::Keypad(part)) }
+        if let Look::Sparse(_) = look && let Some(part) = menu::at(p) { return Some(Hit::Menu(part)) }
         let d = self.display;
-        if !matches!(look, Look::Digital(_)) && p.y > d.min.y && p.y < d.max.y {
+        if !matches!(look, Look::Digital(_) | Look::Sparse(_)) && p.y > d.min.y && p.y < d.max.y {
             if (d.min.x - 28.0..d.min.x).contains(&p.x) { return Some(Hit::Preset(-1)); }
             if (d.min.x..d.max.x).contains(&p.x) { return Some(Hit::List); }
             if (d.max.x..d.max.x + 28.0).contains(&p.x) { return Some(Hit::Preset(1)); }
@@ -936,9 +955,14 @@ struct View {
     deck: deck::Deck,
     desk: writer::Desk,
     pad: keypad::Desk,
+    menu: menu::Desk,
 }
 
 impl View {
+    /// Which presets the list has: a card's 64 leave no room for the synth's own.
+    fn listed(&self, look: Look) -> Option<bool> {
+        matches!(look, Look::Sparse(_)).then_some(self.deck.cartridge)
+    }
     /// The layout for the parts chosen now.
     fn place(&mut self, panel: &Panel, pedals: &[Pedal], size: (u32, u32), deciders: &[usize], ps: &[P1]) -> Arc<Layout> {
         let step = |i: usize| (ps[i].value() * ps[i].steps().unwrap_or(1) as f32).round() as u8;
@@ -991,14 +1015,15 @@ fn picked(list: &[Step], v: f32, n: usize) -> usize {
 }
 
 /// The list of presets: headings (no number) and entries, in columns over the controls. A bank starts a column.
-fn list_items(list: Rect, presets: &[Arc<Preset>]) -> Vec<(Rect, Option<usize>, &str)> {
+/// `only`: the cartridge's alone, or all but those.
+fn list_items(list: Rect, presets: &[Arc<Preset>], only: Option<bool>) -> Vec<(Rect, Option<usize>, &str)> {
     const ROW: f32 = 21.0;
     let area = Rect::from_min_max(list.min + vec2(10.0, 8.0), list.max - vec2(10.0, 32.0));
     let rows = (area.height() / ROW) as usize;
     let mut lines = Vec::new();
     let mut k = 0;
     let mut bank = "";
-    for (i, p) in presets.iter().enumerate() {
+    for (i, p) in presets.iter().enumerate().filter(|(_, p)| only.is_none_or(|c| c == (p.bank == CARTRIDGE))) {
         if p.bank != bank {
             bank = &p.bank;
             k = usize::next_multiple_of(k, rows);
@@ -1060,7 +1085,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let sh = &ed.surface;
             let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
             now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, _ => 999 };
+            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Menu(p)) => 1600 + p.number(), Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, _ => 999 };
             let keys = sh.sounding();
             now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
             now.extend([
@@ -1073,7 +1098,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
                 sh.wheel(1).to_bits(),
                 hover,
                 view.pad.digest(),
-                match view.drag.as_ref().map(|d| d.hit) { Some(Hit::Keypad(p)) => p.number(), _ => 999 },
+                match view.drag.as_ref().map(|d| d.hit) { Some(Hit::Keypad(p)) => p.number(), Some(Hit::Menu(p)) => 100 + p.number(), _ => 999 },
                 view.effects as u32 + 2 * view.lid as u32,
                 sh.ribbon().map_or(9, f32::to_bits),
                 view.list as u32 + view.over_item.map_or(0, |i| 2 + 2 * i as u32),
@@ -1087,6 +1112,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             if view.effects { now.extend(draw::pedals::shown(sh)) }
             now.extend(preset.bytes().map(u32::from));
             view.deck.digest(&mut now);
+            view.menu.digest(&mut now);
             cables::digest(&ed.cables, view, &mut now);
             now.push(view.pin as u32);
             now.push(Arc::as_ptr(&presets) as usize as u32);
@@ -1096,7 +1122,7 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             view.drawn = now;
             ctx.request_repaint();
             draw::panel(ctx, scale, &ed.panel, &ed.pedals, &layout, &ps, sh, view, &preset, &ed.library, &ed.cables);
-            if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &presets), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
+            if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &presets, view.listed(ed.panel.style.look)), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
         },
     )
 }
@@ -1187,8 +1213,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     if v.list && v.drag.is_none() {
         // the list covers the controls; a click anywhere closes it
         let presets = ed.library.all();
-        v.over_item = list_items(l.list, &presets).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
-        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::Write(_) | Hit::Jack(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_))) && l.list.contains(at) { hit = None }
+        v.over_item = list_items(l.list, &presets, v.listed(ed.panel.style.look)).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
+        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::Write(_) | Hit::Jack(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::Menu(_))) && l.list.contains(at) { hit = None }
         if pressed && hit != Some(Hit::List) {
             v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Key(_) | Hit::Wheel(_) | Hit::Bender | Hit::Pad(_) | Hit::Ribbon));
             if let Some(i) = v.over_item { choose(s, ed, ps, &presets[i], v.deck.edited.take()) }
@@ -1315,6 +1341,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 cables::changed(s, ps);
             }
             Hit::Store(k) => v.pin = k,
+            Hit::Menu(part) => if let Look::Sparse(m) = ed.panel.style.look { value = menu::press(s, ed, m, ps, l, v, part) }
             Hit::Corner | Hit::Board => {}
         }
         v.drag = Some(Drag { hit: h, from: at, value, bend: value, moved: false, fine, up });
@@ -1384,6 +1411,10 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 if fine != d.fine { (d.from, d.value, d.fine) = (at, deck::held(ed, ps, &v.deck), fine) }
                 deck::drag(s, ed, ps, &v.deck, part, d.value, d.from.y - at.y, fine);
             }
+            Hit::Menu(part) => if let Look::Sparse(m) = ed.panel.style.look {
+                if fine != d.fine { (d.from, d.value, d.fine) = (at, menu::held(m, ps, &v.menu), fine) }
+                menu::drag(s, m, ps, &v.menu, part, d.value, (d.from.y - at.y) * if fine { 0.1 } else { 1.0 });
+            },
             Hit::Jack(_) => {
                 d.moved |= (at - d.from).length() > 3.0;
                 if let Some(c) = v.loose.as_mut().filter(|_| d.moved) && c.pull(&ed.cables, at) { cables::changed(s, ps) }
@@ -1418,6 +1449,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             ed.size.set_requested_size(((l.size.x * k) as u32, (l.size.y * k) as u32));
         },
         Hit::Deck(part) => deck::release(s, ed, ps, &v.deck, part),
+        Hit::Menu(part) => if let Look::Sparse(m) = ed.panel.style.look { menu::release(s, m, ps, &v.menu, part) },
         Hit::Ribbon => sh.touch_ribbon(None),
         Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
         Hit::Jack(_) => if let Some(c) = v.loose.take() && c.drop(&ed.cables, l.jack_at(at)) { cables::changed(s, ps) },

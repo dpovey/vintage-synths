@@ -17,6 +17,7 @@ pub mod pedals;
 pub mod pinstripe;
 pub mod plated;
 pub mod rack;
+pub mod sparse;
 pub mod suitcase;
 pub mod touring;
 pub mod upright;
@@ -67,6 +68,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Rack => rack::TRAVEL,
         Look::Touring => touring::travel(r),
         Look::Cabinet => cabinet::TRAVEL,
+        Look::Sparse(_) => sparse::TRAVEL,
         // these have no faders
         Look::Pinstripe(_) | Look::Plated(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase => 180.0,
     }
@@ -89,6 +91,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Patchbay => patchbay::reach(k),
         Look::Suitcase => suitcase::reach(k),
         Look::Keyed(_) => keyed::reach(k),
+        Look::Sparse(_) => sparse::reach(k),
         _ => upright::reach(k),
     }
 }
@@ -447,6 +450,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Patchbay => patchbay::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Suitcase => suitcase::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Keyed(k) => keyed::panel(&p, k, def, l, ps, sh, v, preset, library),
+        Look::Sparse(m) => sparse::panel(&p, m, def, l, ps, sh, v, preset, library),
     }
     if !board.is_empty() {
         let any_on = board.iter().any(|d| ps[d.switch].value() > 0.5);
