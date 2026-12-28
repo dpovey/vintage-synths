@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1980 theme signal paths</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>Sources agree</span><span><i style="color:var(--split)"></i>Sources disagree</span><span><i style="color:var(--unk)"></i>Not documented</span><span>Dashed line: uncertain path</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 720 742" role="group" aria-label="Signal paths of the 1980 theme, from source through processing and tape to the mix. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,MW=128,X=[4,184,364,588],R=i=>34+i*78;
+// id, column, row, title, subtitle, status, then, ours, missing
+const N=[
+["scream",0,0,"1970 “scream” + noise","Derbyshire’s tape, reused","ok","A processed recording of the falling part of Delia Derbyshire’s “electronic scream”, with white noise and perhaps a match flare (Ayres).","Our own falling oscillator sweep and noise. The original is a protected recording, so we don’t sample it.","Nothing. Mono-82 or Poly-78 can make the raw sound."],
+["runup",2,0,"Tape machine run-up","played as it sped up","ok","The sound was recorded at 30 inches a second, then played from a standing start, so the pitch bends as the motor settles (Ayres).","A speed ramp on the recorded audio in Logic.","Nothing essential. The exact ramp has to be found by ear."],
+["cs80",0,1,"Yamaha CS-80","bass line","ok","Howell: “only ever used for the bassline, nothing else”. The line was assembled across two tracks.","Mock-up: Mono-82, or the Minimoog style synth. Then a one-voice bass cut down from the CS-80.","A resonant high-pass and low-pass pair, the CS filter envelope with start and attack levels, and a sine added after the filter. Howell’s patch is unknown."],
+["revverb",1,1,"Backwards into reverb","the “gulp” before the notes","ok","The finished bass was copied to quarter-inch tape, turned over, played into reverb and recorded again (Howell). Ayres says “effects”.","The same steps in Logic: record, reverse, add reverb, record.","Nothing to build. Which reverb he used is unknown."],
+["flip",2,1,"Turn round, set early","mixed with the dry bass","ok","Turned the right way round and set back “a tiny bit”, so the reverb swells up to each note.","Reverse the recorded reverb and move it slightly early.","Nothing. The offset has to be found by ear."],
+["ody",0,2,"ARP Odyssey Mk III","opening melody","ok","Howell: “The ARP did the ‘oooh-wee-ooooo’”. Ayres agrees, and the BBC names the Mk3.","Mock-up: Mono-82 with glide. Then an Odyssey style synth, the first new instrument to build.","The 4075-type filter, plain high-pass, two-note keyboard, sample-and-hold mixer, ring modulator and attack-release envelope."],
+["voc",0,3,"EMS vocoder","answering phrase","ok","Howell and Ayres both name an EMS vocoder. The model is not established: EMS made a 5000 and a 2000, not a 500. The 1982 video shows a Roland SVC-350. What was fed into it is not recorded.","A Logic vocoder on a Poly-78 chord. Our own only if that fails.","A band-pass bank, envelope followers and voiced/unvoiced detector, plus audio input, which our plug-ins don’t have."],
+["jup",0,4,"Roland Jupiter-4","middle eight","ok","Howell: used for its arpeggiator, with a tremolo sound. Ayres: arpeggiating in octaves.","The Juno-60 style synth with an arpeggiator and chorus.","An arpeggiator that follows the song’s tempo, and the chorus. Both are shared with the Juno-60."],
+["chord",0,5,"Chords","Jupiter-4, perhaps CS-80","split","Ayres: the Jupiter-4 layered with the CS-80. Howell: the CS-80 played nothing but the bass.","Poly-78 or the Juno-60 style synth.","Nothing. There is no agreed original to copy."],
+["match",0,6,"Match flares","the Catherine-wheel swirl","ok","Howell gave this sound “a whole session on its own”, using match flares and other sources.","Our own recording of a match, and filtered noise.","Nothing. The rest of the recipe is not recorded."],
+["cut",1,6,"Echo and loops","tape fed back","ok","The tape was cut up, fed back through echo and looped (Howell).","Logic’s tape delay and audio editing.","Nothing at first. A tape echo of our own could come later from the modulated delay line."],
+["quarter",2,6,"Quarter-inch stereo","then on to the multitrack","ok","Mastered to quarter-inch stereo tape, then played on to the multitrack (Howell).","Record the finished effect to one stereo track.","Nothing."],
+["boom",0,7,"Closing explosion","Odyssey or old tape","split","In 1982 Howell showed an Odyssey explosion through a phase unit he said he used for the end explosion. Ayres: a burst from an old Dudley Simpson tape, played backwards.","A noise burst from the Odyssey style synth. We don’t use the Simpson tape.","The Odyssey style synth. Poly-78 can stand in."],
+["phase",1,7,"Faulty phase unit","probably a Countryman 968","split","Howell said it had “gone wrong”. If it was a 968, it was a 0.1 to 30 ms controllable delay that can follow the signal’s level: a flanger. The model is a gear site’s identification.","Logic’s flanger, then our own modulated delay effect.","A modulated delay line, shared with the Juno-60’s chorus, an envelope follower and audio input. The fault is undocumented."],
+["synthi",0,8,"EMS Synthi 100","part unknown","unk","Howell lists it among the sources. No source found says what it played.","Leave it out.","A known part to aim at. The whole instrument is the largest job here, for no identified sound."],
+["mix",3,3.5,"Multitrack, mix","three versions made","ok","The parts met on multitrack tape. Howell made opening, closing and full-length versions over six weeks.","A Logic project, one track for each part.","Nothing to build."]
+];
+const E=[["scream","runup"],["runup","mix"],["cs80","revverb"],["revverb","flip"],["flip","mix"],["ody","mix"],["voc","mix"],["jup","mix"],["chord","mix"],["match","cut"],["cut","quarter"],["quarter","mix"],["boom","phase",1],["phase","mix",1],["synthi","mix",1]];
+const label={ok:"Sources agree",split:"Sources disagree",unk:"Not documented"};
+const byId=Object.fromEntries(N.map(n=>[n[0],n])), g=document.getElementById("g"), p=document.getElementById("p");
+const MH=250, box=n=>n[0]=="mix"?[X[3],R(4)+H/2-MH/2,MW,MH]:[X[n[1]],R(n[2]),W,H];
+const el=(t,a,parent,txt)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(txt)e.textContent=txt;parent.append(e);return e};
+["Source","Processing","Tape","Mix"].forEach((c,i)=>el("text",{x:X[i],y:20,class:"col"},g,c));
+const into=E.filter(e=>e[1]=="mix").sort((a,b)=>byId[a[0]][2]-byId[b[0]][2]).map(e=>e[0]);
+const edges=E.map(([a,b,m])=>{
+  const A=box(byId[a]),B=box(byId[b]),x1=A[0]+A[2],y1=A[1]+A[3]/2,x2=B[0];
+  let y2=B[1]+B[3]/2,d;
+  if(b=="mix"){y2=B[1]+20+into.indexOf(a)*(MH-40)/(into.length-1);d=`M${x1} ${y1}H${X[2]+W+4}L${x2-8} ${y2}H${x2}`}
+  else d=`M${x1} ${y1}H${x2}`;
+  return {a,b,e:el("path",{d,class:"e"+(m?" maybe":"")},g)}});
+const nodes={};
+N.forEach(n=>{
+  const [x,y,w,h]=box(n), q=el("g",{class:"n",tabindex:0,role:"button","aria-pressed":"false","aria-label":n[3]+", "+n[4]+". "+label[n[5]]},g);
+  el("rect",{x,y,width:w,height:h,rx:5,class:"b"},q); el("rect",{x,y:y+6,width:4,height:h-12,class:"bar "+n[5],style:`fill:var(--${n[5]})`},q);
+  const c=y+h/2; el("text",{x:x+13,y:c-4,class:"t"},q,n[3]); el("text",{x:x+13,y:c+13,class:"s"},q,n[4]);
+  q.onclick=()=>show(n[0]); q.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}};
+  nodes[n[0]]=q;
+});
+function show(id){
+  const n=byId[id], path=new Set([id]);
+  if(id!="mix"){let go=true;while(go){go=false;E.forEach(([a,b])=>{if(path.has(a)&&!path.has(b)){path.add(b);go=true}if(path.has(b)&&b!="mix"&&!path.has(a)){path.add(a);go=true}})}}
+  for(const k in nodes)nodes[k].setAttribute("aria-pressed",k==id);
+  edges.forEach(e=>e.e.classList.toggle("on",id=="mix"?e.b=="mix":path.has(e.a)&&path.has(e.b)));
+  p.innerHTML=`<h2></h2><p class="st ${n[5]}">${label[n[5]]}</p><div class="two"><div><h3>Used in 1980</h3><p></p></div><div><h3>What we would use</h3><p></p></div></div><div class="miss"><h3>What is missing</h3><p></p></div>`;
+  p.querySelector("h2").textContent=n[3];
+  p.querySelectorAll(".two p,.miss p").forEach((e,i)=>e.textContent=n[6+i]);
+}
+show("cs80");
+</script>
+</body>
+</html>

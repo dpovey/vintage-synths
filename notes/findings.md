@@ -54,6 +54,27 @@ Strength: measured | estimate | unverified | negative.
   editor closed; changes reach the host's parameters once an editor is open. Tested in the offline host, not in Logic or
   MainStage. Neither app is sandboxed, so nothing is expected to block it there. Evidence: `scripts/check.sh`.
 
+## Doctor Who theme (1980)
+
+"Sourced" below means a cited source says it; nothing here has been compared with the record. Detail and links:
+`notes/doctor-who-theme.md`.
+
+- **F-13** (2026-12-28, unverified, sourced) Peter Howell says the CS-80 played only the bass, the ARP Odyssey the opening
+  melody and the Jupiter-4 the middle eight. Mark Ayres agrees on those but also gives the CS-80 a share of the chords, so
+  the chords are disputed. Evidence: the note's "Who played what in 1980". Affects: a cut-down CS-80 instead of a whole one.
+- **F-14** (2026-12-28, unverified, sourced) The "gulp" before the bass notes is backwards reverb: the bass reversed, played
+  into reverb, reversed again and set slightly early. It can be done in Logic, so it needs no new part.
+- **F-15** (2026-12-28, unverified, sourced) Howell used a Synthi 100, but no source found says for what. "EMS Vocoder 500" is
+  not in EMS's product list; the maker is confirmed, the model is not.
+- **F-16** (2026-12-28, unverified) The faulty "phaser" is probably a Countryman 968 (a gear site's identification). Its
+  brochure describes a 0.1 to 30 ms controllable delay with an envelope follower, which is a flanger. Whether it is on the
+  record is disputed. Affects: one delay block could serve this and the Juno-60's chorus.
+- **F-17** (2026-12-28, estimate) A convincing version needs three new things: an Odyssey style synth, a one-voice CS-80 style
+  bass and a modulated delay effect. Logic can stand in for the vocoder and the tape work. A mock-up should test this first.
+- **F-18** (2026-12-28, measured) Our plug-ins can't be effects yet: `synth-plugin` declares no audio input, the bundle is typed
+  as an instrument, and the host's tempo isn't passed on. Evidence: `crates/synth-plugin/src/lib.rs`, `scripts/Info.plist.in`.
+  Affects: a vocoder, a flanger, and an arpeggiator that follows the song.
+
 ## History
 
 (none yet)
