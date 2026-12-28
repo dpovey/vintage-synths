@@ -156,6 +156,15 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
   transpose, the power switch and the tape controls. Tune sits where the power switch was, velocity where the arpeggiator
   was, and the preset display fills Memory. Evidence: `demo/poly82.png`.
 
+## Vintage choruses
+
+- **F-45** (2026-12-28, unverified, sourced) The Dimension D's service notes give each mode's delay range and sweep time: 8 to 12 ms and
+  5 to 10 ms in 4 s, then 6 to 9 ms twice in 2 s, with the two sides opposed. This is enough to build one from the
+  circuit, but no recording we may use was found to check it against. Evidence: `notes/vintage-choruses.md`.
+- **F-46** (2026-12-28, unverified, sourced) The CE-1's delay and sweep ranges were found only second-hand, and the Solina
+  ensemble's not at all, only how it works. A real CE-3 pedal has been recorded with its dry signal, under CC BY 4.0.
+  Evidence: `notes/vintage-choruses.md`. Affects: which effect plug-in follows the Juno-60's chorus.
+
 ## Doctor Who theme (1980)
 
 "Sourced" below means a cited source says it; nothing here has been compared with the record. Detail and links:
