@@ -207,13 +207,15 @@ pub enum Setting {
 fn setting(i: usize) -> Setting {
     let (s, n, (_, what, scale)) = about(i);
     let name = if s.from > 0 { format!("{} {} {what}", s.name, s.from + n) } else { format!("{} {what}", s.name) };
-    // a dial shows its number and what it means, and takes either form of the number
+    // A dial shows its number and what that number means, and takes either form of the number. The meaning is of the number as shown, so
+    // that typing it in gives the same text back.
+    let shown = |v: f32| format!("{v:.2}").parse().unwrap_or(v);
     let first = Arc::new(|s: &str| s.split_whitespace().next()?.parse().ok());
     Setting::Amount(match *scale {
         Amount(v) => amount(&name, v),
         Seconds(v, min, max) => time(&name, v, min, max, 4.0),
         Centred(v) if i == RATE => FloatParam::new(name, v, FloatRange::Linear { min: -1.0, max: 1.0 })
-            .with_value_to_string(Arc::new(|v| format!("{:+.2}  {:.2} Hz", v * 5.0, clock_hz(v))))
+            .with_value_to_string(Arc::new(move |v| format!("{:+.2}  {:.2} Hz", v * 5.0, clock_hz(shown(v * 5.0) / 5.0))))
             .with_string_to_value(Arc::new(|s| s.split_whitespace().next()?.parse::<f32>().ok().map(|v| v / 5.0))),
         Centred(v) => FloatParam::new(name, v, FloatRange::Linear { min: -1.0, max: 1.0 })
             .with_value_to_string(Arc::new(|v| format!("{:+.1}", v * 5.0)))
@@ -223,7 +225,7 @@ fn setting(i: usize) -> Setting {
             .with_string_to_value(Arc::new(|s| Some(0.5 - (s.split_whitespace().next()?.parse::<f32>().ok().filter(|n| *n > 0.0)? / 12.0).log10()))),
         Hertz(v, hz) => FloatParam::new(name, v, FloatRange::Linear { min: 0.0, max: 10.0 })
             .with_value_to_string(Arc::new(move |v| {
-                let f = hz(v);
+                let f = hz(shown(v));
                 if f < 10.0 { format!("{v:.2}  {f:.2} Hz") } else { format!("{v:.2}  {f:.0} Hz") }
             }))
             .with_string_to_value(first),
