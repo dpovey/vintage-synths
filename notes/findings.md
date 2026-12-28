@@ -600,6 +600,7 @@ Not read: the same authors' paper on the cow bell (AES 137, 2014), which is sold
   ([vendor/README.md](../vendor/README.md)). A stereo host still hears the mix. Not tried in Logic. Evidence: `scripts/check.sh` (`drum80`), `target/auhost ... hear N`.
 - **F-333** (2026-12-29, unverified) Ours, not the original's: velocity 64 is a plain step, softer strokes are the plain sound turned down, harder ones rise to the accent; the General MIDI map; 8 dB of gain after the mixer. The three song patches rest on sources that
   place the machine on the record and give no setting. A fourth, I Wanna Dance with Somebody, was dropped: the magazine interview about its recording names no drum machine. Evidence: `patches/drum80/songs`.
+- **F-335** (2026-12-29, measured) Drum-80 passes `auval -v aumu Dr80 Dpvy`, as installed, with no warnings. It has not been opened in Logic or MainStage, played from a keyboard or pads, or listened to. Evidence: `auval`.
 
 ### Mono-78 (based on the Korg MS-20)
 
