@@ -259,7 +259,7 @@ Windows installers are built on GitHub because its runners cost nothing and a Wi
 
 Sizes are relative to each other.
 
-1. **Try the rest of 0.2.1 in Logic (S),** with the [try-out sheet](mac-test.md): only Bass-R81 and Wire-Om75 have been opened there.
+1. **Try the rest of 0.2.1 in Logic (S),** with the [try-out sheet](mac-test.md): only Bass-R81 and Wire-Om75 have been opened there, and no project was saved.
 2. **Test on Windows (S)** in the VM, with the [test sheet](windows-test.md), then on a real x64 PC. The owner's word is needed before the VM is started.
 3. **Apply to SignPath (M).** Unknown: whether it accepts the project, and what it wants changed in the workflow.
 4. **An order of our own for the Audio Units' parameters (S),** before the first release that adds one.

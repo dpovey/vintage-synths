@@ -70,8 +70,9 @@ message, a screenshot helps most.
 
 ## Known limits
 
-- **Only tried briefly in Logic so far,** with two synths, Bass-R81 and Wire-Om75. The other synths and the effects have not been opened there yet. Never tried in Logic at all: Talk-E77 and Talk-E77 Insert, which take a
-  side chain; Mono-K78 Insert, which is played by an audio track; and the separate outputs of the four drum machines. All plug-ins pass Apple's validator.
+- **Only tried briefly in Logic so far,** with two synths, Bass-R81 and Wire-Om75, whose panels opened. Saving a project there and opening it again has not been tried. The other synths and the effects have not been
+  opened in Logic yet. Never tried there at all: Talk-E77 and Talk-E77 Insert, which take a side chain; Mono-K78 Insert, which is played by an audio track; and the separate outputs of the four drum machines. All
+  plug-ins pass Apple's validator.
 - **Knobs on your controller:** a move made while the synth's window is closed is heard and saved with the project. But your music software records no automation from it, and may not ask you to save.
 - **Novation Launchkey MK3 and MK4:** their knobs and faders are bound by the numbers in Novation's guides, and not tried on either keyboard. The MK2's are what one really sends. [Any controller's can be learned](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md#controllers).
 - **Changing format:** a project saved with the Audio Unit doesn't find its settings in the VST3 or CLAP version.

@@ -103,9 +103,9 @@ and three effects.
   GitHub's Windows Server 2025. The plug-ins inside the Mac one sound the same as those of 0.2.0 in all 508 renders. Both are published, and downloaded again are the same files. Evidence: `scripts/release/check-mac.sh`; GitHub run 52493474716. Affects: release 0.2.1.
 - **F-510** (2026-12-29, measured) At its first start with our plug-ins, Logic Pro 13.0.1 recorded all 30 Audio Units of 0.2.1, with one version of them on that Mac. Two synths were loaded, once each: Bass-R81 and Wire-Om75.
   Evidence: Logic's settings of 29 Dec 2026. Affects: release notes 0.2.1, F-502.
-- **F-511** (2026-12-29, unverified) 0.2.1 is installed from its installer on one Mac, over 0.2.0. By its owner's word it seems to work fine in MainStage and was tested briefly in Logic. Not written down: which panels
-  opened, whether a project was saved and opened again, whether automation was tried, and whether macOS showed a warning. Never tried in Logic: Talk-E77 and its Insert, Mono-K78 Insert, the drum machines' separate outputs. Nobody has
-  played it on a Windows PC. Affects: release notes 0.2.1, `notes/mac-test.md`.
+- **F-512** (2026-12-29, unverified) 0.2.1 is installed from its installer on one Mac, over 0.2.0. By its owner's word it seems to work fine in MainStage, and in a brief test in Logic the panels of both synths loaded there, Bass-R81
+  and Wire-Om75, opened. No project was saved and opened again. Not written down: automation, and whether macOS showed a warning. Never tried in Logic:
+  Talk-E77 and its Insert, Mono-K78 Insert, the drum machines' separate outputs. Nobody has played it on a Windows PC. Affects: release notes 0.2.1, `notes/mac-test.md`.
 - **F-486** (2026-12-29, measured) macOS rejects the unsigned `.pkg` of 0.2.0 with a browser's quarantine mark on it ("no usable signature"), so its user must allow it in System Settings. No file inside carries the mark, nor
   does any of 207 other plug-ins on one Mac, and the process that runs Audio Units for Logic is allowed to load code Apple hasn't signed (macOS 27.2). Evidence: `spctl`, `xattr` and `codesign`. Affects: release.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
@@ -1696,3 +1696,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-509** (2026-12-29, unverified) 0.2.1 is installed from its installer on one Mac, over 0.2.0, and seems to work fine in MainStage, by its owner's word. Which synths were opened, and whether macOS showed a warning, was not written down.
   Not tried in Logic, nor by anybody on a Windows PC. Evidence: that Mac's installer records. Affects: release notes 0.2.1, `notes/mac-test.md`.
   Superseded by F-511 (2026-12-29): it was tested briefly in Logic too.
+- **F-511** (2026-12-29, unverified) 0.2.1 is installed from its installer on one Mac, over 0.2.0. By its owner's word it seems to work fine in MainStage and was tested briefly in Logic. Not written down: which panels
+  opened, whether a project was saved and opened again, whether automation was tried, and whether macOS showed a warning. Never tried in Logic: Talk-E77 and its Insert, Mono-K78 Insert, the drum machines' separate outputs. Nobody has
+  played it on a Windows PC. Affects: release notes 0.2.1, `notes/mac-test.md`.
+  Superseded by F-512 (2026-12-29): the panels in Logic opened, and no project was saved.
