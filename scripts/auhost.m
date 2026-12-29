@@ -35,6 +35,8 @@
 #import <AudioUnit/AUCocoaUIView.h>
 #include <dlfcn.h>
 #include <glob.h>
+#include <mach/mach.h>
+#include <pthread.h>
 #include <signal.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -50,9 +52,14 @@ static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSVi
 // a drawer that opens shrinks its panel on a small screen, and the positions given here are those of the full size
 @implementation NSScreen (Large) - (NSRect)visibleFrame { return NSMakeRect(0, 0, 8000, 6000); } @end
 @interface TestWindow : NSWindow @end
+// The editor asks its window whether it can be seen as each of its passes begins: that tells how many there have been.
+static void *plugin; static long passes;
 @implementation TestWindow
 - (NSRect)constrainFrameRect:(NSRect)r toScreen:(NSScreen *)s { return r; }
-- (NSWindowOcclusionState)occlusionState { return NSWindowOcclusionStateVisible; }
+- (NSWindowOcclusionState)occlusionState {
+  Dl_info by; if (dladdr(__builtin_return_address(0), &by) && by.dli_fbase == plugin) passes++;
+  return NSWindowOcclusionStateVisible;
+}
 @end
 
 // what an effect hears
@@ -126,6 +133,23 @@ static void pump(double s) {
     if (e && !(NSEventMaskFromType(e.type) & hands)) [NSApp sendEvent:e];
   }
 }
+// Waits for what has to happen, however busy the computer is, and gives up only when it surely never will.
+static void until(const char *what, BOOL (^happened)(void)) {
+  NSDate *t = [NSDate dateWithTimeIntervalSinceNow:30];
+  while (!happened()) { if (t.timeIntervalSinceNow < 0) { fprintf(stderr, "waited 30 s for %s\n", what); exit(1); } pump(.005); }
+}
+// The editor reads the mouse and the keyboard at the start of a pass, so what was sent before it counts from then on.
+static void look(int n) { long to = passes + n; until("the editor", ^{ return (BOOL)(passes >= to); }); }
+// A synth reads a sound file on a thread of this name, and its editor takes the result in a pass after that.
+static BOOL reading(void) {
+  thread_act_array_t all; mach_msg_type_number_t n; BOOL found = NO; if (task_threads(mach_task_self(), &all, &n)) return NO;
+  for (mach_msg_type_number_t i = 0; i < n; i++) {
+    char name[64] = ""; pthread_t t = pthread_from_mach_thread_np(all[i]);
+    if (t && !pthread_getname_np(t, name, sizeof name) && !strcmp(name, "sample")) found = YES;
+    mach_port_deallocate(mach_task_self(), all[i]);
+  }
+  vm_deallocate(mach_task_self(), (vm_address_t)all, n * sizeof *all); return found;
+}
 static void block(AudioUnit u, float *l, float *r) {
   prepare();
   struct { UInt32 n; AudioBuffer b[2]; } a = {outs, {{1, BLOCK * 4, l}, {1, BLOCK * 4, r}}};
@@ -176,13 +200,13 @@ static void open_editor(void) {
   if (!view) { fprintf(stderr, "no view\n"); exit(1); }
   win = [[TestWindow alloc] initWithContentRect:NSMakeRect(60, 100, view.frame.size.width, view.frame.size.height) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
   // behind the desktop picture: nobody sees it or clicks on it, and it draws and is photographed there as anywhere else
-  win.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1; [win.contentView addSubview:view]; [view setFrameOrigin:NSZeroPoint]; [win orderFrontRegardless]; pump(.6);
+  win.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1; [win.contentView addSubview:view]; [view setFrameOrigin:NSZeroPoint]; [win orderFrontRegardless]; look(4);
   printf("editor %.0f x %.0f\n", view.frame.size.width, view.frame.size.height);
 }
 static void shot(NSString *path) {
   if (!NSEqualSizes(view.frame.size, win.contentView.frame.size)) { [win setContentSize:view.frame.size]; [view setFrameOrigin:NSZeroPoint]; }   // the corner was dragged
   // paints a few more frames while audio runs, so held notes show
-  float l[BLOCK], r[BLOCK]; for (int i = 0; i < 20; i++) { block(au, l, r); pump(.02); }
+  float l[BLOCK], r[BLOCK]; for (int i = 0; i < 20; i++) { block(au, l, r); look(2); }
   CGImageRef (*cap)(CGRect, uint32_t, uint32_t, uint32_t) = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
   CGImageRef g = cap(CGRectNull, 1 << 3, (uint32_t)win.windowNumber, 1); if (!g) { fprintf(stderr, "no capture\n"); exit(1); }
   // without the window's title bar: only the editor, which is at the bottom
@@ -207,13 +231,14 @@ static NSEvent *event(NSEventType t, double x, double y) {
 static Pressure *pressed;
 static NSEvent *current(id app, SEL s) { return pressed; }
 static NSView *held; static double heldX, heldY;
-static void settle(void) { float l[BLOCK], r[BLOCK]; pump(.08); block(au, l, r); pump(.06); }
+// what the editor has changed reaches the synth, and what that changes the editor
+static void settle(void) { float l[BLOCK], r[BLOCK]; look(3); block(au, l, r); look(2); }
 static void hold(double x, double y, double dx, double dy) {
   float l[BLOCK], r[BLOCK]; held = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
-  [held mouseMoved:event(NSEventTypeMouseMoved, x, y)]; pump(.06);
-  [held mouseDown:event(NSEventTypeLeftMouseDown, x, y)]; pump(.08); block(au, l, r);
+  [held mouseMoved:event(NSEventTypeMouseMoved, x, y)]; look(2);
+  [held mouseDown:event(NSEventTypeLeftMouseDown, x, y)]; look(3); block(au, l, r);
   heldX = x + dx; heldY = y + dy;
-  for (int i = 1; i <= 10 && (dx || dy); i++) { [held mouseDragged:event(NSEventTypeLeftMouseDragged, x + dx * i / 10, y + dy * i / 10)]; pump(.03); }
+  for (int i = 1; i <= 10 && (dx || dy); i++) { [held mouseDragged:event(NSEventTypeLeftMouseDragged, x + dx * i / 10, y + dy * i / 10)]; look(1); }
 }
 static void drop(void) { [held mouseUp:event(NSEventTypeLeftMouseUp, heldX, heldY)]; held = nil; settle(); }
 static void type(NSString *text) {
@@ -221,7 +246,7 @@ static void type(NSString *text) {
   for (NSUInteger i = 0; i < text.length; i++) { NSString *c = [text substringWithRange:NSMakeRange(i, 1)];
     for (int up = 0; up < 2; up++) { NSEvent *e = [NSEvent keyEventWithType:up ? NSEventTypeKeyUp : NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
         windowNumber:win.windowNumber context:nil characters:c charactersIgnoringModifiers:c isARepeat:NO keyCode:0];
-      if (up) [t keyUp:e]; else [t keyDown:e]; pump(.03); } }
+      if (up) [t keyUp:e]; else [t keyDown:e]; look(1); } }
   settle();
 }
 // what a file dragged from the Finder looks like to a view
@@ -233,17 +258,19 @@ static void type(NSString *text) {
 static void onto(NSString *file) {
   NSView *t = [win.contentView hitTest:NSMakePoint(200, 200)]; while (t && !t.registeredDraggedTypes.count) t = t.superview;
   if (!t) { printf("onto: no view takes files\n"); return; }
-  Dragged *d = [Dragged new]; d.draggingPasteboard = [NSPasteboard pasteboardWithUniqueName];
+  // not pasteboardWithUniqueName: when several of these start at once, another one now and then takes over what that gives
+  Dragged *d = [Dragged new]; d.draggingPasteboard = [NSPasteboard pasteboardWithName:[NSString stringWithFormat:@"auhost %d", getpid()]];
   [d.draggingPasteboard declareTypes:@[NSFilenamesPboardType] owner:nil];
-  NSString *path = [NSURL fileURLWithPath:file].path; [d.draggingPasteboard setPropertyList:@[path] forType:NSFilenamesPboardType];
-  id<NSDraggingInfo> info = (id)d; BOOL took = [t draggingEntered:info] != NSDragOperationNone; pump(.1);
-  if (took) { [t draggingUpdated:info]; pump(.05); took = [t performDragOperation:info]; }
-  printf("onto: %s\n", took ? "taken" : "refused"); [d.draggingPasteboard releaseGlobally]; pump(.3); settle();
+  NSString *path = [NSURL fileURLWithPath:file].path; if (![d.draggingPasteboard setPropertyList:@[path] forType:NSFilenamesPboardType]) { fprintf(stderr, "no pasteboard\n"); exit(1); }
+  id<NSDraggingInfo> info = (id)d; BOOL took = [t draggingEntered:info] != NSDragOperationNone; look(1);
+  if (took) { [t draggingUpdated:info]; look(1); took = [t performDragOperation:info]; }
+  printf("onto: %s\n", took ? "taken" : "refused"); [d.draggingPasteboard releaseGlobally];
+  look(1); until("the file to be read", ^{ return (BOOL)!reading(); }); settle();
 }
 static void rclick(double x, double y) {
   NSView *t = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
-  [t mouseMoved:event(NSEventTypeMouseMoved, x, y)]; pump(.06);
-  [t rightMouseDown:event(NSEventTypeRightMouseDown, x, y)]; pump(.08); [t rightMouseUp:event(NSEventTypeRightMouseUp, x, y)]; settle();
+  [t mouseMoved:event(NSEventTypeMouseMoved, x, y)]; look(2);
+  [t rightMouseDown:event(NSEventTypeRightMouseDown, x, y)]; look(3); [t rightMouseUp:event(NSEventTypeRightMouseUp, x, y)]; settle();
 }
 static void ctl(NSString *line, BOOL good) {
   static FILE *f;   // stays connected: the synth lets a client's notes go when it leaves
@@ -295,6 +322,7 @@ int main(int c, char **v) { @autoreleasepool {
   BOOL keys = !strncmp(s, "aumf", 4); char factory[] = "GetPluginFactoryAUV2_1"; if (!strstr(s, "@1")) factory[20] = 0;
   if (colon) { effect = YES; chained = colon[-1] == '+'; if (s[4] == '1') { ins = 1; if (s[5] == '1') outs = 1; } s = colon + 1; }
   AudioComponentDescription d = {keys ? 'aumf' : effect ? 'aufx' : 'aumu', s[0] << 24 | s[1] << 16 | s[2] << 8 | s[3], 'Dpvy', 0, 0};
+  Dl_info own; dladdr(dlsym(h, factory), &own); plugin = own.dli_fbase;
   comp = AudioComponentRegister(&d, CFSTR("Dpvy: test"), 0x7fffffff, (AudioComponentFactoryFunction)dlsym(h, factory));
   au = make();
   for (int i = 3; i < c; i++) {

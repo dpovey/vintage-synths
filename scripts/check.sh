@@ -3,6 +3,10 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
+mkdir -p target/check
+# Runs in different worktrees don't disturb each other, but two in this one would write the same files. The system lets the lock go when its owner ends.
+zmodload zsh/system; : >> target/check/lock
+zsystem flock -t 0 target/check/lock 2>/dev/null || { echo "waiting for another scripts/check.sh that uses ${PWD}/target/check"; zsystem flock target/check/lock; }
 rm -rf target/check/jobs; mkdir -p target/check/jobs
 SECONDS=0
 step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
