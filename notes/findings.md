@@ -558,6 +558,10 @@ Tests named are in `plugins/digiy83/src/voice/tests.rs` or `crates/synth-dsp/src
   chords are bright for under a second, then dark, so Rule the World Chords II on Poly-78 has narrower pulses and a quicker filter than the recipe of F-69, which stays as it was. Rule the World Choir on Table-82 stands in for a
   Fairlight, and Rule the World Click for a PPG. Source: [Reverb Machine](https://reverbmachine.com/blog/tears-for-fears-everybody-wants-to-rule-the-world-synths/), which names the instruments. Evidence: the patches' notes in
   `patches/*/songs`. Levels: `notes/levels.md`.
+  Narrowed by F-513 (2026-12-29): the chords have other settings now, and their filter closes over 2 s, not 0.8.
+- **F-513** (2026-12-29, measured) Rule the World Chords II, as F-431 first described it, was too bright at the hit: its part in the mix was 3 to 5 dB over the record's from 1 to 7.6 kHz and 4 to 9 dB under it from 120 to 240 Hz.
+  EQ alone didn't mend it; the filter had to close more slowly too. It has filter decay 2 s (from 0.8; the recipe has 3.27), EQ bass +3, treble +2 and level −1, and a reverb that is stronger, shorter below and as long in the treble as before. In a mix that Dean approved by ear, the chord hits are then
+  within 4 dB of the record's up to 3.8 kHz, and 4 to 13 dB under above that, where the rest of the mix covers it. The mix adds a −1.5 dB dip at 1 kHz and a slight doubling, which the patch leaves out. Evidence: the settings are in `patches/polys78/songs/everybody-wants-to-rule-the-world-ii.json`; the comparison with the record was made outside this repository, which holds no recordings, and its working isn't kept here.
 - **F-108** (2026-12-29, measured) Differences from the original, by choice: a seventeenth note takes the oldest voice, where the firmware drops the new note; a
   voice name can't be typed; no SysEx over MIDI.
 - **F-111** (2026-12-29, unverified) The host is told of a change of parameters only, so after STORE or LOAD Digi-83 also sets one parameter to the

@@ -5,14 +5,15 @@
   "sources": [
     "https://reverbmachine.com/blog/tears-for-fears-everybody-wants-to-rule-the-world-synths/"
   ],
-  "notes": "Rule the World Chords follows Reverb Machine's recipe; this one starts from it and is set by measurement against the record. Both pulses are 12 % wide, and the filter opens on the hit and closes over about a second, because the record's held chord is much darker than its attack. The record used a Prophet T-8, the Prophet-5's successor. Chorus and compression are in the recipe; the compressor's settings, the reverb and the treble are ours. Hold the chords, or the closing isn't heard. The phrase is ours, not the tune.",
+  "notes": "Rule the World Chords follows Reverb Machine's recipe; this one starts from it and is set by measurement against the record. Both pulses are 12 % wide, and the filter opens on the hit and closes slowly while the chord is held, because the record's held chord is much darker than its attack. The record used a Prophet T-8, the Prophet-5's successor. Chorus and compression are in the recipe; the compressor's settings, the reverb and the EQ are ours. Hold the chords, or the closing isn't heard. The phrase is ours, not the tune.",
   "demo": "53+57+60:.3:.15 53+57+60:1.7:.3 50+53+57:.3:.15 55+58+62:2.2:.6",
   "values": {
     "a_saw": 0, "a_pulse": 1, "a_width": 0.12, "b_saw": 0, "b_pulse": 1, "b_width": 0.12, "b_fine": 0.05, "mix_a": 0.67,
-    "mix_b": 0.59, "cutoff": 0.5, "resonance": 0.11, "env_amt": 0.9, "track": 0, "f_attack": 0.002, "f_decay": 0.8,
+    "mix_b": 0.59, "cutoff": 0.5, "resonance": 0.11, "env_amt": 0.9, "track": 0, "f_attack": 0.002, "f_decay": 2,
     "f_sustain": 0.1, "f_release": 0.2, "attack": 0.002, "decay": 0.6, "sustain": 1, "release": 0.2, "lfo_rate": 6.82,
     "lfo_amt": 0.06, "wheel_a": 0, "wheel_b": 0, "wheel_width_a": 1, "wheel_width_b": 1, "fx_chorus": 1, "fx_chorus_rate": 0.5,
     "fx_chorus_depth": 0.5, "fx_chorus_mix": 0.4, "fx_comp": 1, "fx_comp_threshold": -24, "fx_comp_level": 3, "fx_reverb": 1,
-    "fx_reverb_decay": 2.2, "fx_reverb_mix": 0.16, "fx_eq": 1, "fx_eq_treble": 4, "vel_amp": 1
+    "fx_reverb_decay": 1.5, "fx_reverb_tone": 0.8, "fx_reverb_mix": 0.36, "fx_eq": 1, "fx_eq_bass": 3, "fx_eq_treble": 2,
+    "fx_eq_level": -1, "vel_amp": 1
   }
 }
