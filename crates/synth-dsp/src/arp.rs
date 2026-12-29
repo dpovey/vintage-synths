@@ -232,6 +232,9 @@ pub struct Clock {
     /// Beats since the last tick or restart.
     since: f64,
     jumped: bool,
+    /// What the first two of every four steps get beyond half of the four's time, now and from the next four on; 0..0.5.
+    swing: f64,
+    swing_next: f64,
 }
 
 /// How far the host's position may be from ours, in beats, before it counts as a jump: a cycle, a rewind, or the song starting.
@@ -250,15 +253,34 @@ impl Clock {
     /// A note starts the pattern now. In a playing song the ticks stay on its grid.
     pub fn restart(&mut self, step: f64) {
         if !self.playing { self.beat = 0.0 }
-        (self.step, self.last, self.since, self.jumped) = (step, Self::count(self.beat, step), 0.0, false);
+        self.swing = self.swing_next;
+        (self.step, self.last, self.since, self.jumped) = (step, self.count(self.beat, step), 0.0, false);
+    }
+    /// Of every four steps the first two become longer and the others shorter by as much: 0 is even, and with 0.25 they are three times as long.
+    /// It takes effect from the next four on, so that no step comes twice or not at all.
+    pub fn swing(&mut self, more: f64) {
+        // six to one, where the short ones are still longer than the gap that `next` keeps
+        self.swing_next = more.clamp(0.0, 0.3572);
     }
     /// From here on every line of a playing song counts, however close the next one is.
     pub fn join(&mut self) {
         self.since = f64::INFINITY;
     }
     /// The last grid line at or before this beat. A hair early rather than a sample late when the host's position is rounded.
-    fn count(beat: f64, step: f64) -> i64 {
-        (beat / step + 1e-5).floor() as i64
+    fn count(&self, beat: f64, step: f64) -> i64 {
+        (self.steps(beat, step) + 1e-5).floor() as i64
+    }
+    /// How many steps there are up to a beat, and where a step begins.
+    fn steps(&self, beat: f64, step: f64) -> f64 {
+        if self.swing == 0.0 { return beat / step }
+        let (x, long) = (beat / (4.0 * step), 0.5 + self.swing);
+        let (n, f) = (x.floor(), x - x.floor());
+        4.0 * n + if f < long { 2.0 * f / long } else { 2.0 + 2.0 * (f - long) / (1.0 - long) }
+    }
+    fn begin(&self, line: i64, step: f64) -> f64 {
+        if self.swing == 0.0 { return line as f64 * step }
+        let (n, i, long) = (line.div_euclid(4) as f64, line.rem_euclid(4) as f64, 0.5 + self.swing);
+        4.0 * step * (n + if i < 2.0 { 0.5 * i * long } else { long + 0.5 * (i - 2.0) * (1.0 - long) })
     }
     /// One sample on; true on a tick.
     #[inline]
@@ -266,11 +288,17 @@ impl Clock {
         // Two ticks are never closer than this. So a chord a little ahead of the beat stands for that beat, and a line played
         // just before the song jumps isn't played again.
         let gap = (step / 4.0).min(0.1);
-        let now = Self::count(self.beat, step);
+        if self.swing != self.swing_next {
+            // in the first of the four, if that is where it then still is
+            let was = std::mem::replace(&mut self.swing, self.swing_next);
+            let here = self.last.rem_euclid(4) == 0 && self.beat >= self.begin(self.last, step) && self.count(self.beat, step) == self.last;
+            if !(here || self.jumped || step != self.step) { self.swing = was }
+        }
+        let now = self.count(self.beat, step);
         if step != self.step { (self.step, self.last) = (step, now) }
         if self.jumped {
             // tick only if it landed on a line, give or take the end of a block
-            let past = self.beat - now as f64 * step;
+            let past = self.beat - self.begin(now, step);
             self.last = if past < SLACK.min(gap) && self.since > past + gap { now - 1 } else { now };
             self.jumped = false;
         }
@@ -288,7 +316,7 @@ impl Clock {
     }
     /// How far it has come from that line to the next one, 0..1.
     pub fn progress(&self) -> f64 {
-        if self.step > 0.0 { self.beat / self.step - self.last as f64 } else { 0.0 }
+        if self.step > 0.0 { self.steps(self.beat, self.step) - self.last as f64 } else { 0.0 }
     }
     pub fn playing(&self) -> bool {
         self.playing
@@ -495,6 +523,40 @@ mod tests {
         // the song starts at beat 0, plays on into beat 1, and the cycle goes back to 0
         assert_eq!(ticks(&mut c, 0.5, Some(0.0), 30208)[0], 0);
         assert_eq!(ticks(&mut c, 0.5, Some(0.0), 12500), [0, 12000]);
+    }
+
+    #[test]
+    fn swing_moves_three_of_four_steps_and_never_the_first() {
+        // 120 beats a minute at 48 kHz: 6000 samples to a sixteenth. Three to one is 9000, 9000, 3000, 3000
+        for song in [false, true] {
+            let mut c = Clock::default();
+            c.swing(0.25);
+            c.follow(&Transport { tempo: 120.0, beat: song.then_some(0.0) });
+            c.restart(0.25);
+            let at: Vec<usize> = (0..60000).filter(|_| c.next(0.25, 48000.0)).collect();
+            for (i, x) in at.iter().enumerate() {
+                let i = i + 1;
+                let want = 24000 * (i / 4) + [0, 9000, 18000, 21000][i % 4];
+                assert!(x.abs_diff(want) <= 2, "{i}: {x} for {want}");
+            }
+            assert_eq!(at.len(), 9);
+        }
+    }
+
+    #[test]
+    fn swing_changes_without_losing_or_repeating_a_step() {
+        let mut rng = crate::Noise::new(3);
+        let mut c = Clock::default();
+        c.follow(&Transport { tempo: 140.0, beat: None });
+        c.restart(0.25);
+        let mut line = 0;
+        for i in 0..2_000_000 {
+            if i % 997 == 0 { c.swing(0.2 + 0.2 * rng.next() as f64) }
+            let tick = c.next(0.25, 48000.0);
+            assert_eq!(c.line() - line, tick as i64, "{i}");
+            line = c.line();
+        }
+        assert_eq!(line, (2_000_000.0f64 * 140.0 / 60.0 / 48000.0 / 0.25) as i64);
     }
 
     #[test]
