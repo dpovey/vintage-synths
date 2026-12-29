@@ -73,7 +73,8 @@ fn pitch(x: &[f32], at: f32, cycles: usize, sr: f32) -> f32 {
 }
 fn db(a: f32, b: f32) -> f32 { 20.0 * (a / b).log10() }
 
-/// Volts over the loudest 5 ms and the four times, as calculated. A time may be a tenth or 5 ms off, and what the note says it misses is let through here.
+/// Volts over the loudest 5 ms and the four times, as calculated: from the drawing, but for the congas, the hi-hats and the cymbal with the values that are
+/// set to the recording. A time may be a tenth or 5 ms off, and what the note says it misses is let through here.
 #[test]
 fn level_and_times_are_the_drawn_circuits() {
     let cases: [(&str, Drum, bool, usize, f32, [f32; 4], [f32; 4]); 12] = [
@@ -81,14 +82,14 @@ fn level_and_times_are_the_drawn_circuits() {
         ("snare drum", Drum::Snare, false, 16, 1.558, [38.0, 78.0, 102.0, 120.0], [18.0, 14.0, 0.0, 0.0]),
         ("low tom", Drum::Low, false, 1, 1.811, [74.0, 148.0, 224.0, 303.0], [0.0; 4]),
         ("high tom", Drum::High, false, 1, 1.080, [54.0, 110.0, 168.0, 226.0], [0.0; 4]),
-        ("low conga", Drum::Low, true, 16, 1.928, [76.0, 176.0, 278.0, 351.0], [12.0, 0.0, 0.0, 0.0]),
-        ("high conga", Drum::High, true, 16, 1.249, [92.0, 220.0, 312.0, 375.0], [15.0, 0.0, 0.0, 0.0]),
+        ("low conga", Drum::Low, true, 16, 1.875, [76.0, 176.0, 313.0, 400.0], [12.0, 25.0, 0.0, 0.0]),
+        ("high conga", Drum::High, true, 16, 1.151, [92.0, 240.0, 350.0, 424.0], [15.0, 30.0, 0.0, 0.0]),
         ("rim shot", Drum::Rim, false, 1, 0.957, [8.0, 13.0, 16.0, 20.0], [0.0; 4]),
         ("claves", Drum::Claves, false, 1, 2.582, [9.0, 11.0, 13.0, 20.0], [0.0; 4]),
         ("cow bell", Drum::Bell, false, 16, 0.325, [50.0, 96.0, 126.0, 142.0], [0.0, 0.0, 0.0, 18.0]),
-        ("closed hi-hat", Drum::Closed, false, 16, 0.724, [43.0, 72.0, 88.0, 98.0], [13.0, 0.0, 13.0, 18.0]),
-        ("open hi-hat", Drum::Open, false, 16, 0.771, [196.0, 240.0, 262.0, 277.0], [0.0; 4]),
-        ("cymbal", Drum::Cymbal, false, 16, 1.339, [52.0, 154.0, 262.0, 498.0], [25.0, 20.0, 30.0, 70.0]),
+        ("closed hi-hat", Drum::Closed, false, 16, 0.721, [44.0, 72.0, 88.0, 98.0], [13.0, 0.0, 13.0, 18.0]),
+        ("open hi-hat", Drum::Open, false, 16, 0.778, [196.0, 240.0, 263.0, 277.0], [0.0; 4]),
+        ("cymbal", Drum::Cymbal, false, 16, 1.396, [60.0, 180.0, 283.0, 499.0], [30.0, 25.0, 0.0, 70.0]),
     ];
     let mut wrong = 0;
     for (name, d, conga, n, volts, drawn, known) in cases {

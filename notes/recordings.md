@@ -241,8 +241,9 @@ One unit, in *Korg KR-55* by Symbion Project, a pack of single hits and of loops
 Every hit is scaled to its own peak. The tables of pitches and times, and what the recording settled, are in [the design](drum79.md#targets); this is what it says about the unit.
 
 - **Against the drawing.** The calculated circuit and the recording agree on the toms within 2 Hz, on the bass drum within 1 Hz from 50 ms on, and on the claves within 5 Hz. The snare drum is 5 % lower in the recording and the rim shot 3 %.
-- **Its metal tones** are 1 % lower to 7 % higher than the frequencies printed in the drawing. Drum-79 has the printed ones.
+- **Its metal tones** are 1 % lower to 7 % higher than the frequencies printed in the drawing. Drum-79's cymbal and hi-hats have the unit's, its cow bell the printed ones.
 - **Its balance**, from drums struck together: hi-hats about 4 dB below the drawing with all knobs full, cymbal about 10, cow bell about 6. Drum-79 opens with the first two.
+- **Its cymbal and congas** differ from the drawing in a few values, which Drum-79 [takes from the recording](drum79.md#what-we-set-to-the-recording).
 - **The bass drum** fades out in the file before it has fallen by 30 dB.
 - **What it can't settle:** how many volts anything has, how far the knobs were turned, and the noise's level apart from its trimmer.
 

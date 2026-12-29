@@ -8,7 +8,8 @@ their supplies. Second-order backward differences at 1 us, Newton at every step.
 
   uv run scripts/drum79_circuits.py target/drum79 [drum ...]    writes each drum's stroke as a wav in volts at the mixer, and prints its figures
 
-PRINTED=1 takes the oscillators' pitches from the drawing instead of from the recorded unit; STROKES=16 writes that many strokes one after the other,
+PRINTED=1 takes the oscillators' pitches from the drawing instead of from the recorded unit; PLUGIN=1 takes those of the plug-in, and with them the
+values it doesn't have from the drawing, as they are set to the recording (notes/drum79.md). STROKES=16 writes that many strokes one after the other,
 0.7 s apart, as scripts/drum79_compare.py reads them.
 """
 import os, sys
@@ -251,7 +252,7 @@ def claves(secs=0.08,level=1.0,low=0.06,r83=68e3,dio=(2.5e-9,1.75),off=1.0,**k):
     return n.run(secs,['o','o2','s','mix'],H)
 # legs of 240 and 196 ohms
 TRIMS=(.70,.48)
-def drum(secs=0.7,level=1.0,low=0.06,high=False,conga=False,trim=0.5,hiss=1.0,seed=1,**k):
+def drum(secs=0.7,level=1.0,low=0.06,high=False,conga=False,trim=0.5,hiss=1.0,seed=1,slap=.22e-6,br=4.0,**k):
     n=Net(); n.v('v1',15.0); n.r('v1','v10',2.2e3); n.c('v10','0',10e-6); n.r('v10','x',4.7e3); n.r('x','0',10e3); rom(n,'in',low)
     n.c('in','a',.01e-6); n.r('a','0',1e6); n.d('l','a'); n.r('l','0',100e3); n.c('l','c',1e-6); n.r('c','+',47e3)
     n.r('v10','+',4.7e3); n.r('+','0',10e3); c=(.056 if high else .068)*1e-6
@@ -262,8 +263,8 @@ def drum(secs=0.7,level=1.0,low=0.06,high=False,conga=False,trim=0.5,hiss=1.0,se
     n.r('l','l2',680e3 if high else 330e3); n.c('l2','j',.01e-6); n.r('o','o3',1e6 if high else 430e3); n.c('o3','j',.01e-6)
     if conga:
         n.v('p',pink(secs,hiss,seed)); n.r('p','pk',2.2e3); n.r('pk','0',1.5e3)
-        n.r('in','sw',300.0); n.c('sw','t',.15e-6); n.r('t','0',470e3); n.d('N','t'); n.c('N','0',.22e-6); n.r('N','0',2.2e6); n.r('N','q',1e6)
-        n.q('pk','q','em'); n.r('em','0',100e3); n.c('em','j',1e-6)
+        n.r('in','sw',300.0); n.c('sw','t',.15e-6); n.r('t','0',470e3); n.d('N','t'); n.c('N','0',slap); n.r('N','0',2.2e6); n.r('N','q',1e6)
+        n.q('pk','q','em',br=br); n.r('em','0',100e3); n.c('em','j',1e-6)
     n.v('v5',15.0); n.r('v5','p5',10e3); n.r('p5','0',10e3); n.amp('p5','j','s',**k); n.r('j','s',330e3)
     n.c('s','k',10e-6); n.r('k','l9',1e3); n.pot('l9','wi','0',10e3,level); mixer(n,'wi','toms')
     return n.run(secs,['o','s','mix'],H)
@@ -295,14 +296,14 @@ def hat(secs=0.4,level=1.0,shut=True,open_=False,hz=PRINTED,width=0.0039,beta=40
     n.c('col','x1',.001e-6); n.r('x1','t',220e3); n.r('t','0',1e3); n.c('t','c8',470e-12); n.c('t','b8',470e-12); n.r('b8','c8',2.2e6); n.r('c8','p',4.7e3); n.q('c8','b8','0',pnp=False,beta=400.)
     n.c('c8','y',.015e-6); n.pot('y','wi','0',10e3,level); mixer(n,'wi','hat')
     return n.run(secs,['e','col','c8','mix'],H)
-def cymbal(secs=0.8,level=1.0,hz=PRINTED,width=0.0039,beta=400.,seed=3,high=True,body=True,**k):
+def cymbal(secs=0.8,level=1.0,hz=PRINTED,width=0.0039,beta=400.,seed=3,high=True,body=True,cs=(.015e-6,.039e-6),low=15e3,**k):
     n=Net(); n.v('p',15.0); n.v('r1',ring1(secs,hz,seed=seed)); comparator(n,'cmp',width)
-    n.c('p','e',.015e-6); n.d('e','cmp'); n.r('p','dv',470e3); n.r('dv','0',1e6); n.d('dv','e'); n.r('e','f',1e6); n.r('f','b',2.2e6); n.c('f','b',.0039e-6); n.r('b','p',10e6)
+    n.c('p','e',cs[0]); n.d('e','cmp'); n.r('p','dv',470e3); n.r('dv','0',1e6); n.d('dv','e'); n.r('e','f',1e6); n.r('f','b',2.2e6); n.c('f','b',.0039e-6); n.r('b','p',10e6)
     n.r('rb','p',47e3); n.c('rb','rc',.001e-6); n.r('rc','r1',33e3); stack(n,'m1','rb','b','c1',beta); n.r('c1','0',10e3)
     n.c('c1','h1',.001e-6); n.r('h1','0',10e3); n.c('h1','h2',470e-12); n.c('h2','0',.0022e-6); n.r('h2','out',1e3 if high else 1e9)
-    n.c('p','E',.039e-6); n.d('E','cmp'); n.r('E','F',1e6); n.r('F','B',2.2e6); n.c('F','B',.0039e-6); n.r('B','p',10e6)
+    n.c('p','E',cs[1]); n.d('E','cmp'); n.r('E','F',1e6); n.r('F','B',2.2e6); n.c('F','B',.0039e-6); n.r('B','p',10e6)
     n.r('Rb','p',47e3); n.c('Rb','Rc',.01e-6); n.r('Rc','r1',33e3); stack(n,'m2','Rb','B','c2',beta); n.r('c2','0',10e3)
-    n.r('c2','+',470e3); n.r('+','p',10e3); n.r('+','0',10e3); tee(n,'+','o',100e3,.047e-6,4.7e3); n.c('o','g1',.018e-6); n.r('g1','0',4.7e3); n.r('g1','out',15e3 if body else 1e9)
+    n.r('c2','+',470e3); n.r('+','p',10e3); n.r('+','0',10e3); tee(n,'+','o',100e3,.047e-6,4.7e3); n.c('o','g1',.018e-6); n.r('g1','0',4.7e3); n.r('g1','out',low if body else 1e9)
     n.pot('out','wi','0',10e3,level); mixer(n,'wi','cymbal')
     return n.run(secs,['c1','c2','out','mix'],H)
 def bell(secs=0.4,level=1.0,hz=PRINTED,width=0.0039,beta=400.,seed=3,**k):
@@ -339,20 +340,22 @@ def to48(x):
     y=x[-1].astype(np.float64); y=y-y[:900].mean(); return resample_poly(decimate(y,5,ftype='fir'),6,25)
 # Choices that the drawing leaves open; notes/drum79.md says where they come from.
 WHITE,PINK,CLAVES=.6,.3,1.05
-def drums(hz,seed):
-    c=dict(hz=hz,seed=seed+2)
+# What the plug-in has otherwise than drawn.
+OURS=dict(hz=UNIT[:6]+PRINTED[6:],hiss=.12,conga=dict(slap=.264e-6,br=12.0),cymbal=dict(cs=(.0177e-6,.0585e-6),low=23e3))
+def drums(hz,seed,ours=False):
+    c=dict(hz=hz,seed=seed+2); g=dict(conga=True,hiss=OURS['hiss'] if ours else PINK,seed=seed,**(OURS['conga'] if ours else {})); y=OURS['cymbal'] if ours else {}
     return {'bass':bass,'snare':lambda:snare(hiss=WHITE,seed=seed),'snare_body':lambda:snare(hiss=0),'rim':rim,'claves':lambda:claves(off=CLAVES),
         'tom_low':lambda:drum(trim=TRIMS[0]),'tom_high':lambda:drum(high=True,trim=TRIMS[1]),
-        'conga_low':lambda:drum(conga=True,trim=TRIMS[0],hiss=PINK,seed=seed),'conga_high':lambda:drum(high=True,conga=True,trim=TRIMS[1],hiss=PINK,seed=seed),
+        'conga_low':lambda:drum(trim=TRIMS[0],**g),'conga_high':lambda:drum(high=True,trim=TRIMS[1],**g),
         'conga_dry':lambda:drum(conga=True,trim=TRIMS[0],hiss=0),
-        'hat':lambda:hat(**c),'hat_open':lambda:hat(shut=False,open_=True,secs=.5,**c),'cymbal':lambda:cymbal(secs=.5,**c),'bell':lambda:bell(**c)}
+        'hat':lambda:hat(**c),'hat_open':lambda:hat(shut=False,open_=True,secs=.5,**c),'cymbal':lambda:cymbal(secs=.5,**c,**y),'bell':lambda:bell(**c)}
 # Those that are different at every stroke.
 DICE=('snare','conga_low','conga_high','hat','hat_open','cymbal','bell')
 if __name__=='__main__':
     if len(sys.argv)<2: sys.exit(__doc__)
-    to=sys.argv[1]; os.makedirs(to,exist_ok=True); hz=PRINTED if os.environ.get('PRINTED') else UNIT; strokes=int(os.environ.get('STROKES',1))
+    to=sys.argv[1]; os.makedirs(to,exist_ok=True); ours=bool(os.environ.get('PLUGIN')); hz=OURS['hz'] if ours else PRINTED if os.environ.get('PRINTED') else UNIT; strokes=int(os.environ.get('STROKES',1))
     for name in sys.argv[2:] or drums(hz,1):
-        rows=[to48(drums(hz,i+1)[name]()) for i in range(strokes if name in DICE else 1)]
+        rows=[to48(drums(hz,i+1,ours)[name]()) for i in range(strokes if name in DICE else 1)]
         # one after the other, 0.7 s each, from the moment of the stroke
         y=np.concatenate([np.pad(r[48:],(0,33600))[:33600] for r in rows]) if strokes>1 else rows[0]
         sf.write(f'{to}/{name}.wav',y.astype(np.float32),48000,subtype='FLOAT')

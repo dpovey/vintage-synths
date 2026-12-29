@@ -293,8 +293,8 @@ impl Snare {
             e
         });
         Self {
-            body, wires, load: 0.0, ring: Tuned::new(Tee { r: 1e6, c: 0.033e-6, leg: 470.0, rest: 7.92 }, sr), loud: Loud::new(2.2e6, 2.2e6), base: Junction::base(),
-            hiss: Through::new(0.01e-6 * 16e3, sr), valve: Valve::new(940.0, 0.022e-6), dc: Through::new(0.09, sr), treble: 0.0, out: Through::new(11e-3, sr),
+            body, wires, load: 0.0, ring: Tuned::new(Tee { r: 1e6, c: 0.033e-6, leg: 470.0, rest: 7.92 }, sr), loud: Loud::new(2.2e6, 2.2e6), base: Junction::base(BACK),
+            hiss: Through::new(0.01e-6 * 16e3, sr), valve: Valve::new(940.0, 0.022e-6, BACK), dc: Through::new(0.09, sr), treble: 0.0, out: Through::new(11e-3, sr),
         }
     }
     fn settle(&mut self) {
@@ -322,6 +322,11 @@ impl Snare {
         self.out.next(self.treble)
     }
 }
+
+/// The gain backwards of the transistors that are used as resistors: an ordinary one for the snare drum's, and for the congas' the one that agrees
+/// with a recorded unit.
+const BACK: f32 = 4.0;
+const SLAP: f32 = 12.0;
 
 /// A tom, which a switch makes a conga: that is shorter while it is loud, and has a slap of low noise.
 #[derive(Clone)]
@@ -352,7 +357,8 @@ impl Tom {
             plus
         });
         let slap = Strike::new(0.15e-6, 470e3, sr, |c, b| {
-            c.capacitor(b, GROUND, 0.22e-6);
+            // drawn is 0.22 µF; this agrees with a recorded unit
+            c.capacitor(b, GROUND, 0.264e-6);
             c.resistor(b, GROUND, 2.2e6);
             b
         });
@@ -360,7 +366,7 @@ impl Tom {
         let (tee, conga, across) = if high { (Tee { r: 1.5e6, c: 0.056e-6, leg: 196.0, rest: 7.85 }, 1e6, 2.2e6) } else { (Tee { r: 1.5e6, c: 0.068e-6, leg: 240.0, rest: 7.85 }, 2.2e6, 1e12) };
         let into = |ohms: f32| (Through::new(ohms * 0.01e-6, sr), 330e3 / ohms);
         Self {
-            strike, slap, load: 0.0, ring: Tuned::new(tee, sr), loud: [Loud::new(3.2e6, across), Loud::new(conga, across)], base: Junction::base(), valve: Valve::new(892.0, 1e-6),
+            strike, slap, load: 0.0, ring: Tuned::new(tee, sr), loud: [Loud::new(3.2e6, across), Loud::new(conga, across)], base: Junction::base(SLAP), valve: Valve::new(892.0, 1e-6, SLAP),
             click: into(if high { 680e3 } else { 330e3 }), body: into(if high { 1e6 } else { 430e3 }), out: Through::new(0.11, sr), conga: false,
         }
     }
@@ -669,16 +675,17 @@ impl Cymbal {
             c.resistor(b, out, 1e3);
             c.capacitor(y, d, 0.018e-6);
             c.resistor(d, GROUND, 4.7e3);
-            c.resistor(d, out, 15e3);
+            c.resistor(d, out, 23e3);
             let at = i as f64 / STOPS as f64;
             c.resistor(out, wiper, 10e3 * (1.0 - at) + 1.0);
             c.resistor(wiper, GROUND, 10e3 * at + 1.0);
             c.resistor(wiper, GROUND, LEGS[4] as f64);
             c.build([x, y], [wiper], sr as f64)
         }).collect();
+        // drawn are 0.015 and 0.039 µF here, and 15k above; these three agree with a recorded unit
         Self {
-            high: (Envelope::new(EnvelopeParts { farads: 0.015e-6, quick, ohms: 1e6, near, shuts: 10e6 }), Stack::new(Base { ohms: 7.5e3, farads: 12.6e-12, fills: 12e-6, slow: 9e-6 })),
-            low: (Envelope::new(EnvelopeParts { farads: 0.039e-6, quick: None, ohms: 1e6, near, shuts: 10e6 }), Stack::new(Base { ohms: 10e3, farads: 14e-12, fills: 12e-6, slow: 9e-6 })),
+            high: (Envelope::new(EnvelopeParts { farads: 0.0177e-6, quick, ohms: 1e6, near, shuts: 10e6 }), Stack::new(Base { ohms: 7.5e3, farads: 12.6e-12, fills: 12e-6, slow: 9e-6 })),
+            low: (Envelope::new(EnvelopeParts { farads: 0.0585e-6, quick: None, ohms: 1e6, near, shuts: 10e6 }), Stack::new(Base { ohms: 10e3, farads: 14e-12, fills: 12e-6, slow: 9e-6 })),
             ring: Tuned::new(Tee { r: 100e3, c: 0.047e-6, leg: 4.7e3, rest: 7.5 }, sr), outs, stop: STOPS,
         }
     }
@@ -751,8 +758,10 @@ struct Hiss {
     gain: f32,
     low: Filter<1, 1>,
 }
-/// Volts that the noise is taken to have on average, up to 48 kHz: 0.6 for the snare drum's and half that before the congas' filter.
+/// Volts that the noise is taken to have on average, up to 48 kHz: the snare drum's, and what goes into the congas' filter. The drawing gives neither;
+/// with these the drums agree with a recorded unit.
 const WHITE: f32 = 0.6;
+const LOW_NOISE: f32 = 0.12;
 impl Hiss {
     fn new(sr: f32) -> Self {
         // two resistors of 100k, 0.0047 µF to ground and 0.0068 µF back from the output, which is 1.45 times as large
@@ -776,7 +785,7 @@ impl Hiss {
             self.white = self.gain * (self.source.next() + self.source.next() + self.source.next());
         }
         self.hold.0 -= 1;
-        (self.white, self.low.process([0.5 * self.white])[0])
+        (self.white, self.low.process([LOW_NOISE / WHITE * self.white])[0])
     }
 }
 

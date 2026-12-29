@@ -20,9 +20,9 @@ const FULL: f32 = 14.8;
 const BETA: f32 = 400.0;
 const MILLER: f32 = 4.5e-12;
 
-/// The pitches that are printed in the drawing. The first six meet in pairs to make the ring that the cymbal and the hi-hats are cut from;
-/// the last two are the cow bell's.
-pub const PITCHES: [f32; 8] = [272.0, 8529.0, 633.0, 9073.0, 1458.0, 13500.0, 731.0, 3946.0];
+/// The first six meet in pairs to make the ring that the cymbal and the hi-hats are cut from. They have a recorded unit's pitches; the drawing has
+/// 272, 8529, 633, 9073, 1458 and 13500 Hz. The last two are the cow bell's, as printed.
+pub const PITCHES: [f32; 8] = [281.5, 8998.0, 661.0, 9610.0, 1439.0, 14398.0, 731.0, 3946.0];
 /// How long each takes to be seen as high: 10k into a capacitor that some of them have, up to half of 5 V.
 const LATE: [f32; 8] = [32.6e-6, 0.0, 32.6e-6, 0.0, 15.2e-6, 0.0, 32.6e-6, 0.0];
 /// 10k into that capacitor. The cow bell also hears the rise itself.

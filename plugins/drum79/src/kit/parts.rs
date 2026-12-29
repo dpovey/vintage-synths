@@ -33,9 +33,9 @@ impl Junction {
     pub fn diode() -> Self {
         Self::new(1.75 * VT, 2.5e-9)
     }
-    /// The base of a transistor whose emitter and collector are at the same voltage, where the current gain is 4 backwards and 400 forwards.
-    pub fn base() -> Self {
-        Self::new(VT, 1e-14 * (1.0 / 4.0 + 1.0 / 400.0))
+    /// The base of a transistor whose emitter and collector are at the same voltage, where the current gain is `back` backwards and 400 forwards.
+    pub fn base(back: f32) -> Self {
+        Self::new(VT, 1e-14 * (1.0 / back + 1.0 / 400.0))
     }
     /// The current that `v` volts send through it and `ohms`.
     #[inline]
@@ -180,17 +180,20 @@ impl Ring {
 }
 
 /// A transistor between a sound and a capacitor that leads to an amplifier's input. Its base's current decides how much of the sound gets through,
-/// and crookedly: with as much voltage on either side of it, it is a diode that lets four times that current pass one way at most.
+/// and crookedly: with as much voltage on either side of it, it is a diode that lets at most that current times the
+/// gain backwards pass one way.
 #[derive(Clone)]
 pub struct Valve {
     /// Ohms of what the sound comes from, and the capacitor.
     source: f32,
     farads: f32,
+    /// Its current gain backwards.
+    back: f32,
     v: f32,
 }
 impl Valve {
-    pub fn new(source: f32, farads: f32) -> Self {
-        Self { source, farads, v: 0.0 }
+    pub fn new(source: f32, farads: f32, back: f32) -> Self {
+        Self { source, farads, back, v: 0.0 }
     }
     pub fn settle(&mut self) {
         self.v = 0.0;
@@ -199,7 +202,7 @@ impl Valve {
     #[inline]
     pub fn next(&mut self, x: f32, base: f32, sr: f32) -> f32 {
         let c = self.farads * sr;
-        let i = if base < 1e-12 { 0.0 } else { -Junction::new(VT, 4.0 * base).through(self.v - x, self.source + 1.0 / c) };
+        let i = if base < 1e-12 { 0.0 } else { -Junction::new(VT, self.back * base).through(self.v - x, self.source + 1.0 / c) };
         // 100k holds the capacitor's side to ground
         let i = i - self.v / 100e3;
         self.v += i / c;

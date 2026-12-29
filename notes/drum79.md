@@ -70,18 +70,33 @@ These say whether we have built the circuit. Whether it is a KR-55 is judged aga
 |---|---|---|
 | Which way the switch between toms and congas works | closed, which shortens and sharpens, for congas; the drawing labels it the other way round | Only so do all four recorded drums fit, each pair with one trimmer setting. As labelled, the high tom would be 24 Hz flat at 200 ms and the high conga 80 Hz flat at the start |
 | The toms' trimmers | legs of 240 and 196 Ω, of 100 to 300 | Both toms are then within 2 Hz of the recording throughout |
-| White noise's level, a trimmer | 0.6 V; the congas' low noise 0.3 V | The snare is then within 3 dB of the recording above 2.9 kHz |
+| White noise's level, a trimmer | 0.6 V; the congas' low noise is [set to the recording](#what-we-set-to-the-recording) | The snare is then within 3 dB of the recording above 2.9 kHz |
 | The op-amps' speed, and how alike the claves' two filters are | 1 MHz; the second one's capacitors 5 % larger | At 2.4 kHz the claves need a gain near 1000, which such a part barely has. Tuned alike, the first filter would keep the second at its limits for twice as long as recorded. Both numbers are fitted, to one recording |
 | How far an op-amp's output goes | 1.3 to 13.7 V of 15 | Usual for such parts. It sets the rim shot's level |
 | C116, printed ".0081" | .0018 µF | Only that gives the 8529 Hz printed beside it |
-| Metal tones | the frequencies printed in the drawing | The recorded unit's are 1 % lower to 7 % higher |
+| Metal tones | the recorded unit's for the cymbal and the hi-hats; the printed ones for the cow bell | The recorded unit's are 1 % lower to 7 % higher than printed. In a listening test the cymbal with the printed ones did not pass for the recorded one |
 
-The recorded cymbal is louder than *drawn* between 50 and 100 ms: it takes 96 ms to fall by 10 dB, not 56. We found no reason for that.
+### What we set to the recording
+
+In a blind test against the recording, all but the cymbal and the high conga were good enough to ship with their drawn values. Those two now follow the recorded unit where it differs from the drawing. Each value below is a fit to
+that one unit, not read off the drawing:
+
+| Value | Drawn | Ours | Fitted to |
+|---|---|---|---|
+| The ring's six oscillators, Hz | 272, 8529, 633, 9073, 1458, 13500 | 281.5, 8998, 661, 9610, 1439, 14398 | the lines of the cymbal. The hi-hats have the same oscillators, and the open one's eight strongest lines are then within 0.1 % of the recorded ones |
+| Cymbal, high part: the capacitor that lets it fade | 0.015 µF | 0.0177 µF | five strokes from the loops and the single hit. Before, ours were 4 dB too weak above 7 kHz after 200 ms, and as drawn 1.5 |
+| Cymbal, low part: the same capacitor, and its resistor into the balance knob | 0.039 µF, 15k | 0.0585 µF, 23k | the same strokes. As drawn, 300 Hz to 1.3 kHz was 7 dB too loud for the first 150 ms |
+| Congas: the low noise | no level given; we had taken 0.3 V | 0.12 V | the slap's evenness, in ten strokes of the low conga. Louder noise is bent by its transistor into spikes one way: its skew was −0.6 and as drawn −0.5, where the recording's is −0.2 |
+| Congas: the slap's transistor, gain backwards | not given; 4 elsewhere | 12 | the slap's level beside the tone |
+| Congas: the slap's capacitor | 0.22 µF | 0.264 µF | the slap's fade |
+
+With them the cymbal is 2.3 dB from the recording, over seventeen bands and to 450 ms, where it was 3.2; the congas 2.7 where they were 3.9. The pack has one stroke of the high conga by itself, so the low one's ten decide the
+values that the two share. The single cymbal is faded out by its editor from 350 ms on; the loops show that it rings on.
 
 ## How it came out
 
-Drum-79 against *drawn*, with the printed pitches, by [drum79_compare.py](../scripts/drum79_compare.py). Times are to the same four marks as above, with *drawn* in brackets; **bold** misses its mark. *Drawn* was calculated again for this table, with the printed
-pitches and 16 strokes, so its times differ from the first table's, most of all for the congas.
+Drum-79 against *drawn*, by [drum79_compare.py](../scripts/drum79_compare.py). Times are to the same four marks as above, with *drawn* in brackets; **bold** misses its mark. *Drawn* was calculated again for this table, with 16 strokes and the plug-in's
+oscillator pitches, and for the congas and the cymbal with the values set to the recording, so its times differ from the first table's.
 
 | Drum | Level | Pitch | Times, ms | What misses |
 |---|---|---|---|---|
@@ -90,15 +105,15 @@ pitches and 16 strokes, so its times differ from the first table's, most of all 
 | High tom | −0.1 | 0.3 % | 53, 110, 168, 226 (54, 110, 168, 226) | nothing |
 | Rim shot | −1.0 | 0.1 % | 9, 13, 16, 20 (8, 13, 16, 20) | nothing |
 | Claves | −0.2 | 0.1 % | 10, 12, 12, **18** (9, 11, 13, 20) | the last time, by 2 ms |
-| Low conga | +1.1 | **1.1 %** at 50 ms | 80, 185, 288, 354 (76, 176, 278, 351) | pitch while the slap's noise is on |
-| High conga | +0.8 | **1.1 %** | **80**, 212, 310, 368 (92, 220, 312, 375) | the same, and its first time |
+| Low conga | +1.2 | 0.6 % | 80, 187, 310, 398 (76, 176, 313, 400) | nothing |
+| High conga | +0.2 | **1.4 %** at 50 ms | **78**, 246, 356, 428 (92, 240, 350, 424) | its first time, and pitch while the slap's noise is on. Against the recording its pitch is within what differs between strokes |
 | Snare drum | −1.7 | 0.4 % | **54, 89**, 109, 126 (38, 78, 102, 120) | 360 to 720 Hz is **4.9 dB** strong at 10 to 30 ms, so its loud part lasts longer |
 | Cow bell | +0.3 | as printed | 48, 94, 123, **158** (50, 96, 126, 142) | the end fades slower, 40 dB down |
-| Closed hi-hat | +0.9 | as printed | **32**, 68, **98, 113** (43, 72, 88, 98) | up to 2.5 dB strong at first, so 10 dB below that comes sooner. The recorded unit takes 33 ms |
-| Open hi-hat | −0.1 | as printed | 184, 231, 268, 285 (196, 240, 262, 277) | nothing |
-| Cymbal | 0.0 | as printed | **70**, 165, 239, 479 (52, 154, 262, 498) | the first time. The recorded unit takes 96 ms |
+| Closed hi-hat | +0.7 | as recorded | **34**, 68, **99, 113** (44, 72, 88, 98) | up to 2.5 dB strong at first, so 10 dB below that comes sooner. The recorded unit takes 33 ms |
+| Open hi-hat | −0.4 | as recorded | 186, 232, 269, 285 (196, 240, 263, 277) | nothing |
+| Cymbal | −0.1 | as recorded | **87**, 198, 278, **569** (60, 180, 283, 499) | the first and the last time. The recorded unit takes 96, 198 and 280 ms to the first three |
 
-Octave by octave, every other band is within 3 dB until it is 30 dB down.
+Octave by octave, every other band is within 3 dB until it is 30 dB down, but for the one from 2.9 kHz in the first 10 ms: it is 3.2 to 3.3 dB strong in the congas and the hi-hats, 19 to 29 dB below their strongest.
 
 The rest was tested in the plug-in:
 
