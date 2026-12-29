@@ -38,7 +38,7 @@ for each key or for the whole keyboard. For keyboards that send neither, the mod
 ## Launchkey 61
 
 Faders: the mix, brilliance, resonance, sustain, portamento, the three amounts of pressure on the sub oscillator, and volume. Knobs: the sub oscillator,
-ring modulator and tremolo.
+ring modulator and tremolo. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

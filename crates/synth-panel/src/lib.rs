@@ -1298,12 +1298,13 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
 /// They also go into `edited`, the values put aside while the original is compared; a new patch ends that.
 fn surface_to_params<P: Params>(ed: &Editor<P>, s: &ParamSetter, ps: &[P1], edited: &mut Option<Vec<f32>>) {
     for (i, p) in ps.iter().enumerate() {
-        if let Some(v) = ed.surface.uncommitted(i) {
+        if let Some(v) = ed.surface.to_commit(i, p.value()) {
             // a switch settles on a step: commit the value the parameter will really have
             p.set_once(s, v);
             ed.surface.committed(i, v);
             if let Some(e) = edited { e[i] = v }
         }
+        ed.surface.arrived(i, p.value());
     }
     if let (Some(name), Ok(mut p)) = (ed.surface.pending_name.lock().ok().and_then(|mut n| n.take()), ed.preset.write()) {
         *p = name;

@@ -226,18 +226,22 @@ impl Target {
         if let Some(c) = cables { self.cables.set(c) }
         for i in 0..self.ids.len() {
             match set.iter().find(|x| x.0 == i) {
-                _ if self.library.pressed.contains(&i) => self.shared.drive(i, unsafe { self.ptrs[i].default_normalized_value() }),
-                Some(x) => self.shared.drive(i, x.1),
+                _ if self.library.pressed.contains(&i) => self.drive(i, unsafe { self.ptrs[i].default_normalized_value() }),
+                Some(x) => self.drive(i, x.1),
                 None if cables.is_none() || self.library.kept.contains(&i) => {}
-                None => self.shared.drive(i, unsafe { self.ptrs[i].default_normalized_value() }),
+                None => self.drive(i, unsafe { self.ptrs[i].default_normalized_value() }),
             }
         }
         if let Ok(mut p) = self.shared.pending_name.lock() { *p = Some(name.chars().take(60).collect()) }
     }
 
+    fn drive(&self, i: usize, v: f32) {
+        // Safety: `_params` keeps what they point to
+        self.shared.drive(i, v, unsafe { self.ptrs[i].unmodulated_normalized_value() });
+    }
     /// The host hears of parameters only: moving one to where it is tells it that the project has changed.
     fn changed(&self) {
-        self.shared.drive(0, self.value(0));
+        self.drive(0, self.value(0));
     }
     /// Cables as a request gives them; none if it doesn't.
     fn cable_list(&self, v: &Value) -> Result<Vec<Cable>, String> {
@@ -264,7 +268,7 @@ impl Target {
             }
             "patches" => object(json!({"patches": self.library.all().iter().map(|p| json!({"name": p.name, "bank": p.bank})).collect::<Vec<_>>()})),
             "set" => {
-                self.read(values()?, true)?.into_iter().for_each(|(i, v)| self.shared.drive(i, v));
+                self.read(values()?, true)?.into_iter().for_each(|(i, v)| self.drive(i, v));
                 Ok(Map::new())
             }
             "patch" => {
@@ -357,7 +361,7 @@ impl Target {
                 answer.insert("name".into(), sound.name.clone().into());
                 if let Some((at, len)) = looped { answer.insert("loop".into(), json!([at + 1, len])); }
                 bank.put(slot, sound);
-                for (i, v) in (self.library.looped)(slot, looped) { self.shared.drive(i, unsafe { self.ptrs[i].preview_normalized(v) }) }
+                for (i, v) in (self.library.looped)(slot, looped) { self.drive(i, unsafe { self.ptrs[i].preview_normalized(v) }) }
                 self.changed();
                 Ok(answer)
             }

@@ -38,7 +38,7 @@ one counts. The mod wheel brings in the LFO, where the DIGITAL and TUNING pages 
 ## Launchkey 61
 
 Faders: group A's envelopes 1 and 2 and volume. Knobs: group A's cutoff, emphasis, both WAVES knobs, envelope 1's amounts on filter and waves and LFO rate,
-and the wavetable.
+and the wavetable. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

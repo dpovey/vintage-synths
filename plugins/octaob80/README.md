@@ -33,7 +33,7 @@ plays on all eight.
 ## Launchkey 61
 
 It stays with the lower half. Faders: both envelopes and volume. Knobs: the filter's frequency, resonance and envelope amount, oscillator 2's frequency,
-pulse width, LFO rate, and the LFO's depths on pitch and width.
+pulse width, LFO rate, and the LFO's depths on pitch and width. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

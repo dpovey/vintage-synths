@@ -1,5 +1,7 @@
 # vintage-synths
 
+<!-- a logo goes here -->
+
 Software versions of classic synths, and of effects from them, in Rust, with panels that look and work like hardware. They run as
 Audio Units in Logic Pro and MainStage, as VST® 3 and CLAP plug-ins in [other music software](notes/packaging.md#formats), and the synths also in
 [an app of their own](#play-without-a-daw). MIT licensed.
@@ -54,11 +56,12 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 ## Download
 
-**No installer is out yet.** The first will be version 0.2.0, for Mac, on the [releases page](https://github.com/dpovey/vintage-synths/releases); until then, [build them](#build-and-hear-one). Windows follows as an unsigned beta.
+**No installer is out yet.** The first will be version 0.2.0 on the [releases page](https://github.com/dpovey/vintage-synths/releases); until then, [build them](#build-and-hear-one). It will be an unsigned beta for the Mac: macOS
+blocks it until you allow it, and its page will say how. A signed version follows. A Windows beta joins it if its checks pass.
 
 - **It needs** macOS 15 or later, on Apple silicon or Intel. We have run it on macOS 27.2 with Apple silicon only, and the Intel half under Rosetta.
 - **Most synths** have not been opened in Logic or MainStage yet, though all pass Apple's validator.
-- **It installs** every synth and effect as an Audio Unit, VST 3 and CLAP, and the app. Customize leaves out what you don't want.
+- **It installs** every synth and effect as an Audio Unit, VST 3 and CLAP, and the app. The installer lists them all, so you can untick what you don't want.
 - **To remove it,** open `Uninstall.command` in Applications > Vintage Synths, in your home folder if you installed only for yourself. Your settings stay.
 
 <img src="docs/vst-compatible.png" width="100" alt="VST Compatible">

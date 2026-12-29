@@ -80,6 +80,10 @@ and three effects.
 - **F-485** (2026-12-29, measured) clap-wrapper lists an Audio Unit's parameters by number, which is made from the ID's letters, so a new parameter lands anywhere in the list; seen on six units. Logic ties automation to the
   place in the list, not to the ID: unverified here, sourced from JUCE's documentation. The first release is not affected. Evidence: `ids` in `scripts/auhost.m`,
   `notes/packaging.md` (A parameter's place in the list). Affects: every new parameter after 0.2.0.
+- **F-486** (2026-12-29, measured) macOS rejects the unsigned `.pkg` of 0.2.0 with a browser's quarantine mark on it ("no usable signature"), so its user must allow it in System Settings. No file inside carries the mark, nor
+  does any of 207 other plug-ins on one Mac, and the process that runs Audio Units for Logic is allowed to load code Apple hasn't signed (macOS 27.2). Evidence: `spctl`, `xattr` and `codesign`. Affects: release.
+- **F-487** (2026-12-29, unverified) The synths and the app should open without a second block once that installer has run, by F-486 and Apple's documentation. Nothing was installed to see it. Evidence: `notes/packaging.md` (Mac).
+  Affects: release, `notes/mac-test.md`.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
   gives the same CLAP results under Rosetta. No Intel Mac, and no macOS before 27.2, was tried.
 - **F-81** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
@@ -1085,8 +1089,22 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
 
 ## Controllers
 
-- **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel
-  16; the MK4 encoder numbers conflict within the guide, so both sets are bound). Not tried on a keyboard.
+- **F-488** (2026-12-29, measured) A Launchkey MK2 61 in Basic mode, recorded, sends what its guide (1.01, page 14) says: knobs CC 21-28, faders 1 to 8 CC 41-48 and fader 9 CC 7, all on channel 1. We bind all but fader 9: CC 7 is
+  channel volume, which songs also send, so it is left to learn. CC 42 and 43 are also the fine parts of pan and expression: a song with those on channel 1 could move the second and third control; none has been seen. Its pads
+  send notes 36 to 51 on channel 10, the drum machines' range. It sent no aftertouch in 46 strikes, but perhaps nobody pressed a key further. InControl mode wasn't recorded and isn't bound. Evidence: `LAUNCHKEY_61` in
+  `crates/synth-surface`; the same numbers move the controls in the offline host, `mono_midi` in `scripts/check.sh`. Affects: `docs/using.md`.
+- **F-493** (2026-12-29, unverified) The bindings for the Launchkey 61 MK3 and MK4 come from Novation's programmer's guides: DAW mode, channel 16. The MK4's encoder numbers conflict within the guide, so both sets are bound. Not tried
+  on either keyboard. Evidence: `LAUNCHKEY_61` in `crates/synth-surface`. Affects: `docs/using.md`.
+- **F-489** (2026-12-29, measured) A control turned by hardware or a script while the synth's window is closed was heard but lost from the project, as the host's parameters didn't have it. A saved project now keeps such moves beside the
+  parameters, and they are in them once it is loaded: in the offline host the loaded project sounds as before saving. The host still isn't told of the move, so it records no automation; whether it asks to save is untried. It
+  holds for the 23 synths and Talk-E77; the other effects take no controllers. Evidence: `Moves` in `crates/synth-plugin`, `mono_midi` in `scripts/check.sh`. Affects: `docs/using.md`.
+- **F-490** (2026-12-29, measured) Cables, sequences and samples set by a script are not parameters, so the synth moves its first control to where it is, to tell the host that the project has changed. The next audio block dropped that
+  move before an open window could pass it on. It now waits for the window. Evidence: `a_control_driven_to_where_it_is_is_sent_on_all_the_same`, `crates/synth-surface`. Not tried in Logic.
+- **F-491** (2026-12-29, measured) A patch sent to a drum machine by a script lost a pattern row whose only hits are in the first three steps: as a number, such a row is too close to an empty one for the check that drops needless moves.
+  Now it is played. Of 508 renders 12 changed, and they are exactly the patches with such a row, on Drum-K79, Drum-L82, Drum-Ob80 and Drum-R80. A patch chosen on the panel always had the hits. The recordings in `demo/` were made by a
+  script and have not been made again. Evidence: `scripts/same_sound.py`, `a_step_of_a_drum_pattern_is_saved` in `crates/synth-surface`. Affects: the drum machines' demos.
+- **F-492** (2026-12-29, measured) With the window open, a fast turn could jump back when several of its values were still on their way to the host, as with blocks longer than a frame of the window: only the last one sent counted as our
+  own when it came back. Now the last eight do. Shown by `a_fast_turn_outruns_its_echoes` in `crates/synth-surface`; not tried in Logic.
 - **F-109** (2026-12-29, measured) Channel aftertouch reaches a synth as a pressure of every note, not as channel pressure, in the same way as pitch bend
   (F-22). `synth-plugin` handles both. Tested in the offline host; neither Launchkey nor any other keyboard has been checked for sending it. Evidence: `scripts/check.sh` (`digiy83`).
 
@@ -1376,6 +1394,9 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 
 ## History
 
+- **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel
+  16; the MK4 encoder numbers conflict within the guide, so both sets are bound). Not tried on a keyboard.
+  Superseded by F-488 and F-493 (2026-12-29): the MK2 was added and recorded.
 - **F-426** (2026-12-29, measured) Drum-80's snare drum is near a recorded TR-808's in its shells and its wires. The shells have the parts that the service notes print on page 9 under "portion changed" (C58 0.056 µF, C61 0.015 µF, R191 10 kΩ, R200 0 Ω): 174 and 336 Hz, for 172 to 186 and 327 to 340 in three units; before, 250 and 498. The wires, over 1 to 16 kHz together and against the shells, are within 1.5 dB
   of the one unit recorded with named knobs, at the start and from 40 to 110 ms, with SNAPPY at 50 % or more, and 2 dB strong at the start and 3 dB weak later at 25 %; before, 13 dB too loud at 25 % and 4 to 6 dB weak later with more. It takes 60, 66 and 71 ms to a tenth with SNAPPY at 0, 50 and 100 %, for 57, 61 and 78. Fitted by us to that unit: C51 at 0.63 µF for the
   printed 0.47, and 0.43 V lost before it. Above 8 kHz the wires are up to 3 dB strong, below 2 up to 2.5 weak. On a plain stroke SNAPPY does nothing below 16 %, before 5 %; no recording tells between 0 and 25 %. Heard blind beside that unit at 25, 50, 75 and 100 %, it was closer than before every time (on a pair of identical sides a side was picked too), with the original still ringing slightly longer at 25, 50 and 75. Evidence: `the_snare_drums_wires_are_as_loud_and_ring_as_long_as_in_a_recorded_unit`, `snare_drum_and_closed_hi_hat_are_as_in_recorded_units`, `notes/recordings.md`. Affects: every Drum-80 kit with the snare drum.

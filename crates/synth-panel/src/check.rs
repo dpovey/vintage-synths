@@ -231,7 +231,7 @@ fn hardware<P: Params>(ed: &Editor<P>, ps: &[P1]) {
     // from outside, by automation and with the wheels
     for (n, c) in two.iter().enumerate() {
         surface.value(sh, c.index, ps[c.index].value());
-        sh.drive(c.index, ps[c.index].value());
+        sh.drive(c.index, ps[c.index].value(), ps[c.index].value());
         surface.value(sh, c.index, 1.0 - 0.1 * n as f32);
         surface.value(sh, c.index, ps[c.index].value());
     }

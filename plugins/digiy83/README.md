@@ -33,7 +33,7 @@ opens the operators that have amplitude sensitivity. The wheel and the pressure 
 ## Launchkey 61
 
 Faders: the six operators' output levels, feedback, LFO speed and volume. Knobs: the algorithm, the LFO's two depths and delay, operator 1's decay and
-release, transpose, and portamento time.
+release, transpose, and portamento time. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

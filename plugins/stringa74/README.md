@@ -43,7 +43,7 @@ The ensemble also comes as an effect for other tracks: [Ensemble-A74](../ensembl
 
 ## Launchkey 61
 
-Faders: the bass volume, crescendo, sustain, all the registers but the horn, and volume. Knobs: the horn, modulation, output and tuning.
+Faders: the bass volume, crescendo, sustain, all the registers but the horn, and volume. Knobs: the horn, modulation, output and tuning. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

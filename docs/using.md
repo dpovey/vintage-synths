@@ -40,13 +40,15 @@ testing.
   the binding. Bindings are saved with the project. The sustain pedal can't be bound.
 - **Pickup:** a hardware control does nothing until it reaches the panel's value, so the sound never jumps. An amber
   line shows where the hardware is.
-- **Launchkey 61:** the CC numbers of its DAW mode are bound by default; each manual says to what.
-  In a host, the keyboard's custom modes send their own numbers: use learn.
+- **Novation Launchkey 61:** its faders and knobs work without learning; each manual says what they move.
+  - **MK3 and MK4:** in DAW mode, by the numbers in Novation's guides: not tried on either keyboard. Custom modes send their own numbers: use learn.
+  - **MK2:** in Basic mode on MIDI channel 1, as it comes. The ninth fader isn't bound, because it sends the MIDI number for
+    volume (CC 7), and a fade in a song would turn the synth down with it. To use it, right-click the control and move the fader.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else.
   The manuals say where a synth differs. Wheels and benders on the panel work with the mouse.
 
-Limit: a hardware move made while the editor is closed is heard but not saved until the editor is next opened. In the app,
-that means while its window is minimised or covered.
+Limit: a hardware move made while the synth's window is closed is heard, and saved with the project, but the host is only told
+of it when the window is opened. Until then the host records no automation from it, and may not ask you to save.
 
 ## Effects in every synth
 
@@ -118,4 +120,4 @@ scripts/synth load bank.syx                     # Digi-Y83 and Hybrid-R87: the o
 readable only by you: one JSON object per line, described in `crates/synth-plugin/src/remote.rs`. A sandboxed host may
 block the socket; the synth then works without it. Notes need the host's audio running.
 
-The limit above applies here too: with the synth's window closed, changes are heard but not saved with the project.
+The limit under [Controllers](#controllers) applies here too: with the synth's window closed, the host isn't told of a change.

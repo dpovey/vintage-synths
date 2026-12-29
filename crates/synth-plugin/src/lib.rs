@@ -16,8 +16,9 @@ pub use nih_plug::wrapper::clap::{clap_host, clap_plugin};
 use nih_plug::params::persist::PersistentField;
 use nih_plug::wrapper::state::ParamValue;
 use nih_plug_egui::EguiState;
+use std::collections::BTreeMap;
 use std::num::NonZeroU32;
-use std::sync::{Arc, RwLock, atomic::Ordering::Relaxed};
+use std::sync::{Arc, OnceLock, RwLock, atomic::Ordering::Relaxed};
 pub use synth_panel::glow;
 use synth_panel::{Bindings, Editor as PanelEditor, Files, Library, Panel, Preset};
 use synth_dsp::arp::Transport;
@@ -271,6 +272,8 @@ struct Saved<P: Params> {
     /// Empty for a synth without samples.
     #[persist = "sounds"]
     sounds: Sounds,
+    #[persist = "moves"]
+    moves: Moves,
     #[nested]
     inner: P,
     /// After the instrument's own, so that those keep their numbers.
@@ -328,6 +331,55 @@ impl PersistentField<'_, String> for Sounds {
         F: Fn(&String) -> R,
     {
         f(&self.0.bank.as_ref().map(|b| b.text()).unwrap_or_default())
+    }
+}
+
+/// What is played but isn't in the parameters yet, as no editor is open to pass it on: knobs turned on a controller, and a patch from outside. A project keeps it
+/// beside the parameters, which only the host may set, and `Moves::settle` puts it in them when that project is loaded.
+struct Moves {
+    shared: Arc<Shared>,
+    /// Every parameter with its id. Set once: they are part of what this is part of.
+    all: OnceLock<(Arc<Vec<String>>, Vec<ParamPtr>)>,
+}
+/// Values as the host has them, 0..1, by id, and the patch's name.
+type Moved = (BTreeMap<String, f32>, Option<String>);
+
+impl PersistentField<'_, Moved> for Moves {
+    /// By now the parameters have them.
+    fn set(&self, _: Moved) {
+        if let Ok(mut n) = self.shared.pending_name.lock() { *n = None }
+        self.shared.forget_moves();
+    }
+    fn map<F, R>(&self, f: F) -> R
+    where
+        F: Fn(&Moved) -> R,
+    {
+        // Safety: the pointers are to what this is a part of
+        let host = |p: &ParamPtr| unsafe { p.unmodulated_normalized_value() };
+        let values = self.all.get().into_iter().flat_map(|(ids, ptrs)| ids.iter().zip(ptrs).enumerate())
+            .filter_map(|(i, (id, p))| Some((id.clone(), self.shared.unsent(i, host(p))?))).collect();
+        f(&(values, self.shared.pending_name.lock().ok().and_then(|n| n.clone())))
+    }
+}
+impl Moves {
+    fn new(shared: Arc<Shared>) -> Self {
+        Self { shared, all: OnceLock::new() }
+    }
+    /// Puts the moves of a saved state in its parameters. An empty field stays, so that loading it calls `set`.
+    fn settle(state: &mut PluginState, all: &dyn Params) {
+        let was = state.fields.insert("moves".into(), "[{},null]".into());
+        let (values, name) = was.and_then(|t| serde_json::from_str::<Moved>(&t).ok()).unwrap_or_default();
+        for (id, p, _) in all.param_map() {
+            let Some(v) = values.get(&id).filter(|v| (0.0..=1.0).contains(*v)) else { continue };
+            // Safety: `all` outlives the pointers
+            let plain = unsafe { p.preview_plain(*v) };
+            state.params.insert(id, match p {
+                ParamPtr::FloatParam(_) => ParamValue::F32(plain),
+                ParamPtr::BoolParam(_) => ParamValue::Bool(plain > 0.5),
+                _ => ParamValue::I32(plain.round() as i32),
+            });
+        }
+        if let Some(n) = name { state.fields.insert("preset".into(), serde_json::Value::from(n).to_string()); }
     }
 }
 
@@ -492,19 +544,22 @@ impl<I: Instrument> Default for Synth<I> {
             cables: Cables(board::<I>()),
             sequence: Sequence(shared.clone()),
             sounds: Sounds(shared.clone(), I::SOUNDS),
+            moves: Moves::new(shared.clone()),
             inner: I::Params::default(),
             fx: Default::default(),
         });
         let map = params.param_map();
         assert!(map.len() < synth_surface::MAX_PARAMS);
         assert!(map.iter().map(|m| m.0.as_str()).take(map.len() - effects::COUNT).eq(I::IDS.iter().copied()), "IDS and Params differ in order");
-        let (ids, ptrs) = map.into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, _>();
+        let (ids, ptrs) = map.into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, Vec<_>>();
+        let ids = Arc::new(ids);
+        let _ = params.moves.all.set((ids.clone(), ptrs.clone()));
         let mut library = Library::new(presets(I::PATCHES, &params.cables.0, I::PLUGGED, I::SEQUENCER, I::SOUNDS), I::FILES, params.cartridge.clone());
         library.kept = I::KEPT;
         library.pressed = I::PRESSED;
         library.looped = I::looped;
         Self {
-            params, ids: Arc::new(ids), ptrs, shared, surface: Default::default(), engine: I::Engine::new(48000.0),
+            params, ids, ptrs, shared, surface: Default::default(), engine: I::Engine::new(48000.0),
             chain: effects::Chain::new(48000.0),
             fx: [0.0; effects::COUNT],
             told: Told::default(),
@@ -755,6 +810,29 @@ impl<I: Instrument> Synth<I> {
                 assert_eq!(load(bad), [], "from {bad:?}");
             }
         }
+        // what is played but not in the host's parameters yet is saved with the project, for every kind of parameter
+        {
+            let (from, to) = (Self::default(), Self::default());
+            let host = |s: &Self, i: usize| unsafe { s.ptrs[i].unmodulated_normalized_value() };
+            let far = |i: usize| if host(&from, i) < 0.5 { 1.0 } else { 0.0 };
+            for i in 0..from.ptrs.len() { from.shared.drive(i, far(i), host(&from, i)); to.shared.drive(i, 0.5, host(&to, i)) }
+            *from.shared.pending_name.lock().unwrap() = Some("Mine \"2\"".into());
+            let mut state = PluginState { version: String::new(), params: Default::default(), fields: from.params.serialize_fields() };
+            <Self as Plugin>::filter_state(&mut state);
+            to.params.deserialize_fields(&state.fields);
+            assert_eq!(*to.params.preset.read().unwrap(), "Mine \"2\"");
+            for (i, id) in from.ids.iter().enumerate().filter(|x| !I::PRESSED.contains(&x.0)) {
+                let plain = match state.params[id] { ParamValue::F32(v) => v, ParamValue::I32(v) => v as f32, ref v => panic!("{id}: {v:?}") };
+                assert!((plain - unsafe { from.ptrs[i].preview_plain(far(i)) }).abs() < 1e-3, "{id} was saved as {plain}");
+                assert_eq!(to.shared.playing(i, 7.0), 7.0, "{id}: a move from before the load");
+            }
+            // damaged, or none: the parameters as they were saved
+            for bad in [None, Some("7"), Some("{"), Some("[{\"x\":null},null]")] {
+                let mut state = PluginState { version: String::new(), params: Default::default(), fields: bad.map(|b| ("moves".to_string(), b.to_string())).into_iter().collect() };
+                <Self as Plugin>::filter_state(&mut state);
+                assert_eq!(state.fields["moves"], "[{},null]");
+            }
+        }
         // a sampler's bank comes back whole from a project; from damaged text, or none, comes the one it starts with
         if let Some(bank) = &s.shared.bank {
             let first = bank.text();
@@ -842,7 +920,8 @@ impl<I: Instrument> Plugin for Synth<I> {
     }
 
     fn filter_state(state: &mut PluginState) {
-        let all = Saved::<I::Params> { size: EguiState::from_size(1, 1), bindings: Default::default(), preset: Default::default(), cartridge: Default::default(), cables: Cables(board::<I>()), sequence: Sequence(Arc::default()), sounds: Sounds(Arc::default(), &[]), inner: Default::default(), fx: Default::default() };
+        let all = Saved::<I::Params> { size: EguiState::from_size(1, 1), bindings: Default::default(), preset: Default::default(), cartridge: Default::default(), cables: Cables(board::<I>()), sequence: Sequence(Arc::default()), sounds: Sounds(Arc::default(), &[]), moves: Moves::new(Arc::default()), inner: Default::default(), fx: Default::default() };
+        Moves::settle(state, &all);
         tidy(state, &all, &I::panel().shapes());
         for i in I::PRESSED { state.params.insert(I::IDS[*i].into(), ParamValue::I32(0)); }
     }

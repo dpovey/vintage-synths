@@ -58,7 +58,7 @@ The same clocks can step the filter at random: turn up VCF MOD in TRIGGER, and c
 
 ## Launchkey 61
 
-Faders: both envelopes and volume. Knobs: both filters, the filter's envelope and LFO amounts, the trigger and LFO rates, and vibrato.
+Faders: both envelopes and volume. Knobs: both filters, the filter's envelope and LFO amounts, the trigger and LFO rates, and vibrato. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

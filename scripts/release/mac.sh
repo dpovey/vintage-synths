@@ -2,7 +2,8 @@
 # Builds the Mac installer: every synth and effect as an Audio Unit, VST3 and CLAP, and the app, for Apple silicon and Intel. Installs nothing.
 #   scripts/release/mac.sh [FOLDER]           default target/release-mac; needs about 6 GB there. FOLDER/out gets the installer.
 # It is signed if this Mac's keychain has Apple's Developer ID certificates, and notarised if it also has the notary profile
-# (`xcrun notarytool store-credentials vintage-synths`). Otherwise it says what is missing and makes an unsigned one, for testing only.
+# (`xcrun notarytool store-credentials vintage-synths`). Otherwise it says what is missing and makes an unsigned one, which macOS blocks until its user
+# allows it: for testing, and for a beta (notes/releasing.md).
 #   SYNTH_TOOLS     from release/tools.sh, for the licence check
 #   SIGN=no         leaves signing out; SIGN=must stops if anything for it is missing
 #   NOTARY_PROFILE  another name for the profile
@@ -111,10 +112,13 @@ ref common
 choices+="<choice id=\"synths\" title=\"Synths\"/><choice id=\"effects\" title=\"Effects and vocoder\"/>"
 choices+="<choice id=\"common\" title=\"Licences and uninstaller\" enabled=\"false\"><pkg-ref id=\"$ID.common\"/></choice>"
 cp LICENSE "$OUT/resources/LICENSE.txt"
+logo=""; [[ ! -f scripts/release/mac/logo.png ]] || { cp scripts/release/mac/logo.png "$OUT/resources/"; logo='<img src="logo.png" width="96" alt="">'; }
+sed "s/NUMBER/$v/; s|<p>LOGO</p>|${logo:+<p>$logo</p>}|" scripts/release/mac/welcome.html > "$OUT/resources/welcome.html"
 cat > "$WORK/dist.xml" <<X
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
 <title>Vintage Synths $v</title>
+<welcome file="welcome.html" mime-type="text/html"/>
 <license file="LICENSE.txt"/>
 <options customize="always" require-scripts="false" hostArchitectures="arm64,x86_64"/>
 <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="true"/>
@@ -138,7 +142,7 @@ if (( notary )); then
   fi
   xcrun stapler staple -q "$PKG"; step "ok   notarised"
 fi
-if [[ -z $pkg_id ]]; then echo "UNSIGNED, for testing only: macOS blocks it on other Macs. ${missing:+Missing from the keychain: ${(j:, :)missing}.}"
+if [[ -z $pkg_id ]]; then echo "UNSIGNED, for testing or a beta: macOS blocks it on other Macs until their user allows it. ${missing:+Missing from the keychain: ${(j:, :)missing}.}"
 elif (( ! notary )); then echo "SIGNED BUT NOT NOTARISED, for testing only. Missing from the keychain: ${(j:, :)missing}."
 else echo "Signed as $app_id, and notarised."; fi
 (cd "$OUT" && shasum -a 256 "${PKG:t}" > "${PKG:t}.sha256")

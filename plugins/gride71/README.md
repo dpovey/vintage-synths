@@ -78,7 +78,7 @@ FIFTH, THIRD, TONE and SEMITONE raise the sequence while you hold them. It start
 
 Faders: the levels of oscillator 1's saw, oscillator 2's rectangle and oscillator 3's triangle, noise, ring modulator, trapezoid, envelope signal,
 reverberation and channel 1. Knobs: the four frequencies, RESPONSE, ATTACK, DECAY
-and reverberation MIX.
+and reverberation MIX. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

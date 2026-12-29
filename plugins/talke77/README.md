@@ -46,7 +46,7 @@ The words are from a public-domain reading.
 
 ## Launchkey 61
 
-Faders: the odd bands' levels and volume. Knobs: the speech, excitation, noise and oscillator levels, pitch, slew rate, detune and glide.
+Faders: the odd bands' levels and volume. Knobs: the speech, excitation, noise and oscillator levels, pitch, slew rate, detune and glide. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

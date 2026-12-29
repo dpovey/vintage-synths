@@ -35,10 +35,12 @@ pub struct Profile {
 /// From Novation's programmer's reference guides, DAW-mode controls (channel 16): MK4 faders CC 5-13, MK3 faders
 /// CC 53-61, MK3 pots CC 21-28, MK4 encoders CC 85-92 (from the guide's touch-message example, 55h). Custom modes
 /// send whatever they were set up to send, so those are learned.
+/// MK2 in Basic mode, from its user guide, on the channel it leaves the factory with (1): sliders CC 41-48, pots CC 21-28.
+/// Its ninth slider sends CC 7, which songs and hosts send as a channel's volume: a fade in a MIDI file would turn the synth down for good. So that is learned too.
 pub const LAUNCHKEY_61: Profile = Profile {
     name: "Launchkey 61",
-    faders: &[(15, 5, 9), (15, 53, 9)],
-    knobs: &[(15, 21, 8), (15, 85, 8)],
+    faders: &[(15, 5, 9), (15, 53, 9), (0, 41, 8)],
+    knobs: &[(15, 21, 8), (15, 85, 8), (0, 21, 8)],
 };
 
 pub struct Shared {
@@ -46,6 +48,10 @@ pub struct Shared {
     map: Vec<AtomicU16>,
     over: Vec<AtomicU32>,
     committed: Vec<AtomicU32>,
+    /// The last few values committed, for each parameter: with a long block, or a host that is slow to pass them on, several are on their way at once.
+    sent: Vec<[AtomicU32; SENT]>,
+    /// The host's value when its override was last known to be the newer of the two.
+    beneath: Vec<AtomicU32>,
     /// Where a hardware control is while it waits to be picked up.
     ghost: Vec<AtomicU32>,
     /// Bit n: parameter n was set by `drive`, so a hardware control must pick it up again.
@@ -130,6 +136,7 @@ impl Recording {
 }
 
 pub const READINGS: usize = 4;
+const SENT: usize = 8;
 pub const KEYS: usize = 128;
 
 fn byte(v: f32) -> u8 {
@@ -141,10 +148,10 @@ fn byte(v: f32) -> u8 {
 struct Bits([AtomicU64; MAX_PARAMS / 64]);
 impl Bits {
     fn has(&self, i: usize) -> bool {
-        self.0[i / 64].load(Relaxed) >> (i % 64) & 1 == 1
+        self.0[i / 64].load(Acquire) >> (i % 64) & 1 == 1
     }
     fn add(&self, i: usize) {
-        self.0[i / 64].fetch_or(1 << (i % 64), Relaxed);
+        self.0[i / 64].fetch_or(1 << (i % 64), Release);
     }
     fn remove(&self, i: usize) {
         self.0[i / 64].fetch_and(!(1 << (i % 64)), Relaxed);
@@ -177,6 +184,8 @@ impl Default for Shared {
             map: (0..16 * 128).map(|_| AtomicU16::new(NO_PARAM)).collect(),
             over: cells(MAX_PARAMS),
             committed: cells(MAX_PARAMS),
+            sent: (0..MAX_PARAMS).map(|_| std::array::from_fn(|_| AtomicU32::new(f32::NAN.to_bits()))).collect(),
+            beneath: cells(MAX_PARAMS),
             ghost: cells(MAX_PARAMS),
             driven: Bits::default(),
             resend: Bits::default(),
@@ -370,19 +379,34 @@ impl Shared {
         let v = self.learned.swap(0, Relaxed);
         (v != 0).then_some(((v >> 8) as u8, v as u8, (v >> 16) as usize & 0x7fff))
     }
-    /// A hardware change the parameter does not have yet. Call `committed` when it is sent to the host.
-    pub fn uncommitted(&self, param: usize) -> Option<f32> {
+    /// A hardware change the parameter does not have yet, unless the host has moved it since from this other value. Call `committed` when it is sent to the host.
+    pub fn to_commit(&self, param: usize, host: f32) -> Option<f32> {
+        self.uncommitted(param).filter(|_| self.still(param, host))
+    }
+    fn uncommitted(&self, param: usize) -> Option<f32> {
         let v = get(&self.over[param])?;
         (get(&self.committed[param]) != Some(v) || self.resend.has(param)).then_some(v)
     }
     pub fn committed(&self, param: usize, v: f32) {
         self.resend.remove(param);
+        let sent = &self.sent[param];
+        for i in (1..SENT).rev() { sent[i].store(sent[i - 1].load(Relaxed), Relaxed) }
+        put(&sent[0], Some(v));
         put(&self.committed[param], Some(v));
     }
+    /// Whether this value of the host's is one that was committed, coming back.
+    fn echo(&self, param: usize, host: f32) -> bool {
+        self.sent[param].iter().any(|c| get(c).is_some_and(|c| near(c, host)))
+    }
+    /// Nothing is on its way any more, or it doesn't matter.
+    fn forget_sent(&self, param: usize) {
+        self.sent[param].iter().for_each(|c| put(c, None));
+    }
     /// Sets a parameter from outside the host and the panel, as if a control had moved: heard at once, and passed on to
-    /// the host by an open editor.
-    pub fn drive(&self, param: usize, v: f32) {
+    /// the host by an open editor. `host` is the value the host has now.
+    pub fn drive(&self, param: usize, v: f32, host: f32) {
         // `committed` stays: the host may still be about to echo it, and that must not cancel this
+        put(&self.beneath[param], Some(host));
         put(&self.over[param], Some(v));
         put(&self.ghost[param], None);
         self.resend.add(param);
@@ -391,6 +415,34 @@ impl Shared {
     /// The value being played, given the host's.
     pub fn playing(&self, param: usize, host: f32) -> f32 {
         get(&self.over[param]).unwrap_or(host)
+    }
+    /// The value that is played in place of the host's, for a project that is saved before an editor has passed it on. None if the host's has moved since:
+    /// the audio thread, which drops an override then, may not have run.
+    pub fn unsent(&self, param: usize, host: f32) -> Option<f32> {
+        // a drum pattern's steps are nearer to each other than `near` tells apart
+        get(&self.over[param]).filter(|v| *v != host && self.still(param, host))
+    }
+    /// Whether this is the host's value from when the override was set, or one that an editor sent it since, and not a later change of the host's own.
+    fn still(&self, param: usize, host: f32) -> bool {
+        get(&self.beneath[param]).is_some_and(|b| near(b, host)) || self.echo(param, host)
+    }
+    /// The editor, after `committed`: the host has the override now, so the parameter is played again. The audio thread sees to that too, if it runs.
+    pub fn arrived(&self, param: usize, host: f32) {
+        let was = self.over[param].load(Relaxed);
+        let v = f32::from_bits(was);
+        if near(v, host) && get(&self.committed[param]) == Some(v) && !self.resend.has(param) {
+            if self.over[param].compare_exchange(was, f32::NAN.to_bits(), Relaxed, Relaxed).is_ok() { self.forget_sent(param) }
+        }
+    }
+    /// A project was loaded: its values are played, whatever was moved before.
+    pub fn forget_moves(&self) {
+        for i in 0..MAX_PARAMS {
+            put(&self.over[i], None);
+            put(&self.committed[i], None);
+            self.forget_sent(i);
+            self.resend.remove(i);
+            self.driven.add(i);
+        }
     }
     pub fn ghost(&self, param: usize) -> Option<f32> {
         get(&self.ghost[param])
@@ -429,27 +481,39 @@ impl Surface {
             sh.driven.remove(i);
             self.held[i] = false;
             self.seen[i] = param;
+            // the host has moved it since, before this block could see the drive
+            if get(&sh.over[i]).is_some() && !sh.still(i, param) {
+                put(&sh.over[i], None);
+                put(&sh.committed[i], None);
+                sh.forget_sent(i);
+            }
         }
         let over = get(&sh.over[i]);
         if param != self.seen[i] {
             let first = self.seen[i].is_nan();
             self.seen[i] = param;
             // our own commit coming back must not cancel a newer hardware move
-            let echo = get(&sh.committed[i]).is_some_and(|c| near(c, param));
+            let echo = sh.echo(i, param);
             if !echo && !first {
                 put(&sh.over[i], None);
                 // or a later move to the value last committed would not be sent on
                 put(&sh.committed[i], None);
+                sh.forget_sent(i);
                 self.held[i] = false;
                 return param;
             }
         }
         match over {
-            Some(v) if near(v, param) => {
+            // one that is still to be sent to the host stays, though it changes nothing: it is to say that the project has changed
+            Some(v) if near(v, param) && !sh.resend.has(i) => {
                 put(&sh.over[i], None);
+                sh.forget_sent(i);
                 param
             }
-            Some(v) => v,
+            Some(v) => {
+                put(&sh.beneath[i], Some(param));
+                v
+            }
             None => param,
         }
     }
@@ -488,6 +552,7 @@ impl Surface {
         let crossed = (was - cur) * (v - cur) <= 0.0; // false when `was` is NaN
         if steps.is_some_and(|n| n < SCALE) || self.held[p] || crossed || (v - cur).abs() <= PICKUP {
             self.held[p] = true;
+            put(&sh.beneath[p], Some(current(p)));
             // the value the parameter will really have, or its echo would pass for automation
             put(&sh.over[p], Some(steps.map_or(v, |n| (v * n as f32).round() / n as f32)));
             put(&sh.ghost[p], None);
@@ -522,7 +587,7 @@ mod tests {
     fn parameters_past_the_64th_are_driven_on_their_own() {
         let (mut s, sh) = (Surface::default(), Shared::default());
         for i in [3, 67] { s.value(&sh, i, 0.0); }
-        sh.drive(67, 0.5);
+        sh.drive(67, 0.5, 0.0);
         assert_eq!((sh.uncommitted(67), sh.uncommitted(3)), (Some(0.5), None));
         assert_eq!((s.value(&sh, 67, 0.0), s.value(&sh, 3, 0.0)), (0.5, 0.0));
         sh.committed(67, 0.5);
@@ -568,7 +633,7 @@ mod tests {
         let (sh, mut s) = (Shared::default(), Surface::default());
         sh.bind(15, 5, 2);
         s.value(&sh, 2, 0.7);
-        sh.drive(2, 0.4);
+        sh.drive(2, 0.4, 0.7);
         s.value(&sh, 2, 0.4);
         s.cc(&sh, 0, 1, 0.5, |_| 0.4, |_| None);
         assert_eq!(sh.take_turned().next(), None);
@@ -598,13 +663,141 @@ mod tests {
     }
 
     #[test]
+    fn a_project_saved_before_a_move_is_sent_on_takes_what_is_played() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind(15, 5, 3);
+        s.value(&sh, 3, 0.5);
+        assert_eq!(sh.unsent(3, 0.5), None);
+        cc(&mut s, &sh, 0.1, 0.5);
+        assert_eq!(sh.unsent(3, 0.5), None, "it waits, and isn't heard");
+        cc(&mut s, &sh, 0.6, 0.5);
+        assert_eq!(sh.unsent(3, 0.5), Some(0.6), "before the next block");
+        assert_eq!((s.value(&sh, 3, 0.5), sh.unsent(3, 0.5)), (0.6, Some(0.6)));
+        assert_eq!(sh.unsent(3, 0.2), None, "automation has moved it while nothing is rendered");
+        sh.committed(3, 0.6);
+        cc(&mut s, &sh, 0.7, 0.5);
+        assert_eq!((sh.unsent(3, 0.6), sh.unsent(3, 0.7)), (Some(0.7), None), "its last move but one, and its last, come back");
+        assert_eq!((s.value(&sh, 3, 0.2), sh.unsent(3, 0.2)), (0.2, None));
+        // hold is taken again at another value
+        cc(&mut s, &sh, 0.2, 0.2);
+        cc(&mut s, &sh, 0.3, 0.2);
+        assert_eq!(sh.unsent(3, 0.2), Some(0.3));
+        sh.drive(3, 0.9, 0.2);
+        assert_eq!((sh.unsent(3, 0.2), sh.unsent(3, 0.4)), (Some(0.9), None));
+    }
+
+    #[test]
+    fn a_control_driven_to_where_it_is_is_sent_on_all_the_same() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        s.value(&sh, 0, 0.5);
+        sh.drive(0, 0.5, 0.5);
+        for _ in 0..2 { assert_eq!((s.value(&sh, 0, 0.5), sh.uncommitted(0), sh.unsent(0, 0.5)), (0.5, Some(0.5), None)) }
+        sh.committed(0, 0.5);
+        assert_eq!((s.value(&sh, 0, 0.5), sh.uncommitted(0)), (0.5, None));
+        assert_eq!(s.value(&sh, 0, 0.1), 0.1);
+    }
+
+    #[test]
+    fn a_change_by_the_host_right_after_a_drive_wins() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        s.value(&sh, 0, 0.5);
+        sh.drive(0, 0.5, 0.5);
+        assert_eq!((s.value(&sh, 0, 0.9), sh.unsent(0, 0.9), sh.uncommitted(0)), (0.9, None, None));
+        // but not its own last move coming back
+        sh.drive(0, 0.3, 0.9);
+        sh.committed(0, 0.3);
+        sh.drive(0, 0.8, 0.9);
+        assert_eq!((s.value(&sh, 0, 0.3), sh.uncommitted(0)), (0.8, Some(0.8)));
+    }
+
+    #[test]
+    fn nothing_is_left_of_a_move_when_no_audio_runs() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        s.value(&sh, 0, 0.5);
+        sh.drive(0, 0.8, 0.5);
+        assert_eq!(sh.to_commit(0, 0.5), Some(0.8));
+        sh.committed(0, 0.8);
+        sh.arrived(0, 0.5);
+        assert_eq!((sh.playing(0, 0.5), sh.unsent(0, 0.5)), (0.8, Some(0.8)), "it is on its way");
+        sh.arrived(0, 0.8);
+        assert_eq!((sh.playing(0, 0.5), sh.unsent(0, 0.5)), (0.5, None), "it was there, and then undone");
+        sh.drive(0, 0.8, 0.5);
+        assert_eq!((sh.to_commit(0, 0.3), s.value(&sh, 0, 0.3)), (None, 0.3), "the host has moved it before the window opens");
+    }
+
+    #[test]
+    fn a_fast_turn_outruns_its_echoes() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind(15, 5, 3);
+        s.value(&sh, 3, 0.5);
+        cc(&mut s, &sh, 0.5, 0.5);
+        let sent = [0.6, 0.65, 0.7, 0.75];
+        for v in sent {
+            cc(&mut s, &sh, v, 0.5);
+            assert_eq!(sh.to_commit(3, 0.5), Some(v));
+            sh.committed(3, v);
+        }
+        cc(&mut s, &sh, 0.8, 0.5);
+        for v in sent { assert_eq!((s.value(&sh, 3, v), sh.to_commit(3, v)), (0.8, Some(0.8)), "{v} comes back") }
+        // a script's move meets one of them in the same block
+        sh.drive(3, 0.2, 0.7);
+        assert_eq!((s.value(&sh, 3, 0.75), sh.to_commit(3, 0.75)), (0.2, Some(0.2)));
+        sh.committed(3, 0.2);
+        assert_eq!(s.value(&sh, 3, 0.2), 0.2);
+        // all have come back: a value from before is now somebody else's
+        cc(&mut s, &sh, 0.2, 0.2);
+        s.value(&sh, 3, 0.7);
+        cc(&mut s, &sh, 0.3, 0.7);
+        assert_eq!(s.value(&sh, 3, 0.7), 0.7, "the fader waits to be picked up");
+    }
+
+    #[test]
+    fn a_step_of_a_drum_pattern_is_saved() {
+        let (sh, one) = (Shared::default(), 1.0 / 65535.0);
+        sh.drive(0, one, 0.0);
+        assert_eq!((Surface::default().value(&sh, 0, 0.0), sh.unsent(0, 0.0)), (one, Some(one)));
+    }
+
+    #[test]
+    fn a_loaded_project_ends_every_move() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind(15, 5, 3);
+        s.value(&sh, 3, 0.5);
+        cc(&mut s, &sh, 0.5, 0.5);
+        cc(&mut s, &sh, 0.8, 0.5);
+        sh.forget_moves(); // it has the same value as before the move
+        assert_eq!((s.value(&sh, 3, 0.5), sh.uncommitted(3), sh.unsent(3, 0.5)), (0.5, None, None));
+        cc(&mut s, &sh, 0.9, 0.5);
+        assert_eq!(s.value(&sh, 3, 0.5), 0.5, "the fader must be picked up again");
+    }
+
+    #[test]
+    fn every_launchkey_moves_its_faders_and_knobs() {
+        let sh = Shared::default();
+        let (faders, knobs) = ([0, 1, 2, 3, 4, 5, 6, 7, 8], [10, 11, 12, 13, 14, 15, 16, 17]);
+        sh.bind_profile(&LAUNCHKEY_61, &faders, &knobs);
+        for (n, f) in faders.iter().enumerate() {
+            let n = n as u8;
+            // MK4 and MK3
+            assert_eq!([sh.binds(15, 5 + n), sh.binds(15, 53 + n)], [Some(*f); 2]);
+            // MK2, whose ninth is the channel's volume
+            assert_eq!(sh.binds(0, 41 + n), (n < 8).then_some(*f));
+        }
+        for (n, k) in knobs.iter().enumerate() {
+            let n = n as u8;
+            assert_eq!([sh.binds(15, 85 + n), sh.binds(15, 21 + n), sh.binds(0, 21 + n)], [Some(*k); 3]);
+        }
+        assert_eq!([7, 20, 29, 40, 49].map(|c| sh.binds(0, c)), [None; 5]);
+    }
+
+    #[test]
     fn a_driven_value_plays_is_sent_on_and_lets_go_of_the_hardware() {
         let (sh, mut s) = (Shared::default(), Surface::default());
         sh.bind(15, 5, 3);
         s.value(&sh, 3, 0.5);
         cc(&mut s, &sh, 0.5, 0.5); // the fader has hold
         for _ in 0..2 {
-            sh.drive(3, 0.2);
+            sh.drive(3, 0.2, 0.5);
             assert_eq!((s.value(&sh, 3, 0.5), sh.uncommitted(3)), (0.2, Some(0.2)));
             cc(&mut s, &sh, 0.6, 0.5);
             assert_eq!(s.value(&sh, 3, 0.5), 0.2, "the fader waits again");
@@ -618,9 +811,9 @@ mod tests {
     fn an_older_commit_coming_back_does_not_undo_a_newer_drive() {
         let (sh, mut s) = (Shared::default(), Surface::default());
         s.value(&sh, 3, 0.5);
-        sh.drive(3, 0.3);
+        sh.drive(3, 0.3, 0.5);
         sh.committed(3, 0.3);
-        sh.drive(3, 0.8);
+        sh.drive(3, 0.8, 0.5);
         assert_eq!(s.value(&sh, 3, 0.5), 0.8);
         assert_eq!(s.value(&sh, 3, 0.3), 0.8, "0.3 arrives late");
         assert_eq!(sh.uncommitted(3), Some(0.8));

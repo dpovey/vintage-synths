@@ -93,7 +93,7 @@ VOLUME and the effects.
 
 ## Launchkey 61
 
-Faders: the six balance knobs from left to right, SWING BEAT, ACCENT; the ninth is VOLUME. Knobs: TUNE and DECAY of the bass drum, of the snare drum and of the cymbal, then DECAY of the open and the closed hi-hat.
+Faders: the six balance knobs from left to right, SWING BEAT, ACCENT; the ninth is VOLUME. Knobs: TUNE and DECAY of the bass drum, of the snare drum and of the cymbal, then DECAY of the open and the closed hi-hat. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

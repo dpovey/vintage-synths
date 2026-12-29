@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
   for (int i = 0; i < 50 && GetForegroundWindow() != app; i++) { SetForegroundWindow(app); Sleep(100); }
   if (GetForegroundWindow() != app) puts("     the window is not in front");
   Sleep(300);
-  SIZE a = {0}, b = {0}; RECT c;
+  SIZE a = {0}, b = {0}; RECT c, first; GetClientRect(app, &first);
 
   // the first page's cards are 200 wide and 184 high, 10 apart, from 18 and about 60 down
   click(app, 160 * k, 160 * k, 160 * k, 160 * k);
@@ -95,7 +95,7 @@ int main(int argc, char **argv) {
   click(app, 50 * k, 19 * k, 50 * k, 19 * k);
   GetClientRect(app, &c); RECT r = {0};
   if (p) { GetWindowRect(p, &r); MapWindowPoints(NULL, app, (POINT *)&r, 2); }
-  printf("%s the first page again: %ld x %ld, the panel out of sight\n", ok(abs(c.right - (int)(1080 * k)) < 3 && r.right < 0), c.right, c.bottom);
+  printf("%s the first page again: %ld x %ld, the panel out of sight\n", ok(abs(c.right - first.right) < 3 && abs(c.bottom - first.bottom) < 3 && r.right < 0), c.right, c.bottom);
   click(app, 320 * k, 160 * k, 320 * k, 160 * k);
   HWND q = panel("the second synth", &a);
   // the new panel may be given the number the old one had

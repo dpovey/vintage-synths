@@ -39,7 +39,7 @@ panel, much as on the original:
 
 ## Launchkey 61
 
-Knobs: cutoff, resonance, envelope, decay, accent, tuning, tempo and number of steps. The first eight faders do the same, the ninth is volume.
+Knobs: cutoff, resonance, envelope, decay, accent, tuning, tempo and number of steps. The first eight faders do the same, the ninth is volume. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 
