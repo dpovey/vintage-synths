@@ -69,7 +69,7 @@ pub struct Tee {
     /// Where it rests, of the 15 V.
     pub rest: f64,
 }
-/// The op-amp's gain times its bandwidth, in Hz, and its gain at rest.
+/// The op-amp's gain times its bandwidth, in Hz, and its gain for what does not move.
 const SPEED: f64 = 1e6;
 const GAIN: f64 = 1e4;
 impl Tee {
@@ -102,6 +102,8 @@ pub struct Ring {
     /// The parts with which steps of this length, and an op-amp without delay, give the same ringing.
     r: f64,
     leg: f64,
+    /// What is between the inputs is the output through the gain; this is gain / (1 + gain).
+    g: f64,
     h: f64,
     /// From the minus input to the middle, and from there to the output.
     v: [f64; 2],
@@ -112,26 +114,30 @@ pub struct Ring {
 }
 impl Ring {
     pub fn new(tee: Tee, sr: f32) -> Self {
-        let mut ring = Self { tee, r: 0.0, leg: 0.0, h: 1.0 / sr as f64, v: [0.0; 2], was: 0.0, up: 0.0, settles: 0.0 };
-        ring.tune(tee);
+        let mut ring = Self { tee, r: 0.0, leg: 0.0, g: 0.0, h: 1.0 / sr as f64, v: [0.0; 2], was: 0.0, up: 0.0, settles: 0.0 };
+        ring.tune(1.0, 1.0);
         ring
     }
     pub fn settle(&mut self) {
         (self.v, self.was, self.up) = ([0.0; 2], 0.0, 0.0);
     }
-    /// Other parts; the capacitors keep their charge.
-    pub fn tune(&mut self, tee: Tee) {
-        self.tee = tee;
+    /// Rings so many times as long and as high as drawn; the capacitors keep their charge.
+    pub fn tune(&mut self, long: f64, high: f64) {
+        let tee = self.tee;
         let (decay, turn) = tee.rings();
+        let (decay, turn) = (decay / long, turn * high);
+        // the drawn op-amp's gain allows little more ringing than there is, so for more of it a better one takes its place
+        let gain = GAIN * (long * high).powi(2).max(1.0);
+        self.g = gain / (1.0 + gain);
         // what the trapezoidal rule takes for exp(s·h) is at 2/h·tanh(s·h/2)
         let (a, b) = (-decay * self.h, turn * self.h);
         let d = a.cosh() + b.cos();
         let s = (2.0 / self.h * a.sinh() / d, 2.0 / self.h * b.sin() / d);
-        // with q = r·C, l = leg·C and the gain at rest, which stays as it is: q·l = p and 2l + q/g = d
-        let (p, g) = (1.0 / (s.0 * s.0 + s.1 * s.1), GAIN + 1.0);
+        // with q = r·C, l = leg·C and that gain: q·l = p and 2l + q/g = d
+        let (p, g) = (1.0 / (s.0 * s.0 + s.1 * s.1), gain + 1.0);
         let d = -2.0 * s.0 * p;
         let root = (d * d - 8.0 * p / g).max(0.0).sqrt();
-        let q = [(d - root) * g / 2.0, (d + root) * g / 2.0].into_iter().min_by(|x, y| (x / tee.c - tee.r).abs().total_cmp(&(y / tee.c - tee.r).abs())).unwrap();
+        let q = [(d - root) * g / 2.0, (d + root) * g / 2.0].into_iter().min_by(|x, y| (x / tee.c - tee.r * long).abs().total_cmp(&(y / tee.c - tee.r * long).abs())).unwrap();
         self.r = q / tee.c;
         self.leg = p / (q * tee.c);
         self.settles = (-self.h / (self.leg * tee.c)).exp();
@@ -150,16 +156,15 @@ impl Ring {
         let [lo, hi] = AMP.map(|x| x as f64 - rest);
         let [a, b] = self.v;
         let was = self.was;
-        // what is between the inputs is the output through the gain
-        const G: f64 = GAIN / (1.0 + GAIN);
-        let free = |a: f64, b: f64, p: f64| G * (p - a - b);
+        let g = self.g;
+        let free = |a: f64, b: f64, p: f64| g * (p - a - b);
         let now = free(a, b, was);
         if (lo..=hi).contains(&now) {
             // d/dt a = i/C, d/dt b = (i - mid/leg)/C with i = -(a + b)/r - up and mid = out + b, by the trapezoidal rule
             let (k, l, m) = (self.h / (2.0 * c * self.r), self.h / (2.0 * c * self.leg), self.h / c * up);
-            let (ra, rb) = (a - k * (a + b) - m, b - k * (a + b) - l * (now + b) - m - l * G * plus);
+            let (ra, rb) = (a - k * (a + b) - m, b - k * (a + b) - l * (now + b) - m - l * g * plus);
             // (1 + k)a + k b = ra, x a + y b = rb
-            let (x, y) = (k - l * G, 1.0 + k + l * (1.0 - G));
+            let (x, y) = (k - l * g, 1.0 + k + l * (1.0 - g));
             let det = (1.0 + k) * y - k * x;
             self.v = [(y * ra - k * rb) / det, ((1.0 + k) * rb - x * ra) / det];
         } else {

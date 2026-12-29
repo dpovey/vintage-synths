@@ -132,6 +132,23 @@ fn a_second_stroke_adds_to_what_still_rings() {
     }
 }
 
+/// Keys can come sooner than the original's steps do, while the line of the last stroke is still down.
+#[test]
+fn a_roll_strikes_every_time() {
+    for d in Drum::ALL {
+        for gap in [0.02, 0.03, 0.0536, 0.06, 0.09] {
+            let sound = Sound { conga: [true; 2], ..Default::default() };
+            let all: Vec<_> = (0..20).map(|i| (gap * i as f32, d)).collect();
+            let x = &play(96000.0, gap * 20.0, &sound, &all)[d as usize];
+            // a stroke meets what still rings, with it or against it
+            let each: Vec<f32> = x.chunks((gap * 96000.0) as usize).take(20).map(|x| x.iter().fold(0.0f32, |a, x| a.max(x.abs()))).collect();
+            let least = each[1..].iter().fold(f32::MAX, |a, x| a.min(*x)) / each[0];
+            println!("{d:?} every {gap} s: at least {least:.2} of the first");
+            assert!(least > 0.4, "{d:?} {gap}: {each:.2?}");
+        }
+    }
+}
+
 #[test]
 fn the_closed_hi_hat_stops_the_open_one() {
     let after = |strokes: &[(f32, Drum)]| {
@@ -183,10 +200,14 @@ fn tune_and_decay_do_what_they_say() {
         assert!((down / here - 0.707).abs() < 0.03 && (up / here - 1.414).abs() < 0.05);
     }
     for d in Drum::ALL {
-        let fall = |decay| falls(&[with(d, 0.5, decay)], 96000.0)[1];
-        let (short, here, long) = (fall(0.25), fall(0.5), fall(0.75));
-        println!("{d:?}: {short} {here} {long} ms");
-        assert!(short < here && here < long, "{d:?}");
+        let mut s = Sound::default();
+        // 20 dB down; the last of these is past the next stroke for the open hi-hat
+        let ms = [0.0, 0.25, 0.5, 0.75, 1.0].map(|decay| {
+            s.decay[d as usize] = decay;
+            falls(&[play(96000.0, 2.0, &s, &[(0.0, d)])[d as usize].clone()], 96000.0)[1]
+        });
+        println!("{d:?}: {ms:.0?} ms");
+        assert!(ms.is_sorted_by(|a, b| a < b), "{d:?}");
     }
 }
 

@@ -128,6 +128,28 @@ fn the_rhythm_starts_strokes_on_its_steps_and_goes_with_the_song() {
     assert_eq!(run(&mut Voice::new(SR), &Patch { swing_all: false, ..q }, 0.9).parts[4], run(&mut Voice::new(SR), &Patch { swing: 0.5, ..q }, 0.9).parts[4]);
 }
 
+/// The short steps leave the line that strikes a drum less time to come back.
+#[test]
+fn a_step_is_struck_however_far_it_swings() {
+    for beats in [0.25, 0.125] {
+        for d in [Bass, Snare, Low, High, Rim, Claves] {
+            let mut p = Patch { run: true, swing_all: true, swing: 0.857, ..patch() };
+            set(&mut p, 0, d, &(0..16).collect::<Vec<_>>());
+            if let Plays::Own { beats: b, .. } = &mut p.plays { *b = beats }
+            let x = &run(&mut Voice::new(SR), &p, 2.1).parts[d as usize];
+            // what each step brings before the next, the short ones being 2/7 as long as without swing
+            let (short, steps) = (24000.0 * beats * 2.0 / 7.0, (1.0 / beats) as usize);
+            let least = (0..4 * steps).map(|i| {
+                let (beat, i, half) = (i / steps, i % steps, steps / 2);
+                let at = beat as f64 * 24000.0 + short * if i < half { 6 * i } else { 5 * half + i } as f64;
+                peak(&x[at as usize + 20..(at + short) as usize + 20])
+            }).fold(f32::MAX, f32::min);
+            println!("{d:?}: {least:.3} of {:.3}", peak(x));
+            assert!(least > 0.3 * peak(x), "{d:?} {beats}");
+        }
+    }
+}
+
 #[test]
 fn keys_run_it_and_the_fill_comes_at_once() {
     let mut p = patch();

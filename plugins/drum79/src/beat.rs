@@ -27,6 +27,17 @@ pub struct Score {
     pub beats: f64,
     pub bars: [Bar; PARTS],
 }
+impl Score {
+    /// How many steps a beat has.
+    pub fn per_beat(&self) -> f64 {
+        1.0 / self.beats
+    }
+    /// How many steps swing together: a beat's, so that the beat stays where it is. A beat of three can't be halved.
+    fn swings(&self) -> Option<u32> {
+        let n = self.per_beat().round() as u32;
+        (n > 1 && n.is_power_of_two()).then_some(n)
+    }
+}
 
 /// One button of the original's sixteen.
 #[derive(Debug)]
@@ -142,6 +153,10 @@ const LATE: f64 = 0.25;
 #[derive(Clone, Default)]
 pub struct Leader {
     clock: Clock,
+    tempo: f64,
+    /// How long its steps were at the last sample, in beats, and how many samples ago one began.
+    beats: f64,
+    since: u32,
     on: bool,
     /// Just started: the first step may be due though no line was passed.
     fresh: bool,
@@ -158,11 +173,17 @@ pub struct Leader {
 impl Leader {
     /// Call it before each run of samples, with where the song is; without a beat, it keeps its own time at that tempo.
     pub fn follow(&mut self, t: &Transport) {
+        self.tempo = t.tempo;
         self.clock.follow(t);
     }
-    /// `share`: of every four steps' time, what the first two get.
-    pub fn swing(&mut self, share: f64) {
-        self.clock.swing(share - 0.5);
+    /// `share`: of a beat's time, what the first half of its steps get.
+    pub fn swing(&mut self, share: f64, s: &Score) {
+        let n = s.swings();
+        self.clock.swing(if n.is_some() { share - 0.5 } else { 0.0 }, n.unwrap_or(2));
+    }
+    /// Seconds from the step it is at to the next one.
+    pub fn step_seconds(&self) -> f64 {
+        self.clock.length() * 60.0 / self.tempo.max(1.0)
     }
     /// From bar 1, or in a playing song from where that is.
     pub fn start(&mut self, s: &Score) {
@@ -192,8 +213,16 @@ impl Leader {
     /// One sample on, also while it is stopped. What to play, if a step begins here. `every`: the last of so many bars is a fill; 0 is never.
     #[inline]
     pub fn next(&mut self, s: &Score, every: u32, sr: f32) -> Option<(Part, usize)> {
-        let tick = self.clock.next(s.beats, sr);
+        let mut tick = self.clock.next(s.beats, sr);
+        let was = std::mem::replace(&mut self.beats, s.beats);
+        self.since = self.since.saturating_add(1);
         if !self.on { return None }
+        if was != s.beats && was > 0.0 {
+            // the bar goes on from the same beat, and a step that begins right here is still to be played
+            self.from = (self.from as f64 * was / s.beats).round() as i64;
+            let past = self.clock.progress() * self.clock.length();
+            tick |= self.since > 2 && past < 2.0 * self.tempo / 60.0 / sr as f64;
+        }
         // a song's bars count from its start
         if self.clock.playing() { self.from = 0 }
         let len = s.len.max(1) as i64;
@@ -221,6 +250,7 @@ impl Leader {
             None if every > 0 && bar.rem_euclid(every) == every - 1 => Part::Fill,
             None => if bar.rem_euclid(2) == 0 { Part::First } else { Part::Second },
         };
+        if due { self.since = 0 }
         due.then_some((self.part, step))
     }
 }
@@ -326,13 +356,50 @@ mod tests {
     }
 
     #[test]
+    fn steps_of_another_length_go_on_from_the_same_beat() {
+        // sixteen steps to a bar of four beats, and twelve; 24000 samples to a beat
+        let (four, three) = (score(16), Score { beats: 1.0 / 3.0, ..score(12) });
+        // after an intro, bar 1 starts at beat 4
+        let mut l = Leader::default();
+        l.fill();
+        run(&mut l, &four, 0, 0..24000 * 6, None);
+        let got = run(&mut l, &three, 0, 24000 * 6..24000 * 13, None);
+        assert_eq!((got[0].1, got[0].2), (First, 6), "{got:?}");
+        let bars: Vec<_> = got.iter().filter(|x| x.2 == 0).map(|x| (x.0, x.1)).collect();
+        assert!(bars.len() == 2 && bars[0].0.abs_diff(24000 * 8) <= 1 && bars[1].0.abs_diff(24000 * 12) <= 1 && bars[0].1 == Second && bars[1].1 == First, "{bars:?}");
+        // and in a song at a block that begins on the bar
+        for (a, b) in [(&four, &three), (&three, &four)] {
+            let mut l = Leader::default();
+            run(&mut l, a, 0, 0..96000, Some(0.0));
+            let got = run(&mut l, b, 0, 96000..96100, Some(0.0));
+            assert_eq!(got, [(96000, Second, 0)]);
+        }
+    }
+
+    #[test]
+    fn swing_leaves_every_beat_where_it_is() {
+        for beats in [0.25, 0.125, 1.0 / 3.0, 1.0 / 6.0] {
+            let (s, n) = (Score { beats, ..score(24) }, (1.0 / beats).round() as usize);
+            let mut l = Leader::default();
+            l.swing(0.8, &s);
+            let got = run(&mut l, &s, 0, 0..24000 * 3, None);
+            assert_eq!(got.len(), 3 * n);
+            for x in &got {
+                let (beat, i) = (x.2 / n, x.2 % n);
+                let share = if n % 3 == 0 { i as f64 / n as f64 } else if i < n / 2 { 1.6 * i as f64 / n as f64 } else { 0.8 + 0.4 * (i as f64 / n as f64 - 0.5) };
+                assert!(x.0.abs_diff(((beat as f64 + share) * 24000.0) as usize) <= 2, "{beats}: {x:?}");
+            }
+        }
+    }
+
+    #[test]
     fn whatever_is_changed_while_it_plays_it_stays_in_the_pattern() {
         let mut rng = synth_dsp::Noise::new(5);
         let mut dice = |n: usize| ((rng.next() * 0.5 + 0.5) * n as f32) as usize % n;
         let (mut l, mut at) = (Leader::default(), 0.0);
         for _ in 0..20000 {
             let s = Score { beats: [0.25, 1.0 / 3.0, 0.125][dice(3)], ..score([12, 16, 20, 1, 7][dice(5)]) };
-            match dice(20) { 0 => at = dice(1000) as f64 * 0.1, 1 => l.stop(), 2 | 3 => l.fill(), 4 => l.swing(0.5 + 0.03 * dice(12) as f64), _ => {} }
+            match dice(20) { 0 => at = dice(1000) as f64 * 0.1, 1 => l.stop(), 2 | 3 => l.fill(), 4 => l.swing(0.5 + 0.03 * dice(12) as f64, &s), _ => {} }
             let tempo = 40.0 + dice(260) as f64;
             l.follow(&Transport { tempo, beat: (dice(30) != 0).then_some(at) });
             l.start(&s);

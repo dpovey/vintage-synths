@@ -78,6 +78,9 @@ struct Line {
     volts: f32,
     left: u32,
     back: f32,
+    /// Samples it was to be down, and samples since it fell.
+    down: u32,
+    since: u32,
 }
 const FALL: f32 = -4.85;
 impl Line {
@@ -86,10 +89,12 @@ impl Line {
         Self { back: (-1.0 / (22e3 * farads * sr)).exp(), ..Self::default() }
     }
     fn hit(&mut self, secs: f32, sr: f32) {
-        (self.volts, self.left) = (FALL, (secs * sr) as u32);
+        let down = (secs * sr) as u32;
+        (self.volts, self.left, self.down, self.since) = (FALL, down, down, 0);
     }
     #[inline]
     fn next(&mut self) -> f32 {
+        self.since = self.since.saturating_add(1);
         if self.left > 0 { self.left -= 1 } else { self.volts *= self.back }
         self.volts
     }
@@ -101,6 +106,9 @@ struct Strike {
     net: Filter<3, 3>,
     diode: Junction,
     ohms: f32,
+    /// What the line's capacitor holds when it is charged all the way, and the samples it takes for that to change by a factor e.
+    full: f32,
+    slow: f32,
 }
 impl Strike {
     /// `farads` lead to `a`, which `down` ties to ground; the diode comes from `b`. `after` draws what is at `b` and regate the node that is asked for.
@@ -113,11 +121,22 @@ impl Strike {
         let out = after(&mut c, b);
         let net = c.build([line, a, b], [a, b, out], sr as f64);
         let ohms = net.through(0, 1) + net.through(1, 2) - net.through(0, 2) - net.through(1, 1);
-        Self { line: Line::new(farads as f32, sr), net, diode: Junction::diode(), ohms }
+        let (farads, down) = (farads as f32, down as f32);
+        Self { line: Line::new(farads, sr), net, diode: Junction::diode(), ohms, full: 2.0 * farads * sr * FALL, slow: farads * (down + 22e3) * sr }
     }
     fn settle(&mut self) {
         self.net.reset();
-        (self.line.volts, self.line.left) = (0.0, 0);
+        self.line = Line { back: self.line.back, ..Line::default() };
+    }
+    /// The original's steps leave the line up for as long as it was down. A key can come sooner; then the line is taken to have been down for the first half
+    /// of the time and up for the second, so that it falls again.
+    fn hit(&mut self, secs: f32, sr: f32) {
+        if self.line.since < 2 * self.line.down {
+            let left = (-0.5 * self.line.since as f32 / self.slow).exp();
+            // the first of its capacitors is the line's
+            self.net.charge(0, self.full * (1.0 - left) * left);
+        }
+        self.line.hit(secs, sr);
     }
     /// Volts at `b` and at the node asked for. `load`: a current into `b`.
     #[inline]
@@ -177,10 +196,9 @@ impl Loud {
     }
 }
 
-/// A `Ring` with the panel's two knobs: TUNE gate the resistor to ground, DECAY the one across, and the first makes good what that does to the pitch.
+/// A `Ring` with the panel's two knobs. Both change its resistors, so that TUNE leaves the time it rings and DECAY the pitch.
 #[derive(Clone)]
 struct Tuned {
-    drawn: Tee,
     ring: Ring,
     now: [f32; 2],
     /// What the other parts across it are to be divided by.
@@ -188,7 +206,7 @@ struct Tuned {
 }
 impl Tuned {
     fn new(drawn: Tee, sr: f32) -> Self {
-        Self { drawn, ring: Ring::new(drawn, sr), now: [0.5; 2], long: 1.0 }
+        Self { ring: Ring::new(drawn, sr), now: [0.5; 2], long: 1.0 }
     }
     #[inline]
     fn next(&mut self, plus: f32, up: f32, tune: f32, decay: f32) -> f32 {
@@ -199,8 +217,7 @@ impl Tuned {
     fn turn(&mut self, tune: f32, decay: f32) {
         self.now = [tune, decay];
         self.long = times(decay);
-        let (long, pitch) = (self.long as f64, times(tune) as f64);
-        self.ring.tune(Tee { r: self.drawn.r * long, leg: self.drawn.leg / long / pitch, ..self.drawn });
+        self.ring.tune(self.long as f64, times(tune).sqrt() as f64);
     }
 }
 
@@ -297,7 +314,8 @@ impl Snare {
         let (_, e) = self.wires.next(self.load);
         let open = (e / 1e6 + y / 2.2e6) * 687.5e3;
         let base = self.base.through(noise - open, 687.5e3).max(0.0);
-        self.load = (open + base * 687.5e3 - e) / 1e6;
+        // DECAY has the wires' capacitor empty as much more slowly as the filter
+        self.load = (open + base * 687.5e3 - e) / 1e6 / self.ring.long;
         let i = self.valve.next(noise, base, sr) + y / 1.5e6;
         // 470k with 68 pF across
         self.treble += (amp(-470e3 * i) - self.treble) / (0.5 + 470e3 * 68e-12 * sr);
@@ -818,20 +836,20 @@ impl Kit {
     pub fn hit(&mut self, d: Drum, secs: f32, sound: &Sound) {
         let sr = self.sr;
         match d {
-            Drum::Bass => self.bass.strike.line.hit(secs, sr),
+            Drum::Bass => self.bass.strike.hit(secs, sr),
             Drum::Snare => {
-                self.snare.body.line.hit(secs, sr);
-                self.snare.wires.line.hit(secs, sr);
+                self.snare.body.hit(secs, sr);
+                self.snare.wires.hit(secs, sr);
             }
             Drum::Low | Drum::High => {
                 let i = (d == Drum::High) as usize;
                 let tom = &mut self.toms[i];
                 tom.conga = sound.conga[i];
-                tom.strike.line.hit(secs, sr);
-                if tom.conga { tom.slap.line.hit(secs, sr) }
+                tom.strike.hit(secs, sr);
+                if tom.conga { tom.slap.hit(secs, sr) }
             }
-            Drum::Rim => self.rim.strike.line.hit(secs, sr),
-            Drum::Claves => self.claves.strike.line.hit(secs, sr),
+            Drum::Rim => self.rim.strike.hit(secs, sr),
+            Drum::Claves => self.claves.strike.hit(secs, sr),
             Drum::Bell => self.bell.envelope.hit(sr),
             Drum::Cymbal => self.cymbal.hit(sr),
             Drum::Open => self.open.g = -14.8,

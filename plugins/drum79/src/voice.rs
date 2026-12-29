@@ -41,7 +41,7 @@ pub struct Patch {
     pub fill: bool,
     /// The last of so many bars is a fill; 0 is never.
     pub every: u32,
-    /// Of every four steps' time, what the first two get: from a half up. The second: other rhythms than the Swing ones have it too.
+    /// Of a beat's time, what the first half of its steps get: from a half up. The second: other rhythms than the Swing ones have it too.
     pub swing: f64,
     pub swing_all: bool,
     pub plays: Plays,
@@ -205,7 +205,7 @@ impl Voice {
     fn step(&mut self, (part, step): (Part, usize), p: &Patch) {
         let bar = self.score.bars[part as usize];
         let loud = if has(&bar, None, step) { 1.0 + p.accent } else { 1.0 };
-        let secs = (0.5 * 60.0 * self.score.beats / self.tempo.max(1.0)) as f32;
+        let secs = 0.5 * self.leader.step_seconds() as f32;
         let congas = congas(p);
         // the closed hi-hat comes last: on the same step it stops the open one
         for d in Drum::ALL {
@@ -219,7 +219,7 @@ impl Voice {
     fn settle(&mut self, p: &Patch) {
         if self.made.as_ref() != Some(&p.plays) { (self.score, self.made) = (score(&p.plays), Some(p.plays)) }
         let swings = p.swing_all || matches!(p.plays, Plays::Rhythm { group: SWING, .. });
-        self.leader.swing(if swings { p.swing } else { 0.5 });
+        self.leader.swing(if swings { p.swing } else { 0.5 }, &self.score);
         if let Some(t) = self.news.take() {
             self.playing = t.beat.is_some();
             self.tempo = if self.playing { t.tempo } else { p.tempo as f64 };
@@ -294,9 +294,9 @@ impl Engine for Voice {
     fn step(&self) -> Option<usize> {
         self.leader.place().map(|p| p.1)
     }
-    /// The bar that plays, from 0 (the first, the second, the intro, the fill), and whether an intro or a fill plays or is to come.
+    /// The bar that plays, from 0 (the first, the second, the intro, the fill), whether an intro or a fill plays or is to come, and a beat's steps.
     fn readings(&self) -> [f32; READINGS] {
-        [self.leader.place().map_or(0.0, |p| p.0 as u8 as f32), self.leader.filling() as u8 as f32, 0.0, 0.0]
+        [self.leader.place().map_or(0.0, |p| p.0 as u8 as f32), self.leader.filling() as u8 as f32, self.score.per_beat() as f32, 0.0]
     }
     fn sounding(&self) -> u128 {
         let long = (LIGHT_S * self.sr) as u32;

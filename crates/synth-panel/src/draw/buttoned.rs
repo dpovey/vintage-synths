@@ -44,7 +44,7 @@ const INKS: [Color32; 3] = [Color32::from_rgb(0xff, 0xa0, 0x4e), CREAM, Color32:
 /// knobs, `Silver(true)` and `Dial` large ones, a `Set` as the sixteen buttons, a `Switch` of three as the coloured ones, a `Rocker` as an upright
 /// slide switch, a `Pad` and a `Cap`. On the lid `Knob` and `Slide`, and in the drawer `Slide`, a `Value` and `Steps`. `Section::light` is the lamp
 /// that beats while it runs; the engine's first reading is the bar that plays (the first, the second, the intro, the fill), its second is 1
-/// while an intro or a fill is on or to come.
+/// while an intro or a fill is on or to come, its third a beat's steps.
 pub(crate) const fn style(b: &'static Buttons) -> Style {
     Style { top: SHELL[0], bottom: SHELL[1], ink: GREY, look: Look::Buttoned(b) }
 }
@@ -413,7 +413,8 @@ pub(super) fn panel(p: &Pen, b: &Buttons, def: &Panel, l: &Layout, ps: &[P1], sh
     print(p, def);
     names(p, b, ps, ps[b.rhythm].plain() as usize, ps[b.variation].plain() as usize);
     // on for the first half of every beat
-    let beat = sh.light.load(Relaxed) && sh.step.load(Relaxed) % 4 < 2;
+    let steps = (sh.readings()[2].round() as usize).max(1);
+    let beat = sh.light.load(Relaxed) && 2 * (sh.step.load(Relaxed) as usize % steps) < steps;
     lamp(p, l.light.unwrap_or_default(), beat, 4.0);
     if l.size.y > CASE { drawer(p, b, l, ps, sh, v) }
     controls(p, b, l, ps, sh, v);
