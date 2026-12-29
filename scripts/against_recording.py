@@ -15,6 +15,10 @@ the file for its second channel. notes/recordings.md says what was compared and 
                           square, or sub for a saw with a square an octave below it, whose height is fitted too
   level PART ...          how fast a note rises and falls, in dB a second; a fall is even in dB when both its halves are as steep. A release is
                           best given as a part of its own
+  whistle PART ...        a filter that rings by itself and follows an envelope, one part for each fall, from where the key is let go: whether its pitch falls as an
+                          exponential in octaves, whether its level is straight in octaves, and its harmonics 2, 3 and 5 against the 1st along the way
+  pulse PART ...          the width of a steady low pulse with no saw to divide by; the coupling's high-pass and a low-pass are fitted with it
+  noise PART ...          noise through a low-pass, all parts averaged: which ladder fits its quarter octaves, with white noise and with any even tilt of it
   self-test               measures sounds it makes itself, with known settings
 
   uv run --with numpy --with scipy --with soundfile scripts/against_recording.py waves "saw.wav@0.1-0.6" "pulse.wav@0.1-0.6"
@@ -285,6 +289,100 @@ def level(name, x, sr):
     return near, rise, falls
 
 
+def whistle(name, x, sr):
+    size, t, f, a = int(0.03 * sr), [], [], []
+    w, n = np.hanning(size), np.arange(size) / sr
+    hz = np.fft.rfftfreq(8 * size, 1 / sr)
+    inside = (hz > 60) & (hz < 3000)
+    half = size // 2
+    for i in range(0, len(x) - size, int(0.005 * sr)):
+        s = x[i:i + size]
+        g = hz[inside][np.abs(np.fft.rfft(s * w, 8 * size))[inside].argmax()]
+        for _ in range(4):
+            z = s * np.exp(-2j * np.pi * g * n)
+            p, q = ((v * np.hanning(half)).sum() for v in (z[:half], z[-half:]))
+            g += np.angle(q * np.conj(p)) / (2 * np.pi * (size - half) / sr)
+        t.append(i / sr)
+        f.append(g)
+        a.append(2 * np.abs((s * w * np.exp(-2j * np.pi * g * n)).sum()) / w.sum())
+    t, f, a = np.array(t), np.log2(np.maximum(f, 1)), np.array(a)
+    lost = (a < 0.08 * a.max()) | (f < np.log2(80))
+    end = np.argmax(lost) if lost.any() else len(t)
+    if end < 20:
+        raise SystemExit(f"{name}: no whistle to follow")
+    t, f, a = t[:end], f[:end], a[:end]
+    straight = np.abs(np.polyval(np.polyfit(f, a, 1), f) - a).mean() / a.max()
+    fits = [least_squares(lambda p: 1200 * (p[0] + p[1] * np.exp(-t / np.exp(p[2])) - f), [f[-1] - 0.5, 2, np.log(tau)], loss="soft_l1", f_scale=5) for tau in (0.2, 0.5, 1)]
+    r = min(fits, key=lambda r: r.cost)
+    off = np.median(np.abs(1200 * (r.x[0] + r.x[1] * np.exp(-t / np.exp(r.x[2])) - f)))
+    up = np.flatnonzero((x[:-1] < 0) & (x[1:] >= 0))
+    up = up + x[up] / (x[up] - x[up + 1])
+    over = {}
+    for want in (500, 300, 200, 120):
+        long = (up[6:] - up[:-6]) / 6 / sr
+        at = np.flatnonzero((np.abs(np.log2(1 / long / want)) < 0.05) & (up[:-6] / sr < t[-1]))
+        if len(at):  # six periods, stretched to one length
+            y = np.interp(np.interp(np.arange(0, 6, 1 / 256), np.arange(7), up[at[0]:at[0] + 7]), np.arange(len(x)), x)
+            y = db(np.fft.rfft(y * np.hanning(len(y))))  # the window hides the level's fall
+            over[want] = [y[6 * k] - y[6] for k in (2, 3, 5)]
+    print(f"{name}: {2**f[0]:.0f} to {2**f[-1]:.0f} Hz in {t[-1]:.2f} s; in octaves an exponential of {np.exp(r.x[2]):.3f} s, off by {off:.0f} cents; level straight in octaves "
+          f"within {100 * straight:.1f} % of its top; harmonics 2, 3 and 5 " + ", ".join(f"at {k} Hz {' '.join(f'{v:.0f}' for v in h)}" for k, h in over.items()) + " dB")
+    return np.exp(r.x[2]), off, straight, over
+
+
+def pulse(name, x, sr):
+    f = pitch(x, sr, 15)
+    h = np.abs(harmonics(x, sr, f, 60))
+    n = np.arange(1, len(h) + 1)
+    h = db(h * n)
+
+    def off(p):
+        most = p[1] - 40 * np.log10(1 + (n * f / np.exp(p[2])) ** 2) - 10 * np.log10(1 + (p[3] / n / f) ** 2)
+        # a null is as deep as the noise lets it be, so nothing below 40 dB counts
+        return most + db(np.maximum(np.abs(np.sin(np.pi * n * p[0])), 0.01)) - np.maximum(h, most - 40)
+
+    starts = [[w, h.max(), np.log(hz), f] for w in np.arange(0.03, 0.5, 0.005) for hz in (30 * f, 100 * f, 400 * f)]
+    starts.sort(key=lambda p: np.abs(off(p) - np.median(off(p))).mean())
+    r = min((least_squares(off, p, bounds=([0.02, -200, np.log(4 * f), 0], [0.5, 200, 11, 6 * f]), x_scale=[0.01, 5, 0.5, 10], loss="soft_l1") for p in starts[:8]),
+            key=lambda r: r.cost)
+    e = np.sqrt((off(r.x) ** 2).mean())
+    print(f"{name}: {f:.2f} Hz, {100 * r.x[0]:.1f} % wide, high-pass at {r.x[3]:.0f} Hz, {len(h)} harmonics off by {e:.2f} dB")
+    return r.x[0], e
+
+
+# what stands under each one's response, to which the feedback is added; and the feedback at which it rings by itself
+LADDERS = {"diodes": (lambda s: s**4 + 19 / 3 * s**3 + 35 / 3 * s**2 + 6 * s + 1 / 3, 9.8), "2 poles": (lambda s: (1 + s) ** 2, 200),
+           "3 poles": (lambda s: (1 + s) ** 3, 8), "4 poles": (lambda s: (1 + s) ** 4, 4)}
+
+
+def noise(name, parts):
+    size, power, count = 4096, 0, 0
+    for x, sr in parts:
+        for i in range(0, len(x) - size + 1, size // 2):
+            power = power + np.abs(np.fft.rfft(x[i:i + size] * np.hanning(size))) ** 2
+            count += 1
+    if not count:
+        raise SystemExit(f"each part needs {size / sr:.3f} s")
+    hz = np.fft.rfftfreq(size, 1 / sr)
+    c = 60 * 2 ** (np.arange(33) / 4)
+    c = c[c < 0.4 * sr]
+    y = np.array([10 * np.log10(power[(hz >= f / 2**0.125) & (hz < f * 2**0.125)].mean() / count + 1e-20) for f in c])
+    out = {}
+    for tilt in (0.001, 6):
+        for kind, (under, rings) in LADDERS.items():
+
+            def off(p):
+                h = np.abs((under(0) + p[1]) / (under(1j * c / np.exp(p[0])) + p[1])) ** 2
+                return 10 * np.log10(10 ** (p[2] / 10) * h * (c / 300) ** (p[4] / 3.0103) + 10 ** (p[3] / 10)) - y
+
+            r = min((least_squares(off, [np.log(f), k * rings, y[:5].mean(), y.min(), 0], x_scale=[1, rings / 4, 10, 10, 2],
+                                   bounds=([3, 0, -200, -200, -tilt], [10, rings, 200, 200, tilt])) for f in (100, 300, 900) for k in (0.1, 0.6)), key=lambda r: r.cost)
+            out[kind, tilt > 1] = np.sqrt((r.fun**2).mean()), r.x[4]
+    print(f"{name}: {count} spectra; off by, with white noise, " + ", ".join(f"{k} {out[k, False][0]:.2f}" for k in LADDERS)
+          + " dB; with a tilt " + ", ".join(f"{k} {out[k, True][0]:.2f} ({out[k, True][1]:+.1f} dB an octave)" for k in LADDERS))
+    return out
+
+
 def self_test():
     sr = 44100
     t = np.arange(int(0.6 * sr)) / sr
@@ -343,6 +441,26 @@ def self_test():
     _, _, falls = level("level", wave * np.maximum(1 - t, 0) ** 3, sr)  # not even: steeper towards its end
     assert falls[1] > 1.5 * falls[0], falls
 
+    for tau, third in ((0.3, 0.02), (0.8, 0.005)):
+        e = np.exp(-t / tau)
+        turn = 2 * np.pi * np.cumsum(60 * 2 ** (3 * e)) / sr
+        got, off, straight, over = whistle("whistle", e * (np.sin(turn) + third * np.sin(3 * turn)), sr)
+        assert abs(got / tau - 1) < 0.05 and off < 5 and straight < 0.01 and all(abs(h[1] - 20 * np.log10(third)) < 1 for h in over.values()), (got, off, straight, over)
+    _, _, straight, _ = whistle("whistle", e**3 * np.sin(turn), sr)
+    assert straight > 0.03, straight
+
+    for f, w in ((23, 0.475), (23, 0.5), (60, 0.2), (33, 0.05)):
+        n = np.arange(1, int(8000 / f))
+        a = 2 * np.sin(np.pi * n * w) / n / np.sqrt(1 + (50 / n / f) ** 2) / (1 + (n * f / 2500) ** 2) ** 2
+        got, e = pulse("pulse", sum(b * np.sin(2 * np.pi * k * f * t + k) for k, b in zip(n, a)), sr)
+        assert abs(got - w) < 0.002 and e < 0.5, (got, e)
+
+    white, hz = np.fft.rfft(np.random.default_rng(1).normal(size=20 * sr)), np.fft.rfftfreq(20 * sr, 1 / sr)
+    for kind, (under, rings) in LADDERS.items():
+        y = np.fft.irfft(white / (under(1j * hz / 400) + 0.3 * min(rings, 10)))
+        got = noise(kind, [(y + 1e-4 * np.abs(y).max() * np.random.default_rng(2).normal(size=len(y)), sr)])
+        assert min(LADDERS, key=lambda k: got[k, False][0]) == kind and got[kind, False][0] < 0.5, got
+
 
 if __name__ == "__main__":
     match sys.argv[1:]:
@@ -363,6 +481,14 @@ if __name__ == "__main__":
         case ["level", *parts]:
             for p in parts:
                 level(p, *part(p))
+        case ["whistle", *parts]:
+            for p in parts:
+                whistle(p, *part(p))
+        case ["pulse", *parts]:
+            for p in parts:
+                pulse(p, *part(p))
+        case ["noise", *parts] if parts:
+            noise(f"{parts[0]} and {len(parts) - 1} more" if len(parts) > 1 else parts[0], [part(p) for p in parts])
         case ["louder", plain, accent]:
             louder(part(plain), part(accent))
         case ["self-test"]:
