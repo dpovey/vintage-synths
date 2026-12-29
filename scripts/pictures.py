@@ -36,6 +36,7 @@ PICTURES = {
     "sample83-sounds": ("sample83", "Lumber Room", ["midi", "90", "24", "64", "run", ".2"]), "sample83-harmonics": ("sample83", "Tin Telescope", [*click(284, 39), *CHORD]),
     "sample83-composer": ("sample83", "Clockwork Tram", [*click(1130, 39), "tempo", "112", "play", "0", "run", "1.3"]), "hybrid87": ("hybrid87", "Struck and Sung", CHORD),
     "hybrid87-editor": ("hybrid87", "Struck and Sung", [*click(406, 137), *CHORD]), "bass81": ("bass81", "First Light", BASS),
+    "drum79": ("drum79", "Plain Bread", RUN), "drum79-steps": ("drum79", "Slow Giant", [*click(620, 31), *RUN]),
     "drum80": ("drum80", "Night Bakery", RUN), "drum80-pattern": ("drum80", "Broken Lift", [*click(500, 31), *RUN]),
     "bass81-pattern": ("bass81", "Hot Wire", [*click(1069, 92), *BASS]), "table82": ("table82", "Long Dawn", CHORD),
     "table82-drawer": ("table82", "Long Dawn", [*CHORD, "run", "2", *click(1202, 238)]), "frankensynth26": ("frankensynth26", "Cheap Clock", CHORD),

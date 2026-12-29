@@ -2869,6 +2869,7 @@ dependencies = [
  "crossbeam-queue",
  "desk71",
  "digi83",
+ "drum79",
  "drum80",
  "duo78",
  "eframe",

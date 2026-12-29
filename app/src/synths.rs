@@ -33,6 +33,7 @@ synths! {
     mono78,
     poly78,
     quad78,
+    drum79,
     drum80,
     octa80,
     bass81,
