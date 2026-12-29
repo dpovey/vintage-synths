@@ -1,5 +1,7 @@
 //! ADSR with the exponential curves of a capacitor charging through a resistor.
 
+use crate::unit::{Host, Rate};
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Stage {
     Idle,
@@ -69,6 +71,11 @@ impl Env {
     /// Goes on from where another one was.
     pub fn resume(&mut self, (v, stage): (f32, Stage)) {
         (self.v, self.stage, self.peak) = (v, stage, v.max(1.0));
+    }
+    /// `next`, at the host's rate.
+    #[inline]
+    pub fn run(&mut self, p: &Adsr, rate: Rate<Host>) -> f32 {
+        self.next(p, rate.hz())
     }
     /// Attack time is 0 to full; decay and release times are to within 1 % of their target.
     #[inline]

@@ -1,8 +1,9 @@
 use super::*;
 use std::f32::consts::TAU;
-use synth_dsp::{env::Adsr, fm::pair::{IndexEnvelope, PairSet}, osc::Sub};
+use synth_dsp::{env::Adsr, fm::pair::{IndexEnvelope, PairSet}, osc::Sub, unit::{Host, Hz, Pitch, Rate, Twice}, value::Position};
 
 const SR: f32 = 96000.0;
+const HOST: Rate<Host> = Rate::host(0.5 * SR);
 const MAKE: Make = Make { sample_rate: 48000.0, voice: 0 };
 
 fn rms(x: &[f32]) -> f32 {
@@ -11,7 +12,14 @@ fn rms(x: &[f32]) -> f32 {
 fn play(o: &mut dyn Oscillator, n: Note) -> Vec<Sound> {
     (0..9600).map(|_| o.next(&n)).collect()
 }
-const NOTE: Note = Note { dt: 220.0 / SR, wave: Wave::Saw, width: 0.3, sub: Sub::Oct1, sync: None, pair: PairSet { index: 0.6, ..Note::NO_PAIR }, clock: None };
+/// An A, unless `wanted` changes it.
+fn note(wanted: impl Fn(Note) -> Note) -> Note {
+    wanted(Note { step: Hz(220.0) / HOST.doubled(), wave: Wave::Saw, width: 0.3, sub: Sub::Oct1, sync: None, pair: PairSet { index: 0.6, ..Note::NO_PAIR }, clock: None })
+}
+/// What `f` gives for so many samples at `SR`, counted.
+fn fast(samples: usize, mut f: impl FnMut(Rate<Twice>, usize) -> f32) -> Vec<f32> {
+    (0..samples).map(|n| f(HOST.doubled(), n)).collect()
+}
 
 /// Patches save numbers. If this fails, a part was put anywhere but at the end of its list.
 #[test]
@@ -28,8 +36,8 @@ fn numbers_never_change() {
     assert_eq!(ids(AMPS), ["poly78", "quad78"]);
     assert_eq!(ids(CHORUSES), ["off", "poly82", "quad78", "string74", "twin77"]);
     assert_eq!(ids(RING_MODS), ["off", "twin77"]);
-    assert_eq!(Wave::ALL.map(Wave::name), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine", "8'", "4'", "8'+4'", "Opens", "Synced", "Folds", "Vowels", "Choir", "Bells"]);
-    assert_eq!(LfoWave::ALL.map(LfoWave::name), ["Triangle", "Square", "Random", "Noise", "Sine", "Saw", "Fall"]);
+    assert_eq!(Wave::ALL.iter().map(|w| w.name()).collect::<Vec<_>>(), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine", "8'", "4'", "8'+4'", "Opens", "Synced", "Folds", "Vowels", "Choir", "Bells"]);
+    assert_eq!(LfoWave::ALL.iter().map(|w| w.name()).collect::<Vec<_>>(), ["Triangle", "Square", "Random", "Noise", "Sine", "Saw", "Fall"]);
 }
 
 #[test]
@@ -39,7 +47,7 @@ fn every_oscillator_plays_every_wave_in_tune_and_at_one_level() {
         for &wave in i.has.waves {
             let mut o = (i.make)(&MAKE);
             o.key(Key::First);
-            let s = play(&mut *o, Note { wave, ..NOTE });
+            let s = play(&mut *o, note(|n| Note { wave, ..n }));
             let level = rms(&s.iter().map(|s| s.wave).collect::<Vec<_>>());
             assert!((0.4..1.3).contains(&level), "{} {wave:?}: {level}", i.id);
             let cycles = s.iter().filter(|s| s.wrap.is_some()).count();
@@ -49,24 +57,24 @@ fn every_oscillator_plays_every_wave_in_tune_and_at_one_level() {
             assert!(mean.abs() < 0.1, "{} {wave:?}: mean {mean}", i.id);
         }
         for &sub in i.has.subs {
-            let s = play(&mut *(i.make)(&MAKE), Note { sub, ..NOTE });
+            let s = play(&mut *(i.make)(&MAKE), note(|n| Note { sub, ..n }));
             assert!(rms(&s.iter().map(|s| s.sub).collect::<Vec<_>>()) > 0.3, "{} {sub:?}", i.id);
         }
         let mut o = (i.make)(&MAKE);
-        assert!(!i.has.subs.is_empty() || play(&mut *o, NOTE).iter().all(|s| s.sub == 0.0));
-        assert!((1200.0 * (o.hz(69.0) / 440.0).log2()).abs() < 5.0);
+        assert!(!i.has.subs.is_empty() || play(&mut *o, note(|n| n)).iter().all(|s| s.sub == 0.0));
+        assert!((1200.0 * (o.hz(Pitch(69.0)).0 / 440.0).log2()).abs() < 5.0);
     }
 }
 
 #[test]
 fn width_and_sync_are_where_the_list_says() {
     let changes = |i: &Info<dyn Oscillator, OscillatorHas>, wave, a: Note| {
-        let (x, y) = (play(&mut *(i.make)(&MAKE), Note { wave, ..NOTE }), play(&mut *(i.make)(&MAKE), Note { wave, ..a }));
+        let (x, y) = (play(&mut *(i.make)(&MAKE), note(|n| Note { wave, ..n })), play(&mut *(i.make)(&MAKE), Note { wave, ..a }));
         x.iter().zip(&y).any(|(x, y)| (x.wave - y.wave).abs() > 0.01)
     };
     for i in OSCILLATORS {
-        assert_eq!(changes(i, i.has.wave(Wave::Pulse), Note { width: 0.9, ..NOTE }), i.has.width, "{}", i.id);
-        assert_eq!(changes(i, i.has.wave(Wave::Saw), Note { sync: Some(0.5), ..NOTE }), i.has.syncs, "{}", i.id);
+        assert_eq!(changes(i, i.has.wave(Wave::Pulse), note(|n| Note { width: 0.9, ..n })), i.has.width, "{}", i.id);
+        assert_eq!(changes(i, i.has.wave(Wave::Saw), note(|n| Note { sync: Some(0.5), ..n })), i.has.syncs, "{}", i.id);
     }
 }
 
@@ -77,7 +85,7 @@ fn the_wavetables_are_the_ones_they_are_called() {
     assert_eq!([0, 4, 7, 16, 17, 23].map(|t| NAMES[t]), ["Saw Opens", "Sync Saw", "Folding", "Vowels", "Choir", "Bells"]);
     let i = OSCILLATORS.iter().find(|i| i.id == "table82").unwrap();
     let bright = |width| {
-        let s = play(&mut *(i.make)(&MAKE), Note { wave: Wave::Opens, width, ..NOTE });
+        let s = play(&mut *(i.make)(&MAKE), note(|n| Note { wave: Wave::Opens, width, ..n }));
         rms(&s[200..].windows(2).map(|w| w[1].wave - w[0].wave).collect::<Vec<_>>())
     };
     assert!(bright(0.9) > 3.0 * bright(0.0), "it opens");
@@ -95,10 +103,10 @@ fn keys_of_one_clock_keep_their_octaves_in_step() {
     let mut last = 0.0;
     for n in 0..96000 {
         let bend = if (20000..30000).contains(&n) { 0.3 } else { 0.0 };
-        let a = low.next(&Note { wave: Wave::Four, width: 0.0, clock: Some(at(&clock, 45, bend)), ..NOTE }).wave;
+        let a = low.next(&note(|n| Note { wave: Wave::Four, width: 0.0, clock: Some(at(&clock, 45, bend)), ..n })).wave;
         // the higher key comes later, and is the same wave as the lower one's 4' all the same, also after both were bent
         if n > 5000 {
-            let b = high.next(&Note { wave: Wave::Eight, width: 0.0, clock: Some(at(&clock, 57, bend)), ..NOTE }).wave;
+            let b = high.next(&note(|n| Note { wave: Wave::Eight, width: 0.0, clock: Some(at(&clock, 57, bend)), ..n })).wave;
             assert!((a - b).abs() < 1e-2, "{n}: {a} {b}");
         }
         clock.advance(1);
@@ -106,7 +114,7 @@ fn keys_of_one_clock_keep_their_octaves_in_step() {
     }
     // another key without a new start: no step beyond the wave's own
     clock.advance(1);
-    let next = low.next(&Note { wave: Wave::Four, width: 0.0, clock: Some(at(&clock, 46, 0.0)), ..NOTE }).wave;
+    let next = low.next(&note(|n| Note { wave: Wave::Four, width: 0.0, clock: Some(at(&clock, 46, 0.0)), ..n })).wave;
     assert!((next - last).abs() < 0.3, "{last} {next}");
 }
 
@@ -117,7 +125,7 @@ fn a_pair_hears_its_settings_and_its_keys() {
         let sound = |pair| {
             let mut o = (i.make)(&MAKE);
             o.key(Key::First);
-            play(&mut *o, Note { wave: i.has.waves[0], pair, ..NOTE })
+            play(&mut *o, note(|n| Note { wave: i.has.waves[0], pair, ..n }))
         };
         let base = bright(&sound(Note::NO_PAIR));
         let set = PairSet { index: 0.7, ..Note::NO_PAIR };
@@ -135,7 +143,7 @@ fn every_filter_passes_the_same_level_and_opens_at_its_cutoff() {
     for i in FILTERS {
         let through = |hz: f32, cutoff, level: f32, res| {
             let mut f = (i.make)(&MAKE);
-            let y: Vec<f32> = (0..19200).map(|n| f.next(level * (TAU * hz * n as f32 / SR).sin(), cutoff, res, SR)).collect();
+            let y: Vec<f32> = fast(19200, |rate, n| f.next(level * (TAU * hz * n as f32 / SR).sin(), Hz(cutoff), res, rate));
             rms(&y[9600..]) / (level * std::f32::consts::FRAC_1_SQRT_2)
         };
         let small = through(200.0, 10000.0, 0.02, 0.0);
@@ -153,7 +161,7 @@ fn only_a_pair_has_a_high_pass_of_its_own() {
     for i in FILTERS {
         let through = |high| {
             let mut f = (i.make)(&MAKE);
-            rms(&(0..19200).map(|n| f.next_pair(0.1 * (TAU * 200.0 * n as f32 / SR).sin(), high, 5000.0, 0.0, SR)).collect::<Vec<_>>()[9600..])
+            rms(&fast(19200, |rate, n| f.next_pair(0.1 * (TAU * 200.0 * n as f32 / SR).sin(), high, Hz(5000.0), 0.0, rate))[9600..])
         };
         let [open, shut, peak] = [(4.0, 0.0), (11.0, 0.0), (200f32.log2(), 1.0)].map(|(log_hz, resonance)| through(HighHalf { log_hz, resonance }));
         if i.id == "twin77" {
@@ -171,7 +179,7 @@ fn every_filter_rings_at_its_cutoff_when_resonance_is_full() {
             // the capacitors in this one's loop leave it hardly any resonance so low
             if i.id == "bass81" && cutoff < 1000.0 { continue }
             let mut f = (i.make)(&MAKE);
-            let y: Vec<f32> = (0..96000).map(|n| f.next(if n < 50 { 0.5 } else { 0.0 }, cutoff, 1.0, SR)).collect();
+            let y: Vec<f32> = fast(96000, |rate, n| f.next(if n < 50 { 0.5 } else { 0.0 }, Hz(cutoff), 1.0, rate));
             let (first, last) = (&y[100..100 + (SR * 10.0 / cutoff) as usize], &y[48000..]);
             let y = if dies { first } else { last };
             let hz = y.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count() as f32 * SR / y.len() as f32;
@@ -187,7 +195,7 @@ fn every_filter_rings_at_its_cutoff_when_resonance_is_full() {
 fn a_high_pass_works_only_on_its_side() {
     for i in HIGH_PASSES {
         let mut h = (i.make)(&MAKE);
-        let worked: Vec<bool> = [Side::Before, Side::After].iter().map(|s| (0..5000).map(|_| h.next(*s, 1.0, 500.0, 0.0, SR)).last().unwrap() < 0.01).collect();
+        let worked: Vec<bool> = [Side::Before, Side::After].iter().map(|s| *fast(5000, |rate, _| h.next(*s, 1.0, Hz(500.0), 0.0, rate)).last().unwrap() < 0.01).collect();
         let want = match i.id { "off" => [false, false], "quad78" | "mono78" | "mono78late" => [true, false], _ => [false, true] };
         assert_eq!(worked, want, "{}", i.id);
     }
@@ -197,7 +205,7 @@ fn a_high_pass_works_only_on_its_side() {
 fn a_high_pass_rings_only_if_the_list_says_so() {
     for i in HIGH_PASSES {
         let mut h = (i.make)(&MAKE);
-        let y: Vec<f32> = (0..96000).map(|n| h.next(Side::Before, if n < 50 { 0.5 } else { 0.0 }, 1000.0, 1.0, SR)).collect();
+        let y: Vec<f32> = fast(96000, |rate, n| h.next(Side::Before, if n < 50 { 0.5 } else { 0.0 }, Hz(1000.0), 1.0, rate));
         assert_eq!((0.1..3.0).contains(&rms(&y[48000..])), i.has.resonance, "{}", i.id);
     }
 }

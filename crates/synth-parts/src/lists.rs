@@ -38,16 +38,16 @@ pub const HIGH_PASSES: &[Info<HighPassPart, HighPassHas>] = &[
 /// Poly-78's is also in Poly-82 and Quad-78, which only mark the resonance differently, and it is Octa-80's four-pole, whose resonance
 /// stops just short of ringing. Octa-80's here is its two-pole.
 pub const FILTERS: &[Info<dyn Filter>] = &[
-    Info { id: "mono70", from: "Mono-70", make: filter::mono70, has: () },
-    Info { id: "mono82", from: "Mono-82", make: filter::mono82, has: () },
-    Info { id: "poly78", from: "Poly-78", make: filter::poly78, has: () },
-    Info { id: "duo78", from: "Duo-78", make: filter::duo78, has: () },
+    Info { id: "mono70", from: "Mono-70", make: filter::made::<filter::Mono70>, has: () },
+    Info { id: "mono82", from: "Mono-82", make: filter::made::<filter::Mono82>, has: () },
+    Info { id: "poly78", from: "Poly-78", make: filter::made::<filter::Poly78>, has: () },
+    Info { id: "duo78", from: "Duo-78", make: filter::made::<filter::Duo78>, has: () },
     Info { id: "octa80", from: "Octa-80", make: filter::octa80, has: () },
-    Info { id: "bass81", from: "Bass-81", make: filter::bass81, has: () },
+    Info { id: "bass81", from: "Bass-81", make: filter::made::<filter::Bass81>, has: () },
     Info { id: "mono78", from: "Mono-78", make: filter::mono78, has: () },
     Info { id: "mono78late", from: "Mono-78 Late", make: filter::mono78_late, has: () },
-    Info { id: "twin77", from: "Twin-77", make: filter::twin77, has: () },
-    Info { id: "grid71", from: "Grid-71", make: filter::grid71, has: () },
+    Info { id: "twin77", from: "Twin-77", make: filter::made::<filter::Twin77>, has: () },
+    Info { id: "grid71", from: "Grid-71", make: filter::made::<filter::Grid71>, has: () },
 ];
 
 /// Mono-82's is also in Poly-78 and Duo-78; Quad-78's differs from Poly-82's by less than 2 % of its level.

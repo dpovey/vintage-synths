@@ -10,6 +10,9 @@ pub enum Sub {
     /// 25 % pulse, two octaves down.
     Oct2Pulse,
 }
+impl crate::value::Position for Sub {
+    const ALL: &'static [Self] = &[Self::Oct1, Self::Oct2, Self::Oct2Pulse];
+}
 
 #[derive(Clone, Default)]
 pub struct Osc {

@@ -4,7 +4,7 @@
 //! A part's number is its place in its list (`lists.rs`). Patches save the number, so lists only ever grow at the end.
 //! Making a part allocates; running, clearing and changing it doesn't.
 
-mod filter;
+pub mod filter;
 mod lists;
 mod modulation;
 mod osc;

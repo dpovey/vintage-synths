@@ -7,7 +7,7 @@ pub(super) const SR: f32 = 48000.0;
 pub(super) fn oscillating(part: usize) -> Oscillating {
     let env = IndexEnvelope { attack_s: 0.001, decay_s: 0.5, sustain: 0.9 };
     Oscillating {
-        part, tune: 0.0, wave: Wave::Saw, width: 0.0, width_lfo: 0.0, pitch_lfo: 0.0, sub: 0.0, sub_kind: Sub::Oct1,
+        part, tune: Semis(0.0), wave: Wave::Saw, width: 0.0, width_lfo: 0.0, pitch_lfo: 0.0, sub: 0.0, sub_kind: Sub::Oct1,
         pair: PairSet { ratio: 1.0, index: 0.7, feedback: 0.0, env }, sync: false,
     }
 }
@@ -17,9 +17,9 @@ pub(super) fn env(part: usize) -> (usize, EnvelopeSet) {
 /// One saw through an open filter.
 pub(super) fn plain() -> Patch {
     Patch {
-        volume: 1.0, tune_cents: 0.0, mode: Mode::Poly, glide_s: 0.0, detune: 0.0, spread: 0.0, drift: 0.0, bend: 2.0,
+        volume: 1.0, tune: Cents(0.0), mode: Mode::Poly, glide: Secs(0.0), detune: 0.0, spread: 0.0, drift: 0.0, bend: Semis(2.0),
         osc: [oscillating(0), oscillating(0)], level: [0.8, 0.0], ring: 0.0, noise: 0.0, pink: false, drive_db: 0.0,
-        high_pass: 0, high_hz: 100.0, high_step: 1, high_peak: 0.0, filter: 1, cutoff_hz: 12000.0, resonance: 0.0, pair_hz: 30.0, pair_resonance: 0.0, filter_env: 0.0, filter_lfo: 0.0, filter_key: 0.0,
+        high_pass: 0, high: Hz(100.0), high_step: 1, high_peak: 0.0, filter: 1, cutoff: Hz(12000.0), resonance: 0.0, pair_high: Hz(30.0), pair_resonance: 0.0, filter_env: 0.0, filter_lfo: 0.0, filter_key: 0.0,
         env: [env(0), env(0)], lfo: 0, lfo_hz: 5.0, lfo_wave: LfoWave::Triangle, lfo_delay: 0.0,
         sampler: 0, sample_hz: 8.0, sample_source: Source::Noise, sample_by_key: false, sample_lag_s: 0.0005,
         ring_part: 0, ring_set: RingSet { mix: 0.5, log_hz: 6.0, depth: 0.0, attack_s: 0.01, decay_s: 0.3 }, amp: 0, amp_drive: 0.5, velocity: 0.0, chorus: 0, chorus_setting: 0, rows: [(Origin::Off, Target::Off, 0.0); ROWS],
@@ -28,7 +28,7 @@ pub(super) fn plain() -> Patch {
 pub(super) const PAIR: usize = 6;
 pub(super) const FILTER_PAIR: usize = 8;
 pub(super) fn render(s: &mut Frankensynth, p: &Patch, secs: f32) -> [Vec<f32>; 2] {
-    let n = (s.sr * secs) as usize;
+    let n = (s.rate.hz() * secs) as usize;
     let (mut l, mut r) = (vec![0.0; n], vec![0.0; n]);
     l.chunks_mut(32).zip(r.chunks_mut(32)).for_each(|(l, r)| s.render(p, l, r));
     [l, r]
@@ -90,8 +90,8 @@ pub(super) fn every_part(p: Patch) -> Vec<(String, Patch)> {
 pub(super) fn busy() -> Patch {
     let p = plain();
     Patch {
-        osc: [Oscillating { sub: 0.4, width: 0.4, width_lfo: 0.3, pitch_lfo: 0.1, wave: Wave::Pulse, ..p.osc[0] }, Oscillating { tune: 7.05, sync: true, ..p.osc[1] }],
-        level: [0.6, 0.6], ring: 0.3, noise: 0.1, filter: 0, cutoff_hz: 900.0, resonance: 0.4, filter_env: 0.3, filter_lfo: 0.3, filter_key: 0.5, spread: 0.5, drift: 0.5,
+        osc: [Oscillating { sub: 0.4, width: 0.4, width_lfo: 0.3, pitch_lfo: 0.1, wave: Wave::Pulse, ..p.osc[0] }, Oscillating { tune: Semis(7.05), sync: true, ..p.osc[1] }],
+        level: [0.6, 0.6], ring: 0.3, noise: 0.1, filter: 0, cutoff: Hz(900.0), resonance: 0.4, filter_env: 0.3, filter_lfo: 0.3, filter_key: 0.5, spread: 0.5, drift: 0.5,
         rows: [
             (Origin::LfoWheel, Target::Pitch, 0.1), (Origin::Held, Target::Cutoff, 0.3), (Origin::Env1, Target::Pitch2, 0.4),
             (Origin::Osc2, Target::Cutoff, 0.3), (Origin::Velocity, Target::Resonance, 0.2), (Origin::Noise, Target::Pitch1, 0.05),
@@ -127,7 +127,7 @@ fn every_part_in_every_slot_sounds_at_a_sensible_level() {
 fn every_oscillator_with_every_filter_and_wave_is_about_as_loud() {
     for o in 0..OSCILLATORS.len() {
         for filter in 0..FILTERS.len() {
-            for wave in Wave::ALL {
+            for &wave in Wave::ALL {
                 let x = play(&Patch { osc: [Oscillating { wave, ..oscillating(o) }; 2], filter, ..plain() }, 57, 0.3);
                 let level = db(rms(&x[4800..]));
                 assert!((-20.0..-4.0).contains(&level), "{} {wave:?} into {}: {level:.1} dB", OSCILLATORS[o].id, FILTERS[filter].id);
@@ -140,7 +140,7 @@ fn every_oscillator_with_every_filter_and_wave_is_about_as_loud() {
 fn it_never_blows_up() {
     let mut p = busy();
     (p.resonance, p.drive_db, p.amp_drive, p.level, p.ring, p.noise) = (1.0, 18.0, 1.0, [1.0; 2], 1.0, 1.0);
-    (p.pair_resonance, p.pair_hz, p.ring_set) = (1.0, p.cutoff_hz, RingSet { mix: 1.0, log_hz: 7.6, depth: 1.0, ..p.ring_set });
+    (p.pair_resonance, p.pair_high, p.ring_set) = (1.0, p.cutoff, RingSet { mix: 1.0, log_hz: 7.6, depth: 1.0, ..p.ring_set });
     p.rows = [
         (Origin::Osc1, Target::Pitch2, 1.0), (Origin::Osc2, Target::Pitch1, 1.0), (Origin::Noise, Target::Cutoff, 1.0),
         (Origin::Held, Target::HighPass, -1.0), (Origin::Osc2, Target::Resonance, 1.0), (Origin::Osc1, Target::Amp, 1.0),
@@ -161,7 +161,7 @@ fn it_never_blows_up() {
 fn a_part_changes_without_a_click() {
     let mut soft = plain();
     // no edges of its own, so that any other shows
-    (soft.cutoff_hz, soft.filter_lfo, soft.high_pass) = (300.0, 0.3, 2);
+    (soft.cutoff, soft.filter_lfo, soft.high_pass) = (Hz(300.0), 0.3, 2);
     soft.rows[0] = (Origin::Held, Target::Cutoff, 0.2);
     let all = every_part(soft);
     for slot in ["osc 1", "high-pass", "filter", "env 1", "env 2", "lfo", "sampler", "ring mod", "amp", "chorus"] {
@@ -201,7 +201,7 @@ fn pressure_moves_only_the_key_that_is_pressed_or_all_of_them() {
 #[test]
 fn a_new_connection_makes_no_step() {
     let mut p = plain();
-    p.cutoff_hz = 300.0;
+    p.cutoff = Hz(300.0);
     let mut q = p;
     q.rows[2] = (Origin::Wheel, Target::Cutoff, 0.5);
     let mut r = p;
@@ -221,14 +221,14 @@ fn a_new_connection_makes_no_step() {
 
 #[test]
 fn rows_reach_every_destination() {
-    let base = Patch { resonance: 0.3, cutoff_hz: 1500.0, high_pass: 2, level: [0.5, 0.5], ring: 0.2, noise: 0.2, osc: [Oscillating { wave: Wave::Pulse, width: 0.3, ..oscillating(0) }; 2], ..plain() };
-    for to in Target::ALL.into_iter().skip(1) {
+    let base = Patch { resonance: 0.3, cutoff: Hz(1500.0), high_pass: 2, level: [0.5, 0.5], ring: 0.2, noise: 0.2, osc: [Oscillating { wave: Wave::Pulse, width: 0.3, ..oscillating(0) }; 2], ..plain() };
+    for &to in Target::ALL.iter().skip(1) {
         let mut base = base;
         // these belong to one part
         if matches!(to, Target::Index1 | Target::Index2) { base.osc.iter_mut().for_each(|o| o.part = PAIR) }
-        if to == Target::FilterHigh { (base.filter, base.pair_hz) = (FILTER_PAIR, 200.0) }
+        if to == Target::FilterHigh { (base.filter, base.pair_high) = (FILTER_PAIR, Hz(200.0)) }
         let straight = play(&base, 57, 0.3);
-        for from in Origin::ALL.into_iter().skip(1) {
+        for &from in Origin::ALL.iter().skip(1) {
             let mut p = base;
             p.rows[3] = (from, to, 0.7);
             let mut s = Frankensynth::new(SR);
@@ -247,7 +247,7 @@ fn rows_reach_every_destination() {
 fn a_filter_pair_moves_together() {
     // the high-pass alone, low-pass out of the way: what 220 Hz comes to says where it is
     let at = |set: &dyn Fn(&mut Patch)| {
-        let mut p = Patch { filter: FILTER_PAIR, cutoff_hz: 16000.0, pair_hz: 880.0, osc: [Oscillating { wave: Wave::Triangle, ..oscillating(2) }; 2], ..plain() };
+        let mut p = Patch { filter: FILTER_PAIR, cutoff: Hz(16000.0), pair_high: Hz(880.0), osc: [Oscillating { wave: Wave::Triangle, ..oscillating(2) }; 2], ..plain() };
         p.env[0].1.adsr.sustain = 1.0;
         set(&mut p);
         let mut s = Frankensynth::new(SR);
@@ -282,7 +282,7 @@ fn a_row_moves_pitch_by_what_it_says() {
 
 #[test]
 fn sync_makes_the_second_follow_the_first() {
-    let p = Patch { osc: [oscillating(5), Oscillating { tune: 6.4, sync: true, ..oscillating(4) }], level: [0.0, 0.8], ..plain() };
+    let p = Patch { osc: [oscillating(5), Oscillating { tune: Semis(6.4), sync: true, ..oscillating(4) }], level: [0.0, 0.8], ..plain() };
     let on = play(&p, 57, 1.0);
     assert!(level(&on[9600..], 220.0) > 0.03, "a synced oscillator has its master's pitch");
     let mut free = p;
@@ -322,7 +322,7 @@ fn a_struck_pair_plucks_each_time_and_an_index_can_follow_the_velocity() {
 
 #[test]
 fn a_ratio_that_was_moved_ends_exact() {
-    let mut p = Patch { osc: [oscillating(PAIR); 2], cutoff_hz: 5000.0, ..plain() };
+    let mut p = Patch { osc: [oscillating(PAIR); 2], cutoff: Hz(5000.0), ..plain() };
     p.osc[0].pair.env.sustain = 1.0;
     let mut s = Frankensynth::new(SR);
     s.note_on(69, 1.0, &p);
@@ -361,9 +361,9 @@ fn a_divider_keeps_octaves_in_step_between_voices() {
     assert!(spread(of("string74"), 0.0, true) < 1.01, "{}", spread(of("string74"), 0.0, true));
     assert!(spread(of("mono82"), 0.0, false) > 1.02 && spread(of("mono82"), 0.0, true) > 1.02, "the test would notice");
     // at every pitch, also one that puts the clock where it started
-    for tune in [-12.0, 0.0, 12.0, 24.0] {
+    for tune in [-12.0, 0.0, 12.0, 24.0].map(Semis) {
         let p = Patch { osc: [Oscillating { tune, ..oscillating(of("string74")) }; 2], ..plain() };
-        assert!(rms(&play(&p, 57, 0.3)[4800..]) > 0.05, "{tune}");
+        assert!(rms(&play(&p, 57, 0.3)[4800..]) > 0.05, "{tune:?}");
     }
     // the second one taken up later adds up with the first as if it had been there from the start
     let one = oscillating(of("string74"));
@@ -406,7 +406,7 @@ fn each_phrase_sweeps_the_second_ring_modulator() {
 #[test]
 fn the_ring_modulator_gives_sum_and_difference() {
     let square = |tune| Oscillating { wave: Wave::Square, tune, ..oscillating(5) };
-    let p = Patch { osc: [square(0.0), square(5.3)], level: [0.0; 2], ring: 0.8, ..plain() };
+    let p = Patch { osc: [square(Semis(0.0)), square(Semis(5.3))], level: [0.0; 2], ring: 0.8, ..plain() };
     let x = &play(&p, 69, 1.0)[9600..];
     let (a, b) = (440.0, 440.0 * 2f64.powf(5.3 / 12.0));
     assert!(level(x, b - a) > 0.05 && level(x, a + b) > 0.05);
@@ -453,7 +453,7 @@ fn mono_and_unison_play_the_newest_key_and_go_back() {
 #[test]
 fn a_glide_starts_at_the_last_note() {
     for mode in [Mode::Poly, Mode::Mono, Mode::Unison] {
-        let p = Patch { mode, glide_s: 0.5, ..plain() };
+        let p = Patch { mode, glide: Secs(0.5), ..plain() };
         let mut s = Frankensynth::new(SR);
         s.note_on(45, 1.0, &p);
         assert!((s.voices[0].note - 45.0).abs() < 1e-6, "the first note has nothing to glide from");
@@ -504,7 +504,7 @@ fn a_note_after_one_that_the_pedal_holds_has_its_own_attack() {
 #[test]
 fn a_level_turned_off_or_a_new_mode_makes_no_step() {
     // a triangle has no edges to hide a step
-    let dull = Patch { osc: [Oscillating { wave: Wave::Triangle, ..oscillating(1) }; 2], cutoff_hz: 4000.0, ..plain() };
+    let dull = Patch { osc: [Oscillating { wave: Wave::Triangle, ..oscillating(1) }; 2], cutoff: Hz(4000.0), ..plain() };
     // a new mode lets the notes go, which must not be what is heard
     let mut slow = dull;
     slow.env[1].1.adsr = Adsr { attack_s: 0.1, decay_s: 1.0, sustain: 1.0, release_s: 3.0 };
@@ -533,7 +533,7 @@ fn after_a_change_of_mode_every_voice_glides_from_the_last_key() {
     let mut s = Frankensynth::new(SR);
     for n in 0..8 { s.note_on(40 + 3 * n, 1.0, &plain()) }
     render(&mut s, &plain(), 0.1);
-    let p = Patch { mode: Mode::Unison, glide_s: 0.5, ..plain() };
+    let p = Patch { mode: Mode::Unison, glide: Secs(0.5), ..plain() };
     render(&mut s, &p, 0.01);
     s.note_on(50, 1.0, &p);
     assert!(s.voices.iter().all(|v| v.note == 61.0));

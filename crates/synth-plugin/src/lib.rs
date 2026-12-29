@@ -6,6 +6,9 @@ pub mod controls;
 pub mod effects;
 pub mod outboard;
 mod remote;
+#[cfg(doctest)]
+mod mistakes;
+pub mod settings;
 
 use nih_plug::prelude::*;
 use nih_plug::wrapper::clap::Wrapper;
@@ -141,7 +144,7 @@ pub trait Instrument: 'static {
     const NAME: &'static str;
     const CLAP_ID: &'static str;
     const DESCRIPTION: &'static str;
-    /// The parameters' ids in the order `Params` declares them; `params!` makes both this and the numbering.
+    /// The parameters' ids in the order `Params` declares them; `params!` and `settings!` make both this and the numbering.
     const IDS: &'static [&'static str];
     /// The patch library as the build script gathers it: `include_str!(concat!(env!("OUT_DIR"), "/bank.json"))`.
     const PATCHES: &'static str;
@@ -231,7 +234,7 @@ macro_rules! export {
         #[cfg(feature = "plugin")]
         use $crate::Synth;
         #[cfg(feature = "plugin")]
-        nih_export_clap!(Synth<$instrument> $(, Synth<$more>)*);
+        ::nih_plug::nih_export_clap!(Synth<$instrument> $(, Synth<$more>)*);
         #[cfg(feature = "plugin")]
         clap_wrapper::export_auv2!();
         #[cfg(feature = "plugin")]

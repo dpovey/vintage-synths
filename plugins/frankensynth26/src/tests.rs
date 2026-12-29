@@ -1,4 +1,5 @@
 use super::*;
+use synth_dsp::value::Position;
 
 #[test]
 fn the_panel_shows_every_parameter_and_presets_fit() {
@@ -20,10 +21,11 @@ fn the_matrix_keeps_its_numbers() {
 #[test]
 fn a_ratio_is_a_half_or_a_whole_number_and_up_to_99_percent_more() {
     let p = SynthParams::default();
-    for (text, coarse) in [("0.5", 0), ("1", 1), ("31", 31)] { assert_eq!(p.osc1_ratio.string_to_normalized_value(text), Some(p.osc1_ratio.preview_normalized(coarse)), "{text}") }
-    for (text, fine) in [("x1.41", 41), ("1.05", 5), ("x1", 0), ("7", 7)] { assert_eq!(p.osc2_ratio_fine.string_to_normalized_value(text), Some(p.osc2_ratio_fine.preview_normalized(fine)), "{text}") }
     let map = p.param_map();
-    assert_eq!(p.osc1_ratio.string_to_normalized_value("3.9"), None);
+    let reads = |i: Ix, text: &str| unsafe { map[i as usize].1.string_to_normalized_value(text).map(|v| map[i as usize].1.preview_plain(v)) };
+    for (text, coarse) in [("0.5", 0.0), ("1", 1.0), ("31", 31.0)] { assert_eq!(reads(Ix::osc1_ratio, text), Some(coarse), "{text}") }
+    for (text, fine) in [("x1.41", 41.0), ("1.05", 5.0), ("x1", 0.0), ("7", 7.0)] { assert_eq!(reads(Ix::osc2_ratio_fine, text), Some(fine), "{text}") }
+    assert_eq!(reads(Ix::osc1_ratio, "3.9"), None);
     let ratio = |coarse: i32, fine: i32| {
         let mut read = |i: usize| match i {
             i if i == Ix::osc1_ratio as usize => coarse as f32,

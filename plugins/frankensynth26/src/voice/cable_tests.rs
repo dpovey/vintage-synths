@@ -71,7 +71,7 @@ fn cables_in_place_of_the_fixed_connections_sound_the_same() {
     let after = [(J::mix, J::filter_in), (J::filter, J::hpf_in), (J::hpf, J::vca_in)];
     for (high_pass, chain) in [(3, before), (4, before), (2, after), (1, after)] {
         for amp in [0, 1] {
-            let mut p = Patch { high_pass, high_hz: 200.0, high_peak: 0.4, amp, ..all_open() };
+            let mut p = Patch { high_pass, high: Hz(200.0), high_peak: 0.4, amp, ..all_open() };
             // the first attack would show how envelope 2 closes; and the cables carry no sub
             p.osc[0].sub = 0.0;
             p.osc[1].sub = 0.0;
@@ -127,7 +127,7 @@ fn side_by_side<T: Send>(mut work: Vec<T>, f: impl Fn(T) + Sync) {
 #[test]
 fn an_oscillator_goes_past_the_filter_and_the_filter_into_an_oscillator() {
     // the filter is shut: only what goes round it is heard
-    let p = Patch { cutoff_hz: 20.0, osc: [Oscillating { wave: Wave::Triangle, ..oscillating(1) }; 2], ..plain() };
+    let p = Patch { cutoff: Hz(20.0), osc: [Oscillating { wave: Wave::Triangle, ..oscillating(1) }; 2], ..plain() };
     let one = |c: &[(J, J)]| { let mut s = wired(c); s.note_on(69, 1.0, &p); render(&mut s, &p, 1.0)[0][9600..].to_vec() };
     assert!(level(&one(&[]), 440.0) < 0.01);
     for to in [J::vca_in, J::vca_add, J::rm_in, J::amp_in, J::chorus_in, J::out_in] { assert!(level(&one(&[(J::osc1, to)]), 440.0) > 0.1, "{to:?}") }
@@ -150,7 +150,7 @@ fn a_string_74_oscillator_takes_its_pitch_from_a_cable_too() {
 
 #[test]
 fn an_lfo_can_play_envelope_one_and_the_sampler() {
-    let mut p = Patch { cutoff_hz: 60.0, filter_env: 0.8, lfo_hz: 5.0, ..plain() };
+    let mut p = Patch { cutoff: Hz(60.0), filter_env: 0.8, lfo_hz: 5.0, ..plain() };
     p.env[0].1.adsr = Adsr { attack_s: 0.001, decay_s: 0.05, sustain: 0.0, release_s: 0.05 };
     let bursts = |cables: &[(J, J)]| {
         let mut s = wired(cables);
@@ -181,7 +181,7 @@ fn an_lfo_can_play_envelope_one_and_the_sampler() {
 
 #[test]
 fn sync_follows_whatever_is_plugged_in() {
-    let p = Patch { osc: [oscillating(5), Oscillating { tune: 6.4, sync: true, ..oscillating(4) }], level: [0.0, 0.8], ..plain() };
+    let p = Patch { osc: [oscillating(5), Oscillating { tune: Semis(6.4), sync: true, ..oscillating(4) }], level: [0.0, 0.8], ..plain() };
     let low = |hz, sync, c: &[(J, J)]| { let mut p = p; p.osc[1].sync = sync; let mut s = wired(c); s.note_on(57, 1.0, &p); level(&render(&mut s, &p, 1.0)[0][9600..], hz) };
     let osc1 = low(220.0, true, &[(J::osc1, J::sync2)]);
     assert!(osc1 > 0.03 && low(110.0, true, &[(J::osc1, J::sync2)]) < 0.001 && low(110.0, true, &[(J::sub1, J::sync2)]) > 0.02, "{osc1}");
@@ -193,7 +193,7 @@ fn sync_follows_whatever_is_plugged_in() {
 fn loops_stay_finite_and_within_reach() {
     let mut p = busy();
     (p.resonance, p.drive_db, p.amp_drive, p.level, p.ring, p.noise) = (1.0, 18.0, 1.0, [1.0; 2], 1.0, 1.0);
-    (p.pair_resonance, p.pair_hz, p.ring_set) = (1.0, p.cutoff_hz, RingSet { mix: 1.0, log_hz: 7.6, depth: 1.0, ..p.ring_set });
+    (p.pair_resonance, p.pair_high, p.ring_set) = (1.0, p.cutoff, RingSet { mix: 1.0, log_hz: 7.6, depth: 1.0, ..p.ring_set });
     (p.high_peak, p.filter_env, p.filter_lfo, p.filter_key) = (1.0, 1.0, 1.0, 1.0);
     p.osc.iter_mut().for_each(|o| (o.pitch_lfo, o.width_lfo) = (1.0, 1.0));
     p.rows = [
@@ -235,10 +235,10 @@ fn loops_stay_finite_and_within_reach() {
 /// Soft sounds, so that a step would show.
 fn soft() -> Patch {
     let mut p = plain();
-    (p.cutoff_hz, p.high_pass, p.high_hz) = (300.0, 2, 60.0);
+    (p.cutoff, p.high_pass, p.high) = (Hz(300.0), 2, Hz(60.0));
     p.osc = [Oscillating { wave: Wave::Triangle, ..oscillating(1) }; 2];
     p.level = [0.6, 0.3];
-    (p.osc[1].tune, p.filter_lfo, p.osc[0].pitch_lfo) = (12.0, 0.2, 0.1);
+    (p.osc[1].tune, p.filter_lfo, p.osc[0].pitch_lfo) = (Semis(12.0), 0.2, 0.1);
     p
 }
 

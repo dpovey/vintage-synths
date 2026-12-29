@@ -5,63 +5,13 @@ mod voice;
 
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_dsp::{env::Adsr, vco::Shape};
+use synth_dsp::{env::Adsr, unit::{Octaves, Secs, Semis}, vco::Shape};
 use synth_panel::{Color32, Control, Kind, Panel, Rocker, Section, UPRIGHT};
-use synth_plugin::{Instrument, controls::*};
+use synth_plugin::{Instrument, settings::*};
 use voice::{LO, Patch, SHORT_S, Voice};
 
-synth_plugin::params!(
-    tune, glide, mod_mix, mod_osc, range1, wave1, range2, freq2, wave2, range3, freq3, wave3, osc3_control,
-    level1, on1, level2, on2, level3, on3, noise, noise_on, noise_type, mod_filter, key1, key2, cutoff, emphasis,
-    contour, f_attack, f_decay, f_sustain, attack, decay, sustain, volume, output, a440, drift, glide_on, decay_on,
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "tune"] tune: FloatParam,
-    #[id = "glide"] glide: FloatParam,
-    #[id = "mod_mix"] mod_mix: FloatParam,
-    #[id = "mod_osc"] mod_osc: IntParam,
-    #[id = "range1"] range1: IntParam,
-    #[id = "wave1"] wave1: IntParam,
-    #[id = "range2"] range2: IntParam,
-    #[id = "freq2"] freq2: FloatParam,
-    #[id = "wave2"] wave2: IntParam,
-    #[id = "range3"] range3: IntParam,
-    #[id = "freq3"] freq3: FloatParam,
-    #[id = "wave3"] wave3: IntParam,
-    #[id = "osc3_control"] osc3_control: IntParam,
-    #[id = "level1"] level1: FloatParam,
-    #[id = "on1"] on1: IntParam,
-    #[id = "level2"] level2: FloatParam,
-    #[id = "on2"] on2: IntParam,
-    #[id = "level3"] level3: FloatParam,
-    #[id = "on3"] on3: IntParam,
-    #[id = "noise"] noise: FloatParam,
-    #[id = "noise_on"] noise_on: IntParam,
-    #[id = "noise_type"] noise_type: IntParam,
-    #[id = "mod_filter"] mod_filter: IntParam,
-    #[id = "key1"] key1: IntParam,
-    #[id = "key2"] key2: IntParam,
-    #[id = "cutoff"] cutoff: FloatParam,
-    #[id = "emphasis"] emphasis: FloatParam,
-    #[id = "contour"] contour: FloatParam,
-    #[id = "f_attack"] f_attack: FloatParam,
-    #[id = "f_decay"] f_decay: FloatParam,
-    #[id = "f_sustain"] f_sustain: FloatParam,
-    #[id = "attack"] attack: FloatParam,
-    #[id = "decay"] decay: FloatParam,
-    #[id = "sustain"] sustain: FloatParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "output"] output: IntParam,
-    #[id = "a440"] a440: IntParam,
-    #[id = "drift"] drift: FloatParam,
-    #[id = "glide_on"] glide_on: IntParam,
-    #[id = "decay_on"] decay_on: IntParam,
-}
-
 const RANGES: &[&str] = &["LO", "32'", "16'", "8'", "4'", "2'"];
-const OCTAVES: [f32; 6] = [LO, -2.0, -1.0, 0.0, 1.0, 2.0];
+const OCTAVES: [Octaves; 6] = [LO, Octaves(-2.0), Octaves(-1.0), Octaves(0.0), Octaves(1.0), Octaves(2.0)];
 const WAVES: &[&str] = &["Triangle", "Shark tooth", "Saw", "Square", "Wide pulse", "Narrow pulse"];
 const WAVES_3: &[&str] = &["Triangle", "Reverse saw", "Saw", "Square", "Wide pulse", "Narrow pulse"];
 const SHAPES: [Shape; 6] = [Shape::Triangle, Shape::Shark, Shape::Saw, Shape::Square, Shape::Wide, Shape::Narrow];
@@ -87,7 +37,7 @@ fn knob_at(seconds: f32, ends: (f32, f32)) -> f32 {
 }
 
 /// A knob whose value is its travel, 0..1, and whose text is the time there. Text takes "200 ms" or "1.5 s".
-fn times(name: &str, default_s: f32, ends: (f32, f32)) -> FloatParam {
+fn times(name: &str, default_s: f32, ends: (f32, f32)) -> Setting<f32> {
     FloatParam::new(name, knob_at(default_s, ends), FloatRange::Linear { min: 0.0, max: 1.0 })
         .with_value_to_string(Arc::new(move |v| {
             let s = seconds(v, ends);
@@ -97,58 +47,63 @@ fn times(name: &str, default_s: f32, ends: (f32, f32)) -> FloatParam {
             let n = t.trim_end_matches(|c: char| c.is_alphabetic() || c == ' ').trim().parse::<f32>().ok()?;
             Some(knob_at(if t.contains("ms") { n / 1e3 } else { n }, ends))
         }))
+        .into()
 }
 /// Semitones either way, in fractions.
-fn detune(name: &str, max: f32) -> FloatParam {
-    FloatParam::new(name, 0.0, FloatRange::Linear { min: -max, max }).with_unit(" st").with_value_to_string(formatters::v2s_f32_rounded(2))
+fn detune(name: &str, max: f32) -> Setting<Semis> {
+    FloatParam::new(name, 0.0, FloatRange::Linear { min: -max, max }).with_unit(" st").with_value_to_string(formatters::v2s_f32_rounded(2)).into()
+}
+/// The cutoff's travel, 0..1, which its panel counts from -5 to 5.
+fn five_either_way(name: &str, default: f32) -> Setting<f32> {
+    FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 1.0 })
+        .with_value_to_string(Arc::new(|v| format!("{:.1}", v * 10.0 - 5.0)))
+        .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| (v + 5.0) / 10.0)))
+        .into()
 }
 
-impl Default for SynthParams {
-    fn default() -> Self {
-        Self {
-            tune: detune("Tune", 2.5),
-            glide: amount("Glide", 0.3),
-            mod_mix: amount("Modulation Mix", 0.0),
-            mod_osc: button("Oscillator Modulation", true),
-            range1: choice("Osc 1 Range", 3, RANGES),
-            wave1: choice("Osc 1 Waveform", 2, WAVES),
-            range2: choice("Osc 2 Range", 3, RANGES),
-            freq2: detune("Osc 2 Frequency", 7.0),
-            wave2: choice("Osc 2 Waveform", 2, WAVES),
-            range3: choice("Osc 3 Range", 0, RANGES),
-            freq3: detune("Osc 3 Frequency", 7.0),
-            wave3: choice("Osc 3 Waveform", 0, WAVES_3),
-            osc3_control: button("Osc 3 Control", false),
-            level1: amount("Osc 1 Volume", 0.7),
-            on1: button("Osc 1 On", true),
-            level2: amount("Osc 2 Volume", 0.7),
-            on2: button("Osc 2 On", false),
-            level3: amount("Osc 3 Volume", 0.7),
-            on3: button("Osc 3 On", false),
-            noise: amount("Noise Volume", 0.3),
-            noise_on: button("Noise On", false),
-            noise_type: choice("Noise Type", 0, &["White", "Pink"]),
-            mod_filter: button("Filter Modulation", false),
-            key1: button("Keyboard Control 1", true),
-            key2: button("Keyboard Control 2", false),
-            cutoff: FloatParam::new("Cutoff Frequency", 0.5, FloatRange::Linear { min: 0.0, max: 1.0 })
-                .with_value_to_string(Arc::new(|v| format!("{:.1}", v * 10.0 - 5.0)))
-                .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| (v + 5.0) / 10.0))),
-            emphasis: amount("Emphasis", 0.1),
-            contour: amount("Amount of Contour", 0.4),
-            f_attack: times("Filter Attack", 0.001, ATTACK),
-            f_decay: times("Filter Decay", 0.6, DECAY),
-            f_sustain: amount("Filter Sustain", 0.3),
-            attack: times("Loudness Attack", 0.001, ATTACK),
-            decay: times("Loudness Decay", 0.4, DECAY),
-            sustain: amount("Loudness Sustain", 0.8),
-            volume: amount("Volume", 0.8),
-            output: button("Main Output", true),
-            a440: button("A-440", false),
-            drift: amount("Drift", 0.1),
-            glide_on: button("Glide On", false),
-            decay_on: button("Decay On", true),
-        }
+synth_plugin::settings! {
+    /// Every control as the panel has it.
+    struct Controls {
+        tune: Semis = detune("Tune", 2.5),
+        glide: f32 = amount("Glide", 0.3),
+        mod_mix: f32 = amount("Modulation Mix", 0.0),
+        mod_osc: bool = button("Oscillator Modulation", true),
+        range1: usize = pick("Osc 1 Range", 3, RANGES),
+        wave1: usize = pick("Osc 1 Waveform", 2, WAVES),
+        range2: usize = pick("Osc 2 Range", 3, RANGES),
+        freq2: Semis = detune("Osc 2 Frequency", 7.0),
+        wave2: usize = pick("Osc 2 Waveform", 2, WAVES),
+        range3: usize = pick("Osc 3 Range", 0, RANGES),
+        freq3: Semis = detune("Osc 3 Frequency", 7.0),
+        wave3: usize = pick("Osc 3 Waveform", 0, WAVES_3),
+        osc3_control: bool = button("Osc 3 Control", false),
+        level1: f32 = amount("Osc 1 Volume", 0.7),
+        on1: bool = button("Osc 1 On", true),
+        level2: f32 = amount("Osc 2 Volume", 0.7),
+        on2: bool = button("Osc 2 On", false),
+        level3: f32 = amount("Osc 3 Volume", 0.7),
+        on3: bool = button("Osc 3 On", false),
+        noise: f32 = amount("Noise Volume", 0.3),
+        noise_on: bool = button("Noise On", false),
+        noise_type: bool = either("Noise Type", false, &["White", "Pink"]),
+        mod_filter: bool = button("Filter Modulation", false),
+        key1: bool = button("Keyboard Control 1", true),
+        key2: bool = button("Keyboard Control 2", false),
+        cutoff: f32 = five_either_way("Cutoff Frequency", 0.5),
+        emphasis: f32 = amount("Emphasis", 0.1),
+        contour: f32 = amount("Amount of Contour", 0.4),
+        f_attack: f32 = times("Filter Attack", 0.001, ATTACK),
+        f_decay: f32 = times("Filter Decay", 0.6, DECAY),
+        f_sustain: f32 = amount("Filter Sustain", 0.3),
+        attack: f32 = times("Loudness Attack", 0.001, ATTACK),
+        decay: f32 = times("Loudness Decay", 0.4, DECAY),
+        sustain: f32 = amount("Loudness Sustain", 0.8),
+        volume: f32 = amount("Volume", 0.8),
+        output: bool = button("Main Output", true),
+        a440: bool = button("A-440", false),
+        drift: f32 = amount("Drift", 0.1),
+        glide_on: bool = button("Glide On", false),
+        decay_on: bool = button("Decay On", true),
     }
 }
 
@@ -284,42 +239,37 @@ impl Instrument for Mono70 {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let mut v = |i: Ix| read(i as usize);
-        macro_rules! on { ($i:ident) => { v(Ix::$i) > 0.5 }; }
-        macro_rules! pick { ($from:ident, $i:ident) => { $from[(v(Ix::$i) as usize).min(5)] }; }
-        macro_rules! level { ($i:ident, $on:ident) => { if on!($on) { v(Ix::$i) } else { 0.0 } }; }
-        let wave3 = match v(Ix::wave3) as usize { 1 => Shape::Fall, i => SHAPES[i.min(5)] };
-        let decay_on = on!(decay_on);
-        let mut env = |a: Ix, d: Ix, s: Ix| {
-            let decay_s = seconds(v(d), DECAY);
-            Adsr { attack_s: seconds(v(a), ATTACK), decay_s, sustain: v(s), release_s: if decay_on { decay_s } else { SHORT_S } }
+        let c = Controls::read(read);
+        let octave = |range: usize| OCTAVES[range.min(5)];
+        let shape = |wave: usize| SHAPES[wave.min(5)];
+        let if_on = |on: bool, level: f32| if on { level } else { 0.0 };
+        let contour = |attack, decay, sustain| {
+            let decay_s = seconds(decay, DECAY);
+            Adsr { attack_s: seconds(attack, ATTACK), decay_s, sustain, release_s: if c.decay_on { decay_s } else { SHORT_S } }
         };
-        let filter_env = env(Ix::f_attack, Ix::f_decay, Ix::f_sustain);
-        let amp_env = env(Ix::attack, Ix::decay, Ix::sustain);
-        let glide = v(Ix::glide);
         Patch {
-            tune: v(Ix::tune),
+            tune: c.tune,
             // a second at the top, as specified for an octave
-            glide_s: if on!(glide_on) { glide * glide * glide } else { 0.0 },
-            mod_mix: v(Ix::mod_mix),
-            mod_osc: on!(mod_osc),
-            mod_filter: on!(mod_filter),
-            octave: [pick!(OCTAVES, range1), pick!(OCTAVES, range2), pick!(OCTAVES, range3)],
-            shape: [pick!(SHAPES, wave1), pick!(SHAPES, wave2), wave3],
-            freq: [v(Ix::freq2), v(Ix::freq3)],
-            three_follows: on!(osc3_control),
-            level: [level!(level1, on1), level!(level2, on2), level!(level3, on3)],
-            noise: level!(noise, noise_on),
-            pink: on!(noise_type),
-            cutoff: v(Ix::cutoff),
-            emphasis: v(Ix::emphasis),
-            contour: v(Ix::contour),
-            track: (on!(key1) as u8 as f32 + 2.0 * on!(key2) as u8 as f32) / 3.0,
-            filter_env,
-            amp_env,
-            volume: level!(volume, output),
-            a440: on!(a440),
-            drift: v(Ix::drift),
+            glide: Secs(if_on(c.glide_on, c.glide * c.glide * c.glide)),
+            mod_mix: c.mod_mix,
+            mod_osc: c.mod_osc,
+            mod_filter: c.mod_filter,
+            octave: [octave(c.range1), octave(c.range2), octave(c.range3)],
+            shape: [shape(c.wave1), shape(c.wave2), if c.wave3 == 1 { Shape::Fall } else { shape(c.wave3) }],
+            freq: [c.freq2, c.freq3],
+            three_follows: c.osc3_control,
+            level: [if_on(c.on1, c.level1), if_on(c.on2, c.level2), if_on(c.on3, c.level3)],
+            noise: if_on(c.noise_on, c.noise),
+            pink: c.noise_type,
+            cutoff: c.cutoff,
+            emphasis: c.emphasis,
+            contour: c.contour,
+            track: (c.key1 as u8 as f32 + 2.0 * c.key2 as u8 as f32) / 3.0,
+            filter_env: contour(c.f_attack, c.f_decay, c.f_sustain),
+            amp_env: contour(c.attack, c.decay, c.sustain),
+            volume: if_on(c.output, c.volume),
+            a440: c.a440,
+            drift: c.drift,
         }
     }
 }

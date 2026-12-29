@@ -3,6 +3,7 @@
 //! brightness and level of each layer, and its vibrato. Then one ring modulator and one chorus for all.
 //! notes/findings.md says where the numbers come from and which are estimates.
 
+use crate::{Patch, Tone};
 use synth_dsp::{
     Noise, Smooth,
     env::{Adsr, Contour, Env, Levels},
@@ -17,103 +18,10 @@ use synth_dsp::{
 };
 use synth_plugin::{Engine, Expression};
 
-/// The sliders of one layer, 0 to 10 as on the panel, in its order.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Tone(pub [f32; Tone::LEN]);
-
-/// Where each slider is in a `Tone`. `F_*` is the filter's envelope, `A` to `R` the amplifier's; `INIT_*` is what striking a key
-/// does, `AFTER_*` what pressing it does.
-pub mod at {
-    pub const SPEED: usize = 0;
-    pub const PWM: usize = 1;
-    pub const PW: usize = 2;
-    pub const SQUARE: usize = 3;
-    pub const SAW: usize = 4;
-    pub const NOISE: usize = 5;
-    pub const HPF: usize = 6;
-    pub const RES_H: usize = 7;
-    pub const LPF: usize = 8;
-    pub const RES_L: usize = 9;
-    pub const F_INITIAL: usize = 10;
-    pub const F_PEAK: usize = 11;
-    pub const F_A: usize = 12;
-    pub const F_D: usize = 13;
-    pub const F_R: usize = 14;
-    pub const VCF: usize = 15;
-    pub const SINE: usize = 16;
-    pub const A: usize = 17;
-    pub const D: usize = 18;
-    pub const S: usize = 19;
-    pub const R: usize = 20;
-    pub const LEVEL: usize = 21;
-    pub const INIT_BRIL: usize = 22;
-    pub const INIT_LEVEL: usize = 23;
-    pub const AFTER_BRIL: usize = 24;
-    pub const AFTER_LEVEL: usize = 25;
-}
-
 impl Tone {
-    pub const LEN: usize = 26;
-    fn v(&self, i: usize) -> f32 { self.0[i] }
-    /// 0..1
-    fn part(&self, i: usize) -> f32 { self.0[i] * 0.1 }
     fn contour(&self) -> Levels {
-        Levels {
-            initial: -self.part(at::F_INITIAL), peak: self.part(at::F_PEAK),
-            attack_s: attack_s(self.v(at::F_A)), decay_s: fall_s(self.v(at::F_D)), release_s: fall_s(self.v(at::F_R)),
-        }
+        Levels { initial: -0.1 * self.il, peak: 0.1 * self.al, attack_s: attack_s(self.fa), decay_s: fall_s(self.fd), release_s: fall_s(self.fr) }
     }
-}
-
-/// Everything the panel sets. Levers are 0..1, or -1..1 where they rest in the middle.
-#[derive(Clone, Copy, Debug)]
-pub struct Patch {
-    pub tones: [Tone; 2],
-    pub tune_cents: f32,
-    /// Of layer II.
-    pub detune_cents: f32,
-    /// Times the pitch of 8'.
-    pub feet: [f32; 2],
-    pub ring_a: f32,
-    pub ring_d: f32,
-    pub ring_depth: f32,
-    pub ring_speed: f32,
-    pub ring_mod: f32,
-    /// `None` stops it.
-    pub sub: Option<LfoShape>,
-    pub sub_speed: f32,
-    pub sub_vco: f32,
-    pub sub_vcf: f32,
-    pub sub_vca: f32,
-    /// 0 is layer I, 1 is layer II.
-    pub mix: f32,
-    pub brilliance: f32,
-    pub resonance: f32,
-    pub pitchbend: f32,
-    pub after_speed: f32,
-    pub after_vco: f32,
-    pub after_vcf: f32,
-    /// Low and high end of the keyboard.
-    pub key_bril: [f32; 2],
-    pub key_level: [f32; 2],
-    pub volume: f32,
-    /// The expression pedal moves the filters too.
-    pub wah: bool,
-    pub sustain: f32,
-    pub glide: f32,
-    /// These work only while the foot switch is down.
-    pub foot_sustain: bool,
-    pub foot_glide: bool,
-    /// Each new note ends the tails of the last ones.
-    pub one_tail: bool,
-    pub glissando: bool,
-    pub trem_on: bool,
-    pub trem_fast: bool,
-    pub trem_speed: f32,
-    pub trem_depth: f32,
-    /// How far apart the voices are, 0..1.
-    pub spread: f32,
-    pub bend_range: f32,
 }
 
 // What the controls mean. Sliders are 0..10, levers 0..1.
@@ -131,7 +39,7 @@ pub fn glide_s(v: f32) -> f32 { if v < 0.005 { 0.0 } else { 0.17e-3 * 1000f32.po
 /// Seconds of the sustain slider; none at 0.
 pub fn sustain_s(v: f32) -> f32 { if v < 0.005 { 0.0 } else { 0.01 * 1000f32.powf(v) } }
 /// Of the chorus's fast oscillator, as a tremolo or as a chorus.
-fn trem_hz(v: f32, fast: bool) -> f32 { if fast { 5.0 * 4f32.powf(v) } else { 0.5 * 10f32.powf(v) } }
+fn trem_hz(v: f32, chorus: bool) -> f32 { if chorus { 0.5 * 10f32.powf(v) } else { 5.0 * 4f32.powf(v) } }
 /// The filter's peak from its slider, 0..1, and the RESONANCE lever, -1..1. The circuit takes the middle of the two voltages, so neither
 /// alone goes the whole way from no peak to 5, and with the lever at rest there is always some.
 fn q(slider: f32, lever: f32) -> f32 { 5.0 * 10f32.powf((0.5 * (slider - 1.0) + 0.25 * lever).min(0.0)) }
@@ -344,7 +252,7 @@ impl Engine for Poly {
         let note = note & 127;
         let held = self.voices.iter().any(|v| v.gate);
         if !held { self.ring_env.trigger() }
-        if p.one_tail && self.sustain(p) > 0.0 { self.voices.iter_mut().filter(|v| !v.gate).for_each(|v| v.cut = true) }
+        if p.sustain_mode && self.sustain(p) > 0.0 { self.voices.iter_mut().filter(|v| !v.gate).for_each(|v| v.cut = true) }
         self.keys[note as usize] = 0.0;
         let last = self.last.replace(note);
         let (sr, slid) = (self.sr, self.slid());
@@ -416,21 +324,22 @@ impl Engine for Poly {
         self.idle_s = if any { 0.0 } else { self.idle_s + dt };
         for l in self.voices.iter_mut().flat_map(|v| &mut v.layers) { l.wander = (l.wander + l.pace * dt).fract() }
 
+        let (sub, feet) = (p.sub(), p.feet());
         let goal = [
-            p.tune_cents * 0.01 + self.bend * p.bend_range, p.detune_cents * 0.01, p.feet[0], p.feet[1],
-            on(p.sub.is_some(), p.sub_vco), on(p.sub.is_some(), p.sub_vcf), on(p.sub.is_some(), p.sub_vca),
-            on(p.sub.is_some(), p.after_vco), on(p.sub.is_some(), p.after_vcf),
+            (p.tune_coarse + p.tune_fine).0 * 0.01 + self.bend * p.bend_range.0, p.detune.0 * 0.01, feet[0], feet[1],
+            on(sub.is_some(), p.sub_vco), on(sub.is_some(), p.sub_vcf), on(sub.is_some(), p.sub_vca),
+            on(sub.is_some(), p.after_vco), on(sub.is_some(), p.after_vcf),
             (2.0 - 2.0 * p.mix).min(1.0), (2.0 * p.mix).min(1.0),
-            BRILLIANCE * p.brilliance + on(p.wah, WAH * (self.pedal - 1.0)), p.resonance, p.pitchbend,
-            p.key_bril[0], p.key_bril[1], p.key_level[0], p.key_level[1],
+            BRILLIANCE * p.brilliance + on(p.pedal, WAH * (self.pedal - 1.0)), p.resonance, p.pitchbend,
+            p.key_bril_low, p.key_bril_high, p.key_level_low, p.key_level_high,
             p.volume * p.volume * self.pedal * self.pedal * OUTPUT, p.ring_speed, p.ring_depth, p.ring_mod, p.trem_depth,
-            trem_hz(p.trem_speed, p.trem_fast), sub_hz(p.sub_speed), p.after_speed,
+            trem_hz(p.trem_speed, p.trem_mode), sub_hz(p.sub_speed), p.after_speed,
         ];
         let tone_goal: [[f32; 12]; 2] = std::array::from_fn(|i| {
             let t = &p.tones[i];
             [
-                SAW * t.v(at::SAW), PULSE * t.v(at::SQUARE), NOISE * t.part(at::NOISE), t.part(at::SINE), t.part(at::VCF),
-                0.5 + 0.4 * t.part(at::PW), 0.4 * t.part(at::PWM), t.v(at::HPF), t.v(at::LPF), t.part(at::RES_H), t.part(at::RES_L), t.part(at::LEVEL),
+                on(t.saw, SAW), on(t.square, PULSE), NOISE * (0.1 * t.noise), 0.1 * t.sine, 0.1 * t.vcf,
+                0.5 + 0.4 * (0.1 * t.pw), 0.4 * (0.1 * t.pwm), t.hpf, t.lpf, 0.1 * t.res_h, 0.1 * t.res_l, 0.1 * t.level,
             ]
         });
         let sustain = self.sustain(p);
@@ -438,13 +347,13 @@ impl Engine for Poly {
         let glide = if glide > 0.0 { 1.0 / (glide * sr) as f64 } else { f64::MAX };
         let envs: [(Levels, Adsr); 2] = p.tones.map(|t| (
             t.contour(),
-            Adsr { attack_s: attack_s(t.v(at::A)), decay_s: DECAY * fall_s(t.v(at::D)), sustain: sustained(t.part(at::S)), release_s: fall_s(t.v(at::R)).max(sustain) },
+            Adsr { attack_s: attack_s(t.a), decay_s: DECAY * fall_s(t.d), sustain: sustained(0.1 * t.s), release_s: fall_s(t.r).max(sustain) },
         ));
         let ring_env = Adsr { attack_s: attack_s(10.0 * p.ring_a), decay_s: fall_s(10.0 * p.ring_d), sustain: 0.0, release_s: 1.0 };
-        let pwm_rate = p.tones.map(|t| pwm_hz(t.v(at::SPEED)));
+        let pwm_rate = p.tones.map(|t| pwm_hz(t.speed));
         let loud: [[f32; 2]; VOICES] = std::array::from_fn(|v| [0, 1].map(|i| 10f32.powf(0.05 * p.spread * self.voices[v].layers[i].loud)));
         let hiss_k = 1.0 - (-std::f32::consts::TAU * HISS_HZ / sr2).exp();
-        let sub_shape = p.sub.unwrap_or(LfoShape::Sine);
+        let sub_shape = sub.unwrap_or(LfoShape::Sine);
         let ribbon = self.slid();
         let [press_k, hold_k, bend_k, quick_k] = [slope(PRESS_S), slope(HOLD_S), slope(BEND_S), slope(0.005)];
         let sub_k = slope(1.0 / (std::f32::consts::TAU * SUB_NOISE_HZ));
@@ -486,7 +395,7 @@ impl Engine for Poly {
                 v.note += (to - v.note).clamp(-glide, glide);
                 v.struck -= v.struck * hold_k;
                 v.bent -= v.bent * bend_k;
-                v.ribbon += (if v.gate || p.one_tail { ribbon } else { 1.0 } - v.ribbon) * quick_k;
+                v.ribbon += (if v.gate || p.sustain_mode { ribbon } else { 1.0 } - v.ribbon) * quick_k;
 
                 let key = v.key as f32;
                 let note = if p.glissando { v.note.round() as f32 } else { v.note as f32 } + tune;
@@ -515,11 +424,11 @@ impl Engine for Poly {
                     let off = if i == 0 { 0.0 } else { detune } + 0.01 * cents;
                     let step = hz * feet * (1.0 + off * 0.057_762 + off * off * 0.001_668) / sr2;
 
-                    let bright = shared + TOUCH * (t.part(at::INIT_BRIL) * v.struck + t.part(at::AFTER_BRIL) * v.pressed);
+                    let bright = shared + TOUCH * (0.1 * t.ib * v.struck + 0.1 * t.ab * v.pressed);
                     let own = SPREAD_CUTOFF * p.spread * l.own[1];
                     let high = Tuned::new(261.6 * (hpf - 4.0 + track + own + HPF_SHARE * bright + CONTOUR[1] * moved).exp2(), q(res_h, resonance), sr2);
                     let low = Tuned::new(261.6 * (lpf - 3.3 + track + own + bright + CONTOUR[0] * moved).exp2(), q(res_l, resonance), sr2);
-                    let level = level + TOUCH_LEVEL * (t.part(at::INIT_LEVEL) * v.struck + t.part(at::AFTER_LEVEL) * v.pressed) + key_level;
+                    let level = level + TOUCH_LEVEL * (0.1 * t.ilv * v.struck + 0.1 * t.alv * v.pressed) + key_level;
                     let gain = gain * level.max(0.0) * tremble * if i == 0 { mix_1 } else { mix_2 };
 
                     for (y, hiss) in sum.iter_mut().zip(hiss) {

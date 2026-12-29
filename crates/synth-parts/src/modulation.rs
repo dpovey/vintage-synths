@@ -4,6 +4,7 @@ use synth_dsp::{
     env::{Adsr, Ar, Env, Stage},
     lfo::{self, IntegratorLfo, LfoShape},
     sample_hold::SampleHold,
+    value::Position,
 };
 
 #[derive(Clone, Copy, Debug)]
@@ -92,8 +93,10 @@ pub fn duo78_env(_: &Make) -> Box<dyn Envelope> {
 /// Numbered in this order in patches: only add at the end.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum LfoWave { Triangle, Square, Random, Noise, Sine, Saw, Fall }
+impl Position for LfoWave {
+    const ALL: &'static [Self] = &[Self::Triangle, Self::Square, Self::Random, Self::Noise, Self::Sine, Self::Saw, Self::Fall];
+}
 impl LfoWave {
-    pub const ALL: [Self; 7] = [Self::Triangle, Self::Square, Self::Random, Self::Noise, Self::Sine, Self::Saw, Self::Fall];
     pub fn name(self) -> &'static str {
         ["Triangle", "Square", "Random", "Noise", "Sine", "Saw", "Fall"][self as usize]
     }
@@ -175,6 +178,9 @@ pub fn quad78_delay(since_s: f32, v: f32) -> f32 {
 /// What a sample-and-hold samples. Numbered in this order in patches: only add at the end.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Source { Noise, Osc1, Osc2 }
+impl Position for Source {
+    const ALL: &'static [Self] = &[Self::Noise, Self::Osc1, Self::Osc2];
+}
 
 pub struct SamplerHas {
     /// It has a clock of its own, whose rate can be set; otherwise the LFO or the keys make it sample.

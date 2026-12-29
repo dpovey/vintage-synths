@@ -10,14 +10,14 @@ fn env(a: f32, d: f32, s: f32, r: f32) -> Adsr {
 /// Oscillator 1's saw through an open filter, everything else off.
 fn plain() -> Patch {
     Patch {
-        tune: 0.0, glide_s: 0.0, mod_mix: 0.0, mod_osc: false, mod_filter: false, octave: [0.0; 3], shape: [Shape::Saw; 3],
-        freq: [0.0; 2], three_follows: true, level: [0.5, 0.0, 0.0], noise: 0.0, pink: false, cutoff: 1.0, emphasis: 0.0,
+        tune: Semis(0.0), glide: Secs(0.0), mod_mix: 0.0, mod_osc: false, mod_filter: false, octave: [Octaves(0.0); 3], shape: [Shape::Saw; 3],
+        freq: [Semis(0.0); 2], three_follows: true, level: [0.5, 0.0, 0.0], noise: 0.0, pink: false, cutoff: 1.0, emphasis: 0.0,
         contour: 0.0, track: 0.0, filter_env: env(0.001, 0.3, 1.0, SHORT_S), amp_env: env(0.001, 0.3, 1.0, SHORT_S),
         volume: 0.8, a440: false, drift: 0.0,
     }
 }
 fn render(v: &mut Voice, p: &Patch, secs: f32) -> Vec<f32> {
-    let mut out = vec![0.0; (v.sr * secs) as usize];
+    let mut out = vec![0.0; (v.rate.hz() * secs) as usize];
     out.chunks_mut(32).for_each(|c| v.render(p, c, &mut [0.0; 32][..c.len()]));
     out
 }
@@ -58,24 +58,24 @@ fn every_oscillator_plays_in_tune_in_every_range() {
         // 32' to 2'
         for octave in -2..=2 {
             let mut p = Patch { level: only(i), ..plain() };
-            p.octave[i] = octave as f32;
+            p.octave[i] = Octaves(octave as f32);
             let want = 440.0 * 2f64.powi(octave);
             let c = cents(peak_hz(&play(&p, 69, 1.2)[9600..], want, 30), want);
             assert!(c.abs() <= 1.0, "oscillator {} at {want} Hz: {c} cents", i + 1);
         }
     }
-    let up = Patch { level: only(1), freq: [7.0, 0.0], ..plain() };
+    let up = Patch { level: only(1), freq: [Semis(7.0), Semis(0.0)], ..plain() };
     let want = 440.0 * 2f64.powf(7.0 / 12.0);
     assert!(cents(peak_hz(&play(&up, 69, 1.2)[9600..], want, 30), want).abs() <= 1.0, "a fifth up");
 }
 
 #[test]
 fn oscillator_3_let_go_spans_the_specified_range() {
-    assert!((free_hz(LO, -7.0) - 0.1).abs() < 0.01);
-    assert!((free_hz(2.0, 7.0) / 20000.0 - 1.0).abs() < 0.02);
+    assert!((free_hz(LO, Semis(-7.0)).0 - 0.1).abs() < 0.01);
+    assert!((free_hz(Octaves(2.0), Semis(7.0)).0 / 20000.0 - 1.0).abs() < 0.02);
     // and it ignores the keys
     let p = Patch { level: only(2), three_follows: false, ..plain() };
-    let want = free_hz(0.0, 0.0) as f64;
+    let want = free_hz(Octaves(0.0), Semis(0.0)).0 as f64;
     for key in [40, 64] {
         let got = peak_hz(&play(&p, key, 1.2)[9600..], want, 30);
         assert!(cents(got, want).abs() <= 2.0, "{got}");
@@ -139,7 +139,7 @@ fn cutoff_covers_the_specified_range_and_follows_the_keys() {
     }
     // four octaves of contour, held at the top by the sustain
     let want = 16.0 * 200.0;
-    let cutoff = (200.0f32 / 40.0).log2() / CUTOFF.1;
+    let cutoff = (200.0f32 / 40.0).log2() / CUTOFF.1.0;
     let (got, _) = whistle(&Patch { cutoff, contour: 1.0, ..plain() }, 60, want);
     assert!(cents(got, want).abs() < 25.0, "{got} for {want}");
 }
@@ -147,7 +147,7 @@ fn cutoff_covers_the_specified_range_and_follows_the_keys() {
 #[test]
 fn emphasis_oscillates_from_about_8_and_not_at_the_bottom() {
     let ring = |emphasis: f32, hz: f32| {
-        let p = Patch { level: [0.0; 3], emphasis, cutoff: (hz / 40.0).log2() / CUTOFF.1, ..plain() };
+        let p = Patch { level: [0.0; 3], emphasis, cutoff: (hz / 40.0).log2() / CUTOFF.1.0, ..plain() };
         let mut v = Voice::new(SR);
         v.note_on(60, 1.0, &p);
         render(&mut v, &Patch { noise: 1.0, ..p }, 0.1);
@@ -212,15 +212,15 @@ fn the_lowest_key_sounds_and_only_a_first_key_starts_the_contours() {
 #[test]
 fn glide_takes_its_time_whatever_the_interval_and_the_first_note_does_not() {
     for to in [48u8, 72] {
-        let p = Patch { glide_s: 0.5, ..plain() };
+        let p = Patch { glide: Secs(0.5), ..plain() };
         let mut v = Voice::new(SR);
         v.note_on(36, 1.0, &p);
         render(&mut v, &p, 0.01);
-        assert_eq!(v.note, 36.0);
+        assert_eq!(v.pitch.now, Pitch(36.0));
         v.all_off();
         v.note_on(to, 1.0, &p);
         render(&mut v, &p, 0.25);
-        let left = (to as f32 - v.note) / (to as f32 - 36.0);
+        let left = (to as f32 - v.pitch.now.0) / (to as f32 - 36.0);
         assert!((left - (-2.0f32).exp()).abs() < 0.02, "{left}");
     }
 }
@@ -229,7 +229,7 @@ fn glide_takes_its_time_whatever_the_interval_and_the_first_note_does_not() {
 fn modulation_reaches_pitch_and_filter_as_far_as_specified() {
     // oscillator 3 as a very slow square: up by 1 1/4 octaves half the time, down the other half
     let p = Patch {
-        shape: [Shape::Saw, Shape::Saw, Shape::Square], octave: [0.0, 0.0, LO], freq: [0.0, -5.0], three_follows: false,
+        shape: [Shape::Saw, Shape::Saw, Shape::Square], octave: [Octaves(0.0), Octaves(0.0), LO], freq: [Semis(0.0), Semis(-5.0)], three_follows: false,
         mod_osc: true, ..plain()
     };
     let mut v = Voice::new(SR);
@@ -273,7 +273,7 @@ fn drift_stays_small() {
     v.note_on(69, 1.0, &p);
     let far = (0..2000).map(|_| {
         v.render(&p, &mut [0.0; 32], &mut [0.0; 32]);
-        v.wander.iter().fold(0.0f32, |a, w| a.max(w.abs()))
+        v.wander.0.iter().fold(0.0f32, |a, w| a.max(w.abs()))
     }).fold(0.0, f32::max);
     assert!((0.1..10.0).contains(&far), "{far}");
 }
@@ -286,10 +286,10 @@ fn extremes_stay_finite() {
         let mut r = || 0.5 + 0.5 * n.next();
         let mut p = plain();
         for i in 0..3 {
-            p.octave[i] = [LO, -2.0, -1.0, 0.0, 1.0, 2.0][(r() * 5.99) as usize];
+            p.octave[i] = Octaves([LO.0, -2.0, -1.0, 0.0, 1.0, 2.0][(r() * 5.99) as usize]);
             p.shape[i] = SHAPES[(r() * 6.99) as usize];
         }
-        (p.freq, p.level, p.noise) = ([r() * 14.0 - 7.0, r() * 14.0 - 7.0], [1.0; 3], 1.0);
+        (p.freq, p.level, p.noise) = ([Semis(r() * 14.0 - 7.0), Semis(r() * 14.0 - 7.0)], [1.0; 3], 1.0);
         (p.cutoff, p.emphasis, p.contour, p.track) = (r(), r().sqrt(), r(), 1.0);
         (p.mod_mix, p.mod_osc, p.mod_filter) = (r(), r() > 0.3, r() > 0.3);
         (p.three_follows, p.pink, p.volume, p.drift) = (r() > 0.5, r() > 0.5, 1.0, 1.0);
@@ -333,7 +333,7 @@ fn waveforms_have_the_harmonics_measured_on_an_original() {
     ] {
         let x = play(&Patch { shape: [shape; 3], level: [0.2, 0.0, 0.0], ..plain() }, 48, 1.5);
         let x = &x[24000..];
-        let h = |n: f64| 20.0 * level(x, n * note_hz(48.0) as f64).log10();
+        let h = |n: f64| 20.0 * level(x, n * Pitch(48.0).hz().0 as f64).log10();
         let got = [2.0, 3.0, 4.0].map(|n| h(n) - h(1.0));
         println!("{shape:?}: {got:.1?}");
         assert!(got.iter().zip(want).all(|(g, w)| (g - w).abs() < 2.2), "{shape:?} {got:.1?}");

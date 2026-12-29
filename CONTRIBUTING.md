@@ -60,6 +60,11 @@ host, which moves the panel and records automation. A new synth
 implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`, and exports itself with
 `synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
 
+Mono-70, Poly-78, Frankensynth-26 and Twin-77 have their parameters in one table, and types for pitches, times and sample rates:
+[how to add a parameter](notes/typed-blocks.md#to-add-a-parameter), [add a filter](notes/typed-blocks.md#to-add-a-filter) or
+[convert a synth](notes/typed-blocks.md#to-convert-a-synth). In the other synths a new parameter goes in `params!`, `SynthParams`, its `Default`, the engine's `Patch` and
+`Instrument::patch`.
+
 A new effect plug-in implements `outboard::Effect` for an effect in `synth_dsp::fx`, exports itself with
 `synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-82 is the example to copy.
 
@@ -77,7 +82,7 @@ is always an ordinary effect, named by `SECOND` and `SECOND_SUBTYPE` in `bundle.
   they came from, with cutoff in Hz, times in seconds and levels as plain numbers. Frankensynth-26 mixes parts from
   different ones: [add the new synth's](notes/modular.md#to-add-a-part) to `synth-parts`. The plug-in holds only the wiring, the ranges and the panel.
 
-Copy the crate of a similar one, set its names and an unused four-letter `SUBTYPE` in `bundle.env`, and add it to `members` in `Cargo.toml`. It also needs:
+Copy the crate of a similar one (Poly-78 is the shortest with a table of parameters), set its names and an unused four-letter `SUBTYPE` in `bundle.env`, and add it to `members` in `Cargo.toml`. It also needs:
 
 1. **A manual** in `plugins/<id>/README.md`, in the form of [Grid-71's](plugins/grid71/README.md), and a row in the [README's table](README.md).
 2. **A picture:** an entry in `scripts/pictures.py`, which makes the large one for the manual and the small one for the README and the app.

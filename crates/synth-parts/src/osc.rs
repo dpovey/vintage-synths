@@ -2,10 +2,11 @@ use super::*;
 use synth_dsp::{
     divider::Spikes,
     fm::pair::{IndexEnvelope, Pair, PairSet},
-    note_hz,
     osc::{Osc, Sub, divided_hz},
     resample::Resample,
     shapes::{Bent, Leaning},
+    unit::{Cycles, Hz, Pitch, Twice},
+    value::Position,
     vco::{Shape, Vco},
     wavetable::{CHIP, POSITIONS, Stepped, waves},
 };
@@ -13,9 +14,11 @@ use synth_dsp::{
 /// Numbered in this order in patches: only add at the end.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Wave { Saw, Triangle, Square, Pulse, Shark, Wide, Narrow, SawPulse, Sine, Eight, Four, EightFour, Opens, Synced, Folds, Vowels, Choir, Bells }
-impl Wave {
-    pub const ALL: [Self; 18] = [Self::Saw, Self::Triangle, Self::Square, Self::Pulse, Self::Shark, Self::Wide, Self::Narrow, Self::SawPulse, Self::Sine,
+impl Position for Wave {
+    const ALL: &'static [Self] = &[Self::Saw, Self::Triangle, Self::Square, Self::Pulse, Self::Shark, Self::Wide, Self::Narrow, Self::SawPulse, Self::Sine,
         Self::Eight, Self::Four, Self::EightFour, Self::Opens, Self::Synced, Self::Folds, Self::Vowels, Self::Choir, Self::Bells];
+}
+impl Wave {
     pub fn name(self) -> &'static str {
         ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine", "8'", "4'", "8'+4'", "Opens", "Synced", "Folds", "Vowels", "Choir", "Bells"][self as usize]
     }
@@ -60,8 +63,7 @@ impl OscillatorHas {
 /// What an oscillator is to play for one sample.
 #[derive(Clone, Copy)]
 pub struct Note {
-    /// Frequency over sample rate.
-    pub dt: f32,
+    pub step: Cycles<Twice>,
     pub wave: Wave,
     /// The pulse: 0 square, 1 as narrow as the part can. A wavetable: 0 its first wave, 1 its last.
     pub width: f32,
@@ -116,11 +118,10 @@ impl Blend for Sound {
     }
 }
 
-/// Run it oversampled.
 pub trait Oscillator: Part {
     /// Its frequency for a note.
-    fn hz(&self, note: f32) -> f32 {
-        note_hz(note)
+    fn hz(&self, note: Pitch) -> Hz {
+        note.hz()
     }
     /// For a part with an envelope of its own. It hears of the keys even while another part is chosen.
     fn key(&mut self, _: Key) {}
@@ -144,13 +145,13 @@ struct Single {
 }
 impl Part for Single {}
 impl Oscillator for Single {
-    fn hz(&self, note: f32) -> f32 {
-        if self.divided { divided_hz(note) } else { note_hz(note) }
+    fn hz(&self, note: Pitch) -> Hz {
+        if self.divided { Hz(divided_hz(note.0)) } else { note.hz() }
     }
     #[inline]
     fn next(&mut self, n: &Note) -> Sound {
         let high = if n.wave == Wave::Square { 0.5 } else { (self.high)(n.width) };
-        let o = self.core.next(n.dt, high, n.sub);
+        let o = self.core.next(n.step.0, high, n.sub);
         let (saw, pulse) = (self.level[0] * o.saw, self.level[1] * o.pulse);
         let wave = match n.wave { Wave::Saw => saw, Wave::SawPulse => saw + pulse, _ => pulse };
         Sound { wave, sub: self.level[2] * o.sub, pulse: o.pulse + 2.0 * high - 1.0, wrap: o.wrap }
@@ -184,7 +185,7 @@ impl Oscillator for Synced {
     #[inline]
     fn next(&mut self, n: &Note) -> Sound {
         let high = 0.5 - self.narrow * n.width;
-        let o = self.core.next(n.dt, high, n.sync);
+        let o = self.core.run(n.step, high, n.sync);
         let wave = match n.wave { Wave::Saw => o.saw, Wave::Triangle => o.tri, Wave::SawPulse => o.saw + o.pulse, _ => o.pulse };
         Sound { wave, sub: 0.0, pulse: o.pulse + 2.0 * high - 1.0, wrap: o.wrap }
     }
@@ -210,7 +211,7 @@ impl Oscillator for Shapes {
             Wave::Narrow => Shape::Narrow,
             _ => Shape::Saw,
         };
-        let o = self.0.next(n.dt, shape.width(), None);
+        let o = self.0.run(n.step, shape.width(), None);
         Sound { wave: shape.of(&o), sub: 0.0, pulse: o.pulse + 2.0 * shape.width() - 1.0, wrap: o.wrap }
     }
 }
@@ -233,7 +234,7 @@ impl Oscillator for Operators {
     }
     #[inline]
     fn next(&mut self, n: &Note) -> Sound {
-        let o = self.core.next(n.dt, &n.pair);
+        let o = self.core.next(n.step.0, &n.pair);
         Sound { wave: o.wave, sub: 0.0, pulse: o.wave, wrap: o.wrap }
     }
 }
@@ -285,7 +286,7 @@ impl Oscillator for Divided {
                 let more = if c.off == 0.0 { 0.0 } else { c.rate * ((c.off / 12.0).exp2() - 1.0) };
                 (c.key, c.phase, c.rate + more, more)
             }
-            None => (0, 0, 0.5 * n.dt, 0.5 * n.dt),
+            None => (0, 0, 0.5 * n.step.0, 0.5 * n.step.0),
         };
         if std::mem::take(&mut self.fresh) {
             self.own = if n.clock.is_some_and(|c| !c.apart) { 0 } else { self.start };
@@ -348,7 +349,7 @@ impl Oscillator for Table {
     fn next(&mut self, n: &Note) -> Sound {
         let table = match n.wave { Wave::Synced => 4, Wave::Folds => 7, Wave::Vowels => 16, Wave::Choir => 17, Wave::Bells => 23, _ => 0 };
         let wave = waves().stored(table, (n.width.clamp(0.0, 1.0) * (POSITIONS - 1) as f32 + 0.5) as usize);
-        let step = Stepped::step(n.dt * self.rate);
+        let step = Stepped::step(n.step.0 * self.rate);
         let wants = self.out.wants();
         let mut wrap = None;
         for i in 0..wants {
@@ -383,11 +384,11 @@ impl Oscillator for Shaped {
         if n.width != self.width { (self.width, self.mean) = (n.width, Bent::mean(n.width)) }
         let high = 0.5 + 0.49 * n.width;
         // both, so that a change of wave goes on in the same place
-        let ([sine, saw], [tri, pulse]) = (self.bent.next(n.dt, n.width), self.leaning.next(n.dt, high));
-        self.phase += n.dt;
+        let ([sine, saw], [tri, pulse]) = (self.bent.next(n.step.0, n.width), self.leaning.next(n.step.0, high));
+        self.phase += n.step.0;
         let wrap = (self.phase >= 1.0).then(|| {
             self.phase -= 1.0;
-            self.phase / n.dt
+            self.phase / n.step.0
         });
         let wave = match n.wave { Wave::Sine => sine - self.mean, Wave::Triangle => tri, Wave::Pulse => pulse - 2.0 * high + 1.0, _ => saw };
         Sound { wave, sub: 0.0, pulse, wrap }

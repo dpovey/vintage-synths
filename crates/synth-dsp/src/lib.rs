@@ -1,6 +1,7 @@
 //! Building blocks shared by every synth. Nothing here allocates after construction or knows about a plug-in host.
 pub mod accent;
 pub mod arp;
+pub mod around;
 pub mod cascade;
 pub mod chorus;
 pub mod circuit;
@@ -33,6 +34,7 @@ pub mod sample_hold;
 pub mod saw_square;
 pub mod shapes;
 pub mod sinc;
+pub mod smoothed;
 pub mod speakers;
 pub mod stairs;
 pub mod springs;
@@ -42,6 +44,8 @@ pub mod swing;
 pub mod tape;
 pub mod tilt;
 pub mod trapezoid;
+pub mod unit;
+pub mod value;
 pub mod vco;
 pub mod vocoder;
 pub mod wavetable;

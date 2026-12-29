@@ -2,6 +2,8 @@
 //! Every step and corner is placed at its exact time between samples and smoothed over the two samples around it,
 //! which keeps aliasing down whatever moves the pitch, width or sync. Output is one sample late; run it oversampled.
 
+use crate::unit::{Cycles, Twice};
+
 #[derive(Clone, Default)]
 pub struct Vco {
     phase: f32,
@@ -60,6 +62,11 @@ impl Vco {
         self.phase
     }
 
+    /// `next`, for a frequency over the oversampled rate: `hz / rate`.
+    #[inline]
+    pub fn run(&mut self, step: Cycles<Twice>, width: f32, sync: Option<f32>) -> VcoOut {
+        self.next(step.0, width, sync)
+    }
     /// `dt`: frequency over sample rate. `width`: 0.02 to 0.98. `sync`: another oscillator's `wrap`, which restarts
     /// this one's cycle.
     #[inline]

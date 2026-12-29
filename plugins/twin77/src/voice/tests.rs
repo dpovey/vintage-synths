@@ -1,31 +1,20 @@
 use super::*;
 use std::f64::consts::TAU;
+use synth_dsp::unit::{Cents, Semis};
 
 const SR: f32 = 48000.0;
 
 /// A saw through open filters, at full level at once, with no touch.
-fn open() -> Tone {
-    let mut t = Tone([0.0; Tone::LEN]);
-    for (i, v) in [(at::SAW, 1.0), (at::LPF, 10.0), (at::VCF, 10.0), (at::S, 10.0), (at::LEVEL, 10.0)] { t.0[i] = v }
-    t
-}
-fn with(sliders: &[(usize, f32)]) -> Tone {
-    let mut t = open();
-    for (i, v) in sliders { t.0[*i] = *v }
-    t
-}
+fn open() -> Tone { Tone { saw: true, lpf: 10.0, vcf: 10.0, s: 10.0, level: 10.0, ..Tone::of(|_| 0.0) } }
 /// Layer I alone and nothing else on.
 fn plain(tone: Tone) -> Patch {
     Patch {
-        tones: [tone, open()], tune_cents: 0.0, detune_cents: 0.0, feet: [1.0; 2], ring_a: 0.0, ring_d: 0.5, ring_depth: 0.0, ring_speed: 0.5, ring_mod: 0.0,
-        sub: Some(LfoShape::Sine), sub_speed: 0.5, sub_vco: 0.0, sub_vcf: 0.0, sub_vca: 0.0, mix: 0.0, brilliance: 0.0, resonance: 0.0,
-        pitchbend: 0.0, after_speed: 0.0, after_vco: 0.0, after_vcf: 0.0, key_bril: [0.0; 2], key_level: [0.0; 2], volume: 1.0, wah: false,
-        sustain: 0.0, glide: 0.0, foot_sustain: false, foot_glide: false, one_tail: false, glissando: false, trem_on: false, trem_fast: false,
-        trem_speed: 0.5, trem_depth: 0.0, spread: 0.0, bend_range: 2.0,
+        tones: [tone, open()], ring_d: 0.5, ring_speed: 0.5, sub_speed: 0.5, feet_1: 1, feet_2: 1, volume: 1.0, trem_mode: true, trem_speed: 0.5, bend_range: Semis(2.0),
+        ..Patch::read(&mut |_| 0.0)
     }
 }
 /// The sine alone, which no filter touches.
-fn sine() -> Patch { plain(with(&[(at::SAW, 0.0), (at::SINE, 10.0)])) }
+fn sine() -> Patch { plain(Tone { saw: false, sine: 10.0, ..open() }) }
 
 fn render(s: &mut Poly, p: &Patch, secs: f32) -> [Vec<f32>; 2] {
     let n = (s.sr * secs) as usize;
@@ -68,14 +57,14 @@ fn bright(x: &[f32], hz: f64) -> f32 { db((level(x, 20.0 * hz) / level(x, hz)) a
 
 #[test]
 fn both_layers_play_in_tune_in_every_footage() {
-    for (note, feet, want) in [(69, 1.0, 440.0), (69, 0.5, 220.0), (60, 1.5, 392.44), (36, 1.0, 65.406), (84, 4.0, 4186.0)] {
+    for (note, feet, want) in [(69, 1, 440.0), (69, 0, 220.0), (60, 2, 392.44), (36, 1, 65.406), (84, 5, 4186.0)] {
         for mix in [0.0, 1.0] {
-            let p = Patch { feet: [feet; 2], mix, ..plain(open()) };
+            let p = Patch { feet_1: feet, feet_2: feet, mix, ..plain(open()) };
             let f = peak_hz(&play(&p, note, 1.0, 1.2)[9600..], want, 40);
-            assert!(cents(f, want).abs() < 1.5, "{note} at {feet}: {f}");
+            assert!(cents(f, want).abs() < 1.5, "{note} at {}: {f}", crate::FEET[feet]);
         }
     }
-    let p = Patch { mix: 1.0, detune_cents: 100.0, tune_cents: -500.0, ..plain(open()) };
+    let p = Patch { mix: 1.0, detune: Cents(100.0), tune_coarse: Cents(-500.0), ..plain(open()) };
     let f = peak_hz(&play(&p, 69, 1.0, 1.2)[9600..], 349.23, 40);
     assert!(cents(f, 349.23).abs() < 1.5, "{f}");
 }
@@ -104,14 +93,14 @@ fn the_voices_drift_apart_as_far_as_the_spread_says() {
 
 #[test]
 fn velocity_makes_a_note_louder_and_brighter_only_as_far_as_its_sliders_say() {
-    let none = plain(with(&[(at::LPF, 4.0)]));
+    let none = plain(Tone { lpf: 4.0, ..open() });
     assert_eq!(play(&none, 60, 0.1, 0.2), play(&none, 60, 1.0, 0.2));
-    let run = |slider| [0.1, 1.0].map(|v| play(&plain(with(&[(at::LPF, 4.0), (slider, 10.0)])), 60, v, 0.3));
-    let [soft, hard] = run(at::INIT_LEVEL);
+    let run = |tone| [0.1, 1.0].map(|v| play(&plain(tone), 60, v, 0.3));
+    let [soft, hard] = run(Tone { lpf: 4.0, ilv: 10.0, ..open() });
     let (a, b) = (level(&soft[4800..], 261.63), level(&hard[4800..], 261.63));
     // 1 + 1.33 of the level against 1 + 0.133, a little less as the held velocity leaks away
     assert!((db((b / a) as f32) - 6.0).abs() < 0.8, "{} dB", db((b / a) as f32));
-    let [soft, hard] = run(at::INIT_BRIL);
+    let [soft, hard] = run(Tone { lpf: 4.0, ib: 10.0, ..open() });
     // the 20th harmonic comes back by 11 dB, and the high-pass's peak lifts the first by 4
     let more = bright(&hard[4800..], 261.63) - bright(&soft[4800..], 261.63);
     assert!((more - 6.9).abs() < 0.5, "{more} dB");
@@ -119,7 +108,7 @@ fn velocity_makes_a_note_louder_and_brighter_only_as_far_as_its_sliders_say() {
 
 #[test]
 fn pressure_reaches_only_its_own_key_and_the_channel_or_the_wheel_every_one() {
-    let p = plain(with(&[(at::LEVEL, 2.0), (at::AFTER_LEVEL, 10.0)]));
+    let p = plain(Tone { level: 2.0, alv: 10.0, ..open() });
     let gains = |how: &dyn Fn(&mut Poly)| {
         let mut s = Poly::new(SR);
         for n in [60, 67] { s.note_on(n, 0.8, &p) }
@@ -138,7 +127,7 @@ fn pressure_reaches_only_its_own_key_and_the_channel_or_the_wheel_every_one() {
 
 #[test]
 fn pressure_comes_in_softly_and_ends_with_the_key() {
-    let p = Patch { sustain: 0.8, ..plain(with(&[(at::LEVEL, 0.0), (at::AFTER_LEVEL, 10.0)])) };
+    let p = Patch { sustain: 0.8, ..plain(Tone { level: 0.0, alv: 10.0, ..open() }) };
     let mut s = Poly::new(SR);
     s.note_on(60, 1.0, &p);
     s.press(60, 1.0);
@@ -177,7 +166,7 @@ fn pressure_brings_in_vibrato_and_speeds_it_up() {
 #[test]
 fn a_voice_that_has_ended_leaves_nothing_to_the_next_note() {
     // a pressed key let go no longer speeds up the sub oscillator, although its voice stopped before the pressure had died away
-    let p = Patch { after_speed: 1.0, one_tail: true, sustain: 0.01, ..plain(with(&[(at::R, 0.0)])) };
+    let p = Patch { after_speed: 1.0, sustain_mode: true, sustain: 0.01, ..plain(Tone { r: 0.0, ..open() }) };
     let mut s = Poly::new(SR);
     s.note_on(60, 1.0, &p);
     s.press(60, 1.0);
@@ -206,9 +195,9 @@ fn a_struck_key_bends_up_to_its_pitch() {
 
 #[test]
 fn the_sine_goes_round_the_filters() {
-    let shut = [(at::LPF, 0.0), (at::HPF, 10.0)];
-    let x = play(&plain(with(&shut)), 60, 1.0, 0.5);
-    let y = play(&plain(with(&[shut[0], shut[1], (at::SINE, 10.0)])), 60, 1.0, 0.5);
+    let shut = Tone { lpf: 0.0, hpf: 10.0, ..open() };
+    let x = play(&plain(shut), 60, 1.0, 0.5);
+    let y = play(&plain(Tone { sine: 10.0, ..shut }), 60, 1.0, 0.5);
     assert!(db(rms(&x) / rms(&y)) < -40.0, "{}", db(rms(&x) / rms(&y)));
     // as in the recordings: some 2nd and 3rd harmonic, and little else
     let part = |k: f64| db((level(&y[9600..], k * 261.626) / level(&y[9600..], 261.626)) as f32);
@@ -222,12 +211,12 @@ fn the_filters_follow_the_keys_and_stand_where_the_sliders_say() {
         let hz = lpf_hz(5.0) as f64 * f0 / 65.406;
         let k = (hz / f0).round();
         let gain = |t: Tone| level(&play(&plain(t), note, 1.0, 0.6)[4800..], k * f0);
-        let g = db((gain(with(&[(at::LPF, 5.0)])) / gain(open())) as f32);
+        let g = db((gain(Tone { lpf: 5.0, ..open() }) / gain(open())) as f32);
         assert!((g - 4.0).abs() < 1.2, "low-pass at {note}: {g} dB");
         let hz = hpf_hz(6.0) as f64 * f0 / 65.406;
         let k = (hz / f0).round();
         let gain = |t: Tone| level(&play(&plain(t), note, 1.0, 0.6)[4800..], k * f0);
-        let g = db((gain(with(&[(at::HPF, 6.0)])) / gain(open())) as f32);
+        let g = db((gain(Tone { hpf: 6.0, ..open() }) / gain(open())) as f32);
         assert!((g - 4.0).abs() < 1.2, "high-pass at {note}: {g} dB");
     }
 }
@@ -241,7 +230,7 @@ fn the_lever_and_the_slider_share_the_resonance() {
 
 #[test]
 fn full_modulation_takes_the_pulse_from_a_tenth_to_nine_tenths() {
-    let p = plain(with(&[(at::SAW, 0.0), (at::SQUARE, 1.0), (at::PWM, 10.0), (at::SPEED, 3.0)]));
+    let p = plain(Tone { saw: false, square: true, pwm: 10.0, speed: 3.0, ..open() });
     let x = play(&p, 60, 1.0, 1.5);
     // a pulse of width w is high for that share of each cycle
     let widths: Vec<f32> = x[9600..].chunks(1835).filter(|c| c.len() == 1835).map(|c| {
@@ -254,7 +243,7 @@ fn full_modulation_takes_the_pulse_from_a_tenth_to_nine_tenths() {
 
 #[test]
 fn the_noise_is_darker_than_white() {
-    let x = play(&plain(with(&[(at::SAW, 0.0), (at::NOISE, 10.0)])), 36, 1.0, 8.0);
+    let x = play(&plain(Tone { saw: false, noise: 10.0, ..open() }), 36, 1.0, 8.0);
     // power in half an octave, over its width
     let band = |hz: f64| {
         let n = 200;
@@ -269,7 +258,7 @@ fn the_noise_is_darker_than_white() {
 
 #[test]
 fn the_amplifiers_decay_ends_after_its_time_and_a_new_note_starts_from_nothing() {
-    let p = plain(with(&[(at::SAW, 0.0), (at::SINE, 10.0), (at::D, 6.0), (at::S, 0.0)]));
+    let p = plain(Tone { saw: false, sine: 10.0, d: 6.0, s: 0.0, ..open() });
     let mut s = Poly::new(SR);
     s.note_on(69, 1.0, &p);
     let x = left(&mut s, &p, 1.0);
@@ -284,7 +273,7 @@ fn the_amplifiers_decay_ends_after_its_time_and_a_new_note_starts_from_nothing()
 #[test]
 fn a_sustain_is_what_its_slider_says_but_low_ones_sink() {
     for (slider, want) in [(8.0, 0.8), (2.0, 0.2), (1.0, 0.045), (0.5, 0.0)] {
-        let tone = with(&[(at::SAW, 0.0), (at::SINE, 10.0), (at::D, 3.0), (at::S, slider)]);
+        let tone = Tone { saw: false, sine: 10.0, d: 3.0, s: slider, ..open() };
         let x = play(&plain(tone), 69, 1.0, 0.6);
         let full = play(&sine(), 69, 1.0, 0.6);
         let got = rms(&x[24000..]) / rms(&full[24000..]);
@@ -311,7 +300,7 @@ fn the_voices_differ_in_level_by_the_spread() {
 
 #[test]
 fn the_filter_envelope_starts_low_goes_over_the_top_and_settles() {
-    let p = plain(with(&[(at::LPF, 4.0), (at::F_INITIAL, 10.0), (at::F_PEAK, 10.0), (at::F_A, 8.0), (at::F_D, 8.0)]));
+    let p = plain(Tone { lpf: 4.0, il: 10.0, al: 10.0, fa: 8.0, fd: 8.0, ..open() });
     let x = play(&p, 48, 1.0, 5.0);
     let b = |s: f32| bright(&x[(s * SR) as usize..][..4800], 130.81);
     let (first, top, last) = (b(0.0), b(0.24), b(4.5));
@@ -335,7 +324,7 @@ fn eight_notes_sound_and_a_ninth_takes_the_oldest() {
 fn the_ribbon_counts_from_where_it_is_touched_and_moves_only_held_notes() {
     let p = Patch { sustain: 1.0, ..sine() };
     for (one_tail, tail) in [(false, 440.0), (true, 440.0 * 1.28)] {
-        let p = Patch { one_tail, ..p };
+        let p = Patch { sustain_mode: one_tail, ..p };
         let mut s = Poly::new(SR);
         s.note_on(69, 1.0, &p);
         s.ribbon(Some(0.4));
@@ -384,7 +373,7 @@ fn the_ring_modulators_envelope_waits_until_every_key_is_up() {
 #[test]
 fn a_new_note_ends_the_tails_in_the_second_sustain_mode_only() {
     for (one_tail, rings) in [(false, true), (true, false)] {
-        let p = Patch { sustain: 0.9, one_tail, ..sine() };
+        let p = Patch { sustain: 0.9, sustain_mode: one_tail, ..sine() };
         let mut s = Poly::new(SR);
         s.note_on(60, 1.0, &p);
         left(&mut s, &p, 0.1);
@@ -438,21 +427,21 @@ fn a_glide_takes_its_time_for_every_semitone_and_a_glissando_stops_at_each() {
 
 #[test]
 fn the_ends_of_the_keyboard_are_set_apart() {
-    let p = Patch { key_level: [1.0, -1.0], ..sine() };
+    let p = Patch { key_level_low: 1.0, key_level_high: -1.0, ..sine() };
     let l = |n| rms(&play(&p, n, 1.0, 0.3)[4800..]) / rms(&play(&sine(), n, 1.0, 0.3)[4800..]);
     assert!((l(40) - 1.0 - KEY_LEVEL).abs() < 0.02 && (l(66) - 1.0).abs() < 0.01 && (l(90) - 1.0 + KEY_LEVEL).abs() < 0.02, "{} {} {}", l(40), l(66), l(90));
 }
 
 #[test]
 fn the_expression_pedal_at_rest_changes_nothing_and_wah_darkens() {
-    let p = plain(with(&[(at::LPF, 4.0)]));
+    let p = plain(Tone { lpf: 4.0, ..open() });
     let run = |p: &Patch, v: f32| {
         let mut s = Poly::new(SR);
         s.express(Expression::Pedal, v);
         s.note_on(48, 1.0, p);
         left(&mut s, p, 0.4)
     };
-    let wah = Patch { wah: true, ..p };
+    let wah = Patch { pedal: true, ..p };
     assert_eq!(run(&p, 1.0), run(&wah, 1.0));
     let (a, b) = (run(&p, 0.5), run(&wah, 0.5));
     assert!((db(rms(&a) / rms(&run(&p, 1.0))) + 12.0).abs() < 0.3);
@@ -465,7 +454,7 @@ fn nothing_blows_up_whatever_is_played() {
     let mut r = || 0.5 + 0.5 * n.next();
     let mut s = Poly::new(SR);
     for round in 0..60 {
-        let mut tone = || { let mut t = Tone(std::array::from_fn(|_| 10.0 * r())); for i in [at::SQUARE, at::SAW] { t.0[i] = 1.0 } t };
+        let mut tone = || Tone { square: true, saw: true, ..Tone::of(|_| 10.0 * r()) };
         let tones = [tone(), tone()];
         let p = Patch {
             tones, mix: r(), brilliance: 2.0 * r() - 1.0, resonance: 2.0 * r() - 1.0, sub_vco: r(), sub_vcf: r(), sub_vca: r(), after_vcf: r(), after_vco: r(),
@@ -500,9 +489,9 @@ fn worst_alias(x: &[f32], f0: f64) -> f64 {
 
 #[test]
 fn aliases_stay_far_below_the_note() {
-    for (saw, square) in [(1.0, 0.0), (0.0, 1.0)] {
+    for (saw, square) in [(true, false), (false, true)] {
         for note in [84u8, 91, 96] {
-            let p = plain(with(&[(at::SAW, saw), (at::SQUARE, square), (at::PW, 5.0)]));
+            let p = plain(Tone { saw, square, pw: 5.0, ..open() });
             let f0 = 440.0 * 2f64.powf((note as f64 - 69.0) / 12.0);
             let a = worst_alias(&play(&p, note, 0.8, 0.6)[4800..24000], f0);
             println!("saw {saw}, square {square}, {note}: {a:.1} dB");

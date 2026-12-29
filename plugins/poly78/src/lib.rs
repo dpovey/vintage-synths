@@ -2,152 +2,95 @@
 
 mod voice;
 
-use nih_plug::prelude::*;
-use synth_dsp::env::Adsr;
+use synth_dsp::{env::Adsr, unit::{Cents, Hz, Secs, Semis}};
 use synth_panel::{BLACK, Color32, Control, Kind, Panel, Section, Wave};
-use synth_plugin::{Instrument, controls::*};
-use voice::{Patch, Poly, Track};
-
-synth_plugin::params!(
-    pm_env, pm_b, pm_freq, pm_width, pm_filter,
-    a_freq, a_saw, a_pulse, a_width, sync,
-    b_freq, b_fine, b_saw, b_tri, b_pulse, b_width, b_low, b_key,
-    mix_a, mix_b, mix_noise,
-    lfo_rate, lfo_amt, lfo_saw, lfo_tri, lfo_square,
-    wheel_mix, wheel_a, wheel_b, wheel_width_a, wheel_width_b, wheel_filter,
-    cutoff, resonance, env_amt, track, vel_filter, f_attack, f_decay, f_sustain, f_release,
-    attack, decay, sustain, release, vel_amp,
-    glide, unison, detune, release_on, voices, vintage, spread, bend_range, tune, volume,
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "pm_env"] pm_env: FloatParam,
-    #[id = "pm_b"] pm_b: FloatParam,
-    #[id = "pm_freq"] pm_freq: IntParam,
-    #[id = "pm_width"] pm_width: IntParam,
-    #[id = "pm_filter"] pm_filter: IntParam,
-    #[id = "a_freq"] a_freq: IntParam,
-    #[id = "a_saw"] a_saw: IntParam,
-    #[id = "a_pulse"] a_pulse: IntParam,
-    #[id = "a_width"] a_width: FloatParam,
-    #[id = "sync"] sync: IntParam,
-    #[id = "b_freq"] b_freq: IntParam,
-    #[id = "b_fine"] b_fine: FloatParam,
-    #[id = "b_saw"] b_saw: IntParam,
-    #[id = "b_tri"] b_tri: IntParam,
-    #[id = "b_pulse"] b_pulse: IntParam,
-    #[id = "b_width"] b_width: FloatParam,
-    #[id = "b_low"] b_low: IntParam,
-    #[id = "b_key"] b_key: IntParam,
-    #[id = "mix_a"] mix_a: FloatParam,
-    #[id = "mix_b"] mix_b: FloatParam,
-    #[id = "mix_noise"] mix_noise: FloatParam,
-    #[id = "lfo_rate"] lfo_rate: FloatParam,
-    #[id = "lfo_amt"] lfo_amt: FloatParam,
-    #[id = "lfo_saw"] lfo_saw: IntParam,
-    #[id = "lfo_tri"] lfo_tri: IntParam,
-    #[id = "lfo_square"] lfo_square: IntParam,
-    #[id = "wheel_mix"] wheel_mix: FloatParam,
-    #[id = "wheel_a"] wheel_a: IntParam,
-    #[id = "wheel_b"] wheel_b: IntParam,
-    #[id = "wheel_width_a"] wheel_width_a: IntParam,
-    #[id = "wheel_width_b"] wheel_width_b: IntParam,
-    #[id = "wheel_filter"] wheel_filter: IntParam,
-    #[id = "cutoff"] cutoff: FloatParam,
-    #[id = "resonance"] resonance: FloatParam,
-    #[id = "env_amt"] env_amt: FloatParam,
-    #[id = "track"] track: IntParam,
-    #[id = "vel_filter"] vel_filter: IntParam,
-    #[id = "f_attack"] f_attack: FloatParam,
-    #[id = "f_decay"] f_decay: FloatParam,
-    #[id = "f_sustain"] f_sustain: FloatParam,
-    #[id = "f_release"] f_release: FloatParam,
-    #[id = "attack"] attack: FloatParam,
-    #[id = "decay"] decay: FloatParam,
-    #[id = "sustain"] sustain: FloatParam,
-    #[id = "release"] release: FloatParam,
-    #[id = "vel_amp"] vel_amp: IntParam,
-    #[id = "glide"] glide: FloatParam,
-    #[id = "unison"] unison: IntParam,
-    #[id = "detune"] detune: FloatParam,
-    #[id = "release_on"] release_on: IntParam,
-    #[id = "voices"] voices: IntParam,
-    #[id = "vintage"] vintage: FloatParam,
-    #[id = "spread"] spread: FloatParam,
-    #[id = "bend_range"] bend_range: IntParam,
-    #[id = "tune"] tune: FloatParam,
-    #[id = "volume"] volume: FloatParam,
-}
+use synth_plugin::{Instrument, settings::*};
+use voice::{Count, Poly, Track};
 
 const TRACKS: &[&str] = &["Off", "Half", "Full"];
 const COUNTS: &[&str] = &["5", "10"];
+impl Position for Track {
+    const ALL: &'static [Self] = &[Self::Off, Self::Half, Self::Full];
+}
+impl Position for Count {
+    const ALL: &'static [Self] = &[Self::Five, Self::Ten];
+}
 
 /// The service manual's test has attack and decay at about 1 s with the knob at 6, which this scale gives.
-fn stage(name: &str, default: f32) -> FloatParam {
+fn stage(name: &str, default: f32) -> Setting<Secs> {
     time(name, default, 0.0015, 20.0, 5.87)
 }
 
-impl Default for SynthParams {
-    fn default() -> Self {
-        Self {
-            pm_env: amount("Poly-Mod Filt Env", 0.0),
-            pm_b: amount("Poly-Mod Osc B", 0.0),
-            pm_freq: button("Poly-Mod > Freq A", false),
-            pm_width: button("Poly-Mod > PW A", false),
-            pm_filter: button("Poly-Mod > Filter", false),
-            a_freq: semitones("Osc A Freq", 0, -24, 24),
-            a_saw: button("Osc A Saw", true),
-            a_pulse: button("Osc A Pulse", false),
-            a_width: amount("Osc A Width", 0.5),
-            sync: button("Osc A Sync", false),
-            b_freq: semitones("Osc B Freq", 0, -24, 24),
-            b_fine: amount("Osc B Fine", 0.06),
-            b_saw: button("Osc B Saw", true),
-            b_tri: button("Osc B Triangle", false),
-            b_pulse: button("Osc B Pulse", false),
-            b_width: amount("Osc B Width", 0.5),
-            b_low: button("Osc B Lo Freq", false),
-            b_key: button("Osc B Keyboard", true),
-            mix_a: amount("Mix Osc A", 0.8),
-            mix_b: amount("Mix Osc B", 0.8),
-            mix_noise: amount("Mix Noise", 0.0),
-            lfo_rate: hertz("LFO Rate", 5.5, 0.05, 50.0, 6.0),
-            lfo_amt: amount("LFO Initial Amount", 0.0),
-            lfo_saw: button("LFO Saw", false),
-            lfo_tri: button("LFO Triangle", true),
-            lfo_square: button("LFO Square", false),
-            wheel_mix: amount("Wheel-Mod Source Mix", 0.0),
-            wheel_a: button("Wheel-Mod > Freq A", true),
-            wheel_b: button("Wheel-Mod > Freq B", true),
-            wheel_width_a: button("Wheel-Mod > PW A", false),
-            wheel_width_b: button("Wheel-Mod > PW B", false),
-            wheel_filter: button("Wheel-Mod > Filter", false),
-            cutoff: amount("Cutoff", 0.5),
-            resonance: amount("Resonance", 0.1),
-            env_amt: amount("Filter Env Amount", 0.35),
-            track: choice("Filter Keyboard", 1, TRACKS),
-            vel_filter: button("Velocity > Filter", false),
-            f_attack: stage("Filter Attack", 0.003),
-            f_decay: stage("Filter Decay", 0.8),
-            f_sustain: amount("Filter Sustain", 0.4),
-            f_release: stage("Filter Release", 0.5),
-            attack: stage("Amp Attack", 0.003),
-            decay: stage("Amp Decay", 0.8),
-            sustain: amount("Amp Sustain", 0.8),
-            release: stage("Amp Release", 0.4),
-            vel_amp: button("Velocity > Amp", true),
-            glide: time("Glide", 0.0, 0.0, 5.0, 4.0),
-            unison: button("Unison", false),
-            detune: amount("Unison Detune", 0.3),
-            release_on: button("Release Switch", true),
-            voices: choice("Voices", 0, COUNTS),
-            vintage: amount("Vintage", 0.25),
-            spread: amount("Spread", 0.0),
-            bend_range: semitones("Bend Range", 2, 0, 12),
-            tune: cents("Master Tune", 100.0),
-            volume: amount("Volume", 0.8),
-        }
+synth_plugin::settings! {
+    /// Everything the panel sets. Amounts without a unit are 0..1.
+    pub struct Patch {
+        pm_env: f32 = amount("Poly-Mod Filt Env", 0.0),
+        pm_b: f32 = amount("Poly-Mod Osc B", 0.0),
+        pm_freq: bool = button("Poly-Mod > Freq A", false),
+        pm_width: bool = button("Poly-Mod > PW A", false),
+        pm_filter: bool = button("Poly-Mod > Filter", false),
+        a_freq: Semis = semitones("Osc A Freq", 0, -24, 24),
+        a_saw: bool = button("Osc A Saw", true),
+        a_pulse: bool = button("Osc A Pulse", false),
+        a_width: f32 = amount("Osc A Width", 0.5),
+        sync: bool = button("Osc A Sync", false),
+        b_freq: Semis = semitones("Osc B Freq", 0, -24, 24),
+        /// Semitones, 0..1.
+        b_fine: f32 = amount("Osc B Fine", 0.06),
+        b_saw: bool = button("Osc B Saw", true),
+        b_tri: bool = button("Osc B Triangle", false),
+        b_pulse: bool = button("Osc B Pulse", false),
+        b_width: f32 = amount("Osc B Width", 0.5),
+        b_low: bool = button("Osc B Lo Freq", false),
+        b_key: bool = button("Osc B Keyboard", true),
+        mix_a: f32 = amount("Mix Osc A", 0.8),
+        mix_b: f32 = amount("Mix Osc B", 0.8),
+        mix_noise: f32 = amount("Mix Noise", 0.0),
+        lfo_rate: Hz = hertz("LFO Rate", 5.5, 0.05, 50.0, 6.0),
+        lfo_amt: f32 = amount("LFO Initial Amount", 0.0),
+        lfo_saw: bool = button("LFO Saw", false),
+        lfo_tri: bool = button("LFO Triangle", true),
+        lfo_square: bool = button("LFO Square", false),
+        /// The LFO at 0, pink noise at 1.
+        wheel_mix: f32 = amount("Wheel-Mod Source Mix", 0.0),
+        wheel_a: bool = button("Wheel-Mod > Freq A", true),
+        wheel_b: bool = button("Wheel-Mod > Freq B", true),
+        wheel_width_a: bool = button("Wheel-Mod > PW A", false),
+        wheel_width_b: bool = button("Wheel-Mod > PW B", false),
+        wheel_filter: bool = button("Wheel-Mod > Filter", false),
+        cutoff: f32 = amount("Cutoff", 0.5),
+        resonance: f32 = amount("Resonance", 0.1),
+        env_amt: f32 = amount("Filter Env Amount", 0.35),
+        track: Track = choice("Filter Keyboard", Track::Half, TRACKS),
+        vel_filter: bool = button("Velocity > Filter", false),
+        f_attack: Secs = stage("Filter Attack", 0.003),
+        f_decay: Secs = stage("Filter Decay", 0.8),
+        f_sustain: f32 = amount("Filter Sustain", 0.4),
+        f_release: Secs = stage("Filter Release", 0.5),
+        attack: Secs = stage("Amp Attack", 0.003),
+        decay: Secs = stage("Amp Decay", 0.8),
+        sustain: f32 = amount("Amp Sustain", 0.8),
+        release: Secs = stage("Amp Release", 0.4),
+        vel_amp: bool = button("Velocity > Amp", true),
+        glide: Secs = time("Glide", 0.0, 0.0, 5.0, 4.0),
+        unison: bool = button("Unison", false),
+        detune: f32 = amount("Unison Detune", 0.3),
+        /// Off: both envelopes release fast, whatever their knobs say.
+        release_on: bool = button("Release Switch", true),
+        voices: Count = choice("Voices", Count::Five, COUNTS),
+        vintage: f32 = amount("Vintage", 0.25),
+        spread: f32 = amount("Spread", 0.0),
+        bend_range: Semis = semitones("Bend Range", 2, 0, 12),
+        tune: Cents = cents("Master Tune", 100.0),
+        volume: f32 = amount("Volume", 0.8),
+    }
+}
+impl Patch {
+    fn filter_env(&self) -> Adsr {
+        Adsr { attack_s: self.f_attack.0, decay_s: self.f_decay.0, sustain: self.f_sustain, release_s: self.f_release.0 }
+    }
+    fn amp_env(&self) -> Adsr {
+        Adsr { attack_s: self.attack.0, decay_s: self.decay.0, sustain: self.sustain, release_s: self.release.0 }
     }
 }
 
@@ -233,60 +176,7 @@ impl Instrument for Poly78 {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let mut v = |i: Ix| read(i as usize);
-        macro_rules! on { ($i:ident) => { v(Ix::$i) > 0.5 }; }
-        Patch {
-            a_freq: v(Ix::a_freq),
-            a_saw: on!(a_saw),
-            a_pulse: on!(a_pulse),
-            a_width: v(Ix::a_width),
-            sync: on!(sync),
-            b_freq: v(Ix::b_freq),
-            b_fine: v(Ix::b_fine),
-            b_saw: on!(b_saw),
-            b_tri: on!(b_tri),
-            b_pulse: on!(b_pulse),
-            b_width: v(Ix::b_width),
-            b_low: on!(b_low),
-            b_key: on!(b_key),
-            mix_a: v(Ix::mix_a),
-            mix_b: v(Ix::mix_b),
-            mix_noise: v(Ix::mix_noise),
-            cutoff: v(Ix::cutoff),
-            resonance: v(Ix::resonance),
-            env_amt: v(Ix::env_amt),
-            track: [Track::Off, Track::Half, Track::Full][(v(Ix::track) as usize).min(2)],
-            filter_env: Adsr { attack_s: v(Ix::f_attack), decay_s: v(Ix::f_decay), sustain: v(Ix::f_sustain), release_s: v(Ix::f_release) },
-            amp_env: Adsr { attack_s: v(Ix::attack), decay_s: v(Ix::decay), sustain: v(Ix::sustain), release_s: v(Ix::release) },
-            vel_filter: on!(vel_filter),
-            vel_amp: on!(vel_amp),
-            pm_env: v(Ix::pm_env),
-            pm_b: v(Ix::pm_b),
-            pm_freq: on!(pm_freq),
-            pm_width: on!(pm_width),
-            pm_filter: on!(pm_filter),
-            lfo_hz: v(Ix::lfo_rate),
-            lfo_amt: v(Ix::lfo_amt),
-            lfo_saw: on!(lfo_saw),
-            lfo_tri: on!(lfo_tri),
-            lfo_square: on!(lfo_square),
-            wheel_mix: v(Ix::wheel_mix),
-            wheel_a: on!(wheel_a),
-            wheel_b: on!(wheel_b),
-            wheel_width_a: on!(wheel_width_a),
-            wheel_width_b: on!(wheel_width_b),
-            wheel_filter: on!(wheel_filter),
-            glide_s: v(Ix::glide),
-            unison: on!(unison),
-            detune: v(Ix::detune),
-            release: on!(release_on),
-            ten: on!(voices),
-            vintage: v(Ix::vintage),
-            spread: v(Ix::spread),
-            tune_cents: v(Ix::tune),
-            bend_range: v(Ix::bend_range),
-            volume: v(Ix::volume),
-        }
+        Patch::read(read)
     }
 }
 

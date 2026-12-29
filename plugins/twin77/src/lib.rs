@@ -6,132 +6,15 @@ mod voice;
 
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_dsp::lfo::LfoShape;
+use synth_dsp::{lfo::LfoShape, unit::{Cents, Semis}};
 use synth_panel::{Color32, Control, Kind, MEMORY_STEP, MEMORY_TOP, Panel, Rocker, Section, TOURING};
-use synth_plugin::{Instrument, controls::*};
+use synth_plugin::{Instrument, settings::*};
 use tones::TONES;
-use voice::{Patch, Poly, Tone, attack_s, fall_s, glide_s, hpf_hz, lpf_hz, pwm_hz, ring_hz, sub_hz, sustain_s};
-
-/// Numbers the controls of the whole synth, then the 26 of each layer's panel and of each memory.
-macro_rules! numbered {
-    ([$($id:ident),* $(,)?], [$($layer:literal),*], $sliders:tt) => {
-        #[allow(non_camel_case_types)]
-        #[derive(Clone, Copy)]
-        enum Ix { $($id),*, layers }
-        const IDS: &[&str] = &{
-            let own = [$(stringify!($id)),*];
-            let layers = [$(numbered!(@one $layer $sliders)),*];
-            let mut all = [""; Ix::layers as usize + [$($layer),*].len() * Tone::LEN];
-            let mut i = 0;
-            while i < all.len() {
-                all[i] = if i < own.len() { own[i] } else { let k = i - own.len(); layers[k / Tone::LEN][k % Tone::LEN] };
-                i += 1;
-            }
-            all
-        };
-    };
-    (@one $layer:literal [$($s:ident),*]) => { [$(concat!($layer, "_", stringify!($s))),*] };
-}
-numbered!(
-    [
-        tune_coarse, tune_fine, detune,
-        ring_a, ring_d, ring_depth, ring_speed, ring_mod,
-        sub_wave, sub_speed, sub_vco, sub_vcf, sub_vca,
-        feet_1, feet_2, tone_1, tone_2, mix, brilliance, resonance,
-        pitchbend, after_speed, after_vco, after_vcf,
-        key_bril_low, key_bril_high, key_level_low, key_level_high, volume,
-        pedal, sustain, glide, foot_sustain, foot_glide, sustain_mode, glissando,
-        trem_speed, trem_depth, trem_mode, trem_on, spread, bend_range,
-    ],
-    ["i", "ii", "m1", "m2", "m3", "m4"],
-    [speed, pwm, pw, square, saw, noise, hpf, res_h, lpf, res_l, il, al, fa, fd, fr, vcf, sine, a, d, s, r, level, ib, ilv, ab, alv]
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "tune_coarse"] tune_coarse: FloatParam,
-    #[id = "tune_fine"] tune_fine: FloatParam,
-    #[id = "detune"] detune: FloatParam,
-    #[id = "ring_a"] ring_a: FloatParam,
-    #[id = "ring_d"] ring_d: FloatParam,
-    #[id = "ring_depth"] ring_depth: FloatParam,
-    #[id = "ring_speed"] ring_speed: FloatParam,
-    #[id = "ring_mod"] ring_mod: FloatParam,
-    #[id = "sub_wave"] sub_wave: IntParam,
-    #[id = "sub_speed"] sub_speed: FloatParam,
-    #[id = "sub_vco"] sub_vco: FloatParam,
-    #[id = "sub_vcf"] sub_vcf: FloatParam,
-    #[id = "sub_vca"] sub_vca: FloatParam,
-    #[id = "feet_1"] feet_1: IntParam,
-    #[id = "feet_2"] feet_2: IntParam,
-    #[id = "tone_1"] tone_1: IntParam,
-    #[id = "tone_2"] tone_2: IntParam,
-    #[id = "mix"] mix: FloatParam,
-    #[id = "brilliance"] brilliance: FloatParam,
-    #[id = "resonance"] resonance: FloatParam,
-    #[id = "pitchbend"] pitchbend: FloatParam,
-    #[id = "after_speed"] after_speed: FloatParam,
-    #[id = "after_vco"] after_vco: FloatParam,
-    #[id = "after_vcf"] after_vcf: FloatParam,
-    #[id = "key_bril_low"] key_bril_low: FloatParam,
-    #[id = "key_bril_high"] key_bril_high: FloatParam,
-    #[id = "key_level_low"] key_level_low: FloatParam,
-    #[id = "key_level_high"] key_level_high: FloatParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "pedal"] pedal: IntParam,
-    #[id = "sustain"] sustain: FloatParam,
-    #[id = "glide"] glide: FloatParam,
-    #[id = "foot_sustain"] foot_sustain: IntParam,
-    #[id = "foot_glide"] foot_glide: IntParam,
-    #[id = "sustain_mode"] sustain_mode: IntParam,
-    #[id = "glissando"] glissando: IntParam,
-    #[id = "trem_speed"] trem_speed: FloatParam,
-    #[id = "trem_depth"] trem_depth: FloatParam,
-    #[id = "trem_mode"] trem_mode: IntParam,
-    #[id = "trem_on"] trem_on: IntParam,
-    #[id = "spread"] spread: FloatParam,
-    #[id = "bend_range"] bend_range: IntParam,
-    #[nested(id_prefix = "i", group = "Panel I")] i: LayerParams,
-    #[nested(id_prefix = "ii", group = "Panel II")] ii: LayerParams,
-    #[nested(id_prefix = "m1", group = "Memory 1")] m1: LayerParams,
-    #[nested(id_prefix = "m2", group = "Memory 2")] m2: LayerParams,
-    #[nested(id_prefix = "m3", group = "Memory 3")] m3: LayerParams,
-    #[nested(id_prefix = "m4", group = "Memory 4")] m4: LayerParams,
-}
-
-/// The sliders of one layer, 0 to 10 as in the original's charts.
-#[derive(Params)]
-struct LayerParams {
-    #[id = "speed"] speed: FloatParam,
-    #[id = "pwm"] pwm: FloatParam,
-    #[id = "pw"] pw: FloatParam,
-    #[id = "square"] square: IntParam,
-    #[id = "saw"] saw: IntParam,
-    #[id = "noise"] noise: FloatParam,
-    #[id = "hpf"] hpf: FloatParam,
-    #[id = "res_h"] res_h: FloatParam,
-    #[id = "lpf"] lpf: FloatParam,
-    #[id = "res_l"] res_l: FloatParam,
-    #[id = "il"] il: FloatParam,
-    #[id = "al"] al: FloatParam,
-    #[id = "fa"] fa: FloatParam,
-    #[id = "fd"] fd: FloatParam,
-    #[id = "fr"] fr: FloatParam,
-    #[id = "vcf"] vcf: FloatParam,
-    #[id = "sine"] sine: FloatParam,
-    #[id = "a"] a: FloatParam,
-    #[id = "d"] d: FloatParam,
-    #[id = "s"] s: FloatParam,
-    #[id = "r"] r: FloatParam,
-    #[id = "level"] level: FloatParam,
-    #[id = "ib"] ib: FloatParam,
-    #[id = "ilv"] ilv: FloatParam,
-    #[id = "ab"] ab: FloatParam,
-    #[id = "alv"] alv: FloatParam,
-}
+use voice::{Poly, attack_s, fall_s, glide_s, hpf_hz, lpf_hz, pwm_hz, ring_hz, sub_hz, sustain_s};
 
 // levers and rockers count from the top
 const SUB_WAVES: &[&str] = &["Sine", "Falling Saw", "Rising Saw", "Square", "Noise", "Off"];
+const SUB_SHAPES: [Option<LfoShape>; 6] = [Some(LfoShape::Sine), Some(LfoShape::Fall), Some(LfoShape::Saw), Some(LfoShape::Square), Some(LfoShape::Noise), None];
 const FEET: &[&str] = &["16'", "8'", "5 1/3'", "4'", "2 2/3'", "2'"];
 const RATIOS: [f32; 6] = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0];
 const TONES_1: &[&str] = &[
@@ -142,7 +25,7 @@ const TONES_2: &[&str] = &[
 ];
 
 /// A control that is kept as its travel, 0 to `top`, but shown as the hertz or seconds it stands for.
-fn law(name: String, default: f32, top: f32, to: fn(f32) -> f32, unit: &'static str) -> FloatParam {
+fn law(name: &str, default: f32, top: f32, to: fn(f32) -> f32, unit: &'static str) -> Setting<f32> {
     FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: top })
         .with_value_to_string(Arc::new(move |v| match (to(v), unit) {
             (x, "s") if x < 0.9995 => format!("{:.*} ms", (x < 0.00995) as usize, x * 1e3),
@@ -162,131 +45,161 @@ fn law(name: String, default: f32, top: f32, to: fn(f32) -> f32, unit: &'static 
             }
             Some(0.5 * (lo + hi))
         }))
+        .into()
 }
 /// A lever that rests in the middle, shown as -5 to +5.
-fn centred(name: &str) -> FloatParam {
+fn centred(name: &str) -> Setting<f32> {
     FloatParam::new(name, 0.0, FloatRange::Linear { min: -1.0, max: 1.0 })
         .with_value_to_string(Arc::new(|v| format!("{:+.1}", v * 5.0)))
         .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 5.0)))
+        .into()
 }
 
-/// What a panel or a memory holds to begin with: a saw that answers to touch.
-const START: Tone = Tone([5., 0., 0.,  0., 1., 0.,  0., 0., 5., 0.,  0., 3., 3., 6., 4.,  10., 0., 2., 4.8, 8., 4., 5.,  4., 6., 3., 5.]);
+fn balance(name: &str) -> Setting<f32> {
+    FloatParam::new(name, 0.5, FloatRange::Linear { min: 0.0, max: 1.0 })
+        .with_value_to_string(Arc::new(|v| format!("I {:.0} : II {:.0}", 100.0 * (2.0 - 2.0 * v).min(1.0), 100.0 * (2.0 * v).min(1.0))))
+        .with_string_to_value(Arc::new(|s| {
+            let [a, b] = s.split_once(':').map(|(a, b)| [a, b].map(|x| x.trim().trim_start_matches('I').trim().parse::<f32>().ok()))?;
+            let (a, b) = (a?, b?);
+            Some(if a >= b { 0.5 * b / a.max(1.0) } else { 1.0 - 0.5 * a / b })
+        }))
+        .into()
+}
+fn portamento(name: &str) -> Setting<f32> {
+    FloatParam::new(name, 0.0, FloatRange::Linear { min: 0.0, max: 1.0 })
+        .with_value_to_string(Arc::new(|v| format!("{:.0} ms/oct", glide_s(v) * 12e3)))
+        .with_string_to_value(Arc::new(|s| {
+            let ms = s.trim().trim_end_matches("/oct").trim_end_matches("ms").trim().parse::<f32>().ok()?;
+            Some(if ms <= 0.0 { 0.0 } else { (ms / 12e3 / 0.17e-3).ln() / 1000f32.ln() })
+        }))
+        .into()
+}
+/// A layer's slider, 0 to 10.
+fn slider(layer: &str, name: &str, default: f32) -> Setting<f32> {
+    FloatParam::new(format!("{layer} {name}"), default, FloatRange::Linear { min: 0.0, max: 10.0 }).with_value_to_string(Arc::new(|v| format!("{v:.1}"))).into()
+}
+/// One that shows what it stands for.
+fn slider_as(layer: &str, name: &str, default: f32, to: fn(f32) -> f32, unit: &'static str) -> Setting<f32> {
+    law(&format!("{layer} {name}"), default, 10.0, to, unit)
+}
 
-impl LayerParams {
-    fn new(layer: &str) -> Self {
-        let mut n = START.0.into_iter();
-        let mut next = || n.next().unwrap_or(0.0);
-        let mut plain = |name: &str| FloatParam::new(format!("{layer} {name}"), next(), FloatRange::Linear { min: 0.0, max: 10.0 })
-            .with_value_to_string(Arc::new(|v| format!("{v:.1}")));
-        let shown = |p: FloatParam, name: &str, to, unit| law(format!("{layer} {name}"), p.default_plain_value(), 10.0, to, unit);
-        let wave = |p: FloatParam, name: &str| button(&format!("{layer} {name}"), p.default_plain_value() > 0.5);
-        // in the order of `START`
-        Self {
-            speed: shown(plain(""), "PWM Speed", pwm_hz, "Hz"),
-            pwm: plain("PWM"),
-            pw: plain("PW"),
-            square: wave(plain(""), "Square"),
-            saw: wave(plain(""), "Saw"),
-            noise: plain("Noise"),
-            hpf: shown(plain(""), "HPF", hpf_hz, "Hz"),
-            res_h: plain("HPF Resonance"),
-            lpf: shown(plain(""), "LPF", lpf_hz, "Hz"),
-            res_l: plain("LPF Resonance"),
-            il: plain("VCF Initial Level"),
-            al: plain("VCF Attack Level"),
-            fa: shown(plain(""), "VCF Attack", attack_s, "s"),
-            fd: shown(plain(""), "VCF Decay", fall_s, "s"),
-            fr: shown(plain(""), "VCF Release", fall_s, "s"),
-            vcf: plain("VCF Level"),
-            sine: plain("Sine"),
-            a: shown(plain(""), "VCA Attack", attack_s, "s"),
-            d: shown(plain(""), "VCA Decay", fall_s, "s"),
-            s: plain("VCA Sustain"),
-            r: shown(plain(""), "VCA Release", fall_s, "s"),
-            level: plain("Level"),
-            ib: plain("Initial Brilliance"),
-            ilv: plain("Initial Level"),
-            ab: plain("After Brilliance"),
-            alv: plain("After Level"),
-        }
+synth_plugin::settings! {
+    /// Everything the panel sets. Levers are 0..1, or -1..1 where they rest in the middle.
+    pub struct Patch {
+        tune_coarse: Cents = FloatParam::new("Pitch Coarse", 0.0, FloatRange::Linear { min: -500.0, max: 700.0 })
+            .with_unit(" ct").with_value_to_string(formatters::v2s_f32_rounded(0)).into(),
+        tune_fine: Cents = cents("Pitch Fine", 30.0),
+        /// Of layer II.
+        detune: Cents = cents("Detune Ch II", 100.0),
+        ring_a: f32 = law("Ring Mod Attack", 0.0, 1.0, |v| attack_s(10.0 * v), "s"),
+        ring_d: f32 = law("Ring Mod Decay", 0.5, 1.0, |v| fall_s(10.0 * v), "s"),
+        ring_depth: f32 = amount("Ring Mod Depth", 0.0),
+        ring_speed: f32 = law("Ring Mod Speed", 0.5, 1.0, ring_hz, "Hz"),
+        ring_mod: f32 = amount("Ring Modulation", 0.0),
+        sub_wave: usize = pick("Sub Osc Function", 0, SUB_WAVES),
+        sub_speed: f32 = law("Sub Osc Speed", 0.45, 1.0, sub_hz, "Hz"),
+        sub_vco: f32 = amount("Sub Osc VCO", 0.0),
+        sub_vcf: f32 = amount("Sub Osc VCF", 0.0),
+        sub_vca: f32 = amount("Sub Osc VCA", 0.0),
+        feet_1: usize = pick("Feet I", 1, FEET),
+        feet_2: usize = pick("Feet II", 1, FEET),
+        tone_1: usize = pick("Tone I", 13, TONES_1),
+        tone_2: usize = pick("Tone II", 13, TONES_2),
+        /// 0 is layer I, 1 is layer II.
+        mix: f32 = balance("Mix"),
+        brilliance: f32 = centred("Brilliance"),
+        resonance: f32 = centred("Resonance"),
+        pitchbend: f32 = amount("Touch Pitchbend", 0.0),
+        after_speed: f32 = amount("Touch Speed", 0.0),
+        after_vco: f32 = amount("Touch VCO", 0.2),
+        after_vcf: f32 = amount("Touch VCF", 0.0),
+        key_bril_low: f32 = centred("Kbd Brilliance Low"),
+        key_bril_high: f32 = centred("Kbd Brilliance High"),
+        key_level_low: f32 = centred("Kbd Level Low"),
+        key_level_high: f32 = centred("Kbd Level High"),
+        volume: f32 = amount("Volume", 0.7),
+        /// The expression pedal moves the filters too.
+        pedal: bool = either("Foot Pedal", false, &["Exp", "Exp Wah"]),
+        sustain: f32 = law("Sustain", 0.0, 1.0, sustain_s, "s"),
+        glide: f32 = portamento("Portamento"),
+        /// These two work only while the foot switch is down.
+        foot_sustain: bool = button("Foot Switch Sustain", false),
+        foot_glide: bool = button("Foot Switch Portamento", false),
+        /// II: each new note ends the tails of the last ones.
+        sustain_mode: bool = either("Sustain Mode", false, &["I", "II"]),
+        glissando: bool = either("Portamento Mode", false, &["Portamento", "Glissando"]),
+        // its range depends on the mode, so it is shown as on the knob
+        trem_speed: f32 = amount("Tremolo Speed", 0.3),
+        trem_depth: f32 = amount("Tremolo Depth", 0.6),
+        /// The chorus, which is slower.
+        trem_mode: bool = either("Tremolo Mode", true, &["Tremolo", "Chorus"]),
+        trem_on: bool = button("Tremolo/Chorus", false),
+        /// How far apart the voices are.
+        spread: f32 = amount("Voice Spread", 0.25),
+        bend_range: Semis = semitones("Bend Range", 2, 0, 12),
+    }
+    with {
+        /// Of layer I and layer II, from wherever the tone selector points.
+        tones: [Tone; 2] = chosen,
+    }
+    for {
+        i: "I" in "Panel I", ii: "II" in "Panel II",
+        m1: "M1" in "Memory 1", m2: "M2" in "Memory 2", m3: "M3" in "Memory 3", m4: "M4" in "Memory 4",
+    }
+    /// The sliders of one layer, 0 to 10 as in the original's charts, in their order. They start as a saw that answers to touch.
+    #[derive(PartialEq)]
+    pub struct Tone(layer) {
+        speed: f32 = slider_as(layer, "PWM Speed", 5.0, pwm_hz, "Hz"),
+        pwm: f32 = slider(layer, "PWM", 0.0),
+        pw: f32 = slider(layer, "PW", 0.0),
+        square: bool = button(&format!("{layer} Square"), false),
+        saw: bool = button(&format!("{layer} Saw"), true),
+        noise: f32 = slider(layer, "Noise", 0.0),
+        hpf: f32 = slider_as(layer, "HPF", 0.0, hpf_hz, "Hz"),
+        res_h: f32 = slider(layer, "HPF Resonance", 0.0),
+        lpf: f32 = slider_as(layer, "LPF", 5.0, lpf_hz, "Hz"),
+        res_l: f32 = slider(layer, "LPF Resonance", 0.0),
+        il: f32 = slider(layer, "VCF Initial Level", 0.0),
+        al: f32 = slider(layer, "VCF Attack Level", 3.0),
+        fa: f32 = slider_as(layer, "VCF Attack", 3.0, attack_s, "s"),
+        fd: f32 = slider_as(layer, "VCF Decay", 6.0, fall_s, "s"),
+        fr: f32 = slider_as(layer, "VCF Release", 4.0, fall_s, "s"),
+        vcf: f32 = slider(layer, "VCF Level", 10.0),
+        sine: f32 = slider(layer, "Sine", 0.0),
+        a: f32 = slider_as(layer, "VCA Attack", 2.0, attack_s, "s"),
+        d: f32 = slider_as(layer, "VCA Decay", 4.8, fall_s, "s"),
+        s: f32 = slider(layer, "VCA Sustain", 8.0),
+        r: f32 = slider_as(layer, "VCA Release", 4.0, fall_s, "s"),
+        level: f32 = slider(layer, "Level", 5.0),
+        ib: f32 = slider(layer, "Initial Brilliance", 4.0),
+        ilv: f32 = slider(layer, "Initial Level", 6.0),
+        ab: f32 = slider(layer, "After Brilliance", 3.0),
+        alv: f32 = slider(layer, "After Level", 5.0),
     }
 }
 
-impl Default for SynthParams {
-    fn default() -> Self {
-        let law = |name: &str, default, to, unit| law(name.into(), default, 1.0, to, unit);
-        fn ring_attack(v: f32) -> f32 { attack_s(10.0 * v) }
-        fn ring_decay(v: f32) -> f32 { fall_s(10.0 * v) }
-        Self {
-            tune_coarse: FloatParam::new("Pitch Coarse", 0.0, FloatRange::Linear { min: -500.0, max: 700.0 }).with_unit(" ct").with_value_to_string(formatters::v2s_f32_rounded(0)),
-            tune_fine: cents("Pitch Fine", 30.0),
-            detune: cents("Detune Ch II", 100.0),
-            ring_a: law("Ring Mod Attack", 0.0, ring_attack, "s"),
-            ring_d: law("Ring Mod Decay", 0.5, ring_decay, "s"),
-            ring_depth: amount("Ring Mod Depth", 0.0),
-            ring_speed: law("Ring Mod Speed", 0.5, ring_hz, "Hz"),
-            ring_mod: amount("Ring Modulation", 0.0),
-            sub_wave: choice("Sub Osc Function", 0, SUB_WAVES),
-            sub_speed: law("Sub Osc Speed", 0.45, sub_hz, "Hz"),
-            sub_vco: amount("Sub Osc VCO", 0.0),
-            sub_vcf: amount("Sub Osc VCF", 0.0),
-            sub_vca: amount("Sub Osc VCA", 0.0),
-            feet_1: choice("Feet I", 1, FEET),
-            feet_2: choice("Feet II", 1, FEET),
-            tone_1: choice("Tone I", 13, TONES_1),
-            tone_2: choice("Tone II", 13, TONES_2),
-            mix: FloatParam::new("Mix", 0.5, FloatRange::Linear { min: 0.0, max: 1.0 })
-                .with_value_to_string(Arc::new(|v| format!("I {:.0} : II {:.0}", 100.0 * (2.0 - 2.0 * v).min(1.0), 100.0 * (2.0 * v).min(1.0))))
-                .with_string_to_value(Arc::new(|s| {
-                    let [a, b] = s.split_once(':').map(|(a, b)| [a, b].map(|x| x.trim().trim_start_matches('I').trim().parse::<f32>().ok()))?;
-                    let (a, b) = (a?, b?);
-                    Some(if a >= b { 0.5 * b / a.max(1.0) } else { 1.0 - 0.5 * a / b })
-                })),
-            brilliance: centred("Brilliance"),
-            resonance: centred("Resonance"),
-            pitchbend: amount("Touch Pitchbend", 0.0),
-            after_speed: amount("Touch Speed", 0.0),
-            after_vco: amount("Touch VCO", 0.2),
-            after_vcf: amount("Touch VCF", 0.0),
-            key_bril_low: centred("Kbd Brilliance Low"),
-            key_bril_high: centred("Kbd Brilliance High"),
-            key_level_low: centred("Kbd Level Low"),
-            key_level_high: centred("Kbd Level High"),
-            volume: amount("Volume", 0.7),
-            pedal: choice("Foot Pedal", 0, &["Exp", "Exp Wah"]),
-            sustain: law("Sustain", 0.0, sustain_s, "s"),
-            glide: FloatParam::new("Portamento", 0.0, FloatRange::Linear { min: 0.0, max: 1.0 })
-                .with_value_to_string(Arc::new(|v| format!("{:.0} ms/oct", glide_s(v) * 12e3)))
-                .with_string_to_value(Arc::new(|s| {
-                    let ms = s.trim().trim_end_matches("/oct").trim_end_matches("ms").trim().parse::<f32>().ok()?;
-                    Some(if ms <= 0.0 { 0.0 } else { (ms / 12e3 / 0.17e-3).ln() / 1000f32.ln() })
-                })),
-            foot_sustain: button("Foot Switch Sustain", false),
-            foot_glide: button("Foot Switch Portamento", false),
-            sustain_mode: choice("Sustain Mode", 0, &["I", "II"]),
-            glissando: choice("Portamento Mode", 0, &["Portamento", "Glissando"]),
-            // its range depends on the mode, so it is shown as on the knob
-            trem_speed: amount("Tremolo Speed", 0.3),
-            trem_depth: amount("Tremolo Depth", 0.6),
-            trem_mode: choice("Tremolo Mode", 1, &["Tremolo", "Chorus"]),
-            trem_on: button("Tremolo/Chorus", false),
-            spread: amount("Voice Spread", 0.25),
-            bend_range: semitones("Bend Range", 2, 0, 12),
-            i: LayerParams::new("I"),
-            ii: LayerParams::new("II"),
-            m1: LayerParams::new("M1"),
-            m2: LayerParams::new("M2"),
-            m3: LayerParams::new("M3"),
-            m4: LayerParams::new("M4"),
-        }
-    }
+impl Patch {
+    /// Times the pitch of 8'.
+    pub fn feet(&self) -> [f32; 2] { [self.feet_1, self.feet_2].map(|i| RATIOS[i.min(5)]) }
+    /// What the sub oscillator plays; `None` stops it.
+    pub fn sub(&self) -> Option<LfoShape> { SUB_SHAPES[self.sub_wave.min(5)] }
+}
+
+/// The tones that the selector's buttons bring: 11 of its own, two memories, or the panel.
+fn chosen(read: &mut dyn FnMut(usize) -> f32) -> [Tone; 2] {
+    let buttons = [Ix::tone_1, Ix::tone_2].map(|i| read(i as usize) as usize);
+    std::array::from_fn(|row| {
+        let copy = match buttons[row] {
+            b if b < TONES[row].len() => return Tone::of(|i| TONES[row][b][i]),
+            11 => 2 + row,
+            12 => 4 + row,
+            _ => row,
+        };
+        Tone::of(|i| read(Tone::at(copy, i)))
+    })
 }
 
 struct Twin77;
-
-/// Number `slider` of panel I, panel II or one of the four memories.
-fn slider(layer: usize, slider: usize) -> usize { Ix::layers as usize + layer * Tone::LEN + slider }
 
 // the original's code: green for the filters, red for resonance, grey for level, yellow for release, white for pitch and speed
 const GREEN: Color32 = Color32::from_rgb(0x3c, 0x8c, 0x50);
@@ -302,7 +215,7 @@ const HIGH: &[(f32, &str)] = &[(1.0, "High"), (0.0, "Low")];
 const LONG: &[(f32, &str)] = &[(1.0, "Long"), (0.0, "Short")];
 const TEN: &[(f32, &str)] = &[(1.0, "10"), (0.0, "0")];
 const FIVE: &[(f32, &str)] = &[(1.0, "5"), (0.0, "0")];
-const COLUMNS: [Column; Tone::LEN] = [
+const COLUMNS: [Column; Tone::IDS.len()] = [
     (396.0, Some(WHITE), &[(1.0, "Fast"), (0.0, "Slow")], "Speed"), (433.0, Some(GREEN), TEN, "PWM"), (470.0, Some(GREEN), &[(1.0, "90%"), (0.0, "50%")], "PW"),
     (507.0, None, &[], ""), (544.0, None, &[], ""), (581.0, Some(WHITE), TEN, "Noise"),
     (634.0, Some(GREEN), HIGH, "HPF"), (671.0, Some(RED), HIGH, "Res H"), (708.0, Some(GREEN), HIGH, "LPF"), (745.0, Some(RED), HIGH, "Res L"),
@@ -312,7 +225,7 @@ const COLUMNS: [Column; Tone::LEN] = [
     (1127.0, Some(DARK), TEN, "S"), (1162.0, Some(YELLOW), LONG, "R"), (1200.0, Some(GREY), TEN, "Level"),
     (1254.0, Some(GREEN), TEN, "Brilliance"), (1291.0, Some(GREY), TEN, "Level"), (1328.0, Some(GREEN), TEN, "Brilliance"), (1365.0, Some(GREY), TEN, "Level"),
 ];
-const HEADINGS: [&str; Tone::LEN] = [
+const HEADINGS: [&str; Tone::IDS.len()] = [
     "Speed", "PWM", "PW", "~square", "~saw", "Noise", "HPF", "Res H", "LPF", "Res L", "IL", "AL", "A", "D", "R", "VCF level", "~sine", "A", "D", "S", "R", "Level",
     "Brill.", "Level", "Brill.", "Level",
 ];
@@ -336,10 +249,10 @@ fn panels() -> Section {
     let mut s = Section::new("", WHITE, vec![]).at(350.0, 48.0, 1066.0, 254.0).beside_lid();
     for (layer, y) in [108.0, 228.0].into_iter().enumerate() {
         for (i, (x, colour, marks, label)) in COLUMNS.into_iter().enumerate() {
-            let index = slider(layer, i);
+            let index = Tone::at(layer, i);
             s = match colour {
                 Some(c) => s.place(x, y, Control { index, label, kind: Kind::Slider(c, marks) }),
-                None => s.place(x, y, Control { index, label, kind: Kind::Button }).print(x, y + 27.0, ["~square", "~saw"][i - voice::at::SQUARE]),
+                None => s.place(x, y, Control { index, label, kind: Kind::Button }).print(x, y + 27.0, HEADINGS[i]),
             };
         }
         s = s.print(368.0, y, ["I", "II"][layer]);
@@ -361,7 +274,7 @@ fn memories() -> Section {
         let y = MEMORY_TOP + MEMORY_STEP * m as f32;
         for (i, (x, colour, ..)) in COLUMNS.into_iter().enumerate() {
             let kind = colour.map_or(Kind::Button, |c| Kind::Slider(c, &[]));
-            s = s.place(x, y, Control { index: slider(2 + m, i), label: "", kind });
+            s = s.place(x, y, Control { index: Tone::at(2 + m, i), label: "", kind });
         }
     }
     for (c, name) in COLUMNS.iter().zip(HEADINGS) { s = s.print(c.0, 62.0, name).print(c.0, 286.0, name) }
@@ -446,57 +359,7 @@ impl Instrument for Twin77 {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let tones = [Ix::tone_1, Ix::tone_2].map(|i| read(i as usize) as usize);
-        let tones = std::array::from_fn(|row| {
-            let layer = match tones[row] {
-                b if b < TONES[row].len() => return TONES[row][b],
-                11 => 2 + row,
-                12 => 4 + row,
-                _ => row,
-            };
-            Tone(std::array::from_fn(|i| read(slider(layer, i))))
-        });
-        let mut v = |i: Ix| read(i as usize);
-        macro_rules! at { ($i:ident) => { v(Ix::$i) as usize }; }
-        Patch {
-            tones,
-            tune_cents: v(Ix::tune_coarse) + v(Ix::tune_fine),
-            detune_cents: v(Ix::detune),
-            feet: [RATIOS[at!(feet_1).min(5)], RATIOS[at!(feet_2).min(5)]],
-            ring_a: v(Ix::ring_a),
-            ring_d: v(Ix::ring_d),
-            ring_depth: v(Ix::ring_depth),
-            ring_speed: v(Ix::ring_speed),
-            ring_mod: v(Ix::ring_mod),
-            sub: [Some(LfoShape::Sine), Some(LfoShape::Fall), Some(LfoShape::Saw), Some(LfoShape::Square), Some(LfoShape::Noise), None][at!(sub_wave).min(5)],
-            sub_speed: v(Ix::sub_speed),
-            sub_vco: v(Ix::sub_vco),
-            sub_vcf: v(Ix::sub_vcf),
-            sub_vca: v(Ix::sub_vca),
-            mix: v(Ix::mix),
-            brilliance: v(Ix::brilliance),
-            resonance: v(Ix::resonance),
-            pitchbend: v(Ix::pitchbend),
-            after_speed: v(Ix::after_speed),
-            after_vco: v(Ix::after_vco),
-            after_vcf: v(Ix::after_vcf),
-            key_bril: [v(Ix::key_bril_low), v(Ix::key_bril_high)],
-            key_level: [v(Ix::key_level_low), v(Ix::key_level_high)],
-            volume: v(Ix::volume),
-            wah: at!(pedal) == 1,
-            sustain: v(Ix::sustain),
-            glide: v(Ix::glide),
-            foot_sustain: at!(foot_sustain) == 1,
-            foot_glide: at!(foot_glide) == 1,
-            one_tail: at!(sustain_mode) == 1,
-            glissando: at!(glissando) == 1,
-            trem_on: at!(trem_on) == 1,
-            trem_fast: at!(trem_mode) == 0,
-            trem_speed: v(Ix::trem_speed),
-            trem_depth: v(Ix::trem_depth),
-            spread: v(Ix::spread),
-            bend_range: v(Ix::bend_range),
-        }
+        Patch::read(read)
     }
 }
 
@@ -520,26 +383,30 @@ mod tests {
 
     #[test]
     fn each_button_brings_its_own_tone() {
-        assert_eq!(patch(&[]).tones, [START; 2]);
+        let start = [5., 0., 0., 0., 1., 0., 0., 0., 5., 0., 0., 3., 3., 6., 4., 10., 0., 2., 4.8, 8., 4., 5., 4., 6., 3., 5.];
+        assert_eq!(patch(&[]).tones, [Tone::of(|i| start[i]); 2]);
         // a mark on one slider of every panel and memory
-        let mut set: Vec<(usize, f32)> = (0..6).map(|l| (slider(l, voice::at::LPF), 1.0 + l as f32)).collect();
+        let lpf = Tone::IDS.iter().position(|id| *id == "lpf").unwrap();
+        let mut set: Vec<(usize, f32)> = (0..6).map(|copy| (Tone::at(copy, lpf), 1.0 + copy as f32)).collect();
         for (button, want) in [(13.0, [1.0, 2.0]), (11.0, [3.0, 4.0]), (12.0, [5.0, 6.0])] {
             set.extend([(Ix::tone_1 as usize, button), (Ix::tone_2 as usize, button)]);
-            assert_eq!(patch(&set).tones.map(|t| t.0[voice::at::LPF]), want);
+            assert_eq!(patch(&set).tones.map(|t| t.lpf), want);
             set.truncate(6);
         }
-        assert_eq!(patch(&[(Ix::tone_1 as usize, 3.0), (Ix::tone_2 as usize, 4.0)]).tones, [TONES[0][3], TONES[1][4]]);
+        assert_eq!(patch(&[(Ix::tone_1 as usize, 3.0), (Ix::tone_2 as usize, 4.0)]).tones, [TONES[0][3], TONES[1][4]].map(|t| Tone::of(|i| t[i])));
         assert_eq!([TONES_1.len(), TONES_2.len(), CAPS_1.len(), CAPS_2.len()], [TONES[0].len() + 3; 4]);
     }
 
     #[test]
     fn sliders_read_back_what_they_show() {
         let p = SynthParams::default();
-        for q in [&p.i.lpf, &p.i.hpf, &p.ii.speed, &p.m1.fa, &p.m4.r, &p.ring_speed, &p.sub_speed, &p.sustain, &p.glide, &p.ring_d, &p.brilliance, &p.mix, &p.trem_speed] {
+        let map = p.param_map();
+        for id in ["i_lpf", "i_hpf", "ii_speed", "m1_fa", "m4_r", "ring_speed", "sub_speed", "sustain", "glide", "ring_d", "brilliance", "mix", "trem_speed"] {
+            let q = map.iter().find(|m| m.0 == id).unwrap().1;
             for v in [0.2, 0.55, 0.9] {
-                let text = q.normalized_value_to_string(v, true);
-                let back = q.string_to_normalized_value(&text).unwrap();
-                assert!((back - v).abs() < 0.02, "{}: {text} came back as {back}, not {v}", q.name());
+                let text = unsafe { q.normalized_value_to_string(v, true) };
+                let back = unsafe { q.string_to_normalized_value(&text) }.unwrap();
+                assert!((back - v).abs() < 0.02, "{id}: {text} came back as {back}, not {v}");
             }
         }
     }

@@ -1695,6 +1695,7 @@ dependencies = [
  "nih_plug",
  "synth-dsp",
  "synth-panel",
+ "synth-parts",
  "synth-plugin",
 ]
 
@@ -2404,6 +2405,7 @@ dependencies = [
  "nih_plug",
  "synth-dsp",
  "synth-panel",
+ "synth-parts",
  "synth-plugin",
 ]
 
@@ -2920,6 +2922,7 @@ dependencies = [
  "serde_json",
  "synth-dsp",
  "synth-panel",
+ "synth-parts",
  "synth-samples",
  "synth-surface",
 ]

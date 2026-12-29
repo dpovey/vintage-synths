@@ -4,7 +4,8 @@
 //! notes/modular.md explains the design.
 
 use synth_dsp::{
-    Noise, Pink, Smooth,
+    Noise, Pink,
+    around::{Coupling, Wander},
     divider::Divider,
     fm::pair::PairSet,
     notes::{Allocator, NoteStack},
@@ -12,6 +13,10 @@ use synth_dsp::{
     overload,
     oversample::Decimate2,
     ring::ring,
+    smoothed,
+    smoothed::Smoothed,
+    unit::{Cents, Host, Hz, Pitch, Rate, Secs, Semis},
+    value::Position,
 };
 use synth_parts::*;
 use synth_plugin::{BLOCK, Engine, Expression, Plugged};
@@ -20,10 +25,12 @@ use crate::wires::{self, AFTER, BUS, J, Outs, ROW, SHARED, Wires};
 /// Numbered in this order in patches: only add at the end.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Origin { Off, Lfo, LfoWheel, Held, Env1, Env2, Velocity, Key, Wheel, Osc1, Osc2, Noise, Pressure }
-impl Origin {
-    pub const ALL: [Self; 13] = [
+impl Position for Origin {
+    const ALL: &'static [Self] = &[
         Self::Off, Self::Lfo, Self::LfoWheel, Self::Held, Self::Env1, Self::Env2, Self::Velocity, Self::Key, Self::Wheel, Self::Osc1, Self::Osc2, Self::Noise, Self::Pressure,
     ];
+}
+impl Origin {
     /// It moves at audio rate.
     fn fast(self) -> bool {
         matches!(self, Self::Osc1 | Self::Osc2 | Self::Noise)
@@ -32,11 +39,13 @@ impl Origin {
 /// The same.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Target { Off, Pitch, Pitch1, Pitch2, Width, Cutoff, Resonance, HighPass, Osc1, Osc2, Ring, Noise, Amp, Pan, Index1, Index2, FilterHigh }
-impl Target {
-    pub const ALL: [Self; 17] = [
+impl Position for Target {
+    const ALL: &'static [Self] = &[
         Self::Off, Self::Pitch, Self::Pitch1, Self::Pitch2, Self::Width, Self::Cutoff, Self::Resonance, Self::HighPass,
         Self::Osc1, Self::Osc2, Self::Ring, Self::Noise, Self::Amp, Self::Pan, Self::Index1, Self::Index2, Self::FilterHigh,
     ];
+}
+impl Target {
     /// What a full amount does. Pitch and cutoffs get it by the square of the amount, so that slight ones are easy to set.
     fn depth(self, amount: f32) -> f32 {
         match self {
@@ -48,17 +57,20 @@ impl Target {
         }
     }
 }
-const ENDS: usize = Target::ALL.len();
+const ENDS: usize = <Target as Position>::ALL.len();
 pub const ROWS: usize = 6;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Mode { Poly, Mono, Unison }
+impl Position for Mode {
+    const ALL: &'static [Self] = &[Self::Poly, Self::Mono, Self::Unison];
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct Oscillating {
     pub part: usize,
-    /// Semitones, with the fine tuning in them.
-    pub tune: f32,
+    /// With the fine tuning in it.
+    pub tune: Semis,
     pub wave: Wave,
     pub width: f32,
     /// The LFO's part in the width and in the pitch.
@@ -75,14 +87,13 @@ pub struct Oscillating {
 #[derive(Clone, Copy, Debug)]
 pub struct Patch {
     pub volume: f32,
-    pub tune_cents: f32,
+    pub tune: Cents,
     pub mode: Mode,
-    pub glide_s: f32,
+    pub glide: Secs,
     pub detune: f32,
     pub spread: f32,
     pub drift: f32,
-    /// Semitones.
-    pub bend: f32,
+    pub bend: Semis,
     pub osc: [Oscillating; 2],
     pub level: [f32; 2],
     pub ring: f32,
@@ -90,16 +101,16 @@ pub struct Patch {
     pub pink: bool,
     pub drive_db: f32,
     pub high_pass: usize,
-    pub high_hz: f32,
+    pub high: Hz,
     /// For a high-pass that has only some cutoffs.
     pub high_step: usize,
     /// For a high-pass that can ring.
     pub high_peak: f32,
     pub filter: usize,
-    pub cutoff_hz: f32,
+    pub cutoff: Hz,
     pub resonance: f32,
     /// For a filter that is a high-pass and a low-pass: the high-pass's.
-    pub pair_hz: f32,
+    pub pair_high: Hz,
     pub pair_resonance: f32,
     /// -1..1.
     pub filter_env: f32,
@@ -125,6 +136,16 @@ pub struct Patch {
     pub chorus_setting: usize,
     /// Amounts are -1..1.
     pub rows: [(Origin, Target, f32); ROWS],
+}
+
+smoothed! {
+    /// What goes to where the panel and the wheels have it sample by sample. `osc`: by oscillator.
+    struct Knobs {
+        volume: f32, bend: f32, wheel: f32, spread: f32, osc: [OscKnobs; 2], levels: [f32; 4], pinkness: f32, drive: f32,
+        high: f32, high_peak: f32, cutoff: f32, resonance: f32, pair_high: f32, pair_resonance: f32, filter_env: f32, filter_lfo: f32, filter_key: f32,
+        amp_drive: f32, velocity: f32, detune: f32, gain: f32, amounts: [f32; ROWS], ring_mix: f32, ring_log_hz: f32, ring_depth: f32,
+    }
+    struct OscKnobs { tune: f32, width: f32, pwm: f32, vibrato: f32, sub: f32, log_ratio: f32, index: f32, feedback: f32 }
 }
 
 pub const VOICES: usize = 8;
@@ -176,7 +197,7 @@ struct Voice {
     struck: bool,
     /// How far each oscillator and the filter are off, -1..1, and the oscillators' slow wander.
     off: [f32; 3],
-    wander: [f32; 2],
+    wander: Wander<2>,
 }
 
 /// Where voice `i` stands, -1..1: for detuning in order, and for panning so that neighbours in time land apart.
@@ -214,7 +235,7 @@ impl Voice {
             gate: false,
             struck: false,
             off,
-            wander: [0.0; 2],
+            wander: Wander::default(),
         }
     }
     /// `own`: envelope 1 hears of the key too, because no cable is in its gate.
@@ -244,7 +265,7 @@ impl Voice {
 }
 
 pub struct Frankensynth {
-    sr: f32,
+    rate: Rate<Host>,
     voices: [Voice; VOICES],
     alloc: Allocator,
     /// The keys, when one note plays at a time.
@@ -270,12 +291,12 @@ pub struct Frankensynth {
     /// How hard the whole keyboard and each key are pressed.
     channel: f32,
     keys: [f32; 128],
-    smooth: Smooth<48>,
+    knobs: Smoothed<Knobs>,
     /// Works on the sum of the voices, as in its synth.
     ring: Slot<dyn RingMod>,
     amp: Slot<dyn Amplifier>,
     dec: [Decimate2; 2],
-    dc: [(f32, f32); 2],
+    coupling: [Coupling; 2],
     chorus: Slot<dyn Chorus>,
     /// Since the last voice stopped, which the chorus outlasts.
     idle_s: f32,
@@ -292,15 +313,7 @@ pub struct Frankensynth {
     alive: f32,
     /// The way of a cable to the output.
     out_dec: [Decimate2; 2],
-    out_dc: [(f32, f32); 2],
-}
-
-/// Output coupling capacitor: 5 Hz high-pass.
-#[inline]
-fn couple(dc: &mut (f32, f32), x: f32, sr: f32) -> f32 {
-    let y = x - dc.0 + (1.0 - std::f32::consts::TAU * 5.0 / sr) * dc.1;
-    *dc = (x, y);
-    y
+    out_coupling: [Coupling; 2],
 }
 
 impl Frankensynth {
@@ -340,7 +353,7 @@ impl Engine for Frankensynth {
     fn new(sr: f32) -> Self {
         let make = Make { sample_rate: sr, voice: 0 };
         Self {
-            sr,
+            rate: Rate::host(sr),
             voices: std::array::from_fn(|i| Voice::new(i, sr)),
             alloc: Allocator::new(VOICES),
             stack: NoteStack::default(),
@@ -357,11 +370,11 @@ impl Engine for Frankensynth {
             wheel: 0.0,
             channel: 0.0,
             keys: [0.0; 128],
-            smooth: Smooth::new(sr),
-            ring: Slot::new(RING_MODS, &make, 2.0 * sr),
-            amp: Slot::new(AMPS, &make, 2.0 * sr),
+            knobs: Smoothed::new(sr),
+            ring: Slot::new(RING_MODS, &make, Rate::host(sr).doubled().hz()),
+            amp: Slot::new(AMPS, &make, Rate::host(sr).doubled().hz()),
             dec: Default::default(),
-            dc: Default::default(),
+            coupling: Default::default(),
             chorus: Slot::new(CHORUSES, &make, sr),
             idle_s: f32::MAX,
             plugged: Plugged::default(),
@@ -372,7 +385,7 @@ impl Engine for Frankensynth {
             slow: Default::default(),
             alive: 0.0,
             out_dec: Default::default(),
-            out_dc: Default::default(),
+            out_coupling: Default::default(),
         }
     }
 
@@ -474,8 +487,9 @@ impl Frankensynth {
     }
     /// `WIRED`: with what cables need. Without it a patch without cables costs nothing more and gives the same samples as before there were any.
     fn run<const WIRED: bool>(&mut self, p: &Patch, quiet: bool, left: &mut [f32], right: &mut [f32]) {
-        let (sr, sr2) = (self.sr, 2.0 * self.sr);
-        let seconds = left.len() as f32 / sr;
+        let (rate, sr) = (self.rate, self.rate.hz());
+        let run = rate.length(left.len());
+        let seconds = run.0;
         self.idle_s = if quiet { self.idle_s + seconds } else { 0.0 };
         self.phrase_s += seconds;
 
@@ -501,25 +515,43 @@ impl Frankensynth {
         let noisy = audible(p.noise, 3, Target::Noise) || from(Origin::Noise) || used(J::noise);
 
         let high = &HIGH_PASSES[p.high_pass.min(HIGH_PASSES.len() - 1)].has.steps;
-        let high_hz = if high.is_empty() { p.high_hz } else { high[p.high_step.min(high.len() - 1)] };
+        let high_hz = if high.is_empty() { p.high.0 } else { high[p.high_step.min(high.len() - 1)] };
         let clocked = p.osc.map(|o| OSCILLATORS[o.part.min(OSCILLATORS.len() - 1)].has.clocked());
-        let [a, b] = &p.osc;
-        let log_ratios = [a, b].map(|o| o.pair.ratio.log2());
-        let goal = [
-            OUTPUT * p.volume * p.volume, p.tune_cents * 0.01 + p.bend * self.bend, self.wheel, p.spread,
-            a.tune, a.width, a.width_lfo, 12.0 * a.pitch_lfo * a.pitch_lfo, a.sub,
-            b.tune, b.width, b.width_lfo, 12.0 * b.pitch_lfo * b.pitch_lfo, b.sub,
-            p.level[0], p.level[1], p.ring, p.noise, p.pink as u8 as f32, 10f32.powf(p.drive_db / 20.0),
-            high_hz.log2(), p.high_peak, p.cutoff_hz.log2(), p.resonance, 8.0 * p.filter_env, 4.0 * p.filter_lfo * p.filter_lfo, p.filter_key,
-            p.amp_drive, p.velocity, if p.mode == Mode::Unison { 0.35 * p.detune * p.detune } else { 0.0 },
-            amount[0], amount[1], amount[2], amount[3], amount[4], amount[5], VOICE * if p.mode == Mode::Unison { 1.6 / (VOICES as f32).sqrt() } else { 1.0 },
-            log_ratios[0], a.pair.index, a.pair.feedback, log_ratios[1], b.pair.index, b.pair.feedback, p.pair_hz.log2(), p.pair_resonance,
-            p.ring_set.mix, p.ring_set.log_hz, p.ring_set.depth,
-        ];
+        let unison = p.mode == Mode::Unison;
+        let goal = Knobs {
+            volume: OUTPUT * p.volume * p.volume,
+            bend: (Semis::from(p.tune) + p.bend * self.bend).0,
+            wheel: self.wheel,
+            spread: p.spread,
+            osc: p.osc.map(|o| OscKnobs {
+                tune: o.tune.0, width: o.width, pwm: o.width_lfo, vibrato: 12.0 * o.pitch_lfo * o.pitch_lfo, sub: o.sub,
+                log_ratio: o.pair.ratio.log2(), index: o.pair.index, feedback: o.pair.feedback,
+            }),
+            levels: [p.level[0], p.level[1], p.ring, p.noise],
+            pinkness: p.pink as u8 as f32,
+            drive: 10f32.powf(p.drive_db / 20.0),
+            high: high_hz.log2(),
+            high_peak: p.high_peak,
+            cutoff: p.cutoff.0.log2(),
+            resonance: p.resonance,
+            pair_high: p.pair_high.0.log2(),
+            pair_resonance: p.pair_resonance,
+            filter_env: 8.0 * p.filter_env,
+            filter_lfo: 4.0 * p.filter_lfo * p.filter_lfo,
+            filter_key: p.filter_key,
+            amp_drive: p.amp_drive,
+            velocity: p.velocity,
+            detune: if unison { 0.35 * p.detune * p.detune } else { 0.0 },
+            gain: VOICE * if unison { 1.6 / (VOICES as f32).sqrt() } else { 1.0 },
+            amounts: amount,
+            ring_mix: p.ring_set.mix,
+            ring_log_hz: p.ring_set.log_hz,
+            ring_depth: p.ring_set.depth,
+        };
         // 20 ms: keyboards send pressure in steps
         let press_k = 1.0 - (-50.0 / sr).exp();
         let rise = 1.0 / (0.003 * sr);
-        let glide = if p.glide_s < 1e-3 { 1.0 } else { 1.0 - (-4.6 / (p.glide_s as f64 * sr as f64)).exp() };
+        let glide = if p.glide < Secs(1e-3) { 1.0 } else { 1.0 - (-4.6 / (p.glide.0 as f64 * sr as f64)).exp() };
 
         self.lfo.choose(p.lfo, quiet);
         self.ring.choose(p.ring_part, quiet);
@@ -538,27 +570,18 @@ impl Frankensynth {
             // in all of them together: those with a clock of their own have to stay in step
             v.sampler.choose(p.sampler, quiet);
             for (e, set) in v.env.iter_mut().zip(&p.env) { e.choose(set.0) }
-            // about a second long, spread 1, however long the run is
-            for w in &mut v.wander { *w += (6.0 * seconds).sqrt() * v.noise.next() - *w * seconds }
+            v.wander.step(run, &mut v.noise);
         }
 
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
-            let [
-                volume, bend, wheel, spread,
-                tune1, width1, pwm1, vibrato1, sub1, tune2, width2, pwm2, vibrato2, sub2,
-                level1, level2, ring_level, noise_level, pinkness, drive,
-                high, high_peak, cutoff, resonance, filter_env, filter_lfo, filter_key,
-                amp_drive, velocity, detune, a0, a1, a2, a3, a4, a5, gain,
-                ratio1, index1, feedback1, ratio2, index2, feedback2, pair_high, pair_resonance,
-                ring_mix, ring_log_hz, ring_depth,
-            ] = self.smooth.next(&goal);
-            self.amounts = [a0, a1, a2, a3, a4, a5];
-            self.levels = [level1, level2, ring_level, noise_level];
-            let depth: [f32; ROWS] = std::array::from_fn(|i| rows[i].1.depth(self.amounts[i]));
-            let (tunes, widths, pwms, vibratos, subs) = ([tune1, tune2], [width1, width2], [pwm1, pwm2], [vibrato1, vibrato2], [sub1, sub2]);
-            let (ratios, indexes, feedbacks) = ([ratio1, ratio2], [index1, index2], [feedback1, feedback2]);
+            let Knobs {
+                volume, bend, wheel, spread, osc, levels, pinkness, drive, high, high_peak, cutoff, resonance, pair_high, pair_resonance,
+                filter_env, filter_lfo, filter_key, amp_drive, velocity, detune, gain, amounts, ring_mix, ring_log_hz, ring_depth,
+            } = self.knobs.next(&goal);
+            (self.amounts, self.levels) = (amounts, levels);
+            let depth: [f32; ROWS] = std::array::from_fn(|i| rows[i].1.depth(amounts[i]));
             // smoothing stops just short, which would leave the two operators beating
-            let ratios: [f32; 2] = std::array::from_fn(|k| if (ratios[k] - log_ratios[k]).abs() < 1e-3 { p.osc[k].pair.ratio } else { ratios[k].exp2() });
+            let ratios: [f32; 2] = std::array::from_fn(|k| if (osc[k].log_ratio - goal.osc[k].log_ratio).abs() < 1e-3 { p.osc[k].pair.ratio } else { osc[k].log_ratio.exp2() });
 
             if WIRED {
                 self.wires.advance();
@@ -586,11 +609,11 @@ impl Frankensynth {
                 // set out together with the other one, or two alike would add up differently each time
                 if self.clocks[k].1.is_nan() && !self.clocks[1 - k].1.is_nan() { self.clocks[k].0 = self.clocks[1 - k].0.clone() }
                 let (clock, tuned) = &mut self.clocks[k];
-                let mut tune = tunes[k] + bend + vibratos[k] * faded - 12.0;
+                let mut tune = osc[k].tune + bend + osc[k].vibrato * faded - 12.0;
                 // a cable for the vibrato belongs to each voice, so the clock leaves that out
-                if WIRED { tune = tunes[k] + bend + vibratos[k] * faded * self.wires.split(&Outs::default(), [J::fm1, J::fm2][k]).0 - 12.0 }
+                if WIRED { tune = osc[k].tune + bend + osc[k].vibrato * faded * self.wires.split(&Outs::default(), [J::fm1, J::fm2][k]).0 - 12.0 }
                 if tune != *tuned {
-                    clock.tune(tune, sr2);
+                    clock.tune(tune, rate.doubled().hz());
                     *tuned = tune;
                 }
             }
@@ -657,7 +680,7 @@ impl Frankensynth {
                     if connected(i) && !fast(i) { slow[rows[i].1 as usize] += depth[i] * source(rows[i].0, &v.last) }
                 }
                 let pitch: [f32; 2] = std::array::from_fn(|k| {
-                    note + bend + tunes[k] + vibratos[k] * faded + detune * place + p.drift * (0.14 * v.off[k] + 0.03 * v.wander[k])
+                    note + bend + osc[k].tune + osc[k].vibrato * faded + detune * place + p.drift * (0.14 * v.off[k] + 0.03 * v.wander.0[k])
                 });
                 let open = cutoff + filter_env * env[0] + filter_lfo * faded + filter_key * (note + bend - 60.0) / 12.0 + 0.3 * p.drift * v.off[2];
                 let [by_env, by_rest] = PAIR_SHARE;
@@ -669,7 +692,7 @@ impl Frankensynth {
                     v.outs.put(J::env2, env[1]);
                 }
 
-                for (half, out) in sum.iter_mut().enumerate() {
+                rate.twice(|twice, half| {
                     let mut m = slow;
                     if WIRED {
                         for (jack, x) in BUS.into_iter().zip(self.feed[half]) { v.outs.put(jack, x); }
@@ -688,13 +711,13 @@ impl Frankensynth {
                     }
                     let m = |t: Target| m[t as usize];
                     let bent = [m(Target::Pitch) + m(Target::Pitch1), m(Target::Pitch) + m(Target::Pitch2)];
-                    let indexes = [indexes[0] + m(Target::Index1), indexes[1] + m(Target::Index2)];
+                    let indexes = [osc[0].index + m(Target::Index1), osc[1].index + m(Target::Index2)];
                     let mut sounds = [Sound::default(); 2];
                     for k in 0..2 {
                         if !needed[k] { continue }
                         let set = &p.osc[k];
                         let sync = if k == 1 && set.sync { sounds[0].wrap } else { None };
-                        let width = (widths[k] + pwms[k] * faded + m(Target::Width)).clamp(0.0, 1.0);
+                        let width = (osc[k].width + osc[k].pwm * faded + m(Target::Width)).clamp(0.0, 1.0);
                         // with cables, where the pitch is and how far from what all voices of a clock share
                         let (sync, width, pitch, alone) = if WIRED {
                             let (by_key, by_lfo, by_width) = [(J::key1, J::fm1, J::pw1), (J::key2, J::fm2, J::pw2)][k];
@@ -705,25 +728,25 @@ impl Frankensynth {
                                 }
                                 None => sync,
                             };
-                            let width = widths[k] + pwms[k] * self.wires.at(&v.outs, by_width, faded) + m(Target::Width);
+                            let width = osc[k].width + osc[k].pwm * self.wires.at(&v.outs, by_width, faded) + m(Target::Width);
                             let (share, cable) = self.wires.split(&v.outs, by_key);
                             let height = (note * share + 60.0 * (1.0 - share) + 36.0 * cable).clamp(-36.0, 156.0);
                             let (share, cable) = self.wires.split(&v.outs, by_lfo);
-                            let vibrato = vibratos[k] * cable;
-                            (sync, width.clamp(0.0, 1.0), pitch[k] + (height - note) + vibratos[k] * faded * (share - 1.0) + vibrato, alone + (height - note) + vibrato)
+                            let vibrato = osc[k].vibrato * cable;
+                            (sync, width.clamp(0.0, 1.0), pitch[k] + (height - note) + osc[k].vibrato * faded * (share - 1.0) + vibrato, alone + (height - note) + vibrato)
                         } else { (sync, width, pitch[k], alone) };
                         sounds[k] = v.osc[k].run(|i, o| {
                             let has = &OSCILLATORS[i].has;
                             let pair = if has.pair {
-                                PairSet { ratio: ratios[k], index: indexes[k].clamp(0.0, 1.0), feedback: feedbacks[k], env: set.pair.env }
+                                PairSet { ratio: ratios[k], index: indexes[k].clamp(0.0, 1.0), feedback: osc[k].feedback, env: set.pair.env }
                             } else { Note::NO_PAIR };
                             let clock = has.clocked().then(|| {
                                 let c = &self.clocks[k].0;
                                 let phase = c.phase(v.key).wrapping_add(half as u32 * c.step(v.key));
                                 Clock { phase, rate: c.rate(v.key), key: v.key, off: alone + bent[k], apart: p.mode == Mode::Unison }
                             });
-                            let dt = (o.hz(pitch + bent[k]) / sr2).min(0.45);
-                            o.next(&Note { dt, wave: has.wave(set.wave), width, sub: has.sub(set.sub_kind).unwrap_or(Sub::Oct1), sync, pair, clock })
+                            let step = (o.hz(Pitch(pitch + bent[k])) / twice).min(0.45);
+                            o.next(&Note { step, wave: has.wave(set.wave), width, sub: has.sub(set.sub_kind).unwrap_or(Sub::Oct1), sync, pair, clock })
                         });
                         if WIRED {
                             let [wave, sub] = [[J::osc1, J::sub1], [J::osc2, J::sub2]][k];
@@ -735,28 +758,28 @@ impl Frankensynth {
                     let white = v.noise.next();
                     let noise = if noisy { white + (2.0 * v.pink.next(white) - white) * pinkness } else { 0.0 };
                     v.last = [a.wave, b.wave, noise];
-                    let levels = [level1 + m(Target::Osc1), level2 + m(Target::Osc2), ring_level + m(Target::Ring), noise_level + m(Target::Noise)].map(|l| l.max(0.0));
+                    let levels = [levels[0] + m(Target::Osc1), levels[1] + m(Target::Osc2), levels[2] + m(Target::Ring), levels[3] + m(Target::Noise)].map(|l| l.max(0.0));
                     let x = if WIRED {
                         let (w, o) = (&self.wires, &mut v.outs);
                         o.put(J::noise, noise);
                         let product = if ringing { ring(w.at(o, J::ring_a, a.pulse), w.at(o, J::ring_b, b.pulse)) } else { 0.0 };
                         o.put(J::ring, product);
-                        let inside = [a.wave + subs[0] * a.sub, b.wave + subs[1] * b.sub, product, noise];
+                        let inside = [a.wave + osc[0].sub * a.sub, b.wave + osc[1].sub * b.sub, product, noise];
                         [J::in1, J::in2, J::in_ring, J::in_noise].into_iter().enumerate().map(|(i, j)| levels[i] * w.at(o, j, inside[i])).sum::<f32>() + HISS * white
                     } else {
-                        levels[0] * (a.wave + subs[0] * a.sub)
-                            + levels[1] * (b.wave + subs[1] * b.sub)
+                        levels[0] * (a.wave + osc[0].sub * a.sub)
+                            + levels[1] * (b.wave + osc[1].sub * b.sub)
                             + if ringing { levels[2] * ring(a.pulse, b.pulse) } else { 0.0 }
                             + levels[3] * noise + HISS * white
                     };
                     // the mixer clips softly, so that drive ends in a thicker sound and not only in a louder one
                     let x = CLIP * overload(x * drive / CLIP);
-                    let high_hz = (high + m(Target::HighPass)).clamp(1.0, 14.0).exp2();
+                    let high_cutoff = Hz((high + m(Target::HighPass)).clamp(1.0, 14.0).exp2());
                     let x = if WIRED {
                         let x = v.outs.put(J::mix, x);
                         self.wires.at(&v.outs, J::hpf_in, x)
                     } else { x };
-                    let x = v.high[0].run(|_, h| h.next(Side::Before, x, high_hz, high_peak, sr2));
+                    let x = v.high[0].run(|_, h| h.next(Side::Before, x, high_cutoff, high_peak, twice));
                     // a loop must not leave a filter broken for good
                     if WIRED && !x.is_finite() { v.high[0].tell(|h| h.clear()) }
                     let x = if WIRED { v.outs.put(J::hpf, x) } else { x };
@@ -769,17 +792,17 @@ impl Frankensynth {
                         let key = filter_key * (height * (share - 1.0) + 3.0 * cable);
                         (open + env + lfo + key, pair_high + by_env * env + by_rest * lfo + key)
                     } else { (open, pair_high) };
-                    let cutoff_hz = (open + m(Target::Cutoff)).clamp(3.0, 14.4).exp2();
+                    let cutoff = Hz((open + m(Target::Cutoff)).clamp(3.0, 14.4).exp2());
                     let resonance = (resonance + m(Target::Resonance)).clamp(0.0, 1.0);
                     let high_half = HighHalf { log_hz: (pair_high + by_rest * m(Target::Cutoff) + m(Target::FilterHigh)).clamp(3.0, 14.0), resonance: (pair_resonance + m(Target::Resonance)).clamp(0.0, 1.0) };
                     let x = if WIRED { self.wires.at(&v.outs, J::filter_in, x) } else { x };
-                    let x = v.filter.run(|_, f| f.next_pair(x, high_half, cutoff_hz, resonance, sr2));
+                    let x = v.filter.run(|_, f| f.next_pair(x, high_half, cutoff, resonance, twice));
                     let x = if WIRED {
                         if !x.is_finite() { v.filter.tell(|f| f.clear()) }
                         let x = v.outs.put(J::filter, x);
                         self.wires.at_place(&v.outs, AFTER, x)
                     } else { x };
-                    let x = v.high[1].run(|_, h| h.next(Side::After, x, high_hz, high_peak, sr2));
+                    let x = v.high[1].run(|_, h| h.next(Side::After, x, high_cutoff, high_peak, twice));
                     if WIRED && !x.is_finite() { v.high[1].tell(|h| h.clear()) }
                     let swell = (1.0 + m(Target::Amp)).clamp(0.0, 2.0);
                     let (x, amp) = if WIRED {
@@ -796,8 +819,6 @@ impl Frankensynth {
                     let x = if WIRED { MOST[1] * overload(x / MOST[1]) } else { x };
                     let angle = ((side * spread + m(Target::Pan)).clamp(-1.0, 1.0) + 1.0) * std::f32::consts::FRAC_PI_4;
                     let (right, left) = angle.sin_cos();
-                    out[0] += std::f32::consts::SQRT_2 * left * x;
-                    out[1] += std::f32::consts::SQRT_2 * right * x;
                     if WIRED {
                         v.outs.put(J::voice, x / VOICE);
                         for (i, tap) in taps[half].iter_mut().enumerate() {
@@ -809,7 +830,9 @@ impl Frankensynth {
                             }
                         }
                     }
-                }
+                    sum[half][0] += std::f32::consts::SQRT_2 * left * x;
+                    sum[half][1] += std::f32::consts::SQRT_2 * right * x;
+                });
             }
             self.clocks.iter_mut().for_each(|c| c.0.advance(2));
             let ring = RingSet { mix: ring_mix, log_hz: ring_log_hz, depth: ring_depth, ..p.ring_set };
@@ -822,10 +845,10 @@ impl Frankensynth {
             };
             let x = std::array::from_fn(|c| {
                 let x = self.dec[c].process(first[c], second[c]);
-                couple(&mut self.dc[c], x, sr)
+                self.coupling[c].next(x, rate)
             });
             let out = self.chorus.run(|_, c| c.next(x, p.chorus_setting));
-            let [a, b] = if WIRED { self.leave(out, &past, sr) } else { out };
+            let [a, b] = if WIRED { self.leave(out, &past) } else { out };
             (*l, *r) = (volume * a, volume * b);
         }
     }
@@ -864,13 +887,13 @@ impl Frankensynth {
         (on, past)
     }
     /// The output: the chorus, unless a cable has taken its place.
-    fn leave(&mut self, chorus: [f32; 2], past: &[[f32; 2]; 2], sr: f32) -> [f32; 2] {
+    fn leave(&mut self, chorus: [f32; 2], past: &[[f32; 2]; 2]) -> [f32; 2] {
         self.slow = [self.slow[1], chorus];
         let (inside, cables) = self.wires.from_shared(3);
         let share = inside + cables.filter(|c| c.0 == 3).map(|c| c.1).sum::<f32>();
         std::array::from_fn(|c| {
             let x = self.out_dec[c].process(past[0][c], past[1][c]);
-            share * chorus[c] + couple(&mut self.out_dc[c], x, sr)
+            share * chorus[c] + self.out_coupling[c].next(x, self.rate)
         })
     }
 }

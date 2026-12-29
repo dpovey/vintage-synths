@@ -108,8 +108,8 @@ Every voice has all the parts from the start, so a change allocates nothing.
 ## To add a part
 
 1. Put the block in `synth-dsp`, with its own tests.
-2. In `synth-parts`, implement the trait for it and add its line at the end of the list.
-3. In `plugins/frankensynth26`, add its face: which controls it has.
+2. In `synth-parts`, implement the trait for it and add its line at the end of the list. [A filter, step by step](typed-blocks.md#to-add-a-filter).
+3. The panel follows from what that line says the part has. Only a control that no other part has is new work, in `plugins/frankensynth26`: its parameter, and its place in `face.rs`.
 
 The tests then play it with every filter, check its level and swap it while it sounds.
 
