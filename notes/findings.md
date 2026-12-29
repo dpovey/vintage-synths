@@ -1217,9 +1217,9 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   ([front](https://commons.wikimedia.org/wiki/File:Roland_TR-808_(large).png), [at an angle](https://commons.wikimedia.org/wiki/File:TR-808_-_MIM,_Phoenix_(2019-08-30_14.59.26_by_Bryan_Pocius)_(cropped).jpg)). START BY, LAST STEP and OUTPUTS are ours and take the place of the
   mode switch, the rhythm selectors and the intro; the drawer with all rows is ours. Evidence: `demo/drum80.png`, `demo/drum80-pattern.png`.
 
-- **F-476** (2026-12-29, measured) On all 27 plug-ins, pointing at a control or a jack changes no word on the panel; after half a second its label comes, inside the panel and off the control and its scale, at 0.7, 1 and 2 times
+- **F-477** (2026-12-29, measured) On all 27 plug-ins, pointing at a control or a jack changes no word on the panel; after half a second its label comes, inside the panel and off the control and its scale, at 0.7, 1 and 2 times
   the design's size with the longest value. A control that a controller message moves shows its value in place of its printed name, or beside it if it has none, without spilling onto another value; automation, patches, live control and the
-  wheels light nothing. At rest the panel neither paints nor asks to be woken. Tested with simulated messages and photographed on ten panels; not tried with a controller connected, nor in Logic.
+  wheels light nothing. At rest the panel neither paints nor asks to be woken. Tested with simulated messages and photographed on eleven panels; not tried with a controller connected, nor in Logic.
   Evidence: `crates/synth-panel/src/check.rs`, `notes/labels.md`.
 
 ## Effects
