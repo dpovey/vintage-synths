@@ -14,6 +14,7 @@ their file names and then the song patches.
 |---|---|---|
 | Let's Go, The Cars | Let's Go Sync | the factory sheet for the preset used |
 | Everybody Wants to Rule the World, Tears for Fears: chords | Rule the World Chords | a published recipe |
+| The same chords, closer to the record | Rule the World Chords Narrow | the recipe, then measurements of the record |
 | Everybody Wants to Rule the World: repeated note from 1:05 | Rule the World Pulse | a published recipe |
 | Everything in Its Right Place, Radiohead | Right Place Keys | a published recipe |
 | Burning Down the House, Talking Heads | House Fire Lead | descriptions; the amounts are ours |
@@ -37,6 +38,7 @@ their file names and then the song patches.
 | Last Christmas, Wham!: strings | Last Christmas Strings | a published recipe |
 | Last Christmas: bell | Last Christmas Bell | a published recipe |
 | Take On Me, a-ha: lead | Take On Me Lead | our guess; the Juno-60 itself is documented |
+| Take On Me: the plucked half of the lead | Take On Pluck | a description; the settings are ours, compared with the record |
 
 ### Duo-78
 
@@ -147,9 +149,10 @@ The stored patterns are ours, not the songs': hold a key to hear one.
 | Versace on the Floor, Bruno Mars: electric piano | Marble Floor | a description; the settings are ours |
 | Axel F, Harold Faltermeyer: marimba | Detroit Marimba | the synth is only believed to be the one used; the settings are ours |
 | Who Wants to Live Forever, Queen: opening | Live Orchestra | the name of the factory voice and its algorithm; the settings are ours |
+| Everybody Wants to Rule the World, Tears for Fears: opening bells | Rule the World Bells | measurements of the record; the amounts are ours |
 
 The original's factory voices are not included, and none of ours was converted from one. If you have them as a file, Digi-83 loads it.
-The numbers at the front of these files give each voice its button.
+The numbers at the front of these files give each voice its button. There are 32, so a voice after that is in the display's list only.
 
 ### Hybrid-87
 
@@ -166,7 +169,7 @@ The original's factory patches are not included, and none of ours was converted 
 
 ### Table-82
 
-The synth is documented for each song, by a player or the producer. No source gives its settings, so all of them are ours, and so are the wavetables.
+The synth is documented for each part, by a player, the producer or an analysis of the recording, except the choir at the end. No source gives its settings in full, so all of them are ours, and so are the wavetables.
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -175,6 +178,10 @@ The synth is documented for each song, by a player or the producer. No source gi
 | Windpower, Thomas Dolby: bass line | Turbine Bass | the player's description of a table with a rhythm in it; the settings are ours |
 | Red Lenses, Rush | Rouge Lenses | our guess |
 | Take On Me, a-ha: a layer of the lead | Taken On Trust | our guess |
+| The same: the glassy half of the lead | Take On Bell | a description; the settings are ours, compared with the record |
+| The same: opening chords | Take On Glass | a description; the settings are ours |
+| Everybody Wants to Rule the World, Tears for Fears: the bright half of the bass | Rule the World Click | a description; the settings are ours |
+| The same: opening choir, which was a Fairlight on the record | Rule the World Choir | a description and measurements of the record's tone; the settings are ours |
 
 ### Grid-71
 

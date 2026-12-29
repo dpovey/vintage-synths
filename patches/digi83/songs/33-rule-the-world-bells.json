@@ -1,0 +1,18 @@
+{
+  "name": "Rule the World Bells",
+  "after": "Everybody Wants to Rule the World, Tears for Fears (1985): the bells that open it",
+  "basis": "measured",
+  "sources": [
+    "https://reverbmachine.com/blog/tears-for-fears-everybody-wants-to-rule-the-world-synths/"
+  ],
+  "notes": "Reverb Machine hears the original's factory voices Guitar 3 and Vibe 2 together. None of the settings come from them. The record's bells measure as two nearly pure tones an octave apart that ring for more than a second, wide and beating slowly, so this has two pairs of operators, one an octave above the other, and a wide chorus. The amounts are ours. Play single notes high up and let them ring. The phrase is ours, not the tune.",
+  "demo": "74:.5:.2 76:.5:.2 83:.9:.3 81:.5:.2 84:.5:.2 77+84:1.4:1",
+  "values": {
+    "algorithm": 5, "volume": 1, "feedback": 0, "on_5": 0, "on_6": 0, "coarse_1": 1, "level_1": 95, "r1_1": 92, "r2_1": 62,
+    "r3_1": 27, "r4_1": 30, "l2_1": 85, "l3_1": 0, "vel_1": 2, "coarse_2": 3, "level_2": 34, "r1_2": 98, "r2_2": 45, "r3_2": 35,
+    "r4_2": 35, "l2_2": 60, "l3_2": 0, "vel_2": 3, "coarse_3": 2, "level_3": 96, "r1_3": 95, "r2_3": 62, "r3_3": 28, "r4_3": 30,
+    "l2_3": 82, "l3_3": 0, "vel_3": 2, "detune_3": 6, "coarse_4": 2, "level_4": 26, "r1_4": 98, "r2_4": 45, "r3_4": 35,
+    "r4_4": 35, "l2_4": 60, "l3_4": 0, "vel_4": 3, "fx_chorus": 1, "fx_chorus_rate": 0.8, "fx_chorus_depth": 0.8,
+    "fx_chorus_mix": 0.6, "detune_1": 6, "fx_eq": 1, "fx_eq_level": 5.6
+  }
+}

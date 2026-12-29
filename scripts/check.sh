@@ -133,7 +133,7 @@ got=$(levels ctlbad '{"cmd":"notes","on":[60]}' run .1 ctl '{"cmd":"notes","on":
 [[ $got == '0.0000 0.'*[1-9]*' 0.'*' 0.'*' 0.'*' 0.0000 ' && ${${=got}[4]} != 0.0000 ]] && echo "ok   notes and panic: $got" || { echo "FAIL notes and panic: $got"; exit 1; }
 # the preset list: hover over one entry, click another
 host open click 1079 27 rclick 390 162 shot target/check/list.png
-expect 'Cutoff = 0.3300' open click 1079 27 click 390 225 click 480 60 get Cutoff
+expect 'Cutoff = 0.3300' open click 1079 27 click 390 243 click 480 60 get Cutoff
 # the command-line tool against a synth running in real time, for as long as the tool needs
 target/auhost $DYLIB $SUB live 60 > target/check/live.txt 2>&1 & local pid=$!
 s=(scripts/synth --to $pid); for i in {1..30}; do $s get cutoff >/dev/null 2>&1 && break; sleep .1; done

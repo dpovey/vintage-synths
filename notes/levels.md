@@ -1,8 +1,9 @@
 # How loud the patches are
 
-All 441 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+All 448 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
-Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did Dream Sequence on Mono-82, Dream Between on Octa-80, and all of
+Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did Dream Sequence on Mono-82, Dream Between on Octa-80,
+Rule the World Bells, Chords Narrow, Choir and Click, Take On Pluck, Bell and Glass, and all of
 Drum-80, Hybrid-87, Desk-71, Wire-75 and Sample-83, whose volumes were set as their patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave.
 Drum-80 and Mono-82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS
@@ -16,7 +17,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 |---|---|---|---|---|---|
 | Bass-81 | 21 | −22.7 (−27.9 to −14.7) | −22.5 (−27.9 to −14.5) | −0.5 | 0 |
 | Desk-71 | 20 | — | −18.0 (−18.1 to −17.9) | −2.6 | 0 |
-| Digi-83 | 32 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −3.8 | 3 |
+| Digi-83 | 33 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −2.0 | 3 |
 | Drum-80 | 19 | — | −20.6 (−23.1 to −19.4) | −1.7 | 0 |
 | Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
 | Frankensynth-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
@@ -26,12 +27,12 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Mono-78 | 26 | −14.1 (−22.9 to −9.3) | −16.3 (−22.9 to −9.3) | −1.0 | 9 |
 | Mono-82 | 8 | −20.6 (−27.4 to −10.2) | −20.4 (−25.4 to −14.6) | −3.7 | 5 |
 | Octa-80 | 30 | −16.0 (−21.1 to −14.3) | −16.1 (−21.1 to −14.3) | −3.4 | 0 |
-| Poly-78 | 17 | −17.0 (−28.7 to −11.9) | −17.0 (−24.9 to −14.6) | −1.9 | 6 |
-| Poly-82 | 14 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
+| Poly-78 | 18 | −17.0 (−28.7 to −11.9) | −17.2 (−24.9 to −14.6) | −1.9 | 6 |
+| Poly-82 | 15 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
 | Quad-78 | 24 | −17.2 (−24.5 to −14.4) | −17.2 (−24.5 to −14.4) | −1.6 | 1 |
 | Sample-83 | 22 | — | −17.9 (−20.3 to −17.1) | −2.1 | 0 |
 | String-74 | 17 | −17.3 (−20.1 to −14.3) | −17.3 (−20.1 to −14.3) | −1.6 | 0 |
-| Table-82 | 23 | −17.7 (−22.8 to −15.5) | −17.7 (−21.8 to −15.5) | −3.8 | 1 |
+| Table-82 | 27 | −17.7 (−22.8 to −15.5) | −18.1 (−21.8 to −15.5) | −3.8 | 1 |
 | Talk-77 | 14 | −19.2 (−22.3 to −16.8) | −19.2 (−21.1 to −16.8) | −1.3 | 2 |
 | Twin-77 | 21 | −17.7 (−20.5 to −13.4) | −17.8 (−20.5 to −14.4) | −1.1 | 1 |
 | Wire-75 | 18 | — | −18.0 (−18.0 to −18.0) | −3.7 | 0 |
@@ -43,6 +44,9 @@ Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent wi
 - Louder than −14 LUFS: turn it down to about −15.5.
 - Quieter than −21 LUFS: turn it up towards −19.5, as far as the volume goes and with the true peak below −1.5 dBTP.
 - Between the two, leave it.
+
+Rule the World Bells, Choir and Click, and Take On Pluck, were still too quiet at full volume, so the level of the EQ in the effects, or Poly-82's VCA LEVEL,
+does the rest. With the EQ's bass and treble at 0 it changes the level only.
 
 Eleven patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-81 at −0.5.
 
@@ -60,7 +64,7 @@ Eleven patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on B
 
 ## Chords played as hard as they go
 
-The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127; it is blank for patches that an outside sound plays. 119 patches then go over full scale, by up to
+The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127; it is blank for patches that an outside sound plays. 122 patches then go over full scale, by up to
 11.1 dB. The plug-ins send floating-point samples, so a host's fader takes that back without harm. Leaving room for it would make those
 patches too quiet to play normally.
 

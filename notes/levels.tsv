@@ -115,6 +115,7 @@ digi83	songs	Northwest Tines	0.78	-19.3	-6.7	-2.0
 digi83	songs	Marble Floor	0.78	-19.6	-3.8	0.2
 digi83	songs	Detroit Marimba	0.96	-19.7	-9.9	2.2
 digi83	songs	Live Orchestra	0.88	-19.2	-8.1	-5.8
+digi83	songs	Rule the World Bells	1	-20.5	-2.0	1.0
 drum80	house	Broken Lift	0.91	-19.4	-3.2	-0.9
 drum80	house	Corner Shop	1	-22.4	-3.0	-0.5
 drum80	house	Ghost Train	0.76	-19.4	-6.2	-5.6
@@ -329,6 +330,7 @@ poly78	songs	Rule the World Chords		-16.3	-5.7	2.5
 poly78	songs	Right Place Keys		-14.6	-2.1	1.1
 poly78	songs	Night Air Pad	0.65	-15.5	-5.5	-4.5
 poly78	songs	Let's Go Sync	0.59	-15.5	-14.9	-1.5
+poly78	songs	Rule the World Chords Narrow		-20.6	-4.2	-2.1
 poly82	house	Bright Brass		-15.9	-3.9	-4.2
 poly82	house	Glass Sweep	0.94	-19.5	-5.6	-1.6
 poly82	house	Hollow Choir		-14.3	-3.5	-3.6
@@ -343,6 +345,7 @@ poly82	songs	Last Christmas Bell		-15.9	-4.2	3.5
 poly82	songs	Last Christmas Strings		-15.5	-6.0	-3.2
 poly82	songs	Take On Me Lead	0.87	-15.4	-6.4	0.4
 poly82	songs	Time After Time Pad	0.6	-14.1	-2.7	-2.1
+poly82	songs	Take On Pluck	1	-19.7	-2.6	1.2
 quad78	house	Bass	0.98	-19.4	-1.6	1.8
 quad78	house	Clav	1	-18.7	-9.6	-3.4
 quad78	house	Dotted Lanterns	1	-18.5	-3.6	-3.7
@@ -407,6 +410,10 @@ table82	songs	See Again Bells	0.88	-16.0	-4.7	1.9
 table82	songs	See Again Choir	0.7	-15.6	-6.5	-4.7
 table82	songs	Taken On Trust	0.74	-15.8	-7.8	1.6
 table82	songs	Turbine Bass	1	-20.6	-3.8	-0.0
+table82	songs	Rule the World Choir	1	-20.0	-9.3	-10.0
+table82	songs	Rule the World Click	1	-19.5	-4.9	2.4
+table82	songs	Take On Bell	0.8	-20.8	-7.6	-1.8
+table82	songs	Take On Glass	0.73	-15.5	-5.6	-3.5
 talk77	house	Borrowed Voice		-70.0	-162.3	-155.3
 talk77	house	Broad Daylight	0.68	-18.4	-3.0	3.6
 talk77	house	Every Other Stair	0.76	-18.7	-2.8	0.1

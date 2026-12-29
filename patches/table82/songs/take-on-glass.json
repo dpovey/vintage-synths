@@ -1,0 +1,19 @@
+{
+  "name": "Take On Glass",
+  "after": "Take On Me, a-ha, 1985: the opening chords",
+  "basis": "described",
+  "sources": [
+    "https://www.muzines.co.uk/blog/sound-diving-2-take-on-me/40"
+  ],
+  "notes": "An analysis of the multitrack on mu:zines hears a glassy PPG sound played twice, left and right, with vibrato at two speeds. Its author hadn't found the wave; this one and every setting are ours. For the width, play two of them, hard left and right, with LFO RATE at 40 in one and 30 in the other. The phrase is ours, not the tune.",
+  "demo": "57+60+64+71:1.6:.2 55+60+62+69:1.6:.2 53+57+64+67:2.4:1",
+  "values": {
+    "attack_1_1": 6, "attack_1_2": 6, "decay_1_1": 46, "decay_1_2": 46, "sustain_1_1": 22, "sustain_1_2": 22, "release_1_1": 40,
+    "release_1_2": 40, "attack_2_1": 8, "attack_2_2": 8, "decay_2_1": 50, "decay_2_2": 50, "sustain_2_1": 44, "sustain_2_2": 44,
+    "release_2_1": 42, "release_2_2": 42, "cutoff_1": 46, "cutoff_2": 46, "emphasis_1": 4, "emphasis_2": 4, "env1_vcf_1": 10,
+    "env1_vcf_2": 10, "waves_osc_1": 20, "waves_osc_2": 20, "env1_waves_1": 16, "env1_waves_2": 16, "sw_1": 0, "sw_2": 0,
+    "waves_sub_1": 4, "waves_sub_2": 4, "detu_1": 4, "detu_2": 4, "kf_1": 2, "kf_2": 2, "lfo_rate_1": 36, "lfo_rate_2": 36,
+    "lfo_delay_1": 16, "lfo_delay_2": 16, "mw_1": 0, "mw_2": 0, "wavetable": 17, "mod_depth": 5, "fx_chorus": 1,
+    "fx_chorus_mix": 0.35, "fx_reverb": 1, "fx_reverb_decay": 2.6, "fx_reverb_mix": 0.25, "volume": 0.73
+  }
+}

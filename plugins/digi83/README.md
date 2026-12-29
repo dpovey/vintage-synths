@@ -11,8 +11,8 @@ whose patch files it loads.
 
 ![Digi-83 with its editor open](../../demo/digi83-editor.png)
 
-- **Playing:** the 32 buttons play the synth's own voices, or the cartridge's after you press CARTRIDGE. A click on the display lists
-  them all.
+- **Playing:** the 32 buttons play the first 32 of the synth's own voices, or the cartridge's after you press CARTRIDGE. A click on
+  the display lists them all.
 - **Editing on the panel**, as on the original: press EDIT and the buttons take the functions printed in lilac, press FUNCTION and
   they take the brown ones. Then move DATA ENTRY, or press NO and YES. A button with several values, such as EG RATE, goes to the next
   one each time you press it. OPERATOR SELECT chooses the operator. EDIT again compares with the voice as it was.

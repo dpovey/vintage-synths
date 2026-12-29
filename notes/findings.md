@@ -223,6 +223,7 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
   [published recipe](https://reverbmachine.com/blog/how-wham-created-last-christmas/); for Take On Me the [synth is
   documented](https://www.soundonsound.com/techniques/classic-tracks-ha-take-me), the settings are a guess. None has been
   compared with its record. Evidence: `patches/poly82/songs/`.
+  Narrowed by F-432 (2026-12-29): Take On Pluck, added since, was compared with its record.
 
 ### Duo-78 (based on the ARP Odyssey Mk III)
 
@@ -505,6 +506,12 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
   downloaded bank was tried. Evidence: `plugins/digi83/src/sysex.rs`.
 - **F-107** (2026-12-29, unverified) Digi-83's song patches use sources that name the factory voice or describe the sound; no settings were published in them, so ours are our own. None has been
   compared with its record. Evidence: `patches/digi83/songs/`.
+  Narrowed by F-431 (2026-12-29): Rule the World Bells, added since, follows measurements of its record.
+- **F-431** (2026-12-29, measured) Four patches for Everybody Wants to Rule the World were set beside the record, in a mix with its own EQ and reverb that Dean approved by ear; the patches alone were not measured against it.
+  The record's opening bells are two nearly pure tones an octave apart, ringing for over a second, wide and beating slowly (left and right correlate at 0.40, ours in the mix at 0.46): Rule the World Bells on Digi-83. Its two
+  chords are bright for under a second, then dark, so Rule the World Chords Narrow on Poly-78 has narrower pulses and a quicker filter than the recipe of F-69, which stays as it was. Rule the World Choir on Table-82 stands in for a
+  Fairlight, and Rule the World Click for a PPG. Source: [Reverb Machine](https://reverbmachine.com/blog/tears-for-fears-everybody-wants-to-rule-the-world-synths/), which names the instruments. Evidence: the patches' notes in
+  `patches/*/songs`. Levels: `notes/levels.md`.
 - **F-108** (2026-12-29, measured) Differences from the original, by choice: a seventeenth note takes the oldest voice, where the firmware drops the new note; a
   voice name can't be typed; no SysEx over MIDI.
 - **F-111** (2026-12-29, unverified) The host is told of a change of parameters only, so after STORE or LOAD Digi-83 also sets one parameter to the
@@ -765,6 +772,11 @@ The tests named are in `plugins/table82/src/voice/tests.rs` unless a path is giv
 - **F-214** (2026-12-29, measured) Eight voices with both oscillators take 3.4 to 3.5 % of one core of an M5 Pro at 48 kHz, in either sound. Evidence: `scripts/check.sh` (`table82`).
 - **F-215** (2026-12-29, unverified) Song patches: a player's or producer's word places a PPG on See You (Alan Wilder names the choir and the bell), Windpower (Thomas Dolby, model not named), Red Lenses (Geddy Lee) and Take On Me (Alan Tarney). No source found gives a setting, so all are ours.
   None was compared with its record. Evidence: `patches/table82/songs`.
+  Narrowed by F-431 and F-432 (2026-12-29): of the four added since, Take On Bell and the tone of Rule the World Choir were compared with their records.
+- **F-432** (2026-12-29, unverified, sourced) Three patches for Take On Me follow an [analysis of the multitrack](https://www.muzines.co.uk/blog/sound-diving-2-take-on-me/40): the riff layers a Juno-60 pluck and a PPG bell, and the
+  opening chords are a glassy PPG sound played twice with vibrato at two speeds. Its author found the demo version's bell in two factory presets, but had not matched either PPG sound of the single, so the values are ours: Take On Pluck on Poly-82 and Take On Bell on Table-82 by comparing harmonics with the record's,
+  Take On Glass with a wave of our own choice. Dean approved a mix of them, with its own EQ, by ear; the patches alone were not measured against the record. They add to Take On Me Lead and Taken On Trust, which were guesses made before.
+  Evidence: `patches/poly82/songs`, `patches/table82/songs`.
 - **F-216** (2026-12-29, measured) The other synths are unchanged by Table-82's shared parts: all 276 patches and starting sounds from before render the same samples with this build as with one of a4e553b. Evidence: `scripts/same_sound.py`.
 - **F-217** (2026-12-29, measured) Table-82 passes `auval`, Apple's validator, as installed. Evidence: `auval -v aumu Ta82 Dpvy`.
 

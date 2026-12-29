@@ -1,0 +1,19 @@
+{
+  "name": "Rule the World Choir",
+  "after": "Everybody Wants to Rule the World, Tears for Fears (1985): the held choir of the opening",
+  "basis": "described",
+  "sources": [
+    "https://reverbmachine.com/blog/tears-for-fears-everybody-wants-to-rule-the-world-synths/"
+  ],
+  "notes": "The record's choir is two Fairlight samples, by Reverb Machine's account, so this is a stand-in from another kind of synth. The record's is dark, its third harmonic about 20 dB below the first, so the filter is nearly shut. Two voices play on each key, and the LFO comes in slowly. Every setting is ours. Hold one or two notes. The phrase is ours, not the tune.",
+  "demo": "52+59:2.2:.2 50+57:2.2:.2 48+55:3:1",
+  "values": {
+    "wavetable": 17, "keyb": 1, "attack_1_1": 36, "decay_1_1": 48, "sustain_1_1": 26, "release_1_1": 38, "attack_2_1": 22,
+    "sustain_2_1": 63, "release_2_1": 40, "cutoff_1": 28, "emphasis_1": 5, "waves_osc_1": 16, "env1_waves_1": 18, "sw_1": 0,
+    "waves_sub_1": 3, "detu_1": 3, "kf_1": 2, "lfo_delay_1": 30, "lfo_rate_1": 36, "mw_1": 1, "attack_1_2": 36, "decay_1_2": 48,
+    "sustain_1_2": 26, "release_1_2": 38, "attack_2_2": 22, "sustain_2_2": 63, "release_2_2": 40, "cutoff_2": 28, "emphasis_2": 5,
+    "waves_osc_2": 16, "env1_waves_2": 18, "sw_2": 0, "waves_sub_2": 3, "detu_2": 3, "kf_2": 2, "lfo_delay_2": 30,
+    "lfo_rate_2": 36, "mw_2": 1, "mod_depth": 10, "fx_chorus": 1, "fx_chorus_mix": 0.3, "fx_reverb": 1, "fx_reverb_mix": 0.4,
+    "volume": 1, "fx_eq": 1, "fx_eq_level": 6
+  }
+}

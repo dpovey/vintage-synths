@@ -1,0 +1,18 @@
+{
+  "name": "Rule the World Click",
+  "after": "Everybody Wants to Rule the World, Tears for Fears (1985): the bright half of the bass",
+  "basis": "described",
+  "sources": [
+    "https://reverbmachine.com/blog/tears-for-fears-everybody-wants-to-rule-the-world-synths/"
+  ],
+  "notes": "The band's Ian Stanley, quoted by Reverb Machine, names a PPG mixed with a DX7 for the bass. The article gives the PPG the clicky top and hears a factory sound with its wave setting and filter envelope turned down. Every setting is ours. It is thin alone: play it low and short, with a round bass under it. The phrase is ours, not the tune.",
+  "demo": "33:.2:.1 33:.1:.1 45:.15:.1 40:.2:.1 36:.2:.1 38:.1:.1 43:.3:.3",
+  "values": {
+    "attack_1_1": 0, "attack_1_2": 0, "decay_1_1": 20, "decay_1_2": 20, "sustain_1_1": 0, "sustain_1_2": 0, "release_1_1": 14,
+    "release_1_2": 14, "attack_2_1": 0, "attack_2_2": 0, "decay_2_1": 30, "decay_2_2": 30, "sustain_2_1": 10, "sustain_2_2": 10,
+    "release_2_1": 12, "release_2_2": 12, "cutoff_1": 54, "cutoff_2": 54, "emphasis_1": 8, "emphasis_2": 8, "env1_vcf_1": 20,
+    "env1_vcf_2": 20, "waves_osc_1": 54, "waves_osc_2": 54, "env1_waves_1": 0, "env1_waves_2": 0, "sw_1": 0, "sw_2": 0,
+    "waves_sub_1": 0, "waves_sub_2": 0, "detu_1": 2, "detu_2": 2, "kf_1": 2, "kf_2": 2, "wavetable": 4, "volume": 1, "fx_eq": 1,
+    "fx_eq_level": 1.8
+  }
+}
