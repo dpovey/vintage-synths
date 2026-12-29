@@ -14,7 +14,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import welch
 
-from against_recording import db, harmonics, pitch
+from against_recording import SETTLE, db, harmonics, pitch
 from render import render
 
 KEYS = 48, 55, 60, 65, 72, 76
@@ -39,7 +39,7 @@ def sound(source, name, key):
             values = {**WAVES[name][1], "mix": 0}
         with tempfile.TemporaryDirectory() as d:
             render("twin77", {"name": name, "values": {**values, "feet_1": 0, "feet_2": 0, "spread": 0, "volume": 0.4}}, f"{key}@127:{12 if name == 'Guitar 2' else 8}", "run", 0.1,
-                   "wav", f"{d}/x.wav", bundles=source.resolve())
+                   "wav", f"{d}/x.wav", bundles=source.resolve(), settle=SETTLE)
             x, sr = sf.read(f"{d}/x.wav")
         x = x[:-int(0.3 * sr), 0]
         floor = 0.0

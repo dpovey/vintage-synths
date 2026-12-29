@@ -58,22 +58,23 @@ Twin-77's changed all of its own. Its house patches and three of its song patche
 
 ## Method
 
-`scripts/against_recording.py` measures a file in the same way whether it is a recording or a render of ours through the offline host.
+`scripts/against_recording.py` measures a file in the same way whether it is a recording or a render of ours through the offline host. Its `render` makes ours, after the patch has settled.
 
 - **Waves:** each is divided by a saw recorded through the same path, which takes the filter, the output and the recorder out of both. A pulse's width is where its harmonics vanish.
 - **Glides:** the pitch every 5 ms, fitted with a move in hertz and one in semitones.
-- **Decays:** where the resonant filter peaks, every half cycle, fitted with an exponential. It reads up to 20 % long: Bass-81's 68 ms as 82, its 90 as 91.
-- **Accents:** harmonics 1, 3, 5 and 7 of an accented note against a plain one, at five moments; within 3 % on tones with a known ratio.
+- **Decays:** where the resonant filter peaks, every half cycle, fitted with an exponential. Bass-81's shortest, 90 ms, reads as 97 on average and as 85 to 117 by the settings and where the wave starts.
+- **Accents:** harmonics 1, 3, 5 and 7 of an accented note against a plain one, at five moments; within 3 % on tones with a known ratio. On Bass-81 the ratio varies by another 2 to 4 % (standard deviation) with where the wave starts.
 - **Filters:** a steady note's harmonics, fitted with a saw, a square or a saw over a square an octave below, through two, three or four equal poles with feedback round them. What it is off by says how many poles there are.
 - **A filter that rings by itself:** its pitch and level every 5 ms while an envelope falls, and its harmonics over six periods.
 - **Low pulses without a saw to divide by:** the harmonics, fitted with a pulse, one high-pass for the coupling and one low-pass.
 - **Noise through a filter:** quarter octaves, fitted with a diode ladder and with two, three and four equal poles, for white noise and for noise with any even tilt.
 - **Levels:** how soon a note is within 3 dB of its top, and how many dB a second it falls in the first and the second half of a fall.
 - **Drums:** the time to a tenth of the top, the strongest tones, and each octave's share.
-- **Let a patch settle.** Controls glide to a patch's values in a few hundredths of a second, so a note in the same moment as the patch is heard with the controls on their way. Wait 0.2 s, or play an unused key first. On Drum-80 the
-  difference is large: the cymbal with both knobs in the middle takes 604 ms settled and 364 unsettled, and SNAPPY at 0 lets wires through that aren't there. All figures for Drum-80 are of settled patches.
+- **The patch settles first.** Knobs glide to a patch's values in about 40 ms, so a note struck as the patch loads is heard while they move. `against_recording.py render` and `against_cs80.py` wait 0.3 s; `render.py` alone doesn't, unless told to with `settle`. On Drum-80 the
+  difference is large: the cymbal with both knobs in the middle takes 604 ms settled and 364 unsettled, and SNAPPY at 0 lets wires through that aren't there. All figures for Drum-80 are of settled patches. F-424 says what it changes for the other synths compared here.
+  The column "Twin-77 before" is of unsettled patches; on the present build that makes slow rises read 5 to 12 ms long.
 
-`against_recording.py self-test` measures sounds with known settings: widths come back within 0.4 points, heights within 4 %, glide times within 10 %, decays within 15 % (20 % in practice, as above), a filter's
+`against_recording.py self-test` measures sounds with known settings: widths come back within 0.4 points, heights within 4 %, glide times within 10 %, decays within 15 % (30 % in practice, as above), a filter's
 cutoff within 3 % and its feedback within 0.1, a low pulse's width within 0.2 points, a whistle's envelope within 5 % and its 3rd harmonic within 1 dB, the right ladder for each noise, levels' slopes within 10 %, a drum's time within 15 % and its tones within 3 %. A synth is corrected only where the difference is clearly
 beyond the larger figure and, where there are two recordings or units, beyond the difference between them. No recording is in this repository.
 
@@ -198,8 +199,8 @@ or the recording alone leaves no doubt. `scripts/against_cs80.py` measures the r
 | Narrowest pulse as its width is modulated, ours at full | 14 ± 2 % | 30 % | 10 % |
 | Low-pass Q with the slider at about 10, 8, 4.8 and 3.3 (fits to fixed tones) | 4.4, 3.5, 2.5, 2.0 | 5.0, 3.2, 1.5, 1.1 | 5.0, 4.0, 2.7, 2.3 |
 | Voices' levels, standard deviation | 1.1 to 1.25 dB | 0 | 1.2 with VOICE SPREAD at 10, 0.3 at 2.5 |
-| Rise to 80 %: String 1, String 3, Flute | 525 ± 40, 790 ± 120, 125 ± 25 ms | 80, 160, 40 | 485, 610, 160 |
-| Rise to 80 %: Brass 1, Brass 2 | 21 ± 3, 27 ± 4 ms | 16, 61 | 29, 49 |
+| Rise to 80 %: String 1, String 3, Flute | 525 ± 40, 790 ± 120, 125 ± 25 ms | 80, 160, 40 | 475, 595, 155 |
+| Rise to 80 %: Brass 1, Brass 2 | 21 ± 3, 27 ± 4 ms | 16, 61 | 29, 48 |
 | Fall by nine tenths: Harpsi 1, Harpsi 2, Bass | 3.9 ± 0.3, 1.06 ± 0.05, 3.0 ± 0.3 s | not in 8 s, 0.32, 0.56 | 3.3, 1.07, 2.8 |
 | Fall by nine tenths: E piano, Guitar 2 | 2.5 ± 0.4, 5.4 ± 1.3 s | not in 8 or 12 s | 3.7, 7.6 |
 | Clavi 1, Organ 2: level they settle at, of the top | 0.10 ± 0.02, 0.28 ± 0.01 | 0.40, 0.82 | 0.12, 0.26 |

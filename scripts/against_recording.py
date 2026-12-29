@@ -19,15 +19,32 @@ the file for its second channel. notes/recordings.md says what was compared and 
                           exponential in octaves, whether its level is straight in octaves and where that reaches nothing, and its harmonics 3 and 5 against the 1st along the way
   pulse PART ...          the width of a steady low pulse with no saw to divide by; the coupling's high-pass and a low-pass are fitted with it
   noise PART ...          noise through a low-pass, all parts averaged: which ladder fits its quarter octaves, with white noise and with any even tilt of it
-  self-test               measures sounds it makes itself, with known settings
+  render SYNTH PATCH PHRASE FILE.wav
+                          a sound of ours to measure, with the plug-ins built and from the repository's root: SYNTH is its folder in plugins/, PATCH a patch file or
+                          values as JSON, PHRASE as in scripts/synth. The patch has settled before FILE starts, with the phrase
+  self-test               measures sounds it makes itself, with known settings, and checks that `render` waits for the patch; from the repository's root
 
   uv run --with numpy --with scipy --with soundfile scripts/against_recording.py waves "saw.wav@0.1-0.6" "pulse.wav@0.1-0.6"
 """
-import sys
+import json, sys, tempfile
+from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 from scipy.optimize import least_squares
+
+SETTLE = 0.3  # seconds: knobs glide to a patch, and a note struck before they are there isn't the patch's
+
+
+def ours(synth, patch, phrase, tail=0.5, **where):
+    """Our render of `phrase`, from its start, as frames x channels, and its rate. `patch` is a patch's contents or only its values."""
+    from render import render
+
+    patch = patch if "values" in patch else {"values": patch}
+    with tempfile.TemporaryDirectory() as d:
+        render(synth, {"name": "measured", **patch}, phrase, "run", tail, "wav", f"{d}/x.wav", settle=SETTLE, **where)
+        x, sr = sf.read(f"{d}/x.wav", always_2d=True)
+    return x[round((0.1 + SETTLE) * sr):], sr  # render() runs a synth for 0.1 s before it loads the patch
 
 
 def part(name):
@@ -472,6 +489,22 @@ def self_test():
     got = noise("tilted", [(np.fft.irfft(tilted), sr)])
     assert got["4 poles", True][0] < 0.5 and abs(got["4 poles", True][1] - 3) < 0.3, got
 
+    with tempfile.TemporaryDirectory() as d:  # a host whose sound is the seconds since the patch, silent before the note
+        host = Path(d, "host")
+        host.write_text(f"""#!{sys.executable}
+import sys
+import numpy as np, soundfile as sf
+now = patch = note = 0
+for a, b in zip(sys.argv, sys.argv[1:]):
+    if a == "run": now += float(b)
+    if a == "ctl": patch = now
+    if a == "midi" and b == "90": note = now
+    if a == "wav": t = np.arange(round(now * 48000)) / 48000; sf.write(b, np.where(t > note - 1e-6, t - patch, 0), 48000, subtype="FLOAT")
+""")
+        host.chmod(0o755)
+        x, _ = ours("mono78", {"attack": 0.01}, "60:.2", host=host)
+        assert x[0, 0] > 0.25 and abs(x[0, 0] - SETTLE) < 1e-3 and abs(len(x) / 48000 - 0.7) < 1e-3, (x[0], len(x))
+
 
 if __name__ == "__main__":
     match sys.argv[1:]:
@@ -502,6 +535,8 @@ if __name__ == "__main__":
             noise(f"{parts[0]} and {len(parts) - 1} more" if len(parts) > 1 else parts[0], [part(p) for p in parts])
         case ["louder", plain, accent]:
             louder(part(plain), part(accent))
+        case ["render", synth, patch, phrase, file]:
+            sf.write(file, *ours(synth, json.loads(patch if patch.lstrip().startswith("{") else Path(patch).read_text()), phrase), subtype="FLOAT")
         case ["self-test"]:
             self_test()
         case _:
