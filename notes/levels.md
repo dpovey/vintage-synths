@@ -3,7 +3,7 @@
 All 484 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
 Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did Dream Sequence on Mono-82, Dream Between on Octa-80,
-Rule the World Bells, Chords Narrow, Choir and Click, Take On Pluck, Bell and Glass, and all of
+Rule the World Bells, Chords II, Choir and Click, Take On Pluck, Bell and Glass, and all of
 Drum-79, Drum-80, Drum-82, Hybrid-87, Desk-71, Wire-75 and Sample-83, whose volumes were set as their patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave.
 Drum-80 and Mono-82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS

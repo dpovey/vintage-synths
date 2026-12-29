@@ -516,7 +516,7 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
   Narrowed by F-431 (2026-12-29): Rule the World Bells, added since, follows measurements of its record.
 - **F-431** (2026-12-29, measured) Four patches for Everybody Wants to Rule the World were set beside the record, in a mix with its own EQ and reverb that Dean approved by ear; the patches alone were not measured against it.
   The record's opening bells are two nearly pure tones an octave apart, ringing for over a second, wide and beating slowly (left and right correlate at 0.40, ours in the mix at 0.46): Rule the World Bells on Digi-83. Its two
-  chords are bright for under a second, then dark, so Rule the World Chords Narrow on Poly-78 has narrower pulses and a quicker filter than the recipe of F-69, which stays as it was. Rule the World Choir on Table-82 stands in for a
+  chords are bright for under a second, then dark, so Rule the World Chords II on Poly-78 has narrower pulses and a quicker filter than the recipe of F-69, which stays as it was. Rule the World Choir on Table-82 stands in for a
   Fairlight, and Rule the World Click for a PPG. Source: [Reverb Machine](https://reverbmachine.com/blog/tears-for-fears-everybody-wants-to-rule-the-world-synths/), which names the instruments. Evidence: the patches' notes in
   `patches/*/songs`. Levels: `notes/levels.md`.
 - **F-108** (2026-12-29, measured) Differences from the original, by choice: a seventeenth note takes the oldest voice, where the firmware drops the new note; a

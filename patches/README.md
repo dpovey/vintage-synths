@@ -14,7 +14,7 @@ their file names and then the song patches.
 |---|---|---|
 | Let's Go, The Cars | Let's Go Sync | the factory sheet for the preset used |
 | Everybody Wants to Rule the World, Tears for Fears: chords | Rule the World Chords | a published recipe |
-| The same chords, closer to the record | Rule the World Chords Narrow | the recipe, then measurements of the record |
+| The same chords, closer to the record | Rule the World Chords II | the recipe, then measurements of the record |
 | Everybody Wants to Rule the World: repeated note from 1:05 | Rule the World Pulse | a published recipe |
 | Everything in Its Right Place, Radiohead | Right Place Keys | a published recipe |
 | Burning Down the House, Talking Heads | House Fire Lead | descriptions; the amounts are ours |
