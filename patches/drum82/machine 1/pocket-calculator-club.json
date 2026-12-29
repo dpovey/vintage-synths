@@ -1,0 +1,11 @@
+{
+  "name": "Pocket Calculator Club",
+  "demo": "24:7.22:.05",
+  "values": {
+    "machine": 0, "volume": 0.81, "tempo": 132, "vary": 1, "every": 4, "m1_bass_tune": 2, "m1_snare_tune": 4,
+    "m1_hat_tune": 3, "m1_hat_level": 0.55, "m1_perc3_tune": 2, "m1_perc3_level": 0.55, "a_accent": 257,
+    "a_bass": 17733, "a_snare": 4112, "a_closed": 65535, "a_clave": 2340, "a_cowbell": 16384, "b_accent": 257,
+    "b_bass": 25925, "b_snare": 36880, "b_closed": 16383, "b_open": 16384, "b_clave": 2340, "f_accent": 4369,
+    "f_bass": 4369, "f_snare": 62788, "f_clave": 255
+  }
+}

@@ -62,7 +62,7 @@ host, which moves the panel and records automation. A new synth
 implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`, and exports itself with
 `synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
 
-Mono-70, Mono-78, Mono-82, Poly-78, Poly-82, Frankensynth-26 and Twin-77 have their parameters in one table, and types for pitches, times and sample rates:
+Mono-70, Mono-78, Mono-82, Poly-78, Poly-82, Drum-82, Frankensynth-26 and Twin-77 have their parameters in one table, and types for pitches, times and sample rates:
 [how to add a parameter](notes/typed-blocks.md#to-add-a-parameter), [add a filter](notes/typed-blocks.md#to-add-a-filter) or
 [convert a synth](notes/typed-blocks.md#to-convert-a-synth). In the other synths a new parameter goes in `params!`, `SynthParams`, its `Default`, the engine's `Patch` and
 `Instrument::patch`.

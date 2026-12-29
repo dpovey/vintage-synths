@@ -51,6 +51,10 @@ impl Drummer {
     pub fn follow(&mut self, t: &Transport) {
         self.clock.follow(t);
     }
+    /// Of every `steps` steps the first half get longer: see `Clock::swing`. Call it before a start too.
+    pub fn swing(&mut self, more: f64, steps: u32) {
+        self.clock.swing(more, steps);
+    }
     /// From the first step, or in a playing song from where that is.
     pub fn start(&mut self, r: &Rhythm) {
         if self.on { return }
@@ -128,6 +132,25 @@ mod tests {
         let got = run(&mut Drummer::default(), &Rhythm { len: 16, ..R }, 512, 0..60 * 48000, 97.0, |_| None);
         assert_eq!(got.len(), 97 * 4);
         on_the_grid(&got, 60.0 * 48000.0 / (97.0 * 4.0));
+    }
+
+    #[test]
+    fn swing_makes_the_second_of_two_late_and_none_changes_nothing() {
+        for song in [false, true] {
+            let at = |i: usize| song.then_some(i as f64 / 24000.0);
+            let plain = run(&mut Drummer::default(), &R, 256, 0..96000, 120.0, at);
+            let mut d = Drummer::default();
+            d.swing(0.0, 4);
+            assert_eq!(run(&mut d, &R, 256, 0..96000, 120.0, at), plain);
+            // two thirds: of 12000 samples the first sixteenth gets 8000, or of 24000 the first two get 16000
+            for (steps, want) in [(2, [0, 8000, 12000, 20000]), (4, [0, 8000, 16000, 20000])] {
+                let mut d = Drummer::default();
+                d.swing(1.0 / 6.0, steps);
+                let got = run(&mut d, &R, 256, 0..96000, 120.0, at);
+                assert_eq!(self::steps(&got), self::steps(&plain));
+                for (i, x) in got.iter().enumerate() { assert!(x.0.abs_diff(24000 * (i / 4) + want[i % 4]) <= 2, "{i}: {x:?}") }
+            }
+        }
     }
 
     #[test]

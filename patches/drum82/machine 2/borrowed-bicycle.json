@@ -1,0 +1,10 @@
+{
+  "name": "Borrowed Bicycle",
+  "demo": "24:6.91:.05",
+  "values": {
+    "machine": 1, "volume": 0.79, "tempo": 138, "vary": 1, "every": 4, "m2_tamb_level": 0.59, "a_accent": 4225,
+    "a_bass": 5137, "a_snare": 16512, "a_closed": 21845, "a_tamb": 17476, "b_accent": 4225, "b_bass": 5137,
+    "b_snare": 16512, "b_closed": 5461, "b_open": 16384, "b_claps": 16512, "b_tamb": 17476, "f_accent": 4369,
+    "f_bass": 257, "f_snare": 23889, "f_lotom": 132
+  }
+}

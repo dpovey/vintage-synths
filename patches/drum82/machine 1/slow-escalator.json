@@ -1,0 +1,11 @@
+{
+  "name": "Slow Escalator",
+  "demo": "24:11.38:.05",
+  "values": {
+    "machine": 0, "volume": 0.88, "tempo": 84, "swing": 3, "vary": 1, "every": 4, "cut": 1, "m1_bass_tune": -2,
+    "m1_snare_tune": -4, "m1_perc2_level": 0.42, "a_accent": 4097, "a_bass": 641, "a_snare": 4112,
+    "a_closed": 21845, "a_claps": 4096, "a_shaker": 56797, "b_accent": 4097, "b_bass": 17025, "b_snare": 36880,
+    "b_closed": 5461, "b_open": 16384, "b_claps": 4096, "b_shaker": 56797, "f_accent": 4369, "f_bass": 1025,
+    "f_snare": 22864, "f_lotom": 41472
+  }
+}

@@ -224,10 +224,13 @@ impl Target {
     /// leaves the rest as it is.
     fn sound(&self, name: &str, set: &[(usize, f32)], cables: Option<&Vec<Cable>>) {
         if let Some(c) = cables { self.cables.set(c) }
+        let given = |i: usize| set.iter().find(|x| x.0 == i).map(|x| x.1);
+        let sides = self.library.sides.filter(|_| cables.is_some()).map(|s| (s, given(s.switch), self.value(s.switch)));
         for i in 0..self.ids.len() {
-            match set.iter().find(|x| x.0 == i) {
+            if sides.is_some_and(|(s, to, now)| s.spares(to, set.is_empty(), now, i)) { continue }
+            match given(i) {
                 _ if self.library.pressed.contains(&i) => self.shared.drive(i, unsafe { self.ptrs[i].default_normalized_value() }),
-                Some(x) => self.shared.drive(i, x.1),
+                Some(v) => self.shared.drive(i, v),
                 None if cables.is_none() || self.library.kept.contains(&i) => {}
                 None => self.shared.drive(i, unsafe { self.ptrs[i].default_normalized_value() }),
             }
@@ -257,8 +260,14 @@ impl Target {
                 let short = |v: f32| v.to_string().parse::<f64>().unwrap_or(0.0);
                 let one = |i: usize| unsafe {
                     let (p, n) = (self.ptrs[i], self.value(i));
-                    json!({"id": self.ids[i], "name": p.name(), "value": short(p.preview_plain(n)), "text": p.normalized_value_to_string(n, true),
-                        "default": short(p.preview_plain(p.default_normalized_value())), "min": short(p.preview_plain(0.0)), "max": short(p.preview_plain(1.0))})
+                    let mut one = json!({"id": self.ids[i], "name": p.name(), "value": short(p.preview_plain(n)), "text": p.normalized_value_to_string(n, true),
+                        "default": short(p.preview_plain(p.default_normalized_value())), "min": short(p.preview_plain(0.0)), "max": short(p.preview_plain(1.0))});
+                    // only for a synth of two machines: what belongs to the one that isn't picked, and what picks it
+                    if let Some(s) = self.library.sides {
+                        one["other"] = json!(s.of(i).is_some_and(|o| o != (self.value(s.switch) > 0.5) as usize));
+                        one["picks"] = json!(s.switch == i);
+                    }
+                    one
                 };
                 object(json!({"params": (0..self.ids.len()).map(one).collect::<Vec<_>>()}))
             }

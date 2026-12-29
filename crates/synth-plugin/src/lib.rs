@@ -26,7 +26,7 @@ pub use synth_surface::score::{NOTES, Note, Score};
 pub use synth_surface::screen::{CELLS, Screen};
 pub use synth_surface::composer::{self, Composer};
 pub use synth_surface::tape::{self, Tape};
-pub use synth_surface::Sequencer;
+pub use synth_surface::{Sequencer, Sides};
 pub use synth_samples::Bank;
 use synth_surface::{LAUNCHKEY_61, Recording, Shared, Surface};
 
@@ -171,6 +171,8 @@ pub trait Instrument: 'static {
     const KEPT: &'static [usize] = &[];
     /// Switches that only a press turns on: a patch and a project turn them off, whatever they say.
     const PRESSED: &'static [usize] = &[];
+    /// For two machines in one synth. `FADERS` and `KNOBS` are then the first one's.
+    const SIDES: Option<&'static Sides> = None;
     type Params: Params + Default;
     type Engine: Engine + 'static;
     fn panel() -> Panel;
@@ -388,12 +390,12 @@ pub struct Synth<I: Instrument> {
     remote: Option<remote::Server>,
 }
 
-/// "Init", which is every parameter at its default, then the library.
+/// "Init", which is every parameter at its default, in the first bank, then the library.
 fn presets(json: &str, board: &Board, first: &str, sequencer: Sequencer, sounds: &[&str]) -> Vec<Preset> {
     let library: serde_json::Value = serde_json::from_str(json).expect("the patch library is JSON");
     let text = |v: &serde_json::Value| v.as_str().expect("a patch has a name").to_string();
     let named = |list: &[&str]| (!sounds.is_empty()).then(|| list.iter().map(|n| n.to_string()).collect::<Vec<_>>());
-    let mut all = vec![Preset { name: "Init".into(), bank: "house".into(), about: String::new(), values: Vec::new(), cables: board.read(first), sequence: None, sounds: named(sounds), partial: false }];
+    let mut all = vec![Preset { name: "Init".into(), bank: library[0]["bank"].as_str().unwrap_or("house").into(), about: String::new(), values: Vec::new(), cables: board.read(first), sequence: None, sounds: named(sounds), partial: false }];
     all.extend(library.as_array().into_iter().flatten().map(|p| Preset {
         name: text(&p["patch"]["name"]),
         bank: text(&p["bank"]),
@@ -422,6 +424,7 @@ impl<I: Instrument> Default for Synth<I> {
             Sequencer::Composer => shared.composer = Some(Arc::default()),
         }
         if !I::SOUNDS.is_empty() { shared.bank = Some(Arc::default()) }
+        shared.sides = I::SIDES;
         let shared = Arc::new(shared);
         shared.take_sounds(I::SOUNDS);
         let params = Arc::new(Saved {
@@ -441,6 +444,7 @@ impl<I: Instrument> Default for Synth<I> {
         let (ids, ptrs) = map.into_iter().map(|m| (m.0, m.1)).unzip::<_, _, Vec<_>, _>();
         let mut library = Library::new(presets(I::PATCHES, &params.cables.0, I::PLUGGED, I::SEQUENCER, I::SOUNDS), I::FILES, params.cartridge.clone());
         library.kept = I::KEPT;
+        library.sides = I::SIDES;
         library.pressed = I::PRESSED;
         library.looped = I::looped;
         Self {
@@ -485,7 +489,10 @@ impl<I: Instrument> Synth<I> {
             ptrs[i].preview_plain(v)
         };
         for (i, v) in fx.iter_mut().enumerate() { *v = read(I::IDS.len() + i) }
-        I::patch(&mut read)
+        let side = I::SIDES.map(|s| (read(s.switch) > 0.5) as usize);
+        let patch = I::patch(&mut read);
+        if let Some(side) = side { surface.turn(shared, side) }
+        patch
     }
 
     fn song(&mut self, t: &nih_plug::prelude::Transport) -> Transport {
@@ -553,6 +560,8 @@ impl<I: Instrument> Synth<I> {
     fn load_bindings(&self) {
         self.shared.clear_bindings();
         self.shared.bind_profile(&LAUNCHKEY_61, I::FADERS, I::KNOBS);
+        // what both sides have is moved by the same control on both, so only the second's own are missing
+        if let Some(s) = I::SIDES { self.shared.bind_profile(&LAUNCHKEY_61, s.faders, s.knobs) }
         if let Ok(b) = self.params.bindings.read() {
             for (ch, cc, id) in b.iter() {
                 if let Some(i) = self.ids.iter().position(|x| x == id) {
@@ -655,6 +664,16 @@ impl<I: Instrument> Synth<I> {
         }
         let all = s.library.all();
         for n in all.iter().filter_map(|p| p.sounds.as_ref()).flatten() { assert!(n.is_empty() || synth_samples::factory::NAMES.contains(&n.as_str()), "no sound is called {n}") }
+        if let Some(sides) = I::SIDES {
+            assert!(I::FADERS.iter().chain(I::KNOBS).all(|i| sides.of(*i) != Some(1)) && sides.faders.iter().chain(sides.knobs).all(|i| sides.of(*i) != Some(0)));
+            for p in all.iter().skip(1) {
+                let side = p.values.iter().find(|(id, _)| *id == I::IDS[sides.switch]).unwrap_or_else(|| panic!("{} doesn't say which machine it is for", p.name)).1;
+                for (id, _) in &p.values {
+                    let i = s.ids.iter().position(|x| x == id).unwrap();
+                    assert!(sides.of(i).is_none_or(|o| o == side as usize), "{}: {id} is the other machine's", p.name);
+                }
+            }
+        }
         for (n, p) in all.iter().enumerate() {
             assert!(all[..n].iter().all(|q| q.name != p.name), "two patches are called {}", p.name);
             for (id, plain) in &p.values {
@@ -777,7 +796,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         let key = self.shared.panel_note.load(Relaxed);
         if key != self.panel_note {
             // the new key first, so sliding along the panel's keyboard is legato
-            if key != 0xff { self.engine.note_on(key, 0.8, &patch) }
+            if key != 0xff { self.engine.note_on(key, f32::from_bits(self.shared.panel_hard.load(Relaxed)), &patch) }
             if self.panel_note != 0xff { self.engine.note_off(self.panel_note, &patch) }
             self.panel_note = key;
         }

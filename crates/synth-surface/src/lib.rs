@@ -11,6 +11,7 @@ pub mod screen;
 pub mod tape;
 pub mod composer;
 
+use std::ops::Range;
 use std::sync::{Arc, Mutex};
 use synth_samples::{Bank, SLOTS, factory};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU16, AtomicU32, AtomicU64, Ordering::Relaxed};
@@ -41,9 +42,35 @@ pub const LAUNCHKEY_61: Profile = Profile {
     knobs: &[(15, 21, 8), (15, 85, 8)],
 };
 
+/// For two machines in one synth, of which a switch picks one: which parameters only one of them has. The other ones are shared.
+/// Hardware controls, patches and the panel then follow the switch, and leave the machine that isn't picked as it is.
+pub struct Sides {
+    /// The switch, a parameter with two steps.
+    pub switch: usize,
+    pub own: [Range<usize>; 2],
+    /// What a known keyboard moves while the second is picked.
+    pub faders: &'static [usize],
+    pub knobs: &'static [usize],
+}
+impl Sides {
+    /// The side that has this parameter to itself.
+    pub fn of(&self, param: usize) -> Option<usize> {
+        self.own.iter().position(|r| r.contains(&param))
+    }
+    /// Whether a whole patch leaves this parameter alone. `to`: where the patch puts the switch; without that it is one for the first machine. `init`: it
+    /// says nothing at all, and is for the machine that is picked `now`. Both are 0 or 1.
+    pub fn spares(&self, to: Option<f32>, init: bool, now: f32, param: usize) -> bool {
+        let side = to.unwrap_or(if init { now } else { 0.0 }) > 0.5;
+        init && param == self.switch || self.of(param).is_some_and(|s| s != side as usize)
+    }
+}
+
 pub struct Shared {
-    /// (channel, cc) -> parameter
+    /// (side, channel, cc) -> parameter
     map: Vec<AtomicU16>,
+    /// Which of the synth's `sides` is picked, if it has two.
+    side: AtomicU8,
+    pub sides: Option<&'static Sides>,
     over: Vec<AtomicU32>,
     committed: Vec<AtomicU32>,
     /// Where a hardware control is while it waits to be picked up.
@@ -59,6 +86,8 @@ pub struct Shared {
     learned: AtomicU32,
     /// The key the mouse holds on the panel's keyboard.
     pub panel_note: AtomicU8,
+    /// How hard it is struck, 0..1, as the bits of an `f32`. Set before the note, by a look whose buttons differ in it.
+    pub panel_hard: AtomicU32,
     /// The parameter whose pad the mouse holds: full on until it is let go, whatever the parameter says.
     pub panel_pad: AtomicU16,
     /// One bit per key: which are sounding.
@@ -155,7 +184,9 @@ fn near(a: f32, b: f32) -> bool {
 impl Default for Shared {
     fn default() -> Self {
         Self {
-            map: (0..16 * 128).map(|_| AtomicU16::new(NO_PARAM)).collect(),
+            side: AtomicU8::new(0),
+            sides: None,
+            map: (0..2 * CONTROLS).map(|_| AtomicU16::new(NO_PARAM)).collect(),
             over: cells(MAX_PARAMS),
             committed: cells(MAX_PARAMS),
             ghost: cells(MAX_PARAMS),
@@ -165,6 +196,7 @@ impl Default for Shared {
             learning: AtomicU16::new(NO_PARAM),
             learned: AtomicU32::new(0),
             panel_note: AtomicU8::new(NONE),
+            panel_hard: AtomicU32::new(0.8f32.to_bits()),
             panel_pad: AtomicU16::new(NO_PARAM),
             sounding: Default::default(),
             light: AtomicBool::new(false),
@@ -283,16 +315,22 @@ impl Shared {
         let v = f32::from_bits(self.wheel_moved[i].swap(f32::NAN.to_bits(), Relaxed));
         (!v.is_nan()).then_some(v)
     }
-    fn slot(&self, ch: u8, cc: u8) -> &AtomicU16 {
-        &self.map[(ch as usize & 15) * 128 + (cc as usize & 127)]
+    fn slot(&self, side: usize, ch: u8, cc: u8) -> &AtomicU16 {
+        &self.map[side * CONTROLS + (ch as usize & 15) * 128 + (cc as usize & 127)]
     }
     pub fn clear_bindings(&self) {
         self.map.iter().for_each(|m| m.store(NO_PARAM, Relaxed));
     }
+    /// A parameter that only one side has is moved while that side is picked. The control may have another job on the other side.
     pub fn bind(&self, ch: u8, cc: u8, param: usize) {
+        let own = self.sides.and_then(|s| s.of(param));
         if bindable(cc) && param < MAX_PARAMS {
-            self.slot(ch, cc).store(param as u16, Relaxed);
+            for side in (0..2).filter(|s| own.is_none_or(|o| o == *s)) { self.slot(side, ch, cc).store(param as u16, Relaxed) }
         }
+    }
+    /// Whether binding `new` to a control ends its binding to `old`.
+    pub fn replaces(&self, new: usize, old: usize) -> bool {
+        self.sides.and_then(|s| s.of(new)).is_none_or(|n| self.sides.and_then(|s| s.of(old)) == Some(n))
     }
     pub fn unbind(&self, param: usize) {
         self.map.iter().filter(|m| m.load(Relaxed) == param as u16).for_each(|m| m.store(NO_PARAM, Relaxed));
@@ -365,10 +403,21 @@ impl Default for Surface {
 
 /// Close enough to take hold without an audible jump: about two CC steps.
 const PICKUP: f32 = 0.016;
+/// Channels times controllers.
+const CONTROLS: usize = 16 * 128;
 /// From this many steps on, a parameter is a scale and not a switch.
 const SCALE: usize = 90;
 
 impl Surface {
+    /// The switch between two sides is here. When it has moved every hardware control lets go: it may stand anywhere for what it moves now, and may have
+    /// moved something else since it last had hold of it.
+    pub fn turn(&mut self, sh: &Shared, side: usize) {
+        if sh.side.swap(side as u8, Relaxed) == side as u8 { return }
+        self.held.fill(false);
+        self.phys.fill(f32::NAN);
+        for g in &sh.ghost { put(g, None) }
+    }
+
     /// The value to play for a parameter whose host value is `param`.
     pub fn value(&mut self, sh: &Shared, i: usize, param: f32) -> f32 {
         let driven = sh.driven.has(i);
@@ -423,7 +472,7 @@ impl Surface {
             self.held[p] = false;
             self.phys[p] = f32::NAN;
         }
-        let p = sh.slot(ch, cc).load(Relaxed);
+        let p = sh.slot(sh.side.load(Relaxed) as usize & 1, ch, cc).load(Relaxed);
         if p == NO_PARAM {
             return false;
         }
@@ -507,6 +556,61 @@ mod tests {
         cc(&mut s, &sh, 0.9, 0.5);
         assert_eq!(s.value(&sh, 3, 0.5), 0.9);
         assert_eq!(sh.ghost(3), None);
+    }
+
+    /// Parameter 0 is the switch, 1 to 3 are the first side's, 4 to 6 the second's, and the rest are shared.
+    static TWO: Sides = Sides { switch: 0, own: [1..4, 4..7], faders: &[4], knobs: &[] };
+    fn two() -> Shared {
+        Shared { sides: Some(&TWO), ..Default::default() }
+    }
+
+    #[test]
+    fn a_fader_that_moved_on_the_other_side_waits_again() {
+        let (sh, mut s) = (two(), Surface::default());
+        for p in [1, 4] { sh.bind(15, 5, p); }
+        for p in [1, 4] { s.value(&sh, p, 0.5); }
+        cc(&mut s, &sh, 0.5, 0.5);
+        cc(&mut s, &sh, 0.6, 0.5);
+        assert_eq!((s.value(&sh, 1, 0.5), s.value(&sh, 4, 0.5)), (0.6, 0.5));
+        s.turn(&sh, 1);
+        cc(&mut s, &sh, 0.9, 0.5);
+        assert_eq!((s.value(&sh, 1, 0.5), s.value(&sh, 4, 0.5)), (0.6, 0.5), "it waits for the second side's value");
+        cc(&mut s, &sh, 0.4, 0.5);
+        cc(&mut s, &sh, 0.1, 0.5);
+        assert_eq!((s.value(&sh, 1, 0.5), s.value(&sh, 4, 0.5)), (0.6, 0.1));
+        s.turn(&sh, 0);
+        cc(&mut s, &sh, 0.2, 0.5);
+        assert_eq!((s.value(&sh, 1, 0.5), s.value(&sh, 4, 0.5)), (0.6, 0.1), "and again for the first's");
+        s.turn(&sh, 0);
+        cc(&mut s, &sh, 0.7, 0.5);
+        assert_eq!(s.value(&sh, 1, 0.5), 0.7);
+    }
+
+    #[test]
+    fn a_control_has_a_job_on_each_side_or_one_on_both() {
+        let sh = two();
+        let on = |side: usize| sh.slot(side, 0, 20).load(Relaxed);
+        sh.bind(0, 20, 8);
+        assert_eq!((on(0), on(1)), (8, 8));
+        sh.bind(0, 20, 1);
+        assert_eq!((on(0), on(1)), (1, 8));
+        sh.bind(0, 20, 5);
+        assert_eq!((on(0), on(1)), (1, 5));
+        sh.unbind(5);
+        assert_eq!((on(0), on(1)), (1, NO_PARAM));
+        assert!(sh.replaces(1, 2) && sh.replaces(8, 1) && sh.replaces(8, 9) && !sh.replaces(1, 5) && !sh.replaces(1, 8));
+        assert!(Shared::default().replaces(1, 5), "without sides a control has one job");
+    }
+
+    #[test]
+    fn a_patch_spares_the_other_side_and_init_the_switch_too() {
+        let left = |to, init, now| (0..9).filter(|i| TWO.spares(to, init, now, *i)).collect::<Vec<_>>();
+        for now in [0.0, 1.0] {
+            assert_eq!(left(Some(0.0), false, now), [4, 5, 6]);
+            assert_eq!(left(Some(1.0), false, now), [1, 2, 3]);
+            assert_eq!(left(None, false, now), [4, 5, 6], "one that doesn't say is the first's");
+        }
+        assert_eq!((left(None, true, 0.0), left(None, true, 1.0)), (vec![0, 4, 5, 6], vec![0, 1, 2, 3]));
     }
 
     #[test]

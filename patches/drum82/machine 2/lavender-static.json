@@ -1,0 +1,11 @@
+{
+  "name": "Lavender Static",
+  "demo": "24:7.82:.05",
+  "values": {
+    "machine": 1, "volume": 0.77, "tempo": 122, "vary": 1, "every": 4, "m2_hat_level": 0.55, "m2_snare_tune": 2,
+    "m2_cowbell_level": 0.52, "a_accent": 257, "a_bass": 4369, "a_claps": 4112, "a_snare": 4112,
+    "a_closed": 52428, "a_cowbell": 18432, "b_accent": 257, "b_bass": 20753, "b_claps": 4112, "b_snare": 36880,
+    "b_closed": 19660, "b_hiconga": 2313, "b_loconga": 16448, "f_accent": 4369, "f_bass": 273, "f_snare": 62480,
+    "f_claps": 4112
+  }
+}

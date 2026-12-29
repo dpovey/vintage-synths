@@ -37,6 +37,7 @@ synths! {
     drum80,
     octa80,
     bass81,
+    drum82,
     mono82,
     poly82,
     table82,

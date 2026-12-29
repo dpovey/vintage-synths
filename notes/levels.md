@@ -1,10 +1,10 @@
 # How loud the patches are
 
-All 464 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+All 484 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
 Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did Dream Sequence on Mono-82, Dream Between on Octa-80,
 Rule the World Bells, Chords Narrow, Choir and Click, Take On Pluck, Bell and Glass, and all of
-Drum-79, Drum-80, Hybrid-87, Desk-71, Wire-75 and Sample-83, whose volumes were set as their patches were made. They count only in their rows' columns for
+Drum-79, Drum-80, Drum-82, Hybrid-87, Desk-71, Wire-75 and Sample-83, whose volumes were set as their patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave.
 Drum-80 and Mono-82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS
 quieter, with both their sub and their volume at the top. The table has them all as they are now,
@@ -20,6 +20,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Digi-83 | 33 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −2.0 | 3 |
 | Drum-79 | 16 | — | −21.3 (−24.4 to −19.4) | −1.7 | 0 |
 | Drum-80 | 19 | — | −20.6 (−23.1 to −19.3) | −1.6 | 0 |
+| Drum-82 | 20 | — | −21.1 (−22.0 to −20.9) | −1.8 | 0 |
 | Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
 | Frankensynth-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
 | Grid-71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −4.0 | 0 |
@@ -58,6 +59,7 @@ Eleven patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on B
   they reach −1.7 to −2.1 dBTP.
 - **Drum-80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Paper Lanterns (−22.8) stops short of full
   volume to keep its peak under −1.5 dBTP, and so did Marching Ants (−22.0) before its snare drum was corrected; its volume was left.
+- **Drum-82** is about 3 dB below the rest too, for the same reason. Lavender Static (−22.0) stops where its peaks reach −1.8 dBTP.
 - **Bitten Fence** and **Homework Excuse** on Mono-78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
   runs into the drive pedal, both after the volume, so the volume is part of their tone.
 - **Alpine Whistle** on Mono-78 is at −13.9, just over the limit since its triangle was corrected; it was left.

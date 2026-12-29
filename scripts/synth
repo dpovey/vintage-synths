@@ -192,7 +192,8 @@ def main():
             print("loaded:", s.ask("load", file=f.read((1 << 20) + 1).hex())["loaded"])
     elif a.cmd == "save":
         name = a.args[1] if len(a.args) > 1 else os.path.basename(a.args[0]).removesuffix(".json")
-        values = {p["id"]: float(f"{p['value']:.4g}") for p in s.ask("get")["params"] if abs(p["value"] - p["default"]) > 1e-4}
+        values = {p["id"]: float(f"{p['value']:.4g}") for p in s.ask("get")["params"]
+                  if p.get("picks") or abs(p["value"] - p["default"]) > 1e-4 and not p.get("other")}
         patch = {"name": name, "values": values}
         if s.info.get("cables"):
             patch["cables"] = s.ask("cables")["cables"]

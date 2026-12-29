@@ -1,0 +1,11 @@
+{
+  "name": "Vending Machine",
+  "demo": "24:8.09:.05",
+  "values": {
+    "machine": 0, "volume": 0.83, "tempo": 118, "vary": 1, "every": 4, "m1_toms1_tune": 3, "m1_toms2_tune": 2,
+    "m1_perc1_level": 0.55, "a_accent": 4225, "a_bass": 1153, "a_rim": 4112, "a_snare": 4112, "a_closed": 20817,
+    "a_hitom": 4, "a_midtom": 16448, "a_tamb": 4112, "b_accent": 4225, "b_bass": 9345, "b_snare": 4112,
+    "b_closed": 20817, "b_hitom": 1028, "b_midtom": 2112, "b_lotom": 49152, "b_tamb": 4112, "f_accent": 4369,
+    "f_bass": 257, "f_hitom": 259, "f_midtom": 524, "f_lotom": 21552, "f_snare": 43200
+  }
+}

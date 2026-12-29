@@ -4,7 +4,7 @@
   scripts/demo.py OUT_DIR [patches/poly78/songs/*.json ...]     a WAV of each, poly78-warm-pad.wav and so on; default: every patch
   scripts/demo.py --reel [poly78 ...]                           demo/poly78-presets.m4a, all its patches in turn; default: every synth
 
-A reel has the house patches in the order of their file names, then the song patches. Everything in demo/ that is only for listening is AAC in
+A reel has the house patches in the order of their file names, bank by bank where they are in folders, then the song patches. Everything in demo/ that is only for listening is AAC in
 an .m4a file, made by macOS's afconvert: a browser and Quick Look play it, and git keeps every version ever added, at a tenth of a WAV's size.
 A vocoder hears demo/talk77-voice.wav, from its start; a patch with "hears" plays to that sound from scripts/sounds.py. A patch is loaded from its file through the control socket, so a file can be tried before it is
 built in.
@@ -30,10 +30,10 @@ def reel(synth):
         raise SystemExit(f"no synth {synth} in patches/")
     with tempfile.TemporaryDirectory() as d, wave.open(f"{d}/reel", "wb") as w:
         w.setparams((2, 2, 48000, 0, "NONE", ""))
-        for bank in ("house", "songs"):
-            for f in sorted(Path("patches", synth, bank).glob("*.json")):
-                if one := play(f, d):
-                    w.writeframes(wave.open(str(one)).readframes(10**9))
+        # bank by bank, as the list on the panel has them
+        for f in sorted(Path("patches", synth).glob("*/*.json")):
+            if one := play(f, d):
+                w.writeframes(wave.open(str(one)).readframes(10**9))
         w.close()
         to = f"demo/{synth}-presets.m4a"
         subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "192000", f"{d}/reel", to], check=True)

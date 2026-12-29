@@ -1,0 +1,11 @@
+{
+  "name": "Warehouse Cat",
+  "demo": "24:9.55:.05",
+  "values": {
+    "machine": 0, "volume": 0.81, "tempo": 100, "swing": 2, "vary": 1, "every": 4, "m1_perc4_level": 0.7,
+    "m1_cymbal_level": 0.55, "a_accent": 4113, "a_bass": 2113, "a_snare": 4112, "a_closed": 21845,
+    "a_hiconga": 16580, "a_loconga": 2304, "a_timbale": 32768, "b_accent": 4113, "b_bass": 2625,
+    "b_snare": 5136, "b_closed": 21845, "b_hiconga": 16580, "b_loconga": 10496, "b_crash": 1, "f_accent": 18705,
+    "f_bass": 2305, "f_hiconga": 27, "f_loconga": 100, "f_timbale": 56064
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Two Left Shoes",
+  "demo": "24:7.57:.05",
+  "values": {
+    "machine": 0, "volume": 0.75, "tempo": 126, "vary": 1, "every": 4, "m1_perc4_level": 0.6, "a_accent": 4369,
+    "a_bass": 4369, "a_claps": 4112, "a_closed": 17476, "a_open": 17476, "a_hiconga": 4681, "a_loconga": 33808,
+    "b_accent": 4369, "b_bass": 37137, "b_claps": 4112, "b_open": 17476, "b_hiconga": 37449, "b_loconga": 17424,
+    "b_crash": 1, "f_bass": 273, "f_claps": 53264, "f_timbale": 23808, "f_hiconga": 73, "f_accent": 18705
+  }
+}

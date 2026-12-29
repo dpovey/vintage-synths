@@ -1,0 +1,11 @@
+{
+  "name": "Marble Staircase",
+  "demo": "24:10.38:.05",
+  "values": {
+    "machine": 1, "volume": 0.89, "tempo": 92, "swing": 3, "vary": 1, "every": 4, "m2_hitom_tune": -3,
+    "m2_midtom_tune": -3, "m2_lotom_tune": -3, "m2_cabasa_level": 0.54, "a_accent": 1025, "a_bass": 1089,
+    "a_snare": 4112, "a_rim": 16900, "a_closed": 21845, "a_shaker": 17476, "b_accent": 1025, "b_bass": 9281,
+    "b_snare": 4112, "b_rim": 516, "b_closed": 5461, "b_open": 16384, "b_shaker": 17476, "f_accent": 37137,
+    "f_bass": 257, "f_hitom": 20, "f_midtom": 320, "f_lotom": 54272, "f_snare": 16
+  }
+}

@@ -21,6 +21,7 @@ octa80 = { path = "../plugins/octa80" }
 twin77 = { path = "../plugins/twin77" }
 drum79 = { path = "../plugins/drum79" }
 drum80 = { path = "../plugins/drum80" }
+drum82 = { path = "../plugins/drum82" }
 digi83 = { path = "../plugins/digi83" }
 hybrid87 = { path = "../plugins/hybrid87" }
 table82 = { path = "../plugins/table82" }

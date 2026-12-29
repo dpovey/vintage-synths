@@ -1,0 +1,10 @@
+{
+  "name": "Sixteen Pigeons",
+  "demo": "24:6.81:.05",
+  "values": {
+    "machine": 0, "volume": 0.77, "tempo": 140, "vary": 1, "every": 4, "m1_cymbal_level": 0.55,
+    "a_accent": 4369, "a_bass": 1281, "a_snare": 4112, "a_closed": 21845, "a_crash": 1, "b_accent": 4369,
+    "b_bass": 1345, "b_snare": 4112, "b_ride": 21845, "f_accent": 21845, "f_bass": 4369, "f_snare": 61453,
+    "f_hitom": 240, "f_midtom": 768, "f_lotom": 3072
+  }
+}
