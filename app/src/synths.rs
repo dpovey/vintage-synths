@@ -6,8 +6,9 @@ use synth_plugin::Linked;
 /// What the menu groups them by, in its order.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Kind {
-    OneOrTwoNotes,
-    SeveralNotes,
+    Monophonic,
+    Duophonic,
+    Polyphonic,
     Strings,
     Digital,
     Patching,
@@ -17,8 +18,9 @@ pub enum Kind {
 impl Kind {
     pub fn name(self) -> &'static str {
         match self {
-            Kind::OneOrTwoNotes => "One or two notes",
-            Kind::SeveralNotes => "Several notes",
+            Kind::Monophonic => "Monophonic",
+            Kind::Duophonic => "Duophonic",
+            Kind::Polyphonic => "Polyphonic",
             Kind::Strings => "Strings",
             Kind::Digital => "Digital",
             Kind::Patching => "Cables and pins",
@@ -49,23 +51,23 @@ macro_rules! synths {
 }
 
 synths! {
-    mono70 OneOrTwoNotes,
+    mono70 Monophonic,
     desk71 Patching,
     grid71 Patching,
     string74 Strings,
-    wire75 OneOrTwoNotes,
-    twin77 SeveralNotes,
-    duo78 OneOrTwoNotes,
-    mono78 OneOrTwoNotes,
-    poly78 SeveralNotes,
-    quad78 SeveralNotes,
+    wire75 Monophonic,
+    twin77 Polyphonic,
+    duo78 Duophonic,
+    mono78 Monophonic,
+    poly78 Polyphonic,
+    quad78 Polyphonic,
     drum79 Drums,
     drum80 Drums,
-    octa80 SeveralNotes,
-    bass81 OneOrTwoNotes,
+    octa80 Polyphonic,
+    bass81 Monophonic,
     drum82 Drums,
-    mono82 OneOrTwoNotes,
-    poly82 SeveralNotes,
+    mono82 Monophonic,
+    poly82 Polyphonic,
     table82 Digital,
     digi83 Digital,
     sample83 Digital,

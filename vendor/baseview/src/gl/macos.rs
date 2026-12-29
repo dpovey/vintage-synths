@@ -91,7 +91,8 @@ impl GlContext {
 
         view.setWantsBestResolutionOpenGLSurface_(YES);
 
-        let () = msg_send![view, retain];
+        // Patch (vintage-synths): no `retain` here. `alloc` has given us the one reference that `drop` releases; with a second one the view,
+        // its context and all it had drawn with stayed in memory for good.
         NSOpenGLView::display_(view);
         parent_view.addSubview_(view);
 

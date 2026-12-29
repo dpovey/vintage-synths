@@ -1002,6 +1002,12 @@ echo "-- CLAP and VST3"
 source scripts/bundles.sh
 for p in $P; do named $p; target/formats target/bundle/$NAME.component/Contents/MacOS/$NAME 2>/dev/null | grep -v '^id' || { echo "FAIL $p as CLAP or VST3"; exit 1; }; done
 }
+closing() {
+use Mono-82 Mo82
+# Freed memory is overwritten, so that using it shows. The graphics driver takes and returns some 95 MB when it likes; panels that stayed would take over 400.
+local got=$(MallocScribble=1 host reopen 24 600 255 | tail -1)
+[[ $got =~ '^reopen: 0 views and 0 contexts left, (-?[0-9.]+) MB more, (-?[0-9.]+) of it on the heap$' ]] && (( match[1] < 200 && match[2] < 3 )) && echo "ok   closed panels leave memory: $got" || { echo "FAIL closed panels stay in memory: $got"; exit 1; }
+}
 app() {
 echo "-- the app"
 for p in $P; do grep -qE 'KIND=(effect|vocoder)' plugins/$p/bundle.env || grep -qE "^    $p [A-Za-z]+,$" app/src/synths.rs || { echo "FAIL $p is not in app/src/synths.rs"; exit 1; }; done
@@ -1191,7 +1197,7 @@ got=$(host open click 1130 39 click 500 116 ctl '{"cmd":"sequence"}' | text)
 for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page 39 play 0 run 1 shot target/check/sample83_$page.png; done
 }
 units() { scripts/tests.py; }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 desk71 twin77 digi83 sample83 hybrid87 bass81 drum79 drum80 drum82 table82 frankensynth26 string74 wire75 effects chorus82 ensemble74 phase74 tape70 talk77 formats app units)
+jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 desk71 twin77 digi83 sample83 hybrid87 bass81 drum79 drum80 drum82 table82 frankensynth26 string74 wire75 effects chorus82 ensemble74 phase74 tape70 talk77 formats closing app units)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

@@ -8,7 +8,7 @@ listed in the [README](../README.md).
 The [README](../README.md#play-without-a-daw) says how to build it. Click a synth to open its panel, the same one as in Logic. Drag the
 panel's bottom right corner to resize it.
 
-The synth's name above the panel opens a menu of all of them, grouped by type, with what each is based on. Pick with the mouse, or with the
+The synth's name above the panel opens a menu of all of them, grouped by type, with the original each is based on. Pick with the mouse, or with the
 arrow keys and Return; Escape closes it. The first letters of a name go to it. Sound goes on meanwhile, and MIDI keyboards still play.
 
 ![Quad-78 in the app, with the menu of synths open under its name](../demo/app-menu.png)

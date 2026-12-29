@@ -32,17 +32,31 @@ fn original(e: &Entry) -> Option<&'static str> {
     Some(name.strip_prefix("the ").unwrap_or(name))
 }
 
-/// One line of it. A synth's is followed by its place in `synths::grouped`, counted from 1.
-enum Line {
-    Heading(&'static str),
-    Synth(&'static Entry, usize),
+/// Over the originals' names, so that nobody takes them for what the synths are.
+const BASED_ON: &str = "Based on";
+
+/// One line of it, in two columns: ours and the originals'.
+struct Line {
+    ours: &'static str,
+    original: Option<&'static str>,
+    /// None for a heading, which can't be picked.
+    synth: Option<Choice>,
 }
 
+struct Choice {
+    id: &'static str,
+    /// Its place in `synths::grouped`, counted from 1.
+    tag: usize,
+}
+
+/// The first heading is also that of the originals' column.
 fn lines() -> Vec<Line> {
     let (mut lines, mut last) = (Vec::new(), None);
     for (i, e) in synths::grouped().into_iter().enumerate() {
-        if last.replace(e.kind) != Some(e.kind) { lines.push(Line::Heading(e.kind.name())) }
-        lines.push(Line::Synth(e, i + 1));
+        if last.replace(e.kind) != Some(e.kind) {
+            lines.push(Line { ours: e.kind.name(), original: lines.is_empty().then_some(BASED_ON), synth: None });
+        }
+        lines.push(Line { ours: e.synth.name, original: original(e), synth: Some(Choice { id: e.id, tag: i + 1 }) });
     }
     lines
 }
@@ -159,34 +173,34 @@ mod system {
                 let left = synths::ALL.iter().map(|e| wide(e.synth.name)).fold(0.0, f64::max).ceil() + 16.0;
                 let stop = NSTextTab::initWithTextAlignment_location_options(NSTextTab::alloc(), NSTextAlignment::Natural, left, &NSDictionary::new());
                 columns.setTabStops(Some(&NSArray::from_vec(vec![stop])));
+                let text = |line: &Line, font: &NSFont, ours: Option<&NSColor>| {
+                    let part = |s: &str, color: Option<&NSColor>| {
+                        let mut look: Vec<(&NSAttributedStringKey, &AnyObject)> = vec![(NSFontAttributeName, font), (NSParagraphStyleAttributeName, &columns)];
+                        if let Some(c) = color { look.push((NSForegroundColorAttributeName, c)) }
+                        let look = with(&look);
+                        NSAttributedString::initWithString_attributes(NSAttributedString::alloc(), &NSString::from_str(s), Some(&look))
+                    };
+                    let mut text = NSMutableAttributedString::from_attributed_nsstring(&part(line.ours, ours));
+                    if let Some(o) = line.original { text.appendAttributedString(&part(&format!("\t{o}"), Some(&NSColor::secondaryLabelColor()))) }
+                    text
+                };
                 for line in lines() {
-                    let item = match line {
-                        Line::Heading(name) => {
-                            let name = NSString::from_str(name);
+                    let item = match &line.synth {
+                        None => {
                             // since macOS 14; it also says to VoiceOver what it is
                             let known = NSMenuItem::class().metaclass().responds_to(sel!(sectionHeaderWithTitle:));
-                            let item = if known { NSMenuItem::sectionHeaderWithTitle(&name, mtm) } else { NSMenuItem::new(mtm) };
-                            let look = with(&[(NSFontAttributeName, &NSFont::boldSystemFontOfSize(11.0)), (NSForegroundColorAttributeName, &NSColor::secondaryLabelColor())]);
-                            item.setAttributedTitle(Some(&NSAttributedString::initWithString_attributes(NSAttributedString::alloc(), &name, Some(&look))));
+                            let item = if known { NSMenuItem::sectionHeaderWithTitle(&NSString::from_str(line.ours), mtm) } else { NSMenuItem::new(mtm) };
+                            item.setAttributedTitle(Some(&text(&line, &NSFont::boldSystemFontOfSize(11.0), Some(&NSColor::secondaryLabelColor()))));
                             item.setEnabled(false);
                             item
                         }
-                        Line::Synth(e, tag) => {
+                        Some(synth) => {
                             let item = NSMenuItem::new(mtm);
-                            let mut text = NSMutableAttributedString::initWithString_attributes(
-                                NSMutableAttributedString::alloc(), &NSString::from_str(e.synth.name), Some(&with(&[(NSFontAttributeName, &font), (NSParagraphStyleAttributeName, &columns)])),
-                            );
-                            if let Some(o) = original(e) {
-                                text.appendAttributedString(&NSAttributedString::initWithString_attributes(
-                                    NSAttributedString::alloc(), &NSString::from_str(&format!("\t{o}")),
-                                    Some(&with(&[(NSFontAttributeName, &font), (NSParagraphStyleAttributeName, &columns), (NSForegroundColorAttributeName, &NSColor::secondaryLabelColor())])),
-                                ));
-                            }
-                            item.setAttributedTitle(Some(&text));
-                            item.setTag(tag as isize);
+                            item.setAttributedTitle(Some(&text(&line, &font, None)));
+                            item.setTag(synth.tag as isize);
                             item.setTarget(Some(&self.target));
                             item.setAction(Some(sel!(pick:)));
-                            if on == Some(e.id) { item.setState(NSControlStateValueOn) }
+                            if on == Some(synth.id) { item.setState(NSControlStateValueOn) }
                             item
                         }
                     };
@@ -276,16 +290,16 @@ mod system {
         unsafe {
             let menu = CreatePopupMenu();
             for line in lines() {
-                match line {
-                    Line::Heading(name) => {
+                // after a tab comes the column that other menus have their shortcuts in
+                let text = wide(&line.original.map_or(line.ours.to_string(), |o| format!("{}\t{o}", line.ours)));
+                match line.synth {
+                    None => {
                         if GetMenuItemCount(menu) > 0 { AppendMenuW(menu, MF_SEPARATOR, 0, null()); }
-                        AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, wide(name).as_ptr());
+                        AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, text.as_ptr());
                     }
-                    Line::Synth(e, tag) => {
-                        let mark = if on.as_deref() == Some(e.id) { MF_CHECKED } else { 0 };
-                        // after a tab comes the column that other menus have their shortcuts in
-                        let text = original(e).map_or(e.synth.name.to_string(), |o| format!("{}\t{o}", e.synth.name));
-                        AppendMenuW(menu, MF_STRING | mark, tag, wide(&text).as_ptr());
+                    Some(synth) => {
+                        let mark = if on.as_deref() == Some(synth.id) { MF_CHECKED } else { 0 };
+                        AppendMenuW(menu, MF_STRING | mark, synth.tag, text.as_ptr());
                     }
                 }
             }
@@ -326,17 +340,14 @@ mod tests {
     fn every_synth_is_under_the_heading_of_its_kind_once() {
         let (mut heading, mut headings, mut seen) = ("", Vec::new(), Vec::new());
         for line in lines() {
-            match line {
-                Line::Heading(h) => {
-                    heading = h;
-                    headings.push(h);
-                }
-                Line::Synth(e, tag) => {
-                    assert_eq!(e.kind.name(), heading, "{}", e.id);
-                    assert_eq!(synths::grouped()[tag - 1].id, e.id);
-                    seen.push(e.id);
-                }
-            }
+            let Some(synth) = line.synth else {
+                heading = line.ours;
+                headings.push(heading);
+                continue;
+            };
+            let e = synths::grouped()[synth.tag - 1];
+            assert_eq!((e.id, e.synth.name, e.kind.name()), (synth.id, line.ours, heading));
+            seen.push(e.id);
         }
         let once = headings.len();
         headings.sort();
@@ -346,6 +357,15 @@ mod tests {
         let mut all: Vec<_> = synths::ALL.iter().map(|e| e.id).collect();
         all.sort();
         assert_eq!(seen, all);
+    }
+
+    /// The Mac's menu and Windows' are both made of these lines.
+    #[test]
+    fn the_originals_are_under_a_heading_that_says_based_on() {
+        let lines = lines();
+        assert!(lines.iter().any(|l| l.synth.is_some() && l.original.is_some()));
+        assert!(lines[0].synth.is_none() && lines[0].original == Some("Based on"), "it isn't at the top, or can be picked");
+        assert_eq!(lines.iter().filter(|l| l.synth.is_none() && l.original.is_some()).count(), 1, "once is enough");
     }
 
     #[test]

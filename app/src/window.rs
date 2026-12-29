@@ -76,6 +76,8 @@ impl Tour {
     }
 }
 
+/// The README says the same.
+const OURS: &str = "An independent project, not made or endorsed by the makers of the originals. Their names belong to their owners.";
 const NOTICES: &str = include_str!("../../THIRD-PARTY.txt");
 
 /// A Mac takes it from the app's bundle; without one of ours, eframe shows its own. On Windows this is the window's.
@@ -314,6 +316,11 @@ impl App {
             });
         });
         ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.add_space(12.0);
+            ui.add(egui::Label::new(RichText::new(OURS).font(FontId::proportional(15.0))).wrap());
+        });
+        ui.add_space(10.0);
         let lines: Vec<&str> = NOTICES.lines().collect();
         let font = FontId::proportional(13.0);
         let tall = ui.fonts(|f| f.row_height(&font));
@@ -447,6 +454,14 @@ mod tests {
     #[test]
     fn every_picture_can_be_read() {
         for e in synths::ALL { assert!(read_png(e.picture).is_some_and(|i| i.size[0] > 400), "{}", e.id) }
+    }
+
+    #[test]
+    fn the_page_about_the_app_says_what_the_readme_says() {
+        let readme = include_str!("../../README.md");
+        for s in ["An independent project, not made or endorsed by the makers of the originals.", "names belong to their owners"] {
+            assert!(OURS.contains(s) && readme.contains(s), "{s}");
+        }
     }
 
     #[test]

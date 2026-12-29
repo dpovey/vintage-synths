@@ -18,6 +18,8 @@
 //     wav FILE           write everything rendered so far (16-bit stereo)
 //     raw FILE           the same as it came, 32-bit floats without a header
 //     open               open the editor window, behind the desktop picture
+//     reopen N X Y       open and close the editor N times, in each of the ways a host does, once with what a click at X Y opens still open;
+//                        prints how many OpenGL views and contexts are left, and by how much memory grew after the first eight times
 //     shot FILE.png      photograph the editor, without the window's title bar
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
 //     twice X Y          a double click
@@ -36,6 +38,8 @@
 #import <AudioUnit/AUCocoaUIView.h>
 #include <dlfcn.h>
 #include <glob.h>
+#include <mach/mach.h>
+#include <malloc/malloc.h>
 #include <pthread/introspection.h>
 #include <signal.h>
 #include <stdatomic.h>
@@ -189,18 +193,18 @@ static void wav(NSString *path) {
   for (uint32_t i = 0; i < n; i++) { int16_t s = (int16_t)lrintf(fmaxf(-1, fminf(1, x[i])) * 32767); [d appendBytes:&s length:2]; }
   [d writeToFile:path atomically:YES]; printf("wrote %s\n", path.UTF8String);
 }
-static void open_editor(void) {
+static void opened(void) {
   UInt32 z; Boolean w; CK(AudioUnitGetPropertyInfo(au, kAudioUnitProperty_CocoaUI, kAudioUnitScope_Global, 0, &z, &w));
   AudioUnitCocoaViewInfo *i = malloc(z); CK(AudioUnitGetProperty(au, kAudioUnitProperty_CocoaUI, kAudioUnitScope_Global, 0, i, &z));
   NSString *c = (__bridge NSString *)i->mCocoaAUViewClass[0]; Class k = NSClassFromString(c);
   if (!k) k = [[NSBundle bundleWithURL:(__bridge NSURL *)i->mCocoaAUViewBundleLocation] classNamed:c];
   view = [(id<AUCocoaUIBase>)[[k alloc] init] uiViewForAudioUnit:au withSize:NSZeroSize];
   if (!view) { fprintf(stderr, "no view\n"); exit(1); }
-  win = [[TestWindow alloc] initWithContentRect:NSMakeRect(60, 100, view.frame.size.width, view.frame.size.height) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  win = [[TestWindow alloc] initWithContentRect:NSMakeRect(60, 100, view.frame.size.width, view.frame.size.height) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO]; win.releasedWhenClosed = NO;
   // behind the desktop picture: nobody sees it or clicks on it, and it draws and is photographed there as anywhere else
-  win.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1; [win.contentView addSubview:view]; [view setFrameOrigin:NSZeroPoint]; [win orderFrontRegardless]; look(4);
-  printf("editor %.0f x %.0f\n", view.frame.size.width, view.frame.size.height);
+  win.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1; [win.contentView addSubview:view]; [view setFrameOrigin:NSZeroPoint]; [win orderFrontRegardless];
 }
+static void open_editor(void) { opened(); look(4); printf("editor %.0f x %.0f\n", view.frame.size.width, view.frame.size.height); }
 static void shot(NSString *path) {
   if (!NSEqualSizes(view.frame.size, win.contentView.frame.size)) { [win setContentSize:view.frame.size]; [view setFrameOrigin:NSZeroPoint]; }   // the corner was dragged
   // paints a few more frames while audio runs, so held notes show
@@ -252,6 +256,40 @@ static void twice(double x, double y) {
   held = nil; settle();
 }
 static void drop(void) { [held mouseUp:event(NSEventTypeLeftMouseUp, heldX, heldY)]; held = nil; settle(); }
+// Counts the objects of a class from now on: one more when it is allocated, one less when it is deallocated.
+static void count(Class k, long *n) {
+  Class meta = object_getClass(k); SEL new = @selector(allocWithZone:), end = sel_registerName("dealloc");
+  void *(*make)(void *, SEL, void *) = (void *)class_getMethodImplementation(meta, new);
+  void (*free)(void *, SEL) = (void *)class_getMethodImplementation(k, end);
+  class_replaceMethod(meta, new, imp_implementationWithBlock(^(void *of, void *zone) { ++*n; return make(of, new, zone); }), "@@:^v");
+  class_replaceMethod(k, end, imp_implementationWithBlock(^(void *of) { --*n; free(of, end); }), "v@:");
+}
+static double heap(void) { malloc_statistics_t t; malloc_zone_statistics(0, &t); return t.size_in_use / 1048576.0; }
+static double megabytes(void) {
+  task_vm_info_data_t t; mach_msg_type_number_t n = TASK_VM_INFO_COUNT;
+  if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&t, &n)) { fprintf(stderr, "no memory figure\n"); exit(1); }
+  return t.phys_footprint / 1048576.0;
+}
+static void shut_editor(void) { [view removeFromSuperview]; view = nil; [win close]; win = nil; }
+static void reopen(int times, double x, double y) {
+  static long views, contexts; count(NSOpenGLView.class, &views); count(NSOpenGLContext.class, &contexts);
+  double was = 0, heaped = 0;
+  for (int i = 0; i < times; i++) {
+    @autoreleasepool {
+      open_editor();
+      switch (i % 4) {
+        case 1: [win close]; win = nil; view = nil; break;   // the window goes, and the editor with it
+        case 2: { NSWindow *w = win; NSView *v = view; open_editor(); [v removeFromSuperview]; [w close]; } break;   // a second one takes over
+        case 3: hold(x, y, 0, 0); drop(); hold(x + 5, y + 5, 0, 0); held = nil; break;   // a menu open in it, and the button down
+      }
+      if (view) shut_editor();
+      if (i % 3 == 0) { opened(); shut_editor(); }   // closed before it has drawn
+    }
+    if (i % 2) pump(.05);   // every other time the next comes at once
+    if (i == 7) { pump(.2); was = megabytes(); heaped = heap(); }
+  }
+  pump(.2); printf("reopen: %ld views and %ld contexts left, %.1f MB more, %.1f of it on the heap\n", views, contexts, megabytes() - was, heap() - heaped);
+}
 static void type(NSString *text) {
   NSView *t = [win.contentView hitTest:NSMakePoint(10, 10)];
   for (NSUInteger i = 0; i < text.length; i++) { NSString *c = [text substringWithRange:NSMakeRange(i, 1)];
@@ -362,6 +400,7 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"save"]) save(@(ARG));
     else if ([a isEqual:@"load"]) load(@(ARG));
     else if ([a isEqual:@"open"]) open_editor();
+    else if ([a isEqual:@"reopen"]) { int n = atoi(ARG); double x = atof(ARG), y = atof(ARG); reopen(n, x, y); }
     else if ([a isEqual:@"shot"]) shot(@(ARG));
     else if ([a isEqual:@"rclick"]) { double x = atof(ARG), y = atof(ARG); rclick(x, y); }
     else if ([a isEqual:@"onto"]) onto(@(ARG));

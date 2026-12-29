@@ -45,7 +45,7 @@ Because the host side is plain CLAP, loading synths from files later would chang
 - **Menu:** a panel is a view above the app's drawing, so egui's own menu would be hidden under it. The app uses the system's: an `NSMenu`, or a
   popup menu on Windows. It runs an event loop of its own until it closes. Sound and MIDI have their own threads and go on; so does the app's drawing on
   a Mac, because the menu opens after winit is done with the click. The panel's picture stands still. The computer's keys go to the menu, so the
-  app first lets go of the notes they hold.
+  app first lets go of the notes they hold. Its first heading also says "Based on", over the originals' names.
 
 ## What Windows needs
 

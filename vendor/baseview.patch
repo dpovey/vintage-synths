@@ -1,3 +1,16 @@
+diff -ruN upstream/baseview/src/gl/macos.rs vendor/baseview/src/gl/macos.rs
+--- upstream/baseview/src/gl/macos.rs	2026-12-02 00:05:29
++++ vendor/baseview/src/gl/macos.rs	2026-12-29 15:31:55
+@@ -91,7 +91,8 @@
+ 
+         view.setWantsBestResolutionOpenGLSurface_(YES);
+ 
+-        let () = msg_send![view, retain];
++        // Patch (vintage-synths): no `retain` here. `alloc` has given us the one reference that `drop` releases; with a second one the view,
++        // its context and all it had drawn with stayed in memory for good.
+         NSOpenGLView::display_(view);
+         parent_view.addSubview_(view);
+ 
 diff -ruN upstream/baseview/src/win/window.rs vendor/baseview/src/win/window.rs
 --- upstream/baseview/src/win/window.rs	2026-12-29 08:15:32
 +++ vendor/baseview/src/win/window.rs	2026-12-29 08:26:13
