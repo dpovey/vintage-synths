@@ -28,7 +28,7 @@ pages = [Path(f) for f in sorted(listed) if f.endswith((".md", ".html")) and (no
 links = 0
 for page in pages:
     text = page.read_text()
-    for link in re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'(?:src|href)="([^"]+)"', text):
+    for link in re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'(?:src|srcset|href)="([^"]+)"', text):
         if re.match(r"\w+:", link) or "${" in link:
             continue
         links += 1

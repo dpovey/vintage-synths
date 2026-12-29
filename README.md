@@ -1,6 +1,9 @@
-# vintage-synths
-
-<!-- a logo goes here -->
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo/logo-on-dark.svg">
+    <img src="logo/logo-on-light.svg" width="420" alt="Vintage Synths">
+  </picture>
+</h1>
 
 Software versions of classic synths, and of effects from them, in Rust, with panels that look and work like hardware. They run as
 Audio Units in Logic Pro and MainStage, as VST® 3 and CLAP plug-ins in [other music software](notes/packaging.md#formats), and the synths also in
@@ -129,7 +132,7 @@ designs, and [the findings](notes/findings.md) with their evidence.
 
 ## Licences
 
-- Code and presets here: MIT.
+- Code, presets and [our logo](logo/README.md) here: MIT.
 - The sounds of Drum-Ob80 and Drum-L82: ours, MIT, and free recordings of drums, CC0 ([Drum-Ob80's](plugins/drumob80/SOURCES.md), [Drum-L82's](plugins/druml82/SOURCES.md)).
 - The voice in `demo/talke77-voice.wav`, and in Talk-E77's recordings, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
