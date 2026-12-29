@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+"""Make the website in target/site from the repository's own documents, pictures and recordings.
+
+  site/build.py              the whole site; needs ffmpeg, and cwebp from the webp package
+  site/build.py --check      only reads the sources and fills in the page: fails if a synth, a picture, a clip or a heading it needs is missing
+
+What comes from where: notes/website.md. What is only for the site is in site.json.
+"""
+import html, json, math, os, re, runpy, shutil, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from string import Template
+
+os.chdir(Path(__file__).resolve().parent.parent)
+sys.dont_write_bytecode = True
+sys.path.insert(0, "scripts")
+SITE = json.loads(Path("site/site.json").read_text())
+REPO = SITE["repository"]
+OUT = Path("target/site")
+WIDTHS = (640, 1280)
+HERO_WIDTHS = (1280, 2400)
+LOUDNESS, PEAK = -20, -1.5   # LUFS and dB
+RATE, BLOCK = 48000, 256     # of scripts/auhost.m, which made the recordings
+events = runpy.run_path("scripts/synth")["events"]
+esc = html.escape
+
+
+def need(found, what):
+    return found or sys.exit(f"FAIL site: {what}")
+
+
+# ---- the documents ----
+
+def link(to, page, here):
+    """A link in the document `page`, as the site has it: to a heading that is on the site too, or to the repository."""
+    if re.match(r"\w+:", to):
+        return to
+    file, _, head = to.partition("#")
+    if not file and head in here:
+        return "#" + head
+    path = os.path.normpath(Path(page).parent / file) if file else page
+    return f"{REPO}/blob/main/{path}" + (f"#{head}" if head else "")
+
+
+def inline(text, page, here=()):
+    def one(m):
+        if m[1]:
+            return f"<code>{esc(m[1])}</code>"
+        if m[2]:
+            return f"<strong>{inline(m[2], page, here)}</strong>"
+        return f'<a href="{esc(link(m[4], page, here))}">{inline(m[3], page, here)}</a>'
+    out, at = "", 0
+    for m in re.finditer(r"`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)", text):
+        out, at = out + esc(text[at:m.start()], False) + one(m), m.end()
+    return out + esc(text[at:], False)
+
+
+def markdown(text, page, here=()):
+    """Paragraphs and lists, all that the sections taken from the documents have."""
+    out, kind = [], None
+    # an item after an indented paragraph starts a block of its own
+    for block in re.split(r"\n\s*\n|(?<=\n)(?=\d+\. )", text.strip()):
+        block = block.rstrip()
+        items = re.split(r"\n(?=- |\d+\. )", block)
+        tag = "ul" if items[0].startswith("- ") else "ol" if re.match(r"\d+\. ", items[0]) else None
+        if tag:
+            if kind != tag:
+                out.append(f"<{tag}>")
+            elif out[-1] == f"</{tag}>":
+                out.pop()
+            out += [f"<li>{inline(' '.join(re.sub(r'^(- |[0-9]+[.] )', '', i).split()), page, here)}</li>" for i in items] + [f"</{tag}>"]
+            kind = tag
+        elif block.startswith("   ") and out and out[-1].startswith("</"):   # a second paragraph of the last item
+            out[-2] = out[-2].removesuffix("</li>") + f"<p>{inline(' '.join(block.split()), page, here)}</p></li>"
+        elif not block.startswith(("![", "<img", "```", "|")):
+            out.append(f"<p>{inline(' '.join(block.split()), page, here)}</p>")
+            kind = None
+    return "\n".join(out)
+
+
+def section(page, heading):
+    m = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", Path(page).read_text(), re.M | re.S)
+    return need(m, f'{page} has no heading "{heading}"')[1]
+
+
+# ---- the synths and effects ----
+
+def instruments():
+    """Every row of the README's two tables, with its kind in the app's menu."""
+    app = Path("app/src/synths.rs").read_text()
+    kinds = dict(re.findall(r'Kind::(\w+) => "([^"]+)"', app))
+    kind = dict(re.findall(r"^    (\w+) (\w+),$", app, re.M))
+    found = []
+    row = r"^\| \[<img.*?\]\(plugins/(\w+)/README\.md\) \| \[([^\]]+)\]\([^)]*\) \| (.*?) \| (.*?) \|$"
+    for id, name, based, what in re.findall(row, Path("README.md").read_text(), re.M):
+        env = Path("plugins", id, "bundle.env").read_text()
+        effect = "KIND=" in env
+        need(effect or id in kind, f"{id} is not in app/src/synths.rs")
+        manual = Path("plugins", id, "README.md").read_text()
+        alt = need(re.search(rf"!\[([^\]]+)\]\(../../demo/{id}\.png\)", manual), f"{id}'s manual has no picture")[1]
+        found.append({"id": id, "name": name, "based": based, "what": what, "alt": alt, "kind": "Effects" if effect else kinds[kind[id]]})
+    plugins = {p.parent.name for p in Path("plugins").glob("*/bundle.env")}
+    need(plugins == {i["id"] for i in found}, "the README's tables don't have every plug-in")
+    return found, [*kinds.values(), "Effects"]
+
+
+# ---- the recordings ----
+
+def blocks(seconds):
+    return math.ceil(seconds * RATE / BLOCK - 1e-9) * BLOCK
+
+
+def length(file):
+    """Seconds of an .m4a, from its header."""
+    b = Path(file).read_bytes()
+    at = b.index(b"mdhd") + 4
+    long = b[at] == 1
+    at += 20 if long else 12
+    size = 8 if long else 4
+    return int.from_bytes(b[at + 4:at + 4 + size], "big") / int.from_bytes(b[at:at + 4], "big")
+
+
+def played(phrase, at):
+    """The notes of a phrase that starts at sample `at`: [note, from, to, how hard, pressure at first, at last]; and the sample after it."""
+    done, open_ = [], {}
+    for wait, on, off, press in events(phrase):
+        at += blocks(wait) if wait else 0
+        for n, v in on:
+            open_[n] = [n, round(at / RATE, 3), 0, 96 if v is None else v, 0, 0]
+            done.append(open_[n])
+        for n in off:
+            open_.pop(n)[2] = round(at / RATE, 3)
+        for n, p in press:
+            open_[n][4] = open_[n][4] or p
+            open_[n][5] = p
+    return done, at
+
+
+def clips(id):
+    """The house patches in a synth's reel, as scripts/demo.py joined them: where each starts and ends, in samples."""
+    reel, out, at = f"demo/{id}-presets.m4a", [], 0
+    for file in sorted(Path("patches", id).glob("*/*.json")):
+        p = json.loads(file.read_text())
+        if "demo" not in p and "hears" not in p:
+            continue
+        start = blocks(.1)
+        if hears := p.get("hears"):
+            import wave
+            from sounds import sound
+            with wave.open(sound(hears)) as w:
+                notes, end = [], start + blocks(w.getnframes() / w.getframerate())
+        else:
+            notes, end = played(p["demo"], start)
+        end += blocks(1.5)
+        if file.parent.name == "house":   # the others are named after songs
+            out.append({"slug": re.sub(r"^\d+-", "", file.stem), "name": p["name"], "file": reel, "from": at, "to": at + end, "notes": notes})
+        at += end
+    # AAC rounds up to whole packets; more than that and the reel is older than the patches
+    need(0 <= length(reel) - at / RATE < .1, f"{reel} doesn't match patches/{id}: record it again with scripts/demo.py --reel {id}")
+    shown = need(re.search(rf'"{id}": \("{id}", "([^"]+)"', Path("scripts/pictures.py").read_text()), f"no picture of {id}")[1]
+    first = SITE["first"].get(id, shown)
+    need(any(c["name"] == first for c in out), f"{id} has no house patch {first}")
+    return sorted(out, key=lambda c: c["name"] != first)
+
+
+def parts(id):
+    """An effect's recordings, each cut into its equal parts."""
+    out = []
+    for name, titles in SITE["effects"][id]:
+        file = f"demo/{name}.m4a"
+        each = int(length(file) * RATE) // len(titles)
+        out += [{"slug": re.sub(r"\W+", "-", t.lower()), "name": t, "file": file, "from": k * each, "to": (k + 1) * each, "notes": []} for k, t in enumerate(titles)]
+    return out
+
+
+# ---- the page ----
+
+def picture(i, sizes, widths=WIDTHS, lazy=True, extra=""):
+    b = Path("demo", i["id"] + ".png").read_bytes()
+    w, h = int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+    files = [min(x, w) for x in widths]
+    srcset = ", ".join(f"pictures/{i['id']}-{x}.webp {x}w" for x in dict.fromkeys(files))
+    return (f'<img src="pictures/{i["id"]}-{files[0]}.webp" srcset="{srcset}" sizes="{sizes}" width="{w}" height="{h}" alt="{esc(i["alt"])}"'
+            + (' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"') + extra + ">")
+
+
+def player(i, notes=False):
+    options = "".join(f'<option value="clips/{i["id"]}-{c["slug"]}.m4a"' + (f" data-notes='{json.dumps(c['notes'], separators=(',', ':'))}'" if notes else "")
+                      + f'>{esc(c["name"])}</option>' for c in i["clips"])
+    words = '<span class="go">Play</span><span class="halt">Stop</span>' if notes else ""
+    word = "recording" if i["kind"] == "Effects" else "patch"
+    step = lambda way, d: f'<button type="button" class="step" data-step="{d}" aria-label="{way} {word} of {i["name"]}"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="{"M8 2 2 8l6 6" if d < 0 else "M2 2l6 6-6 6"}"/></svg></button>'
+    return (f'<div class="player" data-name="{i["name"]}">'
+            f'<button type="button" class="play" aria-label="Play {i["name"]}"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="go" d="M3 1.5v13L14 8z"/><path class="halt" d="M2.5 2.5h11v11h-11z"/></svg>{words}</button>'
+            f'<label class="display"><span class="hidden">{word.capitalize()} of {i["name"]}</span><select>{options}</select></label>'
+            f'{step("Previous", -1)}{step("Next", 1)}</div>')
+
+
+def based(i):
+    b = i["based"]
+    return b[0].upper() + b[1:] if b.startswith("no ") else f"Based on {b}" if b.startswith("the ") else f"Based on the {b}"
+
+
+def manual(i, head=""):
+    return f"{REPO}/blob/main/plugins/{i['id']}/README.md{head}"
+
+
+def article(i):
+    what = i["what"][0].upper() + i["what"][1:]
+    return (f'<article id="{i["id"]}">{picture(i, "(min-width: 1000px) 480px, (min-width: 700px) 46vw, 94vw")}{player(i)}'
+            f'<div><h4>{i["name"]}</h4><p class="based">{esc(based(i))}</p><p>{esc(what)}.</p>'
+            f'<p><a href="{manual(i)}">Manual<span class="hidden"> of {i["name"]}</span></a></p>'
+            f'<noscript><p><a href="clips/{i["id"]}-{i["clips"][0]["slug"]}.m4a">Hear {i["name"]}: {esc(i["clips"][0]["name"])}</a></p></noscript></div></article>')
+
+
+def groups(all_, kinds):
+    slug = lambda k: k.lower().replace(" ", "-")
+    menu = "".join(f'<li><a href="#{slug(k)}">{k}</a></li>' for k in kinds)
+    body = ""
+    for k in kinds:
+        here = [i for i in all_ if i["kind"] == k]
+        body += (f'<section class="kind" aria-labelledby="{slug(k)}"><h3 id="{slug(k)}">{k}</h3>'
+                 f'<div class="grid">{"".join(map(article, here))}</div></section>')
+    return menu, body
+
+
+def closeness(all_):
+    """Who was compared with an original, from the README's own sentence."""
+    text = " ".join(section("README.md", "How close to the originals").split())
+    m = need(re.search(r"Parts of (.*?) have been \[checked against recordings.*?and the drums of (.*?) fitted to measurements", text), "the README's sentence on recordings has changed: see closeness() in site/build.py")
+    names = lambda s: set(re.split(r", | and ", s))
+    checked, fitted = names(m[1]), names(m[2])
+    need(checked | fitted <= {i["name"] for i in all_}, "the README checks a synth that is in neither table")
+    none = {i["name"] for i in all_ if i["based"].startswith("no ")}
+    rows = [("Parts checked against recordings of the original", checked), ("Drums fitted to measurements of the original’s sounds", fitted),
+            ("Made from manuals, circuits and descriptions, and not compared with an original", {i["name"] for i in all_} - checked - fitted - none), ("No original to compare with", none)]
+    links = lambda who: ", ".join(f'<a href="#{i["id"]}">{i["name"]}</a>' for i in all_ if i["name"] in who)
+    return "".join(f"<div><dt>{t}</dt><dd>{links(who)}</dd></div>" for t, who in rows if who)
+
+
+def keys():
+    """The keys of the first picture, to light: a black one for each step that isn't on the white row."""
+    k = SITE["hero"]["keys"]
+    (w, h), (ww, wh), (bw, bh) = k["size"], k["white"], k["black"]
+    out, n, white = "", k["lowest"], 0
+    while white < k["count"]:
+        black = n % 12 in (1, 3, 6, 8, 10)
+        x = k["left"] + white * ww - (bw / 2 + 1 if black else 0)
+        style = f"left:{x / w:.3%};top:{k['top'] / h:.3%};width:{(bw if black else ww - 3) / w:.3%};height:{(bh if black else wh) / h:.3%}"
+        out += f'<i data-note="{n}"{" class=black" if black else ""} style="{style}"></i>'
+        n, white = n + 1, white + (not black)
+    x, y, dw, dh = SITE["hero"]["display"]
+    return out + f'<b style="left:{x / w:.3%};top:{y / h:.3%};width:{dw / w:.3%};height:{dh / h:.3%}"></b>'
+
+
+def page(all_, kinds):
+    r = SITE["release"]
+    notes = f"notes/release-{r['version']}.md"
+    heads = {"needs": "What you need", "blocked": "macOS blocks the installer", "install": "Install", "limits": "Known limits"}
+    here = [h.lower().replace(" ", "-") for h in heads.values()]
+    said = {k: markdown(section(notes, h).replace("`SHA-256 OF THE PKG`", f"`{r['sha256']}`" if r["sha256"] else "the number on the release page."), notes, here) for k, h in heads.items()}
+    need(r["file"] in said["blocked"], f"{notes} doesn't name {r['file']}")
+    file = f"{REPO}/releases/download/v{r['version']}/{r['file']}"
+    readme = section("README.md", "How close to the originals")
+    owners = need(re.search(r"^The makers' product names.*?(?=\n\n|\Z)", readme, re.M | re.S), "the README's notice on the makers' names has changed")[0]
+    hero = next(i for i in all_ if i["id"] == SITE["hero"]["synth"])
+    synths = sum(i["kind"] != "Effects" for i in all_)
+    menu, body = groups(all_, kinds)
+    logo = Path("site/logo.svg")
+    videos = "".join(f'<li><a href="{esc(v["address"])}"><img src="pictures/{v["picture"]}" alt="" loading="lazy">{esc(v["title"])}</a></li>' for v in SITE["videos"])
+    return Template(Path("site/page.html").read_text()).substitute(
+        said, style=Path("site/style.css").read_text(), script=Path("site/page.js").read_text(), address=SITE["address"], repo=REPO,
+        name=logo.read_text() if logo.exists() else "Vintage Synths", synths=synths, effects=len(all_) - synths, menu=menu, groups=body,
+        hero_picture=picture(hero, "(min-width: 700px) 92vw, 220vw", HERO_WIDTHS, False), hero_player=player(hero, True), hero_name=hero["name"], hero_based=esc(based(hero))[0].lower() + esc(based(hero))[1:],
+        keys=keys(), closeness=closeness(all_), file=file, version=r["version"], page=f"{REPO}/releases/tag/v{r['version']}",
+        videos=f'<section id="videos" aria-labelledby="videos-h"><h2 id="videos-h">Recreating the sounds of …</h2><ul class="videos">{videos}</ul></section>' if videos else "",
+        owners=inline(" ".join(owners.split()), "README.md"), licences=markdown(section("README.md", "Licences"), "README.md"))
+
+
+# ---- the files beside it ----
+
+def run(*a):
+    r = subprocess.run([str(x) for x in a], capture_output=True, text=True)
+    return r.stderr if r.returncode == 0 else sys.exit(f"FAIL site: {a[0]}: {r.stderr[-800:]}")
+
+
+def clip(c, to):
+    """One recording, as loud as the others."""
+    seconds = (c["to"] - c["from"]) / RATE
+    cut = ["ffmpeg", "-hide_banner", "-nostats", "-y", "-ss", c["from"] / RATE, "-t", seconds, "-i", c["file"]]
+    said = run(*cut, "-af", "ebur128=peak=true", "-f", "null", "-").split("Summary:")[-1]
+    loud, peak = (float(re.search(p, said)[1]) for p in (r"I:\s+(-?[\d.]+|-inf)", r"Peak:\s+(-?[\d.]+|-inf)"))
+    gain = min(LOUDNESS - loud, PEAK - peak)
+    run(*cut, "-af", f"volume={gain:.2f}dB,afade=t=out:st={seconds - .2:.3f}:d=0.2", "-map_metadata", "-1", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", to)
+    return gain < LOUDNESS - loud - 1
+
+
+def webp(source, width, to):
+    run("cwebp", "-quiet", "-q", "82", "-m", "6", "-sharp_yuv", "-resize", width, "0", source, "-o", to)
+
+
+def hero_source(to):
+    """The first picture without the chord that was held when it was taken: each held key gets the look of the same one an octave up."""
+    k, i = SITE["hero"]["keys"], SITE["hero"]["synth"]
+    steps, out = [], "0"
+    octave = round(7 * k["white"][0])
+    for n, note in enumerate(k["pressed"]):
+        white = sum(x % 12 not in (1, 3, 6, 8, 10) for x in range(k["lowest"], note))
+        x = round(k["left"] + white * k["white"][0])
+        steps += [f"[0]crop={round(k['white'][0])}:{k['white'][1]}:{x + octave}:{k['top']}[k{n}]", f"[{out}][k{n}]overlay={x}:{k['top']}[o{n}]"]
+        out = f"o{n}"
+    run("ffmpeg", "-y", "-i", f"demo/{i}.png", "-filter_complex", ";".join(steps), "-map", f"[{out}]", "-frames:v", "1", to)
+
+
+def build(all_, text):
+    shutil.rmtree(OUT, ignore_errors=True)
+    for d in ("clips", "pictures", "fonts"):
+        (OUT / d).mkdir(parents=True)
+    hero = SITE["hero"]["synth"]
+    clean = OUT / "hero.png"
+    hero_source(clean)
+    jobs = [(clip, c, OUT / f"clips/{i['id']}-{c['slug']}.m4a") for i in all_ for c in i["clips"]]
+    sizes = {(i["id"], w) for i in all_ for w in WIDTHS} | {(hero, w) for w in HERO_WIDTHS} | {("app", w) for w in WIDTHS}
+    for id, w in sizes:
+        source = clean if id == hero else Path("demo", id + ".png")
+        w = min(w, int.from_bytes(source.read_bytes()[16:20], "big"))
+        jobs.append((webp, source, w, OUT / f"pictures/{id}-{w}.webp"))
+    with ThreadPoolExecutor(6) as pool:
+        quiet = sum(pool.map(lambda j: bool(j[0](*j[1:])), jobs))
+    # what a message or a post shows of the link
+    run("ffmpeg", "-y", "-i", clean, "-vf", "crop=2720:1428:80:2,scale=1200:630:flags=lanczos", "-q:v", "4", OUT / "preview.jpg")
+    clean.unlink()
+    for f in Path("site/fonts").iterdir():
+        shutil.copy(f, OUT / "fonts")
+    shutil.copy("app/icon/icon.svg", OUT)
+    (OUT / "index.html").write_text(text)
+    files = [f for f in OUT.rglob("*") if f.is_file()]
+    print(f"ok site: {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB in {OUT}; {quiet} clips stay quieter than the rest, held by their peaks")
+
+
+if __name__ == "__main__":
+    all_, kinds = instruments()
+    for i in all_:
+        i["clips"] = parts(i["id"]) if i["id"] in SITE["effects"] else clips(i["id"])
+    text = page(all_, kinds)
+    if "--check" in sys.argv[1:]:
+        print(f"ok site: {len(all_)} synths and effects, {sum(len(i['clips']) for i in all_)} clips")
+    else:
+        build(all_, text)

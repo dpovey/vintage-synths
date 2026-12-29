@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vintage Synths: free software versions of classic synths and drum machines</title>
+<meta name="description" content="$synths synths and drum machines and $effects effects based on classic instruments. Free and open source, for Mac. Hear them all here.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="$address">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vintage Synths">
+<meta property="og:description" content="Free software versions of classic synths and drum machines. Hear all $synths, and $effects effects.">
+<meta property="og:url" content="$address">
+<meta property="og:image" content="${address}preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A black synth with rows of coloured sliders above its keys">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/jost-medium.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+$style
+</style>
+</head>
+<body>
+<a class="skip" href="#synths">Skip to the synths</a>
+<header class="top">
+  <div class="title">
+    <h1>$name</h1>
+    <nav aria-label="Page"><a href="#synths">Synths</a> <a href="#close">How close</a> <a href="#download">Download</a> <a href="$repo">Source</a></nav>
+  </div>
+  <div class="lead">
+    <p>Free software versions of classic synths and drum machines, to play in Logic Pro and other music software, or on their own.</p>
+    <p class="get"><a class="cap" href="#download">Download for Mac</a> <span>Version $version, an unsigned beta</span></p>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-label="$hero_name">
+    <div class="panel"><div class="shot">$hero_picture<div class="keys" aria-hidden="true">$keys</div></div></div>
+    $hero_player
+    <p>$hero_name, <span class="whole">$hero_based</span>. Press play and watch the keys.</p>
+  </section>
+
+  <section id="synths" aria-labelledby="synths-h">
+    <h2 id="synths-h">$synths synths and drum machines, $effects effects</h2>
+    <p class="intro">Each display lists patches that come with the synth: choose one to hear it. Every sound here was played by the plug-ins.</p>
+    <nav class="kinds" aria-label="Types of synth"><ul>$menu</ul></nav>
+    $groups
+  </section>
+
+  $videos
+
+  <section id="app" class="split" aria-labelledby="app-h">
+    <div>
+      <h2 id="app-h">Play without other music software</h2>
+      <p>The app that comes with them plays every synth and drum machine by itself. Click one, then use a MIDI keyboard or the letters on your computer’s keyboard.</p>
+      <p>It plays one at a time and has no sound input, so the effects need music software.</p>
+      <p><a href="$repo/blob/main/docs/using.md#the-app">More about the app</a></p>
+    </div>
+    <img src="pictures/app-640.webp" srcset="pictures/app-640.webp 640w, pictures/app-1280.webp 1280w" sizes="(min-width: 900px) 700px, 94vw" width="2524" height="2034" loading="lazy" decoding="async" alt="The app’s first page: a picture of each synth to click, with the sound output and MIDI keyboards below">
+  </section>
+
+  <section id="close" aria-labelledby="close-h">
+    <h2 id="close-h">How close they are to the originals</h2>
+    <p class="intro">Most ranges come from the originals’ manuals and circuits. How much was then compared with a real one differs, and no synth has been compared patch by patch. The end of each manual says what was measured and what was left out.</p>
+    <dl class="closeness">$closeness</dl>
+    <p><a href="$repo/blob/main/notes/recordings.md">What the recordings showed</a></p>
+  </section>
+
+  <section id="download" aria-labelledby="download-h">
+    <h2 id="download-h">Download</h2>
+    <p class="get"><a class="cap" href="$file">Download $version for Mac</a> <span>Free. Unsigned beta: macOS blocks it until you allow it, <a href="#macos-blocks-the-installer">as explained below</a>.</span></p>
+    <div class="columns">
+      <div>
+        <h3 id="what-you-need">What you need</h3>
+        $needs
+        <h3 id="install">Install</h3>
+        $install
+      </div>
+      <div>
+        <h3 id="macos-blocks-the-installer">macOS blocks the installer</h3>
+        $blocked
+      </div>
+    </div>
+    <h3 id="known-limits">Known limits</h3>
+    $limits
+    <p><a href="$page">Release page, with how to uninstall</a></p>
+  </section>
+</main>
+
+<footer>
+  <h2>Independent, and open source</h2>
+  <p>An independent project, not made or endorsed by the makers of the originals. $owners</p>
+  <p>The source code is <a href="$repo">on GitHub</a>. Something wrong? <a href="$repo/issues">Report it there</a>.</p>
+  <details><summary>Licences</summary>
+  $licences
+  </details>
+  <p>This page has no cookies and no tracking.</p>
+</footer>
+<p id="said" class="hidden" role="status"></p>
+<script>
+$script
+</script>
+</body>
+</html>

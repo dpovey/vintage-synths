@@ -1,0 +1,18 @@
+{
+  "address": "https://dpovey.github.io/vintage-synths/",
+  "repository": "https://github.com/dpovey/vintage-synths",
+  "release": { "version": "0.2.0", "file": "vintage-synths-0.2.0-mac-unsigned.pkg", "sha256": "" },
+  "hero": {
+    "synth": "twiny77",
+    "keys": { "size": [2880, 1432], "left": 608, "top": 966, "white": [56.86, 438], "black": [32, 264], "lowest": 36, "count": 36, "pressed": [48, 55, 64] },
+    "display": [1960, 20, 502, 57]
+  },
+  "first": { "gride71": "Spring Garden" },
+  "effects": {
+    "chorusr82": [["chorusr82-settings", ["Off", "I", "II", "I and II"]]],
+    "ensemblea74": [["ensemblea74-off-on", ["Strings, off", "Strings, on", "Synth, off", "Synth, on"]]],
+    "phasecm74": [["phasecm74-explosion", ["Explosion, off", "Explosion, on", "With a fault"]]],
+    "tape70": [["tape70-motor", ["Motor and reverse"]], ["tape70-gulp", ["Backwards reverb"]]]
+  },
+  "videos": []
+}
