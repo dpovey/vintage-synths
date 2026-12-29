@@ -50,7 +50,20 @@ impl Swing {
     pub fn next(&mut self, x: f32, open: f32, ohms: f32) -> f32 {
         // how far the collector can fall: the transistor and the diode before it keep about 0.57 V, less when there is less
         let open = open.max(0.0);
-        let most = (open - 0.57 * open / (open + 0.35)).max(0.0) / ohms;
+        self.within(x, (open - 0.57 * open / (open + 0.35)).max(0.0) / ohms)
+    }
+    /// The same with the diode's own curve, which matters once the envelope is under a volt: the current through it falls evenly in dB and never
+    /// quite stops, so a capacitor that empties through it does so ever more slowly.
+    #[inline]
+    pub fn next_through_diode(&mut self, x: f32, open: f32, ohms: f32) -> f32 {
+        // what flows through the diode with 0.5 V across it is 1 mA, and less by a factor e for each VT under that
+        const LEAST: f32 = 4e-12;
+        let k = ohms / VT;
+        self.within(x, (omega(open.max(0.0) / VT + LEAST * k + (LEAST * k).ln()) / k - LEAST).max(1e-12))
+    }
+    /// `most`: the current that takes the collector as far down as it goes.
+    #[inline]
+    fn within(&mut self, x: f32, most: f32) -> f32 {
         let drive = (x - self.charge) / VT;
         // the current that the base's voltage asks for: with the collector down, part of the base's current leaves through that
         let spill = (self.down.0 - self.free.0) * most;
@@ -105,5 +118,24 @@ mod tests {
         assert!((1.8..2.6).contains(&(peak(0.3, 10.0) / peak(0.3, 5.0))));
         // and the envelope's end is silent
         assert!(peak(0.3, 0.2) < 0.02 && peak(0.3, 0.0) == 0.0);
+    }
+
+    #[test]
+    fn through_a_diode_a_small_envelope_still_gets_out() {
+        let peak = |envelope: f32, diode: bool| {
+            let (sr, r) = (96000.0, 20e3);
+            let mut v = Swing::new(2e6, 0.022e-6, 0.0, sr);
+            let y: Vec<f32> = (0..9600).map(|i| {
+                let x = 0.3 * (std::f32::consts::TAU * 5000.0 * i as f32 / sr).sin();
+                r * if diode { v.next_through_diode(x, envelope, r) } else { v.next(x, envelope, r) }
+            }).collect();
+            y[4800..].iter().fold(0.0f32, |a, y| a.max(*y))
+        };
+        // loud, both are alike
+        assert!((peak(8.0, true) / peak(8.0, false) - 1.0).abs() < 0.05, "{} {}", peak(8.0, true), peak(8.0, false));
+        // under 0.2 V the first stops, and this falls evenly in dB
+        let [a, b, c] = [0.2, 0.15, 0.1].map(|e| peak(e, true));
+        assert_eq!(peak(0.2, false), 0.0);
+        assert!(a > 0.0 && ((b / a) / (c / b) - 1.0).abs() < 0.1, "{a} {b} {c}");
     }
 }

@@ -58,7 +58,7 @@ The hi-hats and the cymbal came out of our circuits too loud, by a cause we did 
 - **Folding:** the six oscillators' strongest line that comes back from above the sample rate is 66 dB below their loudest; the cow bell's is 51 dB below, close beside its 800 Hz. Hi-hats and
   cymbal are within 3 dB, in each third of an octave down to 30 dB below the strongest, of what they are at eight times the rate.
 - **CPU:** 3.3 % of one core of an M5 Pro for a usual pattern, 8.6 % with every sound on every step at 48 kHz, 1 % when nothing sounds.
-- **Loudness:** kits play between −23.1 and −19.4 LUFS, with true peaks up to −1.7 dBTP ([all patches](levels.md)).
+- **Loudness:** kits play between −23.1 and −19.3 LUFS, with true peaks up to −1.6 dBTP ([all patches](levels.md)).
 
 ## Not covered
 

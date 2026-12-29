@@ -194,12 +194,12 @@ fn snare_drum_and_closed_hi_hat_are_as_in_recorded_units() {
     assert!((40.0..50.0).contains(&hat), "{hat}");
 }
 
-/// From 2 to 8 kHz against the tones, over five settings of TONE, from 5 to 25 and from 70 to 110 ms, beside one unit's (notes/recordings.md). At 25 % ours are 7 dB weak in the second.
+/// From 2 to 8 kHz against the tones, over five settings of TONE, from 5 to 25, 70 to 110 and 120 to 200 ms, beside one unit's (notes/recordings.md).
 #[test]
 fn the_snare_drums_wires_are_as_loud_and_ring_as_long_as_in_a_recorded_unit() {
     let sum = |x: &[f32], lo: usize, hi: usize, by: usize| (lo..hi).step_by(by).map(|hz| level(x, hz as f64).powi(2)).sum::<f64>();
-    for (at, want, slack) in [(0.25, [-17.4, -35.3], [4.0, 8.0]), (0.5, [4.8, -17.6], [2.0, 2.5]), (0.75, [10.2, -10.3], [2.0, 2.5]), (1.0, [13.3, -6.3], [2.5, 2.5])] {
-        let mut got = [0.0; 2];
+    for (at, want, slack) in [(0.25, [-17.4, -35.3, -45.1], [2.5, 3.5, 3.5]), (0.5, [4.8, -17.6, -34.0], [2.0, 2.0, 3.5]), (0.75, [10.2, -10.3, -28.4], [2.0, 2.0, 2.5]), (1.0, [13.3, -6.3, -25.8], [2.5, 2.0, 2.5])] {
+        let mut got = [0.0; 3];
         for tone in [0.0, 0.25, 0.5, 0.75, 1.0] {
             let mut p = patch();
             (p.sound.snappy, p.sound.snare_tone) = (Knob::new(at), Knob::new(tone));
@@ -209,12 +209,13 @@ fn the_snare_drums_wires_are_as_loud_and_ring_as_long_as_in_a_recorded_unit() {
                 v.note_on(38, PLAIN_STEP, &p);
                 let x = run(&mut v, &p, 0.4).parts.swap_remove(Snare as usize);
                 let tones = sum(ms(&x, 0.0, 80.0), 100, 450, 10);
-                for (got, y) in got.iter_mut().zip([sum(ms(&x, 5.0, 25.0), 2000, 8000, 50), sum(ms(&x, 70.0, 110.0), 2000, 8000, 25)]) { *got += y / tones / 20.0 }
+                let wires = [sum(ms(&x, 5.0, 25.0), 2000, 8000, 50), sum(ms(&x, 70.0, 110.0), 2000, 8000, 25), sum(ms(&x, 120.0, 200.0), 2000, 8000, 12)];
+                for (got, y) in got.iter_mut().zip(wires) { *got += y / tones / 20.0 }
             }
         }
         let db = got.map(|x| 10.0 * x.log10());
         println!("SNAPPY at {at}: {db:.1?} dB for {want:?}");
-        for i in 0..2 { assert!((db[i] - want[i]).abs() < slack[i], "SNAPPY at {at}: {db:?} for {want:?}") }
+        for i in 0..3 { assert!((db[i] - want[i]).abs() < slack[i], "SNAPPY at {at}: {db:?} for {want:?}") }
     }
 }
 
