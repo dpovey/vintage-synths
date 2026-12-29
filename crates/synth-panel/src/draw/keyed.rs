@@ -268,6 +268,7 @@ pub(super) fn panel(p: &Pen, k: &Keypad, def: &Panel, l: &Layout, ps: &[P1], sh:
 
     if open { drawer(p, l, ps, sh, ink) }
     for c in &l.controls {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let hot = v.hover == Some(Hit::Control(c.index));
         if sh.learning() == Some(c.index) { p.fill(c.rect, 4.0, AMBER.gamma_multiply(0.5)) }

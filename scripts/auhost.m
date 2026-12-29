@@ -24,6 +24,7 @@
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
 //     twice X Y          a double click
 //     pull X Y DX DY     a drag in any direction; `hold X Y DX DY` leaves the button down and `drop` lets it go
+//     rest X Y | away    move the mouse there and leave it for longer than a label waits; or out of the window
 //     force STAGE P      while it is down: a trackpad's pressure, 0 to 1 within a click (stage 1) or a deep one (2)
 //     onto FILE          drag this file onto the editor and let it go there; says whether the editor took it
 //     type TEXT          type it on the computer's keyboard, into what was clicked last
@@ -255,6 +256,11 @@ static void twice(double x, double y) {
     return (BOOL)(took < .35); });
   held = nil; settle();
 }
+static void rest(double x, double y) {
+  NSView *t = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)]; [t mouseMoved:event(NSEventTypeMouseMoved, x, y)];
+  double from = NSProcessInfo.processInfo.systemUptime; until("the mouse to have rested", ^{ return (BOOL)(NSProcessInfo.processInfo.systemUptime - from > .6); });
+}
+static void away(void) { [[win.contentView hitTest:NSMakePoint(10, 10)] mouseExited:event(NSEventTypeMouseMoved, -1, -1)]; settle(); }
 static void drop(void) { [held mouseUp:event(NSEventTypeLeftMouseUp, heldX, heldY)]; held = nil; settle(); }
 // Counts the objects of a class from now on: one more when it is allocated, one less when it is deallocated.
 static void count(Class k, long *n) {
@@ -412,6 +418,8 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"pull"] || [a isEqual:@"hold"]) {
       double x = atof(ARG), y = atof(ARG), dx = atof(ARG), dy = atof(ARG); hold(x, y, dx, dy); if ([a isEqual:@"pull"]) drop(); }
     else if ([a isEqual:@"drop"]) drop();
+    else if ([a isEqual:@"rest"]) { double x = atof(ARG), y = atof(ARG); rest(x, y); }
+    else if ([a isEqual:@"away"]) away();
     else if ([a isEqual:@"force"]) { Pressure *e = [Pressure new]; e->st = atoi(ARG); e->pr = atof(ARG); pressed = e;
       method_setImplementation(class_getInstanceMethod(NSApplication.class, @selector(currentEvent)), (IMP)current); settle(); }
     else if ([a isEqual:@"ctl"]) ctl(@(ARG), YES);

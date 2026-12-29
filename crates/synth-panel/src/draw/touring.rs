@@ -297,6 +297,7 @@ fn corner(p: &Pen, at: Pos2, sx: f32, sy: f32) {
 fn controls(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     // a knob that stands on another comes first, for the mouse, and is painted last
     for c in l.controls.iter().rev() {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let (at, ghost, hot) = (q.value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
         if sh.learning() == Some(c.index) { p.fill(c.rect.expand(2.0), 4.0, AMBER.gamma_multiply(0.45)) }

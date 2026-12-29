@@ -62,6 +62,13 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.sample83]
 opt-level = 3
+# a test paints every panel some hundred times
+[profile.dev.package.synth-panel]
+opt-level = 2
+[profile.dev.package.egui]
+opt-level = 2
+[profile.dev.package.epaint]
+opt-level = 2
 [profile.dev.package.synth-samples]
 opt-level = 3
 [profile.dev.package.table82]

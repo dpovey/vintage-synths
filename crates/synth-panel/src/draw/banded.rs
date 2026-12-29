@@ -252,6 +252,7 @@ pub(super) fn end(p: &Pen, r: Rect, right: bool) {
 fn controls(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View, strip: bool) {
     let ink = p.ink();
     for c in l.controls.iter().filter(|c| in_strip(c.rect) == strip) {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let (at, ghost, hot) = (q.value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
         if sh.learning() == Some(c.index) {
@@ -360,7 +361,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     }
     p.fill(d.expand(2.0), 2.0, Color32::from_rgb(0x34, 0x10, 0x12));
     p.grad(d, &[(0.0, Color32::from_rgb(0x1c, 0x04, 0x06)), (1.0, Color32::from_rgb(0x2a, 0x06, 0x08))]);
-    let text = shown(ps, sh, v, preset);
+    let text = shown(ps, sh, preset);
     let wide = p.p.layout_no_wrap(text.clone(), FontId::proportional(14.0 * p.s), RED).size().x / p.s;
     p.text(d.center(), Align2::CENTER_CENTER, &text, 14.0f32.min(14.0 * (d.width() - 10.0) / wide), Color32::from_rgb(0xff, 0x50, 0x4a));
     for (x, to, id) in [(d.min.x - 15.0, -1.0, -1), (d.max.x + 15.0, 1.0, 1)] {

@@ -78,25 +78,28 @@ pub(super) fn changed(s: &ParamSetter, ps: &[P1]) {
     if let Some(p) = ps.first() { p.set_once(s, p.value()) }
 }
 
-/// What the drawing depends on; and, for the display, what the mouse is on.
-pub(super) fn digest(b: &Board, v: &mut View, now: &mut Vec<u32>) {
+/// What the drawing depends on.
+pub(super) fn digest(b: &Board, v: &View, now: &mut Vec<u32>) {
     if b.jacks().is_empty() { return }
     now.extend(b.cables().into_iter().map(|(o, i, pin)| (o << 16 | i << 4) as u32 | pin as u32));
     now.push(v.shown as u32);
     if let Some(c) = v.loose.filter(|c| c.out) { now.extend([c.fixed as u32, c.at.x.to_bits(), c.at.y.to_bits()]) }
-    v.jack = match v.hover {
-        Some(Hit::Jack(i)) => {
+}
+/// What a jack, a hole or the pins beside the matrix are.
+pub(super) fn says(b: &Board, h: Hit) -> Option<String> {
+    match h {
+        Hit::Jack(i) => {
             let to: Vec<&str> = b.cables().iter().filter_map(|c| if c.0 == i { Some(c.1) } else if c.1 == i { Some(c.0) } else { None }).map(|j| b.jacks()[j].name).collect();
             let name = b.jacks()[i].name;
             Some(if to.is_empty() { name.into() } else { format!("{name}  {}  {}", if b.jacks()[i].out { "to" } else { "from" }, to.join(", ")) })
         }
-        Some(Hit::Hole(r, c)) => b.hole(r, c).map(|(o, i)| {
+        Hit::Hole(r, c) => b.hole(r, c).map(|(o, i)| {
             let pin = b.pin(o, i).map_or(String::new(), |k| format!("   {} pin", PINS[k as usize]));
             format!("{} > {}{pin}", b.jacks()[o].name, b.jacks()[i].name)
         }),
-        Some(Hit::Store(k)) => Some(["White pins: up to 5 % off", "Red pins: exact, for tuning", "Green pins: a fifth as strong"][k as usize].into()),
+        Hit::Store(k) => Some(["White pins: up to 5 % off", "Red pins: exact, for tuning", "Green pins: a fifth as strong"][k as usize].into()),
         _ => None,
-    };
+    }
 }
 
 #[cfg(test)]

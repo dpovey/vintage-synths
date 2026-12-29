@@ -195,6 +195,7 @@ fn key(p: &Pen, r: Rect, black: bool, down: bool) {
 
 fn controls(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     for c in &l.controls {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let (at, ghost, hot) = (q.value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
         let m = c.rect.center();

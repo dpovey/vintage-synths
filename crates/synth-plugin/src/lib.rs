@@ -584,9 +584,26 @@ impl<I: Instrument> Synth<I> {
         }
     }
 
+    fn panel_editor(&self) -> PanelEditor<Saved<I::Params>> {
+        PanelEditor {
+            panel: I::panel(),
+            pedals: effects::pedals(I::IDS.len()),
+            library: self.library.clone(),
+            params: self.params.clone(),
+            size: self.params.size.clone(),
+            bindings: self.params.bindings.clone(),
+            preset: self.params.preset.clone(),
+            surface: self.shared.clone(),
+            cables: self.params.cables.0.clone(),
+            undrawn: Default::default(),
+        }
+    }
+
     /// For each synth's tests: the panel shows every parameter once, and presets use real ids and legal values.
     pub fn check_panel_and_presets() {
         let s = Self::default();
+        s.load_bindings();
+        synth_panel::check::panel(&s.panel_editor());
         if std::env::var_os("LIST_PARAMETERS").is_some() { s.list_parameters() }
         let panel = I::panel();
         for (size, kept) in [(panel.size, true), ((panel.size.0 * 7 / 10, panel.size.1 * 7 / 10), true), (panel.shapes()[panel.shapes().len() - 1], true), ((panel.size.0, panel.size.1 / 2), false)] {
@@ -709,18 +726,7 @@ impl<I: Instrument> Plugin for Synth<I> {
     }
 
     fn editor(&mut self, _: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
-        synth_panel::create(PanelEditor {
-            panel: I::panel(),
-            pedals: effects::pedals(I::IDS.len()),
-            library: self.library.clone(),
-            params: self.params.clone(),
-            size: self.params.size.clone(),
-            bindings: self.params.bindings.clone(),
-            preset: self.params.preset.clone(),
-            surface: self.shared.clone(),
-            cables: self.params.cables.0.clone(),
-            undrawn: Default::default(),
-        })
+        synth_panel::create(self.panel_editor())
     }
 
     fn initialize(&mut self, io: &AudioIOLayout, config: &BufferConfig, ctx: &mut impl InitContext<Self>) -> bool {

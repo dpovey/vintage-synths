@@ -168,6 +168,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
 
     p.thin(pos2(w - 58.0, 23.0), Align2::RIGHT_CENTER, &format!("{}  {}", def.name.to_uppercase(), def.tagline.to_uppercase()), 17.0, true);
     for c in &l.controls {
+        let _own = p.own(c);
         let (q, m, r) = (&ps[c.index], c.rect.center(), radius(c.kind));
         let hot = v.hover == Some(Hit::Control(c.index));
         match c.kind {

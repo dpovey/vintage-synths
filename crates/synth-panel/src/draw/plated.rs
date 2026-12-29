@@ -200,6 +200,7 @@ fn plastic(p: &Pen, r: Rect, stops: &[(f32, Color32)]) {
 
 fn knobs(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     for c in l.controls.iter().filter(|c| c.rect.min.y < CASE) {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let (at, ghost, hot) = (q.value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
         let m = c.rect.center();
@@ -387,6 +388,7 @@ fn drawer(p: &Pen, w: &Writer, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, 
         if writes && i == shown { p.edge(Rect::from_min_max(r.min - vec2(2.5, 2.5), pos2(r.max.x + 2.5, 846.0)), 3.0, 1.6, ORANGE) }
     }
     for c in l.controls.iter().filter(|c| c.rect.min.y >= CASE) {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let (at, hot) = (q.value(), v.hover == Some(Hit::Control(c.index)));
         if sh.learning() == Some(c.index) { p.fill(c.rect.expand(2.0), 3.0, AMBER) }
@@ -463,7 +465,7 @@ pub(super) fn panel(p: &Pen, w: &Writer, def: &Panel, l: &Layout, ps: &[P1], sh:
     knobs(p, l, ps, sh, v);
     if l.size.y > CASE { drawer(p, w, def, l, ps, sh, v) }
 
-    let writing = w.status(&v.desk, ps).filter(|_| !matches!(v.hover, Some(Hit::Control(_))));
+    let writing = w.status(&v.desk, ps);
     display(p, l, ps, sh, v, writing.as_deref().unwrap_or(preset), 0x4c);
 
     // the drawer's button, like the one for the effects

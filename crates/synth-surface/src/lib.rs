@@ -79,6 +79,8 @@ pub struct Shared {
     driven: Bits,
     /// Bit n: and it must be sent to the host even if it equals the value last sent.
     resend: Bits,
+    /// Bit n: a hardware control moved parameter n, or waits to pick it up. Only `Surface::cc` says so, for the panel.
+    turned: Bits,
     /// The name of a patch set from outside, until an editor has sent its values to the host. Not for the audio thread.
     pub pending_name: Mutex<Option<String>>,
     learning: AtomicU16,
@@ -165,6 +167,12 @@ impl Bits {
     fn remove(&self, i: usize) {
         self.0[i / 64].fetch_and(!(1 << (i % 64)), Relaxed);
     }
+    fn take(&self) -> impl Iterator<Item = usize> + '_ {
+        self.0.iter().enumerate().flat_map(|(k, b)| {
+            let bits = b.swap(0, Relaxed);
+            (0..64).filter(move |i| bits >> i & 1 == 1).map(move |i| 64 * k + i)
+        })
+    }
 }
 
 fn cells(n: usize) -> Vec<AtomicU32> {
@@ -192,6 +200,7 @@ impl Default for Shared {
             ghost: cells(MAX_PARAMS),
             driven: Bits::default(),
             resend: Bits::default(),
+            turned: Bits::default(),
             pending_name: Mutex::new(None),
             learning: AtomicU16::new(NO_PARAM),
             learned: AtomicU32::new(0),
@@ -342,6 +351,11 @@ impl Shared {
             }
         }
     }
+    /// The parameter that this control moves now.
+    pub fn binds(&self, ch: u8, cc: u8) -> Option<usize> {
+        let p = self.slot(self.side.load(Relaxed) as usize & 1, ch, cc).load(Relaxed);
+        (p != NO_PARAM).then_some(p as usize)
+    }
     pub fn bound(&self, param: usize) -> bool {
         self.map.iter().any(|m| m.load(Relaxed) == param as u16)
     }
@@ -383,6 +397,10 @@ impl Shared {
     }
     pub fn ghost(&self, param: usize) -> Option<f32> {
         get(&self.ghost[param])
+    }
+    /// The parameters whose hardware control was moved since this was last asked, whether or not it has hold of them yet.
+    pub fn take_turned(&self) -> impl Iterator<Item = usize> + '_ {
+        self.turned.take()
     }
 }
 
@@ -477,6 +495,7 @@ impl Surface {
             return false;
         }
         let p = p as usize;
+        sh.turned.add(p);
         let cur = get(&sh.over[p]).unwrap_or_else(|| current(p));
         let was = std::mem::replace(&mut self.phys[p], v);
         let steps = steps(p).filter(|n| *n > 0);

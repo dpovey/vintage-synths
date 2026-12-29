@@ -113,6 +113,7 @@ fn push(p: &Pen, m: Pos2, colour: Color32, down: bool, hot: bool) {
 }
 
 fn control(p: &Pen, c: &Placed, ps: &[P1], sh: &Shared, v: &View) {
+    let _own = p.own(c);
     let q = &ps[c.index];
     let (at, ghost, hot) = (q.value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
     let m = c.rect.center();

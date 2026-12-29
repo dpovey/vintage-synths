@@ -356,6 +356,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     }
 
     for c in &l.controls {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let (at, ghost, hot) = (q.value(), sh.ghost(c.index), hot(c.index));
         if sh.learning() == Some(c.index) { p.fill(c.rect.shrink2(vec2(0.5, 4.0)), 4.0, AMBER.gamma_multiply(0.45)) }

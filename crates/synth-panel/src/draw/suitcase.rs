@@ -274,6 +274,7 @@ fn pad(p: &Pen, r: Rect, name: &str, down: bool, hot: bool) {
 }
 
 fn control(p: &Pen, c: &Placed, ps: &[P1], sh: &Shared, v: &View) {
+    let _own = p.own(c);
     let (at, ghost, hot) = (ps[c.index].value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
     let m = c.rect.center();
     let learning = sh.learning();

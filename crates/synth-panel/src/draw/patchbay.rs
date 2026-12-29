@@ -216,6 +216,7 @@ fn arrow(p: &Pen, from: Pos2, to: Pos2) {
 
 /// A nickel-plated socket. `ring`: a loose plug would fit here.
 fn jack(p: &Pen, j: &Socket, hot: bool, ring: bool) {
+    let _own = p.owns(Hit::Jack(j.index), p.ink());
     let c = pos2(j.x, j.y);
     p.shadow(Rect::from_center_size(c, Vec2::splat(2.0 * JACK)), JACK, 2.5, 5.0, 200);
     upright::metal(p, c, JACK, if hot { 0x10 } else { 0 });
@@ -264,6 +265,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     for (at, on) in l.lights.iter().zip(sh.readings()) { p.led(*at, on > 0.5, LED) }
 
     for c in &l.controls {
+        let _own = p.own(c);
         if c.rect.center().y > FOOT { continue }
         if sh.learning() == Some(c.index) { p.fill(c.rect, 5.0, AMBER.gamma_multiply(0.45)) }
         control(p, c, ps[c.index].value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)), false);
@@ -287,6 +289,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     grain(block, 5, 500);
     for (i, r) in l.wheels.iter().enumerate() { wheel(p, *r, sh.wheel(i), v.hover == Some(Hit::Wheel(i))) }
     for c in l.controls.iter().filter(|c| c.rect.center().y > FOOT) {
+        let _own = p.own(c);
         if sh.learning() == Some(c.index) { p.fill(c.rect, 5.0, AMBER.gamma_multiply(0.45)) }
         control(p, c, ps[c.index].value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)), sh.panel_pad.load(Relaxed) as usize == c.index);
     }

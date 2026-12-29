@@ -135,13 +135,13 @@ fn window(p: &Pen, r: Rect, edge: Option<Color32>) {
     p.grad(Rect::from_min_max(r.min, pos2(r.max.x, r.min.y + r.height() * 0.45)), &[(0.0, shine(20)), (1.0, shine(5))]);
     if let Some(c) = edge { p.edge(r.expand(1.5), 4.0, 1.4, c) }
 }
-/// The display: the patch with its number, the control the mouse is on, or what a button waits for.
+/// The display: the patch with its number, or what a button waits for.
 #[allow(clippy::too_many_arguments)]
 fn says(p: &Pen, m: &Machines, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, library: &Library) {
     let asks = m.status(&v.drums, ps).filter(|_| sh.learning().is_none());
     let t = asks.unwrap_or_else(|| {
         let numbered = library.all().iter().position(|x| x.name == preset || preset.is_empty() && x.name == "Init").map(|n| format!("{n:02} {}", if preset.is_empty() { "Init" } else { preset }));
-        shown(ps, sh, v, numbered.as_deref().unwrap_or(preset))
+        shown(ps, sh, numbered.as_deref().unwrap_or(preset))
     });
     digits(p, l.display, Align2::LEFT_CENTER, &t.to_uppercase(), if l.side == 0 { 22.0 } else { 18.0 });
 }
@@ -264,6 +264,7 @@ fn drawer(p: &Pen, m: &Machines, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
         text(p, pos2(x(i), ROW_Y - 14.0), &(i + 1).to_string(), 9.4, if i == plays { Color32::WHITE } else { ink.print.gamma_multiply(if i < len { 1.0 } else { 0.35 }) });
     }
     for (row, c) in l.controls.iter().filter(|c| c.kind == Kind::Steps).enumerate() {
+        let _own = p.own(c);
         if sh.learning() == Some(c.index) { p.fill(c.rect, 2.0, AMBER.gamma_multiply(0.7)) }
         let hot = v.hover == Some(Hit::Control(c.index));
         let (name, has) = m.name(l.side, row);
@@ -297,6 +298,7 @@ fn drawer(p: &Pen, m: &Machines, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
 pub(super) fn panel(p: &Pen, m: &Machines, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, library: &Library) {
     if l.side == 0 { one::case(p, def, l) } else { two::case(p, def, l) }
     for c in l.controls.iter().filter(|c| c.rect.min.y < CASE) {
+        let _own = p.own(c);
         let r = c.rect.shrink(1.0);
         if sh.learning() == Some(c.index) { p.fill(r, 6.0, AMBER.gamma_multiply(0.6)) }
         let (at, ghost, hot) = (ps[c.index].value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));

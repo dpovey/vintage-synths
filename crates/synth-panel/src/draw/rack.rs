@@ -351,6 +351,7 @@ fn plate(p: &Pen, c: &Placed, name: &str, ghost: bool, hot: bool) {
 
 /// An output stands on a light plate.
 fn jack(p: &Pen, j: &Socket, out: bool, hot: bool, ring: bool) {
+    let _own = p.owns(Hit::Jack(j.index), p.ink());
     let c = pos2(j.x, j.y);
     let ink = enamel(Skin::Strip).2;
     if out { p.fill(Rect::from_center_size(c - vec2(0.0, 6.0), vec2(37.0, 27.0)), 2.5, ink) }
@@ -365,6 +366,7 @@ fn jack(p: &Pen, j: &Socket, out: bool, hot: bool, ring: bool) {
 fn controls(rack: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     for c in &l.controls {
         let p = &Pen { p: rack.p.clone(), s: rack.s, style: Style { ink: enamel(c.skin).2, ..rack.style } };
+        let _own = p.own(c);
         let q = &ps[c.index];
         let (at, ghost, hot) = (q.value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
         if sh.learning() == Some(c.index) { p.fill(c.rect.expand(1.0), 4.0, AMBER.gamma_multiply(0.5)) }
@@ -386,6 +388,7 @@ fn controls(rack: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     // all labels of a row stand on one line, below the longest control
     for c in l.controls.iter().filter(|c| !c.label.is_empty()) {
         let p = &Pen { p: rack.p.clone(), s: rack.s, style: Style { ink: enamel(c.skin).2, ..rack.style } };
+        let _own = p.own(c);
         let two = c.label.contains('\n') as u8 as f32;
         p.lines(pos2(c.x, c.rect.center().y + TRAVEL / 2.0 + 20.0 + 4.6 * two), Align2::CENTER_CENTER, c.label, LABEL);
     }

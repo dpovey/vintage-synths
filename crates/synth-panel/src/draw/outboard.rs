@@ -57,6 +57,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
     let big = Pen { p: p.p.clone(), s: p.s * LARGER, style: p.style };
     let to = |q: Pos2| (q.to_vec2() / LARGER).to_pos2();
     for c in &l.controls {
+        let _own = p.own(c);
         let (q, hot) = (&ps[c.index], v.hover == Some(Hit::Control(c.index)));
         let y = c.rect.center().y;
         if let Kind::Set(names) = c.kind {

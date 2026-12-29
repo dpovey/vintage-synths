@@ -107,6 +107,7 @@ pub(super) fn panel(p: &Pen, m: &Monitor, def: &Panel, l: &Layout, ps: &[P1], sh
     // the keyboard's own panel
     display(p, l, ps, sh, v, preset, 0x46);
     for c in l.controls.iter().filter(|c| c.kind == Kind::Across) {
+        let _own = p.own(c);
         fader(p, c, ps[c.index].value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)), sh.learning() == Some(c.index));
     }
     let bed = Rect::from_min_max(pos2(l.keys[0].1.min.x - 4.0, KEYS - 4.0), pos2(w - 22.0, h - 6.0));
@@ -195,16 +196,16 @@ fn screen(p: &Pen, m: &Monitor, l: &Layout, ps: &[P1], sh: &Shared, v: &View, d:
     }
     for (x, y, t) in &l.prints { left(p, *x, *y, t, HALF) }
     for c in l.controls.iter().filter(|c| c.kind != Kind::Across) {
+        let _own = p.own(c);
         let q = &ps[c.index];
         value(p, c, q, sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)), sh.learning() == Some(c.index));
     }
 
-    // the foot: what happened, or what the mouse is on
+    // the foot: what happened, or what the part of the screen under the mouse does
     p.line(pos2(76.0, FOOT - 12.0), pos2(1204.0, FOOT - 12.0), 1.0, DIM);
     let hover = if let Some(Hit::Monitor(part)) = v.hover { Some(part) } else { None };
     let (text, bright) = if d.over { (format!("LET GO TO PUT THE FILE INTO SOUND {}", chosen + 1), true) }
         else if let Some(t) = &d.message { (t.clone(), true) }
-        else if let Some(Hit::Control(i)) = v.hover { (format!("{}: DRAG UP OR DOWN, OR TURN THE WHEEL; SHIFT IS FINER", ps[i].name().to_uppercase()), false) }
         else { (desk::says(d, hover), false) };
     left(p, 76.0, FOOT, if text.is_empty() { "READY" } else { &text }, if bright { GREEN } else { HALF });
     // the lines of the tube, and the light on its glass

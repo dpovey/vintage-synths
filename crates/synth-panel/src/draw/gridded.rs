@@ -248,6 +248,7 @@ fn note(p: &Pen, at: Pos2, flag: bool) {
 
 fn controls(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     for c in l.controls.iter().filter(|c| c.rect.min.y < CASE) {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let (at, ghost, hot) = (q.value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
         let m = c.rect.center();
@@ -448,6 +449,7 @@ fn drawer(p: &Pen, g: &Grid, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
         text(p, pos2(x(i), ROW_Y - 14.0), &(i + 1).to_string(), 9.0, if i == plays { Color32::WHITE } else if i < len { CREAM } else { Color32::from_gray(0x6c) });
     }
     for (row, c) in l.controls.iter().filter(|c| c.rect.min.y >= CASE).enumerate() {
+        let _own = p.own(c);
         let hot = v.hover == Some(Hit::Control(c.index));
         if sh.learning() == Some(c.index) { p.fill(c.rect.expand2(vec2(2.0, 0.0)), 2.0, AMBER.gamma_multiply(0.7)) }
         let name = place(Part::Row(row as u8));
@@ -523,7 +525,7 @@ pub(super) fn panel(p: &Pen, g: &Grid, def: &Panel, l: &Layout, ps: &[P1], sh: &
     controls(p, l, ps, sh, v);
     if l.size.y > CASE { drawer(p, g, l, ps, sh, v) }
 
-    let asks = g.status(&v.chosen, ps).filter(|_| !matches!(v.hover, Some(Hit::Control(_))));
+    let asks = g.status(&v.chosen, ps);
     display(p, l, ps, sh, v, asks.as_deref().unwrap_or(preset), 0x4c);
 
     // the drawer's button, like the one for the effects

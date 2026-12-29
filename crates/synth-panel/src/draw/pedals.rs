@@ -145,6 +145,7 @@ pub(super) fn draw(p: &Pen, l: &Layout, defs: &[Pedal], ps: &[P1], sh: &Shared, 
     // the knobs whose place a note has taken
     let idle = |i: usize| defs.iter().any(|d| d.knobs[0].0 == i && d.note.is_some_and(|n| ps[n].value() > 0.0));
     for c in &l.pedals {
+        let _own = p.owns(Hit::Control(c.index), INK);
         let q = &ps[c.index];
         let hot = v.hover == Some(Hit::Control(c.index));
         if sh.learning() == Some(c.index) { p.fill(c.rect.shrink(1.0), 4.0, Color32::WHITE.gamma_multiply(0.5)) }
@@ -173,6 +174,6 @@ pub(super) fn draw(p: &Pen, l: &Layout, defs: &[Pedal], ps: &[P1], sh: &Shared, 
 }
 
 /// A knob's name as there is room for it.
-fn short(label: &str) -> String {
+pub(super) fn short(label: &str) -> String {
     if label == "Threshold" { "THRESH".into() } else { label.to_uppercase() }
 }

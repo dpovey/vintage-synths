@@ -304,6 +304,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
 
     for (x, y, t) in &l.prints { p.heading(pos2(*x, *y), t, 9.4) }
     for c in &l.controls {
+        let _own = p.own(c);
         if sh.learning() == Some(c.index) { p.fill(c.rect, 5.0, AMBER.gamma_multiply(0.45)) }
         control(p, c, ps[c.index].value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
     }

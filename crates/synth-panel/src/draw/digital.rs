@@ -349,6 +349,7 @@ pub(super) fn panel(p: &Pen, m: &deck::Membrane, def: &Panel, l: &Layout, ps: &[
         for (rect, draw) in &l.figures { draw(&figure::Sketch { pen: p, ps, rect: *rect, readings: sh.readings() }) }
     }
     for c in &l.controls {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let hot = v.hover == Some(Hit::Control(c.index));
         if sh.learning() == Some(c.index) { p.fill(c.rect, 3.0, AMBER.gamma_multiply(0.5)) }

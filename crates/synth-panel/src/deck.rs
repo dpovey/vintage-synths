@@ -328,7 +328,7 @@ pub(super) fn display(m: &Membrane, ps: &[P1], sh: &Shared, v: &View, preset: &s
         wrap(t)
     } else if d.armed {
         two("MEMORY STORE", "PRESS 1 TO 32")
-    } else if let Some(Hit::Control(i)) = v.hover {
+    } else if let Some(i) = v.tip.turned() {
         value(i)
     } else if d.edited.is_some() {
         two("COMPARE", plain_name(preset))

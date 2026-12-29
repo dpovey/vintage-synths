@@ -9,6 +9,7 @@
 
 mod buttons;
 mod cables;
+pub mod check;
 mod deck;
 mod draw;
 mod force;
@@ -20,6 +21,7 @@ mod menu;
 mod screen;
 pub mod monitor;
 pub mod studio;
+mod tip;
 mod writer;
 
 use nih_plug::prelude::*;
@@ -1068,8 +1070,10 @@ struct View {
     pressed: Option<std::time::Instant>,
     /// The colour of the pins the next hole gets.
     pin: u8,
-    /// What the display says about the jack the mouse is on.
-    jack: Option<String>,
+    /// What is under the mouse, whatever it drags. Nothing if it has left the window.
+    under: Option<Hit>,
+    tip: tip::Tip,
+    lit: tip::Lit,
     deck: deck::Deck,
     desk: writer::Desk,
     chosen: grid::Desk,
@@ -1201,75 +1205,88 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
             let view = ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<View>>>(egui::Id::new("panel")).clone());
             let Ok(mut view) = view.lock() else { return };
             let view = &mut *view;
-            surface_to_params(&ed, setter, &ps, &mut view.deck.edited);
-            let full = ctx.screen_rect();
-            // the window's shape says which: a drawer is open if the window has room for it
-            let off = |s: &(u32, u32)| (s.1 as f32 / s.0 as f32 - full.height() / full.width()).abs();
-            let Some(&size) = shapes.iter().min_by(|a, b| off(a).total_cmp(&off(b))) else { return };
-            let presets = ed.library.all();
-            let layout = view.place(&ed.panel, &ed.pedals, size, &deciders, &ps);
-            let scale = (full.width() / layout.size.x).min(full.height() / layout.size.y);
-            input(ctx, setter, &ed, &ps, &layout, view, scale);
-            // a click may have changed what is there
-            let layout = view.place(&ed.panel, &ed.pedals, size, &deciders, &ps);
-            if let Look::Keyed(k) = ed.panel.style.look { k.refresh(&mut view.pad, &ps) }
-            let screen = if let (Look::Monitor(m), Some(b)) = (ed.panel.style.look, &ed.surface.bank) { view.monitor.refresh(b, monitor::chosen(m, &ps)); true } else { false };
-
-            // Draw only when what is shown changed: an idle window then costs nothing.
-            let sh = &ed.surface;
-            let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
-            now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-            let hover = match view.hover { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Grid(p)) => 1700 + p.number(), Some(Hit::Menu(p)) => 1600 + p.number(), Some(Hit::Machines(p)) => 1800 + p.number(), Some(Hit::Studio(p)) => 1 << 24 | p.number(), Some(Hit::Monitor(p)) => 1 << 25 | p.number(), Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, _ => 999 };
-            let keys = sh.sounding();
-            now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
-            now.extend([
-                sh.learning().map_or(999, |p| p as u32),
-                sh.panel_pad.load(Relaxed) as u32,
-                (layout.light.is_some() && sh.light.load(Relaxed)) as u32,
-                sh.step.load(Relaxed) as u32,
-                view.desk.mode as u32 + 4 * view.desk.step as u32 + 256 * view.desk.sure as u32,
-                view.chosen.row as u32 + 256 * view.chosen.sure as u32,
-                view.drums.digest(),
-                sh.wheel(0).to_bits(),
-                sh.wheel(1).to_bits(),
-                hover,
-                view.pad.digest(),
-                match view.drag.as_ref().map(|d| d.hit) { Some(Hit::Keypad(p)) => p.number(), Some(Hit::Menu(p)) => 100 + p.number(), _ => 999 },
-                view.effects as u32 + 2 * view.lid as u32,
-                sh.ribbon().map_or(9, f32::to_bits),
-                view.list as u32 + view.over_item.map_or(0, |i| 2 + 2 * i as u32),
-                full.width().to_bits(),
-                full.height().to_bits(),
-                ctx.pixels_per_point().to_bits(),
-                view.resize_to.unwrap_or(0.0).to_bits(),
-            ]);
-            let preset = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
-            now.extend(sh.readings().map(f32::to_bits));
-            if view.effects { now.extend(draw::pedals::shown(sh)) }
-            now.extend(preset.bytes().map(u32::from));
-            view.deck.digest(&mut now);
-            view.menu.digest(&mut now);
-            let studio = matches!(ed.panel.style.look, Look::Studio(_));
-            let moved = studio && view.studio.moved(sh) || screen && view.monitor.moved(sh);
-            now.push(sh.tape.as_ref().map_or(0, |t| t.version()));
-            monitor::compose::digest(sh, &view.monitor.paper, &mut now);
-            view.studio.digest(&mut now);
-            view.monitor.digest(&mut now);
-            cables::digest(&ed.cables, view, &mut now);
-            if let (Look::Studio(st), Some(Hit::Studio(part))) = (ed.panel.style.look, view.hover) { view.jack = studio::says(st, &ed.cables, part) }
-            now.push(view.pin as u32);
-            now.push(Arc::as_ptr(&presets) as usize as u32);
-            if now == view.drawn && !moved {
-                return;
-            }
-            view.drawn = now;
-            if studio { view.studio.look(sh) }
-            if screen { view.monitor.look(sh) }
-            ctx.request_repaint();
-            draw::panel(ctx, scale, &ed.panel, &ed.pedals, &layout, &ps, sh, view, &preset, &ed.library, &ed.cables);
-            if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &presets, view.listed(ed.panel.style.look)), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
+            frame(ctx, setter, &ed, &ps, &shapes, &deciders, view);
         },
     )
+}
+
+/// One look at the mouse, the keys and the parameters, and a new picture if that shows something else.
+fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, ps: &[P1], shapes: &[(u32, u32)], deciders: &[usize], view: &mut View) {
+    surface_to_params(ed, setter, ps, &mut view.deck.edited);
+    let full = ctx.screen_rect();
+    // the window's shape says which: a drawer is open if the window has room for it
+    let off = |s: &(u32, u32)| (s.1 as f32 / s.0 as f32 - full.height() / full.width()).abs();
+    let Some(&size) = shapes.iter().min_by(|a, b| off(a).total_cmp(&off(b))) else { return };
+    let presets = ed.library.all();
+    let layout = view.place(&ed.panel, &ed.pedals, size, deciders, ps);
+    let scale = (full.width() / layout.size.x).min(full.height() / layout.size.y);
+    let scrolled = input(ctx, setter, ed, ps, &layout, view, scale);
+    // a click may have changed what is there
+    let layout = view.place(&ed.panel, &ed.pedals, size, deciders, ps);
+    if let Look::Keyed(k) = ed.panel.style.look { k.refresh(&mut view.pad, ps) }
+    let screen = if let (Look::Monitor(m), Some(b)) = (ed.panel.style.look, &ed.surface.bank) { view.monitor.refresh(b, monitor::chosen(m, ps)); true } else { false };
+
+    // Draw only when what is shown changed: an idle window then costs nothing.
+    let sh = &ed.surface;
+    let (time, at) = ctx.input(|i| (i.time, i.pointer.latest_pos().map(|p| (p.to_vec2() / scale).to_pos2())));
+    let learning = sh.learning().is_some();
+    let mouse = tip::watch(ed.panel.style.look, &layout, ps, &ed.cables, view, at, scrolled.map(Hit::Control));
+    view.tip.step(time, if learning { Default::default() } else { mouse });
+    view.lit.step(time, sh.take_turned());
+    if let Some(s) = view.tip.wait(time).into_iter().chain(view.lit.wait(time)).min_by(f64::total_cmp) { ctx.request_repaint_after(std::time::Duration::from_secs_f64(s)) }
+    let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
+    now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
+    let number = |h: Option<Hit>| match h { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Grid(p)) => 1700 + p.number(), Some(Hit::Menu(p)) => 1600 + p.number(), Some(Hit::Machines(p)) => 1800 + p.number(), Some(Hit::Studio(p)) => 1 << 24 | p.number(), Some(Hit::Monitor(p)) => 1 << 25 | p.number(), Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, _ => 999 };
+    let keys = sh.sounding();
+    now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
+    now.extend([
+        sh.learning().map_or(999, |p| p as u32),
+        sh.panel_pad.load(Relaxed) as u32,
+        (layout.light.is_some() && sh.light.load(Relaxed)) as u32,
+        sh.step.load(Relaxed) as u32,
+        view.desk.mode as u32 + 4 * view.desk.step as u32 + 256 * view.desk.sure as u32,
+        view.chosen.row as u32 + 256 * view.chosen.sure as u32,
+        view.drums.digest(),
+        sh.wheel(0).to_bits(),
+        sh.wheel(1).to_bits(),
+        number(view.hover),
+        number(view.tip.shown().map(|t| t.0)),
+        view.tip.turned().map_or(999, |i| i as u32),
+        view.pad.digest(),
+        match view.drag.as_ref().map(|d| d.hit) { Some(Hit::Keypad(p)) => p.number(), Some(Hit::Menu(p)) => 100 + p.number(), _ => 999 },
+        view.effects as u32 + 2 * view.lid as u32,
+        sh.ribbon().map_or(9, f32::to_bits),
+        view.list as u32 + view.over_item.map_or(0, |i| 2 + 2 * i as u32),
+        full.width().to_bits(),
+        full.height().to_bits(),
+        ctx.pixels_per_point().to_bits(),
+        view.resize_to.unwrap_or(0.0).to_bits(),
+    ]);
+    let preset = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
+    now.extend(sh.readings().map(f32::to_bits));
+    if view.effects { now.extend(draw::pedals::shown(sh)) }
+    now.extend(preset.bytes().map(u32::from));
+    view.deck.digest(&mut now);
+    view.menu.digest(&mut now);
+    let studio = matches!(ed.panel.style.look, Look::Studio(_));
+    let moved = studio && view.studio.moved(sh) || screen && view.monitor.moved(sh);
+    now.push(sh.tape.as_ref().map_or(0, |t| t.version()));
+    monitor::compose::digest(sh, &view.monitor.paper, &mut now);
+    view.studio.digest(&mut now);
+    view.monitor.digest(&mut now);
+    cables::digest(&ed.cables, view, &mut now);
+    view.lit.digest(&mut now);
+    now.push(view.pin as u32);
+    now.push(Arc::as_ptr(&presets) as usize as u32);
+    if now == view.drawn && !moved {
+        return;
+    }
+    view.drawn = now;
+    if studio { view.studio.look(sh) }
+    if screen { view.monitor.look(sh) }
+    ctx.request_repaint();
+    draw::panel(ctx, scale, &ed.panel, &ed.pedals, &layout, ps, sh, view, &preset, &ed.library, &ed.cables);
+    if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &presets, view.listed(ed.panel.style.look)), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
 }
 
 /// Sends hardware moves on to the host's parameters, and saves newly learned bindings.
@@ -1356,7 +1373,8 @@ fn press(sh: &Shared, pad: Rect, i: usize, at: Pos2, sent: &mut f32) {
     }
 }
 
-fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[P1], l: &Layout, v: &mut View, scale: f32) {
+/// Gives the control that the mouse's wheel has turned, if it has.
+fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[P1], l: &Layout, v: &mut View, scale: f32) -> Option<usize> {
     let sh = &ed.surface;
     let (pos, pressed, down, secondary, fine, wheel, escape) = ctx.input(|i| {
         let wheel: f32 = i.events.iter().map(|e| match e {
@@ -1385,10 +1403,15 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         monitor::typed(ctx, s, ed, m, ps, &mut v.monitor);
         monitor::attend(ctx, s, ed, m, ps, &mut v.monitor);
     }
-    let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()) else { return };
+    let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()) else {
+        // it has left the window
+        (v.under, v.over_item, v.hover) = (None, None, v.drag.as_ref().map(|d| d.hit));
+        return None;
+    };
     let mut hit = l.hit(ed.panel.style.look, v.effects, at);
     if let (None, Look::Studio(st)) = (hit, ed.panel.style.look) { hit = studio::at(st, &ed.cables, l, &v.studio, at).map(Hit::Studio) }
     if let (None, Look::Monitor(_)) = (hit, ed.panel.style.look) { hit = monitor::at(&v.monitor, at).map(Hit::Monitor) }
+    v.under = hit;
     v.over_item = None;
     if v.list && v.drag.is_none() {
         // the list covers the controls; a click anywhere closes it
@@ -1429,8 +1452,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     // the first touch of a control while voices are compared brings the edited one back
     if (pressed || wheel != 0.0) && matches!(hit, Some(Hit::Control(_))) && let Some(e) = v.deck.edited.take() {
         deck::put(s, ps, &e);
-        return;
+        return None;
     }
+    let mut scrolled = None;
     let pad = |i: usize| kind(i).is_some_and(|c| matches!(c.kind, Kind::Pad(_)));
     if wheel != 0.0 {
         if let (Look::Studio(st), Some(Hit::Studio(part))) = (ed.panel.style.look, hit) { studio::wheel(st, &ed.cables, &mut v.studio, Some(part), wheel, fine) }
@@ -1463,12 +1487,13 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 None => p.value() + wheel * if kind(i).is_some_and(|c| downwards(ed.panel.style.look, c.kind)) { -1.0 } else { 1.0 } * if fine { 0.002 } else { 0.02 },
             };
             p.set_once(s, next);
+            scrolled = Some(i);
         }
     }
     if pressed {
         v.studio.typing = false;
         if let Look::Monitor(m) = ed.panel.style.look && hit != Some(Hit::Monitor(monitor::Part::Name)) { monitor::name_it(s, ed, m, ps, &mut v.monitor) }
-        let Some(h) = hit else { return };
+        let Some(h) = hit else { return scrolled };
         let double = v.last_click.is_some_and(|(x, t)| x == h && t.elapsed().as_millis() < 350);
         v.last_click = Some((h, Instant::now()));
         let (mut value, mut up) = (0.0, 0.0);
@@ -1550,9 +1575,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Corner | Hit::Board => {}
         }
         v.drag = Some(Drag { hit: h, from: at, value, bend: value, moved: false, fine, up });
-        return;
+        return scrolled;
     }
-    let Some(d) = v.drag.as_mut() else { return };
+    let Some(d) = v.drag.as_mut() else { return scrolled };
     if down {
         match d.hit {
             Hit::Control(i) => {
@@ -1561,19 +1586,18 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     (d.from, d.value, d.fine) = (at, p.value(), fine);
                     if let Some(Kind::Stick(y)) = kind(i).map(|c| c.kind) { d.up = ps[y].value() }
                 }
-                let Some(c) = kind(i) else { return };
+                let Some(c) = kind(i) else { return scrolled };
                 if let Kind::Ring(by) = c.kind {
                     ring(s, sh, p, &ps[by], at, v);
-                    return;
+                    return scrolled;
                 }
                 d.moved |= (at - d.from).length() > 2.0;
-                if !d.moved { return }
+                if !d.moved { return scrolled }
                 let new = match c.kind {
                     // the pin has just been taken out: a hand that shakes doesn't put it back
-                    Kind::Pins(_) if p.value() == 0.0 && (at.y - d.from.y).abs() < Kind::PIN => return,
-                    Kind::Switch(_) | Kind::Slide(_) | Kind::Pins(_) => match draw::pointed(ed.panel.style.look, c, p, at, true) { Some(v) => v, None => return },
-                    Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Column(_) | Kind::Steps | Kind::Ring(_) => return,
-                    Kind::Value if p.steps().is_some_and(|n| n <= 3) => return,
+                    Kind::Pins(_) if p.value() == 0.0 && (at.y - d.from.y).abs() < Kind::PIN => return scrolled,
+                    Kind::Switch(_) | Kind::Slide(_) | Kind::Pins(_) => match draw::pointed(ed.panel.style.look, c, p, at, true) { Some(v) => v, None => return scrolled },
+                    k if tip::still(k, p.steps()) => return scrolled,
                     Kind::Stick(y) => {
                         let by = (at - d.from) / draw::suitcase::THROW * if fine { 0.1 } else { 1.0 };
                         if ps[y].snap(d.up - by.y) != ps[y].value() { ps[y].set(s, d.up - by.y) }
@@ -1638,7 +1662,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Studio(part) => if studio::drag(&ed.cables, sh, &mut v.studio, part, at) { cables::changed(s, ps) },
             Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Machines(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
         }
-        return;
+        return scrolled;
     }
     // the button came up
     match d.hit {
@@ -1673,4 +1697,5 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         Hit::Jack(_) => if let Some(c) = v.loose.take() && c.drop(&ed.cables, l.jack_at(at)) { cables::changed(s, ps) },
     }
     v.drag = None;
+    scrolled
 }

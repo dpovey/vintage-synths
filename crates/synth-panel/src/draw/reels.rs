@@ -217,6 +217,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     p.grad(Rect::from_min_max(glass.min, pos2(glass.max.x, y)), &[(0.0, shine(24)), (1.0, shine(5))]);
 
     for c in &l.controls {
+        let _own = p.own(c);
         let (q, m) = (&ps[c.index], c.rect.center());
         let hot = v.hover == Some(Hit::Control(c.index));
         match c.kind {

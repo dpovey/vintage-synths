@@ -191,6 +191,7 @@ fn matrix(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     p.fill(field.expand(3.0), 2.0, Color32::from_gray(0x1c));
     let n = columns.len();
     for (x, c) in columns.iter().enumerate() {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let hot = v.hover == Some(Hit::Control(c.index));
         if sh.learning() == Some(c.index) { p.fill(c.rect, 0.0, AMBER.gamma_multiply(0.6)) } else if hot { p.fill(c.rect, 0.0, shine(34)) }
@@ -232,6 +233,7 @@ fn bands(p: &Pen, l: &Layout) {
 
 fn controls(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     for c in l.controls.iter().filter(|c| !matches!(c.kind, Kind::Pins(_))) {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let (at, ghost, hot) = (q.value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
         let m = c.rect.center();

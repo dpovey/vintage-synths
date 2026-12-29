@@ -138,9 +138,25 @@ impl<U: Unit> Outboard<U> {
         U::run(sound, &|i| unsafe { self.ptrs[i].preview_plain(self.ptrs[i].modulated_normalized_value()) }, song, &self.shared, left, right);
     }
 
+    fn panel_editor(&self) -> PanelEditor<Saved<U::Params>> {
+        PanelEditor {
+            panel: U::panel(),
+            pedals: Vec::new(),
+            library: Arc::new(Library::new(Vec::new(), None, Arc::default())),
+            params: self.params.clone(),
+            size: self.params.size.clone(),
+            bindings: Arc::default(),
+            preset: Arc::default(),
+            surface: self.shared.clone(),
+            cables: Arc::new(synth_surface::cables::Board::new(&[])),
+            undrawn: Default::default(),
+        }
+    }
+
     /// For each effect's tests: the panel shows every parameter once, and the defaults are in the knobs' ranges.
     pub fn check_panel() {
         let s = Self::default();
+        synth_panel::check::panel(&s.panel_editor());
         let mut on_panel: Vec<usize> = U::panel().rows.iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect();
         on_panel.sort();
         assert_eq!(on_panel, (0..U::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
@@ -173,18 +189,7 @@ impl<U: Unit> Plugin for Outboard<U> {
     }
 
     fn editor(&mut self, _: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
-        synth_panel::create(PanelEditor {
-            panel: U::panel(),
-            pedals: Vec::new(),
-            library: Arc::new(Library::new(Vec::new(), None, Arc::default())),
-            params: self.params.clone(),
-            size: self.params.size.clone(),
-            bindings: Arc::default(),
-            preset: Arc::default(),
-            surface: self.shared.clone(),
-            cables: Arc::new(synth_surface::cables::Board::new(&[])),
-            undrawn: Default::default(),
-        })
+        synth_panel::create(self.panel_editor())
     }
 
     fn initialize(&mut self, io: &AudioIOLayout, config: &BufferConfig, _: &mut impl InitContext<Self>) -> bool {

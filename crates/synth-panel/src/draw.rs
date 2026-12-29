@@ -25,6 +25,7 @@ pub mod monitor;
 pub mod studio;
 pub mod suitcase;
 pub mod table;
+pub mod tip;
 pub mod touring;
 pub mod upright;
 
@@ -158,7 +159,7 @@ fn switch_pos(r: Rect, n: usize, y: f32) -> f32 {
     i / (n as f32 - 1.0).max(1.0)
 }
 
-struct Pen {
+pub(super) struct Pen {
     p: Painter,
     s: f32,
     style: Style,
@@ -176,7 +177,7 @@ impl Pen {
     /// The highlight on an edge cut into the panel.
     fn bevel(&self) -> Color32 { shine(28) }
     fn at(&self, p: Pos2) -> Pos2 { (p.to_vec2() * self.s).to_pos2() }
-    fn r(&self, r: Rect) -> Rect { Rect::from_min_max(self.at(r.min), self.at(r.max)) }
+    pub(super) fn r(&self, r: Rect) -> Rect { Rect::from_min_max(self.at(r.min), self.at(r.max)) }
     fn fill(&self, r: Rect, round: f32, c: Color32) { self.p.rect_filled(self.r(r), round * self.s, c); }
     fn edge(&self, r: Rect, round: f32, w: f32, c: Color32) {
         self.p.rect_stroke(self.r(r), round * self.s, Stroke::new(w * self.s, c), StrokeKind::Inside);
@@ -451,6 +452,7 @@ fn key(p: &Pen, r: Rect, black: bool, down: bool) {
 pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, library: &Library, cables: &Board) {
     let p = Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style };
     let (w, h) = (l.size.x, l.size.y);
+    tip::begin(ctx);
     p.p.rect_filled(ctx.screen_rect(), 0.0, Color32::from_gray(0x12));
     match def.style.look {
         Look::Wood => wood_panel(&p, def, l, ps, sh, v, preset),
@@ -485,6 +487,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         pedals::button(&p, l.effects, v.effects, any_on, v.hover == Some(Hit::Effects));
     }
     if v.effects { pedals::draw(&p, l, board, ps, sh, v) }
+    if v.lit.any() { tip::lights(&p, l, &tip::Painted::new(ctx), ps, v) }
     for i in 1..=3 {
         let k = 4.0 * i as f32;
         p.line(pos2(w - k - 2.0, h - 2.0), pos2(w - 2.0, h - k - 2.0), 1.0, shine(120));
@@ -493,39 +496,25 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         let t = format!("{:.0} %", k * 100.0);
         p.text(pos2(w - 30.0, h - 22.0), Align2::RIGHT_BOTTOM, &t, 20.0, LED);
     }
+    if let Some(words) = v.tip.shown().and_then(|(h, _)| crate::tip::words(h, def.style.look, l, ps, cables)) { tip::label(&p, l, &tip::Painted::new(ctx), v, words) }
 }
 
-/// What the display says: the preset, or the control being pointed at.
-fn shown(ps: &[P1], sh: &Shared, v: &View, preset: &str) -> String {
+/// What the display says: the preset, or what learning waits for.
+fn shown(ps: &[P1], sh: &Shared, preset: &str) -> String {
     if let Some(i) = sh.learning() {
         format!("Move a control for {}", ps[i].name())
-    } else if let Some(Hit::Control(i)) = v.hover {
-        format!("{}  {}", ps[i].name(), ps[i].text(ps[i].value()))
-    } else if let Some(t) = &v.jack {
-        t.clone()
     } else if preset.is_empty() {
         "Init".into()
     } else {
         preset.into()
     }
 }
-/// The display shows the preset, or the control being pointed at. `grey` is the shade of the arrow buttons.
+/// The display, with the arrows beside it. `grey` is the shade of the arrow buttons.
 fn display(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, grey: u8) {
     let d = l.display;
     p.fill(d.expand(2.0), 4.0, Color32::from_gray(0x08));
     p.grad(d, &[(0.0, Color32::from_rgb(0x1a, 0x09, 0x04)), (1.0, Color32::from_rgb(0x2c, 0x10, 0x06))]);
-    let mut shown = shown(ps, sh, v, preset);
-    if let Some(Hit::Control(i)) = v.hover.filter(|_| sh.learning().is_none())
-        && let Some(Placed { kind: Kind::Pick(list), .. }) = l.controls.iter().find(|c| c.index == i)
-    {
-        // what it means here, which may not be what the parameter's step is called
-        shown = format!("{}  {}", ps[i].name(), list[picked(list, ps[i].value(), ps[i].steps().unwrap_or(1))].label);
-    }
-    if let Some(Hit::Control(i)) = v.hover.filter(|_| sh.learning().is_none())
-        && let Some(Placed { kind: Kind::Stick(y), .. }) = l.controls.iter().find(|c| c.index == i)
-    {
-        shown = [i, *y].map(|k| format!("{}  {}", ps[k].name(), ps[k].text(ps[k].value()))).join("   ");
-    }
+    let shown = shown(ps, sh, preset);
     let wide = p.p.layout_no_wrap(shown.clone(), FontId::proportional(13.0 * p.s), AMBER).size().x / p.s;
     p.text(d.center(), Align2::CENTER_CENTER, &shown, 13.0f32.min(13.0 * (d.width() - 10.0) / wide), AMBER);
     p.grad(Rect::from_min_max(d.min, pos2(d.max.x, d.center().y)), &[(0.0, shine(26)), (1.0, shine(6))]);
@@ -574,6 +563,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
         p.print(pos2(r.center().x, r.min.y + 0.5), title, 9.5, *accent);
     }
     for c in &l.controls {
+        let _own = p.own(c);
         let q = &ps[c.index];
         let hot = v.hover == Some(Hit::Control(c.index));
         let ghost = sh.ghost(c.index);

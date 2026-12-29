@@ -75,6 +75,7 @@ fn label(p: &Pen, x: f32, y: f32, t: &str) {
 }
 
 fn control(p: &Pen, c: &Placed, ps: &[P1], sh: &Shared, v: &View) {
+    let _own = (!matches!(c.kind, Kind::Ring(_))).then(|| p.own(c));
     let q = &ps[c.index];
     let (at, ghost, hot, m) = (q.value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)), c.rect.center());
     let learning = sh.learning() == Some(c.index);
@@ -272,6 +273,7 @@ fn strip(p: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     p.line(pos2(r.min.x, y), pos2(r.max.x, y), 1.4, Color32::from_gray(0xd0));
     for x in [r.min.x + 3.0, r.max.x - 3.0] { p.disc(pos2(x, y), 5.0, BRASS, mix(BRASS, Color32::BLACK, 0.5)) }
     let Some(c) = l.controls.iter().find(|c| matches!(c.kind, Kind::Ring(_))) else { return };
+    let _own = p.owns(Hit::Control(c.index), IVORY);
     let [at, level, ..] = sh.readings();
     let m = pos2(place(at), y);
     if let Some(g) = sh.ghost(c.index) { p.line(pos2(place(g), y - 14.0), pos2(place(g), y + 14.0), 2.4, AMBER) }

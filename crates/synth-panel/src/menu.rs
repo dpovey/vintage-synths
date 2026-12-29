@@ -164,7 +164,7 @@ pub(super) fn display(m: &Menu, ps: &[P1], sh: &Shared, v: &View, preset: &str, 
     if let Some(t) = &d.message { let (a, b) = t.split_once('\n').unwrap_or((t, "")); return two(a.into(), b.into()) }
     if desk.transfer { return two("DATA TRANSFER".into(), "Press number 1: load a file   2: save".into()) }
     if d.armed { return two("WRITE this patch to the card".into(), desk.bank.map_or("Press a bank, then a number".into(), |b| format!("Bank {}: press a number", b + 1))) }
-    if let Some(Hit::Control(i)) = v.hover {
+    if let Some(i) = v.tip.turned() {
         // the stick has two parameters
         let y = if let Some((_, _, _, l)) = &v.layout { l.controls.iter().find_map(|c| if let Kind::Stick(y) = c.kind && c.index == i { Some(y) } else { None }) } else { None };
         return y.map_or_else(|| two(ps[i].name().into(), text(i)), |y| two(format!("{}  {}", ps[i].name(), text(i)), format!("{}  {}", ps[y].name(), text(y))));
