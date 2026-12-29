@@ -75,9 +75,10 @@ snappy, open hi-hat decay, cymbal tone and decay, accent.
   socket. Swing is left out because it had none.
 - **Added:** velocity below a plain step, LAST STEP as a number, START BY, separate outputs in the host, and the effects.
 - MASTER VOLUME goes further up than its mixer did, so that a kit is about as loud as the other synths.
+- SNAPPY brings in no wires on a plain step until it is about a sixth of the way up.
 - Pitch wheel and mod wheel do nothing.
 - Every sound is calculated from the service notes' circuits. Read as on a scope, how long each lasts, how loud and how high it is comes near the notes' table, except that the cymbal falls sooner and the cow bell later
   ([figures](../../notes/drum-machine.md#against-the-service-notes)). Against [recordings of three real units](../../notes/recordings.md#drum-80-and-the-tr-808), bass drum, snare drum, toms, rim shot,
-  maracas, closed hi-hat and cymbal agree; the cow bell and the open hi-hat are a little long, the hand clap is too short, and the snare drum's wires are gone sooner and too loud with SNAPPY low.
+  maracas, closed hi-hat and cymbal agree; the cow bell and the open hi-hat are a little long, and the hand clap is too short.
 
 How it works: [design](../../notes/drum-machine.md). Where the numbers come from: [findings](../../notes/findings.md#drum-80-based-on-the-roland-tr-808).

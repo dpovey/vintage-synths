@@ -17,7 +17,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Bass-81 | 21 | −22.7 (−27.9 to −14.7) | −22.5 (−27.9 to −14.5) | −0.5 | 0 |
 | Desk-71 | 20 | — | −18.0 (−18.1 to −17.9) | −2.6 | 0 |
 | Digi-83 | 32 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −3.8 | 3 |
-| Drum-80 | 19 | — | −20.6 (−23.1 to −19.4) | −1.0 | 0 |
+| Drum-80 | 19 | — | −20.6 (−23.1 to −19.4) | −1.7 | 0 |
 | Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
 | Frankensynth-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
 | Grid-71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −4.0 | 0 |
@@ -44,13 +44,13 @@ Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent wi
 - Quieter than −21 LUFS: turn it up towards −19.5, as far as the volume goes and with the true peak below −1.5 dBTP.
 - Between the two, leave it.
 
-Twelve patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-81 at −0.5.
+Eleven patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-81 at −0.5.
 
 ## Different on purpose
 
 - **Bass-81** is about 6 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
-- **Drum-80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Marching Ants (−22.7) and Paper Lanterns (−22.8) stop
-  short of full volume to keep their peaks under −1.5 dBTP.
+- **Drum-80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Paper Lanterns (−22.8) stops short of full
+  volume to keep its peak under −1.5 dBTP, and so did Marching Ants (−22.3) before its snare drum was corrected; its volume was left.
 - **Bitten Fence** and **Homework Excuse** on Mono-78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
   runs into the drive pedal, both after the volume, so the volume is part of their tone.
 - **Alpine Whistle** on Mono-78 is at −13.9, just over the limit since its triangle was corrected; it was left.

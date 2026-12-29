@@ -36,7 +36,7 @@ LEVEL up and the other knobs in the middle.
 | Sound | Time to a tenth, ms: notes | Ours | Volts: notes | Ours |
 |---|---|---|---|---|
 | Bass drum | 300 (50 to 800 with DECAY) | 331 (43 to 1214) | 3.5 | 5.0 |
-| Snare drum | 60 | 61 | 3 | 3.6 |
+| Snare drum | 60 | 66 | 3 | 3.1 |
 | Low, mid, hi tom | 200, 130, 100 | 187, 125, 97 | 3.5, 3, 3.5 | 4.9, 4.6, 5.0 |
 | Low, mid, hi conga | 180, 100, 80 | 213, 103, 103 | 3.5, 3, 3.5 | 3.7, 2.4, 3.8 |
 | Rim shot | 10 | 12 | 3 | 3.8 |
@@ -58,8 +58,8 @@ The hi-hats and the cymbal came out of our circuits too loud, by a cause we did 
 - **Folding:** the six oscillators' strongest line that comes back from above the sample rate is 66 dB below their loudest; the cow bell's is 51 dB below, close beside its 800 Hz. Hi-hats and
   cymbal are within 3 dB, in each third of an octave down to 30 dB below the strongest, of what they are at eight times the rate.
 - **CPU:** 3.3 % of one core of an M5 Pro for a usual pattern, 8.6 % with every sound on every step at 48 kHz, 1 % when nothing sounds.
-- **Loudness:** kits play between −23.1 and −19.4 LUFS, with true peaks up to −1.0 dBTP ([all patches](levels.md)).
+- **Loudness:** kits play between −23.1 and −19.4 LUFS, with true peaks up to −1.7 dBTP ([all patches](levels.md)).
 
 ## Not covered
 
-It has not been listened to or opened in Logic. [Recordings of three units](recordings.md#drum-80-and-the-tr-808) show its hand clap too short and the snare drum's wires different, which is not corrected yet. Our circuits leave out how parts differ from unit to unit, and how they warm up.
+Only its snare drum and closed hi-hat have been listened to, blind and beside recordings; it has not been opened in Logic. [Recordings of three units](recordings.md#drum-80-and-the-tr-808) show its hand clap too short, which is not corrected yet. Our circuits leave out how parts differ from unit to unit, and how they warm up.

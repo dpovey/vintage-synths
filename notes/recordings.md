@@ -10,7 +10,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | [Mono-78](#mono-78-and-the-ms-20) | waves, glide | square, PW range | narrow pulse 12 → 7 %; triangle rounded at one tip; glide in volts, with an even fall | filter slope and peak, envelopes, drift |
 | [Bass-81](#bass-81-and-the-tb-303) | square, saw, filter, accents, gate | square's width and tone, saw up to its 5th harmonic, filter with and without resonance, accent's height, gate | shortest decay 68 → 90 ms, which is also every accent's | slide, the square at other pitches, how the knobs turn |
 | [Twin-77](#twin-77-and-the-cs-80) | waves, pulse width, noise, resonance, spread, how 14 fixed tones rise and fall | saw, pulse, high-pass at its lowest | resonance's scale, width modulation ±20 → ±40 points, darker noise, sine with harmonics, voices differ in level, the amplifier's decay, 13 fixed tones | release, the filter's envelope, touch, ring modulator, tremolo and chorus |
-| [Drum-80](#drum-80-and-the-tr-808) | all sixteen sounds at up to 25 settings, three units | bass drum, toms, rim shot, maracas, cymbal, accents | snare drum's tones and length, closed hi-hat; not yet [SNAPPY and the hand clap](#proposed-corrections) | volts, the noise's own spectrum, how the knobs turn |
+| [Drum-80](#drum-80-and-the-tr-808) | all sixteen sounds at up to 25 settings, three units | bass drum, toms, rim shot, maracas, cymbal, accents | snare drum's tones, wires and length, closed hi-hat; not yet [the hand clap](#proposed-corrections) | volts, the noise's own spectrum, how the knobs turn |
 | [Hybrid-87](#hybrid-87-and-the-d-550) | the factory bank's settings, eight factory patches made of waves only | patch files, pitches, harmonics of open waves, length of times | nothing; [envelopes and low cutoffs](#proposed-corrections) | touch, chorus, reverb and LFO rates; its sampled sounds are our own |
 | [Quad-78](#quad-78-and-the-jupiter-4) | saw, square and pulse on 18 keys; spread, glide and arpeggio | saw, square, spread, glide | nothing | why the pulse's width follows the keys there, filter, envelopes |
 | [String-74](#string-74-and-the-solina) | tuning, 26 keys' harmonics, ensemble, release, crescendo | all five, the highest keys apart | set from these recordings | bass cut and bass level, stereo |
@@ -38,7 +38,6 @@ None of these is made yet. "Certainty" is high where two units or two kinds of s
 | Hybrid-87, level envelopes | levels move along a cube, so they start slowly and end steeply | falls are even in dB, 50 to 80 dB in the time set; rises come within 3 dB of the top 1.5 to 5 times sooner | low: an envelope fitted to this was heard blind, on a slow pad, as further from the recording than ours (F-425) | not known until the cause is |
 | Hybrid-87, filter envelopes | the filter closes in 2.0 to 2.4 s (Stereo Polysynth) | in 1.2 s, on one patch | medium | sounds with a falling filter get dark sooner |
 | Hybrid-87, low cutoff | a saw with a low cutoff keeps its pulse width and harmonics, and gets quiet | the width has no effect: Afterthought's saw, set to C2, is a sine at twice that pitch, which is the key's, where ours sounds an octave below the key; Soundtrack is 10 to 21 dB louder than ours | medium | dark patches become purer and louder, and patches like Afterthought go up an octave, to the key |
-| Drum-80, SNAPPY | at 25 % the wires at 4 kHz are 14 to 19 dB below the whole, by TONE; at 100 % the drum falls to a tenth in 52 to 61 ms | 26 to 32 dB below at 25 %; 69 to 78 ms at 100 % | high that the wires differ, not in how: with only their level lowered, a listener heard the drum closer to the original but missed the wires, also with SNAPPY at 50 % | wires that ring longer, and fewer of them with SNAPPY low |
 | Drum-80, hand clap | a tenth after 32 ms; 26 dB below the whole at 500 Hz | 66 and about 98 ms in two units; 17 to 18 dB below. Of the parts printed under "portion changed", ours lacks 10 kΩ from −15 V to the emitter of Q70, so try that first | medium | a thicker clap with more tail |
 
 Frankensynth-26's Mono-82 oscillator still has its sub as high as the saw, because its patches were balanced with it.
@@ -247,8 +246,8 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
 | Rim shot, claves, maracas, cow bell | 9, 22, 20, 122 ms | 10, 29, 18, 168 ms | the same |
 | Cow bell's two tones | 824 and 558 Hz; the early unit 883 and 608 | 800 and 540 Hz | the same |
 | Snare drum's shells | 172 and 340 Hz; the early unit 186 and 339, the third 175 and 328 | 250 and 498 Hz | 174 and 336 Hz |
-| Snare drum, a tenth after, TONE at 50 %, SNAPPY at 0 and 50 % | 57, 61 ms | 46, 50 ms | 60, 57 ms |
-| Snare drum at 4 kHz with SNAPPY at 25 %, over five settings of TONE | 25 to 32 dB below the whole | 10 to 16 dB more than there | the same |
+| Snare drum, a tenth after, TONE at 50 %, SNAPPY at 0, 50 and 100 % | 57, 61, 78 ms | 46, 50, 49 ms | 60, 66, 71 ms |
+| Snare drum at 4 kHz with SNAPPY at 25 %, over five settings of TONE | 25 to 32 dB below the whole | 10 to 16 dB more than there | 1 to 3 dB more than there |
 | Closed hi-hat | 40 ms; the early unit 48 to 50; service notes 50 | 33 ms | 45 ms |
 | Open hi-hat, DECAY at 75 % | 471 ms | 646 ms | the same |
 | Cymbal, TONE and DECAY both at 50, 75 and 100 % | 563, 527, 293 ms | 604, 506, 246 ms | the same |
@@ -256,12 +255,14 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
 | Hand clap | 66 ms; the early unit mostly 92 to 102 | 32 ms | the same |
 
 - **The snare drum changed in production.** The service notes' page 9 prints other parts for it than the main schematic under "portion changed": C58 0.056 µF, C61 0.015 µF, R191 10 kΩ and R200 0 Ω, which calculate to 173 and 336 Hz. All three units sound like those, so Drum-80 now has them.
-- **SNAPPY.** At 0 the wires are silent on a plain stroke there and here. At 25 % ours let 10 to 16 dB too much through at 4 kHz, at 50 % 1 to 2, and with more they fall sooner: 52 to 61 ms to a tenth at 100 %, by TONE, where his unit takes 69 to 78. Not corrected yet.
+- **SNAPPY.** The drum's tones and its wires were measured apart, in octaves from 1 to 16 kHz over time, with LEVEL full as on his unit. With the printed parts the wires were 13 dB too loud with SNAPPY at 25 %, and 4 to 6 dB weak from 40 ms on with it further up.
+  Two values, chosen by us, bring them within 1.5 dB over those octaves together with SNAPPY at 50 % or more, at the start and in the tail: 0.63 µF for C51's printed 0.47, as in the closed hi-hat, and 0.43 V lost on the way to it.
+  Left over: they are up to 3 dB strong above 8 kHz and up to 2.5 weak below 2, and at 25 % the tail is 3 dB weak from 40 ms on, 7 from 70 on at 2 to 8 kHz. On a plain stroke SNAPPY does nothing below 16 %, before 5 %; none of the recordings has it between 0 and 25 %, or says which strokes are accented. Heard blind beside his unit, the new wires were closer at all four settings, and his still rang slightly longer at 25, 50 and 75 %. Lowering their level alone had been heard as worse, because the tail was then 6 to 8 dB weak.
 - **The closed hi-hat** has 0.63 µF where the schematic prints 0.47, an electrolytic capacitor with a wide tolerance. That gives 45 ms, between the two units.
 - **The tones of cow bell, hats and cymbal** differ between units by up to 10 %, so ours stay. So does the cymbal's length: within 16 % with both knobs alike, up to 42 % long at low TONE and 24 % short at full.
 - **The open hi-hat** is longer in ours than in Fischer's, but the service notes give 450 ms for the middle and the early unit reaches about 730 at full. It stays.
 - **The bass drum** starts a little differently: in Fischer's strokes the third half-cycle is as tall as the first, in ours 0.71 to 0.76 of it. With DECAY in the middle his lasts longer than ours, which has the service notes' 300 ms.
-- **The snare's wires and the hand clap** are brighter in ours: 5 to 9 dB more of them at 16 kHz.
+- **The snare's wires and the hand clap** are brighter in ours at 16 kHz: 2 to 3.5 dB for the wires, with SNAPPY at 50 % or more, and 5 to 9 for the clap.
 
 ## Hybrid-87 and the D-550
 

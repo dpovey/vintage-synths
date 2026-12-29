@@ -1,5 +1,5 @@
 //! The original's sound circuits, part by part: volts, ohms, farads and seconds, with the parts numbered as in its service notes.
-//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-326, F-423).
+//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-326, F-427).
 //!
 //! A bridged T around an op-amp rings when it is struck: the drums. A `Swing` amplifier chops an envelope with a sound: everything with noise
 //! or metal in it.
@@ -289,6 +289,10 @@ pub struct Snare {
     level: Level,
 }
 impl Snare {
+    /// C51, which holds the wires' envelope. 0.47 is printed; with it they are gone too soon. This is what the closed hi-hat's C63 has too, and within an electrolytic's tolerance (F-426).
+    const C51: f64 = 0.63e-6;
+    /// What is lost on the way to it besides one junction, in volts. Chosen for how loud the wires are with SNAPPY at a quarter; at the top it hardly matters.
+    const LOST: f32 = 0.43;
     fn new(sr: f32) -> Self {
         let drums = Dial::new(|tone| {
             let mut c = Circuit::default();
@@ -314,7 +318,7 @@ impl Snare {
         });
         let mut c = Circuit::default();
         let (e, m, x) = (c.node(), c.node(), c.node());
-        c.capacitor(e, GROUND, 0.47e-6);
+        c.capacitor(e, GROUND, Self::C51);
         c.resistor(e, m, 15e3);
         c.capacitor(m, GROUND, 0.1e-6);
         c.resistor(m, x, 15e3);
@@ -327,7 +331,7 @@ impl Snare {
         let pulse = self.pulse.next();
         let [drums] = self.drums.turn(tone.at).process([pulse]);
         let [e, x, _] = self.wires.outputs([0.0; 2]);
-        let up = charge(pulse * (1.0 + 10.0 * snappy.at) / 11.0 - DIODE, e, 330.0);
+        let up = charge(pulse * (1.0 + 10.0 * snappy.at) / 11.0 - DIODE - Self::LOST, e, 330.0);
         let i = [up, -self.vca.next(noise, x, self.wires.through(1, 1))];
         let [_, _, wires] = self.wires.outputs(i);
         self.wires.advance(i);
