@@ -36,7 +36,7 @@ LEVEL up and the other knobs in the middle.
 | Sound | Time to a tenth, ms: notes | Ours | Volts: notes | Ours |
 |---|---|---|---|---|
 | Bass drum | 300 (50 to 800 with DECAY) | 331 (43 to 1214) | 3.5 | 5.0 |
-| Snare drum | 60 | 61 | 3 | 3.1 |
+| Snare drum | 60 | 61 | 3 | 3.6 |
 | Low, mid, hi tom | 200, 130, 100 | 187, 125, 97 | 3.5, 3, 3.5 | 4.9, 4.6, 5.0 |
 | Low, mid, hi conga | 180, 100, 80 | 213, 103, 103 | 3.5, 3, 3.5 | 3.7, 2.4, 3.8 |
 | Rim shot | 10 | 12 | 3 | 3.8 |
