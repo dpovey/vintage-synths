@@ -16,7 +16,7 @@ the file for its second channel. notes/recordings.md says what was compared and 
   level PART ...          how fast a note rises and falls, in dB a second; a fall is even in dB when both its halves are as steep. A release is
                           best given as a part of its own
   whistle PART ...        a filter that rings by itself and follows an envelope, one part for each fall, from where the key is let go: whether its pitch falls as an
-                          exponential in octaves, whether its level is straight in octaves, and its harmonics 2, 3 and 5 against the 1st along the way
+                          exponential in octaves, whether its level is straight in octaves and where that reaches nothing, and its harmonics 3 and 5 against the 1st along the way
   pulse PART ...          the width of a steady low pulse with no saw to divide by; the coupling's high-pass and a low-pass are fitted with it
   noise PART ...          noise through a low-pass, all parts averaged: which ladder fits its quarter octaves, with white noise and with any even tilt of it
   self-test               measures sounds it makes itself, with known settings
@@ -311,7 +311,8 @@ def whistle(name, x, sr):
     if end < 20:
         raise SystemExit(f"{name}: no whistle to follow")
     t, f, a = t[:end], f[:end], a[:end]
-    straight = np.abs(np.polyval(np.polyfit(f, a, 1), f) - a).mean() / a.max()
+    line = np.polyfit(f, a, 1)
+    straight, silent = np.abs(np.polyval(line, f) - a).mean() / a.max(), 2 ** (-line[1] / line[0])
     fits = [least_squares(lambda p: 1200 * (p[0] + p[1] * np.exp(-t / np.exp(p[2])) - f), [f[-1] - 0.5, 2, np.log(tau)], loss="soft_l1", f_scale=5) for tau in (0.2, 0.5, 1)]
     r = min(fits, key=lambda r: r.cost)
     off = np.median(np.abs(1200 * (r.x[0] + r.x[1] * np.exp(-t / np.exp(r.x[2])) - f)))
@@ -324,10 +325,10 @@ def whistle(name, x, sr):
         if len(at):  # six periods, stretched to one length
             y = np.interp(np.interp(np.arange(0, 6, 1 / 256), np.arange(7), up[at[0]:at[0] + 7]), np.arange(len(x)), x)
             y = db(np.fft.rfft(y * np.hanning(len(y))))  # the window hides the level's fall
-            over[want] = [y[6 * k] - y[6] for k in (2, 3, 5)]
-    print(f"{name}: {2**f[0]:.0f} to {2**f[-1]:.0f} Hz in {t[-1]:.2f} s; in octaves an exponential of {np.exp(r.x[2]):.3f} s, off by {off:.0f} cents; level straight in octaves "
-          f"within {100 * straight:.1f} % of its top; harmonics 2, 3 and 5 " + ", ".join(f"at {k} Hz {' '.join(f'{v:.0f}' for v in h)}" for k, h in over.items()) + " dB")
-    return np.exp(r.x[2]), off, straight, over
+            over[want] = [y[6 * k] - y[6] for k in (3, 5)]  # the 2nd is hidden by what the falling pitch spreads
+    print(f"{name}: {2**f[0]:.0f} to {2**f[-1]:.0f} Hz in {t[-1]:.2f} s; in octaves an exponential of {np.exp(r.x[2]):.3f} s to {2**r.x[0]:.0f} Hz, off by {off:.0f} cents; level straight in octaves "
+          f"within {100 * straight:.1f} % of its top, to nothing at {silent:.0f} Hz; harmonics 3 and 5 " + ", ".join(f"at {k} Hz {' '.join(f'{v:.0f}' for v in h)}" for k, h in over.items()) + " dB")
+    return np.exp(r.x[2]), 2 ** r.x[0], off, straight, silent, over
 
 
 def pulse(name, x, sr):
@@ -347,7 +348,7 @@ def pulse(name, x, sr):
             key=lambda r: r.cost)
     e = np.sqrt((off(r.x) ** 2).mean())
     print(f"{name}: {f:.2f} Hz, {100 * r.x[0]:.1f} % wide, high-pass at {r.x[3]:.0f} Hz, {len(h)} harmonics off by {e:.2f} dB")
-    return r.x[0], e
+    return r.x[0], r.x[3], e
 
 
 # what stands under each one's response, to which the feedback is added; and the feedback at which it rings by itself
@@ -356,8 +357,11 @@ LADDERS = {"diodes": (lambda s: s**4 + 19 / 3 * s**3 + 35 / 3 * s**2 + 6 * s + 1
 
 
 def noise(name, parts):
-    size, power, count = 4096, 0, 0
-    for x, sr in parts:
+    sr = parts[0][1]
+    if any(rate != sr for _, rate in parts):
+        raise SystemExit("the parts have different sample rates")
+    size, power, count = 4096 * round(max(1, sr / 48000)), 0, 0
+    for x, _ in parts:
         for i in range(0, len(x) - size + 1, size // 2):
             power = power + np.abs(np.fft.rfft(x[i:i + size] * np.hanning(size))) ** 2
             count += 1
@@ -365,7 +369,7 @@ def noise(name, parts):
         raise SystemExit(f"each part needs {size / sr:.3f} s")
     hz = np.fft.rfftfreq(size, 1 / sr)
     c = 60 * 2 ** (np.arange(33) / 4)
-    c = c[c < 0.4 * sr]
+    c = c[c < min(0.4 * sr, 18000)]
     y = np.array([10 * np.log10(power[(hz >= f / 2**0.125) & (hz < f * 2**0.125)].mean() / count + 1e-20) for f in c])
     out = {}
     for tilt in (0.001, 6):
@@ -444,22 +448,29 @@ def self_test():
     for tau, third in ((0.3, 0.02), (0.8, 0.005)):
         e = np.exp(-t / tau)
         turn = 2 * np.pi * np.cumsum(60 * 2 ** (3 * e)) / sr
-        got, off, straight, over = whistle("whistle", e * (np.sin(turn) + third * np.sin(3 * turn)), sr)
-        assert abs(got / tau - 1) < 0.05 and off < 5 and straight < 0.01 and all(abs(h[1] - 20 * np.log10(third)) < 1 for h in over.values()), (got, off, straight, over)
-    _, _, straight, _ = whistle("whistle", e**3 * np.sin(turn), sr)
+        sound = np.sin(turn) + third * np.sin(3 * turn) + 0.01 * np.sin(5 * turn) + 0.02 * np.sin(4 * turn)
+        got, end, off, straight, silent, over = whistle("whistle", e * sound, sr)
+        assert abs(got / tau - 1) < 0.05 and abs(end / 60 - 1) < 0.03 and off < 5 and straight < 0.01 and abs(silent / 60 - 1) < 0.03, (got, end, off, straight, silent)
+        assert {300, 200, 120} <= set(over) and np.allclose(list(over.values()), [20 * np.log10(third), -40], atol=1), over
+    *_, straight, silent, _ = whistle("whistle", np.maximum(e - 0.2, 0) * sound, sr)  # nothing is left 0.6 octaves above the end
+    assert straight < 0.01 and abs(silent / 60 / 2**0.6 - 1) < 0.03, (straight, silent)
+    *_, straight, _, _ = whistle("whistle", e**3 * sound, sr)
     assert straight > 0.03, straight
 
     for f, w in ((23, 0.475), (23, 0.5), (60, 0.2), (33, 0.05)):
         n = np.arange(1, int(8000 / f))
         a = 2 * np.sin(np.pi * n * w) / n / np.sqrt(1 + (50 / n / f) ** 2) / (1 + (n * f / 2500) ** 2) ** 2
-        got, e = pulse("pulse", sum(b * np.sin(2 * np.pi * k * f * t + k) for k, b in zip(n, a)), sr)
-        assert abs(got - w) < 0.002 and e < 0.5, (got, e)
+        got, high, e = pulse("pulse", sum(b * np.sin(2 * np.pi * k * f * t + k) for k, b in zip(n, a)), sr)
+        assert abs(got - w) < 0.002 and abs(high / 50 - 1) < 0.05 and e < 0.5, (got, high, e)
 
     white, hz = np.fft.rfft(np.random.default_rng(1).normal(size=20 * sr)), np.fft.rfftfreq(20 * sr, 1 / sr)
     for kind, (under, rings) in LADDERS.items():
         y = np.fft.irfft(white / (under(1j * hz / 400) + 0.3 * min(rings, 10)))
         got = noise(kind, [(y + 1e-4 * np.abs(y).max() * np.random.default_rng(2).normal(size=len(y)), sr)])
         assert min(LADDERS, key=lambda k: got[k, False][0]) == kind and got[kind, False][0] < 0.5, got
+    tilted = white * np.r_[0, hz[1:] / 300] ** (3 / 6.0206) / LADDERS["4 poles"][0](1j * hz / 400)  # 3 dB an octave up
+    got = noise("tilted", [(np.fft.irfft(tilted), sr)])
+    assert got["4 poles", True][0] < 0.5 and abs(got["4 poles", True][1] - 3) < 0.3, got
 
 
 if __name__ == "__main__":

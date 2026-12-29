@@ -5,8 +5,8 @@ Some sources don't say outright that they are of hardware, or which model; each 
 
 | Synth | Compared | Agreement | Corrected | Still unknown |
 |---|---|---|---|---|
-| [Mono-82](#mono-82-and-the-sh-101) | pulse width and its modulation, self-oscillation, filter, sub, envelope | pulse width; four poles; bass lost to resonance; how the envelope moves filter and loudness; its LFO goes faster | nothing; [sub and pulse are too loud, self-oscillation too clean](#proposed-corrections) | envelopes' times, noise's level |
-| [Duo-78](#duo-78-and-the-odyssey) | how steeply the filter falls, a square, a glide | four poles; the glide up; the square within 2.4 points | nothing | the glide down, saw, envelopes, resonance, ranges |
+| [Mono-82](#mono-82-and-the-sh-101) | pulse width and its modulation, self-oscillation, filter, sub, envelope | pulse width; four poles; bass lost to resonance; the envelope's law; its LFO goes faster | nothing; [sub and pulse are too loud, self-oscillation too clean](#proposed-corrections) | envelopes' times, noise's level |
+| [Duo-78](#duo-78-and-the-odyssey) | how steeply the filter falls, a square, a glide | four poles; the glide up | nothing | the glide down, the square's exact width, saw, envelopes, resonance, ranges |
 | [Mono-78](#mono-78-and-the-ms-20) | waves, glide | square, PW range | narrow pulse 12 → 7 %; triangle rounded at one tip; glide in volts, with an even fall | filter slope and peak, envelopes, drift |
 | [Bass-81](#bass-81-and-the-tb-303) | square, saw, filter, accents, gate | square's width and tone, saw up to its 5th harmonic, filter with and without resonance, accent's height, gate | shortest decay 68 → 90 ms, which is also every accent's | slide, the square at other pitches, how the knobs turn |
 | [Twin-77](#twin-77-and-the-cs-80) | waves, pulse width, noise, resonance, spread, how 14 fixed tones rise and fall | saw, pulse, high-pass at its lowest | resonance's scale, width modulation ±20 → ±40 points, darker noise, sine with harmonics, voices differ in level, the amplifier's decay, 13 fixed tones | release, the filter's envelope, touch, ring modulator, tremolo and chorus |
@@ -20,23 +20,23 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | Digi-83 (DX7) | no recording; 256 factory voices against MSFA, an open-source engine: F-337 | loudness within 0.2 dB, spectrum within 1.6 dB | nothing | everything only a real unit can show: F-101 |
 | Chorus-82, Ensemble-74 | the Juno-60's chorus and the Solina's ensemble, as in Poly-82 and String-74: F-31, F-119 | both | set from these recordings | the other choruses |
 | Poly-78 (Prophet-5) | nothing: [the only lossless samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
-| Octa-80 (OB-Xa) | nothing: [only the later OB-8 can be had](#waiting-for-a-person) | — | nothing | everything |
+| Octa-80 (OB-Xa) | nothing: [even the later OB-8's samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Table-82 (PPG Wave 2.2) | nothing: [only finished sounds](#looked-at-and-not-used). Its waves are our own, so only filter and envelopes could be compared | — | nothing | everything |
-| [Grid-71](#grid-71-and-the-vcs3) (Synthi A) | the filter's slope on noise, an oscillator's sweep | both, as far as they can be read | nothing | nearly everything: the recordings give no settings |
+| [Grid-71](#grid-71-and-the-vcs3) (Synthi A) | the filter's slope on noise, an oscillator's sweep | nothing speaks against either | nothing | nearly everything: the recordings give no settings |
 | Desk-71 (Synthi 100) | nothing: no recording of single sounds found | — | nothing | everything |
 | Wire-75 (ondes Martenot) | nothing: [no recording of one that may be downloaded](#looked-at-and-not-used) | — | nothing | everything |
 | Frankensynth-26 | has no original | — | — | — |
 
 ## Proposed corrections
 
-None of these is made yet. "Certainty" is high where two units or two kinds of source agree, or one unit shows the same on every key; medium otherwise.
+None of these is made yet. "Certainty" is high where two units or two kinds of source agree, or one unit shows the same on every key; medium otherwise, or low where the row says why.
 
 | Synth | Now | The original | Certainty | What would sound different |
 |---|---|---|---|---|
 | Drum-80, snare drum | shells at 250 and 498 Hz; a tenth after 36 to 46 ms with SNAPPY at 50 | 172 to 186 and 327 to 340 Hz in three units; 47 to 66 ms, by TONE. The service notes print other parts for them under "portion changed": C58 0.056 µF, C61 0.015 µF, R191 10 kΩ, R200 0 Ω, which calculate to 173 and 336 Hz | high | a lower, fuller and longer snare |
 | Drum-80, SNAPPY | at 0 the wires are still heard: at 4 kHz 22 to 24 dB below the whole at any TONE; at 25, 12 to 14 below | 31 to 46 dB below at 0, by TONE; 26 to 32 at 25 | high | a cleaner drum with SNAPPY low |
 | Mono-82, sub oscillator | as high as the saw | 0.52 of the saw's height: two samples with a steady filter, the mixer's resistors (820 kΩ for 470), and [measurements by others](#mono-82-and-the-sh-101) on three units | high | the sub 6 dB quieter at the same slider: less weight in patches that use it, unless they are set anew |
-| Mono-82, self-oscillation | 3rd harmonic 55 dB below the 1st at the top of RESONANCE, less below it | 37 to 43 dB below from 500 to 200 Hz in eight sweeps, and 41 in an earlier sample; 57 in another | medium | a whistling filter with a little more edge, hardly audible alone |
+| Mono-82, self-oscillation | 3rd harmonic 55 dB below the 1st at the top of RESONANCE, less below it | 37 to 40 dB below at 500 to 300 Hz, 43 to 51 at 120, in 13 sweeps of one unit; 41 in one of two other samples and 57 in the other | low: the recordings disagree, and it isn't known what part makes it | a whistling filter with a little more edge, hardly audible alone |
 | Mono-82, pulse | as high as the saw | about 0.68 of it, from the resistors (680 kΩ for 470) and the same measurements by others; not measured by us | medium | the pulse 3 dB quieter |
 | Hybrid-87, level envelopes | levels move along a cube, so they start slowly and end steeply | falls are even in dB, 50 to 80 dB in the time set; rises come within 3 dB of the top 1.5 to 5 times sooner | high | pads and brass speak at once; tails fall evenly and are gone sooner |
 | Hybrid-87, filter envelopes | the filter closes in 2.0 to 2.4 s (Stereo Polysynth) | in 1.2 s, on one patch | medium | sounds with a falling filter get dark sooner |
@@ -78,10 +78,10 @@ The sweeps are 13 falls of the filter ringing by itself, by freezegelman, with n
 |---|---|---|
 | Pulse width as its modulation goes from end to end (FX 36, 149 Hz) | 51 to 4.3 % | 50 to 4.9 % |
 | Fastest LFO heard | 39.6 Hz | 30 Hz, the manual's figure |
-| Self-oscillation, 3rd harmonic below the 1st | −57 dB at 579 Hz (FX 30), −41 at 289 Hz (FX 20) | −57 dB at any pitch |
-| The same in eight of the sweeps | −37 to −38 dB at 500 Hz, −38 to −40 at 300, −41 to −43 at 200 | −55 dB at 300 and 200 Hz at the top of RESONANCE, −60 a little below it |
-| Filter's fall after the key is let go | an exponential in octaves, off by 1 to 14 cents over 2 to 3 octaves | the same law |
-| Loudness during that fall | straight in octaves of the filter, within 0.2 to 2 % of its top: one envelope moves both, the loudness in proportion | the same, within 0.1 % |
+| Self-oscillation, 3rd harmonic against the 1st | −57 dB at 579 Hz (FX 30), −41 at 289 Hz (FX 20) | −55 dB at the top of RESONANCE, −60 with it at 95 %, at any pitch |
+| The same in the 13 sweeps, at 500, 300, 200 and 120 Hz | −37 to −38, −38 to −40, −40 to −45, −43 to −51 dB | |
+| Filter's fall after the key is let go | an exponential in octaves in 11 of 13 sweeps, off by 1 to 14 cents over 2 to 3 octaves; the other two are off by 26 and 29 | an exponential in octaves |
+| Loudness during that fall | straight in octaves of the filter, within 0.2 to 2 % of its top; in 8 of the 11 it reaches nothing 0.2 to 1.3 octaves above where the filter settles, in 3 at the same place | straight in octaves, within 0.5 %; reaches nothing where the filter settles |
 | Filter fitted with four, three and two poles, off by (BS02) | 0.1 to 0.3, 0.3 to 0.6, 0.7 to 1.5 dB | four poles |
 | Feedback with much resonance, which sets how much bass is lost; 4 is where it rings by itself | about 3 to 3.5, in fits off by 2 to 3 dB because the filter moves | 3.2 to 3.7 at the top of RESONANCE with the sub at the original's height, 2.1 with ours |
 | Sub's height, the saw's being 1 | 0.52 with a steady filter (BS01, BS02), 0.5 to 0.7 in most fits of the resonant ones | 1.00 |
@@ -90,8 +90,9 @@ The samples don't say where the sub's slider stood, but the height is close to w
 an open-source emulator, report three units with the sub 0.5 to 0.85 dB below the saw and the pulse 1.1 to 1.5 above it, by their mean power; that is 0.52 to 0.55 and 0.65 to 0.69 of the saw's height.
 
 The LFO stays: one recording against the manual isn't enough to change it.
-The sweeps bear out the other sample, so it is now a [proposal](#proposed-corrections). Their 3rd harmonic
-probably comes from the filter itself: from 500 to 200 Hz the level falls by 5 to 6 dB and the 3rd by 4 to 5 more, where a cubic distortion after the amplifier would take off 10 to 12.
+The filter's own tone is now a [proposal](#proposed-corrections), because the sweeps agree with one of the two samples.
+Where its 3rd harmonic arises is open. It weakens as the sound gets lower and quieter, which ours doesn't, but only half as fast as a cubic distortion after the amplifier would make it.
+That the loudness is gone before the filter settles may be the amplifier's doing, or a filter that rings less at low notes.
 
 ## Duo-78 and the Odyssey
 
@@ -104,7 +105,7 @@ Two clips by eon_polyphonic, who doesn't name the model or the settings, have si
 | | Odyssey | Duo-78 |
 |---|---|---|
 | A pulse at 23 Hz, 60 harmonics | 47.6 % wide, the same at four moments, off by 0.24 dB; a high-pass at 61 Hz | 50 % with WIDTH at 0 |
-| Glide up from 107 to 380 Hz | an exponential in semitones, 0.59 s, off by 3 cents; one in hertz is off by 14 | the same law |
+| Glide up from 107 to 334 Hz | an exponential in semitones, 0.59 s, off by 3 cents; one in hertz is off by 14 | the same law |
 | Glide down from 320 to 103 Hz | nearly even, 0.54 octaves a second, over the whole 3.3 s recorded | an exponential in semitones |
 
 - **The square stays at 50 %.** The knob may not have stood at its end, and one unit's trimmer can be that far off.
@@ -112,7 +113,7 @@ Two clips by eon_polyphonic, who doesn't name the model or the settings, have si
 
 ## Poly-82 and the Juno-6
 
-voxlab recorded a Juno-6's oscillators at C2, one at a time, at 192 kHz, with the pulse width at each mark from 0 to 10. The Juno-6 is the Juno-60 without memories. Poly-82 was set from a Juno-60's
+voxlab recorded a Juno-6's oscillators at C2, one at a time, at 192 kHz, with the pulse width at each mark from 0 to 10. The other sliders aren't given; we take them as at 10. The Juno-6 is the Juno-60 without memories. Poly-82 was set from a Juno-60's
 [recordings](https://github.com/pendragon-andyh/Juno60), measured here in the same way.
 
 | | Juno-6 | Juno-60 | Poly-82 |
@@ -120,6 +121,7 @@ voxlab recorded a Juno-6's oscillators at C2, one at a time, at 192 kHz, with th
 | Saw against the pulse, above the bass | +0.6 dB | set from it | +0.5 dB |
 | Sub against the pulse, the same | −1.0 dB | set from it | −0.5 dB |
 | Pulse width at 0, 2.5, 5, 7.5 and 10 | 48.8, 37.6, 23.5, 9.1, 2.7 % (2.5 and 7.5 read between two marks) | 49.7, 45.0, 30.7, 17.4, 5.3 % | 50, 39, 27.5, 16, 5 % |
+| Noise against the pulse, 100 Hz to 1 kHz | −12.4 dB | set from it | −9.2 dB |
 | Noise at 4, 8 and 16 kHz against 1 kHz, by octave | −0.6, −2.2, −6.7 dB | −2.1, −6.3, −13.3 dB | −2.5, −5.9, −11.2 dB |
 | Saw at 6.5, 9.8 and 16 kHz against a true one | −1.4, −3.1, −4.8 dB | −0.5, −1.1, −2.9 dB | −0.1, −0.3, −0.9 dB |
 | Saw at 66 Hz against a true one | −4.9 dB | 0 at 55 Hz | 0 |
@@ -131,12 +133,17 @@ Nothing is proposed. In width and noise, where the two units differ, Poly-82 is 
 Three recordings, all of finished patches that keep moving. missionariojose plays patches from the manual on Bangor University's VCS3 and then changes them; odilonmarcenaro's two are of a Synthi AKS, with no
 settings. The VCS3 has the Synthi A's circuits in another case. Two things can be read.
 
-- **The filter's slope.** Noise bursts repeat every 0.74 s (90 to 113 s into the VCS3's recording), so 30 can be averaged. Taken as white, they fit the kind of diode ladder that Grid-71 has within 0.8 to 1.0 dB at four moments of the burst. Three equal poles fit as well, two or four only within 1.6 to 1.8. Grid-71's own noise fits within
-  0.4 dB, for 0.6 to 0.9 with three poles and 1.3 or more with four or two. This holds only if the noise's COLOUR stood near its middle: with a tilt of +5 dB an octave four poles fit too, and with −2 to −3 two do. In the AKS recordings
-  other sounds lie over the noise, and no filter fits within 1.5 dB.
-- **An oscillator's sweep.** Between 984 and 1035 s a tone rises again and again from 200 Hz to beyond 13 kHz, straight in octaves within 35 to 85 cents (median), and up to 2.7 semitones flat at the very top. So does an oscillator of Grid-71 under a ramp, without going flat. What moved the VCS3's may not have been
-  straight itself, so ours stays.
+- **The filter's slope** is steeper than two equal poles and gentler than four, if the noise is white. That is what Grid-71's diode ladder does, but three equal poles do the same. Noise bursts repeat every 0.74 s (90 to 113 s into the VCS3's recording), so 30 were averaged, at four moments of the burst.
+- **An oscillator's sweep** is roughly straight in octaves, as volts per octave would have it. Between 984 and 1035 s a tone rises six times from 200 Hz to beyond 13 kHz, half of the points within 34 to 86 cents of a line. The three slower sweeps bow alike, 1.6 to 1.8 semitones flat at the bottom and 2.6 to 2.7 at the top;
+  the bow may be that of the voltage which moved the tone.
 
+| Noise fitted with | diode ladder | two poles | three poles | four poles |
+|---|---|---|---|---|
+| VCS3, noise taken as white | 0.8 to 1.0 dB | 1.6 to 1.8 | 0.8 to 1.0 | 1.6 to 1.8 |
+| VCS3, noise with any even tilt | 0.6 to 0.9 dB at +1 to +2 dB an octave | 0.5 to 1.1 at −1.5 to −3 | 0.4 to 0.6 at +1 to +2 | 0.8 to 0.9 at about +5 |
+| Grid-71 with a loud white noise | 0.4 dB | 3.3 to 4.6 | 0.6 to 0.9 | 1.3 to 1.5 |
+
+The noise has a COLOUR knob, whose place isn't given. In the AKS recordings other sounds lie over the noise, and no filter fits within 1.5 dB.
 Levels, the envelope's times, RESPONSE, the shapes of the waves and the springs can't be read without settings.
 
 ## Mono-78 and the MS-20

@@ -86,6 +86,6 @@ and reverberation MIX.
 - **Pins add up.** In the original, each further pin in a column weakens the others, unless the matrix has been fitted with buffers.
 - **Ours:** silence until the first touch, the held key that keeps the envelope on, velocity, and the sequence starting with the song.
 
-Ranges and levels are from the maker's handbook and service notes. The filter's slope agrees with [a recording of a VCS3](../../notes/recordings.md#grid-71-and-the-vcs3), as far as it can be read; the rest of its sound has not been
+Ranges and levels are from the maker's handbook and service notes. The filter's slope is consistent with [a recording of a VCS3](../../notes/recordings.md#grid-71-and-the-vcs3) whose settings aren't known; the rest of its sound has not been
 compared with a real unit. [How the matrix works](../../notes/matrix.md). [Desk-71](../desk71/README.md) is the full Synthi 100. Where the numbers come from:
 [findings](../../notes/findings.md#grid-71-based-on-the-ems-synthi-a).
