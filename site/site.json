@@ -1,7 +1,7 @@
 {
   "address": "https://dpovey.github.io/vintage-synths/",
   "repository": "https://github.com/dpovey/vintage-synths",
-  "release": { "out": false, "version": "0.2.0", "file": "vintage-synths-0.2.0-mac-unsigned.pkg", "sha256": "", "size": "", "windows": "" },
+  "release": { "out": false, "version": "0.2.0", "file": "vintage-synths-0.2.0-mac.pkg", "sha256": "", "size": "", "windows": "" },
   "hero": {
     "synth": "twiny77",
     "keys": { "size": [2880, 1432], "left": 608, "top": 966, "white": [56.86, 438], "black": [32, 264], "lowest": 36, "count": 36, "pressed": [48, 55, 64] },

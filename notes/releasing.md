@@ -47,8 +47,7 @@ Write the release notes ([0.2.0's](release-0.2.0.md) as the pattern).
 
 Everything is built from one commit on `main`, with nothing uncommitted.
 
-**For 0.2.0** there is no earlier release: leave out step 2 and the old project in step 6. It is also [unsigned](#an-unsigned-mac-release): in step 4 use `SIGN=no` in place of `SIGN=must`, and expect `rejected` from Gatekeeper.
-Set `SYNTH_TOOLS` first: without it, `SIGN=no` skips the licence check and only says so.
+**For 0.2.0** there is no earlier release: leave out step 2 and the old project in step 6.
 Step 6 needs only the Mac: nobody has a PC for it, and the page says so.
 
 1. Raise the version in `Cargo.toml`, run `cargo check` so that `Cargo.lock` follows, and run `scripts/check.sh`.
@@ -65,11 +64,11 @@ Step 6 needs only the Mac: nobody has a PC for it, and the page says so.
 
 ## Publish
 
-1. Tag the commit that was built, and push the tag.
-2. Make a GitHub release from the tag with the `.pkg`, its `.sha256` file and the release notes. Tick "pre-release" if the Mac installer is unsigned.
-   - **The Windows `.exe`** goes into the same pre-release with its `.sha256` file, if its workflow passed on the tagged commit. Say on the page that nobody has played it on a real PC, until somebody has.
-   - **Beside a signed Mac release** an unsigned Windows one gets a pre-release of its own, from the same commit with the tag `vX.Y.0-windows-beta`, so that the Mac one is GitHub's "latest".
-3. Download each from the release page and install them once more: only a downloaded file shows the warnings a visitor sees.
+1. Tag the commit that was built, and push the tag. If Windows goes out too, put `vX.Y.0-windows-beta` on the same commit and push that: a tag made on GitHub's release form would land on the newest commit instead.
+2. Make a GitHub release from the tag with the `.pkg`, its `.sha256` file and the release notes.
+   - **The unsigned Windows `.exe`** gets a pre-release of its own with its `.sha256` file and [its own text](release-0.2.0-windows.md), if its workflow passed on the same commit. So the Mac one
+     stays GitHub's "latest". Say on the page that nobody has played it on a real PC, until somebody has.
+3. Download each from its release page. Install the Mac one once more, and the Windows one if you have a PC; otherwise compare its SHA-256. Only a downloaded file shows the warnings a visitor sees.
 4. Run `scripts/release/ids.py BUILD/out/ids.txt --keep` and commit `scripts/release/ids.txt`. From then on the Mac check fails if an ID has gone or changed, or if
    a new parameter comes before an old one in the [Audio Unit's list](packaging.md#a-parameters-place-in-the-list).
 
@@ -77,35 +76,14 @@ Step 6 needs only the Mac: nobody has a PC for it, and the page says so.
 
 - the README: the first paragraph of [Download](../README.md#download), what it says there about Logic, the first line of [Play without a DAW](../README.md#play-without-a-daw), and the roadmap's last line
 - [using the synths](../docs/using.md#the-app): how to get the app
-- the draft line in the [release notes](release-0.2.0.md)
+- the draft lines in the release notes for [Mac](release-0.2.0.md) and [Windows](release-0.2.0-windows.md)
+- the website: [its steps for a release](website.md#a-new-release)
 - [packaging](packaging.md): what is left, the signature, the installation; and the same steps of its [flow diagram](packaging-flow.html)
 - the repository's description on GitHub, which still speaks of Audio Units for Logic and MainStage alone
 
-## An unsigned Mac release
-
-0.2.0 goes out without Apple's signature, as a pre-release, because the certificates don't exist yet. The files keep the local ("ad hoc") signature that `mac.sh` gives them: Apple silicon runs nothing without
-one. The check says `Gatekeeper: ... rejected` for such an installer, and everything else must pass.
-
-macOS blocks it until the person allows it in System Settings. The page must say so, with the SHA-256: [0.2.0's text](release-0.2.0.md#macos-blocks-the-installer). Never suggest
-turning Gatekeeper off or removing the download's mark by a command.
-
-**When the signed one follows:**
-
-- It is a new version, 0.3.0, even if nothing else has changed: the same number must not mean two files.
-- **The IDs stay.** 0.2.0 counts as a release: keep its list with `ids.py --keep`, so that projects made with it open in 0.3.0.
-- **It installs over 0.2.0.** Its parts have the same names, and each replaces what is there. Nobody needs to uninstall first. Try that once before publishing, with a project saved in 0.2.0.
-- Use `SIGN=must`, leave "pre-release" unticked, take the text about the blocked installer off the page and out of the README, and say on 0.2.0's page that a signed version is out.
-
 ## What the install page says about Windows
 
-> **Windows will warn you about this installer.** It says "Windows protected your PC", because the file has no signature from a company Windows knows. We don't have one yet. The
-> warning doesn't mean that something was found in the file, and it doesn't mean that the file was checked either.
->
-> To go on, choose *More info*, then *Run anyway*. If you would rather not, wait for a signed version, or build the synths from the source code.
->
-> To see that your copy is the one we published, run `certutil -hashfile` with the file's name and `SHA256` in a Command Prompt, and compare the result with the `.sha256` file beside the download.
->
-> If Smart App Control is on, Windows blocks the installer without offering *Run anyway*, and may block the plug-ins. We don't suggest turning it off for this.
+The text is in the [Windows release notes](release-0.2.0-windows.md#windows-will-warn-you).
 
-Once SignPath has accepted the project and the files are signed, the first paragraph changes: Windows then names SignPath Foundation as the publisher, and can still warn until enough people have
+Once SignPath has accepted the project and the files are signed, it changes: Windows then names SignPath Foundation as the publisher, and can still warn until enough people have
 installed that version.

@@ -59,8 +59,8 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 ## Download
 
-**No installer is out yet.** The first will be version 0.2.0 on the [releases page](https://github.com/dpovey/vintage-synths/releases); until then, [build them](#build-and-hear-one). It will be an unsigned beta for the Mac: macOS
-blocks it until you allow it, and its page will say how. A signed version follows. A Windows beta joins it if its checks pass.
+**No installer is out yet.** The first will be version 0.2.0 on the [releases page](https://github.com/dpovey/vintage-synths/releases); until then, [build them](#build-and-hear-one). Its Mac
+installer will be signed, and checked by Apple. A Windows beta joins it, with a page of its own, if its checks pass.
 
 - **It needs** macOS 15 or later, on Apple silicon or Intel. We have run it on macOS 27.2 with Apple silicon only, and the Intel half under Rosetta.
 - **Most synths** have not been opened in Logic or MainStage yet, though all pass Apple's validator.

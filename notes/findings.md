@@ -54,8 +54,6 @@ and three effects.
   on Apple silicon and as Intel under Rosetta, and all 24 Audio Units pass auval. The installer was taken apart, not installed. Evidence: `scripts/release/check-mac.sh`. Affects: release.
 - **F-353** (2026-12-29, measured) Building VST3 and CLAP into the plug-ins changes nothing for the Audio Units: the same IDs, and the same samples in all 397 renders of every patch,
   from the universal release files too. A plug-in's VST3 and CLAP also play the same samples as each other. Evidence: `scripts/same_sound.py`, `scripts/formats.cpp`.
-- **F-354** (2026-12-29, measured) The app opens every panel under the hardened runtime, signed ad hoc and without any exception to it, on Apple silicon and under Rosetta. Not tried with a Developer ID.
-  Evidence: `scripts/release/check-mac.sh`. Affects: notarising.
 - **F-355** (2026-12-29, measured) Talk-77 gave NaN at sample rates below about 1.7 kHz: its tone step was matched above half the sample rate. No host uses such a rate; clap-validator does. Fixed, with no
   change to its patches' sound at 48 kHz. Evidence: `rates_and_rubbish_do_no_harm`, `crates/synth-dsp/src/vocoder/bands.rs`.
 - **F-356** (2026-12-29, measured) The Windows installer, built on a Mac without Microsoft's compiler, installs and uninstalls all 22 plug-ins and the app under Wine, for one user and for everyone. All pass clap-validator and
@@ -86,10 +84,12 @@ and three effects.
   refuses; the next commit compares the picture itself. Affects: the release's tag, which goes on 845781a.
 - **F-498** (2026-12-29, measured) The Windows installer of 0.2.0 built from 845781a, the release's commit, passes every check of the workflow on GitHub's Windows Server 2025: installing, each plug-in in VST3 and CLAP,
   the app, uninstalling. No person has played it on a PC. Evidence: GitHub run 52478174346; `notes/packaging.md` (What has been checked). Affects: the Windows beta may join 0.2.0.
+- **F-499** (2026-12-29, measured) Apple's notary accepted the first signed installer, 0.2.0 from 845781a, in about 5 minutes, and macOS's own check accepts it. Its 85 programs hold the same code and data, for both processors, as those of the
+  unsigned installer from the same commit; only the signatures differ. The signed app opens every panel on Apple silicon and under Rosetta. Nobody has installed it yet. Evidence: `notes/packaging.md` (What has been checked). Affects: release.
+- **F-500** (2026-12-29, unverified) The synths and the app from the signed and notarised installer should open without a warning. Nobody has installed it yet. Evidence: `notes/packaging.md` (Mac). Affects: release,
+  `notes/mac-test.md`.
 - **F-486** (2026-12-29, measured) macOS rejects the unsigned `.pkg` of 0.2.0 with a browser's quarantine mark on it ("no usable signature"), so its user must allow it in System Settings. No file inside carries the mark, nor
   does any of 207 other plug-ins on one Mac, and the process that runs Audio Units for Logic is allowed to load code Apple hasn't signed (macOS 27.2). Evidence: `spctl`, `xattr` and `codesign`. Affects: release.
-- **F-487** (2026-12-29, unverified) The synths and the app should open without a second block once that installer has run, by F-486 and Apple's documentation. Nothing was installed to see it. Evidence: `notes/packaging.md` (Mac).
-  Affects: release, `notes/mac-test.md`.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
   gives the same CLAP results under Rosetta. No Intel Mac, and no macOS before 27.2, was tried.
 - **F-81** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
@@ -1657,3 +1657,9 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-452** (2026-12-29, unverified) Both machines share one pattern because both count 48 ticks to a beat. The DMX's swings of 50 to 71 % are 24, 26, 28, 30, 32 and 34 ticks. The LinnDrum's manual gives no figures for A to F, only that E is an exact triplet, 32 ticks, so its six are taken to be the same.
   Evidence: DMX manual p. 9, LinnDrum manual p. 8 to 11, `swing_has_the_originals_six_and_leaves_triplets_alone`.
   Superseded by F-479 (2026-12-29): each has its own pattern.
+- **F-354** (2026-12-29, measured) The app opens every panel under the hardened runtime, signed ad hoc and without any exception to it, on Apple silicon and under Rosetta. Not tried with a Developer ID.
+  Evidence: `scripts/release/check-mac.sh`. Affects: notarising.
+  Superseded by F-499 (2026-12-29): the app signed with a Developer ID does the same.
+- **F-487** (2026-12-29, unverified) The synths and the app should open without a second block once that installer has run, by F-486 and Apple's documentation. Nothing was installed to see it. Evidence: `notes/packaging.md` (Mac).
+  Affects: release, `notes/mac-test.md`.
+  Superseded by F-500 (2026-12-29): 0.2.0 is signed and notarised, so there is no first block either.

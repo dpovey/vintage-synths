@@ -3,7 +3,7 @@
 #   scripts/release/mac.sh [FOLDER]           default target/release-mac; needs about 6 GB there. FOLDER/out gets the installer.
 # It is signed if this Mac's keychain has Apple's Developer ID certificates, and notarised if it also has the notary profile
 # (`xcrun notarytool store-credentials vintage-synths`). Otherwise it says what is missing and makes an unsigned one, which macOS blocks until its user
-# allows it: for testing, and for a beta (notes/releasing.md).
+# allows it: for testing.
 #   SYNTH_TOOLS     from release/tools.sh, for the licence check
 #   SIGN=no         leaves signing out; SIGN=must stops if anything for it is missing
 #   NOTARY_PROFILE  another name for the profile
@@ -143,7 +143,7 @@ if (( notary )); then
   fi
   xcrun stapler staple -q "$PKG"; step "ok   notarised"
 fi
-if [[ -z $pkg_id ]]; then echo "UNSIGNED, for testing or a beta: macOS blocks it on other Macs until their user allows it. ${missing:+Missing from the keychain: ${(j:, :)missing}.}"
+if [[ -z $pkg_id ]]; then echo "UNSIGNED, for testing: macOS blocks it on other Macs until their user allows it. ${missing:+Missing from the keychain: ${(j:, :)missing}.}"
 elif (( ! notary )); then echo "SIGNED BUT NOT NOTARISED, for testing only. Missing from the keychain: ${(j:, :)missing}."
 else echo "Signed as $app_id, and notarised."; fi
 (cd "$OUT" && shasum -a 256 "${PKG:t}" > "${PKG:t}.sha256")

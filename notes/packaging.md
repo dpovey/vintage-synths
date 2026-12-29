@@ -11,9 +11,9 @@ terms were read at their source on 28 Dec 2026.
 | Installer | `.pkg` | Inno Setup `.exe` |
 | Installs | every synth and effect, or the ones and formats you choose; for everyone or one user | the same |
 | Made by | `scripts/release/mac.sh`, on a Mac | `scripts/release/windows.sh`, through a GitHub workflow started by hand |
-| Signing | none in 0.2.0; then Developer ID and notarised, once the certificates are in the keychain | an unsigned beta first, then SignPath |
+| Signing | Developer ID, and notarised by Apple | an unsigned beta first, then SignPath |
 
-**Left before the first release,** 0.2.0: the owner's [try-out](mac-test.md) of the unsigned Mac installer, and the owner's word.
+**Left before the first release,** 0.2.0: the owner's [try-out](mac-test.md) of the signed Mac installer, and the owner's word.
 
 The [flow diagram](packaging-flow.html) shows each step as it is and as the release needs it (download it and open it in a browser).
 
@@ -23,8 +23,7 @@ The [flow diagram](packaging-flow.html) shows each step as it is and as the rele
 - **Nothing is paid for Windows signing.** First an unsigned beta, then an application to SignPath Foundation. If it declines, Windows stays unsigned and the
   [install page explains the warning](releasing.md#what-the-install-page-says-about-windows).
 - **The owner's legal name may show** on the Mac signature.
-- **0.2.0 goes out unsigned,** as a beta for Mac, because the Apple membership is paid for but still pending. A signed 0.3.0 follows ([how](releasing.md#an-unsigned-mac-release)). Windows joins
-  0.2.0 as a beta if its workflow passes on the same commit.
+- **The Mac installer of 0.2.0 is signed and notarised.** Windows joins it as an unsigned beta, on a page of its own, if its workflow passes on the same commit.
 - **The GitHub workflow is approved,** started by hand only.
 - **The test VM may have a sound device.** It has been added.
 
@@ -34,7 +33,7 @@ On 29 Dec 2026, version 0.2.0 (commit 845781a): the app and all 28 plug-ins, two
 
 | Check | Mac installer | Windows installer, on GitHub's Windows Server 2025 |
 |---|---|---|
-| Built | by one command; 353 MB | by one workflow, with Microsoft's compiler; 21 MB; about 20 minutes with its checks |
+| Built | by one command; 354 MB | by one workflow, with Microsoft's compiler; 21 MB; about 20 minutes with its checks |
 | Contents | everything there and nothing else, both processors, no library that macOS lacks, no builder's folder | everything there and nothing else |
 | Installed and uninstalled | not installed. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
 | Audio Units: `auval` | all 30 pass | none on Windows |
@@ -43,7 +42,7 @@ On 29 Dec 2026, version 0.2.0 (commit 845781a): the app and all 28 plug-ins, two
 | CLAP: clap-validator | none fail, both processors | none fail |
 | CLAP and VST3 give the same samples | all, both processors | all |
 | Panels | the app opens all of them, hardened, both processors | all are drawn, or say why not without OpenGL; the app's window works |
-| Signature | none yet, so macOS rejects it | none yet |
+| Signature | signed, notarised by Apple with its ticket in the file, and accepted by macOS's own check (`spctl`) | none yet |
 
 GitHub's computer has no graphics card, no sound and no music software: Mesa drew the panels. Nobody has yet played the synths on a Windows PC or opened them in a host there.
 
@@ -100,8 +99,8 @@ The logo is Steinberg's own file, [unchanged](https://github.com/steinbergmedia/
 - **Oldest macOS:** the files are marked for macOS 11, the oldest Rust supports on Apple silicon. We have run only macOS
   27.2. Promise macOS 15, the oldest GitHub offers to test on.
 - **Signing:** a Developer ID Application certificate signs the plug-ins and the app, and a Developer ID Installer
-  certificate signs the `.pkg`. The signature is expected to show the member's legal name. The script uses them when they are in the keychain. Signing with
-  them, and notarising, is not tried: there are none yet ([how to make them](releasing.md#once-the-mac-certificates)).
+  certificate signs the `.pkg`. The signature shows the member's legal name. The script uses them when they are in the keychain
+  ([how to make them](releasing.md#once-the-mac-certificates)). Apple took about 5 minutes to accept the first installer, 0.2.0's.
 - **Why `.pkg`:** it puts plug-ins in the right folders, offers the choice of synths, and can be
   [notarised and stapled](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow). A
   `.dmg` or zip leaves people to copy files into hidden folders, and a zip can't be stapled.
@@ -114,11 +113,11 @@ The logo is Steinberg's own file, [unchanged](https://github.com/steinbergmedia/
 - **Rescanning:** Logic checks a plug-in again when its version changes. The installer restarts Apple's plug-in registry, as `bundle.sh` does. Other hosts
   rescan at start or from their settings; none was tried.
 
-**An unsigned build is blocked.** Our unsigned `.pkg` is rejected by Apple's own check (`spctl`). Since macOS 15
+**A build without the certificates is blocked** on other Macs. An unsigned `.pkg` is rejected by Apple's own check (`spctl`). Since macOS 15
 [Control-click no longer gets past this](https://developer.apple.com/news/?id=saqachfa): people must try once, then choose
 [Open Anyway](https://support.apple.com/en-au/102445) in System Settings and give a password. The button is there for [about an hour](https://support.apple.com/en-au/guide/mac-help/mh40616/mac) after the try.
 
-**What it installs should then open without a second block.** macOS puts a mark on a download, and a host loads a marked plug-in [only if it is
+**What the signed installer puts on a Mac should open without a warning.** macOS puts a mark on a download, and a host loads a marked plug-in [only if it is
 notarised](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) or approved by hand. The installer doesn't pass the mark on to what it installs:
 
 - nothing inside our `.pkg` has it, and none of the 207 other plug-ins on the developer's Mac does;
@@ -249,8 +248,8 @@ Windows installers are built on GitHub because its runners cost nothing and a Wi
 | No OpenGL 3.2: VMs, remote desktops, bare drivers | no panel, only a message; the sound and the host's own controls work | see it once on real Windows |
 | A runner is not a person's PC | faults with real sound, graphics drivers and keyboards stay hidden | test in the VM, then on a PC |
 | The panel libraries see little Windows use in our versions | faults in scaling, keyboard or resizing | look for these on the test sheet |
-| macOS blocks an installed synth or the app a second time | visitors get stuck after installing 0.2.0 | row 3 of the [try-out sheet](mac-test.md) |
-| Apple's notary refuses something | the first signed release waits | make a signed build well before the release; the script prints Apple's reasons |
+| macOS blocks an installed synth or the app after all | visitors get stuck after installing 0.2.0 | row 3 of the [try-out sheet](mac-test.md) |
+| Apple's notary refuses something in a later version | that release waits | make a signed build well before the release; the script prints Apple's reasons |
 | SignPath declines | Windows stays unsigned | the install page explains the warning |
 | An ID changes after release | saved projects lose the synth | `scripts/release/ids.py` in the Mac check |
 | A new parameter shifts the others | automation in Logic moves the wrong control | [the order](#a-parameters-place-in-the-list); the same check |
@@ -259,8 +258,7 @@ Windows installers are built on GitHub because its runners cost nothing and a Wi
 
 Sizes are relative to each other.
 
-1. **Publish 0.2.0 (S),** unsigned, after the owner's [try-out](mac-test.md) and word.
-2. **Mac certificates (S),** which only the owner can make: [the steps](releasing.md#once-the-mac-certificates). Then [a signed 0.3.0](releasing.md#an-unsigned-mac-release).
-3. **Test on Windows (S)** in the VM, with the [test sheet](windows-test.md), then on a real x64 PC. The owner's word is needed before the VM is started.
-4. **Apply to SignPath (M).** Unknown: whether it accepts the project, and what it wants changed in the workflow.
-5. **An order of our own for the Audio Units' parameters (S),** before the first release that adds one.
+1. **Publish 0.2.0 (S)** after the owner's [try-out](mac-test.md) and word.
+2. **Test on Windows (S)** in the VM, with the [test sheet](windows-test.md), then on a real x64 PC. The owner's word is needed before the VM is started.
+3. **Apply to SignPath (M).** Unknown: whether it accepts the project, and what it wants changed in the workflow.
+4. **An order of our own for the Audio Units' parameters (S),** before the first release that adds one.
