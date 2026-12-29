@@ -50,11 +50,13 @@ pub(crate) struct Painted {
     /// Each shape's room, and whether it hides what is under it.
     rooms: Vec<(Rect, bool)>,
     prints: Vec<Print>,
+    /// Printed lines and the edges of frames.
+    lines: Vec<(usize, Rect)>,
 }
 impl Painted {
     pub fn new(ctx: &egui::Context) -> Self {
         let marks = ctx.data(|d| d.get_temp::<Marks>(store())).unwrap_or_default();
-        let (mut rooms, mut prints) = (Vec::new(), Vec::new());
+        let (mut rooms, mut prints, mut lines) = (Vec::new(), Vec::new(), Vec::new());
         ctx.graphics(|g| for (at, c) in g.get(LayerId::background()).into_iter().flat_map(|l| l.all_entries()).enumerate() {
             let rect = c.shape.visual_bounding_rect().intersect(c.clip_rect);
             let solid = match &c.shape {
@@ -64,12 +66,20 @@ impl Painted {
                 _ => false,
             };
             rooms.push((rect, solid));
+            match &c.shape {
+                Shape::LineSegment { .. } => lines.push((at, rect)),
+                Shape::Rect(r) if r.stroke.width > 0.0 => {
+                    let (a, b, w) = (rect.min, rect.max, r.stroke.width);
+                    lines.extend([[a, pos2(b.x, a.y + w)], [pos2(a.x, b.y - w), b], [a, pos2(a.x + w, b.y)], [pos2(b.x - w, a.y), b]].map(|[a, b]| (at, Rect::from_min_max(a, b))));
+                }
+                _ => {}
+            }
             if let Shape::Text(t) = &c.shape && let Some(s) = t.galley.job.sections.first() {
                 let ink = t.override_text_color.unwrap_or(if s.format.color == Color32::PLACEHOLDER { t.fallback_color } else { s.format.color });
                 prints.push(Print { at, text: t.galley.job.text.clone(), font: s.format.font_id.clone(), ink, rect, upright: t.angle == 0.0 });
             }
         });
-        Self { marks, rooms, prints }
+        Self { marks, rooms, prints, lines }
     }
     fn of(&self, h: Hit) -> impl Iterator<Item = &(Hit, usize, usize, Color32)> {
         self.marks.iter().filter(move |m| m.0 == h && m.2 > m.1)
@@ -95,6 +105,21 @@ impl Painted {
             if !all.is_empty() && !all[0].is_empty() && all.iter().all(|line| found.iter().any(|t| plain(&t.text) == *line)) { return Some(found) }
         }
         None
+    }
+    fn owned(&self, at: usize) -> bool { self.marks.iter().any(|m| (m.1..m.2).contains(&at)) }
+    /// The name of a control without a label: print that belongs to nothing else, over or under its middle, and is a part of the parameter's name.
+    fn heading(&self, p: &Pen, l: &Layout, c: &Placed, named: &dyn Fn(usize) -> String) -> Option<Vec<&Print>> {
+        let fits = |i: usize, t: &Print| format!(" {} ", named(i).to_lowercase()).contains(&format!(" {} ", t.text.trim().to_lowercase()));
+        let far = |t: &Print, c: &Placed| (t.rect.min.y - p.r(c.rect).max.y).max(p.r(c.rect).min.y - t.rect.max.y);
+        let aside = |t: &Print, c: &Placed| (t.rect.center().x - p.r(c.rect).center().x).abs();
+        // print that is as near to another control and may be meant for that too stays
+        let shared = |t: &Print| l.controls.iter().any(|o| o.index != c.index && fits(o.index, t) && far(t, o) <= far(t, c) + p.s && aside(t, o) < 60.0 * p.s);
+        let near = |t: &&Print| t.upright && t.text.chars().any(char::is_alphabetic) && aside(t, c) < 2.0 * p.s && far(t, c) < 45.0 * p.s;
+        let mut all: Vec<&Print> = self.prints.iter().filter(near).filter(|t| fits(c.index, t) && !self.owned(t.at) && !shared(t)).collect();
+        all.sort_by(|a, b| far(a, c).total_cmp(&far(b, c)));
+        let first = *all.first()?;
+        all.retain(|t| t.text == first.text && t.rect.center().distance(first.rect.center()) < 3.0);
+        Some(all)
     }
 }
 
@@ -204,7 +229,7 @@ const LEAST: f32 = 0.6;
 const SMALLEST: f32 = 6.0;
 
 /// Where the values of these controls go. `say` gives a control's words, or nothing if it isn't one of them.
-pub(crate) fn values(p: &Pen, l: &Layout, painted: &Painted, say: &dyn Fn(&Placed) -> Option<String>) -> Vec<Said> {
+pub(crate) fn values(p: &Pen, l: &Layout, painted: &Painted, named: &dyn Fn(usize) -> String, say: &dyn Fn(&Placed) -> Option<String>) -> Vec<Said> {
     let ctx = p.p.ctx();
     let panel = p.r(Rect::from_min_size(Pos2::ZERO, l.size));
     let measure = |t: &str, f: &FontId| p.p.layout_no_wrap(t.into(), f.clone(), Color32::WHITE).size();
@@ -213,7 +238,7 @@ pub(crate) fn values(p: &Pen, l: &Layout, painted: &Painted, say: &dyn Fn(&Place
         let h = Hit::Control(c.index);
         let (_, _, end, ink) = *painted.of(h).last()?;
         let is = |t: String, font: FontId, rect: Rect, colour: Color32| Said { control: c.index, rect, place: None, text: t, font, colour, gone: Vec::new(), over: end - 1 };
-        if let Some(name) = painted.name(c) {
+        if let Some(name) = painted.name(c).or_else(|| painted.heading(p, l, c, named).filter(|_| c.label.is_empty())) {
             let was = name.iter().fold(Rect::NOTHING, |a, t| a.union(t.rect));
             let (first, ink) = (&name[0].font, name[0].ink);
             // up to the next thing on either side; a neighbour's name may be lit too, so of the gap to other words only half
@@ -254,12 +279,12 @@ pub(crate) fn values(p: &Pen, l: &Layout, painted: &Painted, say: &dyn Fn(&Place
                 return Some(Said { over: gone[0], gone, place: Some((left, right)), ..is(t.clone(), font.clone(), Rect::from_center_size(pos2(x, was.center().y), *size), lit(ink)) });
             }
         }
-        let font = face(ctx, FontId::new((9.0 * p.s).max(8.0), moulded::lettering()), &text);
+        let font = face(ctx, FontId::new((7.5 * p.s).max(8.0), moulded::lettering()), &text);
         let size = measure(&text, &font);
-        let room = painted.room(h)?.union(p.r(c.rect)).intersect(panel);
-        // what it would cover: other words, and other controls
+        let room = painted.room(h)?.intersect(panel);
+        // what it would cover: other words, lines, and other controls
         let near = room.expand2(size + Vec2::splat(9.0));
-        let others: Vec<Rect> = painted.prints.iter().map(|t| t.rect).chain(l.controls.iter().chain(&l.pedals).filter(|o| o.index != c.index).map(|o| p.r(o.rect))).filter(|r| r.intersects(near)).collect();
+        let others: Vec<Rect> = painted.prints.iter().map(|t| t.rect).chain(painted.lines.iter().filter(|x| !painted.owned(x.0)).map(|x| x.1)).chain(l.controls.iter().chain(&l.pedals).filter(|o| o.index != c.index && painted.room(Hit::Control(o.index)).is_some()).map(|o| p.r(o.rect))).filter(|r| r.intersects(near)).collect();
         let rect = beside(size, room, painted.room(h)?.center().x, panel.shrink(2.0), 1.5 * p.s, &others)?;
         Some(is(text, font, rect, lit(ink)))
     }).collect()
@@ -274,7 +299,7 @@ pub(super) fn lights(p: &Pen, l: &Layout, painted: &Painted, ps: &[P1], v: &View
         let words = moved.map(|i| value(c, i, ps)).collect::<Vec<_>>().join("  ");
         (!words.is_empty() && labelled != Some(Hit::Control(c.index))).then_some(words)
     };
-    for x in values(p, l, painted, &say) {
+    for x in values(p, l, painted, &|i| ps[i].name().into(), &say) {
         let words = p.p.layout_no_wrap(x.text, x.font, x.colour);
         let words = Shape::galley(x.rect.min, words, x.colour);
         p.p.ctx().graphics_mut(|g| {

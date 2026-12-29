@@ -57,8 +57,9 @@ def take(name):
     kind = {"effect": "aufx:", "vocoder": "aumf:"}.get(env.get("KIND"), "")
     load = ["ctl", json.dumps({"cmd": "patch", "name": patch}), "run", ".3"] if patch else []
     unit = f"aufx:{env['SECOND_SUBTYPE']}@1" if name.endswith("-insert") else kind + env["SUBTYPE"]
+    away = ["away"] if "click" in todo else []   # or a label may come for what the mouse was left on
     to = f"demo/{name}.png"
-    r = subprocess.run(["target/auhost", f"target/bundle/{env['NAME']}.component/Contents/MacOS/{env['NAME']}", unit, "open", *load, *todo, "shot", to],
+    r = subprocess.run(["target/auhost", f"target/bundle/{env['NAME']}.component/Contents/MacOS/{env['NAME']}", unit, "open", *load, *todo, *away, "shot", to],
                        capture_output=True, text=True)
     if r.returncode:
         raise SystemExit(f"{name}: {r.stdout}{r.stderr}")

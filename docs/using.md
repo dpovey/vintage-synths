@@ -25,6 +25,11 @@ Bass-81, Drum-79, Drum-80 or Drum-82 has run, its echo keeps to the TEMPO knob.
 [Live control](#live-control) works as it does in a DAW. `--help` on the program inside the app lists its options for
 testing.
 
+## On the panel
+
+- **Mouse:** rest it on a control for half a second and a small label shows its name and value. While you turn a control, the label follows it.
+- **Hardware:** while a knob or fader on your controller moves a control, its printed name turns into its value, in amber.
+
 ## Controllers
 
 - **Any controller:** right-click a control on the panel, then move a knob, fader or wheel. Shift-right-click removes

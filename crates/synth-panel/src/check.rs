@@ -41,16 +41,19 @@ struct Window<'a, P: Params> {
     picture: Vec<(String, Color32)>,
 }
 impl<P: Params> Window<'_, P> {
-    fn at(&mut self, time: f64, events: Vec<Event>) {
+    /// Whether it painted, and when it wants to look again.
+    fn at(&mut self, time: f64, events: Vec<Event>) -> (bool, f64) {
         let size = self.ed.panel.size;
         let input = egui::RawInput { screen_rect: Some(screen(size, 1.0)), time: Some(time), events, ..Default::default() };
         let (ed, ps, view, deciders) = (self.ed, self.ps, &mut self.view, &self.deciders);
         let out = self.ctx.run(input, |ctx| frame(ctx, &ParamSetter::new(&Host), ed, ps, &[size], deciders, view));
-        if out.shapes.is_empty() { return }
+        let again = out.viewport_output[&egui::ViewportId::ROOT].repaint_delay.as_secs_f64();
+        if out.shapes.is_empty() { return (false, again) }
         self.picture.clear();
         out.shapes.iter().for_each(|s| words(&s.shape, &mut self.picture));
+        (true, again)
     }
-    fn point(&mut self, time: f64, at: Pos2) { self.at(time, vec![Event::PointerMoved(at)]) }
+    fn point(&mut self, time: f64, at: Pos2) -> (bool, f64) { self.at(time, vec![Event::PointerMoved(at)]) }
     /// What it says more often than `than` does.
     fn new_words(&self, than: &[(String, Color32)]) -> Vec<String> {
         let mut old: Vec<&str> = than.iter().map(|w| w.0.as_str()).collect();
@@ -155,7 +158,7 @@ fn places<P: Params>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &State,
         // the board hides what it lies over, and nothing of an effect's own plug-in is moved by hardware
         let on_board = |i: usize| l.pedals.iter().any(|c| c.index == i);
         let mapped = |c: &Placed| !ed.panel.style.look.is_effect() && on_board(c.index) == st.effects;
-        let lit = draw::tip::values(&p, l, &painted, &|c| mapped(c).then(|| long(c).join("  ")).filter(|t| !t.is_empty()));
+        let lit = draw::tip::values(&p, l, &painted, &|i| ps[i].name().into(), &|c| mapped(c).then(|| long(c).join("  ")).filter(|t| !t.is_empty()));
         let list = std::env::var_os("LIST_VALUES").is_some() && k == 1.0;
         for (n, x) in lit.iter().enumerate() {
             let what = format!("{} {:?} at {k}", x.control, ps[x.control].name());
@@ -200,10 +203,16 @@ fn mouse<P: Params>(ed: &Editor<P>, ps: &[P1]) {
     let label = tip::words(Hit::Control(i), look, &l, ps, &ed.cables).unwrap();
     let before = w.picture.clone();
     w.point(1.0, at);
+    w.at(1.2, Vec::new());
+    let (painted, again) = w.at(1.25, Vec::new());
+    assert!(!painted && (0.2..=0.26).contains(&again), "{}: it looks again when the label is due, not in {again} s", ed.panel.name);
     w.at(1.49, Vec::new());
     assert_eq!(w.new_words(&before), Vec::<String>::new(), "{}: too soon", ed.panel.name);
     w.at(1.51, Vec::new());
     assert_eq!(w.new_words(&before), [label], "{}: only the label is new", ed.panel.name);
+    w.at(1.6, Vec::new());
+    let (painted, again) = w.at(1.7, Vec::new());
+    assert!(!painted && again > 1e6, "{}: at rest it neither paints nor asks to, but in {again} s", ed.panel.name);
     w.at(9.0, vec![Event::PointerGone]);
     assert_eq!(w.picture, before, "{}: the label is gone", ed.panel.name);
 }

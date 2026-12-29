@@ -606,6 +606,19 @@ mod tests {
     }
 
     #[test]
+    fn only_hardware_marks_a_control_as_turned() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind(15, 5, 2);
+        s.value(&sh, 2, 0.7);
+        sh.drive(2, 0.4);
+        s.value(&sh, 2, 0.4);
+        s.cc(&sh, 0, 1, 0.5, |_| 0.4, |_| None);
+        assert_eq!(sh.take_turned().next(), None);
+        // it hasn't reached the value yet, and is being turned all the same
+        s.cc(&sh, 15, 5, 0.9, |_| 0.4, |_| None);
+        assert_eq!(sh.take_turned().chain(sh.take_turned()).collect::<Vec<_>>(), [2]);
+    }
+    #[test]
     fn a_control_has_a_job_on_each_side_or_one_on_both() {
         let sh = two();
         let on = |side: usize| sh.slot(side, 0, 20).load(Relaxed);
