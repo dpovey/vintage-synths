@@ -1,9 +1,10 @@
 //! The window. Its first page has a picture of every synth, and the sound and MIDI settings; picking a synth replaces it
-//! with that synth's own panel, under a bar with the others' names. The page and the bar are drawn here; the panel is the plug-in's.
+//! with that synth's own panel, under a bar with a menu of the others. The page and the bar are drawn here; the panel is the plug-in's.
 
 use crate::audio::{Audio, BUFFERS};
 use crate::embed::{Drawing, Panel, complain};
 use crate::keys::Keys;
+use crate::menu::Menu;
 use crate::rack::Rack;
 use crate::synths::{self, Entry};
 use eframe::egui::{self, Align, Color32, FontData, FontDefinitions, FontFamily, FontId, Layout, RichText, Sense, Stroke, StrokeKind, Vec2, vec2};
@@ -28,6 +29,7 @@ struct App {
     rack: Option<Rack>,
     keys: Keys,
     drawing: Drawing,
+    menu: Menu,
     /// The first page is showing. A synth that is on plays on behind it.
     home: bool,
     size: Vec2,
@@ -43,8 +45,35 @@ struct App {
     about: bool,
     quit: Option<Instant>,
     piped: Option<Receiver<()>>,
-    /// For checks: how long each synth stays on, and what is still to come.
-    tour: Option<(Duration, Instant, std::slice::Iter<'static, Entry>)>,
+    tour: Option<Tour>,
+}
+
+/// For checks: every synth in turn, each picked from the menu's own line for it.
+struct Tour {
+    each: Duration,
+    next: Instant,
+    rest: std::slice::Iter<'static, Entry>,
+    /// How many more pictures of the window to look at for the bar's text. One taken just after a change of size can be empty.
+    looks: u32,
+    /// How many synths the bar had its text over.
+    drawn: usize,
+}
+
+impl Tour {
+    /// True when it is time for the next synth.
+    fn step(&mut self, ctx: &egui::Context, on: Option<&str>) -> bool {
+        for e in ctx.input(|i| i.events.clone()) {
+            if let egui::Event::Screenshot { image, .. } = e && self.looks > 0 {
+                let bar = image.width() * (BAR * ctx.pixels_per_point()) as usize;
+                let picked = on.is_some() && on == synths::ALL.iter().rev().nth(self.rest.len()).map(|e| e.id);
+                let drawn = picked && image.pixels[..bar].iter().any(|p| p.r() > 0xc0);
+                self.drawn += drawn as usize;
+                self.looks = if drawn { 0 } else { self.looks - 1 };
+                if self.looks > 0 { ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default())) }
+            }
+        }
+        self.looks == 0 && Instant::now() >= self.next
+    }
 }
 
 const NOTICES: &str = include_str!("../../THIRD-PARTY.txt");
@@ -86,6 +115,10 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
             rack: Some(rack),
             keys: Keys::default(),
             drawing: Drawing::current(),
+            menu: Menu::new({
+                let ctx = cc.egui_ctx.clone();
+                move || ctx.request_repaint()
+            }),
             size,
             home_size: size,
             settled: 0,
@@ -93,7 +126,9 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
             devices: Audio::devices(),
             heard: (0, None),
             about: false,
-            tour: quit.filter(|_| tour).map(|s| (Duration::from_secs_f32(s / synths::ALL.len() as f32), Instant::now(), synths::ALL.iter())),
+            tour: quit.filter(|_| tour).map(|s| Tour {
+                each: Duration::from_secs_f32(s / synths::ALL.len() as f32), next: Instant::now(), rest: synths::ALL.iter(), looks: 0, drawn: 0,
+            }),
             quit: quit.map(|s| Instant::now() + Duration::from_secs_f32(s)),
             piped: piped.then(|| {
                 let (open, ended) = channel();
@@ -145,25 +180,38 @@ impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         let Some(rack) = &mut self.rack else { return };
         rack.tick();
-        self.keys.update(ctx, &rack.audio.link);
+        // while the menu is open it has the keys
+        if !self.menu.is_open() { self.keys.update(ctx, &rack.audio.link) }
         let heard = rack.audio.link.heard.load(std::sync::atomic::Ordering::Relaxed);
         if heard != self.heard.0 { self.heard = (heard, Some(Instant::now())) }
 
-        let mut pick = None;
+        let mut pick = self.menu.picked();
+        let mut open = None;
         if self.home {
             let edge = egui::Frame::new().fill(GROUND).inner_margin(egui::Margin::symmetric(20, 0));
             egui::TopBottomPanel::bottom("settings").frame(edge).show_separator_line(false).show(ctx, |ui| self.settings(ui));
             egui::CentralPanel::default().show(ctx, |ui| if self.about { self.about(ui) } else { pick = self.chooser(ui) });
         } else {
             let edge = egui::Frame::new().fill(GROUND).inner_margin(egui::Margin::symmetric(10, 0));
-            egui::TopBottomPanel::top("bar").exact_height(BAR).frame(edge).show_separator_line(false).show(ctx, |ui| pick = self.bar(ui));
+            egui::TopBottomPanel::top("bar").exact_height(BAR).frame(edge).show_separator_line(false).show(ctx, |ui| open = self.bar(ui));
             egui::CentralPanel::default().show(ctx, |_| {});
         }
-        if let Some((each, next, rest)) = &mut self.tour && Instant::now() >= *next && let Some(e) = rest.next() {
-            *next += *each;
-            pick = Some(e);
-        }
         let Some(rack) = &mut self.rack else { return };
+        let on = rack.playing.as_ref().map(|p| p.entry.id);
+        if let Some(at) = open {
+            // it takes the keys, so they wouldn't be seen to come up
+            self.keys.release(&rack.audio.link);
+            self.menu.open(frame, at, on);
+        }
+        if let Some(t) = &mut self.tour && t.step(ctx, on.filter(|_| !self.home)) && let Some(e) = t.rest.next() {
+            t.next += t.each;
+            t.looks = 10;
+            // the old panel then closes in our context, not in none, as when it hasn't drawn since we did: that once cost the bar its text (F-000)
+            self.drawing.resume();
+            self.menu.rehearse(e, on);
+            pick = self.menu.picked();
+            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+        }
         if let Some(e) = pick {
             if rack.playing.as_ref().is_none_or(|p| p.entry.id != e.id) { rack.pick(e) }
             self.home = false;
@@ -202,7 +250,8 @@ impl eframe::App for App {
         }
         self.drawing.resume();
         let ended = self.piped.as_ref().is_some_and(|p| p.try_recv() == Err(TryRecvError::Disconnected));
-        if ended || self.quit.is_some_and(|t| Instant::now() > t) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
+        let touring = self.tour.as_ref().is_some_and(|t| t.looks > 0 || t.rest.len() > 0);
+        if ended || !touring && self.quit.is_some_and(|t| Instant::now() > t) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
         // for the lights and figures, and for keyboards and devices that come and go
         ctx.request_repaint_after(Duration::from_millis(100));
     }
@@ -211,6 +260,7 @@ impl eframe::App for App {
         if let Some(rack) = self.rack.take()
             && (self.quit.is_some() || self.piped.is_some())
         {
+            if let Some(t) = &self.tour { println!("bar drawn over {} of {} synths", t.drawn, synths::ALL.len()) }
             println!("peak {:.4} load {:.2}% delay {:.1} ms", rack.audio.peak(), rack.audio.load() * 100.0, rack.delay().unwrap_or(0.0) * 1e3);
         }
     }
@@ -316,11 +366,11 @@ impl App {
         ui.add_space(12.0);
     }
 
-    /// Above a synth's panel.
-    fn bar(&mut self, ui: &mut egui::Ui) -> Option<&'static Entry> {
-        let mut pick = None;
+    /// Above a synth's panel. Where to open the menu, if it is asked for.
+    fn bar(&mut self, ui: &mut egui::Ui) -> Option<(f32, f32)> {
+        let mut open = None;
         let rack = self.rack.as_ref()?;
-        let on = rack.playing.as_ref().map(|p| p.entry.id);
+        let name = rack.playing.as_ref()?.entry.synth.name;
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let delay = rack.delay().map_or(String::new(), |d| format!("{:.0} ms, ", d * 1e3));
             ui.label(RichText::new(format!("{delay}{:.0} % load", rack.audio.load() * 100.0)).color(DIM).size(13.0));
@@ -330,14 +380,11 @@ impl App {
             if let Some(t) = rack.audio.trouble.as_ref().or(rack.unsaved.as_ref()).or(rack.damaged.as_ref()) { ui.label(RichText::new("⚠").color(AMBER)).on_hover_text(t); }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 if ui.button("‹ All synths").clicked() { self.home = true }
-                egui::ScrollArea::horizontal().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
-                    for e in synths::ALL {
-                        if ui.selectable_label(on == Some(e.id), e.synth.name).clicked() { pick = Some(e) }
-                    }
-                });
+                let synth = ui.button(format!("{name}  ⏷")).on_hover_text("Another synth");
+                if synth.clicked() { open = Some((synth.rect.left(), synth.rect.bottom() + 2.0)) }
             });
         });
-        pick
+        open
     }
 }
 

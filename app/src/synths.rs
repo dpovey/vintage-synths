@@ -1,21 +1,47 @@
 //! The synths the app offers, in the order of the originals' years and within a year by name; the first page shows them so.
-//! To add one: a line here, its crate in `app/Cargo.toml`, and its picture with `scripts/pictures.py`.
+//! To add one: a line here with its kind, its crate in `app/Cargo.toml`, and its picture with `scripts/pictures.py`.
 
 use synth_plugin::Linked;
+
+/// What the menu groups them by, in its order.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Kind {
+    OneOrTwoNotes,
+    SeveralNotes,
+    Strings,
+    Digital,
+    Patching,
+    Drums,
+}
+
+impl Kind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Kind::OneOrTwoNotes => "One or two notes",
+            Kind::SeveralNotes => "Several notes",
+            Kind::Strings => "Strings",
+            Kind::Digital => "Digital",
+            Kind::Patching => "Cables and pins",
+            Kind::Drums => "Drums",
+        }
+    }
+}
 
 #[derive(Clone, Copy)]
 pub struct Entry {
     /// The crate's name, which also names its settings file.
     pub id: &'static str,
+    pub kind: Kind,
     pub synth: Linked,
     /// The panel, 480 pixels wide, as `scripts/pictures.py` photographed it.
     pub picture: &'static [u8],
 }
 
 macro_rules! synths {
-    ($($id:ident),* $(,)?) => {
+    ($($id:ident $kind:ident),* $(,)?) => {
         pub const ALL: &[Entry] = &[$(Entry {
             id: stringify!($id),
+            kind: Kind::$kind,
             synth: $id::SYNTH,
             picture: include_bytes!(concat!("../../demo/small/", stringify!($id), ".png")),
         }),*];
@@ -23,28 +49,35 @@ macro_rules! synths {
 }
 
 synths! {
-    mono70,
-    desk71,
-    grid71,
-    string74,
-    wire75,
-    twin77,
-    duo78,
-    mono78,
-    poly78,
-    quad78,
-    drum79,
-    drum80,
-    octa80,
-    bass81,
-    drum82,
-    mono82,
-    poly82,
-    table82,
-    digi83,
-    sample83,
-    hybrid87,
-    frankensynth26,
+    mono70 OneOrTwoNotes,
+    desk71 Patching,
+    grid71 Patching,
+    string74 Strings,
+    wire75 OneOrTwoNotes,
+    twin77 SeveralNotes,
+    duo78 OneOrTwoNotes,
+    mono78 OneOrTwoNotes,
+    poly78 SeveralNotes,
+    quad78 SeveralNotes,
+    drum79 Drums,
+    drum80 Drums,
+    octa80 SeveralNotes,
+    bass81 OneOrTwoNotes,
+    drum82 Drums,
+    mono82 OneOrTwoNotes,
+    poly82 SeveralNotes,
+    table82 Digital,
+    digi83 Digital,
+    sample83 Digital,
+    hybrid87 Digital,
+    frankensynth26 Patching,
+}
+
+/// By kind, and within one still by year.
+pub fn grouped() -> Vec<&'static Entry> {
+    let mut all: Vec<_> = ALL.iter().collect();
+    all.sort_by_key(|e| e.kind);
+    all
 }
 
 pub fn find(id: &str) -> Option<&'static Entry> {

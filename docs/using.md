@@ -5,8 +5,14 @@ listed in the [README](../README.md).
 
 ## The app
 
-The [README](../README.md#play-without-a-daw) says how to build it. Click a synth to open its panel, the same one as in Logic. The bar
-above the panel changes to another synth. Drag the panel's bottom right corner to resize it.
+The [README](../README.md#play-without-a-daw) says how to build it. Click a synth to open its panel, the same one as in Logic. Drag the
+panel's bottom right corner to resize it.
+
+The synth's name above the panel opens a menu of all of them, grouped by type, with what each is based on. Pick with the mouse, or with the
+arrow keys and Return; Escape closes it. The first letters of a name go to it. What is sounding plays on meanwhile, and MIDI keyboards still
+play.
+
+![Quad-78 in the app, with the menu of synths open under its name](../demo/app-menu.png)
 
 - **Sound:** goes to the Mac's sound output with a 128-sample buffer until you choose others. The first page shows the
   delay the output adds. If the chosen output is unplugged, the app uses the Mac's until it is back.

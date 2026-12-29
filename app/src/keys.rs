@@ -56,7 +56,7 @@ impl Keys {
         }
     }
 
-    fn release(&mut self, link: &Link) {
+    pub fn release(&mut self, link: &Link) {
         self.held.iter_mut().filter_map(Option::take).for_each(|n| link.send([0x80, n, 0]));
     }
 

@@ -21,14 +21,15 @@ Because the host side is plain CLAP, loading synths from files later would chang
 
 | File in `app/src` | Does |
 |---|---|
-| `synths.rs` | the list of synths |
+| `synths.rs` | the list of synths, with their types |
 | `clap.rs` | hosts one synth: `Synth` belongs to the audio thread, `Face` to the main thread |
 | `audio.rs` | the sound output, and the player it calls |
 | `midi.rs`, `keys.rs` | MIDI keyboards, and the computer's keys |
 | `rack.rs` | which synth is on; saves |
 | `settings.rs` | the files |
 | `window.rs` | the first page and the bar |
-| `embed.rs` | the place in the window for the panel: the only code that differs by system |
+| `menu.rs` | the menu of synths; differs by system |
+| `embed.rs` | the place in the window for the panel; differs by system |
 
 - **Changing synth:** the audio thread fades the old synth out over 480 samples and hands it back through a queue. The
   main thread saves and drops it, then sends the next. Notes played in between go to the next synth.
@@ -39,7 +40,12 @@ Because the host side is plain CLAP, loading synths from files later would chang
   It refuses a size the screen has no room for. If a panel changes shape, as when Digi-83's drawer opens, and that needs another scale,
   the app closes it and opens it again.
 - **Drawing:** a panel makes its own OpenGL context current, and eframe doesn't notice. The app sets its own back after each
-  frame.
+  frame. A panel must not touch the app's context either: one that closed used to delete the app's objects, and the bar stayed black
+  (F-000). `--tour` changes synth with the app's context current, the case that fails, and looks for the bar's text each time.
+- **Menu:** a panel is a view above the app's drawing, so egui's own menu would be hidden under it. The app uses the system's: an `NSMenu`, or a
+  popup menu on Windows. It runs an event loop of its own until it closes. Sound and MIDI have their own threads and go on; so does the app's drawing on
+  a Mac, because the menu opens after winit is done with the click. The panel's picture stands still. The computer's keys go to the menu, so the
+  app first lets go of the notes they hold.
 
 ## What Windows needs
 
@@ -48,6 +54,7 @@ plays a key; `--tour` opened them all. Moving the window to another screen is no
 the same scale but smaller keeps the old screen's limit until the panel is next opened. [Packaging](packaging.md) covers its installer and
 signing.
 
+- The menu of synths has only been compiled for Windows. The app's drawing should stand still while it is open.
 - `synth-plugin`'s live control and `scripts/synth` use Unix sockets.
 - `cpal`'s default there is WASAPI, with more delay than Core Audio. ASIO needs Steinberg's SDK, whose licence must be checked first.
 - `app/tests/midi.rs` makes its own MIDI ports, which Windows' MIDI interface can't.

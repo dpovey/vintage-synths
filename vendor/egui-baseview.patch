@@ -1,3 +1,17 @@
+diff -ruN upstream/egui-baseview/src/renderer/opengl/renderer.rs vendor/egui-baseview/src/renderer/opengl/renderer.rs
+--- upstream/egui-baseview/src/renderer/opengl/renderer.rs	2026-12-29 08:30:15
++++ vendor/egui-baseview/src/renderer/opengl/renderer.rs	2026-12-29 08:30:15
+@@ -123,8 +123,5 @@
+     }
+ }
+ 
+-impl Drop for Renderer {
+-    fn drop(&mut self) {
+-        self.painter.destroy()
+-    }
+-}
++// Patch (vintage-synths): no `Drop` that calls `Painter::destroy`. Our context isn't current by then, so that deleted whatever had the same
++// numbers in the context that was, which can be the host's own. Our objects end with our context.
 diff -ruN upstream/egui-baseview/src/window.rs vendor/egui-baseview/src/window.rs
 --- upstream/egui-baseview/src/window.rs	2026-12-29 08:30:15
 +++ vendor/egui-baseview/src/window.rs	2026-12-29 08:30:15

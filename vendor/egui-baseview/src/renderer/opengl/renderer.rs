@@ -123,8 +123,5 @@ impl Renderer {
     }
 }
 
-impl Drop for Renderer {
-    fn drop(&mut self) {
-        self.painter.destroy()
-    }
-}
+// Patch (vintage-synths): no `Drop` that calls `Painter::destroy`. Our context isn't current by then, so that deleted whatever had the same
+// numbers in the context that was, which can be the host's own. Our objects end with our context.

@@ -5,6 +5,7 @@ pub mod audio;
 pub mod clap;
 pub mod embed;
 pub mod keys;
+pub mod menu;
 pub mod midi;
 pub mod rack;
 pub mod settings;

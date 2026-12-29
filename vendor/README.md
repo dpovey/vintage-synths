@@ -76,7 +76,7 @@ To update nih_plug_egui: copy the new version here the same way and re-apply its
 ## egui-baseview (rev ec70c3fe, the rev nih_plug_egui pins)
 
 Copied from the git checkout without examples, used through `[patch."https://github.com/BillyDM/egui-baseview.git"]`
-in `../Cargo.toml`. Four patches, in `egui-baseview.patch`:
+in `../Cargo.toml`. Five patches, in `egui-baseview.patch`:
 
 - A pass with no shapes and no texture changes is not presented. egui answers each `request_repaint()` with two
   repaints, so an editor that draws only some passes (at most 33 times a second in the case measured) presented
@@ -89,6 +89,8 @@ in `../Cargo.toml`. Four patches, in `egui-baseview.patch`:
   the release, so the control stayed held (F-135). `scripts/winapp.c` checks it.
 - Files can be dragged onto an editor that asks for them, by setting egui's temporary value "takes files" to true. egui-baseview had
   the window refuse every file. All other editors still refuse them. `scripts/check.sh` drops a file on Mono-82 to see it refused.
+- Closing an editor deletes nothing of the host's drawing (F-000). egui-baseview deleted its OpenGL objects by number when its own context was
+  no longer current; if the host's was, the host lost its objects with the same numbers. They now end with the editor's context.
 
 To update: copy the new rev here the same way and re-apply the patch.
 

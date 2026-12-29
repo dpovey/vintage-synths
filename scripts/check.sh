@@ -1004,10 +1004,11 @@ for p in $P; do named $p; target/formats target/bundle/$NAME.component/Contents/
 }
 app() {
 echo "-- the app"
-for p in $P; do grep -qE 'KIND=(effect|vocoder)' plugins/$p/bundle.env || grep -q "^    $p,$" app/src/synths.rs || { echo "FAIL $p is not in app/src/synths.rs"; exit 1; }; done
+for p in $P; do grep -qE 'KIND=(effect|vocoder)' plugins/$p/bundle.env || grep -qE "^    $p [A-Za-z]+,$" app/src/synths.rs || { echo "FAIL $p is not in app/src/synths.rs"; exit 1; }; done
 # with no sound device, every synth's panel in turn; then one is set and played from outside, and is as it was left the next time
 APP="target/Vintage Synths.app/Contents/MacOS/Vintage Synths"; D=target/check/app; rm -rf $D
-"$APP" --silent --data $D --tour --for 6 | grep -q '^peak' && echo "ok   every panel" || { echo "FAIL the tour"; exit 1; }
+local tour=$("$APP" --silent --data $D --tour --for 6)
+[[ $tour =~ 'bar drawn over ([0-9]+) of ([0-9]+) synths'$'\n''peak' && $match[1] == $match[2] ]] && echo "ok   every panel, and the bar over it" || { echo "FAIL the tour: $tour"; exit 1; }
 # it runs until this end of the pipe is closed
 rm -f $D.pipe; mkfifo $D.pipe
 "$APP" --silent --data $D --synth poly78 --piped < $D.pipe > target/check/app-run.txt & local pid=$!; exec 8> $D.pipe

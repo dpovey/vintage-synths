@@ -88,7 +88,7 @@ Copy the crate of a similar one (Poly-78 is the shortest with a table of paramet
 
 1. **A manual** in `plugins/<id>/README.md`, in the form of [Grid-71's](plugins/grid71/README.md), and a row in the [README's table](README.md).
 2. **A picture:** an entry in `scripts/pictures.py`, which makes the large one for the manual and the small one for the README and the app.
-3. **A place in the app** (synths only): a line in `app/src/synths.rs` and its crate in `app/Cargo.toml`. `scripts/check.sh` fails until it is there.
+3. **A place in the app** (synths only): a line in `app/src/synths.rs`, with its type, and its crate in `app/Cargo.toml`. `scripts/check.sh` fails until it is there.
    Effects and Talk-77 are not in it: the app has no sound input.
    [How the app hosts the synths](notes/app.md) has the design, and what Windows still needs.
 4. **Patches,** their volumes and their recording: [how patches work](patches/README.md#format). Demo audio is `.m4a`, never WAV.
