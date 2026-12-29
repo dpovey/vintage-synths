@@ -157,7 +157,7 @@ fn stick(p: &Pen, m: Pos2, x: f32, y: f32, hot: bool) {
     p.shadow(Rect::from_center_size(to + vec2(1.0, 2.0), Vec2::splat(20.0)), 10.0, 2.0, 5.0, 170);
     p.disc(to, 10.5, g(0x5c), g(0x14));
     p.disc(to, 7.5, g(0x20), g(0x3c));
-    for (d, t) in [(vec2(0.0, -1.0), "U"), (vec2(0.0, 1.0), "L"), (vec2(-1.0, 0.0), "2"), (vec2(1.0, 0.0), "1")] {
+    for (d, t) in [(vec2(0.0, -1.0), "U"), (vec2(0.0, 1.0), "L"), (vec2(-1.0, 0.0), "1"), (vec2(1.0, 0.0), "2")] {
         let tip = m + d * 41.0;
         p.p.add(Shape::convex_polygon([tip, tip - d * 7.0 + d.rot90() * 5.0, tip - d * 7.0 - d.rot90() * 5.0].map(|q| p.at(q)).to_vec(), p.ink(), Stroke::NONE));
         small(p, tip + d * if d.y == 0.0 { 6.5 } else { 6.0 }, Align2::CENTER_CENTER, t, 7.4, p.ink());

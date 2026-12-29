@@ -16,15 +16,17 @@ pub const NAMES: [&str; 8] = ["Chorus 1", "Chorus 2", "Flanger 1", "Flanger 2", 
 /// The delay in the middle of its sweep, how far it sweeps, how much is fed back, and how deep the level moves.
 struct Kind { delay_s: f32, sweep_s: f32, back: f32, level: f32, apart: f32 }
 const KINDS: [Kind; 8] = [
-    Kind { delay_s: 7.0e-3, sweep_s: 3.0e-3, back: 0.0, level: 0.0, apart: 0.5 },
-    Kind { delay_s: 14.0e-3, sweep_s: 5.0e-3, back: 0.0, level: 0.0, apart: 0.25 },
+    Kind { delay_s: 7.0e-3, sweep_s: 2.1e-3, back: 0.0, level: 0.0, apart: 0.5 },
+    Kind { delay_s: 14.0e-3, sweep_s: 3.5e-3, back: 0.0, level: 0.0, apart: 0.25 },
     Kind { delay_s: 1.9e-3, sweep_s: 1.7e-3, back: 0.55, level: 0.0, apart: 0.25 },
-    Kind { delay_s: 3.6e-3, sweep_s: 3.3e-3, back: -0.72, level: 0.0, apart: 0.5 },
+    Kind { delay_s: 3.6e-3, sweep_s: 1.2e-3, back: -0.72, level: 0.0, apart: 0.5 },
     Kind { delay_s: 11.0e-3, sweep_s: 4.0e-3, back: 0.5, level: 0.0, apart: 0.5 },
     Kind { delay_s: 0.0, sweep_s: 0.0, back: 0.0, level: 1.0, apart: 0.5 },
     Kind { delay_s: 8.0e-3, sweep_s: 3.0e-3, back: 0.0, level: 0.6, apart: 0.5 },
-    Kind { delay_s: 10.0e-3, sweep_s: 2.5e-3, back: 0.0, level: 0.0, apart: 0.5 },
+    Kind { delay_s: 10.0e-3, sweep_s: 0.8e-3, back: 0.0, level: 0.0, apart: 0.5 },
 ];
+/// A delayed sound beside the sound itself, 3 dB down as on a D-550 (F-464).
+const WET: f32 = 0.7;
 /// However fast it sweeps, the pitch moves no more than this.
 const BEND: f32 = 0.02;
 
@@ -51,7 +53,7 @@ impl Eight {
     pub fn next(&mut self, m: &Motion, x: f32) -> [f32; 2] {
         let kind = &KINDS[m.kind.min(7)];
         let sweep = (kind.sweep_s * m.depth).min(BEND / (std::f32::consts::TAU * m.hz));
-        let goal = [kind.delay_s * self.sr, sweep * self.sr, kind.back, kind.level * m.depth, (2.0 - 2.0 * m.balance).min(1.0), (2.0 * m.balance).min(1.0)];
+        let goal = [kind.delay_s * self.sr, sweep * self.sr, kind.back, kind.level * m.depth, (2.0 - 2.0 * m.balance).min(1.0), if kind.delay_s > 0.0 { WET } else { 1.0 } * (2.0 * m.balance).min(1.0)];
         let now = self.now.get_or_insert(goal);
         for (n, g) in now.iter_mut().zip(goal) { *n += (g - *n) * self.k }
         self.apart += (kind.apart - self.apart) * self.k;

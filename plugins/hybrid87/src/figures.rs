@@ -129,7 +129,7 @@ pub fn chart(s: &Sketch) {
     let mid = w * 0.44;
     heading(0.0, mid - 6.0, y, "OUTPUT MODE");
     let mode = s.value(patch(Pt::out_mode)) as usize;
-    for (k, t) in ["1  Reverb on both", "2  U left, L right", "3  same, reverb U", "4  same, reverb L"].iter().enumerate() {
+    for (k, t) in ["1  Reverb on both", "2  L left, U right", "3  same, reverb U", "4  same, reverb L"].iter().enumerate() {
         s.text((mid - 6.0) / 2.0, y + 14.0 + 13.0 * k as f32, 6.8, t, if k == mode { BLUE } else { PRINT });
     }
     heading(mid + 6.0, w, y, "TVF / TVA ENV");

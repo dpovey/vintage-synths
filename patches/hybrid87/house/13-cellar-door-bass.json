@@ -4,12 +4,13 @@
   "notes": "Ours: no record, factory patch or description behind it. Set from measurements and not yet listened to.",
   "demo": "33:.28:.04 33:.14:.04 45:.14:.04 36:.28:.04 38:.28:.04 31:.8",
   "values": {
-    "u1_on": 1, "u_structure": 1, "u1_level": 92, "u1_wave": 1, "u1_cutoff": 36, "u1_resonance": 14, "u1_cut_env": 52,
-    "u1_cut_vel": 45, "u1_cut_follow": 5, "u1_ft1": 0, "u1_ft2": 48, "u1_ft3": 58, "u1_ft4": 50, "u1_ft5": 36, "u1_fl1":
-    100, "u1_fl2": 35, "u1_fl3": 15, "u1_fsus": 10, "u1_at1": 0, "u1_at2": 60, "u1_at3": 60, "u1_at4": 60, "u1_at5": 30,
-    "u1_al1": 100, "u1_al2": 85, "u1_al3": 80, "u1_asus": 80, "u2_on": 1, "u2_level": 88, "u2_wave": 0, "u2_coarse": 24,
-    "u2_cutoff": 48, "u2_cut_follow": 5, "u2_at1": 0, "u2_at2": 0, "u2_at3": 0, "u2_at4": 0, "u2_at5": 30, "u2_al1": 100,
-    "u2_al2": 100, "u2_al3": 100, "u2_asus": 100, "u_part_bal": 52, "u_lo_db": 3, "u_lo_hz": 3, "key_mode": 3, "room": 4,
-    "room_bal": 8, "porta_time": 34, "total": 94, "volume": 0.85
+    "u1_on": 1, "u_structure": 1, "u1_level": 83, "u1_wave": 1, "u1_cutoff": 24, "u1_resonance": 14, "u1_cut_env": 72,
+    "u1_cut_vel": 58, "u1_cut_follow": 5, "u1_ft1": 0, "u1_ft2": 52, "u1_ft3": 62, "u1_ft4": 54, "u1_ft5": 40, "u1_fl1":
+    100, "u1_fl2": 35, "u1_fl3": 15, "u1_fsus": 10, "u1_at1": 0, "u1_at2": 60, "u1_at3": 60, "u1_at4": 60, "u1_at5": 32,
+    "u1_al1": 100, "u1_al2": 85, "u1_al3": 80, "u1_asus": 80, "u1_vel": 17, "u1_width": 29, "u2_on": 1, "u2_level": 80,
+    "u2_wave": 0, "u2_coarse": 24, "u2_cutoff": 44, "u2_cut_follow": 5, "u2_at1": 0, "u2_at2": 0, "u2_at3": 0, "u2_at4":
+    0, "u2_at5": 33, "u2_al1": 100, "u2_al2": 100, "u2_al3": 100, "u2_asus": 100, "u2_vel": 17, "u2_width": 29,
+    "u_part_bal": 49, "u_lo_db": 3, "u_lo_hz": 3, "key_mode": 3, "room": 4, "room_bal": 8, "porta_time": 34, "total":
+    94, "volume": 0.85
   }
 }

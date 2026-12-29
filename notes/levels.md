@@ -6,7 +6,7 @@ Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo i
 Rule the World Bells, Chords II, Choir and Click, Take On Pluck, Bell and Glass, and all of
 Drum-79, Drum-80, Drum-82, Hybrid-87, Desk-71, Wire-75 and Sample-83, whose volumes were set as their patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave.
-Drum-80 and Mono-82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS
+Hybrid-87's were set anew to within 0.2 LUFS of what they gave before. Drum-80 and Mono-82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS
 quieter, with both their sub and their volume at the top. The table has them all as they are now,
 and the list at the end as they were when the volumes changed.
 
@@ -24,7 +24,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
 | Frankensynth-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
 | Grid-71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −4.0 | 0 |
-| Hybrid-87 | 27 | — | −17.5 (−17.7 to −17.3) | −2.1 | 0 |
+| Hybrid-87 | 27 | — | −17.5 (−17.8 to −17.2) | −1.5 | 0 |
 | Mono-70 | 15 | −13.3 (−17.9 to −10.7) | −15.5 (−21.6 to −15.3) | −1.6 | 8 |
 | Mono-78 | 26 | −14.1 (−22.9 to −9.3) | −16.3 (−22.9 to −9.3) | −1.0 | 9 |
 | Mono-82 | 8 | −20.6 (−27.4 to −10.2) | −20.4 (−25.4 to −14.6) | −3.7 | 5 |

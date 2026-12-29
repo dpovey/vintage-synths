@@ -1,6 +1,6 @@
-//! A pulse wave whose edges are half cosines, and get wider as the cutoff comes down: at the note's own frequency what is left is a sine, and below
-//! that it fades. Resonance adds a sine at the cutoff that starts anew at each edge and dies away. A sawtooth is that pulse multiplied by a
-//! cosine at the note's frequency, so that an even pulse gives a sawtooth an octave up.
+//! A pulse wave whose edges are half cosines, and get wider as the cutoff comes down: they take up the low part first, so that at the note's own
+//! frequency a sine is left, whatever the pulse's width, and below that it fades. Resonance adds a sine at the cutoff that starts anew at each edge and
+//! dies away. A sawtooth is that pulse multiplied by a cosine at the note's frequency, so that an even pulse gives a sawtooth an octave up.
 use super::{halved, turn};
 
 /// The wave for one moment. All numbers may move in a straight line from one moment to the next.
@@ -47,7 +47,9 @@ impl Shape {
     /// -1..1 without resonance. `phase` 0..1, from the start of the rising edge.
     #[inline]
     pub fn at(&self, phase: f32, saw: bool) -> f32 {
-        let (d, k) = (self.duty, 2.0 * self.ratio);
+        let k = 2.0 * self.ratio;
+        // the falling edge and the rising one after it need their time
+        let d = self.duty.min(1.0 - 1.0 / k);
         let edge = |t: f32| {
             let x = t * k;
             if x <= 0.0 { 0.0 } else if x >= 1.0 { 1.0 } else { 0.5 - 0.5 * turn(0.5 * x + 0.25) }
@@ -119,10 +121,28 @@ mod tests {
         let h = harmonics(&Shape::new(1e5, 100.0, 1e6, 0.5, 0.0), true, 6);
         assert!(h[1] < 0.01 && h[3] < 0.01, "{h:?}");
         assert!((h[4] / h[2] - 0.4).abs() < 0.02, "{h:?}");
-        for (duty, cutoff) in [(0.75, 1e5), (0.6, 300.0), (0.97, 100.0), (0.8, 101.0)] {
+        for (duty, cutoff) in [(0.75, 1e5), (0.6, 300.0), (0.97, 130.0), (0.8, 140.0)] {
             let h = harmonics(&Shape::new(cutoff, 100.0, 1e6, duty, 0.0), true, 6);
             assert!(h[1] > 0.1 && h[0].abs() < 2e-3, "{duty} {cutoff}: {h:?}");
         }
+    }
+
+    /// On a D-550's Soundtrack, of the greatest width, held harmonics are 0, -4, -9, -22, -31 and -33 dB at one key and 0, -11, -29, -52 and -42 at another: what
+    /// is left of the pulse's low part is its two edges, so the cutoff alone gives all of them.
+    #[test]
+    fn at_a_low_cutoff_the_edges_are_all_that_is_left_of_the_low_part() {
+        for (ratio, want) in [(2.3, [0.0, -2.8, -9.7, -23.0, -33.0]), (1.37, [0.0, -11.0, -30.0, -47.0, -41.0])] {
+            let [wide, wider] = [0.88, 0.97].map(|duty| harmonics(&Shape::new(100.0 * ratio, 100.0, 1e6, duty, 0.0), false, 5));
+            for n in 1..=5 {
+                let db = 20.0 * (wide[n] / wide[1]).log10();
+                assert!((db - want[n - 1]).abs() < 2.0, "{ratio} {n}: {db}");
+                assert!((wide[n] - wider[n]).abs() < 1e-4, "{ratio} {n}");
+            }
+        }
+        // at the note's own frequency even a narrow pulse is a sine at full level, and the saw one an octave up
+        let shut = Shape::new(100.0, 100.0, 1e6, 0.97, 0.0);
+        let (square, saw) = (harmonics(&shut, false, 4), harmonics(&shut, true, 4));
+        assert!(square[1] > 0.95 && square[2] < 1e-3 && saw[1] < 1e-3 && saw[2] > 0.45, "{square:?} {saw:?}");
     }
 
     #[test]

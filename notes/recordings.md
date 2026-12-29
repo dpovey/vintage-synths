@@ -12,7 +12,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | [Twin-77](#twin-77-and-the-cs-80) | waves, pulse width, noise, resonance, spread, how 14 fixed tones rise and fall | saw, pulse, high-pass at its lowest | resonance's scale, width modulation ±20 → ±40 points, darker noise, sine with harmonics, voices differ in level, the amplifier's decay, 13 fixed tones | release, the filter's envelope, touch, ring modulator, tremolo and chorus |
 | [Drum-79](#drum-79-and-the-kr-55) | all twelve sounds, one unit; its loops for steps, swing and balance | pitches within 1.5 % from 50 ms on, but for the snare drum's and the rim shot's, most times, the metal's bands | which way the toms' switch works; the hi-hats' and the cymbal's balance | volts, how the knobs turn, why the cymbal stays loud longer |
 | [Drum-80](#drum-80-and-the-tr-808) | all sixteen sounds at up to 25 settings, three units | bass drum, toms, rim shot, maracas, cymbal, accents | snare drum's tones, wires and length, closed hi-hat; not yet [the hand clap](#proposed-corrections) | volts, the noise's own spectrum, how the knobs turn |
-| [Hybrid-87](#hybrid-87-and-the-d-550) | the factory bank's settings, eight factory patches made of waves only | patch files, pitches, harmonics of open waves, length of times | nothing; [envelopes and low cutoffs](#proposed-corrections) | touch, chorus, reverb and LFO rates; its sampled sounds are our own |
+| [Hybrid-87](#hybrid-87-and-the-d-550) | the factory bank's settings, eight factory patches made of waves only, one unit | patch files, pitches, harmonics of open waves, length of times | the filter, the level envelope, touch on the level, partial balance, ring modulator, LFOs, Chorus 1's rate and depth, the sides of output modes 2 to 4 | reverb, half of the chorus types, vibrato by lever and touch; its sampled sounds are our own |
 | [Quad-78](#quad-78-and-the-jupiter-4) | saw, square and pulse on 18 keys; spread, glide and arpeggio | saw, square, spread, glide | nothing | why the pulse's width follows the keys there, filter, envelopes |
 | [String-74](#string-74-and-the-solina) | tuning, 26 keys' harmonics, ensemble, release, crescendo | all five, the highest keys apart | set from these recordings | bass cut and bass level, stereo |
 | [Sample-83](#sample-83-and-the-fairlight-cmi) | playback rate of one low note, the images around it | rate, and a staircase through a low-pass | nothing | filter's slope and range, envelopes, loops, vibrato, touch, sampling |
@@ -36,9 +36,6 @@ None of these is made yet. "Certainty" is high where two units or two kinds of s
 |---|---|---|---|---|
 | Mono-82, self-oscillation | 3rd harmonic 55 dB below the 1st at the top of RESONANCE, less below it | 37 to 40 dB below at 500 to 300 Hz, 43 to 51 at 120, in 13 sweeps of one unit; 41 in one of two other samples and 57 in the other | low: the recordings disagree, and it isn't known what part makes it | a whistling filter with a little more edge, hardly audible alone |
 | Mono-82, pulse | as high as the saw | about 0.68 of it, from the resistors (680 kΩ for 470) and [measurements by others](#mono-82-and-the-sh-101) on three units; not measured by us | medium | the pulse 3 dB quieter |
-| Hybrid-87, level envelopes | levels move along a cube, so they start slowly and end steeply | falls are even in dB, 50 to 80 dB in the time set; rises come within 3 dB of the top 1.5 to 5 times sooner | low: an envelope fitted to this was heard blind, on a slow pad, as further from the recording than ours (F-425) | not known until the cause is |
-| Hybrid-87, filter envelopes | the filter closes in 2.0 to 2.4 s (Stereo Polysynth) | in 1.2 s, on one patch | medium | sounds with a falling filter get dark sooner |
-| Hybrid-87, low cutoff | a saw with a low cutoff keeps its pulse width and harmonics, and gets quiet | the width has no effect: Afterthought's saw, set to C2, is a sine at twice that pitch, which is the key's, where ours sounds an octave below the key; Soundtrack is 10 to 21 dB louder than ours | medium | dark patches become purer and louder, and patches like Afterthought go up an octave, to the key |
 | Drum-80, hand clap | a tenth after 32 ms; 26 dB below the whole at 500 Hz | 66 and about 98 ms in two units; 17 to 18 dB below. Of the parts printed under "portion changed", ours lacks 10 kΩ from −15 V to the emitter of Q70, so try that first | medium | a thicker clap with more tail |
 
 Frankensynth-26's Mono-82 oscillator still has its sub as high as the saw, because its patches were balanced with it.
@@ -46,6 +43,7 @@ Frankensynth-26's Mono-82 oscillator still has its sub as high as the saw, becau
 The corrections of Bass-81 and Mono-78 changed 29 renders and no others: all 21 patches of Bass-81 and how it opens, by up to 0.7 LUFS, and on Mono-78 Cellar Kick, Clockwork Thrush, Hollow Reed, Kettle Choir,
 Thumb Siren, Alpine Whistle and Yellow Nodder, by up to 0.2. No setting of a patch was changed.
 Those of Drum-80 and Mono-82 changed 18 renders and no others: every Drum-80 kit that uses the snare drum or the closed hi-hat, and the three Mono-82 patches with a sub, which were [set anew](#patches-set-anew).
+Hybrid-87's changed all 27 of its patches, which were [set anew](#patches-set-anew) to sound as before, and how it opens, 3.2 LUFS louder. A project saved earlier loads with its settings, and sounds different.
 Twin-77's changed all of its own. Its house patches and three of its song patches were set anew to sound as before; a project saved earlier loads with its settings, and sounds different.
 
 ### Patches set anew
@@ -55,6 +53,10 @@ Twin-77's changed all of its own. Its house patches and three of its song patche
 | Hollow Lead, Mono-82 | SUB 0.25 → 0.48 | sounds as before |
 | Rubber Bass, Mono-82 | SUB 0.7 → 1, its highest | the sub is still 2.6 dB weaker against the saw, and the patch 1.9 LUFS quieter |
 | Sub Floor, Mono-82 | volume 0.95 → 1, its highest; SUB was at its highest already | the patch is 4.6 LUFS quieter |
+| All 27 of Hybrid-87 | levels, touch, envelope times and levels, cutoffs, filter envelopes, pulse widths, partial balance, rates and depths of LFOs and chorus, volume | sound as before: within 0.2 LUFS, and octave bands within 0.2 to 2.4 dB rms over the demo phrase, struck hard or softly |
+| Under the Pier, Hybrid-87 | upper chorus depth 100, its highest | its flanger sweeps 0.6 as far as before |
+| Ring of Keys, Hybrid-87 | lower chorus depth 100, its highest | its Dimension sweeps 0.8 as far as before |
+| Wrong Side of the Tape, Hybrid-87 | lower filter envelope 100, its highest, and cutoff 40 | its filter opens by 4.5 octaves for the former 5.6 |
 
 ## Method
 
@@ -281,24 +283,39 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
 
 ## Hybrid-87 and the D-550
 
-The D-550 is the D-50 without its keyboard. 12bitz sampled 52 of its factory patches every three semitones, at one to three strengths, with their effects on. The factory's own bank of 64 as a SysEx file loads into Hybrid-87
-with every name and value in place, so both play the same settings. Sampled sounds can't be compared, as ours are our own; these eight patches use waves only: Synthetic Electric, Rich Brass, Soundtrack,
-Spacious Sweep, Stereo Polysynth, JX Horns-Strings, Pianissimo and Afterthought. Medians over 16 or 17 keys from F♯2 to F♯6:
+The D-550 is the D-50 without its keyboard. 12bitz sampled 52 of its factory patches every three semitones, at one to three strengths: with their chorus, without their reverb, 17 cents sharp and held for 3 to 6.5 s, by patch. The factory's own bank of 64 as a SysEx file loads into Hybrid-87
+with every name and value in place, so both play the same settings; ours was measured with its reverb off, tuned alike and held as long. Sampled sounds can't be compared, as ours are our own. That leaves eight patches made of waves only. This is how far ours is from the recordings, in dB: octave bands in steps of 50 ms over whole notes, averaged over the keys 42, 54, 66 and 78, most of which played no part in the fitting.
 
-| | D-550 | Hybrid-87 |
-|---|---|---|
-| Within 3 dB of the top: Spacious Sweep, Afterthought, Soundtrack | 0.11, 0.12, 0.49 s | 0.53, 0.48, 0.76 s |
-| Release from 5 to 20 dB below, then from 20 to 35, in dB a second: Stereo Polysynth | 93, 95 | 41, 41 |
-| the same: JX Horns-Strings | 30, 30 | 21, 34 |
-| the same: Rich Brass | 73, 70 | 48, 58 |
-| the same: Soundtrack | 16, 17 | 11, 15 |
-| Stereo Polysynth is darkest after | 1.2 s | 2.0 to 2.4 s |
+| Patch | Struck hardest | Struck softest | Before the corrections |
+|---|---|---|---|
+| Stereo Polysynth | 1.8 | 2.6 | 6.7, 6.1 |
+| Pianissimo | 3.7 | 2.8 | 6.0, 5.5 |
+| Synthetic Electric | 3.9 | 3.8 | 5.1, 5.0 |
+| Soundtrack | 4.0 | 4.0 | 9.8, 9.4 |
+| JX Horns-Strings | 4.7 | 3.6 | 7.4, 6.2 |
+| Afterthought | 4.7 | 4.7 | 15.7, 15.7 |
+| Spacious Sweep | 4.9 | 4.9 | 13.0, 13.0 |
+| Rich Brass | 4.9 | 4.4 | 6.9, 7.2 |
+| Mean | 4.1 | 3.9 | 8.8, 8.5 |
 
-- **What agrees:** pitches and octaves, among them a saw at pulse width 0 that sounds an octave up; the harmonics of Stereo Polysynth's start; octave bands within about 3 dB on five of the eight.
-- **Times** follow our law from 4 ms to 80 s: on five patches with release times set from 52 to 67, the fall in dB a second times the time in seconds is always 50 to 80 dB.
-- **Low cutoffs.** Afterthought's saw has pulse width 67 and cutoff 36. It is set to C2, an octave below the key. The D-550 gives a sine at twice that, so at the key's pitch, with the octave below at −61 to −66 dB. Ours sounds an octave
-  below the key, with harmonics. Afterthought's ring modulation, far above, is 14 to 20 dB below the whole there and 55 to 71 here. Soundtrack, at pulse width 82, is 10 to 21 dB louder there.
-- **What it can't settle:** touch, on which the patches contradict each other; the chorus, reverb and LFO rates, which run through every note; and the patches' loudness, which differs by up to 15 dB either way.
+**The evidence is these measurements, all of one unit.** Heard blind beside the recordings, the corrected version was picked on all three patches played, but a side was also picked on a card whose two were the same file, so the listening counts for little.
+
+- **What agreed before:** pitches and octaves, among them a saw at pulse width 0 that sounds an octave up; the harmonics of Stereo Polysynth's start; how long a time lasts, from settings of 52 to 67.
+- **The filter** counts its cutoff from the partial's own pitch, 8 steps an octave from 38. Read from held harmonics: Soundtrack at 49 lies 1.45 octaves over its pitch, Spacious Sweep at 48 lies 1.2 over, Afterthought at 36 lies 0.2 below.
+- **Edges.** At a low cutoff the pulse's width has no effect on the D-550, as its two edges take up all of the low part. Soundtrack's harmonics fit that within 0.2 to 2.4 dB on 11 keys. So Afterthought's saw, set an octave below the key, is a sine at the key's pitch.
+- **The filter's envelope** opens it by 0.36 steps for each step of its setting at a middling strength, up to half as much more or less with touch, in 0.65 of the level's time.
+- **Pulse width and ring** are fits: 0.8 % of the cycle for each step of the width, measured from 24 to 40 only, and a product 12 dB below two full partials, from two patches.
+- **Levels** move evenly in dB: 60 dB in the time set for a fall, 0.6 of that time for a rise, 0.3 for one from silence. Spacious Sweep comes within 3 dB of its top after 0.14 s there and 0.16 s here.
+- **LFOs:** the rate doubles every 10 steps, vibrato goes in steps of 9 cents, and a triangle starts at its lowest pitch and highest level.
+- **Chorus:** the rate doubles every 12 steps, and the delayed sound is 3 dB below the direct one at a balance of 50.
+- **Partial balance** under 50 makes partial 2 quieter. **Touch** on a level adds over a strength of 100 and takes away under it, 0.72 dB for each step and unit of strength.
+
+**Unverified:**
+
+- **Left and right in output modes 2 to 4.** The recordings have the lower tone at the left, on two patches. The manuals don't say, so it could be how that unit was wired; we follow it as the likelier.
+- **Chorus types.** Flanger 1, Feedback, Tremolo and Chor Trem weren't measured. Flanger 2 and Dimension rest on one patch each, and Chorus 2 is set like Chorus 1.
+- **Vibrato by lever and by touch**, negative touch on a level, how far LFOs move the filter and the width, and pulse widths over 40.
+- **Reverb**, which the recordings leave out, and how loud patches are beside each other, as each was recorded at its own level.
 
 ## Quad-78 and the Jupiter-4
 

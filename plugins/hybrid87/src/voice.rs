@@ -20,7 +20,7 @@ pub const VOICES: usize = 16;
 /// The original's sample rate: its crystal, 32.768 MHz, divided by 1024.
 pub const CHIP: f32 = 32000.0;
 /// A partial at full level, of the original's 16 bits: sixteen of them in step reach the end, four keys of a patch with
-/// all its partials. How much room the original leaves is not known.
+/// all its partials, or six partials that touch has made 8 dB louder. How much room the original leaves is not known.
 const FULL: f32 = 2048.0;
 const WORD: f32 = 32768.0;
 /// How often levels, pitch and modulation are worked out; in between they move in straight lines.
@@ -34,16 +34,53 @@ mod law {
     pub fn seconds(v: f32) -> f32 { if v < 0.5 { 0.001 } else { 0.004 * 20000f32.powf(v / 100.0) } }
     /// The pitch envelope's: 9 ms to 9 s for 0 to 50.
     pub fn pitch_seconds(v: f32) -> f32 { if v < 0.5 { 0.001 } else { 0.009 * 1000f32.powf(v / 50.0) } }
-    pub fn lfo_hz(v: f32) -> f32 { 0.04 * 675f32.powf(v / 100.0) }
-    /// Up to 10 s.
-    pub fn delay(v: f32) -> f32 { if v < 0.5 { 0.0 } else { 0.01 * 1000f32.powf(v / 100.0) } }
-    pub fn chorus_hz(v: f32) -> f32 { 0.098 * 204f32.powf(v / 100.0) }
+    /// Twice as fast every ten steps. This and the three below: measured on a D-550 (F-463).
+    pub fn lfo_hz(v: f32) -> f32 { 0.02385 * (v / 10.0).exp2() }
+    /// Until an LFO is first heard, in seconds; it comes in over half as long again.
+    pub fn delay(v: f32) -> f32 { if v < 0.5 { 0.0 } else { 0.55 * ((v - 50.0) / 13.0).exp2() } }
+    /// How far an LFO bends the pitch to either side, in semitones, for `yet` 0..1 of its depth: in steps of 9 cents, and up to 5 not at all.
+    pub fn vibrato(v: f32, yet: f32) -> f32 { 0.0875 * (68.5 * (v / 100.0).powf(1.5) * yet).floor() }
+    /// How far down an LFO takes the level, in decibels.
+    pub fn sway(v: f32) -> f32 { 0.185 * v }
+    /// Twice as fast every twelve steps: read off seven patches of a D-550, at 38 to 55 (F-464).
+    pub fn chorus_hz(v: f32) -> f32 { 1.06 * ((v - 51.0) / 12.0).exp2() }
     pub fn glide(v: f32) -> f32 { if v < 0.5 { 0.0 } else { 0.01 * 500f32.powf(v / 100.0) } }
     pub fn chase(v: f32) -> f32 { 0.01 * 200f32.powf(v / 100.0) }
     /// 100 is 1, 50 is 18 dB below.
     pub fn level(v: f32) -> f32 { (v / 100.0).max(0.0).powi(3) }
-    /// Hertz: 50 is middle C, and eight steps are an octave.
-    pub fn cutoff(v: f32) -> f32 { 261.625_58 * ((v - 50.0) / 8.0).exp2() }
+    /// The gains of partials 1 and 2 for their balance: both in full at 50, the first alone at 0 (F-465).
+    pub fn partials(v: f32) -> [f32; 2] { [(100.0 - v) / v.max(1e-3), v / (100.0 - v).max(1e-3)].map(|x| x.min(1.0).powf(1.15)) }
+    /// What touch does to a level, in decibels, at a setting of -50 to 50: nothing at a strength of 100, more over it and less under it (F-465).
+    /// Under 0, which wasn't measured, it goes the other way, and adds no more than it does over 0.
+    pub fn touch(v: f32, velocity: f32) -> f32 { (0.72 * v * (velocity - 0.78)).min(0.72 * 0.22 * v.abs()) }
+    /// How far over a partial's own pitch its cutoff lies on middle C: at it for 38, and eight steps are an octave. Fitted, like the rest of the
+    /// filter here, to eight patches of a D-550 (F-461).
+    pub fn over(v: f32) -> f32 { ((v - 38.0) / 8.0).exp2() }
+    /// How far its envelope opens the filter, in steps of the cutoff and up to six octaves. `touch`: its setting; it works both ways from a
+    /// middling strength. `follow`: how much more it is on this key.
+    pub fn sweep(v: f32, touch: f32, velocity: f32, follow: f32) -> f32 { (0.36 * v * (1.0 + touch / 100.0 * (velocity - 0.5)) * follow).min(48.0) }
+    /// The filter's envelope takes this much of the time that the level's does.
+    pub const CUT_TIME: f32 = 0.65;
+    /// The high part of a pulse, from an even one at 0. Measured up to 40; from there ours, straight to 97 % at 100.
+    pub fn duty(width: f32) -> f32 { let w = width.clamp(0.0, 100.0); 0.5 + 0.008 * w.min(40.0) + 0.0025 * (w - 40.0).max(0.0) }
+    /// Under this height, 54 dB down, dB no longer lead anywhere: from there it is a cube again, down to nothing.
+    const LOW: f32 = 0.1;
+    /// Where a level of 0 to 1 lies on the way from nothing to full. The level envelope moves along this, so evenly in dB: a tenth is 6 dB.
+    pub fn height(level: f32) -> f32 {
+        let low = 10f32.powf(LOW - 1.0);
+        if level > low { 1.0 + level.log10() } else { level.max(0.0) * LOW / low }
+    }
+    /// The gain at a height: the cube of the level that lies there.
+    pub fn gain(height: f32) -> f32 {
+        let level = |height: f32| 10f32.powf(height - 1.0);
+        (if height > LOW { level(height) } else { height * level(LOW) / LOW }).powi(3)
+    }
+    /// How long the level envelope takes from one height to another at a set time: falls all of it, rises 0.6 of it, or as little as
+    /// 0.3 from silence, as measured on a D-550. A move of under 3 dB takes less.
+    pub fn stage(time: f32, from: f32, to: f32) -> f32 {
+        let share = if to > from { 0.3 + 0.3 * (from / 0.4).min(1.0) } else { 1.0 };
+        time * share * ((to - from).abs() / 0.05).min(1.0)
+    }
     /// Times shrink up the keys by a quarter octave of time for each octave and step.
     pub fn follow(steps: f32, octaves: f32) -> f32 { (-0.25 * steps * octaves).exp2() }
 }
@@ -58,7 +95,8 @@ impl Slow {
     }
     fn at(&self, wave: f32) -> f32 {
         match wave as u8 {
-            0 => 1.0 - 4.0 * ((self.phase + 0.25).fract() - 0.5).abs(),
+            // from its lowest point
+            0 => 1.0 - 4.0 * (self.phase - 0.5).abs(),
             1 => 1.0 - 2.0 * self.phase,
             2 => if self.phase < 0.5 { 1.0 } else { -1.0 },
             _ => self.random,
@@ -225,7 +263,7 @@ impl Voice {
         // semitones; the depths are squared, so that slight vibrato can be set
         let depth = |v: f32| 6.0 * (v / 100.0) * (v / 100.0);
         let by_hand = raw * (depth(s.tone(To::vib_lever)) * s.hands.lever + depth(s.tone(To::vib_touch)) * touch);
-        let by_self = lfos[0] * depth(s.tone(To::vib_lfo));
+        let by_self = raw * law::vibrato(s.tone(To::vib_lfo), in_yet(s.tone(To::l1_delay)));
         let time = law::follow(s.tone(To::pe_follow), octaves);
         let times = [To::pt1, To::pt2, To::pt3, To::pt4].map(|i| law::pitch_seconds(s.tone(i)) * time);
         let levels = [To::pl1, To::pl2, To::psus, To::pend].map(|i| s.tone(i) / 50.0);
@@ -252,29 +290,29 @@ impl Voice {
             let time = law::follow(get(Pa::amp_time_follow), octaves);
             let mut times = times.map(|t| t * time);
             times[0] *= (-self.velocity * get(Pa::amp_vel_time)).exp2();
-            let levels = [get(Pa::al1) / 100.0, get(Pa::al2) / 100.0, get(Pa::al3) / 100.0, get(Pa::asus) / 100.0, get(Pa::aend)];
-            let shape = p.amp.next(dt, &times, &levels);
-            let vel = get(Pa::vel) / 50.0;
-            let soft = if vel > 0.0 { vel * (1.0 - self.velocity) } else { -vel * self.velocity };
-            let mut db = -30.0 * soft + 1.5 * get(Pa::amp_bias) * beyond(get(Pa::amp_bias_at), self.key);
-            let mut level = law::level(get(Pa::level)) * shape * shape * shape;
+            let levels = [get(Pa::al1) / 100.0, get(Pa::al2) / 100.0, get(Pa::al3) / 100.0, get(Pa::asus) / 100.0, get(Pa::aend)].map(law::height);
+            let shape = law::gain(p.amp.next_by(dt, &times, &levels, law::stage));
+            let mut db = law::touch(get(Pa::vel), self.velocity) + 1.5 * get(Pa::amp_bias) * beyond(get(Pa::amp_bias_at), self.key);
+            let mut level = law::level(get(Pa::level)) * shape;
             if !sampled[n] {
                 let m = |i: Pa| moved[i as usize];
                 db += 2.0 * m(Pa::amp_touch) * touch;
-                level *= 1.0 - m(Pa::amp_lfo) / 100.0 * (0.5 - 0.5 * chosen(m(Pa::amp_sel)));
+                // what bends the pitch up takes the level down
+                db -= law::sway(m(Pa::amp_lfo)) * (0.5 + 0.5 * chosen(m(Pa::amp_sel)));
 
-                let time = law::follow(get(Pa::cut_time_follow), octaves);
+                let time = law::CUT_TIME * law::follow(get(Pa::cut_time_follow), octaves);
                 let times = [Pa::ft1, Pa::ft2, Pa::ft3, Pa::ft4, Pa::ft5].map(|i| law::seconds(get(i)) * time);
                 let levels = [get(Pa::fl1) / 100.0, get(Pa::fl2) / 100.0, get(Pa::fl3) / 100.0, get(Pa::fsus) / 100.0, get(Pa::fend)];
                 let env = p.cut.next(dt, &times, &levels);
-                let hard = 1.0 - get(Pa::cut_vel) / 100.0 * (1.0 - self.velocity);
-                let deep = 0.64 * get(Pa::cut_env) * hard * (0.25 * get(Pa::cut_env_follow) * octaves).exp2().min(4.0);
+                let deep = law::sweep(get(Pa::cut_env), get(Pa::cut_vel), self.velocity, (0.25 * get(Pa::cut_env_follow) * octaves).exp2().min(4.0));
                 let steps = get(Pa::cutoff) + 8.0 * values::follow(get(Pa::cut_follow)) * octaves + deep * env
                     + 8.0 / 7.0 * get(Pa::cut_bias) * beyond(get(Pa::cut_bias_at), self.key)
                     + 0.24 * m(Pa::cut_lfo) * chosen(m(Pa::cut_sel)) + 4.0 * m(Pa::cut_touch) * touch;
                 let width = get(Pa::width) + 100.0 / 7.0 * get(Pa::width_vel) * (self.velocity - 0.5)
                     + 0.5 * m(Pa::width_lfo) * chosen(m(Pa::width_sel)) + 100.0 / 7.0 * m(Pa::width_touch) * touch;
-                let shape = Shape::new(law::cutoff(steps.min(110.0)), hz, (0.4375 * s.rate).min(16000.0), 0.5 + 0.0047 * width.clamp(0.0, 100.0), get(Pa::resonance) / 30.0);
+                // counted from the pitch that the partial has on middle C, before anything bends it
+                let own = 440.0 * ((24.0 + get(Pa::coarse) + s.shift - 69.0) / 12.0).exp2();
+                let shape = Shape::new(own * law::over(steps), hz, (0.4375 * s.rate).min(16000.0), law::duty(width), get(Pa::resonance) / 30.0);
                 if self.fresh { p.shape = shape }
                 p.shape_by = p.shape.toward(&shape, s.n);
             }
@@ -331,8 +369,8 @@ impl Voice {
         }
     }
 }
-/// Two partials at full level make a product as loud as either.
-const RING: f32 = 1.4;
+/// The product of two partials at full level is 12 dB below either: fitted to two patches of a D-550 (F-461).
+const RING: f32 = 0.35;
 
 /// How a tone joins its partials.
 #[derive(Clone, Copy)]
@@ -346,12 +384,11 @@ impl Mix {
     fn new(p: &Patch, tone: usize) -> Self {
         let (sampled, ring) = structure(p.tone(tone, To::structure));
         let of = |n: usize, i: Pa| p.parts[2 * tone + n][i as usize];
-        let balance = p.tone(tone, To::part_bal) / 50.0;
         Self {
             sounds: [0, 1].map(|n| sampled[n].then(|| &sounds::all()[(of(n, Pa::sound) as usize).min(99)])),
             saw: [0, 1].map(|n| of(n, Pa::wave) > 0.5),
             ring,
-            gains: [balance.min(1.0), (2.0 - balance).min(1.0)],
+            gains: law::partials(p.tone(tone, To::part_bal)),
         }
     }
 }
@@ -414,14 +451,14 @@ impl Effects {
             let x = self.equal[n].next(tones[n]);
             let y = self.chorus[n].next(&s.motion[n], x).map(|y| y * gain);
             let mono = 0.5 * (y[0] + y[1]);
-            // 1: both together; else the upper tone at the left, the lower at the right, and one of them or both in the room
+            // 1: both together; else the lower tone at the left, the upper at the right, as recorded, and one of them or both in the room
             if s.mode == 0 { for i in 0..2 { sides[i] += y[i]; into[i] += y[i] } } else {
-                sides[n] += mono;
-                if s.mode == 1 { into[0] += mono; into[1] += mono } else if s.mode as usize == 2 + n { into[n] += mono }
+                sides[1 - n] += mono;
+                if s.mode == 1 { into[0] += mono; into[1] += mono } else if s.mode as usize == 2 + n { into[1 - n] += mono }
             }
         }
         let room = self.rooms.next(into);
-        let kept = |i: usize| if s.mode < 2 || s.mode as usize == 2 + i { wet * room[i] } else { 0.0 };
+        let kept = |i: usize| if s.mode < 2 || s.mode as usize == 3 - i { wet * room[i] } else { 0.0 };
         [0, 1].map(|i| (dry * sides[i] + kept(i)) * total)
     }
 }

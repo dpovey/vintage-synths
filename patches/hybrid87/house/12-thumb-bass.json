@@ -4,12 +4,12 @@
   "notes": "Ours: no record, factory patch or description behind it. Set from measurements and not yet listened to.",
   "demo": "40@118:.14:.06 40@80:.1:.1 52@124:.1:.1 40@110:.14:.06 43@112:.2 45@118:.14:.06 57@124:.1:.1 45@90:.1:.1 43@112:.2 40@118:.5",
   "values": {
-    "u1_on": 1, "u_structure": 3, "u1_level": 94, "u1_sound": 27, "u1_vel": 35, "u1_at1": 0, "u1_at2": 62, "u1_at3": 62,
-    "u1_at4": 20, "u1_at5": 30, "u1_al1": 100, "u1_al2": 45, "u1_al3": 0, "u1_asus": 0, "u2_on": 1, "u2_level": 86,
-    "u2_wave": 1, "u2_cutoff": 50, "u2_cut_env": 46, "u2_cut_vel": 70, "u2_resonance": 8, "u2_ft1": 0, "u2_ft2": 44,
-    "u2_ft3": 56, "u2_ft4": 50, "u2_ft5": 34, "u2_fl1": 100, "u2_fl2": 30, "u2_fl3": 10, "u2_fsus": 10, "u2_at1": 0,
-    "u2_at2": 58, "u2_at3": 70, "u2_at4": 50, "u2_at5": 30, "u2_al1": 100, "u2_al2": 70, "u2_al3": 30, "u2_asus": 20,
-    "u_part_bal": 50, "u_lo_db": 3, "u_lo_hz": 4, "u_hi_hz": 16, "u_hi_db": 3, "room": 6, "room_bal": 8, "bend": 2, "total":
-    94, "volume": 0.86
+    "u1_on": 1, "u_structure": 3, "u1_level": 79, "u1_sound": 27, "u1_vel": 29, "u1_at1": 0, "u1_at2": 62, "u1_at3": 62,
+    "u1_at4": 20, "u1_at5": 31, "u1_al1": 100, "u1_al2": 49, "u1_al3": 2, "u1_asus": 0, "u2_on": 1, "u2_level": 78,
+    "u2_wave": 1, "u2_cutoff": 38, "u2_cut_env": 53, "u2_cut_vel": 100, "u2_resonance": 8, "u2_ft1": 0, "u2_ft2": 48,
+    "u2_ft3": 60, "u2_ft4": 54, "u2_ft5": 38, "u2_fl1": 100, "u2_fl2": 30, "u2_fl3": 10, "u2_fsus": 10, "u2_at1": 0,
+    "u2_at2": 58, "u2_at3": 70, "u2_at4": 50, "u2_at5": 31, "u2_al1": 100, "u2_al2": 73, "u2_al3": 32, "u2_asus": 20,
+    "u2_vel": 17, "u2_width": 29, "u_part_bal": 50, "u_lo_db": 3, "u_lo_hz": 4, "u_hi_hz": 16, "u_hi_db": 3, "room": 6,
+    "room_bal": 8, "bend": 2, "total": 94, "volume": 0.86
   }
 }

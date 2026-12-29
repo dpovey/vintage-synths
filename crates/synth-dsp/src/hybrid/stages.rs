@@ -42,10 +42,14 @@ impl<const N: usize> Stages<N> {
 
     /// `dt` seconds on. `times` in seconds, for a move over the whole range of 1 or a good part of it.
     pub fn next(&mut self, dt: f32, times: &[f32; N], levels: &[f32; N]) -> f32 {
+        self.next_by(dt, times, levels, |time, from, to| time * ((to - from).abs() / NEAR).min(1.0))
+    }
+    /// The same, with `lasts` to say how long a move from one level to another takes at a set time.
+    pub fn next_by(&mut self, dt: f32, times: &[f32; N], levels: &[f32; N], lasts: impl Fn(f32, f32, f32) -> f32) -> f32 {
         let mut dt = dt;
         while self.stage < N {
             let to = levels[self.stage];
-            let length = times[self.stage] * ((to - self.from).abs() / NEAR).min(1.0);
+            let length = lasts(times[self.stage], self.from, to);
             self.gone += dt;
             if self.gone < length {
                 self.level = self.from + (to - self.from) * self.gone / length;

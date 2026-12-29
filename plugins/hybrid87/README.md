@@ -85,8 +85,9 @@ partial 1 in the upper and lower tone, chorus balance of the upper and lower ton
 
 - The sampled sounds, as above.
 - The display calls middle C C3.
-- The size of many settings is documented only at their ends. Between them, and in the chorus, reverb and chase, the amounts are ours.
+- The size of many settings is documented only at their ends. Between them, waves, levels, LFOs and part of the chorus follow recordings of one D-550. The reverb, the chase and
+  half of the chorus types are ours.
 
 It is built from the manuals, the service notes and published descriptions, not from anybody's code. The original's
-factory bank loads with every setting in place. Against [eight of its patches on a D-550](../../notes/recordings.md#hybrid-87-and-the-d-550), pitches and open waves agree; ours rises too slowly, and sounds with a low cutoff differ. Where the numbers come from: [findings](../../notes/findings.md#hybrid-87-based-on-the-roland-d-50).
+factory bank loads with every setting in place. Against [eight of its patches on a D-550](../../notes/recordings.md#hybrid-87-and-the-d-550), ours is 2 to 5 dB off in octave bands, 4 on average. Where the numbers come from: [findings](../../notes/findings.md#hybrid-87-based-on-the-roland-d-50).
 [The signal's path, box by box](../../notes/hybrid87-flow.html): download it and open it in a browser.

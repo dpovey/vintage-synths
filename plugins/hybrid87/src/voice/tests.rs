@@ -92,7 +92,7 @@ fn the_level_envelope_goes_through_its_stages() {
         (partial(0, Pa::at3), 40.0), (partial(0, Pa::al3), 80.0), (partial(0, Pa::at4), 40.0), (partial(0, Pa::asus), 60.0), (partial(0, Pa::at5), 40.0),
         (partial(0, Pa::wave), 0.0), (partial(0, Pa::width), 0.0),
     ]);
-    // the times are 0.21 s each
+    // the times are 0.21 s each, and a rise from one level to another takes 0.6 of its own
     let t = law::seconds(40.0);
     let mut s = Hybrid::new(SR);
     s.note_on(60, 1.0, &p);
@@ -101,11 +101,44 @@ fn the_level_envelope_goes_through_its_stages() {
     x.extend(&render(&mut s, &p, 0.5)[0]);
     let peak = |a: f32| at(&x, a, a + 0.005).iter().fold(0.0f32, |m, x| m.max(x.abs()));
     let full = peak(0.003);
-    for (when, want) in [(t, 0.5f32), (2.0 * t, 0.8), (3.0 * t + 0.05, 0.6), (0.95, 0.6)] {
+    for (when, want) in [(t, 0.5f32), (1.6 * t, 0.8), (2.6 * t + 0.05, 0.6), (0.95, 0.6)] {
         let got = peak(when - 0.004) / full;
         assert!((got / want.powi(3)).log2().abs() < 0.25, "at {when} s: {got} not {}", want.powi(3));
     }
     assert!(peak(1.0 + t * 1.1) < 1e-3 && s.voices.iter().all(|v| !v.active));
+}
+
+#[test]
+fn a_held_level_is_the_cube_of_its_setting() {
+    for v in 0..=100 {
+        let level = v as f32 / 100.0;
+        let got = law::gain(law::height(level));
+        assert!((got - level.powi(3)).abs() < 1e-5 * level + 1e-9, "{v}: {got}");
+    }
+}
+
+/// Within 3 dB of the top after so many seconds, and dB a second after the key: as recorded with Spacious Sweep, Afterthought, Stereo Polysynth, JX Horns-Strings and Rich Brass.
+#[test]
+fn the_level_envelope_rises_and_falls_as_on_a_d_550() {
+    let level = |x: &[f32]| -> Vec<f64> { x.chunks(480).map(|c| db(rms(c) as f64)).collect() };
+    for (time, rise, fall) in [(50.0, 0.155, 0.0), (41.0, 0.075, 0.0), (52.0, 0.0, 94.0), (61.0, 0.0, 30.0), (54.0, 0.0, 72.0)] {
+        let p = with(&[(partial(0, Pa::at1), if rise > 0.0 { time } else { 0.0 }), (partial(0, Pa::al1), 100.0), (partial(0, Pa::al2), 100.0), (partial(0, Pa::al3), 100.0), (partial(0, Pa::asus), 100.0), (partial(0, Pa::at5), time)]);
+        let mut s = Hybrid::new(SR);
+        s.note_on(60, 1.0, &p);
+        let up = level(&render(&mut s, &p, 1.0)[0]);
+        s.note_off(60, &p);
+        let down = level(&render(&mut s, &p, 2.0)[0]);
+        let (top, first) = (up[99], |x: &[f64], f: &dyn Fn(f64) -> bool| x.iter().position(|&y| f(y)).unwrap() as f64 * 0.01);
+        if rise > 0.0 {
+            let got = first(&up, &|y| y > top - 3.0);
+            assert!((got / rise).log2().abs() < 0.35, "time {time}: up in {got:.3} s, not {rise}");
+        } else {
+            let at = |d: f64| first(&down, &|y| y < top - d);
+            let [one, two] = [15.0 / (at(25.0) - at(10.0)), 15.0 / (at(40.0) - at(25.0))];
+            assert!((one / two - 1.0).abs() < 0.2, "time {time}: {one:.0} and then {two:.0} dB/s");
+            assert!((one / fall).log2().abs() < 0.4, "time {time}: {one:.0} dB/s, not {fall}");
+        }
+    }
 }
 
 #[test]
@@ -161,15 +194,15 @@ fn each_structure_hears_its_partials() {
 
 #[test]
 fn ring_modulation_needs_both_and_follows_the_first_partials_levels() {
-    let ring = |on| with(&[(tone(0, To::structure), 2.0), (partial(1, Pa::on), on), (tone(0, To::part_bal), 0.0), (partial(1, Pa::coarse), 43.0)]);
+    let ring = |on| with(&[(tone(0, To::structure), 2.0), (partial(1, Pa::on), on), (tone(0, To::part_bal), 100.0), (partial(1, Pa::coarse), 43.0)]);
     assert!(rms(&play(&ring(0.0), 60, 0.3)[4800..]) < 1e-5, "without a second partial nothing comes out");
-    assert!(rms(&play(&ring(1.0), 60, 0.3)[4800..]) > 0.01);
+    assert!(rms(&play(&ring(1.0), 60, 0.3)[4800..]) > 0.0025);
 }
 
 #[test]
 fn the_filter_opens_with_its_envelope_velocity_and_keys() {
     let bright = |change: &[(usize, f32)], note: u8, velocity: f32| {
-        let p = with(&[change, &[(partial(0, Pa::cutoff), 45.0), (partial(0, Pa::wave), 0.0), (partial(0, Pa::width), 0.0)]].concat());
+        let p = with(&[change, &[(partial(0, Pa::cutoff), 40.0), (partial(0, Pa::wave), 0.0), (partial(0, Pa::width), 0.0)]].concat());
         let mut s = Hybrid::new(SR);
         s.note_on(note, velocity, &p);
         let [x, _] = render(&mut s, &p, 0.5);
@@ -179,8 +212,12 @@ fn the_filter_opens_with_its_envelope_velocity_and_keys() {
     let shut = bright(&[], 60, 1.0);
     let env = [(partial(0, Pa::cut_env), 60.0)];
     assert!(shut < -45.0 && bright(&env, 60, 1.0) > -25.0, "{shut} {}", bright(&env, 60, 1.0));
+    // less of it, so that the strongest key leaves the harmonic at the edge
+    let env = [(partial(0, Pa::cut_env), 40.0)];
     let soft = [env[0], (partial(0, Pa::cut_vel), 100.0)];
     assert!(bright(&soft, 60, 0.2) < bright(&soft, 60, 1.0) - 10.0);
+    // in the middle of its strength a key opens it as far whatever the setting
+    assert!((bright(&soft, 60, 0.5) - bright(&env, 60, 1.0)).abs() < 0.5);
     // full keyfollow keeps a sound alike over the keys
     let along = [env[0], (partial(0, Pa::cut_follow), 11.0)];
     assert!((bright(&along, 72, 1.0) - bright(&along, 48, 1.0)).abs() < 3.0);
@@ -330,20 +367,70 @@ fn the_bender_and_pressure_reach_their_ranges() {
 #[test]
 fn lfos_wait_and_then_move_the_pitch_level_and_width() {
     let still = [(partial(0, Pa::cutoff), 50.0), (partial(0, Pa::wave), 0.0), (partial(0, Pa::width), 0.0), (tone(0, To::l1_rate), 80.0), (tone(0, To::l1_delay), 60.0), (tone(0, To::l1_sync), 2.0)];
-    // delay 60 is 0.63 s
+    // delay 60 is 0.94 s, and half as long again until all of it is there
     let p = with(&[&still[..], &[(partial(0, Pa::amp_lfo), 100.0)]].concat());
-    let x = play(&p, 60, 2.0);
+    let x = play(&p, 60, 2.5);
     let spread = |a: f32, b: f32| {
         let l: Vec<f32> = at(&x, a, b).chunks(480).map(rms).collect();
         l.iter().fold(0.0f32, |m, x| m.max(*x)) / l.iter().fold(9.0f32, |m, x| m.min(*x)).max(1e-6)
     };
-    assert!(spread(0.1, 0.6) < 1.7 && spread(1.3, 2.0) > 10.0, "{} {}", spread(0.1, 0.6), spread(1.3, 2.0));
+    let [early, late] = [spread(0.1, 0.9), spread(1.5, 2.5)].map(|x| db(x as f64));
+    assert!(early < 0.5 && (late - 18.5).abs() < 1.5, "{early:.1} and then {late:.1} dB");
     let p = with(&[&still[..4], &[(tone(0, To::vib_lfo), 100.0)]].concat());
     let mut s = Hybrid::new(SR);
     s.note_on(60, 1.0, &p);
     let steps: Vec<f32> = (0..500).map(|_| { render(&mut s, &p, 0.001); s.voices[0].parts[0].step }).collect();
     let (lo, hi) = steps.iter().fold((9.0f32, 0.0f32), |(l, h), x| (l.min(*x), h.max(*x)));
     assert!(((hi / lo).log2() - 1.0).abs() < 0.1, "600 cents each way: {}", (hi / lo).log2());
+}
+
+/// Read off a D-550's Stereo Polysynth, Afterthought and other patches of the factory bank (F-463).
+#[test]
+fn lfos_run_as_measured_on_a_d_550() {
+    for (rate, hz) in [(28.0, 0.166), (72.0, 3.505), (73.0, 3.757), (74.0, 4.025), (75.0, 4.315), (78.0, 5.29)] {
+        assert!((law::lfo_hz(rate) / hz - 1.0).abs() < 0.02, "rate {rate}: {} Hz, not {hz}", law::lfo_hz(rate));
+    }
+    // half in after so many seconds
+    for (delay, secs) in [(41.0, 0.40), (50.0, 0.70), (56.0, 1.0), (70.0, 2.2)] {
+        let half = 1.25 * law::delay(delay);
+        assert!((half / secs - 1.0f32).abs() < 0.15, "delay {delay}: {half} s, not {secs}");
+    }
+    for (depth, low, high) in [(3.0, 0.0, 0.0), (5.0, 0.0, 0.0), (6.0, 8.0, 10.0), (8.0, 8.0, 10.0), (10.0, 16.0, 19.0), (12.0, 16.0, 19.0), (17.0, 28.0, 37.0)] {
+        let cents = 100.0 * law::vibrato(depth, 1.0);
+        assert!((low..=high).contains(&cents), "depth {depth}: {cents} cents");
+    }
+}
+
+/// Read off Living Calliope, Hollowed Harp and Flutish Brass, whose partials lie a few cents apart, and Stereo Polysynth's second at two strengths.
+#[test]
+fn balance_and_touch_are_as_on_a_d_550() {
+    let db = |x: f32| 20.0 * x.log10();
+    for (balance, over) in [(32.0, 7.5), (42.0, 4.4), (29.0, 8.5), (50.0, 0.0), (68.0, -7.5)] {
+        let [a, b] = law::partials(balance);
+        assert!((db(a / b) - over).abs() < 1.5 && a.max(b) == 1.0, "balance {balance}: {} dB, not {over}", db(a / b));
+    }
+    let [first, second] = [law::partials(0.0), law::partials(100.0)];
+    assert!(first[0] == 1.0 && first[1] < 1e-5 && second[0] < 1e-5 && second[1] == 1.0);
+    let rise = law::touch(45.0, 1.0) - law::touch(45.0, 90.0 / 127.0);
+    assert!((rise - 9.4).abs() < 0.5, "{rise} dB from a strength of 90 to 127");
+    // turned round, a soft key is no louder than a hard one is the usual way
+    for soft in [1.0 / 127.0, 0.1, 0.5] { assert!(law::touch(-50.0, soft) <= law::touch(50.0, 1.0) + 1e-4) }
+    assert!(law::touch(-50.0, 1.0) < -7.0);
+}
+
+#[test]
+fn every_width_differs_and_the_filter_opens_six_octaves_at_most() {
+    assert!((0..100).all(|w| law::duty(w as f32 + 1.0) > law::duty(w as f32)));
+    assert!(law::duty(0.0) == 0.5 && (law::duty(100.0) - 0.97).abs() < 1e-4);
+    assert_eq!(law::sweep(100.0, 100.0, 1.0, 4.0), 48.0);
+}
+
+/// So a "+" starts with the pitch at its lowest and the level at its highest, as on a D-550's Syn-Harmonium and Horn Section.
+#[test]
+fn a_triangle_starts_at_its_lowest_point() {
+    let s = Slow::default();
+    assert_eq!(s.at(0.0), -1.0);
+    assert_eq!(Slow { phase: 0.5, ..s }.at(0.0), 1.0);
 }
 
 #[test]
@@ -398,7 +485,7 @@ fn output_modes_part_the_tones() {
     let [upper, lower] = sides(0.0);
     assert!((upper[0] / upper[1]).log2().abs() < 0.5 && (lower[0] / lower[1]).log2().abs() < 0.5);
     let [upper, lower] = sides(2.0);
-    assert!(upper[0] > 0.02 && upper[1] < 1e-4 && lower[1] > 0.02 && lower[0] < 1e-4, "{upper:?} {lower:?}");
+    assert!(upper[1] > 0.02 && upper[0] < 1e-4 && lower[0] > 0.02 && lower[1] < 1e-4, "{upper:?} {lower:?}");
 }
 
 #[test]
@@ -443,7 +530,7 @@ fn extreme_settings_stay_in_bounds() {
 
 /// Everything that is not a multiple of the note, against the note itself.
 fn alias(quality: f32, note: u8, wave: f32) -> f64 {
-    let p = with(&[(patch(Pt::quality), quality), (partial(0, Pa::cutoff), 100.0), (partial(0, Pa::wave), wave), (partial(0, Pa::follow), 11.0)]);
+    let p = with(&[(patch(Pt::quality), quality), (partial(0, Pa::cutoff), 100.0), (partial(0, Pa::wave), wave), (partial(0, Pa::follow), 11.0), (partial(0, Pa::width), 29.0)]);
     let x = play(&p, note, 1.4);
     let x = at(&x, 0.4, 1.4);
     // the phase counts in single precision, which moves the pitch by a hair: enough to spoil this sum

@@ -4,15 +4,16 @@
   "notes": "CHASE is on: the lower tone answers each key, then the two take turns. Ours: no record, factory patch or description behind it. Set from measurements and not yet listened to.",
   "demo": "64:.42:~ 71:.42:~ 74:.42:~ 67:.42:~ 60:.42:~ 69:1.6",
   "values": {
-    "u1_on": 1, "u_structure": 3, "u1_level": 92, "u1_sound": 22, "u1_vel": 25, "u1_at1": 0, "u1_at2": 64, "u1_at3": 66,
-    "u1_at4": 20, "u1_at5": 48, "u1_al1": 100, "u1_al2": 45, "u1_al3": 0, "u1_asus": 0, "u2_on": 1, "u2_level": 78,
-    "u2_wave": 1, "u2_cutoff": 64, "u2_cut_env": 36, "u2_ft1": 0, "u2_ft2": 54, "u2_ft3": 60, "u2_ft4": 50, "u2_ft5": 50,
-    "u2_fl1": 100, "u2_fl2": 25, "u2_fl3": 0, "u2_fsus": 0, "u2_at1": 0, "u2_at2": 62, "u2_at3": 64, "u2_at4": 20, "u2_at5":
-    50, "u2_al1": 100, "u2_al2": 40, "u2_al3": 0, "u2_asus": 0, "u_part_bal": 58, "l_structure": 3, "l1_on": 1, "l1_level":
-    90, "l1_sound": 7, "l1_vel": 20, "l1_at1": 0, "l1_at2": 62, "l1_at3": 64, "l1_at4": 20, "l1_at5": 50, "l1_al1": 100,
-    "l1_al2": 45, "l1_al3": 0, "l1_asus": 0, "l2_on": 1, "l2_level": 78, "l2_wave": 0, "l2_coarse": 48, "l2_cutoff": 66,
-    "l2_at1": 0, "l2_at2": 60, "l2_at3": 62, "l2_at4": 20, "l2_at5": 54, "l2_al1": 100, "l2_al2": 30, "l2_al3": 0,
-    "l2_asus": 0, "l_part_bal": 58, "key_mode": 1, "chase": 1, "chase_mode": 2, "chase_level": 78, "chase_time": 58, "room":
-    1, "room_bal": 28, "total": 96, "volume": 0.89
+    "u1_on": 1, "u_structure": 3, "u1_level": 81, "u1_sound": 22, "u1_vel": 21, "u1_at1": 0, "u1_at2": 58, "u1_at3": 70,
+    "u1_at4": 26, "u1_at5": 49, "u1_al1": 100, "u1_al2": 72, "u1_al3": 3, "u1_asus": 0, "u2_on": 1, "u2_level": 71,
+    "u2_wave": 1, "u2_cutoff": 52, "u2_cut_env": 64, "u2_ft1": 0, "u2_ft2": 58, "u2_ft3": 64, "u2_ft4": 54, "u2_ft5":
+    54, "u2_fl1": 100, "u2_fl2": 25, "u2_fl3": 0, "u2_fsus": 0, "u2_at1": 0, "u2_at2": 56, "u2_at3": 68, "u2_at4": 26,
+    "u2_at5": 51, "u2_al1": 100, "u2_al2": 67, "u2_al3": 0, "u2_asus": 0, "u2_vel": 17, "u2_width": 29, "u_part_bal":
+    46, "l_structure": 3, "l1_on": 1, "l1_level": 81, "l1_sound": 7, "l1_vel": 17, "l1_at1": 0, "l1_at2": 56, "l1_at3":
+    68, "l1_at4": 26, "l1_at5": 51, "l1_al1": 100, "l1_al2": 72, "l1_al3": 3, "l1_asus": 0, "l2_on": 1, "l2_level": 71,
+    "l2_wave": 0, "l2_coarse": 48, "l2_cutoff": 46, "l2_at1": 0, "l2_at2": 54, "l2_at3": 63, "l2_at4": 26, "l2_at5": 55,
+    "l2_al1": 100, "l2_al2": 61, "l2_al3": 0, "l2_asus": 0, "l2_vel": 17, "l2_width": 29, "l_part_bal": 46, "key_mode":
+    1, "chase": 1, "chase_mode": 2, "chase_level": 78, "chase_time": 58, "room": 1, "room_bal": 28, "total": 96,
+    "volume": 0.9
   }
 }
