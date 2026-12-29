@@ -36,7 +36,7 @@ On 29 Dec 2026, version 0.2.1 (commit fcb662a): the app and all 28 plug-ins, two
 |---|---|---|
 | Built | by one command; 354 MB | by one workflow, with Microsoft's compiler; 21 MB; about 20 minutes with its checks |
 | Contents | everything there and nothing else, both processors, no library that macOS lacks, no builder's folder | everything there and nothing else |
-| Installed and uninstalled | installed on one Mac and used in MainStage, not in Logic. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
+| Installed and uninstalled | installed on one Mac, used in MainStage and briefly in Logic (two synths). The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
 | Audio Units: `auval` | all 30 pass | none on Windows |
 | VST3: Steinberg's validator | all pass, both processors | all pass |
 | VST3: pluginval, strictest level, with panels | all pass, both processors | all pass |
@@ -259,7 +259,7 @@ Windows installers are built on GitHub because its runners cost nothing and a Wi
 
 Sizes are relative to each other.
 
-1. **Try 0.2.1 in Logic (S),** with the [try-out sheet](mac-test.md): nobody has opened it there.
+1. **Try the rest of 0.2.1 in Logic (S),** with the [try-out sheet](mac-test.md): only Bass-R81 and Wire-Om75 have been opened there.
 2. **Test on Windows (S)** in the VM, with the [test sheet](windows-test.md), then on a real x64 PC. The owner's word is needed before the VM is started.
 3. **Apply to SignPath (M).** Unknown: whether it accepts the project, and what it wants changed in the workflow.
 4. **An order of our own for the Audio Units' parameters (S),** before the first release that adds one.
