@@ -31,7 +31,7 @@ $style
   </div>
   <div class="lead">
     <p>Free software versions of classic synths and drum machines, to play in Logic Pro and other music software, or on their own.</p>
-    <p class="get"><a class="cap" href="#download">Download for Mac</a> <span>Version $version, an unsigned beta</span></p>
+    <p class="get"><a class="cap" href="#download">Download for Mac</a> <span>$state</span></p>
   </div>
 </header>
 
@@ -70,7 +70,7 @@ $style
 
   <section id="download" aria-labelledby="download-h">
     <h2 id="download-h">Download</h2>
-    <p class="get"><a class="cap" href="$file">Download $version for Mac</a> <span>Free. Unsigned beta: macOS blocks it until you allow it, <a href="#macos-blocks-the-installer">as explained below</a>.</span></p>
+    $get
     <div class="columns">
       <div>
         <h3 id="what-you-need">What you need</h3>
@@ -85,7 +85,9 @@ $style
     </div>
     <h3 id="known-limits">Known limits</h3>
     $limits
-    <p><a href="$page">Release page, with how to uninstall</a></p>
+    <h3 id="if-something-is-wrong">If something is wrong</h3>
+    $wrong
+    $release
   </section>
 </main>
 
