@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drum-R80: the snare drum’s schematic</title>
+<style>
+:root{--bg:var(--background,#fff);--fg:var(--foreground,#1c1f26);--dim:var(--muted-foreground,#5c6370);--line:var(--border,#c9ced8);--box:var(--card,#f6f7f9);
+  --rest:#8d94a1;--pos:#d9480f;--neg:#1c6fd1;--ours:#8a4fd0;--font:var(--font-sans,system-ui,sans-serif)}
+@media (prefers-color-scheme:dark){:root{--bg:var(--background,#15171c);--fg:var(--foreground,#e8eaef);--dim:var(--muted-foreground,#a0a7b4);--line:var(--border,#3a404c);--box:var(--card,#1e2128);
+  --rest:#6d7482;--pos:#ff8a4c;--neg:#62a8ff;--ours:#bd93f5}}
+:root.dark,:root[data-theme=dark]{--rest:#6d7482;--pos:#ff8a4c;--neg:#62a8ff;--ours:#bd93f5}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1500px;margin:auto;padding:8px;display:grid;gap:12px;grid-template:"c" "p" "d" "s"/minmax(0,1fr)}
+@media (min-width:1080px){.wrap{grid-template:"c c" auto "d p" auto "d s" 1fr/minmax(0,1fr) 380px;column-gap:20px}}
+.controls{grid-area:c;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end}
+.controls label{display:grid;font-size:13px;color:var(--dim);width:118px}
+label output{color:var(--fg);font-variant-numeric:tabular-nums;float:right}
+input[type=range]{width:100%;margin:4px 0;accent-color:var(--fg)}
+button{font:600 13px var(--font);color:var(--fg);background:var(--box);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--fg)}button:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.panel{grid-area:p;border:1px solid var(--line);border-radius:8px;background:var(--box);padding:14px 16px;min-height:186px}
+.panel h2{font-size:17px;margin:0;text-wrap:balance}
+.panel p{margin:6px 0 0;max-width:70ch}
+.panel .from{font-size:13px;color:var(--dim)}.panel .from.ours{color:var(--ours)}
+.try{display:flex;gap:12px;align-items:center;margin-top:8px;font-size:13px}.try label{flex:1;max-width:340px}.try[hidden]{display:none}
+.draw{grid-area:d;overflow-x:auto}
+.scope{grid-area:s}
+#g{display:block;width:100%;min-width:700px;height:auto}
+#g text{font:15px var(--font);fill:var(--fg)}
+#g .k{font-weight:600}#g .h{fill:var(--dim);font-weight:600}
+.w{fill:none;stroke:var(--rest);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.whit{fill:none;stroke:transparent;stroke-width:13;cursor:pointer}
+.w.sel{stroke-width:5}
+.dot{fill:var(--rest)}
+.part{cursor:pointer;outline:none}
+.part .s{fill:none;stroke:var(--fg);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.part .f{fill:var(--fg)}.part .paper{fill:var(--bg)}
+.part.ours .s{stroke:var(--ours)}#g .part.ours text{fill:var(--ours)}
+.part .hit{fill:transparent;stroke:none}
+.part:hover .hit{fill:color-mix(in srgb,var(--fg) 9%,transparent)}
+.part[aria-pressed=true] .hit,.part:focus-visible .hit{fill:color-mix(in srgb,var(--fg) 13%,transparent);stroke:var(--fg);stroke-width:1.5}
+.gnd{stroke:var(--dim);stroke-width:2;fill:none}
+.scope h3{font-size:13px;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.scope h3 span{font-weight:400;color:var(--dim)}
+canvas{display:block;width:100%;height:92px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font-size:13px;color:var(--dim)}
+.key i{display:inline-block;width:16px;border-top:3px solid;vertical-align:middle;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="controls" id="controls">
+    <button id="strike">Strike in slow motion</button><button id="hear">Hear it</button>
+  </div>
+  <section class="panel" aria-live="polite"><h2 id="pn"></h2><p class="from" id="pf"></p><p id="pt"></p>
+    <div class="try" id="try"><label><span>Try another value<output id="oTry"></output></span><input type="range" id="scale" min="-2" max="2" step="0.05" value="0"></label><button id="reset">Put all back</button></div></section>
+  <div class="draw"><svg id="g" viewBox="-31 -233 917 948" role="group" aria-label="Drum-R80: the snare drum’s schematic. Select a part or a wire."></svg></div>
+  <div class="scope">
+    <h3>Time <span id="when"></span></h3>
+    <input type="range" id="time" min="0" max="1" step="0.0005" value="0.02" aria-label="Time after the strike">
+    <h3><b id="sn"></b><span id="sv"></span></h3><canvas id="c1"></canvas>
+    <h3><b>Output</b><span id="ov"></span></h3><canvas id="c2"></canvas>
+    <p class="key"><span><i style="color:var(--pos)"></i>Above 0 V</span><span><i style="color:var(--neg)"></i>Below 0 V</span><span><i style="color:var(--rest)"></i>Near 0 V</span><span style="color:var(--ours)">Purple: our value, not the service notes’</span></p>
+  </div>
+</div>
+<script id="data" type="application/json">
+{
+"parts":[
+{"kind":"S","x":20,"y":0,"up":false,"pins":[[40,0,0]],"value":null,"label":[20,-28,"middle","TRIGGER"],"name":"Trigger","no":"","says":"A 1 ms pulse. Its height is how hard the drum is struck: 4.4 V for a plain step, up to 14.4 V with a full accent. It strikes both shells and charges the wires’ envelope.","origin":0,"linear":false},
+{"kind":"C","x":110,"y":-50,"up":false,"pins":[[80,-50,0],[140,-50,6]],"value":6.8e-9,"label":[110,-68,"middle","6.8 nF"],"name":"Low shell: edge","no":"","says":"Lets the pulse’s edges past the resistor, so the shell is struck by a sharp click at the start and another at the end.","origin":0,"linear":true},
+{"kind":"R","x":110,"y":0,"up":false,"pins":[[80,0,0],[140,0,6]],"value":1e5,"label":[110,-18,"middle","100 kΩ"],"name":"Low shell: input","no":"","says":"With the 680 Ω to ground it cuts the pulse to under a hundredth, so the shell gets a gentle push while the pulse lasts.","origin":0,"linear":true},
+{"kind":"R","x":150,"y":30,"up":true,"pins":[[150,0,6],[150,60,-1]],"value":6.8e2,"label":[166,36,"start","680 Ω"],"name":"Low shell: input to ground","no":"","says":"The lower half of the divider that makes the pulse small.","origin":0,"linear":true},
+{"kind":"R","x":240,"y":-190,"up":false,"pins":[[210,-190,8],[270,-190,7]],"value":8.2e5,"label":[240,-208,"middle","820 kΩ"],"name":"Low shell: across the T","no":"","says":"Sets how long the shell rings, and its pitch with it. More ohms: longer and lower.","origin":0,"linear":true},
+{"kind":"C","x":210,"y":-140,"up":false,"pins":[[180,-140,8],[240,-140,9]],"value":5.6e-8,"label":[210,-158,"middle","C58 56 nF"],"name":"Low shell: first capacitor","no":"C58","says":"One of the two that set the pitch. Smaller: higher.","origin":1,"linear":true},
+{"kind":"R","x":250,"y":-110,"up":true,"pins":[[250,-140,9],[250,-80,-1]],"value":6.8e2,"label":[266,-104,"start","680 Ω"],"name":"Low shell: leg","no":"","says":"The T’s leg to ground. More ohms: lower.","origin":0,"linear":true},
+{"kind":"C","x":290,"y":-140,"up":false,"pins":[[260,-140,9],[320,-140,7]],"value":2.7e-8,"label":[290,-158,"middle","27 nF"],"name":"Low shell: second capacitor","no":"","says":"The other of the two that set the pitch.","origin":0,"linear":true},
+{"kind":"A","x":210,"y":-20,"up":false,"pins":[[210,-40,8],[210,0,6],[280,-20,7]],"value":null,"label":[150,0,"start",""],"name":"Low shell: amplifier","no":"","says":"An op-amp with a bridged T in its feedback. Struck once, it rings at about 174 Hz and dies away: the drum’s lower tone.","origin":0,"linear":true},
+{"kind":"C","x":360,"y":-20,"up":false,"pins":[[330,-20,7],[390,-20,4]],"value":4.7e-8,"label":[360,-38,"middle","47 nF"],"name":"Low shell to TONE","no":"","says":"Holds back what is steady, and some of the lowest sound.","origin":0,"linear":true},
+{"kind":"R","x":110,"y":300,"up":false,"pins":[[80,300,0],[140,300,10]],"value":1e4,"label":[110,282,"middle","R191 10 kΩ"],"name":"High shell: input","no":"R191","says":"With the 220 Ω to ground it cuts the pulse to about a fiftieth. No capacitor here, unlike the low shell.","origin":1,"linear":true},
+{"kind":"R","x":150,"y":330,"up":true,"pins":[[150,300,10],[150,360,-1]],"value":2.2e2,"label":[166,336,"start","220 Ω"],"name":"High shell: input to ground","no":"","says":"The lower half of the divider that makes the pulse small.","origin":0,"linear":true},
+{"kind":"R","x":240,"y":110,"up":false,"pins":[[210,110,12],[270,110,11]],"value":1e6,"label":[240,92,"middle","1 MΩ"],"name":"High shell: across the T","no":"","says":"Sets how long the shell rings, and its pitch with it. More ohms: longer and lower.","origin":0,"linear":true},
+{"kind":"C","x":200,"y":160,"up":false,"pins":[[170,160,12],[230,160,13]],"value":6.8e-9,"label":[200,142,"middle","6.8 nF"],"name":"High shell: first capacitor","no":"","says":"One of the two that set the pitch. Smaller: higher.","origin":0,"linear":true},
+{"kind":"R","x":240,"y":190,"up":true,"pins":[[240,160,13],[240,220,-1]],"value":2.2e3,"label":[256,196,"start","2.2 kΩ"],"name":"High shell: leg","no":"","says":"The T’s leg to ground. More ohms: lower.","origin":0,"linear":true},
+{"kind":"C","x":280,"y":160,"up":false,"pins":[[250,160,13],[310,160,11]],"value":1.5e-8,"label":[280,142,"middle","C61 15 nF"],"name":"High shell: second capacitor","no":"C61","says":"The other of the two that set the pitch.","origin":1,"linear":true},
+{"kind":"A","x":210,"y":280,"up":false,"pins":[[210,260,12],[210,300,10],[280,280,11]],"value":null,"label":[150,300,"start",""],"name":"High shell: amplifier","no":"","says":"The same circuit with other parts. It rings at about 336 Hz: the drum’s upper tone.","origin":0,"linear":true},
+{"kind":"C","x":360,"y":280,"up":false,"pins":[[330,280,11],[390,280,5]],"value":4.7e-8,"label":[360,262,"middle","47 nF"],"name":"High shell to TONE","no":"","says":"Holds back what is steady, and some of the lowest sound.","origin":0,"linear":true},
+{"kind":"P","x":410,"y":130,"up":true,"pins":[[410,100,4],[410,160,5],[440,130,3]],"value":null,"label":[392,135,"end","TONE"],"name":"TONE","no":"","says":"Balances the shells: at 0 the low one alone, at the top the high one. Turn it above.","origin":0,"linear":false},
+{"kind":"R","x":470,"y":130,"up":false,"pins":[[440,130,3],[500,130,2]],"value":1e5,"label":[470,112,"middle","100 kΩ"],"name":"Shells to the output amplifier","no":"","says":"The shells’ share of the sum, as a current.","origin":0,"linear":true},
+{"kind":"V","x":560,"y":-10,"up":false,"pins":[[530,-10,2],[590,-10,1]],"value":null,"label":[560,-30,"middle","LEVEL 100 kΩ"],"name":"LEVEL","no":"","says":"The output amplifier’s feedback: the more ohms, the louder. An audio taper, so half way up is 15 % of it. Turn it above.","origin":0,"linear":false},
+{"kind":"R","x":580,"y":40,"up":false,"pins":[[550,40,2],[610,40,1]],"value":4.7e5,"label":[580,22,"middle","470 kΩ"],"name":"Beside LEVEL","no":"","says":"Limits how loud LEVEL can go.","origin":0,"linear":false},
+{"kind":"C","x":580,"y":90,"up":false,"pins":[[550,90,2],[610,90,1]],"value":2.2e-10,"label":[580,72,"middle","220 pF"],"name":"Beside LEVEL: treble","no":"","says":"Takes off a little treble when LEVEL is up.","origin":0,"linear":false},
+{"kind":"A","x":560,"y":150,"up":false,"pins":[[560,130,2],[560,170,-1],[630,150,1]],"value":null,"label":[530,130,"start",""],"name":"Output amplifier","no":"","says":"Adds the shells and the wires, and turns them upside down. It goes no further than 13.5 V either way.","origin":0,"linear":false},
+{"kind":"J","x":672,"y":150,"up":false,"pins":[[652,150,1]],"value":null,"label":[672,130,"middle","OUT"],"name":"Output","no":"","says":"What the drum gives, in volts. The plug-in then mixes it with the others.","origin":0,"linear":false},
+{"kind":"P","x":50,"y":450,"up":true,"pins":[[50,420,0],[50,480,17],[80,450,16]],"value":null,"label":[68,482,"start","SNAPPY"],"name":"SNAPPY","no":"","says":"How much of the pulse charges the wires’ envelope, and so how loud the wires are and how long they last. On a plain strike nothing happens below about 20 %, as the diode takes the first part. Turn it above.","origin":0,"linear":false},
+{"kind":"R","x":50,"y":510,"up":true,"pins":[[50,480,17],[50,540,-1]],"value":null,"label":[66,516,"start","1/10"],"name":"Under SNAPPY","no":"","says":"Keeps an eleventh of the pulse when SNAPPY is at 0. The plug-in has only this ratio, not the ohms.","origin":3,"linear":false},
+{"kind":"D","x":120,"y":450,"up":false,"pins":[[90,450,16],[150,450,18]],"value":null,"label":[120,432,"middle","0.9 V"],"name":"Charging diode","no":"","says":"Lets the pulse charge C51, and stops it running back. 0.6 V are lost here, and 0.3 V more that we chose, for how loud the wires are with SNAPPY at a quarter.","origin":2,"linear":false},
+{"kind":"R","x":180,"y":450,"up":false,"pins":[[150,450,18],[210,450,15]],"value":3.3e2,"label":[180,432,"middle","330 Ω"],"name":"Charging resistor","no":"","says":"How fast C51 fills during the 1 ms pulse.","origin":0,"linear":false},
+{"kind":"C","x":220,"y":480,"up":true,"pins":[[220,450,15],[220,510,-1]],"value":7e-7,"label":[236,486,"start","C51 0.7 µF"],"name":"The wires’ envelope","no":"C51","says":"Holds the charge that the noise is chopped from: it empties and the wires fade. 0.47 µF is printed; with that they were gone too soon beside a recorded unit, and half as much again is within an old electrolytic’s tolerance (F-448).","origin":2,"linear":true},
+{"kind":"R","x":340,"y":480,"up":true,"pins":[[340,450,15],[340,510,-1]],"value":1.5e6,"label":[356,486,"start","1.5 MΩ"],"name":"Leak","no":"","says":"Not a part in the original: what leaks out of C51. It hardly matters until the diode is almost shut, and then ends the tail as in a recorded unit (F-448).","origin":2,"linear":true},
+{"kind":"R","x":380,"y":450,"up":false,"pins":[[350,450,15],[410,450,19]],"value":1.5e4,"label":[380,432,"middle","15 kΩ"],"name":"Envelope smoothing","no":"","says":"With the capacitor after it, it takes the click off the start.","origin":0,"linear":true},
+{"kind":"C","x":430,"y":480,"up":true,"pins":[[430,450,19],[430,510,-1]],"value":1e-7,"label":[446,486,"start","0.1 µF"],"name":"Envelope smoothing","no":"","says":"With the 15 kΩ before it, it takes the click off the start.","origin":0,"linear":true},
+{"kind":"R","x":470,"y":450,"up":false,"pins":[[440,450,19],[500,450,20]],"value":1.5e4,"label":[470,432,"middle","15 kΩ"],"name":"Supply of the chopper","no":"","says":"The transistor’s only supply. When it conducts, all of the envelope is lost across this and the resistor before it.","origin":0,"linear":true},
+{"kind":"C","x":520,"y":480,"up":true,"pins":[[520,450,20],[520,510,-1]],"value":3.7e-9,"label":[536,486,"start","3.7 nF"],"name":"Chopped noise: treble","no":"","says":"Rounds the chopped edges a little.","origin":0,"linear":true},
+{"kind":"D","x":590,"y":520,"up":true,"pins":[[590,490,20],[590,550,21]],"value":null,"label":[606,526,"start","D54"],"name":"The chopper’s diode","no":"D54","says":"The less is left on C51, the more slowly it empties through this, which gives the wires their long quiet tail.","origin":0,"linear":false},
+{"kind":"Q","x":590,"y":600,"up":true,"pins":[[590,570,21],[590,630,22],[570,600,23]],"value":null,"label":[606,605,"start","Q48"],"name":"The chopper","no":"Q48","says":"Pulls the envelope down to almost nothing whenever the noise at its base allows. So the noise decides the timbre and the envelope how loud. The plug-in works out its current, not the voltage at its collector.","origin":0,"linear":false},
+{"kind":"R","x":590,"y":660,"up":true,"pins":[[590,630,22],[590,690,-1]],"value":1e2,"label":[606,666,"start","100 Ω"],"name":"Emitter resistor","no":"","says":"Softens how sharply the transistor turns on.","origin":0,"linear":false},
+{"kind":"R","x":560,"y":560,"up":true,"pins":[[560,530,25],[560,590,23]],"value":2.2e6,"label":[544,566,"end","2.2 MΩ"],"name":"Bias","no":"","says":"Holds the transistor on from the +15 V supply, so it conducts until the noise turns it off.","origin":0,"linear":false},
+{"kind":"C","x":500,"y":600,"up":false,"pins":[[470,600,24],[530,600,23]],"value":2.2e-8,"label":[500,628,"middle","22 nF"],"name":"Noise to the base","no":"","says":"Lets the noise through and holds back what is steady.","origin":0,"linear":false},
+{"kind":"N","x":440,"y":600,"up":false,"pins":[[460,600,24]],"value":null,"label":[440,638,"middle","NOISE"],"name":"White noise","no":"","says":"A transistor’s junction, amplified to 130 mV. It never stops, so no two strikes are the same.","origin":0,"linear":false},
+{"kind":"C","x":620,"y":450,"up":false,"pins":[[590,450,20],[650,450,26]],"value":1.8e-9,"label":[620,432,"middle","1.8 nF"],"name":"High-pass: first capacitor","no":"","says":"Two capacitors and a follower keep only the top of the noise, so the envelope itself isn’t heard as a thump.","origin":0,"linear":true},
+{"kind":"R","x":750,"y":410,"up":false,"pins":[[720,410,26],[780,410,14]],"value":2.2e4,"label":[750,392,"middle","22 kΩ"],"name":"High-pass: back from the follower","no":"","says":"Makes the corner sharper than two capacitors alone would.","origin":0,"linear":true},
+{"kind":"C","x":690,"y":450,"up":false,"pins":[[660,450,26],[720,450,27]],"value":1.8e-9,"label":[690,432,"middle","1.8 nF"],"name":"High-pass: second capacitor","no":"","says":"Two capacitors and a follower keep only the top of the noise, so the envelope itself isn’t heard as a thump.","origin":0,"linear":true},
+{"kind":"R","x":730,"y":480,"up":true,"pins":[[730,450,27],[730,510,-1]],"value":4.7e4,"label":[746,486,"start","47 kΩ"],"name":"High-pass: to ground","no":"","says":"Sets the corner, with the two capacitors and the 22 kΩ.","origin":0,"linear":true},
+{"kind":"B","x":800,"y":450,"up":false,"pins":[[800,450,27],[850,450,14]],"value":null,"label":[800,450,"start",""],"name":"Follower","no":"","says":"A transistor that repeats its input without loading it. The plug-in takes it as perfect.","origin":3,"linear":true},
+{"kind":"C","x":600,"y":370,"up":false,"pins":[[570,370,28],[630,370,14]],"value":1e-8,"label":[600,352,"middle","10 nF"],"name":"Wires to the output amplifier","no":"","says":"With the 27 kΩ it takes off some more bass.","origin":0,"linear":true},
+{"kind":"R","x":540,"y":370,"up":false,"pins":[[510,370,2],[570,370,28]],"value":2.7e4,"label":[540,352,"middle","27 kΩ"],"name":"Wires to the output amplifier","no":"","says":"The wires’ share of the sum, as a current. Fewer ohms than the shells’ 100 kΩ, so the wires count for more.","origin":0,"linear":true}
+],
+"wires":[[0,"40,0 50,0"],[0,"70,0 80,0"],[6,"140,0 150,0"],[0,"70,-50 80,-50"],[6,"140,-50 150,-50"],[0,"70,-50 70,0"],[6,"150,-50 150,0"],[6,"150,0 210,0"],[8,"160,-40 210,-40"],[7,"280,-20 330,-20"],[8,"160,-140 170,-140"],[7,"320,-140 330,-140"],[8,"170,-140 180,-140"],[9,"240,-140 250,-140"],[9,"250,-140 260,-140"],[8,"160,-190 210,-190"],[7,"270,-190 330,-190"],[8,"160,-190 160,-140"],[7,"330,-190 330,-140"],[8,"160,-140 160,-40"],[7,"330,-140 330,-20"],[0,"70,300 80,300"],[10,"140,300 150,300"],[10,"150,300 210,300"],[12,"160,260 210,260"],[11,"280,280 330,280"],[12,"160,160 170,160"],[11,"320,160 330,160"],[13,"230,160 240,160"],[13,"240,160 250,160"],[11,"310,160 320,160"],[12,"160,110 210,110"],[11,"270,110 330,110"],[12,"160,110 160,160"],[11,"330,110 330,160"],[12,"160,160 160,260"],[11,"330,160 330,280"],[0,"50,0 70,0"],[0,"50,0 50,300 70,300"],[4,"390,-20 410,-20 410,100"],[5,"390,280 410,280 410,160"],[2,"500,130 520,130"],[2,"520,130 530,130"],[1,"630,150 640,150"],[2,"530,130 560,130"],[-1,"560,170 544,170 544,182"],[2,"520,90 550,90"],[1,"610,90 640,90"],[2,"520,40 550,40"],[1,"610,40 640,40"],[2,"520,-10 530,-10"],[1,"590,-10 640,-10"],[2,"520,-10 520,130"],[1,"640,-10 640,150"],[1,"640,150 652,150"],[16,"80,450 90,450"],[15,"210,450 220,450"],[15,"220,450 340,450"],[15,"340,450 350,450"],[19,"410,450 430,450"],[19,"430,450 440,450"],[20,"500,450 520,450"],[20,"520,450 590,450"],[20,"590,450 590,490"],[21,"590,550 590,570"],[23,"530,600 570,600"],[23,"560,590 560,600"],[25,"560,522 560,530"],[24,"460,600 470,600"],[26,"650,450 660,450"],[14,"850,450 860,450"],[27,"720,450 730,450"],[27,"730,450 800,450"],[26,"650,410 720,410"],[14,"780,410 860,410"],[26,"650,410 650,450"],[14,"860,410 860,450"],[2,"500,370 510,370"],[14,"860,450 870,450 870,370 630,370"],[0,"50,0 50,420"],[2,"500,370 500,130"]],
+"dots":[[50,0,0],[50,300,0],[70,0,0],[150,0,6],[150,300,10],[160,-140,8],[160,160,12],[220,450,15],[240,160,13],[250,-140,9],[330,-140,7],[330,-20,7],[330,160,11],[330,280,11],[340,450,15],[430,450,19],[500,130,2],[520,40,2],[520,90,2],[520,130,2],[520,450,20],[560,600,23],[590,450,20],[640,40,1],[640,90,1],[640,150,1],[650,450,26],[730,450,27],[860,450,14]],
+"grounds":[[150,60],[250,-80],[150,360],[240,220],[544,182],[50,540],[220,510],[340,510],[430,510],[520,510],[590,690],[730,510]],
+"titles":[[84,-208,"start","LOW SHELL"],[84,92,"start","HIGH SHELL"],[544,538,"end","+15 V"],[64,392,"start","WIRES: AN ENVELOPE, CHOPPED BY NOISE"]],
+"nets":["Trigger","Output","Sum of shells and wires","TONE’s wiper","TONE, one end","TONE, other end","Low shell’s input","Low shell","Low shell: amplifier, − input","Low shell, middle of the T","High shell’s input","High shell","High shell: amplifier, − input","High shell, middle of the T","High-passed noise","Wires’ envelope, C51","SNAPPY’s wiper","Under SNAPPY","Behind the diode","Smoothed envelope","Chopped noise","Q48’s collector","Q48’s emitter","Q48’s base","Noise","+15 V supply","After: High-pass: first capacitor","Follower’s input","After: Wires to the output amplifier"],
+"knobs":[["TONE",0.5],["LEVEL",1],["SNAPPY",0.5]],
+"devices":[{"is":"source","net":0,"plain":4.4,"most":14.4},{"is":"balance","knob":0,"ohms":100000,"ends":[4,5],"wiper":3},{"is":"level","knob":1,"ohms":100000,"sum":2,"out":1,"beside":21,"treble":22},{"is":"charge","knob":2,"from":0,"wiper":16,"footNet":17,"foot":0.1000,"drop":0.9000,"behind":18,"to":15,"through":28},{"is":"chopper","at":20,"noise":24,"base":23,"emitterNet":22,"collector":21,"supply":25,"bias":38,"couple":39,"emitter":37}]
+}
+</script>
+<script id="model">
+// What the plug-in calculates, for the circuit in the data above. `linear` parts are solved as synth_dsp::circuit does; the devices are Rust's too:
+// synth_dsp::swing (chopper), and Trigger, charge and Level in Drum-R80's kit.
+const SR=96000,VT=.02585,GAIN=300,REV=4,AMP=13.5,SECS=.3;
+function taper(x){return(Math.pow(32.1,x)-1)/31.1}
+function omega(x){const e=Math.exp(Math.min(x,1));let w=x>1?x-Math.log(x):e/(1+e);for(let i=0;i<2;i++)w-=(w-Math.exp(x-w))/(1+w);return w}
+function invert(m){const n=m.length;m=m.map((r,i)=>[...r,...r.map((_,j)=>+(i==j))]);
+ for(let i=0;i<n;i++){let b=i;for(let k=i;k<n;k++)if(Math.abs(m[k][i])>Math.abs(m[b][i]))b=k;[m[i],m[b]]=[m[b],m[i]];const p=m[i][i];m[i]=m[i].map(x=>x/p);
+  for(let k=0;k<n;k++)if(k!=i&&m[k][i]){const f=m[k][i];for(let j=0;j<2*n;j++)m[k][j]-=f*m[i][j]}}return m.map(r=>r.slice(n))}
+function hiss(){let s=0x80808|1,z=0;const tau=1e6*22e-12,k=1/(.5+tau*SR),g=.13*Math.sqrt((2-k)/k);
+ const one=()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return s/2147483648};return()=>{z+=(one()+one()+one()-z)*k;return g*z}}
+// A strike of `volts` with the knobs at `at`: every net's voltage at every sample, or null where it isn't worked out. `values`: changed parts, by number.
+function simulate(D,at,volts,values){
+ const val=i=>values[i]??D.parts[i].value,of=is=>D.devices.filter(d=>d.is==is),level=of('level'),charge=of('charge'),chopper=of('chopper'),balance=of('balance'),source=of('source');
+ const zero=new Set(level.map(l=>l.sum)),used=new Set(),linear=D.parts.map((p,i)=>[p,i]).filter(([p])=>p.linear);
+ for(const[p]of linear)for(const q of p.pins)used.add(q[2]);for(const b of balance)used.add(b.wiper).add(b.ends[0]).add(b.ends[1]);
+ for(const n of zero)used.delete(n);used.delete(-1);
+ const nets=[...used],N=nets.length,ix={};nets.forEach((n,i)=>ix[n]=i);const y=nets.map(()=>new Array(N).fill(0)),X=n=>ix[n]??-1;
+ const add=(a,b,g)=>{if(a>=0&&b>=0)y[a][b]+=g},link=(a,b,g)=>{add(a,a,g);add(b,b,g);add(a,b,-g);add(b,a,-g)},caps=[],into=level.map(()=>[]);
+ for(const[p,i]of linear){const[a,b]=p.pins.map(q=>X(q[2]));if(p.kind!='R'&&p.kind!='C')continue;const g=p.kind=='R'?1/val(i):2*val(i)*SR;link(a,b,g);if(p.kind=='C')caps.push([a,b,g]);
+  level.forEach((l,k)=>{const e=p.pins.findIndex(q=>q[2]==l.sum);if(e>=0&&p.kind=='R')into[k].push([X(p.pins[1-e][2]),g])})}
+ for(const b of balance){link(X(b.ends[0]),X(b.wiper),1/(b.ohms*at[b.knob]+1));link(X(b.wiper),X(b.ends[1]),1/(b.ohms*(1-at[b.knob])+1))}
+ const held=new Set(),hold=(o,set)=>{held.add(o);y[o].fill(0);for(const[n,x]of set)if(n>=0)y[o][n]+=x};
+ for(const s of source)hold(X(s.net),[[X(s.net),1]]);
+ for(const[p]of linear){const n=p.pins.map(q=>X(q[2]));if(p.kind=='A')hold(n[2],[[n[1],1],[n[0],-1]]);if(p.kind=='B')hold(n[1],[[n[0],1],[n[1],-1]])}
+ const Z=invert(y),inj=a=>a>=0&&!held.has(a),S=new Float64Array(caps.length),V=new Float64Array(N),rhs=new Float64Array(N);
+ const n=Math.round(SECS*SR),warm=Math.round(.15*SR),rec=D.nets.map(()=>null),keep=q=>rec[q]=new Float32Array(n);
+ nets.forEach(keep);for(const l of level){keep(l.sum);keep(l.out)}for(const c of charge){keep(c.wiper);keep(c.footNet);keep(c.behind);if(!rec[c.from])keep(c.from)}
+ for(const c of chopper){keep(c.noise);keep(c.base);keep(c.emitterNet);keep(c.supply).fill(15)}
+ const see=a=>{let q=0;const z=Z[a];for(let j=0;j<N;j++)q+=z[j]*rhs[j];return q},next=hiss(),len=Math.round(.001*SR);
+ for(const c of chopper){const em=val(c.emitter),step=1/(val(c.couple)*SR),k=sh=>{const q=(step+em)/VT*sh;return[q,Math.log(q)]};
+  Object.assign(c,{em,step,free:k(1/GAIN),down:k(1/GAIN+1/(1+REV)),rest:14.4/val(c.bias),i:X(c.at)});c.held=-VT*Math.log(c.rest*(1+REV));c.rx=Z[c.i][c.i]}
+ for(const l of level){const r=l.ohms*taper(at[l.knob]),b=val(l.beside);l.r=r*b/(r+b);l.k=1/(.5+l.r*val(l.treble)*SR);l.z=0}
+ // the current the transistor draws
+ const pull=(c,x,open)=>{const L=4e-12,K=c.rx/VT,most=Math.max(omega(Math.max(open,0)/VT+L*K+Math.log(L*K))/K-L,1e-12),drive=(x-c.held)/VT,spill=(c.down[0]-c.free[0])*most;
+  let q=omega(drive+spill+c.down[1])/c.down[0],base=q/GAIN+(q-most)/(1+REV);if(q<most){q=omega(drive+c.free[1])/c.free[0];base=q/GAIN}
+  c.held+=(base-c.rest)*c.step;if(q>=30*most)return most;return q/Math.pow(1+(q/most)**8,1/8)};
+ for(let i=-warm;i<n;i++){
+  const pulse=i>=0&&i<len?volts:0,noise=next();rhs.fill(0);
+  for(let c=0;c<caps.length;c++){const[a,b]=caps[c];if(inj(a))rhs[a]+=S[c];if(inj(b))rhs[b]-=S[c]}
+  for(const s of source)if(X(s.net)>=0)rhs[X(s.net)]=pulse;
+  const add=[];
+  for(const c of charge){const e=see(X(c.to)),r=val(c.through),w=pulse*(c.foot+at[c.knob])/(c.foot+1),q=Math.max((w-c.drop-e)/r,0);add.push([X(c.to),q]);
+   if(i>=0){rec[c.from][i]=pulse;rec[c.wiper][i]=w;rec[c.footNet][i]=pulse*c.foot/(c.foot+1);c.q=q*r}}
+  for(const c of chopper){const x=see(c.i),base=noise-c.held,q=pull(c,noise,x);add.push([c.i,-q]);if(i>=0){rec[c.noise][i]=noise;rec[c.base][i]=base;rec[c.emitterNet][i]=q*c.em}}
+  for(const[a,q]of add)rhs[a]+=q;
+  for(let a=0;a<N;a++)V[a]=see(a);
+  for(let c=0;c<caps.length;c++){const[a,b,g]=caps[c];S[c]=2*g*((a<0?0:V[a])-(b<0?0:V[b]))-S[c]}
+  level.forEach((l,k)=>{let q=0;for(const[a,g]of into[k])q+=V[a]*g;l.z+=(Math.max(-AMP,Math.min(AMP,-q*l.r))-l.z)*l.k;if(i>=0)rec[l.out][i]=l.z});
+  if(i>=0){for(let a=0;a<N;a++)rec[nets[a]][i]=V[a];for(const c of charge)rec[c.behind][i]=V[X(c.to)]+c.q}
+ }
+ return rec}
+</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=i=>document.getElementById(i),g=$('g'),NS='http://www.w3.org/2000/svg';
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;o.append(e);return e};
+const short=x=>+x.toPrecision(2),fmt=(t,v)=>t=='C'?(v>=.999e-7?short(v*1e6)+' µF':v>=.999e-9?short(v*1e9)+' nF':short(v*1e12)+' pF'):v>=1e6?short(v/1e6)+' MΩ':v>=1e3?short(v/1e3)+' kΩ':short(v)+' Ω';
+const volts=v=>v==null?'not worked out':Math.abs(v)<.0005?'0 V':Math.abs(v)<1?(v*1e3).toFixed(Math.abs(v)<.01?1:0).replace('-','−')+' mV':v.toFixed(2).replace('-','−')+' V';
+const strike=D.devices.find(d=>d.is=='source'),out=D.parts.find(p=>p.kind=='J').pins[0][2],sliders=[];
+function slider(name,min,max,step,value,show){const l=document.createElement('label'),s=document.createElement('span'),o=document.createElement('output'),i=document.createElement('input');s.textContent=name;s.append(o);
+ Object.assign(i,{type:'range',min,max,step});i.value=value;l.append(s,i);$('controls').append(l);const tell=()=>o.textContent=show(+i.value);tell();i.oninput=()=>{tell();later()};sliders.push(i);return i}
+const knobs=D.knobs.map(([name,at])=>slider(name,0,1,.015625,at,x=>Math.round(x*100)+' %')),hard=slider('Strike',strike.plain,strike.most,.1,strike.plain,x=>x.toFixed(1)+' V');
+for(const[x,y,a,t]of D.titles)add(g,'text',{x,y,'text-anchor':a,class:'h'},t);
+const wires=D.nets.map(()=>[]);
+for(const[n,points]of D.wires){if(n<0){add(g,'polyline',{points,class:'gnd'});continue}
+ wires[n].push(add(g,'polyline',{points,class:'w'}));const h=add(g,'polyline',{points,class:'whit'});add(h,'title',{},D.nets[n]);h.onclick=()=>pickNet(n)}
+for(const[x,y,n]of D.dots)wires[n].push(add(g,'circle',{cx:x,cy:y,r:4,class:'dot'}));
+for(const[x,y]of D.grounds)add(g,'path',{class:'gnd',d:`M${x-10} ${y}h20M${x-6} ${y+5}h12M${x-2} ${y+10}h4`});
+const els=[],labels=[];
+D.parts.forEach((part,id)=>{const{kind:t,x,y,up,value:v,label}=part,e=add(g,'g',{class:'part'+(part.origin==2?' ours':''),tabindex:0,role:'button','aria-label':part.name+(v?', '+fmt(t,v):'')});els.push(e);
+ const box=t=='A'?[x-2,y-38,74,76]:t=='B'?[x-2,y-26,54,52]:t=='Q'?[x-22,y-30,40,60]:'SNJ'.includes(t)?[x-21,y-21,42,42]:up?[x-15,y-30,t=='P'?45:30,60]:[x-30,y-15,60,30];
+ add(e,'rect',{class:'hit',x:box[0],y:box[1],width:box[2],height:box[3],rx:5});
+ const s=add(e,'g',{transform:`translate(${x} ${y})`+(up&&t!='Q'?' rotate(90)':'')}),p=(d,c='s')=>add(s,'path',{class:c,d});
+ if('RPV'.includes(t))p('M-30 0H-20L-17 -7L-10 7L-3 -7L4 7L11 -7L17 7L20 0H30');
+ if(t=='C')p('M-30 0H-5M5 0H30M-5 -12V12M5 -12V12');
+ if(t=='D'){p('M-30 0H-9M9 0H30M9 -10V10');p('M-9 -10L9 0L-9 10z','s f')}
+ if(t=='P')p('M0 -30V-12M-5 -18L0 -11L5 -18');
+ if(t=='V')p('M-16 15L16 -15M8 -14L16 -15L15 -7');
+ if(t=='A'){p('M0 -36L70 0L0 36z');add(s,'text',{x:7,y:-15},'−');add(s,'text',{x:7,y:25},'+')}
+ if(t=='B'){p('M0 -24L50 0L0 24z');add(s,'text',{x:8,y:5},'×1')}
+ if(t=='Q')p('M-20 0H-8M-8 -15V15M-8 -6L0 -14V-30M-8 6L0 14V30M-7 13L0 14L-1 7');
+ if(t=='S'||t=='N'){add(s,'circle',{class:'s',r:20});p(t=='N'?'M-12 0L-8 -8L-5 7L-1 -10L3 9L6 -5L9 6L12 0':'M-12 7H-5V-8H4V7H12')}
+ if(t=='J'){add(s,'circle',{class:'s',r:12});p('M-20 0H-12');add(s,'circle',{class:'f',r:4})}
+ labels.push(add(e,'text',{x:label[0],y:label[1],'text-anchor':label[2],class:'k'},label[3]));
+ e.onclick=()=>pick(id);e.onkeydown=k=>{if(k.key=='Enter'||k.key==' '){k.preventDefault();pick(id)}}});
+let rec,values={},sel=0,net=0,time=.02,anim=0;
+const num=i=>+$(i).value,ground=n=>n<0||D.devices.some(d=>d.is=='level'&&d.sum==n);
+// the scope shows what a part gives: its output or wiper, else its right or lower end, else the other one
+function pick(id){sel=id;const p=D.parts[id],n=p.pins.map(q=>q[2]);let at='AP'.includes(p.kind)?n[2]:n[1]??n[0];if(ground(at)||(p.kind=='Q')||(p.kind=='D'&&p.up))at=p.kind=='Q'?D.devices.find(d=>d.collector==n[0]).at:n[0];pickNet(at,true)}
+function pickNet(n,keep){if(!keep)sel=null;net=n;panel();draw()}
+function mark(id){const p=D.parts[id];labels[id].textContent=((p.no?p.no+' ':'')+fmt(p.kind,values[id]??p.value)).trim()}
+function panel(){els.forEach((e,i)=>e.setAttribute('aria-pressed',i===sel));
+ wires.forEach((w,n)=>w.forEach(w=>w.classList.toggle('sel',n==net)));
+ const p=sel!=null&&D.parts[sel],edit=!!(p&&p.value);$('try').hidden=!edit;
+ if(!p){$('pn').textContent=D.nets[net];$('pf').textContent='A wire';$('pf').className='from';$('pt').textContent='Every point along it has the same voltage. The scope shows it during the strike.';return}
+ $('pn').textContent=p.name+(p.no?`, ${p.no}`:'')+(p.value?`: ${fmt(p.kind,values[sel]??p.value)}`:'');
+ $('pf').className='from'+(p.origin==2?' ours':'');
+ $('pf').textContent=['From the service notes','From the service notes: the value of later machines','Fitted or added by us','Simplified in the plug-in'][p.origin];
+ $('pt').textContent=p.says;
+ if(edit){$('scale').value=Math.log2((values[sel]??p.value)/p.value);$('oTry').textContent=values[sel]?`${fmt(p.kind,values[sel])} (was ${fmt(p.kind,p.value)})`:fmt(p.kind,p.value)}}
+function run(){rec=simulate(D,knobs.map(k=>+k.value),+hard.value,values);draw()}
+function trace(c,x){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight,q=c.getContext('2d'),css=getComputedStyle(document.documentElement);
+ if(c.width!=Math.round(w*r)||c.height!=Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}q.setTransform(r,0,0,r,0,0);q.clearRect(0,0,w,h);
+ const col=n=>css.getPropertyValue(n).trim();if(!x)return 0;let top=1e-4;for(const v of x)if(Math.abs(v)>top)top=Math.abs(v);
+ let lo=0,hi=0;for(const v of x){if(v<lo)lo=v;if(v>hi)hi=v}const pad=(hi-lo||1)*.06;lo-=pad;hi+=pad;const Y=v=>h-(v-lo)/(hi-lo)*h;
+ q.strokeStyle=col('--rest');q.lineWidth=1;q.beginPath();q.moveTo(0,Y(0));q.lineTo(w,Y(0));q.stroke();q.strokeStyle=getComputedStyle(document.body).color;q.lineWidth=1.3;q.beginPath();
+ for(let p=0;p<w;p++){const a=Math.floor(p/w*x.length),b=Math.max(a+1,Math.floor((p+1)/w*x.length));let l=1e9,m=-1e9;for(let i=a;i<b;i++){if(x[i]<l)l=x[i];if(x[i]>m)m=x[i]}q.lineTo(p,Y(l));q.lineTo(p,Y(m))}q.stroke();
+ q.strokeStyle=col('--pos');q.lineWidth=2;q.beginPath();q.moveTo(time*w,0);q.lineTo(time*w,h);q.stroke();return top}
+function draw(){if(!rec)return;const i=Math.min(Math.round(time*SECS*SR),rec[out].length-1),now=n=>rec[n]?rec[n][i]:null;
+ wires.forEach((all,n)=>{const v=now(n),m=v==null?0:Math.min(1,Math.sqrt(Math.abs(v)/5)),c=m<.04?'var(--rest)':`color-mix(in oklab,var(--${v>0?'pos':'neg'}) ${Math.round(100*m)}%,var(--rest))`;
+  for(const w of all)w.style[w.tagName=='circle'?'fill':'stroke']=c});
+ $('when').textContent=(time*SECS*1e3).toFixed(1)+' ms of 300';$('time').value=time;
+ $('sn').textContent=D.nets[net];const a=trace($('c1'),rec[net]),b=trace($('c2'),rec[out]);
+ $('sv').textContent=rec[net]?`${volts(now(net))} now, up to ${volts(a)}`:'not worked out by the plug-in';$('ov').textContent=`${volts(now(out))} now, up to ${volts(b)}`}
+let queued=0;const later=()=>{if(!queued)queued=requestAnimationFrame(()=>{queued=0;run()})};
+$('scale').oninput=()=>{const x=num('scale'),p=D.parts[sel];if(Math.abs(x)<.03)delete values[sel];else values[sel]=p.value*2**x;mark(sel);panel();later()};
+$('reset').onclick=()=>{const all=Object.keys(values);values={};all.forEach(mark);panel();later()};
+const stop=()=>{cancelAnimationFrame(anim);anim=0;$('strike').textContent='Strike in slow motion'};
+$('time').oninput=()=>{stop();time=num('time');draw()};
+$('strike').onclick=()=>{if(anim)return stop();$('strike').textContent='Stop';const from=performance.now();
+ const f=t=>{time=Math.min(1,Math.max(0,t-from)/15000);draw();if(time<1)anim=requestAnimationFrame(f);else stop()};anim=requestAnimationFrame(f)};
+let ac;$('hear').onclick=()=>{ac??=new AudioContext();ac.resume();const b=ac.createBuffer(1,rec[out].length,SR),d=b.getChannelData(0),n=d.length;for(let i=0;i<n;i++)d[i]=rec[out][i]/AMP*Math.min(1,(n-i)/960);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()};
+addEventListener('resize',draw);pick(Math.max(0,D.parts.findIndex(p=>p.kind=='A')));run();
+</script>
+</body>
+</html>

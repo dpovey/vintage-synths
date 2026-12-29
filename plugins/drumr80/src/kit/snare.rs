@@ -1,0 +1,224 @@
+//! The snare drum: two tones and chopped noise. The tones have the parts that the service notes print under "portion changed" (C58, C61, R191, R200).
+//!
+//! `SnareCircuit` is its drawing, block by block, and the sound is calculated from the same blocks.
+
+use super::{Dial, DIODE, Knob, Level, Trigger, charge};
+use synth_dsp::{
+    circuit::{Circuit, Filter, GROUND, Node},
+    schematic::{self, About, Block, Charge, Chopper, Origin, Part, Pot, Schematic, Source, about, capacitor, resistor},
+    swing::{self, Swing},
+};
+
+/// What is lost on the way to the wires' envelope besides one junction, in volts. Chosen for how loud the wires are with SNAPPY at a quarter; at the
+/// top it hardly matters.
+const LOST: f32 = 0.3;
+/// How much of the pulse SNAPPY keeps at 0, against its own share.
+const FOOT: f32 = 0.1;
+/// Between the diode and C51, in ohms.
+const CHARGE: f32 = 330.0;
+/// Across LEVEL, in farads.
+const TREBLE: f64 = 220e-12;
+
+/// A shell: an op-amp that rings when it is struck, by a bridged T in its feedback, and the divider that makes the stroke small.
+struct Shell {
+    title: &'static str,
+    /// What lets the stroke through, and the resistor to ground after it.
+    input: Block,
+    down: Part,
+    /// Across the T, its two capacitors and its leg.
+    across: Part,
+    t: [Part; 2],
+    leg: Part,
+    amplifier: About,
+    /// The names of its input, the middle of its T and its output.
+    taps: [(&'static str, &'static str); 3],
+    couple: Part,
+}
+impl Schematic for Shell {
+    fn block(&self) -> Block {
+        let [input, middle, output] = self.taps.map(|(id, name)| Block::Tap(id, name));
+        let t = Block::Row(vec![self.t[0].into(), middle, self.leg.to_ground(), self.t[1].into()]);
+        Block::Titled(self.title, Box::new(Block::Row(vec![
+            self.input.clone(), input, self.down.to_ground(),
+            Block::Amplifier(Box::new(Block::Beside(vec![self.across.into(), t])), self.amplifier),
+            output, self.couple.into(),
+        ])))
+    }
+}
+
+fn low() -> Shell {
+    Shell {
+        title: "Low shell",
+        input: Block::Beside(vec![
+            capacitor(0.0068e-6, about("Low shell: edge", "Lets the pulse’s edges past the resistor, so the shell is struck by a sharp click at the start and another at the end.")).into(),
+            resistor(100e3, about("Low shell: input", "With the 680 Ω to ground it cuts the pulse to under a hundredth, so the shell gets a gentle push while the pulse lasts.")).into(),
+        ]),
+        down: resistor(680.0, about("Low shell: input to ground", "The lower half of the divider that makes the pulse small.")),
+        across: resistor(820e3, about("Low shell: across the T", "Sets how long the shell rings, and its pitch with it. More ohms: longer and lower.")),
+        t: [
+            capacitor(0.056e-6, about("Low shell: first capacitor", "One of the two that set the pitch. Smaller: higher.").number("C58").origin(Origin::Later)),
+            capacitor(0.027e-6, about("Low shell: second capacitor", "The other of the two that set the pitch.")),
+        ],
+        leg: resistor(680.0, about("Low shell: leg", "The T’s leg to ground. More ohms: lower.")),
+        amplifier: about("Low shell: amplifier", "An op-amp with a bridged T in its feedback. Struck once, it rings at about 174 Hz and dies away: the drum’s lower tone."),
+        taps: [("low in", "Low shell’s input"), ("low t", "Low shell, middle of the T"), ("low", "Low shell")],
+        couple: capacitor(0.047e-6, about("Low shell to TONE", "Holds back what is steady, and some of the lowest sound.")),
+    }
+}
+fn high() -> Shell {
+    Shell {
+        title: "High shell",
+        input: resistor(10e3, about("High shell: input", "With the 220 Ω to ground it cuts the pulse to about a fiftieth. No capacitor here, unlike the low shell.").number("R191").origin(Origin::Later)).into(),
+        down: resistor(220.0, about("High shell: input to ground", "The lower half of the divider that makes the pulse small.")),
+        across: resistor(1e6, about("High shell: across the T", "Sets how long the shell rings, and its pitch with it. More ohms: longer and lower.")),
+        t: [
+            capacitor(0.0068e-6, about("High shell: first capacitor", "One of the two that set the pitch. Smaller: higher.")),
+            capacitor(0.015e-6, about("High shell: second capacitor", "The other of the two that set the pitch.").number("C61").origin(Origin::Later)),
+        ],
+        leg: resistor(2.2e3, about("High shell: leg", "The T’s leg to ground. More ohms: lower.")),
+        amplifier: about("High shell: amplifier", "The same circuit with other parts. It rings at about 336 Hz: the drum’s upper tone."),
+        taps: [("high in", "High shell’s input"), ("high t", "High shell, middle of the T"), ("high", "High shell")],
+        couple: capacitor(0.047e-6, about("High shell to TONE", "Holds back what is steady, and some of the lowest sound.")),
+    }
+}
+/// Both shells and TONE, from the pulse to the output amplifier's input.
+fn shells(tone: f64) -> Block {
+    Block::Row(vec![
+        Block::Balance(Box::new([low().block(), high().block()]), Pot {
+            label: "TONE", ohms: 100e3, at: tone,
+            about: about("TONE", "Balances the shells: at 0 the low one alone, at the top the high one. Turn it above."),
+        }),
+        Block::Tap("tone", "TONE’s wiper"),
+        resistor(100e3, about("Shells to the output amplifier", "The shells’ share of the sum, as a current.")).into(),
+    ])
+}
+
+const CHOPPER: Chopper = Chopper {
+    diode: about("The chopper’s diode", "The less is left on C51, the more slowly it empties through this, which gives the wires their long quiet tail.").number("D54"),
+    transistor: about("The chopper", "Pulls the envelope down to almost nothing whenever the noise at its base allows. So the noise decides the timbre and the envelope how loud. The plug-in works out its current, not the voltage at its collector.").number("Q48"),
+    noise: about("White noise", "A transistor’s junction, amplified to 130 mV. It never stops, so no two strikes are the same."),
+    bias: resistor(2.2e6, about("Bias", "Holds the transistor on from the +15 V supply, so it conducts until the noise turns it off.")),
+    couple: capacitor(0.022e-6, about("Noise to the base", "Lets the noise through and holds back what is steady.")),
+    emitter: resistor(swing::EMITTER as f64, about("Emitter resistor", "Softens how sharply the transistor turns on.")),
+};
+/// The wires: C51's envelope, chopped by noise, then a high-pass.
+fn wires() -> Block {
+    let high_pass = "Two capacitors and a follower keep only the top of the noise, so the envelope itself isn’t heard as a thump.";
+    let smooth = "With the capacitor after it, it takes the click off the start.";
+    Block::Titled("Wires: an envelope, chopped by noise", Box::new(Block::Row(vec![
+        Block::Charge(Charge {
+            pot: Pot {
+                label: "SNAPPY", ohms: 100e3, at: 0.5,
+                about: about("SNAPPY", "How much of the pulse charges the wires’ envelope, and so how loud the wires are and how long they last. On a plain strike nothing happens below about 20 %, as the diode takes the first part. Turn it above."),
+            },
+            foot: FOOT as f64,
+            foot_about: about("Under SNAPPY", "Keeps an eleventh of the pulse when SNAPPY is at 0. The plug-in has only this ratio, not the ohms.").origin(Origin::Simplified),
+            drop: (DIODE + LOST) as f64,
+            diode: about("Charging diode", "Lets the pulse charge C51, and stops it running back. 0.6 V are lost here, and 0.3 V more that we chose, for how loud the wires are with SNAPPY at a quarter.").origin(Origin::Ours),
+            through: resistor(CHARGE as f64, about("Charging resistor", "How fast C51 fills during the 1 ms pulse.")),
+        }),
+        Block::Tap("envelope", "Wires’ envelope, C51"),
+        capacitor(0.7e-6, about("The wires’ envelope", "Holds the charge that the noise is chopped from: it empties and the wires fade. 0.47 µF is printed; with that they were gone too soon beside a recorded unit, and half as much again is within an old electrolytic’s tolerance (F-448).").number("C51").origin(Origin::Ours)).to_ground(),
+        resistor(1.5e6, about("Leak", "Not a part in the original: what leaks out of C51. It hardly matters until the diode is almost shut, and then ends the tail as in a recorded unit (F-448).").origin(Origin::Ours)).to_ground(),
+        resistor(15e3, about("Envelope smoothing", smooth)).into(),
+        Block::Tap("smoothed", "Smoothed envelope"),
+        capacitor(0.1e-6, about("Envelope smoothing", "With the 15 kΩ before it, it takes the click off the start.")).to_ground(),
+        resistor(15e3, about("Supply of the chopper", "The transistor’s only supply. When it conducts, all of the envelope is lost across this and the resistor before it.")).into(),
+        Block::Tap("chopped", "Chopped noise"),
+        capacitor(0.0037e-6, about("Chopped noise: treble", "Rounds the chopped edges a little.")).to_ground(),
+        Block::Chopper(CHOPPER),
+        capacitor(0.0018e-6, about("High-pass: first capacitor", high_pass)).into(),
+        Block::Beside(vec![
+            resistor(22e3, about("High-pass: back from the follower", "Makes the corner sharper than two capacitors alone would.")).into(),
+            Block::Row(vec![
+                capacitor(0.0018e-6, about("High-pass: second capacitor", high_pass)).into(),
+                Block::Tap("follower", "Follower’s input"),
+                resistor(47e3, about("High-pass: to ground", "Sets the corner, with the two capacitors and the 22 kΩ.")).to_ground(),
+                Block::Follower(about("Follower", "A transistor that repeats its input without loading it. The plug-in takes it as perfect.").origin(Origin::Simplified)),
+            ]),
+        ]),
+        Block::Tap("passed", "High-passed noise"),
+        capacitor(0.01e-6, about("Wires to the output amplifier", "With the 27 kΩ it takes off some more bass.")).into(),
+        resistor(27e3, about("Wires to the output amplifier", "The wires’ share of the sum, as a current. Fewer ohms than the shells’ 100 kΩ, so the wires count for more.")).into(),
+    ])))
+}
+
+/// All of it, as the service notes have it.
+pub struct SnareCircuit;
+impl Schematic for SnareCircuit {
+    fn block(&self) -> Block {
+        Block::Row(vec![
+            Block::Tap("trigger", "Trigger"),
+            Block::Source(Source {
+                label: "TRIGGER", plain: 4.4, most: 14.4,
+                about: about("Trigger", "A 1 ms pulse. Its height is how hard the drum is struck: 4.4 V for a plain step, up to 14.4 V with a full accent. It strikes both shells and charges the wires’ envelope."),
+            }),
+            Block::Sum(Box::new([shells(0.5), wires()]), Box::new(Block::Row(vec![
+                Block::Tap("sum", "Sum of shells and wires"),
+                Block::Level(schematic::Level {
+                    amplifier: about("Output amplifier", "Adds the shells and the wires, and turns them upside down. It goes no further than 13.5 V either way."),
+                    pot: Pot { label: "LEVEL", ohms: Level::TRACK, at: 1.0, about: about("LEVEL", "The output amplifier’s feedback: the more ohms, the louder. An audio taper, so half way up is 15 % of it. Turn it above.") },
+                    beside: resistor(Level::BESIDE, about("Beside LEVEL", "Limits how loud LEVEL can go.")),
+                    treble: capacitor(TREBLE, about("Beside LEVEL: treble", "Takes off a little treble when LEVEL is up.")),
+                }),
+                Block::Tap("output", "Output"),
+                Block::Output(about("Output", "What the drum gives, in volts. The plug-in then mixes it with the others.")),
+            ]))),
+        ])
+    }
+}
+
+/// The input of the output amplifier, which stays at 0 V, and a node that has what flows in there, in volts for 100k and upside down.
+fn summed(c: &mut Circuit) -> (Node, Node) {
+    let (sum, volts) = (c.node(), c.node());
+    c.resistor(sum, volts, 100e3);
+    c.amplifier(GROUND, sum, volts);
+    (sum, volts)
+}
+
+#[derive(Clone)]
+pub struct Snare {
+    pub(super) pulse: Trigger,
+    drums: Dial<1, 1>,
+    wires: Filter<2, 3>,
+    vca: Swing,
+    level: Level,
+}
+impl Snare {
+    pub fn new(sr: f32) -> Self {
+        let drums = Dial::new(|tone| {
+            let mut c = Circuit::default();
+            let t = c.source();
+            let (sum, volts) = summed(&mut c);
+            shells(tone).wire(&mut c, t, sum);
+            c.build([t], [volts], sr as f64)
+        });
+        let mut c = Circuit::default();
+        let (sum, volts) = summed(&mut c);
+        wires().wire(&mut c, GROUND, sum);
+        let (e, x) = (c.tapped("envelope"), c.tapped("chopped"));
+        Self { pulse: Trigger::default(), drums, wires: c.build([e, x], [e, x, volts], sr as f64), vca: CHOPPER.swing(sr), level: Level::new(TREBLE as f32) }
+    }
+    /// Back to how `rest` is, without allocating.
+    pub fn settle(&mut self, rest: &Self) {
+        let Self { pulse, drums, wires, vca, level } = self;
+        pulse.clone_from(&rest.pulse);
+        drums.clone_from(&rest.drums);
+        wires.clone_from(&rest.wires);
+        vca.clone_from(&rest.vca);
+        level.clone_from(&rest.level);
+    }
+    pub fn next(&mut self, noise: f32, tone: Knob, snappy: Knob, level: Knob, sr: f32) -> f32 {
+        let pulse = self.pulse.next();
+        let [drums] = self.drums.turn(tone.at).process([pulse]);
+        let [e, x, _] = self.wires.outputs([0.0; 2]);
+        let up = charge(pulse * (FOOT + snappy.at) / (FOOT + 1.0) - DIODE - LOST, e, CHARGE);
+        let i = [up, -self.vca.next_through_diode(noise, x, self.wires.through(1, 1))];
+        let [_, _, wires] = self.wires.outputs(i);
+        self.wires.advance(i);
+        self.level.next(-wires - drums, level, sr)
+    }
+}
+
+#[cfg(test)]
+mod tests;

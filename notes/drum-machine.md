@@ -11,6 +11,8 @@ How Drum-R80 makes its sixteen sounds and keeps its pattern on the song. Built o
 - **An envelope that a sound chops up.** A capacitor is charged by the pulse and runs empty, and one transistor connects it through or not, as fast as the sound at its base says. The
   sound decides the timbre and the envelope the loudness. Hi-hats, cymbal, cow bell, maracas and the snare drum's wires are these.
 
+The snare drum's circuit can be [looked at while it sounds](drumr80-snare-schematic.html): download the page and open it in a browser. It is drawn from the code ([how](schematics.md)).
+
 The metal sounds start from the same six square waves, which never stop, so no two strokes are the same.
 
 Each circuit is worked out from the service notes' parts list, as volts and currents, at twice the host's sample rate. So accents, a second stroke while the first still rings, and the knobs act on

@@ -1,0 +1,10 @@
+[package]
+name = "synth-schematic"
+description = "Draws a circuit from its blocks: lays them out, checks the drawing, and makes an interactive page of it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+synth-dsp.workspace = true

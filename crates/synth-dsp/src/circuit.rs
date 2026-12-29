@@ -20,6 +20,7 @@ pub struct Circuit {
     /// Its two inputs and its output.
     amplifiers: Vec<(Node, Node, Node)>,
     sources: Vec<Node>,
+    taps: Vec<(&'static str, Node)>,
 }
 
 impl Circuit {
@@ -49,6 +50,14 @@ impl Circuit {
         let n = self.node();
         self.sources.push(n);
         n
+    }
+
+    /// Gives a node a name, to find it by when blocks have made it (`schematic`).
+    pub fn tap(&mut self, id: &'static str, n: Node) {
+        self.taps.push((id, n));
+    }
+    pub fn tapped(&self, id: &str) -> Node {
+        self.taps.iter().find(|t| t.0 == id).unwrap_or_else(|| panic!("no node is called {id}")).1
     }
 
     /// `N` currents flow into the nodes `inputs`; the results are the voltages at `outputs`.

@@ -6,10 +6,18 @@ mod voice;
 use kit::{CHANNELS, Channel, Knob, Sound};
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_dsp::rhythm::{Rhythm, Vary};
+use synth_dsp::{
+    rhythm::{Rhythm, Vary},
+    schematic::{Block, Schematic},
+};
 use synth_panel::{Color32, Control, Grid, Kind, Panel, Rocker, Section, gridded};
 use synth_plugin::{Instrument, controls::*};
 use voice::{PARTS, Patch, ROWS, Voice, key_of};
+
+/// Its circuits that can be drawn: the name of the drawing's file, its title and its blocks. `examples/schematics.rs` draws them.
+pub fn schematics() -> Vec<(&'static str, &'static str, Block)> {
+    vec![("drumr80-snare-schematic", "Drum-R80: the snare drum’s schematic", kit::snare::SnareCircuit.block())]
+}
 
 synth_plugin::params!(
     accent,

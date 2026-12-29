@@ -11,6 +11,9 @@ use synth_dsp::{
     swing::Swing,
 };
 
+pub mod snare;
+use snare::Snare;
+
 /// A junction that conducts.
 const DIODE: f32 = 0.6;
 /// How far an op-amp's output goes, on supplies of 15 V.
@@ -94,13 +97,16 @@ struct Level {
     z: Pole,
 }
 impl Level {
+    /// LEVEL's ohms, and those of the resistor beside it.
+    const TRACK: f64 = 100e3;
+    const BESIDE: f64 = 470e3;
     fn new(farads: f32) -> Self {
         Self { farads, z: Pole::default() }
     }
     #[inline]
     fn next(&mut self, x: f32, knob: Knob, sr: f32) -> f32 {
-        let r = 100e3 * knob.audio;
-        let r = r * 470e3 / (r + 470e3);
+        let r = Self::TRACK as f32 * knob.audio;
+        let r = r * Self::BESIDE as f32 / (r + Self::BESIDE as f32);
         self.z.low((-x * r / 100e3).clamp(-AMP, AMP), r * self.farads, sr)
     }
 }
@@ -132,7 +138,6 @@ macro_rules! settles {
 }
 settles! {
     Bass { pulse, edges, t, timer, again, slow, tone, dc }
-    Snare { pulse, drums, wires, vca, level }
     Tom { pulse, edges, share, body, conga, room, fill, empty, noise, level, dc, parts }
     Rim { pulse, edges, tones, claves, snap, vca, level, gate }
     Clap { pulse, band, window, saw, loud, tail, high, low, level }
@@ -276,69 +281,6 @@ impl Bass {
         let y = self.tone.low(out, (220.0 + r * 10e3 / (r + 10e3)) * 0.1e-6, sr);
         let [a, b] = &mut self.dc;
         b.high(a.high(y, 0.047, sr) * level.audio * 100.0 / 182.0, 0.08, sr)
-    }
-}
-
-/// The snare drum: two tones and chopped noise. The tones have the parts that the service notes print under "portion changed" (C58, C61, R191, R200).
-#[derive(Clone)]
-pub struct Snare {
-    pulse: Trigger,
-    drums: Dial<1, 1>,
-    wires: Filter<2, 3>,
-    vca: Swing,
-    level: Level,
-}
-impl Snare {
-    /// C51, which holds the wires' envelope. 0.47 is printed; with it they are gone too soon. Half as much again is within an old electrolytic's tolerance (F-448).
-    const C51: f64 = 0.7e-6;
-    /// What leaks out of it, in ohms. Chosen by us: it hardly matters until the diode is almost shut, and then ends the tail as in a recorded unit (F-448).
-    const LEAK: f64 = 1.5e6;
-    /// What is lost on the way to it besides one junction, in volts. Chosen for how loud the wires are with SNAPPY at a quarter; at the top it hardly matters.
-    const LOST: f32 = 0.3;
-    fn new(sr: f32) -> Self {
-        let drums = Dial::new(|tone| {
-            let mut c = Circuit::default();
-            let (t, p1, p2) = (c.source(), c.node(), c.node());
-            c.resistor(t, p1, 100e3);
-            c.capacitor(t, p1, 0.0068e-6);
-            c.resistor(p1, GROUND, 680.0);
-            c.resistor(t, p2, 10e3);
-            c.resistor(p2, GROUND, 220.0);
-            let (m1, low, _) = bridged_t(&mut c, p1, 820e3, 0.056e-6, 0.027e-6);
-            c.resistor(m1, GROUND, 680.0);
-            let (m2, high, _) = bridged_t(&mut c, p2, 1e6, 0.0068e-6, 0.015e-6);
-            c.resistor(m2, GROUND, 2.2e3);
-            let (a, b, w, minus, out) = (c.node(), c.node(), c.node(), c.node(), c.node());
-            c.capacitor(low, a, 0.047e-6);
-            c.capacitor(high, b, 0.047e-6);
-            c.resistor(a, w, 100e3 * tone + 1.0);
-            c.resistor(w, b, 100e3 * (1.0 - tone) + 1.0);
-            c.resistor(w, minus, 100e3);
-            c.resistor(minus, out, 100e3);
-            c.amplifier(GROUND, minus, out);
-            c.build([t], [out], sr as f64)
-        });
-        let mut c = Circuit::default();
-        let (e, m, x) = (c.node(), c.node(), c.node());
-        c.capacitor(e, GROUND, Self::C51);
-        c.resistor(e, GROUND, Self::LEAK);
-        c.resistor(e, m, 15e3);
-        c.capacitor(m, GROUND, 0.1e-6);
-        c.resistor(m, x, 15e3);
-        c.capacitor(x, GROUND, 0.0037e-6);
-        let y = follower_high_pass(&mut c, x, 0.0018e-6, 22e3, 47e3);
-        let out = into_level(&mut c, y, 0.01e-6, 27e3);
-        Self { pulse: Trigger::default(), drums, wires: c.build([e, x], [e, x, out], sr as f64), vca: Swing::new(2.2e6, 0.022e-6, 0.0, sr), level: Level::new(220e-12) }
-    }
-    fn next(&mut self, noise: f32, tone: Knob, snappy: Knob, level: Knob, sr: f32) -> f32 {
-        let pulse = self.pulse.next();
-        let [drums] = self.drums.turn(tone.at).process([pulse]);
-        let [e, x, _] = self.wires.outputs([0.0; 2]);
-        let up = charge(pulse * (1.0 + 10.0 * snappy.at) / 11.0 - DIODE - Self::LOST, e, 330.0);
-        let i = [up, -self.vca.next_through_diode(noise, x, self.wires.through(1, 1))];
-        let [_, _, wires] = self.wires.outputs(i);
-        self.wires.advance(i);
-        self.level.next(wires - drums, level, sr)
     }
 }
 

@@ -33,6 +33,7 @@ pub mod rotor;
 pub mod sallen_key;
 pub mod sample_hold;
 pub mod saw_square;
+pub mod schematic;
 pub mod shapes;
 pub mod sinc;
 pub mod smoothed;

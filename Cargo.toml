@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["app", "crates/synth-dsp", "crates/synth-kit", "crates/synth-panel", "crates/synth-parts", "crates/synth-plugin", "crates/synth-samples", "crates/synth-surface", "plugins/bassr81", "plugins/chorusr82", "plugins/deske71", "plugins/digiy83", "plugins/drumk79", "plugins/drumr80", "plugins/druml82", "plugins/drumob80", "plugins/duoa78", "plugins/ensemblea74", "plugins/frankensynth26", "plugins/gride71", "plugins/hybridr87", "plugins/monom70", "plugins/monok78", "plugins/monor82", "plugins/octaob80", "plugins/phasecm74", "plugins/polys78", "plugins/polyr82", "plugins/quadr78", "plugins/samplef83", "plugins/stringa74", "plugins/tablep82", "plugins/talke77", "plugins/tape70", "plugins/twiny77", "plugins/wireom75"]
+members = ["app", "crates/synth-dsp", "crates/synth-kit", "crates/synth-panel", "crates/synth-parts", "crates/synth-plugin", "crates/synth-samples", "crates/synth-schematic", "crates/synth-surface", "plugins/bassr81", "plugins/chorusr82", "plugins/deske71", "plugins/digiy83", "plugins/drumk79", "plugins/drumr80", "plugins/druml82", "plugins/drumob80", "plugins/duoa78", "plugins/ensemblea74", "plugins/frankensynth26", "plugins/gride71", "plugins/hybridr87", "plugins/monom70", "plugins/monok78", "plugins/monor82", "plugins/octaob80", "plugins/phasecm74", "plugins/polys78", "plugins/polyr82", "plugins/quadr78", "plugins/samplef83", "plugins/stringa74", "plugins/tablep82", "plugins/talke77", "plugins/tape70", "plugins/twiny77", "plugins/wireom75"]
 exclude = ["vendor"]
 
 [workspace.package]
@@ -16,6 +16,7 @@ synth-panel = { path = "crates/synth-panel" }
 synth-parts = { path = "crates/synth-parts" }
 synth-plugin = { path = "crates/synth-plugin" }
 synth-samples = { path = "crates/synth-samples" }
+synth-schematic = { path = "crates/synth-schematic" }
 synth-surface = { path = "crates/synth-surface" }
 # default-features off: the default `vst3` feature pulls in GPL bindings, which an MIT release cannot ship.
 nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", default-features = false }

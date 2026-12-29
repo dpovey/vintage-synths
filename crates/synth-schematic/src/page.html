@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+:root{--bg:var(--background,#fff);--fg:var(--foreground,#1c1f26);--dim:var(--muted-foreground,#5c6370);--line:var(--border,#c9ced8);--box:var(--card,#f6f7f9);
+  --rest:#8d94a1;--pos:#d9480f;--neg:#1c6fd1;--ours:#8a4fd0;--font:var(--font-sans,system-ui,sans-serif)}
+@media (prefers-color-scheme:dark){:root{--bg:var(--background,#15171c);--fg:var(--foreground,#e8eaef);--dim:var(--muted-foreground,#a0a7b4);--line:var(--border,#3a404c);--box:var(--card,#1e2128);
+  --rest:#6d7482;--pos:#ff8a4c;--neg:#62a8ff;--ours:#bd93f5}}
+:root.dark,:root[data-theme=dark]{--rest:#6d7482;--pos:#ff8a4c;--neg:#62a8ff;--ours:#bd93f5}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1500px;margin:auto;padding:8px;display:grid;gap:12px;grid-template:"c" "p" "d" "s"/minmax(0,1fr)}
+@media (min-width:1080px){.wrap{grid-template:"c c" auto "d p" auto "d s" 1fr/minmax(0,1fr) 380px;column-gap:20px}}
+.controls{grid-area:c;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end}
+.controls label{display:grid;font-size:13px;color:var(--dim);width:118px}
+label output{color:var(--fg);font-variant-numeric:tabular-nums;float:right}
+input[type=range]{width:100%;margin:4px 0;accent-color:var(--fg)}
+button{font:600 13px var(--font);color:var(--fg);background:var(--box);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--fg)}button:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.panel{grid-area:p;border:1px solid var(--line);border-radius:8px;background:var(--box);padding:14px 16px;min-height:186px}
+.panel h2{font-size:17px;margin:0;text-wrap:balance}
+.panel p{margin:6px 0 0;max-width:70ch}
+.panel .from{font-size:13px;color:var(--dim)}.panel .from.ours{color:var(--ours)}
+.try{display:flex;gap:12px;align-items:center;margin-top:8px;font-size:13px}.try label{flex:1;max-width:340px}.try[hidden]{display:none}
+.draw{grid-area:d;overflow-x:auto}
+.scope{grid-area:s}
+#g{display:block;width:100%;min-width:700px;height:auto}
+#g text{font:15px var(--font);fill:var(--fg)}
+#g .k{font-weight:600}#g .h{fill:var(--dim);font-weight:600}
+.w{fill:none;stroke:var(--rest);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.whit{fill:none;stroke:transparent;stroke-width:13;cursor:pointer}
+.w.sel{stroke-width:5}
+.dot{fill:var(--rest)}
+.part{cursor:pointer;outline:none}
+.part .s{fill:none;stroke:var(--fg);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.part .f{fill:var(--fg)}.part .paper{fill:var(--bg)}
+.part.ours .s{stroke:var(--ours)}#g .part.ours text{fill:var(--ours)}
+.part .hit{fill:transparent;stroke:none}
+.part:hover .hit{fill:color-mix(in srgb,var(--fg) 9%,transparent)}
+.part[aria-pressed=true] .hit,.part:focus-visible .hit{fill:color-mix(in srgb,var(--fg) 13%,transparent);stroke:var(--fg);stroke-width:1.5}
+.gnd{stroke:var(--dim);stroke-width:2;fill:none}
+.scope h3{font-size:13px;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.scope h3 span{font-weight:400;color:var(--dim)}
+canvas{display:block;width:100%;height:92px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font-size:13px;color:var(--dim)}
+.key i{display:inline-block;width:16px;border-top:3px solid;vertical-align:middle;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="controls" id="controls">
+    <button id="strike">Strike in slow motion</button><button id="hear">Hear it</button>
+  </div>
+  <section class="panel" aria-live="polite"><h2 id="pn"></h2><p class="from" id="pf"></p><p id="pt"></p>
+    <div class="try" id="try"><label><span>Try another value<output id="oTry"></output></span><input type="range" id="scale" min="-2" max="2" step="0.05" value="0"></label><button id="reset">Put all back</button></div></section>
+  <div class="draw"><svg id="g" viewBox="{{box}}" role="group" aria-label="{{title}}. Select a part or a wire."></svg></div>
+  <div class="scope">
+    <h3>Time <span id="when"></span></h3>
+    <input type="range" id="time" min="0" max="1" step="0.0005" value="0.02" aria-label="Time after the strike">
+    <h3><b id="sn"></b><span id="sv"></span></h3><canvas id="c1"></canvas>
+    <h3><b>Output</b><span id="ov"></span></h3><canvas id="c2"></canvas>
+    <p class="key"><span><i style="color:var(--pos)"></i>Above 0 V</span><span><i style="color:var(--neg)"></i>Below 0 V</span><span><i style="color:var(--rest)"></i>Near 0 V</span><span style="color:var(--ours)">Purple: our value, not the service notes’</span></p>
+  </div>
+</div>
+<script id="data" type="application/json">
+{{data}}
+</script>
+<script id="model">
+// What the plug-in calculates, for the circuit in the data above. `linear` parts are solved as synth_dsp::circuit does; the devices are Rust's too:
+// synth_dsp::swing (chopper), and Trigger, charge and Level in Drum-R80's kit.
+const SR=96000,VT=.02585,GAIN=300,REV=4,AMP=13.5,SECS=.3;
+function taper(x){return(Math.pow(32.1,x)-1)/31.1}
+function omega(x){const e=Math.exp(Math.min(x,1));let w=x>1?x-Math.log(x):e/(1+e);for(let i=0;i<2;i++)w-=(w-Math.exp(x-w))/(1+w);return w}
+function invert(m){const n=m.length;m=m.map((r,i)=>[...r,...r.map((_,j)=>+(i==j))]);
+ for(let i=0;i<n;i++){let b=i;for(let k=i;k<n;k++)if(Math.abs(m[k][i])>Math.abs(m[b][i]))b=k;[m[i],m[b]]=[m[b],m[i]];const p=m[i][i];m[i]=m[i].map(x=>x/p);
+  for(let k=0;k<n;k++)if(k!=i&&m[k][i]){const f=m[k][i];for(let j=0;j<2*n;j++)m[k][j]-=f*m[i][j]}}return m.map(r=>r.slice(n))}
+function hiss(){let s=0x80808|1,z=0;const tau=1e6*22e-12,k=1/(.5+tau*SR),g=.13*Math.sqrt((2-k)/k);
+ const one=()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return s/2147483648};return()=>{z+=(one()+one()+one()-z)*k;return g*z}}
+// A strike of `volts` with the knobs at `at`: every net's voltage at every sample, or null where it isn't worked out. `values`: changed parts, by number.
+function simulate(D,at,volts,values){
+ const val=i=>values[i]??D.parts[i].value,of=is=>D.devices.filter(d=>d.is==is),level=of('level'),charge=of('charge'),chopper=of('chopper'),balance=of('balance'),source=of('source');
+ const zero=new Set(level.map(l=>l.sum)),used=new Set(),linear=D.parts.map((p,i)=>[p,i]).filter(([p])=>p.linear);
+ for(const[p]of linear)for(const q of p.pins)used.add(q[2]);for(const b of balance)used.add(b.wiper).add(b.ends[0]).add(b.ends[1]);
+ for(const n of zero)used.delete(n);used.delete(-1);
+ const nets=[...used],N=nets.length,ix={};nets.forEach((n,i)=>ix[n]=i);const y=nets.map(()=>new Array(N).fill(0)),X=n=>ix[n]??-1;
+ const add=(a,b,g)=>{if(a>=0&&b>=0)y[a][b]+=g},link=(a,b,g)=>{add(a,a,g);add(b,b,g);add(a,b,-g);add(b,a,-g)},caps=[],into=level.map(()=>[]);
+ for(const[p,i]of linear){const[a,b]=p.pins.map(q=>X(q[2]));if(p.kind!='R'&&p.kind!='C')continue;const g=p.kind=='R'?1/val(i):2*val(i)*SR;link(a,b,g);if(p.kind=='C')caps.push([a,b,g]);
+  level.forEach((l,k)=>{const e=p.pins.findIndex(q=>q[2]==l.sum);if(e>=0&&p.kind=='R')into[k].push([X(p.pins[1-e][2]),g])})}
+ for(const b of balance){link(X(b.ends[0]),X(b.wiper),1/(b.ohms*at[b.knob]+1));link(X(b.wiper),X(b.ends[1]),1/(b.ohms*(1-at[b.knob])+1))}
+ const held=new Set(),hold=(o,set)=>{held.add(o);y[o].fill(0);for(const[n,x]of set)if(n>=0)y[o][n]+=x};
+ for(const s of source)hold(X(s.net),[[X(s.net),1]]);
+ for(const[p]of linear){const n=p.pins.map(q=>X(q[2]));if(p.kind=='A')hold(n[2],[[n[1],1],[n[0],-1]]);if(p.kind=='B')hold(n[1],[[n[0],1],[n[1],-1]])}
+ const Z=invert(y),inj=a=>a>=0&&!held.has(a),S=new Float64Array(caps.length),V=new Float64Array(N),rhs=new Float64Array(N);
+ const n=Math.round(SECS*SR),warm=Math.round(.15*SR),rec=D.nets.map(()=>null),keep=q=>rec[q]=new Float32Array(n);
+ nets.forEach(keep);for(const l of level){keep(l.sum);keep(l.out)}for(const c of charge){keep(c.wiper);keep(c.footNet);keep(c.behind);if(!rec[c.from])keep(c.from)}
+ for(const c of chopper){keep(c.noise);keep(c.base);keep(c.emitterNet);keep(c.supply).fill(15)}
+ const see=a=>{let q=0;const z=Z[a];for(let j=0;j<N;j++)q+=z[j]*rhs[j];return q},next=hiss(),len=Math.round(.001*SR);
+ for(const c of chopper){const em=val(c.emitter),step=1/(val(c.couple)*SR),k=sh=>{const q=(step+em)/VT*sh;return[q,Math.log(q)]};
+  Object.assign(c,{em,step,free:k(1/GAIN),down:k(1/GAIN+1/(1+REV)),rest:14.4/val(c.bias),i:X(c.at)});c.held=-VT*Math.log(c.rest*(1+REV));c.rx=Z[c.i][c.i]}
+ for(const l of level){const r=l.ohms*taper(at[l.knob]),b=val(l.beside);l.r=r*b/(r+b);l.k=1/(.5+l.r*val(l.treble)*SR);l.z=0}
+ // the current the transistor draws
+ const pull=(c,x,open)=>{const L=4e-12,K=c.rx/VT,most=Math.max(omega(Math.max(open,0)/VT+L*K+Math.log(L*K))/K-L,1e-12),drive=(x-c.held)/VT,spill=(c.down[0]-c.free[0])*most;
+  let q=omega(drive+spill+c.down[1])/c.down[0],base=q/GAIN+(q-most)/(1+REV);if(q<most){q=omega(drive+c.free[1])/c.free[0];base=q/GAIN}
+  c.held+=(base-c.rest)*c.step;if(q>=30*most)return most;return q/Math.pow(1+(q/most)**8,1/8)};
+ for(let i=-warm;i<n;i++){
+  const pulse=i>=0&&i<len?volts:0,noise=next();rhs.fill(0);
+  for(let c=0;c<caps.length;c++){const[a,b]=caps[c];if(inj(a))rhs[a]+=S[c];if(inj(b))rhs[b]-=S[c]}
+  for(const s of source)if(X(s.net)>=0)rhs[X(s.net)]=pulse;
+  const add=[];
+  for(const c of charge){const e=see(X(c.to)),r=val(c.through),w=pulse*(c.foot+at[c.knob])/(c.foot+1),q=Math.max((w-c.drop-e)/r,0);add.push([X(c.to),q]);
+   if(i>=0){rec[c.from][i]=pulse;rec[c.wiper][i]=w;rec[c.footNet][i]=pulse*c.foot/(c.foot+1);c.q=q*r}}
+  for(const c of chopper){const x=see(c.i),base=noise-c.held,q=pull(c,noise,x);add.push([c.i,-q]);if(i>=0){rec[c.noise][i]=noise;rec[c.base][i]=base;rec[c.emitterNet][i]=q*c.em}}
+  for(const[a,q]of add)rhs[a]+=q;
+  for(let a=0;a<N;a++)V[a]=see(a);
+  for(let c=0;c<caps.length;c++){const[a,b,g]=caps[c];S[c]=2*g*((a<0?0:V[a])-(b<0?0:V[b]))-S[c]}
+  level.forEach((l,k)=>{let q=0;for(const[a,g]of into[k])q+=V[a]*g;l.z+=(Math.max(-AMP,Math.min(AMP,-q*l.r))-l.z)*l.k;if(i>=0)rec[l.out][i]=l.z});
+  if(i>=0){for(let a=0;a<N;a++)rec[nets[a]][i]=V[a];for(const c of charge)rec[c.behind][i]=V[X(c.to)]+c.q}
+ }
+ return rec}
+</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=i=>document.getElementById(i),g=$('g'),NS='http://www.w3.org/2000/svg';
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;o.append(e);return e};
+const short=x=>+x.toPrecision(2),fmt=(t,v)=>t=='C'?(v>=.999e-7?short(v*1e6)+' µF':v>=.999e-9?short(v*1e9)+' nF':short(v*1e12)+' pF'):v>=1e6?short(v/1e6)+' MΩ':v>=1e3?short(v/1e3)+' kΩ':short(v)+' Ω';
+const volts=v=>v==null?'not worked out':Math.abs(v)<.0005?'0 V':Math.abs(v)<1?(v*1e3).toFixed(Math.abs(v)<.01?1:0).replace('-','−')+' mV':v.toFixed(2).replace('-','−')+' V';
+const strike=D.devices.find(d=>d.is=='source'),out=D.parts.find(p=>p.kind=='J').pins[0][2],sliders=[];
+function slider(name,min,max,step,value,show){const l=document.createElement('label'),s=document.createElement('span'),o=document.createElement('output'),i=document.createElement('input');s.textContent=name;s.append(o);
+ Object.assign(i,{type:'range',min,max,step});i.value=value;l.append(s,i);$('controls').append(l);const tell=()=>o.textContent=show(+i.value);tell();i.oninput=()=>{tell();later()};sliders.push(i);return i}
+const knobs=D.knobs.map(([name,at])=>slider(name,0,1,.015625,at,x=>Math.round(x*100)+' %')),hard=slider('Strike',strike.plain,strike.most,.1,strike.plain,x=>x.toFixed(1)+' V');
+for(const[x,y,a,t]of D.titles)add(g,'text',{x,y,'text-anchor':a,class:'h'},t);
+const wires=D.nets.map(()=>[]);
+for(const[n,points]of D.wires){if(n<0){add(g,'polyline',{points,class:'gnd'});continue}
+ wires[n].push(add(g,'polyline',{points,class:'w'}));const h=add(g,'polyline',{points,class:'whit'});add(h,'title',{},D.nets[n]);h.onclick=()=>pickNet(n)}
+for(const[x,y,n]of D.dots)wires[n].push(add(g,'circle',{cx:x,cy:y,r:4,class:'dot'}));
+for(const[x,y]of D.grounds)add(g,'path',{class:'gnd',d:`M${x-10} ${y}h20M${x-6} ${y+5}h12M${x-2} ${y+10}h4`});
+const els=[],labels=[];
+D.parts.forEach((part,id)=>{const{kind:t,x,y,up,value:v,label}=part,e=add(g,'g',{class:'part'+(part.origin==2?' ours':''),tabindex:0,role:'button','aria-label':part.name+(v?', '+fmt(t,v):'')});els.push(e);
+ const box=t=='A'?[x-2,y-38,74,76]:t=='B'?[x-2,y-26,54,52]:t=='Q'?[x-22,y-30,40,60]:'SNJ'.includes(t)?[x-21,y-21,42,42]:up?[x-15,y-30,t=='P'?45:30,60]:[x-30,y-15,60,30];
+ add(e,'rect',{class:'hit',x:box[0],y:box[1],width:box[2],height:box[3],rx:5});
+ const s=add(e,'g',{transform:`translate(${x} ${y})`+(up&&t!='Q'?' rotate(90)':'')}),p=(d,c='s')=>add(s,'path',{class:c,d});
+ if('RPV'.includes(t))p('M-30 0H-20L-17 -7L-10 7L-3 -7L4 7L11 -7L17 7L20 0H30');
+ if(t=='C')p('M-30 0H-5M5 0H30M-5 -12V12M5 -12V12');
+ if(t=='D'){p('M-30 0H-9M9 0H30M9 -10V10');p('M-9 -10L9 0L-9 10z','s f')}
+ if(t=='P')p('M0 -30V-12M-5 -18L0 -11L5 -18');
+ if(t=='V')p('M-16 15L16 -15M8 -14L16 -15L15 -7');
+ if(t=='A'){p('M0 -36L70 0L0 36z');add(s,'text',{x:7,y:-15},'−');add(s,'text',{x:7,y:25},'+')}
+ if(t=='B'){p('M0 -24L50 0L0 24z');add(s,'text',{x:8,y:5},'×1')}
+ if(t=='Q')p('M-20 0H-8M-8 -15V15M-8 -6L0 -14V-30M-8 6L0 14V30M-7 13L0 14L-1 7');
+ if(t=='S'||t=='N'){add(s,'circle',{class:'s',r:20});p(t=='N'?'M-12 0L-8 -8L-5 7L-1 -10L3 9L6 -5L9 6L12 0':'M-12 7H-5V-8H4V7H12')}
+ if(t=='J'){add(s,'circle',{class:'s',r:12});p('M-20 0H-12');add(s,'circle',{class:'f',r:4})}
+ labels.push(add(e,'text',{x:label[0],y:label[1],'text-anchor':label[2],class:'k'},label[3]));
+ e.onclick=()=>pick(id);e.onkeydown=k=>{if(k.key=='Enter'||k.key==' '){k.preventDefault();pick(id)}}});
+let rec,values={},sel=0,net=0,time=.02,anim=0;
+const num=i=>+$(i).value,ground=n=>n<0||D.devices.some(d=>d.is=='level'&&d.sum==n);
+// the scope shows what a part gives: its output or wiper, else its right or lower end, else the other one
+function pick(id){sel=id;const p=D.parts[id],n=p.pins.map(q=>q[2]);let at='AP'.includes(p.kind)?n[2]:n[1]??n[0];if(ground(at)||(p.kind=='Q')||(p.kind=='D'&&p.up))at=p.kind=='Q'?D.devices.find(d=>d.collector==n[0]).at:n[0];pickNet(at,true)}
+function pickNet(n,keep){if(!keep)sel=null;net=n;panel();draw()}
+function mark(id){const p=D.parts[id];labels[id].textContent=((p.no?p.no+' ':'')+fmt(p.kind,values[id]??p.value)).trim()}
+function panel(){els.forEach((e,i)=>e.setAttribute('aria-pressed',i===sel));
+ wires.forEach((w,n)=>w.forEach(w=>w.classList.toggle('sel',n==net)));
+ const p=sel!=null&&D.parts[sel],edit=!!(p&&p.value);$('try').hidden=!edit;
+ if(!p){$('pn').textContent=D.nets[net];$('pf').textContent='A wire';$('pf').className='from';$('pt').textContent='Every point along it has the same voltage. The scope shows it during the strike.';return}
+ $('pn').textContent=p.name+(p.no?`, ${p.no}`:'')+(p.value?`: ${fmt(p.kind,values[sel]??p.value)}`:'');
+ $('pf').className='from'+(p.origin==2?' ours':'');
+ $('pf').textContent=['From the service notes','From the service notes: the value of later machines','Fitted or added by us','Simplified in the plug-in'][p.origin];
+ $('pt').textContent=p.says;
+ if(edit){$('scale').value=Math.log2((values[sel]??p.value)/p.value);$('oTry').textContent=values[sel]?`${fmt(p.kind,values[sel])} (was ${fmt(p.kind,p.value)})`:fmt(p.kind,p.value)}}
+function run(){rec=simulate(D,knobs.map(k=>+k.value),+hard.value,values);draw()}
+function trace(c,x){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight,q=c.getContext('2d'),css=getComputedStyle(document.documentElement);
+ if(c.width!=Math.round(w*r)||c.height!=Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}q.setTransform(r,0,0,r,0,0);q.clearRect(0,0,w,h);
+ const col=n=>css.getPropertyValue(n).trim();if(!x)return 0;let top=1e-4;for(const v of x)if(Math.abs(v)>top)top=Math.abs(v);
+ let lo=0,hi=0;for(const v of x){if(v<lo)lo=v;if(v>hi)hi=v}const pad=(hi-lo||1)*.06;lo-=pad;hi+=pad;const Y=v=>h-(v-lo)/(hi-lo)*h;
+ q.strokeStyle=col('--rest');q.lineWidth=1;q.beginPath();q.moveTo(0,Y(0));q.lineTo(w,Y(0));q.stroke();q.strokeStyle=getComputedStyle(document.body).color;q.lineWidth=1.3;q.beginPath();
+ for(let p=0;p<w;p++){const a=Math.floor(p/w*x.length),b=Math.max(a+1,Math.floor((p+1)/w*x.length));let l=1e9,m=-1e9;for(let i=a;i<b;i++){if(x[i]<l)l=x[i];if(x[i]>m)m=x[i]}q.lineTo(p,Y(l));q.lineTo(p,Y(m))}q.stroke();
+ q.strokeStyle=col('--pos');q.lineWidth=2;q.beginPath();q.moveTo(time*w,0);q.lineTo(time*w,h);q.stroke();return top}
+function draw(){if(!rec)return;const i=Math.min(Math.round(time*SECS*SR),rec[out].length-1),now=n=>rec[n]?rec[n][i]:null;
+ wires.forEach((all,n)=>{const v=now(n),m=v==null?0:Math.min(1,Math.sqrt(Math.abs(v)/5)),c=m<.04?'var(--rest)':`color-mix(in oklab,var(--${v>0?'pos':'neg'}) ${Math.round(100*m)}%,var(--rest))`;
+  for(const w of all)w.style[w.tagName=='circle'?'fill':'stroke']=c});
+ $('when').textContent=(time*SECS*1e3).toFixed(1)+' ms of 300';$('time').value=time;
+ $('sn').textContent=D.nets[net];const a=trace($('c1'),rec[net]),b=trace($('c2'),rec[out]);
+ $('sv').textContent=rec[net]?`${volts(now(net))} now, up to ${volts(a)}`:'not worked out by the plug-in';$('ov').textContent=`${volts(now(out))} now, up to ${volts(b)}`}
+let queued=0;const later=()=>{if(!queued)queued=requestAnimationFrame(()=>{queued=0;run()})};
+$('scale').oninput=()=>{const x=num('scale'),p=D.parts[sel];if(Math.abs(x)<.03)delete values[sel];else values[sel]=p.value*2**x;mark(sel);panel();later()};
+$('reset').onclick=()=>{const all=Object.keys(values);values={};all.forEach(mark);panel();later()};
+const stop=()=>{cancelAnimationFrame(anim);anim=0;$('strike').textContent='Strike in slow motion'};
+$('time').oninput=()=>{stop();time=num('time');draw()};
+$('strike').onclick=()=>{if(anim)return stop();$('strike').textContent='Stop';const from=performance.now();
+ const f=t=>{time=Math.min(1,Math.max(0,t-from)/15000);draw();if(time<1)anim=requestAnimationFrame(f);else stop()};anim=requestAnimationFrame(f)};
+let ac;$('hear').onclick=()=>{ac??=new AudioContext();ac.resume();const b=ac.createBuffer(1,rec[out].length,SR),d=b.getChannelData(0),n=d.length;for(let i=0;i<n;i++)d[i]=rec[out][i]/AMP*Math.min(1,(n-i)/960);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()};
+addEventListener('resize',draw);pick(Math.max(0,D.parts.findIndex(p=>p.kind=='A')));run();
+</script>
+</body>
+</html>

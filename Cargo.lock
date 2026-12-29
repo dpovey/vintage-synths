@@ -798,6 +798,7 @@ dependencies = [
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
+ "synth-schematic",
 ]
 
 [[package]]
@@ -2977,6 +2978,13 @@ name = "synth-samples"
 version = "0.2.1"
 dependencies = [
  "miniz_oxide 0.9.1",
+ "synth-dsp",
+]
+
+[[package]]
+name = "synth-schematic"
+version = "0.2.1"
+dependencies = [
  "synth-dsp",
 ]
 

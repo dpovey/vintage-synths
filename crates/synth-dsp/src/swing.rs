@@ -11,7 +11,7 @@ const VT: f32 = 0.02585;
 const GAIN: f32 = 300.0;
 const REVERSE: f32 = 4.0;
 /// Between the emitter and ground, in ohms.
-const EMITTER: f32 = 100.0;
+pub const EMITTER: f32 = 100.0;
 
 #[derive(Clone)]
 pub struct Swing {

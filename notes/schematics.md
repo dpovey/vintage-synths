@@ -1,0 +1,44 @@
+# Schematics drawn from the code
+
+For whoever gives another sound its schematic. The first is [Drum-R80's snare drum](drumr80-snare-schematic.html) (download it and open it in a browser):
+select a part to read what it does and to try another value, turn the knobs, and watch the voltages during a strike.
+
+## One description, two uses
+
+A circuit is written once, as blocks: parts in a row, beside each other, across an amplifier. The same blocks
+
+- **sound:** `Block::wire` puts them into a `Circuit`, which calculates the voice;
+- **are drawn:** `synth_schematic::Sheet` lays them out and `page` makes the page.
+
+So a value that changes in the code changes in the drawing. Parts that a linear circuit can't hold (the charging diode, the transistor that chops, LEVEL's
+amplifier) are blocks too, but only drawn: the voice calculates those itself, with the same values where they are constants of the block.
+
+## Draw another circuit
+
+1. Write its blocks with `synth_dsp::schematic`, and implement `Schematic` for each module that is used twice or has a name.
+   [`snare.rs`](../plugins/drumr80/src/kit/snare.rs) is the example. `Block::Tap` names a node, for the voice and for the drawing.
+2. Have the voice build its filters from them with `wire`, in place of its calls to `c.resistor(...)`.
+3. Add it to the plug-in's `schematics()`, then run `cargo run -p drumr80 --example schematics`. It writes the page and lists faults in the drawing.
+4. Copy the tests in [`snare/tests.rs`](../plugins/drumr80/src/kit/snare/tests.rs): no faults, the page in `notes/` is up to date, what is drawn is what sounds, and the page calculates
+   what the plug-in does (on a Mac).
+
+## The layout
+
+There is no search for where wires go: each kind of block has a shape, and only needs places for the shapes inside it.
+
+| Block | Shape |
+|---|---|
+| `Row` | left to right, each as near as it fits; what hangs to ground may lie under the next part |
+| `Beside` | the last on the line, the others lifted above it until they are clear |
+| `Amplifier` | its feedback above the triangle |
+| `Balance` | two ways, one above the other, to the ends of a knob |
+| `Sum` | the first way on the line; the second below, coming back to the sum with as many of its last parts as make the drawing narrowest |
+
+`Sheet::faults` then looks for wires of different nets that touch, nets in pieces, pins without a wire, and text or symbols on top of each other.
+
+## Limits
+
+- `Sum` takes two ways. A third would have to cross one.
+- The page's own calculation is a copy of the plug-in's in JavaScript. It knows the snare drum's devices: `Source`, `Charge`, `Chopper`, `Level` and `Balance`. Another kind of device needs its
+  code there as well as in Rust.
+- Synths whose filters are formulas instead of parts, such as Mono-R82, have no parts to draw.
