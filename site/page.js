@@ -4,11 +4,13 @@ const said = document.getElementById("said");
 const hero = document.querySelector(".hero");
 const keys = new Map([...hero.querySelectorAll("[data-note]")].map(k => [+k.dataset.note, k]));
 let on = null; // the player that is sounding
+let frame = 0; // the next one of light()
 
 const choice = p => p.querySelector("select").selectedOptions[0];
 
 function stop() {
   sound.pause();
+  cancelAnimationFrame(frame);
   if (!on) return;
   on.classList.remove("on", "waiting");
   on.style.removeProperty("--at");
@@ -20,6 +22,7 @@ function stop() {
 function play(p) {
   stop();
   on = p;
+  p.notes = JSON.parse(choice(p).dataset.notes || "[]");
   p.classList.remove("failed");
   p.classList.add("on", "waiting");
   p.querySelector(".play").setAttribute("aria-label", "Stop " + p.dataset.name);
@@ -51,13 +54,13 @@ function light() {
       if (glow) k.style.setProperty("--press", Math.round(press * 100) + "%");
     }
   }
-  requestAnimationFrame(light);
+  frame = requestAnimationFrame(light);
 }
 
 sound.addEventListener("playing", () => {
   if (!on) return;
   on.classList.remove("waiting");
-  on.notes = JSON.parse(choice(on).dataset.notes || "[]");
+  cancelAnimationFrame(frame); // it also plays again after waiting for the network
   light();
 });
 sound.addEventListener("ended", stop);

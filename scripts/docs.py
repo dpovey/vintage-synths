@@ -3,21 +3,10 @@
 import collections, os, re, subprocess, sys
 from pathlib import Path
 
+from anchors import anchors
+
 os.chdir(Path(__file__).resolve().parent.parent)
 bad = []
-
-
-def anchors(page):
-    seen, out, code = collections.Counter(), set(), False
-    for line in page.read_text().split("\n"):
-        code ^= line.startswith("```")
-        if (head := re.match(r"#+ (.*)", line)) and not code:
-            text = re.sub(r"\[(.*?)\]\(.*?\)", r"\1", head[1]).lower()
-            slug = re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
-            out.add(f"{slug}-{seen[slug]}" if seen[slug] else slug)
-            seen[slug] += 1
-    return out
-
 
 # what git has or would add: the disk also holds what it ignores, and forgives wrong capitals
 listed = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True, check=True).stdout.split("\n")

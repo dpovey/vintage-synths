@@ -17,10 +17,12 @@ sys.path.insert(0, "scripts")
 SITE = json.loads(Path("site/site.json").read_text())
 REPO = SITE["repository"]
 OUT = Path("target/site")
+LOGO = ("logo/logo-on-dark.png", "logo/logo-on-light.svg", "logo/logo-on-dark.svg", "app/icon/icon.svg")
 WIDTHS = (640, 1280)
 HERO_WIDTHS = (1280, 2400)
 LOUDNESS, PEAK = -20, -1.5   # LUFS and dB
 RATE, BLOCK = 48000, 256     # of scripts/auhost.m, which made the recordings
+from anchors import anchors
 events = runpy.run_path("scripts/synth")["events"]
 esc = html.escape
 
@@ -126,14 +128,16 @@ def played(phrase, at):
     for wait, on, off, press in events(phrase):
         at += blocks(wait) if wait else 0
         for n, v in on:
-            open_[n] = [n, round(at / RATE, 3), 0, 96 if v is None else v, 0, 0]
+            if n in open_:   # slid into itself
+                open_[n][2] = round(at / RATE, 3)
+            open_[n] = [n, round(at / RATE, 3), 0, 96 if v is None else v, None, 0]
             done.append(open_[n])
         for n in off:
             open_.pop(n)[2] = round(at / RATE, 3)
         for n, p in press:
-            open_[n][4] = open_[n][4] or p
+            open_[n][4] = p if open_[n][4] is None else open_[n][4]
             open_[n][5] = p
-    return done, at
+    return [[*note[:4], note[4] or 0, note[5]] for note in done], at
 
 
 def clips(id):
@@ -294,8 +298,9 @@ def linked(text):
         if to.startswith("#"):
             need(to[1:] in ids, f"nothing on the page is {to}")
         elif to.startswith(f"{REPO}/blob/main/"):
-            path = html.unescape(to).removeprefix(f"{REPO}/blob/main/").partition("#")[0]
+            path, _, head = html.unescape(to).removeprefix(f"{REPO}/blob/main/").partition("#")
             need(Path(path).exists(), f"the repository has no {path}")
+            need(not head or not path.endswith(".md") or head in anchors(Path(path)), f"{path} has no heading #{head}")
 
 
 # ---- the files beside it ----
@@ -350,13 +355,13 @@ def build(all_, text):
     with ThreadPoolExecutor(6) as pool:
         quiet = sum(pool.map(lambda j: bool(j[0](*j[1:])), jobs))
     # what a message or a post shows of the link: the logo over the first synth
-    run("ffmpeg", "-y", "-i", clean, "-i", "logo/logo-on-dark.png", "-filter_complex",
+    run("ffmpeg", "-y", "-i", clean, "-i", LOGO[0], "-filter_complex",
         "color=0x141517:s=1200x630[g];[0]scale=1200:-2:flags=lanczos[s];[1]scale=760:-2:flags=lanczos[l];[g][s]overlay=0:210:shortest=1[a];[a][l]overlay=(W-w)/2:58",
         "-frames:v", "1", "-q:v", "4", OUT / "preview.jpg")
     clean.unlink()
     for f in Path("site/fonts").iterdir():
         shutil.copy(f, OUT / "fonts")
-    for f in ("app/icon/icon.svg", "logo/logo-on-light.svg", "logo/logo-on-dark.svg"):
+    for f in LOGO[1:]:
         shutil.copy(f, OUT)
     (OUT / "index.html").write_text(text)
     for f in re.findall(r'(?:src|href|value)="([\w-][^":#?]*\.\w+)"', text) + re.findall(r"([\w/-]+\.webp) \d+w", text) + re.findall(r'srcset="([\w-]+\.svg)"', text):
@@ -371,6 +376,8 @@ if __name__ == "__main__":
         i["clips"] = parts(i["id"]) if i["id"] in SITE["effects"] else clips(i["id"])
     text = page(all_, kinds)
     linked(text)
+    for f in LOGO:
+        need(Path(f).exists(), f"no {f}")
     if "--check" in sys.argv[1:]:
         print(f"ok site: {len(all_)} synths and effects, {sum(len(i['clips']) for i in all_)} clips")
     else:
