@@ -194,7 +194,7 @@ struct Drum79;
 impl Instrument for Drum79 {
     const NAME: &'static str = "Drum-79";
     const CLAP_ID: &'static str = "dev.dpvy.drum79";
-    const DESCRIPTION: &'static str = "Drum machine with rhythms of its own, based on the Korg KR-55";
+    const DESCRIPTION: &'static str = "Drum machine with 48 rhythms, based on the Korg KR-55";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[
