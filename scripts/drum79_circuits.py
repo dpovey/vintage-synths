@@ -7,6 +7,9 @@ A small transient solver: resistors, capacitors, voltage sources, diodes, bipola
 their supplies. Second-order backward differences at 1 us, Newton at every step. It shares no code with the plug-in.
 
   uv run scripts/drum79_circuits.py target/drum79 [drum ...]    writes each drum's stroke as a wav in volts at the mixer, and prints its figures
+
+PRINTED=1 takes the oscillators' pitches from the drawing instead of from the recorded unit; STROKES=16 writes that many strokes one after the other,
+0.7 s apart, as scripts/drum79_compare.py reads them.
 """
 import os, sys
 import numpy as np, numba as nb, soundfile as sf
@@ -180,20 +183,23 @@ def solve(N,R,C,va,W,W0,D,Q,A,pr,h,settle):
     return Y,info
 
 H=1e-6
+AGAIN,BACK=None,1.5e-3
 def step(low=0.06,at=0.001):
-    """A ROM output: 5 V, low for a while."""
-    return lambda t: np.where((t>=at)&(t<at+low),0.15,5.0)
+    """A ROM output: 5 V, low for a while. With AGAIN it falls a second time that much later, and has risen until then in the time BACK."""
+    if AGAIN is None: return lambda t: np.where((t>=at)&(t<at+low),0.15,5.0)
+    def volts(t):
+        u=np.where(t>=at+AGAIN,t-at-AGAIN,t-at); return np.where(u<0,5.0,np.where(u<low,0.15,5.0-4.85*np.exp(-np.maximum(u-low,0)/BACK)))
+    return volts
 def rom(n,node,low=0.06,at=0.001):
-    # low through the output's transistor; it really rises again through 22k, which only a second stroke would hear
+    # low through the output's transistor
     n.v('rom_'+node, step(low,at)); n.r('rom_'+node,node,300.0)
-# What each channel's knob leads through to the mixer: bass, snare, cymbal, hi-hat, toms and congas, rim shot and its like.
-LEGS=[56e3,33e3,2.2e3,22e3,39e3,22e3]
-def mixer(n,ins,others=1.0):
-    """ins: list of (node of the pot's wiper, ohms). All channels meet before the capacitor, so the others, with their knobs here, load this one."""
-    for w,r in ins: n.r(w,'sum',r)
-    left=list(LEGS)
-    for _,r in ins: left.remove(r)
-    for r in left: n.r('sum','0',r+1/(1/(1e3+10e3*(1-others)+1)+1/(10e3*others+1)))
+# What each channel's knob leads through to the mixer, and what is above the knob: an amplifier's 1k, or only small capacitors.
+LEGS={'bass':(56e3,1e3),'snare':(33e3,1e3),'cymbal':(2.2e3,1e9),'hat':(22e3,1e9),'toms':(39e3,1e3),'rim':(22e3,1e3)}
+def mixer(n,wiper,which,others=1.0):
+    """All channels meet before the capacitor, so the others, with their knobs here, load this one."""
+    for name,(leg,above) in LEGS.items():
+        if name==which: n.r(wiper,'sum',leg)
+        else: n.r('sum','0',leg+1/(1/(above+10e3*(1-others)+1)+1/(10e3*others+1)))
     n.c('sum','m-',1e-6); n.v('half',7.5); n.amp('half','m-','mix'); n.r('m-','mix',33e3)
 def tee(n,p,out,r,c,leg,**k):
     m,mid=out+'-',out+'t'
@@ -204,7 +210,7 @@ def bias(n):
 def bass(secs=0.4,level=1.0,low=0.06,**k):
     n=Net(); bias(n); rom(n,'in',low)
     n.c('in','a',.068e-6); n.r('a','0',47e3); n.d('b','a'); n.r('b','0',47e3); n.c('b','c',1e-6); n.r('c','b+',10e3)
-    tee(n,'b+','o',470e3,.1e-6,1.6e3,**k); n.c('o','d',1e-6); n.r('d','e',1e3); n.pot('e','w','0',10e3,level); mixer(n,[('w',56e3)])
+    tee(n,'b+','o',470e3,.1e-6,1.6e3,**k); n.c('o','d',1e-6); n.r('d','e',1e3); n.pot('e','w','0',10e3,level); mixer(n,'w','bass')
     return n.run(secs,['o','mix'],H)
 def noise(secs,volts,seed=1,hz=48000*2):
     r=np.random.default_rng(seed); m=int(secs/H)+2; k=int(1/(H*hz)); x=np.repeat(r.normal(0,1,m//k+2),k)[:m]
@@ -214,8 +220,8 @@ def pink(secs,volts,seed=1):
     x=noise(secs,volts,seed)-7.5; R=100e3; c1,c2,g=.0047e-6,.0068e-6,1+15/33.; k=2/H
     a=np.array([R*R*c1*c2, R*(2*c1+(1-g)*c2), 1.0]); p=np.array([1,-1.]); m=np.array([1,1.])
     A=a[0]*k*k*np.convolve(p,p)+a[1]*k*np.convolve(p,m)+a[2]*np.convolve(m,m); return lfilter(g*np.convolve(m,m)/A[0],A/A[0],x)
-def snare(secs=0.3,level=1.0,low=0.06,hiss=1.0,body=True,**k):
-    n=Net(); bias(n); rom(n,'in',low); n.v('w',noise(secs,hiss))
+def snare(secs=0.3,level=1.0,low=0.06,hiss=1.0,body=True,seed=1,**k):
+    n=Net(); bias(n); rom(n,'in',low); n.v('w',noise(secs,hiss,seed))
     n.c('in','a',.068e-6); n.r('a','0',33e3); n.d('b','a'); n.r('b','e',100.0); n.c('e','0',.047e-6); n.r('e','q',1e6)
     n.c('in','f',.068e-6); n.r('f','0',47e3); n.d('g','f'); n.r('g','0',47e3); n.c('g','h',.033e-6); n.r('h','s+',47e3)
     m=tee(n,'s+','o',1e6,.033e-6,470.0,**k)
@@ -224,12 +230,12 @@ def snare(secs=0.3,level=1.0,low=0.06,hiss=1.0,body=True,**k):
     n.c('w','n1',.01e-6); n.r('n1','n2',15e3); n.r('n2','0',1e3); n.q('n2','q','em'); n.r('em','0',100e3); n.c('em','j',.022e-6)
     n.r('y','z',1.5e6 if body else 1e12); n.c('z','j',1e-6)
     n.v('v5',15.0); n.r('v5','p',10e3); n.r('p','0',10e3); n.amp('p','j','s',**k); n.r('j','s',470e3); n.c('j','s',68e-12)
-    n.c('s','k',1e-6); n.r('k','l',1e3); n.pot('l','wi','0',10e3,level); mixer(n,[('wi',33e3)])
+    n.c('s','k',1e-6); n.r('k','l',1e3); n.pot('l','wi','0',10e3,level); mixer(n,'wi','snare')
     return n.run(secs,['q','o','s','mix'],H)
 def clicks(n,level,k):
     """The mixer of rim shot, claves and cowbell."""
     n.v('v2',15.0); n.r('v2','hf',10e3); n.r('hf','0',10e3); n.c('sub','j',1e-6); n.amp('hf','j','s',**k); n.r('j','s',470e3)
-    n.c('s','k',10e-6); n.r('k','l',1e3); n.pot('l','wi','0',10e3,level); mixer(n,[('wi',22e3)])
+    n.c('s','k',10e-6); n.r('k','l',1e3); n.pot('l','wi','0',10e3,level); mixer(n,'wi','rim')
 def rim(secs=0.08,level=1.0,low=0.06,**k):
     n=Net(); n.v('v1',15.0); n.r('v1','v12',4.7e3); n.c('v12','0',10e-6); rom(n,'in',low)
     n.c('in','0',.01e-6); n.c('in','a',.022e-6); n.r('a','0',47e3); n.d('b','a'); n.r('b','0',47e3); n.c('b','c',.022e-6); n.r('c','+',1e3)
@@ -245,7 +251,7 @@ def claves(secs=0.08,level=1.0,low=0.06,r83=68e3,dio=(2.5e-9,1.75),off=1.0,**k):
     return n.run(secs,['o','o2','s','mix'],H)
 # legs of 240 and 196 ohms
 TRIMS=(.70,.48)
-def drum(secs=0.7,level=1.0,low=0.06,high=False,conga=False,trim=0.5,hiss=1.0,**k):
+def drum(secs=0.7,level=1.0,low=0.06,high=False,conga=False,trim=0.5,hiss=1.0,seed=1,**k):
     n=Net(); n.v('v1',15.0); n.r('v1','v10',2.2e3); n.c('v10','0',10e-6); n.r('v10','x',4.7e3); n.r('x','0',10e3); rom(n,'in',low)
     n.c('in','a',.01e-6); n.r('a','0',1e6); n.d('l','a'); n.r('l','0',100e3); n.c('l','c',1e-6); n.r('c','+',47e3)
     n.r('v10','+',4.7e3); n.r('+','0',10e3); c=(.056 if high else .068)*1e-6
@@ -255,11 +261,11 @@ def drum(secs=0.7,level=1.0,low=0.06,high=False,conga=False,trim=0.5,hiss=1.0,**
     # The switches are labelled the other way round, closed for toms. All four recorded drums fit only as it is here (notes/drum79.md)
     n.r('l','l2',680e3 if high else 330e3); n.c('l2','j',.01e-6); n.r('o','o3',1e6 if high else 430e3); n.c('o3','j',.01e-6)
     if conga:
-        n.v('p',pink(secs,hiss)); n.r('p','pk',2.2e3); n.r('pk','0',1.5e3)
+        n.v('p',pink(secs,hiss,seed)); n.r('p','pk',2.2e3); n.r('pk','0',1.5e3)
         n.r('in','sw',300.0); n.c('sw','t',.15e-6); n.r('t','0',470e3); n.d('N','t'); n.c('N','0',.22e-6); n.r('N','0',2.2e6); n.r('N','q',1e6)
         n.q('pk','q','em'); n.r('em','0',100e3); n.c('em','j',1e-6)
     n.v('v5',15.0); n.r('v5','p5',10e3); n.r('p5','0',10e3); n.amp('p5','j','s',**k); n.r('j','s',330e3)
-    n.c('s','k',10e-6); n.r('k','l9',1e3); n.pot('l9','wi','0',10e3,level); mixer(n,[('wi',39e3)])
+    n.c('s','k',10e-6); n.r('k','l9',1e3); n.pot('l9','wi','0',10e3,level); mixer(n,'wi','toms')
     return n.run(secs,['o','s','mix'],H)
 # --- metal
 # the oscillators' pitches as the drawing has them, and as one recorded unit has them
@@ -277,35 +283,36 @@ def ring1(secs,hz=PRINTED,**k):
 def stack(n,mid,rb,b,col,beta):
     """The ring's transistor over the envelope's, with their junctions' capacitance."""
     n.q(mid,rb,'p',beta=beta); n.q(col,b,mid,beta=beta); n.c(rb,'p',8e-12); n.c(rb,mid,4.5e-12); n.c(b,mid,8e-12); n.c(b,col,4.5e-12)
-def comparator(low=0.0039,at=0.001):
-    return lambda t: np.where((t>=at)&(t<at+low),0.2,15.0)
-def hat(secs=0.4,level=1.0,shut=True,open_=False,hz=PRINTED,width=0.0039,beta=400.,**k):
-    n=Net(); n.v('p',15.0); n.v('r1',ring1(secs,hz))
-    n.v('cmp',comparator(width) if shut else 15.0); n.c('p','e',.015e-6); n.d('e','cmp'); n.r('p','dv',220e3); n.r('dv','0',1e6); n.d('dv','e')
+def comparator(n,node,low=0.0039,at=0.001):
+    """Pulls down through its output transistor. Without that resistance the integration would shoot past the end of so sudden a fall."""
+    n.v('low_'+node,lambda t: np.where((t>=at)&(t<at+low),0.2,15.0)); n.r('low_'+node,node,300.0)
+def hat(secs=0.4,level=1.0,shut=True,open_=False,hz=PRINTED,width=0.0039,beta=400.,seed=3,**k):
+    n=Net(); n.v('p',15.0); n.v('r1',ring1(secs,hz,seed=seed))
+    comparator(n,'cmp',width,at=0.001 if shut else 9.); n.c('p','e',.015e-6); n.d('e','cmp'); n.r('p','dv',220e3); n.r('dv','0',1e6); n.d('dv','e')
     n.r('e','b',3.3e6); n.c('e','b',100e-12); n.r('b','p',3.3e6)
-    n.v('lat',comparator(1.0) if open_ else 15.0); n.r('lat','lt',300.); n.c('lt','g',.22e-6); n.r('g','p',560e3); n.d('g2','g'); n.r('g2','b',4.7e6)
+    comparator(n,'lt',1.0,at=0.001 if open_ else 9.); n.c('lt','g',.22e-6); n.r('g','p',560e3); n.d('g2','g'); n.r('g2','b',4.7e6)
     n.r('rb','p',47e3); n.c('rb','rc',.001e-6); n.r('rc','r1',33e3); stack(n,'mid','rb','b','col',beta); n.r('col','0',10e3)
     n.c('col','x1',.001e-6); n.r('x1','t',220e3); n.r('t','0',1e3); n.c('t','c8',470e-12); n.c('t','b8',470e-12); n.r('b8','c8',2.2e6); n.r('c8','p',4.7e3); n.q('c8','b8','0',pnp=False,beta=400.)
-    n.c('c8','y',.015e-6); n.pot('y','wi','0',10e3,level); mixer(n,[('wi',22e3)])
+    n.c('c8','y',.015e-6); n.pot('y','wi','0',10e3,level); mixer(n,'wi','hat')
     return n.run(secs,['e','col','c8','mix'],H)
-def cymbal(secs=0.8,level=1.0,hz=PRINTED,width=0.0039,beta=400.,high=True,body=True,**k):
-    n=Net(); n.v('p',15.0); n.v('r1',ring1(secs,hz)); n.v('cmp',comparator(width))
+def cymbal(secs=0.8,level=1.0,hz=PRINTED,width=0.0039,beta=400.,seed=3,high=True,body=True,**k):
+    n=Net(); n.v('p',15.0); n.v('r1',ring1(secs,hz,seed=seed)); comparator(n,'cmp',width)
     n.c('p','e',.015e-6); n.d('e','cmp'); n.r('p','dv',470e3); n.r('dv','0',1e6); n.d('dv','e'); n.r('e','f',1e6); n.r('f','b',2.2e6); n.c('f','b',.0039e-6); n.r('b','p',10e6)
     n.r('rb','p',47e3); n.c('rb','rc',.001e-6); n.r('rc','r1',33e3); stack(n,'m1','rb','b','c1',beta); n.r('c1','0',10e3)
     n.c('c1','h1',.001e-6); n.r('h1','0',10e3); n.c('h1','h2',470e-12); n.c('h2','0',.0022e-6); n.r('h2','out',1e3 if high else 1e9)
     n.c('p','E',.039e-6); n.d('E','cmp'); n.r('E','F',1e6); n.r('F','B',2.2e6); n.c('F','B',.0039e-6); n.r('B','p',10e6)
     n.r('Rb','p',47e3); n.c('Rb','Rc',.01e-6); n.r('Rc','r1',33e3); stack(n,'m2','Rb','B','c2',beta); n.r('c2','0',10e3)
     n.r('c2','+',470e3); n.r('+','p',10e3); n.r('+','0',10e3); tee(n,'+','o',100e3,.047e-6,4.7e3); n.c('o','g1',.018e-6); n.r('g1','0',4.7e3); n.r('g1','out',15e3 if body else 1e9)
-    n.pot('out','wi','0',10e3,level); mixer(n,[('wi',2.2e3)])
+    n.pot('out','wi','0',10e3,level); mixer(n,'wi','cymbal')
     return n.run(secs,['c1','c2','out','mix'],H)
-def bell(secs=0.4,level=1.0,hz=PRINTED,width=0.0039,beta=400.,**k):
-    s=squares(secs,hz); t=np.arange(len(s[6]))*H; f=hz[6]; per=1/f
+def bell(secs=0.4,level=1.0,hz=PRINTED,width=0.0039,beta=400.,seed=3,**k):
+    s=squares(secs,hz,seed=seed); t=np.arange(len(s[6]))*H; f=hz[6]; per=1/f
     # the lower oscillator's rounded rise (C203) goes into the sum as it is
     n=Net(); n.v('p',15.0); n.v('five',5.0)
-    ph=np.random.default_rng(3).random(8); raw=((t*f+ph[6])%1)<0.5; tau=10e3*.0047e-6; y=np.zeros(len(t)); 
+    ph=np.random.default_rng(seed).random(8); raw=((t*f+ph[6])%1)<0.5; tau=10e3*.0047e-6; y=np.zeros(len(t)); 
     q=(t*f+ph[6])%1; y=np.where(q<0.5,5*(1-np.exp(-q*per/tau)),0.0)
     n.v('a7',y); n.v('a8',5.0*s[7]); n.v('x',5.0*(s[6]^s[7])); n.r('x','r2',680e3); n.r('a7','r2',220e3); n.r('a8','r2',100e3)
-    n.v('cmp',comparator(width)); n.d('e','cmp'); n.c('p','e',.01e-6); n.r('e','f',1e6); n.c('f','b',.01e-6); n.r('f','b',2.2e6); n.r('b','p',3.3e6)
+    comparator(n,'cmp',width); n.d('e','cmp'); n.c('p','e',.01e-6); n.r('e','f',1e6); n.c('f','b',.01e-6); n.r('f','b',2.2e6); n.r('b','p',3.3e6)
     n.r('rb','p',47e3); n.c('rb','r2',1e-6); stack(n,'m1','rb','b','c1',beta); n.r('c1','0',10e3)
     n.c('c1','h',.01e-6); n.r('h','i',20e3); n.r('i','0',1e3); n.r('i','sub',470e3); clicks(n,level,k)
     return n.run(secs,['e','c1','s','mix'],H)
@@ -332,16 +339,22 @@ def to48(x):
     y=x[-1].astype(np.float64); y=y-y[:900].mean(); return resample_poly(decimate(y,5,ftype='fir'),6,25)
 # Choices that the drawing leaves open; notes/drum79.md says where they come from.
 WHITE,PINK,CLAVES=.6,.3,1.05
-def drums(hz):
-    return {'bass':bass,'snare':lambda:snare(hiss=WHITE),'snare_body':lambda:snare(hiss=0),'rim':rim,'claves':lambda:claves(off=CLAVES),
+def drums(hz,seed):
+    c=dict(hz=hz,seed=seed+2)
+    return {'bass':bass,'snare':lambda:snare(hiss=WHITE,seed=seed),'snare_body':lambda:snare(hiss=0),'rim':rim,'claves':lambda:claves(off=CLAVES),
         'tom_low':lambda:drum(trim=TRIMS[0]),'tom_high':lambda:drum(high=True,trim=TRIMS[1]),
-        'conga_low':lambda:drum(conga=True,trim=TRIMS[0],hiss=PINK),'conga_high':lambda:drum(high=True,conga=True,trim=TRIMS[1],hiss=PINK),
+        'conga_low':lambda:drum(conga=True,trim=TRIMS[0],hiss=PINK,seed=seed),'conga_high':lambda:drum(high=True,conga=True,trim=TRIMS[1],hiss=PINK,seed=seed),
         'conga_dry':lambda:drum(conga=True,trim=TRIMS[0],hiss=0),
-        'hat':lambda:hat(hz=hz),'hat_open':lambda:hat(shut=False,open_=True,hz=hz,secs=.5),'cymbal':lambda:cymbal(hz=hz,secs=.5),'bell':lambda:bell(hz=hz)}
+        'hat':lambda:hat(**c),'hat_open':lambda:hat(shut=False,open_=True,secs=.5,**c),'cymbal':lambda:cymbal(secs=.5,**c),'bell':lambda:bell(**c)}
+# Those that are different at every stroke.
+DICE=('snare','conga_low','conga_high','hat','hat_open','cymbal','bell')
 if __name__=='__main__':
     if len(sys.argv)<2: sys.exit(__doc__)
-    to=sys.argv[1]; os.makedirs(to,exist_ok=True); all_=drums(PRINTED if os.environ.get('PRINTED') else UNIT)
-    for name in sys.argv[2:] or all_:
-        y=to48(all_[name]()); sf.write(f'{to}/{name}.wav',y.astype(np.float32),48000,subtype='FLOAT')
-        z=y[start(y,48000):]; print(name,'peak %.2f V'%np.abs(y).max(),'falls to -10, -20, -30, -40 dB, ms:',[round(q) if q==q else None for q in falls(z,48000)])
+    to=sys.argv[1]; os.makedirs(to,exist_ok=True); hz=PRINTED if os.environ.get('PRINTED') else UNIT; strokes=int(os.environ.get('STROKES',1))
+    for name in sys.argv[2:] or drums(hz,1):
+        rows=[to48(drums(hz,i+1)[name]()) for i in range(strokes if name in DICE else 1)]
+        # one after the other, 0.7 s each, from the moment of the stroke
+        y=np.concatenate([np.pad(r[48:],(0,33600))[:33600] for r in rows]) if strokes>1 else rows[0]
+        sf.write(f'{to}/{name}.wav',y.astype(np.float32),48000,subtype='FLOAT')
+        y=rows[0]; z=y[start(y,48000):]; print(name,'peak %.2f V'%np.abs(y).max(),'falls to -10, -20, -30, -40 dB, ms:',[round(q) if q==q else None for q in falls(z,48000)])
         print('   first 20 ms',lines(z,48000,0,.02)); print('   20 to 120 ms',lines(z,48000,.02,min(.12,len(z)/48000)))
