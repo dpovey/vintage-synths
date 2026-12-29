@@ -644,11 +644,11 @@ Sources:
   96 ms to fall by 10 dB, 56 as drawn; no reason found. Evidence: [drum79.md](drum79.md#targets).
 - **F-436** (2026-12-29, measured) The switch between toms and congas works the other way round than the drawing labels it: closed for congas. Only so do all four recorded drums fit, with one trimmer setting for each pair. C116, printed ".0081", is .0018 µF, for only that gives the pitch printed beside it.
   Evidence: [drum79.md](drum79.md#what-the-drawing-doesnt-settle).
-- **F-437** (2026-12-29, measured) Drum-79 against the drawn circuits: bass drum and toms within 0.2 dB, 0.6 % and 2 ms; nine of twelve sounds within 1 dB in peak level and all within 1.7. Misses: the snare drum's 360 to 720 Hz is 4.9 dB strong at 10 to 30 ms and its first fall takes 54 ms for 38;
+- **F-437** (2026-12-29, measured) Drum-79 against the drawn circuits: bass drum and toms within 0.2 dB, 0.6 % and 2 ms; ten of twelve sounds within 1 dB in peak level and all within 1.7. Misses: the snare drum's 360 to 720 Hz is 4.9 dB strong at 10 to 30 ms and its first fall takes 54 ms for 38;
   the congas are 1.1 % sharp under their noise; the closed hi-hat takes 32 ms for 43 to its first mark (33 recorded); the cymbal 70 for 52 (96 recorded); the cow bell's last mark is 158 ms for 142. Evidence: `scripts/drum79_compare.py`, `level_and_times_are_the_drawn_circuits`, `pitches_are_the_drawn_circuits`.
 - **F-438** (2026-12-29, estimate) Fitted by us, not read from the drawing: what the lower transistors' bases hold and how fast the metal pairs follow, 0.23 µF for the open hi-hat's drawn 0.22, the op-amps' 1 MHz, the claves' second filter 5 % off the first, the noise's 0.6 and 0.3 V, the toms' trimmers.
   Evidence: [drum79.md](drum79.md#what-we-fitted). Affects: any claim that it sounds like a KR-55.
-- **F-439** (2026-12-29, measured) All six groups of drums share one capacitor before the KR-55's mixer amplifier, so each balance knob changes how much bass the others keep. Only the cymbal's and the hi-hats' knobs have resistors before them. Evidence: Drawings, `scripts/drum79_circuits.py`.
+- **F-439** (2026-12-29, measured) All six groups of drums share one capacitor before the KR-55's mixer amplifier, so each balance knob changes how much bass the others keep. The knobs of the bass drum, the snare drum, the toms and the rim shot's group have 1 kΩ before them; the cymbal's and the hi-hats' have only capacitors. Evidence: Drawings, `scripts/drum79_circuits.py`.
 - **F-440** (2026-12-29, measured) How the KR-55 steps: a sixteenth, two bars of 16; twelve steps for waltzes and ballads; one bar of 20 in 5/4. Swing makes two steps longer and two shorter, 1.35 and 2.59 to 1 at two settings, and the beat stays within 1.5 %. A fill takes over at once and lasts to the end of the bar.
   Evidence: times between strokes in the recorded loops, Drawings, Owner's manual; no rhythm was transcribed. [drum79.md](drum79.md#rhythm).
 - **F-441** (2026-12-29, measured) What folds back at 48 kHz: nothing between the cow bell's lines is above −58 dB of the strongest; hi-hats and cymbal are within 2 dB in each third of an octave of what they are at eight times the rate, down to 30 dB below the strongest.
@@ -657,6 +657,10 @@ Sources:
 - **F-443** (2026-12-29, measured) In the metal drums two voltages cross between samples. Finding that moment by four rounds of narrowing left a small jump in every cycle: a buzz about 70 dB below the stroke that never ended, so no cymbal or hi-hat came to rest. One more step along the two slopes removes it. Evidence: `anything_goes_without_blowing_up_allocating_or_going_on_for_ever`.
 - **F-444** (2026-12-29, unverified) Ours, not the original's: the 48 rhythms, intros and fills, written without Korg's charts or a dump of the ROM; tune, decay and level for each drum, velocity, accents, own steps, AUTO FILL, separate outputs; an intro that waits for START; an open hi-hat that a second stroke starts again.
   Evidence: `plugins/drum79/src/rhythms.txt`, [drum79.md](drum79.md#rhythm).
+- **F-445** (2026-12-29, measured) The line that strikes a KR-55's drum has half a step to come back up; the toms, which take longest, need some 30 ms of it. Keys can come sooner: played as drawn, a roll 54 ms apart lost the rim shot and the claves after the first stroke and faded the other drums out. Drum-79 takes the line to have been
+  back up for half the time between two strokes. Evidence: `a_roll_strikes_every_time`, `a_step_is_struck_however_far_it_swings`.
+- **F-446** (2026-12-29, measured) With a gain of 10,000 at rest, the op-amps let the drawn low tom ring little longer than it does: its resistors alone made at most a fifth more of it. For longer DECAY the model's op-amp gets more gain, and all ten drums go from about a quarter to about four times as long.
+  Evidence: `tune_and_decay_do_what_they_say`.
 
 ### Drum-80 (based on the Roland TR-808)
 

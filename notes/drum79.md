@@ -13,9 +13,9 @@ and what Drum-79 does.
 | How does a rhythm run? | like the original: steps, swing, intro and fill work as [described below](#rhythm) | That is much of how it plays |
 | Can users write patterns? | yes, with Drum-80's steps: A, B and a fill of up to 16 steps | The original can't; it is a switch, apart from the original's controls |
 | What does the original's front keep? | six balance knobs, volume, tempo, swing with its switch, 16 rhythm buttons, A/B/C, start/stop, intro/fill in | All it has. A group of drums shares a knob, as there |
-| What is added, and where? | tune, decay and level for each drum, velocity, own steps, separate outputs: on a strip of their own | The original can be played without looking there. In the middle, each added knob leaves the drawn value |
+| What is added, and where? | tune, decay and level for each drum, velocity, own steps, separate outputs: on a strip of their own | The original can be played without looking there. In the middle, each TUNE, DECAY and LEVEL leaves the drawn value |
 | Does velocity count? | only with its switch on | The original strikes every drum equally hard. With the switch on, 64 is as loud as a step |
-| What is shared with Drum-80? | the clock that turns a song's position into steps, the op-amp and diode blocks, the oversampling | The clock gained swing for it. All 469 patches of the other synths render as before, to the bit |
+| What is shared with Drum-80? | the clock that turns a song's position into steps, the op-amp and diode blocks, the oversampling | The clock gained swing for it. The other synths' 448 patches and 21 starting sounds render as before, to the bit |
 
 ## Three kinds of circuit
 
@@ -80,7 +80,8 @@ The recorded cymbal is louder than *drawn* between 50 and 100 ms: it takes 96 ms
 
 ## How it came out
 
-Drum-79 against *drawn*, with the printed pitches, by [drum79_compare.py](../scripts/drum79_compare.py). Times are the four of the table above, *drawn* in brackets; **bold** misses its mark.
+Drum-79 against *drawn*, with the printed pitches, by [drum79_compare.py](../scripts/drum79_compare.py). Times are to the same four marks as above, with *drawn* in brackets; **bold** misses its mark. *Drawn* was calculated again for this table, with the printed
+pitches and 16 strokes, so its times differ from the first table's, most of all for the congas.
 
 | Drum | Level | Pitch | Times, ms | What misses |
 |---|---|---|---|---|
@@ -102,8 +103,9 @@ Octave by octave, every other band is within 3 dB until it is 30 dB down.
 The rest was tested in the plug-in:
 
 - **A second stroke** 130 ms after the first, while that still rings: the bass drum's and the low tom's extremes are within 4 % of *drawn*.
+- **A roll** by keys, faster than the original can step, down to 20 ms from stroke to stroke: every stroke is heard. The line that strikes a drum is then taken to have been back up for half the time.
 - **The closed hi-hat** stops the open one; a balance knob changes how loud its neighbours are, as *drawn*.
-- **44.1, 48 and 96 kHz** give the same level within 0.3 dB and the same times.
+- **44.1, 48 and 96 kHz** give the same level within 0.3 dB, and times within 5 ms.
 - **What folds back:** nothing between the cow bell's lines is louder than −58 dB of its strongest. The hi-hats' and the cymbal's lines are too close together for that; each third of an octave is within 2 dB of the same drum at eight times the rate,
   down to 30 dB below the strongest.
 - **Cost:** a rhythm takes as many processor instructions as a kit of Drum-80, and all ten drums on every step 1 % fewer than all of Drum-80's. Memory is 17 MB for Drum-80's 18.
@@ -135,12 +137,12 @@ Measured on loops of all 48 rhythms at three tempos and three swing settings, by
 |---|---|---|
 | Step | a sixteenth: four to a beat. Two bars of 16 steps; waltzes 12; 5/4 has one bar of 20 | the same |
 | Ballads | 12 steps to a bar, three to a beat. A second capacitor slows the clock so that the beat stays about where it was: steps are 1.27 to 1.30 times as long, where the printed values would give 1.47 | three to a beat, 4/3 as long, so that it fits a song |
-| Swing | the clock's limit goes up for two steps and down for two, so the first eighth of a beat is longer. Measured 1.35 and 2.59 to 1; the parts allow 1 to about 6 | the same steps move, up to 6 to 1. The beat itself stays, as measured within 1.5 % |
+| Swing | the clock's limit goes up for two steps and down for two, so the first eighth of a beat is longer. Measured 1.35 and 2.59 to 1; the parts allow 1 to about 6 | the first half of the steps of each beat get longer, up to 6 to 1; in sixteenths those are the same steps. The beat itself stays, as measured within 1.5 %. Where a beat has three steps, nothing swings: by the drawing the original lengthens two steps of four there too, which would move the beats against a song |
 | SWING ONLY / ALL RHYTHMS | whether other groups than Swing follow the knob | the same |
 | Intro/fill in, stopped | starts with a bar of intro, then the rhythm from its first bar | the intro waits for START. If the button started it, START/STOP would be out while the rhythm runs, and the host would save that |
 | Intro/fill in, playing | the fill takes over at once and lasts to the end of the bar; in the last two beats of bar 2 it is the intro's last two beats. The rhythm then starts again with bar 1 | the same by its own clock. In a song, the bar that follows is the song's |
 | 5/4 | intro and fill are the same pattern | the same |
-| Two groups at once | with a waltz or a ballad, another rhythm loses beat 3 of each bar and goes in three; with 5/4 it is bar 1 and the first beat of bar 2 | a switch beside the buttons: OWN, 3/4, 12/8, 5/4 |
+| Two groups at once | with a waltz or a ballad, another rhythm loses beat 3 of each bar and goes in three; with 5/4 it is bar 1 and the first beat of bar 2 | TIME, a switch on the lid: OWN, 3/4, 12/8, 5/4 |
 | Tempo | 38 to 380 beats a minute by the parts | 40 to 300, or the song's |
 | Stop | ends the open hi-hat | the same; the other drums ring out |
 | Open hi-hat struck twice | the second does nothing until a closed one has come between | it starts again |

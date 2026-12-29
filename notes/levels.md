@@ -54,7 +54,7 @@ Eleven patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on B
 ## Different on purpose
 
 - **Bass-81** is about 6 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
-- **Drum-79** is about 3 dB below the rest too, and Wet Cobbles (−24.4), Palm Court, Last Dance, Goat Bell, Sunday Shoes and Plain Bread are under −21.5. Rim shot, snare drum and claves are peaks of a millisecond or two, and the volume of these patches stops where
+- **Drum-79** is about 3 dB below the rest, and Wet Cobbles (−24.4), Palm Court, Last Dance, Goat Bell, Sunday Shoes and Plain Bread are under −21.5. Rim shot, snare drum and claves are peaks of a millisecond or two, and the volume of these patches stops where
   they reach −1.7 to −2.1 dBTP.
 - **Drum-80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Paper Lanterns (−22.8) stops short of full
   volume to keep its peak under −1.5 dBTP, and so did Marching Ants (−22.3) before its snare drum was corrected; its volume was left.

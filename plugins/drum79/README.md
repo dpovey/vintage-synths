@@ -1,6 +1,6 @@
 # Drum-79
 
-A rhythm box: ten drum sounds made by circuits, and 48 rhythms at the push of a button, each group with an intro and a fill. Based on the Korg KR-55. There are no recordings of drums in it,
+A rhythm box: ten drum sounds made by circuits, two of which are also congas, and 48 rhythms at the push of a button, each group with an intro and a fill. Based on the Korg KR-55. There are no recordings of drums in it,
 and the rhythms are our own, not Korg's.
 
 ![Drum-79's pale case: a dark face with sixteen black buttons and three coloured ones, and a lid with knobs for each drum](../../demo/drum79.png)
@@ -15,13 +15,14 @@ and the rhythms are our own, not Korg's.
 
 | Control | What it does |
 |---|---|
-| INTRO/FILL IN | while a rhythm plays, the fill takes over at once and lasts to the end of the bar; in the last two beats of the second bar it is the end of the intro instead. Then the rhythm starts again from its first bar. C#0 (25) does the same |
-| | while it is stopped, the button's light comes on and START begins with a bar of intro |
+| INTRO/FILL IN | while a rhythm plays, the fill takes over at once and lasts to the end of the bar; in the last two beats of the second bar it is the end of the intro instead. Then the rhythm starts again from the first of its two bars, or, while the song plays, goes on with the bar the song is at. C#0 (25) does the same |
+| | while it is stopped, the button's light comes on and START begins with a bar of intro; in a playing song, with what is left of the song's bar |
 | TEMPO | 40 to 300 beats a minute. While the song plays, its tempo counts |
-| SWING BEAT | makes the first half of each half-beat longer than the second, up to 6 to 1. SWING ONLY: only the Swing button's rhythms (Small Band, Shuffle, Big Band) follow it; ALL RHYTHMS: every one, and your own steps |
+| SWING BEAT | makes the steps in the first half of each beat longer than those in the second, up to 6 to 1. Rhythms with three steps to a beat stay straight. SWING ONLY: only the Swing button's rhythms (Small Band, Shuffle, Big Band) follow it; ALL RHYTHMS: every one, and your own steps |
 | INSTRUMENTS VOLUME | the balance of six groups of drums |
 
-The rhythms go by the song's position while it plays, so loops and jumps stay in the pattern. The slow twelves have three steps to a beat, the threes are waltzes, and Take Your Time and its neighbours are in 5/4.
+The rhythms go by the song's position while it plays, so loops and jumps stay in the pattern. Slow Twelve, Soul Twelve and Big Ballad have three steps to a beat; Slow Three, Brushed Three
+and Heavy Three are waltzes; Take Your Time, Five Alive and Five Palms are in 5/4.
 
 The balance knobs start with the cymbal and the hi-hats lower than the rest, as in a KR-55 that was recorded. All the way up they are as loud as Korg's drawing makes them. Turning one knob also changes the others'
 bass a little, as they share one capacitor there.
@@ -41,27 +42,28 @@ From a keyboard, pads or an electronic kit, by General MIDI's drum notes:
 
 - **Every stroke is equally loud,** as on the original. With KEY TOUCH on, velocity 64 is as loud as a rhythm's stroke. Harder ones get louder by up to what ACCENT says, 6 dB at most, and softer ones quieter.
 - **Hi-hats:** the closed one stops the open one, and so does STOP.
-- **A tom and its conga** are one circuit, so the second cuts off the first.
+- **A tom and its conga** are one circuit, so the second takes over what still rings of the first.
 - **Cymbal choke:** squeezing a cymbal pad that sends aftertouch for its note stops the cymbal or the open hi-hat.
 
 Clicking a drum's name on the lid plays it too.
 
 ## What the lid adds
 
-The original has nothing of this.
+Apart from TIME, which the original does with two buttons, it has none of this.
 
 | Control | What it does |
 |---|---|
 | TUNE | an octave down to an octave up; in the middle, as drawn. The cymbal's is the hi-hats' as well, as all three are cut from the same metal tones |
-| DECAY | a quarter to four times as long |
+| DECAY | how long the drum rings: from about a quarter to about four times as long; in the middle, as drawn |
 | LEVEL | from nothing to 6 dB louder than drawn, in the middle as drawn |
-| PLAYS | a rhythm, or [your own steps](#write-your-own). While the steps play, the sixteen buttons are dim and change nothing you hear |
+| PLAYS | a rhythm, or [your own steps](#write-your-own). While the steps play, the light in the chosen button is out and its rhythm's name is dim; the sixteen buttons, A, B, C and TIME change nothing you hear |
 | TIME | plays any rhythm in 3/4, 12/8 or 5/4, by leaving out steps as the original does when two buttons are held in |
 | AUTO FILL | makes the last of every 16, 8, 4 or 2 bars the fill |
 | START BY | SONG: the rhythm also runs whenever the song plays |
-| TOMS | whether the rhythms strike toms or congas; AUTO leaves it to the rhythm |
+| TOMS | whether the rhythms and your own steps strike toms or congas. AUTO leaves it to the rhythm; your own steps then have toms |
 | OUTPUTS | see [separate outputs](#separate-outputs) |
-| KEY TOUCH, ACCENT | how hard you play counts; how loud an accented stroke is |
+| KEY TOUCH | ON: how hard you play counts |
+| ACCENT | how much louder an accented step of your own, or the hardest key with KEY TOUCH on, is: up to 6 dB. The 48 rhythms have no accents |
 
 ## Write your own
 
