@@ -8,12 +8,12 @@ and what Drum-79 does.
 
 | Question | Choice | Why |
 |---|---|---|
-| How is a drum made? | from its circuit, with the values printed in Korg's drawings; no samples | A calculation of the drawn circuits already agrees with a recorded unit ([below](#targets)) |
+| How is a drum made? | from its circuit, with the values printed in Korg's drawings but for [a few set to a recording](#what-we-set-to-the-recording); no samples | A calculation of the drawn circuits already agrees with a recorded unit ([below](#targets)) |
 | Whose rhythms? | our own: 16 groups with A, B and C, an intro and a fill each | Korg's are in a ROM. They are neither copied nor transcribed |
 | How does a rhythm run? | like the original: steps, swing, intro and fill work as [described below](#rhythm) | That is much of how it plays |
 | Can users write patterns? | yes, with Drum-80's steps: A, B and a fill of up to 16 steps | The original can't; it is a switch, apart from the original's controls |
 | What does the original's front keep? | six balance knobs, volume, tempo, swing with its switch, 16 rhythm buttons, A/B/C, start/stop, intro/fill in | All it has. A group of drums shares a knob, as there |
-| What is added, and where? | tune, decay and level for each drum, velocity, own steps, separate outputs: on a strip of their own | The original can be played without looking there. In the middle, each TUNE, DECAY and LEVEL leaves the drawn value |
+| What is added, and where? | tune, decay and level for each drum, velocity, own steps, separate outputs: on a strip of their own | The original can be played without looking there. In the middle, each TUNE, DECAY and LEVEL changes nothing |
 | Does velocity count? | only with its switch on | The original strikes every drum equally hard. With the switch on, 64 is as loud as a step |
 | What is shared with Drum-80? | the clock that turns a song's position into steps, the op-amp and diode blocks, the oversampling | The clock gained swing for it. The other synths' 448 patches and 21 starting sounds render as before, to the bit |
 
@@ -93,6 +93,10 @@ that one unit, not read off the drawing:
 With them the cymbal is 2.3 dB from the recording, over seventeen bands and to 450 ms, where it was 3.2; the congas 2.7 where they were 3.9. The pack has one stroke of the high conga by itself, so the low one's ten decide the
 values that the two share. The single cymbal is faded out by its editor from 350 ms on; the loops show that it rings on.
 
+Two tests hold what level and times don't show: `the_congas_slap_is_the_recorded_ones` and `the_ring_has_the_recorded_pitches`.
+
+Heard blind beside the recording, old against new, the new cymbal, high conga and hi-hats won and were the ones to ship; the low conga could not be told apart ([F-463](findings.md)).
+
 ## How it came out
 
 Drum-79 against *drawn*, by [drum79_compare.py](../scripts/drum79_compare.py). Times are to the same four marks as above, with *drawn* in brackets; **bold** misses its mark. *Drawn* was calculated again for this table, with 16 strokes and the plug-in's
@@ -120,8 +124,8 @@ The rest was tested in the plug-in:
 - **A second stroke** 130 ms after the first, while that still rings: the bass drum's and the low tom's extremes are within 4 % of *drawn*.
 - **A roll** by keys, faster than the original can step, down to 20 ms from stroke to stroke: every stroke is heard. The line that strikes a drum is then taken to have been back up for half the time.
 - **The closed hi-hat** stops the open one; a balance knob changes how loud its neighbours are, as *drawn*.
-- **44.1, 48 and 96 kHz** give the same level within 0.3 dB, and times within 5 ms.
-- **What folds back:** nothing between the cow bell's lines is louder than −58 dB of its strongest. The hi-hats' and the cymbal's lines are too close together for that; each third of an octave is within 2 dB of the same drum at eight times the rate,
+- **44.1, 48 and 96 kHz** give the same level within 0.3 dB, and times within 5 ms, but for the cymbal's last, which is 7 ms later at 44.1 kHz than at 48.
+- **What folds back:** nothing between the cow bell's lines is louder than −58 dB of its strongest. The hi-hats' and the cymbal's lines are too close together for that; each third of an octave is within 2.4 dB of the same drum at eight times the rate,
   down to 30 dB below the strongest.
 - **Cost:** a rhythm takes as many processor instructions as a kit of Drum-80, and all ten drums on every step 1 % fewer than all of Drum-80's. Memory is 17 MB for Drum-80's 18.
 

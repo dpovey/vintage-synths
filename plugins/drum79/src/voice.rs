@@ -120,9 +120,9 @@ fn limited(volts: f32) -> f32 {
 }
 
 /// A drum rests once it has been this quiet, in volts, for this long. One whose balance is down is given the longest any sound lasts.
-const QUIET: f32 = 3e-5;
+pub(crate) const QUIET: f32 = 3e-5;
 const QUIET_S: f32 = 0.06;
-const LONGEST_S: f32 = 6.0;
+pub(crate) const LONGEST_S: f32 = 8.0;
 /// The time in which a sound's loudness follows a soft or a hard stroke, and in which one that is stopped fades.
 const TURN_S: f32 = 0.001;
 const FADE_S: f32 = 0.01;

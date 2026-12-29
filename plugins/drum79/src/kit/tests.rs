@@ -27,11 +27,13 @@ fn strokes(d: Drum, sound: &Sound, sr: f32, n: usize) -> Vec<Vec<f32>> {
     let all: Vec<_> = (0..n).map(|i| (0.7 * i as f32, d)).collect();
     play(sr, 0.7 * n as f32, sound, &all)[d as usize].chunks((0.7 * sr) as usize).take(n).map(|x| x.to_vec()).collect()
 }
-/// Without what is below 90 Hz, 24 dB an octave.
-fn high(x: &[f32], sr: f32) -> Vec<f32> {
+/// Without what is below 90 Hz.
+fn high(x: &[f32], sr: f32) -> Vec<f32> { above(x, 90.0, sr) }
+/// Without what is below a frequency, 24 dB an octave.
+fn above(x: &[f32], hz: f64, sr: f32) -> Vec<f32> {
     let mut y = x.to_vec();
     for q in [0.5412, 1.3066f64] {
-        let w = TAU * 90.0 / sr as f64;
+        let w = TAU * hz / sr as f64;
         let (a, c) = (w.sin() / (2.0 * q), w.cos());
         let (b, a1, a2) = ((1.0 + c) / 2.0 / (1.0 + a), -2.0 * c / (1.0 + a), (1.0 - a) / (1.0 + a));
         let (mut s, mut t) = (0.0, 0.0);
@@ -74,7 +76,8 @@ fn pitch(x: &[f32], at: f32, cycles: usize, sr: f32) -> f32 {
 fn db(a: f32, b: f32) -> f32 { 20.0 * (a / b).log10() }
 
 /// Volts over the loudest 5 ms and the four times, as calculated: from the drawing, but for the congas, the hi-hats and the cymbal with the values that are
-/// set to the recording. A time may be a tenth or 5 ms off, and what the note says it misses is let through here.
+/// set to the recording. A time may be a tenth or 5 ms off. What the note says it misses is let through here, and the congas'
+/// second time, which this filter puts later than the note's: 199 ms for 187.
 #[test]
 fn level_and_times_are_the_drawn_circuits() {
     let cases: [(&str, Drum, bool, usize, f32, [f32; 4], [f32; 4]); 12] = [
@@ -223,6 +226,56 @@ fn line(x: &[f32], hz: f64, sr: f64) -> f64 {
     }
     (re * re + im * im).sqrt() / n
 }
+/// What was not good enough by ear with the drawn values, and is set to the recorded unit: the slap of its low conga is nearly as strong one way as the
+/// other (skew -0.19 and -0.18 in the two stretches), and its strongest lines in the open hi-hat are these. Level and times alone don't show either.
+#[test]
+fn the_congas_slap_is_the_recorded_ones() {
+    let turned = |mut x: Vec<f32>| { x.reverse(); x };
+    // 300 Hz to 2 kHz, once each way, so that no part of it comes later than another
+    let slap = |x: &[f32]| (0..2).fold(x.to_vec(), |x, _| {
+        let mut x = above(&x, 300.0, 96000.0);
+        for _ in 0..2 { let mut z = 0.0; for x in &mut x { z += (*x - z) * 0.12; *x = z } }
+        turned(x)
+    });
+    let rows: Vec<_> = strokes(Drum::Low, &Sound { conga: [true; 2], ..Default::default() }, 96000.0, 32).iter().map(|x| slap(x)).collect();
+    let mean = |ms: std::ops::Range<usize>, n: i32| {
+        let all = rows.iter().flat_map(|x| &x[ms.start * 96..ms.end * 96]);
+        all.map(|x| (*x as f64).powi(n)).sum::<f64>() / (rows.len() * ms.len() * 96) as f64
+    };
+    for ms in [10..60, 60..130] {
+        let skew = mean(ms.clone(), 3) / mean(ms.clone(), 2).powf(1.5);
+        println!("{ms:?} ms: skew {skew:.2}");
+        assert!((-0.3..-0.05).contains(&skew));
+    }
+    // with the drawn capacitor -3.0
+    let fade = 10.0 * (mean(60..130, 2) / mean(10..60, 2)).log10();
+    println!("fades by {fade:.2} dB");
+    assert!((fade + 2.6).abs() < 0.2);
+}
+#[test]
+fn the_ring_has_the_recorded_pitches() {
+    let x = &strokes(Drum::Open, &Sound::default(), 96000.0, 1)[0][960..15360];
+    let all: Vec<_> = (0..4000).map(|i| 8000.0 + 2.0 * i as f64).map(|hz| (hz, line(x, hz, 96000.0))).collect();
+    let mut tops: Vec<_> = all.windows(3).filter(|w| w[1].1 > w[0].1 && w[1].1 > w[2].1).map(|w| w[1]).collect();
+    tops.sort_by(|a, b| b.1.total_cmp(&a.1));
+    for hz in [8716.0, 8949.0, 9279.0, 10272.0, 12958.0, 15834.0] {
+        let near = tops[..8].iter().map(|t| t.0).min_by(|a, b| (a - hz).abs().total_cmp(&(b - hz).abs())).unwrap();
+        println!("{near} Hz for {hz}");
+        assert!((near / hz - 1.0).abs() < 2e-3);
+    }
+}
+#[test]
+fn nothing_lasts_longer_than_a_silent_drum_is_given() {
+    use crate::voice::{LONGEST_S, QUIET};
+    for d in Drum::ALL {
+        let sound = Sound { decay: [1.0; DRUMS], conga: [true; 2], ..Default::default() };
+        let x = &play(96000.0, LONGEST_S + 1.0, &sound, &[(0.0, d)])[d as usize];
+        let ends = x.iter().rposition(|x| x.abs() > QUIET).unwrap() as f32 / 96000.0;
+        println!("{d:?} {ends:.2} s");
+        assert!(ends < LONGEST_S, "{d:?}");
+    }
+}
+
 /// The metal ones have a line every few Hz, so they are held against themselves at eight times the rate, a third of an octave at a time.
 #[test]
 fn metal_is_as_it_is_at_a_far_higher_rate() {

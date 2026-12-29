@@ -53,9 +53,9 @@ Apart from TIME, which the original does with two buttons, it has none of this.
 
 | Control | What it does |
 |---|---|
-| TUNE | an octave down to an octave up; in the middle, as drawn. The cymbal's is the hi-hats' as well, as all three are cut from the same metal tones |
-| DECAY | how long the drum rings: from about a quarter to about four times as long; in the middle, as drawn |
-| LEVEL | from nothing to 6 dB louder than drawn, in the middle as drawn |
+| TUNE | an octave down to an octave up; in the middle, as in the original. The cymbal's is the hi-hats' as well, as all three are cut from the same metal tones |
+| DECAY | how long the drum rings: from about a quarter to about four times as long; in the middle, as in the original |
+| LEVEL | from nothing to 6 dB louder than the original, in the middle as loud as there |
 | PLAYS | a rhythm, or [your own steps](#write-your-own). While the steps play, the light in the chosen button is out and its rhythm's name is dim; the sixteen buttons, A, B, C and TIME change nothing you hear |
 | TIME | plays any rhythm in 3/4, 12/8 or 5/4, by leaving out steps as the original does when two buttons are held in |
 | AUTO FILL | makes the last of every 16, 8, 4 or 2 bars the fill |
@@ -103,7 +103,7 @@ Faders: the six balance knobs from left to right, SWING BEAT, ACCENT; the ninth 
 - **Left out:** the foot switch and the trigger output.
 - VOLUME goes further up than on the original, so that a rhythm is about as loud as the other synths.
 - Pitch wheel and mod wheel do nothing.
-- Every sound is calculated from Korg's drawings. Pitches are within about 1 % of a separate calculation of the whole circuit, and most levels within 2 dB; the closed hi-hat and the snare drum's low end
+- Every sound is calculated from Korg's drawings, and the cymbal, the hi-hats and the congas have [some values](../../notes/drum79.md#what-we-set-to-the-recording) set to a recorded KR-55. Pitches are within about 1 % of a separate calculation of the whole circuit, and most levels within 2 dB; the closed hi-hat and the snare drum's low end
   are further off. [How each drum compares](../../notes/drum79.md#how-it-came-out), also with a recorded KR-55.
 
 How it works: [design](../../notes/drum79.md). Where the numbers come from: [findings](../../notes/findings.md#drum-79-based-on-the-korg-kr-55).

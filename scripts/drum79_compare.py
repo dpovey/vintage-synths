@@ -1,9 +1,10 @@
 # /// script
 # dependencies = ["numpy", "scipy", "soundfile"]
 # ///
-"""Drum-79's drums against the KR-55's drawn circuits, by the measures of notes/drum79.md.
+"""Drum-79's drums against the KR-55's circuits, calculated by themselves with the plug-in's values, by the measures of notes/drum79.md.
+What this calls drawn has the values that are set to the recording; PRINTED=1 for PLUGIN=1 leaves all as printed.
 
-  PRINTED=1 STROKES=16 uv run scripts/drum79_circuits.py target/drum79/drawn     (minutes)
+  PLUGIN=1 STROKES=16 uv run scripts/drum79_circuits.py target/drum79/drawn     (minutes)
   cargo run -p drum79 --example strokes -- target/drum79/ours
   uv run scripts/drum79_compare.py target/drum79/drawn target/drum79/ours [drum ...]
 

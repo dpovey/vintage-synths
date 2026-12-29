@@ -36,7 +36,7 @@ pub const GROUPS: usize = 6;
 const LEGS: [f32; GROUPS] = [56e3, 33e3, 39e3, 22e3, 2.2e3, 22e3];
 const MIXER: f32 = 33e3;
 
-/// What the panel sets for the circuits. All are 0..1; a drum's TUNE and DECAY leave the drawn parts as they are at 0.5.
+/// What the panel sets for the circuits. All are 0..1; a drum's TUNE and DECAY leave its circuit as it is at 0.5.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sound {
     /// How far each balance knob's track is behind it.

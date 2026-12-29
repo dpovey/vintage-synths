@@ -347,7 +347,7 @@ def drums(hz,seed,ours=False):
     return {'bass':bass,'snare':lambda:snare(hiss=WHITE,seed=seed),'snare_body':lambda:snare(hiss=0),'rim':rim,'claves':lambda:claves(off=CLAVES),
         'tom_low':lambda:drum(trim=TRIMS[0]),'tom_high':lambda:drum(high=True,trim=TRIMS[1]),
         'conga_low':lambda:drum(trim=TRIMS[0],**g),'conga_high':lambda:drum(high=True,trim=TRIMS[1],**g),
-        'conga_dry':lambda:drum(conga=True,trim=TRIMS[0],hiss=0),
+        'conga_dry':lambda:drum(trim=TRIMS[0],**{**g,'hiss':0}),
         'hat':lambda:hat(**c),'hat_open':lambda:hat(shut=False,open_=True,secs=.5,**c),'cymbal':lambda:cymbal(secs=.5,**c,**y),'bell':lambda:bell(**c)}
 # Those that are different at every stroke.
 DICE=('snare','conga_low','conga_high','hat','hat_open','cymbal','bell')
