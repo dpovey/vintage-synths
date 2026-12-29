@@ -828,6 +828,11 @@ impl<P: ClapPlugin> Wrapper<P> {
         update_type: ClapParamUpdate,
         sample_rate: Option<f32>,
     ) -> bool {
+        // Patch (vintage-synths): a value that isn't a number is no value. Clamping lets it through to the parameter
+        let (ClapParamUpdate::PlainValueSet(value) | ClapParamUpdate::PlainValueMod(value)) = update_type;
+        if value.is_nan() {
+            return false;
+        }
         match self.param_by_hash.get(&hash) {
             Some(param_ptr) => {
                 match update_type {

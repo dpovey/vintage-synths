@@ -38,6 +38,7 @@ standalone wrappers, which stay switched off. It is used through the same `[patc
   could go on showing the old ones. The Audio Unit wrapper relies on this too.
 - A host may leave out separate outputs, or give one without channels. Upstream then rendered nothing at all, the main output included, and compared the number of outputs so that it could read
   one past the end of the list. Now the ones left out are empty and the rest play. Drum-80 needs this: a stereo track connects only its first output.
+- A parameter value or modulation that isn't a number is ignored. Clamping lets it through, and an oscillator given one went on for ever.
 - Main input and output are offered as sharing buffers only if they have as many channels. Chorus-82 in mono to stereo has not.
 
 `Cargo.toml` is changed to stand outside nih-plug's own workspace, and takes `nih_plug_derive` from git: raise its rev with the copy.

@@ -462,6 +462,18 @@ impl<I: Instrument> Default for Synth<I> {
 
 type Patch<I> = <<I as Instrument>::Engine as Engine>::Patch;
 
+/// The sample rates a synth plays at. A host that asks for another, or for one that isn't a number, is told that it can't.
+const RATES: std::ops::RangeInclusive<f32> = 1e3..=1e7;
+
+/// Whether the number that comes with it is one: a note's end counts whatever that says.
+fn is_real(e: &NoteEvent<()>) -> bool {
+    match e {
+        NoteEvent::NoteOn { velocity: v, .. } | NoteEvent::PolyTuning { tuning: v, .. } | NoteEvent::PolyPressure { pressure: v, .. }
+        | NoteEvent::MidiChannelPressure { pressure: v, .. } | NoteEvent::MidiPitchBend { value: v, .. } | NoteEvent::MidiCC { value: v, .. } => v.is_finite(),
+        _ => true,
+    }
+}
+
 impl<I: Instrument> Synth<I> {
     /// Reads every parameter: the effects' go to `fx`.
     fn patch(&mut self) -> Patch<I> {
@@ -481,7 +493,7 @@ impl<I: Instrument> Synth<I> {
         // a host may say it plays without moving: then only its tempo counts
         let moving = at != self.song;
         self.song = at;
-        if let Some(b) = t.tempo.filter(|b| *b > 0.0) { self.tempo = b }
+        if let Some(b) = t.tempo.filter(|b| *b > 0.0 && b.is_finite()) { self.tempo = b }
         Transport { tempo: self.tempo, beat: at.filter(|_| moving) }
     }
 
@@ -491,6 +503,7 @@ impl<I: Instrument> Synth<I> {
     }
 
     fn event(&mut self, e: NoteEvent<()>, p: &Patch<I>) {
+        if !is_real(&e) { return }
         match e {
             NoteEvent::NoteOn { note, velocity, .. } => self.engine.note_on(note, velocity, p),
             NoteEvent::NoteOff { note, .. } | NoteEvent::Choke { note, .. } => self.engine.note_off(note, p),
@@ -692,6 +705,7 @@ impl<I: Instrument> Plugin for Synth<I> {
     }
 
     fn initialize(&mut self, io: &AudioIOLayout, config: &BufferConfig, ctx: &mut impl InitContext<Self>) -> bool {
+        if !RATES.contains(&config.sample_rate) { return false }
         self.channels_in = io.main_input_channels.map_or(0, |n| n.get() as usize);
         self.engine = I::Engine::new(config.sample_rate);
         self.chain = effects::Chain::new(config.sample_rate);

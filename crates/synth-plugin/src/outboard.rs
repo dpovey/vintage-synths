@@ -149,7 +149,7 @@ impl<U: Unit> Outboard<U> {
 }
 
 fn song(t: &Transport) -> Song {
-    let (tempo, beat) = (t.tempo.unwrap_or(0.0), t.pos_beats());
+    let (tempo, beat) = (t.tempo.filter(|b| b.is_finite()).unwrap_or(0.0), t.pos_beats());
     let bar = t.time_sig_numerator.zip(t.time_sig_denominator).filter(|(n, d)| *n > 0 && *d > 0);
     Song { playing: t.playing && beat.is_some() && tempo > 0.0, beat: beat.unwrap_or(0.0), tempo, beats_in_bar: bar.map_or(4.0, |(n, d)| 4.0 * n as f64 / d as f64) }
 }
@@ -188,6 +188,7 @@ impl<U: Unit> Plugin for Outboard<U> {
     }
 
     fn initialize(&mut self, io: &AudioIOLayout, config: &BufferConfig, _: &mut impl InitContext<Self>) -> bool {
+        if !crate::RATES.contains(&config.sample_rate) { return false }
         match &mut self.sound {
             Some(sound) if U::KEEPS && self.sample_rate == config.sample_rate => U::clear(sound),
             sound => *sound = Some(U::make(config.sample_rate)),

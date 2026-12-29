@@ -134,3 +134,93 @@ fn the_host_is_told_to_read_the_values_after_a_load() {
         assert_eq!(RESCANS.take(), [CLAP_PARAM_RESCAN_VALUES], "{}", e.id);
     }
 }
+
+/// Events of any kind, and where the song is, for one run of samples. Gives the left channel.
+fn send(s: &mut Synth, events: &[&clap_event_header], song: Option<&clap_event_transport>) -> Vec<f32> {
+    unsafe extern "C" fn len(l: *const clap_input_events) -> u32 {
+        unsafe { (&*((*l).ctx as *const &[&clap_event_header])).len() as u32 }
+    }
+    unsafe extern "C" fn get(l: *const clap_input_events, i: u32) -> *const clap_event_header {
+        unsafe { (&*((*l).ctx as *const &[&clap_event_header]))[i as usize] }
+    }
+    let (mut l, mut r) = (vec![0.0; 256], vec![0.0; 256]);
+    let mut channels = [l.as_mut_ptr(), r.as_mut_ptr()];
+    let mut out = clap_audio_buffer { data32: channels.as_mut_ptr(), data64: null_mut(), channel_count: 2, latency: 0, constant_mask: 0 };
+    call!(s.plugin, process, &clap_process {
+        steady_time: -1, frames_count: 256, transport: song.map_or(null(), |t| t), audio_inputs: null(), audio_outputs: &mut out,
+        audio_inputs_count: 0, audio_outputs_count: 1,
+        in_events: &clap_input_events { ctx: &raw const events as *mut c_void, size: Some(len), get: Some(get) },
+        out_events: &clap_output_events { ctx: null_mut(), try_push: Some(events_ignore) },
+    });
+    l
+}
+fn header<T>(type_: u16) -> clap_event_header {
+    clap_event_header { size: size_of::<T>() as u32, time: 0, space_id: CLAP_CORE_EVENT_SPACE_ID, type_, flags: 0 }
+}
+
+/// A host may send what isn't a number: as a parameter's value or modulation, with a note, or as the song's tempo and place. A synth that takes it
+/// may calculate for ever, and the host's audio with it.
+#[test]
+fn what_is_not_a_number_changes_nothing() {
+    fn one(e: &synths::Entry) {
+        let mut s = Synth::new(&e.synth);
+        for rate in [f64::NAN, f64::INFINITY, 0.0, -48000.0, 1e-30, 1e30] { assert!(!call!(s.plugin, activate, rate, 1, MAX_FRAMES as u32), "{} plays at {rate} Hz", e.id) }
+        s.activate(48000.0);
+        let (f, good) = (s.face(), s.face().save());
+        let params = f.extension::<clap_plugin_params>(CLAP_EXT_PARAMS);
+        let ids: Vec<u32> = (0..unsafe { params.count.unwrap()(s.plugin) }).map(|i| {
+            let mut info = unsafe { std::mem::zeroed::<clap_param_info>() };
+            assert!(unsafe { params.get_info.unwrap()(s.plugin, i, &mut info) });
+            info.id
+        }).collect();
+        let note = |type_, velocity| clap_event_note { header: header::<clap_event_note>(type_), note_id: -1, port_index: 0, channel: 0, key: 60, velocity };
+        let (on, off) = (note(CLAP_EVENT_NOTE_ON, 0.8), note(CLAP_EVENT_NOTE_OFF, f64::NAN));
+        s.start();
+        send(&mut s, &[&on.header], None);
+        for id in &ids {
+            let value = clap_event_param_value {
+                header: header::<clap_event_param_value>(CLAP_EVENT_PARAM_VALUE), param_id: *id, cookie: null_mut(), note_id: -1, port_index: -1, channel: -1, key: -1, value: f64::NAN,
+            };
+            let amount = clap_event_param_mod {
+                header: header::<clap_event_param_mod>(CLAP_EVENT_PARAM_MOD), param_id: *id, cookie: null_mut(), note_id: -1, port_index: -1, channel: -1, key: -1, amount: f64::NAN,
+            };
+            send(&mut s, &[&value.header, &amount.header], None);
+        }
+        for odd in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            send(&mut s, &[&note(CLAP_EVENT_NOTE_ON, odd).header], None);
+            for expression_id in [
+                CLAP_NOTE_EXPRESSION_VOLUME, CLAP_NOTE_EXPRESSION_PAN, CLAP_NOTE_EXPRESSION_TUNING, CLAP_NOTE_EXPRESSION_VIBRATO, CLAP_NOTE_EXPRESSION_EXPRESSION,
+                CLAP_NOTE_EXPRESSION_BRIGHTNESS, CLAP_NOTE_EXPRESSION_PRESSURE,
+            ] {
+                // one key, and all of them
+                for key in [60, -1] {
+                    let x = clap_event_note_expression {
+                        header: header::<clap_event_note_expression>(CLAP_EVENT_NOTE_EXPRESSION), expression_id, note_id: -1, port_index: 0, channel: 0, key, value: odd,
+                    };
+                    send(&mut s, &[&x.header], None);
+                }
+            }
+            for (tempo, beat) in [(odd, 1.0), (120.0, odd), (odd, odd)] {
+                let mut t = unsafe { std::mem::zeroed::<clap_event_transport>() };
+                t.header = header::<clap_event_transport>(CLAP_EVENT_TRANSPORT);
+                t.flags = CLAP_TRANSPORT_HAS_TEMPO | CLAP_TRANSPORT_HAS_BEATS_TIMELINE | CLAP_TRANSPORT_HAS_TIME_SIGNATURE | CLAP_TRANSPORT_IS_PLAYING;
+                (t.tempo, t.tsig_num, t.tsig_denom) = (tempo, 4, 4);
+                t.song_pos_beats = (beat * clap_sys::fixedpoint::CLAP_BEATTIME_FACTOR as f64) as i64;
+                for _ in 0..4 { send(&mut s, &[], Some(&t)); }
+            }
+        }
+        send(&mut s, &[&off.header], None);
+        s.stop();
+        assert!(f.save() == good, "{}: a setting has changed", e.id);
+        plays(&mut s);
+    }
+    for e in synths::ALL {
+        // on a thread of its own, or a synth that never comes back would take the test with it
+        let (done, wait) = std::sync::mpsc::channel();
+        std::thread::spawn(move || { one(e); let _ = done.send(()); });
+        match wait.recv_timeout(std::time::Duration::from_secs(60)) {
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => panic!("{} hangs", e.id),
+            r => assert!(r.is_ok(), "{} failed: see above", e.id),
+        }
+    }
+}

@@ -105,7 +105,8 @@ impl Vco {
     #[inline]
     fn advance(&mut self, len: f32, rest: f32, dt: f32, w: f32, s: &mut Smear, wrap: &mut Option<f32>) {
         let mut left = len;
-        loop {
+        // At most three corners fit in a sample. A length or a step that isn't a number would find another one for ever.
+        for _ in 0..8 {
             let mut edge = 1.0f32;
             if self.phase < 0.5 { edge = 0.5 }
             if self.phase < w { edge = edge.min(w) }
@@ -179,6 +180,38 @@ impl Shape {
             // an uneven pulse swings further to one side; it must not pass the range
             Shape::Wide | Shape::Narrow => o.pulse * 0.5 / width.max(1.0 - width),
             _ => self.of(o),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_not_a_number_is_over_in_two_samples() {
+        for odd in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            // a sync is what another oscillator gave: a share, or not a number if that was fed one
+            for (dt, width, sync) in [(odd, 0.5, None), (0.01, odd, None), (0.01, 0.5, Some(f32::NAN)), (odd, odd, Some(f32::NAN))] {
+                for phase in [0.0, 0.3, 0.7] {
+                    let mut v = Vco::at_phase(phase);
+                    v.next(0.01, 0.5, None);
+                    v.next(dt, width, sync);
+                    v.next(0.01, 0.5, None);
+                    for _ in 0..300 {
+                        let o = v.next(0.01, 0.5, None);
+                        assert!([o.saw, o.tri, o.pulse].iter().all(|x| x.abs() < 1.5), "{dt} {width} {sync:?} from {phase}: {} {} {}", o.saw, o.tri, o.pulse);
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn the_fastest_wave_loses_no_cycle() {
+        for width in [0.02, 0.25, 0.5, 0.98] {
+            let mut v = Vco::default();
+            let starts = (0..10_000).filter(|_| v.next(0.45, width, None).wrap.is_some()).count();
+            assert!((4499..=4501).contains(&starts), "{width}: {starts}");
         }
     }
 }
