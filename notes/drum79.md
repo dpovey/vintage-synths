@@ -95,7 +95,7 @@ values that the two share. The single cymbal is faded out by its editor from 350
 
 Two tests hold what level and times don't show: `the_congas_slap_is_the_recorded_ones` and `the_ring_has_the_recorded_pitches`.
 
-Heard blind beside the recording, old against new, the new cymbal, high conga and hi-hats won and were the ones to ship; the low conga could not be told apart ([F-463](findings.md)).
+Heard blind beside the recording, old against new, the new cymbal, high conga and hi-hats won and were the ones to ship; the low conga could not be told apart ([F-474](findings.md)).
 
 ## How it came out
 
