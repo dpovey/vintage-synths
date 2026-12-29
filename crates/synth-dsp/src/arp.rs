@@ -232,9 +232,21 @@ pub struct Clock {
     /// Beats since the last tick or restart.
     since: f64,
     jumped: bool,
-    /// What the first two of every four steps get beyond half of the four's time, now and from the next four on; 0..0.5.
-    swing: f64,
-    swing_next: f64,
+    /// What the first half of every so many steps gets beyond half of their time, 0..0.5, and how many those are: now, and from the next of them on.
+    swing: Swing,
+    swing_next: Swing,
+}
+
+#[derive(Clone, Copy, PartialEq, Default)]
+struct Swing {
+    more: f64,
+    steps: i64,
+}
+impl Swing {
+    /// Whether these steps begin or end on a line.
+    fn meets(&self, line: i64) -> bool {
+        self.more == 0.0 || line.rem_euclid(self.steps) == 0
+    }
 }
 
 /// How far the host's position may be from ours, in beats, before it counts as a jump: a cycle, a rewind, or the song starting.
@@ -256,11 +268,12 @@ impl Clock {
         self.swing = self.swing_next;
         (self.step, self.last, self.since, self.jumped) = (step, self.count(self.beat, step), 0.0, false);
     }
-    /// Of every four steps the first two become longer and the others shorter by as much: 0 is even, and with 0.25 they are three times as long.
-    /// It takes effect from the next four on, so that no step comes twice or not at all.
-    pub fn swing(&mut self, more: f64) {
+    /// Of every `steps` steps, an even number, the first half become longer and the others shorter by as much: with 0 all stay even, and with 0.25
+    /// the first are three times as long. Two sixteenths swing sixteenths, four swing eighths. It takes effect where the next such group begins, so
+    /// that no step comes twice or not at all.
+    pub fn swing(&mut self, more: f64, steps: u32) {
         // six to one, where the short ones are still longer than the gap that `next` keeps
-        self.swing_next = more.clamp(0.0, 0.3572);
+        self.swing_next = Swing { more: more.clamp(0.0, 0.3572), steps: (steps as i64 / 2 * 2).max(2) };
     }
     /// From here on every line of a playing song counts, however close the next one is.
     pub fn join(&mut self) {
@@ -272,15 +285,17 @@ impl Clock {
     }
     /// How many steps there are up to a beat, and where a step begins.
     fn steps(&self, beat: f64, step: f64) -> f64 {
-        if self.swing == 0.0 { return beat / step }
-        let (x, long) = (beat / (4.0 * step), 0.5 + self.swing);
+        if self.swing.more == 0.0 { return beat / step }
+        let (all, long) = (self.swing.steps as f64, 0.5 + self.swing.more);
+        let (x, half) = (beat / (all * step), all / 2.0);
         let (n, f) = (x.floor(), x - x.floor());
-        4.0 * n + if f < long { 2.0 * f / long } else { 2.0 + 2.0 * (f - long) / (1.0 - long) }
+        all * n + if f < long { half * f / long } else { half + half * (f - long) / (1.0 - long) }
     }
     fn begin(&self, line: i64, step: f64) -> f64 {
-        if self.swing == 0.0 { return line as f64 * step }
-        let (n, i, long) = (line.div_euclid(4) as f64, line.rem_euclid(4) as f64, 0.5 + self.swing);
-        4.0 * step * (n + if i < 2.0 { 0.5 * i * long } else { long + 0.5 * (i - 2.0) * (1.0 - long) })
+        if self.swing.more == 0.0 { return line as f64 * step }
+        let (all, long) = (self.swing.steps, 0.5 + self.swing.more);
+        let (n, i, half) = (line.div_euclid(all) as f64, line.rem_euclid(all) as f64, all as f64 / 2.0);
+        all as f64 * step * (n + if i < half { i / half * long } else { long + (i / half - 1.0) * (1.0 - long) })
     }
     /// One sample on; true on a tick.
     #[inline]
@@ -289,9 +304,9 @@ impl Clock {
         // just before the song jumps isn't played again.
         let gap = (step / 4.0).min(0.1);
         if self.swing != self.swing_next {
-            // in the first of the four, if that is where it then still is
+            // in a group's first step, if that is where it then still is
             let was = std::mem::replace(&mut self.swing, self.swing_next);
-            let here = self.last.rem_euclid(4) == 0 && self.beat >= self.begin(self.last, step) && self.count(self.beat, step) == self.last;
+            let here = self.swing.meets(self.last) && was.meets(self.last) && self.beat >= self.begin(self.last, step) && self.count(self.beat, step) == self.last;
             if !(here || self.jumped || step != self.step) { self.swing = was }
         }
         let now = self.count(self.beat, step);
@@ -313,6 +328,10 @@ impl Clock {
     /// The grid line it last passed, counted from the start of the song or, while that is stopped, from the last `restart`.
     pub fn line(&self) -> i64 {
         self.last
+    }
+    /// How long the step from that line to the next one is, in beats.
+    pub fn length(&self) -> f64 {
+        self.begin(self.last + 1, self.step) - self.begin(self.last, self.step)
     }
     /// How far it has come from that line to the next one, 0..1.
     pub fn progress(&self) -> f64 {
@@ -530,7 +549,7 @@ mod tests {
         // 120 beats a minute at 48 kHz: 6000 samples to a sixteenth. Three to one is 9000, 9000, 3000, 3000
         for song in [false, true] {
             let mut c = Clock::default();
-            c.swing(0.25);
+            c.swing(0.25, 4);
             c.follow(&Transport { tempo: 120.0, beat: song.then_some(0.0) });
             c.restart(0.25);
             let at: Vec<usize> = (0..60000).filter(|_| c.next(0.25, 48000.0)).collect();
@@ -540,6 +559,12 @@ mod tests {
                 assert!(x.abs_diff(want) <= 2, "{i}: {x} for {want}");
             }
             assert_eq!(at.len(), 9);
+            // sixteenths: every other one is late
+            c.swing(1.0 / 6.0, 2);
+            c.follow(&Transport { tempo: 120.0, beat: song.then_some(0.0) });
+            c.restart(0.25);
+            let at: Vec<usize> = (0..30000).filter(|_| c.next(0.25, 48000.0)).collect();
+            assert!(at.iter().zip([8000, 12000, 20000, 24000]).all(|(x, want)| x.abs_diff(want) <= 2) && at.len() == 4, "{at:?}");
         }
     }
 
@@ -551,7 +576,7 @@ mod tests {
         c.restart(0.25);
         let mut line = 0;
         for i in 0..2_000_000 {
-            if i % 997 == 0 { c.swing(0.2 + 0.2 * rng.next() as f64) }
+            if i % 997 == 0 { c.swing(0.2 + 0.2 * rng.next() as f64, [2, 4, 8][i / 997 % 3]) }
             let tick = c.next(0.25, 48000.0);
             assert_eq!(c.line() - line, tick as i64, "{i}");
             line = c.line();

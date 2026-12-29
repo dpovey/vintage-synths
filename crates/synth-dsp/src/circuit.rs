@@ -180,6 +180,10 @@ impl<const N: usize, const M: usize> Filter<N, M> {
     pub fn reset(&mut self) {
         self.s.fill(0.0);
     }
+    /// Charges the capacitor that was added as the `i`th: `x` is twice its farads by the sample rate by the volts across it.
+    pub fn charge(&mut self, i: usize, x: f32) {
+        self.s[i] = x;
+    }
 }
 
 #[cfg(test)]
