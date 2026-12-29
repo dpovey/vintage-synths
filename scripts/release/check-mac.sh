@@ -50,13 +50,18 @@ rm -rf "$OUT/checks"; mkdir -p "$OUT/checks"
 scripts/release/validate.sh "$P" arm64 | grep -v '^ok' || true
 ln -sfn "$P/checks/arm64" "$OUT/checks/arm64"
 cat "$P"/checks/arm64/*.formats.txt | grep '^id' | sed 's/^id   //' > "$OUT/ids.txt"
+clang -O1 -w -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o "$X/auhost"
 for p in $plugins; do
   named $p; i=0
   while u=$(plutil -extract AudioComponents.$i json -o - "$P/Components/$NAME.component/Contents/Info.plist" 2>/dev/null); do
-    echo "$NAME au $(plutil -extract type raw - <<< $u) $(plutil -extract subtype raw - <<< $u) $(plutil -extract manufacturer raw - <<< $u)" >> "$OUT/ids.txt"; (( ++i ))
+    t=$(plutil -extract type raw - <<< $u) s=$(plutil -extract subtype raw - <<< $u)
+    echo "$NAME au $t $s $(plutil -extract manufacturer raw - <<< $u)" >> "$OUT/ids.txt"
+    [[ $t == aumu ]] && unit=$s || unit="$t:$s@$i"
+    echo "$NAME order $s $("$X/auhost" "$P/Components/$NAME.component/Contents/MacOS/$NAME" $unit ids 2>/dev/null | tail -1)" >> "$OUT/ids.txt"; (( ++i ))
   done
 done
-[[ $(grep -c ' au ' "$OUT/ids.txt") -ge $#plugins && $(grep -c ' vst3 ' "$OUT/ids.txt") -ge $#plugins ]] || fail "the list of IDs is short"
+units=$(grep -c ' au ' "$OUT/ids.txt")
+[[ $units -ge $#plugins && $(grep -c ' vst3 ' "$OUT/ids.txt") == $units && $(grep -cE ' order .{4} [0-9]' "$OUT/ids.txt") == $units ]] || fail "the list of IDs is short"
 grep -q '^FAIL' "$P/checks/arm64/summary.txt" && bad=1
 if [[ -z "${NO_X86:-}" ]]; then NO_AUVAL=1 scripts/release/validate.sh "$P" x86_64 | grep -v '^ok' || true; ! grep -q '^FAIL' "$P/checks/x86_64/summary.txt" || bad=1; fi
 scripts/release/ids.py "$OUT/ids.txt" || bad=1

@@ -42,7 +42,7 @@ for env in plugins/*/bundle.env; do
   cp "$D/plugins/$target/release/$CRATE.dll" "$OUT/files/"
   [[ ${KIND:-synth} == synth ]] && group=synths || group=effects
   echo "Name: $group\\$CRATE; Description: \"$NAME\"; Types: full" >> "$OUT/files/components-$group.iss"
-  echo "Name: $group\\$CRATE\\vst3; Description: \"VST3\"; Types: full" >> "$OUT/files/components-$group.iss"
+  echo "Name: $group\\$CRATE\\vst3; Description: \"VST® 3\"; Types: full" >> "$OUT/files/components-$group.iss"
   echo "Name: $group\\$CRATE\\clap; Description: \"CLAP\"; Types: full" >> "$OUT/files/components-$group.iss"
   # {autocf} is Common Files for everyone, or the user's own Programs\Common
   cat >> "$OUT/files/files.iss" <<X

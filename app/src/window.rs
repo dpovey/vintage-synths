@@ -12,13 +12,14 @@ use std::sync::{Arc, mpsc::{Receiver, Sender, TryRecvError, channel}};
 use std::time::{Duration, Instant};
 use synth_plugin::glow;
 
-/// The first page: as it opens if the screen has room, with every synth in view, and as small as it goes.
-const HOME: Vec2 = vec2(1080.0, 770.0);
+/// The first page, as small as it goes.
 const LEAST: Vec2 = vec2(720.0, 420.0);
 const BAR: f32 = 38.0;
 /// The narrowest a synth's card gets, and the space between two.
 const CARD: f32 = 196.0;
 const GAP: f32 = 10.0;
+/// About what the first page has around its cards: the edges, the line above and the settings below. It is measured when first drawn.
+const AROUND: Vec2 = vec2(16.0, 190.0);
 const INK: Color32 = Color32::from_rgb(0xe6, 0xe2, 0xd6);
 const DIM: Color32 = Color32::from_rgb(0x9a, 0x96, 0x8c);
 const AMBER: Color32 = Color32::from_rgb(0xf2, 0xa9, 0x3b);
@@ -34,8 +35,10 @@ struct App {
     /// The first page is showing. A synth that is on plays on behind it.
     home: bool,
     size: Vec2,
-    /// What the first page goes back to.
-    home_size: Vec2,
+    /// What the first page goes back to: the size it was given or dragged to, or None for one that shows every synth.
+    home_size: Option<Vec2>,
+    /// What there is around the cards. Measured once, so that the window doesn't change under the hand when a setting takes another line.
+    around: Option<Vec2>,
     /// Frames since the window was last told its size.
     settled: u32,
     pictures: Vec<Option<egui::TextureHandle>>,
@@ -45,6 +48,7 @@ struct App {
     glow: glow::Setting,
     /// The page about the app covers the first one.
     about: bool,
+    vst: Option<egui::TextureHandle>,
     quit: Option<Instant>,
     piped: Option<Receiver<()>>,
     tour: Option<Tour>,
@@ -80,6 +84,9 @@ impl Tour {
 
 /// The README says the same.
 const OURS: &str = "An independent project, not made or endorsed by the makers of the originals. Their names belong to their owners.";
+/// Steinberg asks for this, its logo, and the sign at the first mention wherever VST is named. The words are in the logo too, but small.
+const VST: &str = "The plug-ins that come with the app are Audio Units, VST® 3 and CLAP. VST is a registered trademark of Steinberg Media Technologies GmbH.";
+const VST_LOGO: &[u8] = include_bytes!("../../docs/vst-compatible.png");
 const NOTICES: &str = include_str!("../../THIRD-PARTY.txt");
 
 /// A Mac takes it from the app's bundle; without one of ours, eframe shows its own. On Windows this is the window's.
@@ -101,7 +108,8 @@ fn drawn() -> Option<egui::IconData> {
 /// `background` is for checks: the window doesn't take the keyboard from another app. On a Mac it is out of sight behind the
 /// desktop picture; elsewhere it stays in front, so that it draws.
 pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: bool, size: Option<Vec2>) -> eframe::Result {
-    let (home, size) = (rack.playing.is_none(), size.unwrap_or(HOME));
+    let (home, home_size) = (rack.playing.is_none(), size);
+    let size = size.unwrap_or_else(|| first_page(synths::ALL.len(), AROUND, Vec2::INFINITY));
     let mut viewport = egui::ViewportBuilder::default().with_inner_size(size).with_resizable(home).with_maximize_button(false).with_icon(icon());
     if home { viewport = viewport.with_min_inner_size(LEAST) }
     if background { viewport = viewport.with_always_on_top().with_active(false) }
@@ -124,13 +132,15 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
                 move || ctx.request_repaint()
             }),
             size,
-            home_size: size,
+            home_size,
+            around: None,
             settled: 0,
             pictures: vec![None; synths::ALL.len()],
             devices: Audio::devices(),
             heard: (0, None),
             glow: glow::Setting::default(),
             about: false,
+            vst: None,
             tour: quit.filter(|_| tour).map(|s| Tour {
                 each: Duration::from_secs_f32(s / synths::ALL.len() as f32), next: Instant::now(), rest: synths::ALL.iter(), looks: 0, drawn: 0,
             }),
@@ -194,8 +204,12 @@ impl eframe::App for App {
         let mut open = None;
         if self.home {
             let edge = egui::Frame::new().fill(GROUND).inner_margin(egui::Margin::symmetric(20, 0));
-            egui::TopBottomPanel::bottom("settings").frame(edge).show_separator_line(false).show(ctx, |ui| self.settings(ui));
-            egui::CentralPanel::default().show(ctx, |ui| if self.about { self.about(ui) } else { pick = self.chooser(ui) });
+            let mut below = 0.0;
+            egui::TopBottomPanel::bottom("settings").frame(edge).show_separator_line(false).show(ctx, |ui| {
+                self.settings(ui);
+                below = ui.min_rect().height();
+            });
+            egui::CentralPanel::default().show(ctx, |ui| if self.about { self.about(ui) } else { pick = self.chooser(ui, below) });
         } else {
             let edge = egui::Frame::new().fill(GROUND).inner_margin(egui::Margin::symmetric(10, 0));
             egui::TopBottomPanel::top("bar").exact_height(BAR).frame(edge).show_separator_line(false).show(ctx, |ui| open = self.bar(ui));
@@ -238,11 +252,18 @@ impl eframe::App for App {
                 vec2(w as f32, h as f32 + BAR)
             }
             // the window's title and the menu bar need room too
-            _ => ctx.input(|i| i.viewport().monitor_size).map_or(self.home_size, |m| self.home_size.min(m - vec2(0.0, 90.0)).max(LEAST)),
+            _ => {
+                let room = ctx.input(|i| i.viewport().monitor_size).map_or(Vec2::INFINITY, |m| m - vec2(0.0, 90.0));
+                self.home_size.unwrap_or_else(|| first_page(synths::ALL.len(), self.around.unwrap_or(AROUND), room)).min(room).max(LEAST)
+            }
         };
         // only the first page can be dragged to another size; a panel has a corner of its own for that
         let showing = self.rack.as_ref().is_some_and(|r| r.playing.is_some()) && !self.home;
         if size != self.size {
+            // if the page is wider than it opened, it stays in the middle, or its right edge could leave the screen
+            if self.rack.as_ref().is_some_and(|r| r.playing.is_none()) && size.x > self.size.x && let Some(at) = ctx.input(|i| i.viewport().outer_rect) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(at.min - vec2((size.x - self.size.x) / 2.0, 0.0)));
+            }
             self.size = size;
             ctx.send_viewport_cmd(egui::ViewportCommand::Resizable(!showing));
             ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(if showing { Vec2::ZERO } else { LEAST }));
@@ -251,7 +272,7 @@ impl eframe::App for App {
         } else if !showing && let Some(now) = ctx.input(|i| i.viewport().inner_rect).map(|r| r.size()) {
             // after a change of page the window reports its old size for a few frames
             self.settled += 1;
-            if self.settled > 10 && (now - size).length() > 1.0 { (self.size, self.home_size) = (now, now) }
+            if self.settled > 10 && (now - size).length() > 1.0 { (self.size, self.home_size) = (now, Some(now)) }
         }
         self.drawing.resume();
         let ended = self.piped.as_ref().is_some_and(|p| p.try_recv() == Err(TryRecvError::Disconnected));
@@ -274,8 +295,8 @@ impl eframe::App for App {
 }
 
 impl App {
-    /// The first page: a picture of each synth to click.
-    fn chooser(&mut self, ui: &mut egui::Ui) -> Option<&'static Entry> {
+    /// The first page: a picture of each synth to click. The settings `below` it are this high.
+    fn chooser(&mut self, ui: &mut egui::Ui, below: f32) -> Option<&'static Entry> {
         let mut pick = None;
         ui.add_space(10.0);
         ui.horizontal(|ui| {
@@ -287,10 +308,10 @@ impl App {
             });
         });
         ui.add_space(6.0);
-        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+        let grid = egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().item_spacing = vec2(GAP, GAP);
             let wide = ui.available_width() - 2.0 * GAP;
-            let across = (((wide + GAP) / (CARD + GAP)) as usize).max(1);
+            let across = across(wide);
             let card_w = ((wide + GAP) / across as f32 - GAP).floor();
             for (row, some) in synths::ALL.chunks(across).enumerate() {
                 ui.horizontal(|ui| {
@@ -304,6 +325,8 @@ impl App {
             }
             ui.add_space(GAP);
         });
+        // the settings' own height, because on the first frame their panel doesn't have it yet
+        self.around.get_or_insert(vec2(AROUND.x, grid.inner_rect.top() + below + AROUND.x / 2.0).ceil());
         pick
     }
 
@@ -319,9 +342,15 @@ impl App {
             });
         });
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
+        let logo = self.vst.get_or_insert_with(|| texture(ui.ctx(), "vst", VST_LOGO)).id();
+        ui.horizontal_top(|ui| {
             ui.add_space(12.0);
-            ui.add(egui::Label::new(RichText::new(OURS).font(FontId::proportional(15.0))).wrap());
+            ui.add(egui::Image::new((logo, vec2(107.0, 100.0))));
+            ui.add_space(12.0);
+            ui.vertical(|ui| for words in [OURS, VST] {
+                ui.add(egui::Label::new(RichText::new(words).font(FontId::proportional(15.0))).wrap());
+                ui.add_space(6.0);
+            });
         });
         ui.add_space(10.0);
         let lines: Vec<&str> = NOTICES.lines().collect();
@@ -402,6 +431,24 @@ impl App {
     }
 }
 
+/// How many cards go side by side.
+fn across(wide: f32) -> usize {
+    (((wide + GAP) / (CARD + GAP)) as usize).max(1)
+}
+
+/// The smallest first page that has every synth in view and fits the room there is, no taller than wide if it can be. If none fits, the
+/// smallest as if there were room.
+fn first_page(synths: usize, around: Vec2, room: Vec2) -> Vec2 {
+    let grid = |across: usize| vec2(across as f32 * (CARD + GAP) + GAP, synths.div_ceil(across) as f32 * (tall(CARD) + GAP) + GAP) + around;
+    let rank = |s: &Vec2| (s.x > room.x || s.y > room.y, s.x < s.y, (s.x * s.y) as u32);
+    (1..=synths).map(grid).min_by_key(rank).unwrap_or(LEAST).max(LEAST)
+}
+
+/// A card this wide: its picture, with room for the tallest panel, and its text.
+fn tall(card: f32) -> f32 {
+    card * 0.55 + 74.0
+}
+
 /// Lit for a moment after each MIDI message.
 fn light(ui: &mut egui::Ui, heard: Option<Instant>) {
     let (r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
@@ -410,8 +457,8 @@ fn light(ui: &mut egui::Ui, heard: Option<Instant>) {
 }
 
 fn card(ui: &mut egui::Ui, e: &Entry, picture: &egui::TextureHandle, on: bool, wide: f32) -> bool {
-    let tall = wide * 0.55; // room for the tallest panel
-    let (r, seen) = ui.allocate_exact_size(vec2(wide, tall + 74.0), Sense::click());
+    let (r, seen) = ui.allocate_exact_size(vec2(wide, tall(wide)), Sense::click());
+    let tall = r.height() - 74.0;
     let edge = if on || seen.hovered() { AMBER } else { Color32::from_rgb(0x3a, 0x3a, 0x3c) };
     let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     p.rect(r, 6.0, RAISED, Stroke::new(if on { 2.0_f32 } else { 1.0 }, edge), StrokeKind::Inside);
@@ -439,8 +486,12 @@ fn about(about: &str, wide: f32) -> Vec<egui::text::LayoutJob> {
 }
 
 fn picture(ctx: &egui::Context, e: &Entry) -> egui::TextureHandle {
-    let image = read_png(e.picture).unwrap_or_else(|| egui::ColorImage::new([1, 1], RAISED));
-    ctx.load_texture(e.id, image, egui::TextureOptions::LINEAR)
+    texture(ctx, e.id, e.picture)
+}
+
+fn texture(ctx: &egui::Context, name: &str, png: &[u8]) -> egui::TextureHandle {
+    let image = read_png(png).unwrap_or_else(|| egui::ColorImage::new([1, 1], RAISED));
+    ctx.load_texture(name, image, egui::TextureOptions::LINEAR)
 }
 
 fn read_png(data: &[u8]) -> Option<egui::ColorImage> {
@@ -459,6 +510,24 @@ mod tests {
     #[test]
     fn every_picture_can_be_read() {
         for e in synths::ALL { assert!(read_png(e.picture).is_some_and(|i| i.size[0] > 400), "{}", e.id) }
+        assert!(read_png(VST_LOGO).is_some_and(|i| i.size == [474, 443]));
+    }
+
+    #[test]
+    fn the_first_page_has_room_for_every_synth() {
+        let whole = |n: usize, s: Vec2| {
+            let grid = s - AROUND;
+            n.div_ceil(across(grid.x - 2.0 * GAP)) as f32 * (tall(CARD) + GAP) + GAP <= grid.y + 0.01
+        };
+        for n in 1..60 {
+            let s = first_page(n, AROUND, Vec2::INFINITY);
+            assert!(whole(n, s) && s.x >= s.y, "{n} synths in {s}");
+        }
+        // a low screen takes more cards side by side, and a tall one more rows
+        for room in [vec2(1680.0, 960.0), vec2(1080.0, 1830.0)] {
+            let s = first_page(23, AROUND, room);
+            assert!(whole(23, s) && s.x <= room.x && s.y <= room.y, "23 synths in {s}");
+        }
     }
 
     #[test]

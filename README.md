@@ -1,10 +1,11 @@
 # vintage-synths
 
 Software versions of classic synths, and of effects from them, in Rust, with panels that look and work like hardware. They run as
-Audio Units in Logic Pro and MainStage, and the synths also in [an app of their own](#play-without-a-daw). MIT licensed.
+Audio Units in Logic Pro and MainStage, as VST® 3 and CLAP plug-ins in [other music software](notes/packaging.md#formats), and the synths also in
+[an app of their own](#play-without-a-daw). MIT licensed.
 
 An independent project, not made or endorsed by the makers of the originals. Read [how close the synths come to them](#how-close-to-the-originals),
-or [build one](#build-and-hear-one).
+or [get them](#download).
 
 In the order of the originals' years, which end each name. Click a name for its manual, with a large picture. Each has something to listen to: every patch of a synth or of Talk-E77, or a demo of the effect.
 
@@ -44,16 +45,27 @@ In the order of the originals' years, which end each name. Click a name for its 
 
 ## How close to the originals
 
-Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-K79, Drum-R80, Hybrid-R87, Chorus-R82 and Ensemble-A74 have been
-[checked against recordings of the originals](notes/recordings.md); the rest have not been compared with one, and no synth has been patch by patch. The end of each manual says what was measured and
+Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-K79, Drum-R80, Hybrid-R87, Sample-F83, Chorus-R82 and Ensemble-A74 have been
+[checked against recordings of the originals](notes/recordings.md), and the drums of Drum-Ob80 and Drum-L82 fitted to measurements of the originals' sounds. The rest have not been compared with an original, and no synth has been patch by patch. The end of each manual says what was measured and
 what was left out. Frankensynth-26 has no original to compare with.
 
 The makers' product names belong to their owners and are used here only to say what each synth or effect is based on. Songs, artists and
 Doctor Who are named to say which sound a patch is after; none of them endorses it.
 
+## Download
+
+**No installer is out yet.** The first will be version 0.2.0, for Mac, on the [releases page](https://github.com/dpovey/vintage-synths/releases); until then, [build them](#build-and-hear-one). Windows follows as an unsigned beta.
+
+- **It needs** macOS 15 or later, on Apple silicon or Intel. We have run it on macOS 27.2 with Apple silicon only, and the Intel half under Rosetta.
+- **Most synths** have not been opened in Logic or MainStage yet, though all pass Apple's validator.
+- **It installs** every synth and effect as an Audio Unit, VST 3 and CLAP, and the app. Customize leaves out what you don't want.
+- **To remove it,** open `Uninstall.command` in Applications > Vintage Synths, in your home folder if you installed only for yourself. Your settings stay.
+
+<img src="docs/vst-compatible.png" width="100" alt="VST Compatible">
+
 ## Build and hear one
 
-You need a Mac with Apple silicon, about 2 GB of free disk space and an internet connection. No installer has been published yet. Tried on macOS 27.2 with Rust 1.99 only;
+You need a Mac with Apple silicon, about 2 GB of free disk space and an internet connection. Tried on macOS 27.2 with Rust 1.99 only;
 Rust older than 1.88 can't build it.
 
 1. Install the Xcode command line tools: run `xcode-select --install` and wait until its window says that it is done.
@@ -69,7 +81,7 @@ open "target/Vintage Synths.app"
 
 Click Mono-R82 and press A on the computer's keyboard: that is a C.
 
-## Install in Logic and MainStage
+## Install your own build in Logic and MainStage
 
 Get the code [as above](#build-and-hear-one), close Logic and MainStage, then:
 
@@ -85,7 +97,7 @@ scripts/bundle.sh monor82 --uninstall
 
 ## Play without a DAW
 
-The app is what [Build and hear one](#build-and-hear-one) makes. Click a synth and play it from a MIDI keyboard, or from the computer's keys. [More about the app](docs/using.md#the-app).
+[Build and hear one](#build-and-hear-one) makes the app; the installer will bring it too. Click a synth and play it from a MIDI keyboard, or from the computer's keys. [More about the app](docs/using.md#the-app).
 
 ![The app's first page: a picture of each synth to click, with the sound output and MIDI keyboards below](demo/app.png)
 
@@ -120,4 +132,4 @@ designs, and [the findings](notes/findings.md) with their evidence.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
   editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,
   `crates/synth-panel/fonts`). [THIRD-PARTY.txt](THIRD-PARTY.txt) has every notice, and is in the installers and behind About in the app.
-- VST is a registered trademark of Steinberg Media Technologies GmbH.
+- VST is a registered trademark of Steinberg Media Technologies GmbH. The VST Compatible logo is Steinberg's, not under our licence.

@@ -13,7 +13,7 @@ terms were read at their source on 28 Dec 2026.
 | Made by | `scripts/release/mac.sh`, on a Mac | `scripts/release/windows.sh`, through a GitHub workflow started by hand |
 | Signing | Developer ID and notarised, once the certificates are in the keychain | an unsigned beta first, then SignPath |
 
-**Left before the first release:** the owner's Mac certificates, and a test by hand on Windows.
+**Left before the first release,** 0.2.0 for Mac: the owner's certificates, a signed build, and the owner's [try-out](mac-test.md). **Before the Windows beta:** a [test by hand](windows-test.md).
 
 The [flow diagram](packaging-flow.html) shows each step as it is and as the release needs it (download it and open it in a browser).
 
@@ -23,19 +23,20 @@ The [flow diagram](packaging-flow.html) shows each step as it is and as the rele
 - **Nothing is paid for Windows signing.** First an unsigned beta, then an application to SignPath Foundation. If it declines, Windows stays unsigned and the
   [install page explains the warning](releasing.md#what-the-install-page-says-about-windows).
 - **The owner's legal name may show** on the Mac signature.
+- **Mac first,** signed. Windows follows as the beta.
 - **The GitHub workflow is approved,** started by hand only.
 - **The test VM may have a sound device.** It has been added.
 
 ## What has been checked
 
-On 29 Dec 2026, the 24 plug-ins there were then (all but Sample-F83; two of them hold a second unit) and the app, version 0.1.0, from the same commit. Sample-F83 has since passed all of the Windows checks, with the rest; the Mac installer has not been made with it yet.
+On 29 Dec 2026, version 0.2.0: the app and all 28 plug-ins, two of which hold a second unit.
 
 | Check | Mac installer | Windows installer, on GitHub's Windows Server 2025 |
 |---|---|---|
-| Built | by one command; 268 MB | by one workflow, with Microsoft's compiler; 17 MB; about 12 minutes with its checks |
+| Built | by one command; 351 MB | by one workflow, with Microsoft's compiler; 17 MB; about 12 minutes with its checks |
 | Contents | everything there and nothing else, both processors, no library that macOS lacks, no builder's folder | everything there and nothing else |
 | Installed and uninstalled | not installed. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
-| Audio Units: `auval` | all 26 pass | none on Windows |
+| Audio Units: `auval` | all 30 pass | none on Windows |
 | VST3: Steinberg's validator | all pass, both processors | all pass |
 | VST3: pluginval, strictest level, with panels | all pass, both processors | all pass |
 | CLAP: clap-validator | none fail, both processors | none fail |
@@ -51,6 +52,7 @@ Wine itself), and the test of the app's window fails if somebody uses the mouse 
 The Intel half ran under Rosetta: no Intel Mac was used, and no macOS before 27.2. Adding VST3 and CLAP changed nothing for the Audio Units: their IDs are the same, and
 all 397 patches of the 22 plug-ins there were then render the same samples as before.
 
+The plug-ins have 3,319 IDs, none of them twice, and those from before the renaming are all there.
 
 **A damaged project** opens with the synth's defaults, or with its readable values if only some are wrong. `scripts/check.sh` loads
 cut-short, mislabelled and random data, and settings with bytes changed, into every synth.
@@ -83,9 +85,11 @@ Cubase and Cakewalk could not be confirmed at their makers' sites. Cubase is Ste
 guidelines](https://steinbergmedia.github.io/vst3_dev_portal/pages/VST+3+Licensing/Usage+guidelines.html) apply as soon as
 we mention VST:
 
-- show the VST Compatible logo on the website, documentation, packaging and About box;
-- write "VST is a registered trademark of Steinberg Media Technologies GmbH.", with ® at first use;
+- show the VST Compatible logo on the website, documentation, packaging and About box: it is in the README and on the app's About page;
+- write "VST is a registered trademark of Steinberg Media Technologies GmbH.", with ® at first use: in the README, the About page, `THIRD-PARTY.txt`, the release notes and both installers;
 - keep VST out of the company name, and don't coin words such as "VSTi".
+
+The logo is Steinberg's own file, [unchanged](https://github.com/steinbergmedia/vst3_doc). The installers' windows have the words without it.
 
 ## Mac
 
@@ -163,7 +167,7 @@ if a tester uses a host that runs only as plain ARM64.
 | SmartScreen's behaviour with an unsigned file | the panel on real graphics drivers: UTM documents [no OpenGL for Windows](https://docs.getutm.app/settings-qemu/devices/display/), so the test uses Mesa's software drawing |
 | parameters, presets and projects save and reload | a real MIDI keyboard |
 
-A real x64 PC is still needed before release.
+A real x64 PC is still needed before the Windows beta.
 
 ## One installer, versions and saved projects
 
@@ -177,9 +181,20 @@ the set.
 - **Updates:** run the new installer over the old. Don't build an updater yet; a "new version" notice in the app could come
   later.
 - **Saved projects:** a host finds a synth by its Audio Unit codes, CLAP ID and VST3 ID, and the VST3 ID is computed from the
-  CLAP ID. Never change these or a parameter's ID after the first release. New parameters are safe if their default keeps
-  the old sound. `scripts/release/ids.py` compares every ID with the last release's. Test each release by opening a project saved with the previous one.
+  CLAP ID. Never change these or a parameter's ID after the first release. A new parameter needs a default that keeps the old sound, and
+  [a place after the old ones](#a-parameters-place-in-the-list). `scripts/release/ids.py` compares every ID and each Audio Unit's order with the last
+  release's. Test each release by opening a project saved with the previous one.
 - **Between formats:** a project saved with the Audio Unit does not open with the VST3.
+
+### A parameter's place in the list
+
+Logic remembers which parameter an automation lane moves by its place in the Audio Unit's list, not by its ID: so say [JUCE's
+documentation](https://github.com/juce-framework/JUCE/blob/8.0.0/modules/juce_audio_processors/processors/juce_AudioProcessorParameter.h) and [plug-in
+makers](https://forum.juce.com/t/adding-parameters-post-launch-to-a-plugin/47502). We have not tried it ourselves.
+
+clap-wrapper lists parameters by their number, which is made from the ID's letters. A new one therefore lands anywhere, and would shift what follows it. Nothing needs to change
+for the first release. **Before the first new parameter after it,** the plug-ins must give clap-wrapper their own order, through its extension
+`CLAP_PLUGIN_AUV2_PARAM_ORDERING`: 0.2.0's order first, new ones after it. Until then `ids.py` stops a release that has one.
 
 ## Automation
 
@@ -202,7 +217,7 @@ the set.
 ## Licences that ship with the synths
 
 `THIRD-PARTY.txt` goes into both installers and behind About in the app. `scripts/release/licences.sh` makes it: [cargo-about](https://github.com/EmbarkStudios/cargo-about)
-lists the crates, and `scripts/release/licences.txt` adds what it can't see: our fonts, the C++ libraries in clap-wrapper and Rust's standard library. It stops at a
+lists the crates, and `scripts/release/licences.txt` adds what it can't see: our fonts, the recorded drums, the VST notice, the C++ libraries in clap-wrapper and Rust's standard library. It stops at a
 licence outside the allowed ones, and the Mac build stops if the list is old.
 
 The builder's home folder doesn't appear in the files: the scripts map it to `/build`, and the Mac check searches for it.
@@ -216,7 +231,7 @@ The builder's home folder doesn't appear in the files: the scripts map it to `/b
 | Windows signing by SignPath | free | after the beta |
 | Inno Setup, validators, cargo-about, Mesa | free | yes |
 | REAPER for testing | [60-day free trial](https://www.reaper.fm/download.php) | yes |
-| Real x64 Windows PC | borrow one, or a tester's | before the first release |
+| Real x64 Windows PC | borrow one, or a tester's | before the Windows beta |
 
 Windows installers are built on GitHub because its runners cost nothing and a Windows PC of our own would need upkeep. Mac ones are built on the developer's Mac because signing happens there.
 
@@ -230,12 +245,14 @@ Windows installers are built on GitHub because its runners cost nothing and a Wi
 | Apple's notary refuses something | the first signed release waits | make a signed build well before the release; the script prints Apple's reasons |
 | SignPath declines | Windows stays unsigned | the install page explains the warning |
 | An ID changes after release | saved projects lose the synth | `scripts/release/ids.py` in the Mac check |
+| A new parameter shifts the others | automation in Logic moves the wrong control | [the order](#a-parameters-place-in-the-list); the same check |
 
 ## What comes next
 
 Sizes are relative to each other.
 
-1. **Mac certificates (S),** which only the owner can make: [the steps](releasing.md#once-the-mac-certificates). Then a signed and notarised build.
+1. **Mac certificates (S),** which only the owner can make: [the steps](releasing.md#once-the-mac-certificates). Then a signed and notarised build, the [try-out sheet](mac-test.md), and [publishing](releasing.md#publish).
 2. **Test on Windows (S)** in the VM, with the [test sheet](windows-test.md), then on a real x64 PC. The owner's word is needed before the VM is started.
 3. **The unsigned beta (S),** when the owner says so.
 4. **Apply to SignPath (M).** Unknown: whether it accepts the project, and what it wants changed in the workflow.
+5. **An order of our own for the Audio Units' parameters (S),** before the first release that adds one.

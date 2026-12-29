@@ -1,6 +1,6 @@
 # Working on vintage-synths
 
-Reports and pull requests are welcome. For a fault, say which synth, which host and its version, your macOS version, and what you did. For a sound that is
+Reports and pull requests are welcome. For a fault, say which synth and version, which host and its version, your macOS version, and what you did. For a sound that is
 wrong, a recording of the original and its settings help most. Before a large change, open an issue to agree on it.
 
 **What you send** is under this project's [MIT licence](LICENSE), and must be yours to give:

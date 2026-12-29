@@ -34,23 +34,37 @@ The first signed build asks for the Mac's password to use the private keys. Choo
 
 ## Before each release
 
+Write the release notes ([0.2.0's](release-0.2.0.md) as the pattern).
+
 Everything is built from one commit on `main`, with nothing uncommitted.
+
+**For 0.2.0** there is no earlier release: leave out step 2 and the old project in step 6. Windows follows later, with step 5 and the PC.
 
 1. Raise the version in `Cargo.toml`, run `cargo check` so that `Cargo.lock` follows, and run `scripts/check.sh`.
 2. Compare the sound with the last release: `scripts/same_sound.py` ([how](../CONTRIBUTING.md#build-and-check)). Every difference must be one you meant.
-3. Get the tools, once: `scripts/release/tools.sh FOLDER`, about 6 GB, then `export SYNTH_TOOLS=FOLDER`. `scripts/release/licences.sh` renews `THIRD-PARTY.txt` if a library has changed.
+3. Get the tools, once: `scripts/release/tools.sh FOLDER`, about 6 GB, then `export SYNTH_TOOLS=FOLDER` in each new Terminal window. `scripts/release/licences.sh` renews `THIRD-PARTY.txt` if a library has changed.
    Commit, push.
 4. **Mac:** close Logic and MainStage, then run `SIGN=must scripts/release/mac.sh BUILD` and `scripts/release/check-mac.sh BUILD/out`. `SIGN=must` stops if a certificate is missing. The check needs no installation. At the end it must say
-   `all passed`, and Gatekeeper's line must say `accepted`.
+   `all passed`, and Gatekeeper's line must say `accepted`. Without the certificates, leave out `SIGN=must`: that makes an unsigned one, for testing only.
 5. **Windows:** on GitHub, Actions > Windows installer > Run workflow. When it is green, download `windows-installer` from the run's page.
-6. **By hand,** on a Mac and a PC without the synths: install, open a project saved with the last release, play it, run the uninstaller. For Windows follow the [test sheet](windows-test.md).
+6. **By hand,** on a Mac and a PC without the synths: install, open a project saved with the last release, play it, run the uninstaller. Follow the [Mac sheet](mac-test.md) and the [Windows sheet](windows-test.md).
 
 ## Publish
 
 1. Tag the commit that was built, and push the tag.
-2. Make a GitHub release from the tag with the `.pkg`, the Windows `.exe`, its `.sha256` file and what changed. While Windows is unsigned, tick "pre-release" and add the text below.
-3. Download both from the release page and install them once more: only a downloaded file shows the warnings a visitor sees.
-4. Run `scripts/release/ids.py BUILD/out/ids.txt --keep` and commit `scripts/release/ids.txt`. From then on the Mac check fails if an ID has gone or changed.
+2. Make a GitHub release from the tag with the `.pkg`, its `.sha256` file and the release notes. The Windows `.exe` is a beta while it is unsigned: give it a release of its own from the same tag's commit,
+   tagged `v0.2.0-windows-beta` and ticked "pre-release", with its `.sha256` file and the text below. Then the Mac one stays the "latest" release.
+3. Download each from the release page and install them once more: only a downloaded file shows the warnings a visitor sees.
+4. Run `scripts/release/ids.py BUILD/out/ids.txt --keep` and commit `scripts/release/ids.txt`. From then on the Mac check fails if an ID has gone or changed, or if
+   a new parameter comes before an old one in the [Audio Unit's list](packaging.md#a-parameters-place-in-the-list).
+
+**The first time only,** also correct what says that nothing is published:
+
+- the README: the first paragraph of [Download](../README.md#download), what it says there about Logic, the first line of [Play without a DAW](../README.md#play-without-a-daw), and the roadmap's last line
+- [using the synths](../docs/using.md#the-app): how to get the app
+- the draft line in the [release notes](release-0.2.0.md)
+- [packaging](packaging.md): what is left, the signature, the installation; and the same steps of its [flow diagram](packaging-flow.html)
+- the repository's description on GitHub, which still speaks of Audio Units for Logic and MainStage alone
 
 ## What the install page says about Windows
 

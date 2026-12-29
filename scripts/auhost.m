@@ -7,6 +7,7 @@
 //     feed FILE.wav      or this file (16-bit, stereo as `wav` writes or mono), from its start, then silence
 //     side FILE.wav      the same into the side chain
 //     info               parameters, latency, and an effect's tail
+//     ids                the parameters' numbers, in the order a host gets them
 //     hear N             from here on measure and record this output instead of the main one, 0; the others are rendered too
 //     set NAME=VALUE     set a parameter (the host's own scale)
 //     get NAME           print a parameter
@@ -405,6 +406,8 @@ int main(int c, char **v) { @autoreleasepool {
       for (UInt32 k = 0; k < n; k++) { AudioUnitParameterInfo f = pinfo(au, q[k]); printf("  %-14s %g..%g now %g\n", ((__bridge NSString *)f.cfNameString).UTF8String, f.minValue, f.maxValue, val(au, q[k])); }
       Float64 t; UInt32 z = sizeof t; CK(AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &t, &z)); printf("latency %.0f samples\noutputs %u\n", t * SR, buses);
       if (effect) { CK(AudioUnitGetProperty(au, kAudioUnitProperty_TailTime, kAudioUnitScope_Global, 0, &t, &z)); printf("tail %.3f s\n", t); }
+    } else if ([a isEqual:@"ids"]) {
+      AudioUnitParameterID q[MOST]; UInt32 n = ids(au, q); for (UInt32 k = 0; k < n; k++) printf("%u%s", (unsigned)q[k], k + 1 < n ? " " : "\n");
     } else if ([a isEqual:@"hear"]) { heard_bus = atoi(ARG); if (heard_bus >= buses) { fprintf(stderr, "there are %u outputs\n", buses); return 1; } }
     else if ([a isEqual:@"set"]) { NSArray *p = [@(ARG) componentsSeparatedByString:@"="]; CK(AudioUnitSetParameter(au, find(p[0]), kAudioUnitScope_Global, 0, [p[1] floatValue], 0)); }
     else if ([a isEqual:@"get"]) { NSString *n = @(ARG); printf("%s = %.4f\n", n.UTF8String, val(au, find(n))); }

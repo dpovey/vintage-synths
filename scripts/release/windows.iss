@@ -25,6 +25,10 @@ Compression=lzma2/ultra64
 ; the two formats of a plug-in are the same file
 LZMADictionarySize=131072
 
+[Messages]
+; at the foot of every page
+BeveledLabel=VST is a registered trademark of Steinberg Media Technologies GmbH.
+
 [Types]
 Name: full; Description: "Everything"
 Name: custom; Description: "Choose"; Flags: iscustom

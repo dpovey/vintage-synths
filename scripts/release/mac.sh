@@ -54,8 +54,8 @@ done
 
 rm -rf "${OUT:?}"; mkdir -p "$OUT"/{Components,VST3,CLAP,App,parts,lib,resources}
 both() { lipo -create "$D/$1/aarch64-apple-darwin/release/$2" "$D/$1/x86_64-apple-darwin/release/$2" -output "$3"; }
-typeset -A dir=(component Components vst3 VST3 clap CLAP)
-typeset -A said=(component "Audio Unit, for Logic, MainStage and GarageBand" vst3 "VST3, for most other music software" clap "CLAP, for Bitwig, REAPER and others")
+typeset -A dir=(component Components vst3 VST3 clap CLAP) note=(vst3 "VST is a registered trademark of Steinberg Media Technologies GmbH.")
+typeset -A said=(component "Audio Unit, for Logic, MainStage and GarageBand" vst3 "VST® 3, for most other music software" clap "CLAP, for Bitwig, REAPER and others")
 finish() { plutil -replace LSMinimumSystemVersion -string 11.0 "$1/Contents/Info.plist"; sign "$1"; }
 for p in $plugins; do
   named $p
@@ -93,7 +93,7 @@ for p in $plugins; do
   for f in component vst3 clap; do
     (( $#ids < J )) || { wait $ids[1]; shift ids; }
     part "$OUT/$dir[$f]/$NAME.$f" $CRATE.$f "/Library/Audio/Plug-Ins/$dir[$f]" & ids+=$!
-    choices+="<choice id=\"$CRATE.$f\" title=\"$said[$f]\"><pkg-ref id=\"$ID.$CRATE.$f\"/></choice>"; ref $CRATE.$f
+    choices+="<choice id=\"$CRATE.$f\" title=\"$said[$f]\" description=\"${note[$f]:-}\"><pkg-ref id=\"$ID.$CRATE.$f\"/></choice>"; ref $CRATE.$f
     inner+="<line choice=\"$CRATE.$f\"/>"
   done
   choices+="<choice id=\"$CRATE\" title=\"$NAME\" description=\"$about\"/>"

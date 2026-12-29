@@ -5,7 +5,7 @@ listed in the [README](../README.md).
 
 ## The app
 
-The [README](../README.md#play-without-a-daw) says how to build it. Click a synth to open its panel, the same one as in Logic. Drag the
+[Build it](../README.md#build-and-hear-one), or use the installer once [it is out](../README.md#download). Click a synth to open its panel, the same one as in Logic. Drag the
 panel's bottom right corner to resize it.
 
 The synth's name above the panel opens a menu of all of them, grouped by type, with the original each is based on. Pick with the mouse, or with the
@@ -99,7 +99,7 @@ note lasts at the song's tempo.
 
 ## Live control
 
-`scripts/synth` sets and plays a synth that is running in any host or in the app, from a shell or an AI agent. It needs only Python 3.
+`scripts/synth` sets and plays a synth that is running in any host or in the app, from a shell or an AI agent. It is in the [source code](../README.md#build-and-hear-one), not in the installer, and needs only Python 3. It doesn't work on Windows yet.
 
 ```sh
 scripts/synth list                              # which synths are running

@@ -18,7 +18,7 @@ Names: findings of 29 December 2026 and before use the plug-ins' earlier names, 
 
 ## Packaging
 
-F-409 and F-410 cover the first 24 plug-ins, F-352 to F-356 the first 22. F-76, F-77 and F-80 to F-84 come from trials with the first five synths; F-97, F-132 and F-133 cover the first nine synths
+F-483 covers all 28 plug-ins on a Mac, F-409 and F-410 the first 24, F-352 to F-356 the first 22. F-76, F-77 and F-80 to F-84 come from trials with the first five synths; F-97, F-132 and F-133 cover the first nine synths
 and three effects.
 
 - **F-76** (2026-12-28, measured) VST3 through clap-wrapper 0.18.0 needs no GPL code: Steinberg's SDK in it is MIT. All five
@@ -73,6 +73,13 @@ and three effects.
 - **F-411** (2026-12-29, measured) `scripts/winhost.c` still ends early now and then under Wine: in 2 of 576 separate runs, and in 3 of the 48 inside two full checks. The one caught with a trace was a
   fault in one of Wine's own system threads, in a macOS library, so not in our code; the others left no trace. On Windows none of 200 ended early (F-360).
 - **F-412** (2026-12-29, measured) With Sample-83 added, all 25 plug-ins and the app pass the same checks on GitHub's Windows Server 2025. Evidence: `.github/workflows/windows-installer.yml`.
+- **F-483** (2026-12-29, measured) The Mac installer of 0.2.0, unsigned, with all 28 plug-ins and the app: 351 MB, everything in it and nothing else, both processors. All pass Steinberg's validator, pluginval at
+  level 10 with panels, clap-validator and `scripts/formats.cpp` on Apple silicon and under Rosetta, and all 30 Audio Units pass auval. The app opens every panel under the hardened runtime. It was taken apart,
+  not installed, and has not been signed. Evidence: `scripts/release/check-mac.sh`. Affects: release.
+- **F-484** (2026-12-29, measured) The 28 plug-ins have 3,319 IDs, none of them twice, and all 2,704 of the 24 there were before the renaming are among them. Evidence: `scripts/release/ids.py`. Affects: saved projects.
+- **F-485** (2026-12-29, measured) clap-wrapper lists an Audio Unit's parameters by number, which is made from the ID's letters, so a new parameter lands anywhere in the list; seen on six units. Logic ties automation to the
+  place in the list, not to the ID: unverified here, sourced from JUCE's documentation. The first release is not affected. Evidence: `ids` in `scripts/auhost.m`,
+  `notes/packaging.md` (A parameter's place in the list). Affects: every new parameter after 0.2.0.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
   gives the same CLAP results under Rosetta. No Intel Mac, and no macOS before 27.2, was tried.
 - **F-81** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
