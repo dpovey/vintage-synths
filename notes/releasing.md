@@ -16,15 +16,15 @@ Only the Apple account's holder can do this, on the Mac that builds the releases
 
 First open [your account](https://developer.apple.com/account) and [App Store Connect](https://appstoreconnect.apple.com), and accept any agreement they show. Until then Apple can refuse steps 2 to 6.
 
-1. **Ask for a certificate.** Open Keychain Access (`open -a "Keychain Access"` in Terminal; if macOS offers Passwords instead, choose Keychain Access). Choose
-   Keychain Access > Certificate Assistant > Request a Certificate From a Certificate Authority. Enter your email and name, leave the CA's email empty, choose
-   "Saved to disk", and save. *It worked if* there is a `CertificateSigningRequest.certSigningRequest` file, and the login keychain has a new private key under your name.
+1. **Make two request files,** one for each certificate: Apple refuses a file that it has seen before ("CSR has been used"). In Terminal run `open "/System/Library/CoreServices/Certificate Assistant.app"`. If only its menu
+   appears, look in the menu bar; Keychain Access has the same under Keychain Access > Certificate Assistant. Choose Request a Certificate From a Certificate Authority. Enter your email and name, choose "Saved to disk", leave
+   the CA's email empty, and save as `application`. Do it again and save as `installer`. *It worked if* there are two `.certSigningRequest` files, and the login keychain has two new private keys under your name.
 2. **Make the first certificate.** On [Certificates](https://developer.apple.com/account/resources/certificates/list) press +, choose **Developer ID Application**, and continue.
-   If it asks for a certification authority, choose **G2 Sub-CA**: [the older one ends on 1 February 2027](https://www.apple.com/certificateauthority/). Upload the file from step 1, download the certificate, and double-click it. If a keychain is asked for, choose login.
-3. **Make the second:** the same with **Developer ID Installer**, from the same file.
-4. **Check.** Run `security find-identity -v`. *It worked if* two lines say `Developer ID Application: YOUR NAME (TEAM)` and `Developer ID Installer: YOUR NAME (TEAM)`, and the
-   last line says `2 valid identities found` or more. If they are missing, download Apple's [Developer ID G2 certificate](https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer),
-   double-click it, and check again.
+   If it asks for a certification authority, choose **G2 Sub-CA**: [the older one ends on 1 February 2027](https://www.apple.com/certificateauthority/). Upload the `application` file, download the certificate, and double-click it. If a keychain is asked for, choose login.
+3. **Make the second:** the same with **Developer ID Installer** and the `installer` file.
+4. **Add Apple's own certificate and check.** Download the [Developer ID G2 certificate](https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer) and double-click it, for the login keychain too: without it a new Mac
+   counts yours as not valid. Then run `security find-identity -v`. *It worked if* two lines say `Developer ID Application: YOUR NAME (TEAM)` and `Developer ID Installer: YOUR NAME (TEAM)`, and the last line says
+   `2 valid identities found` or more.
 5. **Make the notary key.** In [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) under Users and Access > Integrations > App Store Connect API > Team Keys, press +
    (the first time, press Request Access before that). Name it `notary`, give it the role **Developer**, and generate it. Download the `.p8` file: **Apple lets you do that once.** Leave the page open for the Issuer ID and Key ID.
 6. **Put the key in the keychain.** Run `xcrun notarytool store-credentials vintage-synths` and answer what it asks: the path of the `.p8` file (drag the file into the window), the Key ID and the Issuer ID.
@@ -33,8 +33,11 @@ First open [your account](https://developer.apple.com/account) and [App Store Co
 7. **Keep copies.** In Keychain Access under My Certificates, select both certificates, choose File > Export Items, and save them as a `.p12` with a password. Put that and the
    `.p8` file in a password manager, then delete the files from the disk. Without them a new Mac needs new certificates.
 
-**Stay at the Mac for the first signed build.** It stops and asks for the Mac's password to use the private key: once for `codesign`, which signs the synths, and near the end once for `productbuild`, which signs
-the installer. Choose **Always Allow**, or it asks again for every file.
+**Stay at the Mac for the first signed build.** It may stop and ask for the Mac's password to use a private key: for `codesign`, which signs the synths, and near the end for `productbuild`, which signs the
+installer. Choose **Always Allow**, or it asks again for every file.
+
+**Ours end on 28 January 2028.** Make new ones before then, by the same steps. [Released installers go on working](https://developer.apple.com/support/certificates/), because `mac.sh` puts a trusted timestamp in them. Never revoke
+a certificate only because it is old: nobody could install what it has signed any more.
 
 **From now on `mac.sh` sends each installer to Apple's notary** unless it is run with `SIGN=no`.
 
