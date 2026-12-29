@@ -1,10 +1,10 @@
 @font-face { font-family: Jost; font-weight: 400; font-display: swap; src: url(fonts/jost-book.woff2) format("woff2"); }
 @font-face { font-family: Jost; font-weight: 500; font-display: swap; src: url(fonts/jost-medium.woff2) format("woff2"); }
 
-/* The colours are the panels' own: a silver face, black vinyl, blue keys, and the amber of the patch display. */
+/* The colours are the panels' own: a silver face, black vinyl and the amber of the patch display; the buttons have the logo's orange. */
 :root {
   --face: #d3d6d8; --raised: #e4e6e7; --ink: #17191b; --quiet: #474c50; --line: #a4aaae; --link: #0d4f86;
-  --cap: #4a9ade; --cap-low: #2b72b0; --cap-ink: #06131f;
+  --cap: #f08a3c; --cap-low: #c9661b; --cap-ink: #1a0d04;
   --vinyl: #17181a; --glass: #2b0f08; --glass-high: #4a2015; --amber: #ffb648; --steel: #54585c;
   --edge: clamp(1rem, 4vw, 3.5rem);
   color-scheme: light dark;
@@ -36,9 +36,9 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* the first screen */
 .top { padding-top: 1.1rem; padding-bottom: 1.4rem; display: grid; gap: .9rem 3rem; }
-h1 { font-size: clamp(3.1rem, 14.6vw, 6.6rem); line-height: .95; letter-spacing: -.045em; margin-left: -.05em; white-space: nowrap; }
-h1 svg { display: block; width: 100%; height: auto; }
-.title nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: .3rem; }
+h1 { font-size: 2rem; line-height: 1; }
+h1 img { width: min(100%, 36rem); }
+.title nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: .5rem; }
 .title nav a { padding-block: .4rem; }
 .lead > p:first-child { font-size: 1.25rem; line-height: 1.38; max-width: 34em; }
 .get { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; margin-top: 1rem; }
@@ -47,11 +47,11 @@ h1 svg { display: block; width: 100%; height: auto; }
   display: inline-block; padding: .62rem 1.3rem; border-radius: 4px; background: var(--cap); color: var(--cap-ink); font-weight: 500; text-decoration: none;
   box-shadow: 0 0 0 3px var(--vinyl), inset 0 -4px 0 var(--cap-low);
 }
-.cap:hover { background: #63adeb; }
+.cap:hover { background: #f7a05c; }
 .cap:active { box-shadow: 0 0 0 3px var(--vinyl), inset 0 3px 0 var(--cap-low); }
 @media (min-width: 900px) {
   .top { grid-template-columns: auto minmax(0, 1fr); align-items: end; }
-  .title nav { margin-top: .6rem; }
+  .title nav { margin-top: .9rem; }
 }
 
 .hero { container-type: inline-size; }
@@ -84,8 +84,8 @@ h1 svg { display: block; width: 100%; height: auto; }
 .player button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 3px; cursor: pointer; background: linear-gradient(#6d7277, var(--steel) 12%, #3d4144); color: #f3f4f5; display: grid; place-items: center; }
 .player button:hover { background: linear-gradient(#858b90, #666b70 12%, #4a4f53); }
 .player button:active { background: #33373a; }
-.player .play { width: 64px; background: linear-gradient(#7fc0f3, var(--cap) 12%, var(--cap-low)); color: var(--cap-ink); }
-.player .play:hover { background: linear-gradient(#a5d5f8, #63adeb 12%, #3c86c6); }
+.player .play { width: 64px; background: linear-gradient(#f9b581, var(--cap) 12%, #d9742a); color: var(--cap-ink); }
+.player .play:hover { background: linear-gradient(#fbcba5, #f7a05c 12%, #e5853d); }
 .player svg { width: 18px; height: 18px; }
 .step svg { fill: none; stroke: currentColor; stroke-width: 2.4; }
 .play svg { fill: currentColor; }

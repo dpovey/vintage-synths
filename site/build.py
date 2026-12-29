@@ -266,11 +266,10 @@ def page(all_, kinds):
     hero = next(i for i in all_ if i["id"] == SITE["hero"]["synth"])
     synths = sum(i["kind"] != "Effects" for i in all_)
     menu, body = groups(all_, kinds)
-    logo = Path("site/logo.svg")
     videos = "".join(f'<li><a href="{esc(v["address"])}"><img src="pictures/{v["picture"]}" alt="" loading="lazy">{esc(v["title"])}</a></li>' for v in SITE["videos"])
     return Template(Path("site/page.html").read_text()).substitute(
         said, style=Path("site/style.css").read_text(), script=Path("site/page.js").read_text(), address=SITE["address"], repo=REPO,
-        name=logo.read_text() if logo.exists() else "Vintage Synths", synths=synths, effects=len(all_) - synths, menu=menu, groups=body,
+        synths=synths, effects=len(all_) - synths, menu=menu, groups=body,
         hero_picture=picture(hero, "(min-width: 700px) 92vw, 220vw", HERO_WIDTHS, False), hero_player=player(hero, True), hero_name=hero["name"], hero_based=esc(based(hero))[0].lower() + esc(based(hero))[1:],
         keys=keys(), closeness=closeness(all_), file=file, version=r["version"], page=f"{REPO}/releases/tag/v{r['version']}",
         videos=f'<section id="videos" aria-labelledby="videos-h"><h2 id="videos-h">Recreating the sounds of …</h2><ul class="videos">{videos}</ul></section>' if videos else "",
@@ -327,12 +326,15 @@ def build(all_, text):
         jobs.append((webp, source, w, OUT / f"pictures/{id}-{w}.webp"))
     with ThreadPoolExecutor(6) as pool:
         quiet = sum(pool.map(lambda j: bool(j[0](*j[1:])), jobs))
-    # what a message or a post shows of the link
-    run("ffmpeg", "-y", "-i", clean, "-vf", "crop=2720:1428:80:2,scale=1200:630:flags=lanczos", "-q:v", "4", OUT / "preview.jpg")
+    # what a message or a post shows of the link: the logo over the first synth
+    run("ffmpeg", "-y", "-i", clean, "-i", "logo/logo-on-dark.png", "-filter_complex",
+        "color=0x141517:s=1200x630[g];[0]scale=1200:-2:flags=lanczos[s];[1]scale=760:-2:flags=lanczos[l];[g][s]overlay=0:210:shortest=1[a];[a][l]overlay=(W-w)/2:58",
+        "-frames:v", "1", "-q:v", "4", OUT / "preview.jpg")
     clean.unlink()
     for f in Path("site/fonts").iterdir():
         shutil.copy(f, OUT / "fonts")
-    shutil.copy("app/icon/icon.svg", OUT)
+    for f in ("app/icon/icon.svg", "logo/logo-on-light.svg", "logo/logo-on-dark.svg"):
+        shutil.copy(f, OUT)
     (OUT / "index.html").write_text(text)
     files = [f for f in OUT.rglob("*") if f.is_file()]
     print(f"ok site: {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB in {OUT}; {quiet} clips stay quieter than the rest, held by their peaks")
