@@ -184,12 +184,16 @@ def step(low=0.06,at=0.001):
     """A ROM output: 5 V, low for a while."""
     return lambda t: np.where((t>=at)&(t<at+low),0.15,5.0)
 def rom(n,node,low=0.06,at=0.001):
-    # low through the output's transistor, up through 22k
-    t0=at
+    # low through the output's transistor; it really rises again through 22k, which only a second stroke would hear
     n.v('rom_'+node, step(low,at)); n.r('rom_'+node,node,300.0)
-def mixer(n,ins):
-    """ins: list of (node of the pot's wiper, ohms)."""
+# What each channel's knob leads through to the mixer: bass, snare, cymbal, hi-hat, toms and congas, rim shot and its like.
+LEGS=[56e3,33e3,2.2e3,22e3,39e3,22e3]
+def mixer(n,ins,others=1.0):
+    """ins: list of (node of the pot's wiper, ohms). All channels meet before the capacitor, so the others, with their knobs here, load this one."""
     for w,r in ins: n.r(w,'sum',r)
+    left=list(LEGS)
+    for _,r in ins: left.remove(r)
+    for r in left: n.r('sum','0',r+1/(1/(1e3+10e3*(1-others)+1)+1/(10e3*others+1)))
     n.c('sum','m-',1e-6); n.v('half',7.5); n.amp('half','m-','mix'); n.r('m-','mix',33e3)
 def tee(n,p,out,r,c,leg,**k):
     m,mid=out+'-',out+'t'
@@ -235,17 +239,20 @@ def rim(secs=0.08,level=1.0,low=0.06,**k):
 def claves(secs=0.08,level=1.0,low=0.06,r83=68e3,dio=(2.5e-9,1.75),off=1.0,**k):
     n=Net(); n.v('v1',15.0); n.r('v1','v13',2.2e3); n.c('v13','0',10e-6); rom(n,'in',low)
     n.c('in','0',.01e-6); n.c('in','a',.022e-6); n.r('a','0',47e3); n.d('b','a'); n.r('b','0',47e3); n.c('b','c',.022e-6); n.r('c','+',r83)
-    n.r('v13','+',4.7e3); n.r('+','0',10e3); tee(n,'+','o',1e6,.0033e-6*off,390.0,**k)
-    n.c('o','d',.01e-6); n.r('d','g',390e3); n.r('v13','g',4.7e3); n.r('g','0',10e3); n.c('g','0',.01e-6); tee(n,'g','o2',1e6,.0033e-6,390.0,**k)
+    n.r('v13','+',4.7e3); n.r('+','0',10e3); tee(n,'+','o',1e6,.0033e-6,390.0,**k)
+    n.c('o','d',.01e-6); n.r('d','g',390e3); n.r('v13','g',4.7e3); n.r('g','0',10e3); n.c('g','0',.01e-6); tee(n,'g','o2',1e6,.0033e-6*off,390.0,**k)
     n.c('o2','e',1e-6); n.r('e','0',100e3); n.d('e','f',*dio); n.d('f','e',*dio); n.r('f','sub',1e6); clicks(n,level,k)
     return n.run(secs,['o','o2','s','mix'],H)
+# legs of 240 and 196 ohms
+TRIMS=(.70,.48)
 def drum(secs=0.7,level=1.0,low=0.06,high=False,conga=False,trim=0.5,hiss=1.0,**k):
     n=Net(); n.v('v1',15.0); n.r('v1','v10',2.2e3); n.c('v10','0',10e-6); n.r('v10','x',4.7e3); n.r('x','0',10e3); rom(n,'in',low)
     n.c('in','a',.01e-6); n.r('a','0',1e6); n.d('l','a'); n.r('l','0',100e3); n.c('l','c',1e-6); n.r('c','+',47e3)
     n.r('v10','+',4.7e3); n.r('+','0',10e3); c=(.056 if high else .068)*1e-6
     m=tee(n,'+','o',1.5e6,c,100+200*trim,**k)
-    n.r(m,'u',(1e6 if high else 2.2e6)+((2.2e6 if high else 1e6) if conga else 300.0)); n.c('u','v',1e-6); n.d('v','o'); n.d('o','v')
+    n.r(m,'u',(1e6 if high else 2.2e6)+(300.0 if conga else (2.2e6 if high else 1e6))); n.c('u','v',1e-6); n.d('v','o'); n.d('o','v')
     if high: n.r('v','o',2.2e6)
+    # The switches are labelled the other way round, closed for toms. All four recorded drums fit only as it is here (notes/drum79.md)
     n.r('l','l2',680e3 if high else 330e3); n.c('l2','j',.01e-6); n.r('o','o3',1e6 if high else 430e3); n.c('o3','j',.01e-6)
     if conga:
         n.v('p',pink(secs,hiss)); n.r('p','pk',2.2e3); n.r('pk','0',1.5e3)
@@ -266,7 +273,7 @@ def squares(secs,hz,delay=True,seed=3):
         d=(10e3*c*np.log(2) if delay else 0)*f; q=(t*f+p)%1; out.append((q>=d)&(q<0.5))
     return out
 def ring1(secs,hz=PRINTED,**k):
-    s=squares(secs,hz,**k); x=(s[0]^s[1]).astype(float)+(s[2]^s[3])+(s[4]^s[5]); return 5*x/3-0.6
+    s=squares(secs,hz,**k); x=(s[0]^s[1]).astype(float)+(s[2]^s[3])+(s[4]^s[5]); return np.maximum(5*x/3-0.6,0)
 def stack(n,mid,rb,b,col,beta):
     """The ring's transistor over the envelope's, with their junctions' capacitance."""
     n.q(mid,rb,'p',beta=beta); n.q(col,b,mid,beta=beta); n.c(rb,'p',8e-12); n.c(rb,mid,4.5e-12); n.c(b,mid,8e-12); n.c(b,col,4.5e-12)
@@ -324,12 +331,12 @@ def lines(x, sr, a, b, n=6):
 def to48(x):
     y=x[-1].astype(np.float64); y=y-y[:900].mean(); return resample_poly(decimate(y,5,ftype='fir'),6,25)
 # Choices that the drawing leaves open; notes/drum79.md says where they come from.
-WHITE,PINK,TRIM,CLAVES=.6,.3,1.0,.95
+WHITE,PINK,CLAVES=.6,.3,1.05
 def drums(hz):
     return {'bass':bass,'snare':lambda:snare(hiss=WHITE),'snare_body':lambda:snare(hiss=0),'rim':rim,'claves':lambda:claves(off=CLAVES),
-        'tom_low':lambda:drum(trim=TRIM),'tom_high':lambda:drum(high=True,trim=TRIM),
-        'conga_low':lambda:drum(conga=True,trim=TRIM,hiss=PINK),'conga_high':lambda:drum(high=True,conga=True,trim=TRIM,hiss=PINK),
-        'conga_dry':lambda:drum(conga=True,trim=TRIM,hiss=0),
+        'tom_low':lambda:drum(trim=TRIMS[0]),'tom_high':lambda:drum(high=True,trim=TRIMS[1]),
+        'conga_low':lambda:drum(conga=True,trim=TRIMS[0],hiss=PINK),'conga_high':lambda:drum(high=True,conga=True,trim=TRIMS[1],hiss=PINK),
+        'conga_dry':lambda:drum(conga=True,trim=TRIMS[0],hiss=0),
         'hat':lambda:hat(hz=hz),'hat_open':lambda:hat(shut=False,open_=True,hz=hz,secs=.5),'cymbal':lambda:cymbal(hz=hz,secs=.5),'bell':lambda:bell(hz=hz)}
 if __name__=='__main__':
     if len(sys.argv)<2: sys.exit(__doc__)
