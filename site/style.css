@@ -32,7 +32,7 @@ img { display: block; max-width: 100%; height: auto; }
 
 .top, main > section, footer { padding-inline: var(--edge); max-width: 84rem; margin-inline: auto; }
 
-.whole, .closeness a, h4 { white-space: nowrap; }
+.whole, .closeness a, article h4 { white-space: nowrap; }
 
 /* the first screen */
 .top { padding-top: 1.1rem; padding-bottom: 1.4rem; display: grid; gap: .9rem 3rem; }
@@ -146,8 +146,12 @@ article p { max-width: 34em; }
 .closeness dd { margin: 0; line-height: 1.7; }
 @media (min-width: 800px) { .closeness div { grid-template-columns: 1fr 2fr; } }
 #download .get { margin-top: 1.4rem; }
-.columns { display: grid; gap: 0 4rem; }
-@media (min-width: 900px) { .columns { grid-template-columns: 1fr 1fr; } }
+.gets { display: grid; gap: 0 4rem; }
+@media (min-width: 900px) { .gets { grid-template: auto 1fr / 1fr 1fr; } .other { grid-area: 1 / 2 / 3; } }
+.other { margin-bottom: 1rem; }
+.gets .fault { border: 2px solid var(--cap); border-radius: 4px; padding: 1rem 1.2rem 1.2rem; margin-top: 1.6rem; background: var(--raised); }
+#download .fault h3 { margin-top: 0; }
+#download h4 { font-size: 1.125rem; margin-top: 1.2rem; }
 #download h3 { margin: 2.2rem 0 .6rem; }
 #download p, #download li, footer p, footer li { max-width: 40em; }
 #download p + p, #download ol + p, #download ul + p, footer p, footer details { margin-top: .8rem; }

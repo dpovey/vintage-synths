@@ -2,11 +2,12 @@
 """Make the website in target/site from the repository's own documents, pictures and recordings.
 
   site/build.py              the whole site; needs ffmpeg, and cwebp from the webp package
+  site/build.py --downloads  fetches the release's files from their public addresses and compares them with site/site.json
   site/build.py --check      only reads the sources and fills in the page: fails if a synth, a picture, a clip, a heading or the end of a link is missing
 
 What comes from where: notes/website.md. What is only for the site is in site.json.
 """
-import html, json, math, os, re, runpy, shutil, subprocess, sys
+import hashlib, html, json, math, os, re, runpy, shutil, subprocess, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from string import Template
@@ -50,15 +51,17 @@ def inline(text, page, here=()):
             return f"<code>{esc(m[1])}</code>"
         if m[2]:
             return f"<strong>{inline(m[2], page, here)}</strong>"
+        if m[5]:
+            return f"<em>{inline(m[5], page, here)}</em>"
         return f'<a href="{esc(link(m[4], page, here))}">{inline(m[3], page, here)}</a>'
     out, at = "", 0
-    for m in re.finditer(r"`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)", text):
+    for m in re.finditer(r"`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|\*([^*\s][^*]*)\*", text):
         out, at = out + esc(text[at:m.start()], False) + one(m), m.end()
     return out + esc(text[at:], False)
 
 
 def markdown(text, page, here=()):
-    """Paragraphs and lists, all that the sections taken from the documents have."""
+    """Paragraphs, lists and small headings, all that the sections taken from the documents have."""
     out, kind = [], None
     # an item after an indented paragraph starts a block of its own
     for block in re.split(r"\n\s*\n|(?<=\n)(?=\d+\. )", text.strip()):
@@ -74,6 +77,9 @@ def markdown(text, page, here=()):
             kind = tag
         elif block.startswith("   ") and out and out[-1].startswith("</"):   # a second paragraph of the last item
             out[-2] = out[-2].removesuffix("</li>") + f"<p>{inline(' '.join(block.split()), page, here)}</p></li>"
+        elif block.startswith("### "):
+            out.append(f"<h4>{inline(block[4:], page, here)}</h4>")
+            kind = None
         elif not block.startswith(("![", "<img", "```", "|")):
             out.append(f"<p>{inline(' '.join(block.split()), page, here)}</p>")
             kind = None
@@ -259,29 +265,46 @@ def keys():
     return out + f'<b style="left:{x / w:.3%};top:{y / h:.3%};width:{dw / w:.3%};height:{dh / h:.3%}"></b>'
 
 
-def page(all_, kinds):
+def address(d):
+    return f"{REPO}/releases/download/{d['tag']}/{d['file']}"
+
+
+def downloads():
+    """The part of the page about the release, from its notes; and in a few words what is out."""
     r = SITE["release"]
     notes = f"notes/release-{r['version']}.md"
-    heads = {"needs": "What you need", "blocked": "macOS blocks the installer", "install": "Install", "limits": "Known limits", "wrong": "If something is wrong"}
-    here = [h.lower().replace(" ", "-") for h in heads.values()]
-    signed = "unsigned" not in r["file"]   # then macOS opens it, and there is nothing to say about that
-    need(signed != (f"\n## {heads['blocked']}\n" in Path(notes).read_text()), f"{notes} and the file's name in site/site.json disagree on whether it is signed")
-    said = {k: "" if k == "blocked" and signed else
-            markdown(section(notes, h).replace("`SHA-256 OF THE PKG`", f"`{r['sha256']}`" if r["sha256"] else "the number on the release page."), notes, here) for k, h in heads.items()}
-    need(r["file"] in said["install"] + said["blocked"], f"{notes} doesn't name {r['file']}")
-    install, blocked = (f'<h3 id="{here[at]}">{heads[k]}</h3>\n{said[k]}' for at, k in ((2, "install"), (1, "blocked")))
-    said["left"], said["right"] = ("", install) if signed else (install, blocked)
-    file = f"{REPO}/releases/download/v{r['version']}/{r['file']}"
+    heads = re.findall(r"^## (.+)$", Path(notes).read_text(), re.M)
+    slug = lambda h: h.lower().replace(" ", "-")
+    # a section that not every release has
+    maybe = lambda h: told(h) if h in heads else ""
+
+    def told(h):
+        text = section(notes, h)
+        for system, mark in (("mac", "PKG"), ("windows", "EXE")):
+            text = text.replace(f"SHA-256 OF THE {mark}", r[system]["sha256"] if r[system] else "")
+        return f'<h3 id="{slug(h)}">{h}</h3>\n' + markdown(text, notes, [slug(x) for x in heads])
+
+    signed = "unsigned" not in r["mac"]["file"]   # then macOS opens it, and there is nothing to say about that
+    blocked = maybe("macOS blocks the installer")
+    need(signed != bool(blocked), f"{notes} and the file's name in site/site.json disagree on whether it is signed")
+    out = {"needs": told("What you need"), "install": blocked + told("Install"), "limits": told("Known limits"), "wrong": told("If something is wrong"), "release": ""}
+    fault, windows = maybe("Known fault on the Mac"), maybe("Windows") if r["windows"] else ""
+    for system, text in (("mac", out["install"]), ("windows", windows)):
+        need(not r[system] or r[system]["file"] in text, f"{notes} doesn't name {r[system] and r[system]['file']}")
     # until the release is out there is nothing to link to
-    get, windows, release, state = "<p><strong>Not out yet.</strong> The first download will be here.</p>", "", "", f"Version {r['version']}, not out yet"
-    if r["out"]:
-        need(r["sha256"] and r["size"], "a release that is out needs its sha256 and size in site/site.json")
-        get = (f'<p class="get"><a class="cap" href="{file}">Download {r["version"]} for Mac</a> <span>Free, {r["size"]}.'
-               + ("" if signed else f' Unsigned beta: macOS blocks it until you allow it, <a href="#{here[1]}">as explained below</a>.') + "</span></p>")
-        if r["windows"]:
-            windows = f'<p>For Windows 11 there is <a href="{REPO}/releases/tag/{r["windows"]}">a beta that nobody has played on a real PC yet</a>.</p>'
-        release = f'<p><a href="{REPO}/releases/tag/v{r["version"]}">Release page, with how to uninstall</a></p>'
-        state = f"Version {r['version']}" + ("" if signed else ", an unsigned beta")
+    if not r["out"]:
+        return {**out, "get": "<div><p><strong>Not out yet.</strong> The first download will be here.</p></div>"}, f"Version {r['version']}, not out yet"
+    beta = "Beta. " if r["beta"] else ""
+    button = lambda system, name: (f'<p class="get"><a class="cap" href="{address(r[system])}">Download {r["version"]} for {name}</a> '
+                                   f'<span>{beta}Free, {r[system]["bytes"] / 1e6:.0f} MB</span></p>')
+    out["get"] = (f'<div>{button("mac", "Mac")}' + (f'<div class="fault">{fault}</div>' if fault else "") + "</div>"
+                  + (f'<div class="other">{button("windows", "Windows")}{windows}</div>' if windows else ""))
+    out["release"] = f'<p><a href="{REPO}/releases/tag/{r["mac"]["tag"]}">Release page, with how to uninstall</a></p>'
+    return out, f"Version {r['version']}" + (", a beta" if r["beta"] else "") + (" for Mac and Windows" if windows else " for Mac")
+
+
+def page(all_, kinds):
+    said, state = downloads()
     readme = section("README.md", "How close to the originals")
     owners = need(re.search(r"^The makers' product names.*?(?=\n\n|\Z)", readme, re.M | re.S), "the README's notice on the makers' names has changed")[0]
     hero = next(i for i in all_ if i["id"] == SITE["hero"]["synth"])
@@ -292,7 +315,7 @@ def page(all_, kinds):
         said, style=Path("site/style.css").read_text(), script=Path("site/page.js").read_text(), address=SITE["address"], repo=REPO,
         synths=synths, effects=len(all_) - synths, menu=menu, groups=body,
         hero_picture=picture(hero, "(min-width: 700px) 92vw, 220vw", HERO_WIDTHS, False), hero_player=player(hero, True), hero_name=hero["name"], hero_based=esc(based(hero))[0].lower() + esc(based(hero))[1:],
-        keys=keys(), closeness=closeness(all_), get=get, windows=windows, release=release, state=state,
+        keys=keys(), closeness=closeness(all_), state=state,
         videos=f'<section id="videos" aria-labelledby="videos-h"><h2 id="videos-h">Recreating the sounds of …</h2><ul class="videos">{videos}</ul></section>' if videos else "",
         owners=inline(" ".join(owners.split()), "README.md"), licences=markdown(section("README.md", "Licences"), "README.md"))
 
@@ -345,6 +368,20 @@ def hero_source(to):
     run("ffmpeg", "-y", "-i", f"demo/{i}.png", "-filter_complex", ";".join(steps), "-map", f"[{out}]", "-frames:v", "1", to)
 
 
+def fetched(d):
+    """One file of the release, as a visitor gets it."""
+    sum_, size = hashlib.sha256(), 0
+    try:
+        with urllib.request.urlopen(address(d), timeout=60) as r:
+            while part := r.read(1 << 20):
+                sum_.update(part)
+                size += len(part)
+    except OSError as e:
+        sys.exit(f"FAIL site: {address(d)}: {e}")
+    need((size, sum_.hexdigest()) == (d["bytes"], d["sha256"]), f"{address(d)} has {size} bytes and SHA-256 {sum_.hexdigest()}, not what site/site.json says")
+    print(f"ok download: {d['file']}, {size} bytes")
+
+
 def build(all_, text):
     shutil.rmtree(OUT, ignore_errors=True)
     for d in ("clips", "pictures", "fonts"):
@@ -378,6 +415,9 @@ def build(all_, text):
 
 
 if __name__ == "__main__":
+    if "--downloads" in sys.argv[1:]:
+        r = SITE["release"]
+        sys.exit(any(fetched(d) for d in (r["mac"], r["windows"]) if d) if r["out"] else "FAIL site: site/site.json says the release isn't out")
     all_, kinds = instruments()
     for i in all_:
         i["clips"] = parts(i["id"]) if i["id"] in SITE["effects"] else clips(i["id"])

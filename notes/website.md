@@ -3,7 +3,7 @@
 For whoever changes the site, or a document, picture or recording that it shows. `site/build.py` makes one page from what the repository already has, so a synth's name, picture, description and sounds are changed
 where they always were, and the site follows. [Interactive diagram](website-flow.html) from the sources to the page (download it and open it in a browser).
 
-It isn't online yet. Nothing publishes it, and it goes up only after the first release is out.
+It is at [dpovey.github.io/vintage-synths](https://dpovey.github.io/vintage-synths/), and [changes there by itself](#publishing) when main does.
 
 ## To build and see it
 
@@ -23,9 +23,9 @@ python3 -m http.server -d target/site
 | Pictures and their descriptions for screen readers | `demo/<id>.png`, and the picture's text in the synth's manual |
 | Sound clips | `demo/<id>-presets.m4a`, cut into its patches; for the effects, the recordings named in `site/site.json` |
 | How close each is to the original, the makers' names, licences | [README.md](../README.md#how-close-to-the-originals) |
-| What you need, installing, the macOS warning, known limits | `notes/release-<version>.md` |
+| What you need, installing, known faults and limits, Windows | `notes/release-<version>.md` |
 | Logo and icon | `logo/`, `app/icon/icon.svg` |
-| Version, its file, whether it is out; the first synth; song videos | `site/site.json` |
+| The release's version and files; the first synth; song videos | `site/site.json` |
 | The opening, the headings and the part about the app | `site/page.html` |
 
 ## When the check fails
@@ -52,11 +52,19 @@ It names the file to change. The likely ones:
 
 ## A new release
 
-1. Write `notes/release-<version>.md` with the headings of the last one.
-2. Change `release` in `site/site.json`: `version`, `file`, `sha256` and `size`. With "unsigned" in the file's name the page calls it an unsigned beta and takes "macOS blocks the installer" from the notes; without it,
-   the notes must not have that section.
-3. If there is a Windows release, put its tag in `windows`.
-4. Set `out` to `true` once the file can be downloaded. Until then the page links to no download.
+1. Publish the files on GitHub first. The page links to them, and is made only if they are there.
+2. Push one commit to main with both:
+   - `notes/release-<version>.md`, with the headings of the last one. "Known fault on the Mac", "Windows" and "macOS blocks the installer" are for the releases that need them: without the section, its part of the page
+     goes too. `SHA-256 OF THE PKG` and `SHA-256 OF THE EXE` stand for the numbers, which the page takes from the next file.
+   - `release` in `site/site.json`: `version`, `beta`, and for each file its `tag`, name, `bytes` and `sha256`. No Windows file: `"windows": null`.
+3. Watch the run under Actions > Website. It downloads both files as a visitor would and compares them with `site.json`. If anything differs it stops, and the site stays as it was.
+
+"unsigned" in the Mac file's name says that macOS will block it; then the notes must have that section, and otherwise not. `"out": false` takes the downloads off the page, but the site isn't published like that.
+
+## Publishing
+
+[The workflow](../.github/workflows/website.yml) makes the site and puts it on GitHub Pages at [dpovey.github.io/vintage-synths](https://dpovey.github.io/vintage-synths/). It runs by itself when something the page shows
+changes on main, or by hand under Actions. To take the site down, choose Unpublish site in the repository's settings, under Pages.
 
 ## A song video
 

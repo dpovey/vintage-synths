@@ -1,0 +1,41 @@
+# Makes the website with site/build.py and puts it on GitHub Pages: notes/website.md.
+# By itself when something the site shows changes on main, or by hand: Actions > Website > Run workflow.
+name: Website
+on:
+  push:
+    branches: [main]
+    paths: [site/**, logo/**, app/icon/icon.svg, app/src/synths.rs, demo/**, patches/**, plugins/*/README.md, README.md, notes/release-*.md, scripts/synth, scripts/sounds.py, .github/workflows/website.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: website
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # the page must never offer a file that isn't there, or isn't ours: then the last good site stays up
+      - run: site/build.py --downloads
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends ffmpeg webp
+      - run: site/build.py
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: target/site
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
