@@ -4,7 +4,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: [site/**, logo/**, app/icon/icon.svg, app/src/synths.rs, demo/**, patches/**, plugins/*/README.md, README.md, notes/release-*.md, scripts/synth, scripts/sounds.py, .github/workflows/website.yml]
+    paths: [site/**, logo/**, app/icon/icon.svg, app/src/synths.rs, demo/**, patches/**, plugins/*/README.md, README.md, notes/release-*.md, notes/recordings.md, docs/**, scripts/synth, scripts/sounds.py, scripts/pictures.py, scripts/anchors.py, .github/workflows/website.yml]
   workflow_dispatch:
 permissions:
   contents: read

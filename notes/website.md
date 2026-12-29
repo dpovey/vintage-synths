@@ -55,8 +55,8 @@ It names the file to change. The likely ones:
 1. Publish the files on GitHub first. The page links to them, and is made only if they are there.
 2. Push one commit to main with both:
    - `notes/release-<version>.md`, with the headings of the last one. "Known fault on the Mac", "Windows" and "macOS blocks the installer" are for the releases that need them: without the section, its part of the page
-     goes too. `SHA-256 OF THE PKG` and `SHA-256 OF THE EXE` stand for the numbers, which the page takes from the next file.
-   - `release` in `site/site.json`: `version`, `beta`, and for each file its `tag`, name, `bytes` and `sha256`. No Windows file: `"windows": null`.
+     goes too. The check stops at a heading it doesn't know, so that a warning can't go missing.
+   - `release` in `site/site.json`: `version`, `beta`, and for each file its `tag`, name, `bytes` and `sha256`. The notes must have the same names and numbers. No Windows file: `"windows": null`.
 3. Watch the run under Actions > Website. It downloads both files as a visitor would and compares them with `site.json`. If anything differs it stops, and the site stays as it was.
 
 "unsigned" in the Mac file's name says that macOS will block it; then the notes must have that section, and otherwise not. `"out": false` takes the downloads off the page, but the site isn't published like that.

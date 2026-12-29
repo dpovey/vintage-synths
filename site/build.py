@@ -275,14 +275,17 @@ def downloads():
     notes = f"notes/release-{r['version']}.md"
     heads = re.findall(r"^## (.+)$", Path(notes).read_text(), re.M)
     slug = lambda h: h.lower().replace(" ", "-")
-    # a section that not every release has
+    always, some, unseen = ("What you need", "Install", "Known limits", "If something is wrong"), ("Known fault on the Mac", "macOS blocks the installer", "Windows"), ("How close to the originals", "Uninstall")
+    # a warning whose heading was written differently must not go missing
+    need(not (odd := set(heads) - {*always, *some, *unseen}), f"{notes} has headings that the site doesn't know: {', '.join(sorted(odd))}")
+    shown = [slug(h) for h in heads if h not in unseen and (h != "Windows" or r["windows"])]
     maybe = lambda h: told(h) if h in heads else ""
 
     def told(h):
         text = section(notes, h)
         for system, mark in (("mac", "PKG"), ("windows", "EXE")):
             text = text.replace(f"SHA-256 OF THE {mark}", r[system]["sha256"] if r[system] else "")
-        return f'<h3 id="{slug(h)}">{h}</h3>\n' + markdown(text, notes, [slug(x) for x in heads])
+        return f'<h3 id="{slug(h)}">{h}</h3>\n' + markdown(text, notes, shown)
 
     signed = "unsigned" not in r["mac"]["file"]   # then macOS opens it, and there is nothing to say about that
     blocked = maybe("macOS blocks the installer")
@@ -290,14 +293,16 @@ def downloads():
     out = {"needs": told("What you need"), "install": blocked + told("Install"), "limits": told("Known limits"), "wrong": told("If something is wrong"), "release": ""}
     fault, windows = maybe("Known fault on the Mac"), maybe("Windows") if r["windows"] else ""
     for system, text in (("mac", out["install"]), ("windows", windows)):
-        need(not r[system] or r[system]["file"] in text, f"{notes} doesn't name {r[system] and r[system]['file']}")
+        for what in ("file", "sha256") if r[system] else ():
+            need(r[system][what] in text, f"{notes} doesn't have what site/site.json has for {system}: {r[system][what]}")
     # until the release is out there is nothing to link to
     if not r["out"]:
         return {**out, "get": "<div><p><strong>Not out yet.</strong> The first download will be here.</p></div>"}, f"Version {r['version']}, not out yet"
     beta = "Beta. " if r["beta"] else ""
     button = lambda system, name: (f'<p class="get"><a class="cap" href="{address(r[system])}">Download {r["version"]} for {name}</a> '
                                    f'<span>{beta}Free, {r[system]["bytes"] / 1e6:.0f} MB</span></p>')
-    out["get"] = (f'<div>{button("mac", "Mac")}' + (f'<div class="fault">{fault}</div>' if fault else "") + "</div>"
+    warning = "" if signed else '<p>macOS blocks it until you allow it, <a href="#macos-blocks-the-installer">as explained below</a>.</p>'
+    out["get"] = (f'<div>{button("mac", "Mac")}{warning}' + (f'<div class="fault">{fault}</div>' if fault else "") + "</div>"
                   + (f'<div class="other">{button("windows", "Windows")}{windows}</div>' if windows else ""))
     out["release"] = f'<p><a href="{REPO}/releases/tag/{r["mac"]["tag"]}">Release page, with how to uninstall</a></p>'
     return out, f"Version {r['version']}" + (", a beta" if r["beta"] else "") + (" for Mac and Windows" if windows else " for Mac")
