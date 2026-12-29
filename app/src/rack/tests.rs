@@ -62,3 +62,18 @@ fn settings_that_cannot_be_read_are_set_aside() {
     drop(r);
     fs::remove_dir_all(d).unwrap();
 }
+
+/// A keyboard's volume slider, which sends CC 7, turns the volume of the synth, and the synth's own settings don't mention it.
+#[test]
+fn a_volume_slider_works() {
+    let e = synths::ALL.iter().find(|e| e.id == "monor82").unwrap();
+    let mut s = crate::clap::Synth::new(&e.synth);
+    s.activate(48000.0);
+    s.start();
+    let mut play = |midi: &[[u8; 3]]| s.process(midi, &mut [0.0; 256], &mut [0.0; 256]);
+    for v in [127, 90, 40] { play(&[[0xb0, 7, v]]) }
+    s.stop();
+    let saved = String::from_utf8(s.face().save()[8..].to_vec()).unwrap();
+    assert!(saved.contains(r#""[{\"volume\":0.3149"#), "{saved}");
+    assert!(saved.contains("\"bindings\":\"[]\""), "{saved}");
+}

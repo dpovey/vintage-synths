@@ -19,7 +19,7 @@ The original has no envelope: a sound starts, swells and ends because the left h
 | Mod wheel | vibrato | volume |
 
 - **On a Launchkey 61:** use HAND with the left hand on the mod wheel and the right on the keys. Its nine faders are INTENSITY, BREATH, MUTE, ATTACK, FALL, HAND TIME, VIBRATO, the
-  speakers' balance and VOLUME; the first is an intensity key too. Its knobs are vibrato rate, VALVES, PLAYERS, LOOSE, POWER, APART, FEEL and KEY TRAVEL. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+  speakers' balance and VOLUME; the first is an intensity key too. Its knobs are vibrato rate, VALVES, PLAYERS, LOOSE, POWER, APART, FEEL and KEY TRAVEL. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 - **On a small keyboard such as a microKEY:** use EASY with KEYS on GLIDE and play legato: each note slides into the next. Overlapping keys keep the sound going; a
   gap ends it.
 - **On a trackpad or with a mouse:** press on the dark strip and drag. Sideways is the pitch, across all six octaves; upwards is louder, and its bottom edge is nearly silent.

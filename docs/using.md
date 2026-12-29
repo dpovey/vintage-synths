@@ -42,8 +42,10 @@ testing.
   line shows where the hardware is.
 - **Novation Launchkey 61:** its faders and knobs work without learning; each manual says what they move.
   - **MK3 and MK4:** in DAW mode, by the numbers in Novation's guides: not tried on either keyboard. Custom modes send their own numbers: use learn.
-  - **MK2:** in Basic mode on MIDI channel 1, as it comes. The ninth fader isn't bound, because it sends the MIDI number for
-    volume (CC 7), and a fade in a song would turn the synth down with it. To use it, right-click the control and move the fader.
+  - **MK2:** in Basic mode on MIDI channel 1, as it comes. The ninth fader sends the MIDI number for volume (CC 7). In
+    the app that turns the synth's volume, from any keyboard (except on channel 16); Desk-E71 and Grid-E71 have none, so there it moves what the manual
+    gives the ninth fader. In a host it isn't bound, because a fade in a song would turn the synth down with it: right-click a
+    control and move the fader.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else.
   The manuals say where a synth differs. Wheels and benders on the panel work with the mouse.
 

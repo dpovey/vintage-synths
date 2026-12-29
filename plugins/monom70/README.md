@@ -41,7 +41,7 @@ A synth for one note at a time, with three oscillators and a ladder filter, base
 
 ## Launchkey 61
 
-Faders: the mixer, contours and volume. Knobs: the filter, attacks, tuning of oscillators 2 and 3, and glide. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+Faders: the mixer, contours and volume. Knobs: the filter, attacks, tuning of oscillators 2 and 3, and glide. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

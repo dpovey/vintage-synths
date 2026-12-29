@@ -39,7 +39,7 @@ A synth for chords, with six voices and a stereo chorus, based on the Roland Jun
 
 ## Launchkey 61
 
-Faders: the envelope, sub, noise, PWM, level and volume. Knobs: both filters, LFO rate and chorus. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+Faders: the envelope, sub, noise, PWM, level and volume. Knobs: both filters, LFO rate and chorus. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

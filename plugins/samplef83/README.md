@@ -78,7 +78,7 @@ From a shell, `scripts/synth sequence` prints and sets all of it as text, and `s
 
 ## Launchkey 61
 
-Faders: the levels of the eight sounds, and volume. Knobs: all filters, then sound 1's filter, attack, damping, first loop segment, loop length and start, and glide speed. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+Faders: the levels of the eight sounds, and volume. Knobs: all filters, then sound 1's filter, attack, damping, first loop segment, loop length and start, and glide speed. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

@@ -38,7 +38,7 @@ A synth for chords, with five or ten voices, based on the Sequential Circuits Pr
 
 ## Launchkey 61
 
-Faders: both envelopes and volume. Knobs: the filter, mixer, LFO and poly-mod. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+Faders: both envelopes and volume. Knobs: the filter, mixer, LFO and poly-mod. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

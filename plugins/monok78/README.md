@@ -74,7 +74,7 @@ quicker and wobbles more.
 ## Launchkey 61
 
 Faders: the mixer, frequency modulation, envelope 2 and volume. Knobs: both filters' cutoff and peak, the low-pass's two modulation amounts, MG frequency
-and VCO 2's pitch. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+and VCO 2's pitch. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

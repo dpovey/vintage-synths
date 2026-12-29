@@ -112,7 +112,8 @@ ref common
 choices+="<choice id=\"synths\" title=\"Synths\"/><choice id=\"effects\" title=\"Effects and vocoder\"/>"
 choices+="<choice id=\"common\" title=\"Licences and uninstaller\" enabled=\"false\"><pkg-ref id=\"$ID.common\"/></choice>"
 cp LICENSE "$OUT/resources/LICENSE.txt"
-logo=""; [[ ! -f scripts/release/mac/logo.png ]] || { cp scripts/release/mac/logo.png "$OUT/resources/"; logo='<img src="logo.png" width="96" alt="">'; }
+# the picture goes into the page itself: productbuild leaves out any file that its script doesn't name
+logo=""; [[ ! -f scripts/release/mac/logo.png ]] || logo="<img src=\"data:image/png;base64,$(base64 -i scripts/release/mac/logo.png | tr -d '\n')\" width=\"96\" alt=\"\">"
 sed "s/NUMBER/$v/; s|<p>LOGO</p>|${logo:+<p>$logo</p>}|" scripts/release/mac/welcome.html > "$OUT/resources/welcome.html"
 cat > "$WORK/dist.xml" <<X
 <?xml version="1.0" encoding="utf-8"?>

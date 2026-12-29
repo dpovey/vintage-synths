@@ -36,7 +36,7 @@ pub struct Profile {
 /// CC 53-61, MK3 pots CC 21-28, MK4 encoders CC 85-92 (from the guide's touch-message example, 55h). Custom modes
 /// send whatever they were set up to send, so those are learned.
 /// MK2 in Basic mode, from its user guide, on the channel it leaves the factory with (1): sliders CC 41-48, pots CC 21-28.
-/// Its ninth slider sends CC 7, which songs and hosts send as a channel's volume: a fade in a MIDI file would turn the synth down for good. So that is learned too.
+/// Its ninth slider sends CC 7, which songs and hosts send as a channel's volume: a fade in a MIDI file would turn the synth down for good. So that is learned too, except in the app.
 pub const LAUNCHKEY_61: Profile = Profile {
     name: "Launchkey 61",
     faders: &[(15, 5, 9), (15, 53, 9), (0, 41, 8)],
@@ -505,7 +505,8 @@ impl Surface {
         }
         match over {
             // one that is still to be sent to the host stays, though it changes nothing: it is to say that the project has changed
-            Some(v) if near(v, param) && !sh.resend.has(i) => {
+            // nor does one that is back where the host still is, while another is on its way there
+            Some(v) if near(v, param) && !sh.resend.has(i) && get(&sh.committed[i]).is_none_or(|c| near(c, v)) => {
                 put(&sh.over[i], None);
                 sh.forget_sent(i);
                 param
@@ -749,6 +750,23 @@ mod tests {
         s.value(&sh, 3, 0.7);
         cc(&mut s, &sh, 0.3, 0.7);
         assert_eq!(s.value(&sh, 3, 0.7), 0.7, "the fader waits to be picked up");
+    }
+
+    #[test]
+    fn a_move_there_and_back_ends_where_the_fader_is() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind(15, 5, 3);
+        s.value(&sh, 3, 0.6);
+        cc(&mut s, &sh, 0.6, 0.6);
+        cc(&mut s, &sh, 0.61, 0.6);
+        sh.committed(3, 0.61);
+        cc(&mut s, &sh, 0.6, 0.6);
+        assert_eq!(s.value(&sh, 3, 0.6), 0.6);
+        assert_eq!((s.value(&sh, 3, 0.61), sh.to_commit(3, 0.61)), (0.6, Some(0.6)), "0.61 arrives late");
+        sh.committed(3, 0.6);
+        assert_eq!((s.value(&sh, 3, 0.6), sh.unsent(3, 0.6)), (0.6, None));
+        cc(&mut s, &sh, 0.9, 0.6);
+        assert_eq!(s.value(&sh, 3, 0.6), 0.9, "it still has hold");
     }
 
     #[test]

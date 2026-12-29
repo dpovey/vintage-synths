@@ -80,6 +80,8 @@ and three effects.
 - **F-485** (2026-12-29, measured) clap-wrapper lists an Audio Unit's parameters by number, which is made from the ID's letters, so a new parameter lands anywhere in the list; seen on six units. Logic ties automation to the
   place in the list, not to the ID: unverified here, sourced from JUCE's documentation. The first release is not affected. Evidence: `ids` in `scripts/auhost.m`,
   `notes/packaging.md` (A parameter's place in the list). Affects: every new parameter after 0.2.0.
+- **F-494** (2026-12-29, measured) `productbuild` packs only the pictures that its script names, so a picture that the installer's welcome page refers to is missing from the `.pkg`. The logo is therefore inside the page itself. Seen
+  in the unpacked installer, and the page drawn by Quick Look, not by the Installer. Evidence: `scripts/release/mac.sh`, `scripts/release/check-mac.sh`.
 - **F-486** (2026-12-29, measured) macOS rejects the unsigned `.pkg` of 0.2.0 with a browser's quarantine mark on it ("no usable signature"), so its user must allow it in System Settings. No file inside carries the mark, nor
   does any of 207 other plug-ins on one Mac, and the process that runs Audio Units for Logic is allowed to load code Apple hasn't signed (macOS 27.2). Evidence: `spctl`, `xattr` and `codesign`. Affects: release.
 - **F-487** (2026-12-29, unverified) The synths and the app should open without a second block once that installer has run, by F-486 and Apple's documentation. Nothing was installed to see it. Evidence: `notes/packaging.md` (Mac).
@@ -1093,6 +1095,7 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
   channel volume, which songs also send, so it is left to learn. CC 42 and 43 are also the fine parts of pan and expression: a song with those on channel 1 could move the second and third control; none has been seen. Its pads
   send notes 36 to 51 on channel 10, the drum machines' range. It sent no aftertouch in 46 strikes, but perhaps nobody pressed a key further. InControl mode wasn't recorded and isn't bound. Evidence: `LAUNCHKEY_61` in
   `crates/synth-surface`; the same numbers move the controls in the offline host, `mono_midi` in `scripts/check.sh`. Affects: `docs/using.md`.
+  Narrowed by F-496: in the app fader 9 is bound.
 - **F-493** (2026-12-29, unverified) The bindings for the Launchkey 61 MK3 and MK4 come from Novation's programmer's guides: DAW mode, channel 16. The MK4's encoder numbers conflict within the guide, so both sets are bound. Not tried
   on either keyboard. Evidence: `LAUNCHKEY_61` in `crates/synth-surface`. Affects: `docs/using.md`.
 - **F-489** (2026-12-29, measured) A control turned by hardware or a script while the synth's window is closed was heard but lost from the project, as the host's parameters didn't have it. A saved project now keeps such moves beside the
@@ -1103,8 +1106,13 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
 - **F-491** (2026-12-29, measured) A patch sent to a drum machine by a script lost a pattern row whose only hits are in the first three steps: as a number, such a row is too close to an empty one for the check that drops needless moves.
   Now it is played. Of 508 renders 12 changed, and they are exactly the patches with such a row, on Drum-K79, Drum-L82, Drum-Ob80 and Drum-R80. A patch chosen on the panel always had the hits. The recordings in `demo/` were made by a
   script and have not been made again. Evidence: `scripts/same_sound.py`, `a_step_of_a_drum_pattern_is_saved` in `crates/synth-surface`. Affects: the drum machines' demos.
+  Those recordings are now made again: F-495.
 - **F-492** (2026-12-29, measured) With the window open, a fast turn could jump back when several of its values were still on their way to the host, as with blocks longer than a frame of the window: only the last one sent counted as our
   own when it came back. Now the last eight do. Shown by `a_fast_turn_outruns_its_echoes` in `crates/synth-surface`; not tried in Logic.
+- **F-495** (2026-12-29, measured) The four drum machines' recordings in `demo/` lacked the hits of F-491 and are made again. They differ from the old ones only in seconds where patches with such a row play. Evidence: `scripts/demo.py --reel`.
+- **F-496** (2026-12-29, measured) In the app CC 7 is the synth's volume, on every channel but 16, where it is a Launchkey MK4's third fader. The app plays no songs itself; music software that sends it MIDI through a virtual cable
+  could still turn the volume down. What the player learned still wins, and nothing of it is saved. Desk-E71 and Grid-E71 have no
+  volume, so there it is the ninth fader's control. In a host it stays unbound (F-488). Evidence: `load_bindings` in `crates/synth-plugin`, `a_volume_slider_works` in `app`. Affects: `docs/using.md`.
 - **F-109** (2026-12-29, measured) Channel aftertouch reaches a synth as a pressure of every note, not as channel pressure, in the same way as pitch bend
   (F-22). `synth-plugin` handles both. Tested in the offline host; neither Launchkey nor any other keyboard has been checked for sending it. Evidence: `scripts/check.sh` (`digiy83`).
 

@@ -45,7 +45,7 @@ under a slider chooses which of two things that is. The slider sets how much.
 ## Launchkey 61
 
 Faders: the mixer, the ADSR, the AR's release and volume. Knobs: both filters, the low-pass's envelope and sample-and-hold amounts, LFO rate, oscillator 2's
-sample-and-hold or envelope amount, and portamento. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+sample-and-hold or envelope amount, and portamento. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

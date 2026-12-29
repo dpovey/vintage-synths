@@ -67,4 +67,4 @@ input.
 
 ## Launchkey 61
 
-Faders: both envelopes and volume. Knobs: the filter's cutoff, resonance and envelope amount, drive, both oscillators' levels, ring modulator and LFO rate. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+Faders: both envelopes and volume. Knobs: the filter's cutoff, resonance and envelope amount, drive, both oscillators' levels, ring modulator and LFO rate. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).

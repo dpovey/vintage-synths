@@ -18,7 +18,7 @@ use nih_plug::wrapper::state::ParamValue;
 use nih_plug_egui::EguiState;
 use std::collections::BTreeMap;
 use std::num::NonZeroU32;
-use std::sync::{Arc, OnceLock, RwLock, atomic::Ordering::Relaxed};
+use std::sync::{Arc, OnceLock, RwLock, atomic::{AtomicBool, Ordering::Relaxed}};
 pub use synth_panel::glow;
 use synth_panel::{Bindings, Editor as PanelEditor, Files, Library, Panel, Preset};
 use synth_dsp::arp::Transport;
@@ -210,6 +210,9 @@ macro_rules! jacks {
     };
 }
 
+/// Whether this program makes its synths itself, as the app does, and no host with songs plays them.
+static ALONE: AtomicBool = AtomicBool::new(false);
+
 /// A synth to be run inside another program, through the same CLAP interface a host uses.
 #[derive(Clone, Copy)]
 pub struct Linked {
@@ -228,6 +231,7 @@ pub struct Linked {
 impl Linked {
     pub const fn new<I: Instrument>() -> Self {
         unsafe fn create<I: Instrument>(host: *const clap_host) -> *const clap_plugin {
+            ALONE.store(true, Relaxed);
             unsafe { (*Arc::into_raw(Wrapper::<Synth<I>>::new(host))).clap_plugin.as_ptr() }
         }
         Self { id: I::CLAP_ID, name: I::NAME, about: I::DESCRIPTION, create: create::<I> }
@@ -682,10 +686,14 @@ impl<I: Instrument> Synth<I> {
         }
     }
 
-    /// Default bindings, then the project's own on top.
-    fn load_bindings(&self) {
+    /// Default bindings, then the project's own on top. `alone`: channel volume, which a keyboard's volume slider sends, is the synth's volume, or for one without
+    /// it its ninth fader. In a host it isn't, because songs send it too.
+    fn load_bindings(&self, alone: bool) {
         self.shared.clear_bindings();
         self.shared.bind_profile(&LAUNCHKEY_61, I::FADERS, I::KNOBS);
+        if alone && let Some(i) = I::IDS.iter().position(|x| *x == "volume").or(I::FADERS.get(8).copied()) {
+            for ch in (0..16).filter(|ch| self.shared.binds(*ch, 7).is_none()) { self.shared.bind(ch, 7, i) }
+        }
         if let Ok(b) = self.params.bindings.read() {
             for (ch, cc, id) in b.iter() {
                 if let Some(i) = self.ids.iter().position(|x| x == id) {
@@ -750,7 +758,21 @@ impl<I: Instrument> Synth<I> {
     pub fn check_panel_and_presets() {
         Self::check_strikes();
         let s = Self::default();
-        s.load_bindings();
+        s.load_bindings(true);
+        let volume = s.shared.binds(0, 7).expect("a volume");
+        assert!(I::IDS[volume] == "volume" || !I::IDS.contains(&"volume"));
+        assert_eq!(s.shared.binds(15, 7), I::FADERS.get(2).copied(), "a Launchkey MK4's third fader");
+        // what was learned wins: this slider for something else, or something else for the volume
+        let other = (volume + 1) % I::IDS.len();
+        *s.params.bindings.write().unwrap() = vec![(0, 7, I::IDS[other].into())];
+        s.load_bindings(true);
+        assert_eq!(s.shared.binds(0, 7), Some(other));
+        *s.params.bindings.write().unwrap() = vec![(3, 74, I::IDS[volume].into())];
+        s.load_bindings(true);
+        assert_eq!((s.shared.binds(0, 7), s.shared.binds(3, 74)), (None, Some(volume)));
+        s.params.bindings.write().unwrap().clear();
+        s.load_bindings(false);
+        assert_eq!(s.shared.binds(0, 7), None);
         synth_panel::check::panel(&s.panel_editor());
         if std::env::var_os("LIST_PARAMETERS").is_some() { s.list_parameters() }
         let panel = I::panel();
@@ -899,7 +921,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         self.chain = effects::Chain::new(config.sample_rate);
         self.shared.show_wheel(0, 0.0);
         self.shared.show_wheel(1, 0.0);
-        self.load_bindings();
+        self.load_bindings(ALONE.load(Relaxed));
         self.library.restore();
         if self.remote.is_none() {
             self.remote = remote::Server::start(remote::Target {

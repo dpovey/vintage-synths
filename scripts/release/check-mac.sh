@@ -23,6 +23,9 @@ want+=("$A/Vintage Synths.app"); got=("$P"/*/*(N) "$A"/*.app(N))
 want=(${(o)want}); got=(${(o)got})
 [[ "${(F)want}" == "${(F)got}" ]] && ok "$#got bundles, and nothing else" || fail "the bundles differ: ${${got:|want}[*]:t} ${${want:|got}[*]:t}"
 [[ -x "$A/Uninstall.command" && -s "$A/Licences.txt" ]] && ok "uninstaller and licences" || fail "no uninstaller or licences"
+# inside the page: productbuild leaves out a file that its script doesn't name
+grep -q 'src="data:image/png;base64,[A-Za-z0-9+/=]\{1000,\}"' "$X/Resources/welcome.html" && ! grep -o 'src="[^"]*"' "$X/Resources/welcome.html" | grep -qv '^src="data:' \
+  && ok "the first page has its picture" || fail "the first page lacks its picture"
 (( $(grep -c '<key>choiceIdentifier</key>' "$X/choices.xml") >= 4 * $#plugins )) && ok "a choice of each plug-in and format" || fail "choices"
 
 wrong=()

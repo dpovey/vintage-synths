@@ -44,7 +44,7 @@ It plays only the keys you hold, with no octaves added. Its notes slide only wit
 
 ## Launchkey 61
 
-Faders: the mixer, envelope and volume. Knobs: the filter, LFO, width and glide. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+Faders: the mixer, envelope and volume. Knobs: the filter, LFO, width and glide. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 

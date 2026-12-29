@@ -17,7 +17,7 @@ and patches you made are in your projects.
 
 | | Do | It passes if | Result |
 |---|---|---|---|
-| 1 | Put the `.pkg` somewhere private, such as Google Drive, and download it with Safari, so that macOS treats it as a stranger's. Then open it. Then follow the release page's steps. Write down each window's words where they differ | macOS refuses once, Open Anyway is there, and the installer starts | |
+| 1 | Put the `.pkg` somewhere private, such as Google Drive, and download it with Safari, so that macOS treats it as a stranger's. Then open it. Then follow the release page's steps. Write down each window's words where they differ | macOS refuses once, Open Anyway is there, and the installer starts, with our logo on its first page | |
 | 2 | Choose to install for all users, and install everything | it ends with "successful" | |
 | 3 | While you do the rows below, watch for warnings. **No script could test this** | macOS doesn't warn a second time about the app or a synth | |
 | 4 | Open Vintage Synths from Applications > Vintage Synths. Play each of the 23 synths from the Launchkey for a moment | every panel opens, every synth sounds, and About says 0.2.0 | |
@@ -40,8 +40,8 @@ Not heard by you yet, as far as we know:
 
 ## In Logic, if you have time
 
-- [ ] **Knobs and faders:** the Launchkey MK2 in Basic mode, on MIDI channel 1, moves the controls that [each manual](../README.md) names. A control waits until the knob reaches its value. The ninth fader does nothing until
-  you teach it: right-click VOLUME, then move the fader.
+- [ ] **Knobs and faders:** the Launchkey MK2 in Basic mode, on MIDI channel 1, moves the controls that [each manual](../README.md) names. A control waits until the knob reaches its value. In the app the ninth fader is the volume. In Logic it does
+  nothing until you teach it: right-click VOLUME, then move the fader.
 - [ ] **Glow:** right-click a key on a panel and click the box. Played keys light up, also after closing and opening the window.
 - [ ] **Talk-E77,** never tried in Logic: [its five steps](../plugins/talke77/README.md#set-it-up), with a voice as Side Chain. Chords should speak.
 - [ ] **Talk-E77 Insert,** never tried in Logic: on the voice's track, with a synth's track as Side Chain and the patch Borrowed Voice. The synth should speak.

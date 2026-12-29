@@ -79,7 +79,7 @@ Press DATA TRANSFER and then 1 to load one of the original's SysEx files (`.syx`
 ## Launchkey 61
 
 Faders: the levels of upper partials 1 and 2 and lower partials 1 and 2, their four cutoffs, and volume. Knobs: tone balance, partial balance of the upper and lower tone, resonance of
-partial 1 in the upper and lower tone, chorus balance of the upper and lower tone, and reverb balance. The MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+partial 1 in the upper and lower tone, chorus balance of the upper and lower tone, and reverb balance. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
 ## What differs from the original
 
