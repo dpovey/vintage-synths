@@ -4,7 +4,9 @@ All 439 patches play without going over full scale, and 49 have had their volume
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
 Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did
 Drum-80, Hybrid-87, Desk-71, Wire-75 and Sample-83, whose volumes were set as their patches were made. They count only in their rows' columns for
-the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave; the table has them as they are now,
+the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave.
+Drum-80 and Mono-82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS
+quieter, with both their sub and their volume at the top. The table has them all as they are now,
 and the list at the end as they were when the volumes changed.
 
 `scripts/levels.py OUT.tsv` measures every patch in under a minute; [levels.tsv](levels.tsv) is its last output. Each patch plays its demo phrase
@@ -15,14 +17,14 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Bass-81 | 21 | −22.7 (−27.9 to −14.7) | −22.5 (−27.9 to −14.5) | −0.5 | 0 |
 | Desk-71 | 20 | — | −18.0 (−18.1 to −17.9) | −2.6 | 0 |
 | Digi-83 | 32 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −3.8 | 3 |
-| Drum-80 | 19 | — | −20.6 (−23.1 to −19.4) | −1.6 | 0 |
+| Drum-80 | 19 | — | −20.6 (−23.1 to −19.4) | −1.0 | 0 |
 | Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
 | Frankensynth-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
 | Grid-71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −4.0 | 0 |
 | Hybrid-87 | 27 | — | −17.5 (−17.7 to −17.3) | −2.1 | 0 |
 | Mono-70 | 15 | −13.3 (−17.9 to −10.7) | −15.5 (−21.6 to −15.3) | −1.6 | 8 |
 | Mono-78 | 26 | −14.1 (−22.9 to −9.3) | −16.3 (−22.9 to −9.3) | −1.0 | 9 |
-| Mono-82 | 7 | −20.6 (−27.4 to −10.2) | −19.5 (−23.5 to −14.6) | −1.7 | 5 |
+| Mono-82 | 7 | −20.6 (−27.4 to −10.2) | −20.6 (−25.4 to −14.6) | −3.7 | 5 |
 | Octa-80 | 29 | −16.0 (−21.1 to −14.3) | −16.0 (−21.1 to −14.3) | −3.4 | 0 |
 | Poly-78 | 17 | −17.0 (−28.7 to −11.9) | −17.0 (−24.9 to −14.6) | −1.9 | 6 |
 | Poly-82 | 14 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
@@ -42,18 +44,18 @@ Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent wi
 - Quieter than −21 LUFS: turn it up towards −19.5, as far as the volume goes and with the true peak below −1.5 dBTP.
 - Between the two, leave it.
 
-Eleven patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-81 at −0.5.
+Twelve patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-81 at −0.5.
 
 ## Different on purpose
 
 - **Bass-81** is about 6 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
-- **Drum-80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Marching Ants (−22.6) and Paper Lanterns (−22.8) stop
+- **Drum-80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Marching Ants (−22.7) and Paper Lanterns (−22.8) stop
   short of full volume to keep their peaks under −1.5 dBTP.
 - **Bitten Fence** and **Homework Excuse** on Mono-78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
   runs into the drive pedal, both after the volume, so the volume is part of their tone.
 - **Alpine Whistle** on Mono-78 is at −13.9, just over the limit since its triangle was corrected; it was left.
 - **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-83; Corner Shop and Slow Tide on Drum-80; Blotting Paper on Frankensynth-26; Cellar Kick and Rotor Wash on
-  Mono-78; Random Robot and Rubber Bass on Mono-82; Growl Bass and Loose Rattle on Poly-78; Synth, Trumpet and Voice on Quad-78; Hammered Pipe
+  Mono-78; Random Robot, Rubber Bass and Sub Floor on Mono-82; Growl Bass and Loose Rattle on Poly-78; Synth, Trumpet and Voice on Quad-78; Hammered Pipe
   on Table-82. Most are short or sparse sounds, which this measure reads low.
 
 ## Chords played as hard as they go

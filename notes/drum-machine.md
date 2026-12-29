@@ -36,7 +36,7 @@ LEVEL up and the other knobs in the middle.
 | Sound | Time to a tenth, ms: notes | Ours | Volts: notes | Ours |
 |---|---|---|---|---|
 | Bass drum | 300 (50 to 800 with DECAY) | 331 (43 to 1214) | 3.5 | 5.0 |
-| Snare drum | 60 | 50 | 3 | 4.4 |
+| Snare drum | 60 | 61 | 3 | 3.1 |
 | Low, mid, hi tom | 200, 130, 100 | 187, 125, 97 | 3.5, 3, 3.5 | 4.9, 4.6, 5.0 |
 | Low, mid, hi conga | 180, 100, 80 | 213, 103, 103 | 3.5, 3, 3.5 | 3.7, 2.4, 3.8 |
 | Rim shot | 10 | 12 | 3 | 3.8 |
@@ -46,9 +46,9 @@ LEVEL up and the other knobs in the middle.
 | Cow bell | 50 | 130 | 3.5 | 4.2 |
 | Cymbal | 800 (350 to 1200) | 354 (211 to 570) | 3.5 | 4.0 |
 | Open hi-hat | 450 (90 to 600) | 465 (95 to 642) | 3.5 | 3.9 |
-| Closed hi-hat | 50 | 34 | 3 | 2.7 |
+| Closed hi-hat | 50 | 44 | 3 | 2.6 |
 
-The cow bell and the cymbal are furthest off; the recorded units' cow bell takes 122 ms, near ours. Both fall fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
+The cow bell and the cymbal are furthest off; the recorded units' cow bell takes 122 ms, near ours. These times end where the wave's peaks last reach a tenth, as on a scope; [recordings.md](recordings.md#drum-80-and-the-tr-808) goes by the energy in 20 ms, by which our cymbal takes 604 ms and our cow bell 168. Both fall fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
 Pitches are within 4 % of what the parts give: 49 to 52 Hz for the bass drum, for which the notes' table has 56.
 
 The hi-hats and the cymbal came out of our circuits too loud, by a cause we did not find; they are turned down to 0.6.
@@ -58,8 +58,8 @@ The hi-hats and the cymbal came out of our circuits too loud, by a cause we did 
 - **Folding:** the six oscillators' strongest line that comes back from above the sample rate is 66 dB below their loudest; the cow bell's is 51 dB below, close beside its 800 Hz. Hi-hats and
   cymbal are within 3 dB, in each third of an octave down to 30 dB below the strongest, of what they are at eight times the rate.
 - **CPU:** 3.3 % of one core of an M5 Pro for a usual pattern, 8.6 % with every sound on every step at 48 kHz, 1 % when nothing sounds.
-- **Loudness:** kits play between −23.1 and −19.4 LUFS, with true peaks up to −1.6 dBTP ([all patches](levels.md)).
+- **Loudness:** kits play between −23.1 and −19.4 LUFS, with true peaks up to −1.0 dBTP ([all patches](levels.md)).
 
 ## Not covered
 
-It has not been listened to or opened in Logic. [Recordings of three units](recordings.md#drum-80-and-the-tr-808) show its snare drum too high and too short, and the closed hi-hat, cymbal and hand clap too short; none of that is corrected yet. Our circuits leave out how parts differ from unit to unit, and how they warm up.
+It has not been listened to or opened in Logic. [Recordings of three units](recordings.md#drum-80-and-the-tr-808) show its hand clap too short and the snare drum's wires different, which is not corrected yet. Our circuits leave out how parts differ from unit to unit, and how they warm up.

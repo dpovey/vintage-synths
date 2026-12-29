@@ -125,7 +125,7 @@ fn drums_ring_where_their_parts_say() {
     for hz in [540.0, 800.0] { assert!(beside_it(hz) > 5.0 * beside_it(hz + 70.0).max(beside_it(hz - 70.0)), "{hz}") }
     let mut dry = p;
     dry.sound.snappy = Knob::new(0.0);
-    let two = [rings(820e3, 680.0, 0.027, 0.027), rings(1e6, 2.2e3, 0.0068, 0.0068)];
+    let two = [rings(820e3, 680.0, 0.056, 0.027), rings(1e6, 2.2e3, 0.0068, 0.015)];
     let shares = [0.0, 1.0].map(|tone| {
         dry.sound.snare_tone = Knob::new(tone);
         let x = stroke(38, PLAIN_STEP, &dry, 0.2);
@@ -167,6 +167,31 @@ fn sounds_last_as_long_as_the_service_notes_say_and_are_as_loud() {
     let [short, long] = ends(49, |s, k| s.cymbal_decay = k);
     println!("cymbal's knob: {short:.0} to {long:.0} ms");
     assert!(short < 400.0 && long > 2.0 * short, "cymbal {short} {long}");
+}
+
+/// Milliseconds until 20 of them hold a tenth of what the loudest 20 do, as scripts/against_recording.py measures recordings.
+fn faded(x: &[f32]) -> f32 {
+    let loud: Vec<f32> = x.windows(960).step_by(24).map(|w| w.iter().map(|x| x * x).sum::<f32>().sqrt()).collect();
+    let (top, most) = loud.iter().enumerate().fold((0, 0.0), |a, (i, l)| if *l > a.1 { (i, *l) } else { a });
+    loud[top..].iter().position(|l| *l < 0.1 * most).unwrap() as f32 * 0.5
+}
+
+/// Against three recorded units: 172 to 186 and 327 to 340 Hz, and 40 and 48 to 50 ms for the hi-hat (notes/recordings.md).
+#[test]
+fn snare_drum_and_closed_hi_hat_are_as_in_recorded_units() {
+    let [low, high] = [(0.0, 170.0..186.0), (1.0, 327.0..340.0)].map(|(tone, want)| {
+        let mut p = patch();
+        (p.sound.snappy, p.sound.snare_tone) = (Knob::new(0.0), Knob::new(tone));
+        let x = stroke(38, PLAIN_STEP, &p, 0.3);
+        let at = |hz: &i32| level(ms(&x, 0.0, 80.0), *hz as f64);
+        let hz = (100..700).step_by(2).max_by(|a, b| at(a).total_cmp(&at(b))).unwrap() as f32;
+        assert!(want.contains(&hz), "TONE at {tone}: {hz} Hz");
+        faded(&x)
+    });
+    // his unit's take 64 and 29
+    assert!((55.0..75.0).contains(&low) && (24.0..36.0).contains(&high), "{low} {high}");
+    let hat = faded(&stroke(42, PLAIN_STEP, &patch(), 0.3));
+    assert!((40.0..50.0).contains(&hat), "{hat}");
 }
 
 #[test]

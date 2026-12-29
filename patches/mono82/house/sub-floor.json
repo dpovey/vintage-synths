@@ -2,7 +2,7 @@
   "name": "Sub Floor",
   "demo": "28:.5:.1 28:.2:.1 31:.5:.1 26:.9:.1 28:1.2:.2",
   "values": {
-    "volume": 0.95, "range": 0, "saw": 0.15, "sub": 1, "cutoff": 0.36, "env_amt": 0.05,
+    "volume": 1, "range": 0, "saw": 0.15, "sub": 1, "cutoff": 0.36, "env_amt": 0.05,
     "resonance": 0.05, "sustain": 1, "release": 0.1
   }
 }

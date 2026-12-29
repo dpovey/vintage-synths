@@ -115,25 +115,25 @@ digi83	songs	Northwest Tines	0.78	-19.3	-6.7	-2.0
 digi83	songs	Marble Floor	0.78	-19.6	-3.8	0.2
 digi83	songs	Detroit Marimba	0.96	-19.7	-9.9	2.2
 digi83	songs	Live Orchestra	0.88	-19.2	-8.1	-5.8
-drum80	house	Broken Lift	0.91	-19.4	-3.8	-0.9
-drum80	house	Corner Shop	1	-22.2	-2.4	-0.5
-drum80	house	Ghost Train	0.76	-19.4	-6.0	-5.6
-drum80	house	Hopscotch	1	-20.5	-2.0	-0.2
-drum80	house	Laundromat	0.98	-20.0	-1.7	-1.1
-drum80	house	Long Shadow	0.85	-19.6	-3.9	-3.9
-drum80	house	Marching Ants	0.82	-22.6	-1.8	-2.0
-drum80	house	Night Bakery	1	-20.1	-2.7	-0.8
+drum80	house	Broken Lift	0.91	-19.4	-3.2	-0.9
+drum80	house	Corner Shop	1	-22.3	-3.0	-0.5
+drum80	house	Ghost Train	0.76	-19.4	-6.1	-5.6
+drum80	house	Hopscotch	1	-20.5	-2.3	-0.2
+drum80	house	Laundromat	0.98	-19.9	-1.7	-1.1
+drum80	house	Long Shadow	0.85	-19.6	-3.8	-3.9
+drum80	house	Marching Ants	0.82	-22.7	-2.3	-2.0
+drum80	house	Night Bakery	1	-20.1	-2.9	-0.8
 drum80	house	Paper Lanterns	0.95	-22.8	-1.9	-1.9
 drum80	house	Rain On Tin	1	-20.6	-2.2	-0.6
-drum80	house	Rust Belt	0.8	-21.4	-1.6	-1.2
+drum80	house	Rust Belt	0.8	-21.4	-1.0	-1.2
 drum80	house	Seven League Boots	0.99	-19.6	-2.3	-0.8
 drum80	house	Slow Tide	1	-23.1	-8.0	-1.0
-drum80	house	Submarine Disco	0.84	-21.4	-1.8	-4.1
-drum80	house	Three Legged Dog	0.95	-20.8	-1.9	-1.8
+drum80	house	Submarine Disco	0.84	-21.4	-2.8	-4.1
+drum80	house	Three Legged Dog	0.95	-20.9	-2.5	-1.8
 drum80	house	Tin Garden	0.92	-21.3	-1.8	-2.2
-drum80	songs	Borrowed Machine	1	-19.7	-2.8	-0.5
-drum80	songs	Budokan Clap	1	-19.8	-2.6	-0.3
-drum80	songs	Seaside Studio	1	-21.3	-2.8	-0.6
+drum80	songs	Borrowed Machine	1	-19.7	-2.9	-0.5
+drum80	songs	Budokan Clap	1	-19.8	-2.9	-0.3
+drum80	songs	Seaside Studio	1	-21.3	-3.4	-0.6
 duo78	house	Brass Pair	0.71	-15.5	-6.7	-8.3
 duo78	house	Audio Rate Clang	0.85	-14.8	-5.6	-7.8
 duo78	house	Cold Wind	0.8	-15.1	-7.3	-11.1
@@ -278,8 +278,8 @@ mono82	house	Acid Line		-14.6	-3.7	-2.8
 mono82	house	Hollow Lead	0.59	-15.5	-11.1	-11.0
 mono82	house	Moving Pulse	0.61	-15.6	-10.4	-10.6
 mono82	house	Random Robot	1	-22.8	-6.4	-4.2
-mono82	house	Rubber Bass	1	-23.5	-3.1	-4.1
-mono82	house	Sub Floor	0.95	-19.5	-1.7	-4.4
+mono82	house	Rubber Bass	1	-25.4	-5.0	-5.7
+mono82	house	Sub Floor	1	-24.1	-5.9	-9.0
 mono82	house	Wind		-20.6	-10.7	-7.5
 octa80	house	All Hands	0.64	-16.1	-5.9	-7.9
 octa80	house	Arriving Late	0.63	-16.1	-6.8	-3.4

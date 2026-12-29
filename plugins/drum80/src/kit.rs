@@ -1,5 +1,5 @@
 //! The original's sound circuits, part by part: volts, ohms, farads and seconds, with the parts numbered as in its service notes.
-//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-327).
+//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-326, F-423).
 //!
 //! A bridged T around an op-amp rings when it is struck: the drums. A `Swing` amplifier chops an envelope with a sound: everything with noise
 //! or metal in it.
@@ -19,6 +19,9 @@ const AMP: f32 = 13.5;
 const METAL_TRIM: f32 = 0.6;
 /// How long the original's trigger pulse is.
 const PULSE_S: f32 = 0.001;
+/// C63, which holds the closed hi-hat's envelope and with it chokes the open one: an electrolytic of 0.47 µF, and those are seldom small. With this
+/// value it lasts as long as in two recorded units and the service notes.
+const C63: f32 = 0.63e-6;
 /// Positions of a knob that has a circuit for each. They are close enough that turning one makes no steps.
 const STOPS: usize = 64;
 
@@ -276,7 +279,7 @@ impl Bass {
     }
 }
 
-/// The snare drum: two tones and chopped noise.
+/// The snare drum: two tones and chopped noise. The tones have the parts that the service notes print under "portion changed" (C58, C61, R191, R200).
 #[derive(Clone)]
 pub struct Snare {
     pulse: Trigger,
@@ -293,16 +296,15 @@ impl Snare {
             c.resistor(t, p1, 100e3);
             c.capacitor(t, p1, 0.0068e-6);
             c.resistor(p1, GROUND, 680.0);
-            c.resistor(t, p2, 8.2e3);
+            c.resistor(t, p2, 10e3);
             c.resistor(p2, GROUND, 220.0);
-            let (m1, low, _) = bridged_t(&mut c, p1, 820e3, 0.027e-6, 0.027e-6);
+            let (m1, low, _) = bridged_t(&mut c, p1, 820e3, 0.056e-6, 0.027e-6);
             c.resistor(m1, GROUND, 680.0);
-            let (m2, high, _) = bridged_t(&mut c, p2, 1e6, 0.0068e-6, 0.0068e-6);
+            let (m2, high, _) = bridged_t(&mut c, p2, 1e6, 0.0068e-6, 0.015e-6);
             c.resistor(m2, GROUND, 2.2e3);
-            let (a, g, b, w, minus, out) = (c.node(), c.node(), c.node(), c.node(), c.node(), c.node());
+            let (a, b, w, minus, out) = (c.node(), c.node(), c.node(), c.node(), c.node());
             c.capacitor(low, a, 0.047e-6);
-            c.resistor(high, g, 47e3);
-            c.capacitor(g, b, 0.047e-6);
+            c.capacitor(high, b, 0.047e-6);
             c.resistor(a, w, 100e3 * tone + 1.0);
             c.resistor(w, b, 100e3 * (1.0 - tone) + 1.0);
             c.resistor(w, minus, 100e3);
@@ -898,9 +900,9 @@ impl OpenHat {
     /// Every sample, also while it rests: `choke` is the closed hi-hat's envelope.
     #[inline]
     fn choke(&mut self, choke: f32, sr: f32) {
-        // C63 empties through 330k, and through 33k while the other transistor conducts: together 26 ms. Both end at a junction's voltage,
+        // C63 empties through 330k, and through 33k while the other transistor conducts: together 55k. Both end at a junction's voltage,
         // about 0.5 V at so small a current, and until almost there Q23 can still carry the little that is left in C62
-        if choke > 0.65 { self.hold = choke } else if self.hold > 0.53 { self.hold -= (self.hold - 0.5) / (26e-3 * sr) }
+        if choke > 0.65 { self.hold = choke } else if self.hold > 0.53 { self.hold -= (self.hold - 0.5) / (55e3 * C63 * sr) }
     }
     fn next(&mut self, m: Metals, decay: Knob, level: Knob, sr: f32) -> f32 {
         let h = 1.0 / sr;
@@ -931,7 +933,7 @@ impl ClosedHat {
     fn new(sr: f32) -> Self {
         let mut c = Circuit::default();
         let (e, x) = (c.node(), c.node());
-        c.capacitor(e, GROUND, 0.47e-6);
+        c.capacitor(e, GROUND, C63 as f64);
         c.resistor(e, GROUND, 330e3);
         c.resistor(e, x, 33e3);
         c.capacitor(x, GROUND, 0.003e-6);

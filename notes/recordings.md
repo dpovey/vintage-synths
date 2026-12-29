@@ -5,12 +5,12 @@ Some sources don't say outright that they are of hardware, or which model; each 
 
 | Synth | Compared | Agreement | Corrected | Still unknown |
 |---|---|---|---|---|
-| [Mono-82](#mono-82-and-the-sh-101) | pulse width and its modulation, self-oscillation, filter, sub, envelope | pulse width; four poles; bass lost to resonance; the envelope's law; its LFO goes faster | nothing; [sub and pulse are too loud, self-oscillation too clean](#proposed-corrections) | envelopes' times, noise's level |
+| [Mono-82](#mono-82-and-the-sh-101) | pulse width and its modulation, self-oscillation, filter, sub, envelope | pulse width; four poles; bass lost to resonance; the envelope's law; its LFO goes faster | sub 6 dB quieter; not yet [the pulse, too loud, and self-oscillation, too clean](#proposed-corrections) | envelopes' times, noise's level |
 | [Duo-78](#duo-78-and-the-odyssey) | how steeply the filter falls, a square, a glide | four poles; the glide up | nothing | the glide down, the square's exact width, saw, envelopes, resonance, ranges |
 | [Mono-78](#mono-78-and-the-ms-20) | waves, glide | square, PW range | narrow pulse 12 → 7 %; triangle rounded at one tip; glide in volts, with an even fall | filter slope and peak, envelopes, drift |
 | [Bass-81](#bass-81-and-the-tb-303) | square, saw, filter, accents, gate | square's width and tone, saw up to its 5th harmonic, filter with and without resonance, accent's height, gate | shortest decay 68 → 90 ms, which is also every accent's | slide, the square at other pitches, how the knobs turn |
 | [Twin-77](#twin-77-and-the-cs-80) | waves, pulse width, noise, resonance, spread, how 14 fixed tones rise and fall | saw, pulse, high-pass at its lowest | resonance's scale, width modulation ±20 → ±40 points, darker noise, sine with harmonics, voices differ in level, the amplifier's decay, 13 fixed tones | release, the filter's envelope, touch, ring modulator, tremolo and chorus |
-| [Drum-80](#drum-80-and-the-tr-808) | all sixteen sounds at up to 25 settings, three units | bass drum, toms, congas, rim shot, claves, cow bell, maracas, accents | nothing; [snare, hats, cymbal and hand clap](#proposed-corrections) | volts, the noise's own spectrum, how the knobs turn |
+| [Drum-80](#drum-80-and-the-tr-808) | all sixteen sounds at up to 25 settings, three units | bass drum, toms, rim shot, maracas, cymbal, accents | snare drum's tones and length, closed hi-hat; not yet [SNAPPY and the hand clap](#proposed-corrections) | volts, the noise's own spectrum, how the knobs turn |
 | [Hybrid-87](#hybrid-87-and-the-d-550) | the factory bank's settings, eight factory patches made of waves only | patch files, pitches, harmonics of open waves, length of times | nothing; [envelopes and low cutoffs](#proposed-corrections) | touch, chorus, reverb and LFO rates; its sampled sounds are our own |
 | [Quad-78](#quad-78-and-the-jupiter-4) | saw, square and pulse on 18 keys; spread, glide and arpeggio | saw, square, spread, glide | nothing | why the pulse's width follows the keys there, filter, envelopes |
 | [String-74](#string-74-and-the-solina) | tuning, 26 keys' harmonics, ensemble, release, crescendo | all five, the highest keys apart | set from these recordings | bass cut and bass level, stereo |
@@ -33,21 +33,28 @@ None of these is made yet. "Certainty" is high where two units or two kinds of s
 
 | Synth | Now | The original | Certainty | What would sound different |
 |---|---|---|---|---|
-| Drum-80, snare drum | shells at 250 and 498 Hz; a tenth after 36 to 46 ms with SNAPPY at 50 | 172 to 186 and 327 to 340 Hz in three units; 47 to 66 ms, by TONE. The service notes print other parts for them under "portion changed": C58 0.056 µF, C61 0.015 µF, R191 10 kΩ, R200 0 Ω, which calculate to 173 and 336 Hz | high | a lower, fuller and longer snare |
-| Drum-80, SNAPPY | at 0 the wires are still heard: at 4 kHz 22 to 24 dB below the whole at any TONE; at 25, 12 to 14 below | 31 to 46 dB below at 0, by TONE; 26 to 32 at 25 | high | a cleaner drum with SNAPPY low |
-| Mono-82, sub oscillator | as high as the saw | 0.52 of the saw's height: two samples with a steady filter, the mixer's resistors (820 kΩ for 470), and [measurements by others](#mono-82-and-the-sh-101) on three units | high | the sub 6 dB quieter at the same slider: less weight in patches that use it, unless they are set anew |
 | Mono-82, self-oscillation | 3rd harmonic 55 dB below the 1st at the top of RESONANCE, less below it | 37 to 40 dB below at 500 to 300 Hz, 43 to 51 at 120, in 13 sweeps of one unit; 41 in one of two other samples and 57 in the other | low: the recordings disagree, and it isn't known what part makes it | a whistling filter with a little more edge, hardly audible alone |
-| Mono-82, pulse | as high as the saw | about 0.68 of it, from the resistors (680 kΩ for 470) and the same measurements by others; not measured by us | medium | the pulse 3 dB quieter |
+| Mono-82, pulse | as high as the saw | about 0.68 of it, from the resistors (680 kΩ for 470) and [measurements by others](#mono-82-and-the-sh-101) on three units; not measured by us | medium | the pulse 3 dB quieter |
 | Hybrid-87, level envelopes | levels move along a cube, so they start slowly and end steeply | falls are even in dB, 50 to 80 dB in the time set; rises come within 3 dB of the top 1.5 to 5 times sooner | high | pads and brass speak at once; tails fall evenly and are gone sooner |
 | Hybrid-87, filter envelopes | the filter closes in 2.0 to 2.4 s (Stereo Polysynth) | in 1.2 s, on one patch | medium | sounds with a falling filter get dark sooner |
 | Hybrid-87, low cutoff | a saw with a low cutoff keeps its pulse width and harmonics, and gets quiet | the width has no effect: Afterthought's saw, set to C2, is a sine at twice that pitch, which is the key's, where ours sounds an octave below the key; Soundtrack is 10 to 21 dB louder than ours | medium | dark patches become purer and louder, and patches like Afterthought go up an octave, to the key |
-| Drum-80, closed hi-hat | a tenth after 29 ms | 40 and 48 to 50 ms in two units; service notes 50 | high | a longer tick |
-| Drum-80, cymbal with TONE at 50 % or more | 364, 293 and 162 ms with both knobs at 50, 75 and 100 % on a plain stroke, 506, 365 and 190 with an accent; weak at 1 to 2 kHz | 563, 527 and 293 ms, on strokes not said to be plain or accented; 5 dB more there | medium | a longer cymbal with more body, but not at low TONE, where ours is long enough |
-| Drum-80, hand clap | a tenth after 57 ms; 27 dB below the whole at 500 Hz | 66 and about 98 ms in two units; 17 to 18 dB below. Of the parts printed under "portion changed", ours lacks 10 kΩ from −15 V to the emitter of Q70, so try that first | medium | a thicker clap with more tail |
+| Drum-80, SNAPPY | at 25 % the wires at 4 kHz are 14 to 19 dB below the whole, by TONE; at 100 % the drum falls to a tenth in 52 to 61 ms | 26 to 32 dB below at 25 %; 69 to 78 ms at 100 % | high that the wires differ, not in how: with only their level lowered, a listener heard the drum closer to the original but missed the wires, also with SNAPPY at 50 % | wires that ring longer, and fewer of them with SNAPPY low |
+| Drum-80, hand clap | a tenth after 32 ms; 26 dB below the whole at 500 Hz | 66 and about 98 ms in two units; 17 to 18 dB below. Of the parts printed under "portion changed", ours lacks 10 kΩ from −15 V to the emitter of Q70, so try that first | medium | a thicker clap with more tail |
+
+Frankensynth-26's Mono-82 oscillator still has its sub as high as the saw, because its patches were balanced with it.
 
 The corrections of Bass-81 and Mono-78 changed 29 renders and no others: all 21 patches of Bass-81 and how it opens, by up to 0.7 LUFS, and on Mono-78 Cellar Kick, Clockwork Thrush, Hollow Reed, Kettle Choir,
 Thumb Siren, Alpine Whistle and Yellow Nodder, by up to 0.2. No setting of a patch was changed.
+Those of Drum-80 and Mono-82 changed 18 renders and no others: every Drum-80 kit that uses the snare drum or the closed hi-hat, and the three Mono-82 patches with a sub, which were [set anew](#patches-set-anew).
 Twin-77's changed all of its own. Its house patches and three of its song patches were set anew to sound as before; a project saved earlier loads with its settings, and sounds different.
+
+### Patches set anew
+
+| Patch | Changed | Why |
+|---|---|---|
+| Hollow Lead, Mono-82 | SUB 0.25 → 0.48 | sounds as before |
+| Rubber Bass, Mono-82 | SUB 0.7 → 1, its highest | the sub is still 2.6 dB weaker against the saw, and the patch 1.9 LUFS quieter |
+| Sub Floor, Mono-82 | volume 0.95 → 1, its highest; SUB was at its highest already | the patch is 4.6 LUFS quieter |
 
 ## Method
 
@@ -63,6 +70,8 @@ Twin-77's changed all of its own. Its house patches and three of its song patche
 - **Noise through a filter:** quarter octaves, fitted with a diode ladder and with two, three and four equal poles, for white noise and for noise with any even tilt.
 - **Levels:** how soon a note is within 3 dB of its top, and how many dB a second it falls in the first and the second half of a fall.
 - **Drums:** the time to a tenth of the top, the strongest tones, and each octave's share.
+- **Let a patch settle.** Controls glide to a patch's values in a few hundredths of a second, so a note in the same moment as the patch is heard with the controls on their way. Wait 0.2 s, or play an unused key first. On Drum-80 the
+  difference is large: the cymbal with both knobs in the middle takes 604 ms settled and 364 unsettled, and SNAPPY at 0 lets wires through that aren't there. All figures for Drum-80 are of settled patches.
 
 `against_recording.py self-test` measures sounds with known settings: widths come back within 0.4 points, heights within 4 %, glide times within 10 %, decays within 15 % (20 % in practice, as above), a filter's
 cutoff within 3 % and its feedback within 0.1, a low pulse's width within 0.2 points, a whistle's envelope within 5 % and its 3rd harmonic within 1 dB, the right ladder for each noise, levels' slopes within 10 %, a drum's time within 15 % and its tones within 3 %. A synth is corrected only where the difference is clearly
@@ -83,8 +92,8 @@ The sweeps are 13 falls of the filter ringing by itself, by freezegelman, with n
 | Filter's fall after the key is let go | an exponential in octaves in 11 of 13 sweeps, off by 1 to 14 cents over 2 to 3 octaves; the other two are off by 26 and 29 | an exponential in octaves |
 | Loudness during that fall | straight in octaves of the filter, within 0.2 to 2 % of its top; in 8 of the 11 it reaches nothing 0.2 to 1.3 octaves above where the filter settles, in 3 at the same place | straight in octaves, within 0.5 %; reaches nothing where the filter settles |
 | Filter fitted with four, three and two poles, off by (BS02) | 0.1 to 0.3, 0.3 to 0.6, 0.7 to 1.5 dB | four poles |
-| Feedback with much resonance, which sets how much bass is lost; 4 is where it rings by itself | about 3 to 3.5, in fits off by 2 to 3 dB because the filter moves | 3.2 to 3.7 at the top of RESONANCE with the sub at the original's height, 2.1 with ours |
-| Sub's height, the saw's being 1 | 0.52 with a steady filter (BS01, BS02), 0.5 to 0.7 in most fits of the resonant ones | 1.00 |
+| Feedback with much resonance, which sets how much bass is lost; 4 is where it rings by itself | about 3 to 3.5, in fits off by 2 to 3 dB because the filter moves | 3.3 to 3.6 at the top of RESONANCE |
+| Sub's height, the saw's being 1 | 0.52 with a steady filter (BS01, BS02), 0.5 to 0.7 in most fits of the resonant ones | 0.52; 1.00 before |
 
 The samples don't say where the sub's slider stood, but the height is close to what the mixer's resistors give in the service notes: 470 kΩ for the saw, 680 for the pulse, 820 for the sub, 150 for the noise. The documents of [Lemus](https://github.com/lemus-dev/lemus),
 an open-source emulator, report three units with the sub 0.5 to 0.85 dB below the saw and the pulse 1.1 to 1.5 above it, by their mean power; that is 0.52 to 0.55 and 0.65 to 0.69 of the saw's height.
@@ -228,23 +237,27 @@ the ring modulator, tremolo and chorus, which no file names; and which voice a n
 Three units: serial number 103852, whose 116 samples Michael Fischer took from the separate outputs in 1994, each named by its knobs at 0, 25, 50, 75 or 100 %; one its owner calls an early revision, played
 through 455 hits with the knobs turned but not named; and one sampled in the 1990s in 12 bits. Times and tones are Fischer's unless another is named, with ours at the same marks on plain strokes. He doesn't say whether his have an accent.
 
-| | TR-808 | Drum-80 |
-|---|---|---|
-| Bass drum, pitch | 50 to 51 Hz | 49 to 50 Hz |
-| Bass drum, a tenth after, TONE at 50 %, DECAY at 0, 50 and 100 % | 37, 477, 1140 ms | 39, 300, 1132 ms |
-| Low, mid, hi tom at 50 % | 88, 136, 188 Hz; 194, 128, 98 ms | 88, 137, 186 Hz; 175, 110, 88 ms |
-| Rim shot, claves, maracas, cow bell | 9, 22, 20, 122 ms | 9, 29, 18, 128 ms |
-| Cow bell's two tones | 824 and 558 Hz; the early unit 883 and 608 | 800 and 540 Hz |
-| Snare drum's shells | 172 and 340 Hz; the early unit 186 and 339, the third 175 and 328 | 250 and 498 Hz |
-| Snare drum, a tenth after, TONE at 50 %, SNAPPY at 0 and 50 % | 57, 61 ms | 36, 41 ms |
-| Closed hi-hat | 40 ms; the early unit 48 to 50 | 29 ms |
-| Open hi-hat, DECAY at 75 % | 471 ms | 606 ms |
-| Cymbal, TONE and DECAY both at 50, 75 and 100 % | 563, 527, 293 ms | 364, 293, 162 ms; with an accent 506, 365, 190 |
-| Cymbal, TONE at 0, DECAY at 50 % | 773 ms | 837 ms |
-| Hand clap | 66 ms; the early unit mostly 92 to 102 | 57 ms |
+| | TR-808 | Drum-80 before | Drum-80 now |
+|---|---|---|---|
+| Bass drum, pitch | 50 to 51 Hz | 50 Hz | the same |
+| Bass drum, a tenth after, TONE at 50 %, DECAY at 0, 50 and 100 % | 37, 477, 1137 ms | 40, 325, 1212 ms | the same |
+| Low, mid, hi tom at 50 % | 88, 136, 188 Hz; 194, 128, 98 ms | 88, 137, 186 Hz; 204, 131, 100 ms | the same |
+| Low, mid, hi conga at 50 % | 201, 281, 412 Hz; 177, 89, 79 ms | 196, 282, 413 Hz; 210, 101, 102 ms | the same |
+| Rim shot, claves, maracas, cow bell | 9, 22, 20, 122 ms | 10, 29, 18, 168 ms | the same |
+| Cow bell's two tones | 824 and 558 Hz; the early unit 883 and 608 | 800 and 540 Hz | the same |
+| Snare drum's shells | 172 and 340 Hz; the early unit 186 and 339, the third 175 and 328 | 250 and 498 Hz | 174 and 336 Hz |
+| Snare drum, a tenth after, TONE at 50 %, SNAPPY at 0 and 50 % | 57, 61 ms | 46, 50 ms | 60, 57 ms |
+| Snare drum at 4 kHz with SNAPPY at 25 %, over five settings of TONE | 25 to 32 dB below the whole | 10 to 16 dB more than there | the same |
+| Closed hi-hat | 40 ms; the early unit 48 to 50; service notes 50 | 33 ms | 45 ms |
+| Open hi-hat, DECAY at 75 % | 471 ms | 646 ms | the same |
+| Cymbal, TONE and DECAY both at 50, 75 and 100 % | 563, 527, 293 ms | 604, 506, 246 ms | the same |
+| Cymbal, TONE at 0, DECAY at 50 % | 773 ms | 995 ms | the same |
+| Hand clap | 66 ms; the early unit mostly 92 to 102 | 32 ms | the same |
 
-- **The snare drum changed in production.** Drum-80 has the parts of the main schematic. The service notes' page 9 prints others for it under "portion changed", and all three units sound like those.
-- **The tones of cow bell, hats and cymbal** differ between units by up to 10 %, so ours stay.
+- **The snare drum changed in production.** The service notes' page 9 prints other parts for it than the main schematic under "portion changed": C58 0.056 µF, C61 0.015 µF, R191 10 kΩ and R200 0 Ω, which calculate to 173 and 336 Hz. All three units sound like those, so Drum-80 now has them.
+- **SNAPPY.** At 0 the wires are silent on a plain stroke there and here. At 25 % ours let 10 to 16 dB too much through at 4 kHz, at 50 % 1 to 2, and with more they fall sooner: 52 to 61 ms to a tenth at 100 %, by TONE, where his unit takes 69 to 78. Not corrected yet.
+- **The closed hi-hat** has 0.63 µF where the schematic prints 0.47, an electrolytic capacitor with a wide tolerance. That gives 45 ms, between the two units.
+- **The tones of cow bell, hats and cymbal** differ between units by up to 10 %, so ours stay. So does the cymbal's length: within 16 % with both knobs alike, up to 42 % long at low TONE and 24 % short at full.
 - **The open hi-hat** is longer in ours than in Fischer's, but the service notes give 450 ms for the middle and the early unit reaches about 730 at full. It stays.
 - **The bass drum** starts a little differently: in Fischer's strokes the third half-cycle is as tall as the first, in ours 0.71 to 0.76 of it. With DECAY in the middle his lasts longer than ours, which has the service notes' 300 ms.
 - **The snare's wires and the hand clap** are brighter in ours: 5 to 9 dB more of them at 16 kHz.

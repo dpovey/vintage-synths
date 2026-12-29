@@ -1,5 +1,5 @@
 //! Mono-82's sound: one oscillator (saw, pulse, sub), noise, four-pole filter, one envelope, one LFO.
-//! The pulse's width and the filter's slope agree with samples titled as an SH-101's; the other control ranges are plausible, not measured (notes/findings.md F-376).
+//! The pulse's width, the sub's height and the filter's slope agree with samples titled as an SH-101's; the other control ranges are plausible, not measured (notes/findings.md F-376 and F-419).
 
 use synth_dsp::{
     Noise, Smooth,
@@ -13,6 +13,9 @@ use synth_dsp::{
     oversample::Decimate2,
 };
 use synth_plugin::Engine;
+
+/// The sub oscillator's height at the same slider, the saw's being 1: as in two samples of an SH-101, and close to its mixer's resistors, 470 k for 820.
+const SUB: f32 = 0.52;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PwmSource { Lfo, Manual, Env }
@@ -288,7 +291,7 @@ impl Engine for Voice {
             let mut y = [0.0f32; 2];
             for y in &mut y {
                 let v = self.osc.next(dt, w, p.sub_mode);
-                let mix = 0.45 * (saw * v.saw + pulse * v.pulse + sub * v.sub + noise * self.noise.next());
+                let mix = 0.45 * (saw * v.saw + pulse * v.pulse + SUB * sub * v.sub + noise * self.noise.next());
                 *y = self.filter.process(mix, fc, resonance, sr2) * amp;
             }
             let x = self.dec.process(y[0], y[1]);
@@ -349,6 +352,17 @@ mod tests {
             let f = peak_hz(&x[(sr * 0.2) as usize..], 440.0, sr as f64);
             assert!((1200.0 * (f / 440.0).log2()).abs() <= 1.0, "{sr}: {f}");
         }
+    }
+
+    #[test]
+    fn the_sub_is_half_the_height_of_the_saw() {
+        // held low and unfiltered, by the level of each wave's own lowest partial: 2/pi of a saw's height, 4/pi of a square's
+        let height = |saw: f32, sub: f32, hz: f64, share: f64| {
+            let x = play(&Patch { saw, sub, volume: 0.3, ..test_patch() }, 57, 48000.0, 1.0);
+            level(&x[24000..], hz, 48000.0) / share
+        };
+        let got = height(0.0, 1.0, 110.0, 2.0) / height(1.0, 0.0, 220.0, 1.0);
+        assert!((got - 0.52).abs() < 0.02, "{got}");
     }
 
     #[test]
