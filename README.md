@@ -121,7 +121,13 @@ Click a panel's display for its patches. [Using the synths](docs/using.md) cover
 
 ## Roadmap
 
-In no order yet:
+The next synths, in this order ([why, and what there is to work from](notes/next-synths.md)):
+
+1. one based on the Casio CZ-101
+2. a drum machine based on the Roland TR-909
+3. one based on the Roland Jupiter-8
+
+Also planned, in no order yet:
 
 - for Drum-R80: 32 steps, songs made of patterns, writing by tapping along
 - parts from later synths in Frankensynth-26
