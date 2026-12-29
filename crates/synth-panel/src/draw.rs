@@ -9,6 +9,7 @@ pub mod diagram;
 pub mod digital;
 pub mod fascia;
 pub mod figure;
+pub mod buttoned;
 pub mod gridded;
 pub mod keyed;
 pub mod moulded;
@@ -77,7 +78,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Table => table::TRAVEL,
         Look::Monitor(_) => monitor::TRAVEL,
         // these have no faders
-        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase => 180.0,
+        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -96,6 +97,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Pinstripe(_) => pinstripe::reach(k),
         Look::Plated(_) => plated::reach(k),
         Look::Gridded(_) => gridded::reach(k),
+        Look::Buttoned(_) => buttoned::reach(k),
         Look::Patchbay => patchbay::reach(k),
         Look::Suitcase => suitcase::reach(k),
         Look::Studio(_) => studio::reach(k),
@@ -139,6 +141,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Touring, _) => touring::pointed(c, at),
         (Look::Plated(_), _) => plated::pointed(c, now, q.steps(), at, dragging),
         (Look::Gridded(_), _) => gridded::pointed(c, now, q.steps(), at, dragging),
+        (Look::Buttoned(_), _) => buttoned::pointed(c, now, q.steps(), at, dragging),
         (Look::Keyed(_), _) => keyed::pointed(c, at, dragging),
         (Look::Table, _) => table::pointed(c, at),
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
@@ -463,6 +466,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Fascia => fascia::panel(&p, def, l, ps, sh, v, preset),
         Look::Plated(w) => plated::panel(&p, w, def, l, ps, sh, v, preset),
         Look::Gridded(g) => gridded::panel(&p, g, def, l, ps, sh, v, preset),
+        Look::Buttoned(b) => buttoned::panel(&p, b, def, l, ps, sh, v, preset),
         Look::Patchbay => patchbay::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Suitcase => suitcase::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Studio(d) => studio::panel(&p, d, def, l, ps, sh, v, preset, cables),

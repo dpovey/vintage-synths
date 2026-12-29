@@ -7,6 +7,7 @@
 //! a board of pedals over the panel. Drag from jack to jack to plug a cable in; drag a plug out of its input to move it, or drop it anywhere
 //! else to take it out. Right-click a control, then move a hardware knob, to bind it; Shift-right-click removes the binding.
 
+mod buttons;
 mod cables;
 mod deck;
 mod draw;
@@ -27,6 +28,7 @@ use std::sync::{Arc, Mutex, RwLock, atomic::Ordering::Relaxed};
 use std::time::Instant;
 use synth_surface::{Shared, cables::Board};
 
+pub use buttons::Buttons;
 pub use deck::Membrane;
 pub use grid::Grid;
 pub use keypad::{Field, Keypad, Legend, Page, Shows};
@@ -183,6 +185,9 @@ enum Look {
     /// A black steel box with a narrow column of knobs for each of twelve instruments, and sixteen coloured buttons that write a drum pattern. A
     /// drawer below it has the whole pattern.
     Gridded(&'static Grid),
+    /// A pale plastic case with a sloping blue-black face in it: small knobs over two rows of black square buttons that choose a rhythm by their
+    /// printed names, and three coloured ones beside them. A drawer has steps of one's own.
+    Buttoned(&'static Buttons),
     /// Black with blue lines across it, between wooden ends, with small black knobs and buttons and two levers beside five octaves
     /// of keys.
     Pinstripe(&'static Halves),
@@ -381,6 +386,11 @@ pub const fn plated(w: &'static Writer) -> Style {
 /// See `draw/gridded.rs`.
 pub const fn gridded(g: &'static Grid) -> Style {
     draw::gridded::style(g)
+}
+
+/// See `draw/buttoned.rs`.
+pub const fn buttoned(b: &'static Buttons) -> Style {
+    draw::buttoned::style(b)
 }
 
 /// Black with fine white print and a patch panel, laid out for a panel of 1360 by 716. Every control has a place of its own: `Dial`,
@@ -725,6 +735,7 @@ impl Look {
             Look::Touring => draw::touring::frame(w, h),
             Look::Plated(_) => draw::plated::frame(w),
             Look::Gridded(_) => draw::gridded::frame(w),
+            Look::Buttoned(_) => draw::buttoned::frame(w),
             Look::Patchbay => draw::patchbay::frame(w, h),
             Look::Suitcase => draw::suitcase::frame(w, h),
             Look::Studio(_) => draw::studio::frame(w, h),
@@ -786,7 +797,7 @@ enum Hit {
     Deck(deck::Part),
     /// A button of the `plated` look.
     Write(writer::Part),
-    /// A button of the `gridded` look.
+    /// A button of the `gridded` or the `buttoned` look.
     Grid(grid::Part),
     /// A key beside the display of the `keyed` look.
     Keypad(keypad::Part),
@@ -853,7 +864,7 @@ struct Layout {
 impl Panel {
     /// Its shapes: the design size, and the one with its drawer open if it has one.
     pub fn shapes(&self) -> Vec<(u32, u32)> {
-        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), Look::Plated(w) => Some((self.size.0, w.open)), Look::Gridded(g) => Some((self.size.0, g.open)), Look::Keyed(k) => Some((self.size.0, k.open)), Look::Sparse(m) => Some((self.size.0, m.open)), _ => None };
+        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), Look::Plated(w) => Some((self.size.0, w.open)), Look::Gridded(g) => Some((self.size.0, g.open)), Look::Buttoned(b) => Some((self.size.0, b.open)), Look::Keyed(k) => Some((self.size.0, k.open)), Look::Sparse(m) => Some((self.size.0, m.open)), _ => None };
         std::iter::once(self.size).chain(open).collect()
     }
 }
@@ -981,6 +992,7 @@ impl Layout {
         if look == Look::Touring && let Some(h) = draw::touring::hit(p) { return Some(h) }
         if let Look::Plated(w) = look && let Some(part) = writer::at(p, self.size.y >= w.open as f32) { return Some(Hit::Write(part)) }
         if let Look::Gridded(g) = look && let Some(part) = grid::at(p, self.size.y >= g.open as f32) { return Some(Hit::Grid(part)) }
+        if let Look::Buttoned(b) = look && let Some(part) = buttons::at(p, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Keyed(_) = look && let Some(part) = keypad::at(p) { return Some(Hit::Keypad(part)) }
         if let Look::Sparse(_) = look && let Some(part) = menu::at(p) { return Some(Hit::Menu(part)) }
         let d = self.display;
@@ -1488,7 +1500,11 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Preset(step) => step_preset(s, ed, ps, step, None),
             Hit::Deck(part) => value = deck::press(s, ed, ps, l, v, part),
             Hit::Write(part) => if let Look::Plated(w) = ed.panel.style.look { writer::press(s, ed, w, ps, l, &mut v.desk, part) }
-            Hit::Grid(part) => if let Look::Gridded(g) = ed.panel.style.look { grid::press(s, ed, g, ps, l, &mut v.chosen, part) }
+            Hit::Grid(part) => match ed.panel.style.look {
+                Look::Gridded(g) => grid::press(s, ed, g, ps, l, &mut v.chosen, part),
+                Look::Buttoned(b) => buttons::press(s, ed, b, ps, l, &mut v.chosen, part),
+                _ => {}
+            },
             Hit::Jack(i) => v.loose = Some(cables::Loose::pick(&ed.cables, i, at)),
             Hit::Keypad(part) => if let Look::Keyed(k) = ed.panel.style.look { keypad::press(s, ed, k, ps, l, &mut v.pad, part) }
             Hit::Hole(r, c) => {
