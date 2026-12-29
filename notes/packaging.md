@@ -28,7 +28,7 @@ The [flow diagram](packaging-flow.html) shows each step as it is and as the rele
 
 ## What has been checked
 
-On 29 Dec 2026, the 24 plug-ins there were then (all but Sample-83; two of them hold a second unit) and the app, version 0.1.0, from the same commit.
+On 29 Dec 2026, the 24 plug-ins there were then (all but Sample-83; two of them hold a second unit) and the app, version 0.1.0, from the same commit. Sample-83 has since passed all of the Windows checks, with the rest; the Mac installer has not been made with it yet.
 
 | Check | Mac installer | Windows installer, on GitHub's Windows Server 2025 |
 |---|---|---|

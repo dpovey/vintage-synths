@@ -64,6 +64,7 @@ and three effects.
 - **F-410** (2026-12-29, measured) The Mac installer with the first 24 plug-ins passes the same checks as F-352 lists, on both processors, with 26 Audio Units. Evidence: `scripts/release/check-mac.sh`.
 - **F-411** (2026-12-29, measured) `scripts/winhost.c` still ends early now and then under Wine: in 2 of 576 separate runs, and in 3 of the 48 inside two full checks. The one caught with a trace was a
   fault in one of Wine's own system threads, in a macOS library, so not in our code; the others left no trace. On Windows none of 200 ended early (F-360).
+- **F-412** (2026-12-29, measured) With Sample-83 added, all 25 plug-ins and the app pass the same checks on GitHub's Windows Server 2025. Evidence: `.github/workflows/windows-installer.yml`.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
   gives the same CLAP results under Rosetta. No Intel Mac, and no macOS before 27.2, was tried.
 - **F-81** (2026-12-28, measured) An unsigned `.pkg` (inspected, not installed) and an unsigned Inno Setup installer
