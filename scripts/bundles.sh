@@ -7,6 +7,7 @@ bundle() {
   IFS=. read -r maj min patch <<< "$v"
   rm -rf "${B:?}"; mkdir -p "$B/Contents/MacOS"
   cp "$2" "$B/Contents/MacOS/$NAME"
+  scripts/own_names.py set "$B/Contents/MacOS/$NAME" "$CRATE $1 $v"
   if [[ $1 == component ]]; then
     sed -e "s/@NAME@/$NAME/g; s/@CRATE@/$CRATE/g; s/@SUBTYPE@/$SUBTYPE/g; s/@TYPE@/$TYPE/g; s/@WHAT@/$WHAT/g; s/@TAG@/$TAG/g; s/@VERSION@/$v/g" \
         -e "s/@AU_VERSION@/$(( maj << 16 | min << 8 | patch ))/g" scripts/Info.plist.in > "$B/Contents/Info.plist"

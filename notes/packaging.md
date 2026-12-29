@@ -35,7 +35,7 @@ On 29 Dec 2026, version 0.2.0 (commit 845781a): the app and all 28 plug-ins, two
 |---|---|---|
 | Built | by one command; 354 MB | by one workflow, with Microsoft's compiler; 21 MB; about 20 minutes with its checks |
 | Contents | everything there and nothing else, both processors, no library that macOS lacks, no builder's folder | everything there and nothing else |
-| Installed and uninstalled | not installed. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
+| Installed and uninstalled | installed on one Mac and played in MainStage, not in Logic. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
 | Audio Units: `auval` | all 30 pass | none on Windows |
 | VST3: Steinberg's validator | all pass, both processors | all pass |
 | VST3: pluginval, strictest level, with panels | all pass, both processors | all pass |
@@ -180,10 +180,10 @@ A real x64 PC is still needed before Windows is more than a beta.
 One installer per system means one thing to sign, notarise, test and download. Its cost is that a fix to one synth reissues
 the set.
 
-- **Versions:** one version for the set, with a new middle number for each release ([the scheme](releasing.md#versions)). The installer replaces whatever version is there, so going
+- **Versions:** one version for the set, with a new number for each release ([the scheme](releasing.md#versions)). The installer replaces whatever version is there, so going
   back to an older release works too.
-- **Two copies:** the installer for everyone and `bundle.sh` use different folders, so a developer's Mac can hold both.
-  Remove the local copy before testing a release.
+- **Two copies:** the installer for everyone and `bundle.sh` use different folders, so a developer's Mac can hold both, and MainStage may then
+  hide the synths ([F-502](findings.md)). `bundle.sh` warns of it. Remove the local copy before testing a release.
 - **Updates:** run the new installer over the old. Don't build an updater yet; a "new version" notice in the app could come
   later.
 - **Saved projects:** a host finds a synth by its Audio Unit codes, CLAP ID and VST3 ID, and the VST3 ID is computed from the
@@ -248,7 +248,7 @@ Windows installers are built on GitHub because its runners cost nothing and a Wi
 | No OpenGL 3.2: VMs, remote desktops, bare drivers | no panel, only a message; the sound and the host's own controls work | see it once on real Windows |
 | A runner is not a person's PC | faults with real sound, graphics drivers and keyboards stay hidden | test in the VM, then on a PC |
 | The panel libraries see little Windows use in our versions | faults in scaling, keyboard or resizing | look for these on the test sheet |
-| macOS blocks an installed synth or the app after all | visitors get stuck after installing 0.2.0 | row 3 of the [try-out sheet](mac-test.md) |
+| macOS blocks an installed synth or the app after all | visitors get stuck after installing | row 3 of the [try-out sheet](mac-test.md) |
 | Apple's notary refuses something in a later version | that release waits | make a signed build well before the release; the script prints Apple's reasons |
 | SignPath declines | Windows stays unsigned | the install page explains the warning |
 | An ID changes after release | saved projects lose the synth | `scripts/release/ids.py` in the Mac check |

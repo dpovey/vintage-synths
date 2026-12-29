@@ -23,7 +23,10 @@ compiles: `aaxwrapper`, `auv3wrapper`, `auwrapper`, `basewrapper`, `hosting`, `i
 `CLAP_WRAPPER_NO_CPP` is set: `scripts/check.sh` sets it to check the Windows code on a computer without Windows' headers. Both are in
 `clap-wrapper.patch`, whose paths start from `external/clap-wrapper/src`.
 
-To update clap-wrapper: copy the new version here the same way and re-apply the patch.
+Its `build.rs` ends the names of the Audio Unit's two Objective-C classes in the time it was compiled. That time is the same for all our plug-ins,
+and a host then gets no panel from the second one it loads, so `scripts/own_names.py` puts other digits there in each finished file.
+
+To update clap-wrapper: copy the new version here the same way and re-apply the patch. `own_names.py` stops the build if those names have changed.
 
 ## nih_plug (nih-plug de421011)
 

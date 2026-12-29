@@ -1,0 +1,86 @@
+// Opens the panels of several plug-ins in one process, as a host with several of them does. No sound, and nothing comes to the front.
+//   panels BUNDLE.component...
+// First each Audio Unit's in turn, and all stay open; they are closed; then each alone, from the last to the first. Every one must come from its own
+// bundle and be drawn. auhost.m has one plug-in to a process, so it can't see what two of them share.
+#import <AppKit/AppKit.h>
+#import <AudioToolbox/AudioToolbox.h>
+#import <AudioUnit/AUCocoaUIView.h>
+#import <objc/runtime.h>
+#include <dlfcn.h>
+#define CK(x) do { OSStatus e_ = (x); if (e_) { printf("FAIL %s: %d\n", #x, (int)e_); exit(1); } } while (0)
+
+// it draws behind a locked screen too
+@interface TestWindow : NSWindow @end
+@implementation TestWindow
+- (NSRect)constrainFrameRect:(NSRect)r toScreen:(NSScreen *)s { return r; }
+- (NSWindowOcclusionState)occlusionState { return NSWindowOcclusionStateVisible; }
+@end
+
+@interface Panel : NSObject { @public NSString *name; NSBundle *bundle; AudioComponent comp; AudioUnit au; NSView *view; TestWindow *win; } @end
+@implementation Panel @end
+
+static int bad;
+static void fail(Panel *p, const char *why) { printf("FAIL %s: %s\n", p->name.UTF8String, why); bad = 1; }
+static void look(double s) { [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; }
+static OSType four(NSString *s) { const char *c = s.UTF8String; return c[0] << 24 | c[1] << 16 | c[2] << 8 | c[3]; }
+
+static void show(Panel *p) { @autoreleasepool {
+  CK(AudioComponentInstanceNew(p->comp, &p->au)); CK(AudioUnitInitialize(p->au));
+  UInt32 z; Boolean w; CK(AudioUnitGetPropertyInfo(p->au, kAudioUnitProperty_CocoaUI, kAudioUnitScope_Global, 0, &z, &w));
+  AudioUnitCocoaViewInfo *i = malloc(z); CK(AudioUnitGetProperty(p->au, kAudioUnitProperty_CocoaUI, kAudioUnitScope_Global, 0, i, &z));
+  NSURL *at = CFBridgingRelease(i->mCocoaAUViewBundleLocation); NSString *class = CFBridgingRelease(i->mCocoaAUViewClass[0]); free(i);
+  if (![at.URLByStandardizingPath.path isEqual:p->bundle.bundleURL.URLByStandardizingPath.path]) return fail(p, "it says its panel is in another bundle");
+  // MainStage asks the bundle for the class, and gets none if another bundle's class has that name; NSClassFromString would give that other one
+  Class k = [[NSBundle bundleWithURL:at] classNamed:class]; if (!k) return fail(p, "no class for its panel in its bundle");
+  p->view = [(id<AUCocoaUIBase>)[[k alloc] init] uiViewForAudioUnit:p->au withSize:NSZeroSize]; if (!p->view) return fail(p, "no panel");
+  if (![@(class_getImageName(p->view.class)).stringByResolvingSymlinksInPath hasPrefix:p->bundle.bundlePath.stringByResolvingSymlinksInPath]) fail(p, "another bundle's panel");
+  NSSize s = p->view.frame.size;
+  p->win = [[TestWindow alloc] initWithContentRect:NSMakeRect(60, 100, s.width, s.height) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+  p->win.releasedWhenClosed = NO; p->win.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1;
+  [p->win.contentView addSubview:p->view]; [p->view setFrameOrigin:NSZeroPoint]; [p->win orderFrontRegardless];
+} }
+
+// A panel has hundreds of colours; a view that nobody draws in has one.
+static int colours(Panel *p) { @autoreleasepool {
+  static CGImageRef (*cap)(CGRect, uint32_t, uint32_t, uint32_t); if (!cap) cap = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
+  CGImageRef g = cap(CGRectNull, 1 << 3, (uint32_t)p->win.windowNumber, 1); if (!g) return 0;
+  NSBitmapImageRep *r = [[NSBitmapImageRep alloc] initWithCGImage:g]; CGImageRelease(g);
+  NSMutableSet *seen = [NSMutableSet set]; NSUInteger v[5];
+  for (long y = 0; y < r.pixelsHigh; y += 7) for (long x = 0; x < r.pixelsWide; x += 7) { [r getPixel:v atX:x y:y]; [seen addObject:@(v[0] << 16 | v[1] << 8 | v[2])]; }
+  return (int)seen.count;
+} }
+static void drawn(Panel *p) {
+  if (!p->view) return;
+  int n = 0; for (int i = 0; i < 40 && n < 100; i++) { look(.1); n = colours(p); }
+  NSSize s = p->view.frame.size; char t[99]; snprintf(t, sizeof t, "its panel is %.0f x %.0f with %d colours", s.width, s.height, n);
+  if (n < 100 || s.width < 300 || s.height < 200) fail(p, t);
+}
+static void hide(Panel *p) { @autoreleasepool {
+  [p->view removeFromSuperview]; p->view = nil; [p->win orderOut:nil]; p->win = nil; look(.02);
+  if (p->au) { AudioUnitUninitialize(p->au); AudioComponentInstanceDispose(p->au); p->au = 0; }
+} }
+
+int main(int argc, char **argv) { @autoreleasepool {
+  setvbuf(stdout, 0, _IOLBF, 0);
+  [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory]; [NSApp finishLaunching];
+  NSMutableArray<Panel *> *all = [NSMutableArray array];
+  for (int a = 1; a < argc; a++) {
+    NSBundle *b = [NSBundle bundleWithPath:@(argv[a]).stringByStandardizingPath]; void *lib = b ? dlopen(b.executablePath.UTF8String, RTLD_NOW) : 0;
+    if (!lib) { printf("FAIL %s: %s\n", argv[a], b ? dlerror() : "no bundle"); return 1; }
+    for (NSDictionary *u in b.infoDictionary[@"AudioComponents"]) {
+      Panel *p = [Panel new]; p->bundle = b; p->name = u[@"name"];
+      // for this process only, and by a maker's code of its own: what is installed on this Mac has no part in it
+      AudioComponentDescription d = {four(u[@"type"]), four(u[@"subtype"]), 'Dptt', 0, 0};
+      AudioComponentFactoryFunction f = (AudioComponentFactoryFunction)dlsym(lib, [u[@"factoryFunction"] UTF8String]);
+      p->comp = f ? AudioComponentRegister(&d, (__bridge CFStringRef)p->name, 1, f) : 0;
+      if (!p->comp) { fail(p, "not registered"); continue; }
+      [all addObject:p];
+    }
+  }
+  for (Panel *p in all) show(p);
+  for (Panel *p in all) drawn(p);
+  for (Panel *p in all) hide(p);
+  for (Panel *p in all.reverseObjectEnumerator) { show(p); drawn(p); hide(p); }
+  if (!bad) printf("ok   %d panels in one process, open together and one after the other\n", (int)all.count);
+  return bad;
+} }

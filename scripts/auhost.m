@@ -200,7 +200,7 @@ static void wav(NSString *path) {
 static void opened(void) {
   UInt32 z; Boolean w; CK(AudioUnitGetPropertyInfo(au, kAudioUnitProperty_CocoaUI, kAudioUnitScope_Global, 0, &z, &w));
   AudioUnitCocoaViewInfo *i = malloc(z); CK(AudioUnitGetProperty(au, kAudioUnitProperty_CocoaUI, kAudioUnitScope_Global, 0, i, &z));
-  NSString *c = (__bridge NSString *)i->mCocoaAUViewClass[0]; Class k = NSClassFromString(c);
+  NSString *c = (__bridge NSString *)i->mCocoaAUViewClass[0]; Class k = NSClassFromString(c);   // hosts ask the bundle, which panels.m does
   if (!k) k = [[NSBundle bundleWithURL:(__bridge NSURL *)i->mCocoaAUViewBundleLocation] classNamed:c];
   view = [(id<AUCocoaUIBase>)[[k alloc] init] uiViewForAudioUnit:au withSize:NSZeroSize];
   if (!view) { fprintf(stderr, "no view\n"); exit(1); }

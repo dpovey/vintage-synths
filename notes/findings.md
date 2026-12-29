@@ -84,10 +84,6 @@ and three effects.
   refuses; the next commit compares the picture itself. Affects: the release's tag, which goes on 845781a.
 - **F-498** (2026-12-29, measured) The Windows installer of 0.2.0 built from 845781a, the release's commit, passes every check of the workflow on GitHub's Windows Server 2025: installing, each plug-in in VST3 and CLAP,
   the app, uninstalling. No person has played it on a PC. Evidence: GitHub run 52478174346; `notes/packaging.md` (What has been checked). Affects: the Windows beta may join 0.2.0.
-- **F-499** (2026-12-29, measured) Apple's notary accepted the first signed installer, 0.2.0 from 845781a, in about 5 minutes, and macOS's own check accepts it. Its 85 programs hold the same code and data, for both processors, as those of the
-  unsigned installer from the same commit; only the signatures differ. The signed app opens every panel on Apple silicon and under Rosetta. Nobody has installed it yet. Evidence: `notes/packaging.md` (What has been checked). Affects: release.
-- **F-500** (2026-12-29, unverified) The synths and the app from the signed and notarised installer should open without a warning. Nobody has installed it yet. Evidence: `notes/packaging.md` (Mac). Affects: release,
-  `notes/mac-test.md`.
 - **F-501** (2026-12-29, measured) In 0.2.0 only the first of our Audio Units that a host loads shows its panel. Any later one plays, and in MainStage 5.0.1 its window stays empty (Table-P82, then Poly-S78 and
   Octa-Ob80). All 84 plug-in files have the same two Objective-C classes for the panel, because clap-wrapper ends their names in the time it was compiled, once for all of them. A process has one class of a name, so
   the second bundle answers that it has none. The same two in one process of our own: `classNamed:` gives nothing. Our tests had one plug-in to a process and asked for the class by its name alone. Not seen in Logic, which
@@ -96,6 +92,15 @@ and three effects.
   newest version: if the old one was scanned last it finds no record, takes an instrument without one to have no channels and marks it failed; an effect gets a set of standard ones. The mark stays when the old copies are
   gone. Its own functions, called with two versions of one plug-in, store just what was found on one Mac, and with one version pass; Logic's do the same. After a rescan the records were right but the menu was not; after
   another rescan and a restart it was. Which of the two did it is not known. Evidence: MainStage's settings and scan logs of 29 Dec 2026. Affects: release notes, local installs beside the installer's.
+- **F-503** (2026-12-29, measured) With names of their own for the two classes, all 30 Audio Units open their panels in one process, together and one after the other, each class found through its own bundle as MainStage does it.
+  The names come from the plug-in, the format and the version, so two versions of a synth, or its Audio Unit after its VST3, no longer clash either; with the files of 0.2.0 the second pair fails. The two classes were the
+  only names that all 84 files shared. Not yet seen in MainStage or Logic. Evidence: `scripts/own_names.py`, `scripts/panels.m`, both in `scripts/check.sh` and the Mac check. Affects: release 0.2.1.
+- **F-504** (2026-12-29, unverified) The synths and the app from the signed and notarised installer should open without a warning. 0.2.0 is installed on one Mac, and MainStage plays all 23 synths from it; whether macOS
+  warned at any point was not written down. Evidence: `notes/packaging.md` (Mac). Affects: release, `notes/mac-test.md`.
+- **F-505** (2026-12-29, measured) Apple's notary accepted the first signed installer, 0.2.0 from 845781a, in about 5 minutes, and macOS's own check accepts it. Its 85 programs hold the same code and data, for both processors, as those of the
+  unsigned installer from the same commit; only the signatures differ. The signed app opens every panel on Apple silicon and under Rosetta. It was then installed on one Mac. Evidence: `notes/packaging.md` (What has been checked). Affects: release.
+- **F-506** (2026-12-29, measured) 0.2.1 sounds the same as the published 0.2.0: all 508 renders, every patch and every synth as it opens, are the same to the sample. Settings saved in 0.2.0, with every control moved, open in
+  0.2.1 with the same values and the same audio in all 30 Audio Units, 8 of them silent with those settings. No project of a music program was opened. Evidence: `scripts/same_sound.py`; `save` and `load` in `scripts/auhost.m`. Affects: release 0.2.1, saved projects.
 - **F-486** (2026-12-29, measured) macOS rejects the unsigned `.pkg` of 0.2.0 with a browser's quarantine mark on it ("no usable signature"), so its user must allow it in System Settings. No file inside carries the mark, nor
   does any of 207 other plug-ins on one Mac, and the process that runs Audio Units for Logic is allowed to load code Apple hasn't signed (macOS 27.2). Evidence: `spctl`, `xattr` and `codesign`. Affects: release.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
@@ -1671,3 +1676,9 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-487** (2026-12-29, unverified) The synths and the app should open without a second block once that installer has run, by F-486 and Apple's documentation. Nothing was installed to see it. Evidence: `notes/packaging.md` (Mac).
   Affects: release, `notes/mac-test.md`.
   Superseded by F-500 (2026-12-29): 0.2.0 is signed and notarised, so there is no first block either.
+- **F-500** (2026-12-29, unverified) The synths and the app from the signed and notarised installer should open without a warning. Nobody has installed it yet. Evidence: `notes/packaging.md` (Mac). Affects: release,
+  `notes/mac-test.md`.
+  Superseded by F-504 (2026-12-29): it is installed on one Mac now.
+- **F-499** (2026-12-29, measured) Apple's notary accepted the first signed installer, 0.2.0 from 845781a, in about 5 minutes, and macOS's own check accepts it. Its 85 programs hold the same code and data, for both processors, as those of the
+  unsigned installer from the same commit; only the signatures differ. The signed app opens every panel on Apple silicon and under Rosetta. Nobody has installed it yet. Evidence: `notes/packaging.md` (What has been checked). Affects: release.
+  Superseded by F-505 (2026-12-29): it is installed on one Mac now.

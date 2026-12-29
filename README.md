@@ -65,7 +65,7 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 - **Known fault on the Mac:** in MainStage, and we expect in Logic too, only the first of our plug-ins that you open shows its panel. [What to do](notes/release-0.2.0.md#known-fault-on-the-mac).
 - **On a Mac it needs** macOS 15 or later, on Apple silicon or Intel. We have run it on macOS 27.2 with Apple silicon only, and the Intel half under Rosetta.
-- **Most synths** have not been opened in Logic or MainStage yet, though all pass Apple's validator.
+- **In Logic** most synths have not been opened yet. All play in MainStage, and pass Apple's validator.
 - **It installs** every synth and effect as VST 3 and CLAP, on a Mac also as an Audio Unit, and the app. The installer lists them all, so you can untick what you don't want.
 - **To remove it** from a Mac, open `Uninstall.command` in Applications > Vintage Synths, in your home folder if you installed only for yourself. Your settings stay.
 

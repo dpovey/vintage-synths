@@ -41,6 +41,7 @@ for b in $got; do
   (( $(strings -a "$exe" | grep -cF -e "$HOME" -e "$PWD" -e "${OUT:h}") == 0 )) || wrong+="${b:t} contains the builder's folder"
 done
 (( $#wrong == 0 )) && ok "universal, version $v, macOS 11, hardened runtime, no strange libraries or paths" || { bad=1; print -l "FAIL "${^wrong}; }
+scripts/own_names.py check "$P"/*/*(N) || bad=1
 pkgutil --check-signature "$pkg" | sed -n '2p' | sed 's/^ */     the installer: /' || true
 gate=$(spctl --assess --type install -vv "$pkg" 2>&1) || true; print -l "     Gatekeeper: "${^${(f)gate}}
 # mac.sh names a file that macOS will block -unsigned or -not-notarised
@@ -58,6 +59,8 @@ scripts/release/validate.sh "$P" arm64 | grep -v '^ok' || true
 ln -sfn "$P/checks/arm64" "$OUT/checks/arm64"
 cat "$P"/checks/arm64/*.formats.txt | grep '^id' | sed 's/^id   //' > "$OUT/ids.txt"
 clang -O1 -w -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o "$X/auhost"
+clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/panels.m -o "$X/panels"
+"$X/panels" "$P"/Components/*.component 2>/dev/null | grep -v clap-wrapper || { bad=1; echo "FAIL not every panel opens when all are in one host"; }
 for p in $plugins; do
   named $p; i=0
   while u=$(plutil -extract AudioComponents.$i json -o - "$P/Components/$NAME.component/Contents/Info.plist" 2>/dev/null); do

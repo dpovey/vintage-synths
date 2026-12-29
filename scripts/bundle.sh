@@ -6,6 +6,7 @@
 #   scripts/bundle.sh monor82 --built    package what check.sh has compiled
 # Installing refuses while Logic Pro or MainStage runs (OK_HOST_OPEN=1 overrides). Every install raises the version's
 # last number, which makes the hosts validate the plug-in again, and takes the place of the same plug-in under an earlier name.
+# That number starts at 100, and again after --uninstall: a release's is lower, and hosts tell two builds apart by their versions only.
 set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/bundles.sh; named "$1"
@@ -27,12 +28,13 @@ source scripts/kache.sh
 [[ "${2:-}" == --built ]] || cargo build --release -j 6 -p "$CRATE" --features plugin   # check.sh compiles them all at once
 v=$(version)
 maj=${v%%.*}; min=${${v#*.}%%.*}; patch=${v##*.}
+(( patch < 100 )) && patch=100
 B="target/bundle/$NAME.component"
 for c in $installed; do
   old=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:version" "$c/Contents/Info.plist")
   (( (old >> 8) == ((maj << 8) | min) && (old & 0xFF) >= patch )) && patch=$(( (old & 0xFF) + 1 ))
 done
-(( patch < 256 )) || { echo "raise the minor version in Cargo.toml" >&2; exit 1; }
+(( patch < 256 )) || { echo "$NAME has no version numbers left: run this with --uninstall, then install it again" >&2; exit 1; }
 
 bundle component "target/release/lib$CRATE.dylib" target/bundle $maj.$min.$patch
 codesign --force --sign - --timestamp=none "$B" 2>/dev/null
@@ -47,3 +49,5 @@ for c in "$DEST" $installed; do
 done
 cp -R "$B" "$DEST"; refresh
 echo "installed $DEST"
+theirs="/Library/Audio/Plug-Ins/Components/$NAME.component"
+[[ ! -d $theirs ]] || echo "WARNING: the installer's copy is there too, $theirs. With two versions on a Mac, MainStage may not list the synth, and a host may open either: remove one." >&2

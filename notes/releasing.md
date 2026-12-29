@@ -5,8 +5,8 @@ For whoever publishes a version of the synths. What was decided and why is in [p
 ## Versions
 
 - One number covers every synth, the effects and the app: `version` in `Cargo.toml`. The git tag is the same with a `v`, as in `v0.2.0`.
-- **Each release raises the middle number** and has 0 at the end. The first is 0.2.0; a repair of 0.2.0 is 0.3.0. The last number belongs to
-  `scripts/bundle.sh`, which raises it on each developer's Mac, so the same one can mean different files.
+- **A release raises the middle number; one that only repairs the last raises the last number,** as 0.2.1 does. A published file is never changed under the same version: MainStage and Logic remember a plug-in by its version.
+- **Last numbers from 100 up are local installs.** `scripts/bundle.sh` counts them on each developer's Mac, so the same one can mean different files.
 - Beta or not is said on the release page, not in the number: Audio Units have room for three plain numbers only.
 - After the first release, never change a plug-in's IDs or a parameter's ID. Saved projects find their synth and its settings by them.
 
@@ -43,7 +43,7 @@ a certificate only because it is old: nobody could install what it has signed an
 
 ## Before each release
 
-Write the release notes ([0.2.0's](release-0.2.0.md) as the pattern).
+Write the release notes ([0.2.1's](release-0.2.1.md) as the pattern).
 
 Everything is built from one commit on `main`, with nothing uncommitted.
 
@@ -64,7 +64,7 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
 ## Publish
 
 1. Tag the commit that was built, and push the tag: a tag made on GitHub's release form would land on the newest commit instead.
-2. Write the release notes, `notes/release-X.Y.Z.md`, with the headings of [the last ones](release-0.2.0.md), which the website looks for. For the page, make each paragraph and list item one line: GitHub shows every line's end.
+2. Write the release notes, `notes/release-X.Y.Z.md`, with the headings of [the last ones](release-0.2.1.md), which the website looks for. For the page, make each paragraph and list item one line: GitHub shows every line's end.
 3. Make a draft of a GitHub release from the tag, with that text, the `.pkg` and, if its workflow passed on the same commit, the Windows `.exe`. It is a pre-release as long as it is a beta. Say on the page that nobody has
    played the Windows one on a real PC, until somebody has. Publish it when both files are there.
    Download each from the page without being signed in, and compare its SHA-256. Install the Mac one once more, and the Windows one if you have a PC: only a downloaded file shows the warnings a visitor sees.
@@ -75,7 +75,7 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
 
 ## What the install page says about Windows
 
-The text is in the [release notes](release-0.2.0.md#windows).
+The text is in the [release notes](release-0.2.1.md#windows).
 
 Once SignPath has accepted the project and the files are signed, it changes: Windows then names SignPath Foundation as the publisher, and can still warn until enough people have
 installed that version.
