@@ -661,6 +661,7 @@ Sources:
   back up for half the time between two strokes. Evidence: `a_roll_strikes_every_time`, `a_step_is_struck_however_far_it_swings`.
 - **F-446** (2026-12-29, measured) With a gain of 10,000 at rest, the op-amps let the drawn low tom ring little longer than it does: its resistors alone made at most a fifth more of it. For longer DECAY the model's op-amp gets more gain, and all ten drums go from about a quarter to about four times as long.
   Evidence: `tune_and_decay_do_what_they_say`.
+- **F-447** (2026-12-29, measured) Drum-79 passes `auval -v aumu Dr79 Dpvy`, as installed, with no warnings. It has not been listened to by anyone, opened in Logic or MainStage, or played from a keyboard or pads. Evidence: `auval`.
 
 ### Drum-80 (based on the Roland TR-808)
 
