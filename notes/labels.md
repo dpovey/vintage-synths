@@ -18,7 +18,9 @@ For whoever adds a panel, or changes how one is drawn. How it is used is in [Usi
 
 One line: `let _own = p.own(c);` where a control starts being painted. Everything painted until the end of that block is then known
 as its own. From that the label finds a place off the control and its scale, and the value finds the printed name it replaces and
-the room to its neighbours. The value is made smaller or shorter to fit. A control without a printed name of its own gets the value beside it.
+the room to its neighbours. The value is made smaller or shorter to fit, and loses its unit last.
+Print that a section puts over or under the middle of a control without a label counts as its name if it is part of the parameter's. A control without a name of its own gets
+the value beside it.
 
 The tests of every plug-in (`check_panel_and_presets`, `check_panel`) call `synth_panel::check::panel`, which looks at every control
 in every state of the panel at three sizes. It fails if a control isn't owned, a label covers its control or leaves the panel, a value spills onto

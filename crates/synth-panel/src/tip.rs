@@ -19,6 +19,8 @@ pub(super) struct Mouse {
     pub on: Option<Hit>,
     /// What it turns, drags or scrolls.
     pub turns: Option<Hit>,
+    /// The control it holds or scrolls, also one that is only clicked.
+    pub edits: Option<usize>,
 }
 
 #[derive(Default)]
@@ -31,7 +33,7 @@ pub(super) struct Tip {
     let_go: Option<(f64, Pos2)>,
     /// Where it let go. Whatever is under it there isn't pointed at until it moves.
     asleep: Option<Pos2>,
-    /// The control that was turned last, and when.
+    /// The control that was turned or clicked last, and when.
     turned: Option<(usize, f64)>,
     /// The room its control took on the panel while the label was there, so that a pointer that turns doesn't push the label about.
     pub room: Cell<Option<Rect>>,
@@ -39,7 +41,7 @@ pub(super) struct Tip {
 
 impl Tip {
     pub fn shown(&self) -> Option<(Hit, Pos2)> { self.shown }
-    /// The control that is being turned with the mouse, or was a moment ago.
+    /// The control that is being turned or clicked with the mouse, or was a moment ago.
     pub fn turned(&self) -> Option<usize> {
         self.turned.map(|t| t.0)
     }
@@ -49,14 +51,13 @@ impl Tip {
 
     /// `now` is in seconds.
     pub fn step(&mut self, now: f64, m: Mouse) {
+        self.turned = m.edits.map(|i| (i, now)).or(self.turned.filter(|t| now - t.1 < STAY));
         if let Some(h) = m.turns {
             let at = m.at.or(self.let_go.map(|l| l.1)).unwrap_or_default();
             self.show(Some((h, at)));
             (self.let_go, self.asleep, self.rest) = (Some((now, at)), Some(at), None);
-            if let Hit::Control(i) = h { self.turned = Some((i, now)) }
             return;
         }
-        self.turned = self.turned.filter(|t| now - t.1 < STAY);
         let Some(at) = m.at else { return *self = Self::default() };
         let same = self.shown.is_some_and(|s| m.on == Some(s.0));
         if same { (self.let_go, self.asleep) = (None, None) }
@@ -133,12 +134,14 @@ pub(super) fn watch(look: Look, l: &Layout, ps: &[P1], b: &Board, v: &View, at: 
     let under = v.under.filter(|_| !v.list);
     let on = match held {
         None => under,
-        Some(Hit::Control(_)) => under.filter(|h| held == Some(*h)),
         // where a cable would go
         Some(Hit::Jack(_)) => at.and_then(|p| l.jack_at(p)).map(Hit::Jack),
-        Some(_) => None,
+        // an event is being put in its place there
+        Some(Hit::Studio(studio::Part::Roll | studio::Part::Second)) => None,
+        Some(_) => under.filter(|h| held == Some(*h)),
     };
-    Mouse { at, on: on.filter(|h| words(*h, look, l, ps, b).is_some()), turns }
+    let edits = held.or(scrolled).and_then(|h| if let Hit::Control(i) = h { Some(i) } else { None });
+    Mouse { at, on: on.filter(|h| words(*h, look, l, ps, b).is_some()), turns, edits }
 }
 
 /// Where a control is now: what this place on its panel means, which may not be what the parameter's step is called.
@@ -169,8 +172,8 @@ mod tests {
 
     const A: Hit = Hit::Control(1);
     const B: Hit = Hit::Control(2);
-    fn mouse(x: f32, on: Option<Hit>) -> Mouse { Mouse { at: Some(pos2(x, 0.0)), on, turns: None } }
-    fn turns(x: f32, h: Hit) -> Mouse { Mouse { at: Some(pos2(x, 0.0)), on: Some(h), turns: Some(h) } }
+    fn mouse(x: f32, on: Option<Hit>) -> Mouse { Mouse { at: Some(pos2(x, 0.0)), on, ..Default::default() } }
+    fn turns(x: f32, h: Hit) -> Mouse { Mouse { at: Some(pos2(x, 0.0)), on: Some(h), turns: Some(h), edits: Some(1) } }
     fn shown(t: &mut Tip, now: f64, m: Mouse) -> Option<Hit> { t.step(now, m); t.shown().map(|s| s.0) }
 
     #[test]
@@ -183,6 +186,16 @@ mod tests {
         assert_eq!(t.wait(0.6), None, "nothing more to wait for");
         assert_eq!(shown(t, 9.0, mouse(30.0, Some(A))), Some(A), "it stays while the mouse is on it");
         assert_eq!(shown(t, 9.1, mouse(40.0, None)), None);
+    }
+
+    #[test]
+    fn a_click_is_an_edit_and_brings_no_label() {
+        let t = &mut Tip::default();
+        assert_eq!(shown(t, 0.0, Mouse { edits: Some(1), ..mouse(0.0, Some(A)) }), None);
+        assert_eq!(shown(t, 0.1, mouse(0.0, Some(A))), None);
+        assert_eq!(t.turned(), Some(1));
+        assert_eq!((shown(t, 0.9, mouse(0.0, Some(A))), t.turned()), (Some(A), None));
+        assert_eq!(shown(t, 1.0, Mouse { edits: Some(1), ..mouse(0.0, Some(A)) }), Some(A), "a label that is there stays");
     }
 
     #[test]
@@ -231,7 +244,7 @@ mod tests {
         assert_eq!(shown(t, 1.1, Mouse::default()), None);
         assert_eq!(shown(t, 1.2, mouse(0.0, Some(A))), None, "back again, it waits");
         shown(t, 2.0, turns(0.0, A));
-        assert_eq!(shown(t, 2.1, Mouse { at: None, on: None, turns: Some(A) }), Some(A));
+        assert_eq!(shown(t, 2.1, Mouse { at: None, on: None, turns: Some(A), edits: Some(1) }), Some(A));
         assert_eq!(shown(t, 2.2, Mouse::default()), None);
     }
 

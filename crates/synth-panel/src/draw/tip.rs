@@ -211,16 +211,15 @@ fn lit(ink: Color32) -> Color32 {
     if bright > 110.0 { Color32::from_rgb(0xff, 0xc2, 0x4a) } else { Color32::from_rgb(0xb0, 0x3c, 0x00) }
 }
 
-/// The same, shorter each time.
-fn shorter(t: &str) -> Vec<String> {
+/// The same, shorter each time; and the bare number, for a place where nothing else fits: 500 may be milliseconds and 1.00 seconds.
+fn shorter(t: &str) -> (Vec<String>, Option<String>) {
     // a dial's own number comes before what it means: the panel has that number too
     let last = t.rsplit("  ").next().unwrap_or(t);
     let mut all = vec![t.to_string(), last.to_string(), last.replace(' ', "")];
-    let t = last;
-    let number: String = t.chars().take_while(|c| c.is_ascii_digit() || "+-−.".contains(*c)).collect();
-    if number.chars().any(|c| c.is_ascii_digit()) && number.len() < t.len() { all.push(number) }
     all.dedup();
-    all
+    let number: String = last.chars().take_while(|c| c.is_ascii_digit() || "+-−.".contains(*c)).collect();
+    let bare = number.chars().any(|c| c.is_ascii_digit()) && number.len() < last.len();
+    (all, bare.then_some(number))
 }
 
 /// Below this share of the name's size a value is written beside the control instead.
@@ -260,23 +259,25 @@ pub(crate) fn values(p: &Pen, l: &Layout, painted: &Painted, named: &dyn Fn(usiz
             let least = (LEAST * first.size).max(first.size.min(SMALLEST));
             // letters come in whole pixels only
             let pixel = 1.0 / ctx.pixels_per_point();
-            let tried: Vec<_> = shorter(&text).into_iter().map(|t| {
+            let fit = |t: String| {
                 let mut font = face(ctx, first.clone(), &t);
                 let mut size = measure(&t, &font);
                 while size.x > room && font.size > least {
                     font.size = ((font.size * (room / size.x).min(0.999)) / pixel).floor() * pixel;
                     size = measure(&t, &font);
                 }
-                (t, font, size)
-            }).filter(|t| t.2.x <= room && t.1.size >= least - pixel).collect();
+                (size.x <= room && font.size >= least - pixel).then_some((t, font, size))
+            };
+            let (all, number) = shorter(&text);
+            let tried: Vec<_> = all.into_iter().filter_map(fit).collect();
             let best = tried.iter().find(|t| t.1.size >= 0.85 * first.size).or_else(|| tried.iter().max_by(|a, b| a.1.size.total_cmp(&b.1.size)));
-            if let Some((t, font, size)) = best {
+            if let Some((t, font, size)) = best.cloned().or_else(|| number.and_then(fit)) {
                 // print beside its control stays in line with it
                 let on = p.r(c.rect).center().x;
                 let x = if was.min.x > on { was.min.x + size.x / 2.0 } else if was.max.x < on { was.max.x - size.x / 2.0 } else { was.center().x };
                 let x = x.clamp(left + size.x / 2.0, (right - size.x / 2.0).max(left + size.x / 2.0));
                 let gone: Vec<usize> = name.iter().map(|t| t.at).collect();
-                return Some(Said { over: gone[0], gone, place: Some((left, right)), ..is(t.clone(), font.clone(), Rect::from_center_size(pos2(x, was.center().y), *size), lit(ink)) });
+                return Some(Said { over: gone[0], gone, place: Some((left, right)), ..is(t, font, Rect::from_center_size(pos2(x, was.center().y), size), lit(ink)) });
             }
         }
         let font = face(ctx, FontId::new((7.5 * p.s).max(8.0), moulded::lettering()), &text);
@@ -308,5 +309,17 @@ pub(super) fn lights(p: &Pen, l: &Layout, painted: &Painted, ps: &[P1], v: &View
             // in its turn, so that a board that lies over the control lies over this too
             list.mutate_shape(egui::layers::ShapeIdx(x.over), |s| s.shape = match std::mem::replace(&mut s.shape, Shape::Noop) { Shape::Noop => words, was => Shape::Vec(vec![was, words]) });
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_value_loses_its_unit_last() {
+        assert_eq!(shorter("4.71  262 Hz"), (vec!["4.71  262 Hz".into(), "262 Hz".into(), "262Hz".into()], Some("262".into())));
+        assert_eq!(shorter("7.8"), (vec!["7.8".into()], None));
+        assert_eq!(shorter("Single Cycle"), (vec!["Single Cycle".into(), "SingleCycle".into()], None));
     }
 }
