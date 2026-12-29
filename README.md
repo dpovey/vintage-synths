@@ -41,7 +41,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 
 ## How close to the originals
 
-Most ranges come from the originals' manuals and circuits. Parts of Mono-70, Mono-78, Mono-82, Duo-78, Bass-81, Poly-82, Quad-78, String-74, Twin-77, Drum-80, Hybrid-87, Chorus-82 and Ensemble-74 have been
+Most ranges come from the originals' manuals and circuits. Parts of Mono-70, Mono-78, Mono-82, Duo-78, Bass-81, Poly-82, Grid-71, Quad-78, String-74, Twin-77, Drum-80, Hybrid-87, Chorus-82 and Ensemble-74 have been
 [checked against recordings of the originals](notes/recordings.md); the rest have not been compared with one, and no synth has been patch by patch. The end of each manual says what was measured and
 what was left out. Frankensynth-26 has no original to compare with.
 

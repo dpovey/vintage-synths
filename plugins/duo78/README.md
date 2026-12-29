@@ -53,6 +53,6 @@ sample-and-hold or envelope amount, and portamento.
 - **Ours:** BEND RANGE and VOLUME. The original's pads bend about five semitones, which is where BEND RANGE starts.
 - **HPF CUTOFF FREQ** ends at 4.4 kHz, which is what the original's parts give; its panel says 16.
 
-Ranges are set from the service manual and schematics. The filter's slope agrees with [samples of an Odyssey](../../notes/recordings.md#duo-78-and-the-odyssey);
+Ranges are set from the service manual and schematics. The filter's slope and the glide up agree with [samples of an Odyssey](../../notes/recordings.md#duo-78-and-the-odyssey);
 the rest of its sound has not been compared with a real unit. Where the numbers come from:
 [findings](../../notes/findings.md#duo-78-based-on-the-arp-odyssey-mk-iii).

@@ -44,5 +44,5 @@ Faders: both envelopes and volume. Knobs: the filter, mixer, LFO and poly-mod.
 
 - **Ours:** ten voices, DETUNE, VINTAGE, SPREAD and VELOCITY.
 
-Several ranges are set from the service manual. Its sound has not been compared with a real unit: [what there is needs a person to fetch it](../../notes/recordings.md#waiting-for-a-person). Where the numbers come from:
+Several ranges are set from the service manual. Its sound has not been compared with a real unit: [no usable recording was found](../../notes/recordings.md#waiting-for-a-person). Where the numbers come from:
 [findings](../../notes/findings.md#sound).

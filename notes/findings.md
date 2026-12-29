@@ -87,6 +87,9 @@ and three effects.
   manual's 30, left on one unit's word. Neither set of samples says outright that it is of hardware, or gives settings. The envelopes, the noise and the drive levels stay unmeasured. Evidence: `notes/recordings.md`, `scripts/against_recording.py filter`. Affects: any claim that it sounds like an SH-101.
 - **F-377** (2026-12-29, measured) Mono-82's sub oscillator is 6 dB too loud at the same slider: it is as high as the saw, the SH-101's 0.52 of it in the two samples with a steady filter; the resonant ones scatter from 0.5 to 0.7. Where the slider stood isn't given. The mixer's resistors in the service notes agree (820 kΩ for the sub, 470 for the saw), and so do three units measured by the makers of the
   emulator Lemus (0.52 to 0.55). By the resistors (680 kΩ) and those units the pulse is 0.65 to 0.69 of the saw, ours as high, so 3 dB too loud; we have not measured that. Not corrected yet. Evidence: `notes/recordings.md` (Proposed corrections). Affects: every Mono-82 patch with sub or pulse.
+- **F-new14** (2026-12-29, measured) The envelope of Mono-82 moves its filter and loudness as an SH-101's does. In eight falls of a ringing filter, the pitch is an exponential in octaves after the key is let go, off by 1 to 14 cents, and the loudness is straight in the filter's octaves within 0.2 to 2 % of its top; ours within 0.1 %.
+  Mono-82's ringing filter is cleaner: its 3rd harmonic is 55 dB below the 1st at most, there 37 to 43 from 500 to 200 Hz, as in one of two earlier samples (F-376). Not corrected. The recording has no oscillator, so it says nothing about the sub. Evidence: `notes/recordings.md` (Mono-82 and the SH-101),
+  `scripts/against_recording.py whistle`. Affects: patches that play the filter as an oscillator.
 - **F-4** (2026-12-28, measured) Worst alias found on a C7 saw is 67 dB below the note, below 16 kHz, at 48 kHz.
   Evidence: the `aliases_stay_far_below_the_note` test.
 
@@ -123,8 +126,8 @@ and three effects.
 - **F-11** (2026-12-28, unverified) The song patches are as good as their sources: one from a factory sheet, three from
   published recipes (two of them for a Prophet T-8 part), one from a description, two guessed. None has been compared
   with its record. Evidence: `basis` and `notes` in `patches/poly78/songs/`.
-- **F-378** (2026-12-29, negative) No recording of a Prophet-5 that can be used was found without a person to fetch it, so Poly-78 stays uncompared. Free ones are MP3 demos of finished patches; the only lossless set, Principleasure's, sits behind terms to accept. No free emulator of it has a published comparison with a unit.
-  The factory patch sheets are published. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim that it sounds like a Prophet-5.
+- **F-new12** (2026-12-29, negative) No recording of a Prophet-5 that can be used was found, so Poly-78 stays uncompared. Free ones are MP3 demos of finished patches; both links to the only lossless set, Principleasure's, have expired. No free emulator of it has a published comparison with a unit. The factory patch sheets are published.
+  Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim that it sounds like a Prophet-5.
 
 ### Mono-70 (based on the Minimoog Model D)
 
@@ -208,6 +211,8 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
 - **F-36** (2026-12-28, measured) Poly-82's worst alias on a C7: saw -63 dB, pulse -66, all sources together -67, below 16 kHz at
   48 kHz. Six voices with the chorus take 1.4 % of one core of an M5 Pro. Evidence: `aliases_stay_far_below_the_note`,
   `scripts/check.sh`.
+- **F-new16** (2026-12-29, measured) A Juno-6's oscillators bear out Poly-82's levels: saw and sub against the pulse are +0.6 and -1.0 dB there, +0.5 and -0.5 here. The pulse's width at 5 is 23.5 % there, 30.7 in the Juno-60 that Poly-82 was set from, and 27.5 here; at 10 it is 2.7, 5.3 and 5. The Juno-6's noise is 4 dB brighter at 8 kHz than
+  the Juno-60's, which ours follows within 0.4. Both units' saws are 0.4 to 4 dB duller than ours above 6 kHz. No correction. Evidence: `notes/recordings.md` (Poly-82 and the Juno-6). Affects: F-34.
 - **F-37** (2026-12-28, unverified) Poly-82's song patches: Rob Hyman names the Juno-60 and [preset 61 for Time After
   Time](https://articles.roland.com/rob-hyman-the-hooters-time-after-time-and-the-juno-60/), set here from the owner's manual's
   [factory sheet](https://archive.org/details/synthmanual-roland-juno-60-owners-manual) (page 27); Last Christmas follows a
@@ -217,7 +222,7 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
 
 ### Duo-78 (based on the ARP Odyssey Mk III)
 
-Only the filter's slope has been compared with samples, whose makers don't name the model (F-293). Sources:
+Only the filter's slope, a pulse and a glide have been compared with samples, whose makers don't name the model (F-293, F-new15). Sources:
 
 - *Service manual*: ARP's, for models 2800 to 2823 ([archive.org](https://archive.org/details/arp_ARP_Odyssey_Service_Manual)),
   sections 1.3, 1.9 and 2.4 to 2.6, and its schematics.
@@ -254,6 +259,8 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
   Affects: any claim that it sounds like an Odyssey.
 - **F-293** (2026-12-29, measured) In two collections of Odyssey samples the filter falls by 24 to 30 dB an octave, so it has four poles, as Duo-78's and unlike the first Odyssey's; the four-pole fit is off by 0.4 to 0.6 dB.
   Neither says which model it is. They are finished patches with unknown settings, so waves, envelopes, resonance and ranges can't be told. Evidence: `notes/recordings.md`.
+- **F-new15** (2026-12-29, measured) An Odyssey's glide up is an exponential in semitones, as Duo-78's: 107 to 380 Hz with 0.59 s, off by 3 cents, for 14 with one in hertz. Its glide down, in the same clip, is nearly even at 0.54 octaves a second, which ours never is; whether a hand moved something isn't known. A steady pulse is 47.6 % wide,
+  60 harmonics off by 0.24 dB; ours is 50 % at the end of WIDTH. Neither model nor settings are given, so nothing is corrected. Evidence: `notes/recordings.md` (Duo-78 and the Odyssey), `scripts/against_recording.py glide` and `pulse`. Affects: any claim that it glides like an Odyssey.
 - **F-55** (2026-12-28, measured) Duo-78's worst alias on a C7: saw -92 dB, sync -85, pulse -86, synced pulse -80, ring modulator -68,
   below 16 kHz at 48 kHz. Two notes take 0.7 % of one core of an M5 Pro. Evidence: `aliases_stay_far_below_the_note`,
   `scripts/check.sh`.
@@ -392,7 +399,7 @@ The tests named are in `plugins/octa80/src/voice/tests.rs`.
   page 26). Hard to one side is 4.6 dB louder than the middle, calculated from the pan circuit, and Octa-80 does the same.
 - **F-248** (2026-12-29, measured) Differences from the original, by choice: CHORD puts the chord's lowest note on the key you press, where the original counts from its low C;
   AUTO is a switch for tuned or untuned, not a tuning run; velocity to the filter and loudness, SPREAD and VARIATION are ours; there is no filter pedal.
-- **F-379** (2026-12-29, negative) No usable recording of an OB-Xa was found, so Octa-80 stays uncompared: the free ones are MP3 demos of finished patches, with no settings. Lossless sets exist of its successor, the OB-8, but need a person to fetch them. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim
+- **F-new13** (2026-12-29, negative) No usable recording of an OB-Xa was found, so Octa-80 stays uncompared: the free ones are MP3 demos of finished patches, with no settings. The links to the lossless samples of its successor, the OB-8, have expired. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim
   that it sounds like an OB-Xa.
 
 ### Twin-77 (based on the Yamaha CS-80)
@@ -822,8 +829,9 @@ Sources:
   signals; the matrix always adds up every hole. Evidence: `scripts/auhost.m` (`run`).
 - **F-234** (2026-12-29, unverified) Not sourced, so set by us: the green pin's 68 k and the share it lets through, that a held key keeps the envelope on from OFF 8, how RESPONSE runs between its known points, the shape of the sine
   off centre, the filter's input level, the tone controls, the springs' chirp, colour and level, and the meter's speed. Affects: any claim that it sounds like a Synthi.
-- **F-381** (2026-12-29, negative) No recording of a Synthi A, AKS or VCS3 was found that can be had without an account or payment, so Grid-71 stays uncompared. Three sets on Freesound have free licences and need a login; one is of the VCS3 manual's own patches. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim
-  that it sounds like a Synthi.
+- **F-new11** (2026-12-29, measured) A VCS3's filter fits Grid-71's kind of diode ladder: 30 averaged noise bursts are off by 0.8 to 1.0 dB from it at four moments, for 1.6 to 1.8 from two or four equal poles; three equal poles fit as well. It assumes that the noise is white: with a tilt of +5 dB an octave four poles fit too, with
+  -2 to -3 two do. An oscillator there sweeps from 200 Hz to beyond 13 kHz straight in octaves within 35 to 85 cents. Nothing else can be read from the three recordings found, a VCS3's and two of a Synthi AKS, because none gives settings. No correction. Evidence: `notes/recordings.md` (Grid-71 and the VCS3),
+  `scripts/against_recording.py noise`. Affects: F-229, any claim that it sounds like a Synthi.
 - **F-235** (2026-12-29, unverified) Grid-71's 20 patches were set by measuring them and looking at their spectrograms, all to -18 LUFS. Nobody has judged them by ear, and none was compared with a record. Evidence: `patches/grid71/`.
 - **F-236** (2026-12-29, measured) The other synths and effects are unchanged by Grid-71's shared parts and by its two parts in Frankensynth-26: 302 patches and starting sounds render the same samples as with the bundles of e5a233a (Table-82's
   as installed from main). In Frankensynth-26 its oscillator and filter are in tune, at the others' level, and change without a click. Evidence: `scripts/same_sound.py`, `plugins/frankensynth26/src/voice/tests.rs`.
@@ -1373,6 +1381,15 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   Superseded by F-379 (2026-12-29): recordings of the OB-8 were found.
 - **F-297** (2026-12-29, negative) No usable recording of a PPG Wave was found, so Table-82 stays uncompared: the free ones are MP3 demos of finished sounds, with no settings. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Wave.
   Superseded by F-380 (2026-12-29): more was looked at, with the same result.
+- **F-378** (2026-12-29, negative) No recording of a Prophet-5 that can be used was found without a person to fetch it, so Poly-78 stays uncompared. Free ones are MP3 demos of finished patches; the only lossless set, Principleasure's, sits behind terms to accept. No free emulator of it has a published comparison with a unit.
+  The factory patch sheets are published. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim that it sounds like a Prophet-5.
+  Superseded by F-new12 (2026-12-29): the set's links have expired.
+- **F-379** (2026-12-29, negative) No usable recording of an OB-Xa was found, so Octa-80 stays uncompared: the free ones are MP3 demos of finished patches, with no settings. Lossless sets exist of its successor, the OB-8, but need a person to fetch them. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim
+  that it sounds like an OB-Xa.
+  Superseded by F-new13 (2026-12-29): the set's links have expired.
+- **F-381** (2026-12-29, negative) No recording of a Synthi A, AKS or VCS3 was found that can be had without an account or payment, so Grid-71 stays uncompared. Three sets on Freesound have free licences and need a login; one is of the VCS3 manual's own patches. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim
+  that it sounds like a Synthi.
+  Superseded by F-new11 (2026-12-29): the three sets were fetched and measured.
 - **F-298** (2026-12-29, negative) No recording of a Synthi A, AKS or VCS3 was found that can be had without an account or payment, so Grid-71 stays uncompared. Evidence: `notes/recordings.md` (Looked at and not used). Affects: any claim that it sounds like a Synthi.
   Superseded by F-381 (2026-12-29): the sets behind the account are named.
 - **F-328** (2026-12-29, measured) Pitches are within 4 % of what the parts give, the three TUNING knobs at both ends included. Against the service notes' table, thirteen of the sixteen sounds fall to a tenth within a factor of 1.5 of the printed time. The hand clap takes 57 ms for 100, the
