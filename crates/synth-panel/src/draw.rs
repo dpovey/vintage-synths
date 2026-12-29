@@ -9,6 +9,7 @@ pub mod diagram;
 pub mod digital;
 pub mod fascia;
 pub mod figure;
+pub mod glow;
 pub mod buttoned;
 pub mod gridded;
 pub mod keyed;
@@ -482,6 +483,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Table => table::panel(&p, def, l, ps, sh, v, preset),
         Look::Sparse(m) => sparse::panel(&p, m, def, l, ps, sh, v, preset, library),
     }
+    if v.glow.on { glow::keys(&p, def.style.look, l, v) }
     if !board.is_empty() {
         let any_on = board.iter().any(|d| ps[d.switch].value() > 0.5);
         pedals::button(&p, l.effects, v.effects, any_on, v.hover == Some(Hit::Effects));
@@ -627,6 +629,11 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
     p.line(pos2(CHEEK, 0.0), pos2(CHEEK, h), 1.6, shade(150));
     p.line(pos2(w - CHEEK, 0.0), pos2(w - CHEEK, h), 1.6, shade(150));
     for (i, x) in [CHEEK + 14.0, w - CHEEK - 14.0].into_iter().enumerate() { p.screw(pos2(x, 27.0), 0.6 + 1.9 * i as f32) }
+}
+
+/// The box that a right-click on the keys opens.
+pub(super) fn question(ctx: &egui::Context, s: f32, def: &Panel, r: Rect, on: bool, hot: bool) {
+    glow::question(&Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style }, r, on, hot);
 }
 
 /// The open preset list, over the controls.

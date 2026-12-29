@@ -19,6 +19,7 @@ arrow keys and Return; Escape closes it. The first letters of a name go to it. S
 - **Without a keyboard:** the computer's keys A to P play, laid out as in Logic's Musical Typing. Z and X change octave.
 - **Settings:** the app opens with the last synth as you left it, with its bindings. They are kept in
   `~/Library/Application Support/vintage-synths`.
+- **Glow on played keys:** a tick box on the first page, for all synths; see [On the panel](#on-the-panel).
 
 There is no song to follow, so the arpeggiators of Mono-82 and Quad-78, and an echo set to a note, keep 120 beats a minute. Once the pattern of
 Bass-81, Drum-79, Drum-80, Drum-Ob80 or Drum-L82 has run, its echo keeps to the TEMPO knob.
@@ -29,6 +30,9 @@ testing.
 
 - **Mouse:** rest it on a control for half a second and a small label shows its name and value. While you turn a control, the label follows it.
 - **Hardware:** while a knob or fader on your controller moves a control, its printed name turns into its value, in amber.
+- **Glow on played keys**, for videos and lessons: right-click a key and click the box that opens; the same turns it off again. Each key lights in amber as it plays,
+  brighter the harder it was struck, and turns towards magenta with aftertouch, whether or not the patch uses that. Bass-81's note buttons and the drum
+  machines' pads light too. The computer keeps the setting for all synths, not in a patch or a project; a sandboxed host keeps one of its own.
 
 ## Controllers
 

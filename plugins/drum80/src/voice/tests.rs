@@ -563,3 +563,24 @@ fn cost() {
     p.rows = [[0xffff; ROWS]; PARTS];
     time("everything on every step", &p, 20.0);
 }
+
+#[test]
+fn the_panel_hears_of_every_stroke_and_how_hard_a_step_was() {
+    let mut p = Patch { run: true, tempo: 300.0, ..patch() };
+    set(&mut p, Part::A, Channel::ClosedHat, &[0, 1, 2, 3]);
+    p.rows[Part::A as usize][0] = 0b0010;
+    let key = key_of(Channel::ClosedHat, false);
+    let mut v = Voice::new(48000.0);
+    let (mut strokes, mut dark) = (Vec::new(), 0);
+    // sixteenths of 2400 samples, quicker than its light goes out
+    for _ in 0..4 * 2400 / BLOCK {
+        v.transport(&Transport::default());
+        v.render(&p, &mut [0.0; BLOCK], &mut [0.0; BLOCK]);
+        dark += (v.sounding() >> key & 1 == 0) as usize;
+        if v.struck() >> key & 1 == 1 { strokes.push((v.strength(key).unwrap() * 10.0).round()) }
+    }
+    assert_eq!((strokes, dark), (vec![5.0, 10.0, 5.0, 5.0], 0));
+    // by a key that isn't on the panel
+    v.note_on(35, 1.0, &p);
+    assert_eq!(v.struck(), 1 << 36);
+}

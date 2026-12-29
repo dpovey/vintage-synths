@@ -166,6 +166,8 @@ pub struct Voices {
     down: [Decimate2; 2],
     player: Player,
     composer: Option<Arc<Composer>>,
+    /// The keys it has struck since the panel last asked.
+    fresh_keys: u128,
     /// The key played last, and how hard, for the panel.
     key: (u8, f32),
     /// Runs since the last card was heard: the low-pass before the output has a little left.
@@ -281,6 +283,7 @@ impl Voices {
                 let c = &self.cards[track];
                 let inside = p.on(track, Of::slur) && c.held() && c.coming().track;
                 self.begin(track, Start { sound: track, note: key, velocity, gate: true, inside, track: true }, p);
+                self.fresh_keys |= 1 << (key & 127);
             }
             Event::Off { track } => if self.cards[track].coming().track && self.cards[track].held() { self.let_go(track, p) },
         }
@@ -433,7 +436,7 @@ impl Engine for Voices {
     fn new(sample_rate: f32) -> Self {
         Self {
             sr: sample_rate, cards: std::array::from_fn(|_| Card::new()), count: 0, bank: None, memory: Box::new(std::array::from_fn(|_| Heard::default())), seen: [(0, 0); SETS], last: [None; SETS],
-            pedal: false, kept: 0, bend: 0.0, wheel: 0.0, pressure: 0.0, volume: -1.0, bus: [[0.0; 2 * BLOCK]; 2], down: Default::default(), player: Player::default(), composer: None, key: (0, 0.0), quiet: 9,
+            pedal: false, kept: 0, bend: 0.0, wheel: 0.0, pressure: 0.0, volume: -1.0, bus: [[0.0; 2 * BLOCK]; 2], down: Default::default(), player: Player::default(), composer: None, fresh_keys: 0, key: (0, 0.0), quiet: 9,
         }
     }
     fn bank(&mut self, b: &Arc<Bank>) {
@@ -525,6 +528,12 @@ impl Engine for Voices {
     }
     fn sounding(&self) -> u128 {
         self.cards.iter().filter(|c| c.held()).fold(0, |k, c| k | 1 << (c.coming().note & 127))
+    }
+    fn struck(&mut self) -> u128 {
+        std::mem::take(&mut self.fresh_keys)
+    }
+    fn strength(&self, key: u8) -> Option<f32> {
+        self.cards.iter().filter(|c| c.held()).map(|c| c.coming()).find(|s| s.note == key).map(|s| s.velocity)
     }
     fn silent(&self) -> bool {
         !self.player.running() && self.quiet > Decimate2::TAPS as u32 && self.cards.iter().all(|c| !c.rings() && c.next.is_none())

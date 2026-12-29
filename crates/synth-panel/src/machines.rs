@@ -125,7 +125,10 @@ impl Machine {
     }
     /// The drum under a button.
     pub(crate) fn drum(&self, n: usize, desk: &Desk) -> Option<&Drum> {
-        self.drums.get(if self.case == Case::Mixer && desk.perc && n < UPPER { PADS + n } else { n })
+        self.under(n, desk.perc)
+    }
+    pub(crate) fn under(&self, n: usize, perc: bool) -> Option<&Drum> {
+        self.drums.get(if self.case == Case::Mixer && perc && n < UPPER { PADS + n } else { n })
     }
     /// For the display while a button waits for the next.
     pub(crate) fn status(&self, desk: &Desk, ps: &[P1]) -> Option<String> {

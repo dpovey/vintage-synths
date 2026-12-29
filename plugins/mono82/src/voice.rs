@@ -217,6 +217,9 @@ impl Engine for Voice {
     fn sounding(&self) -> u128 {
         if self.gate { 1 << self.target } else { 0 }
     }
+    fn strength(&self, _: u8) -> Option<f32> {
+        self.arping.then_some(self.velocity)
+    }
     fn silent(&self) -> bool {
         !self.sounding
     }

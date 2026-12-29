@@ -13,6 +13,7 @@ pub mod check;
 mod deck;
 mod draw;
 mod force;
+pub mod glow;
 mod grid;
 mod keypad;
 mod library;
@@ -1079,6 +1080,10 @@ struct View {
     menu: menu::Desk,
     studio: studio::Desk,
     monitor: monitor::Desk,
+    glow: glow::Glow,
+    /// The box that turns the glow on and off, while it is open.
+    asks: Option<Rect>,
+    over_asks: bool,
 }
 
 impl View {
@@ -1223,6 +1228,9 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
     // Draw only when what is shown changed: an idle window then costs nothing.
     let sh = &ed.surface;
     let (time, at) = ctx.input(|i| (i.time, i.pointer.latest_pos().map(|p| (p.to_vec2() / scale).to_pos2())));
+    let mut glow = std::mem::take(&mut view.glow);
+    glow.look(|| draw::glow::played(ed.panel.style.look, ps, sh, view));
+    view.glow = glow;
     let learning = sh.learning().is_some();
     let mouse = tip::watch(ed.panel.style.look, &layout, ps, &ed.cables, view, at, scrolled.map(Hit::Control));
     view.tip.step(time, if learning { Default::default() } else { mouse });
@@ -1271,6 +1279,8 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
     cables::digest(&ed.cables, view, &mut now);
     view.lit.digest(&mut now);
     now.push(view.pin as u32);
+    view.glow.digest(&mut now);
+    now.extend(view.asks.iter().flat_map(|r| [r.min.x.to_bits(), r.min.y.to_bits(), view.over_asks as u32]));
     now.push(Arc::as_ptr(&presets) as usize as u32);
     if now == view.drawn && !moved {
         return;
@@ -1281,6 +1291,7 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
     ctx.request_repaint();
     draw::panel(ctx, scale, &ed.panel, &ed.pedals, &layout, ps, sh, view, &preset, &ed.library, &ed.cables);
     if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &presets, view.listed(ed.panel.style.look)), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
+    if let Some(r) = view.asks { draw::question(ctx, scale, &ed.panel, r, view.glow.on, view.over_asks) }
 }
 
 /// Sends hardware moves on to the host's parameters, and saves newly learned bindings.
@@ -1366,6 +1377,11 @@ fn press(sh: &Shared, pad: Rect, i: usize, at: Pos2, sent: &mut f32) {
     }
 }
 
+/// A key, or a button that plays a drum.
+fn played_with(h: Hit) -> bool {
+    matches!(h, Hit::Key(_) | Hit::Grid(grid::Part::Name(_)) | Hit::Machines(machines::Part::Drum(_)))
+}
+
 /// Gives the control that the mouse's wheel has turned, if it has.
 fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[P1], l: &Layout, v: &mut View, scale: f32) -> Option<usize> {
     let sh = &ed.surface;
@@ -1385,7 +1401,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     });
     if escape {
         sh.learn(None);
-        (v.list, v.effects) = (false, false);
+        (v.list, v.effects, v.asks) = (false, false, None);
     }
     deck::attend(s, ed, ps, v);
     if let Look::Studio(st) = ed.panel.style.look {
@@ -1398,12 +1414,23 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     }
     let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()) else {
         // it has left the window
-        (v.under, v.over_item, v.hover) = (None, None, v.drag.as_ref().map(|d| d.hit));
+        (v.under, v.over_item, v.over_asks, v.hover) = (None, None, false, v.drag.as_ref().map(|d| d.hit));
         return None;
     };
+    v.over_asks = v.asks.is_some_and(|r| r.contains(at));
+    if v.asks.is_some() && (pressed || secondary) {
+        // a click anywhere closes it, and does nothing else
+        v.asks = None;
+        if pressed && v.over_asks {
+            let on = v.glow.setting.on();
+            v.glow.setting.set(!on);
+        }
+        return None;
+    }
     let mut hit = l.hit(ed.panel.style.look, v.effects, at);
     if let (None, Look::Studio(st)) = (hit, ed.panel.style.look) { hit = studio::at(st, &ed.cables, l, &v.studio, at).map(Hit::Studio) }
     if let (None, Look::Monitor(_)) = (hit, ed.panel.style.look) { hit = monitor::at(&v.monitor, at).map(Hit::Monitor) }
+    if v.over_asks { hit = None }
     v.under = hit;
     v.over_item = None;
     if v.list && v.drag.is_none() {
@@ -1424,6 +1451,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     let kind = |i: usize| l.controls.iter().chain(&l.pedals).find(|c| c.index == i);
 
     if secondary && !ed.panel.style.look.is_effect() {
+        if v.drag.is_none() && !v.list && hit.is_some_and(played_with) { v.asks = Some(draw::glow::asks(at, l.size)) }
         if let Some(Hit::Control(i)) = hit {
             // a joystick has two: beside its middle the one for sideways, above and below it the other
             let i = match kind(i) {

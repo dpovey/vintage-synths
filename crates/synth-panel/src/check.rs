@@ -1,4 +1,4 @@
-//! For the tests of every synth and effect: labels and lit values on its panel, for every control in every state of it.
+//! For the tests of every synth and effect: labels and lit values on its panel, for every control in every state of it, and the glow of its keys.
 use super::*;
 use draw::tip::Painted;
 use egui::{Event, Shape};
@@ -112,7 +112,7 @@ fn paint<P: Params, T>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &Stat
 }
 
 fn view(st: &State) -> View {
-    let mut v = View { lid: st.lid, effects: st.effects, ..Default::default() };
+    let mut v = View { lid: st.lid, effects: st.effects, glow: glow::Glow::fixed(false), ..Default::default() };
     (v.studio.page, v.studio.module, v.monitor.page) = (st.page, st.module, st.page);
     v
 }
@@ -130,6 +130,9 @@ pub fn panel<P: Params>(ed: &Editor<P>) {
     wrong.dedup();
     assert!(wrong.is_empty(), "{}: {} labels or values are in a wrong place:\n{}", ed.panel.name, wrong.len(), wrong.join("\n"));
     if ed.panel.style.look.is_effect() { return }
+    for st in &states(ed, &ps) { glows(&ctx, ed, &ps, st) }
+    presses(&ctx, ed, &ps, &states(ed, &ps)[0]);
+    asks(ed, &ps);
     mouse(ed, &ps);
     hardware(ed, &ps);
 }
@@ -189,7 +192,7 @@ fn same_words<P: Params>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &St
 }
 
 fn window<'a, P: Params>(ed: &'a Editor<P>, ps: &'a [P1]) -> Window<'a, P> {
-    let mut w = Window { ed, ps, ctx: context(), view: View::default(), deciders: ed.panel.deciders(), picture: Vec::new() };
+    let mut w = Window { ed, ps, ctx: context(), view: View { glow: glow::Glow::fixed(false), ..Default::default() }, deciders: ed.panel.deciders(), picture: Vec::new() };
     w.at(0.0, Vec::new());
     w
 }
@@ -251,4 +254,84 @@ fn hardware<P: Params>(ed: &Editor<P>, ps: &[P1]) {
     assert_eq!(w.new_words(&before), lit);
     w.at(1.01, Vec::new());
     assert_eq!(w.picture, before, "{}: the names are back", ed.panel.name);
+}
+
+/// Everything a panel paints in this state, with these keys playing.
+fn shapes<P: Params>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &State, keys: u128, glow: bool) -> (Vec<Shape>, Vec<(u128, Rect)>) {
+    ed.surface.set_sounding(keys);
+    for k in (0..128).filter(|k| keys >> k & 1 == 1) { ed.surface.strike(k, 0.5) }
+    let mut v = View { glow: glow::Glow::fixed(glow), ..view(st) };
+    let played = draw::glow::played(ed.panel.style.look, ps, &ed.surface, &v);
+    v.glow.keys.play(&played, 0.0);
+    let step = |i: usize| st.chosen.filter(|c| c.0 == i).map_or_else(|| (ps[i].value() * ps[i].steps().unwrap_or(1) as f32).round() as u8, |c| c.1);
+    let l = Layout::new(&ed.panel, &ed.pedals, st.size, st.lid, st.page, st.module, &step);
+    let out = ctx.run(egui::RawInput { screen_rect: Some(screen(st.size, 1.0)), ..Default::default() }, |ctx| {
+        draw::panel(ctx, 1.0, &ed.panel, &ed.pedals, &l, ps, &ed.surface, &v, "Init", &ed.library, &ed.cables);
+    });
+    ed.surface.set_sounding(0);
+    (out.shapes.into_iter().map(|s| s.shape).collect(), draw::glow::places(ed.panel.style.look, &l))
+}
+
+/// Each key that plays, alone and in a chord, gets its light and nothing else does; without the setting there is none.
+fn glows<P: Params>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &State) {
+    let name = ed.panel.name;
+    let (still, places) = shapes(ctx, ed, ps, st, 0, false);
+    assert!(places.len() >= 10, "{name}: {} places for a glow", places.len());
+    assert!(shapes(ctx, ed, ps, st, 0, true).0 == still, "{name}: nothing plays, so nothing glows");
+    let ones = places.iter().map(|p| 1 << p.0.trailing_zeros());
+    for keys in ones.chain([places.iter().step_by(4).fold(0, |a, p| a | p.0)]) {
+        let (off, on) = (shapes(ctx, ed, ps, st, keys, false).0, shapes(ctx, ed, ps, st, keys, true).0);
+        // what is new is in one piece: the light, over the panel and under the effects' board
+        let first = off.iter().zip(&on).position(|(a, b)| a != b).unwrap_or(off.len());
+        let new = &on[first..first + on.len() - off.len()];
+        assert!(!new.is_empty() && on[first + new.len()..] == off[first..], "{name}: key {keys:b} changes the panel's own drawing");
+        let lit: Vec<Rect> = places.iter().filter(|p| p.0 & keys != 0).map(|p| p.1).collect();
+        for s in new {
+            let r = s.visual_bounding_rect();
+            assert!(lit.iter().any(|l| l.expand(26.0).contains_rect(r)), "{name}: light at {r:?}, but {lit:?} play");
+            // the light of the key itself, which is solid, stays on it
+            if let Shape::Mesh(_) = s { assert!(lit.iter().any(|l| l.expand(0.1).contains_rect(r)), "{name}: {r:?} is off its key") }
+        }
+        for l in &lit { assert!(new.iter().any(|s| matches!(s, Shape::Mesh(_)) && l.expand(0.1).contains_rect(s.visual_bounding_rect())), "{name}: {l:?} plays and is dark") }
+    }
+}
+
+/// Pressure colours the key it is on, and with the channel's all that play.
+fn presses<P: Params>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &State) {
+    let places = shapes(ctx, ed, ps, st, 0, false).1;
+    let keys = [places[0].0, places[5].0].map(|k| k.trailing_zeros() as u8);
+    let both = 1 << keys[0] | 1 << keys[1];
+    let paint = || shapes(ctx, ed, ps, st, both, true).0;
+    let amber = paint();
+    let changed = |now: &[Shape]| -> Vec<bool> {
+        let new: Vec<Rect> = amber.iter().zip(now).filter(|(a, b)| a != b).map(|p| p.1.visual_bounding_rect()).collect();
+        keys.iter().map(|k| places.iter().any(|p| p.0 >> k & 1 == 1 && new.iter().any(|r| p.1.expand(26.0).contains_rect(*r)))).collect()
+    };
+    ed.surface.press(Some(keys[0]), 0.7);
+    assert_eq!(changed(&paint()), [true, false], "{}: one key is pressed", ed.panel.name);
+    ed.surface.let_up();
+    ed.surface.press(None, 0.7);
+    assert_eq!(changed(&paint()), [true, true], "{}: the channel is", ed.panel.name);
+    ed.surface.let_up();
+    assert!(paint() == amber, "{}", ed.panel.name);
+}
+
+/// A right-click on a key opens the box, a click in it turns the glow on, and one beside it only closes it.
+fn asks<P: Params>(ed: &Editor<P>, ps: &[P1]) {
+    let mut w = window(ed, ps);
+    let l = w.view.layout.as_ref().unwrap().3.clone();
+    let at = draw::glow::places(ed.panel.style.look, &l).iter().map(|p| p.1.center() + vec2(0.0, 0.4 * p.1.height())).find(|p| l.hit(ed.panel.style.look, false, *p).is_some_and(played_with)).expect("a key to click");
+    let click = |w: &mut Window<P>, t: f64, at: Pos2, button| for (i, pressed) in [true, false].into_iter().enumerate() {
+        w.at(t + 0.1 * i as f64, vec![Event::PointerMoved(at), Event::PointerButton { pos: at, button, pressed, modifiers: Default::default() }]);
+    };
+    let says = |w: &Window<P>| w.picture.iter().any(|t| t.0 == glow::LABEL);
+    click(&mut w, 1.0, at, egui::PointerButton::Secondary);
+    let r = w.view.asks.unwrap_or_else(|| panic!("{}: no box", ed.panel.name));
+    assert!(says(&w) && Rect::from_min_size(Pos2::ZERO, l.size).contains_rect(r) && !r.contains(at));
+    let off = pos2(l.size.x / 2.0, 6.0);
+    click(&mut w, 2.0, off, egui::PointerButton::Primary);
+    assert!(w.view.asks.is_none() && !says(&w) && !w.view.glow.setting.on());
+    click(&mut w, 3.0, at, egui::PointerButton::Secondary);
+    click(&mut w, 4.0, r.center(), egui::PointerButton::Primary);
+    assert!(w.view.asks.is_none() && w.view.glow.setting.on() && ed.surface.panel_note.load(Relaxed) == 0xff, "{}: it is on, and no key was played", ed.panel.name);
 }

@@ -578,6 +578,9 @@ impl Engine for Poly {
     fn sounding(&self) -> u128 {
         self.voices.iter().filter(|v| v.gate).fold(0, |k, v| k | 1 << v.key)
     }
+    fn strength(&self, key: u8) -> Option<f32> {
+        self.voices.iter().find(|v| v.gate && v.key == key).map(|v| v.velocity)
+    }
     fn silent(&self) -> bool {
         self.voices.iter().all(|v| !v.vca.active())
     }

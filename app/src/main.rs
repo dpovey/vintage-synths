@@ -34,7 +34,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let id = next()?;
                 synth = Some(synths::find(&id).ok_or(format!("no synth \"{id}\""))?);
             }
-            "--data" => data = Some(next()?.into()),
+            "--data" => {
+                let dir: std::path::PathBuf = next()?.into();
+                // and with them what the panels keep
+                synth_plugin::glow::keep_in(dir.clone());
+                data = Some(dir);
+            }
             "--silent" => sound = Sound::Off,
             "--muted" => sound = Sound::Muted,
             "--piped" => piped = true,

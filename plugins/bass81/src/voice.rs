@@ -69,6 +69,8 @@ pub struct Voice {
     /// The filter reaches the amplifier twice: through one capacitor, and by way of the resonance knob through another.
     taps: [HighPass; 2],
     contour: Accent,
+    /// The last note that was started has an accent.
+    accent: bool,
     dec: Decimate2,
     notes: NoteStack,
     player: Player,
@@ -90,6 +92,7 @@ impl Voice {
         self.target = note.clamp(0, 127) as f32;
         (self.note, self.slide) = (self.target, false);
         self.contour.trigger(accent);
+        self.accent = accent;
     }
     fn slide(&mut self, note: i32) {
         self.target = note.clamp(0, 127) as f32;
@@ -143,6 +146,7 @@ impl Engine for Voice {
             filter: DiodeLadder::default(),
             taps: Default::default(),
             contour: Accent::new(sr),
+            accent: false,
             dec: Decimate2::default(),
             notes: NoteStack::default(),
             player: Player::default(),
@@ -199,6 +203,9 @@ impl Engine for Voice {
     }
     fn sounding(&self) -> u128 {
         if self.contour.gate() { 1 << self.target as u8 } else { 0 }
+    }
+    fn strength(&self, _: u8) -> Option<f32> {
+        self.player.running().then_some(if self.accent { 1.0 } else { 64.0 / 127.0 })
     }
     fn silent(&self) -> bool {
         // RUN or a song may start it without a note, and a host might not wake it for that

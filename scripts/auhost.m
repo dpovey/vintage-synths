@@ -21,6 +21,8 @@
 //     reopen N X Y       open and close the editor N times, more than 8, in each of the ways a host does, once with what a click at X Y opens still open;
 //                        prints how many OpenGL views and contexts are left, and by how much memory grew after the first eight times
 //     shot FILE.png      photograph the editor, without the window's title bar
+//     film DIR SECONDS   render, and photograph it 30 times a second of what is rendered; its lights go by that time too, from here on. More of
+//                        these go on counting. The keys glow only with VINTAGE_SYNTHS_GLOW=1; without that this Mac's own setting has no say
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
 //     twice X Y          a double click
 //     pull X Y DX DY     a drag in any direction; `hold X Y DX DY` leaves the button down and `drop` lets it go
@@ -206,17 +208,29 @@ static void opened(void) {
   win.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1; [win.contentView addSubview:view]; [view setFrameOrigin:NSZeroPoint]; [win orderFrontRegardless];
 }
 static void open_editor(void) { opened(); look(4); printf("editor %.0f x %.0f\n", view.frame.size.width, view.frame.size.height); }
+static void photograph(NSString *path) {
+  static CGImageRef (*cap)(CGRect, uint32_t, uint32_t, uint32_t); if (!cap) cap = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
+  CGImageRef g = cap(CGRectNull, 1 << 3, (uint32_t)win.windowNumber, 1); if (!g) { fprintf(stderr, "no capture\n"); exit(1); }
+  // without the window's title bar: only the editor, which is at the bottom
+  size_t w = CGImageGetWidth(g), h = view.frame.size.height * win.backingScaleFactor;
+  CGImageRef k = CGImageCreateWithImageInRect(g, CGRectMake(0, CGImageGetHeight(g) - h, w, h));
+  [[[[NSBitmapImageRep alloc] initWithCGImage:k] representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:path atomically:YES];
+  CGImageRelease(g); CGImageRelease(k);
+}
+static void film(NSString *dir, double s) {
+  static long frames; static double from = -1; float l[BLOCK], r[BLOCK]; if (from < 0) from = pos;
+  for (double end = pos + s * SR; pos < end;) @autoreleasepool {
+    block(au, l, r); if ((pos - from) * 30 < frames * SR) continue;
+    char t[32]; snprintf(t, sizeof t, "%.6f", pos / SR); setenv("VINTAGE_SYNTHS_CLOCK", t, 1);
+    look(3); photograph([dir stringByAppendingFormat:@"/%05ld.png", frames++]);
+  }
+}
 static void shot(NSString *path) {
   if (!NSEqualSizes(view.frame.size, win.contentView.frame.size)) { [win setContentSize:view.frame.size]; [view setFrameOrigin:NSZeroPoint]; }   // the corner was dragged
   // paints a few more frames while audio runs, so held notes show
   float l[BLOCK], r[BLOCK]; for (int i = 0; i < 20; i++) { block(au, l, r); look(2); }
-  CGImageRef (*cap)(CGRect, uint32_t, uint32_t, uint32_t) = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
-  CGImageRef g = cap(CGRectNull, 1 << 3, (uint32_t)win.windowNumber, 1); if (!g) { fprintf(stderr, "no capture\n"); exit(1); }
-  // without the window's title bar: only the editor, which is at the bottom
-  size_t w = CGImageGetWidth(g), h = view.frame.size.height * win.backingScaleFactor;
-  g = CGImageCreateWithImageInRect(g, CGRectMake(0, CGImageGetHeight(g) - h, w, h));
-  [[[[NSBitmapImageRep alloc] initWithCGImage:g] representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:path atomically:YES];
-  printf("shot %s %zux%zu\n", path.UTF8String, CGImageGetWidth(g), CGImageGetHeight(g));
+  photograph(path);
+  printf("shot %s %.0fx%.0f\n", path.UTF8String, view.frame.size.width * win.backingScaleFactor, view.frame.size.height * win.backingScaleFactor);
 }
 static NSEvent *event(NSEventType t, double x, double y) {
   return [NSEvent mouseEventWithType:t location:NSMakePoint(x, view.frame.size.height - y) modifierFlags:0
@@ -372,6 +386,7 @@ static void load(NSString *f) {
 }
 int main(int c, char **v) { @autoreleasepool {
   if (c < 3) { fprintf(stderr, "auhost DYLIB SUBTYPE actions...\n"); return 2; }
+  setenv("VINTAGE_SYNTHS_GLOW", "0", 0);   // whatever this Mac's own setting is
   [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory]; rec = [NSMutableData data];
   void *h = dlopen(v[1], RTLD_NOW); if (!h) { fprintf(stderr, "%s\n", dlerror()); return 1; }
   const char *s = v[2], *colon = strchr(s, ':');
@@ -409,6 +424,7 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"open"]) open_editor();
     else if ([a isEqual:@"reopen"]) { int n = atoi(ARG); double x = atof(ARG), y = atof(ARG); reopen(n, x, y); }
     else if ([a isEqual:@"shot"]) shot(@(ARG));
+    else if ([a isEqual:@"film"]) { NSString *d = @(ARG); film(d, atof(ARG)); }
     else if ([a isEqual:@"rclick"]) { double x = atof(ARG), y = atof(ARG); rclick(x, y); }
     else if ([a isEqual:@"onto"]) onto(@(ARG));
     else if ([a isEqual:@"type"]) type(@(ARG));

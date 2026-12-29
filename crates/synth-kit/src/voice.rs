@@ -116,6 +116,8 @@ pub struct Kit<D> {
     sr: f32,
     machine: &'static Machine,
     voices: Vec<Voice>,
+    /// The keys it has struck since the panel last asked.
+    fresh_keys: u128,
     memory: &'static [Box<[f32]>],
     drummer: Drummer,
     /// Where the song is, until the player has been told.
@@ -142,7 +144,7 @@ impl<D> Kit<D> {
             voices: machine.sounds.iter().map(|s| Voice {
                 circuit: Circuit::new(s.filter, s.fade, machine.stage, 2.0 * sr), stairs: Stairs::default(), awake: false, at: 0, clock: 0.0, by: 0.0, loud: 0.0, left: 1.0, fade: 0.0, struck: 0, over: 0,
             }).collect(),
-            memory: machine.memory(), drummer: Drummer::default(), news: None, playing: false, own: false, run_key: false, fill_was: false,
+            fresh_keys: 0, memory: machine.memory(), drummer: Drummer::default(), news: None, playing: false, own: false, run_key: false, fill_was: false,
             smooth: Smooth::new(sr), mix: Default::default(), apart: Default::default(), parts: [[0.0; BLOCK]; OUTPUTS], drums: PhantomData,
         }
     }
@@ -161,6 +163,7 @@ impl<D> Kit<D> {
         (v.awake, v.at, v.clock, v.loud) = (true, 0, 1.0, velocity * velocity);
         (v.fade, v.struck, v.over) = (0.0, 0, 0);
         v.circuit.strike();
+        self.fresh_keys |= 1 << now.key;
     }
     fn step(&mut self, (part, step): (Part, usize), p: &Patch) {
         let rows = &p.rows[part as usize];
@@ -277,6 +280,13 @@ impl<D: Drums> Engine for Kit<D> {
     fn sounding(&self) -> u128 {
         let long = (LIGHT_S * 2.0 * self.sr) as u32;
         self.machine.sounds.iter().zip(&self.voices).filter(|(_, v)| v.awake && v.struck < long).fold(0, |keys, (s, _)| keys | 1 << s.key)
+    }
+    fn struck(&mut self) -> u128 {
+        std::mem::take(&mut self.fresh_keys)
+    }
+    fn strength(&self, key: u8) -> Option<f32> {
+        let long = (LIGHT_S * 2.0 * self.sr) as u32;
+        self.machine.sounds.iter().zip(&self.voices).find(|(s, v)| s.key == key && v.awake && v.struck < long).map(|(_, v)| v.loud.sqrt())
     }
     fn silent(&self) -> bool {
         // the pattern may start without a note, and a host might not wake it for that

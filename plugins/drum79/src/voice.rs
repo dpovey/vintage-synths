@@ -149,6 +149,8 @@ pub struct Voice {
     sr: f32,
     kit: Kit,
     strips: [Strip; DRUMS],
+    /// The keys it has struck since the panel last asked.
+    fresh_keys: u128,
     leader: Leader,
     /// What it plays from, and what that was made of.
     score: Score,
@@ -195,6 +197,7 @@ impl Voice {
         let s = &mut self.strips[d as usize];
         if !s.awake { s.gain = loud }
         (s.awake, s.struck, s.quiet, s.conga, s.goal) = (true, 0, 0, conga, loud);
+        self.fresh_keys |= 1 << key_of(d, conga);
         let sound = self.switched(p);
         self.kit.hit(d, secs, &sound);
     }
@@ -243,7 +246,7 @@ impl Engine for Voice {
     fn new(sr: f32) -> Self {
         let first = Plays::Rhythm { group: 0, variation: 0, time: Time::Own };
         Self {
-            sr, kit: Kit::new(2.0 * sr), strips: Default::default(), leader: Leader::default(), score: score(&first), made: Some(first), news: None, tempo: 120.0,
+            sr, kit: Kit::new(2.0 * sr), strips: Default::default(), fresh_keys: 0, leader: Leader::default(), score: score(&first), made: Some(first), news: None, tempo: 120.0,
             playing: false, own: false, run_key: false, fill_was: false, smooth: Smooth::new(sr), held: 0.0, parts: [[0.0; BLOCK]; DRUMS],
         }
     }
@@ -301,6 +304,13 @@ impl Engine for Voice {
     fn sounding(&self) -> u128 {
         let long = (LIGHT_S * self.sr) as u32;
         Drum::ALL.iter().zip(&self.strips).filter(|(_, s)| s.awake && s.struck < long).fold(0, |keys, (d, s)| keys | 1 << key_of(*d, s.conga))
+    }
+    fn struck(&mut self) -> u128 {
+        std::mem::take(&mut self.fresh_keys)
+    }
+    fn strength(&self, key: u8) -> Option<f32> {
+        let loud = Drum::ALL.iter().zip(&self.strips).find(|(d, s)| key_of(**d, s.conga) == key)?.1.goal;
+        Some(MIDDLE + (1.0 - MIDDLE) * (loud - 1.0).clamp(0.0, 1.0))
     }
     fn silent(&self) -> bool {
         // the rhythm may start without a note, and a host might not wake it for that

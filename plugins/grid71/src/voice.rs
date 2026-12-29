@@ -237,6 +237,8 @@ pub struct Voice {
     /// The recorder has something that the shared score hasn't.
     unsaved: bool,
     score: Option<u32>,
+    /// The keys it has struck since the panel last asked.
+    fresh_keys: u128,
     /// The sequencer's key, and whether it is down.
     played: (f32, bool),
     song: bool,
@@ -438,6 +440,7 @@ impl Voice {
             match heard {
                 Heard::Down(k) => {
                     self.played = (k as f32, true);
+                    self.fresh_keys |= 1 << (k & 127);
                     self.fire(true, p);
                 }
                 Heard::Up => self.played.1 = false,
@@ -486,6 +489,7 @@ impl Engine for Voice {
             unsaved: false,
             score: None,
             played: (MIDDLE_KEY, false),
+            fresh_keys: 0,
             song: false,
             awake: false,
             stirred: false,
@@ -567,6 +571,9 @@ impl Engine for Voice {
     fn sounding(&self) -> u128 {
         let key = if self.gate || self.random.is_some() { 1u128 << (self.key as u32 & 127) } else { 0 };
         key | if self.played.1 { 1 << (self.played.0 as u32 & 127) } else { 0 }
+    }
+    fn struck(&mut self) -> u128 {
+        std::mem::take(&mut self.fresh_keys)
     }
     fn silent(&self) -> bool {
         !self.awake && self.open == 0.0

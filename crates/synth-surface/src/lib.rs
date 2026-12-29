@@ -13,7 +13,7 @@ pub mod composer;
 
 use std::sync::{Arc, Mutex};
 use synth_samples::{Bank, SLOTS, factory};
-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU16, AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU16, AtomicU32, AtomicU64, Ordering::{Acquire, Relaxed, Release}};
 
 pub const MAX_PARAMS: usize = 512;
 /// Where a parameter's number goes: there is none.
@@ -67,6 +67,10 @@ pub struct Shared {
     pub panel_pad: AtomicU16,
     /// One bit per key: which are sounding.
     sounding: [AtomicU64; 2],
+    /// For each key how often it was struck and, in the lowest byte, how hard the last time. Only the audio thread writes them.
+    strikes: [AtomicU32; KEYS],
+    /// How hard each key is pressed, and after them how hard the channel's are.
+    pressures: [AtomicU8; KEYS + 1],
     /// The panel's own light, such as an LFO's.
     pub light: AtomicBool,
     /// The step of the engine's pattern that plays, from 0; 0xff if none does.
@@ -126,6 +130,11 @@ impl Recording {
 }
 
 pub const READINGS: usize = 4;
+pub const KEYS: usize = 128;
+
+fn byte(v: f32) -> u8 {
+    (v * 255.0).round() as u8
+}
 
 /// One bit per parameter.
 #[derive(Default)]
@@ -179,6 +188,8 @@ impl Default for Shared {
             panel_hard: AtomicU32::new(0.8f32.to_bits()),
             panel_pad: AtomicU16::new(NO_PARAM),
             sounding: Default::default(),
+            strikes: std::array::from_fn(|_| AtomicU32::new(0)),
+            pressures: std::array::from_fn(|_| AtomicU8::new(0)),
             light: AtomicBool::new(false),
             step: AtomicU8::new(NONE),
             readings: Default::default(),
@@ -224,11 +235,32 @@ impl Shared {
         if let Some(b) = &self.bank { b.put_all(std::array::from_fn::<_, SLOTS, _>(|i| names.get(i).and_then(|n| factory::get(n.as_ref())).unwrap_or_default())) }
     }
     pub fn set_sounding(&self, keys: u128) {
-        self.sounding[0].store(keys as u64, Relaxed);
-        self.sounding[1].store((keys >> 64) as u64, Relaxed);
+        self.sounding[0].store(keys as u64, Release);
+        self.sounding[1].store((keys >> 64) as u64, Release);
     }
     pub fn sounding(&self) -> u128 {
-        self.sounding[0].load(Relaxed) as u128 | (self.sounding[1].load(Relaxed) as u128) << 64
+        self.sounding[0].load(Acquire) as u128 | (self.sounding[1].load(Acquire) as u128) << 64
+    }
+    /// The audio thread: a key was struck, this hard (0..1).
+    pub fn strike(&self, key: u8, velocity: f32) {
+        let s = &self.strikes[key as usize % KEYS];
+        s.store((s.load(Relaxed) & !0xff).wrapping_add(0x100) | byte(velocity) as u32, Relaxed);
+    }
+    /// For each key a number that is another after each strike, with how hard that was, 0..255, in its lowest byte. 0: never struck.
+    pub fn strikes(&self) -> [u32; KEYS] {
+        std::array::from_fn(|i| self.strikes[i].load(Relaxed))
+    }
+    /// The audio thread: how hard one key is pressed now, or without one the whole channel (0..1).
+    pub fn press(&self, key: Option<u8>, pressure: f32) {
+        self.pressures[key.map_or(KEYS, |k| k as usize % KEYS)].store(byte(pressure), Relaxed);
+    }
+    pub fn let_up(&self) {
+        self.pressures.iter().for_each(|p| p.store(0, Relaxed));
+    }
+    /// How hard each key is pressed, by itself or with its channel, 0..1.
+    pub fn pressures(&self) -> [f32; KEYS] {
+        let channel = self.pressures[KEYS].load(Relaxed);
+        std::array::from_fn(|i| self.pressures[i].load(Relaxed).max(channel) as f32 / 255.0)
     }
     /// The audio thread. An open panel draws again when one of them changes.
     pub fn show_readings(&self, r: [f32; READINGS]) {

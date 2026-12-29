@@ -518,6 +518,8 @@ pub struct Hybrid {
     made: Option<Patch>,
     set: Settings,
     due: [Option<Due>; QUEUE],
+    /// The keys it has struck since the panel last asked.
+    fresh_keys: u128,
     hands: Hands,
     pedal: bool,
     porta_pedal: bool,
@@ -693,6 +695,7 @@ impl Hybrid {
             self.due[i] = None;
             if d.ends { self.tone_off(p, d.tone, d.key); continue }
             self.tone_on(p, d.tone, d.key, d.velocity);
+            self.fresh_keys |= 1 << (d.key & 127);
             // a short touch still gets its first answer, just as short
             if let Some(held) = d.held { self.queue(Due { left: held.max(0.03), ends: true, ..d }); continue }
             self.follow(p, d.key, d.velocity, d.turn + 1, d.since);
@@ -771,6 +774,7 @@ impl Engine for Hybrid {
             made: None,
             set: Settings::new(&p),
             due: [None; QUEUE],
+            fresh_keys: 0,
             hands: Hands::default(),
             pedal: false,
             porta_pedal: false,
@@ -889,6 +893,12 @@ impl Engine for Hybrid {
 
     fn sounding(&self) -> u128 {
         self.voices.iter().filter(|v| v.active && !v.released).fold(0, |k, v| k | 1 << v.next.map_or(v.note, |n| n.note).min(127))
+    }
+    fn struck(&mut self) -> u128 {
+        std::mem::take(&mut self.fresh_keys)
+    }
+    fn strength(&self, key: u8) -> Option<f32> {
+        self.voices.iter().filter(|v| v.active && !v.released).map(|v| v.next.map_or((v.note, v.velocity), |n| (n.note, n.velocity))).find(|v| v.0 == key).map(|v| v.1)
     }
     fn silent(&self) -> bool {
         self.tail <= 0.0 && self.voices.iter().all(|v| !v.active)

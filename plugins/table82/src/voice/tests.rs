@@ -255,6 +255,7 @@ fn an_arpeggio_keeps_the_order_of_the_keys_and_hold_goes_on() {
             if i == 3 { for n in [60, 67, 64] { s.note_off(n, &p); } }
             render(&mut s, &p, 0.03);
             out.extend(gates(&s).first().copied().or(Some(0)));
+            assert_eq!(s.struck(), s.sounding(), "the panel hears of each step, also of the same key again");
             render(&mut s, &p, 0.095);
         }
         out

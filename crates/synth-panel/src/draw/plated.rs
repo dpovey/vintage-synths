@@ -156,6 +156,10 @@ fn ticks(p: &Pen, m: Pos2, r: f32) {
         p.line(m + d * (r + 7.0), m + d * (r + 11.5), 1.1, p.ink());
     }
 }
+/// The button under this key of the printed keyboard.
+pub fn note(key: Rect, black: bool) -> Rect {
+    Rect::from_center_size(pos2(key.center().x, if black { HIGH } else { LOW }), vec2(24.0, 46.0))
+}
 /// A bar of chromed plastic: flat, with a lit upper edge.
 fn button(p: &Pen, r: Rect, hot: bool, down: bool) {
     let g = |x: u8| Color32::from_gray(x.saturating_add(if hot { 14 } else { 0 }));
@@ -290,7 +294,7 @@ fn board(p: &Pen, w: &Writer, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v
             let (x, down) = (r.center().x, hot && v.drag.is_some());
             text(p, pos2(x, 318.0), name, 9.0, PALE);
             lamp(p, pos2(x, if black { 335.0 } else { LAMP }), lit(*n));
-            button(p, Rect::from_center_size(pos2(x, if black { HIGH } else { LOW }), vec2(24.0, 46.0)), hot, down);
+            button(p, note(*r, black), hot, down);
         }
     }
 

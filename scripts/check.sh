@@ -110,6 +110,26 @@ host open hold 210 560 0 0 run .3 | grep -q 'peak 0.[1-9]' && echo "ok   panel k
 host open midi 90 30 64 midi BF 15 10 run .1 rclick 731 142 shot target/check/learn.png
 host open click 731 255 click 731 255 click 731 255 click 600 40 midi 90 2D 64 shot target/check/preset.png
 }
+glow() {
+# whether played keys glow is the computer's to keep: the next start and the next synth find it, and a saved project says nothing of it
+local home="$PWD/target/check/glow-home" kept="target/check/glow-home/Library/Application Support/vintage-synths/glow-on-played-keys" d=target/check/glow i
+rm -rf $home $d; mkdir -p $home $d
+here() { HOME=$home VINTAGE_SYNTHS_GLOW= host "$@" >/dev/null; }
+same() { cmp -s $d/$1 $d/$2; }
+use Mono-82 Mo82
+here open midi 90 3C 64 shot $d/before.png save $d/before.aupreset
+[[ ! -e $kept ]] || { echo "FAIL it wrote the setting by itself"; exit 1; }
+here open rclick 210 560 run .1 click 301 543 run .1 save $d/after.aupreset
+[[ $(<$kept) == on ]] && echo "ok   the box on the keys" || { echo "FAIL the box on the keys"; exit 1; }
+for i in before after; do plutil -convert xml1 -o - $d/$i.aupreset > $d/$i.xml; done
+same before.xml after.xml && echo "ok   not in a project" || { echo "FAIL a project keeps it"; exit 1; }
+here open midi 90 3C 64 shot $d/on.png
+! same before.png on.png && echo "ok   the next start" || { echo "FAIL the next start forgot it"; exit 1; }
+use Twin-77 Tw77
+here open midi 90 3C 64 shot $d/other.png; host open midi 90 3C 64 shot $d/other-off.png
+! same other.png other-off.png && echo "ok   another synth" || { echo "FAIL another synth doesn't know"; exit 1; }
+[[ $(<$kept) == on ]] || { echo "FAIL a film changed the setting"; exit 1; }
+}
 arpeggio() {
 use Mono-82 Mo82
 # A2 C#3 E3 are 110, 138.6 and 164.8 Hz
@@ -1200,7 +1220,7 @@ got=$(host open click 1130 39 click 500 116 ctl '{"cmd":"sequence"}' | text)
 for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page 39 play 0 run 1 shot target/check/sample83_$page.png; done
 }
 units() { scripts/tests.py; }
-jobs=(mono mono_midi arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 desk71 twin77 digi83 sample83 hybrid87 bass81 drum79 drum80 drumob80 druml82 table82 frankensynth26 string74 wire75 effects chorus82 ensemble74 phase74 tape70 talk77 formats closing app units)
+jobs=(mono mono_midi glow arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 desk71 twin77 digi83 sample83 hybrid87 bass81 drum79 drum80 drumob80 druml82 table82 frankensynth26 string74 wire75 effects chorus82 ensemble74 phase74 tape70 talk77 formats closing app units)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

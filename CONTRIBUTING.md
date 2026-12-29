@@ -31,6 +31,9 @@ scripts/cycles.py BEFORE target/bundle poly78 # CPU of a synth in two builds; BE
 scripts/parameters.sh OUT.txt poly78  # what projects save and hosts show of every parameter: run before and after a change, and diff the two
 ```
 
+To film a panel with its keys glowing, whatever this Mac's own setting is, set `VINTAGE_SYNTHS_GLOW=1` for the host's process (`0`: never). A host that doesn't draw in
+real time also sets `VINTAGE_SYNTHS_CLOCK` to the film's time in seconds before each picture, as `film` in `scripts/auhost.m` does.
+
 All from `demo.py` to `cycles.py` use what `scripts/check.sh` has built, so run that first. For `same_sound.py`, build again after the change, and give it the
 patches from before as a third argument if they changed too.
 

@@ -179,6 +179,8 @@ pub struct Poly {
     sr: f32,
     voices: [Voice; VOICES],
     assign: Assigner,
+    /// The keys it has struck since the panel last asked.
+    fresh_keys: u128,
     arp: OctaveArp,
     /// The arpeggio's note.
     step: Option<u8>,
@@ -276,6 +278,7 @@ impl Poly {
         let mut c = self.step.replace(n).map(|n| self.assign.off(n)).unwrap_or_default();
         c.start = self.assign.on(n).start;
         self.apply(c, p);
+        self.fresh_keys |= 1 << (n & 127);
     }
 }
 
@@ -287,6 +290,7 @@ impl Engine for Poly {
             sr,
             voices: std::array::from_fn(Voice::new),
             assign: Assigner::new(VOICES, Assign::Rotate),
+            fresh_keys: 0,
             arp: OctaveArp::new(ARP_OCTAVES, HIGHEST, 0x3c6e_f372),
             step: None,
             mode: Mode::Keys(Assign::Rotate),
@@ -351,6 +355,9 @@ impl Engine for Poly {
     }
     fn sounding(&self) -> u128 {
         self.voices.iter().filter(|v| v.gate).fold(0, |k, v| k | 1 << v.key)
+    }
+    fn struck(&mut self) -> u128 {
+        std::mem::take(&mut self.fresh_keys)
     }
     fn silent(&self) -> bool {
         self.idle_s > Chorus::TAIL_S

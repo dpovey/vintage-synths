@@ -130,6 +130,8 @@ struct Strip {
     /// How loud that is to be, and is.
     goal: f32,
     gain: f32,
+    /// The height of the last trigger.
+    volts: f32,
 }
 
 pub struct Voice {
@@ -138,6 +140,8 @@ pub struct Voice {
     /// As it was when new.
     rest: Kit,
     strips: [Strip; CHANNELS],
+    /// The keys it has struck since the panel last asked.
+    fresh_keys: u128,
     drummer: Drummer,
     /// Where the song is, until the player has been told.
     news: Option<Transport>,
@@ -160,7 +164,8 @@ impl Voice {
     fn strike(&mut self, c: Channel, upper: bool, volts: f32, loud: f32, p: &Patch) {
         let s = &mut self.strips[c as usize];
         if !s.awake { s.gain = loud }
-        (s.awake, s.struck, s.quiet, s.upper, s.goal) = (true, 0, 0, upper, loud);
+        (s.awake, s.struck, s.quiet, s.upper, s.goal, s.volts) = (true, 0, 0, upper, loud, volts);
+        self.fresh_keys |= 1 << key_of(c, upper);
         let sound = self.switched(p);
         self.kit.hit(c, volts, &sound);
     }
@@ -210,7 +215,7 @@ impl Engine for Voice {
     fn new(sr: f32) -> Self {
         let kit = Kit::new(2.0 * sr);
         Self {
-            sr, rest: kit.clone(), kit, strips: Default::default(), drummer: Drummer::default(), news: None, playing: false, own: false,
+            sr, rest: kit.clone(), kit, strips: Default::default(), fresh_keys: 0, drummer: Drummer::default(), news: None, playing: false, own: false,
             run_key: false, fill_was: false, smooth: Smooth::new(sr), parts: [[0.0; BLOCK]; CHANNELS],
         }
     }
@@ -267,6 +272,13 @@ impl Engine for Voice {
     fn sounding(&self) -> u128 {
         let long = (LIGHT_S * self.sr) as u32;
         Channel::ALL.iter().zip(&self.strips).filter(|(_, s)| s.awake && s.struck < long).fold(0, |keys, (c, s)| keys | 1 << key_of(*c, s.upper))
+    }
+    fn struck(&mut self) -> u128 {
+        std::mem::take(&mut self.fresh_keys)
+    }
+    fn strength(&self, key: u8) -> Option<f32> {
+        let volts = Channel::ALL.iter().zip(&self.strips).find(|(c, s)| key_of(**c, s.upper) == key)?.1.volts;
+        Some(MIDDLE + (1.0 - MIDDLE) * (volts - PLAIN) / MORE)
     }
     fn silent(&self) -> bool {
         // the pattern may start without a note, and a host might not wake it for that

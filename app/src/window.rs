@@ -10,6 +10,7 @@ use crate::synths::{self, Entry};
 use eframe::egui::{self, Align, Color32, FontData, FontDefinitions, FontFamily, FontId, Layout, RichText, Sense, Stroke, StrokeKind, Vec2, vec2};
 use std::sync::{Arc, mpsc::{Receiver, Sender, TryRecvError, channel}};
 use std::time::{Duration, Instant};
+use synth_plugin::glow;
 
 /// The first page: as it opens if the screen has room, with every synth in view, and as small as it goes.
 const HOME: Vec2 = vec2(1080.0, 770.0);
@@ -41,6 +42,7 @@ struct App {
     devices: Vec<(String, String)>,
     /// How many messages the keyboards had sent when last looked at, and when that changed.
     heard: (u32, Option<Instant>),
+    glow: glow::Setting,
     /// The page about the app covers the first one.
     about: bool,
     quit: Option<Instant>,
@@ -127,6 +129,7 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
             pictures: vec![None; synths::ALL.len()],
             devices: Audio::devices(),
             heard: (0, None),
+            glow: glow::Setting::default(),
             about: false,
             tour: quit.filter(|_| tour).map(|s| Tour {
                 each: Duration::from_secs_f32(s / synths::ALL.len() as f32), next: Instant::now(), rest: synths::ALL.iter(), looks: 0, drawn: 0,
@@ -371,6 +374,8 @@ impl App {
             if let Some((name, on)) = change { rack.listen(&name, on) }
             let own = format!("This computer's keys play too: A to P from {}, Z and X change octave.", self.keys.name());
             c[1].label(RichText::new(own).color(DIM).size(13.0));
+            let mut on = self.glow.on();
+            if c[1].checkbox(&mut on, glow::LABEL).changed() { self.glow.set(on) }
         });
         ui.add_space(12.0);
     }

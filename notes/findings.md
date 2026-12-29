@@ -1220,6 +1220,10 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   the design's size with the longest value. A control that a controller message moves shows its value in place of its printed name, or beside it if it has none, without spilling onto another value; automation, patches, live control and the
   wheels light nothing. At rest the panel neither paints nor asks to be woken. Tested with simulated messages and photographed on eleven panels; not tried with a controller connected, nor in Logic.
   Evidence: `crates/synth-panel/src/check.rs`, `notes/labels.md`.
+- **F-481** (2026-12-29, measured) The glow on played keys changes no sound and nothing else on a panel. All 508 renders of `same_sound.py` are the same to the bit; each of the 28 plug-ins' panels is the same picture with it off, at rest and with keys down, as
+  before the change, but for moving lights that differ as much between two runs of one build; with it on, only what plays is lit, on every synth and drum machine, in every state of the panel. Counting strikes on the audio thread costs less than can be measured: the difference is within 0.02 % of a core, inside the spread between runs.
+  Its brightness goes up in even steps: 0.012 to 0.016 in OKLab for every 22 of velocity on a white key. Photographed and filmed in our own host with simulated messages; not tried with a keyboard connected, nor in Logic.
+  Evidence: `crates/synth-panel/src/check.rs`, `crates/synth-panel/src/glow.rs`, the glow job of `scripts/check.sh`.
 
 ## Effects
 

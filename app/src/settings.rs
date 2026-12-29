@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use std::{env, fs, io};
+use std::{fs, io};
 
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 #[serde(default)]
@@ -30,15 +30,7 @@ pub struct Store {
 
 impl Store {
     pub fn new(dir: Option<PathBuf>) -> Self {
-        let home = |var: &str, rest: &str| env::var_os(var).map(|d| PathBuf::from(d).join(rest));
-        let usual = if cfg!(target_os = "macos") {
-            home("HOME", "Library/Application Support")
-        } else if cfg!(windows) {
-            home("APPDATA", "")
-        } else {
-            home("XDG_CONFIG_HOME", "").or_else(|| home("HOME", ".config"))
-        };
-        Self { dir: dir.unwrap_or_else(|| usual.unwrap_or_default().join("vintage-synths")) }
+        Self { dir: dir.unwrap_or_else(synth_plugin::glow::folder) }
     }
 
     /// The defaults if there are none yet, or if they can't be read.

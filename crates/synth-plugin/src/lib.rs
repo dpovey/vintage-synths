@@ -18,6 +18,7 @@ use nih_plug::wrapper::state::ParamValue;
 use nih_plug_egui::EguiState;
 use std::num::NonZeroU32;
 use std::sync::{Arc, RwLock, atomic::Ordering::Relaxed};
+pub use synth_panel::glow;
 use synth_panel::{Bindings, Editor as PanelEditor, Files, Library, Panel, Preset};
 use synth_dsp::arp::Transport;
 pub use synth_surface::READINGS;
@@ -87,6 +88,11 @@ pub trait Engine: Send {
     fn part(&self, _: usize) -> &[f32] { &[] }
     /// Bit n set: key n is sounding.
     fn sounding(&self) -> u128;
+    /// The keys that its arpeggiator or its pattern has struck since this was last asked, for one that may strike a key while it still sounds.
+    /// Where strikes come in by other keys too, as a drum's do, they count here as well.
+    fn struck(&mut self) -> u128 { 0 }
+    /// How hard this key was struck, 0..1, if its arpeggiator or its pattern did it and gives its notes a strength.
+    fn strength(&self, _key: u8) -> Option<f32> { None }
     fn silent(&self) -> bool;
 }
 
@@ -362,6 +368,57 @@ fn tidy(state: &mut PluginState, all: &dyn Params, shapes: &[(u32, u32)]) {
     if !fits { state.fields.remove("window"); }
 }
 
+/// Tells the panel which keys sound and how hard they were struck: one of a keyboard at once, so that none is missed however short it is, and one that
+/// the engine plays by itself, or later, when it begins to sound.
+struct Told {
+    sounding: u128,
+    /// How hard the keys that are down were struck; NaN for the others.
+    down: [f32; synth_surface::KEYS],
+}
+impl Default for Told {
+    fn default() -> Self {
+        Self { sounding: 0, down: [f32::NAN; synth_surface::KEYS] }
+    }
+}
+/// How hard a note counts as struck if nothing says.
+const MIDDLE: f32 = 64.0 / 127.0;
+impl Told {
+    /// After a key's `note_on`: it, if it is heard, and whatever else sounds because of it was struck this hard.
+    fn on(&mut self, key: u8, velocity: f32, e: &mut impl Engine, to: &Shared) {
+        let key = key & 127;
+        self.down[key as usize] = velocity;
+        self.look(1 << key, Some(velocity), e, to);
+    }
+    fn off(&mut self, key: u8, e: &mut impl Engine, to: &Shared) {
+        self.down[key as usize & 127] = f32::NAN;
+        // not every keyboard says so
+        to.press(Some(key), 0.0);
+        self.follow(e, to);
+    }
+    /// After an `all_off`.
+    fn clear(&mut self, e: &mut impl Engine, to: &Shared) {
+        for key in 0..128 { to.press(Some(key), 0.0) }
+        self.down = Self::default().down;
+        self.follow(e, to);
+    }
+    /// After anything else that may change what sounds.
+    fn follow(&mut self, e: &mut impl Engine, to: &Shared) {
+        self.look(0, None, e, to);
+    }
+    fn look(&mut self, struck: u128, hard: Option<f32>, e: &mut impl Engine, to: &Shared) {
+        let was = std::mem::replace(&mut self.sounding, e.sounding());
+        let mut new = self.sounding & (!was | struck | e.struck());
+        while new != 0 {
+            let key = new.trailing_zeros() as u8;
+            new &= new - 1;
+            let down = Some(self.down[key as usize]).filter(|v| !v.is_nan());
+            to.strike(key, hard.or_else(|| e.strength(key)).or(down).unwrap_or(MIDDLE));
+        }
+        // last, so that whoever sees a key sound also sees its strike
+        if self.sounding != was { to.set_sounding(self.sounding) }
+    }
+}
+
 pub struct Synth<I: Instrument> {
     params: Arc<Saved<I::Params>>,
     /// The instrument's parameters in the order of `I::IDS`, then the effects'.
@@ -372,6 +429,7 @@ pub struct Synth<I: Instrument> {
     engine: I::Engine,
     chain: effects::Chain,
     fx: effects::Values,
+    told: Told,
     panel_note: u8,
     /// The mouse holds the pitch wheel off centre.
     mouse_bend: bool,
@@ -447,6 +505,7 @@ impl<I: Instrument> Default for Synth<I> {
             params, ids: Arc::new(ids), ptrs, shared, surface: Default::default(), engine: I::Engine::new(48000.0),
             chain: effects::Chain::new(48000.0),
             fx: [0.0; effects::COUNT],
+            told: Told::default(),
             panel_note: 0xff,
             mouse_bend: false,
             sprung: !I::panel().style.wheel_stays(),
@@ -505,14 +564,26 @@ impl<I: Instrument> Synth<I> {
     fn event(&mut self, e: NoteEvent<()>, p: &Patch<I>) {
         if !is_real(&e) { return }
         match e {
-            NoteEvent::NoteOn { note, velocity, .. } => self.engine.note_on(note, velocity, p),
-            NoteEvent::NoteOff { note, .. } | NoteEvent::Choke { note, .. } => self.engine.note_off(note, p),
+            NoteEvent::NoteOn { note, velocity, .. } => {
+                self.engine.note_on(note, velocity, p);
+                self.told.on(note, velocity, &mut self.engine, &self.shared);
+            }
+            NoteEvent::NoteOff { note, .. } | NoteEvent::Choke { note, .. } => {
+                self.engine.note_off(note, p);
+                self.told.off(note, &mut self.engine, &self.shared);
+            }
             NoteEvent::MidiPitchBend { value, .. } => self.wheel(0, value * 2.0 - 1.0),
             // the Audio Unit wrapper turns the pitch wheel into this: a tuning of every note (key -1), 2 semitones at the end
             NoteEvent::PolyTuning { note: 0xff, tuning, .. } => self.wheel(0, (tuning / 2.0).clamp(-1.0, 1.0)),
             // and channel pressure into this
-            NoteEvent::PolyPressure { note: 0xff, pressure, .. } | NoteEvent::MidiChannelPressure { pressure, .. } => self.engine.express(Expression::Pressure, pressure),
-            NoteEvent::PolyPressure { note, pressure, .. } => self.engine.press(note & 127, pressure),
+            NoteEvent::PolyPressure { note: 0xff, pressure, .. } | NoteEvent::MidiChannelPressure { pressure, .. } => {
+                self.engine.express(Expression::Pressure, pressure);
+                self.shared.press(None, pressure);
+            }
+            NoteEvent::PolyPressure { note, pressure, .. } => {
+                self.engine.press(note & 127, pressure);
+                self.shared.press(Some(note), pressure);
+            }
             NoteEvent::MidiCC { channel, cc, value, .. } => {
                 let ptrs = &self.ptrs;
                 let bound = self.surface.cc(
@@ -530,6 +601,7 @@ impl<I: Instrument> Synth<I> {
                     64 => self.engine.pedal(value >= 0.5, p),
                     120 => {
                         self.engine.all_off();
+                        self.told.clear(&mut self.engine, &self.shared);
                         self.chain.cut();
                     }
                     // reset all controllers
@@ -540,8 +612,12 @@ impl<I: Instrument> Synth<I> {
                         for e in [Expression::Breath, Expression::Foot, Expression::Pressure] { self.engine.express(e, 0.0) }
                         self.engine.express(Expression::Pedal, 1.0);
                         for note in 0..128 { self.engine.press(note, 0.0) }
+                        self.shared.let_up();
                     }
-                    123 => self.engine.all_off(),
+                    123 => {
+                        self.engine.all_off();
+                        self.told.clear(&mut self.engine, &self.shared);
+                    }
                     _ => {}
                 }
             }
@@ -590,8 +666,32 @@ impl<I: Instrument> Synth<I> {
         }
     }
 
+    /// The panel hears of every key that is struck how hard it was, also of one that is struck again without a pause.
+    fn check_strikes() {
+        let mut s = Self::default();
+        let patch = s.patch();
+        let Self { engine, told, shared, .. } = &mut s;
+        let key = (36..85).find(|k| {
+            engine.note_on(*k, 0.4, &patch);
+            told.on(*k, 0.4, engine, shared);
+            engine.sounding() != 0
+        }).expect("a key that sounds");
+        let struck = |shared: &Shared| (0..128u32).filter(|k| engine.sounding() >> k & 1 == 1).map(|k| shared.strikes()[k as usize]).collect::<Vec<_>>();
+        let first = struck(shared);
+        assert!(first.iter().all(|n| *n == 0x100 | 102), "{}: {first:x?}", I::NAME);
+        assert_eq!(shared.sounding(), engine.sounding());
+        engine.note_off(key, &patch);
+        engine.note_on(key, 0.8, &patch);
+        told.on(key, 0.8, engine, shared);
+        assert!(shared.strikes().contains(&(0x200 | 204)), "{}", I::NAME);
+        engine.note_off(key, &patch);
+        told.off(key, engine, shared);
+        assert_eq!(shared.sounding(), engine.sounding());
+    }
+
     /// For each synth's tests: the panel shows every parameter once, and presets use real ids and legal values.
     pub fn check_panel_and_presets() {
+        Self::check_strikes();
         let s = Self::default();
         s.load_bindings();
         synth_panel::check::panel(&s.panel_editor());
@@ -714,6 +814,8 @@ impl<I: Instrument> Plugin for Synth<I> {
         if !RATES.contains(&config.sample_rate) { return false }
         self.channels_in = io.main_input_channels.map_or(0, |n| n.get() as usize);
         self.engine = I::Engine::new(config.sample_rate);
+        self.told = Told::default();
+        self.shared.set_sounding(0);
         self.chain = effects::Chain::new(config.sample_rate);
         self.shared.show_wheel(0, 0.0);
         self.shared.show_wheel(1, 0.0);
@@ -745,6 +847,9 @@ impl<I: Instrument> Plugin for Synth<I> {
 
     fn reset(&mut self) {
         self.engine.reset();
+        self.told = Told::default();
+        self.shared.set_sounding(0);
+        self.shared.let_up();
         self.chain.clear();
         self.notes.clear();
     }
@@ -783,20 +888,37 @@ impl<I: Instrument> Plugin for Synth<I> {
         let key = self.shared.panel_note.load(Relaxed);
         if key != self.panel_note {
             // the new key first, so sliding along the panel's keyboard is legato
-            if key != 0xff { self.engine.note_on(key, f32::from_bits(self.shared.panel_hard.load(Relaxed)), &patch) }
-            if self.panel_note != 0xff { self.engine.note_off(self.panel_note, &patch) }
+            if key != 0xff {
+                let hard = f32::from_bits(self.shared.panel_hard.load(Relaxed));
+                self.engine.note_on(key, hard, &patch);
+                self.told.on(key, hard, &mut self.engine, &self.shared);
+            }
+            if self.panel_note != 0xff {
+                self.engine.note_off(self.panel_note, &patch);
+                self.told.off(self.panel_note, &mut self.engine, &self.shared);
+            }
             self.panel_note = key;
         }
 
         if self.notes.audio_thread() {
             self.engine.all_off();
+            self.told.clear(&mut self.engine, &self.shared);
             self.chain.cut();
         }
-        let engine = &mut self.engine;
-        self.notes.take(|note, key| match key {
-            remote::Key::On(velocity) => engine.note_on(note, velocity, &patch),
-            remote::Key::Off => engine.note_off(note, &patch),
-            remote::Key::Press(pressure) => engine.press(note, pressure),
+        let Self { engine, told, shared, notes, .. } = self;
+        notes.take(|note, key| match key {
+            remote::Key::On(velocity) => {
+                engine.note_on(note, velocity, &patch);
+                told.on(note, velocity, engine, shared);
+            }
+            remote::Key::Off => {
+                engine.note_off(note, &patch);
+                told.off(note, engine, shared);
+            }
+            remote::Key::Press(pressure) => {
+                engine.press(note, pressure);
+                shared.press(Some(note), pressure);
+            }
         });
 
         let mut next = ctx.next_event();
@@ -843,9 +965,9 @@ impl<I: Instrument> Plugin for Synth<I> {
                     if c.len() == n { c[at..end].copy_from_slice(&self.engine.part(i)[..end - at]) }
                 }
             }
+            self.told.follow(&mut self.engine, &self.shared);
             at = end;
         }
-        self.shared.set_sounding(self.engine.sounding());
         self.shared.light.store(self.engine.light(), Relaxed);
         self.shared.show_readings(self.engine.readings());
         self.engine.show(&self.shared.screen);
@@ -865,4 +987,77 @@ impl<I: Instrument> ClapPlugin for Synth<I> {
         Inputs::None => &[ClapFeature::Instrument, ClapFeature::Synthesizer, ClapFeature::Stereo],
         _ => &[ClapFeature::AudioEffect, ClapFeature::Stereo, ClapFeature::Mono],
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One voice for the last key, and a pattern of its own that plays key 40.
+    #[derive(Default)]
+    struct Mono { keys: Vec<u8>, own: Option<Option<f32>>, again: bool }
+    impl Engine for Mono {
+        type Patch = ();
+        fn new(_: f32) -> Self { Self::default() }
+        fn note_on(&mut self, note: u8, _: f32, _: &()) { self.keys.push(note) }
+        fn note_off(&mut self, note: u8, _: &()) { self.keys.retain(|k| *k != note) }
+        fn pedal(&mut self, _: bool, _: &()) {}
+        fn bend(&mut self, _: f32) {}
+        fn wheel(&mut self, _: f32) {}
+        fn all_off(&mut self) { self.keys.clear() }
+        fn render(&mut self, _: &(), _: &mut [f32], _: &mut [f32]) {}
+        fn sounding(&self) -> u128 { if self.own.is_some() { 1 << 40 } else { self.keys.last().map_or(0, |k| 1 << k) } }
+        fn struck(&mut self) -> u128 { if std::mem::take(&mut self.again) { 1 << 40 } else { 0 } }
+        fn strength(&self, _: u8) -> Option<f32> { self.own.flatten() }
+        fn silent(&self) -> bool { true }
+    }
+
+    #[test]
+    fn the_panel_is_told_who_was_struck_how_hard() {
+        let (mut e, mut t, s) = (Mono::default(), Told::default(), Shared::default());
+        let hard = |k: usize| { let n = s.strikes()[k]; (n >> 8, ((n & 0xff) as f32 / 255.0 * 100.0).round() as u32) };
+        for (k, v) in [(60, 0.2), (64, 0.9)] {
+            e.note_on(k, v, &());
+            t.on(k, v, &mut e, &s);
+        }
+        assert!(hard(60) == (1, 20) && hard(64) == (1, 90) && s.sounding() == 1 << 64);
+        // the key that is still down comes back as it was struck
+        e.note_off(64, &());
+        t.off(64, &mut e, &s);
+        assert_eq!(hard(60), (2, 20));
+        // up and down in one go
+        e.note_off(60, &());
+        e.note_on(60, 0.6, &());
+        t.on(60, 0.6, &mut e, &s);
+        assert_eq!(hard(60), (3, 60));
+        for _ in 0..9 { t.follow(&mut e, &s) }
+        assert_eq!(hard(60), (3, 60), "only strikes count");
+        // a pattern takes over: with a strength of its own, and without
+        for (own, n, says) in [(Some(0.7), 1, 70), (None, 2, 51)] {
+            e.own = Some(own);
+            t.follow(&mut e, &s);
+            assert_eq!(hard(40), (n, says));
+            if n == 2 {
+                e.again = true;
+                t.follow(&mut e, &s);
+                assert_eq!(hard(40), (3, says), "struck again while it sounds");
+            }
+            e.own = None;
+            t.follow(&mut e, &s);
+        }
+        // a key that is struck but not heard is not shown
+        e.own = Some(None);
+        t.follow(&mut e, &s);
+        e.note_on(70, 1.0, &());
+        t.on(70, 1.0, &mut e, &s);
+        assert_eq!(hard(70).0, 0);
+        s.press(Some(70), 1.0);
+        t.off(70, &mut e, &s);
+        assert!(s.pressures() == [0.0; 128], "a key that is let go isn't pressed");
+        s.press(Some(60), 0.6);
+        s.press(None, 0.4);
+        assert!((s.pressures()[60] - 0.6).abs() < 0.01 && (s.pressures()[61] - 0.4).abs() < 0.01);
+        t.clear(&mut e, &s);
+        assert!((s.pressures()[60] - 0.4).abs() < 0.01);
+    }
 }

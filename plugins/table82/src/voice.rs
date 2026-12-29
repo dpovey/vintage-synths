@@ -250,6 +250,8 @@ pub struct Poly {
     pressure: f32,
     pressed: [f32; 128],
     velocity: f32,
+    /// The keys it has struck since the panel last asked.
+    fresh_keys: u128,
     arp: OctaveArp,
     clock: Clock,
     pattern: Option<Pattern>,
@@ -312,7 +314,10 @@ impl Poly {
             Some(n) if self.again => Some(n),
             _ => self.arp.next(climb(pattern)),
         };
-        if let Some(n) = next { self.start(n, p) }
+        if let Some(n) = next {
+            self.start(n, p);
+            self.fresh_keys |= 1 << (n & 127);
+        }
         self.step = next;
     }
     /// Takes up a change of the buttons that say who plays.
@@ -436,6 +441,7 @@ impl Engine for Poly {
             pressure: 0.0,
             pressed: [0.0; 128],
             velocity: 1.0,
+            fresh_keys: 0,
             arp: OctaveArp::new(1, 127, 5),
             clock: Clock::default(),
             pattern: None,
@@ -512,6 +518,12 @@ impl Engine for Poly {
     }
     fn sounding(&self) -> u128 {
         self.voices.iter().filter(|v| v.gate).fold(0, |k, v| k | 1 << (v.key & 127))
+    }
+    fn struck(&mut self) -> u128 {
+        std::mem::take(&mut self.fresh_keys)
+    }
+    fn strength(&self, key: u8) -> Option<f32> {
+        self.voices.iter().find(|v| v.gate && v.key == key).map(|v| v.velocity)
     }
     fn silent(&self) -> bool {
         self.voices.iter().all(|v| !v.active()) && (self.pattern.is_none() || self.arp.is_empty())
