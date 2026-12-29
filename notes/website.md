@@ -40,7 +40,7 @@ It names the file to change. The likely ones:
 
 - **Where to cut** is calculated from the phrases in the patches, the same way `scripts/demo.py` recorded them. In 20 clips measured, the first sound came within 10 ms of the calculated time.
 - **Only patches in `house/`** are on the page. The others are named after songs, and the page plays no song's melody.
-- **Loudness:** every clip is brought to -20 LUFS unless its peaks would pass -1.5 dB. 21 of the 402, mostly drums and basses with high peaks, stay more than 1 dB quieter.
+- **Loudness:** every clip is brought to -20 LUFS unless its peaks would pass -1.5 dB. 22 of the 402, mostly drums and basses with high peaks, stay more than 1 dB quieter.
 - **The first synth's keys** light from the same phrases, so they can't drift from the sound.
 
 ## Choices
