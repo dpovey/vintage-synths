@@ -65,7 +65,7 @@ Trumpet and Voice. The rest are ours.
 
 | Song | Patch | Settings come from |
 |---|---|---|
-| Sweet Dreams (Are Made of This), Eurythmics: the sequence | Dream Sequence | the player's account of the synth; the settings are ours |
+| Sweet Dreams (Are Made of This), Eurythmics: the sequence | Dream Sequence | our guess; the SH-101 itself is documented |
 
 ### Octa-80
 
@@ -76,7 +76,7 @@ Trumpet and Voice. The rest are ours.
 | Subdivisions, Rush: opening chords | Suburban Grid | a published recipe, for another synth; the record has the older OB-X |
 | Delirious, Prince: high lead | Dizzy Organ | a player's description; the settings are ours |
 | Strange Little Girl, The Stranglers: keyboard behind the voice | Runaway Strings | our guess |
-| Sweet Dreams (Are Made of This), Eurythmics: the line between the sequence | Dream Between | the player's account of the synth; the settings are ours |
+| Sweet Dreams (Are Made of This), Eurythmics: the line between the sequence | Dream Between | the player's description; the settings are ours |
 
 Its house bank is ours: the original's factory programs are not included, and none was converted. These seven play two patches:
 

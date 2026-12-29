@@ -5,7 +5,7 @@
   "sources": [
     "https://www.soundonsound.com/techniques/classic-tracks-eurythmics-sweet-dreams"
   ],
-  "notes": "The synth on the record is an OB-X, the OB-Xa's elder brother, playing a string preset, by Dave Stewart's account in the article. No settings for it were found, so every amount is ours, set against the record: two pulses whose width moves slowly, the two-pole filter, an attack quick enough for short notes, a trace of echo. Play it short, between the beats. The phrase is ours, not the tune.",
+  "notes": "The synth on the record is an OB-X, the OB-Xa's elder brother, playing a string preset, by Dave Stewart's account in the article. No settings for it were found, so every amount is ours, set against the record: two pulses whose width moves slowly, the two-pole filter, an attack quick enough for short notes, chorus and a trace of echo. Play it short, between the beats. The phrase is ours, not the tune.",
   "demo": "60:.17:.31 63:.17:.07 55:.17:.31 58:.17:.07 60:.17:.31 67:.17:.07 65:.17:.31 63:.17:.07 60:.6",
   "values": {
     "osc1_wave": 1, "osc2_wave": 1, "osc2_freq": 0, "osc2_level": 1, "detune": 6, "pw": 0.2, "lfo_rate": 0.28, "lfo_wave": 0,

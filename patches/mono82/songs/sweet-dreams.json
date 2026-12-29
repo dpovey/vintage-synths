@@ -1,11 +1,11 @@
 {
   "name": "Dream Sequence",
   "after": "Sweet Dreams (Are Made of This), Eurythmics (1983): the sequence",
-  "basis": "described",
+  "basis": "guess",
   "sources": [
     "https://www.soundonsound.com/techniques/classic-tracks-eurythmics-sweet-dreams"
   ],
-  "notes": "The synth on the record is an SH-101, by Dave Stewart's account in the article. No settings for it were found, so every amount is ours, set against the record: a pulse whose width the LFO moves slowly, a little saw, no sub because the record has nothing an octave below, a short decay and a small room. Play steady eighths at 125, an octave higher than they should sound: RANGE is at 16'. Softer notes are duller. The phrase is ours, not the tune.",
+  "notes": "The synth on the record is an SH-101, by Dave Stewart's account in the article. No settings for it were found, so every amount is ours, set against the record: a pulse whose width the LFO moves slowly, a little saw, no sub because the record has nothing an octave below, a short decay and a small room. Play steady eighths at 125, an octave higher than they should sound: RANGE is at 16'. VELO is up, so softer notes are quieter. The phrase is ours, not the tune.",
   "demo": "48:.17:.07 55:.17:.07 48@60:.17:.07 60:.17:.07 51:.17:.07 58:.17:.07 48@60:.17:.07 63:.17:.07 53:.17:.07 60:.17:.07 48:.5",
   "values": {
     "pulse": 0.9, "saw": 0.25, "sub": 0, "width": 0.45, "pwm": 0, "cutoff": 0.62, "resonance": 0.18, "env_amt": 0.42, "key_follow": 0.35,

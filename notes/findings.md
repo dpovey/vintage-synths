@@ -374,6 +374,9 @@ The tests named are in `plugins/octa80/src/voice/tests.rs`.
 - **F-144** (2026-12-29, unverified) Octa-80's five song patches: Jump, 1999 and Subdivisions follow published recipes made on other synths; Delirious follows a player's description; Strange Little
   Girl is a guess. The sources disagree on whether Jump has an OB-Xa or an OB-X, and name the OB-X for Subdivisions. None has been compared with its record. Evidence:
   `patches/octa80/songs/`.
+- **F-430** (2026-12-29, unverified, sourced) Sweet Dreams has a song patch on two synths: Dream Sequence, Mono-82's first, and Dream Between, Octa-80's sixth. Dave Stewart [names an SH-101 for the sequence and an OB-X
+  for the other line](https://www.soundonsound.com/techniques/classic-tracks-eurythmics-sweet-dreams), a string preset; no settings were found, so the values are ours. The two were set beside the record in a mix with its own EQ, and Dean
+  approved that mix by ear. The patches alone, without that EQ, were not measured against it. Evidence: `patches/mono82/songs/`, `patches/octa80/songs/`.
 - **F-145** (2026-12-29, measured) The other synths are unchanged by Octa-80's shared parts: the 156 patches of the nine synths render the same files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
 - **F-239** (2026-12-29, unverified, sourced) How the OB-Xa shares its voices: they sit in two groups, Lower and Upper, each with its own control circuits and LFO. In split and double each half gets half
   of them: four and four, three and three in the six-voice, two and two in the four-voice. The split point is the lowest key of the upper half, middle C unless you hold SPLIT and press another.
