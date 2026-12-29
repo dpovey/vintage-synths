@@ -1,0 +1,223 @@
+//! The drums against the calculation of the drawn circuits (scripts/drum79_circuits.py), by the measures of notes/drum79.md. The spectrum over time takes
+//! the script drum79_compare.py; here are level, times and pitch, and what one stroke by itself doesn't show.
+
+use super::*;
+use std::f64::consts::TAU;
+
+/// What the mixer sends out, after its capacitor. `strokes`: when, in seconds, and which.
+fn play(sr: f32, secs: f32, sound: &Sound, strokes: &[(f32, Drum)]) -> [Vec<f32>; DRUMS] {
+    let mut kit = Kit::new(sr);
+    let mut awake = [false; DRUMS];
+    for (_, d) in strokes { awake[*d as usize] = true }
+    let k = 1.0 / (0.5 + mixer_seconds(&sound.balance) * sr);
+    let (mut z, mut out) = ([0.0; DRUMS], std::array::from_fn(|_| Vec::new()));
+    for i in 0..(secs * sr) as usize {
+        for (at, d) in strokes { if (at * sr) as usize == i { kit.hit(*d, 0.06, sound) } }
+        let y = kit.next(sound, &awake);
+        for d in 0..DRUMS {
+            z[d] += (y[d] - z[d]) * k;
+            // the mixer's amplifier turns it over
+            out[d].push(z[d] - y[d]);
+        }
+    }
+    out
+}
+/// `n` strokes of one drum, 0.7 s apart.
+fn strokes(d: Drum, sound: &Sound, sr: f32, n: usize) -> Vec<Vec<f32>> {
+    let all: Vec<_> = (0..n).map(|i| (0.7 * i as f32, d)).collect();
+    play(sr, 0.7 * n as f32, sound, &all)[d as usize].chunks((0.7 * sr) as usize).take(n).map(|x| x.to_vec()).collect()
+}
+/// Without what is below 90 Hz, 24 dB an octave.
+fn high(x: &[f32], sr: f32) -> Vec<f32> {
+    let mut y = x.to_vec();
+    for q in [0.5412, 1.3066f64] {
+        let w = TAU * 90.0 / sr as f64;
+        let (a, c) = (w.sin() / (2.0 * q), w.cos());
+        let (b, a1, a2) = ((1.0 + c) / 2.0 / (1.0 + a), -2.0 * c / (1.0 + a), (1.0 - a) / (1.0 + a));
+        let (mut s, mut t) = (0.0, 0.0);
+        for y in &mut y {
+            let x = *y as f64;
+            let o = b * x + s;
+            s = -2.0 * b * x - a1 * o + t;
+            t = b * x - a2 * o;
+            *y = o as f32;
+        }
+    }
+    y
+}
+/// The mean power in 5 ms from every half millisecond on, over all the strokes.
+fn power(rows: &[Vec<f32>], sr: f32) -> Vec<f64> {
+    let (n, step) = ((0.005 * sr) as usize, (0.0005 * sr) as usize);
+    let of = |i: usize| rows.iter().map(|x| x[i * step..i * step + n].iter().map(|x| (x * x) as f64).sum::<f64>()).sum::<f64>() / (n * rows.len()) as f64;
+    (0..rows[0].len() / step - 10).map(of).collect()
+}
+fn loudest(rows: &[Vec<f32>], sr: f32) -> f32 {
+    power(rows, sr).into_iter().fold(0.0, f64::max).sqrt() as f32
+}
+/// Milliseconds until that was last 10, 20, 30 and 40 dB below its highest.
+fn falls(rows: &[Vec<f32>], sr: f32) -> [f32; 4] {
+    let e = power(rows, sr);
+    let top = e.iter().fold(0.0f64, |a, b| a.max(*b));
+    [1e-1, 1e-2, 1e-3, 1e-4].map(|d| e.iter().rposition(|e| *e > d * top).unwrap() as f32 * 0.5 + 2.5)
+}
+fn peak(rows: &[Vec<f32>]) -> f32 { rows.iter().map(|x| x.iter().fold(0.0f32, |a, x| a.max(x.abs()))).sum::<f32>() / rows.len() as f32 }
+/// Pitch around a moment, from the times it crosses nought.
+fn pitch(x: &[f32], at: f32, cycles: usize, sr: f32) -> f32 {
+    let from = (at * sr) as usize;
+    let cross: Vec<f32> = (0..from).rev().chain(from..x.len() - 1).filter(|i| x[*i] < 0.0 && x[i + 1] >= 0.0).map(|i| i as f32 + x[i] / (x[i] - x[i + 1])).collect();
+    let mut near = cross;
+    near.sort_by(|a, b| (a - from as f32).abs().total_cmp(&(b - from as f32).abs()));
+    near.truncate(cycles + 1);
+    near.sort_by(f32::total_cmp);
+    cycles as f32 * sr / (near[cycles] - near[0])
+}
+fn db(a: f32, b: f32) -> f32 { 20.0 * (a / b).log10() }
+
+/// Volts over the loudest 5 ms and the four times, as calculated. A time may be a tenth or 5 ms off, and what the note says it misses is let through here.
+#[test]
+fn level_and_times_are_the_drawn_circuits() {
+    let cases: [(&str, Drum, bool, usize, f32, [f32; 4], [f32; 4]); 12] = [
+        ("bass drum", Drum::Bass, false, 1, 2.330, [60.0, 112.0, 164.0, 216.0], [0.0; 4]),
+        ("snare drum", Drum::Snare, false, 16, 1.558, [38.0, 78.0, 102.0, 120.0], [18.0, 14.0, 0.0, 0.0]),
+        ("low tom", Drum::Low, false, 1, 1.811, [74.0, 148.0, 224.0, 303.0], [0.0; 4]),
+        ("high tom", Drum::High, false, 1, 1.080, [54.0, 110.0, 168.0, 226.0], [0.0; 4]),
+        ("low conga", Drum::Low, true, 16, 1.928, [76.0, 176.0, 278.0, 351.0], [12.0, 0.0, 0.0, 0.0]),
+        ("high conga", Drum::High, true, 16, 1.249, [92.0, 220.0, 312.0, 375.0], [15.0, 0.0, 0.0, 0.0]),
+        ("rim shot", Drum::Rim, false, 1, 0.957, [8.0, 13.0, 16.0, 20.0], [0.0; 4]),
+        ("claves", Drum::Claves, false, 1, 2.582, [9.0, 11.0, 13.0, 20.0], [0.0; 4]),
+        ("cow bell", Drum::Bell, false, 16, 0.325, [50.0, 96.0, 126.0, 142.0], [0.0, 0.0, 0.0, 18.0]),
+        ("closed hi-hat", Drum::Closed, false, 16, 0.724, [43.0, 72.0, 88.0, 98.0], [13.0, 0.0, 13.0, 18.0]),
+        ("open hi-hat", Drum::Open, false, 16, 0.771, [196.0, 240.0, 262.0, 277.0], [0.0; 4]),
+        ("cymbal", Drum::Cymbal, false, 16, 1.339, [52.0, 154.0, 262.0, 498.0], [25.0, 20.0, 30.0, 70.0]),
+    ];
+    let mut wrong = 0;
+    for (name, d, conga, n, volts, drawn, known) in cases {
+        let rows = strokes(d, &Sound { conga: [conga; 2], ..Default::default() }, 96000.0, n);
+        let rows: Vec<_> = if d == Drum::Bass { rows } else { rows.iter().map(|x| high(x, 96000.0)).collect() };
+        let level = db(loudest(&rows, 96000.0), volts);
+        let ours = falls(&rows, 96000.0);
+        let off = (0..4).any(|i| (ours[i] - drawn[i]).abs() > known[i].max(5.0).max(0.1 * drawn[i]));
+        println!("{name}: {level:+.1} dB, {ours:.0?} for {drawn:.0?}{}", if off { "  <--" } else { "" });
+        wrong += (off || level.abs() > if d == Drum::Closed { 3.0 } else { 2.0 }) as usize;
+    }
+    assert_eq!(wrong, 0);
+}
+
+#[test]
+fn pitches_are_the_drawn_circuits() {
+    let cases: [(Drum, usize, &[(f32, f32)]); 4] = [
+        (Drum::Bass, 1, &[(0.05, 57.9), (0.1, 57.9)]),
+        (Drum::Low, 2, &[(0.05, 145.5), (0.1, 142.7), (0.2, 135.4)]),
+        (Drum::High, 2, &[(0.05, 195.3), (0.1, 191.6), (0.2, 188.0)]),
+        (Drum::Claves, 2, &[(0.005, 2275.0)]),
+    ];
+    for (d, cycles, at) in cases {
+        let x = &strokes(d, &Sound::default(), 96000.0, 1)[0];
+        for (t, hz) in at {
+            let ours = pitch(x, *t, cycles, 96000.0);
+            println!("{d:?} at {t} s: {ours:.1} for {hz}");
+            assert!((ours / hz - 1.0).abs() < 0.01);
+        }
+    }
+}
+
+/// Struck again 130 ms later, while it still rings: the highest and the lowest point of the second stroke, as calculated.
+#[test]
+fn a_second_stroke_adds_to_what_still_rings() {
+    for (d, lowest, highest) in [(Drum::Bass, -2.906, 3.185), (Drum::Low, -3.471, 2.536)] {
+        let x = &play(96000.0, 0.2, &Sound::default(), &[(0.0, d), (0.13, d)])[d as usize][12480..14400];
+        let (lo, hi) = x.iter().fold((0.0f32, 0.0f32), |a, x| (a.0.min(*x), a.1.max(*x)));
+        println!("{d:?}: {lo:.3} to {hi:.3} V for {lowest} to {highest}");
+        assert!(db(lo, lowest).abs() < 1.0 && db(hi, highest).abs() < 1.0);
+    }
+}
+
+#[test]
+fn the_closed_hi_hat_stops_the_open_one() {
+    let after = |strokes: &[(f32, Drum)]| {
+        let x = &play(96000.0, 0.2, &Sound::default(), strokes)[Drum::Open as usize];
+        (x[7200..9600].iter().map(|x| x * x).sum::<f32>() / 2400.0).sqrt()
+    };
+    let (rings, stopped) = (after(&[(0.0, Drum::Open)]), after(&[(0.0, Drum::Open), (0.06, Drum::Closed)]));
+    println!("{rings} V, stopped {stopped} V");
+    assert!(stopped < rings / 100.0);
+}
+
+/// All drums meet at one node before the mixer's capacitor, so a knob that is turned down ties it to ground for the others' bass.
+#[test]
+fn a_balance_knob_changes_the_others() {
+    let low = |balance: [f32; GROUPS]| peak(&strokes(Drum::Bass, &Sound { balance, ..Default::default() }, 96000.0, 1));
+    let (full, alone, off) = (low([1.0; 6]), low([1.0, 0.0, 0.0, 0.0, 0.0, 0.0]), low([0.0, 1.0, 1.0, 1.0, 1.0, 1.0]));
+    println!("{full} V, with the others down {alone} V, by itself down {off} V");
+    assert!(db(alone, full).abs() > 0.05 && db(alone, full).abs() < 3.0 && off < full / 500.0);
+}
+
+#[test]
+fn it_sounds_the_same_at_every_rate() {
+    for d in Drum::ALL {
+        let n = if [Drum::Bass, Drum::Low, Drum::High, Drum::Rim, Drum::Claves].contains(&d) { 1 } else { 12 };
+        let of = |sr: f32| {
+            let rows: Vec<_> = strokes(d, &Sound::default(), sr, n);
+            let rms = (rows.iter().flatten().map(|x| (x * x) as f64).sum::<f64>() / (n as f64 * sr as f64)).sqrt() as f32;
+            (rms, falls(&rows, sr))
+        };
+        // twice the host's
+        let (a, b, c) = (of(88200.0), of(96000.0), of(192000.0));
+        println!("{d:?}: {:+.2} dB and {:+.2} dB; {:.0?} {:.0?} {:.0?}", db(a.0, b.0), db(c.0, b.0), a.1, b.1, c.1);
+        // the snare's and the hi-hats' share above 20 kHz is another one at each
+        assert!(db(a.0, b.0).abs() < 0.8 && db(c.0, b.0).abs() < 0.8, "{d:?}");
+    }
+}
+
+#[test]
+fn tune_and_decay_do_what_they_say() {
+    let with = |d: Drum, tune: f32, decay: f32| {
+        let mut s = Sound::default();
+        (s.tune[d as usize], s.decay[d as usize]) = (tune, decay);
+        strokes(d, &s, 96000.0, 1).remove(0)
+    };
+    for d in [Drum::Bass, Drum::Low, Drum::High] {
+        let cycles = |x: &[f32]| pitch(x, 0.06, 2, 96000.0);
+        let (down, here, up) = (cycles(&with(d, 0.25, 0.5)), cycles(&with(d, 0.5, 0.5)), cycles(&with(d, 0.75, 0.5)));
+        println!("{d:?}: {down:.1} {here:.1} {up:.1} Hz");
+        assert!((down / here - 0.707).abs() < 0.03 && (up / here - 1.414).abs() < 0.05);
+    }
+    for d in Drum::ALL {
+        let fall = |decay| falls(&[with(d, 0.5, decay)], 96000.0)[1];
+        let (short, here, long) = (fall(0.25), fall(0.5), fall(0.75));
+        println!("{d:?}: {short} {here} {long} ms");
+        assert!(short < here && here < long, "{d:?}");
+    }
+}
+
+/// How strong one frequency is, through a window whose sides are 92 dB down from four cycles of its length on.
+fn line(x: &[f32], hz: f64, sr: f64) -> f64 {
+    let n = x.len() as f64;
+    let (mut re, mut im) = (0.0, 0.0);
+    for (i, x) in x.iter().enumerate() {
+        let (a, t) = (TAU * i as f64 / n, TAU * hz * i as f64 / sr);
+        let w = (0.35875 - 0.48829 * a.cos() + 0.14128 * (2.0 * a).cos() - 0.01168 * (3.0 * a).cos()) * *x as f64;
+        (re, im) = (re + w * t.cos(), im + w * t.sin());
+    }
+    (re * re + im * im).sqrt() / n
+}
+/// The metal ones have a line every few Hz, so they are held against themselves at eight times the rate, a third of an octave at a time.
+#[test]
+fn metal_is_as_it_is_at_a_far_higher_rate() {
+    for d in [Drum::Bell, Drum::Cymbal, Drum::Open, Drum::Closed] {
+        let bands = |sr: f32| {
+            let mut s = Sound::default();
+            s.decay[d as usize] = 0.75;
+            let x = &strokes(d, &s, sr, 1)[0][(0.01 * sr) as usize..(0.16 * sr) as usize];
+            (0..16).map(|b| {
+                let mid = 500.0 * 2f64.powf(b as f64 / 3.0);
+                (0..40).map(|i| line(x, mid * 2f64.powf((i as f64 / 40.0 - 0.5) / 3.0), sr as f64).powi(2)).sum::<f64>().sqrt()
+            }).collect::<Vec<_>>()
+        };
+        let (here, there) = (bands(96000.0), bands(768000.0));
+        let top = there.iter().fold(0.0f64, |a, b| a.max(*b));
+        let off: Vec<_> = here.iter().zip(&there).map(|(a, b)| (20.0 * (b / top).log10(), 20.0 * (a / b).log10())).collect();
+        println!("{d:?}: {}", off.iter().map(|(l, d)| format!("{l:.0}{d:+.1}")).collect::<Vec<_>>().join(" "));
+        assert!(off.iter().all(|(l, d)| *l < -30.0 || d.abs() < 3.0), "{d:?}");
+    }
+}
