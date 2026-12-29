@@ -23,7 +23,7 @@ To see another one's panel, quit your music software, open it again and open tha
 - For the plug-ins, music software that takes Audio Units (Logic Pro, MainStage, GarageBand and others), VST® 3 or CLAP. They were made for Logic and MainStage; other programs are untried. Pro Tools
   can't load them.
 
-For Windows, see [below](#windows).
+What the Windows version needs is [with the Windows part](#windows).
 
 ## Install
 
