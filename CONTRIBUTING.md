@@ -27,10 +27,12 @@ scripts/demo.py --reel poly78         # record a synth's patches into demo/; wit
 scripts/effect_demos.sh               # render the effects', Talk-77's and Mono-78 Insert's demos into demo/
 scripts/pictures.py poly78            # photograph a panel into demo/ and demo/small/; without a name, all of them
 scripts/same_sound.py target/bundle OUT.txt   # a digest of every patch's sound: run before and after a change, and diff the two
+scripts/cycles.py BEFORE target/bundle poly78 # CPU of a synth in two builds; BEFORE is a copy of target/bundle from before the change
+scripts/parameters.sh OUT.txt poly78  # what projects save and hosts show of every parameter: run before and after a change, and diff the two
 ```
 
-The last four use what `scripts/check.sh` has built, so run that first. For `same_sound.py`, build again after the change, and give it the patches from
-before as a third argument if they changed too.
+All from `demo.py` to `cycles.py` use what `scripts/check.sh` has built, so run that first. For `same_sound.py`, build again after the change, and give it the
+patches from before as a third argument if they changed too.
 
 The four letters `auval` wants are `SUBTYPE` in the plug-in's `bundle.env`.
 
@@ -60,7 +62,7 @@ host, which moves the panel and records automation. A new synth
 implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`, and exports itself with
 `synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
 
-Mono-70, Poly-78, Frankensynth-26 and Twin-77 have their parameters in one table, and types for pitches, times and sample rates:
+Mono-70, Mono-78, Mono-82, Poly-78, Poly-82, Frankensynth-26 and Twin-77 have their parameters in one table, and types for pitches, times and sample rates:
 [how to add a parameter](notes/typed-blocks.md#to-add-a-parameter), [add a filter](notes/typed-blocks.md#to-add-a-filter) or
 [convert a synth](notes/typed-blocks.md#to-convert-a-synth). In the other synths a new parameter goes in `params!`, `SynthParams`, its `Default`, the engine's `Patch` and
 `Instrument::patch`.

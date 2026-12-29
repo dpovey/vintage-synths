@@ -3,106 +3,79 @@
 mod voice;
 
 use nih_plug::prelude::*;
-use synth_dsp::{chorus::Sweep, env::Adsr};
+use synth_dsp::{env::Adsr, unit::{Cents, Hz, Secs}};
 use synth_panel::{BANDED, BANDED_HEIGHT, BANDED_TOP, Color32, Control, Kind, Panel, SHADES, Section};
-use synth_plugin::{Instrument, controls::*};
-use voice::{Patch, Poly, Pwm};
+use synth_plugin::{Instrument, settings::*};
+use voice::{Amp, Poly, Pwm, Swing, Trig};
 
-synth_plugin::params!(
-    tune, hold, vel_vcf, vel_vca,
-    lfo_rate, lfo_delay, lfo_mode,
-    dco_lfo, pwm, pwm_mode, pulse, saw, sub, sub_level, noise,
-    hpf,
-    cutoff, resonance, env_dir, env_amt, vcf_lfo, track,
-    vca_mode, level,
-    attack, decay, sustain, release,
-    chorus,
-    bend_dco, bend_vcf, volume, lfo_trig, octave,
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "tune"] tune: FloatParam,
-    #[id = "hold"] hold: IntParam,
-    #[id = "vel_vcf"] vel_vcf: FloatParam,
-    #[id = "vel_vca"] vel_vca: FloatParam,
-    #[id = "lfo_rate"] lfo_rate: FloatParam,
-    #[id = "lfo_delay"] lfo_delay: FloatParam,
-    #[id = "lfo_mode"] lfo_mode: IntParam,
-    #[id = "dco_lfo"] dco_lfo: FloatParam,
-    #[id = "pwm"] pwm: FloatParam,
-    #[id = "pwm_mode"] pwm_mode: IntParam,
-    #[id = "pulse"] pulse: IntParam,
-    #[id = "saw"] saw: IntParam,
-    #[id = "sub"] sub: IntParam,
-    #[id = "sub_level"] sub_level: FloatParam,
-    #[id = "noise"] noise: FloatParam,
-    #[id = "hpf"] hpf: IntParam,
-    #[id = "cutoff"] cutoff: FloatParam,
-    #[id = "resonance"] resonance: FloatParam,
-    #[id = "env_dir"] env_dir: IntParam,
-    #[id = "env_amt"] env_amt: FloatParam,
-    #[id = "vcf_lfo"] vcf_lfo: FloatParam,
-    #[id = "track"] track: FloatParam,
-    #[id = "vca_mode"] vca_mode: IntParam,
-    #[id = "level"] level: FloatParam,
-    #[id = "attack"] attack: FloatParam,
-    #[id = "decay"] decay: FloatParam,
-    #[id = "sustain"] sustain: FloatParam,
-    #[id = "release"] release: FloatParam,
-    #[id = "chorus"] chorus: IntParam,
-    #[id = "bend_dco"] bend_dco: FloatParam,
-    #[id = "bend_vcf"] bend_vcf: FloatParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "lfo_trig"] lfo_trig: IntParam,
-    #[id = "octave"] octave: IntParam,
-}
-
-const LFO_MODES: &[&str] = &["Auto", "Man"];
-const PWM_MODES: &[&str] = &["LFO", "Manual", "Env"];
-const ENV_DIRS: &[&str] = &["Normal", "Inverted"];
-const VCA_MODES: &[&str] = &["Env", "Gate"];
+const TRIGS: &[&str] = &["Auto", "Man"];
+const PWMS: &[&str] = &["LFO", "Manual", "Env"];
+const SWINGS: &[&str] = &["Normal", "Inverted"];
+const AMPS: &[&str] = &["Env", "Gate"];
 const CHORUSES: &[&str] = &["Off", "I", "II", "I+II"];
 const OCTAVES: &[&str] = &["Down", "Normal", "Up"];
+impl Position for Trig {
+    const ALL: &'static [Self] = &[Self::Auto, Self::Manual];
+}
+impl Position for Pwm {
+    const ALL: &'static [Self] = &[Self::Lfo, Self::Manual, Self::Env];
+}
+impl Position for Swing {
+    const ALL: &'static [Self] = &[Self::Normal, Self::Inverted];
+}
+impl Position for Amp {
+    const ALL: &'static [Self] = &[Self::Env, Self::Gate];
+}
 
-impl Default for SynthParams {
-    fn default() -> Self {
-        Self {
-            tune: cents("Tune", 50.0),
-            hold: button("Hold", false),
-            vel_vcf: amount("Velocity > VCF Env", 0.0),
-            vel_vca: amount("Velocity > VCA", 0.0),
-            lfo_rate: hertz("LFO Rate", 3.4, 0.3, 22.0, 2.8),
-            lfo_delay: amount("LFO Delay Time", 0.0),
-            lfo_mode: choice("LFO Trig Mode", 0, LFO_MODES),
-            dco_lfo: amount("DCO LFO", 0.0),
-            pwm: amount("PWM", 0.0),
-            pwm_mode: choice("PWM Mode", 1, PWM_MODES),
-            pulse: button("Pulse", false),
-            saw: button("Saw", true),
-            sub: button("Sub", false),
-            sub_level: amount("Sub Level", 0.0),
-            noise: amount("Noise", 0.0),
-            hpf: IntParam::new("HPF Freq", 0, IntRange::Linear { min: 0, max: 3 }),
-            cutoff: amount("VCF Freq", 0.6),
-            resonance: amount("VCF Res", 0.0),
-            env_dir: choice("VCF Env Direction", 0, ENV_DIRS),
-            env_amt: amount("VCF Env", 0.0),
-            vcf_lfo: amount("VCF LFO", 0.0),
-            track: amount("VCF Kybd", 0.5),
-            vca_mode: choice("VCA Mode", 0, VCA_MODES),
-            level: FloatParam::new("VCA Level", 0.0, FloatRange::Linear { min: -5.0, max: 5.0 }).with_value_to_string(formatters::v2s_f32_rounded(1)),
-            attack: time("Attack", 0.003, 0.001, 3.25, 3.76),
-            decay: time("Decay", 1.0, 0.002, 20.0, 4.35),
-            sustain: amount("Sustain", 0.8),
-            release: time("Release", 0.3, 0.002, 20.0, 4.35),
-            chorus: choice("Chorus", 1, CHORUSES),
-            bend_dco: amount("Bend DCO", 0.6),
-            bend_vcf: amount("Bend VCF", 0.0),
-            volume: amount("Volume", 0.8),
-            lfo_trig: button("LFO Trig", false),
-            octave: choice("Octave Transpose", 1, OCTAVES),
-        }
+/// The slider's marks, -5 to 5.
+fn marks(name: &str) -> Setting<f32> {
+    FloatParam::new(name, 0.0, FloatRange::Linear { min: -5.0, max: 5.0 }).with_value_to_string(formatters::v2s_f32_rounded(1)).into()
+}
+
+synth_plugin::settings! {
+    /// Everything the panel sets. Amounts without a unit are 0..1.
+    pub struct Patch {
+        tune: Cents = cents("Tune", 50.0),
+        hold: bool = button("Hold", false),
+        /// How much velocity matters: to the filter's envelope, and to loudness.
+        vel_vcf: f32 = amount("Velocity > VCF Env", 0.0),
+        vel_vca: f32 = amount("Velocity > VCA", 0.0),
+        lfo_rate: Hz = hertz("LFO Rate", 3.4, 0.3, 22.0, 2.8),
+        lfo_delay: f32 = amount("LFO Delay Time", 0.0),
+        lfo_mode: Trig = choice("LFO Trig Mode", Trig::Auto, TRIGS),
+        dco_lfo: f32 = amount("DCO LFO", 0.0),
+        pwm: f32 = amount("PWM", 0.0),
+        pwm_mode: Pwm = choice("PWM Mode", Pwm::Manual, PWMS),
+        pulse: bool = button("Pulse", false),
+        saw: bool = button("Saw", true),
+        sub: bool = button("Sub", false),
+        sub_level: f32 = amount("Sub Level", 0.0),
+        noise: f32 = amount("Noise", 0.0),
+        /// Position 0 to 3.
+        hpf: usize = IntParam::new("HPF Freq", 0, IntRange::Linear { min: 0, max: 3 }).into(),
+        cutoff: f32 = amount("VCF Freq", 0.6),
+        resonance: f32 = amount("VCF Res", 0.0),
+        env_dir: Swing = choice("VCF Env Direction", Swing::Normal, SWINGS),
+        env_amt: f32 = amount("VCF Env", 0.0),
+        vcf_lfo: f32 = amount("VCF LFO", 0.0),
+        track: f32 = amount("VCF Kybd", 0.5),
+        vca_mode: Amp = choice("VCA Mode", Amp::Env, AMPS),
+        level: f32 = marks("VCA Level"),
+        attack: Secs = time("Attack", 0.003, 0.001, 3.25, 3.76),
+        decay: Secs = time("Decay", 1.0, 0.002, 20.0, 4.35),
+        sustain: f32 = amount("Sustain", 0.8),
+        release: Secs = time("Release", 0.3, 0.002, 20.0, 4.35),
+        chorus: usize = pick("Chorus", 1, CHORUSES),
+        bend_dco: f32 = amount("Bend DCO", 0.6),
+        bend_vcf: f32 = amount("Bend VCF", 0.0),
+        volume: f32 = amount("Volume", 0.8),
+        lfo_trig: bool = button("LFO Trig", false),
+        octave: usize = pick("Octave Transpose", 1, OCTAVES),
+    }
+}
+impl Patch {
+    fn env(&self) -> Adsr {
+        Adsr { attack_s: self.attack.0, decay_s: self.decay.0, sustain: self.sustain, release_s: self.release.0 }
     }
 }
 
@@ -178,41 +151,7 @@ impl Instrument for Poly82 {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let mut v = |i: Ix| read(i as usize);
-        macro_rules! on { ($i:ident) => { v(Ix::$i) > 0.5 }; }
-        Patch {
-            hold: on!(hold),
-            tune_cents: v(Ix::tune),
-            vel_vcf: v(Ix::vel_vcf),
-            vel_vca: v(Ix::vel_vca),
-            lfo_hz: v(Ix::lfo_rate),
-            lfo_delay: v(Ix::lfo_delay),
-            lfo_auto: !on!(lfo_mode),
-            lfo_trig: on!(lfo_trig),
-            dco_lfo: v(Ix::dco_lfo),
-            pwm: v(Ix::pwm),
-            pwm_mode: [Pwm::Lfo, Pwm::Manual, Pwm::Env][(v(Ix::pwm_mode) as usize).min(2)],
-            pulse: on!(pulse),
-            saw: on!(saw),
-            sub: on!(sub),
-            sub_level: v(Ix::sub_level),
-            noise: v(Ix::noise),
-            hpf: v(Ix::hpf) as usize,
-            cutoff: v(Ix::cutoff),
-            resonance: v(Ix::resonance),
-            invert: on!(env_dir),
-            env_amt: v(Ix::env_amt),
-            vcf_lfo: v(Ix::vcf_lfo),
-            track: v(Ix::track),
-            gate: on!(vca_mode),
-            level: v(Ix::level),
-            env: Adsr { attack_s: v(Ix::attack), decay_s: v(Ix::decay), sustain: v(Ix::sustain), release_s: v(Ix::release) },
-            chorus: [None, Some(Sweep::SLOW), Some(Sweep::FAST), Some(Sweep::SHIMMER)][(v(Ix::chorus) as usize).min(3)],
-            bend_dco: v(Ix::bend_dco),
-            bend_vcf: v(Ix::bend_vcf),
-            octave: v(Ix::octave) as i32 - 1,
-            volume: v(Ix::volume),
-        }
+        Patch::read(read)
     }
 }
 

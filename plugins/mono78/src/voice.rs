@@ -3,7 +3,8 @@
 //! panel. An outside sound comes in at SIGNAL IN, and can play all of it. notes/findings.md says which ranges are sourced and which are only plausible; notes/cables.md how the jacks work.
 
 use synth_dsp::{
-    Noise, Pink, Smooth, overload,
+    Noise, Pink, overload,
+    around::Coupling,
     env::{Adsr, Ar, Delay, Env, Hold},
     external::{External, Jacks, Knobs, Set},
     lfo::Skewed,
@@ -12,6 +13,9 @@ use synth_dsp::{
     ring::ring,
     sallen_key::SallenKey,
     sample_hold::SampleHold,
+    smoothed,
+    smoothed::Smoothed,
+    unit::{Host, Hz, Octaves, Rate, Secs, Semis, Twice},
     vco::Vco,
 };
 use synth_plugin::{BLOCK, Engine, Plugged, READINGS};
@@ -49,23 +53,22 @@ pub enum Wave2 {
 pub struct Patch {
     pub wave1: Wave1,
     pub width: f32,
-    /// Octaves from 8'.
-    pub octave: [f32; 2],
+    /// From 8'.
+    pub octave: [Octaves; 2],
     pub wave2: Wave2,
-    /// Semitones.
-    pub pitch2: f32,
+    pub pitch2: Semis,
     pub portamento: f32,
-    /// Semitones.
-    pub tune: f32,
+    pub tune: Semis,
     pub level: [f32; 2],
     /// Into the pitch: from TOTAL and from FREQ.
     pub fm: [f32; 2],
     pub high: FilterKnobs,
     pub low: FilterKnobs,
     pub lean: f32,
-    pub mg_hz: f32,
-    pub eg1: [f32; 3],
-    pub hold_s: f32,
+    pub mg: Hz,
+    /// Delay, attack, release.
+    pub eg1: [Secs; 3],
+    pub hold: Secs,
     pub eg2: Adsr,
     pub volume: f32,
     /// The later filter circuit.
@@ -107,9 +110,9 @@ const RING: f32 = 0.55;
 const GLIDE_S: f32 = 0.44;
 /// Going down, the portamento is no faster than from this many volts above the key, measured: it falls evenly, then settles.
 const FALL: f32 = 1.9;
-/// Semitones the pitch wheel bends while no cable is in its jack, and the vibrato the mod wheel adds.
-const BEND: f32 = 2.0;
-const VIBRATO: f32 = 1.0;
+/// How far the pitch wheel bends while no cable is in its jack, and the vibrato the mod wheel adds.
+const BEND: Semis = Semis(2.0);
+const VIBRATO: Semis = Semis(1.0);
 const LOUDNESS: f32 = 0.5;
 /// Where the amplifier clips, in oscillators at full level. Ours: a feedback loop would otherwise come out at 12 dB over full scale.
 const CEILING: f32 = 4.0;
@@ -154,7 +157,7 @@ struct Pair {
 }
 
 pub struct Voice {
-    sr: f32,
+    rate: Rate<Host>,
     vco: [Vco; 2],
     noise: Noise,
     pink: Pink,
@@ -203,24 +206,19 @@ pub struct Voice {
     open: f32,
     /// The external signal processor was in use in the last block.
     listened: bool,
-    smooth: Smooth<20>,
-    dc: (f32, f32),
+    knobs: Smoothed<Now>,
+    coupling: Coupling,
 }
 
-/// The smoothed knobs of one sample.
-struct Now {
-    width: f32,
-    pitch: [f32; 2],
-    level: [f32; 2],
-    fm: [f32; 2],
-    /// High-pass, low-pass: cutoff, feedback, modulation.
-    filter: [(f32, f32, [f32; 2]); 2],
-    lean: f32,
-    volume: f32,
-    sustain: f32,
-    /// Octaves from the wheels: a bend, and vibrato for each volt.
-    bend: f32,
-    vibrato: f32,
+smoothed! {
+    /// The knobs and wheels of one sample.
+    struct Now {
+        width: f32, pitch: [f32; 2], level: [f32; 2], fm: [f32; 2], high: FilterNow, low: FilterNow, lean: f32, volume: f32, sustain: f32,
+        bend: Octaves,
+        /// Octaves for each volt, as `fm` is.
+        vibrato: f32,
+    }
+    struct FilterNow { cutoff: f32, feedback: f32, modulation: [f32; 2] }
 }
 
 impl Voice {
@@ -261,7 +259,8 @@ impl Voice {
     /// One step at twice the host's rate: the modules in a fixed order. `outside` is what the external signal processor hears without a
     /// cable, and its knobs, if anything can reach it. Returns the signal after the amplifier.
     #[inline]
-    fn step(&mut self, p: &Patch, k: &Now, outside: Option<(f32, &Set)>, sr: f32) -> f32 {
+    fn step(&mut self, p: &Patch, k: &Now, outside: Option<(f32, &Set)>, rate: Rate<Twice>) -> f32 {
+        let sr = rate.hz();
         if let Some((sound, set)) = outside {
             let jacks = self.external.next(self.at(J::esp_in, sound), set);
             self.show(jacks);
@@ -282,7 +281,7 @@ impl Voice {
         let pink = self.pink.next(white);
         self.put(J::pink, 2.2 * pink);
 
-        let (tri, high) = self.mg.next(p.mg_hz, k.lean, sr);
+        let (tri, high) = self.mg.next(p.mg.0, k.lean, sr);
         self.put(J::mg_tri, 2.5 * tri);
         self.put(J::mg_rect, if high { 5.0 } else { 0.0 });
 
@@ -294,14 +293,14 @@ impl Voice {
         let on2 = self.awake && trig < GROUND;
         let on1 = self.awake && self.at(J::eg1_trig, trig) < GROUND;
         let e1 = {
-            let gate = self.delay.next(on1, p.eg1[0], sr);
-            self.eg1.next(gate, p.eg1[1], p.eg1[2], sr)
+            let gate = self.delay.next(on1, p.eg1[0].0, sr);
+            self.eg1.next(gate, p.eg1[1].0, p.eg1[2].0, sr)
         };
         self.put(J::eg1, 5.0 * e1);
         self.put(J::eg1_rev, 5.0 - 5.0 * e1);
         if on2 && !self.was_on { self.eg2.trigger() }
         self.was_on = on2;
-        if !self.hold.next(on2, p.hold_s, sr) { self.eg2.release() }
+        if !self.hold.next(on2, p.hold.0, sr) { self.eg2.release() }
         let e2 = self.eg2.next(&p.eg2, sr);
         self.put(J::eg2_rev, 5.0 * (k.sustain - e2));
 
@@ -311,7 +310,7 @@ impl Voice {
         // the oscillators: volts of the keyboard are hertz, volts of modulation octaves
         let total = self.at(J::total, self.volts[J::mg_tri as usize]);
         let freq = self.at(J::freq, 5.0 * (e1 - 1.0));
-        let bent = (total * (k.fm[0] + k.vibrato) + freq * k.fm[1] + k.bend).clamp(-10.0, 10.0).exp2();
+        let bent = (Octaves(total * (k.fm[0] + k.vibrato) + freq * k.fm[1]) + k.bend).clamp(Octaves(-10.0), Octaves(10.0)).ratio();
         let cv = self.at(J::vco_cv, self.volts[J::kbd_cv as usize]);
         let cv = [cv, self.at(J::vco2_cv, cv)];
         let step = |i: usize| cv[i].max(0.0) / 8.0 * TOP_HZ * k.pitch[i] * bent / sr;
@@ -337,15 +336,15 @@ impl Voice {
         // the filters
         let i = self.late as usize;
         let steady = 5.0 * (e2 - k.sustain);
-        let hz = |v: &Self, (knob, _, m): (f32, f32, [f32; 2]), jack: J| {
-            let volts = total * m[0] + v.at(jack, steady) * m[1];
-            500.0 * TRIM[i] * (cutoff_octaves(knob) + CUTOFF_PER_VOLT * volts).clamp(-6.0, 5.6).exp2()
+        let hz = |v: &Self, k: &FilterNow, jack: J| {
+            let volts = total * k.modulation[0] + v.at(jack, steady) * k.modulation[1];
+            500.0 * TRIM[i] * (cutoff_octaves(k.cutoff) + CUTOFF_PER_VOLT * volts).clamp(-6.0, 5.6).exp2()
         };
-        let cut = [hz(self, k.filter[0], J::hp_freq), hz(self, k.filter[1], J::lp_freq)];
+        let cut = [hz(self, &k.high, J::hp_freq), hz(self, &k.low, J::lp_freq)];
         let hiss = [self.noise.next(), self.noise.next()].map(|n| HISS[i] * n);
         let f = &mut self.filters[i];
-        let x = f.high.high(mix / LIMIT[i] + hiss[0], cut[0], k.filter[0].1, sr);
-        let x = f.low.low(x + hiss[1], cut[1], k.filter[1].1, sr) * LIMIT[i] * self.fade;
+        let x = f.high.high(mix / LIMIT[i] + hiss[0], cut[0], k.high.feedback, sr);
+        let x = f.low.low(x + hiss[1], cut[1], k.low.feedback, sr) * LIMIT[i] * self.fade;
 
         self.open = if self.insert { (self.open + if self.awake { 1.0 } else { -1.0 } / (OPEN_S * sr)).clamp(0.0, 1.0) } else { self.awake as u8 as f32 };
         let gain = self.open * self.at(J::gain, 0.0).max(0.0) / 5.0;
@@ -359,7 +358,7 @@ impl Engine for Voice {
     type Patch = Patch;
     fn new(sr: f32) -> Self {
         let mut new = Self {
-            sr,
+            rate: Rate::host(sr),
             vco: [0.13, 0.57].map(Vco::at_phase),
             noise: Noise::new(0x2f6e_2b1d),
             pink: Pink::default(),
@@ -394,8 +393,8 @@ impl Engine for Voice {
             keyed: false,
             open: 0.0,
             listened: false,
-            smooth: Smooth::new(sr),
-            dc: (0.0, 0.0),
+            knobs: Smoothed::new(sr),
+            coupling: Coupling::default(),
         };
         new.show(Jacks::REST);
         new
@@ -441,7 +440,7 @@ impl Engine for Voice {
         for (t, x) in self.track.iter_mut().zip(main) { *t = if x.is_finite() { x.clamp(-14.0, 14.0) } else { 0.0 } }
         let loud = main.iter().any(|x| x.abs() > FAINT);
         self.awake |= loud;
-        self.quiet_s = if loud { 0.0 } else { self.quiet_s + main.len() as f32 / self.sr };
+        self.quiet_s = if loud { 0.0 } else { self.quiet_s + self.rate.length(main.len()).0 };
         // no cable keeps it going once the track has ended
         if self.quiet_s > REST_S && !self.gate && !self.keyed { self.awake = false }
     }
@@ -466,18 +465,24 @@ impl Engine for Voice {
     }
 
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
-        let sr = self.sr;
-        let semis = |s: f32| (s / 12.0).exp2();
-        // a cable in the wheel's jack takes the wheel away from the pitch
-        let bend = if self.uses(J::wheel) { 0.0 } else { self.bend * BEND / 12.0 };
-        let goal = [
-            // the width: half at 0, nothing at 10
-            0.5 * (1.0 - p.width), semis(p.tune) * p.octave[0].exp2(), semis(p.tune + p.pitch2) * p.octave[1].exp2(),
-            taper(p.level[0]), taper(p.level[1]), taper(p.fm[0]), taper(p.fm[1]),
-            p.high.cutoff, peak(p.high.peak, self.late), taper(p.high.modulation[0]), taper(p.high.modulation[1]),
-            p.low.cutoff, peak(p.low.peak, self.late), taper(p.low.modulation[0]), taper(p.low.modulation[1]),
-            p.lean, taper(p.volume), bend, self.wheel * self.wheel * VIBRATO / 12.0 / 2.5, p.eg2.sustain,
-        ];
+        let (rate, sr) = (self.rate, self.rate.hz());
+        let ratio = |s: Semis| Octaves::from(s).ratio();
+        let filter = |f: &FilterKnobs, late| FilterNow { cutoff: f.cutoff, feedback: peak(f.peak, late), modulation: f.modulation.map(taper) };
+        let goal = Now {
+            // half at 0, nothing at 10
+            width: 0.5 * (1.0 - p.width),
+            pitch: [ratio(p.tune) * p.octave[0].ratio(), ratio(p.tune + p.pitch2) * p.octave[1].ratio()],
+            level: p.level.map(taper),
+            fm: p.fm.map(taper),
+            high: filter(&p.high, self.late),
+            low: filter(&p.low, self.late),
+            lean: p.lean,
+            volume: taper(p.volume),
+            sustain: p.eg2.sustain,
+            // a cable in the wheel's jack takes the wheel away from the pitch
+            bend: if self.uses(J::wheel) { Octaves(0.0) } else { (self.bend * BEND).into() },
+            vibrato: Octaves::from(self.wheel * self.wheel * VIBRATO).0 / 2.5,
+        };
         let glide = p.portamento * p.portamento * GLIDE_S;
         let glide = if glide * sr < 1.0 { 1.0 } else { 1.0 - (-1.0 / (glide * sr)).exp() };
         let fade = 1.0 / (0.003 * sr);
@@ -502,25 +507,17 @@ impl Engine for Voice {
             } else {
                 self.fade = (self.fade + fade).min(1.0);
             }
-            let g = self.smooth.next(&goal);
-            let k = Now {
-                width: g[0], pitch: [g[1], g[2]], level: [g[3], g[4]], fm: [g[5], g[6]],
-                filter: [(g[7], g[8], [g[9], g[10]]), (g[11], g[12], [g[13], g[14]])],
-                lean: g[15], volume: g[16], bend: g[17], vibrato: g[18], sustain: g[19],
-            };
+            let k = self.knobs.next(&goal);
             // above the original's 8 V, which nobody could measure, it falls in proportion
             let left = self.target as f64 - self.key;
             let most = (FALL * (self.key as f32 / 8.0).max(1.0)) as f64;
             self.key = if glide == 1.0 || left.abs() < 1e-5 { self.target as f64 } else { self.key + left.max(-most) * glide as f64 };
             let now = if self.insert { self.track[i] } else { 0.0 };
-            let half = 0.5 * (self.was + now);
+            let sound = [0.5 * (self.was + now), now];
             self.was = now;
-            let y = [half, now].map(|x| self.step(p, &k, listens.then_some((x, &set)), 2.0 * sr));
-            let x = self.dec.process(y[0], y[1]);
-            // output coupling capacitor: 5 Hz high-pass
-            let hp = x - self.dc.0 + (1.0 - std::f32::consts::TAU * 5.0 / sr) * self.dc.1;
-            self.dc = (x, hp);
-            *o = LOUDNESS * hp * k.volume;
+            let y = rate.twice(|fast, half| self.step(p, &k, listens.then_some((sound[half], &set)), fast));
+            let x = self.dec.halve(y);
+            *o = LOUDNESS * self.coupling.next(x, rate) * k.volume;
         }
         right.copy_from_slice(out);
     }

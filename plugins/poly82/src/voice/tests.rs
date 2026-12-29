@@ -1,26 +1,26 @@
 use super::*;
-use synth_dsp::note_hz;
 use std::f64::consts::TAU;
+use synth_dsp::{note_hz, unit::{Cents, Secs}};
 
 const SR: f32 = 48000.0;
 
-fn env(a: f32, d: f32, s: f32, r: f32) -> Adsr {
-    Adsr { attack_s: a, decay_s: d, sustain: s, release_s: r }
+fn with_env(p: Patch, a: f32, d: f32, s: f32, r: f32) -> Patch {
+    Patch { attack: Secs(a), decay: Secs(d), sustain: s, release: Secs(r), ..p }
 }
 /// The saw through an open filter, everything else off.
 fn plain() -> Patch {
     Patch {
-        hold: false, tune_cents: 0.0, vel_vcf: 0.0, vel_vca: 0.0, lfo_hz: 5.0, lfo_delay: 0.0, lfo_auto: true, lfo_trig: false,
+        hold: false, tune: Cents(0.0), vel_vcf: 0.0, vel_vca: 0.0, lfo_rate: Hz(5.0), lfo_delay: 0.0, lfo_mode: Trig::Auto, lfo_trig: false,
         dco_lfo: 0.0, pwm: 0.0, pwm_mode: Pwm::Manual, pulse: false, saw: true, sub: false, sub_level: 0.0, noise: 0.0,
-        hpf: 0, cutoff: 1.0, resonance: 0.0, invert: false, env_amt: 0.0, vcf_lfo: 0.0, track: 0.0, gate: false, level: 0.0,
-        env: env(0.001, 0.3, 1.0, 0.05), chorus: None, bend_dco: 0.0, bend_vcf: 0.0, octave: 0, volume: 1.0,
+        hpf: 0, cutoff: 1.0, resonance: 0.0, env_dir: Swing::Normal, env_amt: 0.0, vcf_lfo: 0.0, track: 0.0, vca_mode: Amp::Env, level: 0.0,
+        attack: Secs(0.001), decay: Secs(0.3), sustain: 1.0, release: Secs(0.05), chorus: 0, bend_dco: 0.0, bend_vcf: 0.0, octave: 1, volume: 1.0,
     }
 }
 fn silent() -> Patch {
     Patch { saw: false, ..plain() }
 }
 fn render(s: &mut Poly, p: &Patch, secs: f32) -> [Vec<f32>; 2] {
-    let n = (s.sr * secs) as usize;
+    let n = (s.rate.hz() * secs) as usize;
     let (mut l, mut r) = (vec![0.0; n], vec![0.0; n]);
     l.chunks_mut(32).zip(r.chunks_mut(32)).for_each(|(l, r)| s.render(p, l, r));
     [l, r]
@@ -68,7 +68,7 @@ fn it_plays_in_tune_as_nearly_as_whole_divisors_allow() {
     }
     assert_eq!(divided_hz(69.0), 440.0);
     assert!(cents(divided_hz(100.0) as f64, note_hz(100.0) as f64).abs() > 0.05, "high notes are a little off");
-    let up = Patch { octave: 1, tune_cents: 50.0, ..plain() };
+    let up = Patch { octave: 2, tune: Cents(50.0), ..plain() };
     let f = peak_hz(&play(&up, 57, 1.2)[9600..], 440.0, 80);
     assert!((cents(f, 440.0) - 50.0).abs() <= 2.0, "{f}");
 }
@@ -121,7 +121,7 @@ fn width(x: &[f32]) -> f32 {
 
 #[test]
 fn pulse_width_goes_from_a_square_to_5_percent() {
-    let p = |pwm, pwm_mode| Patch { pulse: true, pwm, pwm_mode, lfo_hz: 0.5, ..silent() };
+    let p = |pwm, pwm_mode| Patch { pulse: true, pwm, pwm_mode, lfo_rate: Hz(0.5), ..silent() };
     for (v, want) in [(0.0, 0.5), (0.5, 0.275), (1.0, 0.05)] {
         let w = width(&play(&p(v, Pwm::Manual), 45, 1.0)[24000..]);
         assert!((w - want).abs() < 0.02, "{v}: {w}");
@@ -132,7 +132,7 @@ fn pulse_width_goes_from_a_square_to_5_percent() {
     let (lo, hi) = w.iter().fold((1.0f32, 0.0f32), |(a, b), x| (a.min(*x), b.max(*x)));
     assert!((lo - 0.14).abs() < 0.03 && (hi - 0.5).abs() < 0.03, "{lo} {hi}");
     // the envelope: at a sustain of 5, half way
-    let x = play(&Patch { env: env(0.001, 0.05, 0.5, 0.1), ..p(1.0, Pwm::Env) }, 45, 1.0);
+    let x = play(&with_env(p(1.0, Pwm::Env), 0.001, 0.05, 0.5, 0.1), 45, 1.0);
     assert!((width(&x[24000..]) - 0.275).abs() < 0.02);
 }
 
@@ -156,8 +156,8 @@ fn filter_is_tuned_as_the_service_notes_adjust_it() {
 fn envelope_lfo_and_bender_move_the_filter_as_far_as_they_should() {
     let base = Patch { cutoff: 0.3, ..silent() };
     // an eleventh of the envelope's range up is an octave; inverted, down
-    for (invert, hz) in [(false, 496.0), (true, 124.0)] {
-        let off = cents(ring_hz(Patch { env_amt: 1.0 / VCF_ENV, invert, ..base }, 60, hz), hz);
+    for (env_dir, hz) in [(Swing::Normal, 496.0), (Swing::Inverted, 124.0)] {
+        let off = cents(ring_hz(Patch { env_amt: 1.0 / VCF_ENV.0, env_dir, ..base }, 60, hz), hz);
         assert!(off.abs() < 40.0, "{hz}: {off}");
     }
     let mut s = Poly::new(SR);
@@ -168,10 +168,10 @@ fn envelope_lfo_and_bender_move_the_filter_as_far_as_they_should() {
     assert!(cents(peak_hz(x, 992.0, 100), 992.0).abs() < 40.0);
     // the LFO held still at its top by a rate of nothing: 3.3 octaves
     let mut s = Poly::new(SR);
-    let p = Patch { resonance: 1.0, noise: 0.02, vcf_lfo: 1.0, lfo_hz: 1.0, ..base };
+    let p = Patch { resonance: 1.0, noise: 0.02, vcf_lfo: 1.0, lfo_rate: Hz(1.0), ..base };
     s.note_on(60, 1.0, &p);
     render(&mut s, &p, 0.75);
-    let p = Patch { lfo_hz: 0.0, ..p };
+    let p = Patch { lfo_rate: Hz(0.0), ..p };
     let hz = 248.0 * 2f64.powf(3.3);
     let off = cents(peak_hz(&render(&mut s, &p, 1.0)[0][24000..], hz, 100), hz);
     assert!(off.abs() < 50.0, "{off}");
@@ -213,7 +213,7 @@ fn high_pass_has_its_four_positions() {
 fn envelope_times_are_what_the_panel_says() {
     // the noise-free way to see the envelope: a very high saw's level in 1 ms steps
     let steps = |x: &[f32]| x.chunks_exact(48).map(rms).collect::<Vec<_>>();
-    let p = Patch { env: env(0.24, 0.98, 0.0, 0.5), ..plain() };
+    let p = with_env(plain(), 0.24, 0.98, 0.0, 0.5);
     let mut s = Poly::new(SR);
     s.note_on(108, 1.0, &p);
     let x = steps(&render(&mut s, &p, 1.5)[0]);
@@ -224,7 +224,7 @@ fn envelope_times_are_what_the_panel_says() {
     assert!((x[120] / top - 0.62).abs() < 0.03, "{}", x[120] / top);
     let gone = x.iter().skip(240).position(|v| *v < 0.01 * top).unwrap() as f32 / 1000.0;
     assert!((gone - 0.98).abs() < 0.04, "decay {gone}");
-    let hold = Patch { env: env(0.001, 0.1, 1.0, 0.5), ..plain() };
+    let hold = with_env(plain(), 0.001, 0.1, 1.0, 0.5);
     let mut s = Poly::new(SR);
     s.note_on(108, 1.0, &hold);
     render(&mut s, &hold, 0.2);
@@ -236,7 +236,7 @@ fn envelope_times_are_what_the_panel_says() {
 
 #[test]
 fn gate_mode_ignores_the_envelope_and_level_is_2_db_a_mark() {
-    let p = Patch { gate: true, env: env(1.0, 1.0, 0.0, 5.0), ..plain() };
+    let p = Patch { vca_mode: Amp::Gate, ..with_env(plain(), 1.0, 1.0, 0.0, 5.0) };
     let mut s = Poly::new(SR);
     s.note_on(69, 1.0, &p);
     let on = rms(&render(&mut s, &p, 0.5)[0][2400..]);
@@ -256,7 +256,7 @@ fn pitch(x: &[f32], f0: f32) -> Vec<f32> {
 #[test]
 fn vibrato_has_the_published_depth_and_rate_and_waits_for_its_delay() {
     // a filter low enough to leave one crossing per cycle
-    let p = Patch { cutoff: 0.4, lfo_hz: 4.0, dco_lfo: 1.0, ..plain() };
+    let p = Patch { cutoff: 0.4, lfo_rate: Hz(4.0), dco_lfo: 1.0, ..plain() };
     let deep = |x: &[f32]| pitch(x, 440.0).into_iter().fold(0.0f32, |a, c| a.max(c.abs()));
     let x = play(&p, 69, 2.0);
     assert!((deep(&x[4800..]) - 300.0).abs() < 12.0, "{}", deep(&x[4800..]));
@@ -286,7 +286,7 @@ fn the_lfo_delay_starts_again_only_after_all_keys_are_up() {
 
 #[test]
 fn in_manual_only_the_button_or_the_wheel_brings_the_lfo_in() {
-    let p = Patch { cutoff: 0.4, lfo_auto: false, dco_lfo: 1.0, ..plain() };
+    let p = Patch { cutoff: 0.4, lfo_mode: Trig::Manual, dco_lfo: 1.0, ..plain() };
     let swing = |p: &Patch, wheel: f32| {
         let mut s = Poly::new(SR);
         s.wheel(wheel);
@@ -321,9 +321,9 @@ fn chorus_widens_the_sound_and_off_is_mono() {
         let dot = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>();
         dot(&l, &r) / (dot(&l, &l) * dot(&r, &r)).sqrt()
     };
-    assert!(alike(None) > 0.9999);
-    assert!(alike(Some(Sweep::SLOW)) < 0.5 && alike(Some(Sweep::FAST)) < 0.5);
-    let both = alike(Some(Sweep::SHIMMER));
+    assert!(alike(0) > 0.9999);
+    assert!(alike(1) < 0.5 && alike(2) < 0.5);
+    let both = alike(3);
     println!("I+II: {both}");
     assert!((0.93..0.995).contains(&both), "{both}");
 }
@@ -374,14 +374,15 @@ fn extremes_stay_finite() {
     for seed in 0..24u32 {
         let mut n = Noise::new(seed * 77 + 5);
         let mut r = || 0.5 + 0.5 * n.next();
-        let mut p = plain();
-        p.env = env(0.001 + r() * 0.05, 0.002 + r() * 0.2, r(), 0.01 + r());
+        let mut p = with_env(plain(), 0.001 + r() * 0.05, 0.002 + r() * 0.2, r(), 0.01 + r());
         (p.pwm, p.sub_level, p.noise, p.cutoff, p.resonance) = (r(), r(), r(), r(), r().sqrt());
         (p.env_amt, p.vcf_lfo, p.track, p.dco_lfo, p.bend_dco, p.bend_vcf) = (r(), r(), r(), r(), 1.0, r());
-        (p.pulse, p.sub, p.invert, p.gate, p.lfo_trig) = (r() > 0.4, r() > 0.4, r() > 0.5, r() > 0.6, r() > 0.5);
-        (p.lfo_hz, p.level, p.octave, p.hpf) = (r() * 22.0, 5.0, (r() * 2.9) as i32 - 1, (r() * 3.9) as usize);
+        (p.pulse, p.sub, p.lfo_trig) = (r() > 0.4, r() > 0.4, r() > 0.5);
+        p.env_dir = if r() > 0.5 { Swing::Inverted } else { Swing::Normal };
+        p.vca_mode = if r() > 0.6 { Amp::Gate } else { Amp::Env };
+        (p.lfo_rate, p.level, p.octave, p.hpf) = (Hz(r() * 22.0), 5.0, (r() * 2.9) as usize, (r() * 3.9) as usize);
         p.pwm_mode = [Pwm::Lfo, Pwm::Manual, Pwm::Env][seed as usize % 3];
-        p.chorus = [None, Some(Sweep::SLOW), Some(Sweep::FAST), Some(Sweep::SHIMMER)][seed as usize % 4];
+        p.chorus = seed as usize % 4;
         let mut s = Poly::new(44100.0);
         for k in [0, 36, 60, 84, 96, 127] { s.note_on(k, 1.0, &p) }
         s.bend(-1.0);

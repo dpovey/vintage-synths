@@ -2,61 +2,16 @@
 
 mod voice;
 
-use nih_plug::prelude::*;
-use synth_dsp::{arp::Order, env::Adsr, lfo::LfoShape, osc::Sub};
+use synth_dsp::{arp::Order, env::Adsr, unit::{Cents, Hz, Secs, Semis}};
 use synth_panel::{Color32, Control, Kind, MOULDED, Panel, Section};
-use synth_plugin::{Instrument, controls::*};
-use voice::{Glide, Patch, PwmSource, Trigger, Voice};
-
-synth_plugin::params!(
-    lfo_rate, lfo_shape, range, tune, pitch_mod, width, pwm, pulse, saw, sub, noise, sub_mode, cutoff, resonance,
-    env_amt, filter_mod, key_follow, vca_mode, velocity, trigger, attack, decay, sustain, release, glide_time,
-    glide_mode, bend_range, volume, bend_vcf, bend_mod, transpose, arp, hold, clock,
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "lfo_rate"] lfo_rate: FloatParam,
-    #[id = "lfo_shape"] lfo_shape: IntParam,
-    #[id = "range"] range: IntParam,
-    #[id = "tune"] tune: FloatParam,
-    #[id = "pitch_mod"] pitch_mod: FloatParam,
-    #[id = "width"] width: FloatParam,
-    #[id = "pwm"] pwm: IntParam,
-    #[id = "pulse"] pulse: FloatParam,
-    #[id = "saw"] saw: FloatParam,
-    #[id = "sub"] sub: FloatParam,
-    #[id = "noise"] noise: FloatParam,
-    #[id = "sub_mode"] sub_mode: IntParam,
-    #[id = "cutoff"] cutoff: FloatParam,
-    #[id = "resonance"] resonance: FloatParam,
-    #[id = "env_amt"] env_amt: FloatParam,
-    #[id = "filter_mod"] filter_mod: FloatParam,
-    #[id = "key_follow"] key_follow: FloatParam,
-    #[id = "vca_mode"] vca_mode: IntParam,
-    #[id = "velocity"] velocity: FloatParam,
-    #[id = "trigger"] trigger: IntParam,
-    #[id = "attack"] attack: FloatParam,
-    #[id = "decay"] decay: FloatParam,
-    #[id = "sustain"] sustain: FloatParam,
-    #[id = "release"] release: FloatParam,
-    #[id = "glide_time"] glide_time: FloatParam,
-    #[id = "glide_mode"] glide_mode: IntParam,
-    #[id = "bend_range"] bend_range: IntParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "bend_vcf"] bend_vcf: FloatParam,
-    #[id = "bend_mod"] bend_mod: FloatParam,
-    #[id = "transpose"] transpose: IntParam,
-    #[id = "arp"] arp: IntParam,
-    #[id = "hold"] hold: IntParam,
-    #[id = "clock"] clock: IntParam,
-}
+use synth_plugin::{Instrument, settings::*};
+use voice::{Amp, Glide, PwmSource, Trigger, Voice};
 
 const SHAPES: &[&str] = &["Tri", "Sqr", "Rnd", "Noise"];
 const RANGES: &[&str] = &["16'", "8'", "4'", "2'"];
 const PWMS: &[&str] = &["LFO", "Man", "Env"];
 const SUBS: &[&str] = &["-1 oct", "-2 oct", "-2 pls"];
-const VCAS: &[&str] = &["Env", "Gate"];
+const AMPS: &[&str] = &["Env", "Gate"];
 const TRIGGERS: &[&str] = &["G+Trig", "Gate", "LFO"];
 const GLIDES: &[&str] = &["Off", "Auto", "On"];
 const TRANSPOSES: &[&str] = &["L", "M", "H"];
@@ -65,44 +20,70 @@ const ARPS: &[&str] = &["Off", "Up", "U&D", "Down"];
 const CLOCKS: &[&str] = &["LFO", "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"];
 const BEATS: [f64; 7] = [0.0, 1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125];
 
-impl Default for SynthParams {
-    fn default() -> Self {
-        Self {
-            lfo_rate: hertz("LFO Rate", 5.0, 0.1, 30.0, 3.03),
-            lfo_shape: choice("LFO Shape", 0, SHAPES),
-            range: choice("Range", 1, RANGES),
-            tune: cents("Tune", 100.0),
-            pitch_mod: amount("Pitch Mod", 0.0),
-            width: amount("Pulse Width", 0.0),
-            pwm: choice("PWM Source", 1, PWMS),
-            pulse: amount("Pulse", 0.0),
-            saw: amount("Saw", 0.8),
-            sub: amount("Sub Osc", 0.0),
-            noise: amount("Noise", 0.0),
-            sub_mode: choice("Sub Mode", 0, SUBS),
-            cutoff: amount("Cutoff", 0.6),
-            resonance: amount("Resonance", 0.1),
-            env_amt: amount("Filter Env", 0.2),
-            filter_mod: amount("Filter Mod", 0.0),
-            key_follow: amount("Key Follow", 0.5),
-            vca_mode: choice("VCA Mode", 0, VCAS),
-            velocity: amount("Velocity", 0.3),
-            trigger: choice("Trigger", 0, TRIGGERS),
-            attack: time("Attack", 0.002, 0.0015, 4.0, 4.6),
-            decay: time("Decay", 0.4, 0.002, 10.0, 4.6),
-            sustain: amount("Sustain", 0.6),
-            release: time("Release", 0.12, 0.002, 10.0, 4.6),
-            glide_time: time("Glide Time", 0.08, 0.0, 3.0, 4.6),
-            glide_mode: choice("Glide Mode", 0, GLIDES),
-            bend_range: semitones("Bend Range", 2, 0, 12),
-            volume: amount("Volume", 0.8),
-            bend_vcf: amount("Bend Filter", 0.0),
-            bend_mod: amount("Bend Mod", 0.5),
-            transpose: choice("Transpose", 1, TRANSPOSES),
-            arp: choice("Arpeggio", 0, ARPS),
-            hold: button("Hold", false),
-            clock: choice("Arpeggio Clock", 0, CLOCKS),
-        }
+impl Position for PwmSource {
+    const ALL: &'static [Self] = &[Self::Lfo, Self::Manual, Self::Env];
+}
+impl Position for Amp {
+    const ALL: &'static [Self] = &[Self::Env, Self::Gate];
+}
+impl Position for Trigger {
+    const ALL: &'static [Self] = &[Self::GateTrig, Self::Gate, Self::Lfo];
+}
+impl Position for Glide {
+    const ALL: &'static [Self] = &[Self::Off, Self::Auto, Self::On];
+}
+
+synth_plugin::settings! {
+    /// Everything the panel sets. Amounts without a unit are 0..1.
+    pub struct Patch {
+        lfo_rate: Hz = hertz("LFO Rate", 5.0, 0.1, 30.0, 3.03),
+        lfo_shape: usize = pick("LFO Shape", 0, SHAPES),
+        range: usize = pick("Range", 1, RANGES),
+        tune: Cents = cents("Tune", 100.0),
+        pitch_mod: f32 = amount("Pitch Mod", 0.0),
+        width: f32 = amount("Pulse Width", 0.0),
+        pwm: PwmSource = choice("PWM Source", PwmSource::Manual, PWMS),
+        pulse: f32 = amount("Pulse", 0.0),
+        saw: f32 = amount("Saw", 0.8),
+        sub: f32 = amount("Sub Osc", 0.0),
+        noise: f32 = amount("Noise", 0.0),
+        sub_mode: usize = pick("Sub Mode", 0, SUBS),
+        cutoff: f32 = amount("Cutoff", 0.6),
+        resonance: f32 = amount("Resonance", 0.1),
+        env_amt: f32 = amount("Filter Env", 0.2),
+        filter_mod: f32 = amount("Filter Mod", 0.0),
+        key_follow: f32 = amount("Key Follow", 0.5),
+        vca_mode: Amp = choice("VCA Mode", Amp::Env, AMPS),
+        velocity: f32 = amount("Velocity", 0.3),
+        trigger: Trigger = choice("Trigger", Trigger::GateTrig, TRIGGERS),
+        attack: Secs = time("Attack", 0.002, 0.0015, 4.0, 4.6),
+        decay: Secs = time("Decay", 0.4, 0.002, 10.0, 4.6),
+        sustain: f32 = amount("Sustain", 0.6),
+        release: Secs = time("Release", 0.12, 0.002, 10.0, 4.6),
+        glide_time: Secs = time("Glide Time", 0.08, 0.0, 3.0, 4.6),
+        glide_mode: Glide = choice("Glide Mode", Glide::Off, GLIDES),
+        bend_range: Semis = semitones("Bend Range", 2, 0, 12),
+        volume: f32 = amount("Volume", 0.8),
+        bend_vcf: f32 = amount("Bend Filter", 0.0),
+        /// How much modulation a full push of the bender, or the wheel, brings in.
+        bend_mod: f32 = amount("Bend Mod", 0.5),
+        transpose: usize = pick("Transpose", 1, TRANSPOSES),
+        arp: usize = pick("Arpeggio", 0, ARPS),
+        hold: bool = button("Hold", false),
+        clock: usize = pick("Arpeggio Clock", 0, CLOCKS),
+    }
+}
+impl Patch {
+    fn env(&self) -> Adsr {
+        Adsr { attack_s: self.attack.0, decay_s: self.decay.0, sustain: self.sustain, release_s: self.release.0 }
+    }
+    /// The arpeggio, if it is on.
+    fn order(&self) -> Option<Order> {
+        [None, Some(Order::Up), Some(Order::UpDown), Some(Order::Down)][self.arp.min(3)]
+    }
+    /// The arpeggiator's step in beats; none: a cycle of the LFO.
+    fn beats(&self) -> Option<f64> {
+        Some(BEATS[self.clock.min(6)]).filter(|b| *b > 0.0)
     }
 }
 
@@ -180,45 +161,7 @@ impl Instrument for Mono82 {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let mut v = |i: Ix| read(i as usize);
-        Patch {
-            lfo_hz: v(Ix::lfo_rate),
-            lfo_shape: [LfoShape::Triangle, LfoShape::Square, LfoShape::Random, LfoShape::Noise][v(Ix::lfo_shape) as usize & 3],
-            range: v(Ix::range) - 1.0,
-            tune_cents: v(Ix::tune),
-            pitch_mod: v(Ix::pitch_mod),
-            width: v(Ix::width),
-            pwm: [PwmSource::Lfo, PwmSource::Manual, PwmSource::Env][(v(Ix::pwm) as usize).min(2)],
-            pulse: v(Ix::pulse),
-            saw: v(Ix::saw),
-            sub: v(Ix::sub),
-            noise: v(Ix::noise),
-            sub_mode: [Sub::Oct1, Sub::Oct2, Sub::Oct2Pulse][(v(Ix::sub_mode) as usize).min(2)],
-            cutoff: v(Ix::cutoff),
-            resonance: v(Ix::resonance),
-            env_amt: v(Ix::env_amt),
-            filter_mod: v(Ix::filter_mod),
-            key_follow: v(Ix::key_follow),
-            vca_gate: v(Ix::vca_mode) > 0.5,
-            velocity: v(Ix::velocity),
-            trigger: [Trigger::GateTrig, Trigger::Gate, Trigger::Lfo][(v(Ix::trigger) as usize).min(2)],
-            env: Adsr {
-                attack_s: v(Ix::attack),
-                decay_s: v(Ix::decay),
-                sustain: v(Ix::sustain),
-                release_s: v(Ix::release),
-            },
-            glide_s: v(Ix::glide_time),
-            glide: [Glide::Off, Glide::Auto, Glide::On][(v(Ix::glide_mode) as usize).min(2)],
-            bend_range: v(Ix::bend_range),
-            volume: v(Ix::volume),
-            bend_vcf: v(Ix::bend_vcf),
-            bend_mod: v(Ix::bend_mod),
-            transpose: v(Ix::transpose) - 1.0,
-            arp: [None, Some(Order::Up), Some(Order::UpDown), Some(Order::Down)][v(Ix::arp) as usize & 3],
-            hold: v(Ix::hold) > 0.5,
-            clock: Some(BEATS[(v(Ix::clock) as usize).min(6)]).filter(|b| *b > 0.0),
-        }
+        Patch::read(read)
     }
 }
 

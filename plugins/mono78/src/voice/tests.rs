@@ -9,8 +9,8 @@ const SHUT: FilterKnobs = FilterKnobs { cutoff: 0.0, ..OPEN };
 /// Oscillator 1's saw with both filters out of the way.
 fn plain() -> Patch {
     Patch {
-        wave1: Wave1::Saw, width: 0.0, octave: [0.0; 2], wave2: Wave2::Saw, pitch2: 0.0, portamento: 0.0, tune: 0.0, level: [0.7, 0.0],
-        fm: [0.0; 2], high: SHUT, low: OPEN, lean: 0.5, mg_hz: 4.0, eg1: [0.0, 0.001, 0.001], hold_s: 0.0,
+        wave1: Wave1::Saw, width: 0.0, octave: [Octaves(0.0); 2], wave2: Wave2::Saw, pitch2: Semis(0.0), portamento: 0.0, tune: Semis(0.0), level: [0.7, 0.0],
+        fm: [0.0; 2], high: SHUT, low: OPEN, lean: 0.5, mg: Hz(4.0), eg1: [0.0, 0.001, 0.001].map(Secs), hold: Secs(0.0),
         eg2: Adsr { attack_s: 0.001, decay_s: 0.1, sustain: 1.0, release_s: 0.01 }, volume: 1.0, late: false, button: false,
         external: Knobs { level: 0.6, low_cut: 0.0, high_cut: 0.5, trim: 1.0, threshold: 0.75, follow: Follow::Count },
     }
@@ -87,7 +87,7 @@ fn both_oscillators_play_in_tune() {
             let mut p = plain();
             p.level = [0.0; 2];
             p.level[i] = 0.7;
-            p.octave[i] = octave as f32;
+            p.octave[i] = Octaves(octave as f32);
             let want = 440.0 * 2f64.powi(octave);
             let x = &play(&p, &[], 69, 1.2)[9600..];
             let at = |c: i32| level(x, want * 2f64.powf(c as f64 / 1200.0));
@@ -95,7 +95,7 @@ fn both_oscillators_play_in_tune() {
             assert!(c.abs() <= 1, "oscillator {} at {want} Hz: {c} cents", i + 1);
         }
     }
-    let up = Patch { level: [0.0, 0.7], pitch2: 7.0, tune: -1.0, ..plain() };
+    let up = Patch { level: [0.0, 0.7], pitch2: Semis(7.0), tune: Semis(-1.0), ..plain() };
     near(ups(&play(&up, &[], 69, 1.0)[4800..]), 440.0 * (0.5f32).exp2(), 1.5);
 }
 
@@ -123,7 +123,7 @@ fn waves_are_what_the_switches_say() {
 #[test]
 fn the_ring_modulator_takes_both_pulses_and_not_the_first_wave_switch() {
     // 200 and 260 Hz: their pulses' product has 60 and 460, and neither of them
-    let p = Patch { level: [0.0, 0.7], wave2: Wave2::Ring, pitch2: 12.0 * 1.3f32.log2(), ..plain() };
+    let p = Patch { level: [0.0, 0.7], wave2: Wave2::Ring, pitch2: Semis(12.0 * 1.3f32.log2()), ..plain() };
     let hz = 220.0;
     let x = &play(&p, &[], 57, 1.2)[9600..];
     assert!(level(x, 0.3 * hz) > 20.0 * level(x, hz) && level(x, 2.3 * hz) > 20.0 * level(x, 1.3 * hz));
@@ -249,7 +249,7 @@ fn the_modulation_generator_gives_a_leaning_triangle_and_its_rectangle() {
 
 #[test]
 fn envelope_1_waits_rises_and_falls_and_its_other_jack_is_the_reverse() {
-    let p = Patch { eg1: [0.1, 0.1, 0.1], ..plain() };
+    let p = Patch { eg1: [0.1, 0.1, 0.1].map(Secs), ..plain() };
     let at = |x: &[f32], s: f32| x[(s * SR) as usize];
     let (up, down) = (volts(&p, &[], J::eg1, 0.4, 0.6), volts(&p, &[], J::eg1_rev, 0.4, 0.6));
     for (s, want) in [(0.09, 0.0), (0.21, 4.95), (0.39, 5.0), (0.51, 0.05)] {
@@ -311,7 +311,7 @@ fn total_moves_the_pitch_and_both_filters_in_place_of_the_generator() {
         near(ups(&run(&p, 0.5)) / ups(&run(&p, 0.0)), 2.0, 0.05);
     }
     // the generator, when nothing is plugged in
-    let p = Patch { fm: [1.0, 0.0], mg_hz: 0.5, ..plain() };
+    let p = Patch { fm: [1.0, 0.0], mg: Hz(0.5), ..plain() };
     let x = play(&p, &[], 57, 2.0);
     assert!(ups(&x[..9600]) < 0.5 * ups(&x[43200..52800]));
 }
@@ -327,7 +327,7 @@ fn freq_moves_both_oscillators_in_place_of_envelope_1() {
         near(ups(&render(&mut v, &p, 1.0)[4800..]), 220.0, 2.0);
     }
     // without a plug the pitch starts five octaves down and arrives with the envelope
-    let x = play(&Patch { eg1: [0.2, 0.1, 0.1], ..p }, &[], 69, 1.0);
+    let x = play(&Patch { eg1: [0.2, 0.1, 0.1].map(Secs), ..p }, &[], 69, 1.0);
     assert!(ups(&x[..9600]) < 30.0);
     near(ups(&x[24000..]), 440.0, 4.0);
 }
@@ -413,7 +413,7 @@ fn a_cv_jack_takes_the_oscillators_from_the_keyboard() {
 #[test]
 fn trigger_in_starts_both_envelopes_and_the_other_only_the_first() {
     let starts = |x: &[f32]| x.windows(2).filter(|w| w[0] < 2.5 && w[1] >= 2.5).count();
-    let p = Patch { mg_hz: 5.0, eg2: Adsr { decay_s: 0.05, sustain: 0.0, ..plain().eg2 }, ..plain() };
+    let p = Patch { mg: Hz(5.0), eg2: Adsr { decay_s: 0.05, sustain: 0.0, ..plain().eg2 }, ..plain() };
     let sums = |cables: &[(J, J)]| {
         let one = volts(&p, cables, J::eg1, 9.0, 1.05);
         let two: Vec<f32> = volts(&p, cables, J::eg2_rev, 9.0, 1.05).iter().map(|v| -v).collect();
@@ -427,7 +427,7 @@ fn trigger_in_starts_both_envelopes_and_the_other_only_the_first() {
 
 #[test]
 fn sample_and_hold_follows_while_the_clock_is_high_and_keeps_what_it_had() {
-    let p = Patch { mg_hz: 10.0, lean: 1.0, ..plain() };
+    let p = Patch { mg: Hz(10.0), lean: 1.0, ..plain() };
     let cables = [(J::white, J::sh_in), (J::mg_rect, J::clock)];
     let x = volts(&p, &cables, J::sh, 9.0, 1.0);
     let changes = x.windows(2).filter(|w| w[0] != w[1]).count() as f32 / x.len() as f32;
@@ -442,7 +442,7 @@ fn sample_and_hold_follows_while_the_clock_is_high_and_keeps_what_it_had() {
 
 #[test]
 fn the_modulation_amplifier_follows_envelope_1_or_its_control_jack() {
-    let p = Patch { mg_hz: 10.0, eg1: [0.3, 0.1, 0.1], ..plain() };
+    let p = Patch { mg: Hz(10.0), eg1: [0.3, 0.1, 0.1].map(Secs), ..plain() };
     let x = volts(&p, &[(J::mg_tri, J::vca_in)], J::vca, 9.0, 1.0);
     assert!(rms(&x[..14000]) < 1e-3, "delayed vibrato: nothing at first");
     near(ends(&x[24000..]).1, 2.5, 0.05);
@@ -498,7 +498,7 @@ fn loops_stay_bounded() {
         let knobs = |a: &mut dyn FnMut() -> f32| FilterKnobs { cutoff: a(), peak: a().sqrt(), modulation: [a(), a()] };
         let p = Patch {
             wave1: [Wave1::Triangle, Wave1::Saw, Wave1::Pulse, Wave1::Noise][round % 4], wave2: [Wave2::Ring, Wave2::Narrow, Wave2::Saw][round % 3],
-            width: any(), level: [any(), any()], fm: [any(), any()], high: knobs(&mut any), low: knobs(&mut any), lean: any(), mg_hz: 0.1 + 20.0 * any(),
+            width: any(), level: [any(), any()], fm: [any(), any()], high: knobs(&mut any), low: knobs(&mut any), lean: any(), mg: Hz(0.1 + 20.0 * any()),
             late: round % 2 == 1, button: round % 5 == 0,
             external: Knobs { level: any(), low_cut: any(), high_cut: any(), trim: any(), threshold: any(), follow: if round % 2 == 0 { Follow::Count } else { Follow::Hold } },
             ..plain()
@@ -555,7 +555,7 @@ fn a_cable_that_comes_later_waits_for_a_key_too() {
 
 #[test]
 fn hold_goes_on_after_the_key() {
-    let p = Patch { hold_s: 0.3, ..plain() };
+    let p = Patch { hold: Secs(0.3), ..plain() };
     let mut v = with(&[]);
     v.note_on(60, 1.0, &p);
     render(&mut v, &p, 0.05);
@@ -748,7 +748,7 @@ fn the_keyboards_jacks_of_the_insert_follow_the_track() {
 
 #[test]
 fn no_cable_keeps_the_insert_going_after_its_track() {
-    let p = Patch { mg_hz: 8.0, ..plain() };
+    let p = Patch { mg: Hz(8.0), ..plain() };
     for cable in [(J::mg_rect, J::trig), (J::button, J::gain)] {
         let mut v = with(&[cable]);
         let out = through(&mut v, &p, &tone(220.0, 0.2, 0.5, 2.5));

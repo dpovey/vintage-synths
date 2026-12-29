@@ -2,71 +2,54 @@
 //! envelope; then, for all of them together, a high-pass filter, the level control and a stereo chorus.
 //! notes/findings.md says where the ranges come from.
 
+use crate::Patch;
 use synth_dsp::{
-    Noise, Smooth,
+    Noise,
     chorus::{Chorus, Sweep},
-    env::{Adsr, Env},
+    env::Env,
     filter::OtaLadder,
     lfo::{Lfo, LfoShape, stepped_delay},
     notes::Allocator,
     osc::{Osc, Sub, divided_hz},
     oversample::Decimate2,
+    smoothed,
+    smoothed::Smoothed,
+    unit::{Cycles, Host, Hz, Octaves, Pair, Pitch, Rate, Semis, Twice},
 };
 use synth_plugin::Engine;
 
+/// What brings the LFO in: a key, after the delay, or only the trigger button and the wheel.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Trig { Auto, Manual }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Pwm { Lfo, Manual, Env }
+/// Which way the envelope moves the filter.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Swing { Normal, Inverted }
+/// What the amplifier follows: the envelope, or the key.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Amp { Env, Gate }
 
-/// Everything the panel sets, in plain units. Unlabelled amounts are 0..1.
-#[derive(Clone, Copy, Debug)]
-pub struct Patch {
-    pub hold: bool,
-    pub tune_cents: f32,
-    /// How much velocity matters: to the filter's envelope, and to loudness.
-    pub vel_vcf: f32,
-    pub vel_vca: f32,
-    pub lfo_hz: f32,
-    pub lfo_delay: f32,
-    /// The LFO fades in after a key; otherwise only the trigger button or the wheel brings it in.
-    pub lfo_auto: bool,
-    pub lfo_trig: bool,
-    pub dco_lfo: f32,
-    pub pwm: f32,
-    pub pwm_mode: Pwm,
-    pub pulse: bool,
-    pub saw: bool,
-    pub sub: bool,
-    pub sub_level: f32,
-    pub noise: f32,
-    /// Position 0 to 3.
-    pub hpf: usize,
-    pub cutoff: f32,
-    pub resonance: f32,
-    pub invert: bool,
-    pub env_amt: f32,
-    pub vcf_lfo: f32,
-    pub track: f32,
-    /// The amplifier follows the key instead of the envelope.
-    pub gate: bool,
-    /// -5..5, as marked.
-    pub level: f32,
-    pub env: Adsr,
-    pub chorus: Option<Sweep>,
-    pub bend_dco: f32,
-    pub bend_vcf: f32,
-    pub octave: i32,
-    pub volume: f32,
+smoothed! {
+    /// What goes to where the panel and the wheels have it sample by sample.
+    struct Knobs {
+        pwm: f32, pulse: f32, saw: f32, sub: f32, noise: f32, cutoff: f32, resonance: f32, env_amt: Octaves, vcf_lfo: Octaves, track: f32,
+        dco_lfo: Semis, level: f32, volume: f32, bend_dco: Semis, bend_vcf: Octaves, by_hand: f32, tune: Semis, faded: f32,
+    }
 }
 
 const VOICES: usize = 6;
 /// The filter: 248 Hz at 3 on the slider with the keyboard control at 0, or at middle C with it at 10.
-const VCF_HZ: f32 = 248.0;
+const VCF_HZ: Hz = Hz(248.0);
 const VCF_MARK: f32 = 3.0;
-const VCF_OCTAVES_PER_MARK: f32 = 1.4;
-/// Full travel of what moves the filter, in octaves.
-const VCF_ENV: f32 = 11.1;
-const VCF_LFO: f32 = 3.3;
-const VCF_BEND: f32 = 4.0;
+const VCF_PER_MARK: Octaves = Octaves(1.4);
+/// Full travel of what moves the filter.
+const VCF_ENV: Octaves = Octaves(11.1);
+const VCF_LFO: Octaves = Octaves(3.3);
+const VCF_BEND: Octaves = Octaves(4.0);
+const MIDDLE_C: Pitch = Pitch(60.0);
+const TRANSPOSE: [Octaves; 3] = [Octaves(-1.0), Octaves(0.0), Octaves(1.0)];
+const SWEEPS: [Option<Sweep>; 4] = [None, Some(Sweep::SLOW), Some(Sweep::FAST), Some(Sweep::SHIMMER)];
 /// Corners of the high-pass filter. The first position is a direct path; 5 Hz stands for the coupling capacitors.
 const HPF_HZ: [f32; 4] = [5.0, 235.0, 516.0, 1098.0];
 /// Full scale of the four sources, the pulse at 1.
@@ -105,13 +88,13 @@ impl Voice {
         self.gate = false;
         self.env.release();
     }
-    fn active(&self, gate_mode: bool) -> bool {
-        self.gate || self.gate_level > 1e-4 || (!gate_mode && self.env.active())
+    fn active(&self, follows: Amp) -> bool {
+        self.gate || self.gate_level > 1e-4 || (follows == Amp::Env && self.env.active())
     }
 }
 
 pub struct Poly {
-    sr: f32,
+    rate: Rate<Host>,
     voices: [Voice; VOICES],
     alloc: Allocator,
     pedal: bool,
@@ -124,7 +107,7 @@ pub struct Poly {
     noise_gain: f32,
     bend: f32,
     wheel: f32,
-    smooth: Smooth<18>,
+    knobs: Smoothed<Knobs>,
     dec: Decimate2,
     low: f32,
     chorus: Chorus,
@@ -152,7 +135,7 @@ impl Engine for Poly {
     fn new(sr: f32) -> Self {
         let noise_k = 1.0 - (-std::f32::consts::TAU * NOISE_POLE_HZ / (2.0 * sr)).exp();
         Self {
-            sr,
+            rate: Rate::host(sr),
             voices: std::array::from_fn(Voice::new),
             alloc: Allocator::new(VOICES),
             pedal: false,
@@ -165,7 +148,7 @@ impl Engine for Poly {
             noise_gain: NOISE / (noise_k / (2.0 - noise_k) / 3.0).sqrt(),
             bend: 0.0,
             wheel: 0.0,
-            smooth: Smooth::new(sr),
+            knobs: Smoothed::new(sr),
             dec: Default::default(),
             low: 0.0,
             chorus: Chorus::new(sr),
@@ -208,80 +191,84 @@ impl Engine for Poly {
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
         self.follow_hold(p);
-        let sr = self.sr;
-        let sr2 = 2.0 * sr;
+        let rate = self.rate;
         let on = |b: bool| b as u8 as f32;
-        let dt = left.len() as f32 / sr;
+        let run = rate.length(left.len()).0;
 
+        // what holds for this whole run, per voice
+        struct Fixed { step: Cycles<Twice>, track: Octaves, vel_filter: f32, vel_amp: f32 }
         let mut busy = 0u32;
-        // pitch, filter tracking and velocity hold for this whole run
-        let fixed: [(f32, f32, f32, f32); VOICES] = std::array::from_fn(|i| {
+        let fixed: [Fixed; VOICES] = std::array::from_fn(|i| {
             let v = &mut self.voices[i];
-            if v.active(p.gate) { busy |= 1 << i } else { v.env = Env::with_target(ATTACK_TARGET) }
-            let note = v.key as f32 + 12.0 * p.octave as f32;
-            (divided_hz(note) / sr2, (note - 60.0) / 12.0, 1.0 - p.vel_vcf * (1.0 - v.velocity), 1.0 - p.vel_vca * (1.0 - v.velocity * v.velocity))
+            if v.active(p.vca_mode) { busy |= 1 << i } else { v.env = Env::with_target(ATTACK_TARGET) }
+            let note = Pitch(v.key as f32) + TRANSPOSE[p.octave.min(2)];
+            Fixed {
+                step: Hz(divided_hz(note.0)) / rate.doubled(),
+                track: (note - MIDDLE_C).into(),
+                vel_filter: 1.0 - p.vel_vcf * (1.0 - v.velocity),
+                vel_amp: 1.0 - p.vel_vca * (1.0 - v.velocity * v.velocity),
+            }
         });
-        self.idle_s = if busy != 0 { 0.0 } else { self.idle_s + dt };
+        self.idle_s = if busy != 0 { 0.0 } else { self.idle_s + run };
 
-        self.phrase_s += dt;
+        self.phrase_s += run;
         let (wait, rise) = stepped_delay(p.lfo_delay);
-        let goal = [
-            p.pwm, on(p.pulse), on(p.saw) * SAW, on(p.sub) * p.sub_level * SUB, p.noise, p.cutoff, p.resonance,
-            p.env_amt * if p.invert { -VCF_ENV } else { VCF_ENV },
-            p.vcf_lfo * VCF_LFO, p.track,
+        let goal = Knobs {
+            pwm: p.pwm, pulse: on(p.pulse), saw: on(p.saw) * SAW, sub: on(p.sub) * p.sub_level * SUB, noise: p.noise,
+            cutoff: p.cutoff, resonance: p.resonance, vcf_lfo: p.vcf_lfo * VCF_LFO, track: p.track,
+            env_amt: match p.env_dir { Swing::Normal => p.env_amt, Swing::Inverted => -p.env_amt } * VCF_ENV,
             // up to 3 semitones; the slider is tapered, and 1 at its middle
-            3.0 * p.dco_lfo.powf(1.6),
+            dco_lfo: Semis(3.0) * p.dco_lfo.powf(1.6),
             // 2 dB for each mark
-            10f32.powf(0.1 * p.level), p.volume * p.volume,
+            level: 10f32.powf(0.1 * p.level), volume: p.volume * p.volume,
             // up to 7 semitones, 1.3 at the slider's middle
-            self.bend * 7.0 * p.bend_dco.powf(2.4),
-            self.bend * VCF_BEND * p.bend_vcf,
-            if p.lfo_trig { 1.0 } else { self.wheel }, p.tune_cents * 0.01,
-            if p.lfo_auto { ((self.phrase_s - wait) / rise.max(1e-3)).clamp(0.0, 1.0) } else { 0.0 },
-        ];
-        let gate_k = 1.0 - (-1.0 / (0.002 * sr)).exp();
-        let g = (std::f32::consts::PI * HPF_HZ[p.hpf.min(3)] / sr).tan();
+            bend_dco: self.bend * Semis(7.0) * p.bend_dco.powf(2.4),
+            bend_vcf: self.bend * VCF_BEND * p.bend_vcf,
+            by_hand: if p.lfo_trig { 1.0 } else { self.wheel }, tune: p.tune.into(),
+            faded: match p.lfo_mode { Trig::Auto => ((self.phrase_s - wait) / rise.max(1e-3)).clamp(0.0, 1.0), Trig::Manual => 0.0 },
+        };
+        let gate_k = 1.0 - (-1.0 / (0.002 * rate.hz())).exp();
+        let g = (std::f32::consts::PI * HPF_HZ[p.hpf.min(3)] / rate.hz()).tan();
         let hpf_k = g / (1.0 + g);
+        let stages = p.env();
+        let sweep = SWEEPS[p.chorus.min(3)].as_ref();
 
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
-            let [
-                pwm, pulse, saw, sub, noise, cutoff, resonance, env_amt, vcf_lfo, track, dco_lfo, level, volume,
-                bend_dco, bend_vcf, by_hand, tune, faded,
-            ] = self.smooth.next(&goal);
+            let k = self.knobs.next(&goal);
 
-            let (wave, _) = self.lfo.next(p.lfo_hz, LfoShape::Triangle, sr);
-            let lfo = wave * faded.max(by_hand);
-            let pitch = ((lfo * dco_lfo + bend_dco + tune) / 12.0).exp2();
-            let common = VCF_OCTAVES_PER_MARK * (10.0 * cutoff - VCF_MARK) + lfo * vcf_lfo + bend_vcf;
+            let (wave, _) = self.lfo.next(p.lfo_rate.0, LfoShape::Triangle, rate.hz());
+            let lfo = wave * k.faded.max(k.by_hand);
+            let pitch = Octaves::from(lfo * k.dco_lfo + k.bend_dco + k.tune).ratio();
+            let common = VCF_PER_MARK * (10.0 * k.cutoff - VCF_MARK) + lfo * k.vcf_lfo + k.bend_vcf;
             let hiss = [(); 2].map(|_| {
                 self.noise_z += (self.noise.next() - self.noise_z) * self.noise_k;
-                noise * self.noise_gain * self.noise_z
+                k.noise * self.noise_gain * self.noise_z
             });
 
-            let mut sum = [0.0f32; 2];
+            let mut sum = Pair::default();
             for (i, (v, f)) in self.voices.iter_mut().zip(&fixed).enumerate() {
                 if busy >> i & 1 == 0 { continue }
-                let env = v.env.next(&p.env, sr);
+                let env = v.env.run(&stages, rate);
                 v.gate_level += (on(v.gate) - v.gate_level) * gate_k;
-                let amp = f.3 * if p.gate { v.gate_level } else { env };
+                let amp = f.vel_amp * match p.vca_mode { Amp::Env => env, Amp::Gate => v.gate_level };
                 // the LFO reaches the width without its delay, and only narrows the pulse, as the envelope does
-                let narrow = pwm * match p.pwm_mode { Pwm::Lfo => 0.5 + 0.5 * wave, Pwm::Manual => 1.0, Pwm::Env => env };
-                let oct = common + track * f.1 + env_amt * f.2 * env;
-                let hz = VCF_HZ * oct.clamp(-6.0, 8.0).exp2();
-                for (sum, hiss) in sum.iter_mut().zip(hiss) {
-                    let o = v.osc.next(f.0 * pitch, 0.5 - 0.45 * narrow, Sub::Oct1);
-                    let x = pulse * o.pulse + saw * o.saw + sub * o.sub + hiss;
-                    *sum += v.filter.process(0.4 * x, hz, resonance, sr2) * amp;
-                }
+                let narrow = k.pwm * match p.pwm_mode { Pwm::Lfo => 0.5 + 0.5 * wave, Pwm::Manual => 1.0, Pwm::Env => env };
+                let open = common + k.track * f.track + k.env_amt * f.vel_filter * env;
+                let hz = VCF_HZ.up(open.clamp(Octaves(-6.0), Octaves(8.0)));
+                sum += rate.twice(|fast, half| {
+                    let o = v.osc.next((f.step * pitch).0, 0.5 - 0.45 * narrow, Sub::Oct1);
+                    let x = k.pulse * o.pulse + k.saw * o.saw + k.sub * o.sub + hiss[half];
+                    v.filter.process(0.4 * x, hz.0, k.resonance, fast.hz()) * amp
+                });
             }
-            let x = self.dec.process(sum[0], sum[1]);
+            let x = self.dec.halve(sum);
             // one pole, by the trapezoidal rule: what is left after its low-pass
             let step = (x - self.low) * hpf_k;
             let high = x - self.low - step;
             self.low += 2.0 * step;
-            let x = 0.45 * level * high;
-            let (a, b) = self.chorus.process(x, x, p.chorus.as_ref());
-            (*l, *r) = (volume * a, volume * b);
+            let x = 0.45 * k.level * high;
+            let (a, b) = self.chorus.process(x, x, sweep);
+            (*l, *r) = (k.volume * a, k.volume * b);
         }
     }
 }

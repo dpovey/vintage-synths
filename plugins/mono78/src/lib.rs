@@ -6,112 +6,69 @@
 mod voice;
 
 use nih_plug::prelude::*;
-use synth_dsp::{env::Adsr, external::{Follow, Knobs}};
+use synth_dsp::{env::Adsr, external::{Follow, Knobs}, unit::{Hz, Octaves, Secs, Semis}};
 use synth_panel::{Color32, Control, Kind, PATCHBAY, Panel, Rocker, Section};
-use synth_plugin::{Inputs, Instrument, Jack, controls::*};
+use synth_plugin::{Inputs, Instrument, Jack, settings::*};
 use voice::{FilterKnobs, J, JACKS, Patch, Voice, Wave1, Wave2};
 
-synth_plugin::params!(
-    wave1, width, scale1, wave2, pitch2, scale2, portamento, tune, level1, level2, fm_mg, fm_eg, hp_cutoff, hp_peak, hp_mg, hp_eg,
-    lp_cutoff, lp_peak, lp_mg, lp_eg, mg_wave, mg_freq, eg1_delay, eg1_attack, eg1_release, hold, attack, decay, sustain, release,
-    volume, filter_type, button, esp_level, esp_low, esp_high, esp_adjust, esp_threshold, esp_follow,
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "wave1"] wave1: IntParam,
-    #[id = "width"] width: FloatParam,
-    #[id = "scale1"] scale1: IntParam,
-    #[id = "wave2"] wave2: IntParam,
-    #[id = "pitch2"] pitch2: FloatParam,
-    #[id = "scale2"] scale2: IntParam,
-    #[id = "portamento"] portamento: FloatParam,
-    #[id = "tune"] tune: FloatParam,
-    #[id = "level1"] level1: FloatParam,
-    #[id = "level2"] level2: FloatParam,
-    #[id = "fm_mg"] fm_mg: FloatParam,
-    #[id = "fm_eg"] fm_eg: FloatParam,
-    #[id = "hp_cutoff"] hp_cutoff: FloatParam,
-    #[id = "hp_peak"] hp_peak: FloatParam,
-    #[id = "hp_mg"] hp_mg: FloatParam,
-    #[id = "hp_eg"] hp_eg: FloatParam,
-    #[id = "lp_cutoff"] lp_cutoff: FloatParam,
-    #[id = "lp_peak"] lp_peak: FloatParam,
-    #[id = "lp_mg"] lp_mg: FloatParam,
-    #[id = "lp_eg"] lp_eg: FloatParam,
-    #[id = "mg_wave"] mg_wave: FloatParam,
-    #[id = "mg_freq"] mg_freq: FloatParam,
-    #[id = "eg1_delay"] eg1_delay: FloatParam,
-    #[id = "eg1_attack"] eg1_attack: FloatParam,
-    #[id = "eg1_release"] eg1_release: FloatParam,
-    #[id = "hold"] hold: FloatParam,
-    #[id = "attack"] attack: FloatParam,
-    #[id = "decay"] decay: FloatParam,
-    #[id = "sustain"] sustain: FloatParam,
-    #[id = "release"] release: FloatParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "filter_type"] filter_type: IntParam,
-    #[id = "button"] button: IntParam,
-    #[id = "esp_level"] esp_level: FloatParam,
-    #[id = "esp_low"] esp_low: FloatParam,
-    #[id = "esp_high"] esp_high: FloatParam,
-    #[id = "esp_adjust"] esp_adjust: FloatParam,
-    #[id = "esp_threshold"] esp_threshold: FloatParam,
-    #[id = "esp_follow"] esp_follow: IntParam,
+impl Position for Wave1 {
+    const ALL: &'static [Self] = &[Self::Triangle, Self::Saw, Self::Pulse, Self::Noise];
+}
+impl Position for Wave2 {
+    const ALL: &'static [Self] = &[Self::Saw, Self::Square, Self::Narrow, Self::Ring];
 }
 
 /// Semitones either way, in fractions.
-fn detune(name: &str, max: f32) -> FloatParam {
-    FloatParam::new(name, 0.0, FloatRange::Linear { min: -max, max }).with_unit(" st").with_value_to_string(formatters::v2s_f32_rounded(2))
+fn detune(name: &str, max: f32) -> Setting<Semis> {
+    FloatParam::new(name, 0.0, FloatRange::Linear { min: -max, max }).with_unit(" st").with_value_to_string(formatters::v2s_f32_rounded(2)).into()
 }
 /// The original's times go to 10 s, its hold to 20.
-fn span(name: &str, default: f32, min: f32, max: f32) -> FloatParam {
+fn span(name: &str, default: f32, min: f32, max: f32) -> Setting<Secs> {
     time(name, default, min, max, 3.0)
 }
 
-impl Default for SynthParams {
-    fn default() -> Self {
-        Self {
-            wave1: choice("VCO 1 Wave Form", 1, &["Triangle", "Saw", "Pulse", "White Noise"]),
-            width: amount("VCO 1 Pulse Width", 0.0),
-            scale1: choice("VCO 1 Scale", 2, &["32'", "16'", "8'", "4'"]),
-            wave2: choice("VCO 2 Wave Form", 0, &["Saw", "Square", "Narrow Pulse", "Ring"]),
-            pitch2: detune("VCO 2 Pitch", 12.0),
-            scale2: choice("VCO 2 Scale", 1, &["16'", "8'", "4'", "2'"]),
-            portamento: amount("Portamento", 0.0),
-            tune: detune("Master Tune", 2.0),
-            level1: amount("VCO 1 Level", 0.8),
-            level2: amount("VCO 2 Level", 0.0),
-            fm_mg: amount("Frequency Mod MG/T.EXT", 0.0),
-            fm_eg: amount("Frequency Mod EG1/EXT", 0.0),
-            hp_cutoff: amount("High-Pass Cutoff", 0.0),
-            hp_peak: amount("High-Pass Peak", 0.0),
-            hp_mg: amount("High-Pass Mod MG/T.EXT", 0.0),
-            hp_eg: amount("High-Pass Mod EG2/EXT", 0.0),
-            lp_cutoff: amount("Low-Pass Cutoff", 0.7),
-            lp_peak: amount("Low-Pass Peak", 0.2),
-            lp_mg: amount("Low-Pass Mod MG/T.EXT", 0.0),
-            lp_eg: amount("Low-Pass Mod EG2/EXT", 0.4),
-            mg_wave: amount("MG Wave Form", 0.5),
-            mg_freq: hertz("MG Frequency", 4.0, 0.1, 20.0, 2.5),
-            eg1_delay: span("EG 1 Delay", 0.0, 0.0, 10.0),
-            eg1_attack: span("EG 1 Attack", 0.05, 0.001, 10.0),
-            eg1_release: span("EG 1 Release", 0.05, 0.001, 10.0),
-            hold: span("EG 2 Hold", 0.0, 0.0, 20.0),
-            attack: span("EG 2 Attack", 0.002, 0.001, 10.0),
-            decay: span("EG 2 Decay", 0.6, 0.002, 10.0),
-            sustain: amount("EG 2 Sustain", 0.6),
-            release: span("EG 2 Release", 0.15, 0.002, 10.0),
-            volume: amount("Volume", 0.8),
-            filter_type: choice("Filter Type", 0, &["Early", "Late"]),
-            button: button("Momentary Switch", false),
-            esp_level: amount("Signal Level", 0.7),
-            esp_low: amount("Low Cut Freq", 0.0),
-            esp_high: amount("High Cut Freq", 0.5),
-            esp_adjust: amount("CV Adjust", 1.0),
-            esp_threshold: amount("Threshold Level", 0.8),
-            esp_follow: choice("Pitch Follow", 0, &["Count", "Hold"]),
-        }
+synth_plugin::settings! {
+    /// Every control as the panel has it.
+    struct Controls {
+        wave1: Wave1 = choice("VCO 1 Wave Form", Wave1::Saw, &["Triangle", "Saw", "Pulse", "White Noise"]),
+        width: f32 = amount("VCO 1 Pulse Width", 0.0),
+        scale1: usize = pick("VCO 1 Scale", 2, &["32'", "16'", "8'", "4'"]),
+        wave2: Wave2 = choice("VCO 2 Wave Form", Wave2::Saw, &["Saw", "Square", "Narrow Pulse", "Ring"]),
+        pitch2: Semis = detune("VCO 2 Pitch", 12.0),
+        scale2: usize = pick("VCO 2 Scale", 1, &["16'", "8'", "4'", "2'"]),
+        portamento: f32 = amount("Portamento", 0.0),
+        tune: Semis = detune("Master Tune", 2.0),
+        level1: f32 = amount("VCO 1 Level", 0.8),
+        level2: f32 = amount("VCO 2 Level", 0.0),
+        fm_mg: f32 = amount("Frequency Mod MG/T.EXT", 0.0),
+        fm_eg: f32 = amount("Frequency Mod EG1/EXT", 0.0),
+        hp_cutoff: f32 = amount("High-Pass Cutoff", 0.0),
+        hp_peak: f32 = amount("High-Pass Peak", 0.0),
+        hp_mg: f32 = amount("High-Pass Mod MG/T.EXT", 0.0),
+        hp_eg: f32 = amount("High-Pass Mod EG2/EXT", 0.0),
+        lp_cutoff: f32 = amount("Low-Pass Cutoff", 0.7),
+        lp_peak: f32 = amount("Low-Pass Peak", 0.2),
+        lp_mg: f32 = amount("Low-Pass Mod MG/T.EXT", 0.0),
+        lp_eg: f32 = amount("Low-Pass Mod EG2/EXT", 0.4),
+        mg_wave: f32 = amount("MG Wave Form", 0.5),
+        mg_freq: Hz = hertz("MG Frequency", 4.0, 0.1, 20.0, 2.5),
+        eg1_delay: Secs = span("EG 1 Delay", 0.0, 0.0, 10.0),
+        eg1_attack: Secs = span("EG 1 Attack", 0.05, 0.001, 10.0),
+        eg1_release: Secs = span("EG 1 Release", 0.05, 0.001, 10.0),
+        hold: Secs = span("EG 2 Hold", 0.0, 0.0, 20.0),
+        attack: Secs = span("EG 2 Attack", 0.002, 0.001, 10.0),
+        decay: Secs = span("EG 2 Decay", 0.6, 0.002, 10.0),
+        sustain: f32 = amount("EG 2 Sustain", 0.6),
+        release: Secs = span("EG 2 Release", 0.15, 0.002, 10.0),
+        volume: f32 = amount("Volume", 0.8),
+        filter_type: bool = either("Filter Type", false, &["Early", "Late"]),
+        button: bool = button("Momentary Switch", false),
+        esp_level: f32 = amount("Signal Level", 0.7),
+        esp_low: f32 = amount("Low Cut Freq", 0.0),
+        esp_high: f32 = amount("High Cut Freq", 0.5),
+        esp_adjust: f32 = amount("CV Adjust", 1.0),
+        esp_threshold: f32 = amount("Threshold Level", 0.8),
+        esp_follow: bool = either("Pitch Follow", false, &["Count", "Hold"]),
     }
 }
 
@@ -347,37 +304,34 @@ impl<const INSERT: bool> Instrument for Unit<INSERT> {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let mut v = |i: Ix| read(i as usize);
-        let mut filter = |cutoff, peak, mg, eg| FilterKnobs { cutoff: v(cutoff), peak: v(peak), modulation: [v(mg), v(eg)] };
-        let high = filter(Ix::hp_cutoff, Ix::hp_peak, Ix::hp_mg, Ix::hp_eg);
-        let low = filter(Ix::lp_cutoff, Ix::lp_peak, Ix::lp_mg, Ix::lp_eg);
+        let c = Controls::read(read);
         Patch {
-            wave1: [Wave1::Triangle, Wave1::Saw, Wave1::Pulse, Wave1::Noise][(v(Ix::wave1) as usize).min(3)],
-            width: v(Ix::width),
-            octave: [v(Ix::scale1) - 2.0, v(Ix::scale2) - 1.0],
-            wave2: [Wave2::Saw, Wave2::Square, Wave2::Narrow, Wave2::Ring][(v(Ix::wave2) as usize).min(3)],
-            pitch2: v(Ix::pitch2),
-            portamento: v(Ix::portamento),
-            tune: v(Ix::tune),
-            level: [v(Ix::level1), v(Ix::level2)],
-            fm: [v(Ix::fm_mg), v(Ix::fm_eg)],
-            high,
-            low,
-            lean: v(Ix::mg_wave),
-            mg_hz: v(Ix::mg_freq),
-            eg1: [v(Ix::eg1_delay), v(Ix::eg1_attack), v(Ix::eg1_release)],
-            hold_s: v(Ix::hold),
-            eg2: Adsr { attack_s: v(Ix::attack), decay_s: v(Ix::decay), sustain: v(Ix::sustain), release_s: v(Ix::release) },
-            volume: v(Ix::volume),
-            late: v(Ix::filter_type) > 0.5,
-            button: v(Ix::button) > 0.5,
+            wave1: c.wave1,
+            width: c.width,
+            octave: [Octaves(c.scale1 as f32 - 2.0), Octaves(c.scale2 as f32 - 1.0)],
+            wave2: c.wave2,
+            pitch2: c.pitch2,
+            portamento: c.portamento,
+            tune: c.tune,
+            level: [c.level1, c.level2],
+            fm: [c.fm_mg, c.fm_eg],
+            high: FilterKnobs { cutoff: c.hp_cutoff, peak: c.hp_peak, modulation: [c.hp_mg, c.hp_eg] },
+            low: FilterKnobs { cutoff: c.lp_cutoff, peak: c.lp_peak, modulation: [c.lp_mg, c.lp_eg] },
+            lean: c.mg_wave,
+            mg: c.mg_freq,
+            eg1: [c.eg1_delay, c.eg1_attack, c.eg1_release],
+            hold: c.hold,
+            eg2: Adsr { attack_s: c.attack.0, decay_s: c.decay.0, sustain: c.sustain, release_s: c.release.0 },
+            volume: c.volume,
+            late: c.filter_type,
+            button: c.button,
             external: Knobs {
-                level: v(Ix::esp_level),
-                low_cut: v(Ix::esp_low),
-                high_cut: v(Ix::esp_high),
-                trim: v(Ix::esp_adjust),
-                threshold: v(Ix::esp_threshold),
-                follow: if v(Ix::esp_follow) > 0.5 { Follow::Hold } else { Follow::Count },
+                level: c.esp_level,
+                low_cut: c.esp_low,
+                high_cut: c.esp_high,
+                trim: c.esp_adjust,
+                threshold: c.esp_threshold,
+                follow: if c.esp_follow { Follow::Hold } else { Follow::Count },
             },
         }
     }
