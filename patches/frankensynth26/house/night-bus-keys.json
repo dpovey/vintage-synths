@@ -1,6 +1,6 @@
 {
   "name": "Night Bus Keys",
-  "after": "Mono-70's wide pulse and Poly-82's sub in Poly-78's filter, with Quad-78's vibrato that comes in late",
+  "after": "Mono-M70's wide pulse and Poly-R82's sub in Poly-S78's filter, with Quad-R78's vibrato that comes in late",
   "demo": "53+60+63+67:1:.1 51+58+62+65:1:.1 48+55+60+63:1.8",
   "values": {
     "osc1": 2, "osc1_wave": 5, "osc2": 3, "osc2_wave": 3, "osc2_sub": 0.6, "osc2_fine": 4, "mix1": 0.7, "mix2": 0.45,

@@ -103,9 +103,9 @@ fn parts<T: ?Sized, H>(
         module(place, title, skin, accent(skin), Some((slot, names)), &cells(i, &info.has)).when(slot as usize, &[i as u8])
     }).collect::<Vec<_>>().into_iter()
 }
-/// Poly-82's title bars are red for what sounds and blue for what moves it, as on its own panel.
+/// Poly-R82's title bars are red for what sounds and blue for what moves it, as on its own panel.
 fn colours(bar: Color32, tip: Color32) -> impl Fn(Skin) -> Color32 {
-    move |s| match s { Skin::Poly82 => bar, Skin::Duo78 => tip, _ => WHITE }
+    move |s| match s { Skin::PolyR82 => bar, Skin::DuoA78 => tip, _ => WHITE }
 }
 
 pub fn panel() -> Panel {
@@ -135,9 +135,9 @@ pub fn panel() -> Panel {
         if has.width {
             let [by, lfo] = match OSCILLATORS[i].id {
                 // its gates, partly closed
-                "string74" => ["Mellow", "Mellow\nLFO"],
-                "table82" => ["Place in\ntable", "Place\nLFO"],
-                "grid71" => ["Shape", "Shape\nLFO"],
+                "stringa74" => ["Mellow", "Mellow\nLFO"],
+                "tablep82" => ["Place in\ntable", "Place\nLFO"],
+                "gride71" => ["Shape", "Shape\nLFO"],
                 _ => ["Pulse\nwidth", "Width\nLFO"],
             };
             c.extend([(width, by, Fader), (pwm, lfo, Fader)]);
@@ -166,15 +166,15 @@ pub fn panel() -> Panel {
     }));
     all.extend(parts(Place(138.0, 340.0, 1), "FILTER", Ix::filter, &FILTER_NAMES, colours(RED, YELLOW), FILTERS, |i, _| {
         let mut c = vec![(Ix::cutoff, "Cutoff", Fader), (Ix::resonance, "Reso-\nnance", Fader), (Ix::filter_env, "Env 1", Centred), (Ix::filter_lfo, "LFO", Fader), (Ix::filter_key, "Key", Fader)];
-        if FILTERS[i].id == "twin77" {
+        if FILTERS[i].id == "twiny77" {
             (c[0].1, c[1].1) = ("Low-\npass", "LP\nreso.");
             c.splice(0..0, [(Ix::pair_freq, "High-\npass", Fader), (Ix::pair_res, "HP\nreso.", Fader)]);
         }
         c
     }));
     let env = |i: usize, [a, d, s, r, tail]: [Ix; 5]| match ENVELOPES[i].id {
-        "mono70" => vec![(a, "Attack", Fader), (d, "Decay", Fader), (s, "Sustain", Fader), (tail, "On\nrelease", Pick(&l.tails))],
-        "duo78" => vec![(a, "Attack", Fader), (r, "Release", Fader)],
+        "monom70" => vec![(a, "Attack", Fader), (d, "Decay", Fader), (s, "Sustain", Fader), (tail, "On\nrelease", Pick(&l.tails))],
+        "duoa78" => vec![(a, "Attack", Fader), (r, "Release", Fader)],
         _ => vec![(a, "Attack", Fader), (d, "Decay", Fader), (s, "Sustain", Fader), (r, "Release", Fader)],
     };
     all.extend(parts(Place(486.0, 212.0, 1), "ENVELOPE 1", Ix::env1, &ENV_NAMES, colours(BLUE, RED), ENVELOPES, |i, _| env(i, [Ix::env1_a, Ix::env1_d, Ix::env1_s, Ix::env1_r, Ix::env1_tail])));

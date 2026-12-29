@@ -357,16 +357,16 @@ fn a_divider_keeps_octaves_in_step_between_voices() {
         });
         all.iter().fold(0.0f32, |m, v| m.max(*v)) / all.iter().fold(1.0f32, |m, v| m.min(*v))
     };
-    assert!(spread(of("string74"), 0.0, false) < 1.01 && spread(of("string74"), 0.2, false) < 1.01);
-    assert!(spread(of("string74"), 0.0, true) < 1.01, "{}", spread(of("string74"), 0.0, true));
-    assert!(spread(of("mono82"), 0.0, false) > 1.02 && spread(of("mono82"), 0.0, true) > 1.02, "the test would notice");
+    assert!(spread(of("stringa74"), 0.0, false) < 1.01 && spread(of("stringa74"), 0.2, false) < 1.01);
+    assert!(spread(of("stringa74"), 0.0, true) < 1.01, "{}", spread(of("stringa74"), 0.0, true));
+    assert!(spread(of("monor82"), 0.0, false) > 1.02 && spread(of("monor82"), 0.0, true) > 1.02, "the test would notice");
     // at every pitch, also one that puts the clock where it started
     for tune in [-12.0, 0.0, 12.0, 24.0].map(Semis) {
-        let p = Patch { osc: [Oscillating { tune, ..oscillating(of("string74")) }; 2], ..plain() };
+        let p = Patch { osc: [Oscillating { tune, ..oscillating(of("stringa74")) }; 2], ..plain() };
         assert!(rms(&play(&p, 57, 0.3)[4800..]) > 0.05, "{tune:?}");
     }
     // the second one taken up later adds up with the first as if it had been there from the start
-    let one = oscillating(of("string74"));
+    let one = oscillating(of("stringa74"));
     let (both, single) = (Patch { osc: [one; 2], level: [0.8; 2], ..plain() }, Patch { osc: [one, oscillating(0)], level: [0.8; 2], ..plain() });
     let mut s = Frankensynth::new(SR);
     s.note_on(57, 1.0, &single);

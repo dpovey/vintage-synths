@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["app", "crates/synth-dsp", "crates/synth-kit", "crates/synth-panel", "crates/synth-parts", "crates/synth-plugin", "crates/synth-samples", "crates/synth-surface", "plugins/bass81", "plugins/chorus82", "plugins/desk71", "plugins/digi83", "plugins/drum79", "plugins/drum80", "plugins/druml82", "plugins/drumob80", "plugins/duo78", "plugins/ensemble74", "plugins/frankensynth26", "plugins/grid71", "plugins/hybrid87", "plugins/mono70", "plugins/mono78", "plugins/mono82", "plugins/octa80", "plugins/phase74", "plugins/poly78", "plugins/poly82", "plugins/quad78", "plugins/sample83", "plugins/string74", "plugins/table82", "plugins/talk77", "plugins/tape70", "plugins/twin77", "plugins/wire75"]
+members = ["app", "crates/synth-dsp", "crates/synth-kit", "crates/synth-panel", "crates/synth-parts", "crates/synth-plugin", "crates/synth-samples", "crates/synth-surface", "plugins/bassr81", "plugins/chorusr82", "plugins/deske71", "plugins/digiy83", "plugins/drumk79", "plugins/drumr80", "plugins/druml82", "plugins/drumob80", "plugins/duoa78", "plugins/ensemblea74", "plugins/frankensynth26", "plugins/gride71", "plugins/hybridr87", "plugins/monom70", "plugins/monok78", "plugins/monor82", "plugins/octaob80", "plugins/phasecm74", "plugins/polys78", "plugins/polyr82", "plugins/quadr78", "plugins/samplef83", "plugins/stringa74", "plugins/tablep82", "plugins/talke77", "plugins/tape70", "plugins/twiny77", "plugins/wireom75"]
 exclude = ["vendor"]
 
 [workspace.package]
@@ -29,39 +29,39 @@ strip = "symbols"
 # the tests measure audio, which is slow unoptimised
 [profile.dev.package.synth-dsp]
 opt-level = 3
-[profile.dev.package.bass81]
+[profile.dev.package.bassr81]
 opt-level = 3
-[profile.dev.package.desk71]
+[profile.dev.package.deske71]
 opt-level = 3
-[profile.dev.package.drum79]
+[profile.dev.package.drumk79]
 opt-level = 3
-[profile.dev.package.drum80]
+[profile.dev.package.drumr80]
 opt-level = 3
 [profile.dev.package.synth-kit]
 opt-level = 3
-[profile.dev.package.grid71]
+[profile.dev.package.gride71]
 opt-level = 3
-[profile.dev.package.digi83]
+[profile.dev.package.digiy83]
 opt-level = 3
-[profile.dev.package.hybrid87]
+[profile.dev.package.hybridr87]
 opt-level = 3
-[profile.dev.package.duo78]
+[profile.dev.package.duoa78]
 opt-level = 3
-[profile.dev.package.mono70]
+[profile.dev.package.monom70]
 opt-level = 3
-[profile.dev.package.mono78]
+[profile.dev.package.monok78]
 opt-level = 3
-[profile.dev.package.mono82]
+[profile.dev.package.monor82]
 opt-level = 3
-[profile.dev.package.octa80]
+[profile.dev.package.octaob80]
 opt-level = 3
-[profile.dev.package.poly78]
+[profile.dev.package.polys78]
 opt-level = 3
-[profile.dev.package.poly82]
+[profile.dev.package.polyr82]
 opt-level = 3
-[profile.dev.package.quad78]
+[profile.dev.package.quadr78]
 opt-level = 3
-[profile.dev.package.sample83]
+[profile.dev.package.samplef83]
 opt-level = 3
 # a test paints every panel some hundred times
 [profile.dev.package.synth-panel]
@@ -72,15 +72,15 @@ opt-level = 2
 opt-level = 2
 [profile.dev.package.synth-samples]
 opt-level = 3
-[profile.dev.package.table82]
+[profile.dev.package.tablep82]
 opt-level = 3
-[profile.dev.package.talk77]
+[profile.dev.package.talke77]
 opt-level = 3
-[profile.dev.package.twin77]
+[profile.dev.package.twiny77]
 opt-level = 3
-[profile.dev.package.wire75]
+[profile.dev.package.wireom75]
 opt-level = 3
-[profile.dev.package.string74]
+[profile.dev.package.stringa74]
 opt-level = 3
 
 # it asks a missing window a question as a panel opens; harmless, but the debug check for null ends the program

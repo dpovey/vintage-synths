@@ -1,6 +1,6 @@
 {
   "name": "Cheap Clock",
-  "after": "Poly-78's saw read by Duo-78's sample and hold as often as Quad-78's square says, and rounded by Mono-82's filter. The cables make a low sample rate that follows no key, so each note has its own false tones",
+  "after": "Poly-S78's saw read by Duo-A78's sample and hold as often as Quad-R78's square says, and rounded by Mono-R82's filter. The cables make a low sample rate that follows no key, so each note has its own false tones",
   "demo": "60:.18:.04 63:.18:.04 67:.18:.04 70:.18:.04 72:.36:.06 67:.18:.04 58:.18:.04 60:.8",
   "cables": ["osc1 > sh_in", "osc2 > sh_trig", "held > in1", "gate > key2"],
   "values": {

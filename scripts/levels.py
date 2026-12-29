@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How loud is every patch? Renders each with its demo phrase, or a chord, offline, after scripts/check.sh has built the bundles.
 
-  scripts/levels.py OUT.tsv [patches/poly78/house/*.json ...]     default: every patch
+  scripts/levels.py OUT.tsv [patches/polys78/house/*.json ...]     default: every patch
 
 Writes a line for each patch: synth, bank, name, volume (blank: the synth's default), integrated loudness in LUFS and true peak in dBTP, then the
 highest sample in dBFS for eight notes struck together as hard as they go; for a patch that an outside sound plays, blank. The first line for each synth is "init", the synth as it opens.

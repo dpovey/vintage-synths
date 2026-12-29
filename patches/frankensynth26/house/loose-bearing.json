@@ -1,6 +1,6 @@
 {
   "name": "Loose Bearing",
-  "after": "Mono-70's wide pulse in Mono-78's later filter; Twin-77's ring modulator starts as a slow throb and winds up to a growl",
+  "after": "Mono-M70's wide pulse in Mono-K78's later filter; Twin-Y77's ring modulator starts as a slow throb and winds up to a growl",
   "demo": "33:1.6:.2 36:.4:.05 31:1.4",
   "values": {
     "mode": 1, "glide": 0.06, "osc1": 2, "osc1_wave": 5, "osc2": 2, "osc2_wave": 2, "osc2_semi": -12, "osc2_fine": 4, "mix1": 0.8,

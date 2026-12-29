@@ -26,7 +26,7 @@ Each panel has our name, but by the project's own rule it follows the original's
 A maker can claim that look itself, apart from its name.
 
 - **Roland has done so.** It [applied to protect the look of the TB-303 and the TR-808](https://cdm.link/2019/02/roland-303-808-trademarks/) in 2019 (European filings
-  018016159 and 018016158). Whether they were granted could not be confirmed. They concern Bass-81 and Drum-80.
+  018016159 and 018016158). Whether they were granted could not be confirmed. They concern Bass-R81 and Drum-R80.
 - **It has acted against software.** The iOS version of ReBirth, which imitated the TB-303, TR-808 and TR-909, [left the App Store in 2017 after a claim by Roland](https://en.wikipedia.org/wiki/ReBirth_RB-338).
 - **Not checked:** the other makers' registrations.
 - **If a maker objects:** each panel's look is a file of its own in `crates/synth-panel/src/draw/`, so one can change without touching the sound.
@@ -35,18 +35,18 @@ A maker can claim that look itself, apart from its name.
 
 ### 2. Settings from other people
 
-Digi-83 and Hybrid-87 have none of the originals' factory patches. These do hold a maker's published settings, typed in from manuals:
+Digi-Y83 and Hybrid-R87 have none of the originals' factory patches. These do hold a maker's published settings, typed in from manuals:
 
 | Where | What | From |
 |---|---|---|
-| Quad-78, house bank | the original's ten presets | service notes and owner's manual |
-| Twin-77, tone buttons | 22 tones | charts in the owner's manual; for the envelopes of 13, also the service manual's resistors and times measured from [a CC BY-NC recording](recordings.md#twin-77-and-the-cs-80) |
-| Poly-82, Time After Time Pad | patch 61 | owner's manual |
-| Poly-82, two Last Christmas patches | patches 13 and 15, changed | owner's manual and an article |
-| Poly-78, Let's Go Sync | sheet 3-2 | factory patch sheets |
-| Mono-78, Steel Yard | the cables and three filter settings | [a repository without a licence](https://github.com/nbirnel/korg-ms-20-patches) |
+| Quad-R78, house bank | the original's ten presets | service notes and owner's manual |
+| Twin-Y77, tone buttons | 22 tones | charts in the owner's manual; for the envelopes of 13, also the service manual's resistors and times measured from [a CC BY-NC recording](recordings.md#twin-y77-and-the-cs-80) |
+| Poly-R82, Time After Time Pad | patch 61 | owner's manual |
+| Poly-R82, two Last Christmas patches | patches 13 and 15, changed | owner's manual and an article |
+| Poly-S78, Let's Go Sync | sheet 3-2 | factory patch sheets |
+| Mono-K78, Steel Yard | the cables and three filter settings | [a repository without a licence](https://github.com/nbirnel/korg-ms-20-patches) |
 
-Each file names its source. They are knob positions, with no code or sound in them. Mono-78's Clockwork Thrush takes only its idea from the same repository as Steel Yard. To be stricter, replace Steel Yard first, since a private person wrote it, and then Quad-78's
+Each file names its source. They are knob positions, with no code or sound in them. Mono-K78's Clockwork Thrush takes only its idea from the same repository as Steel Yard. To be stricter, replace Steel Yard first, since a private person wrote it, and then Quad-R78's
 ten, since they are a complete set.
 
 *For a lawyer:* is a list of knob positions protected, alone or as a set of ten or 22?
@@ -73,10 +73,10 @@ A rewrite saves about half. It gives nearly every commit a new number, so every 
 | Vendored code | MIT, ISC, Apache 2.0, and one header in the public domain. Since then also Steinberg's VST3 SDK (MIT) | licence files; `scripts/check.sh` fails on linked GPL code |
 | Copied code | none found | the history, for GPL notices; the comments and findings, for where each method comes from. A search can't prove that nobody ever copied a line |
 | Fonts | all under the Open Font Licence, each with its text | `crates/synth-panel/fonts` |
-| The voice in `demo/talk77-voice.wav` | may be published: H. G. Wells, The Time Machine, read by Cliff Stone for LibriVox | [the recording's page](https://archive.org/details/thetimemachineversion_7_2105_librivox) marks it as public domain |
+| The voice in `demo/talke77-voice.wav` | may be published: H. G. Wells, The Time Machine, read by Cliff Stone for LibriVox | [the recording's page](https://archive.org/details/thetimemachineversion_7_2105_librivox) marks it as public domain |
 | Recordings of the originals | none in the repository; they were measured outside it | list of every file there ever was |
-| DX7 voices | Digi-83's 32 share at most 27 % of their settings with any of Yamaha's eight factory banks or the other 27 banks tried. Those factory voices share a median of 79 % with their nearest neighbour | comparison of the operators' settings, the algorithm and the feedback |
-| D-50 patches and samples | no patch file or Roland sample in any version. The factory bank was loaded into Hybrid-87 to compare the two, and is not kept here | file list, the sources noted in each patch, `crates/synth-dsp/src/hybrid/sounds.rs` |
+| DX7 voices | Digi-Y83's 32 share at most 27 % of their settings with any of Yamaha's eight factory banks or the other 27 banks tried. Those factory voices share a median of 79 % with their nearest neighbour | comparison of the operators' settings, the algorithm and the feedback |
+| D-50 patches and samples | no patch file or Roland sample in any version. The factory bank was loaded into Hybrid-R87 to compare the two, and is not kept here | file list, the sources noted in each patch, `crates/synth-dsp/src/hybrid/sounds.rs` |
 | Songs | no melody written out as notation or MIDI file; the patches say that their phrases and patterns are our own. Not compared with the songs by ear | patch files |
 | Names | makers' names appear in descriptions only, never as a plug-in's name or on a panel | the plug-ins' code and pictures |
 | Claims of accuracy | each manual of a synth or effect with an original says what was compared with one | all manuals and the README |
@@ -90,6 +90,6 @@ A rewrite saves about half. It gives nearly every commit a new number, so every 
 - **`demo/app.png`** taken again: it lacked two synths.
 - **CONTRIBUTING:** what may be sent, and under which licence.
 - References to private work in `vendor/` and one plan.
-- **Seven short manuals** filled out, and demos recorded for Chorus-82 and Ensemble-74, which had none.
+- **Seven short manuals** filled out, and demos recorded for Chorus-R82 and Ensemble-A74, which had none.
 
 No issue templates: CONTRIBUTING says in three lines what a report needs. They can come when reports lack it.

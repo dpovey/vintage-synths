@@ -1,12 +1,12 @@
 # How loud the patches are
 
 All 484 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
-Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
-Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did Dream Sequence on Mono-82, Dream Between on Octa-80,
+Nothing but the volume was changed. Measured on 29 December 2026. Mono-K78's five patches for the external signal processor, and
+Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did Dream Sequence on Mono-R82, Dream Between on Octa-Ob80,
 Rule the World Bells, Chords II, Choir and Click, Take On Pluck, Bell and Glass, and all of
-Drum-79, Drum-80, Drum-Ob80, Drum-L82, Hybrid-87, Desk-71, Wire-75 and Sample-83, whose volumes were set as their patches were made. They count only in their rows' columns for
-the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave.
-Hybrid-87's were set anew to within 0.2 LUFS of what they gave before. Drum-80 and Mono-82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS
+Drum-K79, Drum-R80, Drum-Ob80, Drum-L82, Hybrid-R87, Desk-E71, Wire-Om75 and Sample-F83, whose volumes were set as their patches were made. They count only in their rows' columns for
+the number, the loudness after and the peak. Bass-R81 and Mono-K78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-Y77, whose volumes were then set again to within 0.5 LUFS of what they gave.
+Hybrid-R87's were set anew to within 0.2 LUFS of what they gave before. Drum-R80 and Mono-R82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-R82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS
 quieter, with both their sub and their volume at the top. The table has them all as they are now,
 and the list at the end as they were when the volumes changed.
 
@@ -15,32 +15,32 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 
 | Synth | Patches | Median loudness before (range) | After (range) | Highest true peak, dBTP | Changed |
 |---|---|---|---|---|---|
-| Bass-81 | 21 | −22.7 (−27.9 to −14.7) | −22.5 (−27.9 to −14.5) | −0.5 | 0 |
-| Desk-71 | 20 | — | −18.0 (−18.1 to −17.9) | −2.6 | 0 |
-| Digi-83 | 33 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −2.0 | 3 |
-| Drum-79 | 16 | — | −21.3 (−24.5 to −19.4) | −1.1 | 0 |
-| Drum-80 | 19 | — | −20.6 (−23.1 to −19.3) | −1.6 | 0 |
+| Bass-R81 | 21 | −22.7 (−27.9 to −14.7) | −22.5 (−27.9 to −14.5) | −0.5 | 0 |
+| Desk-E71 | 20 | — | −18.0 (−18.1 to −17.9) | −2.6 | 0 |
+| Digi-Y83 | 33 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −2.0 | 3 |
+| Drum-K79 | 16 | — | −21.3 (−24.5 to −19.4) | −1.1 | 0 |
+| Drum-R80 | 19 | — | −20.6 (−23.1 to −19.3) | −1.6 | 0 |
 | Drum-L82 | 10 | — | −21.1 (−22.0 to −21.0) | −1.8 | 0 |
 | Drum-Ob80 | 10 | — | −21.1 (−21.2 to −20.9) | −2.1 | 0 |
-| Duo-78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
+| Duo-A78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
 | Frankensynth-26 | 36 | −16.8 (−24.8 to −13.1) | −16.9 (−23.9 to −14.6) | −1.2 | 4 |
-| Grid-71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −4.0 | 0 |
-| Hybrid-87 | 27 | — | −17.5 (−17.8 to −17.2) | −1.5 | 0 |
-| Mono-70 | 15 | −13.3 (−17.9 to −10.7) | −15.5 (−21.6 to −15.3) | −1.6 | 8 |
-| Mono-78 | 26 | −14.1 (−22.9 to −9.3) | −16.3 (−22.9 to −9.3) | −1.0 | 9 |
-| Mono-82 | 8 | −20.6 (−27.4 to −10.2) | −20.4 (−25.4 to −14.6) | −3.7 | 5 |
-| Octa-80 | 30 | −16.0 (−21.1 to −14.3) | −16.1 (−21.1 to −14.3) | −3.4 | 0 |
-| Poly-78 | 18 | −17.0 (−28.7 to −11.9) | −17.2 (−24.9 to −14.6) | −1.9 | 6 |
-| Poly-82 | 15 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
-| Quad-78 | 24 | −17.2 (−24.5 to −14.4) | −17.2 (−24.5 to −14.4) | −1.6 | 1 |
-| Sample-83 | 22 | — | −17.9 (−20.3 to −17.1) | −2.1 | 0 |
-| String-74 | 17 | −17.3 (−20.1 to −14.3) | −17.3 (−20.1 to −14.3) | −1.6 | 0 |
-| Table-82 | 27 | −17.7 (−22.8 to −15.5) | −18.1 (−21.8 to −15.5) | −3.8 | 1 |
-| Talk-77 | 14 | −19.2 (−22.3 to −16.8) | −19.2 (−21.1 to −16.8) | −1.3 | 2 |
-| Twin-77 | 21 | −17.7 (−20.5 to −13.4) | −17.8 (−20.5 to −14.4) | −1.1 | 1 |
-| Wire-75 | 18 | — | −18.0 (−18.0 to −18.0) | −3.7 | 0 |
+| Grid-E71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −4.0 | 0 |
+| Hybrid-R87 | 27 | — | −17.5 (−17.8 to −17.2) | −1.5 | 0 |
+| Mono-M70 | 15 | −13.3 (−17.9 to −10.7) | −15.5 (−21.6 to −15.3) | −1.6 | 8 |
+| Mono-K78 | 26 | −14.1 (−22.9 to −9.3) | −16.3 (−22.9 to −9.3) | −1.0 | 9 |
+| Mono-R82 | 8 | −20.6 (−27.4 to −10.2) | −20.4 (−25.4 to −14.6) | −3.7 | 5 |
+| Octa-Ob80 | 30 | −16.0 (−21.1 to −14.3) | −16.1 (−21.1 to −14.3) | −3.4 | 0 |
+| Poly-S78 | 18 | −17.0 (−28.7 to −11.9) | −17.2 (−24.9 to −14.6) | −1.9 | 6 |
+| Poly-R82 | 15 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
+| Quad-R78 | 24 | −17.2 (−24.5 to −14.4) | −17.2 (−24.5 to −14.4) | −1.6 | 1 |
+| Sample-F83 | 22 | — | −17.9 (−20.3 to −17.1) | −2.1 | 0 |
+| String-A74 | 17 | −17.3 (−20.1 to −14.3) | −17.3 (−20.1 to −14.3) | −1.6 | 0 |
+| Table-P82 | 27 | −17.7 (−22.8 to −15.5) | −18.1 (−21.8 to −15.5) | −3.8 | 1 |
+| Talk-E77 | 14 | −19.2 (−22.3 to −16.8) | −19.2 (−21.1 to −16.8) | −1.3 | 2 |
+| Twin-Y77 | 21 | −17.7 (−20.5 to −13.4) | −17.8 (−20.5 to −14.4) | −1.1 | 1 |
+| Wire-Om75 | 18 | — | −18.0 (−18.0 to −18.0) | −3.7 | 0 |
 
-Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent without a sound in the side chain.
+Talk-E77's row leaves out its fifteenth patch, Borrowed Voice, which is silent without a sound in the side chain.
 
 ## Setting the volume of a new patch
 
@@ -48,25 +48,25 @@ Talk-77's row leaves out its fifteenth patch, Borrowed Voice, which is silent wi
 - Quieter than −21 LUFS: turn it up towards −19.5, as far as the volume goes and with the true peak below −1.5 dBTP.
 - Between the two, leave it.
 
-Rule the World Bells, Choir and Click, and Take On Pluck, were still too quiet at full volume, so the level of the EQ in the effects, or Poly-82's VCA LEVEL,
+Rule the World Bells, Choir and Click, and Take On Pluck, were still too quiet at full volume, so the level of the EQ in the effects, or Poly-R82's VCA LEVEL,
 does the rest. With the EQ's bass and treble at 0 it changes the level only.
 
-Eleven patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-81 at −0.5.
+Eleven patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-R81 at −0.5.
 
 ## Different on purpose
 
-- **Bass-81** is about 6 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
-- **Drum-79** is about 3 dB below the rest, and Wet Cobbles (−24.5), Palm Court, Last Dance, Goat Bell, Sunday Shoes, Plain Bread and Plastic Raincoat are under −21.5. Rim shot, snare drum and claves are peaks of a millisecond or two, and the volume of these patches was set so that
+- **Bass-R81** is about 6 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
+- **Drum-K79** is about 3 dB below the rest, and Wet Cobbles (−24.5), Palm Court, Last Dance, Goat Bell, Sunday Shoes, Plain Bread and Plastic Raincoat are under −21.5. Rim shot, snare drum and claves are peaks of a millisecond or two, and the volume of these patches was set so that
   they reach about −2 dBTP. When the cymbal and the congas were then set to a recording, loudness moved by up to 0.5 LUFS and the peaks to between −1.1 and −3.0; the volumes were left.
-- **Drum-80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Paper Lanterns (−22.8) stops short of full
+- **Drum-R80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Paper Lanterns (−22.8) stops short of full
   volume to keep its peak under −1.5 dBTP, and so did Marching Ants (−22.0) before its snare drum was corrected; its volume was left.
 - **Drum-Ob80** and **Drum-L82** are about 3 dB below the rest too, for the same reason. Drum-L82's Lavender Static (−22.0) stops where its peaks reach −1.8 dBTP.
-- **Bitten Fence** and **Homework Excuse** on Mono-78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
+- **Bitten Fence** and **Homework Excuse** on Mono-K78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
   runs into the drive pedal, both after the volume, so the volume is part of their tone.
-- **Alpine Whistle** on Mono-78 is at −13.9, just over the limit since its triangle was corrected; it was left.
-- **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-83; Corner Shop and Slow Tide on Drum-80; Blotting Paper on Frankensynth-26; Cellar Kick and Rotor Wash on
-  Mono-78; Random Robot, Rubber Bass and Sub Floor on Mono-82; Growl Bass and Loose Rattle on Poly-78; Synth, Trumpet and Voice on Quad-78; Hammered Pipe
-  on Table-82. Most are short or sparse sounds, which this measure reads low.
+- **Alpine Whistle** on Mono-K78 is at −13.9, just over the limit since its triangle was corrected; it was left.
+- **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-Y83; Corner Shop and Slow Tide on Drum-R80; Blotting Paper on Frankensynth-26; Cellar Kick and Rotor Wash on
+  Mono-K78; Random Robot, Rubber Bass and Sub Floor on Mono-R82; Growl Bass and Loose Rattle on Poly-S78; Synth, Trumpet and Voice on Quad-R78; Hammered Pipe
+  on Table-P82. Most are short or sparse sounds, which this measure reads low.
 
 ## Chords played as hard as they go
 
@@ -78,52 +78,52 @@ patches too quiet to play normally.
 
 | Synth | Patch | Volume | LUFS before | LUFS after |
 |---|---|---|---|---|
-| Digi-83 | Tine Piano | 0.65 → 0.76 | −23.5 | −19.4 |
-| Digi-83 | Northwest Tines | 0.73 → 0.78 | −21.1 | −19.3 |
-| Digi-83 | Marble Floor | 0.71 → 0.78 | −22.0 | −19.6 |
-| Duo-78 | Brass Pair | 0.8 → 0.71 | −13.5 | −15.5 |
-| Duo-78 | Ring Bells | 0.9 → 0.62 | −8.9 | −15.4 |
-| Duo-78 | Sample Rain | 0.85 → 0.72 | −12.5 | −15.3 |
-| Duo-78 | Sync Ripper | 0.75 → 0.6 | −11.7 | −15.6 |
-| Duo-78 | Star Dyne Solo | 0.75 → 0.63 | −12.4 | −15.4 |
-| Duo-78 | Vortex Melody Bright | default → 0.45 | −5.4 | −15.4 |
-| Duo-78 | Vortex Melody | default → 0.51 | −7.8 | −15.6 |
-| Duo-78 | After Midnight Lead | 0.9 → 0.76 | −12.6 | −15.5 |
+| Digi-Y83 | Tine Piano | 0.65 → 0.76 | −23.5 | −19.4 |
+| Digi-Y83 | Northwest Tines | 0.73 → 0.78 | −21.1 | −19.3 |
+| Digi-Y83 | Marble Floor | 0.71 → 0.78 | −22.0 | −19.6 |
+| Duo-A78 | Brass Pair | 0.8 → 0.71 | −13.5 | −15.5 |
+| Duo-A78 | Ring Bells | 0.9 → 0.62 | −8.9 | −15.4 |
+| Duo-A78 | Sample Rain | 0.85 → 0.72 | −12.5 | −15.3 |
+| Duo-A78 | Sync Ripper | 0.75 → 0.6 | −11.7 | −15.6 |
+| Duo-A78 | Star Dyne Solo | 0.75 → 0.63 | −12.4 | −15.4 |
+| Duo-A78 | Vortex Melody Bright | default → 0.45 | −5.4 | −15.4 |
+| Duo-A78 | Vortex Melody | default → 0.51 | −7.8 | −15.6 |
+| Duo-A78 | After Midnight Lead | 0.9 → 0.76 | −12.6 | −15.5 |
 | Frankensynth-26 | Blotting Paper | 0.95 → 1 | −24.8 | −23.9 |
 | Frankensynth-26 | Cold Chapel | 0.37 → 0.35 | −16.8 | −17.8 |
 | Frankensynth-26 | Cold Harbour | 0.7 → 0.61 | −13.1 | −15.5 |
 | Frankensynth-26 | Gravel Bass | 0.41 → 0.47 | −22.0 | −19.7 |
-| Mono-70 | Brass Swell | 0.62 → 0.54 | −13.0 | −15.4 |
-| Mono-70 | Filter Whistle | 0.8 → 0.63 | −11.3 | −15.5 |
-| Mono-70 | Round Bass | 0.62 → 0.56 | −13.7 | −15.4 |
-| Mono-70 | Shark Flute | 0.75 → 0.59 | −11.2 | −15.3 |
-| Mono-70 | Slow Wind | 1 → 0.87 | −13.0 | −15.4 |
-| Mono-70 | Three-Saw Lead | 0.75 → 0.65 | −12.9 | −15.4 |
-| Mono-70 | Motorway Riff | 0.5 → 0.38 | −10.7 | −15.5 |
-| Mono-70 | Crazy Shine Lead | 0.75 → 0.64 | −12.7 | −15.4 |
-| Mono-78 | Clockwork Thrush | 0.95 → 0.82 | −12.9 | −15.5 |
-| Mono-78 | Hollow Reed | 1 → 0.9 | −13.7 | −15.5 |
-| Mono-78 | Kettle Choir | 0.65 → 0.55 | −12.7 | −15.6 |
-| Mono-78 | Loose Change | 0.8 → 0.68 | −12.7 | −15.5 |
-| Mono-78 | Slow Thaw | 0.8 → 0.63 | −11.4 | −15.5 |
-| Mono-78 | Thumb Siren | 0.75 → 0.61 | −11.9 | −15.5 |
-| Mono-78 | Sandbag Bass | 0.9 → 1 | −22.2 | −20.4 |
-| Mono-78 | Wide Awake Signal | 0.75 → 0.68 | −13.9 | −15.6 |
-| Mono-78 | Yellow Nodder | 0.9 → 0.74 | −12.2 | −15.6 |
-| Mono-82 | Hollow Lead | default → 0.59 | −10.2 | −15.5 |
-| Mono-82 | Moving Pulse | default → 0.61 | −10.9 | −15.6 |
-| Mono-82 | Random Robot | default → 1 | −26.7 | −22.8 |
-| Mono-82 | Rubber Bass | default → 1 | −27.4 | −23.5 |
-| Mono-82 | Sub Floor | default → 0.95 | −22.5 | −19.5 |
-| Poly-78 | Growl Bass | default → 1 | −28.7 | −24.9 |
-| Poly-78 | Loose Rattle | default → 1 | −28.0 | −24.1 |
-| Poly-78 | Whistling Wind | 0.9 → 1 | −21.4 | −19.6 |
-| Poly-78 | House Fire Lead | 0.56 → 0.5 | −13.6 | −15.6 |
-| Poly-78 | Night Air Pad | default → 0.65 | −11.9 | −15.5 |
-| Poly-78 | Let's Go Sync | 0.66 → 0.59 | −13.5 | −15.5 |
-| Poly-82 | Take On Me Lead | 1.0 → 0.87 | −13.0 | −15.4 |
-| Quad-78 | Bass | 0.87 → 0.98 | −21.5 | −19.4 |
-| Table-82 | Turbine Bass | 0.88 → 1 | −22.8 | −20.6 |
-| Talk-77 | Glass Elevator | 0.74 → 0.87 | −22.3 | −19.5 |
-| Talk-77 | Large Persons | 0.83 → 0.88 | −22.1 | −21.1 |
-| Twin-77 | Grey Gulls | 0.67 → 0.59 | −13.4 | −15.6 |
+| Mono-M70 | Brass Swell | 0.62 → 0.54 | −13.0 | −15.4 |
+| Mono-M70 | Filter Whistle | 0.8 → 0.63 | −11.3 | −15.5 |
+| Mono-M70 | Round Bass | 0.62 → 0.56 | −13.7 | −15.4 |
+| Mono-M70 | Shark Flute | 0.75 → 0.59 | −11.2 | −15.3 |
+| Mono-M70 | Slow Wind | 1 → 0.87 | −13.0 | −15.4 |
+| Mono-M70 | Three-Saw Lead | 0.75 → 0.65 | −12.9 | −15.4 |
+| Mono-M70 | Motorway Riff | 0.5 → 0.38 | −10.7 | −15.5 |
+| Mono-M70 | Crazy Shine Lead | 0.75 → 0.64 | −12.7 | −15.4 |
+| Mono-K78 | Clockwork Thrush | 0.95 → 0.82 | −12.9 | −15.5 |
+| Mono-K78 | Hollow Reed | 1 → 0.9 | −13.7 | −15.5 |
+| Mono-K78 | Kettle Choir | 0.65 → 0.55 | −12.7 | −15.6 |
+| Mono-K78 | Loose Change | 0.8 → 0.68 | −12.7 | −15.5 |
+| Mono-K78 | Slow Thaw | 0.8 → 0.63 | −11.4 | −15.5 |
+| Mono-K78 | Thumb Siren | 0.75 → 0.61 | −11.9 | −15.5 |
+| Mono-K78 | Sandbag Bass | 0.9 → 1 | −22.2 | −20.4 |
+| Mono-K78 | Wide Awake Signal | 0.75 → 0.68 | −13.9 | −15.6 |
+| Mono-K78 | Yellow Nodder | 0.9 → 0.74 | −12.2 | −15.6 |
+| Mono-R82 | Hollow Lead | default → 0.59 | −10.2 | −15.5 |
+| Mono-R82 | Moving Pulse | default → 0.61 | −10.9 | −15.6 |
+| Mono-R82 | Random Robot | default → 1 | −26.7 | −22.8 |
+| Mono-R82 | Rubber Bass | default → 1 | −27.4 | −23.5 |
+| Mono-R82 | Sub Floor | default → 0.95 | −22.5 | −19.5 |
+| Poly-S78 | Growl Bass | default → 1 | −28.7 | −24.9 |
+| Poly-S78 | Loose Rattle | default → 1 | −28.0 | −24.1 |
+| Poly-S78 | Whistling Wind | 0.9 → 1 | −21.4 | −19.6 |
+| Poly-S78 | House Fire Lead | 0.56 → 0.5 | −13.6 | −15.6 |
+| Poly-S78 | Night Air Pad | default → 0.65 | −11.9 | −15.5 |
+| Poly-S78 | Let's Go Sync | 0.66 → 0.59 | −13.5 | −15.5 |
+| Poly-R82 | Take On Me Lead | 1.0 → 0.87 | −13.0 | −15.4 |
+| Quad-R78 | Bass | 0.87 → 0.98 | −21.5 | −19.4 |
+| Table-P82 | Turbine Bass | 0.88 → 1 | −22.8 | −20.6 |
+| Talk-E77 | Glass Elevator | 0.74 → 0.87 | −22.3 | −19.5 |
+| Talk-E77 | Large Persons | 0.83 → 0.88 | −22.1 | −21.1 |
+| Twin-Y77 | Grey Gulls | 0.67 → 0.59 | −13.4 | −15.6 |

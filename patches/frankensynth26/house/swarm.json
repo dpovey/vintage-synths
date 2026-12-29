@@ -1,6 +1,6 @@
 {
   "name": "Swarm",
-  "after": "Eight voices on one key, each with its own random steps from Duo-78, in Duo-78's filter",
+  "after": "Eight voices on one key, each with its own random steps from Duo-A78, in Duo-A78's filter",
   "demo": "45:1.2:~ 50:1.2:~ 43:1.6",
   "values": {
     "mode": 2, "detune": 0.6, "glide": 0.25, "spread": 0.9, "osc1": 1, "osc1_wave": 0, "osc2": 5, "osc2_wave": 3,

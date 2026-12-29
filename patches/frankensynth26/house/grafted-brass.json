@@ -1,6 +1,6 @@
 {
   "name": "Grafted Brass",
-  "after": "Poly-78's saws through Duo-78's filter, with contours that build up when you play fast, from Mono-70",
+  "after": "Poly-S78's saws through Duo-A78's filter, with contours that build up when you play fast, from Mono-M70",
   "demo": "55+62+67:.4:.1 57+64+69:.4:.1 60+67+72:1.4",
   "values": {
     "osc1": 1, "osc2": 1, "osc2_fine": -6, "mix2": 0.8, "filter": 3, "cutoff": 420, "resonance": 0.18,

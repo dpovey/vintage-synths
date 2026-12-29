@@ -8,7 +8,7 @@ use std::{fs, io};
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 #[serde(default)]
 pub struct Settings {
-    /// The last synth played.
+    /// The last synth played, by the name its settings are kept under.
     pub synth: Option<String>,
     /// The sound output's id; None is whichever the system uses.
     pub device: Option<String>,

@@ -50,29 +50,29 @@ Write down:
 
 | Synth | The whole panel shows, with sharp lettering | Clicking a key on the panel makes a sound | A knob or slider follows the mouse and changes the sound | Another preset loads from the list |
 |---|---|---|---|---|
-| Bass-81 | | | | |
-| Drum-79 | | | | |
-| Drum-80 | | | | |
+| Bass-R81 | | | | |
+| Drum-K79 | | | | |
+| Drum-R80 | | | | |
 | Drum-Ob80 | | | | |
 | Drum-L82 | | | | |
-| Mono-78 | | | | |
-| Mono-82 | | | | |
-| Poly-78 | | | | |
-| Mono-70 | | | | |
-| Poly-82 | | | | |
-| Duo-78 | | | | |
-| Quad-78 | | | | |
-| Octa-80 | | | | |
-| Twin-77 | | | | |
-| Digi-83 | | | | |
-| Hybrid-87 | | | | |
-| Table-82 | | | | |
-| Grid-71 | | | | |
-| Desk-71 | | | | |
+| Mono-K78 | | | | |
+| Mono-R82 | | | | |
+| Poly-S78 | | | | |
+| Mono-M70 | | | | |
+| Poly-R82 | | | | |
+| Duo-A78 | | | | |
+| Quad-R78 | | | | |
+| Octa-Ob80 | | | | |
+| Twin-Y77 | | | | |
+| Digi-Y83 | | | | |
+| Hybrid-R87 | | | | |
+| Table-P82 | | | | |
+| Grid-E71 | | | | |
+| Desk-E71 | | | | |
 | Frankensynth-26 | | | | |
-| String-74 | | | | |
-| Wire-75 | | | | |
-| Sample-83 | | | | |
+| String-A74 | | | | |
+| Wire-Om75 | | | | |
+| Sample-F83 | | | | |
 
 3. On the first page choose About. Does it say the version you installed? Close it.
 4. If there is no sound, check the sound output chosen in Windows and, if it offers one, in the app.
@@ -84,7 +84,7 @@ Write down:
 1. Download **Windows x64** from [reaper.fm](https://www.reaper.fm/download.php), not the arm64ec version. The trial is free
    for 60 days. In its installer choose "Portable install", into a new folder.
 2. In the VM only: copy the three `software-opengl` files into that folder, beside `reaper.exe`.
-3. Start REAPER. Choose Insert > Virtual instrument on new track, and search for "Mono-82". There should be a VST3 and a CLAP
+3. Start REAPER. Choose Insert > Virtual instrument on new track, and search for "Mono-R82". There should be a VST3 and a CLAP
    entry.
 4. If REAPER asks about an audio device, choose Yes and pick WASAPI. Add the VST3. Does the panel open? Choose View > Virtual MIDI keyboard and play some notes.
 5. Move three controls and note their positions. Save the project, close REAPER, open the project again. Are the three
@@ -94,7 +94,7 @@ Write down:
 7. Click a control in the synth, then press the space bar. REAPER should start or stop.
 8. Repeat steps 4 to 7 with the CLAP version, then the VST3 of one other synth. With CLAP, check that REAPER's own list of
    values is right after reopening the project.
-9. Add the VST3 of Chorus-82 as an effect on the synth's track. Is it listed among the effects, not the instruments? Does it widen the sound?
+9. Add the VST3 of Chorus-R82 as an effect on the synth's track. Is it listed among the effects, not the instruments? Does it widen the sound?
 
 ## 4. Uninstall
 

@@ -31,7 +31,7 @@ impl Kind {
 
 #[derive(Clone, Copy)]
 pub struct Entry {
-    /// The crate's name, which also names its settings file.
+    /// The crate's name.
     pub id: &'static str,
     pub kind: Kind,
     pub synth: Linked,
@@ -51,28 +51,28 @@ macro_rules! synths {
 }
 
 synths! {
-    mono70 Monophonic,
-    desk71 Patching,
-    grid71 Patching,
-    string74 Strings,
-    wire75 Monophonic,
-    twin77 Polyphonic,
-    duo78 Duophonic,
-    mono78 Monophonic,
-    poly78 Polyphonic,
-    quad78 Polyphonic,
-    drum79 Drums,
-    drum80 Drums,
+    monom70 Monophonic,
+    deske71 Patching,
+    gride71 Patching,
+    stringa74 Strings,
+    wireom75 Monophonic,
+    twiny77 Polyphonic,
+    duoa78 Duophonic,
+    monok78 Monophonic,
+    polys78 Polyphonic,
+    quadr78 Polyphonic,
+    drumk79 Drums,
     drumob80 Drums,
-    octa80 Polyphonic,
-    bass81 Monophonic,
+    drumr80 Drums,
+    octaob80 Polyphonic,
+    bassr81 Monophonic,
     druml82 Drums,
-    mono82 Monophonic,
-    poly82 Polyphonic,
-    table82 Digital,
-    digi83 Digital,
-    sample83 Digital,
-    hybrid87 Digital,
+    monor82 Monophonic,
+    polyr82 Polyphonic,
+    tablep82 Digital,
+    digiy83 Digital,
+    samplef83 Digital,
+    hybridr87 Digital,
     frankensynth26 Patching,
 }
 
@@ -83,8 +83,16 @@ pub fn grouped() -> Vec<&'static Entry> {
     all
 }
 
+impl Entry {
+    /// What its settings file is named after: the end of its CLAP ID, which stays when the synth is renamed.
+    pub fn kept(&self) -> &'static str {
+        self.synth.id.rsplit('.').next().unwrap()
+    }
+}
+
+/// By its crate's name, or by the name its settings are kept under: for most synths their first name, as in `desk71` for Desk-E71.
 pub fn find(id: &str) -> Option<&'static Entry> {
-    ALL.iter().find(|e| e.id == id)
+    ALL.iter().find(|e| e.id == id).or_else(|| ALL.iter().find(|e| e.kept() == id))
 }
 
 #[cfg(test)]
@@ -93,4 +101,15 @@ fn they_are_in_the_order_of_their_years() {
     // the name ends in the year: 70 is 1970, 26 is 2026
     let key = |e: &Entry| { let (name, year) = e.id.split_at(e.id.len() - 2); ((year.parse::<u32>().unwrap() + 30) % 100, name) };
     assert!(ALL.is_sorted_by_key(key));
+}
+
+#[cfg(test)]
+#[test]
+fn settings_stay_where_they_were_before_the_makers_came_into_the_names() {
+    for (was, is) in [("desk71", "deske71"), ("grid71", "gride71"), ("mono70", "monom70"), ("quad78", "quadr78"), ("octa80", "octaob80"), ("wire75", "wireom75")] {
+        assert_eq!(find(is).unwrap().kept(), was);
+        assert_eq!(find(was).unwrap().id, is);
+    }
+    // no synth's settings are another's, nor is one found by another's name
+    for e in ALL { assert!(ALL.iter().all(|o| o.id == e.id || o.kept() != e.kept() && o.kept() != e.id), "{}", e.id) }
 }

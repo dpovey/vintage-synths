@@ -1,6 +1,6 @@
 {
   "name": "Ring Choir",
-  "after": "Duo-78's ring modulator, in chords, under Quad-78's ensemble",
+  "after": "Duo-A78's ring modulator, in chords, under Quad-R78's ensemble",
   "demo": "52+59+64:1.6 50+57+65:2",
   "values": {
     "osc1": 4, "osc1_wave": 3, "osc2": 4, "osc2_wave": 3, "osc2_semi": 12, "osc2_fine": 4, "osc2_width": 0.4,

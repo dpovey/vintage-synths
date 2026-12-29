@@ -37,9 +37,9 @@ standalone wrappers, which stay switched off. It is used through the same `[patc
 - After a state is loaded the host is told that the values changed (`CLAP_PARAM_RESCAN_VALUES`), as CLAP asks. Without it a host
   could go on showing the old ones. The Audio Unit wrapper relies on this too.
 - A host may leave out separate outputs, or give one without channels. Upstream then rendered nothing at all, the main output included, and compared the number of outputs so that it could read
-  one past the end of the list. Now the ones left out are empty and the rest play. Drum-80 needs this: a stereo track connects only its first output.
+  one past the end of the list. Now the ones left out are empty and the rest play. Drum-R80 needs this: a stereo track connects only its first output.
 - A parameter value or modulation that isn't a number is ignored. Clamping lets it through, and an oscillator given one went on for ever.
-- Main input and output are offered as sharing buffers only if they have as many channels. Chorus-82 in mono to stereo has not.
+- Main input and output are offered as sharing buffers only if they have as many channels. Chorus-R82 in mono to stereo has not.
 
 `Cargo.toml` is changed to stand outside nih-plug's own workspace, and takes `nih_plug_derive` from git: raise its rev with the copy.
 
@@ -88,7 +88,7 @@ in `../Cargo.toml`. Five patches, in `egui-baseview.patch`:
 - On Windows a drag that leaves the panel still ends when the button is let go. egui-baseview forgot where the mouse was and dropped
   the release, so the control stayed held (F-135). `scripts/winapp.c` checks it.
 - Files can be dragged onto an editor that asks for them, by setting egui's temporary value "takes files" to true. egui-baseview had
-  the window refuse every file. All other editors still refuse them. `scripts/check.sh` drops a file on Mono-82 to see it refused.
+  the window refuse every file. All other editors still refuse them. `scripts/check.sh` drops a file on Mono-R82 to see it refused.
 - Closing an editor deletes nothing of the host's drawing (F-469). egui-baseview deleted its OpenGL objects by number when its own context was
   no longer current; if the host's was, the host lost its objects with the same numbers. They now end with the editor's context.
 

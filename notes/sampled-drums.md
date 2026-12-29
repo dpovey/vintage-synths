@@ -44,12 +44,12 @@ Both machines count 48 ticks to a beat, and the DMX's six percentages are 24, 26
 | What cuts what off? | A switch, SAME CARD on Drum-Ob80 and CUT OFF on Drum-L82: CUTS as in the table above, or RINGS, where only the hi-hats and the two snare chips do | Sharing a card is part of how these machines groove, but is a nuisance when a shaker stops the claps |
 | Velocity? | 40 log (velocity / 127) dB, level only | 64 is 12 dB down, the LinnDrum's soft button; 100 is 4 dB down. In both originals loudness changes the level and not the tone |
 | Which snare on Drum-L82? | SNARE CHIP, 1 or 2; 1 to start with. A ringing snare keeps its chip, and the next stroke has the new one | The recordings we have of LinnDrums hold two different snares, as owners could swap the chip. Taken at the stroke, an automated change can't click |
-| Pattern loudness? | A plain step is velocity 100; a step on the accent row is 127, and on Drum-Ob80 the closed hat then plays its ACCENT sound | One accent row, as in Drum-80 |
+| Pattern loudness? | A plain step is velocity 100; a step on the accent row is 127, and on Drum-Ob80 the closed hat then plays its ACCENT sound | One accent row, as in Drum-R80 |
 | Hi-hat keys? | 42 closed, 44 accent (closed on Drum-L82), 46 open | General MIDI's pedal hat has no other use here |
-| Separate outputs? | One more stereo output for each drum, 16 on Drum-Ob80 and 14 on Drum-L82, when OUTPUTS is on APART; after the level, before the pan. [The table below](#the-drums) says which drums share one | As in Drum-80, not as in the originals, whose outputs come before the faders. By drum and not by card, so claps and shaker can be mixed apart. The plug-in format we use allows 16 |
+| Separate outputs? | One more stereo output for each drum, 16 on Drum-Ob80 and 14 on Drum-L82, when OUTPUTS is on APART; after the level, before the pan. [The table below](#the-drums) says which drums share one | As in Drum-R80, not as in the originals, whose outputs come before the faders. By drum and not by card, so claps and shaker can be mixed apart. The plug-in format we use allows 16 |
 | Pan on Drum-Ob80? | Trimmers, which start where the DMX's resistors put each card | The original's stereo picture, but movable |
-| Swing? | The six settings above, for steps of 1/16 and 1/32; triplets stay even. Drum-Ob80 prints them as percentages, Drum-L82 as A to F | It is the shared step clock's swing, which Drum-79 uses too |
-| Pattern? | A, B and fill, 16 steps; a row of accents, and 18 drums on Drum-Ob80 or 16 on Drum-L82 | Drum-80's grid, so one grid to learn. A 2-bar pattern is A and B in turn |
+| Swing? | The six settings above, for steps of 1/16 and 1/32; triplets stay even. Drum-Ob80 prints them as percentages, Drum-L82 as A to F | It is the shared step clock's swing, which Drum-K79 uses too |
+| Pattern? | A, B and fill, 16 steps; a row of accents, and 18 drums on Drum-Ob80 or 16 on Drum-L82 | Drum-R80's grid, so one grid to learn. A 2-bar pattern is A and B in turn |
 | The keypad of Drum-Ob80? | Types a patch's number; `<` and `>` step through the patches | It chose sequences on the original |
 | PERC on Drum-L82? | The upper row of buttons plays the percussion printed above it, until PERC is pressed again | As on the original. It changes the buttons only, no sound or setting |
 
@@ -122,7 +122,7 @@ Drum-Ob80's 20 sounds take 135 kB, Drum-L82's 14 take 118.
 
 ## How it is built
 
-`crates/synth-kit` is the engine. A plug-in gives it a `Machine`, which is a list of sounds in `src/sounds.rs`, and a `Patch` read from its own `settings!` table; the pattern rows are as in Drum-80.
+`crates/synth-kit` is the engine. A plug-in gives it a `Machine`, which is a list of sounds in `src/sounds.rs`, and a `Patch` read from its own `settings!` table; the pattern rows are as in Drum-R80.
 
 A voice for each sound: memory → steps at the tuned clock, at twice the host's rate → filter → level → pan. A stroke restarts its own voice and fades the others that share its circuit in 3 ms.
 
@@ -136,7 +136,7 @@ A voice for each sound: memory → steps at the tuned clock, at twice the host's
 
 **A third sampled machine** needs its sounds, a table of settings, a drawing of its panel (a new `Case`) and patches. If it has more than 15 volume controls, 10 tunings or 18 rows, raise the limits at the top of `synth-kit`; for more rows, `ROWS` in `synth-panel`'s `machines.rs` too, whose `Part` also stops at 30 drum buttons.
 
-**Saved projects from Drum-82**, as the version with both was called for a few hours, open as Drum-L82: it has the same Audio Unit code and CLAP ID. Pattern, tempo and swing are kept; the mixer, tuning, HIHAT DECAY, SNARE CHIP and the sidestick and cabasa rows start at their defaults, controllers assigned to a machine's own controls must be assigned again, and one that was set to the DMX plays the LinnDrum. Remove `Drum-82.component` before you install Drum-L82: two Audio Units with one code confuse a host.
+**Saved projects from Drum-82**, as the version with both was called for a few hours, open as Drum-L82: it has the same Audio Unit code and CLAP ID. Pattern, tempo and swing are kept; the mixer, tuning, HIHAT DECAY, SNARE CHIP and the sidestick and cabasa rows start at their defaults, controllers assigned to a machine's own controls must be assigned again, and one that was set to the DMX plays the LinnDrum. `scripts/bundle.sh druml82 --install` removes `Drum-82.component`: two Audio Units with one code confuse a host.
 
 ## How it came out
 
@@ -150,7 +150,7 @@ A voice for each sound: memory → steps at the tuned clock, at twice the host's
 | Every patch, and every key from 35 to 82 at two velocities, against the version with both machines in one | the same samples | yes |
 | Swing at 50 % | each step on the same sample as without swing | yes |
 | CPU, every sound on every step, one core of an M5 Pro | under 5 % | 1.9 to 2.7 % on either, by how busy the Mac is; with separate outputs 3.5 to 5.4 %. At rest 0.3 % |
-| Patches | −23 to −19 LUFS like Drum-80, true peak under −1.5 dBTP | −22.0 to −20.9 LUFS, −1.8 dBTP at most |
+| Patches | −23 to −19 LUFS like Drum-R80, true peak under −1.5 dBTP | −22.0 to −20.9 LUFS, −1.8 dBTP at most |
 | Apple's, Steinberg's and CLAP's validators, and pluginval at its strictest | pass | yes, as an Audio Unit, VST3 and CLAP on Apple silicon |
 
 The two that miss 0.5 dB both start at a high value of the memory at once: the kick at 0.44 of its peak, the clave at 0.76. A finished file has no lead-in, so the edge of that first step is cut there and whole in the plug-in.

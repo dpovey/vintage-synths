@@ -17,7 +17,7 @@ fn the_matrix_keeps_its_numbers() {
     assert_eq!((SOURCES.len(), DESTINATIONS.len()), (Origin::ALL.len(), Target::ALL.len()));
 }
 
-/// The ratio's two controls together, as Digi-83 has them.
+/// The ratio's two controls together, as Digi-Y83 has them.
 #[test]
 fn a_ratio_is_a_half_or_a_whole_number_and_up_to_99_percent_more() {
     let p = SynthParams::default();

@@ -157,13 +157,13 @@ impl Oscillator for Single {
         Sound { wave, sub: self.level[2] * o.sub, pulse: o.pulse + 2.0 * high - 1.0, wrap: o.wrap }
     }
 }
-pub fn mono82(m: &Make) -> Box<dyn Oscillator> {
+pub fn monor82(m: &Make) -> Box<dyn Oscillator> {
     Box::new(Single { core: Osc::at_phase(phase(m)), high: |w| 0.5 + 0.45 * w, level: [1.0; 3], divided: false })
 }
-pub fn poly82(m: &Make) -> Box<dyn Oscillator> {
+pub fn polyr82(m: &Make) -> Box<dyn Oscillator> {
     Box::new(Single { core: Osc::at_phase(phase(m)), high: |w| 0.5 - 0.45 * w, level: [1.06, 1.0, 0.94], divided: true })
 }
-pub fn quad78(m: &Make) -> Box<dyn Oscillator> {
+pub fn quadr78(m: &Make) -> Box<dyn Oscillator> {
     // the four widths on its switch, and what lies between them
     fn high(w: f32) -> f32 {
         const AT: [f32; 4] = [0.5, 0.4, 0.2, 0.1];
@@ -190,10 +190,10 @@ impl Oscillator for Synced {
         Sound { wave, sub: 0.0, pulse: o.pulse + 2.0 * high - 1.0, wrap: o.wrap }
     }
 }
-pub fn poly78(m: &Make) -> Box<dyn Oscillator> {
+pub fn polys78(m: &Make) -> Box<dyn Oscillator> {
     Box::new(Synced { core: Vco::at_phase(phase(m)), narrow: 0.48 })
 }
-pub fn duo78(m: &Make) -> Box<dyn Oscillator> {
+pub fn duoa78(m: &Make) -> Box<dyn Oscillator> {
     Box::new(Synced { core: Vco::at_phase(phase(m)), narrow: 0.45 })
 }
 
@@ -215,7 +215,7 @@ impl Oscillator for Shapes {
         Sound { wave: shape.of(&o), sub: 0.0, pulse: o.pulse + 2.0 * shape.width() - 1.0, wrap: o.wrap }
     }
 }
-pub fn mono70(m: &Make) -> Box<dyn Oscillator> {
+pub fn monom70(m: &Make) -> Box<dyn Oscillator> {
     Box::new(Shapes(Vco::at_phase(phase(m))))
 }
 
@@ -238,7 +238,7 @@ impl Oscillator for Operators {
         Sound { wave: o.wave, sub: 0.0, pulse: o.wave, wrap: o.wrap }
     }
 }
-pub fn digi83(m: &Make) -> Box<dyn Oscillator> {
+pub fn digiy83(m: &Make) -> Box<dyn Oscillator> {
     Box::new(Operators { core: Pair::new(phase(m), 2.0 * m.sample_rate), phase: phase(m) })
 }
 
@@ -328,7 +328,7 @@ impl Oscillator for Divided {
         Sound { wave: Self::LEVEL * wave, sub: Self::LEVEL * sub, pulse, wrap: (phase < step).then(|| phase / step) }
     }
 }
-pub fn string74(m: &Make) -> Box<dyn Oscillator> {
+pub fn stringa74(m: &Make) -> Box<dyn Oscillator> {
     let start = (phase(m) as f64 * 2f64.powi(32)) as u32;
     Box::new(Divided { spikes: Spikes::shared(), own: start, last: None, start, fresh: true, again: false, old: 0, t: 1.0, fade: 100.0 / (2.0 * m.sample_rate), rate: 0.0, bands: [None; 3] })
 }
@@ -361,7 +361,7 @@ impl Oscillator for Table {
         Sound { wave, sub: 0.0, pulse: wave, wrap }
     }
 }
-pub fn table82(m: &Make) -> Box<dyn Oscillator> {
+pub fn tablep82(m: &Make) -> Box<dyn Oscillator> {
     waves();
     let rate = 2.0 * m.sample_rate;
     Box::new(Table { core: Stepped::at_phase(phase(m)), out: Resample::new(CHIP, rate as f64), rate })
@@ -394,7 +394,7 @@ impl Oscillator for Shaped {
         Sound { wave, sub: 0.0, pulse, wrap }
     }
 }
-pub fn grid71(m: &Make) -> Box<dyn Oscillator> {
+pub fn gride71(m: &Make) -> Box<dyn Oscillator> {
     let phase = phase(m);
     Box::new(Shaped { bent: Bent::at_phase(phase), leaning: Leaning::at_phase(phase), phase, width: 0.0, mean: 0.0 })
 }

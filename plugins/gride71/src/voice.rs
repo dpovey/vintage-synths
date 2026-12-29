@@ -1,0 +1,669 @@
+//! Grid-E71's sound: three oscillators, noise, a filter that oscillates, a ring modulator, a trapezoid envelope, two springs, two output
+//! channels, a joystick and a sequencer, with nothing joined inside. A matrix of 16 rows and 16 columns takes a pin wherever a row is
+//! to feed a column. Every row carries the volts of the original's handbook. notes/findings.md says what is sourced and what is only
+//! plausible; notes/matrix.md how the pins and the loops work.
+
+use synth_dsp::{
+    Noise, Smooth,
+    arp::Transport,
+    diode::{EvenLadder, even_feedback},
+    env::Ar,
+    notes::NoteStack,
+    overload,
+    oversample::Decimate2,
+    recorder::{Heard, Held, Mode, Recorder},
+    shapes::{Bent, Leaning},
+    springs::Springs,
+    tilt::Tilt,
+    trapezoid::{Times, Trapezoid, loudness},
+};
+use synth_plugin::{Board, Engine, NOTES, Note, READINGS, Score};
+
+// The rows, then the columns, numbered as in `JACKS`. A larger matrix adds to the end.
+synth_plugin::jacks!(
+    out out1 "Output channel 1", out out2 "Output channel 2", out osc1 "Oscillator 1", out osc2 "Oscillator 2", out osc3_sq "Oscillator 3 square",
+    out osc3_ramp "Oscillator 3 ramp", out noise "Noise", out key_pitch "Keyboard pitch", out key_touch "Keyboard dynamics", out filter "Filter",
+    out trapezoid "Trapezoid", out envelope "Envelope signal", out ring "Ring modulator", out reverb "Reverberation", out stick_x "Stick sideways",
+    out stick_y "Stick up and sequencer",
+    input ch1 "Channel 1", input meter "Meter", input ch2 "Channel 2", input env_in "Envelope shaper", input ring_a "Ring modulator A",
+    input ring_b "Ring modulator B", input reverb_in "Reverberation in", input filter_in "Filter in", input osc1_freq "Oscillator 1 frequency",
+    input osc2_freq "Oscillator 2 frequency", input osc3_freq "Oscillator 3 frequency", input decay_cv "Envelope decay",
+    input mix_cv "Reverberation mix", input filter_freq "Filter frequency", input level1_cv "Channel 1 level", input level2_cv "Channel 2 level",
+);
+pub const ROWS: usize = 16;
+pub const COLUMNS: usize = 16;
+
+/// Everything the panel sets, in plain units. Unlabelled amounts are a knob's travel, 0..1; a frequency is a dial's, 0..10.
+#[derive(Clone, Copy, Debug)]
+pub struct Patch {
+    pub freq: [f32; 3],
+    pub shape: [f32; 3],
+    /// Sine and ramp; square and ramp; square and ramp.
+    pub levels: [[f32; 2]; 3],
+    pub colour: f32,
+    pub noise: f32,
+    pub tone: [f32; 2],
+    pub level: [f32; 2],
+    pub pan: [f32; 2],
+    pub filter_freq: f32,
+    pub response: f32,
+    pub filter: f32,
+    pub ring: f32,
+    pub attack_s: f32,
+    pub on_s: f32,
+    pub decay_s: f32,
+    /// The dial, 0..10.
+    pub off: f32,
+    pub trapezoid: f32,
+    pub envelope: f32,
+    pub mix: f32,
+    pub reverb: f32,
+    /// Of the keyboard and the sequencer, 1 for semitones.
+    pub spread: [f32; 2],
+    pub touch: f32,
+    pub range: [f32; 2],
+    /// -1..1
+    pub stick: [f32; 2],
+    pub attack: bool,
+    /// The meter shows a signal's level instead of a voltage.
+    pub signal: bool,
+    pub sequencer: Mode,
+    pub length_s: f32,
+    /// The sequencer starts the envelope, and not the keys.
+    pub by_sequencer: bool,
+    /// Semitones that the pads add to the sequencer's pitch.
+    pub raise: f32,
+    pub random: bool,
+}
+
+/// Volts for an octave: oscillators 1 and 2, oscillator 3, the filter; and for twice the decay.
+const OCTAVE: f32 = 0.32;
+const PER_OCTAVE: [f32; 3] = [OCTAVE, OCTAVE, 0.26];
+const FILTER_OCTAVE: f32 = 0.2;
+const DECAY_DOUBLES: f32 = 0.4;
+const LONGEST_DECAY_S: f32 = 25.0;
+/// Middle C: at 6 on the dials of oscillators 1 and 2, at 5 on the filter's.
+pub const MIDDLE_C: f32 = 261.626;
+const MIDDLE_KEY: f32 = 60.0;
+/// A square lets this many volts out for each of the ramp's levels, and what a level is worth.
+const SINE: f32 = 1.0;
+const RAMP1: f32 = 1.0;
+const SQUARE: [f32; 2] = [1.0, 2.0];
+const TRIANGLE: [f32; 2] = [0.75, 1.5];
+const NOISE: f32 = 0.87;
+/// Volts that reach the filter's diodes as one.
+const FILTER_IN: f32 = 0.7;
+/// The filter's own hiss, which also starts its oscillation.
+const HISS: f32 = 2e-5;
+/// Peak volts the ring modulator takes cleanly and gives; how much of each input leaks through; and of what is too loud.
+const RING_IN: f32 = 0.75;
+const RING_OUT: f32 = 3.0;
+const LEAK: f32 = 0.0032;
+const BREAK: f32 = 0.4;
+/// Peak volts from the envelope shaper and the reverb; half the trapezoid's swing; the joystick's; the most the keyboard's dynamics give.
+const SHAPER_OUT: f32 = 2.5;
+const TRAPEZOID: f32 = 3.0;
+const STICK: f32 = 1.5;
+const TOUCH: f32 = 3.0;
+/// What an amplifier can put on a row.
+const RAIL: f32 = 5.0;
+/// What a column takes at most, whatever is pinned to it.
+const MOST: f32 = 15.0;
+const DB_PER_VOLT: f32 = 15.0;
+/// The springs: how long a note takes through each, and to die away.
+const PASS_S: [f32; 2] = [0.025, 0.030];
+const DIES_S: f32 = 2.0;
+/// Makes the springs as loud as what goes in, for a steady noise.
+const WET: f32 = 2.0;
+/// The OFF dial: from here on the envelope waits to be started.
+pub const OFF_WAITS: f32 = 8.0;
+/// Full scale of the host for a volt at an output.
+const LOUDNESS: f32 = 0.4;
+/// Semitones the pitch wheel bends while there is no pin in the joystick's sideways row.
+const BEND: f32 = 2.0;
+/// What a green pin lets through against a white one: 68 k against 2.7 k, into an oscillator's 13 k.
+const GREEN: f32 = (2.7 + 13.0) / (68.0 + 13.0);
+/// After a patch or a project has been loaded, a switch that moves within this time was moved by that, not by the player.
+const LOADING_S: f32 = 0.5;
+
+/// Hertz for a dial of 0..10 on oscillator 1 or 2, on oscillator 3, and on the filter.
+pub fn oscillator_hz(i: usize, dial: f32) -> f32 {
+    if i < 2 { MIDDLE_C * (1.5 * (dial - 6.0)).exp2() } else { 500.0 * (1.5 * (dial - 10.0)).exp2() }
+}
+pub fn filter_hz(dial: f32) -> f32 {
+    MIDDLE_C * (1.1 * (dial - 5.0)).exp2()
+}
+/// Seconds of the OFF dial, `None` where it waits.
+pub fn off_s(dial: f32) -> Option<f32> {
+    (dial < OFF_WAITS).then(|| 0.01 * 500f32.powf(dial / OFF_WAITS))
+}
+/// What a pin lets through. White and green ones have ordinary resistors, so each hole is up to 5 % off; red ones are exact.
+pub fn strength(row: usize, column: usize, pin: u8) -> f32 {
+    let mut h = (row * 31 + column + 1) as u32;
+    for _ in 0..3 { h = (h ^ h >> 7).wrapping_mul(0x9e37_79b1) }
+    let off = 1.0 + 0.05 * (2.0 * (h >> 8) as f32 / 16_777_216.0 - 1.0);
+    match pin { 0 => off, 1 => 1.0, _ => GREEN * off }
+}
+/// A level knob is an audio-taper potentiometer.
+fn taper(knob: f32) -> f32 {
+    knob * knob
+}
+/// Decibels of a channel's LEVEL: nothing at 8.
+fn channel_db(knob: f32) -> f32 {
+    80.0 * (knob - 0.8)
+}
+
+/// The matrix as the engine has it: for each column, what each row's pin lets through.
+#[derive(Clone)]
+struct Grid {
+    now: [[f32; ROWS]; COLUMNS],
+    goal: [[f32; ROWS]; COLUMNS],
+    /// Samples until `now` has settled on `goal`.
+    moving: u32,
+    k: f32,
+}
+impl Grid {
+    fn new(sr: f32) -> Self {
+        Self { now: [[0.0; ROWS]; COLUMNS], goal: [[0.0; ROWS]; COLUMNS], moving: 0, k: 1.0 - (-1.0 / (0.002 * sr)).exp() }
+    }
+    fn set(&mut self, b: &Board, sr: f32) {
+        for (c, column) in self.goal.iter_mut().enumerate() {
+            for (r, g) in column.iter_mut().enumerate() { *g = b.pin(r, ROWS + c).map_or(0.0, |p| strength(r, c, p)) }
+        }
+        self.moving = (0.03 * sr) as u32;
+    }
+    /// Once for each sample of the host: pins go in and out without a click.
+    #[inline]
+    fn settle(&mut self) {
+        if self.moving == 0 { return }
+        self.moving -= 1;
+        if self.moving == 0 { return self.now = self.goal }
+        for (n, g) in self.now.iter_mut().flatten().zip(self.goal.iter().flatten()) { *n += (g - *n) * self.k }
+    }
+    fn snap(&mut self) {
+        if std::mem::take(&mut self.moving) > 0 { self.now = self.goal }
+    }
+    #[inline]
+    fn sum(&self, column: J, volts: &[f32; ROWS]) -> f32 {
+        // in lanes, which the compiler turns into vectors
+        let g = &self.now[column as usize - ROWS];
+        let mut lanes = [0.0f32; 4];
+        for i in 0..ROWS / 4 {
+            for (l, lane) in lanes.iter_mut().enumerate() { *lane += g[4 * i + l] * volts[4 * i + l] }
+        }
+        (lanes[0] + lanes[1] + lanes[2] + lanes[3]).clamp(-MOST, MOST)
+    }
+    fn uses(&self, row: J) -> bool {
+        self.goal.iter().any(|c| c[row as usize] != 0.0)
+    }
+}
+
+pub struct Voice {
+    sr: f32,
+    grid: Grid,
+    version: Option<u32>,
+    loads: u32,
+    /// Samples since something was loaded.
+    since_load: f32,
+    /// What each row carries, in volts.
+    volts: [f32; ROWS],
+    one: Bent,
+    others: [Leaning; 2],
+    white: Noise,
+    colour: Tilt,
+    ladder: EvenLadder,
+    trapezoid: Trapezoid,
+    springs: Springs,
+    /// What went into the springs in the first half of a sample, and what came out for the last two.
+    wet_in: f32,
+    wet: [f32; 2],
+    tones: [Tilt; 2],
+    tone_k: f32,
+    dec: [Decimate2; 2],
+    dc: [(f32, f32); 2],
+    smooth: Smooth<33>,
+    notes: NoteStack,
+    key: f32,
+    velocity: f32,
+    gate: bool,
+    touch: Ar,
+    bend: f32,
+    wheel: f32,
+    random: Option<u8>,
+    dice: Noise,
+    /// The switches as they were last.
+    was: Option<(Mode, bool, bool)>,
+    recorder: Recorder<NOTES>,
+    /// The recorder has something that the shared score hasn't.
+    unsaved: bool,
+    score: Option<u32>,
+    /// The keys it has struck since the panel last asked.
+    fresh_keys: u128,
+    /// The sequencer's key, and whether it is down.
+    played: (f32, bool),
+    song: bool,
+    /// A key, ATTACK or PLAY has been touched since the start, a load or the last "all off". Until then nothing sounds.
+    awake: bool,
+    /// It has sounded since everything was last at rest.
+    stirred: bool,
+    open: f32,
+    meter: f32,
+}
+
+/// The smoothed knobs of one sample.
+struct Now {
+    hz: [f32; 3],
+    shape: [f32; 3],
+    levels: [[f32; 2]; 3],
+    colour: f32,
+    noise: f32,
+    filter: [f32; 3],
+    ring: f32,
+    trapezoid: f32,
+    envelope: f32,
+    mix: f32,
+    reverb: f32,
+    db: [f32; 2],
+    tone: [f32; 2],
+    pan: [f32; 2],
+}
+
+impl Voice {
+    #[inline]
+    fn put(&mut self, row: J, volts: f32, most: f32) {
+        self.volts[row as usize] = if volts.is_finite() { volts.clamp(-most, most) } else { 0.0 };
+    }
+    #[inline]
+    fn at(&self, column: J) -> f32 {
+        self.grid.sum(column, &self.volts)
+    }
+
+    /// One step at twice the host's rate: the modules in a fixed order, each with the volts of those before it from this step and of those
+    /// after it from the last. Returns the two channels, before their tone and pan. `second`: of the two steps in a sample.
+    #[inline]
+    fn step(&mut self, p: &Patch, k: &Now, sr: f32, second: bool) -> [f32; 2] {
+        // the envelope's voltage goes down as the sound comes up
+        let decay_s = (p.decay_s * (self.at(J::decay_cv) / DECAY_DOUBLES).exp2()).clamp(0.001, LONGEST_DECAY_S);
+        let off_s = off_s(p.off);
+        // while it repeats, a key only starts it
+        let down = p.attack || if p.by_sequencer { self.played.1 } else { self.gate || self.random.is_some() };
+        let times = Times { attack_s: p.attack_s, on_s: p.on_s, decay_s, off_s };
+        let height = self.trapezoid.next(&times, down && off_s.is_none(), sr);
+        self.put(J::trapezoid, k.trapezoid * TRAPEZOID * (1.0 - 2.0 * height), TRAPEZOID);
+
+        // the slowest oscillator first, since it is the one that moves the others
+        let step = |v: &Self, i: usize, c: J| k.hz[i] * (v.at(c) / PER_OCTAVE[i]).clamp(-14.0, 14.0).exp2() / sr;
+        // a ramp has twice a triangle's height
+        let leaning = |v: [f32; 2], i: usize, k: &Now| {
+            let tall = TRIANGLE[i - 1] * (1.0 + (2.0 * k.shape[i] - 1.0).abs());
+            (v[1] * SQUARE[i - 1] * k.levels[i][0], v[0] * tall * k.levels[i][1])
+        };
+        let dt = step(self, 2, J::osc3_freq);
+        let three = leaning(self.others[1].next(dt, k.shape[2]), 2, k);
+        self.put(J::osc3_sq, three.0, RAIL);
+        self.put(J::osc3_ramp, three.1, RAIL);
+        let dt = step(self, 0, J::osc1_freq);
+        let [sine, ramp] = self.one.next(dt, 2.0 * k.shape[0] - 1.0);
+        self.put(J::osc1, SINE * sine * k.levels[0][0] + RAMP1 * ramp * k.levels[0][1], RAIL);
+        let dt = step(self, 1, J::osc2_freq);
+        let two = leaning(self.others[0].next(dt, k.shape[1]), 1, k);
+        self.put(J::osc2, two.0 + two.1, RAIL);
+
+        let white = self.white.next();
+        let coloured = self.colour.next(white, k.colour, self.tone_k);
+        self.put(J::noise, NOISE * coloured * k.noise, RAIL);
+
+        let hz = k.filter[0] * (self.at(J::filter_freq) / FILTER_OCTAVE).clamp(-14.0, 14.0).exp2();
+        let x = self.at(J::filter_in) / FILTER_IN + HISS * self.white.next();
+        let y = FILTER_IN * self.ladder.process(x, hz.clamp(1.0, 21_000.0), k.filter[1], sr);
+        self.put(J::filter, RAIL * overload(y * k.filter[2] / RAIL), RAIL);
+
+        let (a, b) = (self.at(J::ring_a) / RING_IN, self.at(J::ring_b) / RING_IN);
+        let (sa, sb) = (overload(a), overload(b));
+        // what one input is too loud by goes straight through
+        let through = LEAK * (sa + sb) + BREAK * ((a - a.clamp(-1.0, 1.0)) + (b - b.clamp(-1.0, 1.0)));
+        // two sines of the most it takes come out as high as it gives
+        let product = (sa * sb * std::f32::consts::SQRT_2 + through).clamp(-1.0, 1.0);
+        self.put(J::ring, RING_OUT * product * k.ring, RAIL);
+
+        let shaped = self.at(J::env_in) * loudness(height) * k.envelope * SHAPER_OUT;
+        self.put(J::envelope, SHAPER_OUT * overload(shaped / SHAPER_OUT), RAIL);
+
+        // the springs pass nothing that needs the doubled rate
+        let dry = self.at(J::reverb_in);
+        if second {
+            self.wet = [self.wet[1], self.springs.next(0.5 * (self.wet_in + dry))];
+        } else {
+            self.wet_in = dry;
+        }
+        let wet = if second { self.wet[0] } else { 0.5 * (self.wet[0] + self.wet[1]) };
+        let mix = (k.mix + self.at(J::mix_cv) / 4.0).clamp(0.0, 1.0);
+        let y = (dry * (1.0 - mix) + WET * wet * mix) * k.reverb * SHAPER_OUT;
+        self.put(J::reverb, SHAPER_OUT * overload(y / SHAPER_OUT), RAIL);
+
+        let mut heard = [0.0; 2];
+        for (i, (sound, cv, row)) in [(J::ch1, J::level1_cv, J::out1), (J::ch2, J::level2_cv, J::out2)].into_iter().enumerate() {
+            let db = (k.db[i] + DB_PER_VOLT * self.at(cv)).min(20.0);
+            let gain = ((std::f32::consts::LN_10 / 20.0 * db).exp() - 1e-3).max(0.0);
+            self.put(row, RAIL * overload(self.at(sound) * gain / RAIL), RAIL);
+            heard[i] = self.volts[row as usize];
+        }
+        heard
+    }
+
+    /// Starts the envelope, if these are what it follows.
+    fn fire(&mut self, sequencer: bool, p: &Patch) {
+        if p.by_sequencer == sequencer { self.trapezoid.trigger() }
+    }
+    fn wake(&mut self) {
+        if !self.awake { self.recorder.rewind() }
+        self.awake = true;
+    }
+    fn sleep(&mut self) {
+        self.awake = false;
+        self.trapezoid.rest();
+        // a recording waits for the next key
+        self.record(None);
+        self.recorder.rewind();
+        self.played.1 = false;
+    }
+    /// Nothing goes on inside, and knobs that move until it sounds again don't glide.
+    fn still(&mut self) {
+        self.smooth = Smooth::new(self.sr);
+        self.springs.clear();
+        self.ladder.reset();
+        (self.volts, self.wet, self.wet_in, self.dc, self.stirred) = ([0.0; ROWS], [0.0; 2], 0.0, [(0.0, 0.0); 2], false);
+        self.dec.iter_mut().for_each(Decimate2::reset);
+    }
+    /// The keyboard's note is now this, or none.
+    fn follow(&mut self, started: bool, p: &Patch) {
+        let now = self.notes.current();
+        self.gate = now.is_some();
+        let Some(h) = now else {
+            self.record(None);
+            return;
+        };
+        let changed = self.key != h.note as f32;
+        (self.key, self.velocity) = (h.note as f32, h.velocity);
+        if started || changed {
+            self.record(Some(h.note));
+            self.fire(false, p);
+        }
+    }
+    /// What the keys do, while the sequencer records.
+    fn record(&mut self, key: Option<u8>) {
+        if self.recorder.mode() != Mode::Record { return }
+        match key { Some(k) => self.recorder.down(k), None => self.recorder.up() }
+        self.unsaved = true;
+    }
+    /// The switches and pads that do something when they move.
+    fn switches(&mut self, p: &Patch) {
+        let now = (p.sequencer, p.attack, p.random);
+        let loading = self.since_load < LOADING_S * self.sr;
+        let was = self.was.replace(now);
+        // where a patch or a project puts them is where they are, not a touch; RECORD would empty what was loaded with it
+        if loading || was.is_none() {
+            self.unsaved |= self.recorder.mode() == Mode::Record;
+            self.recorder.set(if p.sequencer == Mode::Play { Mode::Play } else { Mode::Still });
+            if !p.random { self.random = None }
+            return;
+        }
+        let was = was.unwrap_or(now);
+        if now.0 != was.0 {
+            let recorded = self.recorder.mode() == Mode::Record;
+            self.recorder.set(now.0);
+            self.unsaved |= recorded || now.0 == Mode::Record;
+            self.played.1 = false;
+            if now.0 == Mode::Play { self.awake = true }
+        }
+        if now.1 && !was.1 {
+            self.wake();
+            self.trapezoid.trigger();
+        }
+        if now.2 != was.2 {
+            self.random = now.2.then(|| 48 + ((0.5 + 0.5 * self.dice.next()) * 29.99) as u8);
+            if let Some(n) = self.random {
+                self.wake();
+                (self.key, self.velocity) = (n as f32, 0.8);
+                self.record(Some(n));
+                self.fire(false, p);
+            } else if !self.gate {
+                self.record(None);
+            }
+        }
+    }
+    /// The sequencer's clock, once for each sample of the host.
+    #[inline]
+    fn clock(&mut self, p: &Patch) {
+        let recording = self.recorder.mode() == Mode::Record;
+        for heard in self.recorder.next(1.0 / (p.length_s as f64 * self.sr as f64)).into_iter().flatten() {
+            match heard {
+                Heard::Down(k) => {
+                    self.played = (k as f32, true);
+                    self.fresh_keys |= 1 << (k & 127);
+                    self.fire(true, p);
+                }
+                Heard::Up => self.played.1 = false,
+            }
+        }
+        // it ran out of time
+        self.unsaved |= recording && self.recorder.mode() != Mode::Record;
+    }
+}
+
+impl Engine for Voice {
+    type Patch = Patch;
+    fn new(sr: f32) -> Self {
+        Self {
+            sr,
+            grid: Grid::new(sr),
+            version: None,
+            loads: 0,
+            since_load: 0.0,
+            volts: [0.0; ROWS],
+            one: Bent::at_phase(0.13),
+            others: [0.57, 0.31].map(Leaning::at_phase),
+            white: Noise::new(0x4b1d_7739),
+            colour: Tilt::default(),
+            ladder: EvenLadder::default(),
+            trapezoid: Trapezoid::default(),
+            springs: Springs::new(sr, PASS_S, DIES_S),
+            wet_in: 0.0,
+            wet: [0.0; 2],
+            tones: Default::default(),
+            tone_k: Tilt::pole(2.0 * sr),
+            dec: Default::default(),
+            dc: [(0.0, 0.0); 2],
+            smooth: Smooth::new(sr),
+            notes: NoteStack::default(),
+            key: MIDDLE_KEY,
+            velocity: 0.0,
+            gate: false,
+            touch: Ar::default(),
+            bend: 0.0,
+            wheel: 0.0,
+            random: None,
+            dice: Noise::new(0x7c15_9e37),
+            was: None,
+            recorder: Recorder::default(),
+            unsaved: false,
+            score: None,
+            played: (MIDDLE_KEY, false),
+            fresh_keys: 0,
+            song: false,
+            awake: false,
+            stirred: false,
+            open: 0.0,
+            meter: 0.0,
+        }
+    }
+
+    fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
+        self.notes.on(note, velocity);
+        self.wake();
+        self.follow(true, p);
+    }
+    fn note_off(&mut self, note: u8, p: &Patch) {
+        self.notes.off(note);
+        self.follow(false, p);
+    }
+    fn pedal(&mut self, on: bool, p: &Patch) {
+        self.notes.pedal(on);
+        self.follow(false, p);
+    }
+    fn bend(&mut self, v: f32) {
+        self.bend = v;
+    }
+    fn wheel(&mut self, v: f32) {
+        self.wheel = v;
+    }
+    fn all_off(&mut self) {
+        self.notes.clear();
+        self.gate = false;
+        self.random = None;
+        self.sleep();
+    }
+    fn reset(&mut self) {
+        self.all_off();
+        self.open = 0.0;
+        self.still();
+    }
+    fn transport(&mut self, t: &Transport) {
+        // a sequence starts with the song
+        let plays = t.beat.is_some();
+        if plays && !self.song { self.recorder.rewind() }
+        self.song = plays;
+    }
+    fn pins(&mut self, b: &Board) {
+        let (version, loads) = (b.version(), b.loads());
+        if self.version != Some(version) {
+            self.version = Some(version);
+            self.grid.set(b, self.sr);
+        }
+        if self.loads != loads {
+            (self.loads, self.since_load) = (loads, 0.0);
+            // a patch must not start a drone by itself, nor may the last one's go on
+            if !self.gate { self.sleep() }
+        }
+    }
+    fn score(&mut self, s: &Score) {
+        const FULL: f32 = 1000.0;
+        if self.score != Some(s.version()) {
+            self.score = Some(s.version());
+            let notes = (0..s.len()).map(|i| s.note(i)).map(|n| Held { key: n.key, start: n.start / FULL, stop: n.stop / FULL });
+            self.recorder.load(notes, s.end() / FULL);
+            self.unsaved = false;
+        } else if std::mem::take(&mut self.unsaved) {
+            if self.recorder.notes().len() < s.len() { s.clear() }
+            for (i, n) in self.recorder.notes().iter().enumerate() { s.put(i, Note { key: n.key, start: FULL * n.start, stop: FULL * n.stop }) }
+            s.finish(FULL * self.recorder.end());
+        }
+    }
+    fn readings(&self) -> [f32; READINGS] {
+        // the lamp, the meter's needle, and what the sequencer does: 1 waits to record, 2 records, 3 plays
+        let sequencer = match self.recorder.mode() {
+            Mode::Still => 0.0,
+            Mode::Record => if self.recorder.at() > 0.0 { 2.0 } else { 1.0 },
+            Mode::Play => 3.0,
+        };
+        [(self.awake && self.trapezoid.lit()) as u8 as f32, (self.meter * 100.0).round() / 100.0, sequencer, 0.0]
+    }
+    fn sounding(&self) -> u128 {
+        let key = if self.gate || self.random.is_some() { 1u128 << (self.key as u32 & 127) } else { 0 };
+        key | if self.played.1 { 1 << (self.played.0 as u32 & 127) } else { 0 }
+    }
+    fn struck(&mut self) -> u128 {
+        std::mem::take(&mut self.fresh_keys)
+    }
+    fn silent(&self) -> bool {
+        !self.awake && self.open == 0.0
+    }
+
+    fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
+        self.switches(p);
+        self.since_load += left.len() as f32;
+        if self.silent() {
+            // or the last patch's reverberation would come back with the next key
+            if self.stirred { self.still() }
+            self.grid.snap();
+            left.fill(0.0);
+            right.fill(0.0);
+            self.meter = if p.signal { 0.0 } else { 0.5 };
+            return;
+        }
+        self.stirred = true;
+        let sr = self.sr;
+        let level = p.levels.map(|l| l.map(taper));
+        let shape = [p.shape[0], 0.02 + 0.96 * p.shape[1], 0.02 + 0.96 * p.shape[2]];
+        let goal = [
+            oscillator_hz(0, p.freq[0]).log2(), oscillator_hz(1, p.freq[1]).log2(), oscillator_hz(2, p.freq[2]).log2(),
+            shape[0], shape[1], shape[2], level[0][0], level[0][1], level[1][0], level[1][1], level[2][0], level[2][1],
+            p.colour, taper(p.noise), filter_hz(p.filter_freq).log2(), even_feedback(p.response), taper(p.filter), taper(p.ring), p.trapezoid,
+            taper(p.envelope), (p.mix - 0.2) / 0.8, taper(p.reverb), channel_db(p.level[0]), channel_db(p.level[1]), p.tone[0], p.tone[1],
+            p.pan[0], p.pan[1], p.touch,
+            // with a pin in its row the pitch wheel moves the stick, and otherwise the keyboard's pitch
+            STICK * p.range[0] * (p.stick[0] + if self.grid.uses(J::stick_x) { self.bend } else { 0.0 }).clamp(-1.0, 1.0),
+            STICK * p.range[1] * (p.stick[1] + self.wheel).clamp(-1.0, 1.0),
+            if self.grid.uses(J::stick_x) { 0.0 } else { self.bend * BEND },
+            0.0,
+        ];
+        let fade = 1.0 / (0.004 * sr);
+        for (l, r) in left.iter_mut().zip(right) {
+            self.open = if self.awake { (self.open + fade).min(1.0) } else { (self.open - fade).max(0.0) };
+            let g = self.smooth.next(&goal);
+            let k = Now {
+                hz: [g[0].exp2(), g[1].exp2(), g[2].exp2()], shape: [g[3], g[4], g[5]], levels: [[g[6], g[7]], [g[8], g[9]], [g[10], g[11]]],
+                colour: g[12], noise: g[13], filter: [g[14].exp2(), g[15], g[16]], ring: g[17], trapezoid: g[18], envelope: g[19],
+                mix: g[20], reverb: g[21], db: [g[22], g[23]], tone: [g[24], g[25]], pan: [g[26], g[27]],
+            };
+            self.grid.settle();
+            if self.awake { self.clock(p) }
+
+            let volts = |key: f32, spread: f32| (key - MIDDLE_KEY) / 12.0 * OCTAVE * spread;
+            self.put(J::key_pitch, volts(self.key + g[31], p.spread[0]), MOST);
+            let touch = self.touch.next(self.gate || self.random.is_some(), 0.002, 0.012, sr);
+            self.put(J::key_touch, TOUCH * g[28] * self.velocity * touch, RAIL);
+            self.put(J::stick_x, g[29], RAIL);
+            // a sequencer that records passes the keys on
+            let played = match self.recorder.mode() {
+                Mode::Still => 0.0,
+                Mode::Record => volts(self.key, p.spread[1]),
+                Mode::Play => if self.recorder.notes().is_empty() { 0.0 } else { volts(self.played.0 + p.raise, p.spread[1]) },
+            };
+            self.put(J::stick_y, g[30] + played, MOST);
+
+            let steps = [self.step(p, &k, 2.0 * sr, false), self.step(p, &k, 2.0 * sr, true)];
+            let mut heard = [[0.0f32; 2]; 2];
+            for (to, from) in heard.iter_mut().zip(steps) {
+                for i in 0..2 {
+                    let x = self.tones[i].next(from[i], k.tone[i], self.tone_k);
+                    // even power across the middle
+                    let (s, c) = (k.pan[i] * std::f32::consts::FRAC_PI_2).sin_cos();
+                    to[0] += x * c;
+                    to[1] += x * s;
+                }
+            }
+            for (side, o) in [l, r].into_iter().enumerate() {
+                let x = self.dec[side].process(heard[0][side], heard[1][side]);
+                // output coupling capacitor: 5 Hz high-pass
+                let (was, y) = self.dc[side];
+                let y = x - was + (1.0 - std::f32::consts::TAU * 5.0 / sr) * y;
+                self.dc[side] = (x, y);
+                *o = overload(LOUDNESS * y) * self.open;
+            }
+
+            let there = self.grid.goal[J::meter as usize - ROWS].iter().any(|g| *g != 0.0);
+            let shown = self.at(J::meter);
+            let to = match (p.signal, there) {
+                (true, _) => shown.abs() / 2.0 * 1.57,
+                (false, true) => 0.5 + 0.5 * shown,
+                // the sequencer's clock
+                (false, false) => if self.recorder.mode() == Mode::Still { 0.5 } else { self.recorder.at() },
+            };
+            self.meter += (to.clamp(0.0, 1.0) - self.meter) / (0.06 * sr);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

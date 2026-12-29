@@ -1,6 +1,6 @@
 {
   "name": "Tail Eater",
-  "after": "Mono-82's pulse in Mono-70's ladder. A cable takes the filter's output back to the pulse's width, so the wave bends itself and growls as the filter opens",
+  "after": "Mono-R82's pulse in Mono-M70's ladder. A cable takes the filter's output back to the pulse's width, so the wave bends itself and growls as the filter opens",
   "demo": "33:.5:.05 33:.15:.05 40:.2:.05 38:.45:.05 31:.3:~ 33:1.2",
   "cables": ["filter > pw1"],
   "values": {

@@ -1,6 +1,6 @@
 {
   "name": "Long Corridor",
-  "after": "Quad-78's saws, high-pass and amplifier with String-74's ensemble. A cable brings the ensemble's output back into every voice's filter at NOISE, so the chord feeds itself and answers late",
+  "after": "Quad-R78's saws, high-pass and amplifier with String-A74's ensemble. A cable brings the ensemble's output back into every voice's filter at NOISE, so the chord feeds itself and answers late",
   "demo": "50+57+62+65:2.4:.2 48+55+60+64:2.4:.2 45+52+57+64:3",
   "cables": ["chorus > in_noise"],
   "values": {

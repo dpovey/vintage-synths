@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drum-80: from a key or a step to the sound</title>
+<title>Drum-R80: from a key or a step to the sound</title>
 <style>
 :root{
   --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
@@ -85,7 +85,7 @@ function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttrib
  lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
  p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
  const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
- p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6],"Drum-80",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6],"Drum-R80",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
 N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
  add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
  add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);

@@ -217,7 +217,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "bass81"
+name = "bassr81"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -367,7 +367,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "chorus82"
+name = "chorusr82"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -668,7 +668,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
 
 [[package]]
-name = "desk71"
+name = "deske71"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -679,7 +679,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "digi83"
+name = "digiy83"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -757,18 +757,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
-name = "drum79"
-version = "0.1.0"
-dependencies = [
- "clap-wrapper",
- "nih_plug",
- "synth-dsp",
- "synth-panel",
- "synth-plugin",
-]
-
-[[package]]
-name = "drum80"
+name = "drumk79"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -801,7 +790,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "duo78"
+name = "drumr80"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "duoa78"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -933,7 +933,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ensemble74"
+name = "ensemblea74"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -1232,7 +1232,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "grid71"
+name = "gride71"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -1275,7 +1275,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
 
 [[package]]
-name = "hybrid87"
+name = "hybridr87"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -1721,7 +1721,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "mono70"
+name = "monok78"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "monom70"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -1733,18 +1744,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mono78"
-version = "0.1.0"
-dependencies = [
- "clap-wrapper",
- "nih_plug",
- "synth-dsp",
- "synth-panel",
- "synth-plugin",
-]
-
-[[package]]
-name = "mono82"
+name = "monor82"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -2280,7 +2280,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "octa80"
+name = "octaob80"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -2355,7 +2355,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
-name = "phase74"
+name = "phasecm74"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -2431,7 +2431,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "poly78"
+name = "polyr82"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "polys78"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -2439,17 +2450,6 @@ dependencies = [
  "synth-dsp",
  "synth-panel",
  "synth-parts",
- "synth-plugin",
-]
-
-[[package]]
-name = "poly82"
-version = "0.1.0"
-dependencies = [
- "clap-wrapper",
- "nih_plug",
- "synth-dsp",
- "synth-panel",
  "synth-plugin",
 ]
 
@@ -2509,7 +2509,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "740e594f0899d249fa3a476bb2bdb6e1854ab64aa7729113a19b16db138a0a1c"
 
 [[package]]
-name = "quad78"
+name = "quadr78"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -2636,7 +2636,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
-name = "sample83"
+name = "samplef83"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -2826,7 +2826,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
-name = "string74"
+name = "stringa74"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -2885,44 +2885,44 @@ name = "synth-app"
 version = "0.1.0"
 dependencies = [
  "atomic_refcell",
- "bass81",
+ "bassr81",
  "clap-sys",
  "cpal",
  "crossbeam-queue",
- "desk71",
- "digi83",
- "drum79",
- "drum80",
+ "deske71",
+ "digiy83",
+ "drumk79",
  "druml82",
  "drumob80",
- "duo78",
+ "drumr80",
+ "duoa78",
  "eframe",
  "frankensynth26",
- "grid71",
- "hybrid87",
+ "gride71",
+ "hybridr87",
  "midir",
- "mono70",
- "mono78",
- "mono82",
+ "monok78",
+ "monom70",
+ "monor82",
  "objc2 0.5.3",
  "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
- "octa80",
+ "octaob80",
  "png",
- "poly78",
- "poly82",
- "quad78",
+ "polyr82",
+ "polys78",
+ "quadr78",
  "raw-window-handle 0.6.2",
- "sample83",
+ "samplef83",
  "serde",
  "serde_json",
- "string74",
+ "stringa74",
  "synth-plugin",
- "table82",
- "twin77",
+ "tablep82",
+ "twiny77",
  "winapi",
  "winit",
- "wire75",
+ "wireom75",
 ]
 
 [[package]]
@@ -2988,7 +2988,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "table82"
+name = "tablep82"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -2999,7 +2999,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "talk77"
+name = "talke77"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -3190,7 +3190,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
-name = "twin77"
+name = "twiny77"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
@@ -3857,7 +3857,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "wire75"
+name = "wireom75"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",

@@ -33,7 +33,7 @@ impl Amplifier for Overloads {
         x.map(|x| overload(IN * drive * x) * 2.0 / IN)
     }
 }
-pub fn quad78_amp(_: &Make) -> Box<dyn Amplifier> {
+pub fn quadr78_amp(_: &Make) -> Box<dyn Amplifier> {
     Box::new(Overloads)
 }
 
@@ -71,10 +71,10 @@ impl Chorus for Delays {
         [level * (x[0] + self.wet * a), level * (x[1] + self.wet * b)]
     }
 }
-pub fn poly82_chorus(m: &Make) -> Box<dyn Chorus> {
+pub fn polyr82_chorus(m: &Make) -> Box<dyn Chorus> {
     Box::new(Delays { core: chorus::Chorus::new(m.sample_rate), sweeps: &SWEEPS, wet: WET })
 }
-pub fn quad78_chorus(m: &Make) -> Box<dyn Chorus> {
+pub fn quadr78_chorus(m: &Make) -> Box<dyn Chorus> {
     Box::new(Delays { core: chorus::Chorus::new(m.sample_rate), sweeps: &[Sweep::DEEP], wet: 0.9 })
 }
 /// It has one input, and no dry sound except at first: its delays start empty, and what comes out of them would start with a step.
@@ -105,7 +105,7 @@ impl Chorus for ThreeLines {
         x.blend([LEVEL * a, LEVEL * b], self.wet.max(0.0))
     }
 }
-pub fn string74_ensemble(m: &Make) -> Box<dyn Chorus> {
+pub fn stringa74_ensemble(m: &Make) -> Box<dyn Chorus> {
     Box::new(ThreeLines { core: Ensemble::new(m.sample_rate), wet: ThreeLines::EMPTY, step: 1.0 / (ThreeLines::FADE_S * m.sample_rate) })
 }
 
@@ -131,7 +131,7 @@ impl Chorus for Turning {
         [a, b]
     }
 }
-pub fn twin77_rotor(m: &Make) -> Box<dyn Chorus> {
+pub fn twiny77_rotor(m: &Make) -> Box<dyn Chorus> {
     let fill = (0.008 * m.sample_rate) as u32;
     Box::new(Turning { core: Rotor::new(m.sample_rate), wait: fill, fill })
 }

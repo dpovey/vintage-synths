@@ -1,11 +1,11 @@
-# Grid-71's pin matrix
+# Grid-E71's pin matrix
 
-For whoever changes the matrix. [Interactive diagram](matrix-flow.html): each part in Grid-71 beside what a Synthi 100 was expected to need, before Desk-71 was built
-(download it and open it in a browser). How to play Grid-71 is in [its manual](../plugins/grid71/README.md).
+For whoever changes the matrix. [Interactive diagram](matrix-flow.html): each part in Grid-E71 beside what a Synthi 100 was expected to need, before Desk-E71 was built
+(download it and open it in a browser). How to play Grid-E71 is in [its manual](../plugins/gride71/README.md).
 
 ## Decision
 
-Build the synth of the Synthi A's size first, with a matrix that any size can use. Grid-71 is that stage, and [Desk-71](desk71.md) the second.
+Build the synth of the Synthi A's size first, with a matrix that any size can use. Grid-E71 is that stage, and [Desk-E71](deske71.md) the second.
 
 | Option | For | Against | Verdict |
 |---|---|---|---|
@@ -22,7 +22,7 @@ Build the synth of the Synthi A's size first, with a matrix that any size can us
   other pin in the column. We took what the known buffering modification gives, a true sum.
 - **Rows are in volts,** those of EMS's handbook, and each column reads them at its own scale: 0.32 V an octave for oscillators 1 and 2, 0.26 for oscillator 3, 0.2 for the filter, 15 dB a volt for the channels.
 - **A pin fades in and out** within 30 ms, so it can be moved while the synth sounds.
-- **The cost doesn't depend on the pins:** every column always adds up all 16 rows ([F-233](findings.md#grid-71-based-on-the-ems-synthi-a)).
+- **The cost doesn't depend on the pins:** every column always adds up all 16 rows ([F-233](findings.md#grid-e71-based-on-the-ems-synthi-a)).
 
 ## Loops
 
@@ -58,9 +58,9 @@ held. A host sets switches while it loads, so for half a second after a load a s
 
 ## The Synthi 100
 
-Stage 2 is [Desk-71](desk71.md): the same board, pins, volts and loops, with two matrices, all modules and the 256-event sequencer.
+Stage 2 is [Desk-E71](deske71.md): the same board, pins, volts and loops, with two matrices, all modules and the 256-event sequencer.
 
-**Patches stay valid** by three rules. Desk-71 is a synth of its own, so Grid-71's parameters and jacks don't change. Shared blocks keep their sound, checked with `scripts/same_sound.py`. Jacks are saved by name and new ones go
+**Patches stay valid** by three rules. Desk-E71 is a synth of its own, so Grid-E71's parameters and jacks don't change. Shared blocks keep their sound, checked with `scripts/same_sound.py`. Jacks are saved by name and new ones go
 at the end of a board's rows or columns.
 
 ## In Frankensynth-26

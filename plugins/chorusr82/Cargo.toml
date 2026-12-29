@@ -1,0 +1,21 @@
+[package]
+name = "chorusr82"
+description = "Chorus-R82: a stereo chorus for any track, based on the one in the Juno-60."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# the plug-in's entry points; `scripts/bundle.sh` turns it on
+plugin = ["dep:clap-wrapper"]
+
+[dependencies]
+synth-dsp.workspace = true
+synth-panel.workspace = true
+synth-plugin.workspace = true
+nih_plug.workspace = true
+clap-wrapper = { workspace = true, optional = true }

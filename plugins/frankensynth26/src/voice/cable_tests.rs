@@ -139,7 +139,7 @@ fn an_oscillator_goes_past_the_filter_and_the_filter_into_an_oscillator() {
 }
 
 #[test]
-fn a_string_74_oscillator_takes_its_pitch_from_a_cable_too() {
+fn a_string_a74_oscillator_takes_its_pitch_from_a_cable_too() {
     let clocked = OSCILLATORS.iter().position(|o| o.has.clocked()).unwrap();
     let mut p = Patch { osc: [Oscillating { pitch_lfo: 0.5, ..oscillating(clocked) }; 2], lfo_hz: 0.05, ..plain() };
     p.env[0].1.adsr.sustain = 1.0;

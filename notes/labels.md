@@ -24,7 +24,7 @@ the value beside it.
 
 The tests of every plug-in (`check_panel_and_presets`, `check_panel`) call `synth_panel::check::panel`, which looks at every control
 in every state of the panel at three sizes. It fails if a control isn't owned, a label covers its control or leaves the panel, a value spills onto
-another, or pointing changes a word elsewhere. `LIST_VALUES=1 cargo test -p poly78 --lib panel -- --nocapture` lists the
+another, or pointing changes a word elsewhere. `LIST_VALUES=1 cargo test -p polys78 --lib panel -- --nocapture` lists the
 controls whose values stand beside them.
 
 ## Decisions

@@ -10,7 +10,7 @@ use synth_dsp::{
 #[derive(Clone, Copy, Debug)]
 pub struct EnvelopeSet {
     pub adsr: Adsr,
-    /// Mono-70's switch: the note dies away with the decay's time; otherwise it stops.
+    /// Mono-M70's switch: the note dies away with the decay's time; otherwise it stops.
     pub tail: bool,
 }
 
@@ -49,13 +49,13 @@ impl Envelope for Four {
         self.core.resume(at);
     }
 }
-pub fn mono82_env(_: &Make) -> Box<dyn Envelope> {
+pub fn monor82_env(_: &Make) -> Box<dyn Envelope> {
     Box::new(Four { core: Env::default(), three: false })
 }
-pub fn mono70_env(_: &Make) -> Box<dyn Envelope> {
+pub fn monom70_env(_: &Make) -> Box<dyn Envelope> {
     Box::new(Four { core: Env::building_up(0.08), three: true })
 }
-pub fn poly82_env(_: &Make) -> Box<dyn Envelope> {
+pub fn polyr82_env(_: &Make) -> Box<dyn Envelope> {
     Box::new(Four { core: Env::with_target(1.58), three: false })
 }
 
@@ -86,7 +86,7 @@ impl Envelope for Two {
         (self.core, self.stage) = (Ar::at(v), stage);
     }
 }
-pub fn duo78_env(_: &Make) -> Box<dyn Envelope> {
+pub fn duoa78_env(_: &Make) -> Box<dyn Envelope> {
     Box::new(Two { core: Ar::default(), stage: Stage::Idle })
 }
 
@@ -146,7 +146,7 @@ impl Lfo for Phase {
 pub fn phase_lfo(_: &Make) -> Box<dyn Lfo> {
     Box::new(Phase { core: lfo::Lfo::new(0x9e37_79b9), upwards: false })
 }
-pub fn poly78_lfo(_: &Make) -> Box<dyn Lfo> {
+pub fn polys78_lfo(_: &Make) -> Box<dyn Lfo> {
     Box::new(Phase { core: lfo::Lfo::new(1), upwards: true })
 }
 
@@ -164,14 +164,14 @@ impl Lfo for Integrator {
         self.0.restart_triangle();
     }
 }
-pub fn duo78_lfo(_: &Make) -> Box<dyn Lfo> {
+pub fn duoa78_lfo(_: &Make) -> Box<dyn Lfo> {
     Box::<Integrator>::default()
 }
-pub fn poly82_delay(since_s: f32, v: f32) -> f32 {
+pub fn polyr82_delay(since_s: f32, v: f32) -> f32 {
     let (wait, rise) = lfo::stepped_delay(v);
     ((since_s - wait) / rise.max(1e-3)).clamp(0.0, 1.0)
 }
-pub fn quad78_delay(since_s: f32, v: f32) -> f32 {
+pub fn quadr78_delay(since_s: f32, v: f32) -> f32 {
     lfo::swell(since_s, 10.0 * v * v)
 }
 
@@ -220,7 +220,7 @@ impl Sampler for Any {
         self.core.next(x, if s.by_key { s.key } else { s.cycle }, s.lag_s, sample_rate)
     }
 }
-pub fn duo78_sampler(m: &Make) -> Box<dyn Sampler> {
+pub fn duoa78_sampler(m: &Make) -> Box<dyn Sampler> {
     Box::new(Any { core: SampleHold::default(), noise: Noise::new(0x3c6e_f372 ^ (m.voice as u32 * 0x9e37)), pink: Pink::default() })
 }
 
@@ -241,7 +241,7 @@ impl Sampler for Clocked {
         self.core.next(soft, tick, 0.0005, sample_rate)
     }
 }
-pub fn quad78_sampler(_: &Make) -> Box<dyn Sampler> {
+pub fn quadr78_sampler(_: &Make) -> Box<dyn Sampler> {
     // the same noise in every voice, because its synth has one for all
     Box::new(Clocked { core: SampleHold::default(), noise: Noise::new(0x2545_f491), clock: 0.0 })
 }

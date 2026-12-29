@@ -2,7 +2,7 @@
 // gets a tone to work on), opens its editor in a window
 // for a moment, twice, saves a picture of it, unloads the synth just after closing a third, and prints one line for each. No sound. Exits with 1 if anything failed.
 //   x86_64-w64-mingw32-clang -O1 -I vendor/clap-wrapper/external/clap/include scripts/winhost.c -o winhost.exe -lopengl32 -lgdi32 -luser32
-//   winhost.exe Mono-82.clap editor.bmp [no-extensions | no-context | no-shaders]
+//   winhost.exe Mono-R82.clap editor.bmp [no-extensions | no-context | no-shaders]
 // The last argument simulates a computer whose graphics can't show the editor. It must then say so, and go on playing.
 #include <clap/clap.h>
 #include <windows.h>

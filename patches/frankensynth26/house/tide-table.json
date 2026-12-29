@@ -1,6 +1,6 @@
 {
   "name": "Tide Table",
-  "after": "Duo-78's sine sweeps Mono-70's ladder, slowly; every voice drifts by itself",
+  "after": "Duo-A78's sine sweeps Mono-M70's ladder, slowly; every voice drifts by itself",
   "demo": "40+47+56+63:3.6",
   "values": {
     "drift": 0.9, "osc1": 3, "osc1_wave": 3, "osc1_width": 0.2, "osc1_pwm": 0.5, "osc2": 4, "osc2_wave": 0,

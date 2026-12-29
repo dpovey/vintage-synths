@@ -18,23 +18,23 @@ the slots don't have. [Cables](#cables) replace the connections between the slot
 
 | Slot | Parts, in the order of their numbers |
 |---|---|
-| Oscillator 1, oscillator 2 | Mono-82, Poly-78, Mono-70, Poly-82, Duo-78, Quad-78, Digi-83 (two operators, one modulating the other), String-74 (a key's gate on a divided clock), Table-82 (six of its wavetables), Grid-71 (a sine that bends, a triangle that leans, a saw and a pulse) |
-| High-pass | off, Poly-82 (four positions), Duo-78, both after the filter; Quad-78, before it; Mono-78 and Mono-78 Late, before it, with a resonance |
-| Filter | Mono-70 (transistor ladder), Mono-82 (OTA stages, some bass given back), Poly-78 (OTA stages; also the filter of Poly-82 and Quad-78), Duo-78 (integrator cascade), Octa-80 (two-pole state-variable), Bass-81 (diode ladder, with little resonance below about 500 Hz), Mono-78 (two-pole Sallen-Key, diodes in the signal), Mono-78 Late (the same with buffers, diodes in the feedback), Twin-77 (a resonant high-pass, then a resonant low-pass, both state-variable), Grid-71 (diode ladder with equal capacitors, which whistles down to the lowest notes) |
-| Envelope 1, envelope 2 | Mono-82 (also Poly-78's and Duo-78's), Mono-70, Poly-82, Duo-78's attack-release |
-| LFO | Mono-82, Poly-78, Poly-82, Duo-78, Quad-78 |
-| Sample and hold | Duo-78, Quad-78 |
-| Ring modulator | off, Twin-77 (a sine with an envelope for its speed) |
-| Amplifier | Poly-78 (clean), Quad-78 (overloads) |
-| Chorus | off, Poly-82, Quad-78, String-74 (its ensemble), Twin-77 (chorus or tremolo, at one speed each) |
+| Oscillator 1, oscillator 2 | Mono-R82, Poly-S78, Mono-M70, Poly-R82, Duo-A78, Quad-R78, Digi-Y83 (two operators, one modulating the other), String-A74 (a key's gate on a divided clock), Table-P82 (six of its wavetables), Grid-E71 (a sine that bends, a triangle that leans, a saw and a pulse) |
+| High-pass | off, Poly-R82 (four positions), Duo-A78, both after the filter; Quad-R78, before it; Mono-K78 and Mono-K78 Late, before it, with a resonance |
+| Filter | Mono-M70 (transistor ladder), Mono-R82 (OTA stages, some bass given back), Poly-S78 (OTA stages; also the filter of Poly-R82 and Quad-R78), Duo-A78 (integrator cascade), Octa-Ob80 (two-pole state-variable), Bass-R81 (diode ladder, with little resonance below about 500 Hz), Mono-K78 (two-pole Sallen-Key, diodes in the signal), Mono-K78 Late (the same with buffers, diodes in the feedback), Twin-Y77 (a resonant high-pass, then a resonant low-pass, both state-variable), Grid-E71 (diode ladder with equal capacitors, which whistles down to the lowest notes) |
+| Envelope 1, envelope 2 | Mono-R82 (also Poly-S78's and Duo-A78's), Mono-M70, Poly-R82, Duo-A78's attack-release |
+| LFO | Mono-R82, Poly-S78, Poly-R82, Duo-A78, Quad-R78 |
+| Sample and hold | Duo-A78, Quad-R78 |
+| Ring modulator | off, Twin-Y77 (a sine with an envelope for its speed) |
+| Amplifier | Poly-S78 (clean), Quad-R78 (overloads) |
+| Chorus | off, Poly-R82, Quad-R78, String-A74 (its ensemble), Twin-Y77 (chorus or tremolo, at one speed each) |
 
-- **The mixer** is ours. Its ring modulator is Duo-78's, and takes both oscillators' pulses, unless a cable is in RING A or RING B. It clips softly at four times one
+- **The mixer** is ours. Its ring modulator is Duo-A78's, and takes both oscillators' pulses, unless a cable is in RING A or RING B. It clips softly at four times one
   oscillator's full level, because everything turned up would drive a filter far beyond what it does in its own synth.
-- **No duplicates:** where two synths share a block and its settings, the part is listed once and its plate names one of them. Quad-78's
-  envelope is left out too: it differs from Poly-82's by less than 2 %. Octa-80's four-pole is Poly-78's filter with its resonance stopped short of
-  ringing. Its oscillators have Duo-78's two waves, and its envelopes are ADSRs like Mono-82's with other times, so they aren't listed.
-- **Not every new block fits.** Grid-71's trapezoid and springs stay out: [why](matrix.md#in-frankensynth-26).
-- **Quad-78's pulse** has four widths on its own panel; here the width is continuous.
+- **No duplicates:** where two synths share a block and its settings, the part is listed once and its plate names one of them. Quad-R78's
+  envelope is left out too: it differs from Poly-R82's by less than 2 %. Octa-Ob80's four-pole is Poly-S78's filter with its resonance stopped short of
+  ringing. Its oscillators have Duo-A78's two waves, and its envelopes are ADSRs like Mono-R82's with other times, so they aren't listed.
+- **Not every new block fits.** Grid-E71's trapezoid and springs stay out: [why](matrix.md#in-frankensynth-26).
+- **Quad-R78's pulse** has four widths on its own panel; here the width is continuous.
 - **Unison, glide and the effects** are the shared ones.
 
 ## Rules that keep saved patches working
@@ -47,34 +47,34 @@ the slots don't have. [Cables](#cables) replace the connections between the slot
 - **A new part that needs a new control** gets a new parameter after the existing ones. Old patches then have it at its
   default. There are 109 parameters and 25 for the effects; `synth-surface` holds 256 (`MAX_PARAMS`).
 
-## Digi-83's operators as an oscillator
+## Digi-Y83's operators as an oscillator
 
 A pair fits where six operators would need too many controls. It has the chip's envelope steps and range of index, but clean
 sines instead of its rounded tables, because other oscillators don't have that grain either. Its phase and its index's envelope restart
 when a silent voice starts; a voice that still sounds keeps its phase, which avoids a click.
 
-## Table-82's wavetables as an oscillator
+## Table-P82's wavetables as an oscillator
 
 The tables are waves of the part, and the pulse's width is the place in the table, so the width's LFO and the matrix move it without a new parameter. It
-always sounds as Table-82's ORIGINAL, at the hardware's own clock. A table outside these six needs a new wave at the end of the list.
+always sounds as Table-P82's ORIGINAL, at the hardware's own clock. A table outside these six needs a new wave at the end of the list.
 
-## Grid-71's shapes as an oscillator
+## Grid-E71's shapes as an oscillator
 
-The pulse's width is the SHAPE of all its waves, as for Table-82, so its LFO and the matrix move it. The bent sine loses the direct current it has in Grid-71. Its filter keeps its bass as the resonance rises, unlike the others, so it gets
+The pulse's width is the SHAPE of all its waves, as for Table-P82, so its LFO and the matrix move it. The bent sine loses the direct current it has in Grid-E71. Its filter keeps its bass as the resonance rises, unlike the others, so it gets
 up to 6 dB softer instead, and its whistle stops at 2.5 times one oscillator's level.
 
-## Twin-77's filter as one part
+## Twin-Y77's filter as one part
 
 Its halves belong together: one envelope moves both, the high-pass 0.47 times as far. So the pair is one part of the filter slot, with a
 cutoff and resonance more (`pair_freq`, `pair_res`), and the high-pass slot stays free. A filter with a high-pass inside answers
 `Filter::next_pair`; the others ignore what it adds.
 
-## String-74's divider as an oscillator
+## String-A74's divider as an oscillator
 
 Its voices must share a phase, so the phase isn't the part's. `Frankensynth` runs one `Divider` for each of the two oscillator slots, and each voice's part is
 told where that stands for its key (`Note::clock`). What all voices share tunes the clock itself: TUNE, the bender, pitch, fine and the LFO. What one
 voice does alone, a glide or a row of the matrix, the part adds to the phase, and octaves then keep their distance but no longer line
-up until the next key. Two String-74 oscillators at one pitch add up; FINE spreads them. Three things differ from the original:
+up until the next key. Two String-A74 oscillators at one pitch add up; FINE spreads them. Three things differ from the original:
 
 - In Unison each voice starts at its own phase, because eight equal waves would only be louder.
 - DRIFT is left out, as the original can't drift against itself.
@@ -82,7 +82,7 @@ up until the next key. Two String-74 oscillators at one pitch add up; FINE sprea
 
 ## Two ring modulators
 
-The mixer's knob is Duo-78's, inside each voice, before the filter. Twin-77's has a slot of its own because it works elsewhere: one for all voices,
+The mixer's knob is Duo-A78's, inside each voice, before the filter. Twin-Y77's has a slot of its own because it works elsewhere: one for all voices,
 between their sum and the amplifier, as in its synth. Its envelope starts with the first key of a phrase. The matrix belongs to each voice, so it
 can't reach this slot.
 
@@ -96,8 +96,8 @@ Every voice has all the parts from the start, so a change allocates nothing.
 
 ## Where things live
 
-- `synth-dsp` keeps the blocks, which know no synth. Five formulas were inside plug-ins and moved there: Mono-70's wave
-  shapes, Duo-78's cutoff ceiling, Poly-82's clock-divided pitch and LFO delay, and Quad-78's overload and LFO fade. A
+- `synth-dsp` keeps the blocks, which know no synth. Five formulas were inside plug-ins and moved there: Mono-M70's wave
+  shapes, Duo-A78's cutoff ceiling, Poly-R82's clock-divided pitch and LFO delay, and Quad-R78's overload and LFO fade. A
   test in each of the four plug-ins holds a rendering from before the move.
 - `synth-parts` has a trait for each kind of part, and in `lists.rs` one line for each part: its id, the synth it came
   from, what it can do, and how to make it. This is the only crate that knows both.
@@ -117,7 +117,7 @@ The tests then play it with every filter, check its level and swap it while it s
 
 Below each row of modules is a rail of jacks. **A connection that is there anyway is a cable already plugged in:** putting a plug in an input
 takes the place of what comes there from inside, and taking it out brings that back. [Cable note](cables.md): what a jack is, how cables
-are saved, and what happens to damaged ones. Those rules and that code are Mono-78's, already in `synth-surface` and `synth-panel`.
+are saved, and what happens to damaged ones. Those rules and that code are Mono-K78's, already in `synth-surface` and `synth-panel`.
 
 | Option | For | Against | Verdict |
 |---|---|---|---|
@@ -135,7 +135,7 @@ are saved, and what happens to damaged ones. Those rules and that code are Mono-
 | Filter | `filter` | `filter_in`: the high-pass, or the mixer. `cut_env`, `cut_lfo`, `cut_key`: what ENV 1, LFO and KEY set the amount of |
 | Envelope 1 | `env1` | `gate1`: the key. It starts above a quarter and lets go below 0.15 |
 | Envelope 2 / Amp | `env2`, `voice` | `vca_in`: the filter, or the high-pass. `vca_add`: nothing; it is added to the first. `vca_cv`: envelope 2 |
-| Sample and hold | `held` | `sh_in`: SOURCE. `sh_trig`: TRIGGER. For Duo-78's; Quad-78's has its own noise and clock |
+| Sample and hold | `held` | `sh_in`: SOURCE. `sh_trig`: TRIGGER. For Duo-A78's; Quad-R78's has its own noise and clock |
 | Modulation | | `row1` to `row6`: what FROM says |
 | LFO, keys | `lfo`, `key`, `gate`, `velocity`, `wheel`, `pressure` | |
 | Ring modulator slot, amplifier, chorus | `voices` (their sum), `rm`, `amp`, `chorus` | `rm_in`, `amp_in`, `chorus_in`: the module before it. `out_in`: the chorus |
@@ -154,7 +154,7 @@ are saved, and what happens to damaged ones. Those rules and that code are Mono-
 - **From a voice into a shared module**, the voices are added up, each through its own amplifier and pan first. Without that, an oscillator would drone on and stop
   with a click.
 - **Envelope 2 always ends a voice**, also with a cable in `vca_cv`: a voice fades out over the envelope's last 2 %. So no cable makes a sound without a key.
-- **String-74's clock** is one for all voices. A cable in `key1` or `fm1` moves each voice's phase against it, as a row of the matrix does.
+- **String-A74's clock** is one for all voices. A cable in `key1` or `fm1` moves each voice's phase against it, as a row of the matrix does.
 - **The LFO** has no input: it runs before the voices, and nothing in its slot is connected from inside.
 
 ### Loops

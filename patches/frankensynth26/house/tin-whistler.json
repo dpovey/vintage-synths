@@ -1,6 +1,6 @@
 {
   "name": "Tin Whistler",
-  "after": "Twin-77's filter squeezed to a narrow band around Digi-83's operators, stepped by Quad-78's random clock",
+  "after": "Twin-Y77's filter squeezed to a narrow band around Digi-Y83's operators, stepped by Quad-R78's random clock",
   "demo": "50:.18:.02 57:.18:.02 62:.18:.02 65:.18:.02 69:.18:.02 65:.18:.02 62:.18:.02 57:.8",
   "values": {
     "osc1": 6, "osc1_ratio": 3, "osc1_index": 0.78, "osc1_feedback": 0.5, "osc1_index_d": 0.6, "osc1_index_s": 0.7, "osc2": 2,

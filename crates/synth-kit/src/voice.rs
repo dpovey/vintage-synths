@@ -69,7 +69,7 @@ const TAIL_S: f32 = 0.02;
 const LIGHT_S: f32 = 0.09;
 /// A strip with its fader at the start, struck hard, comes to about this much of full scale.
 const GAIN: f32 = 0.9;
-/// After the volume, so that a kit is about as loud as Drum-80's with VOLUME where it starts. It also makes up for the pan's 3 dB.
+/// After the volume, so that a kit is about as loud as Drum-R80's with VOLUME where it starts. It also makes up for the pan's 3 dB.
 const MAKE_UP: f32 = 2.0 * std::f32::consts::SQRT_2;
 
 struct Voice {

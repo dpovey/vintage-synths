@@ -1,6 +1,6 @@
 {
   "name": "Clear over Dark",
-  "after": "String-74's tones, dulled by Octa-80's filter, under Digi-83's struck operators. The cable takes the operators past the filter, straight to the amplifier",
+  "after": "String-A74's tones, dulled by Octa-Ob80's filter, under Digi-Y83's struck operators. The cable takes the operators past the filter, straight to the amplifier",
   "demo": "48+55:1.6:0 64:.5:.05 67:.5:.05 72:.5:.1 45+52:1.6:0 60:.5:.05 64:.5:.05 71:.9",
   "cables": ["osc2 > vca_add"],
   "values": {

@@ -1,9 +1,0 @@
-{
-  "name": "Borrowed Voice",
-  "after": "Only what comes in at the side, for Talk-77 Insert; its treble is made into the consonants",
-  "values": {
-    "osc_gate": 1,
-    "noise_gate": 1,
-    "s_generator": 1
-  }
-}

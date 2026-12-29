@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample-F83: from a file to the sound</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1280px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:680px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>As in our other synths</span><span><i style="color:var(--split)"></i>Changed for a sampler</span><span><i style="color:var(--unk)"></i>New</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 894 356" role="group" aria-label="Files, drawings and calculated sounds go into a bank of eight. Keys choose a card and a pitch, which reads the bank through a converter and a filter to the output. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=158,H=54,X=[8,248,488,728],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, Grid-E71, Desk-E71, inputs, outputs, decision, check
+const N=[
+["file", 0, 0, "WAV or AIFF", "dialog, drop, scripts", "unk", "None of our other synths hears a file. Digi-Y83 reads patch files of up to 1 MB.", "Files up to 64 MB, 8 to 32 bits, any rate; the first 30 s are kept, as mono.", "A path, or bytes from scripts/synth", "Samples, the file's note and loop", "A thread of its own reads; the audio thread never waits", "good files of each depth; damaged, cut and huge ones"],
+["convert", 1, 0, "Convert", "16,384 samples, 8 bits", "unk", "Table-P82's waves are calculated once, 128 samples each.", "The silent ends come off, the note is found, and the sound is resampled so that whole cycles fit each of 128 segments.", "Samples", "128 segments of 128 bytes", "As the magazine articles say of the original: only whole cycles in a segment loop and tune well", "pitch within a cent on test tones; 10 s at 96 kHz in 31 ms"],
+["draw", 0, 1, "Pages 4, 5 and 6", "harmonics and waves", "unk", "Table-P82 plays its 32 calculated tables as they are.", "32 harmonics at 32 times, a loudness for each time, and every sample of a segment, drawn with the mouse.", "The mouse", "A changed sound, heard at once", "Harmonics of a recording are found by ANALYSE, but its wave changes only with COMPUTE", "harmonics come out at the levels drawn"],
+["made", 0, 2, "36 sounds of our own", "calculated", "split", "Hybrid-R87's hundred short sounds are calculated when it starts.", "Voices, strings, stabs, basses and drums, calculated when they are asked for, 15 ms at most.", "A name", "A sound", "No recording and nothing of the original's library is in the repo", "each has sound, no clipping, and starts at zero"],
+["bank", 2, 1, "Bank", "8 sounds, 128 KB", "unk", "Desk-E71's sequencer events: atomic cells that panel and engine share.", "The same way: the panel writes, the engine reads, and neither waits. A changed sound is copied before the next run of samples.", "Sounds", "What each voice card plays", "Another sound in a slot lets its notes go in 3 ms; an edited one goes on playing", "reading while writing; replacing while playing"],
+["state", 2, 2, "Project", "saved whole", "split", "Desk-E71: 34 kB of pins and events in one text field.", "All eight sounds as compressed text: 243 bytes if silent, 186 KB for noise.", "The bank", "Text", "A project never needs the files again. Damaged text gives the sounds it starts with", "saved and loaded; seven kinds of damage"],
+["patch", 1, 2, "Patches", "sounds by name", "ok", "Parameters, cables and sequences in JSON.", "The same, with the names of eight of its own sounds.", "JSON", "Parameters, sounds", "A patch from outside can also hold whole sounds", "every name exists"],
+["keys", 2, 0, "Keys to voices", "eight cards", "ok", "Eight voices of one patch; the oldest is taken.", "Eight cards. A key plays the chosen sound, or all sounds whose range it is in. MIDI channels do nothing special.", "MIDI", "A card, a sound, a pitch", "The original had one voice for each key too", "ranges, stealing, eight at once"],
+["rate", 3, 0, "Playback rate", "the pitch", "unk", "Table-P82 reads its waves at 40 kHz whatever the note, and so aliases by design.", "Each card has a clock of its own: one sample of the memory for each tick, in 1,024 steps an octave.", "A pitch", "2 to 535 thousand samples a second", "The images of a low rate stay, because the original has them; they go up and down with the key", "0.01 cent from the original's grid"],
+["dac", 3, 1, "8-bit converter", "a staircase", "unk", "Table-P82's converter steps at 40 kHz and folds as the original does.", "The steps of each card are cut off cleanly above our own range, so that nothing of ours folds back.", "Bytes, the envelope", "Steps", "The envelope is the converter's reference, as in the original, so quiet notes keep 8 bits", "folding 94 dB down; first image at the calculated level"],
+["filter", 3, 2, "Low-pass", "four poles, no resonance", "split", "The filters of the other synths have resonance and a curve.", "Four equal poles. FILTER 1 to 15 sets it against the pitch, in steps of an octave of the key.", "Steps", "The sound", "The original's pitch register moves the filter an octave at a time. BY KEY is ours", "within 0.15 dB of the calculated curve to its corner"],
+["out", 3, 3, "Pan, mix, effects", "shared", "ok", "Mix at twice the rate, down once, then the effects.", "The same. Pan for each sound is ours: the original had an output for each card.", "Eight cards", "Stereo", "One output pair keeps it an ordinary instrument", "1.9 % of a core at most with eight voices"],
+["pager", 2, 3, "Page R", "patterns and songs", "unk", "Desk-E71 plays 256 events from one memory; Drum-R80 a pattern of 16 steps.", "Up to 255 bars for eight lines of one note each, a song of 255 steps, and 26 sections it can call.", "The host's tempo and place, the mouse, keys while it records", "Notes for the card of each line", "The place is worked out from the host's for every tick, not counted, so a jump or a cycle can't put it out", "within 1.5 samples from 60 to 300 beats a minute; jumps, cycles, count-in"],
+["screen", 1, 1, "Screen", "green on black", "unk", "Panels of knobs in the original's layout.", "Eight pages in the manner of the original's, drawn by us, with the mouse as the light pen.", "The bank, the voices' places", "Pictures", "Nothing of the original's graphics or letters is copied", "looked at in the size of a 13-inch screen"]
+];
+const E=[["file", "convert"], ["convert", "bank"], ["draw", "screen"], ["screen", "bank"], ["made", "patch"], ["patch", "bank"], ["bank", "state"], ["keys", "rate"], ["pager", "rate"], ["bank", "dac"], ["rate", "dac"], ["dac", "filter"], ["filter", "out"]];
+const T={ok:"As in our other synths",split:"Changed for a sampler",unk:"New"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b,back])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:back?"e maybe":"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("Our other synths",n[6],"Sample-F83",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("rate");
+</script>
+</body>
+</html>

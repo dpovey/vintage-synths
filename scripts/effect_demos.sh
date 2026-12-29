@@ -1,57 +1,57 @@
 #!/bin/zsh
-# Render the effects', Talk-77's and Mono-78 Insert's demos into demo/, offline, after scripts/check.sh has built the bundles. The notes and patches are our own.
+# Render the effects', Talk-E77's and Mono-K78 Insert's demos into demo/, offline, after scripts/check.sh has built the bundles. The notes and patches are our own.
 set -euo pipefail
 cd "${0:A:h}/.."
 W=target/check/demos; mkdir -p $W
 host() { local n=$1 s=$2; shift 2; target/auhost "target/bundle/$n.component/Contents/MacOS/$n" $s "$@" | { grep '^run' || true; }; }
 keep() { afconvert -f m4af -d aac -b 192000 $1 demo/$2.m4a; }   # why not WAV: scripts/demo.py
 
-# The compressor every synth has: Digi-83's bass with soft and hard notes in turn, without it and then with it, about as loud
+# The compressor every synth has: Digi-Y83's bass with soft and hard notes in turn, without it and then with it, about as loud
 uneven() { local n; for n in 21:70:.4 21:18:.4 2d:30:.2 2b:7f:.2 28:20:.4 28:78:.4 26:28:.4 26:70:.4 24:18:.4 28:7f:.8; do
   print -r -- midi 90 ${${(s.:.)n}[1]} ${${(s.:.)n}[2]} run ${${(s.:.)n}[3]} midi 80 ${${(s.:.)n}[1]} 0; done; }
-host Digi-83 Dg83 ctl '{"cmd":"patch","name":"Finger Bass"}' run .1 ${=$(uneven)} ${=$(uneven)} run 1 \
+host Digi-Y83 Dg83 ctl '{"cmd":"patch","name":"Finger Bass"}' run .1 ${=$(uneven)} ${=$(uneven)} run 1 \
   set 'FX Compressor=1' set 'FX Compressor Threshold=0.15' set 'FX Compressor Ratio=0.8' set 'FX Compressor Level=0.81' ${=$(uneven)} ${=$(uneven)} run 1 wav $W/comp.wav
 keep $W/comp.wav effects-compressor
 
 # Echo in the song's tempo: an arpeggio at 104 bpm with a free time of 350 ms, then with a dotted eighth, which stays in time when the song goes
 # to 84 halfway
 chord() { local n; for n in 34 3b 40 43; do print -r -- midi $1 $n $2; done; }
-host Quad-78 Qu78 ctl '{"cmd":"patch","name":"Dotted Lanterns"}' set 'FX Echo Note=0' set 'FX Echo Time=0.523' tempo 104 play 0 run .1 \
+host Quad-R78 Qu78 ctl '{"cmd":"patch","name":"Dotted Lanterns"}' set 'FX Echo Note=0' set 'FX Echo Time=0.523' tempo 104 play 0 run .1 \
   ${=$(chord 90 60)} run 6.9 ${=$(chord 80 0)} run 1.5 \
   set 'FX Echo Note=8' ${=$(chord 90 60)} run 6.9 tempo 84 run 7 ${=$(chord 80 0)} run 2 wav $W/echo.wav
 keep $W/echo.wav effects-tempo-echo
 
-# Chorus-82 and Ensemble-74: the same three chords with the effect off, then with each of its settings. The chorus hears two saws of Poly-78, all voices
-# alike and in the middle; the ensemble String-74 without its own ensemble, and then those saws
+# Chorus-R82 and Ensemble-A74: the same three chords with the effect off, then with each of its settings. The chorus hears two saws of Poly-S78, all voices
+# alike and in the middle; the ensemble String-A74 without its own ensemble, and then those saws
 chords() { local c n; for c in 32:39:3d:41 2e:3a:3d:41 33:3a:3f:43; do
   for n in ${(s.:.)c}; do print -r -- midi 90 $n 60; done; print -r -- run 1.4
   for n in ${(s.:.)c}; do print -r -- midi 80 $n 0; done; print -r -- run .05; done; }
 saws='{"cmd":"patch","name":"Saws","values":{"b_fine":0,"b_freq":-12,"cutoff":0.62,"resonance":0.1,"env_amt":0.15,"attack":0.02,"release":0.25,"sustain":1,"vintage":0,"spread":0,"volume":0.7}}'
-host Poly-78 Po78 ctl $saws run .1 ${=$(chords)} run .7 wav $W/saws.wav
-host String-74 St74 ctl '{"cmd":"patch","name":"Bare Dividers"}' set Volume=0.5 run .1 ${=$(chords)} run .7 wav $W/strings.wav
+host Poly-S78 Po78 ctl $saws run .1 ${=$(chords)} run .7 wav $W/saws.wav
+host String-A74 St74 ctl '{"cmd":"patch","name":"Bare Dividers"}' set Volume=0.5 run .1 ${=$(chords)} run .7 wav $W/strings.wav
 C=(); for n in 0 1 2 3; do C+=(set Chorus=$n feed $W/saws.wav run 5.1); done
-host Chorus-82 aufx:Ch82 $C wav $W/chorus.wav
-keep $W/chorus.wav chorus82-settings
+host Chorus-R82 aufx:Ch82 $C wav $W/chorus.wav
+keep $W/chorus.wav chorusr82-settings
 C=(); for s in strings saws; do for n in 0 1; do C+=(set Modulation=$n feed $W/$s.wav run 5.1); done; done
-host Ensemble-74 aufx:En74 $C wav $W/ensemble.wav
-keep $W/ensemble.wav ensemble74-off-on
+host Ensemble-A74 aufx:En74 $C wav $W/ensemble.wav
+keep $W/ensemble.wav ensemblea74-off-on
 
-# Phase-74: one noise explosion from Duo-78, dry; through the unit; and through one with a fault
+# Phase-Cm74: one noise explosion from Duo-A78, dry; through the unit; and through one with a fault
 boom='{"cmd":"patch","name":"Explosion","values":{"level1":0,"level2":0,"noise":1,"noise_type":0,"cutoff":0.93,"resonance":0.12,"vcf_env":0,
   "vcf_key":0,"attack":0.005,"decay":4.5,"sustain":0,"release":4.5,"vca_env_from":1,"volume":0.8}}'
-host Duo-78 Du78 ctl "${boom//$'\n'/}" run .1 midi 90 24 7F run 5 midi 80 24 0 run .5 wav $W/explosion.wav
-host Phase-74 aufx:Ph74 set Output=0 feed $W/explosion.wav run 5.4 \
+host Duo-A78 Du78 ctl "${boom//$'\n'/}" run .1 midi 90 24 7F run 5 midi 80 24 0 run .5 wav $W/explosion.wav
+host Phase-Cm74 aufx:Ph74 set Output=0 feed $W/explosion.wav run 5.4 \
   set Output=1 set 'Delay Bias=0.12' set 'Control Sensitivity=0.75' feed $W/explosion.wav run 5.4 \
   set Fault=0.7 feed $W/explosion.wav run 5.4 wav $W/phase.wav
-keep $W/phase.wav phase74-explosion
+keep $W/phase.wav phasecm74-explosion
 
-# Tape-70: a bass phrase from Mono-82, two bars at 120 bpm, and the "gulp" before its notes. It is recorded and turned round, played into
+# Tape-70: a bass phrase from Mono-R82, two bars at 120 bpm, and the "gulp" before its notes. It is recorded and turned round, played into
 # our reverb, and that is recorded and turned round again; then it is set 40 ms early against the dry phrase.
 P=(ctl '{"cmd":"patch","name":"Tape Bass","values":{"saw":0.9,"pulse":0.5,"sub":0.6,"range":2,"cutoff":0.42,"resonance":0.25,"env_amt":0.35,"attack":0.002,"decay":0.35,"sustain":0.25,"release":0.08,"volume":0.8}}')
 note() { P+=(midi 90 $1 70 run $2 midi 80 $1 0 run $3); }
 P+=(run .1) L=$W/bass.wav
 for n in 21:.34:.16 21:.12:.13 24:.2:.05 28:.6:.4 21:.34:.16 21:.12:.13 1F:.2:.05 1C:.7:.3; do note ${(s.:.)n}; done
-host Mono-82 Mo82 $P run 1 wav $W/bass0.wav
+host Mono-R82 Mo82 $P run 1 wav $W/bass0.wav
 tail -c +$((44 + 4 * 4864 + 1)) $W/bass0.wav > $W/bass.raw   # without the block in which the patch was loaded
 python3 - $W <<'PY'
 import sys, wave
@@ -92,21 +92,21 @@ host Tape-70 aufx:Ta70 set Input=1 set Motor=0.55 set Wow=0.3 set Drive=0.5 set 
   set Input=0 set Key=1 set 'Echo Mix=0.3' set 'Echo Time=0.55' run 3.6 set Reverse=1 run 3 set Key=0 run 4 wav $W/motor.wav
 keep $W/motor.wav tape70-motor
 
-# Talk-77: the answer in the theme, and Quad-78's chords speaking through the insert. Its patches are a reel of scripts/demo.py
-python3 scripts/demo.py $W patches/talk77/songs/doctor-who-answer.json > /dev/null
-keep $W/talk77-doctor-who-answer.wav talk77-answer
-host Quad-78 Qu78 ctl '{"cmd":"patch","name":"Vortex Chords"}' run .1 midi 90 34 60 midi 90 37 60 midi 90 3b 60 midi 90 40 60 run 3.4 \
+# Talk-E77: the answer in the theme, and Quad-R78's chords speaking through the insert. Its patches are a reel of scripts/demo.py
+python3 scripts/demo.py $W patches/talke77/songs/doctor-who-answer.json > /dev/null
+keep $W/talke77-doctor-who-answer.wav talke77-answer
+host Quad-R78 Qu78 ctl '{"cmd":"patch","name":"Vortex Chords"}' run .1 midi 90 34 60 midi 90 37 60 midi 90 3b 60 midi 90 40 60 run 3.4 \
   midi 80 34 0 midi 80 37 0 midi 80 3b 0 midi 80 40 0 midi 90 32 60 midi 90 36 60 midi 90 39 60 midi 90 3e 60 run 3.4 wav $W/quad.wav
-host Talk-77 aufx+:Ti77@1 ctl '{"cmd":"patch","name":"Borrowed Voice"}' set 'Noise Gate=0' set 'FX Reverb=1' feed demo/talk77-voice.wav side $W/quad.wav run 7 wav $W/insert.wav
-keep $W/insert.wav talk77-insert
+host Talk-E77 aufx+:Ti77@1 ctl '{"cmd":"patch","name":"Borrowed Voice"}' set 'Noise Gate=0' set 'FX Reverb=1' feed demo/talke77-voice.wav side $W/quad.wav run 7 wav $W/insert.wav
+keep $W/insert.wav talke77-insert
 
-# Mono-78 Insert: a plucked string as it is, then with each patch that hears it; and a drum pattern the same way. Both sounds are calculated
-python3 scripts/demo.py $W patches/mono78/house/{second-player,opened-by-hand,floor-below,struck-by-drums}.json > /dev/null
-for s in guitar drums; do host Chorus-82 aufx:Ch82 set Chorus=0 feed target/sounds/$s.wav run ${${s/guitar/6.6}/drums/4.6} wav $W/$s.wav; done
-python3 - $W/external.wav $W/{guitar,mono78-second-player,mono78-opened-by-hand,mono78-floor-below,drums,mono78-struck-by-drums}.wav <<'P'
+# Mono-K78 Insert: a plucked string as it is, then with each patch that hears it; and a drum pattern the same way. Both sounds are calculated
+python3 scripts/demo.py $W patches/monok78/house/{second-player,opened-by-hand,floor-below,struck-by-drums}.json > /dev/null
+for s in guitar drums; do host Chorus-R82 aufx:Ch82 set Chorus=0 feed target/sounds/$s.wav run ${${s/guitar/6.6}/drums/4.6} wav $W/$s.wav; done
+python3 - $W/external.wav $W/{guitar,monok78-second-player,monok78-opened-by-hand,monok78-floor-below,drums,monok78-struck-by-drums}.wav <<'P'
 import sys, wave
 with wave.open(sys.argv[1], "wb") as w:
     w.setparams((2, 2, 48000, 0, "NONE", ""))
     for f in sys.argv[2:]: w.writeframes(wave.open(f).readframes(10**9))
 P
-keep $W/external.wav mono78-external
+keep $W/external.wav monok78-external

@@ -80,21 +80,21 @@ fn enamel(k: Skin) -> (Color32, Color32, Color32) {
     match k {
         Skin::Plain => (Color32::from_rgb(0xc9, 0xcb, 0xcc), Color32::from_rgb(0xb2, 0xb5, 0xb7), Color32::from_rgb(0x1e, 0x20, 0x24)),
         Skin::Blank => (Color32::from_rgb(0x96, 0x99, 0x9c), Color32::from_rgb(0x86, 0x89, 0x8c), Color32::from_rgb(0x1e, 0x20, 0x24)),
-        Skin::Mono82 => of(MOULDED),
-        Skin::Poly78 => of(BLACK),
-        Skin::Mono70 => of(UPRIGHT),
-        Skin::Poly82 => of(BANDED),
-        Skin::Duo78 => of(DIAGRAM),
-        Skin::Quad78 => of(CONSOLE),
-        Skin::Twin77 => of(TOURING),
-        Skin::Octa80 => (pinstripe::PLASTIC, pinstripe::PLASTIC, pinstripe::INK),
-        Skin::Bass81 => SILVER.into(),
-        Skin::Digi83 => (Color32::from_rgb(0x2f, 0x29, 0x26), Color32::from_rgb(0x23, 0x1f, 0x1d), Color32::from_rgb(0xe0, 0xda, 0xcf)),
-        Skin::String74 => (Color32::from_rgb(0x20, 0x20, 0x22), Color32::from_rgb(0x15, 0x15, 0x17), CABINET.ink),
-        Skin::Mono78 => of(PATCHBAY),
-        Skin::Table82 => (keyed::BLUE.0, keyed::BLUE.1, keyed::PALE),
+        Skin::MonoR82 => of(MOULDED),
+        Skin::PolyS78 => of(BLACK),
+        Skin::MonoM70 => of(UPRIGHT),
+        Skin::PolyR82 => of(BANDED),
+        Skin::DuoA78 => of(DIAGRAM),
+        Skin::QuadR78 => of(CONSOLE),
+        Skin::TwinY77 => of(TOURING),
+        Skin::OctaOb80 => (pinstripe::PLASTIC, pinstripe::PLASTIC, pinstripe::INK),
+        Skin::BassR81 => SILVER.into(),
+        Skin::DigiY83 => (Color32::from_rgb(0x2f, 0x29, 0x26), Color32::from_rgb(0x23, 0x1f, 0x1d), Color32::from_rgb(0xe0, 0xda, 0xcf)),
+        Skin::StringA74 => (Color32::from_rgb(0x20, 0x20, 0x22), Color32::from_rgb(0x15, 0x15, 0x17), CABINET.ink),
+        Skin::MonoK78 => of(PATCHBAY),
+        Skin::TableP82 => (keyed::BLUE.0, keyed::BLUE.1, keyed::PALE),
         Skin::Strip => (Color32::from_rgb(0x2b, 0x2d, 0x30), Color32::from_rgb(0x1e, 0x20, 0x22), Color32::from_rgb(0xe4, 0xe4, 0xe0)),
-        Skin::Grid71 => of(SUITCASE),
+        Skin::GridE71 => of(SUITCASE),
     }
 }
 
@@ -132,74 +132,74 @@ fn module(rack: &Pen, r: Rect, title: &str, skin: Skin, accent: Color32) {
                 }
             }
         }
-        Skin::Mono82 => {
+        Skin::MonoR82 => {
             plain(10.5);
             for (y, c) in [(23.0, Color32::from_gray(0x3a)), (24.4, shine(50))] { p.line(pos2(r.min.x + 5.0, r.min.y + y), pos2(r.max.x - 5.0, r.min.y + y), 1.4, c) }
         }
-        Skin::Poly78 => {
+        Skin::PolyS78 => {
             let r = r.shrink2(vec2(10.0, 0.0));
             let line = Rect::from_min_max(pos2(r.min.x, at.y), pos2(r.max.x, r.max.y - 5.0));
             p.edge(line, 6.0, 1.5, ink);
             p.fill(Rect::from_center_size(at, vec2(p.print_width(title, 9.0) + 10.0, 5.0)), 0.0, top);
             p.print(at, title, 9.0, accent);
         }
-        Skin::Mono70 => {
+        Skin::MonoM70 => {
             p.heading(at + vec2(0.0, 1.0), title, 14.0);
             for x in [r.min.x + 4.0, r.max.x - 4.0] { p.line(pos2(x, r.min.y + 8.0), pos2(x, r.max.y - 12.0), 1.4, ink) }
         }
-        Skin::Poly82 => {
+        Skin::PolyR82 => {
             p.fill(Rect::from_min_max(r.min + vec2(1.0, 4.0), pos2(r.max.x - 1.0, r.min.y + 22.0)), 0.0, accent);
             plain(10.5);
         }
-        Skin::Duo78 => {
+        Skin::DuoA78 => {
             let wide = p.p.layout_no_wrap(title.into(), FontId::new(9.5 * p.s, moulded::lettering()), ink).size().x / p.s + 16.0;
             p.edge(Rect::from_min_max(pos2(r.min.x + 5.0, at.y), r.max - vec2(5.0, 5.0)), 0.0, 1.5, ORANGE);
             p.fill(Rect::from_center_size(at, vec2(wide, 15.0)), 1.0, ORANGE);
             p.bold(at, Align2::CENTER_CENTER, title, 9.5, Color32::from_gray(0x14));
         }
-        Skin::Quad78 => {
+        Skin::QuadR78 => {
             p.edge(Rect::from_min_max(bar.min, pos2(bar.max.x, r.max.y - 5.0)), 1.5, 0.9, ink);
             p.fill(bar, 1.0, CREAM);
             let wide = p.p.layout_no_wrap(title.into(), FontId::new(9.5 * p.s, moulded::lettering()), ink).size().x / p.s + 14.0;
             p.fill(Rect::from_center_size(at, vec2(wide, 12.6)), 1.0, ORANGE);
             p.bold(at, Align2::CENTER_CENTER, title, 9.5, ink);
         }
-        Skin::Twin77 => {
+        Skin::TwinY77 => {
             p.edge(Rect::from_min_max(pos2(r.min.x + 5.0, at.y), r.max - vec2(5.0, 5.0)), 3.0, 1.4, ink);
             p.fill(Rect::from_center_size(at, vec2(p.print_width(title, 9.0) + 12.0, 6.0)), 0.0, top);
             p.bold(at, Align2::CENTER_CENTER, title, 9.0, ink);
         }
-        Skin::Mono78 => {
+        Skin::MonoK78 => {
             patchbay::fine(p, r.min + vec2(14.0, 13.0), Align2::LEFT_CENTER, title, 9.0);
             // the thick lines between its sections
             for x in [r.min.x + 5.0, r.max.x - 5.0] { p.line(pos2(x, r.min.y + 16.0), pos2(x, r.max.y - 8.0), 1.7, ink) }
         }
         // a thick frame, broken by its title
-        Skin::Table82 => {
+        Skin::TableP82 => {
             p.edge(Rect::from_min_max(pos2(r.min.x + 5.0, at.y), r.max - vec2(5.0, 5.0)), 6.0, 2.2, ink);
             let wide = p.p.layout_no_wrap(title.into(), FontId::new(9.5 * p.s, moulded::lettering()), ink).size().x / p.s + 12.0;
             p.fill(Rect::from_center_size(at, vec2(wide, 6.0)), 0.0, mix(top, bottom, 0.08));
             p.bold(at, Align2::CENTER_CENTER, title, 9.5, ink);
         }
         // small print, and a thin black line round it all
-        Skin::Grid71 => {
+        Skin::GridE71 => {
             p.edge(Rect::from_min_max(pos2(r.min.x + 5.0, at.y), r.max - vec2(5.0, 5.0)), 0.0, 1.1, ink);
             let wide = p.p.layout_no_wrap(title.into(), FontId::new(9.0 * p.s, diagram::lettering()), ink).size().x / p.s + 12.0;
             p.fill(Rect::from_center_size(at, vec2(wide, 6.0)), 0.0, mix(top, bottom, 0.08));
             suitcase::fine(p, at, Align2::CENTER_CENTER, title, 9.0, ink);
         }
-        Skin::Octa80 => {
+        Skin::OctaOb80 => {
             // the lines stop at the title and leave the controls alone
             let y = |i: usize| r.min.y + 6.0 + 7.0 * i as f32;
             for i in 0..3 { p.line(pos2(r.min.x + 14.0, y(i)), pos2(r.max.x - 14.0, y(i)), 1.1, pinstripe::BLUE) }
             pinstripe::caption(p, at, title, 9.0);
         }
-        Skin::Bass81 => {
+        Skin::BassR81 => {
             plated::tab(p, at, title, 9.5);
             p.line(pos2(r.min.x + 8.0, r.min.y + 25.0), pos2(r.max.x - 8.0, r.min.y + 25.0), 1.1, ink);
         }
         // a teal button for a title, on the line that runs above a group of them
-        Skin::Digi83 => {
+        Skin::DigiY83 => {
             p.line(pos2(r.min.x + 14.0, at.y), pos2(r.max.x - 14.0, at.y), 1.1, digital::VIOLET);
             let key = Rect::from_center_size(at, vec2(p.p.layout_no_wrap(title.into(), FontId::new(9.5 * p.s, moulded::lettering()), ink).size().x / p.s + 18.0, 15.0));
             p.fill(key.expand(2.0), 0.0, top);
@@ -208,7 +208,7 @@ fn module(rack: &Pen, r: Rect, title: &str, skin: Skin, accent: Color32) {
         }
         Skin::Strip => {}
         // a nameplate with a silver rim
-        Skin::String74 => {
+        Skin::StringA74 => {
             let plate = Rect::from_center_size(at + vec2(0.0, 0.5), vec2(p.p.layout_no_wrap(title.into(), FontId::new(9.5 * p.s, moulded::lettering()), ink).size().x / p.s + 24.0, 16.0));
             p.fill(plate, 3.0, Color32::from_rgb(0xd4, 0xd2, 0xc8));
             p.fill(plate.shrink(1.2), 2.0, Color32::from_rgb(0x1c, 0x20, 0x2e));
@@ -216,12 +216,12 @@ fn module(rack: &Pen, r: Rect, title: &str, skin: Skin, accent: Color32) {
         }
     }
     // the wooden synths bring their wood
-    if skin == Skin::Poly78 { for x in [r.min.x, r.max.x - 7.0] { wood(p, Rect::from_min_size(pos2(x, r.min.y), vec2(7.0, r.height()))) } }
-    if matches!(skin, Skin::Mono70 | Skin::String74) { upright::walnut(p, Rect::from_min_max(pos2(r.min.x, r.max.y - 6.0), r.max), 0.1) }
+    if skin == Skin::PolyS78 { for x in [r.min.x, r.max.x - 7.0] { wood(p, Rect::from_min_size(pos2(x, r.min.y), vec2(7.0, r.height()))) } }
+    if matches!(skin, Skin::MonoM70 | Skin::StringA74) { upright::walnut(p, Rect::from_min_max(pos2(r.min.x, r.max.y - 6.0), r.max), 0.1) }
     // no room for screws beside the plate of a narrow one
-    if skin != Skin::Poly78 && !(skin == Skin::Poly82 && r.width() < 130.0) {
+    if skin != Skin::PolyS78 && !(skin == Skin::PolyR82 && r.width() < 130.0) {
         for (i, x) in [r.min.x + 7.0, r.max.x - 7.0].into_iter().enumerate() {
-            let c = pos2(x, r.min.y + if skin == Skin::Poly82 { 29.0 } else { 7.0 });
+            let c = pos2(x, r.min.y + if skin == Skin::PolyR82 { 29.0 } else { 7.0 });
             p.disc(c, 3.2, Color32::from_gray(0xd0), Color32::from_gray(0x68));
             let d = vec2((0.7 + x + i as f32).cos(), (0.7 + x + i as f32).sin()) * 2.3;
             p.line(c - d, c + d, 1.0, Color32::from_gray(0x30));
@@ -246,19 +246,19 @@ fn slider(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool) {
     if let Some(g) = ghost { p.line(pos2(m.x - 13.0, y(g)), pos2(m.x + 13.0, y(g)), 2.4, AMBER) }
     let at = pos2(m.x, y(v));
     let g = |x: u8| Color32::from_gray(x.saturating_add(if hot { 18 } else { 0 }));
-    let size = match c.skin { Skin::Mono82 => vec2(17.0, 24.0), Skin::Duo78 => vec2(14.0, 19.0), _ => vec2(22.0, 13.0) };
+    let size = match c.skin { Skin::MonoR82 => vec2(17.0, 24.0), Skin::DuoA78 => vec2(14.0, 19.0), _ => vec2(22.0, 13.0) };
     let r = Rect::from_center_size(at, size);
     p.shadow(r, 2.0, 4.0, 7.0, 190);
     p.fill(r, 2.0, g(0x08));
     match c.skin {
         // a long grey cap with a coloured line
-        Skin::Mono82 => {
+        Skin::MonoR82 => {
             p.grad(r.shrink(1.2), &[(0.0, g(0x48)), (0.1, g(0x28)), (0.42, g(0x3a)), (0.5, g(0x18)), (0.58, g(0x34)), (0.92, g(0x1c)), (1.0, g(0x0c))]);
             for k in [-8.0, -5.6, 5.6, 8.0] { p.line(pos2(r.min.x + 2.0, at.y + k), pos2(r.max.x - 2.0, at.y + k), 0.7, shade(130)) }
             p.line(pos2(r.min.x + 0.8, at.y), pos2(r.max.x - 0.8, at.y), 2.2, c.accent);
         }
         // a slim cap with a coloured tip
-        Skin::Duo78 => {
+        Skin::DuoA78 => {
             p.grad(r.shrink2(vec2(1.0, 1.6)), &[(0.0, g(0x4c)), (0.2, g(0x26)), (0.8, g(0x24)), (1.0, g(0x0e))]);
             let face = Rect::from_center_size(at, vec2(10.0, 8.0));
             p.grad(face, &[(0.0, mix(c.accent, Color32::WHITE, 0.4)), (0.3, c.accent), (1.0, mix(c.accent, Color32::BLACK, 0.2))]);
@@ -279,13 +279,13 @@ fn slider(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool) {
 fn knob(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool) {
     let m = c.rect.center() - vec2(0.0, 3.0);
     let marks: [(f32, &str); 3] = if c.kind == Kind::Centred { [(0.0, "-"), (0.5, "0"), (1.0, "+")] } else { [(0.0, "0"), (0.5, "5"), (1.0, "10")] };
-    if c.skin == Skin::Mono70 { return upright::dial(p, m, KNOB, &marks, v, ghost, hot) }
+    if c.skin == Skin::MonoM70 { return upright::dial(p, m, KNOB, &marks, v, ghost, hot) }
     let dir = |v: f32| { let a = (120.0 + 300.0 * v).to_radians(); vec2(a.cos(), a.sin()) };
     for i in 0..=10 { p.line(m + dir(i as f32 / 10.0) * (KNOB + 2.0), m + dir(i as f32 / 10.0) * (KNOB + 4.6), 0.9, p.ink()) }
     for (at, t) in marks { p.bold(m + dir(at) * (KNOB + 9.0), Align2::CENTER_CENTER, t, 6.5, p.ink()); }
-    if c.skin == Skin::Bass81 { return plated::knob(p, m, KNOB - 1.5, v, ghost, hot) }
-    if c.skin == Skin::Mono78 { return patchbay::bare(p, m, KNOB, v, ghost, hot) }
-    if c.skin == Skin::Octa80 { return pinstripe::knob(p, m, v, ghost, hot) }
+    if c.skin == Skin::BassR81 { return plated::knob(p, m, KNOB - 1.5, v, ghost, hot) }
+    if c.skin == Skin::MonoK78 { return patchbay::bare(p, m, KNOB, v, ghost, hot) }
+    if c.skin == Skin::OctaOb80 { return pinstripe::knob(p, m, v, ghost, hot) }
     if let Some(g) = ghost { p.line(m + dir(g) * KNOB, m + dir(g) * (KNOB + 6.0), 2.4, AMBER) }
     p.shadow(Rect::from_center_size(m, Vec2::splat(2.0 * KNOB)), KNOB, 5.0, 9.0, 200);
     let g = |x: u8| Color32::from_gray(x + if hot { 0x14 } else { 0 });
@@ -381,7 +381,7 @@ fn controls(rack: &Pen, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
                 let text = q.text(at);
                 field(p, c, text.trim_end_matches(" st"), at, steps.is_some(), ghost, hot);
             }
-            _ if matches!(c.skin, Skin::Mono70 | Skin::Poly78 | Skin::Octa80 | Skin::Bass81 | Skin::Mono78) => knob(p, c, at, ghost, hot),
+            _ if matches!(c.skin, Skin::MonoM70 | Skin::PolyS78 | Skin::OctaOb80 | Skin::BassR81 | Skin::MonoK78) => knob(p, c, at, ghost, hot),
             _ => slider(p, c, at, ghost, hot),
         }
     }

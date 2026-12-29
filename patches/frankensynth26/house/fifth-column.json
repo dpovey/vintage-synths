@@ -1,6 +1,6 @@
 {
   "name": "Fifth Column",
-  "after": "Quad-78's oscillator and Poly-82's a fifth above, into Duo-78's filter and Quad-78's overload",
+  "after": "Quad-R78's oscillator and Poly-R82's a fifth above, into Duo-A78's filter and Quad-R78's overload",
   "demo": "36+48:.8:.05 39+51:.8:.05 34+46:1.4",
   "values": {
     "osc1": 5, "osc1_wave": 0, "osc1_sub": 0.7, "osc2": 3, "osc2_wave": 7, "osc2_semi": 7, "osc2_width": 0.3,

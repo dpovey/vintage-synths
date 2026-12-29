@@ -302,8 +302,8 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     p.grad(Rect::from_min_max(Pos2::ZERO, pos2(w, ROOM.max.y)), &[(0.0, Color32::from_rgb(0x1c, 0x24, 0x26)), (1.0, Color32::from_rgb(0x3a, 0x46, 0x46))]);
     super::board(p, Rect::from_min_max(pos2(0.0, 306.0), pos2(w, h)));
     p.grad(Rect::from_min_max(pos2(0.0, 0.0), pos2(w, 42.0)), &[(0.0, Color32::from_gray(0x0e)), (1.0, Color32::from_rgb(0x1a, 0x20, 0x22))]);
-    p.p.text(p.at(pos2(30.0, 22.0)), Align2::LEFT_CENTER, def.name, FontId::new(27.0 * p.s, cabinet::script()), mix(BRASS, Color32::WHITE, 0.35));
-    p.text(pos2(176.0, 25.0), Align2::LEFT_CENTER, def.tagline, 11.5, IVORY.gamma_multiply(0.7));
+    let name = p.p.text(p.at(pos2(30.0, 22.0)), Align2::LEFT_CENTER, def.name, FontId::new(27.0 * p.s, cabinet::script()), mix(BRASS, Color32::WHITE, 0.35));
+    p.text(pos2(name.max.x / p.s + 16.0, 25.0), Align2::LEFT_CENTER, def.tagline, 11.5, IVORY.gamma_multiply(0.7));
     for (x, on, colour, name) in [(740.0, sh.sounding() != 0, LED, "KEY"), (800.0, sh.learning().is_some(), AMBER, "LEARN")] {
         p.led(pos2(x, 22.0), on, colour);
         p.text(pos2(x + 10.0, 22.0), Align2::LEFT_CENTER, name, 9.0, IVORY.gamma_multiply(0.7));

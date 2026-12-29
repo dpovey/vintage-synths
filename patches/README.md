@@ -8,7 +8,7 @@ their file names and then the song patches.
 
 ## Song patches
 
-### Poly-78
+### Poly-S78
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -21,7 +21,7 @@ their file names and then the song patches.
 | In the Air Tonight, Phil Collins | Night Air Pad | our guess |
 | Bette Davis Eyes, Kim Carnes | Film Star Eyes | our guess |
 
-### Mono-70
+### Mono-M70
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -30,7 +30,7 @@ their file names and then the song patches.
 | Shine On You Crazy Diamond, Pink Floyd: solo of Part III | Crazy Shine Lead | descriptions; the filter is ours |
 | Autobahn, Kraftwerk: bass | Long Road Bass | our guess |
 
-### Poly-82
+### Poly-R82
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -40,7 +40,7 @@ their file names and then the song patches.
 | Take On Me, a-ha: lead | Take On Me Lead | our guess; the Juno-60 itself is documented |
 | Take On Me: the plucked half of the lead | Take On Pluck | a description; the settings are ours, compared with the record |
 
-### Duo-78
+### Duo-A78
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -51,7 +51,7 @@ their file names and then the song patches.
 | Doctor Who theme (1980), Peter Howell: opening melody, as on the record | Vortex Melody | measurements of the title music and of Howell playing it |
 | The same, as he demonstrated it in 1982 | Vortex Melody Bright | measurements of Howell playing it |
 
-### Quad-78
+### Quad-R78
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -63,13 +63,13 @@ their file names and then the song patches.
 Its house bank includes the original's ten presets, from the factory sheet: Bass, Clav, Force, Piano, Sax, Strings, Synth, Trombone,
 Trumpet and Voice. The rest are ours.
 
-### Mono-82
+### Mono-R82
 
 | Song | Patch | Settings come from |
 |---|---|---|
 | Sweet Dreams (Are Made of This), Eurythmics: the sequence | Dream Sequence | our guess; the SH-101 itself is documented |
 
-### Octa-80
+### Octa-Ob80
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -94,16 +94,16 @@ Its house bank is ours: the original's factory programs are not included, and no
 
 None is a song patch: no source we found says that a record uses the original's split or double.
 
-### Talk-77
+### Talk-E77
 
 | Song | Patch | Settings come from |
 |---|---|---|
 | Doctor Who theme (1980), Peter Howell: the phrase that answers the melody | Vortex Answer | our guess; only the vocoder's maker is documented |
 
-Its patches leave alone what differs between the two plug-ins: Talk-77 follows the keys, and Talk-77 Insert drones. Borrowed Voice needs a sound in the
+Its patches leave alone what differs between the two plug-ins: Talk-E77 follows the keys, and Talk-E77 Insert drones. Borrowed Voice needs a sound in the
 side chain.
 
-### Twin-77
+### Twin-Y77
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -114,7 +114,7 @@ side chain.
 | Blade Runner, Vangelis: brass of the main titles | Offworld Brass | a published recipe, for another synth; the touch is ours |
 | Mr. Crowley, Ozzy Osbourne: opening | Seance Organ | a published recipe, for another software version |
 
-### Mono-78
+### Mono-K78
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -124,7 +124,7 @@ side chain.
 | Lovely Head, Goldfrapp: the high voice | Alpine Whistle | our guess; on the record it is a voice sent through the synth, says a fan site |
 | Da Funk, Daft Punk: lead | Homework Excuse | a published recipe, for a software synth; that an MS-20 was used is disputed |
 
-### Bass-81
+### Bass-R81
 
 The stored patterns are ours, not the songs': hold a key to hear one.
 
@@ -137,7 +137,7 @@ The stored patterns are ours, not the songs': hold a key to hear one.
 | Higher State of Consciousness, Josh Wink | Upper Storey | our guess; the synth is documented |
 | Synthesizing: Ten Ragas to a Disco Beat, Charanjit Singh: bass | Disco Drone | our guess; the synth is documented |
 
-### Digi-83
+### Digi-Y83
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -151,10 +151,10 @@ The stored patterns are ours, not the songs': hold a key to hear one.
 | Who Wants to Live Forever, Queen: opening | Live Orchestra | the name of the factory voice and its algorithm; the settings are ours |
 | Everybody Wants to Rule the World, Tears for Fears: opening bells | Rule the World Bells | measurements of the record; the amounts are ours |
 
-The original's factory voices are not included, and none of ours was converted from one. If you have them as a file, Digi-83 loads it.
+The original's factory voices are not included, and none of ours was converted from one. If you have them as a file, Digi-Y83 loads it.
 The numbers at the front of these files give each voice its button. There are 32, so a voice after that is in the display's list only.
 
-### Hybrid-87
+### Hybrid-R87
 
 | Song | Patch | Settings come from |
 |---|---|---|
@@ -164,10 +164,10 @@ The numbers at the front of these files give each voice its button. There are 32
 | Faith, George Michael: church organ of the introduction | Good Faith Pipes | the name of the patch, from a Roland card; the settings are ours |
 | Bad Love, Eric Clapton: introduction | Better Love Chorale | the name of the factory patch and a description; the settings are ours |
 
-The original's factory patches are not included, and none of ours was converted from one. If you have them as a file, Hybrid-87 loads it, with
-[sampled sounds of ours](../plugins/hybrid87/README.md) in place of Roland's.
+The original's factory patches are not included, and none of ours was converted from one. If you have them as a file, Hybrid-R87 loads it, with
+[sampled sounds of ours](../plugins/hybridr87/README.md) in place of Roland's.
 
-### Table-82
+### Table-P82
 
 The synth is documented for each part, by a player, the producer or an analysis of the recording, except the choir at the end. No source gives its settings in full, so all of them are ours, and so are the wavetables.
 
@@ -183,14 +183,14 @@ The synth is documented for each part, by a player, the producer or an analysis 
 | Everybody Wants to Rule the World, Tears for Fears: the bright half of the bass | Rule the World Click | a description; the settings are ours |
 | The same: opening choir, which was a Fairlight on the record | Rule the World Choir | a description and measurements of the record's tone; the settings are ours |
 
-### Grid-71
+### Grid-E71
 
 | Song | Patch | Settings come from |
 |---|---|---|
 | Doctor Who theme, 1980: swirl near the end of the titles | Vortex Swirl (a drone) | our choice of instrument and our guess: no source found says what the Synthi 100 played |
 | The same: opening whoosh | Vortex Whoosh | the same |
 
-### String-74
+### String-A74
 
 The instrument is documented for each song, but no source gives its settings, so all of them are ours.
 
@@ -202,7 +202,7 @@ The instrument is documented for each song, but no source gives its settings, so
 | Fool to Cry, The Rolling Stones: strings | Fool's Strings | our guess |
 | "Heroes", David Bowie: the layer behind the guitars | One Day Strings | our guess; which part it plays is not documented |
 
-### Wire-75
+### Wire-Om75
 
 Radiohead's two albums and Messiaen's scores name the ondes Martenot, but no source we found gives its settings, so all of them are ours.
 
@@ -214,10 +214,10 @@ Radiohead's two albums and Messiaen's scores name the ondes Martenot, but no sou
 | Turangalîla-Symphonie, Olivier Messiaen: slow solo line | Garden of Sleep | our guess |
 | Fête des belles eaux, Olivier Messiaen: six ondes | Six by the Water | our guess |
 
-Only Duo-78's two Doctor Who patches have been measured against a recording of their song. Each file has the sources, which effects are from the
+Only Duo-A78's two Doctor Who patches have been measured against a recording of their song. Each file has the sources, which effects are from the
 recipe and which are ours, and how to play it.
 
-### Drum-80
+### Drum-R80
 
 Named sources place a TR-808 on each of these records, but no source gives a setting, so the knobs are ours. So are the patterns: they are not the songs'. Press START/STOP or hold
 C0 to hear one.
@@ -228,7 +228,7 @@ C0 to hear one.
 | Sexual Healing, Marvin Gaye | Seaside Studio | our guess; the engineer says the drums were programmed on it |
 | 1000 Knives, Yellow Magic Orchestra | Budokan Clap | our guess; Roland says it was first heard live in this song |
 
-### Sample-83
+### Sample-F83
 
 All sounds are calculated and the notes are ours. None of them has been compared with its record yet.
 
@@ -241,7 +241,7 @@ All sounds are calculated and the notes are ours. None of them has been compared
 
 ## House patches
 
-### Mono-78
+### Mono-K78
 
 These use cables:
 
@@ -259,7 +259,7 @@ These use cables:
 | Homework Excuse | Envelope 1 opens the low-pass |
 | Own Shadow | The synth's output goes to the external signal processor, whose pitch plays oscillator 2 |
 
-These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-sound), on an audio track:
+These are for [Mono-K78 Insert](../plugins/monok78/README.md#play-it-with-another-sound), on an audio track:
 
 | Patch | What the track does |
 |---|---|
@@ -268,9 +268,9 @@ These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-
 | Floor Below | Is heard with a square wave an octave under it |
 | Struck by Drums | Starts the envelopes, each time with another random brightness |
 
-### Wire-75
+### Wire-Om75
 
-[demo/wire75-presets.m4a](../demo/wire75-presets.m4a) plays them in this order, then the five song patches.
+[demo/wireom75-presets.m4a](../demo/wireom75-presets.m4a) plays them in this order, then the five song patches.
 
 | Patch | What it is |
 |---|---|
@@ -288,9 +288,9 @@ These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-
 | Strings Behind | The palme: twelve strings answer the notes they know |
 | Upper Room | The folded sine over the plain one, in the high octave |
 
-### Grid-71
+### Grid-E71
 
-[demo/grid71-presets.m4a](../demo/grid71-presets.m4a) plays them in this order, then the two song patches. The drones start with the first key and go on when you let go.
+[demo/gride71-presets.m4a](../demo/gride71-presets.m4a) plays them in this order, then the two song patches. The drones start with the first key and go on when you let go.
 
 | Patch | What it is | Goes on by itself |
 |---|---|---|
@@ -313,9 +313,9 @@ These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-
 | Walking Machine | The sequencer's line; the keys move it | sequence |
 | Weather Warning | Thunder | |
 
-### Desk-71
+### Desk-E71
 
-[demo/desk71-presets.m4a](../demo/desk71-presets.m4a) plays them in this order. Those that go on by themselves start with the first key.
+[demo/deske71-presets.m4a](../demo/deske71-presets.m4a) plays them in this order. Those that go on by themselves start with the first key.
 
 | Patch | What it is | Goes on by itself |
 |---|---|---|
@@ -340,9 +340,9 @@ These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-
 | Time Room | A machine about to leave; the left joystick sets how fast, and sideways how high | drone |
 | Two Manuals | Bass below middle C, a lead above | |
 
-### Sample-83
+### Sample-F83
 
-[demo/sample83-presets.m4a](../demo/sample83-presets.m4a) plays them in this order, then the song patches. Those with a pattern play it while the host's song plays, or after PLAY.
+[demo/samplef83-presets.m4a](../demo/samplef83-presets.m4a) plays them in this order, then the song patches. Those with a pattern play it while the host's song plays, or after PLAY.
 
 | Patch | What it is | Pattern |
 |---|---|---|
@@ -365,11 +365,11 @@ These are for [Mono-78 Insert](../plugins/mono78/README.md#play-it-with-another-
 | Seven Steps Down | Bells over plucked strings | song in 7/8 |
 | Tin Telescope | A hump of harmonics that climbs and falls | |
 
-### Bass-81
+### Bass-R81
 
 Each has a pattern of its own, which plays while you hold a key, except Hand Played and Round Corner, which are for playing by hand.
 
-### Twin-77
+### Twin-Y77
 
 These answer to touch:
 
@@ -383,7 +383,7 @@ These answer to touch:
 | Glass Stairs | Hard notes bring out the tines |
 | Grey Gulls | Pressure opens the filters that give noise its pitch |
 
-### Drum-79
+### Drum-K79
 
 Most are one of its rhythms with a balance and a kit to suit. These differ:
 
@@ -396,7 +396,7 @@ Most are one of its rhythms with a balance and a kit to suit. These differ:
 | Garden Gate, Wet Cobbles | swing; the second swings a rhythm that is straight by itself |
 | Shoebox Heart | the bass drum tuned down, ringing more than twice as long as drawn |
 
-### Drum-80
+### Drum-R80
 
 Each is a kit with patterns A and B, and a fill in every fourth bar. Most are sixteenths in 4/4. These differ:
 
@@ -421,7 +421,7 @@ Each is a kit with patterns A and B in turn, and a fill in every fourth bar. Mos
 | Drum-L82 | Three Cornered Hat | twelve steps: 3/4 |
 | Drum-L82 | Tidal Clock, Velvet Rope | snare chip 2 |
 
-### Hybrid-87
+### Hybrid-R87
 
 Most play two tones on every key. These differ:
 
@@ -432,7 +432,7 @@ Most play two tones on every key. These differ:
 | Two at the Table | split at E2: an upright bass below, a piano above |
 | Second Opinion | CHASE: the second tone answers each key |
 
-### Table-82
+### Table-P82
 
 These show what a wavetable can do:
 
@@ -453,42 +453,42 @@ These show what a wavetable can do:
 
 | Patch | What it combines |
 |---|---|
-| Bent Pipe | Poly-82's saw and sub between Mono-78's high-pass and low-pass, both close to whistling, with String-74's ensemble |
-| Blotting Paper | Poly-82's saw and sub, wrung through Bass-81's diodes until they squeak |
-| Brass Lantern | Grid-71's bent sine and leaning triangle, their shapes swept by Poly-82's LFO, in Grid-71's diode ladder at the edge of ringing, with String-74's ensemble |
-| Cheap Clock | Poly-78's saw read by Duo-78's sample and hold as often as Quad-78's square says, and rounded by Mono-82's filter. The cables make a low sample rate that follows no key, so each note has its own false tones |
-| Clear over Dark | String-74's tones, dulled by Octa-80's filter, under Digi-83's struck operators. The cable takes the operators past the filter, straight to the amplifier |
-| Cold Chapel | String-74's divided tones, every octave in step, through Twin-77's filter pair under Poly-82's slow envelope, then String-74's own ensemble |
-| Cold Harbour | Two of Table-82's oscillators, a choir and its opening saw, moved through their tables by Quad-78's LFO, in Duo-78's filter with Poly-82's chorus |
-| Copper Wire | Both of Duo-78's pulses ring in Mono-82's filter, plucked, eight at a time |
-| Eight Ladders | Sixteen of Mono-70's oscillators through eight of its ladders, on one key |
-| Fifth Column | Quad-78's oscillator and Poly-82's a fifth above, into Duo-78's filter and Quad-78's overload |
-| Glass Rods | Poly-78's triangle bends Mono-70's at audio rate; the bells then go through Poly-82's chorus |
-| Grafted Brass | Poly-78's saws through Duo-78's filter, with contours that build up when you play fast, from Mono-70 |
-| Gravel Bass | An oscillator from Quad-78 moves Mono-82's filter at audio rate, then Quad-78's amplifier overloads |
-| Ladder Pad | Poly-82's steady oscillators and chorus around Mono-70's ladder, eight voices of it |
-| Long Corridor | Quad-78's saws, high-pass and amplifier with String-74's ensemble. A cable brings the ensemble's output back into every voice's filter at NOISE, so the chord feeds itself and answers late |
-| Loose Bearing | Mono-70's wide pulse in Mono-78's later filter; Twin-77's ring modulator starts as a slow throb and winds up to a growl |
-| Night Bus Keys | Mono-70's wide pulse and Poly-82's sub in Poly-78's filter, with Quad-78's vibrato that comes in late |
-| Number Station | Table-82's vowels, swept by the first envelope, over Mono-82's sub, through Mono-70's ladder |
-| Open Window | Poly-82's steady saws and sub through Octa-80's two-pole, so that the top stays airy, with String-74's ensemble |
-| Paper Lantern | Digi-83's operators twice, a soft body and a tine on top, in Poly-78's filter with Twin-77's tremolo; play harder for more tine |
-| Pier Organ | String-74's divider for the pipes and Digi-83's operators for the click, into Quad-78's overload and Twin-77's tremolo |
-| Rain Gutter | One held chord of Table-82's bells and Mono-82's pulse in Twin-77's filter pair. A cable from the LFO to envelope 1's gate starts the filter's envelope again and again, and another gives that envelope the level too |
-| Ring Choir | Duo-78's ring modulator, in chords, under Quad-78's ensemble |
-| Rust Bells | Digi-83's operators, thrown off pitch by Twin-77's ring modulator, whose tone falls with each new phrase, then Quad-78's ensemble |
-| Shark Strings | Mono-70's shark-tooth wave, in chords, through Quad-78's high-pass and ensemble |
-| Silver Worm | Mono-82's oscillator and sub into Duo-78's filter, close to ringing, then Poly-82's chorus |
-| Slow Comet | Mono-82's and Quad-78's saws in Twin-77's filter pair, both halves swelling under Poly-82's envelope, into String-74's ensemble |
-| Split Tide | Two of Poly-82's saws through Mono-78's low-pass and its high-pass side by side, under Duo-78's sine. One cable takes the mixer straight to the low-pass, the other adds the high-pass at the amplifier; the LFO moves the gap between them through the chord |
-| Swarm | Eight voices on one key, each with its own random steps from Duo-78, in Duo-78's filter |
-| Tail Eater | Mono-82's pulse in Mono-70's ladder. A cable takes the filter's output back to the pulse's width, so the wave bends itself and growls as the filter opens |
-| Tide Table | Duo-78's sine sweeps Mono-70's ladder, slowly; every voice drifts by itself |
-| Tin Whistler | Twin-77's filter squeezed to a narrow band around Digi-83's operators, stepped by Quad-78's random clock |
-| Torn Lead | Poly-78's hard sync from one of Mono-70's oscillators, into its ladder; the first envelope sweeps the sync |
-| Velvet Clav | Mono-70's narrow pulse through Poly-82's high-pass and Poly-78's filter; Duo-78's sample-and-hold gives each key its own brightness and place |
-| Weather Station | Quad-78's random clock steps Mono-70's ladder and, the other way, the stereo picture |
-| Wet Cable | A Digi-83 operator that feeds back on itself, over Mono-82's square sub, squeezed by Duo-78's filter and Quad-78's overload |
+| Bent Pipe | Poly-R82's saw and sub between Mono-K78's high-pass and low-pass, both close to whistling, with String-A74's ensemble |
+| Blotting Paper | Poly-R82's saw and sub, wrung through Bass-R81's diodes until they squeak |
+| Brass Lantern | Grid-E71's bent sine and leaning triangle, their shapes swept by Poly-R82's LFO, in Grid-E71's diode ladder at the edge of ringing, with String-A74's ensemble |
+| Cheap Clock | Poly-S78's saw read by Duo-A78's sample and hold as often as Quad-R78's square says, and rounded by Mono-R82's filter. The cables make a low sample rate that follows no key, so each note has its own false tones |
+| Clear over Dark | String-A74's tones, dulled by Octa-Ob80's filter, under Digi-Y83's struck operators. The cable takes the operators past the filter, straight to the amplifier |
+| Cold Chapel | String-A74's divided tones, every octave in step, through Twin-Y77's filter pair under Poly-R82's slow envelope, then String-A74's own ensemble |
+| Cold Harbour | Two of Table-P82's oscillators, a choir and its opening saw, moved through their tables by Quad-R78's LFO, in Duo-A78's filter with Poly-R82's chorus |
+| Copper Wire | Both of Duo-A78's pulses ring in Mono-R82's filter, plucked, eight at a time |
+| Eight Ladders | Sixteen of Mono-M70's oscillators through eight of its ladders, on one key |
+| Fifth Column | Quad-R78's oscillator and Poly-R82's a fifth above, into Duo-A78's filter and Quad-R78's overload |
+| Glass Rods | Poly-S78's triangle bends Mono-M70's at audio rate; the bells then go through Poly-R82's chorus |
+| Grafted Brass | Poly-S78's saws through Duo-A78's filter, with contours that build up when you play fast, from Mono-M70 |
+| Gravel Bass | An oscillator from Quad-R78 moves Mono-R82's filter at audio rate, then Quad-R78's amplifier overloads |
+| Ladder Pad | Poly-R82's steady oscillators and chorus around Mono-M70's ladder, eight voices of it |
+| Long Corridor | Quad-R78's saws, high-pass and amplifier with String-A74's ensemble. A cable brings the ensemble's output back into every voice's filter at NOISE, so the chord feeds itself and answers late |
+| Loose Bearing | Mono-M70's wide pulse in Mono-K78's later filter; Twin-Y77's ring modulator starts as a slow throb and winds up to a growl |
+| Night Bus Keys | Mono-M70's wide pulse and Poly-R82's sub in Poly-S78's filter, with Quad-R78's vibrato that comes in late |
+| Number Station | Table-P82's vowels, swept by the first envelope, over Mono-R82's sub, through Mono-M70's ladder |
+| Open Window | Poly-R82's steady saws and sub through Octa-Ob80's two-pole, so that the top stays airy, with String-A74's ensemble |
+| Paper Lantern | Digi-Y83's operators twice, a soft body and a tine on top, in Poly-S78's filter with Twin-Y77's tremolo; play harder for more tine |
+| Pier Organ | String-A74's divider for the pipes and Digi-Y83's operators for the click, into Quad-R78's overload and Twin-Y77's tremolo |
+| Rain Gutter | One held chord of Table-P82's bells and Mono-R82's pulse in Twin-Y77's filter pair. A cable from the LFO to envelope 1's gate starts the filter's envelope again and again, and another gives that envelope the level too |
+| Ring Choir | Duo-A78's ring modulator, in chords, under Quad-R78's ensemble |
+| Rust Bells | Digi-Y83's operators, thrown off pitch by Twin-Y77's ring modulator, whose tone falls with each new phrase, then Quad-R78's ensemble |
+| Shark Strings | Mono-M70's shark-tooth wave, in chords, through Quad-R78's high-pass and ensemble |
+| Silver Worm | Mono-R82's oscillator and sub into Duo-A78's filter, close to ringing, then Poly-R82's chorus |
+| Slow Comet | Mono-R82's and Quad-R78's saws in Twin-Y77's filter pair, both halves swelling under Poly-R82's envelope, into String-A74's ensemble |
+| Split Tide | Two of Poly-R82's saws through Mono-K78's low-pass and its high-pass side by side, under Duo-A78's sine. One cable takes the mixer straight to the low-pass, the other adds the high-pass at the amplifier; the LFO moves the gap between them through the chord |
+| Swarm | Eight voices on one key, each with its own random steps from Duo-A78, in Duo-A78's filter |
+| Tail Eater | Mono-R82's pulse in Mono-M70's ladder. A cable takes the filter's output back to the pulse's width, so the wave bends itself and growls as the filter opens |
+| Tide Table | Duo-A78's sine sweeps Mono-M70's ladder, slowly; every voice drifts by itself |
+| Tin Whistler | Twin-Y77's filter squeezed to a narrow band around Digi-Y83's operators, stepped by Quad-R78's random clock |
+| Torn Lead | Poly-S78's hard sync from one of Mono-M70's oscillators, into its ladder; the first envelope sweeps the sync |
+| Velvet Clav | Mono-M70's narrow pulse through Poly-R82's high-pass and Poly-S78's filter; Duo-A78's sample-and-hold gives each key its own brightness and place |
+| Weather Station | Quad-R78's random clock steps Mono-M70's ladder and, the other way, the stereo picture |
+| Wet Cable | A Digi-Y83 operator that feeds back on itself, over Mono-R82's square sub, squeezed by Duo-A78's filter and Quad-R78's overload |
 
 ## Format
 
@@ -496,7 +496,7 @@ These show what a wavetable can do:
 |---|---|
 | `name` | shown on the display; unique within the synth |
 | `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges. The effects are `fx_...`; a patch without them turns them off. What a mix means: [Effects](../docs/using.md#effects-in-every-synth) |
-| `values` of Drum-79, Drum-80, Drum-Ob80 and Drum-L82 | a row of a pattern (`bd_1` to `ch_3`, or `a_bass` to `f_timbale`) is a sum: 1 for step 1, 2 for step 2, 4 for step 3, up to 32768 for step 16. Write rows as `x...x...` with `scripts/synth set`, then `scripts/synth save` |
+| `values` of Drum-K79, Drum-R80, Drum-Ob80 and Drum-L82 | a row of a pattern (`bd_1` to `ch_3`, or `a_bass` to `f_timbale`) is a sum: 1 for step 1, 2 for step 2, 4 for step 3, up to 32768 for step 16. Write rows as `x...x...` with `scripts/synth set`, then `scripts/synth save` |
 | `cables` | for a synth with a patch panel: a list of `"output > input"`. `scripts/synth cables` lists the jacks. A patch without it takes all cables out |
 | `sounds` | for a sampler: the names of its own sounds in slots 1 to 8, as `scripts/synth sounds` lists them. A patch without it has the ones the synth starts with |
 | `sequence` | for a synth whose own sequencer is part of the patch: its text, as `scripts/synth sequence` prints it |
@@ -505,11 +505,11 @@ These show what a wavetable can do:
 | `sources`, `notes` | links, and what is known, what is ours and how to play it |
 | `demo` | a phrase for `scripts/demo.py`, written as for `scripts/synth play`, with velocity and pressure where touch matters (`60@110^0-127`). Our own notes, not the song's tune |
 | `tempo` | for a patch with a pattern that goes by the song: the song plays along in the demo, this fast |
-| `hears` | `guitar` or `drums`, for a patch of Mono-78 Insert: the sound from `scripts/sounds.py` that plays it in the demo, in place of a phrase |
+| `hears` | `guitar` or `drums`, for a patch of Mono-K78 Insert: the sound from `scripts/sounds.py` that plays it in the demo, in place of a phrase |
 
 Only `name` and `values` are required. To add a patch: set the synth by ear, run `scripts/synth save FILE.json "Name"`,
 add the other keys, then run `scripts/check.sh`, which rejects unknown ids, values out of range and repeated names.
 Set its volume by [the levels of the others](../notes/levels.md#setting-the-volume-of-a-new-patch), and record the synth's patches again with
-`scripts/demo.py --reel poly78`. Demo audio is AAC in an `.m4a` file, never WAV: git keeps every version ever added.
+`scripts/demo.py --reel polys78`. Demo audio is AAC in an `.m4a` file, never WAV: git keeps every version ever added.
 
 Write settings yourself from sheets, recipes or your ears; don't convert other people's patch files.

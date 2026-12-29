@@ -1,0 +1,12 @@
+{
+  "name": "Floor Below",
+  "basis": "guess",
+  "notes": "For Mono-K78 Insert: the track as it is, with a square wave an octave under it and a softer one two octaves under. PITCH FOLLOW is at HOLD, which the original has not, so the low notes don't wobble. For one note at a time.",
+  "hears": "guitar",
+  "cables": ["esp_amp > ext", "esp_env > gain"],
+  "values": {
+    "wave1": 2, "scale1": 0, "level1": 0.55, "wave2": 1, "scale2": 0, "level2": 0.75, "lp_cutoff": 0.55, "lp_peak": 0.1, "lp_eg": 0.2,
+    "attack": 0.004, "decay": 0.5, "sustain": 0.3, "release": 0.08, "volume": 1,
+    "esp_level": 0.55, "esp_high": 0.2, "esp_threshold": 0.9, "esp_follow": 1
+  }
+}

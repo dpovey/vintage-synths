@@ -1,6 +1,6 @@
 {
   "name": "Eight Ladders",
-  "after": "Sixteen of Mono-70's oscillators through eight of its ladders, on one key",
+  "after": "Sixteen of Mono-M70's oscillators through eight of its ladders, on one key",
   "demo": "33:.45:.05 33:.2:.05 40:.2:.05 36:.45:.05 31:.8",
   "values": {
     "mode": 2, "detune": 0.35, "osc1": 2, "osc1_wave": 4, "osc2": 2, "osc2_wave": 6, "osc2_semi": -12, "mix1": 0.7,

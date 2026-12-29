@@ -1,6 +1,6 @@
 {
   "name": "Rain Gutter",
-  "after": "One held chord of Table-82's bells and Mono-82's pulse in Twin-77's filter pair. A cable from the LFO to envelope 1's gate starts the filter's envelope again and again, and another gives that envelope the level too",
+  "after": "One held chord of Table-P82's bells and Mono-R82's pulse in Twin-Y77's filter pair. A cable from the LFO to envelope 1's gate starts the filter's envelope again and again, and another gives that envelope the level too",
   "demo": "45+52+60+64:2.6:.1 41+53+57+60:2.6:.1 43+50+59+67:2.6",
   "cables": ["lfo > gate1", "env1 > vca_cv"],
   "values": {

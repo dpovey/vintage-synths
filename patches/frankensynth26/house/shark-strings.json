@@ -1,6 +1,6 @@
 {
   "name": "Shark Strings",
-  "after": "Mono-70's shark-tooth wave, in chords, through Quad-78's high-pass and ensemble",
+  "after": "Mono-M70's shark-tooth wave, in chords, through Quad-R78's high-pass and ensemble",
   "demo": "60+64+67+71:1.8 57+64+67+72:2.2",
   "values": {
     "osc1": 2, "osc1_wave": 4, "osc2": 2, "osc2_wave": 0, "osc2_fine": 9, "osc2_semi": 12, "mix1": 0.8, "mix2": 0.5,

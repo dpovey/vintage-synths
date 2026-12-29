@@ -37,7 +37,7 @@ Because the host side is plain CLAP, loading synths from files later would chang
 - **Panel:** the plug-in's view sits inside a view of ours, which the window follows. On the first page it is moved out
   of sight, not hidden: a hidden panel stops passing hardware moves on, and they would not be saved.
 - **Size on Windows:** the plug-in counts in pixels there, so the app tells it the screen's scale, or less if the panel wouldn't fit.
-  It refuses a size the screen has no room for. If a panel changes shape, as when Digi-83's drawer opens, and that needs another scale,
+  It refuses a size the screen has no room for. If a panel changes shape, as when Digi-Y83's drawer opens, and that needs another scale,
   the app closes it and opens it again.
 - **Drawing:** a panel makes its own OpenGL context current, and eframe doesn't notice. The app sets its own back after each
   frame. A panel must not touch the app's context either: one that closed used to delete the app's objects, and the bar stayed black

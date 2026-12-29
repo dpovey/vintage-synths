@@ -34,7 +34,7 @@ two more on the second for the reverb's tail, then move the result slightly earl
 
 ## Hear it
 
-- [demo/tape70-gulp.m4a](../../demo/tape70-gulp.m4a): a Mono-82 bass phrase dry, its gulp alone, then both.
+- [demo/tape70-gulp.m4a](../../demo/tape70-gulp.m4a): a Mono-R82 bass phrase dry, its gulp alone, then both.
 - [demo/tape70-motor.m4a](../../demo/tape70-motor.m4a): the phrase, then played from a standing start, turned round and stopped, with echo.
 
 ## What differs from the original

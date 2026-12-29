@@ -155,7 +155,7 @@ const VOICE: f32 = 0.4;
 const OUTPUT: f32 = 1.8;
 /// Where the mixer clips. One oscillator at full level is 1.
 const CLIP: f32 = 4.0;
-/// How far a filter's own high-pass goes with its cutoff: when the envelope moves it, and when the LFO or the matrix does. As on Twin-77.
+/// How far a filter's own high-pass goes with its cutoff: when the envelope moves it, and when the LFO or the matrix does. As on Twin-Y77.
 const PAIR_SHARE: [f32; 2] = [0.47, 0.325];
 /// A trace of noise, which a filter needs to start ringing on its own.
 const HISS: f32 = 1e-4;

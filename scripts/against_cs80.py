@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Twin-77 beside recordings of a CS-80, measured in the same way. notes/recordings.md has the results and where the recordings are from.
+"""Twin-Y77 beside recordings of a CS-80, measured in the same way. notes/recordings.md has the results and where the recordings are from.
 
   uv run --with numpy --with scipy --with soundfile scripts/against_cs80.py PACKS [BUNDLES ...]
 
@@ -38,7 +38,7 @@ def sound(source, name, key):
         else:
             values = {**WAVES[name][1], "mix": 0}
         with tempfile.TemporaryDirectory() as d:
-            render("twin77", {"name": name, "values": {**values, "feet_1": 0, "feet_2": 0, "spread": 0, "volume": 0.4}}, f"{key}@127:{12 if name == 'Guitar 2' else 8}", "run", 0.1,
+            render("twiny77", {"name": name, "values": {**values, "feet_1": 0, "feet_2": 0, "spread": 0, "volume": 0.4}}, f"{key}@127:{12 if name == 'Guitar 2' else 8}", "run", 0.1,
                    "wav", f"{d}/x.wav", bundles=source.resolve(), settle=SETTLE)
             x, sr = sf.read(f"{d}/x.wav")
         x = x[:-int(0.3 * sr), 0]

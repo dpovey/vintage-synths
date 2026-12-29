@@ -50,7 +50,7 @@ win "$OUT/$exe" "${quiet[@]}" /CURRENTUSER > "$L/install.txt" || say FAIL "insta
 win "$mine/Vintage Synths/unins000.exe" "${quiet[@]}" > "$L/uninstall.txt" || true
 gone "$mine/Common" "$mine/Vintage Synths" && say ok "uninstalled for one user" || say FAIL "left behind for one user: $(there "$mine/Common" "$mine/Vintage Synths")"
 # one synth in one format
-win "$OUT/$exe" "${quiet[@]}" /CURRENTUSER '/COMPONENTS=synths\mono82\vst3' >> "$L/install.txt" || say FAIL "installing one synth"
+win "$OUT/$exe" "${quiet[@]}" /CURRENTUSER '/COMPONENTS=synths\monor82\vst3' >> "$L/install.txt" || say FAIL "installing one synth"
 [[ $(there "$mine/Common" "$mine/Vintage Synths") == "1 0 0" ]] && say ok "installed one synth" || say FAIL "one synth: $(there "$mine/Common" "$mine/Vintage Synths")"
 win "$mine/Vintage Synths/unins000.exe" "${quiet[@]}" >> "$L/uninstall.txt" || true
 gone "$mine/Common" "$mine/Vintage Synths" || say FAIL "left behind after one synth"

@@ -60,6 +60,6 @@ impl RingMod for Swept {
         x.map(|x| x + set.mix * (synth_dsp::ring::ring(x, tone) - x))
     }
 }
-pub fn twin77(m: &Make) -> Box<dyn RingMod> {
+pub fn twiny77(m: &Make) -> Box<dyn RingMod> {
     Box::new(Swept { env: Env::default(), phase: 0.0, sample_rate: 2.0 * m.sample_rate })
 }

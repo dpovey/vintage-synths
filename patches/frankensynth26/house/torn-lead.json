@@ -1,6 +1,6 @@
 {
   "name": "Torn Lead",
-  "after": "Poly-78's hard sync from one of Mono-70's oscillators, into its ladder; the first envelope sweeps the sync",
+  "after": "Poly-S78's hard sync from one of Mono-M70's oscillators, into its ladder; the first envelope sweeps the sync",
   "demo": "64:.4:~ 67:.3:~ 71:.7:.05 69:.25:~ 64:.9",
   "values": {
     "mode": 1, "glide": 0.07, "osc1": 2, "osc1_wave": 0, "osc2": 1, "osc2_wave": 7, "osc2_semi": 7, "osc2_sync": 1,

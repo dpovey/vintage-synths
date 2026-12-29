@@ -502,7 +502,7 @@ for a, b in zip(sys.argv, sys.argv[1:]):
     if a == "wav": t = np.arange(round(now * 48000)) / 48000; sf.write(b, np.where(t > note - 1e-6, t - patch, 0), 48000, subtype="FLOAT")
 """)
         host.chmod(0o755)
-        x, _ = ours("mono78", {"attack": 0.01}, "60:.2", host=host)
+        x, _ = ours("monok78", {"attack": 0.01}, "60:.2", host=host)
         assert x[0, 0] > 0.25 and abs(x[0, 0] - SETTLE) < 1e-3 and abs(len(x) / 48000 - 0.7) < 1e-3, (x[0], len(x))
 
 

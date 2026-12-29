@@ -1,6 +1,6 @@
 {
   "name": "Open Window",
-  "after": "Poly-82's steady saws and sub through Octa-80's two-pole, so that the top stays airy, with String-74's ensemble",
+  "after": "Poly-R82's steady saws and sub through Octa-Ob80's two-pole, so that the top stays airy, with String-A74's ensemble",
   "demo": "48+55+60+64:2.2:.1 45+52+60+67:2.2:.1 53+57+60+64:2.8",
   "values": {
     "osc1": 3, "osc2": 3, "osc2_semi": 12, "osc2_fine": 5, "mix2": 0.5, "osc1_sub": 0.3, "filter": 4, "cutoff": 700,

@@ -3,6 +3,7 @@
 Current findings by area; superseded findings are under "History" at the end, unchanged.
 Status: current | superseded by F-n (date) | retracted (date).
 Strength: measured | estimate | unverified | negative.
+Names: findings of 29 December 2026 and before use the plug-ins' earlier names, without the maker's letters (Mono-82 is now Mono-R82, String-74 is String-A74); `notes/names.md` has them all.
 
 ## Plug-in route
 
@@ -12,7 +13,7 @@ Strength: measured | estimate | unverified | negative.
   of the synths. Evidence: `scripts/check.sh` (the bender checks).
 - **F-74** (2026-12-28, measured) The same route works for an effect: it takes stereo or mono, gives stereo or mono, adds no
   latency and passes the offline host. Evidence: `crates/synth-plugin/src/outboard.rs`,
-  `scripts/check.sh` (`chorus82`). It passes auval, with a warning that the wrapper accepts MIDI though an `aufx` takes none.
+  `scripts/check.sh` (`chorusr82`). It passes auval, with a warning that the wrapper accepts MIDI though an `aufx` takes none.
   Affects: a vocoder and a flanger. Not tried in Logic.
 
 ## Packaging
@@ -83,6 +84,9 @@ and three effects.
   ARM64 hosts can't, by Microsoft's documentation. Not tried.
 - **F-84** (2026-12-28, measured) Release files contain the builder's home folder path (355 times in Mono-82) unless built
   with `--remap-path-prefix`.
+- **F-482** (2026-12-29, measured) A plug-in can be renamed without losing projects: 24 were, with the maker's code put in the name. All 508 renders of `same_sound.py` are the same to the bit, and states saved
+  by the build before, of every synth with random settings and with up to three of its patches, load in the renamed one with the same values and sound. That was in our own host, not in Logic. What finds
+  them, the Audio Unit code and the CLAP ID, did not change. Evidence: `notes/names.md`.
 
 ## Sound
 
@@ -107,7 +111,7 @@ and three effects.
 - **F-40** (2026-12-28, measured) Mono-82's arpeggiator does what the SH-101's manual describes (pages 32, 36 and 38): a step per
   clock from the moment the keys go down, no octaves added, up-and-down without repeating the end notes, a single key
   played as normal, the gate open between steps, portamento only at ON, and hold keeping the chord until a new one.
-  Evidence: the tests in `crates/synth-dsp/src/arp.rs` and `plugins/mono82/src/voice.rs`.
+  Evidence: the tests in `crates/synth-dsp/src/arp.rs` and `plugins/monor82/src/voice.rs`.
 - **F-41** (2026-12-28, measured) The host's tempo and song position reach the engine through the Audio Unit wrapper, and
   arpeggio steps fall on the song's grid to within a sample. Tested in the offline host, not in Logic or MainStage.
   Evidence: `scripts/check.sh` (arpeggio), `ticks_stay_on_the_song`. Affects: the Juno-60's arpeggiator, a Jupiter-4.
@@ -120,7 +124,7 @@ and three effects.
   one octave a volt, with 440 Hz at 2.000 V plus the third A (we land 20 cents flat); self-oscillation starting between
   7 and 9.5 on the resonance dial; attack and decay about 1 s at 6. Evidence: the manual's sections 2-4 to 2-7, 4-1 to
   4-5 and 4-20 (medias.audiofanzine.com/files/sequentialcircuitsprophet-5servicemanual-text-470674.pdf);
-  `plugins/poly78/src/voice/tests.rs`. The envelope times are set by the knob's scale and have no test.
+  `plugins/polys78/src/voice/tests.rs`. The envelope times are set by the knob's scale and have no test.
 - **F-7** (2026-12-28, measured) In the Prophet-5 only triangles modulate both ways; saw and pulse only push upwards,
   because the oscillator chip's outputs are positive (manual section 2-4). Poly-78 does the same.
 - **F-8** (2026-12-28, unverified) Plausible, not sourced: Poly-78's modulation depths, filter envelope range (8 octaves),
@@ -133,14 +137,14 @@ and three effects.
 - **F-10** (2026-12-28, measured) Poly-78 set to the factory sheet for Sync II (3-2), the preset on The Cars' "Let's Go",
   sweeps oscillator A from 29 semitones above the key down to 8. A published by-ear recipe for the record has 28 and 9.
   This supports the poly-mod depth and envelope ranges at one setting only; it is not a comparison with a real unit.
-  Evidence: `patches/poly78/songs/lets-go.json`, whose sources are the sheet and the recipe. Affects: F-8.
+  Evidence: `patches/polys78/songs/lets-go.json`, whose sources are the sheet and the recipe. Affects: F-8.
 - **F-11** (2026-12-28, unverified) The song patches are as good as their sources: one from a factory sheet, three from
   published recipes (two of them for a Prophet T-8 part), one from a description, two guessed. None has been compared
-  with its record. Evidence: `basis` and `notes` in `patches/poly78/songs/`.
+  with its record. Evidence: `basis` and `notes` in `patches/polys78/songs/`.
 - **F-414** (2026-12-29, negative) No recording of a Prophet-5 that can be used was found, so Poly-78 stays uncompared. Free ones are MP3 demos of finished patches; both links to the only lossless set, Principleasure's, have expired. No free emulator of it has a published comparison with a unit. The factory patch sheets are published.
   Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim that it sounds like a Prophet-5.
 
-### Mono-70 (based on the Minimoog Model D)
+### Mono-M70 (based on the Minimoog Model D)
 
 Nothing here has been compared with a real unit. Sources:
 
@@ -151,7 +155,7 @@ Nothing here has been compared with a real unit. Sources:
 - *Review*: Gordon Reid's measurements of one original beside a reissue (soundonsound.com/reviews/moog-minimoog-model-d).
 - *Ladder paper*: D'Angelo and Välimäki, "Generalized Moog Ladder Filter: Part I", IEEE/ACM TASLP 22(12), 2014.
 
-The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is given.
+The tests named are in `plugins/monom70/src/voice/tests.rs` unless a path is given.
 
 - **F-23** (2026-12-28, measured) The transistor ladder, built from the ladder paper's equations, differs clearly from the
   OTA filter. With a 100 Hz sine and the cutoff at 1 kHz, no resonance: 9 % distortion at level 1 against under 0.01 %, and
@@ -190,9 +194,9 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
   `aliases_stay_far_below_the_note`, `scripts/check.sh`.
 - **F-30** (2026-12-28, unverified) Mono-70's song patches: Flash Light and Cars from published recipes, Shine On from a description
   read only as a search summary, Autobahn guessed. Left out: Thriller's bass (reported as an ARP 2600), Billie Jean (disputed),
-  Lucky Man (a modular) and Tom Sawyer (an Oberheim, or undocumented). Evidence: `patches/mono70/songs/`.
+  Lucky Man (a modular) and Tom Sawyer (an Oberheim, or undocumented). Evidence: `patches/monom70/songs/`.
 
-### Poly-82 (based on the Juno-60)
+### Poly-R82 (based on the Juno-60)
 
 - **F-31** (2026-12-28, measured) The Juno-60's chorus, fitted to 32 harmonics of [MIT-licensed recordings of a real
   unit](https://github.com/pendragon-andyh/Juno60) to 0.6 to 1.0 dB rms: I sweeps at 0.513 Hz and II at 0.863 Hz, triangle,
@@ -209,16 +213,16 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
   notes](https://archive.org/details/synthmanual-roland-juno-60-service-notes): the filter's calibration (248 Hz at FREQ 3
   with RES 10, following the keys exactly), which Poly-82 meets within 9 cents; high-pass corners of 235, 516 and 1098 Hz,
   where the recorded unit has 250, 554 and 1021; pitch from a clock divider, so notes are up to 2 cents off. Evidence:
-  `plugins/poly82/src/voice/tests.rs`.
+  `plugins/polyr82/src/voice/tests.rs`.
 - **F-34** (2026-12-28, measured) Taken from the recordings where the notes don't say or the unit differs: sub 0.94 and saw 1.06
   times the pulse, noise 0.40; pulse width 50 to 5 %; LFO on pitch about 96 cents either way at 5. The unit's bender reaches
   7.5 semitones at DCO 10 and about 1.3 at 5; Poly-82's has the same curve but stops at the specified 7. The unit's filter
   runs 0.5 to 1.2 octaves below the service notes at the same slider marks; the marks were set by hand, and Poly-82 follows
-  the notes. Evidence: the recordings in F-31; the constants in `plugins/poly82/src/voice.rs`.
+  the notes. Evidence: the recordings in F-31; the constants in `plugins/polyr82/src/voice.rs`.
 - **F-35** (2026-12-28, unverified) Plausible, not measured: Poly-82's bass loss with resonance, drive into the filter, filter bend
   range (4 octaves), gate edge (2 ms), and that PWM from the LFO ignores the LFO delay. The voices are identical, where a
   real unit's differ. The recorded unit's low saw is duller than ours, cause unknown. Whole patches have not been compared
-  with a real unit. Evidence: the constants in `plugins/poly82/src/voice.rs`. Affects: any claim that it sounds like a Juno-60.
+  with a real unit. Evidence: the constants in `plugins/polyr82/src/voice.rs`. Affects: any claim that it sounds like a Juno-60.
 - **F-36** (2026-12-28, measured) Poly-82's worst alias on a C7: saw -63 dB, pulse -66, all sources together -67, below 16 kHz at
   48 kHz. Six voices with the chorus take 1.4 % of one core of an M5 Pro. Evidence: `aliases_stay_far_below_the_note`,
   `scripts/check.sh`.
@@ -229,10 +233,10 @@ The tests named are in `plugins/mono70/src/voice/tests.rs` unless a path is give
   [factory sheet](https://archive.org/details/synthmanual-roland-juno-60-owners-manual) (page 27); Last Christmas follows a
   [published recipe](https://reverbmachine.com/blog/how-wham-created-last-christmas/); for Take On Me the [synth is
   documented](https://www.soundonsound.com/techniques/classic-tracks-ha-take-me), the settings are a guess. None has been
-  compared with its record. Evidence: `patches/poly82/songs/`.
+  compared with its record. Evidence: `patches/polyr82/songs/`.
   Narrowed by F-432 (2026-12-29): Take On Pluck, added since, was compared with its record.
 
-### Duo-78 (based on the ARP Odyssey Mk III)
+### Duo-A78 (based on the ARP Odyssey Mk III)
 
 Only the filter's slope, a pulse and a glide have been compared with samples, whose makers don't name the model (F-293, F-417). Sources:
 
@@ -241,7 +245,7 @@ Only the filter's slope, a pulse and a glide have been compared with samples, wh
 - *Patent*: [US 4,011,466](https://patents.google.com/patent/US4011466A/en), the circuit of the 4075 filter.
 - *Module list*: [ARP's sealed modules by model](https://till.com/arptech/modmain.htm).
 
-The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given.
+The tests named are in `plugins/duoa78/src/voice/tests.rs` unless a path is given.
 
 - **F-47** (2026-12-28, unverified, sourced) What the Mk III was: models 2820 to 2823, with the four-pole 4075 filter and, for pitch,
   three pressure pads (flat, vibrato, sharp) in place of the first models' knob. The service manual gives the pads about five
@@ -265,7 +269,7 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
   (AR); a ring modulator that is an exclusive-or of the two pulse waves; a sample taken on the LFO's rising edge or a key.
 - **F-53** (2026-12-28, estimate) Calculated from the schematics' parts, not measured on a unit: modulation depths, sample-and-hold mixer
   levels and lag (0.5 to 47 ms), pulse width and its modulation, the envelopes' longest time constant (3.3 s), and the LFO's
-  range. Evidence: the constants in `plugins/duo78/src/voice.rs`.
+  range. Evidence: the constants in `plugins/duoa78/src/voice.rs`.
 - **F-54** (2026-12-28, unverified) Plausible, not sourced: Duo-78's vibrato depth (a semitone), drive into the filter, the top half of the
   resonance slider, oscillator drift, slider curves, and which half of the LFO's square goes with its falling triangle.
   Affects: any claim that it sounds like an Odyssey.
@@ -280,16 +284,16 @@ The tests named are in `plugins/duo78/src/voice/tests.rs` unless a path is given
   playing it on an Odyssey Mk III (4:14 to 4:37): one oscillator with a square wave. Even harmonics are at least 37 dB down; the third,
   fifth, seventh and ninth are at -8, -12, -16 and -20 dB on C#5. The panel in shot agrees: in the mixer only VCO-1 is up. Notes
   slide with a time constant of about 45 ms, long notes get 3.8 Hz vibrato of about 23 cents either way from the pads, attack is about
-  60 ms and release a few tenths of a second. The switches can't be read. Affects: `patches/duo78/songs/doctor-who-melody-1982.json`.
+  60 ms and release a few tenths of a second. The switches can't be read. Affects: `patches/duoa78/songs/doctor-who-melody-1982.json`.
 - **F-63** (2026-12-28, measured) In the title music in the same film (0:55 to 1:02) the same line is close to a sine wave: the third
   harmonic is at about -31 dB on C#5 and -44 on C#6, with a slide of about 55 ms. Whether Howell closed the synth's filter or
   darkened it later is not known. Vortex Melody gives -31 and -41, and its filter settings are ours. Echo, reverb and other parts
-  overlap the line, so its attack and release are taken from F-62. Affects: `patches/duo78/songs/doctor-who-melody.json`.
+  overlap the line, so its attack and release are taken from F-62. Affects: `patches/duoa78/songs/doctor-who-melody.json`.
 - **F-64** (2026-12-28, unverified) Duo-78's other song patches: Chameleon from a published recipe written on the reissue, with its
   two-pole filter and drive switch, which we don't have; Astradyne and Fade to Grey from descriptions; Gimme! Gimme! Gimme! guessed,
-  though sources name an Odyssey. None has been compared with its record. Evidence: `patches/duo78/songs/`.
+  though sources name an Odyssey. None has been compared with its record. Evidence: `patches/duoa78/songs/`.
 
-### Quad-78 (based on the Roland Jupiter-4)
+### Quad-R78 (based on the Roland Jupiter-4)
 
 Sources:
 
@@ -301,7 +305,7 @@ Sources:
   hold](https://commons.wikimedia.org/wiki/File:JP-4_Sample_and_Hold.ogg) and
   [monophonic](https://commons.wikimedia.org/wiki/File:JP-4_Monophonic.ogg). No slider settings are given.
 
-The tests named are in `plugins/quad78/src/voice/tests.rs` unless a path is given.
+The tests named are in `plugins/quadr78/src/voice/tests.rs` unless a path is given.
 
 - **F-85** (2026-12-29, unverified, sourced) The Jupiter-4 as the service notes and manual describe it: 49 keys; four voices, each with
   one oscillator (saw, square or pulse of 50, 40, 20 or 10 %), a square sub an octave down, a 6 dB high-pass, a four-pole low-pass
@@ -322,7 +326,7 @@ The tests named are in `plugins/quad78/src/voice/tests.rs` unless a path is give
 - **F-89** (2026-12-29, estimate) Calculated from the schematics' parts, not measured on a unit: 10.6 octaves of CUTOFF travel, 9 of envelope,
   2 either way of sample-and-hold; exponential LFO depths up to about 28 semitones on pitch; the LFO's rate bend, 0.25 or 3.3 octaves either
   way; the shape of the LFO's delay; the ensemble's sweep, 0.34 Hz, 1.6 to 6.8 ms, the sides opposed, 0.9 of the dry level.
-  The delayed sound's tone is the Juno-60's (F-31), a little darker than this circuit's. Evidence: `plugins/quad78/src/voice.rs`,
+  The delayed sound's tone is the Juno-60's (F-31), a little darker than this circuit's. Evidence: `plugins/quadr78/src/voice.rs`,
   `Sweep::DEEP` in `crates/synth-dsp/src/chorus.rs`.
 - **F-90** (2026-12-29, unverified) Plausible, not sourced: how the random pattern picks notes, the tapers of DELAY TIME and PORTAMENTO, levels
   of sub, pulse and noise beside the saw, drive into the filter, where the level overloads, what a fifth key does, when unison starts its
@@ -330,18 +334,18 @@ The tests named are in `plugins/quad78/src/voice/tests.rs` unless a path is give
 - **F-91** (2026-12-29, measured) Rain Arpeggio (the bass preset with the filter opened to 3.2) against the bass arpeggio recording: with each
   spectrum set to 0 dB at its strongest octave, every octave band from 31 Hz to 8 kHz agrees within 4 dB. The notes played and the unit's settings
   are not known, so this checks the overall balance only. With CUTOFF at 2.0 ours is 8 dB darker at 1 kHz, and the factory sheet's 1.1 is darker still. Affects:
-  `patches/quad78/songs/i-sing-rain.json`.
+  `patches/quadr78/songs/i-sing-rain.json`.
 - **F-383** (2026-12-29, measured) Quad-78's saw and square agree with a second Jupiter-4, 12-bit samples on 16 to 18 keys: the saw is a true one within 1 dB from 99 Hz to 1 kHz and 2 to 3 dB up from 2 to 4 kHz, and the square 50 % wide and 0.88 to 0.91 of the saw's height, ours 0.80. Its pulse, though, is 42.4 % wide at C1 and 49.5 at C5, where ours has the service
   notes' fixed widths. Nothing in the notes explains that and it is one unit, so ours stays. Evidence: `notes/recordings.md`, `scripts/against_recording.py waves`. Affects: F-90, for the square's level.
 - **F-92** (2026-12-29, measured) Quad-78's worst alias is at least 60 dB below the note, below 16 kHz at 48 kHz. Four voices with the ensemble and
   every source on take 1.5 % of one core of an M5 Pro. Evidence: `aliases_stay_far_below_the_note`, `scripts/check.sh`.
 - **F-93** (2026-12-29, unverified) Quad-78's patches: the ten factory presets from the sheet's slider voltages (service notes, page 35), with the
   switches read from small drawings in the owner's manual, so some may be a position out; Rio and I Sing Rain from descriptions; both Doctor
-  Who patches without any documented setting. None has been compared with its record or with the real preset. Evidence: `patches/quad78/`.
+  Who patches without any documented setting. None has been compared with its record or with the real preset. Evidence: `patches/quadr78/`.
 - **F-94** (2026-12-29, measured) The new parts in the shared crate leave the other five synths unchanged: every patch rendered before and after is the same file
   byte for byte.
 
-### Octa-80 (based on the Oberheim OB-Xa)
+### Octa-Ob80 (based on the Oberheim OB-Xa)
 
 Sources:
 
@@ -353,7 +357,7 @@ Sources:
 - *Filter chip*: Electric Druid's [CEM3320 filter designs](https://electricdruid.net/cem3320-filter-designs/). The makers' data sheets for the
   CEM3310 and CEM3320 were not found.
 
-The tests named are in `plugins/octa80/src/voice/tests.rs`.
+The tests named are in `plugins/octaob80/src/voice/tests.rs`.
 
 - **F-136** (2026-12-29, unverified, sourced) The OB-Xa (December 1980): four, six or eight voices, each a card with two CEM3340 oscillators, two CEM3310
   envelopes, a CA3080 amplifier and two CEM3320 filters, one wired as a two-pole state-variable, the other as a four-pole cascade; a switch
@@ -367,7 +371,7 @@ The tests named are in `plugins/octa80/src/voice/tests.rs`.
   TRACK on; envelope to 9 octaves on the filter and one on oscillator 2; LFOs 0.14 to 28 Hz, where the manual says 0.1 to 20, up to 6 semitones on pitch, 3.4 octaves on the filter and 31 % on
   the width; pulse 50 to 87 %; attack 1.7 ms to 20 s, decay and release 5 ms to 40 s; portamento up to 4 s an octave (service manual: 3 to 5); the bender an octave, or a
   whole step with NARROW. Resistors marked only with a star are taken as 100 kΩ, inferred from the range of the fine tuning. Which of two timing capacitors the envelopes
-  have is not certain, so their times could be off by a factor of two. Evidence: the constants in `plugins/octa80/src/voice.rs`.
+  have is not certain, so their times could be off by a factor of two. Evidence: the constants in `plugins/octaob80/src/voice.rs`.
 - **F-140** (2026-12-29, estimate) Levels from the same parts: the pulse is 0.78 of the saw, HALF is -6 dB (the manual says -5, the parts -7), the two-pole path is 6.6 dB below the four-pole's,
   and its noise, relative to the saw, twice as strong. The absolute level of the noise is a guess. Affects: any claim that it sounds like an OB-Xa.
 - **F-141** (2026-12-29, unverified, sourced) Resonance: diodes hold the two-pole's peak, and a trimmer is set to where oscillation has just stopped, so it rings and does not sing. The four-pole has no
@@ -378,13 +382,13 @@ The tests named are in `plugins/octa80/src/voice/tests.rs`.
   tuning (12 with AUTO off), 0.06 octaves in cutoff, 5 % in envelope depth and level, and 15 % in envelope times. Measured over the eight voices, the worst is 2.0 cents out
   tuned and 10.0 untuned. Evidence: `auto_tunes_the_voices_and_without_it_they_drift_apart`.
 - **F-143** (2026-12-29, measured) Octa-80's worst alias is 68 dB below the note, for keys up to C7. Eight voices take 2.3 % of one core of an M5 Pro through the two-pole and 3.6 % through the
-  four-pole with every source on. Evidence: `aliases_stay_far_below_the_note`, `scripts/check.sh` (`octa80`).
+  four-pole with every source on. Evidence: `aliases_stay_far_below_the_note`, `scripts/check.sh` (`octaob80`).
 - **F-144** (2026-12-29, unverified) Octa-80's five song patches: Jump, 1999 and Subdivisions follow published recipes made on other synths; Delirious follows a player's description; Strange Little
   Girl is a guess. The sources disagree on whether Jump has an OB-Xa or an OB-X, and name the OB-X for Subdivisions. None has been compared with its record. Evidence:
-  `patches/octa80/songs/`.
+  `patches/octaob80/songs/`.
 - **F-430** (2026-12-29, unverified, sourced) Sweet Dreams has a song patch on two synths: Dream Sequence, Mono-82's first, and Dream Between, Octa-80's sixth. Dave Stewart [names an SH-101 for the sequence and an OB-X
   for the other line](https://www.soundonsound.com/techniques/classic-tracks-eurythmics-sweet-dreams), a string preset; no settings were found, so the values are ours. The two were set beside the record in a mix with its own EQ, and Dean
-  approved that mix by ear. The patches alone, without that EQ, were not measured against it. Evidence: `patches/mono82/songs/`, `patches/octa80/songs/`.
+  approved that mix by ear. The patches alone, without that EQ, were not measured against it. Evidence: `patches/monor82/songs/`, `patches/octaob80/songs/`.
 - **F-145** (2026-12-29, measured) The other synths are unchanged by Octa-80's shared parts: the 156 patches of the nine synths render the same files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
 - **F-239** (2026-12-29, unverified, sourced) How the OB-Xa shares its voices: they sit in two groups, Lower and Upper, each with its own control circuits and LFO. In split and double each half gets half
   of them: four and four, three and three in the six-voice, two and two in the four-voice. The split point is the lowest key of the upper half, middle C unless you hold SPLIT and press another.
@@ -402,14 +406,14 @@ The tests named are in `plugins/octa80/src/voice/tests.rs`.
 - **F-243** (2026-12-29, measured) What we chose for Octa-80's two halves. Everything is saved with the patch. A voice always takes notes of its own half, the oldest first. In a split each note of a chord stays with the half
   it was taken from. Pedal and HOLD keep both halves. Held notes play on when the mode changes, and when the split point passes them they start again in the other half, as hard as they were
   played; notes that ring out keep the patch, pitch and side they began with. SPLIT POINT and TRANSPOSE are boxes you drag, not held buttons. With one patch the half that the panel shows is heard, on eight voices, without BALANCE or TRANSPOSE. The
-  halves stand at the factory's sides (left and right) at SPREAD 10; one patch keeps our eight places. Evidence: `plugins/octa80/src/voice/tests.rs`.
+  halves stand at the factory's sides (left and right) at SPREAD 10; one patch keeps our eight places. Evidence: `plugins/octaob80/src/voice/tests.rs`.
 - **F-244** (2026-12-29, measured) The upper half has parameters of its own, 37 with "Upper" in their names, and the lower half keeps the old ones. The other way, one set of parameters that follows LOWER and UPPER, would send
   recorded automation to whichever half the panel happens to show. The price is that a Launchkey's fixed knobs reach only the lower half; learning a knob works for both.
-- **F-245** (2026-12-29, measured) Projects saved before the second half open with it off and sound the same, byte for byte: a save from the previous version, `plugins/octa80/before-halves.aupreset`, gives identical samples in both. So do
-  all 318 patches that the synths had, rendered before and after. Evidence: `scripts/same_sound.py`, `scripts/check.sh` (`octa80`).
+- **F-245** (2026-12-29, measured) Projects saved before the second half open with it off and sound the same, byte for byte: a save from the previous version, `plugins/octaob80/before-halves.aupreset`, gives identical samples in both. So do
+  all 318 patches that the synths had, rendered before and after. Evidence: `scripts/same_sound.py`, `scripts/check.sh` (`octaob80`).
 - **F-246** (2026-12-29, measured) Eight voices take the same whatever the mode: 2.3 % of one core of an M5 Pro through the two-pole for one patch, split and double, and 3.6, 3.6 and 3.7 % through the four-pole with noise. The
   worst alias stays 68 dB below the note in each. Eight notes at full velocity on the opening patch peak at −4.2, −4.9 and −3.8 dBFS. With the four-pole and noise on, notes at velocity 100 go over, to +1.9, +2.0 and +3.7. The seven
-  new patches play their phrases between −17.9 and −15.4 LUFS with true peaks up to −3.7 dBTP. Evidence: `aliases_stay_far_below_the_note`, `scripts/check.sh` (`octa80`), `notes/levels.tsv`.
+  new patches play their phrases between −17.9 and −15.4 LUFS with true peaks up to −3.7 dBTP. Evidence: `aliases_stay_far_below_the_note`, `scripts/check.sh` (`octaob80`), `notes/levels.tsv`.
 - **F-247** (2026-12-29, unverified, sourced) Each voice of the OB-Xa has a pan pot inside the case. The factory sets voices 1 to 4 all the way left and 5 to 8 right, so that split and layered patches come out apart (owner's manual
   page 26). Hard to one side is 4.6 dB louder than the middle, calculated from the pan circuit, and Octa-80 does the same.
 - **F-248** (2026-12-29, measured) Differences from the original, by choice: CHORD puts the chord's lowest note on the key you press, where the original counts from its low C;
@@ -417,14 +421,14 @@ The tests named are in `plugins/octa80/src/voice/tests.rs`.
 - **F-415** (2026-12-29, negative) No usable recording of an OB-Xa was found, so Octa-80 stays uncompared: the free ones are MP3 demos of finished patches, with no settings. The links to the lossless samples of its successor, the OB-8, have expired. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim
   that it sounds like an OB-Xa.
 
-### Twin-77 (based on the Yamaha CS-80)
+### Twin-Y77 (based on the Yamaha CS-80)
 
 Sources:
 
 - *Service manual*: [circuit descriptions, schematics and block diagram](https://therogoffs.com/cs80/manuals/CS80_Service_Manual/).
 - *Owner's manual*: on the [same site](https://therogoffs.com/cs80/).
 
-Tests named are in `plugins/twin77/src/voice/tests.rs`.
+Tests named are in `plugins/twiny77/src/voice/tests.rs`.
 
 - **F-160** (2026-12-29, unverified, sourced) The CS-80 has eight voices of two complete layers, I and II. Each layer has an oscillator with saw, pulse (50 to 90 %, with an oscillator of its own for the width) and noise; a resonant
   high-pass, then a resonant low-pass; an envelope for each of filter and amplifier; and a sine added after the filters. FEET moves the oscillator only, not the filters. MIX is between the
@@ -457,16 +461,16 @@ Tests named are in `plugins/twin77/src/voice/tests.rs`.
   3 cents, 0.05 octaves and 0.5 dB. The recorded cutoffs spread by 0.2 octaves, but the fits' own error is in that.
 - **F-168** (2026-12-29, measured) Velocity, the pressure of a single key, channel pressure and the mod wheel all reach the sound through the Audio Unit wrapper: with one key held, its own pressure raises the level by 4.5 dB, another key's
   by nothing, and channel pressure and the wheel by the same 4.5 dB. The wrapper needed no change. It hands on 7-bit values. Not tested: whether Logic or MainStage passes on the
-  pressure of single keys, and whether the Launchkey 61 or the microKEY sends any. Evidence: `scripts/check.sh` (`twin77`), `crates/synth-plugin/src/lib.rs`. Affects: every later synth with touch.
+  pressure of single keys, and whether the Launchkey 61 or the microKEY sends any. Evidence: `scripts/check.sh` (`twiny77`), `crates/synth-plugin/src/lib.rs`. Affects: every later synth with touch.
 - **F-169** (2026-12-29, measured) Twin-77's worst alias is 62 dB below the note, for keys up to C7. Eight voices of two layers take 3.1 % of one core of an M5 Pro, 3.3 % with every source, ring modulator and chorus on, and 4.0 % with all five effects too.
   Evidence: `aliases_stay_far_below_the_note`; `target/auhost` over 5 s at 48 kHz.
 - **F-170** (2026-12-29, measured) The other synths are unchanged by Twin-77's shared parts: the 162 patches of ten synths render the same files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
 - **F-171** (2026-12-29, unverified) Twin-77's six song patches: five follow published recipes made on software versions or other synths, and Vortex Bass, for the 1980 Doctor Who bass, is ours from descriptions that give no setting. The recipe for Wonderful Christmastime takes it to be a CS-80;
-  other accounts name a Prophet-5. Who played the CS-80 on Billie Jean is disputed. None has been compared with its record. Evidence: `patches/twin77/songs/`.
+  other accounts name a Prophet-5. Who played the CS-80 on Billie Jean is disputed. None has been compared with its record. Evidence: `patches/twiny77/songs/`.
 - **F-172** (2026-12-29, measured) Twin-77 0.1.0, installed, passes auval (`auval -v aumu Tw77 Dpvy`) with no warnings. Not yet opened in Logic or
   MainStage.
 
-### Digi-83 (based on the Yamaha DX7)
+### Digi-Y83 (based on the Yamaha DX7)
 
 Sources:
 
@@ -479,7 +483,7 @@ Sources:
 - *MSFA*: Google's [music-synthesizer-for-android](https://github.com/google/music-synthesizer-for-android) (Apache 2.0) and its wiki. Read, and run for
   comparison outside the repo; no code copied or ported.
 
-Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/fm/tests.rs`.
+Tests named are in `plugins/digiy83/src/voice/tests.rs` or `crates/synth-dsp/src/fm/tests.rs`.
 
 - **F-99** (2026-12-29, unverified, sourced) The sound chip as the die photos show it: 16 voices of six operators at 49,096 Hz, computed from the sixth to the
   first; a 12-bit phase into a table of the sine's logarithm; levels added as logarithms, then an exponent table; each carrier divided by the number of
@@ -507,12 +511,12 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
   taken from a carrier (algorithms 4, 6 and 32) is weaker on the chip, because the division comes before the feedback register. Digi-83
   follows the chip; feedback on a modulator agrees with MSFA within about 1 dB up to feedback 6. Affects: a loaded voice may sound duller than in software built on MSFA.
 - **F-105** (2026-12-29, measured) Sixteen voices take 2.7 to 2.9 % of one core of an M5 Pro in ORIGINAL and 4.5 to 4.8 % in CLEAN, effects included.
-  Evidence: `scripts/check.sh` (`digi83`), with Tine Piano and Far Weather.
+  Evidence: `scripts/check.sh` (`digiy83`), with Tine Piano and Far Weather.
 - **F-106** (2026-12-29, measured) Patch files are treated as untrusted: wrong framing, length or checksum is refused, values out of range are clamped, and
   no input tried makes it panic. All 32 of our voices, packed by a separate script, load with the same values. No file from a real unit or a
-  downloaded bank was tried. Evidence: `plugins/digi83/src/sysex.rs`.
+  downloaded bank was tried. Evidence: `plugins/digiy83/src/sysex.rs`.
 - **F-107** (2026-12-29, unverified) Digi-83's song patches use sources that name the factory voice or describe the sound; no settings were published in them, so ours are our own. None has been
-  compared with its record. Evidence: `patches/digi83/songs/`.
+  compared with its record. Evidence: `patches/digiy83/songs/`.
   Narrowed by F-431 (2026-12-29): Rule the World Bells, added since, follows measurements of its record.
 - **F-431** (2026-12-29, measured) Four patches for Everybody Wants to Rule the World were set beside the record, in a mix with its own EQ and reverb that Dean approved by ear; the patches alone were not measured against it.
   The record's opening bells are two nearly pure tones an octave apart, ringing for over a second, wide and beating slowly (left and right correlate at 0.40, ours in the mix at 0.46): Rule the World Bells on Digi-83. Its two
@@ -524,7 +528,7 @@ Tests named are in `plugins/digi83/src/voice/tests.rs` or `crates/synth-dsp/src/
 - **F-111** (2026-12-29, unverified) The host is told of a change of parameters only, so after STORE or LOAD Digi-83 also sets one parameter to the
   value it has, for the project to count as changed. Whether Logic then asks to save has not been tried.
 
-### Hybrid-87 (based on the Roland D-50)
+### Hybrid-R87 (based on the Roland D-50)
 
 Sources:
 
@@ -538,8 +542,8 @@ Sources:
   its waves. Its code and the emulator it draws on are GPL: neither was read, run or copied.
 - *Songs*: Roland's [listening guide](https://articles.roland.com/listening-guide-sounds-of-the-d-50/) and a [list of examples](https://bobbyblues.recup.ch/roland_d-50/d-50_examples.html).
 
-Tests named are in `plugins/hybrid87/src/voice/tests.rs`, `plugins/hybrid87/src/sysex.rs` or `crates/synth-dsp/src/hybrid/`. The signal's path is drawn in
-[hybrid87-flow.html](hybrid87-flow.html).
+Tests named are in `plugins/hybridr87/src/voice/tests.rs`, `plugins/hybridr87/src/sysex.rs` or `crates/synth-dsp/src/hybrid/`. The signal's path is drawn in
+[hybridr87-flow.html](hybridr87-flow.html).
 
 - **F-274** (2026-12-29, unverified, sourced) A patch has two tones, a tone two partials, and there are 32 partials: 16 voices of one tone, 8 of two. A
   partial is a digital wave (S) with a filter, or a sampled sound (P) without filter, pulse width or level modulation. The seven structures: S+S; S+ring of S,S; P+S; P+ring of
@@ -585,15 +589,15 @@ Tests named are in `plugins/hybrid87/src/voice/tests.rs`, `plugins/hybrid87/src/
 - **F-281** (2026-12-29, measured) All 32 partials take 1.4 % of one core of an M5 Pro in ORIGINAL and 3.1 % in CLEAN as digital waves, 0.6 % and 2.2 % as sampled sounds, at 48 kHz with chorus and
   reverb. Evidence: the ignored test `speed`.
 - **F-390** (2026-12-29, measured) The D-50's factory bank of 64, a SysEx file, loads into Hybrid-87 with every name and value in place. Patch files are treated as untrusted: wrong framing, a wrong checksum, a cut message or a patch with a part missing refuses the file, values out of range are brought into it, and no bytes tried make it panic. The
-  layout is that of *MIDI*; the checksums of its three examples come out right. All settings come back as written, for a bank of 64. The factory bank is not in this repository. Evidence: `plugins/hybrid87/src/sysex.rs`, `notes/recordings.md`.
+  layout is that of *MIDI*; the checksums of its three examples come out right. All settings come back as written, for a bank of 64. The factory bank is not in this repository. Evidence: `plugins/hybridr87/src/sysex.rs`, `notes/recordings.md`.
 - **F-284** (2026-12-29, unverified) The five song patches rest on sources that name the original's patch, not its settings; ours are our own. None has been compared with its record. Evidence:
-  `patches/hybrid87/songs/`.
+  `patches/hybridr87/songs/`.
 - **F-285** (2026-12-29, measured) Differences by choice: a seventeenth note takes the oldest voice; no separate key modes for two MIDI channels; no SysEx over MIDI; reverb data in a file is ignored.
 - **F-286** (2026-12-29, negative) A fault found while making the patches: a voice whose sampled attack had run out could never be taken again, so a solo patch went silent. A partial that has ended now counts as
   silent. Evidence: `a_voice_whose_sound_has_run_out_can_be_taken_again`.
 - **F-287** (2026-12-29, measured) Hybrid-87 passes `auval -v aumu Hy87 Dpvy`, as installed. It has not been opened in Logic or MainStage, played from a keyboard or listened to. Evidence: `auval`.
 
-### Bass-81 (based on the Roland TB-303)
+### Bass-R81 (based on the Roland TB-303)
 
 Sources:
 
@@ -603,7 +607,7 @@ Sources:
 - *Stinchcombe*: Tim Stinchcombe's analysis of the diode ladder, [first part](https://www.timstinchcombe.co.uk/index.php?pge=diode) and
   [second](https://www.timstinchcombe.co.uk/index.php?pge=diode2).
 
-"Calculated" is from the parts on the schematic. Tests named are in `plugins/bass81/src/voice/tests.rs`, or in the file of the block.
+"Calculated" is from the parts on the schematic. Tests named are in `plugins/bassr81/src/voice/tests.rs`, or in the file of the block.
 
 - **F-173** (2026-12-29, unverified, sourced) The TB-303 has one oscillator, a four-pole filter of diodes, a decay-only envelope for the filter, a second one with
   a fixed long decay for the amplifier, and 64 patterns of 1 to 16 steps with note, transpose up or down, accent and slide. The keys C to C with
@@ -637,12 +641,12 @@ Sources:
 - **F-180** (2026-12-29, measured) The pattern starts each step on the sample the song's position asks for. Blocks of any size give the same sound, a tempo change moves the steps with the song, a cycle plays its first step once, and no
   edit, stop, jump or mode change leaves a note open. Evidence: `crates/synth-dsp/src/pattern.rs`, `the_pattern_follows_the_song_to_the_sample_and_the_key_transposes`,
   `no_note_is_left_sounding`. In Logic it has not been tried.
-- **F-181** (2026-12-29, measured) Bass-81 takes 0.8 % of one core of an M5 Pro while its pattern plays. Evidence: `cargo test --release -p bass81 cost -- --ignored --nocapture`.
+- **F-181** (2026-12-29, measured) Bass-81 takes 0.8 % of one core of an M5 Pro while its pattern plays. Evidence: `cargo test --release -p bassr81 cost -- --ignored --nocapture`.
 - **F-185** (2026-12-29, measured) Bass-81 passes Apple's validator. Evidence: `auval -v aumu Ba81 Dpvy`.
 - **F-182** (2026-12-29, unverified) Bass-81's song patches: all six records are documented as having a TB-303, but only for Everybody Needs a 303 is there a published
-  recipe, and that is for a software synth. The rest are descriptions or guesses. None was compared with its record, and the stored patterns are ours. Evidence: `patches/bass81/songs`.
+  recipe, and that is for a software synth. The rest are descriptions or guesses. None was compared with its record, and the stored patterns are ours. Evidence: `patches/bassr81/songs`.
 
-### Drum-79 (based on the Korg KR-55)
+### Drum-K79 (based on the Korg KR-55)
 
 Sources:
 
@@ -651,36 +655,36 @@ Sources:
 - *Electric Druid*: [Analogue drums: the Korg KR-55](https://electricdruid.net/analogue-drums-korg-kr-55/), a description with worked values. Its drawings and code are CC BY-NC-SA and not used.
 - *Recording*: *Korg KR-55* by Symbion Project, one unit, 2019: single hits and loops. Sold, and not in this repository.
 
-"Drawn" is a calculation of the printed circuits by `scripts/drum79_circuits.py`, which shares no code with the plug-in. Tests named are in `plugins/drum79/src`. The design is in [drum79.md](drum79.md).
+"Drawn" is a calculation of the printed circuits by `scripts/drumk79_circuits.py`, which shares no code with the plug-in. Tests named are in `plugins/drumk79/src`. The design is in [drumk79.md](drumk79.md).
 
 - **F-435** (2026-12-29, measured) The drawn circuits already sound like the recorded KR-55: pitches of bass drum, toms and claves within 1.5 % from 50 ms on, the snare drum's 5 % and the rim shot's 3 % higher, and the metal drums' bands above 600 Hz mostly within 2 dB. The recorded cymbal takes
-  96 ms to fall by 10 dB, 56 as drawn; no reason found. Evidence: [drum79.md](drum79.md#targets).
+  96 ms to fall by 10 dB, 56 as drawn; no reason found. Evidence: [drumk79.md](drumk79.md#targets).
 - **F-436** (2026-12-29, measured) The switch between toms and congas works the other way round than the drawing labels it: closed for congas. Only so do all four recorded drums fit, with one trimmer setting for each pair. C116, printed ".0081", is .0018 µF, for only that gives the pitch printed beside it.
-  Evidence: [drum79.md](drum79.md#what-the-drawing-doesnt-settle).
+  Evidence: [drumk79.md](drumk79.md#what-the-drawing-doesnt-settle).
 - **F-472** (2026-12-29, measured) Drum-79 against its circuits calculated with the same values: bass drum and toms within 0.2 dB, 0.6 % and 2 ms; all twelve sounds within 1.7 dB in peak level. Misses: the snare drum's 360 to 720 Hz is 4.9 dB strong at 10 to 30 ms and its first fall takes 54 ms for 38;
-  the high conga is 1.4 % sharp under its noise; the closed hi-hat takes 34 ms for 44 to its first mark (33 recorded); the cymbal 87 for 60 (96 recorded); the cow bell's last mark is 158 ms for 142. Evidence: `scripts/drum79_compare.py`, `level_and_times_are_the_drawn_circuits`, `pitches_are_the_drawn_circuits`.
+  the high conga is 1.4 % sharp under its noise; the closed hi-hat takes 34 ms for 44 to its first mark (33 recorded); the cymbal 87 for 60 (96 recorded); the cow bell's last mark is 158 ms for 142. Evidence: `scripts/drumk79_compare.py`, `level_and_times_are_the_drawn_circuits`, `pitches_are_the_drawn_circuits`.
 - **F-473** (2026-12-29, estimate) Fitted by us, not read from the drawing. To a recorded unit, where the drawing says otherwise: the pitches of the six oscillators of cymbal and hi-hats, three parts of the cymbal, the congas' slap capacitor. To the same unit, where it says nothing: the noise's 0.6 and 0.12 V,
-  the slap transistor's gain backwards, the toms' trimmers, the op-amps' 1 MHz, the claves' second filter 5 % off the first. To the calculation: what the lower transistors' bases hold and how fast the metal pairs follow, 0.23 µF for the open hi-hat's drawn 0.22. Evidence: [drum79.md](drum79.md#what-we-set-to-the-recording). Affects: any claim that it sounds like a KR-55.
+  the slap transistor's gain backwards, the toms' trimmers, the op-amps' 1 MHz, the claves' second filter 5 % off the first. To the calculation: what the lower transistors' bases hold and how fast the metal pairs follow, 0.23 µF for the open hi-hat's drawn 0.22. Evidence: [drumk79.md](drumk79.md#what-we-set-to-the-recording). Affects: any claim that it sounds like a KR-55.
 - **F-474** (2026-12-29, measured) One listener, blind, equally loud, against the recorded unit: ten of Drum-79's twelve drums were good enough to ship with the drawn values; the cymbal and the high conga were not. Averages of level had not shown why. The cymbal's lines lay 5 to 6 % low above 9 kHz and its low part was 7 dB
   strong at first; the congas' slap was spiky one way (skew −0.6, recorded −0.2) because we had guessed its noise too loud. Fitted, the cymbal is 2.3 dB from the recording for 3.2 before, the congas 2.7 for 3.9. Heard again,
   old against new beside the recording, the new cymbal, high conga and both hi-hats were nearer and the only ones to ship; on the low conga the listener could not tell and would ship either. On the check, the new congas on both sides, the listener would
-  ship both but called one side nearer, so one such answer by itself says little. Evidence: [drum79.md](drum79.md#what-we-set-to-the-recording).
-- **F-439** (2026-12-29, measured) All six groups of drums share one capacitor before the KR-55's mixer amplifier, so each balance knob changes how much bass the others keep. The knobs of the bass drum, the snare drum, the toms and the rim shot's group have 1 kΩ before them; the cymbal's and the hi-hats' have only capacitors. Evidence: Drawings, `scripts/drum79_circuits.py`.
+  ship both but called one side nearer, so one such answer by itself says little. Evidence: [drumk79.md](drumk79.md#what-we-set-to-the-recording).
+- **F-439** (2026-12-29, measured) All six groups of drums share one capacitor before the KR-55's mixer amplifier, so each balance knob changes how much bass the others keep. The knobs of the bass drum, the snare drum, the toms and the rim shot's group have 1 kΩ before them; the cymbal's and the hi-hats' have only capacitors. Evidence: Drawings, `scripts/drumk79_circuits.py`.
 - **F-440** (2026-12-29, measured) How the KR-55 steps: a sixteenth, two bars of 16; twelve steps for waltzes and ballads; one bar of 20 in 5/4. Swing makes two steps longer and two shorter, 1.35 and 2.59 to 1 at two settings, and the beat stays within 1.5 %. A fill takes over at once and lasts to the end of the bar.
-  Evidence: times between strokes in the recorded loops, Drawings, Owner's manual; no rhythm was transcribed. [drum79.md](drum79.md#rhythm).
+  Evidence: times between strokes in the recorded loops, Drawings, Owner's manual; no rhythm was transcribed. [drumk79.md](drumk79.md#rhythm).
 - **F-475** (2026-12-29, measured) What folds back at 48 kHz: nothing between the cow bell's lines is above −58 dB of the strongest; hi-hats and cymbal are within 2.4 dB in each third of an octave of what they are at eight times the rate, down to 30 dB below the strongest.
   The most is the hi-hats' band at 16 kHz, 2.2 to 2.4 dB weak. Evidence: `the_cow_bell_folds_back_little`, `metal_is_as_it_is_at_a_far_higher_rate`.
 - **F-442** (2026-12-29, measured) Drum-79 costs what Drum-80 does: 376 million instructions a second for a rhythm for 375 for a kit, 1608 for 1621 with everything on every step, 65 for 57 at rest, and 17 MB for 18. Evidence: `/usr/bin/time -l target/auhost`, 1 and 11 s, the difference.
 - **F-443** (2026-12-29, measured) In the metal drums two voltages cross between samples. Finding that moment by four rounds of narrowing left a small jump in every cycle: a buzz about 70 dB below the stroke that never ended, so no cymbal or hi-hat came to rest. One more step along the two slopes removes it. Evidence: `anything_goes_without_blowing_up_allocating_or_going_on_for_ever`.
 - **F-444** (2026-12-29, unverified) Ours, not the original's: the 48 rhythms, intros and fills, written without Korg's charts or a dump of the ROM; tune, decay and level for each drum, velocity, accents, own steps, AUTO FILL, separate outputs; an intro that waits for START; an open hi-hat that a second stroke starts again.
-  Evidence: `plugins/drum79/src/rhythms.txt`, [drum79.md](drum79.md#rhythm).
+  Evidence: `plugins/drumk79/src/rhythms.txt`, [drumk79.md](drumk79.md#rhythm).
 - **F-445** (2026-12-29, measured) The line that strikes a KR-55's drum has half a step to come back up; the toms, which take longest, need some 30 ms of it. Keys can come sooner: played as drawn, a roll 54 ms apart lost the rim shot and the claves after the first stroke and faded the other drums out. Drum-79 takes the line to have been
   back up for half the time between two strokes. Evidence: `a_roll_strikes_every_time`, `a_step_is_struck_however_far_it_swings`.
 - **F-446** (2026-12-29, measured) With a gain of 10,000 at rest, the op-amps let the drawn low tom ring little longer than it does: its resistors alone made at most a fifth more of it. For longer DECAY the model's op-amp gets more gain, and all ten drums go from about a quarter to about four times as long.
   Evidence: `tune_and_decay_do_what_they_say`.
 - **F-447** (2026-12-29, measured) Drum-79 passes `auval -v aumu Dr79 Dpvy`, as installed, with no warnings. It has not been listened to by anyone, opened in Logic or MainStage, or played from a keyboard or pads. Evidence: `auval`.
 
-### Drum-80 (based on the Roland TR-808)
+### Drum-R80 (based on the Roland TR-808)
 
 Sources:
 
@@ -690,8 +694,8 @@ Sources:
 - *Bass drum paper*: Werner, Abel and Smith, [A physically-informed, circuit-bendable, digital model of the Roland TR-808 bass drum circuit](https://www.dafx14.fau.de/papers/dafx14_kurt_james_werner_a_physically_informed,_ci.pdf), DAFx-14.
 - *Cymbal paper*: Werner, Abel and Smith, [The TR-808 cymbal: a physically-informed, circuit-bendable, digital model](https://speech.di.uoa.gr/ICMC-SMC-2014/images/VOL_2/1453.pdf), ICMC and SMC 2014.
 
-Not read: the same authors' paper on the cow bell (AES 137, 2014), which is sold. "Calculated" is from the parts on the schematic. Tests named are in `plugins/drum80/src/voice/tests.rs` and
-`plugins/drum80/src/kit/tests.rs`. The design is in [drum-machine.md](drum-machine.md).
+Not read: the same authors' paper on the cow bell (AES 137, 2014), which is sold. "Calculated" is from the parts on the schematic. Tests named are in `plugins/drumr80/src/voice/tests.rs` and
+`plugins/drumr80/src/kit/tests.rs`. The design is in [drum-machine.md](drum-machine.md).
 
 - **F-320** (2026-12-29, unverified, sourced) The TR-808 has sixteen sounds on eleven channels: each tom shares its channel with a conga, the rim shot with the claves and the hand clap with the
   maracas, by a switch. Every sound has a LEVEL; bass drum and cymbal have TONE and DECAY, the snare drum TONE and SNAPPY, toms and congas TUNING, the open hi-hat DECAY. A pattern has an A and a B
@@ -724,12 +728,12 @@ Not read: the same authors' paper on the cow bell (AES 137, 2014), which is sold
 - **F-329** (2026-12-29, measured) What folds back at 48 kHz: the oscillators' strongest false line is 66 dB below their loudest; the cow bell's is 51 dB below, at 970 Hz beside its 800. Hi-hats and cymbal are within 3 dB in each third of an octave of what they are at eight
   times the rate, down to 30 dB below the strongest. Evidence: `the_oscillators_fold_back_little`, `the_cowbell_folds_back_little`, `cymbal_and_hats_are_as_they_are_at_a_far_higher_rate`.
 - **F-330** (2026-12-29, measured) The pattern starts each step on the sample the song's position asks for, also through a loop and a change of tempo, with blocks of any size. Every one of 104 parameters survives saving and loading. With all knobs thrown about at 44.1 to 192 kHz nothing
-  exceeds the mixer's limit, allocates or goes on for ever. Evidence: `the_pattern_keeps_to_the_song_through_loops_and_changes_of_tempo`, `anything_goes_without_blowing_up_allocating_or_going_on_for_ever`, `scripts/check.sh` (`drum80`).
-- **F-331** (2026-12-29, measured) It takes 3.3 % of one core of an M5 Pro for a kit of its own at 48 kHz, 8.6 % with every sound and accent on every step, and about 1 % at rest, because the pattern may start without a note. Evidence: `scripts/check.sh` (`drum80`).
+  exceeds the mixer's limit, allocates or goes on for ever. Evidence: `the_pattern_keeps_to_the_song_through_loops_and_changes_of_tempo`, `anything_goes_without_blowing_up_allocating_or_going_on_for_ever`, `scripts/check.sh` (`drumr80`).
+- **F-331** (2026-12-29, measured) It takes 3.3 % of one core of an M5 Pro for a kit of its own at 48 kHz, 8.6 % with every sound and accent on every step, and about 1 % at rest, because the pattern may start without a note. Evidence: `scripts/check.sh` (`drumr80`).
 - **F-332** (2026-12-29, measured) Separate outputs work through the Audio Unit wrapper: twelve stereo outputs, each heard alone in the test host. Upstream nih-plug went silent as a whole when a host left one out, and read past the end of the list; both are patched
-  ([vendor/README.md](../vendor/README.md)). A stereo host still hears the mix. Not tried in Logic. Evidence: `scripts/check.sh` (`drum80`), `target/auhost ... hear N`.
+  ([vendor/README.md](../vendor/README.md)). A stereo host still hears the mix. Not tried in Logic. Evidence: `scripts/check.sh` (`drumr80`), `target/auhost ... hear N`.
 - **F-333** (2026-12-29, unverified) Ours, not the original's: velocity 64 is a plain step, softer strokes are the plain sound turned down, harder ones rise to the accent; the General MIDI map; 8 dB of gain after the mixer. The three song patches rest on sources that
-  place the machine on the record and give no setting. A fourth, I Wanna Dance with Somebody, was dropped: the magazine interview about its recording names no drum machine. Evidence: `patches/drum80/songs`.
+  place the machine on the record and give no setting. A fourth, I Wanna Dance with Somebody, was dropped: the magazine interview about its recording names no drum machine. Evidence: `patches/drumr80/songs`.
 - **F-428** (2026-12-29, measured) Drum-80 passes `auval -v aumu Dr80 Dpvy`, as installed, with no warnings. Its snare drum and closed hi-hat have been listened to, blind and beside recordings (F-426, F-422). The rest has not, and it has not been opened in Logic or MainStage or played from a keyboard or pads. Evidence: `auval`.
 
 ### Drum-Ob80 and Drum-L82 (based on the Oberheim DMX and the Linn LinnDrum)
@@ -757,7 +761,7 @@ The two were first one plug-in, Drum-82. Where a finding says so, its machine 1 
 - **F-480** (2026-12-29, measured) Both pass `auval`, Steinberg's validator, clap-validator and pluginval at strictness 10 on Apple silicon. clap-validator found that at a host rate of 8 kHz the LinnDrum's filters became unstable and gave no number at all; Drum-82 had the fault too, but its runs only ever played the DMX. Corrected, with the same samples at 44.1 kHz and above.
   Neither has been opened in Logic or MainStage, and the separate outputs have been tried only in our own test host. Evidence: `scripts/release/validate.sh`, `it_is_stable_at_any_rate_of_a_host`.
 
-### Mono-78 (based on the Korg MS-20)
+### Mono-K78 (based on the Korg MS-20)
 
 Sources:
 
@@ -766,7 +770,7 @@ Sources:
 - *Stinchcombe*: Tim Stinchcombe, [A Study of the Korg MS10 & MS20 Filters](http://www.timstinchcombe.co.uk/synth/MS20_study.pdf).
 - *SOS*: Sound On Sound on [the MS-20](https://www.soundonsound.com/reviews/korg-ms20) and [the MS-20 mini](https://www.soundonsound.com/reviews/korg-ms20-mini).
 
-Tests named are in `plugins/mono78/src/voice/tests.rs`, or in the file of the block.
+Tests named are in `plugins/monok78/src/voice/tests.rs`, or in the file of the block.
 
 - **F-188** (2026-12-29, unverified, sourced) The MS-20 has two oscillators, the second with a ring modulator, a high-pass and then a low-pass that both oscillate, an envelope with delay, attack and release, another
   with hold, attack, decay, sustain and release, a modulation generator from 0.1 to 20 Hz whose triangle leans from a falling saw to a rising one, 37 keys, and a patch panel. Both cutoffs go from 50 Hz to 15 kHz, envelope times to 10 s
@@ -791,12 +795,12 @@ Tests named are in `plugins/mono78/src/voice/tests.rs`, or in the file of the bl
   manuals disagree (2 semitones here). That the highest key wins and envelopes start only once per phrase is from SOS alone. The recording has pulses 0.69 to 0.77 of the saw's height where we calculated 0.66 (F-192), 1 dB; one unit, so it stays. Its filter sweeps
   oscillate and pass in a second, too fast to tell a slope or a peak. Affects: any claim that it sounds like an MS-20.
 - **F-194** (2026-12-29, measured) Patch cables work: each jack has a test, drags on the panel plug, replace, move and take out, and the project keeps the cables. Every output into every input, all at once in random sets, stays finite and under a ceiling. A damaged list drops the entries it can't read.
-  Evidence: the voice tests, `crates/synth-surface/src/cables.rs`, `scripts/check.sh` (`mono78`). Not tried in Logic. Affects: `notes/cables.md`, cables in Frankensynth-26.
-- **F-195** (2026-12-29, measured) Mono-78 takes 1.0 to 1.2 % of one core of an M5 Pro with both filters oscillating, four cables and a feedback loop among them. Evidence: `scripts/check.sh` (`mono78`).
+  Evidence: the voice tests, `crates/synth-surface/src/cables.rs`, `scripts/check.sh` (`monok78`). Not tried in Logic. Affects: `notes/cables.md`, cables in Frankensynth-26.
+- **F-195** (2026-12-29, measured) Mono-78 takes 1.0 to 1.2 % of one core of an M5 Pro with both filters oscillating, four cables and a feedback loop among them. Evidence: `scripts/check.sh` (`monok78`).
 - **F-196** (2026-12-29, measured) The other synths are unchanged by Mono-78's shared parts: all 251 patches and starting sounds from before, Frankensynth-26's among them, render the same samples with this build as with one
   without it. Evidence: `scripts/same_sound.py`.
 - **F-197** (2026-12-29, unverified) Mono-78's song patches: only Open Eye Signal has its player's word for the MS-20 on that part. For Flat Beat a magazine says so and the player that he bought one; for Bunker Soldiers and Lovely Head a magazine and a fan site; for Da Funk it is disputed. No settings are published for any: two
-  come from recipes for a software synth and three are guesses. None was compared with its record. Evidence: `patches/mono78/songs`.
+  come from recipes for a software synth and three are guesses. None was compared with its record. Evidence: `patches/monok78/songs`.
 - **F-198** (2026-12-29, measured) Mono-78 passes Apple's validator. Evidence: `auval -v aumu Mo78 Dpvy`.
 
 The external signal processor, from the *service manual's* board KLM-129 (page 5) and the *owner's manual* (page 7). No published analysis of it was found. Tests named are in `crates/synth-dsp/src/external/tests.rs`.
@@ -815,13 +819,13 @@ The external signal processor, from the *service manual's* board KLM-129 (page 5
 - **F-258** (2026-12-29, estimate) The way in is a second Audio Unit, Mono-78 Insert (`aufx`), and Mono-78 keeps having no audio input. An input bus on it would change what Logic validates and saves for a plug-in that is in use, for a side chain that may not come: in 2003 a developer reported that Logic showed the
   menu for a third-party instrument but connected nothing, in [2008](https://lists.apple.com/archives/coreaudio-api/2008/Sep/msg00165.html) another that the first input is the side chain, and no current source was found. Not tried in Logic. A third form, played by keys and a side chain as Talk-77 is, was left out.
 - **F-259** (2026-12-29, unverified) No source settles these, so they are ours: the curves of the knobs, that a track's full scale is 1 V, where the knobs start, and that every unit is in tune at CV ADJUST 10. By choice: PITCH FOLLOW starts at COUNT, because its faults are the reason to want the circuit, and HOLD is not in the original;
-  in the Insert the trigger and pitch take the keyboard's place without cables, as Logic sends no notes there; the panel is 40 points taller, so that the section stands where the original has it, and what is ours moved to a strip at the foot. Evidence: `demo/mono78.png`.
-- **F-260** (2026-12-29, measured) What there was sounds the same: all 341 patches and starting sounds of every synth render the same samples as before the external signal processor, and a project saved before it opens with its cables and renders the same samples. Evidence: `scripts/same_sound.py`; `scripts/check.sh` (`mono78`, `an old project`).
+  in the Insert the trigger and pitch take the keyboard's place without cables, as Logic sends no notes there; the panel is 40 points taller, so that the section stands where the original has it, and what is ours moved to a strip at the foot. Evidence: `demo/monok78.png`.
+- **F-260** (2026-12-29, measured) What there was sounds the same: all 341 patches and starting sounds of every synth render the same samples as before the external signal processor, and a project saved before it opens with its cables and renders the same samples. Evidence: `scripts/same_sound.py`; `scripts/check.sh` (`monok78`, `an old project`).
 - **F-261** (2026-12-29, measured) A calculated plucked string plays Second Player and Floor Below at the right pitch on all eleven notes (A2 to C4), COUNT and HOLD, at any HIGH CUT from 0 to 3. A string whose fundamental was up to 27 dB under its overtones lost most notes at HIGH CUT 0 to 1, and with COUNT jumped an octave at 3. So the patches have it at 2. No real guitar,
-  voice or drum kit was tried, and nobody has listened to the patches. Evidence: `scripts/sounds.py`, `demo/mono78-external.m4a`.
+  voice or drum kit was tried, and nobody has listened to the patches. Evidence: `scripts/sounds.py`, `demo/monok78-external.m4a`.
 - **F-262** (2026-12-29, measured) Mono-78 with this change and Mono-78 Insert pass Apple's validator. For the Insert it warns that the wrapper accepts MIDI though an `aufx` takes none, as for every effect here (F-74). Evidence: `auval -v aumu Mo78 Dpvy`, `auval -v aufx Mi78 Dpvy`.
 
-### Table-82 (based on the PPG Wave 2.2)
+### Table-P82 (based on the PPG Wave 2.2)
 
 Sources:
 
@@ -832,7 +836,7 @@ Sources:
 - *Kopper*: Till Kopper's "PPG Wave demystified" ([till-kopper.de](https://www.till-kopper.de/ppg-wave_demystfied.html)).
 - *Format*: studies of the wave memory by [jacajack](https://jacajack.github.io/music/2019/12/10/PPG-EPROM.html) and [xbraindance](https://github.com/xbraindance/wave), read for the format only.
 
-The tests named are in `plugins/table82/src/voice/tests.rs` unless a path is given.
+The tests named are in `plugins/tablep82/src/voice/tests.rs` unless a path is given.
 
 - **F-206** (2026-12-29, unverified, sourced) Table-82 follows the 2.2: eight voices, each with a main and a sub oscillator, a 24 dB low-pass (an SSM2044) and a CEM3360 amplifier, two groups of settings, and an 8-bit converter for each
   voice. The 2 has one oscillator for each voice. The 2.3 has 12-bit converters, MIDI and eight outputs, but its factory waves are still 8-bit. Sources: German manual; Kopper.
@@ -852,14 +856,14 @@ The tests named are in `plugins/table82/src/voice/tests.rs` unless a path is giv
   and how far the wheel, pressure and envelope 3 reach. The filter is our OTA ladder, not a model of the SSM2044, and stops short of oscillating by itself because the service manual trims it so. Affects: as F-211.
 - **F-380** (2026-12-29, negative) No usable recording of a PPG Wave was found, so Table-82 stays uncompared: the free ones are demos of finished sounds or recorded through studio equipment, with no settings. Table-82's waves are our own, so a recording could only settle its filter and envelopes. Evidence: `notes/recordings.md` (Looked
   at and not used). Affects: any claim that it sounds like a Wave.
-- **F-214** (2026-12-29, measured) Eight voices with both oscillators take 3.4 to 3.5 % of one core of an M5 Pro at 48 kHz, in either sound. Evidence: `scripts/check.sh` (`table82`).
+- **F-214** (2026-12-29, measured) Eight voices with both oscillators take 3.4 to 3.5 % of one core of an M5 Pro at 48 kHz, in either sound. Evidence: `scripts/check.sh` (`tablep82`).
 - **F-215** (2026-12-29, unverified) Song patches: a player's or producer's word places a PPG on See You (Alan Wilder names the choir and the bell), Windpower (Thomas Dolby, model not named), Red Lenses (Geddy Lee) and Take On Me (Alan Tarney). No source found gives a setting, so all are ours.
-  None was compared with its record. Evidence: `patches/table82/songs`.
+  None was compared with its record. Evidence: `patches/tablep82/songs`.
   Narrowed by F-431 and F-432 (2026-12-29): of the four added since, Take On Bell and the tone of Rule the World Choir were compared with their records.
 - **F-432** (2026-12-29, unverified, sourced) Three patches for Take On Me follow an [analysis of the multitrack](https://www.muzines.co.uk/blog/sound-diving-2-take-on-me/40): the riff layers a Juno-60 pluck and a PPG bell, and the
   opening chords are a glassy PPG sound played twice with vibrato at two speeds. Its author found the demo version's bell in two factory presets, but had not matched either PPG sound of the single, so the values are ours: Take On Pluck on Poly-82 and Take On Bell on Table-82 by comparing harmonics with the record's,
   Take On Glass with a wave of our own choice. Dean approved a mix of them, with its own EQ, by ear; the patches alone were not measured against the record. They add to Take On Me Lead and Taken On Trust, which were guesses made before.
-  Evidence: `patches/poly82/songs`, `patches/table82/songs`.
+  Evidence: `patches/polyr82/songs`, `patches/tablep82/songs`.
 - **F-216** (2026-12-29, measured) The other synths are unchanged by Table-82's shared parts: all 276 patches and starting sounds from before render the same samples with this build as with one of a4e553b. Evidence: `scripts/same_sound.py`.
 - **F-217** (2026-12-29, measured) Table-82 passes `auval`, Apple's validator, as installed. Evidence: `auval -v aumu Ta82 Dpvy`.
 
@@ -905,7 +909,7 @@ Called Graft-26 until 29 December 2026; the findings below use the new name for 
 - **F-222** (2026-12-29, measured) Frankensynth-26 with cables, and Mono-78 with its cable drawing in the shared crate, pass `auval`, Apple's validator, as installed. Evidence: `auval -v aumu Fr26 Dpvy`,
   `auval -v aumu Mo78 Dpvy`.
 
-### Grid-71 (based on the EMS Synthi A)
+### Grid-E71 (based on the EMS Synthi A)
 
 Sources:
 
@@ -915,9 +919,9 @@ Sources:
 - *SOS*: [Sound on Sound's review of the VCS3](https://www.soundonsound.com/reviews/ems-vcs3-retrozone). *Stinchcombe*: [Tim Stinchcombe's filter analyses](https://www.timstinchcombe.co.uk).
 
 - **F-226** (2026-12-29, unverified, sourced) Oscillators 1 and 2 follow 0.32 V an octave, oscillator 3 0.26 V, the filter 0.2 V (Handbook). At 6 on the dial the first two play 261 Hz and at 8 2,088 Hz;
-  oscillator 3 plays 63 Hz at 8; the filter rings at 261 Hz at 5 (Hinton). SOS gives 0.6 Hz to 16.7 kHz and 0.015 to 500 Hz. Ours follow all of these. Evidence: `plugins/grid71/src/voice.rs`.
+  oscillator 3 plays 63 Hz at 8; the filter rings at 261 Hz at 5 (Hinton). SOS gives 0.6 Hz to 16.7 kHz and 0.015 to 500 Hz. Ours follow all of these. Evidence: `plugins/gride71/src/voice.rs`.
 - **F-227** (2026-12-29, unverified, sourced) Levels, peak to peak (Handbook): oscillator 1 2 V, oscillator 2 square 2 V, triangle 1.5 V and ramp 3 V, oscillator 3 twice that, noise 3 V, ring modulator up to 6 V with its
-  inputs 50 dB down, envelope signal and reverberation 5 V, trapezoid and joystick ±3 V and ±1.5 V; the channels open 15 dB a volt. Our rows are within 6 % of these. Evidence: `plugins/grid71/src/voice/tests.rs`.
+  inputs 50 dB down, envelope signal and reverberation 5 V, trapezoid and joystick ±3 V and ±1.5 V; the channels open 15 dB a volt. Our rows are within 6 % of these. Evidence: `plugins/gride71/src/voice/tests.rs`.
 - **F-228** (2026-12-29, unverified, sourced) The envelope rises in 2 ms to 1 s, stays up to 2.5 s, falls in 3 ms to 15 s and waits 10 ms to 5 s before it starts by itself; its loudness falls evenly in dB, and the
   trapezoid is low while the envelope is on (Handbook). Hinton agrees that it is upside down.
 - **F-229** (2026-12-29, unverified, sourced) The filter is a ladder of diodes with four equal capacitors and three diodes at its top, called 18 dB an octave; a later one has five stages (Stinchcombe). Ours is the first.
@@ -926,9 +930,9 @@ Sources:
 - **F-230** (2026-12-29, unverified, sourced) White pins have 2.7 k at 5 %, red ones 2 % (Hinton). A column is a weighted average of its pins, and a known modification makes it a true sum (Hinton), which is what ours does.
   The springs take 25 and 30 ms and ring up to 2 s (Handbook).
 - **F-231** (2026-12-29, measured) In Grid-71 red pins keep both oscillators within 1.5 cents over two octaves, white ones put them 5 to 120 cents off. The filter whistles within 45 cents of its dial. The ring modulator's inputs are over
-  40 dB below its product. Loops through the filter are 11, 22 and 38 cents sharp at 0.5, 1.1 and 2.5 kHz, of which the late step costs 8 at most. Evidence: `plugins/grid71/src/voice/tests.rs`; [matrix.md](matrix.md#loops).
+  40 dB below its product. Loops through the filter are 11, 22 and 38 cents sharp at 0.5, 1.1 and 2.5 kHz, of which the late step costs 8 at most. Evidence: `plugins/gride71/src/voice/tests.rs`; [matrix.md](matrix.md#loops).
 - **F-232** (2026-12-29, measured) 40 random and full matrices with random and extreme knobs stay finite and within their limits, and it is a normal synth again once the pins are out. A drone stays silent until a key, ATTACK or PLAY.
-  Evidence: `plugins/grid71/src/voice/tests.rs`, `scripts/check.sh` (`grid71`).
+  Evidence: `plugins/gride71/src/voice/tests.rs`, `scripts/check.sh` (`gride71`).
 - **F-233** (2026-12-29, measured) Grid-71 takes 3.2 % of one core of an M5 Pro with its four starting pins and 4.0 % with all 256, at 48 kHz (three runs of 3 s of each, while other builds ran). The difference is what the modules do with louder
   signals; the matrix always adds up every hole. Evidence: `scripts/auhost.m` (`run`).
 - **F-234** (2026-12-29, unverified) Not sourced, so set by us: the green pin's 68 k and the share it lets through, that a held key keeps the envelope on from OFF 8, how RESPONSE runs between its known points, the shape of the sine
@@ -937,12 +941,12 @@ Sources:
   three poles fit best (0.4 to 0.6 dB) and two or four fit as well as the diodes. An oscillator there sweeps from 200 Hz to beyond 13 kHz roughly straight in octaves, up to 2.7 semitones flat at the ends. Nothing else can be read from the three recordings found, a VCS3's and two of a Synthi AKS, because none gives settings.
   No correction. Evidence: `notes/recordings.md` (Grid-71 and the VCS3),
   `scripts/against_recording.py noise`. Affects: F-229, any claim that it sounds like a Synthi.
-- **F-235** (2026-12-29, unverified) Grid-71's 20 patches were set by measuring them and looking at their spectrograms, all to -18 LUFS. Nobody has judged them by ear, and none was compared with a record. Evidence: `patches/grid71/`.
+- **F-235** (2026-12-29, unverified) Grid-71's 20 patches were set by measuring them and looking at their spectrograms, all to -18 LUFS. Nobody has judged them by ear, and none was compared with a record. Evidence: `patches/gride71/`.
 - **F-236** (2026-12-29, measured) The other synths and effects are unchanged by Grid-71's shared parts and by its two parts in Frankensynth-26: 302 patches and starting sounds render the same samples as with the bundles of e5a233a (Table-82's
   as installed from main). In Frankensynth-26 its oscillator and filter are in tune, at the others' level, and change without a click. Evidence: `scripts/same_sound.py`, `plugins/frankensynth26/src/voice/tests.rs`.
 - **F-237** (2026-12-29, measured) Grid-71 passes `auval -v aumu Gd71 Dpvy`. It has not been opened in Logic or MainStage, nor played from a keyboard. Evidence: `auval`.
 
-### Desk-71 (based on the EMS Synthi 100)
+### Desk-E71 (based on the EMS Synthi 100)
 
 Sources:
 
@@ -970,17 +974,17 @@ Sources:
   | Sequencer | 256 events, three layers of two 6-bit voltages and a key, a fourth of keys, both directions, 0.1 to 200 Hz or an outside clock, editing (Specification, Manual, Product list) | the song's clock |
   | Matrices | the names and numbers of all rows and columns (Manual); pins of 10 k (Hinton, search result only) | the green pin's fifth |
 
-  Evidence: `plugins/desk71/src/places.rs`, `plugins/desk71/src/voice.rs`. Affects: any claim that it sounds like a Synthi 100.
+  Evidence: `plugins/deske71/src/places.rs`, `plugins/deske71/src/voice.rs`. Affects: any claim that it sounds like a Synthi 100.
 - **F-346** (2026-12-29, unverified, sourced) The Synthi 100 has two envelope followers and three slew limiters, not one of each as EMS's product list suggests, and also a random voltage generator, two joysticks, eight output channels, an
   oscilloscope and a frequency meter (Specification, Manual).
 - **F-347** (2026-12-29, measured) The figures of F-345 hold in the engine: ranges and dials, volts, the envelope's times and 60 dB, 0.5 V for 6 dB, ring modulator inputs 60 dB down, bands, springs. The low-pass filters sing within 32 cents of their dial from 100 Hz to
-  2 kHz and are 56 cents sharp at 6 kHz. Evidence: `plugins/desk71/src/voice/tests.rs`, `plugins/desk71/src/settings.rs`.
+  2 kHz and are 56 cents sharp at 6 kHz. Evidence: `plugins/deske71/src/voice/tests.rs`, `plugins/deske71/src/settings.rs`.
 - **F-348** (2026-12-29, measured) One late step puts a loop through a filter and a ring modulator 7, 7 and 10 cents sharp at 0.3, 0.9 and 2.7 kHz, against the same patch at eight times the rate. Random pins with extreme knobs stay finite and within their limits.
-  Evidence: `plugins/desk71/src/voice/tests.rs`.
+  Evidence: `plugins/deske71/src/voice/tests.rs`.
 - **F-349** (2026-12-29, measured) Desk-71's engine takes 0.6 % of one core of an M5 Pro at 48 kHz without pins, 2.1 % with the ten it starts with, 5.5 % with a pin in every column, so that all modules run, and 16 % with all 5,488.
-  Targets: 3 %, 6 % and 15 %; only the last is missed. Evidence: `cargo test --release -p desk71 cost -- --ignored --nocapture`.
+  Targets: 3 %, 6 % and 15 %; only the last is missed. Evidence: `cargo test --release -p deske71 cost -- --ignored --nocapture`.
 - **F-350** (2026-12-29, measured) What folds back in Desk-71 is 73 dB below a ramp or a square at 523 Hz, 63 dB at 2.1 kHz and 60 dB at 4.2 kHz; 65, 59 and 58 dB for one that another starts again; at least 94 dB for a triangle.
-  Evidence: `cargo test --release -p desk71 folds -- --ignored --nocapture`.
+  Evidence: `cargo test --release -p deske71 folds -- --ignored --nocapture`.
 - **F-351** (2026-12-29, measured) 600 pins and 256 events come back unchanged from a host's saved project of 34 kB. Letters typed quickly into the search all arrive; at first every other one went to the host, because egui takes the focus from an item it doesn't draw.
   Evidence: `scripts/auhost.m` (`save`, `load`, `type`).
 - **F-357** (2026-12-29, measured) Desk-71's 20 patches play their demo phrases at −18.1 to −17.9 LUFS with true peaks of at most −2.6 dBTP, and eight hard notes together stay below full scale in all of them. Nobody has judged them by ear.
@@ -990,7 +994,7 @@ Sources:
 - **F-359** (2026-12-29, measured) No other synth or effect changed with Desk-71: 397 sounds are the same to the last bit as before it. Evidence: `scripts/same_sound.py`.
 - **F-382** (2026-12-29, negative) No recording of single sounds of a Synthi 100 was found, free or sold, so Desk-71 stays uncompared. Evidence: `notes/recordings.md`. Affects: any claim that it sounds like a Synthi 100.
 
-### String-74 (based on the ARP Solina String Ensemble)
+### String-A74 (based on the ARP Solina String Ensemble)
 
 Sources:
 
@@ -1000,7 +1004,7 @@ Sources:
   stated, so they were measured and are not kept here.
 - *Clips*: two public-domain ones of another unit, made in 1976, on Wikimedia Commons, one of them with the ensemble off.
 
-The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is given.
+The tests named are in `plugins/stringa74/src/voice/tests.rs` unless a path is given.
 
 - **F-116** (2026-12-29, unverified, sourced) The Solina as the service manual draws it: 49 keys from C2; one top-octave chip and dividers, so every
   key has its own note and all sound at once, with octaves locked. Viola, trumpet and horn at 8', violin at 4'. Contrabass (16') and cello
@@ -1028,11 +1032,11 @@ The tests named are in `plugins/string74/src/voice/tests.rs` unless a path is gi
   the ignored cost test and the alias test, `scripts/check.sh`.
 - **F-125** (2026-12-29, unverified) String-74's five song patches: the instrument is documented for each
   ([Wikipedia](https://en.wikipedia.org/wiki/ARP_String_Ensemble), and [MusicBrainz](https://musicbrainz.org/instrument/54fc9c17-b16f-4d10-a372-c3f1bb6da70f/recordings)
-  for "Heroes"), but no source gives settings, so those are guesses. None has been compared with its record. Evidence: `patches/string74/songs/`.
+  for "Heroes"), but no source gives settings, so those are guesses. None has been compared with its record. Evidence: `patches/stringa74/songs/`.
 - **F-299** (2026-12-29, measured) No patch goes over full scale with its demo phrase: the highest true peak of 360 is −0.5 dBTP, Rain Gauge on Bass-81. All but two are below −13.8 LUFS; those two, on Mono-78, use
   the volume as part of their tone. When the volumes were evened out, 49 patches were changed. Eight keys struck together at velocity 127 take 103 patches over full scale, by up to 8.8 dB. Evidence: `notes/levels.md`, `scripts/levels.py`.
 
-### Wire-75 (based on the ondes Martenot)
+### Wire-Om75 (based on the ondes Martenot)
 
 Sources:
 
@@ -1043,7 +1047,7 @@ Sources:
   François, on the technique and the speakers; Schampaert (Leeds, 2018), on the instrument and its players today; Mäkiniemi (2020), on building a relative.
 - *Simulation*: [the AES paper](https://www.aes.org/e-lib/browse.cfm?elib=20707) on the ribbon-controlled oscillator; only its abstract is open.
 
-The tests named are in `plugins/wire75/src/voice/tests.rs` unless a path is given.
+The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is given.
 
 - **F-362** (2026-12-29, unverified, sourced) Full schematics are published, against what we had expected: the seventh model's generator, amplifier, mixer and timbre boards, in *Circuits*. That model has no two
   oscillators at radio frequency. One triangle oscillator follows a voltage through an exponential converter. Schampaert says that the seventh works by heterodyning; its circuit doesn't.
@@ -1065,21 +1069,21 @@ The tests named are in `plugins/wire75/src/voice/tests.rs` unless a path is give
 - **F-371** (2026-12-29, measured) At 48 kHz one player costs 0.6 % of a core; the springs add 1.4 %, the gong 0.3 % and the palme 0.1 %. Eight players with every tone and speaker cost 4.2 % on a quiet computer and 8.3 % on a
   busy one. With 20 times full scale going in no speaker goes above 6.5; at random settings, changed 160 times, the synth stays under 2.7.
 - **F-372** (2026-12-29, measured) How hard a Force Touch trackpad is pressed can be read from the application's last event without a hook in the host. Tested in the offline host with imitated events; not with a finger, nor in the app,
-  Logic or MainStage. The height of the finger is therefore the default. Evidence: `crates/synth-panel/src/force.rs`, `scripts/check.sh` (`wire75`).
+  Logic or MainStage. The height of the finger is therefore the default. Evidence: `crates/synth-panel/src/force.rs`, `scripts/check.sh` (`wireom75`).
 - **F-373** (2026-12-29, measured) In a 20-second clip of an Ondomo, a small modern relative, ten glides of one or two semitones take from 28 to 240 ms from 10 to 90 %, about 120 in the middle. HAND TIME begins at 0.3 s for an
   octave, which gives 90 to 105. One player and one clip, whose reverberation blurs the shortest steps. No recording of an original could be downloaded, so no tone or speaker has been compared.
 - **F-374** (2026-12-29, unverified) Neither the Launchkey nor the microKEY has been checked for sending aftertouch, so nothing in Wire-75 depends on it.
 - **F-375** (2026-12-29, unverified, sourced) Wire-75's panel has the original's table, wire with ring, dimples and studs, keyboard, left-hand drawer and four speakers. Ours: EASY, ATTACK, FALL, FEEL, vibrato, section, VALVES, and
-  that the transposition buttons latch. Evidence: `demo/wire75.png`.
+  that the transposition buttons latch. Evidence: `demo/wireom75.png`.
 
 ## Controllers
 
 - **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel
   16; the MK4 encoder numbers conflict within the guide, so both sets are bound). Not tried on a keyboard.
 - **F-109** (2026-12-29, measured) Channel aftertouch reaches a synth as a pressure of every note, not as channel pressure, in the same way as pitch bend
-  (F-22). `synth-plugin` handles both. Tested in the offline host; neither Launchkey nor any other keyboard has been checked for sending it. Evidence: `scripts/check.sh` (`digi83`).
+  (F-22). `synth-plugin` handles both. Tested in the offline host; neither Launchkey nor any other keyboard has been checked for sending it. Evidence: `scripts/check.sh` (`digiy83`).
 
-## Sample-83, based on the Fairlight CMI Series IIx
+## Sample-F83, based on the Fairlight CMI Series IIx
 
 Sources: the [service manual](https://www.hermannseib.com/documents/CMI_IIx_Service_Manual.pdf) of February 1985 (SM, pages of the PDF); the operation manual for software 3.09, August 1982 (OM); the Page R manual of July 1983;
 two articles on the Computer Musical Instrument in E&MM, August and October 1984. The first four are on [Hermann Seib's page](https://www.hermannseib.com/english/synths/fairlight/default.htm) or linked from it. Nothing of them is in the repo.
@@ -1097,18 +1101,18 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   attack, damping and vibrato.
 - **F-399** (2026-12-29, negative) No public description of the bytes of the original's disks or voice files was found, so Sample-83 reads none.
 - **F-400** (2026-12-29, measured) Sample-83 is within 0.01 cent of the original's grid of pitches, which is up to 0.6 cents off equal temperament for keys 24 to 101. From key 105 a sound with one cycle in a segment passes the top of the register and is flat.
-  Evidence: the tests of `plugins/sample83`.
+  Evidence: the tests of `plugins/samplef83`.
 - **F-401** (2026-12-29, measured) What our sampling rate adds is 94 dB under the voice at 44.1 kHz, 99 at 48 and 101 at 96 (target 75). The first image of the staircase is at -43.0 dB where -43.1 is calculated. The filter is within 0.15 dB of four equal poles up to its corner and
   0.7 dB to three times that. A loop of whole cycles adds nothing above -141 dB between the harmonics.
 - **F-402** (2026-12-29, measured) Eight voices take 0.95 % of a core of an M5 Pro, 1.9 % in the highest octaves (engine alone, 48 kHz, target 3). Eight sounds of noise are 186 KB in a project (target 200), eight silent ones 243 bytes. A file of 10 s at 96 kHz is converted in 31 ms.
-  Evidence: `cargo test --release -p sample83 cost -- --ignored --nocapture`, the tests of `synth-samples`.
+  Evidence: `cargo test --release -p samplef83 cost -- --ignored --nocapture`, the tests of `synth-samples`.
 - **F-403** (2026-12-29, unverified) Our choices, not the original's: a step of LEVEL is 0.25 dB; touch takes up to 40 dB off; damping falls 48 dB in its time; the depth, up to a semitone, and rate of the vibrato, 0.5 to 12 Hz; the times of the glide; 3 ms for a voice that is taken; four octaves under the lowest pitch, for sounds with
   many cycles in a segment; pan, key ranges, touch to filter and attack; the filter by key; that the loudness of page 4 also shapes recordings. The operation manual gives most of these settings a range but no unit. Nothing was compared with a recording or a real unit. Affects: any claim that it sounds like a CMI.
 
 - **F-404** (2026-12-29, unverified, sourced) Page R: up to 255 patterns of one bar for eight parts; 48 slots in a bar of 3/4 or 4/4, twice as fine up to a half note and half as fine over a whole one; velocity 1 to 8; lengths 0 to 48; a song of 255 steps and 26 sections of 8, each step 1 to 127
   times or for ever. Evidence: Page R manual, July 1983 (PDF pages 26, 28 to 31, 40 and 49).
 - **F-405** (2026-12-29, measured) Page R's notes are within 1.5 samples of their place at 48 kHz, from 60 to 300 beats a minute, in blocks of 64 to 1,024 samples, with the host's position rounded to a millionth of a beat. Jumps, cycles and starts in the middle of a bar keep the song in place.
-  Evidence: `plugins/sample83/src/page_r/tests.rs`. Not tried in Logic.
+  Evidence: `plugins/samplef83/src/page_r/tests.rs`. Not tried in Logic.
 - **F-406** (2026-12-29, measured) With Page R playing seven or eight lines, Sample-83 takes 2.0 to 2.2 % of a core of an M5 Pro at 48 kHz, effects included. An instance takes 0.5 to 1.9 MB more memory
   than one of Desk-71 or Poly-78. Its 22 patches are between -20.3 and -17.1 LUFS with their demo phrases, the highest true peak at -2.1 dBTP. Evidence: `scripts/levels.py`, the offline host's `cpu`.
 - **F-407** (2026-12-29, unverified, sourced) The records that four patches follow: [MusicRadar](https://www.musicradar.com/news/the-40-greatest-synth-sounds-of-all-time-no-24-kate-bush-running-up-that-hill)
@@ -1172,36 +1176,36 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   against a photo of a grey one from above (commons.wikimedia.org, `SH-101.jpg`) and the [owner's
   manual](https://www.manualslib.com/manual/1029350/Roland-Sh-101.html?page=31). It leaves out the sequencer, key transpose,
   the power switch and the sockets. It adds a velocity slider, in VCA, and a clock knob in place of the external clock
-  socket. The bender's VCO slider counts semitones, 0 to 12 as in the manual. Evidence: `demo/mono82.png`.
+  socket. The bender's VCO slider counts semitones, 0 to 12 as in the manual. Evidence: `demo/monor82.png`.
 - **F-44** (2026-12-28, measured) Poly-82's panel has the Juno-60's strip of sections in the original's order, checked against
   [Roland's photo](https://articles.roland.com/wp-content/uploads/2021/02/JUNO-60_LK-TOP_IMG_0031-1536x1024.jpg). It leaves out the arpeggiator (there was no shared one yet; there is now, F-40), key
   transpose, the power switch and the tape controls. Tune sits where the power switch was, velocity where the arpeggiator
-  was, and the preset display fills Memory. Evidence: `demo/poly82.png`.
+  was, and the preset display fills Memory. Evidence: `demo/polyr82.png`.
 - **F-57** (2026-12-28, measured) Duo-78's panel has the Mk III's sliders, routing switches, boxes and signal lines in the original's
   order, checked against photos of a Mk III and of Korg's reissue. It leaves out the external audio input and the sockets. Our
-  additions sit beside the keys: a bend range, five semitones by default, and a volume. Evidence: `demo/duo78.png`.
+  additions sit beside the keys: a bend range, five semitones by default, and a volume. Evidence: `demo/duoa78.png`.
 
 - **F-95** (2026-12-29, measured) Quad-78's panel has the Jupiter-4's sections, sliders, signal lines and button rail in the original's order, checked
   against photos on Wikimedia Commons (`Roland Jupiter-4, PNW SynthFest 2013.jpg`) and the owner's manual. The preset display replaces the
   preset and memory buttons, and WRITE, PROTECTION and MANUAL with them; EXT CLOCK, a note value, replaces the clock socket. It leaves out the
-  power switch and the OVERLOAD light. Evidence: `demo/quad78.png`.
+  power switch and the OVERLOAD light. Evidence: `demo/quadr78.png`.
 
 - **F-110** (2026-12-29, measured) Digi-83's panel has the DX7's sliders, membrane buttons, display and printed charts in the original's order, checked against
   photos on Wikimedia Commons ([whole](https://commons.wikimedia.org/wiki/File:Yamaha_DX7.jpg), [buttons](https://commons.wikimedia.org/wiki/File:Yamaha_DX7_settings.jpg)).
   The two memory-protect buttons became the cartridge's LOAD and SAVE, and function button 8 the ORIGINAL/CLEAN switch. EFFECTS, EDITOR and the drawer
-  are ours. Evidence: `demo/digi83.png`, `demo/digi83-editor.png`.
+  are ours. Evidence: `demo/digiy83.png`, `demo/digiy83-editor.png`.
 
 - **F-126** (2026-12-29, measured) String-74's panel has the Solina's wooden case, strip of buttons and sideways sliders, and the ensemble's button right of the keys, in
   the original's order, checked against photos of real units. The patch display and EFFECTS, left of the keys, are ours. So are the lights over the buttons. The output switch
-  replaces two sockets, and the power switch is left out. Evidence: `demo/string74.png`.
+  replaces two sockets, and the power switch is left out. Evidence: `demo/stringa74.png`.
 
 - **F-131** (2026-12-29, measured) Phase-74's panel has the Countryman 968's plate, block diagram, two knobs and output switch in the original's
   places, checked against the data sheet's drawing and [a photo](https://www.nicolascollins.com/countryman.htm). The sockets are printed
-  terminals, the control input is a printed level follower, and FAULT replaces the battery switch. Values are printed by the knobs. Evidence: `demo/phase74.png`.
+  terminals, the control input is a printed level follower, and FAULT replaces the battery switch. Values are printed by the knobs. Evidence: `demo/phasecm74.png`.
 
 - **F-218** (2026-12-29, measured) Table-82's panel has the Wave 2.2's blue plate, two rows of knobs in white frames, display, keypad, page keys and printed lists in the original's order, checked against a
   [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:PPG_Wave_2.2_front_panel.jpg) and the manuals. SEQU. CLOCK, a note value, replaces the display's brightness knob; the PANEL key opens our drawer, where the original turns the knobs to a second
-  set of functions; the sequencer's modes and LOOPS aren't in the printed lists. Evidence: `demo/table82.png`.
+  set of functions; the sequencer's modes and LOOPS aren't in the printed lists. Evidence: `demo/tablep82.png`.
 
 - **F-224** (2026-12-29, measured) The dark band over some demo pictures was the title bar of the test host's window, not part of a panel. Evidence: `scripts/auhost.m` (`shot`).
 - **F-225** (2026-12-29, measured) No panel is larger than 1440 by 796 points with its drawer shut. With the drawer open Bass-81 is 862 points tall, Digi-83 838 and Table-82 830,
@@ -1210,11 +1214,11 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 - **F-249** (2026-12-29, measured) Octa-80's panel has the OB-Xa's sections, knobs, buttons and lettering style in the original's order, with its blue lines, wooden ends and the levers left of the keys,
   checked against a [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Oberheim_OBX-a_Front.jpg) and the owner's manual. BALANCE is beside VOLUME, and SPLIT, DOUBLE, LOWER and UPPER are in one row
   under the oscillators, as there; a second LOWER and UPPER are between the levers' two knobs. Ours: the boxes for split point and transposition, the coloured titles and the bars over the keys, SPREAD, VARIATION, and
-  SAW and SQUARE beside the levers, where the original has a pull switch. The patch display, GATE, LEARN and EFFECTS take the place of the program buttons, WRITE and the cassette controls. Evidence: `demo/octa80.png`.
+  SAW and SQUARE beside the levers, where the original has a pull switch. The patch display, GATE, LEARN and EFFECTS take the place of the program buttons, WRITE and the cassette controls. Evidence: `demo/octaob80.png`.
 
 - **F-334** (2026-12-29, measured) Drum-80's panel has the TR-808's twelve columns with their orange and white knobs, cream labels, tempo dial, table of step lengths and sixteen buttons in red, orange, yellow and white, checked against photos on Wikimedia Commons
   ([front](https://commons.wikimedia.org/wiki/File:Roland_TR-808_(large).png), [at an angle](https://commons.wikimedia.org/wiki/File:TR-808_-_MIM,_Phoenix_(2019-08-30_14.59.26_by_Bryan_Pocius)_(cropped).jpg)). START BY, LAST STEP and OUTPUTS are ours and take the place of the
-  mode switch, the rhythm selectors and the intro; the drawer with all rows is ours. Evidence: `demo/drum80.png`, `demo/drum80-pattern.png`.
+  mode switch, the rhythm selectors and the intro; the drawer with all rows is ours. Evidence: `demo/drumr80.png`, `demo/drumr80-pattern.png`.
 
 - **F-477** (2026-12-29, measured) On all 27 plug-ins, pointing at a control or a jack changes no word on the panel; after half a second its label comes, inside the panel and off the control and its scale, at 0.7, 1 and 2 times
   the design's size with the longest value. A control that a controller message moves shows its value in place of its printed name, or beside it if it has none, without spilling onto another value; automation, patches, live control and the
@@ -1241,7 +1245,7 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 - **F-69** (2026-12-28, unverified, sourced) The [recipe](https://reverbmachine.com/blog/tears-for-fears-everybody-wants-to-rule-the-world-synths/) for "Everybody Wants to Rule the World"
   puts a Prophet-5 plug-in's own chorus on the chords at 40 % dry/wet with some compression, and at 50 % on the repeated note with
   5 dB less bass. It gives no rate, depth or EQ corner, so those are ours, and what that plug-in's 40 % means in level is not
-  published. Evidence: the two patches in `patches/poly78/songs`.
+  published. Evidence: the two patches in `patches/polys78/songs`.
 
 - **F-127** (2026-12-29, unverified, sourced) The Countryman 968's [data sheet](https://www.nicolascollins.com/semi-conducting/pictures/968brochure.pdf):
   a delay of 100 µs to 30 ms, exponential in its control ("LOG⁻¹" on the panel), shortened by a positive control; an envelope follower with a
@@ -1323,7 +1327,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   Affects: Talk-77 is two Audio Units.
 - **F-152** (2026-12-29, measured) One bundle can hold an `aumf` and an `aufx`, and both work in the offline host: mono or stereo in and out, and a
   stereo side chain on the `aufx`. Both pass auval, the `aufx` with F-74's warning about MIDI. The wrapper needed a patch: it refused every mono layout of a plug-in with a side chain. Not
-  tried in Logic or MainStage. Evidence: `scripts/check.sh` (`talk77`), `vendor/README.md`.
+  tried in Logic or MainStage. Evidence: `scripts/check.sh` (`talke77`), `vendor/README.md`.
 - **F-153** (2026-12-29, measured) Component values in the manual fix the lowest band (low-pass, 129 Hz), the highest (high-pass, 6.0 kHz) and one
   between (4.1 kHz), the lift of the treble before the bands (20 dB) and its removal after them (12.5 dB). Our filters match the calculated curves
   within 0.5 dB up to 2.5 kHz and 3.5 dB above 6 kHz. Evidence: `crates/synth-dsp/src/vocoder/tests.rs`.
@@ -1332,12 +1336,12 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-155** (2026-12-29, measured) On 13 s of speech, the rise and fall of each band in Talk-77's output correlates with the voice's at 0.96 on average with a saw
   chord, 0.95 with a pulse chord, 0.97 with noise and 0.87 with one low note. The excitation alone gives -0.04, and other words from the
   same reading 0.02. This says that the bands' movement survives. It doesn't say that anybody understands the words; nobody has listened.
-  Evidence: `plugins/talk77/src/voice/tests.rs`.
+  Evidence: `plugins/talke77/src/voice/tests.rs`.
 - **F-156** (2026-12-29, measured) The circuit's lift suits an excitation like a saw: from band 3 to 15 the output is then within 7 dB of the
   voice's own balance. With a bare narrow pulse it rises by about 20 dB from the low bands to the high ones, and with white noise by 30. So Talk-77 takes 12 dB
   of treble off its own pulse and noise; what comes in at the side is left alone. Whether the original sounded as bright is unknown.
 - **F-157** (2026-12-29, measured) Talk-77 takes 0.6 % of one core of an Apple M5 Pro with a voice and four keys, at 48 kHz, and adds no latency. Evidence:
-  `scripts/check.sh` (`talk77`).
+  `scripts/check.sh` (`talke77`).
 - **F-158** (2026-12-29, estimate) Set by us, not sourced: the threshold and memory of the voiced/unvoiced switch, the slew knob's range, the highest band's
   trim, the stuffer's threshold and times, and all levels. Affects: any claim that it sounds like an EMS vocoder.
 
@@ -1353,9 +1357,9 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   into reverb, reversed again and set slightly early. It can be done in Logic, so it needs no new part.
 - **F-15** (2026-12-28, unverified, sourced) Howell used a Synthi 100, but no source found says for what. "EMS Vocoder 500" is
   not in EMS's product list; the maker is confirmed, the model is not.
-- **F-238** (2026-12-29, unverified) Grid-71's patches Vortex Whoosh and Vortex Swirl are our choice of instrument and our own settings: no source found says what the Synthi 100 played (F-15). Evidence: `patches/grid71/songs/`.
+- **F-238** (2026-12-29, unverified) Grid-71's patches Vortex Whoosh and Vortex Swirl are our choice of instrument and our own settings: no source found says what the Synthi 100 played (F-15). Evidence: `patches/gride71/songs/`.
 - **F-159** (2026-12-29, unverified) Talk-77's patch Vortex Answer is a guess throughout: the sources name the vocoder, and neither what it heard
-  nor what it was given to speak with. Evidence: `patches/talk77/songs/doctor-who-answer.json`.
+  nor what it was given to speak with. Evidence: `patches/talke77/songs/doctor-who-answer.json`.
 - **F-16** (2026-12-28, unverified) The faulty "phaser" is probably a Countryman 968 (a gear site's identification). Its
   brochure describes a 0.1 to 30 ms controllable delay with an envelope follower, which is a flanger. Whether it is on the
   record is disputed. Affects: one delay block could serve this and the Juno-60's chorus.
@@ -1375,7 +1379,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   Superseded by F-449 (2026-12-29): the snare drum's fitted values are others.
 - **F-161** (2026-12-29, estimate) Filters, calculated from the filter board: 12 dB per octave each, 1 octave per volt, following the keys octave for octave. At the lowest key (65.4 Hz) the low-pass slider covers 27 Hz to 27 kHz before touch and envelope, and
   the high-pass slider 16 Hz to 17 kHz. Touch, brilliance and the sub oscillator move the high-pass a third as far as the low-pass. The resonance goes from a Q of 0.5 to 5 and never oscillates; that the slider does so exponentially is
-  assumed. Evidence: the constants in `plugins/twin77/src/voice.rs`; `the_filters_follow_the_keys_and_stand_where_the_sliders_say`.
+  assumed. Evidence: the constants in `plugins/twiny77/src/voice.rs`; `the_filters_follow_the_keys_and_stand_where_the_sliders_say`.
   Superseded by F-340 (2026-12-29): slider and lever share the resonance, which was measured.
 - **F-162** (2026-12-29, estimate) The filter's envelope starts at IL (down to -5 V), rises to AL (up to +5 V), falls to 0 and returns to IL: 4.15 octaves on the low-pass at full, 1.95 on the high-pass. Attack 1 ms to 1 s, decay and release 10 ms to 10 s,
   the same for the amplifier's ADSR. The shape of the curves is ours: exponential.
@@ -1427,7 +1431,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   against a photo of a grey one from above (commons.wikimedia.org, `SH-101.jpg`) and the drawing in the owner's manual
   (page 3). It leaves out what the synth has no parameter for: the sequencer, the arpeggiator with hold and key transpose,
   the transpose switch, the bender's VCF and LFO MOD sliders, the LFO rate light, the power switch and the sockets. It
-  adds a velocity slider, in VCA. The bender's VCO slider counts semitones, 0 to 12. Evidence: `demo/mono82.png`.
+  adds a velocity slider, in VCA. The bender's VCO slider counts semitones, 0 to 12. Evidence: `demo/monor82.png`.
   Superseded by F-39 (2026-12-28): the arpeggiator, hold, transpose, bender sliders and LFO light were added.
 - **F-18** (2026-12-28, measured) Our plug-ins can't be effects yet: `synth-plugin` declares no audio input, the bundle is typed
   as an instrument, and the host's tempo isn't passed on. Evidence: `crates/synth-plugin/src/lib.rs`, `scripts/Info.plist.in`.
@@ -1436,7 +1440,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-38** (2026-12-28, measured) Poly-82's panel has the Juno-60's strip of sections in the original's order, checked against
   [Roland's photo](https://articles.roland.com/wp-content/uploads/2021/02/JUNO-60_LK-TOP_IMG_0031-1536x1024.jpg). It leaves out the arpeggiator (the host's tempo isn't passed on, F-18), key
   transpose, the power switch and the tape controls. Tune sits where the power switch was, velocity where the arpeggiator
-  was, and the preset display fills Memory. Evidence: `demo/poly82.png`.
+  was, and the preset display fills Memory. Evidence: `demo/polyr82.png`.
   Superseded by F-44 (2026-12-28): the reason for leaving out the arpeggiator no longer holds.
 - **F-28** (2026-12-28, measured) Mono-70's worst alias on a C7, below 16 kHz at 48 kHz, is 62 dB below the note, on a narrow pulse
   driven hard; the saw is at -71 dB clean and -66 driven. It takes about 0.8 % of one core. Evidence:
@@ -1449,7 +1453,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   Superseded by F-60 (2026-12-28): the square, narrow pulse and shark tooth have been measured (F-58).
 - **F-56** (2026-12-28, unverified) Duo-78's song patches: Chameleon from a published recipe written on the reissue, with its two-pole
   filter and drive switch, which we don't have; Astradyne and Fade to Grey from descriptions; Gimme! Gimme! Gimme! and the Doctor
-  Who melody guessed, though sources name an Odyssey for both. Evidence: `patches/duo78/songs/`.
+  Who melody guessed, though sources name an Odyssey for both. Evidence: `patches/duoa78/songs/`.
   Superseded by F-62 to F-64 (2026-12-28): the Doctor Who patch is now set from measurements, not guessed.
 - **F-43** (2026-12-28, measured) Our plug-ins can't be effects yet: `synth-plugin` declares no audio input, and the bundle is
   typed as an instrument. Evidence: `crates/synth-plugin/src/lib.rs`, `scripts/Info.plist.in`. Affects: a vocoder and a flanger.
@@ -1480,7 +1484,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-147** (2026-12-29, measured) Octa-80's panel has the OB-Xa's sections, knobs, buttons and lettering style in the original's order, with its blue lines, wooden ends and the levers left of the keys,
   checked against a [photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Oberheim_OBX-a_Front.jpg) and the owner's manual. It leaves out what belongs to split and double, the program
   buttons, WRITE and the cassette controls. The patch display, GATE, LEARN and EFFECTS fill the programmer. SPREAD stands where BALANCE was, and VARIATION and the KEYBOARD section are ours.
-  Beside the levers, SAW and SQUARE replace the two buttons for the keyboard's halves. Evidence: `demo/octa80.png`.
+  Beside the levers, SAW and SQUARE replace the two buttons for the keyboard's halves. Evidence: `demo/octaob80.png`.
   Superseded by F-249 (2026-12-29): the panel has the controls of split and double.
 - **F-193** (2026-12-29, unverified) Not found, so set by us: how unevenly the early diodes bend, the most feedback of each filter, the later filter's limit, the width of oscillator 2's narrow pulse, each oscillator's exact wave and drift (none here), that 8' is the pitch of the MIDI note, and
   the range of MASTER TUNE, where the manuals disagree (2 semitones here). That the highest key wins and envelopes start only once per phrase is from SOS alone. Affects: any claim that it sounds like an MS-20. Nothing was compared with a recording or a real unit.
@@ -1534,7 +1538,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   Superseded by F-387 and F-388 and F-389 (2026-12-29): the times between the ends have been compared with a D-550.
 - **F-282** (2026-12-29, measured) Patch files are treated as untrusted: wrong framing, a wrong checksum, a cut message or a patch with a part missing refuses the file, values out of range are brought into it, and no bytes tried make it panic. The
   layout is that of *MIDI*; the checksums of its three examples come out right. All settings come back as written, for a bank of 64. No file from a real unit or a downloaded bank was tried. Evidence:
-  `plugins/hybrid87/src/sysex.rs`.
+  `plugins/hybridr87/src/sysex.rs`.
   Superseded by F-390 (2026-12-29): a real bank has been loaded.
 - **F-121** (2026-12-29, estimate) Not measured: the 500 Hz bass cut on the strings (the circuit suggests 300 to 500 Hz, the recordings about 650), the bass level
   beside the strings, the crescendo's times, and stereo. This manual sums the three lines to one output, and later units have two whose wiring was not
@@ -1592,10 +1596,10 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   Transistors that only follow a voltage are taken as perfect. Affects: any claim that it sounds like a TR-808.
   Superseded by F-423 (2026-12-29): the snare drum has its later parts now, and a value is fitted.
 - **F-437** (2026-12-29, measured) Drum-79 against the drawn circuits: bass drum and toms within 0.2 dB, 0.6 % and 2 ms; ten of twelve sounds within 1 dB in peak level and all within 1.7. Misses: the snare drum's 360 to 720 Hz is 4.9 dB strong at 10 to 30 ms and its first fall takes 54 ms for 38;
-  the congas are 1.1 % sharp under their noise; the closed hi-hat takes 32 ms for 43 to its first mark (33 recorded); the cymbal 70 for 52 (96 recorded); the cow bell's last mark is 158 ms for 142. Evidence: `scripts/drum79_compare.py`, `level_and_times_are_the_drawn_circuits`, `pitches_are_the_drawn_circuits`.
+  the congas are 1.1 % sharp under their noise; the closed hi-hat takes 32 ms for 43 to its first mark (33 recorded); the cymbal 70 for 52 (96 recorded); the cow bell's last mark is 158 ms for 142. Evidence: `scripts/drumk79_compare.py`, `level_and_times_are_the_drawn_circuits`, `pitches_are_the_drawn_circuits`.
   Superseded by F-472 (2026-12-29): the cymbal, the congas and the hi-hats have other values.
 - **F-438** (2026-12-29, estimate) Fitted by us, not read from the drawing: what the lower transistors' bases hold and how fast the metal pairs follow, 0.23 µF for the open hi-hat's drawn 0.22, the op-amps' 1 MHz, the claves' second filter 5 % off the first, the noise's 0.6 and 0.3 V, the toms' trimmers.
-  Evidence: [drum79.md](drum79.md#what-we-fitted). Affects: any claim that it sounds like a KR-55.
+  Evidence: [drumk79.md](drumk79.md#what-we-fitted). Affects: any claim that it sounds like a KR-55.
   Superseded by F-473 (2026-12-29): more is fitted, and the low noise is 0.12 V.
 - **F-441** (2026-12-29, measured) What folds back at 48 kHz: nothing between the cow bell's lines is above −58 dB of the strongest; hi-hats and cymbal are within 2 dB in each third of an octave of what they are at eight times the rate, down to 30 dB below the strongest.
   Evidence: `the_cow_bell_folds_back_little`, `metal_is_as_it_is_at_a_far_higher_rate`.

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Render patches playing their demo phrase, offline, after scripts/check.sh has built the bundles.
 
-  scripts/demo.py OUT_DIR [patches/poly78/songs/*.json ...]     a WAV of each, poly78-warm-pad.wav and so on; default: every patch
-  scripts/demo.py --reel [poly78 ...]                           demo/poly78-presets.m4a, all its patches in turn; default: every synth
+  scripts/demo.py OUT_DIR [patches/polys78/songs/*.json ...]     a WAV of each, polys78-warm-pad.wav and so on; default: every patch
+  scripts/demo.py --reel [polys78 ...]                           demo/polys78-presets.m4a, all its patches in turn; default: every synth
 
 A reel has the house patches in the order of their file names, bank by bank where they are in folders, then the song patches. Everything in demo/ that is only for listening is AAC in
 an .m4a file, made by macOS's afconvert: a browser and Quick Look play it, and git keeps every version ever added, at a tenth of a WAV's size.
-A vocoder hears demo/talk77-voice.wav, from its start; a patch with "hears" plays to that sound from scripts/sounds.py. A patch is loaded from its file through the control socket, so a file can be tried before it is
+A vocoder hears demo/talke77-voice.wav, from its start; a patch with "hears" plays to that sound from scripts/sounds.py. A patch is loaded from its file through the control socket, so a file can be tried before it is
 built in.
 """
 import json, os, subprocess, sys, tempfile, wave

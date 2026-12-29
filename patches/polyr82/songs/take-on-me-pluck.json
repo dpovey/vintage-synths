@@ -1,0 +1,15 @@
+{
+  "name": "Take On Pluck",
+  "after": "Take On Me, a-ha, 1985: the plucked half of the riff",
+  "basis": "described",
+  "sources": [
+    "https://www.muzines.co.uk/blog/sound-diving-2-take-on-me/40"
+  ],
+  "notes": "An analysis of the multitrack on mu:zines hears a short analogue pluck in the Juno-60's own chorus, layered with a PPG. The settings are ours, made by comparing its harmonics with the record's. Play it short, with Take On Bell on Table-P82 an octave above and, more quietly, a second Take On Pluck an octave below. The phrase is ours, not the tune.",
+  "demo": "64:.15:.07 67:.15:.07 72:.15:.29 71:.15:.07 67:.15:.07 62:.15:.29 65:.15:.07 69:.15:.07 74:.4:.4",
+  "values": {
+    "saw": 1, "pulse": 1, "pwm": 0.394, "pwm_mode": 1, "sub": 1, "sub_level": 0.046, "hpf": 2, "cutoff": 0.6, "resonance": 0.355,
+    "env_amt": 0.751, "track": 1.0, "attack": 0.001, "decay": 0.412, "sustain": 0.324, "release": 0.18, "chorus": 1, "volume": 1,
+    "fx_reverb": 1, "fx_reverb_decay": 1.4, "fx_reverb_mix": 0.12, "level": 4.5
+  }
+}

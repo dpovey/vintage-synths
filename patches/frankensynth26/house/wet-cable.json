@@ -1,6 +1,6 @@
 {
   "name": "Wet Cable",
-  "after": "A Digi-83 operator that feeds back on itself, over Mono-82's square sub, squeezed by Duo-78's filter and Quad-78's overload",
+  "after": "A Digi-Y83 operator that feeds back on itself, over Mono-R82's square sub, squeezed by Duo-A78's filter and Quad-R78's overload",
   "demo": "33:.2:.05 33:.1:.05 45:.1:.05 31:.3:.05 33:.2:.05 40:.1:.05 28:.9",
   "values": {
     "mode": 1, "glide": 0.04, "osc1": 6, "osc1_ratio": 2, "osc1_index": 0.72, "osc1_feedback": 0.8, "osc1_index_a": 0.001,

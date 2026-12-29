@@ -212,6 +212,8 @@ macro_rules! jacks {
 /// A synth to be run inside another program, through the same CLAP interface a host uses.
 #[derive(Clone, Copy)]
 pub struct Linked {
+    /// Its CLAP ID.
+    pub id: &'static str,
     pub name: &'static str,
     pub about: &'static str,
     /// Makes a `clap_plugin` for this host, on the thread CLAP is to call the main one. Then call its `init`; its own
@@ -227,7 +229,7 @@ impl Linked {
         unsafe fn create<I: Instrument>(host: *const clap_host) -> *const clap_plugin {
             unsafe { (*Arc::into_raw(Wrapper::<Synth<I>>::new(host))).clap_plugin.as_ptr() }
         }
-        Self { name: I::NAME, about: I::DESCRIPTION, create: create::<I> }
+        Self { id: I::CLAP_ID, name: I::NAME, about: I::DESCRIPTION, create: create::<I> }
     }
 }
 

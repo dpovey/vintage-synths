@@ -46,14 +46,14 @@ impl Rack {
         self.stop();
         let synth = Synth::new(&entry.synth);
         let face = synth.face();
-        let waiting = self.waiting.iter().find(|w| w.0 == entry.id).map(|w| w.1.clone());
-        if let Some(state) = waiting.or_else(|| self.store.synth(entry.id)) && !face.load(&state) {
-            let kept = self.store.set_aside(entry.id).map_or(String::new(), |f| format!(" They are kept as {f}."));
+        let waiting = self.waiting.iter().find(|w| w.0 == entry.kept()).map(|w| w.1.clone());
+        if let Some(state) = waiting.or_else(|| self.store.synth(entry.kept())) && !face.load(&state) {
+            let kept = self.store.set_aside(entry.kept()).map_or(String::new(), |f| format!(" They are kept as {f}."));
             self.damaged = Some(format!("{}'s settings can't be read, so it has its defaults.{kept}", entry.synth.name));
         }
         self.playing = Some(Playing { entry, saved: face.save(), face });
         self.audio.put(synth);
-        self.settings.synth = Some(entry.id.into());
+        self.settings.synth = Some(entry.kept().into());
         self.keep();
     }
 
@@ -63,7 +63,7 @@ impl Rack {
         p.face.close();
         let synth = self.audio.take();
         self.keep(); // now that the last changes made on the panel have reached it
-        if let Some(p) = &self.playing && p.face.save() != p.saved { self.waiting.push((p.entry.id, p.face.save())) }
+        if let Some(p) = &self.playing && p.face.save() != p.saved { self.waiting.push((p.entry.kept(), p.face.save())) }
         self.playing = None;
         drop(synth);
     }
@@ -80,8 +80,8 @@ impl Rack {
         if let Some(p) = &mut self.playing {
             let now = p.face.save();
             if now != p.saved && !now.is_empty() {
-                self.waiting.retain(|w| w.0 != p.entry.id);
-                done = self.store.keep_synth(p.entry.id, &now);
+                self.waiting.retain(|w| w.0 != p.entry.kept());
+                done = self.store.keep_synth(p.entry.kept(), &now);
                 if done.is_ok() { p.saved = now }
             }
         }

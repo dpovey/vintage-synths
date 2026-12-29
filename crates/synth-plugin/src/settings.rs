@@ -4,7 +4,7 @@
 //! The functions here are those of `controls`, each with the meaning of its value: `hertz` doesn't make a `Setting<Secs>`. A scale of a synth's own comes
 //! in through `From`, and there the synth says what it means.
 //!
-//! A synth that has the same controls more than once, as Twin-77 has its panels and memories, gives them a table of their own. Their ids start with the
+//! A synth that has the same controls more than once, as Twin-Y77 has its panels and memories, gives them a table of their own. Their ids start with the
 //! copy's name, and they come after the synth's own. Ids that end in a number (`note_1`), as nih-plug's `#[nested(array)]` makes them, still need that.
 
 use crate::controls;

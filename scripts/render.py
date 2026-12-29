@@ -10,7 +10,7 @@ CHORD = "45:1:0 57+60+64+69:1:.3 72:.5"
 
 def render(folder, patch, phrase, *end, bundles=Path("target/bundle"), host="target/auhost", settle=0):
     """Loads `patch`, a patch file's contents, or None for the synth as it opens; plays `phrase`; then does the host's actions in `end`.
-    A vocoder hears demo/talk77-voice.wav from its start. A patch with "hears" plays
+    A vocoder hears demo/talke77-voice.wav from its start. A patch with "hears" plays
     in the plug-in that goes on a track, to that sound in place of the phrase. One with "tempo" has the song play along, from its start.
     A synth's knobs glide to the patch, so its first note starts before they are there; `settle` seconds are waited first where that matters."""
     env = dict(l.split("=", 1) for l in Path("plugins", folder, "bundle.env").read_text().split() if "=" in l)
@@ -21,7 +21,7 @@ def render(folder, patch, phrase, *end, bundles=Path("target/bundle"), host="tar
         todo += ["run", str(settle)]
     if env.get("KIND") == "vocoder":
         env["SUBTYPE"] = "aumf:" + env["SUBTYPE"]
-        todo += ["feed", "demo/talk77-voice.wav"]
+        todo += ["feed", "demo/talke77-voice.wav"]
     elif hears := (patch or {}).get("hears"):
         env["SUBTYPE"] = f"aufx:{env['SECOND_SUBTYPE']}@1"
         file, phrase = sound(hears), ""

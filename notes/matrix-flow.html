@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Grid-71 and the Synthi 100: from a pin to the sound</title>
+<title>Grid-E71 and the Synthi 100: from a pin to the sound</title>
 <style>
 :root{
   --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
@@ -58,7 +58,7 @@ h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
 </div>
 <script>
 const W=158,H=54,X=[8,188,368,548,728],R=i=>16+i*92;
-// id, column, row, title, subtitle, kind, Grid-71, Synthi 100, inputs, outputs, decision, check
+// id, column, row, title, subtitle, kind, Grid-E71, Synthi 100, inputs, outputs, decision, check
 const N=[
 ["panel", 0, 0, "Panel", "click a hole", "split", "A 16 x 16 matrix in the middle of the panel. A click puts a pin of the chosen colour in, or takes it out.", "Two matrices of 60 x 60. At this spacing they would be 1,800 pixels wide side by side, so the panel needs a lens or a view of one part at a time.", "Mouse", "A pin in or out", "No dragging: a hole is small, and a click can't miss halfway", "offline host: white, red and green pins, in and out"],
 ["patch", 0, 1, "Patches", "pins by name", "ok", "A list such as noise > filter_in green, beside the parameters.", "The same list, longer.", "JSON", "Pins, knobs, sequence", "Names, never numbers", "each patch's names are tested"],
@@ -88,7 +88,7 @@ function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttrib
  lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
  p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
  const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
- p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("Grid-71 today",n[6],"A Synthi 100 (proposal)",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("Grid-E71 today",n[6],"A Synthi 100 (proposal)",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
 N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
  add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
  add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);

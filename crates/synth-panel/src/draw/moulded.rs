@@ -418,7 +418,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     }
     display(p, l, ps, sh, v, preset, 0xc0);
     let base = pos2(w - EDGE - 18.0, 256.0);
-    let name = p.bold(base, Align2::RIGHT_CENTER, &def.name.to_uppercase(), 42.0, ink);
+    let name = p.bold(base, Align2::RIGHT_CENTER, &def.name.to_uppercase(), 36.0, ink);
     // the lower half of the name dissolves into stripes
     let case = mix(top, bottom, 0.9);
     for i in 0..5 {

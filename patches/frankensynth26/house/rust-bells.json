@@ -1,6 +1,6 @@
 {
   "name": "Rust Bells",
-  "after": "Digi-83's operators, thrown off pitch by Twin-77's ring modulator, whose tone falls with each new phrase, then Quad-78's ensemble",
+  "after": "Digi-Y83's operators, thrown off pitch by Twin-Y77's ring modulator, whose tone falls with each new phrase, then Quad-R78's ensemble",
   "demo": "57+64:.5:.4 60+67:.5:.4 55+62+69:1.6",
   "values": {
     "osc1": 6, "osc1_ratio": 3, "osc1_ratio_fine": 41, "osc1_index": 0.66, "osc1_index_d": 1.6, "osc1_index_s": 0.2, "filter": 2,

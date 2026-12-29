@@ -1,6 +1,6 @@
 {
   "name": "Gravel Bass",
-  "after": "An oscillator from Quad-78 moves Mono-82's filter at audio rate, then Quad-78's amplifier overloads",
+  "after": "An oscillator from Quad-R78 moves Mono-R82's filter at audio rate, then Quad-R78's amplifier overloads",
   "demo": "28:.3:.05 28:.15:.05 31:.2:.05 33:.4:.05 26:.8",
   "values": {
     "mode": 1, "glide": 0.03, "osc1": 0, "osc1_wave": 7, "osc1_width": 0.3, "osc1_sub": 0.6, "osc2": 5,

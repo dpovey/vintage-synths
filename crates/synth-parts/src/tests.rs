@@ -27,15 +27,15 @@ fn numbers_never_change() {
     fn ids<T: ?Sized, H>(l: &[Info<T, H>]) -> Vec<&'static str> {
         l.iter().map(|i| i.id).collect()
     }
-    assert_eq!(ids(OSCILLATORS), ["mono82", "poly78", "mono70", "poly82", "duo78", "quad78", "digi83", "string74", "table82", "grid71"]);
-    assert_eq!(ids(HIGH_PASSES), ["off", "poly82", "duo78", "quad78", "mono78", "mono78late"]);
-    assert_eq!(ids(FILTERS), ["mono70", "mono82", "poly78", "duo78", "octa80", "bass81", "mono78", "mono78late", "twin77", "grid71"]);
-    assert_eq!(ids(ENVELOPES), ["mono82", "mono70", "poly82", "duo78"]);
-    assert_eq!(ids(LFOS), ["mono82", "poly78", "poly82", "duo78", "quad78"]);
-    assert_eq!(ids(SAMPLERS), ["duo78", "quad78"]);
-    assert_eq!(ids(AMPS), ["poly78", "quad78"]);
-    assert_eq!(ids(CHORUSES), ["off", "poly82", "quad78", "string74", "twin77"]);
-    assert_eq!(ids(RING_MODS), ["off", "twin77"]);
+    assert_eq!(ids(OSCILLATORS), ["monor82", "polys78", "monom70", "polyr82", "duoa78", "quadr78", "digiy83", "stringa74", "tablep82", "gride71"]);
+    assert_eq!(ids(HIGH_PASSES), ["off", "polyr82", "duoa78", "quadr78", "monok78", "monok78late"]);
+    assert_eq!(ids(FILTERS), ["monom70", "monor82", "polys78", "duoa78", "octaob80", "bassr81", "monok78", "monok78late", "twiny77", "gride71"]);
+    assert_eq!(ids(ENVELOPES), ["monor82", "monom70", "polyr82", "duoa78"]);
+    assert_eq!(ids(LFOS), ["monor82", "polys78", "polyr82", "duoa78", "quadr78"]);
+    assert_eq!(ids(SAMPLERS), ["duoa78", "quadr78"]);
+    assert_eq!(ids(AMPS), ["polys78", "quadr78"]);
+    assert_eq!(ids(CHORUSES), ["off", "polyr82", "quadr78", "stringa74", "twiny77"]);
+    assert_eq!(ids(RING_MODS), ["off", "twiny77"]);
     assert_eq!(Wave::ALL.iter().map(|w| w.name()).collect::<Vec<_>>(), ["Saw", "Triangle", "Square", "Pulse", "Shark", "Wide", "Narrow", "Saw+Pulse", "Sine", "8'", "4'", "8'+4'", "Opens", "Synced", "Folds", "Vowels", "Choir", "Bells"]);
     assert_eq!(LfoWave::ALL.iter().map(|w| w.name()).collect::<Vec<_>>(), ["Triangle", "Square", "Random", "Noise", "Sine", "Saw", "Fall"]);
 }
@@ -83,7 +83,7 @@ fn width_and_sync_are_where_the_list_says() {
 fn the_wavetables_are_the_ones_they_are_called() {
     use synth_dsp::wavetable::NAMES;
     assert_eq!([0, 4, 7, 16, 17, 23].map(|t| NAMES[t]), ["Saw Opens", "Sync Saw", "Folding", "Vowels", "Choir", "Bells"]);
-    let i = OSCILLATORS.iter().find(|i| i.id == "table82").unwrap();
+    let i = OSCILLATORS.iter().find(|i| i.id == "tablep82").unwrap();
     let bright = |width| {
         let s = play(&mut *(i.make)(&MAKE), note(|n| Note { wave: Wave::Opens, width, ..n }));
         rms(&s[200..].windows(2).map(|w| w[1].wave - w[0].wave).collect::<Vec<_>>())
@@ -94,7 +94,7 @@ fn the_wavetables_are_the_ones_they_are_called() {
 #[test]
 fn keys_of_one_clock_keep_their_octaves_in_step() {
     use synth_dsp::divider::Divider;
-    let part = OSCILLATORS.iter().find(|i| i.id == "string74").unwrap();
+    let part = OSCILLATORS.iter().find(|i| i.id == "stringa74").unwrap();
     assert!(OSCILLATORS.iter().filter(|i| i.has.clocked()).count() == 1);
     let mut clock = Divider::default();
     clock.tune(-12.0, SR);
@@ -152,7 +152,7 @@ fn every_filter_passes_the_same_level_and_opens_at_its_cutoff() {
         assert!((0.55..1.2).contains(&loud), "{}: loud {loud}", i.id);
         let above = through(4000.0, 500.0, 0.02, 0.0);
         // 12 dB per octave leaves 1/64, 24 dB next to nothing
-        assert!(above < if ["octa80", "mono78", "mono78late", "twin77"].contains(&i.id) { 0.02 } else { 0.01 }, "{}: three octaves above {above}", i.id);
+        assert!(above < if ["octaob80", "monok78", "monok78late", "twiny77"].contains(&i.id) { 0.02 } else { 0.01 }, "{}: three octaves above {above}", i.id);
     }
 }
 
@@ -164,7 +164,7 @@ fn only_a_pair_has_a_high_pass_of_its_own() {
             rms(&fast(19200, |rate, n| f.next_pair(0.1 * (TAU * 200.0 * n as f32 / SR).sin(), high, Hz(5000.0), 0.0, rate))[9600..])
         };
         let [open, shut, peak] = [(4.0, 0.0), (11.0, 0.0), (200f32.log2(), 1.0)].map(|(log_hz, resonance)| through(HighHalf { log_hz, resonance }));
-        if i.id == "twin77" {
+        if i.id == "twiny77" {
             assert!(shut < 0.02 * open && (4.0..6.0).contains(&(peak / open)), "{open} {shut} {peak}");
         } else { assert!(open == shut && open == peak, "{}", i.id) }
     }
@@ -174,10 +174,10 @@ fn only_a_pair_has_a_high_pass_of_its_own() {
 fn every_filter_rings_at_its_cutoff_when_resonance_is_full() {
     for i in FILTERS {
         // these only answer a knock
-        let dies = ["octa80", "bass81", "twin77"].contains(&i.id);
+        let dies = ["octaob80", "bassr81", "twiny77"].contains(&i.id);
         for cutoff in [200.0, 1000.0, 4000.0] {
             // the capacitors in this one's loop leave it hardly any resonance so low
-            if i.id == "bass81" && cutoff < 1000.0 { continue }
+            if i.id == "bassr81" && cutoff < 1000.0 { continue }
             let mut f = (i.make)(&MAKE);
             let y: Vec<f32> = fast(96000, |rate, n| f.next(if n < 50 { 0.5 } else { 0.0 }, Hz(cutoff), 1.0, rate));
             let (first, last) = (&y[100..100 + (SR * 10.0 / cutoff) as usize], &y[48000..]);
@@ -196,7 +196,7 @@ fn a_high_pass_works_only_on_its_side() {
     for i in HIGH_PASSES {
         let mut h = (i.make)(&MAKE);
         let worked: Vec<bool> = [Side::Before, Side::After].iter().map(|s| *fast(5000, |rate, _| h.next(*s, 1.0, Hz(500.0), 0.0, rate)).last().unwrap() < 0.01).collect();
-        let want = match i.id { "off" => [false, false], "quad78" | "mono78" | "mono78late" => [true, false], _ => [false, true] };
+        let want = match i.id { "off" => [false, false], "quadr78" | "monok78" | "monok78late" => [true, false], _ => [false, true] };
         assert_eq!(worked, want, "{}", i.id);
     }
 }

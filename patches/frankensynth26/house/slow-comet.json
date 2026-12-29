@@ -1,6 +1,6 @@
 {
   "name": "Slow Comet",
-  "after": "Mono-82's and Quad-78's saws in Twin-77's filter pair, both halves swelling under Poly-82's envelope, into String-74's ensemble",
+  "after": "Mono-R82's and Quad-R78's saws in Twin-Y77's filter pair, both halves swelling under Poly-R82's envelope, into String-A74's ensemble",
   "demo": "46+53+58+62:2.2:.1 43+50+58+65:2.8",
   "values": {
     "osc1": 0, "osc1_wave": 0, "osc1_fine": -5, "osc2": 5, "osc2_wave": 0, "osc2_fine": 6, "mix1": 0.75, "mix2": 0.7, "filter": 8,

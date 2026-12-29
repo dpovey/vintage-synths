@@ -306,7 +306,7 @@ pub(super) fn panel(p: &Pen, halves: &Halves, def: &Panel, l: &Layout, ps: &[P1]
     }
 
     // the nameplate: outlined letters on the lid
-    let at = pos2(END + 170.0, 52.0);
+    let at = pos2(END + 196.0, 52.0);
     let name = def.name.to_uppercase();
     for (grow, col) in [(2.6, Color32::from_rgb(0xe8, 0xe2, 0xc8)), (1.3, g(0x30))] {
         for i in 0..16 {

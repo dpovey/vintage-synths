@@ -1,8 +1,8 @@
-# Patch cables: Mono-78 and Frankensynth-26
+# Patch cables: Mono-K78 and Frankensynth-26
 
-For whoever changes the cables or brings them to another synth. This describes Mono-78's;
+For whoever changes the cables or brings them to another synth. This describes Mono-K78's;
 [Frankensynth-26's](modular.md#cables) follow the same rules but for [these](#what-frankensynth-26-does-differently). [Interactive diagram](cables-flow.html) of a cable's way
-from the mouse to the sound (download it and open it in a browser). How to use them is in [Mono-78's manual](../plugins/mono78/README.md#patch-cables).
+from the mouse to the sound (download it and open it in a browser). How to use them is in [Mono-K78's manual](../plugins/monok78/README.md#patch-cables).
 
 ## Decision
 
@@ -39,7 +39,7 @@ saturates, and a value that isn't a finite number becomes 0. A loop can scream, 
 Two cables can open the amplifier with no key held: a trigger input fed by the modulation generator, or anything in INITIAL
 GAIN. The original then sounds until it is switched off. Here the synth **stays silent until the next key** after a project
 is loaded, playback is reset, the host sends "all notes off", or a cable goes into one of those two jacks with no key held. So neither opening a project nor
-choosing a patch starts a drone. In Mono-78 Insert the track's sound wakes it as a key does, and half a second after the track has gone quiet no cable keeps it going.
+choosing a patch starts a drone. In Mono-K78 Insert the track's sound wakes it as a key does, and half a second after the track has gone quiet no cable keeps it going.
 
 ## Saving
 
@@ -65,10 +65,10 @@ An instrument with `MATRIX` has the same `Jack` list and saved text, but its boa
 input takes several outputs. Each is a pin with a colour, which the engine may read as a strength: `"osc1 > filter green"`; white is
 the usual one and isn't written. The engine gets the board itself (`Engine::pins`). `Board::version` tells it that a pin has moved, and
 `Board::loads` that a patch or project put them all in, so a load can't be mistaken for a player's hand. The number of jacks has
-no fixed limit there. [Grid-71's note](matrix.md) covers strengths, sums and loops in volts.
+no fixed limit there. [Grid-E71's note](matrix.md) covers strengths, sums and loops in volts.
 
 A jack also says which of two matrices it is on (`Jack.board`; `out2` and `input2` make those of the second). They share one board and one list in
-files, and a pin from one to the other is refused. [Desk-71](desk71.md) uses both.
+files, and a pin from one to the other is refused. [Desk-E71](deske71.md) uses both.
 
 ## What Frankensynth-26 does differently
 

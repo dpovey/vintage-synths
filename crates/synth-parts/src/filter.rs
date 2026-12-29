@@ -36,9 +36,9 @@ pub struct HighHalf {
     pub resonance: f32,
 }
 
-/// Mono-70's transistor ladder. It starts to oscillate at 8 on the dial, later at low cutoffs. Two or three oscillators push it into its bend.
-pub struct Mono70(TransistorLadder);
-impl Mono70 {
+/// Mono-M70's transistor ladder. It starts to oscillate at 8 on the dial, later at low cutoffs. Two or three oscillators push it into its bend.
+pub struct MonoM70(TransistorLadder);
+impl MonoM70 {
     /// What one oscillator at full level is inside, which is how hard it drives the filter.
     const DRIVE: f32 = 0.55;
     /// Loop gain with the emphasis at 10.
@@ -51,17 +51,17 @@ impl Mono70 {
         self.0.process(Self::DRIVE * x, cutoff.0, resonance * Self::FEEDBACK, rate.hz())
     }
 }
-impl Default for Mono70 {
+impl Default for MonoM70 {
     fn default() -> Self {
         Self(TransistorLadder::new(Self::LOW_CUT))
     }
 }
-impl Part for Mono70 {
+impl Part for MonoM70 {
     fn clear(&mut self) {
         self.0.reset();
     }
 }
-impl Filter for Mono70 {
+impl Filter for MonoM70 {
     #[inline]
     fn next(&mut self, x: f32, cutoff: Hz, resonance: f32, rate: Rate<Twice>) -> f32 {
         self.run(x, cutoff, resonance, rate) / Self::DRIVE
@@ -69,13 +69,13 @@ impl Filter for Mono70 {
 }
 
 #[derive(Default)]
-pub struct Mono82(OtaLadder);
-impl Part for Mono82 {
+pub struct MonoR82(OtaLadder);
+impl Part for MonoR82 {
     fn clear(&mut self) {
         self.0.reset();
     }
 }
-impl Filter for Mono82 {
+impl Filter for MonoR82 {
     #[inline]
     fn next(&mut self, x: f32, cutoff: Hz, resonance: f32, rate: Rate<Twice>) -> f32 {
         const IN: f32 = 0.45;
@@ -83,9 +83,9 @@ impl Filter for Mono82 {
     }
 }
 
-/// Poly-78's filter chip, which does not make up for the bass that resonance takes out.
-pub struct Poly78(OtaLadder);
-impl Poly78 {
+/// Poly-S78's filter chip, which does not make up for the bass that resonance takes out.
+pub struct PolyS78(OtaLadder);
+impl PolyS78 {
     /// What one oscillator at full level is inside, which is how hard it drives the filter.
     const DRIVE: f32 = 0.45;
     /// Resonance as the ladder takes it at full travel. The service manual has every filter oscillating between 7 and 9.5 on the dial; this
@@ -97,17 +97,17 @@ impl Poly78 {
         self.0.process(Self::DRIVE * x, cutoff.0, resonance * Self::TOP, rate.hz())
     }
 }
-impl Default for Poly78 {
+impl Default for PolyS78 {
     fn default() -> Self {
         Self(OtaLadder::new(0.0))
     }
 }
-impl Part for Poly78 {
+impl Part for PolyS78 {
     fn clear(&mut self) {
         self.0.reset();
     }
 }
-impl Filter for Poly78 {
+impl Filter for PolyS78 {
     #[inline]
     fn next(&mut self, x: f32, cutoff: Hz, resonance: f32, rate: Rate<Twice>) -> f32 {
         self.run(x, cutoff, resonance, rate) / Self::DRIVE
@@ -115,16 +115,16 @@ impl Filter for Poly78 {
 }
 
 #[derive(Default)]
-pub struct Duo78 {
+pub struct DuoA78 {
     coupling: HighPass,
     core: IntegratorCascade,
 }
-impl Part for Duo78 {
+impl Part for DuoA78 {
     fn clear(&mut self) {
         *self = Self::default();
     }
 }
-impl Filter for Duo78 {
+impl Filter for DuoA78 {
     #[inline]
     fn next(&mut self, x: f32, cutoff: Hz, resonance: f32, rate: Rate<Twice>) -> f32 {
         const IN: f32 = 0.3;
@@ -139,7 +139,7 @@ impl Filter for Duo78 {
 struct TwoPole(StateVariable);
 impl TwoPole {
     const IN: f32 = 0.47;
-    /// Far above what one voice of Octa-80 reaches: the chip's output has to end somewhere.
+    /// Far above what one voice of Octa-Ob80 reaches: the chip's output has to end somewhere.
     const ROOF: f32 = 4.0;
 }
 impl Part for TwoPole {
@@ -154,19 +154,19 @@ impl Filter for TwoPole {
         Self::ROOF * overload(y / Self::ROOF)
     }
 }
-pub fn octa80(_: &Make) -> Box<dyn Filter> {
+pub fn octaob80(_: &Make) -> Box<dyn Filter> {
     Box::new(TwoPole(StateVariable::new(2.7 * TwoPole::IN, 0.19)))
 }
 
 /// Diodes and the capacitors around them: thinner in the bass than the others, and its resonance stops just short of ringing.
 #[derive(Default)]
-pub struct Bass81(DiodeLadder);
-impl Part for Bass81 {
+pub struct BassR81(DiodeLadder);
+impl Part for BassR81 {
     fn clear(&mut self) {
         self.0.reset();
     }
 }
-impl Filter for Bass81 {
+impl Filter for BassR81 {
     #[inline]
     fn next(&mut self, x: f32, cutoff: Hz, resonance: f32, rate: Rate<Twice>) -> f32 {
         const IN: f32 = 0.63;
@@ -177,18 +177,18 @@ impl Filter for Bass81 {
 
 /// Diodes with nothing in the loop but themselves: it rings by itself from the middle of the control on, down to the lowest notes.
 #[derive(Default)]
-pub struct Grid71(EvenLadder);
-impl Grid71 {
+pub struct GridE71(EvenLadder);
+impl GridE71 {
     const IN: f32 = 1.2;
     /// Its ringing grows with the feedback until the amplifier after it holds it, here somewhat sooner than in its synth.
     const ROOF: f32 = 2.5;
 }
-impl Part for Grid71 {
+impl Part for GridE71 {
     fn clear(&mut self) {
         self.0.reset();
     }
 }
-impl Filter for Grid71 {
+impl Filter for GridE71 {
     #[inline]
     fn next(&mut self, x: f32, cutoff: Hz, resonance: f32, rate: Rate<Twice>) -> f32 {
         // what it passes far below the cutoff, for its feedback
@@ -230,20 +230,20 @@ impl Filter for Rings {
         self.limit * self.core.low(x / self.limit, self.trim * cutoff.0, resonance, rate.hz())
     }
 }
-pub fn mono78(_: &Make) -> Box<dyn Filter> {
+pub fn monok78(_: &Make) -> Box<dyn Filter> {
     Box::new(Rings::early())
 }
-pub fn mono78_late(_: &Make) -> Box<dyn Filter> {
+pub fn monok78_late(_: &Make) -> Box<dyn Filter> {
     Box::new(Rings::late())
 }
 
-/// Twin-77's high-pass and low-pass, 12 dB per octave each. Linear, and its resonance never rings by itself.
+/// Twin-Y77's high-pass and low-pass, 12 dB per octave each. Linear, and its resonance never rings by itself.
 #[derive(Default)]
-pub struct Twin77 {
+pub struct TwinY77 {
     high: Svf,
     low: Svf,
 }
-impl Twin77 {
+impl TwinY77 {
     /// Two peaks on one harmonic would go far beyond what the mixer lets through.
     const ROOF: f32 = 3.0;
     /// The others give a loud input back a little softer; this one doesn't, so it gets 1 dB less at any level.
@@ -256,12 +256,12 @@ impl Twin77 {
         Self::LEVEL * Self::ROOF * overload(y / Self::ROOF)
     }
 }
-impl Part for Twin77 {
+impl Part for TwinY77 {
     fn clear(&mut self) {
         *self = Self::default();
     }
 }
-impl Filter for Twin77 {
+impl Filter for TwinY77 {
     #[inline]
     fn next(&mut self, x: f32, cutoff: Hz, resonance: f32, rate: Rate<Twice>) -> f32 {
         self.low(x, cutoff, resonance, rate)
@@ -285,7 +285,7 @@ enum HighCore {
     Plain(HighPass),
     Rings(Rings),
 }
-/// All of them fall by 6 dB per octave. Where they sit differs, and what they can be set to; only Mono-78's two have a resonance. A
+/// All of them fall by 6 dB per octave. Where they sit differs, and what they can be set to; only Mono-K78's two have a resonance. A
 /// slot runs one in each place, of which at most one does something.
 pub struct HighPassPart {
     core: HighCore,
@@ -321,9 +321,9 @@ pub fn high_pass_before(_: &Make) -> Box<HighPassPart> {
 pub fn high_pass_after(_: &Make) -> Box<HighPassPart> {
     Box::new(HighPassPart { core: HighCore::Plain(HighPass::default()), side: Some(Side::After) })
 }
-pub fn mono78_high_pass(_: &Make) -> Box<HighPassPart> {
+pub fn monok78_high_pass(_: &Make) -> Box<HighPassPart> {
     Box::new(HighPassPart { core: HighCore::Rings(Rings::early()), side: Some(Side::Before) })
 }
-pub fn mono78_late_high_pass(_: &Make) -> Box<HighPassPart> {
+pub fn monok78_late_high_pass(_: &Make) -> Box<HighPassPart> {
     Box::new(HighPassPart { core: HighCore::Rings(Rings::late()), side: Some(Side::Before) })
 }

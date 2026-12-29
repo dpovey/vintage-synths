@@ -2,7 +2,7 @@
 
 A name says what it is, whose instrument it is based on, and that instrument's year: **Drum-L82** is a drum machine, after Linn's, of 1982. A maker's own names stay out of the name and off the panel; the README's table and each manual give the original.
 
-Drum-Ob80 and Drum-L82 have such names. The others still have a kind and a year without the maker, and get theirs in one change: Drum-80 becomes Drum-R80. Frankensynth-26 and Tape-70, which have no single original, keep their names.
+Frankensynth-26 and Tape-70 have no single original, and so no maker's code. The crate, its folder and its pictures have the name in small letters without the dash: `druml82`.
 
 ## Makers
 
@@ -29,4 +29,10 @@ Kept for makers that may come: Ak Akai, Bu Buchla, Eh Electro-Harmonix, Em E-mu,
 
 ## What a new name must not change
 
-A project finds a plug-in by its four-letter Audio Unit code (`SUBTYPE` in `bundle.env`) and its CLAP ID, never by its name. Both stay as they were first given: Drum-L82's CLAP ID still says `drum82`.
+A project finds a plug-in by its four-letter Audio Unit code (`SUBTYPE` in `bundle.env`) and its CLAP ID, never by its name. Both stay as they were first given, so most still say the name without the maker: Mono-R82's CLAP ID ends in `mono82`. The app keeps each synth's settings under that end of the CLAP ID.
+
+## The names before
+
+Until 29 December 2026 the names had no maker: Mono-R82 was Mono-82, and Wire-Om75 was Wire-75. Take the letters out of any name in the table to get its old one, except for two: Drum-L82 was half of Drum-82, and Drum-Ob80 has had no other name.
+
+What still takes an old name: `scripts/synth --to Mono-82`, and the app's `--synth mono82`. `scripts/bundle.sh` finds an installed plug-in under its old name too, to replace or uninstall it.

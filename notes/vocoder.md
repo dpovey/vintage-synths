@@ -1,7 +1,7 @@
-# Talk-77: a vocoder based on the EMS Vocoder 2000
+# Talk-E77: a vocoder based on the EMS Vocoder 2000
 
 For whoever changes it. [Interactive diagram](vocoder-flow.html) of the signal's path (download it and open it in a browser). How to
-play it is in [its manual](../plugins/talk77/README.md).
+play it is in [its manual](../plugins/talke77/README.md).
 
 A vocoder measures how loud a voice is in each of 16 frequency bands and sets the same bands of another sound, the excitation, to
 those levels. The excitation then speaks.
@@ -10,8 +10,8 @@ those levels. The excitation then speaks.
 
 | Audio Unit | Goes on | Voice | Excitation | For |
 |---|---|---|---|---|
-| **Talk-77** (`aumf Tk77`, a MIDI-controlled effect) | a software instrument track | chosen in the plug-in's Side Chain menu | its own oscillators, played from the keyboard, and noise | playing chords with a voice: the usual one |
-| **Talk-77 Insert** (`aufx Ti77`, an effect) | the voice's own track | the track | the Side Chain menu's track, such as another synth, with or without its own oscillator and noise | an external excitation |
+| **Talk-E77** (`aumf Tk77`, a MIDI-controlled effect) | a software instrument track | chosen in the plug-in's Side Chain menu | its own oscillators, played from the keyboard, and noise | playing chords with a voice: the usual one |
+| **Talk-E77 Insert** (`aufx Ti77`, an effect) | the voice's own track | the track | the Side Chain menu's track, such as another synth, with or without its own oscillator and noise | an external excitation |
 
 Logic gives MIDI to instruments and to MIDI-controlled effects, not to ordinary effects, so one kind can't do both jobs. A
 MIDI-controlled effect gets its audio only through Side Chain
@@ -60,7 +60,7 @@ Odd bands are turned over in phase, as in the original, so that neighbours add u
 
 - **Tests:** the bands' centres and slopes against the circuit, block sizes, clicks, extreme settings, and no allocation while it plays.
 - **Intelligibility:** the envelope of each band is followed in the voice and in the output, and the two are correlated over time. A
-  high value (1 is the same) says that the rise and fall of each band survives. Talk-77 gets 0.95 with a chord of pulses, 0.96 with saws and 0.87 with one
+  high value (1 is the same) says that the rise and fall of each band survives. Talk-E77 gets 0.95 with a chord of pulses, 0.96 with saws and 0.87 with one
   low note; the chord alone gets -0.04. It does not say that a listener understands the words: consonants are
   short and weigh little in it, and nobody has listened yet.
 - **Test voice:** 13 s of [a LibriVox reading of The Time Machine](https://archive.org/details/thetimemachineversion_7_2105_librivox),

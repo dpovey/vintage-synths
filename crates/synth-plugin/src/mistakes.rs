@@ -5,36 +5,36 @@
 //! A filter that runs twice as fast as the host, as it should:
 //! ```
 //! use synth_dsp::{oversample::Decimate2, unit::*};
-//! use synth_parts::filter::Mono70;
-//! let (rate, mut filter, mut half) = (Rate::host(48000.0), Mono70::default(), Decimate2::default());
+//! use synth_parts::filter::MonoM70;
+//! let (rate, mut filter, mut half) = (Rate::host(48000.0), MonoM70::default(), Decimate2::default());
 //! let y: f32 = half.halve(rate.twice(|twice, _| filter.run(1.0, Hz(400.0), 0.5, twice)));
 //! ```
 //! The wrong unit, a cutoff in semitones:
 //! ```compile_fail,E0308
 //! use synth_dsp::{oversample::Decimate2, unit::*};
-//! use synth_parts::filter::Mono70;
-//! let (rate, mut filter, mut half) = (Rate::host(48000.0), Mono70::default(), Decimate2::default());
+//! use synth_parts::filter::MonoM70;
+//! let (rate, mut filter, mut half) = (Rate::host(48000.0), MonoM70::default(), Decimate2::default());
 //! let y: f32 = half.halve(rate.twice(|twice, _| filter.run(1.0, Semis(400.0), 0.5, twice)));
 //! ```
 //! Cutoff and resonance swapped:
 //! ```compile_fail,E0308
 //! use synth_dsp::{oversample::Decimate2, unit::*};
-//! use synth_parts::filter::Mono70;
-//! let (rate, mut filter, mut half) = (Rate::host(48000.0), Mono70::default(), Decimate2::default());
+//! use synth_parts::filter::MonoM70;
+//! let (rate, mut filter, mut half) = (Rate::host(48000.0), MonoM70::default(), Decimate2::default());
 //! let y: f32 = half.halve(rate.twice(|twice, _| filter.run(1.0, 0.5, Hz(400.0), twice)));
 //! ```
 //! The wrong rate, the host's:
 //! ```compile_fail,E0308
 //! use synth_dsp::{oversample::Decimate2, unit::*};
-//! use synth_parts::filter::Mono70;
-//! let (rate, mut filter, mut half) = (Rate::host(48000.0), Mono70::default(), Decimate2::default());
+//! use synth_parts::filter::MonoM70;
+//! let (rate, mut filter, mut half) = (Rate::host(48000.0), MonoM70::default(), Decimate2::default());
 //! let y: f32 = half.halve(rate.twice(|twice, _| filter.run(1.0, Hz(400.0), 0.5, rate)));
 //! ```
 //! Its two samples taken for one of the host's:
 //! ```compile_fail,E0308
 //! use synth_dsp::{oversample::Decimate2, unit::*};
-//! use synth_parts::filter::Mono70;
-//! let (rate, mut filter, mut half) = (Rate::host(48000.0), Mono70::default(), Decimate2::default());
+//! use synth_parts::filter::MonoM70;
+//! let (rate, mut filter, mut half) = (Rate::host(48000.0), MonoM70::default(), Decimate2::default());
 //! let y: f32 = rate.twice(|twice, _| filter.run(1.0, Hz(400.0), 0.5, twice));
 //! ```
 //!

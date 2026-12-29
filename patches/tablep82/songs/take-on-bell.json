@@ -1,0 +1,19 @@
+{
+  "name": "Take On Bell",
+  "after": "Take On Me, a-ha, 1985: the glassy half of the riff",
+  "basis": "described",
+  "sources": [
+    "https://www.muzines.co.uk/blog/sound-diving-2-take-on-me/40"
+  ],
+  "notes": "An analysis of the multitrack on mu:zines hears a PPG bell over the Juno-60, with a slow vibrato and a long release that the next note cuts off; here a note rings on under the next. The waves and amounts are ours, made by comparing its harmonics with the record's. Play single notes an octave above Take On Pluck on Poly-R82. Group A is the one you hear; group B holds another wave to try. The phrase is ours, not the tune.",
+  "demo": "72:.2:.2 79:.2:.2 77:.2:.2 74:.2:.2 84:.3:.3 81:1:.8",
+  "values": {
+    "attack_1_1": 0, "attack_1_2": 0, "decay_1_1": 40, "decay_1_2": 40, "sustain_1_1": 6, "sustain_1_2": 6, "release_1_1": 40,
+    "release_1_2": 40, "attack_2_1": 0, "attack_2_2": 0, "decay_2_1": 48, "decay_2_2": 48, "sustain_2_1": 16, "sustain_2_2": 16,
+    "release_2_1": 44, "release_2_2": 44, "cutoff_1": 38, "cutoff_2": 36, "emphasis_1": 4, "emphasis_2": 4, "env1_vcf_1": 10,
+    "env1_vcf_2": 10, "waves_osc_1": 38, "waves_osc_2": 28, "env1_waves_1": 18, "env1_waves_2": 5, "sw_1": 0, "sw_2": 0,
+    "waves_sub_1": 5, "waves_sub_2": 5, "detu_1": 3, "detu_2": 3, "kf_1": 3, "kf_2": 3, "lfo_rate_1": 34, "lfo_rate_2": 34,
+    "lfo_delay_1": 10, "lfo_delay_2": 10, "wavetable": 28, "mod_depth": 4, "fx_chorus": 1, "fx_chorus_mix": 0.3, "fx_reverb": 1,
+    "fx_reverb_decay": 2.2, "fx_reverb_mix": 0.22, "volume": 0.8
+  }
+}

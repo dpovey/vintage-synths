@@ -214,8 +214,8 @@ pub(super) fn panel(p: &Pen, m: &Menu, def: &Panel, l: &Layout, ps: &[P1], sh: &
     p.fill(band.expand(1.0).translate(vec2(0.0, 1.0)), 1.0, shine(22));
     p.grad(band, &[(0.0, def.style.top), (1.0, def.style.bottom)]);
 
-    let name = p.p.text(p.at(pos2(SIDE + 18.0, 98.0)), Align2::LEFT_CENTER, def.name.to_uppercase(), FontId::new(29.0 * p.s, lettering()), BLUE);
-    p.p.text(name.min, Align2::LEFT_TOP, def.name.to_uppercase(), FontId::new(29.0 * p.s, lettering()), BLUE);
+    let name = p.p.text(p.at(pos2(SIDE + 18.0, 98.0)), Align2::LEFT_CENTER, def.name.to_uppercase(), FontId::new(27.0 * p.s, lettering()), BLUE);
+    p.p.text(name.min, Align2::LEFT_TOP, def.name.to_uppercase(), FontId::new(27.0 * p.s, lettering()), BLUE);
     small(p, pos2(SIDE + 20.0, 126.0), Align2::LEFT_CENTER, &def.tagline.to_uppercase(), 8.4, BLUE);
 
     let hot = |part: Part| v.hover == Some(Hit::Menu(part));

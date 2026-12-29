@@ -1,6 +1,6 @@
 {
   "name": "Glass Rods",
-  "after": "Poly-78's triangle bends Mono-70's at audio rate; the bells then go through Poly-82's chorus",
+  "after": "Poly-S78's triangle bends Mono-M70's at audio rate; the bells then go through Poly-R82's chorus",
   "demo": "72+79:.3:.2 76:.3:.2 83:.3:.2 74+81:1.2",
   "values": {
     "osc1": 2, "osc1_wave": 1, "osc2": 1, "osc2_wave": 1, "osc2_semi": 19, "mix1": 0.9, "mix2": 0.12, "filter": 2,

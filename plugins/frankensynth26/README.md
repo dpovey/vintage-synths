@@ -10,26 +10,26 @@ Bindings, wheels, effects and scripts work [the same in every synth](../../docs/
 ## The panel
 
 - **Slots:** two oscillators, a high-pass, a filter, two envelopes, an LFO, sample-and-hold, a ring modulator, an amplifier and a chorus. The mixer
-  is ours; its RING MOD is Duo-78's, of the two oscillators' pulses. Octa-80 gives only its two-pole filter, Twin-77 its filter pair, ring modulator and
-  chorus or tremolo, Bass-81 its
-  filter, Grid-71 its oscillators' shapes and its filter, and Mono-78 both versions of its low-pass and high-pass. That high-pass is the only one in its slot
+  is ours; its RING MOD is Duo-A78's, of the two oscillators' pulses. Octa-Ob80 gives only its two-pole filter, Twin-Y77 its filter pair, ring modulator and
+  chorus or tremolo, Bass-R81 its
+  filter, Grid-E71 its oscillators' shapes and its filter, and Mono-K78 both versions of its low-pass and high-pass. That high-pass is the only one in its slot
   with a resonance.
-- **Parts** come from Mono-82, Poly-78, Mono-70, Poly-82, Duo-78 and Quad-78, and those just named. [All of them, slot by slot](../../notes/modular.md#slots-and-their-parts).
-- **Digi-83 as an oscillator** is two of its operators: one plays the note, the other modulates it. RATIO sets the second one's
+- **Parts** come from Mono-R82, Poly-S78, Mono-M70, Poly-R82, Duo-A78 and Quad-R78, and those just named. [All of them, slot by slot](../../notes/modular.md#slots-and-their-parts).
+- **Digi-Y83 as an oscillator** is two of its operators: one plays the note, the other modulates it. RATIO sets the second one's
   pitch, INDEX how far it bends the first and so how bright the sound is, and FEEDBACK roughens it. The index has its own attack, decay and
   sustain. Route Velocity to Index 1 or 2 for a sound that opens with touch.
-- **String-74 as an oscillator** takes all its notes from one clock, so octaves stay in step however many keys you hold, and DRIFT doesn't reach
+- **String-A74 as an oscillator** takes all its notes from one clock, so octaves stay in step however many keys you hold, and DRIFT doesn't reach
   it. 8' is the note, 4' the octave above, and SUB the octave below. MELLOW keeps the gates partly closed, which dulls the sound. The registers'
   own filters aren't here: the filter slot takes their place.
-- **Table-82 as an oscillator** has six of its wavetables: Opens, Synced, Folds, Vowels, Choir and Bells. PLACE IN TABLE chooses the wave, and PLACE LFO or
+- **Table-P82 as an oscillator** has six of its wavetables: Opens, Synced, Folds, Vowels, Choir and Bells. PLACE IN TABLE chooses the wave, and PLACE LFO or
   the matrix's Width moves it.
-- **Grid-71 as an oscillator** has a SHAPE for each wave: the sine bends into a row of arches, the triangle leans until it is a saw, and the pulse narrows.
+- **Grid-E71 as an oscillator** has a SHAPE for each wave: the sine bends into a row of arches, the triangle leans until it is a saw, and the pulse narrows.
   The saw has none.
 - **Changing a part keeps the settings.** The cutoff stays at the same frequency, and a control the new part lacks comes back with
   the old one. Notes go on sounding.
-- **Twin-77's filter** is a high-pass and a low-pass, each with its own resonance. Bring them together for a narrow band. What moves the low-pass
+- **Twin-Y77's filter** is a high-pass and a low-pass, each with its own resonance. Bring them together for a narrow band. What moves the low-pass
   moves the high-pass too, a third to half as far; keys, and a row to Resonance, move both alike. Filter HP, in MODULATION, moves only the high-pass.
-- **RING MODULATOR** holds Twin-77's: a tone that multiplies all you play together. Slow, it throbs; fast, it clangs. DEPTH lets its ATTACK and
+- **RING MODULATOR** holds Twin-Y77's: a tone that multiplies all you play together. Slow, it throbs; fast, it clangs. DEPTH lets its ATTACK and
   DECAY sweep the speed, once for each phrase.
 - **MODULATION:** six rows, each with a source, a destination and an amount either way. Drag a box up or down, or click its
   arrows. Pressure is one of the sources. Oscillators and noise move their destination at audio rate. The first row starts as vibrato on the mod wheel.
@@ -41,7 +41,7 @@ Bindings, wheels, effects and scripts work [the same in every synth](../../docs/
 
 ## Cables
 
-The strip below each module holds its jacks; outputs stand on a light plate. Plugging works [as on Mono-78](../mono78/README.md#patch-cables), and any
+The strip below each module holds its jacks; outputs stand on a light plate. Plugging works [as on Mono-K78](../monok78/README.md#patch-cables), and any
 output goes to any
 input.
 

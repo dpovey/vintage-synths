@@ -1,0 +1,15 @@
+{
+  "name": "Second Player",
+  "basis": "described",
+  "sources": [
+    "https://cdn.korg.com/us/support/download/files/9af7ceee94ace953cb8abbea2d113bcd.pdf"
+  ],
+  "notes": "For Mono-K78 Insert on a track with one note at a time: a guitar, a bass, a voice. The original owner's manual describes the set-up: the outside sound gives the pitch and the triggers, and its loudness goes to INITIAL GAIN. The sound itself is ours. HIGH CUT FREQ is low, so that overtones are not counted; raise it for high notes. Pitch wobbles on low notes and dives as a note dies: that is the circuit. PITCH FOLLOW at HOLD is steadier.",
+  "hears": "guitar",
+  "cables": ["esp_env > gain"],
+  "values": {
+    "level1": 0.8, "wave2": 1, "level2": 0.6, "scale2": 1, "pitch2": 0.08, "lp_cutoff": 0.5, "lp_peak": 0.45, "lp_eg": 0.45,
+    "attack": 0.002, "decay": 0.35, "sustain": 0.25, "release": 0.06, "volume": 0.9,
+    "esp_level": 0.55, "esp_high": 0.2, "esp_threshold": 0.9
+  }
+}

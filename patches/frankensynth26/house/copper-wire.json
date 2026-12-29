@@ -1,6 +1,6 @@
 {
   "name": "Copper Wire",
-  "after": "Both of Duo-78's pulses ring in Mono-82's filter, plucked, eight at a time",
+  "after": "Both of Duo-A78's pulses ring in Mono-R82's filter, plucked, eight at a time",
   "demo": "52:.1:.06 59:.1:.06 64:.1:.06 68:.1:.06 71:.1:.06 64:.1:.06 76:.6",
   "values": {
     "osc1": 4, "osc1_wave": 3, "osc2": 4, "osc2_wave": 0, "osc2_semi": 19, "osc2_fine": 2, "mix1": 0.4, "mix2": 0.2,

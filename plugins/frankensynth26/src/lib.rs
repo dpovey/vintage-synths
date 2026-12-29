@@ -70,14 +70,14 @@ fn decibels(name: &str, default: f32, min: f32, max: f32) -> Setting<f32> {
     FloatParam::new(name, default, FloatRange::Linear { min, max }).with_unit(" dB").with_value_to_string(formatters::v2s_f32_rounded(1)).into()
 }
 
-/// An operator's level as on Digi-83, 0 to 99.
+/// An operator's level as on Digi-Y83, 0 to 99.
 fn level(name: &str, default: f32) -> Setting<f32> {
     FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 1.0 })
         .with_value_to_string(Arc::new(|v| format!("{:.0}", v * 99.0)))
         .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 99.0)))
         .into()
 }
-/// Digi-83's two controls for an operator's pitch: a half or a whole number, and up to 99 % more.
+/// Digi-Y83's two controls for an operator's pitch: a half or a whole number, and up to 99 % more.
 fn ratio(name: &str, default: i32) -> Setting<usize> {
     IntParam::new(name, default, IntRange::Linear { min: 0, max: 31 })
         .with_value_to_string(Arc::new(|v| if v == 0 { "0.5".to_string() } else { v.to_string() }))
@@ -203,7 +203,7 @@ synth_plugin::settings! {
         pair_res: f32 = amount("Filter HP Resonance", 0.0),
         rm: usize = pick("Ring Modulator Part", 0, &RING_NAMES),
         rm_mix: f32 = amount("Ring Modulator Mix", 0.5),
-        // the ranges of Twin-77's levers
+        // the ranges of Twin-Y77's levers
         rm_speed: Hz = hertz("Ring Modulator Speed", 60.0, 0.22, 198.0, 6.8),
         rm_depth: f32 = amount("Ring Modulator Depth", 0.0),
         rm_a: Secs = time("Ring Modulator Attack", 0.001, 0.001, 1.0, 5.0),

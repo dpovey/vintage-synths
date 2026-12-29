@@ -1,8 +1,8 @@
-# Drum-80: a drum machine made of circuits
+# Drum-R80: a drum machine made of circuits
 
-How Drum-80 makes its sixteen sounds and keeps its pattern on the song. Built on 29 December 2026; how to use it is in the
-[manual](../plugins/drum80/README.md), and sources are in the [findings](findings.md#drum-80-based-on-the-roland-tr-808). Diagram:
-[drum-machine-flow.html](drum-machine-flow.html); select a box for what the original does there and what Drum-80 does.
+How Drum-R80 makes its sixteen sounds and keeps its pattern on the song. Built on 29 December 2026; how to use it is in the
+[manual](../plugins/drumr80/README.md), and sources are in the [findings](findings.md#drum-r80-based-on-the-roland-tr-808). Diagram:
+[drum-machine-flow.html](drum-machine-flow.html); select a box for what the original does there and what Drum-R80 does.
 
 ## Two kinds of circuit
 
@@ -48,7 +48,7 @@ LEVEL up and the other knobs in the middle.
 | Open hi-hat | 450 (90 to 600) | 465 (95 to 642) | 3.5 | 3.9 |
 | Closed hi-hat | 50 | 44 | 3 | 2.6 |
 
-The cow bell and the cymbal are furthest off; the recorded units' cow bell takes 122 ms, near ours. These times end where the wave's peaks last reach a tenth, as on a scope; [recordings.md](recordings.md#drum-80-and-the-tr-808) goes by the energy in 20 ms, by which our cymbal takes 604 ms and our cow bell 168. Both fall fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
+The cow bell and the cymbal are furthest off; the recorded units' cow bell takes 122 ms, near ours. These times end where the wave's peaks last reach a tenth, as on a scope; [recordings.md](recordings.md#drum-r80-and-the-tr-808) goes by the energy in 20 ms, by which our cymbal takes 604 ms and our cow bell 168. Both fall fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
 Pitches are within 4 % of what the parts give: 49 to 52 Hz for the bass drum, for which the notes' table has 56.
 
 The hi-hats and the cymbal came out of our circuits too loud, by a cause we did not find; they are turned down to 0.6.
@@ -62,4 +62,4 @@ The hi-hats and the cymbal came out of our circuits too loud, by a cause we did 
 
 ## Not covered
 
-Only its snare drum and closed hi-hat have been listened to, blind and beside recordings; it has not been opened in Logic. [Recordings of three units](recordings.md#drum-80-and-the-tr-808) show its hand clap too short, which is not corrected yet. Our circuits leave out how parts differ from unit to unit, and how they warm up.
+Only its snare drum and closed hi-hat have been listened to, blind and beside recordings; it has not been opened in Logic. [Recordings of three units](recordings.md#drum-r80-and-the-tr-808) show its hand clap too short, which is not corrected yet. Our circuits leave out how parts differ from unit to unit, and how they warm up.

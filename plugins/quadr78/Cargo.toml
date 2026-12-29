@@ -1,0 +1,22 @@
+[package]
+name = "quadr78"
+description = "Quad-R78: a four-voice poly synth with an arpeggiator and an ensemble chorus, based on the Roland Jupiter-4."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "../../crates/synth-plugin/bank_build.rs"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# the plug-in's entry points; `scripts/bundle.sh` turns it on
+plugin = ["dep:clap-wrapper"]
+
+[dependencies]
+synth-dsp.workspace = true
+synth-panel.workspace = true
+synth-plugin.workspace = true
+nih_plug.workspace = true
+clap-wrapper = { workspace = true, optional = true }

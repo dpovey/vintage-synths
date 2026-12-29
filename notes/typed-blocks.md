@@ -1,6 +1,6 @@
 # Typed blocks: parameters, units and smoothing that the compiler checks
 
-For whoever changes one of the seven synths that are built this way (Mono-70, Mono-78, Mono-82, Poly-78, Poly-82, Frankensynth-26 and Twin-77), or converts another.
+For whoever changes one of the seven synths that are built this way (Mono-M70, Mono-K78, Mono-R82, Poly-S78, Poly-R82, Frankensynth-26 and Twin-Y77), or converts another.
 The others work beside them, unchanged. [Interactive diagram](typed-blocks-flow.html) from a parameter to the sound (download it and open it in a browser).
 
 | Piece | Where | What it gives |
@@ -15,7 +15,7 @@ Levels, shares and knobs from 0 to 1 stay plain `f32`.
 
 ## To add a parameter
 
-For one that belongs to each of Twin-77's layers, go to [controls that are there more than once](#controls-that-are-there-more-than-once).
+For one that belongs to each of Twin-Y77's layers, go to [controls that are there more than once](#controls-that-are-there-more-than-once).
 
 1. **Add its line at the end of the synth's own table**, in `plugins/<synth>/src/lib.rs`. Projects, patches and learned knobs are saved by the id, so never change
    one that is there. The order is the one in which hosts list the parameters.
@@ -27,7 +27,7 @@ For one that belongs to each of Twin-77's layers, go to [controls that are there
 
    `air` is the id, `f32` what the value means, and `"Air"` the name hosts show. Old projects and patches get the default, so choose one that changes nothing.
 
-2. **Use it in the voice** as `p.air`. In Mono-82, Poly-78, Poly-82 and Twin-77 the table is the engine's `Patch`. Mono-70, Mono-78 and Frankensynth-26 work their
+2. **Use it in the voice** as `p.air`. In Mono-R82, Poly-S78, Poly-R82 and Twin-Y77 the table is the engine's `Patch`. Mono-M70, Mono-K78 and Frankensynth-26 work their
    `Patch` out from the table, so there it also needs a field in `Patch` and a line in `Instrument::patch`.
 3. **Put it on the panel:** `c(Ix::air, "Air", Knob)` in a section of `Instrument::panel`.
 4. **Run `cargo test -p <synth>`.** A test that spells out a whole `Patch` doesn't compile until it has the new field, and one fails while the parameter is
@@ -47,7 +47,7 @@ For one that belongs to each of Twin-77's layers, go to [controls that are there
 
 ### Controls that are there more than once
 
-Twin-77 has the same sliders for each of two panels and four memories. They have one table, after the synth's own:
+Twin-Y77 has the same sliders for each of two panels and four memories. They have one table, after the synth's own:
 
 ```rust
 synth_plugin::settings! {
@@ -70,9 +70,9 @@ synth_plugin::settings! {
 - **`with`** adds fields that a function works out. `chosen` looks at the tone selector and reads only the copy it points at, with `Tone::of(|i| read(Tone::at(copy, i)))`.
   Without such a function nothing reads the copies.
 
-To add a slider to Twin-77's layers, in place of the steps above:
+To add a slider to Twin-Y77's layers, in place of the steps above:
 
-1. **Add its line at the end of `Tone`** in `plugins/twin77/src/lib.rs`. It is then a parameter of every copy: `i_air`, `ii_air`, `m1_air` and so on. Hosts list the later
+1. **Add its line at the end of `Tone`** in `plugins/twiny77/src/lib.rs`. It is then a parameter of every copy: `i_air`, `ii_air`, `m1_air` and so on. Hosts list the later
    copies one place further down, which changes nothing that is saved.
 
    ```rust
@@ -86,10 +86,10 @@ To add a slider to Twin-77's layers, in place of the steps above:
    For the entries of steps 2 and 3 the compiler asks, but not for the one in `start`: without it that test panics.
 4. **Use it in the voice** as `t.air`, where `t` is a layer's `Tone`. To smooth it, add it at the end of the list `tone_goal` in `render`
    (`voice.rs`), and make the two lengths of 12 in that file 13. Some places in that list are read by number.
-5. **Run `cargo test -p twin77`,** and describe it in `plugins/twin77/README.md`.
+5. **Run `cargo test -p twiny77`,** and describe it in `plugins/twiny77/README.md`.
 
-Two forms aren't covered: ids that end in a number, such as Bass-81's `note_1`, and copies that come before the synth's own parameters, as in Digi-83 and
-Table-82. They use nih-plug's `#[nested(array)]`.
+Two forms aren't covered: ids that end in a number, such as Bass-R81's `note_1`, and copies that come before the synth's own parameters, as in Digi-Y83 and
+Table-P82. They use nih-plug's `#[nested(array)]`.
 
 ## To add a filter
 
@@ -130,7 +130,7 @@ Table-82. They use nih-plug's `#[nested(array)]`.
    ```
 
    Frankensynth-26 then has it, on its panel too. Patches save a part by its place in this list, so it only grows at the end. A filter with a control that the
-   others lack also needs that control: see `twin77` in Frankensynth-26's `face.rs`.
+   others lack also needs that control: see `twiny77` in Frankensynth-26's `face.rs`.
 4. **Run `cargo test -p synth-dsp -p synth-parts -p frankensynth26`.** They check its level alone and with every other part, that it rings at its cutoff with the
    resonance full, and that it can be swapped in while it sounds. Where one fails:
 
@@ -149,8 +149,8 @@ let y = rate.twice(|fast, half| self.filter.next(mix[half], cutoff, k.resonance,
 let x = self.dec.halve(y);
 ```
 
-To swap Mono-70's filter, open `plugins/mono70/src/voice.rs`, change `use synth_parts::filter::Mono70 as Ladder`, add the trait, and call `next` where it calls `run`. Its
-tests of the sound, the cutoff's range, the aliases and the emphasis then fail, as they should. Only Mono-70's and Poly-78's filters have `run`. It takes the same
+To swap Mono-M70's filter, open `plugins/monom70/src/voice.rs`, change `use synth_parts::filter::MonoM70 as Ladder`, add the trait, and call `next` where it calls `run`. Its
+tests of the sound, the cutoff's range, the aliases and the emphasis then fail, as they should. Only Mono-M70's and Poly-S78's filters have `run`. It takes the same
 signal and gives it back at the level the synth has inside, `IN` times that of `next`, so another filter in its place is louder by that much. Those two synths use it because
 dividing by `IN` and multiplying it back would change the last bits of their sound.
 
@@ -165,7 +165,7 @@ dividing by `IN` and multiplying it back would change the last bits of their sou
    ```
 
 2. Turn `params!`, `SynthParams`, its `Default` and `Instrument::patch` into one `settings!` table. Copy names, ranges and order exactly. If the voice wants its
-   controls in groups, as Mono-78 has two filters with the same four knobs, keep its `Patch` and fill it from the table.
+   controls in groups, as Mono-K78 has two filters with the same four knobs, keep its `Patch` and fill it from the table.
 3. Give the voice units, `rate.twice` and `smoothed!` where they make it easier to follow. Where a signal also goes somewhere else on its way, ordinary code reads
    better.
 4. Build again, make both lists again, and `diff` them. They must be equal. `hz / rate * ratio` and `hz * ratio / rate` differ in the last bit, so
@@ -188,19 +188,19 @@ The nine mistakes that must not compile are in `crates/synth-plugin/src/mistakes
 
 ## Why this way
 
-Measured on the seven synths against `main` without it (a562194, for Mono-82 6dde8f3), 29 December 2026:
+Measured on the seven synths against `main` without it (a562194, for Mono-R82 6dde8f3), 29 December 2026:
 
 | | Result |
 |---|---|
 | Sound | the same to the bit: 460 renders, every patch of every synth |
 | Parameters | all 510 of the seven have the same id, place, group, name, default, range and texts |
-| CPU, in instructions | Mono-78 -6.8 %, Mono-70 -1.7 %, Mono-82 -0.3 %, Twin-77 -0.3 %, Poly-78 -0.2 %, Frankensynth-26 +1.2 %, Poly-82 +1.4 %; in cycles none is slower beyond the noise, about 2 % |
-| Size of the plug-ins | Twin-77 -1.0 %, the others the same |
+| CPU, in instructions | Mono-K78 -6.8 %, Mono-M70 -1.7 %, Mono-R82 -0.3 %, Twin-Y77 -0.3 %, Poly-S78 -0.2 %, Frankensynth-26 +1.2 %, Poly-R82 +1.4 %; in cycles none is slower beyond the noise, about 2 % |
+| Size of the plug-ins | Twin-Y77 -1.0 %, the others the same |
 | Lines, without tests | the seven synths -786, the shared code +649: 137 fewer |
 
-Twin-77 gained most: 228 lines fewer, because its layers' sliders were in four lists that had to agree. What it lost are some names: its voice now
+Twin-Y77 gained most: 228 lines fewer, because its layers' sliders were in four lists that had to agree. What it lost are some names: its voice now
 says `p.trem_mode` where it said `trem_fast`, since a field is called what its id is.
-Mono-78 gained least, 49 lines: its voice reckons in volts, which have no type, so only its pitches, times and rates changed.
+Mono-K78 gained least, 49 lines: its voice reckons in volts, which have no type, so only its pitches, times and rates changed.
 
 | Left out | Why |
 |---|---|
@@ -216,10 +216,10 @@ Mono-78 gained least, 49 lines: its voice reckons in volts, which have no type, 
 
 | Synths | Size | What could make it bigger |
 |---|---|---|
-| String-74 | S | nothing known: a flat list, and blocks that already have types |
-| Octa-80 | M | its lower half's parameters are among the synth's own, so its two halves need one `Half` read from two places |
-| Duo-78, Quad-78, Grid-71, Wire-75 | M each | glides of their own; Grid-71's matrix takes plain amounts |
-| Bass-81, Table-82, Digi-83 | M each | the two forms of copies that `settings!` lacks; Digi-83 runs at its chip's rate, which has no type |
-| Drum-79, Drum-80, Desk-71, Hybrid-87, Talk-77, Sample-83, the effects | L | parameters made by hand, a chip's rate, or little to gain |
+| String-A74 | S | nothing known: a flat list, and blocks that already have types |
+| Octa-Ob80 | M | its lower half's parameters are among the synth's own, so its two halves need one `Half` read from two places |
+| Duo-A78, Quad-R78, Grid-E71, Wire-Om75 | M each | glides of their own; Grid-E71's matrix takes plain amounts |
+| Bass-R81, Table-P82, Digi-Y83 | M each | the two forms of copies that `settings!` lacks; Digi-Y83 runs at its chip's rate, which has no type |
+| Drum-K79, Drum-R80, Desk-E71, Hybrid-R87, Talk-E77, Sample-F83, the effects | L | parameters made by hand, a chip's rate, or little to gain |
 
 Until then some blocks have two ways in: `Vco::next` takes a plain number, and `Vco::run` a step that knows its rate. New code calls `run`.

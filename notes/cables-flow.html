@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mono-78: from a dragged cable to the sound</title>
+<title>Mono-K78: from a dragged cable to the sound</title>
 <style>
 :root{
   --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
@@ -66,7 +66,7 @@ const N=[
 ["project",0,3,"Project","saved by the host","split","Parameters, window, bindings, patch name.","One more text field, such as mg_tri>vca_in. Missing means no cables.","The host's state","Text","Old projects must not inherit the last project's cables","missing, damaged and oversized fields"],
 ["check",1,2,"Reading the text","drops what is damaged","unk","Damaged parameters go to their default.","Unknown names, wrong directions and halves are dropped; the rest is kept.","Text","Pairs of jacks","Losing one cable is better than losing the project","random text never fails"],
 ["board",2,1,"The board","one byte for each input","unk","None.","For each input, the number of the output plugged into it, or none. Atomic, so nobody waits.","Pairs of jacks","A source for each input","One plug for each input; an output feeds any number","replace, clear, save, load"],
-["nudge",3,0,"Project changed","one parameter set to itself","ok","Used after loading a cartridge into Digi-83.","The same after each change of a cable, because hosts notice only parameters.","A changed board","The host marks the project","Hosts can't automate or undo a cable","offline host: state saved after a plug"],
+["nudge",3,0,"Project changed","one parameter set to itself","ok","Used after loading a cartridge into Digi-Y83.","The same after each change of a cable, because hosts notice only parameters.","A changed board","The host marks the project","Hosts can't automate or undo a cable","offline host: state saved after a plug"],
 ["draw",3,2,"Drawing","cables over the panel","unk","The panel is drawn again only when something on it changes.","The board, and the loose end of a cable being dragged, count as something that changes.","The board, places of the jacks","Hanging cables","Colour from the output, so it needs no saving","pictures in scripts/check.sh"],
 ["jacks",3,1,"Choosing sources","plug, or built-in connection","unk","Every connection is fixed in the voice's code.","Each input takes its plug's output or, when empty, what the original connects inside.","The board, outputs in volts","A voltage for each input","Volts as printed on the original","one test for each jack"],
 ["order",4,1,"Modules in order","keys to amplifier, 2x","split","The same fixed order, without a choice of sources.","A source that comes later in the order arrives one step late, about 10 µs.","A voltage for each input","Outputs in volts","No sorting, no memory to hand over","every output into every input"],

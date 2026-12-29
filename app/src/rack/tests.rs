@@ -25,7 +25,7 @@ fn a_change_that_cannot_be_written_waits_until_it_can() {
     let d = folder("full");
     let (a, b) = (&synths::ALL[0], &synths::ALL[1]);
     // a folder where the file should go: nothing can be written there
-    let block = d.join(format!("{}.part", a.id));
+    let block = d.join(format!("{}.part", a.kept()));
     fs::create_dir_all(&block).unwrap();
     let mut r = Rack::new(Store::new(Some(d.clone())), Sound::Off);
     r.pick(a);
@@ -53,12 +53,12 @@ fn a_change_that_cannot_be_written_waits_until_it_can() {
 fn settings_that_cannot_be_read_are_set_aside() {
     let d = folder("damaged");
     let e = &synths::ALL[0];
-    fs::write(d.join(format!("{}.state", e.id)), b"not a state").unwrap();
+    fs::write(d.join(format!("{}.state", e.kept())), b"not a state").unwrap();
     fs::write(d.join("app.json"), b"{").unwrap();
     let mut r = Rack::new(Store::new(Some(d.clone())), Sound::Off);
     r.pick(e);
     assert!(r.damaged.is_some());
-    assert_eq!(fs::read(d.join(format!("{}.state.bad", e.id))).unwrap(), b"not a state");
+    assert_eq!(fs::read(d.join(format!("{}.state.bad", e.kept()))).unwrap(), b"not a state");
     drop(r);
     fs::remove_dir_all(d).unwrap();
 }

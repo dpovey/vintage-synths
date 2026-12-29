@@ -65,7 +65,7 @@ steps() { local want="$1" n=$2; shift 2; local a=() i; for ((i = 0; i < n; i++))
 
 # groups of checks, side by side, each in its own windows
 mono() {
-use Mono-82 Mo82
+use Mono-R82 Mo82
 [[ $(host open onto docs/using.md | tail -1) == *refused* ]] && echo 'ok   a file that is dropped on it is refused' || { echo 'FAIL a synth without samples took a file'; exit 1; }
 host midi 90 45 64 run 1 midi 80 45 0 run 1.5 run .5 state
 # a slider dragged, a rotary switch by its label and by its knob, a slider switch by its label, the slide switch, presets
@@ -90,7 +90,7 @@ expect 'Bend Filter = 1.0000' open drag 59 470 -30 get 'Bend Filter'
 expect 'Bend Mod = 0.0000' open drag 92 455 30 get 'Bend Mod'
 }
 mono_midi() {
-use Mono-82 Mo82
+use Mono-R82 Mo82
 # a Launchkey MK4 encoder (channel 16, CC 21 as MK3; value 0x10) far from the cutoff: must wait; then crosses it
 expect 'Cutoff = 0.6000'   open midi BF 15 10 run .1 click 600 40 get Cutoff
 expect 'Cutoff = 0.7*'     open midi BF 15 10 run .1 midi BF 15 60 run .1 click 600 40 click 600 40 get Cutoff
@@ -116,7 +116,7 @@ local home="$PWD/target/check/glow-home" kept="target/check/glow-home/Library/Ap
 rm -rf $home $d; mkdir -p $home $d
 here() { HOME=$home VINTAGE_SYNTHS_GLOW= host "$@" >/dev/null; }
 same() { cmp -s $d/$1 $d/$2; }
-use Mono-82 Mo82
+use Mono-R82 Mo82
 here open midi 90 3C 64 shot $d/before.png save $d/before.aupreset
 [[ ! -e $kept ]] || { echo "FAIL it wrote the setting by itself"; exit 1; }
 here open rclick 210 560 run .1 click 301 543 run .1 save $d/after.aupreset
@@ -125,13 +125,13 @@ for i in before after; do plutil -convert xml1 -o - $d/$i.aupreset > $d/$i.xml; 
 same before.xml after.xml && echo "ok   not in a project" || { echo "FAIL a project keeps it"; exit 1; }
 here open midi 90 3C 64 shot $d/on.png
 ! same before.png on.png && echo "ok   the next start" || { echo "FAIL the next start forgot it"; exit 1; }
-use Twin-77 Tw77
+use Twin-Y77 Tw77
 here open midi 90 3C 64 shot $d/other.png; host open midi 90 3C 64 shot $d/other-off.png
 ! same other.png other-off.png && echo "ok   another synth" || { echo "FAIL another synth doesn't know"; exit 1; }
 [[ $(<$kept) == on ]] || { echo "FAIL a film changed the setting"; exit 1; }
 }
 arpeggio() {
-use Mono-82 Mo82
+use Mono-R82 Mo82
 # A2 C#3 E3 are 110, 138.6 and 164.8 Hz
 A='1[01][09]-1[01][09] ' C='13[89]-13[89] ' E='16[45]-16[45] '
 chord=(midi 90 2D 64 midi 90 31 64 midi 90 34 64)
@@ -148,9 +148,9 @@ answers() {
   until $s get cutoff >/dev/null 2>&1; do kill -0 $pid && ((SECONDS < end)) || { echo "FAIL no synth in process $pid"; exit 1; }; sleep .1; done
 }
 poly() {
-use Poly-78 Po78
+use Poly-S78 Po78
 host midi 90 30 64 midi 90 34 64 midi 90 37 64 midi 90 3B 64 midi 90 3E 64 run 1 state
-host open midi 90 30 64 midi 90 34 64 midi 90 37 64 shot target/check/poly78.png
+host open midi 90 30 64 midi 90 34 64 midi 90 37 64 shot target/check/polys78.png
 # the control socket: a patch from the library, a set by text, a mistake that must change nothing, notes, and the list
 said() { local want="$1"; shift; host "$@" | grep '^ctl' | tail -1 | grep -qF "$want" && echo "ok   $want" || { echo "FAIL wanted $want"; exit 1; }; }
 said '"id":"cutoff","max":1.0,"min":0.0,"name":"Cutoff","text":"5.9","value":0.588' ctl '{"cmd":"patch","name":"rule the world chords"}' ctl '{"cmd":"get"}'
@@ -175,7 +175,7 @@ rm -f target/check/saved.json; $s save target/check/saved.json; for x in '"cutof
 kill $pid; wait $pid; [[ $(<target/check/live.txt) != *'peak 0.0000'* ]] && echo "ok   scripts/synth" || { echo "FAIL scripts/synth played nothing"; exit 1; }
 }
 three() {
-use Mono-70 Mo70
+use Mono-M70 Mo70
 host midi 90 24 64 midi 90 30 64 run 1 midi 80 24 0 run 1 midi 80 30 0 run 3 state
 # a knob drag, a selector's printed position, a pointer knob drag, two rockers, a preset
 expect 'Cutoff Frequency = 0.6*' open drag 893 130 -24 get "Cutoff Frequency"
@@ -188,13 +188,13 @@ expect 'Emphasis = 0.0800'       open click 1194 20 click 1194 20 get Emphasis
 # a Launchkey MK4 encoder far from the cutoff waits, then crosses it
 expect 'Cutoff Frequency = 0.5000' open midi BF 15 10 run .1 click 440 20 get "Cutoff Frequency"
 expect 'Cutoff Frequency = 0.7*'   open midi BF 15 10 run .1 midi BF 15 60 run .1 click 440 20 click 440 20 get "Cutoff Frequency"
-host open midi 90 30 64 shot target/check/mono70.png
+host open midi 90 30 64 shot target/check/monom70.png
 }
-poly82() {
-use Poly-82 Po82
+polyr82() {
+use Poly-R82 Po82
 # six voices with the chorus, which is on by default
 host midi 90 30 64 midi 90 34 64 midi 90 37 64 midi 90 3B 64 midi 90 3E 64 midi 90 41 64 run 1 state
-host open midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/poly82.png
+host open midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/polyr82.png
 expect 'VCF Freq = 0.8*'  open drag 659 207 -18 get 'VCF Freq'
 expect 'PWM Mode = 2.0000' open click 426 234 get 'PWM Mode'
 expect 'Octave Transpose = 2.0000' open click 225 444 get 'Octave Transpose'
@@ -212,11 +212,11 @@ host open hold 370 522 0 0 run .3 | grep -q 'peak 0.[1-9]' && echo "ok   panel k
 # the arrow beside the display: Init, then the first preset
 expect 'VCF Env = 0.[1-9]*' open click 1296 192 click 1296 192 click 600 40 get 'VCF Env'
 }
-duo78() {
-use Duo-78 Du78
+duoa78() {
+use Duo-A78 Du78
 # two notes held: the low one from oscillator 1, the high one from oscillator 2
 host set 'Mixer VCO 2=0.9' midi 90 30 64 midi 90 37 64 run 1 state
-host open midi 90 30 64 midi 90 37 64 shot target/check/duo78.png
+host open midi 90 30 64 midi 90 37 64 shot target/check/duoa78.png
 expect 'VCF Frequency = 0.[67]*' open drag 772 100 -20 get 'VCF Frequency'
 # switches: by the lower label, by the upper one, and a middle position without a label
 expect 'Mixer Source 1 = 1.0000' open click 770 438 get 'Mixer Source 1'
@@ -233,14 +233,14 @@ host open hold 210 640 0 0 run .3 | grep -q 'peak 0.[1-9]' && echo "ok   panel k
 expect 'VCF Frequency = 0.5500' open midi BF 15 10 run .1 click 600 505 get 'VCF Frequency'
 expect 'VCF Frequency = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 600 505 click 600 505 get 'VCF Frequency'
 # the arrow beside the display: Init, then the first preset
-host open click 405 526 click 405 526 click 600 505 shot target/check/duo78_preset.png
+host open click 405 526 click 405 526 click 600 505 shot target/check/duoa78_preset.png
 expect 'VCF Frequency = 0.3600' open click 405 526 click 405 526 click 600 505 get 'VCF Frequency'
 }
-quad78() {
-use Quad-78 Qu78
+quadr78() {
+use Quad-R78 Qu78
 # four voices with the ensemble
 host set Ensemble=1 midi 90 30 64 midi 90 37 64 midi 90 3C 64 midi 90 40 64 run 1 state
-host open midi 90 30 64 midi 90 34 64 midi 90 39 64 shot target/check/quad78.png
+host open midi 90 30 64 midi 90 34 64 midi 90 39 64 shot target/check/quadr78.png
 expect 'LPF Cutoff = 0.[89]*' open drag 874 199 -20 get 'LPF Cutoff'
 expect 'LFO Wave = 2.0000' open click 467 212 get 'LFO Wave'
 expect 'VCO Wave = 0.0000' open click 703 198 get 'VCO Wave'
@@ -262,8 +262,8 @@ steps "$C$E${G}26[12]-26[12] " 4 $arp set Hold=1 play 0 midi 90 30 64 midi 90 34
 # the arrow beside the display: Init, then the first preset
 expect 'LPF Cutoff = 0.1090' open click 941 581 click 941 581 click 700 40 get 'LPF Cutoff'
 }
-octa80() {
-use Octa-80 Oc80
+octaob80() {
+use Octa-Ob80 Oc80
 # eight voices, through each filter
 all8=(); for n in 24 2b 30 34 37 3c 40 43; do all8+=(midi 90 $n 64); done
 host $all8 run 1 state
@@ -290,7 +290,7 @@ for want in '"id":"split","max":96.0,"min":36.0,"name":"Split Point","text":"F#3
 for mode in 0 1 2; do host set Keyboard=$mode set "Split Point=17" $all8 run 1; host set Keyboard=$mode set "Split Point=17" set "4 Pole=1" set Noise=1 set 'Upper 4 Pole=1' set 'Upper Noise=1' $all8 run 1; done
 host set Keyboard=1 set 'Panel Half=1' set 'Upper Filter Frequency=.3' run .1 state
 # a project from the version with one patch, over a synth that plays two
-old=(load plugins/octa80/before-halves.aupreset)
+old=(load plugins/octaob80/before-halves.aupreset)
 expect 'Keyboard = 0.0000' set Keyboard=2 set 'Panel Half=1' run .1 $old run .1 get Keyboard
 expect 'Panel Half = 0.0000' set Keyboard=2 set 'Panel Half=1' run .1 $old run .1 get 'Panel Half'
 expect 'Filter Frequency = 0.5100' $old run .1 get 'Filter Frequency'
@@ -307,11 +307,11 @@ host open hold 300 580 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 expect 'Filter Frequency = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 700 40 click 700 40 get 'Filter Frequency'
 expect 'Filter Attack = 0.5*' open midi BF 05 00 run .1 midi BF 05 40 run .1 click 700 40 click 700 40 get 'Filter Attack'
 # a patch, as in the manual's picture
-host open ctl '{"cmd":"patch","name":"cold front"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/octa80.png
-host open ctl '{"cmd":"patch","name":"two weathers"}' click 663 315 midi 90 30 64 run .1 shot target/check/octa80-double.png
+host open ctl '{"cmd":"patch","name":"cold front"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/octaob80.png
+host open ctl '{"cmd":"patch","name":"two weathers"}' click 663 315 midi 90 30 64 run .1 shot target/check/octaob80-double.png
 }
-twin77() {
-use Twin-77 Tw77
+twiny77() {
+use Twin-Y77 Tw77
 # eight voices of two layers with everything on
 all8=(); for n in 24 2b 30 34 37 3c 40 43; do all8+=(midi 90 $n 64); done
 host $all8 run 1 state
@@ -338,16 +338,16 @@ expect 'Tone II = 2.0000' open click 651 379 get 'Tone II'
 expect 'Tremolo/Chorus = 1.0000' open click 268 631 get 'Tremolo/Chorus'
 # the lid opens on the memories, which take the place of the panels' sliders
 expect 'I LPF = 0.5000' open click 183 276 drag 708 140 -22 get 'I LPF'
-host open click 183 276 shot target/check/twin77_lid.png
+host open click 183 276 shot target/check/twiny77_lid.png
 host open hold 320 640 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 # a Launchkey fader waits until it reaches the control
 expect 'Volume = 0.7000' open midi BF 0D 10 run .1 click 700 40 get Volume
 expect 'Volume = 0.7[5-9]*' open midi BF 0D 10 run .1 midi BF 0D 62 run .1 click 700 40 click 700 40 get Volume
 # a patch, as in the manual's picture
-host open ctl '{"cmd":"patch","name":"lean in"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/twin77.png
+host open ctl '{"cmd":"patch","name":"lean in"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/twiny77.png
 }
-mono78() {
-use Mono-78 Mo78
+monok78() {
+use Mono-K78 Mo78
 hot=(set 'VCO 2 Level=1' set 'High-Pass Peak=1' set 'Low-Pass Peak=1')
 host $hot midi 90 30 64 run 1 state
 host $hot ctl '{"cmd":"cables","plug":["mg_tri > vca_in","vca > total","signal > ext","white > hp_freq"]}' midi 90 30 64 run 1 run 4 | tail -1   # what it costs
@@ -384,13 +384,13 @@ host open hold 300 680 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 # a Launchkey knob waits until it reaches the cutoff
 expect 'Low-Pass Cutoff = 0.7*' open midi BF 17 10 run .1 midi BF 17 60 run .1 click 700 20 click 700 20 get 'Low-Pass Cutoff'
 # a project from before the external signal processor sounds as the same settings do now, and has its cables
-old=(load plugins/mono78/before-external.aupreset); play=(midi 90 30 64 run 1 midi 80 30 0 midi 90 37 64 run 1)
+old=(load plugins/monok78/before-external.aupreset); play=(midi 90 30 64 run 1 midi 80 30 0 midi 90 37 64 run 1)
 cables '"vca > total","signal > ext","sh > hp_freq","mg_rect > clock","white > sh_in","mg_tri > vca_in"' $old
-host $old run .1 $play raw target/check/mono78_old.raw > /dev/null
+host $old run .1 $play raw target/check/monok78_old.raw > /dev/null
 host set 'VCO 1 Wave Form=2' set 'VCO 2 Level=.7' set 'Low-Pass Peak=.8' set 'Low-Pass Cutoff=.45' set 'Filter Type=1' set 'FX Echo=1' set 'EG 1 Delay=.3' \
-  ctl '{"cmd":"cables","plug":["mg_tri > vca_in","vca > total","signal > ext","white > sh_in","mg_rect > clock","sh > hp_freq"]}' save target/check/mono78.aupreset > /dev/null
-host load target/check/mono78.aupreset run .1 $play raw target/check/mono78_new.raw > /dev/null
-cmp target/check/mono78_old.raw target/check/mono78_new.raw && echo "ok   an old project" || { echo "FAIL an old project sounds different"; exit 1; }
+  ctl '{"cmd":"cables","plug":["mg_tri > vca_in","vca > total","signal > ext","white > sh_in","mg_rect > clock","sh > hp_freq"]}' save target/check/monok78.aupreset > /dev/null
+host load target/check/monok78.aupreset run .1 $play raw target/check/monok78_new.raw > /dev/null
+cmp target/check/monok78_old.raw target/check/monok78_new.raw && echo "ok   an old project" || { echo "FAIL an old project sounds different"; exit 1; }
 # the external signal processor: its knobs, its switch, and its jacks
 expect 'Signal Level = 0.8*' open drag 891 475 -20 get 'Signal Level'
 expect 'Threshold Level = 0.[67]*' open drag 1155 475 20 get 'Threshold Level'
@@ -410,13 +410,13 @@ done
 SUB=aufx:Mi78@1
 host tone 220 .2 set 'Pitch Follow=1' set 'Low Cut Freq=.2' ctl '{"cmd":"cables","plug":["esp_env > lp_freq"]}' run 1 state
 host open hold 300 680 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL the panel key of the Insert is silent"; exit 1; }
-host open ctl '{"cmd":"patch","name":"second player"}' tone 220 .3 run 1 shot target/check/mono78_insert.png
+host open ctl '{"cmd":"patch","name":"second player"}' tone 220 .3 run 1 shot target/check/monok78_insert.png
 SUB=Mo78
 # a patch, as in the manual's picture
-host open ctl '{"cmd":"patch","name":"late arrival"}' $wired midi 90 40 64 run 1 shot target/check/mono78.png
+host open ctl '{"cmd":"patch","name":"late arrival"}' $wired midi 90 40 64 run 1 shot target/check/monok78.png
 }
-grid71() {
-use Grid-71 Gd71
+gride71() {
+use Grid-E71 Gd71
 host midi 90 3c 64 run 1 state
 holes=(); for r in out1 out2 osc1 osc2 osc3_sq osc3_ramp noise key_pitch key_touch filter trapezoid envelope ring reverb stick_x stick_y; do
   for c in ch1 meter ch2 env_in ring_a ring_b reverb_in filter_in osc1_freq osc2_freq osc3_freq decay_cv mix_cv filter_freq level1_cv level2_cv; do holes+="\"$r > $c\""; done; done
@@ -446,10 +446,10 @@ expect 'Sequencer = 0.0000' open click 350 616 click 350 616 get Sequencer
 loud "panel key" open hold 595 728 0 0 run .3
 # a Launchkey knob waits until it reaches the filter's frequency
 expect 'Filter Frequency = 0.75*' open midi BF 18 10 run .1 midi BF 18 60 run .1 click 700 20 click 700 20 get 'Filter Frequency'
-host open ctl '{"cmd":"patch","name":"vortex swirl"}' midi 90 3c 64 run 1.2 shot target/check/grid71.png
+host open ctl '{"cmd":"patch","name":"vortex swirl"}' midi 90 3c 64 run 1.2 shot target/check/gride71.png
 }
-desk71() {
-use Desk-71 Dk71
+deske71() {
+use Desk-E71 Dk71
 host midi 90 3c 64 run 1 state
 bare='{"cmd":"patch","name":"bare","values":{},"cables":[],"sequence":""}'
 # what every pin there is costs
@@ -465,10 +465,10 @@ import json, sys
 print(json.dumps({"cmd": "patch", "name": "big", "values": {}, "cables": json.loads(sys.argv[1])["plug"][::9][:600],
                   "sequence": ", ".join(f"{i % 3 + 1} {i * 31} {i * 31 + 20} {i % 64} {63 - i % 64}" for i in range(256))}))' $all)
 what() { grep -o '"cables":\[[^]]*\]\|"notes":"[^"]*"' | sort | shasum; }
-is=$(host ctl $big ctl '{"cmd":"cables"}' ctl '{"cmd":"sequence"}' save target/check/desk71.plist)
+is=$(host ctl $big ctl '{"cmd":"cables"}' ctl '{"cmd":"sequence"}' save target/check/deske71.plist)
 [[ $(grep -o ' > ' <<< $is | wc -l) -eq 600 && $(grep -o '"notes":.*' <<< $is | tr , '\n' | grep -c '[0-9] [0-9]') -eq 256 ]] || { echo "FAIL a large patch was not taken whole"; exit 1; }
 was=$(what <<< $is)
-now=$(host load target/check/desk71.plist run .1 ctl '{"cmd":"cables"}' ctl '{"cmd":"sequence"}' | what)
+now=$(host load target/check/deske71.plist run .1 ctl '{"cmd":"cables"}' ctl '{"cmd":"sequence"}' | what)
 [[ $was == $now && $was != $(what < /dev/null) ]] && echo "ok   600 pins and 256 events are kept" || { echo "FAIL a large project changed"; exit 1; }
 # pins: in by a click, out by another, in the colour that was picked
 pins() { local want="$1"; shift; local got=$(host open ctl $bare "$@" ctl '{"cmd":"cables"}' | grep -o '"cables":\[[^]]*\]' | tail -1)
@@ -493,18 +493,18 @@ done
 loud "the song starts a sequence that goes by it" ctl '{"cmd":"patch","name":"long playing"}' run .6 play 0 run 1
 # RECORD is off in a project that was saved with it on, and one press takes keys down
 rec='{"cmd":"cables","plug":["upper_pitch > seq_ace_in","upper_gate > seq_key_in"]}'
-host open ctl $bare ctl $rec run .6 shot target/check/desk71_rec.png click 917 463 get 'Sequencer Record' save target/check/desk71_rec.plist | grep -q 'Record = 1' || { echo "FAIL RECORD can't be pressed"; exit 1; }
-got=$(host open load target/check/desk71_rec.plist run .6 get 'Sequencer Record' shot target/check/desk71_rec.png click 917 463 click 813 463 midi 90 3c 64 run .5 midi 80 3c 0 run .3 ctl '{"cmd":"sequence"}')
+host open ctl $bare ctl $rec run .6 shot target/check/deske71_rec.png click 917 463 get 'Sequencer Record' save target/check/deske71_rec.plist | grep -q 'Record = 1' || { echo "FAIL RECORD can't be pressed"; exit 1; }
+got=$(host open load target/check/deske71_rec.plist run .6 get 'Sequencer Record' shot target/check/deske71_rec.png click 917 463 click 813 463 midi 90 3c 64 run .5 midi 80 3c 0 run .3 ctl '{"cmd":"sequence"}')
 [[ $got == *'Record = 0.0000'*'"notes":"1 '* ]] && echo "ok   RECORD" || { echo "FAIL RECORD after a load: $got"; exit 1; }
 loud "an envelope's START" open run .6 click 68 198 run .5
 loud "REVERSE" open ctl '{"cmd":"patch","name":"long playing"}' run 1 click 760 463 run 1
 loud "panel key" open hold 595 728 0 0 run .3
 expect 'Left Joystick Up = 0.*[1-9]*' open drag 616 494 -20 get 'Left Joystick Up'
-for page in 330 440 547; do host open ctl '{"cmd":"patch","name":"long playing"}' click $page 19 midi 90 3c 64 run 2 shot target/check/desk71_$page.png; done
-host open ctl '{"cmd":"patch","name":"long playing"}' midi 90 3c 64 run 2 shot target/check/desk71.png
+for page in 330 440 547; do host open ctl '{"cmd":"patch","name":"long playing"}' click $page 19 midi 90 3c 64 run 2 shot target/check/deske71_$page.png; done
+host open ctl '{"cmd":"patch","name":"long playing"}' midi 90 3c 64 run 2 shot target/check/deske71.png
 }
-digi83() {
-use Digi-83 Dg83
+digiy83() {
+use Digi-Y83 Dg83
 # sixteen voices, as the original computes them and clean
 all16=(); for n in 24 28 2b 30 34 37 3c 40 43 48 4c 4f 54 58 5b 60; do all16+=(midi 90 $n 64); done
 host $all16 run 1 state
@@ -531,10 +531,10 @@ bent '220-220 2[01]?-2[23]? 220-220 ' run .3 run .5 midi D0 7F 00 run .3 run .5 
 host open hold 300 420 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 # the drawer makes the window taller, and its boxes work
 expect 'OP1 Coarse = 1[0-9].0000' open click 1288 251 run .1 drag 85 711 -60 get 'OP1 Coarse'
-host open click 647 166 midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/digi83_folded.png click 1288 251 run .1 shot target/check/digi83.png
+host open click 647 166 midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/digiy83_folded.png click 1288 251 run .1 shot target/check/digiy83.png
 }
-hybrid87() {
-use Hybrid-87 Hy87
+hybridr87() {
+use Hybrid-R87 Hy87
 # all 32 partials, sixteen voices of one tone and eight of both, as the original computes them and clean
 all16=(); for n in 24 28 2b 30 34 37 3c 40 43 48 4c 4f 54 58 5b 60; do all16+=(midi 90 $n 64); done
 for sound in 0 1; do for mode in 0 1; do for s in 1 6; do
@@ -580,10 +580,10 @@ expect 'Tone Balance = 50.0000' open midi BF 15 10 run .1 click 700 20 get 'Tone
 # the drawer makes the window taller, its boxes work, and it shows the other tone
 expect 'U1 TVF Cutoff = [89]?.0000' open click 406 137 run .1 drag 326 577 -8 get 'U1 TVF Cutoff'
 expect 'L1 TVF Cutoff = [89]?.0000' open click 406 137 click 406 112 run .1 drag 326 577 -8 get 'L1 TVF Cutoff'
-host open click 476 194 click 842 194 midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/hybrid87_folded.png click 406 137 run .1 shot target/check/hybrid87.png
+host open click 476 194 click 842 194 midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/hybridr87_folded.png click 406 137 run .1 shot target/check/hybridr87.png
 }
-bass81() {
-use Bass-81 Ba81
+bassr81() {
+use Bass-R81 Ba81
 host set Mode=1 set 'Step 1 Time=1' set 'Step 2 Time=1' set 'Step 2 Accent=1' set 'Step 2 Slide=1' set 'Step 3 Time=2' midi 90 24 64 run 1 state
 expect 'Cut Off Freq = 0.5*' open drag 447 73 -30 get 'Cut Off Freq'
 expect 'Waveform = 1.0000' open click 178 62 get Waveform
@@ -623,11 +623,11 @@ host open hold 297 451 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 # a Launchkey knob waits until it reaches the cutoff
 expect 'Cut Off Freq = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 click 700 40 click 700 40 get 'Cut Off Freq'
 # a patch while it plays, as in the manual's pictures
-host open ctl '{"cmd":"patch","name":"first light"}' midi 90 24 64 run .9 shot target/check/bass81.png
-host open ctl '{"cmd":"patch","name":"hot wire"}' click 1069 92 run .1 midi 90 24 64 run .9 shot target/check/bass81-pattern.png
+host open ctl '{"cmd":"patch","name":"first light"}' midi 90 24 64 run .9 shot target/check/bassr81.png
+host open ctl '{"cmd":"patch","name":"hot wire"}' click 1069 92 run .1 midi 90 24 64 run .9 shot target/check/bassr81-pattern.png
 }
-drum79() {
-use Drum-79 Dr79
+drumk79() {
+use Drum-K79 Dr79
 host set 'Rhythm=6' set 'Bass Drum Decay=0.8' set 'Last Step=11' set 'Steps A Bass Drum=17' set 'Steps Fill Snare Drum=65535' midi 90 24 64 run 1 state
 expect 'Bass Drum Decay = 0.6*' open drag 150 172 -20 get 'Bass Drum Decay'
 # the sixteen buttons and the three coloured ones
@@ -672,11 +672,11 @@ host open ctl '{"cmd":"set","values":{"cb_2":"x..x"}}' run .1 ctl '{"cmd":"get"}
 # every drum at once, for the CPU
 all=(set Plays=1 set Run=1 set 'Tempo=0.3'); for r in Accent 'Bass Drum' 'Snare Drum' 'Low Tom' 'High Tom' 'Rim Shot' 'Cow Bell' Claves Cymbal 'Open Hi-Hat' 'Closed Hi-Hat'; do all+=(set "Steps A $r=65535"); done
 host $all run 1
-host open ctl '{"cmd":"patch","name":"plain bread"}' midi 90 18 64 run 1.05 shot target/check/drum79.png
-host open ctl '{"cmd":"patch","name":"slow giant"}' click 620 31 run .1 midi 90 18 64 run 1.2 shot target/check/drum79-steps.png
+host open ctl '{"cmd":"patch","name":"plain bread"}' midi 90 18 64 run 1.05 shot target/check/drumk79.png
+host open ctl '{"cmd":"patch","name":"slow giant"}' click 620 31 run .1 midi 90 18 64 run 1.2 shot target/check/drumk79-steps.png
 }
-drum80() {
-use Drum-80 Dr80
+drumr80() {
+use Drum-R80 Dr80
 host set 'Bass Drum Decay=0.8' set 'Hi Tom Sound=1' set 'Last Step=11' set 'Pattern A Bass Drum=17' set 'Fill In Snare Drum=65535' midi 90 24 64 run 1 state
 expect 'Bass Drum Decay = 0.6*' open drag 387 263 -20 get 'Bass Drum Decay'
 expect 'Low Tom Sound = 1.0000' open click 535 259 get 'Low Tom Sound'
@@ -723,8 +723,8 @@ host open ctl '{"cmd":"set","values":{"cb_2":"x..x"}}' run .1 ctl '{"cmd":"get"}
 # every channel at once, for the CPU
 all=(set Run=1 set 'Tempo=0.3'); for r in Accent 'Bass Drum' 'Snare Drum' 'Low Tom' 'Mid Tom' 'Hi Tom' 'Rim Shot' 'Hand Clap' 'Cow Bell' Cymbal 'Open Hihat' 'Closed Hihat'; do all+=(set "Pattern A $r=65535"); done
 host $all run 1
-host open ctl '{"cmd":"patch","name":"night bakery"}' midi 90 18 64 run 1.05 shot target/check/drum80.png
-host open ctl '{"cmd":"patch","name":"broken lift"}' click 500 31 run .1 midi 90 18 64 run 1.2 shot target/check/drum80-pattern.png
+host open ctl '{"cmd":"patch","name":"night bakery"}' midi 90 18 64 run 1.05 shot target/check/drumr80.png
+host open ctl '{"cmd":"patch","name":"broken lift"}' click 500 31 run .1 midi 90 18 64 run 1.2 shot target/check/drumr80-pattern.png
 }
 # both sampled drum machines: a value read back after a patch, how loud the end is, and which steps of a pattern start a stroke
 # after a patch the values are read from the synth itself: a host that isn't told to look again gives the old ones
@@ -809,8 +809,8 @@ host open click 341 586 run .1 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   pane
 host open ctl '{"cmd":"patch","name":"revolving door"}' midi 90 18 64 run 1.05 shot target/check/druml82.png
 host open ctl '{"cmd":"patch","name":"revolving door"}' click 1127 668 run .1 midi 90 18 64 run 1.2 shot target/check/druml82-pattern.png
 }
-table82() {
-use Table-82 Ta82
+tablep82() {
+use Table-P82 Ta82
 # eight voices with both oscillators, in each sound
 all8=(set 'A VCF Emphasis=40' set 'A Env 1 > Waves=40'); for n in 24 2b 30 34 37 3c 40 43; do all8+=(midi 90 $n 64); done
 host $all8 run 1 state
@@ -836,7 +836,7 @@ host open hold 300 480 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 expect 'A VCF Cutoff = [45]?.0000' open midi BF 15 7F run .1 midi BF 15 60 run .1 click 700 40 click 700 40 get 'A VCF Cutoff'
 # the drawer makes the window taller, and its boxes work
 expect 'SEMIT 2 = [1-9]*' open click 1202 238 run .1 drag 789 642 -40 get 'SEMIT 2'
-host open ctl '{"cmd":"patch","name":"long dawn"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run 2 shot target/check/table82_folded.png click 1202 238 run .5 shot target/check/table82.png
+host open ctl '{"cmd":"patch","name":"long dawn"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run 2 shot target/check/tablep82_folded.png click 1202 238 run .5 shot target/check/tablep82.png
 }
 frankensynth26() {
 use Frankensynth-26 Fr26
@@ -846,7 +846,7 @@ host $all8 run 1 state
 heavy=(set 'Osc 1 Part=5' set 'Osc 2 Part=5' set 'Osc 1 Sub=0.5' set 'Osc 2 Sub=0.5' set 'Osc 2 Level=0.8' set 'Ring Mod Level=0.5' set 'Noise Level=0.3' set 'High-pass Part=3'
   set 'Filter Part=3' set 'Amp Part=1' set 'Chorus Part=2' set 'Matrix 2 Source=9' set 'Matrix 2 Destination=5' set 'Matrix 2 Amount=0.3')
 host $heavy $all8 run 1 state
-# the same with Digi-83's operators, the heaviest oscillator, one moving the other's index, and Twin-77's ring modulator
+# the same with Digi-Y83's operators, the heaviest oscillator, one moving the other's index, and Twin-Y77's ring modulator
 host $heavy set 'Ring Modulator Part=1' set 'Osc 1 Part=6' set 'Osc 2 Part=6' set 'Osc 1 Feedback=1' set 'Osc 2 Feedback=1' set 'Matrix 3 Source=10' set 'Matrix 3 Destination=14' set 'Matrix 3 Amount=0.3' $all8 run 1 state
 # and with two wavetables, which run at a clock of their own
 host $heavy set 'Osc 1 Part=8' set 'Osc 2 Part=8' set 'Osc 1 Wave=15' set 'Osc 2 Wave=12' $all8 run 1 state
@@ -862,13 +862,13 @@ expect 'Matrix 1 Amount = 0.7*' open drag 667 510 -40 get 'Matrix 1 Amount'
 # the operators have controls of their own
 expect 'Osc 1 Ratio = 2.0000' open set 'Osc 1 Part=6' run .1 click 196 123 get 'Osc 1 Ratio'
 expect 'Osc 1 Index = 0.8*' open set 'Osc 1 Part=6' run .1 drag 291 144 -10 get 'Osc 1 Index'
-# String-74's oscillator, eight voices on one clock, and its own waves
+# String-A74's oscillator, eight voices on one clock, and its own waves
 host set 'Osc 1 Part=7' set 'Osc 2 Part=7' set 'Osc 2 Level=0.8' set 'Osc 1 Sub=0.5' $all8 run 1 state
 expect 'Osc 1 Wave = 11.0000' open set 'Osc 1 Part=7' run .1 click 52 156 get 'Osc 1 Wave'
-# Twin-77's filter has a second cutoff, and which the others don't show
+# Twin-Y77's filter has a second cutoff, and which the others don't show
 expect 'Filter HP Cutoff = 0.6*' open set 'Filter Part=8' run .1 drag 169 344 -20 get 'Filter HP Cutoff'
 expect 'Filter HP Cutoff = 0.3071' open drag 169 344 -20 get 'Filter HP Cutoff'
-# Twin-77's ring modulator in its slot; a drag in the empty one does nothing
+# Twin-Y77's ring modulator in its slot; a drag in the empty one does nothing
 expect 'Ring Modulator Part = 1.0000' open click 1055 287 get 'Ring Modulator Part'
 expect 'Ring Modulator Mix = 0.8*' open set 'Ring Modulator Part=1' run .1 drag 959 344 -20 get 'Ring Modulator Mix'
 expect 'Ring Modulator Mix = 0.5000' open drag 959 344 -20 get 'Ring Modulator Mix'
@@ -896,14 +896,14 @@ host open $heavy $all8 run 1
 host open midi 90 30 64 midi 90 37 64 run .2 ctl '{"cmd":"cables","plug":["osc1 > cut_lfo"]}' run .2 ctl '{"cmd":"cables","unplug":["cut_lfo"]}' run .2 > target/check/frankensynth26_plug.txt
 [[ $(grep -c 'peak 0.[0-9]*[1-9]' target/check/frankensynth26_plug.txt) == 3 ]] && echo "ok   cables under a chord" || { echo "FAIL a cable silences the chord"; exit 1; }
 }
-string74() {
-use String-74 St74
+stringa74() {
+use String-A74 St74
 # all 49 keys at once with every register on; the last one still adds its note
 all49=(); for ((n = 36; n < 85; n++)); do all49+=(midi 90 $(printf %x $n) 64); done
 host set Contrabass=1 set Cello=1 set Trumpet=1 set Horn=1 $all49 run 1 state
 last() { host $@ run 1 | sed -n 's/ cpu.*//p'; }
 [[ $(last $all49) != $(last ${all49[1,-4]}) ]] && echo "ok   49 keys" || { echo "FAIL the 49th key is silent"; exit 1; }
-host open midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/string74.png
+host open midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/stringa74.png
 # buttons, sliders that lie on their sides, and the switch for the output
 expect 'Violin = 0.0000' open click 1070 164 get Violin
 expect 'Cello = 1.0000' open click 508 164 get Cello
@@ -919,11 +919,11 @@ host open hold 320 370 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 expect 'Crescendo = 0.0000' open midi BF 06 40 run .1 click 700 40 get Crescendo
 expect 'Crescendo = 0.5*' open midi BF 06 00 run .1 midi BF 06 40 run .1 click 700 40 click 700 40 get Crescendo
 }
-wire75() {
-use Wire-75 Wi75
+wireom75() {
+use Wire-Om75 Wi75
 # the heaviest: eight players, every tone and every speaker
 host set Tutti=1 set Springs=1 set Gong=1 set Palme=1 set Valves=0.5 set Players=7 midi 90 3C 64 run 1 state
-host open midi 90 45 64 run .3 shot target/check/wire75.png
+host open midi 90 45 64 run .3 shot target/check/wireom75.png
 expect 'Creux = 1.0000' open click 91 95 get Creux
 expect 'Springs = 1.0000' open click 575 320 get Springs
 expect 'Keys Play = 1.0000' open click 90 304 get 'Keys Play'
@@ -948,35 +948,35 @@ bent '220-220 23[23]-23[34] 220-220 ' run .3 run .5 midi E0 7F 7F run .3 run .5 
 expect 'Intensity = 0.0000' open midi BF 05 40 run .1 click 700 20 get Intensity
 }
 effects() {
-use Poly-78 Po78
+use Poly-S78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-82:Mo82 Poly-78:Po78 Mono-70:Mo70 Poly-82:Po82 Duo-78:Du78 Quad-78:Qu78 Octa-80:Oc80 Mono-78:Mo78 Mono-78:aufx:Mi78@1 Table-82:Ta82 Twin-77:Tw77 Digi-83:Dg83 Hybrid-87:Hy87 Bass-81:Ba81 Drum-80:Dr80 Drum-Ob80:Do80 Drum-L82:Dr82 Frankensynth-26:Fr26 String-74:St74 Wire-75:Wi75 Talk-77:aumf:Tk77 Talk-77:aufx:Ti77@1; do
+for x in Mono-R82:Mo82 Poly-S78:Po78 Mono-M70:Mo70 Poly-R82:Po82 Duo-A78:Du78 Quad-R78:Qu78 Octa-Ob80:Oc80 Mono-K78:Mo78 Mono-K78:aufx:Mi78@1 Table-P82:Ta82 Twin-Y77:Tw77 Digi-Y83:Dg83 Hybrid-R87:Hy87 Bass-R81:Ba81 Drum-R80:Dr80 Drum-Ob80:Do80 Drum-L82:Dr82 Frankensynth-26:Fr26 String-A74:St74 Wire-Om75:Wi75 Talk-E77:aumf:Tk77 Talk-E77:aufx:Ti77@1; do
   use ${x%%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX (EQ|Compressor|Drive|Phase|Chorus|Echo|Reverb) +0\.\.1 now 0$|^  FX Echo Note +0\.\.14 now 0$') -eq 8 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Drive=1' set 'FX Drive Drive=0.8' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' \
     set 'FX Compressor=1' set 'FX Compressor Ratio=0.9' set 'FX Echo Note=5' run .1 state
 done
-use Mono-82 Mo82; expect 'FX Reverb = 1.0000' open click 794 255 click 1092 180 get 'FX Reverb'
-use Mono-70 Mo70; expect 'FX Reverb = 1.0000' open click 876 20 click 1180 207 get 'FX Reverb'
-use Poly-82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 1000 159 get 'FX Reverb'
-use Duo-78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 1205 171 get 'FX Reverb'
-use Quad-78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1216 159 get 'FX Reverb'
-use Octa-80 Oc80; expect 'FX Reverb = 1.0000' open click 1255 312 click 1227 157 get 'FX Reverb'
-use Mono-78 Mo78; expect 'FX Reverb = 1.0000' open click 1262 543 click 1232 187 get 'FX Reverb'
-use Table-82 Ta82; expect 'FX Reverb = 1.0000' open click 1380 24 click 1317 201 get 'FX Reverb'
-use Twin-77 Tw77; expect 'FX Reverb = 1.0000' open click 1349 23 click 1316 197 get 'FX Reverb'
-use Digi-83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1236 155 get 'FX Reverb'
-use Drum-79 Dr79; expect 'FX Reverb = 1.0000' open click 735 31 click 1106 211 get 'FX Reverb'
-use Drum-80 Dr80; expect 'FX Reverb = 1.0000' open click 635 31 click 1106 211 get 'FX Reverb'
+use Mono-R82 Mo82; expect 'FX Reverb = 1.0000' open click 794 255 click 1092 180 get 'FX Reverb'
+use Mono-M70 Mo70; expect 'FX Reverb = 1.0000' open click 876 20 click 1180 207 get 'FX Reverb'
+use Poly-R82 Po82; expect 'FX Reverb = 1.0000' open click 1199 271 click 1000 159 get 'FX Reverb'
+use Duo-A78 Du78;  expect 'FX Reverb = 1.0000' open click 632 522 click 1205 171 get 'FX Reverb'
+use Quad-R78 Qu78; expect 'FX Reverb = 1.0000' open click 1253 581 click 1216 159 get 'FX Reverb'
+use Octa-Ob80 Oc80; expect 'FX Reverb = 1.0000' open click 1255 312 click 1227 157 get 'FX Reverb'
+use Mono-K78 Mo78; expect 'FX Reverb = 1.0000' open click 1262 543 click 1232 187 get 'FX Reverb'
+use Table-P82 Ta82; expect 'FX Reverb = 1.0000' open click 1380 24 click 1317 201 get 'FX Reverb'
+use Twin-Y77 Tw77; expect 'FX Reverb = 1.0000' open click 1349 23 click 1316 197 get 'FX Reverb'
+use Digi-Y83 Dg83; expect 'FX Reverb = 1.0000' open click 1288 219 click 1236 155 get 'FX Reverb'
+use Drum-K79 Dr79; expect 'FX Reverb = 1.0000' open click 735 31 click 1106 211 get 'FX Reverb'
+use Drum-R80 Dr80; expect 'FX Reverb = 1.0000' open click 635 31 click 1106 211 get 'FX Reverb'
 use Drum-Ob80 Do80; expect 'FX Reverb = 1.0000' open click 895 52 click 1110 348 get 'FX Reverb'
 use Drum-L82 Dr82; expect 'FX Reverb = 1.0000' open click 895 52 click 1110 300 get 'FX Reverb'
-use Hybrid-87 Hy87; expect 'FX Reverb = 1.0000' open click 1288 45 click 1239 206 get 'FX Reverb'
-use Bass-81 Ba81; expect 'FX Reverb = 1.0000' open click 971 92 click 1098 271 get 'FX Reverb'
+use Hybrid-R87 Hy87; expect 'FX Reverb = 1.0000' open click 1288 45 click 1239 206 get 'FX Reverb'
+use Bass-R81 Ba81; expect 'FX Reverb = 1.0000' open click 971 92 click 1098 271 get 'FX Reverb'
 use Frankensynth-26 Fr26; expect 'FX Reverb = 1.0000' open click 962 26 click 1316 200 get 'FX Reverb'
-use String-74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1213 157 get 'FX Reverb'
-use Wire-75 Wi75; expect 'FX Reverb = 1.0000' open click 1265 22 click 1267 198 get 'FX Reverb'
-use Talk-77 aumf:Tk77; expect 'FX Reverb = 1.0000' open click 406 215 click 1208 411 get 'FX Reverb'
-use Poly-78 Po78
+use String-A74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1213 157 get 'FX Reverb'
+use Wire-Om75 Wi75; expect 'FX Reverb = 1.0000' open click 1265 22 click 1267 198 get 'FX Reverb'
+use Talk-E77 aumf:Tk77; expect 'FX Reverb = 1.0000' open click 406 215 click 1208 411 get 'FX Reverb'
+use Poly-S78 Po78
 expect 'FX Chorus = 1.0000'  open click 878 27 click 869 209 get 'FX Chorus'
 expect 'FX Chorus Mix = 0.6*' open click 878 27 drag 919 97 -20 get 'FX Chorus Mix'
 # what the board covers can't be moved through it, what it leaves free can; closed, its place is the panel's again
@@ -1010,13 +1010,13 @@ echoes 'the song stopped' 1 tempo 60 stop
 echoes 'no tempo any more' 1 tempo 60 run .1 tempo 0 stop
 echoes 'never a tempo' .5 tempo 0
 echoes 'a whole note at 40' 3 tempo 40 set 'FX Echo Note=14'
-use Bass-81 Ba81
+use Bass-R81 Ba81
 expect 'FX Echo Note = 8.0000' open ctl '{"cmd":"patch","name":"rain gauge"}' click 1100 580 get 'FX Echo Note'
 # a project from before the compressor and the echo's notes has them off
-use Octa-80 Oc80
-expect 'FX Compressor = 0.0000' load plugins/octa80/before-halves.aupreset get 'FX Compressor'
-expect 'FX Echo Note = 0.0000' load plugins/octa80/before-halves.aupreset get 'FX Echo Note'
-use Poly-78 Po78
+use Octa-Ob80 Oc80
+expect 'FX Compressor = 0.0000' load plugins/octaob80/before-halves.aupreset get 'FX Compressor'
+expect 'FX Echo Note = 0.0000' load plugins/octaob80/before-halves.aupreset get 'FX Echo Note'
+use Poly-S78 Po78
 host open ctl '{"cmd":"patch","name":"rule the world pulse"}' click 878 27 shot target/check/effects.png
 }
 # every plug-in as CLAP and VST3 too: listed as what it is, and playing the same samples in both
@@ -1026,7 +1026,7 @@ source scripts/bundles.sh
 for p in $P; do named $p; target/formats target/bundle/$NAME.component/Contents/MacOS/$NAME 2>/dev/null | grep -v '^id' || { echo "FAIL $p as CLAP or VST3"; exit 1; }; done
 }
 closing() {
-use Mono-82 Mo82
+use Mono-R82 Mo82
 # Freed memory is overwritten, so that using it shows. The graphics driver takes and returns some 95 MB when it likes; panels that stayed would take over 400.
 local got; got=$(MallocScribble=1 host reopen 24 600 255 | tail -1) || got="the host ended: $got"
 [[ $got =~ '^reopen: 0 views and 0 contexts left, (-?[0-9.]+) MB more, (-?[0-9.]+) of it on the heap$' ]] && (( match[1] < 200 && match[2] < 3 )) && echo "ok   closed panels leave memory: $got" || { echo "FAIL closed panels stay in memory: $got"; exit 1; }
@@ -1040,19 +1040,19 @@ local tour=$("$APP" --silent --data $D --tour --for 6)
 [[ $tour =~ 'bar drawn over ([0-9]+) of ([0-9]+) synths'$'\n''peak' && $match[1] == $match[2] ]] && echo "ok   every panel, and the bar over it" || { echo "FAIL the tour: $tour"; exit 1; }
 # it runs until this end of the pipe is closed
 rm -f $D.pipe; mkfifo $D.pipe
-"$APP" --silent --data $D --synth poly78 --piped < $D.pipe > target/check/app-run.txt & local pid=$!; exec 8> $D.pipe
+"$APP" --silent --data $D --synth polys78 --piped < $D.pipe > target/check/app-run.txt & local pid=$!; exec 8> $D.pipe
 answers
 $s set cutoff=0.25; $s play "60+64:.5"; exec 8>&-; wait $pid
 [[ $(<target/check/app-run.txt) == 'peak 0.'[1-9]* ]] && echo "ok   scripts/synth: $(<target/check/app-run.txt)" || { echo "FAIL the app played nothing"; exit 1; }
 "$APP" --silent --data $D --piped < $D.pipe > /dev/null & pid=$!; exec 8> $D.pipe
 answers
-[[ $($s get cutoff) == 'cutoff '*' 0.25 '* && $(scripts/synth list) == *"Poly-78, process $pid"* ]] && echo "ok   settings are kept" || { echo "FAIL settings are lost"; exit 1; }
+[[ $($s get cutoff) == 'cutoff '*' 0.25 '* && $(scripts/synth list) == *"Poly-S78, process $pid"* ]] && echo "ok   settings are kept" || { echo "FAIL settings are lost"; exit 1; }
 exec 8>&-; wait $pid
 }
 # an effect's last run, by what it printed
 through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
-chorus82() {
-use Chorus-82 aufx:Ch82
+chorusr82() {
+use Chorus-R82 aufx:Ch82
 # what goes in comes out unchanged when it is off, also after it was on; on, a sine becomes wide without getting louder
 for SUB in aufx:Ch82 aufx1:Ch82 aufx11:Ch82; do
   through '*changed 0.0000000' tone 440 .3 run .5 set Chorus=0 run .5 run .5
@@ -1073,10 +1073,10 @@ expect 'Mix = 0.7*' open drag 315 123 -36 get Mix
 expect 'Mix = 0.5652' open drag 315 123 -36 twice 315 123 get Mix
 # nothing here can be bound, played or opened: right-clicks and clicks beside the controls do nothing
 expect 'Mix = 0.5652' open rclick 315 123 click 200 24 click 390 100 get Mix
-host open tone 440 .3 shot target/check/chorus82.png
+host open tone 440 .3 shot target/check/chorusr82.png
 }
-ensemble74() {
-use Ensemble-74 aufx:En74
+ensemblea74() {
+use Ensemble-A74 aufx:En74
 SUB=aufx:En74; host tone 440 .3 run .5 run 1
 for SUB in aufx:En74 aufx1:En74; do
   got=$(host tone 440 .3 run .5 set Modulation=0 run .5 run .5 | grep '^run' | tail -1); [[ $got == *'changed 0.0000000' ]] && echo "ok   $SUB off" || { echo "FAIL $got"; exit 1; }
@@ -1084,10 +1084,10 @@ for SUB in aufx:En74 aufx1:En74; do
 done
 SUB=aufx:En74
 expect 'Modulation = 0.0000' open click 101 148 get Modulation
-host open tone 440 .3 shot target/check/ensemble74.png
+host open tone 440 .3 shot target/check/ensemblea74.png
 }
-phase74() {
-use Phase-74 aufx:Ph74
+phasecm74() {
+use Phase-Cm74 aufx:Ph74
 # direct is the sound unchanged, also after it was mixed; both and delayed change it, and it ends after its input
 for SUB in aufx:Ph74 aufx1:Ph74 aufx11:Ph74; do
   through '*changed 0.0000000' tone 440 .3 run .5 set Output=0 run .5 run .5
@@ -1103,7 +1103,7 @@ expect 'Delay Bias = 0.6*' open drag 515 142 -40 get 'Delay Bias'
 expect 'Control Sensitivity = 0.1*' open drag 285 70 36 get 'Control Sensitivity'
 expect 'Fault = 0.5*' open drag 392 252 -90 get Fault
 expect 'Fault = 0.0000' open drag 392 252 -90 twice 392 252 get Fault
-host open tone 440 .3 shot target/check/phase74.png
+host open tone 440 .3 shot target/check/phasecm74.png
 }
 tape70() {
 use Tape-70 aufx:Ta70
@@ -1142,9 +1142,9 @@ expect 'Speed = 0.7*' open drag 74 515 -40 get Speed
 expect 'Echo Mix = 0.5*' open drag 866 515 -100 get 'Echo Mix'
 host open tone 440 .3 set Key=2 run 6 set Reverse=1 set Key=1 run 1.5 shot target/check/tape70.png
 }
-talk77() {
-use Talk-77 aumf:Tk77
-voice=(feed demo/talk77-voice.wav); chord=(midi 90 30 64 midi 90 37 64 midi 90 3c 64 midi 90 40 64)
+talke77() {
+use Talk-E77 aumf:Tk77
+voice=(feed demo/talke77-voice.wav); chord=(midi 90 30 64 midi 90 37 64 midi 90 3c 64 midi 90 40 64)
 # it speaks when there are both a voice and keys, in stereo and in mono; a voice alone gives its consonants, made of noise
 for SUB in aumf:Tk77 aumf1:Tk77 aumf11:Tk77; do
   through '*peak 0.[1-9]*' $voice $chord run 3
@@ -1156,10 +1156,10 @@ SUB=aumf:Tk77
 host info | grep -E '^(latency 0|tail 0)'
 host $voice $chord set Wave=1 set 'Pin 3=9' set 'Osc Pitch=0.3' run .5 state
 # the second Audio Unit drones on its own, or speaks with the sound at its side; without one it is silent
-host $chord set 'Output Select=2' set Wave=1 run 3 wav target/check/talk77_side.wav > /dev/null
+host $chord set 'Output Select=2' set Wave=1 run 3 wav target/check/talke77_side.wav > /dev/null
 for SUB in aufx:Ti77@1 aufx1:Ti77@1 aufx11:Ti77@1; do through '*peak 0.[1-9]*' $voice run 3; done
 for SUB in aufx+:Ti77@1 aufx1+:Ti77@1 aufx11+:Ti77@1; do
-  through '*peak 0.[1-9]*' $voice side target/check/talk77_side.wav set 'Osc Gate=1' set 'Noise Gate=1' run 2.5
+  through '*peak 0.[1-9]*' $voice side target/check/talke77_side.wav set 'Osc Gate=1' set 'Noise Gate=1' run 2.5
   through '*peak 0.0000 *' $voice set 'Osc Gate=1' set 'Noise Gate=1' run 1
 done
 SUB=aumf:Tk77
@@ -1180,10 +1180,10 @@ host open $voice hold 300 640 0 0 run 2 | grep -q 'peak 0.[0-9]*[1-9]' && echo "
 # a Launchkey fader waits until it reaches the band's level
 expect 'Level 1 = 0.7000' open midi BF 05 20 run .1 click 700 20 get 'Level 1'
 expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700 20 click 700 20 get 'Level 1'
-host open $voice $chord run 2.55 shot target/check/talk77.png
+host open $voice $chord run 2.55 shot target/check/talke77.png
 }
-sample83() {
-use Sample-83 Sa83
+samplef83() {
+use Sample-F83 Sa83
 host midi 90 3c 64 run 1 state
 expect 'Sound = 1.0000' open click 166 69 get Sound
 expect 'Play = 1.0000' open click 946 69 get Play
@@ -1197,11 +1197,11 @@ with wave.open("target/check/drop.wav", "wb") as w:
 open("target/check/bad.wav", "wb").write(open("target/check/drop.wav", "rb").read()[:30])
 PY
 names() { grep '^ctl' | tail -1; }
-got=$(host open onto target/check/drop.wav run .3 save target/check/sample83.plist ctl '{"cmd":"sounds"}' | names)
+got=$(host open onto target/check/drop.wav run .3 save target/check/samplef83.plist ctl '{"cmd":"sounds"}' | names)
 [[ $got == *DROP* ]] && echo "ok   a dropped file is taken" || { echo "FAIL a dropped file: $got"; exit 1; }
 rm target/check/drop.wav
-[[ $(host load target/check/sample83.plist run .1 ctl '{"cmd":"sounds"}' | names) == $got ]] && echo "ok   it comes back with the project" || { echo "FAIL the project lost a sound"; exit 1; }
-[[ $(host load target/check/sample83.plist run .1 midi 90 39 64 run .5 run .3 | tail -1) == *'pitch 2'[12]* ]] && echo "ok   at its own pitch" || { echo "FAIL a loaded sound is out of tune"; exit 1; }
+[[ $(host load target/check/samplef83.plist run .1 ctl '{"cmd":"sounds"}' | names) == $got ]] && echo "ok   it comes back with the project" || { echo "FAIL the project lost a sound"; exit 1; }
+[[ $(host load target/check/samplef83.plist run .1 midi 90 39 64 run .5 run .3 | tail -1) == *'pitch 2'[12]* ]] && echo "ok   at its own pitch" || { echo "FAIL a loaded sound is out of tune"; exit 1; }
 got=$(host open onto target/check/bad.wav run .3 ctl '{"cmd":"sounds"}' | names)
 [[ $got == *'"ok":true'* && $got != *BAD* ]] && echo "ok   a damaged file is refused" || { echo "FAIL a damaged file was taken"; exit 1; }
 # patterns: silent until the song plays, with it and with PLAY; kept by the project
@@ -1211,16 +1211,16 @@ for how in "play 0" "set Play=1"; do
   host ctl $tram run .1 ${=how} run 2 | tail -1 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   it plays after $how" || { echo "FAIL no pattern after $how"; exit 1; }
 done
 text() { grep -o '"notes":"[^"]*"' | tail -1; }
-was=$(host ctl $tram run .1 save target/check/sample83_r.plist ctl '{"cmd":"sequence"}' | text)
-[[ $was == *'song A'* && $(host load target/check/sample83_r.plist run .1 ctl '{"cmd":"sequence"}' | text) == $was ]] && echo "ok   patterns are kept" || { echo "FAIL patterns changed: $was"; exit 1; }
+was=$(host ctl $tram run .1 save target/check/samplef83_r.plist ctl '{"cmd":"sequence"}' | text)
+[[ $was == *'song A'* && $(host load target/check/samplef83_r.plist run .1 ctl '{"cmd":"sequence"}' | text) == $was ]] && echo "ok   patterns are kept" || { echo "FAIL patterns changed: $was"; exit 1; }
 [[ $(host ctl $tram run .1 ctl '{"cmd":"patch","name":"held breath"}' play 0 run 1 run 1 | tail -1) == *'peak 0.0000'* ]] && echo "ok   patterns go with their patch" || { echo "FAIL a pattern outlives its patch"; exit 1; }
 # a note drawn with the mouse
 got=$(host open click 1130 39 click 500 116 ctl '{"cmd":"sequence"}' | text)
 [[ $got == '"notes":"1 1 '* ]] && echo "ok   note: $got" || { echo "FAIL a click drew $got"; exit 1; }
-for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page 39 play 0 run 1 shot target/check/sample83_$page.png; done
+for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page 39 play 0 run 1 shot target/check/samplef83_$page.png; done
 }
 units() { scripts/tests.py; }
-jobs=(mono mono_midi glow arpeggio poly three poly82 duo78 quad78 octa80 mono78 grid71 desk71 twin77 digi83 sample83 hybrid87 bass81 drum79 drum80 drumob80 druml82 table82 frankensynth26 string74 wire75 effects chorus82 ensemble74 phase74 tape70 talk77 formats closing app units)
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 tape70 talke77 formats closing app units)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

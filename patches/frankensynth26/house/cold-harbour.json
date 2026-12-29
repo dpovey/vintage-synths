@@ -1,6 +1,6 @@
 {
   "name": "Cold Harbour",
-  "after": "Two of Table-82's oscillators, a choir and its opening saw, moved through their tables by Quad-78's LFO, in Duo-78's filter with Poly-82's chorus",
+  "after": "Two of Table-P82's oscillators, a choir and its opening saw, moved through their tables by Quad-R78's LFO, in Duo-A78's filter with Poly-R82's chorus",
   "demo": "45+57+60+64:2.4:.2 43+55+59+62:2.4",
   "values": {
     "mode": 0, "osc1": 8, "osc1_wave": 16, "osc1_width": 0.3, "osc1_pwm": 0.4, "osc2": 8, "osc2_wave": 12, "osc2_width": 0.35, "osc2_pwm": 0.5,

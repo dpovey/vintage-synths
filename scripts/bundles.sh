@@ -1,15 +1,9 @@
 # Sourced by bundle.sh, app.sh and release/mac.sh: makes Mac bundles from what cargo built. They still have to be signed.
-#   named mono82                                          first: which plug-in
+#   named monor82                                          first: which plug-in
 #   bundle component|vst3|clap LIBRARY FOLDER VERSION     makes FOLDER/<Name>.<format>
 #   app_bundle PROGRAM APP VERSION
 bundle() {
-  local B="$3/$NAME.$1" v=$4 TYPE WHAT TAG maj min patch key
-  # a vocoder is an effect that hears the keys
-  case "${KIND:-synth}" in
-    effect) TYPE=aufx WHAT=effect TAG=Effects ;;
-    vocoder) TYPE=aumf WHAT=vocoder TAG=Effects ;;
-    *) TYPE=aumu WHAT=synthesizer TAG=Synthesizer ;;
-  esac
+  local B="$3/$NAME.$1" v=$4 maj min patch key
   IFS=. read -r maj min patch <<< "$v"
   rm -rf "${B:?}"; mkdir -p "$B/Contents/MacOS"
   cp "$2" "$B/Contents/MacOS/$NAME"
@@ -36,7 +30,15 @@ bundle() {
   plutil -lint "$B/Contents/Info.plist" >/dev/null
 }
 # a bundle.env sets only what it needs, so what the last one set has to go
-named() { unset KIND SECOND SECOND_SUBTYPE; source "plugins/$1/bundle.env"; }
+named() {
+  unset KIND SECOND SECOND_SUBTYPE; source "plugins/$1/bundle.env"
+  # a vocoder is an effect that hears the keys
+  case "${KIND:-synth}" in
+    effect) TYPE=aufx WHAT=effect TAG=Effects ;;
+    vocoder) TYPE=aumf WHAT=vocoder TAG=Effects ;;
+    *) TYPE=aumu WHAT=synthesizer TAG=Synthesizer ;;
+  esac
+}
 version() { sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml; }
 app_bundle() {
   local v=$3

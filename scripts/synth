@@ -29,7 +29,7 @@
 With several running, add --to NAME or --to PID before the command. --json prints the raw answers of list, get and
 patches. Changes made while the synth's window is closed are heard, but the host saves them only once it is opened.
 """
-import argparse, glob, json, os, socket, sys, time
+import argparse, glob, json, os, re, socket, sys, time
 
 DIR = os.path.expanduser("~/Library/Caches/vintage-synths")
 
@@ -88,10 +88,17 @@ def running(process=None):
     return out
 
 
+def older(name):
+    """What a synth was called before names had the maker's letters: Mono-R82 was Mono-82. Drum-Ob80 has always been that."""
+    return "" if name == "Drum-Ob80" else re.sub(r"-[a-z]+(\d\d)\b", r"-\1", name.lower())
+
+
 def pick(to):
     all_ = running(to if (to or "").isdecimal() else None)
     some = [s for s in all_ if to is None or to.lower() == s.info["synth"].lower() or to == str(s.info["pid"])
             or to == os.path.basename(s.path)[:-5]]
+    if to and not some:
+        some = [s for s in all_ if older(s.info["synth"]) == to.lower()]
     if len(some) == 1:
         return some[0]
     if not all_:

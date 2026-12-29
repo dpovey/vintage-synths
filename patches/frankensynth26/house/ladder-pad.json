@@ -1,6 +1,6 @@
 {
   "name": "Ladder Pad",
-  "after": "Poly-82's steady oscillators and chorus around Mono-70's ladder, eight voices of it",
+  "after": "Poly-R82's steady oscillators and chorus around Mono-M70's ladder, eight voices of it",
   "demo": "48+55+60+64:2.2 45+52+60+67:2.6",
   "values": {
     "osc1": 3, "osc1_wave": 7, "osc1_width": 0.35, "osc1_pwm": 0.3, "osc1_sub": 0.5, "osc2": 3, "osc2_wave": 0,

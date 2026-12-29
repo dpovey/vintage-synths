@@ -1,0 +1,12 @@
+{
+  "name": "Struck by Drums",
+  "basis": "guess",
+  "notes": "For Mono-K78 Insert on a drum track: each stroke starts the envelopes, and takes a new random step from the sample-and-hold for the low-pass. The switch's jack gives the oscillators a steady voltage, so the drums don't move the pitch; MASTER TUNE and SCALE set it. Lower THRESHOLD LEVEL until only the strokes you want get through.",
+  "hears": "drums",
+  "cables": ["button > vco_cv", "white > sh_in", "esp_trig > clock", "sh > lp_freq"],
+  "values": {
+    "scale1": 0, "level1": 0.8, "wave2": 1, "scale2": 0, "level2": 0.6, "pitch2": -12, "lp_cutoff": 0.5, "lp_peak": 0.75, "lp_eg": 0.6,
+    "attack": 0.001, "decay": 0.16, "sustain": 0, "release": 0.12, "volume": 1,
+    "esp_level": 0.7, "esp_threshold": 0.8
+  }
+}

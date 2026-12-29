@@ -11,7 +11,7 @@ panel's bottom right corner to resize it.
 The synth's name above the panel opens a menu of all of them, grouped by type, with the original each is based on. Pick with the mouse, or with the
 arrow keys and Return; Escape closes it. The first letters of a name go to it. Sound goes on meanwhile, and MIDI keyboards still play.
 
-![Quad-78 in the app, with the menu of synths open under its name](../demo/app-menu.png)
+![Quad-R78 in the app, with the menu of synths open under its name](../demo/app-menu.png)
 
 - **Sound:** goes to the Mac's sound output with a 128-sample buffer until you choose others. The first page shows the
   delay the output adds. If the chosen output is unplugged, the app uses the Mac's until it is back.
@@ -21,8 +21,8 @@ arrow keys and Return; Escape closes it. The first letters of a name go to it. S
   `~/Library/Application Support/vintage-synths`.
 - **Glow on played keys:** a tick box on the first page, for all synths; see [On the panel](#on-the-panel).
 
-There is no song to follow, so the arpeggiators of Mono-82 and Quad-78, and an echo set to a note, keep 120 beats a minute. Once the pattern of
-Bass-81, Drum-79, Drum-80, Drum-Ob80 or Drum-L82 has run, its echo keeps to the TEMPO knob.
+There is no song to follow, so the arpeggiators of Mono-R82 and Quad-R78, and an echo set to a note, keep 120 beats a minute. Once the pattern of
+Bass-R81, Drum-K79, Drum-R80, Drum-Ob80 or Drum-L82 has run, its echo keeps to the TEMPO knob.
 [Live control](#live-control) works as it does in a DAW. `--help` on the program inside the app lists its options for
 testing.
 
@@ -31,7 +31,7 @@ testing.
 - **Mouse:** rest it on a control for half a second and a small label shows its name and value. While you turn a control, the label follows it.
 - **Hardware:** while a knob or fader on your controller moves a control, its printed name turns into its value, in amber.
 - **Glow on played keys**, for videos and lessons: right-click a key and click the box that opens; the same turns it off again. Each key lights in amber as it plays,
-  brighter the harder it was struck, and turns towards magenta with aftertouch, whether or not the patch uses that. Bass-81's note buttons and the drum
+  brighter the harder it was struck, and turns towards magenta with aftertouch, whether or not the patch uses that. Bass-R81's note buttons and the drum
   machines' pads light too. The computer keeps the setting for all synths, not in a patch or a project; a sandboxed host keeps one of its own.
 
 ## Controllers
@@ -50,10 +50,10 @@ that means while its window is minimised or covered.
 
 ## Effects in every synth
 
-![The effects open over Poly-78's panel](../demo/effects.png)
+![The effects open over Poly-S78's panel](../demo/effects.png)
 
 Every synth has the same seven effects after it. EFFECTS on the panel opens and closes them; its light is on when any effect
-is. They are ours, not part of the originals, so they sit on a board of their own. Poly-82's built-in chorus is separate
+is. They are ours, not part of the originals, so they sit on a board of their own. Poly-R82's built-in chorus is separate
 and stays on its panel.
 
 | In order | Knobs | |
@@ -61,7 +61,7 @@ and stays on its panel.
 | EQ | bass, treble, level | bass and treble are gentle slopes, about half way at 250 Hz and 3 kHz; level makes up for them |
 | Compressor | threshold, ratio, level | turns down what is louder than the threshold, so soft and loud notes come closer: to even out a bass, or a synth played live; level makes up for it. The lamps show how much it turns down, from 1 to 20 dB |
 | Drive | drive, tone, mix | an overdriven amplifier; a synth keeps about its level as you turn it up; tone takes the top off |
-| Phase | delay, follow, fault, mix | [Phase-74](../plugins/phase74/README.md) without its panel; a mix of 50 % is its BOTH, 100 % its DELAYED SIGNAL |
+| Phase | delay, follow, fault, mix | [Phase-Cm74](../plugins/phasecm74/README.md) without its panel; a mix of 50 % is its BOTH, 100 % its DELAYED SIGNAL |
 | Chorus | rate, depth, mix | the two sides sweep in opposite directions, so a mono synth becomes stereo |
 | Echo | time, repeats, mix, note | each repeat is a little duller and thinner; the time is in ms, or [a note of the song](#echoes-in-time) |
 | Reverb | decay, tone, mix | decay is the time to fall by 60 dB; tone sets how long the treble lasts |
@@ -95,7 +95,7 @@ note lasts at the song's tempo.
 - **A song too slow:** the longest echo is 4 seconds. A note that would last longer is halved until it fits, so the echoes stay in time: 1/1 at 40
   beats a minute repeats every 3 seconds, as 1/2 would.
 - **A stopped song** keeps its tempo. If the host gives none, the last one it gave counts, and 120 if it never gave one.
-- **Bass-81, Drum-79, Drum-80, Drum-Ob80 and Drum-L82** go by their TEMPO knob from when the pattern runs by itself until the song plays.
+- **Bass-R81, Drum-K79, Drum-R80, Drum-Ob80 and Drum-L82** go by their TEMPO knob from when the pattern runs by itself until the song plays.
 
 ## Live control
 
@@ -108,10 +108,10 @@ scripts/synth set cutoff=0.4 track=Half         # change parameters; `get` lists
 scripts/synth play "62+66:.2:.12 60+64:.5"      # notes : seconds held : gap
 scripts/synth play "60@110^0-127:2"             # one note at velocity 110, pressed harder and harder
 scripts/synth save my-patch.json "My Patch"
-scripts/synth plug "mg_tri > vca_in"            # Mono-78, Frankensynth-26, Grid-71 and Desk-71: plug a cable or pin; `cables` lists them and the jacks, `unplug` takes them out
-scripts/synth sound 2 door.wav                  # Sample-83: a WAV or AIFF file, or one of its own sounds, into slot 2; `sounds` lists them
+scripts/synth plug "mg_tri > vca_in"            # Mono-K78, Frankensynth-26, Grid-E71 and Desk-E71: plug a cable or pin; `cables` lists them and the jacks, `unplug` takes them out
+scripts/synth sound 2 door.wav                  # Sample-F83: a WAV or AIFF file, or one of its own sounds, into slot 2; `sounds` lists them
 scripts/synth sequence                          # the synths with a sequencer that is part of a patch: prints it as text, or sets it
-scripts/synth load bank.syx                     # Digi-83 and Hybrid-87: the original's patch files
+scripts/synth load bank.syx                     # Digi-Y83 and Hybrid-R87: the original's patch files
 ```
 
 `scripts/synth --help` has the rest. It talks to a Unix socket that each synth opens in `~/Library/Caches/vintage-synths`,
