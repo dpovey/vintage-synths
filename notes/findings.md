@@ -629,6 +629,35 @@ Sources:
 - **F-182** (2026-12-29, unverified) Bass-81's song patches: all six records are documented as having a TB-303, but only for Everybody Needs a 303 is there a published
   recipe, and that is for a software synth. The rest are descriptions or guesses. None was compared with its record, and the stored patterns are ours. Evidence: `patches/bass81/songs`.
 
+### Drum-79 (based on the Korg KR-55)
+
+Sources:
+
+- *Drawings*: Korg's service schematics of the KR-55, the KLM-198 board and the sound board.
+- *Owner's manual*: Korg KR-55 owner's manual.
+- *Electric Druid*: [Analogue drums: the Korg KR-55](https://electricdruid.net/analogue-drums-korg-kr-55/), a description with worked values. Its drawings and code are CC BY-NC-SA and not used.
+- *Recording*: *Korg KR-55* by Symbion Project, one unit, 2019: single hits and loops. Sold, and not in this repository.
+
+"Drawn" is a calculation of the printed circuits by `scripts/drum79_circuits.py`, which shares no code with the plug-in. Tests named are in `plugins/drum79/src`. The design is in [drum79.md](drum79.md).
+
+- **F-435** (2026-12-29, measured) The drawn circuits already sound like the recorded KR-55: pitches of bass drum, toms and claves within 1.5 % from 50 ms on, the snare drum's 5 % and the rim shot's 3 % higher, and the metal drums' bands above 600 Hz mostly within 2 dB. The recorded cymbal takes
+  96 ms to fall by 10 dB, 56 as drawn; no reason found. Evidence: [drum79.md](drum79.md#targets).
+- **F-436** (2026-12-29, measured) The switch between toms and congas works the other way round than the drawing labels it: closed for congas. Only so do all four recorded drums fit, with one trimmer setting for each pair. C116, printed ".0081", is .0018 µF, for only that gives the pitch printed beside it.
+  Evidence: [drum79.md](drum79.md#what-the-drawing-doesnt-settle).
+- **F-437** (2026-12-29, measured) Drum-79 against the drawn circuits: bass drum and toms within 0.2 dB, 0.6 % and 2 ms; nine of twelve sounds within 1 dB in peak level and all within 1.7. Misses: the snare drum's 360 to 720 Hz is 4.9 dB strong at 10 to 30 ms and its first fall takes 54 ms for 38;
+  the congas are 1.1 % sharp under their noise; the closed hi-hat takes 32 ms for 43 to its first mark (33 recorded); the cymbal 70 for 52 (96 recorded); the cow bell's last mark is 158 ms for 142. Evidence: `scripts/drum79_compare.py`, `level_and_times_are_the_drawn_circuits`, `pitches_are_the_drawn_circuits`.
+- **F-438** (2026-12-29, estimate) Fitted by us, not read from the drawing: what the lower transistors' bases hold and how fast the metal pairs follow, 0.23 µF for the open hi-hat's drawn 0.22, the op-amps' 1 MHz, the claves' second filter 5 % off the first, the noise's 0.6 and 0.3 V, the toms' trimmers.
+  Evidence: [drum79.md](drum79.md#what-we-fitted). Affects: any claim that it sounds like a KR-55.
+- **F-439** (2026-12-29, measured) All six groups of drums share one capacitor before the KR-55's mixer amplifier, so each balance knob changes how much bass the others keep. Only the cymbal's and the hi-hats' knobs have resistors before them. Evidence: Drawings, `scripts/drum79_circuits.py`.
+- **F-440** (2026-12-29, measured) How the KR-55 steps: a sixteenth, two bars of 16; twelve steps for waltzes and ballads; one bar of 20 in 5/4. Swing makes two steps longer and two shorter, 1.35 and 2.59 to 1 at two settings, and the beat stays within 1.5 %. A fill takes over at once and lasts to the end of the bar.
+  Evidence: times between strokes in the recorded loops, Drawings, Owner's manual; no rhythm was transcribed. [drum79.md](drum79.md#rhythm).
+- **F-441** (2026-12-29, measured) What folds back at 48 kHz: nothing between the cow bell's lines is above −58 dB of the strongest; hi-hats and cymbal are within 2 dB in each third of an octave of what they are at eight times the rate, down to 30 dB below the strongest.
+  Evidence: `the_cow_bell_folds_back_little`, `metal_is_as_it_is_at_a_far_higher_rate`.
+- **F-442** (2026-12-29, measured) Drum-79 costs what Drum-80 does: 376 million instructions a second for a rhythm for 375 for a kit, 1608 for 1621 with everything on every step, 65 for 57 at rest, and 17 MB for 18. Evidence: `/usr/bin/time -l target/auhost`, 1 and 11 s, the difference.
+- **F-443** (2026-12-29, measured) In the metal drums two voltages cross between samples. Finding that moment by four rounds of narrowing left a small jump in every cycle: a buzz about 70 dB below the stroke that never ended, so no cymbal or hi-hat came to rest. One more step along the two slopes removes it. Evidence: `anything_goes_without_blowing_up_allocating_or_going_on_for_ever`.
+- **F-444** (2026-12-29, unverified) Ours, not the original's: the 48 rhythms, intros and fills, written without Korg's charts or a dump of the ROM; tune, decay and level for each drum, velocity, accents, own steps, AUTO FILL, separate outputs; an intro that waits for START; an open hi-hat that a second stroke starts again.
+  Evidence: `plugins/drum79/src/rhythms.txt`, [drum79.md](drum79.md#rhythm).
+
 ### Drum-80 (based on the Roland TR-808)
 
 Sources:

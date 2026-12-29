@@ -39,7 +39,7 @@ Write down:
 1. Double-click the installer. Windows will probably warn "Windows protected your PC": choose More info > Run anyway. Note
    whether it did. If there is no "Run anyway", stop and note the exact words.
 2. Choose "Install for all users", then "Everything": the app, and every synth and effect.
-3. Check that `C:\Program Files\Common Files\VST3` has a folder for each of the 25 plug-ins, and `C:\Program Files\Common Files\CLAP` a
+3. Check that `C:\Program Files\Common Files\VST3` has a folder for each of the 26 plug-ins, and `C:\Program Files\Common Files\CLAP` a
    file for each.
 
 ## 2. The app
@@ -51,6 +51,7 @@ Write down:
 | Synth | The whole panel shows, with sharp lettering | Clicking a key on the panel makes a sound | A knob or slider follows the mouse and changes the sound | Another preset loads from the list |
 |---|---|---|---|---|
 | Bass-81 | | | | |
+| Drum-79 | | | | |
 | Drum-80 | | | | |
 | Mono-78 | | | | |
 | Mono-82 | | | | |

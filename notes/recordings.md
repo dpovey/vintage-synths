@@ -10,6 +10,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | [Mono-78](#mono-78-and-the-ms-20) | waves, glide | square, PW range | narrow pulse 12 → 7 %; triangle rounded at one tip; glide in volts, with an even fall | filter slope and peak, envelopes, drift |
 | [Bass-81](#bass-81-and-the-tb-303) | square, saw, filter, accents, gate | square's width and tone, saw up to its 5th harmonic, filter with and without resonance, accent's height, gate | shortest decay 68 → 90 ms, which is also every accent's | slide, the square at other pitches, how the knobs turn |
 | [Twin-77](#twin-77-and-the-cs-80) | waves, pulse width, noise, resonance, spread, how 14 fixed tones rise and fall | saw, pulse, high-pass at its lowest | resonance's scale, width modulation ±20 → ±40 points, darker noise, sine with harmonics, voices differ in level, the amplifier's decay, 13 fixed tones | release, the filter's envelope, touch, ring modulator, tremolo and chorus |
+| [Drum-79](#drum-79-and-the-kr-55) | all twelve sounds, one unit; its loops for steps, swing and balance | pitches within 1.5 % but for the snare drum's and the rim shot's, most times, the metal's bands | which way the toms' switch works; the hi-hats' and the cymbal's balance | volts, how the knobs turn, why the cymbal stays loud longer |
 | [Drum-80](#drum-80-and-the-tr-808) | all sixteen sounds at up to 25 settings, three units | bass drum, toms, rim shot, maracas, cymbal, accents | snare drum's tones, wires and length, closed hi-hat; not yet [the hand clap](#proposed-corrections) | volts, the noise's own spectrum, how the knobs turn |
 | [Hybrid-87](#hybrid-87-and-the-d-550) | the factory bank's settings, eight factory patches made of waves only | patch files, pitches, harmonics of open waves, length of times | nothing; [envelopes and low cutoffs](#proposed-corrections) | touch, chorus, reverb and LFO rates; its sampled sounds are our own |
 | [Quad-78](#quad-78-and-the-jupiter-4) | saw, square and pulse on 18 keys; spread, glide and arpeggio | saw, square, spread, glide | nothing | why the pulse's width follows the keys there, filter, envelopes |
@@ -231,6 +232,17 @@ or the recording alone leaves no doubt. `scripts/against_cs80.py` measures the r
 
 **What they can't settle:** the release, because every file ends before the key is let go; the filter's envelope, whose settings could be traded for each other; touch, as one strength was recorded;
 the ring modulator, tremolo and chorus, which no file names; and which voice a new note gets. The notes go round seven voices, not eight, so one voice of this unit was probably out of use.
+
+## Drum-79 and the KR-55
+
+One unit, in *Korg KR-55* by Symbion Project, a pack of single hits and of loops of all 48 rhythms at three tempos. It is sold; its terms allow use in music and forbid passing it on, so neither the files nor anything made from them is here.
+Every hit is scaled to its own peak. The tables of pitches and times, and what the recording settled, are in [the design](drum79.md#targets); this is what it says about the unit.
+
+- **Against the drawing.** The calculated circuit and the recording agree on the toms within 2 Hz, on the bass drum within 1 Hz from 50 ms on, and on the claves within 5 Hz. The snare drum is 5 % lower in the recording and the rim shot 3 %.
+- **Its metal tones** are 1 % lower to 7 % higher than the frequencies printed in the drawing. Drum-79 has the printed ones.
+- **Its balance**, from drums struck together: hi-hats about 4 dB below the drawing with all knobs full, cymbal about 10, cow bell about 6. Drum-79 opens with the first two.
+- **The bass drum** fades out in the file before it has fallen by 30 dB.
+- **What it can't settle:** how many volts anything has, how far the knobs were turned, and the noise's level apart from its trimmer.
 
 ## Drum-80 and the TR-808
 

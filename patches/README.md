@@ -383,6 +383,19 @@ These answer to touch:
 | Glass Stairs | Hard notes bring out the tines |
 | Grey Gulls | Pressure opens the filters that give noise its pitch |
 
+### Drum-79
+
+Most are one of its rhythms with a balance and a kit to suit. These differ:
+
+| Patch | What is different |
+|---|---|
+| Plastic Raincoat | for early synthesiser pop: a dry snare drum, short hi-hats and a lower, softer bass drum |
+| Small Rain, Shoebox Heart, Slow Giant | steps of their own in place of a rhythm |
+| Uneven Stairs | 5/4 |
+| Sunday Shoes, Last Dance | a waltz, and a slow twelve |
+| Garden Gate, Wet Cobbles | swing; the second swings a rhythm that is straight by itself |
+| Shoebox Heart | the bass drum tuned down, ringing more than twice as long as drawn |
+
 ### Drum-80
 
 Each is a kit with patterns A and B, and a fill in every fourth bar. Most are sixteenths in 4/4. These differ:
@@ -470,7 +483,7 @@ These show what a wavetable can do:
 |---|---|
 | `name` | shown on the display; unique within the synth |
 | `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges. The effects are `fx_...`; a patch without them turns them off. What a mix means: [Effects](../docs/using.md#effects-in-every-synth) |
-| `values` of Drum-80 | a row of a pattern (`bd_1` to `ch_3`) is a sum: 1 for step 1, 2 for step 2, 4 for step 3, up to 32768 for step 16. Write rows as `x...x...` with `scripts/synth set`, then `scripts/synth save` |
+| `values` of Drum-79 and Drum-80 | a row of a pattern (`bd_1` to `ch_3`) is a sum: 1 for step 1, 2 for step 2, 4 for step 3, up to 32768 for step 16. Write rows as `x...x...` with `scripts/synth set`, then `scripts/synth save` |
 | `cables` | for a synth with a patch panel: a list of `"output > input"`. `scripts/synth cables` lists the jacks. A patch without it takes all cables out |
 | `sounds` | for a sampler: the names of its own sounds in slots 1 to 8, as `scripts/synth sounds` lists them. A patch without it has the ones the synth starts with |
 | `sequence` | for a synth whose own sequencer is part of the patch: its text, as `scripts/synth sequence` prints it |

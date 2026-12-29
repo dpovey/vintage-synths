@@ -20,6 +20,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/mono78.png" width="200" alt="Mono-78">](plugins/mono78/README.md) | [Mono-78](plugins/mono78/README.md) | Korg MS-20 | one note at a time; two filters, and cables you drag between its jacks. A guitar or drums can play it; that is not yet tried in Logic |
 | [<img src="demo/small/poly78.png" width="200" alt="Poly-78">](plugins/poly78/README.md) | [Poly-78](plugins/poly78/README.md) | Sequential Circuits Prophet-5 | five or ten voices; modulation between the oscillators |
 | [<img src="demo/small/quad78.png" width="200" alt="Quad-78">](plugins/quad78/README.md) | [Quad-78](plugins/quad78/README.md) | Roland Jupiter-4 | four voices; arpeggiator and ensemble |
+| [<img src="demo/small/drum79.png" width="200" alt="Drum-79">](plugins/drum79/README.md) | [Drum-79](plugins/drum79/README.md) | Korg KR-55 | a rhythm box: ten drum sounds, and 48 rhythms of our own with intros, fills and swing |
 | [<img src="demo/small/drum80.png" width="200" alt="Drum-80">](plugins/drum80/README.md) | [Drum-80](plugins/drum80/README.md) | Roland TR-808 | sixteen drum sounds, from keys and pads or a sixteen-step pattern |
 | [<img src="demo/small/octa80.png" width="200" alt="Octa-80">](plugins/octa80/README.md) | [Octa-80](plugins/octa80/README.md) | Oberheim OB-Xa | eight voices with two filters each; one patch, or two at once: split over the keys or both on every key |
 | [<img src="demo/small/bass81.png" width="200" alt="Bass-81">](plugins/bass81/README.md) | [Bass-81](plugins/bass81/README.md) | Roland TB-303 | bass lines, from a sixteen-step pattern |
@@ -41,7 +42,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 
 ## How close to the originals
 
-Most ranges come from the originals' manuals and circuits. Parts of Mono-70, Mono-78, Mono-82, Duo-78, Bass-81, Poly-82, Grid-71, Quad-78, String-74, Twin-77, Drum-80, Hybrid-87, Chorus-82 and Ensemble-74 have been
+Most ranges come from the originals' manuals and circuits. Parts of Mono-70, Mono-78, Mono-82, Duo-78, Bass-81, Poly-82, Grid-71, Quad-78, String-74, Twin-77, Drum-79, Drum-80, Hybrid-87, Chorus-82 and Ensemble-74 have been
 [checked against recordings of the originals](notes/recordings.md); the rest have not been compared with one, and no synth has been patch by patch. The end of each manual says what was measured and
 what was left out. Frankensynth-26 has no original to compare with.
 

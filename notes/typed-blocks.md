@@ -220,6 +220,6 @@ Mono-78 gained least, 49 lines: its voice reckons in volts, which have no type, 
 | Octa-80 | M | its lower half's parameters are among the synth's own, so its two halves need one `Half` read from two places |
 | Duo-78, Quad-78, Grid-71, Wire-75 | M each | glides of their own; Grid-71's matrix takes plain amounts |
 | Bass-81, Table-82, Digi-83 | M each | the two forms of copies that `settings!` lacks; Digi-83 runs at its chip's rate, which has no type |
-| Drum-80, Desk-71, Hybrid-87, Talk-77, Sample-83, the effects | L | parameters made by hand, a chip's rate, or little to gain |
+| Drum-79, Drum-80, Desk-71, Hybrid-87, Talk-77, Sample-83, the effects | L | parameters made by hand, a chip's rate, or little to gain |
 
 Until then some blocks have two ways in: `Vco::next` takes a plain number, and `Vco::run` a step that knows its rate. New code calls `run`.

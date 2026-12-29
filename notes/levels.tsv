@@ -2,6 +2,7 @@ synth	bank	patch	volume	LUFS	dBTP	hard
 bass81		init		-26.3	-13.6	-8.1
 desk71		init		-11.1	-3.8	-4.4
 digi83		init		-15.9	-6.0	-1.7
+drum79		init		-18.7	-1.8	-2.3
 drum80		init		-27.6	-8.5	-3.9
 duo78		init		-18.9	-8.6	-8.7
 frankensynth26		init		-17.3	-5.6	-0.4
@@ -15,28 +16,6 @@ poly78		init		-18.0	-4.2	-1.3
 poly82		init		-15.7	-3.5	-3.2
 quad78		init		-14.5	-4.0	-4.2
 sample83		init		-17.4	-6.0	1.8
-sample83	house	Bottle Choir	0.96	-17.9	-4.6	5.7
-sample83	house	Cathedral Glass	0.54	-17.9	-7.0	-1.9
-sample83	house	Clockwork Tram	0.64	-18.0	-2.3	1.1
-sample83	house	Factory Floor	0.95	-17.7	-3.4	6.1
-sample83	house	Held Breath		-17.3	-9.0	-3.0
-sample83	house	Kitchen Orchestra	0.87	-20.3	-2.6	0.1
-sample83	house	Light Pen	0.5	-17.7	-10.6	1.6
-sample83	house	Low Memory	0.62	-17.8	-11.1	2.7
-sample83	house	Lumber Room	0.99	-18.9	-2.1	8.3
-sample83	house	Ministry of Brass	0.51	-18.0	-6.7	2.7
-sample83	house	Night Choir	0.42	-17.1	-7.8	-4.3
-sample83	house	Paper Stab	1	-19.8	-3.2	3.0
-sample83	house	Parlour Ghost	0.92	-18.5	-2.1	7.0
-sample83	house	Pizzicato Rain	0.87	-17.8	-3.4	5.3
-sample83	house	Rosin	0.65	-17.8	-10.5	6.3
-sample83	house	Rubber Thumb	0.98	-18.4	-2.3	11.1
-sample83	house	Seven Steps Down	0.56	-17.8	-5.2	-5.3
-sample83	house	Tin Telescope	0.59	-17.9	-6.6	3.8
-sample83	songs	Hill Weather	0.57	-18.0	-5.8	-6.0
-sample83	songs	Slow Breath	0.52	-17.9	-6.6	0.2
-sample83	songs	Stalled Hatchback	0.65	-17.8	-3.0	-0.3
-sample83	songs	Tin Soldiers	0.6	-17.7	-6.8	3.4
 string74		init		-22.0	-5.6	-0.7
 table82		init		-14.7	-3.7	-0.3
 talk77		init		-22.6	-7.3	3.6
@@ -116,6 +95,22 @@ digi83	songs	Marble Floor	0.78	-19.6	-3.8	0.2
 digi83	songs	Detroit Marimba	0.96	-19.7	-9.9	2.2
 digi83	songs	Live Orchestra	0.88	-19.2	-8.1	-5.8
 digi83	songs	Rule the World Bells	1	-20.5	-2.0	1.0
+drum79	house	Cheap Seats	0.8	-21.0	-1.8	-2.2
+drum79	house	Garden Gate	0.76	-21.3	-2.0	-4.1
+drum79	house	Goat Bell	0.83	-22.5	-1.9	-2.8
+drum79	house	Last Dance	0.77	-23.2	-1.9	-3.6
+drum79	house	Long Way North	0.78	-19.7	-3.3	-3.4
+drum79	house	Mirror Tiles	0.71	-19.5	-3.0	-5.2
+drum79	house	Palm Court	0.76	-23.6	-1.7	-4.4
+drum79	house	Paper Hats	0.72	-21.2	-1.7	-5.9
+drum79	house	Plain Bread	0.81	-21.8	-2.0	-3.3
+drum79	house	Plastic Raincoat	0.81	-21.5	-2.1	-3.4
+drum79	house	Shoebox Heart	0.87	-20.7	-1.8	-1.8
+drum79	house	Slow Giant	0.73	-19.7	-2.5	-4.9
+drum79	house	Small Rain	0.71	-19.7	-2.1	-6.2
+drum79	house	Sunday Shoes	0.85	-22.4	-2.1	-1.8
+drum79	house	Uneven Stairs	0.83	-19.5	-2.0	-2.4
+drum79	house	Wet Cobbles	0.86	-24.4	-1.9	-2.3
 drum80	house	Broken Lift	0.91	-19.4	-3.2	-0.9
 drum80	house	Corner Shop	1	-22.4	-3.0	-0.5
 drum80	house	Ghost Train	0.76	-19.4	-6.2	-5.6
@@ -325,12 +320,12 @@ poly78	house	Warm Pad	0.78	-17.9	-5.7	-0.3
 poly78	house	Whistling Wind	1	-19.6	-9.1	-0.5
 poly78	songs	Film Star Eyes	0.82	-15.4	-5.5	0.4
 poly78	songs	House Fire Lead	0.5	-15.6	-8.7	-4.3
+poly78	songs	Rule the World Chords Narrow		-20.6	-4.2	-2.1
 poly78	songs	Rule the World Pulse	1	-17.0	-1.9	1.8
 poly78	songs	Rule the World Chords		-16.3	-5.7	2.5
 poly78	songs	Right Place Keys		-14.6	-2.1	1.1
 poly78	songs	Night Air Pad	0.65	-15.5	-5.5	-4.5
 poly78	songs	Let's Go Sync	0.59	-15.5	-14.9	-1.5
-poly78	songs	Rule the World Chords Narrow		-20.6	-4.2	-2.1
 poly82	house	Bright Brass		-15.9	-3.9	-4.2
 poly82	house	Glass Sweep	0.94	-19.5	-5.6	-1.6
 poly82	house	Hollow Choir		-14.3	-3.5	-3.6
@@ -344,8 +339,8 @@ poly82	house	Wide Strings		-14.9	-5.6	-2.7
 poly82	songs	Last Christmas Bell		-15.9	-4.2	3.5
 poly82	songs	Last Christmas Strings		-15.5	-6.0	-3.2
 poly82	songs	Take On Me Lead	0.87	-15.4	-6.4	0.4
-poly82	songs	Time After Time Pad	0.6	-14.1	-2.7	-2.1
 poly82	songs	Take On Pluck	1	-19.7	-2.6	1.2
+poly82	songs	Time After Time Pad	0.6	-14.1	-2.7	-2.1
 quad78	house	Bass	0.98	-19.4	-1.6	1.8
 quad78	house	Clav	1	-18.7	-9.6	-3.4
 quad78	house	Dotted Lanterns	1	-18.5	-3.6	-3.7
@@ -370,6 +365,28 @@ quad78	songs	Vortex Arpeggio	0.73	-15.6	-3.7	-4.8
 quad78	songs	Vortex Chords	0.58	-17.0	-5.9	-7.1
 quad78	songs	Rain Arpeggio	0.67	-17.2	-5.0	-6.5
 quad78	songs	Rio Arpeggio	0.85	-16.2	-3.4	-2.6
+sample83	house	Bottle Choir	0.96	-17.9	-4.6	5.7
+sample83	house	Cathedral Glass	0.54	-17.9	-7.0	-1.9
+sample83	house	Clockwork Tram	0.64	-18.0	-2.3	1.1
+sample83	house	Factory Floor	0.95	-17.7	-3.4	6.1
+sample83	house	Held Breath		-17.3	-9.0	-3.0
+sample83	house	Kitchen Orchestra	0.87	-20.3	-2.6	0.1
+sample83	house	Light Pen	0.5	-17.7	-10.6	1.6
+sample83	house	Low Memory	0.62	-17.8	-11.1	2.7
+sample83	house	Lumber Room	0.99	-18.9	-2.1	8.3
+sample83	house	Ministry of Brass	0.51	-18.0	-6.7	2.7
+sample83	house	Night Choir	0.42	-17.1	-7.8	-4.3
+sample83	house	Paper Stab	1	-19.8	-3.2	3.0
+sample83	house	Parlour Ghost	0.92	-18.5	-2.1	7.0
+sample83	house	Pizzicato Rain	0.87	-17.8	-3.4	5.3
+sample83	house	Rosin	0.65	-17.8	-10.5	6.3
+sample83	house	Rubber Thumb	0.98	-18.4	-2.3	11.1
+sample83	house	Seven Steps Down	0.56	-17.8	-5.2	-5.3
+sample83	house	Tin Telescope	0.59	-17.9	-6.6	3.8
+sample83	songs	Hill Weather	0.57	-18.0	-5.8	-6.0
+sample83	songs	Slow Breath	0.52	-17.9	-6.6	0.2
+sample83	songs	Stalled Hatchback	0.65	-17.8	-3.0	-0.3
+sample83	songs	Tin Soldiers	0.6	-17.7	-6.8	3.4
 string74	house	Bare Dividers	0.85	-16.1	-3.9	3.6
 string74	house	Dark Room	0.71	-18.4	-6.1	-2.4
 string74	house	Disco Stabs	1	-14.8	-1.9	8.2
@@ -406,14 +423,14 @@ table82	house	Talking Shop	0.85	-17.3	-4.9	-5.3
 table82	house	Tin Orchestra	0.63	-17.3	-6.7	-7.2
 table82	house	Upper Storeys	0.63	-18.1	-7.3	-6.4
 table82	songs	Rouge Lenses	0.87	-17.7	-5.5	-5.8
-table82	songs	See Again Bells	0.88	-16.0	-4.7	1.9
-table82	songs	See Again Choir	0.7	-15.6	-6.5	-4.7
-table82	songs	Taken On Trust	0.74	-15.8	-7.8	1.6
-table82	songs	Turbine Bass	1	-20.6	-3.8	-0.0
 table82	songs	Rule the World Choir	1	-20.0	-9.3	-10.0
 table82	songs	Rule the World Click	1	-19.5	-4.9	2.4
+table82	songs	See Again Bells	0.88	-16.0	-4.7	1.9
+table82	songs	See Again Choir	0.7	-15.6	-6.5	-4.7
 table82	songs	Take On Bell	0.8	-20.8	-7.6	-1.8
 table82	songs	Take On Glass	0.73	-15.5	-5.6	-3.5
+table82	songs	Taken On Trust	0.74	-15.8	-7.8	1.6
+table82	songs	Turbine Bass	1	-20.6	-3.8	-0.0
 talk77	house	Borrowed Voice		-70.0	-162.3	-155.3
 talk77	house	Broad Daylight	0.68	-18.4	-3.0	3.6
 talk77	house	Every Other Stair	0.76	-18.7	-2.8	0.1
@@ -450,7 +467,6 @@ twin77	songs	Offworld Brass	0.68	-17.8	-5.0	-1.3
 twin77	songs	Vortex Bass	0.79	-20.5	-4.2	-0.5
 twin77	songs	Seance Organ	0.49	-16.0	-4.5	-4.1
 twin77	songs	Party Echoes	0.49	-18.8	-3.0	-1.3
-wire75	house	Full Bench	0.382	-18.0	-13.5	-13.5
 wire75	house	Bare Wave	0.642	-18.0	-11.9	-13.3
 wire75	house	Bronze Door	0.528	-18.0	-7.2	-19.4
 wire75	house	Candle Reed	0.708	-18.0	-11.8	-7.9
@@ -458,6 +474,7 @@ wire75	house	Cellar Wire	0.856	-18.0	-10.2	-9.6
 wire75	house	Coil Room	0.692	-18.0	-6.5	-1.3
 wire75	house	Cold Breath	0.41	-18.0	-6.3	-8.5
 wire75	house	Eight Hands	0.617	-18.0	-7.9	-15.4
+wire75	house	Full Bench	0.382	-18.0	-13.5	-13.5
 wire75	house	Old Valves	0.635	-18.0	-10.5	-9.8
 wire75	house	Paper Comb	0.754	-18.0	-6.4	-4.5
 wire75	house	Slow Bow	0.595	-18.0	-12.5	-13.1
