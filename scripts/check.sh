@@ -1005,7 +1005,7 @@ for p in $P; do named $p; target/formats target/bundle/$NAME.component/Contents/
 closing() {
 use Mono-82 Mo82
 # Freed memory is overwritten, so that using it shows. The graphics driver takes and returns some 95 MB when it likes; panels that stayed would take over 400.
-local got=$(MallocScribble=1 host reopen 24 600 255 | tail -1)
+local got; got=$(MallocScribble=1 host reopen 24 600 255 | tail -1) || got="the host ended: $got"
 [[ $got =~ '^reopen: 0 views and 0 contexts left, (-?[0-9.]+) MB more, (-?[0-9.]+) of it on the heap$' ]] && (( match[1] < 200 && match[2] < 3 )) && echo "ok   closed panels leave memory: $got" || { echo "FAIL closed panels stay in memory: $got"; exit 1; }
 }
 app() {

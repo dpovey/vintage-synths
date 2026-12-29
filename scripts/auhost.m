@@ -18,7 +18,7 @@
 //     wav FILE           write everything rendered so far (16-bit stereo)
 //     raw FILE           the same as it came, 32-bit floats without a header
 //     open               open the editor window, behind the desktop picture
-//     reopen N X Y       open and close the editor N times, in each of the ways a host does, once with what a click at X Y opens still open;
+//     reopen N X Y       open and close the editor N times, more than 8, in each of the ways a host does, once with what a click at X Y opens still open;
 //                        prints how many OpenGL views and contexts are left, and by how much memory grew after the first eight times
 //     shot FILE.png      photograph the editor, without the window's title bar
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
@@ -272,6 +272,7 @@ static double megabytes(void) {
 }
 static void shut_editor(void) { [view removeFromSuperview]; view = nil; [win close]; win = nil; }
 static void reopen(int times, double x, double y) {
+  if (times <= 8 || win) { fprintf(stderr, "reopen: more than 8 times, and not after open\n"); exit(2); }
   static long views, contexts; count(NSOpenGLView.class, &views); count(NSOpenGLContext.class, &contexts);
   double was = 0, heaped = 0;
   for (int i = 0; i < times; i++) {
