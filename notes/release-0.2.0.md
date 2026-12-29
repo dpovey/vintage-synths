@@ -5,6 +5,8 @@ The website takes some of these sections by their headings. The links are whole 
 
 ---
 
+**[Version 0.2.1](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.1) is out and corrects the empty panels on the Mac. Take that one instead.**
+
 Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is the first release, a beta: 23 synths and 5 effects as plug-ins, and an app that
 plays the synths without other music software, for the Mac and Windows. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme).
 

@@ -95,14 +95,14 @@ and three effects.
 - **F-503** (2026-12-29, measured) With names of their own for the two classes, all 30 Audio Units open their panels in one process, together and one after the other, each class found through its own bundle as MainStage does it.
   The names come from the plug-in, the format and the version, so two versions of a synth, or its Audio Unit after its VST3, no longer clash either; with the files of 0.2.0 the second pair fails. The two classes were the
   only names that all 84 files shared. Not yet seen in MainStage or Logic. Evidence: `scripts/own_names.py`, `scripts/panels.m`, both in `scripts/check.sh` and the Mac check. Affects: release 0.2.1.
-- **F-504** (2026-12-29, unverified) The synths and the app from the signed and notarised installer should open without a warning. 0.2.0 is installed on one Mac, and MainStage plays all 23 synths from it; whether macOS
-  warned at any point was not written down. Evidence: `notes/packaging.md` (Mac). Affects: release, `notes/mac-test.md`.
 - **F-505** (2026-12-29, measured) Apple's notary accepted the first signed installer, 0.2.0 from 845781a, in about 5 minutes, and macOS's own check accepts it. Its 85 programs hold the same code and data, for both processors, as those of the
   unsigned installer from the same commit; only the signatures differ. The signed app opens every panel on Apple silicon and under Rosetta. It was then installed on one Mac. Evidence: `notes/packaging.md` (What has been checked). Affects: release.
 - **F-506** (2026-12-29, measured) 0.2.1 sounds the same as the published 0.2.0: all 508 renders, every patch and every synth as it opens, are the same to the sample. Settings saved in 0.2.0, with every control moved, open in
   0.2.1 with the same values and the same audio in all 30 Audio Units, 8 of them silent with those settings. No project of a music program was opened. Evidence: `scripts/same_sound.py`; `save` and `load` in `scripts/auhost.m`. Affects: release 0.2.1, saved projects.
-- **F-507** (2026-12-29, measured) The installers of 0.2.1 built from fcb662a pass every check: the Mac one, signed and notarised, on both processors, with all 30 panels in one process and the 3,319 IDs of 0.2.0; the Windows one on
-  GitHub's Windows Server 2025. The plug-ins inside the Mac one sound the same as those of 0.2.0 in all 508 renders. Neither has been installed by a person yet. Evidence: `scripts/release/check-mac.sh`; GitHub run 52493474716. Affects: release 0.2.1.
+- **F-508** (2026-12-29, measured) The installers of 0.2.1 built from fcb662a pass every check: the Mac one, signed and notarised, on both processors, with all 30 panels in one process and the 3,319 IDs of 0.2.0; the Windows one on
+  GitHub's Windows Server 2025. The plug-ins inside the Mac one sound the same as those of 0.2.0 in all 508 renders. Both are published, and downloaded again are the same files. Evidence: `scripts/release/check-mac.sh`; GitHub run 52493474716. Affects: release 0.2.1.
+- **F-509** (2026-12-29, unverified) 0.2.1 is installed from its installer on one Mac, over 0.2.0, and seems to work fine in MainStage, by its owner's word. Which synths were opened, and whether macOS showed a warning, was not written down.
+  Not tried in Logic, nor by anybody on a Windows PC. Evidence: that Mac's installer records. Affects: release notes 0.2.1, `notes/mac-test.md`.
 - **F-486** (2026-12-29, measured) macOS rejects the unsigned `.pkg` of 0.2.0 with a browser's quarantine mark on it ("no usable signature"), so its user must allow it in System Settings. No file inside carries the mark, nor
   does any of 207 other plug-ins on one Mac, and the process that runs Audio Units for Logic is allowed to load code Apple hasn't signed (macOS 27.2). Evidence: `spctl`, `xattr` and `codesign`. Affects: release.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half
@@ -1684,3 +1684,9 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-499** (2026-12-29, measured) Apple's notary accepted the first signed installer, 0.2.0 from 845781a, in about 5 minutes, and macOS's own check accepts it. Its 85 programs hold the same code and data, for both processors, as those of the
   unsigned installer from the same commit; only the signatures differ. The signed app opens every panel on Apple silicon and under Rosetta. Nobody has installed it yet. Evidence: `notes/packaging.md` (What has been checked). Affects: release.
   Superseded by F-505 (2026-12-29): it is installed on one Mac now.
+- **F-504** (2026-12-29, unverified) The synths and the app from the signed and notarised installer should open without a warning. 0.2.0 is installed on one Mac, and MainStage plays all 23 synths from it; whether macOS
+  warned at any point was not written down. Evidence: `notes/packaging.md` (Mac). Affects: release, `notes/mac-test.md`.
+  Superseded by F-509 (2026-12-29): the same for 0.2.1, with what is known of MainStage.
+- **F-507** (2026-12-29, measured) The installers of 0.2.1 built from fcb662a pass every check: the Mac one, signed and notarised, on both processors, with all 30 panels in one process and the 3,319 IDs of 0.2.0; the Windows one on
+  GitHub's Windows Server 2025. The plug-ins inside the Mac one sound the same as those of 0.2.0 in all 508 renders. Neither has been installed by a person yet. Evidence: `scripts/release/check-mac.sh`; GitHub run 52493474716. Affects: release 0.2.1.
+  Superseded by F-508 (2026-12-29): published, and installed on one Mac.

@@ -13,7 +13,8 @@ terms were read at their source on 28 Dec 2026.
 | Made by | `scripts/release/mac.sh`, on a Mac | `scripts/release/windows.sh`, through a GitHub workflow started by hand |
 | Signing | Developer ID, and notarised by Apple | an unsigned beta first, then SignPath |
 
-**The first release,** [0.2.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.0), came out on 29 Dec 2026 as a beta. In a host only its first Audio Unit to be opened shows its panel ([F-501](findings.md)); 0.2.1 corrects that.
+**The first release,** [0.2.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.0), came out on 29 Dec 2026 as a beta. In a host only its first Audio Unit to be opened shows its panel ([F-501](findings.md)).
+[0.2.1](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.1), out the same day, corrects that.
 
 The [flow diagram](packaging-flow.html) shows each step as it is and as the release needs it (download it and open it in a browser).
 
@@ -35,7 +36,7 @@ On 29 Dec 2026, version 0.2.1 (commit fcb662a): the app and all 28 plug-ins, two
 |---|---|---|
 | Built | by one command; 354 MB | by one workflow, with Microsoft's compiler; 21 MB; about 20 minutes with its checks |
 | Contents | everything there and nothing else, both processors, no library that macOS lacks, no builder's folder | everything there and nothing else |
-| Installed and uninstalled | not yet; 0.2.0 was installed on one Mac and played in MainStage, not in Logic. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
+| Installed and uninstalled | installed on one Mac and used in MainStage, not in Logic. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
 | Audio Units: `auval` | all 30 pass | none on Windows |
 | VST3: Steinberg's validator | all pass, both processors | all pass |
 | VST3: pluginval, strictest level, with panels | all pass, both processors | all pass |
@@ -258,7 +259,7 @@ Windows installers are built on GitHub because its runners cost nothing and a Wi
 
 Sizes are relative to each other.
 
-1. **Publish 0.2.1 (S)** after the owner's [try-out](mac-test.md) and word.
+1. **Try 0.2.1 in Logic (S),** with the [try-out sheet](mac-test.md): nobody has opened it there.
 2. **Test on Windows (S)** in the VM, with the [test sheet](windows-test.md), then on a real x64 PC. The owner's word is needed before the VM is started.
 3. **Apply to SignPath (M).** Unknown: whether it accepts the project, and what it wants changed in the workflow.
 4. **An order of our own for the Audio Units' parameters (S),** before the first release that adds one.

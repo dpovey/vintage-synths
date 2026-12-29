@@ -1,6 +1,6 @@
 # Release notes for 0.2.1
 
-**Not published yet.** What is below the line goes on the release page, a pre-release titled "Vintage Synths 0.2.1, beta", with the Mac and the Windows installer ([how](releasing.md#publish)).
+What is below the line is the [release page](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.1), a pre-release titled "Vintage Synths 0.2.1, beta", with the Mac and the Windows installer ([how](releasing.md#publish)).
 The website takes some of these sections by their headings. The links are whole addresses because a release page can't follow a repository's own.
 
 ---
