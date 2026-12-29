@@ -125,7 +125,8 @@ The next synths, in this order ([why, and what there is to work from](notes/next
 
 1. one based on the Casio CZ-101
 2. a drum machine based on the Roland TR-909
-3. one based on the Roland Jupiter-8
+3. one based on the Mellotron M400, for tape recordings you download yourself
+4. one based on the Roland Jupiter-8
 
 Also planned, in no order yet:
 
