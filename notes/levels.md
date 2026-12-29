@@ -1,8 +1,8 @@
 # How loud the patches are
 
-All 439 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+All 441 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-78's five patches for the external signal processor, and
-Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did
+Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did Dream Sequence on Mono-82, Dream Between on Octa-80, and all of
 Drum-80, Hybrid-87, Desk-71, Wire-75 and Sample-83, whose volumes were set as their patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak. Bass-81 and Mono-78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-77, whose volumes were then set again to within 0.5 LUFS of what they gave.
 Drum-80 and Mono-82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS
@@ -24,8 +24,8 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Hybrid-87 | 27 | — | −17.5 (−17.7 to −17.3) | −2.1 | 0 |
 | Mono-70 | 15 | −13.3 (−17.9 to −10.7) | −15.5 (−21.6 to −15.3) | −1.6 | 8 |
 | Mono-78 | 26 | −14.1 (−22.9 to −9.3) | −16.3 (−22.9 to −9.3) | −1.0 | 9 |
-| Mono-82 | 7 | −20.6 (−27.4 to −10.2) | −20.6 (−25.4 to −14.6) | −3.7 | 5 |
-| Octa-80 | 29 | −16.0 (−21.1 to −14.3) | −16.0 (−21.1 to −14.3) | −3.4 | 0 |
+| Mono-82 | 8 | −20.6 (−27.4 to −10.2) | −20.4 (−25.4 to −14.6) | −3.7 | 5 |
+| Octa-80 | 30 | −16.0 (−21.1 to −14.3) | −16.1 (−21.1 to −14.3) | −3.4 | 0 |
 | Poly-78 | 17 | −17.0 (−28.7 to −11.9) | −17.0 (−24.9 to −14.6) | −1.9 | 6 |
 | Poly-82 | 14 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
 | Quad-78 | 24 | −17.2 (−24.5 to −14.4) | −17.2 (−24.5 to −14.4) | −1.6 | 1 |
