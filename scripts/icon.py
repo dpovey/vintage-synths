@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Makes the app's icons from app/icon/icon.svg: icon.icns for a Mac, icon.ico for a Windows installer, and icon.res, which puts the
-same picture in the Windows program. Run it after changing the drawing. Needs a Mac: it uses sips and iconutil."""
+same picture in the Windows program; and the picture on the Mac installer's first page. Run it after changing the drawing. Needs a Mac: it uses sips and iconutil."""
 import os, struct, subprocess, tempfile
 from pathlib import Path
 
@@ -17,6 +17,7 @@ with tempfile.TemporaryDirectory() as d:
         for scale in (1, 2):
             Path(folder, f"icon_{size}x{size}{'@2x' if scale == 2 else ''}.png").write_bytes(png(size * scale).read_bytes())
     subprocess.run(["iconutil", "-c", "icns", folder, "-o", "icon.icns"], check=True)
+    Path("../../scripts/release/mac/logo.png").write_bytes(png(192).read_bytes())   # shown 96 points wide
     pictures = [(s, png(s).read_bytes()) for s in (16, 24, 32, 48, 64, 256)]
 
 # (width, height, colours, 0, planes, bits, bytes), then where it is: in the file, or a resource's number
