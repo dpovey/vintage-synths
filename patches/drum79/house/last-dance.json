@@ -1,0 +1,8 @@
+{
+  "name": "Last Dance",
+  "demo": "24:7.22:.05",
+  "values": {
+    "rhythm": 1, "variation": 2, "tempo": 66, "every": 2, "cymbal": 0.81, "sd_decay": 0.6, "fx_reverb": 1,
+    "fx_reverb_decay": 1.6, "fx_reverb_mix": 0.2, "volume": 0.77
+  }
+}

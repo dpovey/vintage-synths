@@ -1,0 +1,8 @@
+{
+  "name": "Garden Gate",
+  "demo": "24:7.22:.05",
+  "values": {
+    "rhythm": 10, "variation": 1, "tempo": 132, "swing": 0.33, "every": 2, "hats": 0.92, "cymbal": 0.76,
+    "volume": 0.76
+  }
+}

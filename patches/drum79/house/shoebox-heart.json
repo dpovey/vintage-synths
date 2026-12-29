@@ -1,0 +1,10 @@
+{
+  "name": "Shoebox Heart",
+  "notes": "Its own steps. The bass drum is tuned down and rings four times as long as the original's.",
+  "demo": "24:7.22:.05",
+  "values": {
+    "plays": 1, "tempo": 88, "every": 3, "hats": 0.86, "bd_tune": 0.36, "bd_decay": 0.8, "cy_tune": 0.4,
+    "oh_decay": 0.4, "cl_tune": 0.36, "rim": 0.81, "sd_level": 0.46, "bd_1": 1029, "rs_1": 4096, "ch_1": 1092,
+    "oh_1": 16384, "cl_1": 8, "sd_1": 16, "bd_3": 21509, "rs_3": 53264, "ch_3": 17476, "volume": 0.87
+  }
+}

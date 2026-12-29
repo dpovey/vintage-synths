@@ -1,0 +1,12 @@
+{
+  "name": "Slow Giant",
+  "notes": "Its own steps, on toms and a bass drum tuned down and left to ring.",
+  "demo": "24:7.22:.05",
+  "values": {
+    "plays": 1, "tempo": 92, "vary": 1, "every": 3, "bd_tune": 0.38, "bd_decay": 0.66, "lt_tune": 0.3,
+    "ht_tune": 0.36, "lt_decay": 0.68, "ht_decay": 0.68, "cymbal": 0.78, "cy_tune": 0.38, "accent": 0.8,
+    "skins": 1, "ac_1": 1089, "bd_1": 65, "lt_1": 17668, "ht_1": 4112, "sd_1": 4096, "ac_2": 5185, "bd_2": 2113,
+    "lt_2": 1284, "ht_2": 28688, "sd_2": 4096, "cy_2": 1, "bd_3": 4369, "lt_3": 52492, "ht_3": 12467,
+    "fx_reverb": 1, "fx_reverb_decay": 1.6, "fx_reverb_mix": 0.16, "volume": 0.73
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Goat Bell",
+  "demo": "24:7.22:.05",
+  "values": {
+    "rhythm": 7, "variation": 2, "tempo": 106, "every": 2, "rim": 0.86, "bd_decay": 0.5, "ch_decay": 0.4,
+    "hats": 0.97, "volume": 0.83
+  }
+}

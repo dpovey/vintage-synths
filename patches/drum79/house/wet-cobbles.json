@@ -1,0 +1,9 @@
+{
+  "name": "Wet Cobbles",
+  "demo": "24:7.22:.05",
+  "values": {
+    "rhythm": 11, "variation": 0, "tempo": 74, "every": 3, "swing": 0.3, "swing_all": 1, "rim": 0.78,
+    "hats": 0.99, "bd_tune": 0.42, "bd_decay": 0.62, "fx_echo": 1, "fx_echo_note": 8, "fx_echo_repeats": 0.4,
+    "fx_echo_mix": 0.22, "volume": 0.86
+  }
+}

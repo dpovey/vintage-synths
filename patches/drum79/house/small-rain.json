@@ -1,0 +1,12 @@
+{
+  "name": "Small Rain",
+  "notes": "Its own steps, with everything short and tuned up.",
+  "demo": "24:7.22:.05",
+  "values": {
+    "plays": 1, "tempo": 138, "vary": 1, "hats": 0.94, "cy_tune": 0.72, "ch_decay": 0.2, "rs_tune": 0.7,
+    "cl_tune": 0.62, "rim": 0.83, "bd_tune": 0.68, "bd_decay": 0.25, "sd_tune": 0.8, "sd_decay": 0.18,
+    "accent": 0.7, "ac_1": 9289, "bd_1": 1153, "sd_1": 4112, "ch_1": 31611, "cl_1": 18504, "rs_1": 8708,
+    "ac_2": 9289, "bd_2": 9345, "sd_2": 36880, "ch_2": 56187, "cl_2": 18760, "rs_2": 516, "fx_reverb": 1,
+    "fx_reverb_decay": 0.75, "fx_reverb_mix": 0.15, "volume": 0.71
+  }
+}

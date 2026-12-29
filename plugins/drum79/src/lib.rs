@@ -124,15 +124,16 @@ fn row(part: &str, name: &str) -> IntParam {
 
 impl Default for SynthParams {
     fn default() -> Self {
-        let volume = |name: &str| amount(&format!("{name} Volume"), 1.0);
+        let volume = |name: &str, start| amount(&format!("{name} Volume"), start);
         let tune = |name: &str| amount(&format!("{name} Tune"), 0.5);
         let decay = |name: &str| amount(&format!("{name} Decay"), 0.5);
         let level = |name: &str| amount(&format!("{name} Level"), 0.5);
         static NAMES: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
         let names = NAMES.get_or_init(|| beat::groups().iter().map(|g| g.name).collect());
         Self {
-            bass: volume("Bass Drum"), snare: volume("Snare Drum"), cymbal: volume("Cymbal"), hats: volume("Hi-Hat"), toms: volume("Tom and Conga"),
-            rim: volume("Rim Shot, Cow Bell, Claves"),
+            // the cymbal and the hi-hats as far below the rest as in the recorded unit
+            bass: volume("Bass Drum", 1.0), snare: volume("Snare Drum", 1.0), cymbal: volume("Cymbal", 0.7), hats: volume("Hi-Hat", 0.9), toms: volume("Tom and Conga", 1.0),
+            rim: volume("Rim Shot, Cow Bell, Claves", 1.0),
             rhythm: choice("Rhythm", 4, names), variation: choice("Variation", 0, &["A", "B", "C"]),
             swing: amount("Swing", 0.35), swing_all: choice("Swing Beat", 0, &["Swing Only", "All Rhythms"]),
             tempo: FloatParam::new("Tempo", 120.0, FloatRange::Linear { min: 40.0, max: 300.0 }).with_unit(" BPM").with_value_to_string(formatters::v2s_f32_rounded(0)),

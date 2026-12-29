@@ -1,0 +1,9 @@
+{
+  "name": "Cheap Seats",
+  "demo": "24:7.22:.05",
+  "values": {
+    "rhythm": 4, "variation": 2, "tempo": 104, "every": 2, "accent": 0.85, "bd_decay": 0.6, "lt_decay": 0.58,
+    "ht_decay": 0.58, "cymbal": 0.83, "fx_reverb": 1, "fx_reverb_decay": 1.1, "fx_reverb_mix": 0.18,
+    "volume": 0.8
+  }
+}

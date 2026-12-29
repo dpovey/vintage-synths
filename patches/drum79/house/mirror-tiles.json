@@ -1,0 +1,8 @@
+{
+  "name": "Mirror Tiles",
+  "demo": "24:7.22:.05",
+  "values": {
+    "rhythm": 6, "variation": 1, "tempo": 122, "every": 2, "hats": 0.97, "oh_decay": 0.58, "bd_decay": 0.55,
+    "cymbal": 0.75, "volume": 0.71
+  }
+}

@@ -221,3 +221,20 @@ fn metal_is_as_it_is_at_a_far_higher_rate() {
         assert!(off.iter().all(|(l, d)| *l < -30.0 || d.abs() < 3.0), "{d:?}");
     }
 }
+
+/// Between the cow bell's lines: what the highest pitches fold back to, as far as it is more than at eight times the rate. The others' lines are too
+/// close together for this.
+#[test]
+fn the_cow_bell_folds_back_little() {
+    let scan = |sr: f32| -> Vec<f64> {
+        let mut s = Sound::default();
+        s.decay[Drum::Bell as usize] = 0.9;
+        let x = &strokes(Drum::Bell, &s, sr, 1)[0][(0.02 * sr) as usize..(0.32 * sr) as usize];
+        (0..790).map(|n| line(x, 210.0 + 20.0 * n as f64, sr as f64)).collect()
+    };
+    let (here, there) = (scan(96000.0), scan(768000.0));
+    let top = there.iter().fold(0.0f64, |a, b| a.max(*b));
+    let (at, worst) = here.iter().zip(&there).map(|(a, b)| a - 1.26 * b).enumerate().fold((0, 0.0), |a, b| if b.1 > a.1 { b } else { a });
+    println!("{:.1} dB at {} Hz", 20.0 * (worst / top).log10(), 210 + 20 * at);
+    assert!(worst < 3e-3 * top);
+}

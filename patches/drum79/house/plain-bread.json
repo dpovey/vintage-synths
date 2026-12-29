@@ -1,5 +1,7 @@
 {
   "name": "Plain Bread",
   "demo": "24:7.22:.05",
-  "values": { "rhythm": 4, "variation": 0, "tempo": 116 }
+  "values": {
+    "rhythm": 4, "variation": 0, "tempo": 116, "every": 2, "volume": 0.81
+  }
 }

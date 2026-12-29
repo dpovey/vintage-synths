@@ -1,0 +1,8 @@
+{
+  "name": "Long Way North",
+  "demo": "24:7.22:.05",
+  "values": {
+    "rhythm": 9, "variation": 0, "tempo": 146, "every": 1, "hats": 0.94, "cymbal": 0.78, "bd_tune": 0.54,
+    "bd_decay": 0.4, "sd_decay": 0.45, "volume": 0.78
+  }
+}

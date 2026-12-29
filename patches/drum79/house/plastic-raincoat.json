@@ -1,0 +1,10 @@
+{
+  "name": "Plastic Raincoat",
+  "notes": "For early synthesiser pop: a dry snare drum, short hi-hats, and a lower, softer bass drum. In those records the bass drum often came from a synthesiser, so turn BASS DRUM down if you play that too.",
+  "demo": "24:7.22:.05",
+  "values": {
+    "rhythm": 8, "variation": 1, "tempo": 128, "every": 2, "bass": 0.95, "cymbal": 0.67, "hats": 0.93,
+    "bd_tune": 0.4, "bd_decay": 0.42, "sd_tune": 0.56, "sd_decay": 0.36, "sd_level": 0.43, "ch_decay": 0.34,
+    "oh_decay": 0.36, "accent": 0.3, "volume": 0.81
+  }
+}

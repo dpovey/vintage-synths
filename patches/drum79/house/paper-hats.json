@@ -1,0 +1,7 @@
+{
+  "name": "Paper Hats",
+  "demo": "24:7.22:.05",
+  "values": {
+    "rhythm": 14, "variation": 1, "tempo": 118, "every": 1, "hats": 0.86, "toms": 0.97, "volume": 0.72
+  }
+}
