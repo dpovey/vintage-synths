@@ -2,7 +2,7 @@
 """Make the website in target/site from the repository's own documents, pictures and recordings.
 
   site/build.py              the whole site; needs ffmpeg, and cwebp from the webp package
-  site/build.py --check      only reads the sources and fills in the page: fails if a synth, a picture, a clip or a heading it needs is missing
+  site/build.py --check      only reads the sources and fills in the page: fails if a synth, a picture, a clip, a heading or the end of a link is missing
 
 What comes from where: notes/website.md. What is only for the site is in site.json.
 """
@@ -155,6 +155,7 @@ def clips(id):
         if file.parent.name == "house":   # the others are named after songs
             out.append({"slug": re.sub(r"^\d+-", "", file.stem), "name": p["name"], "file": reel, "from": at, "to": at + end, "notes": notes})
         at += end
+    need(Path(reel).exists(), f"no {reel}: record it with scripts/demo.py --reel {id}, or name an effect's recordings in site/site.json")
     # AAC rounds up to whole packets; more than that and the reel is older than the patches
     need(0 <= length(reel) - at / RATE < .1, f"{reel} doesn't match patches/{id}: record it again with scripts/demo.py --reel {id}")
     shown = need(re.search(rf'"{id}": \("{id}", "([^"]+)"', Path("scripts/pictures.py").read_text()), f"no picture of {id}")[1]
@@ -168,6 +169,7 @@ def parts(id):
     out = []
     for name, titles in SITE["effects"][id]:
         file = f"demo/{name}.m4a"
+        need(Path(file).exists(), f"no {file}, which site/site.json names")
         each = int(length(file) * RATE) // len(titles)
         out += [{"slug": re.sub(r"\W+", "-", t.lower()), "name": t, "file": file, "from": k * each, "to": (k + 1) * each, "notes": []} for k, t in enumerate(titles)]
     return out
@@ -274,7 +276,7 @@ def page(all_, kinds):
     hero = next(i for i in all_ if i["id"] == SITE["hero"]["synth"])
     synths = sum(i["kind"] != "Effects" for i in all_)
     menu, body = groups(all_, kinds)
-    videos = "".join(f'<li><a href="{esc(v["address"])}"><img src="pictures/{v["picture"]}" alt="" loading="lazy">{esc(v["title"])}</a></li>' for v in SITE["videos"])
+    videos = "".join(f'<li><a href="{esc(v["address"])}"><img src="pictures/{Path(v["picture"]).stem}.webp" alt="" loading="lazy">{esc(v["title"])}</a></li>' for v in SITE["videos"])
     return Template(Path("site/page.html").read_text()).substitute(
         said, style=Path("site/style.css").read_text(), script=Path("site/page.js").read_text(), address=SITE["address"], repo=REPO,
         synths=synths, effects=len(all_) - synths, menu=menu, groups=body,
@@ -282,6 +284,18 @@ def page(all_, kinds):
         keys=keys(), closeness=closeness(all_), get=get, release=release, state=state,
         videos=f'<section id="videos" aria-labelledby="videos-h"><h2 id="videos-h">Recreating the sounds of …</h2><ul class="videos">{videos}</ul></section>' if videos else "",
         owners=inline(" ".join(owners.split()), "README.md"), licences=markdown(section("README.md", "Licences"), "README.md"))
+
+
+def linked(text):
+    """Every link of the page to itself or to a file of the repository leads somewhere."""
+    ids = re.findall(r'\sid="([^"]+)"', text)
+    need(len(ids) == len(set(ids)), f"an id is there twice: {sorted(x for x in set(ids) if ids.count(x) > 1)}")
+    for to in re.findall(r'href="([^"]+)"', text):
+        if to.startswith("#"):
+            need(to[1:] in ids, f"nothing on the page is {to}")
+        elif to.startswith(f"{REPO}/blob/main/"):
+            path = html.unescape(to).removeprefix(f"{REPO}/blob/main/").partition("#")[0]
+            need(Path(path).exists(), f"the repository has no {path}")
 
 
 # ---- the files beside it ----
@@ -332,6 +346,7 @@ def build(all_, text):
         source = clean if id == hero else Path("demo", id + ".png")
         w = min(w, int.from_bytes(source.read_bytes()[16:20], "big"))
         jobs.append((webp, source, w, OUT / f"pictures/{id}-{w}.webp"))
+    jobs += [(webp, Path("site", v["picture"]), 640, OUT / f"pictures/{Path(v['picture']).stem}.webp") for v in SITE["videos"]]
     with ThreadPoolExecutor(6) as pool:
         quiet = sum(pool.map(lambda j: bool(j[0](*j[1:])), jobs))
     # what a message or a post shows of the link: the logo over the first synth
@@ -344,6 +359,8 @@ def build(all_, text):
     for f in ("app/icon/icon.svg", "logo/logo-on-light.svg", "logo/logo-on-dark.svg"):
         shutil.copy(f, OUT)
     (OUT / "index.html").write_text(text)
+    for f in re.findall(r'(?:src|href|value)="([\w-][^":#?]*\.\w+)"', text) + re.findall(r"([\w/-]+\.webp) \d+w", text) + re.findall(r'srcset="([\w-]+\.svg)"', text):
+        need((OUT / f).exists(), f"the page wants {f}, which wasn't made")
     files = [f for f in OUT.rglob("*") if f.is_file()]
     print(f"ok site: {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB in {OUT}; {quiet} clips stay quieter than the rest, held by their peaks")
 
@@ -353,6 +370,7 @@ if __name__ == "__main__":
     for i in all_:
         i["clips"] = parts(i["id"]) if i["id"] in SITE["effects"] else clips(i["id"])
     text = page(all_, kinds)
+    linked(text)
     if "--check" in sys.argv[1:]:
         print(f"ok site: {len(all_)} synths and effects, {sum(len(i['clips']) for i in all_)} clips")
     else:

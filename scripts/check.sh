@@ -1233,7 +1233,8 @@ got=$(host open click 1130 39 click 500 116 ctl '{"cmd":"sequence"}' | text)
 for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page 39 play 0 run 1 shot target/check/samplef83_$page.png; done
 }
 units() { scripts/tests.py; }
-jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 tape70 talke77 formats closing app units)
+site() { site/build.py --check; }
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 tape70 talke77 formats closing app units site)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

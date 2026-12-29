@@ -45,6 +45,8 @@ Optional: `cargo install kache --locked`. `check.sh` and `bundle.sh` then compil
 
 Installers for Mac and Windows: [making a release](notes/releasing.md), and [why they are made this way](notes/packaging.md).
 
+The website: `site/build.py` makes it from the documents, pictures and recordings here ([how, and what to do when its check fails](notes/website.md)).
+
 ## Layers
 
 | Crate | Does | Depends on |
@@ -96,6 +98,7 @@ Copy the crate of a similar one (Poly-S78 is the shortest with a table of parame
    Effects and Talk-E77 are not in it: the app has no sound input.
    [How the app hosts the synths](notes/app.md) has the design, and what Windows still needs.
 4. **Patches,** their volumes and their recording: [how patches work](patches/README.md#format). Demo audio is `.m4a`, never WAV.
+5. **Sounds for the website** (effects only): its recordings in `site/site.json`. A synth's come from its reel.
 
 ## Licences
 
