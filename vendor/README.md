@@ -89,7 +89,7 @@ in `../Cargo.toml`. Five patches, in `egui-baseview.patch`:
   the release, so the control stayed held (F-135). `scripts/winapp.c` checks it.
 - Files can be dragged onto an editor that asks for them, by setting egui's temporary value "takes files" to true. egui-baseview had
   the window refuse every file. All other editors still refuse them. `scripts/check.sh` drops a file on Mono-82 to see it refused.
-- Closing an editor deletes nothing of the host's drawing (F-000). egui-baseview deleted its OpenGL objects by number when its own context was
+- Closing an editor deletes nothing of the host's drawing (F-461). egui-baseview deleted its OpenGL objects by number when its own context was
   no longer current; if the host's was, the host lost its objects with the same numbers. They now end with the editor's context.
 
 To update: copy the new rev here the same way and re-apply the patch.

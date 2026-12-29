@@ -41,7 +41,7 @@ Because the host side is plain CLAP, loading synths from files later would chang
   the app closes it and opens it again.
 - **Drawing:** a panel makes its own OpenGL context current, and eframe doesn't notice. The app sets its own back after each
   frame. A panel must not touch the app's context either: one that closed used to delete the app's objects, and the bar stayed black
-  (F-000). `--tour` changes synth with the app's context current, the case that fails, and looks for the bar's text each time.
+  (F-461). `--tour` changes synth with the app's context current, the case that fails, and looks for the bar's text each time.
 - **Menu:** a panel is a view above the app's drawing, so egui's own menu would be hidden under it. The app uses the system's: an `NSMenu`, or a
   popup menu on Windows. It runs an event loop of its own until it closes. Sound and MIDI have their own threads and go on; so does the app's drawing on
   a Mac, because the menu opens after winit is done with the click. The panel's picture stands still. The computer's keys go to the menu, so the
@@ -54,7 +54,7 @@ plays a key; `--tour` opened them all. Moving the window to another screen is no
 the same scale but smaller keeps the old screen's limit until the panel is next opened. [Packaging](packaging.md) covers its installer and
 signing.
 
-- The menu of synths has only been compiled for Windows. The app's drawing should stand still while it is open.
+- The menu of synths has only been compiled for Windows, not opened there. The app's own drawing probably stands still while it is open.
 - `synth-plugin`'s live control and `scripts/synth` use Unix sockets.
 - `cpal`'s default there is WASAPI, with more delay than Core Audio. ASIO needs Steinberg's SDK, whose licence must be checked first.
 - `app/tests/midi.rs` makes its own MIDI ports, which Windows' MIDI interface can't.

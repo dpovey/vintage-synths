@@ -251,7 +251,9 @@ impl eframe::App for App {
         self.drawing.resume();
         let ended = self.piped.as_ref().is_some_and(|p| p.try_recv() == Err(TryRecvError::Disconnected));
         let touring = self.tour.as_ref().is_some_and(|t| t.looks > 0 || t.rest.len() > 0);
-        if ended || !touring && self.quit.is_some_and(|t| Instant::now() > t) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
+        // a tour may be late, but not for ever
+        let grace = Duration::from_secs(if touring { 30 } else { 0 });
+        if ended || self.quit.is_some_and(|t| Instant::now() > t + grace) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
         // for the lights and figures, and for keyboards and devices that come and go
         ctx.request_repaint_after(Duration::from_millis(100));
     }
@@ -380,7 +382,7 @@ impl App {
             if let Some(t) = rack.audio.trouble.as_ref().or(rack.unsaved.as_ref()).or(rack.damaged.as_ref()) { ui.label(RichText::new("⚠").color(AMBER)).on_hover_text(t); }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 if ui.button("‹ All synths").clicked() { self.home = true }
-                let synth = ui.button(format!("{name}  ⏷")).on_hover_text("Another synth");
+                let synth = ui.button(format!("{name}  ⏷"));
                 if synth.clicked() { open = Some((synth.rect.left(), synth.rect.bottom() + 2.0)) }
             });
         });
