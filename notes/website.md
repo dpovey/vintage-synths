@@ -53,8 +53,10 @@ It names the file to change. The likely ones:
 ## A new release
 
 1. Write `notes/release-<version>.md` with the headings of the last one.
-2. Change `release` in `site/site.json`: `version`, `file`, `sha256` and `size`.
-3. Set `out` to `true` once the file can be downloaded. Until then the page has no link to it.
+2. Change `release` in `site/site.json`: `version`, `file`, `sha256` and `size`. With "unsigned" in the file's name the page calls it an unsigned beta and takes "macOS blocks the installer" from the notes; without it,
+   the notes must not have that section.
+3. If there is a Windows release, put its tag in `windows`.
+4. Set `out` to `true` once the file can be downloaded. Until then the page links to no download.
 
 ## A song video
 

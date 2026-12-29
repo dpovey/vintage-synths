@@ -264,17 +264,24 @@ def page(all_, kinds):
     notes = f"notes/release-{r['version']}.md"
     heads = {"needs": "What you need", "blocked": "macOS blocks the installer", "install": "Install", "limits": "Known limits", "wrong": "If something is wrong"}
     here = [h.lower().replace(" ", "-") for h in heads.values()]
-    said = {k: markdown(section(notes, h).replace("`SHA-256 OF THE PKG`", f"`{r['sha256']}`" if r["sha256"] else "the number on the release page."), notes, here) for k, h in heads.items()}
-    need(r["file"] in said["blocked"], f"{notes} doesn't name {r['file']}")
+    signed = "unsigned" not in r["file"]   # then macOS opens it, and there is nothing to say about that
+    need(signed != (f"\n## {heads['blocked']}\n" in Path(notes).read_text()), f"{notes} and the file's name in site/site.json disagree on whether it is signed")
+    said = {k: "" if k == "blocked" and signed else
+            markdown(section(notes, h).replace("`SHA-256 OF THE PKG`", f"`{r['sha256']}`" if r["sha256"] else "the number on the release page."), notes, here) for k, h in heads.items()}
+    need(r["file"] in said["install"] + said["blocked"], f"{notes} doesn't name {r['file']}")
+    install, blocked = (f'<h3 id="{here[at]}">{heads[k]}</h3>\n{said[k]}' for at, k in ((2, "install"), (1, "blocked")))
+    said["left"], said["right"] = ("", install) if signed else (install, blocked)
     file = f"{REPO}/releases/download/v{r['version']}/{r['file']}"
     # until the release is out there is nothing to link to
-    get, release, state = "<p><strong>Not out yet.</strong> The first download will be here.</p>", "", f"Version {r['version']}, not out yet"
+    get, windows, release, state = "<p><strong>Not out yet.</strong> The first download will be here.</p>", "", "", f"Version {r['version']}, not out yet"
     if r["out"]:
         need(r["sha256"] and r["size"], "a release that is out needs its sha256 and size in site/site.json")
-        get = (f'<p class="get"><a class="cap" href="{file}">Download {r["version"]} for Mac</a> <span>Free, {r["size"]}. Unsigned beta: macOS blocks it until you allow it, '
-               '<a href="#macos-blocks-the-installer">as explained below</a>.</span></p>')
+        get = (f'<p class="get"><a class="cap" href="{file}">Download {r["version"]} for Mac</a> <span>Free, {r["size"]}.'
+               + ("" if signed else f' Unsigned beta: macOS blocks it until you allow it, <a href="#{here[1]}">as explained below</a>.') + "</span></p>")
+        if r["windows"]:
+            windows = f'<p>For Windows 11 there is <a href="{REPO}/releases/tag/{r["windows"]}">a beta that nobody has played on a real PC yet</a>.</p>'
         release = f'<p><a href="{REPO}/releases/tag/v{r["version"]}">Release page, with how to uninstall</a></p>'
-        state = f"Version {r['version']}, an unsigned beta"
+        state = f"Version {r['version']}" + ("" if signed else ", an unsigned beta")
     readme = section("README.md", "How close to the originals")
     owners = need(re.search(r"^The makers' product names.*?(?=\n\n|\Z)", readme, re.M | re.S), "the README's notice on the makers' names has changed")[0]
     hero = next(i for i in all_ if i["id"] == SITE["hero"]["synth"])
@@ -285,7 +292,7 @@ def page(all_, kinds):
         said, style=Path("site/style.css").read_text(), script=Path("site/page.js").read_text(), address=SITE["address"], repo=REPO,
         synths=synths, effects=len(all_) - synths, menu=menu, groups=body,
         hero_picture=picture(hero, "(min-width: 700px) 92vw, 220vw", HERO_WIDTHS, False), hero_player=player(hero, True), hero_name=hero["name"], hero_based=esc(based(hero))[0].lower() + esc(based(hero))[1:],
-        keys=keys(), closeness=closeness(all_), get=get, release=release, state=state,
+        keys=keys(), closeness=closeness(all_), get=get, windows=windows, release=release, state=state,
         videos=f'<section id="videos" aria-labelledby="videos-h"><h2 id="videos-h">Recreating the sounds of …</h2><ul class="videos">{videos}</ul></section>' if videos else "",
         owners=inline(" ".join(owners.split()), "README.md"), licences=markdown(section("README.md", "Licences"), "README.md"))
 
