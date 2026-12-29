@@ -14,11 +14,13 @@ For whoever publishes a version of the synths. What was decided and why is in [p
 
 Only the Apple account's holder can do this, on the Mac that builds the releases. Nothing here belongs in the repository, a chat or an email.
 
+First open [your account](https://developer.apple.com/account) and [App Store Connect](https://appstoreconnect.apple.com), and accept any agreement they show. Until then Apple can refuse steps 2 to 6.
+
 1. **Ask for a certificate.** Open Keychain Access (`open -a "Keychain Access"` in Terminal; if macOS offers Passwords instead, choose Keychain Access). Choose
    Keychain Access > Certificate Assistant > Request a Certificate From a Certificate Authority. Enter your email and name, leave the CA's email empty, choose
    "Saved to disk", and save. *It worked if* there is a `CertificateSigningRequest.certSigningRequest` file, and the login keychain has a new private key under your name.
 2. **Make the first certificate.** On [Certificates](https://developer.apple.com/account/resources/certificates/list) press +, choose **Developer ID Application**, and continue.
-   If it asks for a certification authority, choose **G2 Sub-CA**. Upload the file from step 1, download the certificate, and double-click it. If a keychain is asked for, choose login.
+   If it asks for a certification authority, choose **G2 Sub-CA**: [the older one ends on 1 February 2027](https://www.apple.com/certificateauthority/). Upload the file from step 1, download the certificate, and double-click it. If a keychain is asked for, choose login.
 3. **Make the second:** the same with **Developer ID Installer**, from the same file.
 4. **Check.** Run `security find-identity -v`. *It worked if* two lines say `Developer ID Application: YOUR NAME (TEAM)` and `Developer ID Installer: YOUR NAME (TEAM)`, and the
    last line says `2 valid identities found` or more. If they are missing, download Apple's [Developer ID G2 certificate](https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer),
@@ -27,10 +29,14 @@ Only the Apple account's holder can do this, on the Mac that builds the releases
    (the first time, press Request Access before that). Name it `notary`, give it the role **Developer**, and generate it. Download the `.p8` file: **Apple lets you do that once.** Leave the page open for the Issuer ID and Key ID.
 6. **Put the key in the keychain.** Run `xcrun notarytool store-credentials vintage-synths` and answer what it asks: the path of the `.p8` file (drag the file into the window), the Key ID and the Issuer ID.
    *It worked if* it says that the credentials were validated and saved, and `xcrun notarytool history --keychain-profile vintage-synths` gives no error.
+   If it says that agreements are missing or expired, accept them as above and run it again.
 7. **Keep copies.** In Keychain Access under My Certificates, select both certificates, choose File > Export Items, and save them as a `.p12` with a password. Put that and the
    `.p8` file in a password manager, then delete the files from the disk. Without them a new Mac needs new certificates.
 
-The first signed build asks for the Mac's password to use the private keys. Choose **Always Allow**, or it asks again for every file.
+**Stay at the Mac for the first signed build.** It stops and asks for the Mac's password to use the private key: once for `codesign`, which signs the synths, and near the end once for `productbuild`, which signs
+the installer. Choose **Always Allow**, or it asks again for every file.
+
+**From now on `mac.sh` sends each installer to Apple's notary** unless it is run with `SIGN=no`.
 
 ## Before each release
 
@@ -48,6 +54,8 @@ Step 6 needs only the Mac: nobody has a PC for it, and the page says so.
    Commit, push.
 4. **Mac:** close Logic and MainStage, then run `SIGN=must scripts/release/mac.sh BUILD` and `scripts/release/check-mac.sh BUILD/out`. `SIGN=must` stops if a certificate is missing. The check needs no installation. At the end it must say
    `all passed`, and Gatekeeper's line must say `accepted`.
+   If the wait for Apple's answer breaks off, don't build again. Look with `xcrun notarytool history --keychain-profile vintage-synths` until it says `Accepted`. Then run `xcrun stapler staple` with the `.pkg`, and after that, in its
+   folder, `shasum -a 256 NAME.pkg > NAME.pkg.sha256`: stapling changes the file.
 5. **Windows:** on GitHub, Actions > Windows installer > Run workflow. When it is green, download `windows-installer` from the run's page.
 6. **By hand,** on a Mac and a PC without the synths: install, open a project saved with the last release, play it, run the uninstaller. Follow the [Mac sheet](mac-test.md) and the [Windows sheet](windows-test.md).
    **Publish the very files you tried:** a second build of the same commit is another file. Compare their SHA-256 with the `.sha256` files.

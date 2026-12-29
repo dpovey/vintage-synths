@@ -24,7 +24,7 @@ want=(${(o)want}); got=(${(o)got})
 [[ "${(F)want}" == "${(F)got}" ]] && ok "$#got bundles, and nothing else" || fail "the bundles differ: ${${got:|want}[*]:t} ${${want:|got}[*]:t}"
 [[ -x "$A/Uninstall.command" && -s "$A/Licences.txt" ]] && ok "uninstaller and licences" || fail "no uninstaller or licences"
 # inside the page: productbuild leaves out a file that its script doesn't name
-grep -q 'src="data:image/png;base64,[A-Za-z0-9+/=]\{1000,\}"' "$X/Resources/welcome.html" && ! grep -o 'src="[^"]*"' "$X/Resources/welcome.html" | grep -qv '^src="data:' \
+[[ "$(xmllint --html --xpath 'concat(count(//img), " ", //img/@src)' "$X/Resources/welcome.html" 2>/dev/null)" == "1 data:image/png;base64,$(base64 -i scripts/release/mac/logo.png)" ]] \
   && ok "the first page has its picture" || fail "the first page lacks its picture"
 (( $(grep -c '<key>choiceIdentifier</key>' "$X/choices.xml") >= 4 * $#plugins )) && ok "a choice of each plug-in and format" || fail "choices"
 
@@ -42,7 +42,11 @@ for b in $got; do
 done
 (( $#wrong == 0 )) && ok "universal, version $v, macOS 11, hardened runtime, no strange libraries or paths" || { bad=1; print -l "FAIL "${^wrong}; }
 pkgutil --check-signature "$pkg" | sed -n '2p' | sed 's/^ */     the installer: /' || true
-spctl --assess --type install "$pkg" 2>&1 | sed 's/^/     Gatekeeper: /' || true
+gate=$(spctl --assess --type install -vv "$pkg" 2>&1) || true; print -l "     Gatekeeper: "${^${(f)gate}}
+# mac.sh names a file that macOS will block -unsigned or -not-notarised
+if [[ $pkg != *-(unsigned|not-notarised).pkg ]]; then
+  [[ $gate == *": accepted"* && $gate == *"source=Notarized Developer ID"* ]] && xcrun stapler validate -q "$pkg" && ok "signed, notarised, and Apple's ticket is in the file" || fail "macOS would block it, or would have to ask Apple first"
+fi
 
 # what a project knows them by must be as in the last release, whose list is kept in the repository
 app="$A/Vintage Synths.app/Contents/MacOS/Vintage Synths"

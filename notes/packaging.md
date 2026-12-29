@@ -32,9 +32,9 @@ The [flow diagram](packaging-flow.html) shows each step as it is and as the rele
 
 On 29 Dec 2026, version 0.2.0: the app and all 28 plug-ins, two of which hold a second unit.
 
-| Check | Mac installer | Windows installer, on GitHub's Windows Server 2025 |
+| Check | Mac installer, from 845781a | Windows installer, from 4a37bf7, on GitHub's Windows Server 2025 |
 |---|---|---|
-| Built | by one command; 351 MB | by one workflow, with Microsoft's compiler; 17 MB; about 12 minutes with its checks |
+| Built | by one command; 353 MB | by one workflow, with Microsoft's compiler; 21 MB; about 17 minutes with its checks |
 | Contents | everything there and nothing else, both processors, no library that macOS lacks, no builder's folder | everything there and nothing else |
 | Installed and uninstalled | not installed. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
 | Audio Units: `auval` | all 30 pass | none on Windows |

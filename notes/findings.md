@@ -82,6 +82,8 @@ and three effects.
   `notes/packaging.md` (A parameter's place in the list). Affects: every new parameter after 0.2.0.
 - **F-494** (2026-12-29, measured) `productbuild` packs only the pictures that its script names, so a picture that the installer's welcome page refers to is missing from the `.pkg`. The logo is therefore inside the page itself. Seen
   in the unpacked installer, and the page drawn by Quick Look, not by the Installer. Evidence: `scripts/release/mac.sh`, `scripts/release/check-mac.sh`.
+- **F-497** (2026-12-29, measured) The first page of the unsigned 0.2.0 installer built from 845781a holds the logo byte for byte. `check-mac.sh` in that commit says it doesn't, because its pattern is one that macOS's own `grep`
+  refuses; the next commit compares the picture itself. Affects: the release's tag, which goes on 845781a.
 - **F-486** (2026-12-29, measured) macOS rejects the unsigned `.pkg` of 0.2.0 with a browser's quarantine mark on it ("no usable signature"), so its user must allow it in System Settings. No file inside carries the mark, nor
   does any of 207 other plug-ins on one Mac, and the process that runs Audio Units for Logic is allowed to load code Apple hasn't signed (macOS 27.2). Evidence: `spctl`, `xattr` and `codesign`. Affects: release.
 - **F-487** (2026-12-29, unverified) The synths and the app should open without a second block once that installer has run, by F-486 and Apple's documentation. Nothing was installed to see it. Evidence: `notes/packaging.md` (Mac).
