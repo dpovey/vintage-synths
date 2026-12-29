@@ -65,9 +65,10 @@ def alive(path):
     return True
 
 
-def running():
+def running(process=None):
+    """The synths that answer: all, or those in one process, without waiting for the others."""
     out = []
-    for p in sorted(glob.glob(DIR + "/*.sock")):
+    for p in sorted(glob.glob(f"{DIR}/*-{process or '*'}-*.sock")):
         try:
             s = Synth(p)
             s.info = s.ask("info")
@@ -88,7 +89,7 @@ def running():
 
 
 def pick(to):
-    all_ = running()
+    all_ = running(to if (to or "").isdecimal() else None)
     some = [s for s in all_ if to is None or to.lower() == s.info["synth"].lower() or to == str(s.info["pid"])
             or to == os.path.basename(s.path)[:-5]]
     if len(some) == 1:

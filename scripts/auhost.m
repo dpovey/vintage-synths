@@ -20,6 +20,7 @@
 //     open               open the editor window, behind the desktop picture
 //     shot FILE.png      photograph the editor, without the window's title bar
 //     click X Y | rclick X Y | drag X Y DY    mouse in the editor, points from the top left
+//     twice X Y          a double click
 //     pull X Y DX DY     a drag in any direction; `hold X Y DX DY` leaves the button down and `drop` lets it go
 //     force STAGE P      while it is down: a trackpad's pressure, 0 to 1 within a click (stage 1) or a deep one (2)
 //     onto FILE          drag this file onto the editor and let it go there; says whether the editor took it
@@ -35,9 +36,9 @@
 #import <AudioUnit/AUCocoaUIView.h>
 #include <dlfcn.h>
 #include <glob.h>
-#include <mach/mach.h>
-#include <pthread.h>
+#include <pthread/introspection.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #define CK(x) do { OSStatus e_ = (x); if (e_) { fprintf(stderr, "%s: %d\n", #x, (int)e_); exit(1); } } while (0)
@@ -140,15 +141,12 @@ static void until(const char *what, BOOL (^happened)(void)) {
 }
 // The editor reads the mouse and the keyboard at the start of a pass, so what was sent before it counts from then on.
 static void look(int n) { long to = passes + n; until("the editor", ^{ return (BOOL)(passes >= to); }); }
-// A synth reads a sound file on a thread of this name, and its editor takes the result in a pass after that.
-static BOOL reading(void) {
-  thread_act_array_t all; mach_msg_type_number_t n; BOOL found = NO; if (task_threads(mach_task_self(), &all, &n)) return NO;
-  for (mach_msg_type_number_t i = 0; i < n; i++) {
-    char name[64] = ""; pthread_t t = pthread_from_mach_thread_np(all[i]);
-    if (t && !pthread_getname_np(t, name, sizeof name) && !strcmp(name, "sample")) found = YES;
-    mach_port_deallocate(mach_task_self(), all[i]);
-  }
-  vm_deallocate(mach_task_self(), (vm_address_t)all, n * sizeof *all); return found;
+// A synth reads a sound file on a thread of this name, whether it can use it or not, and its editor takes what came of it in a pass after that.
+static atomic_long filesRead; static pthread_introspection_hook_t otherHook;
+static void thread(unsigned event, pthread_t t, void *at, size_t size) {
+  char name[64] = "";
+  if (event == PTHREAD_INTROSPECTION_THREAD_TERMINATE && !pthread_getname_np(t, name, sizeof name) && !strcmp(name, "sample")) filesRead++;
+  if (otherHook) otherHook(event, t, at, size);
 }
 static void block(AudioUnit u, float *l, float *r) {
   prepare();
@@ -240,6 +238,19 @@ static void hold(double x, double y, double dx, double dy) {
   heldX = x + dx; heldY = y + dy;
   for (int i = 1; i <= 10 && (dx || dy); i++) { [held mouseDragged:event(NSEventTypeLeftMouseDragged, x + dx * i / 10, y + dy * i / 10)]; look(1); }
 }
+// Two presses with a pass between them. The editor takes them for a double click if they come within 350 ms by the clock, so they are made again if
+// this process was held up that long: then they were two single clicks.
+static void twice(double x, double y) {
+  __block double took;
+  until("two quick presses", ^{
+    held = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)]; [held mouseMoved:event(NSEventTypeMouseMoved, x, y)]; look(2);
+    double from = NSProcessInfo.processInfo.systemUptime;
+    for (int i = 0; i < 2; i++) {
+      [held mouseDown:event(NSEventTypeLeftMouseDown, x, y)]; look(1); took = NSProcessInfo.processInfo.systemUptime - from;
+      [held mouseUp:event(NSEventTypeLeftMouseUp, x, y)]; look(1); }
+    return (BOOL)(took < .35); });
+  held = nil; settle();
+}
 static void drop(void) { [held mouseUp:event(NSEventTypeLeftMouseUp, heldX, heldY)]; held = nil; settle(); }
 static void type(NSString *text) {
   NSView *t = [win.contentView hitTest:NSMakePoint(10, 10)];
@@ -263,9 +274,9 @@ static void onto(NSString *file) {
   [d.draggingPasteboard declareTypes:@[NSFilenamesPboardType] owner:nil];
   NSString *path = [NSURL fileURLWithPath:file].path; if (![d.draggingPasteboard setPropertyList:@[path] forType:NSFilenamesPboardType]) { fprintf(stderr, "no pasteboard\n"); exit(1); }
   id<NSDraggingInfo> info = (id)d; BOOL took = [t draggingEntered:info] != NSDragOperationNone; look(1);
-  if (took) { [t draggingUpdated:info]; look(1); took = [t performDragOperation:info]; }
+  long before = filesRead; if (took) { [t draggingUpdated:info]; look(1); took = [t performDragOperation:info]; }
   printf("onto: %s\n", took ? "taken" : "refused"); [d.draggingPasteboard releaseGlobally];
-  look(1); until("the file to be read", ^{ return (BOOL)!reading(); }); settle();
+  if (took) until("the file to be read", ^{ return (BOOL)(filesRead > before); }); settle();
 }
 static void rclick(double x, double y) {
   NSView *t = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
@@ -323,6 +334,7 @@ int main(int c, char **v) { @autoreleasepool {
   if (colon) { effect = YES; chained = colon[-1] == '+'; if (s[4] == '1') { ins = 1; if (s[5] == '1') outs = 1; } s = colon + 1; }
   AudioComponentDescription d = {keys ? 'aumf' : effect ? 'aufx' : 'aumu', s[0] << 24 | s[1] << 16 | s[2] << 8 | s[3], 'Dpvy', 0, 0};
   Dl_info own; dladdr(dlsym(h, factory), &own); plugin = own.dli_fbase;
+  otherHook = pthread_introspection_hook_install(thread);
   comp = AudioComponentRegister(&d, CFSTR("Dpvy: test"), 0x7fffffff, (AudioComponentFactoryFunction)dlsym(h, factory));
   au = make();
   for (int i = 3; i < c; i++) {
@@ -355,6 +367,7 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"onto"]) onto(@(ARG));
     else if ([a isEqual:@"type"]) type(@(ARG));
     else if ([a isEqual:@"click"]) { double x = atof(ARG), y = atof(ARG); hold(x, y, 0, 0); drop(); }
+    else if ([a isEqual:@"twice"]) { double x = atof(ARG), y = atof(ARG); twice(x, y); }
     else if ([a isEqual:@"drag"]) { double x = atof(ARG), y = atof(ARG), dy = atof(ARG); hold(x, y, 0, dy); drop(); }
     else if ([a isEqual:@"pull"] || [a isEqual:@"hold"]) {
       double x = atof(ARG), y = atof(ARG), dx = atof(ARG), dy = atof(ARG); hold(x, y, dx, dy); if ([a isEqual:@"pull"]) drop(); }

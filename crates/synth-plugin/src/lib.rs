@@ -489,7 +489,7 @@ impl<I: Instrument> Synth<I> {
     }
 
     fn song(&mut self, t: &nih_plug::prelude::Transport) -> Transport {
-        let at = t.pos_beats().filter(|_| t.playing);
+        let at = t.pos_beats().filter(|b| t.playing && b.is_finite());
         // a host may say it plays without moving: then only its tempo counts
         let moving = at != self.song;
         self.song = at;

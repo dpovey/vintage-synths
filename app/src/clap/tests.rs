@@ -158,7 +158,7 @@ fn header<T>(type_: u16) -> clap_event_header {
     clap_event_header { size: size_of::<T>() as u32, time: 0, space_id: CLAP_CORE_EVENT_SPACE_ID, type_, flags: 0 }
 }
 
-/// A host may send what isn't a number: as a parameter's value or modulation, with a note, or as the song's tempo and place. A synth that takes it
+/// A host may send what isn't a number: as a parameter's value or modulation, with a note, or as the song's tempo. A synth that takes it
 /// may calculate for ever, and the host's audio with it.
 #[test]
 fn what_is_not_a_number_changes_nothing() {
@@ -200,12 +200,13 @@ fn what_is_not_a_number_changes_nothing() {
                     send(&mut s, &[&x.header], None);
                 }
             }
-            for (tempo, beat) in [(odd, 1.0), (120.0, odd), (odd, odd)] {
+            // the place in beats, or in seconds, from which the beats are then worked out with the tempo
+            for timeline in [CLAP_TRANSPORT_HAS_BEATS_TIMELINE, CLAP_TRANSPORT_HAS_SECONDS_TIMELINE] {
                 let mut t = unsafe { std::mem::zeroed::<clap_event_transport>() };
                 t.header = header::<clap_event_transport>(CLAP_EVENT_TRANSPORT);
-                t.flags = CLAP_TRANSPORT_HAS_TEMPO | CLAP_TRANSPORT_HAS_BEATS_TIMELINE | CLAP_TRANSPORT_HAS_TIME_SIGNATURE | CLAP_TRANSPORT_IS_PLAYING;
-                (t.tempo, t.tsig_num, t.tsig_denom) = (tempo, 4, 4);
-                t.song_pos_beats = (beat * clap_sys::fixedpoint::CLAP_BEATTIME_FACTOR as f64) as i64;
+                t.flags = CLAP_TRANSPORT_HAS_TEMPO | timeline | CLAP_TRANSPORT_HAS_TIME_SIGNATURE | CLAP_TRANSPORT_IS_PLAYING;
+                (t.tempo, t.tsig_num, t.tsig_denom) = (odd, 4, 4);
+                (t.song_pos_beats, t.song_pos_seconds) = (clap_sys::fixedpoint::CLAP_BEATTIME_FACTOR, clap_sys::fixedpoint::CLAP_SECTIME_FACTOR);
                 for _ in 0..4 { send(&mut s, &[], Some(&t)); }
             }
         }

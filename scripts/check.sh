@@ -4,9 +4,12 @@ set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
 mkdir -p target/check
-# Runs in different worktrees don't disturb each other, but two in this one would write the same files. The system lets the lock go when its owner ends.
+# Two runs in this worktree would write the same files. (In different ones they can run at the same time.) The system lets the lock go when its owner ends.
 zmodload zsh/system; : >> target/check/lock
 zsystem flock -t 0 target/check/lock 2>/dev/null || { echo "waiting for another scripts/check.sh that uses ${PWD}/target/check"; zsystem flock target/check/lock; }
+# What it has started ends with it. (Nothing can see to that after a kill -9.)
+finish() { local c; for c in $(pgrep -P $1); do finish $c; kill $c 2>/dev/null || true; done; }
+trap 'finish $$; exit 143' TERM HUP
 rm -rf target/check/jobs; mkdir -p target/check/jobs
 SECONDS=0
 step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
@@ -119,6 +122,11 @@ steps $A$E$C$A 4     set Arpeggio=3 set Hold=1 set 'Arpeggio Clock=4' play 0 $ch
 steps $A$A$C$C$E 5   set Arpeggio=1 set 'Arpeggio Clock=4' tempo 70.3125 play 0 $chord
 steps $A$A$C$C$E 5   set Arpeggio=1 set 'Arpeggio Clock=2' $chord
 }
+# waits until the synth in process $pid can be reached; then $s speaks to it
+answers() {
+  local end=$((SECONDS + 30)); s=(scripts/synth --to $pid)
+  until $s get cutoff >/dev/null 2>&1; do kill -0 $pid && ((SECONDS < end)) || { echo "FAIL no synth in process $pid"; exit 1; }; sleep .1; done
+}
 poly() {
 use Poly-78 Po78
 host midi 90 30 64 midi 90 34 64 midi 90 37 64 midi 90 3B 64 midi 90 3E 64 run 1 state
@@ -140,10 +148,10 @@ host open click 1079 27 rclick 390 162 shot target/check/list.png
 expect 'Cutoff = 0.3300' open click 1079 27 click 390 243 click 480 60 get Cutoff
 # the command-line tool against a synth running in real time, for as long as the tool needs
 target/auhost $DYLIB $SUB live 60 > target/check/live.txt 2>&1 & local pid=$!
-s=(scripts/synth --to $pid); for i in {1..30}; do $s get cutoff >/dev/null 2>&1 && break; sleep .1; done
+answers
 $s patch "warm pad"; $s set cutoff=0.7 track=Full fx_chorus=On fx_chorus_mix=0.3 fx_echo_time='250 ms'; $s play "60+64:.3:.1 67:.2:~ 72:.2"
 rm -f target/check/saved.json; $s save target/check/saved.json; for x in '"cutoff": 0.7' '"fx_chorus": 1.0' '"fx_chorus_mix": 0.3' '"fx_echo_time": 0.25'; do grep -q "$x" target/check/saved.json; done
-[[ $($s get track) == *Full* && $(scripts/synth list) == *'Warm Pad'* ]] || { echo "FAIL scripts/synth"; kill $pid; exit 1; }
+[[ $($s get track) == *Full* && $(scripts/synth list) == *"process $pid, preset Warm Pad"* ]] || { echo "FAIL scripts/synth"; kill $pid; exit 1; }
 kill $pid; wait $pid; [[ $(<target/check/live.txt) != *'peak 0.0000'* ]] && echo "ok   scripts/synth" || { echo "FAIL scripts/synth played nothing"; exit 1; }
 }
 three() {
@@ -868,14 +876,16 @@ for p in $P; do grep -qE 'KIND=(effect|vocoder)' plugins/$p/bundle.env || grep -
 # with no sound device, every synth's panel in turn; then one is set and played from outside, and is as it was left the next time
 APP="target/Vintage Synths.app/Contents/MacOS/Vintage Synths"; D=target/check/app; rm -rf $D
 "$APP" --silent --data $D --tour --for 6 | grep -q '^peak' && echo "ok   every panel" || { echo "FAIL the tour"; exit 1; }
-"$APP" --silent --data $D --synth poly78 --for 4 > target/check/app-run.txt & local pid=$!
-s=(scripts/synth --to $pid); for i in {1..30}; do $s get cutoff >/dev/null 2>&1 && break; sleep .1; done
-$s set cutoff=0.25; $s play "60+64:.5"; wait $pid
+# it runs until this end of the pipe is closed
+rm -f $D.pipe; mkfifo $D.pipe
+"$APP" --silent --data $D --synth poly78 --piped < $D.pipe > target/check/app-run.txt & local pid=$!; exec 8> $D.pipe
+answers
+$s set cutoff=0.25; $s play "60+64:.5"; exec 8>&-; wait $pid
 [[ $(<target/check/app-run.txt) == 'peak 0.'[1-9]* ]] && echo "ok   scripts/synth: $(<target/check/app-run.txt)" || { echo "FAIL the app played nothing"; exit 1; }
-"$APP" --silent --data $D --for 3 > /dev/null & pid=$!
-s=(scripts/synth --to $pid); for i in {1..30}; do $s get cutoff >/dev/null 2>&1 && break; sleep .1; done
+"$APP" --silent --data $D --piped < $D.pipe > /dev/null & pid=$!; exec 8> $D.pipe
+answers
 [[ $($s get cutoff) == 'cutoff '*' 0.25 '* && $(scripts/synth list) == *"Poly-78, process $pid"* ]] && echo "ok   settings are kept" || { echo "FAIL settings are lost"; exit 1; }
-wait $pid
+exec 8>&-; wait $pid
 }
 # an effect's last run, by what it printed
 through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
@@ -898,7 +908,7 @@ expect 'Chorus = 2.0000' open click 183 148 click 131 148 get Chorus
 expect 'Chorus = 0.0000' open click 79 148 get Chorus
 expect 'Chorus = 1.0000' open click 183 80 get Chorus
 expect 'Mix = 0.7*' open drag 315 123 -36 get Mix
-expect 'Mix = 0.5652' open drag 315 123 -36 click 315 123 click 315 123 get Mix
+expect 'Mix = 0.5652' open drag 315 123 -36 twice 315 123 get Mix
 # nothing here can be bound, played or opened: right-clicks and clicks beside the controls do nothing
 expect 'Mix = 0.5652' open rclick 315 123 click 200 24 click 390 100 get Mix
 host open tone 440 .3 shot target/check/chorus82.png
@@ -930,7 +940,7 @@ expect 'Output = 2.0000' open click 285 258 get Output
 expect 'Delay Bias = 0.6*' open drag 515 142 -40 get 'Delay Bias'
 expect 'Control Sensitivity = 0.1*' open drag 285 70 36 get 'Control Sensitivity'
 expect 'Fault = 0.5*' open drag 392 252 -90 get Fault
-expect 'Fault = 0.0000' open drag 392 252 -90 click 392 252 click 392 252 get Fault
+expect 'Fault = 0.0000' open drag 392 252 -90 twice 392 252 get Fault
 host open tone 440 .3 shot target/check/phase74.png
 }
 tape70() {
@@ -1030,7 +1040,8 @@ got=$(host open onto target/check/drop.wav run .3 save target/check/sample83.pli
 rm target/check/drop.wav
 [[ $(host load target/check/sample83.plist run .1 ctl '{"cmd":"sounds"}' | names) == $got ]] && echo "ok   it comes back with the project" || { echo "FAIL the project lost a sound"; exit 1; }
 [[ $(host load target/check/sample83.plist run .1 midi 90 39 64 run .5 run .3 | tail -1) == *'pitch 2'[12]* ]] && echo "ok   at its own pitch" || { echo "FAIL a loaded sound is out of tune"; exit 1; }
-[[ $(host open onto target/check/bad.wav run .3 ctl '{"cmd":"sounds"}' | names) != *BAD* ]] && echo "ok   a damaged file is refused" || { echo "FAIL a damaged file was taken"; exit 1; }
+got=$(host open onto target/check/bad.wav run .3 ctl '{"cmd":"sounds"}' | names)
+[[ $got == *'"ok":true'* && $got != *BAD* ]] && echo "ok   a damaged file is refused" || { echo "FAIL a damaged file was taken"; exit 1; }
 # patterns: silent until the song plays, with it and with PLAY; kept by the project
 tram='{"cmd":"patch","name":"clockwork tram"}'
 [[ $(host ctl $tram run 1 run 1 | tail -1) == *'peak 0.0000'* ]] && echo "ok   a pattern waits for the song" || { echo "FAIL a pattern plays by itself"; exit 1; }

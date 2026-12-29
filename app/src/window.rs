@@ -7,7 +7,7 @@ use crate::keys::Keys;
 use crate::rack::Rack;
 use crate::synths::{self, Entry};
 use eframe::egui::{self, Align, Color32, FontData, FontDefinitions, FontFamily, FontId, Layout, RichText, Sense, Stroke, StrokeKind, Vec2, vec2};
-use std::sync::Arc;
+use std::sync::{Arc, mpsc::{Receiver, Sender, TryRecvError, channel}};
 use std::time::{Duration, Instant};
 
 /// The first page: as it opens if the screen has room, with every synth in view, and as small as it goes.
@@ -42,6 +42,7 @@ struct App {
     /// The page about the app covers the first one.
     about: bool,
     quit: Option<Instant>,
+    piped: Option<Receiver<()>>,
     /// For checks: how long each synth stays on, and what is still to come.
     tour: Option<(Duration, Instant, std::slice::Iter<'static, Entry>)>,
 }
@@ -62,11 +63,11 @@ fn drawn() -> Option<egui::IconData> {
     Some(egui::IconData { width: i.size[0] as u32, height: i.size[1] as u32, rgba: i.pixels.iter().flat_map(|c| c.to_srgba_unmultiplied()).collect() })
 }
 
-/// Returns when the window is closed, or after `quit` seconds, spent on every synth in turn for a `tour`.
+/// Returns when the window is closed, or after `quit` seconds, spent on every synth in turn for a `tour`, or if `piped` when the standard input ends.
 ///
 /// `background` is for checks: the window doesn't take the keyboard from another app. On a Mac it is out of sight behind the
 /// desktop picture; elsewhere it stays in front, so that it draws.
-pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool, size: Option<Vec2>) -> eframe::Result {
+pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: bool, size: Option<Vec2>) -> eframe::Result {
     let (home, size) = (rack.playing.is_none(), size.unwrap_or(HOME));
     let mut viewport = egui::ViewportBuilder::default().with_inner_size(size).with_resizable(home).with_maximize_button(false).with_icon(icon());
     if home { viewport = viewport.with_min_inner_size(LEAST) }
@@ -94,6 +95,14 @@ pub fn run(rack: Rack, quit: Option<f32>, tour: bool, background: bool, size: Op
             about: false,
             tour: quit.filter(|_| tour).map(|s| (Duration::from_secs_f32(s / synths::ALL.len() as f32), Instant::now(), synths::ALL.iter())),
             quit: quit.map(|s| Instant::now() + Duration::from_secs_f32(s)),
+            piped: piped.then(|| {
+                let (open, ended) = channel();
+                std::thread::spawn(move || {
+                    let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+                    drop::<Sender<()>>(open);
+                });
+                ended
+            }),
         }))
     }));
     if let Err(e) = &end && quit.is_none() {
@@ -192,14 +201,15 @@ impl eframe::App for App {
             if self.settled > 10 && (now - size).length() > 1.0 { (self.size, self.home_size) = (now, now) }
         }
         self.drawing.resume();
-        if self.quit.is_some_and(|t| Instant::now() > t) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
+        let ended = self.piped.as_ref().is_some_and(|p| p.try_recv() == Err(TryRecvError::Disconnected));
+        if ended || self.quit.is_some_and(|t| Instant::now() > t) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
         // for the lights and figures, and for keyboards and devices that come and go
         ctx.request_repaint_after(Duration::from_millis(100));
     }
 
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         if let Some(rack) = self.rack.take()
-            && self.quit.is_some()
+            && (self.quit.is_some() || self.piped.is_some())
         {
             println!("peak {:.4} load {:.2}% delay {:.1} ms", rack.audio.peak(), rack.audio.load() * 100.0, rack.delay().unwrap_or(0.0) * 1e3);
         }
