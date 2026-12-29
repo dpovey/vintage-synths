@@ -24,7 +24,7 @@ button:hover{border-color:var(--fg)}button:focus-visible,input:focus-visible{out
 .panel h2{font-size:17px;margin:0;text-wrap:balance}
 .panel p{margin:6px 0 0;max-width:70ch}
 .panel .from{font-size:13px;color:var(--dim)}.panel .from.ours{color:var(--ours)}
-.try{display:flex;gap:12px;align-items:center;margin-top:8px;font-size:13px}.try label{flex:1;max-width:340px}.try[hidden]{display:none}
+.try{display:flex;gap:12px;align-items:center;margin-top:8px;font-size:13px}.try label{flex:1;max-width:340px}.try[hidden],button[hidden]{display:none}
 .draw{grid-area:d;overflow-x:auto}
 .scope{grid-area:s}
 #g{display:block;width:100%;min-width:700px;height:auto}
@@ -33,6 +33,7 @@ button:hover{border-color:var(--fg)}button:focus-visible,input:focus-visible{out
 .w{fill:none;stroke:var(--rest);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
 .whit{fill:none;stroke:transparent;stroke-width:13;cursor:pointer}
 .w.sel{stroke-width:5}
+.whit:focus{outline:none}.whit:focus-visible{stroke:color-mix(in srgb,var(--fg) 25%,transparent)}
 .dot{fill:var(--rest)}
 .part{cursor:pointer;outline:none}
 .part .s{fill:none;stroke:var(--fg);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
@@ -52,10 +53,10 @@ canvas{display:block;width:100%;height:92px;border-bottom:1px solid var(--line);
 <body>
 <div class="wrap">
   <div class="controls" id="controls">
-    <button id="strike">Strike in slow motion</button><button id="hear">Hear it</button>
+    <button id="strike">Strike in slow motion</button><button id="hear">Hear it</button><button id="reset" hidden>Put all values back</button>
   </div>
   <section class="panel" aria-live="polite"><h2 id="pn"></h2><p class="from" id="pf"></p><p id="pt"></p>
-    <div class="try" id="try"><label><span>Try another value<output id="oTry"></output></span><input type="range" id="scale" min="-2" max="2" step="0.05" value="0"></label><button id="reset">Put all back</button></div></section>
+    <div class="try" id="try"><label><span>Try another value<output id="oTry"></output></span><input type="range" id="scale" min="-2" max="2" step="0.05" value="0"></label></div></section>
   <div class="draw"><svg id="g" viewBox="{{box}}" role="group" aria-label="{{title}}. Select a part or a wire."></svg></div>
   <div class="scope">
     <h3>Time <span id="when"></span></h3>
@@ -134,7 +135,9 @@ const knobs=D.knobs.map(([name,at])=>slider(name,0,1,.015625,at,x=>Math.round(x*
 for(const[x,y,a,t]of D.titles)add(g,'text',{x,y,'text-anchor':a,class:'h'},t);
 const wires=D.nets.map(()=>[]);
 for(const[n,points]of D.wires){if(n<0){add(g,'polyline',{points,class:'gnd'});continue}
- wires[n].push(add(g,'polyline',{points,class:'w'}));const h=add(g,'polyline',{points,class:'whit'});add(h,'title',{},D.nets[n]);h.onclick=()=>pickNet(n)}
+ wires[n].push(add(g,'polyline',{points,class:'w'}));const h=add(g,'polyline',{points,class:'whit'});add(h,'title',{},D.nets[n]);h.onclick=()=>pickNet(n);
+ // one stop for the keyboard on each net
+ if(wires[n].length==1){h.setAttribute('tabindex',0);h.setAttribute('role','button');h.setAttribute('aria-label','Wire: '+D.nets[n]);h.onkeydown=k=>{if(k.key=='Enter'||k.key==' '){k.preventDefault();pickNet(n)}}}}
 for(const[x,y,n]of D.dots)wires[n].push(add(g,'circle',{cx:x,cy:y,r:4,class:'dot'}));
 for(const[x,y]of D.grounds)add(g,'path',{class:'gnd',d:`M${x-10} ${y}h20M${x-6} ${y+5}h12M${x-2} ${y+10}h4`});
 const els=[],labels=[];
@@ -156,17 +159,17 @@ D.parts.forEach((part,id)=>{const{kind:t,x,y,up,value:v,label}=part,e=add(g,'g',
  e.onclick=()=>pick(id);e.onkeydown=k=>{if(k.key=='Enter'||k.key==' '){k.preventDefault();pick(id)}}});
 let rec,values={},sel=0,net=0,time=.02,anim=0;
 const num=i=>+$(i).value,ground=n=>n<0||D.devices.some(d=>d.is=='level'&&d.sum==n);
-// the scope shows what a part gives: its output or wiper, else its right or lower end, else the other one
-function pick(id){sel=id;const p=D.parts[id],n=p.pins.map(q=>q[2]);let at='AP'.includes(p.kind)?n[2]:n[1]??n[0];if(ground(at)||(p.kind=='Q')||(p.kind=='D'&&p.up))at=p.kind=='Q'?D.devices.find(d=>d.collector==n[0]).at:n[0];pickNet(at,true)}
+// the scope shows what comes out of a part; if that is a sum, which stays at 0 V, what goes in
+function pick(id){sel=id;const p=D.parts[id];pickNet(ground(p.gives)?p.pins.find(q=>!ground(q[2]))[2]:p.gives,true)}
 function pickNet(n,keep){if(!keep)sel=null;net=n;panel();draw()}
-function mark(id){const p=D.parts[id];labels[id].textContent=((p.no?p.no+' ':'')+fmt(p.kind,values[id]??p.value)).trim()}
+function mark(id){const p=D.parts[id],v=fmt(p.kind,values[id]??p.value);labels[id].textContent=((p.no?p.no+' ':'')+v).trim();els[id].setAttribute('aria-label',p.name+', '+v);$('reset').hidden=!Object.keys(values).length}
 function panel(){els.forEach((e,i)=>e.setAttribute('aria-pressed',i===sel));
  wires.forEach((w,n)=>w.forEach(w=>w.classList.toggle('sel',n==net)));
  const p=sel!=null&&D.parts[sel],edit=!!(p&&p.value);$('try').hidden=!edit;
  if(!p){$('pn').textContent=D.nets[net];$('pf').textContent='A wire';$('pf').className='from';$('pt').textContent='Every point along it has the same voltage. The scope shows it during the strike.';return}
  $('pn').textContent=p.name+(p.no?`, ${p.no}`:'')+(p.value?`: ${fmt(p.kind,values[sel]??p.value)}`:'');
  $('pf').className='from'+(p.origin==2?' ours':'');
- $('pf').textContent=['From the service notes','From the service notes: the value of later machines','Fitted or added by us','Simplified in the plug-in'][p.origin];
+ $('pf').textContent=['From the service notes','From the service notes: the value of later machines','Fitted or added by us','Simplified in the plug-in','Where this value is from isn’t recorded'][p.origin];
  $('pt').textContent=p.says;
  if(edit){$('scale').value=Math.log2((values[sel]??p.value)/p.value);$('oTry').textContent=values[sel]?`${fmt(p.kind,values[sel])} (was ${fmt(p.kind,p.value)})`:fmt(p.kind,p.value)}}
 function run(){rec=simulate(D,knobs.map(k=>+k.value),+hard.value,values);draw()}
@@ -191,7 +194,7 @@ $('time').oninput=()=>{stop();time=num('time');draw()};
 $('strike').onclick=()=>{if(anim)return stop();$('strike').textContent='Stop';const from=performance.now();
  const f=t=>{time=Math.min(1,Math.max(0,t-from)/15000);draw();if(time<1)anim=requestAnimationFrame(f);else stop()};anim=requestAnimationFrame(f)};
 let ac;$('hear').onclick=()=>{ac??=new AudioContext();ac.resume();const b=ac.createBuffer(1,rec[out].length,SR),d=b.getChannelData(0),n=d.length;for(let i=0;i<n;i++)d[i]=rec[out][i]/AMP*Math.min(1,(n-i)/960);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()};
-addEventListener('resize',draw);pick(Math.max(0,D.parts.findIndex(p=>p.kind=='A')));run();
+addEventListener('resize',draw);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);pick(Math.max(0,D.parts.findIndex(p=>p.kind=='A')));run();
 </script>
 </body>
 </html>

@@ -82,8 +82,23 @@ fn a_wrong_drawing_is_found() {
     let after = |change: fn(&mut Sheet)| { let mut s = good.clone(); change(&mut s); s.faults() };
     assert!(!after(|s| s.parts[1].pins[0].1 -= 20).is_empty(), "a pin off its wire");
     assert!(!after(|s| s.parts[1].label.at = s.parts[0].label.at).is_empty(), "a value on another");
+    assert!(!after(|s| s.wires.push(Wire { net: 1, points: vec![(5, -20), (5, 20)] })).is_empty(), "a wire across a lead");
+    assert!(!after(|s| { s.nets.push("lost".into()); s.parts[2].pins[1].2 = 3 }).is_empty(), "a pin that goes nowhere");
     assert!(!after(|s| s.grounds.clear()).is_empty(), "no ground");
     assert!(!after(|s| s.wires.push(Wire { net: 0, points: vec![(80, -20), (80, 20)] })).is_empty(), "two nets that touch");
+}
+
+/// Also a part on a line that comes back, which is drawn from the right to the left.
+#[test]
+fn a_part_shows_what_comes_out_of_it() {
+    let named = |name| Block::Part(capacitor(1e-9, about(name, "")));
+    let long = row(&[r(1e3), r(1e3), r(1e3), r(1e3), r(1e3), named("last but one"), Block::Tap("x", "between"), r(1e3)]);
+    let s = Sheet::new(&Block::Sum(Box::new([r(1e3), row(&[long, named("back"), r(1e3)])]), Box::new(r(1e3))));
+    for p in s.parts.iter().filter(|p| p.about.name == "back") {
+        assert_eq!((p.gives, s.nets[p.gives].as_str()), (p.pins[0].2, "After: back"), "it comes back, so its left end is its output");
+    }
+    let p = s.parts.iter().find(|p| p.about.name == "last but one").unwrap();
+    assert_eq!(s.nets[p.gives], "between");
 }
 
 #[test]

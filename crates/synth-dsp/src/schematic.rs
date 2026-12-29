@@ -20,7 +20,9 @@ pub trait Schematic {
 /// Where a value is from.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Origin {
+    /// Nobody has said, so the drawing says that.
     #[default]
+    Unrecorded,
     ServiceNotes,
     /// The service notes' value for later machines.
     Later,
@@ -39,9 +41,9 @@ pub struct About {
     pub number: &'static str,
     pub origin: Origin,
 }
-/// `what` it is and what it does.
+/// What it is called and what it does. Say where it is from with `origin`.
 pub const fn about(name: &'static str, says: &'static str) -> About {
-    About { name, says, number: "", origin: Origin::ServiceNotes }
+    About { name, says, number: "", origin: Origin::Unrecorded }
 }
 impl About {
     pub const fn number(mut self, number: &'static str) -> Self {

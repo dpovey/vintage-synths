@@ -173,7 +173,9 @@ impl Draw {
     fn make(&mut self, symbol: Symbol, at: (i32, i32), upright: bool, pins: &[(i32, i32, Net)], label: Text, about: About) -> (usize, Drawn) {
         self.made += 1;
         let linear = matches!(symbol, Symbol::Amplifier | Symbol::Follower);
-        (self.made - 1, Drawn { symbol, at, upright, pins: pins.to_vec(), value: None, label, about, linear })
+        // its tip or wiper, else its right or lower end, unless that is ground
+        let gives = pins.get(2).filter(|_| symbol != Symbol::Transistor).or(pins.get(1)).map(|p| p.2).filter(|n| *n != EARTH).unwrap_or(pins[0].2);
+        (self.made - 1, Drawn { symbol, at, upright, pins: pins.to_vec(), value: None, label, about, linear, gives })
     }
     /// A resistor or capacitor around `at`, 60 long.
     fn piece(&mut self, p: &Part, (x, y): (i32, i32), upright: bool, nets: [Net; 2], label: Text, linear: bool) -> (usize, Drawn) {
@@ -373,7 +375,8 @@ impl Draw {
         let mut back = Picture::default();
         for (i, p) in tail.iter().enumerate() {
             let next = if i + 1 == tail.len() { sum } else { self.net(format!("After: {}", p.about.name)) };
-            let part = self.lying(p, [next, turn], true);
+            let mut part = self.lying(p, [next, turn], true);
+            part.parts[0].1.gives = next;
             width += part.end.0;
             back.add(part, (-width, 0));
             turn = next;
@@ -428,10 +431,13 @@ impl Draw {
         let mut out = Picture::default();
         let y = stem + 10;
         out.wire(at, &[(0, 0), (0, y)]);
-        out.part(self.make(Symbol::Diode, (0, y + 30), true, &[(0, y, at), (0, y + 60, collector)], text(16, y + 36, Anchor::Start, c.diode.number), c.diode));
+        // the collector's voltage isn't calculated, so both show the line's
+        let (n, diode) = self.make(Symbol::Diode, (0, y + 30), true, &[(0, y, at), (0, y + 60, collector)], text(16, y + 36, Anchor::Start, c.diode.number), c.diode);
+        out.part((n, Drawn { gives: at, ..diode }));
         out.wire(collector, &[(0, y + 60), (0, y + 80)]);
         let q = y + 110;
-        out.part(self.make(Symbol::Transistor, (0, q), true, &[(0, q - 30, collector), (0, q + 30, emitter_net), (-20, q, base)], text(16, q + 5, Anchor::Start, name), c.transistor));
+        let (n, transistor) = self.make(Symbol::Transistor, (0, q), true, &[(0, q - 30, collector), (0, q + 30, emitter_net), (-20, q, base)], text(16, q + 5, Anchor::Start, name), c.transistor);
+        out.part((n, Drawn { gives: at, ..transistor }));
         let emitter = out.part(self.piece(&c.emitter, (0, q + 60), true, [emitter_net, EARTH], text(16, q + 66, Anchor::Start, Self::label(&c.emitter)), false));
         out.wire(base, &[(-60, q), (-20, q)]);
         out.wire(base, &[(-30, q - 10), (-30, q)]);

@@ -50,6 +50,8 @@ pub struct Drawn {
     pub about: About,
     /// `Circuit` has it too. The others are calculated as part of a `Device`.
     pub linear: bool,
+    /// The net that shows what it does: its output, where the signal leaves it.
+    pub gives: Net,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Text {
@@ -182,6 +184,12 @@ impl Sheet {
                 segments.push((w.net, p[0], p[1]));
             }
         }
+        // a symbol's leads are in the way as wires are, but don't make up for a wire that is missing
+        let wires = segments.clone();
+        for p in &self.parts {
+            let r = p.rect();
+            for (x, y, n) in &p.pins { segments.push((*n, (*x, *y), ((*x).clamp(r.x0, r.x1), (*y).clamp(r.y0, r.y1)))) }
+        }
         let on = |p: (i32, i32), a: (i32, i32), b: (i32, i32)| (a.0.min(b.0)..=a.0.max(b.0)).contains(&p.0) && (a.1.min(b.1)..=a.1.max(b.1)).contains(&p.1);
         let touch = |a: &(Net, (i32, i32), (i32, i32)), b: &(Net, (i32, i32), (i32, i32))| {
             let r = |s: &(Net, (i32, i32), (i32, i32))| Rect { x0: s.1.0.min(s.2.0), y0: s.1.1.min(s.2.1), x1: s.1.0.max(s.2.0) + 1, y1: s.1.1.max(s.2.1) + 1 };
@@ -193,9 +201,13 @@ impl Sheet {
             }
         }
         let pins: Vec<_> = self.parts.iter().flat_map(|p| p.pins.iter().map(|q| (p.about.name, *q))).collect();
+        // the first two are the ends of the whole, which may be open
+        for n in 2..self.nets.len() {
+            if pins.iter().filter(|p| p.1.2 == n).count() == 1 && !self.wires.iter().any(|w| w.net == n) { out.push(format!("a pin of {} goes nowhere", name(n))) }
+        }
         // each net in one piece: wires and pins that touch belong together
         for n in 0..self.nets.len() {
-            let mut left: Vec<_> = segments.iter().filter(|s| s.0 == n).copied().collect();
+            let mut left: Vec<_> = wires.iter().filter(|s| s.0 == n).copied().collect();
             left.extend(pins.iter().filter(|p| p.1.2 == n).map(|(_, (x, y, _))| (n, (*x, *y), (*x, *y))));
             let Some(first) = left.pop() else { continue };
             let mut reached = vec![first];
@@ -204,7 +216,7 @@ impl Sheet {
         }
         for (part, (x, y, n)) in &pins {
             if let Some(s) = segments.iter().find(|s| s.0 != *n && on((*x, *y), s.1, s.2)) { out.push(format!("{part}: a pin of {} is on {}", name(*n), name(s.0))) }
-            if *n == EARTH && !self.grounds.contains(&(*x, *y)) && !segments.iter().any(|s| s.0 == EARTH && on((*x, *y), s.1, s.2)) { out.push(format!("{part}: no ground")) }
+            if *n == EARTH && !self.grounds.contains(&(*x, *y)) && !wires.iter().any(|s| s.0 == EARTH && on((*x, *y), s.1, s.2)) { out.push(format!("{part}: no ground")) }
         }
         // what it is, where, and how near a wire may come: text needs some air, a symbol has wires of its own
         let mut things: Vec<(String, Rect, i32)> = vec![];

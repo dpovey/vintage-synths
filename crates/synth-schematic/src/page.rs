@@ -33,10 +33,10 @@ fn data(s: &Sheet) -> String {
             Symbol::Resistor => "R", Symbol::Capacitor => "C", Symbol::Diode => "D", Symbol::Pot => "P", Symbol::Rheostat => "V", Symbol::Amplifier => "A",
             Symbol::Follower => "B", Symbol::Transistor => "Q", Symbol::Pulse => "S", Symbol::Noise => "N", Symbol::Output => "J",
         };
-        let origin = match p.about.origin { Origin::ServiceNotes => 0, Origin::Later => 1, Origin::Ours => 2, Origin::Simplified => 3 };
-        let _ = write!(o, "{}{{\"kind\":\"{kind}\",\"x\":{},\"y\":{},\"up\":{},\"pins\":{},\"value\":{},\"label\":{},\"name\":{},\"no\":{},\"says\":{},\"origin\":{origin},\"linear\":{}}}",
+        let origin = match p.about.origin { Origin::ServiceNotes => 0, Origin::Later => 1, Origin::Ours => 2, Origin::Simplified => 3, Origin::Unrecorded => 4 };
+        let _ = write!(o, "{}{{\"kind\":\"{kind}\",\"x\":{},\"y\":{},\"up\":{},\"pins\":{},\"value\":{},\"label\":{},\"name\":{},\"no\":{},\"says\":{},\"origin\":{origin},\"linear\":{},\"gives\":{}}}",
             if i > 0 { ",\n" } else { "" }, p.at.0, p.at.1, p.upright, list(&p.pins, |p| format!("[{},{},{}]", p.0, p.1, net(p.2))),
-            p.value.map_or("null".into(), |v| format!("{v:e}")), text(&p.label), quoted(p.about.name), quoted(p.about.number), quoted(p.about.says), p.linear);
+            p.value.map_or("null".into(), |v| format!("{v:e}")), text(&p.label), quoted(p.about.name), quoted(p.about.number), quoted(p.about.says), p.linear, net(p.gives));
     }
     let _ = write!(o, "\n],\n\"wires\":{}", list(&s.wires, |w| format!("[{},{}]", net(w.net), quoted(&w.points.iter().map(|p| format!("{},{}", p.0, p.1)).collect::<Vec<_>>().join(" ")))));
     let _ = write!(o, ",\n\"dots\":{},\n\"grounds\":{},\n\"titles\":{}", list(&s.dots, |d| format!("[{},{},{}]", d.0, d.1, d.2)), list(&s.grounds, |g| format!("[{},{}]", g.0, g.1)), list(&s.titles, text));

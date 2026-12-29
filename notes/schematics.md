@@ -16,7 +16,8 @@ amplifier) are blocks too, but only drawn: the voice calculates those itself, wi
 ## Draw another circuit
 
 1. Write its blocks with `synth_dsp::schematic`, and implement `Schematic` for each module that is used twice or has a name.
-   [`snare.rs`](../plugins/drumr80/src/kit/snare.rs) is the example. `Block::Tap` names a node, for the voice and for the drawing.
+   [`snare.rs`](../plugins/drumr80/src/kit/snare.rs) is the example. `Block::Tap` names a node, for the voice and for the drawing. Give each part's `origin`: without one the page says that it isn't recorded.
+   Check what you write about a part by changing its value on the page.
 2. Have the voice build its filters from them with `wire`, in place of its calls to `c.resistor(...)`.
 3. Add it to the plug-in's `schematics()`, then run `cargo run -p drumr80 --example schematics`. It writes the page and lists faults in the drawing.
 4. Copy the tests in [`snare/tests.rs`](../plugins/drumr80/src/kit/snare/tests.rs): no faults, the page in `notes/` is up to date, what is drawn is what sounds, and the page calculates
@@ -34,7 +35,7 @@ There is no search for where wires go: each kind of block has a shape, and only 
 | `Balance` | two ways, one above the other, to the ends of a knob |
 | `Sum` | the first way on the line; the second below, coming back to the sum with as many of its last parts as make the drawing narrowest |
 
-`Sheet::faults` then looks for wires of different nets that touch, nets in pieces, pins without a wire, and text or symbols on top of each other.
+`Sheet::faults` then looks for wires of different nets that touch, nets in pieces, pins that go nowhere, wires across a part's leads, and text or symbols on top of each other.
 
 ## Limits
 
