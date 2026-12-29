@@ -17,6 +17,8 @@ pub trait Effect: 'static {
     const DESCRIPTION: &'static str;
     /// The parameters' ids in the order `Params` declares them; `params!` makes both this and the numbering.
     const IDS: &'static [&'static str];
+    /// The ids of the parameters that came after a release, in the order they came: an Audio Unit lists them last.
+    const ADDED: &'static [&'static str] = &[];
     const INFO: &'static Info;
     /// How long it goes on after its input ends; the host is told, for bounces and freezing.
     const TAIL_S: f32;
@@ -32,6 +34,7 @@ pub trait Unit: 'static {
     const CLAP_ID: &'static str;
     const DESCRIPTION: &'static str;
     const IDS: &'static [&'static str];
+    const ADDED: &'static [&'static str] = &[];
     /// Keep the sound's memory when the host starts it again at the same sample rate, and only `clear` it.
     const KEEPS: bool = false;
     type Params: Params + Default;
@@ -53,6 +56,7 @@ impl<E: Effect> Unit for E {
     const CLAP_ID: &'static str = <E as Effect>::CLAP_ID;
     const DESCRIPTION: &'static str = <E as Effect>::DESCRIPTION;
     const IDS: &'static [&'static str] = <E as Effect>::IDS;
+    const ADDED: &'static [&'static str] = <E as Effect>::ADDED;
     type Params = <E as Effect>::Params;
     type Sound = Slot;
     fn panel() -> Panel {
@@ -243,4 +247,5 @@ impl<U: Unit> ClapPlugin for Outboard<U> {
     const CLAP_MANUAL_URL: Option<&'static str> = None;
     const CLAP_SUPPORT_URL: Option<&'static str> = None;
     const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::AudioEffect, ClapFeature::Stereo, ClapFeature::Mono];
+    const ADDED_PARAMETERS: &'static [&'static str] = U::ADDED;
 }

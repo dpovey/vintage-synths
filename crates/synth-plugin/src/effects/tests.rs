@@ -36,6 +36,7 @@ fn parameters_only_ever_get_added_at_the_end() {
         "fx_echo", "fx_echo_time", "fx_echo_repeats", "fx_echo_mix", "fx_reverb", "fx_reverb_decay", "fx_reverb_tone", "fx_reverb_mix",
         "fx_phase", "fx_phase_delay", "fx_phase_follow", "fx_phase_fault", "fx_phase_mix", "fx_drive", "fx_drive_amount", "fx_drive_tone", "fx_drive_mix",
         "fx_comp", "fx_comp_threshold", "fx_comp_ratio", "fx_comp_level", "fx_echo_note",
+        "fx_pitch", "fx_pitch_left", "fx_pitch_right", "fx_pitch_delay", "fx_pitch_repeats", "fx_pitch_mix",
     ]);
     assert_eq!(ids.len(), COUNT);
     for (e, info) in ALL.iter().enumerate() { assert_eq!(ids[first(e)], format!("fx_{}", info.id)) }

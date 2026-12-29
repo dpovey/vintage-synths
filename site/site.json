@@ -16,6 +16,7 @@
     "chorusr82": [["chorusr82-settings", ["Off", "I", "II", "I and II"]]],
     "ensemblea74": [["ensemblea74-off-on", ["Strings, off", "Strings, on", "Synth, off", "Synth, on"]]],
     "phasecm74": [["phasecm74-explosion", ["Explosion, off", "Explosion, on", "With a fault"]]],
+    "pitchev75": [["pitchev75-shimmer", ["Arpeggio, off", "Shimmer, clean", "Shimmer, 1975"]], ["pitchev75-settings", ["String, off", "Wide", "A fifth, 1975", "A fifth, clean", "Ladder"]]],
     "tape70": [["tape70-motor", ["Motor and reverse"]], ["tape70-gulp", ["Backwards reverb"]]]
   },
   "videos": []

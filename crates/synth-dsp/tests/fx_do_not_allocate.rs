@@ -2,6 +2,7 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use synth_dsp::fx::{Slot, every};
+use synth_dsp::shifter::{self, Shifter, Side};
 use synth_dsp::tape::{Key, Machine, Settings, Song};
 
 thread_local!(static COUNT: Cell<usize> = const { Cell::new(0) });
@@ -48,6 +49,22 @@ fn the_tape_machine_neither_allocates_nor_frees_while_it_runs() {
         std::hint::black_box((m.reading(), m.busy()));
         if i == 450 { m.clear() }
         (l, r) = ([0.1; 512], [0.1; 512]);
+    }
+    assert_eq!(COUNT.get(), before);
+}
+
+#[test]
+fn the_pitch_shifter_neither_allocates_nor_frees_while_it_runs() {
+    let mut s = Shifter::new(48000.0);
+    let side = |i: usize| Side { level: 1.0, feedback: 0.9, cents: [14.0, -1200.0, 1200.0][i % 3], wander: 5.0, delay_s: [0.0, 0.065, 0.12][i % 3] };
+    let (mut l, mut r) = ([0.1; 512], [0.1; 512]);
+    let before = COUNT.get();
+    for i in 0..800 {
+        let on = i % 200 < 180;
+        s.process(&shifter::Settings { on, clean: i / 50 % 2 == 0, link: i / 70 % 2 == 0, sides: [side(i / 30), side(i / 40)], dry: 1.0, wet: 1.0 }, &mut l, &mut r);
+        std::hint::black_box(s.reading());
+        if i == 450 { s.clear() }
+        (l, r) = ([if i < 700 { 0.1 } else { 0.0 }; 512], [0.1; 512]);
     }
     assert_eq!(COUNT.get(), before);
 }

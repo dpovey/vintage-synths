@@ -199,9 +199,10 @@ Logic remembers which parameter an automation lane moves by its place in the Aud
 documentation](https://github.com/juce-framework/JUCE/blob/8.0.0/modules/juce_audio_processors/processors/juce_AudioProcessorParameter.h) and [plug-in
 makers](https://forum.juce.com/t/adding-parameters-post-launch-to-a-plugin/47502). We have not tried it ourselves.
 
-clap-wrapper lists parameters by their number, which is made from the ID's letters. A new one therefore lands anywhere, and would shift what follows it. Nothing needs to change
-for the first release. **Before the first new parameter after it,** the plug-ins must give clap-wrapper their own order, through its extension
-`CLAP_PLUGIN_AUV2_PARAM_ORDERING`: 0.2.0's order first, new ones after it. Until then `ids.py` stops a release that has one.
+clap-wrapper alone lists parameters by their number, which is made from the ID's letters, so a new one would land anywhere and shift what follows it. **A parameter
+added after a release is therefore named in the plug-in's `ADDED`,** a list in the order they came. A synth's is that of the effects' parameters, `effects::ADDED`, until it has a new one of its own; then its own list has both. The list of an Audio Unit is then the old ones by
+number and the added ones behind them, in the order they came. Our `nih_plug` tells clap-wrapper so through its extension `CLAP_PLUGIN_AUV2_PARAM_ORDERING`. `scripts/check.sh` compares every
+Audio Unit with the last release's list, and `ids.py` does so again before a release.
 
 ## Automation
 

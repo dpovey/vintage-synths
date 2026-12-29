@@ -100,6 +100,15 @@ use crate::wrapper::util::{
 /// more than this many parameters at a time will cause changes to get lost.
 const OUTPUT_EVENT_QUEUE_CAPACITY: usize = 2048;
 
+/// Patch (vintage-synths): `clap_plugin_auv2_param_ordering_t` of clap-wrapper's `auv2.h`.
+#[repr(C)]
+struct Auv2ParamOrdering {
+    get_param_order: unsafe extern "C" fn(plugin: *const clap_plugin, order: *mut usize, count: usize) -> bool,
+}
+impl Auv2ParamOrdering {
+    const ID: &'static CStr = c"clap.plugin-auv2-param-ordering/0";
+}
+
 pub struct Wrapper<P: ClapPlugin> {
     /// A reference to this object, upgraded to an `Arc<Self>` for the GUI context.
     this: AtomicRefCell<Weak<Self>>,
@@ -234,6 +243,8 @@ pub struct Wrapper<P: ClapPlugin> {
     clap_plugin_state: clap_plugin_state,
 
     clap_plugin_tail: clap_plugin_tail,
+
+    auv2_param_ordering: Auv2ParamOrdering,
 
     clap_plugin_voice_info: clap_plugin_voice_info,
     host_voice_info: AtomicRefCell<Option<ClapPtr<clap_host_voice_info>>>,
@@ -664,6 +675,8 @@ impl<P: ClapPlugin> Wrapper<P> {
             clap_plugin_tail: clap_plugin_tail {
                 get: Some(Self::ext_tail_get),
             },
+
+            auv2_param_ordering: Auv2ParamOrdering { get_param_order: Self::ext_auv2_param_order },
 
             clap_plugin_voice_info: clap_plugin_voice_info {
                 get: Some(Self::ext_voice_info_get),
@@ -2336,12 +2349,31 @@ impl<P: ClapPlugin> Wrapper<P> {
             &wrapper.clap_plugin_state as *const _ as *const c_void
         } else if id == CLAP_EXT_TAIL {
             &wrapper.clap_plugin_tail as *const _ as *const c_void
+        } else if id == Auv2ParamOrdering::ID && !P::ADDED_PARAMETERS.is_empty() {
+            &wrapper.auv2_param_ordering as *const _ as *const c_void
         } else if id == CLAP_EXT_VOICE_INFO && P::CLAP_POLY_MODULATION_CONFIG.is_some() {
             &wrapper.clap_plugin_voice_info as *const _ as *const c_void
         } else {
             nih_trace!("Host tried to query unknown extension {:?}", id);
             std::ptr::null()
         }
+    }
+
+    /// Patch (vintage-synths): which parameter an Audio Unit has at each place. clap-wrapper alone goes by their numbers, as here for the old ones.
+    unsafe extern "C" fn ext_auv2_param_order(plugin: *const clap_plugin, order: *mut usize, count: usize) -> bool {
+        check_null_ptr!(false, plugin, (*plugin).plugin_data, order);
+        let wrapper = &*((*plugin).plugin_data as *const Self);
+        if count != wrapper.param_hashes.len() {
+            return false;
+        }
+        let order = std::slice::from_raw_parts_mut(order, count);
+        order.iter_mut().enumerate().for_each(|(i, o)| *o = i);
+        order.sort_by_key(|i| {
+            let hash = wrapper.param_hashes[*i];
+            let added = P::ADDED_PARAMETERS.iter().position(|id| hash_param_id(id) == hash);
+            (added.map_or(0, |n| n + 1), hash)
+        });
+        true
     }
 
     unsafe extern "C" fn on_main_thread(plugin: *const clap_plugin) {

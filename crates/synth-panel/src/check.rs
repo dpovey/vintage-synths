@@ -101,6 +101,9 @@ fn states<P: Params>(ed: &Editor<P>, ps: &[P1]) -> Vec<State> {
 fn paint<P: Params, T>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &State, k: f32, v: &View, ask: impl Fn(&egui::Context, &Layout) -> T) -> (T, Vec<(String, Color32)>) {
     let step = |i: usize| st.chosen.filter(|c| c.0 == i).map_or_else(|| (ps[i].value() * ps[i].steps().unwrap_or(1) as f32).round() as u8, |c| c.1);
     let l = Layout::new(&ed.panel, &ed.pedals, st.size, st.lid, st.page, st.module, &step);
+    for (i, a) in l.pedals.iter().enumerate() {
+        for b in &l.pedals[..i] { assert!(!a.rect.shrink(0.1).intersects(b.rect.shrink(0.1)), "{}: {} and {} on the board overlap", ed.panel.name, ps[a.index].name(), ps[b.index].name()) }
+    }
     let mut answer = None;
     let out = ctx.run(egui::RawInput { screen_rect: Some(screen(st.size, k)), ..Default::default() }, |ctx| {
         draw::panel(ctx, k, &ed.panel, &ed.pedals, &l, ps, &ed.surface, v, "Init", &ed.library, &ed.cables);

@@ -153,6 +153,8 @@ pub trait Instrument: 'static {
     const DESCRIPTION: &'static str;
     /// The parameters' ids in the order `Params` declares them; `params!` and `settings!` make both this and the numbering.
     const IDS: &'static [&'static str];
+    /// The ids of the parameters that came after a release, in the order they came, those of the effects among them: an Audio Unit lists them last.
+    const ADDED: &'static [&'static str] = effects::ADDED;
     /// The patch library as the build script gathers it: `include_str!(concat!(env!("OUT_DIR"), "/bank.json"))`.
     const PATCHES: &'static str;
     /// What the nine faders and eight knobs of a known keyboard move, left to right.
@@ -1090,6 +1092,7 @@ impl<I: Instrument> ClapPlugin for Synth<I> {
         Inputs::None => &[ClapFeature::Instrument, ClapFeature::Synthesizer, ClapFeature::Stereo],
         _ => &[ClapFeature::AudioEffect, ClapFeature::Stereo, ClapFeature::Mono],
     };
+    const ADDED_PARAMETERS: &'static [&'static str] = I::ADDED;
 }
 
 #[cfg(test)]

@@ -20,6 +20,10 @@ pub trait ClapPlugin: Plugin {
     /// If set, this informs the host about the plugin's capabilities for polyphonic modulation.
     const CLAP_POLY_MODULATION_CONFIG: Option<PolyModulationConfig> = None;
 
+    /// Patch (vintage-synths): IDs of parameters added since the first release, in the order they were added. An Audio Unit lists them after
+    /// all others, which it lists by number, so that the places of the old ones stay.
+    const ADDED_PARAMETERS: &'static [&'static str] = &[];
+
     /// This function can be implemented to define plugin-specific [remote control
     /// pages](https://github.com/free-audio/clap/blob/main/include/clap/ext/draft/remote-controls.h)
     /// that the host can use to provide better hardware mapping for a plugin. See the linked

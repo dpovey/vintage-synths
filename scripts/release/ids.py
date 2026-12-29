@@ -2,12 +2,13 @@
 """Saved projects find a synth and its settings by their IDs, so a release must have every ID that the last one had.
 
   scripts/release/ids.py NEW.txt           compares with scripts/release/ids.txt, the last release's list; fails if one has gone
+  scripts/release/ids.py NEW.txt --order   only the order of the Audio Units' parameters, which is all NEW.txt has: for scripts/check.sh
   scripts/release/ids.py NEW.txt --keep    after a release: makes NEW.txt that list
 
 check-mac.sh makes NEW.txt. Each line is a plug-in, a kind (au, clap, vst3, parameter, order), the ID and, for a parameter, its name. Names may change.
 "order" has an Audio Unit's code and then its parameters as a host lists them. New ones must come last: Logic knows a parameter by its place in
-that list (notes/packaging.md). clap-wrapper lists them by number, which says nothing of their age. So the first new parameter needs its plug-in to
-give the order: see CLAP_PLUGIN_AUV2_PARAM_ORDERING there.
+that list (notes/packaging.md). clap-wrapper alone lists them by number, which says nothing of their age. So a new one is named in
+ClapPlugin::ADDED_PARAMETERS, and stands at the end.
 """
 import sys
 from pathlib import Path
@@ -46,21 +47,26 @@ def compare(now, before):
             moved.append(f"FAIL the new list lacks the order of {unit}'s parameters")
         elif now[1][unit][:len(was)] != was:
             moved.append(f"FAIL the parameters of {unit} are not in the last release's order, with new ones after them")
-    return gone + moved
+    return gone, moved
 
 
-def main(new, last, keep):
+def main(new, last, keep, order):
     now = ids(new)
-    if keep:
+    if order:
+        _, bad = compare(now, ids(last))
+        if bad or not now[1]:
+            sys.exit("\n".join(bad) or "FAIL no Audio Unit in the list")
+        print(f"ok   {len(now[1])} Audio Units list the last release's parameters where they were")
+    elif keep:
         last.write_text(new.read_text())
         print(f"kept {len(now[0])} IDs in {last.name}")
     elif not last.exists():
         print(f"ok   {len(now[0])} IDs, none of them twice; no release to compare them with yet")
-    elif bad := compare(now, ids(last)):
+    elif bad := sum(compare(now, ids(last)), []):
         sys.exit("\n".join(bad))
     else:
         print(f"ok   {len(now[0])} IDs, with all of the last release's")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(__file__).with_name("ids.txt"), "--keep" in sys.argv[2:])
+    main(Path(sys.argv[1]), Path(__file__).with_name("ids.txt"), "--keep" in sys.argv[2:], "--order" in sys.argv[2:])

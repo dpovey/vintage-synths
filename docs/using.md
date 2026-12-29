@@ -56,7 +56,7 @@ of it when the window is opened. Until then the host records no automation from 
 
 ![The effects open over Poly-S78's panel](../demo/effects.png)
 
-Every synth has the same seven effects after it. EFFECTS on the panel opens and closes them; its light is on when any effect
+Every synth has the same eight effects after it. EFFECTS on the panel opens and closes them; its light is on when any effect
 is. They are ours, not part of the originals, so they sit on a board of their own. Poly-R82's built-in chorus is separate
 and stays on its panel.
 
@@ -66,15 +66,16 @@ and stays on its panel.
 | Compressor | threshold, ratio, level | turns down what is louder than the threshold, so soft and loud notes come closer: to even out a bass, or a synth played live; level makes up for it. The lamps show how much it turns down, from 1 to 20 dB |
 | Drive | drive, tone, mix | an overdriven amplifier; a synth keeps about its level as you turn it up; tone takes the top off |
 | Phase | delay, follow, fault, mix | [Phase-Cm74](../plugins/phasecm74/README.md) without its panel; a mix of 50 % is its BOTH, 100 % its DELAYED SIGNAL |
+| Pitch, after 0.2.1 | left, right, delay, repeats, mix | [Pitch-Ev75](../plugins/pitchev75/README.md) in its CLEAN sound: shifts each side by its own cents and sends the result round again. The delay goes to 120 ms |
 | Chorus | rate, depth, mix | the two sides sweep in opposite directions, so a mono synth becomes stereo |
 | Echo | time, repeats, mix, note | each repeat is a little duller and thinner; the time is in ms, or [a note of the song](#echoes-in-time) |
 | Reverb | decay, tone, mix | decay is the time to fall by 60 dB; tone sets how long the treble lasts |
 
 - **What a mix of 40 % means:** 40 parts of the effect to 60 of the dry sound, then both scaled together to keep the loudness.
-  At a mix of 15 to 50 %, switching the phase unit, chorus, echo or reverb on changes the level by less than 1.5 dB.
+  At a mix of 15 to 50 %, switching the phase unit, pitch shifter, chorus, echo or reverb on changes the level by less than 1.5 dB.
 - **Why this order:** the EQ comes first, so a bass cut also keeps low notes from working the compressor. The compressor comes before the drive,
   which then distorts soft and loud notes about as much, and before the echo and the reverb, whose tails it would otherwise pump. The phase unit
-  hears each note's own level, the chorus thickens a note before it repeats, and the reverb comes last so the echoes are in the room too. The order
+  hears each note's own level, the pitch shifter and the chorus widen a note before it repeats, and the reverb comes last so the echoes are in the room too. The order
   is fixed.
 - **Off by default,** and then the sound passes unchanged. A patch brings its own effects, and a patch without any turns them
   off. Projects saved before there were effects open with them off.

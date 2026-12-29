@@ -8,10 +8,12 @@ const CAPTION: f32 = 84.0;
 /// Between two pedals, and the most room a knob gets: a pedal is as wide as its knobs need, so that one with four is no tighter than the rest.
 const GAP: f32 = 8.0;
 const WIDEST: f32 = 66.0;
+/// A knob, which is smaller where its marks would reach the next one's.
 const KNOB: f32 = 15.0;
-/// The box for a note: its size, and how much of each end is an arrow.
+fn radius(room: f32) -> f32 { KNOB.min(0.5 * room - 5.0) }
+/// The box for a note: its size where there is room, and how much of each end is an arrow, beside room for the text.
 const NOTE: Vec2 = vec2(58.0, 19.0);
-const ARROW: f32 = 13.0;
+fn arrow(r: Rect) -> f32 { 13.0f32.min(0.5 * (r.width() - 28.0)) }
 /// The meter's lamps, by the dB at which each is lit.
 const STEPS: [f32; 10] = [1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 13.0, 16.0, 20.0];
 const INK: Color32 = Color32::from_rgb(0x18, 0x17, 0x16);
@@ -40,8 +42,10 @@ pub(crate) fn place(board: Rect, pedals: &[Pedal]) -> (Vec<Rect>, Vec<Placed>) {
         let y = case.max.y - 24.0;
         if let Some(note) = d.note {
             // the switch makes room for it
-            add(d.switch, Kind::Button, "", pos2(case.min.x + 40.0, y), vec2(32.0, 40.0));
-            add(note, Kind::Note, "NOTE", pos2(case.max.x - 5.0 - NOTE.x / 2.0, y + 4.0), NOTE);
+            let size = vec2(NOTE.x.min(case.width() - 60.0), NOTE.y);
+            let left = case.max.x - 5.0 - size.x;
+            add(d.switch, Kind::Button, "", pos2((case.min.x + 40.0).min(left - 18.0), y), vec2(32.0, 40.0));
+            add(note, Kind::Note, "NOTE", pos2(left + 0.5 * size.x, y + 4.0), size);
         } else {
             add(d.switch, Kind::Button, "", pos2(case.center().x, y), vec2(56.0, 40.0));
         }
@@ -53,7 +57,8 @@ pub(crate) fn place(board: Rect, pedals: &[Pedal]) -> (Vec<Rect>, Vec<Placed>) {
 /// The value a click on a note's box means: its arrows go to the next one down or up.
 pub(super) fn pointed(c: &Placed, now: f32, steps: Option<usize>, at: Pos2) -> Option<f32> {
     let step = 1.0 / steps.unwrap_or(1).max(1) as f32;
-    if at.x < c.rect.min.x + ARROW { Some((now - step).max(0.0)) } else if at.x > c.rect.max.x - ARROW { Some((now + step).min(1.0)) } else { None }
+    let end = arrow(c.rect);
+    if at.x < c.rect.min.x + end { Some((now - step).max(0.0)) } else if at.x > c.rect.max.x - end { Some((now + step).min(1.0)) } else { None }
 }
 
 /// What the board shows besides parameters: how many lamps are lit, and the echo's time in ms.
@@ -79,7 +84,8 @@ fn note(p: &Pen, c: &Placed, text: &str, hot: bool) {
     p.text(pos2(c.rect.center().x, c.rect.min.y - 7.0), Align2::CENTER_CENTER, c.label, 9.0, INK);
     p.fill(c.rect, 3.0, Color32::from_gray(if hot { 0x30 } else { 0x20 }));
     p.text(c.rect.center(), Align2::CENTER_CENTER, text, 10.0, PALE);
-    for (x, d) in [(c.rect.min.x + 0.5 * ARROW, -1.0), (c.rect.max.x - 0.5 * ARROW, 1.0)] {
+    let end = 0.5 * arrow(c.rect);
+    for (x, d) in [(c.rect.min.x + end, -1.0), (c.rect.max.x - end, 1.0)] {
         let tip = pos2(x + 2.5 * d, c.rect.center().y);
         for y in [-4.0, 4.0] { p.line(tip, tip + vec2(-4.0 * d, y), 1.4, PALE) }
     }
@@ -98,18 +104,18 @@ fn meter(p: &Pen, case: Rect, lit: usize) {
 }
 
 fn knob(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool) {
-    let at = pos2(c.x, c.rect.min.y + 24.0);
+    let (at, r) = (pos2(c.x, c.rect.min.y + 24.0), radius(c.rect.width()));
     let dir = |v: f32| { let a = (120.0 + 300.0 * v).to_radians(); vec2(a.cos(), a.sin()) };
     for i in 0..=10 {
         let d = dir(i as f32 / 10.0);
-        p.line(at + d * (KNOB + 2.5), at + d * (KNOB + 5.0), 1.0, INK);
+        p.line(at + d * (r + 2.5), at + d * (r + 5.0), 1.0, INK);
     }
-    if let Some(g) = ghost { p.line(at + dir(g) * (KNOB + 1.0), at + dir(g) * (KNOB + 8.0), 2.4, Color32::WHITE) }
-    p.shadow(Rect::from_center_size(at, Vec2::splat(2.0 * KNOB)), KNOB, 3.0, 6.0, 150);
+    if let Some(g) = ghost { p.line(at + dir(g) * (r + 1.0), at + dir(g) * (r + 8.0), 2.4, Color32::WHITE) }
+    p.shadow(Rect::from_center_size(at, Vec2::splat(2.0 * r)), r, 3.0, 6.0, 150);
     let g = |x: u8| Color32::from_gray(x + if hot { 0x18 } else { 0 });
-    p.disc(at, KNOB, g(0x50), g(0x0c));
-    p.disc(at, KNOB - 3.0, g(0x34), g(0x20));
-    p.line(at + dir(v) * 3.0, at + dir(v) * (KNOB - 1.0), 2.2, Color32::from_gray(0xf4));
+    p.disc(at, r, g(0x50), g(0x0c));
+    p.disc(at, r - 3.0, g(0x34), g(0x20));
+    p.line(at + dir(v) * 3.0, at + dir(v) * (r - 1.0), 2.2, Color32::from_gray(0xf4));
 }
 
 /// The open board.
@@ -155,7 +161,7 @@ pub(super) fn draw(p: &Pen, l: &Layout, defs: &[Pedal], ps: &[P1], sh: &Shared, 
             knob(p, c, q.value(), sh.ghost(c.index), hot);
             let mut text = q.text(q.value());
             if idle(c.index) {
-                p.disc(pos2(c.x, c.rect.min.y + 24.0), KNOB + 2.0, c.accent.gamma_multiply(0.6), c.accent.gamma_multiply(0.6));
+                p.disc(pos2(c.x, c.rect.min.y + 24.0), radius(c.rect.width()) + 2.0, c.accent.gamma_multiply(0.6), c.accent.gamma_multiply(0.6));
                 // what the note comes to at this tempo, once the host has run it
                 let s = sh.effects()[1];
                 text = if s <= 0.0 { String::new() } else if s < 0.9995 { format!("{:.0} ms", s * 1e3) } else { format!("{s:.2} s") };

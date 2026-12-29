@@ -172,6 +172,8 @@ enum Look {
     Bench,
     /// An effect on its own: a reel-to-reel tape recorder with its reels above and its keys and knobs below.
     Reels,
+    /// An effect on its own: two black rack units with red digits, one for each side, and a third for what they share.
+    Units,
     /// A blue-grey plate of boxed sections under a leathered lid, between wooden ends, with a rail of coloured buttons in front of
     /// a four-octave keyboard.
     Console,
@@ -336,6 +338,11 @@ pub const BENCH: Style = Style {
 /// `[state, place, length, 0]`: a `synth_dsp::tape::State` as a number, and seconds. It knows its controls by their labels.
 pub const REELS: Style = Style {
     top: Color32::from_rgb(0x4a, 0x4d, 0x50), bottom: Color32::from_rgb(0x36, 0x38, 0x3b), ink: Color32::from_rgb(0xee, 0xec, 0xe4), look: Look::Reels,
+};
+/// Two black rack units and a narrow third, for the pitch shifter's own plug-in, of 940 by 456. The readings are whether each side clips and each side's
+/// pitch as a ratio. It knows its LINK by its label. Controls of the second unit are 180 below those of the first; `Set` is for delays, `Choice` for pitches.
+pub const UNITS: Style = Style {
+    top: Color32::from_rgb(0x24, 0x24, 0x26), bottom: Color32::from_rgb(0x19, 0x19, 0x1a), ink: Color32::from_rgb(0xec, 0xec, 0xe8), look: Look::Units,
 };
 /// Dark brown metal with coloured membrane buttons, for a panel of 1360 by 480. What the buttons do is in the `Membrane`. The
 /// volume slider's place is `DIGITAL_VOLUME`; everything else goes in the drawer, below the panel's own height, as `Kind::Value`.
@@ -728,7 +735,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Reels)
+        matches!(self, Look::Outboard | Look::Bench | Look::Reels | Look::Units)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -738,7 +745,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Reels => draw::bench::frame(w, h),
+            Look::Bench | Look::Reels | Look::Units => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),

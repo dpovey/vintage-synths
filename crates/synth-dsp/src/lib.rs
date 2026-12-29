@@ -35,6 +35,7 @@ pub mod sample_hold;
 pub mod saw_square;
 pub mod schematic;
 pub mod shapes;
+pub mod shifter;
 pub mod sinc;
 pub mod smoothed;
 pub mod speakers;

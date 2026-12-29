@@ -15,16 +15,17 @@ pub mod echo;
 pub mod ensemble;
 pub mod eq;
 pub mod phase;
+pub mod pitch;
 pub mod reverb;
 pub mod sweeps;
 
 /// The effects a synth has, in the order of their parameters: add new ones at the end, so that the others keep their numbers.
-pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO, &phase::INFO, &drive::INFO, &compressor::INFO];
+pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO, &phase::INFO, &drive::INFO, &compressor::INFO, &pitch::INFO];
 /// The order a synth runs them in, as places in `ALL`. Tone first, so that it shapes the synth and not the room, and a bass cut
 /// also keeps the bass from working the compressor. That comes before the drive, which then distorts every note about as much, and
 /// before all that rings on, or it would pump the tails. The phase unit follows the level of the notes, so it too comes before the
-/// echoes. The chorus thickens the sound before it is repeated; the reverb is last, so that the echoes are in the room too.
-pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 1, 2, 3];
+/// echoes. The pitch shifter repeats a sound at other pitches, and the chorus thickens the sound before it is repeated; the reverb is last, so that the echoes are in the room too.
+pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
@@ -57,6 +58,8 @@ pub enum Unit {
     Hertz,
     Seconds,
     Decibels,
+    /// Hundredths of a semitone, as far down as up. The travel's `power` counts from the middle.
+    Cents,
     /// A compressor's ratio, as the share of what is over the threshold that it takes off: 0 is 1:1, 0.75 is 4:1 and 1 has no end.
     Ratio,
     /// Whole numbers, each a setting of its own.
@@ -200,7 +203,7 @@ impl Slot {
 }
 
 /// A delay line that can be emptied without touching its memory.
-struct Line {
+pub(crate) struct Line {
     held: Box<[f32]>,
     at: usize,
     /// How many of the latest samples count; older ones read as silence.
@@ -208,18 +211,18 @@ struct Line {
 }
 impl Line {
     /// Room for delays up to `longest` samples.
-    fn new(longest: usize) -> Self {
+    pub(crate) fn new(longest: usize) -> Self {
         Self { held: vec![0.0; (longest + 2).next_power_of_two()].into(), at: 0, filled: 0 }
     }
     #[inline]
-    fn push(&mut self, x: f32) {
+    pub(crate) fn push(&mut self, x: f32) {
         self.at = (self.at + 1) & (self.held.len() - 1);
         self.held[self.at] = x;
         self.filled = (self.filled + 1).min(self.held.len());
     }
     /// What was pushed `delay` pushes before the next one: 1 is the latest.
     #[inline]
-    fn read(&self, delay: usize) -> f32 {
+    pub(crate) fn read(&self, delay: usize) -> f32 {
         if delay > self.filled { return 0.0 }
         self.held[(self.at + self.held.len() + 1 - delay) & (self.held.len() - 1)]
     }
@@ -229,7 +232,10 @@ impl Line {
         let (a, b) = (self.read(whole), self.read(whole + 1));
         a + (b - a) * (delay - whole as f32)
     }
-    fn clear(&mut self) {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.filled == 0
+    }
+    pub(crate) fn clear(&mut self) {
         self.filled = 0;
     }
 }

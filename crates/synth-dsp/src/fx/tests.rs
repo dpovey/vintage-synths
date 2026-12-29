@@ -53,7 +53,7 @@ fn off_is_the_input_to_the_bit_before_and_after_being_on() {
 #[test]
 fn switched_off_at_a_mix_of_0_it_forgets_its_sound() {
     let x = &sounds(0.5)[0];
-    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO, &phase::INFO] {
+    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO, &phase::INFO, &pitch::INFO] {
         let (mut s, dry) = (Slot::new(info, SR), set(info, &[("mix", 0.0)]));
         run(&mut s, true, &set(info, &[]), x);
         run(&mut s, true, &dry, x);
@@ -66,7 +66,7 @@ fn switched_off_at_a_mix_of_0_it_forgets_its_sound() {
 
 #[test]
 fn a_panic_ends_the_tail_without_a_click_and_leaves_it_on() {
-    for info in [&echo::INFO, &reverb::INFO] {
+    for info in [&echo::INFO, &reverb::INFO, &pitch::INFO] {
         let (mut s, v) = (Slot::new(info, SR), set(info, &[("mix", 0.5)]));
         let mut y = run(&mut s, true, &v, &sine(100.0, 1.0))[0].clone();
         y.extend(run(&mut s, true, &v, &vec![0.0; 9600])[0].iter());
@@ -91,7 +91,7 @@ fn a_mix_of_40_percent_is_40_parts_to_60() {
 
 #[test]
 fn switching_one_on_keeps_the_loudness_and_mono_keeps_the_sound() {
-    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO, &phase::INFO] {
+    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO, &phase::INFO, &pitch::INFO] {
         for (which, x) in sounds(12.0).iter().enumerate() {
             for mix in [0.15, 0.25, 0.4, 0.5] {
                 let o = run(&mut Slot::new(info, SR), true, &set(info, &[("mix", mix)]), x);
@@ -161,6 +161,8 @@ fn tails_ring_out_and_then_it_rests_at_any_sample_rate() {
             (&echo::INFO, &[("time", 0.3), ("repeats", 0.6)][..], 3.0, 12.0),
             (&reverb::INFO, &[("decay", 1.0)][..], 1.0, 3.5),
             (&eq::INFO, &[][..], 0.0, 0.3),
+            (&pitch::INFO, &[][..], 0.01, 0.5),
+            (&pitch::INFO, &[("delay", 0.12), ("repeats", 0.6)][..], 0.6, 4.0),
             (&drive::INFO, &[][..], 0.0, 0.5),
             (&compressor::INFO, &[][..], 0.0, 1.2),
             (&phase::INFO, &[("delay", phase::FAR_S), ("follow", 0.0)][..], phase::FAR_S, 1.2),

@@ -48,6 +48,8 @@ PICTURES = {
     "wireom75": ("wireom75", "Coil Room", "midi 90 43 64 run 1.2".split()), "chorusr82": ("chorusr82", None, TONE), "ensemblea74": ("ensemblea74", None, TONE),
     "phasecm74": ("phasecm74", None, TONE), "talke77": ("talke77", "Broad Daylight", VOICE),
     "tape70": ("tape70", None, "tone 440 .3 set Key=2 run 6 set Reverse=1 set Key=1 run 1.5".split()),
+    "pitchev75": ("pitchev75", None, ["set", "Left Added Delay=12", "set", "Right Added Delay=8", "set", "Right Fine Delay=0.6666667", "set", "Left Manual Pitch=0.4321", "set", "Right Manual Pitch=0.6134",
+        "set", "Left Feedback=0.7636", "set", "Right Feedback=0.8", "set", "Sound=1", "set", "Dry=0.6", "set", "Wet=1", *TONE]),
     "effects": ("polys78", "Rule the World Pulse", ["set", "FX Compressor=1", "set", "FX Compressor Threshold=0.15", "set", "FX Echo=1", "set", "FX Echo Note=8", *CHORD, *click(878, 27)]),
 }
 

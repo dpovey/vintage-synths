@@ -5,7 +5,7 @@
 //!
 //! Parameter ids are `fx_chorus` for the switch and `fx_chorus_mix` for a knob; they follow the instrument's own.
 
-use crate::controls::{button, choice};
+use crate::controls::{as_cents as cents, button, choice};
 use nih_plug::prelude::*;
 use std::sync::Arc;
 use std::sync::LazyLock;
@@ -28,7 +28,10 @@ enum Block {
 }
 const BLOCKS: &[Block] = &[
     Block::Effect(0), Block::Effect(1), Block::Effect(2), Block::Effect(3), Block::Effect(4), Block::Effect(5), Block::Effect(6), Block::EchoNote,
+    Block::Effect(7),
 ];
+/// Those that came after a release, in the order they came: an Audio Unit lists them last (`ClapPlugin::ADDED_PARAMETERS`).
+pub const ADDED: &[&str] = &["fx_pitch", "fx_pitch_left", "fx_pitch_right", "fx_pitch_delay", "fx_pitch_repeats", "fx_pitch_mix"];
 impl Block {
     const fn len(self) -> usize {
         match self { Block::Effect(e) => 1 + ALL[e].knobs.len(), Block::EchoNote => 1 }
@@ -52,7 +55,9 @@ fn share(text: &str) -> Option<f32> {
 }
 
 fn knob(effect: &str, k: &Knob) -> FloatParam {
-    let range = if k.power == 1.0 {
+    let range = if k.unit == Unit::Cents {
+        FloatRange::SymmetricalSkewed { min: k.min, max: k.max, factor: 1.0 / k.power, center: 0.0 }
+    } else if k.power == 1.0 {
         FloatRange::Linear { min: k.min, max: k.max }
     } else {
         FloatRange::Skewed { min: k.min, max: k.max, factor: 1.0 / k.power }
@@ -70,6 +75,7 @@ fn knob(effect: &str, k: &Knob) -> FloatParam {
             .with_value_to_string(Arc::new(|v| if v < 0.9995 { format!("{:.*} ms", (v < 0.00995) as usize, v * 1e3) } else { format!("{v:.1} s") }))
             .with_string_to_value(Arc::new(move |s| number(s).map(|v| if s.contains("ms") { v / 1e3 } else { v }))),
         Unit::Ratio => p.with_value_to_string(Arc::new(ratio)).with_string_to_value(Arc::new(share)),
+        Unit::Cents => cents(p),
         Unit::Decibels => p.with_unit(" dB").with_value_to_string(Arc::new(|v| if v.abs() < 0.05 { "0.0".into() } else { format!("{v:+.1}") })),
     }
 }
@@ -166,6 +172,7 @@ pub fn pedals(start: usize) -> Vec<Pedal> {
             "reverb" => Color32::from_rgb(0x5f, 0x8f, 0x5c),
             "drive" => Color32::from_rgb(0xc8, 0x4c, 0x3a),
             "comp" => Color32::from_rgb(0xb3, 0x9d, 0xc6),
+            "pitch" => Color32::from_rgb(0xd8, 0xc2, 0x5a),
             "phase" => Color32::from_rgb(0xa9, 0xb0, 0xb8),
             _ => Color32::from_rgb(0x9a, 0x7c, 0xb0),
         };

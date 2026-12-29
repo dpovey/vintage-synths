@@ -32,7 +32,7 @@ To update clap-wrapper: copy the new version here the same way and re-apply the 
 
 Copied from nih-plug at rev de421011 (the plug-in's pinned rev): `src`, `Cargo.toml` and `LICENSE` (ISC), without the VST3 and
 standalone wrappers, which stay switched off. It is used through the same `[patch]` in `../Cargo.toml` as nih_plug_egui. Patches, in
-`nih_plug.patch`, in `src/wrapper/clap/wrapper.rs`, `src/wrapper/util/buffer_management.rs` and `src/wrapper/state.rs`:
+`nih_plug.patch`, in `src/plugin/clap.rs`, `src/wrapper/clap/wrapper.rs`, `src/wrapper/util/buffer_management.rs` and `src/wrapper/state.rs`:
 
 - Loading a state takes memory as the data arrives. Upstream set aside whatever length the data claimed, so a damaged project
   aborted the host.
@@ -42,6 +42,8 @@ standalone wrappers, which stay switched off. It is used through the same `[patc
 - A host may leave out separate outputs, or give one without channels. Upstream then rendered nothing at all, the main output included, and compared the number of outputs so that it could read
   one past the end of the list. Now the ones left out are empty and the rest play. Drum-R80 needs this: a stereo track connects only its first output.
 - A parameter value or modulation that isn't a number is ignored. Clamping lets it through, and an oscillator given one went on for ever.
+- A plug-in can name the parameters it has got since its first release (`ClapPlugin::ADDED_PARAMETERS`, in `src/plugin/clap.rs`). clap-wrapper is told to list them last in an Audio
+  Unit, through its extension `CLAP_PLUGIN_AUV2_PARAM_ORDERING`: Logic finds automation by a parameter's place.
 - Main input and output are offered as sharing buffers only if they have as many channels. Chorus-R82 in mono to stereo has not.
 
 `Cargo.toml` is changed to stand outside nih-plug's own workspace, and takes `nih_plug_derive` from git: raise its rev with the copy.

@@ -39,6 +39,13 @@ pub fn cents(name: &str, max: f32) -> FloatParam {
         .with_value_to_string(formatters::v2s_f32_rounded(0))
 }
 
+/// Gives a parameter in cents its texts: "+14.0 ct" near the middle, where that much can be told, and "-700 ct" farther out.
+pub fn as_cents(p: FloatParam) -> FloatParam {
+    // no "-0.0"
+    p.with_value_to_string(Arc::new(|v| if v.abs() < 0.05 { "0 ct".into() } else if v.abs() < 99.95 { format!("{v:+.1} ct") } else { format!("{v:+.0} ct") }))
+        .with_string_to_value(Arc::new(|s| s.trim().trim_end_matches(|c: char| c.is_alphabetic() || c == ' ').parse().ok()))
+}
+
 pub fn semitones(name: &str, default: i32, min: i32, max: i32) -> IntParam {
     IntParam::new(name, default, IntRange::Linear { min, max }).with_unit(" st")
 }

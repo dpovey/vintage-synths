@@ -47,6 +47,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/tape70.png" width="200" alt="Tape-70">](plugins/tape70/README.md) | [Tape-70](plugins/tape70/README.md) | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed |
 | [<img src="demo/small/ensemblea74.png" width="200" alt="Ensemble-A74">](plugins/ensemblea74/README.md) | [Ensemble-A74](plugins/ensemblea74/README.md) | the ensemble in the ARP Solina String Ensemble | three detuned copies of the sound |
 | [<img src="demo/small/phasecm74.png" width="200" alt="Phase-Cm74">](plugins/phasecm74/README.md) | [Phase-Cm74](plugins/phasecm74/README.md) | Countryman 968 | a flanger for any track that follows how loud the sound is |
+| [<img src="demo/small/pitchev75.png" width="200" alt="Pitch-Ev75">](plugins/pitchev75/README.md) | [Pitch-Ev75](plugins/pitchev75/README.md) | Eventide H910 Harmonizer | two pitch shifters with delay and feedback: widens, shimmers and climbs; comes after 0.2.1, not yet tried in Logic |
 | [<img src="demo/small/talke77.png" width="200" alt="Talk-E77">](plugins/talke77/README.md) | [Talk-E77](plugins/talke77/README.md) | EMS Vocoder 2000 | makes a chord or another synth speak with a voice; not yet tried in Logic |
 | [<img src="demo/small/chorusr82.png" width="200" alt="Chorus-R82">](plugins/chorusr82/README.md) | [Chorus-R82](plugins/chorusr82/README.md) | the chorus in the Roland Juno-60 | a slow or a faster stereo chorus |
 
@@ -114,7 +115,7 @@ The [installer](#download) brings the app; [building](#build-and-hear-one) makes
 Click a panel's display for its patches. [Using the synths](docs/using.md) covers what they share:
 
 - [knobs, faders and wheels](docs/using.md#controllers) of a MIDI controller
-- [the seven effects in every synth](docs/using.md#effects-in-every-synth)
+- [the eight effects in every synth](docs/using.md#effects-in-every-synth)
 - [control from a script or an AI agent](docs/using.md#live-control)
 
 [The patch library](patches/README.md) lists the patches made for songs, and where their settings come from.

@@ -78,6 +78,9 @@ and three effects.
 - **F-485** (2026-12-29, measured) clap-wrapper lists an Audio Unit's parameters by number, which is made from the ID's letters, so a new parameter lands anywhere in the list; seen on six units. Logic ties automation to the
   place in the list, not to the ID: unverified here, sourced from JUCE's documentation. The first release is not affected. Evidence: `ids` in `scripts/auhost.m`,
   `notes/packaging.md` (A parameter's place in the list). Affects: every new parameter after 0.2.0.
+- **F-519** (2026-12-30, measured) The pitch pedal's six parameters are the first new ones since 0.2.0. Listed by number alone they moved old ones in 26 Audio Units, 52 of Poly-S78's 86; with the order from
+  each plug-in's `ADDED` list all 31 Audio Units have the last release's parameters where they were and the new ones behind them. That Logic keeps its automation
+  by this is still untried. Evidence: `order` in `scripts/check.sh`. Affects: the next release.
 - **F-494** (2026-12-29, measured) `productbuild` packs only the pictures that its script names, so a picture that the installer's welcome page refers to is missing from the `.pkg`. The logo is therefore inside the page itself. Seen
   in the unpacked installer, and the page drawn by Quick Look, not by the Installer. Evidence: `scripts/release/mac.sh`, `scripts/release/check-mac.sh`.
 - **F-497** (2026-12-29, measured) The first page of the unsigned 0.2.0 installer built from 845781a holds the logo byte for byte. `check-mac.sh` in that commit says it doesn't, because its pattern is one that macOS's own `grep`
@@ -1352,6 +1355,27 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   measured. Affects: any claim that it sounds like a particular recorder.
 - **F-150** (2026-12-29, unverified) While Tape-70 has a phrase to play or a bar to wait for, it reports a tail without end so that a host keeps
   calling it in silence. The offline host reads that back; how Logic treats it, in playing and in a bounce, has not been tried.
+
+- **F-514** (2026-12-30, measured) What is known of the Eventide H910, from its instruction and technical manual, theory pages 21 to 27: 33.5 kHz, 10 bits
+  between a 2:1 compressor and expander, 20 Hz to 12 kHz within 1 dB, a read clock of 16.5 to 67 kHz, a read point that drifts through 1024 samples, and
+  a splice that fades to a copy 512 samples later and back over 1024 samples of the output, whatever the sound does. An Eventide engineer says 11 bits; the
+  manual's counter goes to 1024. Not found in any source: the compressor's timing, the rate of the anti-feedback circuit, the output filter.
+  Evidence: `notes/pitch-shifter.md` (The machine), with links. Affects: Pitch-Ev75.
+- **F-515** (2026-12-30, measured) One pass through Pitch-Ev75 shifts by what it is set to within 0.1 cent, from -1200 to +1200 at 22.05 to 192 kHz, in both sounds. CLEAN is the
+  same as the pass-by-pass calculation of two fading read points to -96 dB, at 48 kHz, with 3 cents down each 90 ms at 84 % and 14 up each 65 ms at 88 %: what
+  rings on sinks on one side and climbs on the other. 1975 is flat within 0.8 dB from 30 Hz to 12 kHz, and its grain is 55 dB below a sine near full level and 47 dB below one 20 dB
+  softer. Its loop loses 1.5 % more each time round than FEEDBACK says, so that it ends: at up to 98.5 %, and at 98.9 % below 48 kHz, both sounds are gone in the time the host is told, at 22.05 to 192 kHz. At 110 % either stays below 12 dB over full scale. One
+  instance costs about 0.6 % of a core of an M5 Pro. Evidence: `crates/synth-dsp/src/shifter/tests.rs`, `scripts/check.sh` (`pitchev75`).
+- **F-516** (2026-12-30, measured) At the same FEEDBACK, noise in 1975 rings on longer than in CLEAN, whose fades between two unlike places take some level off each
+  pass: at 84 % and 90 ms it falls 14 against 19 dB a second, at 88 % and 65 ms 15 against 18. 1975 matches CLEAN with FEEDBACK 3 to 6 % lower; a held
+  note differs more, by its pitch. Evidence: measured through the plug-in, 1 s of noise. Affects: Pitch-Ev75's manual.
+- **F-517** (2026-12-30, estimate) Assumed in Pitch-Ev75, not sourced: 10 ms for the compressor and the expander, which listen to the same samples; an
+  anti-feedback that turns round each time the delay has moved 0.48 ms, by at most 15 cents; a filter of two poles at 17 kHz before the converter and one of four after it, fitted to be flat to 12 kHz; and a converter that clips
+  6 dB above digital full scale. No real unit was measured. Affects: any claim that 1975 sounds like the original.
+- **F-518** (2026-12-30, measured) An expander that listens to its own output at the host's rate, not to the converter's samples, is ahead of the compressor inside a click: at 96 kHz a click in a loop
+  of 97 % then went round for ever, 37 dB below full scale. Pitch-Ev75's expander hears the same samples as the compressor and undoes it exactly, before the output filter.
+  Without the further 1.5 % a loop of 98.9 % at 0 cents still went on, at 44.1 kHz near 11.45 kHz: a second review found it, and why isn't proved. Evidence:
+  `a_loop_just_below_100_percent_ends_when_it_says_at_any_sample_rate` in `crates/synth-dsp/src/shifter/tests.rs`.
 
 - **F-183** (2026-12-29, measured) The Drive pedal keeps a synth's level within 6.5 dB over the whole of its knob. Averaging the clipping between samples keeps what folds back at least 32 dB below a 3.1 kHz note driven hard.
   It is off by default. Its curve and its slight lean, which adds even harmonics, are ours and follow no particular pedal. Evidence: `crates/synth-dsp/src/fx/tests.rs`.
