@@ -1,0 +1,12 @@
+{
+  "name": "Tidal Clock",
+  "demo": "24:12.58:.05",
+  "values": {
+    "volume": 0.88, "tempo": 76, "vary": 1, "every": 4, "snare_tune": -5, "snare_chip": 1,
+    "bass_level": 0.8, "hitom_tune": -5, "midtom_tune": -5, "lotom_tune": -5, "ride_level": 0.45,
+    "crash_level": 0.64, "a_accent": 257, "a_bass": 1025, "a_snare": 256, "a_closed": 4369, "a_side": 16448,
+    "a_tamb": 256, "a_ride": 1, "b_accent": 257, "b_bass": 1153, "b_snare": 256, "b_closed": 4369,
+    "b_side": 20544, "b_tamb": 256, "f_accent": 257, "f_bass": 257, "f_hitom": 16, "f_midtom": 1088,
+    "f_lotom": 20480, "f_crash": 1
+  }
+}

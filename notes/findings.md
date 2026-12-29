@@ -732,31 +732,30 @@ Not read: the same authors' paper on the cow bell (AES 137, 2014), which is sold
   place the machine on the record and give no setting. A fourth, I Wanna Dance with Somebody, was dropped: the magazine interview about its recording names no drum machine. Evidence: `patches/drum80/songs`.
 - **F-428** (2026-12-29, measured) Drum-80 passes `auval -v aumu Dr80 Dpvy`, as installed, with no warnings. Its snare drum and closed hi-hat have been listened to, blind and beside recordings (F-426, F-422). The rest has not, and it has not been opened in Logic or MainStage or played from a keyboard or pads. Evidence: `auval`.
 
-### Drum-82 (based on the Oberheim DMX and the Linn LinnDrum)
+### Drum-Ob80 and Drum-L82 (based on the Oberheim DMX and the Linn LinnDrum)
 
-Sources, linked in [drum82.md](drum82.md#sources): *DMX manual* and *DMX service manual*; *LinnDrum manual* and *LinnDrum service notes*; *MAME*, its two drivers and panel layouts, read for values only.
+Sources, linked in [sampled-drums.md](sampled-drums.md#sources): *DMX manual* and *DMX service manual*; *LinnDrum manual* and *LinnDrum service notes*; *MAME*, its two drivers and panel layouts, read for values only.
 
-Tests named are in `plugins/drum82/src`.
+The two were first one plug-in, Drum-82. Where a finding says so, its machine 1 is Drum-Ob80 and its machine 2 is Drum-L82, and it holds for them by F-478. Tests named are in `crates/synth-kit/src`.
 
 - **F-450** (2026-12-29, measured) Drum-82 plays 8-bit values held as steps at a movable clock. Pitch is within 1 cent from 12 semitones down to 12 up, and what folds back from above the host's rate is at least 90.8 dB down. Evidence: `the_clock_is_exact`, `what_is_above_the_hosts_rate_does_not_fold_back`.
 - **F-451** (2026-12-29, measured) Machine 1 at its starting pitch, without the card's filter and the droop of held steps, is within 0.5 dB of the finished files in third octaves from 100 Hz to 10 kHz for 18 of 20 sounds. The kick is 0.57 dB off near 5 kHz and the high clave 0.76.
-  Evidence: [drum82.md](drum82.md#how-it-came-out). The filter and the held steps change what was passed by ear: see F-458. Affects: any claim that it sounds like a DMX.
-- **F-452** (2026-12-29, unverified) Both machines share one pattern because both count 48 ticks to a beat. The DMX's swings of 50 to 71 % are 24, 26, 28, 30, 32 and 34 ticks. The LinnDrum's manual gives no figures for A to F, only that E is an exact triplet, 32 ticks, so its six are taken to be the same.
-  Evidence: DMX manual p. 9, LinnDrum manual p. 8 to 11, `swing_has_the_originals_six_and_leaves_triplets_alone`.
+  Evidence: [sampled-drums.md](sampled-drums.md#how-it-came-out). The filter and the held steps change what was passed by ear: see F-458. Affects: any claim that it sounds like a DMX.
 - **F-453** (2026-12-29, unverified) By its parts a DMX fades bass and toms from 2 to 3 ms after the stroke, with time constants of 27 and 56 ms. The recordings measured against are of the bare chips, so Drum-82 leaves the fade out; with it bass would be 31 dB and toms 15 dB lower after 0.1 s.
-  Whether every DMX does this is open: MAME reads the jumpers so, and the scan of the service manual is too rough to check it. Evidence: [drum82.md](drum82.md#not-known). Affects: any claim that it sounds like a DMX.
+  Whether every DMX does this is open: MAME reads the jumpers so, and the scan of the service manual is too rough to check it. Evidence: [sampled-drums.md](sampled-drums.md#not-known). Affects: any claim that it sounds like a DMX.
 - **F-454** (2026-12-29, estimate) Which clock a DMX left the factory at is not known. By the parts the snare card's trimmer goes no lower than 31 kHz, and the captures run at 24, so a real snare may sit about 4 semitones above ours. Evidence: DMX service manual, MAME.
 - **F-455** (2026-12-29, measured) Machine 2 plays 15 of its 17 sounds within 3 % of the loudness of the files that were passed by ear, over all pitches and moments. The tambourine is 4 % off and the low tom 5.7, whose file stops 47 ms sooner.
   The bass drum, 1.0 % off, needs the moving filter to stay for half a millisecond at a time, as in the model the files were made with; moved every 0.08 ms its beater was 3 dB louder in the first 2 ms, 5.7 % off. The circuit's own filter glides, so a real one may sound more like the second.
-  That model takes its values from the service notes and MAME. Evidence: [drum82.md](drum82.md#how-it-came-out). Affects: any claim that it sounds like a LinnDrum.
-- **F-456** (2026-12-29, measured) Moving the switch while every drum sounds makes no jump larger than the drums' own, and the machine left behind is silent after 20 ms. The hidden machine's settings survive the switch, a saved project, Init and a patch of the other machine.
-  Evidence: `moving_the_switch_leaves_no_click_and_no_voice`, `everything_sounds_while_the_switch_goes_back_and_forth`, the drum82 job of `scripts/check.sh`.
+  That model takes its values from the service notes and MAME. Evidence: [sampled-drums.md](sampled-drums.md#how-it-came-out). Affects: any claim that it sounds like a LinnDrum.
 - **F-457** (2026-12-29, measured) With every sound on every step it takes 1.9 to 2.7 % of one core of an M5 Pro on either machine, by how busy the Mac is, 3.5 to 5.4 % with separate outputs, and 0.3 % at rest. Evidence: `cost`.
 - **F-458** (2026-12-29, measured) In a beat, Dean hears no difference between machine 1 with the card's filter and held steps and the finished files without them: "same" on three blind pairs and on a check whose two sides were alike. The circuit costs 4 dB at 8 to 10 kHz.
   He listened to the beats only, not to the drums alone, so a difference on a single drum isn't ruled out. Affects: the filter of machine 1 stays as it is.
 - **F-459** (2026-12-29, measured) Machine 2's two snare chips play within 0.7 dB of each other's loudness, and each is within 0.1 dB of the file that was passed by ear in third octaves from 100 Hz to 10 kHz, and 0.6 dB down at 16 kHz.
-- **F-460** (2026-12-29, measured) Drum-82 passes `auval`, Steinberg's validator, clap-validator and pluginval at strictness 10 on Apple silicon. It has not been opened in Logic or MainStage, and its separate outputs have been tried only in our own test host.
-  Evidence: `scripts/release/validate.sh`.
+- **F-478** (2026-12-29, measured) As two plug-ins they play the same samples as Drum-82 did: all 20 patches, and every key from 35 to 82 at two velocities, with each snare chip. Evidence: `scripts/same_sound.py` on both builds.
+- **F-479** (2026-12-29, unverified) The DMX's swings of 50 to 71 % are 24, 26, 28, 30, 32 and 34 of its 48 ticks to a beat. The LinnDrum's manual gives no figures for A to F, only that E is an exact triplet, 32 ticks, so its six are taken to be the same.
+  Evidence: DMX manual p. 9, LinnDrum manual p. 8 to 11, `swing_has_the_originals_six_and_leaves_triplets_alone`.
+- **F-480** (2026-12-29, measured) Both pass `auval`, Steinberg's validator, clap-validator and pluginval at strictness 10 on Apple silicon. clap-validator found that at a host rate of 8 kHz the LinnDrum's filters became unstable and gave no number at all; Drum-82 had the fault too, but its runs only ever played the DMX. Corrected, with the same samples at 44.1 kHz and above.
+  Neither has been opened in Logic or MainStage, and the separate outputs have been tried only in our own test host. Evidence: `scripts/release/validate.sh`, `it_is_stable_at_any_rate_of_a_host`.
 
 ### Mono-78 (based on the Korg MS-20)
 
@@ -1601,3 +1600,12 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
   18 OpenGL views kept. The same before and after F-469. baseview seems to hold one reference too many to its view (`retain` in `gl/macos.rs`). Not fixed. Affects: long sessions with many changes of synth, and
   a DAW whose panels are opened and closed often.
   Superseded by F-476 (2026-12-29): the extra reference was found and removed.
+- **F-460** (2026-12-29, measured) Drum-82 passes `auval`, Steinberg's validator, clap-validator and pluginval at strictness 10 on Apple silicon. It has not been opened in Logic or MainStage, and its separate outputs have been tried only in our own test host.
+  Evidence: `scripts/release/validate.sh`.
+  Superseded by F-480 (2026-12-29): two plug-ins were made of it.
+- **F-456** (2026-12-29, measured) Moving the switch while every drum sounds makes no jump larger than the drums' own, and the machine left behind is silent after 20 ms. The hidden machine's settings survive the switch, a saved project, Init and a patch of the other machine.
+  Evidence: `moving_the_switch_leaves_no_click_and_no_voice`, `everything_sounds_while_the_switch_goes_back_and_forth`, the drum82 job of `scripts/check.sh`.
+  Superseded by F-478 (2026-12-29): there is no switch any more.
+- **F-452** (2026-12-29, unverified) Both machines share one pattern because both count 48 ticks to a beat. The DMX's swings of 50 to 71 % are 24, 26, 28, 30, 32 and 34 ticks. The LinnDrum's manual gives no figures for A to F, only that E is an exact triplet, 32 ticks, so its six are taken to be the same.
+  Evidence: DMX manual p. 9, LinnDrum manual p. 8 to 11, `swing_has_the_originals_six_and_leaves_triplets_alone`.
+  Superseded by F-479 (2026-12-29): each has its own pattern.

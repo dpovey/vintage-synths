@@ -34,7 +34,7 @@ use synth_surface::{Shared, cables::Board};
 pub use buttons::Buttons;
 pub use deck::Membrane;
 pub use grid::Grid;
-pub use machines::{Drum, Machines};
+pub use machines::{Case, Drum, Machine};
 pub use keypad::{Field, Keypad, Legend, Page, Shows};
 pub use menu::{Book, Menu};
 pub use monitor::Monitor;
@@ -192,9 +192,9 @@ enum Look {
     /// A pale plastic case with a sloping blue-black face in it: small knobs over two rows of black square buttons that choose a rhythm by their
     /// printed names, and three coloured ones beside them. A drawer has steps of one's own.
     Buttoned(&'static Buttons),
-    /// Two drum machines in cases of one size, one at a time: a black one with faders, buttons in columns and a keypad, and a brown one with a mixer.
+    /// A sampled drum machine in one of two cases: a black one with faders, buttons in columns and a keypad, or a brown one with a mixer.
     /// A drawer below has the whole pattern.
-    Machines(&'static Machines),
+    Machines(&'static Machine),
     /// Black with blue lines across it, between wooden ends, with small black knobs and buttons and two levers beside five octaves
     /// of keys.
     Pinstripe(&'static Halves),
@@ -401,7 +401,7 @@ pub const fn buttoned(b: &'static Buttons) -> Style {
 }
 
 /// See `draw/machines.rs`.
-pub const fn machines(m: &'static Machines) -> Style {
+pub const fn machine(m: &'static Machine) -> Style {
     draw::machines::style(m)
 }
 
@@ -748,7 +748,7 @@ impl Look {
             Look::Plated(_) => draw::plated::frame(w),
             Look::Gridded(_) => draw::gridded::frame(w),
             Look::Buttoned(_) => draw::buttoned::frame(w),
-            Look::Machines(_) => draw::machines::frame(0),
+            Look::Machines(m) => draw::machines::frame(m),
             Look::Patchbay => draw::patchbay::frame(w, h),
             Look::Suitcase => draw::suitcase::frame(w, h),
             Look::Studio(_) => draw::studio::frame(w, h),
@@ -846,8 +846,6 @@ struct Placed {
 /// Where everything is, in design points.
 struct Layout {
     size: Vec2,
-    /// `machines` only: which of the two.
-    side: usize,
     sections: Vec<(Rect, &'static str, Color32)>,
     /// The skins of those, in the same order.
     skins: Vec<Skin>,
@@ -896,8 +894,7 @@ impl Layout {
         let (prints, rules) = (own().flat_map(|s| s.prints.clone()).collect(), own().flat_map(|s| s.rules.clone()).collect());
         let blocks = own().flat_map(|s| s.blocks.clone()).collect();
         let figures = own().flat_map(|s| s.figures.clone()).filter(|f| f.0.min.y < h).collect();
-        let side = if let Look::Machines(m) = panel.style.look { step(m.machine).min(1) as usize } else { 0 };
-        let frame = if let Look::Machines(_) = panel.style.look { draw::machines::frame(side) } else { panel.style.look.frame(w, h) };
+        let frame = panel.style.look.frame(w, h);
         let row_h = frame.rows.height() / rows.len() as f32;
         for (r, row) in rows.iter().enumerate() {
             let inner = frame.rows.width() - 8.0 * (row.iter().filter(|s| s.place.is_none()).count() as f32 - 1.0);
@@ -976,7 +973,7 @@ impl Layout {
         let (cases, pedals) = draw::pedals::place(board, pedals);
         let skins = own().map(|s| s.skin).collect();
         let cables = (panel.style.look == Look::Rack && panel.jacks().next().is_some()).then(|| draw::rack::cables(w));
-        Self { side, modules, effects: frame.effects, cables, board, cases, pedals, size: vec2(w, h), sections, skins, controls, groups, prints, rules, blocks, figures, jacks: own().flat_map(|s| s.jacks.clone()).collect(), paths: own().flat_map(|s| s.paths.clone()).collect(), lights: own().filter_map(|s| s.light).collect(), light: own().find_map(|s| s.light), keys, wheels: frame.wheels, bender: frame.bender, pads: frame.pads, display: frame.display, list: frame.list }
+        Self { modules, effects: frame.effects, cables, board, cases, pedals, size: vec2(w, h), sections, skins, controls, groups, prints, rules, blocks, figures, jacks: own().flat_map(|s| s.jacks.clone()).collect(), paths: own().flat_map(|s| s.paths.clone()).collect(), lights: own().filter_map(|s| s.light).collect(), light: own().find_map(|s| s.light), keys, wheels: frame.wheels, bender: frame.bender, pads: frame.pads, display: frame.display, list: frame.list }
     }
 
     fn key_at(&self, p: Pos2) -> Option<u8> {
@@ -1011,7 +1008,7 @@ impl Layout {
         if let Look::Plated(w) = look && let Some(part) = writer::at(p, self.size.y >= w.open as f32) { return Some(Hit::Write(part)) }
         if let Look::Gridded(g) = look && let Some(part) = grid::at(p, self.size.y >= g.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Buttoned(b) = look && let Some(part) = buttons::at(p, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
-        if let Look::Machines(m) = look && let Some(part) = machines::at(p, self.side, self.size.y >= m.open as f32) { return Some(Hit::Machines(part)) }
+        if let Look::Machines(m) = look && let Some(part) = machines::at(p, m, self.size.y >= m.open as f32) { return Some(Hit::Machines(part)) }
         if let Look::Keyed(_) = look && let Some(part) = keypad::at(p) { return Some(Hit::Keypad(part)) }
         if let Look::Sparse(_) = look && let Some(part) = menu::at(p) { return Some(Hit::Menu(part)) }
         let d = self.display;
@@ -1135,7 +1132,7 @@ impl P1 {
     }
 }
 
-/// Whether a control without steps has its lowest value at the top: a paddle, and the pan faders of the second machine, with left at the top.
+/// Whether a control without steps has its lowest value at the top: a paddle, and the pan faders of the `machines` look, with left at the top.
 fn downwards(look: Look, k: Kind) -> bool {
     matches!((look, k), (_, Kind::Paddle(..)) | (Look::Machines(_), Kind::Centred))
 }
@@ -1173,13 +1170,10 @@ fn list_items(list: Rect, presets: &[Arc<Preset>], only: Option<bool>) -> Vec<(R
 
 /// `was` has the values that a partial preset leaves alone, if they aren't the present ones.
 fn load_preset(s: &ParamSetter, ps: &[P1], preset: &Preset, was: Option<Vec<f32>>, library: Option<&Library>) {
-    let given = |p: &P1| preset.values.iter().find(|(id, _)| *id == p.id).map(|(_, plain)| unsafe { p.ptr.preview_normalized(*plain) });
-    let sides = library.and_then(|l| l.sides).filter(|_| !preset.partial).map(|s| (s, given(&ps[s.switch]), ps[s.switch].value()));
     for (i, p) in ps.iter().enumerate() {
-        if sides.is_some_and(|(s, to, now)| s.spares(to, preset.values.is_empty(), now, i)) { continue }
-        let v = match given(p) {
+        let v = match preset.values.iter().find(|(id, _)| *id == p.id) {
             _ if library.is_some_and(|l| l.pressed.contains(&i)) => p.default(),
-            Some(v) => v,
+            Some((_, plain)) => unsafe { p.ptr.preview_normalized(*plain) },
             None if preset.partial => was.as_ref().map_or_else(|| p.value(), |w| w[i]),
             None if library.is_some_and(|l| l.kept.contains(&i)) => continue,
             None => p.default(),
@@ -1306,8 +1300,7 @@ fn surface_to_params<P: Params>(ed: &Editor<P>, s: &ParamSetter, ps: &[P1], edit
     }
     if let Some((ch, cc, i)) = ed.surface.take_learned() {
         if let (Ok(mut b), Some(p)) = (ed.bindings.write(), ps.get(i)) {
-            let ends = |old: &str| ps.iter().position(|q| q.id == old).is_none_or(|old| ed.surface.replaces(i, old));
-            b.retain(|x| x.2 != p.id && ((x.0, x.1) != (ch, cc) || !ends(&x.2)));
+            b.retain(|x| x.2 != p.id && (x.0, x.1) != (ch, cc));
             b.push((ch, cc, p.id.clone()));
         }
     }

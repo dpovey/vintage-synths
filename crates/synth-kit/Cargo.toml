@@ -1,0 +1,12 @@
+[package]
+name = "synth-kit"
+description = "What the sampled drum machines here share: how a stroke reads the memory, the circuits behind it, the pattern, and their settings."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+synth-dsp.workspace = true
+synth-plugin.workspace = true
+nih_plug.workspace = true

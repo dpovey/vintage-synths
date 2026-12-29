@@ -52,6 +52,7 @@ Installers for Mac and Windows: [making a release](notes/releasing.md), and [why
 | `crates/synth-surface` | hardware controllers: bindings, learn, pickup; patch cables | `synth-samples` |
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`, or for an effect on its own (`outboard`); live control of synths from outside | all of the above |
+| `crates/synth-kit` | the voice of a sampled drum machine, from a list of its sounds and circuits; Drum-Ob80 and Drum-L82 are two such lists ([design](notes/sampled-drums.md)) | `synth-dsp`, `synth-plugin` |
 | `patches/<synth>` | the patch library, built into the synth ([how patches work](patches/README.md)) | nothing |
 | `plugins/<synth>` | parameters, panel layout, voice | all of the above |
 | `plugins/<effect>` | parameters, panel layout | all but `patches` |
@@ -62,7 +63,7 @@ host, which moves the panel and records automation. A new synth
 implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`, and exports itself with
 `synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
 
-Mono-70, Mono-78, Mono-82, Poly-78, Poly-82, Drum-82, Frankensynth-26 and Twin-77 have their parameters in one table, and types for pitches, times and sample rates:
+Mono-70, Mono-78, Mono-82, Poly-78, Poly-82, Drum-Ob80, Drum-L82, Frankensynth-26 and Twin-77 have their parameters in one table, and types for pitches, times and sample rates:
 [how to add a parameter](notes/typed-blocks.md#to-add-a-parameter), [add a filter](notes/typed-blocks.md#to-add-a-filter) or
 [convert a synth](notes/typed-blocks.md#to-convert-a-synth). In the other synths a new parameter goes in `params!`, `SynthParams`, its `Default`, the engine's `Patch` and
 `Instrument::patch`.
@@ -76,7 +77,7 @@ is always an ordinary effect, named by `SECOND` and `SECOND_SUBTYPE` in `bundle.
 
 ## To add a synth or an effect
 
-- **Naming:** descriptions say "based on the Juno-60". The original's name never goes in the synth's own name, on its
+- **Naming:** its kind, its maker's letter and its year, as in Drum-L82: [the letters](notes/names.md). Descriptions say "based on the Juno-60". The original's name never goes in the synth's own name, on its
   panel or in a logo.
 - **Look:** the panel follows the original's arrangement, case, controls and style of lettering, closely enough that its
   owner would know where everything is. Name, nameplate and artwork are ours; no logos or copied graphics.

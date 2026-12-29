@@ -1,9 +1,9 @@
-//! The machines look: two drum machines in cases of one size, of which the panel shows the one that is chosen. `one` is a black case with blue lines
+//! The machines look: a sampled drum machine in one of two cases of one size. `one` is a black case with blue lines
 //! between dark wooden ends, with a fader and two trimmers for each voice card over columns of buttons; `two` is a brown one between pale ends, with
 //! its buttons at the left and a mixer at the right, all in salmon print. Both have the pattern's sixteen lamps along the front and the drawer below.
 use super::*;
 use crate::grid::STEPS;
-use crate::machines::{Machines, PADS, Part, UPPER};
+use crate::machines::{Case, Machine, PADS, Part, UPPER};
 
 mod one;
 mod two;
@@ -18,10 +18,8 @@ const ROW_Y: f32 = 738.0;
 const ROW_H: f32 = 17.0;
 /// What is right of the drawer's rows.
 const ASIDE: f32 = 1042.0;
-/// The switch between the machines, and its button beside it; at the same place on both.
-const SWITCH: Vec2 = vec2(92.0, 28.0);
 
-/// What the two print and light with.
+/// What a case prints and lights with.
 struct Colours {
     print: Color32,
     /// A box or button's ground, and an unlit cell of the drawer.
@@ -32,27 +30,29 @@ struct Colours {
     stroke: [Color32; 2],
 }
 const LAMP: Color32 = Color32::from_rgb(0xff, 0x33, 0x22);
-const COLOURS: [Colours; 2] = [
-    Colours {
-        print: Color32::from_rgb(0xe9, 0xe6, 0xdc), box_: Color32::from_rgb(0x1d, 0x20, 0x1d), cell: Color32::from_rgb(0x33, 0x38, 0x34), ground: Color32::from_rgb(0x14, 0x16, 0x14),
-        stroke: [Color32::from_rgb(0x2f, 0xa6, 0xe0), Color32::from_rgb(0xe9, 0xe6, 0xdc)],
-    },
-    Colours {
-        print: Color32::from_rgb(0xf2, 0x83, 0x67), box_: Color32::from_rgb(0x0a, 0x09, 0x0a), cell: Color32::from_rgb(0x38, 0x31, 0x38), ground: Color32::from_rgb(0x14, 0x11, 0x14),
-        stroke: [Color32::from_rgb(0xf2, 0x83, 0x67), Color32::from_rgb(0xf6, 0xc9, 0x9a)],
-    },
-];
-
-/// Laid out for a panel of 1240 by 690. Every control has a place of its own, in a section for each machine (`Section::when`): on the first `Fader`s,
-/// `Tuning` for its trimmers, `Value`s as buttons with the value on them; on the second `Slider`s for volumes, `Centred` ones for pans, `Knob`s,
-/// `Silver` for tempo and volume, `Choice`s as rows of lamps. On both a `Slide` as the switch between them, a `Cap` that starts and stops, a `Pad`,
-/// and in the drawer `Steps`. The buttons that play and write are not parameters; what they do is in the `Machines`. `Section::light` is lit while the
-/// pattern runs, and the engine's first reading is the pattern that plays, from 0.
-pub(crate) const fn style(m: &'static Machines) -> Style {
-    Style { top: Color32::from_rgb(0x2a, 0x2d, 0x29), bottom: Color32::from_rgb(0x22, 0x25, 0x21), ink: COLOURS[0].print, look: Look::Machines(m) }
+const BLACK: Colours = Colours {
+    print: Color32::from_rgb(0xe9, 0xe6, 0xdc), box_: Color32::from_rgb(0x1d, 0x20, 0x1d), cell: Color32::from_rgb(0x33, 0x38, 0x34), ground: Color32::from_rgb(0x14, 0x16, 0x14),
+    stroke: [Color32::from_rgb(0x2f, 0xa6, 0xe0), Color32::from_rgb(0xe9, 0xe6, 0xdc)],
+};
+const BROWN: Colours = Colours {
+    print: Color32::from_rgb(0xf2, 0x83, 0x67), box_: Color32::from_rgb(0x0a, 0x09, 0x0a), cell: Color32::from_rgb(0x38, 0x31, 0x38), ground: Color32::from_rgb(0x14, 0x11, 0x14),
+    stroke: [Color32::from_rgb(0xf2, 0x83, 0x67), Color32::from_rgb(0xf6, 0xc9, 0x9a)],
+};
+const fn ink(m: &Machine) -> &'static Colours {
+    match m.case { Case::Cards => &BLACK, Case::Mixer => &BROWN }
 }
 
-pub(crate) fn frame(side: usize) -> Frame {
+/// Laid out for a panel of 1240 by 690. Every control has a place of its own: in the black case `Fader`s,
+/// `Tuning` for its trimmers, `Value`s as buttons with the value on them; in the brown one `Slider`s for volumes, `Centred` ones for pans, `Knob`s,
+/// `Silver` for tempo and volume, `Choice`s as rows of lamps. In both a `Cap` that starts and stops, a `Pad`,
+/// and in the drawer `Steps`. The buttons that play and write are not parameters; what they do is in the `Machine`. `Section::light` is lit while the
+/// pattern runs, and the engine's first reading is the pattern that plays, from 0.
+pub(crate) const fn style(m: &'static Machine) -> Style {
+    Style { top: Color32::from_rgb(0x2a, 0x2d, 0x29), bottom: Color32::from_rgb(0x22, 0x25, 0x21), ink: BLACK.print, look: Look::Machines(m) }
+}
+
+pub(crate) fn frame(m: &Machine) -> Frame {
+    let cards = m.case == Case::Cards;
     let nowhere = Rect::from_min_size(pos2(-100.0, -100.0), Vec2::ZERO);
     Frame {
         rows: Rect::from_min_max(pos2(42.0, 112.0), pos2(W - 42.0, 640.0)),
@@ -62,9 +62,9 @@ pub(crate) fn frame(side: usize) -> Frame {
         wheels: Vec::new(),
         bender: None,
         pads: Vec::new(),
-        display: if side == 0 { Rect::from_min_size(pos2(842.0, 136.0), vec2(348.0, 44.0)) } else { Rect::from_min_size(pos2(880.0, 91.0), vec2(266.0, 40.0)) },
+        display: if cards { Rect::from_min_size(pos2(842.0, 136.0), vec2(348.0, 44.0)) } else { Rect::from_min_size(pos2(880.0, 91.0), vec2(266.0, 40.0)) },
         effects: Rect::from_min_size(pos2(850.0, 38.0), vec2(92.0, 28.0)),
-        list: Rect::from_min_max(pos2(46.0, if side == 0 { 198.0 } else { 150.0 }), pos2(W - 46.0, 640.0)),
+        list: Rect::from_min_max(pos2(46.0, if cards { 198.0 } else { 150.0 }), pos2(W - 46.0, 640.0)),
     }
 }
 
@@ -76,7 +76,6 @@ pub fn reach(k: Kind) -> Vec2 {
         Kind::Centred => vec2(30.0, 70.0),
         Kind::Tuning => vec2(32.0, 32.0),
         Kind::Silver(_) => Vec2::splat(56.0),
-        Kind::Slide(_) => SWITCH,
         Kind::Choice(n) => vec2(two::LAMPS[(n.len() == 4) as usize] * n.len() as f32, 40.0),
         Kind::Cap(_) => vec2(78.0, 78.0),
         Kind::Value | Kind::Pad(_) => vec2(46.0, 42.0),
@@ -90,15 +89,15 @@ pub fn travel(r: Rect) -> f32 {
 }
 
 /// Where a button is that isn't a parameter, if this machine has it.
-pub fn place(part: Part, side: usize) -> Option<Rect> {
+pub fn place(part: Part, m: &Machine) -> Option<Rect> {
     let at = |x: f32, y: f32, w: f32, h: f32| Some(Rect::from_center_size(pos2(x, y), vec2(w, h)));
     match part {
-        Part::Clear => at(1122.0, 1036.0, 92.0, 26.0),
+        Part::Clear => at(1122.0, m.open as f32 - 36.0, 92.0, 26.0),
         Part::Drawer => at(1127.0, LAMP_Y, 118.0, 28.0),
         Part::Step(n) => at(STEP_X.0 + STEP_X.1 * n as f32, LAMP_Y, 34.0, 28.0),
-        Part::Row(n) => at(86.0, ROW_Y + ROW_H * (n as f32 + 0.5), 122.0, ROW_H - 2.0),
-        _ if side == 0 => one::place(part),
-        _ => two::place(part),
+        Part::Row(n) if (n as usize) < m.rows.len() => at(86.0, ROW_Y + ROW_H * (n as f32 + 0.5), 122.0, ROW_H - 2.0),
+        Part::Row(_) => None,
+        _ => match m.case { Case::Cards => one::place(part), Case::Mixer => two::place(part) },
     }
 }
 
@@ -106,7 +105,6 @@ pub(crate) fn pointed(c: &Placed, now: f32, steps: Option<usize>, at: Pos2, drag
     let n = steps?.max(1);
     let share = |n: usize| (((at.x - c.rect.min.x) / c.rect.width() * n as f32) as usize).min(n - 1);
     match c.kind {
-        Kind::Slide(names) => Some(names[share(names.len())].1 as f32 / n as f32),
         Kind::Choice(names) if !dragging => Some(names[share(names.len())].1 as f32 / n as f32),
         // a click goes on to the next, and from the last to the first
         Kind::Value if !dragging && n < 8 => Some(((now * n as f32).round() as usize + 1) as f32 % (n + 1) as f32 / n as f32),
@@ -137,13 +135,13 @@ fn window(p: &Pen, r: Rect, edge: Option<Color32>) {
 }
 /// The display: the patch with its number, or what a button waits for.
 #[allow(clippy::too_many_arguments)]
-fn says(p: &Pen, m: &Machines, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, library: &Library) {
+fn says(p: &Pen, m: &Machine, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, library: &Library) {
     let asks = m.status(&v.drums, ps).filter(|_| sh.learning().is_none());
     let t = asks.unwrap_or_else(|| {
         let numbered = library.all().iter().position(|x| x.name == preset || preset.is_empty() && x.name == "Init").map(|n| format!("{n:02} {}", if preset.is_empty() { "Init" } else { preset }));
         shown(ps, sh, numbered.as_deref().unwrap_or(preset))
     });
-    digits(p, l.display, Align2::LEFT_CENTER, &t.to_uppercase(), if l.side == 0 { 22.0 } else { 18.0 });
+    digits(p, l.display, Align2::LEFT_CENTER, &t.to_uppercase(), if m.case == Case::Cards { 22.0 } else { 18.0 });
 }
 /// A square push button: a dark plastic cap in a black well.
 fn cap(p: &Pen, r: Rect, c: Color32, hot: bool, down: bool) -> Rect {
@@ -216,17 +214,6 @@ fn cheek(p: &Pen, r: Rect, c: Color32, dark: u8) {
         p.p.add(Shape::line(pts, Stroke::new((0.4 + 0.9 * rnd()) * p.s, c)));
     }
 }
-/// The switch between the machines: two numbers, and a light plate behind the one that is there.
-fn switch(p: &Pen, c: &Placed, v: f32, ghost: bool, hot: bool, ink: &Colours) {
-    let r = Rect::from_center_size(c.rect.center(), SWITCH);
-    text(p, pos2(r.center().x, r.min.y - 10.0), "MACHINE", 9.0, ink.print);
-    p.fill(r, 4.0, Color32::from_gray(if hot { 0x20 } else { 0x0a }));
-    p.edge(r, 4.0, 1.2, if ghost { AMBER } else { ink.print });
-    let half = |i: usize| Rect::from_min_size(r.min + vec2(4.0 + 42.0 * i as f32, 4.0), vec2(42.0, 20.0));
-    let on = (v > 0.5) as usize;
-    p.fill(half(on), 3.0, ink.print);
-    for i in 0..2 { text(p, half(i).center(), ["1", "2"][i], 13.0, if i == on { Color32::from_gray(0x12) } else { ink.print }); }
-}
 fn frame_button(p: &Pen, r: Rect, t: &str, ink: &Colours, hot: bool) {
     p.fill(r, 4.0, if hot { mix(ink.box_, Color32::WHITE, 0.16) } else { ink.box_ });
     p.edge(r, 4.0, 1.2, ink.print);
@@ -234,12 +221,12 @@ fn frame_button(p: &Pen, r: Rect, t: &str, ink: &Colours, hot: bool) {
 }
 
 /// The strip along the front: which steps the chosen drum has and which one plays. A lamp is also the button for its step.
-fn front(p: &Pen, m: &Machines, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
-    let ink = &COLOURS[l.side];
+fn front(p: &Pen, m: &Machine, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
+    let ink = ink(m);
     let (len, plays) = (m.len(ps), sh.step.load(Relaxed) as usize);
     let right = STEP_X.0 - 26.0;
     p.bold(pos2(right, LAMP_Y - 6.0), Align2::RIGHT_CENTER, &m.part_names[m.part(ps)].to_uppercase(), 9.0, ink.print.gamma_multiply(0.8));
-    p.bold(pos2(right, LAMP_Y + 6.0), Align2::RIGHT_CENTER, &m.name(l.side, v.drums.row).0.to_uppercase(), 10.5, ink.print);
+    p.bold(pos2(right, LAMP_Y + 6.0), Align2::RIGHT_CENTER, &m.rows[v.drums.row].to_uppercase(), 10.5, ink.print);
     for i in 0..STEPS {
         let at = pos2(STEP_X.0 + STEP_X.1 * i as f32, LAMP_Y);
         if v.hover == Some(Hit::Machines(Part::Step(i as u8))) { p.p.circle_filled(p.at(at), 11.0 * p.s, shine(40)); }
@@ -248,11 +235,11 @@ fn front(p: &Pen, m: &Machines, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
         text(p, at + vec2(17.0, 0.0), &(i + 1).to_string(), if i % 4 == 0 { 9.5 } else { 7.6 }, ink.print.gamma_multiply(if i < len { 1.0 } else { 0.35 }));
     }
     let open = l.size.y > CASE;
-    if let Some(r) = place(Part::Drawer, l.side) { frame_button(p, r, if open { "CLOSE PATTERN" } else { "OPEN PATTERN" }, ink, v.hover == Some(Hit::Machines(Part::Drawer))) }
+    if let Some(r) = place(Part::Drawer, m) { frame_button(p, r, if open { "CLOSE PATTERN" } else { "OPEN PATTERN" }, ink, v.hover == Some(Hit::Machines(Part::Drawer))) }
 }
 
-fn drawer(p: &Pen, m: &Machines, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
-    let ink = &COLOURS[l.side];
+fn drawer(p: &Pen, m: &Machine, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
+    let ink = ink(m);
     let r = Rect::from_min_max(pos2(0.0, CASE), l.size.to_pos2());
     p.grad(r, &[(0.0, mix(ink.ground, Color32::BLACK, 0.3)), (1.0, mix(ink.ground, Color32::WHITE, 0.05))]);
     p.grad(Rect::from_min_size(r.min, vec2(W, 9.0)), &[(0.0, shade(190)), (1.0, shade(0))]);
@@ -267,48 +254,41 @@ fn drawer(p: &Pen, m: &Machines, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
         let _own = p.own(c);
         if sh.learning() == Some(c.index) { p.fill(c.rect, 2.0, AMBER.gamma_multiply(0.7)) }
         let hot = v.hover == Some(Hit::Control(c.index));
-        let (name, has) = m.name(l.side, row);
         let chosen = row == v.drums.row;
-        if let Some(r) = place(Part::Row(row as u8), l.side) {
+        if let Some(r) = place(Part::Row(row as u8), m) {
             let over = v.hover == Some(Hit::Machines(Part::Row(row as u8)));
             p.fill(r, 2.0, if chosen { ink.print } else { mix(ink.box_, Color32::WHITE, if over { 0.25 } else { 0.10 }) });
-            p.bold(pos2(r.min.x + 7.0, r.center().y), Align2::LEFT_CENTER, &name.to_uppercase(), 9.6, if chosen { Color32::from_gray(0x12) } else { ink.print.gamma_multiply(if has { 1.0 } else { 0.4 }) });
+            p.bold(pos2(r.min.x + 7.0, r.center().y), Align2::LEFT_CENTER, &m.rows[row].to_uppercase(), 9.6, if chosen { Color32::from_gray(0x12) } else { ink.print });
         }
         for i in 0..STEPS {
             let cell = Rect::from_center_size(pos2(x(i), c.rect.center().y), vec2(STEP_X.1 - 3.0, ROW_H - 2.5));
             let on = m.has(ps, row, i);
             let colour = if on { ink.stroke[(row == 0) as usize] } else { mix(ink.cell, Color32::WHITE, if hot { 0.10 } else if i / 4 % 2 == 0 { 0.06 } else { 0.0 }) };
-            // beyond the last step, or a drum this machine doesn't have
-            let faint = if i >= len { 0.65 } else if !has { 0.45 } else { 0.0 };
-            p.fill(cell, 2.0, mix(colour, ink.ground, faint));
+            // fainter beyond the last step
+            p.fill(cell, 2.0, mix(colour, ink.ground, if i >= len { 0.65 } else { 0.0 }));
             if i == plays { p.edge(cell, 2.0, 1.2, Color32::from_white_alpha(if on { 255 } else { 90 })) }
         }
     }
-    let foot = m.rows[l.side].iter().position(|n| n.is_empty()).map(|_| ["", "The dim rows are drums that", "only the other machine has."]);
-    for (i, t) in ["Click a cell to put a stroke in", "or take it out. A name plays", "the drum and chooses it for the", "lamps along the front.", "", "Strokes under an accent", "are louder."].into_iter().chain(foot.into_iter().flatten()).enumerate() {
+    for (i, t) in ["Click a cell to put a stroke in", "or take it out. A name plays", "the drum and chooses it for the", "lamps along the front.", "", "Strokes under an accent", "are louder."].into_iter().enumerate() {
         p.bold(pos2(ASIDE, ROW_Y + 12.0 + 14.0 * i as f32), Align2::LEFT_CENTER, t, 9.6, ink.print.gamma_multiply(0.85));
     }
-    if let Some(r) = place(Part::Clear, l.side) {
+    if let Some(r) = place(Part::Clear, m) {
         text(p, r.center() - vec2(0.0, 23.0), if v.drums.sure { "ONCE MORE TO EMPTY IT" } else { "EMPTIES THE PATTERN" }, 8.6, if v.drums.sure { LAMP } else { ink.print.gamma_multiply(0.7) });
         frame_button(p, r, "CLEAR", ink, v.hover == Some(Hit::Machines(Part::Clear)));
     }
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn panel(p: &Pen, m: &Machines, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, library: &Library) {
-    if l.side == 0 { one::case(p, def, l) } else { two::case(p, def, l) }
+pub(super) fn panel(p: &Pen, m: &Machine, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, library: &Library) {
+    let cards = m.case == Case::Cards;
+    if cards { one::case(p, def, l) } else { two::case(p, def, l) }
     for c in l.controls.iter().filter(|c| c.rect.min.y < CASE) {
         let _own = p.own(c);
-        let r = c.rect.shrink(1.0);
-        if sh.learning() == Some(c.index) { p.fill(r, 6.0, AMBER.gamma_multiply(0.6)) }
+        if sh.learning() == Some(c.index) { p.fill(c.rect.shrink(1.0), 6.0, AMBER.gamma_multiply(0.6)) }
         let (at, ghost, hot) = (ps[c.index].value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
-        match c.kind {
-            Kind::Slide(_) => switch(p, c, at, ghost.is_some(), hot, &COLOURS[l.side]),
-            _ if l.side == 0 => one::control(p, c, &ps[c.index], at, ghost, hot, sh),
-            _ => two::control(p, c, &ps[c.index], at, ghost, hot, sh),
-        }
+        (if cards { one::control } else { two::control })(p, c, &ps[c.index], at, ghost, hot, sh);
     }
-    if l.side == 0 { one::buttons(p, m, sh, v) } else { two::buttons(p, m, ps, sh, v) }
+    if cards { one::buttons(p, m, sh, v) } else { two::buttons(p, m, ps, sh, v) }
     says(p, m, l, ps, sh, v, preset, library);
     front(p, m, l, ps, sh, v);
     if l.size.y > CASE { drawer(p, m, l, ps, sh, v) }

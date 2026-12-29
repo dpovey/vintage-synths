@@ -1,7 +1,7 @@
-//! The brown machine.
+//! The brown case.
 use super::*;
 
-const INK: &Colours = &COLOURS[1];
+const INK: &Colours = &BROWN;
 const KEY: Color32 = Color32::from_rgb(0x26, 0x22, 0x26);
 const CASE_COLOUR: Color32 = Color32::from_rgb(0x1f, 0x1a, 0x1f);
 /// The drum buttons: the first one's middle, and from one to the next.
@@ -151,7 +151,7 @@ pub fn control(p: &Pen, c: &Placed, q: &P1, at: f32, ghost: Option<f32>, hot: bo
     }
 }
 
-pub fn buttons(p: &Pen, m: &Machines, ps: &[P1], sh: &Shared, v: &View) {
+pub fn buttons(p: &Pen, m: &Machine, ps: &[P1], sh: &Shared, v: &View) {
     // the two windows beside START BY: where the pattern is
     let step = sh.step.load(Relaxed) as usize;
     let runs = sh.light.load(Relaxed);
@@ -163,13 +163,13 @@ pub fn buttons(p: &Pen, m: &Machines, ps: &[P1], sh: &Shared, v: &View) {
     let state = |part: Part| (v.hover == Some(Hit::Machines(part)), v.drag.as_ref().is_some_and(|d| d.hit == Hit::Machines(part)));
     for n in 0..PADS {
         let part = Part::Drum(n as u8);
-        let (Some(r), Some(d)) = (place(part), m.drum(1, n, &v.drums)) else { continue };
+        let (Some(r), Some(d)) = (place(part), m.drum(n, &v.drums)) else { continue };
         let (hot, down) = state(part);
         cap(p, r, if sounding >> d.key & 1 == 1 { mix(KEY, INK.print, 0.45) } else { KEY }, hot, down);
         // printed below it, and above it what it plays with PERC
         let print = |d: &Drum, y: f32, on: bool| { text(p, pos2(r.center().x, y), &d.name.to_uppercase(), 8.6, if d.row as usize == v.drums.row && on { LAMP } else { INK.print.gamma_multiply(if on { 1.0 } else { 0.55 }) }); };
-        print(&m.drums[1][n], r.max.y + 10.0, n >= UPPER || !v.drums.perc);
-        if n < UPPER && let Some(d) = m.drums[1].get(PADS + n) { print(d, r.min.y - 9.0, v.drums.perc) }
+        print(&m.drums[n], r.max.y + 10.0, n >= UPPER || !v.drums.perc);
+        if n < UPPER && let Some(d) = m.drums.get(PADS + n) { print(d, r.min.y - 9.0, v.drums.perc) }
     }
     if let Some(r) = place(Part::Perc) {
         let (hot, down) = state(Part::Perc);

@@ -1,34 +1,41 @@
-//! What the buttons of the `machines` look do, on the panel of whichever of its two drum machines is chosen: play a drum and choose its row, write that
+//! What the buttons of the `machines` look do: play a drum and choose its row, write that
 //! row's steps with the sixteen lamps along the front, and find a patch by its number. The drawer has every row of the pattern at once.
 
 use super::*;
 use crate::draw::machines::place;
 use crate::grid::{STEPS, flipped};
 
-/// The rows of a pattern: the accents, and eighteen drums.
+/// The rows of a pattern at most: the accents, and eighteen drums.
 pub const ROWS: usize = 19;
 
-/// Where the synth keeps what both machines share: parameters by their numbers. The first list of a pair is the first machine's.
-pub struct Machines {
+/// Which of the two cases, and with it where the buttons are.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Case {
+    /// A black one, with a fader and two trimmers for each voice card over columns of three buttons, and a keypad.
+    Cards,
+    /// A brown one, with a mixer at the right. Its buttons are eight in a row and seven below them, and then the eight that take the upper row's place
+    /// while PERC is on.
+    Mixer,
+}
+/// Where the synth keeps its pattern: parameters by their numbers.
+pub struct Machine {
+    pub case: Case,
     /// The panel's height with its drawer open.
     pub open: u32,
-    /// The switch between the two.
-    pub machine: usize,
     /// The first row of each of the three patterns. A row is a parameter whose bit 0 is step 1; the first is the accents'.
     pub parts: [usize; 3],
     pub part_names: [&'static str; 3],
     /// Which of them is written, and how many steps play from 1.
     pub write: usize,
     pub last: usize,
-    /// The rows' names. A machine that has no such drum has nothing there.
-    pub rows: [[&'static str; ROWS]; 2],
+    /// The rows' names.
+    pub rows: &'static [&'static str],
     /// The key that plays each row, but for the accents'.
-    pub keys: [u8; ROWS - 1],
-    /// The first machine has them in columns of three. The second has eight in a row and seven below them, and then the eight that take the upper row's
-    /// place while PERC is on.
-    pub drums: [&'static [Drum]; 2],
+    pub keys: &'static [u8],
+    /// In the case's order.
+    pub drums: &'static [Drum],
 }
-impl PartialEq for Machines {
+impl PartialEq for Machine {
     fn eq(&self, o: &Self) -> bool {
         std::ptr::eq(self, o)
     }
@@ -42,7 +49,7 @@ pub struct Drum {
     /// Its row in the pattern.
     pub row: u8,
 }
-/// The buttons in the second machine's upper row, and in both its rows without PERC.
+/// The buttons in the brown case's upper row, and in both its rows without PERC.
 pub(crate) const UPPER: usize = 8;
 pub(crate) const PADS: usize = 15;
 
@@ -72,8 +79,8 @@ impl Part {
     }
 }
 /// `tall`: with the drawer open.
-pub fn at(p: Pos2, side: usize, tall: bool) -> Option<Part> {
-    Part::all().find(|k| (tall || !k.drawn()) && place(*k, side).is_some_and(|r| r.contains(p)))
+pub fn at(p: Pos2, m: &Machine, tall: bool) -> Option<Part> {
+    Part::all().find(|k| (tall || !k.drawn()) && place(*k, m).is_some_and(|r| r.contains(p)))
 }
 
 /// What a window remembers of the buttons.
@@ -102,10 +109,7 @@ impl Desk {
     }
 }
 
-impl Machines {
-    pub(crate) fn side(&self, ps: &[P1]) -> usize {
-        (ps[self.machine].value() > 0.5) as usize
-    }
+impl Machine {
     pub(crate) fn part(&self, ps: &[P1]) -> usize {
         (ps[self.write].plain() as usize).min(2)
     }
@@ -119,13 +123,9 @@ impl Machines {
     pub(crate) fn has(&self, ps: &[P1], row: usize, step: usize) -> bool {
         self.row(ps, row).plain() as u32 >> step & 1 == 1
     }
-    /// A row's name on a machine, or on the other one, and whether this one has the drum.
-    pub(crate) fn name(&self, side: usize, row: usize) -> (&'static str, bool) {
-        match self.rows[side][row] { "" => (self.rows[1 - side][row], false), name => (name, true) }
-    }
     /// The drum under a button.
-    pub(crate) fn drum(&self, side: usize, n: usize, desk: &Desk) -> Option<&Drum> {
-        self.drums[side].get(if side == 1 && desk.perc && n < UPPER { PADS + n } else { n })
+    pub(crate) fn drum(&self, n: usize, desk: &Desk) -> Option<&Drum> {
+        self.drums.get(if self.case == Case::Mixer && desk.perc && n < UPPER { PADS + n } else { n })
     }
     /// For the display while a button waits for the next.
     pub(crate) fn status(&self, desk: &Desk, ps: &[P1]) -> Option<String> {
@@ -136,7 +136,7 @@ impl Machines {
     }
 }
 
-pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Machines, ps: &[P1], l: &Layout, desk: &mut Desk, part: Part) {
+pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Machine, ps: &[P1], l: &Layout, desk: &mut Desk, part: Part) {
     let play = |key: u8, hard: u8| {
         ed.surface.panel_hard.store((hard as f32 / 127.0).to_bits(), Relaxed);
         ed.surface.panel_note.store(key, Relaxed);
@@ -144,7 +144,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Machines, ps
     match part {
         Part::Clear if desk.sure => {
             desk.sure = false;
-            for row in 0..ROWS {
+            for row in 0..m.rows.len() {
                 let p = m.row(ps, row);
                 if p.value() != 0.0 { p.set_once(s, 0.0) }
             }
@@ -162,7 +162,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Machines, ps
             let p = m.row(ps, desk.row);
             p.set_once(s, flipped(p.value(), n as usize));
         }
-        Part::Drum(n) => if let Some(d) = m.drum(m.side(ps), n as usize, desk) {
+        Part::Drum(n) => if let Some(d) = m.drum(n as usize, desk) {
             play(d.key, d.hard);
             desk.row = d.row as usize;
         },
@@ -179,12 +179,14 @@ mod tests {
 
     #[test]
     fn buttons_do_not_overlap_and_are_found() {
-        for side in 0..2 {
-            let all: Vec<(Part, Rect)> = Part::all().filter_map(|p| Some((p, place(p, side)?))).collect();
+        for (case, rows) in [(Case::Cards, 19), (Case::Mixer, 17)] {
+            let m = Machine { case, open: 1072, parts: [0; 3], part_names: [""; 3], write: 0, last: 0, rows: &[""; 19][..rows], keys: &[], drums: &[] };
+            let all: Vec<(Part, Rect)> = Part::all().filter_map(|p| Some((p, place(p, &m)?))).collect();
+            assert_eq!(all.iter().filter(|(p, _)| matches!(p, Part::Row(_))).count(), rows);
             assert!(all.len() > 50);
             for (i, (a, r)) in all.iter().enumerate() {
-                assert_eq!(at(r.center(), side, true), Some(*a));
-                assert_eq!(at(r.center(), side, false), (!a.drawn()).then_some(*a));
+                assert_eq!(at(r.center(), &m, true), Some(*a));
+                assert_eq!(at(r.center(), &m, false), (!a.drawn()).then_some(*a));
                 for (b, o) in &all[..i] { assert!(!r.shrink(0.1).intersects(o.shrink(0.1)), "{a:?} {b:?}") }
             }
         }

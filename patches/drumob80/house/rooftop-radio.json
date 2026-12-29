@@ -1,0 +1,10 @@
+{
+  "name": "Rooftop Radio",
+  "demo": "24:9.95:.05",
+  "values": {
+    "volume": 0.85, "tempo": 96, "swing": 4, "vary": 1, "every": 4, "bass_tune": -1.5,
+    "snare_tune": -2, "perc2_level": 0.5, "a_accent": 1025, "a_bass": 1281, "a_snare": 4112,
+    "a_closed": 56797, "a_shaker": 17476, "b_accent": 1025, "b_bass": 17673, "b_snare": 4752, "b_closed": 7645,
+    "b_open": 16384, "b_shaker": 17476, "f_accent": 36881, "f_bass": 4353, "f_snare": 54868, "f_closed": 4369
+  }
+}

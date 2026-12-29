@@ -408,16 +408,18 @@ Each is a kit with patterns A and B, and a fill in every fourth bar. Most are si
 | Ghost Train, Night Bakery | a fill in every second bar |
 | Long Shadow, Ghost Train | the bass drum's DECAY near its longest |
 
-### Drum-82
+### Drum-Ob80 and Drum-L82
 
-Each is a kit with patterns A and B in turn, and a fill in every fourth bar. They are in a bank for each machine, and loading one moves the switch. Most are straight sixteenths in 4/4. These differ:
+Each is a kit with patterns A and B in turn, and a fill in every fourth bar. Most are straight sixteenths in 4/4. These differ:
 
-| Patch | What is different |
-|---|---|
-| Velvet Rope, Night Courier, Warehouse Cat, Slow Escalator, Marble Staircase, Rooftop Radio, Broken Umbrella | swing, from the least to the most |
-| Late Ferry | sixteenth triplets, twelve to a bar |
-| Three Cornered Hat | twelve steps: 3/4 |
-| Slow Escalator | no drum cuts another off, but for the hi-hats |
+| Synth | Patch | What is different |
+|---|---|---|
+| Drum-Ob80 | Night Courier, Warehouse Cat, Slow Escalator, Rooftop Radio, Broken Umbrella | swing, from the least to the most |
+| Drum-Ob80 | Slow Escalator | no drum cuts another off, but for the hi-hats |
+| Drum-L82 | Velvet Rope, Marble Staircase | swing |
+| Drum-L82 | Late Ferry | sixteenth triplets, twelve to a bar |
+| Drum-L82 | Three Cornered Hat | twelve steps: 3/4 |
+| Drum-L82 | Tidal Clock, Velvet Rope | snare chip 2 |
 
 ### Hybrid-87
 
@@ -494,7 +496,7 @@ These show what a wavetable can do:
 |---|---|
 | `name` | shown on the display; unique within the synth |
 | `values` | parameter id to plain value; anything left out is at its default. `scripts/synth get` lists the ids and ranges. The effects are `fx_...`; a patch without them turns them off. What a mix means: [Effects](../docs/using.md#effects-in-every-synth) |
-| `values` of Drum-79, Drum-80 and Drum-82 | a row of a pattern (`bd_1` to `ch_3`, or `a_bass` to `f_timbale`) is a sum: 1 for step 1, 2 for step 2, 4 for step 3, up to 32768 for step 16. Write rows as `x...x...` with `scripts/synth set`, then `scripts/synth save` |
+| `values` of Drum-79, Drum-80, Drum-Ob80 and Drum-L82 | a row of a pattern (`bd_1` to `ch_3`, or `a_bass` to `f_timbale`) is a sum: 1 for step 1, 2 for step 2, 4 for step 3, up to 32768 for step 16. Write rows as `x...x...` with `scripts/synth set`, then `scripts/synth save` |
 | `cables` | for a synth with a patch panel: a list of `"output > input"`. `scripts/synth cables` lists the jacks. A patch without it takes all cables out |
 | `sounds` | for a sampler: the names of its own sounds in slots 1 to 8, as `scripts/synth sounds` lists them. A patch without it has the ones the synth starts with |
 | `sequence` | for a synth whose own sequencer is part of the patch: its text, as `scripts/synth sequence` prints it |

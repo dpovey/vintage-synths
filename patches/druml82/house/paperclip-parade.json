@@ -1,0 +1,11 @@
+{
+  "name": "Paperclip Parade",
+  "demo": "24:7.45:.05",
+  "values": {
+    "volume": 0.8, "tempo": 128, "vary": 1, "every": 4, "cowbell_level": 0.46,
+    "hitom_tune": 4, "midtom_tune": 4, "lotom_tune": 4, "others_tune": 1.5, "a_accent": 4369,
+    "a_bass": 257, "a_snare": 4112, "a_closed": 21845, "a_cowbell": 4369, "a_hitom": 128, "a_lotom": 32768,
+    "b_accent": 4369, "b_bass": 321, "b_snare": 4112, "b_closed": 21845, "b_cowbell": 20753, "b_midtom": 16512,
+    "f_accent": 4369, "f_bass": 4369, "f_snare": 65365
+  }
+}

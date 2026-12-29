@@ -4,7 +4,8 @@ desk71		init		-11.1	-3.8	-4.4
 digi83		init		-15.9	-6.0	-1.7
 drum79		init		-18.7	-2.3	-2.8
 drum80		init		-27.6	-8.5	-3.9
-drum82		init		-26.7	-11.6	-5.6
+druml82		init		-26.0	-12.8	-8.0
+drumob80		init		-26.7	-11.6	-5.6
 duo78		init		-18.9	-8.6	-8.7
 frankensynth26		init		-17.3	-5.6	-0.4
 grid71		init		-19.5	-13.0	-16.2
@@ -131,26 +132,26 @@ drum80	house	Tin Garden	0.92	-21.3	-1.8	-2.2
 drum80	songs	Borrowed Machine	1	-19.7	-2.9	-0.5
 drum80	songs	Budokan Clap	1	-19.8	-2.9	-0.3
 drum80	songs	Seaside Studio	1	-21.3	-3.4	-0.6
-drum82	machine 1	Broken Umbrella	0.87	-21.1	-2.1	-3.9
-drum82	machine 1	Cardboard Floor	0.76	-21.0	-3.6	-6.7
-drum82	machine 1	Night Courier	0.84	-21.1	-2.4	-4.6
-drum82	machine 1	Pocket Calculator Club	0.81	-21.2	-2.5	-5.4
-drum82	machine 1	Rooftop Radio	0.85	-21.0	-2.1	-4.4
-drum82	machine 1	Sixteen Pigeons	0.77	-21.2	-3.1	-6.4
-drum82	machine 1	Slow Escalator	0.88	-21.0	-2.8	-3.7
-drum82	machine 1	Two Left Shoes	0.75	-21.2	-2.7	-6.4
-drum82	machine 1	Vending Machine	0.83	-20.9	-2.3	-4.0
-drum82	machine 1	Warehouse Cat	0.81	-21.1	-2.7	-4.0
-drum82	machine 2	Borrowed Bicycle	0.79	-21.2	-3.1	-8.2
-drum82	machine 2	Late Ferry	0.83	-21.0	-5.4	-7.1
-drum82	machine 2	Lavender Static	0.77	-22.0	-1.8	-8.8
-drum82	machine 2	Marble Staircase	0.89	-21.0	-3.1	-5.5
-drum82	machine 2	Neon Laundry	0.76	-21.1	-4.2	-8.0
-drum82	machine 2	Paperclip Parade	0.8	-21.1	-4.0	-6.5
-drum82	machine 2	Revolving Door	0.81	-21.1	-3.2	-7.7
-drum82	machine 2	Three Cornered Hat	0.83	-21.1	-6.0	-7.1
-drum82	machine 2	Tidal Clock	0.88	-21.1	-4.1	-6.5
-drum82	machine 2	Velvet Rope	0.84	-21.0	-4.9	-6.9
+druml82	house	Borrowed Bicycle	0.79	-21.2	-3.1	-8.2
+druml82	house	Late Ferry	0.83	-21.0	-5.4	-7.1
+druml82	house	Lavender Static	0.77	-22.0	-1.8	-8.8
+druml82	house	Marble Staircase	0.89	-21.0	-3.1	-5.5
+druml82	house	Neon Laundry	0.76	-21.1	-4.2	-8.0
+druml82	house	Paperclip Parade	0.8	-21.1	-4.0	-6.5
+druml82	house	Revolving Door	0.81	-21.1	-3.2	-7.7
+druml82	house	Three Cornered Hat	0.83	-21.1	-6.0	-7.1
+druml82	house	Tidal Clock	0.88	-21.1	-4.1	-6.5
+druml82	house	Velvet Rope	0.84	-21.0	-4.9	-6.9
+drumob80	house	Broken Umbrella	0.87	-21.1	-2.1	-3.9
+drumob80	house	Cardboard Floor	0.76	-21.0	-3.6	-6.7
+drumob80	house	Night Courier	0.84	-21.1	-2.4	-4.6
+drumob80	house	Pocket Calculator Club	0.81	-21.2	-2.5	-5.4
+drumob80	house	Rooftop Radio	0.85	-21.0	-2.1	-4.4
+drumob80	house	Sixteen Pigeons	0.77	-21.2	-3.1	-6.4
+drumob80	house	Slow Escalator	0.88	-21.0	-2.8	-3.7
+drumob80	house	Two Left Shoes	0.75	-21.2	-2.7	-6.4
+drumob80	house	Vending Machine	0.83	-20.9	-2.3	-4.0
+drumob80	house	Warehouse Cat	0.81	-21.1	-2.7	-4.0
 duo78	house	Brass Pair	0.71	-15.5	-6.7	-8.3
 duo78	house	Audio Rate Clang	0.85	-14.8	-5.6	-7.8
 duo78	house	Cold Wind	0.8	-15.1	-7.3	-11.1

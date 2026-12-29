@@ -2,7 +2,7 @@
 //! belongs to the project.
 
 use std::sync::{Arc, RwLock};
-use synth_surface::{Recording, Sides, cables::Cable};
+use synth_surface::{Recording, cables::Cable};
 
 pub type Values = Vec<(String, f32)>;
 
@@ -52,8 +52,6 @@ pub struct Library {
     pub files: Option<&'static Files>,
     /// Parameters that a patch leaves alone unless it names them.
     pub kept: &'static [usize],
-    /// For two machines in one synth.
-    pub sides: Option<&'static Sides>,
     /// Switches that only a press turns on: a patch and a project turn them off, whatever they say.
     pub pressed: &'static [usize],
     /// What to set when a sound comes into this slot, with its loop's first segment and length if it has one: (parameter, plain value).
@@ -65,7 +63,7 @@ pub struct Library {
 impl Library {
     pub fn new(own: Vec<Preset>, files: Option<&'static Files>, saved: Arc<RwLock<String>>) -> Self {
         let own: Vec<_> = own.into_iter().map(Arc::new).collect();
-        Self { all: RwLock::new(Arc::new(own.clone())), own, files, kept: &[], sides: None, pressed: &[], looped: |_, _| Vec::new(), saved }
+        Self { all: RwLock::new(Arc::new(own.clone())), own, files, kept: &[], pressed: &[], looped: |_, _| Vec::new(), saved }
     }
     /// The synth's own patches, then the cartridge's.
     pub fn all(&self) -> Arc<Vec<Arc<Preset>>> {

@@ -21,7 +21,7 @@ arrow keys and Return; Escape closes it. The first letters of a name go to it. S
   `~/Library/Application Support/vintage-synths`.
 
 There is no song to follow, so the arpeggiators of Mono-82 and Quad-78, and an echo set to a note, keep 120 beats a minute. Once the pattern of
-Bass-81, Drum-79, Drum-80 or Drum-82 has run, its echo keeps to the TEMPO knob.
+Bass-81, Drum-79, Drum-80, Drum-Ob80 or Drum-L82 has run, its echo keeps to the TEMPO knob.
 [Live control](#live-control) works as it does in a DAW. `--help` on the program inside the app lists its options for
 testing.
 
@@ -91,7 +91,7 @@ note lasts at the song's tempo.
 - **A song too slow:** the longest echo is 4 seconds. A note that would last longer is halved until it fits, so the echoes stay in time: 1/1 at 40
   beats a minute repeats every 3 seconds, as 1/2 would.
 - **A stopped song** keeps its tempo. If the host gives none, the last one it gave counts, and 120 if it never gave one.
-- **Bass-81, Drum-79, Drum-80 and Drum-82** go by their TEMPO knob from when the pattern runs by itself until the song plays.
+- **Bass-81, Drum-79, Drum-80, Drum-Ob80 and Drum-L82** go by their TEMPO knob from when the pattern runs by itself until the song plays.
 
 ## Live control
 

@@ -22,9 +22,10 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/quad78.png" width="200" alt="Quad-78">](plugins/quad78/README.md) | [Quad-78](plugins/quad78/README.md) | Roland Jupiter-4 | four voices; arpeggiator and ensemble |
 | [<img src="demo/small/drum79.png" width="200" alt="Drum-79">](plugins/drum79/README.md) | [Drum-79](plugins/drum79/README.md) | Korg KR-55 | a rhythm box: ten drum sounds, and 48 rhythms of our own with intros, fills and swing |
 | [<img src="demo/small/drum80.png" width="200" alt="Drum-80">](plugins/drum80/README.md) | [Drum-80](plugins/drum80/README.md) | Roland TR-808 | sixteen drum sounds, from keys and pads or a sixteen-step pattern |
+| [<img src="demo/small/drumob80.png" width="200" alt="Drum-Ob80">](plugins/drumob80/README.md) | [Drum-Ob80](plugins/drumob80/README.md) | Oberheim DMX | 23 drums from twenty samples on ten cards, from keys and pads or a sixteen-step pattern |
 | [<img src="demo/small/octa80.png" width="200" alt="Octa-80">](plugins/octa80/README.md) | [Octa-80](plugins/octa80/README.md) | Oberheim OB-Xa | eight voices with two filters each; one patch, or two at once: split over the keys or both on every key |
 | [<img src="demo/small/bass81.png" width="200" alt="Bass-81">](plugins/bass81/README.md) | [Bass-81](plugins/bass81/README.md) | Roland TB-303 | bass lines, from a sixteen-step pattern |
-| [<img src="demo/small/drum82.png" width="200" alt="Drum-82">](plugins/drum82/README.md) | [Drum-82](plugins/drum82/README.md) | Oberheim DMX and LinnDrum | two sampled drum machines, and a switch between them that changes sounds, controls and panel; one sixteen-step pattern plays either |
+| [<img src="demo/small/druml82.png" width="200" alt="Drum-L82">](plugins/druml82/README.md) | [Drum-L82](plugins/druml82/README.md) | LinnDrum | fifteen sampled drums through a mixer, from keys and pads or a sixteen-step pattern; two snares to choose from |
 | [<img src="demo/small/mono82.png" width="200" alt="Mono-82">](plugins/mono82/README.md) | [Mono-82](plugins/mono82/README.md) | Roland SH-101 | one note at a time; arpeggiator |
 | [<img src="demo/small/poly82.png" width="200" alt="Poly-82">](plugins/poly82/README.md) | [Poly-82](plugins/poly82/README.md) | Roland Juno-60 | six voices; stereo chorus |
 | [<img src="demo/small/table82.png" width="200" alt="Table-82">](plugins/table82/README.md) | [Table-82](plugins/table82/README.md) | PPG Wave 2.2 | eight voices; sweeps through 31 wavetables of our own |
@@ -114,7 +115,7 @@ designs, and [the findings](notes/findings.md) with their evidence.
 ## Licences
 
 - Code and presets here: MIT.
-- Drum-82's sounds: ours, MIT, and [free recordings of drums](plugins/drum82/SOURCES.md), CC0.
+- The sounds of Drum-Ob80 and Drum-L82: ours, MIT, and free recordings of drums, CC0 ([Drum-Ob80's](plugins/drumob80/SOURCES.md), [Drum-L82's](plugins/druml82/SOURCES.md)).
 - The voice in `demo/talk77-voice.wav`, and in Talk-77's recordings, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
   editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,

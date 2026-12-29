@@ -779,12 +779,23 @@ dependencies = [
 ]
 
 [[package]]
-name = "drum82"
+name = "druml82"
 version = "0.1.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
- "synth-dsp",
+ "synth-kit",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "drumob80"
+version = "0.1.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-kit",
  "synth-panel",
  "synth-plugin",
 ]
@@ -2882,7 +2893,8 @@ dependencies = [
  "digi83",
  "drum79",
  "drum80",
- "drum82",
+ "druml82",
+ "drumob80",
  "duo78",
  "eframe",
  "frankensynth26",
@@ -2916,6 +2928,15 @@ dependencies = [
 [[package]]
 name = "synth-dsp"
 version = "0.1.0"
+
+[[package]]
+name = "synth-kit"
+version = "0.1.0"
+dependencies = [
+ "nih_plug",
+ "synth-dsp",
+ "synth-plugin",
+]
 
 [[package]]
 name = "synth-panel"

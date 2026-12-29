@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drum-Ob80 and Drum-L82: from a key or a step to the sound</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;height:auto}
+#g{min-width:690px}
+#g text{font-family:var(--font);fill:var(--fg)}
+#g .col{font-size:12px;font-weight:600;fill:var(--dim)}
+#g .t{font-size:13px;font-weight:600}
+#g .s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two+.two{margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>New sound code</span><span><i style="color:var(--split)"></i>Each plug-in’s own</span><span><i style="color:var(--unk)"></i>Shared with the repo’s other synths</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 740 448" role="group" aria-label="From keys, song position and pattern through the plug-in's list of sounds to each drum's memory, clock, filter, level and pan, then to the mix or separate outputs. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,X=[8,196,384,572],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, DMX, LinnDrum, the repo's other synths, these two, in, out, decision, check
+const N=[
+["keys",0,0,"Keys and pads","GM notes, velocity","unk","Trigger sockets; bass and snare have three buttons each.","Trigger sockets; snare has three buttons; bass, hi-hat, cabasa, tambourine and ride two.","Drum-80 plays General MIDI drum notes.","The same notes. 42, 44 and 46 are closed, accent and open hat; Drum-L82 has no accent hat, and 44 is closed.","MIDI notes","A stroke: which drum, how hard","Velocity 64 is 12 dB down, the LinnDrum’s soft button","each note strikes its own drum in both"],
+["steps",0,1,"Pattern and swing","A, B, fill","unk","100 sequences, 50 songs; swing from 50 to 71 %.","49 patterns, songs; shuffle A to F.","Drum-80’s grid, and the clock with swing that Drum-79 uses too.","A row of accents, and 18 drums on Drum-Ob80 or 16 on Drum-L82. Six swings, printed as percentages or as A to F.","Song position, steps, SWING","Strokes, and which are accented","The six are 24 to 34 of 48 ticks; for the LinnDrum that is worked out from its manual, not stated there","swing at 50 % puts every step on the same sample as without"],
+["panel",0,2,"Panel","a drawing for each","split","Dark with blue lines, wooden sides, faders over buttons, red display.","Near-black with salmon outlines, wooden ends, pads and a mixer.","A look for each synth.","Two drawings. The lamps along the front, the pattern drawer and the list of patches are the same code.","Settings, readings","What is shown","No maker’s name or logo on either","photographed in the test host, open and closed; every kind of control moved with the mouse"],
+["surface",0,3,"Control surface","faders and knobs","unk","None.","None.","Faders, knobs and learned controls, each waiting until it passes the value.","The same, with a list for each plug-in.","MIDI controllers","Settings","The eight drums used most on the faders","a fader that is far from the value moves nothing"],
+["sounds",1,0,"List of sounds","23 or 17, as data","split","24 buttons on 8 voice cards.","23 buttons for 15 drums on 10 voice circuits.","—","sounds.rs in each plug-in: for every sound its memory, clock, filter, fade, circuit, key and output. Nothing else in the engine knows which machine it plays.","The free drum sounds project, circuit values from manuals and MAME","What a key or a row strikes, and through what","One engine for both, and for a third","every sound has a key, every row a sound, a full kit is on 16 pads"],
+["settings",1,2,"Settings","a table for each","split","A fader for each card, and tuning trimmers under the lid.","A mixer, seven tuning knobs.","One table of settings for each synth.","Two tables, each with the original’s own controls. The scales are shared.","Panel, patches, automation","Levels, pans, tunings, pattern","No switch between machines: it needed rules for the hidden one","every setting named on the panel and in every patch exists"],
+["cut",1,1,"What cuts what","cards and circuits","ok","Three sounds to a card, one at a time.","Hats; snare and sidestick; toms and congas.","Drum-80’s closed hat stops its open one.","As in each original, or with the switch on RINGS only the hats and Drum-L82’s two snare chips.","A stroke","Voices to fade, in 3 ms","The groove of a real machine depends on it","every pair of sounds, in both"],
+["memory",2,0,"Memory","8 bits, companded","split","4,096 values a card, 32,768 for cymbals.","4,096 to 32,768 values.","Sample-83 has sounds of 16,384 values.","Our own sounds as the values a chip would hold. Drum-L82’s hi-hats share a memory, and so do its toms.","The list of sounds","Levels, one after another","From before the machine model, so nothing is applied twice","decoded, Drum-Ob80’s match the finished files within −136 dB"],
+["clock",2,1,"Clock and steps","TUNE, ±12 semitones","unk","555 timers; a trimmer gives +6.4 to −4.7 semitones.","Three clocks; knobs of about an octave for snare, toms, congas.","Sample-83 holds steps at any clock without folding.","The same code: TUNE moves the clock, so a lower drum is longer, darker and grainier.","Memory, TUNE","A staircase, with its mirror images","Not smooth resampling, which would lose the grain","pitch within 1 cent; what folds back under −90 dB"],
+["filter",2,2,"Filter","after the converter","ok","Six fixed poles: 9 dB down at 11 kHz on bass and toms, 2 dB at 8 kHz on others.","Bass, toms, congas: four poles that close with 0.1 s. Snare and sidestick: one pole at 23.7 kHz. Then a 15.9 kHz output stage for all.","Nothing exactly like either.","Both, from published circuit values. They stay where they are when TUNE moves.","Staircase","The drum","Drum-Ob80’s sounds were passed by ear without it, so it was compared by ear","response against the circuit; compared blind with the files in three beats, no difference heard"],
+["level",2,3,"Level, pan, fade","of each card or drum","ok","A fader; pan fixed by resistors. By its parts, bass and toms also fade.","Volume and pan sliders; HIHAT DECAY.","Drum-80 has levels only.","Level and pan in both. Drum-Ob80’s pans start where the resistors put them. The DMX’s extra fade of bass and toms is left out: the sounds were passed without it.","The drum","Left and right","Changes glide over a few ms","no steps when a control moves"],
+["mix",3,1,"Mix","volume, effects","unk","Stereo and mono.","Stereo.","Volume, effects, host.","The same.","All voices","The host","Patches about as loud as Drum-80’s","loudness of every patch"],
+["apart",3,3,"Separate outputs","16 or 14, by drum","unk","One for each card, before the faders.","One for each drum.","Drum-80 has eleven.","A stereo output for each drum when OUTPUTS is on APART. The hi-hats share one, and so do the claves and the congas.","Voices, after their level","The host’s mixer","By drum and not by card, so claps and shaker can be mixed apart","outputs heard alone in the test host"],
+];
+const E=[["keys","sounds"],["steps","sounds"],["surface","settings"],["panel","settings"],["sounds","memory"],["sounds","cut"],["cut","level"],["settings","clock"],["settings","filter"],["settings","level"],["memory","clock"],["clock","filter"],["filter","level"],["level","mix"],["level","apart"]];
+const T={ok:"New sound code",split:"Each plug-in's own",unk:"Shared with the repo's other synths"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("DMX",n[6],"LinnDrum",n[7]),two("Other synths here",n[8],"Drum-Ob80, Drum-L82",n[9]),two("In",n[10],"Out",n[11]),two("Decision",n[12],"Checked by",n[13]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("sounds");
+</script>
+</body>
+</html>

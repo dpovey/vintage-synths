@@ -1,7 +1,7 @@
-//! The black machine.
+//! The black case.
 use super::*;
 
-const INK: &Colours = &COLOURS[0];
+const INK: &Colours = &BLACK;
 const BLUE: Color32 = Color32::from_rgb(0x1f, 0x8f, 0xc4);
 const KEY: Color32 = Color32::from_rgb(0x3a, 0x3e, 0x3b);
 const RED: Color32 = Color32::from_rgb(0xa8, 0x26, 0x1c);
@@ -94,10 +94,10 @@ pub fn control(p: &Pen, c: &Placed, q: &P1, at: f32, ghost: Option<f32>, hot: bo
     }
 }
 
-pub fn buttons(p: &Pen, m: &Machines, sh: &Shared, v: &View) {
+pub fn buttons(p: &Pen, m: &Machine, sh: &Shared, v: &View) {
     let sounding = sh.sounding();
     let state = |part: Part| (v.hover == Some(Hit::Machines(part)), v.drag.as_ref().is_some_and(|d| d.hit == Hit::Machines(part)));
-    for (n, d) in m.drums[0].iter().enumerate() {
+    for (n, d) in m.drums.iter().enumerate() {
         let part = Part::Drum(n as u8);
         let Some(r) = place(part) else { continue };
         let (hot, down) = state(part);

@@ -371,7 +371,7 @@ mod tests {
     #[test]
     fn what_each_is_based_on_is_read_from_its_description() {
         let of = |id| original(synths::find(id).unwrap());
-        assert_eq!((of("mono70"), of("poly78"), of("drum82")), (Some("Minimoog Model D"), Some("Prophet-5"), Some("Oberheim DMX and LinnDrum")));
+        assert_eq!((of("mono70"), of("poly78"), of("drumob80"), of("druml82")), (Some("Minimoog Model D"), Some("Prophet-5"), Some("Oberheim DMX"), Some("LinnDrum")));
         // built from the others' parts
         assert_eq!(synths::ALL.iter().filter(|e| original(e).is_none()).map(|e| e.id).collect::<Vec<_>>(), ["frankensynth26"]);
     }

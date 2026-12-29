@@ -1,0 +1,11 @@
+{
+  "name": "Cardboard Floor",
+  "demo": "24:8.52:.05",
+  "values": {
+    "volume": 0.76, "tempo": 112, "vary": 1, "every": 4, "perc3_level": 0.45,
+    "hat_level": 0.62, "a_accent": 5137, "a_bass": 1089, "a_snare": 4112, "a_claps": 4112, "a_closed": 49087,
+    "a_open": 16448, "a_cowbell": 18761, "b_accent": 5137, "b_bass": 33861, "b_snare": 4112, "b_claps": 20496,
+    "b_closed": 49087, "b_open": 16448, "b_cowbell": 21833, "f_bass": 257, "f_claps": 62736, "f_cowbell": 18761,
+    "f_timbale": 23040, "f_accent": 4368
+  }
+}
