@@ -29,19 +29,19 @@ The [flow diagram](packaging-flow.html) shows each step as it is and as the rele
 
 ## What has been checked
 
-On 29 Dec 2026, version 0.2.0 (commit 845781a): the app and all 28 plug-ins, two of which hold a second unit.
+On 29 Dec 2026, version 0.2.1 (commit fcb662a): the app and all 28 plug-ins, two of which hold a second unit.
 
 | Check | Mac installer | Windows installer, on GitHub's Windows Server 2025 |
 |---|---|---|
 | Built | by one command; 354 MB | by one workflow, with Microsoft's compiler; 21 MB; about 20 minutes with its checks |
 | Contents | everything there and nothing else, both processors, no library that macOS lacks, no builder's folder | everything there and nothing else |
-| Installed and uninstalled | installed on one Mac and played in MainStage, not in Logic. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
+| Installed and uninstalled | not yet; 0.2.0 was installed on one Mac and played in MainStage, not in Logic. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
 | Audio Units: `auval` | all 30 pass | none on Windows |
 | VST3: Steinberg's validator | all pass, both processors | all pass |
 | VST3: pluginval, strictest level, with panels | all pass, both processors | all pass |
 | CLAP: clap-validator | none fail, both processors | none fail |
 | CLAP and VST3 give the same samples | all, both processors | all |
-| Panels | the app opens all of them, hardened, both processors | all are drawn, or say why not without OpenGL; the app's window works |
+| Panels | the app opens all of them, hardened, both processors; those of all 30 Audio Units open in one process | all are drawn, or say why not without OpenGL; the app's window works |
 | Signature | signed, notarised by Apple with its ticket in the file, and accepted by macOS's own check (`spctl`) | none yet |
 
 GitHub's computer has no graphics card, no sound and no music software: Mesa drew the panels. Nobody has yet played the synths on a Windows PC or opened them in a host there.

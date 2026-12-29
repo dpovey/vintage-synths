@@ -36,7 +36,7 @@ Applications folder inside your home folder.
 
 To see that your copy is the one we published, run `shasum -a 256` in Terminal with the file's name, for example `shasum -a 256 ~/Downloads/vintage-synths-0.2.1-mac.pkg`. It shows
 
-`SHA-256 OF THE PKG`
+`2c9685f3543c76ad9e7a0bc18cdb45dc75583b29e08105a140c6a8a226c0861a`
 
 ## How close to the originals
 
@@ -60,7 +60,7 @@ It is meant for Windows 11 on an Intel or AMD processor. [Live control](https://
 mean that the file was checked either. If you would rather not go on, wait for a signed version.
 
 1. Check that your copy is the one we published. In a Command Prompt, run `certutil -hashfile "%USERPROFILE%\Downloads\vintage-synths-0.2.1-windows-unsigned.exe" SHA256`. It must show
-   `SHA-256 OF THE EXE`. If it shows anything else, delete the file.
+   `a52bc78ed81cb2078e6ad980426d27f994d85c8fa13c1a8b7f85a66b74ff32c3`. If it shows anything else, delete the file.
 2. Open it, choose *More info*, then *Run anyway*.
 
 If Smart App Control is on, Windows blocks the installer without offering *Run anyway*, and may block the plug-ins. We don't suggest turning it off for this.
