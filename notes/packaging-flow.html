@@ -56,7 +56,7 @@ const label={proof:"Built and checked",todo:"Not done yet"};
 // id, column (0 Mac, 1 Windows, 2 both), row, title, subtitle, status, today, proposal, inputs, outputs, decision, check
 const N=[
 ["src",2,0,"Source and version","one version for every synth and the app","proof",
- "Cargo.toml says 0.2.0, the first release. It has no tag yet. Each local install raises the last number, starting from what that Mac has installed.",
+ "Cargo.toml says 0.2.0, the first release. Its tag is v0.2.0. Each local install raises the last number, starting from what that Mac has installed.",
  "A tag, v0.2.0, on the commit that was built. Each later release raises the middle number.",
  "Synths, app, patches, version","A tagged commit","None","Plug-in and parameter IDs, and the order of each Audio Unit's parameters, match the last release (scripts/release/ids.py)"],
 ["mb",0,2,"Build for Mac","Apple silicon and Intel in one file","proof",
@@ -93,7 +93,7 @@ const N=[
  "Bundles, app, certificate","Signed bundles and app","None: the holder's name shows","codesign --verify"],
 ["ws",1,4,"Sign","SignPath, after an unsigned beta","todo",
  "Unsigned. Windows warns whoever opens the installer.",
- "An unsigned beta on a page of its own if its checks pass, then SignPath Foundation, which is free for open source. If it declines, Windows stays unsigned and the install page explains the warning.",
+ "An unsigned beta on the same page if its checks pass, then SignPath Foundation, which is free for open source. If it declines, Windows stays unsigned and the install page explains the warning.",
  "DLLs, app, installer","Signed files","None","The signature shows SignPath Foundation"],
 ["mp",0,5,"Package",".pkg, choose your synths","proof",
  "One .pkg with every synth and the app, a choice of each plug-in and format, for everyone or one user, and an uninstaller. It is signed and notarised by Apple, with Apple's ticket in the file.",
@@ -104,7 +104,7 @@ const N=[
  "The same, signed.",
  "Files","Installer .exe","None","Installed for one user and for everyone, and uninstalled"],
 ["mi",0,7,"Installed on a Mac","/Library/Audio/Plug-Ins","todo",
- "Not installed from the .pkg yet. The uninstaller was tried with a small stand-in.",
+ "0.2.0 was installed from the .pkg on one Mac and played in MainStage. Not tried in Logic. The uninstaller was tried with a small stand-in.",
  "The .pkg downloaded with a browser, installed on a Mac without the synths, and played in the app and in Logic with the Mac try-out sheet (notes/mac-test.md).",
  "The .pkg","The synths, for hosts such as Logic, Live and REAPER, and the app","None","The Mac try-out sheet. From the second release on, a project saved with the last one opens and sounds the same"],
 ["wi",1,7,"Installed on Windows","Common Files\\VST3 and CLAP","todo",

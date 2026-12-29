@@ -1,20 +1,29 @@
 # Release notes for 0.2.0
 
-**A draft: 0.2.0 is not out.** What is below the line goes on the release page, a release titled "Vintage Synths 0.2.0" ([how](releasing.md#publish)). Replace SHA-256 OF THE PKG with the number in the
-`.sha256` file. Leave out the Windows section if its [own page](release-0.2.0-windows.md) isn't there. The links are whole addresses because a release page can't follow a repository's own.
+What is below the line is the [release page](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.0), a pre-release titled "Vintage Synths 0.2.0, beta", with the Mac and the Windows installer ([how](releasing.md#publish)).
+The website takes some of these sections by their headings. The links are whole addresses because a release page can't follow a repository's own.
 
 ---
 
-Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is the first release: 23 synths and 5 effects as plug-ins, and an app that
-plays the synths without other music software. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme).
+Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is the first release, a beta: 23 synths and 5 effects as plug-ins, and an app that
+plays the synths without other music software, for the Mac and Windows. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme).
 
 An independent project, not made or endorsed by the makers of the originals.
+
+## Known fault on the Mac
+
+**In MainStage only the first of our plug-ins that you open shows its panel.** Any other one plays, but its window stays empty. We found this in MainStage, and expect the same in Logic and in other music
+software that uses Audio Units. The Vintage Synths app isn't affected.
+
+To see another one's panel, quit your music software, open it again and open that plug-in first. A saved project or concert may load a different one before it. Version 0.2.1 will correct this.
 
 ## What you need
 
 - A Mac with macOS 15 or later, Apple silicon or Intel. We have run them on macOS 27.2 with Apple silicon only; the Intel half was tested under Rosetta, not on an Intel Mac.
 - For the plug-ins, music software that takes Audio Units (Logic Pro, MainStage, GarageBand and others), VST® 3 or CLAP. They were made for Logic and MainStage; other programs are untried. Pro Tools
   can't load them.
+
+For Windows, see [below](#windows).
 
 ## Install
 
@@ -29,7 +38,7 @@ Applications folder inside your home folder.
 
 To see that your copy is the one we published, run `shasum -a 256` in Terminal with the file's name, for example `shasum -a 256 ~/Downloads/vintage-synths-0.2.0-mac.pkg`. It shows
 
-`SHA-256 OF THE PKG`
+`56d0c392764c02193215b76f19d04d7bf34ea0ccfc5d45662d9e3d7cc7598a31`
 
 ## How close to the originals
 
@@ -44,11 +53,26 @@ The end of each manual says what was measured and what was left out.
 
 ## Windows
 
-The Windows version is a beta that nobody has played on a real PC. It has [its own page](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.0-windows-beta).
+**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds
+the same 23 synths, 5 effects and app, as VST® 3 and CLAP.
+
+It is meant for Windows 11 on an Intel or AMD processor. [Live control](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md) doesn't work there yet.
+
+**Windows will probably warn you.** It says "Windows protected your PC", because the file has no signature from a company Windows knows. The warning doesn't mean that something was found in the file, and it doesn't
+mean that the file was checked either. If you would rather not go on, wait for a signed version.
+
+1. Check that your copy is the one we published. In a Command Prompt, run `certutil -hashfile "%USERPROFILE%\Downloads\vintage-synths-0.2.0-windows-unsigned.exe" SHA256`. It must show
+   `1f906d832aac35fb72147ce48356232fd453946fccb4f73ae781199624b3bcf2`. If it shows anything else, delete the file.
+2. Open it, choose *More info*, then *Run anyway*.
+
+If Smart App Control is on, Windows blocks the installer without offering *Run anyway*, and may block the plug-ins. We don't suggest turning it off for this.
+
+[Tell us](https://github.com/dpovey/vintage-synths/issues) how it went, also if all is well: your Windows version, graphics card and music software, and which synths you played. If a panel stays empty or shows a
+message, a screenshot helps most.
 
 ## Known limits
 
-- **Not yet tried in Logic:** Talk-E77 and Talk-E77 Insert, which take a side chain; Mono-K78 Insert, which is played by an audio track; and the separate outputs of the four drum machines. Most of
+- **This installer has not been tried in Logic yet,** only in MainStage. Never tried in Logic at all: Talk-E77 and Talk-E77 Insert, which take a side chain; Mono-K78 Insert, which is played by an audio track; and the separate outputs of the four drum machines. Most of
   the other synths haven't been opened in Logic yet either. All plug-ins pass Apple's validator.
 - **Knobs on your controller:** a move made while the synth's window is closed is heard and saved with the project. But your music software records no automation from it, and may not ask you to save.
 - **Novation Launchkey MK3 and MK4:** their knobs and faders are bound by the numbers in Novation's guides, and not tried on either keyboard. The MK2's are what one really sends. [Any controller's can be learned](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md#controllers).
@@ -57,11 +81,21 @@ The Windows version is a beta that nobody has played on a real PC. It has [its o
 
 ## If something is wrong
 
-[Open an issue](https://github.com/dpovey/vintage-synths/issues) with the synth, the version (choose About on the app's first page), your macOS, your music software and its version, and what you did. If the
+**The effects are listed in MainStage or Logic, but the synths aren't.** This can happen if another version of the same plug-ins, such as one you built yourself, is also on the Mac.
+
+1. Quit MainStage and Logic. In your home folder, open Library/Audio/Plug-Ins/Components and remove the older Vintage Synths plug-ins.
+2. Open MainStage or Logic, open its Plug-in Manager, select the Vintage Synths plug-ins and click Reset & Rescan Selection.
+3. Quit it and open it again.
+
+If they are still missing, use Full Audio Unit Reset in the Plug-in Manager, then quit and open it again. That scans every Audio Unit on the Mac anew, which can take a while.
+
+**Anything else:** [open an issue](https://github.com/dpovey/vintage-synths/issues) with the synth, the version (choose About on the app's first page), your macOS or Windows version, your music software and its version, and what you did. If the
 sound is wrong, a recording of the original and its settings help most. Please report a security problem [privately](https://github.com/dpovey/vintage-synths/security).
 
 ## Uninstall
 
-Close your music software and open `Uninstall.command` in Applications > Vintage Synths. Type y to confirm, and your Mac's password if you installed for everyone. Your projects and settings stay, but the projects miss their synths until you install them again.
+**On Windows,** use Settings > Apps > Installed apps.
+
+**On a Mac,** close your music software and open `Uninstall.command` in Applications > Vintage Synths. Type y to confirm, and your Mac's password if you installed for everyone. Your projects and settings stay, but the projects miss their synths until you install them again.
 
 VST is a registered trademark of Steinberg Media Technologies GmbH.

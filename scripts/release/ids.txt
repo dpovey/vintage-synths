@@ -1,0 +1,3349 @@
+Bass-R81 clap dev.dpvy.bass81
+Bass-R81 vst3 8676F376D03A5DC1B6451EC452ECAE69
+Bass-R81 parameter 3642105 Waveform
+Bass-R81 parameter 1284931253 Tuning
+Bass-R81 parameter 798419949 Cut Off Freq
+Bass-R81 parameter 157452366 Resonance
+Bass-R81 parameter 557195440 Env Mod
+Bass-R81 parameter 95459258 Decay
+Bass-R81 parameter 724022474 Accent
+Bass-R81 parameter 1336600346 Volume
+Bass-R81 parameter 110245659 Tempo
+Bass-R81 parameter 3493088 Step
+Bass-R81 parameter 3357091 Mode
+Bass-R81 parameter 113291 Run
+Bass-R81 parameter 3314326 Steps
+Bass-R81 parameter 1107789604 Step 1 Note
+Bass-R81 parameter 1261148514 Step 1 Octave
+Bass-R81 parameter 898556 Step 1 Accent
+Bass-R81 parameter 28221731 Step 1 Slide
+Bass-R81 parameter 1273814847 Step 1 Time
+Bass-R81 parameter 1107789605 Step 2 Note
+Bass-R81 parameter 1261148515 Step 2 Octave
+Bass-R81 parameter 898557 Step 2 Accent
+Bass-R81 parameter 28221732 Step 2 Slide
+Bass-R81 parameter 1273814848 Step 2 Time
+Bass-R81 parameter 1107789606 Step 3 Note
+Bass-R81 parameter 1261148516 Step 3 Octave
+Bass-R81 parameter 898558 Step 3 Accent
+Bass-R81 parameter 28221733 Step 3 Slide
+Bass-R81 parameter 1273814849 Step 3 Time
+Bass-R81 parameter 1107789607 Step 4 Note
+Bass-R81 parameter 1261148517 Step 4 Octave
+Bass-R81 parameter 898559 Step 4 Accent
+Bass-R81 parameter 28221734 Step 4 Slide
+Bass-R81 parameter 1273814850 Step 4 Time
+Bass-R81 parameter 1107789608 Step 5 Note
+Bass-R81 parameter 1261148518 Step 5 Octave
+Bass-R81 parameter 898560 Step 5 Accent
+Bass-R81 parameter 28221735 Step 5 Slide
+Bass-R81 parameter 1273814851 Step 5 Time
+Bass-R81 parameter 1107789609 Step 6 Note
+Bass-R81 parameter 1261148519 Step 6 Octave
+Bass-R81 parameter 898561 Step 6 Accent
+Bass-R81 parameter 28221736 Step 6 Slide
+Bass-R81 parameter 1273814852 Step 6 Time
+Bass-R81 parameter 1107789610 Step 7 Note
+Bass-R81 parameter 1261148520 Step 7 Octave
+Bass-R81 parameter 898562 Step 7 Accent
+Bass-R81 parameter 28221737 Step 7 Slide
+Bass-R81 parameter 1273814853 Step 7 Time
+Bass-R81 parameter 1107789611 Step 8 Note
+Bass-R81 parameter 1261148521 Step 8 Octave
+Bass-R81 parameter 898563 Step 8 Accent
+Bass-R81 parameter 28221738 Step 8 Slide
+Bass-R81 parameter 1273814854 Step 8 Time
+Bass-R81 parameter 1107789612 Step 9 Note
+Bass-R81 parameter 1261148522 Step 9 Octave
+Bass-R81 parameter 898564 Step 9 Accent
+Bass-R81 parameter 28221739 Step 9 Slide
+Bass-R81 parameter 1273814855 Step 9 Time
+Bass-R81 parameter 2129223052 Step 10 Note
+Bass-R81 parameter 440898318 Step 10 Octave
+Bass-R81 parameter 27855284 Step 10 Accent
+Bass-R81 parameter 874873709 Step 10 Slide
+Bass-R81 parameter 833554641 Step 10 Time
+Bass-R81 parameter 2129223053 Step 11 Note
+Bass-R81 parameter 440898319 Step 11 Octave
+Bass-R81 parameter 27855285 Step 11 Accent
+Bass-R81 parameter 874873710 Step 11 Slide
+Bass-R81 parameter 833554642 Step 11 Time
+Bass-R81 parameter 2129223054 Step 12 Note
+Bass-R81 parameter 440898320 Step 12 Octave
+Bass-R81 parameter 27855286 Step 12 Accent
+Bass-R81 parameter 874873711 Step 12 Slide
+Bass-R81 parameter 833554643 Step 12 Time
+Bass-R81 parameter 2129223055 Step 13 Note
+Bass-R81 parameter 440898321 Step 13 Octave
+Bass-R81 parameter 27855287 Step 13 Accent
+Bass-R81 parameter 874873712 Step 13 Slide
+Bass-R81 parameter 833554644 Step 13 Time
+Bass-R81 parameter 2129223056 Step 14 Note
+Bass-R81 parameter 440898322 Step 14 Octave
+Bass-R81 parameter 27855288 Step 14 Accent
+Bass-R81 parameter 874873713 Step 14 Slide
+Bass-R81 parameter 833554645 Step 14 Time
+Bass-R81 parameter 2129223057 Step 15 Note
+Bass-R81 parameter 440898323 Step 15 Octave
+Bass-R81 parameter 27855289 Step 15 Accent
+Bass-R81 parameter 874873714 Step 15 Slide
+Bass-R81 parameter 833554646 Step 15 Time
+Bass-R81 parameter 2129223058 Step 16 Note
+Bass-R81 parameter 440898324 Step 16 Octave
+Bass-R81 parameter 27855290 Step 16 Accent
+Bass-R81 parameter 874873715 Step 16 Slide
+Bass-R81 parameter 833554647 Step 16 Time
+Bass-R81 parameter 97868601 FX EQ
+Bass-R81 parameter 116949029 FX EQ Bass
+Bass-R81 parameter 1249461786 FX EQ Treble
+Bass-R81 parameter 1487293182 FX EQ Level
+Bass-R81 parameter 354337203 FX Chorus
+Bass-R81 parameter 2077580268 FX Chorus Rate
+Bass-R81 parameter 2115149111 FX Chorus Depth
+Bass-R81 parameter 2145224144 FX Chorus Mix
+Bass-R81 parameter 1709918578 FX Echo
+Bass-R81 parameter 1857280378 FX Echo Time
+Bass-R81 parameter 584377451 FX Echo Repeats
+Bass-R81 parameter 59905551 FX Echo Mix
+Bass-R81 parameter 781199839 FX Reverb
+Bass-R81 parameter 510132570 FX Reverb Decay
+Bass-R81 parameter 1679510482 FX Reverb Tone
+Bass-R81 parameter 885454844 FX Reverb Mix
+Bass-R81 parameter 1478169550 FX Phase
+Bass-R81 parameter 1733402066 FX Phase Delay
+Bass-R81 parameter 114876738 FX Phase Follow
+Bass-R81 parameter 1735138929 FX Phase Fault
+Bass-R81 parameter 1776112235 FX Phase Mix
+Bass-R81 parameter 1467392989 FX Drive
+Bass-R81 parameter 1374291706 FX Drive Drive
+Bass-R81 parameter 113729684 FX Drive Tone
+Bass-R81 parameter 834945786 FX Drive Mix
+Bass-R81 parameter 1709870684 FX Compressor
+Bass-R81 parameter 837036616 FX Compressor Threshold
+Bass-R81 parameter 781585512 FX Compressor Ratio
+Bass-R81 parameter 776165345 FX Compressor Level
+Bass-R81 parameter 1857107615 FX Echo Note
+Chorus-R82 clap dev.dpvy.chorus82
+Chorus-R82 vst3 7A2766EF4306588F9AFC9EA6AB1B4D38
+Chorus-R82 parameter 786268582 Chorus
+Chorus-R82 parameter 108124 Mix
+Desk-E71 clap dev.dpvy.desk71
+Desk-E71 vst3 776CC55112A055A08B8D2D801B94367F
+Desk-E71 parameter 1105492357 Oscillator 1 Frequency
+Desk-E71 parameter 2069712436 Oscillator 1 Shape
+Desk-E71 parameter 1105871258 Oscillator 1 Sine Level
+Desk-E71 parameter 1105833759 Oscillator 1 Ramp Level
+Desk-E71 parameter 1134121508 Oscillator 2 Frequency
+Desk-E71 parameter 809732469 Oscillator 2 Shape
+Desk-E71 parameter 1134500409 Oscillator 2 Sine Level
+Desk-E71 parameter 1134462910 Oscillator 2 Ramp Level
+Desk-E71 parameter 1162750659 Oscillator 3 Frequency
+Desk-E71 parameter 1697236150 Oscillator 3 Shape
+Desk-E71 parameter 1163129560 Oscillator 3 Sine Level
+Desk-E71 parameter 1163092061 Oscillator 3 Ramp Level
+Desk-E71 parameter 1191379810 Oscillator 4 Frequency
+Desk-E71 parameter 437256183 Oscillator 4 Shape
+Desk-E71 parameter 1191758711 Oscillator 4 Sine Level
+Desk-E71 parameter 1191721212 Oscillator 4 Ramp Level
+Desk-E71 parameter 1220008961 Oscillator 5 Frequency
+Desk-E71 parameter 1324759864 Oscillator 5 Shape
+Desk-E71 parameter 1220387862 Oscillator 5 Sine Level
+Desk-E71 parameter 1220350363 Oscillator 5 Ramp Level
+Desk-E71 parameter 1248638112 Oscillator 6 Frequency
+Desk-E71 parameter 64779897 Oscillator 6 Shape
+Desk-E71 parameter 1249017013 Oscillator 6 Sine Level
+Desk-E71 parameter 1248979514 Oscillator 6 Ramp Level
+Desk-E71 parameter 1277267263 Oscillator 7 Frequency
+Desk-E71 parameter 956010463 Oscillator 7 Square Shape
+Desk-E71 parameter 1277433389 Oscillator 7 Triangle Shape
+Desk-E71 parameter 1612397092 Oscillator 7 Square Level
+Desk-E71 parameter 2050151940 Oscillator 7 Triangle Level
+Desk-E71 parameter 1305896414 Oscillator 8 Frequency
+Desk-E71 parameter 1843514144 Oscillator 8 Square Shape
+Desk-E71 parameter 1306062540 Oscillator 8 Triangle Shape
+Desk-E71 parameter 1207723779 Oscillator 8 Square Level
+Desk-E71 parameter 2051075461 Oscillator 8 Triangle Level
+Desk-E71 parameter 1334525565 Oscillator 9 Frequency
+Desk-E71 parameter 583534177 Oscillator 9 Square Shape
+Desk-E71 parameter 1334691691 Oscillator 9 Triangle Shape
+Desk-E71 parameter 803050466 Oscillator 9 Square Level
+Desk-E71 parameter 2051998982 Oscillator 9 Triangle Level
+Desk-E71 parameter 705628345 Oscillator 10 Frequency
+Desk-E71 parameter 415073189 Oscillator 10 Square Shape
+Desk-E71 parameter 705794471 Oscillator 10 Triangle Shape
+Desk-E71 parameter 2023210782 Oscillator 10 Square Level
+Desk-E71 parameter 1061880650 Oscillator 10 Triangle Level
+Desk-E71 parameter 734257496 Oscillator 11 Frequency
+Desk-E71 parameter 1302576870 Oscillator 11 Square Shape
+Desk-E71 parameter 734423622 Oscillator 11 Triangle Shape
+Desk-E71 parameter 1618537469 Oscillator 11 Square Level
+Desk-E71 parameter 1062804171 Oscillator 11 Triangle Level
+Desk-E71 parameter 762886647 Oscillator 12 Frequency
+Desk-E71 parameter 42596903 Oscillator 12 Square Shape
+Desk-E71 parameter 763052773 Oscillator 12 Triangle Shape
+Desk-E71 parameter 1213864156 Oscillator 12 Square Level
+Desk-E71 parameter 1063727692 Oscillator 12 Triangle Level
+Desk-E71 parameter 1390853812 Noise 1 Colour
+Desk-E71 parameter 1854004636 Noise 1 Level
+Desk-E71 parameter 986180499 Noise 2 Colour
+Desk-E71 parameter 594024669 Noise 2 Level
+Desk-E71 parameter 1447717313 Random Mean Time
+Desk-E71 parameter 1674114669 Random Time Variance
+Desk-E71 parameter 1806408745 Random Voltage 1
+Desk-E71 parameter 1806408746 Random Voltage 2
+Desk-E71 parameter 115972323 Random Key
+Desk-E71 parameter 1140365118 Filter 1 Frequency
+Desk-E71 parameter 572899847 Filter 1 Response
+Desk-E71 parameter 996750206 Filter 1 Level
+Desk-E71 parameter 1168994269 Filter 2 Frequency
+Desk-E71 parameter 376386342 Filter 2 Response
+Desk-E71 parameter 1884253887 Filter 2 Level
+Desk-E71 parameter 1197623420 Filter 3 Frequency
+Desk-E71 parameter 179872837 Filter 3 Response
+Desk-E71 parameter 624273920 Filter 3 Level
+Desk-E71 parameter 1226252571 Filter 4 Frequency
+Desk-E71 parameter 2130842980 Filter 4 Response
+Desk-E71 parameter 1511777601 Filter 4 Level
+Desk-E71 parameter 1254881722 Filter 5 Frequency
+Desk-E71 parameter 1934329475 Filter 5 Response
+Desk-E71 parameter 251797634 Filter 5 Level
+Desk-E71 parameter 1283510873 Filter 6 Frequency
+Desk-E71 parameter 1737815970 Filter 6 Response
+Desk-E71 parameter 1139301315 Filter 6 Level
+Desk-E71 parameter 1312140024 Filter 7 Frequency
+Desk-E71 parameter 1541302465 Filter 7 Response
+Desk-E71 parameter 2026804996 Filter 7 Level
+Desk-E71 parameter 1340769175 Filter 8 Frequency
+Desk-E71 parameter 1344788960 Filter 8 Response
+Desk-E71 parameter 766825029 Filter 8 Level
+Desk-E71 parameter 1810426783 Filter Bank 62.5 Hz
+Desk-E71 parameter 288650673 Filter Bank 125 Hz
+Desk-E71 parameter 288651722 Filter Bank 250 Hz
+Desk-E71 parameter 288654450 Filter Bank 500 Hz
+Desk-E71 parameter 1810426685 Filter Bank 1 kHz
+Desk-E71 parameter 1810426716 Filter Bank 2 kHz
+Desk-E71 parameter 1810426778 Filter Bank 4 kHz
+Desk-E71 parameter 1810426902 Filter Bank 8 kHz
+Desk-E71 parameter 1558957086 Envelope 1 Mode
+Desk-E71 parameter 1074427496 Envelope 1 Delay
+Desk-E71 parameter 1023200771 Envelope 1 Attack
+Desk-E71 parameter 555811610 Envelope 1 On
+Desk-E71 parameter 1074418847 Envelope 1 Decay
+Desk-E71 parameter 1089580937 Envelope 1 Trapezoid I
+Desk-E71 parameter 1089580938 Envelope 1 Trapezoid II
+Desk-E71 parameter 1527991907 Envelope 1 Signal Level
+Desk-E71 parameter 1052772077 Envelope 1 Button
+Desk-E71 parameter 1587586237 Envelope 2 Mode
+Desk-E71 parameter 1961931177 Envelope 2 Delay
+Desk-E71 parameter 618527458 Envelope 2 Attack
+Desk-E71 parameter 555841401 Envelope 2 On
+Desk-E71 parameter 1961922528 Envelope 2 Decay
+Desk-E71 parameter 1977084618 Envelope 2 Trapezoid I
+Desk-E71 parameter 1977084619 Envelope 2 Trapezoid II
+Desk-E71 parameter 1123318594 Envelope 2 Signal Level
+Desk-E71 parameter 648098764 Envelope 2 Button
+Desk-E71 parameter 1616215388 Envelope 3 Mode
+Desk-E71 parameter 701951210 Envelope 3 Delay
+Desk-E71 parameter 213854145 Envelope 3 Attack
+Desk-E71 parameter 555871192 Envelope 3 On
+Desk-E71 parameter 701942561 Envelope 3 Decay
+Desk-E71 parameter 717104651 Envelope 3 Trapezoid I
+Desk-E71 parameter 717104652 Envelope 3 Trapezoid II
+Desk-E71 parameter 718645281 Envelope 3 Signal Level
+Desk-E71 parameter 243425451 Envelope 3 Button
+Desk-E71 parameter 1229395398 Ring Modulator 1 Level
+Desk-E71 parameter 2116899079 Ring Modulator 2 Level
+Desk-E71 parameter 856919112 Ring Modulator 3 Level
+Desk-E71 parameter 986955452 Reverberation 1 Mix
+Desk-E71 parameter 1422859236 Reverberation 1 Level
+Desk-E71 parameter 987878973 Reverberation 2 Mix
+Desk-E71 parameter 162879269 Reverberation 2 Level
+Desk-E71 parameter 902260390 Slew Limiter 1 Time
+Desk-E71 parameter 930889541 Slew Limiter 2 Time
+Desk-E71 parameter 959518692 Slew Limiter 3 Time
+Desk-E71 parameter 351737230 Output 1 Filter
+Desk-E71 parameter 11342081 Output 1 Pan
+Desk-E71 parameter 1039470843 Output 1 On
+Desk-E71 parameter 158757608 Output 1 Level
+Desk-E71 parameter 380366381 Output 2 Filter
+Desk-E71 parameter 12265602 Output 2 Pan
+Desk-E71 parameter 1039500634 Output 2 On
+Desk-E71 parameter 1046261289 Output 2 Level
+Desk-E71 parameter 408995532 Output 3 Filter
+Desk-E71 parameter 13189123 Output 3 Pan
+Desk-E71 parameter 1039530425 Output 3 On
+Desk-E71 parameter 1933764970 Output 3 Level
+Desk-E71 parameter 437624683 Output 4 Filter
+Desk-E71 parameter 14112644 Output 4 Pan
+Desk-E71 parameter 1039560216 Output 4 On
+Desk-E71 parameter 673785003 Output 4 Level
+Desk-E71 parameter 466253834 Output 5 Filter
+Desk-E71 parameter 15036165 Output 5 Pan
+Desk-E71 parameter 1039590007 Output 5 On
+Desk-E71 parameter 1561288684 Output 5 Level
+Desk-E71 parameter 494882985 Output 6 Filter
+Desk-E71 parameter 15959686 Output 6 Pan
+Desk-E71 parameter 1039619798 Output 6 On
+Desk-E71 parameter 301308717 Output 6 Level
+Desk-E71 parameter 523512136 Output 7 Filter
+Desk-E71 parameter 16883207 Output 7 Pan
+Desk-E71 parameter 1039649589 Output 7 On
+Desk-E71 parameter 1188812398 Output 7 Level
+Desk-E71 parameter 552141287 Output 8 Filter
+Desk-E71 parameter 17806728 Output 8 Pan
+Desk-E71 parameter 1039679380 Output 8 On
+Desk-E71 parameter 2076316079 Output 8 Level
+Desk-E71 parameter 1040893504 Left Joystick Sideways
+Desk-E71 parameter 1040893505 Left Joystick Up
+Desk-E71 parameter 1212955070 Left Joystick Sideways Range
+Desk-E71 parameter 1212955071 Left Joystick Up Range
+Desk-E71 parameter 1200600853 Right Joystick Sideways
+Desk-E71 parameter 1200600854 Right Joystick Up
+Desk-E71 parameter 2045540051 Right Joystick Sideways Range
+Desk-E71 parameter 2045540052 Right Joystick Up Range
+Desk-E71 parameter 2104294755 Upper Keyboard Pitch Range
+Desk-E71 parameter 2108168546 Upper Keyboard Velocity Range
+Desk-E71 parameter 483246664 Upper Keyboard Key Range
+Desk-E71 parameter 2096425160 Upper Keyboard Retrigger
+Desk-E71 parameter 1526221954 Lower Keyboard Pitch Range
+Desk-E71 parameter 1530095745 Lower Keyboard Velocity Range
+Desk-E71 parameter 1226609481 Lower Keyboard Key Range
+Desk-E71 parameter 2012581991 Lower Keyboard Retrigger
+Desk-E71 parameter 523147732 Keyboards Share
+Desk-E71 parameter 523396367 Keyboards Split
+Desk-E71 parameter 430726878 Envelope Follower 1 Range
+Desk-E71 parameter 1318230559 Envelope Follower 2 Range
+Desk-E71 parameter 1465708414 Pitch to Voltage Range
+Desk-E71 parameter 109325441 Sequencer A Range
+Desk-E71 parameter 109325442 Sequencer B Range
+Desk-E71 parameter 1329401234 Sequencer Key 1 Range
+Desk-E71 parameter 109325443 Sequencer C Range
+Desk-E71 parameter 109325444 Sequencer D Range
+Desk-E71 parameter 1329401235 Sequencer Key 2 Range
+Desk-E71 parameter 109325445 Sequencer E Range
+Desk-E71 parameter 109325446 Sequencer F Range
+Desk-E71 parameter 1329401236 Sequencer Key 3 Range
+Desk-E71 parameter 1329401237 Sequencer Key 4 Range
+Desk-E71 parameter 1982553771 Sequencer Run
+Desk-E71 parameter 1627185 Sequencer Record
+Desk-E71 parameter 410055025 Sequencer Layer
+Desk-E71 parameter 1329605824 Sequencer Clock Rate
+Desk-E71 parameter 402061358 Sequencer Clock
+Desk-E71 parameter 580198541 Sequencer Counts to a Beat
+Desk-E71 parameter 1329307681 Sequencer Stop at
+Desk-E71 parameter 68994476 Sequencer Record What
+Desk-E71 parameter 404074182 Sequencer Erase Note
+Desk-E71 parameter 415709551 Sequencer Reset
+Desk-E71 parameter 1231488018 Meters Show
+Desk-E71 parameter 97868601 FX EQ
+Desk-E71 parameter 116949029 FX EQ Bass
+Desk-E71 parameter 1249461786 FX EQ Treble
+Desk-E71 parameter 1487293182 FX EQ Level
+Desk-E71 parameter 354337203 FX Chorus
+Desk-E71 parameter 2077580268 FX Chorus Rate
+Desk-E71 parameter 2115149111 FX Chorus Depth
+Desk-E71 parameter 2145224144 FX Chorus Mix
+Desk-E71 parameter 1709918578 FX Echo
+Desk-E71 parameter 1857280378 FX Echo Time
+Desk-E71 parameter 584377451 FX Echo Repeats
+Desk-E71 parameter 59905551 FX Echo Mix
+Desk-E71 parameter 781199839 FX Reverb
+Desk-E71 parameter 510132570 FX Reverb Decay
+Desk-E71 parameter 1679510482 FX Reverb Tone
+Desk-E71 parameter 885454844 FX Reverb Mix
+Desk-E71 parameter 1478169550 FX Phase
+Desk-E71 parameter 1733402066 FX Phase Delay
+Desk-E71 parameter 114876738 FX Phase Follow
+Desk-E71 parameter 1735138929 FX Phase Fault
+Desk-E71 parameter 1776112235 FX Phase Mix
+Desk-E71 parameter 1467392989 FX Drive
+Desk-E71 parameter 1374291706 FX Drive Drive
+Desk-E71 parameter 113729684 FX Drive Tone
+Desk-E71 parameter 834945786 FX Drive Mix
+Desk-E71 parameter 1709870684 FX Compressor
+Desk-E71 parameter 837036616 FX Compressor Threshold
+Desk-E71 parameter 781585512 FX Compressor Ratio
+Desk-E71 parameter 776165345 FX Compressor Level
+Desk-E71 parameter 1857107615 FX Echo Note
+Digi-Y83 clap dev.dpvy.digi83
+Digi-Y83 vst3 EF5F1BD544735746A7E0F13003AA021B
+Digi-Y83 parameter 3415505 OP1 On
+Digi-Y83 parameter 3446257 OP1 Rate 1
+Digi-Y83 parameter 3447218 OP1 Rate 2
+Digi-Y83 parameter 3448179 OP1 Rate 3
+Digi-Y83 parameter 3449140 OP1 Rate 4
+Digi-Y83 parameter 3267511 OP1 Level 1
+Digi-Y83 parameter 3268472 OP1 Level 2
+Digi-Y83 parameter 3269433 OP1 Level 3
+Digi-Y83 parameter 3270394 OP1 Level 4
+Digi-Y83 parameter 69785142 OP1 Output
+Digi-Y83 parameter 112091151 OP1 Velocity
+Digi-Y83 parameter 92942265 OP1 Amp Sens
+Digi-Y83 parameter 3509683 OP1 Rate Scale
+Digi-Y83 parameter 1078683797 OP1 Mode
+Digi-Y83 parameter 1206543521 OP1 Coarse
+Digi-Y83 parameter 873036524 OP1 Fine
+Digi-Y83 parameter 1063343467 OP1 Detune
+Digi-Y83 parameter 3030144 OP1 Breakpt
+Digi-Y83 parameter 3316522 OP1 L Depth
+Digi-Y83 parameter 3495268 OP1 R Depth
+Digi-Y83 parameter 3315561 OP1 L Curve
+Digi-Y83 parameter 3494307 OP1 R Curve
+Digi-Y83 parameter 3415506 OP2 On
+Digi-Y83 parameter 3446258 OP2 Rate 1
+Digi-Y83 parameter 3447219 OP2 Rate 2
+Digi-Y83 parameter 3448180 OP2 Rate 3
+Digi-Y83 parameter 3449141 OP2 Rate 4
+Digi-Y83 parameter 3267512 OP2 Level 1
+Digi-Y83 parameter 3268473 OP2 Level 2
+Digi-Y83 parameter 3269434 OP2 Level 3
+Digi-Y83 parameter 3270395 OP2 Level 4
+Digi-Y83 parameter 69785143 OP2 Output
+Digi-Y83 parameter 112091152 OP2 Velocity
+Digi-Y83 parameter 92942266 OP2 Amp Sens
+Digi-Y83 parameter 3509684 OP2 Rate Scale
+Digi-Y83 parameter 1078683798 OP2 Mode
+Digi-Y83 parameter 1206543522 OP2 Coarse
+Digi-Y83 parameter 873036525 OP2 Fine
+Digi-Y83 parameter 1063343468 OP2 Detune
+Digi-Y83 parameter 3030145 OP2 Breakpt
+Digi-Y83 parameter 3316523 OP2 L Depth
+Digi-Y83 parameter 3495269 OP2 R Depth
+Digi-Y83 parameter 3315562 OP2 L Curve
+Digi-Y83 parameter 3494308 OP2 R Curve
+Digi-Y83 parameter 3415507 OP3 On
+Digi-Y83 parameter 3446259 OP3 Rate 1
+Digi-Y83 parameter 3447220 OP3 Rate 2
+Digi-Y83 parameter 3448181 OP3 Rate 3
+Digi-Y83 parameter 3449142 OP3 Rate 4
+Digi-Y83 parameter 3267513 OP3 Level 1
+Digi-Y83 parameter 3268474 OP3 Level 2
+Digi-Y83 parameter 3269435 OP3 Level 3
+Digi-Y83 parameter 3270396 OP3 Level 4
+Digi-Y83 parameter 69785144 OP3 Output
+Digi-Y83 parameter 112091153 OP3 Velocity
+Digi-Y83 parameter 92942267 OP3 Amp Sens
+Digi-Y83 parameter 3509685 OP3 Rate Scale
+Digi-Y83 parameter 1078683799 OP3 Mode
+Digi-Y83 parameter 1206543523 OP3 Coarse
+Digi-Y83 parameter 873036526 OP3 Fine
+Digi-Y83 parameter 1063343469 OP3 Detune
+Digi-Y83 parameter 3030146 OP3 Breakpt
+Digi-Y83 parameter 3316524 OP3 L Depth
+Digi-Y83 parameter 3495270 OP3 R Depth
+Digi-Y83 parameter 3315563 OP3 L Curve
+Digi-Y83 parameter 3494309 OP3 R Curve
+Digi-Y83 parameter 3415508 OP4 On
+Digi-Y83 parameter 3446260 OP4 Rate 1
+Digi-Y83 parameter 3447221 OP4 Rate 2
+Digi-Y83 parameter 3448182 OP4 Rate 3
+Digi-Y83 parameter 3449143 OP4 Rate 4
+Digi-Y83 parameter 3267514 OP4 Level 1
+Digi-Y83 parameter 3268475 OP4 Level 2
+Digi-Y83 parameter 3269436 OP4 Level 3
+Digi-Y83 parameter 3270397 OP4 Level 4
+Digi-Y83 parameter 69785145 OP4 Output
+Digi-Y83 parameter 112091154 OP4 Velocity
+Digi-Y83 parameter 92942268 OP4 Amp Sens
+Digi-Y83 parameter 3509686 OP4 Rate Scale
+Digi-Y83 parameter 1078683800 OP4 Mode
+Digi-Y83 parameter 1206543524 OP4 Coarse
+Digi-Y83 parameter 873036527 OP4 Fine
+Digi-Y83 parameter 1063343470 OP4 Detune
+Digi-Y83 parameter 3030147 OP4 Breakpt
+Digi-Y83 parameter 3316525 OP4 L Depth
+Digi-Y83 parameter 3495271 OP4 R Depth
+Digi-Y83 parameter 3315564 OP4 L Curve
+Digi-Y83 parameter 3494310 OP4 R Curve
+Digi-Y83 parameter 3415509 OP5 On
+Digi-Y83 parameter 3446261 OP5 Rate 1
+Digi-Y83 parameter 3447222 OP5 Rate 2
+Digi-Y83 parameter 3448183 OP5 Rate 3
+Digi-Y83 parameter 3449144 OP5 Rate 4
+Digi-Y83 parameter 3267515 OP5 Level 1
+Digi-Y83 parameter 3268476 OP5 Level 2
+Digi-Y83 parameter 3269437 OP5 Level 3
+Digi-Y83 parameter 3270398 OP5 Level 4
+Digi-Y83 parameter 69785146 OP5 Output
+Digi-Y83 parameter 112091155 OP5 Velocity
+Digi-Y83 parameter 92942269 OP5 Amp Sens
+Digi-Y83 parameter 3509687 OP5 Rate Scale
+Digi-Y83 parameter 1078683801 OP5 Mode
+Digi-Y83 parameter 1206543525 OP5 Coarse
+Digi-Y83 parameter 873036528 OP5 Fine
+Digi-Y83 parameter 1063343471 OP5 Detune
+Digi-Y83 parameter 3030148 OP5 Breakpt
+Digi-Y83 parameter 3316526 OP5 L Depth
+Digi-Y83 parameter 3495272 OP5 R Depth
+Digi-Y83 parameter 3315565 OP5 L Curve
+Digi-Y83 parameter 3494311 OP5 R Curve
+Digi-Y83 parameter 3415510 OP6 On
+Digi-Y83 parameter 3446262 OP6 Rate 1
+Digi-Y83 parameter 3447223 OP6 Rate 2
+Digi-Y83 parameter 3448184 OP6 Rate 3
+Digi-Y83 parameter 3449145 OP6 Rate 4
+Digi-Y83 parameter 3267516 OP6 Level 1
+Digi-Y83 parameter 3268477 OP6 Level 2
+Digi-Y83 parameter 3269438 OP6 Level 3
+Digi-Y83 parameter 3270399 OP6 Level 4
+Digi-Y83 parameter 69785147 OP6 Output
+Digi-Y83 parameter 112091156 OP6 Velocity
+Digi-Y83 parameter 92942270 OP6 Amp Sens
+Digi-Y83 parameter 3509688 OP6 Rate Scale
+Digi-Y83 parameter 1078683802 OP6 Mode
+Digi-Y83 parameter 1206543526 OP6 Coarse
+Digi-Y83 parameter 873036529 OP6 Fine
+Digi-Y83 parameter 1063343472 OP6 Detune
+Digi-Y83 parameter 3030149 OP6 Breakpt
+Digi-Y83 parameter 3316527 OP6 L Depth
+Digi-Y83 parameter 3495273 OP6 R Depth
+Digi-Y83 parameter 3315566 OP6 L Curve
+Digi-Y83 parameter 3494312 OP6 R Curve
+Digi-Y83 parameter 111215 Pitch Rate 1
+Digi-Y83 parameter 111216 Pitch Rate 2
+Digi-Y83 parameter 111217 Pitch Rate 3
+Digi-Y83 parameter 111218 Pitch Rate 4
+Digi-Y83 parameter 111029 Pitch Level 1
+Digi-Y83 parameter 111030 Pitch Level 2
+Digi-Y83 parameter 111031 Pitch Level 3
+Digi-Y83 parameter 111032 Pitch Level 4
+Digi-Y83 parameter 225490031 Algorithm
+Digi-Y83 parameter 1955982213 Feedback
+Digi-Y83 parameter 3545755 Osc Sync
+Digi-Y83 parameter 152029629 LFO Speed
+Digi-Y83 parameter 137855737 LFO Delay
+Digi-Y83 parameter 149064886 LFO PMD
+Digi-Y83 parameter 91760826 LFO AMD
+Digi-Y83 parameter 697649765 LFO Sync
+Digi-Y83 parameter 697746115 LFO Wave
+Digi-Y83 parameter 1848429878 Pitch Sens
+Digi-Y83 parameter 1052964665 Transpose
+Digi-Y83 parameter 3357411 Poly/Mono
+Digi-Y83 parameter 2019435191 Bend Range
+Digi-Y83 parameter 688653842 Bend Step
+Digi-Y83 parameter 257587842 Porta Mode
+Digi-Y83 parameter 2008384764 Glissando
+Digi-Y83 parameter 257790892 Porta Time
+Digi-Y83 parameter 1756178265 Wheel Range
+Digi-Y83 parameter 1754575196 Wheel > Pitch
+Digi-Y83 parameter 815218400 Wheel > Amp
+Digi-Y83 parameter 1649475869 Wheel > EG Bias
+Digi-Y83 parameter 1249189420 Foot Range
+Digi-Y83 parameter 1247586351 Foot > Pitch
+Digi-Y83 parameter 394579571 Foot > Amp
+Digi-Y83 parameter 1494574058 Foot > EG Bias
+Digi-Y83 parameter 115448990 Breath Range
+Digi-Y83 parameter 113845921 Breath > Pitch
+Digi-Y83 parameter 1568817509 Breath > Amp
+Digi-Y83 parameter 1388728120 Breath > EG Bias
+Digi-Y83 parameter 2028785725 Touch Range
+Digi-Y83 parameter 2027182656 Touch > Pitch
+Digi-Y83 parameter 364105924 Touch > Amp
+Digi-Y83 parameter 549891001 Touch > EG Bias
+Digi-Y83 parameter 3571704 Master Tune
+Digi-Y83 parameter 1336600346 Volume
+Digi-Y83 parameter 94746185 Sound
+Digi-Y83 parameter 97868601 FX EQ
+Digi-Y83 parameter 116949029 FX EQ Bass
+Digi-Y83 parameter 1249461786 FX EQ Treble
+Digi-Y83 parameter 1487293182 FX EQ Level
+Digi-Y83 parameter 354337203 FX Chorus
+Digi-Y83 parameter 2077580268 FX Chorus Rate
+Digi-Y83 parameter 2115149111 FX Chorus Depth
+Digi-Y83 parameter 2145224144 FX Chorus Mix
+Digi-Y83 parameter 1709918578 FX Echo
+Digi-Y83 parameter 1857280378 FX Echo Time
+Digi-Y83 parameter 584377451 FX Echo Repeats
+Digi-Y83 parameter 59905551 FX Echo Mix
+Digi-Y83 parameter 781199839 FX Reverb
+Digi-Y83 parameter 510132570 FX Reverb Decay
+Digi-Y83 parameter 1679510482 FX Reverb Tone
+Digi-Y83 parameter 885454844 FX Reverb Mix
+Digi-Y83 parameter 1478169550 FX Phase
+Digi-Y83 parameter 1733402066 FX Phase Delay
+Digi-Y83 parameter 114876738 FX Phase Follow
+Digi-Y83 parameter 1735138929 FX Phase Fault
+Digi-Y83 parameter 1776112235 FX Phase Mix
+Digi-Y83 parameter 1467392989 FX Drive
+Digi-Y83 parameter 1374291706 FX Drive Drive
+Digi-Y83 parameter 113729684 FX Drive Tone
+Digi-Y83 parameter 834945786 FX Drive Mix
+Digi-Y83 parameter 1709870684 FX Compressor
+Digi-Y83 parameter 837036616 FX Compressor Threshold
+Digi-Y83 parameter 781585512 FX Compressor Ratio
+Digi-Y83 parameter 776165345 FX Compressor Level
+Digi-Y83 parameter 1857107615 FX Echo Note
+Drum-K79 clap dev.dpvy.drum79
+Drum-K79 vst3 DB50A805C3635FBA9E03AF3EF0634731
+Drum-K79 parameter 3016415 Bass Drum Volume
+Drum-K79 parameter 109578777 Snare Drum Volume
+Drum-K79 parameter 801892854 Cymbal Volume
+Drum-K79 parameter 3195192 Hi-Hat Volume
+Drum-K79 parameter 3565921 Tom and Conga Volume
+Drum-K79 parameter 112918 Rim Shot, Cow Bell, Claves Volume
+Drum-K79 parameter 1216005270 Rhythm
+Drum-K79 parameter 2065539603 Variation
+Drum-K79 parameter 109854462 Swing
+Drum-K79 parameter 1483028704 Swing Beat
+Drum-K79 parameter 110245659 Tempo
+Drum-K79 parameter 1336600346 Volume
+Drum-K79 parameter 3143043 Intro/Fill In
+Drum-K79 parameter 113291 Run
+Drum-K79 parameter 1882752469 Bass Drum Tune
+Drum-K79 parameter 1937929510 Snare Drum Tune
+Drum-K79 parameter 478437455 Low Tom Tune
+Drum-K79 parameter 1223390027 High Tom Tune
+Drum-K79 parameter 1479863094 Rim Shot Tune
+Drum-K79 parameter 565514200 Cow Bell Tune
+Drum-K79 parameter 851805710 Claves Tune
+Drum-K79 parameter 1223984673 Cymbal and Hi-Hat Tune
+Drum-K79 parameter 368004477 Bass Drum Decay
+Drum-K79 parameter 2078492748 Snare Drum Decay
+Drum-K79 parameter 1931395651 Low Tom Decay
+Drum-K79 parameter 1402605255 High Tom Decay
+Drum-K79 parameter 763335740 Rim Shot Decay
+Drum-K79 parameter 335807450 Cow Bell Decay
+Drum-K79 parameter 620909668 Claves Decay
+Drum-K79 parameter 1421039281 Cymbal Decay
+Drum-K79 parameter 804749780 Open Hi-Hat Decay
+Drum-K79 parameter 1365862240 Closed Hi-Hat Decay
+Drum-K79 parameter 375411015 Bass Drum Level
+Drum-K79 parameter 2085899286 Snare Drum Level
+Drum-K79 parameter 1938802189 Low Tom Level
+Drum-K79 parameter 1410011793 High Tom Level
+Drum-K79 parameter 770742278 Rim Shot Level
+Drum-K79 parameter 343213988 Cow Bell Level
+Drum-K79 parameter 628316206 Claves Level
+Drum-K79 parameter 1428445819 Cymbal Level
+Drum-K79 parameter 812156318 Open Hi-Hat Level
+Drum-K79 parameter 1373268778 Closed Hi-Hat Level
+Drum-K79 parameter 106748863 Plays
+Drum-K79 parameter 3560141 Time
+Drum-K79 parameter 96891675 Auto Fill
+Drum-K79 parameter 109757538 Start
+Drum-K79 parameter 109496982 Toms
+Drum-K79 parameter 1041368978 Outputs
+Drum-K79 parameter 110550847 Key Touch
+Drum-K79 parameter 724022474 Accent
+Drum-K79 parameter 113399775 Write
+Drum-K79 parameter 3612210 Steps Variation
+Drum-K79 parameter 109250890 Step
+Drum-K79 parameter 3314326 Last Step
+Drum-K79 parameter 2987860 Steps A Accent
+Drum-K79 parameter 3018612 Steps A Bass Drum
+Drum-K79 parameter 3525059 Steps A Snare Drum
+Drum-K79 parameter 3331898 Steps A Low Tom
+Drum-K79 parameter 3212734 Steps A High Tom
+Drum-K79 parameter 3509683 Steps A Rim Shot
+Drum-K79 parameter 3046481 Steps A Cow Bell
+Drum-K79 parameter 3056091 Steps A Claves
+Drum-K79 parameter 3068584 Steps A Cymbal
+Drum-K79 parameter 3409739 Steps A Open Hi-Hat
+Drum-K79 parameter 3052247 Steps A Closed Hi-Hat
+Drum-K79 parameter 2987861 Steps B Accent
+Drum-K79 parameter 3018613 Steps B Bass Drum
+Drum-K79 parameter 3525060 Steps B Snare Drum
+Drum-K79 parameter 3331899 Steps B Low Tom
+Drum-K79 parameter 3212735 Steps B High Tom
+Drum-K79 parameter 3509684 Steps B Rim Shot
+Drum-K79 parameter 3046482 Steps B Cow Bell
+Drum-K79 parameter 3056092 Steps B Claves
+Drum-K79 parameter 3068585 Steps B Cymbal
+Drum-K79 parameter 3409740 Steps B Open Hi-Hat
+Drum-K79 parameter 3052248 Steps B Closed Hi-Hat
+Drum-K79 parameter 2987862 Steps Fill Accent
+Drum-K79 parameter 3018614 Steps Fill Bass Drum
+Drum-K79 parameter 3525061 Steps Fill Snare Drum
+Drum-K79 parameter 3331900 Steps Fill Low Tom
+Drum-K79 parameter 3212736 Steps Fill High Tom
+Drum-K79 parameter 3509685 Steps Fill Rim Shot
+Drum-K79 parameter 3046483 Steps Fill Cow Bell
+Drum-K79 parameter 3056093 Steps Fill Claves
+Drum-K79 parameter 3068586 Steps Fill Cymbal
+Drum-K79 parameter 3409741 Steps Fill Open Hi-Hat
+Drum-K79 parameter 3052249 Steps Fill Closed Hi-Hat
+Drum-K79 parameter 97868601 FX EQ
+Drum-K79 parameter 116949029 FX EQ Bass
+Drum-K79 parameter 1249461786 FX EQ Treble
+Drum-K79 parameter 1487293182 FX EQ Level
+Drum-K79 parameter 354337203 FX Chorus
+Drum-K79 parameter 2077580268 FX Chorus Rate
+Drum-K79 parameter 2115149111 FX Chorus Depth
+Drum-K79 parameter 2145224144 FX Chorus Mix
+Drum-K79 parameter 1709918578 FX Echo
+Drum-K79 parameter 1857280378 FX Echo Time
+Drum-K79 parameter 584377451 FX Echo Repeats
+Drum-K79 parameter 59905551 FX Echo Mix
+Drum-K79 parameter 781199839 FX Reverb
+Drum-K79 parameter 510132570 FX Reverb Decay
+Drum-K79 parameter 1679510482 FX Reverb Tone
+Drum-K79 parameter 885454844 FX Reverb Mix
+Drum-K79 parameter 1478169550 FX Phase
+Drum-K79 parameter 1733402066 FX Phase Delay
+Drum-K79 parameter 114876738 FX Phase Follow
+Drum-K79 parameter 1735138929 FX Phase Fault
+Drum-K79 parameter 1776112235 FX Phase Mix
+Drum-K79 parameter 1467392989 FX Drive
+Drum-K79 parameter 1374291706 FX Drive Drive
+Drum-K79 parameter 113729684 FX Drive Tone
+Drum-K79 parameter 834945786 FX Drive Mix
+Drum-K79 parameter 1709870684 FX Compressor
+Drum-K79 parameter 837036616 FX Compressor Threshold
+Drum-K79 parameter 781585512 FX Compressor Ratio
+Drum-K79 parameter 776165345 FX Compressor Level
+Drum-K79 parameter 1857107615 FX Echo Note
+Drum-L82 clap dev.dpvy.drum82
+Drum-L82 vst3 66ACC2224144554D9929902D3C9C0E27
+Drum-L82 parameter 1336600346 Volume
+Drum-L82 parameter 110245659 Tempo
+Drum-L82 parameter 113291 Run
+Drum-L82 parameter 109757538 Start By
+Drum-L82 parameter 109250890 Step Length
+Drum-L82 parameter 3314326 Last Step
+Drum-L82 parameter 3612210 Vary
+Drum-L82 parameter 96891675 Fill Every
+Drum-L82 parameter 3143043 Fill In
+Drum-L82 parameter 113399775 Pattern Write
+Drum-L82 parameter 1041368978 Outputs
+Drum-L82 parameter 109854462 Swing
+Drum-L82 parameter 2056776384 Swing On
+Drum-L82 parameter 98882 Cut Off
+Drum-L82 parameter 1205674532 Bass Level
+Drum-L82 parameter 439246653 Bass Pan
+Drum-L82 parameter 1368543710 Snare Level
+Drum-L82 parameter 285226359 Snare Pan
+Drum-L82 parameter 672677532 Sidestick Level
+Drum-L82 parameter 217463221 Sidestick Pan
+Drum-L82 parameter 951054560 Hi-Hat Level
+Drum-L82 parameter 698199289 Hi-Hat Pan
+Drum-L82 parameter 384958070 Hi Tom Level
+Drum-L82 parameter 319957007 Hi Tom Pan
+Drum-L82 parameter 755688719 Mid Tom Level
+Drum-L82 parameter 590733544 Mid Tom Pan
+Drum-L82 parameter 608006196 Lo Tom Level
+Drum-L82 parameter 1399517517 Lo Tom Pan
+Drum-L82 parameter 869191037 Ride Level
+Drum-L82 parameter 622136534 Ride Pan
+Drum-L82 parameter 1526778092 Crash Level
+Drum-L82 parameter 1847400453 Crash Pan
+Drum-L82 parameter 1946658416 Cabasa Level
+Drum-L82 parameter 1065715337 Cabasa Pan
+Drum-L82 parameter 41294279 Tambourine Level
+Drum-L82 parameter 1557586848 Tambourine Pan
+Drum-L82 parameter 1104926656 Hi Conga Level
+Drum-L82 parameter 5622745 Hi Conga Pan
+Drum-L82 parameter 705810942 Lo Conga Level
+Drum-L82 parameter 228670871 Lo Conga Pan
+Drum-L82 parameter 410801427 Cowbell Level
+Drum-L82 parameter 1300988396 Cowbell Pan
+Drum-L82 parameter 797517664 Claps Level
+Drum-L82 parameter 2052227961 Claps Pan
+Drum-L82 parameter 252221022 Snare Tune
+Drum-L82 parameter 1328871110 Hi Tom Tune
+Drum-L82 parameter 1133009165 Mid Tom Tune
+Drum-L82 parameter 435508552 Lo Tom Tune
+Drum-L82 parameter 174443580 Hi Conga Tune
+Drum-L82 parameter 646484542 Lo Conga Tune
+Drum-L82 parameter 1346992980 Others Tune
+Drum-L82 parameter 943648022 Hihat Decay
+Drum-L82 parameter 251701938 Snare Chip
+Drum-L82 parameter 686404200 Pattern A Accent
+Drum-L82 parameter 720294909 Pattern A Bass
+Drum-L82 parameter 870375611 Pattern A Snare
+Drum-L82 parameter 720808565 Pattern A Sidestick
+Drum-L82 parameter 855539645 Pattern A Claps
+Drum-L82 parameter 752344842 Pattern A Hihat
+Drum-L82 parameter 720696168 Pattern A Open Hihat
+Drum-L82 parameter 863958929 Pattern A Lo Tom
+Drum-L82 parameter 1035539368 Pattern A Mid Tom
+Drum-L82 parameter 860086099 Pattern A Hi Tom
+Drum-L82 parameter 720778774 Pattern A Ride
+Drum-L82 parameter 855718473 Pattern A Crash
+Drum-L82 parameter 1940623152 Pattern A Cowbell
+Drum-L82 parameter 741781961 Pattern A Cabasa
+Drum-L82 parameter 720830944 Pattern A Tambourine
+Drum-L82 parameter 1320147035 Pattern A Lo Conga
+Drum-L82 parameter 1893324701 Pattern A Hi Conga
+Drum-L82 parameter 281730887 Pattern B Accent
+Drum-L82 parameter 748924060 Pattern B Bass
+Drum-L82 parameter 1757879292 Pattern B Snare
+Drum-L82 parameter 749437716 Pattern B Sidestick
+Drum-L82 parameter 1743043326 Pattern B Claps
+Drum-L82 parameter 347671529 Pattern B Hihat
+Drum-L82 parameter 749325319 Pattern B Open Hihat
+Drum-L82 parameter 1751462610 Pattern B Lo Tom
+Drum-L82 parameter 630866055 Pattern B Mid Tom
+Drum-L82 parameter 1747589780 Pattern B Hi Tom
+Drum-L82 parameter 749407925 Pattern B Ride
+Drum-L82 parameter 1743222154 Pattern B Crash
+Drum-L82 parameter 133168689 Pattern B Cowbell
+Drum-L82 parameter 337108648 Pattern B Cabasa
+Drum-L82 parameter 749460095 Pattern B Tambourine
+Drum-L82 parameter 1660176220 Pattern B Lo Conga
+Drum-L82 parameter 85870238 Pattern B Hi Conga
+Drum-L82 parameter 810521283 Fill Accent
+Drum-L82 parameter 863440664 Fill Bass
+Drum-L82 parameter 1012926720 Fill Snare
+Drum-L82 parameter 863954320 Fill Sidestick
+Drum-L82 parameter 998090754 Fill Claps
+Drum-L82 parameter 876461925 Fill Hihat
+Drum-L82 parameter 863841923 Fill Open Hihat
+Drum-L82 parameter 1006510038 Fill Lo Tom
+Drum-L82 parameter 1159656451 Fill Mid Tom
+Drum-L82 parameter 1002637208 Fill Hi Tom
+Drum-L82 parameter 863924529 Fill Ride
+Drum-L82 parameter 998269582 Fill Crash
+Drum-L82 parameter 1493285429 Fill Cowbell
+Drum-L82 parameter 865899044 Fill Cabasa
+Drum-L82 parameter 863976699 Fill Tambourine
+Drum-L82 parameter 872809312 Fill Lo Conga
+Drum-L82 parameter 1445986978 Fill Hi Conga
+Drum-L82 parameter 97868601 FX EQ
+Drum-L82 parameter 116949029 FX EQ Bass
+Drum-L82 parameter 1249461786 FX EQ Treble
+Drum-L82 parameter 1487293182 FX EQ Level
+Drum-L82 parameter 354337203 FX Chorus
+Drum-L82 parameter 2077580268 FX Chorus Rate
+Drum-L82 parameter 2115149111 FX Chorus Depth
+Drum-L82 parameter 2145224144 FX Chorus Mix
+Drum-L82 parameter 1709918578 FX Echo
+Drum-L82 parameter 1857280378 FX Echo Time
+Drum-L82 parameter 584377451 FX Echo Repeats
+Drum-L82 parameter 59905551 FX Echo Mix
+Drum-L82 parameter 781199839 FX Reverb
+Drum-L82 parameter 510132570 FX Reverb Decay
+Drum-L82 parameter 1679510482 FX Reverb Tone
+Drum-L82 parameter 885454844 FX Reverb Mix
+Drum-L82 parameter 1478169550 FX Phase
+Drum-L82 parameter 1733402066 FX Phase Delay
+Drum-L82 parameter 114876738 FX Phase Follow
+Drum-L82 parameter 1735138929 FX Phase Fault
+Drum-L82 parameter 1776112235 FX Phase Mix
+Drum-L82 parameter 1467392989 FX Drive
+Drum-L82 parameter 1374291706 FX Drive Drive
+Drum-L82 parameter 113729684 FX Drive Tone
+Drum-L82 parameter 834945786 FX Drive Mix
+Drum-L82 parameter 1709870684 FX Compressor
+Drum-L82 parameter 837036616 FX Compressor Threshold
+Drum-L82 parameter 781585512 FX Compressor Ratio
+Drum-L82 parameter 776165345 FX Compressor Level
+Drum-L82 parameter 1857107615 FX Echo Note
+Drum-Ob80 clap dev.dpvy.drumob80
+Drum-Ob80 vst3 84D1C732B88752CA896556AF5588711A
+Drum-Ob80 parameter 1336600346 Volume
+Drum-Ob80 parameter 110245659 Tempo
+Drum-Ob80 parameter 113291 Run
+Drum-Ob80 parameter 109757538 Start By
+Drum-Ob80 parameter 109250890 Step Length
+Drum-Ob80 parameter 3314326 Last Step
+Drum-Ob80 parameter 3612210 Vary
+Drum-Ob80 parameter 96891675 Fill Every
+Drum-Ob80 parameter 3143043 Fill In
+Drum-Ob80 parameter 113399775 Pattern Write
+Drum-Ob80 parameter 1041368978 Outputs
+Drum-Ob80 parameter 109854462 Swing
+Drum-Ob80 parameter 2056776384 Swing On
+Drum-Ob80 parameter 98882 Same Card
+Drum-Ob80 parameter 1205674532 Bass Level
+Drum-Ob80 parameter 731882840 Bass Tune
+Drum-Ob80 parameter 439246653 Bass Pan
+Drum-Ob80 parameter 1368543710 Snare Level
+Drum-Ob80 parameter 252221022 Snare Tune
+Drum-Ob80 parameter 285226359 Snare Pan
+Drum-Ob80 parameter 951054560 Hi-Hat Level
+Drum-Ob80 parameter 169479964 Hi-Hat Tune
+Drum-Ob80 parameter 698199289 Hi-Hat Pan
+Drum-Ob80 parameter 1997720949 Toms 1-3 Level
+Drum-Ob80 parameter 1380895719 Toms 1-3 Tune
+Drum-Ob80 parameter 113814222 Toms 1-3 Pan
+Drum-Ob80 parameter 737740982 Toms 4-6 Level
+Drum-Ob80 parameter 1409524870 Toms 4-6 Tune
+Drum-Ob80 parameter 114737743 Toms 4-6 Pan
+Drum-Ob80 parameter 1962153979 Cymbal Level
+Drum-Ob80 parameter 964106401 Cymbal Tune
+Drum-Ob80 parameter 862379732 Cymbal Pan
+Drum-Ob80 parameter 2145711184 Perc 1 Level
+Drum-Ob80 parameter 1870585260 Perc 1 Tune
+Drum-Ob80 parameter 337431657 Perc 1 Pan
+Drum-Ob80 parameter 885731217 Perc 2 Level
+Drum-Ob80 parameter 1899214411 Perc 2 Tune
+Drum-Ob80 parameter 338355178 Perc 2 Pan
+Drum-Ob80 parameter 1773234898 Perc 3 Level
+Drum-Ob80 parameter 1927843562 Perc 3 Tune
+Drum-Ob80 parameter 339278699 Perc 3 Pan
+Drum-Ob80 parameter 513254931 Perc 4 Level
+Drum-Ob80 parameter 1956472713 Perc 4 Tune
+Drum-Ob80 parameter 340202220 Perc 4 Pan
+Drum-Ob80 parameter 686404200 Pattern A Accent
+Drum-Ob80 parameter 720294909 Pattern A Bass
+Drum-Ob80 parameter 870375611 Pattern A Snare
+Drum-Ob80 parameter 92524600 Pattern A Rimshot
+Drum-Ob80 parameter 855539645 Pattern A Claps
+Drum-Ob80 parameter 752344842 Pattern A Closed Hi-Hat
+Drum-Ob80 parameter 720696168 Pattern A Open Hi-Hat
+Drum-Ob80 parameter 863958929 Pattern A Lo Tom
+Drum-Ob80 parameter 1035539368 Pattern A Mid Tom
+Drum-Ob80 parameter 860086099 Pattern A Hi Tom
+Drum-Ob80 parameter 720778774 Pattern A Ride
+Drum-Ob80 parameter 855718473 Pattern A Crash
+Drum-Ob80 parameter 1940623152 Pattern A Cowbell
+Drum-Ob80 parameter 1206292426 Pattern A Shaker
+Drum-Ob80 parameter 720830944 Pattern A Tambourine
+Drum-Ob80 parameter 1320147035 Pattern A Lo Conga
+Drum-Ob80 parameter 1893324701 Pattern A Hi Conga
+Drum-Ob80 parameter 855539817 Pattern A Clave
+Drum-Ob80 parameter 1814786226 Pattern A Timbale
+Drum-Ob80 parameter 281730887 Pattern B Accent
+Drum-Ob80 parameter 748924060 Pattern B Bass
+Drum-Ob80 parameter 1757879292 Pattern B Snare
+Drum-Ob80 parameter 93448121 Pattern B Rimshot
+Drum-Ob80 parameter 1743043326 Pattern B Claps
+Drum-Ob80 parameter 347671529 Pattern B Closed Hi-Hat
+Drum-Ob80 parameter 749325319 Pattern B Open Hi-Hat
+Drum-Ob80 parameter 1751462610 Pattern B Lo Tom
+Drum-Ob80 parameter 630866055 Pattern B Mid Tom
+Drum-Ob80 parameter 1747589780 Pattern B Hi Tom
+Drum-Ob80 parameter 749407925 Pattern B Ride
+Drum-Ob80 parameter 1743222154 Pattern B Crash
+Drum-Ob80 parameter 133168689 Pattern B Cowbell
+Drum-Ob80 parameter 801619113 Pattern B Shaker
+Drum-Ob80 parameter 749460095 Pattern B Tambourine
+Drum-Ob80 parameter 1660176220 Pattern B Lo Conga
+Drum-Ob80 parameter 85870238 Pattern B Hi Conga
+Drum-Ob80 parameter 1743043498 Pattern B Clave
+Drum-Ob80 parameter 7331763 Pattern B Timbale
+Drum-Ob80 parameter 810521283 Fill Accent
+Drum-Ob80 parameter 863440664 Fill Bass
+Drum-Ob80 parameter 1012926720 Fill Snare
+Drum-Ob80 parameter 97142205 Fill Rimshot
+Drum-Ob80 parameter 998090754 Fill Claps
+Drum-Ob80 parameter 876461925 Fill Closed Hi-Hat
+Drum-Ob80 parameter 863841923 Fill Open Hi-Hat
+Drum-Ob80 parameter 1006510038 Fill Lo Tom
+Drum-Ob80 parameter 1159656451 Fill Mid Tom
+Drum-Ob80 parameter 1002637208 Fill Hi Tom
+Drum-Ob80 parameter 863924529 Fill Ride
+Drum-Ob80 parameter 998269582 Fill Crash
+Drum-Ob80 parameter 1493285429 Fill Cowbell
+Drum-Ob80 parameter 1330409509 Fill Shaker
+Drum-Ob80 parameter 863976699 Fill Tambourine
+Drum-Ob80 parameter 872809312 Fill Lo Conga
+Drum-Ob80 parameter 1445986978 Fill Hi Conga
+Drum-Ob80 parameter 998090926 Fill Clave
+Drum-Ob80 parameter 1367448503 Fill Timbale
+Drum-Ob80 parameter 97868601 FX EQ
+Drum-Ob80 parameter 116949029 FX EQ Bass
+Drum-Ob80 parameter 1249461786 FX EQ Treble
+Drum-Ob80 parameter 1487293182 FX EQ Level
+Drum-Ob80 parameter 354337203 FX Chorus
+Drum-Ob80 parameter 2077580268 FX Chorus Rate
+Drum-Ob80 parameter 2115149111 FX Chorus Depth
+Drum-Ob80 parameter 2145224144 FX Chorus Mix
+Drum-Ob80 parameter 1709918578 FX Echo
+Drum-Ob80 parameter 1857280378 FX Echo Time
+Drum-Ob80 parameter 584377451 FX Echo Repeats
+Drum-Ob80 parameter 59905551 FX Echo Mix
+Drum-Ob80 parameter 781199839 FX Reverb
+Drum-Ob80 parameter 510132570 FX Reverb Decay
+Drum-Ob80 parameter 1679510482 FX Reverb Tone
+Drum-Ob80 parameter 885454844 FX Reverb Mix
+Drum-Ob80 parameter 1478169550 FX Phase
+Drum-Ob80 parameter 1733402066 FX Phase Delay
+Drum-Ob80 parameter 114876738 FX Phase Follow
+Drum-Ob80 parameter 1735138929 FX Phase Fault
+Drum-Ob80 parameter 1776112235 FX Phase Mix
+Drum-Ob80 parameter 1467392989 FX Drive
+Drum-Ob80 parameter 1374291706 FX Drive Drive
+Drum-Ob80 parameter 113729684 FX Drive Tone
+Drum-Ob80 parameter 834945786 FX Drive Mix
+Drum-Ob80 parameter 1709870684 FX Compressor
+Drum-Ob80 parameter 837036616 FX Compressor Threshold
+Drum-Ob80 parameter 781585512 FX Compressor Ratio
+Drum-Ob80 parameter 776165345 FX Compressor Level
+Drum-Ob80 parameter 1857107615 FX Echo Note
+Drum-R80 clap dev.dpvy.drum80
+Drum-R80 vst3 76835E41D68E587E8DEDB56F32CA4FAF
+Drum-R80 parameter 724022474 Accent Level
+Drum-R80 parameter 375411015 Bass Drum Level
+Drum-R80 parameter 1882746703 Bass Drum Tone
+Drum-R80 parameter 368004477 Bass Drum Decay
+Drum-R80 parameter 2085899286 Snare Drum Level
+Drum-R80 parameter 1937923744 Snare Drum Tone
+Drum-R80 parameter 446469377 Snare Drum Snappy
+Drum-R80 parameter 1938802189 Low Tom Level
+Drum-R80 parameter 216900940 Low Tom Tuning
+Drum-R80 parameter 1945564056 Low Tom Sound
+Drum-R80 parameter 1534128876 Mid Tom Level
+Drum-R80 parameter 556930125 Mid Tom Tuning
+Drum-R80 parameter 1540890743 Mid Tom Sound
+Drum-R80 parameter 1410011793 Hi Tom Level
+Drum-R80 parameter 1004267848 Hi Tom Tuning
+Drum-R80 parameter 1416773660 Hi Tom Sound
+Drum-R80 parameter 770742278 Rim Shot Level
+Drum-R80 parameter 777504145 Rim Shot Sound
+Drum-R80 parameter 2030847282 Hand Clap Level
+Drum-R80 parameter 2037609149 Hand Clap Sound
+Drum-R80 parameter 343213988 Cow Bell Level
+Drum-R80 parameter 1428445819 Cymbal Level
+Drum-R80 parameter 1223978907 Cymbal Tone
+Drum-R80 parameter 1421039281 Cymbal Decay
+Drum-R80 parameter 812156318 Open Hihat Level
+Drum-R80 parameter 804749780 Open Hihat Decay
+Drum-R80 parameter 1373268778 Closed Hihat Level
+Drum-R80 parameter 1336600346 Volume
+Drum-R80 parameter 110245659 Tempo
+Drum-R80 parameter 113291 Run
+Drum-R80 parameter 109757538 Start
+Drum-R80 parameter 109250890 Pre-Scale
+Drum-R80 parameter 3314326 Last Step
+Drum-R80 parameter 3612210 Basic Variation
+Drum-R80 parameter 96891675 Auto Fill In
+Drum-R80 parameter 3143043 Fill In
+Drum-R80 parameter 113399775 Pattern Write
+Drum-R80 parameter 1041368978 Outputs
+Drum-R80 parameter 2987860 Pattern A Accent
+Drum-R80 parameter 3018612 Pattern A Bass Drum
+Drum-R80 parameter 3525059 Pattern A Snare Drum
+Drum-R80 parameter 3331898 Pattern A Low Tom
+Drum-R80 parameter 3361689 Pattern A Mid Tom
+Drum-R80 parameter 3212734 Pattern A Hi Tom
+Drum-R80 parameter 3509683 Pattern A Rim Shot
+Drum-R80 parameter 3059935 Pattern A Hand Clap
+Drum-R80 parameter 3046481 Pattern A Cow Bell
+Drum-R80 parameter 3068584 Pattern A Cymbal
+Drum-R80 parameter 3409739 Pattern A Open Hihat
+Drum-R80 parameter 3052247 Pattern A Closed Hihat
+Drum-R80 parameter 2987861 Pattern B Accent
+Drum-R80 parameter 3018613 Pattern B Bass Drum
+Drum-R80 parameter 3525060 Pattern B Snare Drum
+Drum-R80 parameter 3331899 Pattern B Low Tom
+Drum-R80 parameter 3361690 Pattern B Mid Tom
+Drum-R80 parameter 3212735 Pattern B Hi Tom
+Drum-R80 parameter 3509684 Pattern B Rim Shot
+Drum-R80 parameter 3059936 Pattern B Hand Clap
+Drum-R80 parameter 3046482 Pattern B Cow Bell
+Drum-R80 parameter 3068585 Pattern B Cymbal
+Drum-R80 parameter 3409740 Pattern B Open Hihat
+Drum-R80 parameter 3052248 Pattern B Closed Hihat
+Drum-R80 parameter 2987862 Fill In Accent
+Drum-R80 parameter 3018614 Fill In Bass Drum
+Drum-R80 parameter 3525061 Fill In Snare Drum
+Drum-R80 parameter 3331900 Fill In Low Tom
+Drum-R80 parameter 3361691 Fill In Mid Tom
+Drum-R80 parameter 3212736 Fill In Hi Tom
+Drum-R80 parameter 3509685 Fill In Rim Shot
+Drum-R80 parameter 3059937 Fill In Hand Clap
+Drum-R80 parameter 3046483 Fill In Cow Bell
+Drum-R80 parameter 3068586 Fill In Cymbal
+Drum-R80 parameter 3409741 Fill In Open Hihat
+Drum-R80 parameter 3052249 Fill In Closed Hihat
+Drum-R80 parameter 97868601 FX EQ
+Drum-R80 parameter 116949029 FX EQ Bass
+Drum-R80 parameter 1249461786 FX EQ Treble
+Drum-R80 parameter 1487293182 FX EQ Level
+Drum-R80 parameter 354337203 FX Chorus
+Drum-R80 parameter 2077580268 FX Chorus Rate
+Drum-R80 parameter 2115149111 FX Chorus Depth
+Drum-R80 parameter 2145224144 FX Chorus Mix
+Drum-R80 parameter 1709918578 FX Echo
+Drum-R80 parameter 1857280378 FX Echo Time
+Drum-R80 parameter 584377451 FX Echo Repeats
+Drum-R80 parameter 59905551 FX Echo Mix
+Drum-R80 parameter 781199839 FX Reverb
+Drum-R80 parameter 510132570 FX Reverb Decay
+Drum-R80 parameter 1679510482 FX Reverb Tone
+Drum-R80 parameter 885454844 FX Reverb Mix
+Drum-R80 parameter 1478169550 FX Phase
+Drum-R80 parameter 1733402066 FX Phase Delay
+Drum-R80 parameter 114876738 FX Phase Follow
+Drum-R80 parameter 1735138929 FX Phase Fault
+Drum-R80 parameter 1776112235 FX Phase Mix
+Drum-R80 parameter 1467392989 FX Drive
+Drum-R80 parameter 1374291706 FX Drive Drive
+Drum-R80 parameter 113729684 FX Drive Tone
+Drum-R80 parameter 834945786 FX Drive Mix
+Drum-R80 parameter 1709870684 FX Compressor
+Drum-R80 parameter 837036616 FX Compressor Threshold
+Drum-R80 parameter 781585512 FX Compressor Ratio
+Drum-R80 parameter 776165345 FX Compressor Level
+Drum-R80 parameter 1857107615 FX Echo Note
+Duo-A78 clap dev.dpvy.duo78
+Duo-A78 vst3 FF1DD0EE6AED58269A4F0248D39E8005
+Duo-A78 parameter 1372422463 Noise Generator
+Duo-A78 parameter 270278353 Portamento
+Duo-A78 parameter 1052964665 Transpose
+Duo-A78 parameter 939478370 VCO 1 Coarse
+Duo-A78 parameter 97436087 VCO 1 Fine
+Duo-A78 parameter 1209200276 VCO 1 Range
+Duo-A78 parameter 1352345792 VCO 1 FM from LFO
+Duo-A78 parameter 1730879433 VCO 1 LFO Wave
+Duo-A78 parameter 874908266 VCO 1 FM from S/H or ADSR
+Duo-A78 parameter 1046263903 VCO 1 FM Source
+Duo-A78 parameter 1359448875 VCO 1 Pulse Width
+Duo-A78 parameter 3454379 VCO 1 Pulse Width Modulation
+Duo-A78 parameter 111930814 VCO 1 PWM Source
+Duo-A78 parameter 939478371 VCO 2 Coarse
+Duo-A78 parameter 97436088 VCO 2 Fine
+Duo-A78 parameter 3545755 Sync
+Duo-A78 parameter 1353269313 VCO 2 FM from LFO or S/H Mixer
+Duo-A78 parameter 1534365928 VCO 2 FM Source 1
+Duo-A78 parameter 874938057 VCO 2 FM from S/H or ADSR
+Duo-A78 parameter 1386293088 VCO 2 FM Source 2
+Duo-A78 parameter 1359448876 VCO 2 Pulse Width
+Duo-A78 parameter 3454380 VCO 2 Pulse Width Modulation
+Duo-A78 parameter 140559965 VCO 2 PWM Source
+Duo-A78 parameter 697597098 LFO Frequency
+Duo-A78 parameter 113788 S/H Mixer VCO 1
+Duo-A78 parameter 12026253 S/H Mixer VCO 1 Wave
+Duo-A78 parameter 113789 S/H Mixer Noise or VCO 2
+Duo-A78 parameter 40655404 S/H Mixer Source 2
+Duo-A78 parameter 1177413070 S/H Trigger
+Duo-A78 parameter 1243851944 S/H Output Lag
+Duo-A78 parameter 798419949 VCF Frequency
+Duo-A78 parameter 157452366 VCF Resonance
+Duo-A78 parameter 103518 HPF Cutoff
+Duo-A78 parameter 29667722 VCA Gain
+Duo-A78 parameter 104998682 Mixer Noise or Ring Mod
+Duo-A78 parameter 1371998639 Mixer Source 1
+Duo-A78 parameter 1041356077 Mixer VCO 1
+Duo-A78 parameter 112905304 Mixer VCO 1 Wave
+Duo-A78 parameter 1041356078 Mixer VCO 2
+Duo-A78 parameter 112905305 Mixer VCO 2 Wave
+Duo-A78 parameter 282673273 VCF from Keyboard or S/H Mixer
+Duo-A78 parameter 416543664 VCF Source 1
+Duo-A78 parameter 1325318395 VCF from S/H or LFO
+Duo-A78 parameter 871658606 VCF Source 2
+Duo-A78 parameter 282667783 VCF from ADSR or AR
+Duo-A78 parameter 8810978 VCF Source 3
+Duo-A78 parameter 278050178 VCA from AR or ADSR
+Duo-A78 parameter 991378503 VCA Source
+Duo-A78 parameter 1036187158 AR Attack
+Duo-A78 parameter 1675500025 AR Release
+Duo-A78 parameter 740224584 ADSR Attack
+Duo-A78 parameter 95459258 ADSR Decay
+Duo-A78 parameter 295592483 ADSR Sustain
+Duo-A78 parameter 1090594823 ADSR Release
+Duo-A78 parameter 1296281896 ADSR Gate
+Duo-A78 parameter 504884920 ADSR Repeat
+Duo-A78 parameter 1395650585 AR Gate
+Duo-A78 parameter 1336600346 Volume
+Duo-A78 parameter 3020089 Bend Range
+Duo-A78 parameter 97868601 FX EQ
+Duo-A78 parameter 116949029 FX EQ Bass
+Duo-A78 parameter 1249461786 FX EQ Treble
+Duo-A78 parameter 1487293182 FX EQ Level
+Duo-A78 parameter 354337203 FX Chorus
+Duo-A78 parameter 2077580268 FX Chorus Rate
+Duo-A78 parameter 2115149111 FX Chorus Depth
+Duo-A78 parameter 2145224144 FX Chorus Mix
+Duo-A78 parameter 1709918578 FX Echo
+Duo-A78 parameter 1857280378 FX Echo Time
+Duo-A78 parameter 584377451 FX Echo Repeats
+Duo-A78 parameter 59905551 FX Echo Mix
+Duo-A78 parameter 781199839 FX Reverb
+Duo-A78 parameter 510132570 FX Reverb Decay
+Duo-A78 parameter 1679510482 FX Reverb Tone
+Duo-A78 parameter 885454844 FX Reverb Mix
+Duo-A78 parameter 1478169550 FX Phase
+Duo-A78 parameter 1733402066 FX Phase Delay
+Duo-A78 parameter 114876738 FX Phase Follow
+Duo-A78 parameter 1735138929 FX Phase Fault
+Duo-A78 parameter 1776112235 FX Phase Mix
+Duo-A78 parameter 1467392989 FX Drive
+Duo-A78 parameter 1374291706 FX Drive Drive
+Duo-A78 parameter 113729684 FX Drive Tone
+Duo-A78 parameter 834945786 FX Drive Mix
+Duo-A78 parameter 1709870684 FX Compressor
+Duo-A78 parameter 837036616 FX Compressor Threshold
+Duo-A78 parameter 781585512 FX Compressor Ratio
+Duo-A78 parameter 776165345 FX Compressor Level
+Duo-A78 parameter 1857107615 FX Echo Note
+Ensemble-A74 clap dev.dpvy.ensemble74
+Ensemble-A74 vst3 5D90C5F7D7CF5631B6C4EF25D197B1FA
+Ensemble-A74 parameter 1274578300 Modulation
+Ensemble-A74 parameter 108124 Mix
+Frankensynth-26 clap dev.dpvy.frankensynth26
+Frankensynth-26 vst3 8282093FA2C855F1984E1A37AA286684
+Frankensynth-26 parameter 1336600346 Volume
+Frankensynth-26 parameter 3571704 Tune
+Frankensynth-26 parameter 3357091 Mode
+Frankensynth-26 parameter 98444197 Glide
+Frankensynth-26 parameter 812278777 Unison Detune
+Frankensynth-26 parameter 1251799411 Pan Spread
+Frankensynth-26 parameter 95852457 Drift
+Frankensynth-26 parameter 3020089 Bend Range
+Frankensynth-26 parameter 3420434 Osc 1 Part
+Frankensynth-26 parameter 1105982982 Osc 1 Wave
+Frankensynth-26 parameter 1105867387 Osc 1 Pitch
+Frankensynth-26 parameter 1105483975 Osc 1 Fine
+Frankensynth-26 parameter 2073439321 Osc 1 Width
+Frankensynth-26 parameter 2044607129 Osc 1 Width LFO
+Frankensynth-26 parameter 2044602760 Osc 1 Pitch LFO
+Frankensynth-26 parameter 2044609939 Osc 1 Sub
+Frankensynth-26 parameter 1066021568 Osc 1 Sub Wave
+Frankensynth-26 parameter 3420435 Osc 2 Part
+Frankensynth-26 parameter 1134612133 Osc 2 Wave
+Frankensynth-26 parameter 1134496538 Osc 2 Pitch
+Frankensynth-26 parameter 1134113126 Osc 2 Fine
+Frankensynth-26 parameter 813459354 Osc 2 Width
+Frankensynth-26 parameter 2045530650 Osc 2 Width LFO
+Frankensynth-26 parameter 2045526281 Osc 2 Pitch LFO
+Frankensynth-26 parameter 2045533460 Osc 2 Sub
+Frankensynth-26 parameter 869508063 Osc 2 Sub Wave
+Frankensynth-26 parameter 1134515783 Osc 2 Sync
+Frankensynth-26 parameter 3351893 Osc 1 Level
+Frankensynth-26 parameter 3351894 Osc 2 Level
+Frankensynth-26 parameter 3500592 Ring Mod Level
+Frankensynth-26 parameter 104998682 Noise Level
+Frankensynth-26 parameter 1994474129 Noise Colour
+Frankensynth-26 parameter 95852938 Drive
+Frankensynth-26 parameter 103518 High-pass Part
+Frankensynth-26 parameter 195904953 High-pass Cutoff
+Frankensynth-26 parameter 1114707699 High-pass Position
+Frankensynth-26 parameter 872991608 Filter Part
+Frankensynth-26 parameter 798419949 Cutoff
+Frankensynth-26 parameter 157452366 Resonance
+Frankensynth-26 parameter 594741158 Filter Env 1
+Frankensynth-26 parameter 594747630 Filter LFO
+Frankensynth-26 parameter 594746648 Filter Keyboard
+Frankensynth-26 parameter 3118308 Env 1 Part
+Frankensynth-26 parameter 849213382 Env 1 Attack
+Frankensynth-26 parameter 849213385 Env 1 Decay
+Frankensynth-26 parameter 849213400 Env 1 Sustain
+Frankensynth-26 parameter 849213399 Env 1 Release
+Frankensynth-26 parameter 1559152331 Env 1 Ending
+Frankensynth-26 parameter 3118309 Env 2 Part
+Frankensynth-26 parameter 849214343 Env 2 Attack
+Frankensynth-26 parameter 849214346 Env 2 Decay
+Frankensynth-26 parameter 849214361 Env 2 Sustain
+Frankensynth-26 parameter 849214360 Env 2 Release
+Frankensynth-26 parameter 1587781482 Env 2 Ending
+Frankensynth-26 parameter 107061 LFO Part
+Frankensynth-26 parameter 697597098 LFO Rate
+Frankensynth-26 parameter 697746115 LFO Wave
+Frankensynth-26 parameter 137855737 LFO Delay
+Frankensynth-26 parameter 3669 S&H Part
+Frankensynth-26 parameter 2052367498 S&H Rate
+Frankensynth-26 parameter 976780613 S&H Source
+Frankensynth-26 parameter 1177413070 S&H Trigger
+Frankensynth-26 parameter 1243851944 S&H Lag
+Frankensynth-26 parameter 96708 Amp Part
+Frankensynth-26 parameter 895161167 Amp Level
+Frankensynth-26 parameter 879538424 Amp Velocity
+Frankensynth-26 parameter 786268582 Chorus Part
+Frankensynth-26 parameter 461711945 Chorus Setting
+Frankensynth-26 parameter 1594851749 Matrix 1 Source
+Frankensynth-26 parameter 102218550 Matrix 1 Destination
+Frankensynth-26 parameter 1348937619 Matrix 1 Amount
+Frankensynth-26 parameter 1623480900 Matrix 2 Source
+Frankensynth-26 parameter 102248341 Matrix 2 Destination
+Frankensynth-26 parameter 944264306 Matrix 2 Amount
+Frankensynth-26 parameter 1652110051 Matrix 3 Source
+Frankensynth-26 parameter 102278132 Matrix 3 Destination
+Frankensynth-26 parameter 539590993 Matrix 3 Amount
+Frankensynth-26 parameter 1680739202 Matrix 4 Source
+Frankensynth-26 parameter 102307923 Matrix 4 Destination
+Frankensynth-26 parameter 134917680 Matrix 4 Amount
+Frankensynth-26 parameter 1709368353 Matrix 5 Source
+Frankensynth-26 parameter 102337714 Matrix 5 Destination
+Frankensynth-26 parameter 1877728015 Matrix 5 Amount
+Frankensynth-26 parameter 1737997504 Matrix 6 Source
+Frankensynth-26 parameter 102367505 Matrix 6 Destination
+Frankensynth-26 parameter 1473054702 Matrix 6 Amount
+Frankensynth-26 parameter 2068598430 Osc 1 Ratio
+Frankensynth-26 parameter 1631376059 Osc 1 Ratio Fine
+Frankensynth-26 parameter 2060658533 Osc 1 Index
+Frankensynth-26 parameter 806879250 Osc 1 Feedback
+Frankensynth-26 parameter 312929799 Osc 1 Index Attack
+Frankensynth-26 parameter 312929802 Osc 1 Index Decay
+Frankensynth-26 parameter 312929817 Osc 1 Index Sustain
+Frankensynth-26 parameter 808618463 Osc 2 Ratio
+Frankensynth-26 parameter 1760458778 Osc 2 Ratio Fine
+Frankensynth-26 parameter 800678566 Osc 2 Index
+Frankensynth-26 parameter 610365745 Osc 2 Feedback
+Frankensynth-26 parameter 652958984 Osc 2 Index Attack
+Frankensynth-26 parameter 652958987 Osc 2 Index Decay
+Frankensynth-26 parameter 652959002 Osc 2 Index Sustain
+Frankensynth-26 parameter 196190240 High-pass Resonance
+Frankensynth-26 parameter 883172541 Filter HP Cutoff
+Frankensynth-26 parameter 929058235 Filter HP Resonance
+Frankensynth-26 parameter 3643 Ring Modulator Part
+Frankensynth-26 parameter 1219841624 Ring Modulator Mix
+Frankensynth-26 parameter 1894947139 Ring Modulator Speed
+Frankensynth-26 parameter 1880777663 Ring Modulator Depth
+Frankensynth-26 parameter 3503965 Ring Modulator Attack
+Frankensynth-26 parameter 3503968 Ring Modulator Decay
+Frankensynth-26 parameter 97868601 FX EQ
+Frankensynth-26 parameter 116949029 FX EQ Bass
+Frankensynth-26 parameter 1249461786 FX EQ Treble
+Frankensynth-26 parameter 1487293182 FX EQ Level
+Frankensynth-26 parameter 354337203 FX Chorus
+Frankensynth-26 parameter 2077580268 FX Chorus Rate
+Frankensynth-26 parameter 2115149111 FX Chorus Depth
+Frankensynth-26 parameter 2145224144 FX Chorus Mix
+Frankensynth-26 parameter 1709918578 FX Echo
+Frankensynth-26 parameter 1857280378 FX Echo Time
+Frankensynth-26 parameter 584377451 FX Echo Repeats
+Frankensynth-26 parameter 59905551 FX Echo Mix
+Frankensynth-26 parameter 781199839 FX Reverb
+Frankensynth-26 parameter 510132570 FX Reverb Decay
+Frankensynth-26 parameter 1679510482 FX Reverb Tone
+Frankensynth-26 parameter 885454844 FX Reverb Mix
+Frankensynth-26 parameter 1478169550 FX Phase
+Frankensynth-26 parameter 1733402066 FX Phase Delay
+Frankensynth-26 parameter 114876738 FX Phase Follow
+Frankensynth-26 parameter 1735138929 FX Phase Fault
+Frankensynth-26 parameter 1776112235 FX Phase Mix
+Frankensynth-26 parameter 1467392989 FX Drive
+Frankensynth-26 parameter 1374291706 FX Drive Drive
+Frankensynth-26 parameter 113729684 FX Drive Tone
+Frankensynth-26 parameter 834945786 FX Drive Mix
+Frankensynth-26 parameter 1709870684 FX Compressor
+Frankensynth-26 parameter 837036616 FX Compressor Threshold
+Frankensynth-26 parameter 781585512 FX Compressor Ratio
+Frankensynth-26 parameter 776165345 FX Compressor Level
+Frankensynth-26 parameter 1857107615 FX Echo Note
+Grid-E71 clap dev.dpvy.grid71
+Grid-E71 vst3 25DDB4FC06665EEA8EF5D56B282C4705
+Grid-E71 parameter 1105492357 Oscillator 1 Frequency
+Grid-E71 parameter 2069712436 Oscillator 1 Shape
+Grid-E71 parameter 1105871258 Oscillator 1 Sine Level
+Grid-E71 parameter 1105833759 Oscillator 1 Ramp Level
+Grid-E71 parameter 1134121508 Oscillator 2 Frequency
+Grid-E71 parameter 809732469 Oscillator 2 Shape
+Grid-E71 parameter 1488280009 Oscillator 2 Square Level
+Grid-E71 parameter 2045534335 Oscillator 2 Ramp Level
+Grid-E71 parameter 1162750659 Oscillator 3 Frequency
+Grid-E71 parameter 1697236150 Oscillator 3 Shape
+Grid-E71 parameter 1083606696 Oscillator 3 Square Level
+Grid-E71 parameter 2046457856 Oscillator 3 Ramp Level
+Grid-E71 parameter 1994474129 Noise Colour
+Grid-E71 parameter 1734928927 Noise Level
+Grid-E71 parameter 110544127 Output Filter 1
+Grid-E71 parameter 110544128 Output Filter 2
+Grid-E71 parameter 1041356077 Channel 1 Level
+Grid-E71 parameter 3433268 Channel 1 Pan
+Grid-E71 parameter 3433269 Channel 2 Pan
+Grid-E71 parameter 1041356078 Channel 2 Level
+Grid-E71 parameter 1257139935 Filter Frequency
+Grid-E71 parameter 1807160385 Filter Response
+Grid-E71 parameter 321802237 Filter Level
+Grid-E71 parameter 744948917 Ring Modulator Level
+Grid-E71 parameter 740224584 Envelope Attack
+Grid-E71 parameter 3551 Envelope On
+Grid-E71 parameter 95459258 Envelope Decay
+Grid-E71 parameter 109935 Envelope Off
+Grid-E71 parameter 1097591272 Trapezoid Level
+Grid-E71 parameter 740188594 Envelope Signal Level
+Grid-E71 parameter 1349420655 Reverberation Mix
+Grid-E71 parameter 1859568343 Reverberation Level
+Grid-E71 parameter 523056979 Keyboard Pitch Spread
+Grid-E71 parameter 110550847 Keyboard Dynamics
+Grid-E71 parameter 977988086 Joystick Range Sideways
+Grid-E71 parameter 977988087 Joystick Range Up
+Grid-E71 parameter 257230985 Joystick Sideways
+Grid-E71 parameter 257230986 Joystick Up
+Grid-E71 parameter 1954551049 Attack Button
+Grid-E71 parameter 103787401 Meter
+Grid-E71 parameter 1033797841 Sequencer
+Grid-E71 parameter 40851795 Sequencer Pitch Spread
+Grid-E71 parameter 1977656006 Sequence Length
+Grid-E71 parameter 1087591864 Envelope Trigger
+Grid-E71 parameter 97428919 Raise a Fifth
+Grid-E71 parameter 110331239 Raise a Third
+Grid-E71 parameter 3565938 Raise a Tone
+Grid-E71 parameter 1224397280 Raise a Semitone
+Grid-E71 parameter 1209197763 Random Key
+Grid-E71 parameter 97868601 FX EQ
+Grid-E71 parameter 116949029 FX EQ Bass
+Grid-E71 parameter 1249461786 FX EQ Treble
+Grid-E71 parameter 1487293182 FX EQ Level
+Grid-E71 parameter 354337203 FX Chorus
+Grid-E71 parameter 2077580268 FX Chorus Rate
+Grid-E71 parameter 2115149111 FX Chorus Depth
+Grid-E71 parameter 2145224144 FX Chorus Mix
+Grid-E71 parameter 1709918578 FX Echo
+Grid-E71 parameter 1857280378 FX Echo Time
+Grid-E71 parameter 584377451 FX Echo Repeats
+Grid-E71 parameter 59905551 FX Echo Mix
+Grid-E71 parameter 781199839 FX Reverb
+Grid-E71 parameter 510132570 FX Reverb Decay
+Grid-E71 parameter 1679510482 FX Reverb Tone
+Grid-E71 parameter 885454844 FX Reverb Mix
+Grid-E71 parameter 1478169550 FX Phase
+Grid-E71 parameter 1733402066 FX Phase Delay
+Grid-E71 parameter 114876738 FX Phase Follow
+Grid-E71 parameter 1735138929 FX Phase Fault
+Grid-E71 parameter 1776112235 FX Phase Mix
+Grid-E71 parameter 1467392989 FX Drive
+Grid-E71 parameter 1374291706 FX Drive Drive
+Grid-E71 parameter 113729684 FX Drive Tone
+Grid-E71 parameter 834945786 FX Drive Mix
+Grid-E71 parameter 1709870684 FX Compressor
+Grid-E71 parameter 837036616 FX Compressor Threshold
+Grid-E71 parameter 781585512 FX Compressor Ratio
+Grid-E71 parameter 776165345 FX Compressor Level
+Grid-E71 parameter 1857107615 FX Echo Note
+Hybrid-R87 clap dev.dpvy.hybrid87
+Hybrid-R87 vst3 F33DEC9B5D38582284BFCEDBA7E0AA9B
+Hybrid-R87 parameter 1980372978 U1 WG Coarse
+Hybrid-R87 parameter 104937917 U1 WG Fine
+Hybrid-R87 parameter 2066582260 U1 WG Keyfollow
+Hybrid-R87 parameter 2106323952 U1 WG LFO Mode
+Hybrid-R87 parameter 1502052408 U1 WG P-Env Mode
+Hybrid-R87 parameter 1413545670 U1 WG Bender Mode
+Hybrid-R87 parameter 105436924 U1 WG Wave
+Hybrid-R87 parameter 1117783404 U1 WG Sound
+Hybrid-R87 parameter 1121282595 U1 WG Pulse Width
+Hybrid-R87 parameter 673879937 U1 WG PW Velocity
+Hybrid-R87 parameter 673877054 U1 WG PW LFO
+Hybrid-R87 parameter 673870361 U1 WG PW LFO Depth
+Hybrid-R87 parameter 1204504099 U1 WG PW Aftertouch
+Hybrid-R87 parameter 1986476848 U1 TVF Cutoff
+Hybrid-R87 parameter 882527787 U1 TVF Resonance
+Hybrid-R87 parameter 1598291473 U1 TVF Keyfollow
+Hybrid-R87 parameter 718123289 U1 TVF Bias Point
+Hybrid-R87 parameter 2023882009 U1 TVF Bias Level
+Hybrid-R87 parameter 1450762893 U1 TVF Env Depth
+Hybrid-R87 parameter 1450778941 U1 TVF Env Velocity
+Hybrid-R87 parameter 1224199587 U1 TVF Env Depth KF
+Hybrid-R87 parameter 22761219 U1 TVF Env Time KF
+Hybrid-R87 parameter 1250311360 U1 TVF Env T1
+Hybrid-R87 parameter 1250311361 U1 TVF Env T2
+Hybrid-R87 parameter 1250311362 U1 TVF Env T3
+Hybrid-R87 parameter 1250311363 U1 TVF Env T4
+Hybrid-R87 parameter 1250311364 U1 TVF Env T5
+Hybrid-R87 parameter 1250311112 U1 TVF Env L1
+Hybrid-R87 parameter 1250311113 U1 TVF Env L2
+Hybrid-R87 parameter 1250311114 U1 TVF Env L3
+Hybrid-R87 parameter 104947758 U1 TVF Env Sustain
+Hybrid-R87 parameter 104934072 U1 TVF Env End
+Hybrid-R87 parameter 1450776058 U1 TVF LFO
+Hybrid-R87 parameter 1450769365 U1 TVF LFO Depth
+Hybrid-R87 parameter 480137439 U1 TVF Aftertouch
+Hybrid-R87 parameter 1111021537 U1 TVA Level
+Hybrid-R87 parameter 1250326330 U1 TVA Velocity
+Hybrid-R87 parameter 229050011 U1 TVA Bias Point
+Hybrid-R87 parameter 2061133527 U1 TVA Bias Level
+Hybrid-R87 parameter 1250306555 U1 TVA Env T1
+Hybrid-R87 parameter 1250306556 U1 TVA Env T2
+Hybrid-R87 parameter 1250306557 U1 TVA Env T3
+Hybrid-R87 parameter 1250306558 U1 TVA Env T4
+Hybrid-R87 parameter 1250306559 U1 TVA Env T5
+Hybrid-R87 parameter 1250306307 U1 TVA Env L1
+Hybrid-R87 parameter 1250306308 U1 TVA Env L2
+Hybrid-R87 parameter 1250306309 U1 TVA Env L3
+Hybrid-R87 parameter 104798803 U1 TVA Env Sustain
+Hybrid-R87 parameter 104785117 U1 TVA Env End
+Hybrid-R87 parameter 49120077 U1 TVA Velocity Time
+Hybrid-R87 parameter 78254981 U1 TVA Env Time KF
+Hybrid-R87 parameter 1590525052 U1 TVA LFO
+Hybrid-R87 parameter 1590518359 U1 TVA LFO Depth
+Hybrid-R87 parameter 1634934497 U1 TVA Aftertouch
+Hybrid-R87 parameter 109606562 U1 On
+Hybrid-R87 parameter 1575699665 U2 WG Coarse
+Hybrid-R87 parameter 133567068 U2 WG Fine
+Hybrid-R87 parameter 1661908947 U2 WG Keyfollow
+Hybrid-R87 parameter 1909810447 U2 WG LFO Mode
+Hybrid-R87 parameter 1305538903 U2 WG P-Env Mode
+Hybrid-R87 parameter 1764077959 U2 WG Bender Mode
+Hybrid-R87 parameter 134066075 U2 WG Wave
+Hybrid-R87 parameter 2005287085 U2 WG Sound
+Hybrid-R87 parameter 2008786276 U2 WG Pulse Width
+Hybrid-R87 parameter 1024412226 U2 WG PW Velocity
+Hybrid-R87 parameter 1024409343 U2 WG PW LFO
+Hybrid-R87 parameter 1024402650 U2 WG PW LFO Depth
+Hybrid-R87 parameter 911101092 U2 WG PW Aftertouch
+Hybrid-R87 parameter 1581803535 U2 TVF Cutoff
+Hybrid-R87 parameter 1233060076 U2 TVF Resonance
+Hybrid-R87 parameter 1727374192 U2 TVF Keyfollow
+Hybrid-R87 parameter 424720282 U2 TVF Bias Point
+Hybrid-R87 parameter 1827368504 U2 TVF Bias Level
+Hybrid-R87 parameter 1790792078 U2 TVF Env Depth
+Hybrid-R87 parameter 1790808126 U2 TVF Env Velocity
+Hybrid-R87 parameter 713665410 U2 TVF Env Depth KF
+Hybrid-R87 parameter 1376070916 U2 TVF Env Time KF
+Hybrid-R87 parameter 1251234881 U2 TVF Env T1
+Hybrid-R87 parameter 1251234882 U2 TVF Env T2
+Hybrid-R87 parameter 1251234883 U2 TVF Env T3
+Hybrid-R87 parameter 1251234884 U2 TVF Env T4
+Hybrid-R87 parameter 1251234885 U2 TVF Env T5
+Hybrid-R87 parameter 1251234633 U2 TVF Env L1
+Hybrid-R87 parameter 1251234634 U2 TVF Env L2
+Hybrid-R87 parameter 1251234635 U2 TVF Env L3
+Hybrid-R87 parameter 133576909 U2 TVF Env Sustain
+Hybrid-R87 parameter 133563223 U2 TVF Env End
+Hybrid-R87 parameter 1790805243 U2 TVF LFO
+Hybrid-R87 parameter 1790798550 U2 TVF LFO Depth
+Hybrid-R87 parameter 830669728 U2 TVF Aftertouch
+Hybrid-R87 parameter 1998525218 U2 TVA Level
+Hybrid-R87 parameter 1251249851 U2 TVA Velocity
+Hybrid-R87 parameter 2083130652 U2 TVA Bias Point
+Hybrid-R87 parameter 1864620022 U2 TVA Bias Level
+Hybrid-R87 parameter 1251230076 U2 TVA Env T1
+Hybrid-R87 parameter 1251230077 U2 TVA Env T2
+Hybrid-R87 parameter 1251230078 U2 TVA Env T3
+Hybrid-R87 parameter 1251230079 U2 TVA Env T4
+Hybrid-R87 parameter 1251230080 U2 TVA Env T5
+Hybrid-R87 parameter 1251229828 U2 TVA Env L1
+Hybrid-R87 parameter 1251229829 U2 TVA Env L2
+Hybrid-R87 parameter 1251229830 U2 TVA Env L3
+Hybrid-R87 parameter 133427954 U2 TVA Env Sustain
+Hybrid-R87 parameter 133414268 U2 TVA Env End
+Hybrid-R87 parameter 1691045100 U2 TVA Velocity Time
+Hybrid-R87 parameter 1431564678 U2 TVA Env Time KF
+Hybrid-R87 parameter 1930554237 U2 TVA LFO
+Hybrid-R87 parameter 1930547544 U2 TVA LFO Depth
+Hybrid-R87 parameter 1985466786 U2 TVA Aftertouch
+Hybrid-R87 parameter 109636353 U2 On
+Hybrid-R87 parameter 1067593961 L1 WG Coarse
+Hybrid-R87 parameter 707339380 L1 WG Fine
+Hybrid-R87 parameter 1153803243 L1 WG Keyfollow
+Hybrid-R87 parameter 1099016999 L1 WG LFO Mode
+Hybrid-R87 parameter 494745455 L1 WG P-Env Mode
+Hybrid-R87 parameter 251801199 L1 WG Bender Mode
+Hybrid-R87 parameter 707838387 L1 WG Wave
+Hybrid-R87 parameter 464875925 L1 WG Sound
+Hybrid-R87 parameter 468375116 L1 WG Pulse Width
+Hybrid-R87 parameter 1659619114 L1 WG PW Velocity
+Hybrid-R87 parameter 1659616231 L1 WG PW LFO
+Hybrid-R87 parameter 1659609538 L1 WG PW LFO Depth
+Hybrid-R87 parameter 1459564428 L1 WG PW Aftertouch
+Hybrid-R87 parameter 1073697831 L1 TVF Cutoff
+Hybrid-R87 parameter 1868266964 L1 TVF Resonance
+Hybrid-R87 parameter 2091434888 L1 TVF Keyfollow
+Hybrid-R87 parameter 973183618 L1 TVF Bias Point
+Hybrid-R87 parameter 1016575056 L1 TVF Bias Level
+Hybrid-R87 parameter 1071900790 L1 TVF Env Depth
+Hybrid-R87 parameter 1071916838 L1 TVF Env Velocity
+Hybrid-R87 parameter 1929314202 L1 TVF Env Depth KF
+Hybrid-R87 parameter 406477804 L1 TVF Env Time KF
+Hybrid-R87 parameter 992649001 L1 TVF Env T1
+Hybrid-R87 parameter 992649002 L1 TVF Env T2
+Hybrid-R87 parameter 992649003 L1 TVF Env T3
+Hybrid-R87 parameter 992649004 L1 TVF Env T4
+Hybrid-R87 parameter 992649005 L1 TVF Env T5
+Hybrid-R87 parameter 992648753 L1 TVF Env L1
+Hybrid-R87 parameter 992648754 L1 TVF Env L2
+Hybrid-R87 parameter 992648755 L1 TVF Env L3
+Hybrid-R87 parameter 707349221 L1 TVF Env Sustain
+Hybrid-R87 parameter 707335535 L1 TVF Env End
+Hybrid-R87 parameter 1071913955 L1 TVF LFO
+Hybrid-R87 parameter 1071907262 L1 TVF LFO Depth
+Hybrid-R87 parameter 1465876616 L1 TVF Aftertouch
+Hybrid-R87 parameter 458114058 L1 TVA Level
+Hybrid-R87 parameter 992663971 L1 TVA Velocity
+Hybrid-R87 parameter 484110340 L1 TVA Bias Point
+Hybrid-R87 parameter 1053826574 L1 TVA Bias Level
+Hybrid-R87 parameter 992644196 L1 TVA Env T1
+Hybrid-R87 parameter 992644197 L1 TVA Env T2
+Hybrid-R87 parameter 992644198 L1 TVA Env T3
+Hybrid-R87 parameter 992644199 L1 TVA Env T4
+Hybrid-R87 parameter 992644200 L1 TVA Env T5
+Hybrid-R87 parameter 992643948 L1 TVA Env L1
+Hybrid-R87 parameter 992643949 L1 TVA Env L2
+Hybrid-R87 parameter 992643950 L1 TVA Env L3
+Hybrid-R87 parameter 707200266 L1 TVA Env Sustain
+Hybrid-R87 parameter 707186580 L1 TVA Env End
+Hybrid-R87 parameter 1513539332 L1 TVA Velocity Time
+Hybrid-R87 parameter 461971566 L1 TVA Env Time KF
+Hybrid-R87 parameter 1211662949 L1 TVA LFO
+Hybrid-R87 parameter 1211656256 L1 TVA LFO Depth
+Hybrid-R87 parameter 473190026 L1 TVA Aftertouch
+Hybrid-R87 parameter 101294873 L1 On
+Hybrid-R87 parameter 662920648 L2 WG Coarse
+Hybrid-R87 parameter 735968531 L2 WG Fine
+Hybrid-R87 parameter 749129930 L2 WG Keyfollow
+Hybrid-R87 parameter 902503494 L2 WG LFO Mode
+Hybrid-R87 parameter 298231950 L2 WG P-Env Mode
+Hybrid-R87 parameter 602333488 L2 WG Bender Mode
+Hybrid-R87 parameter 736467538 L2 WG Wave
+Hybrid-R87 parameter 1352379606 L2 WG Sound
+Hybrid-R87 parameter 1355878797 L2 WG Pulse Width
+Hybrid-R87 parameter 2010151403 L2 WG PW Velocity
+Hybrid-R87 parameter 2010148520 L2 WG PW LFO
+Hybrid-R87 parameter 2010141827 L2 WG PW LFO Depth
+Hybrid-R87 parameter 1166161421 L2 WG PW Aftertouch
+Hybrid-R87 parameter 669024518 L2 TVF Cutoff
+Hybrid-R87 parameter 71315605 L2 TVF Resonance
+Hybrid-R87 parameter 73033959 L2 TVF Keyfollow
+Hybrid-R87 parameter 679780611 L2 TVF Bias Point
+Hybrid-R87 parameter 820061551 L2 TVF Bias Level
+Hybrid-R87 parameter 1411929975 L2 TVF Env Depth
+Hybrid-R87 parameter 1411946023 L2 TVF Env Velocity
+Hybrid-R87 parameter 1418780025 L2 TVF Env Depth KF
+Hybrid-R87 parameter 1759787501 L2 TVF Env Time KF
+Hybrid-R87 parameter 993572522 L2 TVF Env T1
+Hybrid-R87 parameter 993572523 L2 TVF Env T2
+Hybrid-R87 parameter 993572524 L2 TVF Env T3
+Hybrid-R87 parameter 993572525 L2 TVF Env T4
+Hybrid-R87 parameter 993572526 L2 TVF Env T5
+Hybrid-R87 parameter 993572274 L2 TVF Env L1
+Hybrid-R87 parameter 993572275 L2 TVF Env L2
+Hybrid-R87 parameter 993572276 L2 TVF Env L3
+Hybrid-R87 parameter 735978372 L2 TVF Env Sustain
+Hybrid-R87 parameter 735964686 L2 TVF Env End
+Hybrid-R87 parameter 1411943140 L2 TVF LFO
+Hybrid-R87 parameter 1411936447 L2 TVF LFO Depth
+Hybrid-R87 parameter 1816408905 L2 TVF Aftertouch
+Hybrid-R87 parameter 1345617739 L2 TVA Level
+Hybrid-R87 parameter 993587492 L2 TVA Velocity
+Hybrid-R87 parameter 190707333 L2 TVA Bias Point
+Hybrid-R87 parameter 857313069 L2 TVA Bias Level
+Hybrid-R87 parameter 993567717 L2 TVA Env T1
+Hybrid-R87 parameter 993567718 L2 TVA Env T2
+Hybrid-R87 parameter 993567719 L2 TVA Env T3
+Hybrid-R87 parameter 993567720 L2 TVA Env T4
+Hybrid-R87 parameter 993567721 L2 TVA Env T5
+Hybrid-R87 parameter 993567469 L2 TVA Env L1
+Hybrid-R87 parameter 993567470 L2 TVA Env L2
+Hybrid-R87 parameter 993567471 L2 TVA Env L3
+Hybrid-R87 parameter 735829417 L2 TVA Env Sustain
+Hybrid-R87 parameter 735815731 L2 TVA Env End
+Hybrid-R87 parameter 1007980707 L2 TVA Velocity Time
+Hybrid-R87 parameter 1815281263 L2 TVA Env Time KF
+Hybrid-R87 parameter 1551692134 L2 TVA LFO
+Hybrid-R87 parameter 1551685441 L2 TVA LFO Depth
+Hybrid-R87 parameter 823722315 L2 TVA Aftertouch
+Hybrid-R87 parameter 101324664 L2 On
+Hybrid-R87 parameter 1013176873 Upper Structure
+Hybrid-R87 parameter 1614053725 Upper P-Env Velocity
+Hybrid-R87 parameter 1666918897 Upper P-Env Time KF
+Hybrid-R87 parameter 110993379 Upper P-Env T1
+Hybrid-R87 parameter 110993380 Upper P-Env T2
+Hybrid-R87 parameter 110993381 Upper P-Env T3
+Hybrid-R87 parameter 110993382 Upper P-Env T4
+Hybrid-R87 parameter 110993130 Upper P-Env L0
+Hybrid-R87 parameter 110993131 Upper P-Env L1
+Hybrid-R87 parameter 110993132 Upper P-Env L2
+Hybrid-R87 parameter 1293312363 Upper P-Env Sustain
+Hybrid-R87 parameter 1293298677 Upper P-Env End
+Hybrid-R87 parameter 1790204987 Upper Pitch LFO1 Depth
+Hybrid-R87 parameter 252570640 Upper Pitch Lever Depth
+Hybrid-R87 parameter 260255685 Upper Pitch Touch Depth
+Hybrid-R87 parameter 2047288297 Upper LFO1 Wave
+Hybrid-R87 parameter 2047139280 Upper LFO1 Rate
+Hybrid-R87 parameter 1171474067 Upper LFO1 Delay
+Hybrid-R87 parameter 2047191947 Upper LFO1 Sync
+Hybrid-R87 parameter 2075917448 Upper LFO2 Wave
+Hybrid-R87 parameter 2075768431 Upper LFO2 Rate
+Hybrid-R87 parameter 2058977748 Upper LFO2 Delay
+Hybrid-R87 parameter 2075821098 Upper LFO2 Sync
+Hybrid-R87 parameter 2104546599 Upper LFO3 Wave
+Hybrid-R87 parameter 2104397582 Upper LFO3 Rate
+Hybrid-R87 parameter 798997781 Upper LFO3 Delay
+Hybrid-R87 parameter 2104450249 Upper LFO3 Sync
+Hybrid-R87 parameter 1434142980 Upper EQ Low Freq
+Hybrid-R87 parameter 1434142832 Upper EQ Low Gain
+Hybrid-R87 parameter 1430270150 Upper EQ High Freq
+Hybrid-R87 parameter 1293063741 Upper EQ High Q
+Hybrid-R87 parameter 1430270002 Upper EQ High Gain
+Hybrid-R87 parameter 2076742922 Upper Chorus Type
+Hybrid-R87 parameter 2076660400 Upper Chorus Rate
+Hybrid-R87 parameter 2086633203 Upper Chorus Depth
+Hybrid-R87 parameter 1244625981 Upper Chorus Balance
+Hybrid-R87 parameter 1909310027 Upper Partial Balance
+Hybrid-R87 parameter 5869920 Lower Structure
+Hybrid-R87 parameter 961146246 Lower P-Env Velocity
+Hybrid-R87 parameter 659611944 Lower P-Env Time KF
+Hybrid-R87 parameter 102681690 Lower P-Env T1
+Hybrid-R87 parameter 102681691 Lower P-Env T2
+Hybrid-R87 parameter 102681692 Lower P-Env T3
+Hybrid-R87 parameter 102681693 Lower P-Env T4
+Hybrid-R87 parameter 102681441 Lower P-Env L0
+Hybrid-R87 parameter 102681442 Lower P-Env L1
+Hybrid-R87 parameter 102681443 Lower P-Env L2
+Hybrid-R87 parameter 1035650004 Lower P-Env Sustain
+Hybrid-R87 parameter 1035636318 Lower P-Env End
+Hybrid-R87 parameter 877425970 Lower Pitch LFO1 Depth
+Hybrid-R87 parameter 1392747335 Lower Pitch Lever Depth
+Hybrid-R87 parameter 1400432380 Lower Pitch Touch Depth
+Hybrid-R87 parameter 1134509280 Lower LFO1 Wave
+Hybrid-R87 parameter 1134360263 Lower LFO1 Rate
+Hybrid-R87 parameter 792611964 Lower LFO1 Delay
+Hybrid-R87 parameter 1134412930 Lower LFO1 Sync
+Hybrid-R87 parameter 1163138431 Lower LFO2 Wave
+Hybrid-R87 parameter 1162989414 Lower LFO2 Rate
+Hybrid-R87 parameter 1680115645 Lower LFO2 Delay
+Hybrid-R87 parameter 1163042081 Lower LFO2 Sync
+Hybrid-R87 parameter 1191767582 Lower LFO3 Wave
+Hybrid-R87 parameter 1191618565 Lower LFO3 Rate
+Hybrid-R87 parameter 420135678 Lower LFO3 Delay
+Hybrid-R87 parameter 1191671232 Lower LFO3 Sync
+Hybrid-R87 parameter 2036544443 Lower EQ Low Freq
+Hybrid-R87 parameter 2036544295 Lower EQ Low Gain
+Hybrid-R87 parameter 2032671613 Lower EQ High Freq
+Hybrid-R87 parameter 1035401382 Lower EQ High Q
+Hybrid-R87 parameter 2032671465 Lower EQ High Gain
+Hybrid-R87 parameter 1163963905 Lower Chorus Type
+Hybrid-R87 parameter 1163881383 Lower Chorus Rate
+Hybrid-R87 parameter 1707771100 Lower Chorus Depth
+Hybrid-R87 parameter 591718502 Lower Chorus Balance
+Hybrid-R87 parameter 1530447924 Lower Partial Balance
+Hybrid-R87 parameter 500922243 Key Mode
+Hybrid-R87 parameter 109648666 Split Point
+Hybrid-R87 parameter 257587842 Portamento Mode
+Hybrid-R87 parameter 1201872163 Hold Mode
+Hybrid-R87 parameter 1440408632 Upper Key Shift
+Hybrid-R87 parameter 2042810095 Lower Key Shift
+Hybrid-R87 parameter 1293004612 Upper Fine Tune
+Hybrid-R87 parameter 1035342253 Lower Fine Tune
+Hybrid-R87 parameter 3020089 Bender Range
+Hybrid-R87 parameter 549887545 Aftertouch Bend
+Hybrid-R87 parameter 257790892 Portamento Time
+Hybrid-R87 parameter 54240244 Output Mode
+Hybrid-R87 parameter 3506395 Reverb Type
+Hybrid-R87 parameter 1974486697 Reverb Balance
+Hybrid-R87 parameter 110549828 Total Volume
+Hybrid-R87 parameter 1808297692 Tone Balance
+Hybrid-R87 parameter 96067412 Chase Mode
+Hybrid-R87 parameter 829402099 Chase Level
+Hybrid-R87 parameter 96270462 Chase Time
+Hybrid-R87 parameter 106854400 Portamento
+Hybrid-R87 parameter 94623726 Chase
+Hybrid-R87 parameter 3571704 Master Tune
+Hybrid-R87 parameter 1336600346 Volume
+Hybrid-R87 parameter 651215103 Sound
+Hybrid-R87 parameter 3108362 Edit Tone
+Hybrid-R87 parameter 97868601 FX EQ
+Hybrid-R87 parameter 116949029 FX EQ Bass
+Hybrid-R87 parameter 1249461786 FX EQ Treble
+Hybrid-R87 parameter 1487293182 FX EQ Level
+Hybrid-R87 parameter 354337203 FX Chorus
+Hybrid-R87 parameter 2077580268 FX Chorus Rate
+Hybrid-R87 parameter 2115149111 FX Chorus Depth
+Hybrid-R87 parameter 2145224144 FX Chorus Mix
+Hybrid-R87 parameter 1709918578 FX Echo
+Hybrid-R87 parameter 1857280378 FX Echo Time
+Hybrid-R87 parameter 584377451 FX Echo Repeats
+Hybrid-R87 parameter 59905551 FX Echo Mix
+Hybrid-R87 parameter 781199839 FX Reverb
+Hybrid-R87 parameter 510132570 FX Reverb Decay
+Hybrid-R87 parameter 1679510482 FX Reverb Tone
+Hybrid-R87 parameter 885454844 FX Reverb Mix
+Hybrid-R87 parameter 1478169550 FX Phase
+Hybrid-R87 parameter 1733402066 FX Phase Delay
+Hybrid-R87 parameter 114876738 FX Phase Follow
+Hybrid-R87 parameter 1735138929 FX Phase Fault
+Hybrid-R87 parameter 1776112235 FX Phase Mix
+Hybrid-R87 parameter 1467392989 FX Drive
+Hybrid-R87 parameter 1374291706 FX Drive Drive
+Hybrid-R87 parameter 113729684 FX Drive Tone
+Hybrid-R87 parameter 834945786 FX Drive Mix
+Hybrid-R87 parameter 1709870684 FX Compressor
+Hybrid-R87 parameter 837036616 FX Compressor Threshold
+Hybrid-R87 parameter 781585512 FX Compressor Ratio
+Hybrid-R87 parameter 776165345 FX Compressor Level
+Hybrid-R87 parameter 1857107615 FX Echo Note
+Mono-K78 clap dev.dpvy.mono78
+Mono-K78 vst3 FE06BF944A855BCB84B7390E69C0E16D
+Mono-K78 parameter 112905304 VCO 1 Wave Form
+Mono-K78 parameter 113126854 VCO 1 Pulse Width
+Mono-K78 parameter 1239293991 VCO 1 Scale
+Mono-K78 parameter 112905305 VCO 2 Wave Form
+Mono-K78 parameter 1159505138 VCO 2 Pitch
+Mono-K78 parameter 1239293992 VCO 2 Scale
+Mono-K78 parameter 270278353 Portamento
+Mono-K78 parameter 3571704 Master Tune
+Mono-K78 parameter 1041356077 VCO 1 Level
+Mono-K78 parameter 1041356078 VCO 2 Level
+Mono-K78 parameter 97541138 Frequency Mod MG/T.EXT
+Mono-K78 parameter 97540890 Frequency Mod EG1/EXT
+Mono-K78 parameter 2136449796 High-Pass Cutoff
+Mono-K78 parameter 1108738486 High-Pass Peak
+Mono-K78 parameter 99477553 High-Pass Mod MG/T.EXT
+Mono-K78 parameter 99477305 High-Pass Mod EG2/EXT
+Mono-K78 parameter 1349082888 Low-Pass Cutoff
+Mono-K78 parameter 363785914 Low-Pass Peak
+Mono-K78 parameter 103171637 Low-Pass Mod MG/T.EXT
+Mono-K78 parameter 103171389 Low-Pass Mod EG2/EXT
+Mono-K78 parameter 993832574 MG Wave Form
+Mono-K78 parameter 993341949 MG Frequency
+Mono-K78 parameter 309808403 EG 1 Delay
+Mono-K78 parameter 942329016 EG 1 Attack
+Mono-K78 parameter 913381271 EG 1 Release
+Mono-K78 parameter 3208383 EG 2 Hold
+Mono-K78 parameter 740224584 EG 2 Attack
+Mono-K78 parameter 95459258 EG 2 Decay
+Mono-K78 parameter 295592483 EG 2 Sustain
+Mono-K78 parameter 1090594823 EG 2 Release
+Mono-K78 parameter 1336600346 Volume
+Mono-K78 parameter 1257564065 Filter Type
+Mono-K78 parameter 769795890 Momentary Switch
+Mono-K78 parameter 1981734535 Signal Level
+Mono-K78 parameter 694799127 Low Cut Freq
+Mono-K78 parameter 63811135 High Cut Freq
+Mono-K78 parameter 988042476 CV Adjust
+Mono-K78 parameter 2108681710 Threshold Level
+Mono-K78 parameter 1141397774 Pitch Follow
+Mono-K78 parameter 97868601 FX EQ
+Mono-K78 parameter 116949029 FX EQ Bass
+Mono-K78 parameter 1249461786 FX EQ Treble
+Mono-K78 parameter 1487293182 FX EQ Level
+Mono-K78 parameter 354337203 FX Chorus
+Mono-K78 parameter 2077580268 FX Chorus Rate
+Mono-K78 parameter 2115149111 FX Chorus Depth
+Mono-K78 parameter 2145224144 FX Chorus Mix
+Mono-K78 parameter 1709918578 FX Echo
+Mono-K78 parameter 1857280378 FX Echo Time
+Mono-K78 parameter 584377451 FX Echo Repeats
+Mono-K78 parameter 59905551 FX Echo Mix
+Mono-K78 parameter 781199839 FX Reverb
+Mono-K78 parameter 510132570 FX Reverb Decay
+Mono-K78 parameter 1679510482 FX Reverb Tone
+Mono-K78 parameter 885454844 FX Reverb Mix
+Mono-K78 parameter 1478169550 FX Phase
+Mono-K78 parameter 1733402066 FX Phase Delay
+Mono-K78 parameter 114876738 FX Phase Follow
+Mono-K78 parameter 1735138929 FX Phase Fault
+Mono-K78 parameter 1776112235 FX Phase Mix
+Mono-K78 parameter 1467392989 FX Drive
+Mono-K78 parameter 1374291706 FX Drive Drive
+Mono-K78 parameter 113729684 FX Drive Tone
+Mono-K78 parameter 834945786 FX Drive Mix
+Mono-K78 parameter 1709870684 FX Compressor
+Mono-K78 parameter 837036616 FX Compressor Threshold
+Mono-K78 parameter 781585512 FX Compressor Ratio
+Mono-K78 parameter 776165345 FX Compressor Level
+Mono-K78 parameter 1857107615 FX Echo Note
+Mono-K78 Insert clap dev.dpvy.mono78.insert
+Mono-K78 Insert vst3 F21C5562CD1F54E49E27DEEE433CB2AB
+Mono-K78 Insert parameter 112905304 VCO 1 Wave Form
+Mono-K78 Insert parameter 113126854 VCO 1 Pulse Width
+Mono-K78 Insert parameter 1239293991 VCO 1 Scale
+Mono-K78 Insert parameter 112905305 VCO 2 Wave Form
+Mono-K78 Insert parameter 1159505138 VCO 2 Pitch
+Mono-K78 Insert parameter 1239293992 VCO 2 Scale
+Mono-K78 Insert parameter 270278353 Portamento
+Mono-K78 Insert parameter 3571704 Master Tune
+Mono-K78 Insert parameter 1041356077 VCO 1 Level
+Mono-K78 Insert parameter 1041356078 VCO 2 Level
+Mono-K78 Insert parameter 97541138 Frequency Mod MG/T.EXT
+Mono-K78 Insert parameter 97540890 Frequency Mod EG1/EXT
+Mono-K78 Insert parameter 2136449796 High-Pass Cutoff
+Mono-K78 Insert parameter 1108738486 High-Pass Peak
+Mono-K78 Insert parameter 99477553 High-Pass Mod MG/T.EXT
+Mono-K78 Insert parameter 99477305 High-Pass Mod EG2/EXT
+Mono-K78 Insert parameter 1349082888 Low-Pass Cutoff
+Mono-K78 Insert parameter 363785914 Low-Pass Peak
+Mono-K78 Insert parameter 103171637 Low-Pass Mod MG/T.EXT
+Mono-K78 Insert parameter 103171389 Low-Pass Mod EG2/EXT
+Mono-K78 Insert parameter 993832574 MG Wave Form
+Mono-K78 Insert parameter 993341949 MG Frequency
+Mono-K78 Insert parameter 309808403 EG 1 Delay
+Mono-K78 Insert parameter 942329016 EG 1 Attack
+Mono-K78 Insert parameter 913381271 EG 1 Release
+Mono-K78 Insert parameter 3208383 EG 2 Hold
+Mono-K78 Insert parameter 740224584 EG 2 Attack
+Mono-K78 Insert parameter 95459258 EG 2 Decay
+Mono-K78 Insert parameter 295592483 EG 2 Sustain
+Mono-K78 Insert parameter 1090594823 EG 2 Release
+Mono-K78 Insert parameter 1336600346 Volume
+Mono-K78 Insert parameter 1257564065 Filter Type
+Mono-K78 Insert parameter 769795890 Momentary Switch
+Mono-K78 Insert parameter 1981734535 Signal Level
+Mono-K78 Insert parameter 694799127 Low Cut Freq
+Mono-K78 Insert parameter 63811135 High Cut Freq
+Mono-K78 Insert parameter 988042476 CV Adjust
+Mono-K78 Insert parameter 2108681710 Threshold Level
+Mono-K78 Insert parameter 1141397774 Pitch Follow
+Mono-K78 Insert parameter 97868601 FX EQ
+Mono-K78 Insert parameter 116949029 FX EQ Bass
+Mono-K78 Insert parameter 1249461786 FX EQ Treble
+Mono-K78 Insert parameter 1487293182 FX EQ Level
+Mono-K78 Insert parameter 354337203 FX Chorus
+Mono-K78 Insert parameter 2077580268 FX Chorus Rate
+Mono-K78 Insert parameter 2115149111 FX Chorus Depth
+Mono-K78 Insert parameter 2145224144 FX Chorus Mix
+Mono-K78 Insert parameter 1709918578 FX Echo
+Mono-K78 Insert parameter 1857280378 FX Echo Time
+Mono-K78 Insert parameter 584377451 FX Echo Repeats
+Mono-K78 Insert parameter 59905551 FX Echo Mix
+Mono-K78 Insert parameter 781199839 FX Reverb
+Mono-K78 Insert parameter 510132570 FX Reverb Decay
+Mono-K78 Insert parameter 1679510482 FX Reverb Tone
+Mono-K78 Insert parameter 885454844 FX Reverb Mix
+Mono-K78 Insert parameter 1478169550 FX Phase
+Mono-K78 Insert parameter 1733402066 FX Phase Delay
+Mono-K78 Insert parameter 114876738 FX Phase Follow
+Mono-K78 Insert parameter 1735138929 FX Phase Fault
+Mono-K78 Insert parameter 1776112235 FX Phase Mix
+Mono-K78 Insert parameter 1467392989 FX Drive
+Mono-K78 Insert parameter 1374291706 FX Drive Drive
+Mono-K78 Insert parameter 113729684 FX Drive Tone
+Mono-K78 Insert parameter 834945786 FX Drive Mix
+Mono-K78 Insert parameter 1709870684 FX Compressor
+Mono-K78 Insert parameter 837036616 FX Compressor Threshold
+Mono-K78 Insert parameter 781585512 FX Compressor Ratio
+Mono-K78 Insert parameter 776165345 FX Compressor Level
+Mono-K78 Insert parameter 1857107615 FX Echo Note
+Mono-M70 clap dev.dpvy.mono70
+Mono-M70 vst3 14F1F4FD344F518E82E9D6DB65B5FC82
+Mono-M70 parameter 3571704 Tune
+Mono-M70 parameter 98444197 Glide
+Mono-M70 parameter 1226779551 Modulation Mix
+Mono-M70 parameter 1226781762 Oscillator Modulation
+Mono-M70 parameter 1209200276 Osc 1 Range
+Mono-M70 parameter 112905304 Osc 1 Waveform
+Mono-M70 parameter 1209200277 Osc 2 Range
+Mono-M70 parameter 97695930 Osc 2 Frequency
+Mono-M70 parameter 112905305 Osc 2 Waveform
+Mono-M70 parameter 1209200278 Osc 3 Range
+Mono-M70 parameter 97695931 Osc 3 Frequency
+Mono-M70 parameter 112905306 Osc 3 Waveform
+Mono-M70 parameter 1239346 Osc 3 Control
+Mono-M70 parameter 1041356077 Osc 1 Volume
+Mono-M70 parameter 110130 Osc 1 On
+Mono-M70 parameter 1041356078 Osc 2 Volume
+Mono-M70 parameter 110131 Osc 2 On
+Mono-M70 parameter 1041356079 Osc 3 Volume
+Mono-M70 parameter 110132 Osc 3 On
+Mono-M70 parameter 104998682 Noise Volume
+Mono-M70 parameter 1279638820 Noise On
+Mono-M70 parameter 1372422463 Noise Type
+Mono-M70 parameter 912235349 Filter Modulation
+Mono-M70 parameter 3288498 Keyboard Control 1
+Mono-M70 parameter 3288499 Keyboard Control 2
+Mono-M70 parameter 798419949 Cutoff Frequency
+Mono-M70 parameter 1189352828 Emphasis
+Mono-M70 parameter 951540442 Amount of Contour
+Mono-M70 parameter 826723393 Filter Attack
+Mono-M70 parameter 998807201 Filter Decay
+Mono-M70 parameter 829571914 Filter Sustain
+Mono-M70 parameter 740224584 Loudness Attack
+Mono-M70 parameter 95459258 Loudness Decay
+Mono-M70 parameter 295592483 Loudness Sustain
+Mono-M70 parameter 1336600346 Volume
+Mono-M70 parameter 1141971201 Main Output
+Mono-M70 parameter 2941359 A-440
+Mono-M70 parameter 95852457 Drift
+Mono-M70 parameter 1435988153 Glide On
+Mono-M70 parameter 558499972 Decay On
+Mono-M70 parameter 97868601 FX EQ
+Mono-M70 parameter 116949029 FX EQ Bass
+Mono-M70 parameter 1249461786 FX EQ Treble
+Mono-M70 parameter 1487293182 FX EQ Level
+Mono-M70 parameter 354337203 FX Chorus
+Mono-M70 parameter 2077580268 FX Chorus Rate
+Mono-M70 parameter 2115149111 FX Chorus Depth
+Mono-M70 parameter 2145224144 FX Chorus Mix
+Mono-M70 parameter 1709918578 FX Echo
+Mono-M70 parameter 1857280378 FX Echo Time
+Mono-M70 parameter 584377451 FX Echo Repeats
+Mono-M70 parameter 59905551 FX Echo Mix
+Mono-M70 parameter 781199839 FX Reverb
+Mono-M70 parameter 510132570 FX Reverb Decay
+Mono-M70 parameter 1679510482 FX Reverb Tone
+Mono-M70 parameter 885454844 FX Reverb Mix
+Mono-M70 parameter 1478169550 FX Phase
+Mono-M70 parameter 1733402066 FX Phase Delay
+Mono-M70 parameter 114876738 FX Phase Follow
+Mono-M70 parameter 1735138929 FX Phase Fault
+Mono-M70 parameter 1776112235 FX Phase Mix
+Mono-M70 parameter 1467392989 FX Drive
+Mono-M70 parameter 1374291706 FX Drive Drive
+Mono-M70 parameter 113729684 FX Drive Tone
+Mono-M70 parameter 834945786 FX Drive Mix
+Mono-M70 parameter 1709870684 FX Compressor
+Mono-M70 parameter 837036616 FX Compressor Threshold
+Mono-M70 parameter 781585512 FX Compressor Ratio
+Mono-M70 parameter 776165345 FX Compressor Level
+Mono-M70 parameter 1857107615 FX Echo Note
+Mono-R82 clap dev.dpvy.mono82
+Mono-R82 vst3 EAA23EFEE3A65D929BFEE7DD02CB50D1
+Mono-R82 parameter 697597098 LFO Rate
+Mono-R82 parameter 151787799 LFO Shape
+Mono-R82 parameter 108280125 Range
+Mono-R82 parameter 3571704 Tune
+Mono-R82 parameter 544536963 Pitch Mod
+Mono-R82 parameter 113126854 Pulse Width
+Mono-R82 parameter 111430 PWM Source
+Mono-R82 parameter 107027353 Pulse
+Mono-R82 parameter 113641 Saw
+Mono-R82 parameter 114240 Sub Osc
+Mono-R82 parameter 104998682 Noise
+Mono-R82 parameter 67705922 Sub Mode
+Mono-R82 parameter 798419949 Cutoff
+Mono-R82 parameter 157452366 Resonance
+Mono-R82 parameter 557183862 Filter Env
+Mono-R82 parameter 594748859 Filter Mod
+Mono-R82 parameter 149782929 Key Follow
+Mono-R82 parameter 29859758 VCA Mode
+Mono-R82 parameter 2134260957 Velocity
+Mono-R82 parameter 1087591864 Trigger
+Mono-R82 parameter 740224584 Attack
+Mono-R82 parameter 95459258 Decay
+Mono-R82 parameter 295592483 Sustain
+Mono-R82 parameter 1090594823 Release
+Mono-R82 parameter 1300260647 Glide Time
+Mono-R82 parameter 1300057597 Glide Mode
+Mono-R82 parameter 2019435191 Bend Range
+Mono-R82 parameter 1336600346 Volume
+Mono-R82 parameter 1684784979 Bend Filter
+Mono-R82 parameter 1684776700 Bend Mod
+Mono-R82 parameter 1052964665 Transpose
+Mono-R82 parameter 96863 Arpeggio
+Mono-R82 parameter 3208383 Hold
+Mono-R82 parameter 94755854 Arpeggio Clock
+Mono-R82 parameter 97868601 FX EQ
+Mono-R82 parameter 116949029 FX EQ Bass
+Mono-R82 parameter 1249461786 FX EQ Treble
+Mono-R82 parameter 1487293182 FX EQ Level
+Mono-R82 parameter 354337203 FX Chorus
+Mono-R82 parameter 2077580268 FX Chorus Rate
+Mono-R82 parameter 2115149111 FX Chorus Depth
+Mono-R82 parameter 2145224144 FX Chorus Mix
+Mono-R82 parameter 1709918578 FX Echo
+Mono-R82 parameter 1857280378 FX Echo Time
+Mono-R82 parameter 584377451 FX Echo Repeats
+Mono-R82 parameter 59905551 FX Echo Mix
+Mono-R82 parameter 781199839 FX Reverb
+Mono-R82 parameter 510132570 FX Reverb Decay
+Mono-R82 parameter 1679510482 FX Reverb Tone
+Mono-R82 parameter 885454844 FX Reverb Mix
+Mono-R82 parameter 1478169550 FX Phase
+Mono-R82 parameter 1733402066 FX Phase Delay
+Mono-R82 parameter 114876738 FX Phase Follow
+Mono-R82 parameter 1735138929 FX Phase Fault
+Mono-R82 parameter 1776112235 FX Phase Mix
+Mono-R82 parameter 1467392989 FX Drive
+Mono-R82 parameter 1374291706 FX Drive Drive
+Mono-R82 parameter 113729684 FX Drive Tone
+Mono-R82 parameter 834945786 FX Drive Mix
+Mono-R82 parameter 1709870684 FX Compressor
+Mono-R82 parameter 837036616 FX Compressor Threshold
+Mono-R82 parameter 781585512 FX Compressor Ratio
+Mono-R82 parameter 776165345 FX Compressor Level
+Mono-R82 parameter 1857107615 FX Echo Note
+Octa-Ob80 clap dev.dpvy.octa80
+Octa-Ob80 vst3 B7C1A4D3E1A750CF8EB1E44B6209327A
+Octa-Ob80 parameter 1336600346 Volume
+Octa-Ob80 parameter 1251799411 Spread
+Octa-Ob80 parameter 3005871 Auto Tune
+Octa-Ob80 parameter 3208383 Hold
+Octa-Ob80 parameter 94637148 Chord
+Octa-Ob80 parameter 3571704 Master Tune
+Octa-Ob80 parameter 2065539603 Variation
+Octa-Ob80 parameter 106854400 Portamento
+Octa-Ob80 parameter 1306956450 Unison
+Octa-Ob80 parameter 812278777 Osc 2 Detune
+Octa-Ob80 parameter 697597098 LFO Rate
+Octa-Ob80 parameter 697746115 LFO Wave
+Octa-Ob80 parameter 294406475 Freq Mod Depth
+Octa-Ob80 parameter 1395310986 Freq Mod Osc 1
+Octa-Ob80 parameter 1395310987 Freq Mod Osc 2
+Octa-Ob80 parameter 597499376 Freq Mod Filter
+Octa-Ob80 parameter 1433457802 Pulse Width Mod Depth
+Octa-Ob80 parameter 1224233579 PWM Osc 1
+Octa-Ob80 parameter 1224233580 PWM Osc 2
+Octa-Ob80 parameter 1105492357 Osc 1 Frequency
+Octa-Ob80 parameter 1105982982 Osc 1 Wave
+Octa-Ob80 parameter 3591 Pulse Width
+Octa-Ob80 parameter 3545755 Sync
+Octa-Ob80 parameter 97129876 F-Env
+Octa-Ob80 parameter 1134121508 Osc 2 Frequency
+Octa-Ob80 parameter 1134612133 Osc 2 Wave
+Octa-Ob80 parameter 798419949 Filter Frequency
+Octa-Ob80 parameter 157452366 Resonance
+Octa-Ob80 parameter 557183862 Filter Modulation
+Octa-Ob80 parameter 966512684 Osc 1
+Octa-Ob80 parameter 803198296 Osc 2
+Octa-Ob80 parameter 104998682 Noise
+Octa-Ob80 parameter 320310065 4 Pole
+Octa-Ob80 parameter 110621003 Track
+Octa-Ob80 parameter 112025851 Filter Attack
+Octa-Ob80 parameter 112025854 Filter Decay
+Octa-Ob80 parameter 112025869 Filter Sustain
+Octa-Ob80 parameter 112025868 Filter Release
+Octa-Ob80 parameter 112021046 Loudness Attack
+Octa-Ob80 parameter 112021049 Loudness Decay
+Octa-Ob80 parameter 112021064 Loudness Sustain
+Octa-Ob80 parameter 112021063 Loudness Release
+Octa-Ob80 parameter 109761319 Portamento Steps
+Octa-Ob80 parameter 1127703699 Portamento Offset
+Octa-Ob80 parameter 1095870042 Velocity to Filter
+Octa-Ob80 parameter 2119758516 Velocity to Loudness
+Octa-Ob80 parameter 1088679696 Vibrato Rate
+Octa-Ob80 parameter 1088828713 Vibrato Wave
+Octa-Ob80 parameter 1524002451 Vibrato Depth
+Octa-Ob80 parameter 1088607042 Vibrato Osc 1
+Octa-Ob80 parameter 1088607043 Vibrato Osc 2
+Octa-Ob80 parameter 688533593 Bend Osc 2 Only
+Octa-Ob80 parameter 1094813787 Bend Narrow
+Octa-Ob80 parameter 1052964665 Transpose
+Octa-Ob80 parameter 503739367 Keyboard
+Octa-Ob80 parameter 109648666 Split Point
+Octa-Ob80 parameter 1961955588 Lower Transpose
+Octa-Ob80 parameter 1970290341 Upper Transpose
+Octa-Ob80 parameter 1808297692 Balance
+Octa-Ob80 parameter 3108362 Panel Half
+Octa-Ob80 parameter 2113366916 Levers Lower
+Octa-Ob80 parameter 2121701669 Levers Upper
+Octa-Ob80 parameter 1437855670 Upper Portamento
+Octa-Ob80 parameter 1765806508 Upper Unison
+Octa-Ob80 parameter 1271128835 Upper Osc 2 Detune
+Octa-Ob80 parameter 1418354996 Upper LFO Rate
+Octa-Ob80 parameter 1418504013 Upper LFO Wave
+Octa-Ob80 parameter 1015164373 Upper Freq Mod Depth
+Octa-Ob80 parameter 587277248 Upper Freq Mod Osc 1
+Octa-Ob80 parameter 587277249 Upper Freq Mod Osc 2
+Octa-Ob80 parameter 1466157734 Upper Freq Mod Filter
+Octa-Ob80 parameter 154632512 Upper Pulse Width Mod Depth
+Octa-Ob80 parameter 1944991477 Upper PWM Osc 1
+Octa-Ob80 parameter 1944991478 Upper PWM Osc 2
+Octa-Ob80 parameter 1974150715 Upper Osc 1 Frequency
+Octa-Ob80 parameter 1974641340 Upper Osc 1 Wave
+Octa-Ob80 parameter 3580433 Upper Pulse Width
+Octa-Ob80 parameter 1293407269 Upper Sync
+Octa-Ob80 parameter 1428131146 Upper F-Env
+Octa-Ob80 parameter 2002779866 Upper Osc 2 Frequency
+Octa-Ob80 parameter 2003270491 Upper Osc 2 Wave
+Octa-Ob80 parameter 1257270007 Upper Filter Frequency
+Octa-Ob80 parameter 1026110724 Upper Resonance
+Octa-Ob80 parameter 1896633772 Upper Filter Modulation
+Octa-Ob80 parameter 158478946 Upper Osc 1
+Octa-Ob80 parameter 1961803618 Upper Osc 2
+Octa-Ob80 parameter 1435999952 Upper Noise
+Octa-Ob80 parameter 1188968423 Upper 4 Pole
+Octa-Ob80 parameter 1441622273 Upper Track
+Octa-Ob80 parameter 1443027121 Upper Filter Attack
+Octa-Ob80 parameter 1443027124 Upper Filter Decay
+Octa-Ob80 parameter 1443027139 Upper Filter Sustain
+Octa-Ob80 parameter 1443027138 Upper Filter Release
+Octa-Ob80 parameter 1443022316 Upper Loudness Attack
+Octa-Ob80 parameter 1443022319 Upper Loudness Decay
+Octa-Ob80 parameter 1443022334 Upper Loudness Sustain
+Octa-Ob80 parameter 1443022333 Upper Loudness Release
+Octa-Ob80 parameter 106991716 Upper Velocity to Filter
+Octa-Ob80 parameter 693032766 Upper Velocity to Loudness
+Octa-Ob80 parameter 97868601 FX EQ
+Octa-Ob80 parameter 116949029 FX EQ Bass
+Octa-Ob80 parameter 1249461786 FX EQ Treble
+Octa-Ob80 parameter 1487293182 FX EQ Level
+Octa-Ob80 parameter 354337203 FX Chorus
+Octa-Ob80 parameter 2077580268 FX Chorus Rate
+Octa-Ob80 parameter 2115149111 FX Chorus Depth
+Octa-Ob80 parameter 2145224144 FX Chorus Mix
+Octa-Ob80 parameter 1709918578 FX Echo
+Octa-Ob80 parameter 1857280378 FX Echo Time
+Octa-Ob80 parameter 584377451 FX Echo Repeats
+Octa-Ob80 parameter 59905551 FX Echo Mix
+Octa-Ob80 parameter 781199839 FX Reverb
+Octa-Ob80 parameter 510132570 FX Reverb Decay
+Octa-Ob80 parameter 1679510482 FX Reverb Tone
+Octa-Ob80 parameter 885454844 FX Reverb Mix
+Octa-Ob80 parameter 1478169550 FX Phase
+Octa-Ob80 parameter 1733402066 FX Phase Delay
+Octa-Ob80 parameter 114876738 FX Phase Follow
+Octa-Ob80 parameter 1735138929 FX Phase Fault
+Octa-Ob80 parameter 1776112235 FX Phase Mix
+Octa-Ob80 parameter 1467392989 FX Drive
+Octa-Ob80 parameter 1374291706 FX Drive Drive
+Octa-Ob80 parameter 113729684 FX Drive Tone
+Octa-Ob80 parameter 834945786 FX Drive Mix
+Octa-Ob80 parameter 1709870684 FX Compressor
+Octa-Ob80 parameter 837036616 FX Compressor Threshold
+Octa-Ob80 parameter 781585512 FX Compressor Ratio
+Octa-Ob80 parameter 776165345 FX Compressor Level
+Octa-Ob80 parameter 1857107615 FX Echo Note
+Phase-Cm74 clap dev.dpvy.phase74
+Phase-Cm74 vst3 455A73C847315F8DA88EC39ABB13E8B1
+Phase-Cm74 parameter 95467907 Delay Bias
+Phase-Cm74 parameter 878525361 Control Sensitivity
+Phase-Cm74 parameter 1141971201 Output
+Phase-Cm74 parameter 97204770 Fault
+Poly-R82 clap dev.dpvy.poly82
+Poly-R82 vst3 A18FD4936F7F5EB1854444A6CAB5D0C0
+Poly-R82 parameter 3571704 Tune
+Poly-R82 parameter 3208383 Hold
+Poly-R82 parameter 345483191 Velocity > VCF Env
+Poly-R82 parameter 345483186 Velocity > VCA
+Poly-R82 parameter 697597098 LFO Rate
+Poly-R82 parameter 137855737 LFO Delay Time
+Poly-R82 parameter 697461101 LFO Trig Mode
+Poly-R82 parameter 1495788870 DCO LFO
+Poly-R82 parameter 111430 PWM
+Poly-R82 parameter 1224170236 PWM Mode
+Poly-R82 parameter 107027353 Pulse
+Poly-R82 parameter 113641 Saw
+Poly-R82 parameter 114240 Sub
+Poly-R82 parameter 2097679557 Sub Level
+Poly-R82 parameter 104998682 Noise
+Poly-R82 parameter 103518 HPF Freq
+Poly-R82 parameter 798419949 VCF Freq
+Poly-R82 parameter 157452366 VCF Res
+Poly-R82 parameter 557186619 VCF Env Direction
+Poly-R82 parameter 557183862 VCF Env
+Poly-R82 parameter 282674255 VCF LFO
+Poly-R82 parameter 110621003 VCF Kybd
+Poly-R82 parameter 29859758 VCA Mode
+Poly-R82 parameter 102865796 VCA Level
+Poly-R82 parameter 740224584 Attack
+Poly-R82 parameter 95459258 Decay
+Poly-R82 parameter 295592483 Sustain
+Poly-R82 parameter 1090594823 Release
+Poly-R82 parameter 786268582 Chorus
+Poly-R82 parameter 1684767690 Bend DCO
+Poly-R82 parameter 1684784979 Bend VCF
+Poly-R82 parameter 1336600346 Volume
+Poly-R82 parameter 697672678 LFO Trig
+Poly-R82 parameter 1125333424 Octave Transpose
+Poly-R82 parameter 97868601 FX EQ
+Poly-R82 parameter 116949029 FX EQ Bass
+Poly-R82 parameter 1249461786 FX EQ Treble
+Poly-R82 parameter 1487293182 FX EQ Level
+Poly-R82 parameter 354337203 FX Chorus
+Poly-R82 parameter 2077580268 FX Chorus Rate
+Poly-R82 parameter 2115149111 FX Chorus Depth
+Poly-R82 parameter 2145224144 FX Chorus Mix
+Poly-R82 parameter 1709918578 FX Echo
+Poly-R82 parameter 1857280378 FX Echo Time
+Poly-R82 parameter 584377451 FX Echo Repeats
+Poly-R82 parameter 59905551 FX Echo Mix
+Poly-R82 parameter 781199839 FX Reverb
+Poly-R82 parameter 510132570 FX Reverb Decay
+Poly-R82 parameter 1679510482 FX Reverb Tone
+Poly-R82 parameter 885454844 FX Reverb Mix
+Poly-R82 parameter 1478169550 FX Phase
+Poly-R82 parameter 1733402066 FX Phase Delay
+Poly-R82 parameter 114876738 FX Phase Follow
+Poly-R82 parameter 1735138929 FX Phase Fault
+Poly-R82 parameter 1776112235 FX Phase Mix
+Poly-R82 parameter 1467392989 FX Drive
+Poly-R82 parameter 1374291706 FX Drive Drive
+Poly-R82 parameter 113729684 FX Drive Tone
+Poly-R82 parameter 834945786 FX Drive Mix
+Poly-R82 parameter 1709870684 FX Compressor
+Poly-R82 parameter 837036616 FX Compressor Threshold
+Poly-R82 parameter 781585512 FX Compressor Ratio
+Poly-R82 parameter 776165345 FX Compressor Level
+Poly-R82 parameter 1857107615 FX Echo Note
+Poly-S78 clap dev.dpvy.poly78
+Poly-S78 vst3 CE17A15614375295887F2CB13A8B1112
+Poly-S78 parameter 1162575787 Poly-Mod Filt Env
+Poly-S78 parameter 3444384 Poly-Mod Osc B
+Poly-S78 parameter 1680144250 Poly-Mod > Freq A
+Poly-S78 parameter 560295172 Poly-Mod > PW A
+Poly-S78 parameter 1850307578 Poly-Mod > Filter
+Poly-S78 parameter 720429974 Osc A Freq
+Poly-S78 parameter 92525323 Osc A Saw
+Poly-S78 parameter 867824187 Osc A Pulse
+Poly-S78 parameter 873923688 Osc A Width
+Poly-S78 parameter 3545755 Osc A Sync
+Poly-S78 parameter 749059125 Osc B Freq
+Poly-S78 parameter 749050743 Osc B Fine
+Poly-S78 parameter 93448844 Osc B Saw
+Poly-S78 parameter 93450318 Osc B Triangle
+Poly-S78 parameter 1755327868 Osc B Pulse
+Poly-S78 parameter 1761427369 Osc B Width
+Poly-S78 parameter 93442551 Osc B Lo Freq
+Poly-S78 parameter 93441282 Osc B Keyboard
+Poly-S78 parameter 103910206 Mix Osc A
+Poly-S78 parameter 103910207 Mix Osc B
+Poly-S78 parameter 818477943 Mix Noise
+Poly-S78 parameter 697597098 LFO Rate
+Poly-S78 parameter 91760830 LFO Initial Amount
+Poly-S78 parameter 91777759 LFO Saw
+Poly-S78 parameter 91779233 LFO Triangle
+Poly-S78 parameter 419348071 LFO Square
+Poly-S78 parameter 815229816 Wheel-Mod Source Mix
+Poly-S78 parameter 1312578685 Wheel-Mod > Freq A
+Poly-S78 parameter 1312578686 Wheel-Mod > Freq B
+Poly-S78 parameter 127907652 Wheel-Mod > PW A
+Poly-S78 parameter 127907653 Wheel-Mod > PW B
+Poly-S78 parameter 418226396 Wheel-Mod > Filter
+Poly-S78 parameter 798419949 Cutoff
+Poly-S78 parameter 157452366 Resonance
+Poly-S78 parameter 557183862 Filter Env Amount
+Poly-S78 parameter 110621003 Filter Keyboard
+Poly-S78 parameter 1095870042 Velocity > Filter
+Poly-S78 parameter 826723393 Filter Attack
+Poly-S78 parameter 998807201 Filter Decay
+Poly-S78 parameter 829571914 Filter Sustain
+Poly-S78 parameter 1624574254 Filter Release
+Poly-S78 parameter 740224584 Amp Attack
+Poly-S78 parameter 95459258 Amp Decay
+Poly-S78 parameter 295592483 Amp Sustain
+Poly-S78 parameter 1090594823 Amp Release
+Poly-S78 parameter 345463330 Velocity > Amp
+Poly-S78 parameter 98444197 Glide
+Poly-S78 parameter 1306956450 Unison
+Poly-S78 parameter 812278777 Unison Detune
+Poly-S78 parameter 630356247 Release Switch
+Poly-S78 parameter 1336493441 Voices
+Poly-S78 parameter 462452390 Vintage
+Poly-S78 parameter 1251799411 Spread
+Poly-S78 parameter 2019435191 Bend Range
+Poly-S78 parameter 3571704 Master Tune
+Poly-S78 parameter 1336600346 Volume
+Poly-S78 parameter 97868601 FX EQ
+Poly-S78 parameter 116949029 FX EQ Bass
+Poly-S78 parameter 1249461786 FX EQ Treble
+Poly-S78 parameter 1487293182 FX EQ Level
+Poly-S78 parameter 354337203 FX Chorus
+Poly-S78 parameter 2077580268 FX Chorus Rate
+Poly-S78 parameter 2115149111 FX Chorus Depth
+Poly-S78 parameter 2145224144 FX Chorus Mix
+Poly-S78 parameter 1709918578 FX Echo
+Poly-S78 parameter 1857280378 FX Echo Time
+Poly-S78 parameter 584377451 FX Echo Repeats
+Poly-S78 parameter 59905551 FX Echo Mix
+Poly-S78 parameter 781199839 FX Reverb
+Poly-S78 parameter 510132570 FX Reverb Decay
+Poly-S78 parameter 1679510482 FX Reverb Tone
+Poly-S78 parameter 885454844 FX Reverb Mix
+Poly-S78 parameter 1478169550 FX Phase
+Poly-S78 parameter 1733402066 FX Phase Delay
+Poly-S78 parameter 114876738 FX Phase Follow
+Poly-S78 parameter 1735138929 FX Phase Fault
+Poly-S78 parameter 1776112235 FX Phase Mix
+Poly-S78 parameter 1467392989 FX Drive
+Poly-S78 parameter 1374291706 FX Drive Drive
+Poly-S78 parameter 113729684 FX Drive Tone
+Poly-S78 parameter 834945786 FX Drive Mix
+Poly-S78 parameter 1709870684 FX Compressor
+Poly-S78 parameter 837036616 FX Compressor Threshold
+Poly-S78 parameter 781585512 FX Compressor Ratio
+Poly-S78 parameter 776165345 FX Compressor Level
+Poly-S78 parameter 1857107615 FX Echo Note
+Quad-R78 clap dev.dpvy.quad78
+Quad-R78 vst3 239B875EF6A351B1864A825675DC4E0B
+Quad-R78 parameter 321217066 Ext Clock
+Quad-R78 parameter 1336600346 Volume
+Quad-R78 parameter 1491714851 Trigger Rate
+Quad-R78 parameter 1018181166 Arpeggio Clock
+Quad-R78 parameter 173217090 VCF Trigger Clock
+Quad-R78 parameter 1325318395 VCF S&H Mod
+Quad-R78 parameter 137855737 LFO Delay Time
+Quad-R78 parameter 697124099 LFO Rate Bend
+Quad-R78 parameter 697753245 LFO Rate Bend Range
+Quad-R78 parameter 151787799 LFO Wave
+Quad-R78 parameter 697597098 LFO Rate
+Quad-R78 parameter 108280125 VCO Range
+Quad-R78 parameter 114240 Sub Oscillator
+Quad-R78 parameter 290985944 VCO LFO
+Quad-R78 parameter 1966641371 Pulse Width Mode
+Quad-R78 parameter 3591 Pulse Width
+Quad-R78 parameter 3642105 VCO Wave
+Quad-R78 parameter 104998682 Noise
+Quad-R78 parameter 103518 HPF Cutoff
+Quad-R78 parameter 798419949 LPF Cutoff
+Quad-R78 parameter 157452366 LPF Res
+Quad-R78 parameter 878525361 Kybd Follow
+Quad-R78 parameter 282674255 VCF LFO
+Quad-R78 parameter 557183862 VCF Envelope Mod
+Quad-R78 parameter 539953328 VCF Env Polarity
+Quad-R78 parameter 112025851 VCF Attack
+Quad-R78 parameter 112025854 VCF Decay
+Quad-R78 parameter 112025869 VCF Sustain
+Quad-R78 parameter 112025868 VCF Release
+Quad-R78 parameter 112021046 VCA Attack
+Quad-R78 parameter 112021049 VCA Decay
+Quad-R78 parameter 112021064 VCA Sustain
+Quad-R78 parameter 112021063 VCA Release
+Quad-R78 parameter 102865796 VCA Level
+Quad-R78 parameter 688639709 Bend Sensitivity
+Quad-R78 parameter 91772408 LFO Modulation
+Quad-R78 parameter 1684784988 Bender VCO
+Quad-R78 parameter 1684784979 Bender VCF
+Quad-R78 parameter 1684784974 Bender VCA
+Quad-R78 parameter 106854400 Portamento
+Quad-R78 parameter 728758910 Portamento Switch
+Quad-R78 parameter 1052964665 Transpose
+Quad-R78 parameter 3571704 Tuning
+Quad-R78 parameter 12830985 Ensemble
+Quad-R78 parameter 3357091 Mode
+Quad-R78 parameter 3208383 Hold
+Quad-R78 parameter 97868601 FX EQ
+Quad-R78 parameter 116949029 FX EQ Bass
+Quad-R78 parameter 1249461786 FX EQ Treble
+Quad-R78 parameter 1487293182 FX EQ Level
+Quad-R78 parameter 354337203 FX Chorus
+Quad-R78 parameter 2077580268 FX Chorus Rate
+Quad-R78 parameter 2115149111 FX Chorus Depth
+Quad-R78 parameter 2145224144 FX Chorus Mix
+Quad-R78 parameter 1709918578 FX Echo
+Quad-R78 parameter 1857280378 FX Echo Time
+Quad-R78 parameter 584377451 FX Echo Repeats
+Quad-R78 parameter 59905551 FX Echo Mix
+Quad-R78 parameter 781199839 FX Reverb
+Quad-R78 parameter 510132570 FX Reverb Decay
+Quad-R78 parameter 1679510482 FX Reverb Tone
+Quad-R78 parameter 885454844 FX Reverb Mix
+Quad-R78 parameter 1478169550 FX Phase
+Quad-R78 parameter 1733402066 FX Phase Delay
+Quad-R78 parameter 114876738 FX Phase Follow
+Quad-R78 parameter 1735138929 FX Phase Fault
+Quad-R78 parameter 1776112235 FX Phase Mix
+Quad-R78 parameter 1467392989 FX Drive
+Quad-R78 parameter 1374291706 FX Drive Drive
+Quad-R78 parameter 113729684 FX Drive Tone
+Quad-R78 parameter 834945786 FX Drive Mix
+Quad-R78 parameter 1709870684 FX Compressor
+Quad-R78 parameter 837036616 FX Compressor Threshold
+Quad-R78 parameter 781585512 FX Compressor Ratio
+Quad-R78 parameter 776165345 FX Compressor Level
+Quad-R78 parameter 1857107615 FX Echo Note
+Sample-F83 clap dev.dpvy.sample83
+Sample-F83 vst3 D0095080F1CA5D94BB5EB9447D62DA00
+Sample-F83 parameter 69785142 1 Level
+Sample-F83 parameter 1426315562 1 Filter
+Sample-F83 parameter 538740730 1 Attack
+Sample-F83 parameter 305041460 1 Damping
+Sample-F83 parameter 110510389 1 Loop
+Sample-F83 parameter 861849849 1 Loop Start
+Sample-F83 parameter 1567148115 1 Loop Length
+Sample-F83 parameter 250298260 1 Start Segment
+Sample-F83 parameter 596537621 1 Sustain
+Sample-F83 parameter 1248207080 1 Slur
+Sample-F83 parameter 833560873 1 Mode
+Sample-F83 parameter 1273814847 1 Time
+Sample-F83 parameter 2129994117 1 Vibrato Depth
+Sample-F83 parameter 714475017 1 Vibrato Speed
+Sample-F83 parameter 987213110 1 Touch to Level
+Sample-F83 parameter 1949295146 1 Touch to Filter
+Sample-F83 parameter 1061720314 1 Touch to Attack
+Sample-F83 parameter 1284926890 1 Tune
+Sample-F83 parameter 873036524 1 Fine
+Sample-F83 parameter 103164422 1 Lowest Key
+Sample-F83 parameter 930089172 1 Highest Key
+Sample-F83 parameter 106432783 1 Pan
+Sample-F83 parameter 69785143 2 Level
+Sample-F83 parameter 1426315563 2 Filter
+Sample-F83 parameter 538740731 2 Attack
+Sample-F83 parameter 305041461 2 Damping
+Sample-F83 parameter 110510390 2 Loop
+Sample-F83 parameter 861849850 2 Loop Start
+Sample-F83 parameter 1567148116 2 Loop Length
+Sample-F83 parameter 250298261 2 Start Segment
+Sample-F83 parameter 596537622 2 Sustain
+Sample-F83 parameter 1248207081 2 Slur
+Sample-F83 parameter 833560874 2 Mode
+Sample-F83 parameter 1273814848 2 Time
+Sample-F83 parameter 2129994118 2 Vibrato Depth
+Sample-F83 parameter 714475018 2 Vibrato Speed
+Sample-F83 parameter 987213111 2 Touch to Level
+Sample-F83 parameter 1949295147 2 Touch to Filter
+Sample-F83 parameter 1061720315 2 Touch to Attack
+Sample-F83 parameter 1284926891 2 Tune
+Sample-F83 parameter 873036525 2 Fine
+Sample-F83 parameter 103164423 2 Lowest Key
+Sample-F83 parameter 930089173 2 Highest Key
+Sample-F83 parameter 106432784 2 Pan
+Sample-F83 parameter 69785144 3 Level
+Sample-F83 parameter 1426315564 3 Filter
+Sample-F83 parameter 538740732 3 Attack
+Sample-F83 parameter 305041462 3 Damping
+Sample-F83 parameter 110510391 3 Loop
+Sample-F83 parameter 861849851 3 Loop Start
+Sample-F83 parameter 1567148117 3 Loop Length
+Sample-F83 parameter 250298262 3 Start Segment
+Sample-F83 parameter 596537623 3 Sustain
+Sample-F83 parameter 1248207082 3 Slur
+Sample-F83 parameter 833560875 3 Mode
+Sample-F83 parameter 1273814849 3 Time
+Sample-F83 parameter 2129994119 3 Vibrato Depth
+Sample-F83 parameter 714475019 3 Vibrato Speed
+Sample-F83 parameter 987213112 3 Touch to Level
+Sample-F83 parameter 1949295148 3 Touch to Filter
+Sample-F83 parameter 1061720316 3 Touch to Attack
+Sample-F83 parameter 1284926892 3 Tune
+Sample-F83 parameter 873036526 3 Fine
+Sample-F83 parameter 103164424 3 Lowest Key
+Sample-F83 parameter 930089174 3 Highest Key
+Sample-F83 parameter 106432785 3 Pan
+Sample-F83 parameter 69785145 4 Level
+Sample-F83 parameter 1426315565 4 Filter
+Sample-F83 parameter 538740733 4 Attack
+Sample-F83 parameter 305041463 4 Damping
+Sample-F83 parameter 110510392 4 Loop
+Sample-F83 parameter 861849852 4 Loop Start
+Sample-F83 parameter 1567148118 4 Loop Length
+Sample-F83 parameter 250298263 4 Start Segment
+Sample-F83 parameter 596537624 4 Sustain
+Sample-F83 parameter 1248207083 4 Slur
+Sample-F83 parameter 833560876 4 Mode
+Sample-F83 parameter 1273814850 4 Time
+Sample-F83 parameter 2129994120 4 Vibrato Depth
+Sample-F83 parameter 714475020 4 Vibrato Speed
+Sample-F83 parameter 987213113 4 Touch to Level
+Sample-F83 parameter 1949295149 4 Touch to Filter
+Sample-F83 parameter 1061720317 4 Touch to Attack
+Sample-F83 parameter 1284926893 4 Tune
+Sample-F83 parameter 873036527 4 Fine
+Sample-F83 parameter 103164425 4 Lowest Key
+Sample-F83 parameter 930089175 4 Highest Key
+Sample-F83 parameter 106432786 4 Pan
+Sample-F83 parameter 69785146 5 Level
+Sample-F83 parameter 1426315566 5 Filter
+Sample-F83 parameter 538740734 5 Attack
+Sample-F83 parameter 305041464 5 Damping
+Sample-F83 parameter 110510393 5 Loop
+Sample-F83 parameter 861849853 5 Loop Start
+Sample-F83 parameter 1567148119 5 Loop Length
+Sample-F83 parameter 250298264 5 Start Segment
+Sample-F83 parameter 596537625 5 Sustain
+Sample-F83 parameter 1248207084 5 Slur
+Sample-F83 parameter 833560877 5 Mode
+Sample-F83 parameter 1273814851 5 Time
+Sample-F83 parameter 2129994121 5 Vibrato Depth
+Sample-F83 parameter 714475021 5 Vibrato Speed
+Sample-F83 parameter 987213114 5 Touch to Level
+Sample-F83 parameter 1949295150 5 Touch to Filter
+Sample-F83 parameter 1061720318 5 Touch to Attack
+Sample-F83 parameter 1284926894 5 Tune
+Sample-F83 parameter 873036528 5 Fine
+Sample-F83 parameter 103164426 5 Lowest Key
+Sample-F83 parameter 930089176 5 Highest Key
+Sample-F83 parameter 106432787 5 Pan
+Sample-F83 parameter 69785147 6 Level
+Sample-F83 parameter 1426315567 6 Filter
+Sample-F83 parameter 538740735 6 Attack
+Sample-F83 parameter 305041465 6 Damping
+Sample-F83 parameter 110510394 6 Loop
+Sample-F83 parameter 861849854 6 Loop Start
+Sample-F83 parameter 1567148120 6 Loop Length
+Sample-F83 parameter 250298265 6 Start Segment
+Sample-F83 parameter 596537626 6 Sustain
+Sample-F83 parameter 1248207085 6 Slur
+Sample-F83 parameter 833560878 6 Mode
+Sample-F83 parameter 1273814852 6 Time
+Sample-F83 parameter 2129994122 6 Vibrato Depth
+Sample-F83 parameter 714475022 6 Vibrato Speed
+Sample-F83 parameter 987213115 6 Touch to Level
+Sample-F83 parameter 1949295151 6 Touch to Filter
+Sample-F83 parameter 1061720319 6 Touch to Attack
+Sample-F83 parameter 1284926895 6 Tune
+Sample-F83 parameter 873036529 6 Fine
+Sample-F83 parameter 103164427 6 Lowest Key
+Sample-F83 parameter 930089177 6 Highest Key
+Sample-F83 parameter 106432788 6 Pan
+Sample-F83 parameter 69785148 7 Level
+Sample-F83 parameter 1426315568 7 Filter
+Sample-F83 parameter 538740736 7 Attack
+Sample-F83 parameter 305041466 7 Damping
+Sample-F83 parameter 110510395 7 Loop
+Sample-F83 parameter 861849855 7 Loop Start
+Sample-F83 parameter 1567148121 7 Loop Length
+Sample-F83 parameter 250298266 7 Start Segment
+Sample-F83 parameter 596537627 7 Sustain
+Sample-F83 parameter 1248207086 7 Slur
+Sample-F83 parameter 833560879 7 Mode
+Sample-F83 parameter 1273814853 7 Time
+Sample-F83 parameter 2129994123 7 Vibrato Depth
+Sample-F83 parameter 714475023 7 Vibrato Speed
+Sample-F83 parameter 987213116 7 Touch to Level
+Sample-F83 parameter 1949295152 7 Touch to Filter
+Sample-F83 parameter 1061720320 7 Touch to Attack
+Sample-F83 parameter 1284926896 7 Tune
+Sample-F83 parameter 873036530 7 Fine
+Sample-F83 parameter 103164428 7 Lowest Key
+Sample-F83 parameter 930089178 7 Highest Key
+Sample-F83 parameter 106432789 7 Pan
+Sample-F83 parameter 69785149 8 Level
+Sample-F83 parameter 1426315569 8 Filter
+Sample-F83 parameter 538740737 8 Attack
+Sample-F83 parameter 305041467 8 Damping
+Sample-F83 parameter 110510396 8 Loop
+Sample-F83 parameter 861849856 8 Loop Start
+Sample-F83 parameter 1567148122 8 Loop Length
+Sample-F83 parameter 250298267 8 Start Segment
+Sample-F83 parameter 596537628 8 Sustain
+Sample-F83 parameter 1248207087 8 Slur
+Sample-F83 parameter 833560880 8 Mode
+Sample-F83 parameter 1273814854 8 Time
+Sample-F83 parameter 2129994124 8 Vibrato Depth
+Sample-F83 parameter 714475024 8 Vibrato Speed
+Sample-F83 parameter 987213117 8 Touch to Level
+Sample-F83 parameter 1949295153 8 Touch to Filter
+Sample-F83 parameter 1061720321 8 Touch to Attack
+Sample-F83 parameter 1284926897 8 Tune
+Sample-F83 parameter 873036531 8 Fine
+Sample-F83 parameter 103164429 8 Lowest Key
+Sample-F83 parameter 930089179 8 Highest Key
+Sample-F83 parameter 106432790 8 Pan
+Sample-F83 parameter 109627663 Sound
+Sample-F83 parameter 3288564 Keyboard
+Sample-F83 parameter 878525361 Filter Follows
+Sample-F83 parameter 98444197 Glide
+Sample-F83 parameter 2008384764 Glide Mode
+Sample-F83 parameter 109641799 Glide Speed
+Sample-F83 parameter 1579672484 Constant Time
+Sample-F83 parameter 3020089 Bend Range
+Sample-F83 parameter 3571704 Master Tune
+Sample-F83 parameter 872991608 All Filters
+Sample-F83 parameter 1336600346 Volume
+Sample-F83 parameter 113291 Play
+Sample-F83 parameter 106748863 Plays
+Sample-F83 parameter 912361857 Play With Song
+Sample-F83 parameter 1356393360 Pattern
+Sample-F83 parameter 97868601 FX EQ
+Sample-F83 parameter 116949029 FX EQ Bass
+Sample-F83 parameter 1249461786 FX EQ Treble
+Sample-F83 parameter 1487293182 FX EQ Level
+Sample-F83 parameter 354337203 FX Chorus
+Sample-F83 parameter 2077580268 FX Chorus Rate
+Sample-F83 parameter 2115149111 FX Chorus Depth
+Sample-F83 parameter 2145224144 FX Chorus Mix
+Sample-F83 parameter 1709918578 FX Echo
+Sample-F83 parameter 1857280378 FX Echo Time
+Sample-F83 parameter 584377451 FX Echo Repeats
+Sample-F83 parameter 59905551 FX Echo Mix
+Sample-F83 parameter 781199839 FX Reverb
+Sample-F83 parameter 510132570 FX Reverb Decay
+Sample-F83 parameter 1679510482 FX Reverb Tone
+Sample-F83 parameter 885454844 FX Reverb Mix
+Sample-F83 parameter 1478169550 FX Phase
+Sample-F83 parameter 1733402066 FX Phase Delay
+Sample-F83 parameter 114876738 FX Phase Follow
+Sample-F83 parameter 1735138929 FX Phase Fault
+Sample-F83 parameter 1776112235 FX Phase Mix
+Sample-F83 parameter 1467392989 FX Drive
+Sample-F83 parameter 1374291706 FX Drive Drive
+Sample-F83 parameter 113729684 FX Drive Tone
+Sample-F83 parameter 834945786 FX Drive Mix
+Sample-F83 parameter 1709870684 FX Compressor
+Sample-F83 parameter 837036616 FX Compressor Threshold
+Sample-F83 parameter 781585512 FX Compressor Ratio
+Sample-F83 parameter 776165345 FX Compressor Level
+Sample-F83 parameter 1857107615 FX Echo Note
+String-A74 clap dev.dpvy.string74
+String-A74 vst3 33FB0FCC6ECC5D9DB726EB2A05540843
+String-A74 parameter 3571704 Tuning
+String-A74 parameter 624191296 Contrabass
+String-A74 parameter 94544717 Cello
+String-A74 parameter 3016415 Bass Volume
+String-A74 parameter 1098007194 Crescendo
+String-A74 parameter 295592483 Sustain Length
+String-A74 parameter 1336600346 Volume
+String-A74 parameter 112213649 Viola
+String-A74 parameter 1331139829 Violin
+String-A74 parameter 1098861513 Trumpet
+String-A74 parameter 3208579 Horn
+String-A74 parameter 1274578300 Modulation
+String-A74 parameter 1141971201 Output
+String-A74 parameter 97868601 FX EQ
+String-A74 parameter 116949029 FX EQ Bass
+String-A74 parameter 1249461786 FX EQ Treble
+String-A74 parameter 1487293182 FX EQ Level
+String-A74 parameter 354337203 FX Chorus
+String-A74 parameter 2077580268 FX Chorus Rate
+String-A74 parameter 2115149111 FX Chorus Depth
+String-A74 parameter 2145224144 FX Chorus Mix
+String-A74 parameter 1709918578 FX Echo
+String-A74 parameter 1857280378 FX Echo Time
+String-A74 parameter 584377451 FX Echo Repeats
+String-A74 parameter 59905551 FX Echo Mix
+String-A74 parameter 781199839 FX Reverb
+String-A74 parameter 510132570 FX Reverb Decay
+String-A74 parameter 1679510482 FX Reverb Tone
+String-A74 parameter 885454844 FX Reverb Mix
+String-A74 parameter 1478169550 FX Phase
+String-A74 parameter 1733402066 FX Phase Delay
+String-A74 parameter 114876738 FX Phase Follow
+String-A74 parameter 1735138929 FX Phase Fault
+String-A74 parameter 1776112235 FX Phase Mix
+String-A74 parameter 1467392989 FX Drive
+String-A74 parameter 1374291706 FX Drive Drive
+String-A74 parameter 113729684 FX Drive Tone
+String-A74 parameter 834945786 FX Drive Mix
+String-A74 parameter 1709870684 FX Compressor
+String-A74 parameter 837036616 FX Compressor Threshold
+String-A74 parameter 781585512 FX Compressor Ratio
+String-A74 parameter 776165345 FX Compressor Level
+String-A74 parameter 1857107615 FX Echo Note
+Table-P82 clap dev.dpvy.table82
+Table-P82 vst3 6CEEEE9C283C5D078DF164FCC947B6F5
+Table-P82 parameter 1482863723 A LFO Delay
+Table-P82 parameter 519121333 A LFO Wave
+Table-P82 parameter 375915996 A LFO Rate
+Table-P82 parameter 186287278 A Attack 3
+Table-P82 parameter 133571872 A Decay 3
+Table-P82 parameter 699426529 A Env 3 Att
+Table-P82 parameter 186285356 A Attack 1
+Table-P82 parameter 133569950 A Decay 1
+Table-P82 parameter 2042006407 A Sustain 1
+Table-P82 parameter 213630827 A Release 1
+Table-P82 parameter 186286317 A Attack 2
+Table-P82 parameter 133570911 A Decay 2
+Table-P82 parameter 2042007368 A Sustain 2
+Table-P82 parameter 213631788 A Release 2
+Table-P82 parameter 629911647 A VCF Cutoff
+Table-P82 parameter 506769966 A VCF Emphasis
+Table-P82 parameter 90163980 A Waves Osc
+Table-P82 parameter 93916685 A Waves Sub
+Table-P82 parameter 1090985392 A Env 1 > VCF
+Table-P82 parameter 928863006 A Env 2 > Loudness
+Table-P82 parameter 1310208369 A Env 1 > Waves
+Table-P82 parameter 3602900 A UW
+Table-P82 parameter 3543318 A SW
+Table-P82 parameter 3304990 A KW
+Table-P82 parameter 3288653 A KF
+Table-P82 parameter 3294419 A KL
+Table-P82 parameter 3364572 A MW
+Table-P82 parameter 3348235 A MF
+Table-P82 parameter 3354001 A ML
+Table-P82 parameter 3018612 A BD
+Table-P82 parameter 3023417 A BI
+Table-P82 parameter 3573109 A TW
+Table-P82 parameter 3556772 A TF
+Table-P82 parameter 3562538 A TL
+Table-P82 parameter 3563499 A TM
+Table-P82 parameter 3616354 A VF
+Table-P82 parameter 3622120 A VL
+Table-P82 parameter 812278260 A DETU
+Table-P82 parameter 3356884 A MO
+Table-P82 parameter 3360728 A MS
+Table-P82 parameter 3118556 A EO
+Table-P82 parameter 3122400 A ES
+Table-P82 parameter 1482863724 B LFO Delay
+Table-P82 parameter 519121334 B LFO Wave
+Table-P82 parameter 375915997 B LFO Rate
+Table-P82 parameter 186287279 B Attack 3
+Table-P82 parameter 133571873 B Decay 3
+Table-P82 parameter 699426530 B Env 3 Att
+Table-P82 parameter 186285357 B Attack 1
+Table-P82 parameter 133569951 B Decay 1
+Table-P82 parameter 2042006408 B Sustain 1
+Table-P82 parameter 213630828 B Release 1
+Table-P82 parameter 186286318 B Attack 2
+Table-P82 parameter 133570912 B Decay 2
+Table-P82 parameter 2042007369 B Sustain 2
+Table-P82 parameter 213631789 B Release 2
+Table-P82 parameter 629911648 B VCF Cutoff
+Table-P82 parameter 506769967 B VCF Emphasis
+Table-P82 parameter 90163981 B Waves Osc
+Table-P82 parameter 93916686 B Waves Sub
+Table-P82 parameter 1090985393 B Env 1 > VCF
+Table-P82 parameter 928863007 B Env 2 > Loudness
+Table-P82 parameter 1310208370 B Env 1 > Waves
+Table-P82 parameter 3602901 B UW
+Table-P82 parameter 3543319 B SW
+Table-P82 parameter 3304991 B KW
+Table-P82 parameter 3288654 B KF
+Table-P82 parameter 3294420 B KL
+Table-P82 parameter 3364573 B MW
+Table-P82 parameter 3348236 B MF
+Table-P82 parameter 3354002 B ML
+Table-P82 parameter 3018613 B BD
+Table-P82 parameter 3023418 B BI
+Table-P82 parameter 3573110 B TW
+Table-P82 parameter 3556773 B TF
+Table-P82 parameter 3562539 B TL
+Table-P82 parameter 3563500 B TM
+Table-P82 parameter 3616355 B VF
+Table-P82 parameter 3622121 B VL
+Table-P82 parameter 812278261 B DETU
+Table-P82 parameter 3356885 B MO
+Table-P82 parameter 3360729 B MS
+Table-P82 parameter 3118557 B EO
+Table-P82 parameter 3122401 B ES
+Table-P82 parameter 1563073653 Wavetable
+Table-P82 parameter 3288547 KEYB
+Table-P82 parameter 109648666 KEYB-SPLIT
+Table-P82 parameter 98629247 Group
+Table-P82 parameter 1241496107 SEMIT 1
+Table-P82 parameter 1241496108 SEMIT 2
+Table-P82 parameter 1241496109 SEMIT 3
+Table-P82 parameter 1241496110 SEMIT 4
+Table-P82 parameter 1241496111 SEMIT 5
+Table-P82 parameter 1241496112 SEMIT 6
+Table-P82 parameter 1241496113 SEMIT 7
+Table-P82 parameter 1241496114 SEMIT 8
+Table-P82 parameter 110700140 TTUNE
+Table-P82 parameter 2105674566 Mod Depth
+Table-P82 parameter 93508670 Basis
+Table-P82 parameter 1336600346 Master Volume
+Table-P82 parameter 3526638 SEQM
+Table-P82 parameter 113291 Run
+Table-P82 parameter 94755854 Clock
+Table-P82 parameter 3208383 Arpeggio Hold
+Table-P82 parameter 109627663 Sound
+Table-P82 parameter 97868601 FX EQ
+Table-P82 parameter 116949029 FX EQ Bass
+Table-P82 parameter 1249461786 FX EQ Treble
+Table-P82 parameter 1487293182 FX EQ Level
+Table-P82 parameter 354337203 FX Chorus
+Table-P82 parameter 2077580268 FX Chorus Rate
+Table-P82 parameter 2115149111 FX Chorus Depth
+Table-P82 parameter 2145224144 FX Chorus Mix
+Table-P82 parameter 1709918578 FX Echo
+Table-P82 parameter 1857280378 FX Echo Time
+Table-P82 parameter 584377451 FX Echo Repeats
+Table-P82 parameter 59905551 FX Echo Mix
+Table-P82 parameter 781199839 FX Reverb
+Table-P82 parameter 510132570 FX Reverb Decay
+Table-P82 parameter 1679510482 FX Reverb Tone
+Table-P82 parameter 885454844 FX Reverb Mix
+Table-P82 parameter 1478169550 FX Phase
+Table-P82 parameter 1733402066 FX Phase Delay
+Table-P82 parameter 114876738 FX Phase Follow
+Table-P82 parameter 1735138929 FX Phase Fault
+Table-P82 parameter 1776112235 FX Phase Mix
+Table-P82 parameter 1467392989 FX Drive
+Table-P82 parameter 1374291706 FX Drive Drive
+Table-P82 parameter 113729684 FX Drive Tone
+Table-P82 parameter 834945786 FX Drive Mix
+Table-P82 parameter 1709870684 FX Compressor
+Table-P82 parameter 837036616 FX Compressor Threshold
+Table-P82 parameter 781585512 FX Compressor Ratio
+Table-P82 parameter 776165345 FX Compressor Level
+Table-P82 parameter 1857107615 FX Echo Note
+Talk-E77 clap dev.dpvy.talk77
+Talk-E77 vst3 71EE91B4E3415372BB315D96602952F2
+Talk-E77 parameter 1251412194 Speech Level
+Talk-E77 parameter 103787401 Meter
+Talk-E77 parameter 185578650 Excitation Level
+Talk-E77 parameter 454550023 S Generator
+Talk-E77 parameter 104998682 Noise Level
+Talk-E77 parameter 1372012240 Noise Gate
+Talk-E77 parameter 110335 Osc Level
+Talk-E77 parameter 2087312907 Osc Gate
+Talk-E77 parameter 106677056 Osc Pitch
+Talk-E77 parameter 3612210 Pitch Mode
+Talk-E77 parameter 3533003 Slew Rate
+Talk-E77 parameter 113291 Slew Mode
+Talk-E77 parameter 1797853884 Time Symmetry
+Talk-E77 parameter 1877890414 Pause Stuffing
+Talk-E77 parameter 1956676435 Stuffing Signal
+Talk-E77 parameter 1677240508 Stuffing Release
+Talk-E77 parameter 1141971201 Output Select
+Talk-E77 parameter 109850561 Swell Signal
+Talk-E77 parameter 3288564 Oscillator Plays
+Talk-E77 parameter 3642105 Wave
+Talk-E77 parameter 812278777 Detune
+Talk-E77 parameter 98444197 Glide
+Talk-E77 parameter 1336600346 Volume
+Talk-E77 parameter 1041356077 Level 1
+Talk-E77 parameter 1041356078 Level 2
+Talk-E77 parameter 1041356079 Level 3
+Talk-E77 parameter 1041356080 Level 4
+Talk-E77 parameter 1041356081 Level 5
+Talk-E77 parameter 1041356082 Level 6
+Talk-E77 parameter 1041356083 Level 7
+Talk-E77 parameter 1041356084 Level 8
+Talk-E77 parameter 1041356085 Level 9
+Talk-E77 parameter 69783715 Level 10
+Talk-E77 parameter 69783716 Level 11
+Talk-E77 parameter 69783717 Level 12
+Talk-E77 parameter 69783718 Level 13
+Talk-E77 parameter 69783719 Level 14
+Talk-E77 parameter 69783720 Level 15
+Talk-E77 parameter 69783721 Level 16
+Talk-E77 parameter 3440956 Pin 1
+Talk-E77 parameter 3440957 Pin 2
+Talk-E77 parameter 3440958 Pin 3
+Talk-E77 parameter 3440959 Pin 4
+Talk-E77 parameter 3440960 Pin 5
+Talk-E77 parameter 3440961 Pin 6
+Talk-E77 parameter 3440962 Pin 7
+Talk-E77 parameter 3440963 Pin 8
+Talk-E77 parameter 3440964 Pin 9
+Talk-E77 parameter 106669684 Pin 10
+Talk-E77 parameter 106669685 Pin 11
+Talk-E77 parameter 106669686 Pin 12
+Talk-E77 parameter 106669687 Pin 13
+Talk-E77 parameter 106669688 Pin 14
+Talk-E77 parameter 106669689 Pin 15
+Talk-E77 parameter 106669690 Pin 16
+Talk-E77 parameter 97868601 FX EQ
+Talk-E77 parameter 116949029 FX EQ Bass
+Talk-E77 parameter 1249461786 FX EQ Treble
+Talk-E77 parameter 1487293182 FX EQ Level
+Talk-E77 parameter 354337203 FX Chorus
+Talk-E77 parameter 2077580268 FX Chorus Rate
+Talk-E77 parameter 2115149111 FX Chorus Depth
+Talk-E77 parameter 2145224144 FX Chorus Mix
+Talk-E77 parameter 1709918578 FX Echo
+Talk-E77 parameter 1857280378 FX Echo Time
+Talk-E77 parameter 584377451 FX Echo Repeats
+Talk-E77 parameter 59905551 FX Echo Mix
+Talk-E77 parameter 781199839 FX Reverb
+Talk-E77 parameter 510132570 FX Reverb Decay
+Talk-E77 parameter 1679510482 FX Reverb Tone
+Talk-E77 parameter 885454844 FX Reverb Mix
+Talk-E77 parameter 1478169550 FX Phase
+Talk-E77 parameter 1733402066 FX Phase Delay
+Talk-E77 parameter 114876738 FX Phase Follow
+Talk-E77 parameter 1735138929 FX Phase Fault
+Talk-E77 parameter 1776112235 FX Phase Mix
+Talk-E77 parameter 1467392989 FX Drive
+Talk-E77 parameter 1374291706 FX Drive Drive
+Talk-E77 parameter 113729684 FX Drive Tone
+Talk-E77 parameter 834945786 FX Drive Mix
+Talk-E77 parameter 1709870684 FX Compressor
+Talk-E77 parameter 837036616 FX Compressor Threshold
+Talk-E77 parameter 781585512 FX Compressor Ratio
+Talk-E77 parameter 776165345 FX Compressor Level
+Talk-E77 parameter 1857107615 FX Echo Note
+Talk-E77 Insert clap dev.dpvy.talk77.insert
+Talk-E77 Insert vst3 BAB9C612B022553BA3B981861EB73A19
+Talk-E77 Insert parameter 1251412194 Speech Level
+Talk-E77 Insert parameter 103787401 Meter
+Talk-E77 Insert parameter 185578650 Excitation Level
+Talk-E77 Insert parameter 454550023 S Generator
+Talk-E77 Insert parameter 104998682 Noise Level
+Talk-E77 Insert parameter 1372012240 Noise Gate
+Talk-E77 Insert parameter 110335 Osc Level
+Talk-E77 Insert parameter 2087312907 Osc Gate
+Talk-E77 Insert parameter 106677056 Osc Pitch
+Talk-E77 Insert parameter 3612210 Pitch Mode
+Talk-E77 Insert parameter 3533003 Slew Rate
+Talk-E77 Insert parameter 113291 Slew Mode
+Talk-E77 Insert parameter 1797853884 Time Symmetry
+Talk-E77 Insert parameter 1877890414 Pause Stuffing
+Talk-E77 Insert parameter 1956676435 Stuffing Signal
+Talk-E77 Insert parameter 1677240508 Stuffing Release
+Talk-E77 Insert parameter 1141971201 Output Select
+Talk-E77 Insert parameter 109850561 Swell Signal
+Talk-E77 Insert parameter 3288564 Oscillator Plays
+Talk-E77 Insert parameter 3642105 Wave
+Talk-E77 Insert parameter 812278777 Detune
+Talk-E77 Insert parameter 98444197 Glide
+Talk-E77 Insert parameter 1336600346 Volume
+Talk-E77 Insert parameter 1041356077 Level 1
+Talk-E77 Insert parameter 1041356078 Level 2
+Talk-E77 Insert parameter 1041356079 Level 3
+Talk-E77 Insert parameter 1041356080 Level 4
+Talk-E77 Insert parameter 1041356081 Level 5
+Talk-E77 Insert parameter 1041356082 Level 6
+Talk-E77 Insert parameter 1041356083 Level 7
+Talk-E77 Insert parameter 1041356084 Level 8
+Talk-E77 Insert parameter 1041356085 Level 9
+Talk-E77 Insert parameter 69783715 Level 10
+Talk-E77 Insert parameter 69783716 Level 11
+Talk-E77 Insert parameter 69783717 Level 12
+Talk-E77 Insert parameter 69783718 Level 13
+Talk-E77 Insert parameter 69783719 Level 14
+Talk-E77 Insert parameter 69783720 Level 15
+Talk-E77 Insert parameter 69783721 Level 16
+Talk-E77 Insert parameter 3440956 Pin 1
+Talk-E77 Insert parameter 3440957 Pin 2
+Talk-E77 Insert parameter 3440958 Pin 3
+Talk-E77 Insert parameter 3440959 Pin 4
+Talk-E77 Insert parameter 3440960 Pin 5
+Talk-E77 Insert parameter 3440961 Pin 6
+Talk-E77 Insert parameter 3440962 Pin 7
+Talk-E77 Insert parameter 3440963 Pin 8
+Talk-E77 Insert parameter 3440964 Pin 9
+Talk-E77 Insert parameter 106669684 Pin 10
+Talk-E77 Insert parameter 106669685 Pin 11
+Talk-E77 Insert parameter 106669686 Pin 12
+Talk-E77 Insert parameter 106669687 Pin 13
+Talk-E77 Insert parameter 106669688 Pin 14
+Talk-E77 Insert parameter 106669689 Pin 15
+Talk-E77 Insert parameter 106669690 Pin 16
+Talk-E77 Insert parameter 97868601 FX EQ
+Talk-E77 Insert parameter 116949029 FX EQ Bass
+Talk-E77 Insert parameter 1249461786 FX EQ Treble
+Talk-E77 Insert parameter 1487293182 FX EQ Level
+Talk-E77 Insert parameter 354337203 FX Chorus
+Talk-E77 Insert parameter 2077580268 FX Chorus Rate
+Talk-E77 Insert parameter 2115149111 FX Chorus Depth
+Talk-E77 Insert parameter 2145224144 FX Chorus Mix
+Talk-E77 Insert parameter 1709918578 FX Echo
+Talk-E77 Insert parameter 1857280378 FX Echo Time
+Talk-E77 Insert parameter 584377451 FX Echo Repeats
+Talk-E77 Insert parameter 59905551 FX Echo Mix
+Talk-E77 Insert parameter 781199839 FX Reverb
+Talk-E77 Insert parameter 510132570 FX Reverb Decay
+Talk-E77 Insert parameter 1679510482 FX Reverb Tone
+Talk-E77 Insert parameter 885454844 FX Reverb Mix
+Talk-E77 Insert parameter 1478169550 FX Phase
+Talk-E77 Insert parameter 1733402066 FX Phase Delay
+Talk-E77 Insert parameter 114876738 FX Phase Follow
+Talk-E77 Insert parameter 1735138929 FX Phase Fault
+Talk-E77 Insert parameter 1776112235 FX Phase Mix
+Talk-E77 Insert parameter 1467392989 FX Drive
+Talk-E77 Insert parameter 1374291706 FX Drive Drive
+Talk-E77 Insert parameter 113729684 FX Drive Tone
+Talk-E77 Insert parameter 834945786 FX Drive Mix
+Talk-E77 Insert parameter 1709870684 FX Compressor
+Talk-E77 Insert parameter 837036616 FX Compressor Threshold
+Talk-E77 Insert parameter 781585512 FX Compressor Ratio
+Talk-E77 Insert parameter 776165345 FX Compressor Level
+Talk-E77 Insert parameter 1857107615 FX Echo Note
+Tape-70 clap dev.dpvy.tape70
+Tape-70 vst3 E70AC094997B5A81B4D9A95D9F5411A8
+Tape-70 parameter 106079 Key
+Tape-70 parameter 1099846370 Reverse
+Tape-70 parameter 1050393155 Loop
+Tape-70 parameter 735217445 Record From Bar
+Tape-70 parameter 3016384 Bars
+Tape-70 parameter 1879080072 Play From Bar
+Tape-70 parameter 109641799 Speed
+Tape-70 parameter 104085621 Motor
+Tape-70 parameter 117919 Wow
+Tape-70 parameter 95852938 Drive
+Tape-70 parameter 100358090 Input
+Tape-70 parameter 3552546 Tape
+Tape-70 parameter 1802973351 Echo Time
+Tape-70 parameter 1926406686 Echo Repeats
+Tape-70 parameter 681616706 Echo Mix
+Twin-Y77 clap dev.dpvy.twin77
+Twin-Y77 vst3 878CF5F279475AD9BAA939C22DC4643B
+Twin-Y77 parameter 521789142 Pitch Coarse
+Twin-Y77 parameter 362637729 Pitch Fine
+Twin-Y77 parameter 812278777 Detune Ch II
+Twin-Y77 parameter 1216588306 Ring Mod Attack
+Twin-Y77 parameter 1216588309 Ring Mod Decay
+Twin-Y77 parameter 737555444 Ring Mod Depth
+Twin-Y77 parameter 751724920 Ring Mod Speed
+Twin-Y77 parameter 910272627 Ring Modulation
+Twin-Y77 parameter 67990936 Sub Osc Function
+Twin-Y77 parameter 2104455560 Sub Osc Speed
+Twin-Y77 parameter 279287011 Sub Osc VCO
+Twin-Y77 parameter 279287002 Sub Osc VCF
+Twin-Y77 parameter 279286997 Sub Osc VCA
+Twin-Y77 parameter 869088736 Feet I
+Twin-Y77 parameter 869088737 Feet II
+Twin-Y77 parameter 1279385764 Tone I
+Twin-Y77 parameter 1279385765 Tone II
+Twin-Y77 parameter 108124 Mix
+Twin-Y77 parameter 894692223 Brilliance
+Twin-Y77 parameter 157452366 Resonance
+Twin-Y77 parameter 544618617 Touch Pitchbend
+Twin-Y77 parameter 569349156 Touch Speed
+Twin-Y77 parameter 1019588223 Touch VCO
+Twin-Y77 parameter 1019588214 Touch VCF
+Twin-Y77 parameter 2107339880 Kbd Brilliance Low
+Twin-Y77 parameter 902901518 Kbd Brilliance High
+Twin-Y77 parameter 1585478201 Kbd Level Low
+Twin-Y77 parameter 1905058653 Kbd Level High
+Twin-Y77 parameter 1336600346 Volume
+Twin-Y77 parameter 106542458 Foot Pedal
+Twin-Y77 parameter 295592483 Sustain
+Twin-Y77 parameter 98444197 Portamento
+Twin-Y77 parameter 1492764498 Foot Switch Sustain
+Twin-Y77 parameter 1239353492 Foot Switch Portamento
+Twin-Y77 parameter 1026977343 Sustain Mode
+Twin-Y77 parameter 2008384764 Portamento Mode
+Twin-Y77 parameter 1648624238 Tremolo Speed
+Twin-Y77 parameter 1634454762 Tremolo Depth
+Twin-Y77 parameter 260822684 Tremolo Mode
+Twin-Y77 parameter 1084069144 Tremolo/Chorus
+Twin-Y77 parameter 1251799411 Voice Spread
+Twin-Y77 parameter 2019435191 Bend Range
+Twin-Y77 parameter 1528017137 I PWM Speed
+Twin-Y77 parameter 99911280 I PWM
+Twin-Y77 parameter 3222941 I PW
+Twin-Y77 parameter 125287859 I Square
+Twin-Y77 parameter 99913491 I Saw
+Twin-Y77 parameter 1523374020 I Noise
+Twin-Y77 parameter 99903368 I HPF
+Twin-Y77 parameter 1526779187 I HPF Resonance
+Twin-Y77 parameter 99907212 I LPF
+Twin-Y77 parameter 1526779191 I LPF Resonance
+Twin-Y77 parameter 3222713 I VCF Initial Level
+Twin-Y77 parameter 3222465 I VCF Attack Level
+Twin-Y77 parameter 3222609 I VCF Attack
+Twin-Y77 parameter 3222612 I VCF Decay
+Twin-Y77 parameter 3222626 I VCF Release
+Twin-Y77 parameter 99916419 I VCF Level
+Twin-Y77 parameter 949842083 I Sine
+Twin-Y77 parameter 103947 I VCA Attack
+Twin-Y77 parameter 103950 I VCA Decay
+Twin-Y77 parameter 103965 I VCA Sustain
+Twin-Y77 parameter 103964 I VCA Release
+Twin-Y77 parameter 1521241134 I Level
+Twin-Y77 parameter 3222703 I Initial Brilliance
+Twin-Y77 parameter 99904221 I Initial Level
+Twin-Y77 parameter 3222455 I After Brilliance
+Twin-Y77 parameter 99896533 I After Level
+Twin-Y77 parameter 1986992232 II PWM Speed
+Twin-Y77 parameter 958488487 II PWM
+Twin-Y77 parameter 100192646 II PW
+Twin-Y77 parameter 1468613916 II Square
+Twin-Y77 parameter 958490698 II Saw
+Twin-Y77 parameter 1982349115 II Noise
+Twin-Y77 parameter 958480575 II HPF
+Twin-Y77 parameter 1985754282 II HPF Resonance
+Twin-Y77 parameter 958484419 II LPF
+Twin-Y77 parameter 1985754286 II LPF Resonance
+Twin-Y77 parameter 100192418 II VCF Initial Level
+Twin-Y77 parameter 100192170 II VCF Attack Level
+Twin-Y77 parameter 100192314 II VCF Attack
+Twin-Y77 parameter 100192317 II VCF Decay
+Twin-Y77 parameter 100192331 II VCF Release
+Twin-Y77 parameter 958493626 II VCF Level
+Twin-Y77 parameter 1795931724 II Sine
+Twin-Y77 parameter 3232002 II VCA Attack
+Twin-Y77 parameter 3232005 II VCA Decay
+Twin-Y77 parameter 3232020 II VCA Sustain
+Twin-Y77 parameter 3232019 II VCA Release
+Twin-Y77 parameter 1980216229 II Level
+Twin-Y77 parameter 100192408 II Initial Brilliance
+Twin-Y77 parameter 958481428 II Initial Level
+Twin-Y77 parameter 100192160 II After Brilliance
+Twin-Y77 parameter 958473740 II After Level
+Twin-Y77 parameter 60216748 M1 PWM Speed
+Twin-Y77 parameter 1021287915 M1 PWM
+Twin-Y77 parameter 102218434 M1 PW
+Twin-Y77 parameter 1868116056 M1 Square
+Twin-Y77 parameter 1021290126 M1 Saw
+Twin-Y77 parameter 55573631 M1 Noise
+Twin-Y77 parameter 1021280003 M1 HPF
+Twin-Y77 parameter 58978798 M1 HPF Resonance
+Twin-Y77 parameter 1021283847 M1 LPF
+Twin-Y77 parameter 58978802 M1 LPF Resonance
+Twin-Y77 parameter 102218206 M1 VCF Initial Level
+Twin-Y77 parameter 102217958 M1 VCF Attack Level
+Twin-Y77 parameter 102218102 M1 VCF Attack
+Twin-Y77 parameter 102218105 M1 VCF Decay
+Twin-Y77 parameter 102218119 M1 VCF Release
+Twin-Y77 parameter 1021293054 M1 VCF Level
+Twin-Y77 parameter 1595230344 M1 Sine
+Twin-Y77 parameter 3297350 M1 VCA Attack
+Twin-Y77 parameter 3297353 M1 VCA Decay
+Twin-Y77 parameter 3297368 M1 VCA Sustain
+Twin-Y77 parameter 3297367 M1 VCA Release
+Twin-Y77 parameter 53440745 M1 Level
+Twin-Y77 parameter 102218196 M1 Initial Brilliance
+Twin-Y77 parameter 1021280856 M1 Initial Level
+Twin-Y77 parameter 102217948 M1 After Brilliance
+Twin-Y77 parameter 1021273168 M1 After Level
+Twin-Y77 parameter 947720429 M2 PWM Speed
+Twin-Y77 parameter 1022211436 M2 PWM
+Twin-Y77 parameter 102248225 M2 PW
+Twin-Y77 parameter 1463442743 M2 Square
+Twin-Y77 parameter 1022213647 M2 Saw
+Twin-Y77 parameter 943077312 M2 Noise
+Twin-Y77 parameter 1022203524 M2 HPF
+Twin-Y77 parameter 946482479 M2 HPF Resonance
+Twin-Y77 parameter 1022207368 M2 LPF
+Twin-Y77 parameter 946482483 M2 LPF Resonance
+Twin-Y77 parameter 102247997 M2 VCF Initial Level
+Twin-Y77 parameter 102247749 M2 VCF Attack Level
+Twin-Y77 parameter 102247893 M2 VCF Attack
+Twin-Y77 parameter 102247896 M2 VCF Decay
+Twin-Y77 parameter 102247910 M2 VCF Release
+Twin-Y77 parameter 1022216575 M2 VCF Level
+Twin-Y77 parameter 1623859495 M2 Sine
+Twin-Y77 parameter 3298311 M2 VCA Attack
+Twin-Y77 parameter 3298314 M2 VCA Decay
+Twin-Y77 parameter 3298329 M2 VCA Sustain
+Twin-Y77 parameter 3298328 M2 VCA Release
+Twin-Y77 parameter 940944426 M2 Level
+Twin-Y77 parameter 102247987 M2 Initial Brilliance
+Twin-Y77 parameter 1022204377 M2 Initial Level
+Twin-Y77 parameter 102247739 M2 After Brilliance
+Twin-Y77 parameter 1022196689 M2 After Level
+Twin-Y77 parameter 1835224110 M3 PWM Speed
+Twin-Y77 parameter 1023134957 M3 PWM
+Twin-Y77 parameter 102278016 M3 PW
+Twin-Y77 parameter 1058769430 M3 Square
+Twin-Y77 parameter 1023137168 M3 Saw
+Twin-Y77 parameter 1830580993 M3 Noise
+Twin-Y77 parameter 1023127045 M3 HPF
+Twin-Y77 parameter 1833986160 M3 HPF Resonance
+Twin-Y77 parameter 1023130889 M3 LPF
+Twin-Y77 parameter 1833986164 M3 LPF Resonance
+Twin-Y77 parameter 102277788 M3 VCF Initial Level
+Twin-Y77 parameter 102277540 M3 VCF Attack Level
+Twin-Y77 parameter 102277684 M3 VCF Attack
+Twin-Y77 parameter 102277687 M3 VCF Decay
+Twin-Y77 parameter 102277701 M3 VCF Release
+Twin-Y77 parameter 1023140096 M3 VCF Level
+Twin-Y77 parameter 1652488646 M3 Sine
+Twin-Y77 parameter 3299272 M3 VCA Attack
+Twin-Y77 parameter 3299275 M3 VCA Decay
+Twin-Y77 parameter 3299290 M3 VCA Sustain
+Twin-Y77 parameter 3299289 M3 VCA Release
+Twin-Y77 parameter 1828448107 M3 Level
+Twin-Y77 parameter 102277778 M3 Initial Brilliance
+Twin-Y77 parameter 1023127898 M3 Initial Level
+Twin-Y77 parameter 102277530 M3 After Brilliance
+Twin-Y77 parameter 1023120210 M3 After Level
+Twin-Y77 parameter 575244143 M4 PWM Speed
+Twin-Y77 parameter 1024058478 M4 PWM
+Twin-Y77 parameter 102307807 M4 PW
+Twin-Y77 parameter 654096117 M4 Square
+Twin-Y77 parameter 1024060689 M4 Saw
+Twin-Y77 parameter 570601026 M4 Noise
+Twin-Y77 parameter 1024050566 M4 HPF
+Twin-Y77 parameter 574006193 M4 HPF Resonance
+Twin-Y77 parameter 1024054410 M4 LPF
+Twin-Y77 parameter 574006197 M4 LPF Resonance
+Twin-Y77 parameter 102307579 M4 VCF Initial Level
+Twin-Y77 parameter 102307331 M4 VCF Attack Level
+Twin-Y77 parameter 102307475 M4 VCF Attack
+Twin-Y77 parameter 102307478 M4 VCF Decay
+Twin-Y77 parameter 102307492 M4 VCF Release
+Twin-Y77 parameter 1024063617 M4 VCF Level
+Twin-Y77 parameter 1681117797 M4 Sine
+Twin-Y77 parameter 3300233 M4 VCA Attack
+Twin-Y77 parameter 3300236 M4 VCA Decay
+Twin-Y77 parameter 3300251 M4 VCA Sustain
+Twin-Y77 parameter 3300250 M4 VCA Release
+Twin-Y77 parameter 568468140 M4 Level
+Twin-Y77 parameter 102307569 M4 Initial Brilliance
+Twin-Y77 parameter 1024051419 M4 Initial Level
+Twin-Y77 parameter 102307321 M4 After Brilliance
+Twin-Y77 parameter 1024043731 M4 After Level
+Twin-Y77 parameter 97868601 FX EQ
+Twin-Y77 parameter 116949029 FX EQ Bass
+Twin-Y77 parameter 1249461786 FX EQ Treble
+Twin-Y77 parameter 1487293182 FX EQ Level
+Twin-Y77 parameter 354337203 FX Chorus
+Twin-Y77 parameter 2077580268 FX Chorus Rate
+Twin-Y77 parameter 2115149111 FX Chorus Depth
+Twin-Y77 parameter 2145224144 FX Chorus Mix
+Twin-Y77 parameter 1709918578 FX Echo
+Twin-Y77 parameter 1857280378 FX Echo Time
+Twin-Y77 parameter 584377451 FX Echo Repeats
+Twin-Y77 parameter 59905551 FX Echo Mix
+Twin-Y77 parameter 781199839 FX Reverb
+Twin-Y77 parameter 510132570 FX Reverb Decay
+Twin-Y77 parameter 1679510482 FX Reverb Tone
+Twin-Y77 parameter 885454844 FX Reverb Mix
+Twin-Y77 parameter 1478169550 FX Phase
+Twin-Y77 parameter 1733402066 FX Phase Delay
+Twin-Y77 parameter 114876738 FX Phase Follow
+Twin-Y77 parameter 1735138929 FX Phase Fault
+Twin-Y77 parameter 1776112235 FX Phase Mix
+Twin-Y77 parameter 1467392989 FX Drive
+Twin-Y77 parameter 1374291706 FX Drive Drive
+Twin-Y77 parameter 113729684 FX Drive Tone
+Twin-Y77 parameter 834945786 FX Drive Mix
+Twin-Y77 parameter 1709870684 FX Compressor
+Twin-Y77 parameter 837036616 FX Compressor Threshold
+Twin-Y77 parameter 781585512 FX Compressor Ratio
+Twin-Y77 parameter 776165345 FX Compressor Level
+Twin-Y77 parameter 1857107615 FX Echo Note
+Wire-Om75 clap dev.dpvy.wire75
+Wire-Om75 vst3 C698996A78F05ADCAE86C6700E9AFFB2
+Wire-Om75 parameter 3415712 Onde
+Wire-Om75 parameter 94925561 Creux
+Wire-Om75 parameter 106558090 Petit Gambe
+Wire-Om75 parameter 98120278 Gambe
+Wire-Om75 parameter 242722602 Nasillard
+Wire-Om75 parameter 441021363 Octaviant
+Wire-Om75 parameter 110729160 Tutti
+Wire-Om75 parameter 1878417807 Petit Gambe Level
+Wire-Om75 parameter 291545080 Octaviant Level
+Wire-Om75 parameter 766560352 Breath
+Wire-Om75 parameter 3363353 Mute
+Wire-Om75 parameter 1091372629 Quarter Down
+Wire-Om75 parameter 1312866574 Quarter Up
+Wire-Om75 parameter 691003943 Semitone Up
+Wire-Om75 parameter 1006255240 Tone Up
+Wire-Om75 parameter 1228054643 Third Up
+Wire-Om75 parameter 1254612515 Fifth Up
+Wire-Om75 parameter 1125333424 Octave
+Wire-Om75 parameter 3571704 Tuning
+Wire-Om75 parameter 3443508 Keys Play
+Wire-Om75 parameter 3194991 Hand Time
+Wire-Om75 parameter 982022564 Key Priority
+Wire-Om75 parameter 1090594823 Without A Key
+Wire-Om75 parameter 218164539 Key Travel
+Wire-Om75 parameter 3357091 Mode
+Wire-Om75 parameter 499324979 Intensity
+Wire-Om75 parameter 3138982 Feel
+Wire-Om75 parameter 110550847 Ring Volume
+Wire-Om75 parameter 871220215 Pressure
+Wire-Om75 parameter 740224584 Attack
+Wire-Om75 parameter 3135355 Fall
+Wire-Om75 parameter 451310969 Vibrato
+Wire-Om75 parameter 1069880294 Vibrato Rate
+Wire-Om75 parameter 106748362 Plain Speaker
+Wire-Om75 parameter 151207942 Springs
+Wire-Om75 parameter 3178657 Gong
+Wire-Om75 parameter 106431347 Palme
+Wire-Om75 parameter 1808297692 Speaker Balance
+Wire-Om75 parameter 106858757 Power
+Wire-Om75 parameter 93014996 Speakers Apart
+Wire-Om75 parameter 1323671779 Valves
+Wire-Om75 parameter 1653916082 Players
+Wire-Om75 parameter 103157406 Looseness
+Wire-Om75 parameter 1336600346 Volume
+Wire-Om75 parameter 3500592 Ring
+Wire-Om75 parameter 97868601 FX EQ
+Wire-Om75 parameter 116949029 FX EQ Bass
+Wire-Om75 parameter 1249461786 FX EQ Treble
+Wire-Om75 parameter 1487293182 FX EQ Level
+Wire-Om75 parameter 354337203 FX Chorus
+Wire-Om75 parameter 2077580268 FX Chorus Rate
+Wire-Om75 parameter 2115149111 FX Chorus Depth
+Wire-Om75 parameter 2145224144 FX Chorus Mix
+Wire-Om75 parameter 1709918578 FX Echo
+Wire-Om75 parameter 1857280378 FX Echo Time
+Wire-Om75 parameter 584377451 FX Echo Repeats
+Wire-Om75 parameter 59905551 FX Echo Mix
+Wire-Om75 parameter 781199839 FX Reverb
+Wire-Om75 parameter 510132570 FX Reverb Decay
+Wire-Om75 parameter 1679510482 FX Reverb Tone
+Wire-Om75 parameter 885454844 FX Reverb Mix
+Wire-Om75 parameter 1478169550 FX Phase
+Wire-Om75 parameter 1733402066 FX Phase Delay
+Wire-Om75 parameter 114876738 FX Phase Follow
+Wire-Om75 parameter 1735138929 FX Phase Fault
+Wire-Om75 parameter 1776112235 FX Phase Mix
+Wire-Om75 parameter 1467392989 FX Drive
+Wire-Om75 parameter 1374291706 FX Drive Drive
+Wire-Om75 parameter 113729684 FX Drive Tone
+Wire-Om75 parameter 834945786 FX Drive Mix
+Wire-Om75 parameter 1709870684 FX Compressor
+Wire-Om75 parameter 837036616 FX Compressor Threshold
+Wire-Om75 parameter 781585512 FX Compressor Ratio
+Wire-Om75 parameter 776165345 FX Compressor Level
+Wire-Om75 parameter 1857107615 FX Echo Note
+Bass-R81 au aumu Ba81 Dpvy
+Bass-R81 order Ba81 113291 898556 898557 898558 898559 898560 898561 898562 898563 898564 3314326 3357091 3493088 3642105 27855284 27855285 27855286 27855287 27855288 27855289 27855290 28221731 28221732 28221733 28221734 28221735 28221736 28221737 28221738 28221739 59905551 95459258 97868601 110245659 113729684 114876738 116949029 157452366 354337203 440898318 440898319 440898320 440898321 440898322 440898323 440898324 510132570 557195440 584377451 724022474 776165345 781199839 781585512 798419949 833554641 833554642 833554643 833554644 833554645 833554646 833554647 834945786 837036616 874873709 874873710 874873711 874873712 874873713 874873714 874873715 885454844 1107789604 1107789605 1107789606 1107789607 1107789608 1107789609 1107789610 1107789611 1107789612 1249461786 1261148514 1261148515 1261148516 1261148517 1261148518 1261148519 1261148520 1261148521 1261148522 1273814847 1273814848 1273814849 1273814850 1273814851 1273814852 1273814853 1273814854 1273814855 1284931253 1336600346 1374291706 1467392989 1478169550 1487293182 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 2077580268 2115149111 2129223052 2129223053 2129223054 2129223055 2129223056 2129223057 2129223058 2145224144
+Chorus-R82 au aufx Ch82 Dpvy
+Chorus-R82 order Ch82 108124 786268582
+Desk-E71 au aumu Dk71 Dpvy
+Desk-E71 order Dk71 1627185 11342081 12265602 13189123 14112644 15036165 15959686 16883207 17806728 42596903 59905551 64779897 68994476 97868601 109325441 109325442 109325443 109325444 109325445 109325446 113729684 114876738 115972323 116949029 158757608 162879269 179872837 213854145 243425451 251797634 288650673 288651722 288654450 301308717 351737230 354337203 376386342 380366381 402061358 404074182 408995532 410055025 415073189 415709551 430726878 437256183 437624683 466253834 483246664 494882985 510132570 523147732 523396367 523512136 552141287 555811610 555841401 555871192 572899847 580198541 583534177 584377451 594024669 618527458 624273920 648098764 673785003 701942561 701951210 705628345 705794471 717104651 717104652 718645281 734257496 734423622 762886647 763052773 766825029 776165345 781199839 781585512 803050466 809732469 834945786 837036616 856919112 885454844 902260390 930889541 956010463 959518692 986180499 986955452 987878973 996750206 1023200771 1039470843 1039500634 1039530425 1039560216 1039590007 1039619798 1039649589 1039679380 1040893504 1040893505 1046261289 1052772077 1061880650 1062804171 1063727692 1074418847 1074427496 1089580937 1089580938 1105492357 1105833759 1105871258 1123318594 1134121508 1134462910 1134500409 1139301315 1140365118 1162750659 1163092061 1163129560 1168994269 1188812398 1191379810 1191721212 1191758711 1197623420 1200600853 1200600854 1207723779 1212955070 1212955071 1213864156 1220008961 1220350363 1220387862 1226252571 1226609481 1229395398 1231488018 1248638112 1248979514 1249017013 1249461786 1254881722 1277267263 1277433389 1283510873 1302576870 1305896414 1306062540 1312140024 1318230559 1324759864 1329307681 1329401234 1329401235 1329401236 1329401237 1329605824 1334525565 1334691691 1340769175 1344788960 1374291706 1390853812 1422859236 1447717313 1465708414 1467392989 1478169550 1487293182 1511777601 1526221954 1527991907 1530095745 1541302465 1558957086 1561288684 1587586237 1612397092 1616215388 1618537469 1674114669 1679510482 1697236150 1709870684 1709918578 1733402066 1735138929 1737815970 1776112235 1806408745 1806408746 1810426685 1810426716 1810426778 1810426783 1810426902 1843514144 1854004636 1857107615 1857280378 1884253887 1933764970 1934329475 1961922528 1961931177 1977084618 1977084619 1982553771 2012581991 2023210782 2026804996 2045540051 2045540052 2050151940 2051075461 2051998982 2069712436 2076316079 2077580268 2096425160 2104294755 2108168546 2115149111 2116899079 2130842980 2145224144
+Digi-Y83 au aumu Dg83 Dpvy
+Digi-Y83 order Dg83 111029 111030 111031 111032 111215 111216 111217 111218 3030144 3030145 3030146 3030147 3030148 3030149 3267511 3267512 3267513 3267514 3267515 3267516 3268472 3268473 3268474 3268475 3268476 3268477 3269433 3269434 3269435 3269436 3269437 3269438 3270394 3270395 3270396 3270397 3270398 3270399 3315561 3315562 3315563 3315564 3315565 3315566 3316522 3316523 3316524 3316525 3316526 3316527 3357411 3415505 3415506 3415507 3415508 3415509 3415510 3446257 3446258 3446259 3446260 3446261 3446262 3447218 3447219 3447220 3447221 3447222 3447223 3448179 3448180 3448181 3448182 3448183 3448184 3449140 3449141 3449142 3449143 3449144 3449145 3494307 3494308 3494309 3494310 3494311 3494312 3495268 3495269 3495270 3495271 3495272 3495273 3509683 3509684 3509685 3509686 3509687 3509688 3545755 3571704 59905551 69785142 69785143 69785144 69785145 69785146 69785147 91760826 92942265 92942266 92942267 92942268 92942269 92942270 94746185 97868601 112091151 112091152 112091153 112091154 112091155 112091156 113729684 113845921 114876738 115448990 116949029 137855737 149064886 152029629 225490031 257587842 257790892 354337203 364105924 394579571 510132570 549891001 584377451 688653842 697649765 697746115 776165345 781199839 781585512 815218400 834945786 837036616 873036524 873036525 873036526 873036527 873036528 873036529 885454844 1052964665 1063343467 1063343468 1063343469 1063343470 1063343471 1063343472 1078683797 1078683798 1078683799 1078683800 1078683801 1078683802 1206543521 1206543522 1206543523 1206543524 1206543525 1206543526 1247586351 1249189420 1249461786 1336600346 1374291706 1388728120 1467392989 1478169550 1487293182 1494574058 1568817509 1649475869 1679510482 1709870684 1709918578 1733402066 1735138929 1754575196 1756178265 1776112235 1848429878 1857107615 1857280378 1955982213 2008384764 2019435191 2027182656 2028785725 2077580268 2115149111 2145224144
+Drum-K79 au aumu Dr79 Dpvy
+Drum-K79 order Dr79 112918 113291 2987860 2987861 2987862 3016415 3018612 3018613 3018614 3046481 3046482 3046483 3052247 3052248 3052249 3056091 3056092 3056093 3068584 3068585 3068586 3143043 3195192 3212734 3212735 3212736 3314326 3331898 3331899 3331900 3409739 3409740 3409741 3509683 3509684 3509685 3525059 3525060 3525061 3560141 3565921 3612210 59905551 96891675 97868601 106748863 109250890 109496982 109578777 109757538 109854462 110245659 110550847 113399775 113729684 114876738 116949029 335807450 343213988 354337203 368004477 375411015 478437455 510132570 565514200 584377451 620909668 628316206 724022474 763335740 770742278 776165345 781199839 781585512 801892854 804749780 812156318 834945786 837036616 851805710 885454844 1041368978 1216005270 1223390027 1223984673 1249461786 1336600346 1365862240 1373268778 1374291706 1402605255 1410011793 1421039281 1428445819 1467392989 1478169550 1479863094 1483028704 1487293182 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 1882752469 1931395651 1937929510 1938802189 2065539603 2077580268 2078492748 2085899286 2115149111 2145224144
+Drum-L82 au aumu Dr82 Dpvy
+Drum-L82 order Dr82 98882 113291 3143043 3314326 3612210 5622745 41294279 59905551 85870238 96891675 97868601 109250890 109757538 109854462 110245659 113399775 113729684 114876738 116949029 133168689 174443580 217463221 228670871 251701938 252221022 281730887 285226359 319957007 337108648 347671529 354337203 384958070 410801427 435508552 439246653 510132570 584377451 590733544 608006196 622136534 630866055 646484542 672677532 686404200 698199289 705810942 720294909 720696168 720778774 720808565 720830944 741781961 748924060 749325319 749407925 749437716 749460095 752344842 755688719 776165345 781199839 781585512 797517664 810521283 834945786 837036616 855539645 855718473 860086099 863440664 863841923 863924529 863954320 863958929 863976699 865899044 869191037 870375611 872809312 876461925 885454844 943648022 951054560 998090754 998269582 1002637208 1006510038 1012926720 1035539368 1041368978 1065715337 1104926656 1133009165 1159656451 1205674532 1249461786 1300988396 1320147035 1328871110 1336600346 1346992980 1368543710 1374291706 1399517517 1445986978 1467392989 1478169550 1487293182 1493285429 1526778092 1557586848 1660176220 1679510482 1709870684 1709918578 1733402066 1735138929 1743043326 1743222154 1747589780 1751462610 1757879292 1776112235 1847400453 1857107615 1857280378 1893324701 1940623152 1946658416 2052227961 2056776384 2077580268 2115149111 2145224144
+Drum-Ob80 au aumu Do80 Dpvy
+Drum-Ob80 order Do80 98882 113291 3143043 3314326 3612210 7331763 59905551 85870238 92524600 93448121 96891675 97142205 97868601 109250890 109757538 109854462 110245659 113399775 113729684 113814222 114737743 114876738 116949029 133168689 169479964 252221022 281730887 285226359 337431657 338355178 339278699 340202220 347671529 354337203 439246653 510132570 513254931 584377451 630866055 686404200 698199289 720294909 720696168 720778774 720830944 731882840 737740982 748924060 749325319 749407925 749460095 752344842 776165345 781199839 781585512 801619113 810521283 834945786 837036616 855539645 855539817 855718473 860086099 862379732 863440664 863841923 863924529 863958929 863976699 870375611 872809312 876461925 885454844 885731217 951054560 964106401 998090754 998090926 998269582 1002637208 1006510038 1012926720 1035539368 1041368978 1159656451 1205674532 1206292426 1249461786 1320147035 1330409509 1336600346 1367448503 1368543710 1374291706 1380895719 1409524870 1445986978 1467392989 1478169550 1487293182 1493285429 1660176220 1679510482 1709870684 1709918578 1733402066 1735138929 1743043326 1743043498 1743222154 1747589780 1751462610 1757879292 1773234898 1776112235 1814786226 1857107615 1857280378 1870585260 1893324701 1899214411 1927843562 1940623152 1956472713 1962153979 1997720949 2056776384 2077580268 2115149111 2145224144 2145711184
+Drum-R80 au aumu Dr80 Dpvy
+Drum-R80 order Dr80 113291 2987860 2987861 2987862 3018612 3018613 3018614 3046481 3046482 3046483 3052247 3052248 3052249 3059935 3059936 3059937 3068584 3068585 3068586 3143043 3212734 3212735 3212736 3314326 3331898 3331899 3331900 3361689 3361690 3361691 3409739 3409740 3409741 3509683 3509684 3509685 3525059 3525060 3525061 3612210 59905551 96891675 97868601 109250890 109757538 110245659 113399775 113729684 114876738 116949029 216900940 343213988 354337203 368004477 375411015 446469377 510132570 556930125 584377451 724022474 770742278 776165345 777504145 781199839 781585512 804749780 812156318 834945786 837036616 885454844 1004267848 1041368978 1223978907 1249461786 1336600346 1373268778 1374291706 1410011793 1416773660 1421039281 1428445819 1467392989 1478169550 1487293182 1534128876 1540890743 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 1882746703 1937923744 1938802189 1945564056 2030847282 2037609149 2077580268 2085899286 2115149111 2145224144
+Duo-A78 au aumu Du78 Dpvy
+Duo-A78 order Du78 103518 113788 113789 3020089 3454379 3454380 3545755 8810978 12026253 29667722 40655404 59905551 95459258 97436087 97436088 97868601 104998682 111930814 112905304 112905305 113729684 114876738 116949029 140559965 157452366 270278353 278050178 282667783 282673273 295592483 354337203 416543664 504884920 510132570 584377451 697597098 740224584 776165345 781199839 781585512 798419949 834945786 837036616 871658606 874908266 874938057 885454844 939478370 939478371 991378503 1036187158 1041356077 1041356078 1046263903 1052964665 1090594823 1177413070 1209200276 1243851944 1249461786 1296281896 1325318395 1336600346 1352345792 1353269313 1359448875 1359448876 1371998639 1372422463 1374291706 1386293088 1395650585 1467392989 1478169550 1487293182 1534365928 1675500025 1679510482 1709870684 1709918578 1730879433 1733402066 1735138929 1776112235 1857107615 1857280378 2077580268 2115149111 2145224144
+Ensemble-A74 au aufx En74 Dpvy
+Ensemble-A74 order En74 108124 1274578300
+Frankensynth-26 au aumu Fr26 Dpvy
+Frankensynth-26 order Fr26 3643 3669 96708 103518 107061 3020089 3118308 3118309 3351893 3351894 3357091 3420434 3420435 3500592 3503965 3503968 3571704 59905551 95852457 95852938 97868601 98444197 102218550 102248341 102278132 102307923 102337714 102367505 104998682 113729684 114876738 116949029 134917680 137855737 157452366 195904953 196190240 312929799 312929802 312929817 354337203 461711945 510132570 539590993 584377451 594741158 594746648 594747630 610365745 652958984 652958987 652959002 697597098 697746115 776165345 781199839 781585512 786268582 798419949 800678566 806879250 808618463 812278777 813459354 834945786 837036616 849213382 849213385 849213399 849213400 849214343 849214346 849214360 849214361 869508063 872991608 879538424 883172541 885454844 895161167 929058235 944264306 976780613 1066021568 1105483975 1105867387 1105982982 1114707699 1134113126 1134496538 1134515783 1134612133 1177413070 1219841624 1243851944 1249461786 1251799411 1336600346 1348937619 1374291706 1467392989 1473054702 1478169550 1487293182 1559152331 1587781482 1594851749 1623480900 1631376059 1652110051 1679510482 1680739202 1709368353 1709870684 1709918578 1733402066 1735138929 1737997504 1760458778 1776112235 1857107615 1857280378 1877728015 1880777663 1894947139 1994474129 2044602760 2044607129 2044609939 2045526281 2045530650 2045533460 2052367498 2060658533 2068598430 2073439321 2077580268 2115149111 2145224144
+Grid-E71 au aumu Gd71 Dpvy
+Grid-E71 order Gd71 3551 109935 3433268 3433269 3565938 40851795 59905551 95459258 97428919 97868601 103787401 110331239 110544127 110544128 110550847 113729684 114876738 116949029 257230985 257230986 321802237 354337203 510132570 523056979 584377451 740188594 740224584 744948917 776165345 781199839 781585512 809732469 834945786 837036616 885454844 977988086 977988087 1033797841 1041356077 1041356078 1083606696 1087591864 1097591272 1105492357 1105833759 1105871258 1134121508 1162750659 1209197763 1224397280 1249461786 1257139935 1349420655 1374291706 1467392989 1478169550 1487293182 1488280009 1679510482 1697236150 1709870684 1709918578 1733402066 1734928927 1735138929 1776112235 1807160385 1857107615 1857280378 1859568343 1954551049 1977656006 1994474129 2045534335 2046457856 2069712436 2077580268 2115149111 2145224144
+Hybrid-R87 au aumu Hy87 Dpvy
+Hybrid-R87 order Hy87 3020089 3108362 3506395 3571704 5869920 22761219 49120077 54240244 59905551 71315605 73033959 78254981 94623726 96067412 96270462 97868601 101294873 101324664 102681441 102681442 102681443 102681690 102681691 102681692 102681693 104785117 104798803 104934072 104937917 104947758 105436924 106854400 109606562 109636353 109648666 110549828 110993130 110993131 110993132 110993379 110993380 110993381 110993382 113729684 114876738 116949029 133414268 133427954 133563223 133567068 133576909 134066075 190707333 229050011 251801199 252570640 257587842 257790892 260255685 298231950 354337203 406477804 420135678 424720282 458114058 461971566 464875925 468375116 473190026 480137439 484110340 494745455 500922243 510132570 549887545 584377451 591718502 602333488 651215103 659611944 662920648 669024518 673870361 673877054 673879937 679780611 707186580 707200266 707335535 707339380 707349221 707838387 713665410 718123289 735815731 735829417 735964686 735968531 735978372 736467538 749129930 776165345 781199839 781585512 792611964 798997781 820061551 823722315 829402099 830669728 834945786 837036616 857313069 877425970 882527787 885454844 902503494 911101092 961146246 973183618 992643948 992643949 992643950 992644196 992644197 992644198 992644199 992644200 992648753 992648754 992648755 992649001 992649002 992649003 992649004 992649005 992663971 993567469 993567470 993567471 993567717 993567718 993567719 993567720 993567721 993572274 993572275 993572276 993572522 993572523 993572524 993572525 993572526 993587492 1007980707 1013176873 1016575056 1024402650 1024409343 1024412226 1035342253 1035401382 1035636318 1035650004 1053826574 1067593961 1071900790 1071907262 1071913955 1071916838 1073697831 1099016999 1111021537 1117783404 1121282595 1134360263 1134412930 1134509280 1153803243 1162989414 1163042081 1163138431 1163881383 1163963905 1166161421 1171474067 1191618565 1191671232 1191767582 1201872163 1204504099 1211656256 1211662949 1224199587 1233060076 1244625981 1249461786 1250306307 1250306308 1250306309 1250306555 1250306556 1250306557 1250306558 1250306559 1250311112 1250311113 1250311114 1250311360 1250311361 1250311362 1250311363 1250311364 1250326330 1251229828 1251229829 1251229830 1251230076 1251230077 1251230078 1251230079 1251230080 1251234633 1251234634 1251234635 1251234881 1251234882 1251234883 1251234884 1251234885 1251249851 1293004612 1293063741 1293298677 1293312363 1305538903 1336600346 1345617739 1352379606 1355878797 1374291706 1376070916 1392747335 1400432380 1411929975 1411936447 1411943140 1411946023 1413545670 1418780025 1430270002 1430270150 1431564678 1434142832 1434142980 1440408632 1450762893 1450769365 1450776058 1450778941 1459564428 1465876616 1467392989 1478169550 1487293182 1502052408 1513539332 1530447924 1551685441 1551692134 1575699665 1581803535 1590518359 1590525052 1598291473 1614053725 1634934497 1659609538 1659616231 1659619114 1661908947 1666918897 1679510482 1680115645 1691045100 1707771100 1709870684 1709918578 1727374192 1733402066 1735138929 1759787501 1764077959 1776112235 1790204987 1790792078 1790798550 1790805243 1790808126 1808297692 1815281263 1816408905 1827368504 1857107615 1857280378 1864620022 1868266964 1909310027 1909810447 1929314202 1930547544 1930554237 1974486697 1980372978 1985466786 1986476848 1998525218 2005287085 2008786276 2010141827 2010148520 2010151403 2023882009 2032671465 2032671613 2036544295 2036544443 2042810095 2047139280 2047191947 2047288297 2058977748 2061133527 2066582260 2075768431 2075821098 2075917448 2076660400 2076742922 2077580268 2083130652 2086633203 2091434888 2104397582 2104450249 2104546599 2106323952 2115149111 2145224144
+Mono-K78 au aumu Mo78 Dpvy
+Mono-K78 order Mo78 3208383 3571704 59905551 63811135 95459258 97540890 97541138 97868601 99477305 99477553 103171389 103171637 112905304 112905305 113126854 113729684 114876738 116949029 270278353 295592483 309808403 354337203 363785914 510132570 584377451 694799127 740224584 769795890 776165345 781199839 781585512 834945786 837036616 885454844 913381271 942329016 988042476 993341949 993832574 1041356077 1041356078 1090594823 1108738486 1141397774 1159505138 1239293991 1239293992 1249461786 1257564065 1336600346 1349082888 1374291706 1467392989 1478169550 1487293182 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 1981734535 2077580268 2108681710 2115149111 2136449796 2145224144
+Mono-K78 au aufx Mi78 Dpvy
+Mono-K78 order Mi78 3208383 3571704 59905551 63811135 95459258 97540890 97541138 97868601 99477305 99477553 103171389 103171637 112905304 112905305 113126854 113729684 114876738 116949029 270278353 295592483 309808403 354337203 363785914 510132570 584377451 694799127 740224584 769795890 776165345 781199839 781585512 834945786 837036616 885454844 913381271 942329016 988042476 993341949 993832574 1041356077 1041356078 1090594823 1108738486 1141397774 1159505138 1239293991 1239293992 1249461786 1257564065 1336600346 1349082888 1374291706 1467392989 1478169550 1487293182 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 1981734535 2077580268 2108681710 2115149111 2136449796 2145224144
+Mono-M70 au aumu Mo70 Dpvy
+Mono-M70 order Mo70 110130 110131 110132 1239346 2941359 3288498 3288499 3571704 59905551 95459258 95852457 97695930 97695931 97868601 98444197 104998682 112905304 112905305 112905306 113729684 114876738 116949029 295592483 354337203 510132570 558499972 584377451 740224584 776165345 781199839 781585512 798419949 826723393 829571914 834945786 837036616 885454844 912235349 951540442 998807201 1041356077 1041356078 1041356079 1141971201 1189352828 1209200276 1209200277 1209200278 1226779551 1226781762 1249461786 1279638820 1336600346 1372422463 1374291706 1435988153 1467392989 1478169550 1487293182 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 2077580268 2115149111 2145224144
+Mono-R82 au aumu Mo82 Dpvy
+Mono-R82 order Mo82 96863 111430 113641 114240 3208383 3571704 29859758 59905551 67705922 94755854 95459258 97868601 104998682 107027353 108280125 113126854 113729684 114876738 116949029 149782929 151787799 157452366 295592483 354337203 510132570 544536963 557183862 584377451 594748859 697597098 740224584 776165345 781199839 781585512 798419949 834945786 837036616 885454844 1052964665 1087591864 1090594823 1249461786 1300057597 1300260647 1336600346 1374291706 1467392989 1478169550 1487293182 1679510482 1684776700 1684784979 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 2019435191 2077580268 2115149111 2134260957 2145224144
+Octa-Ob80 au aumu Oc80 Dpvy
+Octa-Ob80 order Oc80 3591 3005871 3108362 3208383 3545755 3571704 3580433 59905551 94637148 97129876 97868601 104998682 106854400 106991716 109648666 109761319 110621003 112021046 112021049 112021063 112021064 112025851 112025854 112025868 112025869 113729684 114876738 116949029 154632512 157452366 158478946 294406475 320310065 354337203 503739367 510132570 557183862 584377451 587277248 587277249 597499376 688533593 693032766 697597098 697746115 776165345 781199839 781585512 798419949 803198296 812278777 834945786 837036616 885454844 966512684 1015164373 1026110724 1052964665 1088607042 1088607043 1088679696 1088828713 1094813787 1095870042 1105492357 1105982982 1127703699 1134121508 1134612133 1188968423 1224233579 1224233580 1249461786 1251799411 1257270007 1271128835 1293407269 1306956450 1336600346 1374291706 1395310986 1395310987 1418354996 1418504013 1428131146 1433457802 1435999952 1437855670 1441622273 1443022316 1443022319 1443022333 1443022334 1443027121 1443027124 1443027138 1443027139 1466157734 1467392989 1478169550 1487293182 1524002451 1679510482 1709870684 1709918578 1733402066 1735138929 1765806508 1776112235 1808297692 1857107615 1857280378 1896633772 1944991477 1944991478 1961803618 1961955588 1970290341 1974150715 1974641340 2002779866 2003270491 2065539603 2077580268 2113366916 2115149111 2119758516 2121701669 2145224144
+Phase-Cm74 au aufx Ph74 Dpvy
+Phase-Cm74 order Ph74 95467907 97204770 878525361 1141971201
+Poly-R82 au aumu Po82 Dpvy
+Poly-R82 order Po82 103518 111430 113641 114240 3208383 3571704 29859758 59905551 95459258 97868601 102865796 104998682 107027353 110621003 113729684 114876738 116949029 137855737 157452366 282674255 295592483 345483186 345483191 354337203 510132570 557183862 557186619 584377451 697461101 697597098 697672678 740224584 776165345 781199839 781585512 786268582 798419949 834945786 837036616 885454844 1090594823 1125333424 1224170236 1249461786 1336600346 1374291706 1467392989 1478169550 1487293182 1495788870 1679510482 1684767690 1684784979 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 2077580268 2097679557 2115149111 2145224144
+Poly-S78 au aumu Po78 Dpvy
+Poly-S78 order Po78 3444384 3545755 3571704 59905551 91760830 91777759 91779233 92525323 93441282 93442551 93448844 93450318 95459258 97868601 98444197 103910206 103910207 110621003 113729684 114876738 116949029 127907652 127907653 157452366 295592483 345463330 354337203 418226396 419348071 462452390 510132570 557183862 560295172 584377451 630356247 697597098 720429974 740224584 749050743 749059125 776165345 781199839 781585512 798419949 812278777 815229816 818477943 826723393 829571914 834945786 837036616 867824187 873923688 885454844 998807201 1090594823 1095870042 1162575787 1249461786 1251799411 1306956450 1312578685 1312578686 1336493441 1336600346 1374291706 1467392989 1478169550 1487293182 1624574254 1679510482 1680144250 1709870684 1709918578 1733402066 1735138929 1755327868 1761427369 1776112235 1850307578 1857107615 1857280378 2019435191 2077580268 2115149111 2145224144
+Quad-R78 au aumu Qu78 Dpvy
+Quad-R78 order Qu78 3591 103518 114240 3208383 3357091 3571704 3642105 12830985 59905551 91772408 97868601 102865796 104998682 106854400 108280125 112021046 112021049 112021063 112021064 112025851 112025854 112025868 112025869 113729684 114876738 116949029 137855737 151787799 157452366 173217090 282674255 290985944 321217066 354337203 510132570 539953328 557183862 584377451 688639709 697124099 697597098 697753245 728758910 776165345 781199839 781585512 798419949 834945786 837036616 878525361 885454844 1018181166 1052964665 1249461786 1325318395 1336600346 1374291706 1467392989 1478169550 1487293182 1491714851 1679510482 1684784974 1684784979 1684784988 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 1966641371 2077580268 2115149111 2145224144
+Sample-F83 au aumu Sa83 Dpvy
+Sample-F83 order Sa83 113291 3020089 3288564 3571704 59905551 69785142 69785143 69785144 69785145 69785146 69785147 69785148 69785149 97868601 98444197 103164422 103164423 103164424 103164425 103164426 103164427 103164428 103164429 106432783 106432784 106432785 106432786 106432787 106432788 106432789 106432790 106748863 109627663 109641799 110510389 110510390 110510391 110510392 110510393 110510394 110510395 110510396 113729684 114876738 116949029 250298260 250298261 250298262 250298263 250298264 250298265 250298266 250298267 305041460 305041461 305041462 305041463 305041464 305041465 305041466 305041467 354337203 510132570 538740730 538740731 538740732 538740733 538740734 538740735 538740736 538740737 584377451 596537621 596537622 596537623 596537624 596537625 596537626 596537627 596537628 714475017 714475018 714475019 714475020 714475021 714475022 714475023 714475024 776165345 781199839 781585512 833560873 833560874 833560875 833560876 833560877 833560878 833560879 833560880 834945786 837036616 861849849 861849850 861849851 861849852 861849853 861849854 861849855 861849856 872991608 873036524 873036525 873036526 873036527 873036528 873036529 873036530 873036531 878525361 885454844 912361857 930089172 930089173 930089174 930089175 930089176 930089177 930089178 930089179 987213110 987213111 987213112 987213113 987213114 987213115 987213116 987213117 1061720314 1061720315 1061720316 1061720317 1061720318 1061720319 1061720320 1061720321 1248207080 1248207081 1248207082 1248207083 1248207084 1248207085 1248207086 1248207087 1249461786 1273814847 1273814848 1273814849 1273814850 1273814851 1273814852 1273814853 1273814854 1284926890 1284926891 1284926892 1284926893 1284926894 1284926895 1284926896 1284926897 1336600346 1356393360 1374291706 1426315562 1426315563 1426315564 1426315565 1426315566 1426315567 1426315568 1426315569 1467392989 1478169550 1487293182 1567148115 1567148116 1567148117 1567148118 1567148119 1567148120 1567148121 1567148122 1579672484 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 1949295146 1949295147 1949295148 1949295149 1949295150 1949295151 1949295152 1949295153 2008384764 2077580268 2115149111 2129994117 2129994118 2129994119 2129994120 2129994121 2129994122 2129994123 2129994124 2145224144
+String-A74 au aumu St74 Dpvy
+String-A74 order St74 3016415 3208579 3571704 59905551 94544717 97868601 112213649 113729684 114876738 116949029 295592483 354337203 510132570 584377451 624191296 776165345 781199839 781585512 834945786 837036616 885454844 1098007194 1098861513 1141971201 1249461786 1274578300 1331139829 1336600346 1374291706 1467392989 1478169550 1487293182 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 2077580268 2115149111 2145224144
+Table-P82 au aumu Ta82 Dpvy
+Table-P82 order Ta82 113291 3018612 3018613 3023417 3023418 3118556 3118557 3122400 3122401 3208383 3288547 3288653 3288654 3294419 3294420 3304990 3304991 3348235 3348236 3354001 3354002 3356884 3356885 3360728 3360729 3364572 3364573 3526638 3543318 3543319 3556772 3556773 3562538 3562539 3563499 3563500 3573109 3573110 3602900 3602901 3616354 3616355 3622120 3622121 59905551 90163980 90163981 93508670 93916685 93916686 94755854 97868601 98629247 109627663 109648666 110700140 113729684 114876738 116949029 133569950 133569951 133570911 133570912 133571872 133571873 186285356 186285357 186286317 186286318 186287278 186287279 213630827 213630828 213631788 213631789 354337203 375915996 375915997 506769966 506769967 510132570 519121333 519121334 584377451 629911647 629911648 699426529 699426530 776165345 781199839 781585512 812278260 812278261 834945786 837036616 885454844 928863006 928863007 1090985392 1090985393 1241496107 1241496108 1241496109 1241496110 1241496111 1241496112 1241496113 1241496114 1249461786 1310208369 1310208370 1336600346 1374291706 1467392989 1478169550 1482863723 1482863724 1487293182 1563073653 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1857107615 1857280378 2042006407 2042006408 2042007368 2042007369 2077580268 2105674566 2115149111 2145224144
+Talk-E77 au aumf Tk77 Dpvy
+Talk-E77 order Tk77 110335 113291 3288564 3440956 3440957 3440958 3440959 3440960 3440961 3440962 3440963 3440964 3533003 3612210 3642105 59905551 69783715 69783716 69783717 69783718 69783719 69783720 69783721 97868601 98444197 103787401 104998682 106669684 106669685 106669686 106669687 106669688 106669689 106669690 106677056 109850561 113729684 114876738 116949029 185578650 354337203 454550023 510132570 584377451 776165345 781199839 781585512 812278777 834945786 837036616 885454844 1041356077 1041356078 1041356079 1041356080 1041356081 1041356082 1041356083 1041356084 1041356085 1141971201 1249461786 1251412194 1336600346 1372012240 1374291706 1467392989 1478169550 1487293182 1677240508 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1797853884 1857107615 1857280378 1877890414 1956676435 2077580268 2087312907 2115149111 2145224144
+Talk-E77 au aufx Ti77 Dpvy
+Talk-E77 order Ti77 110335 113291 3288564 3440956 3440957 3440958 3440959 3440960 3440961 3440962 3440963 3440964 3533003 3612210 3642105 59905551 69783715 69783716 69783717 69783718 69783719 69783720 69783721 97868601 98444197 103787401 104998682 106669684 106669685 106669686 106669687 106669688 106669689 106669690 106677056 109850561 113729684 114876738 116949029 185578650 354337203 454550023 510132570 584377451 776165345 781199839 781585512 812278777 834945786 837036616 885454844 1041356077 1041356078 1041356079 1041356080 1041356081 1041356082 1041356083 1041356084 1041356085 1141971201 1249461786 1251412194 1336600346 1372012240 1374291706 1467392989 1478169550 1487293182 1677240508 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1797853884 1857107615 1857280378 1877890414 1956676435 2077580268 2087312907 2115149111 2145224144
+Tape-70 au aufx Ta70 Dpvy
+Tape-70 order Ta70 106079 117919 3016384 3552546 95852938 100358090 104085621 109641799 681616706 735217445 1050393155 1099846370 1802973351 1879080072 1926406686
+Twin-Y77 au aumu Tw77 Dpvy
+Twin-Y77 order Tw77 103947 103950 103964 103965 108124 3222455 3222465 3222609 3222612 3222626 3222703 3222713 3222941 3232002 3232005 3232019 3232020 3297350 3297353 3297367 3297368 3298311 3298314 3298328 3298329 3299272 3299275 3299289 3299290 3300233 3300236 3300250 3300251 53440745 55573631 58978798 58978802 59905551 60216748 67990936 97868601 98444197 99896533 99903368 99904221 99907212 99911280 99913491 99916419 100192160 100192170 100192314 100192317 100192331 100192408 100192418 100192646 102217948 102217958 102218102 102218105 102218119 102218196 102218206 102218434 102247739 102247749 102247893 102247896 102247910 102247987 102247997 102248225 102277530 102277540 102277684 102277687 102277701 102277778 102277788 102278016 102307321 102307331 102307475 102307478 102307492 102307569 102307579 102307807 106542458 113729684 114876738 116949029 125287859 157452366 260822684 279286997 279287002 279287011 295592483 354337203 362637729 510132570 521789142 544618617 568468140 569349156 570601026 574006193 574006197 575244143 584377451 654096117 737555444 751724920 776165345 781199839 781585512 812278777 834945786 837036616 869088736 869088737 885454844 894692223 902901518 910272627 940944426 943077312 946482479 946482483 947720429 949842083 958473740 958480575 958481428 958484419 958488487 958490698 958493626 1019588214 1019588223 1021273168 1021280003 1021280856 1021283847 1021287915 1021290126 1021293054 1022196689 1022203524 1022204377 1022207368 1022211436 1022213647 1022216575 1023120210 1023127045 1023127898 1023130889 1023134957 1023137168 1023140096 1024043731 1024050566 1024051419 1024054410 1024058478 1024060689 1024063617 1026977343 1058769430 1084069144 1216588306 1216588309 1239353492 1249461786 1251799411 1279385764 1279385765 1336600346 1374291706 1463442743 1467392989 1468613916 1478169550 1487293182 1492764498 1521241134 1523374020 1526779187 1526779191 1528017137 1585478201 1595230344 1623859495 1634454762 1648624238 1652488646 1679510482 1681117797 1709870684 1709918578 1733402066 1735138929 1776112235 1795931724 1828448107 1830580993 1833986160 1833986164 1835224110 1857107615 1857280378 1868116056 1905058653 1980216229 1982349115 1985754282 1985754286 1986992232 2008384764 2019435191 2077580268 2104455560 2107339880 2115149111 2145224144
+Wire-Om75 au aumu Wi75 Dpvy
+Wire-Om75 order Wi75 3135355 3138982 3178657 3194991 3357091 3363353 3415712 3443508 3500592 3571704 59905551 93014996 94925561 97868601 98120278 103157406 106431347 106558090 106748362 106858757 110550847 110729160 113729684 114876738 116949029 151207942 218164539 242722602 291545080 354337203 441021363 451310969 499324979 510132570 584377451 691003943 740224584 766560352 776165345 781199839 781585512 834945786 837036616 871220215 885454844 982022564 1006255240 1069880294 1090594823 1091372629 1125333424 1228054643 1249461786 1254612515 1312866574 1323671779 1336600346 1374291706 1467392989 1478169550 1487293182 1653916082 1679510482 1709870684 1709918578 1733402066 1735138929 1776112235 1808297692 1857107615 1857280378 1878417807 2077580268 2115149111 2145224144

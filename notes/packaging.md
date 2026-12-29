@@ -1,6 +1,6 @@
 # Building, packaging and installing the synths on Mac and Windows
 
-How the installers are made, why this way, and what is left before the first public release. To make one, follow [making a release](releasing.md). Prices and
+How the installers are made, why this way, and what comes next. To make one, follow [making a release](releasing.md). Prices and
 terms were read at their source on 28 Dec 2026.
 
 | | Mac | Windows |
@@ -13,7 +13,7 @@ terms were read at their source on 28 Dec 2026.
 | Made by | `scripts/release/mac.sh`, on a Mac | `scripts/release/windows.sh`, through a GitHub workflow started by hand |
 | Signing | Developer ID, and notarised by Apple | an unsigned beta first, then SignPath |
 
-**Left before the first release,** 0.2.0: the owner's [try-out](mac-test.md) of the signed Mac installer, and the owner's word.
+**The first release,** [0.2.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.0), came out on 29 Dec 2026 as a beta. In a host only its first Audio Unit to be opened shows its panel ([F-501](findings.md)); 0.2.1 corrects that.
 
 The [flow diagram](packaging-flow.html) shows each step as it is and as the release needs it (download it and open it in a browser).
 
@@ -23,7 +23,7 @@ The [flow diagram](packaging-flow.html) shows each step as it is and as the rele
 - **Nothing is paid for Windows signing.** First an unsigned beta, then an application to SignPath Foundation. If it declines, Windows stays unsigned and the
   [install page explains the warning](releasing.md#what-the-install-page-says-about-windows).
 - **The owner's legal name may show** on the Mac signature.
-- **The Mac installer of 0.2.0 is signed and notarised.** Windows joins it as an unsigned beta, on a page of its own, if its workflow passes on the same commit.
+- **The Mac installer of 0.2.0 is signed and notarised.** Windows joins it on the same page as an unsigned beta.
 - **The GitHub workflow is approved,** started by hand only.
 - **The test VM may have a sound device.** It has been added.
 
@@ -258,7 +258,7 @@ Windows installers are built on GitHub because its runners cost nothing and a Wi
 
 Sizes are relative to each other.
 
-1. **Publish 0.2.0 (S)** after the owner's [try-out](mac-test.md) and word.
+1. **Publish 0.2.1 (S)** after the owner's [try-out](mac-test.md) and word.
 2. **Test on Windows (S)** in the VM, with the [test sheet](windows-test.md), then on a real x64 PC. The owner's word is needed before the VM is started.
 3. **Apply to SignPath (M).** Unknown: whether it accepts the project, and what it wants changed in the workflow.
 4. **An order of our own for the Audio Units' parameters (S),** before the first release that adds one.

@@ -5,7 +5,7 @@ listed in the [README](../README.md).
 
 ## The app
 
-[Build it](../README.md#build-and-hear-one), or use the installer once [it is out](../README.md#download). Click a synth to open its panel, the same one as in Logic. Drag the
+The [installer](../README.md#download) puts it in Applications > Vintage Synths, or [build it](../README.md#build-and-hear-one). Click a synth to open its panel, the same one as in Logic. Drag the
 panel's bottom right corner to resize it.
 
 The synth's name above the panel opens a menu of all of them, grouped by type, with the original each is based on. Pick with the mouse, or with the

@@ -3,7 +3,7 @@
 For the owner, before a release is published. It needs a Mac, Logic and the Launchkey MK2 61. The scripts have already checked every plug-in in every format; this is what they can't:
 the installer itself, Logic, and your ears.
 
-Test the signed installer of 0.2.0, `vintage-synths-0.2.0-mac.pkg`, by the way a visitor takes it: the draft [release page](release-0.2.0.md#install) has the steps. A Mac that never had the synths is best. On one that has them from `scripts/bundle.sh`, save a small project with Mono-R82 first, close Logic, then remove those copies, or Logic
+Test the signed installer of 0.2.0, `vintage-synths-0.2.0-mac.pkg`, by the way a visitor takes it: the [release page](release-0.2.0.md#install) has the steps. A Mac that never had the synths is best. On one that has them from `scripts/bundle.sh`, save a small project with Mono-R82 first, close Logic, then remove those copies, or Logic
 may open them instead. In the source code's folder:
 
 ```sh

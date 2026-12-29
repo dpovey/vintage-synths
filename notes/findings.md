@@ -88,6 +88,14 @@ and three effects.
   unsigned installer from the same commit; only the signatures differ. The signed app opens every panel on Apple silicon and under Rosetta. Nobody has installed it yet. Evidence: `notes/packaging.md` (What has been checked). Affects: release.
 - **F-500** (2026-12-29, unverified) The synths and the app from the signed and notarised installer should open without a warning. Nobody has installed it yet. Evidence: `notes/packaging.md` (Mac). Affects: release,
   `notes/mac-test.md`.
+- **F-501** (2026-12-29, measured) In 0.2.0 only the first of our Audio Units that a host loads shows its panel. Any later one plays, and in MainStage 5.0.1 its window stays empty (Table-P82, then Poly-S78 and
+  Octa-Ob80). All 84 plug-in files have the same two Objective-C classes for the panel, because clap-wrapper ends their names in the time it was compiled, once for all of them. A process has one class of a name, so
+  the second bundle answers that it has none. The same two in one process of our own: `classNamed:` gives nothing. Our tests had one plug-in to a process and asked for the class by its name alone. Not seen in Logic, which
+  nobody has tried. Evidence: `scripts/panels.m` with the files of 0.2.0. Affects: release 0.2.0, known fault; 0.2.1.
+- **F-502** (2026-12-29, measured) MainStage hides our synths, but not the effects, if two versions of them are installed when it first scans. It keeps one record for each plug-in, the last one scanned, and looks up the
+  newest version: if the old one was scanned last it finds no record, takes an instrument without one to have no channels and marks it failed; an effect gets a set of standard ones. The mark stays when the old copies are
+  gone. Its own functions, called with two versions of one plug-in, store just what was found on one Mac, and with one version pass; Logic's do the same. After a rescan the records were right but the menu was not; after
+  another rescan and a restart it was. Which of the two did it is not known. Evidence: MainStage's settings and scan logs of 29 Dec 2026. Affects: release notes, local installs beside the installer's.
 - **F-486** (2026-12-29, measured) macOS rejects the unsigned `.pkg` of 0.2.0 with a browser's quarantine mark on it ("no usable signature"), so its user must allow it in System Settings. No file inside carries the mark, nor
   does any of 207 other plug-ins on one Mac, and the process that runs Audio Units for Logic is allowed to load code Apple hasn't signed (macOS 27.2). Evidence: `spctl`, `xattr` and `codesign`. Affects: release.
 - **F-80** (2026-12-28, measured) A universal build for Apple silicon and Intel needs no code changes, and its Intel half

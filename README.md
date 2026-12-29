@@ -59,13 +59,13 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 ## Download
 
-**No installer is out yet.** The first will be version 0.2.0 on the [releases page](https://github.com/dpovey/vintage-synths/releases); until then, [build them](#build-and-hear-one). Its Mac
-installer will be signed, and checked by Apple. A Windows beta joins it, with a page of its own, if its checks pass.
+**[Version 0.2.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.0)** is the first, a beta. The Mac installer is signed, and checked by Apple. The Windows one is unsigned, and nobody has played it on a real PC.
 
-- **It needs** macOS 15 or later, on Apple silicon or Intel. We have run it on macOS 27.2 with Apple silicon only, and the Intel half under Rosetta.
+- **Known fault on the Mac:** in MainStage, and we expect in Logic too, only the first of our plug-ins that you open shows its panel. [What to do](notes/release-0.2.0.md#known-fault-on-the-mac).
+- **On a Mac it needs** macOS 15 or later, on Apple silicon or Intel. We have run it on macOS 27.2 with Apple silicon only, and the Intel half under Rosetta.
 - **Most synths** have not been opened in Logic or MainStage yet, though all pass Apple's validator.
-- **It installs** every synth and effect as an Audio Unit, VST 3 and CLAP, and the app. The installer lists them all, so you can untick what you don't want.
-- **To remove it,** open `Uninstall.command` in Applications > Vintage Synths, in your home folder if you installed only for yourself. Your settings stay.
+- **It installs** every synth and effect as VST 3 and CLAP, on a Mac also as an Audio Unit, and the app. The installer lists them all, so you can untick what you don't want.
+- **To remove it** from a Mac, open `Uninstall.command` in Applications > Vintage Synths, in your home folder if you installed only for yourself. Your settings stay.
 
 <img src="docs/vst-compatible.png" width="100" alt="VST Compatible">
 
@@ -103,7 +103,7 @@ scripts/bundle.sh monor82 --uninstall
 
 ## Play without a DAW
 
-[Build and hear one](#build-and-hear-one) makes the app; the installer will bring it too. Click a synth and play it from a MIDI keyboard, or from the computer's keys. [More about the app](docs/using.md#the-app).
+The [installer](#download) brings the app; [building](#build-and-hear-one) makes it too. Click a synth and play it from a MIDI keyboard, or from the computer's keys. [More about the app](docs/using.md#the-app).
 
 ![The app's first page: a picture of each synth to click, with the sound output and MIDI keyboards below](demo/app.png)
 
@@ -123,7 +123,7 @@ In no order yet:
 
 - for Drum-R80: 32 steps, songs made of patterns, writing by tapping along
 - parts from later synths in Frankensynth-26
-- publishing [installers for Mac and Windows](notes/releasing.md)
+- a signed [installer for Windows](notes/packaging.md)
 
 ## Work on it
 

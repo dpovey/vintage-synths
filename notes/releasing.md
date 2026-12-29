@@ -47,8 +47,7 @@ Write the release notes ([0.2.0's](release-0.2.0.md) as the pattern).
 
 Everything is built from one commit on `main`, with nothing uncommitted.
 
-**For 0.2.0** there is no earlier release: leave out step 2 and the old project in step 6.
-Step 6 needs only the Mac: nobody has a PC for it, and the page says so.
+As long as nobody has a PC for step 6, it needs only the Mac, and the page says so.
 
 1. Raise the version in `Cargo.toml`, run `cargo check` so that `Cargo.lock` follows, and run `scripts/check.sh`.
 2. Compare the sound with the last release: `scripts/same_sound.py` ([how](../CONTRIBUTING.md#build-and-check)). Every difference must be one you meant.
@@ -64,26 +63,19 @@ Step 6 needs only the Mac: nobody has a PC for it, and the page says so.
 
 ## Publish
 
-1. Tag the commit that was built, and push the tag. If Windows goes out too, put `vX.Y.0-windows-beta` on the same commit and push that: a tag made on GitHub's release form would land on the newest commit instead.
-2. Make a GitHub release from the tag with the `.pkg`, its `.sha256` file and the release notes.
-   - **The unsigned Windows `.exe`** gets a pre-release of its own with its `.sha256` file and [its own text](release-0.2.0-windows.md), if its workflow passed on the same commit. So the Mac one
-     stays GitHub's "latest". Say on the page that nobody has played it on a real PC, until somebody has.
-3. Download each from its release page. Install the Mac one once more, and the Windows one if you have a PC; otherwise compare its SHA-256. Only a downloaded file shows the warnings a visitor sees.
+1. Tag the commit that was built, and push the tag: a tag made on GitHub's release form would land on the newest commit instead.
+2. Write the release notes, `notes/release-X.Y.Z.md`, with the headings of [the last ones](release-0.2.0.md), which the website looks for. For the page, make each paragraph and list item one line: GitHub shows every line's end.
+3. Make a draft of a GitHub release from the tag, with that text, the `.pkg` and, if its workflow passed on the same commit, the Windows `.exe`. It is a pre-release as long as it is a beta. Say on the page that nobody has
+   played the Windows one on a real PC, until somebody has. Publish it when both files are there.
+   Download each from the page without being signed in, and compare its SHA-256. Install the Mac one once more, and the Windows one if you have a PC: only a downloaded file shows the warnings a visitor sees.
 4. Run `scripts/release/ids.py BUILD/out/ids.txt --keep` and commit `scripts/release/ids.txt`. From then on the Mac check fails if an ID has gone or changed, or if
    a new parameter comes before an old one in the [Audio Unit's list](packaging.md#a-parameters-place-in-the-list).
 
-**The first time only,** also correct what says that nothing is published:
-
-- the README: the first paragraph of [Download](../README.md#download), what it says there about Logic, the first line of [Play without a DAW](../README.md#play-without-a-daw), and the roadmap's last line
-- [using the synths](../docs/using.md#the-app): how to get the app
-- the draft lines in the release notes for [Mac](release-0.2.0.md) and [Windows](release-0.2.0-windows.md)
-- the website: [its steps for a release](website.md#a-new-release)
-- [packaging](packaging.md): what is left, the signature, the installation; and the same steps of its [flow diagram](packaging-flow.html)
-- the repository's description on GitHub, which still speaks of Audio Units for Logic and MainStage alone
+5. Change the version and what doesn't work in the [README](../README.md#download), and the website by [its steps for a release](website.md#a-new-release).
 
 ## What the install page says about Windows
 
-The text is in the [Windows release notes](release-0.2.0-windows.md#windows-will-warn-you).
+The text is in the [release notes](release-0.2.0.md#windows).
 
 Once SignPath has accepted the project and the files are signed, it changes: Windows then names SignPath Foundation as the publisher, and can still warn until enough people have
 installed that version.
