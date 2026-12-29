@@ -1152,14 +1152,14 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 - **F-250** (2026-12-29, measured) With 14 synths the app's file was 63 MB, held 289 MB with its first page open and used 0.68 s of processor time to open it, because it carried and unpacked every
   panel's full picture. With pictures 480 pixels wide it is 15 MB, holds 234 MB and uses 0.16 s. It opens in about a second either way. Evidence: `/usr/bin/time -l` and `footprint` on the app with
   `--silent`, no synth on.
-- **F-461** (2026-12-29, measured) The app's bar went black for good when the synth was changed, on some changes and not on others. A closing panel deleted its OpenGL objects by number in
+- **F-469** (2026-12-29, measured) The app's bar went black for good when the synth was changed, on some changes and not on others. A closing panel deleted its OpenGL objects by number in
   whichever context was current; when the panel hadn't drawn since the app last did, that was the app's, which lost its own. With one synth left on for 24 s the bar stayed; with the
   synths changing it went black at the first change in one run and stayed so. Fixed in the vendored egui-baseview, so it no longer touches a DAW's drawing either. With the deletion put back, `--tour` finds the
   bar's text over 1 of 21 synths; without it, over all 21, four times out of four. Not the display, a covered window, or time. Evidence: `vendor/README.md`, `Tour` in `app/src/window.rs`, `scripts/check.sh` (the app).
-- **F-462** (2026-12-29, measured) On a Mac each panel that has been opened stays in memory after it is closed: about 30 MB for each synth the app changes to, from 336 MB after 3 s of a tour to 818 MB after 29 s, with
-  18 OpenGL views kept. The same before and after F-461. baseview seems to hold one reference too many to its view (`retain` in `gl/macos.rs`). Not fixed. Affects: long sessions with many changes of synth, and
+- **F-470** (2026-12-29, measured) On a Mac each panel that has been opened stays in memory after it is closed: about 30 MB for each synth the app changes to, from 336 MB after 3 s of a tour to 818 MB after 29 s, with
+  18 OpenGL views kept. The same before and after F-469. baseview seems to hold one reference too many to its view (`retain` in `gl/macos.rs`). Not fixed. Affects: long sessions with many changes of synth, and
   a DAW whose panels are opened and closed often.
-- **F-463** (2026-12-29, measured) Notes sent from outside play while the app's menu of synths is open on a Mac. An open menu takes key presses even when another app is in front, so no check opens it: they pick by its
+- **F-471** (2026-12-29, measured) Notes sent from outside play while the app's menu of synths is open on a Mac. An open menu takes key presses even when another app is in front, so no check opens it: they pick by its
   lines without showing it. Not tried on Windows. Evidence: `app/src/menu.rs`; `scripts/synth play` during an open menu.
 
 ## Panels

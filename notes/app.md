@@ -41,7 +41,7 @@ Because the host side is plain CLAP, loading synths from files later would chang
   the app closes it and opens it again.
 - **Drawing:** a panel makes its own OpenGL context current, and eframe doesn't notice. The app sets its own back after each
   frame. A panel must not touch the app's context either: one that closed used to delete the app's objects, and the bar stayed black
-  (F-461). `--tour` changes synth with the app's context current, the case that fails, and looks for the bar's text each time.
+  (F-469). `--tour` changes synth with the app's context current, the case that fails, and looks for the bar's text each time.
 - **Menu:** a panel is a view above the app's drawing, so egui's own menu would be hidden under it. The app uses the system's: an `NSMenu`, or a
   popup menu on Windows. It runs an event loop of its own until it closes. Sound and MIDI have their own threads and go on; so does the app's drawing on
   a Mac, because the menu opens after winit is done with the click. The panel's picture stands still. The computer's keys go to the menu, so the
