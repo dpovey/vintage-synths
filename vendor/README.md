@@ -99,7 +99,7 @@ To update: copy the new rev here the same way and re-apply the patch.
 Copied from the git checkout without examples (`Cargo.toml` no longer lists them), used through
 `[patch."https://github.com/RustAudio/baseview.git"]` in `../Cargo.toml`. Three patches, in `baseview.patch`:
 
-- On a Mac a closed panel leaves memory (F-NNN). baseview held two references to its OpenGL view and let go of one, so the view, its context and
+- On a Mac a closed panel leaves memory (F-476). baseview held two references to its OpenGL view and let go of one, so the view, its context and
   what it had drawn with stayed until the host quit. `scripts/check.sh` opens and closes a panel 24 times.
 - On Windows closing a panel no longer reads memory that has just been freed. Destroying the window freed its state while its message
   handler still used it, and now and then this ended the host (F-360).

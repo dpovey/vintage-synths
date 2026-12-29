@@ -1160,9 +1160,10 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   whichever context was current; when the panel hadn't drawn since the app last did, that was the app's, which lost its own. With one synth left on for 24 s the bar stayed; with the
   synths changing it went black at the first change in one run and stayed so. Fixed in the vendored egui-baseview, so it no longer touches a DAW's drawing either. With the deletion put back, `--tour` finds the
   bar's text over 1 of 21 synths; without it, over all 21, four times out of four. Not the display, a covered window, or time. Evidence: `vendor/README.md`, `Tour` in `app/src/window.rs`, `scripts/check.sh` (the app).
-- **F-470** (2026-12-29, measured) On a Mac each panel that has been opened stays in memory after it is closed: about 30 MB for each synth the app changes to, from 336 MB after 3 s of a tour to 818 MB after 29 s, with
-  18 OpenGL views kept. The same before and after F-469. baseview seems to hold one reference too many to its view (`retain` in `gl/macos.rs`). Not fixed. Affects: long sessions with many changes of synth, and
-  a DAW whose panels are opened and closed often.
+- **F-476** (2026-12-29, measured) On a Mac a closed panel now leaves memory. baseview held two references to its OpenGL view, the one it was made with and a `retain`, and let go of one, so every panel ever opened stayed, in a
+  DAW too. After 24 rounds of opening and closing Mono-82 as an Audio Unit, 38 of 38 views and 425 MB were left; now none, and under 1 MB. The app's tour of 22 synths ended at 873 MB with 19 views; now at 401 MB with
+  the one that is open. Closed by taking the view away, with the host's window first, before it has drawn, with its own menu open and a button down, and by a second window on the same synth: 48 times each, no view left and no growth. The
+  same with freed memory unmapped (`libgmalloc`), where using it would end the host. Not tried: Logic itself, and the app's own menu open as the window closes. Evidence: `reopen` in `scripts/auhost.m`, `closing` in `scripts/check.sh`, `vendor/README.md`.
 - **F-471** (2026-12-29, measured) Notes sent from outside play while the app's menu of synths is open on a Mac. An open menu takes key presses even when another app is in front, so no check opens it: they pick by its
   lines without showing it. Not tried on Windows. Evidence: `app/src/menu.rs`; `scripts/synth play` during an open menu.
 
@@ -1591,3 +1592,7 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-441** (2026-12-29, measured) What folds back at 48 kHz: nothing between the cow bell's lines is above −58 dB of the strongest; hi-hats and cymbal are within 2 dB in each third of an octave of what they are at eight times the rate, down to 30 dB below the strongest.
   Evidence: `the_cow_bell_folds_back_little`, `metal_is_as_it_is_at_a_far_higher_rate`.
   Superseded by F-475 (2026-12-29): with the recorded unit's pitches the hi-hats are up to 2.4 dB off.
+- **F-470** (2026-12-29, measured) On a Mac each panel that has been opened stays in memory after it is closed: about 30 MB for each synth the app changes to, from 336 MB after 3 s of a tour to 818 MB after 29 s, with
+  18 OpenGL views kept. The same before and after F-469. baseview seems to hold one reference too many to its view (`retain` in `gl/macos.rs`). Not fixed. Affects: long sessions with many changes of synth, and
+  a DAW whose panels are opened and closed often.
+  Superseded by F-476 (2026-12-29): the extra reference was found and removed.
