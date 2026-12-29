@@ -42,11 +42,11 @@ and three effects.
   2^63 bytes. Unreadable data is refused and the synth stays as it is, which in a newly opened project means its defaults. A second fault, found on the way: a
   value such as 1e300 loaded, was saved again as something unreadable, and so lost the project. Values are now brought into range.
   Evidence: `app/src/clap/tests.rs`, `state` in `scripts/auhost.m`.
-- **F-431** (2026-12-29, measured) A CLAP or VST3 host could hang a synth, and itself, with a parameter value that isn't a number: clamping lets it through, and the loop in `synth_dsp::vco` never ended. Seen on Mono-70; six more use that oscillator. Now it is refused where
+- **F-433** (2026-12-29, measured) A CLAP or VST3 host could hang a synth, and itself, with a parameter value that isn't a number: clamping lets it through, and the loop in `synth_dsp::vco` never ended. Seen on Mono-70; six more use that oscillator. Now it is refused where
   values, notes and the song's tempo come in, and the oscillator's loop ends after eight corners; at most three fit in a sample. No way was found in Logic: Apple's Audio Unit code refuses such a value,
   MIDI and control surfaces send whole numbers, and `scripts/synth` and saved settings were guarded before. Evidence: `what_is_not_a_number_changes_nothing`, `what_is_not_a_number_is_over_in_two_samples`.
-- **F-432** (2026-12-29, measured) What made `scripts/check.sh` fail at random on a busy Mac: a press, a drag or a dropped file that came before the editor had drawn was lost (30 of 288 runs of three
-  steps slowed on purpose, none since the test host waits for the editor); a dropped file's pasteboard with a "unique" name was at times taken over by another process (6 of 96 when sixteen started at once, none of 96
+- **F-434** (2026-12-29, measured) What made `scripts/check.sh` fail at random on a busy Mac: a press, a drag or a dropped file that came before the editor had drawn was lost (41 of 336 runs of four
+  steps slowed on purpose, none of 384 since the test host waits for the editor; other test windows at rest do no harm); a dropped file's pasteboard with a "unique" name was at times taken over by another process (6 of 96 when sixteen started at once, none of 96
   with a name of its own); and the keyboards test counted another run's keyboards (47 of 48 with four at once, none now). Evidence: `scripts/auhost.m`, `app/tests/midi.rs`.
 - **F-352** (2026-12-29, measured) From the Mac installer, version 0.1.0, unsigned, all 22 plug-ins pass Steinberg's validator, pluginval at level 10 with panels, clap-validator and `scripts/formats.cpp`,
   on Apple silicon and as Intel under Rosetta, and all 24 Audio Units pass auval. The installer was taken apart, not installed. Evidence: `scripts/release/check-mac.sh`. Affects: release.
