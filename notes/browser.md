@@ -1,6 +1,6 @@
 # The synths in a browser: two halves and their messages
 
-For whoever changes the browser version or puts it on the website. How to build and test it: [web/README.md](../web/README.md).
+For whoever changes the browser version. How to build and test it: [web/README.md](../web/README.md).
 [Interactive diagram](browser-flow.html) of the paths below (download it and open it in a browser).
 
 ## Decision
@@ -41,7 +41,7 @@ A synth is 0.2 to 0.35 MB of engine and about 2.2 MB of panel to download, compr
 
 | | Size | Needs |
 |---|---|---|
-| Put it on the website | S | a build in the website's workflow; one shared panel download would spare visitors 2.2 MB for each further synth |
+| One panel download for all | S | it would spare visitors 2.2 MB for each further synth |
 | Keep patches and bindings when the page is closed | S | the browser's storage |
 | Files into Digi-Y83 and Sample-F83 | M | a file button on the page, and reading without paths or threads |
 | Sound input, for the synths that take some | M | the microphone's permission, and a second input to the engine |

@@ -1306,11 +1306,11 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 
 ## In a browser
 
-- **F-565** (2026-12-30, measured) All 23 synths that make sound by themselves run in a browser with the plug-in's own panel and engine, as two WebAssembly modules that exchange messages. In headless Chromium and WebKit every one opens, sounds from a key and shows
+- **F-600** (2026-12-30, measured) All 23 synths that make sound by themselves run in a browser with the plug-in's own panel and engine, as two WebAssembly modules that exchange messages. In headless Chromium and WebKit every one opens, sounds from a key and shows
   that key; Poly-S78's knobs, pedal, patches and MIDI volume work, Mono-K78's cables, Sample-F83's sounds, and the rhythms of the four drum machines. Evidence: `web/test.mjs`, 23 of 23 in both. Sample-F83 records
   and is drawn on while it plays: `apart_` tests in `plugins/samplef83`. Limits: Desk-E71's sequencer was tried only cell by cell, in `crates/synth-surface/src/mirror.rs`; no real Safari, phone, touch or MIDI keyboard was tried,
   and nobody has listened.
-- **F-566** (2026-12-30, measured) Their engines take 0.5 to 11 % of a core of an M5 Pro with eight keys held, in blocks of 128 samples, with the first patch; the most are Frankensynth-26 (11 %) and Twin-Y77 (8 %). No block took more than 12 % of its time. Evidence:
+- **F-601** (2026-12-30, measured) Their engines take 0.5 to 11 % of a core of an M5 Pro with eight keys held, in blocks of 128 samples, with the first patch; the most are Frankensynth-26 (11 %) and Twin-Y77 (8 %). No block took more than 12 % of its time. Evidence:
   `web/cost.mjs`, in Node. Limits: a browser's audio thread wasn't timed, nor a slower computer.
 
 ## Panels

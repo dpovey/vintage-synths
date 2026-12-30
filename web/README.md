@@ -7,6 +7,7 @@ They share no memory, because that would need headers that GitHub Pages can't se
 |---|---|
 | `engine/` | the half that sounds, as plain WebAssembly without imports |
 | `panel/` | the half that is seen, drawn with egui's WebGL painter |
+| `list.sh` | writes the page's list of what is built |
 | `page/engine.js` | the audio thread's script |
 | `page/synth.js` | puts a synth on a canvas: mouse, keys, MIDI, messages |
 | `page/index.html` | the page that chooses one; on a phone it adds a keyboard to touch, and two fingers move and zoom the panel |
@@ -21,6 +22,8 @@ PLAYWRIGHT=<folder with playwright-core> node web/test.mjs chromium    # or webk
 PLAYWRIGHT=<the same> node web/phone.mjs target/web    # as an iPhone would show it; silent
 node web/cost.mjs           # how much of a core each engine takes
 ```
+
+The [website](../notes/website.md) has them at `play/`: its workflow builds them from `main`.
 
 ## Limits
 

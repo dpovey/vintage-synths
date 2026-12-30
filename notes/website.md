@@ -9,6 +9,7 @@ It is at [dpovey.github.io/vintage-synths](https://dpovey.github.io/vintage-synt
 
 ```sh
 brew install ffmpeg webp
+web/build.sh               # the synths for a browser, into target/web: web/README.md says what it needs
 site/build.py              # writes target/site, in about 40 seconds
 site/build.py --check      # only fills in the page: under a second, and part of scripts/check.sh
 python3 -m http.server -d target/site
@@ -24,6 +25,7 @@ python3 -m http.server -d target/site
 | Sound clips | `demo/<id>-presets.m4a`, cut into its patches; for the effects, the recordings named in `site/site.json` |
 | How close each is to the original, the makers' names, licences | [README.md](../README.md#how-close-to-the-originals) |
 | What you need, installing, known faults and limits, Windows | `notes/release-<version>.md` |
+| The synths to play in the browser, at `play/` | [`web/`](../web/README.md), and the synths' own code; `site/build.py` adds the link back |
 | Logo and icon | `logo/`, `app/icon/icon.svg` |
 | The release's version and files; the first synth; song videos | `site/site.json` |
 | The opening, the headings and the part about the app | `site/page.html` |
@@ -45,7 +47,7 @@ It names the file to change. The likely ones:
 
 ## Choices
 
-- **One page, no framework.** The build is Python's standard library, ffmpeg and cwebp. All 402 clips and the pictures make about 32 MB, but a visit starts with about 200 KB or less: pictures load as they are scrolled to, and a
+- **One page, no framework.** The build is Python's standard library, ffmpeg and cwebp. All 402 clips and the pictures make about 32 MB, the synths for a browser 129 MB more (about 6 MB each, fetched when one is chosen), but a visit starts with about 200 KB or less: pictures load as they are scrolled to, and a
   clip when it is played.
 - **Nothing from elsewhere:** no tracking, cookies, or fonts and scripts from other sites. The lettering is Jost, served with [its licence](../site/fonts/Jost-OFL.txt).
 - **One player for the page,** so two clips can't sound at once. Nothing plays by itself.
@@ -64,7 +66,8 @@ It names the file to change. The likely ones:
 ## Publishing
 
 [The workflow](../.github/workflows/website.yml) makes the site and puts it on GitHub Pages at [dpovey.github.io/vintage-synths](https://dpovey.github.io/vintage-synths/). It runs by itself when something the page shows
-changes on main, or by hand under Actions. To take the site down, choose Unpublish site in the repository's settings, under Pages.
+changes on main, the synths' code included, or by hand under Actions. Four jobs first build the synths for the browser, so those are always
+main's, and can be ahead of the release. Run by hand on another branch, it only tries the build. To take the site down, choose Unpublish site in the repository's settings, under Pages.
 
 ## A song video
 

@@ -22,5 +22,4 @@ for id in $ids; do
   $bind --target web --no-typescript --out-dir target/web/$id --out-name panel $B/$T/release/web_panel.wasm
   echo "$id: $(( $(gzip -c target/web/$id/engine.wasm | wc -c) / 1024 )) KB engine, $(( $(gzip -c target/web/$id/panel_bg.wasm | wc -c) / 1024 )) KB panel, compressed"
 done
-# the page's list: whatever is built, by its name (the last on the line: Mono-K78 is also an insert, by another)
-for id in $all; do [[ -f target/web/$id/engine.wasm ]] || continue; name=$(sed -nE "s/.*const NAME: &'static str = .*\"([^\"]+)\".*;.*/\1/p" plugins/$id/src/lib.rs | head -1); [[ -n "$name" ]] || { echo "$id has no name" >&2; exit 1; }; echo "[\"$id\",\"$name\"]"; done | paste -sd, - | sed 's/.*/[&]/' > target/web/synths.json
+web/list.sh

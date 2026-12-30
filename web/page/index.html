@@ -10,6 +10,7 @@ header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 1
 select{font:inherit;color:inherit;background:#2a2c31;border:1px solid #4a4d55;border-radius:6px;padding:4px 8px}
 p{margin:0;color:#b5b2ab}
 #say:not(:empty){color:#ffb27a}
+header a{color:#e9e6df;margin-left:auto}
 main{flex:1;min-height:0;display:grid;place-items:center;container-type:size}
 canvas{outline:none;touch-action:none;aspect-ratio:var(--w)/var(--h);width:min(100cqw,100cqh*var(--w)/var(--h));display:block}
 canvas:focus-visible{box-shadow:0 0 0 2px #e9e6df55}
@@ -22,6 +23,7 @@ header{padding:6px 10px;gap:4px 12px;flex-wrap:nowrap}
 header .mouse{display:none}
 select{font-size:16px;min-height:44px}
 #say{font-size:13px;line-height:1.25}
+header a{font-size:13px;line-height:1.25;padding:12px 0}
 main{display:flex;overflow:hidden;position:relative;touch-action:none}
 canvas{margin:auto;flex:none;width:calc(min(100cqw,100cqh*var(--w)/var(--h))*var(--z,1))}
 #hands{display:flex;height:clamp(110px,34dvh,240px);padding:6px 4px 8px;gap:4px;touch-action:none}
@@ -38,6 +40,7 @@ canvas{margin:auto;flex:none;width:calc(min(100cqw,100cqh*var(--w)/var(--h))*var
   <select id="which" aria-label="Synth"></select>
   <p class="mouse">Click its keys, or play A W S E D F…; Z and X change octave.</p>
   <p id="say" role="status"></p>
+  <!-- on the website: the way back -->
 </header>
 <main id="place"></main>
 <button id="start" hidden>Tap to play</button>
