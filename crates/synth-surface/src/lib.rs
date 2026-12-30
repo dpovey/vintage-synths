@@ -20,6 +20,15 @@ pub const MAX_PARAMS: usize = 512;
 pub const NO_PARAM: u16 = u16::MAX;
 /// The same for a key or a step.
 const NONE: u8 = 0xff;
+/// In the map beside a parameter's number: a button that sets it to one step when it is pressed. The step is in the bits from `STEP` on.
+const PRESS: u16 = 1 << 14;
+const STEP: u32 = 9;
+const _: () = assert!(MAX_PARAMS <= 1 << STEP);
+/// The parameter and, for such a button, the step.
+fn meaning(slot: u16) -> Option<(usize, Option<u16>)> {
+    let press = slot & PRESS != 0;
+    (slot != NO_PARAM).then_some(((slot & ((1 << STEP) - 1)) as usize, press.then_some((slot & !PRESS) >> STEP)))
+}
 /// The sustain pedal and channel-mode messages can't be bound.
 pub const fn bindable(cc: u8) -> bool {
     cc != 64 && cc < 120
@@ -30,6 +39,8 @@ pub struct Profile {
     pub name: &'static str,
     pub faders: &'static [(u8, u8, u8)],
     pub knobs: &'static [(u8, u8, u8)],
+    /// The buttons STOP and PLAY: (channel, CC of each).
+    pub transport: &'static [(u8, [u8; 2])],
 }
 
 /// From Novation's programmer's reference guides, DAW-mode controls (channel 16): MK4 faders CC 5-13, MK3 faders
@@ -37,10 +48,12 @@ pub struct Profile {
 /// send whatever they were set up to send, so those are learned.
 /// MK2 in Basic mode, from its user guide, on the channel it leaves the factory with (1): sliders CC 41-48, pots CC 21-28.
 /// Its ninth slider sends CC 7, which songs and hosts send as a channel's volume: a fade in a MIDI file would turn the synth down for good. So that is learned too, except in the app.
+/// MK2's transport buttons, from its programmer's guide: stop CC 114, play CC 115, 127 when pressed and 0 when let go. It doesn't say on which channel: 1 like its knobs, or 16 like the rest of InControl mode.
 pub const LAUNCHKEY_61: Profile = Profile {
     name: "Launchkey 61",
     faders: &[(15, 5, 9), (15, 53, 9), (0, 41, 8)],
     knobs: &[(15, 21, 8), (15, 85, 8), (0, 21, 8)],
+    transport: &[(0, [114, 115]), (15, [114, 115])],
 };
 
 pub struct Shared {
@@ -348,7 +361,7 @@ impl Shared {
         }
     }
     pub fn unbind(&self, param: usize) {
-        self.map.iter().filter(|m| m.load(Relaxed) == param as u16).for_each(|m| m.store(NO_PARAM, Relaxed));
+        self.map.iter().filter(|m| meaning(m.load(Relaxed)).is_some_and(|m| m.0 == param)).for_each(|m| m.store(NO_PARAM, Relaxed));
     }
     pub fn bind_profile(&self, p: &Profile, faders: &[usize], knobs: &[usize]) {
         for (ranges, params) in [(p.faders, faders), (p.knobs, knobs)] {
@@ -357,10 +370,15 @@ impl Shared {
             }
         }
     }
-    /// The parameter that this control moves now.
+    /// STOP and PLAY put this parameter at its first and its second step. Letting them go does nothing.
+    pub fn bind_transport(&self, p: &Profile, run: usize) {
+        for (ch, buttons) in p.transport {
+            for (step, cc) in buttons.iter().enumerate() { self.slot(*ch, *cc).store(PRESS | (step as u16) << STEP | run as u16, Relaxed) }
+        }
+    }
+    /// The parameter that this control moves now, if it is not a button for one step.
     pub fn binds(&self, ch: u8, cc: u8) -> Option<usize> {
-        let p = self.slot(ch, cc).load(Relaxed);
-        (p != NO_PARAM).then_some(p as usize)
+        meaning(self.slot(ch, cc).load(Relaxed)).filter(|m| m.1.is_none()).map(|m| m.0)
     }
     pub fn bound(&self, param: usize) -> bool {
         self.map.iter().any(|m| m.load(Relaxed) == param as u16)
@@ -533,7 +551,11 @@ impl Surface {
         if !bindable(cc) {
             return false;
         }
-        if let Some(p) = sh.learning() {
+        let slot = || meaning(sh.slot(ch, cc).load(Relaxed));
+        // PLAY and STOP stay what they are when somebody wants to teach the run switch one of them
+        if sh.learning().is_some_and(|p| matches!(slot(), Some((q, Some(_))) if p == q)) {
+            sh.learn(None);
+        } else if let Some(p) = sh.learning() {
             sh.unbind(p);
             sh.bind(ch, cc, p);
             sh.learn(None);
@@ -541,15 +563,13 @@ impl Surface {
             self.held[p] = false;
             self.phys[p] = f32::NAN;
         }
-        let p = sh.slot(ch, cc).load(Relaxed);
-        if p == NO_PARAM {
-            return false;
-        }
-        let p = p as usize;
+        let Some((p, press)) = slot() else { return false };
+        if press.is_some() && v == 0.0 { return true }
         sh.turned.add(p);
         let cur = get(&sh.over[p]).unwrap_or_else(|| current(p));
         let was = std::mem::replace(&mut self.phys[p], v);
         let steps = steps(p).filter(|n| *n > 0);
+        let v = press.map_or(v, |step| step as f32 / steps.unwrap_or(1) as f32);
         let crossed = (was - cur) * (v - cur) <= 0.0; // false when `was` is NaN
         if steps.is_some_and(|n| n < SCALE) || self.held[p] || crossed || (v - cur).abs() <= PICKUP {
             self.held[p] = true;
@@ -806,6 +826,33 @@ mod tests {
             assert_eq!([sh.binds(15, 85 + n), sh.binds(15, 21 + n), sh.binds(0, 21 + n)], [Some(*k); 3]);
         }
         assert_eq!([7, 20, 29, 40, 49].map(|c| sh.binds(0, c)), [None; 5]);
+    }
+
+    #[test]
+    fn play_and_stop_act_when_they_are_pressed_and_not_when_they_are_let_go() {
+        // a switch, and one with a step more, as for running backwards
+        for steps in [1, 2] {
+            let (sh, mut s) = (Shared::default(), Surface::default());
+            sh.bind_transport(&LAUNCHKEY_61, MAX_PARAMS - 1);
+            let run = MAX_PARAMS - 1;
+            let mut press = |sh: &Shared, ch, cc, v| {
+                assert!(s.cc(sh, ch, cc, v, |_| 0.0, |_| Some(steps)));
+                sh.playing(run, 0.0) * steps as f32
+            };
+            for ch in [0, 15] {
+                assert_eq!([(115, 1.0), (115, 0.0), (115, 1.0), (115, 0.0), (114, 1.0), (114, 0.0)].map(|(cc, v)| press(&sh, ch, cc, v)), [1.0, 1.0, 1.0, 1.0, 0.0, 0.0]);
+            }
+            // taught the button it already has, it keeps both
+            sh.learn(Some(run));
+            assert_eq!((press(&sh, 0, 115, 1.0), press(&sh, 0, 115, 0.0), press(&sh, 0, 114, 1.0)), (1.0, 1.0, 0.0));
+            assert_eq!((sh.learning(), sh.take_learned()), (None, None));
+            // another parameter can have the button
+            sh.learn(Some(3));
+            assert!(s.cc(&sh, 0, 115, 1.0, |_| 0.0, |_| Some(1)));
+            assert_eq!((sh.binds(0, 115), sh.playing(3, 0.0), sh.playing(run, 0.0)), (Some(3), 1.0, 0.0));
+            sh.unbind(run);
+            assert!(!s.cc(&sh, 0, 114, 1.0, |_| 0.0, |_| Some(steps)));
+        }
     }
 
     #[test]

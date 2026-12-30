@@ -81,6 +81,7 @@ In Logic, add it as a multi-output instrument, then set OUTPUTS to APART. Each d
 ## Launchkey 61
 
 Faders 1 to 8 are bass, snare, hi-hat, toms 1 to 3, toms 4 to 6, cymbal, perc 1 and perc 2, and the knobs are the TUNE of the same eight. The ninth fader is VOLUME. The sixteen pads play notes 36 to 51, a full kit. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+The MK2's PLAY and STOP turn PLAY/STOP on and off.
 
 ## What differs from the original
 

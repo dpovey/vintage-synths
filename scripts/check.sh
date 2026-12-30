@@ -808,6 +808,9 @@ expect 'Bass Pan = 0.[78]*' open drag 669 349 10 get 'Bass Pan'
 # the display opens the list of patches and an arrow leaves it open: the click after it loads the second one there
 says 'tempo=88' click 1040 111 run .1 click 1161 111 run .1 click 110 226
 expect 'Run = 1.0000' open click 596 552 get Run
+# a Launchkey MK2's PLAY and STOP, pressed and let go
+expect 'Run = 1.0000' open midi B0 73 7F run .1 midi B0 73 00 run .1 click 700 30 click 700 30 get Run
+expect 'Run = 0.0000' open midi B0 73 7F run .1 midi B0 73 00 run .1 click 700 30 midi B0 72 7F run .1 midi B0 72 00 run .1 click 700 30 click 700 30 get Run
 # which snare: saved with the patch, and heard from the next stroke
 expect 'Snare Chip = 1.0000' open click 101 311 get 'Snare Chip'
 says 'snare_chip=1' ctl '{"cmd":"patch","name":"velvet rope"}'

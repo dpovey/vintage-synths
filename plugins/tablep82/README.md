@@ -39,6 +39,7 @@ one counts. The mod wheel brings in the LFO, where the DIGITAL and TUNING pages 
 
 Faders: group A's envelopes 1 and 2 and volume. Knobs: group A's cutoff, emphasis, both WAVES knobs, envelope 1's amounts on filter and waves and LFO rate,
 and the wavetable. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+The MK2's PLAY and STOP turn RUN/STOP on and off.
 
 ## What differs from the original
 

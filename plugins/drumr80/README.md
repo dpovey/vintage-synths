@@ -68,6 +68,7 @@ and goes to its own output, before MASTER VOLUME and the effects.
 
 Faders: levels of bass drum, snare drum, low, mid and hi tom, hand clap, closed and open hi-hat; the ninth is volume. Knobs: bass drum tone and decay, snare drum tone and
 snappy, open hi-hat decay, cymbal tone and decay, accent. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+The MK2's PLAY and STOP turn START/STOP on and off.
 
 ## What differs from the original
 

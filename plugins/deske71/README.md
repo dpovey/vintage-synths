@@ -91,6 +91,7 @@ project or a patch turns RECORD off.
 ## Launchkey 61
 
 Faders: the eight channels, and reverberation 1's level. Knobs: the frequencies of oscillators 1, 2 and 7 and of filter 1, RESPONSE of filter 1, ATTACK and DECAY of envelope 1, and MIX of reverberation 1. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+The MK2's PLAY and STOP turn FORWARD on and stop the sequencer.
 
 ## What differs from the original
 

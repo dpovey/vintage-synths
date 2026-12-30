@@ -688,11 +688,17 @@ impl<I: Instrument> Synth<I> {
         }
     }
 
+    /// What starts a synth's pattern or sequence: its second step is forward.
+    fn run() -> Option<usize> {
+        I::IDS.iter().position(|x| *x == "run")
+    }
+
     /// Default bindings, then the project's own on top. `alone`: channel volume, which a keyboard's volume slider sends, is the synth's volume, or for one without
     /// it its ninth fader. In a host it isn't, because songs send it too.
     fn load_bindings(&self, alone: bool) {
         self.shared.clear_bindings();
         self.shared.bind_profile(&LAUNCHKEY_61, I::FADERS, I::KNOBS);
+        if let Some(run) = Self::run() { self.shared.bind_transport(&LAUNCHKEY_61, run) }
         if alone && let Some(i) = I::IDS.iter().position(|x| *x == "volume").or(I::FADERS.get(8).copied()) {
             for ch in (0..16).filter(|ch| self.shared.binds(*ch, 7).is_none()) { self.shared.bind(ch, 7, i) }
         }
@@ -775,6 +781,15 @@ impl<I: Instrument> Synth<I> {
         s.params.bindings.write().unwrap().clear();
         s.load_bindings(false);
         assert_eq!(s.shared.binds(0, 7), None);
+        if let Some(run) = Self::run() {
+            let mut s = Self::default();
+            let patch = s.patch();
+            s.load_bindings(false);
+            for (cc, value, on) in [(115, 1.0, true), (115, 0.0, true), (114, 1.0, false), (114, 0.0, false)] {
+                s.event(NoteEvent::MidiCC { timing: 0, channel: 0, cc, value }, &patch);
+                assert_eq!(s.shared.playing(run, 0.0) > 0.0, on, "{}: CC {cc} at {value}", I::NAME);
+            }
+        }
         synth_panel::check::panel(&s.panel_editor());
         if std::env::var_os("LIST_PARAMETERS").is_some() { s.list_parameters() }
         let panel = I::panel();

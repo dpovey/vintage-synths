@@ -1164,6 +1164,10 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
   Narrowed by F-496: in the app fader 9 is bound.
 - **F-493** (2026-12-29, unverified) The bindings for the Launchkey 61 MK3 and MK4 come from Novation's programmer's guides: DAW mode, channel 16. The MK4's encoder numbers conflict within the guide, so both sets are bound. Not tried
   on either keyboard. Evidence: `LAUNCHKEY_61` in `crates/synth-surface`. Affects: `docs/using.md`.
+- **F-555** (2026-12-30, unverified, sourced) A Launchkey MK2's STOP and PLAY send CC 114 and 115, 127 when pressed and 0 when let go (Novation's MK2 programmer's guide, table on page 15). The guide doesn't give their channel; we bind 1, where
+  its knobs are in Basic mode (F-488), and 16, where InControl mode's other messages are. PLAY puts a synth's `run` at its second step and STOP at its first; the release does nothing, where a learned control would run only while held. In eight
+  synths. Tested in the offline host with those numbers, not yet with the keyboard, nor in a host that has its own use for the buttons. Evidence: `LAUNCHKEY_61` and
+  `play_and_stop_act_when_they_are_pressed_and_not_when_they_are_let_go` in `crates/synth-surface`, `druml82` in `scripts/check.sh`. Affects: `docs/using.md`.
 - **F-489** (2026-12-29, measured) A control turned by hardware or a script while the synth's window is closed was heard but lost from the project, as the host's parameters didn't have it. A saved project now keeps such moves beside the
   parameters, and they are in them once it is loaded: in the offline host the loaded project sounds as before saving. The host still isn't told of the move, so it records no automation; whether it asks to save is untried. It
   holds for the 23 synths and Talk-E77; the other effects take no controllers. Evidence: `Moves` in `crates/synth-plugin`, `mono_midi` in `scripts/check.sh`. Affects: `docs/using.md`.

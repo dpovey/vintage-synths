@@ -163,7 +163,7 @@ pub fn buttons(p: &Pen, m: &Machine, ps: &[P1], sh: &Shared, v: &View) {
     let state = |part: Part| (v.hover == Some(Hit::Machines(part)), v.drag.as_ref().is_some_and(|d| d.hit == Hit::Machines(part)));
     for n in 0..PADS {
         let part = Part::Drum(n as u8);
-        let (Some(r), Some(d)) = (place(part), m.drum(n, &v.drums)) else { continue };
+        let Some(r) = place(part) else { continue };
         let (hot, down) = state(part);
         cap(p, r, if sounds >> m.number(n, v.drums.perc) & 1 == 1 { mix(KEY, INK.print, 0.45) } else { KEY }, hot, down);
         // printed below it, and above it what it plays with PERC
