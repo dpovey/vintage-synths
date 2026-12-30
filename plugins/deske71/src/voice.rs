@@ -11,7 +11,7 @@ use synth_dsp::{
     Noise,
     arp::Transport,
     diode::{EvenLadder, even_feedback},
-    folded::{PULL, Pair, SineRamp},
+    folded::{PULL, Pair, SINE_PULL, SineRamp},
     measure::{Jumps, Slew, WaveTimer},
     overload,
     oversample::Decimate2,
@@ -290,7 +290,8 @@ impl Desk {
     /// How far oscillator `i`'s ramp turns sooner for what is at its sync input.
     #[inline]
     fn pulled(&self, i: usize) -> f32 {
-        if self.wires.fed(J::osc1_sync as usize + i) { PULL * self.col(J::osc1_sync, i) } else { 0.0 }
+        if !self.wires.fed(J::osc1_sync as usize + i) { return 0.0 }
+        self.col(J::osc1_sync, i) * if i < 6 { SINE_PULL } else { PULL }
     }
     /// The volts at a frequency's column, `n` after the first oscillator's, as its amplifier passes them.
     #[inline]
@@ -540,8 +541,11 @@ impl Desk {
     }
     /// The modules that run now; what one of them last did is forgotten when it stops.
     fn rerun(&mut self) {
-        let gone = self.run & !self.wires.run();
+        let (gone, come) = (self.run & !self.wires.run(), self.wires.run() & !self.run);
         self.run = self.wires.run();
+        for i in 0..4 {
+            if come >> (places::FILTER + 4 + i) & 1 != 0 { self.high[i].sing(self.goal[at(set::HIGH, i, 1)]) }
+        }
         if gone == 0 { return }
         for (v, p) in self.volts.iter_mut().zip(PLACES) {
             if gone >> p.module & 1 != 0 { *v = 0.0 }
@@ -553,7 +557,6 @@ impl Desk {
         match module {
             BANK => self.bank.reset(),
             m if (FILTER..FILTER + 4).contains(&m) => self.low[m - FILTER].reset(),
-            m if (FILTER + 4..FILTER + 8).contains(&m) => self.high[m - FILTER - 4].sing(self.goal[at(set::HIGH, m - FILTER - 4, 1)]),
             m if (ENVELOPE..ENVELOPE + 3).contains(&m) => (self.stages[m - ENVELOPE], self.heights[m - ENVELOPE]) = (Stages::default(), 0.0),
             m if (REVERB..REVERB + 2).contains(&m) => {
                 self.springs[m - REVERB].clear();

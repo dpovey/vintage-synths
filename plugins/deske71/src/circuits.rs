@@ -123,8 +123,8 @@ impl Bank {
 #[derive(Clone, Copy, Default)]
 pub struct Ring([f32; 2]);
 impl Ring {
-    /// What it makes of two volts' peaks.
-    const LOUD: f32 = 1.845;
+    /// Makes the sum and the difference of two sines of a volt as loud as in Grid-E71; the original has a trimmer.
+    const LOUD: f32 = 1.158;
     pub fn poles(sr: f32) -> [f32; 2] {
         [pole(corner(6.8e3 + 470.0, 2.5e-6), sr), pole(corner(6.8e3 + 2.7e3, 2.5e-6), sr)]
     }
@@ -136,13 +136,13 @@ impl Ring {
             self.0[i] += (x[i] - self.0[i]) * k[i];
             y[i] = x[i] - self.0[i];
         }
-        // half the current goes over for 0.8 V at A
+        // three quarters of the current that A can turn over for 0.8 V
         let a = (y[0] / 0.8).clamp(-3.0, 3.0);
         let a = a * (27.0 + a * a) / (27.0 + 9.0 * a * a);
-        // and all of it for about 1.8 V at B
-        let b = 0.569 * y[1];
-        let q = (b * b) * (b * b);
-        let b = b / (1.0 + q * q).sqrt().sqrt().sqrt();
+        // and all of it for about 1.2 V at B
+        let b = 0.98 * y[1];
+        let q = b * b * b;
+        let b = b / (1.0 + q * q).sqrt().cbrt();
         (y, Self::LOUD * a * b)
     }
 }

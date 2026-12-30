@@ -9,8 +9,10 @@ const HIGHEST: f64 = 0.45;
 /// The most a voltage moves the height of the ramp's turn, as a share of the ramp.
 const FURTHEST: f64 = 0.4;
 
-/// How much a volt at the sync input brings the ramp's turn forward, as a share of the ramp: 10 k against 22 k and 2.2 k into the switch, for a ramp of 6 V.
+/// How much a volt at the sync input brings the ramp's turn forward, as a share of the ramp, for `Pair`: 0.375 of 6.02 V in the circuit solved with its parts, a
+/// little less than the resistors alone would give (10 k against 22 k and 2.2 k). `SineRamp` has the 22 k alone.
 pub const PULL: f32 = 0.062;
+pub const SINE_PULL: f32 = PULL * 24.2 / 22.0;
 /// How far the fold moves for the shape knob near its middle.
 const BENT: f32 = 0.315;
 
@@ -153,7 +155,7 @@ impl SineRamp {
         Self(Ramp { height: phase as f64, ..Ramp::default() })
     }
     /// The sine and the ramp, both -1..1 with the shape in its middle. `shape`: -1..1; either way the sine becomes a row of arches, flatter the further it
-    /// goes. `pull`: see `PULL`.
+    /// goes. `pull`: see `SINE_PULL`.
     #[inline]
     pub fn next(&mut self, dt: f32, shape: f32, pull: f32) -> [f32; 2] {
         self.0.next(dt, pull, &Rounded { lean: shape })
@@ -270,7 +272,7 @@ mod tests {
         let (mut turns, mut was) = (0, 0.0);
         for i in 0..11 * N {
             let y = o.next(other / N as f32, 0.0, 0.0)[1];
-            let x = p.next(own / N as f32, 0.0, PULL * y)[1];
+            let x = p.next(own / N as f32, 0.0, SINE_PULL * y)[1];
             if was <= 0.0 && x > 0.0 && i > N { turns += 1 }
             was = x;
         }

@@ -81,10 +81,11 @@ fn a_ring_modulator_is_clean_for_longer_at_b_and_passes_nothing_steady() {
         part(&y, 48_000, 1300.0).0
     };
     let few = level(0.05, 0.05);
-    // 1 V already takes 2.4 dB off A and next to nothing off B
+    // 1 V already takes 2.4 dB off A and 0.6 dB off B
     near(db(level(1.0, 0.05) / few / 20.0), -2.4, 0.4);
-    near(db(level(0.05, 1.0) / few / 20.0), 0.0, 0.1);
-    near(db(level(0.05, 3.0) / few / 60.0), -3.0, 1.0);
+    near(db(level(0.05, 1.0) / few / 20.0), -0.6, 0.2);
+    near(db(level(0.05, 2.0) / few / 40.0), -4.2, 0.3);
+    near(db(level(0.05, 3.0) / few / 60.0), -7.5, 0.3);
     let mut r = Ring::default();
     let last = sine(0.5, 1000.0, 1.0).iter().map(|x| r.next([*x, 1.0], &k).1).skip(90_000).fold(0f32, |m, y| m.max(y.abs()));
     assert!(last < 1e-3, "{last}");

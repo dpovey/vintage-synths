@@ -183,6 +183,21 @@ fn a_column_adds_up_what_is_pinned_to_it_and_the_boards_are_apart() {
 }
 
 #[test]
+fn a_high_pass_filter_that_is_pinned_in_late_sings_at_once() {
+    let (b, mut v) = (board("osc1_sine > ch1"), Desk::new(SR));
+    v.pins(&b);
+    v.note_on(60, 1.0, &patch(&[]));
+    render(&mut v, &patch(&[]), 0.3);
+    let p = patch(&[("filter5_freq", 100.0), ("filter5_response", 0.8), ("filter5_level", 0.8)]);
+    render(&mut v, &p, 0.3);
+    b.plug((J::filter5 as usize, J::ch2 as usize, 0));
+    v.pins(&b);
+    render(&mut v, &p, 0.1);
+    let x: Vec<f32> = (0..SR as usize / 10).map(|_| { v.render(&p, &mut [0.0], &mut [0.0]); v.volts[J::filter5 as usize] }).collect();
+    assert!(swing(&x) > 2.0, "{}", swing(&x));
+}
+
+#[test]
 fn only_what_is_heard_runs() {
     let run = |pins: &str| { let v = with(pins); (0..MODULES.len()).filter(|m| v.runs(*m)).map(|m| MODULES[m].name).collect::<Vec<_>>() };
     assert!(run("").is_empty());

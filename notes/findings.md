@@ -998,19 +998,19 @@ Sources:
 - *Product list*: [EMS](https://emssynthesisers.co.uk/emsprods.html). *Hinton*, *Stinchcombe* and the Synthi A's *Handbook*: as for Grid-71.
 - *Drawings*: EMS's circuit and wiring drawings for the Synthi 100, 63 pages, from the BBC Radiophonic Workshop's papers ([scan](https://whitefiles.org/rwz/zxe/1977_synthi_100_sch.pdf)). Cited as drawing number and page of the scan.
 
-- **F-526** (2026-12-30, unverified, sourced) The Drawings give the circuits of most of the Synthi 100's modules, with the values of their parts. They are of about 1973, each with its issue, beside a calibration sheet of serial number 3019 (page 10); their
-  modules, numbers and ranges are those of the Specification of 1971, which F-345 lists, except for F-530. For each module:
+- **F-535** (2026-12-30, unverified, sourced) The Drawings give the circuits of most of the Synthi 100's modules, with the values of their parts. They are of about 1973, each with its issue, beside a calibration sheet of serial number 3019 (page 10); their
+  modules, numbers and ranges are those of the Specification of 1971, which F-345 lists, except for F-539. For each module:
 
   | Module | Drawing (page) | Ours, or settled by a trimmer |
   |---|---|---|
-  | 12 oscillators | 32/06 issue G (18, 19), 32/17 (30) | the exact middle of the sine and the triangle; F-529 for sync |
+  | 12 oscillators | 32/06 issue G (18, 19), 32/17 (30) | the exact middle of the sine and the triangle; F-538 for sync |
   | 2 noises, random voltages | 32/07 (20), 32/08 (21) | how the random times are spread |
   | 4 low-pass filters | none: 32/00 sheet 1 is missing | the Synthi A's diode ladder (Stinchcombe). The pitch converter (32/09) has a ladder of the same form, which supports that and doesn't prove it |
-  | 4 high-pass filters | 32/01 issue J (13) | F-528 |
+  | 4 high-pass filters | 32/01 issue J (13) | F-537 |
   | Octave bank | 32/05 (17) | nothing that is known to matter |
   | 3 envelopes | 32/02 (14), 32/03 (15) | nothing: they agree with the four times and 60 dB built before |
   | 3 ring modulators | 32/00/2 issue C (12) | how much of the inputs leaks, from the Specification |
-  | 2 reverberations | drive 32/04 (16), output 32/14 (27) | the springs' chirp and colour, the drive's overload, the second pair's slightly longer times |
+  | 2 reverberations | drive 32/04 (16), its controls 31/12 (41) | the springs' chirp and colour, the drive's overload, the second pair's slightly longer times |
   | 3 slew limiters, 2 followers, pitch to voltage | 32/12 (25), 32/10 (23), 32/09 issue H (22) | the pitch converter's zero at middle C and not at 320 Hz |
   | 8 output channels | 32/13 (26), 32/14 (27), 32/15 (28) | the level knobs' law; the curve at overload |
   | 2 joysticks, 2 keyboards | 32/11 (24), 32/18 (31) | how one MIDI keyboard is shared; the original's second voltage swings both ways and comes about 24 ms late |
@@ -1018,23 +1018,23 @@ Sources:
   | Matrices | wiring 31/06 to 31/28 (36 to 56) | the green pin's fifth |
 
   Evidence: `plugins/deske71/src/circuits.rs`, `crates/synth-dsp/src/folded.rs`, `notes/deske71.md` (Circuits). Affects: any claim that it sounds like a Synthi 100.
-- **F-527** (2026-12-30, measured) What the drawings changed in Desk-E71, from single modules played through the build before and after. An octave-bank band falls 15 to 17 dB in the first octave instead of 7. The high-pass filters are 13 dB below their pass band
+- **F-536** (2026-12-30, measured) What the drawings changed in Desk-E71, from single modules played through the build before and after. An octave-bank band falls 15 to 17 dB in the first octave instead of 7. The high-pass filters are 13 dB below their pass band
   an octave under the corner and 36 dB three octaves under it, instead of 16 and 48, and have no peak at RESPONSE 4.5, where there were 19 dB. The sine loses 4 dB with SHAPE at 7.5 and 17 dB at 10; the triangle gains 6 dB. The tones lose 36 to 39 dB at 16 kHz on
   the far left instead of 23. The ring modulators' third harmonic of A at 0.4 V is 30 dB below the sum instead of 45. A channel passes a sine 1 dB louder in its middle. Evidence: `notes/deske71.md` (Circuits), `plugins/deske71/src/circuits/tests.rs`, `plugins/deske71/src/voice/tests.rs`.
-- **F-528** (2026-12-30, estimate) Desk-E71's high-pass filters follow drawing 32/01, solved with its parts: within 5 % of that solution's frequency and 0.7 dB of its level when they sing. Two values are ours: the damping transistor shuts at 1 V, the least its maker allows,
+- **F-537** (2026-12-30, estimate) Desk-E71's high-pass filters follow drawing 32/01, solved with its parts. At 96 kHz and up to 5 kHz they sing within 2.5 % of that solution's frequency and 5 % of its level, and what goes through them is within 0.7 dB. At a host's rate of 44.1 kHz they sing 13 to 18 % louder at 15 kHz than at 1 kHz. Two values are ours: the damping transistor shuts at 1 V, the least its maker allows,
   and singing starts at the middle of RESPONSE, where a trimmer would put it. With another transistor the resonance below that point and the loudness past it differ. Affects: patches that whistle.
-- **F-529** (2026-12-30, measured) On drawing 32/06 a volt at the sync input moves the top of the ramp by 6 % and never its bottom, so the oscillator is pulled into step from about 6 % of a cycle below a multiple to 4 % above it and isn't started again. With the
+- **F-538** (2026-12-30, measured) On drawing 32/06 a volt at the sync input moves the top of the ramp by 6 to 7 % and never its bottom, so the oscillator is pulled into step from about 6 % of a cycle below a multiple to 5 % above it and isn't started again. With the
   1 µF of oscillators 10 to 12 the solved circuit moves the bottom as well, so they wouldn't lock, while the Specification says that all twelve can run at multiples of each other. Desk-E71 follows the Specification and treats all twelve alike.
   Evidence: `crates/synth-dsp/src/folded.rs` (tests). Affects: patches with a pin in a sync column.
-- **F-530** (2026-12-30, unverified, sourced) Drawn, and left as they were in Desk-E71: the level knobs' law of about 6 dB a division; oscillators 10 to 12 at 1.6 Hz with the dial at 5 (calibration sheet) against 16 Hz by the Specification; the pitch converter's zero; the
+- **F-539** (2026-12-30, unverified, sourced) Drawn, and left as they were in Desk-E71: the level knobs' law of about 6 dB a division; oscillators 10 to 12 at 1.6 Hz with the dial at 5 (calibration sheet) against 16 Hz by the Specification; the pitch converter's zero; the
   sequencer clock's scale; the keyboards' second voltage; the reverberation drive's overload. Each would move saved patches, make playing late, or needs a part that isn't given. Evidence: `notes/deske71.md` (Circuits).
-- **F-531** (2026-12-30, measured) Only Desk-E71 changed with the new circuits: 487 renders of the other synths and effects are the same to the last bit, and all 21 of Desk-E71 differ. Its parameters are the same 242, with the same names, ranges and defaults. Evidence: `scripts/same_sound.py`, `scripts/parameters.sh`.
-- **F-532** (2026-12-30, measured) Desk-E71's engine takes 0.5 % of one core of an M5 Pro at 48 kHz without pins, 2.1 % with the ten it starts with, 5.3 % with a pin in every column, so that all modules run, and 17 % with all 5,488.
+- **F-540** (2026-12-30, measured) Only Desk-E71 changed with the new circuits: 487 renders of the other synths and effects are the same to the last bit, and all 21 of Desk-E71 differ. Its parameters are the same 242, with the same names, ranges and defaults. Evidence: `scripts/same_sound.py`, `scripts/parameters.sh`.
+- **F-541** (2026-12-30, measured) Desk-E71's engine takes 0.5 % of one core of an M5 Pro at 48 kHz without pins, 2.1 % with the ten it starts with, 5.3 % with a pin in every column, so that all modules run, and 17 % with all 5,488.
   Targets: 3 %, 6 % and 15 %; only the last is missed. Through the plug-in, a chord on the patch it opens with takes 2.6 % more instructions than before.
   Evidence: `cargo test --release -p deske71 cost -- --ignored --nocapture`.
-- **F-533** (2026-12-30, measured) What folds back in Desk-E71 is 73 dB below a ramp or a square at 523 Hz, 63 dB at 2.1 kHz and 60 dB at 4.2 kHz; 69, 57 and 58 dB for one that another holds in step; at least 95 dB for a triangle.
+- **F-542** (2026-12-30, measured) What folds back in Desk-E71 is 73 dB below a ramp or a square at 523 Hz, 63 dB at 2.1 kHz and 60 dB at 4.2 kHz; 69, 57 and 58 dB for one that another holds in step; at least 95 dB for a triangle.
   Evidence: `cargo test --release -p deske71 folds -- --ignored --nocapture`.
-- **F-534** (2026-12-30, measured) After tuning seven of Desk-E71's 20 patches to the new circuits and setting the faders of those that needed it, all play their demo phrases at −18.1 to −17.9 LUFS with true peaks of at most −2.5 dBTP, and eight hard notes together stay below full scale in
+- **F-543** (2026-12-30, measured) After tuning seven of Desk-E71's 20 patches to the new circuits and setting the faders of those that needed it, all play their demo phrases at −18.1 to −17.9 LUFS with true peaks of at most −2.5 dBTP, and eight hard notes together stay below full scale in
   all of them. Nobody has judged them by ear. Evidence: `notes/levels.tsv`, `scripts/levels.py`.
 - **F-346** (2026-12-29, unverified, sourced) The Synthi 100 has two envelope followers and three slew limiters, not one of each as EMS's product list suggests, and also a random voltage generator, two joysticks, eight output channels, an
   oscilloscope and a frequency meter (Specification, Manual).
@@ -1512,16 +1512,16 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   | Matrices | the names and numbers of all rows and columns (Manual); pins of 10 k (Hinton, search result only) | the green pin's fifth |
 
   Evidence: `plugins/deske71/src/places.rs`, `plugins/deske71/src/voice.rs`. Affects: any claim that it sounds like a Synthi 100.
-  Superseded by F-526 (2026-12-30): the drawings were found and read, and most circuits rebuilt from them.
+  Superseded by F-535 (2026-12-30): the drawings were found and read, and most circuits rebuilt from them.
 - **F-349** (2026-12-29, measured) Desk-71's engine takes 0.6 % of one core of an M5 Pro at 48 kHz without pins, 2.1 % with the ten it starts with, 5.5 % with a pin in every column, so that all modules run, and 16 % with all 5,488.
   Targets: 3 %, 6 % and 15 %; only the last is missed. Evidence: `cargo test --release -p deske71 cost -- --ignored --nocapture`.
-  Superseded by F-532 (2026-12-30): measured with the new circuits.
+  Superseded by F-541 (2026-12-30): measured with the new circuits.
 - **F-350** (2026-12-29, measured) What folds back in Desk-71 is 73 dB below a ramp or a square at 523 Hz, 63 dB at 2.1 kHz and 60 dB at 4.2 kHz; 65, 59 and 58 dB for one that another starts again; at least 94 dB for a triangle.
   Evidence: `cargo test --release -p deske71 folds -- --ignored --nocapture`.
-  Superseded by F-533 (2026-12-30): the oscillators are new.
+  Superseded by F-542 (2026-12-30): the oscillators are new.
 - **F-357** (2026-12-29, measured) Desk-71's 20 patches play their demo phrases at −18.1 to −17.9 LUFS with true peaks of at most −2.6 dBTP, and eight hard notes together stay below full scale in all of them. Nobody has judged them by ear.
   Evidence: `notes/levels.tsv`, `scripts/levels.py`.
-  Superseded by F-534 (2026-12-30): the patches were tuned to the new circuits.
+  Superseded by F-543 (2026-12-30): the patches were tuned to the new circuits.
 - **F-128** (2026-12-29, measured) Phase-74's delay is within 0.05 ms of its knob from 0.1 to 30 ms, and at 1 ms it cuts more than 20 dB at 0.5, 1.5 and
   9.5 kHz and less than 0.5 dB between. Switching it on at a mix of 15 to 50 % changes the level by 0.2 to 0.8 dB. It costs
   0.28 % of one core at 48 kHz on an M5 Pro. Evidence: `crates/synth-dsp/src/fx/tests.rs`,

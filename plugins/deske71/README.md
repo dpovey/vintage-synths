@@ -59,7 +59,7 @@ the lit FORWARD or REVERSE stops a sequence. A sequence that waits after loading
 - **OCTAVE FILTER BANK:** eight bands, each with a level.
 - **ENVELOPE SHAPERS:** a signal goes in and comes out shaped, over DELAY, ATTACK, ON and DECAY. The two TRAPEZOIDS are the same shape as voltages, upside down left of their middle; the second one is a stage late: it rises during the first one's ON. MODE is one
   of FREE RUN (it repeats), HOLD ON (a key holds it), SINGLE CYCLE and MULTI CYCLE (it repeats while the key is held).
-- **REVERBERATIONS** are two pairs of springs. **RING MODULATORS** give the sums and differences of what goes into A and B, and nothing for a voltage that stands still. B takes louder sounds cleanly than A.
+- **REVERBERATIONS** are two pairs of springs. **RING MODULATORS** give the sums and differences of what goes into A and B, and nothing for a voltage that stands still. B stays clean with louder sounds than A does.
 - **RANDOM VOLTAGES:** two new ones at each step, with a key. MEAN is the time between steps and VARIANCE how much it varies.
 - **SLEW** makes a voltage slide. **FOLLOWER** turns a sound's loudness into a voltage, **PITCH TO VOLTAGE** its pitch.
 - **CHANNELS** go to the left and right of the one stereo output with PAN. FILTER takes away the top left of its middle and the bottom right of it.
