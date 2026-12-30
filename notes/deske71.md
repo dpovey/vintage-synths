@@ -60,7 +60,7 @@ themselves are of about 1973, with letters for each issue. They fit the [specifi
 The drawings confirm what was there for the slew limiters (32/12), the envelopes' four stages and shaper (32/02, 32/03) and the matrices.
 
 **Without a drawing, and left as they were:** the low-pass filters (their sheet, 32/00 sheet 1, isn't in the scan), the sequencer's logic and converters, the springs' own data and the meters. The low-pass filters keep the Synthi A's diode
-ladder. The pitch converter's drawing has a ladder of the same form, which makes that likely, not certain.
+ladder. The pitch converter's drawing has a ladder of the same form, which makes that likely, not certain. The springs are duller than the specification's "useful" 30 Hz to 12 kHz ([F-544](findings.md#desk-e71-based-on-the-ems-synthi-100)).
 
 **Drawn, and left as they were on purpose,** because they would move saved patches or make playing late:
 

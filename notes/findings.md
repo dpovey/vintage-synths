@@ -1036,6 +1036,9 @@ Sources:
   Evidence: `cargo test --release -p deske71 folds -- --ignored --nocapture`.
 - **F-543** (2026-12-30, measured) After tuning seven of Desk-E71's 20 patches to the new circuits and setting the faders of those that needed it, all play their demo phrases at −18.1 to −17.9 LUFS with true peaks of at most −2.5 dBTP, and eight hard notes together stay below full scale in
   all of them. Nobody has judged them by ear. Evidence: `notes/levels.tsv`, `scripts/levels.py`.
+- **F-544** (2026-12-30, measured) Desk-E71's springs are duller than the Specification: it gives them a "useful frequency range" of 30 Hz to 12 kHz (Drawings, page 6). Ours, against 1 kHz, are 9 dB down at 32 Hz, 6 dB at 4 kHz, 14 dB at 8 kHz and 21 dB at 12 kHz.
+  Their colour is Grid-E71's guess. The Specification doesn't say how many decibels "useful" allows, nor whether the chirps reach that high, and the drawings don't name the spring unit, so nothing was changed. F-347 checked the springs' times and decay only.
+  Evidence: `crates/synth-dsp/src/springs.rs` (`TOP_HZ`, `FOOT_HZ`), noise through the reverberation at full mix. Affects: any claim that the reverberation sounds like a Synthi 100's.
 - **F-346** (2026-12-29, unverified, sourced) The Synthi 100 has two envelope followers and three slew limiters, not one of each as EMS's product list suggests, and also a random voltage generator, two joysticks, eight output channels, an
   oscilloscope and a frequency meter (Specification, Manual).
 - **F-347** (2026-12-29, measured) The figures of F-345 hold in the engine: ranges and dials, volts, the envelope's times and 60 dB, 0.5 V for 6 dB, ring modulator inputs 60 dB down, bands, springs. The low-pass filters sing within 32 cents of their dial from 100 Hz to
