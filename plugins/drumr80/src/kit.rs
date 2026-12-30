@@ -8,6 +8,7 @@ use synth_dsp::{
     Noise,
     accent::audio_taper,
     circuit::{Circuit, Filter, GROUND, Node},
+    solver::{In, Module, Out, Side},
     swing::Swing,
 };
 
@@ -290,8 +291,8 @@ pub struct Tom {
     pulse: Trigger,
     edges: [Edges; 2],
     share: [f32; 2],
-    /// The tom and the conga.
-    body: [Dial<3, 3>; 2],
+    /// The tom and the conga, each with its diodes; the first two moving parts are TUNING's track on either side of its wiper.
+    body: [Module<2, 4, 1, 0, 1>; 2],
     conga: bool,
     /// C72: how loud the noise is that stands for the room; it is only behind the toms.
     room: f32,
@@ -321,23 +322,12 @@ const LOW: TomParts = TomParts { edge: 0.0068, down: 4.7e3, conga_down: 1.5e3, a
 const MID: TomParts = TomParts { edge: 0.0027, down: 6.8e3, conga_down: 2.2e3, a: (0.027, 0.0082), b: (0.012, 0.027), room: 0.033, room_high: 0.033, room_low: 0.015 };
 const HIGH: TomParts = TomParts { edge: 0.0027, down: 5.6e3, conga_down: 1.5e3, a: (0.027, 0.0), b: (0.0056, 0.022), room: 0.033, room_high: 0.027, room_low: 0.01 };
 
-/// The current through two germanium diodes back to back, behind `ohms`, when they would have `v` volts without it.
-#[inline]
-fn germanium(v: f32, ohms: f32) -> f32 {
-    const IS: f32 = 1e-6;
-    const N: f32 = 1.5 * 0.02585;
-    let size = v.abs();
-    let mut x = size.min(N * (size / (2.0 * IS * ohms)).asinh());
-    for _ in 0..3 {
-        let e = (x / N).exp();
-        x -= (x + ohms * IS * (e - 1.0 / e) - size) / (1.0 + ohms * IS / N * (e + 1.0 / e));
-    }
-    (size - x) / ohms * v.signum()
-}
+/// A germanium diode: amperes, and volts for each factor e.
+const GERMANIUM: (f64, f64) = (1e-6, 1.5 * 0.02585);
 
 impl Tom {
     fn new(p: TomParts, sr: f32) -> Self {
-        let body = [false, true].map(|conga| Dial::new(|tuning| {
+        let body = [false, true].map(|conga| {
             let plus = |(a, b): (f64, f64)| (a + if conga { 0.0 } else { b }) * 1e-6;
             let mut c = Circuit::default();
             let input = c.source();
@@ -348,10 +338,14 @@ impl Tom {
             c.amplifier(GROUND, minus, back);
             c.resistor(back, mid, 820e3);
             c.resistor(mid, wiper, 1e3);
-            c.resistor(end, wiper, 500.0 * tuning + 1.0);
-            c.resistor(wiper, GROUND, 500.0 * (1.0 - tuning) + 1.0);
-            c.build([input, mid, end], [back, mid, end], sr as f64)
-        }));
+            c.swept(end, wiper, 250.0);
+            c.swept(wiper, GROUND, 250.0);
+            // moving and bending parts alone don't determine a node; this is nothing beside the track
+            c.resistor(end, wiper, 1e9);
+            c.diode(mid, end, GERMANIUM.0, GERMANIUM.1);
+            c.diode(end, mid, GERMANIUM.0, GERMANIUM.1);
+            Module::new(&c, [In::Volts(input)], [], [Out::Volts(back, GROUND)], sr as f64)
+        });
         let ohms = [p.down, p.down * p.conga_down / (p.down + p.conga_down)];
         Self {
             pulse: Trigger::default(),
@@ -370,13 +364,11 @@ impl Tom {
         }
         let pulse = self.pulse.next();
         let input = self.edges[k].next(pulse) * self.share[k];
-        let f = self.body[k].turn(tuning.at);
-        let [_, mid, end] = f.outputs([input, 0.0, 0.0]);
-        let ohms = f.through(1, 1) - f.through(1, 2) - f.through(2, 1) + f.through(2, 2);
-        let i = germanium(mid - end, ohms);
-        let x = [input, -i, i];
-        let [body, ..] = f.outputs(x);
-        f.advance(x);
+        let f = &mut self.body[k];
+        let at = tuning.at.clamp(0.0, 1.0) as f64;
+        f.size(0, 1.0 / (500.0 * at + 1.0));
+        f.size(1, 1.0 / (500.0 * (1.0 - at) + 1.0));
+        let body = f.process([input as f64])[0] as f32;
 
         // Q52 has no supply for its base but C72, so its gain ends when that is empty
         self.room += (pulse - DIODE - self.room).max(0.0) * self.fill;

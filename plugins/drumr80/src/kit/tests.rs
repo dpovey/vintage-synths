@@ -91,3 +91,27 @@ fn cymbal_and_hats_are_as_they_are_at_a_far_higher_rate() {
         assert!(off.iter().all(|(l, d)| *l < -30.0 || d.abs() < 3.0), "{c:?}");
     }
 }
+
+/// The toms' diodes and TUNING are solved with the rest of the circuit: against themselves at eight times the rate, also while the knob turns.
+#[test]
+fn a_tom_is_as_it_is_at_a_far_higher_rate() {
+    let run = |sr: f32, parts: TomParts, volts: f32, turned: bool| -> Vec<f32> {
+        let mut tom = Tom::new(parts, sr);
+        tom.pulse.hit(volts, sr);
+        (0..(0.4 * sr) as usize).map(|i| {
+            let at = if turned { 0.5 + 0.5 * (std::f32::consts::TAU * 3.0 * i as f32 / sr).sin() } else { 0.5 };
+            tom.next(0.0, false, Knob::new(at), Knob::new(1.0), sr)
+        }).collect()
+    };
+    let rms = |x: &[f32]| (x.iter().map(|x| (*x as f64).powi(2)).sum::<f64>() / x.len() as f64).sqrt();
+    for (name, parts) in [("low", LOW), ("mid", MID), ("high", HIGH)] {
+        for (volts, turned) in [(4.4, false), (14.4, false), (14.4, true)] {
+            let truth: Vec<f32> = run(768e3, parts, volts, turned).into_iter().step_by(8).collect();
+            let y = run(96e3, parts, volts, turned);
+            let d: Vec<f32> = y.iter().zip(&truth).map(|(a, b)| a - b).collect();
+            let (level, rest) = (db(rms(&y), rms(&truth)), db(rms(&truth), rms(&d)));
+            println!("{name}, {volts} V, turned {turned}: {level:+.3} dB, rest {rest:.0} dB under");
+            assert!(level.abs() < 0.02 && rest > 35.0);
+        }
+    }
+}
