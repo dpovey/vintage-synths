@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-The first has a [design](phase-se68.md); no code is written. "Size" compares the rows with each other.
+This is research and a plan only: the first has a [design](phase-se68.md), and no code is written. "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -9,13 +9,16 @@ The first has a [design](phase-se68.md); no code is written. "Size" compares the
 
 | | Based on | Why now | Size | Main risk |
 |---|---|---|---|---|
-| 1 | Shin-ei Uni-Vibe | the best described pedal: circuit, values and one unit's measured light sensors | S-M | the lamp and sensors have to be fitted to one table and one plot |
-| 2 | Teletronix LA-2A | about 20 hours of a real unit, dry and compressed, free to use; its light sensor builds on the first | S-M | the slow end of the release depends on what came before |
-| 3 | Maestro FSH-1 and Musitronics Mu-Tron III | two filters that move by themselves; suit synths as much as guitars | S each | the Mu-Tron's light sensor has no measurements |
-| 4 | Shin-ei FY-2 | our first fuzz, and the smallest circuit here | S | a clipper needs care against aliasing |
-| 5 | Roland RE-201 | the tape echo that dub is known for (from memory); its loop then serves the Echoplex and the Echorec | L | tape, motor, three heads and a spring in one |
-| 6 | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its valves and transformers are most of the colour, and least described |
-| 7 | UREI 1176LN, then Fairchild 670 | the fast compressor and the valve one | M, L | no recordings we may use found |
+| 1 | Shin-ei Uni-Vibe | the best described phaser: circuit, values and one unit's measured light sensors | S-M | the lamp and sensors have to be fitted to one table and one plot |
+| 2 | Dunlop Cry Baby wah | a paper gives the main circuit's parts and the curves measured on a real one | S | needs a pedal, or something to move it, to be any use |
+| 3 | ProCo Rat, then the Big Muff in its versions, then the FY-2 | the first clipper has recordings of a Rat to check against; the others reuse it | S each | a clipper needs care against aliasing; the recorded Rat is a later version than the drawing |
+| 4 | Teletronix LA-2A | about 20 hours of a real unit, dry and compressed, free to use; its light sensor builds on the first | S-M | the slow end of the release depends on what came before |
+| 5 | Electric Mistress, then the other flangers, choruses and chip echoes | one bucket-brigade delay serves about ten pedals | M, then S each | the delay's range is known only from clones |
+| 6 | Maestro FSH-1 and Musitronics Mu-Tron III | two filters that move by themselves; suit synths as much as guitars | S each | the Mu-Tron's light sensor has no measurements |
+| 7 | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ |
+| 8 | Roland RE-201 | the tape echo that dub is known for (from memory); its loop then serves the Echoplex and the Echorec | L | tape, motor, three heads and a spring in one |
+| 9 | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its valves and transformers are most of the colour, and least described |
+| 10 | UREI 1176LN, then Fairchild 670 | the fast compressor and the valve one | M, L | no recordings we may use found |
 
 After these, take the lists below in any order.
 
@@ -35,26 +38,56 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 
 | Based on | Known for | Documents | Size |
 |---|---|---|---|
-| **Phasers and moving filters** | | | |
+| **Phasers** | | | |
 | Shin-ei Uni-Vibe | Hendrix at Woodstock, Robin Trower's "Bridge of Sighs", Pink Floyd's "Breathe" | seen: [paper](https://ccrma.stanford.edu/~champ/files/DAFx2019_paper_31.pdf) and [Keen's drawings with values](http://web.archive.org/web/20080124044136/http://geofex.com/Article_Folders/univibe/univtech.htm) | S-M |
 | Mu-Tron Bi-Phase | Lee Perry's Black Ark, Smashing Pumpkins' "Siamese Dream" ([dealer](https://soundgas.com/products/musitronics-mutron-bi-phase)) | listed: [1979 schematics on a forum](https://www.freestompboxes.org/viewtopic.php?t=24674); a service manual of 1979 was sold by musicparts.com, whose page is gone | M |
+| MXR Phase 45, 90 and 100 | [Eddie Van Halen, "Eruption"](https://en.wikipedia.org/wiki/MXR_Phase_90) (the 90) | seen: redraws of the [45](https://generalguitargadgets.com/pdf/ggg_p45_sc.pdf), [90](https://generalguitargadgets.com/pdf/ggg_p90_sc.pdf) and [100](https://generalguitargadgets.com/pdf/ggg_p100_sc.pdf); [paper on a Phase 90 clone](https://dafx14.fau.de/papers/dafx14_felix_eichas_physical_modeling_of_the_.pdf), whose transistors were measured | S each |
+| Electro-Harmonix Small Stone | Jean-Michel Jarre (from memory) | listed: a [schematic](https://mirosol.kapsi.fi/2014/09/ehx-small-stone-eh4800-phase-shifter/), on a page that opens nearly empty | S |
+| EMS Synthi Hi-Fli | [David Gilmour, 1972 and 1973](https://soundgas.com/blogs/news/ems-synthi-hifli) | listed: a scan of the service manual that [builders find hard to read](https://www.madbeanpedals.com/forum/index.php?topic=29282.0) | L |
+| **Wahs and moving filters** | | | |
+| Dunlop Cry Baby, Vox V847 | [Jimi Hendrix, "Voodoo Child"; "Theme from Shaft"](https://en.wikipedia.org/wiki/Wah-wah_pedal), for wahs in general | seen: [paper with the main circuit's values and the measured curves](https://www.hsu-hh.de/ant/wp-content/uploads/sites/699/2017/10/Holters-Z%C3%B6lzer-2011-Physical-Modelling-of-a-Wah-wah-Effect-Pedal-as-a-Case-Study-for-Application-of-the-Nodal-DK-Method-to-Circuit.pdf); [stage by stage](https://electrosmash.com/posts/crybaby-gcb-95-analysis/), which has the input stage that the paper leaves out, and puts the peak at 450 Hz to 1.6 kHz; [Vox redraw](https://generalguitargadgets.com/pdf/ggg_wah_vox847_sc.pdf), without the inductor's value | S |
 | Mu-Tron III | [Bootsy Collins](https://www.guitarworld.com/features/the-mu-tron-iii-without-it-there-aint-no-bootsy) | [patent](https://patents.google.com/patent/US3911776A/en); seen in part: [redraw](https://generalguitargadgets.com/pdf/ggg_neutron_sc.pdf) | S |
 | Maestro FSH-1 | Frank Zappa (from memory) | seen: [redraw with every value](https://generalguitargadgets.com/pdf/ggg_fsh_sc_orig.pdf) | S |
+| MXR Envelope Filter | a filter that opens with how hard you play; a clock switches its parts on and off to move it | seen: [redraw](https://generalguitargadgets.com/wp-content/uploads/mxr_envelope_filter_sc.gif) | S |
 | Systech Harmonic Energizer | [Frank Zappa, Adrian Belew](https://delicious-audio.com/interchange-noises-on-air/) | listed: [a hobbyist's tracing](https://www.freestompboxes.org/viewtopic.php?t=6686&start=140), its values corrected over several pages | S-M |
-| EMS Synthi Hi-Fli | [David Gilmour, 1972 and 1973](https://soundgas.com/blogs/news/ems-synthi-hifli) | listed: a scan of the service manual that [builders find hard to read](https://www.madbeanpedals.com/forum/index.php?topic=29282.0) | L |
-| **Fuzz and distortion** | | | |
+| **Flangers** | | | |
+| Electro-Harmonix Deluxe Electric Mistress | Andy Summers of The Police (from memory) | seen: [redraw with its first chip, the SAD1024](https://generalguitargadgets.com/pdf/ggg_dmist_sc.pdf); [a clone's document with schematic](https://madbeanpedals.com/projects/_folders/FilterMod/pdf/CurrentLover24.pdf) | M, for the delay it brings |
+| MXR 117 | Eddie Van Halen, "Unchained" (from memory) | no maker's found; seen: [a clone's schematic](https://madbeanpedals.com/projects/_folders/FilterMod/pdf/Collosalus2022.pdf), with another delay chip | S |
+| Boss BF-2 | Robert Smith of The Cure (from memory) | seen: [a clone's schematic](https://madbeanpedals.com/projects/_folders/FilterMod/pdf/Fraudhacker.pdf); listed: [the factory's](https://elektrotanya.com/boss_bf-2_flanger_sch.pdf/download.html) | S |
+| A/DA Flanger | its very wide sweep (from memory) | none that opens found | S-M |
+| **Choruses** | | | |
+| Boss CE-1, Roland Dimension D | the first chorus pedal; studio chorus | [what each can be matched to](vintage-choruses.md) | S each |
+| Boss CE-2 | the small chorus pedal | seen: [factory schematic](https://generalguitargadgets.com/wp-content/uploads/BossCE-2.gif); [stage by stage](https://electrosmash.com/posts/boss-ce2-analysis/) | S |
+| Boss DC-2 | the Dimension D as a pedal | seen: [factory schematic](https://generalguitargadgets.com/wp-content/uploads/BossDC-2.gif) | S-M |
+| Electro-Harmonix Small Clone | [Kurt Cobain, "Come As You Are"](https://catalinbread.com/blogs/kulas-cabinet/electro-harmonix-small-clone) | no schematic seen. The same page says that units had either of two delay chips | S |
+| Ibanez CS-9 | stereo chorus | seen: [schematic](https://generalguitargadgets.com/wp-content/uploads/IbanezCS9.gif) | S |
+| **Fuzz** | | | |
+| Electro-Harmonix Big Muff | [Carlos Santana, David Gilmour](https://en.wikipedia.org/wiki/Big_Muff); [J Mascis](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part2.html) | seen: redraws of the [Triangle](https://generalguitargadgets.com/pdf/ggg_bmp_tri_sc.pdf), [Ram's Head](https://generalguitargadgets.com/pdf/ggg_bmp_ram_sc.pdf), [late 1970s](https://generalguitargadgets.com/pdf/ggg_bmp_l70_sc.pdf) and [Green Russian](https://generalguitargadgets.com/pdf/ggg_bmp_rusg_sc.pdf), which are one circuit with other values; [stage by stage](https://electrosmash.com/posts/big-muff-pi-analysis/); [the versions' history](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part1.html) | S for all four |
+| Dallas Arbiter Fuzz Face, Rangemaster | Jimi Hendrix; Brian May (from memory) | seen: [Fuzz Face redraw](https://generalguitargadgets.com/pdf/ggg_ff5_sc_pnp.pdf); stage by stage: [Fuzz Face](https://electrosmash.com/posts/fuzz-face-analysis/), [Rangemaster](https://electrosmash.com/posts/dallas-rangemaster-analysis/) | S each |
 | Shin-ei FY-2 | [William Reid of The Jesus and Mary Chain](https://en.wikipedia.org/wiki/Shin-ei_Companion_FY-2) | [redraw](https://generalguitargadgets.com/pdf/ggg_secf_sc.pdf) | S |
-| Boss HM-2 | [Entombed's "Left Hand Path"](https://catalinbread.com/blogs/kulas-cabinet/boss-hm-2) | [its tone circuit explained](https://forum.pedalpcb.com/threads/tone-stacks-part-3-tube-screamer-hm-2-gyrators.8557); no factory schematic found | S-M |
 | Interfax Harmonic Percolator | [Steve Albini](https://sonicstate.com/news/2026/06/17/steve-albinis-rare-fuzzbox-revisited/) | none of the maker's found, though many copies exist | S |
-| Octavia, Foxx Tone Machine, Ampeg Scrambler, Maestro Brassmaster | octave fuzzes | [redraws of all four](https://generalguitargadgets.com/how-to-build-it/technical-help/schematics/) | S each |
-| Big Muff, Fuzz Face, Rangemaster, Klon Centaur | the standards | [calculated stage by stage](https://electrosmash.com/big-muff-pi-analysis) | S each |
-| **Echo and chorus** | | | |
+| Octavia, Foxx Tone Machine, Ampeg Scrambler, Maestro Brassmaster | octave fuzzes | seen: redraws of the [Octavia](https://generalguitargadgets.com/pdf/ggg_toct_sc.pdf), [Tone Machine](https://generalguitargadgets.com/pdf/ggg_ftm_sc.pdf) and [Scrambler](https://generalguitargadgets.com/pdf/ggg_scramb_sc.pdf); listed: the [Brassmaster](https://generalguitargadgets.com/pdf/ggg_brassm_sc.pdf) | S each |
+| **Overdrive and distortion** | | | |
+| ProCo Rat | [Jeff Beck, Kurt Cobain, Graham Coxon](https://en.wikipedia.org/wiki/Pro_Co_RAT) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_rodent_sc.pdf). Its slow amplifier chip, the LM308, shapes the sound, so the model needs that chip's speed limit. ProCo had changed to the OD07DP by 1996 | S |
+| Ibanez Tube Screamer | [Stevie Ray Vaughan](https://en.wikipedia.org/wiki/Ibanez_Tube_Screamer) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_its8_sc.pdf); [stage by stage](https://electrosmash.com/posts/tube-screamer-analysis/) | S |
+| Klon Centaur | its price second-hand (from memory) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_kc_sc.pdf); [stage by stage](https://electrosmash.com/posts/klon-centaur-analysis/) | S |
+| Boss DS-1, MXR Distortion +, Marshall Guv'nor and Bluesbreaker | the everyday ones | stage by stage: [DS-1](https://electrosmash.com/posts/boss-ds1-distortion-analysis/), [Distortion +](https://electrosmash.com/posts/mxr-distortion-plus-analysis/), [Guv'nor](https://electrosmash.com/posts/marshall-guvnor-analysis/); seen: [Bluesbreaker redraw](https://generalguitargadgets.com/pdf/ggg_mbb_sc.pdf) | S each |
+| Boss HM-2 | [Entombed's "Left Hand Path"](https://catalinbread.com/blogs/kulas-cabinet/boss-hm-2) | [its tone circuit explained](https://forum.pedalpcb.com/threads/tone-stacks-part-3-tube-screamer-hm-2-gyrators.8557); no factory schematic found | S-M |
+| **Echo** | | | |
 | Roland RE-201 | dub (from memory) | [service notes, 28 pages](https://archive.org/details/Roland_RE-101_RE-201_Service_Manual), opened but not read | L |
 | Maestro Echoplex EP-3 | Jimmy Page, Eddie Van Halen (from memory) | listed: [owner's and service manual, with its schematic](https://archive.org/details/maestro_ECHOPLEX_OWNER-SERVICE_MANUAL) | M after the RE-201 |
 | Binson Echorec | Pink Floyd (from memory) | only a schematic for sale found | M after the RE-201 |
-| Boss CE-1, Roland Dimension D | the first chorus pedal; studio chorus | [what each can be matched to](vintage-choruses.md) | S each |
-| Electro-Harmonix Electric Mistress | flanger | [redraw](https://generalguitargadgets.com/pdf/ggg_dmist_sc.pdf) | S-M |
+| Boss DM-2 | a dark, short echo | seen: [factory schematic](https://generalguitargadgets.com/wp-content/uploads/BossDM-2v1.gif) | S |
+| Electro-Harmonix Deluxe Memory Man | [The Edge of U2, "I Will Follow"](https://en.wikipedia.org/wiki/Electro-Harmonix) (a Memory Man) | seen: [a clone's schematic](https://madbeanpedals.com/projects/_folders/Delay/pdf/TotalRecall24.pdf); about 550 ms at most | S-M |
+| **Pedal compressors** | | | |
+| MXR Dyna Comp, Ross | country guitar (from memory) | [Dyna Comp stage by stage](https://electrosmash.com/posts/mxr-dyna-comp-analysis/); seen: [Ross redraw](https://generalguitargadgets.com/pdf/ggg_dnr_ross_sc.pdf) | S |
+| Dan Armstrong Orange Squeezer | a compressor with one knob | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_osq_sc.pdf) | S |
+| **Pitch, tremolo and the rest** | | | |
+| Boss OC-2 | one and two octaves down | how such octavers work, in [the Valve Wizard's own design](https://valvewizard.co.uk/uboat.html); no schematic seen | S |
+| Electro-Harmonix Micro Synthesizer | a guitar turned into a synth voice | none that opens found | M |
 | DigiTech Whammy | pitch pedal | none found; it is a computer whose program isn't published. Last, or by ear only | ? |
+| Fender amplifier tremolos | three kinds: valve bias, light sensor and harmonic | [the kinds described](https://reverb.com/news/the-6-types-of-tremolo-explained), listed. The light-sensor kind builds on the Uni-Vibe's lamp | S |
+| Heil Talk Box | Peter Frampton (from memory) | seen: [drawing](https://generalguitargadgets.com/pdf/ggg_talkbox_heil_sc.pdf). It is a loudspeaker and a tube: the player's mouth is the effect, so a plug-in would be a [vocoder](vocoder.md) or a set of vowels | ? |
 
 ## Studio units
 
@@ -82,7 +115,7 @@ Our compressor is already modelled on one, the dbx 160 (F-264). It is a clean on
 | What | Terms | Use |
 |---|---|---|
 | [SignalTrain](https://huggingface.co/datasets/drscotthawley/SignalTrain-LA2A): an LA-2A at many settings of its main knob, with the dry sound | CC BY 4.0 | the LA-2A. About 20 GB, so fetch single files and not the set |
-| [EGFxSet](https://egfxset.github.io/): guitar notes dry and through 12 effects, a Boss CE-3 among them | [CC BY 4.0](vintage-choruses.md#ce-3) | the CE-3; its other models are not looked up |
+| [EGFxSet](https://egfxset.github.io/): 690 single guitar notes, dry and through 12 effects ([paper](https://ccrma.stanford.edu/~iran/papers/Pedroza_et_al_ISMIR_2022.pdf)) | [CC BY 4.0](vintage-choruses.md#ce-3) | ProCo RAT2 (made in 2010, so after the LM308: it can't check that chip's part in the sound), Ibanez Tube Screamer Mini, Boss BD-2, Boss CE-3, MXR Phase 45, and a Mooer E-Lady, a copy of the Electric Mistress. Its echoes are a digital pedal's, its reverbs an amplifier's. Each effect has one setting, and the files' levels were evened out, so it can't show how loud each came out |
 
 None were found for the other units here.
 
@@ -92,13 +125,14 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 
 | Part | First needed by | Then |
 |---|---|---|
-| A lamp and its light sensors, with their lag | Uni-Vibe | LA-2A, Mu-Tron III, Bi-Phase |
-| A transistor or diode clipper at double rate or more | FY-2 | every fuzz; the 1176's dirt |
+| A lamp and its light sensors, with their lag | Uni-Vibe | LA-2A, Mu-Tron III, Bi-Phase, tremolo; the Phase 100, whose sensors are lit by LEDs without a lamp's lag |
+| A transistor or diode clipper at double rate or more | Rat | every fuzz and overdrive; the 1176's dirt |
+| A bucket-brigade delay: a clock that sweeps, the number of stages, its filters, its noise | Electric Mistress | flangers, choruses, DM-2, Memory Man. [Chorus-R82](vintage-choruses.md) has a delay line with the chip's filters to start from |
 | A tape loop with several heads | RE-201 | Echoplex, Echorec, studio tape |
 | A transformer | Pultec | Neve, Fairchild, LA-2A |
 
 ## Rules for these sources
 
-- **Redraws:** General Guitar Gadgets forbids copies of its drawings elsewhere. Link to them, and draw ours from the values.
+- **Redraws:** General Guitar Gadgets forbids copies of its drawings elsewhere, and Madbean's are copyright too. Link to them, and draw ours from the values. Both adapt a few parts for builders, so check each value against a second source.
 - **Code:** the Fairchild model [wavechild670](https://github.com/praffensperger/wavechild670) is GPL, and so is the [tape model](https://github.com/jatinchowdhury18/AnalogTapeModel) that goes with the tape paper. Work from the papers.
 - **Names:** Uni-Vibe is a trademark of Dunlop. Like all originals' names it stays out of ours: [how we name things](names.md).
