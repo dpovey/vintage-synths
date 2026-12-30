@@ -307,6 +307,10 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     pub fn input(&mut self, i: usize, x: f64) {
         self.x[i] = x;
     }
+    /// Charges the capacitor that was added as the `i`th: `x` is twice its farads by the sample rate by the volts across it.
+    pub fn charge(&mut self, i: usize, x: f64) {
+        self.s[i] = x;
+    }
     /// What came out in the last sample, with what is linked.
     #[inline]
     pub fn output(&self, i: usize) -> f64 {

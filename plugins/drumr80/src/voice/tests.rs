@@ -269,6 +269,8 @@ fn a_key_struck_in_the_middle_is_a_plain_step_and_softer_ones_are_softer() {
 
 #[test]
 fn the_closed_hi_hat_stops_the_open_one() {
+    // not the peak, which is how the six oscillators happen to stand
+    let loud = |x: &[f32]| (x.iter().map(|x| x * x).sum::<f32>() / x.len() as f32).sqrt();
     let mut p = patch();
     p.sound.open_decay = Knob::new(1.0);
     let rings = |key: Option<u8>| {
@@ -277,10 +279,10 @@ fn the_closed_hi_hat_stops_the_open_one() {
         run(&mut v, &p, 0.1);
         if let Some(k) = key { v.note_on(k, 0.5, &p) }
         let x = run(&mut v, &p, 0.3).parts.swap_remove(OpenHat as usize);
-        peak(ms(&x, 200.0, 300.0))
+        loud(ms(&x, 200.0, 300.0))
     };
     let alone = rings(None);
-    assert!(alone > 0.2);
+    assert!(alone > 0.05);
     for k in [22, 42, 44] { assert!(rings(Some(k)) < 0.05 * alone, "key {k}") }
     assert!(rings(Some(36)) > 0.99 * alone);
     // one struck a sixteenth after a closed one rings on
@@ -289,7 +291,7 @@ fn the_closed_hi_hat_stops_the_open_one() {
     run(&mut v, &p, 0.125);
     v.note_on(46, 0.5, &p);
     let late = run(&mut v, &p, 0.4).parts.swap_remove(OpenHat as usize);
-    assert!(peak(ms(&late, 300.0, 400.0)) > 0.85 * alone);
+    assert!(loud(ms(&late, 300.0, 400.0)) > 0.95 * alone);
     // nor is one that comes long after closed ones that fell while the open channel was at rest or on its way there
     for gap in [0.09, 0.125, 0.16, 0.2] {
         let mut v = Voice::new(SR);
@@ -299,7 +301,7 @@ fn the_closed_hi_hat_stops_the_open_one() {
         }
         run(&mut v, &p, 1.0);
         v.note_on(46, 0.5, &p);
-        assert!(peak(ms(&run(&mut v, &p, 0.4).parts[OpenHat as usize], 300.0, 400.0)) > 0.85 * alone, "{gap}");
+        assert!(loud(ms(&run(&mut v, &p, 0.4).parts[OpenHat as usize], 300.0, 400.0)) > 0.95 * alone, "{gap}");
     }
     // a hand on the cymbal's edge stops that one alone
     let mut v = Voice::new(SR);
