@@ -421,7 +421,12 @@ fn balance_and_touch_are_as_on_a_d_550() {
 #[test]
 fn every_width_differs_and_the_filter_opens_six_octaves_at_most() {
     assert!((0..100).all(|w| law::duty(w as f32 + 1.0) > law::duty(w as f32)));
-    assert!(law::duty(0.0) == 0.5 && (law::duty(100.0) - 0.97).abs() < 1e-4);
+    assert!(law::duty(0.0) == 0.5 && (law::duty(100.0) - 0.985).abs() < 1e-3);
+    // Glass Voices of a D-550, width 59 and touch 3, at strengths of 90 and 127: harmonics 23.7 and 31.5 are missing
+    for (strength, gap) in [(90.0 / 127.0, 23.7), (1.0, 31.5)] {
+        let width = 59.0 + 3.0 * 100.0 / 7.0 * (strength - 0.5);
+        assert!((1.0 / (1.0 - law::duty(width)) - gap).abs() < 1.0, "{} at {strength}", law::duty(width));
+    }
     assert_eq!(law::sweep(100.0, 100.0, 1.0, 4.0), 48.0);
 }
 

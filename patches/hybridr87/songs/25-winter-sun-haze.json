@@ -13,12 +13,12 @@
     "u2_wave": 1, "u2_cutoff": 52, "u2_cut_env": 43, "u2_fine": 5, "u2_ft1": 0, "u2_ft2": 66, "u2_ft3": 70, "u2_ft4":
     64, "u2_ft5": 62, "u2_fl1": 100, "u2_fl2": 50, "u2_fl3": 40, "u2_fsus": 40, "u2_at1": 26, "u2_at2": 26, "u2_at3": 0,
     "u2_at4": 9, "u2_at5": 62, "u2_al1": 32, "u2_al2": 100, "u2_al3": 98, "u2_asus": 80, "u2_vel": 17, "u2_width": 29,
-    "u_part_bal": 49, "u_ch_type": 0, "u_ch_rate": 43, "u_ch_depth": 71, "u_ch_bal": 68, "l_structure": 1, "l1_on": 1,
+    "u_part_bal": 49, "u_ch_type": 0, "u_ch_rate": 45, "u_ch_depth": 69, "u_ch_bal": 63, "l_structure": 1, "l1_on": 1,
     "l1_level": 71, "l1_wave": 1, "l1_cutoff": 50, "l1_fine": -7, "l1_at1": 44, "l1_at2": 38, "l1_at3": 36, "l1_at4":
     28, "l1_at5": 63, "l1_al1": 31, "l1_al2": 65, "l1_al3": 91, "l1_asus": 100, "l1_vel": 17, "l1_width": 29, "l2_on":
     1, "l2_level": 71, "l2_wave": 0, "l2_width": 24, "l2_fine": 7, "l2_cutoff": 48, "l2_at1": 48, "l2_at2": 42,
     "l2_at3": 31, "l2_at4": 39, "l2_at5": 63, "l2_al1": 31, "l2_al2": 66, "l2_al3": 74, "l2_asus": 100, "l2_vel": 17,
-    "l_ch_type": 1, "l_ch_rate": 37, "l_ch_depth": 79, "l_ch_bal": 72, "key_mode": 1, "room": 2, "room_bal": 38,
-    "total": 92, "volume": 0.67
+    "l_ch_type": 1, "l_ch_rate": 26, "l_ch_depth": 86, "l_ch_bal": 68, "key_mode": 1, "room": 2, "room_bal": 38,
+    "total": 92, "volume": 0.64
   }
 }

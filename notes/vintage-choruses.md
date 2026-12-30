@@ -9,7 +9,7 @@ Solina's have been matched to recordings.
 | Roland Dimension D (SDD-320) | in the service notes, for each mode | in the service notes, for each mode | the service notes; no recording we may use found |
 | Boss CE-1 | 1.28 to 4.1 ms, from the factory schematic | 0.42 to 3.08 Hz chorus, 3.08 to 11.1 Hz vibrato, second-hand | the factory schematic; no recording found |
 | ARP Solina ensemble | sweeps measured; middle, 1.95 ms, only calculated (F-119) | measured (F-119) | the service manual and recordings of a real unit, already used |
-| Boss CE-3 | not looked for | not looked for | recordings of a real pedal with the dry notes, CC BY 4.0 |
+| Boss CE-3 | MN3207, 1024 stages; delay not worked out | one sweep in 3 s to 0.27 s, ± 20 % | recordings of a real pedal with the dry notes, CC BY 4.0 |
 
 ## Dimension D
 
@@ -60,3 +60,5 @@ Two trimmers set the rates, so units differ: the circuit allows 0.61 to 0.95 Hz 
 
 [EGFxSet](https://zenodo.org/records/7044411) has electric guitar notes played dry and through a real CE-3 pedal. We have not
 downloaded it or checked its settings. It would be the first measured pedal, if a CE-3 is wanted.
+
+[Boss's service notes](https://archive.org/details/lost_manuals_Boss--CE-3--service--ID10972) of October 1982 have its schematic, with values, and the sweep's slowest and fastest times.

@@ -85,8 +85,8 @@ partial 1 in the upper and lower tone, chorus balance of the upper and lower ton
 
 - The sampled sounds, as above.
 - The display calls middle C C3.
-- The size of many settings is documented only at their ends. Between them, waves, levels, LFOs and part of the chorus follow recordings of one D-550. The reverb, the chase and
-  half of the chorus types are ours.
+- The size of many settings is documented only at their ends. Between them, waves, levels, LFOs and half of the chorus types follow recordings of one D-550. The reverb, the chase and
+  the other chorus types are ours. The two tones of a note start together; on the D-550 they are 2 to 4 ms apart.
 
 It is built from the manuals, the service notes and published descriptions, not from anybody's code. The original's
 factory bank loads with every setting in place. Against [eight of its patches on a D-550](../../notes/recordings.md#hybrid-r87-and-the-d-550), ours is 2 to 5 dB off in octave bands, 4 on average. Where the numbers come from: [findings](../../notes/findings.md#hybrid-r87-based-on-the-roland-d-50).

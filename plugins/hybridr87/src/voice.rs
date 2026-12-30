@@ -42,8 +42,6 @@ mod law {
     pub fn vibrato(v: f32, yet: f32) -> f32 { 0.0875 * (68.5 * (v / 100.0).powf(1.5) * yet).floor() }
     /// How far down an LFO takes the level, in decibels.
     pub fn sway(v: f32) -> f32 { 0.185 * v }
-    /// Twice as fast every twelve steps: read off seven patches of a D-550, at 38 to 55 (F-464).
-    pub fn chorus_hz(v: f32) -> f32 { 1.06 * ((v - 51.0) / 12.0).exp2() }
     pub fn glide(v: f32) -> f32 { if v < 0.5 { 0.0 } else { 0.01 * 500f32.powf(v / 100.0) } }
     pub fn chase(v: f32) -> f32 { 0.01 * 200f32.powf(v / 100.0) }
     /// 100 is 1, 50 is 18 dB below.
@@ -61,8 +59,9 @@ mod law {
     pub fn sweep(v: f32, touch: f32, velocity: f32, follow: f32) -> f32 { (0.36 * v * (1.0 + touch / 100.0 * (velocity - 0.5)) * follow).min(48.0) }
     /// The filter's envelope takes this much of the time that the level's does.
     pub const CUT_TIME: f32 = 0.65;
-    /// The high part of a pulse, from an even one at 0. Measured up to 40; from there ours, straight to 97 % at 100.
-    pub fn duty(width: f32) -> f32 { let w = width.clamp(0.0, 100.0); 0.5 + 0.008 * w.min(40.0) + 0.0025 * (w - 40.0).max(0.0) }
+    /// The high part of a pulse, from an even one at 0: straight on to 56, and slowly from there. Measured up to 40, and by one patch at two
+    /// strengths beyond it (F-594); 98.5 % at 100 is where that leads.
+    pub fn duty(width: f32) -> f32 { let w = width.clamp(0.0, 100.0); 0.5 + 0.008 * w.min(56.0) + 0.00083 * (w - 56.0).max(0.0) }
     /// Under this height, 54 dB down, dB no longer lead anywhere: from there it is a cube again, down to nothing.
     const LOW: f32 = 0.1;
     /// Where a level of 0 to 1 lies on the way from nothing to full. The level envelope moves along this, so evenly in dB: a tenth is 6 dB.
@@ -420,8 +419,8 @@ impl Settings {
                 high_hz: values::high_hz(p.tone(n, To::hi_hz)), high_db: p.tone(n, To::hi_db), q: values::q(p.tone(n, To::hi_q)),
             }),
             motion: both.map(|n| Motion {
-                kind: p.tone(n, To::ch_type) as usize, hz: law::chorus_hz(p.tone(n, To::ch_rate)),
-                depth: p.tone(n, To::ch_depth) / 100.0, balance: p.tone(n, To::ch_bal) / 100.0,
+                kind: p.tone(n, To::ch_type) as usize, rate: p.tone(n, To::ch_rate), depth: p.tone(n, To::ch_depth),
+                balance: p.tone(n, To::ch_bal) / 100.0, lower: n == 1,
             }),
             levels: [upper, lower, half(100.0 - room), half(room).powf(1.5), law::level(p.own(Pt::total)) * 1.95],
             room: p.own(Pt::room) as usize,

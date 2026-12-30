@@ -12,7 +12,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | [Twin-Y77](#twin-y77-and-the-cs-80) | waves, pulse width, noise, resonance, spread, how 14 fixed tones rise and fall | saw, pulse, high-pass at its lowest | resonance's scale, width modulation ±20 → ±40 points, darker noise, sine with harmonics, voices differ in level, the amplifier's decay, 13 fixed tones | release, the filter's envelope, touch, ring modulator, tremolo and chorus |
 | [Drum-K79](#drum-k79-and-the-kr-55) | all twelve sounds, one unit; its loops for steps, swing and balance | pitches within 1.5 % from 50 ms on, but for the snare drum's and the rim shot's, most times, the metal's bands | which way the toms' switch works; the hi-hats' and the cymbal's balance | volts, how the knobs turn, why the cymbal stays loud longer |
 | [Drum-R80](#drum-r80-and-the-tr-808) | all sixteen sounds at up to 25 settings, three units | bass drum, toms, rim shot, maracas, cymbal, accents | snare drum's tones, wires and length, closed hi-hat; not yet [the hand clap](#proposed-corrections) | volts, the noise's own spectrum, how the knobs turn |
-| [Hybrid-R87](#hybrid-r87-and-the-d-550) | the factory bank's settings, eight factory patches made of waves only, one unit | patch files, pitches, harmonics of open waves, length of times | the filter, the level envelope, touch on the level, partial balance, ring modulator, LFOs, Chorus 1's rate and depth, the sides of output modes 2 to 4 | reverb, half of the chorus types, vibrato by lever and touch; its sampled sounds are our own |
+| [Hybrid-R87](#hybrid-r87-and-the-d-550) | the factory bank's settings, eight factory patches made of waves only, one unit | patch files, pitches, harmonics of open waves, length of times | the filter, the level envelope, touch on the level, partial balance, ring modulator, LFOs, Chorus 1 and 2 and Dimension, Tremolo's rate, the sides of output modes 2 to 4 | reverb, half of the chorus types, vibrato by lever and touch; its sampled sounds are our own |
 | [Quad-R78](#quad-r78-and-the-jupiter-4) | saw, square and pulse on 18 keys; spread, glide and arpeggio | saw, square, spread, glide | nothing | why the pulse's width follows the keys there, filter, envelopes |
 | [String-A74](#string-a74-and-the-solina) | tuning, 26 keys' harmonics, ensemble, release, crescendo | all five, the highest keys apart | set from these recordings | bass cut and bass level, stereo |
 | [Sample-F83](#sample-f83-and-the-fairlight-cmi) | playback rate of one low note, the images around it | rate, and a staircase through a low-pass | nothing | filter's slope and range, envelopes, loops, vibrato, touch, sampling |
@@ -54,9 +54,9 @@ Twin-Y77's changed all of its own. Its house patches and three of its song patch
 | Rubber Bass, Mono-R82 | SUB 0.7 → 1, its highest | the sub is still 2.6 dB weaker against the saw, and the patch 1.9 LUFS quieter |
 | Sub Floor, Mono-R82 | volume 0.95 → 1, its highest; SUB was at its highest already | the patch is 4.6 LUFS quieter |
 | All 27 of Hybrid-R87 | levels, touch, envelope times and levels, cutoffs, filter envelopes, pulse widths, partial balance, rates and depths of LFOs and chorus, volume | sound as before: within 0.2 LUFS, and octave bands within 0.2 to 2.4 dB rms over the demo phrase, struck hard or softly |
-| Under the Pier, Hybrid-R87 | upper chorus depth 100, its highest | its flanger sweeps 0.6 as far as before |
-| Ring of Keys, Hybrid-R87 | lower chorus depth 100, its highest | its Dimension sweeps 0.8 as far as before |
-| Wrong Side of the Tape, Hybrid-R87 | lower filter envelope 100, its highest, and cutoff 40 | its filter opens by 4.5 octaves for the former 5.6 |
+| Under the Pier, Hybrid-R87 | upper chorus depth 100, its highest | its flanger sweeps 0.6 as far as before; of 40 to 100 other settings none came nearer |
+| 16 of those, with Chorus 1, Chorus 2 or Dimension, Hybrid-R87 | chorus rate, depth and balance, volume; one pulse width, 44 → 41, in Steel and Straw | sound as before: within 0.2 LUFS, octave bands within 1.3 to 3.3 dB rms, sides against middle within 1.1 dB |
+| Wrong Side of the Tape, Hybrid-R87 | lower filter envelope 100, its highest, and cutoff 40 | its filter opens by 4.5 octaves for the former 5.6, short at the bottom; of 40 to 100 other settings none came nearer |
 
 ## Method
 
@@ -284,7 +284,7 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
 
 ## Hybrid-R87 and the D-550
 
-The D-550 is the D-50 without its keyboard. 12bitz sampled 52 of its factory patches every three semitones, at one to three strengths: with their chorus, without their reverb, 17 cents sharp and held for 3 to 6.5 s, by patch. The factory's own bank of 64 as a SysEx file loads into Hybrid-R87
+The D-550 is the D-50 without its keyboard. 12bitz sampled 52 of its factory patches every three semitones, at one to three strengths: with their chorus, without their reverb (but for Horn Section), 17 cents sharp and held for 3 to 6.5 s, by patch. The factory's own bank of 64 as a SysEx file loads into Hybrid-R87
 with every name and value in place, so both play the same settings; ours was measured with its reverb off, tuned alike and held as long. Sampled sounds can't be compared, as ours are our own. That leaves eight patches made of waves only. This is how far ours is from the recordings, in dB: octave bands in steps of 50 ms over whole notes, averaged over the keys 42, 54, 66 and 78, most of which played no part in the fitting.
 
 | Patch | Struck hardest | Struck softest | Before the corrections |
@@ -305,18 +305,42 @@ with every name and value in place, so both play the same settings; ours was mea
 - **The filter** counts its cutoff from the partial's own pitch, 8 steps an octave from 38. Read from held harmonics: Soundtrack at 49 lies 1.45 octaves over its pitch, Spacious Sweep at 48 lies 1.2 over, Afterthought at 36 lies 0.2 below.
 - **Edges.** At a low cutoff the pulse's width has no effect on the D-550, as its two edges take up all of the low part. Soundtrack's harmonics fit that within 0.2 to 2.4 dB on 11 keys. So Afterthought's saw, set an octave below the key, is a sine at the key's pitch.
 - **The filter's envelope** opens it by 0.36 steps for each step of its setting at a middling strength, up to half as much more or less with touch, in 0.65 of the level's time.
-- **Pulse width and ring** are fits: 0.8 % of the cycle for each step of the width, measured from 24 to 40 only, and a product 12 dB below two full partials, from two patches.
+- **Pulse width and ring** are fits: 0.8 % of the cycle for each step of the width, from 24 to 40 and, on Glass Voices alone, on to 56; and a product 12 dB below two full partials, from two patches.
 - **Levels** move evenly in dB: 60 dB in the time set for a fall, 0.6 of that time for a rise, 0.3 for one from silence. Spacious Sweep comes within 3 dB of its top after 0.14 s there and 0.16 s here.
 - **LFOs:** the rate doubles every 10 steps, vibrato goes in steps of 9 cents, and a triangle starts at its lowest pitch and highest level.
-- **Chorus:** the rate doubles every 12 steps, and the delayed sound is 3 dB below the direct one at a balance of 50.
+- **Chorus** has a [section of its own](#the-d-550s-chorus).
 - **Partial balance** under 50 makes partial 2 quieter. **Touch** on a level adds over a strength of 100 and takes away under it, 0.72 dB for each step and unit of strength.
 
 **Unverified:**
 
 - **Left and right in output modes 2 to 4.** The recordings have the lower tone at the left, on two patches. The manuals don't say, so it could be how that unit was wired; we follow it as the likelier.
-- **Chorus types.** Flanger 1, Feedback, Tremolo and Chor Trem weren't measured. Flanger 2 and Dimension rest on one patch each, and Chorus 2 is set like Chorus 1.
-- **Vibrato by lever and by touch**, negative touch on a level, how far LFOs move the filter and the width, and pulse widths over 40.
+- **Chorus types.** No recorded patch uses Flanger 1 or Feedback, and the one with Chor Trem was recorded in mono. Of Flanger 2 only the rate is known, of Tremolo not the depth, of Dimension not how its rate goes on over 41.
+- **Vibrato by lever and by touch**, negative touch on a level, how far LFOs move the filter and the width, and pulse widths over 56 (F-595).
+- **The start of two tones.** On Stereo Polysynth the upper one leads by 2.1 to 3.9 ms; ours start together (F-597).
 - **Reverb**, which the recordings leave out, and how loud patches are beside each other, as each was recorded at its own level.
+
+### The D-550's chorus
+
+An echo at each side, turned over at one of them: the upper tone's at the left, the lower's at the right. Two triangles move them, one side later while the other comes earlier. One step of rate is 100/1024 Hz (0.098), one of depth 1/16 ms.
+
+| Type | Echo | Steps of rate | Steps of depth | Read from |
+|---|---|---|---|---|
+| Chorus 1 | 15.53 ms | rate − 45 and rate − 36, at least 1 | depth − 48 and depth − 49, at least 0 | Combie Strings, Spacious Sweep, Velo-Brass; Jete Strings and Cathedral Organ foretold |
+| Chorus 2 | 28.52 ms and 19.50 | − 31 and − 20 | − 45 and − 48 | Combie Strings; weakly Pianissimo |
+| Dimension | 3.56 ms | 1 and 1 at 41; − 40 assumed over it | 13 together at 52, 0 at 20 | Synthetic Electric; Pipe Solo standing still |
+| Tremolo | none; the left is 105° behind the right | − 21 | not to be told | Slow Rotor, Gamelan Bell |
+| Flanger 2 | not to be told | − 41, or the law it had | not to be told | Afterthought, Pizzagogo |
+
+**The echo is found in the noise between the harmonics,** where it doesn't depend on what the partials are; so patches with sampled sounds serve too. Each moment of one side is compared with the middle a little earlier, and one set of rates and depths has to fit all keys, each with a start of its own. Echoes put on our own dry renders come back at the settings given, but a flanger only on two keys.
+
+**Its strength is known only as a sum.** What follows the path is as strong as the balance says, 0.44 at 44. The sides hold twice that much energy, on patches of every balance up to 50, and what the rest is wasn't found (F-591). Ours puts all of it into the echo, so it is about as wide as the D-550.
+
+| Over 52 patches, at the strongest layer | Before | Now |
+|---|---|---|
+| Sides against middle, by octave | 4.5 dB off | 3.7; nearer on 37, farther on 9 |
+| Third-octave bands every 50 ms | 10.3 dB off | 10.2; nearer on 32, farther on 10 |
+
+The bands are far off on most of the 52 because their sampled sounds are our own.
 
 ## Quad-R78 and the Jupiter-4
 

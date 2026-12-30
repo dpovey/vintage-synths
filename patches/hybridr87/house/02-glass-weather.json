@@ -9,13 +9,13 @@
     "u1_at1": 0, "u1_at2": 62, "u1_at3": 73, "u1_at4": 26, "u1_at5": 61, "u1_al1": 100, "u1_al2": 59, "u1_al3": 0,
     "u1_asus": 0, "u1_vel": 17, "u1_width": 29, "u2_on": 1, "u2_level": 100, "u2_wave": 0, "u2_coarse": 55, "u2_cutoff":
     59, "u2_at1": 0, "u2_at2": 52, "u2_at3": 61, "u2_at4": 26, "u2_at5": 57, "u2_al1": 100, "u2_al2": 61, "u2_al3": 0,
-    "u2_asus": 0, "u2_vel": 17, "u2_width": 29, "u_part_bal": 57, "u_ch_type": 0, "u_ch_rate": 37, "u_ch_depth": 57,
-    "u_ch_bal": 65, "l_structure": 1, "l1_on": 1, "l1_level": 69, "l1_wave": 1, "l1_cutoff": 48, "l1_resonance": 6,
+    "u2_asus": 0, "u2_vel": 17, "u2_width": 29, "u_part_bal": 57, "u_ch_type": 0, "u_ch_rate": 42, "u_ch_depth": 65,
+    "u_ch_bal": 60, "l_structure": 1, "l1_on": 1, "l1_level": 69, "l1_wave": 1, "l1_cutoff": 48, "l1_resonance": 6,
     "l1_fine": 6, "l1_cut_lfo": 14, "l1_cut_sel": 2, "l1_at1": 64, "l1_at2": 58, "l1_at3": 53, "l1_at4": 51, "l1_at5":
     67, "l1_al1": 31, "l1_al2": 66, "l1_al3": 83, "l1_asus": 100, "l1_vel": 17, "l1_width": 29, "l2_on": 1, "l2_level":
     69, "l2_wave": 1, "l2_cutoff": 48, "l2_resonance": 6, "l2_fine": -6, "l2_at1": 66, "l2_at2": 60, "l2_at3": 60,
     "l2_at4": 0, "l2_at5": 67, "l2_al1": 31, "l2_al2": 66, "l2_al3": 96, "l2_asus": 100, "l2_vel": 17, "l2_width": 29,
-    "l_l2_rate": 36, "l_ch_type": 1, "l_ch_rate": 36, "l_ch_depth": 79, "l_ch_bal": 72, "key_mode": 1, "room": 16,
-    "room_bal": 40, "balance": 54, "total": 92, "volume": 0.67
+    "l_l2_rate": 36, "l_ch_type": 1, "l_ch_rate": 26, "l_ch_depth": 85, "l_ch_bal": 68, "key_mode": 1, "room": 16,
+    "room_bal": 40, "balance": 54, "total": 92, "volume": 0.64
   }
 }
