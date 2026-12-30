@@ -243,6 +243,8 @@ pub struct Module<const S: usize, const B: usize, const E: usize, const L: usize
     breath: Breath,
     /// Samples in a row that were silent.
     pub(crate) silent: usize,
+    /// Samples that didn't settle.
+    pub missed: usize,
     /// Without what is linked; and for a unit of each of that.
     open: [f64; B],
     open_outs: [f64; O],
@@ -287,7 +289,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             states, parts, outs,
             curves: std::array::from_fn(|i| c.bends[i].curve),
             sizes: std::array::from_fn(|i| c.bends[i].size),
-            s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, flat: 1.0, moved: true, breath: Breath::default(), silent: 0, linked: [0.0; L],
+            s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, flat: 1.0, moved: true, breath: Breath::default(), silent: 0, missed: 0, linked: [0.0; L],
             open: [0.0; B], open_outs: [0.0; O], for_link: [[0.0; L]; B], told: [0.0; O], per: [[0.0; L]; O],
         }
     }
@@ -528,6 +530,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     fn give_up(&mut self) {
         (self.v, self.told, self.linked) = ([0.0; B], [0.0; O], [0.0; L]);
         self.silent += 1;
+        self.missed += 1;
         if self.silent >= STUCK || !self.s.iter().all(|s| s.is_finite()) { self.reset() }
     }
     fn reset(&mut self) {

@@ -492,6 +492,7 @@ fn anything_goes_without_blowing_up_allocating_or_going_on_for_ever() {
             match dice(60) { 0 => v.all_off(), 1 => v.reset(), 2 => v.press(49, 1.0), 3 => v.note_off(RUN_KEY, &p), _ => {} }
             let (mut l, mut r) = ([0.0; 32], [0.0; 32]);
             v.render(&p, &mut l, &mut r);
+            assert_eq!(v.kit.missed(), 0, "samples without an answer at {i}, {sr} Hz");
             for x in l.iter().chain((0..CHANNELS).flat_map(|c| v.part(c))) {
                 assert!(x.is_finite() && x.abs() <= MAKE_UP, "{x} at {i}, {sr} Hz");
                 loudest = loudest.max(x.abs());

@@ -1022,6 +1022,12 @@ impl Kit {
             }
         }
     }
+    /// Samples that found no answer, and were silent.
+    #[cfg(test)]
+    pub fn missed(&self) -> usize {
+        self.toms.iter().flat_map(|t| &t.body).map(|b| b.missed).sum::<usize>() + self.rim.snap.missed + self.maracas.out.missed
+            + self.cymbal.high.missed + self.cymbal.mid.missed + self.cymbal.dull.missed + self.open.out.missed + self.closed.body.missed
+    }
     /// One sample of each channel that is `awake`, in volts at its own output jack.
     #[inline]
     pub fn next(&mut self, s: &Sound, awake: &[bool; CHANNELS]) -> [f32; CHANNELS] {
