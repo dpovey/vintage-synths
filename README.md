@@ -80,7 +80,7 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 **The Windows installer** is not signed yet. We mean to have releases signed through SignPath's programme for open source, if it accepts this project. Then this holds: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
-- **What is signed:** only what GitHub builds from the source in this repository.
+- **What SignPath would sign:** only the Windows files that GitHub builds from the source in this repository.
 - **Committer, reviewer and approver:** [dpovey](https://github.com/dpovey). Changes that others send are reviewed before they are merged, and each release is approved by hand.
 - **Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 

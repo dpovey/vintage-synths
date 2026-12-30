@@ -105,7 +105,7 @@ The logo is Steinberg's own file, [unchanged](https://github.com/steinbergmedia/
 - **Why `.pkg`:** it puts plug-ins in the right folders, offers the choice of synths, and can be
   [notarised and stapled](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow). A
   `.dmg` or zip leaves people to copy files into hidden folders, and a zip can't be stapled.
-- **Folders:** `/Library/Audio/Plug-Ins/Components`, `VST3` and `CLAP`, or the same under `~/Library`. The app goes in
+- **Folders:** `/Library/Audio/Plug-Ins/Components` and `VST3`, or the same under `~/Library`. The app goes in
   Applications.
 - **App:** it plays sound and reads MIDI, and needs no microphone permission while it records nothing. It opens every panel under the hardened runtime that
   notarisation requires, without any exception to it.
@@ -134,9 +134,8 @@ Only a real installation from a download can prove it, on each version of macOS 
   choice of synths, one user or everyone, and uninstalling. WiX makes MSI files, which suit company deployment, and now has a
   [maintenance fee](https://docs.firegiant.com/wix/osmf/) for some users. NSIS is free but needs more scripting.
 - **Folders:** VST3 in [`C:\Program Files\Common
-  Files\VST3`](https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical+Documentation/Locations+Format/Plugin+Locations.html)
-  and CLAP in [`C:\Program Files\Common Files\CLAP`](https://github.com/free-audio/clap/blob/main/include/clap/entry.h). For
-  one user, both are under `%LOCALAPPDATA%\Programs\Common`.
+  Files\VST3`](https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical+Documentation/Locations+Format/Plugin+Locations.html). For
+  one user, it is under `%LOCALAPPDATA%\Programs\Common`. Older versions also put a CLAP in `Common Files\CLAP`; the installer removes ours.
 - **Runtime libraries:** [the C runtime is inside each file](https://doc.rust-lang.org/reference/linkage.html), so nothing
   extra is installed.
 - **App:** it gets a Start menu entry. Desktop programs ask no permission for sound or MIDI.
@@ -157,7 +156,6 @@ repository, so the unsigned beta comes first. What it asks for, by [its terms](h
 | built only on GitHub's computers | yes, `windows-installer.yml` |
 | the project's name and version in each signed file | yes: `crates/synth-plugin/version.rs`, and Inno Setup for the installer |
 | a code signing policy on the home and download pages, with roles and privacy | in the [README](../README.md#code-signing-policy); on the website and the release page from the next release |
-| two-factor sign-in, for GitHub and SignPath | the maintainer's to turn on |
 | each release approved by hand | the maintainer, on SignPath's site |
 
 It also looks at the project's reputation, without saying what is enough, and may decline without a reason. Its action takes a file that the workflow has uploaded and returns it signed: first the plug-ins and the app, then the installer around them.

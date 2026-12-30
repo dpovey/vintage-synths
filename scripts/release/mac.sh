@@ -65,7 +65,7 @@ for p in $plugins; do
   # its name for itself is otherwise where cargo put it
   install_name_tool -id "@rpath/$NAME" "$OUT/lib/$CRATE" 2>/dev/null
   for f in component vst3; do bundle $f "$OUT/lib/$CRATE" "$OUT/$dir[$f]" $v; finish "$OUT/$dir[$f]/$NAME.$f"; done
-  bundle clap "$OUT/lib/$CRATE" "$OUT/CLAP" $v; codesign --force --sign - --timestamp=none "$OUT/CLAP/$NAME.clap" 2>/dev/null
+  bundle clap "$OUT/lib/$CRATE" "$OUT/CLAP" $v; codesign --force --sign - --timestamp=none "$OUT/CLAP/$NAME.clap" 2>/dev/null || { echo "FAIL signing $NAME.clap" >&2; exit 1; }
 done
 APP="$OUT/App/Vintage Synths.app"
 both app synth-app "$OUT/lib/app"

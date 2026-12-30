@@ -50,7 +50,7 @@ X
   echo "Type: files; Name: \"{autocf}\\CLAP\\$NAME.clap\"" >> "$OUT/files/old.iss"
 done
 cat "$OUT/files/components-synths.iss" <(echo 'Name: effects; Description: "Effects and vocoder"; Types: full') "$OUT/files/components-effects.iss" > "$OUT/files/components.iss"
-cp scripts/release/windows.iss "$OUT/files/setup.iss"
+cp scripts/release/windows.iss "$OUT/files/setup.iss"; cp scripts/release/windows-before.txt "$OUT/files/before.txt"
 name="vintage-synths-$version-windows$trial-unsigned"
 args=("/DVersion=$version" "/F$name" "/O.." /Qp setup.iss)
 if [[ -n $trial ]]; then

@@ -43,7 +43,11 @@ there() { local a b c=0; a=$(find "$1/VST3" -name '*.vst3' -type f 2>/dev/null |
 quiet=(/VERYSILENT /SUPPRESSMSGBOXES /NORESTART)
 # what Windows shows of a file under Properties, which SignPath asks for: the product and its version
 version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([0-9.]*\)".*/\1/p' Cargo.toml)
-details() { [[ $C != /c ]] || [[ $(powershell -NoProfile -Command "\$v = (Get-Item -LiteralPath '$(native "$1")').VersionInfo; \$v.ProductName.Trim() + ' ' + \$v.ProductVersion.Trim() + ' ' + \$v.FileVersion.Trim()" | tr -d '\r') == "Vintage Synths $version $version" ]]; }
+details() {
+  [[ $C == /c ]] || return 0
+  local got; got=$(powershell -NoProfile -Command "\$v = (Get-Item -LiteralPath '$(native "$1")').VersionInfo; \$v.ProductName.Trim() + ' ' + \$v.ProductVersion.Trim() + ' ' + \$v.FileVersion.Trim()" | tr -d '\r') || true
+  [[ $got == "Vintage Synths $version $version" ]] || { echo "     $1 says: $got"; return 1; }
+}
 gone() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do [[ $(there "$1" "$2") == "0 0 0" && ! -e "$2" ]] && return 0; sleep 1; done; return 1; }
 
 old() { mkdir -p "$1/CLAP"; echo old > "$1/CLAP/${names[0]}.clap"; echo theirs > "$1/CLAP/Not ours.clap"; }

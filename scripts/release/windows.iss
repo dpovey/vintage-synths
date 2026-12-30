@@ -17,6 +17,9 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 LicenseFile=LICENSE.txt
+InfoBeforeFile=before.txt
+; it asks to close music software that has one of these open
+CloseApplicationsFilter=*.exe,*.dll,*.vst3,*.clap
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\Vintage Synths.exe
 WizardStyle=modern
