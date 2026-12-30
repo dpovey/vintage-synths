@@ -1032,7 +1032,7 @@ Sources:
 - **F-541** (2026-12-30, measured) Desk-E71's engine takes 0.5 % of one core of an M5 Pro at 48 kHz without pins, 2.1 % with the ten it starts with, 5.3 % with a pin in every column, so that all modules run, and 17 % with all 5,488.
   Targets: 3 %, 6 % and 15 %; only the last is missed. Through the plug-in, a chord on the patch it opens with takes 2.6 % more instructions than before.
   Evidence: `cargo test --release -p deske71 cost -- --ignored --nocapture`.
-- **F-542** (2026-12-30, measured) What folds back in Desk-E71 is 73 dB below a ramp or a square at 523 Hz, 63 dB at 2.1 kHz and 60 dB at 4.2 kHz; 69, 57 and 58 dB for one that another holds in step; at least 95 dB for a triangle.
+- **F-542** (2026-12-30, measured) What folds back in Desk-E71 is 73 dB below a ramp or a square at 523 Hz, 63 dB at 2.1 kHz and 60 dB at 4.2 kHz; 67, 58 and 59 dB for one that another holds in step; at least 95 dB for a triangle.
   Evidence: `cargo test --release -p deske71 folds -- --ignored --nocapture`.
 - **F-543** (2026-12-30, measured) After tuning seven of Desk-E71's 20 patches to the new circuits and setting the faders of those that needed it, all play their demo phrases at −18.1 to −17.9 LUFS with true peaks of at most −2.5 dBTP, and eight hard notes together stay below full scale in
   all of them. Nobody has judged them by ear. Evidence: `notes/levels.tsv`, `scripts/levels.py`.
