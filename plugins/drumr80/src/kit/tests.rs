@@ -115,3 +115,25 @@ fn a_tom_is_as_it_is_at_a_far_higher_rate() {
         }
     }
 }
+
+/// Writes every sound to a file, to compare one version with another: `KIT=folder`, and `RATE` if not 96000. Prints what each costs.
+#[test]
+#[ignore = "a tool"]
+fn render() {
+    let folder = std::env::var("KIT").expect("KIT is the folder to write to");
+    let sr: f32 = std::env::var("RATE").map_or(96000.0, |r| r.parse().unwrap());
+    let half = Knob::new(0.5);
+    for (name, c, other) in [("snare", Ch::Snare, false), ("rim", Ch::Rim, false), ("claves", Ch::Rim, true), ("clap", Ch::Clap, false), ("maracas", Ch::Clap, true),
+        ("bell", Ch::Bell, false), ("cymbal", Ch::Cymbal, false), ("open", Ch::OpenHat, false), ("closed", Ch::ClosedHat, false), ("conga", Ch::MidTom, true)] {
+        for (how, volts) in [("plain", 4.4), ("accent", 14.4)] {
+            let mut kit = Kit::new(sr);
+            let sound = Sound { level: [Knob::new(1.0); CHANNELS], snare_tone: half, snappy: half, cymbal_tone: half, cymbal_decay: half, open_decay: half, claves: other, maracas: other, conga: [other; 3], tuning: [half; 3], ..Default::default() };
+            kit.hit(c, volts, &sound);
+            let awake = std::array::from_fn(|i| i == c as usize);
+            let start = std::time::Instant::now();
+            let y: Vec<u8> = (0..(0.8 * sr) as usize).flat_map(|_| kit.next(&sound, &awake)[c as usize].to_le_bytes()).collect();
+            println!("{name} {how}: {:.2} % of a core", start.elapsed().as_secs_f64() / 0.8 * 100.0);
+            std::fs::write(format!("{folder}/{name}_{how}.f32"), y).unwrap();
+        }
+    }
+}
