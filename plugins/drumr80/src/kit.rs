@@ -143,7 +143,7 @@ settles! {
     Rim { pulse, edges, tones, claves, snap, held, level, gate }
     Clap { pulse, band, window, saw, loud, tail, high, low, level }
     Maracas { pulse, on, open, out, level }
-    Bell { pulse, body, held, dc }
+    Bell { pulse, body, vca, dc }
     Cymbal { pulse, low, high, mid, dull, held, tone, level }
     OpenHat { pulse, e, timer, hold, out, level }
     ClosedHat { pulse, body, level, e }
@@ -230,11 +230,7 @@ impl Chop {
     const REST: f64 = 0.55;
     /// Its parts, with a diode before the collector. To be added before any capacitor, as `charge` wants its first. Returns where the sound comes in, and the supply.
     fn wire(self, c: &mut Circuit, x: Node) -> [In; 2] {
-        let supply = c.source();
-        [self.wire_to(c, x, supply), In::Volts(supply)]
-    }
-    fn wire_to(self, c: &mut Circuit, x: Node, supply: Node) -> In {
-        let (sound, a, base, emitter, collector) = (c.source(), c.node(), c.node(), c.node(), c.node());
+        let (sound, supply, a, base, emitter, collector) = (c.source(), c.source(), c.node(), c.node(), c.node(), c.node());
         c.capacitor(base, a, self.farads);
         c.resistor(a, sound, self.source.max(1.0));
         c.resistor(supply, base, self.bias);
@@ -243,7 +239,7 @@ impl Chop {
         c.capacitor(collector, base, 3e-12);
         c.npn(base, collector, emitter, 1e-14, 300.0, 4.0);
         c.diode(x, collector, 4e-12, 0.02585);
-        In::Volts(sound)
+        [In::Volts(sound), In::Volts(supply)]
     }
     fn charge<const S: usize, const B: usize, const E: usize, const O: usize>(self, mut m: Module<S, B, E, 0, O>, sr: f32) -> Module<S, B, E, 0, O> {
         m.charge(0, 2.0 * self.farads * sr as f64 * Self::REST);
@@ -702,53 +698,47 @@ impl Metal {
 #[derive(Clone)]
 pub struct Bell {
     pulse: Trigger,
-    body: Module<10, 6, 4, 0, 2>,
-    held: f64,
+    body: Filter<3, 4>,
+    vca: [Swing; 2],
     dc: Pole,
 }
+/// The current that an oscillator lets through a transistor. It is on or off, so the edges are rounded here rather than at the base, where they
+/// would come out steep again and fold back.
+#[inline]
+fn chopped(vca: &mut Swing, x: f32, open: f32, ohms: f32) -> f32 {
+    let on = x > 0.0;
+    -vca.next(0.3125 * (on as u8 as f32 - DUTY), open, ohms) * if on { x } else { 1.0 }
+}
 impl Bell {
-    const CHOP: Chop = Chop { bias: 470e3, farads: 10e-6, source: 2.1e3 };
     fn new(sr: f32) -> Self {
         let mut c = Circuit::default();
-        let (e, s, mid) = (c.node(), c.node(), c.node());
-        let x = [0; 2].map(|_| c.node());
-        // each has its coupling capacitor first
-        let supply = c.source();
-        let [a, b] = x.map(|x| Self::CHOP.wire_to(&mut c, x, supply));
+        let (e, s) = (c.node(), c.node());
         c.capacitor(e, GROUND, 0.47e-6);
         c.resistor(e, s, 33e3);
         c.capacitor(s, GROUND, 1e-6);
-        let (minus, out) = (c.node(), c.node());
-        c.amplifier(GROUND, minus, out);
-        c.resistor(minus, out, 470e3);
-        c.capacitor(minus, mid, 0.01e-6);
-        c.capacitor(mid, out, 0.0033e-6);
+        let (mid, out, _) = bridged_t(&mut c, GROUND, 470e3, 0.01e-6, 0.0033e-6);
         c.resistor(mid, GROUND, 2.2e3);
-        for x in x {
-            let a = c.node();
+        let x = [0; 2].map(|_| {
+            let (x, a) = (c.node(), c.node());
             c.resistor(e, x, 100e3);
             c.resistor(x, a, 10e3);
             c.capacitor(a, mid, 0.0022e-6);
-        }
-        let mut body = Module::new(&c, [a, b, In::Volts(supply), In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64);
-        body = Self::CHOP.charge(body, sr);
-        body.charge(2, 2.0 * Self::CHOP.farads * sr as f64 * Chop::REST);
-        Self { pulse: Trigger::default(), body, held: 0.0, dc: Pole::default() }
+            x
+        });
+        Self { pulse: Trigger::default(), body: c.build([e, x[0], x[1]], [e, x[0], x[1], out], sr as f64), vca: [0; 2].map(|_| Swing::new(470e3, 10e-6, 2.1e3, sr)), dc: Pole::default() }
     }
     fn next(&mut self, m: Metals, level: Knob, sr: f32) -> f32 {
         let pulse = self.pulse.next();
-        // An oscillator is on or off, so its edges are rounded as the transistor's strength rather than at the base, where they would come out steep
-        // again and fold back.
-        let sound = [0, 1].map(|i| {
-            let x = m.bell[i];
-            let on = x > 0.0;
-            for which in [3 * i, 3 * i + 1] { self.body.size(which, 1e-14 * if on { x as f64 } else { 1.0 }) }
-            0.3125 * (on as u8 as f64 - DUTY as f64)
-        });
-        let y;
-        [self.held, y] = self.body.process([sound[0], sound[1], Chop::SUPPLY, charge(pulse - DIODE, self.held as f32, 1e3) as f64]);
+        let mut i = [0.0; 3];
+        let [e, a, _, _] = self.body.outputs(i);
+        i[0] = charge(pulse - DIODE, e, 1e3);
+        i[1] = chopped(&mut self.vca[0], m.bell[0], a, self.body.through(1, 1));
+        let [_, _, b, _] = self.body.outputs(i);
+        i[2] = chopped(&mut self.vca[1], m.bell[1], b, self.body.through(2, 2));
+        let [.., y] = self.body.outputs(i);
+        self.body.advance(i);
         // LEVEL is a divider here
-        self.dc.high(y as f32 * level.audio * 5.0 / 13.2, 0.55e-3, sr)
+        self.dc.high(y * level.audio * 5.0 / 13.2, 0.55e-3, sr)
     }
 }
 
