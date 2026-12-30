@@ -1481,8 +1481,6 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 
 For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
 
-- **F-563** (2026-12-30, unverified, sourced) For most of the pedals and studio units wanted, a schematic, manual, patent or redraw can be had. Seen: Uni-Vibe, FSH-1, CE-1, LA-2A, Pultec EQP-1A (its amplifier), Neve 1073 (its cards as boxes), Fairchild 670.
-  Not found: anything on the DigiTech Whammy's program, a maker's document for the Harmonic Percolator, a factory schematic of the Boss HM-2, a free one of the Binson Echorec. Evidence: `notes/next-effects.md`. Affects: what to build next.
 - **F-564** (2026-12-30, unverified, sourced) Free recordings of a real studio compressor exist: the LA-2A in [SignalTrain](https://huggingface.co/datasets/drscotthawley/SignalTrain-LA2A), CC BY 4.0, about 20 GB, with the dry sound. Not downloaded.
   None found for the 1176, the Fairchild, the Pultec or a tape recorder. Affects: the order in `notes/next-effects.md`.
 - **F-565** (2026-12-30, estimate) The Uni-Vibe's two notches, calculated from its parts and one unit's measured ranges: 167 Hz and 9.5 kHz with the lamp bright, 8 and 412 Hz with the sensors at their mean, and one at 33 Hz in the dark. The upper is 17 dB deep.
@@ -1491,8 +1489,6 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Its correction of each stage at its own corner puts the highest notch 12.9 % high at 96 kHz; plain steps put it 3.1 % low, and 10.6 % low at 48 kHz. Evidence: `scripts/vibe_notches.py`. Affects: Phase-Se68 runs at double rate with plain steps.
 - **F-567** (2026-12-30, unverified, sourced) In that paper's listening tests (20 people, three guitar passages) the authors' model was rated nearest to the measured Uni-Vibe in two and second in the third; a second original was rated further from it than the model each time.
   The authors suspect that the second was out of specification. Affects: how close is close enough.
-- **F-568** (2026-12-30, unverified, sourced) The standard pedals are the best documented of all. Drawings with values seen: four Big Muffs, Fuzz Face, Rat, Tube Screamer, Klon, Bluesbreaker, Vox wah, Phase 45, 90 and 100, Electric Mistress, CE-2, DC-2, CS-9, DM-2, Ross, Orange Squeezer, and clones of the MXR 117, BF-2 and Memory Man.
-  Not found or not opened: a maker's MXR 117, the A/DA Flanger, the Small Clone, the Micro Synthesizer, the OC-2, the Small Stone. Evidence: `notes/next-effects.md`. Affects: what to build next.
 - **F-569** (2026-12-30, unverified, sourced) A wah can be checked against a real one without buying it: [Holters and Zölzer, DAFx-11](https://www.hsu-hh.de/ant/wp-content/uploads/sites/699/2017/10/Holters-Z%C3%B6lzer-2011-Physical-Modelling-of-a-Wah-wah-Effect-Pedal-as-a-Case-Study-for-Application-of-the-Nodal-DK-Method-to-Circuit.pdf) prints the main circuit's parts of a Cry Baby (its inductor 500 mH) with its measured response at three pedal positions, and its level and distortion at 719 Hz. It leaves out the input stage, whose values [ElectroSmash](https://electrosmash.com/posts/crybaby-gcb-95-analysis/) has.
   Affects: the wah is second in the order.
 - **F-570** (2026-12-30, unverified, sourced) [EGFxSet](https://egfxset.github.io/), CC BY 4.0, has 690 dry guitar notes and the same notes through a ProCo RAT2, Ibanez Tube Screamer Mini, Boss BD-2, Boss CE-3, MXR Phase 45 and Mooer E-Lady flanger.
@@ -1500,6 +1496,13 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
 - **F-571** (2026-12-30, estimate) Madbean's clone of the Electric Mistress sweeps from about 0.9 to 7.8 ms on 9 V and 0.7 to 7.5 ms on 18 V, and its clone of the MXR 117 from about 0.9 to 21 ms: calculated as 512 clock periods of their 1024-stage chip, from its measured clocks (66 to 560, 68 to 715 and 24 to 600 kHz).
   The original Mistress has an SAD1024 with its two 512-stage halves side by side ([redraw](https://generalguitargadgets.com/pdf/ggg_dmist_sc.pdf)), so at the same clock its delay would be half; its real clock isn't known. The 117's own is reported as 30-50 kHz to 1 MHz. Affects: the shared bucket-brigade delay needs its number of stages as a setting.
 - **F-572** (2026-12-30, unverified, sourced) The Triangle, Ram's Head, late 1970s and Green Russian Big Muffs are one circuit with different values, by their four redraws, so one plug-in can hold them all. The op-amp version isn't among these. Affects: Big Muff as one plug-in with a version switch.
+- **F-579** (2026-12-31, unverified, sourced) Of the pedals and studio units wanted, only the DigiTech Whammy has no drawing at all. What F-563 and F-568 list as seen still stands. New, and seen: the maker's own for the HM-2, CE-3, A/DA Flanger, Bi-Phase, Hi-Fli, Micro Synthesizer, RE-201, Echoplex, 1176, API 550, Aphex II, Dolby 361, EMT 140 and an Ampex 350 tape recorder;
+  others' copies for the Small Stone, Small Clone, OC-2, Harmonic Percolator, Systech and Echorec. The maker's own is still missing for those six and the MXR 117, and the BF-2's is listed but not opened. Evidence: `notes/next-effects.md`. Affects: nothing in the order waits for a document.
+- **F-580** (2026-12-31, unverified, sourced) The HM-2 can be matched without a pedal: [Boss's service notes](https://archive.org/details/lost_manuals_Boss--HM-2--service--ID10976) give its three tone peaks, 90 ± 10 Hz, 950 ± 50 Hz and 1.3 kHz ± 200 Hz, each raised by 21 dB (+2, -3) from the middle of its knob to full, and pictures of five output waves with their levels for a 200 Hz square wave of 20 mV peak to peak.
+  Affects: the HM-2 has its maker's own test to match.
+- **F-581** (2026-12-31, unverified, sourced) The A/DA Flanger's oscillator runs from 34.8 kHz to 1.3 MHz by [its maker's calibration sheet](https://moosapotamus.net/2012/01/a-da-flanger-sad1024/), a sweep of 37 to 1. In revisions 3 and 4 that is measured at a CD4047's oscillator pin, which runs at twice the clock that the delay chip gets.
+  The chip's two 512-stage halves work side by side in both drawings, so the delay is 0.4 to 14.7 ms; the maker's manual says 0.4 to 14 ms. Affects: the range of the shared bucket-brigade delay.
+- **F-582** (2026-12-31, unverified, sourced) From Boss's service notes: the [CE-3](https://archive.org/details/lost_manuals_Boss--CE-3--service--ID10972)'s sweep takes 3 s at its slowest and 0.27 s at its fastest, within 20 %, and it has an MN3207; the [DM-2](https://archive.org/details/lost_manuals_Boss--DM-2--service--ID10964) echoes from 20 to 300 ms. Affects: `notes/vintage-choruses.md`.
 
 ## Vocoder
 
@@ -1916,3 +1919,9 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   opened, whether a project was saved and opened again, whether automation was tried, and whether macOS showed a warning. Never tried in Logic: Talk-E77 and its Insert, Mono-K78 Insert, the drum machines' separate outputs. Nobody has
   played it on a Windows PC. Affects: release notes 0.2.1, `notes/mac-test.md`.
   Superseded by F-512 (2026-12-29): the panels in Logic opened, and no project was saved.
+- **F-563** (2026-12-30, unverified, sourced) For most of the pedals and studio units wanted, a schematic, manual, patent or redraw can be had. Seen: Uni-Vibe, FSH-1, CE-1, LA-2A, Pultec EQP-1A (its amplifier), Neve 1073 (its cards as boxes), Fairchild 670.
+  Not found: anything on the DigiTech Whammy's program, a maker's document for the Harmonic Percolator, a factory schematic of the Boss HM-2, a free one of the Binson Echorec. Evidence: `notes/next-effects.md`. Affects: what to build next.
+  Superseded by F-579 (2026-12-31): the HM-2's service notes and an Echorec's circuit were found.
+- **F-568** (2026-12-30, unverified, sourced) The standard pedals are the best documented of all. Drawings with values seen: four Big Muffs, Fuzz Face, Rat, Tube Screamer, Klon, Bluesbreaker, Vox wah, Phase 45, 90 and 100, Electric Mistress, CE-2, DC-2, CS-9, DM-2, Ross, Orange Squeezer, and clones of the MXR 117, BF-2 and Memory Man.
+  Not found or not opened: a maker's MXR 117, the A/DA Flanger, the Small Clone, the Micro Synthesizer, the OC-2, the Small Stone. Evidence: `notes/next-effects.md`. Affects: what to build next.
+  Superseded by F-579 (2026-12-31): all but the maker's MXR 117 were found.
