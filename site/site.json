@@ -2,9 +2,9 @@
   "address": "https://dpovey.github.io/vintage-synths/",
   "repository": "https://github.com/dpovey/vintage-synths",
   "release": {
-    "version": "0.2.1", "beta": true, "out": true,
-    "mac": { "tag": "v0.2.1", "file": "vintage-synths-0.2.1-mac.pkg", "bytes": 370946965, "sha256": "2c9685f3543c76ad9e7a0bc18cdb45dc75583b29e08105a140c6a8a226c0861a" },
-    "windows": { "tag": "v0.2.1", "file": "vintage-synths-0.2.1-windows-unsigned.exe", "bytes": 21651433, "sha256": "a52bc78ed81cb2078e6ad980426d27f994d85c8fa13c1a8b7f85a66b74ff32c3" }
+    "version": "0.3.0", "beta": true, "out": true,
+    "mac": { "tag": "v0.3.0", "file": "vintage-synths-0.3.0-mac.pkg", "bytes": 399384391, "sha256": "a2027295171e5af69614746025e2a56ed66828bf79e7d1adfede050d56ca6ab9" },
+    "windows": { "tag": "v0.3.0", "file": "vintage-synths-0.3.0-windows-unsigned.exe", "bytes": 22715846, "sha256": "f029614f83c69ca4304727ca1875d9e8adf5810fe47bee05a87a5e024cfbc2e5" }
   },
   "hero": {
     "synth": "twiny77",

@@ -14,7 +14,7 @@ terms were read at their source on 28 Dec 2026.
 | Signing | Developer ID, and notarised by Apple | an unsigned beta first, then SignPath |
 
 **The first release,** [0.2.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.0), came out on 29 Dec 2026 as a beta. In a host only its first Audio Unit to be opened shows its panel ([F-501](findings.md)).
-[0.2.1](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.1), out the same day, corrects that.
+[0.2.1](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.1), out the same day, corrects that. [0.3.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.3.0) adds two effects and new circuits for two others.
 
 The [flow diagram](packaging-flow.html) shows each step as it is and as the release needs it (download it and open it in a browser).
 
@@ -30,19 +30,19 @@ The [flow diagram](packaging-flow.html) shows each step as it is and as the rele
 
 ## What has been checked
 
-On 29 Dec 2026, version 0.2.1 (commit fcb662a): the app and all 28 plug-ins, two of which hold a second unit.
+On 30 Dec 2026, version 0.3.0 (commit 776e54a): the app and all 30 plug-ins, three of which hold a second unit.
 
 | Check | Mac installer | Windows installer, on GitHub's Windows Server 2025 |
 |---|---|---|
-| Built | by one command; 354 MB | by one workflow, with Microsoft's compiler; 21 MB; about 20 minutes with its checks |
+| Built | by one command; 381 MB | by one workflow, with Microsoft's compiler; 22 MB; about 20 minutes with its checks |
 | Contents | everything there and nothing else, both processors, no library that macOS lacks, no builder's folder | everything there and nothing else |
-| Installed and uninstalled | installed on one Mac, used in MainStage and briefly in Logic (two synths). The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
-| Audio Units: `auval` | all 30 pass | none on Windows |
+| Installed and uninstalled | 0.2.1 was installed on one Mac, used in MainStage and briefly in Logic (two synths); 0.3.0 not yet. The uninstaller was tried on a small stand-in, also with a file it could not remove | for one user, one synth alone, and for everyone, and uninstalled each time |
+| Audio Units: `auval` | all 33 pass | none on Windows |
 | VST3: Steinberg's validator | all pass, both processors | all pass |
 | VST3: pluginval, strictest level, with panels | all pass, both processors | all pass |
 | CLAP: clap-validator | none fail, both processors | none fail |
 | CLAP and VST3 give the same samples | all, both processors | all |
-| Panels | the app opens all of them, hardened, both processors; those of all 30 Audio Units open in one process | all are drawn, or say why not without OpenGL; the app's window works |
+| Panels | the app opens all of them, hardened, both processors; those of all 33 Audio Units open in one process | all are drawn, or say why not without OpenGL; the app's window works |
 | Signature | signed, notarised by Apple with its ticket in the file, and accepted by macOS's own check (`spctl`) | none yet |
 
 GitHub's computer has no graphics card, no sound and no music software: Mesa drew the panels. Nobody has yet played the synths on a Windows PC or opened them in a host there.
@@ -53,7 +53,7 @@ Wine itself), and the test of the app's window fails if somebody uses the mouse 
 The Intel half ran under Rosetta: no Intel Mac was used, and no macOS before 27.2. Adding VST3 and CLAP changed nothing for the Audio Units: their IDs are the same, and
 all 397 patches of the 22 plug-ins there were then render the same samples as before.
 
-The plug-ins have 3,319 IDs, none of them twice, and those from before the renaming are all there.
+The plug-ins have 3,759 IDs, none of them twice, and all of 0.2.1's are among them.
 
 **A damaged project** opens with the synth's defaults, or with its readable values if only some are wrong. `scripts/check.sh` loads
 cut-short, mislabelled and random data, and settings with bytes changed, into every synth.
@@ -260,7 +260,6 @@ Windows installers are built on GitHub because its runners cost nothing and a Wi
 
 Sizes are relative to each other.
 
-1. **Try the rest of 0.2.1 in Logic (S),** with the [try-out sheet](mac-test.md): only Bass-R81 and Wire-Om75 have been opened there, and no project was saved.
+1. **Try 0.3.0 in Logic (S),** with the [try-out sheet](mac-test.md): only Bass-R81 and Wire-Om75 of 0.2.1 have been opened there, and no project was saved.
 2. **Test on Windows (S)** in the VM, with the [test sheet](windows-test.md), then on a real x64 PC. The owner's word is needed before the VM is started.
 3. **Apply to SignPath (M).** Unknown: whether it accepts the project, and what it wants changed in the workflow.
-4. **An order of our own for the Audio Units' parameters (S),** before the first release that adds one.

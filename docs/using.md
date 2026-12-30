@@ -71,7 +71,7 @@ and stays on its panel.
 | Compressor | threshold, ratio, level | turns down what is louder than the threshold, so soft and loud notes come closer: to even out a bass, or a synth played live; level makes up for it. The lamps show how much it turns down, from 1 to 20 dB |
 | Drive | drive, tone, mix | an overdriven amplifier; a synth keeps about its level as you turn it up; tone takes the top off |
 | Phase | delay, follow, fault, mix | [Phase-Cm74](../plugins/phasecm74/README.md) without its panel; a mix of 50 % is its BOTH, 100 % its DELAYED SIGNAL |
-| Pitch, after 0.2.1 | left, right, delay, repeats, mix | [Pitch-Ev75](../plugins/pitchev75/README.md) in its CLEAN sound: shifts each side by its own cents and sends the result round again. The delay goes to 120 ms |
+| Pitch | left, right, delay, repeats, mix | [Pitch-Ev75](../plugins/pitchev75/README.md) in its CLEAN sound: shifts each side by its own cents and sends the result round again. The delay goes to 120 ms |
 | Chorus | rate, depth, mix | the two sides sweep in opposite directions, so a mono synth becomes stereo |
 | Echo | time, repeats, mix, note | each repeat is a little duller and thinner; the time is in ms, or [a note of the song](#echoes-in-time) |
 | Reverb | decay, tone, mix | decay is the time to fall by 60 dB; tone sets how long the treble lasts |
