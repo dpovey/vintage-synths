@@ -5,7 +5,7 @@ terms were read at their source on 28 Dec 2026.
 
 | | Mac | Windows |
 |---|---|---|
-| Formats | Audio Unit, VST3, CLAP, the app | VST3, CLAP, the app |
+| Formats | Audio Unit, VST3, the app | VST3, the app |
 | Processor | one universal file: Apple silicon and Intel | x64 |
 | System | macOS 15 and later; the files allow macOS 11 | Windows 11; the files allow Windows 10 |
 | Installer | `.pkg` | Inno Setup `.exe` |
@@ -62,8 +62,8 @@ cut-short, mislabelled and random data, and settings with bytes changed, into ev
 
 ## Formats
 
-Logic, MainStage and GarageBand need the Audio Unit. VST3 reaches most of the rest on both systems. CLAP costs no
-work, because the other formats are wrapped around it, but a third of the Mac download: [the plan](one-button-release.md#clap-goes) is to stop shipping it.
+Logic, MainStage and GarageBand need the Audio Unit. VST3 reaches most of the rest on both systems. Since 31 Dec 2026
+the installers no longer hold CLAPs, which 0.3.0 still did: every program below that takes CLAP takes VST3 too, and they were a third of the Mac download. The other formats are wrapped around the CLAP, so the checks still build and test it.
 
 | Host | Mac | Windows |
 |---|---|---|

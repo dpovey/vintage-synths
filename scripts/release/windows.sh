@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the Windows installer: every synth and effect as a VST3 and a CLAP, and the app, for x64. Installs nothing.
+# Builds the Windows installer: every synth and effect as a VST3, and the app, for x64. Installs nothing.
 #   scripts/release/windows.sh [FOLDER]       default target/release-windows. FOLDER/out gets the installer.
 # On Windows, in Git Bash, it uses Microsoft's compiler: that is the build to release. On a Mac it uses llvm-mingw and Wine, to try the
 # same steps; the name then says "trial". Needs SYNTH_TOOLS (tools.sh) and, on Windows, the Rust target x86_64-pc-windows-msvc.
@@ -42,13 +42,12 @@ for env in plugins/*/bundle.env; do
   cp "$D/plugins/$target/release/$CRATE.dll" "$OUT/files/"
   [[ ${KIND:-synth} == synth ]] && group=synths || group=effects
   echo "Name: $group\\$CRATE; Description: \"$NAME\"; Types: full" >> "$OUT/files/components-$group.iss"
-  echo "Name: $group\\$CRATE\\vst3; Description: \"VST® 3\"; Types: full" >> "$OUT/files/components-$group.iss"
-  echo "Name: $group\\$CRATE\\clap; Description: \"CLAP\"; Types: full" >> "$OUT/files/components-$group.iss"
   # {autocf} is Common Files for everyone, or the user's own Programs\Common
   cat >> "$OUT/files/files.iss" <<X
-Source: "$CRATE.dll"; DestDir: "{autocf}\\VST3\\$NAME.vst3\\Contents\\x86_64-win"; DestName: "$NAME.vst3"; Components: $group\\$CRATE\\vst3; Flags: ignoreversion
-Source: "$CRATE.dll"; DestDir: "{autocf}\\CLAP"; DestName: "$NAME.clap"; Components: $group\\$CRATE\\clap; Flags: ignoreversion
+Source: "$CRATE.dll"; DestDir: "{autocf}\\VST3\\$NAME.vst3\\Contents\\x86_64-win"; DestName: "$NAME.vst3"; Components: $group\\$CRATE; Flags: ignoreversion
 X
+  # versions up to 0.3.0 also installed this
+  echo "Type: files; Name: \"{autocf}\\CLAP\\$NAME.clap\"" >> "$OUT/files/old.iss"
 done
 cat "$OUT/files/components-synths.iss" <(echo 'Name: effects; Description: "Effects and vocoder"; Types: full') "$OUT/files/components-effects.iss" > "$OUT/files/components.iss"
 cp scripts/release/windows.iss "$OUT/files/setup.iss"

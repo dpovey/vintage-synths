@@ -1,4 +1,19 @@
 #!/bin/sh
-# Runs at the end of an installation: macOS then looks for Audio Units again, so that Logic finds the new ones without a restart.
+# Runs at the end of an installation, for everyone or for one user. $2 is where the uninstaller went, after "/" or the user's home folder.
+# Versions up to 0.3.0 also installed CLAPs. Left there, they would be opened in place of the newer VST3s, so they go. As in the uninstaller,
+# the installer's own record says which are ours.
+at=${2%/Applications/Vintage Synths}
+if [ "$at" != "$2" ]; then
+  for pkg in $(pkgutil --volume "${at:-/}" --pkgs 2>/dev/null | grep -E '^dev\.dpvy\.vintage-synths\.[a-z0-9]+\.clap$'); do
+    name=$(pkgutil --volume "${at:-/}" --only-dirs --files "$pkg" | grep -E -m 1 '^[^/]+\.clap$')
+    f="$at/Library/Audio/Plug-Ins/CLAP/$name"
+    if [ -n "$name" ] && [ -e "$f" ]; then
+      case "$(defaults read "$f/Contents/Info" CFBundleIdentifier 2>/dev/null)" in dev.dpvy.*) rm -rf "$f" ;; esac
+    fi
+    # the record stays with one that couldn't be removed, for the uninstaller
+    [ -n "$name" ] && [ -e "$f" ] || pkgutil --volume "${at:-/}" --forget "$pkg" >/dev/null 2>&1
+  done
+fi
+# macOS then looks for Audio Units again, so that Logic finds the new ones without a restart
 killall -9 AudioComponentRegistrar 2>/dev/null
 exit 0

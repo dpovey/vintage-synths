@@ -39,8 +39,8 @@ Write down:
 1. Double-click the installer. Windows will probably warn "Windows protected your PC": choose More info > Run anyway. Note
    whether it did. If there is no "Run anyway", stop and note the exact words.
 2. Choose "Install for all users", then "Everything": the app, and every synth and effect.
-3. Check that `C:\Program Files\Common Files\VST3` has a folder for each of the 30 plug-ins, and `C:\Program Files\Common Files\CLAP` a
-   file for each.
+3. Check that `C:\Program Files\Common Files\VST3` has a folder for each of the 31 plug-ins, and that `C:\Program Files\Common Files\CLAP` has
+   none of ours.
 
 ## 2. The app
 
@@ -84,22 +84,21 @@ Write down:
 1. Download **Windows x64** from [reaper.fm](https://www.reaper.fm/download.php), not the arm64ec version. The trial is free
    for 60 days. In its installer choose "Portable install", into a new folder.
 2. In the VM only: copy the three `software-opengl` files into that folder, beside `reaper.exe`.
-3. Start REAPER. Choose Insert > Virtual instrument on new track, and search for "Mono-R82". There should be a VST3 and a CLAP
-   entry.
+3. Start REAPER. Choose Insert > Virtual instrument on new track, and search for "Mono-R82". There should be one
+   entry, a VST3.
 4. If REAPER asks about an audio device, choose Yes and pick WASAPI. Add the VST3. Does the panel open? Choose View > Virtual MIDI keyboard and play some notes.
 5. Move three controls and note their positions. Save the project, close REAPER, open the project again. Are the three
    controls where you left them, in the panel and in the sound?
 6. Close and open the synth's window five times. Resize it from its bottom-right corner. In Windows' display settings change
    Scale to 150% and open it again: is it still sharp, and do the controls follow the mouse? Set Scale back.
 7. Click a control in the synth, then press the space bar. REAPER should start or stop.
-8. Repeat steps 4 to 7 with the CLAP version, then the VST3 of one other synth. With CLAP, check that REAPER's own list of
-   values is right after reopening the project.
+8. Repeat steps 4 to 7 with one other synth.
 9. Add the VST3 of Chorus-R82 as an effect on the synth's track. Is it listed among the effects, not the instruments? Does it widen the sound?
 
 ## 4. Uninstall
 
 1. Close REAPER and the app. In Settings > Apps > Installed apps, uninstall Vintage Synths.
-2. Check that both folders from section 1 no longer hold our synths. If `C:\Program Files\Vintage Synths` is still there, it
+2. Check that the VST3 folder from section 1 no longer holds our synths. If `C:\Program Files\Vintage Synths` is still there, it
    should hold only the three Mesa files.
 3. In the VM, delete the REAPER folder and shut the VM down. Check the Mac's free space again.
 
@@ -109,8 +108,7 @@ Write down:
 |---|---|---|
 | 1. Install | | |
 | 2. App | | |
-| 3. REAPER, VST3 | | |
-| 3. REAPER, CLAP | | |
+| 3. REAPER | | |
 | 4. Uninstall | | |
 
 A pass in the VM does not clear sound delay, real graphics drivers or a real MIDI keyboard. Those need an ordinary x64 PC.

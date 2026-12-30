@@ -1,6 +1,6 @@
 # One-button releases: the plan
 
-For whoever builds or approves this. Written 31 Dec 2026; nothing in it is built yet. Until it is, [making a release](releasing.md) holds.
+For whoever builds or approves this. Written 31 Dec 2026. Built so far: the installers without CLAP. Until it is, [making a release](releasing.md) holds.
 
 **The result:** GitHub makes a signed build of both installers each night that `main` has changed, or when asked. You download it, try it, and press **Publish release**. Those very files go out, and the website follows by itself.
 
@@ -41,12 +41,14 @@ The 33 MB is measured: the signed app, Audio Units and VST3s of 0.3.0 in one `ta
 
 ## CLAP goes
 
+Decided on 31 Dec 2026, and done in the scripts. The next release is the first without it.
+
 No program in [our table](packaging.md#formats) needs it: Bitwig, REAPER and FL Studio take VST3 as well.
 
-- **Who loses something:** anyone who saved a project with a CLAP version. The project won't find its synth, and settings don't move to the VST3 by themselves. The release notes say so, and how to carry them over: save the settings as a patch before updating, if a trial shows that this works.
+- **Who loses something:** anyone who saved a project with a CLAP version. The project won't find its synth, and settings don't move to the VST3 by themselves. The release notes say so, since nothing carries them over.
 - **The installers remove the CLAP files that ours put there,** by their exact names. Otherwise an old version stays in the program's list.
 - **It stays inside.** The Audio Unit and VST3 are wrapped around it, and the VST3's ID is calculated from the CLAP's. Those IDs never change. Several checks load the CLAP; they go on building it, and it isn't shipped.
-- The README, the website, the installers' texts and both test sheets stop offering it, in the release that drops it.
+- The README and the website go on naming it until that release, because 0.3.0 has it.
 
 ## What happens on each push
 
@@ -96,7 +98,9 @@ It runs on `main` and is told the tag. GitHub lets only `main` publish our websi
 
 ## Where the signing keys live
 
-| | On GitHub (recommended) | On the Mac, as now |
+Decided on 31 Dec 2026: on GitHub, as a second pair. They are needed at step 5.
+
+| | On GitHub (chosen) | On the Mac, as now |
 |---|---|---|
 | Builds at night, with the Mac asleep | yes | no |
 | Who can sign | anyone who can push to `main` | anyone at the Mac |
@@ -120,7 +124,7 @@ Each step ends with its check, and the next waits for it.
 |---|---|---|---|
 | 1 | Try the archive with Apple: 0.3.0's files in a new installer, notarised, not published | S | Apple accepts it, its log names the plug-ins or we know why not, each plug-in carries its own notarisation, and it installs from a download without a warning |
 | 2 | The small installer, without CLAP; the uninstaller and the checks with it | M | under 40 MB; `check-mac.sh` passes; installed over 0.3.0, no CLAP is left and an old project opens; the uninstaller leaves nothing |
-| 3 | The same for Windows: no CLAP | S | `check-windows.sh` passes, over 0.3.0 too |
+| 3 | The same for Windows: no CLAP. Done | S | `check-windows.sh` passes, over an older CLAP too |
 | 4 | Tests and both unsigned installers on each push | M | a fault put in on purpose turns the run red; the Mac checks that can't run on GitHub are listed |
 | 5 | Numbers, notes for each middle number, signing, the draft | M | a downloaded draft passes `check-mac.sh`, and its number is right in Logic |
 | 6 | What follows the button | M | a run that publishes nothing shows the right website and the right commit, with newer work on `main` left out; an older draft is refused |
@@ -138,6 +142,6 @@ Steps 1 to 3 don't need the others: the next release can be small even if it is 
 
 ## To decide
 
-1. **Drop CLAP from the next release?** Recommended.
-2. **May the signing keys live on GitHub, as a second pair?** Recommended. If yes, only the Apple account's holder can make them: [steps 1 to 7](releasing.md#once-the-mac-certificates) again, with the notary key, and put them into GitHub's settings.
-3. **Start with the small installer (steps 1 to 3)?** Recommended: it helps every visitor at once.
+**Start with the rest of the small installer (steps 1 and 2)?** Recommended: it helps every visitor at once.
+
+Before step 5, the Apple account's holder makes the second pair of certificates and a notary key: [steps 1 to 7](releasing.md#once-the-mac-certificates) again. They then go into GitHub's settings.

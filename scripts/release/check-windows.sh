@@ -38,33 +38,38 @@ exe=$(cd "$OUT" && echo vintage-synths-*-windows*.exe)
 bad=0; say() { [[ $1 == ok ]] || bad=1; printf '%-4s %s\n' "$1" "$2"; }
 names=(); for env in plugins/*/bundle.env; do . "$env"; names+=("$NAME"); done
 n=${#names[@]}
-# how many of ours are there: VST3, CLAP, app
-there() { local a b c=0; a=$(find "$1/VST3" -name '*.vst3' -type f 2>/dev/null | wc -l); b=$(find "$1/CLAP" -name '*.clap' 2>/dev/null | wc -l); [[ ! -f "$2/Vintage Synths.exe" ]] || c=1; echo $((a)) $((b)) $c; }
+# how many of ours are there: VST3, CLAP, app. No version after 0.3.0 has a CLAP, and it removes the older one's
+there() { local a b c=0; a=$(find "$1/VST3" -name '*.vst3' -type f 2>/dev/null | wc -l); b=$(find "$1/CLAP" -name '*.clap' ! -name 'Not ours.clap' 2>/dev/null | wc -l); [[ ! -f "$2/Vintage Synths.exe" ]] || c=1; echo $((a)) $((b)) $c; }
 quiet=(/VERYSILENT /SUPPRESSMSGBOXES /NORESTART)
 gone() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do [[ $(there "$1" "$2") == "0 0 0" && ! -e "$2" ]] && return 0; sleep 1; done; return 1; }
 
+old() { mkdir -p "$1/CLAP"; echo old > "$1/CLAP/${names[0]}.clap"; echo theirs > "$1/CLAP/Not ours.clap"; }
+theirs() { [[ -f "$1/CLAP/Not ours.clap" ]] && say ok "an older CLAP of ours is removed, another maker's stays" || say FAIL "another maker's CLAP is gone"; rm -f "$1/CLAP/Not ours.clap"; }
+
 # for one user, and gone again
-mine="$user/AppData/Local/Programs"
+mine="$user/AppData/Local/Programs"; old "$mine/Common"
 win "$OUT/$exe" "${quiet[@]}" /CURRENTUSER > "$L/install.txt" || say FAIL "installing for one user"
-[[ $(there "$mine/Common" "$mine/Vintage Synths") == "$n $n 1" ]] && say ok "installed for one user" || say FAIL "for one user: $(there "$mine/Common" "$mine/Vintage Synths")"
+[[ $(there "$mine/Common" "$mine/Vintage Synths") == "$n 0 1" ]] && say ok "installed for one user" || say FAIL "for one user: $(there "$mine/Common" "$mine/Vintage Synths")"; theirs "$mine/Common"
 win "$mine/Vintage Synths/unins000.exe" "${quiet[@]}" > "$L/uninstall.txt" || true
 gone "$mine/Common" "$mine/Vintage Synths" && say ok "uninstalled for one user" || say FAIL "left behind for one user: $(there "$mine/Common" "$mine/Vintage Synths")"
-# one synth in one format
-win "$OUT/$exe" "${quiet[@]}" /CURRENTUSER '/COMPONENTS=synths\monor82\vst3' >> "$L/install.txt" || say FAIL "installing one synth"
+# one synth
+win "$OUT/$exe" "${quiet[@]}" /CURRENTUSER '/COMPONENTS=synths\monor82' >> "$L/install.txt" || say FAIL "installing one synth"
 [[ $(there "$mine/Common" "$mine/Vintage Synths") == "1 0 0" ]] && say ok "installed one synth" || say FAIL "one synth: $(there "$mine/Common" "$mine/Vintage Synths")"
 win "$mine/Vintage Synths/unins000.exe" "${quiet[@]}" >> "$L/uninstall.txt" || true
 gone "$mine/Common" "$mine/Vintage Synths" || say FAIL "left behind after one synth"
 # for everyone
-all="$C/Program Files"
+all="$C/Program Files"; old "$all/Common Files"
 win "$OUT/$exe" "${quiet[@]}" /ALLUSERS >> "$L/install.txt" || say FAIL "installing for everyone"
-[[ $(there "$all/Common Files" "$all/Vintage Synths") == "$n $n 1" ]] && say ok "installed for everyone" || say FAIL "for everyone: $(there "$all/Common Files" "$all/Vintage Synths")"
+[[ $(there "$all/Common Files" "$all/Vintage Synths") == "$n 0 1" ]] && say ok "installed for everyone" || say FAIL "for everyone: $(there "$all/Common Files" "$all/Vintage Synths")"; theirs "$all/Common Files"
 [[ -f "$all/Vintage Synths/Licences.txt" ]] && say ok "licences" || say FAIL "no licences"
 
 mesa=
 # without dxil.dll Mesa ends the program instead of drawing
 if [[ -n "${SOFTWARE_OPENGL:-}" ]]; then mesa=1; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl,dxil}.dll "$L/"; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl,dxil}.dll "$all/Vintage Synths/"; fi
 one() {
-  local vst="$all/Common Files/VST3/$1.vst3" clap="$all/Common Files/CLAP/$1.clap" f="$L/$1"
+  local vst="$all/Common Files/VST3/$1.vst3" clap="$L/$1.clap" f="$L/$1"
+  # the installed file is a CLAP as well, by another name
+  cp "$vst/Contents/x86_64-win/$1.vst3" "$clap"
   win "$L/formats.exe" "$(native "$vst/Contents/x86_64-win/$1.vst3")" --ids > "$f.formats.txt" && echo "ok   formats $1" || echo "FAIL formats $1"
   win "$(find "$SYNTH_TOOLS/clap-validator-win" -name clap-validator.exe | head -1)" validate "$(native "$clap")" | sed $'s/\x1b\\[[0-9;]*m//g' > "$f.clap.txt" || true
   grep -q ' 0 failed' "$f.clap.txt" && echo "ok   clap $1" || echo "FAIL clap $1"

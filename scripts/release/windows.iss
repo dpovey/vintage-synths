@@ -22,7 +22,7 @@ UninstallDisplayIcon={app}\Vintage Synths.exe
 WizardStyle=modern
 SolidCompression=yes
 Compression=lzma2/ultra64
-; the two formats of a plug-in are the same file
+; the plug-ins have most of their code in common
 LZMADictionarySize=131072
 
 [Messages]
@@ -42,6 +42,11 @@ Name: synths; Description: "Synths"; Types: full
 Source: "Vintage Synths.exe"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 Source: "Licences.txt"; DestDir: "{app}"; Flags: ignoreversion
 #include "files.iss"
+
+; an old CLAP would be opened in place of the newer VST3
+[InstallDelete]
+#include "old.iss"
+Type: dirifempty; Name: "{autocf}\CLAP"
 
 [Icons]
 Name: "{autoprograms}\Vintage Synths"; Filename: "{app}\Vintage Synths.exe"; Components: app

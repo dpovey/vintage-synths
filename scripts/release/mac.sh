@@ -1,5 +1,6 @@
 #!/bin/zsh
-# Builds the Mac installer: every synth and effect as an Audio Unit, VST3 and CLAP, and the app, for Apple silicon and Intel. Installs nothing.
+# Builds the Mac installer: every synth and effect as an Audio Unit and a VST3, and the app, for Apple silicon and Intel. Installs nothing.
+# FOLDER/out/CLAP gets each one as a CLAP too: for the checks only, not in the installer.
 #   scripts/release/mac.sh [FOLDER]           default target/release-mac; needs about 6 GB there. FOLDER/out gets the installer.
 # It is signed if this Mac's keychain has Apple's Developer ID certificates, and notarised if it also has the notary profile
 # (`xcrun notarytool store-credentials vintage-synths`). Otherwise it says what is missing and makes an unsigned one, which macOS blocks until its user
@@ -55,20 +56,21 @@ done
 
 rm -rf "${OUT:?}"; mkdir -p "$OUT"/{Components,VST3,CLAP,App,parts,lib,resources}
 both() { lipo -create "$D/$1/aarch64-apple-darwin/release/$2" "$D/$1/x86_64-apple-darwin/release/$2" -output "$3"; }
-typeset -A dir=(component Components vst3 VST3 clap CLAP) note=(vst3 "VST is a registered trademark of Steinberg Media Technologies GmbH.")
-typeset -A said=(component "Audio Unit, for Logic, MainStage and GarageBand" vst3 "VST® 3, for most other music software" clap "CLAP, for Bitwig, REAPER and others")
+typeset -A dir=(component Components vst3 VST3) note=(vst3 "VST is a registered trademark of Steinberg Media Technologies GmbH.")
+typeset -A said=(component "Audio Unit, for Logic, MainStage and GarageBand" vst3 "VST® 3, for most other music software")
 finish() { plutil -replace LSMinimumSystemVersion -string 11.0 "$1/Contents/Info.plist"; sign "$1"; }
 for p in $plugins; do
   named $p
   both plugins lib$CRATE.dylib "$OUT/lib/$CRATE"
   # its name for itself is otherwise where cargo put it
   install_name_tool -id "@rpath/$NAME" "$OUT/lib/$CRATE" 2>/dev/null
-  for f in component vst3 clap; do bundle $f "$OUT/lib/$CRATE" "$OUT/$dir[$f]" $v; finish "$OUT/$dir[$f]/$NAME.$f"; done
+  for f in component vst3; do bundle $f "$OUT/lib/$CRATE" "$OUT/$dir[$f]" $v; finish "$OUT/$dir[$f]/$NAME.$f"; done
+  bundle clap "$OUT/lib/$CRATE" "$OUT/CLAP" $v; codesign --force --sign - --timestamp=none "$OUT/CLAP/$NAME.clap" 2>/dev/null
 done
 APP="$OUT/App/Vintage Synths.app"
 both app synth-app "$OUT/lib/app"
 app_bundle "$OUT/lib/app" "$APP" $v; finish "$APP"
-step "ok   $#plugins plug-ins in three formats, and the app"
+step "ok   $#plugins plug-ins in two formats, and the app"
 
 # One part for each plug-in and format. A part that may be "relocated" would follow a copy the user has elsewhere, and one with a
 # checked version would leave a newer copy alone, so that going back a version did nothing.
@@ -91,7 +93,7 @@ for p in $plugins; do
   named $p
   about=$(sed -n 's/^description = "\(.*\)"/\1/p' plugins/$p/Cargo.toml | sed 's/&/\&amp;/g; s/</\&lt;/g; s/"/\&quot;/g')
   inner=""
-  for f in component vst3 clap; do
+  for f in component vst3; do
     (( $#ids < J )) || { wait $ids[1]; shift ids; }
     part "$OUT/$dir[$f]/$NAME.$f" $CRATE.$f "/Library/Audio/Plug-Ins/$dir[$f]" & ids+=$!
     choices+="<choice id=\"$CRATE.$f\" title=\"$said[$f]\" description=\"${note[$f]:-}\"><pkg-ref id=\"$ID.$CRATE.$f\"/></choice>"; ref $CRATE.$f
