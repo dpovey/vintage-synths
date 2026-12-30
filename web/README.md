@@ -23,7 +23,7 @@ PLAYWRIGHT=<the same> node web/phone.mjs target/web    # as an iPhone would show
 node web/cost.mjs           # how much of a core each engine takes
 ```
 
-The [website](../notes/website.md) has them at `play/`: its workflow builds them from `main`.
+The [website](../notes/website.md) has them at `play/`: its workflow builds them from `main` at each release.
 
 ## Limits
 

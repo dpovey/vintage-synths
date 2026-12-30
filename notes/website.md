@@ -3,7 +3,7 @@
 For whoever changes the site, or a document, picture or recording that it shows. `site/build.py` makes one page from what the repository already has, so a synth's name, picture, description and sounds are changed
 where they always were, and the site follows. [Interactive diagram](website-flow.html) from the sources to the page (download it and open it in a browser).
 
-It is at [dpovey.github.io/vintage-synths](https://dpovey.github.io/vintage-synths/), and [changes there by itself](#publishing) when main does.
+It is at [dpovey.github.io/vintage-synths](https://dpovey.github.io/vintage-synths/), and [changes with a release](#publishing), not with each change on main.
 
 ## To build and see it
 
@@ -59,15 +59,20 @@ It names the file to change. The likely ones:
    - `notes/release-<version>.md`, with the headings of the last one. "Known fault on the Mac", "Windows" and "macOS blocks the installer" are for the releases that need them: without the section, its part of the page
      goes too. The check stops at a heading it doesn't know, so that a warning can't go missing.
    - `release` in `site/site.json`: `version`, `beta`, and for each file its `tag`, name, `bytes` and `sha256`. The notes must have the same names and numbers. No Windows file: `"windows": null`.
-3. Watch the run under Actions > Website. It downloads both files as a visitor would and compares them with `site.json`. If anything differs it stops, and the site stays as it was.
+3. That push starts the run: watch it under Actions > Website. It downloads both files as a visitor would and compares them with `site.json`. If anything differs it stops, and the site stays as it was.
 
 "unsigned" in the Mac file's name says that macOS will block it; then the notes must have that section, and otherwise not. `"out": false` takes the downloads off the page, but the site isn't published like that.
 
 ## Publishing
 
-[The workflow](../.github/workflows/website.yml) makes the site and puts it on GitHub Pages at [dpovey.github.io/vintage-synths](https://dpovey.github.io/vintage-synths/). It runs by itself when something the page shows
-changes on main, the synths' code included, or by hand under Actions. Four jobs first build the synths for the browser, so those are always
-main's, and can be ahead of the release. Run by hand on another branch, it only tries the build. To take the site down, choose Unpublish site in the repository's settings, under Pages.
+[The workflow](../.github/workflows/website.yml) makes the site and puts it on GitHub Pages at [dpovey.github.io/vintage-synths](https://dpovey.github.io/vintage-synths/). New work goes up with the release that ships it,
+so the workflow runs by itself only when a push to main changes `release` in `site/site.json`.
+
+Four jobs first build the synths for the browser. They and the page are made from main as it is at that commit, so whatever was merged since the release was built goes up too: publish soon after building, and merge nothing in between.
+
+**A correction between releases,** such as a wrong sentence, goes up by hand: Actions > Website > Run workflow, on main. That publishes everything on main as well, so look at what has been merged since the last release first. Run on another branch, it only tries the build.
+
+To take the site down, choose Unpublish site in the repository's settings, under Pages.
 
 ## A song video
 
