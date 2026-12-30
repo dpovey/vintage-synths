@@ -16,6 +16,16 @@ Names: findings of 29 December 2026 and before use the plug-ins' earlier names, 
   `scripts/check.sh` (`chorusr82`). It passes auval, with a warning that the wrapper accepts MIDI though an `aufx` takes none.
   Affects: a vocoder and a flanger. Not tried in Logic.
 
+## Circuit solver
+
+- **F-575** (2026-12-30, measured) Modules solved each on its own and linked give the same answer as the circuit in one piece: with a tight limit to 1e-12, with the one used to 2e-5 V of 4.9, for two stages with diodes and transistors that load each other. Evidence: `linked_modules_are_the_whole_circuit` in
+  `crates/synth-dsp/src/solver/tests.rs`, `notes/circuit-solver.md`.
+- **F-576** (2026-12-30, measured) Bass-R81's voice takes 2.9 to 3.8 % of one core of an M5 Pro with the circuit and 1.1 to 1.4 % with the formula. The filter alone takes 1.5 to 7.3 %, most at full resonance and high cutoff, so eight voices of the like would take 12 to 58 %. Evidence: `the_formula_and_the_circuit` in
+  `plugins/bassr81/src/voice/tests.rs`, `cost` in `crates/synth-dsp/src/bass_filter/tests.rs`. Affects: which synths can play from their parts.
+- **F-578** (2026-12-30, measured on a ladder with its feedback only) For eight voices, a list of steps that is made at run time from the circuit's matrix takes about 0.4 of the general code's time, and differs by -128 dB; the same steps compiled take 0.1. The list is made in under 0.1 ms on a quiet core.
+  Two rounds a sample, all alike; ratios from a busy Mac. Evidence: a trial, not in this repository; `notes/circuit-solver.md` (Faster, while it runs). Affects: F-576's figure for eight voices, and so which polyphonic synths can play from their parts.
+- **F-577** (2026-12-30, unverified, calculated) The parts' own noise in Bass-R81's filter: each source 76 to 90 dB below the saw, over 20 kHz. Nothing models it. Evidence: shot and thermal noise formulas with the currents and resistors of `bass_filter.rs`; `notes/circuit-solver.md` (Noise).
+
 ## Packaging
 
 F-483 covers all 28 plug-ins on a Mac, F-409 and F-410 the first 24, F-352 to F-356 the first 22. F-76, F-77 and F-80 to F-84 come from trials with the first five synths; F-97, F-132 and F-133 cover the first nine synths
@@ -694,6 +704,11 @@ Sources:
 - **F-393** (2026-12-29, unverified) Our choices, not the circuit's: the filter's envelope rises in 0.5 ms; the original's note starts 4 ms after its clock and ours does not; velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the
   diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz; the recording of F-290 loses 1 dB more than ours at 65 Hz. In that recording an accent opens the filter furthest 40 ms after it starts, ours after 30, and up to 20 % less far; one unit, so it stays. The slide
   and the square at other pitches could not be compared; the saw is in F-391. Affects: any claim that it sounds like a TB-303.
+- **F-573** (2026-12-30, measured) Bass-R81's filter, calculated from the parts on the schematic as three linked modules, agrees with a simulation of every transistor in it: over seven saws at 110 Hz (cutoff 500 Hz to 6 kHz, resonance 0 to full)
+  the level is within 0.12 dB and what is left is 25 to 63 dB below the sound. The formula that the plug-in plays is within 1.7 dB, with 10 to 38 dB. The formula leaves out that the bottom capacitor is 0.018 µF and not half of 0.033, that the amplifier
+  Q21 loads the ladder, and that Q21 bends. Both simulations are ours, from the drawing with values on Stinchcombe's page; neither was compared with a real unit. Evidence: `scripts/bass_filter_circuit.py`, `crates/synth-dsp/src/bass_filter.rs`. Affects: any claim that Bass-R81
+  follows the circuit; whether it should change over, which is for ears.
+- **F-574** (2026-12-30, measured) That circuit rings by itself at full resonance only high up: not with the cutoff at 3 kHz and below, but at 5 and 10 kHz. (F-175: a stock TB-303 doesn't.) Evidence: `how_it_rings` in `crates/synth-dsp/src/bass_filter/tests.rs`.
 - **F-180** (2026-12-29, measured) The pattern starts each step on the sample the song's position asks for. Blocks of any size give the same sound, a tempo change moves the steps with the song, a cycle plays its first step once, and no
   edit, stop, jump or mode change leaves a note open. Evidence: `crates/synth-dsp/src/pattern.rs`, `the_pattern_follows_the_song_to_the_sample_and_the_key_transposes`,
   `no_note_is_left_sounding`. In Logic it has not been tried.

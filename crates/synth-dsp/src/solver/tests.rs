@@ -1,0 +1,193 @@
+use super::*;
+use crate::Noise;
+
+const SR: f64 = 96000.0;
+
+#[test]
+fn without_bending_parts_it_is_what_build_gives() {
+    let mut c = Circuit::default();
+    let (input, a, minus, mid, out) = (c.source(), c.node(), c.node(), c.node(), c.node());
+    c.resistor(input, a, 10e3);
+    c.resistor(a, GROUND, 220.0);
+    c.amplifier(a, minus, out);
+    c.resistor(minus, out, 1e6);
+    c.capacitor(minus, mid, 15e-9);
+    c.resistor(mid, GROUND, 20e3);
+    c.capacitor(mid, out, 15e-9);
+    let mut old = c.build([input], [out, a], SR);
+    let mut new = Module::<2, 0, 1, 0, 2>::new(&c, [In::Volts(input)], [], [Out::Volts(out, GROUND), Out::Volts(a, GROUND)], SR);
+    for i in 0..20_000 {
+        let x = if i < 96 { 5.0 } else { 0.0 };
+        let (a, b) = (old.process([x as f32]), new.process([x]));
+        assert!((0..2).all(|i| (a[i] as f64 - b[i]).abs() < 2e-5), "{i}: {a:?} {b:?}");
+    }
+}
+
+#[test]
+fn a_diode_takes_the_current_that_its_equation_says() {
+    let (ohms, amps, volts) = (2200.0, 2.5e-9, 0.045);
+    let mut c = Circuit::default();
+    let (input, a) = (c.source(), c.node());
+    c.resistor(input, a, ohms);
+    c.diode(a, GROUND, amps, volts);
+    let mut m = Module::<0, 1, 1, 0, 2>::new(&c, [In::Volts(input)], [], [Out::Volts(a, GROUND), Out::Amps(input)], SR);
+    for x in [0.0, 0.3, 5.0, -5.0, 100.0, 0.6, -100.0, 12.0] {
+        let [v, i] = m.process([x]);
+        let (mut low, mut high) = (-200.0f64, 200.0f64);
+        for _ in 0..200 {
+            let v = 0.5 * (low + high);
+            if (x - v) / ohms > amps * ((v / volts).exp() - 1.0) { low = v } else { high = v }
+        }
+        assert!((v - low).abs() < 1e-6 && (i - (x - low) / ohms).abs() < 1e-9, "{x}: {v} for {low}, {i}");
+    }
+}
+
+#[test]
+fn a_swept_resistor_is_a_resistor() {
+    let build = |swept: bool| {
+        let mut c = Circuit::default();
+        let (input, a) = (c.source(), c.node());
+        if swept { c.swept(input, a, 1.0); } else { c.resistor(input, a, 4700.0) }
+        c.capacitor(a, GROUND, 22e-9);
+        (c, input, a)
+    };
+    let (c, i, a) = build(false);
+    let mut fixed = Module::<1, 0, 1, 0, 1>::new(&c, [In::Volts(i)], [], [Out::Volts(a, GROUND)], SR);
+    let (c, i, a) = build(true);
+    let mut swept = Module::<1, 1, 1, 0, 1>::new(&c, [In::Volts(i)], [], [Out::Volts(a, GROUND)], SR);
+    swept.size(0, 1.0 / 4700.0);
+    let mut noise = Noise::new(1);
+    for _ in 0..10_000 {
+        let x = [noise.next() as f64];
+        assert!((fixed.process(x)[0] - swept.process(x)[0]).abs() < 1e-9);
+    }
+}
+
+/// A stage with diodes that drives, through a resistor, another one with a pair and more diodes; the second loads the first.
+fn stages(c: &mut Circuit, input: Node) -> Node {
+    let a = c.node();
+    c.resistor(input, a, 1e3);
+    c.capacitor(a, GROUND, 47e-9);
+    c.diode(a, GROUND, 2.5e-9, 0.045);
+    c.diode(GROUND, a, 2.5e-9, 0.045);
+    a
+}
+fn loads(c: &mut Circuit, a: Node) -> Node {
+    let (b, out) = (c.node(), c.node());
+    c.resistor(a, b, 680.0);
+    c.capacitor(b, GROUND, 100e-9);
+    c.diode(b, GROUND, 1e-8, 0.03);
+    c.pair(b, GROUND, &[(b, GROUND, 0.01), (GROUND, out, 1.0)], 1e-3, 0.0517);
+    c.resistor(out, GROUND, 4.7e3);
+    c.capacitor(out, b, 1e-9);
+    out
+}
+
+#[test]
+fn linked_modules_are_the_whole_circuit() {
+    let mut c = Circuit::default();
+    let input = c.source();
+    let a = stages(&mut c, input);
+    let out = loads(&mut c, a);
+    let mut whole = Module::<3, 4, 1, 0, 2>::new(&c, [In::Volts(input)], [], [Out::Volts(out, GROUND), Out::Volts(a, GROUND)], SR);
+
+    let mut c = Circuit::default();
+    let input = c.source();
+    let a = stages(&mut c, input);
+    let mut first = Module::<1, 2, 1, 1, 1>::new(&c, [In::Volts(input)], [In::Amps(a)], [Out::Volts(a, GROUND)], SR);
+    let mut c = Circuit::default();
+    let a = c.source();
+    let out = loads(&mut c, a);
+    let mut second = Module::<2, 2, 0, 1, 2>::new(&c, [], [In::Volts(a)], [Out::Volts(out, GROUND), Out::Amps(a)], SR);
+    let mut links = Links::new([Link { from: (0, 0), to: (1, 0), gain: 1.0 }, Link { from: (1, 1), to: (0, 0), gain: -1.0 }], &[&first, &second]);
+
+    let mut noise = Noise::new(7);
+    let (mut most, mut off) = (0.0f64, 0.0f64);
+    for i in 0..100_000 {
+        // steps of up to 20 V, and quieter stretches
+        let x = noise.next() as f64 * if i / 1000 % 2 == 0 { 20.0 } else { 0.5 };
+        let w = whole.process([x]);
+        first.input(0, x);
+        assert!(links.run(&mut [&mut first, &mut second]), "at {i}");
+        let far = (w[0] - second.output(0)).abs().max((w[1] - first.output(0)).abs());
+        off = off.max(far);
+        most = most.max(w[0].abs());
+    }
+    // what is left is how near is near enough: with 1e-7 in `Curve::near` it is 1e-12
+    assert!(most > 1.0 && off < 2e-5, "off by {off} of {most}");
+}
+
+#[test]
+fn what_cannot_be_solved_is_silent_and_then_plays_on() {
+    let mut c = Circuit::default();
+    let input = c.source();
+    let a = stages(&mut c, input);
+    let mut m = Module::<1, 2, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(a, GROUND)], SR);
+    m.process([1.0]);
+    assert_eq!(m.process([f64::NAN]), [0.0]);
+    for _ in 0..1000 { m.process([0.5]); }
+    assert!((m.process([0.5])[0] - 0.5).abs() < 0.1);
+}
+
+#[test]
+fn a_filter_without_bending_parts_forgets_what_is_no_number() {
+    let mut c = Circuit::default();
+    let (input, a) = (c.source(), c.node());
+    c.resistor(input, a, 1e3);
+    c.capacitor(a, GROUND, 1e-8);
+    let mut m = Module::<1, 0, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(a, GROUND)], SR);
+    for bad in [f64::NAN, f64::INFINITY] {
+        m.process([1.0]);
+        assert_eq!(m.process([bad]), [0.0]);
+        for _ in 0..1000 { m.process([1.0]); }
+        assert!((m.process([1.0])[0] - 1.0).abs() < 1e-6);
+    }
+}
+
+/// A pair that feeds its own base: past a gain of 1 it is a switch with a memory.
+#[test]
+fn a_pair_that_feeds_itself_settles() {
+    for gain in [0.5, 1.5, 3.0, 10.0] {
+        let mut c = Circuit::default();
+        let (input, a) = (c.source(), c.node());
+        c.resistor(input, a, 1e3);
+        c.capacitor(a, GROUND, 100e-12);
+        c.pair(a, GROUND, &[(GROUND, a, 1.0)], gain * 0.0517 / 1e3, 0.0517);
+        let mut m = Module::<1, 1, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(a, GROUND)], SR);
+        let mut noise = Noise::new(9);
+        let mut missed = 0;
+        for i in 0..40_000 {
+            let x = 0.2 * noise.next() as f64;
+            let y = m.process([x])[0];
+            if y == 0.0 { missed += 1 }
+            // far past the switching point only one side is left
+            if x.abs() > 1.1 * gain * 0.0517 && y != 0.0 { assert!(y * x > 0.0 || m.process([x])[0] * x > 0.0, "{gain}: {y} for {x} at {i}") }
+        }
+        println!("gain {gain}: {missed} missed");
+        assert_eq!(missed, 0, "with a gain of {gain}");
+    }
+}
+
+/// Two switches with a memory, cut where the links can't hold them: some samples don't settle, and that costs little.
+#[test]
+fn what_does_not_settle_costs_little_and_comes_back() {
+    let mut never = Tired(0);
+    let rounds: usize = (0..6400).map(|_| { let r = never.rounds(); never.0 += 1; r }).sum();
+    assert!(rounds < 6400 * 6, "{rounds}");
+    let stage = || {
+        let mut c = Circuit::default();
+        let (from, a) = (c.source(), c.node());
+        c.resistor(a, GROUND, 1e3);
+        c.capacitor(a, GROUND, 100e-12);
+        c.pair(from, GROUND, &[(GROUND, a, 1.0)], 1.5 * 0.0517 / 1e3, 0.0517);
+        Module::<1, 1, 1, 1, 1>::new(&c, [In::Amps(a)], [In::Volts(from)], [Out::Volts(a, GROUND)], SR)
+    };
+    let (mut one, mut two) = (stage(), stage());
+    let mut links = Links::new([Link { from: (0, 0), to: (1, 0), gain: 1.0 }, Link { from: (1, 0), to: (0, 0), gain: 1.0 }], &[&one, &two]);
+    let mut noise = Noise::new(5);
+    let settled = (0..20_000).filter(|_| {
+        one.input(0, 2e-4 * noise.next() as f64);
+        links.run(&mut [&mut one, &mut two])
+    }).count();
+    assert!(settled > 19_000 && one.output(0).is_finite(), "{settled} settled");
+}

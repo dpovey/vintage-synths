@@ -5,6 +5,7 @@ use synth_dsp::{
     Smooth,
     accent::{Accent, Knobs, audio_taper},
     arp::Transport,
+    bass_filter::{Linked, Parts},
     diode::DiodeLadder,
     highpass::HighPass,
     note_hz,
@@ -63,10 +64,25 @@ fn cutoff_hz(knob: f32) -> f32 {
     311.0 * (0.87 + 7.28 * audio_taper(knob))
 }
 
+/// What calculates the filter: the formula, or the circuit from its parts, which costs several times as much and lets them be changed.
+enum Filter {
+    Formula(DiodeLadder),
+    Circuit(Box<Linked>),
+}
+impl Filter {
+    #[inline]
+    fn process(&mut self, x: f32, hz: f32, resonance: f32, sr: f32) -> f32 {
+        match self {
+            Self::Formula(f) => f.process(x, hz, FEEDBACK * resonance, sr),
+            Self::Circuit(f) => f.process(x as f64, hz as f64, resonance as f64) as f32,
+        }
+    }
+}
+
 pub struct Voice {
     sr: f32,
     osc: SawSquare,
-    filter: DiodeLadder,
+    filter: Filter,
     /// The filter reaches the amplifier twice: through one capacitor, and by way of the resonance knob through another.
     taps: [HighPass; 2],
     contour: Accent,
@@ -89,6 +105,11 @@ pub struct Voice {
 }
 
 impl Voice {
+    /// Calculates the filter from these parts instead of by the formula. It allocates, so not while it plays.
+    pub fn with_parts(mut self, parts: Parts) -> Self {
+        self.filter = Filter::Circuit(Box::new(Linked::new(parts, 2.0 * self.sr as f64)));
+        self
+    }
     fn start(&mut self, note: i32, accent: bool) {
         self.target = note.clamp(0, 127) as f32;
         (self.note, self.slide) = (self.target, false);
@@ -144,7 +165,7 @@ impl Engine for Voice {
         Self {
             sr,
             osc: SawSquare::default(),
-            filter: DiodeLadder::default(),
+            filter: Filter::Formula(DiodeLadder::default()),
             taps: Default::default(),
             contour: Accent::new(sr),
             accent: false,
@@ -230,7 +251,7 @@ impl Engine for Voice {
                 let fc = (cutoff_hz(cutoff) * c.cutoff.exp()).min(28_000.0);
                 for y in &mut y {
                     let x = DRIVE * self.osc.next(hz, p.square, sr2);
-                    let f = self.filter.process(x, fc, FEEDBACK * resonance, sr2);
+                    let f = self.filter.process(x, fc, resonance, sr2);
                     let [straight, by_knob] = &mut self.taps;
                     *y = c.level * (straight.process(f, 72.0, sr2) + 2.2 * resonance * by_knob.process(f, 159.0, sr2));
                 }
