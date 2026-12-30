@@ -741,6 +741,20 @@ impl<I: Instrument> Synth<I> {
         }
     }
 
+    /// Typing in what a setting shows leaves it showing the same, wherever it stands. clap-validator tries only a few places.
+    fn check_texts(&self) {
+        let wrong: Vec<_> = self.params.param_map().into_iter().filter_map(|(id, p, _)| (0..=2000).find_map(|i| {
+            // Safety: the pointers are to what `self.params` owns
+            let (shown, again) = unsafe {
+                let shown = p.normalized_value_to_string(i as f32 / 2000.0, true);
+                let again = p.string_to_normalized_value(&shown).map(|v| p.normalized_value_to_string(v, true));
+                (shown, again)
+            };
+            (again.as_ref() != Some(&shown)).then(|| format!("{id}: {shown:?} becomes {again:?}"))
+        })).collect();
+        assert!(wrong.is_empty(), "{}: {wrong:#?}", I::NAME);
+    }
+
     /// The panel hears of every key that is struck how hard it was, also of one that is struck again without a pause.
     fn check_strikes() {
         let mut s = Self::default();
@@ -767,6 +781,7 @@ impl<I: Instrument> Synth<I> {
     /// For each synth's tests: the panel shows every parameter once, and presets use real ids and legal values.
     pub fn check_panel_and_presets() {
         Self::check_strikes();
+        Self::default().check_texts();
         let s = Self::default();
         s.load_bindings(true);
         let volume = s.shared.binds(0, 7).expect("a volume");

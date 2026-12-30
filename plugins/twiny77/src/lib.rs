@@ -8,7 +8,7 @@ use nih_plug::prelude::*;
 use std::sync::Arc;
 use synth_dsp::{lfo::LfoShape, unit::{Cents, Semis}};
 use synth_panel::{Color32, Control, Kind, MEMORY_STEP, MEMORY_TOP, Panel, Rocker, Section, TOURING};
-use synth_plugin::{Instrument, settings::*};
+use synth_plugin::{Instrument, controls::{rounded, signed}, settings::*};
 use tones::TONES;
 use voice::{Poly, attack_s, fall_s, glide_s, hpf_hz, lpf_hz, pwm_hz, ring_hz, sub_hz, sustain_s};
 
@@ -50,7 +50,7 @@ fn law(name: &str, default: f32, top: f32, to: fn(f32) -> f32, unit: &'static st
 /// A lever that rests in the middle, shown as -5 to +5.
 fn centred(name: &str) -> Setting<f32> {
     FloatParam::new(name, 0.0, FloatRange::Linear { min: -1.0, max: 1.0 })
-        .with_value_to_string(Arc::new(|v| format!("{:+.1}", v * 5.0)))
+        .with_value_to_string(Arc::new(|v| signed(v * 5.0, 1)))
         .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 5.0)))
         .into()
 }
@@ -70,7 +70,7 @@ fn portamento(name: &str) -> Setting<f32> {
         .with_value_to_string(Arc::new(|v| format!("{:.0} ms/oct", glide_s(v) * 12e3)))
         .with_string_to_value(Arc::new(|s| {
             let ms = s.trim().trim_end_matches("/oct").trim_end_matches("ms").trim().parse::<f32>().ok()?;
-            Some(if ms <= 0.0 { 0.0 } else { (ms / 12e3 / 0.17e-3).ln() / 1000f32.ln() })
+            Some(if ms <= 0.0 { 0.0 } else { ((ms / 12e3 / 0.17e-3).ln() / 1000f32.ln()).max(0.005) })
         }))
         .into()
 }
@@ -87,7 +87,7 @@ synth_plugin::settings! {
     /// Everything the panel sets. Levers are 0..1, or -1..1 where they rest in the middle.
     pub struct Patch {
         tune_coarse: Cents = FloatParam::new("Pitch Coarse", 0.0, FloatRange::Linear { min: -500.0, max: 700.0 })
-            .with_unit(" ct").with_value_to_string(formatters::v2s_f32_rounded(0)).into(),
+            .with_unit(" ct").with_value_to_string(rounded(0)).into(),
         tune_fine: Cents = cents("Pitch Fine", 30.0),
         /// Of layer II.
         detune: Cents = cents("Detune Ch II", 100.0),

@@ -71,24 +71,28 @@ struct SynthParams {
     #[id = "random"] random: IntParam,
 }
 
+/// A dial's number as it is shown. What stands beside it is worked out from this, so that typing in the text gives the same text back.
+fn shown(v: f32, digits: usize) -> f32 {
+    format!("{v:.digits$}").parse().unwrap_or(v)
+}
 /// A dial of 0 to 10 whose hertz are shown beside its number. It takes either.
 fn frequency(name: &str, default: f32, hz: fn(f32) -> f32) -> FloatParam {
     FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 10.0 })
         .with_value_to_string(Arc::new(move |v| {
-            let f = hz(v);
+            let f = hz(shown(v, 2));
             if f < 10.0 { format!("{v:.2}  {f:.2} Hz") } else { format!("{v:.2}  {f:.0} Hz") }
         }))
         .with_string_to_value(Arc::new(|s| s.split_whitespace().next()?.parse().ok()))
 }
 fn off(name: &str) -> FloatParam {
     FloatParam::new(name, 10.0, FloatRange::Linear { min: 0.0, max: 10.0 })
-        .with_value_to_string(Arc::new(|v| off_s(v).map_or(format!("{v:.1}  waits"), |s| format!("{v:.1}  {s:.2} s"))))
+        .with_value_to_string(Arc::new(|v| off_s(shown(v, 1)).map_or(format!("{v:.1}  waits"), |s| format!("{v:.1}  {s:.2} s"))))
         .with_string_to_value(Arc::new(|s| s.split_whitespace().next()?.parse().ok()))
 }
 /// -5 to +5 round a middle.
 fn centred(name: &str) -> FloatParam {
     FloatParam::new(name, 0.0, FloatRange::Linear { min: -1.0, max: 1.0 })
-        .with_value_to_string(Arc::new(|v| format!("{:+.1}", v * 5.0)))
+        .with_value_to_string(Arc::new(|v| signed(v * 5.0, 1)))
         .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 5.0)))
 }
 

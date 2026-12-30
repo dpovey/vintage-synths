@@ -251,7 +251,7 @@ impl Default for SynthParams {
             shift_lower: semitones("Lower Transpose", 0, -24, 60),
             shift_upper: semitones("Upper Transpose", 0, -24, 36),
             balance: FloatParam::new("Balance", 0.0, FloatRange::Linear { min: -1.0, max: 1.0 })
-                .with_value_to_string(Arc::new(|v| format!("{:+.1}", 10.0 * v)))
+                .with_value_to_string(Arc::new(|v| signed(10.0 * v, 1)))
                 .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 10.0))),
             edit: choice("Panel Half", 0, &["Lower", "Upper"]),
             mod_lower: button("Levers Lower", true),

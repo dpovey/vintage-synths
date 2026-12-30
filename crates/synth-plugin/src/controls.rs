@@ -2,6 +2,19 @@
 use nih_plug::prelude::*;
 use std::sync::Arc;
 
+/// With its sign, and nothing as "+0.0": never "-0.0", which would come back as the other when typed in.
+pub fn signed(v: f32, digits: usize) -> String {
+    let text = format!("{v:+.digits$}");
+    if text.bytes().any(|c| matches!(c, b'1'..=b'9')) { text } else { text.replace('-', "+") }
+}
+/// Without a plus, and nothing as "0", never "-0".
+pub fn rounded(digits: usize) -> Arc<dyn Fn(f32) -> String + Send + Sync> {
+    Arc::new(move |v| {
+        let text = format!("{v:.digits$}");
+        if text.bytes().any(|c| matches!(c, b'1'..=b'9')) { text } else { text.replace('-', "") }
+    })
+}
+
 /// 0..1, shown as 0 to 10 like a panel's markings.
 pub fn amount(name: &str, default: f32) -> FloatParam {
     FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 1.0 })
@@ -36,7 +49,7 @@ pub fn hertz(name: &str, default: f32, min: f32, max: f32, power: f32) -> FloatP
 pub fn cents(name: &str, max: f32) -> FloatParam {
     FloatParam::new(name, 0.0, FloatRange::Linear { min: -max, max })
         .with_unit(" ct")
-        .with_value_to_string(formatters::v2s_f32_rounded(0))
+        .with_value_to_string(rounded(0))
 }
 
 /// Gives a parameter in cents its texts: "+14.0 ct" near the middle, where that much can be told, and "-700 ct" farther out.

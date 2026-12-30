@@ -9,7 +9,7 @@ use std::sync::{Arc, LazyLock};
 use synth_dsp::{env::Adsr, fm::pair::{IndexEnvelope, PairSet}, osc::Sub, unit::{Cents, Hz, Secs, Semis}};
 use synth_panel::Panel;
 use synth_parts::*;
-use synth_plugin::{Instrument, Jack, settings::*};
+use synth_plugin::{Instrument, Jack, controls::signed, settings::*};
 use voice::{Origin, Frankensynth, Mode, Oscillating, Patch, Target};
 use wires::{J, JACKS};
 
@@ -62,7 +62,7 @@ fn frequency(name: &str, default: f32, min: f32, max: f32) -> Setting<Hz> {
 /// -1..1, shown as -10 to 10.
 fn both_ways(name: &str, default: f32) -> Setting<f32> {
     FloatParam::new(name, default, FloatRange::Linear { min: -1.0, max: 1.0 })
-        .with_value_to_string(Arc::new(|v| format!("{:+.1}", v * 10.0)))
+        .with_value_to_string(Arc::new(|v| signed(v * 10.0, 1)))
         .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 10.0)))
         .into()
 }

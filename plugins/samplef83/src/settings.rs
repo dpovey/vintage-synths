@@ -74,7 +74,7 @@ fn named(name: String, default: i32, names: &'static [&'static str]) -> Any {
 /// Times in ms, finer where they are short. 0 is as quick as it gets.
 fn time(name: String, default: f32, max: f32) -> Any {
     Any::Real(FloatParam::new(name, default, FloatRange::Skewed { min: 0.0, max, factor: FloatRange::skew_factor(-2.4) })
-        .with_value_to_string(std::sync::Arc::new(|v| if v >= 1000.0 { format!("{:.2} s", v / 1000.0) } else if v >= 10.0 { format!("{v:.0} ms") } else { format!("{v:.1} ms") }))
+        .with_value_to_string(std::sync::Arc::new(|v| if v >= 999.5 { format!("{:.2} s", v / 1000.0) } else if v >= 9.95 { format!("{v:.0} ms") } else { format!("{v:.1} ms") }))
         .with_string_to_value(std::sync::Arc::new(|t| {
             let t = t.trim();
             match t.strip_suffix("ms") { Some(n) => n.trim().parse().ok(), None => t.strip_suffix('s').map_or_else(|| t.parse().ok(), |n| n.trim().parse::<f32>().ok().map(|n| n * 1000.0)) }

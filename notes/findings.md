@@ -154,6 +154,9 @@ and three effects.
   another phase (level within 0.01 dB). Poly-S78's 19 stay within 0.5 dB in level but not in waveform: the trace draws from the noise that each voice's drift is made of, so the drift wanders by another path, not further. Desk-E71's
   21 patches sound different, up to 6 dB in level, by its new circuits (F-536 to F-553). Evidence: `scripts/same_sound.py`. Limits: the effects are played without an input there, so Phase-Cm74's change (F-520 to F-525) doesn't show.
   Affects: the notes of 0.3.0.
+- **F-558** (2026-12-30, measured) In 13 of the 30 plug-ins some setting's text did not come back when typed in: 0.2.1 has this too. Mostly "-0.0" became "+0.0"; in Grid-E71 a dial's hertz or seconds were of the exact value, not of the
+  number shown beside them, so "2.6  0.07 s" became "2.6  0.08 s". clap-validator tries a few random places, and first met one in the installers of 0.3.0, on both systems. Now every setting is tried at 2,001 places and all come back.
+  Only texts changed. Evidence: `check_texts` in `crates/synth-plugin`, run in each plug-in's tests.
 
 - **F-40** (2026-12-28, measured) Mono-82's arpeggiator does what the SH-101's manual describes (pages 32, 36 and 38): a step per
   clock from the moment the keys go down, no octaves added, up-and-down without repeating the end notes, a single key

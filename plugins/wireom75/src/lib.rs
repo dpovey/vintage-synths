@@ -71,10 +71,12 @@ struct SynthParams {
 const NAMES: [&str; 12] = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 /// A place on the wire, as a note and hundredths of a semitone.
 fn place_text(v: f32) -> String {
-    let n = v.round();
-    let cents = ((v - n) * 100.0).round();
-    let name = format!("{}{}", NAMES[n as usize % 12], n as i32 / 12 - 1);
-    if cents == 0.0 { name } else { format!("{name} {cents:+}") }
+    // in whole hundredths, with half way always counted from the note below: "C1 +50", never "C#1 -50"
+    let all = (v * 100.0).round() as i32;
+    let n = (all + 49).div_euclid(100);
+    let cents = all - 100 * n;
+    let name = format!("{}{}", NAMES[n as usize % 12], n / 12 - 1);
+    if cents == 0 { name } else { format!("{name} {cents:+}") }
 }
 fn place_of(s: &str) -> Option<f32> {
     let s = s.trim();

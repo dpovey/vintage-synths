@@ -3,7 +3,7 @@
 
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_plugin::controls::{amount, button, choice, time};
+use synth_plugin::controls::{amount, button, choice, signed, time};
 
 /// What a knob or switch does with its travel, and where it stands at first.
 #[derive(Clone, Copy)]
@@ -215,10 +215,10 @@ fn setting(i: usize) -> Setting {
         Amount(v) => amount(&name, v),
         Seconds(v, min, max) => time(&name, v, min, max, 4.0),
         Centred(v) if i == RATE => FloatParam::new(name, v, FloatRange::Linear { min: -1.0, max: 1.0 })
-            .with_value_to_string(Arc::new(move |v| format!("{:+.2}  {:.2} Hz", v * 5.0, clock_hz(shown(v * 5.0) / 5.0))))
+            .with_value_to_string(Arc::new(move |v| format!("{}  {:.2} Hz", signed(v * 5.0, 2), clock_hz(shown(v * 5.0) / 5.0))))
             .with_string_to_value(Arc::new(|s| s.split_whitespace().next()?.parse::<f32>().ok().map(|v| v / 5.0))),
         Centred(v) => FloatParam::new(name, v, FloatRange::Linear { min: -1.0, max: 1.0 })
-            .with_value_to_string(Arc::new(|v| format!("{:+.1}", v * 5.0)))
+            .with_value_to_string(Arc::new(|v| signed(v * 5.0, 1)))
             .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 5.0))),
         KeysAnOctave => FloatParam::new(name, 0.5, FloatRange::Linear { min: 0.0, max: 1.0 })
             .with_value_to_string(Arc::new(|v| format!("{:.2} keys", 12.0 * 10f32.powf(0.5 - v))))

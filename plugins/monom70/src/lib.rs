@@ -56,7 +56,7 @@ fn detune(name: &str, max: f32) -> Setting<Semis> {
 /// The cutoff's travel, 0..1, which its panel counts from -5 to 5.
 fn five_either_way(name: &str, default: f32) -> Setting<f32> {
     FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 1.0 })
-        .with_value_to_string(Arc::new(|v| format!("{:.1}", v * 10.0 - 5.0)))
+        .with_value_to_string(Arc::new(|v| synth_plugin::controls::rounded(1)(v * 10.0 - 5.0)))
         .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| (v + 5.0) / 10.0)))
         .into()
 }
