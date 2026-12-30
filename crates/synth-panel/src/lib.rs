@@ -174,6 +174,8 @@ enum Look {
     Outboard,
     /// An effect on its own: a small aluminium unit printed with its block diagram, between dark handles.
     Bench,
+    /// An effect on its own: a black plate in a grey steel case, and a pedal beside it.
+    Treadle,
     /// An effect on its own: a reel-to-reel tape recorder with its reels above and its keys and knobs below.
     Reels,
     /// An effect on its own: two black rack units with red digits, one for each side, and a third for what they share.
@@ -347,6 +349,11 @@ pub const OUTBOARD: Style = Style { look: Look::Outboard, ..BANDED };
 /// controls, which it knows by their kind: `Knob`, `Silver` for the large one, `Tuning` for the small one and a `Switch`.
 pub const BENCH: Style = Style {
     top: Color32::from_rgb(0xda, 0xda, 0xda), bottom: Color32::from_rgb(0xb4, 0xb4, 0xb4), ink: Color32::from_rgb(0x16, 0x18, 0x1e), look: Look::Bench,
+};
+/// Black with white print in grey hammered steel, with a foot pedal beside it, of 760 by 418. It draws its name as script and the jacks where the
+/// original has them. `Knob`, a `Switch` that is a rocker with two positions, a `Fader` that is the pedal and a `Button` that is its heel switch.
+pub const TREADLE: Style = Style {
+    top: Color32::from_rgb(0x1b, 0x1b, 0x20), bottom: Color32::from_rgb(0x12, 0x12, 0x15), ink: Color32::from_rgb(0xf0, 0xee, 0xe8), look: Look::Treadle,
 };
 /// A professional tape recorder, for the tape machine's own plug-in, of 940 by 610. The reels turn and the display speaks from the readings
 /// `[state, place, length, 0]`: a `synth_dsp::tape::State` as a number, and seconds. It knows its controls by their labels.
@@ -749,7 +756,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Reels | Look::Units)
+        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Reels | Look::Units)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -759,7 +766,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Reels | Look::Units => draw::bench::frame(w, h),
+            Look::Bench | Look::Treadle | Look::Reels | Look::Units => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),

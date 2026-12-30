@@ -1,0 +1,34 @@
+# Phase-Se68
+
+A phaser that throbs. A light bulb brightens and dims, and four light sensors round it move the sound: notches sweep through it, and the bass thins out as the bulb flashes. It is
+based on the Shin-ei Uni-Vibe of the late 1960s, which Jimi Hendrix had at Woodstock and Robin Trower on "Bridge of Sighs".
+
+![Phase-Se68's panel: a grey box with a black face, and a foot pedal beside it](../../demo/phasese68.png)
+
+[demo/phasese68-settings.m4a](../../demo/phasese68-settings.m4a) has a plucked string as it is, in CHORUS at 1.3 Hz and in VIBRATO at 4.5 Hz; then three chords as they are, and in CHORUS at the slowest speed with INTENSITY at its most.
+Not tried in Logic yet.
+
+## Controls
+
+- **SPEED** is the foot pedal: press it down for faster, 0.87 to 7.6 pulses a second. Drag it, automate it, or [bind it](../../docs/using.md) to a real pedal.
+- **INTENSITY** sets how far the bulb swings. Up to about 1 on its scale nothing moves, as on the measured original. The faster the speed, the less the bulb can follow.
+- **CHORUS or VIBRATO:** CHORUS mixes the moved sound with the dry one, and has the notches. VIBRATO is the moved sound alone, which wavers in pitch.
+- **VOLUME** at 7.5, where it starts, is as loud as the sound that comes in. CHORUS is a little softer, because of what it cuts.
+- **CANCEL** switches the bulb off, as the pedal's switch does. The sound still goes through the box, so it isn't quite the dry one: use your music software's bypass for that.
+
+The red lamp shows that it is on, and doesn't pulse. A loud sound gets a little dirty, a soft one stays clean: turn its track down for less.
+
+For the slow throb: CHORUS, INTENSITY near 9, SPEED near the bottom. It suits guitars, electric pianos and chords with some treble; a bass alone has little for the notches to cut.
+
+## What differs from the original
+
+The circuit follows [drawings with its values](http://www.geofex.com/Article_Folders/univibe/univtech.htm), and the loudness of each stage and the range of each light sensor are those of
+[one unit measured in 2019](https://ccrma.stanford.edu/~champ/files/DAFx2019_paper_31.pdf). The bulb and the sensors are a model fitted to two drawings in that paper. In a third, noise through that unit, the highest notch gets up to 6.9 kHz; ours reaches 5.7.
+Not compared with the sound of a real one: we have no recording that we may use.
+
+- Ours is stereo, with both sides in the same light. The original is mono.
+- It doesn't click or hiss. The original can click as its bulb dims.
+- Nobody published how soon each stage distorts, so that is our choice.
+- On the original INTENSITY moves the speed a little; here it doesn't.
+
+[Where each value is from, and how well it fits](../../notes/phase-se68.md).

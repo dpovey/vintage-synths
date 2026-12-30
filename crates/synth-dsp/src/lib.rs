@@ -20,6 +20,7 @@ pub mod fx;
 pub mod highpass;
 pub mod hybrid;
 pub mod ladder;
+pub mod lamp;
 pub mod lfo;
 pub mod notes;
 pub mod measure;

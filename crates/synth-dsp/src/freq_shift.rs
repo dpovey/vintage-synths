@@ -28,13 +28,13 @@ impl AllPass {
 }
 
 /// The half-band filter's coefficients for this width of its transition, as a share of the sample rate.
-fn coefficients(width: f64) -> [f64; SECTIONS] {
+pub(crate) fn coefficients<const N: usize>(width: f64) -> [f64; N] {
     use std::f64::consts::PI;
     let k = ((1.0 - 2.0 * width) * PI / 4.0).tan().powi(2);
     // the nome of the elliptic modulus k
     let mean = |mut a: f64, mut b: f64| { for _ in 0..12 { (a, b) = ((a + b) / 2.0, (a * b).sqrt()) } a };
     let q = (-PI * mean(1.0, (1.0 - k * k).sqrt()) / mean(1.0, k)).exp();
-    let order = (2 * SECTIONS + 1) as f64;
+    let order = (2 * N + 1) as f64;
     std::array::from_fn(|i| {
         let c = (i + 1) as f64 * PI / order;
         let sign = |n: i32| if n % 2 == 0 { 1.0 } else { -1.0 };
@@ -64,7 +64,7 @@ pub struct FreqShift {
 }
 impl FreqShift {
     pub fn new(sr: f32) -> Self {
-        let a = coefficients((LOWEST_HZ / sr as f64).min(0.1));
+        let a = coefficients::<SECTIONS>((LOWEST_HZ / sr as f64).min(0.1));
         let chain = |odd: usize| std::array::from_fn(|i| AllPass { a: a[2 * i + odd], ..Default::default() });
         Self { sr: sr as f64, chains: [chain(0), chain(1)], late: 0.0, phase: 0.0 }
     }

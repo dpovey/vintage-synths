@@ -1149,6 +1149,26 @@ expect 'Fault = 0.5*' open drag 371 252 -90 get Fault
 expect 'Fault = 0.0000' open drag 371 252 -90 twice 371 252 get Fault
 host open tone 440 .3 shot target/check/phasecm74.png
 }
+phasese68() {
+use Phase-Se68 aufx:Ps68
+# it pulses, also with one side as on the original; a tone in the middle stays there; and it ends after its input
+for SUB in aufx:Ps68 aufx1:Ps68 aufx11:Ps68; do
+  through '*changed 0.[1-9]*' tone 440 .3 run .5 run 1
+  through '*peak 0.0000 *' set Intensity=1 set Speed=1 tone 440 .3 run .5 tone 0 0 run 1.2 run .5
+done
+SUB=aufx11:Ps68; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1
+SUB=aufx:Ps68
+host tone 440 .3 run .1 info | grep -qx 'tail 1.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
+host set Speed=.5 set Intensity=.4 set Mode=1 set Cancel=1 tone 440 .3 run .1 state
+expect 'Mode = 1.0000' open click 218 146 get Mode
+expect 'Mode = 0.0000' open click 218 146 click 198 146 get Mode
+expect 'Cancel = 1.0000' open click 704 369 get Cancel
+expect 'Volume = 0.[89]*' open drag 88 146 -30 get Volume
+expect 'Intensity = 0.[89]*' open drag 344 146 -30 get Intensity
+expect 'Intensity = 0.7000' open drag 344 146 -30 twice 344 146 get Intensity
+expect 'Speed = 0.[6-9]*' open drag 664 196 -60 get Speed
+host open tone 440 .3 shot target/check/phasese68.png
+}
 tape70() {
 use Tape-70 aufx:Ta70
 # stopped, the sound goes through unchanged and there is no tail; the host counts the keys as STOP 0, PLAY 1, RECORD 2, SONG 3
@@ -1341,7 +1361,7 @@ for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page
 }
 units() { scripts/tests.py; }
 site() { site/build.py --check; }
-jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 tape70 pitchev75 talke77 talke76 formats order panels closing app units site)
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 tape70 pitchev75 talke77 talke76 formats order panels closing app units site)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

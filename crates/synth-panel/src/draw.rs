@@ -29,6 +29,7 @@ pub mod suitcase;
 pub mod table;
 pub mod tip;
 pub mod touring;
+mod treadle;
 pub mod units;
 pub mod upright;
 
@@ -73,6 +74,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
         Look::Outboard | Look::Bench | Look::Reels | Look::Units | Look::Fascia | Look::Desktop => 180.0,
+        Look::Treadle => treadle::TRAVEL,
         Look::Console => console::TRAVEL,
         Look::Digital(_) => digital::TRAVEL,
         Look::Rack => rack::TRAVEL,
@@ -93,6 +95,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Diagram => diagram::reach(k),
         Look::Outboard => outboard::reach(k),
         Look::Bench => bench::reach(k),
+        Look::Treadle => treadle::reach(k),
         Look::Reels => reels::reach(k),
         Look::Units => units::reach(k),
         Look::Digital(_) => digital::reach(k),
@@ -141,6 +144,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Diagram, _) => diagram::pointed(c, at),
         (Look::Outboard, _) => outboard::pointed(c, now, at),
         (Look::Bench, _) => bench::pointed(c, at),
+        (Look::Treadle, _) => treadle::pointed(c, at),
         (Look::Reels, _) => if dragging { None } else { reels::pointed(c, now, q.steps(), at) },
         (Look::Units, _) => if dragging { None } else { units::pointed(c, now, q.steps(), at) },
         (Look::Console, _) => console::pointed(c, at, dragging),
@@ -469,6 +473,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Diagram => diagram::panel(&p, def, l, ps, sh, v, preset),
         Look::Outboard => outboard::panel(&p, def, l, ps, v),
         Look::Bench => bench::panel(&p, def, l, ps, v),
+        Look::Treadle => treadle::panel(&p, def, l, ps, v),
         Look::Reels => reels::panel(&p, def, l, ps, sh, v),
         Look::Units => units::panel(&p, def, l, ps, sh, v),
         Look::Digital(m) => digital::panel(&p, m, def, l, ps, sh, v, preset, library),
