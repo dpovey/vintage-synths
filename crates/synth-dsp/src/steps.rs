@@ -11,7 +11,7 @@
 
 use crate::{
     circuit::{Circuit, GROUND, Node},
-    solver::{Breath, Curve, In, Linear, Out, PATIENT, Hold, solve_slices},
+    solver::{Breath, Curve, In, Linear, Out, PATIENT, STUCK, Hold, solve_slices},
 };
 use std::collections::HashMap;
 
@@ -196,6 +196,8 @@ pub struct Steps<const N: usize> {
     odd: [bool; N],
     dirty: bool,
     breath: [Breath; N],
+    /// Samples in a row that were silent.
+    silent: [usize; N],
     /// Rounds in the last sample; and samples of a voice that needed the slow way, or didn't settle at all.
     pub rounds: usize,
     pub strayed: usize,
@@ -319,7 +321,7 @@ impl<const N: usize> Steps<N> {
         Some(Self {
             moved, sample, round, end, r, parts, sizes, inputs: xs, states, rate, outputs, slow, divisors, odd: [false; N],
             v: vec![[0.0; N]; bends], before: vec![[0.0; N]; bends], told: vec![[0.0; N]; outs],
-            dirty: true, breath: [Breath::default(); N], rounds: 0, strayed: 0, missed: 0,
+            dirty: true, breath: [Breath::default(); N], silent: [0; N], rounds: 0, strayed: 0, missed: 0,
         })
     }
     /// How many steps: when a resistor moved, in a sample, in every round, and when all is settled.
@@ -359,6 +361,7 @@ impl<const N: usize> Steps<N> {
     pub fn empty(&mut self, voice: usize) {
         for s in &self.states { self.r[s.0 as usize][voice] = 0.0 }
         for x in self.v.iter_mut().chain(&mut self.before).chain(&mut self.told) { x[voice] = 0.0 }
+        self.silent[voice] = 0;
     }
 
     /// One sample of every voice.
@@ -404,15 +407,18 @@ impl<const N: usize> Steps<N> {
         for r in self.states.iter().map(|s| s.1).chain(self.outputs.iter().copied()) { for l in 0..N { sum[l] += self.r[r as usize][l] * 0.0 } }
         if lost == [false; N] && sum == [0.0; N] {
             for (s, next) in &self.states { self.r[*s as usize] = self.r[*next as usize] }
+            self.silent = [0; N];
             return;
         }
         for l in 0..N {
             if !lost[l] && sum[l] == 0.0 {
                 for (s, next) in &self.states { self.r[*s as usize][l] = self.r[*next as usize][l] }
+                self.silent[l] = 0;
             } else {
-                // silent for this sample, and the capacitors keep their charge
+                // silent for this sample, and the capacitors keep their charge, unless that leads nowhere
                 self.missed += 1;
-                if self.states.iter().all(|s| self.r[s.0 as usize][l].is_finite()) {
+                self.silent[l] += 1;
+                if self.silent[l] < STUCK && self.states.iter().all(|s| self.r[s.0 as usize][l].is_finite()) {
                     for x in self.v.iter_mut().chain(&mut self.before).chain(&mut self.told) { x[l] = 0.0 }
                 } else {
                     self.empty(l);
@@ -469,7 +475,8 @@ impl<const N: usize> Steps<N> {
         let most = self.breath[voice].rounds();
         let whole = self.slow.fold(self.states.iter().map(|s| at(s.0)), self.inputs.iter().map(|x| at(*x)), at);
         let found = if whole { self.slow.solve(at, most) } else { None };
-        self.breath[voice].spent(PATIENT + found.unwrap_or(most));
+        // the quick rounds before are not counted while there is little left, or it would never get more
+        self.breath[voice].spent(if most <= PATIENT { PATIENT } else { PATIENT + found.unwrap_or(most) });
         for (v, found) in self.v.iter_mut().zip(&self.slow.v) { v[voice] = *found }
         found.is_some()
     }

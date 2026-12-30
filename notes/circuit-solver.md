@@ -36,6 +36,8 @@ One voice at 48 kHz, oversampled twice, in percent of one core of an M5 Pro. The
 | The filter alone, 2.5 to 8 kHz with full resonance | 0.4 to 0.8 | 2.4 to 2.7 |
 | Eight voices of the filter as `Steps` | 3 to 6 | 5.5 to 9 |
 
+That is with the knobs at rest. With the resonance moving at every sample the last line goes up by about a quarter.
+
 ## While it runs
 
 `Module` multiplies whole matrices, and its size is fixed when the plug-in is compiled. `Steps::new` takes any `Circuit` instead, and works out which sums it needs: what is zero is left out, what never changes is worked out once, and only what a bending part
@@ -83,5 +85,5 @@ amplifiers after the filter, supplies.
   amplifier Q21 at its loudest.
 - A resistor or capacitor that isn't `swept` changes only by building the module again.
 - `Steps` has no links: it takes a circuit in one piece.
-- After 12 rounds without an answer, parts are held back and let go step by step until they settle on an answer that lasts. A sample that doesn't settle within 100 more rounds is silent: 28 of 2.4 million in circuits put together by chance (F-605). If many are that hard, they get about 16 rounds each on average, so that the cost has a limit. In 200,000 samples of
+- After 12 rounds without an answer, parts are held back and let go step by step until they settle on an answer that lasts. A sample that doesn't settle within 100 more rounds is silent: 148 of 2.4 million in circuits put together by chance (F-605). After 256 of those in a row the voice's capacitors are emptied and it starts afresh. If many are that hard, they get about 16 rounds each on average, so that the cost has a limit. In 200,000 samples of
   noise, 32 times the saw's level, with the knobs jumping, none was missed, and none needed more than 7 rounds.

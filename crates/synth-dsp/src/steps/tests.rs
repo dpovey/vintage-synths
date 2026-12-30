@@ -154,7 +154,8 @@ fn by_chance(seed: u32) -> (Circuit, Node, Node) {
 #[test]
 fn circuits_by_chance_give_what_a_module_gives_and_each_voice_its_own() {
     let (mut strayed, mut missed, mut odd, mut samples) = (0, 0, 0, 0);
-    for seed in 1..400 {
+    // the noise takes odd numbers only
+    for seed in (1..800).step_by(2) {
         let (c, input, out) = by_chance(seed);
         let ends = (&[In::Volts(input)], &[Out::Volts(out, GROUND)]);
         let Some(mut steps) = Steps::<4>::new(&c, ends.0, ends.1, SR) else { panic!("{seed} is no circuit") };
@@ -177,10 +178,39 @@ fn circuits_by_chance_give_what_a_module_gives_and_each_voice_its_own() {
         }
         samples += 1500;
         strayed += alone.strayed;
-        missed += alone.missed;
+        missed += steps.missed;
     }
     println!("of {samples} samples in each of 4 voices {strayed} strayed and {missed} missed; {odd} came out otherwise than in a module");
-    assert!(missed <= samples / 1000 && odd <= samples / 1000);
+    assert!(missed <= 4 * samples / 1000 && odd <= samples / 1000);
+}
+
+/// Input that is no number uses up what rounds a voice has; it has to get enough of them again to find its way back.
+#[test]
+fn after_input_that_is_no_number_it_plays_on() {
+    let mut silent = vec![];
+    // the noise takes odd numbers only
+    for seed in (1..3000).step_by(2) {
+        let (c, input, out) = by_chance(seed);
+        let mut steps = Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(out, GROUND)], SR).unwrap();
+        let mut module = Module::<4, 4, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(out, GROUND)], SR);
+        let mut noise = Noise::new(seed + 1000);
+        for i in 0..1000 {
+            let x = if i < 991 { noise.next() as f64 * if i / 200 % 2 == 0 { 10.0 } else { 0.5 } } else { f64::NAN };
+            let siemens = 1e-3 * (-5.0 * (0.5 + 0.5 * (i as f64 * 0.01).sin())).exp();
+            steps.input(0, 0, x);
+            steps.size(0, 0, siemens);
+            module.size(0, siemens);
+            steps.process();
+            module.process([x]);
+        }
+        steps.input(0, 0, 2.0);
+        for _ in 0..2000 { steps.process(); module.process([2.0]); }
+        let before = steps.missed;
+        let mut nothing = 0;
+        for _ in 0..100 { steps.process(); module.process([2.0]); nothing += (module.silent > 0) as usize }
+        if steps.missed == before + 100 || nothing == 100 { silent.push(seed) }
+    }
+    assert!(silent.is_empty(), "{silent:?} stay silent");
 }
 
 /// The switch with a memory, fed through a resistor that moves.

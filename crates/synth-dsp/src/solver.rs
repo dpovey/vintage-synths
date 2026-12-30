@@ -232,6 +232,8 @@ pub struct Module<const S: usize, const B: usize, const E: usize, const L: usize
     flat: f64,
     moved: bool,
     breath: Breath,
+    /// Samples in a row that were silent.
+    pub(crate) silent: usize,
     /// Without what is linked; and for a unit of each of that.
     open: [f64; B],
     open_outs: [f64; O],
@@ -276,7 +278,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             states, parts, outs,
             curves: std::array::from_fn(|i| c.bends[i].curve),
             sizes: std::array::from_fn(|i| c.bends[i].size),
-            s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, flat: 1.0, moved: true, breath: Breath::default(), linked: [0.0; L],
+            s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, flat: 1.0, moved: true, breath: Breath::default(), silent: 0, linked: [0.0; L],
             open: [0.0; B], open_outs: [0.0; O], for_link: [[0.0; L]; B], told: [0.0; O], per: [[0.0; L]; O],
         }
     }
@@ -351,6 +353,9 @@ impl Breath {
 }
 /// Rounds before the parts are held back: see `Hold`.
 pub(crate) const PATIENT: usize = 12;
+/// Samples in a row without an answer before the capacitors are emptied. They keep their charge until then, so with a steady input every sample is the
+/// same question again.
+pub(crate) const STUCK: usize = 256;
 /// Where parts feed themselves, the straight lines can point the wrong way for ever. After `PATIENT` rounds each starts again from where it was a sample
 /// ago, and is held there by as much as the others push it, so that it moves as the real one would, towards an answer that lasts. That is slow,
 /// so it is held less and less, for as long as the determinant is positive: past 0, the lines point away from such an answer.
@@ -398,7 +403,7 @@ pub trait Side: Send {
     /// Takes what the links came to; true if no part moved.
     fn hear(&mut self, linked: &[f64]) -> bool;
     fn end(&mut self);
-    /// It didn't settle: it is silent for this sample and its capacitors keep their charge, or are empty if that is no number.
+    /// It didn't settle: it is silent for this sample and its capacitors keep their charge, or are empty if that is no number or it has been silent for `STUCK`.
     fn give_up(&mut self);
     fn reset(&mut self);
     /// Outputs and linked inputs.
@@ -505,14 +510,17 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             self.v[i] = if (now - was).abs() < self.curves[i].reach() { 2.0 * now - was } else { now };
         }
         self.before = self.solved;
+        self.silent = 0;
     }
     fn give_up(&mut self) {
         (self.v, self.told, self.linked) = ([0.0; B], [0.0; O], [0.0; L]);
-        if !self.s.iter().all(|s| s.is_finite()) { self.reset() }
+        self.silent += 1;
+        if self.silent >= STUCK || !self.s.iter().all(|s| s.is_finite()) { self.reset() }
     }
     fn reset(&mut self) {
         (self.s, self.v, self.before) = ([0.0; S], [0.0; B], [0.0; B]);
         (self.told, self.linked) = ([0.0; O], [0.0; L]);
+        self.silent = 0;
     }
     fn ends(&self) -> (usize, usize) {
         (O, L)
