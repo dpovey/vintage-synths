@@ -15,7 +15,7 @@ with FAULT at 100 %.
   the notches only move once the sound has faded.
 - **The switch:** DIRECT SIGNAL passes the sound unchanged; BOTH is the phaser; DELAYED SIGNAL is the delay alone, which wavers in pitch as the delay moves.
 - **FAULT** makes short whistles, the "fireworks" of a broken 968 that the BBC filmed in 1982. They start as a sound dies away, not while it is loud. A few
-  come at 25 %; 100 % is as many as in the film, with the pauses between spells. After silence they start over, so a bounce comes out the same each time. The original has its
+  come at 25 %; 100 % is about as many as in the film, or more as the last of the sound goes, with pauses between spells. After silence they start over, so a bounce comes out the same each time. The original has its
   battery switch there.
 
 To set it as in the film: DELAY BIAS at 1.5 ms, CONTROL SENSITIVITY at MAX, the switch at BOTH, FAULT at 100 %, and a loud sound that dies away.

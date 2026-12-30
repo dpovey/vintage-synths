@@ -21,8 +21,8 @@ pub const INFO: Info = Info {
     ],
     make: |sr| Box::new(Phase::new(sr)),
 };
-/// How long the follower takes to let go, and so how long the fault can go on after the sound.
-pub const TAIL_S: f32 = 1.6;
+/// How long the follower takes to let go, and so how long the fault can go on after the sound: 1.5 s after one at full scale, 1.9 after one 20 dB over.
+pub const TAIL_S: f32 = 1.9;
 
 const STAGES: usize = 6;
 /// The lowest notch at an even mix, as a share of a stage's corner: where six stages turn the phase by half a turn. The others are at 1 and 1 / this.
@@ -134,7 +134,11 @@ impl Fault {
     #[inline]
     fn next(&mut self, sound: f32, amount: f32) -> f32 {
         self.peak = sound.max(self.peak * self.forget);
-        if sound < DYING * self.peak {
+        if sound < GATE {
+            // a whistle on its way breaks off
+            self.end = -self.top;
+            if self.level < 1e-7 { self.clear() }
+        } else if sound < DYING * self.peak {
             self.wait -= KICKS * amount * amount / self.sr;
             if self.wait <= 0.0 { self.kick(sound) }
         }
@@ -210,7 +214,7 @@ impl Effect for Phase {
 
             // both sides move together, so the picture stays where it was
             let level = self.follower.next(l.max(*r), fall);
-            let whistle = if level < GATE { self.fault.clear(); 0.0 } else { self.fault.next(level, fault) };
+            let whistle = self.fault.next(level, fault);
 
             let to = self.samples((share - REACH * follow * follow * level).clamp(-PAST, 1.0));
             let delay = self.sensors.next(to, self.settle);

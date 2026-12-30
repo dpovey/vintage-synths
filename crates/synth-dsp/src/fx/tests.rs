@@ -332,7 +332,7 @@ fn every_effect_is_run_once() {
     assert!(order.into_iter().eq(0..ALL.len()));
 }
 
-/// The phase unit's lowest notch at an even mix, with a tone of this level under it that sets it: where noise 60 dB below comes out weakest.
+/// The phase unit's lowest notch at an even mix, with a tone of this level under it that sets it, read from how far a small click's pitches are turned.
 /// The delay it stands for is 12 RC, and the notch lies at tan(15 degrees) / (2 pi RC).
 fn phase_delay(sr: f32, delay: f32, follow: f32, level: f32) -> f32 {
     let v = set(&phase::INFO, &[("delay", delay), ("follow", follow), ("mix", 1.0)]);
@@ -464,6 +464,21 @@ fn the_phase_units_whistles_do_not_fold() {
     });
     println!("{all:.1?}");
     assert!(all[2].2 < all[2].1 - 33.0 && all.iter().all(|a| a.0.abs_diff(all[0].0) <= 1 && (a.1 - all[0].1).abs() < 0.5), "{all:?}");
+}
+
+/// The last whistle is still loud when the sound is gone, 80 dB down. It is closed, not cut, wherever in it that happens. Reported by a review.
+#[test]
+fn the_phase_units_last_whistle_ends_without_a_step() {
+    let last = (0..120).map(|i| {
+        let level = 0.1 * 1.02f32.powi(i);
+        let mut x: Vec<f32> = sine(200.0, 0.3).iter().map(|x| x * level).collect();
+        x.resize(2 * SR as usize, 0.0);
+        let w = whistles(SR, 1.0, &x);
+        let end = w.iter().rposition(|x| x.abs() > 1e-6 * level).unwrap();
+        w[end - 9..=end].iter().fold(0.0f32, |m, x| m.max(x.abs())) / level
+    }).fold(0.0, f32::max);
+    println!("last 0.2 ms: {last}");
+    assert!(last < 1e-4, "{last}");
 }
 
 /// The whistles are random, but start over after silence.

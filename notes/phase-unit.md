@@ -31,21 +31,34 @@ Measured on two of the three explosions through the unit; the third was kept asi
 
 | | Film, two hits | Film, the hit kept aside | Ours, from the film's two longer dry hits |
 |---|---|---|---|
+| Whistles a second, 0.3 to 0.4 s | 10, 10 | 30 | 0, 30 |
 | Whistles a second, 0.4 to 0.7 s | 43, 37 | 20 | 13, 37 |
 | Whistles a second, 0.7 to 1.1 s | 29, 20 | 22 | 40, 25 |
+| Whistles a second, after 1.1 s | too short, 4 | 10 | 32, too short |
 | Middle gap | 23, 23 ms | 38 ms | 26, 28 ms |
 | Level under the hit's peak | 31, 28 dB | 35 dB | 31, 30 dB |
 
-**How near it is.** By eight bands and tenths of a second over 0.9 s, ours from the film's longest dry hit is 3.7 dB from the hit kept aside; without the fault it is 6.5, and the dry hit
-itself 6.4. From the shorter dry hit the three figures are 7.7, 10.2 and 10.1. His three hits differ from each other by 3.8 to 7.0 dB. So the fault brings it 2.5 to
-2.8 dB nearer. From the longer dry hit what is left is within his own spread; from the shorter it is just outside.
+The first window is short: 10 a second there is one whistle. Ours fits worst after 1.1 s, where it whistles three times as often as the film or more.
+
+**How near it is.** By eight bands and tenths of a second over 0.9 s, in dB:
+
+| | From the longer dry hit, to the hit kept aside | to the two fitted | From the shorter, to the hit kept aside | to the two fitted |
+|---|---|---|---|---|
+| Dry | 6.4 | 6.1, 7.1 | 10.1 | 8.7, 6.5 |
+| Without the fault | 6.5 | 5.9, 7.7 | 10.2 | 8.8, 7.3 |
+| With the fault | 3.7 | 3.0, 6.8 | 7.7 | 6.9, 4.8 |
+| Steady hiss for the whistles, as strong | 3.2 | 3.4, 6.1 | 7.6 | 6.8, 4.7 |
+
+His three hits differ from each other by 3.8 to 7.0. So the fault adds about the right amount of treble at about the right time, and this measure can't tell more: plain hiss does as well. That it should be whistles rests on
+their traced shape, below, and on the counts above.
 
 The settings were fixed before the third hit was measured, but the idea was not blind: that a whistle is a V, and that whistles start 0.3 to 0.4 s in, came from an earlier look at all three.
 
 **The delay was at its shortest.** All three hits have lost their top against the dry ones as six stages at BOTH with 0.07 ms would take it: that leaves 1.3 to 1.6 dB of a difference of 5.0 to 5.9. So the switch was at BOTH. A plain delay fits the tone as well, so this doesn't show the stages.
 No notch moves in the two hits searched; a sweep from 0.3 to 2 ms, planted in a dry hit as a test, was found. Ours lets a loud sound push the delay to 0.07 ms.
+This is from 0.05 to 0.3 s into each hit. The first whistles come at 0.24 to 0.34 s, so the delay was probably still at its shortest then; from 0.3 s on the whistles themselves blur the measure.
 
-**A whistle is one tone sweeping past others.** It falls from the top of the film's band to nothing and rises again: a V. In three of them the same sweep then passes two more tones, 27 and then 22.5 kHz further on. So something ran on
+**A whistle is one tone sweeping past others.** It falls from the top of the film's band to nothing and rises again: a V. In three of them, all near the end of one hit, the same sweep then passes two more tones, 27 and then 22.5 kHz further on. So something ran on
 at least 50 kHz past hearing, and what we hear is its difference from something fixed.
 
 ## The cause isn't known
@@ -56,8 +69,8 @@ at least 50 kHz past hearing, and what we hear is its difference from something 
 | The delay has a clock | No: the drawing has none |
 | A loop that howls | No: it would sound a series of pitches, not one |
 | A bad contact or battery | Not as such: it would click, and not sweep. It may be what sets the sweep off |
-| The follower fails at low level | Not supported: the first whistles come while the delay is still held at its shortest |
-| A stage left on 1 M as the lamp dims | Not supported at the start, for the same reason |
+| The follower fails at low level | Probably not: the first whistles seem to come while the delay is still held at its shortest |
+| A stage left on 1 M as the lamp dims | Probably not at the start, for the same reason |
 | Heat | Collins's studio had a 968 that "developed odd intermittent noise", and a night in a freezer held it off for about half an hour. Whether it was the same fault is unknown |
 
 When the whistles come is a rule we fitted: from 4 dB below the sound's peak, in spells. The film has few hits, and a time after each hit would fit as well.
@@ -84,6 +97,6 @@ Everything with the effect on, in Phase-Cm74 and in a synth's PHASE pedal. No pa
 
 | Risk | What we do |
 |---|---|
-| Whistles fold back as wrong tones | they end at 18 kHz, and start and stop within 0.1 ms; at 96 kHz what would fold is more than 33 dB below them, tested at 44.1, 48 and 96 |
-| The notches lie elsewhere at another sample rate | the lowest is exact; the highest is up to 7 % low at 48 kHz when it lies near 7 kHz |
+| Whistles fold back as wrong tones | they end at 18 kHz, and start and stop over 0.1 ms, also when the sound has gone; at 96 kHz what would fold is more than 33 dB below them, tested at 44.1, 48 and 96 |
+| The notches lie elsewhere at another sample rate | the lowest is exact, and the others are low near the top of the band: 7 % for one near 7 kHz at 48 kHz. As set for the film, at 0.07 ms, the circuit has one notch we can hear, at 7.3 kHz, and the next at 27; ours has that one at 16.7 kHz, or 15.9 at 44.1. At 96 kHz it is nearer. Accepted: only a loud sound at the shortest delays meets it |
 | A bounce differs from what was heard | the random numbers start over after silence, and their timing doesn't depend on block size |
