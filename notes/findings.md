@@ -149,6 +149,11 @@ and three effects.
   noise. Now they have the trace that Quad-R78 and Frankensynth-26 had, 1e-4 of a source at full level, one for each voice, since voices that share one ring in step and add up. At three cutoffs each, these six (Frankensynth-26 apart)
   ring at -9 to -19 dBFS and take 6 to 755 ms to reach half of it, longest at the lowest cutoff; without resonance the trace is at -103 dBFS or less. Evidence: `the_filter_starts_to_ring_from_silence` and
   `the_voices_filters_do_not_ring_in_step` in each synth's tests. Limits: the amount is ours, not measured on an original. An idle voice's filter stands still, so a short first note at a low cutoff can end before the ring is loud.
+- **F-557** (2026-12-30, measured) Against 0.2.1, with its patches and one build of each, 375 of 508 renders of the then 28 plug-ins are the same to the last bit. The other 133 are of eight synths, all meant. Drum-R80 (its snare from blocks)
+  is 138 dB or more under the sound. Mono-R82, Mono-M70, Poly-R82, Duo-A78 and Quad-R78 have the filters' trace of noise, 58 dB or more under, except Quad-R78's Whistle, a filter that sings by itself, which starts at
+  another phase (level within 0.01 dB). Poly-S78's 19 stay within 0.5 dB in level but not in waveform: the trace draws from the noise that each voice's drift is made of, so the drift wanders by another path, not further. Desk-E71's
+  21 patches sound different, up to 6 dB in level, by its new circuits (F-536 to F-553). Evidence: `scripts/same_sound.py`. Limits: the effects are played without an input there, so Phase-Cm74's change (F-520 to F-525) doesn't show.
+  Affects: the notes of 0.3.0.
 
 - **F-40** (2026-12-28, measured) Mono-82's arpeggiator does what the SH-101's manual describes (pages 32, 36 and 38): a step per
   clock from the moment the keys go down, no octaves added, up-and-down without repeating the end notes, a single key
