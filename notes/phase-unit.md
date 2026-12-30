@@ -37,8 +37,10 @@ Measured on two of the three explosions through the unit; the third was kept asi
 | Level under the hit's peak | 31, 28 dB | 35 dB | 31, 30 dB |
 
 **How near it is.** By eight bands and tenths of a second over 0.9 s, ours from the film's longest dry hit is 3.7 dB from the hit kept aside; without the fault it is 6.5, and the dry hit
-itself 6.4. From the shorter dry hit the three figures are 7.7, 10.2 and 10.1. His three hits differ from each other by 3.8 to 7.0 dB. So the fault accounts for the difference, and what is left is no more than between one
-key press and the next.
+itself 6.4. From the shorter dry hit the three figures are 7.7, 10.2 and 10.1. His three hits differ from each other by 3.8 to 7.0 dB. So the fault brings it 2.5 to
+2.8 dB nearer. From the longer dry hit what is left is within his own spread; from the shorter it is just outside.
+
+The settings were fixed before the third hit was measured, but the idea was not blind: that a whistle is a V, and that whistles start 0.3 to 0.4 s in, came from an earlier look at all three.
 
 **The delay was at its shortest.** All three hits have lost their top against the dry ones as six stages at BOTH with 0.07 ms would take it: that leaves 1.3 to 1.6 dB of a difference of 5.0 to 5.9. So the switch was at BOTH. A plain delay fits the tone as well, so this doesn't show the stages.
 No notch moves in the two hits searched; a sweep from 0.3 to 2 ms, planted in a dry hit as a test, was found. Ours lets a loud sound push the delay to 0.07 ms.
