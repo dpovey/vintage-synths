@@ -1315,14 +1315,21 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   covers the whole range at full sensitivity; the bias is worth ±2 V; clipping above +12 dBm. The output switch has direct, both and
   delayed, and there is no feedback control. A seller's text says the later 968A was
   [used at the Radiophonic Workshop](https://www.matrixsynth.com/2018/04/countryman-associates-type-968a-phase.html).
-- **F-128** (2026-12-29, measured) Phase-74's delay is within 0.05 ms of its knob from 0.1 to 30 ms, and at 1 ms it cuts more than 20 dB at 0.5, 1.5 and
-  9.5 kHz and less than 0.5 dB between. Switching it on at a mix of 15 to 50 % changes the level by 0.2 to 0.8 dB. It costs
-  0.28 % of one core at 48 kHz on an M5 Pro. Evidence: `crates/synth-dsp/src/fx/tests.rs`,
-  `cargo run --release -p synth-dsp --example fx_cost`.
-- **F-129** (2026-12-29, estimate) Assumed in Phase-74, not sourced: digital full scale is the original's clipping level, so full
-  sensitivity moves the delay 8.7 times its range at full scale; the follower rectifies both halves of the wave; the sensitivity knob is
-  a square law. FAULT (crackles up to 45 a second, and up to 75 % of the delayed sound leaking back) is a guess at an undocumented
-  fault. Affects: any claim that it sounds like a 968.
+- **F-520** (2026-12-30, unverified, sourced) The Countryman 968 is a phaser: six all-pass stages of 22 kΩ, 22 kΩ and 0.01 µF, each with a light sensor and 1 MΩ to ground, and one lamp for all six. Source: the maker's
+  hand drawing, page 19 of Nicolas Collins's ["Pea Soup" – A History](https://www.nicolascollins.com/texts/peasouphistoryOLD.pdf) (2011). The delay of low notes is 12 RC, so the data sheet's 0.1 to 30 ms needs 833 Ω to 250 kΩ, and at BOTH there are
+  three notches, at 0.268, 1 and 3.73 times a stage's corner. The follower's 3.3 µF empties in 165 ms with the sensitivity at ZERO and 113 at MAX, for the data sheet's 100. The data sheet's slew rate (F-127) is
+  the time for each millisecond of delay: 0.5 ms to shorten, 10 to lengthen. Drawing and data sheet disagree on the control input's polarity and the bias's worth. Evidence: `notes/phase-unit.md`. Affects: Phase-Cm74.
+- **F-521** (2026-12-30, measured) In the BBC's 1982 film the box held its delay at its shortest: against the film's three dry explosions, the three through the box have the tone of six stages at BOTH with 0.07 ms. That leaves 1.4, 1.3 and 1.6 dB of
+  5.4, 5.0 and 5.9, from 0.3 to 8.5 kHz; the third was not used to find the 0.07. The dry hits differ from each other by 1.0. A plain delay fits as well, so this shows the switch at BOTH and not the stages. No notch moves in the two hits searched. Evidence: `notes/phase-unit.md` (What the film says).
+- **F-522** (2026-12-30, measured) The fault's whistles are one tone sweeping past others: three of them pass a second tone 27.0, 27.3 and 27.0 kHz after the first, and a third 22.6, 22.6 and 22.5 kHz after that. So it runs at least 50 kHz past hearing, and what is heard is
+  a difference. Whether the fixed tones are in the box or in the recording chain can't be told. The first come while the delay is still at its shortest, which speaks against a stage left without light and a follower that fails at low level. The cause is unknown. Evidence: `notes/phase-unit.md` (The cause isn't known).
+- **F-523** (2026-12-30, measured) Phase-Cm74's FAULT, set on two of the film's boxed hits and fed the film's dry ones, is 3.7 dB from the third by eight bands and 0.1 s over 0.9 s, where the healthy unit is 6.5 and the dry hit 6.4; from a shorter dry hit 7.7, 10.2 and 10.1. The
+  film's own three differ by 3.8 to 7.0. Whistles a second from 0.4 to 1.1 s: 20 to 43 in the film, 13 to 40 in ours. When they start (4 dB below the peak) and that their level follows the sound's peak are our rules; the film allows others. Evidence: `notes/phase-unit.md`.
+- **F-524** (2026-12-30, measured) Phase-Cm74's lowest notch is where its DELAY says within 2.5 % from 0.1 to 30 ms at 44.1, 48 and 96 kHz; at 4 ms all three notches cut more than 40 dB, and there is no fourth. The delay shortens by 1 ms in 0.9 ms with its smoothing and lengthens in 9.9. What of the whistles
+  could fold is more than 33 dB below them. Switching it on at a mix of 15 to 50 % changes the level by 0.3 to 0.8 dB. It costs 0.12 % of one core at 48 kHz on an M5 Pro. Evidence: `crates/synth-dsp/src/fx/tests.rs`, `cargo run --release -p synth-dsp --example fx_cost`.
+- **F-525** (2026-12-30, estimate) Assumed in Phase-Cm74, not sourced: digital full scale is the original's clipping level, so full sensitivity moves the delay 8.7 times its range at full scale; the sensitivity knob is a square law; the light sensors are alike and their delay
+  moves evenly in octaves; whistles end at 18 kHz. No working unit was measured: a [demonstration of a 968A](https://www.youtube.com/watch?v=HfpHJEsXx84) neither shows nor rules out the three notches (six stages, a plain delay and four or eight stages leave 3.3 to 3.4 dB in ten held chords, though the
+  same test finds notches planted in them). Affects: any claim that it sounds like a 968.
 - **F-263** (2026-12-29, measured) The effects run in this order: EQ, compressor, drive, phase, chorus, echo, reverb. A new one's parameters come after
   all the older ones, whichever effect they belong to: the echo's note comes after the compressor's. Against the build before, all 341 sounds that
   `scripts/same_sound.py` renders (every patch, and every synth as it opens) are the same to the byte, and a Mono-82 and a Poly-78 project saved by the older build
@@ -1443,15 +1450,26 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-238** (2026-12-29, unverified) Grid-71's patches Vortex Whoosh and Vortex Swirl are our choice of instrument and our own settings: no source found says what the Synthi 100 played (F-15). Evidence: `patches/gride71/songs/`.
 - **F-159** (2026-12-29, unverified) Talk-77's patch Vortex Answer is a guess throughout: the sources name the vocoder, and neither what it heard
   nor what it was given to speak with. Evidence: `patches/talke77/songs/doctor-who-answer.json`.
-- **F-16** (2026-12-28, unverified) The faulty "phaser" is probably a Countryman 968 (a gear site's identification). Its
-  brochure describes a 0.1 to 30 ms controllable delay with an envelope follower, which is a flanger. Whether it is on the
-  record is disputed. Affects: one delay block could serve this and the Juno-60's chorus.
 - **F-19** (2026-12-28, estimate) Every piece of gear named for the 1980 theme can be built from public information, in seven
   builds: M for the Odyssey, Jupiter-4 and tape machine, S for the phase unit, L for the vocoder, XL for the CS-80 and
   Synthi 100. The goal is to show the gear, with the theme as the demo. Evidence: the note's gear table and build order.
 
 ## History
 
+- **F-128** (2026-12-29, measured) Phase-74's delay is within 0.05 ms of its knob from 0.1 to 30 ms, and at 1 ms it cuts more than 20 dB at 0.5, 1.5 and
+  9.5 kHz and less than 0.5 dB between. Switching it on at a mix of 15 to 50 % changes the level by 0.2 to 0.8 dB. It costs
+  0.28 % of one core at 48 kHz on an M5 Pro. Evidence: `crates/synth-dsp/src/fx/tests.rs`,
+  `cargo run --release -p synth-dsp --example fx_cost`.
+  Superseded by F-524 (2026-12-30): a plain delay was the wrong model; the six stages were measured.
+- **F-129** (2026-12-29, estimate) Assumed in Phase-74, not sourced: digital full scale is the original's clipping level, so full
+  sensitivity moves the delay 8.7 times its range at full scale; the follower rectifies both halves of the wave; the sensitivity knob is
+  a square law. FAULT (crackles up to 45 a second, and up to 75 % of the delayed sound leaking back) is a guess at an undocumented
+  fault. Affects: any claim that it sounds like a 968.
+  Superseded by F-520, F-523 and F-525 (2026-12-30): the circuit gives the follower, and FAULT is now measured from the film.
+- **F-16** (2026-12-28, unverified) The faulty "phaser" is probably a Countryman 968 (a gear site's identification). Its
+  brochure describes a 0.1 to 30 ms controllable delay with an envelope follower, which is a flanger. Whether it is on the
+  record is disputed. Affects: one delay block could serve this and the Juno-60's chorus.
+  Superseded by F-520 (2026-12-30): the film shows the name plate, and the circuit is a phaser's.
 - **F-5** (2026-12-28, unverified) Launchkey default bindings come from Novation's programmer's guides (DAW mode, channel
   16; the MK4 encoder numbers conflict within the guide, so both sets are bound). Not tried on a keyboard.
   Superseded by F-488 and F-493 (2026-12-29): the MK2 was added and recorded.

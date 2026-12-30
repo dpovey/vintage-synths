@@ -1,25 +1,28 @@
 # Phase-Cm74
 
-A flanger that follows the sound instead of sweeping by itself: the louder it gets, the shorter the delay. Mixed with the dry sound,
-the delay cuts a comb of notches, which slides down as each note fades. The panel is the block diagram, as on the original, the Countryman 968.
+A phaser that follows the sound instead of sweeping by itself: the louder it gets, the shorter the delay. Mixed with the dry sound,
+the delay cuts three notches 1.9 octaves apart, which slide down together as each note fades. The panel is the block diagram, as on the original, the Countryman 968.
 
 ![Phase-Cm74's panel, drawn as a block diagram](../../demo/phasecm74.png)
 
 [demo/phasecm74-explosion.m4a](../../demo/phasecm74-explosion.m4a) has a noise explosion from Duo-A78 three times: dry, through the unit, and
-with FAULT at 70 %.
+with FAULT at 100 %.
 
 ## Controls
 
 - **DELAY BIAS** sets the delay of a silent input, 0.1 to 30 ms. Towards + is shorter. Automate it for a sweep by hand.
-- **CONTROL SENSITIVITY** sets how far the level moves it. At ZERO it stays where DELAY BIAS puts it.
-- **The switch:** DIRECT SIGNAL passes the sound unchanged; BOTH is the flanger; DELAYED SIGNAL is the delay alone, which bends the pitch.
-- **FAULT is our guess,** and not on the original, which has its battery switch there. The BBC's unit "had gone wrong", and nobody has said how.
-  Ours crackles, throwing the delay about, and leaks the delayed sound back in, which makes it whistle. After silence it starts over,
-  so a bounce comes out the same each time.
+- **CONTROL SENSITIVITY** sets how far the level moves it. At ZERO it stays where DELAY BIAS puts it. At MAX a loud sound holds it at its shortest, and
+  the notches only move once the sound has faded.
+- **The switch:** DIRECT SIGNAL passes the sound unchanged; BOTH is the phaser; DELAYED SIGNAL is the delay alone, which wavers in pitch as the delay moves.
+- **FAULT** makes short whistles, the "fireworks" of a broken 968 that the BBC filmed in 1982. They start as a sound dies away, not while it is loud. A few
+  come at 25 %; 100 % is as many as in the film, with the pauses between spells. After silence they start over, so a bounce comes out the same each time. The original has its
+  battery switch there.
+
+To set it as in the film: DELAY BIAS at 1.5 ms, CONTROL SENSITIVITY at MAX, the switch at BOTH, FAULT at 100 %, and a loud sound that dies away.
 
 ## What differs from the original
 
-The original's DELAY BIAS reaches four times as far as ours either way, to offset strong control signals, and it takes a control
-signal from outside. Ours has no such input.
-
-Delays, follower and slewing are from the maker's data sheet. It has not been compared with a real unit.
+The stages, the level follower and the way the control bends follow [the maker's drawing of the circuit](https://www.nicolascollins.com/texts/peasouphistoryOLD.pdf#page=19), and
+the speed of the light sensors its data sheet. The sensors were made to order and nobody has published their curve. The original's DELAY BIAS reaches four times as far as ours either way, and it takes a
+control signal from outside; ours has no such input. Nobody knows what was wrong with the BBC's unit: FAULT copies what is heard.
+[Where each value is from](../../notes/phase-unit.md).

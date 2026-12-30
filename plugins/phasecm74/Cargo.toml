@@ -1,6 +1,6 @@
 [package]
 name = "phasecm74"
-description = "Phase-Cm74: a flanger that follows the level of the sound, based on the Countryman 968."
+description = "Phase-Cm74: a phaser that follows the level of the sound, based on the Countryman 968."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

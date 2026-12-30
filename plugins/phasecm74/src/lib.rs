@@ -1,4 +1,4 @@
-//! Phase-Cm74: a flanger whose delay follows the level of the sound, based on the Countryman 968. The sound is
+//! Phase-Cm74: a phaser whose notches follow the level of the sound, based on the Countryman 968. The sound is
 //! `synth_dsp::fx::phase`, which every synth also has among its effects.
 
 use nih_plug::prelude::*;
@@ -43,7 +43,7 @@ pub struct PhaseCm74;
 impl Effect for PhaseCm74 {
     const NAME: &'static str = "Phase-Cm74";
     const CLAP_ID: &'static str = "dev.dpvy.phase74";
-    const DESCRIPTION: &'static str = "Flanger that follows the level of the sound, based on the Countryman 968";
+    const DESCRIPTION: &'static str = "Phaser that follows the level of the sound, based on the Countryman 968";
     const IDS: &'static [&'static str] = IDS;
     const INFO: &'static Info = &phase::INFO;
     const TAIL_S: f32 = phase::TAIL_S;

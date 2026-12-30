@@ -1130,7 +1130,7 @@ for SUB in aufx:Ph74 aufx1:Ph74 aufx11:Ph74; do
   through '*peak 0.0000 *' set Fault=1 tone 440 .3 run .5 tone 0 0 run 1.5 run .5
 done
 SUB=aufx:Ph74
-host tone 440 .3 run .1 info | grep -qx 'tail 1.500 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
+host tone 440 .3 run .1 info | grep -qx 'tail 1.600 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
 host set Output=2 set Fault=0.3 set 'Delay Bias=0.2' tone 440 .3 run .1 state
 expect 'Output = 0.0000' open click 190 258 get Output
 expect 'Output = 2.0000' open click 285 258 get Output
