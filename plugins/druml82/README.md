@@ -83,7 +83,7 @@ In Logic, add it as a multi-output instrument, then set OUTPUTS to APART. Each d
 ## Launchkey 61
 
 Faders 1 to 8 are bass, snare, hihat, claps, high, mid and low tom, and crash. The knobs are TUNE of snare, high, mid and low tom, high and low conga, then HIHAT DECAY and TUNE of the others. The ninth fader is VOLUME. The sixteen pads play notes 36 to 51, a full kit. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
-The MK2's PLAY and STOP turn PLAY/STOP on and off.
+The MK2's PLAY and STOP turn PLAY/STOP on and off. Its loop button asks for a fill; REWIND and FAST FORWARD load the patch before and the next.
 
 ## What differs from the original
 

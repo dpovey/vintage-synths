@@ -1234,6 +1234,8 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
 /// One look at the mouse, the keys and the parameters, and a new picture if that shows something else.
 fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, ps: &[P1], shapes: &[(u32, u32)], deciders: &[usize], view: &mut View) {
     surface_to_params(ed, setter, ps, &mut view.deck.edited);
+    let by = ed.surface.take_patch_steps();
+    if by != 0 { step_preset(setter, ed, ps, by, None) }
     let full = ctx.screen_rect();
     // the window's shape says which: a drawer is open if the window has room for it
     let off = |s: &(u32, u32)| (s.1 as f32 / s.0 as f32 - full.height() / full.width()).abs();

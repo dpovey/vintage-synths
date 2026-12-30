@@ -811,6 +811,11 @@ expect 'Run = 1.0000' open click 596 552 get Run
 # a Launchkey MK2's PLAY and STOP, pressed and let go
 expect 'Run = 1.0000' open midi B0 73 7F run .1 midi B0 73 00 run .1 click 700 30 click 700 30 get Run
 expect 'Run = 0.0000' open midi B0 73 7F run .1 midi B0 73 00 run .1 click 700 30 midi B0 72 7F run .1 midi B0 72 00 run .1 click 700 30 click 700 30 get Run
+# its loop button is the FILL pad while it is held, and FAST FORWARD and REWIND load the next patch and the one before (the first press gives Init)
+expect 'Fill In = 1.0000' open midi B0 74 7F run .1 click 700 30 click 700 30 get 'Fill In'
+expect 'Fill In = 0.0000' open midi B0 74 7F run .1 midi B0 74 00 run .1 click 700 30 click 700 30 get 'Fill In'
+says 'tempo=88' midi B0 71 7F run .1 midi B0 71 00 run .1 click 700 30 midi B0 71 7F run .1 midi B0 71 00 run .1 click 700 30 midi B0 71 7F run .1 midi B0 71 00 run .1 click 700 30
+says 'tempo=138' midi B0 71 7F run .1 midi B0 71 00 run .1 click 700 30 midi B0 71 7F run .1 midi B0 71 00 run .1 click 700 30 midi B0 71 7F run .1 midi B0 71 00 run .1 click 700 30 midi B0 70 7F run .1 midi B0 70 00 run .1 click 700 30
 # which snare: saved with the patch, and heard from the next stroke
 expect 'Snare Chip = 1.0000' open click 101 311 get 'Snare Chip'
 says 'snare_chip=1' ctl '{"cmd":"patch","name":"velvet rope"}'

@@ -13,7 +13,7 @@ pub mod composer;
 
 use std::sync::{Arc, Mutex};
 use synth_samples::{Bank, SLOTS, factory};
-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU16, AtomicU32, AtomicU64, Ordering::{Acquire, Relaxed, Release}};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU8, AtomicU16, AtomicU32, AtomicU64, Ordering::{Acquire, Relaxed, Release}};
 
 pub const MAX_PARAMS: usize = 512;
 /// Where a parameter's number goes: there is none.
@@ -24,10 +24,31 @@ const NONE: u8 = 0xff;
 const PRESS: u16 = 1 << 14;
 const STEP: u32 = 9;
 const _: () = assert!(MAX_PARAMS <= 1 << STEP);
-/// The parameter and, for such a button, the step.
-fn meaning(slot: u16) -> Option<(usize, Option<u16>)> {
-    let press = slot & PRESS != 0;
-    (slot != NO_PARAM).then_some(((slot & ((1 << STEP) - 1)) as usize, press.then_some((slot & !PRESS) >> STEP)))
+/// In the map in place of a parameter: a button for the patch before, and one for the next.
+const PATCHES: [u16; 2] = [NO_PARAM - 2, NO_PARAM - 1];
+/// What a control is for.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Use {
+    Turn(usize),
+    /// When it is pressed the parameter goes to this step.
+    Press(usize, u16),
+    /// When it is pressed the patch this many places on is loaded.
+    Patch(i32),
+}
+impl Use {
+    fn of(slot: u16) -> Option<Self> {
+        let p = (slot & ((1 << STEP) - 1)) as usize;
+        match slot {
+            NO_PARAM => None,
+            _ if slot == PATCHES[0] => Some(Self::Patch(-1)),
+            _ if slot == PATCHES[1] => Some(Self::Patch(1)),
+            _ if slot & PRESS != 0 => Some(Self::Press(p, (slot & !PRESS) >> STEP)),
+            _ => Some(Self::Turn(p)),
+        }
+    }
+    fn param(self) -> Option<usize> {
+        match self { Self::Turn(p) | Self::Press(p, _) => Some(p), Self::Patch(_) => None }
+    }
 }
 /// The sustain pedal and channel-mode messages can't be bound.
 pub const fn bindable(cc: u8) -> bool {
@@ -39,8 +60,17 @@ pub struct Profile {
     pub name: &'static str,
     pub faders: &'static [(u8, u8, u8)],
     pub knobs: &'static [(u8, u8, u8)],
-    /// The buttons STOP and PLAY: (channel, CC of each).
-    pub transport: &'static [(u8, [u8; 2])],
+    /// The buttons of a tape machine: their channel and CCs.
+    pub transport: Transport,
+}
+
+pub struct Transport {
+    pub channel: u8,
+    pub back: u8,
+    pub on: u8,
+    pub stop: u8,
+    pub play: u8,
+    pub cycle: u8,
 }
 
 /// From Novation's programmer's reference guides, DAW-mode controls (channel 16): MK4 faders CC 5-13, MK3 faders
@@ -48,12 +78,12 @@ pub struct Profile {
 /// send whatever they were set up to send, so those are learned.
 /// MK2 in Basic mode, from its user guide, on the channel it leaves the factory with (1): sliders CC 41-48, pots CC 21-28.
 /// Its ninth slider sends CC 7, which songs and hosts send as a channel's volume: a fade in a MIDI file would turn the synth down for good. So that is learned too, except in the app.
-/// MK2's transport buttons, from its programmer's guide: stop CC 114, play CC 115, 127 when pressed and 0 when let go. It doesn't say on which channel: 1 like its knobs, or 16 like the rest of InControl mode.
+/// MK2's transport buttons in Basic mode, 127 when pressed and 0 when let go: the last three recorded, the first two from its programmer's guide.
 pub const LAUNCHKEY_61: Profile = Profile {
     name: "Launchkey 61",
     faders: &[(15, 5, 9), (15, 53, 9), (0, 41, 8)],
     knobs: &[(15, 21, 8), (15, 85, 8), (0, 21, 8)],
-    transport: &[(0, [114, 115]), (15, [114, 115])],
+    transport: Transport { channel: 0, back: 112, on: 113, stop: 114, play: 115, cycle: 116 },
 };
 
 pub struct Shared {
@@ -75,6 +105,8 @@ pub struct Shared {
     turned: Bits,
     /// The name of a patch set from outside, until an editor has sent its values to the host. Not for the audio thread.
     pub pending_name: Mutex<Option<String>>,
+    /// How many patches on a keyboard's buttons ask for.
+    patch_steps: AtomicI32,
     learning: AtomicU16,
     /// 1<<31 | param<<16 | channel<<8 | cc, for the editor to save
     learned: AtomicU32,
@@ -204,6 +236,7 @@ impl Default for Shared {
             resend: Bits::default(),
             turned: Bits::default(),
             pending_name: Mutex::new(None),
+            patch_steps: AtomicI32::new(0),
             learning: AtomicU16::new(NO_PARAM),
             learned: AtomicU32::new(0),
             panel_note: AtomicU8::new(NONE),
@@ -361,7 +394,7 @@ impl Shared {
         }
     }
     pub fn unbind(&self, param: usize) {
-        self.map.iter().filter(|m| meaning(m.load(Relaxed)).is_some_and(|m| m.0 == param)).for_each(|m| m.store(NO_PARAM, Relaxed));
+        self.map.iter().filter(|m| Use::of(m.load(Relaxed)).and_then(Use::param) == Some(param)).for_each(|m| m.store(NO_PARAM, Relaxed));
     }
     pub fn bind_profile(&self, p: &Profile, faders: &[usize], knobs: &[usize]) {
         for (ranges, params) in [(p.faders, faders), (p.knobs, knobs)] {
@@ -372,13 +405,22 @@ impl Shared {
     }
     /// STOP and PLAY put this parameter at its first and its second step. Letting them go does nothing.
     pub fn bind_transport(&self, p: &Profile, run: usize) {
-        for (ch, buttons) in p.transport {
-            for (step, cc) in buttons.iter().enumerate() { self.slot(*ch, *cc).store(PRESS | (step as u16) << STEP | run as u16, Relaxed) }
-        }
+        let t = &p.transport;
+        for (step, cc) in [t.stop, t.play].into_iter().enumerate() { self.slot(t.channel, cc).store(PRESS | (step as u16) << STEP | run as u16, Relaxed) }
+    }
+    /// The loop button is this pad, down while it is held, and REWIND and FAST FORWARD step through the patches.
+    pub fn bind_drum_buttons(&self, p: &Profile, fill: usize) {
+        let t = &p.transport;
+        self.bind(t.channel, t.cycle, fill);
+        for (cc, by) in [t.back, t.on].into_iter().zip(PATCHES) { self.slot(t.channel, cc).store(by, Relaxed) }
+    }
+    /// How many patches on the buttons have asked for since this was last asked. An open editor loads it; without one nothing does.
+    pub fn take_patch_steps(&self) -> i32 {
+        self.patch_steps.swap(0, Relaxed)
     }
     /// The parameter that this control moves now, if it is not a button for one step.
     pub fn binds(&self, ch: u8, cc: u8) -> Option<usize> {
-        meaning(self.slot(ch, cc).load(Relaxed)).filter(|m| m.1.is_none()).map(|m| m.0)
+        match Use::of(self.slot(ch, cc).load(Relaxed)) { Some(Use::Turn(p)) => Some(p), _ => None }
     }
     pub fn bound(&self, param: usize) -> bool {
         self.map.iter().any(|m| m.load(Relaxed) == param as u16)
@@ -551,9 +593,9 @@ impl Surface {
         if !bindable(cc) {
             return false;
         }
-        let slot = || meaning(sh.slot(ch, cc).load(Relaxed));
+        let used = || Use::of(sh.slot(ch, cc).load(Relaxed));
         // PLAY and STOP stay what they are when somebody wants to teach the run switch one of them
-        if sh.learning().is_some_and(|p| matches!(slot(), Some((q, Some(_))) if p == q)) {
+        if sh.learning().is_some_and(|p| matches!(used(), Some(Use::Press(q, _)) if p == q)) {
             sh.learn(None);
         } else if let Some(p) = sh.learning() {
             sh.unbind(p);
@@ -563,8 +605,16 @@ impl Surface {
             self.held[p] = false;
             self.phys[p] = f32::NAN;
         }
-        let Some((p, press)) = slot() else { return false };
-        if press.is_some() && v == 0.0 { return true }
+        let (p, press) = match used() {
+            None => return false,
+            Some(Use::Press(..) | Use::Patch(_)) if v == 0.0 => return true,
+            Some(Use::Patch(by)) => {
+                sh.patch_steps.fetch_add(by, Relaxed);
+                return true;
+            }
+            Some(Use::Press(p, step)) => (p, Some(step)),
+            Some(Use::Turn(p)) => (p, None),
+        };
         sh.turned.add(p);
         let cur = get(&sh.over[p]).unwrap_or_else(|| current(p));
         let was = std::mem::replace(&mut self.phys[p], v);
@@ -839,9 +889,7 @@ mod tests {
                 assert!(s.cc(sh, ch, cc, v, |_| 0.0, |_| Some(steps)));
                 sh.playing(run, 0.0) * steps as f32
             };
-            for ch in [0, 15] {
-                assert_eq!([(115, 1.0), (115, 0.0), (115, 1.0), (115, 0.0), (114, 1.0), (114, 0.0)].map(|(cc, v)| press(&sh, ch, cc, v)), [1.0, 1.0, 1.0, 1.0, 0.0, 0.0]);
-            }
+            assert_eq!([(115, 1.0), (115, 0.0), (115, 1.0), (115, 0.0), (114, 1.0), (114, 0.0)].map(|(cc, v)| press(&sh, 0, cc, v)), [1.0, 1.0, 1.0, 1.0, 0.0, 0.0]);
             // taught the button it already has, it keeps both
             sh.learn(Some(run));
             assert_eq!((press(&sh, 0, 115, 1.0), press(&sh, 0, 115, 0.0), press(&sh, 0, 114, 1.0)), (1.0, 1.0, 0.0));
@@ -853,6 +901,23 @@ mod tests {
             sh.unbind(run);
             assert!(!s.cc(&sh, 0, 114, 1.0, |_| 0.0, |_| Some(steps)));
         }
+    }
+
+    #[test]
+    fn the_arrows_ask_for_patches_and_the_loop_button_is_a_pad() {
+        let (sh, mut s) = (Shared::default(), Surface::default());
+        sh.bind_drum_buttons(&LAUNCHKEY_61, 4);
+        let mut send = |cc, v| assert!(s.cc(&sh, 0, cc, v, |_| 0.0, |_| Some(1)));
+        for v in [1.0, 0.0] {
+            send(116, v);
+            assert_eq!(sh.playing(4, 0.0), v, "down only while it is held");
+        }
+        for cc in [113, 113, 113, 112] { for v in [1.0, 0.0] { send(cc, v) } }
+        assert_eq!((sh.take_patch_steps(), sh.take_patch_steps()), (2, 0));
+        // an arrow can be taught something else
+        sh.learn(Some(5));
+        assert!(s.cc(&sh, 0, 112, 1.0, |_| 0.0, |_| Some(1)));
+        assert_eq!((sh.binds(0, 112), sh.take_patch_steps()), (Some(5), 0));
     }
 
     #[test]

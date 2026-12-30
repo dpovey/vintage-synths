@@ -46,9 +46,11 @@ testing.
     the app that turns the synth's volume, from any keyboard (except on channel 16); Desk-E71 and Grid-E71 have none, so there it moves what the manual
     gives the ninth fader. In a host it isn't bound, because a fade in a song would turn the synth down with it: right-click a
     control and move the fader.
-  - **PLAY and STOP on the MK2** start and stop what a synth runs by itself: the pattern of the four drum machines, Bass-R81 and Sample-F83, Table-P82's arpeggio
+  - **The MK2's transport buttons,** which act when you press them. PLAY and STOP start and stop what a synth runs by itself: the pattern of the four drum machines, Bass-R81 and Sample-F83, Table-P82's arpeggio
     and Desk-E71's sequencer (forward). If your host uses the two buttons for its own transport, they start the song instead and the synth may not see them;
     a drum machine with START BY at SONG then runs with it. Not on the MK3 or MK4 yet, whose buttons nobody has tried.
+  - **On the four drum machines** its loop button also asks for a fill, and REWIND and FAST FORWARD load the patch before and the next, while the window is open. A
+    new patch stops the pattern: press PLAY again.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else.
   The manuals say where a synth differs. Wheels and benders on the panel work with the mouse.
 

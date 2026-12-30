@@ -699,6 +699,8 @@ impl<I: Instrument> Synth<I> {
         self.shared.clear_bindings();
         self.shared.bind_profile(&LAUNCHKEY_61, I::FADERS, I::KNOBS);
         if let Some(run) = Self::run() { self.shared.bind_transport(&LAUNCHKEY_61, run) }
+        // only a drum machine has one
+        if let Some(fill) = I::IDS.iter().position(|x| *x == "fill") { self.shared.bind_drum_buttons(&LAUNCHKEY_61, fill) }
         if alone && let Some(i) = I::IDS.iter().position(|x| *x == "volume").or(I::FADERS.get(8).copied()) {
             for ch in (0..16).filter(|ch| self.shared.binds(*ch, 7).is_none()) { self.shared.bind(ch, 7, i) }
         }
@@ -992,6 +994,8 @@ impl<I: Instrument> Plugin for Synth<I> {
         if !self.params.size.is_open() {
             // closed with the mouse still down: nothing else would let these go
             self.shared.panel_note.store(0xff, Relaxed);
+            // or the patch would change when the window is opened, much later
+            self.shared.take_patch_steps();
             self.shared.panel_pad.store(synth_surface::NO_PARAM, Relaxed);
             if self.mouse_bend && self.sprung { self.shared.move_wheel(0, 0.0) }
             self.shared.release_modulation();
