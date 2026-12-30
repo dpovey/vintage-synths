@@ -41,6 +41,9 @@ n=${#names[@]}
 # how many of ours are there: VST3, CLAP, app. No version after 0.3.0 has a CLAP, and it removes the older one's
 there() { local a b c=0; a=$(find "$1/VST3" -name '*.vst3' -type f 2>/dev/null | wc -l); b=$(find "$1/CLAP" -name '*.clap' ! -name 'Not ours.clap' 2>/dev/null | wc -l); [[ ! -f "$2/Vintage Synths.exe" ]] || c=1; echo $((a)) $((b)) $c; }
 quiet=(/VERYSILENT /SUPPRESSMSGBOXES /NORESTART)
+# what Windows shows of a file under Properties, which SignPath asks for: the product and its version
+version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([0-9.]*\)".*/\1/p' Cargo.toml)
+details() { [[ $C != /c ]] || [[ $(powershell -NoProfile -Command "\$v = (Get-Item -LiteralPath '$(native "$1")').VersionInfo; \$v.ProductName.Trim() + ' ' + \$v.ProductVersion.Trim() + ' ' + \$v.FileVersion.Trim()" | tr -d '\r') == "Vintage Synths $version $version" ]]; }
 gone() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do [[ $(there "$1" "$2") == "0 0 0" && ! -e "$2" ]] && return 0; sleep 1; done; return 1; }
 
 old() { mkdir -p "$1/CLAP"; echo old > "$1/CLAP/${names[0]}.clap"; echo theirs > "$1/CLAP/Not ours.clap"; }
@@ -70,6 +73,7 @@ one() {
   local vst="$all/Common Files/VST3/$1.vst3" clap="$L/$1.clap" f="$L/$1"
   # the installed file is a CLAP as well, by another name
   cp "$vst/Contents/x86_64-win/$1.vst3" "$clap"
+  details "$vst/Contents/x86_64-win/$1.vst3" || echo "FAIL the name and version of $1"
   win "$L/formats.exe" "$(native "$vst/Contents/x86_64-win/$1.vst3")" --ids > "$f.formats.txt" && echo "ok   formats $1" || echo "FAIL formats $1"
   win "$(find "$SYNTH_TOOLS/clap-validator-win" -name clap-validator.exe | head -1)" validate "$(native "$clap")" | sed $'s/\x1b\\[[0-9;]*m//g' > "$f.clap.txt" || true
   grep -q ' 0 failed' "$f.clap.txt" && echo "ok   clap $1" || echo "FAIL clap $1"
@@ -92,6 +96,7 @@ wait
 cat "$L"/*.said.txt | sort; ! grep -q '^FAIL' "$L"/*.said.txt || bad=1
 per=4; (( $(cat "$L"/*.said.txt | grep -c '^ok') >= n * per )) || bad=1
 app="$all/Vintage Synths/Vintage Synths.exe"
+details "$app" && details "$OUT/$exe" && say ok "names and versions" || say FAIL "the name and version of the app or the installer"
 win "$app" --silent --data "$(native "$L/app")" --tour --for 30 > "$L/app.txt" || true
 grep -q '^peak' "$L/app.txt" && say ok "the app opened every panel" || say FAIL "the app"
 mkdir -p "$L/winapp"; win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winapp")" > "$L/winapp.txt" && say ok "the app's window" || { say FAIL "the app's window"; cat "$L/winapp.txt"; }

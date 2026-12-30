@@ -1,7 +1,11 @@
 //! Build script of every synth: gathers `patches/<synth>/<bank>/*.json` into one JSON list the plug-in carries.
+#[path = "plugin_build.rs"]
+#[allow(dead_code)]
+mod plugin_build;
 use std::{env, fs, path::Path};
 
 fn main() {
+    plugin_build::plugin();
     let dir = Path::new("../../patches").join(env::var("CARGO_PKG_NAME").unwrap());
     println!("cargo:rerun-if-changed={}", dir.display());
     println!("cargo:rerun-if-changed=../../crates/synth-plugin/bank_build.rs");

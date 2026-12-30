@@ -148,7 +148,22 @@ Only a real installation from a download can prove it, on each version of macOS 
   certificate no longer skips this.
 
 **SignPath Foundation** signs for open-source projects without charge. It asks for a project that has been released, and builds made automatically from its
-repository, so the unsigned beta comes first. The options that were left out cost money:
+repository, so the unsigned beta comes first. What it asks for, by [its terms](https://signpath.org/terms.html) on 31 Dec 2026, and where we stand:
+
+| It asks for | We have |
+|---|---|
+| an approved open-source licence for every part | MIT and the like. Recorded drums are CC0, which may not count: say so when applying |
+| released already, and maintained | betas since 29 Dec 2026 |
+| built only on GitHub's computers | yes, `windows-installer.yml` |
+| the project's name and version in each signed file | yes: `crates/synth-plugin/version.rs`, and Inno Setup for the installer |
+| a code signing policy on the home and download pages, with roles and privacy | in the [README](../README.md#code-signing-policy); on the website and the release page from the next release |
+| two-factor sign-in, for GitHub and SignPath | the maintainer's to turn on |
+| each release approved by hand | the maintainer, on SignPath's site |
+
+It also looks at the project's reputation, without saying what is enough, and may decline without a reason. Its action takes a file that the workflow has uploaded and returns it signed: first the plug-ins and the app, then the installer around them.
+Not settled: the uninstaller that Inno Setup makes inside the installer, which would stay unsigned.
+
+The options that were left out cost money:
 
 | Signing option | Price | Open to us? | Signer shown |
 |---|---|---|---|

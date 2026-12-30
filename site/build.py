@@ -282,7 +282,7 @@ def downloads():
     notes = f"notes/release-{r['version']}.md"
     heads = re.findall(r"^## (.+)$", Path(notes).read_text(), re.M)
     slug = lambda h: h.lower().replace(" ", "-")
-    always, some, unseen = ("What you need", "Install", "Known limits", "If something is wrong"), ("Known fault on the Mac", "macOS blocks the installer", "Windows"), ("How close to the originals", "Uninstall")
+    always, some, unseen = ("What you need", "Install", "Known limits", "If something is wrong"), ("Known fault on the Mac", "macOS blocks the installer", "Windows"), ("How close to the originals", "Uninstall", "Code signing policy")
     # a warning whose heading was written differently must not go missing
     need(not (odd := set(heads) - {*always, *some, *unseen}), f"{notes} has headings that the site doesn't know: {', '.join(sorted(odd))}")
     shown = [slug(h) for h in heads if h not in unseen and (h != "Windows" or r["windows"])]
@@ -318,13 +318,14 @@ def downloads():
 def page(all_, kinds):
     said, state = downloads()
     readme = section("README.md", "How close to the originals")
+    signing = markdown(section("README.md", "Code signing policy"), "README.md")
     owners = need(re.search(r"^The makers' product names.*?(?=\n\n|\Z)", readme, re.M | re.S), "the README's notice on the makers' names has changed")[0]
     hero = next(i for i in all_ if i["id"] == SITE["hero"]["synth"])
     synths = sum(i["kind"] != "Effects" for i in all_)
     menu, body = groups(all_, kinds)
     videos = "".join(f'<li><a href="{esc(v["address"])}"><img src="pictures/{Path(v["picture"]).stem}.webp" alt="" loading="lazy">{esc(v["title"])}</a></li>' for v in SITE["videos"])
     return Template(Path("site/page.html").read_text()).substitute(
-        said, style=Path("site/style.css").read_text(), script=Path("site/page.js").read_text(), address=SITE["address"], repo=REPO,
+        said, signing=signing, style=Path("site/style.css").read_text(), script=Path("site/page.js").read_text(), address=SITE["address"], repo=REPO,
         synths=synths, effects=len(all_) - synths, menu=menu, groups=body,
         hero_page=hero["id"] + "/", hero_picture=picture(hero, "(min-width: 700px) 92vw, 220vw", HERO_WIDTHS, False), hero_player=player(hero, True), hero_name=hero["name"], hero_based=esc(based(hero))[0].lower() + esc(based(hero))[1:],
         keys=keys(), closeness=closeness(all_), state=state,
