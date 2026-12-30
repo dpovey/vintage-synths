@@ -7,7 +7,8 @@ simulation 12 to 34 dB more closely than the formula that the plug-in plays (F-6
 | Piece | Where | Does |
 |---|---|---|
 | `Circuit` | `crates/synth-dsp/src/circuit.rs` | the parts list: resistors, capacitors, op-amps, transistors at a fixed current |
-| `Circuit::pair`, `diode`, `swept` | `crates/synth-dsp/src/solver.rs` | parts that bend: two transistors that share a current, a diode, a resistor that moves |
+| `Circuit::pair`, `diode`, `npn`, `swept` | `crates/synth-dsp/src/solver.rs` | parts that bend: two transistors that share a current, a diode, a whole transistor that saturates, a resistor that moves |
+| `Chop` | `crates/synth-dsp/src/chop.rs` | the transistor that chops an envelope with a sound, for any circuit: most of Drum-R80's noises and metal |
 | `Module` | the same | one circuit, solved at each sample |
 | `Links` | the same | joins modules, with the same answer as one circuit |
 | `Steps` | `crates/synth-dsp/src/steps.rs` | a whole circuit for several voices at once, from a list of steps that is made while the plug-in runs |
@@ -23,7 +24,9 @@ simulation 12 to 34 dB more closely than the formula that the plug-in plays (F-6
    filter 3.5 dB off. Give the ones that amplify their Early effect too, a resistor from collector to emitter of the Early voltage over the current: without it this filter rings by itself, as a stock TB-303 doesn't (F-603).
 5. **Test it** against the circuit in one piece, against the formula, and against a simulation that shares no code with it, as
    [`bass_filter_circuit.py`](../scripts/bass_filter_circuit.py) is.
-6. **Leave the formula as it is.** It plays while the parts are stock. Changing over what people hear is a separate decision, by ear.
+6. **Say what is emptied within a sample** (`Circuit::emptied`): a capacitor that a transistor shorts. Otherwise its voltage swings from sample to sample and hard strokes sound different (F-619). To find such a place, add a microvolt to the input:
+   what comes out must hardly change, as in `a_microvolt_is_not_heard`.
+7. **Leave the formula as it is.** It plays while the parts are stock. Changing over what people hear is a separate decision, by ear.
 
 ## What it costs
 

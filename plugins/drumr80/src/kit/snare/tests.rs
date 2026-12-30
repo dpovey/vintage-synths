@@ -16,7 +16,7 @@ fn the_drawing_has_no_faults_and_is_the_one_in_notes() {
     }
 }
 
-/// What is drawn, made into a circuit again, against the filters the voice has: the same for a pulse and for currents into the wires' two nodes.
+/// What is drawn, made into a circuit again, against the blocks the voice is made of: the same for a pulse and for currents into the wires' two nodes.
 #[test]
 fn what_is_drawn_is_what_sounds() {
     let sr = 96000.0;
@@ -29,11 +29,15 @@ fn what_is_drawn_is_what_sounds() {
     c.amplifier(GROUND, sum, volts);
     let mut drawn = c.build([net("Trigger"), net("Wires’ envelope, C51"), net("Chopped noise")], [volts], sr);
     let mut snare = Snare::new(sr as f32);
+    let mut c = Circuit::default();
+    let (sum, volts) = summed(&mut c);
+    wires().wire(&mut c, GROUND, sum);
+    let mut strings = c.build([c.tapped("envelope"), c.tapped("chopped")], [volts], sr);
     let (mut worst, mut most) = (0.0f32, 0.0f32);
     for i in 0..9600 {
         let x = if i < 96 { [4.4, 0.01, 1e-4] } else { [0.0; 3] };
         let [a] = drawn.process(x);
-        let ([b], [_, _, w]) = (snare.drums.turn(0.5).process([x[0]]), snare.wires.process([x[1], x[2]]));
+        let ([b], [w]) = (snare.drums.turn(0.5).process([x[0]]), strings.process([x[1], x[2]]));
         (worst, most) = (worst.max((a - b - w).abs()), most.max(a.abs()));
     }
     assert!(most > 0.5 && worst < 1e-3 * most, "{worst} of {most}");
@@ -72,59 +76,56 @@ fn the_page_calculates_what_the_plug_in_does() {
     }
 }
 
-/// The wires with the chopper's transistor and diode in the circuit, against `Swing`, which stands for them.
+/// Against the same circuit at eight times the rate, for noise that is the same at both: a sum of tones.
 #[test]
-#[ignore = "an experiment"]
-fn the_chopper_as_a_circuit() {
-    use synth_dsp::{Noise, solver::{In, Module, Out}};
-    let run = |sr: f64, solved: bool, farads: f64| -> (Vec<f64>, f64) {
-        let mut c = Circuit::default();
-        let (_, volts) = { let (s, v) = summed(&mut c); wires().wire(&mut c, GROUND, s); (s, v) };
-        let (e, x) = (c.tapped("envelope"), c.tapped("chopped"));
-        let (noise, supply, base, emitter, collector) = (c.source(), c.source(), c.node(), c.node(), c.node());
-        c.capacitor(noise, base, CHOPPER.couple.value);
-        c.resistor(supply, base, CHOPPER.bias.value);
-        c.resistor(emitter, GROUND, CHOPPER.emitter.value);
-        c.npn(base, collector, emitter, 1e-14, 300.0, 4.0);
-        c.diode(x, collector, 4e-12, 0.02585);
-        // what the transistor has between its collector and its base
-        c.capacitor(collector, base, farads);
-        let mut m = Module::<8, 3, 3, 0, 2>::new(&c, [In::Volts(noise), In::Volts(supply), In::Amps(e)], [], [Out::Volts(volts, GROUND), Out::Volts(e, GROUND)], sr);
-        let mut snare = Snare::new(sr as f32);
-        // noise that is the same at every rate: a sum of tones
-        let mut seed = Noise::new(5);
-        let tones: Vec<(f64, f64)> = (0..200).map(|i| (60.0 * (1.0285f64).powi(i), seed.next() as f64 * std::f64::consts::PI)).collect();
-        let rest = (0.3 * sr) as usize;
-        let mut at = 0.0;
-        let noise: Vec<f64> = (0..(0.7 * sr) as usize).map(|i| 0.013 * tones.iter().map(|(hz, p)| (std::f64::consts::TAU * hz * i as f64 / sr + p).sin()).sum::<f64>()).collect();
-        let start = std::time::Instant::now();
-        let y = noise.into_iter().enumerate().map(|(i, n)| {
-            let pulse = if (rest..rest + (0.001 * sr) as usize).contains(&i) { 4.4 } else { 0.0 };
-            let up = |e: f32| charge(pulse * (FOOT + 0.5) / (FOOT + 1.0) - DIODE - LOST, e, CHARGE);
-            if solved {
-                let [w, e] = m.process([n, 15.0, up(at as f32) as f64]);
-                at = e;
-                w
-            } else {
-                let [e, x, _] = snare.wires.outputs([0.0; 2]);
-                let i = [up(e), -snare.vca.next_through_diode(n as f32, x, snare.wires.through(1, 1))];
-                let [_, _, w] = snare.wires.outputs(i);
-                snare.wires.advance(i);
-                w as f64
-            }
+fn the_wires_are_as_they_are_at_a_far_higher_rate() {
+    let mut seed = synth_dsp::Noise::new(5);
+    let tones: Vec<(f64, f64)> = (0..200).map(|i| (60.0 * 1.0285f64.powi(i), seed.next() as f64 * std::f64::consts::PI)).collect();
+    let run = |sr: f64| -> Vec<f64> {
+        let (mut m, mut held) = (wired(sr as f32), 0.0);
+        let rest = (0.1 * sr) as usize;
+        let y = (0..(0.4 * sr) as usize).map(|i| {
+            let noise = 0.013 * tones.iter().map(|(hz, p)| (std::f64::consts::TAU * hz * i as f64 / sr + p).sin()).sum::<f64>();
+            let pulse = if (rest..rest + (0.001 * sr) as usize).contains(&i) { 2.4 } else { 0.0 };
+            let y;
+            [held, y] = m.process([noise, Chop::SUPPLY, charge(pulse - DIODE - LOST, held as f32, CHARGE) as f64]);
+            y
         }).skip(rest).collect();
-        (y, start.elapsed().as_secs_f64())
+        assert_eq!(m.missed, 0);
+        y
     };
     let rms = |x: &[f64]| (x.iter().map(|x| x * x).sum::<f64>() / x.len() as f64).sqrt();
-    let truth: Vec<f64> = run(768e3, true, 3e-12).0.into_iter().step_by(8).collect();
-    for (name, solved, farads) in [("circuit", true, 3e-12), ("circuit, 0.3 pF", true, 0.3e-12), ("circuit, 10 pF", true, 10e-12), ("formula", false, 1e-12)] {
-        let (y, t) = run(96e3, solved, farads);
-        println!("{name}, {:.2} % of a core", t / 0.7 * 100.0);
-        for (from, to) in [(0, 20), (20, 60), (60, 120), (120, 240), (240, 400)] {
-            let span = from * 96..to * 96;
-            let (a, b) = (&y[span.clone()], &truth[span]);
-            let d: Vec<f64> = a.iter().zip(b).map(|(a, b)| a - b).collect();
-            println!("  {from}-{to} ms: level {:+.2} dB, rest {:.1} dB under", 20.0 * (rms(a) / rms(b)).log10(), 20.0 * (rms(b) / rms(&d)).log10());
-        }
+    let (y, truth) = (run(96e3), run(768e3).into_iter().step_by(8).collect::<Vec<_>>());
+    for (from, to) in [(0, 20), (20, 60), (60, 120), (120, 240), (240, 300)] {
+        let (a, b) = (&y[from * 96..to * 96], &truth[from * 96..to * 96]);
+        let db = 20.0 * (rms(a) / rms(b)).log10();
+        println!("{from} to {to} ms: {db:+.2} dB");
+        assert!(db.abs() < 0.5);
+    }
+}
+
+/// Two strokes as hard as they come, the second with a microvolt more in its noise now and then, stay the same stroke. By the trapezoidal rule the voltage at
+/// the chopper swings from sample to sample, its transistor amplifies that, and the two part altogether.
+#[test]
+fn a_microvolt_is_not_heard() {
+    let sr = 96e3;
+    let run = |seed: u32, more: f64| -> Vec<f64> {
+        let (mut m, mut held, mut noise) = (wired(sr as f32), 0.0, synth_dsp::Noise::new(seed));
+        (0..14400).map(|i| {
+            let x = 0.22 * noise.next() as f64 + if i > 4800 && i % 960 == 0 { more } else { 0.0 };
+            let pulse = if (4800..4896).contains(&i) { 14.4 } else { 0.0 };
+            let y;
+            [held, y] = m.process([x, Chop::SUPPLY, charge(pulse - DIODE - LOST, held as f32, CHARGE) as f64]);
+            y
+        }).skip(4800).collect()
+    };
+    for seed in (1..12).step_by(2) {
+        let (a, b) = (run(seed, 0.0), run(seed, 1e-6));
+        let worst = a.chunks(960).zip(b.chunks(960)).map(|(a, b)| {
+            let (apart, all) = a.iter().zip(b).fold((0.0, 0.0), |(d, s), (a, b)| (d + (a - b).powi(2), s + a * a));
+            10.0 * (apart / all).log10()
+        }).fold(-300.0, f64::max);
+        println!("seed {seed}: {worst:.0} dB");
+        assert!(worst < -80.0, "{worst} dB");
     }
 }

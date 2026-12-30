@@ -1,12 +1,13 @@
 //! The original's sound circuits, part by part: volts, ohms, farads and seconds, with the parts numbered as in its service notes.
-//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-326, F-606, F-612 to F-616).
+//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-326, F-612 to F-616, F-618 to F-620).
 //!
 //! A bridged T around an op-amp rings when it is struck: the drums. A transistor chops an envelope with a sound: everything with noise
-//! or metal in it. That is `Chop`, which is solved with the circuit around it, or in the snare drum and the cowbell the formula `Swing`.
+//! or metal in it. That is `Chop`, which is solved with the circuit around it, or in the cowbell the formula `Swing`.
 
 use synth_dsp::{
     Noise,
     accent::audio_taper,
+    chop::Chop,
     circuit::{Circuit, Filter, GROUND, Node},
     solver::{In, Module, Out, Side},
     swing::Swing,
@@ -212,39 +213,6 @@ fn into_level(c: &mut Circuit, x: Node, farads: f64, ohms: f64) -> Node {
     c.resistor(m2, o2, 10e3);
     c.amplifier(GROUND, m2, o2);
     o2
-}
-
-/// What chops an envelope with a sound: a transistor whose only supply is the envelope at `x`, which it pulls down to almost nothing whenever the
-/// sound at its base allows. So the envelope is how loud it is, and the sound its timbre.
-#[derive(Clone, Copy)]
-struct Chop {
-    /// From 15 V to the base, which keeps it conducting at rest.
-    bias: f64,
-    /// The sound comes through these.
-    farads: f64,
-    source: f64,
-}
-impl Chop {
-    const SUPPLY: f64 = 15.0;
-    /// What the base is at while it rests, so that the machine needn't be on for seconds first.
-    const REST: f64 = 0.55;
-    /// Its parts, with a diode before the collector. To be added before any capacitor, as `charge` wants its first. Returns where the sound comes in, and the supply.
-    fn wire(self, c: &mut Circuit, x: Node) -> [In; 2] {
-        let (sound, supply, a, base, emitter, collector) = (c.source(), c.source(), c.node(), c.node(), c.node(), c.node());
-        c.capacitor(base, a, self.farads);
-        c.resistor(a, sound, self.source.max(1.0));
-        c.resistor(supply, base, self.bias);
-        c.resistor(emitter, GROUND, 100.0);
-        // what a small transistor has between its collector and its base
-        c.capacitor(collector, base, 3e-12);
-        c.npn(base, collector, emitter, 1e-14, 300.0, 4.0);
-        c.diode(x, collector, 4e-12, 0.02585);
-        [In::Volts(sound), In::Volts(supply)]
-    }
-    fn charge<const S: usize, const B: usize, const E: usize, const O: usize>(self, mut m: Module<S, B, E, 0, O>, sr: f32) -> Module<S, B, E, 0, O> {
-        m.charge(0, 2.0 * self.farads * sr as f64 * Self::REST);
-        m
-    }
 }
 
 /// Charges a capacitor in a circuit through a diode: the current that flows from `x` volts into one that is at `v`.
@@ -469,7 +437,7 @@ impl Rim {
         Self {
             pulse: Trigger::default(),
             edges: [Edges::new(0.01e-6, 1e9, 36.3e3, false, sr), Edges::new(0.001e-6, 1e9, 14.5e3, false, sr)],
-            tones, claves: false, snap: chop.charge(Module::new(&c, [sound, supply, In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), sr),
+            tones, claves: false, snap: chop.charged(Module::new(&c, [sound, supply, In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), 0, sr),
             held: 0.0, level: Level::new(22e-12), gate: 0.0,
         }
     }
@@ -590,7 +558,7 @@ impl Maracas {
         c.resistor(p, GROUND, 15e3);
         let y = follower_high_pass(&mut c, p, 0.001e-6, 3.3e3, 68e3);
         let out = into_level(&mut c, y, 0.01e-6, 100e3);
-        Self { pulse: Trigger::default(), on: 0.0, open: 0.0, out: chop.charge(Module::new(&c, [sound, supply, In::Volts(e)], [], [Out::Volts(out, GROUND)], sr as f64), sr), level: Level::new(220e-12) }
+        Self { pulse: Trigger::default(), on: 0.0, open: 0.0, out: chop.charged(Module::new(&c, [sound, supply, In::Volts(e)], [], [Out::Volts(out, GROUND)], sr as f64), 0, sr), level: Level::new(220e-12) }
     }
     fn next(&mut self, noise: f32, level: Knob, sr: f32) -> f32 {
         let h = 1.0 / sr;
@@ -781,7 +749,7 @@ impl Cymbal {
             c.resistor(out, minus, 39e3);
             c.resistor(minus, GROUND, 22e3);
             c.amplifier(b, minus, out);
-            METAL.charge(Module::new(&c, [sound, supply, In::Volts(s), In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), sr)
+            METAL.charged(Module::new(&c, [sound, supply, In::Volts(s), In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), 0, sr)
         };
         let mid = {
             let mut c = Circuit::default();
@@ -803,7 +771,7 @@ impl Cymbal {
             c.resistor(out, minus, 39e3);
             c.resistor(minus, GROUND, 39e3);
             c.amplifier(b, minus, out);
-            METAL.charge(Module::new(&c, [sound, supply, In::Volts(s), In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), sr)
+            METAL.charged(Module::new(&c, [sound, supply, In::Volts(s), In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), 0, sr)
         };
         let dull = {
             let mut c = Circuit::default();
@@ -815,7 +783,7 @@ impl Cymbal {
             c.resistor(f, x, 22e3);
             c.capacitor(x, GROUND, 50e-12);
             let y = follower_high_pass(&mut c, x, 0.0015e-6, 22e3, 82e3);
-            METAL.charge(Module::new(&c, [sound, supply, In::Volts(s)], [], [Out::Volts(y, GROUND)], sr as f64), sr)
+            METAL.charged(Module::new(&c, [sound, supply, In::Volts(s)], [], [Out::Volts(y, GROUND)], sr as f64), 0, sr)
         };
         let tone = Dial::new(|tone| {
             let mut c = Circuit::default();
@@ -875,7 +843,7 @@ impl OpenHat {
         c.capacitor(x, GROUND, 0.003e-6);
         let y = follower_high_pass(&mut c, x, 0.0015e-6, 2.7e3, 68e3);
         let out = into_level(&mut c, y, 470e-12, 39e3);
-        Self { pulse: Trigger::default(), e: 0.0, timer: 0.0, hold: 0.0, out: METAL.charge(Module::new(&c, [sound, supply, In::Volts(e)], [], [Out::Volts(out, GROUND)], sr as f64), sr), level: Level::new(220e-12) }
+        Self { pulse: Trigger::default(), e: 0.0, timer: 0.0, hold: 0.0, out: METAL.charged(Module::new(&c, [sound, supply, In::Volts(e)], [], [Out::Volts(out, GROUND)], sr as f64), 0, sr), level: Level::new(220e-12) }
     }
     /// Every sample, also while it rests: `choke` is the closed hi-hat's envelope.
     #[inline]
@@ -916,7 +884,7 @@ impl ClosedHat {
         c.capacitor(x, GROUND, 0.003e-6);
         let y = follower_high_pass(&mut c, x, 0.001e-6, 2.7e3, 68e3);
         let out = into_level(&mut c, y, 470e-12, 33e3);
-        Self { pulse: Trigger::default(), body: METAL.charge(Module::new(&c, [sound, supply, In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), sr), level: Level::new(220e-12), e: 0.0 }
+        Self { pulse: Trigger::default(), body: METAL.charged(Module::new(&c, [sound, supply, In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), 0, sr), level: Level::new(220e-12), e: 0.0 }
     }
     fn next(&mut self, m: Metals, level: Knob, sr: f32) -> f32 {
         let pulse = self.pulse.next();

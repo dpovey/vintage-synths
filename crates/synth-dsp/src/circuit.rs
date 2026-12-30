@@ -16,6 +16,8 @@ pub struct Circuit {
     pub(crate) nodes: usize,
     pub(crate) resistors: Vec<(Node, Node, f64)>,
     pub(crate) capacitors: Vec<(Node, Node, f64)>,
+    /// See `emptied`.
+    emptied: Vec<Node>,
     /// Base, collector, emitter and transconductance.
     pub(crate) transistors: Vec<(Node, Node, Node, f64)>,
     /// What is not linear, for `solver`; `build` knows nothing of them.
@@ -34,8 +36,27 @@ impl Circuit {
     pub fn resistor(&mut self, a: Node, b: Node, ohms: f64) {
         self.resistors.push((a, b, 1.0 / ohms));
     }
+    /// How many there are so far, which is the number the next one gets.
+    pub fn capacitors(&self) -> usize {
+        self.capacitors.len()
+    }
     pub fn capacitor(&mut self, a: Node, b: Node, farads: f64) {
         self.capacitors.push((a, b, farads));
+    }
+    /// Says that something empties what this node holds against ground within a sample. The trapezoidal rule, which is right for all else, then swings from
+    /// sample to sample, and a transistor there amplifies the swing until the sound is another one. So these capacitors step by one that
+    /// only follows (backward Euler).
+    pub fn emptied(&mut self, a: Node) {
+        self.emptied.push(a);
+    }
+    /// How capacitor `i` steps. With `k` for this, it conducts `g`, `k` times its farads by the sample rate, and after a sample at `v` volts its state is
+    /// `k g v` less `k - 1` times what it was. 2 is the trapezoidal rule, 1 backward Euler.
+    pub(crate) fn steps(&self, i: usize) -> f64 {
+        let (a, b, _) = self.capacitors[i];
+        if self.emptied.iter().any(|e| (a, b) == (*e, GROUND) || (a, b) == (GROUND, *e)) { 1.0 } else { 2.0 }
+    }
+    pub(crate) fn rates(&self, sample_rate: f64) -> Vec<f64> {
+        self.capacitors.iter().enumerate().map(|(i, c)| self.steps(i) * c.2 * sample_rate).collect()
     }
     /// Small-signal, at this collector current in amperes and current gain. PNP and NPN are alike.
     pub fn transistor(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64) {
@@ -69,7 +90,7 @@ impl Circuit {
         let n = self.nodes;
         let mut y = vec![vec![0.0f64; n]; n];
         let mut add = |a: Node, b: Node, g: f64| if a != GROUND && b != GROUND { y[a][b] += g };
-        let rate: Vec<f64> = self.capacitors.iter().map(|c| 2.0 * c.2 * sample_rate).collect();
+        let rate = self.rates(sample_rate);
         let pairs = self.capacitors.iter().zip(&rate).map(|(c, g)| (c.0, c.1, *g));
         for (a, b, g) in self.resistors.iter().copied().chain(pairs) {
             add(a, a, g);
@@ -99,10 +120,11 @@ impl Circuit {
         let states = caps.next_multiple_of(4).max(4);
         let mut f = Filter { a: vec![0.0; states * states], b: vec![[0.0; N]; states], c: vec![[0.0; M]; states], d: [[0.0; N]; M], s: vec![0.0; states], next: vec![0.0; states] };
         for i in 0..caps {
-            let g = 2.0 * rate[i];
+            let steps = self.steps(i);
+            let g = steps * rate[i];
             for (j, c) in self.capacitors.iter().enumerate() {
                 // by column, so that the sum runs over the states next to each other
-                f.a[j * states + i] = (g * (across(i, c.0) - across(i, c.1)) - (i == j) as u8 as f64) as f32;
+                f.a[j * states + i] = (g * (across(i, c.0) - across(i, c.1)) - if i == j { steps - 1.0 } else { 0.0 }) as f32;
             }
             for (k, u) in inputs.iter().enumerate() { f.b[i][k] = (g * (drive(self.capacitors[i].0, *u) - drive(self.capacitors[i].1, *u))) as f32 }
             let c = &self.capacitors[i];
@@ -213,6 +235,31 @@ mod tests {
             if i >= n { (a, b) = (a + y * w.sin(), b + y * w.cos()) }
         }
         (a.hypot(b) * 2.0 / n as f64) as f32
+    }
+
+    #[test]
+    fn what_is_emptied_only_follows() {
+        let mut c = Circuit::default();
+        let (a, b) = (c.node(), c.node());
+        c.resistor(a, GROUND, 1e3);
+        c.capacitor(a, GROUND, 10e-9);
+        c.emptied(a);
+        // one from there to elsewhere, and another node's, are as they were
+        c.capacitor(a, b, 1e-9);
+        c.resistor(b, GROUND, 1e6);
+        assert_eq!([c.steps(0), c.steps(1)], [1.0, 2.0]);
+        let mut c = Circuit { capacitors: vec![(a, GROUND, 10e-9)], ..c };
+        c.resistors.truncate(1);
+        c.resistor(b, GROUND, 1.0);
+        let mut f = c.build([a], [a], 48000.0);
+        // backward Euler: what flows in is what the resistor and the change take
+        let (g, mut v) = (10e-9 * 48000.0, 0.0);
+        for i in 0..50 {
+            let x = if i < 20 { 1e-3 } else { 0.0 };
+            v = (x + g * v) / (g + 1e-3);
+            let [y] = f.process([x as f32]);
+            assert!((y as f64 - v).abs() < 1e-6, "{y} for {v}");
+        }
     }
 
     #[test]

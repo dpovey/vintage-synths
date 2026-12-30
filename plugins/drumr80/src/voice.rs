@@ -110,8 +110,9 @@ const MAKE_UP: f32 = 2.5;
 
 /// A channel rests once it has been this quiet, in volts, for this long. One whose LEVEL is down is given the longest any sound lasts.
 const QUIET: f32 = 3e-5;
-/// The same for the cymbal and the hi-hats: the six oscillators never stop, and 0.1 to 0.2 mV of them always gets through the choppers' own capacitance.
-const QUIET_METAL: f32 = 3e-4;
+/// The same for what is chopped: the noise and the six oscillators never stop, and 0.1 to 0.2 mV of them always gets through the choppers' own capacitance.
+const QUIET_CHOPPED: f32 = 3e-4;
+const CHOPPED: [Channel; 5] = [Channel::Snare, Channel::Clap, Channel::Cymbal, Channel::OpenHat, Channel::ClosedHat];
 const QUIET_S: f32 = 0.06;
 const LONGEST_S: f32 = 6.0;
 /// The time in which a sound's loudness follows a soft or a hard stroke, and in which one that is stopped fades.
@@ -328,7 +329,7 @@ impl Engine for Voice {
                     s.gain += (s.goal - s.gain) * if s.goal > 0.0 { turn } else { fade };
                     let x = s.dec.process(y[0][c], y[1][c]).clamp(-RAIL, RAIL);
                     v = s.gain * x;
-                    (s.struck, s.quiet) = (s.struck.saturating_add(1), if x.abs() > if c >= Channel::Cymbal as usize { QUIET_METAL } else { QUIET } { 0 } else { s.quiet + 1 });
+                    (s.struck, s.quiet) = (s.struck.saturating_add(1), if x.abs() > if CHOPPED.contains(&Channel::ALL[c]) { QUIET_CHOPPED } else { QUIET } { 0 } else { s.quiet + 1 });
                     if s.quiet > if sound.level[c].audio > 1e-3 { still } else { longest } {
                         s.awake = false;
                         s.dec.reset();

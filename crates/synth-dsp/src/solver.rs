@@ -85,7 +85,7 @@ pub(crate) struct Linear {
     volts: Vec<Vec<f64>>,
     flows: Vec<Vec<f64>>,
     drives: Vec<(Vec<(Node, f64)>, Option<Node>)>,
-    /// Of each capacitor: twice its farads by the sample rate.
+    /// Of each capacitor: what it conducts.
     pub rate: Vec<f64>,
 }
 impl Linear {
@@ -94,7 +94,7 @@ impl Linear {
         let n = c.nodes;
         let mut y = vec![vec![0.0f64; n]; n];
         let mut add = |a: Node, b: Node, g: f64| if a != GROUND && b != GROUND { y[a][b] += g };
-        let rate: Vec<f64> = c.capacitors.iter().map(|c| 2.0 * c.2 * sample_rate).collect();
+        let rate = c.rates(sample_rate);
         for (a, b, g) in c.resistors.iter().copied().chain(c.capacitors.iter().zip(&rate).map(|(c, g)| (c.0, c.1, *g))) {
             add(a, a, g);
             add(b, b, g);
@@ -276,7 +276,10 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
         let z = Linear::new(c, &inputs, sample_rate).expect("a node of the circuit goes nowhere");
         let between = |d, a, b| z.between(d, a, b);
         let rate = &z.rate;
-        let states = Rows::new(|r, d| 2.0 * rate[r] * between(d, c.capacitors[r].0, c.capacitors[r].1) - (r == d) as u8 as f64);
+        let states = Rows::new(|r, d| {
+            let ((a, b, _), steps) = (c.capacitors[r], c.steps(r));
+            steps * rate[r] * between(d, a, b) - if r == d { steps - 1.0 } else { 0.0 }
+        });
         let parts = Rows::new(|r, d| between(d, c.bends[r].across.0, c.bends[r].across.1));
         let outs = Rows::new(|r, d| match outputs[r] {
             Out::Volts(a, b) => between(d, a, b),
