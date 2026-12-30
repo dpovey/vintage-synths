@@ -32,7 +32,8 @@ To update clap-wrapper: copy the new version here the same way and re-apply the 
 
 Copied from nih-plug at rev de421011 (the plug-in's pinned rev): `src`, `Cargo.toml` and `LICENSE` (ISC), without the VST3 and
 standalone wrappers, which stay switched off. It is used through the same `[patch]` in `../Cargo.toml` as nih_plug_egui. Patches, in
-`nih_plug.patch`, in `src/plugin/clap.rs`, `src/wrapper/clap/wrapper.rs`, `src/wrapper/util/buffer_management.rs` and `src/wrapper/state.rs`:
+`nih_plug.patch`, in `src/plugin/clap.rs`, `src/wrapper/clap/wrapper.rs`, `src/wrapper/util/buffer_management.rs`, `src/wrapper/state.rs`, `src/context/process.rs` and
+`src/params/internals.rs`:
 
 - Loading a state takes memory as the data arrives. Upstream set aside whatever length the data claimed, so a damaged project
   aborted the host.
@@ -45,6 +46,7 @@ standalone wrappers, which stay switched off. It is used through the same `[patc
 - A plug-in can name the parameters it has got since its first release (`ClapPlugin::ADDED_PARAMETERS`, in `src/plugin/clap.rs`). clap-wrapper is told to list them last in an Audio
   Unit, through its extension `CLAP_PLUGIN_AUV2_PARAM_ORDERING`: Logic finds automation by a parameter's place.
 - Main input and output are offered as sharing buffers only if they have as many channels. Chorus-R82 in mono to stereo has not.
+- `Transport::new` and `ParamPtr::set_normalized_value` are public. The browser version hosts a synth without a wrapper: `crates/synth-plugin/src/apart.rs`.
 
 `Cargo.toml` is changed to stand outside nih-plug's own workspace, and takes `nih_plug_derive` from git: raise its rev with the copy.
 
@@ -75,6 +77,7 @@ through `[patch."https://github.com/robbert-vdh/nih-plug.git"]` in `../Cargo.tom
 - `Cargo.toml`: `serde` is a dependency on every system; under macOS only, Windows didn't compile.
 - `src/fallback.rs`, used in `src/editor.rs`: on Windows a panic while the editor opens is caught and a message takes its place.
   baseview and egui-baseview panic when OpenGL 3.2 can't be had, which ended the host (F-132). `scripts/winhost.c` checks it.
+- For WebAssembly it leaves out baseview, egui-baseview and its editor, and takes egui itself. `EguiState::set_open` is for a panel that is shown without that editor.
 
 To update nih_plug_egui: copy the new version here the same way and re-apply its patch.
 

@@ -1,19 +1,26 @@
 diff -ruN upstream/nih_plug_egui/Cargo.toml vendor/nih_plug_egui/Cargo.toml
---- upstream/nih_plug_egui/Cargo.toml	2026-12-29 00:36:36
-+++ vendor/nih_plug_egui/Cargo.toml	2026-12-29 00:38:16
-@@ -16,7 +16,7 @@
+--- upstream/nih_plug_egui/Cargo.toml	2026-12-30 23:01:42
++++ vendor/nih_plug_egui/Cargo.toml	2026-12-30 22:41:21
+@@ -16,11 +16,22 @@
  rayon = ["egui-baseview/rayon"]
  
  [dependencies]
 -nih_plug = { path = "..", default-features = false }
 +nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", default-features = false }
  raw-window-handle = "0.5"
- baseview = { git = "https://github.com/RustAudio/baseview.git", rev = "9a0b42c09d712777b2edb4c5e0cb6baf21e988f0" }
+-baseview = { git = "https://github.com/RustAudio/baseview.git", rev = "9a0b42c09d712777b2edb4c5e0cb6baf21e988f0" }
  crossbeam = "0.8"
-@@ -24,3 +24,9 @@
+-egui-baseview = { git = "https://github.com/BillyDM/egui-baseview.git", rev = "ec70c3fe6b2f070dcacbc22924431edbe24bd1c0" }
  parking_lot = "0.12"
  # To make the state persistable
  serde = { version = "1.0", features = ["derive"] }
++
++# Patch (vintage-synths): in a browser the page gives egui its input and draws what it makes
++[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
++baseview = { git = "https://github.com/RustAudio/baseview.git", rev = "9a0b42c09d712777b2edb4c5e0cb6baf21e988f0" }
++egui-baseview = { git = "https://github.com/BillyDM/egui-baseview.git", rev = "ec70c3fe6b2f070dcacbc22924431edbe24bd1c0" }
++[target.'cfg(target_arch = "wasm32")'.dependencies]
++egui = { version = "0.31", default-features = false, features = ["bytemuck", "default_fonts"] }
 +
 +[target.'cfg(target_os = "macos")'.dependencies]
 +objc = "0.2.7"
@@ -21,8 +28,8 @@ diff -ruN upstream/nih_plug_egui/Cargo.toml vendor/nih_plug_egui/Cargo.toml
 +[target.'cfg(target_os = "windows")'.dependencies]
 +winapi = { version = "0.3.8", features = ["windef", "wingdi", "winuser"] }
 diff -ruN upstream/nih_plug_egui/src/editor.rs vendor/nih_plug_egui/src/editor.rs
---- upstream/nih_plug_egui/src/editor.rs	2026-12-29 00:36:36
-+++ vendor/nih_plug_egui/src/editor.rs	2026-12-29 00:38:16
+--- upstream/nih_plug_egui/src/editor.rs	2026-12-30 23:01:42
++++ vendor/nih_plug_egui/src/editor.rs	2026-12-30 22:39:21
 @@ -2,6 +2,7 @@
  
  use crate::egui::Vec2;
@@ -260,7 +267,7 @@ diff -ruN upstream/nih_plug_egui/src/editor.rs vendor/nih_plug_egui/src/editor.r
  }
 diff -ruN upstream/nih_plug_egui/src/fallback.rs vendor/nih_plug_egui/src/fallback.rs
 --- upstream/nih_plug_egui/src/fallback.rs	1970-01-01 10:00:00
-+++ vendor/nih_plug_egui/src/fallback.rs	2026-12-29 00:38:16
++++ vendor/nih_plug_egui/src/fallback.rs	2026-12-30 22:39:21
 @@ -0,0 +1,135 @@
 +//! Patch (vintage-synths): what stands in for the editor on a computer whose graphics can't show it. baseview and egui-baseview
 +//! panic there, which would end the host.
@@ -398,17 +405,49 @@ diff -ruN upstream/nih_plug_egui/src/fallback.rs vendor/nih_plug_egui/src/fallba
 +    }
 +}
 diff -ruN upstream/nih_plug_egui/src/lib.rs vendor/nih_plug_egui/src/lib.rs
---- upstream/nih_plug_egui/src/lib.rs	2026-12-29 00:36:36
-+++ vendor/nih_plug_egui/src/lib.rs	2026-12-29 00:38:16
-@@ -21,6 +21,7 @@
- pub use egui_baseview::egui;
+--- upstream/nih_plug_egui/src/lib.rs	2026-12-30 23:01:42
++++ vendor/nih_plug_egui/src/lib.rs	2026-12-30 22:41:21
+@@ -18,12 +18,31 @@
+ compile_error!("There's currently no software rendering support for egui");
  
+ /// Re-export for convenience.
++#[cfg(not(target_arch = "wasm32"))]
+ pub use egui_baseview::egui;
++#[cfg(target_arch = "wasm32")]
++pub use egui;
+ 
++#[cfg(not(target_arch = "wasm32"))]
  mod editor;
++#[cfg(not(target_arch = "wasm32"))]
 +mod fallback;
++#[cfg(not(target_arch = "wasm32"))]
  pub mod resizable_window;
++#[cfg(not(target_arch = "wasm32"))]
  pub mod widgets;
  
-@@ -75,6 +76,10 @@
++/// Patch (vintage-synths): a browser has no window for an editor.
++#[cfg(target_arch = "wasm32")]
++pub fn create_egui_editor<T, B, U>(_: Arc<EguiState>, _: T, _: B, _: U) -> Option<Box<dyn Editor>>
++where
++    T: 'static + Send + Sync,
++    B: Fn(&Context, &mut T) + 'static + Send + Sync,
++    U: Fn(&Context, &ParamSetter, &mut T) + 'static + Send + Sync,
++{
++    None
++}
++
+ /// Create an [`Editor`] instance using an [`egui`][::egui] GUI. Using the user state parameter is
+ /// optional, but it can be useful for keeping track of some temporary GUI-only settings. See the
+ /// `gui_gain` example for more information on how to use this. The [`EguiState`] passed to this
+@@ -34,6 +53,7 @@
+ /// field on your parameters struct.
+ ///
+ /// See [`EguiState::from_size()`].
++#[cfg(not(target_arch = "wasm32"))]
+ pub fn create_egui_editor<T, B, U>(
+     egui_state: Arc<EguiState>,
+     user_state: T,
+@@ -75,6 +95,10 @@
      /// Whether the editor's window is currently open.
      #[serde(skip)]
      open: AtomicBool,
@@ -419,7 +458,7 @@ diff -ruN upstream/nih_plug_egui/src/lib.rs vendor/nih_plug_egui/src/lib.rs
  }
  
  impl<'a> PersistentField<'a, EguiState> for Arc<EguiState> {
-@@ -98,6 +103,7 @@
+@@ -98,6 +122,7 @@
              size: AtomicCell::new((width, height)),
              requested_size: Default::default(),
              open: AtomicBool::new(false),
@@ -427,7 +466,7 @@ diff -ruN upstream/nih_plug_egui/src/lib.rs vendor/nih_plug_egui/src/lib.rs
          })
      }
  
-@@ -112,8 +118,14 @@
+@@ -112,8 +137,20 @@
          self.open.load(Ordering::Acquire)
      }
  
@@ -436,6 +475,12 @@ diff -ruN upstream/nih_plug_egui/src/lib.rs vendor/nih_plug_egui/src/lib.rs
 +    /// Patch: open and on screen; false while hidden, fully covered or closed.
 +    pub fn is_visible(&self) -> bool {
 +        self.open.load(Ordering::Acquire) && self.visible.load(Ordering::Acquire)
++    }
++
++    /// Patch (vintage-synths): for a panel that is shown without this crate's editor.
++    pub fn set_open(&self, open: bool) {
++        self.open.store(open, Ordering::Release);
++        self.visible.store(open, Ordering::Release);
 +    }
 +
 +    /// Set the new size that will be used to resize the window if the host allows. Patch:

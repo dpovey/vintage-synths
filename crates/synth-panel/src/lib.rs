@@ -10,6 +10,7 @@
 mod buttons;
 mod cables;
 pub mod check;
+mod clock;
 mod deck;
 mod draw;
 mod force;
@@ -29,7 +30,7 @@ use nih_plug::prelude::*;
 use nih_plug_egui::egui::{self, Pos2, Rect, Vec2, pos2, vec2};
 use nih_plug_egui::{EguiState, create_egui_editor};
 use std::sync::{Arc, Mutex, RwLock, atomic::Ordering::Relaxed};
-use std::time::Instant;
+use clock::Instant;
 use synth_surface::{Shared, cables::Board};
 
 pub use buttons::Buttons;
@@ -1087,7 +1088,7 @@ struct View {
     /// It has been known at least once.
     felt: bool,
     /// When it came down.
-    pressed: Option<std::time::Instant>,
+    pressed: Option<Instant>,
     /// The colour of the pins the next hole gets.
     pin: u8,
     /// What is under the mouse, whatever it drags. Nothing if it has left the window.
@@ -1211,24 +1212,38 @@ fn load_preset(s: &ParamSetter, ps: &[P1], preset: &Preset, was: Option<Vec<f32>
     }
 }
 
+/// The panel for whatever shows it: a plug-in's window, or a page in a browser.
+pub struct Canvas<P: Params> {
+    ed: Editor<P>,
+    ps: Vec<P1>,
+    shapes: Vec<(u32, u32)>,
+    deciders: Vec<usize>,
+}
+impl<P: Params> Canvas<P> {
+    pub fn new(ed: Editor<P>) -> Self {
+        let (shapes, deciders) = (ed.panel.shapes(), ed.panel.deciders());
+        let ps = ed.params.param_map().into_iter().map(|(id, ptr, _)| P1 { id, ptr }).collect();
+        Self { ed, ps, shapes, deciders }
+    }
+    /// Once, before the first `show`.
+    pub fn dress(ctx: &egui::Context) {
+        ctx.set_visuals(egui::Visuals::dark());
+        ctx.set_fonts(draw::fonts());
+    }
+    /// Takes the input and draws. A pass that would show what the last one did gives no shapes: the picture is then to stay.
+    pub fn show(&self, ctx: &egui::Context, setter: &ParamSetter) {
+        #[cfg(target_arch = "wasm32")]
+        clock::set(ctx.input(|i| i.time));
+        let view = ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<View>>>(egui::Id::new("panel")).clone());
+        let Ok(mut view) = view.lock() else { return };
+        frame(ctx, setter, &self.ed, &self.ps, &self.shapes, &self.deciders, &mut view);
+    }
+}
+
 pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::prelude::Editor>> {
-    let (shapes, deciders) = (ed.panel.shapes(), ed.panel.deciders());
-    let ps: Vec<P1> = ed.params.param_map().into_iter().map(|(id, ptr, _)| P1 { id, ptr }).collect();
-    create_egui_editor(
-        ed.size.clone(),
-        (),
-        |ctx, _| {
-            ctx.set_visuals(egui::Visuals::dark());
-            ctx.set_fonts(draw::fonts());
-        },
-        move |ctx, setter, _| {
-            let _keep_alive = &ed.params;
-            let view = ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<View>>>(egui::Id::new("panel")).clone());
-            let Ok(mut view) = view.lock() else { return };
-            let view = &mut *view;
-            frame(ctx, setter, &ed, &ps, &shapes, &deciders, view);
-        },
-    )
+    let size = ed.size.clone();
+    let canvas = Canvas::new(ed);
+    create_egui_editor(size, (), |ctx, _| Canvas::<P>::dress(ctx), move |ctx, setter, _| canvas.show(ctx, setter))
 }
 
 /// One look at the mouse, the keys and the parameters, and a new picture if that shows something else.
@@ -1561,7 +1576,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     up = ps[y].value();
                 }
                 if let Some(Kind::Ring(by)) = kind(i).map(|c| c.kind) {
-                    (v.force, v.pressed) = (None, Some(std::time::Instant::now()));
+                    (v.force, v.pressed) = (None, Some(Instant::now()));
                     value = ring(s, sh, p, &ps[by], at, v);
                 } else if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, p, at, false)) {
                     if let (Look::Plated(w), Some(Kind::Column(_))) = (ed.panel.style.look, kind(i).map(|c| c.kind)) { writer::cell(s, w, ps, i, value, v) }

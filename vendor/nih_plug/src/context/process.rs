@@ -154,7 +154,8 @@ pub struct Transport {
 
 impl Transport {
     /// Initialize the transport struct without any information.
-    pub(crate) fn new(sample_rate: f32) -> Self {
+    // Patch (vintage-synths): public, for a host that is not one of the wrappers
+    pub fn new(sample_rate: f32) -> Self {
         Self {
             playing: false,
             recording: false,

@@ -208,6 +208,21 @@ impl Board {
     }
 }
 
+impl crate::mirror::Mirrored for Board {
+    fn numbers(&self) -> usize { 1 + if self.is_matrix() { self.holes.len() } else { MAX_JACKS } }
+    fn number(&self, i: usize) -> u64 {
+        match i { 0 => self.loads() as u64, _ => self.holes.get(i - 1).unwrap_or_else(|| &self.source[i - 1]).load(Relaxed) as u64 }
+    }
+    fn set_number(&self, i: usize, v: u64) {
+        match i {
+            0 => self.loads.store(v as u32, Release),
+            _ => self.holes.get(i - 1).unwrap_or_else(|| &self.source[i - 1]).store(v as u8, Relaxed),
+        }
+        self.version.fetch_add(1, Release);
+    }
+    fn mark(&self) -> Option<u64> { Some(self.version() as u64) }
+}
+
 /// So that a message can't be as long as what it is about.
 fn short(s: &str) -> String {
     s.chars().take(40).collect()

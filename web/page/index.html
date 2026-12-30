@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vintage Synths in the browser</title>
+<style>
+html,body{margin:0;height:100%;background:#17181b;color:#e9e6df;font:15px/1.4 system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 14px}
+select{font:inherit;color:inherit;background:#2a2c31;border:1px solid #4a4d55;border-radius:6px;padding:4px 8px}
+p{margin:0;color:#b5b2ab}
+#say:not(:empty){color:#ffb27a}
+main{flex:1;min-height:0;display:grid;place-items:center;container-type:size}
+canvas{outline:none;touch-action:none;aspect-ratio:var(--w)/var(--h);width:min(100cqw,100cqh*var(--w)/var(--h));display:block}
+canvas:focus-visible{box-shadow:0 0 0 2px #e9e6df55}
+#start,#hands{display:none}
+/* a phone or tablet: a keyboard for fingers, and a panel that two fingers move and zoom */
+@media (pointer:coarse){
+html,body{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{height:100dvh}
+header{padding:6px 10px;gap:4px 12px;flex-wrap:nowrap}
+header .mouse{display:none}
+select{font-size:16px;min-height:44px}
+#say{font-size:13px;line-height:1.25}
+main{display:flex;overflow:hidden;position:relative;touch-action:none}
+canvas{margin:auto;flex:none;width:calc(min(100cqw,100cqh*var(--w)/var(--h))*var(--z,1))}
+#hands{display:flex;height:clamp(110px,34dvh,240px);padding:6px 4px 8px;gap:4px;touch-action:none}
+#hands button{flex:none;width:44px;font:600 20px system-ui,sans-serif;color:#e9e6df;background:#2a2c31;border:1px solid #4a4d55;border-radius:6px;padding:0;touch-action:manipulation}
+#keys{position:relative;flex:1;touch-action:none}
+#keys i{position:absolute;top:0;bottom:0;border-radius:0 0 6px 6px;background:#f1eee6;border:1px solid #17181b;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font:13px system-ui,sans-serif;color:#55524b}
+#keys i.black{bottom:40%;background:#222429;z-index:1}
+#keys i.on{background:#ffb27a}
+#start:not([hidden]){display:block;position:fixed;left:50%;bottom:calc(clamp(110px,34dvh,240px)/2);transform:translate(-50%,50%);z-index:2;font:600 18px system-ui,sans-serif;color:#17181b;background:#ffb27a;border:0;border-radius:999px;min-height:52px;padding:0 28px}
+}
+@media (pointer:coarse) and (max-height:480px){header{padding:3px 10px}select{min-height:36px}#hands{height:38dvh}}
+</style>
+<header>
+  <select id="which" aria-label="Synth"></select>
+  <p class="mouse">Click its keys, or play A W S E D F…; Z and X change octave.</p>
+  <p id="say" role="status"></p>
+</header>
+<main id="place"></main>
+<button id="start" hidden>Tap to play</button>
+<div id="hands"><button id="lower" aria-label="An octave lower">−</button><div id="keys"></div><button id="higher" aria-label="An octave higher">+</button></div>
+<script type="module">
+import {Synth} from './synth.js';
+const $ = id => document.getElementById(id), which = $('which'), say = t => $('say').textContent = t;
+const all = await (await fetch('synths.json')).json();
+for (const [id, name] of all) which.add(new Option(name, id));
+const asked = location.hash.slice(1) || new URLSearchParams(location.search).get('synth');
+if (all.some(s => s[0] == asked)) which.value = asked;
+let synth, turn = 0;
+async function open() {
+  const mine = ++turn;
+  letGo();
+  $('start').hidden = true;
+  synth?.close();
+  synth = null;
+  const canvas = document.createElement('canvas');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', which.selectedOptions[0].text + '’s panel');
+  $('place').replaceChildren(canvas);
+  say('Loading…');
+  try {
+    const s = await Synth.open(canvas, new URL(which.value + '/', document.baseURI));
+    if (mine != turn) return s.close();
+    globalThis.synth = synth = s;
+    canvas.style.setProperty('--w', s.panel.width());
+    canvas.style.setProperty('--h', s.panel.height());
+    if (which.value.startsWith('drum')) s.base = 36; // where their drums begin
+    s.onstate = (state, e) => say(state == 'error' ? `It stopped: ${e}` : zoomed() ? 'Two fingers move and zoom the panel.' : '');
+    say('');
+    canvas.focus();
+    try { history.replaceState(null, '', location.pathname + '#' + which.value); } catch {} // a frame may not let it
+    hands();
+    fill();
+    $('start').hidden = false;
+    s.keyboards().catch(() => {});
+  } catch (e) { if (mine == turn) say(String(e.message ?? e)); }
+}
+// The first sound needs a whole tap. An iPhone plays it with its silent switch on only if it is asked to.
+$('start').onclick = () => {
+  try { navigator.audioSession.type = 'playback'; } catch {}
+  synth?.sound();
+  $('start').hidden = true;
+};
+
+// The keyboard: a finger plays the key it is on, harder further down.
+const fingers = new Map, keys = $('keys');
+function hands() {
+  letGo();
+  const whites = Math.max(7, Math.min(22, Math.floor(keys.clientWidth / 42))), w = 100 / whites;
+  keys.replaceChildren();
+  for (let n = synth?.base ?? 60, x = 0; x < whites; n++) {
+    const black = [1, 3, 6, 8, 10].includes(n % 12), k = document.createElement('i');
+    k.dataset.note = n;
+    k.className = black ? 'black' : '';
+    k.style.left = (black ? x - .3 : x) * w + '%';
+    k.style.width = (black ? .6 : 1) * w + '%';
+    if (n % 12 == 0) k.textContent = 'C' + (n / 12 - 2);
+    keys.append(k);
+    if (!black) x++;
+  }
+}
+function finger(e, down) {
+  const was = fingers.get(e.pointerId);
+  if (!down && !was) return;
+  const k = down ? document.elementFromPoint(e.clientX, e.clientY)?.closest('#keys i') : null;
+  if (down && k == was) return;
+  if (was) { synth?.midi(0x80, +was.dataset.note, 0); was.classList.remove('on'); }
+  if (k && [...fingers.values()].every(x => x != k)) {
+    const r = k.getBoundingClientRect();
+    synth?.midi(0x90, +k.dataset.note, Math.round(50 + 70 * Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))));
+    k.classList.add('on');
+    fingers.set(e.pointerId, k);
+  } else if (down) fingers.set(e.pointerId, null); else fingers.delete(e.pointerId);
+}
+function letGo() {
+  for (const k of fingers.values()) if (k) { synth?.midi(0x80, +k.dataset.note, 0); k.classList.remove('on'); }
+  fingers.clear();
+}
+keys.onpointerdown = e => { e.preventDefault(); synth?.sound(); if (keys.hasPointerCapture(e.pointerId)) keys.releasePointerCapture(e.pointerId); keys.setPointerCapture(e.pointerId); finger(e, true); };
+keys.onpointermove = e => { if (fingers.has(e.pointerId)) finger(e, true); };
+keys.onpointerup = keys.onpointercancel = e => { synth?.sound(); finger(e, false); fingers.delete(e.pointerId); };
+const octave = by => { if (!synth) return; letGo(); synth.base = Math.min(96, Math.max(24, synth.base + by)); hands(); };
+$('lower').onclick = () => octave(-12);
+$('higher').onclick = () => octave(12);
+addEventListener('resize', () => { if (synth) { hands(); fill(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+// Two fingers on the panel move and zoom it; the synth hears of one only.
+const place = $('place'), touches = new Map;
+let zoom = 1, pinch = null;
+const coarse = matchMedia('(pointer:coarse)'), zoomed = () => coarse.matches && zoom > 1.05;
+function setZoom(z) { zoom = Math.min(6, Math.max(1, z)); place.firstChild?.style.setProperty('--z', zoom); }
+// an upright phone shows a wide panel as high as there is room, and not as a strip
+function fill() {
+  const c = place.firstChild;
+  if (!coarse.matches || !c) return;
+  const ratio = c.style.getPropertyValue('--w') / c.style.getPropertyValue('--h');
+  setZoom(Math.min(3, Math.max(1, place.clientHeight * ratio / place.clientWidth)));
+}
+const two = () => { const [a, b] = [...touches.values()]; return {x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, far: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]))}; };
+const watch = (what, f) => place.addEventListener(what, e => { if (e.isTrusted && e.pointerType == 'touch') f(e); }, true);
+watch('pointerdown', e => {
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touches.size < 2) return;
+  e.stopPropagation();
+  if (touches.size == 2 && !pinch) {
+    const [id, [clientX, clientY]] = [...touches][0];
+    place.firstChild.dispatchEvent(new PointerEvent('pointercancel', {pointerId: id, pointerType: 'touch', clientX, clientY}));
+  }
+  pinch = two();
+});
+watch('pointermove', e => {
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (!pinch) return;
+  e.stopPropagation();
+  if (touches.size < 2) return;
+  const now = two(), before = place.firstChild.getBoundingClientRect();
+  // what was between the fingers stays there
+  const at = [(pinch.x - before.left) / before.width, (pinch.y - before.top) / before.height];
+  setZoom(zoom * now.far / pinch.far);
+  const after = place.firstChild.getBoundingClientRect();
+  place.scrollLeft += after.left + at[0] * after.width - now.x;
+  place.scrollTop += after.top + at[1] * after.height - now.y;
+  pinch = now;
+});
+for (const what of ['pointerup', 'pointercancel']) watch(what, e => {
+  touches.delete(e.pointerId);
+  if (!pinch) return;
+  e.stopPropagation();
+  if (touches.size > 1) pinch = two(); else if (!touches.size) pinch = null;
+});
+
+which.onchange = open;
+open();
+</script>

@@ -1853,6 +1853,7 @@ version = "0.0.0"
 dependencies = [
  "baseview",
  "crossbeam",
+ "egui",
  "egui-baseview",
  "nih_plug",
  "objc",
@@ -3465,6 +3466,72 @@ dependencies = [
  "log",
  "once_cell",
  "pkg-config",
+]
+
+[[package]]
+name = "web-engine"
+version = "0.3.0"
+dependencies = [
+ "bassr81",
+ "deske71",
+ "digiy83",
+ "drumk79",
+ "druml82",
+ "drumob80",
+ "drumr80",
+ "duoa78",
+ "frankensynth26",
+ "gride71",
+ "hybridr87",
+ "monok78",
+ "monom70",
+ "monor82",
+ "octaob80",
+ "polyr82",
+ "polys78",
+ "quadr78",
+ "samplef83",
+ "stringa74",
+ "synth-plugin",
+ "tablep82",
+ "twiny77",
+ "wireom75",
+]
+
+[[package]]
+name = "web-panel"
+version = "0.3.0"
+dependencies = [
+ "bassr81",
+ "deske71",
+ "digiy83",
+ "drumk79",
+ "druml82",
+ "drumob80",
+ "drumr80",
+ "duoa78",
+ "egui_glow",
+ "frankensynth26",
+ "glow",
+ "gride71",
+ "hybridr87",
+ "js-sys",
+ "monok78",
+ "monom70",
+ "monor82",
+ "nih_plug_egui",
+ "octaob80",
+ "polyr82",
+ "polys78",
+ "quadr78",
+ "samplef83",
+ "stringa74",
+ "synth-plugin",
+ "tablep82",
+ "twiny77",
+ "wasm-bindgen",
+ "web-sys",
+ "wireom75",
 ]
 
 [[package]]

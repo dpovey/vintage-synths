@@ -51,18 +51,19 @@ pub struct Notes {
     panic: AtomicBool,
     /// When the audio thread last looked, in ms after `start`; 0 is never.
     seen: AtomicU64,
-    start: Instant,
+    /// None where no `Server` ever starts, so nobody asks: a browser's audio thread has no clock.
+    start: Option<Instant>,
 }
 
 impl Default for Notes {
     fn default() -> Self {
-        Self { queue: ArrayQueue::new(256), ends: Default::default(), adding: Mutex::new(()), panic: AtomicBool::new(false), seen: AtomicU64::new(0), start: Instant::now() }
+        Self { queue: ArrayQueue::new(256), ends: Default::default(), adding: Mutex::new(()), panic: AtomicBool::new(false), seen: AtomicU64::new(0), start: cfg!(unix).then(Instant::now) }
     }
 }
 
 impl Notes {
     fn now(&self) -> u64 {
-        self.start.elapsed().as_millis() as u64 + 1
+        self.start.map_or(0, |s| s.elapsed().as_millis() as u64) + 1
     }
     /// Called by the audio thread every block, before it takes notes. True if everything must be let go.
     pub fn audio_thread(&self) -> bool {

@@ -501,3 +501,90 @@ fn a_full_pattern_at_any_tempo() {
     r.run(0.6);
     assert!(r.e.silent());
 }
+
+/// A panel and an engine without memory in common, as a browser has them.
+struct Apart(synth_plugin::apart::Face<SampleF83>, synth_plugin::apart::Player<SampleF83>);
+impl Apart {
+    fn new() -> Self {
+        let mut a = Self(Default::default(), synth_plugin::apart::Player::new(SR).unwrap());
+        synth_plugin::apart::Shows::afresh(&mut a.0);
+        a.run(1);
+        a
+    }
+    /// Lets both hear of each other and plays this many blocks: how loud they are.
+    fn run(&mut self, blocks: usize) -> f32 {
+        use synth_plugin::apart::{Plays, REPORT, Shows};
+        let (mut left, mut right, mut most, mut report) = ([0.0; 128], [0.0; 128], 0.0f32, [0; REPORT]);
+        for m in self.0.messages() { self.1.hear(m) }
+        for _ in 0..blocks {
+            self.1.render(&mut left, &mut right);
+            most = left.iter().fold(most, |m, x| m.max(x.abs()));
+        }
+        let face = &mut self.0;
+        self.1.news(&mut |m| face.hear(m));
+        self.1.report(&mut report);
+        self.0.follow(&report);
+        most
+    }
+    fn midi(&mut self, bytes: [u8; 3]) { synth_plugin::apart::Shows::midi(&mut self.0, bytes) }
+}
+#[test]
+fn apart_a_sound_is_drawn_while_it_plays_and_another_ends_it() {
+    let mut a = Apart::new();
+    let bank = a.0.shared().bank.clone().unwrap();
+    a.midi([0x90, 60, 100]);
+    assert!(a.run(200) > 0.01);
+    for i in 0..20 {
+        bank.edit(0, |s| s.wave[i] ^= 1);
+        assert!(a.run(2) > 0.01, "stroke {i}");
+    }
+    bank.put(0, factory::make("KICK").unwrap());
+    a.run(400);
+    assert_eq!(a.run(2), 0.0);
+}
+#[test]
+fn apart_the_engine_records_what_the_panel_shows() {
+    let mut a = Apart::new();
+    let composer = a.0.shared().composer.clone().unwrap();
+    composer.record.store(true, std::sync::atomic::Ordering::Relaxed);
+    a.0.turn(all(Global::run), 1.0);
+    a.run(40);
+    a.midi([0x90, 60, 100]);
+    a.run(40);
+    a.midi([0x80, 60, 0]);
+    a.run(40);
+    let text = composer.text();
+    assert!(text.contains(":60:"), "{text}");
+    assert!(composer.record.load(std::sync::atomic::Ordering::Relaxed), "still on");
+}
+#[test]
+fn apart_a_click_that_is_over_at_once_is_heard() {
+    let mut a = Apart::new();
+    a.0.shared().panel_note.store(60, std::sync::atomic::Ordering::Relaxed);
+    let mut news = a.0.mouse_messages();
+    a.0.shared().panel_note.store(0xff, std::sync::atomic::Ordering::Relaxed);
+    news.extend(a.0.mouse_messages());
+    for m in news { synth_plugin::apart::Plays::hear(&mut a.1, m) }
+    assert!(a.run(100) > 0.001);
+    assert_eq!(a.0.shared().sounding() >> 60 & 1, 0, "and let go");
+}
+#[test]
+fn apart_without_an_engine_no_note_piles_up() {
+    let mut a = Apart::new();
+    for i in 0..100 { a.midi([0x90, 60, 100]); a.midi([0x80, 60, 0]); a.midi([0xe0, 0, i]) }
+    synth_plugin::apart::Shows::wait(&mut a.0);
+    assert_eq!(a.0.mouse_messages().iter().map(|m| m[2].to_le_bytes()).collect::<Vec<_>>(), [[0x80, 60, 0, 0], [0xe0, 0, 99, 0]]);
+    for key in [60, 62, 64, 0xff] {
+        a.0.shared().panel_note.store(key, std::sync::atomic::Ordering::Relaxed);
+        let m = a.0.mouse_messages(); a.0.keep(m);
+    }
+    synth_plugin::apart::Shows::wait(&mut a.0);
+    assert_eq!(a.0.mouse_messages().iter().map(|m| m[1]).collect::<Vec<_>>(), [0xff], "nor a slide over the panel's keys");
+    // an engine that starts now hears where every knob is, though they were turned long ago
+    a.0.turn(all(Global::volume), 0.0);
+    a.run(1);
+    a.1 = synth_plugin::apart::Player::new(SR).unwrap();
+    synth_plugin::apart::Shows::afresh(&mut a.0);
+    a.midi([0x90, 60, 100]);
+    assert_eq!(a.run(200), 0.0);
+}

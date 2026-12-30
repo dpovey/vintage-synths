@@ -2,6 +2,7 @@
 //! with the host's side, MIDI, hardware controllers and the editor wired up. An effect that is a plug-in of its own is an
 //! `outboard::Effect` instead.
 
+pub mod apart;
 pub mod controls;
 pub mod effects;
 pub mod outboard;
@@ -246,6 +247,7 @@ impl Linked {
 macro_rules! export {
     ($instrument:ident $(, $more:ident)*) => {
         pub const SYNTH: $crate::Linked = $crate::Linked::new::<$instrument>();
+        pub const APART: $crate::apart::Halves = $crate::apart::Halves::new::<$instrument>();
         #[cfg(feature = "plugin")]
         use $crate::Synth;
         #[cfg(feature = "plugin")]

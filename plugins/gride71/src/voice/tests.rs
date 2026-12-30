@@ -446,3 +446,42 @@ fn the_last_patchs_reverb_and_its_random_key_end_with_it() {
     let left = rms(&render(&mut v, &p, 0.5));
     assert!(left < 1e-4, "{left}");
 }
+
+/// As in a browser, where the engine can fail and be replaced while the panel stays.
+#[test]
+fn another_engine_plays_what_the_one_before_recorded() {
+    use synth_plugin::apart::{Face, Player, Plays, Shows};
+    let ix = |id: &str| <crate::GridE71 as synth_plugin::Instrument>::IDS.iter().position(|x| *x == id).unwrap();
+    let mut face = Face::<crate::GridE71>::default();
+    let run = |face: &mut Face<crate::GridE71>, e: &mut Player<crate::GridE71>, blocks: usize| {
+        let (mut l, mut r, mut most) = ([0.0; 128], [0.0; 128], 0.0f32);
+        for m in face.messages() { e.hear(m) }
+        for _ in 0..blocks {
+            e.render(&mut l, &mut r);
+            most = l.iter().fold(most, |m, x| m.max(x.abs()));
+        }
+        e.news(&mut |m| face.hear(m));
+        most
+    };
+    let mut e = Player::new(SR).unwrap();
+    face.afresh();
+    // for half a second its switches are as the patch put them
+    run(&mut face, &mut e, 300);
+    face.turn(ix("sequencer"), 0.5);
+    run(&mut face, &mut e, 10);
+    face.midi([0x90, 60, 100]);
+    run(&mut face, &mut e, 200);
+    face.midi([0x80, 60, 0]);
+    run(&mut face, &mut e, 200);
+    face.turn(ix("sequencer"), 0.0);
+    run(&mut face, &mut e, 2000);
+    let left = run(&mut face, &mut e, 10);
+    assert_eq!((face.shared().score.len(), left < 0.01), (1, true), "{left}");
+    let mut e = Player::new(SR).unwrap();
+    e.render(&mut [0.0; 128], &mut [0.0; 128]);
+    face.afresh();
+    run(&mut face, &mut e, 300);
+    face.turn(ix("trigger"), 1.0);
+    face.turn(ix("sequencer"), 1.0);
+    assert!(run(&mut face, &mut e, 400) > 0.01);
+}

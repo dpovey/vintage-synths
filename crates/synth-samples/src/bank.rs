@@ -5,6 +5,10 @@ use super::*;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, AtomicU32, Ordering::{Acquire, Relaxed, Release}};
 
+/// Of a sound's cells, where the wave starts, and how many there are.
+const WAVE: usize = 2 + TIMES;
+const CELLS: usize = WAVE + LENGTH / 4;
+
 struct Slot {
     wave: Box<[AtomicU32]>,
     energy: [AtomicU8; TIMES],
@@ -106,6 +110,29 @@ impl Bank {
         let mut all = self.lock();
         change(&mut all[i]);
         self.publish(i, &all[i], false);
+    }
+    /// All that the engine reads, as cells, to have the same in a bank elsewhere: for each sound how often it became another one, its cycles, its energy
+    /// and its wave.
+    pub const NUMBERS: usize = SLOTS * CELLS;
+    pub fn number(&self, i: usize) -> u32 {
+        let s = &self.slots[i / CELLS];
+        match i % CELLS {
+            0 => s.loads.load(Acquire),
+            1 => s.cycles.load(Relaxed) as u32,
+            c @ 2..WAVE => s.energy[c - 2].load(Relaxed) as u32,
+            c => s.wave[c - WAVE].load(Relaxed),
+        }
+    }
+    /// Only the engine hears of it: `sound`, `names` and `text` know nothing of this.
+    pub fn set_number(&self, i: usize, v: u32) {
+        let s = &self.slots[i / CELLS];
+        match i % CELLS {
+            0 => s.loads.store(v, Release),
+            1 => s.cycles.store(v as u8, Relaxed),
+            c @ 2..WAVE => s.energy[c - 2].store(v as u8, Relaxed),
+            c => s.wave[c - WAVE].store(v, Relaxed),
+        }
+        s.version.fetch_add(1, Release);
     }
     pub fn text(&self) -> String {
         let all = self.lock();

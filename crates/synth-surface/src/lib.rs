@@ -6,11 +6,13 @@
 //! Everything shared is atomic: no locks or allocation on the audio thread.
 
 pub mod cables;
+pub mod mirror;
 pub mod score;
 pub mod screen;
 pub mod tape;
 pub mod composer;
 
+use mirror::Mirrored;
 use std::sync::{Arc, Mutex};
 use synth_samples::{Bank, SLOTS, factory};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU8, AtomicU16, AtomicU32, AtomicU64, Ordering::{Acquire, Relaxed, Release}};
@@ -183,6 +185,8 @@ impl Recording {
 pub const READINGS: usize = 4;
 const SENT: usize = 8;
 pub const KEYS: usize = 128;
+/// How many numbers `Shared::report` gives.
+pub const REPORT: usize = 4 + KEYS + READINGS + 2 + 2 + screen::CELLS + KEYS + 1 + 2;
 
 fn byte(v: f32) -> u8 {
     (v * 255.0).round() as u8
@@ -272,6 +276,10 @@ impl Shared {
     /// What the sequencer has recorded, as text.
     pub fn recorded(&self) -> String {
         match (&self.tape, &self.composer) { (Some(t), _) => t.text(), (_, Some(c)) => c.text(), _ => self.score.text() }
+    }
+    /// What the sequencer has recorded, for a panel or an engine whose `Shared` is another one.
+    pub fn sequence(&self) -> &dyn Mirrored {
+        match (&self.tape, &self.composer) { (Some(t), _) => &**t, (_, Some(c)) => &**c, _ => &*self.score }
     }
     pub fn sequencer(&self) -> Sequencer {
         if self.tape.is_some() { Sequencer::Tape } else if self.composer.is_some() { Sequencer::Composer } else { Sequencer::Score }
@@ -381,6 +389,34 @@ impl Shared {
     pub fn take_wheel(&self, i: usize) -> Option<f32> {
         let v = f32::from_bits(self.wheel_moved[i].swap(f32::NAN.to_bits(), Relaxed));
         (!v.is_nan()).then_some(v)
+    }
+    /// All that the audio thread shows a panel, as numbers, for a panel whose `Shared` is another one.
+    pub fn report(&self, to: &mut [u32; REPORT]) {
+        for (to, from) in to.iter_mut().zip(self.shown()) { *to = from }
+    }
+    fn shown(&self) -> impl Iterator<Item = u32> + '_ {
+        let halves = |a: &AtomicU64| { let v = a.load(Acquire); [v as u32, (v >> 32) as u32] };
+        let words = |a: &AtomicU32| a.load(Relaxed);
+        self.sounding.iter().flat_map(halves)
+            .chain(self.strikes.iter().chain(&self.readings).chain(&self.effects).chain(&self.wheels).map(words))
+            .chain((0..screen::CELLS).map(|i| self.screen.get(i).to_bits()))
+            .chain(self.pressures.iter().map(|p| p.load(Relaxed) as u32))
+            .chain([self.light.load(Relaxed) as u32, self.step.load(Relaxed) as u32])
+    }
+    /// Takes over what `report` gave. `wheels`: also where those are, which the mouse may be moving here meanwhile.
+    pub fn follow(&self, from: &[u32; REPORT], wheels: bool) {
+        let mut next = from.iter().copied();
+        let mut take = || next.next().unwrap_or(0);
+        for s in &self.sounding { s.store(take() as u64 | (take() as u64) << 32, Release) }
+        for to in self.strikes.iter().chain(&self.readings).chain(&self.effects) { to.store(take(), Relaxed) }
+        for to in &self.wheels {
+            let v = take();
+            if wheels { to.store(v, Relaxed) }
+        }
+        for i in 0..screen::CELLS { self.screen.put(i, f32::from_bits(take())) }
+        for p in &self.pressures { p.store(take() as u8, Relaxed) }
+        self.light.store(take() != 0, Relaxed);
+        self.step.store(take() as u8, Relaxed);
     }
     fn slot(&self, ch: u8, cc: u8) -> &AtomicU16 {
         &self.map[(ch as usize & 15) * 128 + (cc as usize & 127)]
@@ -637,6 +673,29 @@ impl Surface {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn another_panel_shows_what_this_one_would() {
+        let (from, to) = (Shared::default(), Shared::default());
+        from.set_sounding(1 << 100 | 1 << 40 | 1);
+        from.strike(100, 0.7);
+        from.press(None, 0.3);
+        from.show_readings([1.0, -2.0, 3.0, 4.0]);
+        from.show_effects(-6.0, 0.4);
+        from.show_wheel(0, -0.5);
+        from.screen.put(screen::CELLS - 1, 9.0);
+        from.light.store(true, Relaxed);
+        from.step.store(7, Relaxed);
+        assert_eq!(from.shown().count(), REPORT);
+        let mut r = [0; REPORT];
+        from.report(&mut r);
+        to.follow(&r, true);
+        assert!(to.shown().eq(from.shown()));
+        assert_eq!((to.sounding(), to.wheel(0), to.effects()), (from.sounding(), -0.5, [-6.0, 0.4]));
+        to.move_wheel(0, 0.25);
+        to.follow(&r, false);
+        assert_eq!(to.wheel(0), 0.25);
+    }
 
     #[test]
     fn a_pushed_bender_springs_back_to_where_the_hardware_wheel_is() {

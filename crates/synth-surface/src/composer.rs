@@ -325,6 +325,44 @@ impl Composer {
     }
     pub fn text(&self) -> String { self.plan().text() }
 }
+/// Before the notes: whether it records, the grid, the song, the sections and the times.
+const HEAD: usize = 2 + STEPS + SECTIONS * INNER + PATTERNS;
+impl Composer {
+    /// A cell of the song, the sections or the times.
+    fn listed(&self, i: usize) -> &AtomicU16 {
+        let i = i - 2;
+        if i < STEPS { return &self.song[i] }
+        let i = i - STEPS;
+        if i < SECTIONS * INNER { &self.sections[i / INNER][i % INNER] } else { &self.times[i - SECTIONS * INNER] }
+    }
+}
+impl crate::mirror::Mirrored for Composer {
+    fn numbers(&self) -> usize { HEAD + PATTERNS * TRACKS * SLOTS }
+    fn number(&self, i: usize) -> u64 {
+        match i {
+            0 => self.record.load(Relaxed) as u64,
+            1 => self.grid.load(Relaxed) as u64,
+            2..HEAD => self.listed(i).load(Relaxed) as u64,
+            _ => { let n = i - HEAD; self.notes[n / SLOTS / TRACKS][n / SLOTS % TRACKS][n % SLOTS].load(Relaxed) as u64 }
+        }
+    }
+    fn set_number(&self, i: usize, v: u64) {
+        match i {
+            0 => return self.record.store(v != 0, Relaxed),
+            1 => return self.grid.store(v as u8, Relaxed),
+            2..HEAD => self.listed(i).store(v as u16, Relaxed),
+            _ => {
+                let n = i - HEAD;
+                let (pattern, track) = (n / SLOTS / TRACKS, n / SLOTS % TRACKS);
+                self.notes[pattern][track][n % SLOTS].store(v as u16, Relaxed);
+                self.count(pattern as u8 + 1, track);
+            }
+        }
+        self.changed();
+    }
+    fn mark(&self) -> Option<u64> { Some((self.version() as u64) << 32 | (self.grid.load(Relaxed) as u64) << 1 | self.record.load(Relaxed) as u64) }
+}
+
 fn span(one: u64, times: u8) -> u64 {
     if one == 0 { 0 } else if times == 0 { FOREVER } else { (one * times as u64).min(FOREVER) }
 }
