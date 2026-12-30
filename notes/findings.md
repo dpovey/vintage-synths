@@ -34,6 +34,14 @@ Names: findings of 29 December 2026 and before use the plug-ins' earlier names, 
 F-483 covers all 28 plug-ins on a Mac, F-409 and F-410 the first 24, F-352 to F-356 the first 22. F-76, F-77 and F-80 to F-84 come from trials with the first five synths; F-97, F-132 and F-133 cover the first nine synths
 and three effects.
 
+- **F-618** (2026-12-31, measured) The 0.3.0 Mac installer is 399 MB because it stores each plug-in six times (Audio Unit, VST3 and
+  CLAP, for two processors) and compresses each copy by itself, although nearly all of a 13.4 to 15 MB plug-in is code that all 30
+  share. The three formats take 122 MiB each and the app 17. The same signed app, Audio Units and VST3s in one solid `tar.xz` with a
+  64 MiB window are 32.8 MB, from 921 MB; it takes 104 s to make and 2.75 s to unpack, and the signature still verifies. Not known:
+  whether Apple's notary accepts such an archive in an installer. Evidence: `notes/one-button-release.md`. Affects: the Mac installer.
+- **F-619** (2026-12-31, estimate) CLAP can go from the installers without losing a program: each one in `notes/packaging.md` that
+  takes CLAP takes VST3 too. Projects saved with a CLAP version lose their synth. That is read from the makers' pages and our
+  wrapper, not tried. Affects: the formats we ship.
 - **F-76** (2026-12-28, measured) VST3 through clap-wrapper 0.18.0 needs no GPL code: Steinberg's SDK in it is MIT. All five
   synths pass Steinberg's validator (47 of 47) and pluginval at level 10 on a Mac. Affects: the rule in CONTRIBUTING.md that
   nih-plug's `vst3` feature stays off, which still holds.

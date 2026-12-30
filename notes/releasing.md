@@ -1,6 +1,6 @@
 # Making a release
 
-For whoever publishes a version of the synths. What was decided and why is in [packaging](packaging.md).
+For whoever publishes a version of the synths. What was decided and why is in [packaging](packaging.md). A [plan](one-button-release.md) would leave one button of all this.
 
 ## Versions
 

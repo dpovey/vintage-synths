@@ -62,8 +62,8 @@ cut-short, mislabelled and random data, and settings with bytes changed, into ev
 
 ## Formats
 
-Logic, MainStage and GarageBand need the Audio Unit. VST3 reaches most of the rest on both systems. CLAP costs nothing
-more, because the other formats are wrapped around it.
+Logic, MainStage and GarageBand need the Audio Unit. VST3 reaches most of the rest on both systems. CLAP costs no
+work, because the other formats are wrapped around it, but a third of the Mac download: [the plan](one-button-release.md#clap-goes) is to stop shipping it.
 
 | Host | Mac | Windows |
 |---|---|---|
