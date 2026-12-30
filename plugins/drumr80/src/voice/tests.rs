@@ -563,6 +563,9 @@ fn cost() {
         set(&mut p, Part::A, c, &(0..16).collect::<Vec<_>>());
         time(&format!("{c:?}"), &p, 10.0);
     }
+    let mut beat = p;
+    for (c, steps) in [(Bass, &[0, 6, 8][..]), (Snare, &[4, 12]), (ClosedHat, &[0, 2, 4, 6, 8, 10, 12]), (OpenHat, &[14])] { set(&mut beat, Part::A, c, steps) }
+    time("bass, snare and hats in a usual beat", &beat, 10.0);
     p.rows = [[0xffff; ROWS]; PARTS];
     time("everything on every step", &p, 20.0);
 }

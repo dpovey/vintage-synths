@@ -842,7 +842,8 @@ Not read: the same authors' paper on the cow bell (AES 137, 2014), which is sold
   times the rate, down to 30 dB below the strongest. Evidence: `the_oscillators_fold_back_little`, `the_cowbell_folds_back_little`, `cymbal_and_hats_are_as_they_are_at_a_far_higher_rate`.
 - **F-330** (2026-12-29, measured) The pattern starts each step on the sample the song's position asks for, also through a loop and a change of tempo, with blocks of any size. Every one of 104 parameters survives saving and loading. With all knobs thrown about at 44.1 to 192 kHz nothing
   exceeds the mixer's limit, allocates or goes on for ever. Evidence: `the_pattern_keeps_to_the_song_through_loops_and_changes_of_tempo`, `anything_goes_without_blowing_up_allocating_or_going_on_for_ever`, `scripts/check.sh` (`drumr80`).
-- **F-331** (2026-12-29, measured) It takes 3.3 % of one core of an M5 Pro for a kit of its own at 48 kHz, 8.6 % with every sound and accent on every step, and about 1 % at rest, because the pattern may start without a note. Evidence: `scripts/check.sh` (`drumr80`).
+- **F-617** (2026-12-31, measured) At 48 kHz Drum-R80 takes 20 to 30 % of one core of an M5 Pro with every sound on every step, 5 to 7 % for a beat of bass drum, snare drum and hi-hats, and 0.2 % when nothing sounds; the lower figures are from the quieter Mac. With the formula for the choppers (F-613) the first was 9 to 10 %. The cymbal alone takes 8 %, before about 2, and each hi-hat 3, before about 1.
+  No sample goes without an answer with all knobs thrown about at 44.1 to 192 kHz. Not timed in a browser. Evidence: `cost` and `anything_goes_without_blowing_up_allocating_or_going_on_for_ever` in `plugins/drumr80/src/voice/tests.rs`. Affects: Drum-R80 in a browser; the next step is to make it cheaper.
 - **F-332** (2026-12-29, measured) Separate outputs work through the Audio Unit wrapper: twelve stereo outputs, each heard alone in the test host. Upstream nih-plug went silent as a whole when a host left one out, and read past the end of the list; both are patched
   ([vendor/README.md](../vendor/README.md)). A stereo host still hears the mix. Not tried in Logic. Evidence: `scripts/check.sh` (`drumr80`), `target/auhost ... hear N`.
 - **F-333** (2026-12-29, unverified) Ours, not the original's: velocity 64 is a plain step, softer strokes are the plain sound turned down, harder ones rise to the accent; the General MIDI map; 8 dB of gain after the mixer. The three song patches rest on sources that
@@ -1637,6 +1638,8 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
 
 ## History
 
+- **F-331** (2026-12-29, measured) It takes 3.3 % of one core of an M5 Pro for a kit of its own at 48 kHz, 8.6 % with every sound and accent on every step, and about 1 % at rest, because the pattern may start without a note. Evidence: `scripts/check.sh` (`drumr80`).
+  Superseded by F-617 (2026-12-31): most of its sounds now play from whole circuits, which cost more.
 - **F-449** (2026-12-29, estimate) Set by us, not read from the schematic: R324, whose value can't be read in the scan, chosen for the rim shot's level in the table; the toms' diodes, taken as germanium; what damps the claves (420k for the
   printed 390k, with which ours would never stop); the hi-hats' and the cymbal's level, 0.6 of what our circuits give, to meet the table's volts. Parts that changed between production runs have their later values for the noise and the snare drum. Fitted to recordings: the closed hi-hat's C63, 0.63 µF for the printed 0.47, and three values round the snare drum's C51 (F-448).
   Transistors that only follow a voltage are taken as perfect. The rest: F-448, F-422. Affects: any claim that it sounds like a TR-808.
