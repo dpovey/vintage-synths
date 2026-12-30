@@ -6,151 +6,93 @@ mod voice;
 
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_dsp::recorder::Mode;
+use synth_dsp::{recorder::Mode, unit::Secs};
 use synth_panel::{Color32, Control, Kind, Panel, SUITCASE, Section};
-use synth_plugin::{Instrument, Jack, controls::*};
+use synth_plugin::{Instrument, Jack, settings::*};
 use voice::{JACKS, Patch, Voice, filter_hz, off_s, oscillator_hz};
-
-synth_plugin::params!(
-    osc1_freq, osc1_shape, osc1_sine, osc1_ramp, osc2_freq, osc2_shape, osc2_square, osc2_tri, osc3_freq, osc3_shape, osc3_square, osc3_tri,
-    noise_colour, noise_level, tone1, tone2, level1, pan1, pan2, level2, filter_freq, response, filter_level, ring_level,
-    attack, on, decay, off, trapezoid, env_level, reverb_mix, reverb_level, key_spread, touch, range_x, range_y, stick_x, stick_y, attack_button,
-    meter, sequencer, seq_spread, seq_length, trigger, fifth, third, tone, semitone, random,
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "osc1_freq"] osc1_freq: FloatParam,
-    #[id = "osc1_shape"] osc1_shape: FloatParam,
-    #[id = "osc1_sine"] osc1_sine: FloatParam,
-    #[id = "osc1_ramp"] osc1_ramp: FloatParam,
-    #[id = "osc2_freq"] osc2_freq: FloatParam,
-    #[id = "osc2_shape"] osc2_shape: FloatParam,
-    #[id = "osc2_square"] osc2_square: FloatParam,
-    #[id = "osc2_tri"] osc2_tri: FloatParam,
-    #[id = "osc3_freq"] osc3_freq: FloatParam,
-    #[id = "osc3_shape"] osc3_shape: FloatParam,
-    #[id = "osc3_square"] osc3_square: FloatParam,
-    #[id = "osc3_tri"] osc3_tri: FloatParam,
-    #[id = "noise_colour"] noise_colour: FloatParam,
-    #[id = "noise_level"] noise_level: FloatParam,
-    #[id = "tone1"] tone1: FloatParam,
-    #[id = "tone2"] tone2: FloatParam,
-    #[id = "level1"] level1: FloatParam,
-    #[id = "pan1"] pan1: FloatParam,
-    #[id = "pan2"] pan2: FloatParam,
-    #[id = "level2"] level2: FloatParam,
-    #[id = "filter_freq"] filter_freq: FloatParam,
-    #[id = "response"] response: FloatParam,
-    #[id = "filter_level"] filter_level: FloatParam,
-    #[id = "ring_level"] ring_level: FloatParam,
-    #[id = "attack"] attack: FloatParam,
-    #[id = "on"] on: FloatParam,
-    #[id = "decay"] decay: FloatParam,
-    #[id = "off"] off: FloatParam,
-    #[id = "trapezoid"] trapezoid: FloatParam,
-    #[id = "env_level"] env_level: FloatParam,
-    #[id = "reverb_mix"] reverb_mix: FloatParam,
-    #[id = "reverb_level"] reverb_level: FloatParam,
-    #[id = "key_spread"] key_spread: FloatParam,
-    #[id = "touch"] touch: FloatParam,
-    #[id = "range_x"] range_x: FloatParam,
-    #[id = "range_y"] range_y: FloatParam,
-    #[id = "stick_x"] stick_x: FloatParam,
-    #[id = "stick_y"] stick_y: FloatParam,
-    #[id = "attack_button"] attack_button: IntParam,
-    #[id = "meter"] meter: IntParam,
-    #[id = "sequencer"] sequencer: IntParam,
-    #[id = "seq_spread"] seq_spread: FloatParam,
-    #[id = "seq_length"] seq_length: FloatParam,
-    #[id = "trigger"] trigger: IntParam,
-    #[id = "fifth"] fifth: IntParam,
-    #[id = "third"] third: IntParam,
-    #[id = "tone"] tone: IntParam,
-    #[id = "semitone"] semitone: IntParam,
-    #[id = "random"] random: IntParam,
-}
 
 /// A dial's number as it is shown. What stands beside it is worked out from this, so that typing in the text gives the same text back.
 fn shown(v: f32, digits: usize) -> f32 {
     format!("{v:.digits$}").parse().unwrap_or(v)
 }
 /// A dial of 0 to 10 whose hertz are shown beside its number. It takes either.
-fn frequency(name: &str, default: f32, hz: fn(f32) -> f32) -> FloatParam {
+fn frequency(name: &str, default: f32, hz: fn(f32) -> f32) -> Setting<f32> {
     FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 10.0 })
         .with_value_to_string(Arc::new(move |v| {
             let f = hz(shown(v, 2));
             if f < 10.0 { format!("{v:.2}  {f:.2} Hz") } else { format!("{v:.2}  {f:.0} Hz") }
         }))
         .with_string_to_value(Arc::new(|s| s.split_whitespace().next()?.parse().ok()))
+        .into()
 }
-fn off(name: &str) -> FloatParam {
+fn off(name: &str) -> Setting<f32> {
     FloatParam::new(name, 10.0, FloatRange::Linear { min: 0.0, max: 10.0 })
         .with_value_to_string(Arc::new(|v| off_s(shown(v, 1)).map_or(format!("{v:.1}  waits"), |s| format!("{v:.1}  {s:.2} s"))))
         .with_string_to_value(Arc::new(|s| s.split_whitespace().next()?.parse().ok()))
+        .into()
 }
 /// -5 to +5 round a middle.
-fn centred(name: &str) -> FloatParam {
+fn centred(name: &str) -> Setting<f32> {
     FloatParam::new(name, 0.0, FloatRange::Linear { min: -1.0, max: 1.0 })
-        .with_value_to_string(Arc::new(|v| signed(v * 5.0, 1)))
+        .with_value_to_string(Arc::new(|v| synth_plugin::controls::signed(v * 5.0, 1)))
         .with_string_to_value(Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 5.0)))
+        .into()
 }
 
-impl Default for SynthParams {
-    fn default() -> Self {
-        Self {
-            osc1_freq: frequency("Oscillator 1 Frequency", 6.0, |d| oscillator_hz(0, d)),
-            osc1_shape: amount("Oscillator 1 Shape", 0.5),
-            osc1_sine: amount("Oscillator 1 Sine Level", 0.0),
-            osc1_ramp: amount("Oscillator 1 Ramp Level", 0.8),
-            osc2_freq: frequency("Oscillator 2 Frequency", 6.0, |d| oscillator_hz(1, d)),
-            osc2_shape: amount("Oscillator 2 Shape", 0.5),
-            osc2_square: amount("Oscillator 2 Square Level", 0.0),
-            osc2_tri: amount("Oscillator 2 Ramp Level", 0.0),
-            osc3_freq: frequency("Oscillator 3 Frequency", 5.0, |d| oscillator_hz(2, d)),
-            osc3_shape: amount("Oscillator 3 Shape", 0.5),
-            osc3_square: amount("Oscillator 3 Square Level", 0.0),
-            osc3_tri: amount("Oscillator 3 Ramp Level", 0.0),
-            noise_colour: amount("Noise Colour", 0.5),
-            noise_level: amount("Noise Level", 0.0),
-            tone1: amount("Output Filter 1", 0.5),
-            tone2: amount("Output Filter 2", 0.5),
-            level1: amount("Channel 1 Level", 0.8),
-            pan1: amount("Channel 1 Pan", 0.5),
-            pan2: amount("Channel 2 Pan", 0.5),
-            level2: amount("Channel 2 Level", 0.8),
-            filter_freq: frequency("Filter Frequency", 7.0, filter_hz),
-            response: amount("Filter Response", 0.2),
-            filter_level: amount("Filter Level", 0.8),
-            ring_level: amount("Ring Modulator Level", 0.0),
-            attack: time("Envelope Attack", 0.005, 0.002, 1.0, 3.0),
-            on: time("Envelope On", 0.0, 0.0, 2.5, 2.0),
-            decay: time("Envelope Decay", 0.5, 0.003, 15.0, 3.0),
-            off: off("Envelope Off"),
-            trapezoid: amount("Trapezoid Level", 0.0),
-            env_level: amount("Envelope Signal Level", 0.7),
-            reverb_mix: amount("Reverberation Mix", 0.2),
-            reverb_level: amount("Reverberation Level", 0.7),
-            key_spread: amount("Keyboard Pitch Spread", 0.5),
-            touch: amount("Keyboard Dynamics", 0.5),
-            range_x: amount("Joystick Range Sideways", 0.5),
-            range_y: amount("Joystick Range Up", 0.5),
-            stick_x: centred("Joystick Sideways"),
-            stick_y: centred("Joystick Up"),
-            attack_button: button("Attack Button", false),
-            meter: choice("Meter", 0, &["Control Voltages", "Signal Levels"]),
-            sequencer: choice("Sequencer", 0, &["Off", "Record", "Play"]),
-            seq_spread: amount("Sequencer Pitch Spread", 0.5),
-            seq_length: time("Sequence Length", 25.0, 2.0, 240.0, 3.0),
-            trigger: choice("Envelope Trigger", 0, &["Keys", "Sequencer"]),
-            fifth: button("Raise a Fifth", false),
-            third: button("Raise a Third", false),
-            tone: button("Raise a Tone", false),
-            semitone: button("Raise a Semitone", false),
-            random: button("Random Key", false),
-        }
+synth_plugin::settings! {
+    struct Controls {
+        osc1_freq: f32 = frequency("Oscillator 1 Frequency", 6.0, |d| oscillator_hz(0, d)),
+        osc1_shape: f32 = amount("Oscillator 1 Shape", 0.5),
+        osc1_sine: f32 = amount("Oscillator 1 Sine Level", 0.0),
+        osc1_ramp: f32 = amount("Oscillator 1 Ramp Level", 0.8),
+        osc2_freq: f32 = frequency("Oscillator 2 Frequency", 6.0, |d| oscillator_hz(1, d)),
+        osc2_shape: f32 = amount("Oscillator 2 Shape", 0.5),
+        osc2_square: f32 = amount("Oscillator 2 Square Level", 0.0),
+        osc2_tri: f32 = amount("Oscillator 2 Ramp Level", 0.0),
+        osc3_freq: f32 = frequency("Oscillator 3 Frequency", 5.0, |d| oscillator_hz(2, d)),
+        osc3_shape: f32 = amount("Oscillator 3 Shape", 0.5),
+        osc3_square: f32 = amount("Oscillator 3 Square Level", 0.0),
+        osc3_tri: f32 = amount("Oscillator 3 Ramp Level", 0.0),
+        noise_colour: f32 = amount("Noise Colour", 0.5),
+        noise_level: f32 = amount("Noise Level", 0.0),
+        tone1: f32 = amount("Output Filter 1", 0.5),
+        tone2: f32 = amount("Output Filter 2", 0.5),
+        level1: f32 = amount("Channel 1 Level", 0.8),
+        pan1: f32 = amount("Channel 1 Pan", 0.5),
+        pan2: f32 = amount("Channel 2 Pan", 0.5),
+        level2: f32 = amount("Channel 2 Level", 0.8),
+        filter_freq: f32 = frequency("Filter Frequency", 7.0, filter_hz),
+        response: f32 = amount("Filter Response", 0.2),
+        filter_level: f32 = amount("Filter Level", 0.8),
+        ring_level: f32 = amount("Ring Modulator Level", 0.0),
+        attack: Secs = time("Envelope Attack", 0.005, 0.002, 1.0, 3.0),
+        on: Secs = time("Envelope On", 0.0, 0.0, 2.5, 2.0),
+        decay: Secs = time("Envelope Decay", 0.5, 0.003, 15.0, 3.0),
+        off: f32 = off("Envelope Off"),
+        trapezoid: f32 = amount("Trapezoid Level", 0.0),
+        env_level: f32 = amount("Envelope Signal Level", 0.7),
+        reverb_mix: f32 = amount("Reverberation Mix", 0.2),
+        reverb_level: f32 = amount("Reverberation Level", 0.7),
+        key_spread: f32 = amount("Keyboard Pitch Spread", 0.5),
+        touch: f32 = amount("Keyboard Dynamics", 0.5),
+        range_x: f32 = amount("Joystick Range Sideways", 0.5),
+        range_y: f32 = amount("Joystick Range Up", 0.5),
+        stick_x: f32 = centred("Joystick Sideways"),
+        stick_y: f32 = centred("Joystick Up"),
+        attack_button: bool = button("Attack Button", false),
+        meter: bool = either("Meter", false, &["Control Voltages", "Signal Levels"]),
+        sequencer: Mode = choice("Sequencer", Mode::Still, &["Off", "Record", "Play"]),
+        seq_spread: f32 = amount("Sequencer Pitch Spread", 0.5),
+        seq_length: Secs = time("Sequence Length", 25.0, 2.0, 240.0, 3.0),
+        trigger: bool = either("Envelope Trigger", false, &["Keys", "Sequencer"]),
+        fifth: bool = button("Raise a Fifth", false),
+        third: bool = button("Raise a Third", false),
+        tone: bool = button("Raise a Tone", false),
+        semitone: bool = button("Raise a Semitone", false),
+        random: bool = button("Random Key", false),
     }
 }
+
 
 struct GridE71;
 
@@ -266,44 +208,41 @@ impl Instrument for GridE71 {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let mut v = |i: Ix| read(i as usize);
-        let mut raise = 0.0;
-        for (ix, by) in [(Ix::fifth, 7.0), (Ix::third, 4.0), (Ix::tone, 2.0), (Ix::semitone, 1.0)] {
-            if v(ix) > 0.5 { raise += by }
-        }
+        let c = Controls::read(read);
+        let raise = [(c.fifth, 7.0), (c.third, 4.0), (c.tone, 2.0), (c.semitone, 1.0)].iter().map(|(on, by)| if *on { *by } else { 0.0 }).sum();
         Patch {
-            freq: [v(Ix::osc1_freq), v(Ix::osc2_freq), v(Ix::osc3_freq)],
-            shape: [v(Ix::osc1_shape), v(Ix::osc2_shape), v(Ix::osc3_shape)],
-            levels: [[v(Ix::osc1_sine), v(Ix::osc1_ramp)], [v(Ix::osc2_square), v(Ix::osc2_tri)], [v(Ix::osc3_square), v(Ix::osc3_tri)]],
-            colour: v(Ix::noise_colour),
-            noise: v(Ix::noise_level),
-            tone: [v(Ix::tone1), v(Ix::tone2)],
-            level: [v(Ix::level1), v(Ix::level2)],
-            pan: [v(Ix::pan1), v(Ix::pan2)],
-            filter_freq: v(Ix::filter_freq),
-            response: v(Ix::response),
-            filter: v(Ix::filter_level),
-            ring: v(Ix::ring_level),
-            attack_s: v(Ix::attack),
-            on_s: v(Ix::on),
-            decay_s: v(Ix::decay),
-            off: v(Ix::off),
-            trapezoid: v(Ix::trapezoid),
-            envelope: v(Ix::env_level),
-            mix: v(Ix::reverb_mix),
-            reverb: v(Ix::reverb_level),
+            freq: [c.osc1_freq, c.osc2_freq, c.osc3_freq],
+            shape: [c.osc1_shape, c.osc2_shape, c.osc3_shape],
+            levels: [[c.osc1_sine, c.osc1_ramp], [c.osc2_square, c.osc2_tri], [c.osc3_square, c.osc3_tri]],
+            colour: c.noise_colour,
+            noise: c.noise_level,
+            tone: [c.tone1, c.tone2],
+            level: [c.level1, c.level2],
+            pan: [c.pan1, c.pan2],
+            filter_freq: c.filter_freq,
+            response: c.response,
+            filter: c.filter_level,
+            ring: c.ring_level,
+            attack: c.attack,
+            on: c.on,
+            decay: c.decay,
+            off: c.off,
+            trapezoid: c.trapezoid,
+            envelope: c.env_level,
+            mix: c.reverb_mix,
+            reverb: c.reverb_level,
             // 5 on the dial is in tune
-            spread: [2.0 * v(Ix::key_spread), 2.0 * v(Ix::seq_spread)],
-            touch: v(Ix::touch),
-            range: [v(Ix::range_x), v(Ix::range_y)],
-            stick: [v(Ix::stick_x), v(Ix::stick_y)],
-            attack: v(Ix::attack_button) > 0.5,
-            signal: v(Ix::meter) > 0.5,
-            sequencer: [Mode::Still, Mode::Record, Mode::Play][(v(Ix::sequencer) as usize).min(2)],
-            length_s: v(Ix::seq_length),
-            by_sequencer: v(Ix::trigger) > 0.5,
+            spread: [2.0 * c.key_spread, 2.0 * c.seq_spread],
+            touch: c.touch,
+            range: [c.range_x, c.range_y],
+            stick: [c.stick_x, c.stick_y],
+            attack_button: c.attack_button,
+            signal: c.meter,
+            sequencer: c.sequencer,
+            length: c.seq_length,
+            by_sequencer: c.trigger,
             raise,
-            random: v(Ix::random) > 0.5,
+            random: c.random,
         }
     }
 }

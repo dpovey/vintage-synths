@@ -7,9 +7,9 @@ const SR: f32 = 48000.0;
 fn plain() -> Patch {
     Patch {
         freq: [6.0, 6.0, 8.0], shape: [0.5; 3], levels: [[1.0, 0.0], [0.0, 1.0], [0.0, 1.0]], colour: 0.5, noise: 1.0, tone: [0.5; 2], level: [0.8; 2],
-        pan: [0.5; 2], filter_freq: 10.0, response: 0.0, filter: 1.0, ring: 1.0, attack_s: 0.002, on_s: 0.0, decay_s: 0.05, off: 10.0, trapezoid: 1.0,
-        envelope: 1.0, mix: 0.2, reverb: 1.0, spread: [1.0; 2], touch: 0.5, range: [0.5; 2], stick: [0.0; 2], attack: false, signal: false,
-        sequencer: Mode::Still, length_s: 25.0, by_sequencer: false, raise: 0.0, random: false,
+        pan: [0.5; 2], filter_freq: 10.0, response: 0.0, filter: 1.0, ring: 1.0, attack: Secs(0.002), on: Secs(0.0), decay: Secs(0.05), off: 10.0, trapezoid: 1.0,
+        envelope: 1.0, mix: 0.2, reverb: 1.0, spread: [1.0; 2], touch: 0.5, range: [0.5; 2], stick: [0.0; 2], attack_button: false, signal: false,
+        sequencer: Mode::Still, length: Secs(25.0), by_sequencer: false, raise: 0.0, random: false,
     }
 }
 fn board(pins: &str) -> Board {
@@ -109,7 +109,7 @@ fn every_row_carries_the_handbooks_volts() {
     // noise is counted as an engineer reads it off a screen, six times its rms
     near(6.0 * rms(&steady(&p, "", J::noise, 60)), 3.0, 0.3);
     // the trapezoid goes from +3 to -3, and rests high
-    let t = volts(&Patch { decay_s: 0.2, ..p }, "", J::trapezoid, 60, 0.2, 0.8);
+    let t = volts(&Patch { decay: Secs(0.2), ..p }, "", J::trapezoid, 60, 0.2, 0.8);
     near(ends(&t).0, -3.0, 0.05);
     near(t[t.len() - 1], 3.0, 0.1);
     let stick = Patch { stick: [1.0, -1.0], range: [1.0; 2], ..p };
@@ -157,7 +157,7 @@ fn the_ring_modulator_keeps_its_inputs_out() {
 
 #[test]
 fn the_envelope_waits_or_repeats() {
-    let p = Patch { attack_s: 0.005, decay_s: 0.05, ..plain() };
+    let p = Patch { attack: Secs(0.005), decay: Secs(0.05), ..plain() };
     let starts = |p: &Patch| volts(p, "", J::trapezoid, 60, 0.3, 1.0).windows(2).filter(|w| w[0] > 0.0 && w[1] <= 0.0).count();
     assert_eq!(starts(&p), 1);
     // a held key holds it on
@@ -166,8 +166,8 @@ fn the_envelope_waits_or_repeats() {
     let n = starts(&Patch { off: 5.0, ..p });
     assert!((2..12).contains(&n), "{n}");
     // the decay follows its column: 0.4 V lower is half as long
-    let fast = volts(&Patch { stick: [-0.8 / 1.5, 0.0], range: [1.0; 2], decay_s: 0.4, ..p }, "stick_x > decay_cv red", J::trapezoid, 60, 0.1, 1.0);
-    let slow = volts(&Patch { decay_s: 0.4, ..p }, "", J::trapezoid, 60, 0.1, 1.0);
+    let fast = volts(&Patch { stick: [-0.8 / 1.5, 0.0], range: [1.0; 2], decay: Secs(0.4), ..p }, "stick_x > decay_cv red", J::trapezoid, 60, 0.1, 1.0);
+    let slow = volts(&Patch { decay: Secs(0.4), ..p }, "", J::trapezoid, 60, 0.1, 1.0);
     let back = |t: &[f32]| t.iter().rposition(|v| *v < 0.0).unwrap() as f32 / SR - 0.1;
     near(back(&slow) / back(&fast), 4.0, 0.4);
 }
@@ -201,7 +201,7 @@ fn a_loaded_drone_waits_for_a_touch() {
     render(&mut v, &play, 0.3);
     assert!(rms(&render(&mut v, &play, 0.5)) == 0.0);
     // ATTACK does it too; taking a pin out is no load
-    render(&mut v, &Patch { attack: true, ..play }, 0.1);
+    render(&mut v, &Patch { attack_button: true, ..play }, 0.1);
     assert!(rms(&render(&mut v, &play, 0.3)) > 0.05);
     b.plug((J::noise as usize, J::ch2 as usize, 0));
     v.pins(&b);
@@ -240,7 +240,7 @@ fn the_sequencer_plays_back_what_the_keys_did() {
     let s = Score::default();
     let mut v = Voice::new(SR);
     v.pins(&b);
-    let (still, rec, play) = (plain(), Patch { sequencer: Mode::Record, length_s: 4.0, ..plain() }, Patch { sequencer: Mode::Play, length_s: 4.0, ..plain() });
+    let (still, rec, play) = (plain(), Patch { sequencer: Mode::Record, length: Secs(4.0), ..plain() }, Patch { sequencer: Mode::Play, length: Secs(4.0), ..plain() });
     play_on(&mut v, &still, &s, 1.0);
     // it waits for the first key
     play_on(&mut v, &rec, &s, 0.5);
@@ -296,7 +296,7 @@ fn a_project_with_record_down_keeps_its_sequence() {
 fn the_sequencer_can_start_the_envelope_instead_of_the_keys() {
     let s = Score::default();
     s.load(&Score::parse("20: 60 0 10").unwrap());
-    let p = Patch { sequencer: Mode::Play, by_sequencer: true, length_s: 25.0, decay_s: 0.05, ..plain() };
+    let p = Patch { sequencer: Mode::Play, by_sequencer: true, length: Secs(25.0), decay: Secs(0.05), ..plain() };
     let mut v = with("osc1 > env_in, envelope > ch1");
     play_on(&mut v, &p, &s, 0.6);
     assert!(!v.trapezoid.lit());
@@ -324,7 +324,7 @@ fn any_pins_with_any_knobs_stay_in_bounds() {
             freq: [r(0.0, 10.0), r(0.0, 10.0), r(0.0, 10.0)], shape: [r(0.0, 1.0), r(0.0, 1.0), r(0.0, 1.0)],
             levels: [[r(0.2, 1.0), r(0.2, 1.0)], [r(0.2, 1.0), r(0.2, 1.0)], [r(0.2, 1.0), r(0.2, 1.0)]], colour: r(0.0, 1.0), noise: r(0.0, 1.0),
             tone: [r(0.0, 1.0), r(0.0, 1.0)], level: [r(0.5, 1.0), r(0.5, 1.0)], pan: [r(0.0, 1.0), r(0.0, 1.0)], filter_freq: r(0.0, 10.0), response: r(0.0, 1.0),
-            filter: r(0.2, 1.0), ring: r(0.2, 1.0), attack_s: r(0.002, 1.0), on_s: r(0.0, 0.2), decay_s: r(0.003, 1.0), off: r(0.0, 10.0),
+            filter: r(0.2, 1.0), ring: r(0.2, 1.0), attack: Secs(r(0.002, 1.0)), on: Secs(r(0.0, 0.2)), decay: Secs(r(0.003, 1.0)), off: r(0.0, 10.0),
             trapezoid: r(0.0, 1.0), envelope: r(0.0, 1.0), mix: r(0.0, 1.0), reverb: r(0.2, 1.0), touch: r(0.0, 1.0), stick: [r(-1.0, 1.0), r(-1.0, 1.0)], ..plain()
         };
         let b = Board::matrix(JACKS);

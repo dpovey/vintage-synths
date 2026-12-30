@@ -12,8 +12,8 @@ fn voice() -> Vec<f32> {
 pub fn plain() -> Patch {
     Patch {
         speech: 0.7, meter_excitation: false, excitation: 0.7, s_generator: false, noise: 0.7, noise_gate: Gate::Voice, osc: 0.7, osc_gate: Gate::On,
-        pitch_hz: 261.6256, vary: false, motion: Motion { speed: 1.0, quick_rise: false, freeze: false }, stuff: false, stuff_speech: false, stuff_fast: true,
-        output: Select::Vocoder, swell_speech: true, drone: false, saw: false, detune_cents: 0.0, glide_s: 0.0, volume: 0.7,
+        pitch: Hz(261.6256), vary: false, motion: Motion { speed: 1.0, quick_rise: false, freeze: false }, stuff: false, stuff_speech: false, stuff_fast: true,
+        output: Select::Vocoder, swell_speech: true, drone: false, saw: false, detune: Cents(0.0), glide: Secs(0.0), volume: 0.7,
         levels: [0.7; BANDS], pins: std::array::from_fn(|b| b as u8 + 1),
     }
 }
@@ -148,7 +148,7 @@ fn keys_and_drone_are_in_tune() {
     let near = |got: f32, want: f32| assert!((got / want).log2().abs() * 1200.0 < 2.0, "{got} Hz, not {want}");
     for (key, hz) in [(33, 55.0), (57, 220.0), (81, 880.0)] { near(pitch(&speak(&saw(), &[key], &quiet)[4800..]), hz) }
     // the knob is the pitch of middle C, and of the drone until a key moves it
-    let p = Patch { drone: true, pitch_hz: 100.0, ..saw() };
+    let p = Patch { drone: true, pitch: Hz(100.0), ..saw() };
     near(pitch(&speak(&p, &[], &quiet)[4800..]), 100.0);
     near(pitch(&speak(&p, &[72], &quiet)[4800..]), 200.0);
     // bent up a whole tone
@@ -175,7 +175,7 @@ fn the_sources_are_centred_and_as_loud_as_a_track() {
 #[test]
 fn the_same_whatever_the_block_size() {
     let x = &voice()[..SECOND];
-    let p = Patch { detune_cents: 9.0, glide_s: 0.1, stuff: true, vary: true, ..plain() };
+    let p = Patch { detune: Cents(9.0), glide: Secs(0.1), stuff: true, vary: true, ..plain() };
     let with = |block| {
         let mut v = Vocoder::new(SR);
         for k in CHORD { v.note_on(k, 1.0, &p) }
@@ -192,7 +192,7 @@ fn nothing_breaks_it() {
         let top = |b: u32| (i >> b & 1) as f32;
         let p = Patch {
             speech: 1.0, excitation: 1.0, noise: 1.0, noise_gate: Gate::On, osc: 1.0, volume: 1.0, levels: [1.0; BANDS], pins: [16; BANDS],
-            s_generator: true, pitch_hz: 30.0 + 910.0 * top(0), detune_cents: 40.0 * top(1), saw: top(2) > 0.5, vary: top(3) > 0.5, stuff: top(4) > 0.5,
+            s_generator: true, pitch: Hz(30.0 + 910.0 * top(0)), detune: Cents(40.0 * top(1)), saw: top(2) > 0.5, vary: top(3) > 0.5, stuff: top(4) > 0.5,
             motion: Motion { speed: top(5), quick_rise: top(1) > 0.5, freeze: false }, ..plain()
         };
         for sr in [22050.0, 44100.0, 192000.0] {
@@ -219,7 +219,7 @@ fn no_clicks() {
     // a sine at the side is what speaks: smooth, so a click stands out
     let side: Vec<f32> = (0..2 * SECOND).map(|i| 0.3 * (std::f32::consts::TAU * (400.0 * i as f32 / SR).fract()).sin()).collect();
     // the sources' switches: a low note, and noise, heard directly
-    let direct = Patch { osc_gate: Gate::On, noise_gate: Gate::Off, output: Select::Excitation, pitch_hz: 60.0, drone: true, ..plain() };
+    let direct = Patch { osc_gate: Gate::On, noise_gate: Gate::Off, output: Select::Excitation, pitch: Hz(60.0), drone: true, ..plain() };
     let mut v = Vocoder::new(SR);
     let quiet = vec![0.0; SECOND];
     feed(&mut v, &direct, &quiet, &[], BLOCK);
@@ -308,7 +308,7 @@ fn the_stuffer_fills_the_pauses() {
 
 #[test]
 fn glide_starts_from_the_key_before() {
-    let p = Patch { glide_s: 0.4, ..saw() };
+    let p = Patch { glide: Secs(0.4), ..saw() };
     let quiet = vec![0.0; SECOND];
     let mut v = Vocoder::new(SR);
     v.note_on(45, 1.0, &p);

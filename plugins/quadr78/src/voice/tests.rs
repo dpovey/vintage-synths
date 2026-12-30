@@ -13,7 +13,7 @@ fn plain() -> Patch {
         lfo_wide: false, lfo_shape: LfoShape::Sine, lfo_rate: 0.61, range: 0.0, sub: false, vco_lfo: 0.0, pw_mod: false, pw: 1,
         wave: Wave::Saw, noise: false, hpf: 0.0, cutoff: 1.0, resonance: 0.0, follow: 0.1, vcf_lfo: 0.0, env_amt: 0.0, invert: false,
         vcf: env(0.001, 0.3, 1.0, 0.05), vca: env(0.001, 0.3, 1.0, 0.05), level: 0.5, bend_sens: 1.0, lfo_mod: 1.0,
-        bend_vco: Lever::Bend, bend_vcf: Lever::Off, bend_vca: Lever::Off, porta: 1.0, porta_on: false, down: false, tune_cents: 0.0,
+        bend_vco: Lever::Bend, bend_vcf: Lever::Off, bend_vca: Lever::Off, porta: 1.0, porta_on: false, down: false, tune: Cents(0.0),
         ensemble: false, mode: Mode::Keys(Assign::Rotate), hold: false,
     }
 }
@@ -70,7 +70,7 @@ fn it_plays_in_tune_in_every_range_with_the_voices_a_little_apart() {
         let f = peak_hz(&play(&Patch { range, ..plain() }, note, 1.2)[9600..], want, 40);
         assert!((cents(f, want) - SPREAD[0] as f64).abs() < 1.6, "{note}: {f}");
     }
-    let f = peak_hz(&play(&Patch { down: true, tune_cents: 50.0, ..plain() }, 69, 1.2)[9600..], 220.0, 80);
+    let f = peak_hz(&play(&Patch { down: true, tune: Cents(50.0), ..plain() }, 69, 1.2)[9600..], 220.0, 80);
     assert!((cents(f, 220.0) - 50.0 - SPREAD[0] as f64).abs() < 1.6, "{f}");
 }
 

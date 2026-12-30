@@ -5,17 +5,11 @@ mod voice;
 
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_dsp::vocoder::{BANDS, Motion};
+use synth_dsp::{unit::{Cents, Hz, Secs}, vocoder::{BANDS, Motion}};
 use synth_panel::{Color32, Control, FASCIA, Kind, Panel, Section};
-use synth_plugin::{Inputs, Instrument, controls::*};
+use synth_plugin::{Inputs, Instrument, settings::*};
 use voice::{Gate, Patch, Select, Vocoder};
 
-synth_plugin::params!(
-    speech, meter, excitation, s_generator, noise, noise_gate, osc, osc_gate, pitch, vary, slew, run, symmetry, stuffing, stuff_signal,
-    stuff_release, output, swell, keys, wave, detune, glide, volume,
-    level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16,
-    pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14, pin15, pin16,
-);
 /// What is printed under each band's knob: its frequency.
 const HZ: [&str; BANDS] = ["129", "203", "256", "323", "407", "512", "646", "814", "1.0k", "1.3k", "1.6k", "2.1k", "2.6k", "3.3k", "4.1k", "6.0k"];
 const LEVELS: usize = Ix::level1 as usize;
@@ -23,69 +17,76 @@ const PINS: usize = Ix::pin1 as usize;
 /// The PITCH knob's pitch when a key is to play its own note.
 const IN_TUNE: f32 = 261.625_58;
 
-enum Param {
-    Float(FloatParam),
-    Int(IntParam),
-}
-/// In the order of `IDS`. A list, because the two plug-ins start out differently and the bands are many.
-struct TalkParams<const INSERT: bool>(Vec<Param>);
-
-// Safety: the list never changes, so the pointers are good for as long as it lives
-unsafe impl<const INSERT: bool> Params for TalkParams<INSERT> {
-    fn param_map(&self) -> Vec<(String, ParamPtr, String)> {
-        let of = |(id, p): (&&str, &Param)| {
-            let ptr = match p { Param::Float(p) => nih_plug::prelude::Param::as_ptr(p), Param::Int(p) => nih_plug::prelude::Param::as_ptr(p) };
-            (id.to_string(), ptr, String::new())
-        };
-        IDS.iter().zip(&self.0).map(of).collect()
-    }
-}
-
 /// Which band of the voice opens this one of the excitation, or none.
-fn pin(band: usize) -> IntParam {
-    IntParam::new(format!("Pin {}", band + 1), band as i32 + 1, IntRange::Linear { min: 0, max: BANDS as i32 })
+fn pin(band: u8) -> Setting<u8> {
+    IntParam::new(format!("Pin {band}"), band as i32, IntRange::Linear { min: 0, max: BANDS as i32 })
         .with_value_to_string(Arc::new(|v| if v == 0 { "None".into() } else { format!("Band {v}") }))
         .with_string_to_value(Arc::new(|s| {
             let s = s.trim();
             if s.eq_ignore_ascii_case("none") { Some(0) } else { s.trim_start_matches(|c: char| !c.is_ascii_digit()).parse().ok() }
         }))
+        .into()
 }
 
-impl<const INSERT: bool> Default for TalkParams<INSERT> {
-    fn default() -> Self {
-        use Param::{Float, Int};
-        const GATE: &[&str] = &["V/UV", "Off", "On"];
-        let mut p = vec![
-            Float(amount("Speech Level", 0.7)),
-            Int(choice("Meter", 0, &["Speech", "Excitation"])),
-            Float(amount("Excitation Level", 0.7)),
-            Int(button("S Generator", false)),
-            Float(amount("Noise Level", 0.7)),
-            Int(choice("Noise Gate", 0, GATE)),
-            Float(amount("Osc Level", 0.7)),
-            Int(choice("Osc Gate", 2, GATE)),
-            Float(FloatParam::new("Osc Pitch", if INSERT { IN_TUNE / 2.0 } else { IN_TUNE }, FloatRange::Skewed { min: 30.0, max: 940.0, factor: 0.5 })
-                .with_unit(" Hz").with_value_to_string(formatters::v2s_f32_rounded(2))),
-            Int(choice("Pitch Mode", 0, &["Constant", "Varying"])),
-            Float(amount("Slew Rate", 1.0)),
-            Int(choice("Slew Mode", 1, &["Frozen", "Run"])),
-            Int(choice("Time Symmetry", 0, &["Symmetrical", "Asymmetrical"])),
-            Int(button("Pause Stuffing", false)),
-            Int(choice("Stuffing Signal", 0, &["Excitation", "Speech"])),
-            Int(choice("Stuffing Release", 1, &["Slow", "Fast"])),
-            Int(choice("Output Select", 1, &["Speech", "Vocoder", "Excitation"])),
-            Int(choice("Swell Signal", 1, &["Excitation", "Speech"])),
-            Int(choice("Oscillator Plays", INSERT as i32, &["Keys", "Drone"])),
-            Int(choice("Wave", 0, &["Pulse", "Saw"])),
-            Float(FloatParam::new("Detune", 0.0, FloatRange::Linear { min: 0.0, max: 40.0 }).with_unit(" ct").with_value_to_string(formatters::v2s_f32_rounded(1))),
-            Float(time("Glide", 0.0, 0.0, 2.0, 2.0)),
-            Float(amount("Volume", 0.7)),
-        ];
-        p.extend((0..BANDS).map(|b| Float(amount(&format!("Level {}", b + 1), 0.7))));
-        p.extend((0..BANDS).map(|b| Int(pin(b))));
-        Self(p)
-    }
+impl Position for Gate {
+    const ALL: &'static [Self] = &[Self::Voice, Self::Off, Self::On];
 }
+impl Position for Select {
+    const ALL: &'static [Self] = &[Self::Speech, Self::Vocoder, Self::Excitation];
+}
+const GATE: &[&str] = &["V/UV", "Off", "On"];
+
+fn level(band: usize) -> Setting<f32> {
+    amount(&format!("Level {band}"), 0.7)
+}
+
+synth_plugin::settings! {
+    // the bands' levels and pins are in the two lists
+    #[allow(dead_code)]
+    struct Controls<INSERT> {
+        speech: f32 = amount("Speech Level", 0.7),
+        meter: bool = either("Meter", false, &["Speech", "Excitation"]),
+        excitation: f32 = amount("Excitation Level", 0.7),
+        s_generator: bool = button("S Generator", false),
+        noise: f32 = amount("Noise Level", 0.7),
+        noise_gate: Gate = choice("Noise Gate", Gate::Voice, GATE),
+        osc: f32 = amount("Osc Level", 0.7),
+        osc_gate: Gate = choice("Osc Gate", Gate::On, GATE),
+        pitch: Hz = FloatParam::new("Osc Pitch", if INSERT { IN_TUNE / 2.0 } else { IN_TUNE }, FloatRange::Skewed { min: 30.0, max: 940.0, factor: 0.5 })
+                .with_unit(" Hz").with_value_to_string(formatters::v2s_f32_rounded(2)).into(),
+        vary: bool = either("Pitch Mode", false, &["Constant", "Varying"]),
+        slew: f32 = amount("Slew Rate", 1.0),
+        run: bool = either("Slew Mode", true, &["Frozen", "Run"]),
+        symmetry: bool = either("Time Symmetry", false, &["Symmetrical", "Asymmetrical"]),
+        stuffing: bool = button("Pause Stuffing", false),
+        stuff_signal: bool = either("Stuffing Signal", false, &["Excitation", "Speech"]),
+        stuff_release: bool = either("Stuffing Release", true, &["Slow", "Fast"]),
+        output: Select = choice("Output Select", Select::Vocoder, &["Speech", "Vocoder", "Excitation"]),
+        swell: bool = either("Swell Signal", true, &["Excitation", "Speech"]),
+        keys: bool = either("Oscillator Plays", INSERT, &["Keys", "Drone"]),
+        wave: bool = either("Wave", false, &["Pulse", "Saw"]),
+        detune: Cents = FloatParam::new("Detune", 0.0, FloatRange::Linear { min: 0.0, max: 40.0 }).with_unit(" ct").with_value_to_string(formatters::v2s_f32_rounded(1)).into(),
+        glide: Secs = time("Glide", 0.0, 0.0, 2.0, 2.0),
+        volume: f32 = amount("Volume", 0.7),
+        level1: f32 = level(1), level2: f32 = level(2), level3: f32 = level(3), level4: f32 = level(4), level5: f32 = level(5),
+        level6: f32 = level(6), level7: f32 = level(7), level8: f32 = level(8), level9: f32 = level(9), level10: f32 = level(10),
+        level11: f32 = level(11), level12: f32 = level(12), level13: f32 = level(13), level14: f32 = level(14), level15: f32 = level(15),
+        level16: f32 = level(16),
+        pin1: u8 = pin(1), pin2: u8 = pin(2), pin3: u8 = pin(3), pin4: u8 = pin(4), pin5: u8 = pin(5),
+        pin6: u8 = pin(6), pin7: u8 = pin(7), pin8: u8 = pin(8), pin9: u8 = pin(9), pin10: u8 = pin(10),
+        pin11: u8 = pin(11), pin12: u8 = pin(12), pin13: u8 = pin(13), pin14: u8 = pin(14), pin15: u8 = pin(15),
+        pin16: u8 = pin(16),
+    }
+    with { levels: [f32; BANDS] = levels, pins: [u8; BANDS] = pins }
+}
+fn levels(read: &mut dyn FnMut(usize) -> f32) -> [f32; BANDS] {
+    std::array::from_fn(|b| read(LEVELS + b))
+}
+fn pins(read: &mut dyn FnMut(usize) -> f32) -> [u8; BANDS] {
+    std::array::from_fn(|b| read(PINS + b) as u8)
+}
+const _: () = assert!(PINS - LEVELS == BANDS && Ix::pin16 as usize + 1 - PINS == BANDS);
+
 
 fn front() -> Panel {
     use Kind::{Knob, Pins, Rotary, Slide, Tuning};
@@ -139,37 +140,6 @@ fn front() -> Panel {
     }
 }
 
-fn settings(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-    let mut v = |i: Ix| read(i as usize);
-    macro_rules! on { ($i:ident) => { v(Ix::$i) > 0.5 }; }
-    let gate = |x: f32| match x.round() as u8 { 0 => Gate::Voice, 1 => Gate::Off, _ => Gate::On };
-    Patch {
-        speech: v(Ix::speech),
-        meter_excitation: on!(meter),
-        excitation: v(Ix::excitation),
-        s_generator: on!(s_generator),
-        noise: v(Ix::noise),
-        noise_gate: gate(v(Ix::noise_gate)),
-        osc: v(Ix::osc),
-        osc_gate: gate(v(Ix::osc_gate)),
-        pitch_hz: v(Ix::pitch),
-        vary: on!(vary),
-        motion: Motion { speed: v(Ix::slew), quick_rise: on!(symmetry), freeze: !on!(run) },
-        stuff: on!(stuffing),
-        stuff_speech: on!(stuff_signal),
-        stuff_fast: on!(stuff_release),
-        output: match v(Ix::output).round() as u8 { 0 => Select::Speech, 1 => Select::Vocoder, _ => Select::Excitation },
-        swell_speech: on!(swell),
-        drone: on!(keys),
-        saw: on!(wave),
-        detune_cents: v(Ix::detune),
-        glide_s: v(Ix::glide),
-        volume: v(Ix::volume),
-        levels: std::array::from_fn(|b| read(LEVELS + b)),
-        pins: std::array::from_fn(|b| read(PINS + b).round() as u8),
-    }
-}
-
 /// `INSERT`: the one for the voice's own track.
 struct Unit<const INSERT: bool>;
 type TalkE77 = Unit<false>;
@@ -191,14 +161,39 @@ impl<const INSERT: bool> Instrument for Unit<INSERT> {
         Ix::pitch as usize, Ix::slew as usize, Ix::detune as usize, Ix::glide as usize,
     ];
     const INPUTS: Inputs = if INSERT { Inputs::MainAndSide } else { Inputs::Main };
-    type Params = TalkParams<INSERT>;
+    type Params = SynthParams<INSERT>;
     type Engine = Vocoder;
 
     fn panel() -> Panel {
         front()
     }
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        settings(read)
+        let c = Controls::read(read);
+        Patch {
+            speech: c.speech,
+            meter_excitation: c.meter,
+            excitation: c.excitation,
+            s_generator: c.s_generator,
+            noise: c.noise,
+            noise_gate: c.noise_gate,
+            osc: c.osc,
+            osc_gate: c.osc_gate,
+            pitch: c.pitch,
+            vary: c.vary,
+            motion: Motion { speed: c.slew, quick_rise: c.symmetry, freeze: !c.run },
+            stuff: c.stuffing,
+            stuff_speech: c.stuff_signal,
+            stuff_fast: c.stuff_release,
+            output: c.output,
+            swell_speech: c.swell,
+            drone: c.keys,
+            saw: c.wave,
+            detune: c.detune,
+            glide: c.glide,
+            volume: c.volume,
+            levels: c.levels,
+            pins: c.pins,
+        }
     }
 }
 

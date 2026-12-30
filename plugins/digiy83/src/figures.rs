@@ -1,6 +1,6 @@
 //! The graphs on the panel: envelopes, keyboard scaling and algorithms, drawn from the parameters.
 
-use super::{Ix, Op, ix, op, voice};
+use super::{Ix, Op, op, voice};
 use synth_dsp::fm::{ALGORITHMS, Algorithm};
 use synth_panel::{Color32, Sketch};
 
@@ -86,7 +86,7 @@ fn scaling(s: &Sketch, n: usize) {
 
 pub fn pitch_envelope(s: &Sketch) {
     paper(s);
-    let four = |i: Ix| std::array::from_fn(|k| s.value(ix(i) + k));
+    let four = |i: Ix| std::array::from_fn(|k| s.value(i as usize + k));
     let (w, h) = s.size();
     s.line(&[(0.0, h / 2.0), (w, h / 2.0)], 0.6, DIM);
     trace(s, four(Ix::pr1), four(Ix::pl1).map(|l: f32| l / 99.0), TRACE);
@@ -145,7 +145,7 @@ fn diagram(s: &Sketch, a: &Algorithm, x: f32, floor: f32, (w, h): (f32, f32), (d
 pub fn algorithm(s: &Sketch) {
     let (w, h) = s.size();
     s.fill(0.0, 0.0, w, h, PAPER);
-    let a = &ALGORITHMS[(s.value(ix(Ix::algorithm)) as usize).clamp(1, 32) - 1];
+    let a = &ALGORITHMS[(s.value(Ix::algorithm as usize) as usize).clamp(1, 32) - 1];
     let carrier = Color32::from_rgb(0xe8, 0xb8, 0x58);
     let on = |n: usize| if s.value(op(n, Op::on)) < 0.5 { DIM } else if a.carriers >> n & 1 == 1 { carrier } else { TRACE };
     diagram(s, a, w / 2.0 - 2.0, h - 7.0, (15.0, 13.0), (23.0, 23.0), true, &on, PRINT);

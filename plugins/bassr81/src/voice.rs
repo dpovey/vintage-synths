@@ -12,6 +12,7 @@ use synth_dsp::{
     oversample::Decimate2,
     pattern::{Event, Pattern, Player},
     saw_square::SawSquare,
+    unit::Cents,
 };
 use synth_plugin::Engine;
 
@@ -29,7 +30,7 @@ pub enum Mode {
 /// Everything the panel sets, in plain units. Unlabelled amounts are 0..1, as the knobs turn.
 #[derive(Clone, Copy, Debug)]
 pub struct Patch {
-    pub tuning_cents: f32,
+    pub tuning: Cents,
     pub square: bool,
     pub cutoff: f32,
     pub resonance: f32,
@@ -215,7 +216,7 @@ impl Engine for Voice {
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
         self.settle(p);
         let (sr, sr2) = (self.sr, 2.0 * self.sr);
-        let goal = [p.tuning_cents, p.cutoff, p.resonance, p.env_mod, p.decay, p.accent, p.volume];
+        let goal = [p.tuning.0, p.cutoff, p.resonance, p.env_mod, p.decay, p.accent, p.volume];
         let glide = 1.0 - (-1.0 / (SLIDE_S * sr)).exp();
         for o in out.iter_mut() {
             if let Some(e) = self.player.next(&p.pattern, sr) { self.play(e) }

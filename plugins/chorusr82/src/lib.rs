@@ -1,29 +1,19 @@
 //! Chorus-R82: a stereo chorus for any track, based on the one built into the Juno-60. The same sweeps as in Poly-R82, with a
 //! knob for the mix, which the original doesn't have.
 
-use nih_plug::prelude::*;
 use synth_dsp::{chorus::Chorus, fx::{Info, sweeps}};
 use synth_panel::{Color32, Control, Kind, OUTBOARD, Panel, Section};
-use synth_plugin::{controls::*, outboard::Effect};
+use synth_plugin::{settings::*, outboard::Effect};
 
-synth_plugin::params!(chorus, mix);
-
-#[derive(Params)]
-pub struct ChorusParams {
-    #[id = "chorus"] chorus: IntParam,
-    #[id = "mix"] mix: FloatParam,
-}
-
-impl Default for ChorusParams {
-    fn default() -> Self {
-        Self {
-            chorus: choice("Chorus", 1, &["Off", "I", "II", "I+II"]),
-            mix: percent("Mix", sweeps::INFO.knobs[1].default),
-        }
+synth_plugin::settings! {
+    struct Controls {
+        chorus: usize = pick("Chorus", 1, &["Off", "I", "II", "I+II"]),
+        mix: f32 = percent("Mix", sweeps::INFO.knobs[1].default),
     }
 }
 
-pub struct ChorusR82;
+
+struct ChorusR82;
 
 impl Effect for ChorusR82 {
     const NAME: &'static str = "Chorus-R82";
@@ -32,7 +22,7 @@ impl Effect for ChorusR82 {
     const IDS: &'static [&'static str] = IDS;
     const INFO: &'static Info = &sweeps::INFO;
     const TAIL_S: f32 = Chorus::TAIL_S;
-    type Params = ChorusParams;
+    type Params = SynthParams;
 
     fn panel() -> Panel {
         let (red, pale) = (Color32::from_rgb(0xb4, 0x12, 0x20), Color32::from_rgb(0xc6, 0xc1, 0xa8));
@@ -50,10 +40,10 @@ impl Effect for ChorusR82 {
     }
 
     fn settings(read: &dyn Fn(usize) -> f32, knobs: &mut [f32]) -> bool {
-        let chorus = read(Ix::chorus as usize).round();
-        knobs[0] = (chorus - 1.0).max(0.0);
-        knobs[1] = read(Ix::mix as usize);
-        chorus > 0.0
+        let c = Controls::read(&mut |i| read(i));
+        knobs[0] = c.chorus.saturating_sub(1) as f32;
+        knobs[1] = c.mix;
+        c.chorus > 0
     }
 }
 

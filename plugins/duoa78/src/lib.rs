@@ -5,83 +5,10 @@ mod voice;
 
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_dsp::env::Adsr;
+use synth_dsp::{env::Adsr, unit::{Cents, Hz, Secs, Semis}};
 use synth_panel::{Color32, Control, DIAGRAM, Kind, Panel, Section};
-use synth_plugin::{Instrument, controls::*};
+use synth_plugin::{Instrument, settings::*};
 use voice::{Osc, Patch, Voice};
-
-synth_plugin::params!(
-    noise_type, portamento, transpose,
-    coarse1, fine1, range1, fm1_lfo, fm1_lfo_from, fm1_sh, fm1_sh_from, width1, pwm1, pwm1_from,
-    coarse2, fine2, sync, fm2_lfo, fm2_lfo_from, fm2_sh, fm2_sh_from, width2, pwm2, pwm2_from,
-    lfo_rate, sh1, sh1_from, sh2, sh2_from, sh_trigger, sh_lag,
-    cutoff, resonance, hpf, vca_gain, noise, noise_from, level1, wave1, level2, wave2,
-    vcf_key, vcf_key_from, vcf_sh, vcf_sh_from, vcf_env, vcf_env_from, vca_env, vca_env_from,
-    ar_attack, ar_release, attack, decay, sustain, release, adsr_gate, adsr_repeat, ar_gate, volume, bend,
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "noise_type"] noise_type: IntParam,
-    #[id = "portamento"] portamento: FloatParam,
-    #[id = "transpose"] transpose: IntParam,
-    #[id = "coarse1"] coarse1: IntParam,
-    #[id = "fine1"] fine1: FloatParam,
-    #[id = "range1"] range1: IntParam,
-    #[id = "fm1_lfo"] fm1_lfo: FloatParam,
-    #[id = "fm1_lfo_from"] fm1_lfo_from: IntParam,
-    #[id = "fm1_sh"] fm1_sh: FloatParam,
-    #[id = "fm1_sh_from"] fm1_sh_from: IntParam,
-    #[id = "width1"] width1: FloatParam,
-    #[id = "pwm1"] pwm1: FloatParam,
-    #[id = "pwm1_from"] pwm1_from: IntParam,
-    #[id = "coarse2"] coarse2: IntParam,
-    #[id = "fine2"] fine2: FloatParam,
-    #[id = "sync"] sync: IntParam,
-    #[id = "fm2_lfo"] fm2_lfo: FloatParam,
-    #[id = "fm2_lfo_from"] fm2_lfo_from: IntParam,
-    #[id = "fm2_sh"] fm2_sh: FloatParam,
-    #[id = "fm2_sh_from"] fm2_sh_from: IntParam,
-    #[id = "width2"] width2: FloatParam,
-    #[id = "pwm2"] pwm2: FloatParam,
-    #[id = "pwm2_from"] pwm2_from: IntParam,
-    #[id = "lfo_rate"] lfo_rate: FloatParam,
-    #[id = "sh1"] sh1: FloatParam,
-    #[id = "sh1_from"] sh1_from: IntParam,
-    #[id = "sh2"] sh2: FloatParam,
-    #[id = "sh2_from"] sh2_from: IntParam,
-    #[id = "sh_trigger"] sh_trigger: IntParam,
-    #[id = "sh_lag"] sh_lag: FloatParam,
-    #[id = "cutoff"] cutoff: FloatParam,
-    #[id = "resonance"] resonance: FloatParam,
-    #[id = "hpf"] hpf: FloatParam,
-    #[id = "vca_gain"] vca_gain: FloatParam,
-    #[id = "noise"] noise: FloatParam,
-    #[id = "noise_from"] noise_from: IntParam,
-    #[id = "level1"] level1: FloatParam,
-    #[id = "wave1"] wave1: IntParam,
-    #[id = "level2"] level2: FloatParam,
-    #[id = "wave2"] wave2: IntParam,
-    #[id = "vcf_key"] vcf_key: FloatParam,
-    #[id = "vcf_key_from"] vcf_key_from: IntParam,
-    #[id = "vcf_sh"] vcf_sh: FloatParam,
-    #[id = "vcf_sh_from"] vcf_sh_from: IntParam,
-    #[id = "vcf_env"] vcf_env: FloatParam,
-    #[id = "vcf_env_from"] vcf_env_from: IntParam,
-    #[id = "vca_env"] vca_env: FloatParam,
-    #[id = "vca_env_from"] vca_env_from: IntParam,
-    #[id = "ar_attack"] ar_attack: FloatParam,
-    #[id = "ar_release"] ar_release: FloatParam,
-    #[id = "attack"] attack: FloatParam,
-    #[id = "decay"] decay: FloatParam,
-    #[id = "sustain"] sustain: FloatParam,
-    #[id = "release"] release: FloatParam,
-    #[id = "adsr_gate"] adsr_gate: IntParam,
-    #[id = "adsr_repeat"] adsr_repeat: IntParam,
-    #[id = "ar_gate"] ar_gate: IntParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "bend"] bend: IntParam,
-}
 
 /// A slider whose value is its travel, 0..1, and which covers `octaves` up from `min` hertz, evenly.
 #[derive(Clone, Copy)]
@@ -114,81 +41,81 @@ const VCF: Sweep = Sweep { min: 16.0, octaves: 10.0 };
 const HPF: Sweep = Sweep { min: 16.0, octaves: 8.1 };
 
 /// 50 % with the slider down, 5 % with it up.
-fn width(name: &str) -> FloatParam {
+fn width(name: &str) -> Setting<f32> {
     FloatParam::new(name, 0.0, FloatRange::Linear { min: 0.0, max: 1.0 })
         .with_value_to_string(Arc::new(|v| format!("{:.0} %", 50.0 - 45.0 * v)))
         .with_string_to_value(Arc::new(|s| s.trim_end_matches([' ', '%']).parse::<f32>().ok().map(|v| ((50.0 - v) / 45.0).clamp(0.0, 1.0))))
+        .into()
 }
 
-const LFO_ADSR: &[&str] = &["LFO", "ADSR"];
-const SH_ADSR: &[&str] = &["S/H", "ADSR"];
-const WAVES: &[&str] = &["Saw", "Square"];
+const LFO_ADSR: &[&str; 2] = &["LFO", "ADSR"];
+const SH_ADSR: &[&str; 2] = &["S/H", "ADSR"];
+const WAVES: &[&str; 2] = &["Saw", "Square"];
 
-impl Default for SynthParams {
-    fn default() -> Self {
-        Self {
-            noise_type: choice("Noise Generator", 0, &["White", "Pink"]),
-            portamento: time("Portamento", 0.0, 0.0, 1.5, 3.0),
-            transpose: choice("Transpose", 1, &["2 octaves up", "Normal", "2 octaves down"]),
-            coarse1: semitones("VCO 1 Coarse", 0, -32, 47),
-            fine1: cents("VCO 1 Fine", 600.0),
-            range1: choice("VCO 1 Range", 0, &["Audio, keyboard on", "LF, keyboard off"]),
-            fm1_lfo: amount("VCO 1 FM from LFO", 0.0),
-            fm1_lfo_from: choice("VCO 1 LFO Wave", 0, &["Sine", "Square"]),
-            fm1_sh: amount("VCO 1 FM from S/H or ADSR", 0.0),
-            fm1_sh_from: choice("VCO 1 FM Source", 0, SH_ADSR),
-            width1: width("VCO 1 Pulse Width"),
-            pwm1: amount("VCO 1 Pulse Width Modulation", 0.0),
-            pwm1_from: choice("VCO 1 PWM Source", 0, LFO_ADSR),
-            coarse2: semitones("VCO 2 Coarse", 0, -32, 47),
-            fine2: cents("VCO 2 Fine", 600.0),
-            sync: button("Sync", false),
-            fm2_lfo: amount("VCO 2 FM from LFO or S/H Mixer", 0.0),
-            fm2_lfo_from: choice("VCO 2 FM Source 1", 0, &["LFO", "S/H Mixer"]),
-            fm2_sh: amount("VCO 2 FM from S/H or ADSR", 0.0),
-            fm2_sh_from: choice("VCO 2 FM Source 2", 0, SH_ADSR),
-            width2: width("VCO 2 Pulse Width"),
-            pwm2: amount("VCO 2 Pulse Width Modulation", 0.0),
-            pwm2_from: choice("VCO 2 PWM Source", 0, LFO_ADSR),
-            lfo_rate: LFO.param("LFO Frequency", 0.7),
-            sh1: amount("S/H Mixer VCO 1", 0.0),
-            sh1_from: choice("S/H Mixer VCO 1 Wave", 0, WAVES),
-            sh2: amount("S/H Mixer Noise or VCO 2", 1.0),
-            sh2_from: choice("S/H Mixer Source 2", 0, &["Noise", "VCO 2 Square"]),
-            sh_trigger: choice("S/H Trigger", 0, &["LFO", "Keyboard"]),
-            sh_lag: time("S/H Output Lag", 0.0005, 0.0005, 0.047, 3.0),
-            cutoff: VCF.param("VCF Frequency", 0.55),
-            resonance: amount("VCF Resonance", 0.1),
-            hpf: HPF.param("HPF Cutoff", 0.0),
-            vca_gain: amount("VCA Gain", 0.0),
-            noise: amount("Mixer Noise or Ring Mod", 0.0),
-            noise_from: choice("Mixer Source 1", 0, &["Noise", "Ring Mod"]),
-            level1: amount("Mixer VCO 1", 0.9),
-            wave1: choice("Mixer VCO 1 Wave", 0, WAVES),
-            level2: amount("Mixer VCO 2", 0.0),
-            wave2: choice("Mixer VCO 2 Wave", 0, WAVES),
-            vcf_key: amount("VCF from Keyboard or S/H Mixer", 0.5),
-            vcf_key_from: choice("VCF Source 1", 0, &["Keyboard", "S/H Mixer"]),
-            vcf_sh: amount("VCF from S/H or LFO", 0.0),
-            vcf_sh_from: choice("VCF Source 2", 0, &["S/H", "LFO"]),
-            vcf_env: amount("VCF from ADSR or AR", 0.3),
-            vcf_env_from: choice("VCF Source 3", 0, &["ADSR", "AR"]),
-            vca_env: amount("VCA from AR or ADSR", 1.0),
-            vca_env_from: choice("VCA Source", 1, &["AR", "ADSR"]),
-            ar_attack: time("AR Attack", 0.005, 0.005, 5.0, 3.0),
-            ar_release: time("AR Release", 0.3, 0.01, 8.0, 3.0),
-            attack: time("ADSR Attack", 0.005, 0.005, 5.0, 3.0),
-            decay: time("ADSR Decay", 0.5, 0.01, 8.0, 3.0),
-            sustain: amount("ADSR Sustain", 0.6),
-            release: time("ADSR Release", 0.3, 0.015, 10.0, 3.0),
-            adsr_gate: choice("ADSR Gate", 0, &["Keyboard", "LFO repeat"]),
-            adsr_repeat: choice("ADSR Repeat", 0, &["Keyboard repeat", "Auto repeat"]),
-            ar_gate: choice("AR Gate", 0, &["Keyboard", "Repeat"]),
-            volume: amount("Volume", 0.8),
-            bend: semitones("Bend Range", 5, 1, 12),
-        }
+synth_plugin::settings! {
+    struct Controls {
+        noise_type: bool = either("Noise Generator", false, &["White", "Pink"]),
+        portamento: Secs = time("Portamento", 0.0, 0.0, 1.5, 3.0),
+        transpose: usize = pick("Transpose", 1, &["2 octaves up", "Normal", "2 octaves down"]),
+        coarse1: Semis = semitones("VCO 1 Coarse", 0, -32, 47),
+        fine1: Cents = cents("VCO 1 Fine", 600.0),
+        range1: bool = either("VCO 1 Range", false, &["Audio, keyboard on", "LF, keyboard off"]),
+        fm1_lfo: f32 = amount("VCO 1 FM from LFO", 0.0),
+        fm1_lfo_from: bool = either("VCO 1 LFO Wave", false, &["Sine", "Square"]),
+        fm1_sh: f32 = amount("VCO 1 FM from S/H or ADSR", 0.0),
+        fm1_sh_from: bool = either("VCO 1 FM Source", false, SH_ADSR),
+        width1: f32 = width("VCO 1 Pulse Width"),
+        pwm1: f32 = amount("VCO 1 Pulse Width Modulation", 0.0),
+        pwm1_from: bool = either("VCO 1 PWM Source", false, LFO_ADSR),
+        coarse2: Semis = semitones("VCO 2 Coarse", 0, -32, 47),
+        fine2: Cents = cents("VCO 2 Fine", 600.0),
+        sync: bool = button("Sync", false),
+        fm2_lfo: f32 = amount("VCO 2 FM from LFO or S/H Mixer", 0.0),
+        fm2_lfo_from: bool = either("VCO 2 FM Source 1", false, &["LFO", "S/H Mixer"]),
+        fm2_sh: f32 = amount("VCO 2 FM from S/H or ADSR", 0.0),
+        fm2_sh_from: bool = either("VCO 2 FM Source 2", false, SH_ADSR),
+        width2: f32 = width("VCO 2 Pulse Width"),
+        pwm2: f32 = amount("VCO 2 Pulse Width Modulation", 0.0),
+        pwm2_from: bool = either("VCO 2 PWM Source", false, LFO_ADSR),
+        lfo_rate: f32 = LFO.param("LFO Frequency", 0.7).into(),
+        sh1: f32 = amount("S/H Mixer VCO 1", 0.0),
+        sh1_from: bool = either("S/H Mixer VCO 1 Wave", false, WAVES),
+        sh2: f32 = amount("S/H Mixer Noise or VCO 2", 1.0),
+        sh2_from: bool = either("S/H Mixer Source 2", false, &["Noise", "VCO 2 Square"]),
+        sh_trigger: bool = either("S/H Trigger", false, &["LFO", "Keyboard"]),
+        sh_lag: Secs = time("S/H Output Lag", 0.0005, 0.0005, 0.047, 3.0),
+        cutoff: f32 = VCF.param("VCF Frequency", 0.55).into(),
+        resonance: f32 = amount("VCF Resonance", 0.1),
+        hpf: f32 = HPF.param("HPF Cutoff", 0.0).into(),
+        vca_gain: f32 = amount("VCA Gain", 0.0),
+        noise: f32 = amount("Mixer Noise or Ring Mod", 0.0),
+        noise_from: bool = either("Mixer Source 1", false, &["Noise", "Ring Mod"]),
+        level1: f32 = amount("Mixer VCO 1", 0.9),
+        wave1: bool = either("Mixer VCO 1 Wave", false, WAVES),
+        level2: f32 = amount("Mixer VCO 2", 0.0),
+        wave2: bool = either("Mixer VCO 2 Wave", false, WAVES),
+        vcf_key: f32 = amount("VCF from Keyboard or S/H Mixer", 0.5),
+        vcf_key_from: bool = either("VCF Source 1", false, &["Keyboard", "S/H Mixer"]),
+        vcf_sh: f32 = amount("VCF from S/H or LFO", 0.0),
+        vcf_sh_from: bool = either("VCF Source 2", false, &["S/H", "LFO"]),
+        vcf_env: f32 = amount("VCF from ADSR or AR", 0.3),
+        vcf_env_from: bool = either("VCF Source 3", false, &["ADSR", "AR"]),
+        vca_env: f32 = amount("VCA from AR or ADSR", 1.0),
+        vca_env_from: bool = either("VCA Source", true, &["AR", "ADSR"]),
+        ar_attack: Secs = time("AR Attack", 0.005, 0.005, 5.0, 3.0),
+        ar_release: Secs = time("AR Release", 0.3, 0.01, 8.0, 3.0),
+        attack: Secs = time("ADSR Attack", 0.005, 0.005, 5.0, 3.0),
+        decay: Secs = time("ADSR Decay", 0.5, 0.01, 8.0, 3.0),
+        sustain: f32 = amount("ADSR Sustain", 0.6),
+        release: Secs = time("ADSR Release", 0.3, 0.015, 10.0, 3.0),
+        adsr_gate: bool = either("ADSR Gate", false, &["Keyboard", "LFO repeat"]),
+        adsr_repeat: bool = either("ADSR Repeat", false, &["Keyboard repeat", "Auto repeat"]),
+        ar_gate: bool = either("AR Gate", false, &["Keyboard", "Repeat"]),
+        volume: f32 = amount("Volume", 0.8),
+        bend: Semis = semitones("Bend Range", 5, 1, 12),
     }
 }
+
 
 /// An audio-taper slider: a sixth of the amount at half way.
 fn taper(v: f32) -> f32 {
@@ -376,64 +303,60 @@ impl Instrument for DuoA78 {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let mut v = |i: Ix| read(i as usize);
-        macro_rules! second { ($i:ident) => { v(Ix::$i) > 0.5 }; }
-        macro_rules! level { ($i:ident) => { taper(v(Ix::$i)) }; }
+        let c = Controls::read(read);
         macro_rules! osc { ($tune:ident $fine:ident $a:ident $af:ident $b:ident $bf:ident $w:ident $m:ident $mf:ident $l:ident $wave:ident) => {
             Osc {
-                tune: v(Ix::$tune) + v(Ix::$fine) / 100.0,
-                fm1: level!($a), fm1_other: second!($af), fm2: level!($b), fm2_env: second!($bf),
-                width: v(Ix::$w), pwm: level!($m), pwm_env: second!($mf), level: level!($l), square: second!($wave),
+                tune: c.$tune.0 + c.$fine.0 / 100.0,
+                fm1: taper(c.$a), fm1_other: c.$af, fm2: taper(c.$b), fm2_env: c.$bf,
+                width: c.$w, pwm: taper(c.$m), pwm_env: c.$mf, level: taper(c.$l), square: c.$wave,
             }
         }; }
-        let resonance = v(Ix::resonance);
-        let volume = v(Ix::volume);
         Patch {
-            pink: second!(noise_type),
+            pink: c.noise_type,
             // a time constant of 0.47 s is called a second and a half an octave
-            glide_s: v(Ix::portamento) * 0.47 / 1.5,
-            transpose: 2.0 * (1.0 - v(Ix::transpose).round()),
+            glide: Secs(c.portamento.0 * 0.47 / 1.5),
+            transpose: 2.0 * (1.0 - c.transpose as f32),
             osc: [
                 osc!(coarse1 fine1 fm1_lfo fm1_lfo_from fm1_sh fm1_sh_from width1 pwm1 pwm1_from level1 wave1),
                 osc!(coarse2 fine2 fm2_lfo fm2_lfo_from fm2_sh fm2_sh_from width2 pwm2 pwm2_from level2 wave2),
             ],
-            low: second!(range1),
-            sync: second!(sync),
-            lfo_hz: LFO.hz(v(Ix::lfo_rate)),
-            sh1: v(Ix::sh1),
-            sh1_square: second!(sh1_from),
-            sh2: v(Ix::sh2),
-            sh2_square: second!(sh2_from),
-            sh_by_key: second!(sh_trigger),
-            lag_s: v(Ix::sh_lag),
-            noise: level!(noise),
-            ring: second!(noise_from),
-            cutoff_hz: VCF.hz(v(Ix::cutoff)),
+            low: c.range1,
+            sync: c.sync,
+            lfo: Hz(LFO.hz(c.lfo_rate)),
+            sh1: c.sh1,
+            sh1_square: c.sh1_from,
+            sh2: c.sh2,
+            sh2_square: c.sh2_from,
+            sh_by_key: c.sh_trigger,
+            lag: c.sh_lag,
+            noise: taper(c.noise),
+            ring: c.noise_from,
+            cutoff: Hz(VCF.hz(c.cutoff)),
             // it starts to oscillate half way up
-            feedback: if resonance < 0.5 { 8.0 * resonance } else { 4.0 + 3.0 * (resonance - 0.5) },
-            hpf_hz: HPF.hz(v(Ix::hpf)),
-            key_cv: v(Ix::vcf_key),
-            key_cv_mixer: second!(vcf_key_from),
-            sh_cv: v(Ix::vcf_sh),
-            sh_cv_lfo: second!(vcf_sh_from),
-            env_cv: v(Ix::vcf_env),
-            env_cv_ar: second!(vcf_env_from),
-            gain: v(Ix::vca_gain),
-            vca_env: level!(vca_env),
-            vca_adsr: second!(vca_env_from),
-            ar_attack_s: v(Ix::ar_attack) / 5.0 * LONGEST,
-            ar_release_s: v(Ix::ar_release) / 8.0 * LONGEST,
+            feedback: if c.resonance < 0.5 { 8.0 * c.resonance } else { 4.0 + 3.0 * (c.resonance - 0.5) },
+            hpf: Hz(HPF.hz(c.hpf)),
+            key_cv: c.vcf_key,
+            key_cv_mixer: c.vcf_key_from,
+            sh_cv: c.vcf_sh,
+            sh_cv_lfo: c.vcf_sh_from,
+            env_cv: c.vcf_env,
+            env_cv_ar: c.vcf_env_from,
+            gain: c.vca_gain,
+            vca_env: taper(c.vca_env),
+            vca_adsr: c.vca_env_from,
+            ar_attack: Secs(c.ar_attack.0 / 5.0 * LONGEST),
+            ar_release: Secs(c.ar_release.0 / 8.0 * LONGEST),
             adsr: Adsr {
-                attack_s: v(Ix::attack),
-                decay_s: v(Ix::decay) / 8.0 * LONGEST,
-                sustain: v(Ix::sustain),
-                release_s: v(Ix::release) / 10.0 * LONGEST,
+                attack_s: c.attack.0,
+                decay_s: c.decay.0 / 8.0 * LONGEST,
+                sustain: c.sustain,
+                release_s: c.release.0 / 10.0 * LONGEST,
             },
-            adsr_repeat: second!(adsr_gate),
-            auto_repeat: second!(adsr_repeat),
-            ar_repeat: second!(ar_gate),
-            volume: volume * volume,
-            bend: v(Ix::bend),
+            adsr_repeat: c.adsr_gate,
+            auto_repeat: c.adsr_repeat,
+            ar_repeat: c.ar_gate,
+            volume: c.volume * c.volume,
+            bend: c.bend.0,
         }
     }
 }

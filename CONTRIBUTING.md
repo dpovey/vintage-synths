@@ -69,16 +69,15 @@ host, which moves the panel and records automation. A new synth
 implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`, and exports itself with
 `synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
 
-Mono-M70, Mono-K78, Mono-R82, Poly-S78, Poly-R82, Drum-Ob80, Drum-L82, Frankensynth-26 and Twin-Y77 have their parameters in one table, and types for pitches, times and sample rates:
-[how to add a parameter](notes/typed-blocks.md#to-add-a-parameter), [add a filter](notes/typed-blocks.md#to-add-a-filter) or
-[convert a synth](notes/typed-blocks.md#to-convert-a-synth). In the other synths a new parameter goes in `params!`, `SynthParams`, its `Default`, the engine's `Patch` and
-`Instrument::patch`.
+Parameters are declared once, in a `settings!` table with types for pitches, times and tunings: [how to add a parameter](notes/typed-blocks.md#to-add-a-parameter),
+[add a filter](notes/typed-blocks.md#to-add-a-filter) or [convert a synth](notes/typed-blocks.md#to-convert-a-synth). Desk-E71, Hybrid-R87 and Sample-F83 have
+[tables of their own](notes/typed-blocks.md#the-three-without-a-table).
 
 A new effect plug-in implements `outboard::Effect` for an effect in `synth_dsp::fx`, exports itself with
 `synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-R82 is the example to copy.
 
 An effect that also needs notes, a panel with keys or a side chain is an `Instrument` that says which `INPUTS` it has. Talk-E77 is the
-example. It is also one of two Audio Units in one bundle, from two sets of parameters; Mono-K78 and Talk-E76 make both from one, `Unit<INSERT>`. A bundle's second unit
+example. It is also two Audio Units in one bundle, both made from one `Unit<INSERT>`, as are Mono-K78 and Talk-E76. A bundle's second unit
 is always an ordinary effect, named by `SECOND` and `SECOND_SUBTYPE` in `bundle.env`.
 
 ## To add a synth or an effect

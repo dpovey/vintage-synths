@@ -8,7 +8,7 @@ const REST: Step = Step { time: Time::Rest, ..N };
 
 fn patch() -> Patch {
     Patch {
-        tuning_cents: 0.0, square: false, cutoff: 0.6, resonance: 0.3, env_mod: 0.3, decay: 0.6, accent: 0.8, volume: 1.0, tempo: 120.0,
+        tuning: Cents(0.0), square: false, cutoff: 0.6, resonance: 0.3, env_mod: 0.3, decay: 0.6, accent: 0.8, volume: 1.0, tempo: 120.0,
         mode: Mode::Keys, run: false, pattern: Pattern { steps: [REST; STEPS], len: STEPS, beats: 0.25 },
     }
 }

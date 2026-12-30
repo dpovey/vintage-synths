@@ -15,6 +15,7 @@ use synth_dsp::{
     svf::StateVariable,
     vco::Vco,
 };
+use synth_dsp::unit::Cents;
 use synth_plugin::Engine;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -84,11 +85,11 @@ pub struct Patch {
     pub auto: bool,
     pub hold: bool,
     pub chord: bool,
-    pub tune_cents: f32,
+    pub tune: Cents,
     pub variation: f32,
     pub porta: f32,
     pub unison: bool,
-    pub detune_cents: f32,
+    pub detune: Cents,
     pub lfo_rate: f32,
     pub lfo_shape: Shape,
     pub fm_depth: f32,
@@ -606,7 +607,7 @@ impl Engine for Poly {
                 CUTOFF_OCTAVES * p.cutoff, p.resonance, p.env_amt, on(p.track, 1.0), on(p.four_pole, 1.0),
                 on(p.fm_osc[0], FM_OSC * p.fm_depth), on(p.fm_osc[1], FM_OSC * p.fm_depth), on(p.fm_filter, FM_FILTER * p.fm_depth),
                 PWM * p.pwm_depth, on(!p.bend_osc_2, bend), bend, LEVER_KNOB * p.lever_depth + LEVER * self.wheel,
-                p.tune_cents * 0.01, p.detune_cents * 0.01, levers[h],
+                p.tune.0 * 0.01, p.detune.0 * 0.01, levers[h],
             ]
         });
         let lfo_rate = p.halves.map(|p| lfo_hz(p.lfo_rate));

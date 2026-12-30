@@ -1,7 +1,8 @@
 # Typed blocks: parameters, units and smoothing that the compiler checks
 
-For whoever changes one of the seven synths that are built this way (Mono-M70, Mono-K78, Mono-R82, Poly-S78, Poly-R82, Frankensynth-26 and Twin-Y77), or converts another.
-The others work beside them, unchanged. [Interactive diagram](typed-blocks-flow.html) from a parameter to the sound (download it and open it in a browser).
+For whoever adds a parameter or a filter to a plug-in, or builds a new one. All 30 plug-ins but Desk-E71, Hybrid-R87 and Sample-F83 have their parameters in one
+`settings!` table; [those three](#the-three-without-a-table) have tables of their own. The other pieces are used where they make a voice easier to follow.
+[Interactive diagram](typed-blocks-flow.html) from a parameter to the sound (download it and open it in a browser).
 
 | Piece | Where | What it gives |
 |---|---|---|
@@ -15,7 +16,8 @@ Levels, shares and knobs from 0 to 1 stay plain `f32`.
 
 ## To add a parameter
 
-For one that belongs to each of Twin-Y77's layers, go to [controls that are there more than once](#controls-that-are-there-more-than-once).
+For a control that a plug-in has more than once, such as the steps of a pattern or the layers of Twin-Y77, go to
+[controls that are there more than once](#controls-that-are-there-more-than-once).
 
 1. **Add its line at the end of the synth's own table**, in `plugins/<synth>/src/lib.rs`. Projects, patches and learned knobs are saved by the id, so never change
    one that is there. The order is the one in which hosts list the parameters.
@@ -27,12 +29,15 @@ For one that belongs to each of Twin-Y77's layers, go to [controls that are ther
 
    `air` is the id, `f32` what the value means, and `"Air"` the name hosts show. Old projects and patches get the default, so choose one that changes nothing.
 
-2. **Use it in the voice** as `p.air`. In Mono-R82, Poly-S78, Poly-R82 and Twin-Y77 the table is the engine's `Patch`. Mono-M70, Mono-K78 and Frankensynth-26 work their
-   `Patch` out from the table, so there it also needs a field in `Patch` and a line in `Instrument::patch`.
+2. **Use it in the voice** as `p.air`. Where the table is `pub struct Patch`, as in Mono-R82, that is all. Where it is `struct Controls`, as in Mono-M70,
+   `Instrument::patch` works the engine's `Patch` out from it, so there it also needs a field in `Patch` and a line in `Instrument::patch`.
 3. **Put it on the panel:** `c(Ix::air, "Air", Knob)` in a section of `Instrument::panel`.
-4. **Run `cargo test -p <synth>`.** A test that spells out a whole `Patch` doesn't compile until it has the new field, and one fails while the parameter is
+4. **Name it in `ADDED`**, once the synth has been released: `const ADDED: &'static [&'static str]` in its `impl Instrument`, the newest last. A list of the synth's own also
+   needs what `effects::ADDED` has, which it replaces. Without this it lands anywhere in the Audio Unit's list and shifts
+   what follows, and [Logic may then automate the wrong parameter](packaging.md#a-parameters-place-in-the-list).
+5. **Run `cargo test -p <synth>`.** A test that spells out a whole `Patch` doesn't compile until it has the new field, and one fails while the parameter is
    missing from the panel.
-5. **Describe it** in the synth's manual, `plugins/<synth>/README.md`.
+6. **Describe it** in the synth's manual, `plugins/<synth>/README.md`.
 
 | For | Write | Value |
 |---|---|---|
@@ -43,6 +48,8 @@ For one that belongs to each of Twin-Y77's layers, go to [controls that are ther
 | a switch with two other names | `either(name, second, &["White", "Pink"])` | `bool`, true for the second |
 | a switch for an enum | `choice(name, default, NAMES)`, with `Position` implemented for the enum | the enum |
 | a place in a list | `pick(name, default, NAMES)` | `usize` |
+| a slider kept as its travel but shown in Hz or s | `law(name, default, top, to, unit)`, where `to` turns the travel into the value and has to rise | `f32`, the travel |
+| a row of a drum pattern | `row(part, name)` | `usize`, bit 0 for step 1 |
 | a scale of the synth's own | a function that ends its `FloatParam` or `IntParam` with `.into()` | what the function says; nothing checks it |
 
 ### Controls that are there more than once
@@ -70,10 +77,26 @@ synth_plugin::settings! {
 - **`with`** adds fields that a function works out. `chosen` looks at the tone selector and reads only the copy it points at, with `Tone::of(|i| read(Tone::at(copy, i)))`.
   Without such a function nothing reads the copies.
 
+What the copies are decides how the table is written:
+
+| The copies | Write | Ids | Example |
+|---|---|---|---|
+| have names | `for { m1: "M1" in "Memory 1" }` | `m1_lpf` | Twin-Y77's layers |
+| are numbered | `for { 1: "Step 1" in "Step 1" }` | `note_1` | Bass-R81's steps |
+| come first in the host's list | `for { .. } struct Each(op) { .. }` above the synth's own struct | | Digi-Y83's operators |
+| are placed on the panel by name | `struct Written(step, Of)`; `Of` numbers what is in the table, for `Written::at(n, Of::note as usize)` | | Bass-R81's steps |
+
+Some plug-ins need more:
+
+- **Octa-Ob80's lower half** has its settings among the synth's own, and its upper half has the same ones as a copy. A macro in its `lib.rs`, `both_halves!`, takes that list
+  once and puts it in both places. `place(half, i)` finds a setting of either half.
+- **Talk-E76 and Talk-E77 are two plug-ins each,** an instrument and an effect for a track. With `struct Controls<INSERT>` their table can say `if INSERT { .. } else { .. }`
+  where the two start out differently.
+
 To add a slider to Twin-Y77's layers, in place of the steps above:
 
-1. **Add its line at the end of `Tone`** in `plugins/twiny77/src/lib.rs`. It is then a parameter of every copy: `i_air`, `ii_air`, `m1_air` and so on. Hosts list the later
-   copies one place further down, which changes nothing that is saved.
+1. **Add its line at the end of `Tone`** in `plugins/twiny77/src/lib.rs`. It is then a parameter of every copy: `i_air`, `ii_air`, `m1_air` and so on. That moves the later copies one
+   place down in the host's list, so name the new ids in `ADDED`, as in step 4 above.
 
    ```rust
    /// 0 to 10, as all of them are; the voice takes a tenth of it.
@@ -87,9 +110,6 @@ To add a slider to Twin-Y77's layers, in place of the steps above:
 4. **Use it in the voice** as `t.air`, where `t` is a layer's `Tone`. To smooth it, add it at the end of the list `tone_goal` in `render`
    (`voice.rs`), and make the two lengths of 12 in that file 13. Some places in that list are read by number.
 5. **Run `cargo test -p twiny77`,** and describe it in `plugins/twiny77/README.md`.
-
-Two forms aren't covered: ids that end in a number, such as Bass-R81's `note_1`, and copies that come before the synth's own parameters, as in Digi-Y83 and
-Table-P82. They use nih-plug's `#[nested(array)]`.
 
 ## To add a filter
 
@@ -164,7 +184,7 @@ dividing by `IN` and multiplying it back would change the last bits of their sou
    scripts/parameters.sh parameters-before.txt <synth>
    ```
 
-2. Turn `params!`, `SynthParams`, its `Default` and `Instrument::patch` into one `settings!` table. Copy names, ranges and order exactly. If the voice wants its
+2. Turn its list of ids, its `Params` struct with its `Default`, and `Instrument::patch` into one `settings!` table. Copy names, ranges and order exactly. If the voice wants its
    controls in groups, as Mono-K78 has two filters with the same four knobs, keep its `Patch` and fill it from the table.
 3. Give the voice units, `rate.twice` and `smoothed!` where they make it easier to follow. Where a signal also goes somewhere else on its way, ordinary code reads
    better.
@@ -188,19 +208,20 @@ The nine mistakes that must not compile are in `crates/synth-plugin/src/mistakes
 
 ## Why this way
 
-Measured on the seven synths against `main` without it (a562194, for Mono-R82 6dde8f3), 29 December 2026:
+Measured twice, each time against the build from just before: the first seven synths on 29 December 2026 (against a562194, for Mono-R82 6dde8f3), and the 18 plug-ins that
+followed on 30 December (against 776e54a).
 
-| | Result |
-|---|---|
-| Sound | the same to the bit: 460 renders, every patch of every synth |
-| Parameters | all 510 of the seven have the same id, place, group, name, default, range and texts |
-| CPU, in instructions | Mono-K78 -6.8 %, Mono-M70 -1.7 %, Mono-R82 -0.3 %, Twin-Y77 -0.3 %, Poly-S78 -0.2 %, Frankensynth-26 +1.2 %, Poly-R82 +1.4 %; in cycles none is slower beyond the noise, about 2 % |
-| Size of the plug-ins | Twin-Y77 -1.0 %, the others the same |
-| Lines, without tests | the seven synths -786, the shared code +649: 137 fewer |
+| | The first seven | The 18 that followed |
+|---|---|---|
+| Sound | 460 renders, every patch of every synth, the same to the bit | 519 renders of all synths, and 300 of the five effects playing noise with settings drawn at random, the same to the bit |
+| Parameters | all 510 the same: id, place, group, name, default, range and texts | the same for all 3,618 of the 25 synths and all 42 of the effects |
+| CPU, in instructions | Mono-K78 -6.8 %, Mono-M70 -1.7 %, Mono-R82 -0.3 %, Twin-Y77 -0.3 %, Poly-S78 -0.2 %, Frankensynth-26 +1.2 %, Poly-R82 +1.4 % | Drum-R80 +3.1 %, Drum-K79 +2.2 %, the other 11 synths within 0.5 %; the effects not measured |
+| Lines | 137 fewer, tests left out | 796 fewer, tests included |
 
-Twin-Y77 gained most: 228 lines fewer, because its layers' sliders were in four lists that had to agree. What it lost are some names: its voice now
+In cycles the two drum machines take 6 to 10 % more, at most 3 million a second: under 0.1 % of a core. The rest are within the noise, about 2 %.
+
+Twin-Y77 gained most of the first seven: its layers' sliders were in four lists that had to agree. What it lost are some names: its voice now
 says `p.trem_mode` where it said `trem_fast`, since a field is called what its id is.
-Mono-K78 gained least, 49 lines: its voice reckons in volts, which have no type, so only its pitches, times and rates changed.
 
 | Left out | Why |
 |---|---|
@@ -212,14 +233,13 @@ Mono-K78 gained least, 49 lines: its voice reckons in volts, which have no type,
 | A type for levels and knobs | most sums mix them |
 | Units in Frankensynth-26's matrix | every destination takes the same plain amount |
 
-## Next
+## The three without a table
 
-| Synths | Size | What could make it bigger |
-|---|---|---|
-| String-A74 | S | nothing known: a flat list, and blocks that already have types |
-| Octa-Ob80 | M | its lower half's parameters are among the synth's own, so its two halves need one `Half` read from two places |
-| Duo-A78, Quad-R78, Grid-E71, Wire-Om75 | M each | glides of their own; Grid-E71's matrix takes plain amounts |
-| Bass-R81, Table-P82, Digi-Y83 | M each | the two forms of copies that `settings!` lacks; Digi-Y83 runs at its chip's rate, which has no type |
-| Drum-K79, Drum-R80, Desk-E71, Hybrid-R87, Talk-E77, Sample-F83, the effects | L | parameters made by hand, a chip's rate, or little to gain |
+Desk-E71, Hybrid-R87 and Sample-F83 make their parameters from lists that already name each one once: Desk-E71's knobs belong to its modules, Hybrid-R87's to the entries of
+the original's memory, and Sample-F83's to its eight voices and their pages. `settings!` would add a second list beside those.
 
-Until then some blocks have two ways in: `Vco::next` takes a plain number, and `Vco::run` a step that knows its rate. New code calls `run`.
+## What is left
+
+The voices of the synths that came last take `Hz`, `Secs` and `Cents` from the table, but most still turn them into plain numbers at their first use. `Rate`, `smoothed!` and
+the blocks around the voice are in six: Mono-M70, Mono-K78, Mono-R82, Poly-S78, Poly-R82 and Frankensynth-26. So some blocks have two
+ways in: `Vco::next` takes a plain number, and `Vco::run` a step that knows its rate. New code calls `run`.

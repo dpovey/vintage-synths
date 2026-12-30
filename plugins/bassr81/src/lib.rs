@@ -4,103 +4,62 @@
 mod voice;
 
 use nih_plug::prelude::*;
-use synth_dsp::pattern::{Pattern, STEPS, Step, Time};
+use synth_dsp::{pattern::{Pattern, STEPS, Step, Time}, unit::Cents};
 use synth_panel::{Color32, Control, Kind, Panel, Section, Writer, plated};
-use synth_plugin::{Instrument, controls::*};
+use synth_plugin::{Instrument, settings::*};
 use voice::{Mode, Patch, Voice};
 
-synth_plugin::params!(
-    wave, tuning, cutoff, resonance, env_mod, decay, accent, volume, tempo, rate, mode, run, last,
-    note_1, octave_1, accent_1, slide_1, time_1,
-    note_2, octave_2, accent_2, slide_2, time_2,
-    note_3, octave_3, accent_3, slide_3, time_3,
-    note_4, octave_4, accent_4, slide_4, time_4,
-    note_5, octave_5, accent_5, slide_5, time_5,
-    note_6, octave_6, accent_6, slide_6, time_6,
-    note_7, octave_7, accent_7, slide_7, time_7,
-    note_8, octave_8, accent_8, slide_8, time_8,
-    note_9, octave_9, accent_9, slide_9, time_9,
-    note_10, octave_10, accent_10, slide_10, time_10,
-    note_11, octave_11, accent_11, slide_11, time_11,
-    note_12, octave_12, accent_12, slide_12, time_12,
-    note_13, octave_13, accent_13, slide_13, time_13,
-    note_14, octave_14, accent_14, slide_14, time_14,
-    note_15, octave_15, accent_15, slide_15, time_15,
-    note_16, octave_16, accent_16, slide_16, time_16,
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "wave"] wave: IntParam,
-    #[id = "tuning"] tuning: FloatParam,
-    #[id = "cutoff"] cutoff: FloatParam,
-    #[id = "resonance"] resonance: FloatParam,
-    #[id = "env_mod"] env_mod: FloatParam,
-    #[id = "decay"] decay: FloatParam,
-    #[id = "accent"] accent: FloatParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "tempo"] tempo: FloatParam,
-    #[id = "rate"] rate: IntParam,
-    #[id = "mode"] mode: IntParam,
-    #[id = "run"] run: IntParam,
-    #[id = "last"] last: IntParam,
-    #[nested(array, group = "Step")] steps: [StepParams; STEPS],
-}
-/// Ids get the step's number: `note_1`.
-#[derive(Params)]
-struct StepParams {
-    #[id = "note"] note: IntParam,
-    #[id = "octave"] octave: IntParam,
-    #[id = "accent"] accent: IntParam,
-    #[id = "slide"] slide: IntParam,
-    #[id = "time"] time: IntParam,
-}
-/// How many parameters a step has.
-const EACH: usize = 5;
-
-const WAVES: &[&str] = &["Saw", "Square"];
 /// How long a step is, as a note of the song and in beats.
 const RATES: &[&str] = &["1/8", "1/8T", "1/16", "1/16T", "1/32"];
 const BEATS: [f64; 5] = [0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125];
-const MODES: &[&str] = &["Keys", "Held Key", "Song"];
 const NOTES: &[&str] = &["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C'"];
 /// The first is the default, so that pushing a lit button puts it out.
 const OCTAVES: &[&str] = &["Middle", "Up", "Down"];
-const TIMES: &[&str] = &["Rest", "Note", "Tie"];
 
-impl Default for SynthParams {
-    fn default() -> Self {
-        Self {
-            wave: choice("Waveform", 0, WAVES),
-            tuning: cents("Tuning", 700.0),
-            cutoff: amount("Cut Off Freq", 0.4),
-            resonance: amount("Resonance", 0.5),
-            env_mod: amount("Env Mod", 0.5),
-            decay: amount("Decay", 0.4),
-            accent: amount("Accent", 0.5),
-            volume: amount("Volume", 0.8),
-            tempo: FloatParam::new("Tempo", 120.0, FloatRange::Linear { min: 40.0, max: 300.0 }).with_unit(" BPM").with_value_to_string(formatters::v2s_f32_rounded(0)),
-            rate: choice("Step", 2, RATES),
-            mode: choice("Mode", 0, MODES),
-            run: button("Run", false),
-            last: IntParam::new("Steps", STEPS as i32, IntRange::Linear { min: 1, max: STEPS as i32 }),
-            steps: std::array::from_fn(|i| {
-                let name = |what: &str| format!("Step {} {what}", i + 1);
-                StepParams {
-                    note: choice(&name("Note"), 0, NOTES),
-                    octave: choice(&name("Octave"), 0, OCTAVES),
-                    accent: button(&name("Accent"), false),
-                    slide: button(&name("Slide"), false),
-                    time: choice(&name("Time"), 0, TIMES),
-                }
-            }),
-        }
+impl Position for Mode {
+    const ALL: &'static [Self] = &[Self::Keys, Self::HeldKey, Self::Song];
+}
+
+synth_plugin::settings! {
+    struct Controls {
+        wave: bool = either("Waveform", false, &["Saw", "Square"]),
+        tuning: Cents = cents("Tuning", 700.0),
+        cutoff: f32 = amount("Cut Off Freq", 0.4),
+        resonance: f32 = amount("Resonance", 0.5),
+        env_mod: f32 = amount("Env Mod", 0.5),
+        decay: f32 = amount("Decay", 0.4),
+        accent: f32 = amount("Accent", 0.5),
+        volume: f32 = amount("Volume", 0.8),
+        tempo: f32 = FloatParam::new("Tempo", 120.0, FloatRange::Linear { min: 40.0, max: 300.0 }).with_unit(" BPM").with_value_to_string(formatters::v2s_f32_rounded(0)).into(),
+        rate: usize = pick("Step", 2, RATES),
+        mode: Mode = choice("Mode", Mode::Keys, &["Keys", "Held Key", "Song"]),
+        run: bool = button("Run", false),
+        last: usize = IntParam::new("Steps", STEPS as i32, IntRange::Linear { min: 1, max: STEPS as i32 }).into(),
     }
+    with { steps: [Written; STEPS] = steps }
+    for {
+        1: "Step 1" in "Step 1", 2: "Step 2" in "Step 2", 3: "Step 3" in "Step 3", 4: "Step 4" in "Step 4",
+        5: "Step 5" in "Step 5", 6: "Step 6" in "Step 6", 7: "Step 7" in "Step 7", 8: "Step 8" in "Step 8",
+        9: "Step 9" in "Step 9", 10: "Step 10" in "Step 10", 11: "Step 11" in "Step 11", 12: "Step 12" in "Step 12",
+        13: "Step 13" in "Step 13", 14: "Step 14" in "Step 14", 15: "Step 15" in "Step 15", 16: "Step 16" in "Step 16",
+    }
+    /// A step as the panel writes it.
+    struct Written(step, Of) {
+        note: usize = pick(&format!("{step} Note"), 0, NOTES),
+        octave: usize = pick(&format!("{step} Octave"), 0, OCTAVES),
+        accent: bool = button(&format!("{step} Accent"), false),
+        slide: bool = button(&format!("{step} Slide"), false),
+        time: Time = choice(&format!("{step} Time"), Time::Rest, &["Rest", "Note", "Tie"]),
+    }
+}
+
+fn steps(read: &mut dyn FnMut(usize) -> f32) -> [Written; STEPS] {
+    std::array::from_fn(|n| Written::of(|i| read(Written::at(n, i))))
 }
 
 /// How the panel's buttons and its step editor reach the pattern.
 static WRITER: Writer = Writer {
-    open: 862, steps: Ix::note_1 as usize, last: Ix::last as usize, run: Ix::run as usize, mode: Ix::mode as usize, names: NOTES,
+    open: 862, steps: Written::at(0, Of::note as usize), last: Ix::last as usize, run: Ix::run as usize, mode: Ix::mode as usize, names: NOTES,
 };
 
 struct BassR81;
@@ -144,40 +103,32 @@ impl Instrument for BassR81 {
             .place(1132.0, 634.0, c(Ix::last, "Steps", Value));
         for i in 0..STEPS {
             let x = 110.0 + 60.0 * (i as f32 + 0.5);
-            let c = |k: usize, label, kind| Control { index: Ix::note_1 as usize + EACH * i + k, label, kind };
-            s = s.place(x, 688.0, c(0, "Note", Column(NOTES)))
-                .place(x, 772.0, c(1, "Octave", Choice(&[("Up", 1), ("Down", 2)])))
-                .place(x, 793.0, c(2, "Accent", Button))
-                .place(x, 814.0, c(3, "Slide", Button))
-                .place(x, 835.0, c(4, "Time", Choice(&[("~note", 1), ("~tie", 2), ("~rest", 0)])));
+            let c = |of: Of, label, kind| Control { index: Written::at(i, of as usize), label, kind };
+            s = s.place(x, 688.0, c(Of::note, "Note", Column(NOTES)))
+                .place(x, 772.0, c(Of::octave, "Octave", Choice(&[("Up", 1), ("Down", 2)])))
+                .place(x, 793.0, c(Of::accent, "Accent", Button))
+                .place(x, 814.0, c(Of::slide, "Slide", Button))
+                .place(x, 835.0, c(Of::time, "Time", Choice(&[("~note", 1), ("~tie", 2), ("~rest", 0)])));
         }
         Panel { name: "Bass-R81", tagline: "bass line synthesizer", size: (1200, 590), style: plated(&WRITER), rows: vec![vec![s]] }
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let steps = std::array::from_fn(|i| {
-            let mut v = |k: usize| read(Ix::note_1 as usize + EACH * i + k);
-            Step {
-                note: v(0).clamp(0.0, 12.0) as i8 + [0, 12, -12][(v(1) as usize).min(2)],
-                accent: v(2) > 0.5,
-                slide: v(3) > 0.5,
-                time: [Time::Rest, Time::Note, Time::Tie][(v(4) as usize).min(2)],
-            }
-        });
-        let mut v = |i: Ix| read(i as usize);
+        let c = Controls::read(read);
+        let steps = c.steps.map(|s| Step { note: s.note.min(12) as i8 + [0, 12, -12][s.octave.min(2)], accent: s.accent, slide: s.slide, time: s.time });
         Patch {
-            tuning_cents: v(Ix::tuning),
-            square: v(Ix::wave) > 0.5,
-            cutoff: v(Ix::cutoff),
-            resonance: v(Ix::resonance),
-            env_mod: v(Ix::env_mod),
-            decay: v(Ix::decay),
-            accent: v(Ix::accent),
-            volume: v(Ix::volume),
-            tempo: v(Ix::tempo),
-            mode: [Mode::Keys, Mode::HeldKey, Mode::Song][(v(Ix::mode) as usize).min(2)],
-            run: v(Ix::run) > 0.5,
-            pattern: Pattern { steps, len: (v(Ix::last) as usize).clamp(1, STEPS), beats: BEATS[(v(Ix::rate) as usize).min(4)] },
+            tuning: c.tuning,
+            square: c.wave,
+            cutoff: c.cutoff,
+            resonance: c.resonance,
+            env_mod: c.env_mod,
+            decay: c.decay,
+            accent: c.accent,
+            volume: c.volume,
+            tempo: c.tempo,
+            mode: c.mode,
+            run: c.run,
+            pattern: Pattern { steps, len: c.last.clamp(1, STEPS), beats: BEATS[c.rate.min(4)] },
         }
     }
 }

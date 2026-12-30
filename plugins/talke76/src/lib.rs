@@ -5,23 +5,11 @@ mod voice;
 
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_dsp::vocoder::full::BANDS;
+use synth_dsp::{unit::{Hz, Secs}, vocoder::full::BANDS};
 use synth_panel::{Color32, Control, DESKTOP, Kind, Panel, Section};
-use synth_plugin::{Inputs, Instrument, controls::*};
-use voice::{Gate, MOST_FOLLOW, OSCS, OscPatch, Patch, ShiftPatch, Vocoder};
+use synth_plugin::{Inputs, Instrument, settings::*};
+use voice::{Gate, MOST_FOLLOW, OscPatch, Patch, ShiftPatch, Vocoder};
 
-synth_plugin::params!(
-    speech, squelch, path, bands, quality, zero, slew, run, slew_wheel,
-    osc1_hz, osc1_pitch, osc1_follow, osc1_wheel, osc1_keys, osc1_wave, osc1_gate, osc1,
-    osc2_hz, osc2_pitch, osc2_follow, osc2_wheel, osc2_keys, osc2_wave, osc2_gate, osc2,
-    side, side_gate, own, own_gate, colour, noise_gate, noise,
-    mix_speech, mix_excitation, mix_vocoder, volume, position,
-    shift, shift_pitch, shift_follow, shift_wheel, shifter, pan, up_mix, down_mix, shift_squelch,
-    spread, glide,
-    level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17,
-    level18, level19, level20, level21, level22,
-    pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14, pin15, pin16, pin17, pin18, pin19, pin20, pin21, pin22,
-);
 /// What is printed beside each row of the patchboard: the maker's own list, in which the brochure lacks the nineteenth frequency.
 const HZ: [&str; BANDS] = [
     "Low-pass", "205 Hz", "249", "303", "367", "444", "539", "653", "791", "958", "1161", "1406", "1703", "2064", "2500", "3030", "3670", "4447", "5388", "6519", "7888",
@@ -33,24 +21,6 @@ const PINS: usize = Ix::pin1 as usize;
 const TWIN: usize = Ix::osc2_hz as usize - Ix::osc1_hz as usize;
 /// The FREQUENCY dials' pitch when a key is to play its own note.
 const IN_TUNE: f32 = 261.625_58;
-
-enum Param {
-    Float(FloatParam),
-    Int(IntParam),
-}
-/// In the order of `IDS`. A list, because the two plug-ins start out differently and the bands are many.
-struct TalkParams<const INSERT: bool>(Vec<Param>);
-
-// Safety: the list never changes, so the pointers are good for as long as it lives
-unsafe impl<const INSERT: bool> Params for TalkParams<INSERT> {
-    fn param_map(&self) -> Vec<(String, ParamPtr, String)> {
-        let of = |(id, p): (&&str, &Param)| {
-            let ptr = match p { Param::Float(p) => nih_plug::prelude::Param::as_ptr(p), Param::Int(p) => nih_plug::prelude::Param::as_ptr(p) };
-            (id.to_string(), ptr, String::new())
-        };
-        IDS.iter().zip(&self.0).map(of).collect()
-    }
-}
 
 /// The bands with a pin in this column, as text: "3 5", or "None".
 fn pins_text(v: i32) -> String {
@@ -65,26 +35,29 @@ fn pins_value(s: &str) -> Option<i32> {
     })
 }
 /// Which bands of the voice open this one of the excitation: a bit for each.
-fn pin(band: usize) -> IntParam {
-    IntParam::new(format!("Pins {}", band + 1), 1 << band, IntRange::Linear { min: 0, max: (1 << BANDS) - 1 })
-        .with_value_to_string(Arc::new(pins_text)).with_string_to_value(Arc::new(pins_value))
+fn pin(band: usize) -> Setting<usize> {
+    IntParam::new(format!("Pins {band}"), 1 << (band - 1), IntRange::Linear { min: 0, max: (1 << BANDS) - 1 })
+        .with_value_to_string(Arc::new(pins_text)).with_string_to_value(Arc::new(pins_value)).into()
 }
 /// As on the panel, -5 to 5.
-fn pitch(name: &str) -> FloatParam {
+fn pitch(name: &str) -> Setting<f32> {
     FloatParam::new(name, 2.5, FloatRange::Linear { min: -5.0, max: 5.0 })
         .with_value_to_string(Arc::new(|v| if v.abs() < 0.05 { "0.0".into() } else { format!("{v:+.1}") }))
         .with_string_to_value(Arc::new(|s| s.trim().parse().ok()))
+        .into()
 }
-fn dial(name: &str, default: f32, min: f32, max: f32) -> FloatParam {
+fn dial(name: &str, default: f32, min: f32, max: f32) -> Setting<Hz> {
     // the same turn for every octave
     let text = |v: f32| if v < 9.995 { format!("{v:.3}") } else if v < 999.95 { format!("{v:.2}") } else { format!("{v:.1}") };
     FloatParam::new(name, default, FloatRange::Skewed { min, max, factor: 0.25 }).with_unit(" Hz").with_value_to_string(Arc::new(text))
+        .into()
 }
 
 /// The low-pass before the pitch is read, from 1000 Hz at the knob's 0, erratic, to 100 Hz at 10, normal.
-fn quality() -> FloatParam {
+fn quality() -> Setting<Hz> {
     const UP: FloatRange = FloatRange::Skewed { min: 100.0, max: 1000.0, factor: 0.5 };
     FloatParam::new("Pitch Quality", 150.0, FloatRange::Reversed(&UP)).with_unit(" Hz").with_value_to_string(formatters::v2s_f32_rounded(0))
+        .into()
 }
 
 const FOLLOW: &[&str] = &["Variable", "Off", "Calibrated"];
@@ -92,65 +65,82 @@ const TONE_GATE: &[&str] = &["Voiced", "Off", "On"];
 const SIDE_GATE: &[&str] = &["Voiced", "On", "Unvoiced"];
 const NOISE_GATE: &[&str] = &["On", "Off", "Unvoiced"];
 
-impl<const INSERT: bool> Default for TalkParams<INSERT> {
-    fn default() -> Self {
-        use Param::{Float, Int};
-        let osc = |n: usize| {
-            let named = |t: &str| format!("Osc {n} {t}");
-            [
-                Float(dial(&named("Frequency"), if INSERT { IN_TUNE / 2.0 } else { IN_TUNE }, 1.0, 10000.0)),
-                Float(pitch(&named("Pitch"))),
-                Int(choice(&named("Pitch Reader"), 1, FOLLOW)),
-                Int(button(&named("Wheel"), false)),
-                Int(choice(&named("Plays"), !INSERT as i32, &["Drone", "Keys"])),
-                Int(choice(&named("Wave"), 0, &["Ramp", "Square"])),
-                Int(choice(&named("Gate"), 2, TONE_GATE)),
-                Float(amount(&named("Level"), if n == 1 { 0.7 } else { 0.0 })),
-            ]
-        };
-        let mut p = vec![
-            Float(amount("Speech Level", 0.7)),
-            Int(button("Squelch", true)),
-            Int(choice("Speech Path", 0, &["Direct", "Equaliser"])),
-            Int(choice("Bands", 0, &["Exact", "Within 3 %"])),
-            Float(quality()),
-            Float(dial("Pitch Zero", IN_TUNE, 50.0, 1000.0)),
-            Float(amount("Slew", 1.0)),
-            Int(choice("Freeze", 1, &["Frozen", "Run"])),
-            Float(amount("Wheel To Slew", 0.0)),
-        ];
-        p.extend(osc(1));
-        p.extend(osc(2));
-        p.extend([
-            Float(amount("Excitation A Level", 0.7)),
-            Int(choice("Excitation A Gate", 1, SIDE_GATE)),
-            Float(amount("Excitation B Level", 0.0)),
-            Int(choice("Excitation B Gate", 1, SIDE_GATE)),
-            Float(hertz("Noise Colour", 1400.0, 100.0, 16000.0, 4.0)),
-            Int(choice("Noise Gate", 2, NOISE_GATE)),
-            Float(amount("Noise Level", 0.7)),
-            Float(amount("Mix Speech", 0.0)),
-            Float(amount("Mix Excitation", 0.0)),
-            Float(amount("Mix Vocoder", 0.7)),
-            Float(amount("Volume", 0.7)),
-            Int(choice("Shifter Position", 2, &["A Speech", "B Excitation", "C Vocoder", "D Mix"])),
-            Float(dial("Shift", 0.0, 0.0, 1000.0)),
-            Float(pitch("Shift Pitch")),
-            Int(choice("Shift Pitch Reader", 1, FOLLOW)),
-            Int(button("Shift Wheel", false)),
-            Int(button("Shifter", false)),
-            Float(amount("Shift Output", 1.0)),
-            Float(amount("Up Mix", 1.0)),
-            Float(amount("Down Mix", 1.0)),
-            Float(amount("Shift Squelch", 0.0)),
-            Float(FloatParam::new("Key Spread", 1.0, FloatRange::Linear { min: 0.0, max: 2.0 }).with_value_to_string(formatters::v2s_f32_rounded(2))),
-            Float(time("Glide", 0.0, 0.0, 2.0, 2.0)),
-        ]);
-        p.extend((0..BANDS).map(|b| Float(amount(&format!("Level {}", b + 1), 0.7))));
-        p.extend((0..BANDS).map(|b| Int(pin(b))));
-        Self(p)
-    }
+fn level(band: usize) -> Setting<f32> {
+    amount(&format!("Level {band}"), 0.7)
 }
+
+synth_plugin::settings! {
+    // the bands' levels and pins are in the two lists
+    #[allow(dead_code)]
+    struct Controls<INSERT> {
+        speech: f32 = amount("Speech Level", 0.7),
+        squelch: bool = button("Squelch", true),
+        path: bool = either("Speech Path", false, &["Direct", "Equaliser"]),
+        bands: bool = either("Bands", false, &["Exact", "Within 3 %"]),
+        quality: Hz = quality(),
+        zero: Hz = dial("Pitch Zero", IN_TUNE, 50.0, 1000.0),
+        slew: f32 = amount("Slew", 1.0),
+        run: bool = either("Freeze", true, &["Frozen", "Run"]),
+        slew_wheel: f32 = amount("Wheel To Slew", 0.0),
+        osc1_hz: Hz = dial("Osc 1 Frequency", if INSERT { IN_TUNE / 2.0 } else { IN_TUNE }, 1.0, 10000.0),
+        osc1_pitch: f32 = pitch("Osc 1 Pitch"),
+        osc1_follow: usize = pick("Osc 1 Pitch Reader", 1, FOLLOW),
+        osc1_wheel: bool = button("Osc 1 Wheel", false),
+        osc1_keys: bool = either("Osc 1 Plays", !INSERT, &["Drone", "Keys"]),
+        osc1_wave: bool = either("Osc 1 Wave", false, &["Ramp", "Square"]),
+        osc1_gate: usize = pick("Osc 1 Gate", 2, TONE_GATE),
+        osc1: f32 = amount("Osc 1 Level", 0.7),
+        osc2_hz: Hz = dial("Osc 2 Frequency", if INSERT { IN_TUNE / 2.0 } else { IN_TUNE }, 1.0, 10000.0),
+        osc2_pitch: f32 = pitch("Osc 2 Pitch"),
+        osc2_follow: usize = pick("Osc 2 Pitch Reader", 1, FOLLOW),
+        osc2_wheel: bool = button("Osc 2 Wheel", false),
+        osc2_keys: bool = either("Osc 2 Plays", !INSERT, &["Drone", "Keys"]),
+        osc2_wave: bool = either("Osc 2 Wave", false, &["Ramp", "Square"]),
+        osc2_gate: usize = pick("Osc 2 Gate", 2, TONE_GATE),
+        osc2: f32 = amount("Osc 2 Level", 0.0),
+        side: f32 = amount("Excitation A Level", 0.7),
+        side_gate: usize = pick("Excitation A Gate", 1, SIDE_GATE),
+        own: f32 = amount("Excitation B Level", 0.0),
+        own_gate: usize = pick("Excitation B Gate", 1, SIDE_GATE),
+        colour: Hz = hertz("Noise Colour", 1400.0, 100.0, 16000.0, 4.0),
+        noise_gate: usize = pick("Noise Gate", 2, NOISE_GATE),
+        noise: f32 = amount("Noise Level", 0.7),
+        mix_speech: f32 = amount("Mix Speech", 0.0),
+        mix_excitation: f32 = amount("Mix Excitation", 0.0),
+        mix_vocoder: f32 = amount("Mix Vocoder", 0.7),
+        volume: f32 = amount("Volume", 0.7),
+        position: usize = pick("Shifter Position", 2, &["A Speech", "B Excitation", "C Vocoder", "D Mix"]),
+        shift: Hz = dial("Shift", 0.0, 0.0, 1000.0),
+        shift_pitch: f32 = pitch("Shift Pitch"),
+        shift_follow: usize = pick("Shift Pitch Reader", 1, FOLLOW),
+        shift_wheel: bool = button("Shift Wheel", false),
+        shifter: bool = button("Shifter", false),
+        pan: f32 = amount("Shift Output", 1.0),
+        up_mix: f32 = amount("Up Mix", 1.0),
+        down_mix: f32 = amount("Down Mix", 1.0),
+        shift_squelch: f32 = amount("Shift Squelch", 0.0),
+        spread: f32 = FloatParam::new("Key Spread", 1.0, FloatRange::Linear { min: 0.0, max: 2.0 }).with_value_to_string(formatters::v2s_f32_rounded(2)).into(),
+        glide: Secs = time("Glide", 0.0, 0.0, 2.0, 2.0),
+        level1: f32 = level(1), level2: f32 = level(2), level3: f32 = level(3), level4: f32 = level(4), level5: f32 = level(5),
+        level6: f32 = level(6), level7: f32 = level(7), level8: f32 = level(8), level9: f32 = level(9), level10: f32 = level(10),
+        level11: f32 = level(11), level12: f32 = level(12), level13: f32 = level(13), level14: f32 = level(14), level15: f32 = level(15),
+        level16: f32 = level(16), level17: f32 = level(17), level18: f32 = level(18), level19: f32 = level(19), level20: f32 = level(20),
+        level21: f32 = level(21), level22: f32 = level(22),
+        pin1: usize = pin(1), pin2: usize = pin(2), pin3: usize = pin(3), pin4: usize = pin(4), pin5: usize = pin(5),
+        pin6: usize = pin(6), pin7: usize = pin(7), pin8: usize = pin(8), pin9: usize = pin(9), pin10: usize = pin(10),
+        pin11: usize = pin(11), pin12: usize = pin(12), pin13: usize = pin(13), pin14: usize = pin(14), pin15: usize = pin(15),
+        pin16: usize = pin(16), pin17: usize = pin(17), pin18: usize = pin(18), pin19: usize = pin(19), pin20: usize = pin(20),
+        pin21: usize = pin(21), pin22: usize = pin(22),
+    }
+    with { levels: [f32; BANDS] = levels, pins: [u32; BANDS] = pins }
+}
+fn levels(read: &mut dyn FnMut(usize) -> f32) -> [f32; BANDS] {
+    std::array::from_fn(|b| read(LEVELS + b))
+}
+fn pins(read: &mut dyn FnMut(usize) -> f32) -> [u32; BANDS] {
+    std::array::from_fn(|b| read(PINS + b) as u32)
+}
+const _: () = assert!(PINS - LEVELS == BANDS && Ix::pin22 as usize + 1 - PINS == BANDS);
 
 /// The sizes are the panel's own, from the top left.
 fn front() -> Panel {
@@ -221,37 +211,6 @@ fn front() -> Panel {
     }
 }
 
-fn settings(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-    let mut at = |i: usize| read(i);
-    macro_rules! v { ($i:ident) => { at(Ix::$i as usize) }; }
-    macro_rules! on { ($i:ident) => { v!($i) > 0.5 }; }
-    let gate = |x: f32, of: [Gate; 3]| of[(x.round() as usize).min(2)];
-    let follow = |how: f32, knob: f32| match how.round() as u8 { 0 => knob / 5.0 * MOST_FOLLOW, 1 => 0.0, _ => 1.0 };
-    const SIDE: [Gate; 3] = [Gate::Voiced, Gate::On, Gate::Unvoiced];
-    let osc: [OscPatch; OSCS] = std::array::from_fn(|n| {
-        let mut o = |i: Ix| at(i as usize + n * TWIN);
-        OscPatch {
-            hz: o(Ix::osc1_hz), follow: follow(o(Ix::osc1_follow), o(Ix::osc1_pitch)), wheel: o(Ix::osc1_wheel) > 0.5, keys: o(Ix::osc1_keys) > 0.5,
-            square: o(Ix::osc1_wave) > 0.5, gate: gate(o(Ix::osc1_gate), [Gate::Voiced, Gate::Off, Gate::On]), level: o(Ix::osc1),
-        }
-    });
-    Patch {
-        speech: v!(speech), squelch: on!(squelch), equalised: on!(path), loose: on!(bands), quality_hz: v!(quality), zero_hz: v!(zero),
-        slew: v!(slew), run: on!(run), slew_wheel: v!(slew_wheel),
-        osc,
-        outside: [(v!(side), gate(v!(side_gate), SIDE)), (v!(own), gate(v!(own_gate), SIDE))],
-        noise: v!(noise), noise_gate: gate(v!(noise_gate), [Gate::On, Gate::Off, Gate::Unvoiced]), colour_hz: v!(colour),
-        mix: [v!(mix_speech), v!(mix_excitation), v!(mix_vocoder)], volume: v!(volume),
-        shift: ShiftPatch {
-            on: on!(shifter), hz: v!(shift), follow: follow(v!(shift_follow), v!(shift_pitch)), wheel: on!(shift_wheel),
-            pan: v!(pan), up: v!(up_mix), down: v!(down_mix), squelch: v!(shift_squelch), at: v!(position).round() as u8,
-        },
-        spread: v!(spread), glide_s: v!(glide),
-        levels: std::array::from_fn(|b| at(LEVELS + b)),
-        pins: std::array::from_fn(|b| at(PINS + b).round() as u32),
-    }
-}
-
 /// `INSERT`: the one for the voice's own track.
 struct Unit<const INSERT: bool>;
 type TalkE76 = Unit<false>;
@@ -273,14 +232,42 @@ impl<const INSERT: bool> Instrument for Unit<INSERT> {
         Ix::noise as usize, Ix::shift as usize, Ix::pan as usize, Ix::glide as usize,
     ];
     const INPUTS: Inputs = if INSERT { Inputs::MainAndSide } else { Inputs::Main };
-    type Params = TalkParams<INSERT>;
+    type Params = SynthParams<INSERT>;
     type Engine = Vocoder;
 
     fn panel() -> Panel {
         front()
     }
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        settings(read)
+        let c = Controls::read(read);
+        const TONE: [Gate; 3] = [Gate::Voiced, Gate::Off, Gate::On];
+        const SIDE: [Gate; 3] = [Gate::Voiced, Gate::On, Gate::Unvoiced];
+        const NOISE: [Gate; 3] = [Gate::On, Gate::Off, Gate::Unvoiced];
+        let follow = |how: usize, knob: f32| match how { 0 => knob / 5.0 * MOST_FOLLOW, 1 => 0.0, _ => 1.0 };
+        Patch {
+            speech: c.speech, squelch: c.squelch, equalised: c.path, loose: c.bands, quality: c.quality, zero: c.zero,
+            slew: c.slew, run: c.run, slew_wheel: c.slew_wheel,
+            osc: [
+                OscPatch {
+                    pitch: c.osc1_hz, follow: follow(c.osc1_follow, c.osc1_pitch), wheel: c.osc1_wheel, keys: c.osc1_keys,
+                    square: c.osc1_wave, gate: TONE[c.osc1_gate.min(2)], level: c.osc1,
+                },
+                OscPatch {
+                    pitch: c.osc2_hz, follow: follow(c.osc2_follow, c.osc2_pitch), wheel: c.osc2_wheel, keys: c.osc2_keys,
+                    square: c.osc2_wave, gate: TONE[c.osc2_gate.min(2)], level: c.osc2,
+                },
+            ],
+            outside: [(c.side, SIDE[c.side_gate.min(2)]), (c.own, SIDE[c.own_gate.min(2)])],
+            noise: c.noise, noise_gate: NOISE[c.noise_gate.min(2)], colour: c.colour,
+            mix: [c.mix_speech, c.mix_excitation, c.mix_vocoder], volume: c.volume,
+            shift: ShiftPatch {
+                on: c.shifter, by: c.shift, follow: follow(c.shift_follow, c.shift_pitch), wheel: c.shift_wheel,
+                pan: c.pan, up: c.up_mix, down: c.down_mix, squelch: c.shift_squelch, at: c.position as u8,
+            },
+            spread: c.spread, glide: c.glide,
+            levels: c.levels,
+            pins: c.pins,
+        }
     }
 }
 
@@ -289,15 +276,16 @@ synth_plugin::export!(TalkE76, TalkE76Insert);
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nih_plug::prelude::Param;
 
     #[test]
     fn pins_go_into_words_and_back() {
+        let params = SynthParams::<false>::default();
+        let p = params.param_map()[PINS].1;
         for v in [0, 1, 0b101, 1 << 21, (1 << BANDS) - 1, 0x2a_5a5a] {
             assert_eq!(pins_value(&pins_text(v)), Some(v));
             // and through a host, which keeps a number from 0 to 1
-            let p = pin(0);
-            assert_eq!(p.preview_plain(p.preview_normalized(v)), v);
+            // Safety: `params` lives
+            assert_eq!(unsafe { p.preview_plain(p.preview_normalized(v as f32)) }, v as f32);
         }
         assert_eq!((pins_value("3, 5"), pins_value("23"), pins_text(20)), (Some(20), None, "3 5".into()));
     }

@@ -16,6 +16,7 @@ use synth_dsp::{
     oversample::Decimate2,
     sample_hold::SampleHold,
 };
+use synth_dsp::unit::Cents;
 use synth_plugin::Engine;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -72,7 +73,7 @@ pub struct Patch {
     pub porta: f32,
     pub porta_on: bool,
     pub down: bool,
-    pub tune_cents: f32,
+    pub tune: Cents,
     pub ensemble: bool,
     pub mode: Mode,
     pub hold: bool,
@@ -400,7 +401,7 @@ impl Engine for Poly {
             p.env_amt * if p.invert { -VCF_ENV } else { VCF_ENV },
             depth(vco_lfo, p.vco_lfo, vco_hand), depth(vcf_lfo, p.vcf_lfo, vcf_hand) / 12.0, vca_hand,
             p.sh_depth * VCF_SH, vco_bend * VCO_BEND, vcf_bend * VCF_BEND, vca_bend,
-            p.range * 12.0 + p.tune_cents * 0.01, on(p.ensemble, WET), p.level, p.volume * p.volume, on(p.down, -12.0),
+            p.range * 12.0 + p.tune.0 * 0.01, on(p.ensemble, WET), p.level, p.volume * p.volume, on(p.down, -12.0),
         ];
         let lfo_rate = lfo_hz(p.lfo_rate) * (p.lfo_bend * if p.lfo_wide { LFO_WIDE } else { LFO_NORMAL }).exp2();
         let trigger_step = trigger_hz(p.trig_rate) / sr;

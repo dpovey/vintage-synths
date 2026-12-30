@@ -1,5 +1,6 @@
 use super::*;
 use std::time::Instant;
+use synth_dsp::unit::Cents;
 
 const SR: f32 = 48000.0;
 
@@ -7,7 +8,7 @@ const SR: f32 = 48000.0;
 fn plain() -> Patch {
     Patch {
         contrabass: false, cello: false, viola: true, violin: false, trumpet: false, horn: false, bass: 1.0, crescendo: 0.0, sustain: 0.0,
-        volume: 1.0, modulation: false, low_output: false, tune_cents: 0.0,
+        volume: 1.0, modulation: false, output: false, tune: Cents(0.0),
     }
 }
 fn all() -> Patch {
@@ -163,7 +164,7 @@ fn nothing_clicks_when_a_control_moves() {
     let step = |x: &[f32]| x.windows(2).fold(0.0f32, |m, w| m.max((w[1] - w[0]).abs()));
     let p = Patch { modulation: true, violin: true, ..plain() };
     for (name, q) in [("viola", Patch { viola: false, ..p }), ("modulation", Patch { modulation: false, ..p }), ("volume", Patch { volume: 0.3, ..p }),
-        ("trumpet", Patch { trumpet: true, ..p }), ("output", Patch { low_output: true, ..p }), ("crescendo", Patch { crescendo: 1.0, ..p })] {
+        ("trumpet", Patch { trumpet: true, ..p }), ("output", Patch { output: true, ..p }), ("crescendo", Patch { crescendo: 1.0, ..p })] {
         let mut s = Strings::new(SR);
         s.note_on(52, 1.0, &p);
         let steady = step(&render(&mut s, &p, 1.0)[0][24000..]).max(step(&play(&q, &[52], 1.0)[24000..]));
@@ -196,7 +197,7 @@ fn aliases_stay_far_below_the_note() {
 
 #[test]
 fn it_bends_and_tunes_all_keys_together() {
-    let p = Patch { tune_cents: 50.0, ..plain() };
+    let p = Patch { tune: Cents(50.0), ..plain() };
     let x = play(&p, &[69], 1.5);
     assert!(level(&x[24000..], 452.893) > 20.0 * level(&x[24000..], 440.0));
     let mut s = Strings::new(SR);

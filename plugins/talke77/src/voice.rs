@@ -6,6 +6,7 @@ use synth_dsp::osc::{Osc, Sub};
 use synth_dsp::vocoder::bands::Shelf;
 use synth_dsp::vocoder::{BANDS, Hiss, Levels, Listener, Motion, Speaker, Stuffer};
 use synth_dsp::{Noise, Smooth};
+use synth_dsp::unit::{Cents, Hz, Secs};
 use synth_plugin::{BLOCK, Engine, READINGS};
 
 const VOICES: usize = 8;
@@ -68,7 +69,7 @@ pub struct Patch {
     pub noise_gate: Gate,
     pub osc: f32,
     pub osc_gate: Gate,
-    pub pitch_hz: f32,
+    pub pitch: Hz,
     pub vary: bool,
     pub motion: Motion,
     pub stuff: bool,
@@ -78,8 +79,8 @@ pub struct Patch {
     pub swell_speech: bool,
     pub drone: bool,
     pub saw: bool,
-    pub detune_cents: f32,
-    pub glide_s: f32,
+    pub detune: Cents,
+    pub glide: Secs,
     pub volume: f32,
     pub levels: Levels,
     /// For each band of the excitation, the band of the voice that opens it, from 1, or 0 for none.
@@ -192,7 +193,7 @@ impl Engine for Vocoder {
         let i = self.alloc.on(note);
         let v = &mut self.voices[i];
         // a silent voice starts on the note, or with glide on the one before
-        if v.env < 1e-3 { v.at = self.last.filter(|_| p.glide_s >= 1e-3).unwrap_or(note) as f32 }
+        if v.env < 1e-3 { v.at = self.last.filter(|_| p.glide.0 >= 1e-3).unwrap_or(note) as f32 }
         self.last = Some(note);
         (v.note, v.open) = (note, true);
     }
@@ -248,17 +249,17 @@ impl Engine for Vocoder {
         let dt = 1.0 / self.sr;
         let k = |s: f32| 1.0 - (-dt / s).exp();
         let (attack, release, gate, metering) = (k(ATTACK_S), k(RELEASE_S), k(GATE_S), k(METER_S));
-        let glide = if p.glide_s < 1e-3 { 1.0 } else { k(p.glide_s / 3.0) };
+        let glide = if p.glide.0 < 1e-3 { 1.0 } else { k(p.glide.0 / 3.0) };
         self.motion = p.motion;
         if self.fresh { (self.pins, self.fresh) = ([p.pins; 2], false) }
 
         let on = |x: bool| x as u8 as f32;
         let select = |s: Select| on(p.output == s);
-        let detune = p.detune_cents / 1200.0;
-        let twin = (p.detune_cents / 3.0).min(1.0);
+        let detune = p.detune.0 / 1200.0;
+        let twin = (p.detune.0 / 3.0).min(1.0);
         let mut goal = [0.0; KNOBS + BANDS];
         goal[..KNOBS].copy_from_slice(&[
-            knob(p.speech), knob(p.excitation), knob(p.noise), knob(p.osc), p.pitch_hz.max(1.0).log2(), knob(p.volume),
+            knob(p.speech), knob(p.excitation), knob(p.noise), knob(p.osc), p.pitch.0.max(1.0).log2(), knob(p.volume),
             select(Select::Speech), select(Select::Vocoder), select(Select::Excitation), self.wheel,
             on(p.s_generator), on(p.stuff), on(p.stuff_speech), on(p.swell_speech), on(p.saw),
             on(p.osc_gate == Gate::On), on(p.osc_gate == Gate::Voice), on(p.noise_gate == Gate::On), on(p.noise_gate == Gate::Voice),

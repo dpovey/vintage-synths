@@ -157,7 +157,9 @@ and three effects.
 - **F-558** (2026-12-30, measured) In 13 of the 30 plug-ins some setting's text did not come back when typed in: 0.2.1 has this too. Mostly "-0.0" became "+0.0"; in Grid-E71 a dial's hertz or seconds were of the exact value, not of the
   number shown beside them, so "2.6  0.07 s" became "2.6  0.08 s". clap-validator tries a few random places, and first met one in the installers of 0.3.0, on both systems. Now every setting is tried at 2,001 places and all come back.
   Only texts changed. Evidence: `check_texts` in `crates/synth-plugin`, run in each plug-in's tests.
-
+- **F-560** (2026-12-30, measured) Moving 18 more plug-ins onto the `settings!` table changed nothing that can be heard or saved: 519 renders of all patches of all synths are the same to the bit as with 776e54a, as are 300 of the five effects
+  playing noise with settings drawn at random; all 3,618 parameters of the 25 synths and 42 of the effects have the same id, place, group, name, default, range and texts at 41 points. In instructions Drum-R80 costs 3.1 % more, Drum-K79 2.2 %, the
+  other 11 synths within 0.5 %; in cycles those two take 6 to 10 % more, at most 3 million a second, under 0.1 % of a core. Evidence: `scripts/same_sound.py`, `scripts/parameters.sh`, `scripts/cycles.py`. Limits: the effects' CPU time wasn't measured, and their 300 renders came from a test that isn't kept. Affects: `notes/typed-blocks.md`.
 - **F-40** (2026-12-28, measured) Mono-82's arpeggiator does what the SH-101's manual describes (pages 32, 36 and 38): a step per
   clock from the moment the keys go down, no octaves added, up-and-down without repeating the end notes, a single key
   played as normal, the gate open between steps, portamento only at ON, and hold keeping the chord until a new one.

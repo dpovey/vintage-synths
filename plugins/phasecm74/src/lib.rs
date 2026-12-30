@@ -6,40 +6,29 @@ use nih_plug::prelude::*;
 use std::sync::Arc;
 use synth_dsp::fx::{Info, phase};
 use synth_panel::{BENCH, Color32, Control, Kind, Panel, Section};
-use synth_plugin::{controls::*, outboard::Effect};
-
-synth_plugin::params!(delay, follow, output, fault);
-
-#[derive(Params)]
-pub struct PhaseParams {
-    #[id = "delay"] delay: FloatParam,
-    #[id = "follow"] follow: FloatParam,
-    #[id = "output"] output: IntParam,
-    #[id = "fault"] fault: FloatParam,
-}
+use synth_plugin::{settings::*, outboard::Effect};
 
 const DELAY: &synth_dsp::fx::Knob = &phase::INFO.knobs[0];
 /// As on the original, towards + is shorter.
 static RANGE: FloatRange = FloatRange::Skewed { min: DELAY.min, max: DELAY.max, factor: 1.0 / DELAY.power };
 
-impl Default for PhaseParams {
-    fn default() -> Self {
-        Self {
-            delay: FloatParam::new("Delay Bias", DELAY.default, FloatRange::Reversed(&RANGE))
-                .with_value_to_string(Arc::new(|v| format!("{:.*} ms", if v < 0.995e-3 { 2 } else if v < 9.95e-3 { 1 } else { 0 }, v * 1e3)))
-                .with_string_to_value(Arc::new(|s| {
-                    let number = s.trim().trim_end_matches(|c: char| c.is_alphabetic() || c == ' ');
-                    let seconds = s.contains('s') && !s.contains("ms");
-                    number.parse::<f32>().ok().map(|v| if seconds { v } else { v / 1e3 })
-                })),
-            follow: percent("Control Sensitivity", phase::INFO.knobs[1].default),
-            output: choice("Output", 1, &["Direct", "Both", "Delayed"]),
-            fault: percent("Fault", phase::INFO.knobs[2].default),
-        }
+synth_plugin::settings! {
+    struct Controls {
+        delay: f32 = FloatParam::new("Delay Bias", DELAY.default, FloatRange::Reversed(&RANGE))
+            .with_value_to_string(Arc::new(|v| format!("{:.*} ms", if v < 0.995e-3 { 2 } else if v < 9.95e-3 { 1 } else { 0 }, v * 1e3)))
+            .with_string_to_value(Arc::new(|s| {
+                let number = s.trim().trim_end_matches(|c: char| c.is_alphabetic() || c == ' ');
+                let seconds = s.contains('s') && !s.contains("ms");
+                number.parse::<f32>().ok().map(|v| if seconds { v } else { v / 1e3 })
+            })).into(),
+        follow: f32 = percent("Control Sensitivity", phase::INFO.knobs[1].default),
+        output: usize = pick("Output", 1, &["Direct", "Both", "Delayed"]),
+        fault: f32 = percent("Fault", phase::INFO.knobs[2].default),
     }
 }
 
-pub struct PhaseCm74;
+
+struct PhaseCm74;
 
 impl Effect for PhaseCm74 {
     const NAME: &'static str = "Phase-Cm74";
@@ -48,7 +37,7 @@ impl Effect for PhaseCm74 {
     const IDS: &'static [&'static str] = IDS;
     const INFO: &'static Info = &phase::INFO;
     const TAIL_S: f32 = phase::TAIL_S;
-    type Params = PhaseParams;
+    type Params = SynthParams;
 
     fn panel() -> Panel {
         let c = |i: Ix, label, kind| Control { index: i as usize, label, kind };
@@ -68,9 +57,9 @@ impl Effect for PhaseCm74 {
     }
 
     fn settings(read: &dyn Fn(usize) -> f32, knobs: &mut [f32]) -> bool {
-        let output = read(Ix::output as usize).round();
-        knobs.copy_from_slice(&[read(Ix::delay as usize), read(Ix::follow as usize), read(Ix::fault as usize), 0.5 * output.max(1.0)]);
-        output > 0.0
+        let c = Controls::read(&mut |i| read(i));
+        knobs.copy_from_slice(&[c.delay, c.follow, c.fault, 0.5 * c.output.max(1) as f32]);
+        c.output > 0
     }
 }
 

@@ -7,6 +7,7 @@ use synth_dsp::notes::NoteStack;
 use synth_dsp::oversample::Decimate2;
 use synth_dsp::speakers::{Cone, Gong, Palme, SpringSpeaker};
 use synth_dsp::{Noise, Smooth, note_hz};
+use synth_dsp::unit::{Hz, Secs};
 use synth_plugin::{Engine, Expression};
 
 /// The ring's reach, the same as the keyboard's: C1 to B6.
@@ -49,7 +50,7 @@ pub struct Patch {
     pub shift: f32,
     /// The keys pull the ring along, or step.
     pub glides: bool,
-    pub hand_s: f32,
+    pub hand: Secs,
     pub lowest: bool,
     /// The pitch and the left hand go on without a key.
     pub hold: bool,
@@ -61,11 +62,11 @@ pub struct Patch {
     pub feel: f32,
     pub touch: Touch,
     pub press_shakes: bool,
-    pub attack_s: f32,
-    pub fall_s: f32,
+    pub attack: Secs,
+    pub fall: Secs,
     /// In semitones.
     pub vibrato: f32,
-    pub vibrato_hz: f32,
+    pub vibrato_rate: Hz,
     /// The speakers that are on, and the way from the first alone to the others alone.
     pub speakers: [bool; 4],
     pub balance: f32,
@@ -182,7 +183,7 @@ impl Ondes {
     }
     /// Takes the ring to a key's note: at once, or as a hand would.
     fn reach(&mut self, note: f64, p: &Patch) {
-        if p.glides && self.level > UNHEARD { self.hand.glide(note, travel_s(note - self.hand.at, p.hand_s as f64)) } else { self.hand.jump(note) }
+        if p.glides && self.level > UNHEARD { self.hand.glide(note, travel_s(note - self.hand.at, p.hand.0 as f64)) } else { self.hand.jump(note) }
     }
     fn touched(&mut self, at: Option<f32>, p: &Patch) {
         let note = |x: f32| (RANGE.0 + (RANGE.1 - RANGE.0) * x) as f64;
@@ -199,7 +200,7 @@ impl Ondes {
             (Some(_), None) => {
                 self.hand.let_go();
                 // a key that is still down takes the ring back
-                if let Some(k) = self.key { self.hand.glide(k as f64, travel_s(k as f64 - self.hand.at, p.hand_s as f64)) }
+                if let Some(k) = self.key { self.hand.glide(k as f64, travel_s(k as f64 - self.hand.at, p.hand.0 as f64)) }
             }
             _ => {}
         }
@@ -350,7 +351,7 @@ impl Engine for Ondes {
         let shake = if p.by_hand { 0.0 } else { self.wheel }.max(if p.press_shakes { shaken } else { 0.0 });
         let on = |b: bool| b as u8 as f32;
         // a hand that hits a key hard is also quicker
-        let attack = p.attack_s * (1.5 - self.velocity);
+        let attack = p.attack.0 * (1.5 - self.velocity);
         let many = p.players.clamp(1, PLAYERS);
         let share = 1.0 / (many as f32).sqrt();
         let plain = (2.0 - 2.0 * p.balance).min(1.0);
@@ -373,8 +374,8 @@ impl Engine for Ondes {
             let [onde, creux, gambe, petit, nasillard, octaviant, breath, mute, shift, bend, vibrato, power, d1, d2, d3, d4, apart, volume, valves, loose, shake] = self.smooth.next(&goal);
             let mix = Mix { onde, creux, gambe, petit, nasillard, octaviant };
             // the hands
-            let gate = self.gate.next(on(gate), if gate { 0.004 } else { p.fall_s }, sr);
-            let struck = self.easy.next(easy, if easy > self.easy.now() { attack } else { p.fall_s }, sr);
+            let gate = self.gate.next(on(gate), if gate { 0.004 } else { p.fall.0 }, sr);
+            let struck = self.easy.next(easy, if easy > self.easy.now() { attack } else { p.fall.0 }, sr);
             let pressed = self.left.next(by_hand, 0.012, sr);
             self.level = struck.max(pressed * gate);
             self.settled = (self.settled + 1.0 / (0.7 * sr)).min(1.0);
@@ -390,7 +391,7 @@ impl Engine for Ondes {
                 if goal == 0.0 && q.share < 1e-5 { q.share = 0.0 }
                 let late = (h.late * loose * (n - 2) as f32) as usize;
                 let now = self.past[(self.at + n - late) % n];
-                q.shake = (q.shake + p.vibrato_hz * (1.0 + 0.13 * h.rate * loose) / sr).fract();
+                q.shake = (q.shake + p.vibrato_rate.0 * (1.0 + 0.13 * h.rate * loose) / sr).fract();
                 let off = loose * OFF * (0.7 * h.off + 0.3 * h.late * q.lean);
                 let hz = note_hz(now.note + off + now.vibrato * (1.0 + 0.5 * h.depth * loose) * (TAU * q.shake).sin()).clamp(8.0, 9000.0);
                 let gain = now.level * q.share * tones;

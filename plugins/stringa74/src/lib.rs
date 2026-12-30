@@ -5,59 +5,41 @@ mod voicing;
 
 use nih_plug::prelude::*;
 use std::sync::Arc;
+use synth_dsp::unit::Cents;
 use synth_panel::{CABINET, Color32, Control, Kind, Panel, Section};
-use synth_plugin::{Instrument, controls::*};
-use voice::{Patch, Strings, tail_s};
+use synth_plugin::{Instrument, settings::*};
+use voice::{Strings, tail_s};
 
-synth_plugin::params!(tune, contrabass, cello, bass, crescendo, sustain, volume, viola, violin, trumpet, horn, modulation, output);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "tune"] tune: FloatParam,
-    #[id = "contrabass"] contrabass: IntParam,
-    #[id = "cello"] cello: IntParam,
-    #[id = "bass"] bass: FloatParam,
-    #[id = "crescendo"] crescendo: FloatParam,
-    #[id = "sustain"] sustain: FloatParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "viola"] viola: IntParam,
-    #[id = "violin"] violin: IntParam,
-    #[id = "trumpet"] trumpet: IntParam,
-    #[id = "horn"] horn: IntParam,
-    #[id = "modulation"] modulation: IntParam,
-    #[id = "output"] output: IntParam,
-}
-
-impl Default for SynthParams {
-    fn default() -> Self {
-        Self {
-            tune: cents("Tuning", 100.0),
-            contrabass: button("Contrabass", false),
-            cello: button("Cello", false),
-            bass: amount("Bass Volume", 0.7),
-            crescendo: amount("Crescendo", 0.0),
-            sustain: FloatParam::new("Sustain Length", 0.5, FloatRange::Linear { min: 0.0, max: 1.0 })
-                .with_value_to_string(Arc::new(|v| format!("{:.2} s", tail_s(v))))
-                .with_string_to_value(Arc::new(|s| {
-                    let want = s.trim().trim_end_matches('s').trim().parse::<f32>().ok()?;
-                    // it rises, so halving the travel finds it
-                    let (mut lo, mut hi) = (0.0f32, 1.0f32);
-                    for _ in 0..24 {
-                        let mid = 0.5 * (lo + hi);
-                        if tail_s(mid) < want { lo = mid } else { hi = mid }
-                    }
-                    Some(0.5 * (lo + hi))
-                })),
-            volume: amount("Volume", 0.6),
-            viola: button("Viola", true),
-            violin: button("Violin", true),
-            trumpet: button("Trumpet", false),
-            horn: button("Horn", false),
-            modulation: button("Modulation", true),
-            output: choice("Output", 0, &["High", "Low"]),
-        }
+synth_plugin::settings! {
+    pub struct Patch {
+        tune: Cents = cents("Tuning", 100.0),
+        contrabass: bool = button("Contrabass", false),
+        cello: bool = button("Cello", false),
+        bass: f32 = amount("Bass Volume", 0.7),
+        crescendo: f32 = amount("Crescendo", 0.0),
+        sustain: f32 = FloatParam::new("Sustain Length", 0.5, FloatRange::Linear { min: 0.0, max: 1.0 })
+            .with_value_to_string(Arc::new(|v| format!("{:.2} s", tail_s(v))))
+            .with_string_to_value(Arc::new(|s| {
+                let want = s.trim().trim_end_matches('s').trim().parse::<f32>().ok()?;
+                // it rises, so halving the travel finds it
+                let (mut lo, mut hi) = (0.0f32, 1.0f32);
+                for _ in 0..24 {
+                    let mid = 0.5 * (lo + hi);
+                    if tail_s(mid) < want { lo = mid } else { hi = mid }
+                }
+                Some(0.5 * (lo + hi))
+            })).into(),
+        volume: f32 = amount("Volume", 0.6),
+        viola: bool = button("Viola", true),
+        violin: bool = button("Violin", true),
+        trumpet: bool = button("Trumpet", false),
+        horn: bool = button("Horn", false),
+        modulation: bool = button("Modulation", true),
+        /// Low: the output with the tone filter.
+        output: bool = either("Output", false, &["High", "Low"]),
     }
 }
+
 
 struct StringA74;
 
@@ -102,23 +84,7 @@ impl Instrument for StringA74 {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let mut v = |i: Ix| read(i as usize);
-        macro_rules! on { ($i:ident) => { v(Ix::$i) > 0.5 }; }
-        Patch {
-            contrabass: on!(contrabass),
-            cello: on!(cello),
-            viola: on!(viola),
-            violin: on!(violin),
-            trumpet: on!(trumpet),
-            horn: on!(horn),
-            bass: v(Ix::bass),
-            crescendo: v(Ix::crescendo),
-            sustain: v(Ix::sustain),
-            volume: v(Ix::volume),
-            modulation: on!(modulation),
-            low_output: on!(output),
-            tune_cents: v(Ix::tune),
-        }
+        Patch::read(read)
     }
 }
 
@@ -135,9 +101,11 @@ mod tests {
 
     #[test]
     fn sustain_reads_back_what_it_shows() {
-        let q = &SynthParams::default().sustain;
+        let params = SynthParams::default();
+        let q = &params.param_map()[Ix::sustain as usize].1;
         for v in [0.1, 0.5, 0.9] {
-            let back = q.string_to_normalized_value(&q.normalized_value_to_string(v, true)).unwrap();
+            // Safety: `params` lives
+            let back = unsafe { q.string_to_normalized_value(&q.normalized_value_to_string(v, true)) }.unwrap();
             assert!((back - v).abs() < 0.02, "{v} {back}");
         }
     }

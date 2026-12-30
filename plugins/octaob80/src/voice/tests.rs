@@ -9,8 +9,8 @@ fn env(a: f32, d: f32, s: f32, r: f32) -> Adsr {
 /// Oscillator 1's saw through an open two-pole filter, every voice the same and in the middle.
 fn plain() -> Patch {
     Patch {
-        volume: 1.0, spread: 0.0, auto: true, hold: false, chord: false, tune_cents: 0.0, variation: 0.0, porta: 0.0, unison: false,
-        detune_cents: 0.0, lfo_rate: 0.7, lfo_shape: Shape::Sine, fm_depth: 0.0, fm_osc: [false; 2], fm_filter: false, pwm_depth: 0.0,
+        volume: 1.0, spread: 0.0, auto: true, hold: false, chord: false, tune: Cents(0.0), variation: 0.0, porta: 0.0, unison: false,
+        detune: Cents(0.0), lfo_rate: 0.7, lfo_shape: Shape::Sine, fm_depth: 0.0, fm_osc: [false; 2], fm_filter: false, pwm_depth: 0.0,
         pwm_osc: [false; 2], freq: [0.0, 0.0], wave: [Wave::Saw; 2], width: 0.0, sync: false, f_env: false, cutoff: 1.0, resonance: 0.0,
         env_amt: 0.0, osc_1: true, osc_2: 0.0, noise: false, four_pole: false, track: true, vcf: env(0.001, 0.3, 1.0, 0.05),
         vca: env(0.001, 0.3, 1.0, 0.05), steps: false, offset: false, vel_filter: false, vel_amp: false, lever_rate: 0.7,
@@ -96,8 +96,8 @@ fn it_plays_in_tune_on_both_oscillators() {
     let second = Patch { osc_1: false, osc_2: 1.0, ..plain() };
     for (p, note, want) in [
         (plain(), 69, 440.0), (Patch { freq: [24.0, 0.0], ..plain() }, 45, 440.0), (Patch { transpose: -1.0, ..plain() }, 69, 220.0),
-        (Patch { freq: [0.0, 7.0], ..second }, 62, 440.0), (Patch { transpose: 1.0, tune_cents: 50.0, ..second }, 57, 452.893),
-        (Patch { detune_cents: -30.0, ..second }, 69, 432.442),
+        (Patch { freq: [0.0, 7.0], ..second }, 62, 440.0), (Patch { transpose: 1.0, tune: Cents(50.0), ..second }, 57, 452.893),
+        (Patch { detune: Cents(-30.0), ..second }, 69, 432.442),
     ] {
         let f = peak_hz(&play(&p, note, 1.2)[9600..], want, 40);
         assert!(cents(f, want).abs() < 1.6, "{note}: {f}, {want} wanted");

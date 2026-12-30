@@ -74,3 +74,32 @@ pub fn choice(name: &str, default: i32, names: &'static [&'static str]) -> IntPa
 pub fn button(name: &str, on: bool) -> IntParam {
     choice(name, on as i32, &["Off", "On"])
 }
+
+/// How many steps a row of a drum machine's pattern has.
+pub const STEPS: usize = 16;
+/// A row of a pattern, as text `x..x`. Its bit 0 is step 1.
+pub fn row(part: &str, name: &str) -> IntParam {
+    IntParam::new(format!("{part} {name}"), 0, IntRange::Linear { min: 0, max: (1 << STEPS) - 1 })
+        .with_value_to_string(Arc::new(|v| (0..STEPS).map(|i| if v >> i & 1 == 1 { 'x' } else { '.' }).collect()))
+        .with_string_to_value(Arc::new(|t| {
+            let t = t.trim();
+            (t.len() <= STEPS && t.bytes().all(|c| matches!(c, b'x' | b'X' | b'.' | b'-')))
+                .then(|| t.bytes().enumerate().map(|(i, c)| (matches!(c, b'x' | b'X') as i32) << i).sum())
+        }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_reads_as_it_is_written() {
+        let r = row("A", "Bass Drum");
+        for v in [0, 1, 0x8000, 0x1111, 0xffff] {
+            let t = r.normalized_value_to_string(r.preview_normalized(v), false);
+            assert_eq!((t.len(), r.string_to_normalized_value(&t).map(|n| r.preview_plain(n))), (16, Some(v)), "{t}");
+        }
+        assert_eq!(r.normalized_value_to_string(r.preview_normalized(0x11), false), "x...x...........");
+        for bad in ["17", "x...x...x...x...x", "xyz"] { assert_eq!(r.string_to_normalized_value(bad), None, "{bad}") }
+    }
+}

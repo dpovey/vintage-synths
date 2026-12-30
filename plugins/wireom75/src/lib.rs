@@ -7,66 +7,11 @@ mod waves;
 
 use nih_plug::prelude::*;
 use std::sync::Arc;
+use synth_dsp::unit::{Cents, Hz, Secs, Semis};
 use synth_panel::{Color32, Control, Kind, Panel, Section, TABLE, TABLE_RING};
-use synth_plugin::{Instrument, controls::*};
+use synth_plugin::{Instrument, settings::*};
 use voice::{Ondes, PLAYERS, Patch, RANGE, Touch};
 use waves::Mix;
-
-synth_plugin::params!(
-    onde, creux, petit, gambe, nasillard, octaviant, tutti, petit_level, octaviant_level, breath, mute,
-    quarter_down, quarter_up, half_up, tone_up, third_up, fifth_up, octave, tune, play, hand, priority, release, sideways,
-    mode, intensity, feel, touch, press_to, attack, fall, vibrato, vibrato_rate,
-    plain, springs, gong, palme, balance, power, apart, valves, players, loose, volume, ring,
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "onde"] onde: IntParam,
-    #[id = "creux"] creux: IntParam,
-    #[id = "petit"] petit: IntParam,
-    #[id = "gambe"] gambe: IntParam,
-    #[id = "nasillard"] nasillard: IntParam,
-    #[id = "octaviant"] octaviant: IntParam,
-    #[id = "tutti"] tutti: IntParam,
-    #[id = "petit_level"] petit_level: IntParam,
-    #[id = "octaviant_level"] octaviant_level: IntParam,
-    #[id = "breath"] breath: FloatParam,
-    #[id = "mute"] mute: FloatParam,
-    #[id = "quarter_down"] quarter_down: IntParam,
-    #[id = "quarter_up"] quarter_up: IntParam,
-    #[id = "half_up"] half_up: IntParam,
-    #[id = "tone_up"] tone_up: IntParam,
-    #[id = "third_up"] third_up: IntParam,
-    #[id = "fifth_up"] fifth_up: IntParam,
-    #[id = "octave"] octave: IntParam,
-    #[id = "tune"] tune: FloatParam,
-    #[id = "play"] play: IntParam,
-    #[id = "hand"] hand: FloatParam,
-    #[id = "priority"] priority: IntParam,
-    #[id = "release"] release: IntParam,
-    #[id = "sideways"] sideways: FloatParam,
-    #[id = "mode"] mode: IntParam,
-    #[id = "intensity"] intensity: FloatParam,
-    #[id = "feel"] feel: FloatParam,
-    #[id = "touch"] touch: IntParam,
-    #[id = "press_to"] press_to: IntParam,
-    #[id = "attack"] attack: FloatParam,
-    #[id = "fall"] fall: FloatParam,
-    #[id = "vibrato"] vibrato: FloatParam,
-    #[id = "vibrato_rate"] vibrato_rate: FloatParam,
-    #[id = "plain"] plain: IntParam,
-    #[id = "springs"] springs: IntParam,
-    #[id = "gong"] gong: IntParam,
-    #[id = "palme"] palme: IntParam,
-    #[id = "balance"] balance: FloatParam,
-    #[id = "power"] power: FloatParam,
-    #[id = "apart"] apart: FloatParam,
-    #[id = "valves"] valves: FloatParam,
-    #[id = "players"] players: IntParam,
-    #[id = "loose"] loose: FloatParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "ring"] ring: FloatParam,
-}
 
 const NAMES: [&str; 12] = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 /// A place on the wire, as a note and hundredths of a semitone.
@@ -87,59 +32,66 @@ fn place_of(s: &str) -> Option<f32> {
     Some((12 * (name[at..].parse::<i32>().ok()? + 1)) as f32 + i as f32 + cents.trim().parse::<f32>().ok()? / 100.0)
 }
 
-impl Default for SynthParams {
-    fn default() -> Self {
-        let level = |name| choice(name, 4, &["1", "2", "3", "4", "5"]);
-        Self {
-            onde: button("Onde", true),
-            creux: button("Creux", false),
-            petit: button("Petit Gambe", false),
-            gambe: button("Gambe", false),
-            nasillard: button("Nasillard", false),
-            octaviant: button("Octaviant", false),
-            tutti: button("Tutti", false),
-            petit_level: level("Petit Gambe Level"),
-            octaviant_level: level("Octaviant Level"),
-            breath: amount("Breath", 0.0),
-            mute: amount("Mute", 0.0),
-            quarter_down: button("Quarter Down", false),
-            quarter_up: button("Quarter Up", false),
-            half_up: button("Semitone Up", false),
-            tone_up: button("Tone Up", false),
-            third_up: button("Third Up", false),
-            fifth_up: button("Fifth Up", false),
-            octave: choice("Octave", 0, &["Low", "High"]),
-            tune: cents("Tuning", 100.0),
-            play: choice("Keys Play", 0, &["Steps", "Glides"]),
-            hand: time("Hand Time", 0.3, 0.02, 3.0, 3.0),
-            priority: choice("Key Priority", 0, &["Last", "Lowest"]),
-            release: choice("Without A Key", 0, &["Silent", "Holds"]),
-            sideways: FloatParam::new("Key Travel", 1.0, FloatRange::Linear { min: 0.0, max: 2.0 }).with_unit(" st").with_value_to_string(formatters::v2s_f32_rounded(2)),
-            mode: choice("Mode", 0, &["Easy", "Hand"]),
-            intensity: amount("Intensity", 0.0),
-            feel: amount("Feel", 0.7),
-            touch: choice("Ring Volume", 0, &["Height", "Force", "Key"]),
-            press_to: choice("Pressure", 0, &["Volume", "Vibrato"]),
-            attack: time("Attack", 0.07, 0.005, 3.0, 3.0),
-            fall: time("Fall", 0.12, 0.005, 3.0, 3.0),
-            vibrato: FloatParam::new("Vibrato", 0.0, FloatRange::Skewed { min: 0.0, max: 100.0, factor: 0.5 }).with_unit(" ct").with_value_to_string(formatters::v2s_f32_rounded(0)),
-            vibrato_rate: hertz("Vibrato Rate", 5.2, 2.0, 9.0, 1.0),
-            plain: button("Plain Speaker", true),
-            springs: button("Springs", false),
-            gong: button("Gong", false),
-            palme: button("Palme", false),
-            balance: amount("Speaker Balance", 0.5),
-            power: amount("Power", 0.5),
-            apart: amount("Speakers Apart", 0.6),
-            valves: amount("Valves", 0.0),
-            players: IntParam::new("Players", 1, IntRange::Linear { min: 1, max: PLAYERS as i32 }),
-            loose: amount("Looseness", 0.5),
-            volume: amount("Volume", 0.7),
-            ring: FloatParam::new("Ring", 60.0, FloatRange::Linear { min: RANGE.0, max: RANGE.1 })
-                .with_value_to_string(Arc::new(place_text)).with_string_to_value(Arc::new(place_of)),
-        }
+/// How far a tone's own knob is up, of five steps.
+fn level(name: &str) -> Setting<usize> {
+    pick(name, 4, &["1", "2", "3", "4", "5"])
+}
+
+impl Position for Touch {
+    const ALL: &'static [Self] = &[Self::Height, Self::Force, Self::Key];
+}
+
+synth_plugin::settings! {
+    struct Controls {
+        onde: bool = button("Onde", true),
+        creux: bool = button("Creux", false),
+        petit: bool = button("Petit Gambe", false),
+        gambe: bool = button("Gambe", false),
+        nasillard: bool = button("Nasillard", false),
+        octaviant: bool = button("Octaviant", false),
+        tutti: bool = button("Tutti", false),
+        petit_level: usize = level("Petit Gambe Level"),
+        octaviant_level: usize = level("Octaviant Level"),
+        breath: f32 = amount("Breath", 0.0),
+        mute: f32 = amount("Mute", 0.0),
+        quarter_down: bool = button("Quarter Down", false),
+        quarter_up: bool = button("Quarter Up", false),
+        half_up: bool = button("Semitone Up", false),
+        tone_up: bool = button("Tone Up", false),
+        third_up: bool = button("Third Up", false),
+        fifth_up: bool = button("Fifth Up", false),
+        octave: bool = either("Octave", false, &["Low", "High"]),
+        tune: Cents = cents("Tuning", 100.0),
+        play: bool = either("Keys Play", false, &["Steps", "Glides"]),
+        hand: Secs = time("Hand Time", 0.3, 0.02, 3.0, 3.0),
+        priority: bool = either("Key Priority", false, &["Last", "Lowest"]),
+        release: bool = either("Without A Key", false, &["Silent", "Holds"]),
+        sideways: Semis = FloatParam::new("Key Travel", 1.0, FloatRange::Linear { min: 0.0, max: 2.0 }).with_unit(" st").with_value_to_string(formatters::v2s_f32_rounded(2)).into(),
+        mode: bool = either("Mode", false, &["Easy", "Hand"]),
+        intensity: f32 = amount("Intensity", 0.0),
+        feel: f32 = amount("Feel", 0.7),
+        touch: Touch = choice("Ring Volume", Touch::Height, &["Height", "Force", "Key"]),
+        press_to: bool = either("Pressure", false, &["Volume", "Vibrato"]),
+        attack: Secs = time("Attack", 0.07, 0.005, 3.0, 3.0),
+        fall: Secs = time("Fall", 0.12, 0.005, 3.0, 3.0),
+        vibrato: Cents = FloatParam::new("Vibrato", 0.0, FloatRange::Skewed { min: 0.0, max: 100.0, factor: 0.5 }).with_unit(" ct").with_value_to_string(formatters::v2s_f32_rounded(0)).into(),
+        vibrato_rate: Hz = hertz("Vibrato Rate", 5.2, 2.0, 9.0, 1.0),
+        plain: bool = button("Plain Speaker", true),
+        springs: bool = button("Springs", false),
+        gong: bool = button("Gong", false),
+        palme: bool = button("Palme", false),
+        balance: f32 = amount("Speaker Balance", 0.5),
+        power: f32 = amount("Power", 0.5),
+        apart: f32 = amount("Speakers Apart", 0.6),
+        valves: f32 = amount("Valves", 0.0),
+        players: usize = IntParam::new("Players", 1, IntRange::Linear { min: 1, max: PLAYERS as i32 }).into(),
+        loose: f32 = amount("Looseness", 0.5),
+        volume: f32 = amount("Volume", 0.7),
+        ring: f32 = FloatParam::new("Ring", 60.0, FloatRange::Linear { min: RANGE.0, max: RANGE.1 })
+            .with_value_to_string(Arc::new(place_text)).with_string_to_value(Arc::new(place_of)).into(),
     }
 }
+
 
 struct WireOm75;
 
@@ -221,48 +173,47 @@ impl Instrument for WireOm75 {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let mut v = |i: Ix| read(i as usize);
-        macro_rules! on { ($i:ident) => { v(Ix::$i) > 0.5 }; }
-        macro_rules! one { ($i:ident) => { on!($i) as u8 as f32 }; }
+        let c = Controls::read(read);
+        let one = |on: bool| on as u8 as f32;
         // T puts every tone but the petit gambé on, through resistors of its own, so it adds to those that are on already
-        let all = one!(tutti);
-        let part = |x: f32| (x + 1.0) / 5.0;
+        let all = one(c.tutti);
+        let part = |step: usize| (step as f32 + 1.0) / 5.0;
         Patch {
             mix: Mix {
-                onde: one!(onde) + all,
-                creux: one!(creux) + all,
-                gambe: one!(gambe) + all,
-                petit: one!(petit) * part(v(Ix::petit_level)),
-                nasillard: one!(nasillard) + all,
-                octaviant: one!(octaviant) * part(v(Ix::octaviant_level)) + 0.55 * all,
+                onde: one(c.onde) + all,
+                creux: one(c.creux) + all,
+                gambe: one(c.gambe) + all,
+                petit: one(c.petit) * part(c.petit_level),
+                nasillard: one(c.nasillard) + all,
+                octaviant: one(c.octaviant) * part(c.octaviant_level) + 0.55 * all,
             },
-            breath: v(Ix::breath),
-            mute: v(Ix::mute),
-            octave: on!(octave),
-            shift: 0.5 * (one!(quarter_up) - one!(quarter_down)) + one!(half_up) + 2.0 * one!(tone_up) + 4.0 * one!(third_up) + 7.0 * one!(fifth_up) + v(Ix::tune) / 100.0,
-            glides: on!(play),
-            hand_s: v(Ix::hand),
-            lowest: on!(priority),
-            hold: on!(release),
-            sideways: v(Ix::sideways),
-            by_hand: on!(mode),
-            intensity: v(Ix::intensity),
-            feel: v(Ix::feel),
-            touch: [Touch::Height, Touch::Force, Touch::Key][v(Ix::touch) as usize],
-            press_shakes: on!(press_to),
-            attack_s: v(Ix::attack),
-            fall_s: v(Ix::fall),
-            vibrato: v(Ix::vibrato) / 100.0,
-            vibrato_hz: v(Ix::vibrato_rate),
-            speakers: [on!(plain), on!(springs), on!(gong), on!(palme)],
-            balance: v(Ix::balance),
-            power: v(Ix::power),
-            apart: v(Ix::apart),
-            valves: v(Ix::valves),
-            players: v(Ix::players) as usize,
-            loose: v(Ix::loose),
-            volume: v(Ix::volume),
-            ring: v(Ix::ring),
+            breath: c.breath,
+            mute: c.mute,
+            octave: c.octave,
+            shift: 0.5 * (one(c.quarter_up) - one(c.quarter_down)) + one(c.half_up) + 2.0 * one(c.tone_up) + 4.0 * one(c.third_up) + 7.0 * one(c.fifth_up) + c.tune.0 / 100.0,
+            glides: c.play,
+            hand: c.hand,
+            lowest: c.priority,
+            hold: c.release,
+            sideways: c.sideways.0,
+            by_hand: c.mode,
+            intensity: c.intensity,
+            feel: c.feel,
+            touch: c.touch,
+            press_shakes: c.press_to,
+            attack: c.attack,
+            fall: c.fall,
+            vibrato: c.vibrato.0 / 100.0,
+            vibrato_rate: c.vibrato_rate,
+            speakers: [c.plain, c.springs, c.gong, c.palme],
+            balance: c.balance,
+            power: c.power,
+            apart: c.apart,
+            valves: c.valves,
+            players: c.players,
+            loose: c.loose,
+            volume: c.volume,
+            ring: c.ring,
         }
     }
 }

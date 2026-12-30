@@ -1,6 +1,6 @@
 //! What the drawer shows: the whole wavetable with the places that are being played, those two waves, and the envelopes.
 
-use super::{Ix, NAMES, Of, ix, of, voice};
+use super::{Ix, NAMES, Of, of, voice};
 use synth_dsp::wavetable::{HALF, POSITIONS, UPPER, Waves};
 use synth_panel::{Color32, Sketch};
 
@@ -20,7 +20,7 @@ fn wave(table: usize, at: usize) -> &'static [u8; HALF] {
 }
 /// Where the group on the panel is: played, or as its knobs say while nothing sounds. The second is the sub's, if it is on.
 fn places(s: &Sketch) -> (bool, usize, Option<usize>) {
-    let g = s.value(ix(Ix::group)) as usize;
+    let g = s.value(Ix::group as usize) as usize;
     let sub_on = s.value(of(g, Of::sw)) < 3.0;
     // counted from 1, and 0 while it is silent
     let live = |i: usize| (s.reading(i) as usize).checked_sub(1);
@@ -36,7 +36,7 @@ fn places(s: &Sketch) -> (bool, usize, Option<usize>) {
 pub fn table(s: &Sketch) {
     paper(s);
     let (w, h) = s.size();
-    let table = s.value(ix(Ix::wavetable)) as usize;
+    let table = s.value(Ix::wavetable as usize) as usize;
     let (live, main, sub) = places(s);
     // the half of the double table that the main oscillator is in
     let behind = main >= POSITIONS;
@@ -67,7 +67,7 @@ pub fn table(s: &Sketch) {
 pub fn waves(s: &Sketch) {
     paper(s);
     let (w, h) = s.size();
-    let table = s.value(ix(Ix::wavetable)) as usize;
+    let table = s.value(Ix::wavetable as usize) as usize;
     let (_, main, sub) = places(s);
     for (i, (at, colour, name)) in [(Some(main), MAIN, "MAIN"), (sub, SUB, "SUB")].into_iter().enumerate() {
         let (top, high) = (24.0 + (h * 0.5) * i as f32, h * 0.5 - 32.0);
@@ -92,7 +92,7 @@ pub fn waves(s: &Sketch) {
 pub fn envelopes(s: &Sketch) {
     paper(s);
     let (w, h) = s.size();
-    let g = s.value(ix(Ix::group)) as usize;
+    let g = s.value(Ix::group as usize) as usize;
     let v = |i: Of| s.value(of(g, i));
     let shapes = [
         (Of::attack_1, [v(Of::attack_1), v(Of::decay_1), v(Of::sustain_1), v(Of::release_1)], MAIN, "1 FILTER, WAVES"),

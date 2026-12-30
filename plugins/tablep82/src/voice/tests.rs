@@ -14,7 +14,7 @@ fn group() -> Group {
 /// The main oscillator's saw alone.
 fn plain() -> Patch {
     Patch {
-        groups: [group(); 2], heard: 0, table: 0, mode: 0, split: 60, semitones: [0.0; VOICES], tune_hz: 440.0, depth: 0.0, basis: 0.0, volume: 1.0,
+        groups: [group(); 2], heard: 0, table: 0, mode: 0, split: 60, semitones: [0.0; VOICES], tune: Hz(440.0), depth: 0.0, basis: 0.0, volume: 1.0,
         pattern: None, beat: 0.25, hold: false, clean: false,
     }
 }
@@ -77,7 +77,7 @@ fn it_plays_in_tune_both_ways_and_at_other_rates() {
             assert!((up - 440.0).abs() < 5.0, "{sr}: {up}");
         }
     }
-    let x = play(&Patch { tune_hz: 450.0, ..plain() }, 69, 1.0);
+    let x = play(&Patch { tune: Hz(450.0), ..plain() }, 69, 1.0);
     assert!(cents_off(&x[12000..], 450.0).abs() < 1.6);
 }
 

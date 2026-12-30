@@ -5,8 +5,8 @@ use nih_plug::prelude::*;
 use std::sync::Arc;
 use synth_dsp::rhythm::{Rhythm, Vary};
 use synth_plugin::settings::{Setting, amount};
+pub use synth_plugin::settings::{STEPS, row};
 
-pub const STEPS: usize = 16;
 pub const SCALES: &[&str] = &["1/8T", "1/16T", "1/16", "1/32"];
 /// How long a step is, in beats.
 const BEATS: [f64; 4] = [1.0 / 3.0, 1.0 / 6.0, 0.25, 0.125];
@@ -45,17 +45,6 @@ pub fn pan(drum: &str, default: f32) -> Setting<f32> {
             let t = t.trim().to_uppercase();
             let (sign, n) = match t.split_at_checked(1)? { ("C", _) => return Some(0.0), ("L", n) => (-0.01, n), ("R", n) => (0.01, n), _ => (0.01, t.as_str()) };
             Some(sign * n.trim().parse::<f32>().ok()?)
-        }))
-        .into()
-}
-/// A row of a pattern, as text `x..x`. Its bit 0 is step 1.
-pub fn row(part: &str, name: &str) -> Setting<usize> {
-    IntParam::new(format!("{part} {name}"), 0, IntRange::Linear { min: 0, max: (1 << STEPS) - 1 })
-        .with_value_to_string(Arc::new(|v| (0..STEPS).map(|i| if v >> i & 1 == 1 { 'x' } else { '.' }).collect()))
-        .with_string_to_value(Arc::new(|t| {
-            let t = t.trim();
-            (t.len() <= STEPS && t.bytes().all(|c| matches!(c, b'x' | b'X' | b'.' | b'-')))
-                .then(|| t.bytes().enumerate().map(|(i, c)| (matches!(c, b'x' | b'X') as i32) << i).sum())
         }))
         .into()
 }

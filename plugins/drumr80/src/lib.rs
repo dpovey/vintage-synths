@@ -5,13 +5,12 @@ mod voice;
 
 use kit::{CHANNELS, Channel, Knob, Sound};
 use nih_plug::prelude::*;
-use std::sync::Arc;
 use synth_dsp::{
     rhythm::{Rhythm, Vary},
     schematic::{Block, Schematic},
 };
 use synth_panel::{Color32, Control, Grid, Kind, Panel, Rocker, Section, gridded};
-use synth_plugin::{Instrument, controls::*};
+use synth_plugin::{Instrument, settings::*};
 use voice::{PARTS, Patch, ROWS, Voice, key_of};
 
 /// Its circuits that can be drawn: the name of the drawing's file, its title and its blocks. `examples/schematics.rs` draws them.
@@ -19,76 +18,6 @@ pub fn schematics() -> Vec<(&'static str, &'static str, Block)> {
     vec![("drumr80-snare-schematic", "Drum-R80: the snare drum’s schematic", kit::snare::SnareCircuit.block())]
 }
 
-synth_plugin::params!(
-    accent,
-    bd_level, bd_tone, bd_decay, sd_level, sd_tone, sd_snappy, lt_level, lt_tuning, lt_sound, mt_level, mt_tuning, mt_sound, ht_level, ht_tuning, ht_sound,
-    rs_level, rs_sound, cp_level, cp_sound, cb_level, cy_level, cy_tone, cy_decay, oh_level, oh_decay, ch_level,
-    volume, tempo, run, start, scale, last, vary, every, fill, write, outputs,
-    ac_1, bd_1, sd_1, lt_1, mt_1, ht_1, rs_1, cp_1, cb_1, cy_1, oh_1, ch_1,
-    ac_2, bd_2, sd_2, lt_2, mt_2, ht_2, rs_2, cp_2, cb_2, cy_2, oh_2, ch_2,
-    ac_3, bd_3, sd_3, lt_3, mt_3, ht_3, rs_3, cp_3, cb_3, cy_3, oh_3, ch_3,
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "accent"] accent: FloatParam,
-    #[id = "bd_level"] bd_level: FloatParam,
-    #[id = "bd_tone"] bd_tone: FloatParam,
-    #[id = "bd_decay"] bd_decay: FloatParam,
-    #[id = "sd_level"] sd_level: FloatParam,
-    #[id = "sd_tone"] sd_tone: FloatParam,
-    #[id = "sd_snappy"] sd_snappy: FloatParam,
-    #[id = "lt_level"] lt_level: FloatParam,
-    #[id = "lt_tuning"] lt_tuning: FloatParam,
-    #[id = "lt_sound"] lt_sound: IntParam,
-    #[id = "mt_level"] mt_level: FloatParam,
-    #[id = "mt_tuning"] mt_tuning: FloatParam,
-    #[id = "mt_sound"] mt_sound: IntParam,
-    #[id = "ht_level"] ht_level: FloatParam,
-    #[id = "ht_tuning"] ht_tuning: FloatParam,
-    #[id = "ht_sound"] ht_sound: IntParam,
-    #[id = "rs_level"] rs_level: FloatParam,
-    #[id = "rs_sound"] rs_sound: IntParam,
-    #[id = "cp_level"] cp_level: FloatParam,
-    #[id = "cp_sound"] cp_sound: IntParam,
-    #[id = "cb_level"] cb_level: FloatParam,
-    #[id = "cy_level"] cy_level: FloatParam,
-    #[id = "cy_tone"] cy_tone: FloatParam,
-    #[id = "cy_decay"] cy_decay: FloatParam,
-    #[id = "oh_level"] oh_level: FloatParam,
-    #[id = "oh_decay"] oh_decay: FloatParam,
-    #[id = "ch_level"] ch_level: FloatParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "tempo"] tempo: FloatParam,
-    #[id = "run"] run: IntParam,
-    #[id = "start"] start: IntParam,
-    #[id = "scale"] scale: IntParam,
-    #[id = "last"] last: IntParam,
-    #[id = "vary"] vary: IntParam,
-    #[id = "every"] every: IntParam,
-    #[id = "fill"] fill: IntParam,
-    #[id = "write"] write: IntParam,
-    #[id = "outputs"] outputs: IntParam,
-    #[nested(array, group = "Pattern")] parts: [PartParams; PARTS],
-}
-/// The rows of a pattern. Ids get its number: `bd_1` is A's bass drum, `_2` is B's and `_3` the fill's.
-#[derive(Params)]
-struct PartParams {
-    #[id = "ac"] ac: IntParam,
-    #[id = "bd"] bd: IntParam,
-    #[id = "sd"] sd: IntParam,
-    #[id = "lt"] lt: IntParam,
-    #[id = "mt"] mt: IntParam,
-    #[id = "ht"] ht: IntParam,
-    #[id = "rs"] rs: IntParam,
-    #[id = "cp"] cp: IntParam,
-    #[id = "cb"] cb: IntParam,
-    #[id = "cy"] cy: IntParam,
-    #[id = "oh"] oh: IntParam,
-    #[id = "ch"] ch: IntParam,
-}
-
-const STEPS: usize = 16;
 /// How long a step is, by the original's numbers for it: as a note of the song and in beats.
 const SCALES: &[&str] = &["1: 1/8T", "2: 1/16T", "3: 1/16", "4: 1/32"];
 const BEATS: [f64; 4] = [1.0 / 3.0, 1.0 / 6.0, 0.25, 0.125];
@@ -96,54 +25,65 @@ const EVERY: &[&str] = &["Manual", "16", "12", "8", "4", "2"];
 const VARIES: &[&str] = &["A", "A and B", "B"];
 const PART_NAMES: [&str; PARTS] = ["Pattern A", "Pattern B", "Fill In"];
 
-/// A row of a pattern, as text `x..x`. Its bit 0 is step 1.
-fn row(part: &str, name: &str) -> IntParam {
-    IntParam::new(format!("{part} {name}"), 0, IntRange::Linear { min: 0, max: (1 << STEPS) - 1 })
-        .with_value_to_string(Arc::new(|v| (0..STEPS).map(|i| if v >> i & 1 == 1 { 'x' } else { '.' }).collect()))
-        .with_string_to_value(Arc::new(|t| {
-            let t = t.trim();
-            (t.len() <= STEPS && t.bytes().all(|c| matches!(c, b'x' | b'X' | b'.' | b'-')))
-                .then(|| t.bytes().enumerate().map(|(i, c)| (matches!(c, b'x' | b'X') as i32) << i).sum())
-        }))
+fn level(drum: &str) -> Setting<f32> {
+    amount(&format!("{drum} Level"), 0.75)
 }
 
-impl Default for SynthParams {
-    fn default() -> Self {
-        let level = |name: &str| amount(&format!("{name} Level"), 0.75);
-        Self {
-            accent: amount("Accent Level", 0.5),
-            bd_level: level("Bass Drum"), bd_tone: amount("Bass Drum Tone", 0.5), bd_decay: amount("Bass Drum Decay", 0.5),
-            sd_level: level("Snare Drum"), sd_tone: amount("Snare Drum Tone", 0.5), sd_snappy: amount("Snare Drum Snappy", 0.5),
-            lt_level: level("Low Tom"), lt_tuning: amount("Low Tom Tuning", 0.5), lt_sound: choice("Low Tom Sound", 0, &["Low Tom", "Low Conga"]),
-            mt_level: level("Mid Tom"), mt_tuning: amount("Mid Tom Tuning", 0.5), mt_sound: choice("Mid Tom Sound", 0, &["Mid Tom", "Mid Conga"]),
-            ht_level: level("Hi Tom"), ht_tuning: amount("Hi Tom Tuning", 0.5), ht_sound: choice("Hi Tom Sound", 0, &["Hi Tom", "Hi Conga"]),
-            rs_level: level("Rim Shot"), rs_sound: choice("Rim Shot Sound", 0, &["Rim Shot", "Claves"]),
-            cp_level: level("Hand Clap"), cp_sound: choice("Hand Clap Sound", 0, &["Hand Clap", "Maracas"]),
-            cb_level: level("Cow Bell"),
-            cy_level: level("Cymbal"), cy_tone: amount("Cymbal Tone", 0.5), cy_decay: amount("Cymbal Decay", 0.5),
-            oh_level: level("Open Hihat"), oh_decay: amount("Open Hihat Decay", 0.5),
-            ch_level: level("Closed Hihat"),
-            volume: amount("Volume", 0.85),
-            tempo: FloatParam::new("Tempo", 120.0, FloatRange::Linear { min: 40.0, max: 300.0 }).with_unit(" BPM").with_value_to_string(formatters::v2s_f32_rounded(0)),
-            run: button("Run", false),
-            start: choice("Start", 0, &["Button", "Song"]),
-            scale: choice("Pre-Scale", 2, SCALES),
-            last: IntParam::new("Last Step", STEPS as i32, IntRange::Linear { min: 1, max: STEPS as i32 }),
-            vary: choice("Basic Variation", 0, VARIES),
-            every: choice("Auto Fill In", 0, EVERY),
-            fill: button("Fill In", false),
-            write: choice("Pattern Write", 0, &PART_NAMES),
-            outputs: choice("Outputs", 0, &["Mix", "Apart"]),
-            parts: PART_NAMES.map(|part| {
-                let r = |name: &str| row(part, name);
-                PartParams {
-                    ac: r("Accent"), bd: r("Bass Drum"), sd: r("Snare Drum"), lt: r("Low Tom"), mt: r("Mid Tom"), ht: r("Hi Tom"), rs: r("Rim Shot"),
-                    cp: r("Hand Clap"), cb: r("Cow Bell"), cy: r("Cymbal"), oh: r("Open Hihat"), ch: r("Closed Hihat"),
-                }
-            }),
-        }
+synth_plugin::settings! {
+    struct Controls {
+        accent: f32 = amount("Accent Level", 0.5),
+        bd_level: f32 = level("Bass Drum"),
+        bd_tone: f32 = amount("Bass Drum Tone", 0.5),
+        bd_decay: f32 = amount("Bass Drum Decay", 0.5),
+        sd_level: f32 = level("Snare Drum"),
+        sd_tone: f32 = amount("Snare Drum Tone", 0.5),
+        sd_snappy: f32 = amount("Snare Drum Snappy", 0.5),
+        lt_level: f32 = level("Low Tom"),
+        lt_tuning: f32 = amount("Low Tom Tuning", 0.5),
+        lt_sound: bool = either("Low Tom Sound", false, &["Low Tom", "Low Conga"]),
+        mt_level: f32 = level("Mid Tom"),
+        mt_tuning: f32 = amount("Mid Tom Tuning", 0.5),
+        mt_sound: bool = either("Mid Tom Sound", false, &["Mid Tom", "Mid Conga"]),
+        ht_level: f32 = level("Hi Tom"),
+        ht_tuning: f32 = amount("Hi Tom Tuning", 0.5),
+        ht_sound: bool = either("Hi Tom Sound", false, &["Hi Tom", "Hi Conga"]),
+        rs_level: f32 = level("Rim Shot"),
+        rs_sound: bool = either("Rim Shot Sound", false, &["Rim Shot", "Claves"]),
+        cp_level: f32 = level("Hand Clap"),
+        cp_sound: bool = either("Hand Clap Sound", false, &["Hand Clap", "Maracas"]),
+        cb_level: f32 = level("Cow Bell"),
+        cy_level: f32 = level("Cymbal"),
+        cy_tone: f32 = amount("Cymbal Tone", 0.5),
+        cy_decay: f32 = amount("Cymbal Decay", 0.5),
+        oh_level: f32 = level("Open Hihat"),
+        oh_decay: f32 = amount("Open Hihat Decay", 0.5),
+        ch_level: f32 = level("Closed Hihat"),
+        volume: f32 = amount("Volume", 0.85),
+        tempo: f32 = FloatParam::new("Tempo", 120.0, FloatRange::Linear { min: 40.0, max: 300.0 }).with_unit(" BPM").with_value_to_string(formatters::v2s_f32_rounded(0)).into(),
+        run: bool = button("Run", false),
+        start: bool = either("Start", false, &["Button", "Song"]),
+        scale: usize = pick("Pre-Scale", 2, SCALES),
+        last: usize = IntParam::new("Last Step", STEPS as i32, IntRange::Linear { min: 1, max: STEPS as i32 }).into(),
+        vary: usize = pick("Basic Variation", 0, VARIES),
+        every: usize = pick("Auto Fill In", 0, EVERY),
+        fill: bool = button("Fill In", false),
+        write: usize = pick("Pattern Write", 0, &PART_NAMES),
+        outputs: bool = either("Outputs", false, &["Mix", "Apart"]),
+    }
+    with { rows: [voice::Rows; PARTS] = rows }
+    for { 1: "Pattern A" in "Pattern 1", 2: "Pattern B" in "Pattern 2", 3: "Fill In" in "Pattern 3" }
+    struct Rows(part) {
+        ac: usize = row(part, "Accent"), bd: usize = row(part, "Bass Drum"), sd: usize = row(part, "Snare Drum"), lt: usize = row(part, "Low Tom"),
+        mt: usize = row(part, "Mid Tom"), ht: usize = row(part, "Hi Tom"), rs: usize = row(part, "Rim Shot"), cp: usize = row(part, "Hand Clap"),
+        cb: usize = row(part, "Cow Bell"), cy: usize = row(part, "Cymbal"), oh: usize = row(part, "Open Hihat"),
+        ch: usize = row(part, "Closed Hihat"),
     }
 }
+/// The rows of each pattern: its accents, and then the drums in the kit's order.
+fn rows(read: &mut dyn FnMut(usize) -> f32) -> [voice::Rows; PARTS] {
+    std::array::from_fn(|part| std::array::from_fn(|i| read(Rows::at(part, i)) as u16))
+}
+const _: () = assert!(Rows::IDS.len() == ROWS);
 
 /// The switches between a channel's two sounds.
 const SOUNDS: [Option<Ix>; CHANNELS] = [None, None, Some(Ix::lt_sound), Some(Ix::mt_sound), Some(Ix::ht_sound), Some(Ix::rs_sound), Some(Ix::cp_sound), None, None, None, None];
@@ -151,7 +91,7 @@ const SOUNDS: [Option<Ix>; CHANNELS] = [None, None, Some(Ix::lt_sound), Some(Ix:
 /// How the panel's buttons and its pattern editor reach the patterns.
 static GRID: Grid = Grid {
     open: 976,
-    parts: [Ix::ac_1 as usize, Ix::ac_2 as usize, Ix::ac_3 as usize],
+    parts: [Rows::at(0, 0), Rows::at(1, 0), Rows::at(2, 0)],
     part_names: PART_NAMES,
     write: Ix::write as usize, last: Ix::last as usize, scale: Ix::scale as usize, vary: Ix::vary as usize,
     names: [
@@ -238,37 +178,37 @@ impl Instrument for DrumR80 {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let rows = GRID.parts.map(|first| std::array::from_fn(|row| read(first + row) as u16));
-        let mut v = |i: Ix| read(i as usize);
-        let mut k = |i: Ix| Knob::new(v(i));
+        let c = Controls::read(read);
         let sound = Sound {
-            level: [
-                k(Ix::bd_level), k(Ix::sd_level), k(Ix::lt_level), k(Ix::mt_level), k(Ix::ht_level), k(Ix::rs_level), k(Ix::cp_level), k(Ix::cb_level),
-                k(Ix::cy_level), k(Ix::oh_level), k(Ix::ch_level),
-            ],
-            bass_tone: Knob::reversed(k(Ix::bd_tone).at), bass_decay: k(Ix::bd_decay), snare_tone: k(Ix::sd_tone), snappy: k(Ix::sd_snappy),
-            tuning: [k(Ix::lt_tuning), k(Ix::mt_tuning), k(Ix::ht_tuning)],
-            conga: [v(Ix::lt_sound) > 0.5, v(Ix::mt_sound) > 0.5, v(Ix::ht_sound) > 0.5],
-            claves: v(Ix::rs_sound) > 0.5,
-            maracas: v(Ix::cp_sound) > 0.5,
-            cymbal_tone: Knob::new(v(Ix::cy_tone)), cymbal_decay: Knob::new(v(Ix::cy_decay)), open_decay: Knob::new(v(Ix::oh_decay)),
+            level: [c.bd_level, c.sd_level, c.lt_level, c.mt_level, c.ht_level, c.rs_level, c.cp_level, c.cb_level, c.cy_level, c.oh_level, c.ch_level].map(Knob::new),
+            bass_tone: Knob::reversed(Knob::new(c.bd_tone).at),
+            bass_decay: Knob::new(c.bd_decay),
+            snare_tone: Knob::new(c.sd_tone),
+            snappy: Knob::new(c.sd_snappy),
+            tuning: [c.lt_tuning, c.mt_tuning, c.ht_tuning].map(Knob::new),
+            conga: [c.lt_sound, c.mt_sound, c.ht_sound],
+            claves: c.rs_sound,
+            maracas: c.cp_sound,
+            cymbal_tone: Knob::new(c.cy_tone),
+            cymbal_decay: Knob::new(c.cy_decay),
+            open_decay: Knob::new(c.oh_decay),
         };
         Patch {
             sound,
-            accent: v(Ix::accent),
-            volume: v(Ix::volume),
-            tempo: v(Ix::tempo),
-            run: v(Ix::run) > 0.5,
-            with_song: v(Ix::start) > 0.5,
-            fill: v(Ix::fill) > 0.5,
+            accent: c.accent,
+            volume: c.volume,
+            tempo: c.tempo,
+            run: c.run,
+            with_song: c.start,
+            fill: c.fill,
             rhythm: Rhythm {
-                len: (v(Ix::last) as usize).clamp(1, STEPS),
-                beats: BEATS[(v(Ix::scale) as usize).min(3)],
-                vary: [Vary::A, Vary::Turns, Vary::B][(v(Ix::vary) as usize).min(2)],
-                every: [0, 16, 12, 8, 4, 2][(v(Ix::every) as usize).min(5)],
+                len: c.last.clamp(1, STEPS),
+                beats: BEATS[c.scale.min(3)],
+                vary: [Vary::A, Vary::Turns, Vary::B][c.vary.min(2)],
+                every: [0, 16, 12, 8, 4, 2][c.every.min(5)],
             },
-            rows,
-            apart: v(Ix::outputs) > 0.5,
+            rows: c.rows,
+            apart: c.outputs,
         }
     }
 }
@@ -282,16 +222,5 @@ mod tests {
     #[test]
     fn panel_and_presets_name_real_parameters() {
         synth_plugin::Synth::<DrumR80>::check_panel_and_presets();
-    }
-
-    #[test]
-    fn a_row_reads_as_it_is_written() {
-        let r = row("A", "Bass Drum");
-        for v in [0, 1, 0x8000, 0x1111, 0xffff] {
-            let t = r.normalized_value_to_string(r.preview_normalized(v), false);
-            assert_eq!((t.len(), r.string_to_normalized_value(&t).map(|n| r.preview_plain(n))), (16, Some(v)), "{t}");
-        }
-        assert_eq!(r.normalized_value_to_string(r.preview_normalized(0x11), false), "x...x...........");
-        for bad in ["17", "x...x...x...x...x", "xyz"] { assert_eq!(r.string_to_normalized_value(bad), None, "{bad}") }
     }
 }
