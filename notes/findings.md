@@ -1018,6 +1018,7 @@ Sources:
   | Matrices | wiring 31/06 to 31/28 (36 to 56) | the green pin's fifth |
 
   Evidence: `plugins/deske71/src/circuits.rs`, `crates/synth-dsp/src/folded.rs`, `notes/deske71.md` (Circuits). Affects: any claim that it sounds like a Synthi 100.
+  Its row on the low-pass filters is superseded by F-547 (2026-12-30): the filter board's layout was found, and it has that ladder's parts.
 - **F-536** (2026-12-30, measured) What the drawings changed in Desk-E71, from single modules played through the build before and after. An octave-bank band falls 15 to 17 dB in the first octave instead of 7. The high-pass filters are 13 dB below their pass band
   an octave under the corner and 36 dB three octaves under it, instead of 16 and 48, and have no peak at RESPONSE 4.5, where there were 19 dB. The sine loses 4 dB with SHAPE at 7.5 and 17 dB at 10; the triangle gains 6 dB. The tones lose 36 to 39 dB at 16 kHz on
   the far left instead of 23. The ring modulators' third harmonic of A at 0.4 V is 30 dB below the sum instead of 45. A channel passes a sine 1 dB louder in its middle. Evidence: `notes/deske71.md` (Circuits), `plugins/deske71/src/circuits/tests.rs`, `plugins/deske71/src/voice/tests.rs`.
@@ -1056,6 +1057,10 @@ Sources:
   which fits the common 9¼-inch tank and not the 17-inch one. No maker or type number can be read, so its response is still unknown. Affects: F-544.
 - **F-546** (2026-12-30, measured) With transducers that reach from 30 Hz to 12 kHz (`Springs::reaching`), Desk-E71's reverb is, against 1 kHz, 2 dB down at 32 Hz, 2 dB at 4 kHz, 4 dB at 8 kHz and 7 dB at 12 kHz. Eleven patches that lean on it play up to 2.2 dB louder. Grid-E71 and Wire-Om75, which share the springs,
   are the same to the last bit (40 renders). On trial: it goes in only if it is preferred by ear. Affects: F-544.
+- **F-547** (2026-12-30, unverified, sourced) The Synthi 100's low-pass filter has the parts of the diode ladder that Desk-E71 already has: two columns of seven diodes (D10 to D23, 1N4148) and four equal capacitors (C33 to C36, 100 nF), placed beside the lower four.
+  EMS's layout of the board, drawing 33/00 of 14.4.71, gives the parts and is shown at 9:28 to 9:35 of "Fixing a Real EMS SYNTHI 100!!" (Hack Modular, youtube.com/watch?v=sIZ5wX58E2M); the board itself, with the same diodes and capacitors, is at 19:28 to 19:38.
+  The numbers and most values that can be compared are those of the Synthi A's circuit ([a fragment](https://www.keithrobertmurray.com/img/synthi-a-rebuild/synthi-a-filter-schematic.jpg)), which has three diodes in a row at the top; its C37 is 100 µF against 80. The layout shows no wiring: that the ladder is connected alike is read from the numbers,
+  and the law of RESPONSE, the level at which the input bends and the output stage are still ours. Affects: F-535, any claim about the low-pass filters.
 
 ### String-A74 (based on the ARP Solina String Ensemble)
 
