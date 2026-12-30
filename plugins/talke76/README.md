@@ -36,9 +36,11 @@ Set SPEECH LEVEL so that the first meter moves around 4.
 - **The 22 knobs** along the foot set how much of the excitation each band gets. With SPEECH PATH at EQUALISER they also shape the voice that SPEECH in the mixer lets through.
 - **VCO 1 and 2:** FREQUENCY is the pitch of middle C, or of the drone if PLAYS is at DRONE. PITCH and the switch below it let the voice's own pitch move the oscillator: at CAL. by
   the same interval, at VAR. by as much as the PITCH knob says, and the other way round on its left.
+- **EXCITATION A** is the sound in the side chain of Talk-E76 Insert, and silent in Talk-E76. **EXCITATION B** is the voice itself.
 - **V, UV:** a gate at V opens on vowels, one at UV on consonants. The lamps show which it is now.
-- **PITCH EXTRACTOR:** SET ZERO is the sung pitch that leaves FREQUENCY as it is. QUALITY goes from erratic at 0 to steady at 10.
-- **SLEW** slurs the voice as you turn it down. FREEZE holds the sound of the moment. WHEEL is how far the mod wheel turns SLEW down.
+- **PITCH EXTRACTOR:** SET ZERO is the sung pitch that leaves FREQUENCY as it is. QUALITY at 10 suits the lowest voices; turn it down for
+  a higher voice, until it starts to jump.
+- **SLEW** slurs the voice as you turn it down, and at 0 holds the sound of the moment, as FREEZE does. WHEEL is how far the mod wheel turns SLEW down.
 - **FREQUENCY SHIFTER:** adds SHIFT to every frequency in the sound, so harmonics stop being harmonics. OUTPUT goes from down to up; UP MIX and DOWN MIX go from the pure sound to the shifted one.
   SQUELCH shuts it between words. SHIFTER POSITION puts it on the speech (A), on the excitation (B), after the bands (C) or after the mixer (D).
 - **SQUELCH** beside it takes what leaks past the bands from 50 to 70 dB down.
@@ -60,6 +62,7 @@ Faders: the level of every third band, and the volume. Knobs: speech level, slew
 
 ## What differs from the original
 
+- EXCITATION B was a second input for another sound.
 - Keys play up to eight notes at once. The original's keyboard connection gave its oscillators one pitch each.
 - The spectrum display, the sockets on the back and the voltage controls are left out. The mod wheel stands in for the external control voltages.
 - Its filters match the figures in the maker's brochure. Its circuit diagrams were not found, so the followers and the voiced/unvoiced detector are the smaller Vocoder 2000's, and

@@ -12,7 +12,7 @@ fn voice() -> Vec<f32> {
 const SILENT: OscPatch = OscPatch { hz: 261.625_58, follow: 0.0, wheel: false, keys: true, square: false, gate: Gate::Off, level: 0.7 };
 fn plain() -> Patch {
     Patch {
-        speech: 0.7, squelch: true, equalised: false, loose: false, quality_hz: 300.0, zero_hz: 261.625_58, slew: 1.0, run: true, slew_wheel: 0.0,
+        speech: 0.7, squelch: true, equalised: false, loose: false, quality_hz: 150.0, zero_hz: 261.625_58, slew: 1.0, run: true, slew_wheel: 0.0,
         osc: [OscPatch { gate: Gate::On, ..SILENT }, SILENT], outside: [(0.7, Gate::On), (0.0, Gate::On)],
         noise: 0.7, noise_gate: Gate::Unvoiced, colour_hz: 1400.0, mix: [0.0, 0.0, 0.7], volume: 0.7,
         shift: ShiftPatch { on: false, hz: 0.0, follow: 0.0, wheel: false, pan: 1.0, up: 1.0, down: 1.0, squelch: 0.0, at: 2 },
@@ -294,6 +294,10 @@ fn frozen_it_holds_the_sound() {
     v.wheel(1.0);
     let slow = feed(&mut v, &lazy, &vec![0.0; SECOND / 4], &[], BLOCK);
     assert!(rms(&slow[SECOND / 8..]) > 0.1 * rms(&held), "{} {}", rms(&slow[SECOND / 8..]), rms(&held));
+    // and at the top it is frozen: no droop in 10 s
+    let levels = *v.listener.levels();
+    for _ in 0..10 { feed(&mut v, &lazy, &vec![0.0; SECOND], &[], BLOCK); }
+    assert_eq!(levels, *v.listener.levels());
 }
 
 #[test]
@@ -340,6 +344,11 @@ fn it_speaks_with_the_sound_at_the_side_or_with_itself() {
     let (shut, open) = (speak(&outside(), &[], &x), speak(&Patch { squelch: false, ..outside() }, &[], &x));
     println!("breakthrough: {:.1} dB with the squelch, {:.1} without", db(rms(&shut) / rms(&x)), db(rms(&open) / rms(&x)));
     assert!((db(rms(&shut) / rms(&x)) + 70.0).abs() < 0.5 && (db(rms(&open) / rms(&x)) + 50.0).abs() < 0.5);
+    let excitation = |squelch| {
+        let p = Patch { squelch, ..outside() };
+        db(rms(&feed(&mut Vocoder::new(SR), &p, &vec![0.0; x.len()], &x, BLOCK)) / rms(&x))
+    };
+    assert!((excitation(true) + 70.0).abs() < 0.5 && (excitation(false) + 60.0).abs() < 0.5, "{} {}", excitation(true), excitation(false));
 }
 
 #[test]
@@ -374,6 +383,35 @@ fn the_shifter_is_where_the_switch_says() {
     let p = Patch { shift: ShiftPatch { on: true, hz: 100.0, at: 3, squelch: 0.8, ..plain().shift }, mix: [0.7, 0.0, 0.0], ..outside() };
     assert!(peak(&feed(&mut Vocoder::new(SR), &p, &sine(100.0, 0.001, 1), &[], BLOCK)[SECOND / 2..]) < 1e-5);
     assert!(peak(&feed(&mut Vocoder::new(SR), &p, &low, &[], BLOCK)[SECOND..]) > 0.19);
+}
+
+#[test]
+fn the_shifter_starts_with_nothing_of_what_it_heard_before() {
+    let hum = sine(110.0, 0.3, 1);
+    for at in 0..4 {
+        let with = |on| Patch { mix: [0.7; 3], shift: ShiftPatch { on, hz: 100.0, at, ..plain().shift }, ..outside() };
+        let mut v = Vocoder::new(SR);
+        feed(&mut v, &with(true), &hum, &hum, BLOCK);
+        let quiet = vec![0.0; SECOND];
+        for _ in 0..2 { feed(&mut v, &with(false), &quiet, &quiet, BLOCK); }
+        let out = feed(&mut v, &with(true), &quiet, &quiet, BLOCK);
+        assert!(peak(&out) < 1e-5, "place {at}: {}", peak(&out));
+    }
+}
+
+#[test]
+fn the_reader_follows_a_real_voice_as_the_plug_in_opens() {
+    // half of its readings are within this many octaves of 116 Hz, this reader's own middle
+    let x = voice();
+    let mut r = PitchReader::new(261.6, SR);
+    let mut at: Vec<f32> = Vec::new();
+    let mut l = Listener::new(SR);
+    for x in x { l.next(x, &Motion { speed: 1.0, quick_rise: false, freeze: false }); r.next(x, plain().quality_hz, l.voiced()); if l.voiced() { at.push(r.octaves()) } }
+    at.sort_by(f32::total_cmp);
+    let middle = at[at.len() / 2];
+    let far = at.iter().filter(|o| (*o - middle).abs() > 0.7).count() as f32 / at.len() as f32;
+    println!("middle {:.0} Hz, {:.0} % far from it", middle.exp2(), 100.0 * far);
+    assert!((100.0..135.0).contains(&middle.exp2()) && far < 0.08);
 }
 
 #[test]

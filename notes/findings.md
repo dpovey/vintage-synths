@@ -1447,13 +1447,15 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
 - **F-528** (2026-12-30, measured) Talk-E76's bands peak within 0.5 % of those centres, pass their neighbour's centre at -14.9 to -16.1 dB where the brochure says -16, and fall by 23.5 to 25.4 dB an octave where it says 24. All open they
   add up to within 1.9 dB from 260 Hz to 6.2 kHz and 3.7 dB from 60 Hz to 14 kHz, at 44.1, 48 and 96 kHz. With each band off by up to the brochure's 3 % the ripple is 11.4 dB. Evidence:
   `crates/synth-dsp/src/vocoder/full/tests.rs`.
-- **F-529** (2026-12-30, measured) The frequency shifter keeps the other side and the unshifted sound at least 92 dB down, and the carrier 155 dB, from 20 Hz to 20 kHz with shifts of 7, 100 and 1000 Hz at 44.1, 48 and 96 kHz.
+- **F-529** (2026-12-30, measured) Where the brochure asks for a carrier under -60 dB, the frequency shifter is at -155 dB; it keeps the other side and the unshifted sound at least 92 dB down, from 20 Hz to 20 kHz with shifts of 7, 100 and 1000 Hz at 44.1, 48 and 96 kHz.
   Evidence: `crates/synth-dsp/src/freq_shift/tests.rs`.
 - **F-530** (2026-12-30, measured) With the measure and voice of F-155, Talk-E76 scores 0.95 with a chord of ramps or squares, 0.97 with noise and 0.83 with one low note, against Talk-E77's 0.96, 0.95, 0.97 and 0.87; the chord alone gives
   -0.19. Narrow bands ring for longer, and a low note leaves some without a harmonic. Nobody has listened. Evidence: `plugins/talke76/src/voice/tests.rs`.
 - **F-531** (2026-12-30, measured) Moving Talk-E77's followers and filters into code shared with Talk-E76 left it as it was: 16 of 16 renders and all 182 parameters are identical. Evidence: `scripts/same_sound.py`, `scripts/parameters.sh`.
 - **F-532** (2026-12-30, measured) Talk-E76 takes 0.9 % (1.0 % with the shifter on) of one core of an Apple M5 Pro with a voice and four keys, at 48 kHz, and adds no latency. Evidence: `scripts/check.sh` (`talke76`).
-- **F-533** (2026-12-30, estimate) Set by us, not sourced: how the filters are built and the corners of the outer two, that pins in one column add up, the balance of the bands, the threshold between voiced and unvoiced, what QUALITY does, the
+- **F-534** (2026-12-30, measured) Both of Talk-E76's Audio Units pass auval, the `aufx` with F-74's warning about MIDI. They were not installed: a copy of auval registered them in its own process, as Intel code under Rosetta.
+  Not run on the Apple silicon build, nor tried in Logic or MainStage. Evidence: `auval -v aumf Tk76 Dpvy` and `auval -v aufx Ti76 Dpvy`.
+- **F-533** (2026-12-30, estimate) Set by us, not sourced: how the filters are built and the corners of the outer two, that pins in one column add up, the balance of the bands, the threshold between voiced and unvoiced, how the pitch extractor counts, the
   shifter's method and squelch, and all levels. Affects: any claim that it sounds like the original.
 
 ## Doctor Who theme (1980)

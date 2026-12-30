@@ -10,9 +10,9 @@
     "osc2_pitch": -2.27,
     "osc2": 0.5,
     "osc2_wave": 1,
-    "osc1_hz": 196.0,
-    "osc2_hz": 196.0,
-    "zero": 196.0,
-    "volume": 0.76
+    "osc1_hz": 116.54,
+    "osc2_hz": 116.54,
+    "zero": 116.54,
+    "volume": 0.84
   }
 }

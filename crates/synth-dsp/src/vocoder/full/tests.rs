@@ -89,7 +89,7 @@ fn followers_have_54_db_and_freeze_does_not_droop() {
     };
     let (slow, fast) = (settle(1), settle(20));
     println!("half way up in {:.1} ms at 205 Hz, {:.2} ms at 7888", 1e3 * slow, 1e3 * fast);
-    assert!(slow / fast > 5.0);
+    assert!((slow - 0.050).abs() < 0.005 && (fast - 0.0020).abs() < 0.0003);
     let mut l = loud;
     let held = *l.levels();
     for _ in 0..SR as usize { l.next(0.3, &Motion { freeze: true, ..EVEN }) }

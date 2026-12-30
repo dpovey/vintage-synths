@@ -81,6 +81,12 @@ fn dial(name: &str, default: f32, min: f32, max: f32) -> FloatParam {
     FloatParam::new(name, default, FloatRange::Skewed { min, max, factor: 0.25 }).with_unit(" Hz").with_value_to_string(Arc::new(text))
 }
 
+/// The low-pass before the pitch is read, from 1000 Hz at the knob's 0, erratic, to 100 Hz at 10, normal.
+fn quality() -> FloatParam {
+    const UP: FloatRange = FloatRange::Skewed { min: 100.0, max: 1000.0, factor: 0.5 };
+    FloatParam::new("Pitch Quality", 150.0, FloatRange::Reversed(&UP)).with_unit(" Hz").with_value_to_string(formatters::v2s_f32_rounded(0))
+}
+
 const FOLLOW: &[&str] = &["Variable", "Off", "Calibrated"];
 const TONE_GATE: &[&str] = &["Voiced", "Off", "On"];
 const SIDE_GATE: &[&str] = &["Voiced", "On", "Unvoiced"];
@@ -107,7 +113,7 @@ impl<const INSERT: bool> Default for TalkParams<INSERT> {
             Int(button("Squelch", true)),
             Int(choice("Speech Path", 0, &["Direct", "Equaliser"])),
             Int(choice("Bands", 0, &["Exact", "Within 3 %"])),
-            Float(hertz("Pitch Quality", 300.0, 100.0, 1000.0, 2.0)),
+            Float(quality()),
             Float(dial("Pitch Zero", IN_TUNE, 50.0, 1000.0)),
             Float(amount("Slew", 1.0)),
             Int(choice("Freeze", 1, &["Frozen", "Run"])),
@@ -171,9 +177,9 @@ fn front() -> Panel {
         let x = 538.0 + 158.0 * n as f32;
         [
             bay(["VCO  1", "VCO  2"][n], x, 98.0, 154.0, 352.0).place(x + 106.0, 410.0, at(Ix::osc1, "Level", Knob))
-                .place(x + 34.0, 262.0, at(Ix::osc1_wheel, "Wheel", OFF_ON)).place(x + 78.0, 262.0, at(Ix::osc1_follow, "Pitch", READER))
-                .place(x + 122.0, 262.0, at(Ix::osc1_keys, "Plays", Switch(&["Drone", "Keys"])))
-                .place(x + 34.0, 350.0, at(Ix::osc1_wave, "Wave", Switch(&["~saw", "~square"]))).place(x + 106.0, 340.0, at(Ix::osc1_gate, "", Switch(&["V", "Off", "On"]))),
+                .place(x + 34.0, 269.0, at(Ix::osc1_wheel, "Wheel", OFF_ON)).place(x + 78.0, 269.0, at(Ix::osc1_follow, "Pitch", READER))
+                .place(x + 122.0, 269.0, at(Ix::osc1_keys, "Plays", Switch(&["Drone", "Keys"])))
+                .place(x + 34.0, 354.0, at(Ix::osc1_wave, "Wave", Switch(&["~saw", "~square"]))).place(x + 106.0, 340.0, at(Ix::osc1_gate, "", Switch(&["V", "Off", "On"]))),
             more(blue).place(x + 77.0, 146.0, at(Ix::osc1_hz, "Frequency", Silver(false))).place(x + 77.0, 212.0, at(Ix::osc1_pitch, "Pitch", Tuning)),
         ]
     };

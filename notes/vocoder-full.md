@@ -26,10 +26,12 @@ says where it comes from: the maker's figures, the panel of a real unit, the 200
 | At the neighbour's centre | 16 dB down | Brochure p. 4 | 14.9 to 16.1 dB |
 | Slope | 24 dB an octave | Brochure p. 4 | 23.5 to 25.4 dB |
 | Tolerance of a centre | 3 % | Brochure p. 4 | BANDS at WITHIN 3 %, one fixed draw |
-| All bands open | no figure | | level within 1.9 dB from 260 Hz to 6.2 kHz, 3.7 dB from 60 Hz to 14 kHz; 11.4 dB with WITHIN 3 % |
+| All bands open | no figure | | level within 1.9 dB from 260 Hz to 6.2 kHz, 3.7 dB from 60 Hz to 14 kHz; 11.4 dB from 260 Hz to 7.5 kHz with WITHIN 3 % |
 | Leakage past the bands | speech 50 dB down, excitation 60 dB, both 70 dB with the squelch | Brochure p. 4 | the same, set as levels |
-| Pitch extractor | 50 to 1000 Hz | Brochure p. 4 | within 5 cents over that range |
+| Pitch extractor | 50 to 1000 Hz, after a low-pass of 100 to 1000 Hz that QUALITY sets | Brochure p. 4; which end is which, film | within 5 cents over that range for a steady buzz, with the low-pass at 1.4 times its pitch; on the test voice, as the plug-in opens, 5 % of the time it reads more than 0.7 octave from the voice's middle |
+| Full PITCH knob | 2.2 octaves for each octave of the voice: 1.1 V against 0.5 V an octave | Brochure p. 4 | the same |
 | Shifter | 0.05 Hz to 1 kHz, up and down at once, with a place switch A to D | Brochure pp. 2 to 4, film | 0 to 1 kHz; see [the shifter](#the-shifter) |
+| The shifter's carrier | under -60 dB | Brochure p. 4 | -155 dB |
 | Oscillators | 1 Hz to 10 kHz, ramp and square, PITCH from -5 to +5 | film | the same |
 | Meters | three peak programme meters, 1 to 7; 10 ms up, 2.5 s down | film; Review | the same |
 | Gates | V, off and on; V, on and UV; on, off and UV | film | the same |
@@ -55,18 +57,19 @@ those notches. Which is closer to a unit as sold isn't known.
 - **The balance of the bands:** higher bands are turned down by 3 dB an octave, and the highest by 6 dB more, so that the test voice comes out about as bright as it went in.
 - **The threshold** between voiced and unvoiced, set on the test voice.
 - **The shifter's method,** the range of its squelch, and a 12 ms fade when it is moved.
-- **The pitch extractor's method,** and what QUALITY does: a cutoff of 100 to 1000 Hz before the pitch is read.
-- **PITCH fully up** is 2.2 octaves for each octave of the voice, and the scale of COLOUR is 100 Hz to 16 kHz.
+- **How the pitch extractor counts** cycles, and QUALITY at 150 Hz as the plug-in opens, which suits a low voice.
+- **COLOUR:** one pole down from 100 Hz to 16 kHz. The brochure says a low-pass of low Q, which may have two.
 - **The levels** of the oscillators, the noise and the vocoder, the knobs' law, and 4 on a meter at 18 dB below full scale.
 - **Keys:** eight notes at once, KEYS or DRONE for each oscillator, bend and glide. KEY SPREAD is the original's PITCH SPREAD with a range of our own.
 - **The mod wheel** in place of the external control voltages: up to two octaves up for an oscillator or the shift, and SLEW down to a freeze.
+- **Excitation B is the voice.** The original has two inputs for other sounds; an Audio Unit in Logic has one side chain.
 - **SPEECH PATH:** the equaliser goes into the mixer; the original has a socket for it.
 - **Left out:** the spectrum display, the sockets and voltage inputs, and the pitch extractor's own output with its scaling.
 
 ## The shifter
 
 `synth_dsp::freq_shift` turns the sound by a quarter of a cycle against itself with two chains of all-pass filters, and multiplies both by a sine and a cosine. The sum is the
-shift up and the difference the shift down. Measured from 20 Hz to 20 kHz, with shifts of 7, 100 and 1000 Hz at 44.1, 48 and 96 kHz:
+shift down and the difference the shift up. Measured from 20 Hz to 20 kHz, with shifts of 7, 100 and 1000 Hz at 44.1, 48 and 96 kHz:
 
 | What should not be there | At most |
 |---|---|
@@ -74,7 +77,7 @@ shift up and the difference the shift down. Measured from 20 Hz to 20 kHz, with 
 | the sound itself, not shifted | -92 dB |
 | the carrier | -155 dB |
 
-These are far better than an analogue shifter of 1976 could do, and no figure for the original's was found. A real one would let some of each through.
+The brochure gives a figure only for the carrier, under -60 dB. An analogue shifter of 1976 would let more of the first two through.
 
 ## Checks
 

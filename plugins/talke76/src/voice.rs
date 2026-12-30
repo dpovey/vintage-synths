@@ -160,6 +160,12 @@ struct Shifter {
     gate: f32,
 }
 impl Shifter {
+    /// Anew at this place, with nothing left of what it heard before.
+    fn start(&mut self, at: u8) {
+        self.at = at;
+        self.core.clear();
+        (self.follower, self.gate) = (0.0, 1.0);
+    }
     /// What goes on from place `here`.
     #[inline]
     #[allow(clippy::too_many_arguments)]
@@ -314,8 +320,7 @@ impl Engine for Vocoder {
         if !self.frozen { self.listener.clear() }
         self.speaker.clear();
         self.reader.clear();
-        self.shifter.core.clear();
-        (self.shifter.follower, self.shifter.gate) = (0.0, 1.0);
+        self.shifter.start(self.shifter.at);
         self.meters = [Ppm::default(); 3];
         (self.colour, self.quiet_s) = (0.0, 1.0);
     }
@@ -352,7 +357,9 @@ impl Engine for Vocoder {
         }
         if self.fresh { (self.pins, self.fresh) = ([p.pins; 2], false) }
 
-        let motion = Motion { speed: p.slew * (1.0 - p.slew_wheel * self.wheel), quick_rise: false, freeze: !p.run };
+        // the knob's 0 is a freeze too, as on the original
+        let speed = p.slew * (1.0 - p.slew_wheel * self.wheel);
+        let motion = Motion { speed, quick_rise: false, freeze: !p.run || speed < 1e-3 };
         self.frozen = motion.freeze;
 
         let on = |x: bool| x as u8 as f32;
@@ -382,12 +389,9 @@ impl Engine for Vocoder {
             let sung = self.reader.octaves() - zero;
 
             // the shifter: it moves while it is faded out
+            if p.shift.on && self.shifter.share <= 0.0 { self.shifter.start(p.shift.at) }
             let stays = p.shift.on && p.shift.at == self.shifter.at;
             self.shifter.share = (self.shifter.share + if stays { dt } else { -dt } / REPATCH_S).clamp(0.0, 1.0);
-            if p.shift.on && self.shifter.share <= 0.0 {
-                self.shifter.at = p.shift.at;
-                self.shifter.core.clear();
-            }
             let hz = (shift_hz * (shift_follow * sung + shift_wheel * wheel * WHEEL_OCTAVES).min(10.0).exp2()).min(5000.0);
             let shifter = &mut self.shifter;
             let mut shift = |here: u8, x: f32| shifter.next(here, x, hz, pan, shift_up, shift_down, p.shift.squelch, dt);
