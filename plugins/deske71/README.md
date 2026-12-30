@@ -98,5 +98,5 @@ Faders: the eight channels, and reverberation 1's level. Knobs: the frequencies 
 - **Ours:** green pins, silence until the first touch, the song's clock, the page of bars, and one MIDI keyboard shared as two.
 
 Ranges, levels and connections follow the maker's specification and a restored unit's manual. Most circuits follow the maker's own drawings: oscillators, noise, high-pass filters, octave bank, ring modulators, reverberation drive, followers and
-channels. The low-pass filters' own drawing is missing: they have the parts from the layout of their board, connected as in the maker's smaller VCS3. The springs are ours. Its sound has not been compared with a real unit.
+channels. The low-pass filters' own drawing is missing: they have the parts from the layout of their board, connected as in the maker's smaller VCS3. The springs reach as far down and up as the maker's specification says; the rest of their sound is ours. Its sound has not been compared with a real unit.
 [How it is built](../../notes/deske71.md). Where the numbers come from: [findings](../../notes/findings.md#desk-e71-based-on-the-ems-synthi-100).

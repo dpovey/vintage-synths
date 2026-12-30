@@ -63,7 +63,8 @@ The drawings confirm what was there for the slew limiters (32/12), the envelopes
 **The low-pass filters' own sheet, 32/00 sheet 1, isn't in the scan.** Their circuit is put together from two of EMS's drawings: the layout of the filter board, 33/00, which gives the Synthi 100's parts and is [shown in a film](https://www.youtube.com/watch?v=sIZ5wX58E2M) at 9:28 to 9:35, and the
 sheet of the VCS3's filter, page 6 of [YuSynth's scan](http://yusynth.net/VCS3/EMS-VCS3-schema.pdf), which gives the connections and has the same part numbers. Solved with the VCS3's values, it comes within 0.6 V of every voltage printed on that sheet.
 
-**Without a circuit drawing, and left as they were:** the sequencer's logic and converters, the springs' own data and the meters. The springs are duller than the specification's "useful" 30 Hz to 12 kHz ([F-544](findings.md#desk-e71-based-on-the-ems-synthi-100)).
+**Without a circuit drawing, and left as they were:** the sequencer's logic and converters, the springs' own data and the meters. The springs' range follows the specification's "useful" 30 Hz to 12 kHz: 2 dB and 7 dB
+down there, against 1 kHz ([F-553](findings.md#desk-e71-based-on-the-ems-synthi-100)). How many decibels "useful" allows, and which tanks EMS bought, isn't known.
 
 **Drawn, and left as they were on purpose,** because they would move saved patches or make playing late:
 

@@ -1032,9 +1032,6 @@ Sources:
 - **F-540** (2026-12-30, measured) Only Desk-E71 changed with the new circuits: 487 renders of the other synths and effects are the same to the last bit, and all 21 of Desk-E71 differ. Its parameters are the same 242, with the same names, ranges and defaults. Evidence: `scripts/same_sound.py`, `scripts/parameters.sh`.
 - **F-542** (2026-12-30, measured) What folds back in Desk-E71 is 73 dB below a ramp or a square at 523 Hz, 63 dB at 2.1 kHz and 60 dB at 4.2 kHz; 67, 58 and 59 dB for one that another holds in step; at least 95 dB for a triangle.
   Evidence: `cargo test --release -p deske71 folds -- --ignored --nocapture`.
-- **F-544** (2026-12-30, measured) Desk-E71's springs are duller than the Specification: it gives them a "useful frequency range" of 30 Hz to 12 kHz (Drawings, page 6). Ours, against 1 kHz, are 9 dB down at 32 Hz, 6 dB at 4 kHz, 14 dB at 8 kHz and 21 dB at 12 kHz.
-  Their colour is Grid-E71's guess. The Specification doesn't say how many decibels "useful" allows, nor whether the chirps reach that high, and the drawings don't name the spring unit, so nothing was changed. F-347 checked the springs' times and decay only.
-  Evidence: `crates/synth-dsp/src/springs.rs` (`TOP_HZ`, `FOOT_HZ`), noise through the reverberation at full mix. Affects: any claim that the reverberation sounds like a Synthi 100's.
 - **F-346** (2026-12-29, unverified, sourced) The Synthi 100 has two envelope followers and three slew limiters, not one of each as EMS's product list suggests, and also a random voltage generator, two joysticks, eight output channels, an
   oscilloscope and a frequency meter (Specification, Manual).
 - **F-347** (2026-12-29, measured) The figures of F-345 hold in the engine: ranges and dials, volts, the envelope's times and 60 dB, 0.5 V for 6 dB, ring modulator inputs 60 dB down, bands, springs. The low-pass filters sing within 32 cents of their dial from 100 Hz to
@@ -1048,9 +1045,7 @@ Sources:
 - **F-382** (2026-12-29, negative) No recording of single sounds of a Synthi 100 was found, free or sold, so Desk-71 stays uncompared. Evidence: `notes/recordings.md`. Affects: any claim that it sounds like a Synthi 100.
 - **F-545** (2026-12-30, estimate, sourced) The Synthi 100's reverbs are two separate, identical short spring tanks, side by side on a tray under the card racks, each with its transducers' solder tags at the two ends of one long side. Seen in a photograph of the one in the Pete Townshend collection
   at the University of West London ("EMS Synthi 100 Repair Part 1 – Diagnosis", Really Nice Audio, youtube.com/watch?v=qWv8j3q0tFE, from about 0:20). Against the 19-inch rack above, a tank's flange is 22 cm long if it is level with the rack's front and at most 35 cm if it is as deep as the panel behind,
-  which fits the common 9¼-inch tank and not the 17-inch one. No maker or type number can be read, so its response is still unknown. Affects: F-544.
-- **F-546** (2026-12-30, measured) With transducers that reach from 30 Hz to 12 kHz (`Springs::reaching`), Desk-E71's reverb is, against 1 kHz, 2 dB down at 32 Hz, 2 dB at 4 kHz, 4 dB at 8 kHz and 7 dB at 12 kHz. Eleven patches that lean on it play up to 2.2 dB louder. Grid-E71 and Wire-Om75, which share the springs,
-  are the same to the last bit (40 renders). On trial: it goes in only if it is preferred by ear. Affects: F-544.
+  which fits the common 9¼-inch tank and not the 17-inch one. No maker or type number can be read, so its response is still unknown. Affects: F-553.
 - **F-547** (2026-12-30, unverified, sourced) The Synthi 100's low-pass filter has the parts of the diode ladder that Desk-E71 already has: two columns of seven diodes (D10 to D23, 1N4148) and four equal capacitors (C33 to C36, 100 nF), placed beside the lower four.
   EMS's layout of the board, drawing 33/00 of 14.4.71, gives the parts and is shown at 9:28 to 9:35 of "Fixing a Real EMS SYNTHI 100!!" (Hack Modular, youtube.com/watch?v=sIZ5wX58E2M); the board itself, with the same diodes and capacitors, is at 19:28 to 19:38.
   The numbers and most values that can be compared are those of the Synthi A's circuit ([a fragment](https://www.keithrobertmurray.com/img/synthi-a-rebuild/synthi-a-filter-schematic.jpg)), which has three diodes in a row at the top; its C37 is 100 µF against 80. The layout shows no wiring: that the ladder is connected alike is read from the numbers,
@@ -1070,6 +1065,9 @@ Sources:
   Evidence: `cargo test --release -p deske71 cost -- --ignored --nocapture`.
 - **F-552** (2026-12-30, measured) RESPONSE was moved in the 15 patches that use filters 1 to 4, to the setting with the same feedback as before, and all 20 patches were levelled again: they play their demo phrases at −18.1 to −17.9 LUFS with true peaks of at most −1.9 dBTP. Nobody has judged them by ear.
   487 renders of the other synths and effects are the same to the last bit. Evidence: `notes/levels.tsv`, `scripts/levels.py`, `scripts/same_sound.py`.
+- **F-553** (2026-12-30, measured) Desk-E71's springs reach the Specification's "useful frequency range" of 30 Hz to 12 kHz (Drawings, page 6): against 1 kHz they are 2 dB down at 32 Hz, 2 dB at 4 kHz, 4 dB at 8 kHz and 7 dB at 12 kHz. Chosen because the Specification is the only evidence; nobody has compared them by ear.
+  It doesn't say how many decibels "useful" allows, nor whether the chirps reach that high, and the spring unit isn't known (F-545). Grid-E71 and Wire-Om75 keep the darker springs, the same to the last bit. Evidence: `Springs::reaching` in `crates/synth-dsp/src/springs.rs`, `plugins/deske71/src/voice.rs` (`REACH_HZ`).
+  Affects: any claim that the reverberation sounds like a Synthi 100's.
 
 ### String-A74 (based on the ARP Solina String Ensemble)
 
@@ -1554,6 +1552,13 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
 - **F-348** (2026-12-29, measured) One late step puts a loop through a filter and a ring modulator 7, 7 and 10 cents sharp at 0.3, 0.9 and 2.7 kHz, against the same patch at eight times the rate. Random pins with extreme knobs stay finite and within their limits.
   Evidence: `plugins/deske71/src/voice/tests.rs`.
   Superseded by F-550 (2026-12-30): measured with the low-pass filters of F-548.
+- **F-544** (2026-12-30, measured) Desk-E71's springs are duller than the Specification: it gives them a "useful frequency range" of 30 Hz to 12 kHz (Drawings, page 6). Ours, against 1 kHz, are 9 dB down at 32 Hz, 6 dB at 4 kHz, 14 dB at 8 kHz and 21 dB at 12 kHz.
+  Their colour is Grid-E71's guess. The Specification doesn't say how many decibels "useful" allows, nor whether the chirps reach that high, and the drawings don't name the spring unit, so nothing was changed. F-347 checked the springs' times and decay only.
+  Evidence: `crates/synth-dsp/src/springs.rs` (`TOP_HZ`, `FOOT_HZ`), noise through the reverberation at full mix. Affects: any claim that the reverberation sounds like a Synthi 100's.
+  Superseded by F-553 (2026-12-30): the springs reach the Specification's range.
+- **F-546** (2026-12-30, measured) With transducers that reach from 30 Hz to 12 kHz (`Springs::reaching`), Desk-E71's reverb is, against 1 kHz, 2 dB down at 32 Hz, 2 dB at 4 kHz, 4 dB at 8 kHz and 7 dB at 12 kHz. Eleven patches that lean on it play up to 2.2 dB louder. Grid-E71 and Wire-Om75, which share the springs,
+  are the same to the last bit (40 renders). On trial: it goes in only if it is preferred by ear. Affects: F-544.
+  Superseded by F-553 (2026-12-30): decided by the Specification, not by ear.
 - **F-128** (2026-12-29, measured) Phase-74's delay is within 0.05 ms of its knob from 0.1 to 30 ms, and at 1 ms it cuts more than 20 dB at 0.5, 1.5 and
   9.5 kHz and less than 0.5 dB between. Switching it on at a mix of 15 to 50 % changes the level by 0.2 to 0.8 dB. It costs
   0.28 % of one core at 48 kHz on an M5 Pro. Evidence: `crates/synth-dsp/src/fx/tests.rs`,
