@@ -14,6 +14,7 @@ pub mod env;
 pub mod external;
 pub mod filter;
 pub mod fm;
+pub mod folded;
 pub mod freq_shift;
 pub mod fx;
 pub mod highpass;

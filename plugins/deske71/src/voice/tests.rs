@@ -136,8 +136,8 @@ fn the_slowest_wave_takes_forty_seconds() {
 
 #[test]
 fn levels_at_eight_give_a_volt() {
-    let p = patch(&[("osc1_sine", 0.8), ("noise1_level", 0.8), ("filter1_response", 1.0), ("filter5_response", 0.9), ("filter5_freq", 500.0)]);
-    for (row, want, slack) in [(J::osc1_sine, 2.0, 0.1), (J::osc1_ramp, 2.0, 0.2), (J::osc7_square, 2.0, 0.3), (J::osc7_tri, 2.0, 0.05), (J::osc12_tri, 2.0, 0.05), (J::noise1, 1.75, 0.2)] {
+    let p = patch(&[("osc1_sine", 0.8), ("noise1_level", 0.8), ("filter1_response", 1.0), ("filter5_response", 0.6), ("filter5_freq", 500.0)]);
+    for (row, want, slack) in [(J::osc1_sine, 2.0, 0.1), (J::osc1_ramp, 2.0, 0.2), (J::osc7_square, 2.0, 0.3), (J::osc7_tri, 2.0, 0.05), (J::osc12_tri, 2.0, 0.05), (J::noise1, 1.5, 0.2)] {
         near(swing(&steady(&p, "", row, 60)), want, slack);
     }
     // the filters sing at about that
@@ -205,16 +205,13 @@ fn only_what_is_heard_runs() {
 }
 
 #[test]
-fn an_oscillator_started_again_by_another_takes_its_pitch() {
-    let p = patch(&[("osc1_freq", 700.0), ("osc7_freq", 700.0), ("osc2_freq", 200.0)]);
-    for (n, row) in [(1, "osc1_ramp"), (7, "osc7_tri"), (7, "osc7_square")] {
-        let x = steady(&p, &format!("osc2_ramp > osc{n}_sync"), jack(row), 60);
-        let (own, other) = ((1..8).map(|k| level(&x, 200.0 * k as f64)).fold(0.0, f64::max), level(&x, 700.0));
-        assert!(own > 0.15 && other < 0.01 * own, "{row}: {own} {other}");
+fn an_oscillator_is_pulled_into_step_by_another() {
+    for (n, row) in [(1, "osc1_ramp"), (7, "osc7_tri"), (10, "osc10_tri")] {
+        let at = |hz: f32| hertz(&volts(&patch(&[("osc2_freq", 50.0), (&format!("osc{n}_freq"), hz)]), &format!("osc2_ramp > osc{n}_sync"), jack(row), 60, 9.0, 4.0)[SR as usize..]);
+        near(at(152.0), 150.0, 0.1);
+        near(at(148.0), 150.0, 0.1);
+        near(at(172.0), 172.0, 1.5);
     }
-    // the slow ones too, from a sound on the other matrix: 3 Hz goes up through nothing within a tenth of a second
-    let p = patch(&[("osc10_freq", 3.0), ("osc2_freq", 10.0), ("osc10_tri", 0.8)]);
-    near(hertz(&volts(&p, "osc2_ramp > osc10_sync", J::osc10_tri, 60, 9.0, 3.0)), 10.0, 0.1);
 }
 
 #[test]
@@ -241,7 +238,7 @@ fn the_filters_pass_what_they_should() {
     };
     let drop = |n: usize, cutoff: f32, a: f32, b: f32| db(through(n, cutoff, b) / through(n, cutoff, a));
     near(drop(1, 500.0, 2000.0, 4000.0), -20.0, 3.0);
-    near(drop(5, 4000.0, 800.0, 400.0), -18.0, 2.0);
+    near(drop(5, 4000.0, 800.0, 400.0), -11.5, 0.3);
     assert!(drop(1, 8000.0, 200.0, 400.0).abs() < 0.5);
     assert!(drop(5, 100.0, 1600.0, 3200.0).abs() < 0.5);
 }
@@ -255,9 +252,9 @@ fn the_filter_bank_has_a_band_for_each_octave() {
             p.0[setting(id)] = 0.8;
             rms(&steady(&p, "osc1_sine > bank_in", J::bank, 60))
         };
-        near(db(at(hz) * 2f32.sqrt()), 0.0, 0.5);
+        near(db(at(hz) * 2f32.sqrt()), 0.0, 1.2);
         let off = db(at(if i < 7 { 2.0 * hz } else { 0.5 * hz }) / at(hz));
-        assert!((-10.0..-5.0).contains(&off), "{id}: {off}");
+        assert!((-18.0..-14.0).contains(&off), "{id}: {off}");
     }
 }
 
@@ -574,7 +571,7 @@ fn one_late_step_costs_little_in_a_loop() {
 fn folds() {
     for (row, pins) in [("osc1_ramp", ""), ("osc7_square", ""), ("osc7_tri", ""), ("osc1_ramp", ", osc2_ramp > osc1_sync"), ("osc7_square", ", osc2_ramp > osc7_sync")] {
         for hz in [523.0f64, 2093.0, 4186.0] {
-            let slave = if pins.is_empty() { hz } else { 2.37 * hz } as f32;
+            let slave = if pins.is_empty() { hz } else { 2.03 * hz } as f32;
             let p = patch(&[("osc1_freq", slave), ("osc7_freq", slave), ("osc2_freq", hz as f32), ("out1_level", 0.7)]);
             let mut v = with(&format!("{row} > ch1{pins}"));
             v.note_on(60, 1.0, &p);

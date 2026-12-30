@@ -1,6 +1,7 @@
 //! Desk-E71's sound: every module of the studio, joined only by the pins of two matrices. The rows carry the volts of the original's specification.
 //! notes/findings.md says what is sourced and what is only plausible; notes/deske71.md how it all fits together.
 
+use crate::circuits::{Bank, Follower, HIGH_SUM_HZ, HighPass, Lift, Ring, SUM_HZ, Tone, ToneParts, pan, pole};
 use crate::keys::{Manuals, Share};
 use crate::places::{self, J, MODULES, PLACES};
 use crate::sequencer::{Halt, Input, Sequencer};
@@ -9,16 +10,13 @@ use crate::wires::{self, MOST, Wires};
 use synth_dsp::{
     Noise,
     arp::Transport,
-    crest::{Crest, damping},
     diode::{EvenLadder, even_feedback},
-    measure::{Jumps, MeanLevel, Slew, WaveTimer},
-    multimode::{Svf, Tuned},
+    folded::{PULL, Pair, SineRamp},
+    measure::{Jumps, Slew, WaveTimer},
     overload,
     oversample::Decimate2,
-    shapes::{Bent, Leaning},
     springs::Springs,
     stages::{Mode, Stages},
-    tilt::Tilt,
     trapezoid::loudness,
 };
 use std::sync::Arc;
@@ -60,14 +58,12 @@ const MIDDLE_C: f32 = 261.626;
 const NOISE: f32 = 0.87;
 /// What an amplifier can put on a row.
 const RAIL: f32 = 5.0;
-/// Volts that reach a low-pass and a high-pass filter's diodes as one, and their own hiss, which also starts their oscillation.
-const FILTER_IN: [f32; 2] = [0.7, 1.7];
+/// Volts that reach a low-pass filter's diodes as one, and the filters' own hiss, which also starts their oscillation.
+const FILTER_IN: f32 = 0.7;
 const HISS: f32 = 2e-5;
-/// A filter's frequency moves an octave in no less than this.
+/// A low-pass filter's frequency moves an octave in no less than this.
 const FILTER_SLEW_S: f32 = 0.002;
-const BANK_Q: f32 = 1.4;
-/// Peak volts a ring modulator takes cleanly, and how much of each input leaks through.
-const RING_IN: f32 = 0.75;
+/// How much of each input leaks through a ring modulator.
 const LEAK: f32 = 0.001;
 /// Most volts from a random voltage, a trapezoid, a key; from a joystick; from how fast a key was struck.
 const SLOW: f32 = 2.5;
@@ -78,8 +74,13 @@ const PRESSED: f32 = 0.1;
 /// The springs: how long a note takes through each, and to die away. The second pair is a little longer, so that two can fill a stereo picture.
 const PASS_S: [[f32; 2]; 2] = [[0.035, 0.040], [0.0362, 0.0413]];
 const DIES_S: f32 = 2.4;
-/// Makes the springs as loud as what goes in, for a steady noise.
+/// Makes the springs as loud as what goes in, for a steady noise; and the share of them that is left with the mix all the way down.
 const WET: f32 = 2.0;
+const LEAST_WET: f32 = 0.024;
+/// A random voltage moves a volt in no less than this: 5 uF through 4.7 k and 1.5 k.
+const JUMP_S: f32 = 0.0023;
+/// The two poles that smooth the pitch converter's voltage: 18 k and 0.22 uF each.
+const PITCH_HZ: f32 = 40.2;
 /// Full scale of the host for a volt at an output.
 const LOUDNESS: f32 = 0.25;
 /// Semitones the pitch wheel bends while there is no pin in the left joystick's sideways row.
@@ -107,12 +108,6 @@ fn per_octave(knob: f32) -> f32 {
     OCTAVE * 10f32.powf(knob - 0.5)
 }
 
-/// An oscillator with a square and a triangle, each with its own shape.
-#[derive(Clone)]
-struct Pair {
-    square: Leaning,
-    tri: Leaning,
-}
 /// Finds when a switch or a key's voltage comes on.
 #[derive(Clone, Copy, Default)]
 struct Press(bool);
@@ -143,18 +138,21 @@ pub struct Desk {
     /// What each row carries, in volts.
     pub volts: [f32; wires::COUNT],
     run: u64,
-    bent: [Bent; 6],
+    sines: [SineRamp; 6],
     pairs: [Pair; 6],
-    sync: [Rise; 12],
+    /// What reaches the oscillators' and the filters' frequencies from their columns.
+    bent: [f32; 20],
     white: [Noise; 2],
-    colour: [Tilt; 2],
+    /// The noise amplifiers' lower and upper ends.
+    amps: [[f32; 2]; 2],
+    colour: [Tone; 2],
     hiss: Noise,
     low: [EvenLadder; 4],
-    high: [Crest; 4],
-    /// Where the filters' frequencies are, in octaves above 1 Hz.
-    pitch: [f32; 8],
-    bank: [Svf; 8],
-    bands: [Tuned; 8],
+    high: [HighPass; 4],
+    /// Where the low-pass filters' frequencies are, in octaves above 1 Hz.
+    pitch: [f32; 4],
+    bank: Bank,
+    rings: [Ring; 3],
     stages: [Stages; 3],
     heights: [f32; 3],
     trigger: [Rise; 3],
@@ -163,8 +161,11 @@ pub struct Desk {
     wet_in: [f32; 2],
     wet: [[f32; 2]; 2],
     jumps: Jumps,
-    followers: [MeanLevel; 2],
+    /// The random voltages, which don't jump quite at once.
+    moves: [Slew; 2],
+    followers: [Follower; 2],
     timer: WaveTimer,
+    timed: [f32; 2],
     slews: [Slew; 3],
     seq: Sequencer,
     /// Its clock, reset, start and stop columns.
@@ -176,8 +177,9 @@ pub struct Desk {
     /// The song plays, and has started since the last block.
     song: bool,
     due: bool,
-    tones: [Tilt; 8],
-    tone_k: f32,
+    tones: [Tone; 8],
+    lifts: [Lift; 8],
+    parts: Parts,
     dec: [Decimate2; 2],
     dc: [(f32, f32); 2],
     /// The settings as they were last read, what they come to, and that smoothed.
@@ -203,6 +205,36 @@ pub struct Desk {
     counter: WaveTimer,
     hertz: Option<f32>,
     scope: Scope,
+}
+
+/// What the circuits' parts come to at this sample rate: twice the host's, but for the last two.
+struct Parts {
+    sum: f32,
+    high_sum: f32,
+    ring: [f32; 2],
+    noise: [f32; 2],
+    noise_tone: ToneParts,
+    tone: ToneParts,
+    lift: f32,
+    slow_sum: f32,
+    pitch: f32,
+}
+impl Parts {
+    fn new(sr: f32) -> Self {
+        let two = 2.0 * sr;
+        Self {
+            sum: pole(SUM_HZ, two),
+            high_sum: pole(HIGH_SUM_HZ, two),
+            ring: Ring::poles(two),
+            // 22 nF and 100 k ahead of an amplifier that makes 46 times as much of what is below 21 kHz
+            noise: [pole(72.0, two), pole(21e3, two)],
+            noise_tone: ToneParts::new(two, 10e3, 2.24),
+            tone: ToneParts::new(two, 1e9, 1.70),
+            lift: Lift::pole(two),
+            slow_sum: pole(SUM_HZ, sr),
+            pitch: pole(PITCH_HZ, sr),
+        }
+    }
 }
 
 /// The oscilloscope's traces: a sweep starts when the first goes up through nothing, or after a while without that.
@@ -255,11 +287,16 @@ impl Desk {
     fn runs(&self, module: usize) -> bool {
         self.run >> module & 1 != 0
     }
+    /// How far oscillator `i`'s ramp turns sooner for what is at its sync input.
     #[inline]
-    fn synced(&mut self, i: usize) -> Option<f32> {
-        if !self.wires.fed(J::osc1_sync as usize + i) { return None }
-        let x = self.col(J::osc1_sync, i);
-        self.sync[i].next(x)
+    fn pulled(&self, i: usize) -> f32 {
+        if self.wires.fed(J::osc1_sync as usize + i) { PULL * self.col(J::osc1_sync, i) } else { 0.0 }
+    }
+    /// The volts at a frequency's column, `n` after the first oscillator's, as its amplifier passes them.
+    #[inline]
+    fn summed(&mut self, n: usize, x: f32, k: f32) -> f32 {
+        self.bent[n] += (x - self.bent[n]) * k;
+        self.bent[n]
     }
 
     /// Oscillators 7 to 12.
@@ -269,11 +306,11 @@ impl Desk {
         let s = if slow { at(set::OSC10, i - 3, 0) } else { at(set::OSC7, i, 0) };
         let row = if slow { J::osc10_square as usize + 2 * (i - 3) } else { J::osc7_square as usize + 2 * i };
         let (lo, hi) = if slow { (0.025, 500.0) } else { (0.25, 20_000.0) };
-        let hz = (k[s] + self.col(J::osc7_freq, i) / OCTAVE).exp2().clamp(lo, hi);
-        let sync = self.synced(6 + i);
-        let lean = |knob: f32| 0.02 + 0.96 * knob;
-        let [_, square] = self.pairs[i].square.synced(hz / sr, lean(k[s + 1]), sync);
-        let [tri, _] = self.pairs[i].tri.synced(hz / sr, lean(k[s + 2]), sync);
+        let volts = self.col(J::osc7_freq, i);
+        let volts = self.summed(6 + i, volts, if slow { self.parts.slow_sum } else { self.parts.sum });
+        let hz = (k[s] + volts / OCTAVE).exp2().clamp(lo, hi);
+        let pull = self.pulled(6 + i);
+        let [tri, square] = self.pairs[i].next(hz / sr, 2.0 * k[s + 2] - 1.0, 0.02 + 0.96 * k[s + 1], pull);
         self.put(row, square * taper(k[s + 3]), RAIL);
         self.put(row + 1, tri * taper(k[s + 4]), RAIL);
     }
@@ -304,7 +341,10 @@ impl Desk {
             let s = at(set::RANDOM, 0, 0);
             let (v, first) = self.jumps.next(k[s].exp2(), k[s + 1], sr);
             self.put(J::random_key as usize, if first { SLOW * k[s + 4] } else { 0.0 }, RAIL);
-            for i in 0..2 { self.put(J::random1 as usize + i, SLOW * square(k[s + 2 + i]) * v[i], RAIL) }
+            for i in 0..2 {
+                let y = self.moves[i].next(SLOW * square(k[s + 2 + i]) * v[i], JUMP_S, sr);
+                self.put(J::random1 as usize + i, y, RAIL);
+            }
         }
         self.sequence(p, k);
         for i in 0..2 {
@@ -316,6 +356,9 @@ impl Desk {
         if self.runs(places::PITCH) {
             let x = self.col(J::pitch_in, 0);
             let octaves = self.timer.next(x).map_or(0.0, |hz| (hz / MIDDLE_C).log2());
+            self.timed[0] += (octaves - self.timed[0]) * self.parts.pitch;
+            self.timed[1] += (self.timed[0] - self.timed[1]) * self.parts.pitch;
+            let octaves = self.timed[1];
             self.put(J::pitch_out as usize, octaves * k[at(set::PITCH, 0, 0)], RAIL);
         }
         for i in 0..3 {
@@ -407,42 +450,54 @@ impl Desk {
         for i in 0..6 {
             if !self.runs(places::OSC + i) { continue }
             let s = at(set::OSC, i, 0);
-            let hz = (k[s] + self.col(J::osc1_freq, i) / OCTAVE).exp2().clamp(0.25, 20_000.0);
-            let sync = self.synced(i);
-            let [sine, ramp] = self.bent[i].synced(hz / sr, 2.0 * k[s + 1] - 1.0, sync);
+            let volts = self.col(J::osc1_freq, i);
+            let volts = self.summed(i, volts, self.parts.sum);
+            let hz = (k[s] + volts / OCTAVE).exp2().clamp(0.25, 20_000.0);
+            let pull = self.pulled(i);
+            let [sine, ramp] = self.sines[i].next(hz / sr, 2.0 * k[s + 1] - 1.0, pull);
             self.put(J::osc1_sine as usize + 2 * i, sine * taper(k[s + 2]), RAIL);
             self.put(J::osc1_ramp as usize + 2 * i, ramp * taper(k[s + 3]), RAIL);
         }
         for i in 0..2 {
             if !self.runs(places::NOISE + i) { continue }
+            let ([low, high], [l, h]) = (self.amps[i], self.parts.noise);
             let white = self.white[i].next();
-            let x = self.colour[i].next(white, k[at(set::NOISE, i, 0)], self.tone_k);
+            let low = low + (white - low) * l;
+            let high = high + (white - low - high) * h;
+            self.amps[i] = [low, high];
+            let x = self.colour[i].next(high, k[at(set::NOISE, i, 0)], &self.parts.noise_tone);
             self.put(J::noise1 as usize + i, NOISE * x * taper(k[at(set::NOISE, i, 1)]), RAIL);
         }
         for i in 0..8 {
             if !self.runs(places::FILTER + i) { continue }
             let s = at(set::LOW, 0, 0) + 3 * i;
-            let to = (k[s] + self.col(J::filter1_freq, i) / OCTAVE).clamp(0.0, 14.3);
-            let most = 1.0 / (FILTER_SLEW_S * sr);
-            self.pitch[i] += (to - self.pitch[i]).clamp(-most, most);
-            let hz = self.pitch[i].exp2();
-            let volts = FILTER_IN[i / 4];
-            let x = self.col(J::filter1_in, i) / volts + HISS * self.hiss.next();
-            let y = if i < 4 { self.low[i].process(x, hz, even_feedback(k[s + 1]), sr) } else { self.high[i - 4].process(x, hz, damping(k[s + 1]), sr) };
-            self.put(J::filter1 as usize + i, RAIL * overload(volts * y * taper(k[s + 2]) / RAIL), RAIL);
+            let (x, volts) = (self.col(J::filter1_in, i), self.col(J::filter1_freq, i));
+            let hiss = HISS * self.hiss.next();
+            let y = if i < 4 {
+                let volts = self.summed(12 + i, volts, self.parts.sum);
+                let to = (k[s] + volts / OCTAVE).clamp(0.0, 14.3);
+                let most = 1.0 / (FILTER_SLEW_S * sr);
+                self.pitch[i] += (to - self.pitch[i]).clamp(-most, most);
+                FILTER_IN * self.low[i].process(x / FILTER_IN + hiss, self.pitch[i].exp2(), even_feedback(k[s + 1]), sr)
+            } else {
+                let volts = self.summed(12 + i, volts, self.parts.high_sum);
+                self.high[i - 4].next(x + hiss, (k[s] + volts / OCTAVE).clamp(0.0, 14.3).exp2(), k[s + 1], sr)
+            };
+            self.put(J::filter1 as usize + i, RAIL * overload(y * taper(k[s + 2]) / RAIL), RAIL);
         }
         if self.runs(places::BANK) {
             let (x, s) = (self.col(J::bank_in, 0), at(set::BANK, 0, 0));
             let mut sum = 0.0;
-            for (i, (f, t)) in self.bank.iter_mut().zip(&self.bands).enumerate() {
-                if k[s + i] > 1e-4 { sum += taper(k[s + i]) * f.next(x, t).band / BANK_Q }
+            for i in 0..8 {
+                if k[s + i] > 1e-4 { sum += taper(k[s + i]) * self.bank.band(i, x) }
             }
             self.put(J::bank as usize, RAIL * overload(sum / RAIL), RAIL);
         }
         for i in 0..3 {
             if !self.runs(places::RING + i) { continue }
-            let (a, b) = (overload(self.col(J::ring1_a, 2 * i) / RING_IN), overload(self.col(J::ring1_a, 2 * i + 1) / RING_IN));
-            self.put(J::ring1 as usize + i, (a * b + LEAK * (a + b)) * taper(k[at(set::RING, i, 0)]), RAIL);
+            let x = [self.col(J::ring1_a, 2 * i), self.col(J::ring1_a, 2 * i + 1)];
+            let ([a, b], y) = self.rings[i].next(x, &self.parts.ring);
+            self.put(J::ring1 as usize + i, (y + LEAK * (a + b)) * taper(k[at(set::RING, i, 0)]), RAIL);
         }
         for i in 0..3 {
             if !self.runs(places::ENVELOPE + i) { continue }
@@ -451,7 +506,8 @@ impl Desk {
         }
         for i in 0..2 {
             if !self.runs(places::REVERB + i) { continue }
-            let dry = self.col(J::reverb1_in, i);
+            // the level is ahead of the springs: what is in them rings on when it is turned down
+            let dry = self.col(J::reverb1_in, i) * taper(k[at(set::REVERB, i, 1)]);
             // the springs pass nothing that needs the doubled rate
             if second {
                 self.wet[i] = [self.wet[i][1], self.springs[i].next(0.5 * (self.wet_in[i] + dry))];
@@ -460,7 +516,8 @@ impl Desk {
             }
             let wet = if second { self.wet[i][0] } else { 0.5 * (self.wet[i][0] + self.wet[i][1]) };
             let mix = (k[at(set::REVERB, i, 0)] + self.col(J::reverb1_mix, i) / 4.0).clamp(0.0, 1.0);
-            let y = (dry * (1.0 - mix) + WET * wet * mix) * taper(k[at(set::REVERB, i, 1)]);
+            // one resistance does both: less of the dry sound is more of the springs
+            let y = dry * (1.0 - mix) + WET * wet * (LEAST_WET + (1.0 - LEAST_WET) * mix);
             self.put(J::reverb1 as usize + i, RAIL * overload(y / RAIL), RAIL);
         }
         for i in 0..8 {
@@ -494,7 +551,7 @@ impl Desk {
     fn rest(&mut self, module: usize) {
         use places::*;
         match module {
-            BANK => self.bank = Default::default(),
+            BANK => self.bank.reset(),
             m if (FILTER..FILTER + 4).contains(&m) => self.low[m - FILTER].reset(),
             m if (FILTER + 4..FILTER + 8).contains(&m) => self.high[m - FILTER - 4].reset(),
             m if (ENVELOPE..ENVELOPE + 3).contains(&m) => (self.stages[m - ENVELOPE], self.heights[m - ENVELOPE]) = (Stages::default(), 0.0),
@@ -503,8 +560,10 @@ impl Desk {
                 (self.wet_in[m - REVERB], self.wet[m - REVERB]) = (0.0, [0.0; 2]);
             }
             m if (SLEW..SLEW + 3).contains(&m) => self.slews[m - SLEW].reset(),
-            m if (FOLLOWER..FOLLOWER + 2).contains(&m) => self.followers[m - FOLLOWER] = MeanLevel::new(self.sr),
-            PITCH => self.timer = WaveTimer::new(self.sr),
+            m if (FOLLOWER..FOLLOWER + 2).contains(&m) => self.followers[m - FOLLOWER] = Follower::new(self.sr),
+            PITCH => (self.timer, self.timed) = (WaveTimer::new(self.sr), [0.0; 2]),
+            RANDOM => self.moves = Default::default(),
+            m if (RING..RING + 3).contains(&m) => self.rings[m - RING] = Ring::default(),
             SCOPE => (self.counter, self.hertz, self.scope) = (WaveTimer::new(self.sr), None, Scope::default()),
             m if m < 8 => self.meters[m] = 0.0,
             _ => {}
@@ -582,17 +641,18 @@ impl Engine for Desk {
             since_load: 0.0,
             volts: [0.0; wires::COUNT],
             run: 0,
-            bent: [0.13, 0.41, 0.77, 0.29, 0.63, 0.91].map(Bent::at_phase),
-            pairs: [0.57, 0.31, 0.83, 0.0, 0.0, 0.0].map(|x| Pair { square: Leaning::at_phase(x), tri: Leaning::at_phase(x) }),
-            sync: Default::default(),
+            sines: [0.13, 0.41, 0.77, 0.29, 0.63, 0.91].map(SineRamp::at_phase),
+            pairs: [0.57, 0.31, 0.83, 0.0, 0.0, 0.0].map(Pair::at_phase),
+            bent: [0.0; 20],
             white: [Noise::new(0x4b1d_7739), Noise::new(0x2e61_a35b)],
+            amps: [[0.0; 2]; 2],
             colour: Default::default(),
             hiss: Noise::new(0x1f3d_5b79),
             low: Default::default(),
             high: Default::default(),
-            pitch: [8.0; 8],
-            bank: Default::default(),
-            bands: std::array::from_fn(|i| Tuned::new(62.5 * (1 << i) as f32, BANK_Q, two)),
+            pitch: [8.0; 4],
+            bank: Bank::new(two),
+            rings: Default::default(),
             stages: Default::default(),
             heights: [0.0; 3],
             trigger: Default::default(),
@@ -600,8 +660,10 @@ impl Engine for Desk {
             wet_in: [0.0; 2],
             wet: [[0.0; 2]; 2],
             jumps: Jumps::new(0x7c15_9e37),
-            followers: [MeanLevel::new(sr), MeanLevel::new(sr)],
+            moves: Default::default(),
+            followers: [Follower::new(sr), Follower::new(sr)],
             timer: WaveTimer::new(sr),
+            timed: [0.0; 2],
             slews: Default::default(),
             seq: Sequencer::new(sr),
             ways: Default::default(),
@@ -610,7 +672,8 @@ impl Engine for Desk {
             song: false,
             due: false,
             tones: Default::default(),
-            tone_k: Tilt::pole(two),
+            lifts: Default::default(),
+            parts: Parts::new(sr),
             dec: Default::default(),
             dc: [(0.0, 0.0); 2],
             patch: None,
@@ -733,7 +796,10 @@ impl Engine for Desk {
         if !self.stirred {
             // knobs that moved in silence don't glide
             (self.now, self.gliding) = (self.goal, 0);
-            for i in 0..8 { self.pitch[i] = self.goal[at(set::LOW, 0, 0) + 3 * i] }
+            for i in 0..4 {
+                self.pitch[i] = self.goal[at(set::LOW, 0, 0) + 3 * i];
+                self.high[i].sing(self.goal[at(set::HIGH, i, 1)]);
+            }
         }
         let sr = self.sr;
         let voltages = !p.on(at(set::METERS, 0, 0));
@@ -754,8 +820,8 @@ impl Engine for Desk {
                 *gate += (on[i] - *gate).clamp(-fade, fade);
                 let gate = *gate;
                 (self.runs(places::OUT + i) && gate > 0.0).then(|| {
-                    let (s, c) = (now[at(set::OUT, i, 1)] * std::f32::consts::FRAC_PI_2).sin_cos();
-                    (gate * s, gate * c)
+                    let to = now[at(set::OUT, i, 1)];
+                    (gate * pan(to), gate * pan(1.0 - to))
                 })
             });
             let mut heard = [[0.0f32; 2]; 2];
@@ -763,7 +829,8 @@ impl Engine for Desk {
                 self.step(&now, 2.0 * sr, n == 1);
                 for (i, side) in sides.iter().enumerate() {
                     let Some((s, c)) = side else { continue };
-                    let x = self.tones[i].next(self.volts[J::out1 as usize + i], now[at(set::OUT, i, 0)], self.tone_k);
+                    let x = self.tones[i].next(self.volts[J::out1 as usize + i], now[at(set::OUT, i, 0)], &self.parts.tone);
+                    let x = self.lifts[i].next(x, self.parts.lift);
                     to[0] += x * c;
                     to[1] += x * s;
                 }

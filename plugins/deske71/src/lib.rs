@@ -1,6 +1,7 @@
 //! Desk-E71, a studio's worth of modules patched with pins on two matrices, one for signals and one for control voltages, based on the
 //! EMS Synthi 100: the glue between host, panel and engine. notes/deske71.md has the design.
 
+mod circuits;
 mod face;
 mod keys;
 mod places;
