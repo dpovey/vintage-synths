@@ -24,7 +24,8 @@ For the slow throb: CHORUS, INTENSITY near 9, SPEED near the bottom. It suits gu
 
 The circuit follows [drawings with its values](http://www.geofex.com/Article_Folders/univibe/univtech.htm), and the loudness of each stage and the range of each light sensor are those of
 [one unit measured in 2019](https://ccrma.stanford.edu/~champ/files/DAFx2019_paper_31.pdf). The bulb and the sensors are a model fitted to two drawings in that paper. In a third, noise through that unit, the highest notch gets up to 6.9 kHz; ours reaches 5.7.
-Not compared with the sound of a real one: we have no recording that we may use.
+Against [a recording of another original](https://commons.wikimedia.org/wiki/File:Original_Shin-Ei_Univibe_demo_with_Stratocaster_on_clean_amp_%28with_spring_reverb%29.ogg) at 1.4 pulses a second, the notches move alike once INTENSITY is at 8 to 9. Its player had it at 4 to 5, so try ours higher than you would set a real one.
+Faster speeds are not compared.
 
 - Ours is stereo, with both sides in the same light. The original is mono.
 - It doesn't click or hiss. The original can click as its bulb dims.

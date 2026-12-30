@@ -9,7 +9,7 @@ The name: Se for Shin-ei, 68 for the year of its manual. Diagram: [phase-se68-fl
 |---|---|
 | Darabundit, Wedelich and Bischoff, [Digital Grey Box Model of the Uni-Vibe](https://ccrma.stanford.edu/~champ/files/DAFx2019_paper_31.pdf), DAFx-19, CC BY 3.0: "the paper" | equations for a stage; one unit's gains, capacitors and range of each light sensor (table 1); one sensor's movement at 4 Hz (figure 8); noise through the pedal (figure 9) |
 | R. G. Keen, [The Technology of the Univibe](http://www.geofex.com/Article_Folders/univibe/univtech.htm), 1998 | drawings of every section, with the values that the paper's own drawing leaves out |
-| Photographs of the pedal and its foot control, among them [one of the EMP Museum's](https://commons.wikimedia.org/wiki/Category:Uni-Vibe) | the panel: what is where, its colours and its lettering. The artwork is ours |
+| Photographs of the pedal and its foot control, among them [one of the EMP Museum's](https://commons.wikimedia.org/wiki/File:Shin-ei_Uni-Vibe_%281968%29,_Jimi_Hendrix,_EMP_Museum.jpg) | the panel: what is where, its colours and its lettering. The artwork is ours |
 
 The paper's authors measured each sensor at 14 speeds and 11 intensities and stored 640 curves made from that. Those aren't published, so ours is a model fitted to what is.
 
@@ -62,7 +62,7 @@ The values were found by [`vibe_lamp.py`](../scripts/vibe_lamp.py), which moves 
   So that point no longer tests anything, and only the timing does.
 - **Nothing fitted says that these are the real unit's physical values.** From other starting points the fit ends elsewhere, about as well (`--fit 1` and `--fit 2`). They are plausible for cadmium sulphide: light of 630 nm, and conductance that grows as the light to the power 0.61.
 - **The oscillator's strength** at the slowest speed is 0.57 of that at the fastest. Calculated from Keen's parts (`--oscillator`) it would be 0.2, and the fastest 3.9 Hz where the paper measured 7.6: his drawing, or our transistors, are not that unit's.
-- **The least certain part is the speeds between.** Figure 8 is one sensor at 4 Hz and figure 9 is at 2 Hz. Elsewhere only the ends in table 1 hold the model.
+- **The least certain part is the speeds between.** Figure 8 is one sensor at 4 Hz and figure 9 is at 2 Hz. The recording below adds 1.4 Hz. Elsewhere only the ends in table 1 hold the model.
 
 ## Decisions
 
@@ -92,6 +92,22 @@ By the tests in `crates/synth-dsp/src/fx/throb_tests.rs` and the check `phasese6
 - **CANCEL** sends the sensors to 4 to 15 M and the notches below 100 Hz.
 - **Cost:** 1 % of one core of an M5 Pro, with stereo sound.
 
-**Not done:** blind pairs against a recording of a real one. We have found none that we may use. If one turns up, compare the slowest and the fastest speeds first: nothing published covers them.
+## Against a recording of a real one
+
+Fret Junkies' [recording of an original](https://commons.wikimedia.org/wiki/File:Original_Shin-Ei_Univibe_demo_with_Stratocaster_on_clean_amp_%28with_spring_reverb%29.ogg), 14 minutes of guitar into a clean amplifier with reverb, is free to use under CC BY 3.0, and so is [one long chord](https://commons.wikimedia.org/wiki/File:Shin-Ei_Univibe_-_Long_chord_ringing.ogg) from it.
+[`vibe_recording.py`](../scripts/vibe_recording.py) follows each partial of a chord that rings on, and lays the model over it at the speed found there. Only the moment at which a turn starts is free. Nothing in the model was fitted to it.
+
+| Passage | Speed | INTENSITY that agrees best | How alike there (correlation) | At INTENSITY 4 |
+|---|---|---|---|---|
+| the long chord | 1.37 Hz | 8.5 to 9.5 | 0.70 | 0.13 |
+| from 179 s, 5 s long | 1.36 Hz | 8.5 | 0.61 | 0.25 |
+| from 314 s, 5 s long | 1.37 Hz | 8 to 8.5 | 0.43 | 0.27 |
+| from 584 s, 5 s long | 1.89 Hz | can't tell | 0.23 at most | 0.18 |
+
+- **The sweep has the real one's shape** at this speed: a slow deep notch going down, a quick one going up, and the lower notch cutting at 150 to 200 Hz as the lamp flashes.
+- **The knob doesn't agree.** Its player says that INTENSITY was at 4 to 5 of 10, and ours has to be at 8 to 9 to swing as far. The paper's unit, which ours follows, swings less at 4 to 5. The recorded unit may differ, or its knob have been read loosely; one recording can't settle it, so ours stays with the measured unit.
+- **What limits it:** the reverb fills the notches, and in the best passage one half of the turns differs from the other by 2 dB rms, where the movement is 3.7 and the model is 2.9 off.
+
+**Not done:** faster speeds against that recording, where no chord rings on for long enough, and blind pairs by ear: the dry sound of the recording isn't published.
 
 **Units differ.** The paper's second original was rated further from the first than their model was, though it may have been faulty. Ours is like one unit, not like all of them.
