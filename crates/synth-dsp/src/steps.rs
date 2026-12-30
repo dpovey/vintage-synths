@@ -148,17 +148,21 @@ impl Maker {
 #[derive(Clone, Copy)]
 struct Part { curve: Curve, size: Reg, slope: Reg, rest: Reg, solved: Reg }
 
-/// The circuit's equations solved in whole for what the parts see, for one voice whose rounds go astray. Moving resistors are among the parts here.
+/// The circuit's equations solved in whole for what the parts see, for one voice whose rounds go astray.
 #[derive(Clone)]
 struct Slow {
-    curves: Vec<Curve>,
-    sizes: Vec<Reg>,
-    /// Which of `Steps::parts` it is.
-    part: Vec<Option<usize>>,
+    /// Bending parts and moving resistors, in the order of the circuit.
+    all: usize,
+    /// For each of them, a row: what it sees of each capacitor's state, each part's current and each input.
     by_state: Vec<Vec<f64>>,
     by_part: Vec<Vec<f64>>,
     by_input: Vec<Vec<f64>>,
-    open: Vec<f64>,
+    /// Of those, the moving resistors, and the bending parts in the order of `Steps::parts`.
+    moving: Vec<(usize, Reg)>,
+    bending: Vec<(usize, Curve, Reg)>,
+    /// The parts' currents, as columns, and what the capacitors and inputs give, when the moving resistors have done their part.
+    folded: Vec<f64>,
+    a: Vec<f64>,
     v: Vec<f64>,
     slope: Vec<f64>,
     rest: Vec<f64>,
@@ -185,10 +189,11 @@ pub struct Steps<const N: usize> {
     v: Vec<[f64; N]>,
     before: Vec<[f64; N]>,
     told: Vec<[f64; N]>,
-    slow: Option<Slow>,
-    /// The divisors that change from round to round. As many are below 0 as when all is flat, or an even number more, where an answer lasts.
+    slow: Slow,
+    /// The divisors that change from round to round. Where an answer lasts, as many are below 0 as when every part is flat, or an even number more or
+    /// fewer. `odd`: how it is when all are flat, with the moving resistors as they are.
     divisors: Vec<Reg>,
-    odd: bool,
+    odd: [bool; N],
     dirty: bool,
     breath: [Breath; N],
     /// Rounds in the last sample; and samples of a voice that needed the slow way, or didn't settle at all.
@@ -198,7 +203,8 @@ pub struct Steps<const N: usize> {
 }
 
 impl<const N: usize> Steps<N> {
-    /// None if some node's voltage isn't determined, as when a wire is missing.
+    /// None if some node's voltage isn't determined, as when a wire is missing. Bending parts and moving resistors alone don't determine one: a node needs a
+    /// way through fixed ones or a capacitor.
     pub fn new(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64) -> Option<Self> {
         let n = c.nodes;
         let mut k = Maker::default();
@@ -261,7 +267,6 @@ impl<const N: usize> Steps<N> {
         }
 
         let (volts, divisors) = eliminate(&mut k, a, b)?;
-        let odd = divisors.iter().filter(|d| k.trial[**d as usize][0] < 0.0).count() % 2 == 1;
         let between = |k: &mut Maker, (p, m): (Node, Node)| {
             let (p, m) = (if p == GROUND { NOTHING } else { volts[p] }, if m == GROUND { NOTHING } else { volts[m] });
             k.add(p, m.minus())
@@ -309,10 +314,10 @@ impl<const N: usize> Steps<N> {
         let mut r = vec![[0.0; N]; k.when.len()];
         for (at, x) in &k.values { r[*at as usize] = [*x; N] }
         for (s, bend) in sizes.iter().zip(&c.bends) { r[s.0 as usize] = [bend.size; N] }
-        let slow = Slow::new(c, inputs, &sizes, sample_rate);
+        let slow = Slow::new(c, inputs, &sizes, sample_rate)?;
         let (bends, outs) = (parts.len(), outputs.len());
         Some(Self {
-            moved, sample, round, end, r, parts, sizes, inputs: xs, states, rate, outputs, slow, divisors, odd,
+            moved, sample, round, end, r, parts, sizes, inputs: xs, states, rate, outputs, slow, divisors, odd: [false; N],
             v: vec![[0.0; N]; bends], before: vec![[0.0; N]; bends], told: vec![[0.0; N]; outs],
             dirty: true, breath: [Breath::default(); N], rounds: 0, strayed: 0, missed: 0,
         })
@@ -339,6 +344,7 @@ impl<const N: usize> Steps<N> {
         self.told[i]
     }
     /// The capacitors of `old`, in the order they were added, keep their volts, and new ones after them are empty. It must have the same sample rate.
+    /// Sizes and inputs are not taken over: set them.
     pub fn take_over(&mut self, old: &Self) {
         for i in 0..self.states.len().min(old.states.len()) {
             let x = self.rate[i] / old.rate[i];
@@ -358,7 +364,7 @@ impl<const N: usize> Steps<N> {
     /// One sample of every voice.
     #[inline]
     pub fn process(&mut self) {
-        if self.dirty { walk(&self.moved, &mut self.r); self.dirty = false }
+        if self.dirty { self.moved() }
         walk(&self.sample, &mut self.r);
         let mut going = [true; N];
         for round in 1..=PATIENT {
@@ -369,11 +375,13 @@ impl<const N: usize> Steps<N> {
             if going == [false; N] { break }
         }
         // an answer that doesn't last is none
-        for l in 0..N { going[l] |= self.divisors.iter().fold(self.odd, |odd, d| odd ^ (self.r[*d as usize][l] < 0.0)) }
+        let odd = self.odd();
+        for l in 0..N { going[l] |= odd[l] != self.odd[l] }
         let mut lost = [false; N];
+        // the same whatever the other voices do
+        for l in 0..N { if !going[l] { self.breath[l].spent(1) } }
         if going != [false; N] {
-            for voice in 0..N {
-                if !going[voice] { self.breath[voice].spent(1); continue }
+            for voice in (0..N).filter(|l| going[*l]) {
                 self.strayed += 1;
                 lost[voice] = !self.slowly(voice);
             }
@@ -412,6 +420,19 @@ impl<const N: usize> Steps<N> {
             }
         }
     }
+    /// Works out what the moving resistors touch.
+    fn moved(&mut self) {
+        self.dirty = false;
+        walk(&self.moved, &mut self.r);
+        for p in &self.parts { (self.r[p.slope as usize], self.r[p.rest as usize]) = ([0.0; N], [0.0; N]) }
+        walk(&self.round, &mut self.r);
+        self.odd = self.odd();
+    }
+    /// Which voices have an odd number of divisors below 0.
+    #[inline]
+    fn odd(&self) -> [bool; N] {
+        self.divisors.iter().fold([false; N], |odd, d| { let d = &self.r[*d as usize]; std::array::from_fn(|l| odd[l] ^ (d[l] < 0.0)) })
+    }
     /// A straight line through every part, where it was.
     #[inline]
     fn bend(&mut self) {
@@ -442,18 +463,14 @@ impl<const N: usize> Steps<N> {
     /// Finds where one voice's parts come to rest, or false.
     #[cold]
     fn slowly(&mut self, voice: usize) -> bool {
-        let Some(slow) = &mut self.slow else { return false };
-        let states = self.states.iter().map(|s| self.r[s.0 as usize][voice]);
-        for (i, open) in slow.open.iter_mut().enumerate() {
-            *open = slow.by_state[i].iter().zip(states.clone()).map(|(a, s)| a * s).sum::<f64>()
-                + slow.by_input[i].iter().zip(&self.inputs).map(|(a, x)| a * self.r[*x as usize][voice]).sum::<f64>();
-        }
-        for (v, p) in slow.v.iter_mut().zip(&slow.part) { *v = p.map_or(0.0, |p| self.before[p][voice]) }
+        let r = &self.r;
+        let at = |i: Reg| r[i as usize][voice];
+        for (v, before) in self.slow.v.iter_mut().zip(&self.before) { *v = before[voice] }
         let most = self.breath[voice].rounds();
-        let sizes = |r: Reg| self.r[r as usize][voice];
-        let found = slow.solve(sizes, most);
-        self.breath[voice].spent(found.unwrap_or(most));
-        for (i, p) in slow.part.iter().enumerate() { if let Some(p) = p { self.v[*p][voice] = slow.v[i] } }
+        let whole = self.slow.fold(self.states.iter().map(|s| at(s.0)), self.inputs.iter().map(|x| at(*x)), at);
+        let found = if whole { self.slow.solve(at, most) } else { None };
+        self.breath[voice].spent(PATIENT + found.unwrap_or(most));
+        for (v, found) in self.v.iter_mut().zip(&self.slow.v) { v[voice] = *found }
         found.is_some()
     }
 }
@@ -521,46 +538,62 @@ fn walk<const N: usize>(steps: &[Step], r: &mut [[f64; N]]) {
 }
 
 impl Slow {
+    /// None if a node hangs on nothing but bending parts and moving resistors.
     fn new(c: &Circuit, inputs: &[In], sizes: &[(Reg, bool)], sample_rate: f64) -> Option<Self> {
         let z = Linear::new(c, inputs, sample_rate)?;
-        let (s, b) = (c.capacitors.len(), c.bends.len());
+        let (s, all) = (c.capacitors.len(), c.bends.len());
         let row = |i: usize, from: usize, n: usize| (from..from + n).map(|d| z.between(d, c.bends[i].across.0, c.bends[i].across.1)).collect::<Vec<f64>>();
-        let mut parts = 0;
+        let bending: Vec<_> = (0..all).filter(|i| !sizes[*i].1).map(|i| (i, c.bends[i].curve, sizes[i].0)).collect();
+        let b = bending.len();
         Some(Self {
-            curves: c.bends.iter().map(|b| b.curve).collect(),
-            sizes: sizes.iter().map(|s| s.0).collect(),
-            part: sizes.iter().map(|s| (!s.1).then(|| { parts += 1; parts - 1 })).collect(),
-            by_state: (0..b).map(|i| row(i, 0, s)).collect(),
-            by_part: (0..b).map(|i| row(i, s, b)).collect(),
-            by_input: (0..b).map(|i| row(i, s + b, inputs.len())).collect(),
-            open: vec![0.0; b], v: vec![0.0; b], slope: vec![0.0; b], rest: vec![0.0; b], x: vec![0.0; b], m: vec![0.0; b * b],
+            all,
+            by_state: (0..all).map(|i| row(i, 0, s)).collect(),
+            by_part: (0..all).map(|i| row(i, s, all)).collect(),
+            by_input: (0..all).map(|i| row(i, s + all, inputs.len())).collect(),
+            moving: (0..all).filter(|i| sizes[*i].1).map(|i| (i, sizes[i].0)).collect(),
+            bending,
+            folded: vec![0.0; all * (b + 1)], a: vec![0.0; all * all],
+            v: vec![0.0; b], slope: vec![0.0; b], rest: vec![0.0; b], x: vec![0.0; b], m: vec![0.0; b * b],
         })
+    }
+    /// Works out `folded` for these capacitors, inputs and moving resistors.
+    fn fold(&mut self, states: impl Iterator<Item = f64> + Clone, inputs: impl Iterator<Item = f64> + Clone, size: impl Fn(Reg) -> f64) -> bool {
+        let (n, b) = (self.all, self.bending.len());
+        self.a.fill(0.0);
+        for i in 0..n {
+            self.a[i * n + i] = 1.0;
+            for &(j, r) in &self.moving { self.a[i * n + j] -= self.by_part[i][j] * size(r) }
+            for (c, (j, ..)) in self.bending.iter().enumerate() { self.folded[i * (b + 1) + c] = self.by_part[i][*j] }
+            self.folded[i * (b + 1) + b] = self.by_state[i].iter().zip(states.clone()).map(|(a, s)| a * s).sum::<f64>()
+                + self.by_input[i].iter().zip(inputs.clone()).map(|(a, x)| a * x).sum::<f64>();
+        }
+        self.moving.is_empty() || solve_slices(&mut self.a, &mut self.folded, n, b + 1) != 0.0
     }
     /// As a `Module` does it after `PATIENT` rounds, from what is in `v`: how many rounds it took.
     fn solve(&mut self, size: impl Fn(Reg) -> f64, most: usize) -> Option<usize> {
-        let b = self.curves.len();
+        let b = self.bending.len();
         let mut hold = Hold::all();
         for round in 1..=most {
-            for i in 0..b {
-                let (amps, slope) = self.curves[i].at(self.v[i]);
-                let size = size(self.sizes[i]);
+            for (i, (_, curve, r)) in self.bending.iter().enumerate() {
+                let (amps, slope) = curve.at(self.v[i]);
+                let size = size(*r);
                 self.slope[i] = size * slope;
                 self.rest[i] = size * amps - self.slope[i] * self.v[i];
             }
             loop {
-                for i in 0..b {
-                    let row = &self.by_part[i];
+                for (i, (at, ..)) in self.bending.iter().enumerate() {
+                    let row = &self.folded[at * (b + 1)..(at + 1) * (b + 1)];
                     let held = hold.share() * row.iter().zip(&self.slope).map(|(k, g)| (k * g).abs()).sum::<f64>();
                     for j in 0..b { self.m[i * b + j] = (i == j) as u8 as f64 * (1.0 + held) - row[j] * self.slope[j] }
-                    self.x[i] = self.open[i] + row.iter().zip(&self.rest).map(|(k, i)| k * i).sum::<f64>() + held * self.v[i];
+                    self.x[i] = row[b] + row.iter().zip(&self.rest).map(|(k, i)| k * i).sum::<f64>() + held * self.v[i];
                 }
-                let sign = solve_slices(&mut self.m, &mut self.x, b);
-                if sign > 0.0 { break }
+                if solve_slices(&mut self.m, &mut self.x, b, 1) > 0.0 { break }
                 if !hold.more() { return None }
             }
-            let near = (0..b).all(|i| (self.x[i] - self.v[i]).abs() <= self.curves[i].near());
+            let near = self.bending.iter().enumerate().all(|(i, (_, curve, _))| (self.x[i] - self.v[i]).abs() <= curve.near());
             if near && hold.share() == 0.0 { return Some(round) }
-            for i in 0..b { self.v[i] = self.curves[i].step(self.v[i], self.x[i], PATIENT + round) }
+            for (i, (_, curve, _)) in self.bending.iter().enumerate() { self.v[i] = curve.step(self.v[i], self.x[i], PATIENT + round) }
+            if near && hold.stuck() { for (i, (_, curve, _)) in self.bending.iter().enumerate() { self.v[i] += Hold::nudge(i) * curve.volts() } }
             hold.less();
         }
         None

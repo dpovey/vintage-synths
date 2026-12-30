@@ -26,8 +26,8 @@ impl Curve {
     #[inline]
     pub(crate) fn step(self, from: f64, to: f64, round: usize) -> f64 {
         match self {
-            // it is held by then, and knows the way
-            Self::Pair(volts) if round > PATIENT => from + (to - from).clamp(-2.0 * volts, 2.0 * volts),
+            // it is held by then, and knows the way, but not how far the line is good: further where the curve is flat
+            Self::Pair(volts) if round > PATIENT => { let far = 2.0 * volts + from.abs(); from + (to - from).clamp(-far, far) }
             // from one flat end it can't tell how far the other is, so it stops at the steepest place
             Self::Pair(volts) if from * to < 0.0 && (to - from).abs() > volts => 0.0,
             // up a steep exponential by the logarithm of the step
@@ -48,9 +48,8 @@ impl Curve {
         match self { Self::Pair(volts) | Self::Diode(volts) => 5e-4 * volts, Self::Swept => f64::INFINITY }
     }
     /// What its voltages are measured in.
-    #[cfg(test)]
     pub(crate) fn volts(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Diode(volts) => volts, Self::Swept => f64::INFINITY }
+        match self { Self::Pair(volts) | Self::Diode(volts) => volts, Self::Swept => 0.0 }
     }
     /// The steepest slope to expect, for its size: a pair's in the middle, a diode's with 10 mA.
     pub(crate) fn steep(self, size: f64) -> f64 {

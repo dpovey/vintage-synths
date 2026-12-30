@@ -130,3 +130,95 @@ fn a_node_that_goes_nowhere_is_no_circuit() {
     c.resistor(loose, a, 1e3);
     assert!(Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(loose, GROUND)], SR).is_some());
 }
+
+/// Six nodes with some of everything between them, by chance. Each node has a resistor to ground.
+fn by_chance(seed: u32) -> (Circuit, Node, Node) {
+    let mut noise = Noise::new(seed);
+    let mut chance = |n: usize| ((0.5 + 0.4999 * noise.next() as f64) * n as f64) as usize;
+    let mut c = Circuit::default();
+    let input = c.source();
+    let nodes: Vec<Node> = (0..6).map(|_| c.node()).collect();
+    for n in &nodes { c.resistor(*n, GROUND, [1e3, 10e3, 100e3][chance(3)]) }
+    let any = |chance: &mut dyn FnMut(usize) -> usize| { let i = chance(8); if i == 6 { GROUND } else if i == 7 { input } else { nodes[i] } };
+    for n in 0..4 { let b = any(&mut chance); if b != nodes[n] { c.capacitor(nodes[n], b, [1e-9, 1e-8, 1e-7][chance(3)]) } else { c.capacitor(nodes[n], GROUND, 1e-8) } }
+    for _ in 0..5 { let (a, b) = (any(&mut chance), any(&mut chance)); if a != b { c.resistor(a, b, [470.0, 4.7e3, 47e3][chance(3)]) } }
+    c.resistor(input, nodes[0], 1e3);
+    c.swept(nodes[0], nodes[1 + chance(5)], 10e3);
+    c.pair(nodes[chance(6)], nodes[chance(6)], &[(nodes[chance(6)], GROUND, 1.0)], [1e-4, 1e-3][chance(2)], 0.0517);
+    let (a, b) = (nodes[chance(3)], nodes[3 + chance(3)]);
+    c.diode(a, b, 2.5e-9, 0.045);
+    c.diode(b, GROUND, 1e-12, 0.026);
+    (c, input, nodes[5])
+}
+
+#[test]
+fn circuits_by_chance_give_what_a_module_gives_and_each_voice_its_own() {
+    let (mut strayed, mut missed, mut odd, mut samples) = (0, 0, 0, 0);
+    for seed in 1..400 {
+        let (c, input, out) = by_chance(seed);
+        let ends = (&[In::Volts(input)], &[Out::Volts(out, GROUND)]);
+        let Some(mut steps) = Steps::<4>::new(&c, ends.0, ends.1, SR) else { panic!("{seed} is no circuit") };
+        let mut alone = steps.clone();
+        let mut module = Module::<4, 4, 1, 0, 1>::new(&c, *ends.0, [], *ends.1, SR);
+        let mut noise = Noise::new(seed + 1000);
+        for i in 0..1500 {
+            let x: [f64; 4] = std::array::from_fn(|_| noise.next() as f64 * if i / 200 % 2 == 0 { 10.0 } else { 0.5 });
+            let ohms = 1e3 * (5.0 * (0.5 + 0.5 * (i as f64 * 0.01).sin())).exp();
+            for l in 0..4 { steps.input(0, l, x[l]); steps.size(0, l, 1.0 / ohms) }
+            alone.input(0, 1, x[1]);
+            alone.size(0, 1, 1.0 / ohms);
+            module.size(0, 1.0 / ohms);
+            steps.process();
+            alone.process();
+            let y = module.process([x[1]])[0];
+            assert_eq!(steps.output(0)[1].to_bits(), alone.output(0)[1].to_bits(), "{seed} at {i}: the others change it");
+            // a circuit with a memory may come to rest in more than one place
+            if (y - steps.output(0)[1]).abs() > 1e-3 { odd += 1 }
+        }
+        samples += 1500;
+        strayed += alone.strayed;
+        missed += alone.missed;
+    }
+    println!("of {samples} samples in each of 4 voices {strayed} strayed and {missed} missed; {odd} came out otherwise than in a module");
+    assert!(missed <= samples / 1000 && odd <= samples / 1000);
+}
+
+/// The switch with a memory, fed through a resistor that moves.
+#[test]
+fn a_switch_behind_a_moving_resistor_settles() {
+    for ohms in [10e3, 1e6] {
+        let mut c = Circuit::default();
+        let (input, a) = (c.source(), c.node());
+        c.swept(input, a, 1e3);
+        c.resistor(a, GROUND, ohms);
+        c.capacitor(a, GROUND, 100e-12);
+        c.pair(a, GROUND, &[(GROUND, a, 1.0)], 3.0 * 0.0517 / 1e3, 0.0517);
+        let mut steps = Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(a, GROUND)], SR).unwrap();
+        let mut module = Module::<1, 2, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(a, GROUND)], SR);
+        let mut noise = Noise::new(4);
+        let mut silent = 0;
+        for _ in 0..20_000 {
+            let x = 0.3 * noise.next() as f64;
+            steps.input(0, 0, x);
+            steps.process();
+            if module.process([x])[0] == 0.0 { silent += 1 }
+        }
+        println!("{ohms}: {} missed as steps, {silent} in a module", steps.missed);
+        assert_eq!((steps.missed, silent), (0, 0));
+    }
+}
+
+/// Left alone, it doesn't stand on the top between its two sides for ever.
+#[test]
+fn a_switch_without_an_input_falls_to_a_side() {
+    let mut c = Circuit::default();
+    let a = c.node();
+    c.resistor(a, GROUND, 1e3);
+    c.capacitor(a, GROUND, 1e-9);
+    c.pair(a, GROUND, &[(GROUND, a, 1.0)], 3.0 * 0.0517 / 1e3, 0.0517);
+    let mut steps = Steps::<1>::new(&c, &[], &[Out::Volts(a, GROUND)], SR).unwrap();
+    let mut module = Module::<1, 1, 0, 0, 1>::new(&c, [], [], [Out::Volts(a, GROUND)], SR);
+    for _ in 0..1000 { steps.process(); module.process([]); }
+    let (s, m) = (steps.output(0)[0], module.output(0));
+    assert!(s.abs() > 0.1 && (s - m).abs() < 1e-4 && steps.missed == 0, "{s} {m}");
+}

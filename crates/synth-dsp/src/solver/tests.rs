@@ -201,3 +201,35 @@ fn what_does_not_settle_costs_little_and_comes_back() {
     }).count();
     assert!(settled > 19_000 && one.output(0).is_finite(), "{settled} settled");
 }
+
+/// An op-amp that is only stable through a resistor that moves.
+fn sallen_key() -> (Circuit, Node, Node) {
+    let mut c = Circuit::default();
+    let (input, a, plus, minus, out) = (c.source(), c.node(), c.node(), c.node(), c.node());
+    c.resistor(input, a, 10e3);
+    c.resistor(a, plus, 10e3);
+    c.capacitor(a, out, 10e-9);
+    c.capacitor(plus, GROUND, 10e-9);
+    c.amplifier(plus, minus, out);
+    c.resistor(minus, GROUND, 10e3);
+    c.swept(out, minus, 5e3);
+    c.diode(plus, GROUND, 2.5e-9, 0.045);
+    (c, input, out)
+}
+
+#[test]
+fn a_moving_resistor_may_be_what_holds_an_op_amp() {
+    let (c, input, out) = sallen_key();
+    let mut m = Module::<2, 2, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(out, GROUND)], SR);
+    let mut s = crate::steps::Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(out, GROUND)], SR).unwrap();
+    let mut top = 0.0f64;
+    for i in 0..5000 {
+        let x = 0.2 * (i as f64 * 0.03).sin();
+        s.input(0, 0, x);
+        s.process();
+        let y = m.process([x])[0];
+        assert!((y - s.output(0)[0]).abs() < 1e-6);
+        top = top.max(y.abs());
+    }
+    assert!((0.25..0.35).contains(&top) && s.missed == 0, "{top}");
+}

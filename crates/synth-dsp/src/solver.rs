@@ -177,15 +177,15 @@ fn solve<const B: usize, const N: usize>(m: &mut [[f64; B]; B], one: &mut [f64; 
     sign
 }
 
-/// The same for a matrix whose size isn't known before: `m` by rows, and what is in `x` becomes the answer.
-pub(crate) fn solve_slices(m: &mut [f64], x: &mut [f64], n: usize) -> f64 {
+/// The same for a matrix whose size isn't known before: `m` by rows, and the `w` columns of `x`, by rows too, become the answers.
+pub(crate) fn solve_slices(m: &mut [f64], x: &mut [f64], n: usize, w: usize) -> f64 {
     let mut sign = 1.0f64;
     for i in 0..n {
         let best = (i..n).fold(i, |b, k| if m[k * n + i].abs() > m[b * n + i].abs() { k } else { b });
         if !(m[best * n + i].abs() > 1e-30) { return 0.0 }
         if best != i {
             for j in i..n { m.swap(i * n + j, best * n + j) }
-            x.swap(i, best);
+            for j in 0..w { x.swap(i * w + j, best * w + j) }
             sign = -sign;
         }
         if m[i * n + i] < 0.0 { sign = -sign }
@@ -193,12 +193,12 @@ pub(crate) fn solve_slices(m: &mut [f64], x: &mut [f64], n: usize) -> f64 {
             let f = m[k * n + i] / m[i * n + i];
             if f == 0.0 { continue }
             for j in i + 1..n { m[k * n + j] -= f * m[i * n + j] }
-            x[k] -= f * x[i];
+            for j in 0..w { x[k * w + j] -= f * x[i * w + j] }
         }
     }
     for i in (0..n).rev() {
-        for k in i + 1..n { x[i] -= m[i * n + k] * x[k] }
-        x[i] /= m[i * n + i];
+        for k in i + 1..n { for j in 0..w { x[i * w + j] -= m[i * n + k] * x[k * w + j] } }
+        for j in 0..w { x[i * w + j] /= m[i * n + i] }
     }
     sign
 }
@@ -227,8 +227,10 @@ pub struct Module<const S: usize, const B: usize, const E: usize, const L: usize
     known: bool,
     round: usize,
     hold: Hold,
-    /// The determinant's sign.
+    /// The determinant's sign, and what it is while every part but the moving resistors is flat. An answer lasts where they are the same.
     sign: f64,
+    flat: f64,
+    moved: bool,
     breath: Breath,
     /// Without what is linked; and for a unit of each of that.
     open: [f64; B],
@@ -274,13 +276,20 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             states, parts, outs,
             curves: std::array::from_fn(|i| c.bends[i].curve),
             sizes: std::array::from_fn(|i| c.bends[i].size),
-            s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, breath: Breath::default(), linked: [0.0; L],
+            s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, flat: 1.0, moved: true, breath: Breath::default(), linked: [0.0; L],
             open: [0.0; B], open_outs: [0.0; O], for_link: [[0.0; L]; B], told: [0.0; O], per: [[0.0; L]; O],
         }
+    }
+    /// The parts' equations with all flat but the moving resistors.
+    fn resistors(&self) -> [[f64; B]; B] {
+        std::array::from_fn(|i| std::array::from_fn(|j| {
+            (i == j) as u8 as f64 - if matches!(self.curves[j], Curve::Swept) { self.parts.b[i][j] * self.sizes[j] } else { 0.0 }
+        }))
     }
     /// A part's amperes, or its siemens if it is `swept`.
     #[inline]
     pub fn size(&mut self, which: Which, size: f64) {
+        self.moved |= self.sizes[which] != size && matches!(self.curves[which], Curve::Swept);
         self.sizes[which] = size;
     }
     #[inline]
@@ -346,10 +355,20 @@ pub(crate) const PATIENT: usize = 12;
 /// ago, and is held there by as much as the others push it, so that it moves as the real one would, towards an answer that lasts. That is slow,
 /// so it is held less and less, for as long as the determinant is positive: past 0, the lines point away from such an answer.
 #[derive(Clone, Copy, Default)]
-pub(crate) struct Hold(f64);
+pub(crate) struct Hold(f64, usize);
 impl Hold {
     pub fn all() -> Self {
-        Self(1.0)
+        Self(1.0, 0)
+    }
+    /// After a round in which nothing moved although it is held. True if that goes on: it stands on the top between two answers, off which a real circuit's
+    /// noise would push it. `nudge` does.
+    pub fn stuck(&mut self) -> bool {
+        self.1 += 1;
+        self.1 % 4 == 0
+    }
+    /// For the part `i`, in its own volts.
+    pub fn nudge(i: usize) -> f64 {
+        0.1 + 0.037 * i as f64
     }
     /// The share of what the others push.
     #[inline]
@@ -390,6 +409,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     #[inline]
     fn begin(&mut self) {
         (self.known, self.round, self.hold) = (false, 0, Hold::default());
+        if self.moved { self.moved = false; self.flat = solve(&mut self.resistors(), &mut [0.0; B], &mut [[]; B]) }
         for i in 0..B { self.open[i] = dot(&self.parts.s[i], &self.s) + dot(&self.parts.e[i], &self.x) }
         for i in 0..O { self.open_outs[i] = dot(&self.outs.s[i], &self.s) + dot(&self.outs.e[i], &self.x) }
     }
@@ -412,15 +432,18 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
                 open[i] = self.open[i] + dot(&self.parts.b[i], &self.rest);
             }
             if self.hold.share() > 0.0 {
-                for i in 0..B {
-                    let hold = self.hold.share() * (0..B).map(|j| (self.parts.b[i][j] * self.slope[j]).abs()).sum::<f64>();
+                // what the others push when the moving resistors have done their part; those are straight, so they aren't held
+                let (mut a, mut k) = (self.resistors(), self.parts.b);
+                if solve(&mut a, &mut [0.0; B], &mut k) == 0.0 { return false }
+                for i in (0..B).filter(|i| !matches!(self.curves[*i], Curve::Swept)) {
+                    let hold = self.hold.share() * (0..B).filter(|j| !matches!(self.curves[*j], Curve::Swept)).map(|j| (k[i][j] * self.slope[j]).abs()).sum::<f64>();
                     m[i][i] += hold;
                     open[i] += hold * self.v[i];
                 }
             }
             self.for_link = self.parts.l;
             let sign = solve(&mut m, &mut open, &mut self.for_link);
-            if self.round >= PATIENT && !(sign > 0.0) && self.hold.more() { continue }
+            if self.round >= PATIENT && !(sign * self.flat > 0.0) && self.hold.more() { continue }
             if sign == 0.0 { return false }
             self.sign = sign;
             break;
@@ -456,13 +479,15 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             if !((self.solved[i] - self.v[i]).abs() <= self.curves[i].near()) { content = false }
         }
         // an answer that doesn't last is none, but with links that isn't for one module to say
-        let lasts = L > 0 || self.sign > 0.0;
+        let lasts = L > 0 || self.sign * self.flat > 0.0;
         if content && lasts { return true }
+        let still = self.hold.share() > 0.0 && (0..B).all(|i| (self.solved[i] - self.v[i]).abs() <= self.curves[i].near());
         if self.round == PATIENT || content && self.round < PATIENT {
             self.round = PATIENT;
             (self.v, self.hold) = (self.before, Hold::all());
         } else {
             for i in 0..B { self.v[i] = self.curves[i].step(self.v[i], self.solved[i], self.round) }
+            if still && self.hold.stuck() { for i in 0..B { self.v[i] += Hold::nudge(i) * self.curves[i].volts() } }
             self.hold.less();
         }
         false

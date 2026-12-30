@@ -47,7 +47,7 @@ touches is done in every round. For Bass-R81's filter that is 76 steps a round, 
 | `Steps` | several voices; a circuit that is rewired | 0.4 to 0.45 | anything |
 | Compiled for one circuit (a trial, not built) | a stock circuit in a polyphonic synth, if `Steps` is too slow | about 0.1 | values |
 
-To rewire: make the new `Steps` off the audio thread, hand it over, and call `take_over`, which keeps the capacitors' volts. Add new capacitors after the old ones. A circuit with a loose node gives `None`. No plug-in does this yet.
+To rewire: make the new `Steps` off the audio thread, hand it over, and call `take_over`, which keeps the capacitors' volts. Add new capacitors after the old ones, and set sizes and inputs again. `None` means a node whose voltage isn't determined: each needs a way through fixed resistors or a capacitor, as diodes and moving resistors don't count. No plug-in does this yet.
 
 All voices go as many rounds as the slowest needs, but one that is done stays as it is, so the others don't change what it plays.
 
@@ -83,5 +83,5 @@ amplifiers after the filter, supplies.
   amplifier Q21 at its loudest.
 - A resistor or capacitor that isn't `swept` changes only by building the module again.
 - `Steps` has no links: it takes a circuit in one piece.
-- After 12 rounds without an answer, parts are held back and let go step by step until they settle on an answer that lasts. A sample that doesn't settle within 100 rounds is silent. If many are that hard, they get about 16 rounds each on average, so that the cost has a limit. In 200,000 samples of
+- After 12 rounds without an answer, parts are held back and let go step by step until they settle on an answer that lasts. A sample that doesn't settle within 100 more rounds is silent: 28 of 2.4 million in circuits put together by chance (F-605). If many are that hard, they get about 16 rounds each on average, so that the cost has a limit. In 200,000 samples of
   noise, 32 times the saw's level, with the knobs jumping, none was missed, and none needed more than 7 rounds.
