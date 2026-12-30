@@ -52,6 +52,8 @@ pub struct Drawn {
     pub linear: bool,
     /// The net that shows what it does: its output, where the signal leaves it.
     pub gives: Net,
+    /// The titled block it is in, by its place in `Sheet::sections`.
+    pub section: Option<usize>,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Text {
@@ -133,6 +135,8 @@ pub struct Sheet {
     pub grounds: Vec<(i32, i32)>,
     pub dots: Vec<(i32, i32, Net)>,
     pub titles: Vec<Text>,
+    /// The titled blocks, each with a colour of its own on the page.
+    pub sections: Vec<&'static str>,
     /// The nets' names, by number.
     pub nets: Vec<String>,
     pub knobs: Vec<Knob>,
@@ -143,6 +147,15 @@ pub struct Sheet {
 impl Sheet {
     pub fn new(block: &Block) -> Self {
         blocks::Draw::default().whole(block)
+    }
+
+    /// The section whose parts alone drive this net; if none do, whose parts alone are on it.
+    pub fn section(&self, net: Net) -> Option<usize> {
+        let only = |on: &dyn Fn(&Drawn) -> bool| {
+            let mut all = self.parts.iter().filter(|p| on(p)).map(|p| p.section);
+            all.next().map(|first| first.filter(|_| all.all(|s| s == first)))
+        };
+        only(&|p| p.gives == net).or_else(|| only(&|p| p.pins.iter().any(|q| q.2 == net))).flatten()
     }
 
     /// The linear parts that were drawn, as a circuit whose nodes are the nets in order. The drawing is right if it does what the blocks' own does.

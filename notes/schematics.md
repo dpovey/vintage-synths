@@ -1,7 +1,7 @@
 # Schematics drawn from the code
 
 For whoever gives another sound its schematic. The first is [Drum-R80's snare drum](drumr80-snare-schematic.html) (download it and open it in a browser):
-select a part to read what it does and to try another value, turn the knobs, and watch the voltages during a strike.
+select a part to read what it does and to try another value, turn the knobs, zoom in, and watch the voltages during a strike.
 
 ## One description, two uses
 
@@ -22,6 +22,11 @@ amplifier) are blocks too, but only drawn: the voice calculates those itself, wi
 3. Add it to the plug-in's `schematics()`, then run `cargo run -p drumr80 --example schematics`. It writes the page and lists faults in the drawing.
 4. Copy the tests in [`snare/tests.rs`](../plugins/drumr80/src/kit/snare/tests.rs): no faults, the page in `notes/` is up to date, what is drawn is what sounds, and the page calculates
    what the plug-in does (on a Mac).
+
+## Colours
+
+Each `Block::Titled` is a section: it gets a colour, and a button that zooms to it. A wire has the colour of the section that drives it, and is grey if several do or it is in none.
+So give a title to each way that the signal takes through the circuit. The first eight get a colour. "Colour by voltage" shows above and below 0 V instead.
 
 ## The layout
 

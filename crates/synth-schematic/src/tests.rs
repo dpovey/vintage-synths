@@ -101,6 +101,20 @@ fn a_part_shows_what_comes_out_of_it() {
     assert_eq!(s.nets[p.gives], "between");
 }
 
+/// Also the part of a titled way that is drawn on the line that comes back.
+#[test]
+fn a_wire_belongs_to_the_section_that_drives_it() {
+    let named = |name| Block::Part(capacitor(1e-9, about(name, "")));
+    let long = row(&[r(1e3), r(1e3), r(1e3), r(1e3), r(1e3), Block::Tap("x", "between"), named("back"), r(1e3)]);
+    let ways = [Block::Titled("One", Box::new(Block::Amplifier(Box::new(r(1e3)), about("amplifier", "")))), Block::Titled("Two", Box::new(long))];
+    let s = Sheet::new(&row(&[r(1e3), Block::Tap("in", "split"), Block::Sum(Box::new(ways), Box::new(row(&[Block::Tap("sum", "sum"), r(1e3)])))]));
+    let of = |name: &str| s.section(s.nets.iter().position(|n| n == name).unwrap());
+    assert_eq!(s.sections, ["One", "Two"]);
+    assert_eq!((of("split"), of("between"), of("After: back"), of("sum")), (None, Some(1), Some(1), None));
+    assert_eq!(of("amplifier, − input"), Some(0), "nothing drives it, but only the first section is on it");
+    assert_eq!(s.parts.iter().filter(|p| p.section == Some(1)).count(), 7);
+}
+
 #[test]
 fn values_are_written_as_on_a_drawing() {
     for (kind, v, want) in [

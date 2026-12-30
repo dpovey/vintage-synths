@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
 <style>
+/* s0 to s7: a section's colour, by its place. Neighbours stay apart for the colour-blind; so do any two of the first three. */
 :root{--bg:var(--background,#fff);--fg:var(--foreground,#1c1f26);--dim:var(--muted-foreground,#5c6370);--line:var(--border,#c9ced8);--box:var(--card,#f6f7f9);
-  --rest:#8d94a1;--pos:#d9480f;--neg:#1c6fd1;--ours:#8a4fd0;--font:var(--font-sans,system-ui,sans-serif)}
+  --shared:#5a616e;--s0:#1d6fd1;--s1:#cc5500;--s2:#00866b;--s3:#a86f00;--s4:#c93a7c;--s5:#008a17;--s6:#6a4ce2;--s7:#d13030;--pos:#cc5500;--neg:#1d6fd1;--font:var(--font-sans,system-ui,sans-serif)}
 @media (prefers-color-scheme:dark){:root{--bg:var(--background,#15171c);--fg:var(--foreground,#e8eaef);--dim:var(--muted-foreground,#a0a7b4);--line:var(--border,#3a404c);--box:var(--card,#1e2128);
-  --rest:#6d7482;--pos:#ff8a4c;--neg:#62a8ff;--ours:#bd93f5}}
-:root.dark,:root[data-theme=dark]{--rest:#6d7482;--pos:#ff8a4c;--neg:#62a8ff;--ours:#bd93f5}
+  --shared:#b4bac5;--s0:#338ced;--s1:#e76624;--s2:#00a888;--s3:#d28e05;--s4:#e24d8b;--s5:#0aac23;--s6:#9887ef;--s7:#eb6263;--pos:#ff8a4c;--neg:#62a8ff}}
+:root.dark,:root[data-theme=dark]{--shared:#b4bac5;--s0:#338ced;--s1:#e76624;--s2:#00a888;--s3:#d28e05;--s4:#e24d8b;--s5:#0aac23;--s6:#9887ef;--s7:#eb6263;--pos:#ff8a4c;--neg:#62a8ff}
+:root.light,:root[data-theme=light]{--shared:#5a616e;--s0:#1d6fd1;--s1:#cc5500;--s2:#00866b;--s3:#a86f00;--s4:#c93a7c;--s5:#008a17;--s6:#6a4ce2;--s7:#d13030;--pos:#cc5500;--neg:#1d6fd1}
 *{box-sizing:border-box}
 body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
 .wrap{max-width:1500px;margin:auto;padding:8px;display:grid;gap:12px;grid-template:"c" "p" "d" "s"/minmax(0,1fr)}
@@ -23,22 +25,28 @@ button:hover{border-color:var(--fg)}button:focus-visible,input:focus-visible{out
 .panel{grid-area:p;border:1px solid var(--line);border-radius:8px;background:var(--box);padding:14px 16px;min-height:186px}
 .panel h2{font-size:17px;margin:0;text-wrap:balance}
 .panel p{margin:6px 0 0;max-width:70ch}
-.panel .from{font-size:13px;color:var(--dim)}.panel .from.ours{color:var(--ours)}
+.panel .from{font-size:13px;color:var(--dim)}
 .try{display:flex;gap:12px;align-items:center;margin-top:8px;font-size:13px}.try label{flex:1;max-width:340px}.try[hidden],button[hidden]{display:none}
-.draw{grid-area:d;overflow-x:auto}
+.draw{grid-area:d;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.bar button{padding:5px 10px;font-weight:500}.bar button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+.bar i{display:inline-block;width:14px;height:4px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:7px}
+.bar button[aria-pressed=true]{border-color:var(--fg)}
+.bar .gap{flex:1}
 .scope{grid-area:s}
-#g{display:block;width:100%;min-width:700px;height:auto}
+#g{display:block;width:100%;min-height:380px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#g.in{touch-action:none;cursor:grab}#g.in.moving,#g.in.moving *{cursor:grabbing}
 #g text{font:15px var(--font);fill:var(--fg)}
-#g .k{font-weight:600}#g .h{fill:var(--dim);font-weight:600}
-.w{fill:none;stroke:var(--rest);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+#g .k{font-weight:600}#g .h{font-weight:600}#g .h.small{fill:var(--dim)}.under{fill:var(--c)}
+.w{fill:none;stroke:var(--shared);stroke-width:2.4;pointer-events:none;stroke-linejoin:round;stroke-linecap:round}
 .whit{fill:none;stroke:transparent;stroke-width:13;cursor:pointer}
-.w.sel{stroke-width:5}
+.whit.sel{stroke:color-mix(in srgb,var(--fg) 28%,var(--bg));stroke-linecap:round;stroke-linejoin:round}
 .whit:focus{outline:none}.whit:focus-visible{stroke:color-mix(in srgb,var(--fg) 25%,transparent)}
-.dot{fill:var(--rest)}
+.dot{fill:var(--shared);pointer-events:none}
 .part{cursor:pointer;outline:none}
-.part .s{fill:none;stroke:var(--fg);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.part .f{fill:var(--fg)}.part .paper{fill:var(--bg)}
-.part.ours .s{stroke:var(--ours)}#g .part.ours text{fill:var(--ours)}
+.part .s{fill:none;stroke:var(--c,var(--shared));stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.part .f{fill:var(--c,var(--shared))}.part .paper{fill:var(--bg)}
+.volts .part,.volts .under,.volts i{--c:var(--shared)!important}
 .part .hit{fill:transparent;stroke:none}
 .part:hover .hit{fill:color-mix(in srgb,var(--fg) 9%,transparent)}
 .part[aria-pressed=true] .hit,.part:focus-visible .hit{fill:color-mix(in srgb,var(--fg) 13%,transparent);stroke:var(--fg);stroke-width:1.5}
@@ -47,7 +55,7 @@ button:hover{border-color:var(--fg)}button:focus-visible,input:focus-visible{out
 .scope h3 span{font-weight:400;color:var(--dim)}
 canvas{display:block;width:100%;height:92px;border-bottom:1px solid var(--line);margin-bottom:10px}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font-size:13px;color:var(--dim)}
-.key i{display:inline-block;width:16px;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.key i{display:inline-block;width:16px;border-top:3px solid;vertical-align:middle;margin-right:5px}.key [hidden]{display:none}
 </style>
 </head>
 <body>
@@ -57,13 +65,14 @@ canvas{display:block;width:100%;height:92px;border-bottom:1px solid var(--line);
   </div>
   <section class="panel" aria-live="polite"><h2 id="pn"></h2><p class="from" id="pf"></p><p id="pt"></p>
     <div class="try" id="try"><label><span>Try another value<output id="oTry"></output></span><input type="range" id="scale" min="-2" max="2" step="0.05" value="0"></label></div></section>
-  <div class="draw"><svg id="g" viewBox="{{box}}" role="group" aria-label="{{title}}. Select a part or a wire."></svg></div>
+  <div class="draw"><div class="bar" id="bar"><span class="gap"></span><button id="byVolts" aria-pressed="false">Colour by voltage</button>
+    <button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">+</button><button id="all">Whole circuit</button></div><svg id="g" viewBox="{{box}}" role="group" aria-label="{{title}}. Select a part or a wire."></svg></div>
   <div class="scope">
     <h3>Time <span id="when"></span></h3>
     <input type="range" id="time" min="0" max="1" step="0.0005" value="0.02" aria-label="Time after the strike">
     <h3><b id="sn"></b><span id="sv"></span></h3><canvas id="c1"></canvas>
     <h3><b>Output</b><span id="ov"></span></h3><canvas id="c2"></canvas>
-    <p class="key"><span><i style="color:var(--pos)"></i>Above 0 V</span><span><i style="color:var(--neg)"></i>Below 0 V</span><span><i style="color:var(--rest)"></i>Near 0 V</span><span style="color:var(--ours)">Purple: our value, not the service notes’</span></p>
+    <p class="key"><span class="v" hidden><i style="color:var(--pos)"></i>Above 0 V</span><span class="v" hidden><i style="color:var(--neg)"></i>Below 0 V</span><span class="v" hidden><i style="color:var(--shared)"></i>Near 0 V</span><span>Thicker wire: more volts</span><span id="star">* our value, not the service notes’</span><span id="how"></span></p>
   </div>
 </div>
 <script id="data" type="application/json">
@@ -132,16 +141,18 @@ const strike=D.devices.find(d=>d.is=='source'),out=D.parts.find(p=>p.kind=='J').
 function slider(name,min,max,step,value,show){const l=document.createElement('label'),s=document.createElement('span'),o=document.createElement('output'),i=document.createElement('input');s.textContent=name;s.append(o);
  Object.assign(i,{type:'range',min,max,step});i.value=value;l.append(s,i);$('controls').append(l);const tell=()=>o.textContent=show(+i.value);tell();i.oninput=()=>{tell();later()};sliders.push(i);return i}
 const knobs=D.knobs.map(([name,at])=>slider(name,0,1,.015625,at,x=>Math.round(x*100)+' %')),hard=slider('Strike',strike.plain,strike.most,.1,strike.plain,x=>x.toFixed(1)+' V');
-for(const[x,y,a,t]of D.titles)add(g,'text',{x,y,'text-anchor':a,class:'h'},t);
-const wires=D.nets.map(()=>[]);
+const color=n=>n<0?'var(--shared)':`var(--s${n})`,most=8,sect=n=>n<most?n:-1;
+for(const[x,y,a,t]of D.titles){const n=D.sections.findIndex(s=>s.toUpperCase()==t),e=add(g,'text',{x,y,'text-anchor':a,class:n<0?'h small':'h'},t);
+ if(n>=0)add(g,'rect',{x,y:y+4,width:e.getComputedTextLength(),height:3,rx:1.5,class:'under',style:'--c:'+color(sect(n))})}
+const wires=D.nets.map(()=>[]),hits=D.nets.map(()=>[]);
 for(const[n,points]of D.wires){if(n<0){add(g,'polyline',{points,class:'gnd'});continue}
- wires[n].push(add(g,'polyline',{points,class:'w'}));const h=add(g,'polyline',{points,class:'whit'});add(h,'title',{},D.nets[n]);h.onclick=()=>pickNet(n);
+ const h=add(g,'polyline',{points,class:'whit'});hits[n].push(h);wires[n].push(add(g,'polyline',{points,class:'w'}));add(h,'title',{},D.nets[n]);h.onclick=()=>pickNet(n);
  // one stop for the keyboard on each net
  if(wires[n].length==1){h.setAttribute('tabindex',0);h.setAttribute('role','button');h.setAttribute('aria-label','Wire: '+D.nets[n]);h.onkeydown=k=>{if(k.key=='Enter'||k.key==' '){k.preventDefault();pickNet(n)}}}}
 for(const[x,y,n]of D.dots)wires[n].push(add(g,'circle',{cx:x,cy:y,r:4,class:'dot'}));
 for(const[x,y]of D.grounds)add(g,'path',{class:'gnd',d:`M${x-10} ${y}h20M${x-6} ${y+5}h12M${x-2} ${y+10}h4`});
 const els=[],labels=[];
-D.parts.forEach((part,id)=>{const{kind:t,x,y,up,value:v,label}=part,e=add(g,'g',{class:'part'+(part.origin==2?' ours':''),tabindex:0,role:'button','aria-label':part.name+(v?', '+fmt(t,v):'')});els.push(e);
+D.parts.forEach((part,id)=>{const{kind:t,x,y,up,value:v,label}=part,e=add(g,'g',{class:'part',style:part.section<0?'':'--c:'+color(sect(part.section)),tabindex:0,role:'button','aria-label':part.name+(v?', '+fmt(t,v):'')});els.push(e);
  const box=t=='A'?[x-2,y-38,74,76]:t=='B'?[x-2,y-26,54,52]:t=='Q'?[x-22,y-30,40,60]:'SNJ'.includes(t)?[x-21,y-21,42,42]:up?[x-15,y-30,t=='P'?45:30,60]:[x-30,y-15,60,30];
  add(e,'rect',{class:'hit',x:box[0],y:box[1],width:box[2],height:box[3],rx:5});
  const s=add(e,'g',{transform:`translate(${x} ${y})`+(up&&t!='Q'?' rotate(90)':'')}),p=(d,c='s')=>add(s,'path',{class:c,d});
@@ -157,34 +168,35 @@ D.parts.forEach((part,id)=>{const{kind:t,x,y,up,value:v,label}=part,e=add(g,'g',
  if(t=='J'){add(s,'circle',{class:'s',r:12});p('M-20 0H-12');add(s,'circle',{class:'f',r:4})}
  labels.push(add(e,'text',{x:label[0],y:label[1],'text-anchor':label[2],class:'k'},label[3]));
  e.onclick=()=>pick(id);e.onkeydown=k=>{if(k.key=='Enter'||k.key==' '){k.preventDefault();pick(id)}}});
-let rec,values={},sel=0,net=0,time=.02,anim=0;
+const paint=n=>{const s=sect(D.netSections[n]);return s<0||byVolts?'--shared':'--s'+s};
+let byVolts=false,rec,values={},sel=0,net=0,time=.02,anim=0;
 const num=i=>+$(i).value,ground=n=>n<0||D.devices.some(d=>d.is=='level'&&d.sum==n);
 // the scope shows what comes out of a part; if that is a sum, which stays at 0 V, what goes in
 function pick(id){sel=id;const p=D.parts[id];pickNet(ground(p.gives)?p.pins.find(q=>!ground(q[2]))[2]:p.gives,true)}
 function pickNet(n,keep){if(!keep)sel=null;net=n;panel();draw()}
-function mark(id){const p=D.parts[id],v=fmt(p.kind,values[id]??p.value);labels[id].textContent=((p.no?p.no+' ':'')+v).trim();els[id].setAttribute('aria-label',p.name+', '+v);$('reset').hidden=!Object.keys(values).length}
+function mark(id){const p=D.parts[id],v=fmt(p.kind,values[id]??p.value);labels[id].textContent=((p.no?p.no+' ':'')+v).trim()+(p.origin==2&&!values[id]?' *':'');els[id].setAttribute('aria-label',p.name+', '+v);$('reset').hidden=!Object.keys(values).length}
 function panel(){els.forEach((e,i)=>e.setAttribute('aria-pressed',i===sel));
- wires.forEach((w,n)=>w.forEach(w=>w.classList.toggle('sel',n==net)));
+ hits.forEach((h,n)=>h.forEach(h=>h.classList.toggle('sel',n==net)));
  const p=sel!=null&&D.parts[sel],edit=!!(p&&p.value);$('try').hidden=!edit;
- if(!p){$('pn').textContent=D.nets[net];$('pf').textContent='A wire';$('pf').className='from';$('pt').textContent='Every point along it has the same voltage. The scope shows it during the strike.';return}
+ if(!p){$('pn').textContent=D.nets[net];$('pf').textContent='A wire';$('pt').textContent='Every point along it has the same voltage. The scope shows it during the strike.';return}
  $('pn').textContent=p.name+(p.no?`, ${p.no}`:'')+(p.value?`: ${fmt(p.kind,values[sel]??p.value)}`:'');
- $('pf').className='from'+(p.origin==2?' ours':'');
  $('pf').textContent=['From the service notes','From the service notes: the value of later machines','Fitted or added by us','Simplified in the plug-in','Where this value is from isn’t recorded'][p.origin];
  $('pt').textContent=p.says;
  if(edit){$('scale').value=Math.log2((values[sel]??p.value)/p.value);$('oTry').textContent=values[sel]?`${fmt(p.kind,values[sel])} (was ${fmt(p.kind,p.value)})`:fmt(p.kind,p.value)}}
 function run(){rec=simulate(D,knobs.map(k=>+k.value),+hard.value,values);draw()}
-function trace(c,x){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight,q=c.getContext('2d'),css=getComputedStyle(document.documentElement);
+function trace(c,x,paint){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight,q=c.getContext('2d'),css=getComputedStyle(document.documentElement);
  if(c.width!=Math.round(w*r)||c.height!=Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}q.setTransform(r,0,0,r,0,0);q.clearRect(0,0,w,h);
  const col=n=>css.getPropertyValue(n).trim();if(!x)return 0;let top=1e-4;for(const v of x)if(Math.abs(v)>top)top=Math.abs(v);
  let lo=0,hi=0;for(const v of x){if(v<lo)lo=v;if(v>hi)hi=v}const pad=(hi-lo||1)*.06;lo-=pad;hi+=pad;const Y=v=>h-(v-lo)/(hi-lo)*h;
- q.strokeStyle=col('--rest');q.lineWidth=1;q.beginPath();q.moveTo(0,Y(0));q.lineTo(w,Y(0));q.stroke();q.strokeStyle=getComputedStyle(document.body).color;q.lineWidth=1.3;q.beginPath();
+ q.strokeStyle=col('--dim')||getComputedStyle(document.body).color;q.globalAlpha=.5;q.lineWidth=1;q.beginPath();q.moveTo(0,Y(0));q.lineTo(w,Y(0));q.stroke();q.globalAlpha=1;q.strokeStyle=col(paint);q.lineWidth=1.3;q.beginPath();
  for(let p=0;p<w;p++){const a=Math.floor(p/w*x.length),b=Math.max(a+1,Math.floor((p+1)/w*x.length));let l=1e9,m=-1e9;for(let i=a;i<b;i++){if(x[i]<l)l=x[i];if(x[i]>m)m=x[i]}q.lineTo(p,Y(l));q.lineTo(p,Y(m))}q.stroke();
- q.strokeStyle=col('--pos');q.lineWidth=2;q.beginPath();q.moveTo(time*w,0);q.lineTo(time*w,h);q.stroke();return top}
+ q.strokeStyle=getComputedStyle(document.body).color;q.lineWidth=1.5;q.beginPath();q.moveTo(time*w,0);q.lineTo(time*w,h);q.stroke();return top}
 function draw(){if(!rec)return;const i=Math.min(Math.round(time*SECS*SR),rec[out].length-1),now=n=>rec[n]?rec[n][i]:null;
- wires.forEach((all,n)=>{const v=now(n),m=v==null?0:Math.min(1,Math.sqrt(Math.abs(v)/5)),c=m<.04?'var(--rest)':`color-mix(in oklab,var(--${v>0?'pos':'neg'}) ${Math.round(100*m)}%,var(--rest))`;
-  for(const w of all)w.style[w.tagName=='circle'?'fill':'stroke']=c});
+ wires.forEach((all,n)=>{const v=now(n),m=v==null?0:Math.min(1,Math.sqrt(Math.abs(v)/5));
+  const c=!byVolts?color(sect(D.netSections[n])):m<.04?'var(--shared)':`color-mix(in oklab,var(--${v>0?'pos':'neg'}) ${Math.round(50+50*m)}%,var(--shared))`;
+  for(const w of all){if(w.tagName=='circle'){w.style.fill=c;w.setAttribute('r',4+2*m)}else{w.style.stroke=c;w.style.strokeWidth=2.2+4*m}}});
  $('when').textContent=(time*SECS*1e3).toFixed(1)+' ms of 300';$('time').value=time;
- $('sn').textContent=D.nets[net];const a=trace($('c1'),rec[net]),b=trace($('c2'),rec[out]);
+ $('sn').textContent=D.nets[net];const a=trace($('c1'),rec[net],paint(net)),b=trace($('c2'),rec[out],paint(out));
  $('sv').textContent=rec[net]?`${volts(now(net))} now, up to ${volts(a)}`:'not worked out by the plug-in';$('ov').textContent=`${volts(now(out))} now, up to ${volts(b)}`}
 let queued=0;const later=()=>{if(!queued)queued=requestAnimationFrame(()=>{queued=0;run()})};
 $('scale').oninput=()=>{const x=num('scale'),p=D.parts[sel];if(Math.abs(x)<.03)delete values[sel];else values[sel]=p.value*2**x;mark(sel);panel();later()};
@@ -194,6 +206,57 @@ $('time').oninput=()=>{stop();time=num('time');draw()};
 $('strike').onclick=()=>{if(anim)return stop();$('strike').textContent='Stop';const from=performance.now();
  const f=t=>{time=Math.min(1,Math.max(0,t-from)/15000);draw();if(time<1)anim=requestAnimationFrame(f);else stop()};anim=requestAnimationFrame(f)};
 let ac;$('hear').onclick=()=>{ac??=new AudioContext();ac.resume();const b=ac.createBuffer(1,rec[out].length,SR),d=b.getChannelData(0),n=d.length;for(let i=0;i<n;i++)d[i]=rec[out][i]/AMP*Math.min(1,(n-i)/960);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()};
+$('byVolts').onclick=()=>{byVolts=!byVolts;$('byVolts').setAttribute('aria-pressed',byVolts);for(const e of[g,$('bar')])e.classList.toggle('volts',byVolts);document.querySelectorAll('.key .v').forEach(e=>e.hidden=!byVolts);draw()};
+$('star').hidden=!D.parts.some(p=>p.origin==2);
+
+// What of the drawing is in sight: its middle, and how many of its units a pixel is.
+const full=g.viewBox.baseVal,F={x:full.x,y:full.y,w:full.width,h:full.height},see={x:F.x+F.w/2,y:F.y+F.h/2,u:0};g.style.aspectRatio=F.w/F.h;
+const fit=()=>Math.max(F.w/g.clientWidth,F.h/g.clientHeight),CLOSE=.25,edge=(at,from,long,seen)=>seen>=long?from+long/2:Math.max(from+seen/2,Math.min(from+long-seen/2,at));
+let gliding=0;
+function look(x,y,u){const f=fit();u=Math.min(f,Math.max(Math.min(CLOSE,f),u));const w=g.clientWidth*u,h=g.clientHeight*u,was=[see.x,see.y,see.u];
+ see.x=edge(x,F.x,F.w,w);see.y=edge(y,F.y,F.h,h);see.u=u;g.setAttribute('viewBox',`${see.x-w/2} ${see.y-h/2} ${w} ${h}`);
+ const whole=u>f*.999;g.classList.toggle('in',!whole);$('less').disabled=$('all').disabled=whole;$('more').disabled=u<=CLOSE;
+ return Math.abs(was[0]-see.x)+Math.abs(was[1]-see.y)>1e-6||was[2]!=see.u}
+function glide(x,y,u){cancelAnimationFrame(gliding);if(matchMedia('(prefers-reduced-motion:reduce)').matches)return look(x,y,u);
+ const a={...see},from=performance.now();u=Math.min(fit(),Math.max(CLOSE,u));
+ const f=t=>{const k=Math.min(1,Math.max(0,t-from)/220),e=1-(1-k)**3;look(a.x+(x-a.x)*e,a.y+(y-a.y)*e,a.u*(u/a.u)**e);if(k<1)gliding=requestAnimationFrame(f)};gliding=requestAnimationFrame(f)}
+// closer by `k`, with what is at this point of the window staying there
+const spot=(px,py)=>{const r=g.getBoundingClientRect();return[px-r.left-r.width/2,py-r.top-r.height/2]};
+function closer(k,px,py,how=look){const[dx,dy]=px==null?[0,0]:spot(px,py),u=Math.min(fit(),Math.max(CLOSE,see.u/k));how(see.x+dx*(see.u-u),see.y+dy*(see.u-u),u)}
+const shift=(dx,dy)=>look(see.x+dx*see.u,see.y+dy*see.u,see.u),whole=()=>glide(F.x+F.w/2,F.y+F.h/2,fit());
+function frame(all,margin=24){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const e of all){const b=e.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)}
+ glide((x0+x1)/2,(y0+y1)/2,Math.max((x1-x0+2*margin)/g.clientWidth,(y1-y0+2*margin)/g.clientHeight))}
+$('more').onclick=()=>closer(1.6,null,null,glide);$('less').onclick=()=>closer(1/1.6,null,null,glide);$('all').onclick=whole;
+D.sections.forEach((t,n)=>{const b=document.createElement('button'),i=document.createElement('i');i.style.setProperty('--c',color(sect(n)));b.append(i,t.split(':')[0]);b.title='Zoom to it';
+ b.onclick=()=>frame(els.filter((_,i)=>D.parts[i].section==n));$('bar').insertBefore(b,$('bar').querySelector('.gap'))});
+if(D.sections.length){const e=document.createElement('span'),i=document.createElement('i');i.style.setProperty('--c','var(--shared)');e.style.padding='0 8px';e.append(i,'Shared');$('bar').insertBefore(e,$('bar').querySelector('.gap'))}
+$('how').textContent='Zoom: pinch'+(matchMedia('(pointer:fine)').matches?`, or ${/Mac/.test(navigator.platform)?'⌘':'Ctrl'} and scroll`:'')+'. Drag to move.';
+// a plain scroll moves the drawing, and the page once the drawing is at its edge
+g.addEventListener('wheel',e=>{const k=e.deltaMode==1?16:1;cancelAnimationFrame(gliding);
+ if(e.ctrlKey||e.metaKey){e.preventDefault();closer(Math.exp(-Math.max(-60,Math.min(60,e.deltaY*k))*.01),e.clientX,e.clientY)}
+ else if(g.classList.contains('in')){const[x,y]=e.shiftKey&&!e.deltaX?[e.deltaY,0]:[e.deltaX,e.deltaY];if(shift(x*k,y*k))e.preventDefault()}},{passive:false});
+// Safari's pinch on a trackpad; on a touch screen the pointers below do it
+let pinch=1;const mouse=matchMedia('(pointer:fine)').matches;
+g.addEventListener('gesturestart',e=>{e.preventDefault();pinch=1});
+g.addEventListener('gesturechange',e=>{e.preventDefault();if(mouse){closer(e.scale/pinch,e.clientX,e.clientY);pinch=e.scale}});
+g.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+const down=new Map;let moved=false;
+g.addEventListener('pointerdown',e=>{if(e.button)return;if(!down.size)moved=false;down.set(e.pointerId,[e.clientX,e.clientY,e.clientX,e.clientY]);cancelAnimationFrame(gliding)});
+g.addEventListener('pointermove',e=>{const p=down.get(e.pointerId);if(!p)return;
+ if(!moved&&down.size<2&&Math.hypot(e.clientX-p[2],e.clientY-p[3])<4)return;
+ if(!moved){moved=true;g.classList.add('moving')}for(const i of down.keys())if(!g.hasPointerCapture(i))g.setPointerCapture(i);
+ const middle=()=>{const a=[...down.values()];return[a.reduce((s,q)=>s+q[0],0)/a.length,a.reduce((s,q)=>s+q[1],0)/a.length,a.length>1?Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]):1]};
+ const a=middle();p[0]=e.clientX;p[1]=e.clientY;const b=middle();shift(a[0]-b[0],a[1]-b[1]);if(down.size>1&&a[2])closer(b[2]/a[2],b[0],b[1])});
+for(const t of['pointerup','pointercancel'])g.addEventListener(t,e=>{down.delete(e.pointerId);if(!down.size)g.classList.remove('moving')});
+// the end of a drag is no choice of a part
+g.addEventListener('click',e=>{if(moved&&e.detail){e.stopPropagation();moved=false}},true);
+g.addEventListener('dblclick',e=>{if(!e.target.closest('.part,.whit'))closer(2,e.clientX,e.clientY,glide)});
+g.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const step={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.key];
+ if(step){if(shift(...step))e.preventDefault()}else if(e.key=='+'||e.key=='=')closer(1.6,null,null,glide);else if(e.key=='-')closer(1/1.6,null,null,glide);else if(e.key=='0')whole()});
+// what the keyboard reaches comes into sight
+g.addEventListener('focusin',e=>{if(!e.target.matches(':focus-visible'))return;const r=e.target.getBoundingClientRect(),s=g.getBoundingClientRect();
+ if(r.left<s.left||r.right>s.right||r.top<s.top||r.bottom>s.bottom){const b=e.target.getBBox();glide(b.x+b.width/2,b.y+b.height/2,see.u)}});
+let width=0;new ResizeObserver(()=>{if(g.clientWidth==width)return;width=g.clientWidth;const all=!see.u||!g.classList.contains('in');look(see.x,see.y,all?fit():see.u)}).observe(g);look(see.x,see.y,fit());
 addEventListener('resize',draw);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);pick(Math.max(0,D.parts.findIndex(p=>p.kind=='A')));run();
 </script>
 </body>

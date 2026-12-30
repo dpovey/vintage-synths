@@ -1,7 +1,7 @@
 //! Where each kind of block puts what is in it.
 
 use crate::{Anchor, Device, Drawn, EARTH, Knob, Net, Rect, Sheet, Symbol, Text, Wire};
-use synth_dsp::schematic::{About, Block, Charge, Chopper, Kind, Level, Part, Pot, Source};
+use synth_dsp::schematic::{About, Block, Charge, Chopper, Kind, Level, Origin, Part, Pot, Source};
 
 /// The grid, and how near two things may come.
 const STEP: i32 = 10;
@@ -34,6 +34,8 @@ pub struct Picture {
 pub struct Draw {
     pub sheet: Sheet,
     made: usize,
+    /// The one that what is drawn now belongs to.
+    section: Option<usize>,
 }
 
 impl Picture {
@@ -133,6 +135,13 @@ fn starts_with_bus(b: &Block) -> bool {
         _ => false,
     }
 }
+/// The section that parts at its end belong to, if it is titled.
+fn title(b: &Block) -> Option<&'static str> {
+    match b {
+        Block::Titled(t, b) => title(b).or(Some(t)),
+        _ => None,
+    }
+}
 /// Takes up to `most` parts off its end.
 fn split(b: &Block, most: usize) -> (Block, Vec<Part>) {
     match b {
@@ -175,7 +184,7 @@ impl Draw {
         let linear = matches!(symbol, Symbol::Amplifier | Symbol::Follower);
         // its tip or wiper, else its right or lower end, unless that is ground
         let gives = pins.get(2).filter(|_| symbol != Symbol::Transistor).or(pins.get(1)).map(|p| p.2).filter(|n| *n != EARTH).unwrap_or(pins[0].2);
-        (self.made - 1, Drawn { symbol, at, upright, pins: pins.to_vec(), value: None, label, about, linear, gives })
+        (self.made - 1, Drawn { symbol, at, upright, pins: pins.to_vec(), value: None, label, about, linear, gives, section: self.section })
     }
     /// A resistor or capacitor around `at`, 60 long.
     fn piece(&mut self, p: &Part, (x, y): (i32, i32), upright: bool, nets: [Net; 2], label: Text, linear: bool) -> (usize, Drawn) {
@@ -185,7 +194,15 @@ impl Draw {
         (n, Drawn { value: Some(p.value), linear, ..drawn })
     }
     fn label(p: &Part) -> String {
-        format!("{} {}", p.about.number, amount(p.kind, p.value)).trim_start().into()
+        format!("{} {}{}", p.about.number, amount(p.kind, p.value), Self::star(&p.about)).trim_start().into()
+    }
+    /// Marks a value that is ours.
+    fn star(about: &About) -> &'static str { if about.origin == Origin::Ours { " *" } else { "" } }
+    /// What follows is in this section, until the one it returns is put back.
+    fn enter(&mut self, title: &'static str) -> Option<usize> {
+        let all = &mut self.sheet.sections;
+        let n = all.iter().position(|t| *t == title).unwrap_or_else(|| { all.push(title); all.len() - 1 });
+        self.section.replace(n)
     }
     /// One on the line, its value above it; with leads, if the value is so long that a wire beside it would touch it.
     fn lying(&mut self, p: &Part, nets: [Net; 2], linear: bool) -> Picture {
@@ -222,7 +239,9 @@ impl Draw {
             Block::Balance(ways, pot) => self.balance(ways, pot, from, to),
             Block::Sum(ways, then) => self.sum(ways, then, from, to),
             Block::Titled(title, b) => {
+                let before = self.enter(title);
                 let mut out = self.block(b, from, to);
+                self.section = before;
                 let top = out.taken.iter().map(|r| r.y0).min().unwrap_or(0) + 11;
                 let title = Picture { titles: vec![text(0, 0, Anchor::Start, title.to_uppercase())], taken: vec![text(0, 0, Anchor::Start, title.to_uppercase()).rect()], ..Default::default() };
                 let by = out.first(&title, (0..).map(|i| (14, top - i * STEP)));
@@ -370,6 +389,8 @@ impl Draw {
         let mut turn = if tail.is_empty() { sum } else { self.net("") };
         let mut out = self.block(&rest, from, turn);
         let last = turn;
+        let before = self.section;
+        if let Some(t) = title(way) { self.enter(t); }
         // from the right to the left, in the order the signal takes them
         let mut width = 0;
         let mut back = Picture::default();
@@ -381,6 +402,7 @@ impl Draw {
             back.add(part, (-width, 0));
             turn = next;
         }
+        self.section = before;
         if width > 0 {
             // the last one's value may be a little wider than the part
             back.wire(sum, &[(-width - MARGIN, 0), (-width, 0)]);
@@ -417,7 +439,7 @@ impl Draw {
         let share = text(16, 96, Anchor::Start, format!("1/{:.0}", 1.0 / c.foot));
         out.part(self.make(Symbol::Resistor, (0, 90), true, &[(0, 60, foot_net), (0, 120, EARTH)], share, c.foot_about));
         out.wire(wiper, &[(30, 30), (40, 30)]);
-        out.part(self.make(Symbol::Diode, (70, 30), false, &[(40, 30, wiper), (100, 30, behind)], text(70, 12, Anchor::Middle, format!("{:.1} V", c.drop)), c.diode));
+        out.part(self.make(Symbol::Diode, (70, 30), false, &[(40, 30, wiper), (100, 30, behind)], text(70, 12, Anchor::Middle, format!("{:.1} V{}", c.drop, Self::star(&c.diode))), c.diode));
         let through = out.part(self.piece(&c.through, (130, 30), false, [behind, to], text(130, 12, Anchor::Middle, Self::label(&c.through)), false));
         self.sheet.devices.push(Device::Charge { knob, from, wiper, foot_net, foot: c.foot, drop: c.drop, behind, to, through });
         out
