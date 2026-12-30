@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Octa-R81: the plan of its voice</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>Solved from its parts</span><span><i style="color:var(--unk)"></i>A formula, with values from the notes</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 776 340" role="group" aria-label="Keys set two oscillators, which modulate and sync each other; the mixer feeds the high-pass, the low-pass with resonance, the amplifier and the output; an LFO and two envelopes move them"></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const N=[["keys", "Keys and patches", "whole, split, dual", 0, 0, "61 keys. Eight voices play one patch, or four each play two. Solo, unison, two ways of poly, and an arpeggio.", "The assigner and arpeggio of the synths here; the sharing of keys from Octa-Ob80.", "Notes, bender", "A pitch and a gate for each voice", "Tests as Octa-Ob80's"], ["vco2", "VCO-2", "sine, saw, pulse, noise", 1, 0, "A saw core with 1000 pF, shaped into the other waves. It can be restarted by VCO-1, and run slowly as a second LFO.", "`Vco`, which places each step between samples; a solver at a fixed rate would alias.", "Pitch; VCO-1's restart", "A wave to the mixer, and to VCO-1 for cross-modulation", "What folds back, with sync on"], ["vco1", "VCO-1", "triangle, saw, pulse, square", 2, 0, "The same core. VCO-2 moves its pitch: 3 octaves at CROSS MOD 5.", "`Vco` again, with its pitch moved at every sample. This is new here.", "Pitch; VCO-2's wave", "A wave to the mixer; its restart to VCO-2", "3 octaves at 5; what folds back at 10"], ["mix", "Mixer", "10 V, top to bottom", 3, 0, "SOURCE MIX fades between the two oscillators. Each gives 10 V from top to bottom.", "Two gains, in volts, so that the filter is driven as in the original.", "Both oscillators", "The sound in volts", "Service notes p. 27, § 12"], ["hpf", "High-pass", "680 pF, 6 dB an octave", 0, 1, "A BA662 amplifier with 680 pF, then a transistor as a follower.", "The same parts, in one circuit with the low-pass.", "The sound in volts", "To the low-pass, and a share to the resonance", "Built: within 0.4 dB of one stage at its corner"], ["vcf", "Low-pass, resonance", "4 stages, 240 pF, 68 k", 1, 1, "An IR3109 with four stages. A BA662 leads the sound after all four back to the first. 24 dB listens after the fourth stage, 12 dB after the second.", "The same parts, solved within each sample for eight voices at once by `Steps`. The chips' insides are taken as plain pairs of transistors.", "The sound; cutoff and resonance as currents", "Two outputs, for 12 and 24 dB", "Built: within 0.2 dB of four equal stages; 6 to 9.5 % of a core for eight voices. To do: a simulation that shares no code"], ["vca", "Amplifier", "a pair, no loop", 2, 1, "A BA662 behind 100 k and 470 ohms: loud sounds bend a little.", "One formula with those values. Nothing feeds back, so a solver would give the same.", "The filter's output; ENV-2, LFO", "The voice", "3 V, top to bottom, for one square: § 18"], ["out", "Upper and lower", "two outputs, balance", 3, 1, "The two patches have an output each, and a balance knob.", "Mixed to stereo.", "Eight voices", "The synth's sound", "The whole synth's cost, before the panel is drawn"], ["lfo", "LFO", "0.05 to 40 Hz", 0, 2, "Sine, saw, square, random; fades in over up to 4 s. It also moves the pitch, by an octave each way, and the pulse width.", "`Lfo`, with these ranges.", "Rate, delay", "To the pitch, width, cutoff and level", "§ 21 to 23"], ["env1", "ENV-1", "1 ms to 10 s", 1, 2, "An IR3R01 chip with 0.068 µF, either way up. It also moves the pitch, by 3 octaves, and the pulse width.", "`Env`. The chip's inside isn't drawn, so the curve is the least certain part.", "Gate, key follow", "Up to 6 octaves of cutoff", "Attack 5 s on p. 1, trimmed to 6 s in § 20"], ["env2", "ENV-2", "1 ms to 10 s", 2, 2, "The same chip. It moves the level, and can move the cutoff in ENV-1's place.", "`Env`", "Gate, key follow", "The level; the cutoff", "As ENV-1"], ["ref", "Real unit", "none to compare with", 3, 2, "Legowelt's samples: by their names finished patches, without settings.", "A match with a real unit can't be claimed until there are plain waves or sweeps to compare with.", "", "", "Open"]],E=[["keys", "vco2"], ["vco2", "vco1"], ["vco1", "vco2"], ["vco1", "mix"], ["vco2", "mix"], ["mix", "hpf"], ["hpf", "vcf"], ["vcf", "vca"], ["vca", "out"], ["lfo", "vcf"], ["env1", "vcf"], ["env2", "vcf"], ["env2", "vca"], ["ref", "out"]];
+const P={"keys": [8, 20], "vco2": [200, 20], "vco1": [392, 20], "mix": [584, 20], "hpf": [8, 150], "vcf": [200, 150], "vca": [392, 150], "out": [584, 150], "lfo": [8, 264], "env1": [200, 264], "env2": [392, 264], "ref": [584, 264]},W=168,H=58;
+const F={"keys": 0, "vco2": 0, "vco1": 0, "mix": 0, "vca": 0, "out": 0, "lfo": 0, "env1": 0, "env2": 0, "ref": 0},g=document.getElementById('g'),p=document.getElementById('p');
+const code=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>');
+const D={"keys>vco2": "M176 49H200", "vco2>vco1": "M368 38H392", "vco1>vco2": "M392 62H368", "vco1>mix": "M560 49H584", "vco2>mix": "M284 78V96H630V78", "mix>hpf": "M700 78V120H92V150", "hpf>vcf": "M176 179H200", "vcf>vca": "M368 179H392", "vca>out": "M560 179H584", "lfo>vcf": "M92 264V236H240V208", "env1>vcf": "M284 264V208", "env2>vcf": "M430 264V236H328V208", "env2>vca": "M500 264V208", "ref>out": "M668 264V208"};
+let h='<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs>';
+for(const [a,b] of E) h+=`<path class="e${a=='ref'?' maybe':''}" data-a="${a}" data-b="${b}" marker-end="url(#a)" d="${D[a+'>'+b]}"/>`;
+for(const n of N){const [x,y]=P[n[0]],k=n[0] in F?'unk':'ok';h+=`<g class="n" tabindex="0" role="button" aria-pressed="false" data-k="${n[0]}"><rect class="b" x="${x}" y="${y}" width="${W}" height="${H}" rx="6"/><rect class="bar ${k}" x="${x}" y="${y}" width="4" height="${H}"/><text class="t" x="${x+12}" y="${y+25}">${n[1]}</text><text class="s" x="${x+12}" y="${y+43}">${n[2]}</text></g>`}
+g.innerHTML=h;
+function show(k){const n=N.find(n=>n[0]==k),f=k in F;for(const e of g.querySelectorAll('.n'))e.setAttribute('aria-pressed',e.dataset.k==k);for(const e of g.querySelectorAll('.e'))e.classList.toggle('on',e.dataset.a==k||e.dataset.b==k);
+p.innerHTML=`<h2>${n[1]}</h2><p class="st ${f?'unk':'ok'}">${k=='ref'?'Not available':f?'A formula, with values from the notes':'Solved from its parts'}</p><div class="two"><div><h3>Jupiter-8</h3><p>${code(n[5])}</p></div><div><h3>Octa-R81</h3><p>${code(n[6])}</p></div></div><div class="two"><div><h3>In</h3><p>${n[7]||'–'}</p></div><div><h3>Out</h3><p>${n[8]||'–'}</p></div></div><div class="miss"><h3>Check</h3><p>${code(n[9])}</p></div>`}
+g.addEventListener('click',e=>{const n=e.target.closest('.n');if(n)show(n.dataset.k)});
+g.addEventListener('keydown',e=>{const n=e.target.closest('.n');if(n&&(e.key=='Enter'||e.key==' ')){e.preventDefault();show(n.dataset.k)}});
+show('vcf');
+</script>
+</body>
+</html>

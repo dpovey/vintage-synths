@@ -19,6 +19,7 @@ pub mod freq_shift;
 pub mod fx;
 pub mod highpass;
 pub mod hybrid;
+pub mod jet_filter;
 pub mod ladder;
 pub mod lamp;
 pub mod lfo;

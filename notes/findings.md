@@ -496,6 +496,14 @@ The tests named are in `plugins/octaob80/src/voice/tests.rs`.
 - **F-415** (2026-12-29, negative) No usable recording of an OB-Xa was found, so Octa-80 stays uncompared: the free ones are MP3 demos of finished patches, with no settings. The links to the lossless samples of its successor, the OB-8, have expired. Evidence: `notes/recordings.md` (Waiting for a person). Affects: any claim
   that it sounds like an OB-Xa.
 
+### Octa-R81 (based on the Roland Jupiter-8)
+
+Source: Roland's *JP-8 service notes*, second edition, 1982 ([scan](https://el34world.com/charts/Schematics/files/Roland/Roland_jupiter_8_service_maunal.pdf)). Plan: [octar81.md](octar81.md).
+
+- **F-621** (2026-12-31, measured) The Jupiter-8's filter solved from its parts, eight voices as `Steps` at 96 kHz, takes 6 to 9.5 % of one core of an M5 Pro on a busy Mac, where eight of `OtaLadder` take 0.8 to 1.5 %; no sample was missed. It is within 0.2 dB of four equal stages. The chips are taken as plain pairs of transistors, and it hasn't been compared with a real unit or another simulation.
+  Evidence: `crates/synth-dsp/src/jet_filter/tests.rs` (`cost` and the others). Affects: whether a polyphonic synth can play from its parts.
+- **F-622** (2026-12-31, unverified, sourced) As drawn, the Jupiter-8's 12 dB setting listens after the second of four stages while the resonance goes round all four, and its resonance is trimmed so that at 10 a knock dies away. So a stock one doesn't ring by itself. Evidence: service notes p. 12, and p. 27 § 17.
+
 ### Twin-Y77 (based on the Yamaha CS-80)
 
 Sources:

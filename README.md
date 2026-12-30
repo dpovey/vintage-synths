@@ -126,10 +126,10 @@ Click a panel's display for its patches. [Using the synths](docs/using.md) cover
 
 The next synths, in this order ([why, and what there is to work from](notes/next-synths.md)):
 
-1. one based on the Casio CZ-101
-2. a drum machine based on the Roland TR-909
-3. one based on the Mellotron M400, for tape recordings you download yourself
-4. one based on the Roland Jupiter-8
+1. one based on the Roland Jupiter-8 ([started](notes/octar81.md))
+2. one based on the Casio CZ-101
+3. a drum machine based on the Roland TR-909
+4. one based on the Mellotron M400, for tape recordings you download yourself
 
 Also planned, in no order yet:
 
