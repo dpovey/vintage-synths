@@ -42,6 +42,33 @@ fn a_diode_takes_the_current_that_its_equation_says() {
     }
 }
 
+/// Its three currents against its equations, from shut, over working, to pulled down as far as it goes.
+#[test]
+fn a_transistor_obeys_its_equations_and_saturates() {
+    let (amps, gain, reverse, vt) = (1e-14, 300.0, 4.0, 0.02585);
+    let mut c = Circuit::default();
+    let (supply, drive, base, collector, emitter) = (c.source(), c.source(), c.node(), c.node(), c.node());
+    c.resistor(supply, collector, 20e3);
+    c.resistor(drive, base, 100e3);
+    c.resistor(emitter, GROUND, 100.0);
+    c.npn(base, collector, emitter, amps, gain, reverse);
+    let mut m = Module::<0, 2, 2, 0, 5>::new(&c, [In::Volts(supply), In::Volts(drive)], [],
+        [Out::Volts(base, GROUND), Out::Volts(collector, GROUND), Out::Volts(emitter, GROUND), Out::Amps(supply), Out::Amps(drive)], SR);
+    let mut lowest = f64::MAX;
+    for supply in [0.05, 0.5, 5.0, 15.0] {
+        for drive in [-5.0, 0.0, 0.5, 0.65, 0.7, 1.0, 5.0, 15.0] {
+            for _ in 0..3 { m.process([supply, drive]); }
+            let [b, c, e, ic, ib] = m.process([supply, drive]);
+            let (f, r) = (amps * (((b - e) / vt).exp() - 1.0), amps * (((b - c) / vt).exp() - 1.0));
+            let (jc, jb) = (f - r * (1.0 + 1.0 / reverse), f / gain + r / reverse);
+            assert!((ic - jc).abs() < 1e-3 * ic.abs() + 1e-10 && (ib - jb).abs() < 1e-3 * ib.abs() + 1e-10, "{supply} {drive}: {ic} {jc}, {ib} {jb}");
+            assert!((e - 100.0 * (ic + ib)).abs() < 1e-9);
+            if supply == 15.0 { lowest = lowest.min(c - e) }
+        }
+    }
+    assert!((0.01..0.2).contains(&lowest), "{lowest}");
+}
+
 #[test]
 fn a_swept_resistor_is_a_resistor() {
     let build = |swept: bool| {

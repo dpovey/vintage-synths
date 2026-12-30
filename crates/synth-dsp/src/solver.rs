@@ -47,6 +47,15 @@ impl Circuit {
     pub fn diode(&mut self, anode: Node, cathode: Node, amperes: f64, volts: f64) -> Which {
         self.bend(Curve::Diode(volts), (anode, cathode), vec![(anode, cathode, 1.0)], amperes)
     }
+    /// An NPN transistor as a whole, for one that shuts or is pulled down as far as it goes (Ebers and Moll's equations). `amperes`: its saturation
+    /// current; `gain`: collector for base current, and `reverse` the same with the transistor the wrong way round. Its two junctions are two parts.
+    pub fn npn(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64, reverse: f64) -> [Which; 2] {
+        const VT: f64 = 0.02585;
+        [
+            self.bend(Curve::Diode(VT), (base, emitter), vec![(collector, emitter, 1.0), (base, emitter, 1.0 / gain)], amperes),
+            self.bend(Curve::Diode(VT), (base, collector), vec![(emitter, collector, 1.0), (base, collector, 1.0 / reverse)], amperes),
+        ]
+    }
     /// A resistor that moves while it sounds: its size is in siemens.
     pub fn swept(&mut self, a: Node, b: Node, ohms: f64) -> Which {
         self.bend(Curve::Swept, (a, b), vec![(a, b, 1.0)], 1.0 / ohms)
