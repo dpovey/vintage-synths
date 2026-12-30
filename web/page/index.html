@@ -21,7 +21,7 @@ canvas:focus-visible{box-shadow:0 0 0 2px #e9e6df55}
 .inside #say{background:#17181bdd;padding:4px 14px}
 /* a phone or tablet: a keyboard for fingers, and a panel that two fingers move and zoom */
 @media (pointer:coarse){
-html,body{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{height:100dvh}
 header{padding:6px 10px;gap:4px 12px;flex-wrap:nowrap}
 header .mouse{display:none}
@@ -149,7 +149,9 @@ addEventListener('resize', () => { if (synth) { hands(); fill(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
 document.addEventListener('contextmenu', e => { if (coarse.matches && !e.target.closest('a')) e.preventDefault(); });
 
-// Two fingers on the panel move and zoom it; the synth hears of one only.
+// Two fingers on the panel move and zoom it; the synth hears of one only. An iPhone must not zoom the page as well: the keys would leave the screen.
+for (const what of ['gesturestart', 'gesturechange']) document.addEventListener(what, e => { if (coarse.matches) e.preventDefault(); }, {passive: false});
+document.addEventListener('touchmove', e => { if (coarse.matches && e.touches.length > 1) e.preventDefault(); }, {passive: false});
 const place = $('place'), touches = new Map;
 let zoom = 1, pinch = null;
 const coarse = matchMedia('(pointer:coarse)'), zoomed = () => coarse.matches && zoom > 1.05;

@@ -68,6 +68,7 @@ export class Synth {
       this.onstate('error', e);
     };
     try {
+      if (!audio.audioWorklet) throw 'A browser gives sound only to a page whose address starts with https.';
       await audio.audioWorklet.addModule(new URL('engine.js', import.meta.url));
       if (this.audio != audio) return;
       const node = this.node = new AudioWorkletNode(audio, 'engine', {numberOfInputs: 0, outputChannelCount: [2], processorOptions: {module: this.module}});

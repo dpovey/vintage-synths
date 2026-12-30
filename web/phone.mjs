@@ -57,6 +57,8 @@ async function test(id, device) {
     check('no key above 127', await page.evaluate(() => Math.max(...[...document.querySelectorAll('#keys i')].map(k => +k.dataset.note))) < 128);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check('nothing sticks out', wide <= 0, wide);
+    const kept = await page.evaluate(() => ['header', '#place', '#keys'].every(s => !document.querySelector(s).dispatchEvent(new Event('gesturestart', {bubbles: true, cancelable: true}))));
+    check('the page itself does not zoom', kept);
   } catch (e) { said.push(e.message.split('\n')[0]); }
   if (said.length) bad++;
   console.log(said.length ? 'FAIL' : 'ok  ', id, device, said.join(' | '));
