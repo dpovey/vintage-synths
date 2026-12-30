@@ -60,6 +60,14 @@ impl Springs {
             top_k: pole(TOP_HZ),
         }
     }
+    /// The same springs through transducers that reach further, down to `foot_hz` and up to `top_hz`: from 30 Hz to 12 kHz they are 2 dB down at 32 Hz and 7 at 12 kHz.
+    /// `TOP_HZ` still sets how the echoes smear.
+    pub fn reaching(mut self, foot_hz: f32, top_hz: f32, sr: f32) -> Self {
+        let pole = |hz: f32| 1.0 - (-TAU * hz.min(0.45 * sr) / sr).exp();
+        // the rest of the 6 dB is the springs' own loss
+        (self.foot_k, self.top_k) = (pole(foot_hz), pole(1.6 * top_hz));
+        self
+    }
     pub fn clear(&mut self) {
         self.chain.iter_mut().for_each(|c| *c = [[0.0; 2]; STAGES]);
         self.line.iter_mut().for_each(|l| l.fill(0.0));

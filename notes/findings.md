@@ -1051,6 +1051,11 @@ Sources:
   the page again at up to 60 times a second. One reading of 27 % came while the computer was busy with other work. Evidence: `EVERY` in `crates/synth-panel/src/studio.rs`; processor time of the app over 6 s.
 - **F-359** (2026-12-29, measured) No other synth or effect changed with Desk-71: 397 sounds are the same to the last bit as before it. Evidence: `scripts/same_sound.py`.
 - **F-382** (2026-12-29, negative) No recording of single sounds of a Synthi 100 was found, free or sold, so Desk-71 stays uncompared. Evidence: `notes/recordings.md`. Affects: any claim that it sounds like a Synthi 100.
+- **F-545** (2026-12-30, estimate, sourced) The Synthi 100's reverbs are two separate, identical short spring tanks, side by side on a tray under the card racks, each with its transducers' solder tags at the two ends of one long side. Seen in a photograph of the one in the Pete Townshend collection
+  at the University of West London ("EMS Synthi 100 Repair Part 1 – Diagnosis", Really Nice Audio, youtube.com/watch?v=qWv8j3q0tFE, from about 0:20). Against the 19-inch rack above, a tank's flange is 22 cm long if it is level with the rack's front and at most 35 cm if it is as deep as the panel behind,
+  which fits the common 9¼-inch tank and not the 17-inch one. No maker or type number can be read, so its response is still unknown. Affects: F-544.
+- **F-546** (2026-12-30, measured) With transducers that reach from 30 Hz to 12 kHz (`Springs::reaching`), Desk-E71's reverb is, against 1 kHz, 2 dB down at 32 Hz, 2 dB at 4 kHz, 4 dB at 8 kHz and 7 dB at 12 kHz. Eleven patches that lean on it play up to 2.2 dB louder. Grid-E71 and Wire-Om75, which share the springs,
+  are the same to the last bit (40 renders). On trial: it goes in only if it is preferred by ear. Affects: F-544.
 
 ### String-A74 (based on the ARP Solina String Ensemble)
 

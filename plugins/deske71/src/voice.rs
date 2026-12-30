@@ -74,6 +74,8 @@ const PRESSED: f32 = 0.1;
 /// The springs: how long a note takes through each, and to die away. The second pair is a little longer, so that two can fill a stereo picture.
 const PASS_S: [[f32; 2]; 2] = [[0.035, 0.040], [0.0362, 0.0413]];
 const DIES_S: f32 = 2.4;
+/// The specification's "useful frequency range".
+const REACH_HZ: [f32; 2] = [30.0, 12e3];
 /// Makes the springs as loud as what goes in, for a steady noise; and the share of them that is left with the mix all the way down.
 const WET: f32 = 2.0;
 const LEAST_WET: f32 = 0.024;
@@ -659,7 +661,7 @@ impl Engine for Desk {
             stages: Default::default(),
             heights: [0.0; 3],
             trigger: Default::default(),
-            springs: PASS_S.map(|s| Springs::new(sr, s, DIES_S)),
+            springs: PASS_S.map(|s| Springs::new(sr, s, DIES_S).reaching(REACH_HZ[0], REACH_HZ[1], sr)),
             wet_in: [0.0; 2],
             wet: [[0.0; 2]; 2],
             jumps: Jumps::new(0x7c15_9e37),
