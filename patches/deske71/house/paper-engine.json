@@ -44,7 +44,7 @@
     "env2_decay": 0.12,
     "noise1_level": 0.95,
     "filter2_freq": 7.444,
-    "filter2_response": 0.4,
+    "filter2_response": 0.551,
     "env3_mode": 2,
     "env3_attack": 0.002,
     "env3_on": 0.004,

@@ -32,6 +32,55 @@ fn near(got: f32, want: f32, slack: f32) {
     assert!((got - want).abs() <= slack, "{got} for {want}");
 }
 
+/// Half a second of the low-pass filter by itself, once it sings steadily.
+fn sung(knob: f32, hz: f32) -> Wave {
+    let (mut f, mut hiss) = (LowPass::default(), synth_dsp::Noise::new(1));
+    (0..240_000).map(|_| f.next(2e-5 * hiss.next(), hz, LowPass::feedback(knob), LowPass::holds(SR), SR)).skip(192_000).collect()
+}
+fn hertz(y: &[f32]) -> f32 {
+    let ups: Vec<f32> = y.windows(2).enumerate().filter(|(_, w)| w[0] <= 0.0 && w[1] > 0.0).map(|(i, w)| i as f32 - w[0] / (w[1] - w[0])).collect();
+    (ups.len() - 1) as f32 * SR / (ups[ups.len() - 1] - ups[0])
+}
+#[test]
+fn the_low_pass_filter_does_as_its_circuit() {
+    let holds = LowPass::holds(SR);
+    let cutoff = 1000.0;
+    // knob, volts in, hertz in, decibels out: the pass band and the skirt, the lower half of the knob doing nothing, the pass band sinking, and loud sounds
+    for (knob, level, hz, want) in [
+        (0.0, 0.3, 50.0, 6.0), (0.0, 0.3, 500.0, 10.0), (0.0, 0.3, 1000.0, 6.8), (0.0, 0.3, 2000.0, -12.0), (0.0, 0.3, 4000.0, -30.4),
+        (0.3, 0.3, 500.0, 9.9), (0.3, 0.3, 1000.0, 6.8), (0.5, 0.3, 50.0, 4.4), (0.5, 0.3, 1000.0, 8.6), (0.525, 0.3, 50.0, 3.0), (0.525, 0.3, 1000.0, 10.8),
+        (0.54, 0.3, 50.0, 2.0), (0.54, 0.3, 1000.0, 12.5), (0.55, 0.3, 50.0, 1.2), (0.55, 0.3, 1000.0, 13.8), (0.55, 0.3, 4000.0, -30.4),
+        (0.2, 1.0, 1000.0, 4.2), (0.2, 2.0, 1000.0, 0.7), (0.2, 4.0, 1000.0, -4.1), (0.2, 4.0, 500.0, 5.7), (0.54, 3.0, 500.0, 5.4),
+    ] {
+        let mut f = LowPass::default();
+        let got = gain(level, hz, |x| f.next(x, cutoff / LowPass::TUNE, LowPass::feedback(knob), holds, SR)).0 + db(LowPass::PASS);
+        near(got, want, 0.4);
+    }
+    // where the amplifier gives out, on either side: the sheet's circuit reaches these volts
+    let mut f = LowPass::default();
+    let y: Wave = sine(5.0, 100.0, 2.0).into_iter().map(|x| LowPass::PASS * f.next(x, cutoff / LowPass::TUNE, LowPass::feedback(0.0), holds, SR)).skip(144_000).collect();
+    near(y.iter().copied().fold(0.0, f32::min), -10.15, 0.4);
+    near(y.iter().copied().fold(0.0, f32::max), 8.74, 0.4);
+    // it begins to sing between 5.5 and 5.6, louder and lower up to 6.5, and from there on nothing changes: volts, hertz of the cutoff, the harmonics
+    for (knob, hz, volts, over, second, third, slack) in [
+        (0.575, 1000.0, 1.324, 0.978, -40.6, -43.9, 0.005), (0.6, 1000.0, 1.821, 0.960, -35.9, -37.3, 0.005), (0.7, 1000.0, 2.094, 0.942, -33.9, -32.6, 0.005),
+        (1.0, 1000.0, 2.094, 0.942, -33.9, -32.6, 0.005), (1.0, 100.0, 2.094, 0.942, -33.9, -32.6, 0.001), (1.0, 5000.0, 2.094, 0.942, -33.9, -32.6, 0.02),
+    ] {
+        let y = sung(knob, hz / LowPass::TUNE);
+        let rms = (y.iter().map(|v| v * v).sum::<f32>() / y.len() as f32).sqrt() * LowPass::PASS;
+        let heard = hertz(&y);
+        let whole = part(&y, 0, heard).0;
+        near(rms / volts, 1.0, 0.03);
+        near(heard / hz, over, slack);
+        near(db(part(&y, 0, 2.0 * heard).0 / whole), second, 2.0);
+        near(db(part(&y, 0, 3.0 * heard).0 / whole), third, 2.5);
+    }
+    assert!(sung(0.55, 1000.0).iter().all(|y| y.abs() < 0.01), "it sings before its time");
+    // the pair switches over between two samples: high notes a little apart don't fall on the same one
+    let [a, b] = [5000.0, 5040.0].map(|hz| hertz(&sung(1.0, hz)));
+    near(b / a, 1.008, 0.001);
+}
+
 #[test]
 fn the_high_pass_filter_does_as_its_circuit() {
     let through = |knob: f32, level: f32, hz: f32| { let mut f = HighPass::default(); gain(level, hz, |x| f.next(x, 1000.0, knob, SR)) };

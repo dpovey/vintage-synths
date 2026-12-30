@@ -29,7 +29,7 @@
     "osc7_width": 0.35,
     "osc7_square": 0.6,
     "filter1_freq": 4.936,
-    "filter1_response": 0.25,
+    "filter1_response": 0.524,
     "env1_attack": 0.003,
     "env1_on": 0.08,
     "env1_decay": 0.35,
@@ -47,8 +47,8 @@
     "reverb1_mix": 1,
     "out1_pan": 0.42,
     "out2_pan": 0.58,
-    "out3_level": 0.635,
-    "out1_level": 0.716,
-    "out2_level": 0.716
+    "out3_level": 0.625,
+    "out1_level": 0.706,
+    "out2_level": 0.706
   }
 }

@@ -29,14 +29,14 @@
     "bank_4k": 0,
     "bank_8k": 0.7,
     "filter1_freq": 7.493,
-    "filter1_response": 0.3,
+    "filter1_response": 0.537,
     "left_range_y": 0.7,
     "env1_attack": 0.002,
     "env1_on": 0.05,
     "env1_decay": 0.28,
     "env1_trap1": 0.7,
     "reverb1_mix": 1,
-    "out2_level": 0.581,
-    "out1_level": 0.721
+    "out2_level": 0.619,
+    "out1_level": 0.759
   }
 }

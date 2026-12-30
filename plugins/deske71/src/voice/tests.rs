@@ -519,6 +519,21 @@ fn the_displays_show_what_the_engine_does() {
     near(trace.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count() as f32, 9.0, 1.0);
 }
 
+/// A filter whose last pin comes out and goes in again starts from rest, and doesn't sing on.
+#[test]
+fn a_low_pass_filter_rests_without_pins() {
+    let p = patch(&[("filter1_freq", 100.0), ("filter1_response", 0.9)]);
+    let mut v = with("filter1 > ch1");
+    v.note_on(60, 1.0, &p);
+    render(&mut v, &p, 1.0);
+    assert!(v.volts[J::filter1 as usize] != 0.0 && swing(&render(&mut v, &p, 0.1)) > 0.05);
+    v.pins(&board(""));
+    render(&mut v, &p, 0.1);
+    v.pins(&board("filter1 > ch1"));
+    let volts: Vec<f32> = (0..48).map(|_| { render(&mut v, &p, 1.0 / SR); v.volts[J::filter1 as usize] }).collect();
+    assert!(swing(&volts) < 1e-3, "it sings on");
+}
+
 /// Every hole with every colour, or a third of them, and knobs anywhere: nothing runs away, and it is a synth again once the pins are out.
 #[test]
 fn any_pins_with_any_knobs_stay_in_bounds() {
@@ -558,10 +573,11 @@ fn any_pins_with_any_knobs_stay_in_bounds() {
 /// What the one late step in a loop costs, against one of an eighth the length. `cargo test -p deske71 late -- --nocapture` prints it.
 #[test]
 fn one_late_step_costs_little_in_a_loop() {
-    // the filter's output turned over by a ring modulator and fed back: with that it sings, and at a pitch that depends on the delay.
+    // the filter's output turned over by a ring modulator and fed back, with RESPONSE just short of singing: with that it sings, and at a pitch that depends
+    // on the delay.
     // a square wave of a quarter of a hertz is the steady volt the ring modulator needs
     let run = |sr: f32, hz: f32, pins: &str, response: f32| {
-        let p = patch(&[("filter1_freq", hz), ("filter1_response", response), ("ring1_level", 1.0), ("osc7_width", 0.0), ("left_x", -1.0), ("left_range_x", 1.0), ("right_x", -1.0), ("right_range_x", 1.0)]);
+        let p = patch(&[("filter1_freq", hz), ("filter1_response", response), ("ring1_level", 0.9), ("osc7_width", 0.0), ("left_x", -1.0), ("left_range_x", 1.0), ("right_x", -1.0), ("right_range_x", 1.0)]);
         let mut v = Desk::new(sr);
         v.pins(&board(&format!("filter1 > ch1{pins}")));
         v.note_on(60, 1.0, &p);
@@ -572,7 +588,7 @@ fn one_late_step_costs_little_in_a_loop() {
         (hertz(&x) * sr / SR, swing(&x))
     };
     let turned = ", filter1 > ring1_a, osc7_square > ring1_b, ring1 > filter1_in, left_x > osc7_freq, right_x > osc7_freq";
-    for (hz, pins, response) in [300.0, 1000.0, 3000.0].into_iter().flat_map(|d| [(d, turned, 0.3), (d, "", 0.9)]) {
+    for (hz, pins, response) in [300.0, 1000.0, 3000.0].into_iter().flat_map(|d| [(d, turned, 0.54), (d, "", 0.9)]) {
         let (now, short) = (run(SR, hz, pins, response), run(8.0 * SR, hz, pins, response));
         let off = cents(now.0, short.0);
         println!("{hz} Hz, {}: {:.1} Hz {:.2} V against {:.1} Hz {:.2} V, {off:+.0} cents", if pins.is_empty() { "alone" } else { "loop" }, now.0, now.1, short.0, short.1);

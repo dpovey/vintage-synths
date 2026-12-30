@@ -27,8 +27,8 @@
     "noise2_level": 1,
     "filter1_freq": 4.764,
     "filter2_freq": 5.552,
-    "filter1_response": 0.4,
-    "filter2_response": 0.44,
+    "filter1_response": 0.551,
+    "filter2_response": 0.554,
     "env1_mode": 2,
     "env2_mode": 2,
     "env1_attack": 0.002,
@@ -45,9 +45,9 @@
     "out1_pan": 0.4,
     "out3_pan": 0,
     "out4_pan": 1,
-    "out1_level": 0.756,
-    "out2_level": 0.756,
-    "out3_level": 0.756,
-    "out4_level": 0.756
+    "out1_level": 0.737,
+    "out2_level": 0.737,
+    "out3_level": 0.737,
+    "out4_level": 0.737
   }
 }

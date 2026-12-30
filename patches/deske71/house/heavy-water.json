@@ -24,7 +24,7 @@
     "osc1_ramp": 0.45,
     "osc1_sine": 0.7,
     "filter1_freq": 4.018,
-    "filter1_response": 0.42,
+    "filter1_response": 0.553,
     "filter5_freq": 3.727,
     "filter5_response": 0.48,
     "env1_trap1": 0.62,
@@ -32,6 +32,6 @@
     "env1_attack": 0.003,
     "env1_on": 0.03,
     "env1_decay": 0.45,
-    "out1_level": 0.784
+    "out1_level": 0.816
   }
 }

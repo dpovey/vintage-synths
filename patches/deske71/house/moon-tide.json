@@ -39,8 +39,8 @@
     "osc11_tri": 0.35,
     "filter1_freq": 5.958,
     "filter2_freq": 5.6,
-    "filter1_response": 0.35,
-    "filter2_response": 0.35,
+    "filter1_response": 0.546,
+    "filter2_response": 0.546,
     "env1_attack": 0.35,
     "env2_attack": 0.45,
     "env1_on": 0.4,
@@ -53,9 +53,9 @@
     "out2_pan": 0.25,
     "out3_pan": 0.05,
     "out4_pan": 0.95,
-    "out3_level": 0.572,
-    "out4_level": 0.572,
-    "out1_level": 0.612,
-    "out2_level": 0.612
+    "out3_level": 0.599,
+    "out4_level": 0.599,
+    "out1_level": 0.639,
+    "out2_level": 0.639
   }
 }

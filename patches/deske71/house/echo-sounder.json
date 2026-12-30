@@ -30,15 +30,15 @@
     "pitch_range": 0.5,
     "follow1_range": 0.5,
     "filter1_freq": 6.955,
-    "filter1_response": 0.3,
+    "filter1_response": 0.537,
     "env1_attack": 0.004,
     "env1_on": 0.1,
     "env1_decay": 0.9,
     "reverb1_mix": 1,
     "out1_pan": 0.35,
     "out2_pan": 0.65,
-    "out3_level": 0.261,
-    "out2_level": 0.301,
-    "out1_level": 0.301
+    "out3_level": 0.306,
+    "out2_level": 0.346,
+    "out1_level": 0.346
   }
 }

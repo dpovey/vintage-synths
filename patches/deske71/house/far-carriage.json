@@ -40,7 +40,7 @@
     "noise2_colour": 0.7,
     "noise2_level": 0.6,
     "filter1_freq": 5.051,
-    "filter1_response": 0.35,
+    "filter1_response": 0.546,
     "filter5_freq": 7.493,
     "env1_mode": 2,
     "env2_mode": 2,
@@ -68,9 +68,9 @@
     "out1_pan": 0.4,
     "out3_pan": 0.7,
     "out4_pan": 0.25,
-    "out2_level": 0.548,
-    "out1_level": 0.689,
-    "out3_level": 0.689,
-    "out4_level": 0.689
+    "out2_level": 0.541,
+    "out1_level": 0.682,
+    "out3_level": 0.682,
+    "out4_level": 0.682
   }
 }

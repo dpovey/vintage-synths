@@ -34,9 +34,9 @@
     "filter1_freq": 5.425,
     "filter2_freq": 6.704,
     "filter3_freq": 7.586,
-    "filter1_response": 0.5,
-    "filter2_response": 0.5,
-    "filter3_response": 0.45,
+    "filter1_response": 0.555,
+    "filter2_response": 0.555,
+    "filter3_response": 0.554,
     "env1_attack": 0.02,
     "env1_on": 0.02,
     "env1_decay": 0.06,
@@ -50,10 +50,10 @@
     "osc10_freq": 0,
     "osc10_tri": 0.5,
     "reverb1_mix": 1,
-    "out2_level": 0.599,
-    "out3_level": 0.599,
+    "out2_level": 0.586,
+    "out3_level": 0.586,
     "out1_pan": 0.5,
     "out2_pan": 0.4,
-    "out1_level": 0.799
+    "out1_level": 0.786
   }
 }

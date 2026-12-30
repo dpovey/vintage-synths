@@ -55,7 +55,7 @@ the lit FORWARD or REVERSE stops a sequence. A sequence that waits after loading
 ## The modules
 
 - **OSCILLATORS 1 to 9** go from 10 Hz to 10 kHz, **10 to 12** from 0.5 to 500 Hz. SHAPE bends the sine into arches, quieter the further it goes, and leans the triangle until it is a ramp, louder the further it goes; for a square it is the width. Each wave has its own level and row.
-- **FILTERS 1 to 4** let the low part through, **5 to 8** the high part. Filters 1 to 4 whistle by themselves when RESPONSE is well past its middle, 5 to 8 as soon as it is past it, and louder the further it goes. A keyboard's pitch pinned to their frequency then plays them in tune. Below the middle, RESPONSE does little to filters 5 to 8.
+- **FILTERS 1 to 4** let the low part through, **5 to 8** the high part. RESPONSE does its work past its middle; below it, little changes. There filters 1 to 4 first ring and lose some of their low end, whistle by themselves from about 5.6, and from 6.5 on let little else through. Filters 5 to 8 whistle as soon as the knob is past its middle, and louder the further it goes. A keyboard's pitch pinned to their frequency then plays them in tune.
 - **OCTAVE FILTER BANK:** eight bands, each with a level.
 - **ENVELOPE SHAPERS:** a signal goes in and comes out shaped, over DELAY, ATTACK, ON and DECAY. The two TRAPEZOIDS are the same shape as voltages, upside down left of their middle; the second one is a stage late: it rises during the first one's ON. MODE is one
   of FREE RUN (it repeats), HOLD ON (a key holds it), SINGLE CYCLE and MULTI CYCLE (it repeats while the key is held).
@@ -98,5 +98,5 @@ Faders: the eight channels, and reverberation 1's level. Knobs: the frequencies 
 - **Ours:** green pins, silence until the first touch, the song's clock, the page of bars, and one MIDI keyboard shared as two.
 
 Ranges, levels and connections follow the maker's specification and a restored unit's manual. Most circuits follow the maker's own drawings: oscillators, noise, high-pass filters, octave bank, ring modulators, reverberation drive, followers and
-channels. The low-pass filters are those of the smaller EMS synths, because their drawing is missing, and the springs are ours. Its sound has not been compared with a real unit.
+channels. The low-pass filters' own drawing is missing: they have the parts from the layout of their board, connected as in the maker's smaller VCS3. The springs are ours. Its sound has not been compared with a real unit.
 [How it is built](../../notes/deske71.md). Where the numbers come from: [findings](../../notes/findings.md#desk-e71-based-on-the-ems-synthi-100).

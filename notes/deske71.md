@@ -45,6 +45,7 @@ themselves are of about 1973, with letters for each issue. They fit the [specifi
 |---|---|---|---|---|
 | Oscillators' sync | 32/06 issue G (18, 19) | our own: a ramp starts the cycle again | a voltage moves the height at which the ramp turns, by 6 to 7 % for a volt, so an oscillator is pulled into step from a few percent away and otherwise runs on | at 1.5 times the other's pitch the square sounded at the other's 262 Hz → its own 392 Hz; close to twice it, 523 Hz in both |
 | High-pass filters | 32/01 issue J (13) | our own: 18 dB an octave, singing from the middle of RESPONSE | two integrators, 12 dB an octave, damped by a transistor that RESPONSE shuts; hardly a peak below the middle, then it sings, louder with the knob | three octaves below the corner −48 → −36 dB; at the corner with RESPONSE at 4.5, +19 → −4 dB; singing at 6, +10 dB; at 10, +17 dB |
+| Low-pass filters | 33/00 (parts), and the VCS3's filter (connections) | the Synthi A's ladder as others have described it: the ringing grows over the whole lower half of RESPONSE, and it sings from about 5.4 | the same ladder with its own amplifier and response transistor. The lower half of RESPONSE does next to nothing, then the pass band sinks and the filter sings from about 5.6, fully by 6.5; the input bends later and unevenly | at the cutoff with RESPONSE at 4.5, +29 → +4 dB; at 6.5 it sings 10 dB louder and an octave or more below the cutoff loses 20 dB; second harmonic of a loud sine, none → 35 dB below it, third 30 → 41 dB below |
 | Octave filter bank | 32/05 (17) | the Synthi A has none; one resonant pole pair a band | a high-pass and then a low-pass filter for each band, and every other band turned over | an octave from a band's middle −7 → −15 to −17 dB, two octaves −15 → −30 dB; all bands level: 3.2 to 1.6 dB → +1.6 to −2.3 dB |
 | Sine and its shape | 32/06 (19) | the Synthi A's: always the full height | diodes round a triangle; off centre it becomes arches that get lower, because the shaper runs out | first harmonic with SHAPE at 7.5, −4 dB; at 10, −17 dB |
 | Triangle and its shape | 32/06 (18) | always the full height | the ramp folded over: the fold moves with SHAPE, and the wave is twice as high at either end | SHAPE at 10: +6 dB |
@@ -59,8 +60,10 @@ themselves are of about 1973, with letters for each issue. They fit the [specifi
 
 The drawings confirm what was there for the slew limiters (32/12), the envelopes' four stages and shaper (32/02, 32/03) and the matrices.
 
-**Without a circuit drawing, and left as they were:** the low-pass filters (their sheet, 32/00 sheet 1, isn't in the scan), the sequencer's logic and converters, the springs' own data and the meters. The low-pass filters keep the Synthi A's diode
-ladder. EMS's layout of the filter board, seen in a film, has the same ladder's parts ([F-547](findings.md#desk-e71-based-on-the-ems-synthi-100)); the law of RESPONSE and the overload are still guesses. The springs are duller than the specification's "useful" 30 Hz to 12 kHz ([F-544](findings.md#desk-e71-based-on-the-ems-synthi-100)).
+**The low-pass filters' own sheet, 32/00 sheet 1, isn't in the scan.** Their circuit is put together from two of EMS's drawings: the layout of the filter board, 33/00, which gives the Synthi 100's parts and is [shown in a film](https://www.youtube.com/watch?v=sIZ5wX58E2M) at 9:28 to 9:35, and the
+sheet of the VCS3's filter, page 6 of [YuSynth's scan](http://yusynth.net/VCS3/EMS-VCS3-schema.pdf), which gives the connections and has the same part numbers. Solved with the VCS3's values, it comes within 0.6 V of every voltage printed on that sheet.
+
+**Without a circuit drawing, and left as they were:** the sequencer's logic and converters, the springs' own data and the meters. The springs are duller than the specification's "useful" 30 Hz to 12 kHz ([F-544](findings.md#desk-e71-based-on-the-ems-synthi-100)).
 
 **Drawn, and left as they were on purpose,** because they would move saved patches or make playing late:
 
@@ -72,6 +75,9 @@ ladder. EMS's layout of the filter board, seen in a film, has the same ladder's 
 **Our choices inside the new circuits:**
 
 - The high-pass filters' damping transistor shuts at 1 V, the least its maker allows, and singing starts exactly at the middle of RESPONSE, where a trimmer would put it.
+- The low-pass filters' gain trimmer PR12, which the VCS3 doesn't have, is taken to sit where the VCS3 has a fixed resistor, and to stand at 2 kΩ: there the singing is as pure as the specification's 3 %. Without it the filter couldn't sing at all.
+- Their response transistor shuts at 3 V, the middle of the 2.5 to 3.5 noted beside it on the VCS3's sheet, and has 333 Ω when open, usual for its type. One that shuts anywhere from 1.5 to 5 V puts the start of singing anywhere from 5.4 to 5.9 on the knob.
+- Their pitch trimmer is set so that a filter in full song is at its dial. Where it only just sings it is a semitone sharp, as in the circuit.
 - Oscillators 10 to 12 are pulled into step as the others are. Solved with its parts, the drawing's circuit wouldn't do that with their larger capacitor, but the specification says that all twelve can.
 
 ## Order and loops
@@ -85,9 +91,9 @@ A column fed from later in that order gets the volts of the step before, [as in 
 
 | Filter at | Singing alone | In a loop through a ring modulator |
 |---|---|---|
-| 300 Hz | 5 cents sharp | 7 cents sharp |
-| 1 kHz | 17 | 7 |
-| 3 kHz | 44 | 10 |
+| 300 Hz | 1 cent sharp | 6 cents sharp |
+| 1 kHz | 5 sharp | 15 flat |
+| 3 kHz | 17 sharp | 52 flat |
 
 A row stops at 5 V, a keyboard's pitch and a slew limiter at 15 V, a column at 15 V, and a value that isn't a finite number becomes 0. Nothing sounds until a key, an envelope's button or RUN is touched, or the song starts a sequence that goes by it, and a loaded project or patch waits
 for that again.
@@ -99,9 +105,9 @@ for that again.
 | Pins | Measured | Target |
 |---|---|---|
 | none | 0.5 | |
-| the ten it starts with | 2.1 | 3 |
-| one in every column, so that all modules run | 5.3 | 6 |
-| every hole | 17 | 15 |
+| the ten it starts with | 2.3 | 3 |
+| one in every column, so that all modules run | 6.0 | 6 |
+| every hole | 18 | 15 |
 
 The last is past its target and nobody's patch. Of the patches made for it, Long Playing takes 4.5 with the whole plug-in around it. `cargo test --release -p deske71 cost -- --ignored --nocapture` measures it again.
 

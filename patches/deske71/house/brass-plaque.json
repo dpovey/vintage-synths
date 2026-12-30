@@ -31,7 +31,7 @@
     "osc10_freq": 3.2016,
     "osc10_tri": 0.13,
     "filter1_freq": 5.014,
-    "filter1_response": 0.18,
+    "filter1_response": 0.492,
     "upper_touch": 0.62,
     "env1_attack": 0.03,
     "env1_on": 0.2,
@@ -41,7 +41,7 @@
     "env2_decay": 0.6,
     "env2_trap1": 0.6,
     "reverb1_mix": 1,
-    "out2_level": 0.652,
-    "out1_level": 0.753
+    "out2_level": 0.648,
+    "out1_level": 0.749
   }
 }

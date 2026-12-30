@@ -36,10 +36,10 @@
     "osc12_freq": 4.1699,
     "osc12_square": 0.5,
     "filter1_freq": 6.704,
-    "filter1_response": 0.45,
+    "filter1_response": 0.554,
     "reverb1_mix": 1,
-    "out2_level": 0.682,
+    "out2_level": 0.695,
     "upper_touch": 0.8,
-    "out1_level": 0.742
+    "out1_level": 0.755
   }
 }

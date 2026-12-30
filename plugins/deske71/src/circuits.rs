@@ -2,7 +2,10 @@
 //! and what none of them settles.
 
 use std::f32::consts::{PI, TAU};
-use synth_dsp::multimode::{Svf, Tuned};
+use synth_dsp::{
+    diode::HardLadder,
+    multimode::{Svf, Tuned},
+};
 
 /// How far a one-pole filter moves in one sample.
 pub fn pole(hz: f32, sr: f32) -> f32 {
@@ -17,6 +20,67 @@ const fn corner(ohms: f32, farads: f32) -> f32 {
 /// 4.3 k and half a 1 k trimmer, and across 15 k and half a 10 k trimmer.
 pub const SUM_HZ: f32 = corner(4800.0, 10e-9);
 pub const HIGH_SUM_HZ: f32 = corner(20e3, 10e-9);
+
+/// Filters 1 to 4: a ladder of diodes, an amplifier across its top, and part of what that puts out fed back past a p-channel transistor. Its sheet, 32/00/1,
+/// is missing: the parts are those of the board's layout, 33/00, connected as in the VCS3's filter. RESPONSE runs from -12 V to +12 V and only a
+/// positive voltage shuts the transistor, so the lower half of the knob does next to nothing; from there on the pass band sinks, and a little past the middle the
+/// filter sings.
+#[derive(Clone)]
+pub struct LowPass {
+    ladder: HardLadder,
+    /// What the capacitors before and after it hold back.
+    held: [f32; 2],
+}
+impl Default for LowPass {
+    fn default() -> Self {
+        Self { ladder: HardLadder::resting(Self::LEAN), held: [0.0; 2] }
+    }
+}
+impl LowPass {
+    /// Volts to the input pair: 8.2 k into 220 ohms, over twice the 25.85 mV of its tanh.
+    const IN: f32 = 220.0 / 8420.0 / 0.0517;
+    /// The amplifier with its trimmer PR12 at 2 k, where singing is as pure as the specification says; a diode's tanh is 1.752 times as wide as a transistor's.
+    const GAIN: f32 = 239.0;
+    const DIODE: f32 = 1.752;
+    /// What stands across the ladder when nothing comes in, so that the amplifier rests near 0 V. It makes the even harmonics.
+    const LEAN: f32 = -0.153;
+    /// The transistor: the ohms it has at a gate of 0 V, the volts that shut it, and the gate's lowest, where it conducts itself.
+    const OHMS: f32 = 333.0;
+    const SHUT: f32 = 3.0;
+    const LEAST: f32 = -0.6;
+    /// Where the amplifier gives out, and the pass band of the open filter, which is brought to 1.
+    const RAILS: [f32; 2] = [-11.2, 8.9];
+    const PASS: f32 = 1.995;
+    /// A trimmer sets the frequency; here so that the filter sings at its dial with RESPONSE turned up, where it is a semitone below where it begins to.
+    const TUNE: f32 = 1.0 / 0.942;
+    /// 16 uF into 23 k, and into the 10 k trimmer of the level's modulator.
+    const HOLD_HZ: [f32; 2] = [corner(23.1e3, 16e-6), corner(10e3, 16e-6)];
+
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+    /// How far a sample moves what those capacitors hold.
+    pub fn holds(sr: f32) -> [f32; 2] {
+        Self::HOLD_HZ.map(|hz| pole(hz, sr))
+    }
+    /// The ladder's feedback for RESPONSE, 0..1. The gate gets 220 k / 267 k of the knob's volts, and the transistor stands below 22 k and beside 100 k.
+    pub fn feedback(knob: f32) -> f32 {
+        let gate = (24.0 * (knob - 0.5) * 220.0 / 267.0).max(Self::LEAST);
+        // siemens, and what is left when it is shut
+        let g = (1.0 - gate / Self::SHUT).max(0.0) / Self::OHMS + 1.0 / 100e3;
+        Self::GAIN * Self::DIODE / (1.0 + 22e3 * g)
+    }
+    /// Volts in and out. `feedback`: from the function of that name. Run it oversampled.
+    #[inline]
+    pub fn next(&mut self, x: f32, hz: f32, feedback: f32, holds: [f32; 2], sr: f32) -> f32 {
+        self.held[0] += (x - self.held[0]) * holds[0];
+        let lean = Self::LEAN as f64 * (1.0 / 3.0 + feedback as f64);
+        let y = self.ladder.process((Self::IN * (x - self.held[0])) as f64 + lean, Self::TUNE * hz, feedback as f64, sr) as f32 - Self::LEAN;
+        let y = (Self::GAIN * Self::DIODE * 0.0517 * y).clamp(Self::RAILS[0], Self::RAILS[1]) / Self::PASS;
+        self.held[1] += (y - self.held[1]) * holds[1];
+        y - self.held[1]
+    }
+}
 
 /// Filters 5 to 8 (32/01): two integrators in a loop, 12 dB an octave, turned over. A p-channel transistor feeds the band back to damp it; RESPONSE shuts it,
 /// and from the middle on, a little feedback the other way makes the filter sing. The transistor opens again by itself once the band swings further than the

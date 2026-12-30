@@ -38,9 +38,9 @@
     "osc1_sine": 0.8,
     "osc1_ramp": 0,
     "filter1_freq": 5.958,
-    "filter1_response": 0.45,
+    "filter1_response": 0.554,
     "filter2_freq": 6.261,
-    "filter2_response": 0.4,
+    "filter2_response": 0.551,
     "left_range_y": 0.6,
     "left_range_x": 0.6,
     "reverb1_mix": 1,
@@ -49,9 +49,9 @@
     "out2_pan": 0.7,
     "out3_pan": 0.1,
     "out4_pan": 0.9,
-    "out2_level": 0.56,
-    "out1_level": 0.6,
-    "out3_level": 0.6,
-    "out4_level": 0.6
+    "out2_level": 0.585,
+    "out1_level": 0.625,
+    "out3_level": 0.625,
+    "out4_level": 0.625
   }
 }

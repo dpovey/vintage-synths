@@ -1,7 +1,7 @@
 //! Desk-E71's sound: every module of the studio, joined only by the pins of two matrices. The rows carry the volts of the original's specification.
 //! notes/findings.md says what is sourced and what is only plausible; notes/deske71.md how it all fits together.
 
-use crate::circuits::{Bank, Follower, HIGH_SUM_HZ, HighPass, Lift, Ring, SUM_HZ, Tone, ToneParts, pan, pole};
+use crate::circuits::{Bank, Follower, HIGH_SUM_HZ, HighPass, Lift, LowPass, Ring, SUM_HZ, Tone, ToneParts, pan, pole};
 use crate::keys::{Manuals, Share};
 use crate::places::{self, J, MODULES, PLACES};
 use crate::sequencer::{Halt, Input, Sequencer};
@@ -10,7 +10,6 @@ use crate::wires::{self, MOST, Wires};
 use synth_dsp::{
     Noise,
     arp::Transport,
-    diode::{EvenLadder, even_feedback},
     folded::{PULL, Pair, SINE_PULL, SineRamp},
     measure::{Jumps, Slew, WaveTimer},
     overload,
@@ -58,8 +57,7 @@ const MIDDLE_C: f32 = 261.626;
 const NOISE: f32 = 0.87;
 /// What an amplifier can put on a row.
 const RAIL: f32 = 5.0;
-/// Volts that reach a low-pass filter's diodes as one, and the filters' own hiss, which also starts their oscillation.
-const FILTER_IN: f32 = 0.7;
+/// The filters' own hiss in volts, which also starts their oscillation.
 const HISS: f32 = 2e-5;
 /// A low-pass filter's frequency moves an octave in no less than this.
 const FILTER_SLEW_S: f32 = 0.002;
@@ -149,7 +147,7 @@ pub struct Desk {
     amps: [[f32; 2]; 2],
     colour: [Tone; 2],
     hiss: Noise,
-    low: [EvenLadder; 4],
+    low: [LowPass; 4],
     high: [HighPass; 4],
     /// Where the low-pass filters' frequencies are, in octaves above 1 Hz.
     pitch: [f32; 4],
@@ -213,6 +211,7 @@ pub struct Desk {
 struct Parts {
     sum: f32,
     high_sum: f32,
+    low_holds: [f32; 2],
     ring: [f32; 2],
     noise: [f32; 2],
     noise_tone: ToneParts,
@@ -227,6 +226,7 @@ impl Parts {
         Self {
             sum: pole(SUM_HZ, two),
             high_sum: pole(HIGH_SUM_HZ, two),
+            low_holds: LowPass::holds(two),
             ring: Ring::poles(two),
             // 22 nF and 100 k ahead of an amplifier that makes 46 times as much of what is below 21 kHz
             noise: [pole(72.0, two), pole(21e3, two)],
@@ -481,7 +481,7 @@ impl Desk {
                 let to = (k[s] + volts / OCTAVE).clamp(0.0, 14.3);
                 let most = 1.0 / (FILTER_SLEW_S * sr);
                 self.pitch[i] += (to - self.pitch[i]).clamp(-most, most);
-                FILTER_IN * self.low[i].process(x / FILTER_IN + hiss, self.pitch[i].exp2(), even_feedback(k[s + 1]), sr)
+                self.low[i].next(x + hiss, self.pitch[i].exp2(), LowPass::feedback(k[s + 1]), self.parts.low_holds, sr)
             } else {
                 let volts = self.summed(12 + i, volts, self.parts.high_sum);
                 self.high[i - 4].next(x + hiss, (k[s] + volts / OCTAVE).clamp(0.0, 14.3).exp2(), k[s + 1], sr)
