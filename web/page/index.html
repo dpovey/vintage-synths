@@ -48,14 +48,21 @@ canvas{margin:auto;flex:none;width:calc(min(100cqw,100cqh*var(--w)/var(--h))*var
 <script type="module">
 import {Synth} from './synth.js';
 const $ = id => document.getElementById(id), which = $('which'), say = t => $('say').textContent = t;
-const all = await (await fetch('synths.json')).json();
+const all = await fetch('synths.json').then(r => r.json()).catch(e => { say('The list of synths didn’t load. Reload the page to try again.'); throw e; });
 for (const [id, name] of all) which.add(new Option(name, id));
-const asked = location.hash.slice(1) || new URLSearchParams(location.search).get('synth');
-if (all.some(s => s[0] == asked)) which.value = asked;
+// the synth that the address names, if it is another
+function named() {
+  const asked = location.hash.slice(1) || new URLSearchParams(location.search).get('synth');
+  return all.some(s => s[0] == asked) && asked != which.value && (which.value = asked);
+}
+named();
+addEventListener('hashchange', () => { if (named()) open(); });
 let synth, turn = 0;
 async function open() {
   const mine = ++turn;
   letGo();
+  touches.clear();
+  pinch = null;
   $('start').hidden = true;
   synth?.close();
   synth = null;
@@ -71,7 +78,10 @@ async function open() {
     canvas.style.setProperty('--w', s.panel.width());
     canvas.style.setProperty('--h', s.panel.height());
     if (which.value.startsWith('drum')) s.base = 36; // where their drums begin
-    s.onstate = (state, e) => say(state == 'error' ? `It stopped: ${e}` : zoomed() ? 'Two fingers move and zoom the panel.' : '');
+    s.onstate = (state, e) => {
+      if (state == 'on') $('start').hidden = true;
+      say(state == 'error' ? `It stopped: ${e}` : zoomed() ? 'Two fingers move and zoom the panel.' : '');
+    };
     say('');
     canvas.focus();
     try { history.replaceState(null, '', location.pathname + '#' + which.value); } catch {} // a frame may not let it
@@ -81,9 +91,8 @@ async function open() {
     s.keyboards().catch(() => {});
   } catch (e) { if (mine == turn) say(String(e.message ?? e)); }
 }
-// The first sound needs a whole tap. An iPhone plays it with its silent switch on only if it is asked to.
+// The first sound needs a whole tap.
 $('start').onclick = () => {
-  try { navigator.audioSession.type = 'playback'; } catch {}
   synth?.sound();
   $('start').hidden = true;
 };
@@ -94,7 +103,7 @@ function hands() {
   letGo();
   const whites = Math.max(7, Math.min(22, Math.floor(keys.clientWidth / 42))), w = 100 / whites;
   keys.replaceChildren();
-  for (let n = synth?.base ?? 60, x = 0; x < whites; n++) {
+  for (let n = synth?.base ?? 60, x = 0; x < whites && n < 128; n++) {
     const black = [1, 3, 6, 8, 10].includes(n % 12), k = document.createElement('i');
     k.dataset.note = n;
     k.className = black ? 'black' : '';
@@ -130,7 +139,7 @@ $('lower').onclick = () => octave(-12);
 $('higher').onclick = () => octave(12);
 addEventListener('resize', () => { if (synth) { hands(); fill(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
-document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', e => { if (coarse.matches && !e.target.closest('a')) e.preventDefault(); });
 
 // Two fingers on the panel move and zoom it; the synth hears of one only.
 const place = $('place'), touches = new Map;

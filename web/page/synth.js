@@ -49,13 +49,16 @@ export class Synth {
 
   // A browser gives no sound before a click, a tap or a key, and may silence a page later. So each of them asks again, or starts a new engine if the last failed.
   sound() {
+    if (this.ends.signal.aborted) return;
     this.asked = performance.now();
     if (!this.audio) this.start();
     else if (this.audio.state != 'running') this.audio.resume().catch(() => {});
   }
   async start() {
+    try { navigator.audioSession.type = 'playback'; } catch {} // or an iPhone's silent switch silences it
     const audio = this.audio = new AudioContext({latencyHint: 'interactive'});
-    audio.onstatechange = () => this.send();
+    const on = () => { if (this.playing && audio.state == 'running') this.onstate('on'); };
+    audio.onstatechange = () => { this.send(); on(); };
     const fail = e => {
       if (this.audio != audio) return;
       this.audio = null;
@@ -70,7 +73,7 @@ export class Synth {
       node.onprocessorerror = () => fail('The engine stopped.');
       node.port.onmessage = ({data}) => this.guard(() => {
         if (this.audio != audio) return;
-        if (data.ready) { this.playing = true; this.panel.afresh(); this.send(); this.onstate('on'); }
+        if (data.ready) { this.playing = true; this.panel.afresh(); this.send(); on(); }
         if (data.report) this.panel.follow(data.report);
         if (data.messages) this.panel.hear(data.messages);
         if (data.error) fail(data.error);
@@ -93,7 +96,7 @@ export class Synth {
   guard(f) { if (!this.ends.signal.aborted) try { f(); } catch (e) { this.stop(e); } }
 
   frame(t) {
-    const {canvas, panel} = this, scale = Math.min(devicePixelRatio || 1, 3200 / canvas.clientWidth); // zoomed in on a phone it would be too big to draw
+    const {canvas, panel} = this, scale = Math.min(devicePixelRatio || 1, (matchMedia('(pointer:coarse)').matches ? 3200 : 8192) / canvas.clientWidth); // zoomed in on a phone it would be too big to draw
     const w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);
     if (!w || !h) return;
     if (canvas.width != w || canvas.height != h) { canvas.width = w; canvas.height = h; }

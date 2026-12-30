@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: website
+  group: website-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   # the synths for a browser, some in each job

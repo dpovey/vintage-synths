@@ -32,8 +32,9 @@ async function test(id, device) {
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}/#${id}`);
     await page.waitForFunction(() => globalThis.synth?.drawn > 0, null, {timeout: 20000});
-    await page.tap('#start');
+    if (id == 'polys78') await page.tap('#place'); else await page.tap('#start');
     await page.waitForFunction(() => synth.playing && synth.audio.state == 'running', null, {timeout: 8000});
+    check('Tap to play goes', !await page.isVisible('#start'));
     if (pictures) await page.screenshot({path: path.join(pictures, `phone-${id}-${device.includes('land') ? 'wide' : 'tall'}.png`)});
     // fingers, as events: two keys at once, then one slides on
     const touch = (what, pointerId, sel) => page.evaluate(([what, pointerId, sel]) => {
@@ -52,7 +53,8 @@ async function test(id, device) {
     check('a slide', await lit() == 2 && await page.locator('#keys i:nth-child(8).on').count() == 1);
     await touch('pointerup', 5, '#keys i:nth-child(1)'); await touch('pointerup', 6, '#keys i:nth-child(8)');
     check('all up', await lit() == 0, await lit());
-    await page.tap('#higher');
+    for (let i = 0; i < 3; i++) await page.tap('#higher');
+    check('no key above 127', await page.evaluate(() => Math.max(...[...document.querySelectorAll('#keys i')].map(k => +k.dataset.note))) < 128);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check('nothing sticks out', wide <= 0, wide);
   } catch (e) { said.push(e.message.split('\n')[0]); }

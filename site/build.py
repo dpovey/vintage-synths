@@ -395,16 +395,23 @@ def playable(all_):
     """The synths for a browser, with a way back to this site."""
     built = {id for id, _ in json.loads((WEB / "synths.json").read_text())} if (WEB / "synths.json").exists() else set()
     need(built == {i["id"] for i in all_ if i["kind"] != "Effects"}, f"{WEB} doesn't have every synth: run web/build.sh first")
-    for id in built:
-        shutil.copytree(WEB / id, OUT / "play" / id)
-    for f in Path("web/page").iterdir():
-        shutil.copy(f, OUT / "play")
-    shutil.copy(WEB / "synths.json", OUT / "play")
+    files = {str(f.relative_to(WEB)): f for id in built for f in sorted((WEB / id).iterdir())} | {f.name: f for f in Path("web/page").iterdir()} | {"synths.json": WEB / "synths.json"}
+    page = files.pop("index.html")
+    # a folder named by what is in it: a browser that kept some files of the last version must not mix them with these
+    sum_ = hashlib.sha256()
+    for name, f in sorted(files.items()):
+        sum_.update(name.encode() + f.read_bytes())
+    folder = sum_.hexdigest()[:12]
+    for name, f in files.items():
+        to = OUT / "play" / folder / name
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(f, to)
     shutil.copy("THIRD-PARTY.txt", OUT)
-    page, mark = OUT / "play/index.html", "<!-- on the website: the way back -->"
     text = page.read_text()
-    need(text.count(mark) == 1, f"web/page/index.html has no {mark}")
-    page.write_text(text.replace(mark, '<a href="../">About the synths</a>'))
+    for mark, there in (("<!-- on the website: the way back -->", '<a href="../../">About the synths</a>'), ('<meta charset="utf-8">', f'<meta charset="utf-8">\n<base href="{folder}/">')):
+        need(text.count(mark) == 1, f"web/page/index.html has no {mark}")
+        text = text.replace(mark, there)
+    (OUT / "play/index.html").write_text(text)
 
 
 def build(all_, text):
