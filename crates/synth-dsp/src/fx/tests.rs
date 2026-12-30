@@ -1,5 +1,5 @@
 use super::*;
-use crate::{Noise, Pink};
+use crate::{Noise, Pink, multimode::{Svf, Tuned}};
 use std::f32::consts::TAU;
 
 const SR: f32 = 48000.0;
@@ -165,8 +165,8 @@ fn tails_ring_out_and_then_it_rests_at_any_sample_rate() {
             (&pitch::INFO, &[("delay", 0.12), ("repeats", 0.6)][..], 0.6, 4.0),
             (&drive::INFO, &[][..], 0.0, 0.5),
             (&compressor::INFO, &[][..], 0.0, 1.2),
-            (&phase::INFO, &[("delay", phase::FAR_S), ("follow", 0.0)][..], phase::FAR_S, 1.2),
-            (&phase::INFO, &[("delay", phase::FAR_S), ("fault", 1.0), ("follow", 0.0)][..], 0.2, phase::TAIL_S + 1.1),
+            (&phase::INFO, &[("delay", phase::FAR_S), ("follow", 0.0)][..], phase::FAR_S, phase::TAIL_S + 0.6),
+            (&phase::INFO, &[("delay", phase::FAR_S), ("fault", 1.0), ("follow", 0.0)][..], 0.2, 2.0 * phase::TAIL_S + 0.6),
         ] {
             let (mut s, v) = (Slot::new(info, sr), set(info, knobs));
             let (mut l, mut r) = (vec![0.0; sr as usize / 2], vec![0.0; sr as usize / 2]);
@@ -313,7 +313,8 @@ fn the_classic_sweeps_keep_the_loudness() {
 /// As when a host rewinds and renders again: the first hit must not be drier than the rest.
 #[test]
 fn made_or_cleared_it_starts_at_its_full_mix() {
-    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO, &phase::INFO] {
+    // the phase unit's own sound starts with the dry one's first sample
+    for info in [&chorus::INFO, &sweeps::INFO, &echo::INFO, &reverb::INFO] {
         let (mut s, v) = (Slot::new(info, SR), set(info, &[("mix", 1.0)]));
         for time in ["new", "cleared"] {
             let o = run(&mut s, true, &v, &[1.0; 4]);
@@ -331,35 +332,70 @@ fn every_effect_is_run_once() {
     assert!(order.into_iter().eq(0..ALL.len()));
 }
 
-/// The phase unit's delay, read off as where one click comes back, with a tone of this level under it that sets it: the difference between with and without.
-fn phase_delay(delay: f32, follow: f32, level: f32) -> f32 {
+/// The phase unit's lowest notch at an even mix, with a tone of this level under it that sets it: where noise 60 dB below comes out weakest.
+/// The delay it stands for is 12 RC, and the notch lies at tan(15 degrees) / (2 pi RC).
+fn phase_delay(sr: f32, delay: f32, follow: f32, level: f32) -> f32 {
     let v = set(&phase::INFO, &[("delay", delay), ("follow", follow), ("mix", 1.0)]);
-    let n = SR as usize;
-    let tone = sine(100.0, 1.0);
-    let with: Vec<f32> = tone.iter().enumerate().map(|(i, x)| level * x + if i == n - 4800 { 0.01 } else { 0.0 }).collect();
-    let without: Vec<f32> = tone.iter().map(|x| level * x).collect();
-    let [a, b] = [with, without].map(|x| run(&mut Slot::new(&phase::INFO, SR), true, &v, &x)[0].clone());
-    let peak = (n - 4800..n).max_by(|i, j| (a[*i] - b[*i]).abs().total_cmp(&(a[*j] - b[*j]).abs())).unwrap();
-    (peak - (n - 4800)) as f32 / SR
+    let n = sr as usize;
+    let tone: Vec<f32> = (0..n).map(|i| level * (TAU * 50.0 * i as f32 / sr).sin()).collect();
+    let mut clicked = tone.clone();
+    clicked[n - n / 4] += 1e-3;
+    let [with, without] = [clicked, tone].map(|x| run(&mut Slot::new(&phase::INFO, sr), true, &v, &x)[0].clone());
+    let answer: Vec<f32> = with.iter().zip(&without).map(|(a, b)| 1e3 * (a - b)).skip(n - n / 4).collect();
+    // how far each pitch is turned: the lowest notch is where it comes to half a turn
+    let turned = |hz: f32| {
+        let [mut re, mut im] = [0.0f64; 2];
+        for (i, y) in answer.iter().enumerate() {
+            let a = std::f64::consts::TAU * hz as f64 * i as f64 / sr as f64;
+            (re, im) = (re + *y as f64 * a.cos(), im - *y as f64 * a.sin());
+        }
+        (re, im)
+    };
+    let notch = (0..2000).map(|i| 5.0 * 1.0045f32.powi(i)).take_while(|hz| *hz < 0.49 * sr).find(|hz| { let (re, im) = turned(*hz); re < 0.0 && im > 0.0 }).unwrap();
+    12.0 * (std::f32::consts::PI / 12.0).tan() / (TAU * notch)
 }
 #[test]
 fn the_phase_units_delay_covers_its_range_and_a_louder_sound_shortens_it() {
-    for s in [phase::NEAR_S, 1.0e-3, 5.0e-3, phase::FAR_S] {
-        let d = phase_delay(s, 0.0, 0.1);
-        assert!((d - s).abs() < 0.05e-3, "{s}: {d}");
+    for sr in [44100.0, 48000.0, 96000.0] {
+        for s in [phase::NEAR_S, 1.0e-3, 5.0e-3, phase::FAR_S] {
+            let d = phase_delay(sr, s, 0.0, 0.0);
+            assert!((d / s - 1.0).abs() < 0.025, "{s} at {sr}: {d}");
+        }
     }
-    let d = [0.0, 0.05, 0.1, 0.3].map(|level| phase_delay(phase::FAR_S, 0.5, level));
+    let d = [0.0, 0.1, 0.2, 0.6].map(|level| phase_delay(SR, phase::FAR_S, 0.4, level));
     println!("{d:?}");
-    assert!((d[0] - phase::FAR_S).abs() < 1e-3 && d.windows(2).all(|w| w[1] < 0.8 * w[0]), "{d:?}");
+    assert!((d[0] / phase::FAR_S - 1.0).abs() < 0.025 && d.windows(2).all(|w| w[1] < 0.8 * w[0]), "{d:?}");
 }
 
+/// Six stages: three notches at an even mix, at 0.268, 1 and 3.73 times a stage's corner, and nothing beyond, where a plain delay has a comb.
 #[test]
-fn the_phase_unit_cuts_a_comb_of_notches() {
-    let v = set(&phase::INFO, &[("delay", 1.0e-3), ("follow", 0.0)]);
+fn the_phase_unit_cuts_three_notches() {
+    let v = set(&phase::INFO, &[("delay", 4.0e-3), ("follow", 0.0)]);
+    let corner = 6.0 / (std::f32::consts::PI * 4.0e-3);
     let level = |hz: f32| { let x = sine(hz, 0.5); db(&run(&mut Slot::new(&phase::INFO, SR), true, &v, &x)[0][9600..]) - db(&x[9600..]) };
-    let got = [500.0, 1000.0, 1500.0, 2000.0, 9500.0, 10000.0].map(level);
-    println!("{got:.1?}");
-    for (i, d) in got.iter().enumerate() { assert!(if i % 2 == 0 { *d < -20.0 } else { *d > -0.5 }, "{got:?}") }
+    let notches = [0.268, 1.0, 3.73].map(|k| level(k * corner));
+    let between = [0.02, 0.577, 1.732, 40.0].map(|k| level(k * corner));
+    println!("{notches:.1?} {between:.1?}");
+    assert!(notches.iter().all(|d| *d < -20.0) && between.iter().all(|d| *d > -0.5), "{notches:?} {between:?}");
+    // alone, every pitch is as loud as it was
+    let v = set(&phase::INFO, &[("delay", 4.0e-3), ("follow", 0.0), ("mix", 1.0)]);
+    for hz in [50.0, 500.0, 5000.0] {
+        let x = sine(hz, 0.5);
+        assert!((db(&run(&mut Slot::new(&phase::INFO, SR), true, &v, &x)[0][9600..]) - db(&x[9600..])).abs() < 0.05, "{hz}");
+    }
+}
+
+/// The data sheet: 1 ms of delay goes in 0.5 ms and takes 10 to come back.
+#[test]
+fn the_phase_units_delay_shortens_fast_and_grows_slowly() {
+    let ms = 1e-3 * SR;
+    let time = |from: f32, to: f32| {
+        let mut sensors = phase::Sensors::at(from * ms);
+        (0..48000).find(|_| (sensors.next(to * ms, 0.12) - to * ms).abs() < 0.02 * ms).unwrap() as f32 / ms
+    };
+    let [down, up] = [time(1.5, 0.5), time(0.5, 1.5)];
+    println!("{down} ms, {up} ms");
+    assert!((0.5..1.2).contains(&down) && (9.5..10.7).contains(&up));
 }
 
 /// Whatever the knobs and the sound do, it stays finite and bounded, and blocks of another size change nothing.
@@ -385,21 +421,65 @@ fn the_phase_unit_is_the_same_in_any_blocks_and_never_blows_up() {
     }
 }
 
-/// The crackling is random, but starts over after silence.
+/// A struck noise that dies away, as the film's explosions do.
+fn hit(sr: f32, seconds: f32) -> Vec<f32> {
+    let mut noise = Noise::new(5);
+    (0..(seconds * sr) as usize).map(|i| 0.4 * noise.next() * (-(i as f32) / (0.25 * sr)).exp()).collect()
+}
+/// What the fault adds to a sound: the whistles alone.
+fn whistles(sr: f32, fault: f32, x: &[f32]) -> Vec<f32> {
+    let of = |fault| run(&mut Slot::new(&phase::INFO, sr), true, &set(&phase::INFO, &[("fault", fault), ("follow", 1.0)]), x)[0].clone();
+    of(fault).iter().zip(of(0.0)).map(|(a, b)| a - b).collect()
+}
+/// How many times it starts after 5 ms or more of nothing.
+fn starts(x: &[f32], sr: f32) -> usize {
+    let (mut quiet, mut count) = (sr as usize, 0);
+    for x in x { if x.abs() > 1e-3 { count += (quiet > (0.005 * sr) as usize) as usize; quiet = 0 } else { quiet += 1 } }
+    count
+}
+#[test]
+fn the_phase_units_fault_whistles_as_a_sound_dies_and_not_before() {
+    let w = whistles(SR, 1.0, &hit(SR, 1.5));
+    let from = w.iter().position(|x| x.abs() > 1e-4).unwrap() as f32 / SR;
+    let counts = [0.2, 0.4, 0.7, 1.0].map(|f| starts(&whistles(SR, f, &hit(SR, 1.5)), SR));
+    println!("from {from} s; {counts:?} in 1.5 s");
+    assert!((0.05..0.3).contains(&from) && counts.windows(2).all(|c| c[0] < c[1]) && (1..6).contains(&counts[0]) && (20..50).contains(&counts[3]));
+    // a sound that goes on as loud as it began has none
+    assert!(whistles(SR, 1.0, &sine(100.0, 3.0)).iter().all(|x| *x == 0.0));
+}
+
+/// The whistles reach 18 kHz. At 96 kHz there is hardly anything above 26, which is what would fold to below 18 at 44.1; and the other rates have the same whistles.
+#[test]
+fn the_phase_units_whistles_do_not_fold() {
+    let all = [44100.0, 48000.0, 96000.0].map(|sr| {
+        // a low sine, so that the follower hears nearly the same at every rate
+        let x: Vec<f32> = (0..(1.2 * sr) as usize).map(|i| 0.4 * (TAU * 70.0 * i as f32 / sr).sin() * (-(i as f32) / (0.25 * sr)).exp()).collect();
+        let w = whistles(sr, 1.0, &x);
+        let mut high = w.clone();
+        for _ in 0..3 {
+            let (mut f, tuned) = (Svf::default(), Tuned::new(26e3f32.min(0.45 * sr), 0.8, sr));
+            high.iter_mut().for_each(|x| *x = f.next(*x, &tuned).high);
+        }
+        (starts(&w, sr), db(&w), db(&high))
+    });
+    println!("{all:.1?}");
+    assert!(all[2].2 < all[2].1 - 33.0 && all.iter().all(|a| a.0.abs_diff(all[0].0) <= 1 && (a.1 - all[0].1).abs() < 0.5), "{all:?}");
+}
+
+/// The whistles are random, but start over after silence.
 #[test]
 fn the_phase_units_fault_repeats_itself() {
-    let burst = &sounds(0.4)[0];
+    let x = &hit(SR, 1.0);
     let v = set(&phase::INFO, &[("fault", 0.8)]);
     let mut s = Slot::new(&phase::INFO, SR);
-    let a = run(&mut s, true, &v, burst)[0].clone();
-    let clean = run(&mut Slot::new(&phase::INFO, SR), true, &set(&phase::INFO, &[]), burst)[0].clone();
+    let a = run(&mut s, true, &v, x)[0].clone();
     run(&mut s, true, &v, &vec![0.0; 4 * SR as usize]);
-    let b = run(&mut s, true, &v, burst)[0].clone();
-    let most = |b: &[f32]| a.iter().zip(b).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
-    println!("again {}, without it {}", most(&b), most(&clean));
-    assert!(most(&b) < 0.02 && most(&clean) > 0.1);
+    let b = run(&mut s, true, &v, x)[0].clone();
+    let most = a.iter().zip(&b).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+    println!("again {most}");
+    assert!(most < 1e-4 && whistles(SR, 0.8, x).iter().any(|x| x.abs() > 0.01));
     s.clear();
-    assert!(run(&mut s, true, &v, burst)[0] == a);
+    assert!(run(&mut s, true, &v, x)[0] == a);
 }
 
 fn comp(threshold: f32, share: f32) -> Vec<f32> {
