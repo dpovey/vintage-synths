@@ -78,7 +78,7 @@ pub struct Transport {
 /// send whatever they were set up to send, so those are learned.
 /// MK2 in Basic mode, from its user guide, on the channel it leaves the factory with (1): sliders CC 41-48, pots CC 21-28.
 /// Its ninth slider sends CC 7, which songs and hosts send as a channel's volume: a fade in a MIDI file would turn the synth down for good. So that is learned too, except in the app.
-/// MK2's transport buttons in Basic mode, 127 when pressed and 0 when let go: the last three recorded, the first two from its programmer's guide.
+/// MK2's transport buttons in Basic mode, 127 when pressed and 0 when let go, as recorded.
 pub const LAUNCHKEY_61: Profile = Profile {
     name: "Launchkey 61",
     faders: &[(15, 5, 9), (15, 53, 9), (0, 41, 8)],
