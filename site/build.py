@@ -408,7 +408,7 @@ def playable(all_):
         shutil.copy(f, to)
     shutil.copy("THIRD-PARTY.txt", OUT)
     text = page.read_text()
-    for mark, there in (("<!-- on the website: the way back -->", '<a href="../../">About the synths</a>'), ('<meta charset="utf-8">', f'<meta charset="utf-8">\n<base href="{folder}/">')):
+    for mark, there in (("<!-- on the website: the way back -->", '<a href="../../">About</a>'), ('<meta charset="utf-8">', f'<meta charset="utf-8">\n<base href="{folder}/">')):
         need(text.count(mark) == 1, f"web/page/index.html has no {mark}")
         text = text.replace(mark, there)
     (OUT / "play/index.html").write_text(text)
