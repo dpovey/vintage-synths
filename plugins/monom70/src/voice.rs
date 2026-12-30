@@ -230,7 +230,7 @@ impl Engine for Voice {
                 let three = self.osc[2].run(hz[2] * bent3 / fast, width[2], None);
                 self.three = p.shape[2].modulation(&three);
                 let mix = k.level[0] * p.shape[0].of(&one) + k.level[1] * p.shape[1].of(&two) + k.level[2] * p.shape[2].of(&three)
-                    + k.noise * if p.pink { pink } else { white[half] };
+                    + k.noise * if p.pink { pink } else { white[half] } + Noise::TRACE * white[half];
                 let cutoff = CUTOFF.0.up((open + m * k.mod_filter).clamp(Octaves(-3.0), Octaves(9.6)));
                 self.filter.run(mix, cutoff, k.emphasis, fast) * ae
             });

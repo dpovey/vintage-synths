@@ -70,6 +70,8 @@ struct Voice {
     key: u8,
     velocity: f32,
     gate: bool,
+    /// Its filter's own trace. With one for all voices, their filters would ring in step.
+    trace: Noise,
 }
 
 impl Voice {
@@ -82,6 +84,7 @@ impl Voice {
             key: 60,
             velocity: 1.0,
             gate: false,
+            trace: Noise::new(0x51ed_270b_u32.wrapping_mul(2 * i as u32 + 3)),
         }
     }
     fn release(&mut self) {
@@ -257,7 +260,7 @@ impl Engine for Poly {
                 let hz = VCF_HZ.up(open.clamp(Octaves(-6.0), Octaves(8.0)));
                 sum += rate.twice(|fast, half| {
                     let o = v.osc.next((f.step * pitch).0, 0.5 - 0.45 * narrow, Sub::Oct1);
-                    let x = k.pulse * o.pulse + k.saw * o.saw + k.sub * o.sub + hiss[half];
+                    let x = k.pulse * o.pulse + k.saw * o.saw + k.sub * o.sub + hiss[half] + Noise::TRACE * v.trace.next();
                     v.filter.process(0.4 * x, hz.0, k.resonance, fast.hz()) * amp
                 });
             }

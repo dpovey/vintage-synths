@@ -306,7 +306,7 @@ impl Engine for Voice {
                 self.mixed = sh1 * if p.sh1_square { MIX_SQUARE * 0.5 * (p1 + 1.0) } else { MIX_SAW * 0.5 * (one.saw + 1.0) }
                     + sh2 * if p.sh2_square { MIX_SQUARE * 0.5 * (p2 + 1.0) } else { MIX_NOISE * pink };
                 let hiss = if p.ring { ring(p1, p2) } else if p.pink { pink } else { white };
-                let mix = noise * hiss + level1 * if a.square { p1 } else { one.saw } + level2 * if b.square { p2 } else { two.saw };
+                let mix = Noise::TRACE * white + noise * hiss + level1 * if a.square { p1 } else { one.saw } + level2 * if b.square { p2 } else { two.saw };
                 let x = self.coupling.process(INTO_FILTER * mix, 5.0, sr2);
                 let fc = ceiling((oct + oct_mixed * self.mixed).clamp(-1.0, 20.0).exp2());
                 *y = self.filter.process(x, fc, feedback, sr2);

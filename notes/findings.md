@@ -145,6 +145,10 @@ and three effects.
   and 0.52 now. The pulse stays as high as the saw; the resistors (680 kΩ) and those units have it at 0.65 to 0.69, which we have not measured. Rubber Bass and Sub Floor have no room on SUB to make up for it. Evidence: `the_sub_is_half_the_height_of_the_saw`, `scripts/against_recording.py filter sub`, `notes/recordings.md`. Affects: every Mono-82 patch with sub.
 - **F-4** (2026-12-28, measured) Worst alias found on a C7 saw is 67 dB below the note, below 16 kHz, at 48 kHz.
   Evidence: the `aliases_stay_far_below_the_note` test.
+- **F-554** (2026-12-30, measured) Mono-R82, Poly-S78, Poly-R82, Mono-M70 and Duo-A78 gave exact silence at full resonance if every source was off from the first note on, where a real filter starts to ring from its own
+  noise. Now they have the trace that Quad-R78 and Frankensynth-26 had, 1e-4 of a source at full level, one for each voice, since voices that share one ring in step and add up. At three cutoffs each, these six (Frankensynth-26 apart)
+  ring at -9 to -19 dBFS and take 6 to 755 ms to reach half of it, longest at the lowest cutoff; without resonance the trace is at -103 dBFS or less. Evidence: `the_filter_starts_to_ring_from_silence` and
+  `the_voices_filters_do_not_ring_in_step` in each synth's tests. Limits: the amount is ours, not measured on an original. An idle voice's filter stands still, so a short first note at a low cutoff can end before the ring is loud.
 
 - **F-40** (2026-12-28, measured) Mono-82's arpeggiator does what the SH-101's manual describes (pages 32, 36 and 38): a step per
   clock from the moment the keys go down, no octaves added, up-and-down without repeating the end notes, a single key

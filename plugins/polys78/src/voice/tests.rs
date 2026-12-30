@@ -274,3 +274,34 @@ fn extremes_stay_finite() {
         }
     }
 }
+
+/// With every source off, on a synth that has made no sound yet. What starts it is too faint to hear by itself.
+#[test]
+fn the_filter_starts_to_ring_from_silence() {
+    let last = |cutoff: f32, resonance: f32| {
+        let p = Patch { mix_a: 0.0, mix_noise: 0.0, cutoff, resonance, ..plain() };
+        let x = play(&p, 60, 2.5);
+        let end = &x[72000..];
+        let rms = (end.iter().map(|v| v * v).sum::<f32>() / end.len() as f32).sqrt();
+        (rms, x.iter().position(|v| v.abs() > 0.7 * rms).unwrap() as f32 / 48.0)
+    };
+    for cutoff in [0.3, 0.5, 0.7] {
+        let ((rings, ms), (hiss, _)) = (last(cutoff, 1.0), last(cutoff, 0.0));
+        println!("{cutoff}: {:.1} dB, half of it after {ms:.0} ms, without resonance {:.1}", 20.0 * rings.log10(), 20.0 * hiss.log10());
+        assert!(rings > 0.05 && hiss < 1e-4 && ms < 1000.0, "{cutoff}: {rings} {hiss} {ms}");
+    }
+}
+
+/// Struck together and at one pitch, they would add up to 10 times one of them if they rang in step.
+#[test]
+fn the_voices_filters_do_not_ring_in_step() {
+    let p = Patch { mix_a: 0.0, cutoff: 0.5, resonance: 1.0, track: Track::Off, voices: Count::Ten, ..plain() };
+    let ring = |n: u8| {
+        let mut s = Poly::new(SR);
+        for k in 0..n { s.note_on(60 + k, 1.0, &p) }
+        rms(&render(&mut s, &p, 1.0)[0][24000..])
+    };
+    let times = ring(10) / ring(1);
+    println!("{times:.2} times one voice");
+    assert!(times < 8e+00, "{times}");
+}

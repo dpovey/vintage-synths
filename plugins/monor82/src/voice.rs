@@ -274,7 +274,7 @@ impl Engine for Voice {
 
             let y = rate.twice(|fast, _| {
                 let v = self.osc.next((hz / fast).0, width, sub);
-                let mix = 0.45 * (k.saw * v.saw + k.pulse * v.pulse + SUB * k.sub * v.sub + k.noise * self.noise.next());
+                let mix = 0.45 * (k.saw * v.saw + k.pulse * v.pulse + SUB * k.sub * v.sub + (k.noise + Noise::TRACE) * self.noise.next());
                 self.filter.process(mix, cutoff.0, k.resonance, fast.hz()) * amp
             });
             let x = self.dec.halve(y);
@@ -529,5 +529,22 @@ mod tests {
         let flat = level(0.0, 1.0);
         assert!(level(1.0, 1.0) > 2.0 * flat && level(-1.0, 1.0) < 0.1 * flat);
         assert!((level(1.0, 0.0) / flat - 1.0).abs() < 1e-3);
+    }
+
+    /// With every source off, on a synth that has made no sound yet. What starts it is too faint to hear by itself.
+    #[test]
+    fn the_filter_starts_to_ring_from_silence() {
+        let last = |cutoff: f32, resonance: f32| {
+            let p = Patch { saw: 0.0, cutoff, resonance, ..test_patch() };
+            let x = play(&p, 60, 48000.0, 2.5);
+            let end = &x[72000..];
+            let rms = (end.iter().map(|v| v * v).sum::<f32>() / end.len() as f32).sqrt();
+            (rms, x.iter().position(|v| v.abs() > 0.7 * rms).unwrap() as f32 / 48.0)
+        };
+        for cutoff in [0.3, 0.5, 0.7] {
+            let ((rings, ms), (hiss, _)) = (last(cutoff, 1.0), last(cutoff, 0.0));
+            println!("{cutoff}: {:.1} dB, half of it after {ms:.0} ms, without resonance {:.1}", 20.0 * rings.log10(), 20.0 * hiss.log10());
+            assert!(rings > 0.05 && hiss < 1e-4 && ms < 1000.0, "{cutoff}: {rings} {hiss} {ms}");
+        }
     }
 }

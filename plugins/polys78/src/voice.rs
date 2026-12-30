@@ -326,7 +326,7 @@ impl Engine for Poly {
                     let a = v.a.run(a_step, wa, if p.sync { b.wrap } else { None });
                     let x = k.mix_a * (on(p.a_saw) * a.saw + on(p.a_pulse) * a.pulse)
                         + k.mix_b * (on(p.b_saw) * b.saw + on(p.b_tri) * b.tri + on(p.b_pulse) * b.pulse)
-                        + k.mix_noise * white[half];
+                        + k.mix_noise * white[half] + Noise::TRACE * v.noise.next();
                     let open = if p.pm_filter { open + pm * Octaves(5.0) } else { open };
                     v.filter.run(x, CUTOFF_ZERO.up(open.clamp(Octaves(-1.0), Octaves(12.0))), k.resonance, fast) * ae
                 });

@@ -157,8 +157,6 @@ const OUTPUT: f32 = 1.8;
 const CLIP: f32 = 4.0;
 /// How far a filter's own high-pass goes with its cutoff: when the envelope moves it, and when the LFO or the matrix does. As on Twin-Y77.
 const PAIR_SHARE: [f32; 2] = [0.47, 0.325];
-/// A trace of noise, which a filter needs to start ringing on its own.
-const HISS: f32 = 1e-4;
 /// Of envelope 2, with a cable in place of it: below this the voice fades out, so that it never stops with a step.
 const CLOSING: f32 = 0.02;
 /// With cables, what a voice's amplifier gets bends at the first of these, in oscillators at full level, and what it gives at the second.
@@ -765,12 +763,12 @@ impl Frankensynth {
                         let product = if ringing { ring(w.at(o, J::ring_a, a.pulse), w.at(o, J::ring_b, b.pulse)) } else { 0.0 };
                         o.put(J::ring, product);
                         let inside = [a.wave + osc[0].sub * a.sub, b.wave + osc[1].sub * b.sub, product, noise];
-                        [J::in1, J::in2, J::in_ring, J::in_noise].into_iter().enumerate().map(|(i, j)| levels[i] * w.at(o, j, inside[i])).sum::<f32>() + HISS * white
+                        [J::in1, J::in2, J::in_ring, J::in_noise].into_iter().enumerate().map(|(i, j)| levels[i] * w.at(o, j, inside[i])).sum::<f32>() + Noise::TRACE * white
                     } else {
                         levels[0] * (a.wave + osc[0].sub * a.sub)
                             + levels[1] * (b.wave + osc[1].sub * b.sub)
                             + if ringing { levels[2] * ring(a.pulse, b.pulse) } else { 0.0 }
-                            + levels[3] * noise + HISS * white
+                            + levels[3] * noise + Noise::TRACE * white
                     };
                     // the mixer clips softly, so that drive ends in a thicker sound and not only in a louder one
                     let x = CLIP * overload(x * drive / CLIP);

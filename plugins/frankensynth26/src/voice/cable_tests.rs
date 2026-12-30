@@ -398,3 +398,15 @@ fn nothing_allocates_while_cables_and_parts_change() {
     assert_eq!(ALLOCATED.get(), before);
     assert!(l.iter().chain(&r).all(|v| v.is_finite()));
 }
+
+/// With every source off, on a synth that has made no sound yet, without cables and with one that changes nothing here.
+#[test]
+fn the_filter_starts_to_ring_from_silence() {
+    let p = Patch { level: [0.0; 2], filter: 0, cutoff: Hz(1000.0), resonance: 1.0, ..plain() };
+    for cables in [&[][..], &[(J::osc1, J::ring_a)]] {
+        let mut s = wired(cables);
+        s.note_on(60, 1.0, &p);
+        let x = rms(&render(&mut s, &p, 1.0)[0][24000..]);
+        assert!(x > 0.05, "{cables:?}: {x}");
+    }
+}

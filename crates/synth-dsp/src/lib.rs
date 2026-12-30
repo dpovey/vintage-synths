@@ -59,6 +59,9 @@ pub mod wavetable;
 #[derive(Clone)]
 pub struct Noise(u32);
 impl Noise {
+    /// How much of it goes to a filter whatever the knobs say, against a source at full level. A filter needs a trace to start ringing on its own.
+    pub const TRACE: f32 = 1e-4;
+
     pub fn new(seed: u32) -> Self {
         Self(seed | 1)
     }

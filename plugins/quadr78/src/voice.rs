@@ -153,6 +153,8 @@ struct Voice {
     note: f64,
     key: u8,
     gate: bool,
+    /// Its filter's own trace. With one for all voices, their filters would ring in step.
+    trace: Noise,
 }
 
 impl Voice {
@@ -166,6 +168,7 @@ impl Voice {
             note: 60.0,
             key: 60,
             gate: false,
+            trace: Noise::new(0x51ed_270b_u32.wrapping_mul(2 * i as u32 + 3)),
         }
     }
     fn release(&mut self) {
@@ -427,8 +430,7 @@ impl Engine for Poly {
             let width = 0.5 - narrow + swing * wave;
             let high_hz = hpf_hz(hpf);
             let gain = LEVEL * level * 10f32.powf(VCA_BEND / 20.0 * (vca_bend + wave * vca_lfo));
-            // a trace of noise, which a filter needs to start ringing on its own
-            let hiss = [(); 2].map(|_| (noise + 1e-4) * self.noise.next());
+            let hiss = [(); 2].map(|_| noise * self.noise.next());
 
             let mut sum = [0.0f32; 2];
             for (v, spread) in self.voices.iter_mut().zip(SPREAD) {
@@ -443,7 +445,7 @@ impl Engine for Poly {
                 let hz = VCF_HZ * oct.clamp(-7.0, 5.0).exp2();
                 for (sum, hiss) in sum.iter_mut().zip(hiss) {
                     let o = v.osc.next(dt, width, Sub::Oct1);
-                    let x = saw * o.saw + pulse * o.pulse + sub * o.sub + hiss;
+                    let x = saw * o.saw + pulse * o.pulse + sub * o.sub + hiss + Noise::TRACE * v.trace.next();
                     *sum += v.filter.process(DRIVE * v.high.process(x, high_hz, sr2), hz, resonance, sr2) * amp;
                 }
             }
