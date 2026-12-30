@@ -95,14 +95,14 @@ pub fn control(p: &Pen, c: &Placed, q: &P1, at: f32, ghost: Option<f32>, hot: bo
 }
 
 pub fn buttons(p: &Pen, m: &Machine, sh: &Shared, v: &View) {
-    let sounding = sh.sounding();
+    let sounds = m.lit(sh);
     let state = |part: Part| (v.hover == Some(Hit::Machines(part)), v.drag.as_ref().is_some_and(|d| d.hit == Hit::Machines(part)));
     for (n, d) in m.drums.iter().enumerate() {
         let part = Part::Drum(n as u8);
         let Some(r) = place(part) else { continue };
         let (hot, down) = state(part);
         let chosen = d.row as usize == v.drums.row;
-        let lit = sounding >> d.key & 1 == 1;
+        let lit = sounds >> n & 1 == 1;
         cap(p, r, if lit { mix(KEY, BLUE, 0.6) } else { KEY }, hot, down);
         text(p, pos2(r.center().x, r.max.y + 11.0), &d.name.to_uppercase(), 9.4, if chosen { LAMP } else { INK.print });
     }

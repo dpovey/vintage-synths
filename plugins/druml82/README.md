@@ -33,7 +33,7 @@ From a keyboard, pads or an electronic kit, by General MIDI's drum notes:
 - **Cymbal choke:** squeezing a cymbal pad that sends aftertouch for its note stops the cymbal or the hihat.
 - **C0 (24)** runs the pattern while you hold it, and **C#0 (25)** asks for a fill.
 
-The buttons on the panel play too. Those that share a drum strike it soft to loud. PERC turns the upper row into the drums printed above it, until you push it again.
+The buttons on the panel play too. Those that share a drum strike it soft to loud, and when you play that drum from a keyboard the one nearest to your velocity lights. PERC turns the upper row into the drums printed above it, until you push it again.
 
 **Drums that share a circuit stop each other**, which is part of how the machine grooves: the hihats; snare and sidestick; all toms and congas.
 To let them ring, set CUT OFF to RINGS. The hihats still stop each other, and so do the two snare chips.

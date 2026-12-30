@@ -144,6 +144,10 @@ impl Keys {
         let gone = ((self.now - k.left) / FADE).clamp(0.0, 1.0) as f32;
         if gone == 1.0 { Light::default() } else { Light { glow: on * LEFT * (1.0 - gone), strike: 0.0, press: k.press } }
     }
+    /// How hard it was last struck.
+    pub fn hard(&self, key: u8) -> f32 {
+        self.keys[key as usize % KEYS].hard
+    }
     /// The brightest of these.
     pub fn brightest(&self, keys: u128) -> Light {
         let bright = |l: &Light| l.glow + l.strike;

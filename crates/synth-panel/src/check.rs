@@ -259,10 +259,12 @@ fn hardware<P: Params>(ed: &Editor<P>, ps: &[P1]) {
     assert_eq!(w.picture, before, "{}: the names are back", ed.panel.name);
 }
 
+/// How hard the keys are struck here.
+const HARD: f32 = 0.5;
 /// Everything a panel paints in this state, with these keys playing.
 fn shapes<P: Params>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &State, keys: u128, glow: bool) -> (Vec<Shape>, Vec<(u128, Rect)>) {
     ed.surface.set_sounding(keys);
-    for k in (0..128).filter(|k| keys >> k & 1 == 1) { ed.surface.strike(k, 0.5) }
+    for k in (0..128).filter(|k| keys >> k & 1 == 1) { ed.surface.strike(k, HARD) }
     let mut v = View { glow: glow::Glow::fixed(glow), ..view(st) };
     let played = draw::glow::played(ed.panel.style.look, ps, &ed.surface, &v);
     v.glow.keys.play(&played, 0.0);
@@ -272,7 +274,7 @@ fn shapes<P: Params>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &State,
         draw::panel(ctx, 1.0, &ed.panel, &ed.pedals, &l, ps, &ed.surface, &v, "Init", &ed.library, &ed.cables);
     });
     ed.surface.set_sounding(0);
-    (out.shapes.into_iter().map(|s| s.shape).collect(), draw::glow::places(ed.panel.style.look, &l))
+    (out.shapes.into_iter().map(|s| s.shape).collect(), draw::glow::places(ed.panel.style.look, &l, HARD))
 }
 
 /// Each key that plays, alone and in a chord, gets its light and nothing else does; without the setting there is none.
@@ -323,7 +325,7 @@ fn presses<P: Params>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &State
 fn asks<P: Params>(ed: &Editor<P>, ps: &[P1]) {
     let mut w = window(ed, ps);
     let l = w.view.layout.as_ref().unwrap().3.clone();
-    let at = draw::glow::places(ed.panel.style.look, &l).iter().map(|p| p.1.center() + vec2(0.0, 0.4 * p.1.height())).find(|p| l.hit(ed.panel.style.look, false, *p).is_some_and(played_with)).expect("a key to click");
+    let at = draw::glow::places(ed.panel.style.look, &l, HARD).iter().map(|p| p.1.center() + vec2(0.0, 0.4 * p.1.height())).find(|p| l.hit(ed.panel.style.look, false, *p).is_some_and(played_with)).expect("a key to click");
     let click = |w: &mut Window<P>, t: f64, at: Pos2, button| for (i, pressed) in [true, false].into_iter().enumerate() {
         w.at(t + 0.1 * i as f64, vec![Event::PointerMoved(at), Event::PointerButton { pos: at, button, pressed, modifiers: Default::default() }]);
     };

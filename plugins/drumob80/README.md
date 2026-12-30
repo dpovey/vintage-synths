@@ -35,7 +35,7 @@ From a keyboard, pads or an electronic kit, by General MIDI's drum notes:
 - **Cymbal choke:** squeezing a cymbal pad that sends aftertouch for its note stops the cymbal or the hi-hat.
 - **C0 (24)** runs the pattern while you hold it, and **C#0 (25)** asks for a fill.
 
-The buttons on the panel play too. Bass, snare, ride, tambourine and shaker have two or three for the same drum, soft to loud.
+The buttons on the panel play too. Bass, snare, ride, tambourine and shaker have two or three for the same drum, soft to loud; when you play that drum from a keyboard the one nearest to your velocity lights.
 
 **Drums in one column of buttons share a card and stop each other**, which is part of how the machine grooves: the three hi-hats, toms 1 to 3, toms 4 to 6, ride and crash, tambourine and rimshot, shaker and claps, cowbell and claves, congas and timbale.
 To let them ring, set SAME CARD to RINGS. The hi-hats still stop each other.

@@ -44,20 +44,22 @@ pub(crate) fn played(look: Look, ps: &[P1], sh: &Shared, v: &View) -> Played {
     p
 }
 
-/// The places that can light up, and by which keys.
-pub(crate) fn places(look: Look, l: &Layout) -> Vec<(u128, Rect)> {
-    spots(look, l).into_iter().map(|s| (s.keys, s.rect)).collect()
+/// The places that light up when every key is struck this hard (0..1), and by which keys.
+pub(crate) fn places(look: Look, l: &Layout, hard: f32) -> Vec<(u128, Rect)> {
+    spots(look, l, |_| hard).into_iter().map(|s| (s.keys, s.rect)).collect()
 }
-fn spots(look: Look, l: &Layout) -> Vec<Spot> {
+/// `hard`: how hard a key was last struck.
+fn spots(look: Look, l: &Layout, hard: impl Fn(u8) -> f32) -> Vec<Spot> {
     match look {
         // its notes are played with buttons under a printed keyboard
         Look::Plated(_) => l.keys.iter().map(|(n, r, b)| Spot::button(1 << n, plated::note(*r, *b))).collect(),
         Look::Buttoned(b) => b.keys.iter().enumerate().map(|(i, k)| Spot::button(1 << k.0 | 1 << k.1, buttoned::place(crate::grid::Part::Name(i as u8 + 1)))).collect(),
         Look::Gridded(g) => g.keys.iter().enumerate().map(|(i, k)| Spot::button(1 << k.0 | k.1.map_or(0, |o| 1 << o.1), gridded::place(crate::grid::Part::Name(i as u8 + 1)))).collect(),
-        // a pad lights for the drum it plays with PERC too, whether or not that is on
+        // a pad lights for the drum it plays with PERC too, whether or not that is on, if it plays it about as hard
         Look::Machines(m) => (0..m.drums.len()).filter_map(|n| {
             let r = machines::place(crate::machines::Part::Drum(n as u8), m)?;
-            Some(Spot::button([false, true].iter().filter_map(|perc| m.under(n, *perc)).fold(0, |keys, d| keys | 1 << d.key), r))
+            let keys = [false, true].iter().filter_map(|perc| m.under(n, *perc)).filter(|d| m.answers(d, hard(d.key))).fold(0, |keys, d| keys | 1 << d.key);
+            (keys != 0).then(|| Spot::button(keys, r))
         }).collect(),
         _ => {
             let blacks: Vec<Rect> = l.keys.iter().filter(|k| k.2).map(|k| k.1).collect();
@@ -80,7 +82,7 @@ fn halo(p: &Pen, r: Rect, round: f32, blur: f32, c: Color32, k: f32) {
 }
 
 pub(super) fn keys(p: &Pen, look: Look, l: &Layout, v: &View) {
-    let lit: Vec<(Spot, Light)> = spots(look, l).into_iter().map(|s| { let k = v.glow.keys.brightest(s.keys); (s, k) }).filter(|s| s.1.glow > 0.0).collect();
+    let lit: Vec<(Spot, Light)> = spots(look, l, |key| v.glow.keys.hard(key)).into_iter().map(|s| { let k = v.glow.keys.brightest(s.keys); (s, k) }).filter(|s| s.1.glow > 0.0).collect();
     // the halos first, so that none lies over a key that is lit
     for (s, k) in &lit {
         let [_, warm, ..] = colours(k.press);

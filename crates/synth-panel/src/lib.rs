@@ -1271,6 +1271,7 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
         view.desk.mode as u32 + 4 * view.desk.step as u32 + 256 * view.desk.sure as u32,
         view.chosen.row as u32 + 256 * view.chosen.sure as u32,
         view.drums.digest(),
+        match ed.panel.style.look { Look::Machines(m) => m.lit(sh), _ => 0 },
         sh.wheel(0).to_bits(),
         sh.wheel(1).to_bits(),
         number(view.hover),

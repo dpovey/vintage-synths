@@ -159,13 +159,13 @@ pub fn buttons(p: &Pen, m: &Machine, ps: &[P1], sh: &Shared, v: &View) {
     let part = if runs { sh.readings()[0] as usize } else { m.part(ps) };
     number(p, 183.0, 378.0, 62.0, ["A", "B", "FI"][part.min(2)], "PATTERN");
 
-    let sounding = sh.sounding();
+    let sounds = m.lit(sh);
     let state = |part: Part| (v.hover == Some(Hit::Machines(part)), v.drag.as_ref().is_some_and(|d| d.hit == Hit::Machines(part)));
     for n in 0..PADS {
         let part = Part::Drum(n as u8);
         let (Some(r), Some(d)) = (place(part), m.drum(n, &v.drums)) else { continue };
         let (hot, down) = state(part);
-        cap(p, r, if sounding >> d.key & 1 == 1 { mix(KEY, INK.print, 0.45) } else { KEY }, hot, down);
+        cap(p, r, if sounds >> m.number(n, v.drums.perc) & 1 == 1 { mix(KEY, INK.print, 0.45) } else { KEY }, hot, down);
         // printed below it, and above it what it plays with PERC
         let print = |d: &Drum, y: f32, on: bool| { text(p, pos2(r.center().x, y), &d.name.to_uppercase(), 8.6, if d.row as usize == v.drums.row && on { LAMP } else { INK.print.gamma_multiply(if on { 1.0 } else { 0.55 }) }); };
         print(&m.drums[n], r.max.y + 10.0, n >= UPPER || !v.drums.perc);

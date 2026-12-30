@@ -127,8 +127,23 @@ impl Machine {
     pub(crate) fn drum(&self, n: usize, desk: &Desk) -> Option<&Drum> {
         self.under(n, desk.perc)
     }
+    /// Which of the drums that is.
+    pub(crate) fn number(&self, n: usize, perc: bool) -> usize {
+        if self.case == Case::Mixer && perc && n < UPPER { PADS + n } else { n }
+    }
     pub(crate) fn under(&self, n: usize, perc: bool) -> Option<&Drum> {
-        self.drums.get(if self.case == Case::Mixer && perc && n < UPPER { PADS + n } else { n })
+        self.drums.get(self.number(n, perc))
+    }
+    /// Whether a stroke this hard (0..1) is this button's. Of the buttons that play one drum softly and loudly it is the nearest's.
+    pub(crate) fn answers(&self, d: &Drum, hard: f32) -> bool {
+        let off = |d: &Drum| (d.hard as f32 - 127.0 * hard).abs();
+        self.drums.iter().filter(|o| o.key == d.key).min_by(|a, b| off(a).total_cmp(&off(b))).is_some_and(|o| std::ptr::eq(o, d))
+    }
+    /// Bit n: the drum of button n sounds, struck as hard as that button strikes it.
+    pub(crate) fn lit(&self, sh: &Shared) -> u32 {
+        let (sounding, strikes) = (sh.sounding(), sh.strikes());
+        let lit = |d: &Drum| sounding >> d.key & 1 == 1 && self.answers(d, (strikes[d.key as usize] & 0xff) as f32 / 255.0);
+        self.drums.iter().enumerate().fold(0, |all, (n, d)| all | (lit(d) as u32) << n)
     }
     /// For the display while a button waits for the next.
     pub(crate) fn status(&self, desk: &Desk, ps: &[P1]) -> Option<String> {
@@ -195,6 +210,23 @@ mod tests {
         }
         let numbers: Vec<u32> = Part::all().map(Part::number).collect();
         assert!(numbers.iter().enumerate().all(|(i, n)| i as u32 == *n));
+    }
+
+    #[test]
+    fn a_stroke_lights_the_one_button_that_is_nearest_in_strength() {
+        const fn drum(key: u8, hard: u8) -> Drum { Drum { name: "", key, hard, row: 1 } }
+        static M: Machine = Machine {
+            case: Case::Cards, open: 1072, parts: [0; 3], part_names: [""; 3], write: 0, last: 0, rows: &[], keys: &[],
+            drums: &[drum(36, 64), drum(36, 127), drum(38, 64), drum(38, 90), drum(38, 127), drum(46, 110)],
+        };
+        let sh = Shared::default();
+        for (key, hard, lit) in [(36, 64, 0b1), (36, 127, 0b10), (38, 1, 0b100), (38, 64, 0b100), (38, 90, 0b1000), (38, 100, 0b1000), (38, 127, 0b10000), (46, 20, 0b100000), (46, 127, 0b100000), (50, 90, 0)] {
+            sh.strike(key, hard as f32 / 127.0);
+            sh.set_sounding(1 << key);
+            assert_eq!(M.lit(&sh), lit, "{key} at {hard}");
+        }
+        sh.set_sounding(0);
+        assert_eq!(M.lit(&sh), 0);
     }
 
     #[test]
