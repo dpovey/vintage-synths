@@ -1,0 +1,32 @@
+{
+  "name": "Longer People",
+  "after": "Each band of the voice moved down two places, and an octave below in the second oscillator",
+  "demo": "48+55+60+64:2:.05 45+52+60+64:2:.05 41+53+57+60:1.6",
+  "values": {
+    "pin1": 4,
+    "pin2": 8,
+    "pin3": 16,
+    "pin4": 32,
+    "pin5": 64,
+    "pin6": 128,
+    "pin7": 256,
+    "pin8": 512,
+    "pin9": 1024,
+    "pin10": 2048,
+    "pin11": 4096,
+    "pin12": 8192,
+    "pin13": 16384,
+    "pin14": 32768,
+    "pin15": 65536,
+    "pin16": 131072,
+    "pin17": 262144,
+    "pin18": 524288,
+    "pin19": 1048576,
+    "pin20": 2097152,
+    "pin21": 0,
+    "pin22": 0,
+    "osc2_hz": 130.81,
+    "osc2": 0.6,
+    "volume": 0.57
+  }
+}

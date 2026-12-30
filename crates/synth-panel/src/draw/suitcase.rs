@@ -135,7 +135,7 @@ fn scale(p: &Pen, m: Pos2, r: f32, ghost: Option<f32>) {
     if let Some(g) = ghost { p.line(m + dir(g) * (r + 0.5), m + dir(g) * (r + 7.0), 2.4, Color32::from_rgb(0xe8, 0x80, 0x00)) }
 }
 /// A knob on an aluminium dial with a scale of its own, which turns with it under a mark at the top.
-fn vernier(p: &Pen, m: Pos2, v: f32, cap: Color32, ghost: Option<f32>, hot: bool) {
+pub(super) fn vernier(p: &Pen, m: Pos2, v: f32, cap: Color32, ghost: Option<f32>, hot: bool) {
     let g = Color32::from_gray;
     p.shadow(Rect::from_center_size(m, Vec2::splat(2.0 * VERNIER)), VERNIER, 2.5, 6.0, 110);
     p.disc(m, VERNIER, g(0xf2), g(0x8c));

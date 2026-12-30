@@ -100,6 +100,8 @@ pub enum Kind {
     /// A column of this many holes with a pin in one of them, counted from 1 at the top, or in none. Columns side by side make a
     /// matrix. `FASCIA` only.
     Pins(u8),
+    /// A column of this many holes, each with a pin or without one, for a parameter that counts in bits, the first one at the top. `DESKTOP` only.
+    Holes(u8),
     /// A short lever with a tip of this colour that goes down for more; `true` if it rests in the middle. `TOURING` only.
     Paddle(Color32, bool),
     /// A column of cells, one for each step of the parameter from the lowest up. `plated` only.
@@ -140,6 +142,8 @@ pub enum Wave {
 impl Kind {
     /// Between the holes of `Pins`.
     pub const PIN: f32 = 12.5;
+    /// Between those of `Holes`.
+    pub const HOLE: f32 = 11.0;
     fn is_button(self) -> bool {
         matches!(self, Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_))
     }
@@ -184,6 +188,8 @@ enum Look {
     Cabinet,
     /// White plates on black steel in a brown case, with a VU meter, lamps and a pin matrix, over a keyboard.
     Fascia,
+    /// A large silver-white console between wooden ends, with a patchboard, three meters and dials with verniers, over a keyboard.
+    Desktop,
     /// A steel rack of modules over a keyboard, each with the face of the synth it is from.
     Rack,
     /// A small silver plastic box: knobs on a sloping top, and in front of them a framed board of silver buttons, thirteen of them laid
@@ -322,6 +328,14 @@ pub const CABINET: Style = Style {
 /// and where the meter's needle is, 0..1.
 pub const FASCIA: Style = Style {
     top: Color32::from_rgb(0xec, 0xec, 0xe8), bottom: Color32::from_rgb(0xe4, 0xe4, 0xe0), ink: Color32::from_rgb(0x16, 0x16, 0x18), look: Look::Fascia,
+};
+/// Silver-white with black print between wooden ends, laid out for a panel of 1440 by 824. Every control has a place of its own, and its section's
+/// accent is the colour of its knobs' caps; a section with a size gets a box. `Knob`, `Tuning` for a smaller one (without a label it is a band's
+/// level), `Silver` for a dial with a vernier, a `Rotary`, a `Switch` that is an upright lever with two or three positions (V and UV
+/// get a lamp), and `Holes` side by side for the patchboard, with `Section::print` from its left edge for the bands' frequencies. The readings are the lamps (1 voiced, 2 unvoiced, 4 frozen, added up), three meters of
+/// seven bits each, and the lamps of the bands, two bits each and eleven bands in each of the last two.
+pub const DESKTOP: Style = Style {
+    top: Color32::from_rgb(0xe6, 0xe7, 0xe6), bottom: Color32::from_rgb(0xd8, 0xd9, 0xd8), ink: Color32::from_rgb(0x18, 0x18, 0x1a), look: Look::Desktop,
 };
 pub const SIGNAL: Color32 = Color32::from_rgb(0xf0, 0x74, 0x2c);
 
@@ -752,6 +766,7 @@ impl Look {
             Look::Rack => draw::rack::frame(w, h),
             Look::Pinstripe(_) => draw::pinstripe::frame(w, h),
             Look::Fascia => draw::fascia::frame(w, h),
+            Look::Desktop => draw::desktop::frame(w, h),
             Look::Touring => draw::touring::frame(w, h),
             Look::Plated(_) => draw::plated::frame(w),
             Look::Gridded(_) => draw::gridded::frame(w),
@@ -791,7 +806,7 @@ fn width(k: Kind) -> f32 {
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Across => 100.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => 66.0,
     }
 }
 
@@ -1496,7 +1511,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Look::Studio(st) => i == st.run as usize || kind(i).is_some_and(|c| c.kind == Kind::Button),
             _ => false,
         };
-        if let Some(Hit::Control(i)) = hit && !pad(i) && !keys(i) && kind(i).is_none_or(|c| !matches!(c.kind, Kind::Steps | Kind::Ring(_))) {
+        if let Some(Hit::Control(i)) = hit && !pad(i) && !keys(i) && kind(i).is_none_or(|c| !matches!(c.kind, Kind::Steps | Kind::Holes(_) | Kind::Ring(_))) {
             let p = &ps[i];
             let next = match p.steps() {
                 Some(n) if let Some(Placed { kind: Kind::Slide(names), .. }) = kind(i) => {

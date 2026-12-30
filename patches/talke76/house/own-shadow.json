@@ -1,0 +1,18 @@
+{
+  "name": "Own Shadow",
+  "after": "No keys: an oscillator follows the voice's pitch, and another goes the other way",
+  "demo": "48+55+60+64:2:.05 45+52+60+64:2:.05 41+53+57+60:1.6",
+  "values": {
+    "osc1_keys": 0,
+    "osc1_follow": 2,
+    "osc2_keys": 0,
+    "osc2_follow": 0,
+    "osc2_pitch": -2.27,
+    "osc2": 0.5,
+    "osc2_wave": 1,
+    "osc1_hz": 196.0,
+    "osc2_hz": 196.0,
+    "zero": 196.0,
+    "volume": 0.76
+  }
+}

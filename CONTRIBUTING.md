@@ -21,10 +21,10 @@ scripts/check.sh                      # tests, licences, documents' links, offli
 scripts/bundle.sh monor82 --install    # build and install; close Logic and MainStage first
 scripts/bundle.sh monor82 --uninstall
 auval -v aumu Mo82 Dpvy               # Apple's validator, for a synth
-auval -v aufx Ch82 Dpvy               # for an effect, and for Talk-E77 Insert (Ti77) and Mono-K78 Insert (Mi78)
-auval -v aumf Tk77 Dpvy               # for Talk-E77 itself
+auval -v aufx Ch82 Dpvy               # for an effect, and for the inserts of Talk-E76 (Ti76), Talk-E77 (Ti77) and Mono-K78 (Mi78)
+auval -v aumf Tk77 Dpvy               # for Talk-E77 itself, and Talk-E76 (Tk76)
 scripts/demo.py --reel polys78         # record a synth's patches into demo/; without a name, every synth's
-scripts/effect_demos.sh               # render the effects', Talk-E77's and Mono-K78 Insert's demos into demo/
+scripts/effect_demos.sh               # render the effects', the vocoders' and Mono-K78 Insert's demos into demo/
 scripts/pictures.py polys78            # photograph a panel into demo/ and demo/small/; without a name, all of them
 scripts/same_sound.py target/bundle OUT.txt   # a digest of every patch's sound: run before and after a change, and diff the two
 scripts/cycles.py BEFORE target/bundle polys78 # CPU of a synth in two builds; BEFORE is a copy of target/bundle from before the change
@@ -78,7 +78,7 @@ A new effect plug-in implements `outboard::Effect` for an effect in `synth_dsp::
 `synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-R82 is the example to copy.
 
 An effect that also needs notes, a panel with keys or a side chain is an `Instrument` that says which `INPUTS` it has. Talk-E77 is the
-example. It is also one of two Audio Units in one bundle, from two sets of parameters; Mono-K78 makes both from one, `Unit<INSERT>`. A bundle's second unit
+example. It is also one of two Audio Units in one bundle, from two sets of parameters; Mono-K78 and Talk-E76 make both from one, `Unit<INSERT>`. A bundle's second unit
 is always an ordinary effect, named by `SECOND` and `SECOND_SUBTYPE` in `bundle.env`.
 
 ## To add a synth or an effect
@@ -96,7 +96,7 @@ Copy the crate of a similar one (Poly-S78 is the shortest with a table of parame
 1. **A manual** in `plugins/<id>/README.md`, in the form of [Grid-E71's](plugins/gride71/README.md), and a row in the [README's table](README.md).
 2. **A picture:** an entry in `scripts/pictures.py`, which makes the large one for the manual and the small one for the README and the app.
 3. **A place in the app** (synths only): a line in `app/src/synths.rs`, with its type, and its crate in `app/Cargo.toml`. `scripts/check.sh` fails until it is there.
-   Effects and Talk-E77 are not in it: the app has no sound input.
+   Effects and the vocoders are not in it: the app has no sound input.
    [How the app hosts the synths](notes/app.md) has the design, and what Windows still needs.
 4. **Patches,** their volumes and their recording: [how patches work](patches/README.md#format). Demo audio is `.m4a`, never WAV.
 5. **Sounds for the website** (effects only): its recordings in `site/site.json`. A synth's come from its reel.

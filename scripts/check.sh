@@ -964,7 +964,7 @@ expect 'Intensity = 0.0000' open midi BF 05 40 run .1 click 700 20 get Intensity
 effects() {
 use Poly-S78 Po78
 # the effects: off to begin with, and each synth has them; the board opens from its button, and its switches and knobs work
-for x in Mono-R82:Mo82 Poly-S78:Po78 Mono-M70:Mo70 Poly-R82:Po82 Duo-A78:Du78 Quad-R78:Qu78 Octa-Ob80:Oc80 Mono-K78:Mo78 Mono-K78:aufx:Mi78@1 Table-P82:Ta82 Twin-Y77:Tw77 Digi-Y83:Dg83 Hybrid-R87:Hy87 Bass-R81:Ba81 Drum-R80:Dr80 Drum-Ob80:Do80 Drum-L82:Dr82 Frankensynth-26:Fr26 String-A74:St74 Wire-Om75:Wi75 Talk-E77:aumf:Tk77 Talk-E77:aufx:Ti77@1; do
+for x in Mono-R82:Mo82 Poly-S78:Po78 Mono-M70:Mo70 Poly-R82:Po82 Duo-A78:Du78 Quad-R78:Qu78 Octa-Ob80:Oc80 Mono-K78:Mo78 Mono-K78:aufx:Mi78@1 Table-P82:Ta82 Twin-Y77:Tw77 Digi-Y83:Dg83 Hybrid-R87:Hy87 Bass-R81:Ba81 Drum-R80:Dr80 Drum-Ob80:Do80 Drum-L82:Dr82 Frankensynth-26:Fr26 String-A74:St74 Wire-Om75:Wi75 Talk-E77:aumf:Tk77 Talk-E77:aufx:Ti77@1 Talk-E76:aumf:Tk76 Talk-E76:aufx:Ti76@1; do
   use ${x%%:*} ${x#*:}
   [[ $(host info | grep -cE '^  FX (EQ|Compressor|Drive|Phase|Pitch|Chorus|Echo|Reverb) +0\.\.1 now 0$|^  FX Echo Note +0\.\.14 now 0$') -eq 9 ]] && echo "ok   effects are there and off" || { echo "FAIL effects of $x"; exit 1; }
   host set 'FX EQ=1' set 'FX EQ Bass=0.3' set 'FX Drive=1' set 'FX Drive Drive=0.8' set 'FX Chorus=1' set 'FX Chorus Rate=0.7' set 'FX Echo=1' set 'FX Echo Time=0.6' set 'FX Reverb=1' set 'FX Reverb Mix=0.4' \
@@ -990,6 +990,7 @@ use Frankensynth-26 Fr26; expect 'FX Reverb = 1.0000' open click 962 26 click 13
 use String-A74 St74; expect 'FX Reverb = 1.0000' open click 174 356 click 1213 157 get 'FX Reverb'
 use Wire-Om75 Wi75; expect 'FX Reverb = 1.0000' open click 1265 22 click 1267 198 get 'FX Reverb'
 use Talk-E77 aumf:Tk77; expect 'FX Reverb = 1.0000' open click 406 215 click 1208 411 get 'FX Reverb'
+use Talk-E76 aumf:Tk76; expect 'FX Reverb = 1.0000' open click 335 78 click 1320 247 get 'FX Reverb'
 use Poly-S78 Po78
 expect 'FX Chorus = 1.0000'  open click 878 27 click 939 210 get 'FX Chorus'
 expect 'FX Pitch = 1.0000'   open click 878 27 click 770 210 get 'FX Pitch'
@@ -1255,6 +1256,44 @@ expect 'Level 1 = 0.7000' open midi BF 05 20 run .1 click 700 20 get 'Level 1'
 expect 'Level 1 = 0.7*' open midi BF 05 20 run .1 midi BF 05 60 run .1 click 700 20 click 700 20 get 'Level 1'
 host open $voice $chord run 2.55 shot target/check/talke77.png
 }
+talke76() {
+use Talk-E76 aumf:Tk76
+voice=(feed demo/talke77-voice.wav); chord=(midi 90 30 64 midi 90 37 64 midi 90 3c 64 midi 90 40 64)
+# it speaks when there are both a voice and keys, in stereo and in mono; the mixer can let the voice through alone
+for SUB in aumf:Tk76 aumf1:Tk76 aumf11:Tk76; do
+  through '*peak 0.[1-9]*' $voice $chord run 3
+  through '*peak 0.000[0-9] *' $voice set 'Noise Gate=1' run 3   # with the squelch, 70 dB down
+  through '*peak 0.000[0-9] *' $chord set 'Noise Gate=1' run .5
+  through '*changed 0.000000[0-9]' $voice set 'Mix Vocoder=0' set 'Mix Speech=0.7' run .5 run 1
+done
+SUB=aumf:Tk76
+host info | grep -E '^(latency 0|tail 0)'
+host $voice $chord set 'Osc 1 Wave=1' set 'Pins 3=9' set Shifter=1 set Shift=31.5 run .5 state
+# the second Audio Unit drones on its own, or speaks with the sound at its side; without one it is silent
+host $chord set 'Mix Vocoder=0' set 'Mix Excitation=0.7' run 3 wav target/check/talke76_side.wav > /dev/null
+for SUB in aufx:Ti76@1 aufx1:Ti76@1 aufx11:Ti76@1; do through '*peak 0.[1-9]*' $voice run 3; done
+for SUB in aufx+:Ti76@1 aufx1+:Ti76@1 aufx11+:Ti76@1; do
+  through '*peak 0.[1-9]*' $voice side target/check/talke76_side.wav set 'Osc 1 Gate=1' set 'Noise Gate=1' run 2.5
+  through '*peak 0.000[0-9] *' $voice set 'Osc 1 Gate=1' set 'Noise Gate=1' run 1
+done
+SUB=aumf:Tk76
+# levers by the side they are clicked on, the shifter's place by its letters, knobs; pins go in and come out, several to a column
+expect 'Freeze = 0.0000' open click 350 122 get Freeze
+expect 'Osc 1 Gate = 1.0000' open click 645 341 get 'Osc 1 Gate'
+expect 'Osc 2 Wave = 1.0000' open click 730 366 get 'Osc 2 Wave'
+expect 'Noise Gate = 0.0000' open click 1036 374 get 'Noise Gate'
+expect 'Shifter = 1.0000' open click 640 508 get Shifter
+expect 'Shifter Position = 0.0000' open click 1155 398 get 'Shifter Position'
+expect 'Shifter Position = 3.0000' open click 1197 398 get 'Shifter Position'
+expect 'Speech Level = 0.8*' open drag 110 62 -20 get 'Speech Level'
+expect 'Level 22 = 0.5*' open drag 1366 584 40 get 'Level 22'
+expect 'Pins 1 = 5.0000' open click 155 222 get 'Pins 1'
+expect 'Pins 1 = 0.0000' open click 155 200 get 'Pins 1'
+expect 'Pins 1 = 1.0000' open click 155 222 click 155 222 get 'Pins 1'
+expect 'Pins 22 = 2097153.0000' open click 386 200 get 'Pins 22'
+host open $voice hold 300 800 0 0 run 2 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+host open $voice $chord run 2.55 shot target/check/talke76.png
+}
 samplef83() {
 use Sample-F83 Sa83
 host midi 90 3c 64 run 1 state
@@ -1294,7 +1333,7 @@ for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page
 }
 units() { scripts/tests.py; }
 site() { site/build.py --check; }
-jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 tape70 pitchev75 talke77 formats order panels closing app units site)
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 tape70 pitchev75 talke77 talke76 formats order panels closing app units site)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

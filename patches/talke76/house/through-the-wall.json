@@ -1,0 +1,8 @@
+{
+  "name": "Through the Wall",
+  "after": "Only the sound at the side speaks, for Talk-E76 Insert",
+  "values": {
+    "osc1_gate": 1,
+    "noise_gate": 1
+  }
+}

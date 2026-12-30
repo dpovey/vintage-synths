@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talk-E76: from a voice to a speaking synth</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1280px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:680px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>The maker's figures or the real panel</span><span><i style="color:var(--split)"></i>Borrowed from the Vocoder 2000</span><span><i style="color:var(--unk)"></i>Ours</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 894 464" role="group" aria-label="From a voice through 22 bands to 22 levels, which the patchboard sends to 22 bands of the excitation, and on through the mixer to the output. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=158,H=54,X=[8,188,368,548,728],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, today, proposal, inputs, outputs, decision, check
+const N=[
+["voice",0,0,"Voice in","SPEECH LEVEL","ok","A microphone or line socket, a level knob and a meter.","The Side Chain menu for Talk-E76, the track itself for Talk-E76 Insert. Stereo is summed to mono.","A voice, or any sound","One channel","As in Talk-E77","offline host, both units"],
+["a",1,0,"Shifter place A","before the voice's bands","ok","The place switch's first position.","The same shifter, moved here with a 12 ms fade.","Voice","Voice, shifted or not","The letter is also the mixer's","only the speech is shifted"],
+["ana",2,0,"Analysis bands","22 filters","ok","A low-pass, 20 band-passes of 24 dB an octave, and a high-pass. No circuit found.","Four equal sections with a Q of 3.13 for each band-pass, after a lift of the treble.","Voice","22 bands","The sections and the two outer corners are ours; the centres and slopes are the brochure's","centres, neighbours, slopes, sum of all bands"],
+["fol",3,0,"Followers","rectifier, smoothing","split","Not known.","The 2000's: a full-wave rectifier and a filter, slow for low bands.","22 bands","22 levels","Half-way in 50 ms at 205 Hz and 2 ms at 7.9 kHz","rise times, ripple"],
+["vuv",4,0,"Voiced or unvoiced","V and UV lamps, gates","split","Lamps and gates on the panel; the circuit isn't known.","The 2000's comparison of the low bands with the high ones.","22 bands","A switch for every gate","The threshold is ours, set on the test voice","s and ah are told apart"],
+["reader",0,1,"Pitch extractor","SET ZERO, QUALITY","ok","50 to 1000 Hz, 10 normal to 0 erratic.","A method of ours over the same range.","Voice","Octaves away from the zero","What QUALITY does is ours: a cutoff before the pitch is read","within 5 cents over the range"],
+["slew",3,1,"Slew and freeze","SLEW, FREEZE","split","The two controls and a lamp.","The 2000's current-limited stage. The mod wheel can turn it down.","22 levels","22 smoothed levels","The knob's range is ours","a frozen vowel stays; no clicks"],
+["pins",3,2,"Patchboard","22 by 22, many pins","ok","Any band of the voice to any of the excitation, with several pins in a row or column.","The same. Each column is one parameter with a bit for each row.","22 smoothed levels","22 levels for the other bank","Pins in one column add up: ours. A change fades over 12 ms","one row to two columns, two rows to one"],
+["keys",0,2,"Keys","8 voices, or a drone","unk","A keyboard connection that gave each oscillator a pitch.","KEYS plays chords, DRONE sounds all the time. Only Talk-E76 gets notes from Logic.","MIDI, the panel's keys","Pitches","Ours, so that a voice and a keyboard are enough","tuning, glide, wheel"],
+["osc",1,2,"VCO 1 and 2","ramp or square","ok","1 Hz to 10 kHz, moved by the pitch extractor or a voltage, gated on voiced sounds.","The same, with the mod wheel for the voltage.","Pitches, the voice's pitch, V","Two tones","Levels are ours","pitch at each setting"],
+["noise",1,3,"Noise","COLOUR, on or for UV","ok","A colour knob, and on, off or only on unvoiced sounds.","A low-pass from 100 Hz to 16 kHz, about as loud at any setting.","UV","A hiss","The knob's scale is ours","loudness at three colours"],
+["ext",1,4,"Excitation A and B","side chain, the voice","ok","Two inputs with levels and gates.","A is the Side Chain menu of Talk-E76 Insert. B is the voice itself.","Another track, the voice","Their sound","The voice at B stands in for a cable: the demonstration tape used such patches","offline host, two inputs"],
+["b",2,3,"Shifter place B","before the excitation's bands","ok","The second position.","The same shifter.","Excitation","Excitation, shifted or not","None","only the excitation is shifted"],
+["syn",2,2,"Synthesis bands","22 filters, 22 levels","ok","The same bank again, with a level knob for each band.","The same, with an amplifier before each filter. Leakage 50 and 60 dB down, 70 with the squelch.","Excitation, 22 levels","The excitation, speaking","Higher bands turned down so that speech keeps its brightness: ours","sum of all bands, brightness"],
+["c",3,3,"Shifter place C","after the bands","ok","The third position.","The same shifter, up and down mixes, squelch.","The vocoder's output","The same, shifted or not","None","only the vocoder is shifted"],
+["mix",4,3,"Output mixer","speech, excitation, vocoder","ok","Three levels and one for the mix.","The same. SPEECH PATH sends the voice through the 22 level knobs as an equaliser.","All of the above","Mono","The equaliser has a socket on the original","levels, meters"],
+["out",4,4,"Place D, effects, out","EQ to reverb","unk","The shifter's last position, then the output sockets.","The same, then the effects that every synth here has.","Mono","The host, in stereo","The effects are ours","scripts/check.sh"],
+];
+const E=[["voice","a"],["a","ana"],["ana","fol"],["fol","vuv"],["fol","slew"],["slew","pins"],["pins","syn"],["voice","reader"],["reader","osc"],["keys","osc"],["osc","b"],["noise","b"],["ext","b"],["b","syn"],["syn","c"],["c","mix"],["mix","out"]];
+const T={ok:"The maker's figures or the real panel",split:"Borrowed from the Vocoder 2000",unk:"Ours"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("In the original",n[6],"In Talk-E76",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("syn");
+</script>
+</body>
+</html>

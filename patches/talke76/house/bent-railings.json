@@ -1,0 +1,11 @@
+{
+  "name": "Bent Railings",
+  "after": "The shifter before the bands moves every harmonic of the chord by 87 Hz, so that it rings like metal and still speaks",
+  "demo": "48+55+60+64:2:.05 45+52+60+64:2:.05 41+53+57+60:1.6",
+  "values": {
+    "shifter": 1,
+    "position": 1,
+    "shift": 87.0,
+    "up_mix": 0.8
+  }
+}

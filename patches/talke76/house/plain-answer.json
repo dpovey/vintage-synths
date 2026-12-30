@@ -1,0 +1,12 @@
+{
+  "name": "Plain Answer",
+  "after": "A choir-like answer to a phrase: every band straight across, both oscillators on ramps a hair apart, no shift",
+  "demo": "48+55+60+64:2:.05 45+52+60+64:2:.05 41+53+57+60:1.6",
+  "values": {
+    "osc1": 0.6,
+    "osc2": 0.6,
+    "osc2_hz": 263.0,
+    "fx_reverb": 1,
+    "volume": 0.67
+  }
+}

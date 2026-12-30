@@ -27,14 +27,14 @@ const EXACT_HZ: f32 = 8000.0;
 
 /// (n2 s^2 + n1 s + n0) / (s^2 + s/q + 1), with s in units of the section's own frequency.
 #[derive(Clone, Copy)]
-struct Section {
-    hz: f32,
-    q: f32,
-    n: [f32; 3],
+pub(super) struct Section {
+    pub(super) hz: f32,
+    pub(super) q: f32,
+    pub(super) n: [f32; 3],
 }
 impl Section {
     const THROUGH: Self = Self { hz: 1000.0, q: 0.5, n: [1.0, 2.0, 1.0] };
-    fn gain(&self, hz: f32) -> f32 {
+    pub(super) fn gain(&self, hz: f32) -> f32 {
         let s = hz / self.hz;
         let [n2, n1, n0] = self.n;
         (n0 - n2 * s * s).hypot(n1 * s) / (1.0 - s * s).hypot(s / self.q)
@@ -83,20 +83,20 @@ fn loudest(band: usize, usage: Use) -> f32 {
 
 /// One section of every band: state-variable filters with trapezoidal integrators.
 #[derive(Clone)]
-pub(super) struct Row {
-    a1: Levels,
-    a2: Levels,
-    a3: Levels,
+pub(super) struct Row<const N: usize> {
+    a1: [f32; N],
+    a2: [f32; N],
+    a3: [f32; N],
     /// The output from the input and the two states.
-    m0: Levels,
-    m1: Levels,
-    m2: Levels,
-    s1: Levels,
-    s2: Levels,
+    m0: [f32; N],
+    m1: [f32; N],
+    m2: [f32; N],
+    s1: [f32; N],
+    s2: [f32; N],
 }
-impl Row {
-    fn new(of: [Section; BANDS], sr: f32) -> Self {
-        let mut r = Self { a1: [0.0; BANDS], a2: [0.0; BANDS], a3: [0.0; BANDS], m0: [0.0; BANDS], m1: [0.0; BANDS], m2: [0.0; BANDS], s1: [0.0; BANDS], s2: [0.0; BANDS] };
+impl<const N: usize> Row<N> {
+    pub(super) fn new(of: [Section; N], sr: f32) -> Self {
+        let mut r = Self { a1: [0.0; N], a2: [0.0; N], a3: [0.0; N], m0: [0.0; N], m1: [0.0; N], m2: [0.0; N], s1: [0.0; N], s2: [0.0; N] };
         for (i, s) in of.iter().enumerate() {
             // exact at the section's own frequency, or within the band if that is above it
             let exact = s.hz.min(EXACT_HZ).min(0.45 * sr);
@@ -112,11 +112,11 @@ impl Row {
         r
     }
     /// A notch at each frequency, as broad as a twin T's.
-    pub(super) fn notches(sr: f32) -> Self {
-        Self::new(std::array::from_fn(|b| Section { hz: centre_hz(b), q: 0.25, n: [1.0, 0.0, 1.0] }), sr)
+    pub(super) fn notches(hz: &[f32; N], sr: f32) -> Self {
+        Self::new(hz.map(|hz| Section { hz, q: 0.25, n: [1.0, 0.0, 1.0] }), sr)
     }
     #[inline]
-    pub(super) fn next(&mut self, x: &mut Levels) {
+    pub(super) fn next(&mut self, x: &mut [f32; N]) {
         for (i, x) in x.iter_mut().enumerate() {
             let v3 = *x - self.s2[i];
             let v1 = self.a1[i] * self.s1[i] + self.a2[i] * v3;
@@ -126,14 +126,18 @@ impl Row {
             *x = self.m0[i] * *x + self.m1[i] * v1 + self.m2[i] * v2;
         }
     }
-    fn clear(&mut self) {
-        (self.s1, self.s2) = ([0.0; BANDS], [0.0; BANDS]);
+    /// Takes the other's tuning and goes on from where it is.
+    pub(super) fn retune(&mut self, to: Self) {
+        *self = Self { s1: self.s1, s2: self.s2, ..to };
+    }
+    pub(super) fn clear(&mut self) {
+        (self.s1, self.s2) = ([0.0; N], [0.0; N]);
     }
 }
 
 #[derive(Clone)]
 pub struct Bank {
-    rows: [Row; 3],
+    rows: [Row<BANDS>; 3],
     scale: Levels,
 }
 impl Bank {

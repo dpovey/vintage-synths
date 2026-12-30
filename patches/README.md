@@ -103,6 +103,11 @@ None is a song patch: no source we found says that a record uses the original's 
 Its patches leave alone what differs between the two plug-ins: Talk-E77 follows the keys, and Talk-E77 Insert drones. Borrowed Voice needs a sound in the
 side chain.
 
+### Talk-E76
+
+No song patches. Through the Wall needs a sound in the side chain, so it is for Talk-E76 Insert. A patch keeps its pins as one number for each column, `pin1` to `pin22`: 1 for the first row, 2 for the
+second, 4 for the third and so on, added up.
+
 ### Twin-Y77
 
 | Song | Patch | Settings come from |

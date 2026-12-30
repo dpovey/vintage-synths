@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Render the effects', Talk-E77's and Mono-K78 Insert's demos into demo/, offline, after scripts/check.sh has built the bundles. The notes and patches are our own.
+# Render the effects', the vocoders' and Mono-K78 Insert's demos into demo/, offline, after scripts/check.sh has built the bundles. The notes and patches are our own.
 set -euo pipefail
 cd "${0:A:h}/.."
 W=target/check/demos; mkdir -p $W
@@ -115,6 +115,14 @@ host Quad-R78 Qu78 ctl '{"cmd":"patch","name":"Vortex Chords"}' run .1 midi 90 3
   midi 80 34 0 midi 80 37 0 midi 80 3b 0 midi 80 40 0 midi 90 32 60 midi 90 36 60 midi 90 39 60 midi 90 3e 60 run 3.4 wav $W/quad.wav
 host Talk-E77 aufx+:Ti77@1 ctl '{"cmd":"patch","name":"Borrowed Voice"}' set 'Noise Gate=0' set 'FX Reverb=1' feed demo/talke77-voice.wav side $W/quad.wav run 7 wav $W/insert.wav
 keep $W/insert.wav talke77-insert
+
+# Talk-E76: two chords of Quad-R78 through its insert; then one chord without the frequency shifter, with it before the bands, and with it after them
+host Quad-R78 Qu78 ctl '{"cmd":"patch","name":"Strings"}' run .1 midi 90 30 60 midi 90 37 60 midi 90 40 60 midi 90 43 60 run 3.4 \
+  midi 80 30 0 midi 80 37 0 midi 80 40 0 midi 80 43 0 midi 90 35 60 midi 90 3c 60 midi 90 41 60 midi 90 45 60 run 3.4 wav $W/strings76.wav
+host Talk-E76 aufx+:Ti76@1 ctl '{"cmd":"patch","name":"Through the Wall"}' set 'Noise Gate=2' set 'FX Reverb=1' set Volume=0.58 feed demo/talke77-voice.wav side $W/strings76.wav run 7 wav $W/insert76.wav
+keep $W/insert76.wav talke76-insert
+host Talk-E76 aumf:Tk76 set Volume=0.52 feed demo/talke77-voice.wav midi 90 30 60 midi 90 37 60 midi 90 3c 60 midi 90 40 60 run 4 set Shift=87 set 'Shifter Position=1' set Shifter=1 run 4 set 'Shifter Position=2' run 4 wav $W/shifter76.wav
+keep $W/shifter76.wav talke76-shifter
 
 # Mono-K78 Insert: a plucked string as it is, then with each patch that hears it; and a drum pattern the same way. Both sounds are calculated
 python3 scripts/demo.py $W patches/monok78/house/{second-player,opened-by-hand,floor-below,struck-by-drums}.json > /dev/null

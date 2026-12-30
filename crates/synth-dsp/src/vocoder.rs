@@ -1,8 +1,9 @@
 //! A channel vocoder in parts: a `Listener` measures a voice in 16 bands and says whether it is voiced, a `Speaker` gives another
 //! sound those levels, a `Hiss` makes a sound with a pitch fit for consonants, and a `Stuffer` fills the pauses.
-//! After the circuits of a 16-band vocoder of 1977.
+//! After the circuits of a 16-band vocoder of 1977. `full` has the 22 bands of its larger sibling, and the same followers.
 
 pub mod bands;
+pub mod full;
 
 pub use bands::{BANDS, Levels, Use, centre_hz};
 use bands::{Bank, Row, Shelf, step, tau};
@@ -27,7 +28,8 @@ const SMOOTH_CYCLES: f32 = 2.9;
 /// The slew stages: the longest and shortest time constants for small moves, and how large a move goes at a constant rate instead.
 const SLEW_S: [f32; 2] = [6.0, 0.0015];
 const SLEW_KNEE: f32 = 0.08;
-/// The lowest band's stage is this much slower than the top ones'.
+/// The stages of bands from here up are the fastest, and the lowest band's is this much slower.
+const FASTEST_HZ: f32 = 4100.0;
 const SLOWEST: f32 = 18.0 / 220.0;
 /// The levels go no higher than this.
 const CEILING: f32 = 2.0;
@@ -43,20 +45,29 @@ const HYSTERESIS: f32 = 1.25;
 /// Quieter than this, nothing is decided.
 const HUSH: f32 = 3e-4;
 
+/// Which bands tell a voiced sound, and which of the highest ones outweigh them, by how much.
+#[derive(Clone, Copy)]
+struct Ears {
+    voiced: &'static [usize],
+    unvoiced: &'static [usize],
+    trim: f32,
+}
+
+/// From the bands of a voice, how loud each is, slewed or frozen, and whether it is voiced.
 #[derive(Clone)]
-pub struct Listener {
+struct Follow<const N: usize> {
     sr: f32,
-    lift: Shelf,
-    bank: Bank,
-    notches: Row,
-    smooth_k: Levels,
-    followed: Levels,
-    scale: Levels,
-    levels: Levels,
+    ears: Ears,
+    centres: [f32; N],
+    notches: Row<N>,
+    smooth_k: [f32; N],
+    followed: [f32; N],
+    scale: [f32; N],
+    levels: [f32; N],
     /// Step sizes, worked out when the speed changes.
     motion: Motion,
-    slew_k: Levels,
-    fast_k: Levels,
+    slew_k: [f32; N],
+    fast_k: [f32; N],
     loud: f32,
     loud_k: f32,
     peak: f32,
@@ -65,21 +76,21 @@ pub struct Listener {
     sum_k: [f32; 2],
     voiced: bool,
 }
-impl Listener {
-    pub fn new(sr: f32) -> Self {
-        let scale = std::array::from_fn(|b| (centre_hz(b) / centre_hz(BANDS - 2)).clamp(SLOWEST, 1.0));
+impl<const N: usize> Follow<N> {
+    fn new(centres: [f32; N], ears: Ears, sr: f32) -> Self {
+        let scale = centres.map(|hz| (hz / FASTEST_HZ).clamp(SLOWEST, 1.0));
         let motion = Motion { speed: 1.0, quick_rise: false, freeze: false };
         Self {
             sr,
-            lift: lift(sr),
-            bank: Bank::new(Use::Listen, sr),
-            notches: Row::notches(sr),
-            smooth_k: std::array::from_fn(|b| step(SMOOTH_CYCLES / centre_hz(b), sr)),
-            followed: [0.0; BANDS],
-            levels: [0.0; BANDS],
+            ears,
+            notches: Row::notches(&centres, sr),
+            smooth_k: centres.map(|hz| step(SMOOTH_CYCLES / hz, sr)),
+            followed: [0.0; N],
+            levels: [0.0; N],
             slew_k: slew(1.0, &scale, sr),
             fast_k: slew(1.0, &scale, sr),
             scale,
+            centres,
             motion,
             loud: 0.0,
             loud_k: step(0.005, sr),
@@ -90,16 +101,16 @@ impl Listener {
             voiced: true,
         }
     }
+    /// `x`: the lifted voice; `y`: its bands, rectified.
     #[inline]
-    pub fn next(&mut self, voice: f32, motion: &Motion) {
+    fn next(&mut self, x: f32, mut y: [f32; N], motion: &Motion) {
         if motion.speed != self.motion.speed { self.slew_k = slew(motion.speed, &self.scale, self.sr) }
         self.motion = *motion;
-        let x = self.lift.next(voice);
-        let mut y = self.bank.split(x).map(f32::abs);
 
         // voiced or not
-        let low: f32 = VOICED.iter().map(|b| y[*b]).sum::<f32>() / VOICED.len() as f32;
-        for (s, (x, k)) in self.sums.iter_mut().zip([(low, self.sum_k[0]), (UNVOICED_TRIM * y[BANDS - 1], self.sum_k[1])]) { *s += (x - *s) * k }
+        let low: f32 = self.ears.voiced.iter().map(|b| y[*b]).sum::<f32>() / self.ears.voiced.len() as f32;
+        let high: f32 = self.ears.unvoiced.iter().map(|b| y[*b]).sum::<f32>();
+        for (s, (x, k)) in self.sums.iter_mut().zip([(low, self.sum_k[0]), (self.ears.trim * high, self.sum_k[1])]) { *s += (x - *s) * k }
 
         self.notches.next(&mut y);
         for ((f, x), k) in self.followed.iter_mut().zip(&y).zip(&self.smooth_k) { *f += (x - *f) * k }
@@ -118,20 +129,44 @@ impl Listener {
             *l += k * d / (1.0 + d * d).sqrt();
         }
     }
-    /// How loud each band is, after slewing or freezing.
-    pub fn levels(&self) -> &Levels {
-        &self.levels
-    }
-    /// The last decision; it stands through silence.
-    pub fn voiced(&self) -> bool {
-        self.voiced
-    }
-    pub fn clear(&mut self) {
-        *self = Self { motion: self.motion, slew_k: self.slew_k, ..Self::new(self.sr) };
+    fn clear(&mut self) {
+        *self = Self { motion: self.motion, slew_k: self.slew_k, ..Self::new(self.centres, self.ears, self.sr) };
     }
 }
 
-fn slew(speed: f32, scale: &Levels, sr: f32) -> Levels {
+#[derive(Clone)]
+pub struct Listener {
+    lift: Shelf,
+    bank: Bank,
+    follow: Follow<BANDS>,
+}
+impl Listener {
+    pub fn new(sr: f32) -> Self {
+        let ears = Ears { voiced: &VOICED, unvoiced: &[BANDS - 1], trim: UNVOICED_TRIM };
+        Self { lift: lift(sr), bank: Bank::new(Use::Listen, sr), follow: Follow::new(std::array::from_fn(centre_hz), ears, sr) }
+    }
+    #[inline]
+    pub fn next(&mut self, voice: f32, motion: &Motion) {
+        let x = self.lift.next(voice);
+        let y = self.bank.split(x).map(f32::abs);
+        self.follow.next(x, y, motion);
+    }
+    /// How loud each band is, after slewing or freezing.
+    pub fn levels(&self) -> &Levels {
+        &self.follow.levels
+    }
+    /// The last decision; it stands through silence.
+    pub fn voiced(&self) -> bool {
+        self.follow.voiced
+    }
+    pub fn clear(&mut self) {
+        self.lift.clear();
+        self.bank.clear();
+        self.follow.clear();
+    }
+}
+
+fn slew<const N: usize>(speed: f32, scale: &[f32; N], sr: f32) -> [f32; N] {
     let t = SLEW_S[0] * (SLEW_S[1] / SLEW_S[0]).powf(speed.clamp(0.0, 1.0));
     scale.map(|s| SLEW_KNEE * step(t / s, sr))
 }

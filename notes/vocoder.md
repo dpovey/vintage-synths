@@ -44,7 +44,8 @@ Odd bands are turned over in phase, as in the original, so that neighbours add u
 - **A level for each band**, and **a pin matrix** that chooses which band of the voice opens which band of the excitation. The
   original's has 22 by 22 holes and takes many pins. Ours has 16 by 16 and one pin for each band of the excitation, which keeps the panel
   readable and each column one parameter.
-- **Left out, and not drawn:** the frequency shifter, the pitch extractor, the second oscillator and the spectrum display.
+- **Left out, and not drawn:** the frequency shifter, the pitch extractor, the second oscillator and the spectrum display. All but the display are in
+  [Talk-E76](vocoder-full.md).
 
 ## What is ours
 

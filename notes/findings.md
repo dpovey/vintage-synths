@@ -1435,6 +1435,27 @@ Evidence is `notes/vocoder.md` unless given. "The manual" is the
 - **F-158** (2026-12-29, estimate) Set by us, not sourced: the threshold and memory of the voiced/unvoiced switch, the slew knob's range, the highest band's
   trim, the stuffer's threshold and times, and all levels. Affects: any claim that it sounds like an EMS vocoder.
 
+### The full-size vocoder (Talk-E76)
+
+Evidence is `notes/vocoder-full.md` unless given; its Sources table has the links.
+
+- **F-526** (2026-12-30, unverified, sourced) No circuit diagram or service manual of EMS's full-size vocoder was found: its brochure gives figures, a film of a repair shows the front, the
+  back and the card frame, and a review of 1977 measured a prototype. Two forum threads that may link more refuse automated readers and were not opened. EMS's octave filter bank, whose circuits are public, is another design: two poles a side. Affects: Talk-E76's
+  followers and voiced/unvoiced detector are the Vocoder 2000's.
+- **F-527** (2026-12-30, unverified, sourced) The 20 band-passes sit at 205, 249, 303, 367, 444, 539, 653, 791, 958, 1161, 1406, 1703, 2064, 2500, 3030, 3670, 4447, 5388, 6519 and 7888 Hz. The brochure
+  leaves out the 19th; on the front in the film its first digit is cut off and the rest is 519, which fits only 6519.
+- **F-528** (2026-12-30, measured) Talk-E76's bands peak within 0.5 % of those centres, pass their neighbour's centre at -14.9 to -16.1 dB where the brochure says -16, and fall by 23.5 to 25.4 dB an octave where it says 24. All open they
+  add up to within 1.9 dB from 260 Hz to 6.2 kHz and 3.7 dB from 60 Hz to 14 kHz, at 44.1, 48 and 96 kHz. With each band off by up to the brochure's 3 % the ripple is 11.4 dB. Evidence:
+  `crates/synth-dsp/src/vocoder/full/tests.rs`.
+- **F-529** (2026-12-30, measured) The frequency shifter keeps the other side and the unshifted sound at least 92 dB down, and the carrier 155 dB, from 20 Hz to 20 kHz with shifts of 7, 100 and 1000 Hz at 44.1, 48 and 96 kHz.
+  Evidence: `crates/synth-dsp/src/freq_shift/tests.rs`.
+- **F-530** (2026-12-30, measured) With the measure and voice of F-155, Talk-E76 scores 0.95 with a chord of ramps or squares, 0.97 with noise and 0.83 with one low note, against Talk-E77's 0.96, 0.95, 0.97 and 0.87; the chord alone gives
+  -0.19. Narrow bands ring for longer, and a low note leaves some without a harmonic. Nobody has listened. Evidence: `plugins/talke76/src/voice/tests.rs`.
+- **F-531** (2026-12-30, measured) Moving Talk-E77's followers and filters into code shared with Talk-E76 left it as it was: 16 of 16 renders and all 182 parameters are identical. Evidence: `scripts/same_sound.py`, `scripts/parameters.sh`.
+- **F-532** (2026-12-30, measured) Talk-E76 takes 0.9 % (1.0 % with the shifter on) of one core of an Apple M5 Pro with a voice and four keys, at 48 kHz, and adds no latency. Evidence: `scripts/check.sh` (`talke76`).
+- **F-533** (2026-12-30, estimate) Set by us, not sourced: how the filters are built and the corners of the outer two, that pins in one column add up, the balance of the bands, the threshold between voiced and unvoiced, what QUALITY does, the
+  shifter's method and squelch, and all levels. Affects: any claim that it sounds like the original.
+
 ## Doctor Who theme (1980)
 
 "Sourced" below means a cited source says it; nothing here has been compared with the record. Detail and links:

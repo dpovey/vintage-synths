@@ -47,6 +47,8 @@ Not heard by you yet, as far as we know:
 - [ ] **Glow:** right-click a key on a panel and click the box. Played keys light up, also after closing and opening the window.
 - [ ] **Talk-E77,** never tried in Logic: [its five steps](../plugins/talke77/README.md#set-it-up), with a voice as Side Chain. Chords should speak.
 - [ ] **Talk-E77 Insert,** never tried in Logic: on the voice's track, with a synth's track as Side Chain and the patch Borrowed Voice. The synth should speak.
+- [ ] **Talk-E76,** never tried in Logic: [its five steps](../plugins/talke76/README.md#set-it-up), with a voice as Side Chain. Chords should speak.
+- [ ] **Talk-E76 Insert,** never tried in Logic: as Talk-E77 Insert, with the patch Through the Wall. The synth should speak.
 - [ ] **Mono-K78 Insert,** never tried in Logic: [its five steps](../plugins/monok78/README.md#play-it-with-another-sound), on a bass or guitar track with the patch Second Player. The synth should follow the notes.
 - [ ] **Separate outputs,** never tried in Logic: add Drum-R80 as a multi-output instrument and set OUTPUTS to APART. Each drum should come out of its own output.
 

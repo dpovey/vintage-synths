@@ -118,7 +118,7 @@ a musical test and always leaves something to play.
 | 3 | Phase unit: built, Phase-Cm74 | all-pass stages, envelope follower | Audio input came with Chorus-R82 |
 | 4 | Tape machine: built, Tape-70 | recorder with reverse and speed, echo | Uses step 3's audio input and delay |
 | 5 | CS-80, stage 1: built, Twin-Y77 | resonant high-pass and low-pass pair, its filter envelope | Plays the bass |
-| 6 | Vocoder: built, Talk-E77, without the frequency shifter | band-pass bank, voiced/unvoiced detector | **The whole theme now plays on our own gear,** except the reverb. Twin-Y77 has no patch for the CS-80's chords yet |
+| 6 | Vocoder: built, Talk-E77, without the frequency shifter, and [Talk-E76](vocoder-full.md), with it | band-pass bank, voiced/unvoiced detector | **The whole theme now plays on our own gear,** except the reverb. Twin-Y77 has no patch for the CS-80's chords yet |
 | 7 | CS-80, complete: built, Twin-Y77 | key pressure, ribbon, tremolo | Playable from any keyboard: velocity, and the mod wheel for pressure |
 | 8 | Synthi 100, stage 1: built, Grid-E71 | diode filter that whistles, trapezoid envelope, spring reverb, recorder of keys, pin matrix | A playable small EMS synth in its own right |
 | 9 | Synthi 100, complete: built, Desk-E71 | octave filter bank, larger sequencer, the full matrices | The matrix has been proved at a small size first. [How it is built](deske71.md) |

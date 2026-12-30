@@ -14,7 +14,7 @@ Audio Units in Logic Pro and MainStage, as VST® 3 and CLAP plug-ins in [other m
 An independent project, not made or endorsed by the makers of the originals. Read [how close the synths come to them](#how-close-to-the-originals),
 or [get them](#download).
 
-In the order of the originals' years, which end each name. Click a name for its manual, with a large picture. Each has something to listen to: every patch of a synth or of Talk-E77, or a demo of the effect.
+In the order of the originals' years, which end each name. Click a name for its manual, with a large picture. Each has something to listen to: every patch of a synth, of Talk-E76 or of Talk-E77, or a demo of the effect.
 
 | | Synth | Based on | What it is |
 |---|---|---|---|
@@ -48,6 +48,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/ensemblea74.png" width="200" alt="Ensemble-A74">](plugins/ensemblea74/README.md) | [Ensemble-A74](plugins/ensemblea74/README.md) | the ensemble in the ARP Solina String Ensemble | three detuned copies of the sound |
 | [<img src="demo/small/phasecm74.png" width="200" alt="Phase-Cm74">](plugins/phasecm74/README.md) | [Phase-Cm74](plugins/phasecm74/README.md) | Countryman 968 | a phaser for any track that follows how loud the sound is, with a recreation of the BBC Radiophonic Workshop's faulty one |
 | [<img src="demo/small/pitchev75.png" width="200" alt="Pitch-Ev75">](plugins/pitchev75/README.md) | [Pitch-Ev75](plugins/pitchev75/README.md) | Eventide H910 Harmonizer | two pitch shifters with delay and feedback: widens, shimmers and climbs; comes after 0.2.1, not yet tried in Logic |
+| [<img src="demo/small/talke76.png" width="200" alt="Talk-E76">](plugins/talke76/README.md) | [Talk-E76](plugins/talke76/README.md) | EMS Vocoder (5000) | a bigger vocoder: 22 bands, a patchboard of many pins, a pitch extractor and a frequency shifter; not yet tried in Logic |
 | [<img src="demo/small/talke77.png" width="200" alt="Talk-E77">](plugins/talke77/README.md) | [Talk-E77](plugins/talke77/README.md) | EMS Vocoder 2000 | makes a chord or another synth speak with a voice; not yet tried in Logic |
 | [<img src="demo/small/chorusr82.png" width="200" alt="Chorus-R82">](plugins/chorusr82/README.md) | [Chorus-R82](plugins/chorusr82/README.md) | the chorus in the Roland Juno-60 | a slow or a faster stereo chorus |
 
@@ -102,7 +103,7 @@ scripts/bundle.sh monor82 --uninstall
 
 - **A synth:** on a software instrument track, AU Instruments > Dpvy > Mono-R82.
 - **An effect:** in any track's Audio FX slot, Audio Units > Dpvy > Chorus-R82.
-- **Talk-E77** needs [a few steps more](plugins/talke77/README.md#set-it-up).
+- **Talk-E76** and **Talk-E77** need [a few steps more](plugins/talke77/README.md#set-it-up).
 
 ## Play without a DAW
 
@@ -144,7 +145,7 @@ designs, and [the findings](notes/findings.md) with their evidence.
 
 - Code, presets and [our logo](logo/README.md) here: MIT.
 - The sounds of Drum-Ob80 and Drum-L82: ours, MIT, and free recordings of drums, CC0 ([Drum-Ob80's](plugins/drumob80/SOURCES.md), [Drum-L82's](plugins/druml82/SOURCES.md)).
-- The voice in `demo/talke77-voice.wav`, and in Talk-E77's recordings, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
+- The voice in `demo/talke77-voice.wav`, and in the recordings of Talk-E76 and Talk-E77, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
   editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,
   `crates/synth-panel/fonts`). [THIRD-PARTY.txt](THIRD-PARTY.txt) has every notice, and is in the installers and behind About in the app.

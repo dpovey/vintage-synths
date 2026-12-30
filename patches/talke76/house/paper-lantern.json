@@ -1,0 +1,11 @@
+{
+  "name": "Paper Lantern",
+  "after": "A whisper: noise on all sounds, no keys needed",
+  "demo": "48+55+60+64:2:.05 45+52+60+64:2:.05 41+53+57+60:1.6",
+  "values": {
+    "osc1_gate": 1,
+    "noise_gate": 0,
+    "noise": 0.7,
+    "volume": 0.66
+  }
+}
