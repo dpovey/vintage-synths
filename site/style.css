@@ -128,7 +128,7 @@ article p { max-width: 34em; }
 @media (min-width: 700px) {
   .grid { grid-template-columns: 1fr 1fr; }
   .grid article { display: grid; grid-template-rows: subgrid; grid-row: span 3; gap: 0; align-items: start; }
-  .grid article img { align-self: end; }
+  .grid article > a { align-self: end; }
   .grid { row-gap: 0; }
   .grid article > :last-child { padding-bottom: 3rem; }
 }

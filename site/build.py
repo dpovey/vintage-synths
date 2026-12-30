@@ -37,6 +37,8 @@ def need(found, what):
 
 def link(to, page, here):
     """A link in the document `page`, as the site has it: to a heading that is on the site too, or to the repository."""
+    if to.startswith(f"{REPO}/blob/main/"):   # as the release notes write them
+        to = os.path.relpath(to.removeprefix(f"{REPO}/blob/main/"), Path(page).parent)
     if re.match(r"\w+:", to):
         return to
     file, _, head = to.partition("#")
@@ -46,7 +48,7 @@ def link(to, page, here):
     own = page.startswith("plugins/")   # a synth's page is a folder further down
     if m := re.fullmatch(r"plugins/(\w+)/README\.md", path):
         return ("../" if own else "") + f"{m[1]}/" + (f"#{head}" if head else "")
-    if own and path.endswith(".m4a"):
+    if own and path.endswith(".m4a") and not path.endswith("-presets.m4a"):   # those have the song patches too
         return "#hear" if path in here else "../clips/" + Path(path).name
     return f"{REPO}/blob/main/{path}" + (f"#{head}" if head else "")
 
@@ -224,7 +226,7 @@ def based(i):
 def article(i):
     what = i["what"][0].upper() + i["what"][1:]
     more = "Manual" if i["kind"] == "Effects" else "Play it yourself, and its manual"
-    return (f'<article id="{i["id"]}"><a href="{i["id"]}/" tabindex="-1" aria-hidden="true">{picture(i, "(min-width: 1000px) 480px, (min-width: 700px) 46vw, 94vw")}</a>{player(i)}'
+    return (f'<article id="{i["id"]}"><a href="{i["id"]}/">{picture(i, "(min-width: 1000px) 480px, (min-width: 700px) 46vw, 94vw")}</a>{player(i)}'
             f'<div><h4><a href="{i["id"]}/">{i["name"]}</a></h4><p class="based">{esc(based(i))}</p><p>{esc(what)}.</p>'
             f'<p><a href="{i["id"]}/">{more}<span class="hidden">: {i["name"]}</span></a></p>'
             f'<noscript><p><a href="clips/{i["id"]}-{i["clips"][0]["slug"]}.m4a">Hear {i["name"]}: {esc(i["clips"][0]["name"])}</a></p></noscript></div></article>')
@@ -333,14 +335,16 @@ def page(all_, kinds):
 def manual(i):
     """A synth's own page: its manual, with the panel to play in the place of the picture."""
     file = f"plugins/{i['id']}/README.md"
-    # GitHub's reader is sent here to play it; this page's is here
-    whole = re.sub(rf"\[Play it in your browser\]\({re.escape(SITE['address'] + i['id'])}/\)(?:, or \[h|\. )", lambda m: "[H" if m[0].endswith("[h") else "", Path(file).read_text())
-    need(i["kind"] == "Effects" or whole != Path(file).read_text(), f"{file} has no link to play it at {SITE['address']}{i['id']}/")
+    # GitHub's reader is sent here to play it, or to a recording of every patch; this page has the panel, and a player without the song patches
+    source = Path(file).read_text()
+    whole = re.sub(rf"\[Play it in your browser\]\({re.escape(SITE['address'] + i['id'])}/\)(?:, or \[hear every \w+\]\([^)]*\)(?:, or \[a|, \[in this order\]\([^)]*\)|, played with velocity and pressure)?)?(?:\. )?",
+                   lambda m: "[A" if m[0].endswith("[a") else "", source)
+    need(i["kind"] == "Effects" or whole != source, f"{file} has no link to play it at {SITE['address']}{i['id']}/")
     head, *sections = re.split(r"^(?=## )", whole, flags=re.M)
     title, lead, *rest = re.split(r"\n\s*\n", head.strip())
     need(title == f"# {i['name']}" and not lead.startswith(("!", "[")), f"{file} doesn't start with its name and what it is")
     slugs, seen = anchors(Path(file)), {}
-    here = slugs | {c["file"] for c in i["clips"]}
+    here = slugs | {c["file"] for c in i["clips"] if i["id"] in SITE["effects"]}
 
     def table(block):
         rows = [[inline(c.strip(), file, here) for c in re.split(r"(?<!\\)\|", r.strip().strip("|"))] for r in block.split("\n")]

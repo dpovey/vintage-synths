@@ -46,15 +46,15 @@ It names the file to change. The likely ones:
 
 - **Where to cut** is calculated from the phrases in the patches, the same way `scripts/demo.py` recorded them. In 20 clips measured, the first sound came within 10 ms of the calculated time.
 - **Only patches in `house/`** are on the page. The others are named after songs, and the page plays no song's melody.
-- **Loudness:** every clip is brought to -20 LUFS unless its peaks would pass -1.5 dB. 22 of the 402, mostly drums and basses with high peaks, stay more than 1 dB quieter.
+- **Loudness:** every clip is brought to -20 LUFS unless its peaks would pass -1.5 dB. 22 of the 419, mostly drums and basses with high peaks, stay more than 1 dB quieter.
 - **The first synth's keys** light from the same phrases, so they can't drift from the sound.
 
 ## Choices
 
-- **No framework.** The build is Python's standard library, ffmpeg and cwebp. All 402 clips and the pictures make about 32 MB, the synths for a browser 129 MB more (about 6 MB each, fetched when one is chosen), but a visit starts with about 200 KB or less: pictures load as they are scrolled to, and a
+- **No framework.** The build is Python's standard library, ffmpeg and cwebp. All 419 clips and the pictures make about 43 MB, the synths for a browser 129 MB more (about 6 MB each, fetched when one is chosen), but a visit starts with about 200 KB or less: pictures load as they are scrolled to, and a
   clip when it is played.
 - **Nothing from elsewhere:** no tracking, cookies, or fonts and scripts from other sites. The lettering is Jost, served with [its licence](../site/fonts/Jost-OFL.txt).
-- **One player for the page,** so two clips can't sound at once. Nothing plays by itself.
+- **One player for the page,** so two clips can't sound at once, and a clip silences the panel. Nothing plays by itself.
 
 ## A new release
 

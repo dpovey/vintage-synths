@@ -125,6 +125,7 @@ export class Synth {
     on(canvas, 'pointerleave', () => { this.clicked = false; panel.left(); });
     on(canvas, 'contextmenu', e => e.preventDefault());
     on(canvas, 'wheel', e => {
+      if (this.inside && !this.clicked && e.ctrlKey) return; // the page's own zoom
       e.preventDefault();
       // by hand: Safari doesn't scroll the page around a frame that listens
       if (this.inside && !this.clicked) return parent.scrollBy({left: e.deltaX, top: e.deltaY * (e.deltaMode == 1 ? 20 : 1), behavior: 'instant'});

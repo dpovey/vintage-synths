@@ -21,6 +21,7 @@ function stop() {
 
 function play(p) {
   stop();
+  document.querySelector("#play iframe")?.contentWindow.synth?.audio?.suspend(); // until its panel is touched again
   on = p;
   p.notes = JSON.parse(choice(p).dataset.notes || "[]");
   p.classList.remove("failed");

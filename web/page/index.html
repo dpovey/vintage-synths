@@ -91,7 +91,7 @@ async function open() {
     };
     if ($('about')) $('about').href = '../../' + which.value + '/'; // on the website: its manual
     say('');
-    canvas.focus({preventScroll: true});
+    if (!inside || document.hasFocus()) canvas.focus({preventScroll: true});
     if (!inside) try { history.replaceState(null, '', location.pathname + '#' + which.value); } catch {} // a frame may not let it
     hands();
     fill();
