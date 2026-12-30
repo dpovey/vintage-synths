@@ -28,7 +28,7 @@ class Net:
     def c(s,a,b,x,v0=0.0): s.C.append((s.n(a),s.n(b),x))
     def v(s,a,w): s.V.append((s.n(a),w))
     def d(s,a,k,i=2.5e-9,n=1.75): s.D.append((s.n(a),s.n(k),i,n))
-    def q(s,c,b,e,pnp=True,beta=400.0,br=4.0,i=1e-14): s.Q.append((s.n(c),s.n(b),s.n(e),-1.0 if pnp else 1.0,beta,br,i))
+    def q(s,c,b,e,pnp=True,beta=400.0,br=4.0,i=1e-14,early=np.inf): s.Q.append((s.n(c),s.n(b),s.n(e),-1.0 if pnp else 1.0,beta,br,i,1/early))
     GBW=1e6
     def amp(s,p,m,o,lo=1.3,hi=13.7): s.A.append((s.n(p),s.n(m),s.n(o),lo,hi,2*np.pi*s.GBW))
     def pot(s,top,wiper,bottom,ohms,at): s.r(top,wiper,ohms*(1-at)+1); s.r(wiper,bottom,ohms*at+1)
@@ -38,7 +38,7 @@ class Net:
         for i,(a,w) in enumerate(s.V): W[i]=w(np.arange(steps)*h) if callable(w) else (w[:steps] if hasattr(w,'__len__') else w); W0[i]=W[i].mean() if hasattr(w,'__len__') else W[i,0]
         va=np.array([a for a,_ in s.V],dtype=np.int64)
         pr=np.array([s.n(p) for p in probes])
-        y,bad=solve(N,f(s.R,3),f(s.C,3),va,W,W0,f(s.D,4),f(s.Q,7),f(s.A,6),pr,h,int(settle/400e-6))
+        y,bad=solve(N,f(s.R,3),f(s.C,3),va,W,W0,f(s.D,4),f(s.Q,8),f(s.A,6),pr,h,int(settle/400e-6))
         if bad[0]: print('   newton failed at',int(bad[0]),'steps; first t=%d worst node %s by %.2g'%(bad[1],[k for k,v in s.names.items() if v==int(bad[2])],bad[3]))
         return y
 @nb.njit(cache=True,fastmath=False)
@@ -120,9 +120,9 @@ def solve(N,R,C,va,W,W0,D,Q,A,pr,h,settle):
                 for i in range(len(Q)):
                     c=int(Q[i,0]);b=int(Q[i,1]);e=int(Q[i,2]);s=Q[i,3]; vbe=qv[i,0]; vbc=qv[i,1]
                     ief=Q[i,6]*(ex(vbe/VT)-1); gif=Q[i,6]*dex(vbe/VT)/VT+1e-12; icr=Q[i,6]*(ex(vbc/VT)-1); gir=Q[i,6]*dex(vbc/VT)/VT+1e-12
-                    # transport model: ic = if - ir - ir/br, ib = if/bf + ir/br
-                    ic=ief-icr*(1+1/Q[i,5]); ib=ief/Q[i,4]+icr/Q[i,5]
-                    a1=gif; a2=-gir*(1+1/Q[i,5]); b1=gif/Q[i,4]; b2=gir/Q[i,5]
+                    # transport model: ic = (if - ir) (1 + vcb / early) - ir/br, ib = if/bf + ir/br
+                    ea=1-vbc*Q[i,7]; ic=(ief-icr)*ea-icr/Q[i,5]; ib=ief/Q[i,4]+icr/Q[i,5]
+                    a1=gif*ea; a2=-gir*(ea+1/Q[i,5])-(ief-icr)*Q[i,7]; b1=gif/Q[i,4]; b2=gir/Q[i,5]
                     Ic=s*(ic-a1*vbe-a2*vbc); Ib=s*(ib-b1*vbe-b2*vbc)
                     # d/dv: polarity squares away
                     for (row,g1,g2,I) in ((c,a1,a2,Ic),(b,b1,b2,Ib),(e,-a1-b1,-a2-b2,-Ic-Ib)):

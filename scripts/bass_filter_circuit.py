@@ -5,7 +5,7 @@
 
 It uses the solver of drumk79_circuits.py, which shares no code with ours: Ebers-Moll transistors, 1 us steps. It has both sides
 of the ladder, base currents, and followers that load what drives them. It shares with ours the part values, the transistors' gain and the ladder's current for a
-cutoff, and has no Early effect; the transistor that draws the ladder's current is an ideal one.
+cutoff, and the Early voltage; the transistor that draws the ladder's current is an ideal one.
 
   cargo run --release -p synth-dsp --example bass_filter -- target/bass_filter
   uv run scripts/bass_filter_circuit.py target/bass_filter [case ...]     a case is a line of cases.txt there, by number
@@ -13,7 +13,7 @@ cutoff, and has no Early effect; the transistor that draws the ladder's current 
 import sys, pathlib
 import numpy as np
 import drumk79_circuits as circuits
-BETA = 210
+BETA = 210; EARLY = 100.0
 SR = 96000; TIMES = 10
 
 def saw(t, hz, x):
@@ -22,7 +22,7 @@ def saw(t, hz, x):
     return x * sum(-2 / np.pi / k * np.sin(2 * np.pi * k * hz * t) for k in n)
 
 def vcf(amps, knob, x, hz, secs):
-    n = circuits.Net(); h = 1 / (SR * TIMES); B = dict(pnp=False, beta=BETA)
+    n = circuits.Net(); h = 1 / (SR * TIMES); B = dict(pnp=False, beta=BETA, early=EARLY)
     n.v('12', 12.0); n.v('5', 5.3333)
     drive = x * 2 * 0.02585 * 222.2 / 2.2
     n.v('saw', saw(np.arange(int(secs / h)) * h, hz, drive))

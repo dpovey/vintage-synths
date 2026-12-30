@@ -7,6 +7,7 @@
 use crate::{
     circuit::{Circuit, GROUND, Node},
     solver::{In, Link, Links, Module, Out},
+    steps::Steps,
 };
 use std::f64::consts::{PI, TAU};
 
@@ -32,11 +33,14 @@ pub struct Parts {
     pub gain: f64,
     /// From the last follower back to the input pair: R97.
     pub back: f64,
+    /// Early voltage of the transistors: a collector's current grows by its share of this for each volt, as if a resistor lay beside it. It
+    /// takes 5 % off the resonance, and with that the filter's ringing by itself.
+    pub early: f64,
 }
 impl Parts {
     pub const STOCK: Self = Self {
         ladder: [0.018e-6, 0.033e-6, 0.033e-6, 0.033e-6],
-        couple: 0.1e-6, base: 100e3, collector: 22e3, tail: 0.503e-3, gain: 210.0, back: 10e3,
+        couple: 0.1e-6, base: 100e3, collector: 22e3, tail: 0.503e-3, gain: 210.0, back: 10e3, early: 100.0,
     };
     /// Volts at the output for what `process` gives as 1: a pair's tanh at the ladder's top, so that it has `DiodeLadder`'s level.
     pub fn volts(&self) -> f64 {
@@ -85,8 +89,13 @@ fn amplifier(c: &mut Circuit, parts: &Parts, top: Node, collector: Node) {
 fn way_back(c: &mut Circuit, parts: &Parts, collector: Node, saw: Node) -> (Node, Node, Node) {
     let from = c.node();
     c.resistor(collector, GROUND, parts.collector);
-    c.transistor(collector, GROUND, from, 0.56e-3, parts.gain); // Q19
-    c.resistor(from, GROUND, 10e3); // R96
+    c.resistor(collector, GROUND, 2.0 * parts.early / parts.tail); // Q21 itself
+    let follower = |c: &mut Circuit, base, emitter, amperes| {
+        c.transistor(base, GROUND, emitter, amperes, parts.gain);
+        c.resistor(emitter, GROUND, parts.early / amperes);
+        c.resistor(emitter, GROUND, 10e3);
+    };
+    follower(c, collector, from, 0.56e-3); // Q19 and R96
     let (out, wiper, c15, base, held) = (c.node(), c.node(), c.node(), c.node(), c.node());
     c.capacitor(from, out, 1e-6); // C14
     c.swept(out, wiper, 1.0);
@@ -97,8 +106,7 @@ fn way_back(c: &mut Circuit, parts: &Parts, collector: Node, saw: Node) -> (Node
     c.resistor(held, GROUND, 100e3); // R66
     c.capacitor(held, GROUND, 1e-6); // C22
     let (emitter, c23, minus, common, c17, plus) = (c.node(), c.node(), c.node(), c.node(), c.node(), c.node());
-    c.transistor(base, GROUND, emitter, 0.45e-3, parts.gain); // Q18
-    c.resistor(emitter, GROUND, 10e3); // R94
+    follower(c, base, emitter, 0.45e-3); // Q18 and R94
     c.capacitor(emitter, c23, 1e-6); // C23
     c.resistor(c23, minus, parts.back);
     c.resistor(minus, common, 2.2e3); // R98
@@ -175,6 +183,19 @@ impl Linked {
     }
 }
 
+/// In one piece: the circuit, the saw's node and the output.
+fn whole(parts: &Parts) -> (Circuit, Node, Node) {
+    let mut c = Circuit::default();
+    let (saw, plus, minus) = (c.source(), c.node(), c.node());
+    let top = ladder(&mut c, parts, plus, minus);
+    let collector = c.node();
+    amplifier(&mut c, parts, top, collector);
+    let (p, m, out) = way_back(&mut c, parts, collector, saw);
+    c.amplifier(p, plus, plus);
+    c.amplifier(m, minus, minus);
+    (c, saw, out)
+}
+
 /// In one piece: slower, and what `Linked` is tested against.
 #[derive(Clone)]
 pub struct Whole {
@@ -186,14 +207,7 @@ pub struct Whole {
 
 impl Whole {
     pub fn new(parts: Parts, sample_rate: f64) -> Self {
-        let mut c = Circuit::default();
-        let (saw, plus, minus) = (c.source(), c.node(), c.node());
-        let top = ladder(&mut c, &parts, plus, minus);
-        let collector = c.node();
-        amplifier(&mut c, &parts, top, collector);
-        let (p, m, out) = way_back(&mut c, &parts, collector, saw);
-        c.amplifier(p, plus, plus);
-        c.amplifier(m, minus, minus);
+        let (c, saw, out) = whole(&parts);
         Self { circuit: Module::new(&c, [In::Volts(saw)], [], [Out::Volts(out, GROUND)], sample_rate), per_hz: parts.amperes(1.0), sample_rate, level: 1.0 / parts.volts() }
     }
     #[inline]
@@ -202,6 +216,36 @@ impl Whole {
         for i in 0..LADDER_PAIRS { self.circuit.size(i, amperes) }
         for (i, g) in knob(resonance).into_iter().enumerate() { self.circuit.size(LADDER_PAIRS + 1 + i, g) }
         self.level * self.circuit.process([x * PAIR / INPUT])[0]
+    }
+}
+
+/// `N` voices of it, as a list of steps that is made while the plug-in runs: the fastest of the three.
+#[derive(Clone)]
+pub struct Together<const N: usize> {
+    pub circuit: Steps<N>,
+    per_hz: f64,
+    sample_rate: f64,
+    level: f64,
+}
+
+impl<const N: usize> Together<N> {
+    /// Takes memory, so not on the audio thread. None if the parts make no circuit.
+    pub fn new(parts: Parts, sample_rate: f64) -> Option<Self> {
+        let (c, saw, out) = whole(&parts);
+        Some(Self { circuit: Steps::new(&c, &[In::Volts(saw)], &[Out::Volts(out, GROUND)], sample_rate)?, per_hz: parts.amperes(1.0), sample_rate, level: 1.0 / parts.volts() })
+    }
+    /// For the next sample of one voice.
+    #[inline]
+    pub fn set(&mut self, voice: usize, x: f64, hz: f64, resonance: f64) {
+        let amperes = self.per_hz * stretched(hz, self.sample_rate);
+        for i in 0..LADDER_PAIRS { self.circuit.size(i, voice, amperes) }
+        for (i, g) in knob(resonance).into_iter().enumerate() { self.circuit.size(LADDER_PAIRS + 1 + i, voice, g) }
+        self.circuit.input(0, voice, x * PAIR / INPUT);
+    }
+    #[inline]
+    pub fn process(&mut self) -> [f64; N] {
+        self.circuit.process();
+        self.circuit.output(0).map(|y| y * self.level)
     }
 }
 

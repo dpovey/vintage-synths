@@ -1,7 +1,7 @@
 # Circuits from their parts, in linked modules
 
 For whoever gives a synth's circuit its parts back, so that one can be changed. The first is Bass-R81's filter: its circuit matches a transistor-by-transistor
-simulation 5 to 37 dB more closely than the formula that the plug-in plays (F-573). It is off unless `Voice::with_parts` turns it on.
+simulation 12 to 34 dB more closely than the formula that the plug-in plays (F-602). It is off unless `Voice::with_parts` turns it on.
 [Interactive diagram](circuit-solver-flow.html): each module today and as a circuit (download it and open it in a browser).
 
 | Piece | Where | Does |
@@ -10,7 +10,8 @@ simulation 5 to 37 dB more closely than the formula that the plug-in plays (F-57
 | `Circuit::pair`, `diode`, `swept` | `crates/synth-dsp/src/solver.rs` | parts that bend: two transistors that share a current, a diode, a resistor that moves |
 | `Module` | the same | one circuit, solved at each sample |
 | `Links` | the same | joins modules, with the same answer as one circuit |
-| `Linked`, `Whole` | `crates/synth-dsp/src/bass_filter.rs` | the example: three modules, and the same in one piece to test them against |
+| `Steps` | `crates/synth-dsp/src/steps.rs` | a whole circuit for several voices at once, from a list of steps that is made while the plug-in runs |
+| `Linked`, `Whole`, `Together` | `crates/synth-dsp/src/bass_filter.rs` | the example: three modules, the same in one piece to test them against, and as `Steps` |
 
 ## Give a circuit its parts
 
@@ -19,7 +20,7 @@ simulation 5 to 37 dB more closely than the formula that the plug-in plays (F-57
    takes the current back. A circuit that is the same on two sides needs only the difference: see the top of `bass_filter.rs`.
 3. **Make a knob's part move, not the circuit.** A current is the `size` of a pair, a resistance is `swept`. Building a `Module` allocates, so never while it plays.
 4. **Keep transistors as transistors inside a feedback loop.** Followers taken as perfect lose 1 to 2 % too little. Near ringing, that alone put the
-   filter 3.5 dB off.
+   filter 3.5 dB off. Give the ones that amplify their Early effect too, a resistor from collector to emitter of the Early voltage over the current: without it this filter rings by itself, as a stock TB-303 doesn't (F-603).
 5. **Test it** against the circuit in one piece, against the formula, and against a simulation that shares no code with it, as
    [`bass_filter_circuit.py`](../scripts/bass_filter_circuit.py) is.
 6. **Leave the formula as it is.** It plays while the parts are stock. Changing over what people hear is a separate decision, by ear.
@@ -30,26 +31,25 @@ One voice at 48 kHz, oversampled twice, in percent of one core of an M5 Pro. The
 
 | | Formula | Circuit |
 |---|---|---|
-| Bass-R81, whole plug-in voice, four patterns | 1.1 to 1.4 | 2.9 to 3.8 |
-| The filter alone, 500 Hz | 0.4 to 0.8 | 1.5 to 3.2 |
-| The filter alone, 2.5 to 8 kHz with full resonance | 0.4 to 0.8 | 2.8 to 7.3 |
+| Bass-R81, whole plug-in voice, four patterns | 0.9 to 1.2 | 2.6 to 3.8 |
+| The filter alone, 500 Hz | 0.4 to 0.8 | 1.4 to 1.7 |
+| The filter alone, 2.5 to 8 kHz with full resonance | 0.4 to 0.8 | 2.4 to 2.7 |
+| Eight voices of the filter as `Steps` | 3 to 6 | 5.5 to 9 |
 
-So one voice is affordable. Eight voices of such a filter would take 12 to 58 % with this general code, which is why polyphonic synths need the next step.
+## While it runs
 
-## Faster, while it runs
+`Module` multiplies whole matrices, and its size is fixed when the plug-in is compiled. `Steps::new` takes any `Circuit` instead, and works out which sums it needs: what is zero is left out, what never changes is worked out once, and only what a bending part
+touches is done in every round. For Bass-R81's filter that is 76 steps a round, made in 0.5 ms. Each step is done for all voices together. No machine code is made, so it works in any host and in a browser.
 
-The general code multiplies whole matrices, though most of a circuit's parts don't touch each other. When a part or a wire changes, the plug-in could work out the few steps that
-the new circuit needs, as a list, and walk that list for eight voices at a time. No machine code is made, so it works in any host and in a browser. Not built. A trial on a ladder with its feedback,
-without the amplifier and the knob, two rounds a sample, eight voices (F-578):
-
-| | CPU, general code = 1 | Differs from the general code by | Can change while the plug-in runs |
+| | Use it for | Eight voices, `Module` = 1 | Can change while the plug-in runs |
 |---|---|---|---|
-| General, as built | 1 | | yes |
-| A list of steps, eight voices at once | 0.4 | -128 dB | yes: made in under 0.1 ms on a quiet core |
-| Compiled into the plug-in, eight voices at once | 0.1 | -140 dB | values, not wiring |
+| `Module`, `Links` | one voice; a circuit in linked pieces | 1 | values that are a part's `size` |
+| `Steps` | several voices; a circuit that is rewired | 0.4 to 0.45 | anything |
+| Compiled for one circuit (a trial, not built) | a stock circuit in a polyphonic synth, if `Steps` is too slow | about 0.1 | values |
 
-So a stock circuit would play from compiled code or its formula, and a rewired one from the list. The new one is made off the audio thread, takes over the capacitors' charge (`Filter::take_over` does that for
-linear circuits), and fades in. Voices that are solved together go as many rounds as the slowest needs, which the trial leaves out.
+To rewire: make the new `Steps` off the audio thread, hand it over, and call `take_over`, which keeps the capacitors' volts. Add new capacitors after the old ones. A circuit with a loose node gives `None`. No plug-in does this yet.
+
+All voices go as many rounds as the slowest needs, but one that is done stays as it is, so the others don't change what it plays.
 
 ## Which synths can have it
 
@@ -82,4 +82,6 @@ amplifiers after the filter, supplies.
 - `Curve` has a pair and a diode. A transistor driven until it saturates needs its second junction, which isn't there. In this filter that is the
   amplifier Q21 at its loudest.
 - A resistor or capacitor that isn't `swept` changes only by building the module again.
-- A circuit that doesn't settle within 100 rounds is silent for that sample, and tries less hard after four in a row. In 200,000 samples of noise, 32 times the saw's level, with the knobs jumping, none did.
+- `Steps` has no links: it takes a circuit in one piece.
+- After 12 rounds without an answer, parts are held back and let go step by step until they settle on an answer that lasts. A sample that doesn't settle within 100 rounds is silent. If many are that hard, they get about 16 rounds each on average, so that the cost has a limit. In 200,000 samples of
+  noise, 32 times the saw's level, with the knobs jumping, none was missed, and none needed more than 7 rounds.

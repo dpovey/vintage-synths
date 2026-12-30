@@ -16,62 +16,18 @@
 
 use crate::circuit::{Circuit, GROUND, Node, invert};
 
-/// What a part's current is of the voltage that controls it.
-#[derive(Clone, Copy, Debug)]
-pub enum Curve {
-    /// Two transistors that share a current: tanh. In volts for each unit of it.
-    Pair(f64),
-    /// exp - 1, in volts for each factor e.
-    Diode(f64),
-    /// A straight line: a resistor whose siemens are the part's `size`.
-    Swept,
-}
-impl Curve {
-    /// The current for a size of 1, and its slope.
-    #[inline]
-    fn at(self, v: f64) -> (f64, f64) {
-        match self {
-            Self::Pair(volts) => { let t = (v / volts).tanh(); (t, (1.0 - t * t) / volts) }
-            Self::Diode(volts) => { let e = (v / volts).min(80.0).exp(); (e - 1.0, e / volts) }
-            Self::Swept => (v, 1.0),
-        }
-    }
-    /// Where to look next, if the straight line through `from` says `to`: not always so far.
-    #[inline]
-    fn step(self, from: f64, to: f64, round: usize) -> f64 {
-        match self {
-            // `tell` holds it back by then
-            Self::Pair(_) if round > PATIENT => to,
-            // from one flat end it can't tell how far the other is, so it stops at the steepest place
-            Self::Pair(volts) if from * to < 0.0 && (to - from).abs() > volts => 0.0,
-            // up a steep exponential by the logarithm of the step
-            Self::Diode(volts) if to > from && to > 5.0 * volts && to - from > 2.0 * volts => {
-                if from > 0.0 { from + volts * ((to - from) / volts).ln_1p() } else { volts * (to / volts).ln_1p() }
-            }
-            _ => to,
-        }
-    }
-    /// How far a part may go in a sample and be expected to go on.
-    #[inline]
-    fn reach(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Diode(volts) => 0.5 * volts, Self::Swept => 0.0 }
-    }
-    /// How far two answers may differ and still be the same. What is left at the part is about the square of it, and more where a loop amplifies it.
-    #[inline]
-    fn near(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Diode(volts) => 5e-4 * volts, Self::Swept => f64::INFINITY }
-    }
-}
+mod curve;
+pub use curve::Curve;
 
 /// A part that is not linear, or moves.
 #[derive(Clone, Debug)]
 pub struct Bend {
-    curve: Curve,
+    pub(crate) curve: Curve,
     /// The voltage between these controls it.
-    across: (Node, Node),
+    pub(crate) across: (Node, Node),
     /// Its current flows from the first to the second, times the number.
-    flows: Vec<(Node, Node, f64)>,
-    size: f64,
+    pub(crate) flows: Vec<(Node, Node, f64)>,
+    pub(crate) size: f64,
 }
 
 /// Which bending part of a circuit, in the order they were added.
@@ -114,95 +70,19 @@ pub enum Out {
     Amps(Node),
 }
 
-/// Solves m * x = r for the columns of `r`, and for `one`; false if it can't.
-#[inline]
-fn solve<const B: usize, const N: usize>(m: &mut [[f64; B]; B], one: &mut [f64; B], r: &mut [[f64; N]; B]) -> bool {
-    for i in 0..B {
-        let mut best = i;
-        for k in i + 1..B { if m[k][i].abs() > m[best][i].abs() { best = k } }
-        if !(m[best][i].abs() > 1e-30) { return false }
-        // most are fine as they stand, and swapping costs more than all the rest
-        if m[i][i].abs() < 0.1 * m[best][i].abs() {
-            m.swap(i, best);
-            r.swap(i, best);
-            one.swap(i, best);
-        }
-        let (d, row, right) = (1.0 / m[i][i], m[i], r[i]);
-        for k in i + 1..B {
-            let f = m[k][i] * d;
-            if f == 0.0 { continue }
-            for j in i + 1..B { m[k][j] -= f * row[j] }
-            one[k] -= f * one[i];
-            for j in 0..N { r[k][j] -= f * right[j] }
-        }
-    }
-    for i in (0..B).rev() {
-        let (mut x, mut y) = (r[i], one[i]);
-        for k in i + 1..B {
-            y -= m[i][k] * one[k];
-            for j in 0..N { x[j] -= m[i][k] * r[k][j] }
-        }
-        let d = 1.0 / m[i][i];
-        one[i] = y * d;
-        r[i] = x.map(|x| x * d);
-    }
-    true
+/// What the parts that don't bend make of the rest: every node's voltage for a unit of each capacitor's state, of each bending part's current and of each
+/// input, in this order.
+pub(crate) struct Linear {
+    volts: Vec<Vec<f64>>,
+    flows: Vec<Vec<f64>>,
+    drives: Vec<(Vec<(Node, f64)>, Option<Node>)>,
+    /// Of each capacitor: twice its farads by the sample rate.
+    pub rate: Vec<f64>,
 }
-
-/// A circuit of `S` capacitors and `B` bending parts, with `E` inputs from outside, `L` that are linked, and `O` outputs.
-#[derive(Clone)]
-pub struct Module<const S: usize, const B: usize, const E: usize, const L: usize, const O: usize> {
-    // what each of these comes to for a unit of: a capacitor's state, a part's current, an input from outside, a linked one
-    states: Rows<S, B, E, L, S>,
-    parts: Rows<S, B, E, L, B>,
-    outs: Rows<S, B, E, L, O>,
-    curves: [Curve; B],
-    sizes: [f64; B],
-    s: [f64; S],
-    x: [f64; E],
-    /// Volts at each part where its line touches, that line, and the volts it was last solved to.
-    v: [f64; B],
-    slope: [f64; B],
-    rest: [f64; B],
-    solved: [f64; B],
-    /// The same before the links have said anything, and a sample ago.
-    alone: [f64; B],
-    before: [f64; B],
-    linked: [f64; L],
-    straight: bool,
-    known: bool,
-    round: usize,
-    /// By how much each part is held to where it was.
-    hold: [f64; B],
-    tired: Tired,
-    /// Without what is linked; and for a unit of each of that.
-    open: [f64; B],
-    open_outs: [f64; O],
-    for_link: [[f64; L]; B],
-    told: [f64; O],
-    per: [[f64; L]; O],
-}
-
-#[derive(Clone)]
-struct Rows<const S: usize, const B: usize, const E: usize, const L: usize, const R: usize> {
-    s: [[f64; S]; R],
-    b: [[f64; B]; R],
-    e: [[f64; E]; R],
-    l: [[f64; L]; R],
-}
-
-#[inline]
-fn dot<const N: usize>(a: &[f64; N], b: &[f64; N]) -> f64 {
-    let mut y = 0.0;
-    for i in 0..N { y += a[i] * b[i] }
-    y
-}
-
-impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: usize> Module<S, B, E, L, O> {
-    /// `outside`: the inputs that `input` sets. `linked`: those that come from other modules.
-    pub fn new(c: &Circuit, outside: [In; E], linked: [In; L], outputs: [Out; O], sample_rate: f64) -> Self {
+impl Linear {
+    /// None if some node's voltage isn't determined.
+    pub fn new(c: &Circuit, inputs: &[In], sample_rate: f64) -> Option<Self> {
         let n = c.nodes;
-        assert!(c.capacitors.len() == S && c.bends.len() == B, "{} capacitors and {} bending parts", c.capacitors.len(), c.bends.len());
         let mut y = vec![vec![0.0f64; n]; n];
         let mut add = |a: Node, b: Node, g: f64| if a != GROUND && b != GROUND { y[a][b] += g };
         let rate: Vec<f64> = c.capacitors.iter().map(|c| 2.0 * c.2 * sample_rate).collect();
@@ -231,12 +111,12 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             y[out].fill(0.0);
             for (node, x) in [(plus, 1.0), (minus, -1.0)] { if node != GROUND { y[out][node] += x } }
         }
-        let z = invert(y);
+        let z = invert(y)?;
         // each unit that drives the circuit: currents into nodes, or the voltage of a source
         let mut drives: Vec<(Vec<(Node, f64)>, Option<Node>)> = Vec::new();
         for &(a, b, _) in &c.capacitors { drives.push((vec![(a, 1.0), (b, -1.0)], None)) }
         for b in &c.bends { drives.push((b.flows.iter().flat_map(|&(from, to, x)| [(from, -x), (to, x)]).collect(), None)) }
-        for i in outside.iter().chain(&linked) {
+        for i in inputs {
             drives.push(match *i {
                 In::Volts(s) => { assert!(c.sources.contains(&s), "volts come in at a source"); (vec![], Some(s)) }
                 In::Amps(a) => (vec![(a, 1.0)], None),
@@ -247,22 +127,154 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             let by_amps: f64 = amps.iter().filter(|(b, _)| *b != GROUND && !held[*b]).map(|(b, x)| z[a][*b] * x).sum();
             by_amps + source.map_or(0.0, |s| z[a][s])
         }).collect()).collect();
-        let between = |d: usize, a: Node, b: Node| (if a == GROUND { 0.0 } else { volts[d][a] }) - if b == GROUND { 0.0 } else { volts[d][b] };
+        Some(Self { volts, flows, drives, rate })
+    }
+    #[inline]
+    pub fn between(&self, d: usize, a: Node, b: Node) -> f64 {
+        (if a == GROUND { 0.0 } else { self.volts[d][a] }) - if b == GROUND { 0.0 } else { self.volts[d][b] }
+    }
+    fn delivered(&self, d: usize, source: Node) -> f64 {
+        let into: f64 = self.drives[d].0.iter().filter(|(b, _)| *b == source).map(|(_, x)| x).sum();
+        self.flows[source].iter().zip(&self.volts[d]).map(|(g, v)| g * v).sum::<f64>() - into
+    }
+}
+
+/// Solves m * x = r for the columns of `r`, and for `one`. Gives the determinant's sign, or 0 if it can't.
+#[inline]
+fn solve<const B: usize, const N: usize>(m: &mut [[f64; B]; B], one: &mut [f64; B], r: &mut [[f64; N]; B]) -> f64 {
+    let mut sign = 1.0f64;
+    for i in 0..B {
+        let mut best = i;
+        for k in i + 1..B { if m[k][i].abs() > m[best][i].abs() { best = k } }
+        if !(m[best][i].abs() > 1e-30) { return 0.0 }
+        // most are fine as they stand, and swapping costs more than all the rest
+        if m[i][i].abs() < 0.1 * m[best][i].abs() {
+            m.swap(i, best);
+            r.swap(i, best);
+            one.swap(i, best);
+            sign = -sign;
+        }
+        if m[i][i] < 0.0 { sign = -sign }
+        let (d, row, right) = (1.0 / m[i][i], m[i], r[i]);
+        for k in i + 1..B {
+            let f = m[k][i] * d;
+            if f == 0.0 { continue }
+            for j in i + 1..B { m[k][j] -= f * row[j] }
+            one[k] -= f * one[i];
+            for j in 0..N { r[k][j] -= f * right[j] }
+        }
+    }
+    for i in (0..B).rev() {
+        let (mut x, mut y) = (r[i], one[i]);
+        for k in i + 1..B {
+            y -= m[i][k] * one[k];
+            for j in 0..N { x[j] -= m[i][k] * r[k][j] }
+        }
+        let d = 1.0 / m[i][i];
+        one[i] = y * d;
+        r[i] = x.map(|x| x * d);
+    }
+    sign
+}
+
+/// The same for a matrix whose size isn't known before: `m` by rows, and what is in `x` becomes the answer.
+pub(crate) fn solve_slices(m: &mut [f64], x: &mut [f64], n: usize) -> f64 {
+    let mut sign = 1.0f64;
+    for i in 0..n {
+        let best = (i..n).fold(i, |b, k| if m[k * n + i].abs() > m[b * n + i].abs() { k } else { b });
+        if !(m[best * n + i].abs() > 1e-30) { return 0.0 }
+        if best != i {
+            for j in i..n { m.swap(i * n + j, best * n + j) }
+            x.swap(i, best);
+            sign = -sign;
+        }
+        if m[i * n + i] < 0.0 { sign = -sign }
+        for k in i + 1..n {
+            let f = m[k * n + i] / m[i * n + i];
+            if f == 0.0 { continue }
+            for j in i + 1..n { m[k * n + j] -= f * m[i * n + j] }
+            x[k] -= f * x[i];
+        }
+    }
+    for i in (0..n).rev() {
+        for k in i + 1..n { x[i] -= m[i * n + k] * x[k] }
+        x[i] /= m[i * n + i];
+    }
+    sign
+}
+
+/// A circuit of `S` capacitors and `B` bending parts, with `E` inputs from outside, `L` that are linked, and `O` outputs.
+#[derive(Clone)]
+pub struct Module<const S: usize, const B: usize, const E: usize, const L: usize, const O: usize> {
+    // what each of these comes to for a unit of: a capacitor's state, a part's current, an input from outside, a linked one
+    states: Rows<S, B, E, L, S>,
+    parts: Rows<S, B, E, L, B>,
+    outs: Rows<S, B, E, L, O>,
+    curves: [Curve; B],
+    sizes: [f64; B],
+    s: [f64; S],
+    x: [f64; E],
+    /// Volts at each part where its line touches, that line, and the volts it was last solved to.
+    v: [f64; B],
+    slope: [f64; B],
+    rest: [f64; B],
+    solved: [f64; B],
+    /// The same before the links have said anything, and a sample ago.
+    alone: [f64; B],
+    before: [f64; B],
+    linked: [f64; L],
+    straight: bool,
+    known: bool,
+    round: usize,
+    hold: Hold,
+    /// The determinant's sign.
+    sign: f64,
+    breath: Breath,
+    /// Without what is linked; and for a unit of each of that.
+    open: [f64; B],
+    open_outs: [f64; O],
+    for_link: [[f64; L]; B],
+    told: [f64; O],
+    per: [[f64; L]; O],
+}
+
+#[derive(Clone)]
+struct Rows<const S: usize, const B: usize, const E: usize, const L: usize, const R: usize> {
+    s: [[f64; S]; R],
+    b: [[f64; B]; R],
+    e: [[f64; E]; R],
+    l: [[f64; L]; R],
+}
+
+#[inline]
+fn dot<const N: usize>(a: &[f64; N], b: &[f64; N]) -> f64 {
+    let mut y = 0.0;
+    for i in 0..N { y += a[i] * b[i] }
+    y
+}
+
+impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: usize> Module<S, B, E, L, O> {
+    /// `outside`: the inputs that `input` sets. `linked`: those that come from other modules.
+    pub fn new(c: &Circuit, outside: [In; E], linked: [In; L], outputs: [Out; O], sample_rate: f64) -> Self {
+        assert!(c.capacitors.len() == S && c.bends.len() == B, "{} capacitors and {} bending parts", c.capacitors.len(), c.bends.len());
+        let inputs: Vec<In> = outside.iter().chain(&linked).copied().collect();
+        let z = Linear::new(c, &inputs, sample_rate).expect("a node of the circuit goes nowhere");
+        let between = |d, a, b| z.between(d, a, b);
+        let rate = &z.rate;
         let states = Rows::new(|r, d| 2.0 * rate[r] * between(d, c.capacitors[r].0, c.capacitors[r].1) - (r == d) as u8 as f64);
         let parts = Rows::new(|r, d| between(d, c.bends[r].across.0, c.bends[r].across.1));
         let outs = Rows::new(|r, d| match outputs[r] {
             Out::Volts(a, b) => between(d, a, b),
             Out::Amps(s) => {
                 assert!(c.sources.contains(&s), "only a source delivers a current");
-                let into: f64 = drives[d].0.iter().filter(|(b, _)| *b == s).map(|(_, x)| x).sum();
-                (0..n).map(|a| flows[s][a] * volts[d][a]).sum::<f64>() - into
+                z.delivered(d, s)
             }
         });
         Self {
             states, parts, outs,
             curves: std::array::from_fn(|i| c.bends[i].curve),
             sizes: std::array::from_fn(|i| c.bends[i].size),
-            s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: [0.0; B], tired: Tired::default(), linked: [0.0; L],
+            s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, breath: Breath::default(), linked: [0.0; L],
             open: [0.0; B], open_outs: [0.0; O], for_link: [[0.0; L]; B], told: [0.0; O], per: [[0.0; L]; O],
         }
     }
@@ -286,11 +298,11 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
         const { assert!(L == 0) }
         self.x = x;
         self.begin();
-        for _ in 0..self.tired.rounds() {
+        for round in 1..=self.breath.rounds() {
             if !self.tell() { break }
-            if self.hear(&[]) { self.end(); self.tired = Tired(0); return self.told }
+            if self.hear(&[]) { self.end(); self.breath.spent(round); return self.told }
         }
-        self.tired.0 += 1;
+        self.breath.spent(self.breath.rounds());
         self.give_up();
         self.told
     }
@@ -309,18 +321,51 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const R: us
 
 /// At most, for one sample.
 const ROUNDS: usize = 100;
-/// Samples in a row that didn't settle. After a few it tries less hard, or it would take longer than there is time.
-#[derive(Clone, Copy, Default)]
-struct Tired(usize);
-impl Tired {
-    #[inline]
-    fn rounds(self) -> usize {
-        // now and then with all it has, or it might never come back
-        if self.0 < 4 || self.0 % 64 == 0 { ROUNDS } else { 4 }
+/// Rounds that a sample may take. One that is hard gets `ROUNDS`, but all together they get no more than about 16 each, or it would take longer than
+/// there is time.
+#[derive(Clone, Copy)]
+pub(crate) struct Breath(usize);
+impl Default for Breath {
+    fn default() -> Self {
+        Self(4 * ROUNDS)
     }
 }
-/// Rounds before the parts are held back: see `Module::tell`.
-const PATIENT: usize = 15;
+impl Breath {
+    #[inline]
+    pub fn rounds(self) -> usize {
+        if self.0 >= ROUNDS { ROUNDS } else { PATIENT }
+    }
+    #[inline]
+    pub fn spent(&mut self, rounds: usize) {
+        self.0 = (self.0 + 16).saturating_sub(rounds).min(4 * ROUNDS);
+    }
+}
+/// Rounds before the parts are held back: see `Hold`.
+pub(crate) const PATIENT: usize = 12;
+/// Where parts feed themselves, the straight lines can point the wrong way for ever. After `PATIENT` rounds each starts again from where it was a sample
+/// ago, and is held there by as much as the others push it, so that it moves as the real one would, towards an answer that lasts. That is slow,
+/// so it is held less and less, for as long as the determinant is positive: past 0, the lines point away from such an answer.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Hold(f64);
+impl Hold {
+    pub fn all() -> Self {
+        Self(1.0)
+    }
+    /// The share of what the others push.
+    #[inline]
+    pub fn share(self) -> f64 {
+        self.0
+    }
+    /// After the determinant was not positive; false if it can't be held more.
+    pub fn more(&mut self) -> bool {
+        let more = self.0 < 1.0;
+        self.0 = (4.0 * self.0).clamp(1.0 / 16.0, 1.0);
+        more
+    }
+    pub fn less(&mut self) {
+        self.0 = if self.0 > 0.1 { self.0 / 4.0 } else { 0.0 };
+    }
+}
 
 /// What `Linked` asks of a module, whatever its size. In a sample: `begin`, then `tell` and `hear` until all are content, then `end`.
 pub trait Side: Send {
@@ -344,7 +389,7 @@ pub trait Side: Send {
 impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: usize> Side for Module<S, B, E, L, O> {
     #[inline]
     fn begin(&mut self) {
-        (self.known, self.round, self.hold) = (false, 0, [0.0; B]);
+        (self.known, self.round, self.hold) = (false, 0, Hold::default());
         for i in 0..B { self.open[i] = dot(&self.parts.s[i], &self.s) + dot(&self.parts.e[i], &self.x) }
         for i in 0..O { self.open_outs[i] = dot(&self.outs.s[i], &self.s) + dot(&self.outs.e[i], &self.x) }
     }
@@ -358,23 +403,28 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             self.slope[i] = self.sizes[i] * slope;
             self.rest[i] = self.sizes[i] * amps - self.slope[i] * self.v[i];
         }
-        let mut m = [[0.0; B]; B];
-        let mut open = [0.0; B];
-        for i in 0..B {
-            for j in 0..B { m[i][j] = (i == j) as u8 as f64 - self.parts.b[i][j] * self.slope[j] }
-            open[i] = self.open[i] + dot(&self.parts.b[i], &self.rest);
-        }
-        // Where parts feed themselves, the straight lines can point the wrong way for ever. Then each is held to where it was, by as much as the others push it, so
-        // that it moves as the real one would, towards an answer that lasts.
-        if self.round >= PATIENT {
+        let mut open;
+        loop {
+            let mut m = [[0.0; B]; B];
+            open = [0.0; B];
             for i in 0..B {
-                self.hold[i] = (0..B).map(|j| (self.parts.b[i][j] * self.slope[j]).abs()).sum();
-                m[i][i] += self.hold[i];
-                open[i] += self.hold[i] * self.v[i];
+                for j in 0..B { m[i][j] = (i == j) as u8 as f64 - self.parts.b[i][j] * self.slope[j] }
+                open[i] = self.open[i] + dot(&self.parts.b[i], &self.rest);
             }
+            if self.hold.share() > 0.0 {
+                for i in 0..B {
+                    let hold = self.hold.share() * (0..B).map(|j| (self.parts.b[i][j] * self.slope[j]).abs()).sum::<f64>();
+                    m[i][i] += hold;
+                    open[i] += hold * self.v[i];
+                }
+            }
+            self.for_link = self.parts.l;
+            let sign = solve(&mut m, &mut open, &mut self.for_link);
+            if self.round >= PATIENT && !(sign > 0.0) && self.hold.more() { continue }
+            if sign == 0.0 { return false }
+            self.sign = sign;
+            break;
         }
-        self.for_link = self.parts.l;
-        if !solve(&mut m, &mut open, &mut self.for_link) { return false }
         (self.solved, self.alone) = (open, open);
         let amps: [f64; B] = std::array::from_fn(|i| self.rest[i] + self.slope[i] * self.solved[i]);
         for o in 0..O {
@@ -398,17 +448,24 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     fn hear(&mut self, linked: &[f64]) -> bool {
         self.linked.copy_from_slice(linked);
         self.round += 1;
-        // a part would notice, but there may be none
-        // where an answer is about to vanish, the last of the way takes for ever
-        let near = if self.round > ROUNDS / 2 { 50.0 } else { 1.0 };
-        let mut content = self.linked.iter().chain(&self.x).all(|x| x.is_finite());
+        // a part would notice what is no number, but there may be none
+        let mut content = self.hold.share() == 0.0 && self.linked.iter().chain(&self.x).all(|x| x.is_finite());
         for i in 0..B {
             self.solved[i] = self.alone[i] + dot(&self.for_link[i], &self.linked);
-            // what is held goes less far than it is off; and also when it is no number
-            if !((self.solved[i] - self.v[i]).abs() * (1.0 + self.hold[i]) <= near * self.curves[i].near()) { content = false }
+            // also when it is no number
+            if !((self.solved[i] - self.v[i]).abs() <= self.curves[i].near()) { content = false }
         }
-        if !content { for i in 0..B { self.v[i] = self.curves[i].step(self.v[i], self.solved[i], self.round) } }
-        content
+        // an answer that doesn't last is none, but with links that isn't for one module to say
+        let lasts = L > 0 || self.sign > 0.0;
+        if content && lasts { return true }
+        if self.round == PATIENT || content && self.round < PATIENT {
+            self.round = PATIENT;
+            (self.v, self.hold) = (self.before, Hold::all());
+        } else {
+            for i in 0..B { self.v[i] = self.curves[i].step(self.v[i], self.solved[i], self.round) }
+            self.hold.less();
+        }
+        false
     }
     #[inline]
     fn end(&mut self) {
@@ -457,7 +514,7 @@ pub struct Links<const N: usize> {
     /// Rounds in the last sample, and samples that didn't settle.
     pub rounds: usize,
     pub missed: usize,
-    tired: Tired,
+    breath: Breath,
 }
 
 impl<const N: usize> Links<N> {
@@ -468,13 +525,13 @@ impl<const N: usize> Links<N> {
         assert!(links.iter().all(|l| l.from.0 < modules.len() && l.from.1 < modules[l.from.0].ends().0), "a link comes from an output");
         let mut first: Vec<usize> = vec![0];
         for m in modules { first.push(first.last().unwrap() + m.ends().1) }
-        Self { links, first, rounds: 0, missed: 0, tired: Tired::default() }
+        Self { links, first, rounds: 0, missed: 0, breath: Breath::default() }
     }
     /// One sample. Set the modules' inputs before; false if it didn't settle, and then all are silent for this sample.
     #[inline]
     pub fn run(&mut self, modules: &mut [&mut dyn Side]) -> bool {
         for m in modules.iter_mut() { m.begin() }
-        for round in 1..=self.tired.rounds() {
+        for round in 1..=self.breath.rounds() {
             self.rounds = round;
             if !modules.iter_mut().all(|m| m.tell()) { break }
             // each link is what its module says, which is so much more for each link into that module
@@ -485,18 +542,18 @@ impl<const N: usize> Links<N> {
                 x[i] = l.gain * from.told(l.from.1);
                 for (input, k) in (self.first[l.from.0]..self.first[l.from.0 + 1]).enumerate() { a[i][k] -= l.gain * from.per(l.from.1, input) }
             }
-            if !solve(&mut a, &mut x, &mut [[]; N]) { break }
+            if solve(&mut a, &mut x, &mut [[]; N]) == 0.0 { break }
             let mut content = true;
             for (i, m) in modules.iter_mut().enumerate() { content &= m.hear(&x[self.first[i]..self.first[i + 1]]) }
             if content {
                 for m in modules.iter_mut() { m.end() }
-                self.tired = Tired(0);
+                self.breath.spent(round);
                 return true;
             }
         }
         for m in modules.iter_mut() { m.give_up() }
         self.missed += 1;
-        self.tired.0 += 1;
+        self.breath.spent(self.breath.rounds());
         false
     }
 }

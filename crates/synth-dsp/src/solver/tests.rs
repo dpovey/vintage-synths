@@ -155,25 +155,35 @@ fn a_pair_that_feeds_itself_settles() {
         c.pair(a, GROUND, &[(GROUND, a, 1.0)], gain * 0.0517 / 1e3, 0.0517);
         let mut m = Module::<1, 1, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(a, GROUND)], SR);
         let mut noise = Noise::new(9);
-        let mut missed = 0;
+        let (mut missed, mut tops, mut off) = (0, 0, 0.0f64);
         for i in 0..40_000 {
             let x = 0.2 * noise.next() as f64;
+            let s = m.s[0];
             let y = m.process([x])[0];
-            if y == 0.0 { missed += 1 }
+            if y == 0.0 { missed += 1; continue }
+            // where it came to rest: its own equation, and the answer lasts
+            let (g, volts) = (1e-3 + 2.0 * 100e-12 * SR, 0.0517);
+            let left = x * 1e-3 + s + gain * volts * 1e-3 * (y / volts).tanh() - g * y;
+            let lasts = g - gain * 1e-3 * (1.0 - (y / volts).tanh().powi(2));
+            off = off.max((left / g / volts).abs());
+            if lasts < -1e-3 * g { tops += 1 }
             // far past the switching point only one side is left
             if x.abs() > 1.1 * gain * 0.0517 && y != 0.0 { assert!(y * x > 0.0 || m.process([x])[0] * x > 0.0, "{gain}: {y} for {x} at {i}") }
         }
-        println!("gain {gain}: {missed} missed");
-        assert_eq!(missed, 0, "with a gain of {gain}");
+        println!("gain {gain}: {missed} missed, off by {off:e}, {tops} on top");
+        assert!(missed == 0 && off < 1e-6 && tops == 0, "with a gain of {gain}: {missed} missed, off by {off}");
     }
 }
 
 /// Two switches with a memory, cut where the links can't hold them: some samples don't settle, and that costs little.
 #[test]
 fn what_does_not_settle_costs_little_and_comes_back() {
-    let mut never = Tired(0);
-    let rounds: usize = (0..6400).map(|_| { let r = never.rounds(); never.0 += 1; r }).sum();
-    assert!(rounds < 6400 * 6, "{rounds}");
+    // all hard, or every other one
+    for easy in [100, 2] {
+        let mut breath = Breath::default();
+        let rounds: usize = (0..6400).map(|i| { let r = if i % 2 == 0 { breath.rounds() } else { breath.rounds().min(easy) }; breath.spent(r); r }).sum();
+        assert!(rounds < 6400 * 17, "{rounds}");
+    }
     let stage = || {
         let mut c = Circuit::default();
         let (from, a) = (c.source(), c.node());
