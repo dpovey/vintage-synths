@@ -40,7 +40,7 @@
     "env1_attack": 0.02,
     "env1_on": 0.02,
     "env1_decay": 0.06,
-    "filter5_freq": 5.221,
+    "filter5_freq": 5.6,
     "noise1_level": 0.7,
     "noise2_colour": 0.6,
     "noise2_level": 0.6,

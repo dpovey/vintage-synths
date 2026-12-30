@@ -1,7 +1,7 @@
 {
   "name": "Dividing Engine",
   "basis": "guess",
-  "notes": "Oscillator 2 is started again by oscillator 1 at every wave, so the envelope that bends its pitch changes the tone and not the note.",
+  "notes": "Oscillator 1 pulls oscillator 2 into step. As an envelope brings oscillator 2 down, it catches on one multiple of the note after another, and rests an octave above it.",
   "demo": "48@110:.2:.05 48@80:.12:.05 60@120:.5:.05 58:.2:.05 55:.2:.05 51:.4:.05 48@120:1.4",
   "cables": [
     "upper_pitch > osc1_freq",
@@ -20,8 +20,9 @@
     "osc10_tri > osc1_freq green"
   ],
   "values": {
+    "osc1_ramp": 1,
     "osc1_freq": 4.7094,
-    "osc2_freq": 5.1094,
+    "osc2_freq": 5.7094,
     "osc1_sine": 0.55,
     "osc2_ramp": 0.7,
     "env2_trap1": 0.8,
@@ -35,7 +36,7 @@
     "osc10_freq": 3.3785,
     "osc10_tri": 0.12,
     "reverb1_mix": 1,
-    "out2_level": 0.628,
-    "out1_level": 0.748
+    "out2_level": 0.612,
+    "out1_level": 0.732
   }
 }

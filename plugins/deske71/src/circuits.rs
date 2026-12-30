@@ -41,12 +41,9 @@ impl HighPass {
     /// The output amplifier, and what brings the pass band to 1.
     const OUT: f32 = 4.03;
 
-    pub fn reset(&mut self) {
-        *self = Self::default();
-    }
     /// As it is after it has been left alone with the knob here: a filter that sings needs a second to begin by itself.
     pub fn sing(&mut self, knob: f32) {
-        self.s = [2.0 * Self::SHUT * (knob - 0.5).max(0.0), 0.0];
+        *self = Self { s: [2.0 * Self::SHUT * (knob - 0.5).max(0.0), 0.0], was: [0.0; 2] };
     }
     /// What the transistor takes from the band at `x` volts, times 27 k, and how fast that grows. `open`: volts by which its gate is short of shutting it.
     #[inline]

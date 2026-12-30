@@ -1,24 +1,4 @@
-//! What turns a sound into voltages that others can use: its mean level, its pitch; and a limit to how fast a voltage moves.
-
-use crate::multimode::{Svf, Tuned};
-
-/// The mean of a rectified sound through two poles at 50 Hz, on a scale of octaves: 0 at `SILENT` and below, 1 more for each 6 dB.
-#[derive(Clone)]
-pub struct MeanLevel {
-    smooth: Svf,
-    tuned: Tuned,
-}
-/// Where it starts to count: 48 dB below a mean of 1.
-const SILENT: f32 = 1.0 / 256.0;
-impl MeanLevel {
-    pub fn new(sr: f32) -> Self {
-        Self { smooth: Svf::default(), tuned: Tuned::new(50.0, std::f32::consts::FRAC_1_SQRT_2, sr) }
-    }
-    #[inline]
-    pub fn next(&mut self, x: f32) -> f32 {
-        (self.smooth.next(x.abs(), &self.tuned).low.max(SILENT) / SILENT).log2()
-    }
-}
+//! What turns a sound into voltages that others can use: its pitch; and a limit to how fast a voltage moves.
 
 /// Times the waves of a sound and holds the last pitch once it has died away.
 #[derive(Clone)]
@@ -109,17 +89,6 @@ mod tests {
     use std::f32::consts::TAU;
 
     const SR: f32 = 48000.0;
-
-    #[test]
-    fn the_level_counts_one_for_six_decibels() {
-        let at = |level: f32| {
-            let mut m = MeanLevel::new(SR);
-            (0..48_000).map(|i| m.next(level * (TAU * 1000.0 * i as f32 / SR).sin())).last().unwrap()
-        };
-        assert_eq!(at(0.0), 0.0);
-        assert!((at(1.0) - at(0.5) - 1.0).abs() < 0.02, "{} {}", at(1.0), at(0.5));
-        assert!((at(1.0) - (256.0 * 2.0 / std::f32::consts::PI).log2()).abs() < 0.03);
-    }
 
     #[test]
     fn times_a_wave_with_overtones_and_holds_it_afterwards() {

@@ -30,8 +30,8 @@
     "osc1_freq": 4.7094,
     "osc2_freq": 5.2944,
     "osc3_freq": 5.7154,
-    "osc1_sine": 0.55,
-    "osc2_sine": 0.55,
+    "osc1_sine": 0.5,
+    "osc2_sine": 0.5,
     "osc3_sine": 0.55,
     "osc1_ramp": 0,
     "osc2_ramp": 0,
@@ -55,9 +55,9 @@
     "out2_pan": 0.8,
     "out3_pan": 0.35,
     "out4_pan": 0.65,
-    "out1_level": 0.615,
-    "out2_level": 0.615,
-    "out3_level": 0.615,
-    "out4_level": 0.615
+    "out1_level": 0.628,
+    "out2_level": 0.628,
+    "out3_level": 0.628,
+    "out4_level": 0.628
   }
 }

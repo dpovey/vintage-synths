@@ -327,7 +327,7 @@ These are for [Mono-K78 Insert](../plugins/monok78/README.md#play-it-with-anothe
 | Brass Plaque | Three saws; each note opens the filter in two steps | |
 | Cloud Chamber | Drops at random moments and pitches | drone |
 | Comb Works | Noise and a square through the octave filter bank; the mod wheel opens it | |
-| Dividing Engine | One oscillator starts another again at each wave: a bright, tearing lead | |
+| Dividing Engine | One oscillator pulls another into step, from multiple to multiple of its note: a bright, tearing lead | |
 | Echo Sounder | A second voice hears the first and follows it down | |
 | Eight Bells | Two ring modulators in a row | |
 | Far Carriage | A train across fields; the mod wheel makes it hurry | drone |

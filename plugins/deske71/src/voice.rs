@@ -553,7 +553,7 @@ impl Desk {
         match module {
             BANK => self.bank.reset(),
             m if (FILTER..FILTER + 4).contains(&m) => self.low[m - FILTER].reset(),
-            m if (FILTER + 4..FILTER + 8).contains(&m) => self.high[m - FILTER - 4].reset(),
+            m if (FILTER + 4..FILTER + 8).contains(&m) => self.high[m - FILTER - 4].sing(self.goal[at(set::HIGH, m - FILTER - 4, 1)]),
             m if (ENVELOPE..ENVELOPE + 3).contains(&m) => (self.stages[m - ENVELOPE], self.heights[m - ENVELOPE]) = (Stages::default(), 0.0),
             m if (REVERB..REVERB + 2).contains(&m) => {
                 self.springs[m - REVERB].clear();

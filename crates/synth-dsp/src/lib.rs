@@ -6,7 +6,6 @@ pub mod cascade;
 pub mod chorus;
 pub mod circuit;
 pub mod companded;
-pub mod crest;
 pub mod diode;
 pub mod divider;
 pub mod ensemble;

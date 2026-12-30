@@ -996,41 +996,54 @@ Sources:
   [heritage nomination of the University of Melbourne's](https://portal.engineersaustralia.org.au/system/files/engineering-heritage-australia/nomination-title/Synthi%20100.Nomination.V7.27%20May%202016_0.pdf).
 - *Manual*: the operating manual and the patch sheet of a restored unit, by Matthew Jefferies ([Pete Townshend Synth Collection](https://www.petetownshendsynthcollection.co.uk/ems-synthi/)).
 - *Product list*: [EMS](https://emssynthesisers.co.uk/emsprods.html). *Hinton*, *Stinchcombe* and the Synthi A's *Handbook*: as for Grid-71.
+- *Drawings*: EMS's circuit and wiring drawings for the Synthi 100, 63 pages, from the BBC Radiophonic Workshop's papers ([scan](https://whitefiles.org/rwz/zxe/1977_synthi_100_sch.pdf)). Cited as drawing number and page of the scan.
 
-- **F-345** (2026-12-29, unverified, sourced) The Specification and the Manual are complete for what each module does, its ranges, levels and connections, and not for its circuit. The [schematics scan](https://elektrotanya.com/ems_synthi_100_sch.pdf/download.html)
-  (63 pages) and that of the Sequencer 256 are behind a check for people only and were not read. For each module:
+- **F-526** (2026-12-30, unverified, sourced) The Drawings give the circuits of most of the Synthi 100's modules, with the values of their parts. They are of about 1973, each with its issue, beside a calibration sheet of serial number 3019 (page 10); their
+  modules, numbers and ranges are those of the Specification of 1971, which F-345 lists, except for F-530. For each module:
 
-  | Module | Sourced | Ours, from the nearest known circuit |
+  | Module | Drawing (page) | Ours, or settled by a trimmer |
   |---|---|---|
-  | 12 oscillators | ranges, waves, 0.5 V an octave, sync, linearity (Specification); dials (Manual) | the waves' exact shape off centre |
-  | 2 noises, random voltages | flat within 3 dB from 100 Hz to 10 kHz, low- and high-pass; ±2.5 V, 10 ms to 10 s, variance to 1000:1 | the tone's corner; how the times are spread |
-  | 4 low-pass filters | 5 Hz to 20 kHz, 12 dB for the first octave and then 18 dB, Q of 20, 2 ms an octave | the Synthi A's diode ladder with four stages alike (Stinchcombe) |
-  | 4 high-pass filters | "similar but complementary" | all of the circuit; that they sing |
-  | Octave bank | eight bands from 62.5 Hz to 8 kHz | their width |
-  | 3 envelopes | four times of 2 ms to 20 s, two trapezoids a quarter of a cycle apart, 60 dB in even decibels, four modes | nothing that is known to matter |
-  | 3 ring modulators | 1.5 V peak to peak, inputs 60 dB down | the curve at overload |
-  | 2 reverberations | springs of 35 and 40 ms, 2.4 s, mix by ±2 V | chirp and colour, as in Grid-71; the second pair's slightly longer times |
-  | 3 slew limiters, 2 followers, pitch to voltage | 1 ms to 10 s; up to 1 V for 6 dB; a sound's pitch as volts | how they get there |
-  | 8 output channels | 0.5 V for 6 dB, tone, pan, off switch | the curve at overload |
-  | 2 joysticks, 2 keyboards | ±2 V; five octaves, 4 to 40 notes an octave, velocity, a key's voltage, highest key wins | how one MIDI keyboard is shared between them |
-  | Sequencer | 256 events, three layers of two 6-bit voltages and a key, a fourth of keys, both directions, 0.1 to 200 Hz or an outside clock, editing (Specification, Manual, Product list) | the song's clock |
-  | Matrices | the names and numbers of all rows and columns (Manual); pins of 10 k (Hinton, search result only) | the green pin's fifth |
+  | 12 oscillators | 32/06 issue G (18, 19), 32/17 (30) | the exact middle of the sine and the triangle; F-529 for sync |
+  | 2 noises, random voltages | 32/07 (20), 32/08 (21) | how the random times are spread |
+  | 4 low-pass filters | none: 32/00 sheet 1 is missing | the Synthi A's diode ladder (Stinchcombe). The pitch converter (32/09) has a ladder of the same form, which supports that and doesn't prove it |
+  | 4 high-pass filters | 32/01 issue J (13) | F-528 |
+  | Octave bank | 32/05 (17) | nothing that is known to matter |
+  | 3 envelopes | 32/02 (14), 32/03 (15) | nothing: they agree with the four times and 60 dB built before |
+  | 3 ring modulators | 32/00/2 issue C (12) | how much of the inputs leaks, from the Specification |
+  | 2 reverberations | drive 32/04 (16), output 32/14 (27) | the springs' chirp and colour, the drive's overload, the second pair's slightly longer times |
+  | 3 slew limiters, 2 followers, pitch to voltage | 32/12 (25), 32/10 (23), 32/09 issue H (22) | the pitch converter's zero at middle C and not at 320 Hz |
+  | 8 output channels | 32/13 (26), 32/14 (27), 32/15 (28) | the level knobs' law; the curve at overload |
+  | 2 joysticks, 2 keyboards | 32/11 (24), 32/18 (31) | how one MIDI keyboard is shared; the original's second voltage swings both ways and comes about 24 ms late |
+  | Sequencer | only its power supply and its wiring (36 to 56, 63); no logic, no converters | the song's clock and the clock's scale |
+  | Matrices | wiring 31/06 to 31/28 (36 to 56) | the green pin's fifth |
 
-  Evidence: `plugins/deske71/src/places.rs`, `plugins/deske71/src/voice.rs`. Affects: any claim that it sounds like a Synthi 100.
+  Evidence: `plugins/deske71/src/circuits.rs`, `crates/synth-dsp/src/folded.rs`, `notes/deske71.md` (Circuits). Affects: any claim that it sounds like a Synthi 100.
+- **F-527** (2026-12-30, measured) What the drawings changed in Desk-E71, from single modules played through the build before and after. An octave-bank band falls 15 to 17 dB in the first octave instead of 7. The high-pass filters are 13 dB below their pass band
+  an octave under the corner and 36 dB three octaves under it, instead of 16 and 48, and have no peak at RESPONSE 4.5, where there were 19 dB. The sine loses 4 dB with SHAPE at 7.5 and 17 dB at 10; the triangle gains 6 dB. The tones lose 36 to 39 dB at 16 kHz on
+  the far left instead of 23. The ring modulators' third harmonic of A at 0.4 V is 30 dB below the sum instead of 45. A channel passes a sine 1 dB louder in its middle. Evidence: `notes/deske71.md` (Circuits), `plugins/deske71/src/circuits/tests.rs`, `plugins/deske71/src/voice/tests.rs`.
+- **F-528** (2026-12-30, estimate) Desk-E71's high-pass filters follow drawing 32/01, solved with its parts: within 5 % of that solution's frequency and 0.7 dB of its level when they sing. Two values are ours: the damping transistor shuts at 1 V, the least its maker allows,
+  and singing starts at the middle of RESPONSE, where a trimmer would put it. With another transistor the resonance below that point and the loudness past it differ. Affects: patches that whistle.
+- **F-529** (2026-12-30, measured) On drawing 32/06 a volt at the sync input moves the top of the ramp by 6 % and never its bottom, so the oscillator is pulled into step from about 6 % of a cycle below a multiple to 4 % above it and isn't started again. With the
+  1 µF of oscillators 10 to 12 the solved circuit moves the bottom as well, so they wouldn't lock, while the Specification says that all twelve can run at multiples of each other. Desk-E71 follows the Specification and treats all twelve alike.
+  Evidence: `crates/synth-dsp/src/folded.rs` (tests). Affects: patches with a pin in a sync column.
+- **F-530** (2026-12-30, unverified, sourced) Drawn, and left as they were in Desk-E71: the level knobs' law of about 6 dB a division; oscillators 10 to 12 at 1.6 Hz with the dial at 5 (calibration sheet) against 16 Hz by the Specification; the pitch converter's zero; the
+  sequencer clock's scale; the keyboards' second voltage; the reverberation drive's overload. Each would move saved patches, make playing late, or needs a part that isn't given. Evidence: `notes/deske71.md` (Circuits).
+- **F-531** (2026-12-30, measured) Only Desk-E71 changed with the new circuits: 487 renders of the other synths and effects are the same to the last bit, and all 21 of Desk-E71 differ. Its parameters are the same 242, with the same names, ranges and defaults. Evidence: `scripts/same_sound.py`, `scripts/parameters.sh`.
+- **F-532** (2026-12-30, measured) Desk-E71's engine takes 0.5 % of one core of an M5 Pro at 48 kHz without pins, 2.1 % with the ten it starts with, 5.3 % with a pin in every column, so that all modules run, and 17 % with all 5,488.
+  Targets: 3 %, 6 % and 15 %; only the last is missed. Through the plug-in, a chord on the patch it opens with takes 2.6 % more instructions than before.
+  Evidence: `cargo test --release -p deske71 cost -- --ignored --nocapture`.
+- **F-533** (2026-12-30, measured) What folds back in Desk-E71 is 73 dB below a ramp or a square at 523 Hz, 63 dB at 2.1 kHz and 60 dB at 4.2 kHz; 69, 57 and 58 dB for one that another holds in step; at least 95 dB for a triangle.
+  Evidence: `cargo test --release -p deske71 folds -- --ignored --nocapture`.
+- **F-534** (2026-12-30, measured) After tuning seven of Desk-E71's 20 patches to the new circuits and setting the faders of those that needed it, all play their demo phrases at −18.1 to −17.9 LUFS with true peaks of at most −2.5 dBTP, and eight hard notes together stay below full scale in
+  all of them. Nobody has judged them by ear. Evidence: `notes/levels.tsv`, `scripts/levels.py`.
 - **F-346** (2026-12-29, unverified, sourced) The Synthi 100 has two envelope followers and three slew limiters, not one of each as EMS's product list suggests, and also a random voltage generator, two joysticks, eight output channels, an
   oscilloscope and a frequency meter (Specification, Manual).
 - **F-347** (2026-12-29, measured) The figures of F-345 hold in the engine: ranges and dials, volts, the envelope's times and 60 dB, 0.5 V for 6 dB, ring modulator inputs 60 dB down, bands, springs. The low-pass filters sing within 32 cents of their dial from 100 Hz to
   2 kHz and are 56 cents sharp at 6 kHz. Evidence: `plugins/deske71/src/voice/tests.rs`, `plugins/deske71/src/settings.rs`.
 - **F-348** (2026-12-29, measured) One late step puts a loop through a filter and a ring modulator 7, 7 and 10 cents sharp at 0.3, 0.9 and 2.7 kHz, against the same patch at eight times the rate. Random pins with extreme knobs stay finite and within their limits.
   Evidence: `plugins/deske71/src/voice/tests.rs`.
-- **F-349** (2026-12-29, measured) Desk-71's engine takes 0.6 % of one core of an M5 Pro at 48 kHz without pins, 2.1 % with the ten it starts with, 5.5 % with a pin in every column, so that all modules run, and 16 % with all 5,488.
-  Targets: 3 %, 6 % and 15 %; only the last is missed. Evidence: `cargo test --release -p deske71 cost -- --ignored --nocapture`.
-- **F-350** (2026-12-29, measured) What folds back in Desk-71 is 73 dB below a ramp or a square at 523 Hz, 63 dB at 2.1 kHz and 60 dB at 4.2 kHz; 65, 59 and 58 dB for one that another starts again; at least 94 dB for a triangle.
-  Evidence: `cargo test --release -p deske71 folds -- --ignored --nocapture`.
 - **F-351** (2026-12-29, measured) 600 pins and 256 events come back unchanged from a host's saved project of 34 kB. Letters typed quickly into the search all arrive; at first every other one went to the host, because egui takes the focus from an item it doesn't draw.
   Evidence: `scripts/auhost.m` (`save`, `load`, `type`).
-- **F-357** (2026-12-29, measured) Desk-71's 20 patches play their demo phrases at −18.1 to −17.9 LUFS with true peaks of at most −2.6 dBTP, and eight hard notes together stay below full scale in all of them. Nobody has judged them by ear.
-  Evidence: `notes/levels.tsv`, `scripts/levels.py`.
 - **F-358** (2026-12-29, measured) With its window open and Long Playing playing, Desk-71 takes 16 to 19 % of one core of an M5 Pro, engine included, beside 14 to 17 % for Grid-71 with Walking Machine. It took 35 % while every movement of a meter drew
   the page again at up to 60 times a second. One reading of 27 % came while the computer was busy with other work. Evidence: `EVERY` in `crates/synth-panel/src/studio.rs`; processor time of the app over 6 s.
 - **F-359** (2026-12-29, measured) No other synth or effect changed with Desk-71: 397 sounds are the same to the last bit as before it. Evidence: `scripts/same_sound.py`.
@@ -1479,6 +1492,36 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
 
 ## History
 
+- **F-345** (2026-12-29, unverified, sourced) The Specification and the Manual are complete for what each module does, its ranges, levels and connections, and not for its circuit. The [schematics scan](https://elektrotanya.com/ems_synthi_100_sch.pdf/download.html)
+  (63 pages) and that of the Sequencer 256 are behind a check for people only and were not read. For each module:
+
+  | Module | Sourced | Ours, from the nearest known circuit |
+  |---|---|---|
+  | 12 oscillators | ranges, waves, 0.5 V an octave, sync, linearity (Specification); dials (Manual) | the waves' exact shape off centre |
+  | 2 noises, random voltages | flat within 3 dB from 100 Hz to 10 kHz, low- and high-pass; ±2.5 V, 10 ms to 10 s, variance to 1000:1 | the tone's corner; how the times are spread |
+  | 4 low-pass filters | 5 Hz to 20 kHz, 12 dB for the first octave and then 18 dB, Q of 20, 2 ms an octave | the Synthi A's diode ladder with four stages alike (Stinchcombe) |
+  | 4 high-pass filters | "similar but complementary" | all of the circuit; that they sing |
+  | Octave bank | eight bands from 62.5 Hz to 8 kHz | their width |
+  | 3 envelopes | four times of 2 ms to 20 s, two trapezoids a quarter of a cycle apart, 60 dB in even decibels, four modes | nothing that is known to matter |
+  | 3 ring modulators | 1.5 V peak to peak, inputs 60 dB down | the curve at overload |
+  | 2 reverberations | springs of 35 and 40 ms, 2.4 s, mix by ±2 V | chirp and colour, as in Grid-71; the second pair's slightly longer times |
+  | 3 slew limiters, 2 followers, pitch to voltage | 1 ms to 10 s; up to 1 V for 6 dB; a sound's pitch as volts | how they get there |
+  | 8 output channels | 0.5 V for 6 dB, tone, pan, off switch | the curve at overload |
+  | 2 joysticks, 2 keyboards | ±2 V; five octaves, 4 to 40 notes an octave, velocity, a key's voltage, highest key wins | how one MIDI keyboard is shared between them |
+  | Sequencer | 256 events, three layers of two 6-bit voltages and a key, a fourth of keys, both directions, 0.1 to 200 Hz or an outside clock, editing (Specification, Manual, Product list) | the song's clock |
+  | Matrices | the names and numbers of all rows and columns (Manual); pins of 10 k (Hinton, search result only) | the green pin's fifth |
+
+  Evidence: `plugins/deske71/src/places.rs`, `plugins/deske71/src/voice.rs`. Affects: any claim that it sounds like a Synthi 100.
+  Superseded by F-526 (2026-12-30): the drawings were found and read, and most circuits rebuilt from them.
+- **F-349** (2026-12-29, measured) Desk-71's engine takes 0.6 % of one core of an M5 Pro at 48 kHz without pins, 2.1 % with the ten it starts with, 5.5 % with a pin in every column, so that all modules run, and 16 % with all 5,488.
+  Targets: 3 %, 6 % and 15 %; only the last is missed. Evidence: `cargo test --release -p deske71 cost -- --ignored --nocapture`.
+  Superseded by F-532 (2026-12-30): measured with the new circuits.
+- **F-350** (2026-12-29, measured) What folds back in Desk-71 is 73 dB below a ramp or a square at 523 Hz, 63 dB at 2.1 kHz and 60 dB at 4.2 kHz; 65, 59 and 58 dB for one that another starts again; at least 94 dB for a triangle.
+  Evidence: `cargo test --release -p deske71 folds -- --ignored --nocapture`.
+  Superseded by F-533 (2026-12-30): the oscillators are new.
+- **F-357** (2026-12-29, measured) Desk-71's 20 patches play their demo phrases at −18.1 to −17.9 LUFS with true peaks of at most −2.6 dBTP, and eight hard notes together stay below full scale in all of them. Nobody has judged them by ear.
+  Evidence: `notes/levels.tsv`, `scripts/levels.py`.
+  Superseded by F-534 (2026-12-30): the patches were tuned to the new circuits.
 - **F-128** (2026-12-29, measured) Phase-74's delay is within 0.05 ms of its knob from 0.1 to 30 ms, and at 1 ms it cuts more than 20 dB at 0.5, 1.5 and
   9.5 kHz and less than 0.5 dB between. Switching it on at a mix of 15 to 50 % changes the level by 0.2 to 0.8 dB. It costs
   0.28 % of one core at 48 kHz on an M5 Pro. Evidence: `crates/synth-dsp/src/fx/tests.rs`,

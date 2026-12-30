@@ -21,14 +21,14 @@
     "filter1_freq": 4.771,
     "filter1_response": 0.8,
     "filter5_freq": 6.096,
-    "filter5_response": 0.75,
+    "filter5_response": 0.6,
     "osc10_freq": 3.433,
     "osc10_tri": 0.16,
     "env1_attack": 0.08,
     "env1_on": 0.2,
     "env1_decay": 0.7,
     "reverb1_mix": 1,
-    "out2_level": 0.677,
-    "out1_level": 0.718
+    "out2_level": 0.669,
+    "out1_level": 0.71
   }
 }

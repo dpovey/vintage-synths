@@ -26,7 +26,7 @@
   "values": {
     "osc10_freq": 0.1375,
     "osc10_lean": 0.85,
-    "osc10_tri": 0.8,
+    "osc10_tri": 0.58,
     "osc11_freq": 3.8074,
     "osc11_square": 0.5,
     "osc12_freq": 0.6,

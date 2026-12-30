@@ -38,7 +38,7 @@ Some to try on a new instance:
 |---|---|---|
 | Oscillator 10 triangle to Filter 1 frequency | voltage | a wobble; turn the oscillator's frequency down for a slow sweep, and its triangle level down for less of it |
 | Upper keyboard velocity to Filter 1 frequency | voltage | harder keys are brighter |
-| Oscillator 1 ramp to Oscillator 7 sync | signal | oscillator 1 starts oscillator 7 again at every wave: turn oscillator 7's frequency |
+| Oscillator 1 ramp to Oscillator 7 sync | signal | oscillator 7 falls into step with oscillator 1 when it is near its pitch or a multiple of it: turn oscillator 7's frequency slowly |
 | Oscillator 1 ramp to Oscilloscope Y1 | signal | shows the wave on the console |
 
 **To let one oscillator's sound bend another's pitch,** use a channel as the bridge between the matrices: pin the first to a channel on the signal page, switch that channel OFF so that you don't hear it, and pin the channel to the second's frequency on the voltage page.
@@ -54,12 +54,12 @@ the lit FORWARD or REVERSE stops a sequence. A sequence that waits after loading
 
 ## The modules
 
-- **OSCILLATORS 1 to 9** go from 10 Hz to 10 kHz, **10 to 12** from 0.5 to 500 Hz. SHAPE bends the sine and leans the triangle until it is a ramp; for a square it is the width. Each wave has its own level and row.
-- **FILTERS 1 to 4** let the low part through, **5 to 8** the high part. Both whistle by themselves when RESPONSE is well past its middle, and a keyboard's pitch pinned to their frequency then plays them in tune.
+- **OSCILLATORS 1 to 9** go from 10 Hz to 10 kHz, **10 to 12** from 0.5 to 500 Hz. SHAPE bends the sine into arches, quieter the further it goes, and leans the triangle until it is a ramp, louder the further it goes; for a square it is the width. Each wave has its own level and row.
+- **FILTERS 1 to 4** let the low part through, **5 to 8** the high part. Filters 1 to 4 whistle by themselves when RESPONSE is well past its middle, 5 to 8 as soon as it is past it, and louder the further it goes. A keyboard's pitch pinned to their frequency then plays them in tune. Below the middle, RESPONSE does little to filters 5 to 8.
 - **OCTAVE FILTER BANK:** eight bands, each with a level.
 - **ENVELOPE SHAPERS:** a signal goes in and comes out shaped, over DELAY, ATTACK, ON and DECAY. The two TRAPEZOIDS are the same shape as voltages, upside down left of their middle; the second one is a stage late: it rises during the first one's ON. MODE is one
   of FREE RUN (it repeats), HOLD ON (a key holds it), SINGLE CYCLE and MULTI CYCLE (it repeats while the key is held).
-- **REVERBERATIONS** are two pairs of springs. **RING MODULATORS** give the sums and differences of what goes into A and B.
+- **REVERBERATIONS** are two pairs of springs. **RING MODULATORS** give the sums and differences of what goes into A and B, and nothing for a voltage that stands still. B takes louder sounds cleanly than A.
 - **RANDOM VOLTAGES:** two new ones at each step, with a key. MEAN is the time between steps and VARIANCE how much it varies.
 - **SLEW** makes a voltage slide. **FOLLOWER** turns a sound's loudness into a voltage, **PITCH TO VOLTAGE** its pitch.
 - **CHANNELS** go to the left and right of the one stereo output with PAN. FILTER takes away the top left of its middle and the bottom right of it.
@@ -97,5 +97,6 @@ Faders: the eight channels, and reverberation 1's level. Knobs: the frequencies 
 - **Left out:** the inputs for microphones and external equipment. The original's four outputs are one stereo output here.
 - **Ours:** green pins, silence until the first touch, the song's clock, the page of bars, and one MIDI keyboard shared as two.
 
-Ranges, levels and connections follow the maker's specification and a restored unit's manual. The circuits are those of the smaller EMS synths, because the Synthi 100's own were not to be had. Its sound has not been compared with a real unit.
+Ranges, levels and connections follow the maker's specification and a restored unit's manual. Most circuits follow the maker's own drawings: oscillators, noise, high-pass filters, octave bank, ring modulators, reverberation drive, followers and
+channels. The low-pass filters are those of the smaller EMS synths, because their drawing is missing, and the springs are ours. Its sound has not been compared with a real unit.
 [How it is built](../../notes/deske71.md). Where the numbers come from: [findings](../../notes/findings.md#desk-e71-based-on-the-ems-synthi-100).

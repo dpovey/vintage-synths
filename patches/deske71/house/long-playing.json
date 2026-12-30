@@ -53,7 +53,7 @@
     "env2_on": 0.06,
     "env2_decay": 0.35,
     "filter5_freq": 8.329,
-    "filter5_response": 0.4,
+    "filter5_response": 0.55,
     "env3_mode": 2,
     "env3_attack": 0.002,
     "env3_on": 0.002,
@@ -61,9 +61,9 @@
     "reverb1_mix": 1,
     "out2_pan": 0.62,
     "out3_pan": 0.3,
-    "out3_level": 0.736,
-    "out4_level": 0.676,
-    "out1_level": 0.776,
-    "out2_level": 0.776
+    "out3_level": 0.727,
+    "out4_level": 0.667,
+    "out1_level": 0.767,
+    "out2_level": 0.767
   }
 }

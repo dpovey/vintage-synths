@@ -10,7 +10,7 @@ It is a synth of its own. Grid-E71's parameters, jacks and sound are unchanged; 
 
 | Question | Decision | Why, and what it costs |
 |---|---|---|
-| Can the circuits be copied? | No: the ranges, levels and connections follow EMS's specification and a restored unit's manual; the circuits are those of the nearest EMS module we know | A scan of the schematics exists, behind a check that only a person can pass |
+| Which circuits? | EMS's own drawings for the Synthi 100 wherever they settle one; elsewhere the nearest EMS module we know. [Which is which](#circuits) | The drawings give parts and connections, not a sound. What depends on a trimmer or on one transistor is our choice, and listed |
 | How do two large matrices fit on a screen? | A page each, with every name readable, and a lens of twice the size | A row is 10 points high at the panel's normal size |
 | What does a pin cost? | A pin costs one multiplication, and only modules that lead to an output, the sequencer or a display run | Taking the last pin out of a module resets it |
 | What do pins weigh? | White and red carry the volts exactly, green a fifth | The original has one strength. Green is ours; red only marks a pin |
@@ -33,6 +33,46 @@ its pins in both directions, which can be clicked to walk along the signal, and 
 
 Everything is in the specification's volts: 0.5 V an octave for all oscillators and filters, 0.5 V for twice an envelope's or a slew limiter's time, and 0.5 V for 6 dB of a channel. An oscillator's level at 8 gives ±1 V,
 trapezoids and random voltages reach 2.5 V, the joysticks 2 V. Middle C is 0 V, and a new oscillator's dial stands at middle C, so a white pin from a keyboard plays in tune.
+
+## Circuits
+
+EMS's circuit drawings for the Synthi 100 are [a scan of 63 pages](https://whitefiles.org/rwz/zxe/1977_synthi_100_sch.pdf) from the BBC Radiophonic Workshop's papers. Page 10 has the calibration of serial number 3019; the circuits
+themselves are of about 1973, with letters for each issue. They fit the [specification of 1971](https://whitefiles.org/rwz/zxe/1971_synthi_100.pdf) in the modules, their numbers and their ranges. Page numbers below are the scan's.
+
+`circuits.rs` and `synth-dsp`'s `folded.rs` have the parts' values. What changed is measured with the same patch of one module through the build before and the one after, most audible first:
+
+| Module | Drawing (page) | Before, borrowed from | On the Synthi 100 | Measured, before → after |
+|---|---|---|---|---|
+| Oscillators' sync | 32/06 issue G (18, 19) | our own: a ramp starts the cycle again | a voltage moves the height at which the ramp turns, by 6 % for a volt, so an oscillator is pulled into step from a few percent away and otherwise runs on | at 1.5 times the other's pitch the square sounded at the other's 262 Hz → its own 392 Hz; close to twice it, 523 Hz in both |
+| High-pass filters | 32/01 issue J (13) | our own: 18 dB an octave, singing from the middle of RESPONSE | two integrators, 12 dB an octave, damped by a transistor that RESPONSE shuts; hardly a peak below the middle, then it sings, louder with the knob | three octaves below the corner −48 → −36 dB; at the corner with RESPONSE at 4.5, +19 → −4 dB; singing at 6, +10 dB; at 10, +17 dB |
+| Octave filter bank | 32/05 (17) | the Synthi A has none; one resonant pole pair a band | a high-pass and then a low-pass filter for each band, and every other band turned over | an octave from a band's middle −7 → −15 to −17 dB, two octaves −15 → −30 dB; all bands level: 3.2 to 1.6 dB → +1.6 to −2.3 dB |
+| Sine and its shape | 32/06 (19) | the Synthi A's: always the full height | diodes round a triangle; off centre it becomes arches that get lower, because the shaper runs out | first harmonic with SHAPE at 7.5, −4 dB; at 10, −17 dB |
+| Triangle and its shape | 32/06 (18) | always the full height | the ramp folded over: the fold moves with SHAPE, and the wave is twice as high at either end | SHAPE at 10: +6 dB |
+| Reverberation's level | 32/04, 32/14 (16, 27) | after the springs | ahead of them, so what is in them rings on when it is turned down; a little of the springs stays at MIX 0 | from the drawing |
+| Channels' and noises' tone | 32/13, 32/07 (26, 20) | one pole either way | two poles towards the left, one towards the right | far left at 16 kHz −23 → −36 dB (channel), −39 dB (noise); half way left at 4 kHz −5 → −2 dB |
+| Ring modulators | 32/00/2 issue C (12) | the Synthi A's, both inputs alike | A bends early, B stays clean to about 1.7 V, and neither passes a steady voltage | inputs of 1.6 V: +2.8 dB; the third harmonic of a clean input shows at 0.4 V, −78 → −65 dB |
+| Pan | 32/14 issue E (27) | equal power | a potentiometer and resistors | middle −3 → −2.5 dB; half way −8 → −6 dB on the far side |
+| Envelope followers | 32/10 issue B (23) | the mean, and then its logarithm | the logarithm, and then its mean, through poles at 37 and 33 Hz | 6 dB still count as one step |
+| Pitch to voltage | 32/09 issue H (22) | no smoothing | two poles at 40 Hz | its voltage glides for about 10 ms |
+| Random voltages | 32/08 (21) | jumps at once | 2.3 ms for a volt | from the drawing |
+| Frequency inputs | 32/17 issue F (30), 32/01 | let everything through | 3.3 kHz for oscillators and low-pass filters, 0.8 kHz for high-pass filters | one oscillator bends another's pitch less at high notes |
+
+The drawings confirm what was there for the slew limiters (32/12), the envelopes' four stages and shaper (32/02, 32/03) and the matrices.
+
+**Without a drawing, and left as they were:** the low-pass filters (their sheet, 32/00 sheet 1, isn't in the scan), the sequencer's logic and converters, the springs' own data and the meters. The low-pass filters keep the Synthi A's diode
+ladder. The pitch converter's drawing has a ladder of the same form, which makes that likely, not certain.
+
+**Drawn, and left as they were on purpose,** because they would move saved patches or make playing late:
+
+- The level knobs' laws, where the original has about 6 dB for each division of the dial, and the dial of oscillators 10 to 12. The scan and the specification disagree about that one by a factor of about 10.
+- The pitch converter's zero, at 320 Hz and not middle C; the sequencer's clock scale.
+- The keyboards' second voltage, which on the original comes about 24 ms late and swings both ways.
+- The reverberations' overload, which depends on a coil that isn't given. A constant voltage that a triangle has off centre, which a trimmer sets.
+
+**Our choices inside the new circuits:**
+
+- The high-pass filters' damping transistor shuts at 1 V, the least its maker allows, and singing starts exactly at the middle of RESPONSE, where a trimmer would put it.
+- Oscillators 10 to 12 are pulled into step as the others are. Solved with its parts, the drawing's circuit wouldn't do that with their larger capacitor, but the specification says that all twelve can.
 
 ## Order and loops
 
@@ -58,10 +98,10 @@ for that again.
 
 | Pins | Measured | Target |
 |---|---|---|
-| none | 0.6 | |
+| none | 0.5 | |
 | the ten it starts with | 2.1 | 3 |
-| one in every column, so that all modules run | 5.5 | 6 |
-| every hole | 16 | 15 |
+| one in every column, so that all modules run | 5.3 | 6 |
+| every hole | 17 | 15 |
 
 The last is past its target and nobody's patch. Of the patches made for it, Long Playing takes 4.5 with the whole plug-in around it. `cargo test --release -p deske71 cost -- --ignored --nocapture` measures it again.
 
