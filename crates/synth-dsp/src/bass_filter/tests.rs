@@ -32,6 +32,28 @@ fn its_modules_linked_are_the_whole() {
 }
 
 #[test]
+fn its_steps_are_the_whole() {
+    let mut whole: Vec<_> = (0..8).map(|_| Whole::new(Parts::STOCK, SR)).collect();
+    let t = Instant::now();
+    let mut steps = Together::<8>::new(Parts::STOCK, SR).unwrap();
+    println!("{:?} steps, made in {:?}", steps.circuit.count(), t.elapsed());
+    let mut noise = Noise::new(3);
+    let (mut off, mut most) = (0.0f64, 0.0f64);
+    for i in 0..30_000 {
+        let want: Vec<f64> = whole.iter_mut().enumerate().map(|(l, w)| {
+            let t = (i + 5000 * l) as f64;
+            let saw = 1.3 * (2.0 * (65.4 * t / SR).fract() - 1.0) + 0.3 * noise.next() as f64;
+            let (hz, k) = (300.0 * (1.0 + (t * 1e-4).sin()).exp2().powi(2), 0.5 + 0.5 * (t * 3e-4).cos());
+            steps.set(l, saw, hz, k);
+            w.process(saw, hz, k)
+        }).collect();
+        for (a, b) in want.iter().zip(steps.process()) { off = off.max((a - b).abs()); most = most.max(a.abs()) }
+    }
+    println!("off by {off:e} of {most}, {} strayed", steps.circuit.strayed);
+    assert!(most > 0.3 && off < 1e-5 && steps.circuit.missed == 0, "off by {off} of {most}");
+}
+
+#[test]
 #[ignore = "prints"]
 fn against_the_formula() {
     for hz in [300.0, 1000.0, 3000.0] {
@@ -64,8 +86,23 @@ fn cost() {
         let b = t.elapsed();
         let t = Instant::now();
         for i in 0..n { sum += formula.process(saw(i) as f32, hz as f32, 16.6 * k as f32, SR as f32) as f64 }
+        let of = t.elapsed();
+        fn together<const N: usize>(n: usize, x: impl Fn(usize) -> f64, hz: f64, k: f64) -> (f64, f64) {
+            let mut f = Together::<N>::new(Parts::STOCK, SR).unwrap();
+            let (mut sum, mut rounds) = (0.0, 0);
+            let t = Instant::now();
+            for i in 0..n {
+                for l in 0..N { f.set(l, x(i + 97 * l), hz, k) }
+                sum += f.process()[0];
+                rounds += f.circuit.rounds;
+            }
+            std::hint::black_box(sum);
+            (t.elapsed().as_secs_f64() * 50.0, rounds as f64 / n as f64)
+        }
+        let (a1, a8) = (together::<1>(n, saw, hz, k), together::<8>(n, saw, hz, k));
+        println!("  as steps: one voice {:.2} % with {:.2} rounds, eight {:.2} % with {:.2}", a1.0, a1.1, a8.0, a8.1);
         println!("{hz} Hz, knob {k}: linked {:.2} %, whole {:.2} %, formula {:.2} % of a core; {:.2} rounds, at most {worst} ({sum:.0})",
-            a.as_secs_f64() * 50.0, b.as_secs_f64() * 50.0, t.elapsed().as_secs_f64() * 50.0, rounds as f64 / n as f64);
+            a.as_secs_f64() * 50.0, b.as_secs_f64() * 50.0, of.as_secs_f64() * 50.0, rounds as f64 / n as f64);
     }
 }
 
@@ -104,7 +141,7 @@ fn settles_whatever_it_is_given() {
 fn its_pitch_is_the_same_at_every_rate() {
     for hz in [3000.0, 12_000.0] {
         let [low, high] = [88200.0, 384_000.0].map(|sr| {
-            let mut f = Linked::new(Parts { collector: 26e3, ..Parts::STOCK }, sr);
+            let mut f = Linked::new(Parts { collector: 26e3, early: 1e9, ..Parts::STOCK }, sr);
             let y: Vec<f64> = (0..sr as usize / 2).map(|i| f.process(if i < 40 { 1.0 } else { 0.0 }, hz, 1.0)).collect();
             let late = &y[sr as usize / 4..];
             let ups: Vec<f64> = late.windows(2).enumerate().filter(|(_, w)| w[0] <= 0.0 && w[1] > 0.0).map(|(i, w)| i as f64 - w[0] / (w[1] - w[0])).collect();
@@ -113,4 +150,16 @@ fn its_pitch_is_the_same_at_every_rate() {
         });
         assert!((low / high - 1.0).abs() < 0.005 && (high / hz - 1.0).abs() < 0.03, "{hz}: {low} and {high}");
     }
+}
+
+/// As stock TB-303s don't, up to a cutoff no pattern reaches. Without the Early effect it would from 5 kHz.
+#[test]
+fn it_does_not_ring_by_itself() {
+    let sr = 48000.0;
+    let late = |early: f64| {
+        let mut f = Linked::new(Parts { early, ..Parts::STOCK }, sr);
+        (0..sr as usize).map(|i| f.process(if i < 20 { 1.0 } else { 0.0 }, 5000.0, 1.0)).skip(sr as usize * 3 / 4).fold(0.0, |m: f64, y| m.max(y.abs()))
+    };
+    let (ours, without) = (late(Parts::STOCK.early), late(1e9));
+    assert!(ours < 1e-3 && without > 1e-2, "{ours} {without}");
 }
