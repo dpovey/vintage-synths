@@ -20,10 +20,13 @@ Names: findings of 29 December 2026 and before use the plug-ins' earlier names, 
 
 - **F-575** (2026-12-30, measured) Modules solved each on its own and linked give the same answer as the circuit in one piece: with a tight limit to 1e-12, with the one used to 2e-5 V of 4.9, for two stages with diodes and transistors that load each other. Evidence: `linked_modules_are_the_whole_circuit` in
   `crates/synth-dsp/src/solver/tests.rs`, `notes/circuit-solver.md`.
-- **F-576** (2026-12-30, measured) Bass-R81's voice takes 2.9 to 3.8 % of one core of an M5 Pro with the circuit and 1.1 to 1.4 % with the formula. The filter alone takes 1.5 to 7.3 %, most at full resonance and high cutoff, so eight voices of the like would take 12 to 58 %. Evidence: `the_formula_and_the_circuit` in
-  `plugins/bassr81/src/voice/tests.rs`, `cost` in `crates/synth-dsp/src/bass_filter/tests.rs`. Affects: which synths can play from their parts.
-- **F-578** (2026-12-30, measured on a ladder with its feedback only) For eight voices, a list of steps that is made at run time from the circuit's matrix takes about 0.4 of the general code's time, and differs by -128 dB; the same steps compiled take 0.1. The list is made in under 0.1 ms on a quiet core.
-  Two rounds a sample, all alike; ratios from a busy Mac. Evidence: a trial, not in this repository; `notes/circuit-solver.md` (Faster, while it runs). Affects: F-576's figure for eight voices, and so which polyphonic synths can play from their parts.
+- **F-604** (2026-12-31, measured) Eight voices of Bass-R81's whole filter as a list of steps, made while the plug-in runs (`crates/synth-dsp/src/steps.rs`), take 5.5 to 9 % of one core of an M5 Pro, 0.4 to 0.45 of the general code's time, and differ from it by 1e-11. Making the list takes 0.5 ms. That is with the knobs at rest: with the resonance moving at every sample they took 10.3 % where they had taken 8.3.
+  For one voice the general code is faster, 1.4 to 2.7 % against 2.5 to 4.4. The whole voice of the plug-in takes 2.6 to 3.8 % with the circuit and 0.9 to 1.2 with the formula. Evidence: `cost` and `its_steps_are_the_whole` in `crates/synth-dsp/src/bass_filter/tests.rs`, `the_formula_and_the_circuit` in `plugins/bassr81/src/voice/tests.rs`.
+  Affects: which synths can play from their parts.
+- **F-605** (2026-12-31, measured) Parts that feed themselves, which make a switch with a memory, settle on an answer that lasts: in every one of 40,000 samples of noise at loop gains of 0.5 to 10, within 1e-6 of their own volts, and in all of 20,000 behind a moving resistor. In 400 circuits put together
+  by chance, each with an amplifying pair, two diodes and a moving resistor, 148 of 2.4 million samples were silent because no answer was found in time, and in 35 of 600,000 the two solvers differed by more than 1 mV, as they may where a circuit has two places to rest.
+  In 1,500 such circuits none stayed silent after input that was no number; before a voice that has little time left was given more, and one that is silent for 256 samples emptied, about 100 did. Evidence: `a_pair_that_feeds_itself_settles` in `crates/synth-dsp/src/solver/tests.rs`; `a_switch_behind_a_moving_resistor_settles` and
+  `circuits_by_chance_give_what_a_module_gives_and_each_voice_its_own` and `after_input_that_is_no_number_it_plays_on` in `crates/synth-dsp/src/steps/tests.rs`.
 - **F-577** (2026-12-30, unverified, calculated) The parts' own noise in Bass-R81's filter: each source 76 to 90 dB below the saw, over 20 kHz. Nothing models it. Evidence: shot and thermal noise formulas with the currents and resistors of `bass_filter.rs`; `notes/circuit-solver.md` (Noise).
 
 ## Packaging
@@ -728,11 +731,12 @@ Sources:
 - **F-393** (2026-12-29, unverified) Our choices, not the circuit's: the filter's envelope rises in 0.5 ms; the original's note starts 4 ms after its clock and ours does not; velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the
   diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz; the recording of F-290 loses 1 dB more than ours at 65 Hz. In that recording an accent opens the filter furthest 40 ms after it starts, ours after 30, and up to 20 % less far; one unit, so it stays. The slide
   and the square at other pitches could not be compared; the saw is in F-391. Affects: any claim that it sounds like a TB-303.
-- **F-573** (2026-12-30, measured) Bass-R81's filter, calculated from the parts on the schematic as three linked modules, agrees with a simulation of every transistor in it: over seven saws at 110 Hz (cutoff 500 Hz to 6 kHz, resonance 0 to full)
-  the level is within 0.12 dB and what is left is 25 to 63 dB below the sound. The formula that the plug-in plays is within 1.7 dB, with 10 to 38 dB. The formula leaves out that the bottom capacitor is 0.018 µF and not half of 0.033, that the amplifier
-  Q21 loads the ladder, and that Q21 bends. Both simulations are ours, from the drawing with values on Stinchcombe's page; neither was compared with a real unit. Evidence: `scripts/bass_filter_circuit.py`, `crates/synth-dsp/src/bass_filter.rs`. Affects: any claim that Bass-R81
-  follows the circuit; whether it should change over, which is for ears.
-- **F-574** (2026-12-30, measured) That circuit rings by itself at full resonance only high up: not with the cutoff at 3 kHz and below, but at 5 and 10 kHz. (F-175: a stock TB-303 doesn't.) Evidence: `how_it_rings` in `crates/synth-dsp/src/bass_filter/tests.rs`.
+- **F-602** (2026-12-31, measured) Bass-R81's filter, calculated from the parts on the schematic with the transistors' Early effect, agrees with a simulation of every transistor in it: over seven saws at 110 Hz (cutoff 500 Hz to 6 kHz, resonance 0 to full) the level is within 0.10 dB
+  and what is left is 36 to 56 dB below the sound. The formula that the plug-in plays is within 2.0 dB, with 16 to 32 dB. It leaves out that the bottom capacitor is 0.018 µF and not half of 0.033, that the amplifier Q21 loads the ladder, and that Q21 bends. Both simulations are ours, from the
+  drawing with values on Stinchcombe's page, and share the transistors' gain (210) and Early voltage (100 V, an estimate: no data for the originals was found); neither was compared with a real unit. Evidence: `scripts/bass_filter_circuit.py`, `crates/synth-dsp/src/bass_filter.rs`. Affects: any claim that Bass-R81
+  follows the circuit.
+- **F-603** (2026-12-31, calculated) A stock TB-303's filter stops just short of ringing by itself because of the Early effect, on our reading of its parts. At full resonance the loop's gain is 0.78 with the cutoff at 1 kHz, 0.93 at 3 kHz, 0.96 at 5 kHz and 0.99 at 10 kHz, where 1 rings. Without
+  the effect it is 1.02 at 5 kHz. It is close: with an Early voltage of 150 V it rings from about 10 kHz, and with the collector resistor R110 5 % up from 5 kHz. So units may differ. Evidence: `scripts/bass_filter_loop.py` (the gains), `it_does_not_ring_by_itself` in `crates/synth-dsp/src/bass_filter/tests.rs`. Affects: F-175.
 - **F-180** (2026-12-29, measured) The pattern starts each step on the sample the song's position asks for. Blocks of any size give the same sound, a tempo change moves the steps with the song, a cycle plays its first step once, and no
   edit, stop, jump or mode change leaves a note open. Evidence: `crates/synth-dsp/src/pattern.rs`, `the_pattern_follows_the_song_to_the_sample_and_the_key_transposes`,
   `no_note_is_left_sounding`. In Logic it has not been tried.
@@ -1534,6 +1538,16 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
 - **F-581** (2026-12-31, unverified, sourced) The A/DA Flanger's oscillator runs from 34.8 kHz to 1.3 MHz by [its maker's calibration sheet](https://moosapotamus.net/2012/01/a-da-flanger-sad1024/), a sweep of 37 to 1. In revisions 3 and 4 that is measured at a CD4047's oscillator pin, which runs at twice the clock that the delay chip gets.
   The chip's two 512-stage halves work side by side in both drawings, so the delay is 0.4 to 14.7 ms; the maker's manual says 0.4 to 14 ms. Affects: the range of the shared bucket-brigade delay.
 - **F-582** (2026-12-31, unverified, sourced) From Boss's service notes: the [CE-3](https://archive.org/details/lost_manuals_Boss--CE-3--service--ID10972)'s sweep takes 3 s at its slowest and 0.27 s at its fastest, within 20 %, and it has an MN3207; the [DM-2](https://archive.org/details/lost_manuals_Boss--DM-2--service--ID10964) echoes from 20 to 300 ms. Affects: `notes/vintage-choruses.md`.
+- **F-607** (2026-12-31, measured) A model of a hot wire and of charges that free and find each other, fitted to what is published of one Uni-Vibe, reaches the ends of three light sensors' ranges within 14 % and 41 % too much at the bright end of the first; the first sensor's most at 4 Hz is within 5 % at INTENSITY 3 to 10. In figure 9 of the paper the upper
+  notch gets up to 6.9 kHz, ours to 5.7. Not fitted, and so the check: when that notch passes 627 to 3792 Hz, 2.3 to 2.6/64 of a turn too late going up and within 1.1/64 going down. Limits: read off drawings, at 2 and 4 Hz only; F-611 has the sound of a real unit. Evidence: `scripts/vibe_lamp.py`, `crates/synth-dsp/src/fx/throb_tests.rs`, `notes/phase-se68.md`. Affects: Phase-Se68, the LA-2A.
+- **F-608** (2026-12-31, negative) Fitted to that paper's table 1 and figure 8 alone, with one curve for all four sensors, the model failed its check on figure 9: the notch got up to 2.6 kHz, not 6.9, and three sensors' means were 1.5 to 2 times too high. Those two sources don't settle the bright end; a check on a third did show it.
+  Evidence: `notes/phase-se68.md` (The lamp and the sensors). Affects: how the next lamp model is fitted.
+- **F-609** (2026-12-31, measured) Phase-Se68's notches are at 409 to 419 Hz with the sensors at their mean and at 167 Hz and 9.2 to 9.4 kHz when bright, at 44.1, 48 and 96 kHz; the circuit has 412 Hz, 167 Hz and 9.5 kHz. At full scale a tone of 3.1 kHz folds back 105 dB below itself, one of 5 kHz 77, one of 11 kHz 50. It takes 0.5 to 1 % of one core of an M5 Pro.
+  Evidence: `crates/synth-dsp/src/fx/throb_tests.rs`, `cargo run --release -p synth-dsp --example fx_cost`. Not tried in Logic. Affects: Phase-Se68.
+- **F-610** (2026-12-31, estimate) The Uni-Vibe's oscillator, calculated from Keen's drawing with transistors of our choice: 0.86 Hz at the slowest, 3.9 at the fastest, where the paper measured up to 7.6 on its unit; close to a sine up to 2.5 Hz (harmonics under 5 %), and about five times as strong at the fastest.
+  The fit asks for 1.8 times. Evidence: `scripts/vibe_lamp.py --oscillator`. Affects: Phase-Se68's slowest speed, and how much we trust its speeds above 4 Hz.
+- **F-611** (2026-12-31, measured) A recording of an original Uni-Vibe that we may use exists: [14 minutes by Fret Junkies](https://commons.wikimedia.org/wiki/File:Original_Shin-Ei_Univibe_demo_with_Stratocaster_on_clean_amp_%28with_spring_reverb%29.ogg), CC BY 3.0. In two passages at 1.37 Hz its partials move as in our model, which was not fitted to it, with INTENSITY at 8.5 to 9.5: correlation 0.70 and 0.61, where the best of three controls gets 0.56 and 0.51. A third passage says little (0.43 against 0.38), and one at 1.89 Hz nothing (0.23 against 0.28).
+  The player says that the knob was at 4 to 5, where ours swings much less; not explained. Faster speeds are not checked. Evidence: `scripts/vibe_recording.py`, `notes/phase-se68.md`. Affects: Phase-Se68, its manual.
 
 ## Vocoder
 
@@ -1609,6 +1623,19 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
 
 ## History
 
+- **F-573** (2026-12-30, measured) Bass-R81's filter, calculated from the parts on the schematic as three linked modules, agrees with a simulation of every transistor in it: over seven saws at 110 Hz (cutoff 500 Hz to 6 kHz, resonance 0 to full)
+  the level is within 0.12 dB and what is left is 25 to 63 dB below the sound. The formula that the plug-in plays is within 1.7 dB, with 10 to 38 dB. The formula leaves out that the bottom capacitor is 0.018 µF and not half of 0.033, that the amplifier
+  Q21 loads the ladder, and that Q21 bends. Both simulations are ours, from the drawing with values on Stinchcombe's page; neither was compared with a real unit. Evidence: `scripts/bass_filter_circuit.py`, `crates/synth-dsp/src/bass_filter.rs`. Affects: any claim that Bass-R81
+  follows the circuit; whether it should change over, which is for ears.
+  Superseded by F-602 (2026-12-31): with the transistors' Early effect in both simulations they agree more closely.
+- **F-574** (2026-12-30, measured) That circuit rings by itself at full resonance only high up: not with the cutoff at 3 kHz and below, but at 5 and 10 kHz. (F-175: a stock TB-303 doesn't.) Evidence: `how_it_rings` in `crates/synth-dsp/src/bass_filter/tests.rs`.
+  Superseded by F-603 (2026-12-31): the circuit left out the transistors' Early effect.
+- **F-576** (2026-12-30, measured) Bass-R81's voice takes 2.9 to 3.8 % of one core of an M5 Pro with the circuit and 1.1 to 1.4 % with the formula. The filter alone takes 1.5 to 7.3 %, most at full resonance and high cutoff, so eight voices of the like would take 12 to 58 %. Evidence: `the_formula_and_the_circuit` in
+  `plugins/bassr81/src/voice/tests.rs`, `cost` in `crates/synth-dsp/src/bass_filter/tests.rs`. Affects: which synths can play from their parts.
+  Superseded by F-604 (2026-12-31): measured again with the Early effect, and with eight voices.
+- **F-578** (2026-12-30, measured on a ladder with its feedback only) For eight voices, a list of steps that is made at run time from the circuit's matrix takes about 0.4 of the general code's time, and differs by -128 dB; the same steps compiled take 0.1. The list is made in under 0.1 ms on a quiet core.
+  Two rounds a sample, all alike; ratios from a busy Mac. Evidence: a trial, not in this repository; `notes/circuit-solver.md` (Faster, while it runs). Affects: F-576's figure for eight voices, and so which polyphonic synths can play from their parts.
+  Superseded by F-604 (2026-12-31): built, and measured on the whole filter.
 - **F-123** (2026-12-29, unverified, sourced) The CE-1's delay and sweep ranges were found only second-hand. A real CE-3 pedal has been
   recorded with its dry signal, under CC BY 4.0. The Solina's ensemble has now been measured (F-119). Evidence:
   `notes/vintage-choruses.md`.

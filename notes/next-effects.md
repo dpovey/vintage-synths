@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-This is research and a plan only: the first has a [design](phase-se68.md), and no code is written. "Size" compares the rows with each other.
+The first is built: [Phase-Se68](phase-se68.md). The others are research and a plan only. "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -9,7 +9,7 @@ This is research and a plan only: the first has a [design](phase-se68.md), and n
 
 | | Based on | Why now | Size | Main risk |
 |---|---|---|---|---|
-| 1 | Shin-ei Uni-Vibe | the best described phaser: circuit, values and one unit's measured light sensors | S-M | the lamp and sensors have to be fitted to one table and one plot |
+| 1, built | Shin-ei Uni-Vibe | the best described phaser: circuit, values and one unit's measured light sensors | S-M | the lamp and sensors have to be fitted to one table and one plot |
 | 2 | Dunlop Cry Baby wah | a paper gives the main circuit's parts and the curves measured on a real one | S | needs a pedal, or something to move it, to be any use |
 | 3 | ProCo Rat, then the Big Muff in its versions, then the FY-2 | the first clipper has recordings of a Rat to check against; the others reuse it | S each | a clipper needs care against aliasing; the recorded Rat is a later version than the drawing |
 | 4 | Teletronix LA-2A | about 20 hours of a real unit, dry and compressed, free to use; its light sensor builds on the first | S-M | the slow end of the release depends on what came before |
@@ -134,7 +134,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 
 | Part | First needed by | Then |
 |---|---|---|
-| A lamp and its light sensors, with their lag | Uni-Vibe | LA-2A, Mu-Tron III; the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
+| A lamp and its light sensors, with their lag | Uni-Vibe: built, `lamp.rs` in `synth-dsp` | LA-2A, Mu-Tron III; the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
 | A transistor or diode clipper at double rate or more | Rat | every fuzz and overdrive; the 1176's dirt |
 | A bucket-brigade delay: a clock that sweeps, the number of stages, its filters, its noise | Electric Mistress | flangers, choruses, DM-2, Memory Man. [Chorus-R82](vintage-choruses.md) has a delay line with the chip's filters to start from |
 | A tape loop with several heads | RE-201 | Echoplex, Echorec, studio tape |

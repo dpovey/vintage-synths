@@ -1,0 +1,254 @@
+use super::*;
+use crate::{Noise, solver::Module};
+
+const SR: f64 = 96000.0;
+
+/// Diodes both ways, a pair that amplifies, an op-amp with feedback, a transistor and a resistor that moves: something of everything.
+fn everything() -> (Circuit, Node, Node) {
+    let mut c = Circuit::default();
+    let (input, a, b, out, minus, amp, e, k) = (c.source(), c.node(), c.node(), c.node(), c.node(), c.node(), c.node(), c.node());
+    c.resistor(input, a, 1e3);
+    c.capacitor(a, GROUND, 47e-9);
+    c.diode(a, GROUND, 2.5e-9, 0.045);
+    c.diode(GROUND, a, 2.5e-9, 0.045);
+    c.swept(a, b, 680.0);
+    c.capacitor(b, GROUND, 100e-9);
+    c.pair(b, GROUND, &[(b, GROUND, 0.01), (GROUND, out, 1.0)], 1e-3, 0.0517);
+    c.resistor(out, GROUND, 4.7e3);
+    c.capacitor(out, b, 1e-9);
+    c.amplifier(out, minus, amp);
+    c.resistor(minus, GROUND, 10e3);
+    c.resistor(minus, amp, 10e3);
+    c.capacitor(minus, amp, 100e-12);
+    c.transistor(amp, k, e, 1e-3, 200.0);
+    c.resistor(e, GROUND, 1e3);
+    c.resistor(k, GROUND, 2.2e3);
+    c.resistor(k, b, 1e6);
+    (c, input, k)
+}
+
+#[test]
+fn it_gives_what_a_module_gives() {
+    let (c, input, out) = everything();
+    let mut steps = Steps::<8>::new(&c, &[In::Volts(input)], &[Out::Volts(out, GROUND), Out::Amps(input)], SR).unwrap();
+    println!("{:?} steps, {} registers", steps.count(), steps.r.len());
+    let mut modules: Vec<_> = (0..8).map(|_| Module::<4, 4, 1, 0, 2>::new(&c, [In::Volts(input)], [], [Out::Volts(out, GROUND), Out::Amps(input)], SR)).collect();
+    let mut noise = Noise::new(7);
+    let (mut most, mut off) = (0.0f64, 0.0f64);
+    for i in 0..50_000 {
+        let want: Vec<[f64; 2]> = modules.iter_mut().enumerate().map(|(l, m)| {
+            let x = noise.next() as f64 * if i / 1000 % 2 == 0 { 20.0 } else { 0.5 };
+            let g = 1.0 / (680.0 + 500.0 * ((i + 300 * l) as f64 * 1e-3).sin());
+            m.size(2, g);
+            steps.size(2, l, g);
+            steps.input(0, l, x);
+            m.process([x])
+        }).collect();
+        steps.process();
+        for l in 0..8 {
+            most = most.max(want[l][0].abs());
+            off = off.max((want[l][0] - steps.output(0)[l]).abs()).max(1e3 * (want[l][1] - steps.output(1)[l]).abs());
+        }
+    }
+    println!("off by {off:e} of {most}; {} strayed, {} missed", steps.strayed, steps.missed);
+    assert!(most > 1.0 && off < 1e-5 && steps.missed == 0, "off by {off} of {most}");
+}
+
+#[test]
+fn a_voice_plays_the_same_whatever_the_others_do() {
+    let (c, input, out) = everything();
+    let make = || Steps::<4>::new(&c, &[In::Volts(input)], &[Out::Volts(out, GROUND)], SR).unwrap();
+    let (mut busy, mut quiet) = (make(), make());
+    let (mut own, mut others) = (Noise::new(1), Noise::new(2));
+    for i in 0..20_000 {
+        let x = 5.0 * own.next() as f64;
+        busy.input(0, 2, x);
+        quiet.input(0, 2, x);
+        for l in [0, 1, 3] { busy.input(0, l, if i % 700 == 9 { f64::NAN } else { 90.0 * others.next() as f64 }) }
+        busy.process();
+        quiet.process();
+        assert_eq!(busy.output(0)[2].to_bits(), quiet.output(0)[2].to_bits(), "at {i}");
+    }
+    assert_eq!((busy.missed, quiet.missed), (3 * (20_000usize).div_ceil(700), 0));
+}
+
+/// A switch with a memory, the hardest case.
+#[test]
+fn a_pair_that_feeds_itself_settles_as_in_a_module() {
+    for gain in [0.5, 1.5, 3.0, 10.0] {
+        let mut c = Circuit::default();
+        let (input, a) = (c.source(), c.node());
+        c.resistor(input, a, 1e3);
+        c.capacitor(a, GROUND, 100e-12);
+        c.pair(a, GROUND, &[(GROUND, a, 1.0)], gain * 0.0517 / 1e3, 0.0517);
+        let mut steps = Steps::<2>::new(&c, &[In::Volts(input)], &[Out::Volts(a, GROUND)], SR).unwrap();
+        let mut noise = Noise::new(9);
+        let (mut off, mut tops) = (0.0f64, 0);
+        for _ in 0..40_000 {
+            let s: [f64; 2] = steps.r[steps.states[0].0 as usize];
+            let x = [0.2 * noise.next() as f64, 0.2 * noise.next() as f64];
+            for l in 0..2 { steps.input(0, l, x[l]) }
+            steps.process();
+            for l in 0..2 {
+                let y = steps.output(0)[l];
+                let (g, volts) = (1e-3 + 2.0 * 100e-12 * SR, 0.0517);
+                let left = x[l] * 1e-3 + s[l] + gain * volts * 1e-3 * (y / volts).tanh() - g * y;
+                off = off.max((left / g / volts).abs());
+                if g - gain * 1e-3 * (1.0 - (y / volts).tanh().powi(2)) < -1e-3 * g { tops += 1 }
+            }
+        }
+        println!("gain {gain}: {} strayed, {} missed, off by {off:e}, {tops} on top", steps.strayed, steps.missed);
+        assert!(steps.missed == 0 && off < 1e-6 && tops == 0);
+    }
+}
+
+#[test]
+fn capacitors_keep_their_charge_when_a_part_is_added() {
+    let build = |more: bool| {
+        let mut c = Circuit::default();
+        let (input, a) = (c.source(), c.node());
+        c.resistor(input, a, 10e3);
+        c.capacitor(a, GROUND, if more { 2e-6 } else { 1e-6 });
+        if more { c.diode(a, GROUND, 2.5e-9, 0.045); }
+        Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(a, GROUND)], SR).unwrap()
+    };
+    let (mut old, mut new) = (build(false), build(true));
+    old.input(0, 0, 0.3);
+    new.input(0, 0, 0.3);
+    for _ in 0..200_000 { old.process() }
+    new.take_over(&old);
+    new.process();
+    assert!((old.output(0)[0] - 0.3).abs() < 1e-3 && (new.output(0)[0] - 0.3).abs() < 1e-3, "{:?} {:?}", old.output(0), new.output(0));
+}
+
+#[test]
+fn a_node_that_goes_nowhere_is_no_circuit() {
+    let mut c = Circuit::default();
+    let (input, a, loose) = (c.source(), c.node(), c.node());
+    c.resistor(input, a, 1e3);
+    assert!(Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(a, GROUND)], SR).is_none());
+    c.resistor(loose, a, 1e3);
+    assert!(Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(loose, GROUND)], SR).is_some());
+}
+
+/// Six nodes with some of everything between them, by chance. Each node has a resistor to ground.
+fn by_chance(seed: u32) -> (Circuit, Node, Node) {
+    let mut noise = Noise::new(seed);
+    let mut chance = |n: usize| ((0.5 + 0.4999 * noise.next() as f64) * n as f64) as usize;
+    let mut c = Circuit::default();
+    let input = c.source();
+    let nodes: Vec<Node> = (0..6).map(|_| c.node()).collect();
+    for n in &nodes { c.resistor(*n, GROUND, [1e3, 10e3, 100e3][chance(3)]) }
+    let any = |chance: &mut dyn FnMut(usize) -> usize| { let i = chance(8); if i == 6 { GROUND } else if i == 7 { input } else { nodes[i] } };
+    for n in 0..4 { let b = any(&mut chance); if b != nodes[n] { c.capacitor(nodes[n], b, [1e-9, 1e-8, 1e-7][chance(3)]) } else { c.capacitor(nodes[n], GROUND, 1e-8) } }
+    for _ in 0..5 { let (a, b) = (any(&mut chance), any(&mut chance)); if a != b { c.resistor(a, b, [470.0, 4.7e3, 47e3][chance(3)]) } }
+    c.resistor(input, nodes[0], 1e3);
+    c.swept(nodes[0], nodes[1 + chance(5)], 10e3);
+    c.pair(nodes[chance(6)], nodes[chance(6)], &[(nodes[chance(6)], GROUND, 1.0)], [1e-4, 1e-3][chance(2)], 0.0517);
+    let (a, b) = (nodes[chance(3)], nodes[3 + chance(3)]);
+    c.diode(a, b, 2.5e-9, 0.045);
+    c.diode(b, GROUND, 1e-12, 0.026);
+    (c, input, nodes[5])
+}
+
+#[test]
+fn circuits_by_chance_give_what_a_module_gives_and_each_voice_its_own() {
+    let (mut strayed, mut missed, mut odd, mut samples) = (0, 0, 0, 0);
+    // the noise takes odd numbers only
+    for seed in (1..800).step_by(2) {
+        let (c, input, out) = by_chance(seed);
+        let ends = (&[In::Volts(input)], &[Out::Volts(out, GROUND)]);
+        let Some(mut steps) = Steps::<4>::new(&c, ends.0, ends.1, SR) else { panic!("{seed} is no circuit") };
+        let mut alone = steps.clone();
+        let mut module = Module::<4, 4, 1, 0, 1>::new(&c, *ends.0, [], *ends.1, SR);
+        let mut noise = Noise::new(seed + 1000);
+        for i in 0..1500 {
+            let x: [f64; 4] = std::array::from_fn(|_| noise.next() as f64 * if i / 200 % 2 == 0 { 10.0 } else { 0.5 });
+            let ohms = 1e3 * (5.0 * (0.5 + 0.5 * (i as f64 * 0.01).sin())).exp();
+            for l in 0..4 { steps.input(0, l, x[l]); steps.size(0, l, 1.0 / ohms) }
+            alone.input(0, 1, x[1]);
+            alone.size(0, 1, 1.0 / ohms);
+            module.size(0, 1.0 / ohms);
+            steps.process();
+            alone.process();
+            let y = module.process([x[1]])[0];
+            assert_eq!(steps.output(0)[1].to_bits(), alone.output(0)[1].to_bits(), "{seed} at {i}: the others change it");
+            // a circuit with a memory may come to rest in more than one place
+            if (y - steps.output(0)[1]).abs() > 1e-3 { odd += 1 }
+        }
+        samples += 1500;
+        strayed += alone.strayed;
+        missed += steps.missed;
+    }
+    println!("of {samples} samples in each of 4 voices {strayed} strayed and {missed} missed; {odd} came out otherwise than in a module");
+    assert!(missed <= 4 * samples / 1000 && odd <= samples / 1000);
+}
+
+/// Input that is no number uses up what rounds a voice has; it has to get enough of them again to find its way back.
+#[test]
+fn after_input_that_is_no_number_it_plays_on() {
+    let mut silent = vec![];
+    // the noise takes odd numbers only
+    for seed in (1..3000).step_by(2) {
+        let (c, input, out) = by_chance(seed);
+        let mut steps = Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(out, GROUND)], SR).unwrap();
+        let mut module = Module::<4, 4, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(out, GROUND)], SR);
+        let mut noise = Noise::new(seed + 1000);
+        for i in 0..1000 {
+            let x = if i < 991 { noise.next() as f64 * if i / 200 % 2 == 0 { 10.0 } else { 0.5 } } else { f64::NAN };
+            let siemens = 1e-3 * (-5.0 * (0.5 + 0.5 * (i as f64 * 0.01).sin())).exp();
+            steps.input(0, 0, x);
+            steps.size(0, 0, siemens);
+            module.size(0, siemens);
+            steps.process();
+            module.process([x]);
+        }
+        steps.input(0, 0, 2.0);
+        for _ in 0..2000 { steps.process(); module.process([2.0]); }
+        let before = steps.missed;
+        let mut nothing = 0;
+        for _ in 0..100 { steps.process(); module.process([2.0]); nothing += (module.silent > 0) as usize }
+        if steps.missed == before + 100 || nothing == 100 { silent.push(seed) }
+    }
+    assert!(silent.is_empty(), "{silent:?} stay silent");
+}
+
+/// The switch with a memory, fed through a resistor that moves.
+#[test]
+fn a_switch_behind_a_moving_resistor_settles() {
+    for ohms in [10e3, 1e6] {
+        let mut c = Circuit::default();
+        let (input, a) = (c.source(), c.node());
+        c.swept(input, a, 1e3);
+        c.resistor(a, GROUND, ohms);
+        c.capacitor(a, GROUND, 100e-12);
+        c.pair(a, GROUND, &[(GROUND, a, 1.0)], 3.0 * 0.0517 / 1e3, 0.0517);
+        let mut steps = Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(a, GROUND)], SR).unwrap();
+        let mut module = Module::<1, 2, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(a, GROUND)], SR);
+        let mut noise = Noise::new(4);
+        let mut silent = 0;
+        for _ in 0..20_000 {
+            let x = 0.3 * noise.next() as f64;
+            steps.input(0, 0, x);
+            steps.process();
+            if module.process([x])[0] == 0.0 { silent += 1 }
+        }
+        println!("{ohms}: {} missed as steps, {silent} in a module", steps.missed);
+        assert_eq!((steps.missed, silent), (0, 0));
+    }
+}
+
+/// Left alone, it doesn't stand on the top between its two sides for ever.
+#[test]
+fn a_switch_without_an_input_falls_to_a_side() {
+    let mut c = Circuit::default();
+    let a = c.node();
+    c.resistor(a, GROUND, 1e3);
+    c.capacitor(a, GROUND, 1e-9);
+    c.pair(a, GROUND, &[(GROUND, a, 1.0)], 3.0 * 0.0517 / 1e3, 0.0517);
+    let mut steps = Steps::<1>::new(&c, &[], &[Out::Volts(a, GROUND)], SR).unwrap();
+    let mut module = Module::<1, 1, 0, 0, 1>::new(&c, [], [], [Out::Volts(a, GROUND)], SR);
+    for _ in 0..1000 { steps.process(); module.process([]); }
+    let (s, m) = (steps.output(0)[0], module.output(0));
+    assert!(s.abs() > 0.1 && (s - m).abs() < 1e-4 && steps.missed == 0, "{s} {m}");
+}

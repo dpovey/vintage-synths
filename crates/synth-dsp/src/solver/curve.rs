@@ -1,0 +1,111 @@
+//! What bending parts do.
+
+use super::PATIENT;
+
+/// What a part's current is of the voltage that controls it.
+#[derive(Clone, Copy, Debug)]
+pub enum Curve {
+    /// Two transistors that share a current: tanh. In volts for each unit of it.
+    Pair(f64),
+    /// exp - 1, in volts for each factor e.
+    Diode(f64),
+    /// A straight line: a resistor whose siemens are the part's `size`.
+    Swept,
+}
+impl Curve {
+    /// The current for a size of 1, and its slope.
+    #[inline]
+    pub(crate) fn at(self, v: f64) -> (f64, f64) {
+        match self {
+            Self::Pair(volts) => { let t = (v / volts).tanh(); (t, (1.0 - t * t) / volts) }
+            Self::Diode(volts) => { let e = (v / volts).min(80.0).exp(); (e - 1.0, e / volts) }
+            Self::Swept => (v, 1.0),
+        }
+    }
+    /// Where to look next, if the straight line through `from` says `to`: not always so far.
+    #[inline]
+    pub(crate) fn step(self, from: f64, to: f64, round: usize) -> f64 {
+        match self {
+            // it is held by then, and knows the way, but not how far the line is good: further where the curve is flat
+            Self::Pair(volts) if round > PATIENT => { let far = 2.0 * volts + from.abs(); from + (to - from).clamp(-far, far) }
+            // from one flat end it can't tell how far the other is, so it stops at the steepest place
+            Self::Pair(volts) if from * to < 0.0 && (to - from).abs() > volts => 0.0,
+            // up a steep exponential by the logarithm of the step
+            Self::Diode(volts) if to > from && to > 5.0 * volts && to - from > 2.0 * volts => {
+                if from > 0.0 { from + volts * ((to - from) / volts).ln_1p() } else { volts * (to / volts).ln_1p() }
+            }
+            _ => to,
+        }
+    }
+    /// How far a part may go in a sample and be expected to go on.
+    #[inline]
+    pub(crate) fn reach(self) -> f64 {
+        match self { Self::Pair(volts) | Self::Diode(volts) => 0.5 * volts, Self::Swept => 0.0 }
+    }
+    /// How far two answers may differ and still be the same. What is left at the part is about the square of it, and more where a loop amplifies it.
+    #[inline]
+    pub(crate) fn near(self) -> f64 {
+        match self { Self::Pair(volts) | Self::Diode(volts) => 5e-4 * volts, Self::Swept => f64::INFINITY }
+    }
+    /// What its voltages are measured in.
+    pub(crate) fn volts(self) -> f64 {
+        match self { Self::Pair(volts) | Self::Diode(volts) => volts, Self::Swept => 0.0 }
+    }
+    /// The steepest slope to expect, for its size: a pair's in the middle, a diode's with 10 mA.
+    pub(crate) fn steep(self, size: f64) -> f64 {
+        match self { Self::Pair(volts) => size.abs().max(1e-6) / volts, Self::Diode(volts) => 0.01 / volts, Self::Swept => size }
+    }
+    /// `at` for several voices together.
+    #[inline]
+    pub(crate) fn at_all<const N: usize>(self, v: &[f64; N]) -> ([f64; N], [f64; N]) {
+        match self {
+            Self::Pair(volts) => {
+                let per = 1.0 / volts;
+                let e: [f64; N] = exp(std::array::from_fn(|l| 2.0 * (v[l] * per).clamp(-20.0, 20.0)));
+                let t: [f64; N] = std::array::from_fn(|l| (e[l] - 1.0) / (e[l] + 1.0));
+                (t, std::array::from_fn(|l| (1.0 - t[l] * t[l]) * per))
+            }
+            Self::Diode(volts) => {
+                let per = 1.0 / volts;
+                let e: [f64; N] = exp(std::array::from_fn(|l| (v[l] * per).clamp(-700.0, 80.0)));
+                (std::array::from_fn(|l| e[l] - 1.0), std::array::from_fn(|l| e[l] * per))
+            }
+            Self::Swept => (*v, [1.0; N]),
+        }
+    }
+}
+
+/// e to each of these, within -700 to 700, to about 1 in 10^15. Plain sums, so that the compiler can do several at once.
+#[inline]
+fn exp<const N: usize>(x: [f64; N]) -> [f64; N] {
+    // so large that what is left of a sum with it is a whole number, in its lowest bits
+    const WHOLE: f64 = 6755399441055744.0;
+    std::array::from_fn(|l| {
+        let n = x[l] * std::f64::consts::LOG2_E + WHOLE;
+        let two = f64::from_bits((n.to_bits() << 52).wrapping_add(1.0f64.to_bits()));
+        let n = n - WHOLE;
+        // ln 2 in two pieces, of which the first times n is exact
+        let r = x[l] - n * 0.693147180369123816490 - n * 1.90821492927058770002e-10;
+        let mut y = 1.0 / 6227020800.0;
+        for d in [479001600.0, 39916800.0, 3628800.0, 362880.0, 40320.0, 5040.0, 720.0, 120.0, 24.0, 6.0, 2.0, 1.0, 1.0] { y = y * r + 1.0 / d }
+        y * two
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn several_at_once_are_the_same() {
+        for curve in [Curve::Pair(0.0517), Curve::Diode(0.045), Curve::Diode(0.02585)] {
+            for i in -4000..4000 {
+                let v = i as f64 * 1e-3;
+                let ((a, b), (c, d)) = (curve.at(v), curve.at_all(&[v, 0.0]));
+                assert!((a - c[0]).abs() <= 1e-13 * (1.0 + a.abs()) && (b - d[0]).abs() <= 1e-13 * (1.0 / curve.volts() + b.abs()), "{curve:?} at {v}: {a} {b}, {c:?} {d:?}");
+            }
+        }
+        let (amps, slope) = Curve::Diode(0.045).at_all(&[f64::NAN]);
+        assert!(amps[0].is_nan() && slope[0].is_nan());
+    }
+}

@@ -90,7 +90,7 @@ impl Circuit {
             y[out].fill(0.0);
             for (node, x) in to { if node != GROUND { y[out][node] += x } }
         }
-        let z = invert(y);
+        let z = invert(y).expect("a node of the circuit goes nowhere");
         let at = |a: Node, b: Node| if a == GROUND || b == GROUND || held[b] { 0.0 } else { z[a][b] };
         let drive = |a: Node, b: Node| if a == GROUND || b == GROUND { 0.0 } else { z[a][b] };
         // the voltage across capacitor i (or at an output) for a current into node b
@@ -115,14 +115,14 @@ impl Circuit {
     }
 }
 
-pub(crate) fn invert(mut m: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
+pub(crate) fn invert(mut m: Vec<Vec<f64>>) -> Option<Vec<Vec<f64>>> {
     let n = m.len();
     for (i, row) in m.iter_mut().enumerate() { row.extend((0..n).map(|j| (i == j) as u8 as f64)) }
     for i in 0..n {
         let best = (i..n).max_by(|a, b| m[*a][i].abs().total_cmp(&m[*b][i].abs())).unwrap();
         m.swap(i, best);
         let p = m[i][i];
-        assert!(p.abs() > 1e-15, "a node of the circuit goes nowhere");
+        if !(p.abs() > 1e-15) { return None }
         m[i].iter_mut().for_each(|x| *x /= p);
         let row = m[i].clone();
         for (k, r) in m.iter_mut().enumerate().filter(|(k, _)| *k != i) {
@@ -131,7 +131,7 @@ pub(crate) fn invert(mut m: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
             if f != 0.0 { r.iter_mut().zip(&row).for_each(|(x, y)| *x -= f * y) }
         }
     }
-    m.into_iter().map(|r| r[n..].to_vec()).collect()
+    Some(m.into_iter().map(|r| r[n..].to_vec()).collect())
 }
 
 pub struct Filter<const N: usize, const M: usize> {

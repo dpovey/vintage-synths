@@ -289,8 +289,8 @@ fn the_formula_and_the_circuit() {
         let p = Patch { square, cutoff, resonance, env_mod, decay: 0.5, tempo: 126.0, run: true, ..with(&steps, Mode::Keys) };
         for (kind, mut v) in [("formula", Voice::new(SR)), ("circuit", Voice::new(SR).with_parts(synth_dsp::bass_filter::Parts::STOCK))] {
             let t = std::time::Instant::now();
-            let y = run(&mut v, &p, 8.0);
-            println!("{name} {kind}: {:.2} % of a core, rms {:.4}, peak {:.3}", t.elapsed().as_secs_f64() / 8.0 * 100.0, rms(&y), y.iter().fold(0.0f32, |m, x| m.max(x.abs())));
+            let y = run(&mut v, &p, 10.0);
+            println!("{name} {kind}: {:.2} % of a core, rms {:.4}, peak {:.3}", t.elapsed().as_secs_f64() * 10.0, rms(&y), y.iter().fold(0.0f32, |m, x| m.max(x.abs())));
             std::fs::write(out.join(format!("{name}-{kind}.f32")), y.iter().flat_map(|y| y.to_le_bytes()).collect::<Vec<_>>()).unwrap();
         }
     }

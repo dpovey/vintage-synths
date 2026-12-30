@@ -45,6 +45,20 @@ host Phase-Cm74 aufx:Ph74 set Output=0 feed $W/explosion.wav run 5.4 \
   set Fault=1 feed $W/explosion.wav run 5.4 wav $W/phase.wav
 keep $W/phase.wav phasecm74-explosion
 
+# Phase-Se68: the plucked string of target/sounds as it is, in CHORUS at 1.3 Hz and in VIBRATO at 4.5 Hz; then the three chords as they are, and in CHORUS at its slowest. The website cuts it into equal parts
+python3 -c 'import sys; sys.path.insert(0, "scripts"); from sounds import sound; sound("guitar")'
+host Chorus-R82 aufx:Ch82 set Chorus=0 feed target/sounds/guitar.wav run 6.6 wav $W/string.wav
+host Phase-Se68 aufx:Ps68 set Intensity=0.85 set Speed=0.253 feed target/sounds/guitar.wav run 6.6 set Mode=1 set Intensity=0.7 set Speed=0.734 feed target/sounds/guitar.wav run 6.6 wav $W/throb1.wav
+host Chorus-R82 aufx:Ch82 set Chorus=0 feed $W/saws.wav run 6.6 wav $W/chords.wav
+host Phase-Se68 aufx:Ps68 set Intensity=1 set Speed=0 feed $W/saws.wav run 6.6 wav $W/throb2.wav
+python3 - $W/throb.wav $W/{string,throb1,chords,throb2}.wav <<'P'
+import sys, wave
+with wave.open(sys.argv[1], "wb") as w:
+    w.setparams((2, 2, 48000, 0, "NONE", ""))
+    for f in sys.argv[2:]: w.writeframes(wave.open(f).readframes(10**9))
+P
+keep $W/throb.wav phasese68-settings
+
 # Tape-70: a bass phrase from Mono-R82, two bars at 120 bpm, and the "gulp" before its notes. It is recorded and turned round, played into
 # our reverb, and that is recorded and turned round again; then it is set 40 ms early against the dry phrase.
 P=(ctl '{"cmd":"patch","name":"Tape Bass","values":{"saw":0.9,"pulse":0.5,"sub":0.6,"range":2,"cutoff":0.42,"resonance":0.25,"env_amt":0.35,"attack":0.002,"decay":0.35,"sustain":0.25,"release":0.08,"volume":0.8}}')
