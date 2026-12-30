@@ -4,7 +4,7 @@ A synth with four voices, an arpeggiator and an ensemble, based on the Roland Ju
 
 ![Quad-R78's grey panel between wooden ends, with a row of coloured buttons under the keys](../../demo/quadr78.png)
 
-[Hear every patch](../../demo/quadr78-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/quadr78/), or [hear every patch](../../demo/quadr78-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Playing
 

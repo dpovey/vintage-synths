@@ -4,7 +4,7 @@ A synth with eight voices and two filters in each, based on the Oberheim OB-Xa.
 
 ![Octa-Ob80's black panel with blue lines, between wooden ends, and a bar over the keys that shows the split](../../demo/octaob80.png)
 
-[Hear every patch](../../demo/octaob80-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/octaob80/), or [hear every patch](../../demo/octaob80-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Playing
 

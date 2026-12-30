@@ -5,7 +5,7 @@ Each of its two keyboards plays one note at a time.
 
 ![Desk-E71's console: a light grey panel in a wooden case with rows of coloured knobs, an oscilloscope, eight meters, two small pin matrices, two joysticks and eight channel faders above a keyboard](../../demo/deske71.png)
 
-[Hear every patch](../../demo/deske71-presets.m4a), [in this order](../../patches/README.md#desk-e71). Bindings, effects and scripts work [the same in every
+[Play it in your browser](https://dpovey.github.io/vintage-synths/deske71/), or [hear every patch](../../demo/deske71-presets.m4a), [in this order](../../patches/README.md#desk-e71). Bindings, effects and scripts work [the same in every
 synth](../../docs/using.md). If pins are new to you, start with the smaller [Grid-E71](../gride71/README.md).
 
 ## Four pages

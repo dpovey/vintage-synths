@@ -12,8 +12,8 @@ bad = []
 listed = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True, check=True).stdout.split("\n")
 listed = {f for f in listed if f and os.path.exists(f)}
 known = listed | {str(up) for f in listed for up in Path(f).parents}
-# what is vendored keeps its own documents; site/build.py checks the links of the page it fills in
-pages = [Path(f) for f in sorted(listed) if f.endswith((".md", ".html")) and (not f.startswith("vendor/") or f == "vendor/README.md") and f != "site/page.html"]
+# what is vendored keeps its own documents; site/build.py checks the links of the pages it fills in
+pages = [Path(f) for f in sorted(listed) if f.endswith((".md", ".html")) and (not f.startswith("vendor/") or f == "vendor/README.md") and f not in ("site/page.html", "site/manual.html")]
 links = 0
 for page in pages:
     text = page.read_text()

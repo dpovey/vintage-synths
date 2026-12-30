@@ -4,7 +4,7 @@ A synth for one or two notes at a time, based on the ARP Odyssey Mk III.
 
 ![Duo-A78's black and orange panel, all sliders](../../demo/duoa78.png)
 
-[Hear every patch](../../demo/duoa78-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/duoa78/), or [hear every patch](../../demo/duoa78-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Playing
 

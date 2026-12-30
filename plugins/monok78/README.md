@@ -6,7 +6,7 @@ on the Korg MS-20. It comes as two plug-ins in one file: Mono-K78 for the keys, 
 
 ![Mono-K78's black panel with a patch panel at the right, three cables in it](../../demo/monok78.png)
 
-[Hear every patch](../../demo/monok78-presets.m4a), or [a plucked string and drums playing Mono-K78 Insert](../../demo/monok78-external.m4a): first each
+[Play it in your browser](https://dpovey.github.io/vintage-synths/monok78/), or [hear every patch](../../demo/monok78-presets.m4a), or [a plucked string and drums playing Mono-K78 Insert](../../demo/monok78-external.m4a): first each
 sound as it is, then the patches. Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## The panel

@@ -5,7 +5,7 @@ Its 36 sounds are calculated and its patches are ours: nothing comes from the or
 
 ![Sample-F83's cream case: a large green screen with a sound drawn as a range of hills, above a keyboard](../../demo/samplef83.png)
 
-[Hear every patch](../../demo/samplef83-presets.m4a), [in this order](../../patches/README.md#sample-f83). Bindings, effects and scripts work [the same in every
+[Play it in your browser](https://dpovey.github.io/vintage-synths/samplef83/), or [hear every patch](../../demo/samplef83-presets.m4a), [in this order](../../patches/README.md#sample-f83). Bindings, effects and scripts work [the same in every
 synth](../../docs/using.md).
 
 ## Use a sample of your own

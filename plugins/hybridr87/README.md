@@ -5,7 +5,7 @@ patch files it loads.
 
 ![Hybrid-R87's dark panel: a green display with buttons under and beside it, a small joystick, and the structures drawn on the right](../../demo/hybridr87.png)
 
-[Hear every patch](../../demo/hybridr87-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/hybridr87/), or [hear every patch](../../demo/hybridr87-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 **The sampled sounds are ours.** The original's belong to Roland and are not in Hybrid-R87, so a patch made for a D-50 will not sound the same here. Its
 hundred places hold sounds of the same kinds (struck, plucked, blown and bowed attacks, loops, and loops that play several in turn), all calculated

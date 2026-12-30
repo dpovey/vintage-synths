@@ -4,7 +4,7 @@ A string machine: every key can sound at once, through a three-line ensemble. It
 
 ![String-A74's wooden case with a row of red tabs](../../demo/stringa74.png)
 
-[Hear every patch](../../demo/stringa74-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/stringa74/), or [hear every patch](../../demo/stringa74-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Playing
 

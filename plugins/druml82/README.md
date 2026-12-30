@@ -5,7 +5,7 @@ Nothing in it was recorded from one: the sounds are [our own and from free recor
 
 ![A dark speckled panel between light wooden ends, with salmon outlines around the drum buttons, seven tuning knobs and a mixer of fifteen sliders](../../demo/druml82.png)
 
-[Hear every kit](../../demo/druml82-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/druml82/), or [hear every kit](../../demo/druml82-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Play it
 

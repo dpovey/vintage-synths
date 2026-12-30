@@ -4,7 +4,7 @@ A synth for chords, with five or ten voices, based on the Sequential Circuits Pr
 
 ![Poly-S78's black panel in a wooden case](../../demo/polys78.png)
 
-[Hear every patch](../../demo/polys78-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/polys78/), or [hear every patch](../../demo/polys78-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Playing
 

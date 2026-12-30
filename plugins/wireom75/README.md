@@ -4,7 +4,7 @@ One voice that slides, based on the ondes Martenot of 1975, the seventh model. O
 
 ![Wire-Om75's panel: an ivory drawer for the left hand, a ring on a wire over six octaves of keys, and four loudspeakers standing on a wooden table](../../demo/wireom75.png)
 
-[Hear every patch](../../demo/wireom75-presets.m4a), [in this order](../../patches/README.md#wire-om75-1). Bindings, effects and scripts work [the same in every
+[Play it in your browser](https://dpovey.github.io/vintage-synths/wireom75/), or [hear every patch](../../demo/wireom75-presets.m4a), [in this order](../../patches/README.md#wire-om75-1). Bindings, effects and scripts work [the same in every
 synth](../../docs/using.md).
 
 ## Play it

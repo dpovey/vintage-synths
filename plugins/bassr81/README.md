@@ -4,7 +4,7 @@ One oscillator, saw or square, and a sixteen-step pattern to play it. Based on t
 
 ![Bass-R81's silver panel, with buttons laid out as a keyboard](../../demo/bassr81.png)
 
-[Hear every patch](../../demo/bassr81-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/bassr81/), or [hear every patch](../../demo/bassr81-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Keys
 

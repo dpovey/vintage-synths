@@ -4,7 +4,7 @@ Eight voices, each of two complete synths, I and II, that you mix. Most of its e
 
 ![Twin-Y77's panel with coloured levers, two rows of small sliders and a ribbon above the keys](../../demo/twiny77.png)
 
-[Hear every patch](../../demo/twiny77-presets.m4a), played with velocity and pressure. Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/twiny77/), or [hear every patch](../../demo/twiny77-presets.m4a), played with velocity and pressure. Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Touch
 

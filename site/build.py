@@ -43,6 +43,11 @@ def link(to, page, here):
     if not file and head in here:
         return "#" + head
     path = os.path.normpath(Path(page).parent / file) if file else page
+    own = page.startswith("plugins/")   # a synth's page is a folder further down
+    if m := re.fullmatch(r"plugins/(\w+)/README\.md", path):
+        return ("../" if own else "") + f"{m[1]}/" + (f"#{head}" if head else "")
+    if own and path.endswith(".m4a"):
+        return "#hear" if path in here else "../clips/" + Path(path).name
     return f"{REPO}/blob/main/{path}" + (f"#{head}" if head else "")
 
 
@@ -190,17 +195,17 @@ def parts(id):
 
 # ---- the page ----
 
-def picture(i, sizes, widths=WIDTHS, lazy=True, extra=""):
+def picture(i, sizes, widths=WIDTHS, lazy=True, up=""):
     b = Path("demo", i["id"] + ".png").read_bytes()
     w, h = int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
     files = [min(x, w) for x in widths]
-    srcset = ", ".join(f"pictures/{i['id']}-{x}.webp {x}w" for x in dict.fromkeys(files))
-    return (f'<img src="pictures/{i["id"]}-{files[0]}.webp" srcset="{srcset}" sizes="{sizes}" width="{w}" height="{h}" alt="{esc(i["alt"])}"'
-            + (' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"') + extra + ">")
+    srcset = ", ".join(f"{up}pictures/{i['id']}-{x}.webp {x}w" for x in dict.fromkeys(files))
+    return (f'<img src="{up}pictures/{i["id"]}-{files[0]}.webp" srcset="{srcset}" sizes="{sizes}" width="{w}" height="{h}" alt="{esc(i["alt"])}"'
+            + (' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"') + ">")
 
 
-def player(i, notes=False):
-    options = "".join(f'<option value="clips/{i["id"]}-{c["slug"]}.m4a"' + (f" data-notes='{json.dumps(c['notes'], separators=(',', ':'))}'" if notes else "")
+def player(i, notes=False, up=""):
+    options = "".join(f'<option value="{up}clips/{i["id"]}-{c["slug"]}.m4a"' + (f" data-notes='{json.dumps(c['notes'], separators=(',', ':'))}'" if notes else "")
                       + f'>{esc(c["name"])}</option>' for c in i["clips"])
     words = '<span class="go">Play</span><span class="halt">Stop</span>' if notes else ""
     word = "recording" if i["kind"] == "Effects" else "patch"
@@ -216,16 +221,12 @@ def based(i):
     return b[0].upper() + b[1:] if b.startswith("no ") else f"Based on {b}" if b.startswith("the ") else f"Based on the {b}"
 
 
-def manual(i, head=""):
-    return f"{REPO}/blob/main/plugins/{i['id']}/README.md{head}"
-
-
 def article(i):
     what = i["what"][0].upper() + i["what"][1:]
-    here = "" if i["kind"] == "Effects" else f'<a href="play/#{i["id"]}">Play {i["name"]} in your browser</a> '
-    return (f'<article id="{i["id"]}">{picture(i, "(min-width: 1000px) 480px, (min-width: 700px) 46vw, 94vw")}{player(i)}'
-            f'<div><h4>{i["name"]}</h4><p class="based">{esc(based(i))}</p><p>{esc(what)}.</p>'
-            f'<p class="more">{here}<a href="{manual(i)}">Manual<span class="hidden"> of {i["name"]}</span></a></p>'
+    more = "Manual" if i["kind"] == "Effects" else "Play it yourself, and its manual"
+    return (f'<article id="{i["id"]}"><a href="{i["id"]}/" tabindex="-1" aria-hidden="true">{picture(i, "(min-width: 1000px) 480px, (min-width: 700px) 46vw, 94vw")}</a>{player(i)}'
+            f'<div><h4><a href="{i["id"]}/">{i["name"]}</a></h4><p class="based">{esc(based(i))}</p><p>{esc(what)}.</p>'
+            f'<p><a href="{i["id"]}/">{more}<span class="hidden">: {i["name"]}</span></a></p>'
             f'<noscript><p><a href="clips/{i["id"]}-{i["clips"][0]["slug"]}.m4a">Hear {i["name"]}: {esc(i["clips"][0]["name"])}</a></p></noscript></div></article>')
 
 
@@ -323,19 +324,79 @@ def page(all_, kinds):
     return Template(Path("site/page.html").read_text()).substitute(
         said, style=Path("site/style.css").read_text(), script=Path("site/page.js").read_text(), address=SITE["address"], repo=REPO,
         synths=synths, effects=len(all_) - synths, menu=menu, groups=body,
-        hero_picture=picture(hero, "(min-width: 700px) 92vw, 220vw", HERO_WIDTHS, False), hero_player=player(hero, True), hero_name=hero["name"], hero_based=esc(based(hero))[0].lower() + esc(based(hero))[1:],
+        hero_page=hero["id"] + "/", hero_picture=picture(hero, "(min-width: 700px) 92vw, 220vw", HERO_WIDTHS, False), hero_player=player(hero, True), hero_name=hero["name"], hero_based=esc(based(hero))[0].lower() + esc(based(hero))[1:],
         keys=keys(), closeness=closeness(all_), state=state,
         videos=f'<section id="videos" aria-labelledby="videos-h"><h2 id="videos-h">Recreating the sounds of …</h2><ul class="videos">{videos}</ul></section>' if videos else "",
         owners=inline(" ".join(owners.split()), "README.md"), licences=markdown(section("README.md", "Licences"), "README.md"))
 
 
-def linked(text):
-    """Every link of the page to itself or to a file of the repository leads somewhere."""
+def manual(i):
+    """A synth's own page: its manual, with the panel to play in the place of the picture."""
+    file = f"plugins/{i['id']}/README.md"
+    # GitHub's reader is sent here to play it; this page's is here
+    whole = re.sub(rf"\[Play it in your browser\]\({re.escape(SITE['address'] + i['id'])}/\)(?:, or \[h|\. )", lambda m: "[H" if m[0].endswith("[h") else "", Path(file).read_text())
+    need(i["kind"] == "Effects" or whole != Path(file).read_text(), f"{file} has no link to play it at {SITE['address']}{i['id']}/")
+    head, *sections = re.split(r"^(?=## )", whole, flags=re.M)
+    title, lead, *rest = re.split(r"\n\s*\n", head.strip())
+    need(title == f"# {i['name']}" and not lead.startswith(("!", "[")), f"{file} doesn't start with its name and what it is")
+    slugs, seen = anchors(Path(file)), {}
+    here = slugs | {c["file"] for c in i["clips"]}
+
+    def table(block):
+        rows = [[inline(c.strip(), file, here) for c in re.split(r"(?<!\\)\|", r.strip().strip("|"))] for r in block.split("\n")]
+        row = lambda cells, tag: "<tr>" + "".join(f"<{tag}>{c}</{tag}>" for c in cells) + "</tr>"
+        return f'<div class="wide"><table><thead>{row(rows[0], "th")}</thead><tbody>{"".join(row(r, "td") for r in rows[2:])}</tbody></table></div>'
+
+    def body(text):
+        out, plain = [], []
+        for block in [*re.split(r"\n\s*\n", text.strip()), None]:
+            image = block and re.fullmatch(r"!\[([^\]]+)\]\(../../demo/([\w-]+)\.png\)", block.strip())
+            if block and not image and not block.startswith("|"):
+                need("![" not in block and "```" not in block, f"{file} has a picture or code where the site doesn't expect it: {block[:60]}")
+                plain.append(block)
+                continue
+            if plain:
+                out.append(markdown("\n\n".join(plain), file, here))
+                plain = []
+            if image and image[2] != i["id"]:   # that one is at the top
+                out.append(picture({"id": image[2], "alt": image[1]}, "(min-width: 800px) 46rem, 94vw", up="../"))
+            elif block and not image:
+                out.append(table(block))
+        return "\n".join(out)
+
+    def section(text):
+        heading, _, text = text.partition("\n")
+        words = re.sub(r"\[(.*?)\]\(.*?\)", r"\1", heading[3:])
+        slug = re.sub(r"[^\w\- ]", "", words.lower()).replace(" ", "-")
+        seen[slug] = seen.get(slug, -1) + 1
+        slug += f"-{seen[slug]}" if seen[slug] else ""
+        need(slug in slugs, f"{file} has no heading #{slug}")
+        return f'<h2 id="{slug}">{inline(heading[3:], file, here)}</h2>\n{body(text)}'
+
+    b = Path("demo", i["id"] + ".png").read_bytes()
+    shape = f'{int.from_bytes(b[16:20], "big")} / {int.from_bytes(b[20:24], "big")}'
+    shot = picture(i, "(min-width: 1200px) 1100px, 94vw", (640, 1280, 2400), False, "../")
+    synth = i["kind"] != "Effects"
+    stage = (f'<div id="play" data-name="{i["name"]}" data-inside="../play/?inside#{i["id"]}" style="--shape: {shape}">{shot}' + (f'<a href="../play/#{i["id"]}"><span class="cap">Play it here</span></a>' if synth else "") + "</div>"
+             + ('<p id="hint" hidden>Click its keys, or play A W S E D F… on your computer’s keyboard; Z and X change octave. A MIDI keyboard works too, except in Safari. '
+                f'Your changes are gone when you leave the page. <a href="../play/#{i["id"]}">Give it the whole window</a></p>' if synth else ""))
+    text = Template(Path("site/manual.html").read_text()).substitute(
+        id=i["id"], name=i["name"], title=esc(based(i)), about=esc(" ".join(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", lead).replace("*", "").split())), address=SITE["address"], source=f"{REPO}/blob/main/{file}",
+        style=Path("site/style.css").read_text().replace("url(fonts/", "url(../fonts/"), script=Path("site/page.js").read_text(),
+        lead=markdown(lead, file, here), stage=stage, player=player(i, up="../"), body=body("\n\n".join(rest)) + "\n".join(map(section, sections)))
+    return text
+
+
+def linked(text, up=""):
+    """Every link of the page to itself, to a synth's page or to a file of the repository leads somewhere."""
     ids = re.findall(r'\sid="([^"]+)"', text)
     need(len(ids) == len(set(ids)), f"an id is there twice: {sorted(x for x in set(ids) if ids.count(x) > 1)}")
     for to in re.findall(r'href="([^"]+)"', text):
         if to.startswith("#"):
             need(to[1:] in ids, f"nothing on the page is {to}")
+        elif m := re.fullmatch(re.escape(up) + r"(\w+)/(?:#(.+))?", to):
+            need(m[1] == "play" or Path("plugins", m[1], "README.md").exists(), f"there is no page {to}")
+            need(m[1] == "play" or not m[2] or m[2] in anchors(Path("plugins", m[1], "README.md")), f"{m[1]} has no heading #{m[2]}")
         elif to.startswith(f"{REPO}/blob/main/"):
             path, _, head = html.unescape(to).removeprefix(f"{REPO}/blob/main/").partition("#")
             need(Path(path).exists(), f"the repository has no {path}")
@@ -408,13 +469,13 @@ def playable(all_):
         shutil.copy(f, to)
     shutil.copy("THIRD-PARTY.txt", OUT)
     text = page.read_text()
-    for mark, there in (("<!-- on the website: the way back -->", '<a href="../../">About</a>'), ('<meta charset="utf-8">', f'<meta charset="utf-8">\n<base href="{folder}/">')):
+    for mark, there in (("<!-- on the website: the way back -->", '<a id="about" href="../../">About</a>'), ('<meta charset="utf-8">', f'<meta charset="utf-8">\n<base href="{folder}/">')):
         need(text.count(mark) == 1, f"web/page/index.html has no {mark}")
         text = text.replace(mark, there)
     (OUT / "play/index.html").write_text(text)
 
 
-def build(all_, text):
+def build(all_, text, manuals):
     shutil.rmtree(OUT, ignore_errors=True)
     for d in ("clips", "pictures", "fonts"):
         (OUT / d).mkdir(parents=True)
@@ -423,11 +484,11 @@ def build(all_, text):
     clean = OUT / "hero.png"
     hero_source(clean)
     jobs = [(clip, c, OUT / f"clips/{i['id']}-{c['slug']}.m4a") for i in all_ for c in i["clips"]]
-    sizes = {(i["id"], w) for i in all_ for w in WIDTHS} | {(hero, w) for w in HERO_WIDTHS} | {("app", w) for w in WIDTHS}
-    for id, w in sizes:
-        source = clean if id == hero else Path("demo", id + ".png")
-        w = min(w, int.from_bytes(source.read_bytes()[16:20], "big"))
-        jobs.append((webp, source, w, OUT / f"pictures/{id}-{w}.webp"))
+    whole = text + "".join(manuals.values())
+    for name, id, w in sorted(set(re.findall(r"pictures/(([\w-]+)-(\d+)\.webp)", whole))):
+        jobs.append((webp, clean if id == hero else Path("demo", id + ".png"), int(w), OUT / "pictures" / name))
+    for name in set(re.findall(r'href="\.\./clips/([^"]+)"', whole)):
+        shutil.copy(Path("demo", name), OUT / "clips")
     jobs += [(webp, Path("site", v["picture"]), 640, OUT / f"pictures/{Path(v['picture']).stem}.webp") for v in SITE["videos"]]
     with ThreadPoolExecutor(6) as pool:
         quiet = sum(pool.map(lambda j: bool(j[0](*j[1:])), jobs))
@@ -440,9 +501,11 @@ def build(all_, text):
         shutil.copy(f, OUT / "fonts")
     for f in LOGO[1:]:
         shutil.copy(f, OUT)
-    (OUT / "index.html").write_text(text)
-    for f in re.findall(r'(?:src|href|value)="([\w-][^":#?]*\.\w+)"', text) + re.findall(r"([\w/-]+\.webp) \d+w", text) + re.findall(r'srcset="([\w-]+\.svg)"', text):
-        need((OUT / f).exists(), f"the page wants {f}, which wasn't made")
+    for folder, t in {"": text, **manuals}.items():
+        (OUT / folder).mkdir(exist_ok=True)
+        (OUT / folder / "index.html").write_text(t)
+        for f in re.findall(r'(?:src|href|value)="((?:\.\./)?[\w-][^":#?]*\.\w+)"', t) + re.findall(r"([\w./-]+\.webp) \d+w", t) + re.findall(r'srcset="([\w./-]+\.svg)"', t):
+            need((OUT / folder / f).exists(), f"the page {folder} wants {f}, which wasn't made")
     files = [f for f in OUT.rglob("*") if f.is_file()]
     print(f"ok site: {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB in {OUT}; {quiet} clips stay quieter than the rest, held by their peaks")
 
@@ -456,9 +519,12 @@ if __name__ == "__main__":
         i["clips"] = parts(i["id"]) if i["id"] in SITE["effects"] else clips(i["id"])
     text = page(all_, kinds)
     linked(text)
+    manuals = {i["id"]: manual(i) for i in all_}
+    for t in manuals.values():
+        linked(t, "../")
     for f in LOGO:
         need(Path(f).exists(), f"no {f}")
     if "--check" in sys.argv[1:]:
         print(f"ok site: {len(all_)} synths and effects, {sum(len(i['clips']) for i in all_)} clips")
     else:
-        build(all_, text)
+        build(all_, text, manuals)

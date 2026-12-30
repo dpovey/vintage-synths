@@ -5,7 +5,7 @@ Nothing in it was recorded from one: the sounds are [our own and from free recor
 
 ![A black panel with thin blue lines between wooden sides, ten faders over three rows of drum buttons, a red display and a keypad](../../demo/drumob80.png)
 
-[Hear every kit](../../demo/drumob80-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/drumob80/), or [hear every kit](../../demo/drumob80-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Play it
 

@@ -4,7 +4,7 @@ A synth for one note at a time, with an arpeggiator, based on the Roland SH-101.
 
 ![Mono-R82's grey panel over its keyboard, with the bender at the left](../../demo/monor82.png)
 
-[Hear every patch](../../demo/monor82-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/monor82/), or [hear every patch](../../demo/monor82-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Playing
 

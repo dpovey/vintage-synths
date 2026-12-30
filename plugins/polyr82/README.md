@@ -4,7 +4,7 @@ A synth for chords, with six voices and a stereo chorus, based on the Roland Jun
 
 ![Poly-R82's black panel with coloured section headings, between wooden ends](../../demo/polyr82.png)
 
-[Hear every patch](../../demo/polyr82-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/polyr82/), or [hear every patch](../../demo/polyr82-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Playing
 

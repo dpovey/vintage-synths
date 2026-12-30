@@ -15,6 +15,10 @@ main{flex:1;min-height:0;display:grid;place-items:center;container-type:size}
 canvas{outline:none;touch-action:none;aspect-ratio:var(--w)/var(--h);width:min(100cqw,100cqh*var(--w)/var(--h));display:block}
 canvas:focus-visible{box-shadow:0 0 0 2px #e9e6df55}
 #start,#hands{display:none}
+/* in a synth's page on the website: only the panel, and what went wrong */
+.inside header>:not(#say),.inside #say:empty{display:none}
+.inside header{position:absolute;inset:0 0 auto;z-index:1;padding:0}
+.inside #say{background:#17181bdd;padding:4px 14px}
 /* a phone or tablet: a keyboard for fingers, and a panel that two fingers move and zoom */
 @media (pointer:coarse){
 html,body{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -58,6 +62,8 @@ function named() {
 named();
 addEventListener('hashchange', () => { if (named()) open(); });
 let synth, turn = 0;
+const inside = new URLSearchParams(location.search).has('inside');
+document.documentElement.classList.toggle('inside', inside);
 async function open() {
   const mine = ++turn;
   letGo();
@@ -75,6 +81,7 @@ async function open() {
     const s = await Synth.open(canvas, new URL(which.value + '/', document.baseURI));
     if (mine != turn) return s.close();
     globalThis.synth = synth = s;
+    s.inside = inside;
     canvas.style.setProperty('--w', s.panel.width());
     canvas.style.setProperty('--h', s.panel.height());
     if (which.value.startsWith('drum')) s.base = 36; // where their drums begin
@@ -82,9 +89,10 @@ async function open() {
       if (state == 'on') $('start').hidden = true;
       say(state == 'error' ? `It stopped: ${e}` : zoomed() ? 'Two fingers move and zoom the panel.' : '');
     };
+    if ($('about')) $('about').href = '../../' + which.value + '/'; // on the website: its manual
     say('');
-    canvas.focus();
-    try { history.replaceState(null, '', location.pathname + '#' + which.value); } catch {} // a frame may not let it
+    canvas.focus({preventScroll: true});
+    if (!inside) try { history.replaceState(null, '', location.pathname + '#' + which.value); } catch {} // a frame may not let it
     hands();
     fill();
     $('start').hidden = false;

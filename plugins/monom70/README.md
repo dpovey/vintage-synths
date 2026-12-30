@@ -4,7 +4,7 @@ A synth for one note at a time, with three oscillators and a ladder filter, base
 
 ![Mono-M70's black panel in a wooden case, with two wheels beside the keys](../../demo/monom70.png)
 
-[Hear every patch](../../demo/monom70-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/monom70/), or [hear every patch](../../demo/monom70-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Playing
 

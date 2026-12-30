@@ -1,6 +1,6 @@
 # The website
 
-For whoever changes the site, or a document, picture or recording that it shows. `site/build.py` makes one page from what the repository already has, so a synth's name, picture, description and sounds are changed
+For whoever changes the site, or a document, picture or recording that it shows. `site/build.py` makes a front page, and a page for each synth and effect, from what the repository already has, so a synth's name, picture, description and sounds are changed
 where they always were, and the site follows. [Interactive diagram](website-flow.html) from the sources to the page (download it and open it in a browser).
 
 It is at [dpovey.github.io/vintage-synths](https://dpovey.github.io/vintage-synths/), and [changes there by itself](#publishing) when main does.
@@ -22,6 +22,7 @@ python3 -m http.server -d target/site
 | Names, what each is based on, the line about each | the two tables in [README.md](../README.md) |
 | Types and their order | the app's menu, `app/src/synths.rs` |
 | Pictures and their descriptions for screen readers | `demo/<id>.png`, and the picture's text in the synth's manual |
+| A synth's own page, `<id>/`: its manual, and its panel to play where the picture is | `plugins/<id>/README.md`, in `site/manual.html` |
 | Sound clips | `demo/<id>-presets.m4a`, cut into its patches; for the effects, the recordings named in `site/site.json` |
 | How close each is to the original, the makers' names, licences | [README.md](../README.md#how-close-to-the-originals) |
 | What you need, installing, known faults and limits, Windows | `notes/release-<version>.md` |
@@ -38,6 +39,9 @@ It names the file to change. The likely ones:
 - **A document has no heading of that name:** the page takes sections by their headings. Put the heading back, or change its name in `page()` in `site/build.py`.
 - **The README's sentence on recordings has changed:** the page's lists of what was compared with an original are read from it. Change `closeness()` with it.
 
+- **A manual has a picture or code where the site doesn't expect it:** the pages know paragraphs, lists, tables and pictures of `demo/` in a paragraph of their own. Move the picture, or teach `manual()` in `site/build.py`.
+- **A manual has no link to play it:** each synth's has one, for readers on GitHub. The synth's own page leaves it out.
+
 ## The clips
 
 - **Where to cut** is calculated from the phrases in the patches, the same way `scripts/demo.py` recorded them. In 20 clips measured, the first sound came within 10 ms of the calculated time.
@@ -47,7 +51,7 @@ It names the file to change. The likely ones:
 
 ## Choices
 
-- **One page, no framework.** The build is Python's standard library, ffmpeg and cwebp. All 402 clips and the pictures make about 32 MB, the synths for a browser 129 MB more (about 6 MB each, fetched when one is chosen), but a visit starts with about 200 KB or less: pictures load as they are scrolled to, and a
+- **No framework.** The build is Python's standard library, ffmpeg and cwebp. All 402 clips and the pictures make about 32 MB, the synths for a browser 129 MB more (about 6 MB each, fetched when one is chosen), but a visit starts with about 200 KB or less: pictures load as they are scrolled to, and a
   clip when it is played.
 - **Nothing from elsewhere:** no tracking, cookies, or fonts and scripts from other sites. The lettering is Jost, served with [its licence](../site/fonts/Jost-OFL.txt).
 - **One player for the page,** so two clips can't sound at once. Nothing plays by itself.

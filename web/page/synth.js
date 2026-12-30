@@ -22,8 +22,9 @@ export class Synth {
     await bindings.default({module_or_path: face});
     return new Synth(canvas, new bindings.Panel(gl), module);
   }
+  // `inside`: on a longer page, where the wheel scrolls until the panel is clicked
   constructor(canvas, panel, module) {
-    Object.assign(this, {canvas, panel, module, base: 60, held: new Map, ends: new AbortController, onstate() {}, drawn: 0});
+    Object.assign(this, {canvas, panel, module, base: 60, held: new Map, inside: false, clicked: false, ends: new AbortController, onstate() {}, drawn: 0});
     this.listen();
     const frame = t => {
       if (this.ends.signal.aborted) return;
@@ -110,6 +111,7 @@ export class Synth {
     const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     on(canvas, 'pointermove', e => { mods(e); panel.moved(...at(e)); });
     on(canvas, 'pointerdown', e => {
+      this.clicked = true;
       this.sound();
       canvas.focus({preventScroll: true});
       canvas.setPointerCapture(e.pointerId);
@@ -120,9 +122,14 @@ export class Synth {
     const up = e => { this.sound(); mods(e); panel.pressed(...at(e), Math.max(e.button, 0), false); if (e.pointerType != 'mouse') panel.left(); };
     on(canvas, 'pointerup', up);
     on(canvas, 'pointercancel', up);
-    on(canvas, 'pointerleave', () => panel.left());
+    on(canvas, 'pointerleave', () => { this.clicked = false; panel.left(); });
     on(canvas, 'contextmenu', e => e.preventDefault());
-    on(canvas, 'wheel', e => { mods(e); panel.wheel(e.deltaX, e.deltaY, e.deltaMode == 1); e.preventDefault(); }, {passive: false});
+    on(canvas, 'wheel', e => {
+      e.preventDefault();
+      // by hand: Safari doesn't scroll the page around a frame that listens
+      if (this.inside && !this.clicked) return parent.scrollBy({left: e.deltaX, top: e.deltaY * (e.deltaMode == 1 ? 20 : 1), behavior: 'instant'});
+      mods(e); panel.wheel(e.deltaX, e.deltaY, e.deltaMode == 1);
+    }, {passive: false});
     on(window, 'keydown', e => this.key(e, true));
     on(window, 'keyup', e => this.key(e, false));
     on(window, 'blur', () => this.release());

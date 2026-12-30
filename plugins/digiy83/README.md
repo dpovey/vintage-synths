@@ -5,7 +5,7 @@ whose patch files it loads.
 
 ![Digi-Y83's brown panel with rows of turquoise buttons](../../demo/digiy83.png)
 
-[Hear every patch](../../demo/digiy83-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/digiy83/), or [hear every patch](../../demo/digiy83-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## The panel
 

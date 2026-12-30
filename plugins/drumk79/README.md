@@ -5,7 +5,7 @@ and the rhythms are our own, not Korg's.
 
 ![Drum-K79's pale case: a dark face with sixteen black buttons and three coloured ones, and a lid with knobs for each drum](../../demo/drumk79.png)
 
-[Hear every patch](../../demo/drumk79-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/drumk79/), or [hear every patch](../../demo/drumk79-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Play a rhythm
 

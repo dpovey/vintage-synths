@@ -5,7 +5,7 @@ plate for the next part, and the module takes on that synth's face and the contr
 
 ![Frankensynth-26's panel: modules in the colours of the synths they come from, joined by cables](../../demo/frankensynth26.png)
 
-Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/frankensynth26/). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## The panel
 

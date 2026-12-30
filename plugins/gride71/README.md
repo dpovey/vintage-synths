@@ -4,7 +4,7 @@ A monophonic synth with a pin matrix, based on the EMS Synthi A with the AKS's k
 
 ![Grid-E71's panel: a silver panel in a black case, a matrix with coloured pins in its middle, a joystick at the right and a blue keyboard below](../../demo/gride71.png)
 
-[Hear every patch](../../demo/gride71-presets.m4a), [in this order](../../patches/README.md#grid-e71-1). Bindings, effects and scripts work [the same in every
+[Play it in your browser](https://dpovey.github.io/vintage-synths/gride71/), or [hear every patch](../../demo/gride71-presets.m4a), [in this order](../../patches/README.md#grid-e71-1). Bindings, effects and scripts work [the same in every
 synth](../../docs/using.md).
 
 ## Pins

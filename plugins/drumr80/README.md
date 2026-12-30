@@ -4,7 +4,7 @@ Sixteen drum sounds made by circuits, and a sixteen-step pattern to play them. B
 
 ![Drum-R80's dark panel: a column of knobs for each drum, and sixteen buttons in red, orange, yellow and white](../../demo/drumr80.png)
 
-[Hear every kit](../../demo/drumr80-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/drumr80/), or [hear every kit](../../demo/drumr80-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Play it
 

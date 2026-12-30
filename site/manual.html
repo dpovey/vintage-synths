@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$name: $title</title>
+<meta name="description" content="$about">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="$address$id/">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="$name">
+<meta property="og:description" content="$about">
+<meta property="og:url" content="$address$id/">
+<meta property="og:image" content="${address}preview.jpg">
+<link rel="preload" href="../fonts/jost-medium.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+$style
+</style>
+</head>
+<body>
+<header class="manual back">
+  <a href="../"><picture><source srcset="../logo-on-dark.svg" media="(prefers-color-scheme: dark)"><img src="../logo-on-light.svg" width="626" height="76" alt="Vintage Synths"></picture></a>
+  <nav aria-label="Site"><a href="../#$id">All synths and effects</a></nav>
+</header>
+<main class="manual">
+  <h1>$name</h1>
+  $lead
+  $stage
+  <div id="hear">$player</div>
+  <div class="text">
+  $body
+  </div>
+</main>
+<footer class="manual">
+  <p>An independent project, not made or endorsed by the makers of the originals. <a href="../#download">Download the plug-ins and the app</a>. This manual is also <a href="$source">on GitHub</a>.</p>
+</footer>
+<p id="said" class="hidden" role="status"></p>
+<script>
+$script
+</script>
+</body>
+</html>

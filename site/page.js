@@ -1,7 +1,7 @@
 // One sound for the whole page, so two clips can't play at once. Nothing is fetched until somebody asks to hear it.
 const sound = new Audio();
 const said = document.getElementById("said");
-const hero = document.querySelector(".hero");
+const hero = document.querySelector(".hero") || document.createElement("div"); // a synth's own page has none
 const keys = new Map([...hero.querySelectorAll("[data-note]")].map(k => [+k.dataset.note, k]));
 let on = null; // the player that is sounding
 let frame = 0; // the next one of light()
@@ -67,7 +67,7 @@ sound.addEventListener("ended", stop);
 sound.addEventListener("error", () => { if (on) failed(); });
 
 const shown = hero.querySelector(".keys b");
-function name() { shown.textContent = choice(hero).textContent; }
+function name() { if (shown) shown.textContent = choice(hero).textContent; }
 
 for (const p of document.querySelectorAll(".player")) {
   const list = p.querySelector("select");
@@ -80,3 +80,18 @@ for (const p of document.querySelectorAll(".player")) {
     });
 }
 name(); // a browser may have kept the choice from the last visit
+
+// On a synth's own page: its panel takes the place of its picture. A phone has too little room for that, and follows the link.
+const here = document.getElementById("play");
+here?.querySelector("a")?.addEventListener("click", e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || matchMedia("(pointer: coarse)").matches) return;
+  e.preventDefault();
+  stop();
+  const f = document.createElement("iframe");
+  f.title = here.dataset.name;
+  f.allow = "autoplay; midi";
+  f.src = here.dataset.inside;
+  f.onload = () => f.focus({preventScroll: true});
+  here.replaceChildren(f);
+  document.getElementById("hint").hidden = false;
+});
