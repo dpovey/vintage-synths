@@ -1,13 +1,13 @@
 # Vintage choruses: what each one can be matched to
 
-For building effect plug-ins based on classic choruses. Checked on 28 Dec 2026. Only the Juno-60's and the
+For building effect plug-ins based on classic choruses. Checked on 28 Dec 2026, the CE-1 on 30 Dec. Only the Juno-60's and the
 Solina's have been matched to recordings.
 
 | Based on | Delays | Sweep | Can be matched to |
 |---|---|---|---|
 | Juno-60 | measured (F-31) | measured (F-31) | recordings of a real unit, already used |
 | Roland Dimension D (SDD-320) | in the service notes, for each mode | in the service notes, for each mode | the service notes; no recording we may use found |
-| Boss CE-1 | 1.28 to 4.27 ms, second-hand | 0.42 to 3.08 Hz chorus, 3.08 to 11.1 Hz vibrato, second-hand | an open project's account of the service notes; no recording found |
+| Boss CE-1 | 1.28 to 4.1 ms, from the factory schematic | 0.42 to 3.08 Hz chorus, 3.08 to 11.1 Hz vibrato, second-hand | the factory schematic; no recording found |
 | ARP Solina ensemble | sweeps measured; middle, 1.95 ms, only calculated (F-119) | measured (F-119) | the service manual and recordings of a real unit, already used |
 | Boss CE-3 | not looked for | not looked for | recordings of a real pedal with the dry notes, CC BY 4.0 |
 
@@ -31,10 +31,14 @@ version misreads mode 1 as starting at 5 ms.
 
 ## CE-1
 
-The figures above are what [Coral Ensemble](https://github.com/dataforte-audio/coral-ensemble) says the December 1976 service notes
-give: a 512-stage MN3002 clocked at 60 to 200 kHz, a triangle for chorus and a sine for vibrato. We have not seen the
-notes. That project estimates how the delay follows the LFO, and the filter. Its stereo is dry on one output and delayed on the
-other. Its licence is not a standard one, so use its facts and not its code.
+From the factory schematic ([one version](https://generalguitargadgets.com/wp-content/uploads/BossCE-1v1.gif), [another](https://generalguitargadgets.com/wp-content/uploads/BossCE-1v2.gif), not compared with it), which marks the signal at 14 points:
+
+- A 512-stage MN3002 delay chip. Its clock's period is marked 5 to 16 µs, 200 to 62.5 kHz, so the delay is 1.28 to 4.1 ms.
+- The oscillator is marked as a triangle at CHORUS and a rounded wave at VIBRATO.
+- Stereo is dry on one output and delayed on the other.
+- Still to work out from it: the filters before and after the chip, the oscillator's rates, and how the delay follows it.
+
+The rates in the table are what [Coral Ensemble](https://github.com/dataforte-audio/coral-ensemble) says the December 1976 service notes give. Its delay, 1.28 to 4.27 ms, agrees with the schematic. Its licence is not a standard one, so use its facts and not its code.
 
 ## Solina ensemble
 

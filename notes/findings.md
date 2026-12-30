@@ -1449,9 +1449,9 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 - **F-45** (2026-12-28, unverified, sourced) The Dimension D's service notes give each mode's delay range and sweep time: 8 to 12 ms and
   5 to 10 ms in 4 s, then 6 to 9 ms twice in 2 s, with the two sides opposed. This is enough to build one from the
   circuit, but no recording we may use was found to check it against. Evidence: `notes/vintage-choruses.md`.
-- **F-123** (2026-12-29, unverified, sourced) The CE-1's delay and sweep ranges were found only second-hand. A real CE-3 pedal has been
-  recorded with its dry signal, under CC BY 4.0. The Solina's ensemble has now been measured (F-119). Evidence:
-  `notes/vintage-choruses.md`.
+- **F-561** (2026-12-30, unverified, sourced) The CE-1's delay is 1.28 to 4.1 ms: its factory schematic ([copy](https://generalguitargadgets.com/wp-content/uploads/BossCE-1v1.gif), board ET-10D) has a 512-stage MN3002 whose clock's period
+  is marked 5 to 16 µs. That agrees with the 1.28 to 4.27 ms we had second-hand. The oscillator's parts are on it, but its rates are not worked out yet. No recording of a CE-1 found. Evidence: `notes/vintage-choruses.md`.
+- **F-562** (2026-12-30, unverified, sourced) A real CE-3 pedal has been recorded with its dry signal, under CC BY 4.0. The Solina's ensemble has been measured (F-119). Evidence: `notes/vintage-choruses.md`.
 - **F-124** (2026-12-29, measured) Ensemble-74 is String-74's ensemble with a mix knob. Off, it passes the sound unchanged to the bit. It costs
   0.13 % of a core. Evidence: `scripts/check.sh`, `cargo run --release -p synth-dsp --example fx_cost`.
 - **F-75** (2026-12-28, measured) At its default mix Chorus-82 gives the same sound as Poly-82's chorus, which was fitted to
@@ -1459,6 +1459,21 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   Switching it on changes the level by -1.1 to -0.3 dB on pink noise and that chord, and by -0.7 to +1.5 dB on the
   Poly-78 patch Rule the World Chords (+1.5 with both buttons in); summed to mono it loses up to 2.7 dB. It costs 0.09 % of a core. The original's noise is left out. Evidence: `crates/synth-dsp/src/fx/tests.rs`
   (`the_classic_sweeps_...`), `cargo run --release -p synth-dsp --example fx_cost`.
+
+## Effects to build
+
+For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
+
+- **F-563** (2026-12-30, unverified, sourced) For most of the pedals and studio units wanted, a schematic, manual, patent or redraw can be had. Seen: Uni-Vibe, FSH-1, CE-1, LA-2A, Pultec EQP-1A (its amplifier), Neve 1073 (its cards as boxes), Fairchild 670.
+  Not found: anything on the DigiTech Whammy's program, a maker's document for the Harmonic Percolator, a factory schematic of the Boss HM-2, a free one of the Binson Echorec. Evidence: `notes/next-effects.md`. Affects: what to build next.
+- **F-564** (2026-12-30, unverified, sourced) Free recordings of a real studio compressor exist: the LA-2A in [SignalTrain](https://huggingface.co/datasets/drscotthawley/SignalTrain-LA2A), CC BY 4.0, about 20 GB, with the dry sound. Not downloaded.
+  None found for the 1176, the Fairchild, the Pultec or a tape recorder. Affects: the order in `notes/next-effects.md`.
+- **F-565** (2026-12-30, estimate) The Uni-Vibe's two notches, calculated from its parts and one unit's measured ranges: 167 Hz and 9.5 kHz with the lamp bright, 8 and 412 Hz with the sensors at their mean, and one at 33 Hz in the dark. The upper is 17 dB deep.
+  No sound of a real unit was measured. Evidence: `scripts/vibe_notches.py`. Affects: Phase-Se68.
+- **F-566** (2026-12-30, estimate) Calculated: equation 20 of the paper on the Uni-Vibe (DAFx-19, paper 31) lacks the factor tan() of the corner: as printed, with the sensors at their mean and at 48 kHz, the four stages are 34 to 158 dB too loud from 5 kHz down to 50 Hz, and with it they agree with the circuit to 0.01 dB.
+  Its correction of each stage at its own corner puts the highest notch 12.9 % high at 96 kHz; plain steps put it 3.1 % low, and 10.6 % low at 48 kHz. Evidence: `scripts/vibe_notches.py`. Affects: Phase-Se68 runs at double rate with plain steps.
+- **F-567** (2026-12-30, unverified, sourced) In that paper's listening tests (20 people, three guitar passages) the authors' model was rated nearest to the measured Uni-Vibe in two and second in the third; a second original was rated further from it than the model each time.
+  The authors suspect that the second was out of specification. Affects: how close is close enough.
 
 ## Vocoder
 
@@ -1534,6 +1549,10 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
 
 ## History
 
+- **F-123** (2026-12-29, unverified, sourced) The CE-1's delay and sweep ranges were found only second-hand. A real CE-3 pedal has been
+  recorded with its dry signal, under CC BY 4.0. The Solina's ensemble has now been measured (F-119). Evidence:
+  `notes/vintage-choruses.md`.
+  Superseded by F-561 and F-562 (2026-12-30): the CE-1's delay is confirmed from its factory schematic.
 - **F-345** (2026-12-29, unverified, sourced) The Specification and the Manual are complete for what each module does, its ranges, levels and connections, and not for its circuit. The [schematics scan](https://elektrotanya.com/ems_synthi_100_sch.pdf/download.html)
   (63 pages) and that of the Sequencer 256 are behind a check for people only and were not read. For each module:
 
