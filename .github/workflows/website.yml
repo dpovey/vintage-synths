@@ -8,9 +8,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: website-${{ github.ref }}
-  cancel-in-progress: false
 jobs:
   # new work waits for the release that ships it, so other changes in site.json don't publish either
   release:
@@ -83,6 +80,10 @@ jobs:
     if: github.ref == 'refs/heads/main'   # run on another branch, it only tries the build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # only this job waits its turn: a run that finds the release unchanged must not take a release's place in the queue
+    concurrency:
+      group: website
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write

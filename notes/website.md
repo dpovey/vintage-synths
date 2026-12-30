@@ -60,6 +60,7 @@ It names the file to change. The likely ones:
      goes too. The check stops at a heading it doesn't know, so that a warning can't go missing.
    - `release` in `site/site.json`: `version`, `beta`, and for each file its `tag`, name, `bytes` and `sha256`. The notes must have the same names and numbers. No Windows file: `"windows": null`.
 3. That push starts the run: watch it under Actions > Website. It downloads both files as a visitor would and compares them with `site.json`. If anything differs it stops, and the site stays as it was.
+   If what you then correct isn't `release` itself, push it and start the workflow by hand on main: no run starts by itself for it.
 
 "unsigned" in the Mac file's name says that macOS will block it; then the notes must have that section, and otherwise not. `"out": false` takes the downloads off the page, but the site isn't published like that.
 
@@ -76,4 +77,4 @@ To take the site down, choose Unpublish site in the repository's settings, under
 
 ## A song video
 
-Add it to `videos` in `site/site.json`: `{"title": "", "address": "", "picture": ""}`, with the picture a file in `site/`. The section appears with the first one.
+Add it to `videos` in `site/site.json`: `{"title": "", "address": "", "picture": ""}`, with the picture a file in `site/`. The section appears with the first one, at the next release or run by hand.
