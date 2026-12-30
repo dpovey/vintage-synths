@@ -194,9 +194,9 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
             Kind::Tuning => {
                 p.thin(m + vec2(r + 12.0, -9.0), Align2::LEFT_CENTER, c.label, 13.0, true);
                 p.thin(m + vec2(r + 12.0, 6.0), Align2::LEFT_CENTER, &q.text(q.value()), 11.5, true);
-                words(p, m + vec2(r + 62.0, 0.0), Align2::LEFT_CENTER, "RECREATES THE RADIOPHONIC\nWORKSHOP'S FAULT, USING\nEVIDENCE FROM A 1982 FILM", 9.5);
+                words(p, m + vec2(r + 98.0, 0.0), Align2::LEFT_CENTER, "RECREATES THE RADIOPHONIC\nWORKSHOP'S FAULT, USING\nEVIDENCE FROM A 1982 FILM", 9.5);
                 p.thin(m + vec2(-15.0, r + 12.0), Align2::CENTER_CENTER, "NONE", 9.0, true);
-                p.thin(m + vec2(19.0, r + 12.0), Align2::CENTER_CENTER, "BAD", 9.0, true);
+                p.thin(m + vec2(19.0, r + 12.0), Align2::CENTER_CENTER, "MANY", 9.0, true);
             }
             _ => {
                 words(p, m + vec2(-r - 5.0, -r - 1.0), Align2::RIGHT_CENTER, c.label, 11.5);

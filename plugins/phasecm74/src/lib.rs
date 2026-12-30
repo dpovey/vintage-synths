@@ -62,7 +62,7 @@ impl Effect for PhaseCm74 {
                     .place(285.0, 70.0, c(Ix::follow, "CONTROL\nSENSITIVITY", Kind::Knob))
                     .place(515.0, 142.0, c(Ix::delay, "DELAY\nBIAS", Kind::Silver(true)))
                     .place(236.0, 258.0, c(Ix::output, "", Kind::Switch(&["DIRECT\nSIGNAL", "BOTH", "DELAYED\nSIGNAL"])))
-                    .place(392.0, 252.0, c(Ix::fault, "FAULT", Kind::Tuning)),
+                    .place(371.0, 252.0, c(Ix::fault, "FIREWORKS", Kind::Tuning)),
             ]],
         }
     }

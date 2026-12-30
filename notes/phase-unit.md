@@ -1,6 +1,6 @@
 # Phase-Cm74: the circuit, and the fault in the film
 
-Phase-Cm74 is modelled on the Countryman 968, a phase shifter of about 1974. Its FAULT recreates one unit in particular: the BBC Radiophonic Workshop's, which "had gone wrong" and gave the explosion of the Doctor Who theme its "fireworks". The evidence is a 1982 BBC film, in which that unit is heard and seen.
+Phase-Cm74 is modelled on the Countryman 968, a phase shifter of about 1974. Its FIREWORKS knob, the parameter Fault, recreates the fault of one unit in particular: the BBC Radiophonic Workshop's, which "had gone wrong" and gave the explosion of the Doctor Who theme its "fireworks". The evidence is a 1982 BBC film, in which that unit is heard and seen.
 How to use ours is in the [manual](../plugins/phasecm74/README.md). Diagram: [phase-unit-flow.html](phase-unit-flow.html); select a box for what the 968 does and what ours does.
 
 ## Sources
@@ -80,8 +80,8 @@ When the whistles come is a rule we fitted: from 4 dB below the sound's peak, in
 | Question | Choice | Why |
 |---|---|---|
 | Keep the plain delay? | no, not even as an option | The 968 has none, and an option would need another control. None of our patches uses the effect |
-| One FAULT knob or two? | one: how many whistles, up to the film's | Their level and shape were steady in the film |
-| The old FAULT's crackle and leak? | gone | Nothing in the film shows either |
+| One FIREWORKS knob or two? | one: how many whistles, up to the film's | Their level and shape were steady in the film |
+| The old fault's crackle and leak? | gone | Nothing in the film shows either |
 | How loud is a whistle? | in proportion to the sound's peak | The film fits this and a fixed level about equally; this way a quiet track isn't drowned |
 | What of the hiss after each whistle? | left out | It may be the film's own noise reduction |
 | Draw it with `synth-schematic`? | not yet | It would need new parts there and in the page's own calculation: amplifiers, light sensors and the lamp driver |
