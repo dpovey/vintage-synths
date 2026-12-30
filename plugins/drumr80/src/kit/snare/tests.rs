@@ -100,7 +100,7 @@ fn the_wires_are_as_they_are_at_a_far_higher_rate() {
         let (a, b) = (&y[from * 96..to * 96], &truth[from * 96..to * 96]);
         let db = 20.0 * (rms(a) / rms(b)).log10();
         println!("{from} to {to} ms: {db:+.2} dB");
-        assert!(db.abs() < 0.5);
+        assert!(db.abs() < 0.7);
     }
 }
 

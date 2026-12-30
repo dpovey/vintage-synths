@@ -1,7 +1,7 @@
 //! A linear circuit from its parts list: resistors, capacitors, ideal op-amps and transistors at a fixed operating point, driven by
 //! currents and voltages.
 //! For a network whose stages load each other, where separate filters would be wrong. `Circuit` is the drawing; `build`
-//! turns it into a small state-space filter with one state for each capacitor (trapezoidal rule).
+//! turns it into a small state-space filter with one state for each capacitor (trapezoidal rule, but for those that are `emptied`).
 //!
 //! A part that is not linear can join in from outside. Make its current an input; `outputs` without that current then gives the voltage
 //! the part sees and `through` the resistance it sees it through, from which the part works out its current for `advance`.
@@ -17,7 +17,7 @@ pub struct Circuit {
     pub(crate) resistors: Vec<(Node, Node, f64)>,
     pub(crate) capacitors: Vec<(Node, Node, f64)>,
     /// See `emptied`.
-    emptied: Vec<Node>,
+    emptied: Vec<(Node, Node)>,
     /// Base, collector, emitter and transconductance.
     pub(crate) transistors: Vec<(Node, Node, Node, f64)>,
     /// What is not linear, for `solver`; `build` knows nothing of them.
@@ -43,17 +43,17 @@ impl Circuit {
     pub fn capacitor(&mut self, a: Node, b: Node, farads: f64) {
         self.capacitors.push((a, b, farads));
     }
-    /// Says that something empties what this node holds against ground within a sample. The trapezoidal rule, which is right for all else, then swings from
-    /// sample to sample, and a transistor there amplifies the swing until the sound is another one. So these capacitors step by one that
-    /// only follows (backward Euler).
-    pub fn emptied(&mut self, a: Node) {
-        self.emptied.push(a);
+    /// Says that something changes the charge between these two nodes within a sample, as a transistor does that shorts it. The trapezoidal rule, which is
+    /// right for all else, then swings from sample to sample, and a transistor there amplifies the swing until the sound is another one. So the capacitors
+    /// between them step by one that only follows (backward Euler).
+    pub fn emptied(&mut self, a: Node, b: Node) {
+        self.emptied.push((a, b));
     }
     /// How capacitor `i` steps. With `k` for this, it conducts `g`, `k` times its farads by the sample rate, and after a sample at `v` volts its state is
     /// `k g v` less `k - 1` times what it was. 2 is the trapezoidal rule, 1 backward Euler.
     pub(crate) fn steps(&self, i: usize) -> f64 {
         let (a, b, _) = self.capacitors[i];
-        if self.emptied.iter().any(|e| (a, b) == (*e, GROUND) || (a, b) == (GROUND, *e)) { 1.0 } else { 2.0 }
+        if self.emptied.iter().any(|e| *e == (a, b) || *e == (b, a)) { 1.0 } else { 2.0 }
     }
     pub(crate) fn rates(&self, sample_rate: f64) -> Vec<f64> {
         self.capacitors.iter().enumerate().map(|(i, c)| self.steps(i) * c.2 * sample_rate).collect()
@@ -215,7 +215,8 @@ impl<const N: usize, const M: usize> Filter<N, M> {
     pub fn reset(&mut self) {
         self.s.fill(0.0);
     }
-    /// Charges the capacitor that was added as the `i`th: `x` is twice its farads by the sample rate by the volts across it.
+    /// Charges the capacitor that was added as the `i`th: `x` is twice its farads by the sample rate by the volts across it, once if it is
+    /// `emptied`.
     pub fn charge(&mut self, i: usize, x: f32) {
         self.s[i] = x;
     }
@@ -243,7 +244,7 @@ mod tests {
         let (a, b) = (c.node(), c.node());
         c.resistor(a, GROUND, 1e3);
         c.capacitor(a, GROUND, 10e-9);
-        c.emptied(a);
+        c.emptied(a, GROUND);
         // one from there to elsewhere, and another node's, are as they were
         c.capacitor(a, b, 1e-9);
         c.resistor(b, GROUND, 1e6);

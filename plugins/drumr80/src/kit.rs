@@ -177,9 +177,6 @@ impl<const N: usize, const M: usize> Dial<N, M> {
         }
         &mut self.at[self.now]
     }
-    fn reset(&mut self) {
-        self.at[self.now].reset();
-    }
 }
 
 /// An op-amp whose feedback is a bridged T: `r` across, `a` from its minus input to the middle, `b` from there to the output, which is the
@@ -993,7 +990,7 @@ impl Kit {
     /// Samples that found no answer, and were silent.
     #[cfg(test)]
     pub fn missed(&self) -> usize {
-        self.toms.iter().flat_map(|t| &t.body).map(|b| b.missed).sum::<usize>() + self.rim.snap.missed + self.maracas.out.missed
+        self.toms.iter().flat_map(|t| &t.body).map(|b| b.missed).sum::<usize>() + self.snare.missed() + self.rim.snap.missed + self.maracas.out.missed
             + self.cymbal.high.missed + self.cymbal.mid.missed + self.cymbal.dull.missed + self.open.out.missed + self.closed.body.missed
     }
     /// One sample of each channel that is `awake`, in volts at its own output jack.

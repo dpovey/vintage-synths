@@ -14,7 +14,7 @@ fn everything() -> (Circuit, Node, Node) {
     c.swept(a, b, 680.0);
     c.capacitor(b, GROUND, 100e-9);
     // one capacitor that steps by the other rule
-    c.emptied(b);
+    c.emptied(b, GROUND);
     c.pair(b, GROUND, &[(b, GROUND, 0.01), (GROUND, out, 1.0)], 1e-3, 0.0517);
     c.resistor(out, GROUND, 4.7e3);
     c.capacitor(out, b, 1e-9);

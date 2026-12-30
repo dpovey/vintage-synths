@@ -41,7 +41,7 @@ LEVEL up and the other knobs in the middle.
 | Sound | Time to a tenth, ms: notes | Ours | Volts: notes | Ours |
 |---|---|---|---|---|
 | Bass drum | 300 (50 to 800 with DECAY) | 331 (43 to 1214) | 3.5 | 5.0 |
-| Snare drum | 60 | 66 | 3 | 3.1 |
+| Snare drum | 60 | 73 | 3 | 2.8 |
 | Low, mid, hi tom | 200, 130, 100 | 187, 125, 97 | 3.5, 3, 3.5 | 4.9, 4.6, 5.0 |
 | Low, mid, hi conga | 180, 100, 80 | 213, 103, 103 | 3.5, 3, 3.5 | 3.7, 2.4, 3.8 |
 | Rim shot | 10 | 11 | 3 | 3.8 |
@@ -49,9 +49,9 @@ LEVEL up and the other knobs in the middle.
 | Hand clap | 100 | 57 | 6 | 5.0 |
 | Maracas | 25 to 35 | 22 | 3 | 3.8 |
 | Cow bell | 50 | 130 | 3.5 | 4.2 |
-| Cymbal | 800 (350 to 1200) | 570 (288 to 954) | 3.5 | 3.5 |
-| Open hi-hat | 450 (90 to 600) | 463 (89 to 642) | 3.5 | 4.1 |
-| Closed hi-hat | 50 | 43 | 3 | 2.5 |
+| Cymbal | 800 (350 to 1200) | 512 (244 to 743) | 3.5 | 3.4 |
+| Open hi-hat | 450 (90 to 600) | 465 (91 to 642) | 3.5 | 3.6 |
+| Closed hi-hat | 50 | 44 | 3 | 2.1 |
 
 The cow bell is furthest off; the recorded units' cow bell takes 122 ms, near ours. These times end where the wave's peaks last reach a tenth, as on a scope; [recordings.md](recordings.md#drum-r80-and-the-tr-808) goes by the energy in 20 ms, by which our cow bell takes 168 ms. It falls fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
 Pitches are within 4 % of what the parts give: 49 to 52 Hz for the bass drum, for which the notes' table has 56.
@@ -62,7 +62,7 @@ The hi-hats and the cymbal come out of our circuits up to 1.7 times too loud, by
 
 - **Folding:** the six oscillators' strongest line that comes back from above the sample rate is 66 dB below their loudest; the cow bell's is 51 dB below, close beside its 800 Hz. Hi-hats and
   cymbal are within 3 dB, in each third of an octave down to 30 dB below the strongest, of what they are at eight times the rate.
-- **CPU:** 7 % of one core of an M5 Pro for a beat of bass drum, snare drum and hi-hats, 23 % with every sound on every step at 48 kHz, 0.2 % when nothing sounds. The cymbal is the dearest sound, 8 %, then the snare drum, 4 %.
+- **CPU:** 5 % of one core of an M5 Pro for a beat of bass drum, snare drum and hi-hats, 23 % with every sound on every step at 48 kHz, 0.2 % when nothing sounds. The cymbal is the dearest sound, 8 %, then the snare drum, 4 %.
 - **Loudness:** kits play between −23.1 and −19.3 LUFS, with true peaks up to −1.6 dBTP ([all patches](levels.md)).
 
 ## Not covered

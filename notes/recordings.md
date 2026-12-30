@@ -262,8 +262,8 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
 | Rim shot, claves, maracas, cow bell | 9, 22, 20, 122 ms | 10, 29, 18, 168 ms | the same |
 | Cow bell's two tones | 824 and 558 Hz; the early unit 883 and 608 | 800 and 540 Hz | the same |
 | Snare drum's shells | 172 and 340 Hz; the early unit 186 and 339, the third 175 and 328 | 250 and 498 Hz | 174 and 336 Hz |
-| Snare drum, a tenth after, TONE at 50 %, SNAPPY at 0, 50 and 100 % | 57, 61, 78 ms | 46, 50, 49 ms | 61, 65, 74 ms |
-| Snare drum at 4 kHz with SNAPPY at 25 %, over five settings of TONE | 25 to 32 dB below the whole | 10 to 16 dB more than there | within 1.5 dB of it |
+| Snare drum, a tenth after, TONE at 50 %, SNAPPY at 0, 50 and 100 % | 57, 61, 78 ms | 46, 50, 49 ms | 61, 66, 77 ms |
+| Snare drum at 4 kHz with SNAPPY at 25 %, over five settings of TONE | 25 to 32 dB below the whole | 10 to 16 dB more than there | within 2 dB of it |
 | Closed hi-hat | 40 ms; the early unit 48 to 50; service notes 50 | 33 ms | 43 ms |
 | Open hi-hat, DECAY at 75 % | 471 ms | 646 ms | the same |
 | Cymbal, TONE and DECAY both at 50, 75 and 100 % | 563, 527, 293 ms | 604, 506, 246 ms | the same |
@@ -274,13 +274,13 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
 - **SNAPPY.** The drum's tones and its wires were measured apart, in octaves from 1 to 16 kHz over time, with LEVEL full as on his unit. With the printed parts the wires were 13 dB too loud with SNAPPY at 25 %, and 4 to 6 dB weak from 40 ms on with it further up.
   Changing two values brought the first 110 ms within 1.5 dB with SNAPPY at 50 % or more. Heard blind beside his unit that was closer at all four settings, and his still rang slightly longer at 25, 50 and 75 %.
 - **The wires' tail.** His fall ever more slowly, and at 240 ms are still there: 45 to 60 dB below the shells at 1 to 8 kHz. Ours stopped. It isn't his room or noise: with SNAPPY at 0 the same band is more than 10 dB lower, and flat. Nor is it compression: his shells fall like ours. The diode D54, before the wires' transistor Q48, accounts for it.
-  The envelope's capacitor C51 empties through it, and the less voltage is left, the less current it lets through. Ours had dropped a fixed 0.57 V there. With the diode and the transistor solved as parts and three values fitted to this unit, the wires are within 2 dB of his, averaged over the three octaves from 1 to 8 kHz, in each of eight stretches from 3 to 240 ms and at each of the four settings of SNAPPY. The three are C51 at 0.6 µF for the printed 0.47, 0.28 V lost on the way to it, and a leak of 1 MΩ across it. The last hardly matters before 100 ms.
-  What was heard blind beside his unit at 25, 50 and 75 %, and was closer again every time, had a formula for the transistor and other fitted values, and was up to 3 dB strong from 2 to 8 kHz after 70 ms; now that is within 1.5. On a plain stroke SNAPPY brings in no wires below about 20 %; none of the recordings has it between 0 and 25 %, or says which strokes are accented. Lowering their level alone had been heard as worse, because the tail was then 6 to 8 dB weak.
+  The envelope's capacitor C51 empties through it, and the less voltage is left, the less current it lets through. Ours had dropped a fixed 0.57 V there. With the diode and the transistor solved as parts and three values fitted to this unit, the wires are within 2 dB of his, averaged over the three octaves from 1 to 8 kHz, in each of eight stretches from 3 to 240 ms and at each of the four settings of SNAPPY. The three are C51 at 0.6 µF for the printed 0.47, 0.28 V lost on the way to it, and a leak of 1.4 MΩ across it. The last hardly matters before 100 ms.
+  What was heard blind beside his unit at 25, 50 and 75 %, and was closer again every time, had a formula for the transistor and other fitted values, and is not this version. Left over: from 2 to 8 kHz alone they are up to 2.7 dB strong after 70 ms, and from 8 to 16 kHz up to 3.6. On a plain stroke SNAPPY brings in no wires below about 20 %; none of the recordings has it between 0 and 25 %, or says which strokes are accented. Lowering their level alone had been heard as worse, because the tail was then 6 to 8 dB weak.
 - **The closed hi-hat** has 0.55 µF where the schematic prints 0.47, an electrolytic capacitor with a wide tolerance. That gives 43 ms, between the two units.
 - **The tones of cow bell, hats and cymbal** differ between units by up to 10 %, so ours stay. So does the cymbal's length: within 16 % with both knobs alike, up to 42 % long at low TONE and 24 % short at full.
 - **The open hi-hat** is longer in ours than in Fischer's, but the service notes give 450 ms for the middle and the early unit reaches about 730 at full. It stays.
 - **The bass drum** starts a little differently: in Fischer's strokes the third half-cycle is as tall as the first, in ours 0.71 to 0.76 of it. With DECAY in the middle his lasts longer than ours, which has the service notes' 300 ms.
-- **The snare's wires and the hand clap** are brighter in ours at 16 kHz: 1 to 3 dB for the wires, and 5 to 9 for the clap.
+- **The snare's wires and the hand clap** are brighter in ours at 16 kHz: 1 to 4.4 dB for the wires, and 5 to 9 for the clap.
 
 ## Hybrid-R87 and the D-550
 

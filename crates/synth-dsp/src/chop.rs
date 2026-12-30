@@ -38,7 +38,8 @@ impl Chop {
         c.resistor(supply, base, self.bias);
         c.resistor(emitter, GROUND, Self::EMITTER);
         c.capacitor(collector, base, Self::WITHIN);
-        c.emptied(x);
+        c.emptied(collector, base);
+        c.emptied(x, GROUND);
         let [amperes, gain, reverse] = Self::TRANSISTOR;
         c.npn(base, collector, emitter, amperes, gain, reverse);
         c.diode(x, collector, Self::DIODE[0], Self::DIODE[1]);

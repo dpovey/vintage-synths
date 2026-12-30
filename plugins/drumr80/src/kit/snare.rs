@@ -125,7 +125,7 @@ fn wires() -> Block {
         }),
         Block::Tap("envelope", "Wires’ envelope, C51"),
         capacitor(0.6e-6, noted("The wires’ envelope", "Holds the charge that the noise is chopped from: it empties and the wires fade. 0.47 µF is printed; with that they were gone too soon beside a recorded unit, and a quarter more is within an old electrolytic’s tolerance (F-618).").number("C51").origin(Origin::Ours)).to_ground(),
-        resistor(1e6, noted("Leak", "Not a part in the original: what leaks out of C51. It hardly matters until the diode is almost shut, and then ends the tail as in a recorded unit (F-618).").origin(Origin::Ours)).to_ground(),
+        resistor(1.4e6, noted("Leak", "Not a part in the original: what leaks out of C51. It hardly matters until the diode is almost shut, and then ends the tail as in a recorded unit (F-618).").origin(Origin::Ours)).to_ground(),
         resistor(15e3, noted("Envelope smoothing", smooth)).into(),
         Block::Tap("smoothed", "Smoothed envelope"),
         capacitor(0.1e-6, noted("Envelope smoothing", "With the 15 kΩ before it, it takes the click off the start.")).to_ground(),
@@ -221,6 +221,11 @@ impl Snare {
         wires.clone_from(&rest.wires);
         *held = rest.held;
         level.clone_from(&rest.level);
+    }
+    /// Samples that found no answer, and were silent.
+    #[cfg(test)]
+    pub fn missed(&self) -> usize {
+        self.wires.missed
     }
     pub fn next(&mut self, noise: f32, tone: Knob, snappy: Knob, level: Knob, sr: f32) -> f32 {
         let pulse = self.pulse.next();

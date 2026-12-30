@@ -108,7 +108,7 @@ function simulate(D,at,volts,values){
  for(const c of chopper){keep(c.noise);keep(c.base);keep(c.emitterNet);keep(c.collector);keep(c.supply).fill(15)}
  const see=a=>{let q=0;const z=Z[a];for(let j=0;j<N;j++)q+=z[j]*rhs[j];return q},next=hiss(),len=Math.round(.001*SR);
  // the line behind its resistance, the collector, the base and the emitter; its junctions are base to emitter, base to collector, and the diode before it
- for(const c of chopper){c.i=X(c.at);c.rx=Z[c.i][c.i];c.gc=2*val(c.couple)*SR;c.gw=2*WITHIN*SR;c.gb=1/val(c.bias);const gx=1/c.rx,ge=1/val(c.emitter);
+ for(const c of chopper){c.i=X(c.at);c.rx=Z[c.i][c.i];c.gc=2*val(c.couple)*SR;c.gw=WITHIN*SR;c.gb=1/val(c.bias);const gx=1/c.rx,ge=1/val(c.emitter);
   c.z=invert([[gx,0,0,0],[0,c.gw,-c.gw,0],[0,-c.gw,c.gw+c.gb+c.gc,0],[0,0,0,ge]]);c.sc=c.gc*REST;c.sw=0;c.v=[0,0,0];
   c.sees=c.z.map(z=>[z[3]*(1+1/GAIN)-z[1]-z[2]/GAIN,z[1]*(1+1/REV)-z[3]-z[2]/REV,z[1]-z[0]]);
   const s=c.sees;c.m=[0,1,2].map(j=>[s[2][j]-s[3][j],s[2][j]-s[1][j],s[0][j]-s[1][j]])}
@@ -126,7 +126,7 @@ function simulate(D,at,volts,values){
     v[j]=far<=5e-4*VT||!(t>f&&t>5*VT&&t-f>2*VT)?t:f>0?f+VT*Math.log1p((t-f)/VT):VT*Math.log1p(t/VT)}
    if(far<=5e-4*VT)break}
   const i=v.map((v,j)=>amps[j]+slope[j]*v),w=at.map((a,n)=>a+c.sees[n][0]*i[0]+c.sees[n][1]*i[1]+c.sees[n][2]*i[2]);
-  c.sc=2*c.gc*(w[2]-x)-c.sc;c.sw=2*c.gw*(w[1]-w[2])-c.sw;c.w=w;return i[2]};
+  c.sc=2*c.gc*(w[2]-x)-c.sc;c.sw=c.gw*(w[1]-w[2]);c.w=w;return i[2]};
  for(let i=-warm;i<n;i++){
   const pulse=i>=0&&i<len?volts:0,noise=next();rhs.fill(0);
   for(let c=0;c<caps.length;c++){const[a,b]=caps[c];if(inj(a))rhs[a]+=S[c];if(inj(b))rhs[b]-=S[c]}

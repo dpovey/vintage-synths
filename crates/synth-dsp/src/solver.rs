@@ -1,7 +1,7 @@
 //! Solves circuits with parts that are not linear, as whole circuits or as modules that are solved each on its own and linked.
 //!
 //! `Module` is a `Circuit` with its bending parts (`Circuit::pair`, `diode`) and resistors that move (`swept`). At each sample it takes every such part as
-//! a straight line through where it was, solves, and repeats until nothing moves (Newton's method, trapezoidal rule).
+//! a straight line through where it was, solves, and repeats until nothing moves (Newton's method; the trapezoidal rule, but for what is `emptied`).
 //!
 //! `Linked` joins modules. In each round a module only says what its outputs come to for what comes in: so much, and so much more for each unit. The
 //! links are then a small system of their own, and what they find goes back into the modules. That is the same calculation as for the whole circuit in
@@ -312,7 +312,8 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     pub fn input(&mut self, i: usize, x: f64) {
         self.x[i] = x;
     }
-    /// Charges the capacitor that was added as the `i`th: `x` is twice its farads by the sample rate by the volts across it.
+    /// Charges the capacitor that was added as the `i`th: `x` is twice its farads by the sample rate by the volts across it, once if it is
+    /// `emptied`.
     pub fn charge(&mut self, i: usize, x: f64) {
         self.s[i] = x;
     }
