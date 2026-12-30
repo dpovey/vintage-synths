@@ -1,5 +1,6 @@
 //! Phase-Cm74: a phaser whose notches follow the level of the sound, based on the Countryman 968. The sound is
-//! `synth_dsp::fx::phase`, which every synth also has among its effects.
+//! `synth_dsp::fx::phase`, which every synth also has among its effects. Its fault recreates the BBC Radiophonic Workshop's, from the evidence of a
+//! 1982 film.
 
 use nih_plug::prelude::*;
 use std::sync::Arc;

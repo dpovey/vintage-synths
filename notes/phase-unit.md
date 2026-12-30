@@ -1,6 +1,6 @@
 # Phase-Cm74: the circuit, and the fault in the film
 
-Phase-Cm74 is modelled on the Countryman 968, a phase shifter of about 1974. A 1982 BBC film shows one that "had gone wrong" and gave the explosion of the Doctor Who theme its "fireworks".
+Phase-Cm74 is modelled on the Countryman 968, a phase shifter of about 1974. Its FAULT recreates one unit in particular: the BBC Radiophonic Workshop's, which "had gone wrong" and gave the explosion of the Doctor Who theme its "fireworks". The evidence is a 1982 BBC film, in which that unit is heard and seen.
 How to use ours is in the [manual](../plugins/phasecm74/README.md). Diagram: [phase-unit-flow.html](phase-unit-flow.html); select a box for what the 968 does and what ours does.
 
 ## Sources
