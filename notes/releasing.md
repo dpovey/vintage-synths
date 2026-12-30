@@ -71,7 +71,7 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
 4. Run `scripts/release/ids.py BUILD/out/ids.txt --keep` and commit `scripts/release/ids.txt`. From then on the Mac check fails if an ID has gone or changed, or if
    a new parameter comes before an old one in the [Audio Unit's list](packaging.md#a-parameters-place-in-the-list).
 
-5. Change the version and what doesn't work in the [README](../README.md#download), and the website by [its steps for a release](website.md#a-new-release).
+5. Change the version and what doesn't work in the [README](../README.md#download), and the website by [its steps for a release](website.md#a-new-release). Until then the site doesn't change.
 
 ## What the install page says about Windows
 

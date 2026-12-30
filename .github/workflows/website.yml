@@ -1,19 +1,37 @@
 # Makes the website with site/build.py and puts it on GitHub Pages: notes/website.md.
-# By itself when something the site shows changes on main, or by hand: Actions > Website > Run workflow.
+# By itself when a push to main changes the release in site/site.json, or by hand: Actions > Website > Run workflow.
 name: Website
 on:
   push:
     branches: [main]
-    paths: [site/**, logo/**, app/icon/icon.svg, app/src/synths.rs, demo/**, patches/**, README.md, notes/release-*.md, notes/recordings.md, docs/**, web/**, crates/**, plugins/**, vendor/**, Cargo.toml, Cargo.lock, THIRD-PARTY.txt, scripts/synth, scripts/sounds.py, scripts/pictures.py, scripts/anchors.py, .github/workflows/website.yml]
+    paths: [site/site.json]
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: website-${{ github.ref }}
-  cancel-in-progress: false
 jobs:
+  # new work waits for the release that ships it, so other changes in site.json don't publish either
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.compare.outputs.go }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: compare
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo go=yes >> "$GITHUB_OUTPUT"; exit; fi
+          git fetch -q --depth 1 origin "$BEFORE"
+          was=$(git show "$BEFORE:site/site.json" | jq -cS .release)
+          now=$(jq -cS .release site/site.json)
+          if [ "$was" = "$now" ]; then echo "The release is the same: nothing to publish."; else echo go=yes >> "$GITHUB_OUTPUT"; fi
   # the synths for a browser, some in each job
   synths:
+    needs: release
+    if: needs.release.outputs.go == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -62,6 +80,10 @@ jobs:
     if: github.ref == 'refs/heads/main'   # run on another branch, it only tries the build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # only this job waits its turn: a run that finds the release unchanged must not take a release's place in the queue
+    concurrency:
+      group: website
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
