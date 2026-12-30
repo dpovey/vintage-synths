@@ -15,7 +15,7 @@ pub trait Effect: 'static {
     const NAME: &'static str;
     const CLAP_ID: &'static str;
     const DESCRIPTION: &'static str;
-    /// The parameters' ids in the order `Params` declares them; `params!` makes both this and the numbering.
+    /// The parameters' ids in the order `Params` declares them; `settings!` makes both this and the numbering.
     const IDS: &'static [&'static str];
     /// The ids of the parameters that came after a release, in the order they came: an Audio Unit lists them last.
     const ADDED: &'static [&'static str] = &[];
@@ -84,14 +84,19 @@ impl<E: Effect> Unit for E {
     }
 }
 
+#[doc(hidden)]
+pub const fn named<U: Unit>() {}
+
 /// Exports an effect as a plug-in, if the crate's `plugin` feature is on.
 #[macro_export]
 macro_rules! export_effect {
     ($effect:ident) => {
+        // the entry points below are left out of an ordinary build, and then nothing else would name it
+        const _: () = $crate::outboard::named::<$effect>();
         #[cfg(feature = "plugin")]
         use $crate::outboard::Outboard;
         #[cfg(feature = "plugin")]
-        nih_export_clap!(Outboard<$effect>);
+        ::nih_plug::nih_export_clap!(Outboard<$effect>);
         #[cfg(feature = "plugin")]
         clap_wrapper::export_auv2!();
         #[cfg(feature = "plugin")]
@@ -161,6 +166,7 @@ impl<U: Unit> Outboard<U> {
     pub fn check_panel() {
         let s = Self::default();
         synth_panel::check::panel(&s.panel_editor());
+        if std::env::var_os("LIST_PARAMETERS").is_some() { crate::list_parameters(U::NAME, &*s.params) }
         let mut on_panel: Vec<usize> = U::panel().rows.iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect();
         on_panel.sort();
         assert_eq!(on_panel, (0..U::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");

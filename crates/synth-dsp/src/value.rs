@@ -21,6 +21,17 @@ impl Value for usize {
         plain as usize
     }
 }
+/// A number from an original's memory, which counts in whole steps.
+impl Value for u8 {
+    fn of(plain: f32) -> Self {
+        plain as u8
+    }
+}
+impl Value for i8 {
+    fn of(plain: f32) -> Self {
+        plain as i8
+    }
+}
 macro_rules! units { ($($unit:ident)*) => { $(impl Value for $unit {
     fn of(plain: f32) -> Self {
         Self(plain)

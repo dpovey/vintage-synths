@@ -47,8 +47,8 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/tape70.png" width="200" alt="Tape-70">](plugins/tape70/README.md) | [Tape-70](plugins/tape70/README.md) | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed |
 | [<img src="demo/small/ensemblea74.png" width="200" alt="Ensemble-A74">](plugins/ensemblea74/README.md) | [Ensemble-A74](plugins/ensemblea74/README.md) | the ensemble in the ARP Solina String Ensemble | three detuned copies of the sound |
 | [<img src="demo/small/phasecm74.png" width="200" alt="Phase-Cm74">](plugins/phasecm74/README.md) | [Phase-Cm74](plugins/phasecm74/README.md) | Countryman 968 | a phaser for any track that follows how loud the sound is, with a recreation of the BBC Radiophonic Workshop's faulty one |
-| [<img src="demo/small/pitchev75.png" width="200" alt="Pitch-Ev75">](plugins/pitchev75/README.md) | [Pitch-Ev75](plugins/pitchev75/README.md) | Eventide H910 Harmonizer | two pitch shifters with delay and feedback: widens, shimmers and climbs; comes after 0.2.1, not yet tried in Logic |
-| [<img src="demo/small/talke76.png" width="200" alt="Talk-E76">](plugins/talke76/README.md) | [Talk-E76](plugins/talke76/README.md) | EMS Vocoder (5000) | a bigger vocoder: 22 bands, a patchboard of many pins, a pitch extractor and a frequency shifter; comes after 0.2.1, not yet tried in Logic |
+| [<img src="demo/small/pitchev75.png" width="200" alt="Pitch-Ev75">](plugins/pitchev75/README.md) | [Pitch-Ev75](plugins/pitchev75/README.md) | Eventide H910 Harmonizer | two pitch shifters with delay and feedback: widens, shimmers and climbs; not yet tried in Logic |
+| [<img src="demo/small/talke76.png" width="200" alt="Talk-E76">](plugins/talke76/README.md) | [Talk-E76](plugins/talke76/README.md) | EMS Vocoder (5000) | a bigger vocoder: 22 bands, a patchboard of many pins, a pitch extractor and a frequency shifter; not yet tried in Logic |
 | [<img src="demo/small/talke77.png" width="200" alt="Talk-E77">](plugins/talke77/README.md) | [Talk-E77](plugins/talke77/README.md) | EMS Vocoder 2000 | makes a chord or another synth speak with a voice; not yet tried in Logic |
 | [<img src="demo/small/chorusr82.png" width="200" alt="Chorus-R82">](plugins/chorusr82/README.md) | [Chorus-R82](plugins/chorusr82/README.md) | the chorus in the Roland Juno-60 | a slow or a faster stereo chorus |
 
@@ -63,11 +63,11 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 ## Download
 
-**[Version 0.2.1](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.1)** is a beta. The Mac installer is signed, and checked by Apple. The Windows one is unsigned, and nobody has played it on a real PC.
+**[Version 0.3.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.3.0)** is a beta. The Mac installer is signed, and checked by Apple. The Windows one is unsigned, and nobody has played it on a real PC.
 
-- **If you have 0.2.0,** whose panels stayed empty after the first one on a Mac, [install this over it](notes/release-0.2.1.md).
+- **If you have an older version,** install this over it. [Desk-E71 and Phase-Cm74 sound different](notes/release-0.3.0.md), also in your saved projects.
 - **On a Mac it needs** macOS 15 or later, on Apple silicon or Intel. We have run it on macOS 27.2 with Apple silicon only, and the Intel half under Rosetta.
-- **Only tried briefly in Logic so far,** with Bass-R81 and Wire-Om75, whose panels opened. Saving and reopening a project there is untried, and so are the others. All plug-ins pass Apple's validator.
+- **Only tried briefly in Logic so far,** with 0.2.1's Bass-R81 and Wire-Om75, whose panels opened. Saving and reopening a project there is untried, and so are the others. All plug-ins pass Apple's validator.
 - **It installs** every synth and effect as VST 3 and CLAP, on a Mac also as an Audio Unit, and the app. The installer lists them all, so you can untick what you don't want.
 - **To remove it** from a Mac, open `Uninstall.command` in Applications > Vintage Synths, in your home folder if you installed only for yourself. Your settings stay.
 

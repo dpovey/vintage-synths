@@ -17,6 +17,7 @@ use synth_dsp::{
     tilt::Tilt,
     trapezoid::{Times, Trapezoid, loudness},
 };
+use synth_dsp::unit::Secs;
 use synth_plugin::{Board, Engine, NOTES, Note, READINGS, Score};
 
 // The rows, then the columns, numbered as in `JACKS`. A larger matrix adds to the end.
@@ -49,9 +50,9 @@ pub struct Patch {
     pub response: f32,
     pub filter: f32,
     pub ring: f32,
-    pub attack_s: f32,
-    pub on_s: f32,
-    pub decay_s: f32,
+    pub attack: Secs,
+    pub on: Secs,
+    pub decay: Secs,
     /// The dial, 0..10.
     pub off: f32,
     pub trapezoid: f32,
@@ -64,11 +65,11 @@ pub struct Patch {
     pub range: [f32; 2],
     /// -1..1
     pub stick: [f32; 2],
-    pub attack: bool,
+    pub attack_button: bool,
     /// The meter shows a signal's level instead of a voltage.
     pub signal: bool,
     pub sequencer: Mode,
-    pub length_s: f32,
+    pub length: Secs,
     /// The sequencer starts the envelope, and not the keys.
     pub by_sequencer: bool,
     /// Semitones that the pads add to the sequencer's pitch.
@@ -283,11 +284,11 @@ impl Voice {
     #[inline]
     fn step(&mut self, p: &Patch, k: &Now, sr: f32, second: bool) -> [f32; 2] {
         // the envelope's voltage goes down as the sound comes up
-        let decay_s = (p.decay_s * (self.at(J::decay_cv) / DECAY_DOUBLES).exp2()).clamp(0.001, LONGEST_DECAY_S);
+        let decay_s = (p.decay.0 * (self.at(J::decay_cv) / DECAY_DOUBLES).exp2()).clamp(0.001, LONGEST_DECAY_S);
         let off_s = off_s(p.off);
         // while it repeats, a key only starts it
-        let down = p.attack || if p.by_sequencer { self.played.1 } else { self.gate || self.random.is_some() };
-        let times = Times { attack_s: p.attack_s, on_s: p.on_s, decay_s, off_s };
+        let down = p.attack_button || if p.by_sequencer { self.played.1 } else { self.gate || self.random.is_some() };
+        let times = Times { attack_s: p.attack.0, on_s: p.on.0, decay_s, off_s };
         let height = self.trapezoid.next(&times, down && off_s.is_none(), sr);
         self.put(J::trapezoid, k.trapezoid * TRAPEZOID * (1.0 - 2.0 * height), TRAPEZOID);
 
@@ -398,7 +399,7 @@ impl Voice {
     }
     /// The switches and pads that do something when they move.
     fn switches(&mut self, p: &Patch) {
-        let now = (p.sequencer, p.attack, p.random);
+        let now = (p.sequencer, p.attack_button, p.random);
         let loading = self.since_load < LOADING_S * self.sr;
         let was = self.was.replace(now);
         // where a patch or a project puts them is where they are, not a touch; RECORD would empty what was loaded with it
@@ -436,7 +437,7 @@ impl Voice {
     #[inline]
     fn clock(&mut self, p: &Patch) {
         let recording = self.recorder.mode() == Mode::Record;
-        for heard in self.recorder.next(1.0 / (p.length_s as f64 * self.sr as f64)).into_iter().flatten() {
+        for heard in self.recorder.next(1.0 / (p.length.0 as f64 * self.sr as f64)).into_iter().flatten() {
             match heard {
                 Heard::Down(k) => {
                     self.played = (k as f32, true);

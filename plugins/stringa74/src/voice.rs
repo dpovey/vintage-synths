@@ -1,6 +1,7 @@
 //! The String-A74 sound: a clock and dividers that always run, one gate for each key, the registers' fixed filters, a bass that plays
 //! the lowest key, a fade-in for the strings, and the ensemble. No key ever takes another's place.
 
+use crate::Patch;
 use crate::voicing::{GROUPS, eight, four};
 use std::f32::consts::TAU;
 use synth_dsp::Smooth;
@@ -55,25 +56,6 @@ const PLAIN: f32 = 1.12;
 const BEND: f32 = 2.0;
 const VIBRATO_HZ: f32 = 5.8;
 const VIBRATO: f32 = 0.35;
-
-#[derive(Clone, Copy)]
-pub struct Patch {
-    pub contrabass: bool,
-    pub cello: bool,
-    pub viola: bool,
-    pub violin: bool,
-    pub trumpet: bool,
-    pub horn: bool,
-    /// The sliders, 0..1.
-    pub bass: f32,
-    pub crescendo: f32,
-    pub sustain: f32,
-    pub volume: f32,
-    pub modulation: bool,
-    /// The output with the tone filter.
-    pub low_output: bool,
-    pub tune_cents: f32,
-}
 
 /// How long a key sounds after it is let go.
 pub fn tail_s(sustain: f32) -> f32 {
@@ -233,7 +215,7 @@ impl Engine for Strings {
         let on = |b: bool, x: f32| if b { x } else { 0.0 };
 
         self.vibrato = (self.vibrato + VIBRATO_HZ * dt).fract();
-        let tune = 0.01 * p.tune_cents + BEND * self.bend + VIBRATO * self.wheel * (TAU * self.vibrato).sin();
+        let tune = 0.01 * p.tune.0 + BEND * self.bend + VIBRATO * self.wheel * (TAU * self.vibrato).sin();
         if tune != self.tune {
             // over a few blocks, so that a wheel's steps don't show
             self.tune = if self.tune.is_nan() || (tune - self.tune).abs() < 1e-4 { tune } else { self.tune + (tune - self.tune) * (1.0 - (-dt / 0.004).exp()) };
@@ -250,7 +232,7 @@ impl Engine for Strings {
         let brass = if p.horn { HORN } else { on(p.trumpet, TRUMPET) };
         let goal = [
             on(p.viola, VIOLA), on(p.violin, VIOLIN), brass, on(p.contrabass, BASS), on(p.cello, BASS), p.bass * p.bass, p.crescendo,
-            OUTPUT * p.volume * p.volume, on(!p.modulation, PLAIN), on(p.modulation, 1.0), on(p.low_output, 1.0),
+            OUTPUT * p.volume * p.volume, on(!p.modulation, PLAIN), on(p.modulation, 1.0), on(p.output, 1.0),
         ];
         if resting {
             // the clock and the sweeps run on; there is nothing else to hear

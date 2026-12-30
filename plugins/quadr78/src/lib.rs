@@ -5,163 +5,90 @@ mod voice;
 
 use nih_plug::prelude::*;
 use std::sync::Arc;
-use synth_dsp::{arp::Climb, env::Adsr, lfo::LfoShape, notes::Assign};
+use synth_dsp::{arp::Climb, env::Adsr, lfo::LfoShape, notes::Assign, unit::Cents};
 use synth_panel::{CONSOLE, CONSOLE_BOTTOM, CONSOLE_TOP, Color32, Control, Kind, Panel, SIGNAL, Section};
-use synth_plugin::{Instrument, controls::*};
+use synth_plugin::{Instrument, settings::*};
 use voice::{Lever, Mode, Patch, Poly, Wave, attack_s, cutoff_hz, delay_s, fall_s, glide_s, hpf_hz, lfo_hz, trigger_hz};
 
-synth_plugin::params!(
-    ext_step, volume,
-    trig_rate, arp_clock, vcf_trig, vcf_sh,
-    lfo_delay, lfo_bend, lfo_wide, lfo_shape, lfo_rate,
-    range, sub, vco_lfo, pw_mode, pw, wave, noise,
-    hpf, cutoff, resonance, follow, vcf_lfo, env_amt, polarity,
-    vcf_a, vcf_d, vcf_s, vcf_r, vca_a, vca_d, vca_s, vca_r, level,
-    bend_sens, lfo_mod, bend_vco, bend_vcf, bend_vca, porta, porta_on, transpose,
-    tune, ensemble, mode, hold,
-);
-
-#[derive(Params)]
-struct SynthParams {
-    #[id = "ext_step"] ext_step: IntParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "trig_rate"] trig_rate: FloatParam,
-    #[id = "arp_clock"] arp_clock: IntParam,
-    #[id = "vcf_trig"] vcf_trig: IntParam,
-    #[id = "vcf_sh"] vcf_sh: FloatParam,
-    #[id = "lfo_delay"] lfo_delay: FloatParam,
-    #[id = "lfo_bend"] lfo_bend: FloatParam,
-    #[id = "lfo_wide"] lfo_wide: IntParam,
-    #[id = "lfo_shape"] lfo_shape: IntParam,
-    #[id = "lfo_rate"] lfo_rate: FloatParam,
-    #[id = "range"] range: IntParam,
-    #[id = "sub"] sub: IntParam,
-    #[id = "vco_lfo"] vco_lfo: FloatParam,
-    #[id = "pw_mode"] pw_mode: IntParam,
-    #[id = "pw"] pw: IntParam,
-    #[id = "wave"] wave: IntParam,
-    #[id = "noise"] noise: IntParam,
-    #[id = "hpf"] hpf: FloatParam,
-    #[id = "cutoff"] cutoff: FloatParam,
-    #[id = "resonance"] resonance: FloatParam,
-    #[id = "follow"] follow: IntParam,
-    #[id = "vcf_lfo"] vcf_lfo: FloatParam,
-    #[id = "env_amt"] env_amt: FloatParam,
-    #[id = "polarity"] polarity: IntParam,
-    #[id = "vcf_a"] vcf_a: FloatParam,
-    #[id = "vcf_d"] vcf_d: FloatParam,
-    #[id = "vcf_s"] vcf_s: FloatParam,
-    #[id = "vcf_r"] vcf_r: FloatParam,
-    #[id = "vca_a"] vca_a: FloatParam,
-    #[id = "vca_d"] vca_d: FloatParam,
-    #[id = "vca_s"] vca_s: FloatParam,
-    #[id = "vca_r"] vca_r: FloatParam,
-    #[id = "level"] level: FloatParam,
-    #[id = "bend_sens"] bend_sens: FloatParam,
-    #[id = "lfo_mod"] lfo_mod: FloatParam,
-    #[id = "bend_vco"] bend_vco: IntParam,
-    #[id = "bend_vcf"] bend_vcf: IntParam,
-    #[id = "bend_vca"] bend_vca: IntParam,
-    #[id = "porta"] porta: FloatParam,
-    #[id = "porta_on"] porta_on: IntParam,
-    #[id = "transpose"] transpose: IntParam,
-    #[id = "tune"] tune: FloatParam,
-    #[id = "ensemble"] ensemble: IntParam,
-    #[id = "mode"] mode: IntParam,
-    #[id = "hold"] hold: IntParam,
+impl Position for Wave {
+    const ALL: &'static [Self] = &[Self::Off, Self::Saw, Self::Square, Self::Pulse];
+}
+impl Position for Lever {
+    const ALL: &'static [Self] = &[Self::Lfo, Self::Off, Self::Bend];
+}
+impl Position for Mode {
+    const ALL: &'static [Self] = &[
+        Self::Arp(Climb::Up), Self::Arp(Climb::Down), Self::Arp(Climb::UpDown), Self::Arp(Climb::Random),
+        Self::Keys(Assign::Lowest), Self::Keys(Assign::Spread), Self::Keys(Assign::Rotate), Self::Keys(Assign::First),
+    ];
 }
 
 // switches count from the position at the top, or the left
 const STEPS: &[&str] = &["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"];
 const BEATS: [f64; 6] = [1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125];
-const CLOCKS: &[&str] = &["Ext", "Int"];
-const WIDTHS: &[&str] = &["Norm", "Wide"];
+const CLOCKS: &[&str; 2] = &["Ext", "Int"];
+const WIDTHS: &[&str; 2] = &["Norm", "Wide"];
 const SHAPES: &[&str] = &["Sine", "Square", "Saw", "Rev Saw"];
 const RANGES: &[&str] = &["16'", "8'", "4'"];
-const PW_MODES: &[&str] = &["Manual", "Mod"];
+const PW_MODES: &[&str; 2] = &["Manual", "Mod"];
 const PULSES: &[&str] = &["10 %", "20 %", "40 %", "50 %"];
 const WAVES: &[&str] = &["Off", "Saw", "Square", "Pulse"];
 const FOLLOWS: &[&str] = &["100 %", "70 %", "40 %", "10 %"];
-const POLARITIES: &[&str] = &["Normal", "Inverted"];
+const POLARITIES: &[&str; 2] = &["Normal", "Inverted"];
 const LEVERS: &[&str] = &["LFO", "Off", "Bend"];
-const TRANSPOSES: &[&str] = &["Normal", "1 Oct Down"];
+const TRANSPOSES: &[&str; 2] = &["Normal", "1 Oct Down"];
 const MODES: &[&str] = &["Arp Up", "Arp Down", "Arp Up & Down", "Arp Random", "Unison 1", "Unison 2", "Poly 1", "Poly 2"];
 
-/// A slider that is kept as its travel, 0..1, but shown as the hertz or seconds it stands for.
-fn law(name: &str, default: f32, to: fn(f32) -> f32, unit: &'static str) -> FloatParam {
-    FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: 1.0 })
-        .with_value_to_string(Arc::new(move |v| match (to(v), unit) {
-            (x, "s") if x < 0.9995 => format!("{:.*} ms", (x < 0.00995) as usize, x * 1e3),
-            (x, "Hz") if x >= 999.5 => format!("{:.2} kHz", x / 1e3),
-            (x, u) if x < 9.995 => format!("{x:.2} {u}"),
-            (x, u) => format!("{x:.0} {u}"),
-        }))
-        .with_string_to_value(Arc::new(move |s| {
-            let s = s.trim().to_lowercase();
-            let x = s.trim_end_matches(|c: char| c.is_alphabetic() || c == ' ').parse::<f32>().ok()?;
-            let x = if s.ends_with("ms") { x / 1e3 } else if s.ends_with("khz") { x * 1e3 } else { x };
-            // every law rises, so halving the travel finds it
-            let (mut lo, mut hi) = (0.0f32, 1.0f32);
-            for _ in 0..24 {
-                let mid = 0.5 * (lo + hi);
-                if to(mid) < x { lo = mid } else { hi = mid }
-            }
-            Some(0.5 * (lo + hi))
-        }))
-}
-
-impl Default for SynthParams {
-    fn default() -> Self {
-        Self {
-            ext_step: choice("Ext Clock", 3, STEPS),
-            volume: amount("Volume", 0.65),
-            trig_rate: law("Trigger Rate", 0.6, trigger_hz, "Hz"),
-            arp_clock: choice("Arpeggio Clock", 1, CLOCKS),
-            vcf_trig: choice("VCF Trigger Clock", 1, CLOCKS),
-            vcf_sh: amount("VCF S&H Mod", 0.0),
-            lfo_delay: law("LFO Delay Time", 0.0, delay_s, "s"),
-            lfo_bend: FloatParam::new("LFO Rate Bend", 0.0, FloatRange::Linear { min: -1.0, max: 1.0 }).with_value_to_string(formatters::v2s_f32_rounded(2)),
-            lfo_wide: choice("LFO Rate Bend Range", 0, WIDTHS),
-            lfo_shape: choice("LFO Wave", 0, SHAPES),
-            lfo_rate: law("LFO Rate", 0.61, lfo_hz, "Hz"),
-            range: choice("VCO Range", 1, RANGES),
-            sub: button("Sub Oscillator", false),
-            vco_lfo: amount("VCO LFO", 0.0),
-            pw_mode: choice("Pulse Width Mode", 0, PW_MODES),
-            pw: choice("Pulse Width", 2, PULSES),
-            wave: choice("VCO Wave", 1, WAVES),
-            noise: choice("Noise", 0, &["Off", "On"]),
-            hpf: law("HPF Cutoff", 0.0, hpf_hz, "Hz"),
-            cutoff: law("LPF Cutoff", 0.6, cutoff_hz, "Hz"),
-            resonance: amount("LPF Res", 0.0),
-            follow: choice("Kybd Follow", 2, FOLLOWS),
-            vcf_lfo: amount("VCF LFO", 0.0),
-            env_amt: amount("VCF Envelope Mod", 0.2),
-            polarity: choice("VCF Env Polarity", 0, POLARITIES),
-            vcf_a: law("VCF Attack", 0.1, attack_s, "s"),
-            vcf_d: law("VCF Decay", 0.6, fall_s, "s"),
-            vcf_s: amount("VCF Sustain", 0.5),
-            vcf_r: law("VCF Release", 0.5, fall_s, "s"),
-            vca_a: law("VCA Attack", 0.1, attack_s, "s"),
-            vca_d: law("VCA Decay", 0.6, fall_s, "s"),
-            vca_s: amount("VCA Sustain", 0.8),
-            vca_r: law("VCA Release", 0.5, fall_s, "s"),
-            level: amount("VCA Level", 0.5),
-            bend_sens: amount("Bend Sensitivity", 2.0 / 12.0),
-            lfo_mod: amount("LFO Modulation", 0.5),
-            bend_vco: choice("Bender VCO", 2, LEVERS),
-            bend_vcf: choice("Bender VCF", 1, LEVERS),
-            bend_vca: choice("Bender VCA", 1, LEVERS),
-            porta: FloatParam::new("Portamento", 0.3, FloatRange::Linear { min: 0.0, max: 1.0 })
-                .with_value_to_string(Arc::new(|v| format!("{:.0} ms/oct", glide_s(v) * 1e3)))
-                .with_string_to_value(Arc::new(|s| s.trim().trim_end_matches("/oct").trim_end_matches("ms").trim().parse::<f32>().ok().map(|v| (v / 1e3).max(0.0).sqrt()))),
-            porta_on: button("Portamento Switch", false),
-            transpose: choice("Transpose", 0, TRANSPOSES),
-            tune: cents("Tuning", 50.0),
-            ensemble: button("Ensemble", false),
-            mode: choice("Mode", 6, MODES),
-            hold: button("Hold", false),
-        }
+synth_plugin::settings! {
+    struct Controls {
+        ext_step: usize = pick("Ext Clock", 3, STEPS),
+        volume: f32 = amount("Volume", 0.65),
+        trig_rate: f32 = law("Trigger Rate", 0.6, 1.0, trigger_hz, "Hz"),
+        arp_clock: bool = either("Arpeggio Clock", true, CLOCKS),
+        vcf_trig: bool = either("VCF Trigger Clock", true, CLOCKS),
+        vcf_sh: f32 = amount("VCF S&H Mod", 0.0),
+        lfo_delay: f32 = law("LFO Delay Time", 0.0, 1.0, delay_s, "s"),
+        lfo_bend: f32 = FloatParam::new("LFO Rate Bend", 0.0, FloatRange::Linear { min: -1.0, max: 1.0 }).with_value_to_string(formatters::v2s_f32_rounded(2)).into(),
+        lfo_wide: bool = either("LFO Rate Bend Range", false, WIDTHS),
+        lfo_shape: usize = pick("LFO Wave", 0, SHAPES),
+        lfo_rate: f32 = law("LFO Rate", 0.61, 1.0, lfo_hz, "Hz"),
+        range: usize = pick("VCO Range", 1, RANGES),
+        sub: bool = button("Sub Oscillator", false),
+        vco_lfo: f32 = amount("VCO LFO", 0.0),
+        pw_mode: bool = either("Pulse Width Mode", false, PW_MODES),
+        pw: usize = pick("Pulse Width", 2, PULSES),
+        wave: Wave = choice("VCO Wave", Wave::Saw, WAVES),
+        noise: bool = button("Noise", false),
+        hpf: f32 = law("HPF Cutoff", 0.0, 1.0, hpf_hz, "Hz"),
+        cutoff: f32 = law("LPF Cutoff", 0.6, 1.0, cutoff_hz, "Hz"),
+        resonance: f32 = amount("LPF Res", 0.0),
+        follow: usize = pick("Kybd Follow", 2, FOLLOWS),
+        vcf_lfo: f32 = amount("VCF LFO", 0.0),
+        env_amt: f32 = amount("VCF Envelope Mod", 0.2),
+        polarity: bool = either("VCF Env Polarity", false, POLARITIES),
+        vcf_a: f32 = law("VCF Attack", 0.1, 1.0, attack_s, "s"),
+        vcf_d: f32 = law("VCF Decay", 0.6, 1.0, fall_s, "s"),
+        vcf_s: f32 = amount("VCF Sustain", 0.5),
+        vcf_r: f32 = law("VCF Release", 0.5, 1.0, fall_s, "s"),
+        vca_a: f32 = law("VCA Attack", 0.1, 1.0, attack_s, "s"),
+        vca_d: f32 = law("VCA Decay", 0.6, 1.0, fall_s, "s"),
+        vca_s: f32 = amount("VCA Sustain", 0.8),
+        vca_r: f32 = law("VCA Release", 0.5, 1.0, fall_s, "s"),
+        level: f32 = amount("VCA Level", 0.5),
+        bend_sens: f32 = amount("Bend Sensitivity", 2.0 / 12.0),
+        lfo_mod: f32 = amount("LFO Modulation", 0.5),
+        bend_vco: Lever = choice("Bender VCO", Lever::Bend, LEVERS),
+        bend_vcf: Lever = choice("Bender VCF", Lever::Off, LEVERS),
+        bend_vca: Lever = choice("Bender VCA", Lever::Off, LEVERS),
+        porta: f32 = FloatParam::new("Portamento", 0.3, FloatRange::Linear { min: 0.0, max: 1.0 })
+            .with_value_to_string(Arc::new(|v| format!("{:.0} ms/oct", glide_s(v) * 1e3)))
+            .with_string_to_value(Arc::new(|s| s.trim().trim_end_matches("/oct").trim_end_matches("ms").trim().parse::<f32>().ok().map(|v| (v / 1e3).max(0.0).sqrt()))).into(),
+        porta_on: bool = button("Portamento Switch", false),
+        transpose: bool = either("Transpose", false, TRANSPOSES),
+        tune: Cents = cents("Tuning", 50.0),
+        ensemble: bool = button("Ensemble", false),
+        mode: Mode = choice("Mode", Mode::Keys(Assign::Rotate), MODES),
+        hold: bool = button("Hold", false),
     }
 }
 
@@ -284,54 +211,49 @@ impl Instrument for QuadR78 {
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let mut v = |i: Ix| read(i as usize);
-        macro_rules! at { ($i:ident) => { v(Ix::$i) as usize }; }
-        let lever = |x: usize| [Lever::Lfo, Lever::Off, Lever::Bend][x.min(2)];
+        let c = Controls::read(read);
         let env = |a, d, s, r| Adsr { attack_s: attack_s(a), decay_s: fall_s(d), sustain: s, release_s: fall_s(r) };
         Patch {
-            ext_step: BEATS[at!(ext_step).min(5)],
-            volume: v(Ix::volume),
-            trig_rate: v(Ix::trig_rate),
-            arp_ext: at!(arp_clock) == 0,
-            sh_ext: at!(vcf_trig) == 0,
-            sh_depth: v(Ix::vcf_sh),
-            lfo_delay: v(Ix::lfo_delay),
-            lfo_bend: v(Ix::lfo_bend),
-            lfo_wide: at!(lfo_wide) == 1,
-            lfo_shape: [LfoShape::Sine, LfoShape::Square, LfoShape::Saw, LfoShape::Fall][at!(lfo_shape) & 3],
-            lfo_rate: v(Ix::lfo_rate),
-            range: v(Ix::range) - 1.0,
-            sub: at!(sub) == 1,
-            vco_lfo: v(Ix::vco_lfo),
-            pw_mod: at!(pw_mode) == 1,
-            pw: 4 - at!(pw).min(3),
-            wave: [Wave::Off, Wave::Saw, Wave::Square, Wave::Pulse][at!(wave) & 3],
-            noise: at!(noise) == 1,
-            hpf: v(Ix::hpf),
-            cutoff: v(Ix::cutoff),
-            resonance: v(Ix::resonance),
-            follow: [1.0, 0.7, 0.4, 0.1][at!(follow) & 3],
-            vcf_lfo: v(Ix::vcf_lfo),
-            env_amt: v(Ix::env_amt),
-            invert: at!(polarity) == 1,
-            vcf: env(v(Ix::vcf_a), v(Ix::vcf_d), v(Ix::vcf_s), v(Ix::vcf_r)),
-            vca: env(v(Ix::vca_a), v(Ix::vca_d), v(Ix::vca_s), v(Ix::vca_r)),
-            level: v(Ix::level),
-            bend_sens: v(Ix::bend_sens),
-            lfo_mod: v(Ix::lfo_mod),
-            bend_vco: lever(at!(bend_vco)),
-            bend_vcf: lever(at!(bend_vcf)),
-            bend_vca: lever(at!(bend_vca)),
-            porta: v(Ix::porta),
-            porta_on: at!(porta_on) == 1,
-            down: at!(transpose) == 1,
-            tune_cents: v(Ix::tune),
-            ensemble: at!(ensemble) == 1,
-            mode: [
-                Mode::Arp(Climb::Up), Mode::Arp(Climb::Down), Mode::Arp(Climb::UpDown), Mode::Arp(Climb::Random),
-                Mode::Keys(Assign::Lowest), Mode::Keys(Assign::Spread), Mode::Keys(Assign::Rotate), Mode::Keys(Assign::First),
-            ][at!(mode) & 7],
-            hold: at!(hold) == 1,
+            ext_step: BEATS[c.ext_step.min(5)],
+            volume: c.volume,
+            trig_rate: c.trig_rate,
+            arp_ext: !c.arp_clock,
+            sh_ext: !c.vcf_trig,
+            sh_depth: c.vcf_sh,
+            lfo_delay: c.lfo_delay,
+            lfo_bend: c.lfo_bend,
+            lfo_wide: c.lfo_wide,
+            lfo_shape: [LfoShape::Sine, LfoShape::Square, LfoShape::Saw, LfoShape::Fall][c.lfo_shape & 3],
+            lfo_rate: c.lfo_rate,
+            range: c.range as f32 - 1.0,
+            sub: c.sub,
+            vco_lfo: c.vco_lfo,
+            pw_mod: c.pw_mode,
+            pw: 4 - c.pw.min(3),
+            wave: c.wave,
+            noise: c.noise,
+            hpf: c.hpf,
+            cutoff: c.cutoff,
+            resonance: c.resonance,
+            follow: [1.0, 0.7, 0.4, 0.1][c.follow & 3],
+            vcf_lfo: c.vcf_lfo,
+            env_amt: c.env_amt,
+            invert: c.polarity,
+            vcf: env(c.vcf_a, c.vcf_d, c.vcf_s, c.vcf_r),
+            vca: env(c.vca_a, c.vca_d, c.vca_s, c.vca_r),
+            level: c.level,
+            bend_sens: c.bend_sens,
+            lfo_mod: c.lfo_mod,
+            bend_vco: c.bend_vco,
+            bend_vcf: c.bend_vcf,
+            bend_vca: c.bend_vca,
+            porta: c.porta,
+            porta_on: c.porta_on,
+            down: c.transpose,
+            tune: c.tune,
+            ensemble: c.ensemble,
+            mode: c.mode,
+            hold: c.hold,
         }
     }
 }
@@ -349,12 +271,15 @@ mod tests {
 
     #[test]
     fn sliders_read_back_what_they_show() {
-        let p = SynthParams::default();
-        for q in [&p.cutoff, &p.hpf, &p.lfo_rate, &p.trig_rate, &p.vca_a, &p.vcf_d, &p.lfo_delay, &p.porta] {
+        let params = SynthParams::default();
+        let map = params.param_map();
+        for i in [Ix::cutoff, Ix::hpf, Ix::lfo_rate, Ix::trig_rate, Ix::vca_a, Ix::vcf_d, Ix::lfo_delay, Ix::porta] {
+            let q = &map[i as usize].1;
             for v in [0.2, 0.55, 0.9] {
-                let text = q.normalized_value_to_string(v, true);
-                let back = q.string_to_normalized_value(&text).unwrap();
-                assert!((back - v).abs() < 0.02, "{}: {text} came back as {back}, not {v}", q.name());
+                // Safety: `params` lives
+                let (text, name) = unsafe { (q.normalized_value_to_string(v, true), q.name()) };
+                let back = unsafe { q.string_to_normalized_value(&text) }.unwrap();
+                assert!((back - v).abs() < 0.02, "{}: {text} came back as {back}, not {v}", name);
             }
         }
     }

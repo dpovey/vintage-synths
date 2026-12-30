@@ -51,7 +51,7 @@ The website: `site/build.py` makes it from the documents, pictures and recording
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), a wavetable oscillator with its tables (8 bits in steps, or clean), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder, diode-ladder and integrator-cascade low-pass filters, a two-pole one, a two-pole low- and high-pass pair in the two builds of the MS-20, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, ring modulator, sample-and-hold, a sixteen-step pattern player, a drum machine's bars of patterns and fills, a transistor that chops an envelope, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), a hundred short calculated sounds, digital waves whose filter is part of the wave, five-stage envelopes, eight choruses and 32 reverb rooms for Hybrid-R87, resampling, effects (EQ, compressor, drive, phase, pitch shifter, chorus, echo, reverb), a vocoder in parts, with 16 bands or 22, a frequency shifter, a reader of a voice's pitch, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), a wavetable oscillator with its tables (8 bits in steps, or clean), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder, diode-ladder and integrator-cascade low-pass filters, a two-pole one, a two-pole low- and high-pass pair in the two builds of the MS-20, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, a solver for circuits with parts that bend, in [linked modules](notes/circuit-solver.md), ring modulator, sample-and-hold, a sixteen-step pattern player, a drum machine's bars of patterns and fills, a transistor that chops an envelope, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), a hundred short calculated sounds, digital waves whose filter is part of the wave, five-stage envelopes, eight choruses and 32 reverb rooms for Hybrid-R87, resampling, effects (EQ, compressor, drive, phase, pitch shifter, chorus, echo, reverb), a vocoder in parts, with 16 bands or 22, a frequency shifter, a reader of a voice's pitch, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling | nothing |
 | `crates/synth-parts` | the parts of the synths by kind (oscillators, filters, envelopes and so on), numbered for good, in slots that change part without a click | `synth-dsp` |
 | `crates/synth-samples` | 8-bit sounds of 16 KB for a sampler: reading WAV and AIFF, converting, drawing and calculating them, a bank of eight that is changed while it plays, and its text for a project | `synth-dsp` |
 | `crates/synth-schematic` | draws a circuit from the blocks that calculate it, checks the drawing, and makes an interactive page of it ([how](notes/schematics.md)); only tests and examples use it, no plug-in | `synth-dsp` |
@@ -70,16 +70,15 @@ host, which moves the panel and records automation. A new synth
 implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`, and exports itself with
 `synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
 
-Mono-M70, Mono-K78, Mono-R82, Poly-S78, Poly-R82, Drum-Ob80, Drum-L82, Frankensynth-26 and Twin-Y77 have their parameters in one table, and types for pitches, times and sample rates:
-[how to add a parameter](notes/typed-blocks.md#to-add-a-parameter), [add a filter](notes/typed-blocks.md#to-add-a-filter) or
-[convert a synth](notes/typed-blocks.md#to-convert-a-synth). In the other synths a new parameter goes in `params!`, `SynthParams`, its `Default`, the engine's `Patch` and
-`Instrument::patch`.
+Parameters are declared once, in a `settings!` table with types for pitches, times and tunings: [how to add a parameter](notes/typed-blocks.md#to-add-a-parameter),
+[add a filter](notes/typed-blocks.md#to-add-a-filter) or [convert a synth](notes/typed-blocks.md#to-convert-a-synth). Desk-E71, Hybrid-R87 and Sample-F83 have
+[tables of their own](notes/typed-blocks.md#the-three-without-a-table).
 
 A new effect plug-in implements `outboard::Effect` for an effect in `synth_dsp::fx`, exports itself with
 `synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-R82 is the example to copy.
 
 An effect that also needs notes, a panel with keys or a side chain is an `Instrument` that says which `INPUTS` it has. Talk-E77 is the
-example. It is also one of two Audio Units in one bundle, from two sets of parameters; Mono-K78 and Talk-E76 make both from one, `Unit<INSERT>`. A bundle's second unit
+example. It is also two Audio Units in one bundle, both made from one `Unit<INSERT>`, as are Mono-K78 and Talk-E76. A bundle's second unit
 is always an ordinary effect, named by `SECOND` and `SECOND_SUBTYPE` in `bundle.env`.
 
 ## To add a synth or an effect

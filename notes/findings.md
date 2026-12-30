@@ -16,6 +16,16 @@ Names: findings of 29 December 2026 and before use the plug-ins' earlier names, 
   `scripts/check.sh` (`chorusr82`). It passes auval, with a warning that the wrapper accepts MIDI though an `aufx` takes none.
   Affects: a vocoder and a flanger. Not tried in Logic.
 
+## Circuit solver
+
+- **F-575** (2026-12-30, measured) Modules solved each on its own and linked give the same answer as the circuit in one piece: with a tight limit to 1e-12, with the one used to 2e-5 V of 4.9, for two stages with diodes and transistors that load each other. Evidence: `linked_modules_are_the_whole_circuit` in
+  `crates/synth-dsp/src/solver/tests.rs`, `notes/circuit-solver.md`.
+- **F-576** (2026-12-30, measured) Bass-R81's voice takes 2.9 to 3.8 % of one core of an M5 Pro with the circuit and 1.1 to 1.4 % with the formula. The filter alone takes 1.5 to 7.3 %, most at full resonance and high cutoff, so eight voices of the like would take 12 to 58 %. Evidence: `the_formula_and_the_circuit` in
+  `plugins/bassr81/src/voice/tests.rs`, `cost` in `crates/synth-dsp/src/bass_filter/tests.rs`. Affects: which synths can play from their parts.
+- **F-578** (2026-12-30, measured on a ladder with its feedback only) For eight voices, a list of steps that is made at run time from the circuit's matrix takes about 0.4 of the general code's time, and differs by -128 dB; the same steps compiled take 0.1. The list is made in under 0.1 ms on a quiet core.
+  Two rounds a sample, all alike; ratios from a busy Mac. Evidence: a trial, not in this repository; `notes/circuit-solver.md` (Faster, while it runs). Affects: F-576's figure for eight voices, and so which polyphonic synths can play from their parts.
+- **F-577** (2026-12-30, unverified, calculated) The parts' own noise in Bass-R81's filter: each source 76 to 90 dB below the saw, over 20 kHz. Nothing models it. Evidence: shot and thermal noise formulas with the currents and resistors of `bass_filter.rs`; `notes/circuit-solver.md` (Noise).
+
 ## Packaging
 
 F-483 covers all 28 plug-ins on a Mac, F-409 and F-410 the first 24, F-352 to F-356 the first 22. F-76, F-77 and F-80 to F-84 come from trials with the first five synths; F-97, F-132 and F-133 cover the first nine synths
@@ -157,7 +167,11 @@ and three effects.
 - **F-558** (2026-12-30, measured) In 13 of the 30 plug-ins some setting's text did not come back when typed in: 0.2.1 has this too. Mostly "-0.0" became "+0.0"; in Grid-E71 a dial's hertz or seconds were of the exact value, not of the
   number shown beside them, so "2.6  0.07 s" became "2.6  0.08 s". clap-validator tries a few random places, and first met one in the installers of 0.3.0, on both systems. Now every setting is tried at 2,001 places and all come back.
   Only texts changed. Evidence: `check_texts` in `crates/synth-plugin`, run in each plug-in's tests.
-
+- **F-559** (2026-12-30, measured) The installers of 0.3.0 built from 776e54a pass every check: the Mac one, signed and notarised, 153 on Apple silicon and 120 under Rosetta, with all 33 panels in one process; the Windows one on GitHub's
+  computer. Their 3,759 IDs include all of 0.2.1's. Not tried by hand on either system. Evidence: `scripts/release/check-mac.sh`, `scripts/release/check-windows.sh`. Affects: `notes/packaging.md`.
+- **F-560** (2026-12-30, measured) Moving 18 more plug-ins onto the `settings!` table changed nothing that can be heard or saved: 519 renders of all patches of all synths are the same to the bit as with 776e54a, as are 300 of the five effects
+  playing noise with settings drawn at random; all 3,618 parameters of the 25 synths and 42 of the effects have the same id, place, group, name, default, range and texts at 41 points. In instructions Drum-R80 costs 3.1 % more, Drum-K79 2.2 %, the
+  other 11 synths within 0.5 %; in cycles those two take 6 to 10 % more, at most 3 million a second, under 0.1 % of a core. Evidence: `scripts/same_sound.py`, `scripts/parameters.sh`, `scripts/cycles.py`. Limits: the effects' CPU time wasn't measured, and their 300 renders came from a test that isn't kept. Affects: `notes/typed-blocks.md`.
 - **F-40** (2026-12-28, measured) Mono-82's arpeggiator does what the SH-101's manual describes (pages 32, 36 and 38): a step per
   clock from the moment the keys go down, no octaves added, up-and-down without repeating the end notes, a single key
   played as normal, the gate open between steps, portamento only at ON, and hold keeping the chord until a new one.
@@ -692,6 +706,11 @@ Sources:
 - **F-393** (2026-12-29, unverified) Our choices, not the circuit's: the filter's envelope rises in 0.5 ms; the original's note starts 4 ms after its clock and ours does not; velocity 105 and up is an accent; the pitch wheel bends two semitones; how hard the saw drives the
   diodes. Whittle's unit loses less bass than ours, by several dB at 32 Hz; the recording of F-290 loses 1 dB more than ours at 65 Hz. In that recording an accent opens the filter furthest 40 ms after it starts, ours after 30, and up to 20 % less far; one unit, so it stays. The slide
   and the square at other pitches could not be compared; the saw is in F-391. Affects: any claim that it sounds like a TB-303.
+- **F-573** (2026-12-30, measured) Bass-R81's filter, calculated from the parts on the schematic as three linked modules, agrees with a simulation of every transistor in it: over seven saws at 110 Hz (cutoff 500 Hz to 6 kHz, resonance 0 to full)
+  the level is within 0.12 dB and what is left is 25 to 63 dB below the sound. The formula that the plug-in plays is within 1.7 dB, with 10 to 38 dB. The formula leaves out that the bottom capacitor is 0.018 µF and not half of 0.033, that the amplifier
+  Q21 loads the ladder, and that Q21 bends. Both simulations are ours, from the drawing with values on Stinchcombe's page; neither was compared with a real unit. Evidence: `scripts/bass_filter_circuit.py`, `crates/synth-dsp/src/bass_filter.rs`. Affects: any claim that Bass-R81
+  follows the circuit; whether it should change over, which is for ears.
+- **F-574** (2026-12-30, measured) That circuit rings by itself at full resonance only high up: not with the cutoff at 3 kHz and below, but at 5 and 10 kHz. (F-175: a stock TB-303 doesn't.) Evidence: `how_it_rings` in `crates/synth-dsp/src/bass_filter/tests.rs`.
 - **F-180** (2026-12-29, measured) The pattern starts each step on the sample the song's position asks for. Blocks of any size give the same sound, a tempo change moves the steps with the song, a cycle plays its first step once, and no
   edit, stop, jump or mode change leaves a note open. Evidence: `crates/synth-dsp/src/pattern.rs`, `the_pattern_follows_the_song_to_the_sample_and_the_key_transposes`,
   `no_note_is_left_sounding`. In Logic it has not been tried.
@@ -1456,9 +1475,9 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 - **F-45** (2026-12-28, unverified, sourced) The Dimension D's service notes give each mode's delay range and sweep time: 8 to 12 ms and
   5 to 10 ms in 4 s, then 6 to 9 ms twice in 2 s, with the two sides opposed. This is enough to build one from the
   circuit, but no recording we may use was found to check it against. Evidence: `notes/vintage-choruses.md`.
-- **F-123** (2026-12-29, unverified, sourced) The CE-1's delay and sweep ranges were found only second-hand. A real CE-3 pedal has been
-  recorded with its dry signal, under CC BY 4.0. The Solina's ensemble has now been measured (F-119). Evidence:
-  `notes/vintage-choruses.md`.
+- **F-561** (2026-12-30, unverified, sourced) The CE-1's delay is 1.28 to 4.1 ms: its factory schematic ([copy](https://generalguitargadgets.com/wp-content/uploads/BossCE-1v1.gif), board ET-10D) has a 512-stage MN3002 whose clock's period
+  is marked 5 to 16 µs. That agrees with the 1.28 to 4.27 ms we had second-hand. The oscillator's parts are on it, but its rates are not worked out yet. No recording of a CE-1 found. Evidence: `notes/vintage-choruses.md`.
+- **F-562** (2026-12-30, unverified, sourced) A real CE-3 pedal has been recorded with its dry signal, under CC BY 4.0. The Solina's ensemble has been measured (F-119). Evidence: `notes/vintage-choruses.md`.
 - **F-124** (2026-12-29, measured) Ensemble-74 is String-74's ensemble with a mix knob. Off, it passes the sound unchanged to the bit. It costs
   0.13 % of a core. Evidence: `scripts/check.sh`, `cargo run --release -p synth-dsp --example fx_cost`.
 - **F-75** (2026-12-28, measured) At its default mix Chorus-82 gives the same sound as Poly-82's chorus, which was fitted to
@@ -1466,6 +1485,30 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   Switching it on changes the level by -1.1 to -0.3 dB on pink noise and that chord, and by -0.7 to +1.5 dB on the
   Poly-78 patch Rule the World Chords (+1.5 with both buttons in); summed to mono it loses up to 2.7 dB. It costs 0.09 % of a core. The original's noise is left out. Evidence: `crates/synth-dsp/src/fx/tests.rs`
   (`the_classic_sweeps_...`), `cargo run --release -p synth-dsp --example fx_cost`.
+
+## Effects to build
+
+For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
+
+- **F-563** (2026-12-30, unverified, sourced) For most of the pedals and studio units wanted, a schematic, manual, patent or redraw can be had. Seen: Uni-Vibe, FSH-1, CE-1, LA-2A, Pultec EQP-1A (its amplifier), Neve 1073 (its cards as boxes), Fairchild 670.
+  Not found: anything on the DigiTech Whammy's program, a maker's document for the Harmonic Percolator, a factory schematic of the Boss HM-2, a free one of the Binson Echorec. Evidence: `notes/next-effects.md`. Affects: what to build next.
+- **F-564** (2026-12-30, unverified, sourced) Free recordings of a real studio compressor exist: the LA-2A in [SignalTrain](https://huggingface.co/datasets/drscotthawley/SignalTrain-LA2A), CC BY 4.0, about 20 GB, with the dry sound. Not downloaded.
+  None found for the 1176, the Fairchild, the Pultec or a tape recorder. Affects: the order in `notes/next-effects.md`.
+- **F-565** (2026-12-30, estimate) The Uni-Vibe's two notches, calculated from its parts and one unit's measured ranges: 167 Hz and 9.5 kHz with the lamp bright, 8 and 412 Hz with the sensors at their mean, and one at 33 Hz in the dark. The upper is 17 dB deep.
+  No sound of a real unit was measured. Evidence: `scripts/vibe_notches.py`. Affects: Phase-Se68.
+- **F-566** (2026-12-30, estimate) Calculated: equation 20 of the paper on the Uni-Vibe (DAFx-19, paper 31) lacks the factor tan() of the corner: as printed, with the sensors at their mean and at 48 kHz, the four stages are 34 to 158 dB too loud from 5 kHz down to 50 Hz, and with it they agree with the circuit to 0.01 dB.
+  Its correction of each stage at its own corner puts the highest notch 12.9 % high at 96 kHz; plain steps put it 3.1 % low, and 10.6 % low at 48 kHz. Evidence: `scripts/vibe_notches.py`. Affects: Phase-Se68 runs at double rate with plain steps.
+- **F-567** (2026-12-30, unverified, sourced) In that paper's listening tests (20 people, three guitar passages) the authors' model was rated nearest to the measured Uni-Vibe in two and second in the third; a second original was rated further from it than the model each time.
+  The authors suspect that the second was out of specification. Affects: how close is close enough.
+- **F-568** (2026-12-30, unverified, sourced) The standard pedals are the best documented of all. Drawings with values seen: four Big Muffs, Fuzz Face, Rat, Tube Screamer, Klon, Bluesbreaker, Vox wah, Phase 45, 90 and 100, Electric Mistress, CE-2, DC-2, CS-9, DM-2, Ross, Orange Squeezer, and clones of the MXR 117, BF-2 and Memory Man.
+  Not found or not opened: a maker's MXR 117, the A/DA Flanger, the Small Clone, the Micro Synthesizer, the OC-2, the Small Stone. Evidence: `notes/next-effects.md`. Affects: what to build next.
+- **F-569** (2026-12-30, unverified, sourced) A wah can be checked against a real one without buying it: [Holters and Zölzer, DAFx-11](https://www.hsu-hh.de/ant/wp-content/uploads/sites/699/2017/10/Holters-Z%C3%B6lzer-2011-Physical-Modelling-of-a-Wah-wah-Effect-Pedal-as-a-Case-Study-for-Application-of-the-Nodal-DK-Method-to-Circuit.pdf) prints the main circuit's parts of a Cry Baby (its inductor 500 mH) with its measured response at three pedal positions, and its level and distortion at 719 Hz. It leaves out the input stage, whose values [ElectroSmash](https://electrosmash.com/posts/crybaby-gcb-95-analysis/) has.
+  Affects: the wah is second in the order.
+- **F-570** (2026-12-30, unverified, sourced) [EGFxSet](https://egfxset.github.io/), CC BY 4.0, has 690 dry guitar notes and the same notes through a ProCo RAT2, Ibanez Tube Screamer Mini, Boss BD-2, Boss CE-3, MXR Phase 45 and Mooer E-Lady flanger.
+  One setting each, and levels evened out, so it can check tone and movement but not gain. The RAT2 is from 2010, after ProCo dropped the LM308 chip that our drawing of the Rat has. Not downloaded. Affects: the Rat is the first clipper; Phase 45.
+- **F-571** (2026-12-30, estimate) Madbean's clone of the Electric Mistress sweeps from about 0.9 to 7.8 ms on 9 V and 0.7 to 7.5 ms on 18 V, and its clone of the MXR 117 from about 0.9 to 21 ms: calculated as 512 clock periods of their 1024-stage chip, from its measured clocks (66 to 560, 68 to 715 and 24 to 600 kHz).
+  The original Mistress has an SAD1024 with its two 512-stage halves side by side ([redraw](https://generalguitargadgets.com/pdf/ggg_dmist_sc.pdf)), so at the same clock its delay would be half; its real clock isn't known. The 117's own is reported as 30-50 kHz to 1 MHz. Affects: the shared bucket-brigade delay needs its number of stages as a setting.
+- **F-572** (2026-12-30, unverified, sourced) The Triangle, Ram's Head, late 1970s and Green Russian Big Muffs are one circuit with different values, by their four redraws, so one plug-in can hold them all. The op-amp version isn't among these. Affects: Big Muff as one plug-in with a version switch.
 
 ## Vocoder
 
@@ -1541,6 +1584,10 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
 
 ## History
 
+- **F-123** (2026-12-29, unverified, sourced) The CE-1's delay and sweep ranges were found only second-hand. A real CE-3 pedal has been
+  recorded with its dry signal, under CC BY 4.0. The Solina's ensemble has now been measured (F-119). Evidence:
+  `notes/vintage-choruses.md`.
+  Superseded by F-561 and F-562 (2026-12-30): the CE-1's delay is confirmed from its factory schematic.
 - **F-345** (2026-12-29, unverified, sourced) The Specification and the Manual are complete for what each module does, its ranges, levels and connections, and not for its circuit. The [schematics scan](https://elektrotanya.com/ems_synthi_100_sch.pdf/download.html)
   (63 pages) and that of the Sequencer 256 are behind a check for people only and were not read. For each module:
 

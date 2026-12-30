@@ -23,6 +23,9 @@ pub enum Mode {
     Record,
     Play,
 }
+impl crate::value::Position for Mode {
+    const ALL: &'static [Self] = &[Self::Still, Self::Record, Self::Play];
+}
 
 pub struct Recorder<const N: usize> {
     notes: [Held; N],

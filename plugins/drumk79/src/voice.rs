@@ -1,6 +1,6 @@
 //! Drum-K79's engine: which key or step strikes which drum and how loud, and what the mixer makes of the ten.
 
-use crate::beat::{Bar, Leader, Part, ROWS, Score, Time, VARIATIONS, groups, has};
+use crate::beat::{Bar, Leader, Part, Score, Time, VARIATIONS, groups, has};
 use crate::kit::{DRUMS, Drum, GROUPS, Kit, Sound, mixer_seconds};
 use synth_dsp::{Smooth, accent::audio_taper, arp::Transport, oversample::Decimate2};
 use synth_plugin::{BLOCK, Engine, READINGS};

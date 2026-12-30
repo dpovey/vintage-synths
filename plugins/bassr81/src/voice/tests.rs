@@ -8,7 +8,7 @@ const REST: Step = Step { time: Time::Rest, ..N };
 
 fn patch() -> Patch {
     Patch {
-        tuning_cents: 0.0, square: false, cutoff: 0.6, resonance: 0.3, env_mod: 0.3, decay: 0.6, accent: 0.8, volume: 1.0, tempo: 120.0,
+        tuning: Cents(0.0), square: false, cutoff: 0.6, resonance: 0.3, env_mod: 0.3, decay: 0.6, accent: 0.8, volume: 1.0, tempo: 120.0,
         mode: Mode::Keys, run: false, pattern: Pattern { steps: [REST; STEPS], len: STEPS, beats: 0.25 },
     }
 }
@@ -274,4 +274,24 @@ fn cost() {
     let t = std::time::Instant::now();
     render(&mut v, &p, 60 * SR as usize, 32, song(0.0));
     println!("{:.2} % of one core", t.elapsed().as_secs_f32() / 60.0 * 100.0);
+}
+
+/// Both ways to calculate the filter, for ears and for the clock: 32-bit floats at 48 kHz, in the folder that OUT names.
+#[test]
+#[ignore = "writes files"]
+fn the_formula_and_the_circuit() {
+    let out = std::path::PathBuf::from(std::env::var("OUT").expect("OUT, a folder"));
+    let a = |note| Step { note, accent: true, ..N };
+    let s = |note| Step { note, slide: true, ..N };
+    let n = |note| Step { note, ..N };
+    let steps = [n(0), a(12), n(0), s(3), n(0), REST, a(0), s(10), n(12), n(0), a(7), s(5), n(3), REST, a(0), s(-2)];
+    for (name, square, cutoff, resonance, env_mod) in [("low", false, 0.3, 0.2, 0.3), ("squelch", false, 0.35, 0.85, 0.6), ("full", false, 0.6, 1.0, 0.6), ("square", true, 0.4, 0.9, 0.5)] {
+        let p = Patch { square, cutoff, resonance, env_mod, decay: 0.5, tempo: 126.0, run: true, ..with(&steps, Mode::Keys) };
+        for (kind, mut v) in [("formula", Voice::new(SR)), ("circuit", Voice::new(SR).with_parts(synth_dsp::bass_filter::Parts::STOCK))] {
+            let t = std::time::Instant::now();
+            let y = run(&mut v, &p, 8.0);
+            println!("{name} {kind}: {:.2} % of a core, rms {:.4}, peak {:.3}", t.elapsed().as_secs_f64() / 8.0 * 100.0, rms(&y), y.iter().fold(0.0f32, |m, x| m.max(x.abs())));
+            std::fs::write(out.join(format!("{name}-{kind}.f32")), y.iter().flat_map(|y| y.to_le_bytes()).collect::<Vec<_>>()).unwrap();
+        }
+    }
 }

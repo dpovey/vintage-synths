@@ -5,6 +5,7 @@
 //!
 //! A part that is not linear can join in from outside. Make its current an input; `outputs` without that current then gives the voltage
 //! the part sees and `through` the resistance it sees it through, from which the part works out its current for `advance`.
+//! For several such parts at once there is `solver`.
 
 /// A node by number; `GROUND` is not one of the circuit's own.
 pub type Node = usize;
@@ -12,14 +13,16 @@ pub const GROUND: Node = usize::MAX;
 
 #[derive(Clone, Default)]
 pub struct Circuit {
-    nodes: usize,
-    resistors: Vec<(Node, Node, f64)>,
-    capacitors: Vec<(Node, Node, f64)>,
+    pub(crate) nodes: usize,
+    pub(crate) resistors: Vec<(Node, Node, f64)>,
+    pub(crate) capacitors: Vec<(Node, Node, f64)>,
     /// Base, collector, emitter and transconductance.
-    transistors: Vec<(Node, Node, Node, f64)>,
+    pub(crate) transistors: Vec<(Node, Node, Node, f64)>,
+    /// What is not linear, for `solver`; `build` knows nothing of them.
+    pub(crate) bends: Vec<crate::solver::Bend>,
     /// Its two inputs and its output.
-    amplifiers: Vec<(Node, Node, Node)>,
-    sources: Vec<Node>,
+    pub(crate) amplifiers: Vec<(Node, Node, Node)>,
+    pub(crate) sources: Vec<Node>,
     taps: Vec<(&'static str, Node)>,
 }
 
@@ -62,6 +65,7 @@ impl Circuit {
 
     /// `N` currents flow into the nodes `inputs`; the results are the voltages at `outputs`.
     pub fn build<const N: usize, const M: usize>(&self, inputs: [Node; N], outputs: [Node; M], sample_rate: f64) -> Filter<N, M> {
+        assert!(self.bends.is_empty(), "what bends needs a solver::Module");
         let n = self.nodes;
         let mut y = vec![vec![0.0f64; n]; n];
         let mut add = |a: Node, b: Node, g: f64| if a != GROUND && b != GROUND { y[a][b] += g };
@@ -111,7 +115,7 @@ impl Circuit {
     }
 }
 
-fn invert(mut m: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
+pub(crate) fn invert(mut m: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
     let n = m.len();
     for (i, row) in m.iter_mut().enumerate() { row.extend((0..n).map(|j| (i == j) as u8 as f64)) }
     for i in 0..n {

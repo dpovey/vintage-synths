@@ -26,7 +26,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | S | Sequential Circuits | Poly-S78 |
 | Y | Yamaha | Twin-Y77, Digi-Y83 |
 
-Kept for makers that may come: Ak Akai, Bu Buchla, Eh Electro-Harmonix, Em E-mu, En Ensoniq, Fa Farfisa, H Hammond, Ho Hohner, Kw Kawai, Kz Kurzweil, Lx Lexicon, Me Mellotron, Mx MXR, N New England Digital, Rh Rhodes, Si Simmons, Vx Vox, W Wurlitzer, Wd Waldorf.
+Kept for makers that may come: Ak Akai, Bu Buchla, Eh Electro-Harmonix, Em E-mu, En Ensoniq, Fa Farfisa, H Hammond, Ho Hohner, Kw Kawai, Kz Kurzweil, Lx Lexicon, Me Mellotron, Mx MXR, N New England Digital, Rh Rhodes, Se Shin-ei, Si Simmons, Vx Vox, W Wurlitzer, Wd Waldorf.
 
 ## What a new name must not change
 

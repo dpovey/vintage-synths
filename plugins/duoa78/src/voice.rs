@@ -16,6 +16,7 @@ use synth_dsp::{
     sample_hold::SampleHold,
     vco::Vco,
 };
+use synth_dsp::unit::{Hz, Secs};
 use synth_plugin::Engine;
 
 /// One oscillator's panel. Amounts are gains, 0..1.
@@ -44,28 +45,28 @@ pub struct Osc {
 pub struct Patch {
     pub pink: bool,
     /// Time constant.
-    pub glide_s: f32,
+    pub glide: Secs,
     /// Octaves.
     pub transpose: f32,
     pub osc: [Osc; 2],
     /// Oscillator 1 a hundred times slower, and deaf to the keyboard.
     pub low: bool,
     pub sync: bool,
-    pub lfo_hz: f32,
+    pub lfo: Hz,
     pub sh1: f32,
     pub sh1_square: bool,
     pub sh2: f32,
     pub sh2_square: bool,
     /// Sampled on a new key, not by the LFO.
     pub sh_by_key: bool,
-    pub lag_s: f32,
+    pub lag: Secs,
     pub noise: f32,
     /// The ring modulator takes the noise's place in the mixer.
     pub ring: bool,
-    pub cutoff_hz: f32,
+    pub cutoff: Hz,
     /// Loop gain.
     pub feedback: f32,
-    pub hpf_hz: f32,
+    pub hpf: Hz,
     /// The keyboard to the filter, or by its switch the sample-and-hold mixer.
     pub key_cv: f32,
     pub key_cv_mixer: bool,
@@ -79,8 +80,8 @@ pub struct Patch {
     pub gain: f32,
     pub vca_env: f32,
     pub vca_adsr: bool,
-    pub ar_attack_s: f32,
-    pub ar_release_s: f32,
+    pub ar_attack: Secs,
+    pub ar_release: Secs,
     pub adsr: Adsr,
     /// The LFO starts the ADSR over and over...
     pub adsr_repeat: bool,
@@ -228,10 +229,10 @@ impl Engine for Voice {
         let [a, b] = &p.osc;
         let goal = [
             a.tune, b.tune, a.fm1, b.fm1, a.fm2, b.fm2, a.width, b.width, a.pwm, b.pwm, a.level, b.level, p.noise,
-            p.cutoff_hz.log2(), p.feedback, p.hpf_hz.log2(), p.gain, p.volume, self.bend * p.bend, self.wheel,
+            p.cutoff.0.log2(), p.feedback, p.hpf.0.log2(), p.gain, p.volume, self.bend * p.bend, self.wheel,
             p.key_cv, p.sh_cv, p.env_cv, p.vca_env, p.sh1, p.sh2,
         ];
-        let glide = if p.glide_s < 1e-4 { 1.0 } else { -(-1.0 / (p.glide_s * sr) as f64).exp_m1() };
+        let glide = if p.glide.0 < 1e-4 { 1.0 } else { -(-1.0 / (p.glide.0 * sr) as f64).exp_m1() };
         self.hushed &= p.auto_repeat;
         let auto_repeat = p.auto_repeat && !self.hushed;
         self.repeating = auto_repeat && (p.adsr_repeat || p.ar_repeat);
@@ -256,7 +257,7 @@ impl Engine for Voice {
                 self.note += (low - self.note) * glide;
             }
             if struck { self.lfo.restart_triangle() }
-            let (tri, high, rose) = self.lfo.next(p.lfo_hz, sr);
+            let (tri, high, rose) = self.lfo.next(p.lfo.0, sr);
             // diodes round the triangle's corners
             let sine = (std::f32::consts::FRAC_PI_2 * tri).sin();
             let square = high as u8 as f32;
@@ -269,9 +270,9 @@ impl Engine for Voice {
             self.repeat = repeat;
             if !if p.adsr_repeat { repeat } else { gate } { self.adsr.release() }
             let adsr = self.adsr.next(&p.adsr, sr);
-            let ar = self.ar.next(if p.ar_repeat { repeat } else { gate }, p.ar_attack_s, p.ar_release_s, sr);
+            let ar = self.ar.next(if p.ar_repeat { repeat } else { gate }, p.ar_attack.0, p.ar_release.0, sr);
 
-            let sh = self.sh.next(self.mixed, if p.sh_by_key { struck } else { rose }, p.lag_s, sr);
+            let sh = self.sh.next(self.mixed, if p.sh_by_key { struck } else { rose }, p.lag.0, sr);
             let white = [self.noise.next(), self.noise.next()];
             let pink = 2.0 * self.pink.next(0.5 * (white[0] + white[1]));
 

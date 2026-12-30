@@ -11,6 +11,7 @@ use synth_dsp::fm::{ALGORITHMS, Envelope, OPERATORS, Pure, Shape, TABLES, Tables
 use synth_dsp::notes::Allocator;
 use synth_dsp::oversample::Decimate2;
 use synth_dsp::resample::Resample;
+use synth_dsp::unit::Cents;
 use synth_plugin::{Engine, Expression};
 
 pub const VOICES: usize = 16;
@@ -73,7 +74,7 @@ pub struct Patch {
     /// Mod wheel, foot, breath, aftertouch.
     pub sources: [Source; 4],
 
-    pub tune_cents: f32,
+    pub tune: Cents,
     pub volume: f32,
     /// Without the original's rounding, converter and sample rate.
     pub clean: bool,
@@ -268,7 +269,7 @@ const COUPLING: f32 = 5.0;
 impl Fm {
     fn retune(&mut self, p: &Patch, v: usize) {
         let (voice, mods) = (self.control.pitch(v), self.control.pitch_mod);
-        let tune = p.tune_cents as f64 / 1200.0;
+        let tune = p.tune.0 as f64 / 1200.0;
         for (o, step) in p.ops.iter().zip(&mut self.voices[v].steps) {
             // a fixed operator hears neither the keys, the bend nor the LFO
             let (own, bent) = if o.fixed { (operator_pitch(o), 0) } else { (operator_pitch(o) + voice, mods) };

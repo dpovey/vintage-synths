@@ -598,6 +598,18 @@ fn is_real(e: &NoteEvent<()>) -> bool {
     }
 }
 
+/// For scripts/parameters.sh.
+fn list_parameters(name: &str, params: &impl Params) {
+    for (n, (id, p, group)) in params.param_map().into_iter().enumerate() {
+        // Safety: the pointers are to what `params` owns
+        unsafe {
+            let default = p.default_normalized_value();
+            let texts: Vec<_> = (0..=40).map(|i| i as f32 / 40.0).map(|at| (p.preview_plain(at), p.normalized_value_to_string(at, true))).collect();
+            println!("\nPARAMETER {name} {n} {id} {group:?} {:?} {:?} steps {:?} default {} {texts:?}", p.name(), p.unit(), p.step_count(), p.preview_plain(default));
+        }
+    }
+}
+
 impl<I: Instrument> Synth<I> {
     /// Reads every parameter: the effects' go to `fx`.
     fn patch(&mut self) -> Patch<I> {
@@ -716,18 +728,6 @@ impl<I: Instrument> Synth<I> {
         }
     }
 
-    /// For scripts/parameters.sh.
-    fn list_parameters(&self) {
-        for (n, (id, p, group)) in self.params.param_map().into_iter().enumerate() {
-            // Safety: the pointers are to what `self.params` owns
-            unsafe {
-                let default = p.default_normalized_value();
-                let texts: Vec<_> = (0..=40).map(|i| i as f32 / 40.0).map(|at| (p.preview_plain(at), p.normalized_value_to_string(at, true))).collect();
-                println!("\nPARAMETER {} {n} {id} {group:?} {:?} {:?} steps {:?} default {} {texts:?}", I::NAME, p.name(), p.unit(), p.step_count(), p.preview_plain(default));
-            }
-        }
-    }
-
     fn panel_editor(&self) -> PanelEditor<Saved<I::Params>> {
         PanelEditor {
             panel: I::panel(),
@@ -810,7 +810,7 @@ impl<I: Instrument> Synth<I> {
             }
         }
         synth_panel::check::panel(&s.panel_editor());
-        if std::env::var_os("LIST_PARAMETERS").is_some() { s.list_parameters() }
+        if std::env::var_os("LIST_PARAMETERS").is_some() { list_parameters(I::NAME, &s.params) }
         let panel = I::panel();
         for (size, kept) in [(panel.size, true), ((panel.size.0 * 7 / 10, panel.size.1 * 7 / 10), true), (panel.shapes()[panel.shapes().len() - 1], true), ((panel.size.0, panel.size.1 / 2), false)] {
             let window = serde_json::to_string(&*EguiState::from_size(size.0, size.1)).unwrap();

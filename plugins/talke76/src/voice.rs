@@ -9,6 +9,7 @@ use synth_dsp::pitch_reader::PitchReader;
 use synth_dsp::vocoder::Motion;
 use synth_dsp::vocoder::full::{BANDS, Levels, Listener, Speaker, centre_hz};
 use synth_dsp::{Noise, Smooth};
+use synth_dsp::unit::{Hz, Secs};
 use synth_plugin::{BLOCK, Engine, READINGS};
 
 pub const OSCS: usize = 2;
@@ -63,7 +64,7 @@ impl Gate {
 
 #[derive(Clone, Copy)]
 pub struct OscPatch {
-    pub hz: f32,
+    pub pitch: Hz,
     /// Octaves for each octave that the voice moves away from the pitch reader's zero.
     pub follow: f32,
     pub wheel: bool,
@@ -76,7 +77,7 @@ pub struct OscPatch {
 #[derive(Clone, Copy)]
 pub struct ShiftPatch {
     pub on: bool,
-    pub hz: f32,
+    pub by: Hz,
     pub follow: f32,
     pub wheel: bool,
     /// 0 only the down mix, 1 only the up mix.
@@ -97,8 +98,8 @@ pub struct Patch {
     /// The mixer gets the voice through the level knobs, as from an equaliser.
     pub equalised: bool,
     pub loose: bool,
-    pub quality_hz: f32,
-    pub zero_hz: f32,
+    pub quality: Hz,
+    pub zero: Hz,
     pub slew: f32,
     pub run: bool,
     pub slew_wheel: f32,
@@ -107,13 +108,13 @@ pub struct Patch {
     pub outside: [(f32, Gate); 2],
     pub noise: f32,
     pub noise_gate: Gate,
-    pub colour_hz: f32,
+    pub colour: Hz,
     /// Voice, excitation and vocoder; then all of it.
     pub mix: [f32; 3],
     pub volume: f32,
     pub shift: ShiftPatch,
     pub spread: f32,
-    pub glide_s: f32,
+    pub glide: Secs,
     pub levels: Levels,
     /// For each band of the excitation, the bands of the voice that open it, the lowest band in the lowest bit.
     pub pins: [u32; BANDS],
@@ -288,7 +289,7 @@ impl Engine for Vocoder {
         let i = self.alloc.on(note);
         let v = &mut self.voices[i];
         // a silent voice starts on the note, or with glide on the one before
-        if v.env < 1e-3 { v.at = self.last.filter(|_| p.glide_s >= 1e-3).unwrap_or(note) as f32 }
+        if v.env < 1e-3 { v.at = self.last.filter(|_| p.glide.0 >= 1e-3).unwrap_or(note) as f32 }
         self.last = Some(note);
         (v.note, v.open) = (note, true);
     }
@@ -349,7 +350,7 @@ impl Engine for Vocoder {
         let (attack, release, gate, up) = (k(ATTACK_S), k(RELEASE_S), k(GATE_S), k(METER_S));
         // 24 dB in 2.5 s
         let fall = (-dt * 24.0 / 2.5 / 8.686).exp();
-        let glide = if p.glide_s < 1e-3 { 1.0 } else { k(p.glide_s / 3.0) };
+        let glide = if p.glide.0 < 1e-3 { 1.0 } else { k(p.glide.0 / 3.0) };
         if self.loose != p.loose {
             self.loose = p.loose;
             self.listener.loosen(p.loose);
@@ -365,12 +366,12 @@ impl Engine for Vocoder {
         let on = |x: bool| x as u8 as f32;
         let knobs = [
             knob(p.speech), on(p.squelch), on(p.equalised), knob(p.mix[0]), knob(p.mix[1]), knob(p.mix[2]), knob(p.volume),
-            p.shift.pan, p.shift.up, p.shift.down, p.shift.hz, p.shift.follow, on(p.shift.wheel),
-            p.spread, p.colour_hz.max(20.0).log2(), self.wheel, p.zero_hz.max(1.0).log2(),
+            p.shift.pan, p.shift.up, p.shift.down, p.shift.by.0, p.shift.follow, on(p.shift.wheel),
+            p.spread, p.colour.0.max(20.0).log2(), self.wheel, p.zero.0.max(1.0).log2(),
         ];
         let dials: [f32; 5 * OSCS] = std::array::from_fn(|i| {
             let o = &p.osc[i / 5];
-            [o.hz.max(0.1).log2(), o.follow, on(o.wheel), on(o.keys), on(o.square)][i % 5]
+            [o.pitch.0.max(0.1).log2(), o.follow, on(o.wheel), on(o.keys), on(o.square)][i % 5]
         });
         let sources = [(p.osc[0].level, p.osc[0].gate), (p.osc[1].level, p.osc[1].gate), p.outside[0], p.outside[1], (p.noise, p.noise_gate)];
         let gates: [f32; 3 * SOURCES] = std::array::from_fn(|i| { let (level, gate) = sources[i / 3]; knob(level) * gate.open()[i % 3] });
@@ -384,7 +385,7 @@ impl Engine for Vocoder {
             let levels = self.levels.next(&levels);
 
             let plain = speech * self.main[i];
-            self.reader.next(plain, p.quality_hz, self.listener.voiced());
+            self.reader.next(plain, p.quality.0, self.listener.voiced());
             // how far the voice is from the reader's zero, in octaves
             let sung = self.reader.octaves() - zero;
 

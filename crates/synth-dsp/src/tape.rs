@@ -3,7 +3,7 @@
 //!
 //! The tape is made once, with [`Machine::new`]; nothing here allocates after that.
 
-use crate::{oversample::Decimate2, sinc::Sinc};
+use crate::{oversample::Decimate2, sinc::Sinc, value::Position};
 use std::f64::consts::TAU;
 
 /// How long a phrase can be.
@@ -26,6 +26,9 @@ pub enum Key {
     Record,
     /// The song's position runs the machine.
     Song,
+}
+impl Position for Key {
+    const ALL: &'static [Self] = &[Self::Stop, Self::Play, Self::Record, Self::Song];
 }
 
 #[derive(Clone, PartialEq, Debug)]

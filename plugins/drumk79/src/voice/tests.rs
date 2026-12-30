@@ -1,4 +1,5 @@
 use super::*;
+use crate::beat::ROWS;
 use Drum::*;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;

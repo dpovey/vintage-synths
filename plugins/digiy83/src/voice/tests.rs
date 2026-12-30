@@ -16,7 +16,7 @@ fn sine() -> Patch {
     Patch {
         ops, pitch_rates: [99; 4], pitch_levels: [50; 4], algorithm: 0, feedback: 0, sync: true, lfo_speed: 35, lfo_delay: 0, lfo_pitch: 0,
         lfo_amp: 0, lfo_sync: true, lfo_wave: 0, pitch_sens: 3, transpose: 0, mono: false, bend_range: 2, bend_step: 0, porta_full: false,
-        glissando: false, porta_time: 0, sources: Default::default(), tune_cents: 0.0, volume: 0.8, clean: false,
+        glissando: false, porta_time: 0, sources: Default::default(), tune: Cents(0.0), volume: 0.8, clean: false,
     }
 }
 fn run(s: &mut Fm, p: &Patch, seconds: f32) -> Vec<f32> {

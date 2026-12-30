@@ -1,26 +1,19 @@
 //! Ensemble-A74: the ensemble of String-A74 for any track, based on the one in the ARP Solina, with a knob for the mix, which the
 //! original doesn't have.
 
-use nih_plug::prelude::*;
 use synth_dsp::{ensemble::Ensemble, fx::{Info, ensemble}};
 use synth_panel::{Color32, Control, Kind, OUTBOARD, Panel, Section};
-use synth_plugin::{controls::*, outboard::Effect};
+use synth_plugin::{settings::*, outboard::Effect};
 
-synth_plugin::params!(modulation, mix);
-
-#[derive(Params)]
-pub struct EnsembleParams {
-    #[id = "modulation"] modulation: IntParam,
-    #[id = "mix"] mix: FloatParam,
-}
-
-impl Default for EnsembleParams {
-    fn default() -> Self {
-        Self { modulation: button("Modulation", true), mix: percent("Mix", ensemble::INFO.knobs[0].default) }
+synth_plugin::settings! {
+    struct Controls {
+        modulation: bool = button("Modulation", true),
+        mix: f32 = percent("Mix", ensemble::INFO.knobs[0].default),
     }
 }
 
-pub struct EnsembleA74;
+
+struct EnsembleA74;
 
 impl Effect for EnsembleA74 {
     const NAME: &'static str = "Ensemble-A74";
@@ -29,7 +22,7 @@ impl Effect for EnsembleA74 {
     const IDS: &'static [&'static str] = IDS;
     const INFO: &'static Info = &ensemble::INFO;
     const TAIL_S: f32 = Ensemble::TAIL_S;
-    type Params = EnsembleParams;
+    type Params = SynthParams;
 
     fn panel() -> Panel {
         let (red, pale) = (Color32::from_rgb(0xb4, 0x12, 0x20), Color32::from_rgb(0xc6, 0xc1, 0xa8));
@@ -47,8 +40,9 @@ impl Effect for EnsembleA74 {
     }
 
     fn settings(read: &dyn Fn(usize) -> f32, knobs: &mut [f32]) -> bool {
-        knobs[0] = read(Ix::mix as usize);
-        read(Ix::modulation as usize) > 0.5
+        let c = Controls::read(&mut |i| read(i));
+        knobs[0] = c.mix;
+        c.modulation
     }
 }
 

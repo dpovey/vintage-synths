@@ -24,29 +24,6 @@ const TONES_2: &[&str] = &[
     "String 2", "String 4", "Brass 2", "Brass 3", "Bass", "Clavi 2", "Harpsi 2", "Organ 2", "Guitar 2", "Funky 2", "Funky 4", "Memory 2", "Memory 4", "Panel",
 ];
 
-/// A control that is kept as its travel, 0 to `top`, but shown as the hertz or seconds it stands for.
-fn law(name: &str, default: f32, top: f32, to: fn(f32) -> f32, unit: &'static str) -> Setting<f32> {
-    FloatParam::new(name, default, FloatRange::Linear { min: 0.0, max: top })
-        .with_value_to_string(Arc::new(move |v| match (to(v), unit) {
-            (x, "s") if x < 0.9995 => format!("{:.*} ms", (x < 0.00995) as usize, x * 1e3),
-            (x, "Hz") if x >= 999.5 => format!("{:.2} kHz", x / 1e3),
-            (x, u) if x < 9.995 => format!("{x:.2} {u}"),
-            (x, u) => format!("{x:.0} {u}"),
-        }))
-        .with_string_to_value(Arc::new(move |s| {
-            let s = s.trim().to_lowercase();
-            let x = s.trim_end_matches(|c: char| c.is_alphabetic() || c == ' ').parse::<f32>().ok()?;
-            let x = if s.ends_with("ms") { x / 1e3 } else if s.ends_with("khz") { x * 1e3 } else { x };
-            // every law rises, so halving the travel finds it
-            let (mut lo, mut hi) = (0.0f32, top);
-            for _ in 0..24 {
-                let mid = 0.5 * (lo + hi);
-                if to(mid) < x { lo = mid } else { hi = mid }
-            }
-            Some(0.5 * (lo + hi))
-        }))
-        .into()
-}
 /// A lever that rests in the middle, shown as -5 to +5.
 fn centred(name: &str) -> Setting<f32> {
     FloatParam::new(name, 0.0, FloatRange::Linear { min: -1.0, max: 1.0 })

@@ -9,14 +9,14 @@ const VOICE: &[u8] = include_bytes!("../../../../demo/talke77-voice.wav");
 fn voice() -> Vec<f32> {
     VOICE[44..].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect()
 }
-const SILENT: OscPatch = OscPatch { hz: 261.625_58, follow: 0.0, wheel: false, keys: true, square: false, gate: Gate::Off, level: 0.7 };
+const SILENT: OscPatch = OscPatch { pitch: Hz(261.625_58), follow: 0.0, wheel: false, keys: true, square: false, gate: Gate::Off, level: 0.7 };
 fn plain() -> Patch {
     Patch {
-        speech: 0.7, squelch: true, equalised: false, loose: false, quality_hz: 150.0, zero_hz: 261.625_58, slew: 1.0, run: true, slew_wheel: 0.0,
+        speech: 0.7, squelch: true, equalised: false, loose: false, quality: Hz(150.0), zero: Hz(261.625_58), slew: 1.0, run: true, slew_wheel: 0.0,
         osc: [OscPatch { gate: Gate::On, ..SILENT }, SILENT], outside: [(0.7, Gate::On), (0.0, Gate::On)],
-        noise: 0.7, noise_gate: Gate::Unvoiced, colour_hz: 1400.0, mix: [0.0, 0.0, 0.7], volume: 0.7,
-        shift: ShiftPatch { on: false, hz: 0.0, follow: 0.0, wheel: false, pan: 1.0, up: 1.0, down: 1.0, squelch: 0.0, at: 2 },
-        spread: 1.0, glide_s: 0.0, levels: [0.7; BANDS], pins: std::array::from_fn(|b| 1 << b),
+        noise: 0.7, noise_gate: Gate::Unvoiced, colour: Hz(1400.0), mix: [0.0, 0.0, 0.7], volume: 0.7,
+        shift: ShiftPatch { on: false, by: Hz(0.0), follow: 0.0, wheel: false, pan: 1.0, up: 1.0, down: 1.0, squelch: 0.0, at: 2 },
+        spread: 1.0, glide: Secs(0.0), levels: [0.7; BANDS], pins: std::array::from_fn(|b| 1 << b),
     }
 }
 fn hiss() -> Patch { Patch { osc: [SILENT; 2], noise_gate: Gate::On, ..plain() } }
@@ -133,7 +133,7 @@ fn the_output_is_as_bright_as_speech() {
     }
     // as loud whatever its colour
     for hz in [100.0, 1400.0, 16000.0] {
-        let out = speak(&Patch { colour_hz: hz, mix: [0.0, 0.7, 0.0], ..hiss() }, &[], &vec![0.0; SECOND]);
+        let out = speak(&Patch { colour: Hz(hz), mix: [0.0, 0.7, 0.0], ..hiss() }, &[], &vec![0.0; SECOND]);
         println!("noise at {hz} Hz: {:.1} dB, peak {:.1}", db(rms(&out)), db(peak(&out)));
         assert!((-24.0..-12.0).contains(&db(rms(&out))) && peak(&out) < 1.0);
     }
@@ -170,7 +170,7 @@ fn keys_and_drone_are_in_tune() {
     let quiet = vec![0.0; SECOND];
     for (key, hz) in [(33, 55.0), (57, 220.0), (81, 880.0)] { near(pitch(&speak(&bare(), &[key], &quiet)[4800..]), hz) }
     // the dial is the pitch of middle C, and of the drone, which keys leave alone
-    near(pitch(&speak(&osc(bare(), |o| (o.keys, o.hz) = (false, 100.0)), &[72], &quiet)[4800..]), 100.0);
+    near(pitch(&speak(&osc(bare(), |o| (o.keys, o.pitch) = (false, Hz(100.0))), &[72], &quiet)[4800..]), 100.0);
     // half the spread, half the distance
     near(pitch(&speak(&Patch { spread: 0.5, ..bare() }, &[84], &quiet)[4800..]), 2.0 * 261.6256);
     let mut v = Vocoder::new(SR);
@@ -197,7 +197,7 @@ fn an_oscillator_follows_the_voice() {
 #[test]
 fn the_same_whatever_the_block_size() {
     let x = &voice()[..SECOND];
-    let p = Patch { glide_s: 0.1, equalised: true, mix: [0.3, 0.2, 0.7], shift: ShiftPatch { on: true, hz: 31.0, follow: 1.0, squelch: 0.2, ..plain().shift }, ..osc(plain(), |o| o.follow = 0.5) };
+    let p = Patch { glide: Secs(0.1), equalised: true, mix: [0.3, 0.2, 0.7], shift: ShiftPatch { on: true, by: Hz(31.0), follow: 1.0, squelch: 0.2, ..plain().shift }, ..osc(plain(), |o| o.follow = 0.5) };
     let with = |block| {
         let mut v = Vocoder::new(SR);
         for k in CHORD { v.note_on(k, 1.0, &p) }
@@ -214,11 +214,11 @@ fn nothing_breaks_it() {
         let bad = &bad;
         let run = move || {
             let top = |b: usize| (i >> b & 1) as f32;
-            let o = OscPatch { hz: [1.0, 10000.0][i & 1], follow: 4.4 * top(1) - 2.2, wheel: true, keys: true, square: top(2) > 0.5, gate: Gate::On, level: 1.0 };
+            let o = OscPatch { pitch: Hz([1.0, 10000.0][i & 1]), follow: 4.4 * top(1) - 2.2, wheel: true, keys: true, square: top(2) > 0.5, gate: Gate::On, level: 1.0 };
             let p = Patch {
                 speech: 1.0, squelch: false, equalised: top(2) > 0.5, loose: top(3) > 0.5, slew: top(4), osc: [o; 2], outside: [(1.0, Gate::On); 2], noise: 1.0, noise_gate: Gate::On,
-                colour_hz: [100.0, 16000.0][i & 1], mix: [1.0; 3], volume: 1.0, levels: [1.0; BANDS], pins: [(1 << BANDS) - 1; BANDS], spread: 2.0,
-                shift: ShiftPatch { on: true, hz: 1000.0, follow: 2.2, wheel: true, pan: 0.5, up: 1.0, down: 0.5, squelch: top(1), at: (i / 8) as u8 }, ..plain()
+                colour: Hz([100.0, 16000.0][i & 1]), mix: [1.0; 3], volume: 1.0, levels: [1.0; BANDS], pins: [(1 << BANDS) - 1; BANDS], spread: 2.0,
+                shift: ShiftPatch { on: true, by: Hz(1000.0), follow: 2.2, wheel: true, pan: 0.5, up: 1.0, down: 0.5, squelch: top(1), at: (i / 8) as u8 }, ..plain()
             };
             for sr in [22050.0, 44100.0, 192000.0] {
                 let mut v = Vocoder::new(sr);
@@ -244,7 +244,7 @@ fn no_clicks() {
     let hum: Vec<f32> = (0..2 * SECOND).map(|i| (1..20).map(|n| 0.05 * (std::f32::consts::TAU * (120.0 * n as f32 * i as f32 / SR).fract()).sin() / (n as f32).sqrt()).sum()).collect();
     let side = sine(400.0, 0.3, 2);
     let base = outside();
-    let shifted = |at: u8, on: bool| Patch { shift: ShiftPatch { on, hz: 50.0, at, ..base.shift }, ..base };
+    let shifted = |at: u8, on: bool| Patch { shift: ShiftPatch { on, by: Hz(50.0), at, ..base.shift }, ..base };
     let mut turned = base;
     turned.pins.rotate_left(1);
     let many = [
@@ -252,7 +252,7 @@ fn no_clicks() {
         ("all pins", base, Patch { pins: [7; BANDS], ..base }), ("levels", base, Patch { levels: [0.1; BANDS], ..base }), ("frozen", base, Patch { run: false, ..base }), ("squelch", base, Patch { squelch: false, ..base }),
         ("equaliser", Patch { mix: [0.7, 0.0, 0.0], ..base }, Patch { mix: [0.7, 0.0, 0.0], equalised: true, ..base }), ("loose", base, Patch { loose: true, ..base }),
         ("shifter on", shifted(2, false), shifted(2, true)), ("shifter off", shifted(2, true), shifted(2, false)), ("shifter moved", shifted(2, true), shifted(1, true)), ("to the end", shifted(1, true), shifted(3, true)),
-        ("shift", shifted(2, true), Patch { shift: ShiftPatch { hz: 90.0, ..shifted(2, true).shift }, ..base }), ("pan", shifted(2, true), Patch { shift: ShiftPatch { pan: 0.0, ..shifted(2, true).shift }, ..base }),
+        ("shift", shifted(2, true), Patch { shift: ShiftPatch { by: Hz(90.0), ..shifted(2, true).shift }, ..base }), ("pan", shifted(2, true), Patch { shift: ShiftPatch { pan: 0.0, ..shifted(2, true).shift }, ..base }),
     ];
     for (name, before, to) in many {
         let mut v = Vocoder::new(SR);
@@ -355,7 +355,7 @@ fn it_speaks_with_the_sound_at_the_side_or_with_itself() {
 fn the_shifter_is_where_the_switch_says() {
     let (low, high) = (sine(1000.0, 0.2, 2), sine(2000.0, 0.2, 2));
     let shifted = |at: u8, mix: [f32; 3]| {
-        let p = Patch { shift: ShiftPatch { on: true, hz: 100.0, at, ..plain().shift }, mix, ..outside() };
+        let p = Patch { shift: ShiftPatch { on: true, by: Hz(100.0), at, ..plain().shift }, mix, ..outside() };
         let mut v = Vocoder::new(SR);
         feed(&mut v, &p, &low, &high, BLOCK).split_off(SECOND)
     };
@@ -368,19 +368,19 @@ fn the_shifter_is_where_the_switch_says() {
     assert!(stayed(&shifted(2, [0.7, 0.0, 0.0]), 1000.0) && stayed(&shifted(2, [0.0, 0.7, 0.0]), 2000.0));
     assert!(moved(&shifted(3, [0.7, 0.0, 0.0]), 1000.0) && moved(&shifted(3, [0.0, 0.7, 0.0]), 2000.0));
     let bank = |at: u8| {
-        let p = Patch { shift: ShiftPatch { on: true, hz: 100.0, at, ..plain().shift }, ..outside() };
+        let p = Patch { shift: ShiftPatch { on: true, by: Hz(100.0), at, ..plain().shift }, ..outside() };
         feed(&mut Vocoder::new(SR), &p, &low, &low, BLOCK).split_off(SECOND)
     };
     assert!(moved(&bank(1), 1000.0) && moved(&bank(2), 1000.0));
     // the output knob goes from the down mix to the up mix, and each of those from the pure sound
     let mix = |pan: f32, up: f32, down: f32| {
-        let p = Patch { shift: ShiftPatch { on: true, hz: 100.0, at: 3, pan, up, down, ..plain().shift }, mix: [0.7, 0.0, 0.0], ..outside() };
+        let p = Patch { shift: ShiftPatch { on: true, by: Hz(100.0), at: 3, pan, up, down, ..plain().shift }, mix: [0.7, 0.0, 0.0], ..outside() };
         let x = feed(&mut Vocoder::new(SR), &p, &low, &[], BLOCK).split_off(SECOND);
         [900.0, 1000.0, 1100.0].map(|f| (tone(&x, f) / 0.2 * 100.0).round())
     };
     assert_eq!([mix(1.0, 1.0, 1.0), mix(0.0, 1.0, 1.0), mix(0.5, 1.0, 1.0), mix(1.0, 0.0, 1.0), mix(1.0, 0.5, 1.0)], [[0.0, 0.0, 100.0], [100.0, 0.0, 0.0], [50.0, 0.0, 50.0], [0.0, 100.0, 0.0], [0.0, 50.0, 50.0]]);
     // the squelch shuts out a hum 60 dB down and lets speech pass
-    let p = Patch { shift: ShiftPatch { on: true, hz: 100.0, at: 3, squelch: 0.8, ..plain().shift }, mix: [0.7, 0.0, 0.0], ..outside() };
+    let p = Patch { shift: ShiftPatch { on: true, by: Hz(100.0), at: 3, squelch: 0.8, ..plain().shift }, mix: [0.7, 0.0, 0.0], ..outside() };
     assert!(peak(&feed(&mut Vocoder::new(SR), &p, &sine(100.0, 0.001, 1), &[], BLOCK)[SECOND / 2..]) < 1e-5);
     assert!(peak(&feed(&mut Vocoder::new(SR), &p, &low, &[], BLOCK)[SECOND..]) > 0.19);
 }
@@ -389,7 +389,7 @@ fn the_shifter_is_where_the_switch_says() {
 fn the_shifter_starts_with_nothing_of_what_it_heard_before() {
     let hum = sine(110.0, 0.3, 1);
     for at in 0..4 {
-        let with = |on| Patch { mix: [0.7; 3], shift: ShiftPatch { on, hz: 100.0, at, ..plain().shift }, ..outside() };
+        let with = |on| Patch { mix: [0.7; 3], shift: ShiftPatch { on, by: Hz(100.0), at, ..plain().shift }, ..outside() };
         let mut v = Vocoder::new(SR);
         feed(&mut v, &with(true), &hum, &hum, BLOCK);
         let quiet = vec![0.0; SECOND];
@@ -406,7 +406,7 @@ fn the_reader_follows_a_real_voice_as_the_plug_in_opens() {
     let mut r = PitchReader::new(261.6, SR);
     let mut at: Vec<f32> = Vec::new();
     let mut l = Listener::new(SR);
-    for x in x { l.next(x, &Motion { speed: 1.0, quick_rise: false, freeze: false }); r.next(x, plain().quality_hz, l.voiced()); if l.voiced() { at.push(r.octaves()) } }
+    for x in x { l.next(x, &Motion { speed: 1.0, quick_rise: false, freeze: false }); r.next(x, plain().quality.0, l.voiced()); if l.voiced() { at.push(r.octaves()) } }
     at.sort_by(f32::total_cmp);
     let middle = at[at.len() / 2];
     let far = at.iter().filter(|o| (*o - middle).abs() > 0.7).count() as f32 / at.len() as f32;
@@ -448,7 +448,7 @@ fn needles_and_lamps() {
 
 #[test]
 fn glide_starts_from_the_key_before() {
-    let p = Patch { glide_s: 0.4, ..bare() };
+    let p = Patch { glide: Secs(0.4), ..bare() };
     let quiet = vec![0.0; SECOND];
     let mut v = Vocoder::new(SR);
     v.note_on(45, 1.0, &p);
@@ -465,7 +465,7 @@ fn glide_starts_from_the_key_before() {
 #[test]
 fn a_reset_leaves_nothing_of_what_was_said() {
     let x = &voice()[..SECOND];
-    let p = Patch { slew: 0.3, equalised: true, mix: [0.7, 0.0, 0.7], shift: ShiftPatch { on: true, hz: 20.0, ..plain().shift }, ..osc(plain(), |o| o.keys = false) };
+    let p = Patch { slew: 0.3, equalised: true, mix: [0.7, 0.0, 0.7], shift: ShiftPatch { on: true, by: Hz(20.0), ..plain().shift }, ..osc(plain(), |o| o.keys = false) };
     let mut v = Vocoder::new(SR);
     feed(&mut v, &p, x, &[], BLOCK);
     v.reset();
@@ -495,7 +495,7 @@ fn nothing_allocates_while_it_plays() {
     let (mut l, mut r) = ([0.0; BLOCK], [0.0; BLOCK]);
     let before = ALLOCATED.get();
     for (i, x) in x.chunks_exact(BLOCK).take(2000).enumerate() {
-        let mut p = Patch { loose: i / 50 % 2 == 0, equalised: i / 200 % 2 == 0, shift: ShiftPatch { on: true, hz: i as f32, at: (i / 60 % 4) as u8, ..plain().shift }, ..plain() };
+        let mut p = Patch { loose: i / 50 % 2 == 0, equalised: i / 200 % 2 == 0, shift: ShiftPatch { on: true, by: Hz(i as f32), at: (i / 60 % 4) as u8, ..plain().shift }, ..plain() };
         p.pins.rotate_left(i / 40 % BANDS);
         if i % 30 == 0 { v.note_on(30 + (i / 30) as u8 % 60, 1.0, &p) }
         if i % 70 == 0 { v.note_off(30 + (i / 70) as u8 % 60, &p) }

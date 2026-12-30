@@ -1,7 +1,7 @@
 # Pitch-Ev75
 
 Two pitch shifters, one for the left side and one for the right, each with a delay and a feedback path. A few cents of shift make a sound wide. With
-feedback it shimmers, and what rings on climbs or sinks. Modelled on the Eventide H910 Harmonizer of 1975. It isn't in version 0.2.1; it comes with the next.
+feedback it shimmers, and what rings on climbs or sinks. Modelled on the Eventide H910 Harmonizer of 1975.
 
 ![Pitch-Ev75's panel: two black rack units with red digits, for the left and the right, over a narrow one with LINE, LINK, DRY and WET](../../demo/pitchev75.png)
 

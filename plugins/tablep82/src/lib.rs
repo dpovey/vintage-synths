@@ -6,155 +6,11 @@ mod voice;
 use nih_plug::prelude::*;
 use synth_dsp::wavetable::NAMES;
 use synth_panel::{Color32, Control, Field, Keypad, Kind, Legend, Page, Panel, Section, Shows, keyed};
-use synth_plugin::{Instrument, controls::*};
+use synth_dsp::unit::Hz;
+use synth_plugin::{Instrument, settings::*};
 use voice::{Group, LAST_TABLE, MODES, Patch, Pattern, Poly};
 
-/// Parameters of a group.
-const EACH: usize = 42;
-const GROUPS: usize = 2 * EACH;
-
-macro_rules! ids {
-    ($($n:literal)*; $($id:ident),* $(,)?) => {
-        /// A group's parameters, from `n * EACH` on.
-        #[allow(non_camel_case_types)]
-        #[derive(Clone, Copy)]
-        enum Of { lfo_delay, lfo_wave, lfo_rate, attack_3, decay_3, env3_amt, attack_1, decay_1, sustain_1, release_1, attack_2, decay_2, sustain_2, release_2, cutoff, emphasis, waves_osc, waves_sub, env1_vcf, env2_loud, env1_waves, uw, sw, kw, kf, kl, mw, mf, ml, bd, bi, tw, tf, tl, tm, vf, vl, detu, mo, ms, eo, es }
-        /// The others, from `GROUPS` on.
-        #[allow(non_camel_case_types)]
-        #[derive(Clone, Copy)]
-        enum Ix { $($id),* }
-        const IDS: &[&str] = &[
-            $(
-                concat!("lfo_delay_", $n),
-                concat!("lfo_wave_", $n),
-                concat!("lfo_rate_", $n),
-                concat!("attack_3_", $n),
-                concat!("decay_3_", $n),
-                concat!("env3_amt_", $n),
-                concat!("attack_1_", $n),
-                concat!("decay_1_", $n),
-                concat!("sustain_1_", $n),
-                concat!("release_1_", $n),
-                concat!("attack_2_", $n),
-                concat!("decay_2_", $n),
-                concat!("sustain_2_", $n),
-                concat!("release_2_", $n),
-                concat!("cutoff_", $n),
-                concat!("emphasis_", $n),
-                concat!("waves_osc_", $n),
-                concat!("waves_sub_", $n),
-                concat!("env1_vcf_", $n),
-                concat!("env2_loud_", $n),
-                concat!("env1_waves_", $n),
-                concat!("uw_", $n),
-                concat!("sw_", $n),
-                concat!("kw_", $n),
-                concat!("kf_", $n),
-                concat!("kl_", $n),
-                concat!("mw_", $n),
-                concat!("mf_", $n),
-                concat!("ml_", $n),
-                concat!("bd_", $n),
-                concat!("bi_", $n),
-                concat!("tw_", $n),
-                concat!("tf_", $n),
-                concat!("tl_", $n),
-                concat!("tm_", $n),
-                concat!("vf_", $n),
-                concat!("vl_", $n),
-                concat!("detu_", $n),
-                concat!("mo_", $n),
-                concat!("ms_", $n),
-                concat!("eo_", $n),
-                concat!("es_", $n),
-            )*
-            $(stringify!($id)),*
-        ];
-    };
-}
-ids!(1 2;
-    wavetable, keyb, split, group, semit1, semit2, semit3, semit4, semit5, semit6, semit7, semit8,
-    ttune, mod_depth, basis, volume, seqm, run, clock, hold, sound,
-);
-const fn of(n: usize, i: Of) -> usize { n * EACH + i as usize }
-const fn ix(i: Ix) -> usize { GROUPS + i as usize }
-
-#[derive(Params)]
-struct GroupParams {
-    #[id = "lfo_delay"] lfo_delay: IntParam,
-    #[id = "lfo_wave"] lfo_wave: IntParam,
-    #[id = "lfo_rate"] lfo_rate: IntParam,
-    #[id = "attack_3"] attack_3: IntParam,
-    #[id = "decay_3"] decay_3: IntParam,
-    #[id = "env3_amt"] env3_amt: IntParam,
-    #[id = "attack_1"] attack_1: IntParam,
-    #[id = "decay_1"] decay_1: IntParam,
-    #[id = "sustain_1"] sustain_1: IntParam,
-    #[id = "release_1"] release_1: IntParam,
-    #[id = "attack_2"] attack_2: IntParam,
-    #[id = "decay_2"] decay_2: IntParam,
-    #[id = "sustain_2"] sustain_2: IntParam,
-    #[id = "release_2"] release_2: IntParam,
-    #[id = "cutoff"] cutoff: IntParam,
-    #[id = "emphasis"] emphasis: IntParam,
-    #[id = "waves_osc"] waves_osc: IntParam,
-    #[id = "waves_sub"] waves_sub: IntParam,
-    #[id = "env1_vcf"] env1_vcf: IntParam,
-    #[id = "env2_loud"] env2_loud: IntParam,
-    #[id = "env1_waves"] env1_waves: IntParam,
-    #[id = "uw"] uw: IntParam,
-    #[id = "sw"] sw: IntParam,
-    #[id = "kw"] kw: IntParam,
-    #[id = "kf"] kf: IntParam,
-    #[id = "kl"] kl: IntParam,
-    #[id = "mw"] mw: IntParam,
-    #[id = "mf"] mf: IntParam,
-    #[id = "ml"] ml: IntParam,
-    #[id = "bd"] bd: IntParam,
-    #[id = "bi"] bi: IntParam,
-    #[id = "tw"] tw: IntParam,
-    #[id = "tf"] tf: IntParam,
-    #[id = "tl"] tl: IntParam,
-    #[id = "tm"] tm: IntParam,
-    #[id = "vf"] vf: IntParam,
-    #[id = "vl"] vl: IntParam,
-    #[id = "detu"] detu: IntParam,
-    #[id = "mo"] mo: IntParam,
-    #[id = "ms"] ms: IntParam,
-    #[id = "eo"] eo: IntParam,
-    #[id = "es"] es: IntParam,
-}
-
-#[derive(Params)]
-struct SynthParams {
-    #[nested(array, group = "Group")]
-    groups: [GroupParams; 2],
-    #[id = "wavetable"] wavetable: IntParam,
-    #[id = "keyb"] keyb: IntParam,
-    #[id = "split"] split: IntParam,
-    #[id = "group"] group: IntParam,
-    #[id = "semit1"] semit1: IntParam,
-    #[id = "semit2"] semit2: IntParam,
-    #[id = "semit3"] semit3: IntParam,
-    #[id = "semit4"] semit4: IntParam,
-    #[id = "semit5"] semit5: IntParam,
-    #[id = "semit6"] semit6: IntParam,
-    #[id = "semit7"] semit7: IntParam,
-    #[id = "semit8"] semit8: IntParam,
-    #[id = "ttune"] ttune: IntParam,
-    #[id = "mod_depth"] mod_depth: IntParam,
-    #[id = "basis"] basis: FloatParam,
-    #[id = "volume"] volume: FloatParam,
-    #[id = "seqm"] seqm: IntParam,
-    #[id = "run"] run: IntParam,
-    #[id = "clock"] clock: IntParam,
-    #[id = "hold"] hold: IntParam,
-    #[id = "sound"] sound: IntParam,
-}
-
 const SHAPES: &[&str] = &["Triangle", "Saw", "Falling", "Square"];
-const AB: &[&str] = &["A", "B"];
-const SOUNDS: &[&str] = &["Original", "Clean"];
 const PATTERNS: &[&str] = &["Off", "Up", "Down", "Alternating", "Random", "Up Twice"];
 /// The numbers of those on the display, which are the original's.
 const SEQM: &[u8] = &[99, 11, 12, 13, 14, 21];
@@ -163,104 +19,104 @@ const BEATS: [f64; 8] = [2.0, 1.0, 2.0 / 3.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0
 /// The original's lowest key.
 const LOWEST: u8 = 36;
 
-fn number(name: impl Into<String>, default: i32, min: i32, max: i32) -> IntParam {
-    IntParam::new(name, default, IntRange::Linear { min, max })
+/// One of the original's numbers.
+fn number<T: Value>(name: &str, default: i32, min: i32, max: i32) -> Setting<T> {
+    IntParam::new(name, default, IntRange::Linear { min, max }).into()
 }
 
-fn group(n: usize) -> GroupParams {
-    let name = |s: &str| format!("{} {s}", AB[n]);
-    GroupParams {
-        lfo_delay: number(name("LFO Delay"), 0, 0, 63),
-        lfo_wave: choice(&name("LFO Wave"), 0, SHAPES),
-        lfo_rate: number(name("LFO Rate"), 40, 0, 63),
-        attack_3: number(name("Attack 3"), 0, 0, 63),
-        decay_3: number(name("Decay 3"), 30, 0, 63),
-        env3_amt: number(name("Env 3 Att"), 32, 0, 63),
-        attack_1: number(name("Attack 1"), 0, 0, 63),
-        decay_1: number(name("Decay 1"), 34, 0, 63),
-        sustain_1: number(name("Sustain 1"), 40, 0, 63),
-        release_1: number(name("Release 1"), 24, 0, 63),
-        attack_2: number(name("Attack 2"), 0, 0, 63),
-        decay_2: number(name("Decay 2"), 34, 0, 63),
-        sustain_2: number(name("Sustain 2"), 63, 0, 63),
-        release_2: number(name("Release 2"), 24, 0, 63),
-        cutoff: number(name("VCF Cutoff"), 63, 0, 63),
-        emphasis: number(name("VCF Emphasis"), 0, 0, 63),
-        waves_osc: number(name("Waves Osc"), 63, 0, 63),
-        waves_sub: number(name("Waves Sub"), 0, 0, 63),
-        env1_vcf: number(name("Env 1 > VCF"), 0, 0, 63),
-        env2_loud: number(name("Env 2 > Loudness"), 63, 0, 63),
-        env1_waves: number(name("Env 1 > Waves"), 0, 0, 63),
-        uw: number(name("UW"), 0, 0, 1),
-        sw: number(name("SW"), 0, 0, 3),
-        kw: number(name("KW"), 0, 0, 7),
-        kf: number(name("KF"), 0, 0, 7),
-        kl: number(name("KL"), 4, 0, 7),
-        mw: number(name("MW"), 0, 0, 1),
-        mf: number(name("MF"), 0, 0, 1),
-        ml: number(name("ML"), 0, 0, 1),
-        bd: number(name("BD"), 1, 0, 7),
-        bi: number(name("BI"), 0, 0, 3),
-        tw: number(name("TW"), 0, 0, 1),
-        tf: number(name("TF"), 0, 0, 1),
-        tl: number(name("TL"), 0, 0, 1),
-        tm: number(name("TM"), 0, 0, 1),
-        vf: number(name("VF"), 0, 0, 1),
-        vl: number(name("VL"), 0, 0, 1),
-        detu: number(name("DETU"), 0, 0, 7),
-        mo: number(name("MO"), 1, 0, 1),
-        ms: number(name("MS"), 1, 0, 1),
-        eo: number(name("EO"), 0, 0, 1),
-        es: number(name("ES"), 0, 0, 1),
+synth_plugin::settings! {
+    for { 1: "A" in "Group 1", 2: "B" in "Group 2" }
+    /// What each of the two groups has.
+    struct Half(group, Of) {
+        lfo_delay: f32 = number(&format!("{group} LFO Delay"), 0, 0, 63),
+        lfo_wave: usize = pick(&format!("{group} LFO Wave"), 0, SHAPES),
+        lfo_rate: f32 = number(&format!("{group} LFO Rate"), 40, 0, 63),
+        attack_3: f32 = number(&format!("{group} Attack 3"), 0, 0, 63),
+        decay_3: f32 = number(&format!("{group} Decay 3"), 30, 0, 63),
+        env3_amt: f32 = number(&format!("{group} Env 3 Att"), 32, 0, 63),
+        attack_1: f32 = number(&format!("{group} Attack 1"), 0, 0, 63),
+        decay_1: f32 = number(&format!("{group} Decay 1"), 34, 0, 63),
+        sustain_1: f32 = number(&format!("{group} Sustain 1"), 40, 0, 63),
+        release_1: f32 = number(&format!("{group} Release 1"), 24, 0, 63),
+        attack_2: f32 = number(&format!("{group} Attack 2"), 0, 0, 63),
+        decay_2: f32 = number(&format!("{group} Decay 2"), 34, 0, 63),
+        sustain_2: f32 = number(&format!("{group} Sustain 2"), 63, 0, 63),
+        release_2: f32 = number(&format!("{group} Release 2"), 24, 0, 63),
+        cutoff: f32 = number(&format!("{group} VCF Cutoff"), 63, 0, 63),
+        emphasis: f32 = number(&format!("{group} VCF Emphasis"), 0, 0, 63),
+        waves_osc: f32 = number(&format!("{group} Waves Osc"), 63, 0, 63),
+        waves_sub: f32 = number(&format!("{group} Waves Sub"), 0, 0, 63),
+        env1_vcf: f32 = number(&format!("{group} Env 1 > VCF"), 0, 0, 63),
+        env2_loud: f32 = number(&format!("{group} Env 2 > Loudness"), 63, 0, 63),
+        env1_waves: f32 = number(&format!("{group} Env 1 > Waves"), 0, 0, 63),
+        uw: bool = number(&format!("{group} UW"), 0, 0, 1),
+        sw: u8 = number(&format!("{group} SW"), 0, 0, 3),
+        kw: u8 = number(&format!("{group} KW"), 0, 0, 7),
+        kf: u8 = number(&format!("{group} KF"), 0, 0, 7),
+        kl: u8 = number(&format!("{group} KL"), 4, 0, 7),
+        mw: bool = number(&format!("{group} MW"), 0, 0, 1),
+        mf: bool = number(&format!("{group} MF"), 0, 0, 1),
+        ml: bool = number(&format!("{group} ML"), 0, 0, 1),
+        bd: u8 = number(&format!("{group} BD"), 1, 0, 7),
+        bi: u8 = number(&format!("{group} BI"), 0, 0, 3),
+        tw: bool = number(&format!("{group} TW"), 0, 0, 1),
+        tf: bool = number(&format!("{group} TF"), 0, 0, 1),
+        tl: bool = number(&format!("{group} TL"), 0, 0, 1),
+        tm: bool = number(&format!("{group} TM"), 0, 0, 1),
+        vf: bool = number(&format!("{group} VF"), 0, 0, 1),
+        vl: bool = number(&format!("{group} VL"), 0, 0, 1),
+        detu: u8 = number(&format!("{group} DETU"), 0, 0, 7),
+        mo: bool = number(&format!("{group} MO"), 1, 0, 1),
+        ms: bool = number(&format!("{group} MS"), 1, 0, 1),
+        eo: bool = number(&format!("{group} EO"), 0, 0, 1),
+        es: bool = number(&format!("{group} ES"), 0, 0, 1),
     }
-}
-
-impl Default for SynthParams {
-    fn default() -> Self {
-        let semit = |n: usize| number(format!("SEMIT {n}"), 0, 0, 60);
-        Self {
-            groups: std::array::from_fn(group),
-            wavetable: number("Wavetable", 0, 0, LAST_TABLE as i32),
-            keyb: number("KEYB", 0, 0, MODES as i32 - 1),
-            split: number("KEYB-SPLIT", 24, 0, 60),
-            group: choice("Group", 0, AB),
-            semit1: semit(1),
-            semit2: semit(2),
-            semit3: semit(3),
-            semit4: semit(4),
-            semit5: semit(5),
-            semit6: semit(6),
-            semit7: semit(7),
-            semit8: semit(8),
-            ttune: number("TTUNE", 440, 400, 499),
-            mod_depth: number("Mod Depth", 0, 0, 63),
-            basis: amount("Basis", 0.5),
-            volume: amount("Master Volume", 0.7),
-            seqm: choice("SEQM", 0, PATTERNS),
-            run: button("Run", false),
-            clock: choice("Clock", 3, CLOCKS),
-            hold: button("Arpeggio Hold", false),
-            sound: choice("Sound", 0, SOUNDS),
-        }
+    struct Controls {
+        wavetable: usize = number("Wavetable", 0, 0, LAST_TABLE as i32),
+        keyb: u8 = number("KEYB", 0, 0, MODES as i32 - 1),
+        split: u8 = number("KEYB-SPLIT", 24, 0, 60),
+        group: usize = pick("Group", 0, &["A", "B"]),
+        semit1: f32 = number("SEMIT 1", 0, 0, 60),
+        semit2: f32 = number("SEMIT 2", 0, 0, 60),
+        semit3: f32 = number("SEMIT 3", 0, 0, 60),
+        semit4: f32 = number("SEMIT 4", 0, 0, 60),
+        semit5: f32 = number("SEMIT 5", 0, 0, 60),
+        semit6: f32 = number("SEMIT 6", 0, 0, 60),
+        semit7: f32 = number("SEMIT 7", 0, 0, 60),
+        semit8: f32 = number("SEMIT 8", 0, 0, 60),
+        ttune: Hz = number("TTUNE", 440, 400, 499),
+        mod_depth: f32 = number("Mod Depth", 0, 0, 63),
+        basis: f32 = amount("Basis", 0.5),
+        volume: f32 = amount("Master Volume", 0.7),
+        seqm: usize = pick("SEQM", 0, PATTERNS),
+        run: bool = button("Run", false),
+        clock: usize = pick("Clock", 3, CLOCKS),
+        hold: bool = button("Arpeggio Hold", false),
+        sound: bool = either("Sound", false, &["Original", "Clean"]),
     }
+    with { groups: [Half; 2] = halves }
 }
+fn halves(read: &mut dyn FnMut(usize) -> f32) -> [Half; 2] {
+    [0, 1].map(|n| Half::of(|i| read(Half::at(n, i))))
+}
+const fn of(n: usize, i: Of) -> usize { Half::at(n, i as usize) }
 
 const fn grouped(row: usize, column: usize, i: Of) -> Field { Field(row, column, 1, Shows::Grouped(i as usize)) }
 const fn analog(row: usize, n: usize, i: Of) -> Field { Field(row, 5 + 3 * n, 2, Shows::Grouped(i as usize)) }
-const fn semit(n: usize) -> Field { Field(1, 15 + 3 * n, 2, Shows::Param(ix(Ix::semit1) + n)) }
+const fn semit(n: usize) -> Field { Field(1, 15 + 3 * n, 2, Shows::Param(Ix::semit1 as usize + n)) }
 const PROGRAM: Field = Field(0, 5, 2, Shows::Program);
 
 static KEYPAD: Keypad = Keypad {
     open: 830,
-    group: ix(Ix::group),
-    run: ix(Ix::run),
-    each: EACH,
+    group: Ix::group as usize,
+    run: Ix::run as usize,
+    each: Half::IDS.len(),
     pages: [
         Page {
             lines: ["PROG:   WAVETABLE:   DTF:  KEYB-SPLIT:", "KEYB:  TTUNE:    GROUP:@       TABLE-P82"],
             fields: &[
-                PROGRAM, Field(0, 18, 2, Shows::Param(ix(Ix::wavetable))), Field(0, 25, 1, Shows::Transfer), Field(0, 38, 2, Shows::Param(ix(Ix::split))),
-                Field(1, 5, 1, Shows::Param(ix(Ix::keyb))), Field(1, 13, 3, Shows::Param(ix(Ix::ttune))),
+                PROGRAM, Field(0, 18, 2, Shows::Param(Ix::wavetable as usize)), Field(0, 25, 1, Shows::Transfer), Field(0, 38, 2, Shows::Param(Ix::split as usize)),
+                Field(1, 5, 1, Shows::Param(Ix::keyb as usize)), Field(1, 13, 3, Shows::Param(Ix::ttune as usize)),
             ],
         },
         Page {
@@ -292,8 +148,8 @@ static KEYPAD: Keypad = Keypad {
         Page {
             lines: ["PROG:   SEQM:   RUN:  CLOCK:  HOLD:", "SOUND:    0 ORIGINAL  1 CLEAN"],
             fields: &[
-                PROGRAM, Field(0, 13, 2, Shows::Code(ix(Ix::seqm), SEQM)), Field(0, 20, 1, Shows::Param(ix(Ix::run))),
-                Field(0, 28, 1, Shows::Param(ix(Ix::clock))), Field(0, 35, 1, Shows::Param(ix(Ix::hold))), Field(1, 6, 1, Shows::Param(ix(Ix::sound))),
+                PROGRAM, Field(0, 13, 2, Shows::Code(Ix::seqm as usize, SEQM)), Field(0, 20, 1, Shows::Param(Ix::run as usize)),
+                Field(0, 28, 1, Shows::Param(Ix::clock as usize)), Field(0, 35, 1, Shows::Param(Ix::hold as usize)), Field(1, 6, 1, Shows::Param(Ix::sound as usize)),
             ],
         },
     ],
@@ -324,11 +180,11 @@ impl Instrument for TableP82 {
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[
         of(0, Of::attack_1), of(0, Of::decay_1), of(0, Of::sustain_1), of(0, Of::release_1),
-        of(0, Of::attack_2), of(0, Of::decay_2), of(0, Of::sustain_2), of(0, Of::release_2), ix(Ix::volume),
+        of(0, Of::attack_2), of(0, Of::decay_2), of(0, Of::sustain_2), of(0, Of::release_2), Ix::volume as usize,
     ];
     const KNOBS: &'static [usize] = &[
         of(0, Of::cutoff), of(0, Of::emphasis), of(0, Of::waves_osc), of(0, Of::waves_sub), of(0, Of::env1_vcf), of(0, Of::env1_waves),
-        of(0, Of::lfo_rate), ix(Ix::wavetable),
+        of(0, Of::lfo_rate), Ix::wavetable as usize,
     ];
     type Params = SynthParams;
     type Engine = Poly;
@@ -346,8 +202,8 @@ impl Instrument for TableP82 {
             s
         };
         let mut sections = vec![
-            row(frame("", 24.0, HIGH.0, 60.0, 245.0), HIGH.2, &[(54.0, knob(ix(Ix::basis), "BASIS"))]).place(54.0, LOW.2, knob(ix(Ix::volume), "MASTER\nVOLUME")),
-            row(frame("", 0.0, 0.0, 1.0, 1.0), 285.0, &[(888.0, knob(ix(Ix::clock), "SEQU.\nCLOCK"))]),
+            row(frame("", 24.0, HIGH.0, 60.0, 245.0), HIGH.2, &[(54.0, knob(Ix::basis as usize, "BASIS"))]).place(54.0, LOW.2, knob(Ix::volume as usize, "MASTER\nVOLUME")),
+            row(frame("", 0.0, 0.0, 1.0, 1.0), 285.0, &[(888.0, knob(Ix::clock as usize, "SEQU.\nCLOCK"))]),
             frame("PANEL FUNCTION", 490.0, LOW.0, 84.0, LOW.1),
         ];
         for n in 0..2 {
@@ -369,7 +225,7 @@ impl Instrument for TableP82 {
                     (604.0, k(Of::env1_vcf, "ENV. 1\n> VCF")), (652.5, k(Of::env2_loud, "ENV. 2\n> LOUDN.")), (701.0, k(Of::env1_waves, "ENV. 1\n> WAVES")),
                 ]),
             ];
-            sections.extend(own.map(|s| s.when(ix(Ix::group), &[n as u8])));
+            sections.extend(own.map(|s| s.when(Ix::group as usize, &[n as u8])));
         }
 
         // the drawer: a row of boxes from this left edge
@@ -385,13 +241,13 @@ impl Instrument for TableP82 {
             lid("", sky, 24.0, 534.0, 1.0, 1.0).figure(24.0, 534.0, 462.0, 282.0, figures::table).figure(494.0, 534.0, 214.0, 282.0, figures::waves)
                 .figure(RIGHT, 670.0, 326.0, 146.0, figures::envelopes),
             boxes(lid("WAVETABLE AND KEYS", sky, LEFT, 534.0, 366.0, 62.0), LEFT, 574.0, &[
-                (ix(Ix::wavetable), "Table"), (ix(Ix::keyb), "Keyb"), (ix(Ix::split), "Split"), (ix(Ix::group), "Group"), (ix(Ix::ttune), "Ttune"),
-                (ix(Ix::mod_depth), "Mod depth"), (ix(Ix::sound), "Sound"),
+                (Ix::wavetable as usize, "Table"), (Ix::keyb as usize, "Keyb"), (Ix::split as usize, "Split"), (Ix::group as usize, "Group"), (Ix::ttune as usize, "Ttune"),
+                (Ix::mod_depth as usize, "Mod depth"), (Ix::sound as usize, "Sound"),
             ]),
-            boxes(lid("ARPEGGIO", sky, RIGHT, 534.0, 326.0, 62.0), RIGHT, 574.0, &[(ix(Ix::seqm), "Seqm"), (ix(Ix::run), "Run"), (ix(Ix::hold), "Hold")]),
+            boxes(lid("ARPEGGIO", sky, RIGHT, 534.0, 326.0, 62.0), RIGHT, 574.0, &[(Ix::seqm as usize, "Seqm"), (Ix::run as usize, "Run"), (Ix::hold as usize, "Hold")]),
             boxes(lid("SEMITONES, VOICE BY VOICE", sky, LEFT, 602.0, 366.0, 62.0), LEFT, 642.0, &[
-                (ix(Ix::semit1), "1  A"), (ix(Ix::semit2), "2  B"), (ix(Ix::semit3), "3  A"), (ix(Ix::semit4), "4  B"), (ix(Ix::semit5), "5  A"), (ix(Ix::semit6), "6  B"),
-                (ix(Ix::semit7), "7  A"), (ix(Ix::semit8), "8  B"),
+                (Ix::semit1 as usize, "1  A"), (Ix::semit2 as usize, "2  B"), (Ix::semit3 as usize, "3  A"), (Ix::semit4 as usize, "4  B"), (Ix::semit5 as usize, "5  A"), (Ix::semit6 as usize, "6  B"),
+                (Ix::semit7 as usize, "7  A"), (Ix::semit8 as usize, "8  B"),
             ]),
         ]);
         for n in 0..2 {
@@ -409,32 +265,26 @@ impl Instrument for TableP82 {
                     (i(Of::detu), "DETU"), (i(Of::mo), "MO main"), (i(Of::ms), "MS sub"), (i(Of::eo), "EO main"), (i(Of::es), "ES sub"),
                 ]),
             ];
-            sections.extend(own.map(|s| s.when(ix(Ix::group), &[n as u8])));
+            sections.extend(own.map(|s| s.when(Ix::group as usize, &[n as u8])));
         }
         Panel { name: "Table-P82", tagline: "Eight-voice wavetable synthesizer", size: (1440, 520), style: keyed(&KEYPAD), rows: vec![sections] }
     }
 
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
-        let groups = std::array::from_fn(|n| {
-            macro_rules! f { ($i:ident) => { read(of(n, Of::$i)) }; }
-            macro_rules! u { ($i:ident) => { read(of(n, Of::$i)).round() as u8 }; }
-            macro_rules! b { ($i:ident) => { read(of(n, Of::$i)) > 0.5 }; }
-            Group {
-                lfo_delay: f!(lfo_delay), lfo_wave: u!(lfo_wave), lfo_rate: f!(lfo_rate),
-                attack_3: f!(attack_3), decay_3: f!(decay_3), amount_3: f!(env3_amt),
-                env_1: [f!(attack_1), f!(decay_1), f!(sustain_1), f!(release_1)],
-                env_2: [f!(attack_2), f!(decay_2), f!(sustain_2), f!(release_2)],
-                cutoff: f!(cutoff), emphasis: f!(emphasis), waves_osc: f!(waves_osc), waves_sub: f!(waves_sub),
-                env_filter: f!(env1_vcf), env_loud: f!(env2_loud), env_waves: f!(env1_waves),
-                upper: b!(uw), sub: u!(sw), key_waves: u!(kw), key_filter: u!(kf), key_loud: u!(kl),
-                mod_waves: b!(mw), mod_filter: b!(mf), mod_loud: b!(ml), bend_to: u!(bd), bend_by: u!(bi),
-                touch_waves: b!(tw), touch_filter: b!(tf), touch_loud: b!(tl), touch_mod: b!(tm), vel_filter: b!(vf), vel_loud: b!(vl),
-                detune: u!(detu), mod_main: b!(mo), mod_sub: b!(ms), env_main: b!(eo), env_sub: b!(es),
-            }
-        });
-        let semitones = std::array::from_fn(|n| read(ix(Ix::semit1) + n));
-        let mut v = |i: Ix| read(ix(i));
-        let pattern = match v(Ix::seqm).round() as u8 {
+        let c = Controls::read(read);
+        let group = |g: Half| Group {
+            lfo_delay: g.lfo_delay, lfo_wave: g.lfo_wave as u8, lfo_rate: g.lfo_rate,
+            attack_3: g.attack_3, decay_3: g.decay_3, amount_3: g.env3_amt,
+            env_1: [g.attack_1, g.decay_1, g.sustain_1, g.release_1],
+            env_2: [g.attack_2, g.decay_2, g.sustain_2, g.release_2],
+            cutoff: g.cutoff, emphasis: g.emphasis, waves_osc: g.waves_osc, waves_sub: g.waves_sub,
+            env_filter: g.env1_vcf, env_loud: g.env2_loud, env_waves: g.env1_waves,
+            upper: g.uw, sub: g.sw, key_waves: g.kw, key_filter: g.kf, key_loud: g.kl,
+            mod_waves: g.mw, mod_filter: g.mf, mod_loud: g.ml, bend_to: g.bd, bend_by: g.bi,
+            touch_waves: g.tw, touch_filter: g.tf, touch_loud: g.tl, touch_mod: g.tm, vel_filter: g.vf, vel_loud: g.vl,
+            detune: g.detu, mod_main: g.mo, mod_sub: g.ms, env_main: g.eo, env_sub: g.es,
+        };
+        let pattern = match c.seqm {
             1 => Some(Pattern::Up),
             2 => Some(Pattern::Down),
             3 => Some(Pattern::Alternating),
@@ -443,20 +293,20 @@ impl Instrument for TableP82 {
             _ => None,
         };
         Patch {
-            groups,
-            semitones,
-            heard: v(Ix::group).round() as usize,
-            table: v(Ix::wavetable).round() as usize,
-            mode: v(Ix::keyb).round() as u8,
-            split: LOWEST + v(Ix::split).round() as u8,
-            tune_hz: v(Ix::ttune),
-            depth: v(Ix::mod_depth),
-            basis: v(Ix::basis),
-            volume: v(Ix::volume),
-            pattern: pattern.filter(|_| v(Ix::run) > 0.5),
-            beat: BEATS[(v(Ix::clock).round() as usize).min(BEATS.len() - 1)],
-            hold: v(Ix::hold) > 0.5,
-            clean: v(Ix::sound) > 0.5,
+            groups: c.groups.map(group),
+            semitones: [c.semit1, c.semit2, c.semit3, c.semit4, c.semit5, c.semit6, c.semit7, c.semit8],
+            heard: c.group,
+            table: c.wavetable,
+            mode: c.keyb,
+            split: LOWEST + c.split,
+            tune: c.ttune,
+            depth: c.mod_depth,
+            basis: c.basis,
+            volume: c.volume,
+            pattern: pattern.filter(|_| c.run),
+            beat: BEATS[c.clock.min(BEATS.len() - 1)],
+            hold: c.hold,
+            clean: c.sound,
         }
     }
 }
@@ -474,8 +324,8 @@ mod tests {
 
     #[test]
     fn the_numbering_follows_the_parameters() {
-        assert_eq!(IDS.len(), GROUPS + 21);
-        assert_eq!((IDS[of(0, Of::cutoff)], IDS[of(1, Of::es)], IDS[ix(Ix::semit8)], IDS[ix(Ix::sound)]), ("cutoff_1", "es_2", "semit8", "sound"));
+        assert_eq!((Half::IDS.len(), IDS.len()), (42, 105));
+        assert_eq!((IDS[of(0, Of::cutoff)], IDS[of(1, Of::es)], IDS[Ix::semit8 as usize], IDS[Ix::sound as usize]), ("cutoff_1", "es_2", "semit8", "sound"));
         assert_eq!((SEQM.len(), CLOCKS.len()), (PATTERNS.len(), BEATS.len()));
     }
 
@@ -492,7 +342,7 @@ mod tests {
             }
         }
         let Field(_, _, _, keyb) = KEYPAD.pages[0].fields[KEYPAD.keyboard];
-        assert!(matches!(keyb, Shows::Param(i) if i == ix(Ix::keyb)));
+        assert!(matches!(keyb, Shows::Param(i) if i == Ix::keyb as usize));
         assert!(matches!(KEYPAD.pages[0].fields[KEYPAD.transfer].3, Shows::Transfer));
         assert_eq!(NAMES.len(), LAST_TABLE + 1);
     }

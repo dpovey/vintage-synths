@@ -2,6 +2,7 @@
 pub mod accent;
 pub mod arp;
 pub mod around;
+pub mod bass_filter;
 pub mod cascade;
 pub mod chorus;
 pub mod circuit;
@@ -40,6 +41,7 @@ pub mod shapes;
 pub mod shifter;
 pub mod sinc;
 pub mod smoothed;
+pub mod solver;
 pub mod speakers;
 pub mod stairs;
 pub mod springs;

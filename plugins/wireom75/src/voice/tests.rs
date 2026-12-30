@@ -6,8 +6,8 @@ const SR: f32 = 48000.0;
 /// The sine through the plain speaker, played by hand with a key held.
 fn plain() -> Patch {
     Patch {
-        mix: Mix { onde: 1.0, ..Default::default() }, breath: 0.0, mute: 0.0, octave: false, shift: 0.0, glides: false, hand_s: 0.22, lowest: false, hold: false, sideways: 1.0,
-        by_hand: true, intensity: 1.0, feel: 0.5, touch: Touch::Height, press_shakes: false, attack_s: 0.07, fall_s: 0.12, vibrato: 0.0, vibrato_hz: 5.2,
+        mix: Mix { onde: 1.0, ..Default::default() }, breath: 0.0, mute: 0.0, octave: false, shift: 0.0, glides: false, hand: Secs(0.22), lowest: false, hold: false, sideways: 1.0,
+        by_hand: true, intensity: 1.0, feel: 0.5, touch: Touch::Height, press_shakes: false, attack: Secs(0.07), fall: Secs(0.12), vibrato: 0.0, vibrato_rate: Hz(5.2),
         speakers: [true, false, false, false], balance: 0.5, power: 0.5, apart: 0.6, valves: 0.0, players: 1, loose: 0.5, volume: 1.0, ring: 60.0,
     }
 }
@@ -420,8 +420,8 @@ fn anything_at_all_stays_bounded() {
         let flip = |x: f32| x > 0.5;
         let p = Patch {
             mix: Mix { onde: 2.0 * r(), creux: 2.0 * r(), gambe: 2.0 * r(), petit: r(), nasillard: 2.0 * r(), octaviant: 1.6 * r() }, breath: r(), mute: r(), octave: flip(r()),
-            shift: 17.0 * r(), glides: flip(r()), hand_s: 0.02 + r(), lowest: flip(r()), hold: flip(r()), sideways: 2.0 * r(), by_hand: flip(r()), intensity: r(), feel: r(),
-            touch: Touch::Height, press_shakes: flip(r()), attack_s: 0.005 + r(), fall_s: 0.005 + r(), vibrato: r(), vibrato_hz: 2.0 + 7.0 * r(),
+            shift: 17.0 * r(), glides: flip(r()), hand: Secs(0.02 + r()), lowest: flip(r()), hold: flip(r()), sideways: 2.0 * r(), by_hand: flip(r()), intensity: r(), feel: r(),
+            touch: Touch::Height, press_shakes: flip(r()), attack: Secs(0.005 + r()), fall: Secs(0.005 + r()), vibrato: r(), vibrato_rate: Hz(2.0 + 7.0 * r()),
             speakers: [flip(r()), flip(r()), flip(r()), true], balance: r(), power: 1.0, apart: r(), valves: r(), players: 1 + (8.0 * r()) as usize, loose: r(), volume: 1.0, ring: 24.0 + 71.0 * r(),
         };
         s.note_on((128.0 * r()) as u8 & 127, r(), &p);

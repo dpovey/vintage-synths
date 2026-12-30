@@ -18,6 +18,7 @@ use synth_dsp::{
     resample::Resample,
     wavetable::{CHIP, Clean, LAST, POSITIONS, Stepped, TABLES, UPPER, Waves, waves},
 };
+use synth_dsp::unit::Hz;
 use synth_plugin::{Engine, Expression, READINGS};
 
 pub use keys::MODES;
@@ -81,7 +82,7 @@ pub struct Patch {
     /// Semitones above the key, voice by voice.
     pub semitones: [f32; VOICES],
     /// Of the A above middle C.
-    pub tune_hz: f32,
+    pub tune: Hz,
     /// 0..63, as if the modulation wheel stood there.
     pub depth: f32,
     /// 0 mono, 1 one group on each side.
@@ -360,7 +361,7 @@ impl Poly {
             let wait = delay_s(g.lfo_delay);
             m.fade = if wait == 0.0 || g.touch_mod { 1.0 } else { ((m.since - 0.5 * wait) / (0.5 * wait)).clamp(0.0, 1.0) };
         }
-        let tune = 12.0 * (p.tune_hz / 440.0).log2();
+        let tune = 12.0 * (p.tune.0 / 440.0).log2();
         let depth = (p.depth / TOP).max(self.wheel);
         // one sensor under all the keys: the hardest pressed counts
         let pressure = self.pressed.iter().copied().fold(self.pressure, f32::max);

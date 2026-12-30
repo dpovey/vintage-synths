@@ -2,6 +2,7 @@
 
 A list for whoever picks the next synth, from a search for manuals and recordings on 29 December 2026. Nothing here is started. "Size" compares the rows with
 each other. No synth has been compared with a recording below, and none may be shipped from here without checking its licence again.
+Pedals and studio units have [a list of their own](next-effects.md).
 
 ## The order
 

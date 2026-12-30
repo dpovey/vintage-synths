@@ -12,10 +12,10 @@ fn quiet() -> Osc {
 /// Oscillator 1's saw through an open filter and an organ-like envelope, everything else off.
 fn plain() -> Patch {
     Patch {
-        pink: false, glide_s: 0.0, transpose: 0.0, osc: [Osc { level: 0.5, ..quiet() }, quiet()], low: false, sync: false, lfo_hz: 5.0,
-        sh1: 0.0, sh1_square: false, sh2: 0.0, sh2_square: false, sh_by_key: false, lag_s: 0.0, noise: 0.0, ring: false,
-        cutoff_hz: 16000.0, feedback: 0.0, hpf_hz: 5.0, key_cv: 0.0, key_cv_mixer: false, sh_cv: 0.0, sh_cv_lfo: false,
-        env_cv: 0.0, env_cv_ar: false, gain: 0.0, vca_env: 1.0, vca_adsr: true, ar_attack_s: 0.01, ar_release_s: 0.05,
+        pink: false, glide: Secs(0.0), transpose: 0.0, osc: [Osc { level: 0.5, ..quiet() }, quiet()], low: false, sync: false, lfo: Hz(5.0),
+        sh1: 0.0, sh1_square: false, sh2: 0.0, sh2_square: false, sh_by_key: false, lag: Secs(0.0), noise: 0.0, ring: false,
+        cutoff: Hz(16000.0), feedback: 0.0, hpf: Hz(5.0), key_cv: 0.0, key_cv_mixer: false, sh_cv: 0.0, sh_cv_lfo: false,
+        env_cv: 0.0, env_cv_ar: false, gain: 0.0, vca_env: 1.0, vca_adsr: true, ar_attack: Secs(0.01), ar_release: Secs(0.05),
         adsr: env(0.005, 0.3, 1.0, 0.05), adsr_repeat: false, auto_repeat: false, ar_repeat: false, volume: 0.6, bend: 5.0,
     }
 }
@@ -109,7 +109,7 @@ fn two_keys_give_two_notes_and_one_key_gives_unison() {
 
 #[test]
 fn portamento_glides_the_low_note_only_while_a_key_is_down() {
-    let p = Patch { glide_s: 0.2, ..plain() };
+    let p = Patch { glide: Secs(0.2), ..plain() };
     let mut v = Voice::new(SR);
     v.note_on(48, 1.0, &p);
     render(&mut v, &p, 0.01);
@@ -177,7 +177,7 @@ fn sync_locks_oscillator_2_to_oscillator_1() {
 
 #[test]
 fn ring_modulator_gives_sums_and_differences_and_not_its_inputs() {
-    let mut p = Patch { ring: true, noise: 0.5, osc: [quiet(), quiet()], cutoff_hz: 11000.0, ..plain() };
+    let mut p = Patch { ring: true, noise: 0.5, osc: [quiet(), quiet()], cutoff: Hz(11000.0), ..plain() };
     p.osc[1].tune = 5.3;
     let x = &play(&p, &[69], 1.2)[9600..];
     let (a, b) = (440.0, hz(74.3));
@@ -196,7 +196,7 @@ fn ring_modulator_gives_sums_and_differences_and_not_its_inputs() {
 #[test]
 fn sample_and_hold_steps_at_the_lfo_or_the_key_and_its_size_is_right() {
     // noise sampled at 5 Hz moves oscillator 1: its pitch holds still between samples
-    let mut p = Patch { sh2: 1.0, lfo_hz: 5.0, ..plain() };
+    let mut p = Patch { sh2: 1.0, lfo: Hz(5.0), ..plain() };
     p.osc[0].fm2 = 1.0;
     let mut v = Voice::new(SR);
     v.note_on(60, 1.0, &p);
@@ -243,18 +243,18 @@ fn whistle(p: &Patch, note: u8, around: f64) -> (f64, f64) {
 #[test]
 fn filter_covers_its_range_in_tune_and_stops_at_its_ceiling() {
     for (ask, want) in [(25.0f32, 25.0), (110.0, 110.0), (1000.0, 1000.0), (5000.0, 5000.0), (16384.0, 11900.0)] {
-        let (got, level) = whistle(&Patch { cutoff_hz: ask, ..plain() }, 60, want);
+        let (got, level) = whistle(&Patch { cutoff: Hz(ask), ..plain() }, 60, want);
         println!("asked for {ask} Hz: {got:.0} Hz, {level:.3}");
         assert!(level > 0.01 && cents(got, want).abs() < if ask > 10000.0 { 40.0 } else { 3.0 }, "{got} for {want}");
     }
     // the keyboard at full plays the filter in tune, from the low C
     for (key, want) in [(48, 500.0), (60, 1000.0), (72, 2000.0)] {
-        let (got, _) = whistle(&Patch { cutoff_hz: 500.0, key_cv: 1.0, ..plain() }, key, want);
+        let (got, _) = whistle(&Patch { cutoff: Hz(500.0), key_cv: 1.0, ..plain() }, key, want);
         assert!(cents(got, want).abs() < 3.0, "key {key}: {got}");
     }
     // envelopes: ten octaves at full, here three
     for ar in [false, true] {
-        let p = Patch { cutoff_hz: 200.0, env_cv: 0.3, env_cv_ar: ar, ..plain() };
+        let p = Patch { cutoff: Hz(200.0), env_cv: 0.3, env_cv_ar: ar, ..plain() };
         let (got, _) = whistle(&p, 60, 1600.0);
         assert!(cents(got, 1600.0).abs() < 5.0, "{got}");
     }
@@ -262,7 +262,7 @@ fn filter_covers_its_range_in_tune_and_stops_at_its_ceiling() {
 
 #[test]
 fn high_pass_thins_the_sound() {
-    let at = |hpf_hz: f32| level(&play(&Patch { hpf_hz, ..plain() }, &[45], 1.0)[9600..], 110.0);
+    let at = |corner: f32| level(&play(&Patch { hpf: Hz(corner), ..plain() }, &[45], 1.0)[9600..], 110.0);
     let db = 20.0 * (at(1100.0) / at(5.0)).log10();
     assert!((db + 20.0).abs() < 0.5, "a decade below its corner: {db}");
 }
@@ -276,7 +276,7 @@ fn modulation_reaches_as_far_as_specified() {
         assert_pitch(&play(&p, &[57], 1.2)[9600..], 880.0, "two octaves of envelope");
     }
     // the LFO's square only goes up, by an octave and a half
-    let mut p = Patch { lfo_hz: 0.5, ..plain() };
+    let mut p = Patch { lfo: Hz(0.5), ..plain() };
     (p.osc[0].fm1, p.osc[0].fm1_other) = (1.0, true);
     let x = play(&p, &[57], 2.4);
     let best = |f: f64| (0..11).map(|i| level(&x[i * 9600..(i + 1) * 9600], f)).fold(0.0, f64::max);
@@ -334,7 +334,7 @@ fn envelopes_keep_their_times_with_the_amplifier_shutting_early() {
     let want = 0.005 - at(0.1).ln() / 4.6;
     assert!((crossing(&x[480..], 0.1, false) + 0.01 - want).abs() < 0.02, "decay");
     // AR: straight to its top, and down again
-    let ar = Patch { vca_adsr: false, ar_attack_s: 0.5, ar_release_s: 1.0, ..base };
+    let ar = Patch { vca_adsr: false, ar_attack: Secs(0.5), ar_release: Secs(1.0), ..base };
     let mut v = Voice::new(SR);
     v.note_on(84, 1.0, &ar);
     let x = render(&mut v, &ar, 1.5);
@@ -386,8 +386,8 @@ fn starts(p: &Patch, key: bool) -> usize {
 
 #[test]
 fn repeats_follow_the_lfo() {
-    let adsr = Patch { lfo_hz: 4.0, adsr: env(0.005, 0.05, 0.0, 0.02), ..plain() };
-    let ar = Patch { lfo_hz: 4.0, vca_adsr: false, ..plain() };
+    let adsr = Patch { lfo: Hz(4.0), adsr: env(0.005, 0.05, 0.0, 0.02), ..plain() };
+    let ar = Patch { lfo: Hz(4.0), vca_adsr: false, ..plain() };
     assert_eq!((starts(&adsr, true), starts(&adsr, false)), (1, 0));
     for (name, p) in [("ADSR", Patch { adsr_repeat: true, ..adsr }), ("AR", Patch { ar_repeat: true, ..ar })] {
         assert!((19..=21).contains(&starts(&p, true)), "{name}: {}", starts(&p, true));
@@ -412,11 +412,11 @@ fn extremes_stay_finite() {
         };
         let osc = [osc(), osc()];
         let p = Patch {
-            pink: r() > 0.5, glide_s: r() * 0.1, transpose: (r() * 2.99).floor() * 2.0 - 2.0, osc, low: r() > 0.5, sync: r() > 0.5, lfo_hz: 25.0 * r() + 0.1,
-            sh1: r(), sh1_square: r() > 0.5, sh2: r(), sh2_square: r() > 0.5, sh_by_key: r() > 0.5, lag_s: 0.0, noise: 1.0, ring: r() > 0.5,
-            cutoff_hz: 16.0 * (10.0 * r()).exp2(), feedback: 5.5 * r().sqrt(), hpf_hz: 16.0 + 4000.0 * r() * r(), key_cv: r(), key_cv_mixer: r() > 0.5,
+            pink: r() > 0.5, glide: Secs(r() * 0.1), transpose: (r() * 2.99).floor() * 2.0 - 2.0, osc, low: r() > 0.5, sync: r() > 0.5, lfo: Hz(25.0 * r() + 0.1),
+            sh1: r(), sh1_square: r() > 0.5, sh2: r(), sh2_square: r() > 0.5, sh_by_key: r() > 0.5, lag: Secs(0.0), noise: 1.0, ring: r() > 0.5,
+            cutoff: Hz(16.0 * (10.0 * r()).exp2()), feedback: 5.5 * r().sqrt(), hpf: Hz(16.0 + 4000.0 * r() * r()), key_cv: r(), key_cv_mixer: r() > 0.5,
             sh_cv: r(), sh_cv_lfo: r() > 0.5, env_cv: r(), env_cv_ar: r() > 0.5, gain: r(), vca_env: 1.0, vca_adsr: r() > 0.5,
-            ar_attack_s: 0.01, ar_release_s: 0.02, adsr: env(0.005, 0.1, r(), 0.02), adsr_repeat: r() > 0.5, auto_repeat: r() > 0.5, ar_repeat: r() > 0.5,
+            ar_attack: Secs(0.01), ar_release: Secs(0.02), adsr: env(0.005, 0.1, r(), 0.02), adsr_repeat: r() > 0.5, auto_repeat: r() > 0.5, ar_repeat: r() > 0.5,
             volume: 1.0, bend: 12.0,
         };
         let mut v = Voice::new(44100.0);
@@ -434,7 +434,7 @@ fn extremes_stay_finite() {
 
 #[test]
 fn a_slow_glide_arrives() {
-    let p = Patch { glide_s: 0.47, ..plain() };
+    let p = Patch { glide: Secs(0.47), ..plain() };
     let mut v = Voice::new(96000.0);
     v.note_on(60, 1.0, &p);
     render(&mut v, &p, 0.1);
@@ -466,7 +466,7 @@ fn it_sounds_as_it_did() {
         [0.00236, 0.04760, -0.02575, 0.02623, -0.06037, 0.00158, 0.04718, -0.02662, 0.02555, -0.05518, 0.00083, 0.04667],
     ];
     let now: Vec<[f32; 12]> = [2000.0, 11000.0, 16000.0].map(|cutoff_hz| {
-        let p = Patch { cutoff_hz, feedback: 3.0, env_cv: 0.1, ..plain() };
+        let p = Patch { cutoff: Hz(cutoff_hz), feedback: 3.0, env_cv: 0.1, ..plain() };
         let x = play(&p, &[50, 57], 0.3);
         std::array::from_fn(|k| x[1111 * (k + 1)])
     }).to_vec();
@@ -479,7 +479,7 @@ fn it_sounds_as_it_did() {
 #[test]
 fn the_filter_starts_to_ring_from_silence() {
     let last = |cutoff: f32, resonance: f32| {
-        let p = Patch { osc: [quiet(), quiet()], cutoff_hz: cutoff, feedback: 5.0 * resonance, ..plain() };
+        let p = Patch { osc: [quiet(), quiet()], cutoff: Hz(cutoff), feedback: 5.0 * resonance, ..plain() };
         let x = play(&p, &[60], 2.5);
         let end = &x[72000..];
         let rms = (end.iter().map(|v| v * v).sum::<f32>() / end.len() as f32).sqrt();

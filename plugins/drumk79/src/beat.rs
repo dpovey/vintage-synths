@@ -17,6 +17,7 @@ pub enum Part {
     Fill,
 }
 pub const PARTS: usize = 4;
+#[cfg(test)]
 pub const GROUPS: usize = 16;
 pub const VARIATIONS: usize = 3;
 

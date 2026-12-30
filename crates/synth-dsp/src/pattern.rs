@@ -12,6 +12,10 @@ pub enum Time {
     Tie,
     Rest,
 }
+/// As Bass-R81's switch has them.
+impl crate::value::Position for Time {
+    const ALL: &'static [Self] = &[Self::Rest, Self::Note, Self::Tie];
+}
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub struct Step {
     /// Semitones from the pattern's key.
