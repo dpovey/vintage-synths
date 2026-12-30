@@ -9,7 +9,7 @@ Software versions of classic synths, and of effects from them, in Rust, with pan
 Audio Units in Logic Pro and MainStage, as VST® 3 and CLAP plug-ins in [other music software](notes/packaging.md#formats), and the synths also in
 [an app of their own](#play-without-a-daw). MIT licensed.
 
-**[Hear them all on the website.](https://dpovey.github.io/vintage-synths/)**
+**[Hear them all on the website](https://dpovey.github.io/vintage-synths/), and [play the synths in your browser](https://dpovey.github.io/vintage-synths/play/).**
 
 An independent project, not made or endorsed by the makers of the originals. Read [how close the synths come to them](#how-close-to-the-originals),
 or [get them](#download).

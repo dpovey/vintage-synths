@@ -18,12 +18,30 @@ use std::sync::Arc;
 compile_error!("There's currently no software rendering support for egui");
 
 /// Re-export for convenience.
+#[cfg(not(target_arch = "wasm32"))]
 pub use egui_baseview::egui;
+#[cfg(target_arch = "wasm32")]
+pub use egui;
 
+#[cfg(not(target_arch = "wasm32"))]
 mod editor;
+#[cfg(not(target_arch = "wasm32"))]
 mod fallback;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod resizable_window;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod widgets;
+
+/// Patch (vintage-synths): a browser has no window for an editor.
+#[cfg(target_arch = "wasm32")]
+pub fn create_egui_editor<T, B, U>(_: Arc<EguiState>, _: T, _: B, _: U) -> Option<Box<dyn Editor>>
+where
+    T: 'static + Send + Sync,
+    B: Fn(&Context, &mut T) + 'static + Send + Sync,
+    U: Fn(&Context, &ParamSetter, &mut T) + 'static + Send + Sync,
+{
+    None
+}
 
 /// Create an [`Editor`] instance using an [`egui`][::egui] GUI. Using the user state parameter is
 /// optional, but it can be useful for keeping track of some temporary GUI-only settings. See the
@@ -35,6 +53,7 @@ pub mod widgets;
 /// field on your parameters struct.
 ///
 /// See [`EguiState::from_size()`].
+#[cfg(not(target_arch = "wasm32"))]
 pub fn create_egui_editor<T, B, U>(
     egui_state: Arc<EguiState>,
     user_state: T,
@@ -121,6 +140,12 @@ impl EguiState {
     /// Patch: open and on screen; false while hidden, fully covered or closed.
     pub fn is_visible(&self) -> bool {
         self.open.load(Ordering::Acquire) && self.visible.load(Ordering::Acquire)
+    }
+
+    /// Patch (vintage-synths): for a panel that is shown without this crate's editor.
+    pub fn set_open(&self, open: bool) {
+        self.open.store(open, Ordering::Release);
+        self.visible.store(open, Ordering::Release);
     }
 
     /// Set the new size that will be used to resize the window if the host allows. Patch:

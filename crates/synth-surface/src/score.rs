@@ -40,6 +40,10 @@ impl Score {
     pub fn version(&self) -> u32 {
         self.version.load(Acquire)
     }
+    /// Whoever plays it is to take it up again, as if it had just been loaded.
+    pub fn again(&self) {
+        self.version.fetch_add(1, Release);
+    }
     pub fn len(&self) -> usize {
         (self.len.load(Acquire) as usize).min(NOTES)
     }
@@ -102,6 +106,18 @@ impl Score {
         self.finish(*end);
         self.version.fetch_add(1, Release);
     }
+}
+
+impl crate::mirror::Mirrored for Score {
+    fn numbers(&self) -> usize { 3 + NOTES }
+    fn number(&self, i: usize) -> u64 {
+        match i { 0 => self.version() as u64, 1 => self.len.load(Acquire) as u64, 2 => self.end.load(Relaxed) as u64, _ => self.notes[i - 3].load(Relaxed) }
+    }
+    fn set_number(&self, i: usize, v: u64) {
+        match i { 0 => self.version.store(v as u32, Release), 1 => self.len.store(v as u32, Release), 2 => self.end.store(v as u32, Relaxed), _ => self.notes[i - 3].store(v, Relaxed) }
+    }
+    /// Recording doesn't raise its version.
+    fn mark(&self) -> Option<u64> { None }
 }
 
 #[cfg(test)]

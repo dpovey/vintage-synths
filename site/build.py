@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the website in target/site from the repository's own documents, pictures and recordings.
 
-  site/build.py              the whole site; needs ffmpeg, and cwebp from the webp package
+  site/build.py              the whole site; needs ffmpeg, cwebp from the webp package, and the synths for a browser from web/build.sh
   site/build.py --downloads  fetches the release's files from their public addresses and compares them with site/site.json
   site/build.py --check      only reads the sources and fills in the page: fails if a synth, a picture, a clip, a heading or the end of a link is missing
 
@@ -18,6 +18,7 @@ sys.path.insert(0, "scripts")
 SITE = json.loads(Path("site/site.json").read_text())
 REPO = SITE["repository"]
 OUT = Path("target/site")
+WEB = Path("target/web")   # from web/build.sh
 LOGO = ("logo/logo-on-dark.png", "logo/logo-on-light.svg", "logo/logo-on-dark.svg", "app/icon/icon.svg")
 WIDTHS = (640, 1280)
 HERO_WIDTHS = (1280, 2400)
@@ -107,6 +108,8 @@ def instruments():
         manual = Path("plugins", id, "README.md").read_text()
         alt = need(re.search(rf"!\[([^\]]+)\]\(../../demo/{id}\.png\)", manual), f"{id}'s manual has no picture")[1]
         found.append({"id": id, "name": name, "based": based, "what": what, "alt": alt, "kind": "Effects" if effect else kinds[kind[id]]})
+    web = set(re.findall(r'^(\w+) = \["dep:', Path("web/engine/Cargo.toml").read_text(), re.M))
+    need(web == {i["id"] for i in found if i["kind"] != "Effects"}, "web/engine/Cargo.toml doesn't have the synths of the README's table")
     plugins = {p.parent.name for p in Path("plugins").glob("*/bundle.env")}
     need(plugins == {i["id"] for i in found}, "the README's tables don't have every plug-in")
     return found, [*kinds.values(), "Effects"]
@@ -219,9 +222,10 @@ def manual(i, head=""):
 
 def article(i):
     what = i["what"][0].upper() + i["what"][1:]
+    here = "" if i["kind"] == "Effects" else f'<a href="play/#{i["id"]}">Play {i["name"]} in your browser</a> '
     return (f'<article id="{i["id"]}">{picture(i, "(min-width: 1000px) 480px, (min-width: 700px) 46vw, 94vw")}{player(i)}'
             f'<div><h4>{i["name"]}</h4><p class="based">{esc(based(i))}</p><p>{esc(what)}.</p>'
-            f'<p><a href="{manual(i)}">Manual<span class="hidden"> of {i["name"]}</span></a></p>'
+            f'<p class="more">{here}<a href="{manual(i)}">Manual<span class="hidden"> of {i["name"]}</span></a></p>'
             f'<noscript><p><a href="clips/{i["id"]}-{i["clips"][0]["slug"]}.m4a">Hear {i["name"]}: {esc(i["clips"][0]["name"])}</a></p></noscript></div></article>')
 
 
@@ -387,11 +391,35 @@ def fetched(d):
     print(f"ok download: {d['file']}, {size} bytes")
 
 
+def playable(all_):
+    """The synths for a browser, with a way back to this site."""
+    built = {id for id, _ in json.loads((WEB / "synths.json").read_text())} if (WEB / "synths.json").exists() else set()
+    need(built == {i["id"] for i in all_ if i["kind"] != "Effects"}, f"{WEB} doesn't have every synth: run web/build.sh first")
+    files = {str(f.relative_to(WEB)): f for id in built for f in sorted((WEB / id).iterdir())} | {f.name: f for f in Path("web/page").iterdir()} | {"synths.json": WEB / "synths.json"}
+    page = files.pop("index.html")
+    # a folder named by what is in it: a browser that kept some files of the last version must not mix them with these
+    sum_ = hashlib.sha256()
+    for name, f in sorted(files.items()):
+        sum_.update(name.encode() + f.read_bytes())
+    folder = sum_.hexdigest()[:12]
+    for name, f in files.items():
+        to = OUT / "play" / folder / name
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(f, to)
+    shutil.copy("THIRD-PARTY.txt", OUT)
+    text = page.read_text()
+    for mark, there in (("<!-- on the website: the way back -->", '<a href="../../">About</a>'), ('<meta charset="utf-8">', f'<meta charset="utf-8">\n<base href="{folder}/">')):
+        need(text.count(mark) == 1, f"web/page/index.html has no {mark}")
+        text = text.replace(mark, there)
+    (OUT / "play/index.html").write_text(text)
+
+
 def build(all_, text):
     shutil.rmtree(OUT, ignore_errors=True)
     for d in ("clips", "pictures", "fonts"):
         (OUT / d).mkdir(parents=True)
     hero = SITE["hero"]["synth"]
+    playable(all_)
     clean = OUT / "hero.png"
     hero_source(clean)
     jobs = [(clip, c, OUT / f"clips/{i['id']}-{c['slug']}.m4a") for i in all_ for c in i["clips"]]

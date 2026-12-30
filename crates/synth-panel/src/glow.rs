@@ -3,7 +3,8 @@
 
 use std::path::PathBuf;
 use std::sync::RwLock;
-use std::time::{Duration, Instant};
+use crate::clock::Instant;
+use std::time::Duration;
 use std::{env, fs, io};
 use synth_surface::KEYS;
 

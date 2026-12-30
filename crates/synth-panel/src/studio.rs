@@ -3,7 +3,8 @@
 //! selected is a module; the same one stays selected from page to page.
 
 use super::*;
-use std::time::{Duration, Instant};
+use crate::clock::Instant;
+use std::time::Duration;
 use synth_surface::cables::{Cable, PINS};
 pub(crate) use roll::*;
 

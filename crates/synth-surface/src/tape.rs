@@ -128,6 +128,18 @@ impl Tape {
     }
 }
 
+impl crate::mirror::Mirrored for Tape {
+    fn numbers(&self) -> usize { 1 + EVENTS }
+    fn number(&self, i: usize) -> u64 {
+        match i { 0 => self.loads() as u64, _ => self.cells[i - 1].load(Relaxed) }
+    }
+    fn set_number(&self, i: usize, v: u64) {
+        match i { 0 => self.loads.store(v as u32, Release), _ => self.cells[i - 1].store(v, Relaxed) }
+        self.version.fetch_add(1, Release);
+    }
+    fn mark(&self) -> Option<u64> { Some(self.version() as u64) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

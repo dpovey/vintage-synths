@@ -286,3 +286,27 @@
      unsafe extern "C" fn on_main_thread(plugin: *const clap_plugin) {
          check_null_ptr!((), plugin, (*plugin).plugin_data);
          let wrapper = &*((*plugin).plugin_data as *const Self);
+--- upstream/src/context/process.rs
++++ vendor/nih_plug/src/context/process.rs
+@@ -154,7 +154,8 @@ pub struct Transport {
+ 
+ impl Transport {
+     /// Initialize the transport struct without any information.
+-    pub(crate) fn new(sample_rate: f32) -> Self {
++    // Patch (vintage-synths): public, for a host that is not one of the wrappers
++    pub fn new(sample_rate: f32) -> Self {
+         Self {
+             playing: false,
+             recording: false,
+--- upstream/src/params/internals.rs
++++ vendor/nih_plug/src/params/internals.rs
+@@ -74,7 +74,8 @@ impl ParamPtr {
+     param_ptr_forward!(pub unsafe fn string_to_normalized_value(&self, string: &str) -> Option<f32>);
+     param_ptr_forward!(pub unsafe fn flags(&self) -> ParamFlags);
+ 
+-    param_ptr_forward!(pub(crate) unsafe fn set_normalized_value(&self, normalized: f32) -> bool);
++    // Patch (vintage-synths): public, for a host that is not one of the wrappers
++    param_ptr_forward!(pub unsafe fn set_normalized_value(&self, normalized: f32) -> bool);
+     param_ptr_forward!(pub(crate) unsafe fn modulate_value(&self, modulation_offset: f32) -> bool);
+     param_ptr_forward!(pub(crate) unsafe fn update_smoother(&self, sample_rate: f32, reset: bool));
+ 

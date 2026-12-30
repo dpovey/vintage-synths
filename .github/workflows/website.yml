@@ -4,15 +4,40 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: [site/**, logo/**, app/icon/icon.svg, app/src/synths.rs, demo/**, patches/**, plugins/*/README.md, README.md, notes/release-*.md, notes/recordings.md, docs/**, scripts/synth, scripts/sounds.py, scripts/pictures.py, scripts/anchors.py, .github/workflows/website.yml]
+    paths: [site/**, logo/**, app/icon/icon.svg, app/src/synths.rs, demo/**, patches/**, README.md, notes/release-*.md, notes/recordings.md, docs/**, web/**, crates/**, plugins/**, vendor/**, Cargo.toml, Cargo.lock, THIRD-PARTY.txt, scripts/synth, scripts/sounds.py, scripts/pictures.py, scripts/anchors.py, .github/workflows/website.yml]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: website
+  group: website-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  # the synths for a browser, some in each job
+  synths:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends zsh
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/tools
+          key: wasm-bindgen-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - run: web/build.sh $(sed -nE 's/^([a-z0-9]+) = \["dep:.*/\1/p' web/engine/Cargo.toml | awk "NR % 4 == ${{ matrix.part }}")
+      - run: rm target/web/synths.json   # it lists this part only
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: synths-${{ matrix.part }}
+          path: target/web
+          retention-days: 1
   build:
+    needs: synths
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -22,12 +47,19 @@ jobs:
       # the page must never offer a file that isn't there, or isn't ours: then the last good site stays up
       - run: site/build.py --downloads
       - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends ffmpeg webp
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: synths-*
+          path: target/web
+          merge-multiple: true
+      - run: web/list.sh
       - run: site/build.py
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: target/site
   publish:
     needs: build
+    if: github.ref == 'refs/heads/main'   # run on another branch, it only tries the build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

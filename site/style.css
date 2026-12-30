@@ -43,6 +43,8 @@ h1 img { width: min(100%, 36rem); }
 .lead > p:first-child { font-size: 1.25rem; line-height: 1.38; max-width: 34em; }
 .get { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; margin-top: 1rem; }
 .get span { color: var(--quiet); }
+.lead .here { margin-top: .8rem; }
+.more a { margin-right: 1.4rem; }
 .cap {
   display: inline-block; padding: .62rem 1.3rem; border-radius: 4px; background: var(--cap); color: var(--cap-ink); font-weight: 500; text-decoration: none;
   box-shadow: 0 0 0 3px var(--vinyl), inset 0 -4px 0 var(--cap-low);
