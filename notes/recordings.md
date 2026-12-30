@@ -264,7 +264,7 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
 | Snare drum's shells | 172 and 340 Hz; the early unit 186 and 339, the third 175 and 328 | 250 and 498 Hz | 174 and 336 Hz |
 | Snare drum, a tenth after, TONE at 50 %, SNAPPY at 0, 50 and 100 % | 57, 61, 78 ms | 46, 50, 49 ms | 60, 66, 70 ms |
 | Snare drum at 4 kHz with SNAPPY at 25 %, over five settings of TONE | 25 to 32 dB below the whole | 10 to 16 dB more than there | 1 to 3 dB more than there |
-| Closed hi-hat | 40 ms; the early unit 48 to 50; service notes 50 | 33 ms | 45 ms |
+| Closed hi-hat | 40 ms; the early unit 48 to 50; service notes 50 | 33 ms | 43 ms |
 | Open hi-hat, DECAY at 75 % | 471 ms | 646 ms | the same |
 | Cymbal, TONE and DECAY both at 50, 75 and 100 % | 563, 527, 293 ms | 604, 506, 246 ms | the same |
 | Cymbal, TONE at 0, DECAY at 50 % | 773 ms | 995 ms | the same |
@@ -277,7 +277,7 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
   The envelope's capacitor C51 empties through it, and the less voltage is left, the less current it lets through. Ours had dropped a fixed 0.57 V there. With the diode's own curve and three values fitted to this unit, the wires are within 2 dB of his, averaged over the three octaves from 1 to 8 kHz, in each of eight stretches from 3 to 240 ms and at each of the four settings of SNAPPY. Heard blind beside his unit at 25, 50 and 75 %, that was closer again every time.
   The three are C51 at 0.7 µF for the printed 0.47, 0.3 V lost on the way to it, and a leak of 1.5 MΩ across it. The last hardly matters before 100 ms.
   Left over: from 2 to 8 kHz alone they are up to 3 dB strong after 70 ms, and above 8 kHz up to 4. On a plain stroke SNAPPY brings in no wires below about 20 %; none of the recordings has it between 0 and 25 %, or says which strokes are accented. Lowering their level alone had been heard as worse, because the tail was then 6 to 8 dB weak.
-- **The closed hi-hat** has 0.63 µF where the schematic prints 0.47, an electrolytic capacitor with a wide tolerance. That gives 45 ms, between the two units.
+- **The closed hi-hat** has 0.55 µF where the schematic prints 0.47, an electrolytic capacitor with a wide tolerance. That gives 43 ms, between the two units.
 - **The tones of cow bell, hats and cymbal** differ between units by up to 10 %, so ours stay. So does the cymbal's length: within 16 % with both knobs alike, up to 42 % long at low TONE and 24 % short at full.
 - **The open hi-hat** is longer in ours than in Fischer's, but the service notes give 450 ms for the middle and the early unit reaches about 730 at full. It stays.
 - **The bass drum** starts a little differently: in Fischer's strokes the third half-cycle is as tall as the first, in ours 0.71 to 0.76 of it. With DECAY in the middle his lasts longer than ours, which has the service notes' 300 ms.

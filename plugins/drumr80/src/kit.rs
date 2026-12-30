@@ -1,8 +1,8 @@
 //! The original's sound circuits, part by part: volts, ohms, farads and seconds, with the parts numbered as in its service notes.
-//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-326, F-449).
+//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-326, F-606 to F-611).
 //!
-//! A bridged T around an op-amp rings when it is struck: the drums. A `Swing` amplifier chops an envelope with a sound: everything with noise
-//! or metal in it.
+//! A bridged T around an op-amp rings when it is struck: the drums. A transistor chops an envelope with a sound: everything with noise
+//! or metal in it. That is `Chop`, which is solved with the circuit around it, or in the snare drum and the cowbell the formula `Swing`.
 
 use synth_dsp::{
     Noise,

@@ -18,6 +18,9 @@ The metal sounds start from the same six square waves, which never stop, so no t
 Each circuit is worked out from the service notes' parts list, as volts and currents, at twice the host's sample rate. So accents, a second stroke while the first still rings, and the knobs act on
 it as they do on the parts.
 
+In toms and congas the diodes and TUNING are solved with the rest of the circuit, and in rim shot, maracas, hi-hats and cymbal the chopping transistor and its diode ([how](circuit-solver.md)). The snare drum's wires and the cow bell
+still have a formula for that transistor.
+
 ## Decisions
 
 | Question | Choice | Why |
@@ -41,19 +44,19 @@ LEVEL up and the other knobs in the middle.
 | Snare drum | 60 | 66 | 3 | 3.1 |
 | Low, mid, hi tom | 200, 130, 100 | 187, 125, 97 | 3.5, 3, 3.5 | 4.9, 4.6, 5.0 |
 | Low, mid, hi conga | 180, 100, 80 | 213, 103, 103 | 3.5, 3, 3.5 | 3.7, 2.4, 3.8 |
-| Rim shot | 10 | 12 | 3 | 3.8 |
+| Rim shot | 10 | 11 | 3 | 3.8 |
 | Claves | 25 | 31 | 2.5 | 2.8 |
 | Hand clap | 100 | 57 | 6 | 5.0 |
-| Maracas | 25 to 35 | 22 | 3 | 4.8 |
+| Maracas | 25 to 35 | 22 | 3 | 3.8 |
 | Cow bell | 50 | 130 | 3.5 | 4.2 |
-| Cymbal | 800 (350 to 1200) | 354 (211 to 570) | 3.5 | 4.0 |
-| Open hi-hat | 450 (90 to 600) | 465 (95 to 642) | 3.5 | 3.9 |
-| Closed hi-hat | 50 | 44 | 3 | 2.6 |
+| Cymbal | 800 (350 to 1200) | 570 (288 to 954) | 3.5 | 3.5 |
+| Open hi-hat | 450 (90 to 600) | 463 (89 to 642) | 3.5 | 4.1 |
+| Closed hi-hat | 50 | 43 | 3 | 2.5 |
 
-The cow bell and the cymbal are furthest off; the recorded units' cow bell takes 122 ms, near ours. These times end where the wave's peaks last reach a tenth, as on a scope; [recordings.md](recordings.md#drum-r80-and-the-tr-808) goes by the energy in 20 ms, by which our cymbal takes 604 ms and our cow bell 168. Both fall fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
+The cow bell is furthest off; the recorded units' cow bell takes 122 ms, near ours. These times end where the wave's peaks last reach a tenth, as on a scope; [recordings.md](recordings.md#drum-r80-and-the-tr-808) goes by the energy in 20 ms, by which our cow bell takes 168 ms. It falls fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
 Pitches are within 4 % of what the parts give: 49 to 52 Hz for the bass drum, for which the notes' table has 56.
 
-The hi-hats and the cymbal came out of our circuits too loud, by a cause we did not find; they are turned down to 0.6.
+The hi-hats and the cymbal come out of our circuits up to 1.7 times too loud, by a cause we did not find; they are turned down to 0.7.
 
 ## Measured
 
