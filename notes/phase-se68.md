@@ -54,10 +54,11 @@ The values were found by [`vibe_lamp.py`](../scripts/vibe_lamp.py), which moves 
 | Sensor 4 | 6.2 k, 4.16 M | 6.0 k, 3.58 M |
 | Figure 8: sensor 1 at 4 Hz, the most it reaches at INTENSITY 3 to 10 | 0.53 to 1.20 M | within 5 % |
 | The same at INTENSITY 2 | 0.34 M | 13 % more |
-| The same: when it passes four values as it falls, and as it rises | | 1/64 of a turn sooner; up to 1.4/64 later |
+| The same: when it passes four values as it falls, and as it rises | | about 2/64 of a turn too soon; within 1.3/64 |
 | Figure 9: the upper notch's highest point at 2 Hz and INTENSITY 7 | 6.9 kHz | 5.7 kHz |
-| **Not fitted:** when that notch passes 627, 1186 and 2725 Hz, before and after its highest point | | on the way up 2/64 of a turn later, on the way down within 1/64 |
+| **Not fitted:** when that notch passes 627, 1186, 2725 and 3792 Hz, before and after its highest point | | on the way up 2.3 to 2.6/64 of a turn too late, on the way down within 1.1/64 |
 
+- **INTENSITY's scale is our reading of the paper.** Its text gives the knob the marks 1 to 9 with a minimum and a maximum, and figure 8 runs from 1 to 10. Its 640 curves are ten intensities at 64 speeds, and it used the minimum to measure the noise; so we take 10 for the maximum, and the numbers here are those on the panel.
 - **A first version failed its check.** Fitted to table 1 and figure 8 alone, with all of figure 9 kept out, the notch got up to 2.6 kHz, not 6.9. It has since had a least resistance for each sensor and an oscillator strength that is fitted and not guessed, and the notch's highest point is part of the fit.
   So that point no longer tests anything, and only the timing does.
 - **Nothing fitted says that these are the real unit's physical values.** From other starting points the fit ends elsewhere, about as well (`--fit 1` and `--fit 2`). They are plausible for cadmium sulphide: light of 630 nm, and conductance that grows as the light to the power 0.61.
@@ -86,27 +87,30 @@ By the tests in `crates/synth-dsp/src/fx/throb_tests.rs` and the check `phasese6
 
 - **Notches,** the sensors held still, at 44.1, 48 and 96 kHz: 409 to 419 Hz at the mean, where the circuit has 412; 167 Hz and 9.2 to 9.4 kHz when bright, where it has 167 Hz and 9.5 kHz. 17 dB deep, as in the circuit.
 - **The wet sound alone,** when bright: 3 dB down at 50 Hz and 2 dB up at 10 kHz.
-- **Folding:** a tone of 3.1 kHz at full scale brings nothing back above -105 dB of it. Going to double rate and back passes sound evenly up to 0.445 of the host's rate, 21 kHz at 48.
+- **Folding,** at full scale and 48 kHz: what comes back is 105 dB below a tone of 3.1 kHz, 77 below one of 5 kHz, 66 at 9 kHz and 50 at 11 kHz. Little music has tones that high and that loud. Going to double rate and back passes sound evenly up to 0.445 of the host's rate, 21 kHz at 48.
 - **Clicks:** none at any speed at full INTENSITY, with a low note and in silence. Silence stays silent.
 - **Loudness** with pink noise: CHORUS 1.8 dB softer than what comes in, VIBRATO 0.2 louder.
 - **CANCEL** sends the sensors to 4 to 15 M and the notches below 100 Hz.
-- **Cost:** 1 % of one core of an M5 Pro, with stereo sound.
+- **Cost:** 0.5 to 1 % of one core of an M5 Pro, with stereo sound.
+- **Silence:** after 50 ms of it the effect rests and the lamp waits, so the next note starts where the pulse stood.
 
 ## Against a recording of a real one
 
 Fret Junkies' [recording of an original](https://commons.wikimedia.org/wiki/File:Original_Shin-Ei_Univibe_demo_with_Stratocaster_on_clean_amp_%28with_spring_reverb%29.ogg), 14 minutes of guitar into a clean amplifier with reverb, is free to use under CC BY 3.0, and so is [one long chord](https://commons.wikimedia.org/wiki/File:Shin-Ei_Univibe_-_Long_chord_ringing.ogg) from it.
-[`vibe_recording.py`](../scripts/vibe_recording.py) follows each partial of a chord that rings on, and lays the model over it at the speed found there. Only the moment at which a turn starts is free. Nothing in the model was fitted to it.
+[`vibe_recording.py`](../scripts/vibe_recording.py) follows each partial of a chord that rings on, and lays the model over it at the speed found there. Nothing in the model was fitted to it. The moment at which a turn starts and INTENSITY are free, which makes anything agree a little, so three controls have the same freedom:
+the model run backwards, the model with its partials exchanged at random (the best of 100), and a plain sweep, as quick up as down, without lamp or sensors.
 
-| Passage | Speed | INTENSITY that agrees best | How alike there (correlation) | At INTENSITY 4 |
-|---|---|---|---|---|
-| the long chord | 1.37 Hz | 8.5 to 9.5 | 0.70 | 0.13 |
-| from 179 s, 5 s long | 1.36 Hz | 8.5 | 0.61 | 0.25 |
-| from 314 s, 5 s long | 1.37 Hz | 8 to 8.5 | 0.43 | 0.27 |
-| from 584 s, 5 s long | 1.89 Hz | can't tell | 0.23 at most | 0.18 |
+| Passage | Speed | Movement in dB rms; odd turns against even | INTENSITY that agrees best | Correlation there | At INTENSITY 4 | Backwards | Exchanged, best | Plain sweep |
+|---|---|---|---|---|---|---|---|---|
+| the long chord | 1.37 Hz | 3.7; 2.0 | 8.5 to 9.5 | 0.70 | 0.13 | 0.33 | 0.56 | 0.51 |
+| from 179 s, 5 s long | 1.36 Hz | 3.8; 3.8 | 8.5 | 0.61 | 0.25 | 0.29 | 0.43 | 0.51 |
+| from 314 s, 5 s long | 1.37 Hz | 3.9; 3.7 | 8 to 8.5 | 0.43 | 0.27 | 0.28 | 0.35 | 0.38 |
+| from 584 s, 5 s long | 1.89 Hz | 4.1; 3.0 | none | 0.23 | 0.18 | 0.17 | 0.28 | 0.23 |
 
-- **The sweep has the real one's shape** at this speed: a slow deep notch going down, a quick one going up, and the lower notch cutting at 150 to 200 Hz as the lamp flashes.
+- **The first two passages have the model's shape:** a slow deep notch going down, a quick one going up, and the lower notch cutting at 150 to 200 Hz as the lamp flashes. The model agrees better there than any control. The third says little, and the fourth nothing.
+- **All of that is one speed,** 1.4 Hz, and one unit.
 - **The knob doesn't agree.** Its player says that INTENSITY was at 4 to 5 of 10, and ours has to be at 8 to 9 to swing as far. The paper's unit, which ours follows, swings less at 4 to 5. The recorded unit may differ, or its knob have been read loosely; one recording can't settle it, so ours stays with the measured unit.
-- **What limits it:** the reverb fills the notches, and in the best passage one half of the turns differs from the other by 2 dB rms, where the movement is 3.7 and the model is 2.9 off.
+- **What limits it:** the reverb fills the notches, and a chord that changes or fades moves by itself: in all but the first passage one half of the turns differs from the other by nearly as much as they move.
 
 **Not done:** faster speeds against that recording, where no chord rings on for long enough, and blind pairs by ear: the dry sound of the recording isn't published.
 

@@ -67,21 +67,27 @@ fn turn(speed: f32, knob: f32) -> Vec<[f32; 4]> {
     let most = (0..all.len()).max_by(|a, b| all[*a][0].total_cmp(&all[*b][0])).unwrap();
     (0..64).map(|i| all[(most + ((i as f32 - 61.5) / 64.0 * all.len() as f32).round().rem_euclid(all.len() as f32) as usize) % all.len()]).collect()
 }
-/// The knob of the paper, whose 1 is our 0 and whose 10 is our 1.
+/// The paper's intensities are the marks on the knob: 1 to 9, and 10 for its end. The minimum it used only to measure the noise.
 fn printed(intensity: f32) -> f32 {
-    (intensity - 1.0) / 9.0
+    intensity / 10.0
+}
+/// How many steps it takes from the start until the value has fallen to `to`, with the part of a step.
+fn falls(values: impl Iterator<Item = f32>, to: f32) -> f32 {
+    let v: Vec<f32> = values.collect();
+    let i = (1..v.len()).find(|i| v[*i] < to).unwrap();
+    i as f32 - 1.0 + (v[i - 1] - to) / (v[i - 1] - v[i])
 }
 
 /// The fit: figure 8 has the first sensor at 4 Hz, read off its drawing; table 1 has the ends of each one's range at any setting.
 #[test]
 fn the_sensors_move_as_the_measured_ones() {
     let megohms: Vec<f32> = turn(4.0, 1.0).iter().map(|r| r[0] / 1e6).collect();
-    // when it falls through each of these, and when it rises through them again, in 64ths of a turn
-    for (level, falls, rises) in [(1.063, 3.0, 56.8), (0.655, 5.0, 46.6), (0.416, 6.0, 41.8), (0.218, 7.0, 37.5)] {
-        let fall = 1 + (0..64).find(|i| megohms[*i] < level).unwrap();
-        let rise = 65 - (0..64).find(|i| megohms[63 - i] < level).unwrap();
-        println!("at 4 Hz through {level} Mohm: {fall} and {rise}, drawn {falls} and {rises}");
-        assert!((-3.0..1.0).contains(&(fall as f32 - falls)) && (rise as f32 - rises).abs() < 3.5);
+    // when it falls through each of these, and when it rises through them again, in 64ths of a turn. It falls too soon: the real lamp or sensor is slower to start
+    for (level, drawn_fall, drawn_rise) in [(1.063, 3.0, 56.8), (0.655, 5.0, 46.6), (0.416, 6.0, 41.8), (0.218, 7.0, 37.5)] {
+        let fall = 1.0 + falls(megohms.iter().copied(), level);
+        let rise = 64.0 - falls(megohms.iter().rev().copied(), level);
+        println!("at 4 Hz through {level} Mohm: {fall:.1} and {rise:.1}, drawn {drawn_fall} and {drawn_rise}");
+        assert!((fall - drawn_fall).abs() < 2.5 && (rise - drawn_rise).abs() < 2.5);
     }
     for (i, drawn) in [0.342, 0.525, 0.669, 0.782, 0.903, 1.009, 1.075, 1.158, 1.198].into_iter().enumerate() {
         let most = turn(4.0, printed(i as f32 + 2.0)).iter().map(|r| r[0] / 1e6).fold(0.0, f32::max);
@@ -105,11 +111,11 @@ fn the_notch_takes_the_path_of_the_real_ones() {
     let top = (0..64).max_by(|a, b| path[*a].total_cmp(&path[*b])).unwrap();
     println!("highest {:.0} Hz; drawn 6860", path[top]);
     assert!((path[top] / 6860.0 - 1.0).abs() < 0.2);
-    let around = |i: i32| path[(top as i32 + i).rem_euclid(64) as usize];
-    for (hz, before, after) in [(627.0, 16i32, 20i32), (1186.0, 14, 16), (2725.0, 11, 11)] {
-        let (up, down) = ((0..32).find(|i| around(-i) < hz).unwrap(), (0..32).find(|i| around(*i) < hz).unwrap());
-        println!("over {hz} Hz from {up} before to {down} after; drawn {before} and {after}, in 64ths of a turn");
-        assert!((up - before).abs() <= 4 && (down - after).abs() <= 3);
+    let from_top = |step: i32| (0..40).map(move |i| (top as i32 + step * i).rem_euclid(64) as usize);
+    for (hz, before, after) in [(627.0, 16.0, 20.0), (1186.0, 14.0, 16.0), (2725.0, 11.0, 11.0), (3792.0, 9.0, 9.0)] {
+        let [up, down] = [-1, 1].map(|step| falls(from_top(step).map(|i| path[i]), hz));
+        println!("over {hz} Hz from {up:.1} before to {down:.1} after; drawn {before} and {after}, in 64ths of a turn");
+        assert!((up - before).abs() < 4.0 && (down - after).abs() < 2.0);
     }
 }
 
@@ -125,22 +131,28 @@ fn cancel_puts_the_notches_out_of_hearing() {
 #[test]
 fn clipping_folds_little_back_and_leaves_soft_sounds_alone() {
     let sr = 48000.0;
-    let play = |loud: f32| {
+    let play = |hz: f32, loud: f32| {
         let mut t = Throb::new(sr);
-        let mut l: Vec<f32> = (0..96000).map(|i| loud * (TAU * 3100.0 * i as f64 / 48000.0).sin() as f32).collect();
+        let mut l: Vec<f32> = (0..96000).map(|i| loud * (TAU * hz as f64 * i as f64 / 48000.0).sin() as f32).collect();
         let mut r = l.clone();
-        // the light holds still, so that all else is at multiples of 3100 Hz or folded
+        // the light holds still, so that all else is at multiples of the tone or folded
         t.run(&knobs(1.0, 0.0, true), &mut l, &mut r);
         l[48000..].to_vec()
     };
-    let y = play(1.0);
-    let note = level(&y, sr, 3100.0);
-    let [second, third] = [6200.0, 9300.0].map(|hz| level(&y, sr, hz) - note);
-    let folded = (8..32).map(|n| 3100.0 * n as f32).map(|hz| (hz - sr * (hz / sr).round()).abs()).filter(|hz| hz % 3100.0 > 1.0).map(|hz| level(&y, sr, hz) - note).fold(f32::MIN, f32::max);
-    let soft = play(0.03);
+    // the higher a tone, the lower the harmonic that is past what double the rate can hold
+    for (hz, most) in [(3100.0, -95.0), (5000.0, -70.0), (9000.0, -60.0), (11_000.0, -45.0)] {
+        let y = play(hz, 1.0);
+        let folded = (2..32).map(|n| hz * n as f32).filter(|x| *x > 0.5 * sr).map(|x| (x - sr * (x / sr).round()).abs()).filter(|x| *x > 1.0 && x % hz > 1.0);
+        let folded = folded.map(|x| level(&y, sr, x)).fold(f32::MIN, f32::max) - level(&y, sr, hz);
+        println!("{hz} Hz at full scale: folded {folded:.1} dB");
+        assert!(folded < most);
+    }
+    let y = play(3100.0, 1.0);
+    let [second, third] = [6200.0, 9300.0].map(|hz| level(&y, sr, hz) - level(&y, sr, 3100.0));
+    let soft = play(3100.0, 0.03);
     let bent = level(&soft, sr, 9300.0).max(level(&soft, sr, 6200.0)) - level(&soft, sr, 3100.0);
-    println!("at full scale: second {second:.1}, third {third:.1}, folded {folded:.1} dB; 30 dB softer: {bent:.1}");
-    assert!((-40.0..-15.0).contains(&second) && (-40.0..-15.0).contains(&third) && folded < -60.0 && bent < -45.0);
+    println!("at full scale: second {second:.1}, third {third:.1} dB; 30 dB softer: {bent:.1}");
+    assert!((-40.0..-15.0).contains(&second) && (-40.0..-15.0).contains(&third) && bent < -45.0);
 }
 
 /// The original clicks as its lamp dims, because its clipping makes an offset. Here silence stays silent, and a low note stays smooth.

@@ -17,7 +17,8 @@ from numba import njit
 from scipy.optimize import least_squares
 import vibe_notches as notch
 
-# Figure 8: the first sensor at 4 Hz and intensity 10, in megohms, at these 64ths of a turn; and the most it reaches at intensities 1 to 10
+# Figure 8: the first sensor at 4 Hz and intensity 10, in megohms, at these 64ths of a turn; and the most it reaches at intensities 1 to 10.
+# Those are the marks on the knob, 10 its end: the paper has 640 curves, which are 64 speeds at ten intensities, and used the minimum to measure the noise
 FALL, FALL_AT = np.array([1.15, 1.12, 1.063, .89, .655, .416, .218, .104, .049, .023]), np.arange(1, 11)
 RISE = np.array([.157, .195, .236, .28, .326, .374, .424, .474, .525, .577, .625, .673, .719, .767, .813, .853, .892, .934, .973, 1.006, 1.036, 1.069, 1.102, 1.132, 1.154, 1.176, 1.198])
 RISE_AT = np.arange(36, 63)
@@ -32,7 +33,7 @@ COLD, LIT_K, LIT_W, SUPPLY = 105.0, 1458.0, 1.12, 21.0
 SETTINGS = [(f, i) for f in np.geomspace(.87, 7.6, 6) for i in (1, 3, 5, 7, 9, 10)]
 HZ = np.geomspace(20, 24e3, 1200)
 
-# What is fitted: heat J/K, colour K, law, volts at 7.6 Hz, dead end of INTENSITY (of 9), strength at 0.87 Hz as a share of that at 7.6, emitter ohms;
+# What is fitted: heat J/K, colour K, law, volts at 7.6 Hz, where INTENSITY starts to act (marks past 1), strength at 0.87 Hz as a share of that at 7.6, emitter ohms;
 # then gain, loss, dark (uS) and least (Mohm) of each sensor. Logarithms, but for the law, the dead end and the share.
 IN_USE = ([4.053e-5, 22856, 1.6411, 2.598, .794, .571, 150],
           [[6.365e5, 19.50, .2495, .00277], [2.043e6, 10.96, .2080, .00162], [1.972e6, 12.68, .1171, .00167], [3.081e6, 11.82, .0599, .00172]])
@@ -125,7 +126,7 @@ def misses(x):
 
 def report(x):
     shared, cells = unpack(x)
-    print("heat {:.4g} J/K, colour {:.0f} K, law {:.4f}, {:.3f} V at 7.6 Hz, dead end {:.3f} of 9, {:.3f} of the strength at 0.87 Hz, emitter {:.0f} ohms".format(*shared))
+    print("heat {:.4g} J/K, colour {:.0f} K, law {:.4f}, {:.3f} V at 7.6 Hz, INTENSITY acts from {:.3f} marks past 1, {:.3f} of the strength at 0.87 Hz, emitter {:.0f} ohms".format(*shared))
     print(f"strength 1 - exp(-speed / {rise_hz(shared[5]):.3f} Hz); at rest {sensors(x, 4., 1)[2]:.2f} V")
     for i, c in enumerate(cells):
         print(f"sensor {i + 1}: gain {c[0]:.4g}, loss {c[1]:.4g}, dark {c[2]:.4g} uS, least {c[3] * 1e6:.0f} ohms")

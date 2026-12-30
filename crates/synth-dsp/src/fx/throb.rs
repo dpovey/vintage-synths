@@ -68,8 +68,8 @@ const SWING_V: f32 = 2.598;
 const RISE_HZ: f32 = 1.029;
 /// Two capacitors on the way to the lamp keep slow movements back, below these corners.
 const COUPLING_HZ: [f32; 2] = [0.3, 0.4];
-/// The end of the intensity knob's travel where nothing moves yet.
-const DEAD: f32 = 0.794 / 9.0;
+/// The end of the intensity knob's travel where nothing moves yet: up to 1.8 on its scale of 10.
+const DEAD: f32 = 0.1794;
 /// The intensity knob is 50 k, and works into 37.
 const LOAD: f32 = 50.0 / 37.0;
 

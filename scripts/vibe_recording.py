@@ -7,7 +7,8 @@
   scripts/vibe_recording.py FILE.wav [START SECONDS]
 
 Each partial of the chord is followed on its own, its slow decay taken away, and the turns laid over each other. The model gets the speed that is found
-in the recording and is tried at each INTENSITY; only the moment at which its turn starts is free. For notes/phase-se68.md, which names the recordings.
+in the recording and is tried at each INTENSITY; only the moment at which its turn starts is free. That and the choice of INTENSITY can make anything agree
+a little, so three controls get the same freedom: the model run backwards, its partials exchanged at random, and a plain sweep, as quick up as down. For notes/phase-se68.md, which names the recordings.
 """
 import sys
 import numpy as np
@@ -68,6 +69,17 @@ def model(hz, intensity, f, sr):
     return level(y) - level(y).mean(1, keepdims=True), ohms
 
 
+def match(ours, real):
+    """dB rms off and correlation, with the turn started where it is nearest."""
+    off, k = min((np.sqrt(np.mean((np.roll(ours, k, 1) - real) ** 2)), k) for k in range(MOMENTS))
+    return off, np.corrcoef(np.roll(ours, k, 1).ravel(), real.ravel())[0, 1]
+
+
+def even_sweep(ohms, f):
+    y = np.array([level(1 + notch.wet(np.full(4, r), f)) for r in ohms]).T
+    return y - y.mean(1, keepdims=True)
+
+
 def main(file, start=0., seconds=None):
     sr, x = wavfile.read(file)
     x = x[int(start * sr):int((start + seconds) * sr) if seconds else None]
@@ -80,11 +92,17 @@ def main(file, start=0., seconds=None):
     rms = lambda e: np.sqrt(np.nanmean(e ** 2))
     print(f"{hz:.2f} turns a second; partials at {np.round(f).astype(int).tolist()} Hz")
     print(f"they move by {rms(real):.1f} dB rms, and odd turns differ from even ones by {rms(odd - even):.1f}")
-    for intensity in (3, 4, 5, 6, 7, 8, 8.5, 9, 9.5, 10):
-        ours, ohms = model(hz, intensity, f, sr)
-        off, turned = min((rms(np.roll(ours, k, 1) - real), k) for k in range(MOMENTS))
-        alike = np.corrcoef(np.roll(ours, turned, 1).ravel(), real.ravel())[0, 1]
+    ours = {i: model(hz, i, f, sr) for i in (3, 4, 5, 6, 7, 8, 8.5, 9, 9.5, 10)}
+    for intensity, (y, ohms) in ours.items():
+        off, alike = match(y, real)
         print(f"INTENSITY {intensity:4}: {off:.1f} dB off, correlation {alike:.2f}; sensor 1 from {ohms[0].min() / 1e3:.0f} k to {ohms[0].max() / 1e6:.2f} M")
+    most = lambda ys: max(match(y, real)[1] for y in ys)
+    backwards = most(y[:, ::-1] for y, _ in ours.values())
+    dice = np.random.default_rng(0)
+    mixed = [most(y[p] for y, _ in ours.values()) for p in (dice.permutation(len(f)) for _ in range(100))]
+    turn = .5 + .5 * np.cos(2 * np.pi * np.arange(MOMENTS) / MOMENTS)
+    plain = most(even_sweep(low * (high / low) ** turn, f) for low in (8e3, 18e3, 40e3, 80e3) for high in (.3e6, .8e6, 2e6, 4e6))
+    print(f"controls, the best correlation of each: backwards {backwards:.2f}; partials exchanged {np.median(mixed):.2f}, at most {max(mixed):.2f} of 100; a plain sweep {plain:.2f}")
 
 
 if __name__ == "__main__":
