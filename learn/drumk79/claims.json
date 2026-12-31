@@ -1,5 +1,5 @@
 {
- "made_from": "39fdba0b230623f0",
+ "made_from": "e0ee854b63305916",
  "line": {
   "width": 3.8854,
   "back": 1.9375
@@ -17,36 +17,32 @@
   "noise": 129.71
  },
  "tom": {
-  "volts": 7.1198,
+  "volts": 7.2487,
   "decay": 169,
-  "start": 143.96,
-  "then": 142.9,
-  "late": 134.67
+  "start": 146.95,
+  "then": 145.83,
+  "late": 137.66
  },
  "conga": {
-  "volts": 6.9848,
-  "decay": 199,
-  "start": 153.1,
-  "then": 151.45,
-  "late": 136.85
+  "volts": 7.5491,
+  "decay": 184,
+  "start": 156.32,
+  "then": 154.74,
+  "late": 140.06
  },
  "high": {
-  "volts": 3.8281,
+  "volts": 3.8951,
   "decay": 139,
-  "start": 192.46,
-  "then": 191.08,
-  "late": 183.88
+  "start": 197.2,
+  "then": 195.76,
+  "late": 188.43
  },
  "highConga": {
-  "volts": 4.2469,
+  "volts": 4.3083,
   "decay": 229,
-  "start": 246.74,
-  "then": 237.91,
-  "late": 205.25
- },
- "noise": {
-  "white": 0.59854,
-  "low": 0.11987
+  "start": 252.91,
+  "then": 243.54,
+  "late": 210.15
  },
  "rim": {
   "volts": 7.9236,
@@ -80,7 +76,8 @@
  },
  "cymbal": {
   "volts": 1.1019,
-  "decay": 154
+  "decay": 154,
+  "half": 5.8542
  },
  "closed": {
   "volts": 3.4584,
@@ -97,11 +94,15 @@
  },
  "stop": {
   "after": 125.56,
-  "down": 45.691
+  "down": 45.148
  },
  "mixer": {
-  "bass": 1.8531,
-  "least": 0.58929,
-  "most": 15
+  "first": 1.8531,
+  "later": 3.6686,
+  "bass": 0.47312,
+  "cymbal": 14.898,
+  "high": 5.206,
+  "low": 0.47327,
+  "loudest": 9.8154
  }
 }

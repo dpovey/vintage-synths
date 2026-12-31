@@ -145,7 +145,7 @@ These are not read off the drawing, over and above [those it doesn't settle](#wh
 
 ## Balance
 
-All six channels meet at one capacitor before the mixer's amplifier, so each knob also changes how much bass the others keep. The bass drum loses about 1 dB, and its attack sounds higher, when the cymbal's knob is turned down.
+All six channels meet at one capacitor before the mixer's amplifier, so each knob also changes how much bass the others keep. When the cymbal's knob is turned down, the bass drum's first swing loses about 2 dB and what follows about 4, so its attack sounds higher.
 Drum-K79 keeps that.
 
 The hits don't say how loud a drum is beside another, but drums struck together do. Snare, rim shot, low tom and claves stand to each other as the drawing says, within 3 dB, with all knobs full. Hi-hats, cow bell and

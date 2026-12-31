@@ -196,14 +196,40 @@ fn a_stop_silences_the_rhythm_but_not_the_keys() {
     let mut v = Voice::new(SR);
     run(&mut v, &p, 0.03);
     v.note_on(48, 0.5, &p);
+    v.note_on(46, 0.5, &p);
     let off = run(&mut v, &Patch { run: false, ..p }, 0.3);
     let at = |d: Drum, ms: usize| peak(&off.parts[d as usize][ms * 48..(ms + 20) * 48]);
     assert!(at(Low, 90) > 0.03 && at(Low, 180) < 1e-3 && at(High, 180) > 3e-3, "{} {} {}", at(Low, 90), at(Low, 180), at(High, 180));
+    let rings = stroke(46, 0.5, &p, 0.3);
+    let left = at(Open, 180) / peak(&rings[180 * 48..200 * 48]);
+    assert!((left - 1.0).abs() < 0.1, "{left}");
     // and it can be started again at once
     run(&mut v, &p, 0.03);
     run(&mut v, &Patch { run: false, ..p }, 0.05);
     let on = run(&mut v, &p, 0.25);
     assert!(peak(&on.parts[Low as usize][150 * 48..]) > 3e-3);
+}
+
+/// A rhythm that starts again while the drums it silenced still ring begins with a whole stroke, and what still rang comes back without a click.
+#[test]
+fn the_first_stroke_after_a_stop_is_whole() {
+    for d in Drum::ALL {
+        let mut p = patch();
+        set(&mut p, 0, d, &[0]);
+        p.run = true;
+        let first = run(&mut Voice::new(SR), &p, 0.03).parts.swap_remove(d as usize);
+        for pause in [0.13, 0.2, 0.3] {
+            let mut v = Voice::new(SR);
+            run(&mut v, &p, 0.03);
+            let before = run(&mut v, &Patch { run: false, ..p }, pause).parts.swap_remove(d as usize);
+            let again = run(&mut v, &p, 0.03).parts.swap_remove(d as usize);
+            let db = 20.0 * (peak(&again) / peak(&first)).log10();
+            // noise and metal differ from stroke to stroke
+            let near = if matches!(d, Bass | Low | High | Rim | Claves) { 0.5 } else { 1.0 };
+            let jump = (again[0] - before[before.len() - 1]).abs() / peak(&first);
+            assert!(db.abs() < near && jump < 0.1, "{d:?} after {pause} s: {db} dB, {jump}");
+        }
+    }
 }
 
 #[test]

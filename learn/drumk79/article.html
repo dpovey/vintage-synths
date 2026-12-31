@@ -85,23 +85,23 @@
 <figure data-sheet="ring" data-title="Eight oscillators and four gates"><figcaption>The oscillators. Three pairs make RING 1, for cymbal and hi-hats. The fourth makes RING 2, for the cow bell, which also gets its two oscillators straight.</figcaption></figure>
 
 <h3 id="bell">Cow bell</h3>
-<p>All three metal circuits work alike. A comparator, IC10, turns the line’s fall into a pulse of {line.width:1} ms.[^bench] The pulse pulls a capacitor down, here C93, and as it creeps back, Q12 lets less and less current through. Q11 sits on top of Q12 and switches that current as RING 2 says. What reaches R161 is the ring, as loud as the envelope is at that moment.</p>
+<p>All three metal circuits work alike. A comparator, IC10, turns the line’s fall into a pulse of {line.width:1} ms.[^bench] The pulse pulls a capacitor down, here C93, and as it creeps back, Q12 lets less and less current through. Q11 sits on top of Q12 and switches that current as RING 2 says. What reaches R161 is the ring, as loud as the envelope is at that moment. After {bell.decay:0} ms a tenth of the bell is left.[^bench]</p>
 <p>The bell’s pitches are its two oscillators, {ring.o7:0} and {ring.o8:0} Hz, and their sum and difference, {ring.sum:0} and {ring.less:0}.</p>
 <figure data-sheet="bell" data-title="Cow bell"><figcaption>The cow bell. Its amplifier is in the drawing of the rim shot.</figcaption></figure>
 
 <h3 id="cymbal">Cymbal</h3>
 <p>Two such stacks. The upper one gets RING 1 through a small capacitor and then two high-passes: the sizzle. The lower one lasts longer. IC9 lifts what is near 160 Hz in it, which gives the body; the rest goes through too.</p>
-<p>In the upper one D7 brings C24 part of the way back at once and leaves the rest to R38. So the stroke is hard and the tail starts well below it.</p>
+<p>In the upper one D7 helps C24 back: it is half-way after {cymbal.half:0} ms.[^bench] The rest goes slowly, through R38 and through R41 with R42. So the stroke is hard and the tail starts well below it. After {cymbal.decay:-1} ms a tenth of the whole cymbal is left.</p>
 <figure data-sheet="cymbal" data-title="Cymbal"><figcaption>The cymbal, high part above, low part below. <a href="#cymbal" data-try='{"fig":"cymbal","values":{"C24":4.7e-8}}'>Make C24 larger</a> for a longer one.</figcaption></figure>
 
 <h3 id="hats">Hi-hats</h3>
-<p>Both hi-hats are one stack with two envelopes. The closed one is C38, as in the cymbal. For the open one a comparator is made into a latch: R81 holds it where it is. The open hi-hat’s line pushes it over, and it pulls C49 down, which opens the stack for longer. Left alone, the sound fades in some {open.decay:-1} ms. The closed hi-hat’s line pushes the latch back and stops it sooner, as a foot on the pedal would. Stopping the machine does the same.</p>
+<p>Both hi-hats are one stack with two envelopes. The closed one is C38, as in the cymbal; it leaves a tenth after {closed.decay:0} ms.[^bench] For the open one a comparator is made into a latch: through R81 its output holds its + input at {latch.off:1} V, above the {latch.other:1} V of the other, or at {latch.on:1} V, below it.[^bench] The open hi-hat’s line pushes it over, and it pulls C49 down, which opens the stack for longer. Left alone, that takes some {open.decay:-1} ms to a tenth. The closed hi-hat’s line pushes the latch back and stops it sooner, as a foot on the pedal would. Stopping the machine does the same.</p>
 <p>The latch stays over when the sound has faded. So a second open stroke does nothing until a closed one has come between.</p>
 <figure data-sheet="hats" data-title="Hi-hats"><figcaption>Closed hi-hat and the common stack above, the latch below.</figcaption></figure>
 
 <h2 id="mixer">Mixer</h2>
-<p>Six knobs, then a resistor for each group: 56 kΩ for the bass drum, 2.2 for the cymbal. So the bass drum comes out {mixer.least:1} times as large as it went in and the cymbal {mixer.most:0} times.[^bench]</p>
-<p>All six meet before C102. That makes them share it: with the cymbal’s knob turned down the bass drum is {mixer.bass:1} dB quieter than with it up.[^bench]</p>
+<p>Six knobs, then a resistor for each group: 56 kΩ for the bass drum, 2.2 for the cymbal. So the amplifier makes the bass drum’s 58 Hz {mixer.bass:2} times as large as they went in, and the cymbal {mixer.cymbal:0} times.[^bench]</p>
+<p>All six meet before C102. That makes them share it: with the cymbal’s knob turned down, the bass drum’s first swing is {mixer.first:1} dB smaller than with it up, and what follows {mixer.later:1} dB.[^bench]</p>
 <p>After a stop, C104 empties through R182. {stop.after:-1} ms later IC7 closes and shorts the amplifier’s gain away: whatever still rings is gone.</p>
 <figure data-sheet="mixer" data-title="Mixer"><figcaption>The mixer, with a low tom played through it. Left out: the filter for the supply.</figcaption></figure>
 
@@ -164,7 +164,8 @@
 </ul>
 
 <h2 id="checked">How this page was checked</h2>
-<p>Korg’s sheets give no levels or times to test the sounds against. So we compare with single strokes of one machine, recorded in 2019 for a sample pack.[^findings F-1244]</p>
+<p>Korg’s sheets give no levels or times to test the sounds against. The owner’s manual gives 6 V from peak to peak at HIGH OUT and 0.6 V at LOW OUT, and doesn’t say for which drum.[^manual] With all knobs up, the bass drum here reaches {mixer.high:1} and {mixer.low:2} V, and the cymbal {mixer.loudest:1} V at HIGH OUT.[^bench]</p>
+<p>For pitches we compare with single strokes of one machine, recorded in 2019 for a sample pack.[^findings F-1244]</p>
 <div class="wide"><table>
 <thead><tr><th scope="col">Drum</th><th scope="col">Pitch here, Hz</th><th scope="col">Recorded, Hz</th></tr></thead>
 <tbody>

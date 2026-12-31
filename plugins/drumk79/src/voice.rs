@@ -208,7 +208,8 @@ pub fn congas(p: &Patch) -> bool {
 impl Voice {
     fn strike(&mut self, d: Drum, conga: bool, loud: f32, secs: f32, p: &Patch) {
         let s = &mut self.strips[d as usize];
-        if !s.awake { s.gain = loud }
+        // also when a stop had silenced it and it still rings: a stroke begins whole
+        if !s.awake || s.goal == 0.0 { s.gain = loud }
         (s.awake, s.struck, s.quiet, s.conga, s.own, s.goal) = (true, 0, 0, conga, false, loud);
         self.fresh_keys |= 1 << key_of(d, conga);
         let sound = self.switched(p);
@@ -251,8 +252,8 @@ impl Voice {
         self.mute = (!on).then_some((MUTE_S * self.sr) as u32);
         if on { self.leader.start(&self.score) } else {
             self.leader.stop();
-            // the same line stops the rhythm and lets go of the open hi-hat
-            self.kit.machine().choke();
+            // the same line stops the rhythm and lets go of the open hi-hat, but not of one that a key struck
+            if self.strips[Drum::Open as usize].own { self.kit.machine().choke() }
         }
     }
 }

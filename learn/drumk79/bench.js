@@ -63,7 +63,7 @@ export const ring2 = (seconds, h, o = {}) => once(`ring2 ${seconds.toFixed(4)} $
 /* ---- a voice, struck ---- */
 const beside = (a, b) => a * b / (a + b), load = v => beside(10e3, v);
 /** The high tom's values in the low one's circuit; one more resistor lies beside its diodes. */
-const HIGH = { values: { C56: 0.056e-6, C57: 0.056e-6, R98: 2.2e6, R99: 1e6, R103: 1e6, R121: 680e3 }, trims: { VR7: 0.48 }, extra: [{ id: 'R117', t: 'R', n: ['C55.2', 'IC4a.3'], v: 2.2e6 }] };
+const HIGH = { values: { C56: 0.056e-6, C57: 0.056e-6, R98: 2.2e6, R99: 1e6, R103: 1e6, R121: 680e3 }, trims: { VR7: 0.43 }, extra: [{ id: 'R117', t: 'R', n: ['C55.2', 'IC4a.3'], v: 2.2e6 }] };
 const SHARED = new Set(['C97', 'IC9b', 'IC9b~hi', 'IC9b~lo', 'R165', 'R166', 'R167', 'C98', 'R168']);
 /** What each voice needs: its drawing, its output, the lines that strike it, what else hangs there, what feeds it, and the seconds that run before the first blow. */
 export const VOICES = {
