@@ -88,6 +88,8 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
    Download each from the page without being signed in, and compare its SHA-256. Install the Mac one for your processor once more, and the Windows one if you have a PC: only a downloaded file shows the warnings a visitor sees.
 4. Run `scripts/release/ids.py BUILD/out/arm64/ids.txt --keep` and commit `scripts/release/ids.txt`. From then on the Mac check fails if an ID has gone or changed, or if
    a new parameter comes before an old one in the [Audio Unit's list](packaging.md#a-parameters-place-in-the-list).
+   Then run `scripts/parameters.sh NEW.txt $(ls plugins)` and `scripts/release/parameters.py NEW.txt`, and commit `scripts/release/parameters.txt` and
+   `parameters-changed.txt`. From then on a plug-in's tests fail if one of its parameters has another range, other options or another default.
 
 5. Change the version and what doesn't work in the [README](../README.md#download), and the website by [its steps for a release](website.md#a-new-release). Until then the site doesn't change.
 

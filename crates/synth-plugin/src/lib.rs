@@ -7,6 +7,7 @@ mod check;
 pub mod controls;
 pub mod effects;
 pub mod outboard;
+mod released;
 mod remote;
 #[cfg(doctest)]
 mod mistakes;
@@ -833,6 +834,7 @@ impl<I: Instrument> Synth<I> {
         }
         synth_panel::check::panel(&s.panel_editor());
         if std::env::var_os("LIST_PARAMETERS").is_some() { list_parameters(I::NAME, &s.params) }
+        released::check(I::CLAP_ID, &s.params);
         let panel = I::panel();
         for (size, kept) in [(panel.size, true), ((panel.size.0 * 7 / 10, panel.size.1 * 7 / 10), true), (panel.shapes()[panel.shapes().len() - 1], true), ((panel.size.0, panel.size.1 / 2), false)] {
             let window = serde_json::to_string(&*EguiState::from_size(size.0, size.1)).unwrap();

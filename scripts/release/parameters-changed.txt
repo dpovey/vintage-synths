@@ -1,0 +1,6 @@
+# Parameters that differ from the last release's on purpose: CLAP ID, parameter, what differs (default or text), and why, with tabs between.
+# Only what a saved project doesn't notice may differ. A value may not, nor the steps: such a parameter is a new one, with an ID of its own.
+dev.dpvy.mono78	lp_cutoff	default	both cutoffs follow the MS-20's circuit now, over 13 Hz to 30 kHz
+dev.dpvy.mono78.insert	lp_cutoff	default	both cutoffs follow the MS-20's circuit now, over 13 Hz to 30 kHz
+dev.dpvy.grid71	filter_level	default	the filter is the VCS3's circuit now, and louder
+dev.dpvy.grid71	response	default	the VCS3's filter does little below the middle of its knob

@@ -196,6 +196,7 @@ impl<U: Unit> Outboard<U> {
         let s = Self::default();
         synth_panel::check::panel(&s.panel_editor());
         if std::env::var_os("LIST_PARAMETERS").is_some() { crate::list_parameters(U::NAME, &*s.params) }
+        crate::released::check(U::CLAP_ID, &*s.params);
         let mut on_panel: Vec<usize> = U::panel().rows.iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect();
         on_panel.sort();
         assert_eq!(on_panel, (0..U::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
