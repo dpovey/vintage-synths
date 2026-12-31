@@ -1,6 +1,8 @@
 //! Octa-R81, an eight-voice synth plug-in with two patches at once, whose filter plays from its circuit, based on the Roland Jupiter-8: parameters and
 //! the panel's layout.
 
+#[doc(hidden)]
+pub mod drawing;
 mod keys;
 mod laws;
 mod voice;

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Octa-R81: the filter’s schematic</title>
+<style>
+:root{--bg:#fff;--fg:#1c1f26;--dim:#5c6370;--line:#c9ced8;--box:#f6f7f9;--high:#1f7a4d;--low:#b3541e;--res:#6b5bb5;--sel:#0a66c2}
+@media (prefers-color-scheme:dark){:root{--bg:#15171c;--fg:#e8eaef;--dim:#a0a7b4;--line:#3a404c;--box:#1e2128;--high:#5cc793;--low:#f0975a;--res:#ab9cf0;--sel:#6db3ff}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px}
+p{margin:0 0 8px}
+.dim{color:var(--dim)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+#sheet{display:block;width:100%;min-width:980px;height:auto}
+#sheet text{fill:var(--fg);font-size:13px}
+#sheet .v{fill:var(--dim)}
+#sheet .title{font-size:15px;font-weight:600}
+.w{fill:none;stroke-width:1.8}
+.high{--c:var(--high)}.low{--c:var(--low)}.res{--c:var(--res)}
+.w,.dot,.gnd{stroke:var(--c)}.dot{fill:var(--c)}
+.part{cursor:pointer;outline:none}
+.part .sym{fill:var(--bg);stroke:var(--fg);stroke-width:1.8}
+.part .hit{fill:transparent;stroke:none}
+.part:hover .sym,.part:focus-visible .sym{stroke:var(--sel)}
+.part[aria-pressed=true] .sym{stroke:var(--sel);stroke-width:3.2}
+.part.changed text{fill:var(--sel)!important;font-weight:600}
+.under{display:grid;gap:16px;margin-top:16px}
+@media (min-width:900px){.under{grid-template-columns:320px 1fr 1fr}}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--box)}
+.card h2{font-size:15px;margin:0 0 4px}
+label{display:grid;grid-template-columns:104px 1fr 76px;gap:8px;align-items:center;margin:4px 0}
+input[type=range]{width:100%;accent-color:var(--sel)}
+output{text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--sel);color:var(--sel)}
+.graph{display:block;width:100%;height:auto}
+.graph text{font-size:11px;fill:var(--dim)}
+.graph .g{stroke:var(--line);stroke-width:1}
+.graph .was{fill:none;stroke:var(--dim);stroke-width:1.5;stroke-dasharray:5 4}
+.graph .now{fill:none;stroke:var(--sel);stroke-width:2.2}
+</style>
+</head>
+<body>
+<main>
+<h1>Octa-R81: the filter, from its parts</h1>
+<p>One of eight voices. Select a part to read what it does and to try another value; the curves follow, and the dashed ones are as drawn. Values and part numbers are those of voice A in Roland’s service notes for the JP-8 (second edition, p. 12), and the synth plays from the same list.</p>
+<div class="scroll"><svg id="sheet" viewBox="-40 0 1290 650" role="group" aria-label="The circuit: a high-pass, four stages of low-pass, and an amplifier that leads the last stage back to the first"></svg></div>
+<div class="under">
+  <section class="card" id="about" aria-live="polite"></section>
+  <section class="card">
+    <h2>What gets through</h2>
+    <svg class="graph" id="curve" viewBox="0 0 520 250" role="img" aria-label="Level by pitch"></svg>
+    <p class="dim" id="found" aria-live="polite"></p>
+  </section>
+  <section class="card">
+    <h2>After a knock</h2>
+    <svg class="graph" id="knock" viewBox="0 0 520 250" role="img" aria-label="The output over time after a short pulse"></svg>
+    <p class="dim" id="rings" aria-live="polite"></p>
+  </section>
+</div>
+<p class="dim" style="margin-top:16px">The page calculates quiet sounds, for which the transistors are straight. The synth also calculates how they bend, which one oscillator at full level hardly makes them do.</p>
+</main>
+<script>const D={{data}};</script>
+<script id="model">
+// Voltages of a linear circuit. The unknowns: every node but ground, then what the source and the followers carry.
+const KNOBS={cutoff:.5,resonance:.8,high:0};
+const at=(list,v)=>list[Math.round(v*100)];
+function matrices(knobs,changed){
+  const n=D.nodes.length-1,size=n+1+D.followers.length,G=[],C=[];
+  for(let i=0;i<size;i++){G.push(new Float64Array(size));C.push(new Float64Array(size))}
+  const add=(m,r,c,v)=>{if(r&&c)m[r-1][c-1]+=v};
+  for(const p of D.parts){const v=p.value*(changed[p.no]||1),y=p.farads?v:1/v,m=p.farads?C:G,[a,b]=p.ends;add(m,a,a,y);add(m,b,b,y);add(m,a,b,-y);add(m,b,a,-y)}
+  D.pairs.forEach(([plus,minus,from,to],i)=>{const g=i<4?at(D.cutoff,knobs.cutoff)[1]:i==4?at(D.resonance,knobs.resonance)[1]:at(D.high,knobs.high)[1];
+    add(G,from,plus,g);add(G,from,minus,-g);add(G,to,plus,-g);add(G,to,minus,g)});
+  const mix=D.nodes.indexOf('mix')-1;G[mix][n]+=1;G[n][mix]+=1;
+  D.followers.forEach(([a,b],i)=>{const k=n+1+i;G[b-1][k]+=1;G[k][a-1]+=1;G[k][b-1]-=1});
+  return {G,C,size,n};
+}
+/// Decibels after two stages and after four, at each pitch.
+function response(knobs,changed,pitches){
+  const {G,C,size,n}=matrices(knobs,changed),outs=['two','four'].map(o=>D.nodes.indexOf(o)-1);
+  return pitches.map(f=>{
+    const w=2*Math.PI*f,R=G.map(r=>Float64Array.from([...r,0])),I=C.map(r=>Float64Array.from([...r,0],x=>x*w));
+    R[n][size]=1;
+    for(let k=0;k<size;k++){
+      let p=k,most=0;for(let i=k;i<size;i++){const a=Math.hypot(R[i][k],I[i][k]);if(a>most){most=a;p=i}}
+      [R[k],R[p]]=[R[p],R[k]];[I[k],I[p]]=[I[p],I[k]];
+      const d=R[k][k]**2+I[k][k]**2;
+      for(let i=0;i<size;i++){if(i==k||(!R[i][k]&&!I[i][k]))continue;
+        const a=(R[i][k]*R[k][k]+I[i][k]*I[k][k])/d,b=(I[i][k]*R[k][k]-R[i][k]*I[k][k])/d;
+        for(let j=k;j<=size;j++){const x=R[k][j],y=I[k][j];R[i][j]-=a*x-b*y;I[i][j]-=a*y+b*x}}
+    }
+    return outs.map(o=>20*Math.log10(Math.hypot(R[o][size],I[o][size])/Math.hypot(R[o][o],I[o][o])));
+  });
+}
+function inverse(M){
+  const s=M.length,A=M.map((r,i)=>{const a=new Float64Array(2*s);a.set(r);a[s+i]=1;return a});
+  for(let k=0;k<s;k++){let p=k;for(let i=k;i<s;i++)if(Math.abs(A[i][k])>Math.abs(A[p][k]))p=i;[A[k],A[p]]=[A[p],A[k]];
+    const d=A[k][k];for(let j=0;j<2*s;j++)A[k][j]/=d;
+    for(let i=0;i<s;i++){const f=A[i][k];if(i!=k&&f)for(let j=k;j<2*s;j++)A[i][j]-=f*A[k][j]}}
+  return A.map(r=>r.slice(s));
+}
+/// The output, `count` steps of `dt`, after 5 V for `long` steps. By the trapezoidal rule.
+function knock(knobs,changed,four,dt,count,long){
+  const {G,C,size,n}=matrices(knobs,changed),k=2/dt,out=D.nodes.indexOf(four?'four':'two')-1;
+  // the rows of the source and the followers hold at every moment, not on average
+  const now=G.map((r,i)=>r.map((g,j)=>g+k*C[i][j])),then=G.map((r,i)=>r.map((g,j)=>i<n?k*C[i][j]-g:0));
+  const inv=inverse(now);
+  let x=new Float64Array(size);const y=[];
+  for(let s=0;s<count;s++){
+    const b=then.map(r=>{let v=0;for(let j=0;j<size;j++)v+=r[j]*x[j];return v});
+    b[n]=s<long?5:0;
+    x=Float64Array.from(inv,r=>{let v=0;for(let j=0;j<size;j++)v+=r[j]*b[j];return v});
+    y.push(x[out]);
+  }
+  return y;
+}
+// The drawing. Horizontal parts are 40 long, upright ones too; `up` marks those.
+const LAY={C45A:[80,260],R141A:[140,60],R142A:[-15,100,1],R145A:[310,260],C46A:[240,310,1],R137A:[240,380,1],R138A:[240,490,1],R136A:[300,430],R134A:[700,600,1],
+  C44A:[1030,420],R135A:[950,420],R133A:[900,475,1]};
+const WIRES=[['high','high','100 260 155 260'],['high','high','110 150 130 150 130 260'],['high','high out','195 260 290 260'],['high','high out','215 260 215 60 160 60'],['high','high out','240 260 240 290'],
+  ['high','high foot','120 60 -15 60 -15 80'],['high','high foot','60 60 60 150 70 150'],['high','mix','30 260 60 260'],
+  ['res','share','240 330 240 360'],['res','divider','240 400 240 470'],['res','divider','240 430 280 430'],['res','plus','320 430 340 430 340 560 870 560 870 450 850 450'],['res','plus','700 560 700 580'],
+  ['low','foot 1','330 260 442 260'],['res','foot 1','800 435 360 435 360 260'],['res','back','1010 420 970 420'],['res','minus','930 420 850 420'],['res','minus','900 420 900 455'],
+  ['low','four','1140 260 1200 260'],['res','four','1140 260 1140 420 1050 420'],['low','two','730 260 730 380']];
+const GROUNDS=[[-15,120],[240,510],[700,620],[900,495]],PAIRS=[],FOLLOW=[[155,260]];
+[['R139A','C47A','R146A','R147A','one'],['R148A','C48A','R149A','R150A','two'],['R155A','C50A','R154A','R153A','three'],['R152A','C49A','R151A',null,'four']].forEach(([foot,cap,round,next,out],i)=>{
+  const x=400+205*i;
+  LAY[foot]=[x,310,1];LAY[cap]=[x+60,175,1];LAY[round]=[x+62,260];if(next)LAY[next]=[x+165,260];
+  GROUNDS.push([x,330],[x+60,195]);PAIRS.push([x+10,130]);FOLLOW.push([x+70,130]);
+  WIRES.push(['low',`foot ${i+1}`,`${x} 260 ${x} 290`],['low',`foot ${i+1}`,`${x} 260 ${x} 130 ${x+10} 130`],['low',`cap ${i+1}`,`${x+50} 130 ${x+70} 130`],['low',`cap ${i+1}`,`${x+60} 130 ${x+60} 155`],
+    ['low',out,`${x+100} 130 ${x+125} 130 ${x+125} 260`],['low',out,`${x+82} 260 ${x+(next?145:125)} 260`]);
+  if(i)WIRES.push(['low',`foot ${i+1}`,`${x-20} 260 ${x+42} 260`]);
+});
+PAIRS.push([850,435],[70,150]);
+/// Where every pin is, with its node: of parts, pairs, followers and grounds.
+function pins(){
+  const out=[];
+  for(const p of D.parts){const [x,y,up]=LAY[p.no],[a,b]=p.ends.map(e=>D.nodes[e]);
+    const e=up?[[x,y-20],[x,y+20]]:[[x-20,y],[x+20,y]];
+    // which end is which node: the one that a wire of that node reaches
+    out.push({no:p.no,ends:e,nodes:[a,b]})}
+  D.pairs.forEach(([plus,minus,from,to],i)=>{const [x,y]=PAIRS[i],name=k=>D.nodes[k];
+    if(i==4)out.push({no:'pair 4',ends:[[x,y+15]],nodes:[name(plus)]},{no:'pair 4',ends:[[x,y-15]],nodes:[name(minus)]},{no:'pair 4',ends:[[x-50,y]],nodes:[name(to)]});
+    else out.push({no:'pair '+i,ends:[[x,y]],nodes:[name(plus)]},{no:'pair '+i,ends:[[x+40,y]],nodes:[name(from)]})});
+  D.followers.forEach(([a,b],i)=>{const [x,y]=FOLLOW[i],w=i?30:40;out.push({no:'follower '+i,ends:[[x,y]],nodes:[D.nodes[a]]},{no:'follower '+i,ends:[[x+w,y]],nodes:[D.nodes[b]]})});
+  return out;
+}
+/// What is drawn wrongly: a node in pieces, a pin with no wire, or a wire on another node's.
+function faults(){
+  const bad=[],lines=[];
+  for(const [,node,w] of WIRES){const n=w.split(' ').map(Number);for(let i=2;i<n.length;i+=2)lines.push({node,a:[n[i-2],n[i-1]],b:[n[i],n[i+1]]})}
+  for(const l of lines)if(l.a[0]!=l.b[0]&&l.a[1]!=l.b[1])bad.push('slanted '+l.a);
+  const on=(p,l)=>p[0]>=Math.min(l.a[0],l.b[0])&&p[0]<=Math.max(l.a[0],l.b[0])&&p[1]>=Math.min(l.a[1],l.b[1])&&p[1]<=Math.max(l.a[1],l.b[1]);
+  const meet=(k,l)=>[k.a,k.b].some(p=>on(p,l))||[l.a,l.b].some(p=>on(p,k));
+  const cross=(k,l)=>{const v=k.a[0]==k.b[0],h=l.a[0]==l.b[0];if(v==h)return meet(k,l);return on(v?[k.a[0],l.a[1]]:[l.a[0],k.a[1]],k)&&on(v?[k.a[0],l.a[1]]:[l.a[0],k.a[1]],l)};
+  lines.forEach((k,i)=>lines.slice(0,i).forEach(l=>{if(k.node!=l.node&&cross(k,l))bad.push(`${k.node} crosses ${l.node}`)}));
+  for(const node of new Set(lines.map(l=>l.node))){const mine=lines.filter(l=>l.node==node),seen=[mine[0]];for(const l of seen)for(const m of mine)if(!seen.includes(m)&&meet(l,m))seen.push(m);if(seen.length<mine.length)bad.push(node+' is in pieces')}
+  for(const p of pins()){
+    const has=p.ends.map(e=>GROUNDS.some(g=>g[0]==e[0]&&g[1]==e[1])?'ground':(lines.find(l=>on(e,l))||{}).node);
+    if([...has].sort().join()!=[...p.nodes].sort().join())bad.push(`${p.no} is between ${has}, not ${p.nodes}`);
+  }
+  return bad;
+}
+</script>
+<script>
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+let chosen='C47A',knobs={...KNOBS},changed={},four=true;
+const unit=(p,v)=>{const s=(x,d=3)=>String(+x.toPrecision(d));return p.farads?(v<1e-9?s(v*1e12)+' pF':v<.0999e-6?s(v*1e9)+' nF':s(v*1e6)+' µF'):v>=1e6?s(v/1e6)+' M':v>=1e3?s(v/1e3)+' k':s(v)+' Ω'};
+const hz=f=>f>=1000?(f/1000).toFixed(f<1e4?2:1)+' kHz':f.toFixed(f<100?1:0)+' Hz';
+function draw(){
+  let h='<text class="title" x="70" y="24" style="fill:var(--high)">High-pass</text><text class="title" x="400" y="70" style="fill:var(--low)">Low-pass, four stages</text><text class="title" x="440" y="465" style="fill:var(--res)">Resonance</text>';
+  for(const [c,,w] of WIRES)h+=`<polyline class="w ${c}" points="${w}"/>`;
+  for(const [x,y,c] of [[60,60,'high'],[130,260,'high'],[215,260,'high'],[240,260,'high'],[240,430,'res'],[360,260,'low'],[700,560,'res'],[900,420,'res'],...[0,1,2,3].flatMap(i=>[[400+205*i,260,'low'],[460+205*i,130,'low'],[525+205*i,260,'low']])])h+=`<circle class="dot ${c}" cx="${x}" cy="${y}" r="3.4"/>`;
+  for(const [x,y] of GROUNDS)h+=`<path class="w low" style="stroke:var(--dim)" d="M${x} ${y}v8M${x-10} ${y+8}h20M${x-6} ${y+12}h12M${x-2} ${y+16}h4"/>`;
+  h+='<circle class="w high" cx="26" cy="260" r="4"/><text x="26" y="244" text-anchor="middle">mixer</text><circle class="w low" cx="1204" cy="260" r="4"/><text x="1176" y="286">24 dB out</text><circle class="w low" cx="730" cy="384" r="4"/><text x="742" y="389">12 dB out</text>';
+  const g=(id,label,inner)=>`<g class="part${changed[id]&&changed[id]!=1?' changed':''}" tabindex="0" role="button" aria-pressed="${id==chosen}" data-id="${id}" aria-label="${label}">${inner}</g>`;
+  for(const p of D.parts){const [x,y,up]=LAY[p.no],v=unit(p,p.value*(changed[p.no]||1));
+    const sym=p.farads?(up?`<path class="sym" d="M${x} ${y-20}v16M${x-12} ${y-4}h24M${x-12} ${y+4}h24M${x} ${y+4}v16"/>`:`<path class="sym" d="M${x-20} ${y}h16M${x-4} ${y-12}v24M${x+4} ${y-12}v24M${x+4} ${y}h16"/>`)
+      :up?`<rect class="sym" x="${x-7}" y="${y-20}" width="14" height="40"/>`:`<rect class="sym" x="${x-20}" y="${y-7}" width="40" height="14"/>`;
+    const t=up?`<text x="${x+16}" y="${y-2}">${p.no}</text><text class="v" x="${x+16}" y="${y+14}">${v}</text>`:`<text x="${x}" y="${y-15}" text-anchor="middle">${p.no}</text><text class="v" x="${x}" y="${y+27}" text-anchor="middle">${v}</text>`;
+    h+=g(p.no,`${p.no}, ${p.name}`,`<rect class="hit" x="${x-24}" y="${y-24}" width="48" height="48"/>${sym}${t}`)}
+  PAIRS.forEach(([x,y],i)=>{const c=D.chips[i];
+    h+=g('chip'+i,`${c.no}, ${c.name}`,i==4?`<path class="sym" d="M${x} ${y-28}L${x-50} ${y}L${x} ${y+28}Z"/><text x="${x-14}" y="${y-11}">−</text><text x="${x-14}" y="${y+20}">+</text><text x="${x-24}" y="${y+48}" text-anchor="middle">${c.no}</text>`
+      :`<path class="sym" d="M${x} ${y-22}L${x+40} ${y}L${x} ${y+22}Z"/><text x="${x+4}" y="${y-28}">${c.no}</text>`)});
+  FOLLOW.forEach(([x,y],i)=>{const w=i?30:40,c=D.chips[6+i];h+=g('chip'+(6+i),`${c.no}, ${c.name}`,`<path class="sym" d="M${x} ${y-14}L${x+w} ${y}L${x} ${y+14}Z"/>${i?'':`<text x="${x+18}" y="${y+30}" text-anchor="middle">${c.no}</text>`}`)});
+  $('sheet').innerHTML=h;
+}
+const PITCHES=Array.from({length:240},(_,i)=>20*1000**(i/239));
+const px=f=>40+470*Math.log(f/20)/Math.log(1000),py=d=>20+200*(20-d)/80;
+function curves(){
+  const k=four?1:0,now=response(knobs,changed,PITCHES).map(r=>r[k]),was=response(knobs,{},PITCHES).map(r=>r[k]);
+  const path=l=>'M'+l.map((d,i)=>`${px(PITCHES[i]).toFixed(1)} ${py(Math.max(-60,Math.min(20,d))).toFixed(1)}`).join('L');
+  let h='';for(const f of [20,100,1000,10000])h+=`<path class="g" d="M${px(f)} 20V220"/><text x="${px(f)}" y="236" text-anchor="middle">${hz(f).replace('.0 Hz',' Hz').replace('.00 kHz',' kHz').replace('.0 kHz',' kHz')}</text>`;
+  for(const d of [20,0,-20,-40,-60])h+=`<path class="g" d="M40 ${py(d)}H510"/><text x="34" y="${py(d)+4}" text-anchor="end">${d}</text>`;
+  $('curve').innerHTML=h+`<path class="was" d="${path(was)}"/><path class="now" d="${path(now)}"/>`;
+  const top=now.indexOf(Math.max(...now)),f=at(D.cutoff,knobs.cutoff)[0],dt=1/f/40,long=20,y=knock(knobs,changed,four,dt,800,long),z=knock(knobs,{},four,dt,800,long);
+  const most=l=>l.reduce((m,x)=>Math.max(m,Math.abs(x)),0),grows=most(y.slice(-120))>.9*most(y.slice(300,420))&&most(y.slice(-120))>1e-3;
+  $('found').textContent=grows?`It rings by itself, so this curve is not what is heard.`:`Loudest at ${hz(PITCHES[top])}: ${now[top].toFixed(1)} dB. At 100 Hz: ${now[PITCHES.findIndex(f=>f>=100)].toFixed(1)} dB.`;
+  const scale=90/Math.max(1e-3,Math.min(5,Math.max(most(z),most(y)))),line=l=>'M'+l.map((v,i)=>`${(40+470*i/799).toFixed(1)} ${(120-Math.max(-95,Math.min(95,v*scale))).toFixed(1)}`).join('L');
+  $('knock').innerHTML=`<path class="g" d="M40 120H510M40 20V220"/><text x="34" y="124" text-anchor="end">0 V</text><text x="510" y="236" text-anchor="end">${(800*dt*1000).toPrecision(2)} ms</text><path class="was" d="${line(z)}"/><path class="now" d="${line(y)}"/>`;
+  $('rings').textContent=grows?'It goes on by itself, and in the synth the transistors hold it at a level.':'5 V for half a turn of the cutoff, then nothing.';
+}
+function about(){
+  const p=D.parts.find(p=>p.no==chosen),c=p||D.chips[+chosen.slice(4)],k=(id,name,list,show)=>`<label>${name}<input type="range" min="0" max="10" step=".1" value="${knobs[id]*10}" data-knob="${id}"><output>${show(at(list,knobs[id])[0])}</output></label>`;
+  $('about').innerHTML=`<h2>${c.name}</h2><p class="dim">${c.no}${p?`, ${unit(p,p.value)} as drawn`:''}</p><p>${c.says}</p>`+
+    (p?`<label>Value<input type="range" min="-2" max="2" step=".1" value="${Math.log2(changed[p.no]||1)}" id="value"><output id="shown">${unit(p,p.value*(changed[p.no]||1))}</output></label>`:'')+
+    `<p><button id="reset">All as drawn</button></p><hr style="border:0;border-top:1px solid var(--line)">`+
+    k('high','HPF',D.high,hz)+k('cutoff','CUTOFF',D.cutoff,hz)+k('resonance','RESONANCE',D.resonance,b=>b.toFixed(2)+' ×')+
+    `<p style="margin-top:8px"><button class="slope" data-four="1" aria-pressed="${four}">24 dB</button> <button class="slope" data-four="" aria-pressed="${!four}">12 dB</button></p>`;
+}
+const SHOW={high:hz,cutoff:hz,resonance:b=>b.toFixed(2)+' ×'};
+function choose(e){const g=e.target.closest('.part');if(!g)return;chosen=g.dataset.id;draw();about();const n=$('sheet').querySelector(`[data-id="${chosen}"]`);n&&n.focus()}
+$('sheet').addEventListener('click',choose);
+$('sheet').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();choose(e)}});
+$('about').addEventListener('input',e=>{
+  if(e.target.id=='value'){changed[chosen]=2**+e.target.value;$('shown').textContent=unit(D.parts.find(p=>p.no==chosen),D.parts.find(p=>p.no==chosen).value*changed[chosen]);draw()}
+  else{const id=e.target.dataset.knob;knobs[id]=+e.target.value/10;e.target.nextElementSibling.textContent=SHOW[id](at(D[id],knobs[id])[0])}
+  curves()});
+$('about').addEventListener('click',e=>{if(e.target.id=='reset'){changed={};draw();about();curves()}else if(e.target.classList.contains('slope')){four=!!e.target.dataset.four;about();curves()}});
+draw();about();curves();
+</script>
+</body>
+</html>
