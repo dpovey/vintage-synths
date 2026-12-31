@@ -3,7 +3,7 @@
 //! to feed a column. Rows carry the volts of the original's handbook, or of its circuits. notes/findings.md says what is sourced and what is only
 //! plausible; notes/matrix.md how the pins and the loops work.
 
-use crate::{channel::{Channel, share}, filter::Filter, oscillators::{First, Other}, ring::Ring};
+use crate::{channel::{Channel, share}, filter::Filter, oscillators::{First, Other}, ring::Ring, shaper::{self, Shaper}};
 use synth_dsp::{
     Noise, Smooth,
     arp::Transport,
@@ -14,7 +14,7 @@ use synth_dsp::{
     recorder::{Heard, Held, Mode, Recorder},
     springs::Springs,
     matrix_tone::{Tone, ToneParts},
-    trapezoid::{Times, Trapezoid, loudness},
+    trapezoid::{Times, Trapezoid},
 };
 use synth_dsp::unit::Secs;
 use synth_plugin::{Board, Engine, NOTES, Note, READINGS, Score};
@@ -82,21 +82,22 @@ const PER_OCTAVE: [f32; 3] = [OCTAVE, OCTAVE, 0.26];
 const FILTER_OCTAVE: f32 = 0.2;
 /// C31, 10 µF behind some 900 ohms, slows the filter's control voltage.
 const FILTER_SLEW_HZ: f32 = 17.7;
-const DECAY_DOUBLES: f32 = 0.4;
+/// A pin's 2.7 k and R132 into R130 to R132 and R129, and then an octave of a transistor.
+const DECAY_DOUBLES: f32 = 0.255;
 const LONGEST_DECAY_S: f32 = 25.0;
 /// Middle C: at 6 on the dials of oscillators 1 and 2, at 5 on the filter's.
 pub const MIDDLE_C: f32 = 261.626;
 const MIDDLE_KEY: f32 = 60.0;
-/// The capacitors that keep steady voltages out of the envelope shaper and of the two output channels: 16 uF each.
-const STEADY_HZ: [f32; 3] = [5.0, 3.7, 3.7];
+/// The capacitors that keep steady voltages out of the envelope shaper and of the two output channels, 16 uF each, and of the
+/// reverberation: C6, 2.5 uF before 17.7 k.
+const STEADY_HZ: [f32; 4] = [5.0, 3.7, 3.7, 3.6];
 /// An oscillator slower than this moves what those capacitors hold.
 const SLOW_HZ: f32 = 4.0;
 const NOISE: f32 = 1.055;
 /// The filter's own hiss, in volts, which also starts its oscillation.
 const HISS: f32 = 2e-5;
-/// Peak volts from the envelope shaper and the reverb; half the trapezoid's swing; the joystick's; the most the keyboard's dynamics give.
-const SHAPER_OUT: f32 = 2.5;
-const TRAPEZOID: f32 = 3.0;
+/// Peak volts from the reverberation, the dry sound's and the springs'; the joystick's; the most the keyboard's dynamics give.
+const REVERB_OUT: f32 = 2.5;
 const STICK: f32 = 1.5;
 const TOUCH: f32 = 3.0;
 /// What an amplifier can put on a row.
@@ -106,6 +107,13 @@ const MOST: f32 = 15.0;
 /// The springs: how long a note takes through each, and to die away.
 const PASS_S: [f32; 2] = [0.025, 0.030];
 const DIES_S: f32 = 2.0;
+/// What the drive amplifier and the mixer after it make of the sound with the springs shut out: 2.80 in `scripts/vcs3_reverb_circuit.py`,
+/// and a pin's 2.7 k before R16. By R18, R20 and R25 alone, with endless gain, it would be 3.03.
+const DRY: f32 = 2.8 * 15.0 / 17.7;
+/// The mixer's gain for the springs with its transistor shut against open, from the same script.
+const LEFT: f32 = 1.55 / 31.1;
+/// How far MIX and a volt in its column open that transistor, which takes 3.5 V: R28 over R27 for 21 V, and over R31 and a pin.
+const OPENS: [f32; 2] = [27.0 / 68.0 * 21.0 / 3.5, 27.0 / 12.7 / 3.5];
 /// Makes the springs as loud as what goes in, for a steady noise.
 const WET: f32 = 2.0;
 /// The OFF dial: from here on the envelope waits to be started.
@@ -136,6 +144,10 @@ pub fn strength(row: usize, column: usize, pin: u8) -> f32 {
     for _ in 0..3 { h = (h ^ h >> 7).wrapping_mul(0x9e37_79b1) }
     let off = 1.0 + 0.05 * (2.0 * (h >> 8) as f32 / 16_777_216.0 - 1.0);
     match pin { 0 => off, 1 => 1.0, _ => GREEN * off }
+}
+/// Volts of the dry sound behind the reverberation's drive amplifier and mixer.
+fn driven(volts: f32) -> f32 {
+    REVERB_OUT * overload(DRY / REVERB_OUT * volts)
 }
 /// A level knob is an audio-taper potentiometer.
 fn taper(knob: f32) -> f32 {
@@ -206,7 +218,7 @@ pub struct Voice {
     two: Other,
     three: Other,
     /// What the capacitors before the envelope shaper and the channels hold.
-    held: [f32; 3],
+    held: [f32; 4],
     white: Noise,
     colour: Tone,
     colour_parts: ToneParts,
@@ -223,6 +235,7 @@ pub struct Voice {
     /// Its control voltage behind C31.
     slew: f32,
     trapezoid: Trapezoid,
+    shaper: Shaper,
     springs: Springs,
     /// What went into the springs in the first half of a sample, and what came out for the last two.
     wet_in: f32,
@@ -314,14 +327,18 @@ impl Voice {
         ];
         let mut volts = self.volts;
         for (row, hz, middle) in middles { if hz > SLOW_HZ { volts[row as usize] = middle } }
-        let dry = self.grid.sum(J::reverb_in, &volts) * (1.0 - (k.mix + self.at(J::mix_cv) / 4.0).clamp(0.0, 1.0));
-        volts[J::reverb as usize] = SHAPER_OUT * overload(dry * k.reverb);
-        self.held = [J::env_in, J::ch1, J::ch2].map(|c| self.grid.sum(c, &volts));
+        volts[J::reverb as usize] = 0.0;
+        self.held = [J::env_in, J::ch1, J::ch2, J::reverb_in].map(|c| self.grid.sum(c, &volts));
     }
+    /// How far the reverberation's mixer has turned to the springs, 0..1.
     #[inline]
-    fn shape(&mut self, k: &Now, height: f32) {
-        let shaped = (self.at(J::env_in) - self.held[0]) * loudness(height) * k.envelope * SHAPER_OUT;
-        self.put(J::envelope, SHAPER_OUT * overload(shaped / SHAPER_OUT), RAIL);
+    fn opened(&self, k: &Now) -> f32 {
+        (OPENS[0] * k.mix + OPENS[1] * self.at(J::mix_cv)).clamp(0.0, 1.0)
+    }
+    /// What goes into the envelope shaper, in volts.
+    #[inline]
+    fn unshaped(&self) -> f32 {
+        Shaper::PIN * (self.at(J::env_in) - self.held[0])
     }
 
     /// One step at twice the host's rate: the modules in a fixed order, each with the volts of those before it from this step and of those
@@ -335,7 +352,7 @@ impl Voice {
         let down = p.attack_button || if p.by_sequencer { self.played.1 } else { self.gate || self.random.is_some() };
         let times = Times { attack_s: p.attack.0, on_s: p.on.0, decay_s, off_s };
         let height = self.trapezoid.next(&times, down && off_s.is_none(), sr);
-        self.put(J::trapezoid, k.trapezoid * TRAPEZOID * (1.0 - 2.0 * height), TRAPEZOID);
+        self.put(J::trapezoid, k.trapezoid * shaper::row(height), RAIL);
 
         // the slowest oscillator first, since it is the one that moves the others
         let step = |v: &Self, i: usize, c: J| k.hz[i] * (v.at(c) / PER_OCTAVE[i]).clamp(-14.0, 14.0).exp2() / sr;
@@ -379,27 +396,30 @@ impl Voice {
         let ring = self.volts[J::ring as usize];
         self.put(J::filter, next[0], MOST);
         if self.waits { self.put(J::ring, next[1], MOST) }
-        self.shape(k, height);
+        let y = self.shaper.look(self.unshaped(), height).0;
+        self.put(J::envelope, k.envelope * y, MOST);
         let y = self.filter.next(Filter::PIN * self.at(J::filter_in) + HISS * self.white.next(), hz, k.filter[1]);
         // a loop of those two alone takes one step here, not two
         (self.volts[J::ring as usize], self.volts[J::envelope as usize]) = (ring, was[J::envelope as usize]);
         self.put(J::filter, y * k.filter[2], MOST);
         if self.waits { self.ring(k) }
-        self.shape(k, height);
+        let y = self.shaper.next(self.unshaped(), height);
+        self.put(J::envelope, k.envelope * y, MOST);
 
         // the springs pass nothing that needs the doubled rate
-        let dry = self.at(J::reverb_in);
+        let dry = driven(self.at(J::reverb_in) - self.held[3]);
         if second {
             self.wet = [self.wet[1], self.springs.next(0.5 * (self.wet_in + dry))];
         } else {
             self.wet_in = dry;
         }
         let wet = if second { self.wet[0] } else { 0.5 * (self.wet[0] + self.wet[1]) };
-        let mix = (k.mix + self.at(J::mix_cv) / 4.0).clamp(0.0, 1.0);
-        let y = (dry * (1.0 - mix) + WET * wet * mix) * k.reverb * SHAPER_OUT;
-        self.put(J::reverb, SHAPER_OUT * overload(y / SHAPER_OUT), RAIL);
+        // part of the dry sound goes the springs' way, turned over, so it goes as they come: R21 and R22
+        let open = self.opened(k);
+        let y = dry * (1.0 - open) + REVERB_OUT * overload(WET / REVERB_OUT * wet * (LEFT + (1.0 - LEFT) * open));
+        self.put(J::reverb, y * k.reverb, RAIL);
 
-        for (i, column) in [J::env_in, J::ch1, J::ch2].into_iter().enumerate() {
+        for (i, column) in [J::env_in, J::ch1, J::ch2, J::reverb_in].into_iter().enumerate() {
             self.held[i] += (self.at(column) - self.held[i]) * std::f32::consts::TAU * STEADY_HZ[i] / sr;
         }
         let mut heard = [0.0; 2];
@@ -434,6 +454,7 @@ impl Voice {
         self.springs.clear();
         (self.fresh, self.before) = (true, [0.0; 2]);
         self.ring.settle();
+        self.shaper.settle();
         (self.volts, self.wet, self.wet_in, self.dc, self.stirred) = ([0.0; ROWS], [0.0; 2], 0.0, [(0.0, 0.0); 2], false);
         self.dec.iter_mut().for_each(Decimate2::reset);
         self.channels.iter_mut().for_each(Channel::settle);
@@ -527,7 +548,7 @@ impl Engine for Voice {
             one: First::new(2.0 * sr, 0.13),
             two: Other::second(0.57),
             three: Other::third(0.31),
-            held: [0.0; 3],
+            held: [0.0; 4],
             white: Noise::new(0x4b1d_7739),
             colour: Tone::default(),
             // at its middle it takes 7 dB off; the level knob is taken for 10 k, as the Synthi 100's
@@ -540,6 +561,7 @@ impl Engine for Voice {
             before: [0.0; 2],
             slew: 0.0,
             trapezoid: Trapezoid::default(),
+            shaper: Shaper::new(2.0 * sr),
             springs: Springs::new(sr, PASS_S, DIES_S),
             wet_in: 0.0,
             wet: [0.0; 2],
@@ -673,7 +695,7 @@ impl Engine for Voice {
             oscillator_hz(0, p.freq[0]).log2(), oscillator_hz(1, p.freq[1]).log2(), oscillator_hz(2, p.freq[2]).log2(),
             p.shape[0], p.shape[1], p.shape[2], level[0][0], level[0][1], level[1][0], level[1][1], level[2][0], level[2][1],
             p.colour, taper(p.noise), filter_hz(p.filter_freq).log2(), p.response, taper(p.filter), taper(p.ring), p.trapezoid,
-            taper(p.envelope), (p.mix - 0.2) / 0.8, taper(p.reverb), share(p.level[0]), share(p.level[1]), p.tone[0], p.tone[1],
+            taper(p.envelope), p.mix - 0.2, taper(p.reverb), share(p.level[0]), share(p.level[1]), p.tone[0], p.tone[1],
             p.pan[0], p.pan[1], p.touch,
             // with a pin in its row the pitch wheel moves the stick, and otherwise the keyboard's pitch
             STICK * p.range[0] * (p.stick[0] + if self.grid.uses(J::stick_x) { self.bend } else { 0.0 }).clamp(-1.0, 1.0),
