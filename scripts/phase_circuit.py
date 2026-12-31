@@ -107,11 +107,11 @@ def wiper(least):
     """Volts of the trimmer without its load, that let the gates down to so far above what shuts the transistors."""
     gate = HALF - SHUT + least
     return gate - (LOWEST - gate) * TO_WIPER / 3.9e6
-def one_turn(speed, steps=1024, made=None, rough=None, **k):
-    """Turns a second, and a turn of the capacitor's volts and the gates', from the capacitor's lowest. `made`: another pedal's oscillator, and `rough` about how long its turn takes."""
+def one_turn(speed, steps=1024, made=None, rough=None, fine=1, **k):
+    """Turns a second, and a turn of the capacitor's volts and the gates', from the capacitor's lowest. `made`: another pedal's oscillator, and `rough` about how long its turn takes; `fine`: ngspice's steps so many times as short."""
     rough = rough or 2 * 15e-6 * (4.7e3 + speed) * .5 + .15
     end = 4 * rough + .5
-    d = run((made or turning)(speed, **k), f"tran {rough / 4000} {end} 0 {rough / 2000} uic", "v(c) v(gate,half) v(out)")
+    d = run((made or turning)(speed, **k), f"tran {rough / 4000} {end} 0 {rough / 2000 / fine} uic", "v(c) v(gate,half) v(out)")
     t = np.linspace(end - 2.7 * rough, end, 40000); c, g, o = (np.interp(t, d[:, 0], y) for y in d.T[1:])
     m = c - (c.max() + c.min()) / 2; up = np.flatnonzero((m[:-1] < 0) & (m[1:] >= 0))
     if len(up) < 2: return 0, None, None, None

@@ -12,19 +12,20 @@ import sys
 import numpy as np
 import phase_circuit as ninety
 import spice
-from phase_circuit import BETA, SHUT, SUPPLY, chip
+from phase_circuit import SHUT, SUPPLY, chip
 from spice import db, run, together
 
 # The zener is a 4.7 V one at 20 mA, and gets half a milliampere. Two builders' units rest at 4.0 and 3.6 V; the first has the drawing's zener. From its two points, 0.194 V for each factor e
 HALF, ZENER = 4.0, 0.194 / 0.5e-3
 # how low and how high a TL072 goes with 10 k on it: 1.5 V short of its supplies by its data sheet
 LOW, HIGH = 1.5, 7.5
-# how far above what shuts them the gates are at their lowest, by the trimmer
-LEAST = 0.02
+# what the transistors conduct, amperes for a volt squared, and how far above what shuts them the gates are at their lowest, by the trimmer: as fitted to one real pedal by
+# scripts/phase45_recording.py. phase_circuit.py's transistor is from another's
+BETA, LEAST = .5e-3, -.03
 # from the trimmer's wiper to the gates: 1 M, and what the trimmer itself comes to where it is set
 TO_WIPER = 1e6 + 60e3
 # the capacitor's lowest volts at the slowest speed
-LOWEST = 3.5
+LOWEST = 3.545
 
 def wiper(least, half=HALF, shut=SHUT, lowest=LOWEST):
     """Volts of the trimmer without its load, that let the gates down to so far above what shuts the transistors."""
@@ -133,7 +134,7 @@ def sweep():
 def spread():
     """What one step either way of each uncertain value does, at the slowest speed. With other transistors the trimmer is set anew."""
     print("the notch at the ends of a turn, with one value changed")
-    rows = {"as played": {}, "shut by 1.3 V (least by the data sheet)": dict(shut=1.3), "shut by 3.5 V (most)": dict(shut=3.5), "a volt squared gives 0.8 mA": dict(beta=.8e-3), "1.6 mA": dict(beta=1.6e-3),
+    rows = {"as played": {}, "shut by 1.3 V (least by the data sheet)": dict(shut=1.3), "shut by 3.5 V (most)": dict(shut=3.5), "a volt squared gives 0.33 mA": dict(beta=.33e-3), "0.75 mA": dict(beta=.75e-3), "1.21 mA, as in the Phase 90's clone": dict(beta=1.21e-3),
             "the trimmer 20 mV lower": dict(least=LEAST - .02), "20 mV higher": dict(least=LEAST + .02), "100 mV higher": dict(least=LEAST + .1), "two that differ by 25 mV": dict(shuts=[SHUT - .0125, SHUT + .0125]),
             "by 100 mV": dict(shuts=[SHUT - .05, SHUT + .05]), "the chip to 1 and 8 V, the trimmer as it is": dict(swing=(1, 8)), "half at 3.6 V": dict(half=3.6)}
     for n, e in zip(rows, together(lambda k: ends(**k), [(k,) for k in rows.values()])): print(f"  {n}: {e[0]} to {e[1]}")

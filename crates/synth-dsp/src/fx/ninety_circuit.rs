@@ -9,8 +9,8 @@ use crate::steps::Steps;
 mod written;
 
 /// The four 2N5952s: amperes for a volt squared, and the volts that shut them. Of one that was measured in a clone (see the note), within 0.6 V of its source.
-pub(super) const BETA: f64 = 1.21e-3;
-pub(super) const SHUT: f64 = 2.18;
+pub(in crate::fx) const BETA: f64 = 1.21e-3;
+pub(in crate::fx) const SHUT: f64 = 2.18;
 /// How low and how high the first chip's output goes: 1 V short of its supplies.
 const STOPS: (f64, f64) = (1.0, 8.0);
 /// The mixer's 2N4125.
@@ -75,6 +75,7 @@ fn sound_path(shuts: [f64; 4], beta: f64) -> (Circuit, [In; 5], [Out; 1], Moving
     (c, [input, supply, zener, wiper, sweep].map(In::Volts), [Out::Volts(last, GROUND)], Moving { stages, back })
 }
 /// Volts of the wiper and of the oscillator's capacitor that hold the gates `above` what shuts the transistors.
+#[cfg(test)]
 fn holding(above: f64) -> [f64; 2] {
     [HALF_V + above - SHUT; 2]
 }
@@ -83,11 +84,16 @@ fn given([wiper, sweep]: [f64; 2]) -> [f64; 5] {
 }
 
 /// Left and right through one such circuit each, swept by one oscillator.
-pub(super) struct Path {
-    pub(super) steps: Steps<2>,
-    moving: Moving,
+pub(in crate::fx) struct Path {
+    pub(in crate::fx) steps: Steps<2>,
+    /// What the switch moves, if there is one.
+    moving: Option<Moving>,
 }
 impl Path {
+    /// Another pedal's sound path without a switch, whose inputs are in the same order: the sound, the supply, the zener diode, the trimmer's wiper and the oscillator's capacitor.
+    pub(in crate::fx) fn of(steps: Steps<2>) -> Self {
+        Self { steps, moving: None }
+    }
     /// `sweep`: the volts it starts at, as for `Path::sweep`.
     pub(super) fn new(sweep: [f64; 2], sample_rate: f64) -> Self {
         Self::with([SHUT; 4], BETA, sweep, sample_rate)
@@ -102,14 +108,15 @@ impl Path {
         let (c, inputs, outputs, moving) = sound_path(shuts, beta);
         let mut steps = Steps::at_rest(Some(written::WRITTEN), &c, &inputs, &outputs, sample_rate, &given(sweep)).expect("every node has a way through fixed parts");
         steps.opens_at(1e-7);
-        Self { steps, moving }
+        Self { steps, moving: Some(moving) }
     }
     /// 0 for the older version, 1 for the later, and between them only as the switch goes over.
     pub(super) fn version(&mut self, block: f64) {
+        let Some(moving) = &self.moving else { return };
         let siemens = |old: f64, new: f64| (1.0 - block) / old + block / new;
         for l in 0..2 {
-            for which in self.moving.stages { self.steps.size(which, l, siemens(SCRIPT.0, BLOCK.0)) }
-            self.steps.size(self.moving.back, l, siemens(SCRIPT.1, BLOCK.1));
+            for which in moving.stages { self.steps.size(which, l, siemens(SCRIPT.0, BLOCK.0)) }
+            self.steps.size(moving.back, l, siemens(SCRIPT.1, BLOCK.1));
         }
     }
     /// Volts of the trimmer's wiper and of the oscillator's capacitor.
@@ -122,7 +129,7 @@ impl Path {
     }
     /// Volts at the jack, left and right; and what comes out.
     #[inline]
-    pub(super) fn process(&mut self, volts: [f64; 2]) -> [f64; 2] {
+    pub(in crate::fx) fn process(&mut self, volts: [f64; 2]) -> [f64; 2] {
         for (l, x) in volts.into_iter().enumerate() { self.steps.input(0, l, x) }
         self.steps.process();
         self.steps.output(0)
@@ -139,11 +146,11 @@ impl Path {
         c.netlist(&inputs, &outputs, &given(holding(above)))
     }
     #[cfg(test)]
-    pub(super) fn troubles(&self) -> [usize; 2] {
+    pub(in crate::fx) fn troubles(&self) -> [usize; 2] {
         [self.steps.strayed, self.steps.missed]
     }
     #[cfg(test)]
-    pub(super) fn count(&self) -> [usize; 4] {
+    pub(in crate::fx) fn count(&self) -> [usize; 4] {
         self.steps.count()
     }
 }

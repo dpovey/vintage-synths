@@ -9,11 +9,11 @@ use circuit::Path;
 use oscillator::Oscillator;
 
 #[path = "ninety_circuit.rs"]
-mod circuit;
+pub(super) mod circuit;
 #[path = "ninety_oscillator.rs"]
-mod oscillator;
+pub(super) mod oscillator;
 
-const SUPPLY_V: f64 = 9.0;
+pub(super) const SUPPLY_V: f64 = 9.0;
 /// Half the supply, as two builders measured it; and how much its zener diode gives way.
 const HALF_V: f64 = 4.32;
 const ZENER_OHMS: f64 = 443.0;
@@ -37,13 +37,15 @@ pub const INFO: Info = Info {
 pub const TAIL_S: f32 = 2.0;
 
 /// What digital full scale is at the jack, as for the other pedals here: what a loud pickup gives at its peaks. An assumption.
-const FULL_V: f32 = 1.0;
+pub(super) const FULL_V: f32 = 1.0;
 /// Nothing louder goes in, so that what a broken plug-in before it sends doesn't get far.
 const MOST: f32 = 10.0;
 
-struct Ninety {
+pub(super) struct Ninety {
     rate: [Doubled; 2],
-    path: Path,
+    pub(super) path: Path,
+    /// The speed it starts with.
+    usual: f32,
     oscillator: Oscillator,
     /// As it was made.
     started: Oscillator,
@@ -64,18 +66,23 @@ struct Ninety {
 }
 impl Ninety {
     fn new(sr: f32) -> Self {
+        Self::of(sr, INFO.knobs[0].default, |rate, hz| Oscillator::new(rate, hz), Path::new)
+    }
+    /// Another pedal of this kind, by its oscillator, which is made for so many steps a second and a speed, and its sound path, which gets the trimmer's and the oscillator's volts.
+    pub(super) fn of(sr: f32, usual: f32, oscillator: impl Fn(f64, f32) -> Oscillator, path: impl Fn([f64; 2], f64) -> Path) -> Self {
         let every = (sr / 3000.0).round().max(1.0) as usize;
-        let [mut oscillator, mut started] = [0; 2].map(|_| Oscillator::new((sr / every as f32) as f64, INFO.knobs[0].default));
+        let [mut oscillator, mut started] = [0; 2].map(|_| oscillator((sr / every as f32) as f64, usual));
         started.take_over(&oscillator);
-        let volts = oscillator.step(INFO.knobs[0].default, 1.0)[0];
+        let volts = oscillator.step(usual, 1.0)[0];
         oscillator.take_over(&started);
-        Self { rate: Default::default(), path: Path::new([oscillator.wiper(), volts], 2.0 * sr as f64), oscillator, started, volts, slope: 0.0, left: 0, every, block: None, glide: pole(16.0, sr), silent: 0, open: 1.0, tail: (TAIL_S * sr) as usize }
+        Self { rate: Default::default(), path: path([oscillator.wiper(), volts], 2.0 * sr as f64), usual, oscillator, started, volts, slope: 0.0, left: 0, every, block: None, glide: pole(16.0, sr), silent: 0, open: 1.0, tail: (TAIL_S * sr) as usize }
     }
 }
 
 impl Effect for Ninety {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
-        let to = if v[1] < 0.5 { 0.0 } else { 1.0 };
+        // a pedal without the switch has nothing that holds its speed back either
+        let to = if v.get(1).is_some_and(|x| *x < 0.5) { 0.0 } else { 1.0 };
         for (l, r) in left.iter_mut().zip(right) {
             if self.block != Some(to) {
                 let mut now = self.block.unwrap_or(to);
@@ -113,7 +120,7 @@ impl Effect for Ninety {
         for r in &mut self.rate { r.clear() }
         self.path.clear();
         self.oscillator.take_over(&self.started);
-        self.volts = self.oscillator.step(INFO.knobs[0].default, 1.0)[0];
+        self.volts = self.oscillator.step(self.usual, 1.0)[0];
         self.oscillator.take_over(&self.started);
         (self.slope, self.left, self.block, self.silent, self.open) = (0.0, 0, None, 0, 1.0);
     }
