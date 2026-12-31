@@ -1,18 +1,14 @@
-//! Bass-R81's sound: one oscillator, a diode ladder, a decay-only envelope with an accent, and a sixteen-step pattern to play them.
+//! Bass-R81's sound: the TB-303's circuits, solved part by part, and a sixteen-step pattern to play them.
 //! What is worked out from the original's circuit, and what is our choice, is in notes/findings.md under Bass-R81.
 
+use crate::circuits::{amplifier::Amplifier, control::{Control, Knobs}, oscillator::Oscillator};
 use synth_dsp::{
     Smooth,
-    accent::{Accent, Knobs, audio_taper},
     arp::Transport,
-    bass_filter::{Linked, Parts},
-    diode::DiodeLadder,
-    highpass::HighPass,
-    note_hz,
+    bass_filter::{Loaded, Parts},
     notes::NoteStack,
-    oversample::Decimate2,
     pattern::{Event, Pattern, Player},
-    saw_square::SawSquare,
+    stepped::{Machine, Stepped},
     unit::Cents,
 };
 use synth_plugin::Engine;
@@ -54,41 +50,44 @@ pub const HARD: f32 = 104.5 / 127.0;
 const SLIDE_S: f32 = 0.022;
 /// Semitones at either end of a keyboard's pitch wheel.
 const BEND: f32 = 2.0;
-/// The saw at the filter's input pair, in units of its tanh.
-const DRIVE: f32 = 0.63;
-/// How often the filter is fed back at full resonance: just short of ringing by itself, as the original is.
-const FEEDBACK: f32 = 16.6;
+/// What the saw and the square stand at on average, in volts: C17 holds that off the filter.
+const MEAN: [f64; 2] = [8.09, 6.95];
+/// Below these the amplifier is shut, in amperes, and nothing is left at the socket, in volts.
+const SHUT: f64 = 1e-10;
+const NOTHING: f64 = 1e-5;
 
-/// Where the filter rings with its envelope at rest, in Hz.
-fn cutoff_hz(knob: f32) -> f32 {
-    311.0 * (0.87 + 7.28 * audio_taper(knob))
+/// What the sound goes through: solved in several steps for each of the host's samples.
+struct Sound {
+    osc: Oscillator,
+    filter: Loaded,
+    amplifier: Amplifier,
+    square: bool,
 }
-
-/// What calculates the filter: the formula, or the circuit from its parts, which costs several times as much and lets them be changed.
-enum Filter {
-    Formula(DiodeLadder),
-    Circuit(Box<Linked>),
-}
-impl Filter {
-    #[inline]
-    fn process(&mut self, x: f32, hz: f32, resonance: f32, sr: f32) -> f32 {
-        match self {
-            Self::Formula(f) => f.process(x, hz, FEEDBACK * resonance, sr),
-            Self::Circuit(f) => f.process(x as f64, hz as f64, resonance as f64) as f32,
-        }
+impl Machine for Sound {
+    fn new(sr: f32) -> Self {
+        let sr = sr as f64;
+        let mut s = Self { osc: Oscillator::new(sr), filter: Loaded::new(Parts::STOCK, sr).expect("the stock parts make a circuit"), amplifier: Amplifier::new(sr), square: false };
+        s.settle();
+        s
+    }
+    fn settle(&mut self) {
+        let mean = MEAN[self.square as usize];
+        self.osc.rest(mean);
+        self.filter.rest(mean);
+        self.amplifier.steps.reset();
     }
 }
 
 pub struct Voice {
     sr: f32,
-    osc: SawSquare,
-    filter: Filter,
-    /// The filter reaches the amplifier twice: through one capacitor, and by way of the resonance knob through another.
-    taps: [HighPass; 2],
-    contour: Accent,
+    /// The processor's gate, and what the envelopes and the accent make of it.
+    gate: bool,
+    control: Control,
+    /// Into the ladder and the amplifier, a sample ago.
+    amperes: [f64; 2],
+    sound: Stepped<Sound, 1>,
     /// The last note that was started has an accent.
     accent: bool,
-    dec: Decimate2,
     notes: NoteStack,
     player: Player,
     /// Where the song is, until the player has been told.
@@ -101,20 +100,17 @@ pub struct Voice {
     slide: bool,
     bend: f32,
     smooth: Smooth<7>,
+    /// Samples in a row in which nothing came out.
+    quiet: usize,
     idle: bool,
 }
 
 impl Voice {
-    /// Calculates the filter from these parts instead of by the formula. It allocates, so not while it plays.
-    pub fn with_parts(mut self, parts: Parts) -> Self {
-        self.filter = Filter::Circuit(Box::new(Linked::new(parts, 2.0 * self.sr as f64)));
-        self
-    }
     fn start(&mut self, note: i32, accent: bool) {
         self.target = note.clamp(0, 127) as f32;
         (self.note, self.slide) = (self.target, false);
-        self.contour.trigger(accent);
-        self.accent = accent;
+        (self.gate, self.accent) = (true, accent);
+        self.control.strike();
     }
     fn slide(&mut self, note: i32) {
         self.target = note.clamp(0, 127) as f32;
@@ -128,7 +124,7 @@ impl Voice {
         match e {
             Event::Start { note, accent } => self.start(self.placed(note), accent),
             Event::Slide { note } => self.slide(self.placed(note)),
-            Event::End => self.contour.release(),
+            Event::End => self.gate = false,
         }
     }
     /// Takes up what the song, the keys and the switches say about who plays: the pattern or the keyboard.
@@ -145,15 +141,15 @@ impl Voice {
         };
         self.own = !self.playing && (self.own || on);
         if on == self.player.running() { return }
-        self.contour.release();
+        self.gate = false;
         if on { self.player.start(&p.pattern) } else { self.player.stop(); }
     }
     fn after_release(&mut self, p: &Patch) {
         self.settle(p);
         if self.player.running() { return }
         match self.notes.current() {
-            None => self.contour.release(),
-            Some(h) if h.note as f32 != self.target && self.contour.gate() => self.slide(h.note as i32),
+            None => self.gate = false,
+            Some(h) if h.note as f32 != self.target && self.gate => self.slide(h.note as i32),
             Some(_) => {}
         }
     }
@@ -164,12 +160,11 @@ impl Engine for Voice {
     fn new(sr: f32) -> Self {
         Self {
             sr,
-            osc: SawSquare::default(),
-            filter: Filter::Formula(DiodeLadder::default()),
-            taps: Default::default(),
-            contour: Accent::new(sr),
+            gate: false,
+            control: Control::new(sr as f64),
+            amperes: [0.0; 2],
+            sound: Stepped::new(sr),
             accent: false,
-            dec: Decimate2::default(),
             notes: NoteStack::default(),
             player: Player::default(),
             news: None,
@@ -180,13 +175,14 @@ impl Engine for Voice {
             slide: false,
             bend: 0.0,
             smooth: Smooth::new(sr),
+            quiet: 0,
             idle: true,
         }
     }
 
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
         self.settle(p);
-        let legato = self.contour.gate() && self.notes.current().is_some();
+        let legato = self.gate && self.notes.current().is_some();
         self.notes.on(note, velocity);
         self.settle(p);
         if self.player.running() { return }
@@ -208,7 +204,10 @@ impl Engine for Voice {
     fn all_off(&mut self) {
         self.notes.clear();
         self.player.cut();
-        self.contour.release();
+        self.gate = false;
+    }
+    fn ahead(&mut self, on: bool) {
+        self.sound.ahead(on);
     }
     fn transport(&mut self, t: &Transport) {
         self.news = Some(*t);
@@ -224,7 +223,7 @@ impl Engine for Voice {
         self.player.step()
     }
     fn sounding(&self) -> u128 {
-        if self.contour.gate() { 1 << self.target as u8 } else { 0 }
+        if self.gate { 1 << self.target as u8 } else { 0 }
     }
     fn strength(&self, _: u8) -> Option<f32> {
         self.player.running().then_some(if self.accent { 1.0 } else { 64.0 / 127.0 })
@@ -236,34 +235,46 @@ impl Engine for Voice {
 
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
         self.settle(p);
-        let (sr, sr2) = (self.sr, 2.0 * self.sr);
+        self.sound.fine(false);
+        let sr = self.sr;
         let goal = [p.tuning.0, p.cutoff, p.resonance, p.env_mod, p.decay, p.accent, p.volume];
         let glide = 1.0 - (-1.0 / (SLIDE_S * sr)).exp();
         for o in out.iter_mut() {
             if let Some(e) = self.player.next(&p.pattern, sr) { self.play(e) }
             let [tuning, cutoff, resonance, env_mod, decay, accent, volume] = self.smooth.next(&goal);
             self.note = if self.slide { self.note + (self.target - self.note) * glide } else { self.target };
-            let c = self.contour.next(&Knobs { env_mod, decay, accent, resonance });
-            self.idle = self.contour.silent();
-            let mut y = [0.0; 2];
-            if !self.idle {
-                let hz = note_hz(self.note + 0.01 * tuning + BEND * self.bend);
-                let fc = (cutoff_hz(cutoff) * c.cutoff.exp()).min(28_000.0);
-                for y in &mut y {
-                    let x = DRIVE * self.osc.next(hz, p.square, sr2);
-                    let f = self.filter.process(x, fc, resonance, sr2);
-                    let [straight, by_knob] = &mut self.taps;
-                    *y = c.level * (straight.process(f, 72.0, sr2) + 2.2 * resonance * by_knob.process(f, 159.0, sr2));
-                }
+            let pitch = self.note + 0.01 * tuning + BEND * self.bend;
+            let was = self.amperes;
+            self.amperes = self.control.next(self.gate, self.accent, &Knobs { cutoff, resonance, env_mod, decay, accent });
+            let shut = !self.gate && self.amperes[1] < SHUT;
+            if self.idle && shut {
+                let steps = self.sound.steps();
+                self.sound.machine().osc.pass(pitch, steps);
+                *o = 0.0;
+                continue;
             }
-            *o = LEVEL * volume * volume * self.dec.process(y[0], y[1]);
+            let (now, steps) = (self.amperes, self.sound.steps() as f64);
+            let (mut at, mut loudest) = (0.0, 0.0f64);
+            let [y] = self.sound.next(&[true], |s| {
+                at += 1.0 / steps;
+                let [ladder, gain] = [0, 1].map(|i| was[i] + (now[i] - was[i]) * at);
+                s.square = p.square;
+                let wave = s.osc.next(pitch, p.square);
+                let line = s.amplifier.next(s.filter.process(wave, ladder, resonance as f64), gain, volume);
+                loudest = loudest.max(line.abs());
+                [line as f32]
+            });
+            self.quiet = if shut && loudest < NOTHING { self.quiet + 1 } else { 0 };
+            // what is still in the way down is as quiet
+            self.idle = self.quiet > 64;
+            *o = LEVEL * y;
         }
         right.copy_from_slice(out);
     }
 }
 
 /// Puts a plain note at the level of the other synths.
-const LEVEL: f32 = 1.5;
+const LEVEL: f32 = 0.7;
 
 #[cfg(test)]
 mod tests;

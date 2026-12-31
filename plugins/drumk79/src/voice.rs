@@ -2,7 +2,7 @@
 
 use crate::beat::{Bar, Leader, Part, Score, Time, VARIATIONS, groups, has};
 use crate::kit::{DRUMS, Drum, GROUPS, Kit, Sound, mixer_seconds};
-use synth_dsp::{Smooth, accent::audio_taper, arp::Transport, stepped::{Machine, Stepped}};
+use synth_dsp::{Smooth, taper::audio_taper, arp::Transport, stepped::{Machine, Stepped}};
 use synth_plugin::{BLOCK, Engine, READINGS};
 
 /// Own steps: patterns A and B and the fill.

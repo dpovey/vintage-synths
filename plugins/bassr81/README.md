@@ -46,6 +46,7 @@ The MK2's PLAY and STOP turn RUN/STOP on and off.
 
 - **Left out:** its 64 pattern memories, tracks and sync sockets.
 - The mod wheel does nothing.
-- Filter, envelopes, accent and slide are calculated from the service notes' schematic and published analyses. The waves, the filter and accents were
-  [compared with recordings](../../notes/recordings.md#bass-r81-and-the-tb-303) of two real units, which made the shortest decay longer; the slide has not been. Where the numbers come from:
-  [findings](../../notes/findings.md#bass-r81-based-on-the-roland-tb-303).
+- **One part has another value.** All of the sound comes from the service notes' circuit, solved as it plays; the envelope's capacitor is 1.2 µF in place of 1, because the decay is then as long as the same notes say.
+- **It plays on above C5,** where the original's circuit stops, and to the end of the keyboard.
+- The circuit was checked against another simulation of it, and the waves, accents and starts of notes [against recordings](../../notes/recordings.md#bass-r81-and-the-tb-303) of real units; the slide has not been. [How it is made](../../notes/bassr81.md).
+- It takes about 6 % of one core of an M5 Pro.
