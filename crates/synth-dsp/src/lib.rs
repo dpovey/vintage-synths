@@ -25,6 +25,7 @@ pub mod ladder;
 pub mod lamp;
 pub mod lfo;
 pub mod matrix_filter;
+pub mod matrix_ring;
 pub mod notes;
 pub mod measure;
 pub mod multimode;

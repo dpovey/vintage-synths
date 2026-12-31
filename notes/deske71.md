@@ -96,7 +96,7 @@ ngspice (`scripts/synthi_highpass_circuit.py`) gives the same volts to 0.2 % of 
 
 ### The ring modulators, part by part
 
-All of drawing 32/00/2 plays from its parts: a follower for each input, the four transistors that A turns, the pair that B moves, and the output transistor. ngspice (`scripts/synthi_ring_circuit.py`) gives the same volts to 0.2 % of the peak, up to 8 V, and the same spectrum to 0.5 dB, up to 5 V ([F-674](findings.md#desk-e71-based-on-the-ems-synthi-100)).
+All of drawing 32/00/2 plays from its parts: a follower for each input, the four transistors that A turns, the pair that B moves, and the output transistor. [Grid-E71's](gride71.md#the-ring-modulator-part-by-part) is the same circuit with other values, and both play `crates/synth-dsp/src/matrix_ring.rs`. ngspice (`scripts/synthi_ring_circuit.py`) gives the same volts to 0.2 % of the peak, up to 8 V, and the same spectrum to 0.5 dB, up to 5 V ([F-674](findings.md#desk-e71-based-on-the-ems-synthi-100)).
 From that simulation, with A at 1 kHz and B at 300 Hz, in decibels below their sum at 1.3 kHz:
 
 | A and B, volts at the peak | A itself | B itself | 3A + B | A + 3B |
