@@ -571,6 +571,8 @@ impl Clap {
         let (x, plus) = (c.source(), c.source());
         let (first, second, a, base, coll, e, over, sum, out) = (c.node(), c.node(), c.node(), c.node(), c.node(), c.node(), c.node(), c.node(), c.node());
         c.capacitor(first, GROUND, 0.018e-6);
+        // D69 fills it within a few samples, and would keep what a step of the second order overshoots
+        c.emptied(first, GROUND);
         c.capacitor(second, GROUND, 0.047e-6);
         c.resistor(first, second, 1e6);
         c.resistor(second, base, 1e6);
@@ -587,8 +589,8 @@ impl Clap {
         let [amperes, gain] = Self::TRANSISTOR;
         c.npn(base, coll, e, amperes, gain, 4.0);
         let mut room = Module::new(&c, [In::Volts(x), In::Volts(plus), In::Amps(first)], [], [Out::Volts(first, GROUND), Out::Volts(out, GROUND)], rate);
-        for (i, farads, volts) in [(0, 0.018e-6, Self::LEFT), (1, 0.047e-6, Self::LEFT), (2, 0.033e-6, Self::LEFT), (3, 0.018e-6, 15.0), (4, 0.0047e-6, 15.0)] {
-            room.charge(i, 2.0 * farads * rate * volts);
+        for (i, steps, farads, volts) in [(0, 1.0, 0.018e-6, Self::LEFT), (1, 2.0, 0.047e-6, Self::LEFT), (2, 2.0, 0.033e-6, Self::LEFT), (3, 2.0, 0.018e-6, 15.0), (4, 2.0, 0.0047e-6, 15.0)] {
+            room.charge(i, steps * farads * rate * volts);
         }
         room.begins_here();
         Self { pulse: Trigger::default(), band, saw: Saw { volts: 0.0, window: 0.0, on: 0.0 }, share, loud: 0.0, room, tail: Self::LEFT, high: Default::default(), level: Level::new(220e-12) }
@@ -1107,7 +1109,11 @@ impl Kit {
         if on(Ch::Rim) { y[5] = self.rim.next(s.claves, level(Ch::Rim), sr) }
         if on(Ch::Clap) {
             let l = level(Ch::Clap);
-            y[6] = if s.maracas { self.maracas.next(white, l, sr) } else { self.clap.next(white, l, sr) };
+            y[6] = if s.maracas {
+                // unheard, the clap's capacitors run on as in the original, or its next stroke would start late
+                if self.clap.saw.volts < -1.0 { self.clap.next(white, l, sr); }
+                self.maracas.next(white, l, sr)
+            } else { self.clap.next(white, l, sr) };
         }
         self.open.choke(if on(Ch::ClosedHat) { self.closed.e } else { 0.0 }, sr);
         if awake[7] || awake[8] || awake[9] || awake[10] {

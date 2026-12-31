@@ -60,8 +60,8 @@ Nine patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bas
 - **Bass-R81** is about 4 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
 - **Drum-K79** is about 3 dB below the rest, and Wet Cobbles (−24.5), Palm Court, Last Dance, Goat Bell, Sunday Shoes, Plain Bread and Plastic Raincoat are under −21.5. Rim shot, snare drum and claves are peaks of a millisecond or two, and the volume of these patches was set so that
   they reach about −2 dBTP. When the cymbal and the congas were then set to a recording, loudness moved by up to 0.5 LUFS and the peaks to between −1.1 and −3.0; the volumes were left.
-- **Drum-R80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Paper Lanterns (−22.8) stops short of full
-  volume to keep its peak under −1.5 dBTP, and so did Marching Ants (−22.0) before its snare drum was corrected; its volume was left.
+- **Drum-R80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Paper Lanterns (−22.9) stops short of full
+  volume to keep its peak under −1.5 dBTP, and so did Marching Ants before its snare drum was corrected. That left it at −24.1, and Rust Belt at −22.3; their volumes were left.
 - **Drum-Ob80** and **Drum-L82** are about 3 dB below the rest too, for the same reason. Drum-L82's Lavender Static (−22.0) stops where its peaks reach −1.8 dBTP.
 - **Bitten Fence** and **Homework Excuse** on Mono-K78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
   runs into the drive pedal, both after the volume, so the volume is part of their tone.
