@@ -49,7 +49,7 @@ else echo "skip the licence check: SYNTH_TOOLS is not set"; fi
 [[ "$HOME$D$PWD" != *' '* ]] || { echo "FAIL the folders for this can't have a space in their names: $HOME, $D, $PWD" >&2; exit 1; }
 export MACOSX_DEPLOYMENT_TARGET=11.0 RUSTFLAGS="--remap-path-prefix=$HOME=/build --remap-path-prefix=$D=/build/target --remap-path-prefix=$PWD=/build/synths"
 export CXXFLAGS="-DCLAP_WRAPPER_LOGLEVEL=0 -ffile-prefix-map=$HOME=/build -ffile-prefix-map=$PWD=/build/synths" CFLAGS="-ffile-prefix-map=$HOME=/build"
-unset RUSTC_WRAPPER
+export RUSTC_WRAPPER=   # none: a release is compiled from its sources, not from kache
 arches=(${=ARCHES:-arm64 x86_64})
 typeset -A rust=(arm64 aarch64-apple-darwin x86_64 x86_64-apple-darwin) called=(arm64 apple-silicon x86_64 intel)
 for a in $arches; do

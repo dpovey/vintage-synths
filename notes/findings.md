@@ -1815,6 +1815,18 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   builds: M for the Odyssey, Jupiter-4 and tape machine, S for the phase unit, L for the vocoder, XL for the CS-80 and
   Synthi 100. The goal is to show the gear, with the theme as the demo. Evidence: the note's gear table and build order.
 
+## Building and checking
+
+- **F-1000** (2027-01-01, measured) `scripts/check.sh phasese68 wahdu82`, two pedals with their tests, jobs and builds, took 54 s of its own work on a Mac that was also busy with other builds.
+  Evidence: `scripts/check.sh`, `scripts/choose.py`. Affects: how a branch is checked while it is being written.
+- **F-1001** (2027-01-01, measured) cargo's own list of dependencies says enough to choose the checks for a change: a line in `synth-dsp` reaches 44 crates and with them every plug-in, one in `plugins/wahdu82` only that
+  plug-in. What cargo doesn't list is what a crate reads from outside its folder (patches, small pictures, the README, and for `synth-kit`'s tests the sounds of two drum machines); those are named in `scripts/choose.py`, and its `--audit` compares them with the files that rustc and the build scripts
+  report: none is missing. Affects: a new crate that reads a file elsewhere, which the job `reads` finds.
+- **F-1002** (2027-01-01, measured) With other builds on the same Mac, a test's wall-clock time says nothing: `clap::tests::wrong_values_become_right_ones` ran for more than 60 s and passed. Limits that mean speed now count the thread's
+  processor time (the least of three goes, with the same 60 ms and 1 s); limits that mean a hang are 120 s or more. Evidence: `processor_time` in `crates/synth-samples/src/lib.rs`, `crates/synth-plugin/src/remote/socket/tests.rs`.
+- **F-1003** (2027-01-01, measured) A plain `cargo build` in a second worktree also reuses what another has compiled, now that `.cargo/config.toml` starts rustc through `scripts/rustc.sh`: `synth-schematic` with its dependencies takes 3 s
+  with kache and 31 to 35 s without. Not tried on GitHub's machines. Affects: every worktree.
+
 ## History
 
 - **F-737** (2026-12-31, calculated) R324, the rim shot's share, is drawn without a value in the TR-808's service notes (page 9). Roland's table (3 V plain, 10 V accented) leaves 150 to 220 kΩ: 220 gives 2.3 and 9.2 V, 150 gives 3.3 and 13.4, and Drum-R80's 100 gives 4.8 and 18.6, twice too much. The article takes 220, as R319 beside it has. Evidence: `learn/drumr80/claims.json` (`rim`, `r324`). Affects: F-616; whether Drum-R80's R324 should change.
