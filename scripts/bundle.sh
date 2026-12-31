@@ -25,7 +25,7 @@ if [[ "${2:-}" == --uninstall ]]; then
 fi
 
 source scripts/kache.sh
-[[ "${2:-}" == --built ]] || cargo build --release -j 6 -p "$CRATE" --features plugin   # check.sh compiles them all at once
+[[ "${2:-}" == --built ]] || cargo build --release -j ${SYNTH_CORES:-6} -p "$CRATE" --features plugin   # check.sh compiles them all at once
 v=$(version)
 maj=${v%%.*}; min=${${v#*.}%%.*}; patch=${v##*.}
 (( patch < 100 )) && patch=100

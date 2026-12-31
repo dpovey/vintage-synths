@@ -3035,6 +3035,7 @@ dependencies = [
 name = "synth-samples"
 version = "0.3.0"
 dependencies = [
+ "libc",
  "miniz_oxide 0.9.1",
  "synth-dsp",
 ]

@@ -8,7 +8,7 @@ out=${1:A}; shift
 cd "${0:A:h}/.."
 source scripts/kache.sh
 new=$(mktemp); trap 'rm -f $new' EXIT
-LIST_PARAMETERS=1 cargo test -q -j 6 -p${^@} --lib parameter -- --nocapture --test-threads 1 2> >(grep -A9 '^error' >&2) | { grep '^PARAMETER ' || true; } > $new || exit 1
+LIST_PARAMETERS=1 cargo test -q -j ${SYNTH_CORES:-6} -p${^@} --lib parameter -- --nocapture --test-threads 1 2> >(grep -A9 '^error' >&2) | { grep '^PARAMETER ' || true; } > $new || exit 1
 for p in $@; do
   name=$(sed -n 's/^NAME=//p' plugins/$p/bundle.env)
   grep -q "^PARAMETER $name " $new || { echo "no list for $p"; exit 1; }

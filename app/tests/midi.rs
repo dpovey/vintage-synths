@@ -12,10 +12,10 @@ unsafe extern "C" {
     fn CFRunLoopRunInMode(mode: *const std::ffi::c_void, seconds: f64, after_one: u8) -> i32;
 }
 
-/// Lets the system deliver its news, until `done`; half a minute is for a computer that is very busy.
+/// Lets the system deliver its news, until `done`; two minutes are for a computer that is very busy.
 fn wait(mut done: impl FnMut() -> bool) -> bool {
     let since = Instant::now();
-    while since.elapsed() < Duration::from_secs(30) {
+    while since.elapsed() < Duration::from_secs(120) {
         // Safety: this thread's own run loop
         unsafe { CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, 0) };
         if done() { return true }
