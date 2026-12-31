@@ -53,7 +53,7 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Octa-R81 | 1,264 | 1,346 | 696 (5.5 %) | 1,415 (11 %) | 128 (0.9 %) |
 | String-A74 | 886 | 886 | 453 (4 %) | 510 (5 %) | 10 |
 | Desk-E71 | 1,139 | 948 | 707 (6.5 %) | 728 (7 %) | 404 (3 %) |
-| Grid-E71, whose oscillators also changed | 1,166 | 951 | 708 (8 %) | 731 (8 %) | 731 (8 %) |
+| Grid-E71, whose oscillators and output channels also changed | 1,166 | 951 | 737 (8 %) | 760 (8 %) | 389 (4 %) |
 | Drum-K79 | 450 | 450 | 397 (4 %) | 1,894 (20 %) | 69 (0.5 %) |
 | Drum-R80, with more whole circuits than before | 56 | 54 | 54 | 3,962 (40 %) | 52 (0.4 %) |
 
@@ -86,7 +86,7 @@ All voices go as many rounds as the slowest needs, but one that is done stays as
 - **What a round needs of the parts lies side by side,** sorted by kind, four at a time, and each kind has a loop without a question inside.
 - **Moving resistors go by written code too.**
 
-Not worth it: a looser limit (F-1023), a better order of elimination (F-1024). What helps outside the solver: don't solve what nobody hears. Desk-E71's filters stand still while only a shut envelope hears them (F-1026).
+Not worth it: a looser limit (F-1023), a better order of elimination (F-1024). What helps outside the solver: don't solve what nobody hears. Desk-E71's and Grid-E71's filters stand still while only a shut envelope hears them (F-1026, F-1028).
 
 ## Which synths can have it
 
