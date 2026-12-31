@@ -1,10 +1,9 @@
 //! What chops an envelope with a sound: a transistor with no supply but the envelope, which it pulls down to almost nothing whenever the sound at its
-//! base allows. So the envelope is how loud it is, and the sound its timbre. `swing::Swing` is a formula for the same.
+//! base allows. So the envelope is how loud it is, and the sound its timbre.
 
 use crate::{
     circuit::{Circuit, GROUND, Node},
     solver::{In, Module},
-    swing,
 };
 
 #[derive(Clone, Copy)]
@@ -19,7 +18,7 @@ pub struct Chop {
 }
 impl Chop {
     /// The emitter resistor that most have.
-    pub const EMITTER: f64 = swing::EMITTER as f64;
+    pub const EMITTER: f64 = 100.0;
     pub const SUPPLY: f64 = 15.0;
     /// The transistor's saturation current, its gain, and its gain the wrong way round.
     pub const TRANSISTOR: [f64; 3] = [1e-14, 300.0, 4.0];

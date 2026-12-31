@@ -18,8 +18,9 @@ The metal sounds start from the same six square waves, which never stop, so no t
 Each circuit is worked out from the service notes' parts list, as volts and currents, in [steps much shorter than the host's samples](#steps). So accents, a second stroke while the first still rings, and the knobs act on
 it as they do on the parts.
 
-In toms and congas the diodes and TUNING are solved with the rest of the circuit, in the hand clap the transistors that open it and the one behind its tail, and in snare drum, rim shot, maracas, hi-hats and cymbal the chopping transistor and its diode ([how](circuit-solver.md)). Only the cow bell
-still has a formula for that transistor.
+Every transistor that chops or amplifies, and its diodes, is solved with the rest of the drum's circuit ([how](circuit-solver.md)). Transistors that only follow a voltage are taken as perfect. The hand clap has two more shortcuts: its comparators are a table of times, and the diodes before two capacitors lose a fixed voltage.
+
+Each circuit is a list of parts, in `plugins/drumr80/src/kit/drawn.rs` for bass drum, cow bell, cymbal and hi-hats. The plug-in plays sums made from that list, about four times as fast as solving the list itself. A test fails if they no longer fit the parts; run it with `WRITE=1` to make them anew.
 
 ## Steps
 
@@ -53,34 +54,34 @@ A calculated circuit comes closer to the real one the shorter its steps are. Dru
 ## Against the service notes
 
 The notes list what a typical unit gives at each output, read off a scope: the time until a sound is a tenth as loud, and volts from peak to peak on a plain step. Ours are with
-LEVEL up and the other knobs in the middle.
+LEVEL up and the other knobs in the middle. For cow bell, cymbal and hi-hats they are the middle of nine strokes, as no two are alike: one of the cymbal's takes 284 to 480 ms (`figures` in `plugins/drumr80/src/voice/tests.rs`).
 
 | Sound | Time to a tenth, ms: notes | Ours | Volts: notes | Ours |
 |---|---|---|---|---|
-| Bass drum | 300 (50 to 800 with DECAY) | 331 (43 to 1214) | 3.5 | 5.0 |
+| Bass drum | 300 (50 to 800 with DECAY) | 318 (41 to 1189) | 3.5 | 4.1 |
 | Snare drum | 60 | 73 | 3 | 2.8 |
 | Low, mid, hi tom | 200, 130, 100 | 187, 125, 97 | 3.5, 3, 3.5 | 4.9, 4.6, 5.0 |
 | Low, mid, hi conga | 180, 100, 80 | 213, 103, 103 | 3.5, 3, 3.5 | 3.7, 2.4, 3.8 |
 | Rim shot | 10 | 9 | 3 | 2.6 |
-| Claves | 25 | 31 | 2.5 | 2.8 |
+| Claves | 25 | 23 | 2.5 | 2.8 |
 | Hand clap | 100 | 103 | 6 | 5.3 |
 | Maracas | 25 to 35 | 22 | 3 | 3.8 |
-| Cow bell | 50 | 130 | 3.5 | 4.2 |
-| Cymbal | 800 (350 to 1200) | 512 (244 to 743) | 3.5 | 3.4 |
-| Open hi-hat | 450 (90 to 600) | 465 (91 to 642) | 3.5 | 3.6 |
-| Closed hi-hat | 50 | 44 | 3 | 2.1 |
+| Cow bell | 50 | 108 | 3.5 | 3.8 |
+| Cymbal | 800 (350 to 1200) | 424 (237 to 588) | 3.5 | 3.9 |
+| Open hi-hat | 450 (90 to 600) | 400 (87 to 536) | 3.5 | 3.8 |
+| Closed hi-hat | 50 | 41 | 3 | 2.8 |
 
-The cow bell is furthest off; the recorded units' cow bell takes 122 ms, near ours. These times end where the wave's peaks last reach a tenth, as on a scope; [recordings.md](recordings.md#drum-r80-and-the-tr-808) goes by the energy in 20 ms, by which our cow bell takes 168 ms. It falls fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
+The cow bell is furthest off; a recorded unit's takes 122 ms, near ours. These times end where the wave's peaks last reach a tenth, as on a scope; [recordings.md](recordings.md#drum-r80-and-the-tr-808) goes by the energy in 20 ms, by which our cow bell takes 152 ms. It falls fast and then slowly, so a small difference in how loud the start is moves the point where a tenth is reached a long way.
 Pitches are within 4 % of what the parts give: 49 to 52 Hz for the bass drum, for which the notes' table has 56.
 
-The hi-hats and the cymbal come out of our circuits up to 1.7 times too loud, by a cause we did not find; they are turned down to 0.7.
+Two resistors aren't as printed, because with those a recorded unit's drums would sound otherwise: R170 in the bass drum (F-892) and R313 in the claves (F-893). [What else is set by us](findings.md#drum-r80-based-on-the-roland-tr-808): F-891.
 
 ## Measured
 
-- **Folding:** the six oscillators' strongest line that comes back from above the sample rate is 66 dB below their loudest; the cow bell's is 51 dB below, close beside its 800 Hz. Hi-hats and
+- **Folding:** the six oscillators' strongest line that comes back from above the sample rate is 66 dB below their loudest; the cow bell's is 101 dB below. Hi-hats and
   cymbal are within 3 dB, in each third of an octave down to 30 dB below the strongest, of what they are at eight times the rate.
-- **CPU:** 3.6 % of one core of an M5 Pro for a beat of bass drum, snare drum and hi-hats, about 16 % with every sound on every step at 48 kHz, 0.2 % when nothing sounds. The cymbal is the dearest sound, 4.2 %, then the snare drum, 2.4 %.
-- **Loudness:** kits play between −24.1 and −19.4 LUFS, with true peaks up to −0.8 dBTP ([all patches](levels.md)).
+- **CPU:** about 4.3 % of one core of an M5 Pro for a beat of bass drum, snare drum and hi-hats, about 17 % with every sound on every step at 48 kHz, 0.2 % when nothing sounds (F-897). The cymbal is the dearest sound, then the open hi-hat.
+- **Loudness:** kits play between −24.2 and −19.1 LUFS, with true peaks up to −0.5 dBTP ([all patches](levels.md)).
 
 ## Not covered
 
