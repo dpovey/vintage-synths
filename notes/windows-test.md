@@ -39,7 +39,7 @@ Write down:
 1. Double-click the installer. Windows will probably warn "Windows protected your PC": choose More info > Run anyway. Note
    whether it did. If there is no "Run anyway", stop and note the exact words.
 2. Choose "Install for all users", then "Everything": the app, and every synth and effect.
-3. Check that `C:\Program Files\Common Files\VST3` has a folder for each of the 31 plug-ins, and that `C:\Program Files\Common Files\CLAP` has
+3. Check that `C:\Program Files\Common Files\VST3` has a folder for each of the 32 plug-ins, and that `C:\Program Files\Common Files\CLAP` has
    none of ours.
 
 ## 2. The app
