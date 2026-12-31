@@ -21,17 +21,31 @@ No published measurement of a T4 cell by itself was found, in papers or in the p
 |---|---|---|
 | Input | a transformer, 600 Ω to 60 kΩ | an exact 1:10 |
 | Divider | 68 k, then the sensor to ground, with GAIN and PEAK REDUCTION, 100 k each, beside it; LIMIT puts 2.7 k between the side chain's tap and the sensor | a formula |
-| Amplifier | both halves of a 12AX7A, then a 12BH7A as a follower of two halves; feedback over all, with the trimmer C4 | solved part by part: [`leveler_circuit.rs`](../crates/synth-dsp/src/fx/leveler_circuit.rs) |
+| Amplifier | both halves of a 12AX7A, then a 12BH7A as a follower of two halves; feedback over all, with the trimmer C4 | [its curve and its response](#the-amplifier), from the circuit in [`leveler_circuit.rs`](../crates/synth-dsp/src/fx/leveler_circuit.rs) |
 | Output | a transformer, 15 kΩ to 600 Ω | an exact 5:1 into 600 Ω, with 300 H across the primary |
-| Side chain | a 12AX7A with its halves in parallel, R37 for less bass, then a 6AQ5A, which drives the panel | solved part by part |
+| Side chain | a 12AX7A with its halves in parallel, R37 for less bass, then a 6AQ5A, which drives the panel | solved part by part at each sample |
 | T4 cell | a glowing panel, and a light sensor for the sound. A second sensor for the meter | [`glow.rs`](../crates/synth-dsp/src/glow.rs): [the cell](#the-cell) |
 | Meter | OUTPUT +10, GAIN REDUCTION, OUTPUT +4 | the needle of the standard: 99 % after 0.3 s, 1.25 % too far. It reads the first cell |
 
-Both circuits are solved by [the circuit solver](circuit-solver.md) at twice the host's rate. The loop round the light closes once in a sample of the host's, 21 µs at 48 kHz; the sensor takes milliseconds.
+[The circuit solver](circuit-solver.md) plays the side chain at the host's rate: nobody hears it, and only its light counts. The sound's own path runs at twice that. The loop round the light closes once in a sample, 21 µs at 48 kHz; the sensor takes milliseconds.
 
 **The transformers** are taken as ideal but for the output's 300 H, a typical size, not a measured one. Their iron doesn't saturate. The recorded unit shows how much that leaves out: with a tone at 8 to 10 dB below digital full scale its third harmonic is 0.1 % of the tone at 30 Hz, 0.04 % at 50 and 0.01 % at 100 and above. We don't know how it behaves with more volts.
 
 **The valves** are new in the solver, as `Circuit::triode` and `pentode` in [`valves.rs`](../crates/synth-dsp/src/solver/valves.rs). The equation is Koren's with one change: how softly a valve opens is a number of volts, not a share of the plate's. Our values are within 1 % of full scale of General Electric's curves for the 12AX7A, about 12 % for the 12BH7A and 5 % for the 6AQ5A. Koren's own 12AX7 puts the first stage's plate at 130 V; ours has 110, and the drawing 115.
+
+### The amplifier
+
+Four triodes under feedback, solved, take 22 % of a core for a chord, for a distortion of 0.07 %. So a test solves them once for a ramp and writes their curve down, and the plug-in plays that, between a lift of the treble by 0.2 dB at 15 kHz and what the capacitors and the output transformer do below 20 Hz. Against the solved circuit:
+
+| Comes out at most at | What is left when one is taken from the other, many tones and noise | Second and third harmonic of 1 kHz, ours | The circuit |
+|---|---|---|---|
+| −12 dB of full scale | −52 dB | −62.8, −86.3 dB | −63.1, −85.1 |
+| −6 | −50 | −57.3, −70.3 | −57.5, −70.3 |
+| −2 | −46 | | |
+| −1 | | −46.2, −41.8 | −57.3, −44.3 |
+| +2, clipping | −16 | −38.5, −23.5 (at +1) | −26.4, −24.4 (at +1) |
+
+From about 2 dB below full scale the valves' grids carry current, which moves their bias with the sound. The table doesn't know that, so ours clips a little differently there.
 
 ### Where the sources differ, and what decided
 
@@ -42,7 +56,7 @@ Both circuits are solved by [the circuit solver](circuit-solver.md) at twice the
 | How fast does it answer? | the manual says 10 µs in one place and about 10 ms in another | about 2 ms | the recorded unit falls by 8 dB within 3 ms |
 | How long does it hold on? | 0.5 to 5 s, or 1 to 15 | half in under 0.1 s, 1 dB left after half a second | [the recorded unit](#the-cell) |
 | C11, from the last valve to the panel | the drawing: 0.01 µF. The reissue: 0.1 | 0.01 | the drawing |
-| Where stands C4? | a trimmer, 50 to 380 pF | 100 pF | flat within 0.2 dB from 20 Hz to 15 kHz; the manual asks for 0.1. The recorded unit fits 180 pF, which is darker at the very top |
+| Where stands C4? | a trimmer, 50 to 380 pF | 100 pF | flat within 0.2 dB from 20 Hz to 15 kHz; the manual asks for 0.1 |
 | Which year? | encyclopaedias give 1962, the maker of the reissue "mid 1960s", the drawing December 1965 | 65 | what we follow is the drawing |
 
 ## The cell
@@ -58,20 +72,20 @@ The panel is an electroluminescent sheet, a capacitor that glows as its voltage 
 
 | dB rms from the recorded gain, PEAK REDUCTION at | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|
-| COMPRESS | 0.55 | 0.59 | 0.54 | 0.48 | 0.47 | 0.48 | 0.76 | 0.93 |
-| LIMIT, with R7 as drawn | 0.56 | 0.56 | 0.54 | 0.45 | 0.52 | 0.80 | 1.21 | 1.81 |
-| LIMIT, with 1.2 k | 0.58 | 0.59 | 0.59 | 0.47 | 0.51 | 0.58 | 0.94 | 1.26 |
+| COMPRESS | 0.51 | 0.59 | 0.55 | 0.49 | 0.47 | 0.48 | 0.75 | 0.92 |
+| LIMIT, with R7 as drawn | 0.54 | 0.57 | 0.55 | 0.46 | 0.52 | 0.79 | 1.19 | 1.79 |
+| LIMIT, with 1.2 k | 0.55 | 0.60 | 0.61 | 0.48 | 0.51 | 0.57 | 0.93 | 1.25 |
 | COMPRESS, if ours didn't level at all | 0.76 | 1.44 | 2.14 | 2.79 | 3.59 | 4.30 | 5.35 | 5.93 |
 
 | SignalTrain's five, our knob where it fits best | Mode | Our mark | dB rms from the recorded gain | Without any leveling |
 |---|---|---|---|---|
-| electric guitar, PEAK REDUCTION 65 of 100 | COMPRESS | 0.42 | 0.86 | 1.38 |
-| piano, 65 | COMPRESS | 0.42 | 0.41 | 1.86 |
+| electric guitar, PEAK REDUCTION 65 of 100 | COMPRESS | 0.42 | 0.92 | 1.38 |
+| piano, 65 | COMPRESS | 0.42 | 0.42 | 1.86 |
 | song, 80 | LIMIT | 0.50 | 0.48 | 1.91 |
 | another piano, 80 | LIMIT | 0.54 | 0.35 | 2.69 |
-| acoustic guitar, 65 | LIMIT | 0.38 | 0.26 | 0.53 |
+| acoustic guitar, 65 | LIMIT | 0.38 | 0.27 | 0.53 |
 
-What is left of SignalTrain's sound after ours is taken away is 21 to 27 dB below it. `scripts/leveler_match.py DRY COMPRESSED --reduction fit --volts 2.49 --c4 180` does the same for any pair of files.
+What is left of SignalTrain's sound after ours is taken away is 21 to 27 dB below it. For the test file above it is 9 to 14 dB; we haven't found out what makes the difference. `scripts/leveler_match.py DRY COMPRESSED --reduction fit --volts 2.49` does the same for any pair of files.
 
 **Where it is off:** at PEAK REDUCTION 9 and 10 loud bass is turned down up to 6 dB too much, and at 3 the gain moves half as much as the recorded one.
 **It forgets sooner than the manual says.** After five seconds that were turned down by 18 dB, half of the decibels are back after 45 ms, 1 dB is left after 0.7 s and 0.3 dB after 1.4 s; after a hundredth of a second it is 15 ms, 0.4 s and 1.1 s. The recorded unit is as quick. A real cell also remembers for minutes, by what is said of it; the recordings are too short to show that.
@@ -82,7 +96,7 @@ What is left of SignalTrain's sound after ours is taken away is 21 to 27 dB belo
 |---|---|---|
 | Digital full scale is how loud? | a sine's peak of 13.8 V, so that +4 dBu is at −18 dB | how studios often set their converters. The recorded unit's converters gave about 2.5 V, so with the knobs at the same marks ours works harder |
 | The pots | both rise by about the same number of decibels for each mark, with 7 % left in the middle | the recorded unit's PEAK REDUCTION does, within 1 dB from 4 to 10. For GAIN it is an assumption: the drawing has the same 100 k |
-| The amplifier: solved, or a table? | solved | DECIDE |
+| The amplifier: solved, or a table? | a table with two filters | the whole plug-in then takes 5 to 6 % of a core for a chord, and below clipping [nothing is lost](#the-amplifier) |
 | Mono or stereo? | two units; LINK joins them, as a terminal on the original's back does. On at first | otherwise a loud sound at one side pulls the picture to the other |
 | Emphasis | on the panel | on the original it is a screwdriver's trimmer on the back |
 | Hum and hiss | none | nobody asks for them |
@@ -93,11 +107,12 @@ What is left of SignalTrain's sound after ours is taken away is 21 to 27 dB belo
 By the tests in `crates/synth-dsp/src/fx/leveler_tests.rs`, `glow.rs` and `vu.rs`, `scripts/leveler_circuit.py` and the check `compte65` in `scripts/check.sh`:
 
 - **ngspice,** a simulator that shares no code with ours, with a netlist typed from the drawing: gains of both circuits within 0.03 dB from 20 Hz to 15 kHz, and eleven tones, far into clipping, within 0.3 % in level and 0.5 dB in every harmonic louder than −80 dB.
+- **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places, but for the pots, which ours leaves out of the circuits, and 1 kΩ that it has before the side chain's first grid.
 - **The manual's figures.** Distortion is 0.07 % at +9 dBm and 0.14 % at +15; the manual allows 0.35 % at +10 and 0.75 % at +16. Volts at rest are within 5 % of the drawing's at the plates, and within 0.1 V at the cathodes of the 12AX7A.
-- **Folding,** at 48 kHz: FOLDING
+- **Folding,** at 48 kHz: with the sound coming out 3 dB or more below full scale, what folds back is at least 55 dB below a tone. At −1 dB and above, where it clips, a tone of 15 kHz folds back 35 to 52 dB below itself, one of 9 kHz 79.
 - **Knobs** make no sound of their own above 80 dB below full scale, and a host's steps of 512 samples add little to what a smooth hand does.
-- **Rates** from 44.1 to 192 kHz: as loud, and as much turned down, within 0.1 dB.
+- **Rates** from 44.1 to 192 kHz: as loud, and as much turned down, within 0.1 dB up to 1 kHz. At 10 kHz a host at 44.1 or 48 kHz turns down 0.4 dB less than one at 192.
 - **What could throw it off:** noise ten times over full scale, the most that it lets in, with the knobs jumping, and input that is no number. Every sample was solved, and it came back to rest.
-- **Cost:** COST
+- **Cost:** 5 to 6 % of one core of an M5 Pro for a chord in stereo, up to 10 % for white noise at full scale, 3 % while its tail lasts, and nothing at rest. Measured while the Mac did much other work.
 
 **Not done:** nobody has heard it, set it beside a real one, or tried it in Logic. All of SignalTrain, 20 hours in one archive, was not fetched.

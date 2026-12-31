@@ -1,13 +1,14 @@
-//! The leveling amplifier's two circuits, part by part, as `leveler` plays them: the valve amplifier from GAIN to the output transformer, and the side chain
-//! from PEAK REDUCTION to the glowing panel. `notes/comp-te65.md` says where each value is from.
+//! The leveling amplifier's two circuits, part by part: the valve amplifier from GAIN to the output transformer, and the side chain from PEAK REDUCTION to the
+//! glowing panel. `leveler` plays the second as it is, and the first by what it does to a sound. `notes/comp-te65.md` says where each value is from.
 use crate::circuit::{Circuit, GROUND};
 use crate::solver::{In, Out, Pentode, Triode, Which};
 use crate::steps::{Steps, Written};
 
-#[path = "leveler_amplifier.rs"]
-mod amplifier_written;
 #[path = "leveler_chain.rs"]
 mod chain_written;
+#[path = "leveler_curve.rs"]
+mod curve_written;
+pub(super) use curve_written::CURVE;
 
 const SUPPLY_V: f64 = 275.0;
 /// GAIN and PEAK REDUCTION.
@@ -15,12 +16,15 @@ pub(super) const POT: f64 = 100e3;
 /// R37, the trimmer that lets the side chain hear less of what lies below the treble.
 pub(super) const EMPHASIS: f64 = 1e6;
 /// Between grid and plate of a 12AX7, from its data sheet.
+#[cfg(test)]
 const PLATE_GRID: f64 = 1.7e-12;
 /// The output transformer: 15 kOhm to 600 Ohm, so 5 to 1 in turns.
 pub(super) const TURNS: f64 = 5.0;
 /// What its primary holds, so that 20 Hz are 0.1 dB down as the manual promises.
+#[cfg(test)]
 const PRIMARY: f64 = 300.0;
 /// C4, a trimmer: as flat as the manual asks for.
+#[cfg(test)]
 pub(super) const TRIMMER: f64 = 100e-12;
 /// The panel is a capacitor. No source gives its size; of 0.2, 1, 2 and 4 nF this one fits the recorded unit best.
 const PANEL: f64 = 1e-9;
@@ -28,6 +32,7 @@ const PANEL: f64 = 1e-9;
 type Parts = (Circuit, [In; 2], [Out; 1], Which);
 
 /// From GAIN's wiper to the output transformer's primary, with 600 Ohm at its other side. The part that is swept is what GAIN puts before the first grid.
+#[cfg(test)]
 fn amplifier(trimmer: f64) -> Parts {
     let mut c = Circuit::default();
     let (input, supply) = (c.source(), c.source());
@@ -117,15 +122,16 @@ pub(super) struct Path {
     swept: Which,
 }
 impl Path {
-    /// The amplifier, with these farads for C4.
+    /// The amplifier, with these farads for C4: what `Amplifier` is held to.
+    #[cfg(test)]
     pub(super) fn trimmed(farads: f64, sample_rate: f64) -> Self {
-        Self::of(amplifier(farads), amplifier_written::WRITTEN, sample_rate)
+        Self::of(amplifier(farads), None, sample_rate)
     }
     pub(super) fn chain(sample_rate: f64) -> Self {
-        Self::of(chain(PANEL), chain_written::WRITTEN, sample_rate)
+        Self::of(chain(PANEL), Some(chain_written::WRITTEN), sample_rate)
     }
-    fn of((c, inputs, outputs, swept): Parts, written: Written<2>, sample_rate: f64) -> Self {
-        let steps = Steps::at_rest(Some(written), &c, &inputs, &outputs, sample_rate, &GIVEN).expect("every node has a way through fixed parts");
+    fn of((c, inputs, outputs, swept): Parts, written: Option<Written<2>>, sample_rate: f64) -> Self {
+        let steps = Steps::at_rest(written, &c, &inputs, &outputs, sample_rate, &GIVEN).expect("every node has a way through fixed parts");
         Self { steps, swept }
     }
     /// Of the part that is swept.
@@ -151,4 +157,74 @@ impl Path {
     pub(super) fn troubles(&self) -> [usize; 2] {
         [self.steps.strayed, self.steps.missed]
     }
+}
+
+/// The amplifier as it is played. Up to full scale it is all but straight, so it is the circuit's curve in the middle of the sound, which a test solves and writes to
+/// `leveler_curve.rs`, between its treble and its bass. What a tube does over time when its grid is driven far beyond that is left out.
+pub(super) struct Amplifier {
+    /// By how much the neighbours of a sample are taken off, for the feedback's little lift of the treble.
+    lift: f64,
+    last: [[f64; 2]; 2],
+    low: [Bass; 2],
+}
+/// The most volts at the first grid that the curve has, and how many steps it takes to there.
+pub(super) const REACH: f64 = 1.0;
+pub(super) const STEPS: usize = 128;
+/// The louder at 15 kHz.
+const TREBLE: f64 = 1.0236;
+/// Where the bass ends, in radians a second, and how much each stands out: three capacitors between the stages and the transformer, inside and behind the feedback.
+const BASS: [(f64, f64); 2] = [(18.835, 2.975), (5.432, 0.3536)];
+/// Both ends of that together, for a ramp that is shorter than all of them.
+#[cfg(test)]
+pub(super) const SAG: f64 = 21.7;
+
+#[derive(Clone, Copy)]
+struct Bass {
+    /// What is taken from the sample, and its share.
+    step: f64,
+    damp: f64,
+    share: f64,
+    held: [[f64; 2]; 2],
+}
+impl Amplifier {
+    pub(super) fn new(sample_rate: f64) -> Self {
+        let lift = (TREBLE - 1.0) / (2.0 * (1.0 - (std::f64::consts::TAU * 15e3 / sample_rate).cos()));
+        let low = BASS.map(|(at, stands)| {
+            let (step, damp) = ((0.5 * at / sample_rate).tan(), 1.0 / stands);
+            Bass { step, damp, share: 1.0 / (1.0 + step * (step + damp)), held: [[0.0; 2]; 2] }
+        });
+        Self { lift, last: [[0.0; 2]; 2], low }
+    }
+    /// The primary's volts from those at the first grid.
+    #[inline]
+    pub(super) fn process(&mut self, volts: [f64; 2]) -> [f64; 2] {
+        std::array::from_fn(|l| {
+            let [one, two] = self.last[l];
+            self.last[l] = [volts[l], one];
+            let mut y = curve(one + self.lift * (2.0 * one - two - volts[l]));
+            for b in &mut self.low {
+                let [slow, slower] = b.held[l];
+                let high = (y - (b.step + b.damp) * slow - slower) * b.share;
+                let up = b.step * high;
+                let middle = up + slow;
+                let more = b.step * middle;
+                b.held[l] = [middle + up, slower + 2.0 * more];
+                y = high;
+            }
+            y
+        })
+    }
+    pub(super) fn clear(&mut self) {
+        self.last = [[0.0; 2]; 2];
+        for b in &mut self.low { b.held = [[0.0; 2]; 2] }
+    }
+}
+/// Between four neighbours of the table, by the cubic through them.
+#[inline]
+fn curve(volts: f64) -> f64 {
+    let at = (volts.clamp(-REACH, REACH) + REACH) * (STEPS as f64 / REACH);
+    let i = (at as usize).clamp(1, 2 * STEPS - 2);
+    let x = at - i as f64;
+    let [a, b, c, d]: [f64; 4] = std::array::from_fn(|k| CURVE[i + k - 1]);
+    b + x * ((c - b) + (x - 1.0) * ((a - 2.0 * b + c) / 2.0 + (x + 1.0) / 6.0 * (d - 3.0 * c + 3.0 * b - a)))
 }

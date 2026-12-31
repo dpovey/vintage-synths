@@ -5,7 +5,7 @@
 //! turned down: a loop, which goes round once in a sample of the host's.
 use super::*;
 use crate::{glow::{Glow, Sensor}, oversample::Doubled, vu::Needle};
-use circuit::{EMPHASIS, POT, Path, TRIMMER, TURNS};
+use circuit::{Amplifier, EMPHASIS, POT, Path, TURNS};
 
 #[path = "leveler_circuit.rs"]
 mod circuit;
@@ -62,7 +62,7 @@ struct Leveler {
     tap: f64,
     /// To twice the host's rate and back, unless that is high already.
     rate: Option<[Doubled; 2]>,
-    amplifier: Path,
+    amplifier: Amplifier,
     chain: Path,
     glows: [Glow; 2],
     cells: [Sensor; 2],
@@ -76,14 +76,14 @@ struct Leveler {
 }
 impl Leveler {
     fn new(sr: f32) -> Self {
-        Self::with(sr, TRIMMER, FULL_V)
+        Self::with(sr, FULL_V)
     }
-    /// With C4 somewhere else, and another peak for digital full scale: as a recorded unit may have had it.
-    fn with(sr: f32, trimmer: f64, full: f64) -> Self {
+    /// With another peak for digital full scale: as a recorded unit may have had it.
+    fn with(sr: f32, full: f64) -> Self {
         let twice = sr < 80e3;
         let rate = sr as f64 * if twice { 2.0 } else { 1.0 };
         Self {
-            rate: twice.then(Default::default), full, tap: TAP, amplifier: Path::trimmed(trimmer, rate), chain: Path::chain(rate), glows: [Glow::new(rate); 2], cells: [Sensor::dark(); 2], step: 1.0 / sr,
+            rate: twice.then(Default::default), full, tap: TAP, amplifier: Amplifier::new(rate), chain: Path::chain(sr as f64), glows: [Glow::new(sr as f64); 2], cells: [Sensor::dark(); 2], step: 1.0 / sr,
             hands: None, glide: pole(HAND_HZ, sr), needle: Needle::new(sr), reduction: 0.0,
         }
     }
@@ -102,8 +102,6 @@ impl Effect for Leveler {
                     *hand += (to - *hand) * self.glide;
                     if (to - *hand).abs() < 1e-5 { *hand = to }
                 }
-                let up = taper(hands[1]) as f64;
-                self.amplifier.ohms(POT * up * (1.0 - up));
                 self.chain.ohms(EMPHASIS * hands[3] as f64);
                 fresh = false;
             }
@@ -111,26 +109,21 @@ impl Effect for Leveler {
             let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
             // the sensors hold still for a sample of the host's
             let shares: [[f64; 2]; 2] = std::array::from_fn(|i| divided(self.cells[i].siemens() as f64, tap * hands[2] as f64));
-            let mut light = [0.0f32; 2];
-            let (amplifier, chain, glows) = (&mut self.amplifier, &mut self.chain, &mut self.glows);
-            let mut play = |x: [f32; 2], light: &mut [f32; 2], steps: f32| {
-                let volts = x.map(|x| x as f64 * full * STEP_UP);
-                let side: [f64; 2] = std::array::from_fn(|i| volts[i] * shares[i][0] * peak);
-                // two units with their stereo terminals joined: each second stage gets the mean of both first ones
-                let panel = chain.process([side[0] + (side[1] - side[0]) * link, side[1] + (side[0] - side[1]) * link]);
-                for ((light, glow), v) in light.iter_mut().zip(&mut *glows).zip(panel) { *light += glow.light(v as f32) / steps }
-                amplifier.process(std::array::from_fn(|i| volts[i] * shares[i][1] * up)).map(|y| (y / (TURNS * full)) as f32)
-            };
+            let volts = x.map(|x| x as f64 * full * STEP_UP);
+            let side: [f64; 2] = std::array::from_fn(|i| volts[i] * shares[i][0] * peak);
+            // two units with their stereo terminals joined: each second stage gets the mean of both first ones. Nobody hears the panel, so it needs no finer steps
+            let panel = self.chain.process([side[0] + (side[1] - side[0]) * link, side[1] + (side[0] - side[1]) * link]);
+            for ((cell, glow), v) in self.cells.iter_mut().zip(&mut self.glows).zip(panel) { cell.step(glow.light(v as f32), self.step) }
+            let amplifier = &mut self.amplifier;
+            let mut play = |x: [f32; 2]| amplifier.process(std::array::from_fn(|i| x[i] as f64 * full * STEP_UP * shares[i][1] * up)).map(|y| (y / (TURNS * full)) as f32);
             let y = match &mut self.rate {
                 Some([a, b]) => {
                     let (p, q) = (a.up(x[0]), b.up(x[1]));
-                    let first = play([p[0], q[0]], &mut light, 2.0);
-                    let second = play([p[1], q[1]], &mut light, 2.0);
+                    let (first, second) = (play([p[0], q[0]]), play([p[1], q[1]]));
                     [a.down([first[0], second[0]]), b.down([first[1], second[1]])]
                 }
-                None => play(x, &mut light, 1.0),
+                None => play(x),
             };
-            for (cell, light) in self.cells.iter_mut().zip(light) { cell.step(light, self.step) }
             [*l, *r] = y;
             // the more it turns down, the further the needle falls from 0
             let loud = y[0].abs().max(y[1].abs()) as f64 * full / ZERO_VU;

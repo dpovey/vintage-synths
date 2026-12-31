@@ -46,7 +46,7 @@ def lined_up(y, like):
     best = lags[np.argmax([(few * np.exp(2j * np.pi * at * lag)).sum().real for lag in lags])]
     return np.fft.irfft(Y * np.exp(-2j * np.pi * turns * best), size)[:len(y)], best
 def ours(jobs): return spice.played(UNIT, jobs)
-def knobs(reduction, a): return dict(reduction=reduction, gain=a.gain, limit=float(a.limit), emphasis=a.emphasis, full=a.volts, c4=a.c4 * 1e-12, r7=a.r7)
+def knobs(reduction, a): return dict(reduction=reduction, gain=a.gain, limit=float(a.limit), emphasis=a.emphasis, full=a.volts, r7=a.r7)
 def far(theirs, mine, good):
     d = (theirs - mine)[good]; d = d - np.median(d)
     return np.sqrt((d ** 2).mean()), np.percentile(np.abs(d), 95)
@@ -78,7 +78,7 @@ def pair(dry_file, wet_file, reduction, a):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("files", nargs="+"); p.add_argument("--reduction", default="fit"); p.add_argument("--limit", action="store_true"); p.add_argument("--gain", type=float, default=.4)
-    p.add_argument("--emphasis", type=float, default=0); p.add_argument("--volts", type=float, default=13.8); p.add_argument("--c4", type=float, default=100, help="picofarads of the trimmer C4"); p.add_argument("--r7", type=float, default=2700, help="ohms of R7, which LIMIT puts in the way"); p.add_argument("--write", help="a file for both, to listen to")
+    p.add_argument("--emphasis", type=float, default=0); p.add_argument("--volts", type=float, default=13.8); p.add_argument("--r7", type=float, default=2700, help="ohms of R7, which LIMIT puts in the way"); p.add_argument("--write", help="a file for both, to listen to")
     a = p.parse_args()
     if len(a.files) == 2: pair(*a.files, a.reduction, a)
     elif len(a.files) == 1:

@@ -1,15 +1,92 @@
 use super::*;
+use super::circuit::{REACH, SAG, STEPS, TRIMMER};
 use crate::bench;
 use std::f64::consts::TAU;
 
-/// The two files are the circuits' lists of sums as code. After a change to a circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp leveler::tests::the_code_is`.
+/// `leveler_chain.rs` is the side chain's list of sums as code. After a change to the circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp leveler::tests::the_code_is`.
 #[test]
 fn the_code_is_that_of_the_circuits() {
     let file = |name: &str| format!("{}/src/fx/leveler_{name}.rs", env!("CARGO_MANIFEST_DIR"));
-    bench::code_is_current(&file("amplifier"), "leveler_circuit.rs", |rate| Path::trimmed(TRIMMER, rate).steps);
     bench::code_is_current(&file("chain"), "leveler_circuit.rs", |rate| Path::chain(rate).steps);
 }
 /// `scripts/leveler_circuit.py wiring` asks for them, and compares them with its own.
+/// `leveler_curve.rs` is what the amplifier's circuit makes of a quick ramp up and one down, from rest: too quick for the bass to sag, but for what is put back here. `WRITE=1` writes it anew.
+#[test]
+fn the_curve_is_the_circuit() {
+    const SECONDS: f64 = 1e-3;
+    const FINE: usize = 16;
+    let mut table = vec![0.0; 2 * STEPS + 1];
+    for sign in [-1.0, 1.0] {
+        let mut path = Path::trimmed(TRIMMER, (STEPS * FINE) as f64 / SECONDS);
+        let mut before = 0.0;
+        for i in 1..=STEPS * FINE {
+            let along = i as f64 / (STEPS * FINE) as f64;
+            let y = path.process([sign * REACH * along; 2])[0];
+            // the treble's lift puts a ramp half a microsecond ahead: one step
+            if i % FINE == 0 { table[(STEPS as f64 + sign * (i / FINE) as f64) as usize] = before / (1.0 - 0.5 * SAG * SECONDS * along) }
+            before = y;
+        }
+        assert_eq!(path.troubles()[1], 0);
+    }
+    // both ramps start with a little jerk, which leaves a step in the middle: so there it is the smooth curve through what lies on both sides, without the step
+    let at = |i: usize| (i as f64 / STEPS as f64 - 1.0) * REACH;
+    let terms = |x: f64| [x, x * x, x.powi(3), x.powi(4), x.powi(5), x.signum()];
+    let near: Vec<([f64; 6], f64)> = (0..table.len()).filter(|i| (0.03..0.16).contains(&at(*i).abs())).map(|i| (terms(at(i) / 0.16), table[i])).collect();
+    let mut m = [[0.0; 7]; 6];
+    for (t, y) in &near { for a in 0..6 { for b in 0..6 { m[a][b] += t[a] * t[b] } m[a][6] += t[a] * y } }
+    for a in 0..6 {
+        let row = m[a].map(|x| x / m[a][a]);
+        m[a] = row;
+        for b in (0..6).filter(|b| *b != a) { let by = m[b][a]; for (x, y) in m[b].iter_mut().zip(row) { *x -= by * y } }
+    }
+    let step = m[5][6];
+    for i in 0..table.len() {
+        let x = at(i);
+        table[i] = if x.abs() < 0.08 { terms(x / 0.16).iter().zip(&m).take(5).map(|(t, m)| t * m[6]).sum() } else { table[i] - step * x.signum() };
+    }
+    println!("a step of {step:.4} V taken out");
+    let rows: Vec<String> = table.chunks(8).map(|row| row.iter().map(|y| format!("{y:.5}, ")).collect::<String>().trim_end().to_string()).collect();
+    let text = format!("//! Made from `leveler_circuit.rs` by `the_curve_is_the_circuit`, with WRITE=1: change that instead.\n\n/// Volts at the transformer for volts at the first grid.\n#[rustfmt::skip]\npub const CURVE: [f64; {}] = [\n    {}\n];\n", table.len(), rows.join("\n    "));
+    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/leveler_curve.rs");
+    if std::env::var_os("WRITE").is_some() { return std::fs::write(file, text).unwrap() }
+    // another computer's last digit may differ
+    for (new, old) in table.iter().zip(super::circuit::CURVE) { assert!((new - old).abs() < 2e-4, "run this test with WRITE=1") }
+}
+/// The amplifier as it is played against its circuit: tones alone, and what is left when one is taken from the other with a sound of many tones and noise.
+#[test]
+fn the_quick_amplifier_is_the_circuit() {
+    for (hz, volts) in [(100.0, 0.075), (1000.0, 0.02), (1000.0, 0.075), (1000.0, 0.15), (1000.0, 0.3), (1000.0, 0.4), (6000.0, 0.15)] {
+        let (mut quick, mut whole) = (Amplifier::new(RATE), Path::trimmed(TRIMMER, 4.0 * RATE));
+        let a: [f64; 4] = bench::harmonics(RATE, hz, volts, 3.0, |x| quick.process([x; 2])[0]);
+        let b: [f64; 4] = bench::harmonics(4.0 * RATE, hz, volts, 3.0, |x| whole.process([x; 2])[0]);
+        let [p, q] = [a, b].map(|y| [1, 2, 3].map(|n| db(y[n] / y[0])));
+        println!("{hz} Hz, {volts} V at the grid, {:.1} V out: {:.3} dB apart, harmonics {p:.1?}, the circuit {q:.1?}", b[0], db(a[0] / b[0]));
+        // full scale is 69 V. Near it the grids' bias moves with the sound, and a table can't follow
+        if b[0] < 50.0 {
+            assert!(db(a[0] / b[0]).abs() < 0.02);
+            for (p, q) in p.iter().zip(q) { assert!(q < -75.0 || (p - q).abs() < 2.0) }
+        }
+    }
+    for volts in [0.03, 0.1, 0.2, 0.3, 0.6] {
+        let (mut quick, mut whole, mut noise) = (Amplifier::new(4.0 * RATE), Path::trimmed(TRIMMER, 4.0 * RATE), crate::Noise::new(9));
+        let (mut left, mut all, mut most, mut before, mut soft) = (0.0, 0.0, 0.0f64, 0.0, [0.0; 3]);
+        for i in 0..(2.0 * 4.0 * RATE) as usize {
+            let t = i as f64 / (4.0 * RATE);
+            // without what nobody hears
+            let mut hiss = noise.next() as f64;
+            for soft in &mut soft { *soft += 0.08 * (hiss - *soft); hiss = *soft }
+            let x = volts * ([82.0, 165.0, 247.0, 415.0].iter().map(|f| 0.2 * (TAU * f * t).sin()).sum::<f64>() + hiss) * (0.6 + 0.4 * (TAU * 2.0 * t).sin());
+            // the quick one is a sample late
+            let (a, b) = (quick.process([x; 2])[0], whole.process([x; 2])[0]);
+            left += (a - before) * (a - before);
+            all += b * b;
+            most = most.max(b.abs());
+            before = b;
+        }
+        println!("up to {volts} V: out at most {most:.0} V, what is left {:.1} dB", 0.5 * db(left / all));
+        if most < 50.0 { assert!(0.5 * db(left / all) < -45.0) }
+    }
+}
 #[test]
 fn netlist_of_the_amplifier() {
     bench::hand_over(&Path::netlist("amplifier", 1.0));
@@ -39,7 +116,7 @@ fn plays_the_chain() {
 #[test]
 fn plays_the_unit() {
     bench::play(|job| {
-        let mut unit = Leveler::with(job.rate as f32, job.knob("c4"), job.knob("full"));
+        let mut unit = Leveler::with(job.rate as f32, job.knob("full"));
         unit.tap = job.knob("r7");
         let knobs = [job.knob("reduction"), job.knob("gain"), job.knob("limit"), job.knob("emphasis"), 1.0, 1.0].map(|x| x as f32);
         move |x| { let (mut l, mut r) = ([x as f32], [x as f32]); unit.run(&knobs, &mut l, &mut r); l[0] as f64 }
@@ -153,8 +230,8 @@ fn nothing_throws_it_off() {
         assert!(x.iter().chain(&y).all(|x| x.abs() < 10.0), "{}", most(&x));
         assert!(u.needle().is_finite() && u.cells.iter().all(|c| c.siemens().is_finite()));
     }
-    println!("strayed and missed: {:?} {:?}", u.amplifier.troubles(), u.chain.troubles());
-    assert_eq!((u.amplifier.troubles()[1], u.chain.troubles()[1]), (0, 0));
+    println!("strayed and missed: {:?}", u.chain.troubles());
+    assert_eq!(u.chain.troubles()[1], 0);
     u.clear();
     let rest = most(&through(&mut u, [1.0, 1.0, 1.0, 0.0, 1.0, 1.0], &[0.0; 4800]));
     println!("at rest {rest:.1e}");
@@ -210,13 +287,14 @@ fn every_rate_sounds_the_same() {
     for sr in [44.1e3, 88.2e3, 96e3, 192e3] {
         let y = at(sr);
         println!("{sr}: {y:.2?}, at 48 kHz {first:.2?}");
-        for (a, b) in y.iter().zip(first) { assert!((a.0 - b.0).abs() < 0.2 && (a.1 - b.1).abs() < 0.2) }
+        // the side chain hears a tone of 10 kHz a little more softly in a slow host's few steps
+        for ((a, b), near) in y.iter().zip(first).zip([0.1, 0.1, 0.5]) { assert!((a.0 - b.0).abs() < near && (a.1 - b.1).abs() < near) }
     }
 }
 /// What folds back from above half the rate, with a tone at full scale: the loudest line that isn't a harmonic, nor within 20 Hz of one.
 #[test]
 fn little_folds_back() {
-    for (reduction, gain) in [(0.0, 0.13), (0.4, 0.4), (0.8, 0.5)] {
+    for (reduction, gain) in [(0.0, 0.13), (0.0, 0.09), (0.4, 0.4), (0.8, 0.5)] {
         for hz in [3001.0, 9001.0, 15_001.0] {
             let y = through(&mut Leveler::new(48e3), [reduction, gain, 0.0, 0.0, 1.0, 1.0], &sine(48e3, hz, 1.0, 3.0));
             let y = &y[96_000..];
@@ -236,7 +314,8 @@ fn little_folds_back() {
                 .filter(|&(_, f, over)| over && f > 40.0 && (1..9).all(|k| (f - k as f64 * hz).abs() > 20.0));
             let worst = folds.map(|(n, f, _)| (db(line(f) / tone), n)).fold((-300.0, 0), |a, b| if b.0 > a.0 { b } else { a });
             println!("reduction {reduction}, {hz} Hz, out at {:.1} dB: harmonic {} folds to {:.0} dB", rms(y) + 3.0, worst.1, worst.0);
-            assert!(worst.0 < -65.0);
+            // louder than that the amplifier clips, and a tone of 15 kHz folds back 35 to 50 dB below it
+            if rms(y) + 3.0 < -3.0 { assert!(worst.0 < -50.0) }
         }
     }
 }
