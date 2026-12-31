@@ -8,11 +8,13 @@ four trimmers stand. Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/synthi_ring_circuit.py            all the tables
   uv run scripts/synthi_ring_circuit.py NAME...    only these: rest, waves, levels
+  uv run scripts/synthi_ring_circuit.py wiring     which parts differ from what the solver plays; that has the output amplifier apart
 """
-import pathlib, subprocess, sys, tempfile
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from math import pi
 import numpy as np
+import spice
 
 VT, RATE = 0.02585, 96000
 CELSIUS = VT / 8.617333e-5 - 273.15
@@ -88,25 +90,10 @@ def run(a, ha, b, hb, seconds, over=8, gain=200, left=LEFT, nodes=("out",)):
     """Volts from rest, 96,000 a second."""
     step = 1 / RATE / over
     v = " ".join(f"v({n})" for n in nodes)
-    with tempfile.TemporaryDirectory() as d:
-        d = pathlib.Path(d)
-        (d / "a.cir").write_text(net(a, ha, b, hb, gain, left=left) + f"""
-.control
-tran {step} {seconds} 0 {step}
-linearize {v}
-set wr_singlescale
-wrdata out.data {v}
-quit
-.endc
-.end
-""")
-        done = subprocess.run(["ngspice", "-b", "a.cir"], cwd=d, capture_output=True, text=True)
-        if not (d / "out.data").exists(): sys.exit(done.stdout[-3000:] + done.stderr[-2000:])
-        y = np.loadtxt(d / "out.data")[::over, 1:]
-        return y[:, 0] if len(nodes) == 1 else y
+    y = spice.run(net(a, ha, b, hb, gain, left=left), f"tran {step} {seconds} 0 {step}\nlinearize {v}", v)[::over, 1:]
+    return y[:, 0] if len(nodes) == 1 else y
 
-def part(y, hz): return 2 * abs(np.mean(y * np.exp(-2j * pi * hz * np.arange(len(y)) / RATE)))
-def db(x): return 20 * np.log10(max(x, 1e-12))
+def part(y, hz): return spice.part(y, hz, RATE)
 
 def rest(p):
     names = ("ea", "left", "outer", "inner", "e4", "t4", "tail", "e36", "out2", "out6", "e37", "o")
@@ -118,7 +105,7 @@ def levels(p):
     def one(s):
         y = run(s[0], 1000, s[1], 300, .3, gain=s[2])[-RATE // 10:]
         y = y - y.mean(); top = part(y, 1300)
-        return f"{y.min():.2f} {y.max():.2f}  {top:.4f}  " + " ".join(f"{db(part(y, hz) / top):.1f}" for hz in (1000, 300, 700, 2300, 3300, 1600, 1900, 2600))
+        return f"{y.min():.2f} {y.max():.2f}  {top:.4f}  " + " ".join(f"{spice.db(part(y, hz) / top):.1f}" for hz in (1000, 300, 700, 2300, 3300, 1600, 1900, 2600))
     for s, line in zip(of, p.map(one, of)): print(*s, line)
 
 def waves(p):
@@ -126,6 +113,9 @@ def waves(p):
     of = [(.2, 1000, .2, 300), (1, 1000, 1, 300), (3, 1000, 3, 300), (8, 1000, 8, 300), (1, 100, 2, 5000), (0, 1000, 2, 300), (2, 1000, 0, 300)]
     for s, y in zip(of, p.map(lambda s: run(*s, .08, over=16)[7200:7200 + 37 * 9:37], of)): print(*s, " ".join(f"{v:.4f}" for v in y))
 
+def wiring(p):
+    spice.compare(net(0, 1000, 0, 300), spice.ours("deske71", "circuits::ring::tests::netlist"))
+
 if __name__ == "__main__":
-    with ThreadPoolExecutor(6) as p:
+    with ThreadPoolExecutor(spice.AT_ONCE) as p:
         for name in sys.argv[1:] or ["rest", "waves", "levels"]: globals()[name](p)

@@ -389,3 +389,41 @@ fn an_n_channel_follows() {
         assert!(s > g && s < g + shut && (channel - (s + 12.0) / 10e3).abs() < 1e-6 && steps.missed == 0, "{g}: {s}");
     }
 }
+
+/// A coil in a loop with a capacitor and a transistor that bends: with the least sound it is what `Circuit::build` makes of it, for the coil and its direct
+/// current, and `at_rest` finds that current.
+#[test]
+fn a_coil_is_solved_and_starts_at_rest() {
+    let mut c = Circuit::default();
+    let (input, supply, a, b, k, e) = (c.source(), c.source(), c.node(), c.node(), c.node(), c.node());
+    c.resistor(supply, a, 100e3);
+    c.inductor(a, b, 0.5);
+    c.resistor(b, GROUND, 47e3);
+    c.capacitor(a, b, 10e-9);
+    c.resistor(input, a, 68e3);
+    c.npn(b, k, e, 1e-14, 300.0, 4.0);
+    c.resistor(supply, k, 22e3);
+    c.resistor(e, GROUND, 10e3);
+    let (ins, outs) = ([In::Volts(input), In::Volts(supply)], [Out::Volts(a, b), Out::Volts(k, GROUND)]);
+    let mut steps = Steps::<1>::at_rest(None, &c, &ins, &outs, SR, &[0.0, 9.0]).unwrap();
+    let mut rest = [0.0; 2];
+    for i in 0..48_000 {
+        steps.process();
+        let now = [steps.output(0)[0], steps.output(1)[0]];
+        if i == 0 { rest = now }
+        assert!(now.iter().zip(rest).all(|(a, b)| (a - b).abs() < 1e-6), "{i}: {now:?} after {rest:?}");
+    }
+    println!("rests at {rest:?}");
+    // no volts across a coil at rest, and the transistor is on
+    assert!(rest[0].abs() < 1e-6 && (1.0..8.0).contains(&rest[1]));
+    // where coil and capacitor turn, what is across them is the greatest
+    let turn = 1.0 / (std::f64::consts::TAU * (0.5f64 * 10e-9).sqrt());
+    let loud = |hz: f64| {
+        let mut steps = steps.clone();
+        steps.reset();
+        crate::bench::harmonics::<1>(SR, hz, 1e-3, 1.0, |x| { steps.input(0, 0, x); steps.process(); steps.output(0)[0] })[0]
+    };
+    let [below, at, above] = [0.8, 1.0, 1.25].map(|x| loud(2.0 * (0.5 * x * turn).round()));
+    println!("{below:.2e} {at:.2e} {above:.2e} V");
+    assert!(at > 5.0 * below && at > 5.0 * above && steps.missed == 0);
+}

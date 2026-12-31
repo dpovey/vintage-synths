@@ -1,4 +1,4 @@
-//! Made by `the_code_is_that_of_the_circuit` in `throb_tests.rs`: change `throb_circuit.rs` instead.
+//! Made from `throb_circuit.rs` by its test, with WRITE=1: change that instead.
 use crate::steps::{Written, sums::*};
 
 pub const WRITTEN: Written<2> = Written {

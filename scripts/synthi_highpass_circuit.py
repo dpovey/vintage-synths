@@ -9,11 +9,13 @@ frequency's current are left out: the current is given. Needs `ngspice` on the p
 
   uv run scripts/synthi_highpass_circuit.py            all the tables, about a minute
   uv run scripts/synthi_highpass_circuit.py NAME...    only these: waves, sings, response
+  uv run scripts/synthi_highpass_circuit.py wiring     which parts differ from what the solver plays; that has the output amplifier apart
 """
-import pathlib, subprocess, sys, tempfile
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from math import pi
 import numpy as np
+import spice
 
 VT, RATE = 0.02585, 96000
 CELSIUS = VT / 8.617333e-5 - 273.15
@@ -88,25 +90,10 @@ def run(knob, level, hz, cutoff, seconds, over=8, kick=0, fast=False, nodes=("o"
     """Volts at the output from rest, 96,000 a second; `over` steps for each."""
     step = 1 / RATE / over
     v = " ".join(f"v({n})" for n in nodes)
-    with tempfile.TemporaryDirectory() as d:
-        d = pathlib.Path(d)
-        (d / "a.cir").write_text(net(knob, level, hz, cutoff, kick, fast) + f"""
-.control
-tran {step} {seconds} 0 {step}
-linearize {v}
-set wr_singlescale
-wrdata out.data {v}
-quit
-.endc
-.end
-""")
-        done = subprocess.run(["ngspice", "-b", "a.cir"], cwd=d, capture_output=True, text=True)
-        if not (d / "out.data").exists(): sys.exit(done.stdout[-3000:] + done.stderr[-2000:])
-        y = np.loadtxt(d / "out.data")[::over, 1:]
-        return y[:, 0] if len(nodes) == 1 else y
+    y = spice.run(net(knob, level, hz, cutoff, kick, fast), f"tran {step} {seconds} 0 {step}\nlinearize {v}", v)[::over, 1:]
+    return y[:, 0] if len(nodes) == 1 else y
 
-def part(y, hz):
-    return 2 * abs(np.mean(y * np.exp(-2j * pi * hz * np.arange(len(y)) / RATE)))
+def part(y, hz): return spice.part(y, hz, RATE)
 
 def waves(p):
     print("RESPONSE, volts, Hz, cutoff, and the volts at every 37th sample from the 7,200th")
@@ -135,6 +122,9 @@ def response(p):
         return 20 * np.log10(part(run(s[0], .3, s[1], s[2] / .9164, .15, over=32 if s[1] > 8000 else 8)[-RATE // 20:], s[1]) / .3 / PASS)
     for s, g in zip(of, p.map(gain, of)): print(*s, f"{g:.3f}")
 
+def wiring(p):
+    spice.compare(net(0, 0, 1000, 1000), spice.ours("deske71", "circuits::high_pass::tests::netlist"))
+
 if __name__ == "__main__":
-    with ThreadPoolExecutor(6) as p:
+    with ThreadPoolExecutor(spice.AT_ONCE) as p:
         for name in sys.argv[1:] or ["waves", "sings", "response"]: globals()[name](p)

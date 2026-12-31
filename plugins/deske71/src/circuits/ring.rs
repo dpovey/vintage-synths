@@ -167,15 +167,16 @@ impl Ring {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// For `synthi_ring_circuit.py wiring`.
+    #[test]
+    fn netlist() {
+        let (c, inputs, [plus, out]) = drawn();
+        synth_dsp::bench::hand_over(&c.netlist(&inputs, &[Out::Volts(out, plus)], &[0.0, 0.0, SUPPLY, -SUPPLY, -steady()]));
+    }
     /// `WRITE=1` writes it anew.
     #[test]
     fn the_code_is_the_ring_modulator() {
-        let ring = Ring::new(96e3);
-        let code = format!("//! Made by `the_code_is_the_ring_modulator` in `ring.rs`: change that instead.\nuse synth_dsp::steps::{{Written, sums::*}};\n\n{}", ring.net.write());
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/circuits/ring_code.rs");
-        if std::env::var_os("WRITE").is_some() { return std::fs::write(path, code).unwrap() }
-        assert!(code == std::fs::read_to_string(path).unwrap().replace('\r', ""), "run this test with WRITE=1");
-        for sr in [44.1e3, 48e3, 88.2e3, 96e3, 176.4e3, 192e3] { assert!(Ring::new(2.0 * sr).net.is_written(), "{sr} Hz") }
+        synth_dsp::bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/circuits/ring_code.rs"), "ring.rs", |rate| Ring::new(rate as f32).net);
     }
     /// Loud noise at both inputs, and whatever a column can hold.
     #[test]
