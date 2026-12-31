@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh; source scripts/bundles.sh
-cargo build --release -j 6 -p synth-app
+cargo build --release -j ${SYNTH_CORES:-6} -p synth-app
 v=$(version)
 A="target/Vintage Synths.app"
 app_bundle target/release/synth-app "$A" $v
