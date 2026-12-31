@@ -1199,7 +1199,7 @@ for SUB in aufx:Ps68 aufx1:Ps68 aufx11:Ps68; do
 done
 SUB=aufx11:Ps68; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1
 SUB=aufx:Ps68
-host tone 440 .3 run .1 info | grep -qx 'tail 1.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
+host tone 440 .3 run .1 info | grep -qx 'tail 6.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
 host set Speed=.5 set Intensity=.4 set Mode=1 set Cancel=1 tone 440 .3 run .1 state
 expect 'Mode = 1.0000' open click 218 146 get Mode
 expect 'Mode = 0.0000' open click 218 146 click 198 146 get Mode

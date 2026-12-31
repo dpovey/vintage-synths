@@ -3,11 +3,11 @@
 # ///
 """The Uni-Vibe's sound path in ngspice, transistor by transistor, to hold `crates/synth-dsp/src/fx/throb_circuit.rs` against.
 
-ngspice shares no code with ours: whole Gummel-Poon transistors, steps as small as it needs. It shares the parts' values, the transistors' gain and their
-Early voltage. Needs `ngspice` on the path (brew install ngspice).
+ngspice shares no code with ours: whole Gummel-Poon transistors, steps as small as it needs. It shares the parts' values and the transistors' gain. It
+also has their Early effect, which ours leaves out (`early` has what that changes). Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/vibe_circuit.py            all the tables; the test in throb_tests.rs holds the numbers of `levels` and `harmonics`
-  uv run scripts/vibe_circuit.py NAME...    only these: rest, gains, notches, levels, harmonics; and oscillator, the other half of the pedal, as drawn and
+  uv run scripts/vibe_circuit.py NAME...    only these: rest, gains, notches, levels, harmonics, early; and oscillator, the other half of the pedal, as drawn and
                                             with one part changed at a time
 """
 import subprocess, sys, tempfile, pathlib
@@ -17,12 +17,13 @@ import numpy as np
 # the paper's table 1: each sensor's mean and least, and how loud a stage is by way of the sensor and by way of the capacitor
 MEAN = [.405e6, .233e6, .29e6, .240e6]
 BRIGHT = [12.7e3, 6.86e3, 7.69e3, 6.22e3]
+DARK = [2.79e6, 2.59e6, 3.32e6, 4.16e6]
 SENSOR_SIDE, CAPACITOR_SIDE = np.array([1.01, .98, .97, .95]), np.array([1.11, 1.09, 1.10, 1.09])
 FARADS = [.015e-6, .22e-6, 470e-12, .0047e-6]
 
-def net(ohms=MEAN, source="AC 1", supply=16, gain=300, split=3.3e3, junctions="", vibrato=False):
+def net(ohms=MEAN, source="AC 1", supply=16, gain=300, split=3.3e3, junctions="", vibrato=False, early="VAF=100"):
     lines = [f"""* the sound path
-.model q npn(IS=1e-14 BF={gain} BR=4 VAF=100 {junctions})
+.model q npn(IS=1e-14 BF={gain} BR=4 {early} {junctions})
 V1 vcc 0 {supply}
 Vi in 0 DC 0 {source}
 R1 in j 22k
@@ -84,7 +85,7 @@ def gains():
             print(f"R {split:.0f} gain {gain}: ", np.round(e / base, 3), np.round(k / base, 3), np.round(k / e, 3), f"preamplifier {e[0]:.3f}")
 
 def notches():
-    for name, ohms in (("mean", MEAN), ("bright", BRIGHT)):
+    for name, ohms in (("dark", DARK), ("mean", MEAN), ("bright", BRIGHT)):
         d = run(net(ohms), "ac dec 400 5 20k", "vm(o)"); f, x = d[:, 0], 20 * np.log10(d[:, 1] / 2.52 * 3 / 2)
         at = [i for i in range(20, len(x) - 20) if x[i] < -6 and x[i] == x[i - 20:i + 21].min()]
         print(f"notches, {name}:", ", ".join(f"{f[i]:.1f} Hz {x[i]:.1f} dB" for i in at))
@@ -99,9 +100,9 @@ def levels():
                 print("   VIBRATO" if vibrato else "   CHORUS ", np.round(20 * np.log10(y), 2).tolist())
 
 VOLTS = [.2, .5, 1, 1.5, 2, 4]
-def harmonic(volts, vibrato, hz=1000, turns=20):
+def harmonic(volts, vibrato, hz=1000, turns=20, **changed):
     step = 1 / hz / 400
-    d = run(net(source=f"SIN(0 {volts} {hz})", vibrato=vibrato), f"tran {step} {3 + turns / hz} 3 {step}", "v(v)" if vibrato else "v(o)")
+    d = run(net(source=f"SIN(0 {volts} {hz})", vibrato=vibrato, **changed), f"tran {step} {3 + turns / hz} 3 {step}", "v(v)" if vibrato else "v(o)")
     at = d[0, 0] + np.arange(8000) / 8000 * turns / hz
     return np.abs(np.fft.rfft(np.interp(at, d[:, 0], d[:, 1])))[[turns * n for n in range(1, 6)]] / 4000
 def harmonics():
@@ -110,6 +111,15 @@ def harmonics():
         for vibrato in (False, True):
             for volts, x in zip(VOLTS, pool.map(lambda v: harmonic(v, vibrato), VOLTS)):
                 print(f"  {volts} V in, {'VIBRATO' if vibrato else 'CHORUS'}: {x[0]:.4f}", np.round(20 * np.log10(x[1:] / x[0]), 1).tolist())
+
+def early():
+    print("what the Early effect changes: dB with it less without it")
+    for vibrato in (False, True):
+        y = [[run(net(vibrato=vibrato, early=e), f"ac lin 1 {f} {f}", "vm(v)" if vibrato else "vm(o)")[0][1] for f in HERTZ] for e in ("VAF=100", "")]
+        print("   VIBRATO" if vibrato else "   CHORUS ", np.round(20 * np.log10(np.divide(*y)), 2).tolist(), "at", HERTZ, "Hz")
+        for volts in (.5, 1, 2):
+            a, b = (20 * np.log10(harmonic(volts, vibrato, early=e)[:3]) for e in ("VAF=100", ""))
+            print(f"     {volts} V in: tone, 2nd and 3rd harmonic", np.round(a - b, 2).tolist())
 
 def oscillator_net(pot, farads=1e-6, bias=2.2e6, supply=21, gain=200, series=4.7e3):
     """Two transistors, three capacitors and a double 100 k pedal; what it drives is the intensity knob and the lamp's transistor."""
@@ -159,4 +169,4 @@ def oscillator():
     for i, name in enumerate(changes): print(f"  {name}: {found[2 * i]}; {found[2 * i + 1]}")
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["rest", "gains", "notches", "levels", "harmonics"]: globals()[name]()
+    for name in sys.argv[1:] or ["rest", "gains", "notches", "levels", "harmonics", "early"]: globals()[name]()

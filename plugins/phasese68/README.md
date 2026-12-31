@@ -14,7 +14,7 @@ Not tried in Logic yet.
 - **INTENSITY** sets how far the bulb swings. Up to nearly 2 on its scale nothing moves, by our reading of the measured original. The faster the speed, the less the bulb can follow.
 - **CHORUS or VIBRATO:** CHORUS mixes the moved sound with the dry one, and has the notches. VIBRATO is the moved sound alone, which wavers in pitch.
 - **VOLUME** at 7.5, where it starts, is as loud as the sound that comes in. CHORUS is a little softer, because of what it cuts.
-- **CANCEL** switches the bulb off, as the pedal's switch does. The sound still goes through the box, so it isn't quite the dry one: use your music software's bypass for that.
+- **CANCEL** switches the bulb off, as the pedal's switch does. The sound still goes through the box, and in CHORUS a notch stays near 80 Hz, so it isn't quite the dry one: use your music software's bypass for that.
 
 The red lamp shows that it is on, and doesn't pulse. A loud sound gets a little dirty, a soft one stays clean: turn its track down for less.
 

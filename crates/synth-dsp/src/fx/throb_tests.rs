@@ -1,4 +1,5 @@
 use super::*;
+use crate::steps::Steps;
 use std::f64::consts::TAU;
 
 /// The ends of the sensors' ranges and their means, as the paper measured them: its table 1.
@@ -34,9 +35,13 @@ fn level(x: &[f32], sr: f32, hz: f32) -> f32 {
 }
 /// Where it cuts and how deep, from 100 Hz up.
 fn notches(sr: f32, ohms: [f32; 4]) -> Vec<(f32, f32)> {
+    notches_from(100.0, sr, ohms)
+}
+fn notches_from(lowest: f32, sr: f32, ohms: [f32; 4]) -> Vec<(f32, f32)> {
     let x = answer(sr, ohms, false);
-    let x = &x[..x.len() / 4];
-    let at = |i: i32| 100.0 * 1.012f32.powi(i);
+    // low ones need longer to show
+    let x = &x[..if lowest < 100.0 { x.len() } else { x.len() / 4 }];
+    let at = |i: i32| lowest * 1.012f32.powi(i);
     let y: Vec<f32> = (0..).map(at).take_while(|hz| *hz < 0.45 * sr).map(|hz| level(x, sr, hz)).collect();
     // deeper than 6 dB, and the lowest for a tenth of an octave either way
     (6..y.len() - 6).filter(|i| y[*i] < -6.0 && y[i - 6..i + 7].iter().all(|x| *x >= y[*i])).map(|i| (at(i as i32), y[i])).collect()
@@ -95,6 +100,26 @@ fn the_code_is_that_of_the_circuit() {
         assert!(Path::new(2.0 * rate).steps.is_written(), "{rate}");
     }
 }
+/// The code and the lists say the same to the last bit, also when overdriven. Opening transistors at once changes no more than the rounds leave open; in
+/// noise it is what finds every sample.
+#[test]
+fn code_lists_and_short_cuts_agree() {
+    let play = |noisy: f64, change: fn(&mut Steps<2>)| {
+        let mut path = Path::new(96_000.0);
+        path.sensors(Throb::conducted(BRIGHT));
+        change(&mut path.steps);
+        let mut noise = crate::Noise::new(5);
+        let y: Vec<_> = (0..48_000).map(|i| path.process([2.5 * (TAU * 147.0 * i as f64 / 96_000.0).sin(), noisy * noise.next() as f64])).collect();
+        (y, path.troubles()[1])
+    };
+    let far = |a: &[[[f64; 2]; 2]], b: &[[[f64; 2]; 2]]| a.iter().flatten().flatten().zip(b.iter().flatten().flatten()).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
+    let (code, missed) = play(0.5, |_| ());
+    assert!(missed == 0 && code == play(0.5, |s| s.by_lists()).0);
+    let other = far(&code, &play(0.5, |s| s.opens_at(1e-5)).0);
+    let none = far(&play(0.0, |_| ()).0, &play(0.0, |s| s.opens_at(f64::INFINITY)).0);
+    println!("opened elsewhere {other:.1e} V, not at once {none:.1e} V");
+    assert!(other < 1e-4 && none < 1e-4);
+}
 /// A nudge that nobody could hear changes nothing that anybody could.
 #[test]
 fn a_microvolt_is_not_heard() {
@@ -138,7 +163,7 @@ fn what_it_costs() {
     let chord = |i: usize| [110.0, 164.8, 220.0, 277.2].iter().enumerate().map(|(k, hz)| ((hz * (1.0 + 0.001 * k as f64) * i as f64 / 48000.0).fract() as f32 - 0.5) * 0.5).sum::<f32>();
     let mut noise = crate::Noise::new(3);
     let noise: Vec<f32> = (0..96_000).map(|_| noise.next()).collect();
-    for (name, loud) in [("chord", 0.1), ("chord", 0.4), ("chord", 1.0), ("chord", 3.0), ("noise", 0.1), ("noise", 1.0)] {
+    for (name, loud) in [("chord", 0.1), ("chord", 0.4), ("chord", 1.0), ("chord", 3.0), ("noise", 0.1), ("noise", 1.0), ("noise", 3.0)] {
         let mut t = Throb::new(48000.0);
         let mut l: Vec<f32> = (0..96_000).map(|i| loud * if name == "chord" { chord(i) } else { noise[i] }).collect();
         let mut r: Vec<f32> = l.iter().map(|x| 0.9 * x).collect();
@@ -161,6 +186,9 @@ fn the_notches_are_where_the_circuit_has_them() {
         assert!(bright.len() == 2 && (bright[0].0 / 167.0 - 1.0).abs() < 0.05 && (bright[1].0 / 9500.0 - 1.0).abs() < 0.05);
         assert!((bright[1].1 + 16.5).abs() < 1.5);
         assert!(notches(sr, DARK).is_empty());
+        let dark = notches_from(12.0, sr, DARK);
+        println!("  dark {dark:.1?}");
+        assert!(dark.len() == 2 && (dark[0].0 / 21.6 - 1.0).abs() < 0.05 && (dark[1].0 / 95.0 - 1.0).abs() < 0.05);
         // the bass that the capacitor beside the sensor keeps back, and the treble that the uneven sides add
         let wet = answer(sr, BRIGHT, true);
         let [bass, treble] = [50.0, 10_000.0].map(|hz| level(&wet, sr, hz) - 20.0 * 0.891f32.log10());
@@ -231,13 +259,16 @@ fn the_notch_takes_the_path_of_the_real_ones() {
     }
 }
 
-/// The lamp off leaves the sensors to go dark: the notches sink below hearing.
+/// The lamp off leaves the sensors to go dark: the notches sink to where only a bass has something for them.
 #[test]
-fn cancel_puts_the_notches_out_of_hearing() {
+fn cancel_leaves_one_notch_in_the_bass() {
     let mut light = Light::new();
     for _ in 0..(3.0 / STEP) as usize { light.step(4.0, 1.0, true, STEP) }
     println!("{:?}", light.ohms());
     assert!(light.ohms().iter().zip(DARK).all(|(r, dark)| *r > 0.6 * dark) && notches(48000.0, light.ohms()).is_empty());
+    let left = notches_from(12.0, 48000.0, light.ohms());
+    println!("{left:.1?}");
+    assert!((60.0..100.0).contains(&left.last().unwrap().0));
 }
 
 #[test]
@@ -286,6 +317,21 @@ fn it_does_not_click_at_any_speed() {
     }
 }
 
+/// The host is told when it has nothing more to say: after that nothing is left that would click if it stopped there.
+#[test]
+fn it_is_at_rest_when_its_tail_ends() {
+    for (loud, most) in [(1.0, 1e-5), (3.0, 3e-3)] {
+        let mut t = Throb::new(48000.0);
+        let mut l: Vec<f32> = (0..96_000).map(|i| loud * (TAU * 110.0 * i as f64 / 48000.0).sin() as f32).collect();
+        let mut r = l.clone();
+        t.run(&knobs(1.3, 1.0, false), &mut l, &mut r);
+        let (mut l, mut r) = (vec![0.0; (TAIL_S * 48000.0) as usize], vec![0.0; (TAIL_S * 48000.0) as usize]);
+        t.run(&knobs(1.3, 1.0, false), &mut l, &mut r);
+        let left = l[l.len() - 480..].iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        println!("{loud}: {left:.1e}");
+        assert!(left < most);
+    }
+}
 #[test]
 fn how_loud_it_is() {
     let (mut noise, mut pink) = (crate::Noise::new(7), crate::Pink::default());

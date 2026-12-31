@@ -9,7 +9,7 @@ The name: Se for Shin-ei, 68 for the year of its manual. Diagram: [phase-se68-fl
 |---|---|
 | Darabundit, Wedelich and Bischoff, [Digital Grey Box Model of the Uni-Vibe](https://ccrma.stanford.edu/~champ/files/DAFx2019_paper_31.pdf), DAFx-19, CC BY 3.0: "the paper" | one unit's gains, capacitors and range of each light sensor (table 1); one sensor's movement at 4 Hz (figure 8); noise through the pedal (figure 9) |
 | R. G. Keen, [The Technology of the Univibe](http://www.geofex.com/Article_Folders/univibe/univtech.htm), 1998 | drawings of every section, with the values that the paper's own drawing leaves out |
-| General Guitar Gadgets' Neo-Vibe, a clone after Keen's drawings: its build document | a parts list, and the voltages that a built one has |
+| General Guitar Gadgets' [Neo-Vibe](https://generalguitargadgets.com/effects-projects/modulationecho/univibe/), a clone after Keen's drawings: its build document | a parts list, and the voltages that a built one has |
 | Photographs of the pedal and its foot control, among them [one of the EMP Museum's](https://commons.wikimedia.org/wiki/File:Shin-ei_Uni-Vibe_%281968%29,_Jimi_Hendrix,_EMP_Museum.jpg) | the panel: what is where, its colours and its lettering. The artwork is ours |
 
 The paper's authors measured each sensor at 14 speeds and 11 intensities and stored 640 curves made from that. Those aren't published, so ours is a model fitted to what is.
@@ -36,8 +36,8 @@ The sound goes through the circuit itself, solved part by part at each step: ten
 | The resistor between the preamp's two emitters | Keen's text: 3.9 k. His drawing and the Neo-Vibe's parts list: 3.3 k | 3.3 k | the first stage's capacitor side was measured 1.10 times as loud as its sensor side. The circuit gives 1.08 with 3.3 k and 0.96 with 3.9 k |
 | Why a stage's two sides aren't equally loud | the paper measured it, 1.10 to 1.15 between them, and has no reason | the circuit does it by itself: 1.08 to 1.14 | the 100 k and 47 k that set each base's voltage hang on the emitter through 1 µF and load it, and not the collector. So the measured gains aren't put in any more: they check the circuit |
 | Which stage has the 470 pF | Keen's drawing: the last. The paper, and Keen's text: the third | the third | the sensors were measured in the paper's order. Exchanging the two moves the notches by 3 % at most |
-| The supply of the sound's half | Keen 16 V, the Neo-Vibe 15 V, the paper 17 V | 16 V | the other values are Keen's. It decides only how loud a sound may be before it clips, by about 6 % a volt |
-| The transistors | Keen: 2SC539 and 2SC828 | one kind, with a gain of 300 | from 100 to 500 a stage's two sides change by 1 % at most |
+| The supply of the sound's half | Keen 16 V, the Neo-Vibe 15 V, the paper 17 V | 16 V | the other values are Keen's. It decides only how loud a sound may be before it clips, by 3 to 9 % a volt |
+| The transistors | Keen: 2SC539 and 2SC828 | one kind, with a gain of 300 | from 100 to 500 a stage's two sides change by 1.2 % at most |
 | The voltages at rest | the Neo-Vibe's drawing: 10.9 V at a stage's collector, 4.1 at its emitter, 6.1 and 5.4 in the last | 11.4, 3.7, 6.0 and 5.4 at its 15 V | the last stage agrees. The others are 0.5 V off, not explained: that drawing has 4.1 V at a base and at its emitter, and both can't be right |
 | How fast the oscillator goes | calculated from Keen's drawing 4.3 Hz, measured 7.6 | 7.6 Hz | the measured unit decides. See [the oscillator](#the-oscillator) |
 | The paper's equation 20 | lacks a factor, the tan() of the corner | not used | as printed the stages are 86 dB too loud at 1 kHz, with the sensors at their mean and at 48 kHz |
@@ -55,11 +55,11 @@ From the whole circuit in ngspice with [`vibe_circuit.py`](../scripts/vibe_circu
 
 | Lamp | Lower notch | Upper notch |
 |---|---|---|
-| Dark | below hearing | 33 Hz |
+| Dark | 22 Hz | 95 Hz |
 | Sensors at their mean | 24 Hz | 437 Hz |
 | Bright | 168 Hz | 9.5 kHz |
 
-So for most of a sweep only one notch is heard, and the second comes in from below as the lamp flashes. In the paper's plot of a real unit, at INTENSITY 7 and not at the end, the upper one peaks at 6 to 8 kHz, read by eye.
+So for most of a sweep only one notch is heard, and in the dark only a bass has something for it; and the second comes in from below as the lamp flashes. In the paper's plot of a real unit, at INTENSITY 7 and not at the end, the upper one peaks at 6 to 8 kHz, read by eye.
 The formula in the paper, which leaves out what loads each base, puts the notch at the mean at 412 Hz ([`vibe_notches.py`](../scripts/vibe_notches.py)). The lamp and the sensors below were fitted with that formula.
 The upper notch is 16 to 17 dB deep and not bottomless, because a stage's two sides aren't equally loud. The same inequality lifts the wet sound by about 3 dB at the top, and the 1 µF capacitors cut its bass when the lamp is bright: at 50 Hz it is about 3 dB below the dry sound.
 That is the throb.
@@ -78,7 +78,7 @@ The values were found by [`vibe_lamp.py`](../scripts/vibe_lamp.py), which moves 
 | The same at INTENSITY 2 | 0.34 M | 13 % more |
 | The same: when it passes four values as it falls, and as it rises | | about 2/64 of a turn too soon; within 1.3/64 |
 | Figure 9: the upper notch's highest point at 2 Hz and INTENSITY 7 | 6.9 kHz | 5.7 kHz; 5.6 through the circuit |
-| **Not fitted:** when that notch passes 627, 1186, 2725 and 3792 Hz, before and after its highest point | | on the way up 2.3 to 2.6/64 of a turn too late, on the way down within 1.1/64 |
+| **Not fitted:** when that notch passes 627, 1186, 2725 and 3792 Hz, before and after its highest point | | on the way up 2.3 to 2.6/64 of a turn too late, on the way down within 1.2/64 |
 
 - **INTENSITY's scale is our reading of the paper.** Its text gives the knob the marks 1 to 9 with a minimum and a maximum, and figure 8 runs from 1 to 10. Its 640 curves are ten intensities at 64 speeds, and it used the minimum to measure the noise; so we take 10 for the maximum, and the numbers here are those on the panel.
 - **A first version failed its check.** Fitted to table 1 and figure 8 alone, with all of figure 9 kept out, the notch got up to 2.6 kHz, not 6.9. It has since had a least resistance for each sensor and an oscillator strength that is fitted and not guessed, and the notch's highest point is part of the fit.
@@ -110,13 +110,13 @@ By the tests in `crates/synth-dsp/src/fx/throb_tests.rs` and the check `phasese6
 
 - **The circuit against ngspice,** a simulator that shares no code with ours, in CHORUS and VIBRATO: within 0.1 dB from 30 Hz to 8 kHz with the sensors at their mean and bright, and 0.5 dB on the flank of the upper notch.
   With a 1 kHz tone of 0.5 to 4 V the tone agrees within 1 %, and its second and third harmonics within 1 dB.
-- **Notches,** the sensors held still, at 44.1, 48 and 96 kHz: 439 Hz at the mean, where ngspice has 437; 167 Hz and 9.2 to 9.4 kHz when bright, where it has 168 Hz and 9.5 kHz. They are 16 dB deep.
+- **Notches,** the sensors held still, at 44.1, 48 and 96 kHz: 439 Hz at the mean, where ngspice has 437; 167 Hz and 9.2 to 9.4 kHz when bright, where it has 168 Hz and 9.5 kHz. The upper one is 16 dB deep and the lower one, when bright, 34.
 - **Folding,** at full scale and 48 kHz: what comes back is 70 dB below a tone of 3.1 kHz, 59 below one of 5 kHz and 50 at 9 and 11 kHz. Little music has tones that high and that loud. Going to double rate and back passes sound evenly up to 0.445 of the host's rate, 21 kHz at 48.
-- **Clicks:** none at any speed at full INTENSITY, with a low note up to full scale and in the silence after it. After sounds 10 dB louder than full scale the preamp takes some seconds to find its rest again, a drift far below hearing.
+- **Clicks:** none at any speed at full INTENSITY, with a low note up to full scale and in the silence after it. After a sound 10 dB louder than full scale the preamp takes some seconds to find its rest again: the output drifts, too slowly to be heard as a tone, from 23 dB below full scale after one second. So the host is told of a tail of 6 s, after which 80 dB are gone.
 - **What could throw it off:** noise 30 dB over full scale with the sensors jumping, and input that is no number. Every sample was solved.
-- **Loudness** with pink noise: CHORUS 1.9 dB softer than what comes in, VIBRATO as loud.
-- **CANCEL** sends the sensors to 4 to 15 M and the notches below 100 Hz.
-- **Cost:** 5.5 to 7 % of one core of an M5 Pro for a chord in stereo, 10 % if that is 10 dB over full scale, and 13 % for white noise at full scale. It runs on for some seconds after a sound, until the circuit is at rest.
+- **Loudness** with pink noise: CHORUS 1.8 dB softer than what comes in, VIBRATO as loud.
+- **CANCEL** sends the sensors to 4 to 15 M. In CHORUS one notch stays at about 80 Hz, 17 dB deep, which a bass shows.
+- **Cost:** 5.5 to 7 % of one core of an M5 Pro for a chord in stereo, 10 % if that is 10 dB over full scale, 13 % for white noise at full scale and 48 % for white noise 10 dB over it, the worst we found. It runs on for some seconds after a sound, until the circuit is at rest.
 - **Silence:** after 50 ms of it the effect rests and the lamp waits, so the next note starts where the pulse stood.
 
 ## Against a recording of a real one

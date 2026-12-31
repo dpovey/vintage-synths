@@ -32,7 +32,7 @@ struct Moving { sensors: [Which; 4], volume: [Which; 2] }
 fn sound_path() -> (Circuit, [In; 2], [Out; 2], Moving) {
     let mut c = Circuit::default();
     let (input, supply) = (c.source(), c.source());
-    // without the Early effect: `scripts/vibe_circuit.py` finds 0.1 dB between with and without. The fixed resistor that stands for it elsewhere makes these
+    // without the Early effect: in `scripts/vibe_circuit.py` (early) it changes levels by 0.1 dB. The fixed resistor that stands for it elsewhere makes these
     // stages clip 0.4 dB too soon
     let transistor = |c: &mut Circuit, b: Node, k: Node, e: Node| { c.npn(b, k, e, LEAK_A, GAIN, REVERSE); };
 

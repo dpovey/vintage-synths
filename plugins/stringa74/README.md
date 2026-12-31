@@ -47,6 +47,7 @@ Faders: the bass volume, crescendo, sustain, all the registers but the horn, and
 
 ## What differs from the original
 
+- **Not known:** how hard a key drives the brass. Its transistors are calculated from the drawing and run out of room as you add keys, but the chip that feeds them has no data sheet that we found.
 - **Ours:** the wheels, keys beyond the original's 49, and stereo: the ensemble's three copies stand left, centre and right.
 
 The circuit is taken from the service manual, and tone and ensemble are checked against recordings of real units. Whole patches have not been compared with

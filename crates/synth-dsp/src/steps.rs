@@ -235,7 +235,8 @@ impl<const N: usize> Steps<N> {
     pub fn new(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64) -> Option<Self> {
         Self::made(c, inputs, outputs, sample_rate, None)
     }
-    /// The same, going by code that was written from this circuit instead of by the lists. If the circuit is another one by now it goes by the lists.
+    /// The same, going by code that was written from this circuit instead of by the lists. It goes by the lists if the circuit is another one by now, or if a
+    /// part conducts exactly 1 at this sample rate, as 1 uF does at 500 kHz: then a sum less is needed.
     pub fn by(written: Written<N>, c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64) -> Option<Self> {
         let made = |order| Self::made(c, inputs, outputs, sample_rate, Some(order));
         match made(written.order) {
@@ -372,12 +373,17 @@ impl<const N: usize> Steps<N> {
         text.bytes().fold(0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3))
     }
     /// A diode or junction that opens goes to the volts at which it conducts so much at once, instead of creeping up to them: for a circuit that is overdriven,
-    /// where such a sample would otherwise take more rounds than it gets. The answers are the same. Choose less than what the parts carry at rest.
+    /// where such a sample would otherwise take more rounds than it gets, or be missed. An answer that both ways find is the same. Choose less than what the parts carry at rest,
+    /// and call it again if their sizes change.
     pub fn opens_at(&mut self, amperes: f64) {
         for p in &mut self.parts { if let Curve::Diode(volts) = p.curve { p.knee = volts * (amperes / self.r[p.size as usize][0]).ln() } }
     }
     pub fn is_written(&self) -> bool {
         self.written.is_some()
+    }
+    #[cfg(test)]
+    pub(crate) fn by_lists(&mut self) {
+        self.written = None;
     }
     /// The lists as Rust code, to go into a file: for a circuit that is always the same, and too slow otherwise.
     pub fn write(&self) -> String {

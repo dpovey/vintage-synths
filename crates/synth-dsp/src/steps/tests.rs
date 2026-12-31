@@ -254,3 +254,23 @@ fn a_switch_without_an_input_falls_to_a_side() {
     let (s, m) = (steps.output(0)[0], module.output(0));
     assert!(s.abs() > 0.1 && (s - m).abs() < 1e-4 && steps.missed == 0, "{s} {m}");
 }
+
+/// Code that was written from another circuit is left alone.
+#[test]
+fn old_code_is_not_used() {
+    let mut c = Circuit::default();
+    let (input, a) = (c.source(), c.node());
+    c.resistor(input, a, 10e3);
+    c.capacitor(a, GROUND, 1e-6);
+    c.diode(a, GROUND, 2.5e-9, 0.045);
+    let never: fn(&mut [[f64; 1]]) = |_| panic!("the code of another circuit");
+    let (ins, outs) = ([In::Volts(input)], [Out::Volts(a, GROUND)]);
+    for order in [&[][..], &[(0, 0), (1, 1)], &[(1, 1), (0, 0)], &[(5, 5), (6, 6)]] {
+        let (mut old, mut new) = (Steps::by(Written { mark: 1, order: order.to_vec().leak(), lists: [never; 3] }, &c, &ins, &outs, SR).unwrap(), Steps::<1>::new(&c, &ins, &outs, SR).unwrap());
+        assert!(!old.is_written());
+        for i in 0..1000 {
+            for s in [&mut old, &mut new] { s.input(0, 0, (i as f64 * 0.1).sin()); s.process() }
+            assert!((old.output(0)[0] - new.output(0)[0]).abs() < 1e-9);
+        }
+    }
+}

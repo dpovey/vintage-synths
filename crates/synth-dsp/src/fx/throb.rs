@@ -27,8 +27,8 @@ pub const INFO: Info = Info {
     ],
     make: |sr| Box::new(Throb::new(sr)),
 };
-/// With the lamp off, the second stage's capacitor takes this long to let go of what it holds.
-pub const TAIL_S: f32 = 1.0;
+/// How long the circuit takes to come to rest: 100 dB down after full scale, and far enough after a sound that was too loud, which moves the preamplifier's bias.
+pub const TAIL_S: f32 = 6.0;
 /// The volume at which a sound whose two halves are in step is as loud as it came: an assumption, with room to turn it up.
 const EVEN: f32 = 0.75;
 
