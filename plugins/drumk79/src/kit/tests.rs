@@ -77,12 +77,12 @@ fn db(a: f32, b: f32) -> f32 { 20.0 * (a / b).log10() }
 
 /// Volts over the loudest 5 ms and the four times, as calculated: from the drawing, but for the congas, the hi-hats and the cymbal with the values that are
 /// set to the recording. A time may be a tenth or 5 ms off. What the note says it misses is let through here, and the congas'
-/// second time, which this filter puts later than the note's: 199 ms for 187.
+/// second time, which this filter puts later than the note's: 199 ms for 188.
 #[test]
 fn level_and_times_are_the_drawn_circuits() {
     let cases: [(&str, Drum, bool, usize, f32, [f32; 4], [f32; 4]); 12] = [
         ("bass drum", Drum::Bass, false, 1, 2.330, [60.0, 112.0, 164.0, 216.0], [0.0; 4]),
-        ("snare drum", Drum::Snare, false, 16, 1.558, [38.0, 78.0, 102.0, 120.0], [18.0, 14.0, 0.0, 0.0]),
+        ("snare drum", Drum::Snare, false, 16, 1.558, [38.0, 78.0, 102.0, 120.0], [0.0; 4]),
         ("low tom", Drum::Low, false, 1, 1.811, [74.0, 148.0, 224.0, 303.0], [0.0; 4]),
         ("high tom", Drum::High, false, 1, 1.080, [54.0, 110.0, 168.0, 226.0], [0.0; 4]),
         ("low conga", Drum::Low, true, 16, 1.875, [76.0, 176.0, 313.0, 400.0], [12.0, 25.0, 0.0, 0.0]),
@@ -312,4 +312,67 @@ fn the_cow_bell_folds_back_little() {
     let (at, worst) = here.iter().zip(&there).map(|(a, b)| a - 1.26 * b).enumerate().fold((0, 0.0), |a, b| if b.1 > a.1 { b } else { a });
     println!("{:.1} dB at {} Hz", 20.0 * (worst / top).log10(), 210 + 20 * at);
     assert!(worst < 3e-3 * top);
+}
+
+/// The snare drum and a conga are solved sample by sample. Struck at the original's pace, by fast keys and far faster than any, at the ends of their knobs,
+/// no sample is left unsolved; and a microvolt more of noise, once, is forgotten, so that none hangs on chance.
+#[test]
+fn every_sample_is_solved_and_none_by_chance() {
+    for sr in [88200.0f32, 96000.0, 192000.0] {
+        for (tune, decay) in [(0.5, 0.5), (0.0, 1.0), (1.0, 0.0)] {
+            for gap in [0.11f32, 0.02, 0.003] {
+                let run = |nudge: f32| {
+                    let (mut noise, mut snare, mut tom) = (Hiss::new(sr), Snare::new(sr), Tom::new(true, sr));
+                    let x: Vec<_> = (0..(0.5 * sr) as usize).map(|i| {
+                        if i % (gap * sr) as usize == 0 {
+                            snare.wires.hit(0.06, sr);
+                            tom.hit(true, 0.06, sr);
+                        }
+                        let (white, low) = noise.next();
+                        let more = if i == (0.22 * sr) as usize { nudge } else { 0.0 };
+                        [snare.next(white + more, tune, decay, sr), tom.next(low + more, tune, decay, sr)]
+                    }).collect();
+                    assert_eq!((snare.wires.net.missed, tom.slap.net.missed), (0, 0), "{sr} {tune} {decay} {gap}");
+                    x
+                };
+                let (a, b) = (run(0.0), run(1e-6));
+                let late = (0.3 * sr) as usize;
+                let apart = a[late..].iter().flatten().zip(b[late..].iter().flatten()).fold(0.0f32, |z, (a, b)| z.max((a - b).abs()));
+                assert!(apart < 1e-4, "{sr} {tune} {decay} {gap}: {apart} V");
+            }
+        }
+    }
+}
+
+/// A tom's stroke soon after a conga's, or the other way round, finds the line as far back up as one after its own kind does.
+#[test]
+fn a_conga_after_a_tom_finds_the_line_where_it_is() {
+    let sr = 96000.0;
+    let again = |first: bool, then: bool| {
+        let mut tom = Tom::new(false, sr);
+        tom.hit(first, 0.06, sr);
+        for _ in 0..960 { tom.next(0.0, 0.5, 0.5, sr); }
+        tom.hit(then, 0.06, sr);
+        (0..20).map(|_| if then { tom.slap.next(0.0)[1] } else { tom.strike.next(0.0).1 }).fold(0.0f32, |a, x| a.min(x))
+    };
+    for then in [false, true] {
+        let (same, other) = (again(then, then), again(!then, then));
+        println!("{same} V, {other} V");
+        assert!(db(other, same).abs() < 1.0);
+    }
+}
+
+/// The line has 300 ohms, and a conga's slap hangs on it as well as its filter: together they pull it down more slowly than a tom does by itself.
+#[test]
+fn the_slap_softens_the_stroke() {
+    let sr = 200000.0;
+    let first = |conga: bool| {
+        let mut tom = Tom::new(true, sr);
+        tom.hit(conga, 0.06, sr);
+        if conga { tom.slap.next(0.0)[0] } else { tom.strike.next(0.0).0 }
+    };
+    let (tom, conga) = (first(false), first(true));
+    println!("{tom} V, {conga} V");
+    // calculated: -2.4 V after 5 us
+    assert!((conga + 2.4).abs() < 0.15 && tom < -4.0);
 }

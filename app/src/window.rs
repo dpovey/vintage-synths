@@ -85,7 +85,7 @@ impl Tour {
 /// The README says the same.
 const OURS: &str = "An independent project, not made or endorsed by the makers of the originals. Their names belong to their owners.";
 /// Steinberg asks for this, its logo, and the sign at the first mention wherever VST is named. The words are in the logo too, but small.
-const VST: &str = "The plug-ins that come with the app are Audio Units, VST® 3 and CLAP. VST is a registered trademark of Steinberg Media Technologies GmbH.";
+const VST: &str = "The plug-ins that come with the app are Audio Units and VST® 3. VST is a registered trademark of Steinberg Media Technologies GmbH.";
 const VST_LOGO: &[u8] = include_bytes!("../../docs/vst-compatible.png");
 const NOTICES: &str = include_str!("../../THIRD-PARTY.txt");
 

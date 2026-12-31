@@ -5,6 +5,7 @@ pub mod around;
 pub mod bass_filter;
 pub mod cascade;
 pub mod chorus;
+pub mod chop;
 pub mod circuit;
 pub mod companded;
 pub mod diode;

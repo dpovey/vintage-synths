@@ -11,7 +11,7 @@ A circuit is written once, as blocks: parts in a row, beside each other, across 
 - **are drawn:** `synth_schematic::Sheet` lays them out and `page` makes the page.
 
 So a value that changes in the code changes in the drawing. Parts that a linear circuit can't hold (the charging diode, the transistor that chops, LEVEL's
-amplifier) are blocks too, but only drawn: the voice calculates those itself, with the same values where they are constants of the block.
+amplifier) are blocks too, but only drawn. The voice adds the transistor to the circuit itself, with the block's values (`Chopper::chop`), and calculates the other two, with the same values where they are constants of the block.
 
 ## Draw another circuit
 

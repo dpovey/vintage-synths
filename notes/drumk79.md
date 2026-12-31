@@ -20,10 +20,12 @@ and what Drum-K79 does.
 ## Three kinds of circuit
 
 - **A filter that rings when it is struck** (bass drum, snare's body, toms, congas, rim shot, claves, the cymbal's low part). An op-amp with a bridged T in its feedback. All seven are one
-  piece of code with two capacitors as its state: the output is `plus + a - b`, held between the supply's limits, and the middle of the T is `output + b`. Holding it matters: rim shot and
-  claves are driven far past the limits. The op-amp's speed would be a third; its effect on pitch and decay is worked out beforehand and put into the parts' values.
+  piece of code whose state is two capacitors and the op-amp's output, held between the supply's limits. Holding it matters: rim shot and claves are driven far past the limits. The op-amp has the drawn one's
+  speed, gain 1 MHz / f. The high tom's filter by itself rings 0.7 % lower for it, and by as much whatever is across it, so a correction worked out beforehand holds at one loudness only: it left the high conga 0.7 % sharp while loud.
 - **Two transistors on top of each other** (cymbal, both hi-hats, cow bell). The upper one is switched by metal tones and the lower one lets through what an envelope says.
-- **A transistor used as a resistor** (the snare's wires, the congas' slap). An envelope at its base decides how much noise reaches the mixer.
+- **A transistor used as a resistor** (the snare's wires, the congas' slap). An envelope at its base decides how much noise reaches the mixer. Each is one circuit for the [solver](circuit-solver.md), from the line that strikes
+  the drum to its output amplifier. Two things that are easily left out count there: the line's 300 Ω, which stroke and noise share, and the output amplifier's speed. Behind the snare's transistor that amplifier's input is not a
+  ground but some 2 kΩ with 75 mH across. With an ideal amplifier 360 to 720 Hz was 6 dB strong and the first fall took 58 ms for 38.
 
 The metal tones come from eight square-wave oscillators, paired by exclusive-or gates. In the upper transistor they turn into on and off again, at moments that depend on a charge which
 drifts between edges. Those moments are calculated exactly rather than sample by sample, and each edge is then rounded, so that little folds back below half the sample rate.
@@ -105,19 +107,19 @@ oscillator pitches, and for the congas and the cymbal with the values set to the
 | Drum | Level | Pitch | Times, ms | What misses |
 |---|---|---|---|---|
 | Bass drum | 0.0 dB | within 0.2 % | 60, 112, 164, 216 (60, 112, 164, 216) | nothing |
-| Low tom | −0.2 | 0.6 % | 74, 148, 224, 304 (74, 148, 224, 303) | nothing |
-| High tom | −0.1 | 0.3 % | 53, 110, 168, 226 (54, 110, 168, 226) | nothing |
-| Rim shot | −1.0 | 0.1 % | 9, 13, 16, 20 (8, 13, 16, 20) | nothing |
-| Claves | −0.2 | 0.1 % | 10, 12, 12, **18** (9, 11, 13, 20) | the last time, by 2 ms |
-| Low conga | +1.2 | 0.6 % | 80, 187, 310, 398 (76, 176, 313, 400) | nothing |
-| High conga | +0.2 | **1.4 %** at 50 ms | **78**, 246, 356, 428 (92, 240, 350, 424) | its first time, and pitch while the slap's noise is on. Against the recording its pitch is within what differs between strokes |
-| Snare drum | −1.7 | 0.4 % | **54, 89**, 109, 126 (38, 78, 102, 120) | 360 to 720 Hz is **4.9 dB** strong at 10 to 30 ms, so its loud part lasts longer |
+| Low tom | −0.2 | 0.7 % | 74, 148, 225, 306 (74, 148, 224, 303) | nothing |
+| High tom | −0.1 | 0.1 % | 54, 110, 168, 226 (54, 110, 168, 226) | nothing |
+| Rim shot | −0.9 | 0.1 % | 8, 13, 16, 20 (8, 13, 16, 20) | nothing |
+| Claves | −0.2 | 0.1 % | 9, 11, 12, **17** (9, 11, 13, 20) | the last time, by 3 ms. The first 11 ms are within 0.3 dB; what comes after is 30 dB down |
+| Low conga | 0.0 | 0.7 % | 80, 188, 310, 396 (76, 176, 313, 400) | nothing |
+| High conga | 0.0 | **1.2 %** at 50 ms | **78**, 245, 355, 428 (92, 240, 350, 424) | by chance: other draws of 16 strokes move the drawn first time between 67 and 106 ms and its pitch by 3 %. With the same noise on both sides every octave from 90 Hz to 11 kHz is within 0.4 dB (compared once; no script is kept) |
+| Snare drum | +0.6 | 0.1 % | 42, 81, 102, 122 (38, 78, 102, 120) | nothing. With the same noise on both sides, octaves up to 11 kHz are within 0.4 dB, and the one above 0.5 |
 | Cow bell | +0.3 | as printed | 48, 94, 123, **158** (50, 96, 126, 142) | the end fades slower, 40 dB down |
 | Closed hi-hat | +0.7 | as recorded | **34**, 68, **99, 113** (44, 72, 88, 98) | up to 2.5 dB strong at first, so 10 dB below that comes sooner. The recorded unit takes 33 ms |
 | Open hi-hat | −0.4 | as recorded | 186, 232, 269, 285 (196, 240, 263, 277) | nothing |
 | Cymbal | −0.1 | as recorded | **87**, 198, 278, **569** (60, 180, 283, 499) | the first and the last time. The recorded unit takes 96, 198 and 280 ms to the first three |
 
-Octave by octave, every other band is within 3 dB until it is 30 dB down, but for the one from 2.9 kHz in the first 10 ms: it is 3.2 to 3.3 dB strong in the congas and the hi-hats, 19 to 29 dB below their strongest.
+Octave by octave, every other band is within 3 dB until it is 30 dB down, but for the one from 2.9 kHz in the first 10 ms: it is 3.2 dB strong in the hi-hats, 19 dB below their strongest.
 
 The rest was tested in the plug-in:
 
@@ -127,7 +129,8 @@ The rest was tested in the plug-in:
 - **44.1, 48 and 96 kHz** give the same level within 0.3 dB, and times within 5 ms, but for the cymbal's last, which is 7 ms later at 44.1 kHz than at 48.
 - **What folds back:** nothing between the cow bell's lines is louder than −58 dB of its strongest. The hi-hats' and the cymbal's lines are too close together for that; each third of an octave is within 2.4 dB of the same drum at eight times the rate,
   down to 30 dB below the strongest.
-- **Cost:** a rhythm takes as many processor instructions as a kit of Drum-R80, and all ten drums on every step 1 % fewer than all of Drum-R80's. Memory is 17 MB for Drum-R80's 18.
+- **Cost** at 48 kHz, of one core of an M5 Pro: 3.2 % for a rhythm and 9.6 % for all ten drums on every step. The snare drum is the dearest, 3.4 %.
+- **The solver** leaves no sample unsolved, at three rates, at the ends of the knobs and down to 3 ms between strokes, and forgets a microvolt of extra noise.
 
 ### What we fitted
 

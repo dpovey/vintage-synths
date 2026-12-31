@@ -69,6 +69,45 @@ fn a_transistor_obeys_its_equations_and_saturates() {
     assert!((0.01..0.2).contains(&lowest), "{lowest}");
 }
 
+/// Everything the other way round.
+#[test]
+fn a_pnp_transistor_mirrors_an_npn() {
+    let build = |pnp: bool| {
+        let mut c = Circuit::default();
+        let (supply, drive, base, collector, emitter) = (c.source(), c.source(), c.node(), c.node(), c.node());
+        c.resistor(supply, collector, 20e3);
+        c.resistor(drive, base, 100e3);
+        c.resistor(emitter, GROUND, 100.0);
+        if pnp { c.pnp(base, collector, emitter, 1e-14, 300.0, 4.0) } else { c.npn(base, collector, emitter, 1e-14, 300.0, 4.0) };
+        Module::<0, 2, 2, 0, 3>::new(&c, [In::Volts(supply), In::Volts(drive)], [], [base, collector, emitter].map(|n| Out::Volts(n, GROUND)), SR)
+    };
+    let (mut npn, mut pnp) = (build(false), build(true));
+    for supply in [-1.0, 0.05, 5.0, 15.0] {
+        for drive in [-5.0, 0.6, 1.0, 15.0] {
+            for _ in 0..3 { npn.process([supply, drive]); pnp.process([-supply, -drive]); }
+            let (n, p) = (npn.process([supply, drive]), pnp.process([-supply, -drive]));
+            for (n, p) in n.iter().zip(p) { assert!((n + p).abs() < 1e-6, "{supply} {drive}: {n} {p}") }
+        }
+    }
+}
+
+/// After `settle` a module gives what a new one does.
+#[test]
+fn a_settled_module_is_as_new() {
+    let mut c = Circuit::default();
+    let input = c.source();
+    let a = stages(&mut c, input);
+    let out = loads(&mut c, a);
+    let new = Module::<3, 4, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(out, GROUND)], SR);
+    let (mut used, mut fresh, mut noise) = (new.clone(), new, Noise::new(3));
+    for _ in 0..1000 { used.process([5.0 * noise.next() as f64]); }
+    used.settle();
+    for _ in 0..1000 {
+        let x = [5.0 * noise.next() as f64];
+        assert_eq!(used.process(x), fresh.process(x));
+    }
+}
+
 #[test]
 fn a_swept_resistor_is_a_resistor() {
     let build = |swept: bool| {
@@ -259,4 +298,62 @@ fn a_moving_resistor_may_be_what_holds_an_op_amp() {
         top = top.max(y.abs());
     }
     assert!((0.25..0.35).contains(&top) && s.missed == 0, "{top}");
+}
+
+#[test]
+fn three_by_determinants_are_as_by_elimination() {
+    let mut noise = crate::Noise::new(3);
+    let mut next = |most: f64| noise.next() as f64 * 10f64.powf(most * noise.next() as f64);
+    let mut worst = 0.0f64;
+    for _ in 0..20_000 {
+        // as in a circuit: columns as steep as their part is, from nothing to millions
+        let steep: [f64; 3] = std::array::from_fn(|_| next(6.0).abs());
+        let m: [[f64; 3]; 3] = std::array::from_fn(|i| std::array::from_fn(|j| (i == j) as u8 as f64 * (1.0 + steep[j]) + 0.3 * next(0.5) * steep[j]));
+        let r: [f64; 3] = std::array::from_fn(|_| next(1.0));
+        let (mut a, mut b, mut c) = (m, m, r);
+        let mut x = r;
+        assert_eq!(solve(&mut a, &mut x, &mut [[]; 3]), solve_quick(&mut b, &mut c));
+        // each answer put back in, against the largest of what is summed
+        for i in 0..3 {
+            let sum: f64 = (0..3).map(|j| m[i][j] * c[j]).sum();
+            let most = (0..3).map(|j| (m[i][j] * c[j]).abs()).fold(r[i].abs(), f64::max);
+            worst = worst.max((sum - r[i]).abs() / most);
+        }
+    }
+    println!("off by {worst:e} of what is summed");
+    assert!(worst < 1e-9);
+    assert_eq!(solve_quick(&mut [[1.0, 2.0, 3.0], [2.0, 4.0, 6.0], [0.0, 1.0, 1.0]], &mut [1.0; 3]), 0.0);
+    assert_eq!(solve_quick(&mut [[f64::NAN; 3]; 3], &mut [1.0; 3]), 0.0);
+}
+
+/// A chopper struck far harder than any drum, by the short way and by the thorough one that links and held parts need, each sample from the same start.
+#[test]
+fn the_short_way_gives_what_the_thorough_one_does() {
+    let mut c = Circuit::default();
+    let x = c.node();
+    c.capacitor(x, GROUND, 3e-9);
+    let [sound, supply] = crate::chop::Chop { bias: 2e6, farads: 22e-9, source: 0.0 }.wire(&mut c, x);
+    c.resistor(x, GROUND, 1e6);
+    let new = || Module::<3, 3, 3, 0, 1>::new(&c, [sound, supply, In::Amps(x)], [], [Out::Volts(x, GROUND)], 96e3);
+    let (mut short, mut quick) = (new(), 0);
+    let mut noise = crate::Noise::new(5);
+    let (mut off, mut most) = (0.0f64, 0.0f64);
+    for i in 0..100_000 {
+        let given = [0.3 * noise.next() as f64, 15.0, 4e-4 * (-((i % 9600) as f64) / 2000.0).exp()];
+        let mut thorough = short.clone();
+        let mut tried = short.clone();
+        tried.x = given;
+        tried.begin();
+        quick += tried.quick().is_some() as usize;
+        let y = short.process(given)[0];
+        thorough.x = given;
+        thorough.begin();
+        assert!((0..ROUNDS).any(|_| { thorough.tell(); thorough.hear(&[]) }), "{i}");
+        thorough.end();
+        (off, most) = (off.max((y - thorough.told[0]).abs() / (1.0 + y.abs())), most.max(y.abs()));
+        for (a, b) in short.s.iter().zip(&thorough.s) { off = off.max((a - b).abs() / (1e-3 + a.abs())) }
+    }
+    println!("off by {off:e} of itself, up to {most} V; {quick} of 100000 the short way");
+    assert!(quick > 90_000);
+    assert!(most > 100.0 && off < 1e-9 && short.missed == 0);
 }

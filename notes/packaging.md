@@ -5,7 +5,7 @@ terms were read at their source on 28 Dec 2026.
 
 | | Mac | Windows |
 |---|---|---|
-| Formats | Audio Unit, VST3, CLAP, the app | VST3, CLAP, the app |
+| Formats | Audio Unit, VST3, the app | VST3, the app |
 | Processor | one universal file: Apple silicon and Intel | x64 |
 | System | macOS 15 and later; the files allow macOS 11 | Windows 11; the files allow Windows 10 |
 | Installer | `.pkg` | Inno Setup `.exe` |
@@ -62,8 +62,8 @@ cut-short, mislabelled and random data, and settings with bytes changed, into ev
 
 ## Formats
 
-Logic, MainStage and GarageBand need the Audio Unit. VST3 reaches most of the rest on both systems. CLAP costs no
-work, because the other formats are wrapped around it, but a third of the Mac download: [the plan](one-button-release.md#clap-goes) is to stop shipping it.
+Logic, MainStage and GarageBand need the Audio Unit. VST3 reaches most of the rest on both systems. Since 31 Dec 2026
+the installers no longer hold CLAPs, which 0.3.0 still did: every program below that takes CLAP takes VST3 too, and they were a third of the Mac download. The other formats are wrapped around the CLAP, so the checks still build and test it.
 
 | Host | Mac | Windows |
 |---|---|---|
@@ -105,7 +105,7 @@ The logo is Steinberg's own file, [unchanged](https://github.com/steinbergmedia/
 - **Why `.pkg`:** it puts plug-ins in the right folders, offers the choice of synths, and can be
   [notarised and stapled](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow). A
   `.dmg` or zip leaves people to copy files into hidden folders, and a zip can't be stapled.
-- **Folders:** `/Library/Audio/Plug-Ins/Components`, `VST3` and `CLAP`, or the same under `~/Library`. The app goes in
+- **Folders:** `/Library/Audio/Plug-Ins/Components` and `VST3`, or the same under `~/Library`. The app goes in
   Applications.
 - **App:** it plays sound and reads MIDI, and needs no microphone permission while it records nothing. It opens every panel under the hardened runtime that
   notarisation requires, without any exception to it.
@@ -134,9 +134,8 @@ Only a real installation from a download can prove it, on each version of macOS 
   choice of synths, one user or everyone, and uninstalling. WiX makes MSI files, which suit company deployment, and now has a
   [maintenance fee](https://docs.firegiant.com/wix/osmf/) for some users. NSIS is free but needs more scripting.
 - **Folders:** VST3 in [`C:\Program Files\Common
-  Files\VST3`](https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical+Documentation/Locations+Format/Plugin+Locations.html)
-  and CLAP in [`C:\Program Files\Common Files\CLAP`](https://github.com/free-audio/clap/blob/main/include/clap/entry.h). For
-  one user, both are under `%LOCALAPPDATA%\Programs\Common`.
+  Files\VST3`](https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical+Documentation/Locations+Format/Plugin+Locations.html). For
+  one user, it is under `%LOCALAPPDATA%\Programs\Common`. Older versions also put a CLAP in `Common Files\CLAP`; the installer removes ours.
 - **Runtime libraries:** [the C runtime is inside each file](https://doc.rust-lang.org/reference/linkage.html), so nothing
   extra is installed.
 - **App:** it gets a Start menu entry. Desktop programs ask no permission for sound or MIDI.
@@ -148,7 +147,21 @@ Only a real installation from a download can prove it, on each version of macOS 
   certificate no longer skips this.
 
 **SignPath Foundation** signs for open-source projects without charge. It asks for a project that has been released, and builds made automatically from its
-repository, so the unsigned beta comes first. The options that were left out cost money:
+repository, so the unsigned beta comes first. What it asks for, by [its terms](https://signpath.org/terms.html) on 31 Dec 2026, and where we stand:
+
+| It asks for | We have |
+|---|---|
+| an approved open-source licence for every part | MIT and the like. Recorded drums are CC0, which may not count: say so when applying |
+| released already, and maintained | betas since 29 Dec 2026 |
+| built only on GitHub's computers | yes, `windows-installer.yml` |
+| the project's name and version in each signed file | yes: `crates/synth-plugin/version.rs`, and Inno Setup for the installer |
+| a code signing policy on the home and download pages, with roles and privacy | in the [README](../README.md#code-signing-policy); on the website and the release page from the next release |
+| each release approved by hand | the maintainer, on SignPath's site |
+
+It also looks at the project's reputation, without saying what is enough, and may decline without a reason. Its action takes a file that the workflow has uploaded and returns it signed: first the plug-ins and the app, then the installer around them.
+Not settled: the uninstaller that Inno Setup makes inside the installer, which would stay unsigned.
+
+The options that were left out cost money:
 
 | Signing option | Price | Open to us? | Signer shown |
 |---|---|---|---|

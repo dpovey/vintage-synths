@@ -1,0 +1,3 @@
+Close your music software first.
+
+There is no CLAP version of the synths any more. This removes the ones that version 0.3.0 and older installed. Projects that use them won't find their synths: to go on with one, stay on the older version.

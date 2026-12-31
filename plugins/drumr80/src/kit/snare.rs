@@ -4,9 +4,10 @@
 
 use super::{Dial, DIODE, Knob, Level, Trigger, charge};
 use synth_dsp::{
-    circuit::{Circuit, Filter, GROUND, Node},
+    chop::Chop,
+    circuit::{Circuit, GROUND, Node},
     schematic::{self, About, Block, Charge, Chopper, Origin, Part, Pot, Schematic, Source, capacitor, resistor},
-    swing::{self, Swing},
+    solver::{In, Module, Out},
 };
 
 /// A part whose value is the service notes'; others say so with `origin`.
@@ -16,7 +17,7 @@ const fn noted(name: &'static str, says: &'static str) -> About {
 
 /// What is lost on the way to the wires' envelope besides one junction, in volts. Chosen for how loud the wires are with SNAPPY at a quarter; at the
 /// top it hardly matters.
-const LOST: f32 = 0.3;
+const LOST: f32 = 0.28;
 /// How much of the pulse SNAPPY keeps at 0, against its own share.
 const FOOT: f32 = 0.1;
 /// Between the diode and C51, in ohms.
@@ -100,11 +101,11 @@ fn shells(tone: f64) -> Block {
 
 const CHOPPER: Chopper = Chopper {
     diode: noted("The chopper’s diode", "The less is left on C51, the more slowly it empties through this, which gives the wires their long quiet tail.").number("D54"),
-    transistor: noted("The chopper", "Pulls the envelope down to almost nothing whenever the noise at its base allows. So the noise decides the timbre and the envelope how loud. The plug-in works out its current, not the voltage at its collector.").number("Q48"),
+    transistor: noted("The chopper", "Pulls the envelope down to almost nothing whenever the noise at its base allows. So the noise decides the timbre and the envelope how loud.").number("Q48"),
     noise: noted("White noise", "A transistor’s junction, amplified to 130 mV. It never stops, so no two strikes are the same."),
     bias: resistor(2.2e6, noted("Bias", "Holds the transistor on from the +15 V supply, so it conducts until the noise turns it off.")),
     couple: capacitor(0.022e-6, noted("Noise to the base", "Lets the noise through and holds back what is steady.")),
-    emitter: resistor(swing::EMITTER as f64, noted("Emitter resistor", "Softens how sharply the transistor turns on. The plug-in has the same value in every sound that is chopped.").origin(Origin::Unrecorded)),
+    emitter: resistor(Chop::EMITTER, noted("Emitter resistor", "Softens how sharply the transistor turns on. The plug-in has the same value in every sound that is chopped.").origin(Origin::Unrecorded)),
 };
 /// The wires: C51's envelope, chopped by noise, then a high-pass.
 fn wires() -> Block {
@@ -119,12 +120,12 @@ fn wires() -> Block {
             foot: FOOT as f64,
             foot_about: noted("Under SNAPPY", "A tenth of SNAPPY’s ohms, so an eleventh of the pulse is left when SNAPPY is at 0. The plug-in has only this share, not the ohms.").origin(Origin::Simplified),
             drop: (DIODE + LOST) as f64,
-            diode: noted("Charging diode", "Lets the pulse charge C51, and stops it running back. 0.6 V are lost here, and 0.3 V more that we chose, for how loud the wires are with SNAPPY at a quarter.").origin(Origin::Ours),
+            diode: noted("Charging diode", "Lets the pulse charge C51, and stops it running back. 0.6 V are lost here, and 0.28 V more that we chose, for how loud the wires are with SNAPPY at a quarter.").origin(Origin::Ours),
             through: resistor(CHARGE as f64, noted("Charging resistor", "How fast C51 fills during the 1 ms pulse.")),
         }),
         Block::Tap("envelope", "Wires’ envelope, C51"),
-        capacitor(0.7e-6, noted("The wires’ envelope", "Holds the charge that the noise is chopped from: it empties and the wires fade. 0.47 µF is printed; with that they were gone too soon beside a recorded unit, and half as much again is within an old electrolytic’s tolerance (F-448).").number("C51").origin(Origin::Ours)).to_ground(),
-        resistor(1.5e6, noted("Leak", "Not a part in the original: what leaks out of C51. It hardly matters until the diode is almost shut, and then ends the tail as in a recorded unit (F-448).").origin(Origin::Ours)).to_ground(),
+        capacitor(0.6e-6, noted("The wires’ envelope", "Holds the charge that the noise is chopped from: it empties and the wires fade. 0.47 µF is printed; with that they were gone too soon beside a recorded unit, and a quarter more is within an old electrolytic’s tolerance (F-620).").number("C51").origin(Origin::Ours)).to_ground(),
+        resistor(1.4e6, noted("Leak", "Not a part in the original: what leaks out of C51. It hardly matters until the diode is almost shut, and then ends the tail as in a recorded unit (F-620).").origin(Origin::Ours)).to_ground(),
         resistor(15e3, noted("Envelope smoothing", smooth)).into(),
         Block::Tap("smoothed", "Smoothed envelope"),
         capacitor(0.1e-6, noted("Envelope smoothing", "With the 15 kΩ before it, it takes the click off the start.")).to_ground(),
@@ -181,12 +182,24 @@ fn summed(c: &mut Circuit) -> (Node, Node) {
     (sum, volts)
 }
 
+/// The wires with their chopper: the noise, its supply and what charges C51 go in, C51's voltage and the wires come out.
+fn wired(sr: f32) -> Module<8, 3, 3, 0, 2> {
+    let mut c = Circuit::default();
+    let (sum, volts) = summed(&mut c);
+    wires().wire(&mut c, GROUND, sum);
+    let (e, x, before) = (c.tapped("envelope"), c.tapped("chopped"), c.capacitors());
+    let [noise, supply] = CHOPPER.chop().wire(&mut c, x);
+    let m = Module::new(&c, [noise, supply, In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(volts, GROUND)], sr as f64);
+    CHOPPER.chop().charged(m, before, sr)
+}
+
 #[derive(Clone)]
 pub struct Snare {
     pub(super) pulse: Trigger,
     drums: Dial<1, 1>,
-    wires: Filter<2, 3>,
-    vca: Swing,
+    wires: Module<8, 3, 3, 0, 2>,
+    /// Volts across C51.
+    held: f64,
     level: Level,
 }
 impl Snare {
@@ -198,30 +211,29 @@ impl Snare {
             shells(tone).wire(&mut c, t, sum);
             c.build([t], [volts], sr as f64)
         });
-        let mut c = Circuit::default();
-        let (sum, volts) = summed(&mut c);
-        wires().wire(&mut c, GROUND, sum);
-        let (e, x) = (c.tapped("envelope"), c.tapped("chopped"));
-        Self { pulse: Trigger::default(), drums, wires: c.build([e, x], [e, x, volts], sr as f64), vca: CHOPPER.swing(sr), level: Level::new(TREBLE as f32) }
+        Self { pulse: Trigger::default(), drums, wires: wired(sr), held: 0.0, level: Level::new(TREBLE as f32) }
     }
     /// Back to how `rest` is, without allocating.
     pub fn settle(&mut self, rest: &Self) {
-        let Self { pulse, drums, wires, vca, level } = self;
+        let Self { pulse, drums, wires, held, level } = self;
         pulse.clone_from(&rest.pulse);
         drums.clone_from(&rest.drums);
         wires.clone_from(&rest.wires);
-        vca.clone_from(&rest.vca);
+        *held = rest.held;
         level.clone_from(&rest.level);
+    }
+    /// Samples that found no answer, and were silent.
+    #[cfg(test)]
+    pub fn missed(&self) -> usize {
+        self.wires.missed
     }
     pub fn next(&mut self, noise: f32, tone: Knob, snappy: Knob, level: Knob, sr: f32) -> f32 {
         let pulse = self.pulse.next();
         let [drums] = self.drums.turn(tone.at).process([pulse]);
-        let [e, x, _] = self.wires.outputs([0.0; 2]);
-        let up = charge(pulse * (FOOT + snappy.at) / (FOOT + 1.0) - DIODE - LOST, e, CHARGE);
-        let i = [up, -self.vca.next_through_diode(noise, x, self.wires.through(1, 1))];
-        let [_, _, wires] = self.wires.outputs(i);
-        self.wires.advance(i);
-        self.level.next(-wires - drums, level, sr)
+        let up = charge(pulse * (FOOT + snappy.at) / (FOOT + 1.0) - DIODE - LOST, self.held as f32, CHARGE);
+        let wires;
+        [self.held, wires] = self.wires.process([noise as f64, Chop::SUPPLY, up as f64]);
+        self.level.next(-wires as f32 - drums, level, sr)
     }
 }
 

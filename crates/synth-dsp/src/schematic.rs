@@ -10,7 +10,7 @@
 
 use crate::{
     circuit::{Circuit, GROUND, Node},
-    swing::Swing,
+    chop::Chop,
 };
 
 pub trait Schematic {
@@ -112,7 +112,7 @@ pub struct Charge {
     pub diode: About,
     pub through: Part,
 }
-/// A transistor with no supply but the envelope on its line, which it pulls down as the noise at its base says: a `Swing`.
+/// A transistor with no supply but the envelope on its line, which it pulls down as the noise at its base says: a `Chop`.
 #[derive(Clone, Copy, Debug)]
 pub struct Chopper {
     pub diode: About,
@@ -123,8 +123,8 @@ pub struct Chopper {
     pub emitter: Part,
 }
 impl Chopper {
-    pub fn swing(&self, sample_rate: f32) -> Swing {
-        Swing::new(self.bias.value as f32, self.couple.value as f32, 0.0, sample_rate)
+    pub fn chop(&self) -> Chop {
+        Chop { bias: self.bias.value, farads: self.couple.value, source: 0.0 }
     }
 }
 /// The amplifier at a voice's output. Its − input, which is where the line ends, stays at 0 V, and its knob is its feedback.

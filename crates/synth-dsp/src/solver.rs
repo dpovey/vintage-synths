@@ -1,7 +1,7 @@
 //! Solves circuits with parts that are not linear, as whole circuits or as modules that are solved each on its own and linked.
 //!
 //! `Module` is a `Circuit` with its bending parts (`Circuit::pair`, `diode`) and resistors that move (`swept`). At each sample it takes every such part as
-//! a straight line through where it was, solves, and repeats until nothing moves (Newton's method, trapezoidal rule).
+//! a straight line through where it was, solves, and repeats until nothing moves (Newton's method; the trapezoidal rule, but for what is `emptied`).
 //!
 //! `Linked` joins modules. In each round a module only says what its outputs come to for what comes in: so much, and so much more for each unit. The
 //! links are then a small system of their own, and what they find goes back into the modules. That is the same calculation as for the whole circuit in
@@ -56,6 +56,14 @@ impl Circuit {
             self.bend(Curve::Diode(VT), (base, collector), vec![(emitter, collector, 1.0), (base, collector, 1.0 / reverse)], amperes),
         ]
     }
+    /// The same for a PNP transistor, whose currents and voltages all go the other way.
+    pub fn pnp(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64, reverse: f64) -> [Which; 2] {
+        const VT: f64 = 0.02585;
+        [
+            self.bend(Curve::Diode(VT), (emitter, base), vec![(emitter, collector, 1.0), (emitter, base, 1.0 / gain)], amperes),
+            self.bend(Curve::Diode(VT), (collector, base), vec![(collector, emitter, 1.0), (collector, base, 1.0 / reverse)], amperes),
+        ]
+    }
     /// A resistor that moves while it sounds: its size is in siemens.
     pub fn swept(&mut self, a: Node, b: Node, ohms: f64) -> Which {
         self.bend(Curve::Swept, (a, b), vec![(a, b, 1.0)], 1.0 / ohms)
@@ -85,7 +93,7 @@ pub(crate) struct Linear {
     volts: Vec<Vec<f64>>,
     flows: Vec<Vec<f64>>,
     drives: Vec<(Vec<(Node, f64)>, Option<Node>)>,
-    /// Of each capacitor: twice its farads by the sample rate.
+    /// Of each capacitor: what it conducts.
     pub rate: Vec<f64>,
 }
 impl Linear {
@@ -94,7 +102,7 @@ impl Linear {
         let n = c.nodes;
         let mut y = vec![vec![0.0f64; n]; n];
         let mut add = |a: Node, b: Node, g: f64| if a != GROUND && b != GROUND { y[a][b] += g };
-        let rate: Vec<f64> = c.capacitors.iter().map(|c| 2.0 * c.2 * sample_rate).collect();
+        let rate = c.rates(sample_rate);
         for (a, b, g) in c.resistors.iter().copied().chain(c.capacitors.iter().zip(&rate).map(|(c, g)| (c.0, c.1, *g))) {
             add(a, a, g);
             add(b, b, g);
@@ -184,6 +192,22 @@ fn solve<const B: usize, const N: usize>(m: &mut [[f64; B]; B], one: &mut [f64; 
         r[i] = x.map(|x| x * d);
     }
     sign
+}
+
+/// The same without `r`, and for three parts by determinants: one division instead of six that wait for each other.
+#[inline]
+fn solve_quick<const B: usize>(m: &mut [[f64; B]; B], one: &mut [f64; B]) -> f64 {
+    if B != 3 { return solve(m, one, &mut [[]; B]) }
+    let ([a, b, c], [d, e, f], [g, h, i]) = ([m[0][0], m[0][1], m[0][2]], [m[1][0], m[1][1], m[1][2]], [m[2][0], m[2][1], m[2][2]]);
+    let (x, y, z) = (one[0], one[1], one[2]);
+    let (p, q, r) = (e * i - f * h, f * g - d * i, d * h - e * g);
+    let whole = a * p + b * q + c * r;
+    if !(whole.abs() > 1e-30) { return 0.0 }
+    let per = 1.0 / whole;
+    one[0] = (x * p + y * (c * h - b * i) + z * (b * f - c * e)) * per;
+    one[1] = (x * q + y * (a * i - c * g) + z * (c * d - a * f)) * per;
+    one[2] = (x * r + y * (b * g - a * h) + z * (a * e - b * d)) * per;
+    whole.signum()
 }
 
 /// The same for a matrix whose size isn't known before: `m` by rows, and the `w` columns of `x`, by rows too, become the answers.
@@ -276,7 +300,10 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
         let z = Linear::new(c, &inputs, sample_rate).expect("a node of the circuit goes nowhere");
         let between = |d, a, b| z.between(d, a, b);
         let rate = &z.rate;
-        let states = Rows::new(|r, d| 2.0 * rate[r] * between(d, c.capacitors[r].0, c.capacitors[r].1) - (r == d) as u8 as f64);
+        let states = Rows::new(|r, d| {
+            let ((a, b, _), steps) = (c.capacitors[r], c.steps(r));
+            steps * rate[r] * between(d, a, b) - if r == d { steps - 1.0 } else { 0.0 }
+        });
         let parts = Rows::new(|r, d| between(d, c.bends[r].across.0, c.bends[r].across.1));
         let outs = Rows::new(|r, d| match outputs[r] {
             Out::Volts(a, b) => between(d, a, b),
@@ -292,6 +319,14 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, flat: 1.0, moved: true, breath: Breath::default(), silent: 0, missed: 0, linked: [0.0; L],
             open: [0.0; B], open_outs: [0.0; O], for_link: [[0.0; L]; B], told: [0.0; O], per: [[0.0; L]; O],
         }
+    }
+    /// As new, but for the parts' sizes and the count of what was missed.
+    pub fn settle(&mut self) {
+        (self.s, self.x, self.linked) = ([0.0; S], [0.0; E], [0.0; L]);
+        for v in [&mut self.v, &mut self.slope, &mut self.rest, &mut self.solved, &mut self.alone, &mut self.before, &mut self.open] { *v = [0.0; B] }
+        (self.open_outs, self.told, self.per, self.for_link) = ([0.0; O], [0.0; O], [[0.0; L]; O], [[0.0; L]; B]);
+        (self.known, self.round, self.hold, self.sign, self.flat, self.moved) = (false, 0, Hold::default(), 1.0, 1.0, true);
+        (self.breath, self.silent) = (Breath::default(), 0);
     }
     /// The parts' equations with all flat but the moving resistors.
     fn resistors(&self) -> [[f64; B]; B] {
@@ -309,7 +344,8 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     pub fn input(&mut self, i: usize, x: f64) {
         self.x[i] = x;
     }
-    /// Charges the capacitor that was added as the `i`th: `x` is twice its farads by the sample rate by the volts across it.
+    /// Charges the capacitor that was added as the `i`th: `x` is twice its farads by the sample rate by the volts across it, once if it is
+    /// `emptied`.
     pub fn charge(&mut self, i: usize, x: f64) {
         self.s[i] = x;
     }
@@ -318,12 +354,47 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     pub fn output(&self, i: usize) -> f64 {
         self.told[i] + dot(&self.per[i], &self.linked)
     }
+    /// The sample as `tell` and `hear` would solve it, if it is one of nearly all that need no holding back; otherwise nothing has changed.
+    /// Most of the time goes here, so it leaves out what only links and held parts need, and works out no output before all is settled. Gives the rounds.
+    #[inline]
+    fn quick(&mut self) -> Option<usize> {
+        // what is left when many samples in a row are hard goes to the thorough way
+        if self.straight || self.breath.rounds() == PATIENT || !self.x.iter().all(|x| x.is_finite()) { return None }
+        let (curves, sizes, near) = (self.curves, self.sizes, self.curves.map(|c| c.near()));
+        let mut v = self.v;
+        for round in 1..=PATIENT {
+            let (mut slope, mut rest) = ([0.0; B], [0.0; B]);
+            for i in 0..B {
+                let (amps, steep) = curves[i].at(v[i]);
+                slope[i] = sizes[i] * steep;
+                rest[i] = sizes[i] * amps - slope[i] * v[i];
+            }
+            let (mut m, mut open) = ([[0.0; B]; B], [0.0; B]);
+            for i in 0..B {
+                for j in 0..B { m[i][j] = (i == j) as u8 as f64 - self.parts.b[i][j] * slope[j] }
+                open[i] = self.open[i] + dot(&self.parts.b[i], &rest);
+            }
+            let sign = solve_quick(&mut m, &mut open);
+            if sign == 0.0 { return None }
+            // not so when one is no number
+            if (0..B).all(|i| (open[i] - v[i]).abs() <= near[i]) {
+                if !(sign * self.flat > 0.0) { return None }
+                (self.solved, self.slope, self.rest) = (open, slope, rest);
+                let amps: [f64; B] = std::array::from_fn(|i| rest[i] + slope[i] * open[i]);
+                for o in 0..O { self.told[o] = self.open_outs[o] + dot(&self.outs.b[o], &amps) }
+                return Some(round);
+            }
+            for i in 0..B { v[i] = curves[i].step(v[i], open[i], round) }
+        }
+        None
+    }
     /// One sample of a module that nothing is linked to.
     #[inline]
     pub fn process(&mut self, x: [f64; E]) -> [f64; O] {
         const { assert!(L == 0) }
         self.x = x;
         self.begin();
+        if let Some(rounds) = self.quick() { self.end(); self.breath.spent(rounds); return self.told }
         for round in 1..=self.breath.rounds() {
             if !self.tell() { break }
             if self.hear(&[]) { self.end(); self.breath.spent(round); return self.told }
@@ -348,7 +419,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const R: us
 /// At most, for one sample.
 const ROUNDS: usize = 100;
 /// Rounds that a sample may take. One that is hard gets `ROUNDS`, but all together they get no more than about 16 each, or it would take longer than
-/// there is time.
+/// there is time. The up to `PATIENT` that a hard one first takes the short way come on top.
 #[derive(Clone, Copy)]
 pub(crate) struct Breath(usize);
 impl Default for Breath {

@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "${0:A:h}/../.."
 source scripts/bundles.sh
-OUT=${1:A}; pkg=("$OUT"/*.pkg); pkg=$pkg[1]; X="$OUT/expanded"; rm -rf "${X:?}"
+OUT=${1:A}; export CLAPS="$OUT/CLAP"; pkg=("$OUT"/*.pkg); pkg=$pkg[1]; X="$OUT/expanded"; rm -rf "${X:?}"
 v=$(version); plugins=(plugins/*/bundle.env(:h:t)); bad=0
 ok() { echo "ok   $1"; }; fail() { echo "FAIL $1"; bad=1; }
 pkgutil --expand-full "$pkg" "$X"
@@ -18,7 +18,7 @@ for part in "$X"/*.pkg; do
   grep -q '<relocate' "$part/PackageInfo" && [[ -n "$(xmllint --xpath '/pkg-info/relocate/*' "$part/PackageInfo" 2>/dev/null)" ]] && fail "${part:t} may be put elsewhere"
 done
 P="$R/Library/Audio/Plug-Ins" A="$R/Applications/Vintage Synths"
-want=(); for p in $plugins; do named $p; want+=("$P/Components/$NAME.component" "$P/VST3/$NAME.vst3" "$P/CLAP/$NAME.clap"); done
+want=(); for p in $plugins; do named $p; want+=("$P/Components/$NAME.component" "$P/VST3/$NAME.vst3"); done
 want+=("$A/Vintage Synths.app"); got=("$P"/*/*(N) "$A"/*.app(N))
 want=(${(o)want}); got=(${(o)got})
 [[ "${(F)want}" == "${(F)got}" ]] && ok "$#got bundles, and nothing else" || fail "the bundles differ: ${${got:|want}[*]:t} ${${want:|got}[*]:t}"
@@ -26,7 +26,7 @@ want=(${(o)want}); got=(${(o)got})
 # inside the page: productbuild leaves out a file that its script doesn't name
 [[ "$(xmllint --html --xpath 'concat(count(//img), " ", //img/@src)' "$X/Resources/welcome.html" 2>/dev/null)" == "1 data:image/png;base64,$(base64 -i scripts/release/mac/logo.png)" ]] \
   && ok "the first page has its picture" || fail "the first page lacks its picture"
-(( $(grep -c '<key>choiceIdentifier</key>' "$X/choices.xml") >= 4 * $#plugins )) && ok "a choice of each plug-in and format" || fail "choices"
+(( $(grep -c '<key>choiceIdentifier</key>' "$X/choices.xml") >= 3 * $#plugins )) && ok "a choice of each plug-in and format" || fail "choices"
 
 wrong=()
 for b in $got; do

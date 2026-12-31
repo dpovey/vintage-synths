@@ -453,13 +453,12 @@ impl Draw {
         let mut out = Picture::default();
         let y = stem + 10;
         out.wire(at, &[(0, 0), (0, y)]);
-        // the collector's voltage isn't calculated, so both show the line's
         let (n, diode) = self.make(Symbol::Diode, (0, y + 30), true, &[(0, y, at), (0, y + 60, collector)], text(16, y + 36, Anchor::Start, c.diode.number), c.diode);
-        out.part((n, Drawn { gives: at, ..diode }));
+        out.part((n, Drawn { gives: collector, ..diode }));
         out.wire(collector, &[(0, y + 60), (0, y + 80)]);
         let q = y + 110;
         let (n, transistor) = self.make(Symbol::Transistor, (0, q), true, &[(0, q - 30, collector), (0, q + 30, emitter_net), (-20, q, base)], text(16, q + 5, Anchor::Start, name), c.transistor);
-        out.part((n, Drawn { gives: at, ..transistor }));
+        out.part((n, Drawn { gives: collector, ..transistor }));
         let emitter = out.part(self.piece(&c.emitter, (0, q + 60), true, [emitter_net, EARTH], text(16, q + 66, Anchor::Start, Self::label(&c.emitter)), false));
         out.wire(base, &[(-60, q), (-20, q)]);
         out.wire(base, &[(-30, q - 10), (-30, q)]);

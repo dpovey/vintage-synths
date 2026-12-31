@@ -212,7 +212,7 @@ impl<const N: usize> Steps<N> {
         let mut k = Maker::default();
         let mut a = vec![vec![NOTHING; n]; n];
         let mut b = vec![NOTHING; n];
-        let rate: Vec<f64> = c.capacitors.iter().map(|c| 2.0 * c.2 * sample_rate).collect();
+        let rate = c.rates(sample_rate);
         // each current that depends on a voltage: from and to, controlled by the first against the second
         let stamp = |k: &mut Maker, a: &mut Vec<Vec<Val>>, (from, to): (Node, Node), (plus, minus): (Node, Node), g: Val| {
             for (row, g) in [(from, g), (to, g.minus())] {
@@ -283,10 +283,12 @@ impl<const N: usize> Steps<N> {
             let v = between(&mut k, c.bends[*i].across);
             p.solved = own(&mut k, v);
         }
-        let states: Vec<(Reg, Reg)> = c.capacitors.iter().zip(&states).zip(&rate).map(|((c, s), g)| {
-            let v = between(&mut k, (c.0, c.1));
-            let v = k.mul(v, Known(2.0 * g));
-            let next = k.add(v, Held(*s, true));
+        let damping = |i| c.steps(i);
+        let states: Vec<(Reg, Reg)> = c.capacitors.iter().zip(&states).zip(&rate).enumerate().map(|(i, ((c, s), g))| {
+            let (v, steps) = (between(&mut k, (c.0, c.1)), damping(i));
+            let v = k.mul(v, Known(steps * g));
+            let was = if steps == 2.0 { Held(*s, true) } else { k.mul(Held(*s, true), Known(steps - 1.0)) };
+            let next = k.add(v, was);
             (*s, own(&mut k, next))
         }).collect();
         let outputs: Vec<Reg> = outputs.iter().zip(delivered).map(|(o, (row, given))| {

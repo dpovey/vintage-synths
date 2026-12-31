@@ -1,13 +1,14 @@
 #!/bin/zsh
 # Runs every validator over built plug-ins on this Mac: Steinberg's, pluginval, clap-validator, our own (scripts/formats.cpp) and Apple's auval.
 #   scripts/release/validate.sh FOLDER [arm64|x86_64] [NAME ...]     FOLDER holds Components, VST3 and CLAP, as release/mac.sh leaves them
+# CLAPS       the folder with the CLAPs, if it is another: they are not in the installer
 # Needs SYNTH_TOOLS (release/tools.sh). x86_64 runs the Intel half under Rosetta. Makes no sound; pluginval opens each panel for a moment.
 # Apple's validator sees only installed Audio Units. So as not to touch the ones you use, copies are put in ~/Library/Audio/Plug-Ins/Components
 # under another name and maker's code (Dptt), and taken out again; Logic and MainStage must be closed. NO_AUVAL=1 leaves that part out.
 set -euo pipefail
 cd "${0:A:h}/../.."
 : ${SYNTH_TOOLS:?run scripts/release/tools.sh and export SYNTH_TOOLS}
-IN=${1:A}; arch=${2:-arm64}; (( $# > 1 )) && shift 2 || shift
+IN=${1:A}; CLAPS=${CLAPS:-$IN/CLAP}; arch=${2:-arm64}; (( $# > 1 )) && shift 2 || shift
 OUT="$IN/checks/$arch"; rm -rf "$OUT"; mkdir -p "$OUT"
 names=($@); (( $#names )) || names=("$IN"/VST3/*.vst3(:t:r))
 clang++ -std=c++17 -O1 -Wno-format-security -arch $arch -I vendor/clap-wrapper/external/clap/include -I vendor/clap-wrapper/external/vst3sdk scripts/formats.cpp -o "$OUT/formats"
@@ -19,7 +20,7 @@ run() {
   case $kind in
     formats) arch -$arch "$OUT/formats" "$IN/VST3/$n.vst3/Contents/MacOS/$n" --ids > $f 2>/dev/null && good=1 ;;
     vst3) arch -$arch "$SYNTH_TOOLS/vst3-validator" "$IN/VST3/$n.vst3" > $f 2>&1 && grep -q ' 0 tests failed' $f && good=1 ;;
-    clap) arch -$arch "$clap[1]" validate "$IN/CLAP/$n.clap" 2>&1 | sed $'s/\x1b\[[0-9;]*m//g' > $f; grep -q ' 0 failed' $f && good=1 ;;
+    clap) arch -$arch "$clap[1]" validate "$CLAPS/$n.clap" 2>&1 | sed $'s/\x1b\[[0-9;]*m//g' > $f; grep -q ' 0 failed' $f && good=1 ;;
     pluginval) arch -$arch "$pluginval" --strictness-level 10 --timeout-ms 120000 --validate "$IN/VST3/$n.vst3" > $f 2>&1 && grep -q '^SUCCESS' $f && good=1 ;;
     auval) arch -$arch auval -v ${=3} Dptt > $f 2>&1 && grep -q 'AU VALIDATION SUCCEEDED' $f && good=1 ;;
   esac

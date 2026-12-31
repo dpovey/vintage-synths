@@ -7,7 +7,8 @@ simulation 12 to 34 dB more closely than the formula that the plug-in plays (F-6
 | Piece | Where | Does |
 |---|---|---|
 | `Circuit` | `crates/synth-dsp/src/circuit.rs` | the parts list: resistors, capacitors, op-amps, transistors at a fixed current |
-| `Circuit::pair`, `diode`, `swept` | `crates/synth-dsp/src/solver.rs` | parts that bend: two transistors that share a current, a diode, a resistor that moves |
+| `Circuit::pair`, `diode`, `npn`, `swept` | `crates/synth-dsp/src/solver.rs` | parts that bend: two transistors that share a current, a diode, a whole transistor that saturates, a resistor that moves |
+| `Chop` | `crates/synth-dsp/src/chop.rs` | the transistor that chops an envelope with a sound, for any circuit: most of Drum-R80's noises and metal |
 | `Module` | the same | one circuit, solved at each sample |
 | `Links` | the same | joins modules, with the same answer as one circuit |
 | `Steps` | `crates/synth-dsp/src/steps.rs` | a whole circuit for several voices at once, from a list of steps that is made while the plug-in runs |
@@ -23,7 +24,9 @@ simulation 12 to 34 dB more closely than the formula that the plug-in plays (F-6
    filter 3.5 dB off. Give the ones that amplify their Early effect too, a resistor from collector to emitter of the Early voltage over the current: without it this filter rings by itself, as a stock TB-303 doesn't (F-603).
 5. **Test it** against the circuit in one piece, against the formula, and against a simulation that shares no code with it, as
    [`bass_filter_circuit.py`](../scripts/bass_filter_circuit.py) is.
-6. **Leave the formula as it is.** It plays while the parts are stock. Changing over what people hear is a separate decision, by ear.
+6. **Say what is emptied within a sample** (`Circuit::emptied`): a capacitor that a transistor shorts. Otherwise its voltage swings from sample to sample and hard strokes sound different (F-621). To find such a place, add a microvolt to the input:
+   what comes out must hardly change, as in `a_microvolt_is_not_heard`.
+7. **Leave the formula as it is.** It plays while the parts are stock. Changing over what people hear is a separate decision, by ear.
 
 ## What it costs
 
@@ -60,7 +63,7 @@ Sizes compare the rows with each other.
 | Step | Synths | What changes | Size | Risk |
 |---|---|---|---|---|
 | 1 | Bass-R81 | the filter's parts on a [schematic page](schematics.md); the amplifier and accent as modules | S | the sound changes slightly, so by ear |
-| 2 | Drum-R80, Drum-K79, String-A74 | their parts already sound through `Circuit`; diodes and choppers, joined by hand today, become modules | M | must stay the same to the ear; a drum's stroke is a sudden step, the hardest case |
+| 2 | Drum-R80, Drum-K79, String-A74 | their parts already sound through `Circuit`; diodes and choppers, joined by hand, become modules. Done in Drum-R80, but for the cow bell, and in Drum-K79 for the snare drum and the congas. Drum-K79's metal drums stay as they are: their transistors switch many times a sample, and each edge is worked out between samples, where the solver's one step a sample would fold back | M | must stay the same to the ear; a drum's stroke is a sudden step, the hardest case |
 | 3 | Desk-E71, Grid-E71 | the ladder and the filters, whose values are in `circuits.rs` and `notes/deske71.md` | M | Desk-E71 has many modules, so cost; Grid-E71 must keep its sound |
 | 4 | Mono-K78, Wire-Om75 | the filters of the MS-20's service manual; the timbre boards | M | the MS-20's early filter is on Korg's own chip, whose inside isn't drawn |
 | 5 | Duo-A78, Twin-Y77 | filters from their service manuals | L | potted or custom chips; Twin-Y77 has sixteen filters, so cost |
@@ -81,9 +84,8 @@ amplifiers after the filter, supplies.
 
 - A module needs an answer of its own. An amplifier that is fed back exactly once, with its load in another module, has none and can't be cut there.
 - A circuit with a memory, such as a flip-flop, has to keep the loop that remembers inside one module. Cut through it, 1 to 2 % of samples didn't settle in a trial.
-- `Curve` has a pair and a diode. A transistor driven until it saturates needs its second junction, which isn't there. In this filter that is the
-  amplifier Q21 at its loudest.
+- Bass-R81's amplifier Q21 is a pair, so it doesn't saturate at its loudest. `npn` would.
 - A resistor or capacitor that isn't `swept` changes only by building the module again.
 - `Steps` has no links: it takes a circuit in one piece.
-- After 12 rounds without an answer, parts are held back and let go step by step until they settle on an answer that lasts. A sample that doesn't settle within 100 more rounds is silent: 148 of 2.4 million in circuits put together by chance (F-605). After 256 of those in a row the voice's capacitors are emptied and it starts afresh. If many are that hard, they get about 16 rounds each on average, so that the cost has a limit. In 200,000 samples of
+- After 12 rounds without an answer, parts are held back and let go step by step until they settle on an answer that lasts. A sample that doesn't settle within 100 more rounds is silent: 148 of 2.4 million in circuits put together by chance (F-605). After 256 of those in a row the voice's capacitors are emptied and it starts afresh. If many are that hard, they get about 16 rounds each on average, and up to 12 more that were tried the short way, so that the cost has a limit. In 200,000 samples of
   noise, 32 times the saw's level, with the knobs jumping, none was missed, and none needed more than 7 rounds.
