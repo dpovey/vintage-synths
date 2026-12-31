@@ -5,3 +5,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+
+# WebAssembly, for scripts/breadboard_web.mjs
+[[example]]
+name = "breadboard_web"
+crate-type = ["cdylib"]
