@@ -2,8 +2,9 @@
 """Builds the workspace's tests and runs them, six at a time over all crates, those that took longest last time first. cargo runs one crate's
 after the other's, and then waits for the slowest test of each.
 
-  scripts/tests.py            all of them
-  scripts/tests.py --build    only compiles them
+  scripts/tests.py              all of them
+  scripts/tests.py wahdu82      those of these crates
+  scripts/tests.py --build ...  only compiles them
 
 Prints how many passed, or what failed.
 """
@@ -13,7 +14,9 @@ from pathlib import Path
 
 os.chdir(Path(__file__).resolve().parent.parent)
 jobs = [] if "jobserver" in os.environ.get("MAKEFLAGS", "") else ["-j", "6"]
-r = subprocess.run(["cargo", "test", "-q", *jobs, "--no-run", "--workspace", "--message-format=json-render-diagnostics"], stdout=subprocess.PIPE, text=True)
+crates = [a for a in sys.argv[1:] if a != "--build"]
+which = [w for c in crates for w in ("-p", c)] or ["--workspace"]
+r = subprocess.run(["cargo", "test", "-q", *jobs, "--no-run", *which, "--message-format=json-render-diagnostics"], stdout=subprocess.PIPE, text=True)
 if r.returncode:
     sys.exit(r.returncode)
 if "--build" in sys.argv[1:]:
@@ -21,7 +24,10 @@ if "--build" in sys.argv[1:]:
 built = [json.loads(line) for line in r.stdout.splitlines() if line.startswith("{")]
 # cargo runs each in its package's folder
 programs = [(b["executable"], Path(b["manifest_path"]).parent) for b in built if b.get("executable") and b["profile"]["test"]]
-docs = (("cargo", "test", "-q", *jobs, "--workspace", "--doc"), Path("."))
+if crates:   # cargo ends with an error if a crate it is told to test has no library with documents
+    all_of_them = json.loads(subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1"], check=True, capture_output=True, text=True).stdout)["packages"]
+    which = [w for p in all_of_them if p["name"] in crates and any(t["doctest"] for t in p["targets"]) for w in ("-p", p["name"])]
+docs = (("cargo", "test", "-q", *jobs, *which, "--doc"), Path("."))
 
 
 def tests(program):
@@ -42,10 +48,10 @@ def name(job):
 times = Path("target/test-times.json")
 took = json.loads(times.read_text()) if times.exists() else {}
 with ThreadPoolExecutor(6) as pool:
-    todo = [docs, *(t for some in pool.map(tests, programs) for t in some)]
+    todo = [docs][:len(which)] + [*(t for some in pool.map(tests, programs) for t in some)]
     todo.sort(key=lambda job: -took.get(name(job), 1))
     ran = list(pool.map(run, todo))
-times.write_text(json.dumps({name(job): round(t, 2) for job, (_, t) in zip(todo, ran)}))
+times.write_text(json.dumps(took | {name(job): round(t, 2) for job, (_, t) in zip(todo, ran)}))
 passed = sum(int(line.split()[3]) for r, _ in ran for line in r.stdout.splitlines() if line.startswith("test result"))
 # a test that no program knows by its name would pass without running
 bad = [f"{name(job)}\n{r.stdout}" for job, (r, _) in zip(todo, ran) if r.returncode or job is not docs and " 1 passed" not in r.stdout]

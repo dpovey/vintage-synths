@@ -1,5 +1,9 @@
 #!/bin/zsh
 # Everything that can be checked without Logic, a keyboard or ears. Its test windows open behind the desktop picture; no sound.
+#   scripts/check.sh                     all of it, as before a merge to main
+#   scripts/check.sh phasese68 wahdu82   only these: a plug-in with its tests and its jobs; another crate's tests; or a job, by its name below
+#   scripts/check.sh --changed           only what this branch can have changed since it left origin/main, or since a commit with --changed=REF (scripts/choose.py says how it knows)
+# The documents and the website's sources are checked each time. A part ends with a list of what it left out.
 set -euo pipefail
 cd "${0:A:h}/.."
 source scripts/kache.sh
@@ -14,25 +18,33 @@ rm -rf target/check/jobs; mkdir -p target/check/jobs
 SECONDS=0
 step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
 P=(plugins/*/bundle.env(:h:t))   # one without a bundle.env isn't ready to be shown: only its tests run
+part=0 app=1 crates=() chosen=() left=()
+(( ! $# )) || { set_by=$(scripts/choose.py "$@") || exit 1; eval $set_by; }
 # First everything is compiled: the tests, the plug-ins with the app, and a check for Windows, at the same time. cargo takes a turn from this
 # pipe for each job after its first, as from make, so the three never run more than six between them.
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 7<>$turns; print -nu 7 +++
 export MAKEFLAGS="-j6 --jobserver-auth=fifo:$PWD/$turns"
-compile_tests() { scripts/tests.py --build; }
+compile_tests() { scripts/tests.py --build $crates; }
 compile_plugins() {
-  cargo build --release -p${^P} --features ${(j:,:)${P/%//plugin}} || return 1
+  (( ! $#P )) || cargo build --release -p${^P} --features ${(j:,:)${P/%//plugin}} || return 1
   for p in $P; do scripts/bundle.sh $p --built || return 1; done
-  scripts/app.sh
+  (( ! app )) || scripts/app.sh
 }
-compile_windows() { CLAP_WRAPPER_NO_CPP=1 cargo check --workspace --features ${(j:,:)${P/%//plugin}} --target x86_64-pc-windows-msvc; }
+compile_windows() {
+  local some=($P $crates) which=(--workspace) features=(); (( ! part )) || which=(-p${^${(u)some}})
+  (( ! $#P )) || features=(--features ${(j:,:)${P/%//plugin}})
+  CLAP_WRAPPER_NO_CPP=1 cargo check $which $features --target x86_64-pc-windows-msvc
+}
 no_gpl() {
   for p in $P; do ! cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in $p"; exit 1; }; done
-  ! cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in the app"; exit 1; }
+  (( ! app )) || ! cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in the app"; exit 1; }
 }
 documents() { scripts/docs.py; }
-first=(compile_tests compile_plugins no_gpl documents)
+first=(documents)
+(( part && ! $#crates )) || first+=compile_tests
+(( part && ! $#P && ! app )) || first+=(compile_plugins no_gpl)
 # if Rust has that target (rustup target add x86_64-pc-windows-msvc)
-[[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]] && first+=compile_windows || echo "skip Windows: rustup target add x86_64-pc-windows-msvc"
+(( $#first == 1 )) || [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]] && first+=compile_windows || echo "skip Windows: rustup target add x86_64-pc-windows-msvc"
 # runs functions at the same time, and prints what the failed ones said
 together() {
   local j ids=() bad=0
@@ -40,12 +52,14 @@ together() {
   for j in $@; do wait ${ids[1]} || { grep -A6 -E '^error|FAIL|panicked' target/check/$j.txt || tail -20 target/check/$j.txt; echo "FAIL $j"; bad=1; }; shift ids; done
   return $bad
 }
+if (( $#P )); then
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
 clang -O2 -Wall -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/panels.m -o target/panels
 clang++ -std=c++17 -O1 -I vendor/clap-wrapper/external/clap/include -I vendor/clap-wrapper/external/vst3sdk scripts/formats.cpp -o target/formats
+fi
 together $first || exit 1
 unset MAKEFLAGS; exec 7>&-
-step "ok   compiles${${(M)first:#*windows}:+, for Windows too}; no GPL code; documents"
+step "ok   ${${(M)first:#compile_*}:+compiles${${(M)first:#*windows}:+, for Windows too}; }${${(M)first:#no_gpl}:+no GPL code; }documents"
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
 host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
 # Most checks are this one: a synth of its own, and a value read from it at the end. A job goes on while they run, sixteen at a time over all jobs.
@@ -1105,7 +1119,7 @@ for p in $P; do
     echo "$NAME order $s $(target/auhost target/bundle/$NAME.component/Contents/MacOS/$NAME ${${(M)t:#aumu}:+$s}${${t:#aumu}:+$t:$s@$i} ids 2>/dev/null | tail -1)"; i=$(( i + 1 ))
   done
 done > target/check/order-now.txt
-scripts/release/ids.py target/check/order-now.txt --order
+scripts/release/ids.py target/check/order-now.txt --order ${${part:#0}:+--some}
 }
 # what the others can't see, with one plug-in to a process
 panels() {
@@ -1430,7 +1444,8 @@ got=$(host open click 1130 39 click 500 116 ctl '{"cmd":"sequence"}' | text)
 [[ $got == '"notes":"1 1 '* ]] && echo "ok   note: $got" || { echo "FAIL a click drew $got"; exit 1; }
 for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page 39 play 0 run 1 shot target/check/samplef83_$page.png; done
 }
-units() { scripts/tests.py; }
+units() { scripts/tests.py $crates; }
+reads() { scripts/choose.py --audit && scripts/choose_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
 site() { site/build.py --check; }
 fxmatch() { command -v ngspice > /dev/null && command -v uv > /dev/null || { echo "skip fxmatch: brew install ngspice uv"; return; }; scripts/fxmatch_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
 # the articles about the originals: their drawings, numbers, figures, and the solver against ngspice
@@ -1446,7 +1461,8 @@ learn() {
     done
   done
 }
-jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units site fxmatch learn)
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units reads site fxmatch learn)
+(( ! part )) || jobs=($chosen)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {
@@ -1460,4 +1476,5 @@ failed=(); # one that stopped early may still end well: an unset variable ends z
 for j in $jobs; do wait ${ids[1]} && [[ -e target/check/jobs/$j.done ]] || failed+=$j; shift ids; done
 for j in $jobs; do cat target/check/$j.txt; done
 (( $#failed == 0 )) || { for j in $failed; do grep FAIL target/check/$j.txt || { echo "FAIL $j stopped early:"; tail -3 target/check/$j.txt; }; done; echo "failed: $failed"; exit 1; }
+(( ! part )) || { step "ONLY A PART was checked, and passed: $*"; print -l "left out:" "  "$^left "scripts/check.sh without a name checks everything"; exit; }
 step "all checks passed"
