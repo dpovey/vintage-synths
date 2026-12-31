@@ -16,6 +16,7 @@ finish() { local c; for c in $(pgrep -P $1); do finish $c; kill $c 2>/dev/null |
 trap 'finish $$; exit 143' TERM HUP
 rm -rf target/check/jobs; mkdir -p target/check/jobs
 SECONDS=0
+put() { repeat $2; do print -nu $1 +; done; }   # so many turns into a pipe
 step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
 P=(plugins/*/bundle.env(:h:t))   # one without a bundle.env isn't ready to be shown: only its tests run
 part=0 app=1 crates=() chosen=() left=()
@@ -27,7 +28,7 @@ turns=target/check/turns shared=${${(M)MAKEFLAGS:#*jobserver*}:+1}; rm -f $turns
 if [[ -n $shared ]]; then   # the three have a turn each as it is, and this run has one
   exec 7<>${${MAKEFLAGS##*fifo:}%% *}; (( SYNTH_CORES < 3 )) || read -k 2 -u 7 kept
 else
-  exec 7<>$turns; print -nu 7 ${(l:$(( SYNTH_CORES ? (SYNTH_CORES > 3 ? SYNTH_CORES - 3 : 0) : 3 ))::+:):-}
+  exec 7<>$turns; put 7 $(( ${SYNTH_CORES:-6} - 3 ))
   export MAKEFLAGS="-j${SYNTH_CORES:-6} --jobserver-auth=fifo:$PWD/$turns"
 fi
 compile_tests() { scripts/tests.py --build $crates; }
@@ -1239,6 +1240,27 @@ expect 'Intensity = 0.7000' open drag 344 146 -30 twice 344 146 get Intensity
 expect 'Speed = 0.[6-9]*' open drag 664 196 -60 get Speed
 host open tone 440 .3 shot target/check/phasese68.png
 }
+drivepc79() {
+use Drive-Pc79 aufx:Dp79
+# more distortion is louder and then stays; the filter takes the edge off; off, it goes through unchanged; and it ends after its input
+for SUB in aufx:Dp79 aufx1:Dp79 aufx11:Dp79; do
+  through '*peak 0.02* *' tone 440 .1 set Distortion=0 run .5 run .5
+  through '*peak 0.19* *' tone 440 .1 set Distortion=1 run .5 run .5
+  through '*peak 0.16* *' tone 440 .1 set Distortion=1 set Filter=1 run .5 run .5
+  through '*changed 0.0000000' tone 440 .3 run .5 set On=0 run .5 run .5
+  through '*peak 0.0000 *' set Distortion=1 tone 440 .3 run .5 tone 0 0 run 2.5 run .5
+done
+SUB=aufx11:Dp79; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1
+SUB=aufx:Dp79
+host tone 440 .3 run .1 info | grep -qx 'tail 3.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
+host set Distortion=.7 set Filter=.3 set Volume=.4 set On=0 tone 440 .3 run .1 state
+expect 'Distortion = 0.[6-9]*' open drag 168 100 -30 get Distortion
+expect 'Distortion = 0.5000' open drag 168 100 -30 twice 168 100 get Distortion
+expect 'Filter = 0.[1-4]*' open drag 280 100 30 get Filter
+expect 'Volume = 0.[89]*' open drag 392 100 -30 get Volume
+expect 'On = 0.0000' open click 280 402 get On
+host open tone 440 .3 shot target/check/drivepc79.png
+}
 wahdu82() {
 use Wah-Du82 aufx:Wd82
 # the pedal decides how loud a tone is; off, it goes through unchanged; and it ends after its input
@@ -1472,9 +1494,9 @@ learn() {
     done
   done
 }
-jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units reads site fxmatch learn)
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 drivepc79 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units reads site fxmatch learn)
 (( ! part )) || jobs=($chosen)
-turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ${(l:${SYNTH_CORES:-16}::+:):-}
+turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; put 6 ${SYNTH_CORES:-16}
 export CHECK_TURNS=$PWD/$turns   # scripts/tests.py takes its turns there too
 # at the end of a job, also of one that has failed
 collect() {

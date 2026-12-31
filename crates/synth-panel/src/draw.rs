@@ -24,6 +24,7 @@ pub mod plated;
 pub mod rack;
 pub mod sparse;
 pub mod spectrum;
+mod stomp;
 pub mod monitor;
 pub mod studio;
 pub mod suitcase;
@@ -89,7 +90,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Monitor(_) => monitor::TRAVEL,
         Look::Machines(_) => machines::travel(r),
         // these have no faders
-        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase => 180.0,
+        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -100,6 +101,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Bench => bench::reach(k),
         Look::Treadle => treadle::reach(k),
         Look::Wedge => wedge::reach(k),
+        Look::Stomp => stomp::reach(k),
         Look::Reels => reels::reach(k),
         Look::Units => units::reach(k),
         Look::Digital(_) => digital::reach(k),
@@ -481,6 +483,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Bench => bench::panel(&p, def, l, ps, v),
         Look::Treadle => treadle::panel(&p, def, l, ps, v),
         Look::Wedge => wedge::panel(&p, def, l, ps, v),
+        Look::Stomp => stomp::panel(&p, def, l, ps, v),
         Look::Reels => reels::panel(&p, def, l, ps, sh, v),
         Look::Units => units::panel(&p, def, l, ps, sh, v),
         Look::Digital(m) => digital::panel(&p, m, def, l, ps, sh, v, preset, library),
