@@ -210,39 +210,6 @@ fn a_low_first_note_is_whole_from_the_start() {
     }
 }
 
-/// While only a shut envelope shaper hears them, the filter and the ring modulator stand still, and the next note is what it is when they go on. (A filter that sings
-/// by itself starts at another phase.)
-#[test]
-fn the_filter_and_ring_modulator_stand_still_behind_a_shut_envelope() {
-    let p = Patch { filter_freq: 6.0, decay: Secs(0.02), ..plain() };
-    let pins = "osc1 > filter_in, osc2 > ring_a, filter > ring_b, filter > env_in, ring > env_in, envelope > ch1";
-    // the rows of the filter, the ring modulator and the envelope signal, from half a second before the second note
-    let play = |pins: &str| {
-        let mut v = with(pins);
-        v.note_on(60, 1.0, &p);
-        render(&mut v, &p, 0.5);
-        v.note_off(60, &p);
-        render(&mut v, &p, 1.5);
-        (0..SR as usize).map(|i| {
-            if i == SR as usize / 2 { v.note_on(60, 1.0, &p) }
-            v.render(&p, &mut [0.0], &mut [0.0]);
-            [J::filter, J::ring, J::envelope].map(|row| v.volts[row as usize])
-        }).collect::<Vec<_>>()
-    };
-    // the second channel hears the filter, so nothing stands still
-    let (rests, goes_on) = (play(pins), play(&format!("{pins}, filter > ch2")));
-    let row = |x: &[[f32; 3]], i: usize| x.iter().map(|x| x[i]).collect::<Vec<_>>();
-    let (before, after) = (0..SR as usize / 2, SR as usize / 2..SR as usize);
-    for i in 0..2 {
-        assert_eq!(swing(&row(&rests[before.clone()], i)), 0.0);
-        assert!(swing(&row(&goes_on[before.clone()], i)) > 0.1);
-    }
-    let (a, b) = (row(&rests[after.clone()], 2), row(&goes_on[after], 2));
-    let off: Vec<f32> = a.iter().zip(&b).map(|(a, b)| a - b).collect();
-    println!("the note {:.3} V, off by {:.4} at first and {:.5} after 50 ms", rms(&b), swing(&off[..480]), rms(&off[2400..]));
-    assert!(rms(&b) > 0.1 && swing(&off[..480]) < 0.3 * swing(&b) && rms(&off[2400..]) < 0.02 * rms(&b));
-}
-
 #[test]
 fn a_slow_oscillator_starts_without_a_step() {
     for (levels, row) in [([1.0, 0.0], "osc3_sq"), ([0.0, 1.0], "osc3_ramp")] {
@@ -443,8 +410,7 @@ fn the_ring_modulator_takes_single_steps() {
     for (pins, waits) in [("osc1 > ring_a red, osc2 > ring_b red, ring > filter_in", false), ("filter > ring_a red, osc2 > ring_b red, osc1 > filter_in, ring > filter_in green", true),
         // one that feeds itself hears its own sound of the step before, and not the guess that the filter hears
         ("filter > ring_a red, ring > ring_b red, osc2 > ring_b green, osc1 > filter_in, ring > filter_in green", true)] {
-        // the second channel hears it, or it would stand still
-        let mut v = with(&format!("{pins}, ring > ch2"));
+        let mut v = with(pins);
         for _ in 0..5000 { v.grid.settle() }
         v.listen();
         assert_eq!((v.heard, v.waits), (true, waits));

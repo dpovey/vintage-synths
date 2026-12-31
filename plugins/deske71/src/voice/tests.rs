@@ -540,24 +540,25 @@ fn a_low_pass_filter_rests_without_pins() {
     assert!(swing(&volts) < 1e-2, "it sings on");
 }
 
-/// Behind a shut envelope a filter stands still, unless something else hears it, and the next note is as loud as the first.
+/// A low filter behind a shut envelope follows its input through a pause, as the circuit does: the note after it is the same, to the last bit, as when another channel hears the
+/// filter all the time. One that stood still meanwhile would begin with a thump.
 #[test]
-fn a_filter_stands_still_while_only_a_shut_envelope_hears_it() {
-    let p = patch(&[("filter1_freq", 2000.0), ("env1_decay", 0.02)]);
-    let pins = "osc1_ramp > filter1_in, filter1 > env1_in, upper_gate > env1_key, env1 > ch1";
-    let moves = |pins: &str| {
-        let mut v = with(pins);
-        v.note_on(60, 1.0, &p);
-        let first = rms(&render(&mut v, &p, 0.3));
-        v.note_off(60, &p);
-        render(&mut v, &p, 2.0);
-        let still: Vec<f32> = (0..480).map(|_| { v.render(&p, &mut [0.0], &mut [0.0]); v.volts[J::filter1 as usize] }).collect();
-        v.note_on(60, 1.0, &p);
-        near(rms(&render(&mut v, &p, 0.3)) / first, 1.0, 0.05);
-        swing(&still)
-    };
-    assert_eq!(moves(pins), 0.0);
-    assert!(moves(&format!("{pins}, filter1 > ch2")) > 0.1, "channel 2 hears it");
+fn a_note_after_a_pause_finds_a_low_filter_where_it_would_have_gone() {
+    for filter in ["filter1", "filter5"] {
+        let p = patch(&[(&*format!("{filter}_freq"), 60.0), (&*format!("{filter}_response"), 0.0), ("env1_attack", 0.002), ("env1_decay", 0.05)]);
+        let pins = format!("osc1_ramp > {filter}_in, {filter} > env1_in, upper_gate > env1_key, env1 > ch1");
+        let note = |pins: &str| {
+            let mut v = with(pins);
+            v.note_on(60, 1.0, &p);
+            render(&mut v, &p, 0.3);
+            v.note_off(60, &p);
+            render(&mut v, &p, 4.0);
+            v.note_on(60, 1.0, &p);
+            (0..SR as usize / 5).map(|_| { v.render(&p, &mut [0.0], &mut [0.0]); v.volts[J::env1 as usize] }).collect::<Vec<_>>()
+        };
+        let (alone, heard) = (note(&pins), note(&format!("{pins}, {filter} > ch2")));
+        assert!(swing(&alone) > 1e-3 && alone == heard, "{filter}: {} and {}", swing(&alone), swing(&heard));
+    }
 }
 
 /// A filter that comes in rests where its dial and its column put it, wherever they were before, and after silence too. From elsewhere it would thump by volts.
