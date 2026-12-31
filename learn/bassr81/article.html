@@ -94,7 +94,8 @@
 
 <h2 id="amplifier">Amplifier</h2>
 <p>The volume has an envelope of its own, which no knob changes. C42 is emptied at the start of a note and fills slowly through R123. It hardly fades while the gate is open: {volume.after} % is left after 0.45 s.[^bench] So it is the gate that ends a plain note. An accented one rings on, because the accent’s share goes round the gate:[^slide] 20 ms after the gate has closed, {volume.accentTail:0} % of the current is left, and of a plain note’s nothing.[^bench] The gate opens {decay.open:0} ms late, held back by C72.[^bench]</p>
-<p>An accent adds its envelope to the current that sets the gain. With ACCENT full up that is {volume.louder:0} dB louder by calculation;[^bench] on a recorded TB-303, its knob’s position unknown, we measured 7.8.[^findings F-290]</p>
+<p>That makes a TB-303 late. Q31 also has to wait until C42 has filled a little, so a plain note is at half its height about 15 ms after the key, and an accent, which goes round Q31, after about 9.[^findings F-690] On a recording of a TB-303 the accents do start before the plain notes, by 7 ms.[^findings F-683]</p>
+<p>An accent adds its envelope to the current that sets the gain. With ACCENT full up that is {volume.louder:0} dB louder by calculation;[^bench] on a recorded TB-303, its knob’s position unknown, we measured 7.8.[^findings F-691]</p>
 <figure data-sheet="amplifier" data-title="Amplifier, volume envelope and output"><figcaption>The volume’s envelope and IC15, then VOLUME and the output. Left out: MIX IN and the headphone amplifier.</figcaption></figure>
 <p>Resonance costs bass: with the knob full up, the lowest harmonic of a 65 Hz saw is {bass.with:0a} dB weaker at the output. Without R122, which sends some of the returning signal there too, it would be {bass.without:0a}.[^bench]</p>
 
@@ -123,7 +124,7 @@
 <article><h4>Does the filter have three poles or four?</h4><p class="state">Four. Settled</p>
 <p>A pole takes off 6 dB an octave. The filter is often called an 18 dB one, which would be three. Stinchcombe shows that it has four, though the full slope begins late.[^stinchcombe] Our drawing agrees: it loses {slope.near} dB in the first octave above 500 Hz, and {slope.far} dB an octave well above that.[^bench]</p></article>
 <article><h4>How wide is the square?</h4><p class="state">Open</p>
-<p>At the C of 65 Hz our calculation gives {waves.widthLow} % at the oscillator. Two recorded TB-303s have 47 to 48 % at their outputs.[^findings F-290, F-391] By calculation it narrows as the pitch rises, to {waves.widthHigh} % two octaves up; we have no recording to compare.</p></article>
+<p>At the C of 65 Hz our calculation gives {waves.widthLow} % at the oscillator. Two recorded TB-303s have 47 to 48 % at their outputs.[^findings F-691] By calculation it narrows as the pitch rises, to {waves.widthHigh} % two octaves up; we have no recording to compare.</p></article>
 <article><h4>How high is the saw?</h4><p class="state">Open</p>
 <p>Roland’s sketch shows it from 5.5 to 12 V.[^notes p. 5] We calculate {waves.sawLow:1} to {waves.sawHigh:1} V.[^bench] C33 can’t quite reach 12 V, as Q27 and Q25 stand in between. The sketch may be rounded.</p></article>
 </div>
@@ -150,6 +151,7 @@
 <ul>
 <li><strong>C62:</strong> 1.2 µF, where the print has 1. The shortest decay then takes the 200 ms to a tenth that the service notes ask for;[^findings F-684] with 1 µF it takes 168, and on a recorded unit it is longer still.</li>
 <li><strong>The saw’s reset:</strong> too fast to calculate as it plays. The plug-in takes C33’s highest and lowest voltage and the time between from a calculation made beforehand.[^findings F-685]</li>
+<li><strong>Note start:</strong> the original’s gate comes 4 ms after its clock, by the service notes. Ours comes on the step, and the circuit’s own delay follows.[^findings F-686]</li>
 <li><strong>Above C5:</strong> the drawn oscillator stops. Ours plays to the end of the keyboard.[^findings F-685]</li>
 <li><strong>Left out:</strong> pattern memories, tracks and sync sockets.</li>
 </ul>
