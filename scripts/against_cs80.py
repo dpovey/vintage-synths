@@ -14,6 +14,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import welch
 
+from cores import AT_ONCE
 from against_recording import SETTLE, db, harmonics, pitch
 from render import render
 
@@ -106,7 +107,7 @@ if __name__ == "__main__":
     sources = [Path("packs"), *(builds or [Path("target/bundle").resolve()])]
     jobs = [(s, n, k) for n in ["Sine", "Noise", "PWM", *RISES, *FALLS] for s in sources for k in KEYS]
     seen = {}
-    with ProcessPoolExecutor(6) as pool:
+    with ProcessPoolExecutor(AT_ONCE) as pool:
         for (source, _, _), got in zip(jobs, pool.map(measure, jobs)):
             for what, v in got.items():
                 seen.setdefault(what, {}).setdefault(source, []).append(v)

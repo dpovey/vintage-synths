@@ -25,6 +25,7 @@ HERO_WIDTHS = (1280, 2400)
 LOUDNESS, PEAK = -20, -1.5   # LUFS and dB
 RATE, BLOCK = 48000, 256     # of scripts/auhost.m, which made the recordings
 from anchors import anchors
+from cores import AT_ONCE
 events = runpy.run_path("scripts/synth")["events"]
 esc = html.escape
 
@@ -178,7 +179,8 @@ def clips(id):
     need(Path(reel).exists(), f"no {reel}: record it with scripts/demo.py --reel {id}, or name an effect's recordings in site/site.json")
     # AAC rounds up to whole packets; more than that and the reel is older than the patches
     need(0 <= length(reel) - at / RATE < .1, f"{reel} doesn't match patches/{id}: record it again with scripts/demo.py --reel {id}")
-    shown = need(re.search(rf'"{id}": \("{id}", "([^"]+)"', Path("scripts/pictures.py").read_text()), f"no picture of {id}")[1]
+    taken = Path("plugins", id, "pictures.json")
+    shown = need(taken.exists() and json.loads(taken.read_text()).get(id), f"no picture of {id} in {taken}")[0]
     first = SITE["first"].get(id, shown)
     need(any(c["name"] == first for c in out), f"{id} has no house patch {first}")
     return sorted(out, key=lambda c: c["name"] != first)
@@ -501,7 +503,7 @@ def build(all_, text, manuals):
     for name in set(re.findall(r'href="\.\./clips/([^"]+)"', whole)):
         shutil.copy(Path("demo", name), OUT / "clips")
     jobs += [(webp, Path("site", v["picture"]), 640, OUT / f"pictures/{Path(v['picture']).stem}.webp") for v in SITE["videos"]]
-    with ThreadPoolExecutor(6) as pool:
+    with ThreadPoolExecutor(AT_ONCE) as pool:
         quiet = sum(pool.map(lambda j: bool(j[0](*j[1:])), jobs))
     # what a message or a post shows of the link: the logo over the first synth
     run("ffmpeg", "-y", "-i", clean, "-i", LOGO[0], "-filter_complex",

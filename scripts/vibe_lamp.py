@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from numba import njit
 from scipy.optimize import least_squares
+from cores import AT_ONCE
 import vibe_notches as notch
 import vibe_circuit as circuit
 
@@ -143,7 +144,7 @@ def wave(hz, intensity):
 def waves():
     """All that the comparison needs, some at a time."""
     need = {(f, i) for f, i in SETTINGS} | {(4., i) for i in range(1, 11)} | {(2., 7)}
-    with ThreadPoolExecutor(6) as pool:
+    with ThreadPoolExecutor(AT_ONCE) as pool:
         list(pool.map(lambda f: wave(f, 10), {f for f, _ in need}))
         list(pool.map(lambda s: wave(*s), need))
 

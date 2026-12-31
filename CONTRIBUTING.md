@@ -18,13 +18,15 @@ macOS on Apple silicon, with Rust and the Xcode command line tools.
 
 ```sh
 scripts/check.sh                      # tests, licences, documents' links, offline host checks (no sound, no Logic)
+scripts/check.sh phasese68 synth-dsp  # only these: a plug-in with its tests and checks, the tests of another crate, or one job of the script
+scripts/check.sh --changed            # only what this branch can have changed since it left origin/main
 scripts/bundle.sh monor82 --install    # build and install; close Logic and MainStage first
 scripts/bundle.sh monor82 --uninstall
 auval -v aumu Mo82 Dpvy               # Apple's validator, for a synth
 auval -v aufx Ch82 Dpvy               # for an effect, and for the inserts of Talk-E76 (Ti76), Talk-E77 (Ti77) and Mono-K78 (Mi78)
 auval -v aumf Tk77 Dpvy               # for Talk-E77 itself, and Talk-E76 (Tk76)
 scripts/demo.py --reel polys78         # record a synth's patches into demo/; without a name, every synth's
-scripts/effect_demos.sh               # render the effects', the vocoders' and Mono-K78 Insert's demos into demo/
+scripts/effect_demos.sh wahdu82       # render an effect's, a vocoder's or Mono-K78 Insert's demos into demo/; without a name, all of them
 scripts/guitar.py -h                  # the guitar and the amplifier in the pedals' demos
 scripts/pictures.py polys78            # photograph a panel into demo/ and demo/small/; without a name, all of them
 scripts/same_sound.py target/bundle OUT.txt   # a digest of every patch's sound: run before and after a change, and diff the two
@@ -32,6 +34,17 @@ scripts/cycles.py BEFORE target/bundle polys78 # CPU of a synth in two builds; B
 scripts/fxmatch.py -h                 # an effect against its circuit in ngspice and against recordings of a real one: notes/fxmatch.md
 scripts/parameters.sh OUT.txt polys78  # what projects save and hosts show of every parameter: run before and after a change, and diff the two
 ```
+
+**Part of the checks:** while you work, name your plug-in; before you send it, `--changed`. That follows cargo's own list of which crate is built from which, so a line in
+`synth-dsp` or `synth-panel` brings every plug-in with it, and a pedal only itself. `scripts/choose.py --changed` says what it would run, without running it. A part ends with
+a list of what it left out, and never says that all checks passed: a merge to `main` needs `scripts/check.sh` without a name. An effect's circuit and its tests are usually in `synth-dsp`, which the
+plug-in's name doesn't bring: `cargo test -p synth-dsp fx::wah` runs them.
+
+**Tests** run with `cargo test`, not `cargo test --release`: they already optimise every crate here that makes sound, and `--release` compiles everything a second time. Only a
+measurement of speed needs it.
+
+**On a shared machine,** `SYNTH_CORES=4` holds `check.sh`, the tests and the Python scripts to four cores. `check.sh` also uses the job server of a `make` or a queue that
+started it, so several cargos share one number of jobs. A test's time limit counts processor time, or is so long that only a hang reaches it, so a busy machine doesn't fail it. Keep new ones so.
 
 To film a panel with its keys glowing, whatever this Mac's own setting is, set `VINTAGE_SYNTHS_GLOW=1` for the host's process (`0`: never). A host that doesn't draw in
 real time also sets `VINTAGE_SYNTHS_CLOCK` to the film's time in seconds before each picture, as `film` in `scripts/auhost.m` does.
@@ -41,9 +54,9 @@ patches from before as a third argument if they changed too.
 
 The four letters `auval` wants are `SUBTYPE` in the plug-in's `bundle.env`.
 
-Optional: `brew install node ngspice`, without which `check.sh` skips the articles in `learn`, or their comparison with ngspice. Also `cargo install kache --locked`. `check.sh` and `bundle.sh` then compile through
+Optional: `brew install node ngspice`, without which `check.sh` skips the articles in `learn`, or their comparison with ngspice. Also `cargo install kache --locked`. Every `cargo` in this repository then compiles through
 [kache](https://github.com/kunobi-ninja/kache), so a second worktree reuses the first one's compiled crates.
-`NO_KACHE=1` turns it off. For direct `cargo` commands, `source scripts/kache.sh` first.
+`NO_KACHE=1` turns it off. Releases are compiled without it.
 
 Installers for Mac and Windows: [making a release](notes/releasing.md), and [why they are made this way](notes/packaging.md).
 
@@ -97,15 +110,18 @@ For an effect whose circuit is known, start with [Building an effect from its ci
   they came from, with cutoff in Hz, times in seconds and levels as plain numbers. Frankensynth-26 mixes parts from
   different ones: [add the new synth's](notes/modular.md#to-add-a-part) to `synth-parts`. The plug-in holds only the wiring, the ranges and the panel.
 
-Copy the crate of a similar one (Poly-S78 is the shortest with a table of parameters), set its names and an unused four-letter `SUBTYPE` in `bundle.env`, and add it to `members` in `Cargo.toml`. It also needs:
+Copy the crate of a similar one (Poly-S78 is the shortest with a table of parameters), set its names and an unused four-letter `SUBTYPE` in `bundle.env`. Cargo, `check.sh` and the scripts for pictures and demos find what is in its folder, so
+none of them needs a line about it. It also needs:
 
 1. **A manual** in `plugins/<id>/README.md`, in the form of [Grid-E71's](plugins/gride71/README.md), and a row in the [README's table](README.md).
-2. **A picture:** an entry in `scripts/pictures.py`, which makes the large one for the manual and the small one for the README and the app.
-3. **A place in the app** (synths only): a line in `app/src/synths.rs`, with its type, and its crate in `app/Cargo.toml`. `scripts/check.sh` fails until it is there.
+2. **Its checks** in `plugins/<id>/checks.sh`: what `scripts/check.sh` tries on its panel and its sound, with the functions of that script (`use`, `host`, `expect`, `through`, and for a synth `has_effects`).
+   They are the job `<id>`; a second file, `checks-midi.sh`, would be the job `<id>-midi`.
+3. **A picture:** `plugins/<id>/pictures.json` names a patch and what is done before the shutter. `scripts/pictures.py` makes the large one for the manual and the small one for the README and the app.
+4. **A place in the app** (synths only): a line in `app/src/synths.rs`, with its type, and its crate in `app/Cargo.toml`. `scripts/check.sh` fails until it is there.
    Effects and the vocoders are not in it: the app has no sound input.
    [How the app hosts the synths](notes/app.md) has the design, and what Windows still needs.
-4. **Patches,** their volumes and their recording: [how patches work](patches/README.md#format). Demo audio is `.m4a`, never WAV.
-5. **Sounds for the website** (effects only): its recordings in `site/site.json`. A synth's come from its reel.
+5. **Patches,** their volumes and their recording: [how patches work](patches/README.md#format). Demo audio is `.m4a`, never WAV.
+6. **Sounds for the website** (effects only): `plugins/<id>/demo.sh`, which `scripts/effect_demos.sh` runs, and its recordings in `site/site.json`. A synth's come from its reel.
 
 ## Licences
 

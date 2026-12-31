@@ -13,6 +13,7 @@ import json, os, subprocess, sys, tempfile, wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from cores import AT_ONCE
 from render import render
 
 
@@ -44,7 +45,7 @@ reels = sys.argv[1:2] == ["--reel"]
 given = sys.argv[2:] if reels else [Path(a).resolve() for a in sys.argv[2:]]
 out = None if reels else Path(sys.argv[1]).resolve()
 os.chdir(Path(__file__).resolve().parent.parent)
-with ThreadPoolExecutor(6) as pool:
+with ThreadPoolExecutor(AT_ONCE) as pool:
     if reels:
         done = pool.map(reel, given or sorted(d.name for d in Path("patches").iterdir() if d.is_dir()))
     else:

@@ -1,0 +1,4 @@
+{
+  "polys78": ["Warm Pad", "CHORD"],
+  "effects": ["Rule the World Pulse", "set 'FX Compressor=1' set 'FX Compressor Threshold=0.15' set 'FX Echo=1' set 'FX Echo Note=8' CHORD click 878 27 run .1"]
+}

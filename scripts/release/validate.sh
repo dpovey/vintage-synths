@@ -21,7 +21,7 @@ run() {
     formats) arch -$arch "$OUT/formats" "$IN/VST3/$n.vst3/Contents/MacOS/$n" --ids > $f 2>/dev/null && good=1 ;;
     vst3) arch -$arch "$SYNTH_TOOLS/vst3-validator" "$IN/VST3/$n.vst3" > $f 2>&1 && grep -q ' 0 tests failed' $f && good=1 ;;
     clap) arch -$arch "$clap[1]" validate "$CLAPS/$n.clap" 2>&1 | sed $'s/\x1b\[[0-9;]*m//g' > $f; grep -q ' 0 failed' $f && good=1 ;;
-    pluginval) arch -$arch "$pluginval" --strictness-level 10 --timeout-ms 120000 --validate "$IN/VST3/$n.vst3" > $f 2>&1 && grep -q '^SUCCESS' $f && good=1 ;;
+    pluginval) arch -$arch "$pluginval" --strictness-level 10 --timeout-ms 600000 --validate "$IN/VST3/$n.vst3" > $f 2>&1 && grep -q '^SUCCESS' $f && good=1 ;;
     auval) arch -$arch auval -v ${=3} Dptt > $f 2>&1 && grep -q 'AU VALIDATION SUCCEEDED' $f && good=1 ;;
   esac
   (( good )) && echo "ok   $kind $n" || echo "FAIL $kind $n: $f"

@@ -1,0 +1,5 @@
+{
+  "deske71": ["Long Playing", "SONG"],
+  "deske71-pins": ["Long Playing", "click 330 19 run .1 click 120 497 run .1 SONG"],
+  "deske71-sequencer": ["Long Playing", "click 547 19 run .1 SONG"]
+}

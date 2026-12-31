@@ -1315,11 +1315,6 @@ The tests named are in `plugins/stringa74/src/voice/tests.rs` unless a path is g
   allow 0.61 to 0.95 Hz and 5.36 to 7.79 Hz. The middle delay, 1.95 ms, is calculated from the circuit and was not measured. Evidence:
   `Sweeps::CLASSIC` in `crates/synth-dsp/src/ensemble.rs`.
   Its middle delay is superseded by F-840 (2027-01-01): solved from the drawing, 1.88 ms on average, and 1.91 before the sweeps bend it.
-- **F-120** (2026-12-29, measured) String-74's harmonics against 26 of the recorded keys, at the low output with the ensemble on and the level matched, differ by
-  0.2 to 1.9 dB rms on 20 of them. The others: the two highest viola and violin keys compared, 3.2 to 4.4 dB, and trumpet's top one, 2.1; the lowest contrabass is 5.3, for a fundamental
-  that is nearly absent in the recording. The top keys are also 4 to 7 dB quieter beside the low ones than in the recordings.
-  The Commons violin clip agrees with the high output's calculated spectrum within about 2 dB, so High is the default.
-  Superseded by F-840 and F-841 (2027-01-01): String-A74 follows the drawings and was compared again.
 - **F-392** (2026-12-29, measured) The crescendo at its longest agrees with a Solina's: a chord reaches a quarter, half and 0.71 of its top after 0.18, 0.42 and 0.74 s there, 0.16, 0.38 and 0.68 here. Still not measured: the 500 Hz bass cut on the strings (the circuit suggests 300 to 500 Hz, the recordings about 650), the bass level
   beside the strings, and stereo. This manual sums the three lines to one output, and later units have two whose wiring was not
   found, so ours puts the lines left, centre and right; summed to mono, that is the original's balance. Pitch bend, vibrato on the wheel and keys beyond the 49
@@ -1835,8 +1830,25 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   builds: M for the Odyssey, Jupiter-4 and tape machine, S for the phase unit, L for the vocoder, XL for the CS-80 and
   Synthi 100. The goal is to show the gear, with the theme as the demo. Evidence: the note's gear table and build order.
 
+## Building and checking
+
+- **F-1000** (2027-01-01, measured) `scripts/check.sh phasese68 wahdu82`, two pedals with their tests, jobs and builds, took 54 s of its own work on a Mac that was also busy with other builds.
+  Evidence: `scripts/check.sh`, `scripts/choose.py`. Affects: how a branch is checked while it is being written.
+- **F-1001** (2027-01-01, measured) cargo's own list of dependencies says enough to choose the checks for a change: a line in `synth-dsp` reaches 44 crates and with them every plug-in, one in `plugins/wahdu82` only that
+  plug-in. What cargo doesn't list is what a crate reads from outside its folder (patches, small pictures, the README, and for `synth-kit`'s tests the sounds of two drum machines); those are named in `scripts/choose.py`, and its `--audit` compares them with the files that rustc and the build scripts
+  report: none is missing. Affects: a new crate that reads a file elsewhere, which the job `reads` finds.
+- **F-1002** (2027-01-01, measured) With other builds on the same Mac, a test's wall-clock time says nothing: `clap::tests::wrong_values_become_right_ones` ran for more than 60 s and passed. Limits that mean speed now count the thread's
+  processor time (the least of three goes, with the same 60 ms and 1 s); limits that mean a hang are 120 s or more. Evidence: `processor_time` in `crates/synth-samples/src/lib.rs`, `crates/synth-plugin/src/remote/socket/tests.rs`.
+- **F-1003** (2027-01-01, measured) A plain `cargo build` in a second worktree also reuses what another has compiled, now that `.cargo/config.toml` starts rustc through `scripts/rustc.sh`: `synth-schematic` with its dependencies takes 3 s
+  with kache and 31 to 35 s without. Not tried on GitHub's machines. Affects: every worktree.
+
 ## History
 
+- **F-120** (2026-12-29, measured) String-74's harmonics against 26 of the recorded keys, at the low output with the ensemble on and the level matched, differ by
+  0.2 to 1.9 dB rms on 20 of them. The others: the two highest viola and violin keys compared, 3.2 to 4.4 dB, and trumpet's top one, 2.1; the lowest contrabass is 5.3, for a fundamental
+  that is nearly absent in the recording. The top keys are also 4 to 7 dB quieter beside the low ones than in the recordings.
+  The Commons violin clip agrees with the high output's calculated spectrum within about 2 dB, so High is the default.
+  Superseded by F-840 and F-841 (2027-01-01): String-A74 follows the drawings and was compared again.
 - **F-737** (2026-12-31, calculated) R324, the rim shot's share, is drawn without a value in the TR-808's service notes (page 9). Roland's table (3 V plain, 10 V accented) leaves 150 to 220 kΩ: 220 gives 2.3 and 9.2 V, 150 gives 3.3 and 13.4, and Drum-R80's 100 gives 4.8 and 18.6, twice too much. The article takes 220, as R319 beside it has. Evidence: `learn/drumr80/claims.json` (`rim`, `r324`). Affects: F-616; whether Drum-R80's R324 should change.
   Superseded by F-752 (2026-12-31): Drum-R80 has 220 kΩ now.
 - **F-616** (2026-12-31, estimate) Set by us, not read from the schematic: R324, whose value can't be read in the scan, chosen for the rim shot's level in the table; the toms' diodes, taken as germanium; what damps the claves (420k for the
