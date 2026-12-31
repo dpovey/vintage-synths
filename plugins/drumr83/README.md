@@ -6,7 +6,7 @@ and then go through the original's clock, envelope and filters.
 
 ![A pale grey panel: a section of knobs for each drum, the pattern's controls below them, two buttons for each drum, and sixteen lamps along the front](../../demo/drumr83.png)
 
-[Hear every kit](../../demo/drumr83-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/drumr83/), or [hear every kit](../../demo/drumr83-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Play it
 
@@ -65,7 +65,7 @@ Each drum has two buttons on the panel: the left one is a plain stroke, the righ
 | VARY | plays A, B, or both in turn, bar by bar |
 | FILL EVERY | makes the last of every 16, 12, 8, 4 or 2 bars the fill |
 | FILL | makes the next bar the fill |
-| QUALITY | FINE calculates the circuits in steps half as long, for about twice the processor time. A bounce always uses the finest |
+| QUALITY | FINE calculates the circuits in steps half as long, for up to twice the processor time. A bounce always uses the finest |
 
 CLEAR in the drawer empties the pattern you are writing and asks for a second push. Patterns are saved with the project and in patches. Loading a patch replaces all three and stops the pattern, but leaves START BY, OUTPUTS and QUALITY where they are.
 

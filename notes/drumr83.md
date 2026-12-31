@@ -91,6 +91,13 @@ Loudness is within 0.4 dB everywhere. Most of the rest is timing: the oscillator
 
 **Steps and folding:** at 48 kHz the drums are solved at 96. Against steps eight times as fine, what differs up to 20 kHz is 40 dB below the sound or less, for the clap 21 dB: its bursts start at the nearest sample.
 
-@COST@
+**What it costs,** in % of a core at 4 GHz: cycles of a second of pattern at 48 kHz and 124 BPM, least of three runs of the plug-in, loading taken off:
+
+| Nothing sounding | Usual beat (bass drum, clap, hi-hats) | The same, FINE | Beat with snare and toms | Every drum on every step |
+|---|---|---|---|---|
+| 0.4 | 3.5 | 5.9 | 9.0 | 24 |
+
+One drum on every step takes 0.7 to 0.8 for hi-hats and cymbals, 1.7 for the clap, 3.0 for the rim shot, 3.5 for the bass drum, 4.4 for the snare and 4.8 to 5.0 for each tom.
+Only a pattern with nearly everything on nearly every step passes 10 %. The circuits after the oscillators of toms and snare take most of that, at every step of 96 kHz; solving fewer of their parts together would make it cheaper.
 
 **Not done:** nobody has listened to it. It hasn't been opened in Logic, or compared with a second unit.

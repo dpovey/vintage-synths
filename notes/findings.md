@@ -968,7 +968,8 @@ the [owner's manual](https://archive.org/details/synthmanual-roland-tr-909-owner
   late, so the first slow step has to be half as long; without that the bass drum's difference grew by 1 dB. Affects: every drum with a circuit for its envelope. Evidence: `Control` in `plugins/drumr83/src/kit/drawn.rs`.
 - **F-1133** (2027-01-01, measured) A transistor that charges capacitors through diodes, solved whole, can leave the solver without an answer when they are already charged higher than its emitter: up to 4000 samples in 12 s of random strokes at 384 kHz. A source with the transistor's limit of current and its emitter's resistor
   has the same envelopes within 0.2 dB and misses none. Evidence: `any_stroke_can_follow_any_other`, `Tom::charge`.
-@COSTF@
+- **F-1134** (2027-01-01, measured) Drum-R83 takes 0.4 % of a core at 4 GHz with nothing sounding, 3.5 % for bass drum, clap and hi-hats, 9.0 % with snare and toms, 24 % with every drum on every step (48 kHz; cycles of the plug-in, least of three runs). One tom on every step takes 5 %, the dearest drum.
+  Evidence: [drumr83.md](drumr83.md#what-was-checked).
 
 ### Drum-Ob80 and Drum-L82 (based on the Oberheim DMX and the Linn LinnDrum)
 
