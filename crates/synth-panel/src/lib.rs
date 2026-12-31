@@ -177,6 +177,7 @@ enum Look {
     Bench,
     /// An effect on its own: a black plate in a grey steel case, and a pedal beside it.
     Treadle,
+    Wedge,
     /// An effect on its own: a reel-to-reel tape recorder with its reels above and its keys and knobs below.
     Reels,
     /// An effect on its own: two black rack units with red digits, one for each side, and a third for what they share.
@@ -357,6 +358,11 @@ pub const BENCH: Style = Style {
 /// original has them. `Knob`, a `Switch` that is a rocker with two positions, a `Fader` that is the pedal and a `Button` that is its heel switch.
 pub const TREADLE: Style = Style {
     top: Color32::from_rgb(0x1b, 0x1b, 0x20), bottom: Color32::from_rgb(0x12, 0x12, 0x15), ink: Color32::from_rgb(0xf0, 0xee, 0xe8), look: Look::Treadle,
+};
+/// A wah on a dark floor, seen from above, of 580 by 470: a black cast case with a treadle of ridged rubber on it. A `Fader` that is the treadle, a `Button`
+/// that is the switch under its toe, with a lamp, and small ones of kind `Knob` to its left.
+pub const WEDGE: Style = Style {
+    top: Color32::from_rgb(0x4a, 0x3c, 0x32), bottom: Color32::from_rgb(0x34, 0x29, 0x22), ink: Color32::from_rgb(0xf2, 0xee, 0xe6), look: Look::Wedge,
 };
 /// A professional tape recorder, for the tape machine's own plug-in, of 940 by 610. The reels turn and the display speaks from the readings
 /// `[state, place, length, 0]`: a `synth_dsp::tape::State` as a number, and seconds. It knows its controls by their labels.
@@ -764,9 +770,9 @@ struct Frame {
 }
 
 impl Look {
-    /// It hears no MIDI, so there is nothing to bind.
+    /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Reels | Look::Units)
+        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Wedge | Look::Reels | Look::Units)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -776,7 +782,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Treadle | Look::Reels | Look::Units => draw::bench::frame(w, h),
+            Look::Bench | Look::Treadle | Look::Wedge | Look::Reels | Look::Units => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),

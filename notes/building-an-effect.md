@@ -19,6 +19,8 @@ How to cut a circuit up and what the solver can and can't do is in [Circuits fro
 - Look for a second drawing, or a clone's build document with its parts list and voltages. The Neo-Vibe's settled three questions about the Uni-Vibe.
 - Look for a recording of an original too, and on Wikimedia Commons as well: the only one of a Uni-Vibe that we may use was there.
 - Write each conflict into a table, with what decided it: [Phase-Se68's](phase-se68.md#where-the-sources-differ-and-what-decided).
+- A graph in a PDF is often a vector drawing: its points can be read from the file itself, far closer than by eye. The wah's are in `scripts/measured/`.
+- A paper may leave out a stage that it doesn't need, though its measurements went through it: the wah's input buffer.
 - A part may differ from the drawing where that brings a measured result. Say which, what the drawn one does, which others were tried, and that nobody has looked inside a unit, if so.
 
 ## 2. The drawing in ngspice
@@ -43,6 +45,7 @@ print(spice.together(lambda gain: spice.run(net(gain), "op", "v(c)"), [(100,), (
 
 - **Compare the volts at rest first**, with those on the drawing or in a clone's build document. They show a wrong resistor sooner than the sound does.
 - **Try each doubtful value at both ends of its range,** and write down what it changes. A transistor's gain mostly changes nothing.
+- **ngspice is at 27 °C and the solver at 26.8:** a sharp peak moves by a hair, and a tone on its flank by 1 %. Put `.options temp=26.826 tnom=26.826` in the netlist.
 - **Let large capacitors settle:** some take seconds (F-679).
 - **Don't fit with a simplified circuit** before it has been held against the whole one. A lamp driver with a perfect transistor was 5 % off, and moved the fit (F-668).
 
@@ -105,5 +108,7 @@ Lamps, light sensors, a coil's core. Fit them to a measurement, from several sta
 ## 8. The plug-in
 
 Besides [what every plug-in needs](../CONTRIBUTING.md#to-add-a-synth-or-an-effect): its demo in `scripts/effect_demos.sh`, its checks beside Phase-Se68's in `scripts/check.sh`, its name in [names](names.md), its row in [the list](next-effects.md), and a line in the notes of the next release. In a demo, change a switch between two notes and not within one: it clips or clicks otherwise.
+
+If a foot moves the original, name that parameter as the effect's `PEDAL`: it then follows a pedal over MIDI, in hosts that send MIDI to effects.
 
 Move what the next effect will need too into `synth-dsp` when you build it: [what they share](next-effects.md#what-they-share).

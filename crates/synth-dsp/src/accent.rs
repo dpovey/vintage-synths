@@ -5,6 +5,7 @@
 //! amplifier; and it charges a capacitor that also opens the filter. That capacitor takes longer to empty than a fast note lasts, so
 //! accents in a row climb. The resonance control turns a second resistor in its path, which rounds that push and makes it
 //! later. The gate cuts off the amplifier's own envelope, not what an accent adds, which ends with the filter's.
+pub use crate::taper::audio_taper;
 
 /// The knobs, 0..1 each as they turn.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -59,12 +60,6 @@ const LOAD: f32 = 100.0;
 const SERIES: f32 = 47.0;
 const CAPACITOR: f32 = 1.0;
 
-/// A potentiometer that is at 15 % when it stands in the middle, as the ones marked A are.
-#[inline]
-pub fn audio_taper(x: f32) -> f32 {
-    const TOP: f32 = 32.1;
-    (TOP.powf(x.clamp(0.0, 1.0)) - 1.0) / (TOP - 1.0)
-}
 /// Seconds the filter's envelope takes to fall to 1/e. The shortest is between the 80 ms that the service notes' 200 ms
 /// to a tenth come to and a recording's 100 to 120; the schematic's parts alone make it 68.
 pub fn decay_s(knob: f32) -> f32 {
