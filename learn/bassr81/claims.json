@@ -1,0 +1,84 @@
+{
+ "pitch": {
+  "low": 32.679,
+  "a": 110.01,
+  "c3": 130.85,
+  "c5": 522.74,
+  "offLow": 1.6856,
+  "offHigh": -2.112
+ },
+ "waves": {
+  "sawLow": 5.6629,
+  "sawHigh": 10.788,
+  "squareLow": 5.3333,
+  "squareHigh": 10.276,
+  "widthLow": 53.412,
+  "widthHigh": 44.778
+ },
+ "tuning": {
+  "refTrim": 47.559,
+  "refDown": -1080.2,
+  "refUp": 868.43,
+  "twelveTrim": 1.6602,
+  "twelveDown": -2163.4,
+  "twelveUp": 2219.4
+ },
+ "slide": {
+  "lowC": 1,
+  "octave": 1.9999,
+  "semitone": 83.324,
+  "tau": 21.99,
+  "most": 65.89,
+  "mostSmall": 65.89,
+  "plain": 0.01
+ },
+ "r110": {
+  "rightLow": 5.4262,
+  "rightHigh": 5.7712,
+  "rightRings": 5,
+  "period": 1.8971,
+  "printedLow": 10.577,
+  "printedHigh": 10.665,
+  "printedRings": 1
+ },
+ "decay": {
+  "min": 0.16822,
+  "max": 2.3661,
+  "peak": 10.111,
+  "rest": 0.022227,
+  "open": 5.78,
+  "shut": 8.88,
+  "trigger": 0.1
+ },
+ "accents": {
+  "drySecond": 3.7755,
+  "dryLast": 5.5988,
+  "dryWhen": 1.22,
+  "wetSecond": 4.901,
+  "wetLast": 6.1315,
+  "wetWhen": 29.1,
+  "up": 35.707
+ },
+ "volume": {
+  "plain": 45.677,
+  "after": 79.426,
+  "accent": 116.03,
+  "louder": 8.0976
+ },
+ "cutoff": {
+  "low": 3.8053,
+  "mid": 7.972,
+  "high": 34.657,
+  "reference": 3.264,
+  "modRest": -17.674,
+  "envLeast": 9.9412,
+  "envMost": 62.931
+ },
+ "ringing": {
+  "mid": 64.258,
+  "midHz": 477.32,
+  "top": 79.894,
+  "topHz": 2162.5,
+  "more": 90.267
+ }
+}
