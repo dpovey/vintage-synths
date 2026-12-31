@@ -12,9 +12,10 @@ EMS's drawings for the VCS3 are in [YuSynth's scan](http://yusynth.net/VCS3/EMS-
 | Oscillators 1, 2 and 3: the waves | 1, 2, 3 | from their parts |
 | Oscillators: how knob and column set their frequency | 1, 2, 3 | a formula |
 | Noise | 4 | white noise, and its tone network from its parts |
-| Envelope shaper | 5 | a formula, and the capacitor at its input, which takes out what is below some 5 Hz |
+| Envelope shaper: the sound's way | 5 | from its parts, and the capacitor at its input, which takes out what is below some 5 Hz |
+| Envelope shaper: its times | 5 | formulas, checked against its parts |
 | Ring modulator | 7 | from its parts |
-| Reverberation | 9 | a formula |
+| Reverberation | 9 | its gains from the parts, the springs a formula |
 | Output channels | 10 | from their parts, and the capacitors at their inputs, 4 Hz |
 
 ## The oscillators, part by part
@@ -128,3 +129,40 @@ From that simulation, at 1 kHz with the output filter in the middle, how much lo
 
 **Assumed, because the sheet doesn't say:** that LEVEL is an audio taper, and the transistor, which shuts at 3.5 V and has 1 mS wide open. EMS's service manual has the first as 3.5 to 4 V. With the second, its test tone gives the volts it asks for with LEVEL at 5. PR4 is set as that manual says, for the least sound with LEVEL at 0. The sheet has the amplifier's bias at the minus supply, where it couldn't work; we rest it at the 1.8 V of the manual. C16 and C19 are the 22 µF of the manual's board, where the sheet has 16.
 **Left out:** the time the amplifier takes to come back from its limits, so a sound that is much too loud is squarer in the circuit: twice as loud as fits, its third harmonic is 3.2 V where ours is 2.2; that a lower tone draws less from the follower, whose limit is set for 1 kHz; and that a CHANNEL LEVEL column without a pin draws no current, where ours always has a pin's 12.7 kΩ to 0 V. So without one the circuit is 4 dB quieter at LEVEL 2, more below that, and within 1 dB from 3 up.
+
+## The envelope shaper, part by part
+
+A capacitor of 1 µF charged by steady currents makes the trapezoid, between −0.7 and 6.8 V. Part of that sits at the gate of a field-effect transistor, which joins an amplifier's emitter to 0 V: the more it conducts, the louder the sound, of which the amplifier gets a forty-sixth.
+`plugins/gride71/src/shaper.rs` works that out directly from the parts, with C50 as its only memory. An independent simulation in ngspice (`scripts/vcs3_shaper_circuit.py`) gives the same loudness to 2 %, and the same first three harmonics to 8 % of the first up to 8 V ([F-828](findings.md#grid-e71-based-on-the-ems-synthi-a)).
+From that simulation, at 1 kHz, how much louder the sound comes out than it goes in, behind the pin, whose 2.7 kΩ take 2 dB off before:
+
+| Height of the envelope | 0 | 5 % | 10 % | 25 % | 50 % | 75 % | 100 % |
+|---|---|---|---|---|---|---|---|
+| Times | 0.001 | 0.06 | 0.13 | 0.33 | 0.67 | 0.98 | 1.2 |
+
+- **Loudness goes evenly with the envelope,** as the sheet's "linear modulator" says. A decay stays loud for longer and then ends sooner than the formula's, which went by decibels: half way down it is 5 dB quieter, not 30.
+- **The trapezoid's row goes from +2.8 V at rest to −3.05,** through a follower.
+- **After a key or the ATTACK button it stays on twice as long** as when it starts itself, because the capacitor that counts the time starts from the supply then. EMS's service manual says so too: 5 s for 2.5. A key keeps that capacitor at the supply while it is held, so ON counts from when it is let go.
+- **A quarter of a volt doubles the decay's speed or halves it,** 0.255 V behind a pin.
+- **It bends loud sounds:** above some 5 V at the peak the amplifier stops at −5.6 V on one side.
+
+**Assumed, because the sheet doesn't say:** what Q48 conducts wide open, 1.5 mS, with which the sound comes out no quieter than it went in, as the manual asks; that it shuts at 2.75 V, the middle of the 2.5 to 3 written on the sheet; Q40's emitter breaking down at 6.7 V; and gains of 200. PR13 and PR7 are set as the manual says, for the least sound at rest.
+For the times, R148 is 18 kΩ in the simulation, where the sheet has 12: with 12 and our Q45, which shuts at 3.75 V, it doesn't start itself again. The manual gives 10 to 18 kΩ to choose from for that.
+**Left out:** C52, 330 pF, which makes 20 kHz 0.7 dB louder; and that the times depend on each other. In the circuit the capacitor that counts ON and OFF already moves during the slopes. Here the four times just follow each other.
+
+## The reverberation's mixer
+
+`scripts/vcs3_reverb_circuit.py` simulates it in ngspice: both sounds go evenly with the voltage there too, the dry sound comes out 2.8 times as loud from a source without resistance, and it is gone, 0.01, where the springs are full.
+
+An amplifier drives the springs by a current. The dry sound goes past them through R20, and a little of it, turned over, comes along with the springs' sound through R21 and R22. A field-effect transistor sets how much louder that second way gets: shut, 1.6 times, open, some 38.
+So with MIX up the springs come and the dry sound is taken away, both evenly, by one transistor.
+
+- **MIX goes from the dry sound at 2 to the springs alone at 6.2.** Its transistor takes 3.5 V to open and the knob gives it 8.3. Below 2 nothing changes, as EMS's service manual asks, and above 6.2 neither.
+- **0.61 of that range for a volt in the MIX column:** 1.6 V are all of it. The manual says ±2 V.
+- **A capacitor keeps steady voltages out,** C6, 3 dB down at 3.6 Hz. Its value is from the later sheet, in EMS's service manual, which also has 82 k for the knob's R27, where ours has 68 k: MIX would go up to 7.
+- **A little of the springs is always there,** 27 dB below what they are when it is open.
+- **The dry sound comes out 2.6 times as loud,** up to some 2.5 V at the peak, which is the manual's 5 V peak to peak.
+
+**Assumed, because the sheet doesn't say:** that the transistor conducts 3.7 mS wide open, so that the dry sound is just gone there, which is all that R21 and R22 can be for. The manual says to change it where MIX is wrong. And how loud the pickup is, so the springs are as loud as the dry sound for a steady noise.
+**Not as drawn:** by the sheet a positive voltage, and the knob towards +12 V, would shut the transistor. The manual's specifications have +2 V for all of the springs, and the knob's arrow points up, so we keep that.
+**Left out:** what the transistor and the amplifiers do to loud sounds is a formula that rounds them off at 2.5 V.
