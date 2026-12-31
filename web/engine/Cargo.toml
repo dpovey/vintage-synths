@@ -32,6 +32,7 @@ monor82 = ["dep:monor82"]
 polyr82 = ["dep:polyr82"]
 tablep82 = ["dep:tablep82"]
 digiy83 = ["dep:digiy83"]
+drumr83 = ["dep:drumr83"]
 samplef83 = ["dep:samplef83"]
 hybridr87 = ["dep:hybridr87"]
 frankensynth26 = ["dep:frankensynth26"]
@@ -59,6 +60,7 @@ monor82 = { path = "../../plugins/monor82", optional = true }
 polyr82 = { path = "../../plugins/polyr82", optional = true }
 tablep82 = { path = "../../plugins/tablep82", optional = true }
 digiy83 = { path = "../../plugins/digiy83", optional = true }
+drumr83 = { path = "../../plugins/drumr83", optional = true }
 samplef83 = { path = "../../plugins/samplef83", optional = true }
 hybridr87 = { path = "../../plugins/hybridr87", optional = true }
 frankensynth26 = { path = "../../plugins/frankensynth26", optional = true }
