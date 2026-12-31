@@ -91,6 +91,15 @@ impl First {
     pub fn next(&mut self, dt: f32, shape: f32, levels: [f32; 2]) -> f32 {
         mixed(self.waves(dt, shape), levels, [2.7e3, 3.3e3])
     }
+    /// The steady voltage on its row.
+    pub fn middle(&mut self, shape: f32, levels: [f32; 2]) -> f32 {
+        let sine = self.wave.mean(2.0 * shape - 1.0, |u| {
+            let at = ((u / MOST + 1.0) * 0.5).clamp(0.0, 1.0) * (ROUNDS - 1) as f32;
+            let i = (at as usize).min(ROUNDS - 2);
+            ROUND[i] + (ROUND[i + 1] - ROUND[i]) * (at - i as f32)
+        });
+        mixed([sine * (LEVEL / (LEVEL + 220.0)), 0.5 * (SAW.0 + SAW.1)], levels, [2.7e3, 3.3e3])
+    }
 }
 
 /// Oscillators 2 and 3: a triangle and a square.
@@ -102,13 +111,24 @@ impl Other {
     /// Volts at its level knobs: the triangle and the square.
     #[inline]
     pub fn waves(&mut self, dt: f32, shape: f32) -> [f32; 2] {
-        let [triangle, square] = self.0.next(dt, 2.0 * shape - 1.0);
+        Self::volts(self.0.next(dt, 2.0 * shape - 1.0))
+    }
+    #[inline]
+    fn volts([triangle, square]: [f32; 2]) -> [f32; 2] {
         [triangle, SQUARE.0 + (SQUARE.1 - SQUARE.0) * 0.5 * (square + 1.0)]
+    }
+    /// The steady voltages at its level knobs.
+    pub fn middles(&mut self, shape: f32) -> [f32; 2] {
+        Self::volts(self.0.means(2.0 * shape - 1.0))
     }
     /// Volts on oscillator 2's one row. `levels`: the triangle's and the square's.
     #[inline]
     pub fn next(&mut self, dt: f32, shape: f32, levels: [f32; 2]) -> f32 {
         mixed(self.waves(dt, shape), levels, [2.7e3; 2])
+    }
+    /// The steady voltage there.
+    pub fn middle(&mut self, shape: f32, levels: [f32; 2]) -> f32 {
+        mixed(self.middles(shape), levels, [2.7e3; 2])
     }
 }
 
@@ -317,6 +337,36 @@ mod tests {
             assert!((middle - mean).abs() < 0.05 && got.iter().zip(&want).all(|(a, b)| (a - b).abs() < 0.04), "oscillator {o}, {which}, SHAPE {shape}");
         }
     }
+    #[test]
+    fn a_waves_middle_is_known_ahead() {
+        for i in 0..=10 {
+            let shape = i as f32 / 10.0;
+            let mean = |o: usize, w: usize| cycle(o, shape, 262.0)[w].iter().sum::<f32>() / 48.0;
+            let one = First::new(96000.0, 0.0).middle(shape, [1.0, 0.0]);
+            // the other output's resistor halves it
+            assert!((one - mean(1, 0) * 3.3 / 6.0).abs() < 0.01, "sine, SHAPE {shape}: {one}");
+            for (o, mut it) in [(2, Other::second(0.0)), (3, Other::third(0.0))] {
+                let got = it.middles(shape);
+                for w in 0..2 { assert!((got[w] - mean(o, w)).abs() < 0.03, "oscillator {o}, {w}, SHAPE {shape}: {got:?}") }
+            }
+        }
+    }
+    #[test]
+    fn moving_shape_on_high_notes_leaves_no_spikes() {
+        for hz in [2093.0, 8372.0, 12543.0] {
+            let still = |shape: f32| {
+                let mut o = Other::second(0.0);
+                (0..96000).map(|_| o.waves(hz / 96000.0, shape)[1]).fold((0.0f32, 0.0f32), |(a, b), y| (a.min(y), b.max(y)))
+            };
+            let ends = [0.3, 0.5, 0.7].map(still).into_iter().fold((0.0f32, 0.0f32), |e, x| (e.0.min(x.0), e.1.max(x.1)));
+            let mut o = Other::second(0.0);
+            for i in 0..960_000 {
+                let turn = (i as f32 / 48000.0).fract();
+                let y = o.waves(hz / 96000.0, 0.3 + 0.8 * turn.min(1.0 - turn))[1];
+                assert!(y > ends.0 - 0.15 && y < ends.1 + 0.15, "{y} V at {hz} Hz, {ends:?} at rest");
+            }
+        }
+    }
     /// C62 takes a high sine's edge off: ngspice's first two harmonics at 5 kHz.
     #[test]
     fn a_high_sine_is_softer() {
@@ -352,7 +402,7 @@ mod tests {
     #[test]
     #[ignore = "a listing"]
     fn print_the_waves() {
-        for (o, hz) in [(1, 262.0), (1, 5000.0), (2, 262.0), (3, 20.0)] { for shape in [0.0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0] { for (which, y) in cycle(o, shape, hz).iter().enumerate() {
+        for (o, hz) in [(1, 262.0), (1, 5000.0), (2, 262.0), (2, 5000.0), (3, 20.0)] { for shape in [0.0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0] { for (which, y) in cycle(o, shape, hz).iter().enumerate() {
             println!("wave {o} {hz} {shape} {which} {}", y.map(|y| format!("{y:.4}")).join(" "));
         } } }
     }

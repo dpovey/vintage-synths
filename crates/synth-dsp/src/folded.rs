@@ -221,6 +221,11 @@ impl SineRamp {
         self.folds.set(shape);
         self.ramp.next(dt, pull, &Rounded(&self.folds))
     }
+    /// The mean over a cycle of what `after` makes of the sine.
+    pub fn mean(&mut self, shape: f32, after: impl Fn(f32) -> f32) -> f32 {
+        self.folds.set(shape);
+        mean(|h| [after(self.folds.at(h).0)])[0]
+    }
 }
 
 /// Oscillators 7 to 12.
@@ -249,6 +254,17 @@ impl Pair {
     }
 }
 
+/// The mean of waves over the ramp's heights.
+pub fn mean<const N: usize>(at: impl Fn(f32) -> [f32; N]) -> [f32; N] {
+    const PLACES: usize = 256;
+    let mut sum = [0.0; N];
+    for i in 0..PLACES {
+        let y = at((i as f32 + 0.5) / PLACES as f32);
+        for w in 0..N { sum[w] += y[w] / PLACES as f32 }
+    }
+    sum
+}
+
 /// For each place of a table's knob, the heights between which the rectangle goes up.
 pub type Edges = [(f32, f32); KNOBS];
 /// A triangle and a rectangle that one knob leans together.
@@ -257,17 +273,33 @@ pub struct LeaningPair {
     ramp: Ramp,
     folds: Folds,
     edges: &'static Edges,
+    edge: (f32, f32),
 }
 impl LeaningPair {
     pub fn new(table: &'static Table, edges: &'static Edges, phase: f32) -> Self {
-        Self { ramp: Ramp { height: phase as f64, ..Ramp::default() }, folds: Folds::new(table), edges }
+        Self { ramp: Ramp { height: phase as f64, ..Ramp::default() }, folds: Folds::new(table), edges, edge: edges[KNOBS / 2] }
+    }
+    /// The means of both over a cycle.
+    pub fn means(&mut self, shape: f32) -> [f32; 2] {
+        self.folds.set(shape);
+        let waves = Leaned { folds: &self.folds, edge: self.between() };
+        mean(|h| waves.at(h))
+    }
+    #[inline]
+    fn between(&self) -> (f32, f32) {
+        let ((a, b), (c, d), x) = (self.edges[self.folds.row], self.edges[self.folds.row + 1], self.folds.part);
+        (a + (c - a) * x, b + (d - b) * x)
     }
     /// The triangle as in the table, and the rectangle, -1..1. `shape`: -1..1.
     #[inline]
     pub fn next(&mut self, dt: f32, shape: f32) -> [f32; 2] {
         self.folds.set(shape);
-        let ((a, b), (c, d), x) = (self.edges[self.folds.row], self.edges[self.folds.row + 1], self.folds.part);
-        self.ramp.next(dt, 0.0, &Leaned { folds: &self.folds, edge: (a + (c - a) * x, b + (d - b) * x) })
+        let new = self.between();
+        // where the edge is steep, its two corners must both be met by the ramp, so it doesn't move past the ramp but waits until that has gone on
+        let h = self.ramp.height as f32;
+        let side = |e: (f32, f32)| (h >= e.0, h >= e.1);
+        if side(new) == side(self.edge) || dt < 0.1 * (new.1 - new.0) { self.edge = new }
+        self.ramp.next(dt, 0.0, &Leaned { folds: &self.folds, edge: self.edge })
     }
 }
 

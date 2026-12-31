@@ -1,6 +1,6 @@
 //! Grid-E71's sound: three oscillators, noise, a filter that oscillates, a ring modulator, a trapezoid envelope, two springs, two output
 //! channels, a joystick and a sequencer, with nothing joined inside. A matrix of 16 rows and 16 columns takes a pin wherever a row is
-//! to feed a column. Every row carries the volts of the original's handbook. notes/findings.md says what is sourced and what is only
+//! to feed a column. Rows carry the volts of the original's handbook, or of its circuits. notes/findings.md says what is sourced and what is only
 //! plausible; notes/matrix.md how the pins and the loops work.
 
 use crate::{filter::Filter, oscillators::{First, Other}, ring::Ring};
@@ -89,9 +89,8 @@ pub const MIDDLE_C: f32 = 261.626;
 const MIDDLE_KEY: f32 = 60.0;
 /// The capacitors that keep steady voltages out of the envelope shaper and of the two output channels: 16 uF each.
 const STEADY_HZ: [f32; 3] = [5.0, 3.7, 3.7];
-/// Theirs, for the first moments after a rest: the original is never off, so there they hold their volts already.
-const CATCH_HZ: f32 = 150.0;
-const CATCH_S: f32 = 0.03;
+/// An oscillator slower than this moves what those capacitors hold.
+const SLOW_HZ: f32 = 4.0;
 const NOISE: f32 = 0.87;
 /// The filter's own hiss, in volts, which also starts its oscillation.
 const HISS: f32 = 2e-5;
@@ -205,9 +204,8 @@ pub struct Voice {
     one: First,
     two: Other,
     three: Other,
-    /// What the capacitors before the envelope shaper and the channels hold, and how long ago everything was at rest.
+    /// What the capacitors before the envelope shaper and the channels hold.
     held: [f32; 3],
-    awake_s: f32,
     white: Noise,
     colour: Tilt,
     filter: Filter,
@@ -305,6 +303,18 @@ impl Voice {
         let y = if self.heard { self.ring.next([J::ring_a, J::ring_b].map(|c| Ring::PIN * self.at(c))) } else { 0.0 };
         self.put(J::ring, y * k.ring, MOST);
     }
+    /// After a rest: the original is never off, so the capacitors at the envelope shaper and the channels hold the steady part of what comes in already.
+    fn charge(&mut self, k: &Now, hz: [f32; 3]) {
+        let [square, triangle] = k.levels[1];
+        let third = self.three.middles(k.shape[2]);
+        let middles = [
+            (J::osc1, hz[0], self.one.middle(k.shape[0], k.levels[0])), (J::osc2, hz[1], self.two.middle(k.shape[1], [triangle, square])),
+            (J::osc3_sq, hz[2], third[1] * k.levels[2][0]), (J::osc3_ramp, hz[2], third[0] * k.levels[2][1]),
+        ];
+        let mut volts = self.volts;
+        for (row, hz, middle) in middles { if hz > SLOW_HZ { volts[row as usize] = middle } }
+        self.held = [J::env_in, J::ch1, J::ch2].map(|c| self.grid.sum(c, &volts));
+    }
     #[inline]
     fn shape(&mut self, k: &Now, height: f32) {
         let shaped = (self.at(J::env_in) - self.held[0]) * loudness(height) * k.envelope * SHAPER_OUT;
@@ -326,17 +336,18 @@ impl Voice {
 
         // the slowest oscillator first, since it is the one that moves the others
         let step = |v: &Self, i: usize, c: J| k.hz[i] * (v.at(c) / PER_OCTAVE[i]).clamp(-14.0, 14.0).exp2() / sr;
-        let dt = step(self, 2, J::osc3_freq);
-        let [triangle, square] = self.three.waves(dt, k.shape[2]);
+        let dt3 = step(self, 2, J::osc3_freq);
+        let [triangle, square] = self.three.waves(dt3, k.shape[2]);
         self.put(J::osc3_sq, square * k.levels[2][0], MOST);
         self.put(J::osc3_ramp, triangle * k.levels[2][1], MOST);
-        let dt = step(self, 0, J::osc1_freq);
-        let y = self.one.next(dt, k.shape[0], k.levels[0]);
+        let dt1 = step(self, 0, J::osc1_freq);
+        let y = self.one.next(dt1, k.shape[0], k.levels[0]);
         self.put(J::osc1, y, MOST);
-        let dt = step(self, 1, J::osc2_freq);
+        let dt2 = step(self, 1, J::osc2_freq);
         let [square, triangle] = k.levels[1];
-        let y = self.two.next(dt, k.shape[1], [triangle, square]);
+        let y = self.two.next(dt2, k.shape[1], [triangle, square]);
         self.put(J::osc2, y, MOST);
+        if self.fresh { self.charge(k, [dt1, dt2, dt3].map(|dt| dt * sr)) }
 
         let white = self.white.next();
         let coloured = self.colour.next(white, k.colour, self.tone_k);
@@ -379,10 +390,8 @@ impl Voice {
         let y = (dry * (1.0 - mix) + WET * wet * mix) * k.reverb * SHAPER_OUT;
         self.put(J::reverb, SHAPER_OUT * overload(y / SHAPER_OUT), RAIL);
 
-        self.awake_s += 1.0 / sr;
         for (i, column) in [J::env_in, J::ch1, J::ch2].into_iter().enumerate() {
-            let hz = STEADY_HZ[i] + if self.awake_s < CATCH_S { CATCH_HZ } else { 0.0 };
-            self.held[i] += (self.at(column) - self.held[i]) * std::f32::consts::TAU * hz / sr;
+            self.held[i] += (self.at(column) - self.held[i]) * std::f32::consts::TAU * STEADY_HZ[i] / sr;
         }
         let mut heard = [0.0; 2];
         for (i, (sound, cv, row)) in [(J::ch1, J::level1_cv, J::out1), (J::ch2, J::level2_cv, J::out2)].into_iter().enumerate() {
@@ -414,7 +423,7 @@ impl Voice {
     fn still(&mut self) {
         self.smooth = Smooth::new(self.sr);
         self.springs.clear();
-        (self.fresh, self.before, self.held, self.awake_s) = (true, [0.0; 2], [0.0; 3], 0.0);
+        (self.fresh, self.before) = (true, [0.0; 2]);
         self.ring.settle();
         (self.volts, self.wet, self.wet_in, self.dc, self.stirred) = ([0.0; ROWS], [0.0; 2], 0.0, [(0.0, 0.0); 2], false);
         self.dec.iter_mut().for_each(Decimate2::reset);
@@ -509,7 +518,6 @@ impl Engine for Voice {
             two: Other::second(0.57),
             three: Other::third(0.31),
             held: [0.0; 3],
-            awake_s: 0.0,
             white: Noise::new(0x4b1d_7739),
             colour: Tilt::default(),
             filter: Filter::new(2.0 * sr),
@@ -645,6 +653,8 @@ impl Engine for Voice {
             return;
         }
         self.stirred = true;
+        // nothing sounds yet, so pins needn't fade in
+        if self.fresh { self.grid.snap() }
         self.listen();
         let sr = self.sr;
         let level = p.levels.map(|l| l.map(taper));

@@ -60,7 +60,7 @@ always sounds as Table-P82's ORIGINAL, at the hardware's own clock. A table outs
 
 ## Grid-E71's shapes as an oscillator
 
-The pulse's width is the SHAPE of all its waves, as for Table-P82, so its LFO and the matrix move it. The bent sine loses the direct current it has in Grid-E71. Its filter keeps its bass as the resonance rises, unlike the others, so it gets
+The pulse's width is the SHAPE of all its waves, as for Table-P82, so its LFO and the matrix move it. Its waves are Grid-E71's before it played from the VCS3's circuits (F-820): there the triangle leans the other way. The bent sine loses the direct current it has in Grid-E71. Its filter keeps its bass as the resonance rises, unlike the others, so it gets
 up to 6 dB softer instead, and its whistle stops at 2.5 times one oscillator's level.
 
 ## Twin-Y77's filter as one part
