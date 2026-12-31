@@ -42,22 +42,25 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 
 ## What it costs
 
-Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the millions of instructions: they repeat to half a percent. The share of one core of an M5 Pro, in brackets, is from a busy Mac, whose cores ran at about 2.3 GHz. "Before" is main at a878e362, "between" the first bunches of parts and voices (F-1021, F-1025, F-1026).
+Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the millions of instructions: they repeat to half a percent. The share of one core of an M5 Pro, in brackets, is from a busy Mac, whose cores ran at about 2.3 GHz. "Before" is main at a878e362, "between" the first bunches of parts and voices (F-1021, F-1025).
 
 | | Before | Between | Now, music | Now, everything at once | Now, silent after a note |
 |---|---|---|---|---|---|
 | Drive-Pc79 | 1,825 | 2,131 | 964 (8 %) | 2,853 (26 %) | 16 |
+| Fuzz-Eh70, whose "before" is main at 6ad4b5ae | 1,488 | | 612 (7 %) | 1,433 (16 %) | 16 |
 | Phase-Se68 | 1,325 | 1,092 | 566 (5 %) | 2,325 (21 %) | 16 |
 | Wah-Du82 | 543 | 458 | 226 (2 %) | 570 (6 %) | 16 |
 | Bass-R81 | 1,415 | 1,265 | 945 (8 %) | 1,046 (9 %) | 185 (1.5 %) |
 | Octa-R81 | 1,264 | 1,346 | 696 (5.5 %) | 1,415 (11 %) | 128 (0.9 %) |
 | String-A74 | 886 | 886 | 453 (4 %) | 510 (5 %) | 10 |
-| Desk-E71 | 1,139 | 948 | 707 (6.5 %) | 728 (7 %) | 404 (3 %) |
-| Grid-E71, whose oscillators and output channels also changed | 1,166 | 951 | 737 (8 %) | 760 (8 %) | 389 (4 %) |
+| Desk-E71 | 1,139 | 948 | 706 (7 %) | 727 (7 %) | 706 (7 %) |
+| Grid-E71, whose oscillators and output channels also changed | 1,166 | 951 | 740 (8 %) | 762 (8 %) | 762 (9 %) |
 | Drum-K79 | 450 | 450 | 397 (4 %) | 1,894 (20 %) | 69 (0.5 %) |
 | Drum-R80, with more whole circuits than before | 56 | 54 | 54 | 3,962 (40 %) | 52 (0.4 %) |
 
 "Before" and "between" are for music. Drum-R80 opens with an empty pattern, so its everything counts: 3,187 before, 4,508 between.
+
+Desk-E71 and Grid-E71 go on at full cost once a key has been touched, because their circuits are never off (F-1029). Desk-E71's dearest patch among those measured, Far Carriage, takes 1,994 all the time, 18 % of a core.
 
 ## While it runs
 
