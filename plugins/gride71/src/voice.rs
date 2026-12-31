@@ -288,7 +288,7 @@ impl Voice {
     /// What the pins ask of the ring modulator. It costs too much to run unheard.
     fn listen(&mut self) {
         let grid = &self.grid;
-        self.waits = [J::ring_a, J::ring_b].iter().any(|c| grid.goal[*c as usize - ROWS][J::filter as usize] != 0.0);
+        self.waits = [J::ring_a, J::ring_b].iter().any(|c| [&grid.goal, &grid.now].iter().any(|g| g[*c as usize - ROWS][J::filter as usize] != 0.0));
         if grid.uses(J::ring) {
             self.heard = true;
         } else if self.heard && grid.moving == 0 {
