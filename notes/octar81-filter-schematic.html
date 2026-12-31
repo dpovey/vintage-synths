@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Octa-R81: the filter’s schematic</title>
+<style>
+:root{--bg:#fff;--fg:#1c1f26;--dim:#5c6370;--line:#c9ced8;--box:#f6f7f9;--high:#1f7a4d;--low:#b3541e;--res:#6b5bb5;--sel:#0a66c2}
+@media (prefers-color-scheme:dark){:root{--bg:#15171c;--fg:#e8eaef;--dim:#a0a7b4;--line:#3a404c;--box:#1e2128;--high:#5cc793;--low:#f0975a;--res:#ab9cf0;--sel:#6db3ff}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px}
+p{margin:0 0 8px}
+.dim{color:var(--dim)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+#sheet{display:block;width:100%;min-width:980px;height:auto}
+#sheet text{fill:var(--fg);font-size:13px}
+#sheet .v{fill:var(--dim)}
+#sheet .title{font-size:15px;font-weight:600}
+.w{fill:none;stroke-width:1.8}
+.high{--c:var(--high)}.low{--c:var(--low)}.res{--c:var(--res)}
+.w,.dot,.gnd{stroke:var(--c)}.dot{fill:var(--c)}
+.part{cursor:pointer;outline:none}
+.part .sym{fill:var(--bg);stroke:var(--fg);stroke-width:1.8}
+.part .hit{fill:transparent;stroke:none}
+.part:hover .sym,.part:focus-visible .sym{stroke:var(--sel)}
+.part[aria-pressed=true] .sym{stroke:var(--sel);stroke-width:3.2}
+.part.changed text{fill:var(--sel)!important;font-weight:600}
+.under{display:grid;gap:16px;margin-top:16px}
+@media (min-width:900px){.under{grid-template-columns:320px 1fr 1fr}}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--box)}
+.card h2{font-size:15px;margin:0 0 4px}
+label{display:grid;grid-template-columns:104px 1fr 76px;gap:8px;align-items:center;margin:4px 0}
+input[type=range]{width:100%;accent-color:var(--sel)}
+output{text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--sel);color:var(--sel)}
+.graph{display:block;width:100%;height:auto}
+.graph text{font-size:11px;fill:var(--dim)}
+.graph .g{stroke:var(--line);stroke-width:1}
+.graph .was{fill:none;stroke:var(--dim);stroke-width:1.5;stroke-dasharray:5 4}
+.graph .now{fill:none;stroke:var(--sel);stroke-width:2.2}
+</style>
+</head>
+<body>
+<main>
+<h1>Octa-R81: the filter, from its parts</h1>
+<p>One of eight voices. Select a part to read what it does and to try another value; the curves follow, and the dashed ones are as drawn. Values and part numbers are those of voice A in Roland’s service notes for the JP-8 (second edition, p. 12), and the synth plays from the same list.</p>
+<div class="scroll"><svg id="sheet" viewBox="-40 0 1290 650" role="group" aria-label="The circuit: a high-pass, four stages of low-pass, and an amplifier that leads the last stage back to the first"></svg></div>
+<div class="under">
+  <section class="card" id="about" aria-live="polite"></section>
+  <section class="card">
+    <h2>What gets through</h2>
+    <svg class="graph" id="curve" viewBox="0 0 520 250" role="img" aria-label="Level by pitch"></svg>
+    <p class="dim" id="found" aria-live="polite"></p>
+  </section>
+  <section class="card">
+    <h2>After a knock</h2>
+    <svg class="graph" id="knock" viewBox="0 0 520 250" role="img" aria-label="The output over time after a short pulse"></svg>
+    <p class="dim" id="rings" aria-live="polite"></p>
+  </section>
+</div>
+<p class="dim" style="margin-top:16px">The page calculates quiet sounds, for which the transistors are straight. The synth also calculates how they bend, which one oscillator at full level hardly makes them do.</p>
+</main>
+<script>const D={"nodes":["ground", "mix", "high", "high foot", "high out", "foot 1", "cap 1", "one", "foot 2", "cap 2", "two", "foot 3", "cap 3", "three", "foot 4", "cap 4", "four", "share", "divider", "plus", "back", "minus"],
+"parts":[
+{"no":"C45A","farads":true,"value":6.8e-10,"ends":[1, 2],"name":"The high-pass’s capacitor","says":"Lets fast changes by and holds slow ones back. Twice the value halves the pitch below which the high-pass cuts."},
+{"no":"R141A","farads":false,"value":1.5e5,"ends":[4, 3],"name":"Round the high-pass","says":"Leads the output back to the chip, so that everything well above the corner comes through at one level. Twice the value halves the corner."},
+{"no":"R142A","farads":false,"value":4.7e2,"ends":[3, 0],"name":"Foot of the high-pass","says":"With R141A it takes the voltage down to a 320th, where the chip’s pair of transistors is nearly straight. Twice the value doubles the corner."},
+{"no":"R145A","farads":false,"value":1.5e5,"ends":[4, 5],"name":"Into the low-pass","says":"With R146A it sets the level: 68 k over 150 k, 6.9 dB down. Twice the value takes off another 6 dB."},
+{"no":"R139A","farads":false,"value":5.6e2,"ends":[5, 0],"name":"Foot of stage 1","says":"Takes what arrives down to a 123rd, where the chip’s pair of transistors is nearly straight: that is why this filter hardly bends the sound. Half the value halves this stage’s corner."},
+{"no":"C47A","farads":true,"value":2.4e-10,"ends":[6, 0],"name":"Capacitor of stage 1","says":"The chip charges it, and its voltage is what the stage gives. Twice the value halves this stage’s corner. At RESONANCE 10 the filter then rings 3 semitones lower, and more weakly, as its stages are no longer equal."},
+{"no":"R146A","farads":false,"value":6.8e4,"ends":[5, 7],"name":"Round stage 1","says":"Leads the stage’s output back to its input. Twice the value makes the stage 6 dB louder and halves its corner."},
+{"no":"R147A","farads":false,"value":6.8e4,"ends":[7, 8],"name":"From stage 1 to 2","says":"Leads one stage into the next. Twice the value takes 6 dB off."},
+{"no":"R148A","farads":false,"value":5.6e2,"ends":[8, 0],"name":"Foot of stage 2","says":"Takes what arrives down to a 123rd, where the chip’s pair of transistors is nearly straight: that is why this filter hardly bends the sound. Half the value halves this stage’s corner."},
+{"no":"C48A","farads":true,"value":2.4e-10,"ends":[9, 0],"name":"Capacitor of stage 2","says":"The chip charges it, and its voltage is what the stage gives. Twice the value halves this stage’s corner. At RESONANCE 10 the filter then rings 3 semitones lower, and more weakly, as its stages are no longer equal."},
+{"no":"R149A","farads":false,"value":6.8e4,"ends":[8, 10],"name":"Round stage 2","says":"Leads the stage’s output back to its input. Twice the value makes the stage 6 dB louder and halves its corner."},
+{"no":"R150A","farads":false,"value":6.8e4,"ends":[10, 11],"name":"From stage 2 to 3","says":"Leads one stage into the next. Twice the value takes 6 dB off."},
+{"no":"R155A","farads":false,"value":5.6e2,"ends":[11, 0],"name":"Foot of stage 3","says":"Takes what arrives down to a 123rd, where the chip’s pair of transistors is nearly straight: that is why this filter hardly bends the sound. Half the value halves this stage’s corner."},
+{"no":"C50A","farads":true,"value":2.4e-10,"ends":[12, 0],"name":"Capacitor of stage 3","says":"The chip charges it, and its voltage is what the stage gives. Twice the value halves this stage’s corner. At RESONANCE 10 the filter then rings 3 semitones lower, and more weakly, as its stages are no longer equal."},
+{"no":"R154A","farads":false,"value":6.8e4,"ends":[11, 13],"name":"Round stage 3","says":"Leads the stage’s output back to its input. Twice the value makes the stage 6 dB louder and halves its corner."},
+{"no":"R153A","farads":false,"value":6.8e4,"ends":[13, 14],"name":"From stage 3 to 4","says":"Leads one stage into the next. Twice the value takes 6 dB off."},
+{"no":"R152A","farads":false,"value":5.6e2,"ends":[14, 0],"name":"Foot of stage 4","says":"Takes what arrives down to a 123rd, where the chip’s pair of transistors is nearly straight: that is why this filter hardly bends the sound. Half the value halves this stage’s corner."},
+{"no":"C49A","farads":true,"value":2.4e-10,"ends":[15, 0],"name":"Capacitor of stage 4","says":"The chip charges it, and its voltage is what the stage gives. Twice the value halves this stage’s corner. At RESONANCE 10 the filter then rings 3 semitones lower, and more weakly, as its stages are no longer equal."},
+{"no":"R151A","farads":false,"value":6.8e4,"ends":[14, 16],"name":"Round stage 4","says":"Leads the stage’s output back to its input. Twice the value makes the stage 6 dB louder and halves its corner."},
+{"no":"C46A","farads":true,"value":1e-7,"ends":[4, 17],"name":"Into the resonance’s share of the input","says":"Keeps steady voltages out. It cuts below 10 Hz."},
+{"no":"R137A","farads":false,"value":1.5e5,"ends":[17, 18],"name":"The resonance’s share of the input","says":"Some of the input goes round with the resonance, which gives back a little of the bass that resonance takes. At RESONANCE 10 the bass is 10 dB down; without this resistor it would be 13."},
+{"no":"R138A","farads":false,"value":1e4,"ends":[18, 0],"name":"Foot of the share","says":"With R137A it sets how large the share is. Twice the value gives back more: 8 dB of bass lost at RESONANCE 10, not 10."},
+{"no":"R136A","farads":false,"value":1e5,"ends":[18, 19],"name":"From the share to the chip","says":"Half the value gives back more bass: 8 dB lost at RESONANCE 10, not 10."},
+{"no":"R134A","farads":false,"value":1.5e3,"ends":[19, 0],"name":"Foot of the chip’s + input","says":"With R136A it takes the share down to a 68th, where the chip is nearly straight. Twice the value gives back more bass."},
+{"no":"C44A","farads":true,"value":4.7e-7,"ends":[16, 20],"name":"Into the way back","says":"Keeps steady voltages out of the loop. It cuts below 3.3 Hz."},
+{"no":"R135A","farads":false,"value":1e5,"ends":[20, 21],"name":"The way back","says":"Leads the output after all four stages back to the first. Half the value doubles what goes round, and at RESONANCE 10 the filter then rings by itself."},
+{"no":"R133A","farads":false,"value":1.5e3,"ends":[21, 0],"name":"Foot of the chip’s − input","says":"With R135A it takes the output down to a 68th. Twice the value doubles what goes round, and at RESONANCE 10 the filter then rings by itself."}],
+"chips":[
+{"no":"IC27A, 1","name":"Pair of stage 1","says":"One of four in an IR3109, which one current sets together: CUTOFF, the envelope, the LFO and the key add up in it. Twice the current doubles the corner. The chip’s inside isn’t drawn: we take a plain pair of transistors."},
+{"no":"IC27A, 2","name":"Pair of stage 2","says":"One of four in an IR3109, which one current sets together: CUTOFF, the envelope, the LFO and the key add up in it. Twice the current doubles the corner. The chip’s inside isn’t drawn: we take a plain pair of transistors."},
+{"no":"IC27A, 3","name":"Pair of stage 3","says":"One of four in an IR3109, which one current sets together: CUTOFF, the envelope, the LFO and the key add up in it. Twice the current doubles the corner. The chip’s inside isn’t drawn: we take a plain pair of transistors."},
+{"no":"IC27A, 4","name":"Pair of stage 4","says":"One of four in an IR3109, which one current sets together: CUTOFF, the envelope, the LFO and the key add up in it. Twice the current doubles the corner. The chip’s inside isn’t drawn: we take a plain pair of transistors."},
+{"no":"IC25A","name":"The resonance’s amplifier","says":"A BA662. RESONANCE sets its current, and with it how much goes round: 3.74 times at 10. The filter would ring by itself from 4, so here a knock rings and dies away."},
+{"no":"IC26A","name":"The high-pass’s amplifier","says":"A BA662, whose current HPF sets. Twice the current doubles the corner."},
+{"no":"TR19A","name":"Follower","says":"Repeats the voltage without loading the capacitor. We take it as perfect."},
+{"no":"IC27A, 1","name":"Follower of stage 1","says":"Repeats the capacitor’s voltage without loading it. It is inside the chip, and we take it as perfect."},
+{"no":"IC27A, 2","name":"Follower of stage 2","says":"Repeats the capacitor’s voltage without loading it. It is inside the chip, and we take it as perfect."},
+{"no":"IC27A, 3","name":"Follower of stage 3","says":"Repeats the capacitor’s voltage without loading it. It is inside the chip, and we take it as perfect."},
+{"no":"IC27A, 4","name":"Follower of stage 4","says":"Repeats the capacitor’s voltage without loading it. It is inside the chip, and we take it as perfect."}],
+"followers":[[2, 4], [6, 7], [9, 10], [12, 13], [15, 16]],
+"pairs":[[5, 0, 6, 0], [8, 0, 9, 0], [11, 0, 12, 0], [14, 0, 15, 0], [19, 21, 0, 5], [3, 0, 2, 0]],
+"cutoff":[[3.6760e1,6.84199e-6],[3.9118e1,7.28089e-6],[4.1627e1,7.74795e-6],[4.4298e1,8.24498e-6],[4.7140e1,8.77388e-6],[5.0163e1,9.33672e-6],[5.3381e1,9.93566e-6],[5.6806e1,1.05730e-5],[6.0450e1,1.12513e-5],[6.4328e1,1.19730e-5],[6.8454e1,1.27411e-5],[7.2845e1,1.35584e-5],[7.7518e1,1.44282e-5],[8.2491e1,1.53537e-5],[8.7783e1,1.63386e-5],[9.3414e1,1.73867e-5],[9.9406e1,1.85021e-5],[1.0578e2,1.96890e-5],[1.1257e2,2.09520e-5],[1.1979e2,2.22960e-5],[1.2747e2,2.37263e-5],[1.3565e2,2.52483e-5],[1.4435e2,2.68680e-5],[1.5361e2,2.85915e-5],[1.6347e2,3.04256e-5],[1.7395e2,3.23774e-5],[1.8511e2,3.44544e-5],[1.9699e2,3.66646e-5],[2.0962e2,3.90166e-5],[2.2307e2,4.15195e-5],[2.3738e2,4.41829e-5],[2.5261e2,4.70172e-5],[2.6881e2,5.00333e-5],[2.8606e2,5.32428e-5],[3.0441e2,5.66583e-5],[3.2394e2,6.02929e-5],[3.4472e2,6.41606e-5],[3.6683e2,6.82764e-5],[3.9036e2,7.26563e-5],[4.1540e2,7.73171e-5],[4.4205e2,8.22769e-5],[4.7041e2,8.75549e-5],[5.0058e2,9.31714e-5],[5.3269e2,9.91483e-5],[5.6687e2,1.05509e-4],[6.0323e2,1.12277e-4],[6.4193e2,1.19479e-4],[6.8311e2,1.27144e-4],[7.2693e2,1.35300e-4],[7.7356e2,1.43979e-4],[8.2318e2,1.53215e-4],[8.7599e2,1.63044e-4],[9.3218e2,1.73503e-4],[9.9198e2,1.84633e-4],[1.0556e3,1.96477e-4],[1.1233e3,2.09081e-4],[1.1954e3,2.22493e-4],[1.2721e3,2.36766e-4],[1.3537e3,2.51954e-4],[1.4405e3,2.68116e-4],[1.5329e3,2.85316e-4],[1.6313e3,3.03618e-4],[1.7359e3,3.23095e-4],[1.8473e3,3.43821e-4],[1.9658e3,3.65877e-4],[2.0919e3,3.89348e-4],[2.2260e3,4.14324e-4],[2.3688e3,4.40902e-4],[2.5208e3,4.69186e-4],[2.6825e3,4.99284e-4],[2.8546e3,5.31312e-4],[3.0377e3,5.65395e-4],[3.2326e3,6.01665e-4],[3.4399e3,6.40261e-4],[3.6606e3,6.81333e-4],[3.8954e3,7.25039e-4],[4.1453e3,7.71550e-4],[4.4112e3,8.21044e-4],[4.6942e3,8.73713e-4],[4.9953e3,9.29761e-4],[5.3158e3,9.89404e-4],[5.6568e3,1.05287e-3],[6.0197e3,1.12041e-3],[6.4058e3,1.19229e-3],[6.8167e3,1.26877e-3],[7.2540e3,1.35016e-3],[7.7194e3,1.43677e-3],[8.2145e3,1.52894e-3],[8.7415e3,1.62702e-3],[9.3023e3,1.73139e-3],[9.8990e3,1.84246e-3],[1.0534e4,1.96065e-3],[1.1210e4,2.08642e-3],[1.1929e4,2.22026e-3],[1.2694e4,2.36269e-3],[1.3508e4,2.51426e-3],[1.4375e4,2.67554e-3],[1.5297e4,2.84718e-3],[1.6278e4,3.02982e-3],[1.7323e4,3.22418e-3],[1.8434e4,3.43101e-3]],
+"resonance":[[2.3153e-6,2.30399e-9],[5.3274e-6,5.30128e-9],[1.2257e-5,1.21973e-8],[2.8199e-5,2.80612e-8],[6.4863e-5,6.45450e-8],[1.4912e-4,1.48394e-7],[3.4248e-4,3.40804e-7],[7.8463e-4,7.80783e-7],[1.7877e-3,1.77891e-6],[4.0234e-3,4.00365e-6],[8.8234e-3,8.78015e-6],[1.8405e-2,1.83149e-5],[3.5350e-2,3.51772e-5],[6.0905e-2,6.06065e-5],[9.3823e-2,9.33635e-5],[1.3152e-1,1.30879e-4],[1.7179e-1,1.70946e-4],[2.1328e-1,2.12239e-4],[2.5534e-1,2.54091e-4],[2.9765e-1,2.96190e-4],[3.4006e-1,3.38398e-4],[3.8253e-1,3.80653e-4],[4.2501e-1,4.22929e-4],[4.6751e-1,4.65214e-4],[5.1000e-1,5.07502e-4],[5.5250e-1,5.49793e-4],[5.9500e-1,5.92084e-4],[6.3750e-1,6.34375e-4],[6.8000e-1,6.76667e-4],[7.2250e-1,7.18958e-4],[7.6500e-1,7.61250e-4],[8.0750e-1,8.03542e-4],[8.5000e-1,8.45833e-4],[8.9250e-1,8.88125e-4],[9.3500e-1,9.30417e-4],[9.7750e-1,9.72708e-4],[1.0200e0,1.01500e-3],[1.0625e0,1.05729e-3],[1.1050e0,1.09958e-3],[1.1475e0,1.14187e-3],[1.1900e0,1.18417e-3],[1.2325e0,1.22646e-3],[1.2750e0,1.26875e-3],[1.3175e0,1.31104e-3],[1.3600e0,1.35333e-3],[1.4025e0,1.39563e-3],[1.4450e0,1.43792e-3],[1.4875e0,1.48021e-3],[1.5300e0,1.52250e-3],[1.5725e0,1.56479e-3],[1.6150e0,1.60708e-3],[1.6575e0,1.64937e-3],[1.7000e0,1.69167e-3],[1.7425e0,1.73396e-3],[1.7850e0,1.77625e-3],[1.8275e0,1.81854e-3],[1.8700e0,1.86083e-3],[1.9125e0,1.90313e-3],[1.9550e0,1.94542e-3],[1.9975e0,1.98771e-3],[2.0400e0,2.03000e-3],[2.0825e0,2.07229e-3],[2.1250e0,2.11458e-3],[2.1675e0,2.15688e-3],[2.2100e0,2.19917e-3],[2.2525e0,2.24146e-3],[2.2950e0,2.28375e-3],[2.3375e0,2.32604e-3],[2.3800e0,2.36833e-3],[2.4225e0,2.41062e-3],[2.4650e0,2.45292e-3],[2.5075e0,2.49521e-3],[2.5500e0,2.53750e-3],[2.5925e0,2.57979e-3],[2.6350e0,2.62208e-3],[2.6775e0,2.66438e-3],[2.7200e0,2.70667e-3],[2.7625e0,2.74896e-3],[2.8050e0,2.79125e-3],[2.8475e0,2.83354e-3],[2.8900e0,2.87583e-3],[2.9325e0,2.91813e-3],[2.9750e0,2.96042e-3],[3.0175e0,3.00271e-3],[3.0600e0,3.04500e-3],[3.1025e0,3.08729e-3],[3.1450e0,3.12958e-3],[3.1875e0,3.17187e-3],[3.2300e0,3.21417e-3],[3.2725e0,3.25646e-3],[3.3150e0,3.29875e-3],[3.3575e0,3.34104e-3],[3.4000e0,3.38333e-3],[3.4425e0,3.42563e-3],[3.4850e0,3.46792e-3],[3.5275e0,3.51021e-3],[3.5700e0,3.55250e-3],[3.6125e0,3.59479e-3],[3.6550e0,3.63708e-3],[3.6975e0,3.67937e-3],[3.7400e0,3.72167e-3]],
+"high":[[3.0000e0,4.10357e-6],[3.0000e0,4.10357e-6],[3.0000e0,4.10357e-6],[3.9763e0,5.43904e-6],[8.6027e0,1.17673e-5],[1.7519e1,2.39638e-5],[3.2507e1,4.44653e-5],[5.3889e1,7.37131e-5],[8.0220e1,1.09729e-4],[1.0953e2,1.49825e-4],[1.4038e2,1.92014e-4],[1.7194e2,2.35185e-4],[2.0382e2,2.78798e-4],[2.3585e2,3.22606e-4],[2.6794e2,3.66500e-4],[3.0005e2,4.10432e-4],[3.3218e2,4.54379e-4],[3.6432e2,4.98334e-4],[3.9645e2,5.42291e-4],[4.2859e2,5.86250e-4],[4.6073e2,6.30210e-4],[4.9287e2,6.74169e-4],[5.2500e2,7.18129e-4],[5.5714e2,7.62089e-4],[5.8928e2,8.06049e-4],[6.2142e2,8.50009e-4],[6.5355e2,8.93969e-4],[6.8569e2,9.37929e-4],[7.1783e2,9.81888e-4],[7.4997e2,1.02585e-3],[7.8211e2,1.06981e-3],[8.1424e2,1.11377e-3],[8.4638e2,1.15773e-3],[8.7852e2,1.20169e-3],[9.1066e2,1.24565e-3],[9.4279e2,1.28961e-3],[9.7493e2,1.33357e-3],[1.0071e3,1.37753e-3],[1.0392e3,1.42149e-3],[1.0713e3,1.46545e-3],[1.1035e3,1.50941e-3],[1.1356e3,1.55337e-3],[1.1678e3,1.59733e-3],[1.1999e3,1.64129e-3],[1.2320e3,1.68525e-3],[1.2642e3,1.72921e-3],[1.2963e3,1.77317e-3],[1.3284e3,1.81713e-3],[1.3606e3,1.86109e-3],[1.3927e3,1.90505e-3],[1.4249e3,1.94901e-3],[1.4570e3,1.99297e-3],[1.4891e3,2.03693e-3],[1.5213e3,2.08089e-3],[1.5534e3,2.12485e-3],[1.5855e3,2.16881e-3],[1.6177e3,2.21277e-3],[1.6498e3,2.25673e-3],[1.6820e3,2.30069e-3],[1.7141e3,2.34465e-3],[1.7462e3,2.38861e-3],[1.7784e3,2.43257e-3],[1.8105e3,2.47653e-3],[1.8427e3,2.52049e-3],[1.8748e3,2.56444e-3],[1.9069e3,2.60841e-3],[1.9391e3,2.65237e-3],[1.9712e3,2.69632e-3],[2.0033e3,2.74029e-3],[2.0355e3,2.78424e-3],[2.0676e3,2.82820e-3],[2.0998e3,2.87216e-3],[2.1319e3,2.91612e-3],[2.1640e3,2.96008e-3],[2.1962e3,3.00404e-3],[2.2283e3,3.04800e-3],[2.2604e3,3.09196e-3],[2.2926e3,3.13592e-3],[2.3247e3,3.17988e-3],[2.3569e3,3.22384e-3],[2.3890e3,3.26780e-3],[2.4211e3,3.31176e-3],[2.4533e3,3.35572e-3],[2.4854e3,3.39968e-3],[2.5175e3,3.44364e-3],[2.5497e3,3.48760e-3],[2.5818e3,3.53156e-3],[2.6140e3,3.57552e-3],[2.6461e3,3.61948e-3],[2.6782e3,3.66344e-3],[2.7104e3,3.70740e-3],[2.7425e3,3.75136e-3],[2.7746e3,3.79532e-3],[2.8068e3,3.83928e-3],[2.8389e3,3.88324e-3],[2.8711e3,3.92720e-3],[2.9032e3,3.97116e-3],[2.9353e3,4.01512e-3],[2.9675e3,4.05908e-3],[2.9996e3,4.10304e-3],[3.0318e3,4.14700e-3]]};</script>
+<script id="model">
+// Voltages of a linear circuit. The unknowns: every node but ground, then what the source and the followers carry.
+const KNOBS={cutoff:.5,resonance:.8,high:0};
+const at=(list,v)=>list[Math.round(v*100)];
+function matrices(knobs,changed){
+  const n=D.nodes.length-1,size=n+1+D.followers.length,G=[],C=[];
+  for(let i=0;i<size;i++){G.push(new Float64Array(size));C.push(new Float64Array(size))}
+  const add=(m,r,c,v)=>{if(r&&c)m[r-1][c-1]+=v};
+  for(const p of D.parts){const v=p.value*(changed[p.no]||1),y=p.farads?v:1/v,m=p.farads?C:G,[a,b]=p.ends;add(m,a,a,y);add(m,b,b,y);add(m,a,b,-y);add(m,b,a,-y)}
+  D.pairs.forEach(([plus,minus,from,to],i)=>{const g=i<4?at(D.cutoff,knobs.cutoff)[1]:i==4?at(D.resonance,knobs.resonance)[1]:at(D.high,knobs.high)[1];
+    add(G,from,plus,g);add(G,from,minus,-g);add(G,to,plus,-g);add(G,to,minus,g)});
+  const mix=D.nodes.indexOf('mix')-1;G[mix][n]+=1;G[n][mix]+=1;
+  D.followers.forEach(([a,b],i)=>{const k=n+1+i;G[b-1][k]+=1;G[k][a-1]+=1;G[k][b-1]-=1});
+  return {G,C,size,n};
+}
+/// Decibels after two stages and after four, at each pitch.
+function response(knobs,changed,pitches){
+  const {G,C,size,n}=matrices(knobs,changed),outs=['two','four'].map(o=>D.nodes.indexOf(o)-1);
+  return pitches.map(f=>{
+    const w=2*Math.PI*f,R=G.map(r=>Float64Array.from([...r,0])),I=C.map(r=>Float64Array.from([...r,0],x=>x*w));
+    R[n][size]=1;
+    for(let k=0;k<size;k++){
+      let p=k,most=0;for(let i=k;i<size;i++){const a=Math.hypot(R[i][k],I[i][k]);if(a>most){most=a;p=i}}
+      [R[k],R[p]]=[R[p],R[k]];[I[k],I[p]]=[I[p],I[k]];
+      const d=R[k][k]**2+I[k][k]**2;
+      for(let i=0;i<size;i++){if(i==k||(!R[i][k]&&!I[i][k]))continue;
+        const a=(R[i][k]*R[k][k]+I[i][k]*I[k][k])/d,b=(I[i][k]*R[k][k]-R[i][k]*I[k][k])/d;
+        for(let j=k;j<=size;j++){const x=R[k][j],y=I[k][j];R[i][j]-=a*x-b*y;I[i][j]-=a*y+b*x}}
+    }
+    return outs.map(o=>20*Math.log10(Math.hypot(R[o][size],I[o][size])/Math.hypot(R[o][o],I[o][o])));
+  });
+}
+function inverse(M){
+  const s=M.length,A=M.map((r,i)=>{const a=new Float64Array(2*s);a.set(r);a[s+i]=1;return a});
+  for(let k=0;k<s;k++){let p=k;for(let i=k;i<s;i++)if(Math.abs(A[i][k])>Math.abs(A[p][k]))p=i;[A[k],A[p]]=[A[p],A[k]];
+    const d=A[k][k];for(let j=0;j<2*s;j++)A[k][j]/=d;
+    for(let i=0;i<s;i++){const f=A[i][k];if(i!=k&&f)for(let j=k;j<2*s;j++)A[i][j]-=f*A[k][j]}}
+  return A.map(r=>r.slice(s));
+}
+/// The output, `count` steps of `dt`, after 5 V for `long` steps. By the trapezoidal rule.
+function knock(knobs,changed,four,dt,count,long){
+  const {G,C,size,n}=matrices(knobs,changed),k=2/dt,out=D.nodes.indexOf(four?'four':'two')-1;
+  // the rows of the source and the followers hold at every moment, not on average
+  const now=G.map((r,i)=>r.map((g,j)=>g+k*C[i][j])),then=G.map((r,i)=>r.map((g,j)=>i<n?k*C[i][j]-g:0));
+  const inv=inverse(now);
+  let x=new Float64Array(size);const y=[];
+  for(let s=0;s<count;s++){
+    const b=then.map(r=>{let v=0;for(let j=0;j<size;j++)v+=r[j]*x[j];return v});
+    b[n]=s<long?5:0;
+    x=Float64Array.from(inv,r=>{let v=0;for(let j=0;j<size;j++)v+=r[j]*b[j];return v});
+    y.push(x[out]);
+  }
+  return y;
+}
+// The drawing. Horizontal parts are 40 long, upright ones too; `up` marks those.
+const LAY={C45A:[80,260],R141A:[140,60],R142A:[-15,100,1],R145A:[310,260],C46A:[240,310,1],R137A:[240,380,1],R138A:[240,490,1],R136A:[300,430],R134A:[700,600,1],
+  C44A:[1030,420],R135A:[950,420],R133A:[900,475,1]};
+const WIRES=[['high','high','100 260 155 260'],['high','high','110 150 130 150 130 260'],['high','high out','195 260 290 260'],['high','high out','215 260 215 60 160 60'],['high','high out','240 260 240 290'],
+  ['high','high foot','120 60 -15 60 -15 80'],['high','high foot','60 60 60 150 70 150'],['high','mix','30 260 60 260'],
+  ['res','share','240 330 240 360'],['res','divider','240 400 240 470'],['res','divider','240 430 280 430'],['res','plus','320 430 340 430 340 560 870 560 870 450 850 450'],['res','plus','700 560 700 580'],
+  ['low','foot 1','330 260 442 260'],['res','foot 1','800 435 360 435 360 260'],['res','back','1010 420 970 420'],['res','minus','930 420 850 420'],['res','minus','900 420 900 455'],
+  ['low','four','1140 260 1200 260'],['res','four','1140 260 1140 420 1050 420'],['low','two','730 260 730 380']];
+const GROUNDS=[[-15,120],[240,510],[700,620],[900,495]],PAIRS=[],FOLLOW=[[155,260]];
+[['R139A','C47A','R146A','R147A','one'],['R148A','C48A','R149A','R150A','two'],['R155A','C50A','R154A','R153A','three'],['R152A','C49A','R151A',null,'four']].forEach(([foot,cap,round,next,out],i)=>{
+  const x=400+205*i;
+  LAY[foot]=[x,310,1];LAY[cap]=[x+60,175,1];LAY[round]=[x+62,260];if(next)LAY[next]=[x+165,260];
+  GROUNDS.push([x,330],[x+60,195]);PAIRS.push([x+10,130]);FOLLOW.push([x+70,130]);
+  WIRES.push(['low',`foot ${i+1}`,`${x} 260 ${x} 290`],['low',`foot ${i+1}`,`${x} 260 ${x} 130 ${x+10} 130`],['low',`cap ${i+1}`,`${x+50} 130 ${x+70} 130`],['low',`cap ${i+1}`,`${x+60} 130 ${x+60} 155`],
+    ['low',out,`${x+100} 130 ${x+125} 130 ${x+125} 260`],['low',out,`${x+82} 260 ${x+(next?145:125)} 260`]);
+  if(i)WIRES.push(['low',`foot ${i+1}`,`${x-20} 260 ${x+42} 260`]);
+});
+PAIRS.push([850,435],[70,150]);
+/// Where every pin is, with its node: of parts, pairs, followers and grounds.
+function pins(){
+  const out=[];
+  for(const p of D.parts){const [x,y,up]=LAY[p.no],[a,b]=p.ends.map(e=>D.nodes[e]);
+    const e=up?[[x,y-20],[x,y+20]]:[[x-20,y],[x+20,y]];
+    // which end is which node: the one that a wire of that node reaches
+    out.push({no:p.no,ends:e,nodes:[a,b]})}
+  D.pairs.forEach(([plus,minus,from,to],i)=>{const [x,y]=PAIRS[i],name=k=>D.nodes[k];
+    if(i==4)out.push({no:'pair 4',ends:[[x,y+15]],nodes:[name(plus)]},{no:'pair 4',ends:[[x,y-15]],nodes:[name(minus)]},{no:'pair 4',ends:[[x-50,y]],nodes:[name(to)]});
+    else out.push({no:'pair '+i,ends:[[x,y]],nodes:[name(plus)]},{no:'pair '+i,ends:[[x+40,y]],nodes:[name(from)]})});
+  D.followers.forEach(([a,b],i)=>{const [x,y]=FOLLOW[i],w=i?30:40;out.push({no:'follower '+i,ends:[[x,y]],nodes:[D.nodes[a]]},{no:'follower '+i,ends:[[x+w,y]],nodes:[D.nodes[b]]})});
+  return out;
+}
+/// What is drawn wrongly: a node in pieces, a pin with no wire, or a wire on another node's.
+function faults(){
+  const bad=[],lines=[];
+  for(const [,node,w] of WIRES){const n=w.split(' ').map(Number);for(let i=2;i<n.length;i+=2)lines.push({node,a:[n[i-2],n[i-1]],b:[n[i],n[i+1]]})}
+  for(const l of lines)if(l.a[0]!=l.b[0]&&l.a[1]!=l.b[1])bad.push('slanted '+l.a);
+  const on=(p,l)=>p[0]>=Math.min(l.a[0],l.b[0])&&p[0]<=Math.max(l.a[0],l.b[0])&&p[1]>=Math.min(l.a[1],l.b[1])&&p[1]<=Math.max(l.a[1],l.b[1]);
+  const meet=(k,l)=>[k.a,k.b].some(p=>on(p,l))||[l.a,l.b].some(p=>on(p,k));
+  const cross=(k,l)=>{const v=k.a[0]==k.b[0],h=l.a[0]==l.b[0];if(v==h)return meet(k,l);return on(v?[k.a[0],l.a[1]]:[l.a[0],k.a[1]],k)&&on(v?[k.a[0],l.a[1]]:[l.a[0],k.a[1]],l)};
+  lines.forEach((k,i)=>lines.slice(0,i).forEach(l=>{if(k.node!=l.node&&cross(k,l))bad.push(`${k.node} crosses ${l.node}`)}));
+  for(const node of new Set(lines.map(l=>l.node))){const mine=lines.filter(l=>l.node==node),seen=[mine[0]];for(const l of seen)for(const m of mine)if(!seen.includes(m)&&meet(l,m))seen.push(m);if(seen.length<mine.length)bad.push(node+' is in pieces')}
+  for(const p of pins()){
+    const has=p.ends.map(e=>GROUNDS.some(g=>g[0]==e[0]&&g[1]==e[1])?'ground':(lines.find(l=>on(e,l))||{}).node);
+    if([...has].sort().join()!=[...p.nodes].sort().join())bad.push(`${p.no} is between ${has}, not ${p.nodes}`);
+  }
+  return bad;
+}
+</script>
+<script>
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+let chosen='C47A',knobs={...KNOBS},changed={},four=true;
+const unit=(p,v)=>{const s=(x,d=3)=>String(+x.toPrecision(d));return p.farads?(v<1e-9?s(v*1e12)+' pF':v<.0999e-6?s(v*1e9)+' nF':s(v*1e6)+' µF'):v>=1e6?s(v/1e6)+' M':v>=1e3?s(v/1e3)+' k':s(v)+' Ω'};
+const hz=f=>f>=1000?(f/1000).toFixed(f<1e4?2:1)+' kHz':f.toFixed(f<100?1:0)+' Hz';
+function draw(){
+  let h='<text class="title" x="70" y="24" style="fill:var(--high)">High-pass</text><text class="title" x="400" y="70" style="fill:var(--low)">Low-pass, four stages</text><text class="title" x="440" y="465" style="fill:var(--res)">Resonance</text>';
+  for(const [c,,w] of WIRES)h+=`<polyline class="w ${c}" points="${w}"/>`;
+  for(const [x,y,c] of [[60,60,'high'],[130,260,'high'],[215,260,'high'],[240,260,'high'],[240,430,'res'],[360,260,'low'],[700,560,'res'],[900,420,'res'],...[0,1,2,3].flatMap(i=>[[400+205*i,260,'low'],[460+205*i,130,'low'],[525+205*i,260,'low']])])h+=`<circle class="dot ${c}" cx="${x}" cy="${y}" r="3.4"/>`;
+  for(const [x,y] of GROUNDS)h+=`<path class="w low" style="stroke:var(--dim)" d="M${x} ${y}v8M${x-10} ${y+8}h20M${x-6} ${y+12}h12M${x-2} ${y+16}h4"/>`;
+  h+='<circle class="w high" cx="26" cy="260" r="4"/><text x="26" y="244" text-anchor="middle">mixer</text><circle class="w low" cx="1204" cy="260" r="4"/><text x="1176" y="286">24 dB out</text><circle class="w low" cx="730" cy="384" r="4"/><text x="742" y="389">12 dB out</text>';
+  const g=(id,label,inner)=>`<g class="part${changed[id]&&changed[id]!=1?' changed':''}" tabindex="0" role="button" aria-pressed="${id==chosen}" data-id="${id}" aria-label="${label}">${inner}</g>`;
+  for(const p of D.parts){const [x,y,up]=LAY[p.no],v=unit(p,p.value*(changed[p.no]||1));
+    const sym=p.farads?(up?`<path class="sym" d="M${x} ${y-20}v16M${x-12} ${y-4}h24M${x-12} ${y+4}h24M${x} ${y+4}v16"/>`:`<path class="sym" d="M${x-20} ${y}h16M${x-4} ${y-12}v24M${x+4} ${y-12}v24M${x+4} ${y}h16"/>`)
+      :up?`<rect class="sym" x="${x-7}" y="${y-20}" width="14" height="40"/>`:`<rect class="sym" x="${x-20}" y="${y-7}" width="40" height="14"/>`;
+    const t=up?`<text x="${x+16}" y="${y-2}">${p.no}</text><text class="v" x="${x+16}" y="${y+14}">${v}</text>`:`<text x="${x}" y="${y-15}" text-anchor="middle">${p.no}</text><text class="v" x="${x}" y="${y+27}" text-anchor="middle">${v}</text>`;
+    h+=g(p.no,`${p.no}, ${p.name}`,`<rect class="hit" x="${x-24}" y="${y-24}" width="48" height="48"/>${sym}${t}`)}
+  PAIRS.forEach(([x,y],i)=>{const c=D.chips[i];
+    h+=g('chip'+i,`${c.no}, ${c.name}`,i==4?`<path class="sym" d="M${x} ${y-28}L${x-50} ${y}L${x} ${y+28}Z"/><text x="${x-14}" y="${y-11}">−</text><text x="${x-14}" y="${y+20}">+</text><text x="${x-24}" y="${y+48}" text-anchor="middle">${c.no}</text>`
+      :`<path class="sym" d="M${x} ${y-22}L${x+40} ${y}L${x} ${y+22}Z"/><text x="${x+4}" y="${y-28}">${c.no}</text>`)});
+  FOLLOW.forEach(([x,y],i)=>{const w=i?30:40,c=D.chips[6+i];h+=g('chip'+(6+i),`${c.no}, ${c.name}`,`<path class="sym" d="M${x} ${y-14}L${x+w} ${y}L${x} ${y+14}Z"/>${i?'':`<text x="${x+18}" y="${y+30}" text-anchor="middle">${c.no}</text>`}`)});
+  $('sheet').innerHTML=h;
+}
+const PITCHES=Array.from({length:240},(_,i)=>20*1000**(i/239));
+const px=f=>40+470*Math.log(f/20)/Math.log(1000),py=d=>20+200*(20-d)/80;
+function curves(){
+  const k=four?1:0,now=response(knobs,changed,PITCHES).map(r=>r[k]),was=response(knobs,{},PITCHES).map(r=>r[k]);
+  const path=l=>'M'+l.map((d,i)=>`${px(PITCHES[i]).toFixed(1)} ${py(Math.max(-60,Math.min(20,d))).toFixed(1)}`).join('L');
+  let h='';for(const f of [20,100,1000,10000])h+=`<path class="g" d="M${px(f)} 20V220"/><text x="${px(f)}" y="236" text-anchor="middle">${hz(f).replace('.0 Hz',' Hz').replace('.00 kHz',' kHz').replace('.0 kHz',' kHz')}</text>`;
+  for(const d of [20,0,-20,-40,-60])h+=`<path class="g" d="M40 ${py(d)}H510"/><text x="34" y="${py(d)+4}" text-anchor="end">${d}</text>`;
+  $('curve').innerHTML=h+`<path class="was" d="${path(was)}"/><path class="now" d="${path(now)}"/>`;
+  const top=now.indexOf(Math.max(...now)),f=at(D.cutoff,knobs.cutoff)[0],dt=1/f/40,long=20,y=knock(knobs,changed,four,dt,800,long),z=knock(knobs,{},four,dt,800,long);
+  const most=l=>l.reduce((m,x)=>Math.max(m,Math.abs(x)),0),grows=most(y.slice(-120))>.9*most(y.slice(300,420))&&most(y.slice(-120))>1e-3;
+  $('found').textContent=grows?`It rings by itself, so this curve is not what is heard.`:`Loudest at ${hz(PITCHES[top])}: ${now[top].toFixed(1)} dB. At 100 Hz: ${now[PITCHES.findIndex(f=>f>=100)].toFixed(1)} dB.`;
+  const scale=90/Math.max(1e-3,Math.min(5,Math.max(most(z),most(y)))),line=l=>'M'+l.map((v,i)=>`${(40+470*i/799).toFixed(1)} ${(120-Math.max(-95,Math.min(95,v*scale))).toFixed(1)}`).join('L');
+  $('knock').innerHTML=`<path class="g" d="M40 120H510M40 20V220"/><text x="34" y="124" text-anchor="end">0 V</text><text x="510" y="236" text-anchor="end">${(800*dt*1000).toPrecision(2)} ms</text><path class="was" d="${line(z)}"/><path class="now" d="${line(y)}"/>`;
+  $('rings').textContent=grows?'It goes on by itself, and in the synth the transistors hold it at a level.':'5 V for half a turn of the cutoff, then nothing.';
+}
+function about(){
+  const p=D.parts.find(p=>p.no==chosen),c=p||D.chips[+chosen.slice(4)],k=(id,name,list,show)=>`<label>${name}<input type="range" min="0" max="10" step=".1" value="${knobs[id]*10}" data-knob="${id}"><output>${show(at(list,knobs[id])[0])}</output></label>`;
+  $('about').innerHTML=`<h2>${c.name}</h2><p class="dim">${c.no}${p?`, ${unit(p,p.value)} as drawn`:''}</p><p>${c.says}</p>`+
+    (p?`<label>Value<input type="range" min="-2" max="2" step=".1" value="${Math.log2(changed[p.no]||1)}" id="value"><output id="shown">${unit(p,p.value*(changed[p.no]||1))}</output></label>`:'')+
+    `<p><button id="reset">All as drawn</button></p><hr style="border:0;border-top:1px solid var(--line)">`+
+    k('high','HPF',D.high,hz)+k('cutoff','CUTOFF',D.cutoff,hz)+k('resonance','RESONANCE',D.resonance,b=>b.toFixed(2)+' ×')+
+    `<p style="margin-top:8px"><button class="slope" data-four="1" aria-pressed="${four}">24 dB</button> <button class="slope" data-four="" aria-pressed="${!four}">12 dB</button></p>`;
+}
+const SHOW={high:hz,cutoff:hz,resonance:b=>b.toFixed(2)+' ×'};
+function choose(e){const g=e.target.closest('.part');if(!g)return;chosen=g.dataset.id;draw();about();const n=$('sheet').querySelector(`[data-id="${chosen}"]`);n&&n.focus()}
+$('sheet').addEventListener('click',choose);
+$('sheet').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();choose(e)}});
+$('about').addEventListener('input',e=>{
+  if(e.target.id=='value'){changed[chosen]=2**+e.target.value;$('shown').textContent=unit(D.parts.find(p=>p.no==chosen),D.parts.find(p=>p.no==chosen).value*changed[chosen]);draw()}
+  else{const id=e.target.dataset.knob;knobs[id]=+e.target.value/10;const show=SHOW[id],[now]=at(D[id],knobs[id]);e.target.nextElementSibling.textContent=show(now)}
+  curves()});
+$('about').addEventListener('click',e=>{if(e.target.id=='reset'){changed={};draw();about();curves()}else if(e.target.classList.contains('slope')){four=!!e.target.dataset.four;about();curves()}});
+draw();about();curves();
+</script>
+</body>
+</html>

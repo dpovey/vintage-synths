@@ -1,0 +1,10 @@
+{
+  "name": "Pier and Promenade",
+  "after": "SPLIT at C3: a bass on the left, brass on the right",
+  "demo": "36+60+64+67:.5 48:.2 36+60+65+69:.5 48:.2 43+62+67+71:.5 55:.2 36+64+67+72:1.4",
+  "values": {
+    "volume": 0.7, "keyboard": 1, "split": 60, "assign": 0, "wave1": 1, "wave2": 3, "range2": -12, "mix": 0.5, "cutoff": 0.34, "resonance": 0.3,
+    "env_amt": 0.52, "env1_d": 0.48, "env1_s": 0.1, "env2_d": 0.6, "env2_s": 0.7, "env2_r": 0.25, "u_wave1": 1, "u_wave2": 1, "u_fine": 9,
+    "u_cutoff": 0.46, "u_env_amt": 0.46, "u_env1_a": 0.2, "u_env1_d": 0.62, "u_env1_s": 0.55, "u_env2_a": 0.1, "u_env2_s": 0.9, "u_env2_r": 0.35
+  }
+}

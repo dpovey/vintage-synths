@@ -1,0 +1,9 @@
+{
+  "name": "Goods Lift",
+  "after": "The LFO's saw lifts both oscillators and the filter, again and again",
+  "demo": "69:1.6 57:1.8",
+  "values": {
+    "volume": 0.62, "wave1": 3, "wave2": 1, "range2": 12, "lfo_wave": 1, "lfo_rate": 0.5, "vco_lfo": 0.95, "cutoff": 0.6, "resonance": 0.4,
+    "vcf_lfo": 0.35, "env_amt": 0.1, "env2_s": 1, "env2_r": 0.55, "fx_echo": 1, "fx_echo_mix": 0.25
+  }
+}

@@ -23,6 +23,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | [Phase-Se68](phase-se68.md#against-a-recording-of-a-real-one) (Uni-Vibe) | how a chord's partials move at 1.4 Hz, one unit: F-611 | the shape of the sweep, with INTENSITY higher than the player's | nothing | other speeds, clipping, why the knobs differ |
 | Poly-S78 (Prophet-5) | nothing: [the only lossless samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Octa-Ob80 (OB-Xa) | nothing: [even the later OB-8's samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
+| Octa-R81 (Jupiter-8) | nothing: [only finished sounds](#looked-at-and-not-used) | — | nothing | everything; its filter agrees with another simulation of the same drawing: F-641 |
 | Table-P82 (PPG Wave 2.2) | nothing: [only finished sounds](#looked-at-and-not-used). Its waves are our own, so only filter and envelopes could be compared | — | nothing | everything |
 | [Grid-E71](#grid-e71-and-the-vcs3) (Synthi A) | the filter's slope on noise, an oscillator's sweep | nothing speaks against either | nothing | nearly everything: the recordings give no settings |
 | Desk-E71 (Synthi 100) | nothing: no recording of single sounds found | — | nothing | everything |
@@ -394,6 +395,7 @@ None was built or used to propose anything. An emulator is evidence only as far 
 - **EMS Synthi and VCS3** (Grid-E71): one set's site is gone and one is sold. A commercial sample CD that somebody put on archive.org, "Sounds Of Old", forbids making a competing product from it.
 - **MS-20 on the FUNET archive** (Mono-K78): taken from a commercial sample CD.
 - **D-50 single partials** ([Pizzagogo](https://commons.wikimedia.org/wiki/File:D-50_Pizzagogo_-_Patch.wav), CC0): sampled sounds, which in Hybrid-R87 are our own.
+- **Jupiter-8** (Octa-R81): [Legowelt's samples](https://archive.org/details/legowelt-jupiter-8-sample-pack) are, by their names, finished patches without settings. Not opened.
 - **Jupiter-4 and Juno-6 patches** ([public samples](https://github.com/publicsamples/Roland-Jupiter-4)): finished patches of the owner's, with no settings.
 - **Logic's own samples:** Apple's licence bars using them to test sound generators.
 - **Ondes Martenot** (Wire-Om75): [Takashi Harada's recital of 2002](https://archive.org/details/Harada) is for listening only; its files may not be downloaded. A [20-second clip of an Ondomo](https://commons.wikimedia.org/wiki/File:Ondomo_audio_recording.ogg), a small

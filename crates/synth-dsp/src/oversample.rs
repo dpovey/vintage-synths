@@ -8,20 +8,32 @@ pub struct Decimate2 {
     at: usize,
 }
 
+/// A linear-phase low-pass for so many `steps` to a sample of the host's, over as much of the host's time whatever their number.
+fn low_pass(h: &mut [f32], steps: usize) {
+    let mid = (h.len() / 2) as f64;
+    let mut sum = 0.0;
+    for (i, c) in h.iter_mut().enumerate() {
+        let t = i as f64 - mid;
+        let pi = std::f64::consts::PI;
+        let ends = 0.92 / steps as f64;
+        let sinc = if t == 0.0 { ends } else { (pi * ends * t).sin() / (pi * t) };
+        let w = 0.42 + 0.5 * (pi * t / (mid + 1.0)).cos() + 0.08 * (2.0 * pi * t / (mid + 1.0)).cos();
+        *c = (sinc * w) as f32;
+        sum += sinc * w;
+    }
+    h.iter_mut().for_each(|c| *c /= sum as f32);
+}
+/// The newest of `z` is before `at`.
+#[inline]
+fn filtered(z: &[f32], at: usize, h: &[f32]) -> f32 {
+    let (new, old) = z.split_at(at);
+    old.iter().chain(new).zip(h).map(|(z, h)| z * h).sum()
+}
+
 impl Default for Decimate2 {
     fn default() -> Self {
         let mut h = [0.0f32; Self::TAPS];
-        let mid = (Self::TAPS / 2) as f64;
-        let mut sum = 0.0;
-        for (i, c) in h.iter_mut().enumerate() {
-            let t = i as f64 - mid;
-            let pi = std::f64::consts::PI;
-            let sinc = if t == 0.0 { 0.46 } else { (pi * 0.46 * t).sin() / (pi * t) };
-            let w = 0.42 + 0.5 * (pi * t / (mid + 1.0)).cos() + 0.08 * (2.0 * pi * t / (mid + 1.0)).cos();
-            *c = (sinc * w) as f32;
-            sum += sinc * w;
-        }
-        h.iter_mut().for_each(|c| *c /= sum as f32);
+        low_pass(&mut h, 2);
         Self { h, z: [0.0; Self::TAPS], at: 0 }
     }
 }
@@ -40,12 +52,37 @@ impl Decimate2 {
     pub fn process(&mut self, x0: f32, x1: f32) -> f32 {
         self.push(x0);
         self.push(x1);
-        let (new, old) = self.z.split_at(self.at);
-        old.iter().chain(new).zip(&self.h).map(|(z, h)| z * h).sum()
+        filtered(&self.z, self.at, &self.h)
     }
     pub fn reset(&mut self) {
         self.z = [0.0; Self::TAPS];
     }
+}
+
+/// The same for any number of samples in to one out: with 2 it is `Decimate2`, and with more a sound comes out at the same time and as bright.
+#[derive(Clone)]
+pub struct Decimate {
+    h: Box<[f32]>,
+    z: Box<[f32]>,
+    at: usize,
+}
+impl Decimate {
+    pub fn new(steps: usize) -> Self {
+        // the middle is 12 of the host's samples before the first step of the one that comes next
+        let mut h = vec![0.0; 24 * steps - 1].into_boxed_slice();
+        low_pass(&mut h, steps);
+        Self { z: vec![0.0; h.len()].into(), h, at: 0 }
+    }
+    #[inline]
+    pub fn push(&mut self, x: f32) {
+        self.z[self.at] = x;
+        self.at += 1;
+        if self.at == self.z.len() { self.at = 0 }
+    }
+    /// Once all of a sample's steps are in.
+    #[inline]
+    pub fn value(&self) -> f32 { filtered(&self.z, self.at, &self.h) }
+    pub fn reset(&mut self) { self.z.fill(0.0) }
 }
 
 /// Up to double the rate and back. What goes both ways has lost nothing below 0.45 of the host's rate and is turned in phase near the top, so a dry sound
@@ -111,6 +148,27 @@ mod tests {
             (a + *x as f64 * s, b + *x as f64 * c)
         });
         20.0 * ((a.hypot(b) * 2.0 / x.len() as f64).max(1e-12) as f32).log10()
+    }
+    #[test]
+    fn any_number_of_steps_sounds_like_two() {
+        let mut noise = crate::Noise::new(7);
+        let (mut two, mut any) = (Decimate2::default(), Decimate::new(2));
+        for _ in 0..500 {
+            let x = [noise.next(), noise.next()];
+            x.iter().for_each(|x| any.push(*x));
+            assert_eq!(two.process(x[0], x[1]), any.value());
+        }
+        for steps in [2, 4, 8] {
+            for (share, least, most) in [(0.01, -0.01, 0.01), (0.4, -0.53, -0.49), (0.7, -200.0, -60.0), (0.9, -200.0, -60.0)] {
+                let mut d = Decimate::new(steps);
+                let y: Vec<f32> = (0..20_000).map(|i| {
+                    (0..steps).for_each(|k| d.push((std::f64::consts::TAU * share * (i as f64 + k as f64 / steps as f64)).sin() as f32));
+                    d.value()
+                }).collect();
+                let got = level(&y[10_000..], if share > 0.5 { 1.0 - share } else { share });
+                assert!((least..=most).contains(&got), "{steps} steps, {share} of the rate: {got} dB");
+            }
+        }
     }
     #[test]
     fn doubled_passes_the_band_and_stops_what_would_fold() {

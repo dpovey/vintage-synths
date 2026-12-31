@@ -1,0 +1,9 @@
+{
+  "name": "Tin Orchestra",
+  "after": "Narrow pulses, plucked",
+  "demo": "60:.2 64:.2 67:.2 72:.2 71:.2 67:.2 64:.2 62:.2 60+67+76:1.4",
+  "values": {
+    "volume": 0.7, "wave1": 2, "wave2": 2, "range2": 12, "pw": 0.74, "fine": 5, "mix": 0.42, "hpf": 0.18, "cutoff": 0.6, "env_amt": 0.32,
+    "env1_d": 0.44, "env1_s": 0, "env1_r": 0.4, "env2_d": 0.6, "env2_s": 0, "env2_r": 0.46, "follow": 0.7
+  }
+}

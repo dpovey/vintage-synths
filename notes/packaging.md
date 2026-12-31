@@ -6,12 +6,12 @@ terms were read at their source on 28 Dec 2026.
 | | Mac | Windows |
 |---|---|---|
 | Formats | Audio Unit, VST3, the app | VST3, the app |
-| Processor | one universal file: Apple silicon and Intel | x64 |
+| Processor | a file for Apple silicon and one for Intel | x64 |
 | System | macOS 15 and later; the files allow macOS 11 | Windows 11; the files allow Windows 10 |
 | Installer | `.pkg` | Inno Setup `.exe` |
 | Installs | every synth and effect, or the ones and formats you choose; for everyone or one user | the same |
 | Made by | `scripts/release/mac.sh`, on a Mac | `scripts/release/windows.sh`, through a GitHub workflow started by hand |
-| Signing | Developer ID, and notarised by Apple | an unsigned beta first, then SignPath |
+| Signing | Developer ID, and notarised by Apple | an unsigned beta first, then a [bought certificate](#the-certificate-to-buy) |
 
 **The first release,** [0.2.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.0), came out on 29 Dec 2026 as a beta. In a host only its first Audio Unit to be opened shows its panel ([F-501](findings.md)).
 [0.2.1](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.1), out the same day, corrects that. [0.3.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.3.0) adds two effects and new circuits for two others.
@@ -20,8 +20,8 @@ The [flow diagram](packaging-flow.html) shows each step as it is and as the rele
 
 ## Decided by the owner, 29 Dec 2026
 
-- **The repository is public,** since that day. That makes GitHub's runners free and opens SignPath.
-- **Nothing is paid for Windows signing.** First an unsigned beta, then an application to SignPath Foundation. If it declines, Windows stays unsigned and the
+- **The repository is public,** since that day. That makes GitHub's runners free, and Certum's certificate for open source possible.
+- **A Windows certificate is bought** (31 Dec 2026): [which one](#the-certificate-to-buy). Until it is there, Windows stays unsigned and the
   [install page explains the warning](releasing.md#what-the-install-page-says-about-windows).
 - **The owner's legal name may show** on the Mac signature.
 - **The Mac installer of 0.2.0 is signed and notarised.** Windows joins it on the same page as an unsigned beta.
@@ -94,7 +94,7 @@ The logo is Steinberg's own file, [unchanged](https://github.com/steinbergmedia/
 
 ## Mac
 
-- **Intel:** include it. It built without changes and only makes the files larger. It has an end date: [macOS 26 is the
+- **Intel:** an installer of its own, since 0.4.0. Dean decides when it ends, by [the download counts](one-button-release.md#reading-the-counts). Intel Macs are ending themselves: [macOS 26 is the
   last for Intel](https://developer.apple.com/documentation/macos-release-notes/macos-26_4-release-notes), and Rust already
   gives Intel Macs [its second level of support](https://doc.rust-lang.org/nightly/rustc/platform-support.html).
 - **Oldest macOS:** the files are marked for macOS 11, the oldest Rust supports on Apple silicon. We have run only macOS
@@ -109,8 +109,8 @@ The logo is Steinberg's own file, [unchanged](https://github.com/steinbergmedia/
   Applications.
 - **App:** it plays sound and reads MIDI, and needs no microphone permission while it records nothing. It opens every panel under the hardened runtime that
   notarisation requires, without any exception to it.
-- **Uninstalling:** a `.pkg` has no uninstaller, so ours puts `Uninstall.command` beside the app. It goes by the installer's records, removes only what is
-  still ours, and keeps the record of anything it could not remove.
+- **Uninstalling:** a `.pkg` has no uninstaller, so ours puts `Uninstall.command` beside the app. It goes by `Installed.txt`, a list that our installer writes, and by
+  macOS's records for versions up to 0.3.0. It removes only what is still ours, and keeps the list if it could not remove something.
 - **Rescanning:** Logic checks a plug-in again when its version changes. The installer restarts Apple's plug-in registry, as `bundle.sh` does. Other hosts
   rescan at start or from their settings; none was tried.
 
@@ -146,29 +146,23 @@ Only a real installation from a download can prove it, on each version of macOS 
 - **With a signature:** the warning names the signer, but stays until enough people have installed it. An expensive EV
   certificate no longer skips this.
 
-**SignPath Foundation** signs for open-source projects without charge. It asks for a project that has been released, and builds made automatically from its
-repository, so the unsigned beta comes first. What it asks for, by [its terms](https://signpath.org/terms.html) on 31 Dec 2026, and where we stand:
+### The certificate to buy
 
-| It asks for | We have |
-|---|---|
-| an approved open-source licence for every part | MIT and the like. Recorded drums are CC0, which may not count: say so when applying |
-| released already, and maintained | betas since 29 Dec 2026 |
-| built only on GitHub's computers | yes, `windows-installer.yml` |
-| the project's name and version in each signed file | yes: `crates/synth-plugin/version.rs`, and Inno Setup for the installer |
-| a code signing policy on the home and download pages, with roles and privacy | in the [README](../README.md#code-signing-policy); on the website and the release page from the next release |
-| each release approved by hand | the maintainer, on SignPath's site |
-
-It also looks at the project's reputation, without saying what is enough, and may decline without a reason. Its action takes a file that the workflow has uploaded and returns it signed: first the plug-ins and the app, then the installer around them.
-Not settled: the uninstaller that Inno Setup makes inside the installer, which would stay unsigned.
-
-The options that were left out cost money:
+Decided on 31 Dec 2026: we buy one, and don't apply to SignPath. The one that fits is [Certum's Open Source Code Signing in the Cloud](https://shop.certum.eu/open-source-code-signing-on-simplysign.html), read on 31 Dec 2026:
 
 | Signing option | Price | Open to us? | Signer shown |
 |---|---|---|---|
-| [SignPath Foundation](https://signpath.org/terms.html) | free | if the project is open source, already released, and built automatically from its repository | SignPath Foundation |
-| [Certum Open Source, cloud](https://shop.certum.eu/open-source-code-signing-on-simplysign.html) | €49, probably for a year | if the project is open source; for a named individual; signing needs a code from a phone | "Open Source Developer" and the person's name |
+| **Certum Open Source, cloud** | €49; those we looked at last a year; the price to renew wasn't on the page | yes: only for individuals, and only for software that isn't sold | "Open Source Developer" and the person's name |
+| [SSL.com, individual](https://www.ssl.com/products/software-integrity/code-signing/iv/) | US$129 a year, plus [US$180 a year](https://www.ssl.com/guide/esigner-pricing-for-code-signing/) for 240 signatures, then US$1 each | yes, as far as its page says. It documents signing from GitHub, so it is the one to fall back on | the person's name |
 | [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) | from [US$9.99 a month](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) | only as an Australian organisation; individuals must be in the US or Canada | the organisation |
-| [SSL.com OV](https://www.ssl.com/products/software-integrity/code-signing/ov/) | US$129 a year, plus a key device or cloud signing | yes, open source or not; not checked whether an individual can buy this one | the certificate holder |
+| [SignPath Foundation](https://signpath.org/terms.html) | free | by application, which it may decline without a reason | SignPath Foundation |
+
+- **We sign about 34 files for each build:** every plug-in, the app, the installer and its uninstaller. Certum allows 5,000 signatures a month, so a build every night fits. SSL.com's 240 a year are 7 builds.
+- **Others sign with it on GitHub without a person; we have not tried it.** Certum documents one way only: its program SimplySign Desktop, with a code from its phone app at each sign-in. Other projects run that program on GitHub, keep the secret behind the code there, and calculate the code: [Ghostex describes how](https://github.com/maddada/Ghostex/blob/main/docs/code-signing.md), and a published installer of [Maktaba](https://github.com/Hamza-Labs-Core/Maktaba/releases/tag/v0.3.212) carries such a signature. It can break when that program or GitHub's Windows changes. Then someone types the code for each release.
+- **The secret is as powerful as the certificate.** [Certum's terms](https://www.certum.eu/en/wp-content/uploads/2025/08/Terms-of-use-for-nonqualfied-certificates-1.4.pdf) (5.2) have the holder protect the key and control its use. We found no ban on calculating the code there, nor a word that allows it. The secret gets [a GitHub environment of its own](one-button-release.md#where-the-signing-keys-live), and never goes into the repository.
+- **Everyone can read the certificate:** the name, usually the town, the state and the country. The ones we looked at hold no street or email address. One has no town, so that may be a choice.
+- **What Certum asks for:** proof of identity (by webcam, a notary or photos of an ID), a utility bill in the same name, and a public page that shows [the applicant's link with the project](https://support.certum.eu/en/code-signing-required-documents/).
+- **It is revoked if the software is sold.**
 
 ### The virtual machine as the first Windows test
 
@@ -249,7 +243,7 @@ The builder's home folder doesn't appear in the files: the scripts map it to `/b
 |---|---|---|
 | Apple Developer Program | [US$99 a year](https://developer.apple.com/programs/whats-included/) | already paid |
 | GitHub Actions | nothing for a public repository | yes, for Windows builds |
-| Windows signing by SignPath | free | after the beta |
+| Windows certificate from Certum | €49 | to be bought: [why this one](#the-certificate-to-buy) |
 | Inno Setup, validators, cargo-about, Mesa | free | yes |
 | REAPER for testing | [60-day free trial](https://www.reaper.fm/download.php) | yes |
 | Real x64 Windows PC | borrow one, or a tester's | before Windows is more than a beta |
@@ -265,7 +259,7 @@ Windows installers are built on GitHub because its runners cost nothing and a Wi
 | The panel libraries see little Windows use in our versions | faults in scaling, keyboard or resizing | look for these on the test sheet |
 | macOS blocks an installed synth or the app after all | visitors get stuck after installing | row 3 of the [try-out sheet](mac-test.md) |
 | Apple's notary refuses something in a later version | that release waits | make a signed build well before the release; the script prints Apple's reasons |
-| SignPath declines | Windows stays unsigned | the install page explains the warning |
+| Certum declines, or stops sign-in by a calculated code | Windows stays unsigned, or someone types a code for each release | the install page explains the warning |
 | An ID changes after release | saved projects lose the synth | `scripts/release/ids.py` in the Mac check |
 | A new parameter shifts the others | automation in Logic moves the wrong control | [the order](#a-parameters-place-in-the-list); the same check |
 
@@ -275,4 +269,4 @@ Sizes are relative to each other.
 
 1. **Try 0.3.0 in Logic (S),** with the [try-out sheet](mac-test.md): only Bass-R81 and Wire-Om75 of 0.2.1 have been opened there, and no project was saved.
 2. **Test on Windows (S)** in the VM, with the [test sheet](windows-test.md), then on a real x64 PC. The owner's word is needed before the VM is started.
-3. **Apply to SignPath (M).** Unknown: whether it accepts the project, and what it wants changed in the workflow.
+3. **Sign on GitHub (M),** once the certificate is there: the plug-ins and the app, then the installer with its uninstaller. Unknown: how steady Certum's sign-in is there.

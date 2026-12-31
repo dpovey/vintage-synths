@@ -3,6 +3,8 @@
 For whoever gives another sound its schematic. The first is [Drum-R80's snare drum](drumr80-snare-schematic.html) (download it and open it in a browser):
 select a part to read what it does and to try another value, turn the knobs, zoom in, and watch the voltages during a strike.
 
+[Octa-R81's filter](octar81-filter-schematic.html) has a page of another kind: [below](#a-circuit-with-a-loop).
+
 ## One description, two uses
 
 A circuit is written once, as blocks: parts in a row, beside each other, across an amplifier. The same blocks
@@ -48,3 +50,13 @@ There is no search for where wires go: each kind of block has a shape, and only 
 - The page's own calculation is a copy of the plug-in's in JavaScript. It knows the snare drum's devices: `Source`, `Charge`, `Chopper`, `Level` and `Balance`. Another kind of device needs its
   code there as well as in Rust.
 - Synths whose filters are formulas instead of parts, such as Mono-R82, have no parts to draw.
+
+## A circuit with a loop
+
+The blocks can't draw a way back round four stages, so Octa-R81's filter is a list of parts instead: `PARTS` in [`jet_filter.rs`](../crates/synth-dsp/src/jet_filter.rs), each with its number, value and two ends.
+The synth's circuit is made from that list, and so is the page's. Where each part is drawn is set by hand, in [`page.html`](../plugins/octar81/src/drawing/page.html).
+
+- **What a part does** is said in [`drawing.rs`](../plugins/octar81/src/drawing.rs), and every number there is calculated by a test.
+- **The drawing** is checked by the page's own `faults()`: each part lies between the ends that the list gives it, and no wire touches another's.
+- **The curves** are for quiet sounds, for which the transistors are straight. A test compares them with the same equations in Rust, and those with the filter that plays.
+- To write the page: `cargo run -p octar81 --example schematic`.

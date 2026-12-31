@@ -135,9 +135,18 @@ impl OctaveArp {
     pub fn is_empty(&self) -> bool {
         self.n == 0
     }
+    /// How far it climbs from now on.
+    pub fn climb(&mut self, octaves: usize) {
+        self.octaves = octaves.max(1);
+        self.at.0 = self.at.0.min(self.octaves - 1);
+    }
     /// The chord as it was pressed, and whether each key is still down.
     pub fn keys(&self) -> impl Iterator<Item = (u8, bool)> + use<> {
         self.keys.into_iter().take(self.n)
+    }
+    /// The key that the note comes from which `start` or `next` gave last: itself, or one some octaves below.
+    pub fn from(&self) -> u8 {
+        self.keys[self.at.1].0
     }
     /// The first note of the pattern: the first key, for `Down` the last one that plays in the highest octave.
     pub fn start(&mut self, climb: Climb) -> Option<u8> {
@@ -415,6 +424,16 @@ mod tests {
         (0..n).map(|i| if i == 0 { a.start(how).unwrap() } else { a.next(how).unwrap() }).collect()
     }
 
+    #[test]
+    fn it_climbs_fewer_octaves_from_the_next_note_on() {
+        let mut a = OctaveArp::new(4, 96, 1);
+        a.on(48);
+        assert_eq!([a.start(Climb::Up), a.next(Climb::Up), a.next(Climb::Up)], [Some(48), Some(60), Some(72)]);
+        a.climb(2);
+        assert_eq!([(); 3].map(|_| a.next(Climb::Up)), [Some(48), Some(60), Some(48)]);
+        a.climb(3);
+        assert_eq!([(); 3].map(|_| a.next(Climb::Up)), [Some(60), Some(72), Some(48)]);
+    }
     #[test]
     fn octaves_go_over_the_keys_as_they_were_pressed_up_to_the_top_note() {
         assert_eq!(climb(&[48], Climb::Up, 6), [48, 60, 72, 84, 48, 60]);

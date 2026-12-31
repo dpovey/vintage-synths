@@ -2293,6 +2293,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "octar81"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2933,6 +2944,7 @@ dependencies = [
  "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
  "octaob80",
+ "octar81",
  "png",
  "polyr82",
  "polys78",
@@ -3498,6 +3510,7 @@ dependencies = [
  "monom70",
  "monor82",
  "octaob80",
+ "octar81",
  "polyr82",
  "polys78",
  "quadr78",
@@ -3532,6 +3545,7 @@ dependencies = [
  "monor82",
  "nih_plug_egui",
  "octaob80",
+ "octar81",
  "polyr82",
  "polys78",
  "quadr78",

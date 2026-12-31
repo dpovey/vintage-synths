@@ -1,0 +1,10 @@
+{
+  "name": "Signal Mast",
+  "after": "Chords broken up and down over three octaves, the filter moved by a slow LFO",
+  "demo": "50+57+60+65:3.2 48+55+60+64:3.2",
+  "values": {
+    "volume": 0.7, "arp": 3, "arp_range": 2, "arp_rate": 0.76, "wave1": 2, "pw": 0.3, "wave2": 1, "fine": 6, "mix": 0.45, "cutoff": 0.5,
+    "resonance": 0.35, "env_amt": 0.38, "env1_d": 0.46, "env1_s": 0.05, "env1_r": 0.36, "env2_d": 0.52, "env2_s": 0.2, "env2_r": 0.42,
+    "vcf_lfo": 0.3, "lfo_rate": 0.18, "fx_echo": 1, "fx_echo_mix": 0.2
+  }
+}

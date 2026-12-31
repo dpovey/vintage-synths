@@ -99,13 +99,13 @@ pub(crate) fn pointed(c: &Placed, at: Pos2, dragging: bool) -> Option<f32> {
 }
 
 /// Lines of print that end at this height.
-fn label(p: &Pen, x: f32, foot: f32, t: &str) {
+pub(super) fn label(p: &Pen, x: f32, foot: f32, t: &str) {
     p.lines(pos2(x, foot - (t.split('\n').count() as f32 - 1.0) * (SMALL + 1.2) / 2.0), Align2::CENTER_CENTER, t, SMALL);
 }
 
 /// `sides`: how far the ladder reaches each way. `marks`: what is printed where, on the freer side or, for a plain slider, both
 /// where nothing else is near.
-fn slider(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool, near: [f32; 2]) {
+pub(super) fn slider(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool, near: [f32; 2]) {
     let m = c.rect.center();
     let y = |v: f32| m.y + TRAVEL / 2.0 - v * TRAVEL;
     let (marks, only): (&[(f32, &str)], _) = match c.kind {
@@ -141,7 +141,7 @@ fn slider(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool, near: [f32
 }
 
 /// A silver lever in an oval slot.
-fn toggle(p: &Pen, c: &Placed, names: &[&str], v: f32, ghost: bool, hot: bool) {
+pub(super) fn toggle(p: &Pen, c: &Placed, names: &[&str], v: f32, ghost: bool, hot: bool) {
     let (m, n) = (c.rect.center(), names.len());
     let hole = Rect::from_center_size(m, vec2(11.0, 25.0));
     p.fill(hole.expand(0.9), 6.4, shine(34));
@@ -155,7 +155,7 @@ fn toggle(p: &Pen, c: &Placed, names: &[&str], v: f32, ghost: bool, hot: bool) {
 }
 
 /// A black slide switch with its positions printed at the right.
-fn slide_switch(p: &Pen, c: &Placed, names: &[&str], v: f32, ghost: bool, hot: bool) {
+pub(super) fn slide_switch(p: &Pen, c: &Placed, names: &[&str], v: f32, ghost: bool, hot: bool) {
     let (m, n) = (c.rect.center(), names.len());
     let slot = Rect::from_center_size(m, vec2(11.0, STEP * n as f32));
     p.fill(slot.expand(0.9), 1.6, shine(34));
@@ -418,7 +418,10 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
 
     controls(p, l, ps, sh, v);
     if let Some(at) = l.light { light(p, at, sh.light.load(Relaxed), RED) }
-    if let Some(r) = l.bender { bender(p, r, sh.wheel(0), sh.wheel(1), v.hover == Some(Hit::Bender)) }
+    if let Some(r) = l.bender {
+        p.edge(Rect::from_min_max(pos2(56.0, r.min.y - 10.0), pos2(BLOCK - 10.0, r.max.y + 8.0)), 1.0, 3.4, p.ink());
+        bender(p, r, sh.wheel(0), sh.wheel(1), v.hover == Some(Hit::Bender));
+    }
 
     // the lettering face has one weight; printing it all round itself makes it as heavy as a nameplate
     for i in 0..12 {
@@ -431,9 +434,8 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     end(p, Rect::from_min_max(pos2(w - END, 0.0), pos2(w, h)), true);
 }
 
-fn bender(p: &Pen, r: Rect, pitch: f32, modulation: f32, hot: bool) {
+pub(super) fn bender(p: &Pen, r: Rect, pitch: f32, modulation: f32, hot: bool) {
     let c = r.center();
-    p.edge(Rect::from_min_max(pos2(56.0, r.min.y - 10.0), pos2(BLOCK - 10.0, r.max.y + 8.0)), 1.0, 3.4, p.ink());
     let well = Rect::from_center_size(c - vec2(0.0, 3.0), vec2(108.0, 19.0));
     p.fill(well.expand(1.2), 2.0, shine(30));
     p.grad(well, &[(0.0, Color32::BLACK), (0.6, g3(0x16)), (1.0, g3(0x08))]);

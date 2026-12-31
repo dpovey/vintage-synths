@@ -28,6 +28,8 @@ pub fn halves() -> synth_plugin::apart::Halves {
     return drumr80::APART;
     #[cfg(feature = "octaob80")]
     return octaob80::APART;
+    #[cfg(feature = "octar81")]
+    return octar81::APART;
     #[cfg(feature = "bassr81")]
     return bassr81::APART;
     #[cfg(feature = "druml82")]

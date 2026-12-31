@@ -1,0 +1,11 @@
+{
+  "name": "Frost and Thaw",
+  "after": "DUAL: a struck bell, and strings that come after it",
+  "demo": "57+64+69:2 55+62+67:2 53+60+65:2.6",
+  "values": {
+    "volume": 0.7, "keyboard": 2, "wave1": 0, "wave2": 0, "range2": 24, "fine": 2, "cross": 0.3, "mix": 0.25, "cutoff": 0.7, "env_amt": 0.2,
+    "env1_d": 0.6, "env1_s": 0, "env2_d": 0.74, "env2_s": 0, "env2_r": 0.66, "follow": 0.7, "u_wave1": 1, "u_wave2": 1, "u_fine": 8,
+    "u_cutoff": 0.52, "u_env_amt": 0.15, "u_env1_a": 0.55, "u_env1_s": 0.8, "u_env1_r": 0.6, "u_env2_a": 0.55, "u_env2_s": 0.95,
+    "u_env2_r": 0.63, "u_hpf": 0.14
+  }
+}

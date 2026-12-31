@@ -324,6 +324,36 @@ expect 'Filter Attack = 0.5*' open midi BF 05 00 run .1 midi BF 05 40 run .1 cli
 host open ctl '{"cmd":"patch","name":"cold front"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/octaob80.png
 host open ctl '{"cmd":"patch","name":"two weathers"}' click 663 315 midi 90 30 64 run .1 shot target/check/octaob80-double.png
 }
+octar81() {
+use Octa-R81 Oc81
+# eight voices with everything that moves another thing on, through each slope
+all8=(); for n in 24 2b 30 34 37 3c 40 43; do all8+=(midi 90 $n 64); done
+host $all8 run 1 state
+host set Sync=1 set 'Cross Mod=1' set 'VCO LFO Mod=1' set 'VCF Resonance=1' set 'VCF LFO Mod=1' set 'VCF Slope=1' $all8 run 1
+# sliders, knobs, switches, and rows of coloured buttons: the lit one of ARPEGGIO MODE goes out, that of ASSIGN MODE stays
+expect 'VCF Cutoff = 0.[89]*' open drag 969 206 -20 get 'VCF Cutoff'
+expect 'VCO-1 Range = 2.0000' open drag 533 214 -40 get 'VCO-1 Range'
+expect 'VCO-2 Range = 2[0-9].0000' open drag 718 214 -50 get 'VCO-2 Range'
+expect 'Sync = 1.0000' open click 644 226 get Sync
+expect 'Arpeggio = 1.0000' open click 237 368 get Arpeggio
+expect 'Arpeggio = 0.0000' open click 237 368 click 237 368 get Arpeggio
+expect 'Assign Mode = 0.0000' open click 427 368 click 427 368 get 'Assign Mode'
+expect 'LFO Mod = 1.0000' open click 226 452 get 'LFO Mod'
+# two patches: the panel's controls are those of the half that PANEL MODE shows
+expect 'Upper VCF Cutoff = 0.[89]*' open click 629 368 click 761 368 drag 969 206 -20 get 'Upper VCF Cutoff'
+expect 'VCF Cutoff = 0.6000' open click 629 368 click 761 368 drag 969 206 -20 get 'VCF Cutoff'
+expect 'Key Mode = 1.0000' open click 659 368 get 'Key Mode'
+expect 'Split Point = 31.0000' open drag 812 368 -20 get 'Split Point'
+for mode in 0 1 2; do host set "Key Mode=$mode" set 'Split Point=48' $all8 run 1; host set "Key Mode=$mode" set 'Split Point=48' set 'Upper Assign Mode=1' set Arpeggio=3 set 'Arpeggio Range=3' $all8 run 1; done
+# the bender: a whole step, and an octave with the slider up. Each voice is a cent or two out
+pure=(set 'Source Mix=0' set 'VCO-1 Wave=0')
+bent '2[12][90]-2[12][90] 24[5-8]-24[5-8] 2[12][90]-2[12][90] ' $pure run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
+bent '2[12][90]-2[12][90] 4[34]?-4[34]? ' $pure set 'Bend VCO=1' run .3 run .5 midi E0 7F 7F run .3 run .5
+host open hold 400 580 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+# a patch, as in the manual's picture, and one of two
+host open ctl '{"cmd":"patch","name":"brass buttons"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run .1 shot target/check/octar81.png
+host open ctl '{"cmd":"patch","name":"pier and promenade"}' click 761 368 midi 90 24 64 midi 90 40 64 run .1 shot target/check/octar81-split.png
+}
 twiny77() {
 use Twin-Y77 Tw77
 # eight voices of two layers with everything on
@@ -640,6 +670,13 @@ expect 'Cut Off Freq = 0.7*' open midi BF 15 10 run .1 midi BF 15 60 run .1 clic
 host open ctl '{"cmd":"patch","name":"first light"}' midi 90 24 64 run .9 shot target/check/bassr81.png
 host open ctl '{"cmd":"patch","name":"hot wire"}' click 1069 92 run .1 midi 90 24 64 run .9 shot target/check/bassr81-pattern.png
 }
+# finer steps, chosen by QUALITY or by the host for a bounce, as Logic asks for one: without a new start, and whatever QUALITY says. "$@" plays something
+finer() { local d=target/check/$j-finer; mkdir -p $d
+  host "$@" run .3 raw $d/live > /dev/null; host set Quality=1 "$@" run .3 raw $d/fine > /dev/null
+  host offline 1 "$@" run .3 raw $d/ahead > /dev/null; host offline 1 set Quality=1 "$@" run .3 raw $d/both > /dev/null
+  host offline 1 offline 0 "$@" run .3 raw $d/again > /dev/null
+  cmp -s $d/ahead $d/both && cmp -s $d/live $d/again && ! cmp -s $d/live $d/fine && ! cmp -s $d/live $d/ahead && ! cmp -s $d/fine $d/ahead && [[ -s $d/live ]] \
+    && echo "ok   finer steps" || { echo "FAIL finer steps"; exit 1; }; }
 drumk79() {
 use Drum-K79 Dr79
 host set 'Rhythm=6' set 'Bass Drum Decay=0.8' set 'Last Step=11' set 'Steps A Bass Drum=17' set 'Steps Fill Snare Drum=65535' midi 90 24 64 run 1 state
@@ -656,10 +693,11 @@ expect 'Steps A Bass Drum = 1.0000' open click 620 31 run .1 click 268 839 click
 expect 'Steps Fill Closed Hi-Hat = 32768.0000' open click 620 31 run .1 click 186 757 click 1012 992 get 'Steps Fill Closed Hi-Hat'
 expect 'Steps A Bass Drum = 1.0000' open click 620 31 run .1 click 268 839 click 270 760 get 'Steps A Bass Drum'
 expect 'Steps A Bass Drum = 0.0000' open click 620 31 run .1 click 268 839 click 270 760 click 270 760 get 'Steps A Bass Drum'
-# another patch leaves OUTPUTS, START BY and KEY TOUCH alone, but not the rest
+# another patch leaves OUTPUTS, START BY, KEY TOUCH and QUALITY alone, but not the rest
 expect 'Outputs = 1.0000' open set Outputs=1 click 1143 31 run .1 get Outputs
 expect 'Start = 1.0000' open set Start=1 click 1143 31 run .1 get Start
 expect 'Key Touch = 1.0000' open set 'Key Touch=1' click 1143 31 run .1 get 'Key Touch'
+expect 'Quality = 1.0000' open click 1120 226 click 1143 31 run .1 get Quality
 expect 'Accent = 0.[358]*' open set Accent=0 click 1143 31 run .1 get Accent
 # at this tempo a sixteenth is 20 blocks: which of the first six steps start a stroke
 own=(set Plays=1 set 'Closed Hi-Hat Decay=0' set 'Steps A Closed Hi-Hat=5')
@@ -678,6 +716,7 @@ loud() { host "$@" | sed -n 's/^run.*peak \([^ ]*\).*/\1/p' | tail -1; }
 [[ $(host info | grep '^outputs') == 'outputs 11' ]] && echo "ok   11 outputs" || { echo "FAIL outputs"; exit 1; }
 [[ $(loud midi 90 24 64 run .3) == 0.[1-9]* && $(loud hear 1 midi 90 24 64 run .3) == 0.0000 && $(loud set Outputs=1 midi 90 24 64 run .3) == 0.0000 \
   && $(loud set Outputs=1 hear 1 midi 90 24 64 run .3) == 0.*[1-9]* && $(loud set Outputs=1 hear 10 midi 90 24 64 run .3) == 0.0000 ]] && echo "ok   outputs" || { echo "FAIL outputs"; exit 1; }
+finer midi 90 26 64
 # a name on the panel plays its drum; a Launchkey knob waits until it reaches the control
 host open click 150 76 run .1 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel name" || { echo "FAIL panel name is silent"; exit 1; }
 expect 'Bass Drum Tune = 0.5000' open midi BF 15 10 run .1 click 1000 300 get 'Bass Drum Tune'
@@ -704,9 +743,10 @@ expect 'Pattern A Snare Drum = 32768.0000' open click 460 331 click 1037 590 get
 expect 'Pattern A Closed Hihat = 1.0000' open click 229 183 click 293 590 get 'Pattern A Closed Hihat'
 expect 'Pattern A Low Tom = 1.0000' open click 535 331 click 293 590 get 'Pattern A Low Tom'
 expect 'Low Tom Sound = 0.0000' open click 535 331 get 'Low Tom Sound'
-# another kit leaves OUTPUTS and START BY alone, from the panel and from a script, but not the rest
+# another kit leaves OUTPUTS, START BY and QUALITY alone, from the panel and from a script, but not the rest
 expect 'Outputs = 1.0000' open set Outputs=1 set Start=1 click 1157 31 run .1 get Outputs
 expect 'Start = 1.0000' open set Outputs=1 set Start=1 click 1157 31 run .1 get Start
+expect 'Quality = 1.0000' open click 350 374 click 1157 31 run .1 get Quality
 expect 'Pre-Scale = 2.0000' open set Pre-Scale=0 click 1157 31 run .1 get Pre-Scale
 host open set Outputs=1 run .1 ctl '{"cmd":"patch","name":"rust belt"}' run .1 ctl '{"cmd":"get"}' | grep -q '"text":"Apart"' && echo "ok   a kit from a script" || { echo "FAIL a kit from a script"; exit 1; }
 expect 'Fill In Bass Drum = 1.0000' open click 137 115 click 293 590 get 'Fill In Bass Drum'
@@ -729,6 +769,7 @@ loud() { host "$@" | sed -n 's/^run.*peak \([^ ]*\).*/\1/p' | tail -1; }
 [[ $(host info | grep '^outputs') == 'outputs 12' ]] && echo "ok   12 outputs" || { echo "FAIL outputs"; exit 1; }
 [[ $(loud midi 90 24 64 run .3) == 0.[1-9]* && $(loud hear 1 midi 90 24 64 run .3) == 0.0000 && $(loud set Outputs=1 midi 90 24 64 run .3) == 0.0000 \
   && $(loud set Outputs=1 hear 1 midi 90 24 64 run .3) == 0.*[1-9]* && $(loud set Outputs=1 hear 11 midi 90 24 64 run .3) == 0.0000 ]] && echo "ok   outputs" || { echo "FAIL outputs"; exit 1; }
+finer midi 90 26 64
 # a name on the panel plays its drum; a Launchkey knob waits until it reaches the control
 host open click 387 331 run .1 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel name" || { echo "FAIL panel name is silent"; exit 1; }
 expect 'Bass Drum Tone = 0.5000' open midi BF 15 10 run .1 click 700 30 get 'Bass Drum Tone'
@@ -1361,7 +1402,7 @@ for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page
 }
 units() { scripts/tests.py; }
 site() { site/build.py --check; }
-jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 tape70 pitchev75 talke77 talke76 formats order panels closing app units site)
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 tape70 pitchev75 talke77 talke76 formats order panels closing app units site)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {
@@ -1370,8 +1411,9 @@ collect() {
   exit $r
 }
 ids=()
-for j in $jobs; do ( asked=0 answers=(); trap collect EXIT; $j ) > target/check/$j.txt 2>&1 & ids+=$!; done
-failed=(); for j in $jobs; do wait ${ids[1]} || failed+=$j; shift ids; done
+for j in $jobs; do ( asked=0 answers=(); trap collect EXIT; $j; : > target/check/jobs/$j.done ) > target/check/$j.txt 2>&1 & ids+=$!; done
+failed=(); # one that stopped early may still end well: an unset variable ends zsh's subshell so
+for j in $jobs; do wait ${ids[1]} && [[ -e target/check/jobs/$j.done ]] || failed+=$j; shift ids; done
 for j in $jobs; do cat target/check/$j.txt; done
-(( $#failed == 0 )) || { grep FAIL target/check/${^failed}.txt || true; echo "failed: $failed"; exit 1; }
+(( $#failed == 0 )) || { for j in $failed; do grep FAIL target/check/$j.txt || { echo "FAIL $j stopped early:"; tail -3 target/check/$j.txt; }; done; echo "failed: $failed"; exit 1; }
 step "all checks passed"

@@ -210,6 +210,8 @@ enum Look {
     /// Black with blue lines across it, between wooden ends, with small black knobs and buttons and two levers beside five octaves
     /// of keys.
     Pinstripe(&'static Halves),
+    /// A dark plate with one long row of sliders between metal ends, and a rail of push buttons in all colours under it.
+    Spectrum(&'static Halves),
     /// A large black leathered case with rows of coloured sliders, more of them under a lid, a plate of levers and square buttons,
     /// and a ribbon.
     Touring,
@@ -388,9 +390,16 @@ pub const RACK: Style = Style {
 pub const fn pinstripe(h: &'static Halves) -> Style {
     Style { top: draw::pinstripe::PLASTIC, bottom: draw::pinstripe::PLASTIC, ink: draw::pinstripe::INK, look: Look::Pinstripe(h) }
 }
+/// Dark grey with white print and orange title bars, laid out for a panel of 1480 by 664. Every control has a place of its own. On the plate, around y 190,
+/// `Fader`, `Knob`, `Tuning`, `Rotary` and `Switch`, a lever if it has two positions; on the rail under it, at y 368, `Choice`, whose buttons have the
+/// colour of the section's accent and go out as those of `pinstripe` do, `Cap` and `Value`; and the playing controls left of the keys. The halves are as
+/// for `pinstripe`: the title bars of a section whose accent is one of `HALVES` get that colour when two patches play.
+pub const fn spectrum(h: &'static Halves) -> Style {
+    Style { top: Color32::from_rgb(0x30, 0x31, 0x34), bottom: Color32::from_rgb(0x24, 0x25, 0x27), ink: Color32::from_rgb(0xec, 0xea, 0xe4), look: Look::Spectrum(h) }
+}
 /// The colours of the lower and the upper half.
 pub const HALVES: [Color32; 2] = [Color32::from_rgb(0x7b, 0xe0, 0xb0), Color32::from_rgb(0xc9, 0xa2, 0xff)];
-/// The parameters that share the keys of the `pinstripe` look: 0 one patch, 1 split, 2 both on every key; the first key of the upper half;
+/// The parameters that share the keys of the `pinstripe` and `spectrum` looks: 0 one patch, 1 split, 2 both on every key; the first key of the upper half;
 /// and which half the panel shows, which is also the one that is heard alone.
 #[derive(PartialEq)]
 pub struct Halves {
@@ -773,6 +782,7 @@ impl Look {
             Look::Cabinet => draw::cabinet::frame(w, h),
             Look::Rack => draw::rack::frame(w, h),
             Look::Pinstripe(_) => draw::pinstripe::frame(w, h),
+            Look::Spectrum(_) => draw::spectrum::frame(w, h),
             Look::Fascia => draw::fascia::frame(w, h),
             Look::Desktop => draw::desktop::frame(w, h),
             Look::Touring => draw::touring::frame(w, h),

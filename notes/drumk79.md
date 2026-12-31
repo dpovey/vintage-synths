@@ -30,6 +30,8 @@ and what Drum-K79 does.
 The metal tones come from eight square-wave oscillators, paired by exclusive-or gates. In the upper transistor they turn into on and off again, at moments that depend on a charge which
 drifts between edges. Those moments are calculated exactly rather than sample by sample, and each edge is then rounded, so that little folds back below half the sample rate.
 
+How finely they are calculated, live and in a bounce, is as [in Drum-R80](drum-machine.md#steps).
+
 ## Targets
 
 *Drawn* is a calculation of the circuit as printed, all knobs full, by a solver that shares no code with the plug-in ([drumk79_circuits.py](../scripts/drumk79_circuits.py), 1 µs steps, transistors and

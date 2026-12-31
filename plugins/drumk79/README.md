@@ -64,6 +64,7 @@ Apart from TIME, which the original does with two buttons, it has none of this.
 | OUTPUTS | see [separate outputs](#separate-outputs) |
 | KEY TOUCH | ON: how hard you play counts |
 | ACCENT | how much louder an accented step of your own, or the hardest key with KEY TOUCH on, is: up to 6 dB. The 48 rhythms have no accents |
+| QUALITY | FINE: the circuits are calculated in finer steps, which comes a little closer to them and takes nearly twice the processor time. When a host says that it renders ahead of time, as for a bounce, the steps are finer still, whatever this says, so a bounce can differ very slightly from what you heard live. At 88.2 kHz and above FINE changes nothing, and from 176.4 kHz neither does a bounce. Changing it cuts short what still rings |
 
 ## Write your own
 
@@ -80,7 +81,7 @@ STEPS opens the drawer. Click a cell to put a stroke in or take it out, and set 
 | LAST STEP | how many steps a bar has: drag it, 1 to 16 |
 | ACCENT row | every stroke on that step is louder, by as much as ACCENT says |
 
-The steps are saved with the project and in patches. Loading a patch replaces them and stops the rhythm, but leaves START BY, OUTPUTS and KEY TOUCH where they are.
+The steps are saved with the project and in patches. Loading a patch replaces them and stops the rhythm, but leaves START BY, OUTPUTS, KEY TOUCH and QUALITY where they are.
 
 In a script a row is text, a letter for each step: `scripts/synth set plays=1 bd_1="x...x...x...x..." ch_1="x.x.x.x.x.x.x.x."`. `_1` is A, `_2` B and `_3` the fill.
 

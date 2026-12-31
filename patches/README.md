@@ -94,6 +94,23 @@ Its house bank is ours: the original's factory programs are not included, and no
 
 None is a song patch: no source we found says that a record uses the original's split or double.
 
+### Octa-R81
+
+| Song | Patch | Settings come from |
+|---|---|---|
+| Axel F, Harold Faltermeyer: lead | Detective Lead | our guess; he names the Jupiter-8 himself |
+| Radio Ga Ga, Queen: bass | Wireless Bass | our guess; Roland names the Jupiter-8's arpeggiator, though the producer is quoted as saying it was an Oberheim |
+| Relax, Frankie Goes to Hollywood: chords | Ease Off Chords | our guess; a magazine names the Jupiter-8 |
+
+The original's factory patches are not included. These four of the house bank play two patches:
+
+| Patch | Keys | What it is |
+|---|---|---|
+| Clockwork Garden | split at C3 | A chord that runs by itself, and a lead that glides |
+| Frost and Thaw | dual | A struck bell, and strings that come after it |
+| Pier and Promenade | split at C3 | A bass, and brass |
+| Two Lanterns | dual | A pad on the left, a brighter one on the right |
+
 ### Talk-E77
 
 | Song | Patch | Settings come from |

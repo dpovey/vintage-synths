@@ -83,6 +83,7 @@ synth_plugin::settings! {
         vary: Vary = choice("Steps Variation", Vary::A, &["A", "A and B", "B"]),
         scale: usize = pick("Step", 2, SCALES),
         last: usize = IntParam::new("Last Step", STEPS as i32, IntRange::Linear { min: 1, max: STEPS as i32 }).into(),
+        quality: bool = either("Quality", false, &["Normal", "Fine"]),
     }
     with { rows: [Bar; OWN] = rows }
     for { 1: "Steps A" in "Steps 1", 2: "Steps B" in "Steps 2", 3: "Steps Fill" in "Steps 3" }
@@ -126,6 +127,7 @@ impl Instrument for DrumK79 {
     const CLAP_ID: &'static str = "dev.dpvy.drum79";
     const DESCRIPTION: &'static str = "Drum machine with 48 rhythms, based on the Korg KR-55";
     const IDS: &'static [&'static str] = IDS;
+    const ADDED: &'static [&'static str] = &["fx_pitch", "fx_pitch_left", "fx_pitch_right", "fx_pitch_delay", "fx_pitch_repeats", "fx_pitch_mix", "quality"];
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[
         Ix::bass as usize, Ix::snare as usize, Ix::cymbal as usize, Ix::hats as usize, Ix::toms as usize, Ix::rim as usize, Ix::swing as usize,
@@ -138,7 +140,7 @@ impl Instrument for DrumK79 {
     const OUTPUTS: &'static [&'static str] = &[
         "Bass Drum", "Snare Drum", "Low Tom", "High Tom", "Rim Shot", "Cow Bell", "Claves", "Cymbal", "Open Hi-Hat", "Closed Hi-Hat",
     ];
-    const KEPT: &'static [usize] = &[Ix::start as usize, Ix::outputs as usize, Ix::touch as usize];
+    const KEPT: &'static [usize] = &[Ix::start as usize, Ix::outputs as usize, Ix::touch as usize, Ix::quality as usize];
     type Params = SynthParams;
     type Engine = Voice;
 
@@ -179,7 +181,8 @@ impl Instrument for DrumK79 {
             .place(966.0, Y[1], c(Ix::skins, "Toms", Slide(&[("Auto", 0), ("Tom", 1), ("Conga", 2)])))
             .place(1088.0, Y[1], c(Ix::outputs, "Outputs", Slide(&[("Mix", 0), ("Apart", 1)])))
             .place(852.0, Y[2], c(Ix::touch, "Key touch", Slide(&[("Off", 0), ("On", 1)])))
-            .place(966.0, Y[2], c(Ix::accent, "Accent", Knob));
+            .place(966.0, Y[2], c(Ix::accent, "Accent", Knob))
+            .place(1088.0, Y[2], c(Ix::quality, "Quality", Slide(&[("Normal", 0), ("Fine", 1)])));
         // in the drawer: steps of one's own
         s = s.place(150.0, 760.0, c(Ix::write, "Write", Slide(&[("A", 0), ("B", 1), ("Fill", 2)])))
             .place(420.0, 760.0, c(Ix::vary, "Play", Slide(&[("A", 0), ("AB", 1), ("B", 2)])))
@@ -224,6 +227,7 @@ impl Instrument for DrumK79 {
             },
             skins: c.skins,
             apart: c.outputs,
+            fine: c.quality,
         }
     }
 }

@@ -1,0 +1,10 @@
+{
+  "name": "Cellar Door",
+  "after": "A bass with a hard front",
+  "demo": "33:.25 33:.25 45:.25 33:.25 36:.25 38:.25 33:.75 31:.25 33:1",
+  "values": {
+    "volume": 0.9, "assign": 0, "wave1": 1, "wave2": 2, "pw": 0.25, "range1": 1, "range2": -12, "fine": 4, "mix": 0.55, "cutoff": 0.36,
+    "resonance": 0.28, "env_amt": 0.55, "env1_d": 0.46, "env1_s": 0.12, "env1_r": 0.3, "env2_d": 0.62, "env2_s": 0.65, "env2_r": 0.24,
+    "follow": 0.4
+  }
+}

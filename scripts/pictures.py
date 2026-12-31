@@ -29,6 +29,7 @@ def click(x, y):
 PICTURES = {
     "monor82": ("monor82", "Rubber Bass", CHORD), "polys78": ("polys78", "Warm Pad", CHORD), "monom70": ("monom70", "Round Bass", CHORD),
     "polyr82": ("polyr82", "Hollow Choir", CHORD), "duoa78": ("duoa78", "Brass Pair", CHORD), "quadr78": ("quadr78", "Strings", CHORD),
+    "octar81": ("octar81", "Brass Buttons", CHORD),
     "octaob80": ("octaob80", "Strings and a Signal", [*CHORD, "midi", "90", "48", "64", "run", ".1"]), "monok78": ("monok78", "Late Arrival", CHORD),
     "monok78-insert": ("monok78", "Second Player", ["feed", sound("guitar"), "run", ".12"]), "twiny77": ("twiny77", "Lean In", CHORD),
     "twiny77-memories": ("twiny77", "Lean In", [*click(183, 276), *CHORD]), "digiy83": ("digiy83", "Tine Piano", CHORD),

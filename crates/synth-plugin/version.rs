@@ -1,5 +1,5 @@
 //! For build scripts: the details that Windows shows for a file under Properties, such as the product and its version.
-//! SignPath signs only files that have them (notes/packaging.md). `scripts/icon.py` writes the app's icon in the same format.
+//! `scripts/icon.py` writes the app's icon in the same format.
 use std::{env, fs, path::Path};
 
 /// Links them into the file that is being built, if that is for Windows. `what` is "cdylib" or "bins", `file` the file's own name.

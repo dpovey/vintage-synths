@@ -33,6 +33,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/drumr80.png" width="200" alt="Drum-R80">](plugins/drumr80/README.md) | [Drum-R80](plugins/drumr80/README.md) | Roland TR-808 | sixteen drum sounds, from keys and pads or a sixteen-step pattern |
 | [<img src="demo/small/octaob80.png" width="200" alt="Octa-Ob80">](plugins/octaob80/README.md) | [Octa-Ob80](plugins/octaob80/README.md) | Oberheim OB-Xa | eight voices with two filters each; one patch, or two at once: split over the keys or both on every key |
 | [<img src="demo/small/bassr81.png" width="200" alt="Bass-R81">](plugins/bassr81/README.md) | [Bass-R81](plugins/bassr81/README.md) | Roland TB-303 | bass lines, from a sixteen-step pattern |
+| [<img src="demo/small/octar81.png" width="200" alt="Octa-R81">](plugins/octar81/README.md) | [Octa-R81](plugins/octar81/README.md) | Roland Jupiter-8 | eight voices whose filter plays from its circuit; one patch, or two at once; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/druml82.png" width="200" alt="Drum-L82">](plugins/druml82/README.md) | [Drum-L82](plugins/druml82/README.md) | LinnDrum | fifteen sampled drums through a mixer, from keys and pads or a sixteen-step pattern; two snares to choose from |
 | [<img src="demo/small/monor82.png" width="200" alt="Mono-R82">](plugins/monor82/README.md) | [Mono-R82](plugins/monor82/README.md) | Roland SH-101 | one note at a time; arpeggiator |
 | [<img src="demo/small/polyr82.png" width="200" alt="Poly-R82">](plugins/polyr82/README.md) | [Poly-R82](plugins/polyr82/README.md) | Roland Juno-60 | six voices; stereo chorus |
@@ -78,9 +79,9 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 **The Mac installer** is signed with the maintainer's Apple Developer ID, and checked by Apple.
 
-**The Windows installer** is not signed yet. We mean to have releases signed through SignPath's programme for open source, if it accepts this project. Then this holds: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+**The Windows installer** is not signed yet. We mean to sign it with a certificate in the maintainer's name.
 
-- **What SignPath would sign:** only the Windows files that GitHub builds from the source in this repository.
+- **What gets signed:** only the plug-ins and the app, built from the source in this repository, and the installer made from them.
 - **Committer, reviewer and approver:** [dpovey](https://github.com/dpovey). Changes that others send are reviewed before they are merged, and each release is approved by hand.
 - **Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
@@ -139,7 +140,6 @@ The next synths, in this order ([why, and what there is to work from](notes/next
 1. one based on the Casio CZ-101
 2. a drum machine based on the Roland TR-909
 3. one based on the Mellotron M400, for tape recordings you download yourself
-4. one based on the Roland Jupiter-8
 
 Also planned, in no order yet:
 

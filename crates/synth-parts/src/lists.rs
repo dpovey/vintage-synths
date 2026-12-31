@@ -36,7 +36,8 @@ pub const HIGH_PASSES: &[Info<HighPassPart, HighPassHas>] = &[
 ];
 
 /// Poly-S78's is also in Poly-R82 and Quad-R78, which only mark the resonance differently, and it is Octa-Ob80's four-pole, whose resonance
-/// stops just short of ringing. Octa-Ob80's here is its two-pole.
+/// stops just short of ringing. Octa-Ob80's here is its two-pole. Octa-R81's is Poly-R82's chip once more, but played from its circuit, four voices
+/// at a time, so it isn't here.
 pub const FILTERS: &[Info<dyn Filter>] = &[
     Info { id: "monom70", from: "Mono-M70", make: filter::made::<filter::MonoM70>, has: () },
     Info { id: "monor82", from: "Mono-R82", make: filter::made::<filter::MonoR82>, has: () },

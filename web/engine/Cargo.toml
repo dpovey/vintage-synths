@@ -25,6 +25,7 @@ drumk79 = ["dep:drumk79"]
 drumob80 = ["dep:drumob80"]
 drumr80 = ["dep:drumr80"]
 octaob80 = ["dep:octaob80"]
+octar81 = ["dep:octar81"]
 bassr81 = ["dep:bassr81"]
 druml82 = ["dep:druml82"]
 monor82 = ["dep:monor82"]
@@ -51,6 +52,7 @@ drumk79 = { path = "../../plugins/drumk79", optional = true }
 drumob80 = { path = "../../plugins/drumob80", optional = true }
 drumr80 = { path = "../../plugins/drumr80", optional = true }
 octaob80 = { path = "../../plugins/octaob80", optional = true }
+octar81 = { path = "../../plugins/octar81", optional = true }
 bassr81 = { path = "../../plugins/bassr81", optional = true }
 druml82 = { path = "../../plugins/druml82", optional = true }
 monor82 = { path = "../../plugins/monor82", optional = true }

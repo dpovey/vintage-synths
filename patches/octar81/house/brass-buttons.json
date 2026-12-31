@@ -1,0 +1,9 @@
+{
+  "name": "Brass Buttons",
+  "after": "A section of saws, each note swelling into the filter",
+  "demo": "53+57+60:.3 55+58+62:.3 57+60+65:.8 55+58+62:.3 53+57+60:1.1",
+  "values": {
+    "volume": 0.63, "wave1": 1, "wave2": 1, "fine": 9, "mix": 0.48, "cutoff": 0.44, "resonance": 0.1, "env_amt": 0.5, "env1_a": 0.26,
+    "env1_d": 0.62, "env1_s": 0.55, "env1_r": 0.38, "env2_a": 0.12, "env2_s": 0.9, "env2_r": 0.32, "vel_filter": 1
+  }
+}
