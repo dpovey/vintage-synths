@@ -5,6 +5,7 @@ based on the Shin-ei Uni-Vibe of the late 1960s, which Jimi Hendrix had at Woods
 
 ![Phase-Se68's panel: a grey box with a black face, and a foot pedal beside it](../../demo/phasese68.png)
 
+[demo/phasese68-guitar.m4a](../../demo/phasese68-guitar.m4a) is an electric guitar, 8 seconds each: clean chords without the pedal and then with it, in CHORUS at 1.3 Hz; then an overdriven lead the same way, at the same setting. The amplifier comes after the pedal.
 [demo/phasese68-settings.m4a](../../demo/phasese68-settings.m4a) has a plucked string as it is, in CHORUS at 1.3 Hz and in VIBRATO at 4.5 Hz; then three chords as they are, and in CHORUS at the slowest speed with INTENSITY at its most.
 Not tried in Logic yet.
 
