@@ -88,7 +88,7 @@ So the volts that shut them don't matter once the trimmer is set, what they cond
 | The Phase 45 on the same switch? | no | its input amplifies, its transistors are fed back, its oscillator hangs on other volts, and its mixer is two resistors. It is a pedal of its own |
 | The tick | left out | each time the oscillator turns round, its chip pulls at half the supply. ngspice has it at about 4 mV at the output, 48 dB below full scale, if it turns in 5 ms |
 | Mono or stereo? | two circuits, one oscillator | a wide sound stays wide |
-| How fine are the steps? | 2 a sample | with a full-scale tone, what folds back is 71 dB or more below it at 1.1 and 3.1 kHz, 59 at 5 kHz and 48 at 9 kHz |
+| How fine are the steps? | 2 a sample | with a full-scale tone, [little folds back](#what-was-checked) |
 | Digital full scale is how loud? | 1 V at the jack, an assumption | as [Phase-Se68](phase-se68.md#decisions) |
 | A lamp, and the version's switch | ours | the originals had neither; ours needs to show its state |
 | On the effects board of every synth? | no, a plug-in only | another effect [wouldn't fit](pitch-shifter.md#decisions) |
@@ -97,6 +97,16 @@ So the volts that shut them don't matter once the trimmer is set, what they cond
 
 By the tests in `crates/synth-dsp/src/fx/ninety_tests.rs`, `scripts/phase_circuit.py` and the check `phasemx74` in `scripts/check.sh`:
 
-@@CHECKED
+- **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist typed separately: both versions, with the gates 0.02 and 0.15 V above what shuts the transistors. At six pitches from 30 Hz to 8 kHz the loudness of a small sound agrees within 0.03 dB. In 24 tones of 0.1 to 2 V the tone agrees within 0.13 %, and harmonics louder than -60 dB within 0.1 dB.
+  Both have ideal chips there; the table above says what a 741's limits change.
+- **The oscillator against ngspice,** at five settings of the pot: its speed within 0.05 %, its volts within about 0.5 mV. The knob gives the speed it shows within 0.1 %.
+- **At rest,** ngspice has 4.32, 3.75 and 2.56 V at half the supply and at the mixer's base and collector. A builder measured 4.32, 3.77 and 2.65 with a supply of 9.24 V.
+- **Folding,** at full scale and 48 kHz: what comes back is 78 dB below a tone of 1.1 kHz, 73 below 3.1 kHz, 59 below 5 kHz and 48 below 9 kHz.
+- **Clicks:** none when the version is switched, at the fastest speed and in silence.
+- **What could throw it off:** noise far over full scale with the knobs jumping, and input that is no number. Every sample was solved.
+- **Sample rates:** as loud within 0.04 dB at 44.1 to 192 kHz.
+- **Loudness** with pink noise: SCRIPT 1.1 dB louder than what comes in, BLOCK 1.7.
+- **Cost:** 4.3 to 5.4 % of one core of an M5 Pro for a chord in stereo, 8.4 to 9.0 % for white noise at full scale, 0.15 % at rest.
+- **Silence:** two seconds after the sound ends the output is exactly zero and the effect rests.
 
 **What this doesn't show:** nobody has heard it, tried it in Logic or compared it with a recording of a real one. [EGFxSet](https://egfxset.github.io/)'s phaser is a Phase 45. The two versions, the trimmer and one clone's transistor are choices within what the sources allow, not one unit measured as a whole.
