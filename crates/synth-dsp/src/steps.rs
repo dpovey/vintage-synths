@@ -494,6 +494,11 @@ impl<const N: usize> Steps<N> {
     pub fn charge(&mut self, i: usize, voice: usize, volts: f64) {
         self.r[self.states[i].0 as usize][voice] = self.rate[i] * volts;
     }
+    /// The volts of capacitor `i` of one voice, as `charge` takes them: where they will be half a sample from now, if it goes on as it did. To carry them to a circuit
+    /// whose capacitors are others, or in another order; `take_over` is for the same ones.
+    pub fn charged(&self, i: usize, voice: usize) -> f64 {
+        self.r[self.states[i].0 as usize][voice] / self.rate[i]
+    }
     /// The first voice as it is now is how every voice starts from now on: for a circuit whose supply charges it.
     pub fn begins_here(&mut self) {
         let states = self.states.iter().map(|s| self.r[s.0 as usize][0]);

@@ -450,3 +450,29 @@ fn a_switched_pair_starts_at_rest() {
     for _ in 0..96_000 { steps.process() }
     assert!((steps.output(0)[0] - rest[0]).abs() < 1e-5 && (steps.output(1)[0] - rest[1]).abs() < 1e-5, "{:?}", steps.output(0));
 }
+
+/// What `charged` reads and `charge` writes carries a sound from one circuit to another in which the capacitors have other places.
+#[test]
+fn volts_go_from_one_circuit_to_another() {
+    let build = |turned: bool| {
+        let mut c = Circuit::default();
+        let (input, a, b) = (c.source(), c.node(), c.node());
+        c.resistor(input, a, 1e3);
+        c.resistor(a, b, 10e3);
+        let mut caps = [(a, 100e-9), (b, 10e-9)];
+        if turned { caps.reverse() }
+        for (n, farads) in caps { c.capacitor(n, GROUND, farads) }
+        c.diode(b, GROUND, 2.5e-9, 0.045);
+        Steps::<2>::new(&c, &[In::Volts(input)], &[Out::Volts(b, GROUND)], SR).unwrap()
+    };
+    let (mut old, mut new) = (build(false), build(true));
+    let mut off = 0.0f64;
+    for i in 0..5000 {
+        if i == 3000 { for l in 0..2 { for k in 0..2 { new.charge(1 - k, l, old.charged(k, l)) } } }
+        for l in 0..2 { for s in [&mut old, &mut new] { s.input(0, l, (1.0 + l as f64) * (0.03 * i as f64).sin()) } }
+        old.process();
+        new.process();
+        if i >= 3000 { for l in 0..2 { off = off.max((old.output(0)[l] - new.output(0)[l]).abs()) } }
+    }
+    assert!(off < 1e-6, "off by {off}");
+}
