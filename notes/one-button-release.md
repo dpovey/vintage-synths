@@ -52,11 +52,11 @@ Decided on 31 Dec 2026: an installer for each, and no date on which Intel ends. 
 
 ### Testing the Intel one
 
-Until now it ran under Rosetta only, never on an Intel Mac. macOS 27 is [the last with all of Rosetta](https://developer.apple.com/news/?id=w5ngl9k2).
+GitHub's Intel Macs have installed it, removed it and opened one synth in Apple's validator (F-631). Every plug-in's full checks still ran under Rosetta only. macOS 27 is [the last with all of Rosetta](https://developer.apple.com/news/?id=w5ngl9k2).
 
 | When | Where the Intel installer is checked |
 |---|---|
-| Until GitHub retires its Intel Macs, in [the second half of 2027](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/) | there, on `macos-15-intel` |
+| Until GitHub retires its Intel Macs, in [the second half of 2027](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/) | there, on `macos-15-intel`, by [the Mac installers workflow](../.github/workflows/mac-installers.yml); the full checks are still to be moved there |
 | After that | under Rosetta, on a Mac that stays on macOS 27, or on an old Intel Mac |
 | With neither | nowhere: it still comes out, and the page says that it is untested |
 
@@ -154,7 +154,7 @@ Each step ends with its check, and the next waits for it.
 | | Step | Size | Done when |
 |---|---|---|---|
 | 1 | Done. Try the archive with Apple: 0.3.0's files in a new installer, notarised, not published | S | Apple accepts it, its log names the plug-ins or we know why not, each plug-in carries its own notarisation, and it installs from a download without a warning |
-| 2 | The two small installers, without CLAP; the uninstaller, the checks, the notes and the page's two buttons with them; the website compares checksums without a download | M | each under 25 MB; `check-mac.sh` passes for both; installed over 0.3.0, no CLAP is left and an old project opens; the uninstaller leaves nothing; the wrong installer refuses or warns; a build of the website leaves the counts as they were |
+| 2 | Built and tested, except that an old project is still to be opened in Logic. The two small installers, without CLAP; the uninstaller, the checks, the notes and the page's two buttons with them; the website compares checksums without a download | M | each under 25 MB; `check-mac.sh` passes for both; installed over 0.3.0, no CLAP is left and an old project opens; the uninstaller leaves nothing; the wrong installer refuses or warns; a build of the website leaves the counts as they were |
 | 3 | The same for Windows: no CLAP. Done | S | `check-windows.sh` passes, over an older CLAP too |
 | 4 | Tests and all unsigned installers on each push, the Intel one checked on `macos-15-intel` | M | a fault put in on purpose turns the run red; the Mac checks that can't run on GitHub are listed, for each processor |
 | 5 | Numbers, notes for each middle number, signing, the draft | M | a downloaded draft passes `check-mac.sh`, and its number is right in Logic |
@@ -165,8 +165,8 @@ Steps 1 to 3 don't need the others: the next release can be small even if it is 
 
 ## What could go wrong
 
-- **GitHub's Macs may not do every check.** They have no Logic, and we haven't tried the tests with windows or Apple's `auval` there, nor anything on their Intel Macs. What fails there stays a step on the Mac before you press.
-- **A Mac build takes longer there.** On ours it is about 5 minutes and as much again for Apple. On theirs it hasn't been measured.
+- **GitHub's Macs may not do every check.** They have no Logic, and we haven't tried the tests with windows there. Installing, removing and Apple's `auval` work on both kinds. What fails there stays a step on the Mac before you press.
+- **A Mac build takes longer there.** On ours both installers take about 7 minutes with Apple's answers. On theirs one takes 7 to 10 minutes without signing.
 - **GitHub may refuse the draft.** Its own key [can't make a release](https://docs.github.com/en/rest/releases/releases) on a commit that changes a workflow. Step 5 tries that case. If it is refused, the build waits for the next commit.
 - **Apple doesn't look into the archive.** Its log of our installer names only the installer itself (F-630). That is why the plug-ins are notarised first, in a ZIP, where it names each one.
 - **Only you hear it.** The checks compare sound with the last release; none says whether it is good. [The Mac sheet](mac-test.md) stays what you follow when you try a build.
