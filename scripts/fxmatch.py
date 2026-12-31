@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# dependencies = ["numpy", "scipy", "soundfile"]
+# dependencies = ["numpy", "scipy", "soundfile", "pillow", "pypdfium2"]
 # ///
 """Holds an effect against its circuit and against a real one: `fxmatch.py -h` lists the commands, `fxmatch.py curve -h` the options of one. notes/fxmatch.md says which answers what,
 and what each can't tell.
@@ -12,7 +12,9 @@ import argparse, importlib, inspect, pathlib, sys
 import numpy as np
 from scipy.optimize import least_squares
 from scipy.signal import find_peaks
+import fxmatch_hit
 import fxmatch_readings
+import fxmatch_sheet
 import fxmatch_sound as sound
 import spice
 from spice import db
@@ -338,6 +340,7 @@ def fit(a):
 
 def main(words=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--fresh", action="store_true", help="calculate again what ngspice has calculated before (SPICE_FRESH=1 does the same for every script)")
     of = p.add_subparsers(dest="command", required=True)
     def command(name, do, about):
         c = of.add_parser(name, help=about, description=about)
@@ -352,6 +355,11 @@ def main(words=None):
         return True
     c = command("wiring", wiring, "has the solver's circuit the drawing's parts? It lists what differs, for you to judge")
     c.add_argument("unit")
+    c = command("sheet", fxmatch_sheet.sheet, "a scan cut into pictures that can be read, with an index of where each is; or one place of it, larger")
+    c.add_argument("file", help="a PDF or a picture"); c.add_argument("--out", required=True, metavar="FOLDER", help="outside every Git checkout")
+    c.add_argument("--page", type=int, default=1); c.add_argument("--turn", type=int, choices=(0, 90, 180, 270), default=0, help="degrees clockwise")
+    c.add_argument("--at", type=float, nargs=4, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"), help="one place, in thousandths of the sheet")
+    c.add_argument("--zoom", type=float, help="instead of what makes its letters 18 pixels tall"); c.add_argument("--wide", type=int, default=fxmatch_sheet.WIDE, help="pixels at most, either way (1400)")
     c = command("readings", fxmatch_readings.readings, "two readings of one drawing, typed by two people, part by part: values, connections, polarity, what one left out")
     c.add_argument("one", help="a netlist, or a folder of them, with the drawing's part numbers"); c.add_argument("other")
     c = command("curve", curve, "gain against frequency for small sounds: ngspice, ours, and a measurement")
@@ -382,9 +390,16 @@ def main(words=None):
     c.add_argument("--dry", help="the sound that went in, to take its own movement out")
     c.add_argument("--channel", type=int, help="of a stereo file: 1 is left")
     c.add_argument("--start", type=float, default=0); c.add_argument("--seconds", type=float)
+    c = command("hit", fxmatch_hit.hit, "strokes of a drum or single notes, ours against recordings of a real one: attack, pitch, how each octave dies away, and how much strokes differ")
+    c.add_argument("--real", nargs="+", required=True, metavar="FILE", help="three or more strokes at the same settings: a file each, or FILE@FROM-TO in seconds")
+    c.add_argument("--ours", nargs="+", required=True, metavar="FILE", help="as many of ours")
+    c.add_argument("--real-every", type=float, metavar="SECONDS", help="each real file holds strokes so far apart"); c.add_argument("--ours-every", type=float, metavar="SECONDS")
+    c.add_argument("--channel", type=int, help="of a stereo file: 1 is left")
+    c.add_argument("--levels-kept", action="store_true", help="the files are as loud as they came, so compare how loud the strokes are")
     c = command("fetch", sound.fetch, f"notes of EGFxSet, dry and through an effect: {', '.join(sound.EFFECTS)}")
     c.add_argument("effect"); c.add_argument("notes", nargs="+", metavar="NOTE", help="Bridge/6-3: pickup, string, fret"); c.add_argument("--folder", default="reference/egfxset")
     a = p.parse_args(words)
+    if a.fresh: spice.MEMORY = None
     return a.do(a)
 
 if __name__ == "__main__": sys.exit(0 if main() else 1)

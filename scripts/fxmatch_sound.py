@@ -1,5 +1,5 @@
 """The half of scripts/fxmatch.py that listens: a recording of a real unit against the dry sound that went in, and against ours. Import it, or use that script."""
-import io, os, pathlib, sys, time, urllib.request, zipfile
+import io, os, pathlib, re, sys, time, urllib.request, zipfile
 import numpy as np
 import soundfile as sf
 from scipy import signal
@@ -7,17 +7,52 @@ import spice
 
 def level(x): return 20 * np.log10(np.abs(x) + 1e-7)
 
-def load(file, start=0., seconds=None, channel=None):
-    """One channel of a sound, or the mean of all, and its rate."""
-    try: rate = sf.info(file).samplerate
-    except (OSError, RuntimeError) as e: sys.exit(f"{file}: {e}")
-    x, _ = sf.read(file, start=int(start * rate), stop=int((start + seconds) * rate) if seconds else None, always_2d=True)
-    if len(x) < rate / 2: sys.exit(f"{file}: less than half a second there")
+def opened(file):
+    """What to read a sound from, its rate and its length: the file, unless its sound is a file by itself. Says so, and stops at what isn't sound."""
+    source = file
+    try:
+        with open(file, "rb") as f: head = f.read(1 << 16)
+        size = pathlib.Path(file).stat().st_size
+    except OSError as e: sys.exit(f"{file}: {e.strerror}")
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
+        at = 12
+        while at + 8 <= len(head) and head[at:at + 4] != b"data": at += 8 + int.from_bytes(head[at + 4:at + 8], "little") + (head[at + 4] & 1)
+        if at + 8 <= len(head):
+            if at + 8 + (long := int.from_bytes(head[at + 4:at + 8], "little")) > size + 1 and long < 0xFFFFFF00: print(f"BEWARE: {file} says that it has {long} bytes of sound, and has {size - at - 8}: it was cut short")
+            # the start of the sound is another file's header, which would be a click at full scale
+            inner = re.search(rb"RIFF.{4}WAVE", head[at + 8:at + 8 + 4096], re.S)
+            if inner:
+                print(f"BEWARE: {file} has a second header where its sound begins, and is read from there on")
+                with open(file, "rb") as f: f.seek(at + 8 + inner.start()); source = io.BytesIO(f.read())
+    try: about = sf.info(source)
+    except (OSError, RuntimeError, TypeError) as e: sys.exit(f"{file} isn't a sound file that can be read: {e}. Numbers without a header need one first")
+    if hasattr(source, "seek"): source.seek(0)
+    if not about.frames: sys.exit(f"{file} has no sound in it")
+    return source, about.samplerate, about.frames
+def one_channel(x, file, channel=None):
+    """One channel of frames by channels, or the mean of all."""
     if channel is not None:
         if not 1 <= channel <= x.shape[1]: sys.exit(f"{file} has {x.shape[1]} channels")
-        return x[:, channel - 1], rate
+        return x[:, channel - 1]
     if x.shape[1] > 1 and np.ptp(x, 1).std() > .03 * x.std(): print(f"BEWARE: {file} isn't the same on both sides, and this is their mean, which may hide what the effect does: --channel 1 or 2")
-    return x.mean(1), rate
+    return x.mean(1)
+def is_sound(x, file):
+    """Stops at numbers that no sound has: what isn't finite, and bytes that were taken for samples of another kind, which are noise at full scale, as loud at the end as at the start."""
+    if not np.isfinite(x).all(): sys.exit(f"{file} holds what is no number")
+    if len(x) < 400: return
+    y, top = x - x.mean(), np.abs(x).max()
+    quarters = [q.std() for q in np.array_split(y, 4)]
+    if top > .9 and .45 < y.std() / top < .65 and abs(np.mean(y[1:] * y[:-1])) < .1 * y.var() and max(quarters) < 1.15 * min(quarters):
+        sys.exit(f"{file} isn't sound: it is even noise at full scale from start to end, as when samples of one kind are read as another")
+
+def load(file, start=0., seconds=None, channel=None):
+    """One channel of a sound, or the mean of all, and its rate."""
+    source, rate, _ = opened(file)
+    x, _ = sf.read(source, start=int(start * rate), stop=int((start + seconds) * rate) if seconds else None, always_2d=True)
+    if len(x) < rate / 2: sys.exit(f"{file}: less than half a second there")
+    x = one_channel(x, file, channel)
+    is_sound(x, file)
+    return x, rate
 
 def loads(files, **where):
     got = [load(f, **where) for f in files]

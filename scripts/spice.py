@@ -3,7 +3,7 @@ how it is used. Needs `ngspice` on the path (brew install ngspice).
 
 A netlist is a string without a control part. `ours` gets the one that the solver plays from a test, and `compare` puts it beside the one that was typed from the drawing.
 """
-import collections, dataclasses, math, os, pathlib, re, signal, subprocess, sys, tempfile
+import collections, dataclasses, functools, hashlib, math, os, pathlib, re, shutil, signal, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from cores import AT_ONCE   # for those who import this
@@ -12,16 +12,95 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # a run that hangs ends itself after so many seconds of processor time, also when nobody is left to end it
 SECONDS = 1200
 
+# where results of ngspice are kept, so that nothing is calculated twice. SPICE_FRESH=1 in the environment, or None here, goes without
+MEMORY = None if os.environ.get("SPICE_FRESH") else ROOT / "target" / "ngspice"
+MOST = 2 << 30   # bytes kept; what was used longest ago goes first
+
+def program():
+    """What tells one ngspice from another: its version, its file, and what it reads by itself when it starts."""
+    file = shutil.which("ngspice")
+    if not file: sys.exit("no ngspice: brew install ngspice")
+    file = pathlib.Path(file).resolve()
+    at = file.stat()
+    starts = [pathlib.Path.home() / ".spiceinit", file.parent.parent / "share/ngspice/scripts/spinit"]
+    return "\n".join([version(file, at.st_mtime_ns, at.st_size), str(file), str(at.st_mtime_ns), str(at.st_size), *(f.read_text(errors="replace") if f.is_file() else "none" for f in starts),
+                      *(f"{k}={v}" for k, v in sorted(os.environ.items()) if "SPICE" in k.upper() and k != "SPICE_FRESH")])
+@functools.lru_cache
+def version(file, *changed): return subprocess.run([file, "--version"], capture_output=True, text=True).stdout
+
+# what gives other numbers each time, and what reads or does something that the netlist doesn't show
+UNSURE = re.compile(r"rnd|random|gauss|unif|poisson|exponential|trnoise|setseed|file\s*=|filesource|d_source|d_state|codemodel|osdi|table[23]d|"
+                    r"^\s*(source|load|shell|cd|input|use|date|write|wrdata|snload|snsave|python|[a-z]*verilog[a-z]*)\b|[`$]\w*(date|time|pid|process)", re.M | re.I)
+def included(text, folder=None):
+    """What a netlist's .include and .lib lines bring in, theirs too, or None if a file can't be found the way ngspice would for sure."""
+    found = []
+    for l in re.sub(r"\n\s*\+", " ", text).splitlines():
+        words = l.split(None, 1)
+        if not words or not re.fullmatch(r"\.(inc\w*|lib)", words[0], re.I): continue
+        name = re.match(r"\s*(?:\"([^\"]*)\"|'([^']*)'|(\S+))\s*(\S*)", words[1] if len(words) > 1 else "")
+        if not name: return None
+        # in a library `.lib NAME` begins a section
+        if words[0].lower() == ".lib" and not name[4]:
+            if folder: continue
+            return None
+        file = pathlib.Path(name[1] or name[2] or name[3]).expanduser()
+        if not file.is_absolute():
+            if not folder: return None
+            file = folder / file
+        if len(found) > 200: return None   # one that brings in itself
+        try: inner = file.read_text(errors="surrogateescape")
+        except OSError: return None
+        deeper = None if UNSURE.search(inner) else included(inner, file.parent)
+        if deeper is None: return None
+        found += [str(file), inner, *deeper]
+    return found
+def key_of(net, control, columns):
+    """The name under which a result is kept: all that it depends on. None if that can't be told, and then it is calculated each time."""
+    if any(UNSURE.search(x) for x in (net, control, columns)): return None
+    try: more = included(net + "\n" + control)
+    except RecursionError: return None
+    if more is None: return None
+    # with their lengths, so that no two sets of texts run together to the same
+    return hashlib.sha256("".join(f"{len(x)}:{x}" for x in ("1", program(), net, control, columns, *more)).encode(errors="surrogateescape")).hexdigest()
+
+swept = False
+def keep(key, data):
+    """For the next time. A folder that can't be written is no fault."""
+    global swept
+    try:
+        MEMORY.mkdir(parents=True, exist_ok=True)
+        if not swept:
+            swept, size = True, 0
+            for used, bytes_, f in sorted(((x := f.stat()).st_mtime, x.st_size, f) for f in MEMORY.iterdir())[::-1]:
+                size += bytes_
+                if size > MOST: f.unlink(missing_ok=True)
+        with tempfile.NamedTemporaryFile(dir=MEMORY, suffix=".part", delete=False) as f: np.save(f, data)
+        os.replace(f.name, MEMORY / f"{key}.npy")   # whole or not at all, whoever else writes it
+    except OSError: pass
+def kept(key):
+    file = MEMORY / f"{key}.npy"
+    try: data = np.load(file); os.utime(file); return data
+    except (OSError, ValueError, EOFError): return None
+
 def run(net, control, columns):
-    """The columns that `wrdata` gives for `columns` after these commands, time or frequency first."""
+    """The columns that `wrdata` gives for `columns` after these commands, time or frequency first. The same question is answered from MEMORY the second time."""
+    key = key_of(net, control, columns) if MEMORY else None
+    if key and (data := kept(key)) is not None: return data
+    title = next((l.strip() for l in net.splitlines() if l.strip()), "an empty netlist")
     with tempfile.TemporaryDirectory() as d:
         d = pathlib.Path(d)
         (d / "a.cir").write_text(f"{net}\n.control\nset wr_singlescale\n{control}\nwrdata out.data {columns}\nquit\n.endc\n.end\n")
         done = subprocess.run(["sh", "-c", f"ulimit -t {SECONDS}; exec ngspice -b a.cir"], cwd=d, capture_output=True, text=True)
         # which signal stops it depends on the system
-        if done.returncode in (-signal.SIGXCPU, -signal.SIGKILL): sys.exit(f"ngspice was stopped by signal {-done.returncode}: its limit is {SECONDS} s of processor time (spice.SECONDS)\n{net[:200]}")
-        try: return np.loadtxt(d / "out.data", ndmin=2)
-        except (OSError, ValueError): sys.exit(done.stdout[-3000:] + done.stderr[-2000:])
+        if done.returncode in (-signal.SIGXCPU, -signal.SIGKILL): sys.exit(f"{title}\nngspice was stopped by signal {-done.returncode}: its limit is {SECONDS} s of processor time (spice.SECONDS)\n{control}\n{net[:200]}")
+        try: data = np.loadtxt(d / "out.data", ndmin=2)
+        except (OSError, ValueError): sys.exit(f"{title}\n{done.stdout[-3000:]}{done.stderr[-2000:]}")
+    said = done.stdout + done.stderr
+    # it gives what it has so far and calls that a success
+    if gave_up := re.search(r"^.*(?:timestep too small|simulation\(s\) aborted).*$", said, re.M | re.I): print(f"BEWARE: ngspice gave up part of the way, and this is only what it had by then: {title}: {gave_up[0].strip()}", file=sys.stderr)
+    # nor is kept what it complained of, or what was changed while it ran
+    elif key and not done.returncode and "error" not in said.lower() and key_of(net, control, columns) == key: keep(key, data)
+    return data
 
 def together(do, jobs):
     """`do` for each of the jobs, which are lists of arguments: some at a time, and the answers in order."""

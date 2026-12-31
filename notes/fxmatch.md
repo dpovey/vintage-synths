@@ -1,12 +1,14 @@
-# fxmatch: an effect against its circuit and against a real one
+# fxmatch: an effect or a drum against its circuit and against a real one
 
-For whoever builds or checks [an effect from its circuit](building-an-effect.md): which command answers what, and what each can't tell. It works with a unit's drawing, its published measurements and recordings of a real one.
+For whoever builds or checks [an effect from its circuit](building-an-effect.md), or a drum machine: which command answers what, and what each can't tell. It works with a unit's drawing, its published measurements and recordings of a real one.
 Diagram: [fxmatch-flow.html](fxmatch-flow.html); select a box for what goes in, what comes out and what it replaces.
 
 It needs `ngspice` and `uv` (`brew install ngspice uv`).
 
 | Question | Command |
 |---|---|
+| What does this scan say, and where on the sheet? | `fxmatch.py sheet notes.pdf --page 13 --out FOLDER`, then `--at 250 300 400 450` for one place, larger |
+| Did two readers type the same circuit from the drawing? | `fxmatch.py readings reading-a reading-b` |
 | Has the solver's circuit the drawing's parts? | `fxmatch.py wiring vibe` |
 | Is it as loud at each frequency, and where are its peaks and notches? | `fxmatch.py curve vibe dark bright` |
 | Does it agree with a paper's figure? | `fxmatch.py curve wah heel --measured scripts/measured/wah-heel.txt` |
@@ -14,12 +16,45 @@ It needs `ngspice` and `uv` (`brew install ngspice uv`).
 | What values have the parts that no drawing gives? | `fxmatch.py fit wah heel=heel.txt --hold toe=toe.txt --free coil=0.3:0.8 loss=1e4:1e6` |
 | Which bands, levels and moments differ from a recording of a real one? | `fxmatch.py pair dry.wav wet.wav ours.wav`, or `--unit rat` in place of the last file |
 | How fast does the real one move, and does ours move alike? | `fxmatch.py movement wet.wav ours.wav --dry dry.wav` |
+| Does a drum or a single note start, sound and die away like the real one's? | `fxmatch.py hit --real a1.wav a2.wav a3.wav --ours b1.wav b2.wav b3.wav` |
 | Is there a recording of a real one? | `fxmatch.py fetch RAT Bridge/6-3 Neck/5-2` |
 
 All are in `scripts/`; `-h` after a command lists its options. `vibe` stands for `scripts/vibe_circuit.py`, which ends with a [`UNIT`](building-an-effect.md#4-the-two-compared).
-With `--within DB` a command ends with an error if ours is further off, so a script can use it: `curve` and `drive` go by the worst place, `pair` and `fit` by the rms over all, so one octave may be further off. `fit` and `movement` do so when they can't tell. `wiring` only lists what differs, for you to judge, so a script can't rely on it.
+With `--within DB` a command ends with an error if ours is further off, so a script can use it: `curve` and `drive` go by the worst place, `pair` and `fit` by the rms over all, so one octave may be further off. `fit`, `movement`, `readings`, `hit` and `sheet` do so without it, also when they can't tell. `wiring` only lists what differs, for you to judge, so a script can't rely on it.
+
+## Results of ngspice are kept
+
+`spice.run` keeps each result in `target/ngspice` and gives it again when the same is asked: the same netlist, commands and columns, the same files behind `.include` and `.lib` with those that they include, the same ngspice with its start-up files.
+What it can't be sure of, such as random numbers or a command that reads a file, it calculates each time. It keeps 2 GB, and drops what was used longest ago.
+
+- **To go without:** `fxmatch.py --fresh ...`, or `SPICE_FRESH=1` for any script.
+- **A run that takes too long** ends after `spice.SECONDS` of processor time, with the netlist's first line and the commands.
+- **A run that ngspice gave up** gives what it had by then, and ngspice calls that a success. `spice.run` says `BEWARE` and doesn't keep it.
 
 ## Reading the results
+
+**`sheet`** makes pictures of at most 1400 pixels, enlarged so that the drawing's small letters are 18 pixels tall. `index.md` says what each shows, in thousandths of the sheet's width and height, and `overview.png` shows them all. Neighbours share a fifth.
+It refuses a folder inside any Git checkout. It warns where the scan's letters have fewer than 9 dots, and where it can't tell how tall they are. It doesn't read: a smudged digit stays smudged.
+
+**`readings`** takes two netlists, or two folders with a netlist for each part of the machine and perhaps a `parts.csv` (columns `part` and `printed` or `value`; `sure` and `why` if you like). Parts need the drawing's numbers. SPICE wants the kind first, so VR51 is `RVR51a` and `RVR51b`. Nodes may have any names.
+
+- **It names** each part with another value, type or connection, one that is turned round, one that only one reader has, and one with another number at the same place.
+- **It also finds** what ngspice reads otherwise than it was meant: `1M` is a thousandth of an ohm and `4k7` is 4 k, even if both readers typed that.
+- **It can't tell** what both misread alike or both left out, so give the two readers nothing of each other's.
+- **It doesn't compare** what stands for the inside of a chip, and says which lines those are. It compares a transistor's type, not the numbers of its model, which no drawing gives.
+- **It can't tell which way round** a capacitor of 1 µF or more is, as SPICE has no plus, and says so where the two typed its ends in other orders.
+
+**`hit`** measures each stroke by itself and compares the middle one of ours with the middle one of the real: attack, how long all of it and each octave take to fall by 10, 20 or 30 dB, pitch from 10 to 320 ms, the lines that every stroke has, and how the octaves are balanced over the first 100 ms.
+
+- **It takes three strokes of each or more,** and gives no verdict on fewer. A cymbal's oscillators run on between strokes, so one stroke can be twice as long as the next.
+- **A figure agrees or differs** only if that holds for the range in which the middle of all strokes lies, 19 times in 20. Otherwise it says how many strokes would settle it.
+- **Agreeing means** within 10 % (or 5 ms) in a fall, 1 % in pitch, 3 dB in an octave, 25 % (or 1 ms) in the attack.
+- **Strokes at other settings of the knobs** pass for strokes that differ. Give it one setting.
+- **How loud it is** it compares only with `--levels-kept`.
+- **Where a recording ends or hisses** before a sound has fallen by 10 dB, it can't tell how that dies away.
+- **Two tones less than 25 Hz apart** count as one line, and what lies more than 30 dB below the loudest octave counts only if ours has more of it.
+
+**What isn't sound** `hit`, `pair` and `movement` refuse: numbers without a header, and samples read as another kind. A header inside the sound, as in most files of one set of a TR-909, is said and left out.
 
 **`curve`** is about small sounds, with the knobs standing still. The greatest difference is often beside a notch, where a few hertz are many dB: compare the dips themselves too. It names three causes apart:
 
@@ -77,5 +112,7 @@ EGFxSet (Pedroza, Meza-de la Rosa, Roman and others, 2022) is under [CC BY 4.0](
 | In `refmatch`, which compares a cover with its record? | no, here | that is about songs, stems and notes, and is private. Whoever builds an effect from this repository needs these |
 | How is ours played? | through a test of the circuit, `bench::play` | it needs no plug-in, takes volts, and runs at any rate. For a finished plug-in give `pair` and `movement` a file |
 | Who types the settings? | the `UNIT`, once | ngspice and ours get the same numbers, and a knob that ours doesn't ask for is an error |
+| Who compares the middles in `hit`? | Student's t for the middle of a few strokes, with no fitted limits | three strokes that vary by a quarter can't show 10 %, and it should say so |
+| Why pair parts by their numbers in `readings`, and by their values in `wiring`? | our solver's netlist has no numbers | with numbers, equal parts that changed places show too |
 | Everything in the first proposal? | all but the slow release of a compressor | the LA-2A is the first to need it, and [its recordings](next-effects.md#recordings-to-compare-with) are one archive of 20 GB, so it couldn't be tried on a real one yet |
 | `vibe_lamp.py`, which fits the Uni-Vibe's lamp? | left as it is | it fits 21 values to a table and two figures of movement; `fit` is for curves |

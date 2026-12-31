@@ -1,12 +1,13 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# dependencies = ["numpy", "scipy", "soundfile"]
+# dependencies = ["numpy", "scipy", "soundfile", "pillow", "pypdfium2"]
 # ///
 """The tests of scripts/fxmatch.py: each command gets something with a known answer, and then a fault that it has to find. Nothing here needs Rust: ours is played by
 a formula. Needs ngspice. How the commands do on Phase-Se68 is in notes/fxmatch.md."""
-import contextlib, io, pathlib, sys, tempfile, types, unittest
+import contextlib, io, pathlib, shutil, sys, tempfile, types, unittest
 import numpy as np
 import soundfile as sf
+from PIL import Image, ImageDraw, ImageFont
 import fxmatch, spice
 
 # so fast that its steps don't show, and short, as these circuits ring for a few milliseconds
@@ -27,6 +28,8 @@ def by_formula(gain):
             out.append(np.fft.irfft(np.fft.rfft(x, size) * gain(hz, **knobs), size)[:len(x)])
         return out
     return played
+
+def setUpModule(): spice.MEMORY = None   # the tests ask ngspice itself, but for those of the memory
 
 class Case(unittest.TestCase):
     def unit(self, name, unit, played=None):
@@ -512,9 +515,31 @@ C3 n5 mix 0.33n
     def test_its_own_table(self):
         parts = "part,value\nR2,6.8K\nC2,.047\nR1,1.2M\nVR1,10K(B)\n"
         self.assertTrue(self.read({"x.cir": self.second, "parts.csv": parts})[0])
-        for was, now, words in (("6.8K", "68K", "R2 is 68K in its parts.csv and 6800 in its netlist"), (".047", "47", "can't tell"), ("R1,1.2M", "R1,1.2M\nR77,1K", "in no netlist: R77"), ("part,", "x,", "no columns")):
+        for was, now, words in (("6.8K", "68K", "R2 is 68K in its parts.csv and 6800 in its netlist"), (".047", "47", "can't tell"), ("R1,1.2M", "R1,1.2M\nR77,1K", "in no netlist, so not where they go: R77"), ("part,", "x,", "no columns")):
             ok, said = self.read({"x.cir": self.second, "parts.csv": parts.replace(was, now)})
             self.assertTrue(not ok and words in said, said)
+    def test_what_each_file_repeats(self):
+        """A supply's parts in every file, as a reader of a whole machine types them; and the same with a slip in one."""
+        rail = "V15 v15 0 15\nR510 v15 v15b 10\nC566 v15b 0 .47u\n"
+        files = {"1.cir": "* one\n" + rail + "R1 v15b x 1k\nR2 x 0 2k\n", "2.cir": "* two\n" + rail + "R3 v15 x 3k\nR4 x 0 4k\n"}
+        one = "* all\nVcc p 0 15\nR510 q p 10\nC566 0 q .47u\nR1 q y 1k\nR2 y 0 2k\nR3 p z 3k\nR4 z 0 4k\n"
+        self.assertTrue(*self.read(one, files))
+        ok, said = self.read(one, files | {"2.cir": files["2.cir"].replace("R3 v15 ", "R3 v15b ")})
+        self.assertTrue(not ok and "other connection: R3" in said, said)
+        for was, now in (("v15b 10", "v15b 100"), ("R510 v15 v15b", "R510 v15 x")):
+            ok, said = self.read(one, files | {"2.cir": files["2.cir"].replace(was, now)})
+            self.assertTrue(not ok and "R510 is there twice and not alike" in said, said)
+    def test_what_no_drawing_gives(self):
+        """Constants of a transistor and where a knob stands are each reader's choice; its kind and the knob's whole value aren't."""
+        table = "part,printed,sure,why\nVR1,{},{},smudged\nR1,1.2M,clear,\n"
+        model = lambda kind, gain: f".model q2sc945 {kind}(IS=1e-14 BF={gain})\n"
+        a = {"x.cir": FIRST.replace("2SC945", "q2sc945") + model("npn", 200), "parts.csv": table.format("10K(B)", "clear")}
+        b = lambda kind="npn", value="10K", sure="likely": {"x.cir": self.second.replace("2sc945", "q2sc945").replace("n5 5k", "n5 7k").replace("n5 0 5k", "n5 0 3k") + model(kind, 400), "parts.csv": table.format(value, sure)}
+        ok, said = self.read(b(), a)
+        self.assertTrue(ok and "VR1A is turned to 5k in a, 7k in b" in said and "differ for 2SC945" in said and "b wasn't sure of VR1 (smudged)" in said, said)
+        self.assertIn("other type: Q1", self.read(b("pnp"), a)[1])
+        ok, said = self.read(b(value="100K"), a)
+        self.assertTrue(not ok and "other value: VR1 is 10K(B) in the parts.csv of a, 100K" in said, said)
     def test_values_as_drawn(self):
         for typed, kind, value in (("4K7", "r", 4700), ("3R", "r", 3), ("3.3K", "r", 3300), ("1M", "r", 1e6), ("100", "r", 100), ("47/35", "c", 47e-6), (".0047", "c", 4.7e-9), ("250p", "c", 250e-12), ("0.01uF", "c", 1e-8), ("10K(B)", "r", 1e4),
                                    ("220", "c", None), ("?20K", "r", None), ("2K2.5", "r", None), ("10m", "l", .01)):
@@ -531,7 +556,343 @@ C3 n5 mix 0.33n
             self.assertTrue(not ok and "not compared" in said, said)
     def test_twice(self):
         ok, said = self.read(self.second + "R2 n2 p15 6800\n")
-        self.assertTrue(not ok and "R2 is there twice" in said, said)
+        self.assertTrue(not ok and "R2 is there twice and not alike" in said, said)
+
+def size_of(file):
+    with Image.open(file) as im: return im.size
+class Sheet(Case):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.d = pathlib.Path(d.name).resolve()
+    def drawing(self, size=(3000, 2000), letter=24, mark=(2100, 700)):
+        """Letters all over, and one black square whose place is known."""
+        im = Image.new("L", size, 235); d = ImageDraw.Draw(im); font = ImageFont.load_default(letter)
+        for y in range(20, size[1] - 200, 160):
+            for x in range(20, size[0] - 200, 220): d.text((x, y), "RCKHE47", font=font, fill=30)
+        d.rectangle([mark[0], mark[1], mark[0] + 39, mark[1] + 39], fill=0)
+        return im
+    def cut(self, im, *more, file="scan.png"):
+        if im: im.save(self.d / file, **({"resolution": 200} if file.endswith("pdf") else {}))
+        ok, said = self.run_it("sheet", str(self.d / file), "--out", str(self.d / "out"), *more)
+        return ok, said, next((self.d / "out").iterdir())
+    def black(self, picture):
+        """The middle of the black square, in the sheet's thousandths, read from the picture alone."""
+        with Image.open(picture) as im: x = np.asarray(im.convert("L"), float)[34:, 34:]
+        solid = fxmatch.fxmatch_sheet.ndimage.uniform_filter((x < 60).astype(float), 15) > .99
+        return [np.flatnonzero(solid.any(way)).mean() / x.shape[1 - way] for way in (0, 1)] if solid.any() else None
+    def index(self, folder): return {l.split("|")[1].strip(): [int(v) for c in l.split("|")[2:4] for v in c.split(" to ")] for l in (folder / "index.md").read_text().splitlines() if l.startswith("| r")}
+    def test_every_place_is_where_the_index_says(self):
+        for file in ("scan.png", "scan.pdf"):
+            ok, said, folder = self.cut(self.drawing(), "--zoom", "1.5", file=file)
+            self.assertTrue(ok, said)
+            found, tiles = 0, self.index(folder)
+            for name, (l, r, t, b) in tiles.items():
+                self.assertLessEqual(max(size_of(folder / name)), 1400)
+                if at := self.black(folder / name): found += 1; self.assertAlmostEqual(l + at[0] * (r - l), 1000 * 2120 / 3000, delta=2); self.assertAlmostEqual(t + at[1] * (b - t), 1000 * 720 / 2000, delta=2)
+            self.assertGreater(found, 0)
+            # all of the sheet, and neighbours that overlap
+            for way in (sorted({tuple(x[i:i + 2]) for x in tiles.values()}) for i in (0, 2)):
+                self.assertTrue(way[0][0] == 0 and way[-1][1] == 1000 and all(b[0] < a[1] - 30 for a, b in zip(way, way[1:])), way)
+            shutil.rmtree(folder)
+    def test_turned(self):
+        """On its side, and in a PDF of lines too."""
+        for turn, back in ((90, 90), (180, 180), (270, 270)):
+            self.cut(self.drawing().rotate(back, expand=True), "--turn", str(turn), "--at", "600", "300", "800", "420")
+            [picture] = (self.d / "out").glob(f"*turned{turn}/at*.png")
+            x, y = self.black(picture)
+            self.assertAlmostEqual(600 + 200 * x, 706.7, delta=2); self.assertAlmostEqual(300 + 120 * y, 360, delta=2)
+    def lines(self):
+        """A PDF of lines and no scan: a black square of 10 points at 420, 140 from the top of a page of 600 by 400."""
+        body = b"0 g 420 250 10 10 re f"
+        objects = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>", b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 400]/Contents 4 0 R>>", b"<</Length %d>>stream\n%s\nendstream" % (len(body), body)]
+        out, at = b"%PDF-1.4\n", []
+        for i, o in enumerate(objects, 1): at.append(len(out)); out += b"%d 0 obj\n%s\nendobj\n" % (i, o)
+        end = len(out)
+        out += b"xref\n0 5\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % a for a in at) + b"trailer<</Size 5/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % end
+        (self.d / "lines.pdf").write_bytes(out)
+    def test_a_pdf_of_lines(self):
+        self.lines()
+        for turn, box in ((0, (650, 300, 750, 450)), (90, (550, 650, 700, 750)), (180, (250, 550, 350, 700)), (270, (300, 250, 450, 350))):
+            self.cut(None, "--turn", str(turn), "--at", *map(str, box), file="lines.pdf")
+            [picture] = (self.d / "out").glob("lines-page1" + (f"-turned{turn}" if turn else "") + "/at*.png")
+            x, y = self.black(picture)
+            u, v = 425 / 600 * 1000, 145 / 400 * 1000
+            want = {0: (u, v), 90: (1000 - v, u), 180: (1000 - u, 1000 - v), 270: (v, 1000 - u)}[turn]
+            self.assertAlmostEqual(box[0] + x * (box[2] - box[0]), want[0], delta=2); self.assertAlmostEqual(box[1] + y * (box[3] - box[1]), want[1], delta=2)
+    def test_letters_are_made_large_enough(self):
+        for letter in (16, 24, 40):
+            im = self.drawing(letter=letter)
+            box = ImageDraw.Draw(im).textbbox((0, 0), "H", font=ImageFont.load_default(letter))
+            self.assertAlmostEqual(fxmatch.fxmatch_sheet.letters(im) / (box[3] - box[1]), 1, delta=.15)
+        ok, said, folder = self.cut(self.drawing(letter=16))
+        self.assertTrue(ok and "18 here" in said, said)
+    def test_a_scan_too_coarse(self):
+        ok, said, _ = self.cut(self.drawing(letter=9))
+        self.assertTrue(not ok and "look for a better scan" in said, said)
+        ok, said, _ = self.cut(self.drawing(letter=16), "--at", "0", "0", "1000", "1000")
+        self.assertTrue(not ok and "ask for a smaller place" in said, said)
+    def test_no_letters(self):
+        ok, said, _ = self.cut(Image.fromarray(np.full((900, 900), 200, "uint8")))
+        self.assertTrue(not ok and "can't be told" in said and "nothing is on r1c1" in said, said)
+    def test_faint_is_not_empty(self):
+        im = Image.new("L", (3000, 2000), 235); ImageDraw.Draw(im).line([(100, 1800), (900, 1800)], fill=200, width=5)
+        _, said, folder = self.cut(im, "--zoom", "1.5")
+        self.assertIn("r3c1.png", self.index(folder)); self.assertRegex(said, r"nothing is on .*r1c1")
+    def test_an_earlier_cut_leaves_nothing(self):
+        self.cut(self.drawing(), "--zoom", "2"); _, _, folder = self.cut(self.drawing(), "--zoom", "0.6")
+        self.assertEqual({f.name for f in folder.glob("r*.png")}, set(self.index(folder)))
+    def test_never_in_a_checkout(self):
+        self.drawing().save(self.d / "scan.png")
+        root = pathlib.Path(__file__).resolve().parent.parent
+        (self.d / "link").symlink_to(root / "notes")
+        for out in (root / "new" / "deeper", root, self.d / "link", self.d / "link" / "x", str(root).upper() + "/x"):
+            with self.assertRaisesRegex(SystemExit, "never be committed"): self.run_it("sheet", str(self.d / "scan.png"), "--out", str(out))
+        self.assertFalse((root / "new").exists())
+    def test_what_is_no_scan(self):
+        (self.d / "x.pdf").write_bytes(b"%PDF-1.4 nothing"); (self.d / "x.png").write_text("no")
+        for file in ("x.pdf", "x.png", "none.png"):
+            with self.assertRaises(SystemExit): self.run_it("sheet", str(self.d / file), "--out", str(self.d / "out"))
+        self.drawing().save(self.d / "scan.pdf")
+        with self.assertRaisesRegex(SystemExit, "has 1 pages"): self.run_it("sheet", str(self.d / "scan.pdf"), "--page", "2", "--out", str(self.d / "out"))
+
+class Memory(Case):
+    """Never a stale answer: whatever the answer depends on is changed, and what comes is held against ngspice without a memory."""
+    NET = "* a divider that bends\n.model d1 D(IS=1e-14)\nV1 a 0 DC 1\nR1 a b 1k\nR2 b 0 1k\nD1 b 0 d1\n"
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.d = pathlib.Path(d.name).resolve()
+        spice.MEMORY = self.d / "kept"; self.addCleanup(setattr, spice, "MEMORY", None)
+        self.runs, real = 0, spice.subprocess.run
+        def counted(words, *a, **k): self.runs += words[0] == "sh"; return real(words, *a, **k)
+        self.addCleanup(setattr, spice.subprocess, "run", real); spice.subprocess.run = counted
+    def ask(self, net=None, control="op", columns="v(b)"): return spice.run(net or self.NET, control, columns)
+    def is_new(self, *question):
+        """It asked ngspice, and gives what ngspice gives; and the second time it doesn't ask, and gives the same."""
+        before = self.runs; got = self.ask(*question); self.assertEqual(self.runs, before + 1, "it didn't ask")
+        again = self.ask(*question); self.assertEqual(self.runs, before + 1, "it asked twice")
+        folder, spice.MEMORY = spice.MEMORY, None
+        fresh = self.ask(*question); spice.MEMORY = folder
+        self.assertTrue((got == fresh).all() and (again == fresh).all())
+        return got
+    def test_whatever_changes(self):
+        first = self.is_new()
+        for net in (self.NET.replace("R2 b 0 1k", "R2 b 0 1.001k"), self.NET.replace("IS=1e-14", "IS=1e-13"), self.NET.replace("DC 1", "DC 1.1"), self.NET.replace("D1 b 0", "D1 0 b"), self.NET + ".options temp=30\n"):
+            self.assertFalse((self.is_new(net) == first).all())
+        self.is_new(None, "op", "v(a)"); self.is_new(None, "dc V1 0 1 .1"); self.is_new(None, "dc V1 0 1 .2")
+        self.is_new(None, "alter R2 = 3k\nop")
+        # and the first is still there, and right
+        before = self.runs; self.assertTrue((self.ask() == first).all()); self.assertEqual(self.runs, before)
+    def test_an_include_file(self):
+        """Changed in its text, at the same size and with the same date; and one that this one includes."""
+        import os
+        a, b = self.d / "a.lib", self.d / "deep.lib"
+        a.write_text('.include "deep.lib"\n'); b.write_text(".model d1 D(IS=1e-14)\n")
+        date = b.stat().st_mtime_ns
+        net = self.NET.replace(".model d1 D(IS=1e-14)", f'.include "{a}"')
+        first = self.is_new(net)
+        b.write_text(".model d1 D(IS=1e-12)\n"); os.utime(b, ns=(date, date))
+        second = self.is_new(net); self.assertFalse((first == second).all())
+        a.write_text(".model d1 D(IS=1e-10)\n"); self.assertFalse((self.is_new(net) == second).all())
+        a.write_text(".lib one\n.model d1 D(IS=1e-14)\n.endl\n.lib two\n.model d1 D(IS=1e-9)\n.endl\n")
+        lib = lambda which: self.NET.replace(".model d1 D(IS=1e-14)", f'.LIB\n+ "{a}" {which}')
+        self.assertFalse((self.is_new(lib("one")) == self.is_new(lib("two"))).all())
+        a.unlink()
+        with self.assertRaises(SystemExit): self.ask(net)
+    def test_another_ngspice(self):
+        first, version = self.is_new(), spice.version
+        self.addCleanup(setattr, spice, "version", version)
+        spice.version = lambda *a: version(*a).replace("ngspice-", "ngspice-1")
+        self.is_new()
+    def test_what_is_not_kept(self):
+        """What the key can't cover is asked again each time."""
+        noisy = self.NET.replace("DC 1", "DC 1 TRNOISE(.1 1u 0 0)")
+        (self.d / "more.txt").write_text("alter R2 = 2k\n")
+        for question in ((noisy, "tran 1u 20u"), (None, f"source {self.d}/more.txt\nop"), (None, "let x = rnd(100)\nop"), (None, "op", "v(b)*sgauss(0)"), (self.NET + "* .model for file=x\n",)):
+            before = self.runs
+            for _ in range(2):
+                with contextlib.suppress(SystemExit): self.ask(*question)
+            self.assertEqual(self.runs, before + 2, question)
+    def test_a_file_that_is_spoilt(self):
+        first = self.is_new()
+        [file] = spice.MEMORY.glob("*.npy")
+        for text in (b"", file.read_bytes()[:-3], b"nonsense"):
+            file.write_bytes(text); before = self.runs
+            self.assertTrue((self.ask() == first).all()); self.assertEqual(self.runs, before + 1)
+    def test_what_is_changed_by_hand_stays_there(self):
+        got = self.ask(); right = got.copy(); got *= 2
+        again = self.ask(); self.assertTrue((again == right).all()); again *= 2
+        self.assertTrue((self.ask() == right).all())
+    def test_a_run_that_gives_up(self):
+        """ngspice gives what it has by then and ends as if all were well."""
+        net = "* gives up\nV1 a 0 SIN(0 1 1000)\nR1 a b 1k\nB1 b 0 I = v(b) > 0.5 ? 1e9*exp(1e3*v(b)) : 0\nC1 b 0 1n\n"
+        for _ in range(2):
+            said = io.StringIO(); before = self.runs
+            with contextlib.redirect_stderr(said): got = self.ask(net, "tran 1u 5m 0 1u")
+            self.assertTrue(got[-1, 0] < 1e-3 and "gave up part of the way" in said.getvalue() and "* gives up" in said.getvalue(), said.getvalue()); self.assertEqual(self.runs, before + 1)
+    def test_the_limit(self):
+        """A run that takes too long is stopped, by its name, and leaves nothing behind."""
+        self.addCleanup(setattr, spice, "SECONDS", spice.SECONDS); spice.SECONDS = 1
+        for _ in range(2):
+            with self.assertRaisesRegex(SystemExit, r"(?s)\* endless\n.*its limit is 1 s"): self.ask("* endless\nV1 a 0 SIN(0 1 1000)\nR1 a b 1k\nC1 b 0 1u\n", "tran 1u 60 0 1u")
+        self.assertFalse(spice.MEMORY.exists())
+    def test_without(self):
+        self.unit("coil", spice.Unit(net=coil, out="v(o)", settings={"usual": {"ohms": 1000}}))
+        self.run_it("curve", "coil", "usual"); before = self.runs
+        self.run_it("curve", "coil", "usual"); self.assertEqual(self.runs, before)
+        self.run_it("--fresh", "curve", "coil", "usual"); self.assertEqual(self.runs, before + 1)
+    def test_a_folder_that_cannot_be_written(self):
+        (self.d / "file").write_text(""); spice.MEMORY = self.d / "file" / "x"
+        self.assertEqual(self.ask().shape, self.ask().shape); self.assertEqual(self.runs, 2)
+    def test_many_at_once(self):
+        got = spice.together(lambda ohms: spice.run(self.NET.replace("R2 b 0 1k", f"R2 b 0 {ohms}"), "op", "v(b)")[0, -1], [(100 * (i % 3 + 1),) for i in range(12)])
+        self.assertEqual(got[:3] * 4, got); self.assertEqual(len(set(got)), 3)
+
+class Hit(Sound):
+    """Drums made here: a tom whose pitch falls, a cymbal of six squares that run on between strokes, a snare drum with a tone and noise."""
+    def tom(self, dice, hz=100., up=.5, fall=.12, loud=1., click=.3, seconds=.8):
+        t = np.arange(int(seconds * SR)) / SR; f = hz * (1 + dice.normal() * .002)
+        x = np.sin(2 * np.pi * np.cumsum(f * (1 + up * np.exp(-t / .02))) / SR) * np.exp(-t / fall / (1 + dice.normal() * .01)) + click * dice.normal(size=len(t)) * np.exp(-t / .002)
+        return loud * .5 * x * np.minimum(1, t / .0005)
+    def metal(self, dice, tune=1., fall=.15, differ=.02, tilt=0., loud=1.):
+        t = np.arange(SR) / SR
+        x = sum(np.sign(np.sin(2 * np.pi * (f * tune * t + dice.random()))) for f in (205, 304, 369, 522, 540, 800)) * np.exp(-t / fall / np.exp(dice.normal() * differ))
+        return loud * .1 * filtered(x, lambda f: 1 / (1 - 1j * 1500 / np.maximum(f, 1)) * np.maximum(f / 1000, .1) ** tilt)
+    def snare(self, dice, hz=180., noise=.5, fall=.08):
+        t = np.arange(int(.6 * SR)) / SR
+        return .5 * np.sin(2 * np.pi * hz * t) * np.exp(-t / .05) + noise * .3 * dice.normal(size=len(t)) * np.exp(-t / fall)
+    def files(self, name, voice, n=6, seed=1, lead=.01, **k):
+        dice = np.random.default_rng(seed)
+        return [self.wav(f"{name}{i}", np.r_[np.zeros(int(lead * SR)), voice(dice, **k)] + 1e-5 * dice.normal(size=int(lead * SR) + len(voice(np.random.default_rng(0), **k)))) for i in range(n)]
+    def held(self, real, ours, *more): return self.run_it("hit", "--real", *real, "--ours", *ours, *more)
+    def test_the_same_voice(self):
+        for voice, n in ((self.tom, 6), (self.metal, 8), (self.snare, 16)):
+            ok, said = self.held(self.files("real", voice, n), self.files("ours", voice, n, 2, .03))
+            self.assertTrue(ok and "alike in all" in said, said)
+    def test_wrong_ones_that_come_close(self):
+        for voice, n, faults in ((self.tom, 6, ({"hz": 103}, {"fall": .15}, {"up": .7}, {"click": 2.})), (self.metal, 8, ({"tune": 1.04}, {"fall": .2}, {"tilt": 1.})), (self.snare, 16, ({"hz": 188}, {"noise": 1.}, {"fall": .11}))):
+            real = self.files("real", voice, n)
+            for fault in faults:
+                ok, said = self.held(real, self.files("ours", voice, n, 2, **fault))
+                self.assertTrue(not ok and "they aren't alike" in said, f"{voice.__name__} {fault}\n{said}")
+    def test_what_the_fault_is_called(self):
+        real = self.files("real", self.tom)
+        self.assertRegex(self.held(real, self.files("ours", self.tom, 6, 2, hz=103))[1], r"differs: pitch after 80 ms")
+        self.assertRegex(self.held(real, self.files("ours", self.tom, 6, 2, fall=.15))[1], r"differs: all of it, ms to -\d0 dB")
+        self.assertIn("the line at", self.held(self.files("real", self.metal, 8), self.files("ours", self.metal, 8, 2, tune=1.04))[1])
+    def test_one_stroke_is_no_verdict(self):
+        """Nor are two, on either side, however like or unlike."""
+        real, ours = self.files("real", self.tom), self.files("ours", self.tom, 6, 2)
+        for a, b in ((1, 6), (6, 1), (2, 6), (6, 2)):
+            ok, said = self.held(real[:a], ours[:b])
+            self.assertTrue(not ok and "there have to be 3" in said and "alike" not in said and "differs" not in said, said)
+    def test_strokes_that_differ_much(self):
+        """Up to twice as long from one to the next: three can't say it, right or wrong by a quarter, and many can say what is wrong by half."""
+        real = self.files("real", self.metal, 30, differ=.25)
+        for seed in range(3, 7):
+            ok, said = self.held(real[:3], self.files("ours", self.metal, 3, seed, differ=.25))
+            self.assertTrue(not ok and "alike in all" not in said and "can't tell: all of it" in said and "strokes of each would settle" in said, said)
+        ok, said = self.held(real, self.files("ours", self.metal, 30, 9, differ=.25, fall=.25))
+        self.assertTrue(not ok and "differs: all of it" in said, said)
+    def test_ours_always_the_same(self):
+        ok, said = self.held(self.files("real", self.metal, 8, differ=.25), self.files("ours", self.metal, 8, 2, differ=0.))
+        self.assertTrue(not ok and "the real ones vary far more" in said, said)
+    def test_copies(self):
+        real, ours = self.files("real", self.tom), self.files("ours", self.tom, 6, 2)
+        with self.assertRaisesRegex(SystemExit, "counts once"): self.held(real[:2] + real[:1], ours)
+        shutil.copy(real[0], real[1])
+        with self.assertRaisesRegex(SystemExit, "the same recording"): self.held(real, ours)
+        shutil.copy(ours[0], ours[1]); self.files("real", self.tom)
+        self.assertIn("the same to the sample", self.held(self.files("real", self.tom), ours)[1])
+    def test_several_in_one_file(self):
+        dice = np.random.default_rng(1)
+        row = self.wav("row", np.concatenate([self.tom(dice) for _ in range(6)]))
+        ours = self.files("ours", self.tom, 6, 2)
+        self.assertTrue(*self.held([row], ours, "--real-every", "0.8"))
+        self.assertTrue(*self.held([f"{row}@{.8 * i:.1f}-{.8 * i + .8:.1f}" for i in range(6)], ours))
+        # two strokes taken for one
+        self.assertIn("grows loud again", self.held([row], ours, "--real-every", "1.6")[1])
+        with self.assertRaisesRegex(SystemExit, "twice"): self.held([f"{row}@0-0.8", f"{row}@0.4-1.2"], ours)
+    def test_loudness_only_where_it_was_kept(self):
+        real, ours = self.files("real", self.tom), self.files("ours", self.tom, 6, 2, loud=.5)
+        ok, said = self.held(real, ours)
+        self.assertTrue(ok and "isn't compared" in said, said)
+        ok, said = self.held(real, ours, "--levels-kept")
+        self.assertTrue(not ok and "differs: peak" in said, said)
+    def test_cut_short(self):
+        """Recordings that end while it still rings: no fall is made up from the end of the file."""
+        real = [self.wav(f"cut{i}", sf.read(f)[0][:int(.09 * SR)]) for i, f in enumerate(self.files("real", self.tom))]
+        ok, said = self.held(real, self.files("ours", self.tom, 6, 2, fall=.2))
+        self.assertTrue(not ok and "can't tell: all of it, how it dies away" in said, said)
+        # filled up with nothing
+        real = [self.wav(f"cut{i}", np.r_[sf.read(f)[0], np.zeros(SR)]) for i, f in enumerate(real)]
+        ok, said = self.held(real, self.files("ours", self.tom, 6, 2, fall=.12))
+        self.assertTrue(not ok and "BEWARE" in said and "breaks off" in said, said)
+    def test_one_that_never_stops(self):
+        real, dice = self.files("real", self.tom), np.random.default_rng(4)
+        ours = [self.wav(f"hum{i}", self.tom(dice) + .15 * np.sin(2 * np.pi * 100 * np.arange(int(.8 * SR)) / SR + i)) for i in range(6)]
+        ok, said = self.held(real, ours)
+        self.assertTrue(not ok and "doesn't fall so far" in said and "differs: all of it" in said, said)
+    def test_hiss_of_the_recording(self):
+        """It hides the high octaves of the real one, which is no fault of ours; a hiss of ours that it hasn't is."""
+        dice, hiss = np.random.default_rng(5), lambda: filtered(dice.normal(size=int(.81 * SR)) * .01, lambda f: f > 3000)
+        real, ours = self.files("real", self.tom), self.files("ours", self.tom, 6, 2)
+        noisy = lambda files, name: [self.wav(f"{name}{i}", sf.read(f)[0] + hiss()) for i, f in enumerate(files)]
+        said = self.held(noisy(real, "nr"), ours)[1]
+        self.assertNotRegex(said, "differs: round (8000|16000)")
+        ok, said = self.held(real, noisy(ours, "no"))
+        self.assertTrue(not ok and "aren't alike" in said, said)
+    def test_clipped(self):
+        self.assertIn("it was clipped", self.held([self.wav(f"c{i}", np.clip(sf.read(f)[0], -.2, .2)) for i, f in enumerate(self.files("real", self.tom))], self.files("ours", self.tom, 6, 2))[1])
+
+class WhatIsSound(Sound):
+    """A file is read by its header, or not at all."""
+    def setUp(self):
+        self.ours = Hit.files(self, "ours", lambda dice: Hit.tom(self, dice), 4, 2)
+        self.real = Hit.files(self, "real", lambda dice: Hit.tom(self, dice), 4)
+    def held(self, files): return self.run_it("hit", "--real", *map(str, files), "--ours", *self.ours)
+    def rewritten(self, **how):
+        out = []
+        for i, f in enumerate(self.real):
+            x = sf.read(f)[0]; out.append(self.folder / f"re{i}.wav")
+            sf.write(out[-1], np.stack([x, x], 1) if how.get("both") else x, SR, subtype=how.get("subtype", "PCM_16"))
+        return out
+    def test_every_kind_reads_the_same(self):
+        self.assertTrue(*self.held(self.real))
+        for how in ({}, {"subtype": "PCM_24"}, {"subtype": "PCM_U8"}, {"subtype": "PCM_32"}, {"subtype": "DOUBLE"}, {"both": True}):
+            said = self.held(self.rewritten(**how))[1]
+            self.assertNotIn("differs", said, how)
+            self.assertRegex(said, r"pitch after 80 ms, Hz +10[01]\.\d")
+    def test_a_header_taken_for_sound(self):
+        """The whole file, its header too, behind a second header: as in a set of a real drum machine."""
+        whole = []
+        for i, f in enumerate(self.rewritten()):
+            data = f.read_bytes(); whole.append(self.folder / f"two{i}.wav")
+            with sf.SoundFile(whole[-1], "w", SR, 1, "PCM_16") as out: out.buffer_write(data[:len(data) // 2 * 2], "int16")
+        ok, said = self.held(whole)
+        self.assertTrue("a second header" in said and "differs" not in said, said)
+        self.assertEqual(self.held(self.rewritten())[1].splitlines()[-20:], said.splitlines()[-20:])
+    def test_the_wrong_kind_of_numbers(self):
+        for kind in ("<f4", "<i4"):
+            out = []
+            for i, f in enumerate(self.real):
+                x = sf.read(f)[0]; data = (x if kind == "<f4" else x * 2 ** 31).astype(kind).tobytes(); out.append(self.folder / f"raw{i}.wav")
+                with sf.SoundFile(out[-1], "w", SR, 1, "PCM_16") as o: o.buffer_write(data, "int16")
+            if kind == "<f4":
+                with self.assertRaisesRegex(SystemExit, "isn't sound"): self.held(out)
+            else: self.assertFalse(self.held(out)[0])
+    def test_no_header(self):
+        for name, data in (("x.raw", b"\0\1" * 9000), ("x.f32", np.ones(9000, "f4").tobytes()), ("x.wav", b"\1\2" * 9000), ("empty.wav", b"")):
+            (self.folder / name).write_bytes(data)
+            with self.assertRaisesRegex(SystemExit, "isn't a sound file"): self.held([self.folder / name] + self.real[1:])
+        with self.assertRaisesRegex(SystemExit, "No such file"): self.held([self.folder / "none.wav"])
+    def test_cut_off(self):
+        out = self.rewritten(); out[0].write_bytes(out[0].read_bytes()[:20_000])
+        self.assertIn("was cut short", self.held(out)[1])
+    def test_no_number(self):
+        x = sf.read(self.real[0])[0]; x[500] = np.nan; self.real[0] = self.wav("nan", x)
+        with self.assertRaisesRegex(SystemExit, "no number"): self.held(self.real)
+    def test_pair_reads_it_too(self):
+        f = self.rewritten()[0]; data = f.read_bytes(); two = self.folder / "two.wav"
+        with sf.SoundFile(two, "w", SR, 1, "PCM_16") as out: out.buffer_write(data[:len(data) // 2 * 2], "int16")
+        self.assertIn("a second header", self.run_it("pair", str(f), str(two))[1])
 
 def some_of(tests, which):
     """2/3 is the second of three parts, which hold every test between them."""

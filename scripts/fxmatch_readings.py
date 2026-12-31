@@ -34,7 +34,7 @@ def exact(text, kind):
 
 def drawn(text, kind):
     """A value as a drawing has it: 4K7, 3R, 1M, .047, 47/35. A capacitor's bare number is microfarads below 1 or before a slash with volts; otherwise it could be either."""
-    t = re.sub(r"\([a-z]\)|[\sΩ]|ohms?$", "", text.strip().lower().replace("µ", "u").replace("μ", "u"))
+    t = re.sub(r"\([a-z+]\)|x\d$|[\sΩ]|ohms?$", "", text.strip().lower().replace("µ", "u").replace("μ", "u"))
     volts = kind == "c" and re.fullmatch(r"(.+?)/\d+(?:\.\d+)?v?", t)
     if volts: t = volts[1]
     t = re.sub(r"(?<=[\dpnumk])[fh]$", "", t) if kind in "cl" else t
@@ -56,16 +56,20 @@ class Reading:
     name: str
     parts: dict = dataclasses.field(default_factory=dict)
     held: dict = dataclasses.field(default_factory=dict)     # node: volts
+    raw: set = dataclasses.field(default_factory=set)        # its lines' first words
+    one: dict = dataclasses.field(default_factory=dict)      # nodes that are another one
     odd: list = dataclasses.field(default_factory=list)      # what is wrong with it by itself
     unread: list = dataclasses.field(default_factory=list)   # what can't be compared
     listed: dict = dataclasses.field(default_factory=dict)   # values in its parts.csv
+    doubted: dict = dataclasses.field(default_factory=dict)  # what the reader wasn't sure of, and why
+    numbers: dict = dataclasses.field(default_factory=dict)  # what its models say of each type, which no drawing does
 
     def netlist(self, text, file):
         lines, models = spice.read("\n".join(l for l in text.splitlines()[1:]))   # the first line is a title, whatever it says
         inside, subs = None, {}
         for l in lines:
             if l.startswith(".subckt"): w = [x for x in l.split() if "=" not in x]; subs[w[1]] = w[2:]
-        def node(n): return GROUND if n in ("0", "gnd") else (file, n)
+        def node(n): return GROUND if n in ("0", "gnd") else self.now((file, n))
         for l in lines:
             w = l.split()
             if w[0] == ".subckt": inside = w[1]; self.unread.append(f"what is inside .subckt {inside}")
@@ -74,6 +78,8 @@ class Reading:
             elif w[0] == ".end": break
             if inside or w[0][0] in ".*": continue
             kind = w[0][0]
+            self.raw.add(w[0])
+            if kind not in "rclvdqjmxeg": self.unread.append(f"{w[0]}, a {kind.upper()} line"); continue
             words = [x for x in w[1:] if "=" not in x]
             if len(words) < 3: self.odd.append(f"{w[0]}: too few words: {l}"); continue
             if kind == "v":
@@ -81,6 +87,7 @@ class Reading:
                     at, sign = (words[0], 1) if words[1] == "0" else (words[1], -1)
                     try: self.held[node(at)] = sign * spice.number(words[3 if words[2] == "dc" and len(words) > 3 else 2])
                     except ValueError: pass
+                else: self.unread.append(f"{w[0]}, a source between two nodes")
                 continue
             names, model, value = PINS.get(kind, ()), "", None
             if kind in "rcl":
@@ -94,8 +101,10 @@ class Reading:
                 if kind == "q" and len(words) > 4 and words[3] not in models and (words[4] in models or not re.fullmatch(r"[\d.]+", words[4])): self.unread.append(f"the fourth pin of {w[0]}"); words.pop(3)
                 if len(words) <= n: self.odd.append(f"{w[0]}: too few words: {l}"); continue
                 nodes, typed = words[:n], words[n]
-                model = spice.model("diode", models[typed][1]) if kind == "d" and typed in models else spice.model(*models[typed]) if kind == "q" and typed in models else ""
-                value = typed
+                if typed in models: model = models[typed][0]
+                # a model's name can't begin with a digit for some, so q2sc900 is 2SC900
+                value = re.sub(r"[^a-z0-9]", "", re.sub(r"^[dqjm](?=\d)", "", typed))
+                if typed in models: self.numbers[value] = spice.model("diode", models[typed][1]) if kind == "d" else spice.model(*models[typed]) if kind == "q" else ""
             elif kind == "x":
                 nodes, typed = words[:-1], words[-1]
                 value, names = typed, tuple(subs[typed]) if len(subs.get(typed, ())) == len(nodes) else tuple(f"pin {i + 1}" for i in range(len(nodes)))
@@ -108,20 +117,35 @@ class Reading:
 
     def add(self, name, part, file):
         key = name, part.kind
-        if key in self.parts: self.odd.append(f"{name.upper()} is there twice" + (f", the second time in {file}" if file else ""))
-        else: self.parts[key] = part
+        first = self.parts.setdefault(key, part)
+        if first is part: return
+        # what several files need, as the parts of a supply, may be typed in each: then their nodes are one
+        if first.pins[0][0] != file and (first.value, first.names, [n[1] for n in first.pins]) == (part.value, part.names, [n[1] for n in part.pins]) and part.value is not None:
+            for a, b in zip(first.pins, part.pins): self.merge(a, b)
+        else: self.odd.append(f"{name.upper()} is there twice and not alike" + (f", the second time in {file}" if file else ""))
+
+    def merge(self, keep, gone):
+        """Two nodes are one."""
+        if keep == gone or GROUND in (keep, gone): return
+        for p in self.parts.values(): p.pins = [keep if n == gone else n for n in p.pins]
+        if gone in self.held: self.held.setdefault(keep, self.held.pop(gone))
+        self.one[gone] = keep
+    def now(self, n):
+        while n in self.one: n = self.one[n]
+        return n
 
     def table(self, text, file):
         """A parts.csv: its values are held against the same reading's netlist, which is where the connections are."""
         rows = list(csv.reader(l for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")))
         head = [h.strip().lower() for h in rows[0]] if rows else []
-        where = [next((i for i, h in enumerate(head) if h in names), None) for names in (("part", "ref", "number", "name", "designator", "part number", "part_number", "id"), ("value", "val"))]
-        if None in where: self.unread.append(f"{file}: no columns `part` and `value` in {', '.join(head)}"); return
+        where = [next((i for i, h in enumerate(head) if h in names), None) for names in (("part", "ref", "number", "name", "designator", "part number", "part_number", "id"), ("printed", "value", "val"), ("sure", "certainty", "confidence"), ("why", "note", "notes", "remark"))]
+        if None in where[:2]: self.unread.append(f"{file}: no columns `part` and `value` in {', '.join(head)}"); return
         for row in rows[1:]:
-            if len(row) <= max(where) or not row[where[0]].strip(): continue
-            name, value = (row[i].strip() for i in where)
-            if name.lower() in self.listed: self.odd.append(f"{name.upper()} is twice in {file}")
-            self.listed[name.lower()] = value
+            name, value, sure, why = (row[i].strip() if i is not None and i < len(row) else "" for i in where)
+            name = name.lower()
+            if not name: continue
+            if self.listed.setdefault(name, value) != value: self.odd.append(f"{name.upper()} is twice in {file}, as {self.listed[name]} and as {value}")
+            if sure.lower() not in ("", "clear", "sure", "yes", "certain") or "?" in value: self.doubted[name] = why or sure or value
 
 def read(path):
     """A reading: a netlist, or a folder with some and perhaps a parts.csv."""
@@ -136,19 +160,24 @@ def read(path):
         name = str(f.relative_to(p)) if p.is_dir() else ""
         if f.suffix.lower() == ".csv": r.table(text, name)
         else: r.netlist(text, name if len(files) > 1 else ""); texts.append(text)
+    # a rail that several files hold at the same volts by the same name
+    for n in list(r.held):
+        first = next(m for m in r.held if m[1] == n[1] and r.held[m] == r.held[n])
+        r.merge(first, n)
     if not r.parts: sys.exit(f"{path}: no part in it. The first line of a netlist is its title")
     for (name, kind), part in r.parts.items():
         if kind in "rcl" and name in r.listed:
             listed = drawn(r.listed[name], kind)
             if listed is None: r.unread.append(f"{name.upper()}'s {r.listed[name]!r} in its parts.csv")
-            elif part.value is not None and not same(listed, part.value): r.odd.append(f"{name.upper()} is {r.listed[name]} in its parts.csv and {part.typed} in its netlist")
+            elif part.value is not None and not same(listed, part.value) and not (POT.match(name) and part.value < listed): r.odd.append(f"{name.upper()} is {r.listed[name]} in its parts.csv and {part.typed} in its netlist")
     # pieces, as VR51a and VR51b, stand for the drawing's VR51
-    have = {n for n, _ in r.parts} | {re.sub(r"(?<=\d)_?[a-z]+$", "", n) for n, _ in r.parts}
+    have = r.raw | {n for n, _ in r.parts} | {re.sub(r"(?<=\d)_?[a-z]+$", "", n) for n, _ in r.parts}
     lost = [n for n in r.listed if n not in have]
-    if lost: r.odd.append(f"in its parts.csv and in no netlist: {', '.join(n.upper() for n in lost)}")
+    if lost: r.unread.append(f"in its parts.csv and in no netlist, so not where they go: {', '.join(n.upper() for n in lost)}")
     return r, texts
 
 def same(a, b): return abs(a - b) <= 1e-4 * max(abs(a), abs(b))
+POT = re.compile(r"(?:vr|rv|p)\d+")
 def generic(name): return bool(re.fullmatch(r"[a-z]{0,2}_?\d+[a-z]?|[a-z]", name))
 def volts(name):
     """What a rail's name says: p15, +15v, v-12, 9v."""
@@ -165,16 +194,13 @@ def at_nodes(parts):
 def join(one, other, shared):
     """A name that stands in two files of a reading may be one node or two. It is one if the other reading has parts of both at one node. Gives what was joined."""
     of = [{n: {key for key, p in r.parts.items() if key in shared and n in p.pins} for n in {n for p in r.parts.values() for n in p.pins}} for r in (one, other)]
-    joined = []
+    joined = set()
     for name in sorted({n[1] for n in of[0]} - {"0"}):
         homes = [n for n in of[0] if n[1] == name]
         for a in homes:
             for b in homes:
-                if a < b and any(of[0][a] & there and of[0][b] & there and node != GROUND for node, there in of[1].items()): joined.append((a, b))
-    for a, b in joined:
-        for p in one.parts.values(): p.pins = [a if n == b else n for n in p.pins]
-        if b in one.held: one.held.setdefault(a, one.held.pop(b))
-    return sorted({a[1] for a, _ in joined})
+                if a < b and any(of[0][a] & there and of[0][b] & there and node != GROUND for node, there in of[1].items()): one.merge(one.now(a), one.now(b)); joined.add(name)
+    return sorted(joined)
 
 def pairing(a, b, shared):
     """Which node of `b` each of `a` is: the pairs that share the most pins of the same parts. Where that leaves a choice, those of the same name, then those with diodes and transistors
@@ -210,8 +236,12 @@ def compare(a, b):
         if p.value is None or q.value is None: unsure.append(f"{name}: {p.typed} and {q.typed}, of which one can't be read")
         elif isinstance(p.value, float) != isinstance(q.value, float) or (not same(p.value, q.value) if isinstance(p.value, float) else p.value != q.value):
             show = lambda x: short(x.value) if isinstance(x.value, float) else x.typed
-            found.append(f"other {'value' if isinstance(p.value, float) else 'type'}: {name} is {show(p)} in {a.name}, {show(q)} in {b.name}")
-        elif p.model != q.model: found.append(f"other type: {name} is {p.typed} in both, but {p.model or 'without a model'} in {a.name}, {q.model or 'without a model'} in {b.name}")
+            pot = POT.match(key[0])
+            pot = pot and [drawn(r.listed.get(pot[0], ""), "r") for r in (a, b)]
+            # a drawing has a potentiometer's whole value, and where it was turned to is each reader's choice
+            if pot and None not in pot and same(*pot): notes.append(f"{name} is turned to {show(p)} in {a.name}, {show(q)} in {b.name}")
+            else: found.append(f"other {'value' if isinstance(p.value, float) else 'type'}: {name} is {show(p)} in {a.name}, {show(q)} in {b.name}")
+        elif p.model and q.model and p.model != q.model: found.append(f"other type: {name} is {p.typed} in both, but {p.model} in {a.name}, {q.model} in {b.name}")
         if len(p.pins) != len(q.pins): found.append(f"other pins: {name} has {len(p.pins)} in {a.name}, {len(q.pins)} in {b.name}"); continue
         if sorted(p.names) != sorted(q.names): unsure.append(f"{name}: its pins have other names in the two, so which is which can't be told"); continue
         there = [pairs.get(n) for n in p.pins]
@@ -239,6 +269,21 @@ def compare(a, b):
         if len(like) == 1: found.append(f"other number: {key[0].upper()} {p.typed} in {a.name} is where {b.name} has {like[0][0].upper()}"); left.pop(like[0])
         else: found.append(f"missing: {key[0].upper()} {p.typed} is only in {a.name}, from " + " to ".join(place(a, n, key) for n in p.pins))
     found += [f"missing: {k[0].upper()} {q.typed} is only in {b.name}, from " + " to ".join(place(b, n, k) for n in q.pins) for k, q in left.items()]
+    # their tables have parts that no netlist has, potentiometers for one
+    both = [n for n in a.listed if n in b.listed]
+    for n in both:
+        x, y = a.listed[n], b.listed[n]
+        kind = "r" if re.match(r"(vr|rv|r)\d", n) else n[0] if n[0] in "cl" else ""
+        u, v = (drawn(z, kind) if kind else re.sub(r"[^a-z0-9]", "", z.lower()) for z in (x, y))
+        if (u is None or v is None) and re.sub(r"\s", "", x.lower()) != re.sub(r"\s", "", y.lower()): unsure.append(f"{n.upper()} is {x!r} in one parts.csv and {y!r} in the other")
+        elif None not in (u, v) and not (same(u, v) if kind else u == v) and not any(f": {n.upper()} is" in f for f in found): found.append(f"other {'value' if kind else 'type'}: {n.upper()} is {x} in the parts.csv of {a.name}, {y} in that of {b.name}")
+    for r, other in ((a, b), (b, a)):
+        lone = [n.upper() for n in r.listed if n not in other.listed and not any(k[0].startswith(n) for k in other.parts)] if other.listed else []
+        lone = [n for n in lone if not any(f.startswith((f"missing: {n}", f"other number: {n} ")) or f" has {n}" in f for f in found)]
+        if lone: found.append(f"missing: only in the parts.csv of {r.name}: {', '.join(lone)}")
+        if r.doubted: notes.append(f"{r.name} wasn't sure of " + "; ".join(f"{n.upper()} ({why})" for n, why in r.doubted.items()))
+    other = [n for n in a.numbers if n in b.numbers and a.numbers[n] != b.numbers[n]]
+    if other: notes.append(f"the models' numbers, which no drawing gives, differ for {', '.join(n.upper() for n in other)}")
     names = [{n[1] for n in at} for at in on.values()]
     renamed = []
     for m, n in pairs.items():
