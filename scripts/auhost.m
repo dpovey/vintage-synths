@@ -16,7 +16,8 @@
 //     offline 1 | offline 0    say that it renders ahead of time from here on, as Logic does around a bounce; or live again
 //     run SECONDS        render; prints peak, RMS, the render's CPU share, and the shortest and longest gap between
 //                        rising zero crossings as pitches; for an effect also how far the output is from the input
-//     live SECONDS       the same in real time, so another process can play the synth meanwhile; SIGTERM ends it early
+//     cost SECONDS       render without keeping it, and print the millions of instructions, and of cycles, and the milliseconds that a second of sound took
+//     live SECONDS       the same as run in real time, so another process can play the synth meanwhile; SIGTERM ends it early
 //     wav FILE           write everything rendered so far (16-bit stereo)
 //     raw FILE           the same as it came, 32-bit floats without a header
 //     open               open the editor window, behind the desktop picture
@@ -43,6 +44,7 @@
 #import <AudioUnit/AUCocoaUIView.h>
 #include <dlfcn.h>
 #include <glob.h>
+#include <libproc.h>
 #include <mach/mach.h>
 #include <malloc/malloc.h>
 #include <pthread/introspection.h>
@@ -191,6 +193,15 @@ static void run(double s, BOOL live) {
   printf("run %.2f s: peak %.4f rms %.4f L-R %.4f cpu %.2f%% pitch %.1f to %.1f Hz", n / SR, pk, sqrt(sq / n), diff, cpu * 100, hi ? lo : 0, hi);
   if (effect) printf(" changed %.7f", moved);
   printf("\n");
+}
+static void cost(double s) {
+  struct rusage_info_v4 a, b; float l[BLOCK], r[BLOCK]; long n = 0;
+  proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&a);
+  uint64_t t = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID);
+  for (; n < s * SR; n += BLOCK) block(au, l, r);
+  t = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - t;
+  proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&b);
+  printf("cost %.2f %.2f %.3f\n", (b.ri_instructions - a.ri_instructions) / 1e6 / (n / SR), (b.ri_cycles - a.ri_cycles) / 1e6 / (n / SR), t / 1e6 / (n / SR));
 }
 static void wav(NSString *path) {
   const float *x = rec.bytes; uint32_t n = (uint32_t)(rec.length / 4), sr = SR, z = n * 2, a = 36 + z, sixteen = 16, br = sr * 4;
@@ -426,6 +437,7 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"offline"]) { UInt32 on = atoi(ARG); CK(AudioUnitSetProperty(au, kAudioUnitProperty_OfflineRender, kAudioUnitScope_Global, 0, &on, sizeof on)); }
     else if ([a isEqual:@"run"]) run(atof(ARG), NO);
     else if ([a isEqual:@"live"]) run(atof(ARG), YES);
+    else if ([a isEqual:@"cost"]) cost(atof(ARG));
     else if ([a isEqual:@"wav"]) wav(@(ARG));
     else if ([a isEqual:@"raw"]) [rec writeToFile:@(ARG) atomically:YES];
     else if ([a isEqual:@"save"]) save(@(ARG));
