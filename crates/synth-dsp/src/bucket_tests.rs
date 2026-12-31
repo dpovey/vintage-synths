@@ -181,6 +181,16 @@ fn a_clock_that_jumps_does_no_harm() {
     two.clear();
     for _ in 0..10_000 { assert_eq!(two.out(1e5), [0.0; 2]); two.put([0.0; 2]); }
 }
+/// What is no number doesn't get in, also where the output is fed back.
+#[test]
+fn what_is_no_number_goes_in_as_silence() {
+    let play = |odd: f32| {
+        let mut b = Buckets::<1>::new(&Chip::MN3007, RATE);
+        let mut y = 0.0;
+        (0..20_000).map(|i| { y = b.out(1e5)[0]; b.put([if i % 5000 == 100 { odd } else { 0.3 * (i as f32 * 0.05).sin() + 0.5 * y }]); y }).collect::<Vec<f32>>()
+    };
+    for odd in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] { assert!(play(odd) == play(0.0)) }
+}
 #[test]
 #[ignore = "prints how long it takes"]
 fn what_it_costs() {

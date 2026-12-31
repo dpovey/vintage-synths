@@ -137,7 +137,7 @@ Every circuit so far has the same tests; copy them from [`throb_tests.rs`](../cr
 - a microvolt more at the input changes nothing that can be heard;
 - noise far too loud, with the knobs jumping: no sample is missed, and it comes back to rest;
 - silence stays silent while the knobs move;
-- a clipper's folding, at each number of steps a sample. A pedal that clips hard needs 8 at 48 kHz: copy `Raised` from [`rat.rs`](../crates/synth-dsp/src/fx/rat.rs) (F-812);
+- a clipper's folding, at each number of steps a sample. A pedal that clips hard needs 8 at 48 kHz: `Raised` in [`oversample.rs`](../crates/synth-dsp/src/oversample.rs) does that (F-812);
 - `code_is_current`, once the circuit stays as it is: `WRITE=1` makes the file. It takes about a quarter of the time of the lists.
 
 ## 7. What no drawing says
@@ -158,7 +158,7 @@ A pedal in a box can take the panel style `STOMP`: give it a colour, up to four 
 
 **A delay chip** needs no circuit: [`bucket.rs`](bucket-brigade.md) has four, by their data sheets. What is round it is a circuit, and it gets the chip's output as a source.
 
-Besides [what every plug-in needs](../CONTRIBUTING.md#to-add-a-synth-or-an-effect): its demo in `scripts/effect_demos.sh` (a guitar pedal's has a real guitar, clean and overdriven, by the function `guitar` there), its checks beside Phase-Se68's in `scripts/check.sh`, its name in [names](names.md), its row in [the list](next-effects.md), and a line in the notes of the next release. In a demo, change a switch between two notes and not within one: it clips or clicks otherwise.
+Besides [what every plug-in needs](../CONTRIBUTING.md#to-add-a-synth-or-an-effect): its demo in `plugins/<id>/demo.sh` (a guitar pedal's has a real guitar, clean and overdriven, by the function `guitar` in `scripts/effect_demos.sh`), its checks in `plugins/<id>/checks.sh`, after [Phase-Se68's](../plugins/phasese68/checks.sh), its name in [names](names.md), its row in [the list](next-effects.md), and a line in the notes of the next release. In a demo, change a switch between two notes and not within one: it clips or clicks otherwise.
 
 If a foot moves the original, name that parameter as the effect's `PEDAL`: it then follows a pedal over MIDI, in hosts that send MIDI to effects.
 

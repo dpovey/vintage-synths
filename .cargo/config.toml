@@ -3,3 +3,7 @@
 # on stdout remains; callers parse auhost's report from the last line.)
 [env]
 CXXFLAGS = "-DCLAP_WRAPPER_LOGLEVEL=0"
+
+# the path is from the folder that .cargo is in; RUSTC_WRAPPER in the environment comes before it, and empty it means none
+[build]
+rustc-wrapper = "scripts/rustc.sh"

@@ -15,6 +15,7 @@ pub mod echo;
 pub mod ensemble;
 pub mod eq;
 pub mod flange;
+pub mod muff;
 pub mod phase;
 pub mod pitch;
 pub mod rat;
@@ -33,7 +34,7 @@ pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &flange::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &flange::INFO])
 }
 
 pub struct Info {

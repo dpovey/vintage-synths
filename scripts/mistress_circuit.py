@@ -164,7 +164,7 @@ def sweep():
 
 def clock(volts=(1.2, 1.4, 1.7, 2.5, 4, 6, 9.19), slow=30e-9, trim=11.22e3, farads=52e-12):
     """The clock's oscillator: a current that charges 47 pF, and a comparator, here `slow` seconds late, that empties them through a diode. 512 stages are 512 of its periods, as a
-    flip-flop halves it. Metzger measured 0.55 ms at 1.7 V, 2.6 at 4, 5.3 at 7 and 7.1 at 9."""
+    flip-flop halves it. Metzger's curve of a real one, read at five places, has 0.55 ms at 1.7 V, 1.27 at 2.5, 2.6 at 4, 3.95 at 5.5 and 5.3 at 7."""
     def one(v):
         d = run(f"""* a relaxation oscillator
 Vcc vcc 0 {SUPPLY}

@@ -82,7 +82,8 @@ def main():
     d, turn = sweep(t, *best[1:])
     others = [score((best[1], best[2], best[3] + turn * k / 12)) for k in range(2, 11)]
     print(f"RATE at {best[1] / 1e3:.0f} k of 1 M, so {turn:.2f} s a turn; RANGE up by {100 * best[2]:.0f} %: {d.min() * 1e3:.2f} to {d.max() * 1e3:.2f} ms")
-    print(f"the delayed sound comes out {'the same way up as' if sign == dry_up else 'upside down beside'} the dry one")
+    # negative for a real pedal whose delayed sound adds: why isn't known, see the note
+    print(f"the delayed sound's peak is {'positive' if sign == dry_up else 'negative'} against the dry one's, which doesn't say whether the two add or cancel")
     print(f"along it the peak is {best[0]:.3f} on average; along the same sweep at other moments at most {max(others):.3f}")
     if a.plot:
         import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt

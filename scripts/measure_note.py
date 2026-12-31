@@ -19,6 +19,8 @@ import numpy as np
 import soundfile as sf
 from scipy.optimize import minimize
 
+from cores import AT_ONCE
+
 
 def pitch(x, sr):
     n = len(x)
@@ -114,7 +116,7 @@ def row(path):
 
 
 if __name__ == "__main__":
-    with Pool(6) as pool:
+    with Pool(AT_ONCE) as pool:
         rows = list(pool.imap_unordered(row, sys.argv[1:]))
     for name, r, cents in sorted((r for r in rows if r[1]), key=lambda r: r[1][0]):
         err, kind, a, fc, k, lo, hi, f, h = r

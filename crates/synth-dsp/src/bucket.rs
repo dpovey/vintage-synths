@@ -241,9 +241,10 @@ impl<const C: usize> Buckets<C> {
         }
         self.now = goal;
     }
-    /// The second half of a sample: volts that go in.
+    /// The second half of a sample: volts that go in. What is no number counts as silence, or it would go round in a pedal with feedback for ever.
     #[inline]
     pub fn put(&mut self, x: [f32; C]) {
+        let x = x.map(|x| if x.is_finite() { x } else { 0.0 });
         self.came[self.at] = x;
         self.came[self.at + TAPS] = x;
         self.at = (self.at + 1) % TAPS;

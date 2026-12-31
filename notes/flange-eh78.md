@@ -7,7 +7,7 @@ The name: Eh for Electro-Harmonix, 78 for the year that the Deluxe came out. The
 
 | Source | Gives |
 |---|---|
-| Ralf Metzger, [Electric Mistress pages](http://www.metzgerralf.de/elekt/stomp/mistress/): "Metzger" | drawings of the Deluxe's versions; the history; of one real Deluxe V2 the curves with the sweep stopped, the control volts, the delay at eight of them, and a recording beside the clean one |
+| Ralf Metzger, [Electric Mistress pages](http://www.metzgerralf.de/elekt/stomp/mistress/): "Metzger" | drawings of the Deluxe's versions; the history; of one real Deluxe V2 the curves with the sweep stopped, the control volts, a curve of the delay by them (read here at five), and a recording beside the clean one |
 | the maker's [alignment sheet](http://www.metzgerralf.de/elekt/stomp/mistress/images/nsc/dem_alignment_post_79.jpg) for units shipped after 15 March 1979: "the sheet" | how the trimmers are set: slowest clock, gain at three places, feedback |
 | General Guitar Gadgets' [redraw](https://generalguitargadgets.com/pdf/ggg_dmist_sc.pdf) | the same circuit a second time |
 | Archer's [data sheet of the SAD1024](https://web.archive.org/web/2012id_/http://www.pmerecords.com/Docs/Archer_SAD-1024_Tech_Data.pdf) | the chip's gain with a load, distortion, loss of treble, fastest clock |
@@ -33,7 +33,7 @@ It runs at double the host's rate up to 48 kHz, and at the host's own above 80.
 
 | Question | The sources | Ours | Why |
 |---|---|---|---|
-| The treble lift's capacitor | Metzger's drawing: 500 pF. The redraw: 300 pF. The sheet: "almost x2" at 3 kHz, which 300 pF would give (1.8; 500 gives 2.1) | 500 pF | the drawing and the measured curves are of the same pedal, and with COLOR up the curve fits better: 1.4 dB rms against 1.8. With COLOR down they are alike, 1.5 |
+| The treble lift's capacitor | Metzger's drawing: 500 pF. The redraw: 300 pF. The sheet: "almost x2" at 3 kHz, which 300 pF would give (1.8; 500 gives 2.1) | 500 pF | the drawing and the measured curves are of the same pedal, and with COLOR up the curve fits better, 1.4 dB rms against 2.3, by a fit that isn't in the repository. With COLOR down they are nearly alike, 1.1 and 1.2 |
 | The gain trimmer | the sheet: as loud at the chip's output as before it, at 200 Hz | 7.7 k of 10 | set as the sheet says. The measured pedal fits best with the trimmer all the way up |
 | The feedback trimmer | the sheet: COLOR up makes 0.7 V from 0.2 V at 400 Hz | 18 k of 100 | the same. The measured pedal fits best at 19 k |
 | The slowest clock | the sheet: 35 kHz at FILTER MATRIX with RANGE up | 35 kHz | set as the sheet says |
@@ -91,16 +91,24 @@ It takes 2.0 to 3.6 % of one core of an M5 Pro while a chord or loud noise plays
 | shape of the sweep | a triangle, as ours | a triangle with rounder turns |
 | one turn | 4.6 s, with RATE at 9:00 | 2.07, 2.07 and 2.05 s |
 | delay | about 0.3 to 4.5 ms, with RANGE at 4:30 | about 0.9 to 6.6 ms, read from the picture |
-| the delayed sound against the dry | **upside down** | **upside down** |
-| ours | the same way up, 11 s and 0.2 to 7.4 ms with the knobs there | |
-
-**Which way up the delayed sound comes out is open.** In ours, dry and delayed add up in the bass, so the notches lie at 1, 3, 5... times the lowest. Both drawings say so, and so do Metzger's curves of the same model with the sweep stopped, with notches at 205, 611 and 1021 Hz.
-In the recordings the two cancel in the bass: with the shortest delay the real one's 80 to 150 Hz fall by 5 dB. Metzger's recordings of two other versions show the same, though the reissue's curves too have it the other way. We follow the drawings and the curves. If the recordings are right, one sign in `Sound::process` has to change, and the sound gets thinner.
+| the delayed sound against the dry | adds: [below](#dry-and-delayed-add) | not settled |
+| ours | adds; 11 s and 0.2 to 7.4 ms with the knobs there | |
 
 **The knobs' positions don't fit.** RANGE nearly all the way up gives that recording only half of the range that the same author measured, and RATE at 9:00 turns 2.4 times as fast as ours. So neither how RATE's pot is graded nor the marks round the knobs are confirmed.
+
+### Dry and delayed add
+
+They come out the same way up, so the notches lie at 1, 3, 5... times the frequency whose half period is the delay. Four things say so:
+
+- **The drawings of versions 1 to 3.** The 741 and half a 4558 turn the sound over before the two paths part, the chip doesn't, and both paths reach the same input of the mixer through 160 k.
+- **Metzger's curves,** with the sweep stopped: notches at about 205, 615 and 1025 Hz in version 2, and at odd multiples in version 5 too.
+- **The maker's sheet.** With COLOR up, 400 Hz is loudest with RANGE at about 2/3. In the circuit it is loudest at 0.34 and 0.70 if the two add, and at 0.52 and 0.88 if they cancel.
+- **The recording, by loudness alone.** A search for a sweep with peaks and notches where adding puts them finds the triangle in the table, and fits it far better there (0.110) than at any other moment (0.006). A search for cancelling finds an unrelated path (0.040). The search isn't in the repository.
+
+In all these recordings, and the Mooer's, the correlation of `mistress_recording.py` is negative along the sweep, as if the delayed sound were upside down. With made-up sweeps its sign is right. Why it isn't here is not known; the bass doesn't bear it out, as at the shortest delay 80 to 150 Hz change by 0.1 dB.
 
 ## Not done
 
 - Nobody has heard it beside a real one, and it hasn't been tried in Logic.
 - The hiss, the clock's leakage and the amplifiers' own limits are left out.
-- No comparison of tone with a recording: the sign above would decide it.
+- Its tone hasn't been compared with a recording.

@@ -10,6 +10,7 @@ import hashlib, json, os, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from cores import AT_ONCE
 from render import CHORD, render
 
 given = [Path(a).resolve() for a in sys.argv[1:]]
@@ -30,7 +31,7 @@ jobs = []
 for folder in sorted(p for p in patches.iterdir() if p.is_dir()):
     jobs.append((folder.name, None))
     jobs += [(folder.name, json.loads(f.read_text())) for f in sorted(folder.glob("*/*.json"))]
-with ThreadPoolExecutor(6) as pool:
+with ThreadPoolExecutor(AT_ONCE) as pool:
     lines = list(pool.map(digest, jobs))
 out.write_text("\n".join(lines) + "\n")
 print(len(lines), "renders,", len({l.split()[1] for l in lines}), "different")

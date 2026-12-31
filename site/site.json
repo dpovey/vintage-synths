@@ -19,6 +19,7 @@
     "flangeeh78": [["flangeeh78-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["flangeeh78-settings", ["String, off", "Slow sweep", "Quick and narrow", "Filter matrix", "Chords, off", "Slow, much color"]]],
     "phasecm74": [["phasecm74-explosion", ["Explosion, off", "Explosion, on", "With a fault"]]],
     "phasese68": [["phasese68-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["phasese68-settings", ["String, off", "Chorus", "Vibrato", "Chords, off", "Chorus, slow"]]],
+    "fuzzeh70": [["fuzzeh70-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["fuzzeh70-settings", ["String, off", "Triangle", "Ram's Head", "Late 1970s", "Green Russian", "Chords, off", "Chords, SUSTAIN 0"]]],
     "pitchev75": [["pitchev75-shimmer", ["Arpeggio, off", "Shimmer, clean", "Shimmer, 1975"]], ["pitchev75-settings", ["String, off", "Wide", "A fifth, 1975", "A fifth, clean", "Ladder"]]],
     "tape70": [["tape70-motor", ["Motor and reverse"]], ["tape70-gulp", ["Backwards reverb"]]],
     "wahdu82": [["wahdu82-guitar", ["Clean guitar, off", "Clean guitar, rocked", "Overdriven, off", "Overdriven, rocked"]], ["wahdu82-foot", ["String, off", "Rocked slowly", "Rocked quickly", "Left at 45 %", "Chords, off", "Chords, rocked"]]]

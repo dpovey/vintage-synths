@@ -10,3 +10,6 @@ publish.workspace = true
 synth-dsp.workspace = true
 # MIT, Zlib or Apache-2.0
 miniz_oxide = "0.9"
+
+[dev-dependencies]
+libc = "0.2"

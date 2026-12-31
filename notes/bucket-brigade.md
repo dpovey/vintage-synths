@@ -27,11 +27,11 @@ chip.put(volts);                                         // then: what goes in
 | It takes a sample at each tick, whatever the host's rate | the volts at that instant, from the 12 samples round it | theory: every fold and image within 0.05 dB, and nothing else above −90 dB |
 | It holds each until the next | steps at the right instants, without what a host's rate can't hold | theory: the treble falls as sin(x)/x, within 0.05 dB |
 | Each stage leaves a little charge behind, so treble gets lost | a blur over 4 samples, before the output | the data sheets' curves of gain by frequency |
-| Loud sounds bend, and then clip | one curve for all stages, where a sound goes in | the data sheets' curves of distortion, within 4 to 14 % on average |
+| Loud sounds bend, and then clip | one curve for all stages, where a sound goes in | the data sheets' curves of distortion, within 4 to 14 % on average. The worst point: the SAD1024 at 0.354 V rms has 0.60 % where its sheet has 0.45, below the 1 % that the sheet calls its limit; all others are within 11 % |
 | The clock runs behind or ahead as it is swept | each sample keeps its place in the row | theory, for a clock that speeds up steadily: the error is 73 dB below a tone of 1 kHz |
 | Noise | white, as loud in each of the clock's samples | the MN3007's curve of noise by clock; the others go by one number, and the SAD1024's is assumed |
 
-**What it leaves out:** that a chip loses charge while it holds it, which would show at clocks below the sheets' lowest; that the loss of treble depends on how loud a sound is; and what a real clock's edges do.
+**What it leaves out:** the gain that some chips lose at a fast clock, about 2 dB for the MN3207 at 1 MHz and 2.5 for the MN3204 at 700 kHz by their sheets; that a chip loses charge while it holds it, which would show at clocks below the sheets' lowest; that the loss of treble depends on how loud a sound is; and what a real clock's edges do.
 
 The idea of going from the host's samples to the clock's and back without an intermediate rate is Holters and Parker's ([DAFx 2018](https://www.hsu-hh.de/ant/wp-content/uploads/sites/699/2018/09/Holters-Parker-2018-A-Combined-Model-for-a-Bucket-Brigade-Device-and-its-Input-and-Output-Filters.pdf)). They use the pedal's own filters for it; ours are fixed, so the pedal's can be any circuit. What to model beside the delay is from Raffel and Smith ([DAFx 2010](https://colinraffel.com/publications/dafx2010practical.pdf)). No code is from either.
 
