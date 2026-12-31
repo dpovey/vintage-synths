@@ -191,7 +191,7 @@ def lamp():
 def wiring():
     print("the sound path:")
     mine = spice.ours("synth-dsp", "fx::throb::tests::netlist_of_the_sound_path")
-    spice.compare(net(early=""), mine, ("v(o)", spice.outputs(mine)[0]))
+    spice.compare(net(early=""), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vcc"))
     print("the oscillator, pedal at 100 k:")
     spice.compare(oscillator_net(100e3, lamp_gain=514, **PLAYED), spice.ours("synth-dsp", "fx::throb::tests::netlist_of_the_oscillator"))
 

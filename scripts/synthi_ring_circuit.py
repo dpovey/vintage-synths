@@ -114,7 +114,7 @@ def waves(p):
     for s, y in zip(of, p.map(lambda s: run(*s, .08, over=16)[7200:7200 + 37 * 9:37], of)): print(*s, " ".join(f"{v:.4f}" for v in y))
 
 def wiring(p):
-    spice.compare(net(0, 1000, 0, 300), spice.ours("deske71", "circuits::ring::tests::netlist"))
+    spice.compare(net(0, 1000, 0, 300), spice.ours("deske71", "circuits::ring::tests::netlist"), inputs=("a", "b", "p", "m"))
 
 if __name__ == "__main__":
     with ThreadPoolExecutor(spice.AT_ONCE) as p:

@@ -27,8 +27,8 @@ pub struct Circuit {
     pub(crate) sources: Vec<Node>,
     /// Its two nodes, its henries, and the capacitor that stands for it: see `inductor`.
     pub(crate) inductors: Vec<(Node, Node, f64, usize)>,
-    /// The kind and the nodes of each diode and transistor, for a netlist.
-    pub(crate) known: Vec<(&'static str, Vec<Node>)>,
+    /// The kind, the nodes and the model of each diode and transistor, for a netlist.
+    pub(crate) known: Vec<(&'static str, Vec<Node>, String)>,
     taps: Vec<(&'static str, Node)>,
 }
 

@@ -49,60 +49,88 @@ def short(x):
         if abs(x) >= 0.9999 * size: return f"{x / size:.4g}{unit}"
     return f"{x:.4g}"
 
-def places(net):
-    """What is soldered to each node: the resistors, capacitors and coils by their values, and the pins of diodes and transistors."""
-    lines = [l.strip().lower() for l in net.splitlines()]
-    kinds = {w[1]: w[2].split("(")[0] for w in (l.split() for l in lines if l.startswith(".model"))}
-    at, held = collections.defaultdict(collections.Counter), {"0": "ground"}
-    for line in lines:
-        w = line.split()
-        if not w: continue
-        pins = []
-        # an open switch is no part
-        if w[0][0] in "rcl" and not (w[0][0] == "r" and number(w[3]) > 1e10): pins = [(n, f"{w[0][0].upper()} {short(number(w[3]))}") for n in w[1:3]]
-        elif w[0][0] == "v" and w[2] == "0":
-            level = next((x for x in w[3:] if re.match(r"[-+]?[\d.]", x)), "0") if "sin(" not in line else "0"
-            held[w[1]] = "the sound" if re.search(r"\bac\b|sin\(", line) and not number(level) else f"{number(level):g} V"
-        elif w[0][0] == "q": pins = [(n, f"{kinds.get(w[4], w[4])} {pin}") for n, pin in zip(w[1:4], ("collector", "base", "emitter"))]
-        elif w[0][0] == "d" and "_" not in w[0]: pins = list(zip(w[1:3], ("anode", "cathode")))
-        elif w[0] == "*part" and w[1] == "diode": pins = list(zip(w[2:4], ("anode", "cathode")))
-        elif w[0] == "*part": pins = [(n, f"{w[1]} {pin}") for n, pin in zip(w[2:5], ("collector", "base", "emitter"))]
-        for node, what in pins: at[node][what] += 1
-    return at, held
+def read(net):
+    """A netlist's lines in small letters, without comments but for `*part`, those that go on joined, and its models: kind and parameters."""
+    whole = re.sub(r"\n\s*\+", " ", net.lower())
+    lines = [l.split(";")[0].strip() for l in whole.splitlines()]
+    lines = [re.sub(r"\bgnd\b", "0", l) for l in lines if l and (l[0] != "*" or l.startswith("*part"))]
+    models = {}
+    for l in lines:
+        if not l.startswith(".model"): continue
+        _, name, kind, *rest = re.sub(r"[()]", " ", re.sub(r"\s*=\s*", "=", l)).split()
+        models[name] = kind, dict(x.split("=", 1) for x in rest if "=" in x)
+    return lines, models
+def model(kind, given):
+    """What a model says of how a part bends, with ngspice's defaults. A transistor's gain the wrong way round isn't in it, as ours lacks it in a follower."""
+    get = lambda key, usual: short(number(given[key])) if key in given else short(usual)
+    return f"{kind} with IS {number(given.get('is', '1e-14' if kind == 'diode' else '1e-16')):.3g}, " + (f"N {number(given.get('n', '1')):.3g}" if kind == "diode" else f"gain {get('bf', 100)}")
 
-def differences(theirs, mine):
-    """The places that only one of two netlists has, in words. Nodes may have any names. What it can't tell: two parts of the same value that changed places
-    so that every node still has the same, and what isn't a resistor, capacitor, coil, diode or bipolar transistor."""
-    (a, held_a), (b, held_b) = places(theirs), places(mine)
+def places(net, inputs={}):
+    """What is soldered to each node: the resistors, capacitors and coils by their values, and the pins of diodes and transistors. Then what holds which nodes:
+    ground, a supply by its volts, or one of `inputs`, by name. And the diodes and transistors by their models."""
+    lines, models = read(net)
+    at, held, bent = collections.defaultdict(collections.Counter), {"0": "ground"}, collections.Counter()
+    for line in lines:
+        w, pins = line.split(), []
+        if w[0][0] in "rcl":
+            value = number(w[3])
+            # an open switch is no part
+            if not (w[0][0] == "r" and value > 1e10): pins = [(n, f"{w[0][0].upper()} {short(value)}") for n in w[1:3]]
+        elif w[0][0] == "v" and "0" in w[1:3]:
+            node, sign = (w[1], 1) if w[2] == "0" else (w[2], -1)
+            level = re.match(r"\s*(?:dc\s*=?\s*)?([-+]?[\d.]\S*)", line.split(None, 3)[3]) if len(w) > 3 else None
+            volts = sign * number(level[1]) if level else 0
+            held[node] = f"{volts:g} V" if volts else "a source at 0 V"
+        elif w[0][0] == "q":
+            kind, given = models[w[4]]
+            pins = [(n, f"{kind} {pin}") for n, pin in zip(w[1:4], ("collector", "base", "emitter"))]
+            bent[model(kind, given)] += 1
+        elif w[0][0] == "d" and not w[3].startswith("junction"):
+            pins = list(zip(w[1:3], ("anode", "cathode")))
+            bent[model("diode", models[w[3]][1])] += 1
+        elif w[0] == "*part":
+            names = ("anode", "cathode") if w[1] == "diode" else tuple(f"{w[1]} {pin}" for pin in ("collector", "base", "emitter"))
+            pins = list(zip(w[2:], names))
+            bent[model(w[1], dict(x.split("=") for x in w[2 + len(names):]))] += 1
+        for node, what in pins: at[node][what] += 1
+    held |= {node: f"the input {name}" for name, node in inputs.items()}
+    return at, held, bent
+
+def differences(theirs, mine, inputs=()):
+    """The places that only one of two netlists has, in words, and the models. Nodes may have any names. `inputs`: the nodes of the drawing that are the first,
+    second and further inputs of ours; without them, all sources at the same volts count as one place.
+
+    What it can't tell: two parts of the same value, or two transistors, that changed places so that every node still has the same on it, as where two inputs lead to like parts; and what isn't a resistor,
+    capacitor, coil, diode or bipolar transistor. `compare` with outputs finds some of that, but only for small sounds."""
+    own = dict(re.findall(r"^[VI](\d+) (?:0 )?(n\d+)", mine, re.M))
+    missing = [str(i) for i in range(len(inputs)) if str(i) not in own]
+    if missing: raise ValueError(f"ours has no input {', '.join(missing)}")
+    (a, held_a, bent_a), (b, held_b, bent_b) = places(theirs, {n: n.lower() for n in inputs}), places(mine, {n: own[str(i)] for i, n in enumerate(inputs)})
     say = lambda parts: ", ".join(f"{n} x {x}" if n > 1 else x for x, n in sorted(parts.items()))
     found = []
     free = [collections.Counter(frozenset(parts.items()) for node, parts in at.items() if node not in held) for at, held in ((a, held_a), (b, held_b))]
-    left = [list((free[i] - free[1 - i]).elements()) for i in (0, 1)]
+    left = [[collections.Counter(dict(x)) for x in (free[i] - free[1 - i]).elements()] for i in (0, 1)]
     # a place that differs by a part or two goes with the one that is most like it
-    while left[0] or left[1]:
-        pairs = [(sum(((collections.Counter(dict(x)) - collections.Counter(dict(y))) + (collections.Counter(dict(y)) - collections.Counter(dict(x)))).values()), i, k)
-                 for i, x in enumerate(left[0]) for k, y in enumerate(left[1])]
-        if not pairs:
-            found += [f"only in {who}: a node with {say(dict(x))}" for who, xs in zip(("the drawing", "ours"), left) for x in xs]
-            break
-        _, i, k = min(pairs)
-        x, y = collections.Counter(dict(left[0].pop(i))), collections.Counter(dict(left[1].pop(k)))
+    while left[0] and left[1]:
+        _, i, k = min((((x - y) + (y - x)).total(), i, k) for i, x in enumerate(left[0]) for k, y in enumerate(left[1]))
+        x, y = left[0].pop(i), left[1].pop(k)
         found.append(f"a node has {say(x)}" + "".join(f"; only {who}: {say(d)}" for who, d in (("the drawing", x - y), ("ours", y - x)) if d))
+    found += [f"only in {who}: a node with {say(x)}" for who, xs in zip(("the drawing", "ours"), left) for x in xs]
     for name in sorted(set(held_a.values()) | set(held_b.values())):
         x, y = (sum((at[n] for n, h in held.items() if h == name), collections.Counter()) for at, held in ((a, held_a), (b, held_b)))
         found += [f"at {name}: only {who}: {say(d)}" for who, d in (("the drawing", x - y), ("ours", y - x)) if d]
-    return found
+    return found + [f"only {who}: {say(d)}" for who, d in (("the drawing", bent_a - bent_b), ("ours", bent_b - bent_a)) if d]
 
-def compare(theirs, mine, out=None, hertz=(30, 100, 300, 1000, 3000, 8000), least=-100):
-    """Prints how two netlists differ: in what is soldered where, and, with `out`, in what comes out of them, both in ngspice. `out`: the output in either, as
-    (`v(o)`, `v(n3)`). Gives the greatest difference in dB, of what is louder than `least` dB."""
-    found = differences(theirs, mine)
+def compare(theirs, mine, out=None, inputs=(), hertz=(30, 100, 300, 1000, 3000, 8000), least=-100):
+    """Prints how two netlists differ: in what is soldered where, by which models, and, with `out`, in how loud a small sound comes out of them, both in ngspice.
+    `out`: the output in either, as (`v(o)`, `v(n3)`); `inputs`: see `differences`. Gives the greatest difference in dB, where either is louder than `least` dB."""
+    found = differences(theirs, mine, inputs)
     print("\n".join(["the parts differ:"] + [f"  {x}" for x in found]) if found else "the same parts at the same places")
     if not out: return None
     gains = together(lambda net, v, hz: db(run(net, f"ac lin 1 {hz} {hz}", f"vm({v[2:-1]})")[0][1]), [(n, v, hz) for n, v in zip((theirs, mine), out) for hz in hertz])
     a, b = np.array(gains[:len(hertz)]), np.array(gains[len(hertz):])
     rest = [run(net, "op", v)[0][-1] for net, v in zip((theirs, mine), out)]
-    worst = np.abs(a - b)[a > least].max(initial=0)
+    worst = np.abs(a - b)[np.maximum(a, b) > least].max(initial=0)
     print(f"at rest {rest[0]:.4f} V in the drawing, {rest[1]:.4f} in ours\nHz      drawing  ours, dB")
     for hz, x, y in zip(hertz, a, b): print(f"{hz:<7} {x:7.2f}  {y:7.2f}")
     print(f"at most {worst:.2f} dB apart")

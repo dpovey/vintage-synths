@@ -251,13 +251,19 @@ impl<const N: usize> Steps<N> {
             _ => made(&[]),
         }
     }
-    /// The same with its supply on, as it is after some minutes: `given` are the inputs then, and go on until others are set. `reset` brings it back to this.
+    /// The same with its supply on, as it is after some minutes: `given` are the inputs then, and stay until others are set. `reset` brings its capacitors back to this, and leaves inputs and sizes as they are.
     /// Not for an oscillator, which never rests, and mind the moving resistors: this is where it rests with the sizes that the circuit was drawn with.
     pub fn at_rest(written: Option<Written<N>>, c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, given: &[f64]) -> Option<Self> {
         let make = |c: &Circuit, rate| match written { Some(w) => Self::by(w, c, inputs, outputs, rate), None => Self::new(c, inputs, outputs, rate) };
         // a step a second, with the rule that doesn't swing, and the supplies come up slowly
         let mut slow = c.clone();
         slow.all_emptied();
+        // which `switched` can't do; at rest it is the pair that it was made from
+        for bend in &mut slow.bends {
+            let Curve::Mean(volts) = bend.curve else { continue };
+            (bend.curve, bend.charges) = (Curve::Pair(volts), None);
+            for flow in bend.flows.iter_mut().skip(1) { flow.2 *= 2.0 }
+        }
         let mut slow = make(&slow, 1.0)?;
         for i in 0..400 {
             for (k, x) in given.iter().enumerate() { for l in 0..N { slow.input(k, l, x * (i as f64 / 50.0).min(1.0)) } }
@@ -265,8 +271,10 @@ impl<const N: usize> Steps<N> {
         }
         let mut it = make(c, sample_rate)?;
         it.take_over(&slow);
-        it.begins_here();
         for (k, x) in given.iter().enumerate() { for l in 0..N { it.input(k, l, *x) } }
+        // what such a pair sends into its capacitor is forgotten between samples, so that rests a little elsewhere
+        if !it.forgets.is_empty() { for _ in 0..1000 { it.process() } }
+        it.begins_here();
         Some(it)
     }
     fn made(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, order: Option<&[(usize, usize)]>) -> Option<Self> {

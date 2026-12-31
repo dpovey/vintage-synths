@@ -14,7 +14,7 @@ const HOSTS: [f64; 9] = [22_050.0, 32_000.0, 44_100.0, 48_000.0, 88_200.0, 96_00
 /// With `WRITE=1` it writes the file. `from`: what to change instead of it.
 #[track_caller]
 pub fn code_is_current<const N: usize>(file: &str, from: &str, make: impl Fn(f64) -> Steps<N>) {
-    let home = if file.contains("/synth-dsp/") { "crate" } else { "synth_dsp" };
+    let home = if file.replace('\\', "/").contains("/synth-dsp/") { "crate" } else { "synth_dsp" };
     let code = format!("//! Made from `{from}` by its test, with WRITE=1: change that instead.\nuse {home}::steps::{{Written, sums::*}};\n\n{}", make(96_000.0).write());
     if std::env::var_os("WRITE").is_some() { return std::fs::write(file, code).unwrap() }
     assert!(std::fs::read_to_string(file).unwrap_or_default().replace('\r', "") == code, "{file} is old: run this test with WRITE=1");
@@ -49,7 +49,7 @@ impl Circuit {
     }
     /// The circuit for ngspice, just as the solver has it: the same parts and the same curves, so what then differs is the solving. `given`: what the inputs
     /// are at rest; the first also carries the sound (`AC 1`). The lines with `*part` say
-    /// which nodes its transistors (collector, base, emitter) and diodes are at.
+    /// which nodes its transistors (collector, base, emitter) and diodes are at, and their models.
     pub fn netlist(&self, inputs: &[In], outputs: &[Out], given: &[f64]) -> String {
         const VT: f64 = 0.02585;
         assert_eq!(inputs.len(), given.len());
@@ -95,7 +95,7 @@ impl Circuit {
                 line!("B_{i}_{k} {} {} I={:.7e}*{shape}", name(*from), name(*to), x * size);
             }
         }
-        for (kind, nodes) in &self.known { line!("*part {kind} {}", nodes.iter().map(|n| name(*n)).collect::<Vec<_>>().join(" ")) }
+        for (kind, nodes, model) in &self.known { line!("*part {kind} {} {model}", nodes.iter().map(|n| name(*n)).collect::<Vec<_>>().join(" ")) }
         for o in outputs {
             match o { Out::Volts(a, b) => line!("*out v({},{})", name(*a), name(*b)), Out::Amps(s) => line!("*out amperes from {}", name(*s)) }
         }
@@ -122,7 +122,7 @@ mod tests {
         c.op_amp(b, a, e, 1e6, 5e5, 10.0);
         let t = c.netlist(&[In::Volts(input)], &[Out::Volts(b, GROUND)], &[2.0]);
         println!("{t}");
-        for line in ["V0 n0 0 DC 2 AC 1", "L0 n1 n2 5.0000000e-1", "*part npn n3 n2 n4", "*part pnp 0 n2 n4", "*part diode n4 0", "R_5 n3 0 1.0000000e4", "E0 n4 0 n6 0 1", "*out v(n2,0)"] {
+        for line in ["V0 n0 0 DC 2 AC 1", "L0 n1 n2 5.0000000e-1", "*part npn n3 n2 n4 is=1.0000000e-14 bf=100", "*part pnp 0 n2 n4 is=1.0000000e-14 bf=100", "*part diode n4 0 is=1.0000000e-9 n=1.9342360", "R_5 n3 0 1.0000000e4", "E0 n4 0 n6 0 1", "*out v(n2,0)"] {
             assert!(t.lines().any(|l| l == line), "{line}");
         }
         // neither the coil's own capacitor nor what drives it

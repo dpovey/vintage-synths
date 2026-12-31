@@ -123,7 +123,7 @@ def response(p):
     for s, g in zip(of, p.map(gain, of)): print(*s, f"{g:.3f}")
 
 def wiring(p):
-    spice.compare(net(0, 0, 1000, 1000), spice.ours("deske71", "circuits::high_pass::tests::netlist"))
+    spice.compare(net(.5, 0, 1000, 1000), spice.ours("deske71", "circuits::high_pass::tests::netlist"), inputs=("in", "k"))
 
 if __name__ == "__main__":
     with ThreadPoolExecutor(spice.AT_ONCE) as p:

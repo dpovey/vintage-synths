@@ -69,7 +69,7 @@ fn netlist() { bench::hand_over(&c.netlist(&inputs, &outputs, &[0.0, 9.0])) }
 ```
 ```python
 mine = spice.ours("synth-dsp", "fx::wah::tests::netlist")
-spice.compare(net(), mine, ("v(o)", spice.outputs(mine)[0]))
+spice.compare(net(), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vcc"))   # the drawing's names for our first inputs
 ```
 
 This is `scripts/vibe_circuit.py wiring` with a resistor at the wrong node and 330 nF for 330 pF, both put in on purpose:
@@ -83,7 +83,9 @@ the parts differ:
 
 - Our netlist has the solver's own curves, and ngspice solves it. If the two netlists agree and the plug-in still differs from them, the fault is in how it is solved: the step, a capacitor that should be `emptied`, a missed sample.
 - Parts that only the solver needs, such as 10 pF at a node between two transistors, are listed each time. Expect them by name.
-- It doesn't see op-amps, field-effect transistors and transistor pairs, nor two equal parts exchanged between like nodes. The levels do. Where a circuit is solved in pieces, only the piece is compared.
+- Diodes and transistors are compared by IS, N and gain. Give the drawing's `.model` the ones that the solver has.
+- **What it doesn't see:** op-amps, field-effect transistors and transistor pairs, and equal parts exchanged between like nodes, such as two inputs that lead to the same kind of transistor. The levels show some of it, but only for small sounds, and only of the first input. Loud tones at every input, in step 5, are the real test.
+- Where a circuit is solved in pieces, only the piece is compared, and the rest is listed as missing.
 - **It can't tell whether the drawing was read right,** if both were typed by the same reader. A reviewer who starts from the drawing can: in the ring modulators of Desk-E71 that found trimmers left in the middle.
 
 ## 5 and 6. Loud sounds, and the cost

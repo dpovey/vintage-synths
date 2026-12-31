@@ -427,3 +427,25 @@ fn a_coil_is_solved_and_starts_at_rest() {
     println!("{below:.2e} {at:.2e} {above:.2e} V");
     assert!(at > 5.0 * below && at > 5.0 * above && steps.missed == 0);
 }
+
+/// Also with a pair that charges its capacitor with the mean, which long steps can't have.
+#[test]
+fn a_switched_pair_starts_at_rest() {
+    let mut c = Circuit::default();
+    let (input, supply, plus, held, out) = (c.source(), c.source(), c.node(), c.node(), c.node());
+    c.resistor(input, plus, 10e3);
+    c.resistor(supply, plus, 47e3);
+    c.resistor(plus, GROUND, 47e3);
+    c.capacitor(held, GROUND, 10e-9);
+    c.resistor(held, GROUND, 1e6);
+    c.resistor(held, out, 10e3);
+    c.capacitor(out, GROUND, 1e-6);
+    c.switched(plus, held, 0, &[(plus, GROUND, 0.01)], 1e-4, 0.0517);
+    let mut steps = Steps::<1>::at_rest(None, &c, &[In::Volts(input), In::Volts(supply)], &[Out::Volts(held, GROUND), Out::Volts(plus, GROUND)], SR, &[0.0, 9.0]).unwrap();
+    steps.process();
+    let rest = [steps.output(0)[0], steps.output(1)[0]];
+    println!("rests at {rest:?}");
+    assert!((0.5..5.0).contains(&rest[0]));
+    for _ in 0..96_000 { steps.process() }
+    assert!((steps.output(0)[0] - rest[0]).abs() < 1e-5 && (steps.output(1)[0] - rest[1]).abs() < 1e-5, "{:?}", steps.output(0));
+}
