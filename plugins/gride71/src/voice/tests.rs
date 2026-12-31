@@ -523,11 +523,33 @@ fn the_reverb_rings_on_and_its_mix_follows_volts() {
     };
     let wet = tail(&p, "osc1 > env_in, envelope > reverb_in, reverb > ch1");
     let dry = tail(&Patch { mix: 0.0, ..p }, "osc1 > env_in, envelope > reverb_in, reverb > ch1");
-    // some of the springs is always there, 27 dB below
-    near(20.0 * (wet / dry).log10(), 27.4, 1.5);
+    // some of the springs is always there, 26 dB below
+    near(20.0 * (wet / dry).log10(), 26.0, 1.5);
     // 1.5 V from the stick is nearly all of it, from nothing
     let by_volts = tail(&Patch { mix: 0.2, stick: [1.0, 0.0], range: [1.0; 2], ..p }, "osc1 > env_in, envelope > reverb_in, reverb > ch1, stick_x > mix_cv red");
     assert!(by_volts > 0.8 * wet, "{by_volts} {wet}");
+}
+
+/// A held note builds up in the springs, and must stay round there: at the row's rail it would buzz.
+#[test]
+fn held_notes_stay_off_the_rail_in_the_springs() {
+    for key in [40, 52, 64, 76] {
+        let p = Patch { mix: 1.0, levels: [[1.0, 0.0], [0.0, 1.0], [0.0, 1.0]], ..plain() };
+        let y = steady(&p, "osc2 > reverb_in, key_pitch > osc2_freq red", J::reverb, key);
+        let most = y.iter().fold(0f32, |m, y| m.max(y.abs()));
+        assert!(most > 0.5 && most < REVERB_OUT + 0.01, "{key}: {most}");
+    }
+}
+
+/// How loud a quiet sine comes out of the two, over what went in.
+#[test]
+fn the_shaper_and_the_dry_sound_have_their_circuits_gain() {
+    let p = Patch { levels: [[0.1, 0.0], [0.0; 2], [0.0; 2]], on: Secs(2.0), mix: 0.0, ..plain() };
+    let pins = "osc1 > env_in white, osc1 > reverb_in white";
+    let [x, shaped, dry] = [J::osc1, J::envelope, J::reverb].map(|row| swing(&steady(&p, pins, row, 60)));
+    // a white pin is up to 5 % off; the trace of the springs adds to the dry sound or takes from it
+    near(shaped / x, 1.194 * Shaper::PIN, 0.06);
+    near(dry / x, 2.37, 0.35);
 }
 
 /// Without springs, so before the first echo: the dry sound goes evenly with MIX, from 2 to 6.2, and with volts.

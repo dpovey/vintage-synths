@@ -148,21 +148,21 @@ From that simulation, at 1 kHz, how much louder the sound comes out than it goes
 
 **Assumed, because the sheet doesn't say:** what Q48 conducts wide open, 1.5 mS, with which the sound comes out no quieter than it went in, as the manual asks; that it shuts at 2.75 V, the middle of the 2.5 to 3 written on the sheet; Q40's emitter breaking down at 6.7 V; and gains of 200. PR13 and PR7 are set as the manual says, for the least sound at rest.
 For the times, R148 is 18 kΩ in the simulation, where the sheet has 12: with 12 and our Q45, which shuts at 3.75 V, it doesn't start itself again. The manual gives 10 to 18 kΩ to choose from for that.
-**Left out:** C52, 330 pF, which makes 20 kHz 0.7 dB louder; and that the times depend on each other. In the circuit the capacitor that counts ON and OFF already moves during the slopes. Here the four times just follow each other.
+**Left out:** C51, 16 µF at the output, so a sound that is bent, above some 5 V, leaves a steady voltage on the row: 0.7 V for 8 V in. C52, 330 pF, which makes 20 kHz 0.7 dB louder; and that the times depend on each other. In the circuit the capacitor that counts ON and OFF already moves during the slopes. Here the four times just follow each other.
 
 ## The reverberation's mixer
 
 `scripts/vcs3_reverb_circuit.py` simulates it in ngspice: both sounds go evenly with the voltage there too, the dry sound comes out 2.8 times as loud from a source without resistance, and it is gone, 0.01, where the springs are full.
 
-An amplifier drives the springs by a current. The dry sound goes past them through R20, and a little of it, turned over, comes along with the springs' sound through R21 and R22. A field-effect transistor sets how much louder that second way gets: shut, 1.6 times, open, some 38.
+An amplifier drives the springs by a current. The dry sound goes past them through R20, and a little of it, turned over, comes along with the springs' sound through R21 and R22. A field-effect transistor sets how much louder that second way gets: shut, 1.55 times, open, 31.
 So with MIX up the springs come and the dry sound is taken away, both evenly, by one transistor.
 
 - **MIX goes from the dry sound at 2 to the springs alone at 6.2.** Its transistor takes 3.5 V to open and the knob gives it 8.3. Below 2 nothing changes, as EMS's service manual asks, and above 6.2 neither.
 - **0.61 of that range for a volt in the MIX column:** 1.6 V are all of it. The manual says ±2 V.
 - **A capacitor keeps steady voltages out,** C6, 3 dB down at 3.6 Hz. Its value is from the later sheet, in EMS's service manual, which also has 82 k for the knob's R27, where ours has 68 k: MIX would go up to 7.
-- **A little of the springs is always there,** 27 dB below what they are when it is open.
-- **The dry sound comes out 2.6 times as loud,** up to some 2.5 V at the peak, which is the manual's 5 V peak to peak.
+- **A little of the springs is always there,** 26 dB below what they are when it is open.
+- **The dry sound comes out 2.4 times as loud behind a pin,** up to some 2.5 V at the peak, which is the manual's 5 V peak to peak.
 
 **Assumed, because the sheet doesn't say:** that the transistor conducts 3.7 mS wide open, so that the dry sound is just gone there, which is all that R21 and R22 can be for. The manual says to change it where MIX is wrong. And how loud the pickup is, so the springs are as loud as the dry sound for a steady noise.
 **Not as drawn:** by the sheet a positive voltage, and the knob towards +12 V, would shut the transistor. The manual's specifications have +2 V for all of the springs, and the knob's arrow points up, so we keep that.
-**Left out:** what the transistor and the amplifiers do to loud sounds is a formula that rounds them off at 2.5 V.
+**Left out:** what the transistor and the amplifiers do to loud sounds is a formula that rounds off the dry sound and the springs' at 2.5 V each.

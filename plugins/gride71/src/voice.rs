@@ -96,7 +96,7 @@ const SLOW_HZ: f32 = 4.0;
 const NOISE: f32 = 1.055;
 /// The filter's own hiss, in volts, which also starts its oscillation.
 const HISS: f32 = 2e-5;
-/// Peak volts from the reverb; the joystick's; the most the keyboard's dynamics give.
+/// Peak volts from the reverberation, the dry sound's and the springs'; the joystick's; the most the keyboard's dynamics give.
 const REVERB_OUT: f32 = 2.5;
 const STICK: f32 = 1.5;
 const TOUCH: f32 = 3.0;
@@ -107,10 +107,11 @@ const MOST: f32 = 15.0;
 /// The springs: how long a note takes through each, and to die away.
 const PASS_S: [f32; 2] = [0.025, 0.030];
 const DIES_S: f32 = 2.0;
-/// What the drive amplifier and the mixer after it make of the sound with the springs shut out: R18 over R16 and a pin, and R25 over R20.
-const DRY: f32 = 100.0 / 17.7 * 10.0 / 22.0;
-/// The mixer's gain for the springs with its transistor shut against open: the 1 + R25/R20 + R25/R24 that is always there, and 36 from the transistor.
-const LEFT: f32 = 1.6 / 37.6;
+/// What the drive amplifier and the mixer after it make of the sound with the springs shut out: 2.80 in `scripts/vcs3_reverb_circuit.py`,
+/// and a pin's 2.7 k before R16. By R18, R20 and R25 alone, with endless gain, it would be 3.03.
+const DRY: f32 = 2.8 * 15.0 / 17.7;
+/// The mixer's gain for the springs with its transistor shut against open, from the same script.
+const LEFT: f32 = 1.55 / 31.1;
 /// How far MIX and a volt in its column open that transistor, which takes 3.5 V: R28 over R27 for 21 V, and over R31 and a pin.
 const OPENS: [f32; 2] = [27.0 / 68.0 * 21.0 / 3.5, 27.0 / 12.7 / 3.5];
 /// Makes the springs as loud as what goes in, for a steady noise.
@@ -415,7 +416,7 @@ impl Voice {
         let wet = if second { self.wet[0] } else { 0.5 * (self.wet[0] + self.wet[1]) };
         // part of the dry sound goes the springs' way, turned over, so it goes as they come: R21 and R22
         let open = self.opened(k);
-        let y = dry * (1.0 - open) + WET * wet * (LEFT + (1.0 - LEFT) * open);
+        let y = dry * (1.0 - open) + REVERB_OUT * overload(WET / REVERB_OUT * wet * (LEFT + (1.0 - LEFT) * open));
         self.put(J::reverb, y * k.reverb, RAIL);
 
         for (i, column) in [J::env_in, J::ch1, J::ch2, J::reverb_in].into_iter().enumerate() {
