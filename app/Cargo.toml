@@ -18,6 +18,7 @@ samplef83 = { path = "../plugins/samplef83" }
 monok78 = { path = "../plugins/monok78" }
 bassr81 = { path = "../plugins/bassr81" }
 octaob80 = { path = "../plugins/octaob80" }
+octar81 = { path = "../plugins/octar81" }
 twiny77 = { path = "../plugins/twiny77" }
 drumk79 = { path = "../plugins/drumk79" }
 drumr80 = { path = "../plugins/drumr80" }

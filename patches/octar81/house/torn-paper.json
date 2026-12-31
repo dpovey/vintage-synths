@@ -1,0 +1,9 @@
+{
+  "name": "Torn Paper",
+  "after": "SYNC, with VCO-2's pitch falling behind each note",
+  "demo": "45:.3 45:.15 57:.3 55:.3 52:.3 48:.3 45:1",
+  "values": {
+    "volume": 0.7, "sync": 1, "wave1": 1, "wave2": 1, "range2": 12, "vco_env": 0.62, "vco_mod": 2, "mix": 0.92, "cutoff": 0.78, "resonance": 0.1,
+    "env_amt": 0.2, "env1_d": 0.62, "env1_s": 0.05, "env1_r": 0.45, "env2_d": 0.65, "env2_s": 0.75, "env2_r": 0.3, "assign": 0
+  }
+}

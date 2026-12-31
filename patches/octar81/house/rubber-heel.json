@@ -1,0 +1,9 @@
+{
+  "name": "Rubber Heel",
+  "after": "A round bass through the softer slope",
+  "demo": "36:.4 48:.2 36:.2 43:.4 41:.4 36:.2 39:.2 41:.2 36:.9",
+  "values": {
+    "volume": 0.7, "assign": 0, "slope": 1, "wave1": 3, "wave2": 1, "range2": -12, "mix": 0.5, "cutoff": 0.3, "resonance": 0.45, "env_amt": 0.5,
+    "env1_d": 0.5, "env1_s": 0.05, "env1_r": 0.32, "env2_d": 0.6, "env2_s": 0.7, "env2_r": 0.24
+  }
+}

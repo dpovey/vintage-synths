@@ -1,0 +1,9 @@
+{
+  "name": "Cliff Edge",
+  "after": "All eight voices on one key",
+  "demo": "45:.6 48:.3 50:.3 52:.9 50:.3 45:1.2",
+  "values": {
+    "volume": 0.49, "assign": 1, "wave1": 1, "wave2": 1, "fine": 11, "range2": 0, "mix": 0.5, "cutoff": 0.58, "env_amt": 0.3, "env1_d": 0.66,
+    "env1_s": 0.45, "env1_r": 0.45, "env2_s": 0.9, "env2_r": 0.4, "porta": 0.17, "porta_mode": 2
+  }
+}

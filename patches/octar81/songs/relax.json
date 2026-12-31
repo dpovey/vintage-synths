@@ -1,0 +1,12 @@
+{
+  "name": "Ease Off Chords",
+  "after": "Relax, Frankie Goes to Hollywood: chords",
+  "basis": "guess",
+  "sources": ["https://www.pressreader.com/australia/computer-music/20160615/283124248158699"],
+  "notes": "Computer Music says that Andy Richards played the chords on his Jupiter-8. The settings are ours.",
+  "demo": "52+59+64+67:.5 52+59+64+67:.25 50+57+62+66:1.2 52+59+64+67:.5 50+57+62+66:.5 52+59+64+67:1.8",
+  "values": {
+    "volume": 0.6, "wave1": 1, "wave2": 1, "range2": 0, "fine": 9, "mix": 0.5, "cutoff": 0.5, "resonance": 0.12, "env_amt": 0.38, "env1_a": 0.08,
+    "env1_d": 0.68, "env1_s": 0.4, "env1_r": 0.5, "env2_s": 0.85, "env2_r": 0.5, "follow": 0.5, "fx_reverb": 1, "fx_reverb_mix": 0.2
+  }
+}

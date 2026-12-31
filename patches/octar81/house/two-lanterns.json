@@ -1,0 +1,11 @@
+{
+  "name": "Two Lanterns",
+  "after": "DUAL with OUTPUTS on APART: one pad on the left, its brighter twin on the right",
+  "demo": "50+57+62:2 53+60+65:2 48+55+64:2.6",
+  "values": {
+    "volume": 0.56, "keyboard": 2, "outputs": 1, "wave1": 2, "wave2": 1, "pw": 0.55, "pw_mode": 0, "lfo_rate": 0.3, "fine": 6, "cutoff": 0.46,
+    "env_amt": 0.2, "env1_a": 0.45, "env1_s": 0.7, "env1_r": 0.6, "env2_a": 0.4, "env2_s": 0.95, "env2_r": 0.6, "u_wave1": 2, "u_wave2": 1,
+    "u_pw": 0.55, "u_pw_mode": 0, "u_lfo_rate": 0.38, "u_fine": -7, "u_cutoff": 0.6, "u_env_amt": 0.15, "u_env1_a": 0.4, "u_env1_s": 0.7,
+    "u_env1_r": 0.6, "u_env2_a": 0.44, "u_env2_s": 0.95, "u_env2_r": 0.6, "u_hpf": 0.1
+  }
+}

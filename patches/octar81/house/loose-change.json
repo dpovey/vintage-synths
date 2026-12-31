@@ -1,0 +1,10 @@
+{
+  "name": "Loose Change",
+  "after": "Notes of the chord in no order, struck like glass",
+  "demo": "57+60+64+71:3 55+59+62+69:3",
+  "values": {
+    "volume": 0.7, "arp": 4, "arp_range": 3, "arp_rate": 0.82, "wave1": 3, "wave2": 0, "range2": 12, "fine": 3, "mix": 0.6, "cutoff": 0.5,
+    "resonance": 0.4, "env_amt": 0.4, "env1_d": 0.42, "env1_s": 0, "env1_r": 0.4, "env2_d": 0.5, "env2_s": 0, "env2_r": 0.5, "follow": 0.7,
+    "fx_reverb": 1, "fx_reverb_mix": 0.2
+  }
+}

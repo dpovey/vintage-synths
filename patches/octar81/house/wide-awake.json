@@ -1,0 +1,10 @@
+{
+  "name": "Wide Awake",
+  "after": "A pad whose pulses the LFO widens",
+  "demo": "50+57+62+65+69:1.8 46+58+62+65+70:1.8 48+55+60+64+67:2.4",
+  "values": {
+    "volume": 0.45, "wave1": 2, "wave2": 2, "range2": 0, "fine": 8, "mix": 0.5, "pw": 0.62, "pw_mode": 0, "lfo_rate": 0.33, "cutoff": 0.55,
+    "env_amt": 0.22, "env1_a": 0.52, "env1_d": 0.65, "env1_s": 0.6, "env1_r": 0.6, "env2_a": 0.46, "env2_s": 0.9, "env2_r": 0.62, "follow": 0.5,
+    "resonance": 0.12
+  }
+}

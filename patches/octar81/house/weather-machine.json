@@ -1,0 +1,9 @@
+{
+  "name": "Weather Machine",
+  "after": "Random steps in the filter",
+  "demo": "45+57+64:2.4 43+55+62:2.6",
+  "values": {
+    "volume": 0.62, "wave1": 1, "wave2": 2, "pw": 0.2, "range2": 0, "fine": 6, "lfo_wave": 3, "lfo_rate": 0.74, "vcf_lfo": 0.72, "cutoff": 0.5,
+    "resonance": 0.6, "env_amt": 0.05, "env2_a": 0.2, "env2_s": 0.95, "env2_r": 0.55
+  }
+}

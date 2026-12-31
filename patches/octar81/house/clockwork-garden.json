@@ -1,0 +1,11 @@
+{
+  "name": "Clockwork Garden",
+  "after": "SPLIT at C3: a held chord runs on the left, a lead plays on the right",
+  "demo": "45+48+52+57:.8:~ 45+48+52+57+72:.6:~ 45+48+52+57+76:.6:~ 45+48+52+57+74:.6:~ 45+48+52+57+71:.6:~ 45+48+52+57+72:1.4",
+  "values": {
+    "volume": 0.7, "keyboard": 1, "split": 60, "arp": 1, "arp_range": 1, "arp_rate": 0.74, "wave1": 2, "wave2": 1, "pw": 0.3, "fine": 5,
+    "cutoff": 0.44, "resonance": 0.35, "env_amt": 0.38, "env1_d": 0.44, "env1_s": 0, "env2_d": 0.5, "env2_s": 0.1, "env2_r": 0.34, "u_assign": 0,
+    "u_wave1": 1, "u_wave2": 1, "u_fine": 7, "u_cutoff": 0.6, "u_resonance": 0.2, "u_env_amt": 0.25, "u_env1_d": 0.6, "u_env2_s": 0.9,
+    "u_env2_r": 0.42, "u_vco_lfo": 0.36, "u_lfo_delay": 0.5, "porta": 0.15, "porta_mode": 0, "balance": 0.0
+  }
+}

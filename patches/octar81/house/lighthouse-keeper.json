@@ -1,0 +1,10 @@
+{
+  "name": "Lighthouse Keeper",
+  "after": "A hollow whistle over breath, late in its vibrato",
+  "demo": "72:.8 74:.4 76:.8 79:1.2 76:.4 74:.4 72:1.6",
+  "values": {
+    "volume": 0.9, "assign": 0, "wave1": 0, "wave2": 3, "mix": 0.3, "range1": 1, "cutoff": 0.5, "resonance": 0.55, "follow": 0.75,
+    "env_amt": 0.12, "env1_a": 0.15, "env1_s": 0.7, "env2_a": 0.24, "env2_s": 0.9, "env2_r": 0.4, "vco_lfo": 0.4, "lfo_rate": 0.7,
+    "lfo_delay": 0.55, "vco_mod": 0, "porta": 0.12, "porta_mode": 2, "fx_reverb": 1, "fx_reverb_mix": 0.2
+  }
+}

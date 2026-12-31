@@ -1,0 +1,10 @@
+{
+  "name": "Long Shadows",
+  "after": "Slow strings with the bottom taken out",
+  "demo": "52+59+64+67:2 50+57+62+66:2 48+55+60+64:2.6",
+  "values": {
+    "volume": 0.7, "wave1": 1, "wave2": 1, "fine": 7, "range2": 0, "mix": 0.5, "hpf": 0.16, "cutoff": 0.62, "env_amt": 0.1, "env1_a": 0.5,
+    "env1_s": 0.8, "env1_r": 0.6, "env2_a": 0.5, "env2_s": 0.95, "env2_r": 0.63, "vco_lfo": 0.18, "lfo_rate": 0.68, "lfo_delay": 0.45,
+    "fx_chorus": 1, "fx_chorus_mix": 0.35
+  }
+}

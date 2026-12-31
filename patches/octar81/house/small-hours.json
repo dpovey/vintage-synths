@@ -1,0 +1,10 @@
+{
+  "name": "Small Hours",
+  "after": "An electric piano that fades where it was struck",
+  "demo": "60+63+67+70:1.2 56+60+63+67:1.2 58+62+65+69:.6 55+58+62+65:1.6",
+  "values": {
+    "volume": 0.7, "wave1": 0, "wave2": 2, "range2": 0, "fine": 3, "mix": 0.62, "cutoff": 0.42, "resonance": 0.05, "slope": 1, "env_amt": 0.36,
+    "env1_d": 0.6, "env1_s": 0.08, "env1_r": 0.42, "env2_d": 0.76, "env2_s": 0.0, "env2_r": 0.42, "env1_key": 0, "env2_key": 0, "vel_filter": 1,
+    "vel_level": 1, "vca_lfo": 1, "lfo_rate": 0.68
+  }
+}
