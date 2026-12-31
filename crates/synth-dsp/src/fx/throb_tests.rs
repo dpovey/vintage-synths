@@ -56,7 +56,7 @@ fn tone(ohms: [f32; 4], vibrato: usize, volts: f64, hz: f64) -> [f32; 3] {
     assert_eq!(path.troubles()[1], 0);
     harmonics.map(|x| x as f32)
 }
-/// `scripts/vibe_circuit.py` has the same circuit in ngspice, which shares no code with ours: these numbers are its `levels` and `harmonics`.
+/// `scripts/vibe_circuit.py` has the same circuit in ngspice, which shares no code with ours: `scripts/fxmatch.py curve` and `drive` print these numbers.
 #[test]
 fn it_is_the_circuit_that_ngspice_has() {
     for (ohms, vibrato, theirs) in [
@@ -185,7 +185,7 @@ fn what_it_costs() {
     println!("made in {:?}", start.elapsed());
 }
 
-/// Where `scripts/vibe_circuit.py` has them.
+/// Where `scripts/fxmatch.py curve vibe dark mean bright` has them.
 #[test]
 fn the_notches_are_where_the_circuit_has_them() {
     for sr in [44100.0, 48000.0, 96000.0] {

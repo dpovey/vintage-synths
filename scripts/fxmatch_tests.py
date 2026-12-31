@@ -1,11 +1,12 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# dependencies = ["numpy", "scipy"]
+# dependencies = ["numpy", "scipy", "soundfile"]
 # ///
 """The tests of scripts/fxmatch.py: each command gets something with a known answer, and then a fault that it has to find. Nothing here needs Rust: ours is played by
 a formula. Needs ngspice. How the commands do on Phase-Se68 is in notes/fxmatch.md."""
 import contextlib, io, pathlib, sys, tempfile, types, unittest
 import numpy as np
+import soundfile as sf
 import fxmatch, spice
 
 # so fast that its steps don't show, and short, as these circuits ring for a few milliseconds
@@ -137,5 +138,274 @@ class Curve(Case):
     def test_knobs(self):
         for wrong, said in {"other": "there are usual", "usual,ohm=1": "no knob ohm", "usual,ohms": "changed as", "usual,ohms=1/2": "1 numbers, not 2"}.items():
             with self.assertRaisesRegex(SystemExit, said): self.run_it("curve", "coil", wrong)
+
+def bender(third=.2, source="AC 1"):
+    return f"a curve\nVi in 0 DC 0 {source}\nB1 o 0 V = v(in) + 0.1*v(in)^2 + {third}*v(in)^3\nR1 o 0 1k\n"
+class Drive(Case):
+    def play(self, curve):
+        self.unit("bend", spice.Unit(net=bender, out="v(o)", settings={"usual": {"third": .2}}, plays=("", ""), settle=.01, volts=(.1, 1)), lambda unit, jobs: [curve(x, **k) for k, x, _ in jobs])
+        return self.run_it("drive", "bend", "usual", "--hz", "1000", "--within", "0.5")
+    def test_known_harmonics(self):
+        right = lambda x, third: x + .1 * x ** 2 + third * x ** 3
+        ok, said = self.play(right)
+        self.assertTrue(ok, said)
+        # of x^3 a quarter is the third harmonic and three quarters the first; of x^2 half is the second
+        first = 1 + .75 * .2
+        second, third = (20 * np.log10(x / first) for x in (.05, .05))
+        self.assertIn(f"(1, [{first:.4f}, {second:.1f}, {third:.1f}", said)
+        for fault in (lambda x, third: right(x, .23), lambda x, third: 1.1 * right(x, third), lambda x, third: right(x, third) + .05 * x ** 4):
+            ok, said = self.play(fault)
+            self.assertFalse(ok, said)
+    def test_the_other_side_and_upside_down(self):
+        # each has the same harmonics in dB
+        for fault, said_so in ((lambda x, third: x - .1 * x ** 2 + third * x ** 3, "harmonic 2 is turned the other way"), (lambda x, third: -(x + .1 * x ** 2 + third * x ** 3), "the tone is upside down")):
+            ok, said = self.play(fault)
+            self.assertTrue(not ok and said_so in said, said)
+    def test_late_is_no_fault(self):
+        ok, said = self.play(lambda x, third: (lambda y: np.r_[np.zeros(7), y[:-7]])(x + .1 * x ** 2 + third * x ** 3))
+        self.assertTrue(ok, said)
+    def test_high_harmonics(self):
+        # a ninth harmonic alone, 40 dB down at 1 V
+        ok, said = self.play(lambda x, third: x + .1 * x ** 2 + third * x ** 3 + .0115 * np.cos(9 * np.arccos(np.clip(x, -1, 1))) * (np.abs(x).max() > .5))
+        self.assertFalse(ok, said)
+    def test_a_high_one_turned(self):
+        seventh = lambda x: np.cos(7 * np.arccos(np.clip(x, -1, 1))) * (np.abs(x).max() > .5) * .0316
+        ngspice, rate = fxmatch.drawing_tone, 96_000
+        # the drawing has it too, the other way
+        self.addCleanup(setattr, fxmatch, "drawing_tone", ngspice)
+        def with_it(net, out, hz, settle):
+            h = ngspice(net, out, hz, settle)
+            if abs(h[0]) > .5: h[6] += .0316 * (h[0] / abs(h[0])) ** 7
+            return h
+        fxmatch.drawing_tone = with_it
+        said = [self.play(lambda x, third: x + .1 * x ** 2 + third * x ** 3 + s * seventh(x))[1] for s in (1, -1)]
+        self.assertEqual(sorted("harmonic 7 is turned" in s for s in said), [False, True], said)
+    def test_hum(self):
+        ok, said = self.play(lambda x, third: x + .1 * x ** 2 + third * x ** 3 + .01 * np.sin(2 * np.pi * 100 * np.arange(len(x)) / 96_000))
+        self.assertTrue(not ok and "ours hums by itself" in said and "at 100 Hz" in said, said)
+    def test_silence(self):
+        with self.assertRaisesRegex(SystemExit, "ours is silent"): self.play(lambda x, third: 0 * x)
+    def test_what_folds_back(self):
+        """A hard clipper, whose 19th harmonic of 5002 Hz comes back at 962 Hz."""
+        self.assertIn("5002 Hz: 0.1 V -", said := self.play(lambda x, third: np.clip(x, -.5, .5))[1])
+        soft, loud = (float(x) for x in said.split("5002 Hz: 0.1 V ")[1].split("\n")[0].split(", 1 V "))
+        x = np.clip(np.sin(2 * np.pi * 5002 * np.arange(48_000) / 96_000), -.5, .5)
+        y = np.abs(np.fft.rfft(x * np.blackman(48_000)))[:10_000]
+        lines = 2 * np.arange(len(y)); beside = np.abs(lines - 5002 * np.round(lines / 5002)) > 8
+        self.assertAlmostEqual(loud, 20 * np.log10(y[beside].max() / y[2501]), 0)
+        self.assertLess(soft, -100)
+
+class Fit(Case):
+    def setUp(self): self.unit("coil", spice.Unit(net=lambda ohms, henries=.4, more=1, source="AC 1": coil(ohms * more, henries, source), out="v(o)", settings={"usual": {"ohms": 1000}, "damped": {"ohms": 4000}}))
+    def points(self, ohms, henries=.5):
+        hz = np.geomspace(300, 8000, 15)
+        return self.file("# source: made here\n" + "".join(f"{f:.2f} {x:.3f}\n" for f, x in zip(hz, spice.db(np.abs(textbook(hz, ohms, henries))))))
+    def test_it_finds_the_coil(self):
+        ok, said = self.run_it("fit", "coil", f"usual={self.points(1000)}", "--free", "henries=0.1:2", "--hold", f"damped={self.points(4000)}", "--starts", "3")
+        self.assertTrue(ok, said)
+        self.assertRegex(said, r"\nhenries (500|499\.\d*|500\.\d*)m: anything from 49\d.* to 50\d")
+    def test_what_cannot_be_told(self):
+        # two parts of which only the product shows
+        ok, said = self.run_it("fit", "coil", f"usual={self.points(1000)}", "--free", "henries=0.1:2", "ohms=300:3000", "more=0.3:3", "--starts", "4")
+        self.assertTrue(not ok and "ohms" in said.split("NOT SETTLED")[0].splitlines()[-1] and "nothing was held back" in said, said)
+        # and a range that hasn't the real one in it
+        ok, said = self.run_it("fit", "coil", f"usual={self.points(1000)}", "--free", "henries=0.1:0.45", "--starts", "2")
+        self.assertTrue(not ok and "at the end of where it may go" in said, said)
+    def test_a_part_that_hardly_matters(self):
+        # a load of about 100 kOhm across 1 kOhm: a tenth of a dB is a wide range, and one start is enough to say so
+        self.unit("loaded", spice.Unit(net=lambda load=1e5, source="AC 1": coil(1000, .5, source) + f"R2 o 0 {load}\n", out="v(o)", settings={"usual": {}}))
+        ok, said = self.run_it("fit", "loaded", f"usual={self.points(1000)}", "--free", "load=1e4:1e7", "--starts", "2")
+        self.assertTrue(not ok and "load" in said and "NOT SETTLED" in said, said)
+    def test_only_the_limits_hold_it(self):
+        ok, said = self.run_it("fit", "coil", f"usual={self.points(1000)}", "--free", "ohms=900:1150", "more=0.9:1.15", "henries=0.2:1", "--hold", f"damped={self.points(4000)}", "--starts", "2")
+        self.assertTrue(not ok and said.count("NOT SETTLED") == 2, said)
+    def test_points_it_cannot_make(self):
+        steep = self.file("# source: made here\n" + "".join(f"{f:.0f} {-20 * np.log2(f / 300):.1f}\n" for f in np.geomspace(300, 8000, 15)))
+        ok, said = self.run_it("fit", "coil", f"usual={steep}", "--free", "henries=0.1:2", "--starts", "2")
+        self.assertTrue(not ok and "the drawing doesn't make these points" in said, said)
+    def test_names(self):
+        with self.assertRaisesRegex(SystemExit, "has no henrys: it has ohms, henries"): self.run_it("fit", "coil", f"usual={self.points(1000)}", "--free", "henrys=0.1:2")
+    def test_what_is_held_back_is_looked_at(self):
+        ok, said = self.run_it("fit", "coil", f"usual={self.points(1000)}", "--free", "henries=0.1:2", "--hold", f"damped={self.points(4000, .8)}", "--starts", "3")
+        self.assertTrue(not ok and "doesn't hold" in said, said)
+
+SR = 48_000
+def plucked(seconds=4., hz=(98, 147, 196)):
+    t = np.arange(int(seconds * SR)) / SR
+    x = sum(np.sin(2 * np.pi * f * k * t + k) / k * np.exp(-t * (.3 + .1 * k)) for f in hz for k in range(1, 25))
+    return .15 * x * np.minimum(1, t / .002) + 1e-5 * np.random.default_rng(1).normal(size=len(t))
+def filtered(x, gain):
+    size = 2 * len(x)
+    return np.fft.irfft(np.fft.rfft(x, size) * gain(np.fft.rfftfreq(size, 1 / SR)), size)[:len(x)]
+class Sound(Case):
+    def wav(self, name, x):
+        if not hasattr(self, "folder"):
+            d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.folder = pathlib.Path(d.name)
+        sf.write(self.folder / f"{name}.wav", x, SR, subtype="FLOAT")
+        return str(self.folder / f"{name}.wav")
+
+class Pair(Sound):
+    def setUp(self):
+        self.x = plucked()
+        self.effect = lambda x: 2 * filtered(x, lambda f: 1 / (1 + 1j * f / 2000))
+        self.dry, self.wet = self.wav("dry", self.x), self.wav("wet", np.r_[np.zeros(37), self.effect(self.x)[:-37]])
+    def against(self, ours, *more):
+        ok, said = self.run_it("pair", self.dry, self.wet, self.wav("ours", ours), "--within", "1", *more)
+        rows = {l[:17].strip(): [float(v) if v != "." else None for v in l[17:].split()] for l in said.splitlines() if l.startswith("  ") and "octave" not in l}
+        return ok, said, rows
+    def test_the_same(self):
+        ok, said, _ = self.against(self.effect(self.x))
+        self.assertTrue(ok, said)
+        # its low-pass is two samples late by itself
+        self.assertIn("the real one: 39 samples (0.81 ms) behind", said)
+        self.assertIn("can't be told apart here", said)
+        self.assertIn("How loud it is can't be told", said)
+        self.assertNotIn("louder, which", said)
+    def test_loudness_only_where_it_was_kept(self):
+        self.assertIn("ours is -6.0 dB louder", self.against(.5 * self.effect(self.x), "--levels-kept")[1])
+    def test_a_band(self):
+        ok, said, rows = self.against(filtered(self.effect(self.x), lambda f: np.where((f > 1500) & (f < 2700), 2, 1)))
+        self.assertAlmostEqual(rows["all"][5] - rows["all"][3], 6, delta=1)
+        self.assertFalse(self.run_it("pair", self.dry, self.wet, str(self.folder / "ours.wav"), "--within", "0.5")[0])
+    def test_a_moment(self):
+        y = self.effect(self.x); y[len(y) // 2:] *= .5
+        ok, said, rows = self.against(y)
+        times = [np.mean([v for v in x if v is not None]) for name, x in rows.items() if name.endswith(" s")]
+        self.assertTrue(not ok and times[1] - times[2] > 5, said)
+    def test_the_loudest_octave(self):
+        """Its fault stays with it, and isn't laid to all the others."""
+        loud = lambda x: filtered(x, lambda f: np.where((f > 88) & (f < 177), 2, 1))
+        rows = self.against(loud(self.effect(self.x)))[2]
+        self.assertAlmostEqual(rows["all"][1], 6, delta=1)
+        self.assertLess(max(abs(v) for v in rows["all"][3:7]), 1)
+    def test_upside_down(self):
+        ok, said, _ = self.against(-self.effect(self.x))
+        self.assertTrue(not ok and "UPSIDE DOWN" in said, said)
+    def test_how_loud_it_was(self):
+        """Ours presses what is loud, and the sound has loud and soft notes in no order."""
+        x = np.concatenate([g * plucked(1) for g in (1, .1, .3, .05, 1, .2, .05, .5)])
+        size = np.repeat([1, .1, .3, .05, 1, .2, .05, .5], SR)
+        self.dry, self.wet = self.wav("dry", x), self.wav("wet", x)
+        ok, said, rows = self.against(x * np.where(size > .25, .5, 1))
+        mean = lambda name: np.mean([v for k, x in rows.items() if name in k for v in x[2:6] if v is not None])
+        self.assertTrue(not ok and mean("softest") - mean("loudest") > 4, said)
+        self.assertNotIn("can't be told apart here", said)
+    def test_hiss(self):
+        """The recording hisses above 5 kHz, where ours has nothing: no fault of ours. But a hiss of ours that it hasn't is one."""
+        hiss = filtered(np.random.default_rng(3).normal(size=len(self.x)) * .004, lambda f: f > 5700)
+        self.wet = self.wav("wet", self.effect(self.x) + hiss)
+        ok, said, _ = self.against(self.effect(self.x))
+        self.assertTrue(ok and "little but hiss round 8000, 16000 Hz" in said, said)
+        # ours hisses much louder
+        ok, said, rows = self.against(self.effect(self.x) + 10 * hiss)
+        self.assertTrue(not ok and rows["all"][8] > 10, said)
+    def test_noise_as_the_sound(self):
+        x = np.random.default_rng(7).normal(size=3 * SR) * .1
+        self.dry, self.wet = self.wav("dry", x), self.wav("wet", x)
+        ok, said, rows = self.against(filtered(x, lambda f: 1 / (1 + 1j * f / 500)))
+        self.assertTrue(not ok and rows["all"][3] - rows["all"][8] > 20, said)
+        self.assertTrue(self.against(x)[0])
+    def test_upside_down_and_distorted(self):
+        """So hard that the dry sound can't tell the side."""
+        bent = lambda x: np.tanh(200 * x) + .3 * np.tanh(200 * x) ** 2
+        self.wet = self.wav("wet", bent(self.x))
+        self.assertTrue(self.against(bent(self.x))[0])
+        ok, said, _ = self.against(-bent(self.x))
+        self.assertTrue(not ok and "UPSIDE DOWN" in said, said)
+    def test_too_loud_where_levels_were_kept(self): self.assertFalse(self.against(10 * self.effect(self.x), "--levels-kept")[0])
+    def test_overtones_are_no_hiss(self):
+        """A low E with loud overtones all the way up, 82 Hz apart."""
+        t = np.arange(3 * SR) / SR
+        x = .02 * sum(np.sin(2 * np.pi * 82.4 * k * t + k * k) / k ** .3 for k in range(1, 200)) * np.exp(-.3 * t)
+        self.dry, self.wet = self.wav("dry", x), self.wav("wet", x)
+        ok, said, rows = self.against(filtered(x, lambda f: np.where((f > 1414) & (f < 5657), 4, 1)))
+        self.assertTrue(not ok and "hiss" not in said and rows["all"][5] > 10 and rows["all"][6] > 10, said)
+    def test_far_behind(self):
+        n = int(.3 * SR)
+        self.wet = self.wav("wet", np.r_[np.zeros(n), self.effect(self.x)[:-n]])
+        ok, said, _ = self.against(self.effect(self.x))
+        self.assertTrue(ok and f"{n + 2} samples" in said, said)
+        # and told how far
+        self.assertIn("as you say", self.against(self.effect(self.x), "--late", str(n + 2))[1])
+    def test_both_sides(self):
+        both = self.wav("both", np.stack([self.effect(self.x), -.8 * self.effect(self.x)], 1))
+        self.assertIn("BEWARE", self.run_it("pair", self.dry, both)[1])
+        self.assertNotIn("BEWARE", self.run_it("pair", self.dry, both, "--channel", "1")[1])
+    def test_silence(self):
+        with self.assertRaisesRegex(SystemExit, "is silent"): self.against(0 * self.x)
+    def test_no_effect_is_told(self): self.assertIn("hardly nearer to it than no effect", self.against(self.x)[1])
+    def test_what_does_not_belong(self):
+        other = np.random.default_rng(5).normal(size=len(self.x)) * .1
+        self.assertIn("can't tell how late", self.run_it("pair", self.dry, self.wav("other", other))[1])
+    def test_how_loud_it_went_in(self):
+        """A clipper that was given peaks of 0.3 V."""
+        clip = lambda x: np.tanh(10 * x)
+        self.unit("clip", spice.Unit(net=None, out="", settings={"usual": {}}, plays=("", "")), lambda unit, jobs: [clip(x) for _, x, _ in jobs])
+        wet = self.wav("clipped", .5 * clip(.3 * self.x / np.abs(self.x).max()))
+        ok, said = self.run_it("pair", self.dry, wet, "--unit", "clip", "--volts", "0.03", "0.1", "0.3", "1", "--within", "0.5")
+        self.assertTrue(ok and "below: 0.3 V" in said, said)
+        self.assertIn("try further", self.run_it("pair", self.dry, wet, "--unit", "clip", "--volts", "0.03", "0.1")[1])
+        self.assertIn("makes no difference", self.run_it("pair", self.dry, wet, "--unit", "clip", "--volts", "0.001", "0.002")[1])
+
+class Movement(Sound):
+    def setUp(self): self.x = plucked(5, (110, 165)); self.dry = self.wav("dry", self.x)
+    def swept(self, hz=2., at=0., backwards=False, up=.2, low=.0004, deep=.0014, wet=.5, x=None):
+        """A notch that is quick to go up and slow to come down: the sound against itself, a little later."""
+        x = self.x if x is None else x
+        t = np.arange(len(x)) / SR
+        turn = (hz * t + at) % 1
+        if backwards: turn = 1 - turn
+        late = low + deep * np.where(turn < up, 1 - turn / up, (turn - up) / (1 - up))
+        return (1 - wet) * x + wet * np.interp(t - late, t, x)
+    def against(self, ours, real=None):
+        return self.run_it("movement", self.wav("real", self.swept() if real is None else real), self.wav("ours", ours), "--dry", self.dry)
+    def test_the_same_movement(self):
+        ok, said = self.against(self.swept(at=.37))
+        self.assertTrue(ok and "the real one: 2.00 turns" in said and "they move alike" in said, said)
+    def test_up_as_down(self):
+        """A sweep that is its own backwards is told by its partials."""
+        ok, said = self.against(self.swept(at=.37, up=.5), self.swept(up=.5))
+        self.assertTrue(ok and "says nothing as both go up as they go down" in said, said)
+    def test_backwards(self):
+        ok, said = self.against(self.swept(backwards=True))
+        self.assertTrue(not ok and "a wrong movement would do" in said, said)
+    def test_up_as_down_for_quick_up(self): self.assertFalse(self.against(self.swept(up=.5))[0])
+    def test_another_range(self): self.assertFalse(self.against(self.swept(low=.0002, deep=.0004))[0])
+    def test_speed(self):
+        for hz, said_so in ((2.6, "ours is 1.30 times as fast"), (4, "ours is 2.00 times as fast")):
+            ok, said = self.against(self.swept(hz=hz))
+            self.assertTrue(not ok and said_so in said, said)
+    def test_depth(self):
+        ok, said = self.against(self.swept(wet=.1))
+        self.assertTrue(not ok and "times as deep" in said, said)
+    def test_any_speed(self):
+        # at 7.5 a turn is 50 looks, so that some of the 64 moments are never seen; at 5 the dry chord has a trace of the same speed
+        for hz in (5, 7.5): self.assertIn(f"the real one: {hz:.2f} turns", (got := self.against(self.swept(hz=hz, at=.3), self.swept(hz=hz)))[1]); self.assertTrue(*got)
+    def test_short(self):
+        self.dry = self.wav("dry", self.x[:SR // 2 + 5000])
+        with self.assertRaisesRegex(SystemExit, "too short"): self.against(self.swept()[:SR // 2 + 5000], self.swept()[:SR // 2 + 5000])
+    def test_fast(self):
+        self.assertIn("the real one: 9.00 turns", self.run_it("movement", self.wav("real", self.swept(hz=9)), "--dry", self.dry)[1])
+        # its partials are 55 Hz apart, and at 12 turns a second they blur: it may not know, but it may not say 6 or 4
+        self.assertRegex(self.run_it("movement", self.wav("real", self.swept(hz=12)), "--dry", self.dry)[1], "the real one: (12.00 turns|can't tell)")
+    def test_long(self):
+        x = plucked(40, (110, 165)); t = np.arange(len(x)) / SR
+        x = x * np.exp(.35 * t.clip(0, 30))
+        ok, said = self.run_it("movement", self.wav("real", self.swept(hz=1.37, x=x)), "--dry", self.wav("dry", x))
+        self.assertTrue(ok and "1.37 turns" in said, said)
+    def test_nothing_moves(self):
+        ok, said = self.run_it("movement", self.dry)
+        self.assertTrue(not ok and "can't tell" in said, said)
+    def test_strings_that_beat(self):
+        """Two strings a little apart, through something that only bends."""
+        t = np.arange(len(self.x)) / SR
+        x = sum(np.sin(2 * np.pi * (f * k + b) * t + k) / k * np.exp(-.2 * t) for f in (110, 165) for k in range(1, 12) for b in (0, 2)) * .1
+        bent = self.wav("bent", np.tanh(3 * x))
+        ok, said = self.run_it("movement", bent, "--dry", self.wav("dry", x))
+        self.assertTrue(not ok and "strings beat" in said or "can't tell. Nothing" in said, said)
+        self.assertIn("strings that beat with each other pass", self.run_it("movement", bent)[1])
+    def test_too_few(self):
+        t = np.arange(4 * SR) / SR
+        with self.assertRaisesRegex(SystemExit, "5 are needed"): self.run_it("movement", self.wav("few", sum(np.sin(2 * np.pi * f * t) for f in (200, 530, 910, 1500)) * .1))
 
 if __name__ == "__main__": unittest.main()
