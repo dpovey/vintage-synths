@@ -20,7 +20,7 @@ Build the synth of the Synthi A's size first, with a matrix that any size can us
 - **Its colour is its strength:** white 1 ± 5 %, fixed for each hole; red exactly 1; green 0.19 ± 5 %.
 - **A column adds up its pins.** The original's columns are weighted averages: with no buffer behind it, each pin loads the others. Averaging would make every level depend on every
   other pin in the column. We took what the known buffering modification gives, a true sum.
-- **Rows are in volts,** those of EMS's handbook, and each column reads them at its own scale: 0.32 V an octave for oscillators 1 and 2, 0.26 for oscillator 3, 0.2 for the filter, 15 dB a volt for the channels.
+- **Rows are in volts,** those of EMS's handbook or [of its circuits](gride71.md), and each column reads them at its own scale: 0.32 V an octave for oscillators 1 and 2, 0.26 for oscillator 3, 0.2 for the filter, 15 dB a volt for the channels.
 - **A pin fades in and out** within 30 ms, so it can be moved while the synth sounds.
 - **The matrix costs the same with any pins:** every column always adds up all 16 rows ([F-233](findings.md#grid-e71-based-on-the-ems-synthi-a)).
 
@@ -42,8 +42,8 @@ doesn't hear the filter goes before it and needs no guess. Measured on a tone th
 
 Loops from CHANNEL 1 or 2 or the springs back to the filter, from the filter through the envelope shaper and then the ring modulator back to it, into any frequency, and of the oscillators into each other, still have the late step. The loop that matters most, the filter's own resonance, is solved without any delay.
 
-**Bounded: every row stops at 5 V,** softly for the springs and channels; the filter's and the ring modulator's stop where [their](gride71.md#the-filter-part-by-part) [amplifiers](gride71.md#the-ring-modulator-part-by-part) do, at −5.9 and +7.4 V and at about −5 and +6.6 V with tones; the keyboard's pitch, the row the sequencer shares with the stick, and the sum in a column stop at 15 V. A value that isn't a finite number becomes 0. All 256 pins
-at once drive the channels to their limit and hold them there. The output has no direct current, so that is silence after a thump, until pins come out.
+**Bounded: every row stops at 5 V,** softly for the springs and channels; the filter's and the ring modulator's stop where [their](gride71.md#the-filter-part-by-part) [amplifiers](gride71.md#the-ring-modulator-part-by-part) do, at −5.9 and +7.4 V and at about −5 and +6.6 V with tones; the oscillators' waves reach −5.4 and +3 V; the keyboard's pitch, the row the sequencer shares with the stick, and the sum in a column stop at 15 V. A value that isn't a finite number becomes 0. All 256 pins
+at once drive the rows to their limits and hold them there. The channels and the output pass no direct current, so that is silence after a thump, until pins come out.
 
 | Other way | Why not |
 |---|---|
