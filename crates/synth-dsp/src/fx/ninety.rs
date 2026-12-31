@@ -21,7 +21,7 @@ const ZENER_OHMS: f64 = 443.0;
 const LOAD_A: f64 = 38.2e-6;
 
 /// What the circuit's pot goes from and to.
-pub const SPEED: [f32; 2] = [0.1341, 10.07];
+pub const SPEED: [f32; 2] = [0.134, 10.07];
 
 pub const INFO: Info = Info {
     id: "ninety",
@@ -55,6 +55,11 @@ struct Ninety {
     /// The version, as its switch goes over.
     block: Option<f32>,
     glide: f32,
+    /// Samples since the last that wasn't silent, and how much of what the circuit then still says is let out: the sweep itself comes through at -85 dB or less, and would keep it
+    /// from ever resting.
+    silent: usize,
+    open: f32,
+    tail: usize,
 }
 impl Ninety {
     fn new(sr: f32) -> Self {
@@ -63,7 +68,7 @@ impl Ninety {
         started.take_over(&oscillator);
         let volts = oscillator.step(INFO.knobs[0].default)[0];
         oscillator.take_over(&started);
-        Self { rate: Default::default(), path: Path::new([oscillator.wiper(), volts], 2.0 * sr as f64), oscillator, started, volts, slope: 0.0, left: 0, every, block: None, glide: pole(16.0, sr) }
+        Self { rate: Default::default(), path: Path::new([oscillator.wiper(), volts], 2.0 * sr as f64), oscillator, started, volts, slope: 0.0, left: 0, every, block: None, glide: pole(16.0, sr), silent: 0, open: 1.0, tail: (TAIL_S * sr) as usize }
     }
 }
 
@@ -91,7 +96,9 @@ impl Effect for Ninety {
                 let y = self.path.process([a[k], b[k]].map(|x| (x * FULL_V) as f64));
                 for i in 0..2 { out[i][k] = y[i] as f32 / FULL_V }
             }
-            (*l, *r) = (self.rate[0].down(out[0]), self.rate[1].down(out[1]));
+            if l.abs().max(r.abs()) < HUSH { self.silent += 1 } else { (self.silent, self.open) = (0, 1.0) }
+            if self.silent > self.tail { self.open = (self.open - 1e-3).max(0.0) }
+            (*l, *r) = (self.rate[0].down(out[0]) * self.open, self.rate[1].down(out[1]) * self.open);
         }
     }
     /// The mixer is part of the circuit.
@@ -107,7 +114,7 @@ impl Effect for Ninety {
         self.oscillator.take_over(&self.started);
         self.volts = self.oscillator.step(INFO.knobs[0].default)[0];
         self.oscillator.take_over(&self.started);
-        (self.slope, self.left, self.block) = (0.0, 0, None);
+        (self.slope, self.left, self.block, self.silent, self.open) = (0.0, 0, None, 0, 1.0);
     }
 }
 

@@ -36,15 +36,19 @@ BLOCK's feedback makes a peak of 9 dB between them, and leaves the upper notch o
 
 | SPEED | Lower notch | Upper notch |
 |---|---|---|
-@@SWEEP
+| 0.13 Hz | 138 Hz to 1.3 kHz | 0.80 to 7.6 kHz |
+| 1.2 Hz | 164 Hz to 1.3 kHz | 0.96 to 7.4 kHz |
+| 10 Hz | 466 to 974 Hz | 2.7 to 5.7 kHz |
+
+That is SCRIPT; BLOCK's upper notch is about a sixth lower.
 
 ### Where the sources differ, and what decided
 
 | Question | The sources | Ours | Why |
 |---|---|---|---|
-| The resistor beside each transistor | the redraw of the script board: 22 k. ElectroSmash and later boards: 24 k. The NomNom: 27 k and a pot | 22 k as SCRIPT, 24 k as BLOCK | each from a drawing of that version. It moves the lowest notch by 3 % |
+| The resistor beside each transistor | the redraw of the script board: 22 k. ElectroSmash and later boards: 24 k. The NomNom: 27 k and a pot | 22 k as SCRIPT, 24 k as BLOCK | each from a drawing of that version. It moves the lowest notch by 4 % |
 | Half the supply | the NomNom, built: 4.32 V. The redraw's prototype: 4.4. The paper: about 5, the zener's printed voltage | 4.32 V | measured on a finished one; a 5.1 V zener at 0.5 mA, a fortieth of its test current, falls short |
-| How firm that is | no source says. A 5.1 V zener gives way by about 0.2 V for each factor e in current | 443 Ω | it moves the notches by up to 10 % where the sweep is lowest, less elsewhere |
+| How firm that is | no source says. A 5.1 V zener gives way by about 0.2 V for each factor e in current | 443 Ω | it doesn't move the notches, and leaves them 45 dB deep or more |
 | The fastest speed | the drawing gives 10 turns a second. The paper's clone made about 5 | 10 | the clone's kit has another oscillator and depth network; 10 k where 4.7 is drawn would give 5.4 |
 | Which chips? | script: 741s. Later: TL062s | ideal in the stages, stops of a 741 at the input and in the oscillator | with 741s everywhere the notches move by at most 2 %, and tones up to 1 V keep their harmonics within 0.4 dB |
 
@@ -59,11 +63,20 @@ What one step either way does, SCRIPT at the slowest speed, with the trimmer set
 
 | Changed | Lower notch | Upper notch |
 |---|---|---|
-@@SPREAD
+| nothing | 138 Hz to 1.31 kHz | 0.80 to 7.6 kHz |
+| shut by 1.3 or 3.5 V, not 2.18 | the same | the same |
+| 0.8 mA for a volt squared, not 1.21 | 112 to 888 Hz | 0.66 to 5.2 kHz |
+| 1.6 mA | 162 Hz to 1.71 kHz | 0.94 to 10.0 kHz |
+| four that differ by 25 mV from one to the next | 118 Hz to 1.30 kHz | 0.84 to 7.6 kHz |
+| four that differ by 100 mV | 121 Hz to 1.21 kHz | 1.37 to 7.5 kHz |
+| the trimmer 20 mV lower | 69 Hz to 1.24 kHz | 0.41 to 7.2 kHz |
+| the trimmer 20 mV higher | 206 Hz to 1.38 kHz | 1.20 to 8.0 kHz |
+| the oscillator's chip stops at 0.5 and 8.5 V, not 1 and 8, with the trimmer as it is | 64 Hz to 1.39 kHz | 0.37 to 8.1 kHz |
+| it stops at 1.5 and 7.5 V | 223 Hz to 1.22 kHz | 1.30 to 7.1 kHz |
 
 So the volts that shut them don't matter once the trimmer is set, what they conduct for a volt squared scales the range, and four that differ among themselves still give two notches, in other places.
 
-**The trimmer** has no right setting on any drawing. Builders set it for the deepest and most even sweep: as low as it goes without the transistors staying shut. Ours leaves them 0.02 V from there at the slowest speed. The upper notch then starts at about 0.75 kHz, as the paper's figure 8 seems to show. Its highest is 3.4 kHz there and @@HIGH in ours: the clone has another network at the gates, so this can't settle which is right for an original.
+**The trimmer** has no right setting on any drawing. Builders set it for the deepest and most even sweep: as low as it goes without the transistors staying shut. Ours leaves them 0.02 V from there at the slowest speed. The upper notch then starts at 0.80 kHz, about where the paper's figure 8 seems to have it, 0.75. Its highest is about 3.4 kHz there and 7.6 in ours: the clone has another network at the gates, so this can't settle which is right for an original.
 
 **Loud sounds bend, and that is the circuit.** The transistors are resistors only for a tenth of a volt or so. A tone of 200 Hz at 0.5 V, near the lowest point of the sweep, comes out with its second harmonic 15 dB below it as SCRIPT and 10 as BLOCK; with the gates 0.15 V higher, one at 0.3 V has it 45 below.
 
@@ -73,9 +86,9 @@ So the volts that shut them don't matter once the trimmer is set, what they cond
 |---|---|---|
 | Two versions in one? | yes, a switch | they differ in five resistors |
 | The Phase 45 on the same switch? | no | its input amplifies, its transistors are fed back, its oscillator hangs on other volts, and its mixer is two resistors. It is a pedal of its own |
-| The tick | left out | each time the oscillator turns round, its chip pulls at half the supply. ngspice has it at @@TICK at the output |
+| The tick | left out | each time the oscillator turns round, its chip pulls at half the supply. ngspice has it at about 4 mV at the output, 48 dB below full scale, if it turns in 5 ms |
 | Mono or stereo? | two circuits, one oscillator | a wide sound stays wide |
-| How fine are the steps? | 2 a sample | what folds back is @@FOLD |
+| How fine are the steps? | 2 a sample | with a full-scale tone, what folds back is 71 dB or more below it at 1.1 and 3.1 kHz, 59 at 5 kHz and 48 at 9 kHz |
 | Digital full scale is how loud? | 1 V at the jack, an assumption | as [Phase-Se68](phase-se68.md#decisions) |
 | A lamp, and the version's switch | ours | the originals had neither; ours needs to show its state |
 | On the effects board of every synth? | no, a plug-in only | another effect [wouldn't fit](pitch-shifter.md#decisions) |

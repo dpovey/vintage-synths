@@ -30,6 +30,6 @@ The sound and the sweep both come from the original's circuit, calculated part b
 - The original has no lamp and no switch for the version.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
 - When nothing plays, the sweep waits where it was; the original's goes on.
-- It takes @@COST.
+- It takes 4 to 6 % of one core of an M5 Pro while something plays, up to 9 with loud noise.
 
 [Where each value is from, and how well it fits](../../notes/phase-mx74.md).

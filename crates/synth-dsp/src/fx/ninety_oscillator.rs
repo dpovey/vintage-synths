@@ -26,8 +26,10 @@ pub(super) fn wiper(least: f64) -> f64 {
     gate - (LOWEST - gate) * TO_WIPER / TO_SWEEP
 }
 
-/// How fast it turns with the pot at these ohms.
-pub(super) const TURNS: [(f32, f32); 2] = [(0.0, 10.07), (500e3, 0.1341)];
+/// How fast it turns with the pot at these ohms, as the test `how_fast_it_turns` prints it.
+pub(super) const TURNS: [(f32, f32); 13] = [
+    (0.0, 10.0747), (1000.0, 8.6404), (2000.0, 7.5780), (4000.0, 6.1025), (7000.0, 4.7423), (12000.0, 3.4743), (20000.0, 2.4444), (35000.0, 1.5786), (60000.0, 0.9963), (100e3, 0.6281), (180e3, 0.3618), (300e3, 0.2212), (500e3, 0.1340),
+];
 /// The other way round.
 fn pot(hz: f32) -> f64 {
     let i = TURNS.iter().skip(1).position(|t| t.1 <= hz).unwrap_or(TURNS.len() - 2);
