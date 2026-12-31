@@ -2,7 +2,7 @@
 # dependencies = ["numpy"]
 # ///
 """The LA-2A's two circuits in ngspice, typed from the schematic in its manual of 1966: the amplifier, and the side chain that drives the glowing panel. Then the
-circuits that the plug-in plays against them. notes/comp-te65.md has the sources. Needs `ngspice` on the path (brew install ngspice).
+circuits that the plug-in plays against them. notes/comp-te62.md has the sources. Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/leveler_circuit.py            all the tables but `wiring`
   uv run scripts/leveler_circuit.py NAME...    only these: rest, gain, dirt, drive, tested

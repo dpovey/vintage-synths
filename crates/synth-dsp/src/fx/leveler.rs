@@ -1,5 +1,5 @@
 //! A leveling amplifier of the mid 1960s: a glowing panel beside a light sensor turns the sound down, a side chain of three valves drives the panel, and four
-//! more make up the level. After the circuit, solved part by part; `notes/comp-te65.md` says which value is from where, and what is ours.
+//! more make up the level. After the circuit, solved part by part; `notes/comp-te62.md` says which value is from where, and what is ours.
 //!
 //! What goes in reaches the sensor through one resistor, so the sensor's ohms are the whole of the leveling. The side chain hears the sound behind it, after it was
 //! turned down: a loop, which goes round once in a sample of the host's.
@@ -19,6 +19,7 @@ pub const INFO: Info = Info {
         Knob { id: "limit", name: "Limit", min: 0.0, max: 1.0, default: 0.0, power: 1.0, unit: Unit::Step },
         Knob { id: "emphasis", name: "Emphasis", min: 0.0, max: 1.0, default: 0.0, power: 1.0, unit: Unit::Share },
         Knob { id: "link", name: "Link", min: 0.0, max: 1.0, default: 1.0, power: 1.0, unit: Unit::Step },
+        // the output with 0 at +10 dBm, how much it turns down, the output with 0 at +4
         Knob { id: "meter", name: "Meter", min: 0.0, max: 2.0, default: 1.0, power: 1.0, unit: Unit::Step },
     ],
     make: |sr| Box::new(Leveler::new(sr)),
@@ -34,6 +35,8 @@ const MOST: f32 = 10.0;
 const HAND_HZ: f32 = 16.0;
 /// The input transformer: 600 Ohm to 60 kOhm.
 const STEP_UP: f64 = 10.0;
+/// Below this it lets nothing through, in hertz: what stands still, the original's never passes on. Where a real one's bass ends isn't known, so this is far below hearing.
+const STILL_HZ: f32 = 2.0;
 /// R6, between it and the sensor.
 const SERIES: f64 = 1.0 / 68e3;
 /// R7, between the side chain's tap and the sensor: in the way for LIMIT, bridged for COMPRESS.
@@ -60,6 +63,9 @@ struct Leveler {
     full: f64,
     /// R7, from the side chain's tap to the sensor.
     tap: f64,
+    /// What stands still in each side's sound, and how fast that follows.
+    still: [f32; 2],
+    settle: f32,
     /// To twice the host's rate and back, unless that is high already.
     rate: Option<[Doubled; 2]>,
     amplifier: Amplifier,
@@ -83,7 +89,7 @@ impl Leveler {
         let twice = sr < 80e3;
         let rate = sr as f64 * if twice { 2.0 } else { 1.0 };
         Self {
-            rate: twice.then(Default::default), full, tap: TAP, amplifier: Amplifier::new(rate), chain: Path::chain(sr as f64), glows: [Glow::new(sr as f64); 2], cells: [Sensor::dark(); 2], step: 1.0 / sr,
+            rate: twice.then(Default::default), full, tap: TAP, still: [0.0; 2], settle: pole(STILL_HZ, sr), amplifier: Amplifier::new(rate), chain: Path::chain(sr as f64), glows: [Glow::new(sr as f64); 2], cells: [Sensor::dark(); 2], step: 1.0 / sr,
             hands: None, glide: pole(HAND_HZ, sr), needle: Needle::new(sr), reduction: 0.0,
         }
     }
@@ -106,7 +112,11 @@ impl Effect for Leveler {
                 fresh = false;
             }
             let (peak, up, link) = (taper(hands[0]) as f64, taper(hands[1]) as f64, 0.5 * hands[4] as f64);
-            let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
+            let mut x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
+            for (x, still) in x.iter_mut().zip(&mut self.still) {
+                *still += (*x - *still) * self.settle;
+                *x -= *still;
+            }
             // the sensors hold still for a sample of the host's
             let shares: [[f64; 2]; 2] = std::array::from_fn(|i| divided(self.cells[i].siemens() as f64, tap * hands[2] as f64));
             let volts = x.map(|x| x as f64 * full * STEP_UP);
@@ -126,9 +136,10 @@ impl Effect for Leveler {
             };
             [*l, *r] = y;
             // the more it turns down, the further the needle falls from 0
-            let loud = y[0].abs().max(y[1].abs()) as f64 * full / ZERO_VU;
+            let loud = (y[0].abs().max(y[1].abs()) as f64 * full / ZERO_VU) as f32 * Needle::SINE;
             let least = shares[0][1].min(shares[1][1]) / dark;
-            self.needle.step(if shown < 0.5 { loud as f32 * Needle::SINE } else if shown < 1.5 { least as f32 } else { loud as f32 * Needle::SINE * 0.501 });
+            // for 0 at +10 dBm it takes 6 dB more than for 0 at +4
+            self.needle.step(if shown < 0.5 { loud * 0.501 } else if shown < 1.5 { least as f32 } else { loud });
             self.reduction = least as f32;
         }
     }
@@ -144,6 +155,7 @@ impl Effect for Leveler {
     }
     fn clear(&mut self) {
         if let Some(rate) = &mut self.rate { for r in rate { r.clear() } }
+        self.still = [0.0; 2];
         self.amplifier.clear();
         self.chain.clear();
         for g in &mut self.glows { g.clear() }

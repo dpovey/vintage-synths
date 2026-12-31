@@ -1,13 +1,15 @@
-# Comp-Te65: how it is made
+# Comp-Te62: how it is made
 
-A leveling amplifier based on the Teletronix LA-2A: a glowing panel beside a light sensor turns the sound down. How to use it is in the [manual](../plugins/compte65/README.md).
-The name: Te for Teletronix, 65 for December 1965, the date on the drawing that it follows. Diagram: [comp-te65-flow.html](comp-te65-flow.html); select a box for what the original does and what ours does.
+A leveling amplifier based on the Teletronix LA-2A: a glowing panel beside a light sensor turns the sound down. How to use it is in the [manual](../plugins/compte62/README.md).
+The name: Te for Teletronix, 62 for the year of the first ones, [by Universal Audio's history](https://help.uaudio.com/hc/en-us/articles/215779663). The circuit is that of a later one: the drawing is of December 1965, in a manual of 1966, and has R37, the trimmer that EMPHASIS stands for.
+Diagram: [comp-te62-flow.html](comp-te62-flow.html); select a box for what the original does and what ours does.
 
 ## Sources
 
 | Source | Gives |
 |---|---|
 | Teletronix, [manual of the LA-2A](https://tile.loc.gov/storage-services/master/mbrs/recording_preservation/manuals/Teletronix%20Model%20LA-2A%20Leveling%20Amplifier.pdf), 1966, with the drawing S-1014-1: "the drawing" | every part of the circuit, volts at rest, distortion, frequency response, how fast it is said to be |
+| Universal Audio, [manual of the 2-LA-2](https://manualmachine.com/universalaudio/2la2/20051275-user-manual), 2008, a later unit with two channels | how fast its makers say that a T4 cell is |
 | General Electric's data sheets ET-T3030, ET-T985 and ET-T1288A | the curves of the valves 12AX7A, 12BH7A and 6AQ5A |
 | Norman Koren, [Improved vacuum tube models for SPICE simulations](https://www.normankoren.com/Audio/Tubemodspice_article.html) | the valves' equation |
 | Simionato and Fasciani, [recordings of an LA-2A](https://www.kaggle.com/datasets/riccardosimionato/optical-dynamic-range-compressors-la-2a-cl-1b), CC BY-SA 4.0: "the recorded unit" | dry and compressed sound at 11 places of PEAK REDUCTION, in COMPRESS and LIMIT. The light cell is fitted to four of them |
@@ -19,7 +21,7 @@ No published measurement of a T4 cell by itself was found, in papers or in the p
 
 | Part | Values | Ours |
 |---|---|---|
-| Input | a transformer, 600 Ω to 60 kΩ | an exact 1:10 |
+| Input | a transformer, 600 Ω to 60 kΩ | an exact 1:10, and nothing below 2 Hz: a sound's offset doesn't reach the valves' curve |
 | Divider | 68 k, then the sensor to ground, with GAIN and PEAK REDUCTION, 100 k each, beside it; LIMIT puts 2.7 k between the side chain's tap and the sensor | a formula |
 | Amplifier | both halves of a 12AX7A, then a 12BH7A as a follower of two halves; feedback over all, with the trimmer C4 | [its curve and its response](#the-amplifier), from the circuit in [`leveler_circuit.rs`](../crates/synth-dsp/src/fx/leveler_circuit.rs) |
 | Output | a transformer, 15 kΩ to 600 Ω | an exact 5:1 into 600 Ω, with 300 H across the primary |
@@ -53,11 +55,12 @@ From about 2 dB below full scale the valves' grids carry current, which moves th
 |---|---|---|---|
 | Which is LIMIT? | the drawing has R7 in the circuit for LIMIT. Red handwriting on the scan says the opposite | R7 in the circuit for LIMIT | with it the side chain hears more than the amplifier gets, so the sound is held more firmly. The recorded unit does the same in the mode that its makers call LIMIT |
 | How large is R7? | the drawing: 2.7 k. The recorded unit behaves as with about 1.2 k | 2.7 k | the drawing. From 10 dB down, our LIMIT turns down 1 to 4 dB more than that unit |
-| How fast does it answer? | the manual says 10 µs in one place and about 10 ms in another | about 2 ms | the recorded unit falls by 8 dB within 3 ms |
-| How long does it hold on? | 0.5 to 5 s, or 1 to 15 | half in under 0.1 s, 1 dB left after half a second | [the recorded unit](#the-cell) |
+| How fast does it answer? | the manual of 1966 says 10 µs, that of the later 2-LA-2 about 10 ms | about 2 ms | the recorded unit falls by 8 dB within 3 ms |
+| How long does it hold on? | half for 0.06 s, the rest for 0.5 to 5 s; the 2-LA-2's manual says 1 to 15 | half in under 0.1 s, 1 dB left after half a second | [the recorded unit](#the-cell) |
 | C11, from the last valve to the panel | the drawing: 0.01 µF. The reissue: 0.1 | 0.01 | the drawing |
 | Where stands C4? | a trimmer, 50 to 380 pF | 100 pF | flat within 0.2 dB from 20 Hz to 15 kHz; the manual asks for 0.1 |
-| Which year? | encyclopaedias give 1962, the maker of the reissue "mid 1960s", the drawing December 1965 | 65 | what we follow is the drawing |
+| How much does it make up? | the manual of 1966: 40 ± 1 dB. The drawn parts: about 45, with ideal transformers | 45 | the drawing's parts. Real transformers lose something; how much isn't known. Only GAIN's mark for the same level moves |
+| Which year is in the name? | Universal Audio's history: 1962. The drawing: December 1965 | 62 | a name has the instrument's year |
 
 ## The cell
 
@@ -87,8 +90,20 @@ The panel is an electroluminescent sheet, a capacitor that glows as its voltage 
 
 What is left of SignalTrain's sound after ours is taken away is 21 to 27 dB below it. For the test file above it is 9 to 14 dB; we haven't found out what makes the difference. `scripts/leveler_match.py DRY COMPRESSED --reduction fit --volts 2.49` does the same for any pair of files.
 
-**Where it is off:** at PEAK REDUCTION 9 and 10 loud bass is turned down up to 6 dB too much, and at 3 the gain moves half as much as the recorded one.
-**It forgets sooner than the manual says.** After five seconds that were turned down by 18 dB, half of the decibels are back after 45 ms, 1 dB is left after 0.7 s and 0.3 dB after 1.4 s; after a hundredth of a second it is 15 ms, 0.4 s and 1.1 s. The recorded unit is as quick. A real cell also remembers for minutes, by what is said of it; the recordings are too short to show that.
+**Where it is off:** at PEAK REDUCTION 9 and 10 loud bass is turned down up to 6 dB too much. At 3 the gain moves by 1.0 dB, the recorded one by 2.2.
+
+Something in the recorded unit may run out at the top: where it turns down most, a tenth of the test file, its LIMIT adds only 0.4 to 2 dB to COMPRESS from 6 up. We tried three causes on the open loop, each fitted anew to the same four places:
+
+| Tried | The fit's cost | COMPRESS 10 | LIMIT 9 | LIMIT 10 |
+|---|---|---|---|---|
+| ours | 19 800 | 1.48 | 2.88 | 5.38 |
+| no light from volts that stand still | 22 100 | 1.51 | 3.26 | 6.03 |
+| a sensor that lets no more through than a limit | 19 600 | 1.46 | 2.84 | 5.20 |
+| a panel that glows no brighter than a limit | 17 100 | 1.31 | 2.59 | 4.68 |
+
+The numbers are dB rms on the test file; an open loop shows a larger error than the closed one. The first makes it worse. A panel with a limit helps a little and explains a small part, so ours has none.
+
+**It forgets sooner than the manual says.** After five seconds that were turned down by 18 dB, half of the decibels are back after 45 ms, 1 dB is left after 0.7 s and 0.3 dB after 1.4 s; after a hundredth of a second it is 15 ms, 0.4 s and 1.1 s. The recorded unit is as quick. After two seconds ours remembers nothing. A real cell is said to remember for minutes; the recordings are too short to show that.
 
 ## Decisions
 
@@ -104,14 +119,16 @@ What is left of SignalTrain's sound after ours is taken away is 21 to 27 dB belo
 
 ## What was checked
 
-By the tests in `crates/synth-dsp/src/fx/leveler_tests.rs`, `glow.rs` and `vu.rs`, `scripts/leveler_circuit.py` and the check `compte65` in `scripts/check.sh`:
+By the tests in `crates/synth-dsp/src/fx/leveler_tests.rs`, `glow.rs` and `vu.rs`, `scripts/leveler_circuit.py` and the check `compte62` in `scripts/check.sh`:
 
 - **ngspice,** a simulator that shares no code with ours, with a netlist typed from the drawing: gains of both circuits within 0.03 dB from 20 Hz to 15 kHz, and eleven tones, far into clipping, within 0.3 % in level and 0.5 dB in every harmonic louder than −80 dB.
 - **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places, but for the pots, which ours leaves out of the circuits, and 1 kΩ that it has before the side chain's first grid.
+- **The meter:** each of its three positions, within 0.1 dB of the level that comes out or of what is turned down.
+- **An offset** of full scale in the input changes the level by less than 0.1 dB, and 20 Hz comes out as loud as 1 kHz within 0.2.
 - **The manual's figures.** Distortion is 0.07 % at +9 dBm and 0.14 % at +15; the manual allows 0.35 % at +10 and 0.75 % at +16. Volts at rest are within 5 % of the drawing's at the plates, and within 0.1 V at the cathodes of the 12AX7A.
 - **Folding,** at 48 kHz: with the sound coming out 3 dB or more below full scale, what folds back is at least 55 dB below a tone. At −1 dB and above, where it clips, a tone of 15 kHz folds back 35 to 52 dB below itself, one of 9 kHz 79.
 - **Knobs** make no sound of their own above 80 dB below full scale, and a host's steps of 512 samples add little to what a smooth hand does.
-- **Rates** from 44.1 to 192 kHz: as loud, and as much turned down, within 0.1 dB up to 1 kHz. At 10 kHz a host at 44.1 or 48 kHz turns down 0.4 dB less than one at 192.
+- **Rates** from 44.1 to 192 kHz: as loud, and as much turned down, within 0.1 dB up to 1 kHz. High tones are turned down less by a slow host, whose few steps blunt the side chain: 0.4 dB at 10 kHz with little to turn down, and with a loud one of 12 kHz and PEAK REDUCTION at 70, 22.9 dB at 44.1 kHz against 24.8 at 96.
 - **What could throw it off:** noise ten times over full scale, the most that it lets in, with the knobs jumping, and input that is no number. Every sample was solved, and it came back to rest.
 - **Cost:** 5 to 6 % of one core of an M5 Pro for a chord in stereo, up to 10 % for white noise at full scale, 3 % while its tail lasts, and nothing at rest. Measured while the Mac did much other work.
 

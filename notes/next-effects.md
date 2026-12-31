@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Five are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md) and [Comp-Te65](comp-te65.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Five are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md) and [Comp-Te62](comp-te62.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -127,7 +127,7 @@ Our compressor is already modelled on one, the dbx 160 (F-264). It is a clean on
 |---|---|---|
 | [SignalTrain](https://huggingface.co/datasets/drscotthawley/SignalTrain-LA2A): an LA-2A at many settings of its main knob, with the dry sound | CC BY 4.0 | the LA-2A. It is one [archive of 20.7 GB](https://zenodo.org/records/3824876), packed so that no single file can be fetched from it |
 | [An LA-2A and a CL 1B](https://www.kaggle.com/datasets/riccardosimionato/optical-dynamic-range-compressors-la-2a-cl-1b), dry and compressed, at 11 places of the knob, 1.2 GB | CC BY-SA 4.0 | the LA-2A's light cell is fitted to it |
-| [Five excerpts of SignalTrain](https://csteinmetz1.github.io/tcn-audio-effects/), 10 s each | CC BY 4.0 | the check of Comp-Te65 |
+| [Five excerpts of SignalTrain](https://csteinmetz1.github.io/tcn-audio-effects/), 10 s each | CC BY 4.0 | the check of Comp-Te62 |
 | [EGFxSet](https://egfxset.github.io/): 690 single guitar notes, dry and through 12 effects ([paper](https://ccrma.stanford.edu/~iran/papers/Pedroza_et_al_ISMIR_2022.pdf)) | [CC BY 4.0](vintage-choruses.md#ce-3) | ProCo RAT2 (made in 2010, so after the LM308: it can't check that chip's part in the sound), Ibanez Tube Screamer Mini, Boss BD-2, Boss CE-3, MXR Phase 45, and a Mooer E-Lady, a copy of the Electric Mistress. Its echoes are a digital pedal's, its reverbs an amplifier's. `scripts/fxmatch.py fetch` gets single notes. The Phase 45 in it goes round 1.92 times a second and the CE-3 2.16. Each effect has one setting, and the files' levels were evened out, so it can't show how loud each came out |
 | ToneTwist: a [Big Muff Pi](https://zenodo.org/records/10891515) of a version not said, and a [home-made one](https://zenodo.org/records/10797916), guitar and bass, dry and through it | CC BY-NC 4.0: to measure with, not to pass on | the [Big Muff](fuzz-eh70.md#against-recordings-of-a-real-one), at one setting of SUSTAIN |
 

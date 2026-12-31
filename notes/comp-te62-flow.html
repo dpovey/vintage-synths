@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Comp-Te65: turned down by light</title>
+<title>Comp-Te62: turned down by light</title>
 <style>
 :root{
   --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
@@ -58,11 +58,11 @@ h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
 </div>
 <script>
 const W=162,H=54,X=[8,196,384,572],R=i=>16+i*92;
-// id, column, row, title, subtitle, kind, the original, Comp-Te65, inputs, outputs, decision, check
+// id, column, row, title, subtitle, kind, the original, Comp-Te62, inputs, outputs, decision, check
 const N=[
-["in",0,0,"Sound in","left and right","split","One line input of 600 ohms, through a transformer that makes ten times the volts.","Both sides, each through a unit of its own. The transformer is an exact 1:10.","The track","Divider","Full scale is a peak of 13.8 V, so the usual studio level of +4 dBu is at \u221218 dB: our assumption","1:10 follows from the drawing's type number"],
+["in",0,0,"Sound in","left and right","split","One line input of 600 ohms, through a transformer that makes ten times the volts.","Both sides, each through a unit of its own. The transformer is an exact 1:10, and lets nothing below 2 Hz through.","The track","Divider","Full scale is a peak of 13.8 V, so the usual studio level of +4 dBu is at \u221218 dB: our assumption","1:10 follows from the drawing's type number"],
 ["div",1,0,"Divider","68 k and the sensor","ok","One resistor, and the sensor to ground: the less the sensor resists, the less is left. LIMIT puts 2.7 k between the side chain's tap and the sensor.","The same resistors, solved as a formula.","Sound in, light sensor","GAIN, side chain","R7 is 2.7 k as drawn. The recorded unit behaves as with about 1.2 k","LIMIT against recordings: 0.80 dB rms with 2.7 k, 0.69 with 1.2 k"],
-["amp",2,0,"Valve amplifier","12AX7A and 12BH7A","ok","Two stages and a follower of two halves, with feedback round all of it: 46 dB, and hardly any distortion.","Its curve, which a test takes from the solved circuit, between filters for its treble and bass, at twice the host's rate.","GAIN","Sound out","A table, not solved: solved, it alone takes 22 % of a core. It differs only from 2 dB below full scale","the solved circuit: 50 dB below the sound; that against ngspice: gain within 0.03 dB"],
+["amp",2,0,"Valve amplifier","12AX7A and 12BH7A","ok","Two stages and a follower of two halves, with feedback round all of it: 46 dB, and hardly any distortion.","Its curve, which a test takes from the solved circuit, between filters for its treble and bass, at twice the host's rate.","GAIN","Sound out","A table, not solved: solved, it alone takes 22 % of a core. From 2 dB below full scale it clips a little differently","the solved circuit: what differs is about 45 dB below the sound or less; that against ngspice: gain within 0.03 dB"],
 ["out",3,0,"Sound out","and the meter","split","A 5:1 transformer to the line. A VU meter on the panel.","An exact 5:1, with the primary's 300 H as the only bass loss. The meter's needle takes 0.3 s, as the standard says.","Valve amplifier","The host","The transformers' iron doesn't saturate in ours","the recorded unit has at most 0.1 % of third harmonic from it, at 30 Hz"],
 ["side",2,1,"Side chain","12AX7A and 6AQ5A","ok","PEAK REDUCTION sets how much of the sound gets here. R37 on the back takes bass out of it. Two valves swing the panel by up to 100 V and more.","The circuit, solved part by part, with valves fitted to General Electric's data sheets. R37 is EMPHASIS on the panel.","Divider","Glowing panel","The panel is 1 nF: no source gives it, and 0.2, 2 and 4 nF fit worse","ngspice: gain within 0.03 dB, harmonics of loud tones within 0.5 dB"],
 ["panel",2,2,"Glowing panel","light by volts","split","An electroluminescent sheet inside the T4 cell.","Light grows with the power of 4.5 of the volts, and is weaker below 240 Hz.","Side chain","Light sensor","Fitted to a recording: four settings of COMPRESS","settings and sounds that were kept out: 0.5 to 0.9 dB rms"],
@@ -82,7 +82,7 @@ function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttrib
  lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
  p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
  const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
- p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6]||"Nothing to compare.","Comp-Te65",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6]||"Nothing to compare.","Comp-Te62",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
 N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
  add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
  add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);

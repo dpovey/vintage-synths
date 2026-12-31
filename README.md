@@ -45,6 +45,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 
 | | Effect | Based on | What it is |
 |---|---|---|---|
+| [<img src="demo/small/compte62.png" width="200" alt="Comp-Te62">](plugins/compte62/README.md) | [Comp-Te62](plugins/compte62/README.md) | Teletronix LA-2A | a leveling amplifier: valves, and a light sensor that turns the sound down; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/phasese68.png" width="200" alt="Phase-Se68">](plugins/phasese68/README.md) | [Phase-Se68](plugins/phasese68/README.md) | Shin-ei Uni-Vibe | the pulsing phaser of the late 1960s, moved by a light bulb that can't quite keep up; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/fuzzeh70.png" width="200" alt="Fuzz-Eh70">](plugins/fuzzeh70/README.md) | [Fuzz-Eh70](plugins/fuzzeh70/README.md) | Electro-Harmonix Big Muff | a fuzz pedal with a long sustain that plays from its circuit, in four versions; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/tape70.png" width="200" alt="Tape-70">](plugins/tape70/README.md) | [Tape-70](plugins/tape70/README.md) | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed |
@@ -53,14 +54,13 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/pitchev75.png" width="200" alt="Pitch-Ev75">](plugins/pitchev75/README.md) | [Pitch-Ev75](plugins/pitchev75/README.md) | Eventide H910 Harmonizer | two pitch shifters with delay and feedback: widens, shimmers and climbs; not yet tried in Logic |
 | [<img src="demo/small/talke76.png" width="200" alt="Talk-E76">](plugins/talke76/README.md) | [Talk-E76](plugins/talke76/README.md) | EMS Vocoder (5000) | a bigger vocoder: 22 bands, a patchboard of many pins, a pitch extractor and a frequency shifter; not yet tried in Logic |
 | [<img src="demo/small/talke77.png" width="200" alt="Talk-E77">](plugins/talke77/README.md) | [Talk-E77](plugins/talke77/README.md) | EMS Vocoder 2000 | makes a chord or another synth speak with a voice; not yet tried in Logic |
-| [<img src="demo/small/compte65.png" width="200" alt="Comp-Te65">](plugins/compte65/README.md) | [Comp-Te65](plugins/compte65/README.md) | Teletronix LA-2A | a leveling amplifier: valves, and a light sensor that turns the sound down; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/drivepc79.png" width="200" alt="Drive-Pc79">](plugins/drivepc79/README.md) | [Drive-Pc79](plugins/drivepc79/README.md) | ProCo Rat | a distortion pedal, from slight grit to nearly a fuzz, that plays from its circuit; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/wahdu82.png" width="200" alt="Wah-Du82">](plugins/wahdu82/README.md) | [Wah-Du82](plugins/wahdu82/README.md) | Dunlop Cry Baby GCB-95 | a wah that plays from its circuit, moved by the mouse, automation or a foot pedal over MIDI; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/chorusr82.png" width="200" alt="Chorus-R82">](plugins/chorusr82/README.md) | [Chorus-R82](plugins/chorusr82/README.md) | the chorus in the Roland Juno-60 | a slow or a faster stereo chorus |
 
 ## How close to the originals
 
-Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-K79, Drum-R80, Hybrid-R87, Sample-F83, Chorus-R82, Ensemble-A74, Phase-Se68 and Comp-Te65 have been
+Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-K79, Drum-R80, Hybrid-R87, Sample-F83, Chorus-R82, Ensemble-A74, Phase-Se68 and Comp-Te62 have been
 [checked against recordings of the originals](notes/recordings.md), and the drums of Drum-Ob80 and Drum-L82 fitted to measurements of the originals' sounds. The rest have not been compared with an original, and no synth has been patch by patch. The end of each manual says what was measured and
 what was left out. Frankensynth-26 has no original to compare with.
 
@@ -161,7 +161,7 @@ designs, and [the findings](notes/findings.md) with their evidence.
 - Code, presets and [our logo](logo/README.md) here: MIT.
 - The sounds of Drum-Ob80 and Drum-L82: ours, MIT, and free recordings of drums, CC0 ([Drum-Ob80's](plugins/drumob80/SOURCES.md), [Drum-L82's](plugins/druml82/SOURCES.md)).
 - The guitar in `demo/guitar-chords.wav` and `demo/guitar-lead.wav`, cut from [Guitar-TECHS](https://zenodo.org/records/14963133) by Pedroza Villalobos, Taheri, Abreu, Corey and Roman (2025), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); and the recordings of Phase-Se68, Fuzz-Eh70, Wah-Du82 and Drive-Pc79 with it, changed by those effects and an amplifier.
-- The voice in `demo/talke77-voice.wav`, and in the recordings of Talk-E76, Talk-E77 and Comp-Te65, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
+- The voice in `demo/talke77-voice.wav`, and in the recordings of Talk-E76, Talk-E77 and Comp-Te62, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
   editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,
   `crates/synth-panel/fonts`). [THIRD-PARTY.txt](THIRD-PARTY.txt) has every notice, and is in the installers and behind About in the app.

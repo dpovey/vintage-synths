@@ -1,4 +1,4 @@
-//! Comp-Te65: a leveling amplifier, based on the Teletronix LA-2A. The sound is `synth_dsp::fx::leveler`.
+//! Comp-Te62: a leveling amplifier, based on the Teletronix LA-2A. The sound is `synth_dsp::fx::leveler`.
 
 use synth_dsp::fx::{Slot, leveler};
 use synth_dsp::tape::Song;
@@ -20,11 +20,11 @@ synth_plugin::settings! {
     }
 }
 
-struct CompTe65;
+struct CompTe62;
 
-impl Unit for CompTe65 {
-    const NAME: &'static str = "Comp-Te65";
-    const CLAP_ID: &'static str = "dev.dpvy.compte65";
+impl Unit for CompTe62 {
+    const NAME: &'static str = "Comp-Te62";
+    const CLAP_ID: &'static str = "dev.dpvy.compte62";
     const DESCRIPTION: &'static str = "Leveling amplifier, based on the Teletronix LA-2A";
     const IDS: &'static [&'static str] = IDS;
     type Params = SynthParams;
@@ -33,7 +33,7 @@ impl Unit for CompTe65 {
     fn panel() -> Panel {
         let c = |i: Ix, label, kind| Control { index: i as usize, label, kind };
         Panel {
-            name: "Comp-Te65",
+            name: "Comp-Te62",
             tagline: "Leveling amplifier",
             size: (940, 250),
             style: FACEPLATE,
@@ -71,10 +71,10 @@ impl Unit for CompTe65 {
     }
 }
 
-synth_plugin::export_effect!(CompTe65);
+synth_plugin::export_effect!(CompTe62);
 
 #[cfg(test)]
 #[test]
 fn the_panel_shows_every_parameter() {
-    synth_plugin::outboard::Outboard::<CompTe65>::check_panel();
+    synth_plugin::outboard::Outboard::<CompTe62>::check_panel();
 }

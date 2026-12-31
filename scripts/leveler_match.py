@@ -1,7 +1,7 @@
 # /// script
 # dependencies = ["numpy", "scipy", "soundfile"]
 # ///
-"""Holds Comp-Te65 against a real leveling amplifier: a dry sound and the same through the unit, with where its knobs were. notes/comp-te65.md has what came out.
+"""Holds Comp-Te62 against a real leveling amplifier: a dry sound and the same through the unit, with where its knobs were. notes/comp-te62.md has what came out.
 
   uv run scripts/leveler_match.py DRY COMPRESSED --reduction 0.65 [--limit]       ours with PEAK REDUCTION there (0 to 1)
   uv run scripts/leveler_match.py DRY COMPRESSED --reduction fit [--limit]        looks for the place of ours that comes closest, as no two pots are alike

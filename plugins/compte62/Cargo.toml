@@ -1,6 +1,6 @@
 [package]
-name = "compte65"
-description = "Comp-Te65: a leveling amplifier with a light sensor and seven valves, based on the Teletronix LA-2A."
+name = "compte62"
+description = "Comp-Te62: a leveling amplifier with a light sensor and seven valves, based on the Teletronix LA-2A."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,5 +1,5 @@
 //! The leveling amplifier's two circuits, part by part: the valve amplifier from GAIN to the output transformer, and the side chain from PEAK REDUCTION to the
-//! glowing panel. `leveler` plays the second as it is, and the first by what it does to a sound. `notes/comp-te65.md` says where each value is from.
+//! glowing panel. `leveler` plays the second as it is, and the first by what it does to a sound. `notes/comp-te62.md` says where each value is from.
 use crate::circuit::{Circuit, GROUND};
 use crate::solver::{In, Out, Pentode, Triode, Which};
 use crate::steps::{Steps, Written};

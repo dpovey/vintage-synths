@@ -275,6 +275,38 @@ fn moved_in_silence_it_is_there_at_once() {
     println!("{far:.1e} apart");
     assert!(far < 1e-3 * most(&b));
 }
+/// METER's three positions: the output with 0 VU at +10 dBm, by how much it turns down, and the output with 0 VU at +4, which is -18 dB here.
+#[test]
+fn the_meter_shows_what_its_switch_says() {
+    let shown = |reduction: f32, meter: f32| {
+        let mut u = Leveler::new(48e3);
+        let y = through(&mut u, [reduction, 0.14, 0.0, 0.0, 1.0, meter], &sine(48e3, 1000.0, 10f64.powf(-18.0 / 20.0), 3.0));
+        (db(u.needle() as f64), rms(&y[96_000..]) + 3.01, u.reduction() as f64)
+    };
+    let [ten, turned, four] = [0.0, 1.0, 2.0].map(|meter| shown(0.0, meter));
+    println!("a tone out at {:.2} dB of full scale: at +10 {:.2} VU, at +4 {:.2}; turned down by nothing {:.2}", ten.1, ten.0, four.0, turned.0);
+    assert!((four.0 - (four.1 + 18.0)).abs() < 0.1 && (ten.0 - (ten.1 + 12.0)).abs() < 0.1 && turned.0.abs() < 0.05);
+    let (needle, _, down) = shown(0.5, 1.0);
+    println!("turned down by {down:.2} dB: {needle:.2} VU");
+    assert!(down > 3.0 && (needle + down).abs() < 0.1);
+}
+/// What stands still in a sound gets no further than the input transformer.
+#[test]
+fn an_offset_costs_nothing() {
+    let level = |offset: f32| {
+        let x: Vec<f32> = sine(48e3, 1000.0, 0.1, 3.0).iter().map(|x| x + offset).collect();
+        let mut u = Leveler::new(48e3);
+        let y = through(&mut u, [0.4, 0.3, 0.0, 0.0, 1.0, 1.0], &x);
+        (rms(&y[96_000..]), u.reduction())
+    };
+    let (clean, offset) = (level(0.0), level(1.0));
+    println!("{clean:.3?}, with an offset of 1 {offset:.3?}");
+    assert!((clean.0 - offset.0).abs() < 0.1);
+    let x = sine(48e3, 20.0, 0.01, 3.0);
+    let lost = rms(&through(&mut Leveler::new(48e3), [0.0, 0.14, 0.0, 0.0, 1.0, 1.0], &x)[96_000..]) - rms(&through(&mut Leveler::new(48e3), [0.0, 0.14, 0.0, 0.0, 1.0, 1.0], &sine(48e3, 1000.0, 0.01, 3.0))[96_000..]);
+    println!("20 Hz against 1 kHz: {lost:.2} dB");
+    assert!(lost.abs() < 0.2);
+}
 /// A host at any rate gets the same leveling and the same tone.
 #[test]
 fn every_rate_sounds_the_same() {
@@ -283,6 +315,13 @@ fn every_rate_sounds_the_same() {
         let y = through(&mut u, [0.4, 0.4, 0.0, 0.0, 1.0, 1.0], &sine(sr, hz, 0.25, 2.0));
         (rms(&y[(1.9 * sr) as usize..]), u.reduction() as f64)
     });
+    let shrill = [44.1e3, 48e3, 96e3, 192e3].map(|sr| {
+        let mut u = Leveler::new(sr as f32);
+        through(&mut u, [0.7, 0.2, 0.0, 0.0, 1.0, 1.0], &sine(sr, 12_000.0, 0.5, 2.0));
+        u.reduction()
+    });
+    println!("12 kHz at -6 dB, with much to turn down, at 44.1, 48, 96 and 192 kHz: {shrill:.1?} dB down");
+    assert!((shrill[0] - shrill[3]).abs() < 3.0);
     let first = at(48e3);
     for sr in [44.1e3, 88.2e3, 96e3, 192e3] {
         let y = at(sr);
@@ -339,7 +378,7 @@ fn it_answers_quickly_and_forgets_slowly() {
     });
     for (attack, times) in back { assert!(attack < 20 && times[0] < 200 && times[2] > 4 * times[0] && times[3] > 500) }
 }
-/// How much it turns down: what `notes/comp-te65.md` and the manual say of the knobs.
+/// How much it turns down: what `notes/comp-te62.md` and the manual say of the knobs.
 #[test]
 fn the_knobs_do_what_the_manual_says() {
     for level in [-30.0, -20.0, -15.0, -10.0, 0.0] {

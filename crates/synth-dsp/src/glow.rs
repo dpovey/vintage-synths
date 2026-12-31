@@ -3,7 +3,7 @@
 //! charges free in it, which find each other again within some milliseconds, unless they first fall into a trap. A trap gives its charge back only slowly, so
 //! after much light the sensor goes on conducting for seconds, the longer the more was caught.
 //!
-//! The values are fitted to a recording of one unit; `notes/comp-te65.md` says how, and how well they do with what was kept out of the fit.
+//! The values are fitted to a recording of one unit; `notes/comp-te62.md` says how, and how well they do with what was kept out of the fit.
 
 use std::f64::consts::TAU;
 

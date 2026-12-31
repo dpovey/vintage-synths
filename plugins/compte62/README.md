@@ -1,10 +1,10 @@
-# Comp-Te65
+# Comp-Te62
 
-A leveling amplifier for voices, basses and whole tracks: it turns loud parts down with next to no trace, and has two knobs. The louder the sound, the brighter a small panel glows, and a light sensor beside it turns the sound down. It is based on the Teletronix LA-2A of the 1960s.
+A leveling amplifier for voices, basses and whole tracks: it turns loud parts down with next to no trace, and has two knobs. The louder the sound, the brighter a small panel glows, and a light sensor beside it turns the sound down. It is based on the Teletronix LA-2A of 1962.
 
-![Comp-Te65's panel: brushed metal with a large GAIN knob, a lit needle meter in the middle and a large PEAK REDUCTION knob](../../demo/compte65.png)
+![Comp-Te62's panel: brushed metal with a large GAIN knob, a lit needle meter in the middle and a large PEAK REDUCTION knob](../../demo/compte62.png)
 
-[demo/compte65-levels.m4a](../../demo/compte65-levels.m4a) has a bass with soft and hard notes in turn: as it is, in COMPRESS, and hard in LIMIT. Then a voice as it is, and in COMPRESS. The parts are about as loud as each other.
+[demo/compte62-levels.m4a](../../demo/compte62-levels.m4a) has a bass with soft and hard notes in turn: as it is, in COMPRESS, and hard in LIMIT. Then a voice as it is, and in COMPRESS. The parts are about as loud as each other.
 Not tried in Logic yet.
 
 ## Start here
@@ -30,9 +30,11 @@ Not tried in Logic yet.
 
 ## What differs from the original
 
-The side chain's valves are calculated part by part from the circuit in the maker's manual. The amplifier in the sound's path is so clean that ours is its calculated curve and frequency response, which agree with the circuit to 50 dB below the sound until 2 dB below full scale.
+The side chain's valves are calculated part by part from the circuit in the maker's manual. The amplifier in the sound's path is so clean that ours is its calculated curve and frequency response, which agree with the circuit to about 45 dB below the sound. In the last 2 dB below full scale, where it starts to clip, they differ more.
 The light cell is fitted to [recordings of a real unit](https://www.kaggle.com/datasets/riccardosimionato/optical-dynamic-range-compressors-la-2a-cl-1b). In five excerpts from [another one](https://csteinmetz1.github.io/tcn-audio-effects/), ours turns down by the same amount within 0.3 to 0.9 dB on average, once PEAK REDUCTION is set to match.
 
+- At PEAK REDUCTION 30 it does less than the recorded unit: there the loudness moved by 2.2 dB, with ours by 1.0. From 40 on they agree.
+- After two seconds ours has forgotten all it heard. A real light sensor is said to remember for minutes.
 - At the highest settings, loud bass is turned down up to 6 dB more than in the recorded unit, and so are loud sounds in LIMIT, up to 4 dB.
 - Ours is stereo. The original is mono, and two could be joined.
 - EMPHASIS is a screwdriver's trimmer on the original's back, and LINK a terminal there.
@@ -40,4 +42,4 @@ The light cell is fitted to [recordings of a real unit](https://www.kaggle.com/d
 - How loud a sound the original gets is up to the studio. Ours takes −18 dB in your music software as its usual level, +4 dBu.
 - It takes 5 to 6 % of one core of an M5 Pro for a chord, and up to 10 % for loud noise. Twenty seconds after the sound ends it takes nothing.
 
-[Where each value is from, and how well it fits](../../notes/comp-te65.md).
+[Where each value is from, and how well it fits](../../notes/comp-te62.md).

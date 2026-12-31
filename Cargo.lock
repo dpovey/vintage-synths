@@ -429,7 +429,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "compte65"
+name = "compte62"
 version = "0.3.0"
 dependencies = [
  "clap-wrapper",
