@@ -63,6 +63,7 @@ Write down:
 | Duo-A78 | | | | |
 | Quad-R78 | | | | |
 | Octa-Ob80 | | | | |
+| Octa-R81 | | | | |
 | Twin-Y77 | | | | |
 | Digi-Y83 | | | | |
 | Hybrid-R87 | | | | |

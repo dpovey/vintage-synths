@@ -218,7 +218,7 @@ $('sheet').addEventListener('click',choose);
 $('sheet').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();choose(e)}});
 $('about').addEventListener('input',e=>{
   if(e.target.id=='value'){changed[chosen]=2**+e.target.value;$('shown').textContent=unit(D.parts.find(p=>p.no==chosen),D.parts.find(p=>p.no==chosen).value*changed[chosen]);draw()}
-  else{const id=e.target.dataset.knob;knobs[id]=+e.target.value/10;e.target.nextElementSibling.textContent=SHOW[id](at(D[id],knobs[id])[0])}
+  else{const id=e.target.dataset.knob;knobs[id]=+e.target.value/10;const show=SHOW[id],[now]=at(D[id],knobs[id]);e.target.nextElementSibling.textContent=show(now)}
   curves()});
 $('about').addEventListener('click',e=>{if(e.target.id=='reset'){changed={};draw();about();curves()}else if(e.target.classList.contains('slope')){four=!!e.target.dataset.four;about();curves()}});
 draw();about();curves();
