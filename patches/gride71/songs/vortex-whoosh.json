@@ -7,9 +7,11 @@
   "demo": "60:1.1:2.6 55:.9:2.4",
   "cables": ["noise > filter_in", "osc1 > filter_in green", "trapezoid > osc1_freq green", "filter > env_in", "envelope > ch1", "envelope > reverb_in", "reverb > ch2", "key_pitch > osc1_freq"],
   "values": {
-    "noise_level": 1.0, "noise_colour": 0.55, "osc1_freq": 7.2, "osc1_ramp": 0.904, "osc1_shape": 0.5, "trapezoid": 0.9,
+    "tone2": 0.67,
+    "tone1": 0.67,
+    "noise_level": 0.919, "noise_colour": 0.69, "osc1_freq": 7.2, "osc1_ramp": 0.904, "osc1_shape": 0.5, "trapezoid": 0.9,
     "filter_freq": 8.2, "response": 0.552, "filter_level": 0.64,
     "attack": 1.0, "on": 0.25, "decay": 2.6, "env_level": 0.95, "reverb_mix": 0.75, "reverb_level": 0.8, "pan1": 0.35,
-    "pan2": 0.7, "level1": 0.663, "level2": 0.663
+    "pan2": 0.7, "level1": 0.34, "level2": 0.34
   }
 }
