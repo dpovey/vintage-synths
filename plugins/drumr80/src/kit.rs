@@ -6,7 +6,7 @@
 
 use synth_dsp::{
     Noise,
-    accent::audio_taper,
+    taper::audio_taper,
     chop::Chop,
     circuit::{Circuit, Filter, GROUND, Node},
     solver::{In, Module, Out, Side},

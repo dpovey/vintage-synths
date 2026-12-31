@@ -1,6 +1,7 @@
 //! Bass-R81, a bass synth with a step sequencer, based on the TB-303: parameters, the panel's layout, and the glue between host,
 //! hardware and voice.
 
+mod circuits;
 mod voice;
 
 use nih_plug::prelude::*;

@@ -9,7 +9,7 @@ use crate::{
 use std::marker::PhantomData;
 use synth_dsp::{
     Smooth,
-    accent::audio_taper,
+    taper::audio_taper,
     arp::Transport,
     oversample::Decimate2,
     overload,

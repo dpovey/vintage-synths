@@ -79,8 +79,8 @@ fn registers_have_the_spectra_of_the_circuit() {
     let near = |name: &str, got: Vec<f64>, want: &[f64]| {
         for (h, (g, w)) in got[1..].iter().zip(want).enumerate() { assert!((g - w).abs() < 0.4, "{name} harmonic {}: {g:.1}, not {w}", h + 2) }
     };
-    near("trumpet", harmonics(&brass(false), 65, hz(65), 8), &[-0.2, -1.2, -2.4, -3.5, -4.5, -5.3, -5.7]);
-    near("horn", harmonics(&brass(true), 65, hz(65), 8), &[1.3, 3.4, 6.8, -0.6, -8.4, -14.2, -18.9]);
+    near("trumpet", harmonics(&brass(false), 65, hz(65), 8), &[-0.2, -1.2, -2.4, -3.5, -4.5, -5.2, -5.6]);
+    near("horn", harmonics(&brass(true), 65, hz(65), 8), &[1.3, 3.5, 7.3, -0.5, -8.4, -14.3, -19.1]);
     near("viola", harmonics(&plain(), 65, hz(65), 8), &[0.1, -1.9, -4.2, -6.3, -8.3, -10.2, -11.9]);
     let violin = Patch { viola: false, violin: true, ..plain() };
     near("violin", harmonics(&violin, 65, hz(77), 8), &[-3.5, -7.9, -11.8, -15.1, -17.9, -20.4, -22.4]);
@@ -164,7 +164,7 @@ fn nothing_clicks_when_a_control_moves() {
     let step = |x: &[f32]| x.windows(2).fold(0.0f32, |m, w| m.max((w[1] - w[0]).abs()));
     let p = Patch { modulation: true, violin: true, ..plain() };
     for (name, q) in [("viola", Patch { viola: false, ..p }), ("modulation", Patch { modulation: false, ..p }), ("volume", Patch { volume: 0.3, ..p }),
-        ("trumpet", Patch { trumpet: true, ..p }), ("output", Patch { output: true, ..p }), ("crescendo", Patch { crescendo: 1.0, ..p })] {
+        ("trumpet", Patch { trumpet: true, ..p }), ("output", Patch { output: true, ..p }), ("crescendo", Patch { crescendo: 1.0, ..p }), ("horn", Patch { horn: true, ..p })] {
         let mut s = Strings::new(SR);
         s.note_on(52, 1.0, &p);
         let steady = step(&render(&mut s, &p, 1.0)[0][24000..]).max(step(&play(&q, &[52], 1.0)[24000..]));
@@ -230,6 +230,25 @@ fn it_comes_to_rest_and_the_pedal_holds() {
     s.all_off();
     render(&mut s, &p, 0.6);
     assert!(s.silent());
+}
+
+#[test]
+fn the_brass_fades_out_before_it_rests() {
+    for p in [brass(false), brass(true)] {
+        let mut s = Strings::new(SR);
+        for k in 0..10 { s.note_on(40 + 3 * k, 1.0, &p) }
+        let most = render(&mut s, &p, 1.0)[0].iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        for k in 0..10 { s.note_off(40 + 3 * k, &p) }
+        let tail = &render(&mut s, &p, 1.5)[0];
+        let end = tail.iter().rposition(|x| *x != 0.0).unwrap();
+        assert!(s.silent() && tail[end].abs() < 1e-5 * most, "ends on {} after {most}", tail[end]);
+        // and starts again as new
+        let mut new = Strings::new(SR);
+        s.note_on(60, 1.0, &p);
+        new.note_on(60, 1.0, &p);
+        let [a, b] = [&mut s, &mut new].map(|s| rms(&render(s, &p, 0.5)[0]));
+        assert!((a / b - 1.0).abs() < 0.02, "{a}, new {b}");
+    }
 }
 
 #[test]

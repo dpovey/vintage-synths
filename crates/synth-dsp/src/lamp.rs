@@ -10,9 +10,9 @@ const LIT_K: f32 = 1458.0;
 const LIT_W: f32 = 1.12;
 const ROOM_K: f32 = 300.0;
 /// Joules for each kelvin.
-const HEAT: f32 = 4.053e-5;
-/// How steeply its light grows with its heat, in kelvin: light of 630 nm by Wien's law.
-const COLOUR_K: f32 = 22_856.0;
+const HEAT: f32 = 4.167e-5;
+/// How steeply its light grows with its heat, in kelvin: light of 700 nm by Wien's law.
+const COLOUR_K: f32 = 20_614.0;
 
 #[derive(Clone, Copy)]
 pub struct Lamp {
@@ -60,7 +60,7 @@ pub struct Cell {
     /// What is left of its resistance in any light, in ohms.
     pub least: f32,
 }
-const LAW: f32 = 1.6411;
+const LAW: f32 = 2.0394;
 
 #[derive(Clone, Copy)]
 pub struct Sensor {

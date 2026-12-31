@@ -48,10 +48,11 @@ keep $W/phase.wav phasecm74-explosion
 # Phase-Se68: the plucked string of target/sounds as it is, in CHORUS at 1.3 Hz and in VIBRATO at 4.5 Hz; then the three chords as they are, and in CHORUS at its slowest. The website cuts it into equal parts
 python3 -c 'import sys; sys.path.insert(0, "scripts"); from sounds import sound; sound("guitar")'
 host Chorus-R82 aufx:Ch82 set Chorus=0 feed target/sounds/guitar.wav run 6.6 wav $W/string.wav
-host Phase-Se68 aufx:Ps68 set Intensity=0.85 set Speed=0.253 feed target/sounds/guitar.wav run 6.6 set Mode=1 set Intensity=0.7 set Speed=0.734 feed target/sounds/guitar.wav run 6.6 wav $W/throb1.wav
+host Phase-Se68 aufx:Ps68 set Intensity=0.85 set Speed=0.253 feed target/sounds/guitar.wav run 6.6 wav $W/throb1.wav
+host Phase-Se68 aufx:Ps68 set Mode=1 set Intensity=0.7 set Speed=0.734 feed target/sounds/guitar.wav run 6.6 wav $W/throb2.wav
 host Chorus-R82 aufx:Ch82 set Chorus=0 feed $W/saws.wav run 6.6 wav $W/chords.wav
-host Phase-Se68 aufx:Ps68 set Intensity=1 set Speed=0 feed $W/saws.wav run 6.6 wav $W/throb2.wav
-python3 - $W/throb.wav $W/{string,throb1,chords,throb2}.wav <<'P'
+host Phase-Se68 aufx:Ps68 set Intensity=1 set Speed=0 feed $W/saws.wav run 6.6 wav $W/throb3.wav
+python3 - $W/throb.wav $W/{string,throb1,throb2,chords,throb3}.wav <<'P'
 import sys, wave
 with wave.open(sys.argv[1], "wb") as w:
     w.setparams((2, 2, 48000, 0, "NONE", ""))

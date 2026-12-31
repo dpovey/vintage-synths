@@ -108,6 +108,26 @@ fn a_settled_module_is_as_new() {
     }
 }
 
+/// What a supply has charged stays charged, by `settle` and when the solver has given up.
+#[test]
+fn a_module_begins_again_where_it_was_told_to() {
+    let mut c = Circuit::default();
+    let input = c.source();
+    let a = stages(&mut c, input);
+    let out = loads(&mut c, a);
+    let mut m = Module::<3, 4, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(out, GROUND)], SR);
+    for i in 0..3 { m.charge(i, 1e-6 * (i + 1) as f64) }
+    let first = m.s;
+    m.begins_here();
+    for _ in 0..100 { m.process([2.0]); }
+    assert!(m.s != first);
+    m.settle();
+    assert_eq!(m.s, first);
+    for _ in 0..100 { m.process([2.0]); }
+    for _ in 0..STUCK { m.give_up() }
+    assert_eq!(m.s, first);
+}
+
 #[test]
 fn a_swept_resistor_is_a_resistor() {
     let build = |swept: bool| {
