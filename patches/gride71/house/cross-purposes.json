@@ -8,8 +8,8 @@
     "tone2": 0.67,
     "tone1": 0.67,
     "osc1_freq": 5.872, "osc1_ramp": 0.267, "osc1_sine": 0.836, "osc2_freq": 5.327, "osc2_tri": 0.871, "osc2_shape": 0.515,
-    "filter_freq": 6.6, "response": 0.55, "filter_level": 0.57, "touch": 0.9, "attack": 0.01, "on": 0.1, "decay": 0.9,
-    "env_level": 0.8, "reverb_mix": 0.8, "reverb_level": 0.6, "pan1": 0.42, "pan2": 0.7, "level1": 0.494,
-    "level2": 0.311
+    "filter_freq": 6.6, "response": 0.55, "filter_level": 0.57, "touch": 0.9, "attack": 0.004, "on": 0.05, "decay": 0.36,
+    "env_level": 1, "reverb_mix": 0.515, "reverb_level": 0.778, "pan1": 0.42, "pan2": 0.7, "level1": 0.564,
+    "level2": 0.356
   }
 }

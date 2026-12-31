@@ -1,0 +1,123 @@
+{
+ "made_from": "1a09b065f9f054f0",
+ "key": {
+  "newHeld": 60.493,
+  "newRest": -17.86,
+  "newSpike": 10.181,
+  "newShut": 7.05,
+  "newDip": 30.7,
+  "newLeast": -0.95907,
+  "oldHeld": 60.508,
+  "oldRest": -14.864,
+  "oldSpike": 7.5084,
+  "oldShut": 3.4,
+  "oldDip": 27.1,
+  "oldLeast": -0.95934,
+  "share": 59.419,
+  "attack": 29.49
+ },
+ "harmonics": {
+  "h2": -3.5295,
+  "h3": -6.5549,
+  "h4": -9.2168,
+  "h5": -11.377,
+  "h8": -17.042
+ },
+ "release": {
+  "short": 0.10294,
+  "shortHalf": 0.04575,
+  "middle": 0.23637,
+  "middleHalf": 0.095313,
+  "long": 2.1541,
+  "longHalf": 0.53756
+ },
+ "levels": {
+  "spread": 4.9466,
+  "old": 2.0863
+ },
+ "brass": {
+  "trumpetAt": 4401.6,
+  "trumpetLift": 20.791,
+  "hornAt": 1427,
+  "hornLift": 16.706
+ },
+ "amplifier": {
+  "shutLow": 10.878,
+  "shutHigh": 10.879,
+  "openLow": 32.656,
+  "openHigh": 49.548,
+  "range": 38.669,
+  "bassCut": 16.891,
+  "half": 647.42
+ },
+ "crescendo": {
+  "short1": 16.469,
+  "short8": 16.469,
+  "long1": 131.16,
+  "long8": 423.61
+ },
+ "trigger": {
+  "suppress": 15.08,
+  "second": 15.44,
+  "rest": -24.135,
+  "top": -0.73722,
+  "empty": 8.12,
+  "before": 11.894,
+  "after": 12.258
+ },
+ "bass": {
+  "rest": 13.135,
+  "on": 0.91269,
+  "attack": 0.1661,
+  "release": 0.41723
+ },
+ "sweeps": {
+  "slow": 0.72592,
+  "fast": 6.2802,
+  "swing": 14.856,
+  "mean1": 1.8882,
+  "least1": 0.91945,
+  "most1": 2.6654,
+  "slow1": 628.9,
+  "fast1": 243.04,
+  "slowAt1": 0,
+  "fastAt1": 0,
+  "rest": 49865,
+  "wire": 25.667,
+  "clockLow": 34704,
+  "clockHigh": 100600,
+  "half": 17352,
+  "slowCents": 4.9589,
+  "fastCents": 16.524,
+  "mean2": 1.8881,
+  "least2": 0.94054,
+  "most2": 2.6816,
+  "slow2": 635.69,
+  "fast2": 235.52,
+  "slowAt2": 123.6,
+  "fastAt2": 133.4,
+  "mean3": 1.8828,
+  "least3": 1.0278,
+  "most3": 2.6256,
+  "slow3": 599.92,
+  "fast3": 190.47,
+  "slowAt3": -117.64,
+  "fastAt3": -115.41
+ },
+ "behind": {
+  "at5": 2.9548,
+  "at10": -0.040692,
+  "at16": -16.707
+ },
+ "ways": {
+  "f262": -9.3596,
+  "f1046": -12.091,
+  "f3138": -27.584,
+  "f12552": -17.036,
+  "least": -27.659
+ },
+ "chip": {
+  "stages": 185,
+  "at45": 2.0556
+ }
+}
