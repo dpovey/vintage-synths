@@ -13,6 +13,7 @@ TB-303, in [`learn/bassr81`](../learn/bassr81/article.html); the second is the T
 | Circuits | our own drawing of the service manual's, one for each block. Touch a part to read what it does and change it; touch a wire to see its voltage |
 | Hear the drawings | a phrase calculated from the drawings, with the reader's changes |
 | History | only what a source that we opened says. Quotes are short and exact. Papers from the time and people who were there come before later articles; Wikipedia only where nothing better was found |
+| Well-known songs | three to six records with the machine, each named by a source we opened: the people who made it first, lists on websites last. Songs that are often named without evidence, or with evidence against, are said to be so. The titles link to an upload by the artist or label. A short sample of each, played on our plug-in, is to follow |
 | Where the sources disagree | what each says, what we took, what decided it, and whether it is settled or open |
 | How ours differs, how it was checked | including what was not checked |
 | References | numbered, by first use, with the page where one is needed |
