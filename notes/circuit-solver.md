@@ -87,5 +87,5 @@ amplifiers after the filter, supplies.
 - Bass-R81's amplifier Q21 is a pair, so it doesn't saturate at its loudest. `npn` would.
 - A resistor or capacitor that isn't `swept` changes only by building the module again.
 - `Steps` has no links: it takes a circuit in one piece.
-- After 12 rounds without an answer, parts are held back and let go step by step until they settle on an answer that lasts. A sample that doesn't settle within 100 more rounds is silent: 148 of 2.4 million in circuits put together by chance (F-605). After 256 of those in a row the voice's capacitors are emptied and it starts afresh. If many are that hard, they get about 16 rounds each on average, so that the cost has a limit. In 200,000 samples of
+- After 12 rounds without an answer, parts are held back and let go step by step until they settle on an answer that lasts. A sample that doesn't settle within 100 more rounds is silent: 148 of 2.4 million in circuits put together by chance (F-605). After 256 of those in a row the voice's capacitors are emptied and it starts afresh. If many are that hard, they get about 16 rounds each on average, and up to 12 more that were tried the short way, so that the cost has a limit. In 200,000 samples of
   noise, 32 times the saw's level, with the knobs jumping, none was missed, and none needed more than 7 rounds.

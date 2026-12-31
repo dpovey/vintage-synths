@@ -296,19 +296,25 @@ fn the_short_way_gives_what_the_thorough_one_does() {
     let [sound, supply] = crate::chop::Chop { bias: 2e6, farads: 22e-9, source: 0.0 }.wire(&mut c, x);
     c.resistor(x, GROUND, 1e6);
     let new = || Module::<3, 3, 3, 0, 1>::new(&c, [sound, supply, In::Amps(x)], [], [Out::Volts(x, GROUND)], 96e3);
-    let mut short = new();
+    let (mut short, mut quick) = (new(), 0);
     let mut noise = crate::Noise::new(5);
     let (mut off, mut most) = (0.0f64, 0.0f64);
     for i in 0..100_000 {
         let given = [0.3 * noise.next() as f64, 15.0, 4e-4 * (-((i % 9600) as f64) / 2000.0).exp()];
         let mut thorough = short.clone();
+        let mut tried = short.clone();
+        tried.x = given;
+        tried.begin();
+        quick += tried.quick().is_some() as usize;
         let y = short.process(given)[0];
         thorough.x = given;
         thorough.begin();
         assert!((0..ROUNDS).any(|_| { thorough.tell(); thorough.hear(&[]) }), "{i}");
         thorough.end();
         (off, most) = (off.max((y - thorough.told[0]).abs() / (1.0 + y.abs())), most.max(y.abs()));
+        for (a, b) in short.s.iter().zip(&thorough.s) { off = off.max((a - b).abs() / (1e-3 + a.abs())) }
     }
-    println!("off by {off:e} of itself, up to {most} V");
+    println!("off by {off:e} of itself, up to {most} V; {quick} of 100000 the short way");
+    assert!(quick > 90_000);
     assert!(most > 100.0 && off < 1e-9 && short.missed == 0);
 }
