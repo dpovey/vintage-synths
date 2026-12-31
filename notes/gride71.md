@@ -15,7 +15,7 @@ EMS's drawings for the VCS3 are in [YuSynth's scan](http://yusynth.net/VCS3/EMS-
 | Envelope shaper | 5 | a formula, and the capacitor at its input, which takes out what is below some 5 Hz |
 | Ring modulator | 7 | from its parts |
 | Reverberation | 9 | a formula |
-| Output channels | 10 | formulas, and the capacitors at their inputs, 4 Hz |
+| Output channels | 10 | from their parts, and the capacitors at their inputs, 4 Hz |
 
 ## The oscillators, part by part
 
@@ -105,3 +105,26 @@ From that simulation, with A at 1 kHz and B at 300 Hz, in decibels below their s
 - **Quiet sounds leave more of the inputs:** with both ten times quieter the sum is a hundred times quieter, but what the trimmers leave of A and B only ten times.
 
 **Assumed, because the sheet doesn't say:** current gains of 200 and, in the chip and the pair, 100. The output transistor's sets the loudness: 80 gives 5 dB less, 500 gives 3 dB more. Also 6 pF at the pair's collectors, and trimmers set where the Handbook's 50 dB are left of either input at 0.75 V. A pin's 2.7 kΩ weakens a sound by 2 dB at its 10 kΩ, however many pins there are. R104 is faded on the scan; we take the 470 Ω that R109 has in the other input.
+
+## The output channels, part by part
+
+A follower drives a [tone network](#the-noise) like the noise's. A sixth of what comes out goes to an amplifier, which makes it as much louder as the field-effect transistor from there to 0 V conducts. That transistor's gate follows the sum of two currents, LEVEL's and the column's.
+`plugins/gride71/src/channel.rs` works that out directly from the parts, with the tone network and C19 as its only memories. An independent simulation in ngspice (`scripts/vcs3_channel_circuit.py`) gives the same loudness to 5 % where it is above a hundredth of the loudest, and the same first three harmonics to 12 % of the first ([F-825](findings.md#grid-e71-based-on-the-ems-synthi-a)).
+From that simulation, at 1 kHz with the output filter in the middle, how much louder the sound comes out than it goes in:
+
+| LEVEL | 0 | 2.2 | 3.2 | 5 | 7.1 | 8.7 | 10 |
+|---|---|---|---|---|---|---|---|
+| Times | 0.005 | 0.29 | 0.69 | 2.0 | 4.2 | 6.4 | 7.8 |
+
+| Volts in CHANNEL LEVEL, with LEVEL at 0 | −1 | 0 | 0.25 | 0.5 | 1 | 1.5 |
+|---|---|---|---|---|---|---|
+| Times | 0.005 | 0.005 | 0.62 | 1.4 | 3.0 | 4.6 |
+
+- **Each volt adds as much loudness as the one before.** A volt is worth what LEVEL gives at 6, and with LEVEL up it makes less of a difference. The formula before went by 15 dB a volt, as the Handbook has it.
+- **It stops at −9.4 and +9.0 V** from where it rests, which a tone of 3 V at the peak reaches with LEVEL at 7.
+- **Shut, it lets loud sounds through a little:** 3 mV of a tone of 1 V, 28 mV of one of 2 V and 0.2 V of one of 4 V, mostly bent. The transistor opens on their peaks.
+- **Its rows in the matrix carry the sound behind the output filter,** as on the sheet.
+- **PAN** is a potentiometer of 1 kΩ: 3 dB down in the middle, and half way to one side the other is 7 dB down.
+
+**Assumed, because the sheet doesn't say:** that LEVEL is an audio taper, and the transistor, which shuts at 3.5 V and has 1 mS wide open. EMS's service manual has the first as 3.5 to 4 V. With the second, its test tone gives the volts it asks for with LEVEL at 5. PR4 is set as that manual says, for the least sound with LEVEL at 0. The sheet has the amplifier's bias at the minus supply, where it couldn't work; we rest it at the 1.8 V of the manual.
+**Left out:** the time the amplifier takes to come back from its limits, so a sound that is much too loud is up to 10 % louder in the circuit and its corners squarer; and that a lower tone draws less from the follower, whose limit is set for 1 kHz.

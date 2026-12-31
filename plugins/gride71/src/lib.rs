@@ -2,6 +2,7 @@
 //! the original's, and the glue between host, hardware and voice. The original's inputs for sound from outside are left out, and the
 //! two knobs that set their level set the keyboard's voltages instead, which came in there.
 
+mod channel;
 mod filter;
 mod filter_code;
 mod oscillators;
@@ -63,10 +64,10 @@ synth_plugin::settings! {
         noise_level: f32 = amount("Noise Level", 0.0),
         tone1: f32 = amount("Output Filter 1", 0.5),
         tone2: f32 = amount("Output Filter 2", 0.5),
-        level1: f32 = amount("Channel 1 Level", 0.8),
+        level1: f32 = amount("Channel 1 Level", 0.6),
         pan1: f32 = amount("Channel 1 Pan", 0.5),
         pan2: f32 = amount("Channel 2 Pan", 0.5),
-        level2: f32 = amount("Channel 2 Level", 0.8),
+        level2: f32 = amount("Channel 2 Level", 0.6),
         filter_freq: f32 = frequency("Filter Frequency", 7.0, filter_hz),
         response: f32 = amount("Filter Response", 0.5),
         filter_level: f32 = amount("Filter Level", 0.5),

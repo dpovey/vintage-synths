@@ -53,6 +53,9 @@ running unless you hold a key.
   for a key or the ATTACK button instead, and a held
   key keeps it on. A signal goes in at the ENVELOPE column and comes out in the ENVELOPE SIGNAL row; TRAPEZOID is the envelope as a voltage.
 - **REVERBERATION** is two springs. MIX does nothing below 2.
+- **NOISE:** COLOUR takes the treble away to the left, down to a rumble, and the bass to the right. The two **output filters** do the same for the channels.
+- **OUTPUT CHANNELS:** a voltage in CH. 1 or 2 LEVEL adds to the knob, as much loudness for each volt; 1 V is worth LEVEL at 6. For a sound that is shut until the voltage comes, turn LEVEL down to 0. Loud sounds still get through a little then, as in
+  the original. The two CHANNEL rows of the matrix carry the sound behind the output filter.
 - **KEYBOARD:** PITCH SPREAD at 5 gives the oscillators an octave for an octave. DYNAMICS is a voltage while a key is held, larger for harder keys. A pin
   from it to CH. 1 LEVEL plays the channel
   without the envelope.
