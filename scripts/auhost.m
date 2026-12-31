@@ -6,7 +6,7 @@
 //     tone HZ LEVEL      what goes into an effect from here on: this sine
 //     feed FILE.wav      or this file (16-bit, stereo as `wav` writes or mono), from its start, then silence
 //     side FILE.wav      the same into the side chain
-//     info               parameters, latency, and an effect's tail
+//     info               parameters, latency and how often the host has been told of another one, and an effect's tail
 //     ids                the parameters' numbers, in the order a host gets them
 //     hear N             from here on measure and record this output instead of the main one, 0; the others are rendered too
 //     set NAME=VALUE     set a parameter (the host's own scale)
@@ -71,6 +71,9 @@ static void *plugin; static long passes;
   return NSWindowOcclusionStateVisible;
 }
 @end
+
+static int latencies;
+static void newLatency(void *u, AudioUnit a, AudioUnitPropertyID p, AudioUnitScope s, AudioUnitElement e) { latencies++; }
 
 // what an effect hears
 typedef struct { NSData *data; long at; } Sound;
@@ -398,14 +401,14 @@ int main(int c, char **v) { @autoreleasepool {
   Dl_info own; dladdr(dlsym(h, factory), &own); plugin = own.dli_fbase;
   otherHook = pthread_introspection_hook_install(thread);
   comp = AudioComponentRegister(&d, CFSTR("Dpvy: test"), 0x7fffffff, (AudioComponentFactoryFunction)dlsym(h, factory));
-  au = make();
+  au = make(); CK(AudioUnitAddPropertyListener(au, kAudioUnitProperty_Latency, newLatency, NULL));
   for (int i = 3; i < c; i++) {
     NSString *a = @(v[i]);
 #define ARG (i + 1 < c ? v[++i] : (fprintf(stderr, "%s needs more\n", a.UTF8String), exit(2), ""))
     if ([a isEqual:@"info"]) {
       AudioUnitParameterID q[MOST]; UInt32 n = ids(au, q); printf("%u parameters\n", n);
       for (UInt32 k = 0; k < n; k++) { AudioUnitParameterInfo f = pinfo(au, q[k]); printf("  %-14s %g..%g now %g\n", ((__bridge NSString *)f.cfNameString).UTF8String, f.minValue, f.maxValue, val(au, q[k])); }
-      Float64 t; UInt32 z = sizeof t; CK(AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &t, &z)); printf("latency %.0f samples\noutputs %u\n", t * SR, buses);
+      Float64 t; UInt32 z = sizeof t; CK(AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &t, &z)); printf("latency %.0f samples\ntold of another %d times\noutputs %u\n", t * SR, latencies, buses);
       if (effect) { CK(AudioUnitGetProperty(au, kAudioUnitProperty_TailTime, kAudioUnitScope_Global, 0, &t, &z)); printf("tail %.3f s\n", t); }
     } else if ([a isEqual:@"ids"]) {
       AudioUnitParameterID q[MOST]; UInt32 n = ids(au, q); for (UInt32 k = 0; k < n; k++) printf("%u%s", (unsigned)q[k], k + 1 < n ? " " : "\n");

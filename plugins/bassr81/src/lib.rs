@@ -36,6 +36,8 @@ synth_plugin::settings! {
         mode: Mode = choice("Mode", Mode::Keys, &["Keys", "Held Key", "Song"]),
         run: bool = button("Run", false),
         last: usize = IntParam::new("Steps", STEPS as i32, IntRange::Linear { min: 1, max: STEPS as i32 }).into(),
+        /// Whether the host is told how late the circuit's notes start, and so plays them that much earlier.
+        latency: bool = either("Report Latency", true, &["Off", "On"]),
     }
     with { steps: [Written; STEPS] = steps }
     for {
@@ -70,6 +72,8 @@ impl Instrument for BassR81 {
     const CLAP_ID: &'static str = "dev.dpvy.bass81";
     const DESCRIPTION: &'static str = "Bass synth with a step sequencer, based on the Roland TB-303";
     const IDS: &'static [&'static str] = IDS;
+    const ADDED: &'static [&'static str] = &["fx_pitch", "fx_pitch_left", "fx_pitch_right", "fx_pitch_delay", "fx_pitch_repeats", "fx_pitch_mix", "latency"];
+    const KEPT: &'static [usize] = &[Ix::latency as usize];
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     // the original has eight knobs and no faders, so the first eight faders move the same things as the knobs
     const FADERS: &'static [usize] = &[
@@ -89,6 +93,7 @@ impl Instrument for BassR81 {
         let red = Color32::from_rgb(0xe0, 0x2a, 0x20);
         let mut s = Section::new("", red, vec![]).at(0.0, 0.0, 1200.0, 590.0)
             .place(162.0, 62.0, c(Ix::wave, "Waveform", Slide(&[("~saw", 0), ("~square", 1)])))
+            .place(250.0, 62.0, c(Ix::latency, "Report latency", Slide(&[("Off", 0), ("On", 1)])))
             .place(359.0, 73.0, c(Ix::tuning, "Tuning", Knob))
             .place(447.0, 73.0, c(Ix::cutoff, "Cut off freq", Knob))
             .place(535.0, 73.0, c(Ix::resonance, "Resonance", Knob))
@@ -129,6 +134,7 @@ impl Instrument for BassR81 {
             tempo: c.tempo,
             mode: c.mode,
             run: c.run,
+            reported: c.latency,
             pattern: Pattern { steps, len: c.last.clamp(1, STEPS), beats: BEATS[c.rate.min(4)] },
         }
     }

@@ -464,8 +464,8 @@ fn page_r_plays_the_cards() {
     let beat = 24000;
     assert!(rms(&x[..beat]) == 0.0 && rms(&x[beat + 1000..beat + 9000]) > 0.1 && rms(&x[beat + 16000..3 * beat]) < 1e-3 && rms(&x[3 * beat + 1000..3 * beat + 9000]) > 0.1);
     let start = x.iter().position(|x| x.abs() > 1e-4).unwrap();
-    println!("the note of sample {beat} is heard from sample {start}, latency {}", r.e.latency());
-    assert!((start as f32 - beat as f32 - r.e.latency()).abs() < 12.0);
+    println!("the note of sample {beat} is heard from sample {start}, latency {}", r.e.latency(&r.p));
+    assert!((start as f32 - beat as f32 - r.e.latency(&r.p)).abs() < 12.0);
     assert!(!r.e.silent());
     // a key of the same pitch doesn't take the track's note away, nor its release end it
     r.run(0.55);

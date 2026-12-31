@@ -49,7 +49,7 @@ A second measurement agrees. An accent doesn't wait for C42, so it starts before
 
 ## When a note starts
 
-**A plain note is heard about 15 ms after its key or step, an accented one after about 9.** C72 delays the gate, and then Q31 waits for C42. The formula up to 0.3.0 answered within 1 ms. The original's sequencer adds 4 ms more, which ours leaves out. Whoever plays a pattern against drums that are exactly on the beat hears it lie behind them, as the original does.
+**A plain note is heard about 15 ms after its key or step, an accented one after about 9.** C72 delays the gate, and then Q31 waits for C42. The formula up to 0.3.0 answered within 1 ms. The original's sequencer adds 4 ms more, which ours leaves out. The plug-in reports 15 ms to the host as its latency, between the moments when a plain note is at a tenth (12 to 14 ms) and at half (16 to 17) of its height, so in a song that plays back plain notes fall on the beat, and accents about 6 ms before it. REPORT LATENCY turns that off: the pattern then lies behind drums that are exactly on the beat, as the original does.
 
 **An accent after a long rest starts with a short burst.** At ACCENT's top it lasts about 1 ms and reaches a fifth of the note's height, with a gap of 6 ms after it: the accent arrives at IC15 before Q32 has emptied C42. The drawing does it in ngspice too. In the recording, where accents and plain notes alternate, none can be seen above half a percent, and ours has little there either, so whether a real unit does it after a rest is open.
 

@@ -633,6 +633,10 @@ expect 'Cut Off Freq = 0.5*' open drag 447 73 -30 get 'Cut Off Freq'
 expect 'Waveform = 1.0000' open click 178 62 get Waveform
 expect 'Mode = 2.0000' open click 588 247 get Mode
 expect 'Step = 0.0000' open click 300 205 get Step
+# how late its notes start is reported unless REPORT LATENCY is off; the host hears of a change while it plays; and a patch leaves it alone
+got=$(host run .1 info set 'Report Latency=0' midi 90 24 64 run .3 info set 'Report Latency=1' run .3 info | sed -n 's/^latency \(.*\) samples/\1/p; s/^told of another \(.*\) times/\1/p' | tr '\n' ' ')
+[[ $got == '720 0 12 1 720 2 ' ]] && echo "ok   latency" || { echo "FAIL latency: $got"; exit 1; }
+expect 'Report Latency = 0.0000' open click 234 62 click 1163 48 run .1 get 'Report Latency'
 expect 'Run = 1.0000' open click 90 451 get Run
 expect 'Run = 0.0000' open click 90 451 click 90 451 get Run
 # writing: in PITCH MODE a key writes its note and goes on; TIME MODE makes a tie; accents and slides go to the step that is chosen

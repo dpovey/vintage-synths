@@ -504,7 +504,7 @@ impl Engine for Fm {
         self.late.fill(0.0);
     }
 
-    fn latency(&self) -> f32 {
+    fn latency(&self, _: &Self::Patch) -> f32 {
         Decimate2::DELAY + self.late.len() as f32
     }
 

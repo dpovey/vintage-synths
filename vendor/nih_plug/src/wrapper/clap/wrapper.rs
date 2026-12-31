@@ -404,15 +404,10 @@ impl<P: ClapPlugin> MainThreadExecutor<Task<P>> for Wrapper<P> {
                 Some(host_latency) => {
                     nih_debug_assert!(is_gui_thread);
 
-                    // XXX: The CLAP docs mention that you should request a restart if this happens
-                    //      while the plugin is activated (which is not entirely the same thing as
-                    //      is processing, but we'll treat it as the same thing). In practice just
-                    //      calling the latency changed function also seems to work just fine.
-                    if self.is_processing.load(Ordering::SeqCst) {
-                        unsafe_clap_call! { &*self.host_callback=>request_restart(&*self.host_callback) };
-                    } else {
-                        unsafe_clap_call! { host_latency=>changed(&*self.host_callback) };
-                    }
+                    // CLAP wants a restart instead while the plugin is activated. clap-wrapper then
+                    // restarts it inside an Audio Unit, which cuts what sounds, and never tells the
+                    // host that the latency is another one.
+                    unsafe_clap_call! { host_latency=>changed(&*self.host_callback) };
                 }
                 None => nih_debug_assert_failure!("Host does not support the latency extension"),
             },

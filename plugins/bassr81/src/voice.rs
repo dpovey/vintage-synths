@@ -7,6 +7,7 @@ use synth_dsp::{
     arp::Transport,
     bass_filter::{Loaded, Parts},
     notes::NoteStack,
+    oversample::Decimate2,
     pattern::{Event, Pattern, Player},
     stepped::{Machine, Stepped},
     unit::Cents,
@@ -39,6 +40,8 @@ pub struct Patch {
     pub tempo: f32,
     pub mode: Mode,
     pub run: bool,
+    /// The host is told of `LATE_S`.
+    pub reported: bool,
     pub pattern: Pattern,
 }
 
@@ -48,6 +51,8 @@ pub const LOW_C: i32 = 36;
 pub const HARD: f32 = 104.5 / 127.0;
 /// A slide is a voltage through 100 k into 0.22 uF, so it takes the same time however far it goes.
 const SLIDE_S: f32 = 0.022;
+/// How long the circuit takes from a key or step until a plain note rises: it is at a tenth of its height just before, at half just after. Accents take 6 ms less.
+const LATE_S: f32 = 0.015;
 /// Semitones at either end of a keyboard's pitch wheel.
 const BEND: f32 = 2.0;
 /// What the saw and the square stand at on average, in volts: C17 holds that off the filter.
@@ -219,6 +224,9 @@ impl Engine for Voice {
         self.control.steps.reset();
         self.sound.settle();
         (self.amperes, self.quiet, self.idle) = ([0.0; 2], 0, true);
+    }
+    fn latency(&self, p: &Patch) -> f32 {
+        if p.reported { LATE_S * self.sr } else { Decimate2::DELAY }
     }
     fn ahead(&mut self, on: bool) {
         self.sound.ahead(on);

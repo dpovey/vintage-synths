@@ -185,7 +185,7 @@ fn the_pattern_plays_on_the_beat() {
         p.run = true;
         let mut k = kit(m);
         let [l, _] = run(&mut k, &p, 96_000);
-        let late = k.latency() as usize;
+        let late = k.latency(&p) as usize;
         for step in [0usize, 8] {
             let at = step * 6000;
             assert!(peak(&l[at.saturating_sub(200)..at + late - 6]) < 2e-3 && peak(&l[at..at + 1200]) > 0.1, "step {step}");

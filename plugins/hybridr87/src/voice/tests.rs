@@ -76,7 +76,7 @@ fn both_settings_come_at_the_same_time_and_as_loud() {
         let mut s = Hybrid::new(SR);
         s.note_on(60, 1.0, &p);
         let [x, _] = render(&mut s, &p, 0.5);
-        (x.iter().position(|x| x.abs() > 0.01).unwrap(), rms(&x[9600..]), s.latency())
+        (x.iter().position(|x| x.abs() > 0.01).unwrap(), rms(&x[9600..]), s.latency(&p))
     };
     let ((a, la, da), (b, lb, dbb)) = (heard(0.0), heard(1.0));
     assert!(a.abs_diff(b) < 48, "{a} {b}");

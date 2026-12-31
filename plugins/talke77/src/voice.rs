@@ -241,7 +241,7 @@ impl Engine for Vocoder {
         let lamps = (if self.listener.voiced() { 1 } else { 2 }) | (self.motion.freeze as u8) << 2;
         [lamps as f32, ((self.meter / METER_ZERO * 0.7).min(1.0) * 150.0).floor() / 150.0, 0.0, 0.0]
     }
-    fn latency(&self) -> f32 {
+    fn latency(&self, _: &Self::Patch) -> f32 {
         0.0
     }
 
