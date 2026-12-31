@@ -8,7 +8,7 @@
   "demo": "36:2.5",
   "cables": ["mg_rect > trig", "pink > sh_in", "mg_rect > clock", "sh > total"],
   "values": {
-    "wave1": 3, "level1": 1, "wave2": 0, "scale2": 1, "level2": 0.8, "fm_mg": 0.3, "lp_cutoff": 0.55, "lp_peak": 0.45,
+    "wave1": 3, "level1": 1, "wave2": 0, "scale2": 1, "level2": 0.76, "fm_mg": 0.3, "lp_cutoff": 0.54, "lp_peak": 0.33,
     "lp_eg": 0.45, "mg_freq": 8.5, "mg_wave": 0.55, "attack": 0.001, "decay": 0.09, "sustain": 0, "release": 0.06,
     "volume": 1
   }

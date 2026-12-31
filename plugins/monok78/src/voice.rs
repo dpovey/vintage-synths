@@ -91,25 +91,32 @@ const TOP_HZ: f32 = 1046.502;
 const CV_MOST: f32 = 64.0;
 /// A trigger input is on below this, a clock input above it.
 const GROUND: f32 = 1.0;
+/// The sample-and-hold's clock is high above this: R6 and R9 at its comparator.
+const CLOCK: f32 = 1.36;
 /// Octaves for each volt that reaches a filter, and an oscillator.
 const CUTOFF_PER_VOLT: f32 = 2.0;
-/// Volts at the mixer that make one oscillator's full level.
-const UNIT: f32 = 1.25;
-/// Oscillators at full level that together reach the diodes: of the early filter, and of the late one.
-const LIMIT: [f32; 2] = [2.4, 1.9];
+/// Volts at the mixer that make one oscillator's full level: a third of half a saw of 6.3 V, which is what a recorded unit's pulses say.
+const UNIT: f32 = 1.05;
+/// Where the diodes limit, in oscillators at full level: of the early filter and of the late one, in the high-pass and in the low-pass.
+/// Fitted to the circuit: how much a sine is squeezed in the early one, and how loud each whistles.
+const LIMIT: [[f32; 2]; 2] = [[2.28, 1.9], [1.85, 1.85]];
+/// The most feedback of each filter, and how unevenly its diodes bend.
+const FEEDBACK: [(f32, f32); 2] = [(4.0, 0.015), (2.2, 0.0)];
 /// Hiss of each filter, against its diodes' limit. It also starts the oscillation.
 const HISS: [f32; 2] = [3e-4, 1e-4];
-/// The early filter oscillates a little below its cutoff; the service manual tunes it as it oscillates.
-const TRIM: [f32; 2] = [1.04, 1.0];
 /// The narrow pulse of oscillator 2, measured.
 const NARROW: f32 = 0.07;
-/// The pulse and the ring modulator against the saw.
-const PULSE: f32 = 0.66;
-const RING: f32 = 0.55;
+/// The pulse and the ring modulator against the saw: 1.57 and 1.23 V at the mixer by the parts, where a saw of 6.3 V gives 2.1.
+/// Recorded pulses have 0.69 to 0.77.
+const PULSE: f32 = 0.74;
+const RING: f32 = 0.58;
 /// Time constant of the portamento at 10.
 const GLIDE_S: f32 = 0.44;
 /// Going down, the portamento is no faster than from this many volts above the key, measured: it falls evenly, then settles.
 const FALL: f32 = 1.9;
+/// Volts at SIGNAL OUT for one oscillator at full level, VOLUME at 10: about 2 from end to end, as Korg specifies, once the early filters have squeezed it.
+/// By the drawings it would be 1.1 with the early filters and 4.9 with the late.
+const SIGNAL: f32 = 1.25;
 /// How far the pitch wheel bends while no cable is in its jack, and the vibrato the mod wheel adds.
 const BEND: Semis = Semis(2.0);
 const VIBRATO: Semis = Semis(1.0);
@@ -121,18 +128,96 @@ const FAINT: f32 = 1e-4;
 const REST_S: f32 = 0.5;
 const OPEN_S: f32 = 0.02;
 
-/// Octaves from 500 Hz for a cutoff knob: 50 Hz at 0, 500 Hz in the middle, 15 kHz at 10.
-fn cutoff_octaves(knob: f32) -> f32 {
-    let u = 2.0 * knob - 1.0;
-    4.114 * u + 0.793 * u * u
+/// Octaves from 500 Hz for a cutoff knob, from the circuit, at each mark from 0 to 10; even in octaves between them. A recorded unit with the late
+/// filter whistles from 27 Hz to 19.2 kHz. Korg's specification says 50 Hz to 15 kHz.
+fn cutoff_octaves(knob: f32, late: bool) -> f32 {
+    const EARLY: [f32; 11] = [13.0, 25.5, 52.5, 111.0, 240.0, 522.0, 1148.0, 2557.0, 5830.0, 13700.0, 30450.0];
+    const LATE: [f32; 11] = [27.0, 38.8, 65.5, 124.5, 252.5, 526.0, 1111.0, 2363.0, 4997.0, 10230.0, 19500.0];
+    let marks = if late { LATE } else { EARLY };
+    let at = 10.0 * knob.clamp(0.0, 1.0);
+    let i = (at as usize).min(9);
+    let [a, b] = [marks[i], marks[i + 1]].map(|hz| (hz / 500.0).log2());
+    a + (b - a) * (at - i as f32)
 }
-/// Feedback, against its most, for a peak knob: the potentiometers' curves as measured by Stinchcombe.
-fn peak(knob: f32, late: bool) -> f32 {
-    let points: [(f32, f32); 5] = if late { [(0.0, 0.0), (0.25, 0.37), (0.5, 0.62), (0.75, 0.82), (1.0, 1.0)] }
-        else { [(0.0, 0.0), (0.1, 0.36), (0.25, 0.60), (0.5, 0.77), (1.0, 1.0)] };
-    let i = points.iter().position(|p| knob <= p.0).unwrap_or(4).max(1);
+/// Feedback, against its most, for a peak knob: from how fast the circuit's ringing dies away or grows. It begins to whistle at 3 in the
+/// early filter, which is 7.3 on the knob, and at 2 in the late one: here 9.0 for the low-pass and 9.2 for the high-pass, in the circuit 9.1 and 9.3.
+fn peak(knob: f32, late: bool, high: bool) -> f32 {
+    const EARLY: [(f32, f32); 9] = [(0.0, 0.8), (0.1, 1.5), (0.25, 2.2), (0.4, 2.54), (0.5, 2.69), (0.7, 2.955), (0.8, 3.13), (0.9, 3.405), (1.0, 4.0)];
+    const LATE: [(f32, f32); 9] = [(0.0, 0.15), (0.1, 0.6), (0.25, 0.95), (0.4, 1.2), (0.5, 1.39), (0.7, 1.69), (0.8, 1.83), (0.9, 1.98), (1.0, 2.155)];
+    let points = if late { LATE } else { EARLY };
+    let i = points.iter().position(|p| knob <= p.0).unwrap_or(8).max(1);
     let ((x0, y0), (x1, y1)) = (points[i - 1], points[i]);
-    y0 + (y1 - y0) * ((knob - x0) / (x1 - x0)).clamp(0.0, 1.0)
+    let k = y0 + (y1 - y0) * ((knob - x0) / (x1 - x0)).clamp(0.0, 1.0);
+    // the late pair's trimmers in their middle leave the low-pass a little more
+    (k + if !late { 0.0 } else if high { -0.02 } else { 0.02 }) / FEEDBACK[late as usize].0
+}
+/// The feedback that is left at this cutoff. A whistle too high to be heard is left out, because its overtones fold down at our sample rates and
+/// can be heard: at 48 kHz the early filters' 30 kHz came out as a tone of 5 kHz. `sr` is the rate the filter runs at.
+#[inline]
+fn hushed(feedback: f32, hz: f32, onset: f32, sr: f32) -> f32 {
+    let top = (0.165 * sr).min(19_000.0);
+    feedback - (feedback - 0.9 * onset).max(0.0) * ((hz / top - 1.0) / 0.12).clamp(0.0, 1.0)
+}
+/// How far `volts` of envelope open the amplifier, 1 at 5 V. It is one transistor used as a resistor: shut below half a volt, then nearly even.
+fn opening(volts: f32) -> f32 {
+    let bent = |v: f32| { let d = v - 0.5; 0.5 * (d + (d * d + 0.0048).sqrt()) };
+    let u = (bent(volts.max(0.0)) - bent(0.0)).max(0.0);
+    0.2445 * u * (1.0 - 0.0202 * u) / 0.99975
+}
+/// Volts of envelope that open the amplifier as far as `volts` at INITIAL GAIN do, which come through a diode instead of a resistor.
+fn as_envelope(volts: f32) -> f32 {
+    (1.21 * volts - 0.5).max(0.0)
+}
+/// The later units' amplifier, on the board of their filters: its transistors run out of current for loud sounds, the sooner the less they are
+/// opened, and C9 with R42 takes 6 dB off what is above some 300 Hz. The bend is from the circuit; its numbers are set to a recorded unit's whistle.
+#[derive(Clone)]
+struct LateAmplifier {
+    low: f32,
+    slow: f32,
+    /// One-pole steps for the two, at this sample rate. The second is a trapezoid's, so that the overtones are the same at every rate.
+    step: [f32; 2],
+}
+impl LateAmplifier {
+    /// Where the transistors limit when open, in oscillators at full level. The drawing gives 1.27; the recorded unit bends sooner.
+    const LIMIT: f32 = 1.18;
+    /// What is left of that limit when nearly shut.
+    const SHUT: f32 = 0.866;
+    /// How unevenly they bend, and how much more the faster the sound moves: the 2nd overtone rises with pitch, up to `CORNER`.
+    const UNEVEN: f32 = 0.1;
+    const MOVING: f32 = 0.8;
+    const CORNER: f32 = 23_000.0;
+    /// `sr` is the rate it runs at, twice the host's.
+    fn new(sr: f32) -> Self {
+        let g = std::f32::consts::PI * Self::CORNER / sr;
+        Self { low: 0.0, slow: 0.0, step: [1.0 - (-std::f32::consts::TAU * 169.3 / sr).exp(), g / (1.0 + g)] }
+    }
+    /// `gain` is from `opening`.
+    #[inline]
+    fn next(&mut self, x: f32, gain: f32) -> f32 {
+        let limit = Self::LIMIT * (Self::SHUT + (1.0 - Self::SHUT) * gain.min(1.0));
+        let u = x / limit;
+        let y = u / (1.0 + u * u).sqrt();
+        let half = self.step[1] * (y - self.slow);
+        let slow = self.slow + half;
+        self.slow = slow + half;
+        let x = limit * y * (1.0 - Self::UNEVEN * y - Self::MOVING * (y - slow)) * gain;
+        self.low += self.step[0] * (x - self.low);
+        0.5 * (x + self.low)
+    }
+}
+/// The early units' transistor bends one half of the wave more than the other. This is most of the early sound's even harmonics.
+fn lean_on(x: f32) -> f32 {
+    x - 0.089 * x * x / (1.0 + 0.1 * x * x)
+}
+/// A linear potentiometer whose wiper is loaded by a resistor as large as itself.
+fn loaded(knob: f32) -> f32 {
+    knob / (1.0 + knob * (1.0 - knob))
+}
+/// How much faster or slower the modulation generator is than FREQUENCY says, when it is slow: the gates of its two switches leak
+/// into the current that sets the speed, most where that is smallest. At the knob's 0 a rising saw is at 0.1 Hz and a falling one at 0.138.
+fn leaning_speed(hz: f32, lean: f32) -> f32 {
+    let l = 2.0 * lean - 1.0;
+    hz + 0.1156 * (0.026 * l * l - 0.165 * l)
 }
 /// Volts at the keyboard's output for a MIDI note.
 fn key_volts(note: u8) -> f32 {
@@ -169,6 +254,7 @@ pub struct Voice {
     eg2: Env,
     /// EG 2's trigger was on in the last step.
     was_on: bool,
+    amplifier: LateAmplifier,
     /// Early, late.
     filters: [Pair; 2],
     /// Which one plays, and how far the change to the other one has faded it: 1 is not at all.
@@ -281,12 +367,12 @@ impl Voice {
         let pink = self.pink.next(white);
         self.put(J::pink, 2.2 * pink);
 
-        let (tri, high) = self.mg.next(p.mg.0, k.lean, sr);
+        let (tri, high) = self.mg.next(leaning_speed(p.mg.0, k.lean), k.lean, sr);
         self.put(J::mg_tri, 2.5 * tri);
         self.put(J::mg_rect, if high { 5.0 } else { 0.0 });
 
         // follows its input while the clock is high, and holds while it is at ground
-        let held = self.sh.next(self.at(J::sh_in, 0.0), self.at(J::clock, 0.0) >= GROUND, 0.0, sr);
+        let held = self.sh.next(self.at(J::sh_in, 0.0), self.at(J::clock, 0.0) >= CLOCK, 0.0, sr);
         self.put(J::sh, held);
 
         let trig = self.at(J::trig, self.volts[J::kbd_trig as usize]);
@@ -338,18 +424,22 @@ impl Voice {
         let steady = 5.0 * (e2 - k.sustain);
         let hz = |v: &Self, k: &FilterNow, jack: J| {
             let volts = total * k.modulation[0] + v.at(jack, steady) * k.modulation[1];
-            500.0 * TRIM[i] * (cutoff_octaves(k.cutoff) + CUTOFF_PER_VOLT * volts).clamp(-6.0, 5.6).exp2()
+            500.0 * (k.cutoff + CUTOFF_PER_VOLT * volts).clamp(-6.0, 6.3).exp2()
         };
         let cut = [hz(self, &k.high, J::hp_freq), hz(self, &k.low, J::lp_freq)];
         let hiss = [self.noise.next(), self.noise.next()].map(|n| HISS[i] * n);
-        let f = &mut self.filters[i];
-        let x = f.high.high(mix / LIMIT[i] + hiss[0], cut[0], k.high.feedback, sr);
-        let x = f.low.low(x + hiss[1], cut[1], k.low.feedback, sr) * LIMIT[i] * self.fade;
+        let (f, limit) = (&mut self.filters[i], LIMIT[i]);
+        let [high, low] = [(k.high.feedback, cut[0]), (k.low.feedback, cut[1])].map(|(feedback, hz)| hushed(feedback, hz, f.low.onset(), sr));
+        let x = f.high.high(mix / limit[0] + hiss[0], cut[0], high, sr) * limit[0];
+        let x = f.low.low(x / limit[1] + hiss[1], cut[1], low, sr) * limit[1];
 
         self.open = if self.insert { (self.open + if self.awake { 1.0 } else { -1.0 } / (OPEN_S * sr)).clamp(0.0, 1.0) } else { self.awake as u8 as f32 };
-        let gain = self.open * self.at(J::gain, 0.0).max(0.0) / 5.0;
-        let y = CEILING * overload(x / CEILING * (e2 + gain).min(1.0));
-        self.put(J::signal, UNIT * y * k.volume);
+        // the envelope and INITIAL GAIN meet behind a diode, so the higher one counts
+        let gain = opening((5.0 * e2).max(self.open * as_envelope(self.at(J::gain, 0.0))));
+        let x = if self.late { self.amplifier.next(x, gain) } else { lean_on(x) * gain };
+        // faded behind the amplifier, which holds some of the sound
+        let y = CEILING * overload(x * self.fade / CEILING);
+        self.put(J::signal, SIGNAL * y * k.volume);
         y
     }
 }
@@ -369,7 +459,9 @@ impl Engine for Voice {
             hold: Hold::default(),
             eg2: Env::default(),
             was_on: false,
-            filters: [SallenKey::early, SallenKey::late].map(|f| Pair { high: f(), low: f() }),
+            filters: [SallenKey::early().with(FEEDBACK[0].0, FEEDBACK[0].1), SallenKey::late().with(FEEDBACK[1].0, FEEDBACK[1].1)]
+                .map(|f| Pair { high: f.clone(), low: f }),
+            amplifier: LateAmplifier::new(2.0 * sr),
             late: false,
             fade: 1.0,
             dec: Decimate2::default(),
@@ -467,17 +559,17 @@ impl Engine for Voice {
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
         let (rate, sr) = (self.rate, self.rate.hz());
         let ratio = |s: Semis| Octaves::from(s).ratio();
-        let filter = |f: &FilterKnobs, late| FilterNow { cutoff: f.cutoff, feedback: peak(f.peak, late), modulation: f.modulation.map(taper) };
+        let filter = |f: &FilterKnobs, high| FilterNow { cutoff: cutoff_octaves(f.cutoff, self.late), feedback: peak(f.peak, self.late, high), modulation: f.modulation.map(taper) };
         let goal = Now {
             // half at 0, nothing at 10
             width: 0.5 * (1.0 - p.width),
             pitch: [ratio(p.tune) * p.octave[0].ratio(), ratio(p.tune + p.pitch2) * p.octave[1].ratio()],
-            level: p.level.map(taper),
+            level: [taper(p.level[0]), loaded(p.level[1])],
             fm: p.fm.map(taper),
-            high: filter(&p.high, self.late),
-            low: filter(&p.low, self.late),
+            high: filter(&p.high, true),
+            low: filter(&p.low, false),
             lean: p.lean,
-            volume: taper(p.volume),
+            volume: p.volume,
             sustain: p.eg2.sustain,
             // a cable in the wheel's jack takes the wheel away from the pitch
             bend: if self.uses(J::wheel) { Octaves(0.0) } else { (self.bend * BEND).into() },
@@ -503,6 +595,7 @@ impl Engine for Voice {
                     (self.fade, self.late) = (0.0, p.late);
                     self.filters[p.late as usize].high.reset();
                     self.filters[p.late as usize].low.reset();
+                    self.amplifier = LateAmplifier::new(2.0 * self.rate.hz());
                 }
             } else {
                 self.fade = (self.fade + fade).min(1.0);

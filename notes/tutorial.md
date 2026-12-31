@@ -161,7 +161,7 @@ It can stop after any step and be whole. Sizes are relative: M is an article lik
 | 6. Machines | 22, 23, 24, 25 | Four lessons, the test, and links back from the articles | M | The test may show gaps in earlier parts |
 | 7. Afterwards | – | The closing page, with the Solina’s article | M | A bucket brigade and FM need figures that aren’t netlists |
 
-Step 1 is built. The MS-20's article isn't merged yet, and steps 3 to 5 lead to its 12 drawings.
+Step 1 is built. Steps 3 to 5 lead to the MS-20's 12 drawings.
 
 ## Risks
 

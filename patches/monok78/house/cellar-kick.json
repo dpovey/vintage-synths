@@ -8,7 +8,7 @@
   "demo": "36:.1:.35 36:.1:.35 36:.1:.12 36:.1:.12 36:.1:.4",
   "cables": ["eg1 > total"],
   "values": {
-    "wave1": 0, "level1": 1, "scale1": 1, "fm_mg": 0.55, "lp_cutoff": 0.55, "lp_peak": 0.3, "eg1_attack": 0.001,
-    "eg1_release": 0.06, "attack": 0.001, "decay": 0.3, "sustain": 0, "release": 0.28, "volume": 1
+    "wave1": 0, "level1": 1, "scale1": 1, "fm_mg": 0.55, "lp_cutoff": 0.54, "lp_peak": 0.22, "eg1_attack": 0.001,
+    "eg1_release": 0.06, "attack": 0.001, "decay": 0.3, "sustain": 0, "release": 0.28, "volume": 0.93
   }
 }
