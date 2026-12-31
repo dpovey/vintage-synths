@@ -1,6 +1,6 @@
 # Synths to build next
 
-A list for whoever picks the next synth, from a search for manuals and recordings on 29 December 2026. The Jupiter-8 was on it and is built: [Octa-R81](octar81.md). Nothing else here is started. "Size" compares the rows with
+A list for whoever picks the next synth, from a search for manuals and recordings on 29 December 2026. The Jupiter-8 and the TR-909 were on it and are built: [Octa-R81](octar81.md), [Drum-R83](drumr83.md). Nothing else here is started. "Size" compares the rows with
 each other. No synth has been compared with a recording below, and none may be shipped from here without checking its licence again.
 Pedals and studio units have [a list of their own](next-effects.md).
 
@@ -9,8 +9,7 @@ Pedals and studio units have [a list of their own](next-effects.md).
 | | Based on | Why | Manuals | To compare with | Size | Main risk |
 |---|---|---|---|---|---|---|
 | 1 | Casio CZ-101 (1984) | phase distortion, which no synth here has; no samples | [service notes](https://archive.org/details/synthmanual-casio-cz-101-and-cz-1000-service-notes), [owner's manual](https://archive.org/details/synthmanual-casio-cz-101-owners-manual) (neither opened yet) | MAME's [model of its sound chip](https://github.com/mamedev/mame/blob/master/src/devices/sound/upd933.cpp) (BSD-3-Clause); [8-bit recordings from the line out](https://files.scene.org/view/mirrors/flerp/.2/Music/Sample/cz-101.txt), some of them poor | S-M | the model may be wrong where the recordings are too poor to show it |
-| 2 | Roland TR-909 (1983) | completes the set with Drum-R80 and Bass-R81 | [service notes](https://archive.org/details/synth_Roland_TR-909_service_notes), with pictures of the sounds on an oscilloscope | [160 recordings of one unit](https://aminet.net/package/mods/smpl/tr-909), 16-bit, with the knobs' positions in the file names; free to copy unchanged, not for profit | S-M | the hi-hats and cymbals are samples, so we need our own or free ones |
-| 3 | Mellotron M400 (1970) | the best-known tape keyboard; nothing here has a recording under every key | [owner's manual and maintenance sheets](https://www.outofphase.fr/en/mellotron-m400-en/); no full service manual found | the recordings it would play, [below](#the-mellotrons-recordings) | S-M | who owns the original tapes' sounds isn't settled |
+| 2 | Mellotron M400 (1970) | the best-known tape keyboard; nothing here has a recording under every key | [owner's manual and maintenance sheets](https://www.outofphase.fr/en/mellotron-m400-en/); no full service manual found | the recordings it would play, [below](#the-mellotrons-recordings) | S-M | who owns the original tapes' sounds isn't settled |
 
 A small extra at any time: the **Casio VL-1** (1979), a calculator with a synth in it. There are a [service manual](https://www.manualslib.com/products/Casio-Vl-1-694219.html)
 and [recordings of its rhythms](https://archive.org/details/Casio_VL-1_Rhythms), marked public domain.
