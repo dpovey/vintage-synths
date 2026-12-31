@@ -1144,6 +1144,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fuzzda66"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "fuzzeh70"
 version = "0.3.0"
 dependencies = [

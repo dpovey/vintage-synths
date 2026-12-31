@@ -1809,6 +1809,18 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Not heard against a real one, and not tried in Logic. Evidence: `crates/synth-dsp/src/fx/flange_tests.rs`, `scripts/mistress_circuit.py tested wiring`, `notes/flange-eh78.md` (What was checked). Affects: Flange-Eh78.
 - **F-1088** (2027-01-01, measured) ngspice's ideal delay line in a circuit with feedback or clipping can hang: its breakpoints breed new ones, and two of ten tones hadn't ended after 34 minutes of processor time. With `REL=1e9 ABS=1e9` on the line and a small largest step the same tone takes 1.6 s; on one that both ways can do they agree within 0.001 % in level and 0.01 dB in the third harmonic.
   Evidence: `scripts/mistress_circuit.py` (`net`). Affects: every script that puts a delay line in ngspice. `scripts/spice.py` now ends a run after a set processor time.
+- **F-1360** (2027-01-01, measured) Fuzz-Da66 plays from the circuits of the Fuzz Face, with a picked and a poor germanium pair and with silicon, and of the Rangemaster. ngspice, which shares no code, is within 0.05 dB for small sounds to 3 kHz, and within 1 % for 28 tones' first harmonic; the volts at rest agree to 1 mV.
+  Not heard, not compared with a real one, and not tried in Logic. Evidence: `crates/synth-dsp/src/fx/face_tests.rs`, `scripts/face_circuit.py tested wiring`, `notes/fuzz-da66.md`. Affects: Fuzz-Da66.
+- **F-1361** (2027-01-01, measured) ngspice's bipolar transistor isn't Ebers and Moll's once a junction is reversed by more than about 0.08 V: a cubic takes the exponential's place. Leaky germanium pairs then differ by up to 0.2 dB for small sounds from the same transistors written as equations, with which our solver agrees.
+  Evidence: `exact` in `scripts/face_circuit.py`. Affects: every germanium circuit that is compared with ngspice; silicon doesn't show it.
+- **F-1362** (2027-01-01, measured) Germanium gain and leakage mostly move one thing in a Fuzz Face, the volts at which its second transistor rests: −5.2 to −8.2 V for gains of 40 to 180 and leakage up to 300 µA. With the 8.2 k of the drawings no such pair reaches the −4.5 V that is recommended, which is why builders trim that resistor.
+  Evidence: `scripts/face_circuit.py rest`. Affects: Fuzz-Da66, which has a poor pair as a position of a switch and no knob for gain or bias; other pedals with germanium transistors.
+- **F-1363** (2027-01-01, measured) A Fuzz Face can't be had without its guitar: with a pickup of 2.5 H before it, small sounds come out 9 to 17 dB softer between 100 Hz and 1 kHz than from a source without resistance, and with the guitar's volume at half the second harmonic of 10 mV falls from −5.8 to −21.7 dB.
+  Evidence: `scripts/face_circuit.py doubts guitar`. Affects: Fuzz-Da66; the Tone Bender and other pedals with a low input.
+- **F-1364** (2027-01-01, measured) The germanium Fuzz Face folds back little at 4 steps a sample: −69 dB or less for 0.1 V up to 5 kHz with a pickup. The silicon one has no capacitors that slow it, and folds back at −53 to −33 dB, and −23 at worst. A chord takes 6 to 9 % of a core of an M5 Pro.
+  Evidence: `clipping_folds_little_back` and `what_it_costs` in `crates/synth-dsp/src/fx/face_tests.rs`, with `DOUBLINGS=1`, `2` or `3`. Affects: Fuzz-Da66; other fuzzes with fast transistors.
+- **F-1365** (2027-01-01, sourced) No recording of an original Fuzz Face or Rangemaster was found that may be used and has its dry sound: ToneTwist has two copies and an emulation, Wikimedia Commons copies of both, EGFxSet neither.
+  Evidence: `notes/fuzz-da66.md` (Recordings). Affects: Fuzz-Da66, which rests on drawings and ngspice only.
 
 ## Vocoder
 
