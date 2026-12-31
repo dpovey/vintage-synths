@@ -15,6 +15,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from cores import AT_ONCE
+
 NAME = re.compile(rb"(wrapAsAUV2_cocoaUI_(?:nsview_)?)(\d+)")
 DIGITS = 19
 # each class's own name; the factory's as the host is told it; and the view's in the text of an assertion
@@ -51,7 +53,7 @@ def classes(bundle):
 
 def check(bundles):
     where = collections.defaultdict(list)
-    with ThreadPoolExecutor(8) as pool:
+    with ThreadPoolExecutor(AT_ONCE) as pool:
         for bundle, names in zip(bundles, pool.map(classes, bundles)):
             for n in names:
                 where[n].append(bundle.name)

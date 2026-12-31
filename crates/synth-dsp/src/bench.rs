@@ -2,6 +2,7 @@
 //! `notes/building-an-effect.md` says when to use which. No plug-in calls any of it.
 use crate::{
     circuit::{Circuit, GROUND, Node},
+    folded::{POINTS, REACH},
     solver::{Curve, In, Out, Which},
     steps::Steps,
 };
@@ -40,6 +41,40 @@ pub fn harmonics<const M: usize>(rate: f64, hz: f64, volts: f64, settle: f64, mu
         }
     }
     sums.map(|[a, b]| 2.0 * a.hypot(b) / (to - from) as f64)
+}
+
+/// For a table of `folded`: where the wave `y` folds within `near`, as a height, and both of its sides at the table's heights, each going on past the fold. `y` has `fine` places
+/// for the ramp's height, and the ramp starts at `below`. The fold itself is a little soft in a circuit, where a transistor runs out of volts, and sharp in the table.
+pub fn folded(y: &[f64], near: std::ops::Range<usize>, below: usize, fine: usize) -> (f64, [[f64; POINTS]; 2]) {
+    // places next to the fold that are left out: a hundredth of the ramp
+    const SOFT: usize = 6;
+    /// A line through what is solved on one side of the fold, bent as that is, on past the fold.
+    fn beyond(y: &[f64], from: usize, back: i64, at: f64) -> f64 {
+        const APART: i64 = 10;
+        let p: [f64; 4] = std::array::from_fn(|i| y[(from as i64 + back * APART * i as i64) as usize]);
+        // Newton's cubic, and no further by it than as far again; then straight on
+        let cubic = |x: f64| p[0] + x * (p[0] - p[1]) + x * (x + 1.0) / 2.0 * (p[0] - 2.0 * p[1] + p[2]) + x * (x + 1.0) * (x + 2.0) / 6.0 * (p[0] - 3.0 * p[1] + 3.0 * p[2] - p[3]);
+        let (x, far) = ((at - from as f64) / (-back * APART) as f64, 3.0);
+        if x <= far { cubic(x) } else { cubic(far) + (x - far) * (cubic(far) - cubic(far - 0.1)) / 0.1 }
+    }
+    let bend = |i: usize| (y[i + 1] - 2.0 * y[i] + y[i - 1]).abs();
+    let sharp = near.max_by(|a, b| bend(*a).total_cmp(&bend(*b))).unwrap();
+    let (low, high) = (sharp - SOFT, sharp + SOFT);
+    let gap = |x: f64| beyond(y, low, -1, x) - beyond(y, high, 1, x);
+    // both lines cross close by
+    let (mut a, mut b) = (sharp as f64 - 30.0, sharp as f64 + 30.0);
+    assert!(gap(a) * gap(b) < 0.0, "they don't cross round {sharp}");
+    for _ in 0..50 { let m = 0.5 * (a + b); if gap(a) * gap(m) <= 0.0 { b = m } else { a = m } }
+    let side = |right: bool| std::array::from_fn(|i| {
+        let x = below as f64 + REACH as f64 * i as f64 / (POINTS - 1) as f64 * fine as f64;
+        let whole = (x as usize).min(y.len() - 2);
+        let there = y[whole] + (y[whole + 1] - y[whole]) * (x - whole as f64);
+        match right {
+            false => if x <= low as f64 { there } else { beyond(y, low, -1, x) },
+            true => if x >= high as f64 { there } else { beyond(y, high, 1, x) },
+        }
+    });
+    ((0.5 * (a + b) - below as f64) / fine as f64, [side(false), side(true)])
 }
 
 /// Writes a netlist where `scripts/spice.py` asked for it. Without it a test that calls this only checks that the netlist can be made.

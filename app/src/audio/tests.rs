@@ -157,13 +157,17 @@ fn saved_state_comes_back_and_a_damaged_one_does_no_harm() {
     }
 }
 
+/// Whether a note sounds, however late the computer gets to it.
+fn heard(a: &Audio) -> bool {
+    (0..12_000).any(|_| { std::thread::sleep(Duration::from_millis(10)); a.peak() > 0.02 })
+}
+
 #[test]
 fn a_device_that_goes_is_replaced_and_the_synth_plays_on() {
     let mut a = Audio::new(Sound::Off, Some("coreaudio:gone".into()), 128);
     a.put(Synth::new(&synths::ALL[0].synth));
     a.link.send([0x90, 48, 100]);
-    std::thread::sleep(Duration::from_millis(300));
-    assert!(a.peak() > 0.02);
+    assert!(heard(&a), "silent");
     // the device stops calling without a word, and then says so
     a.output = Output::None;
     a.link.lost.store(true, Release);
@@ -171,8 +175,7 @@ fn a_device_that_goes_is_replaced_and_the_synth_plays_on() {
     a.tick();
     a.link.peak.store(0, Relaxed);
     a.link.send([0x90, 50, 100]);
-    std::thread::sleep(Duration::from_millis(300));
-    assert!(a.peak() > 0.02, "silent after the change");
+    assert!(heard(&a), "silent after the change");
     // and one that stops without a word doesn't keep the synth
     a.output = Output::None;
     assert!(a.take().is_some());

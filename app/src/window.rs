@@ -278,7 +278,7 @@ impl eframe::App for App {
         let ended = self.piped.as_ref().is_some_and(|p| p.try_recv() == Err(TryRecvError::Disconnected));
         let touring = self.tour.as_ref().is_some_and(|t| t.looks > 0 || t.rest.len() > 0);
         // a tour may be late, but not for ever
-        let grace = Duration::from_secs(if touring { 30 } else { 0 });
+        let grace = Duration::from_secs(if touring { 300 } else { 0 });
         if ended || self.quit.is_some_and(|t| Instant::now() > t + grace) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
         // for the lights and figures, and for keyboards and devices that come and go
         ctx.request_repaint_after(Duration::from_millis(100));

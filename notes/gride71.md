@@ -9,12 +9,57 @@ EMS's drawings for the VCS3 are in [YuSynth's scan](http://yusynth.net/VCS3/EMS-
 |---|---|---|
 | Filter: the sound's way | 6 | from its parts |
 | Filter: how knob and column set its frequency | 6 | a formula, and C31 |
-| Oscillators 1, 2 and 3 | 1, 2, 3 | formulas |
-| Noise | 4 | a formula |
-| Envelope shaper | 5 | a formula |
+| Oscillators 1, 2 and 3: the waves | 1, 2, 3 | from their parts |
+| Oscillators: how knob and column set their frequency | 1, 2, 3 | a formula |
+| Noise | 4 | white noise, and its tone network from its parts |
+| Envelope shaper | 5 | a formula, and the capacitor at its input, which takes out what is below some 5 Hz |
 | Ring modulator | 7 | from its parts |
 | Reverberation | 9 | a formula |
-| Output channels | 10 | formulas |
+| Output channels | 10 | from their parts, and the capacitors at their inputs, 4 Hz |
+
+## The oscillators, part by part
+
+Each makes a ramp between the two voltages at which a switch turns over. One transistor folds it: it turns the ramp over until it has no volts left, and from there on its collector goes along with its base.
+In oscillators 2 and 3 SHAPE moves that place, and another transistor makes the square of the same voltage. In oscillator 1 a row of diodes rounds the folded ramp to a sine, and SHAPE pushes it off the middle.
+
+Two small capacitors come after the ramp: C62, 1 nF across the sine's diodes, and C66, 330 pF in the amplifier before the fold in oscillators 2 and 3, which is left out. So a test solves the circuits once, for 65 places of SHAPE and every height of the ramp, and the plug-in plays from the table that it writes, `plugins/gride71/src/oscillators_table.rs`. C62 is solved for every sample.
+An independent simulation of the whole oscillators in ngspice (`scripts/vcs3_oscillator_circuit.py`) gives the same first three harmonics and steady voltage to 0.05 V at 262 Hz and, for oscillator 3, at 20 Hz ([F-820](findings.md#grid-e71-based-on-the-ems-synthi-a)).
+
+Volts at the level knobs, from that simulation, lowest / highest / mean:
+
+| SHAPE | 1: sine | 2: triangle | 2: square | 3: triangle | 3: square |
+|---|---|---|---|---|---|
+| 0 | 1.2 / 1.9 / 1.7 | −4.7 / 1.9 / −1.9 | stays down | −4.7 / 2.2 / −1.6 | stays down |
+| 2.5 | −0.5 / 1.8 / 1.1 | −3.4 / 3.0 / 0.3 | up for 22 % | −2.9 / 3.0 / 0.5 | up for 27 % |
+| 5 | −1.6 / 1.6 / 0.0 | −1.1 / 3.0 / 1.0 | up for 52 % | −1.3 / 3.0 / 1.0 | up for 57 % |
+| 7.5 | −1.9 / 0.7 / −1.1 | −3.4 / 3.0 / 0.3 | up for 81 % | −3.7 / 3.0 / 0.1 | up for 88 % |
+| 10 | −2.0 / −1.1 / −1.8 | −5.3 / 2.1 / −2.0 | stays up | −5.4 / 1.6 / −2.4 | stays up |
+
+Oscillator 1's saw goes from −2.0 to 3.0 V and both squares from −2.6 to 2.3 V.
+
+- **Most waves have their middle off 0 V,** above or below it depending on SHAPE; the sine only has it there at SHAPE 5. EMS's [service manual](https://medias.audiofanzine.com/files/ems-synthi-aks-service-manual-481665.pdf) says so of oscillators 2 and 3 too. So an oscillator that moves a frequency also shifts it, up or down. The envelope shaper, the channels and the ring modulator have capacitors at their inputs that keep steady voltages out.
+- **The triangle rises slowly at SHAPE 0 and falls slowly at 10,** and gets taller towards both. The square is narrow at the left. Within about 1 of either end it is gone.
+- **The sine gets quieter towards both ends,** to a quarter of its swing or less, since the diodes hold it.
+- **The two outputs of oscillator 1, and of oscillator 2, share a row,** each through a resistor, so each weakens the other. Alone at full level the sine gives 1.8 V peak to peak there, the saw 2.2, the square 2.4 and the triangle 2.0. Oscillator 3's have a row each, and give 4.8 and 4.2 V.
+- **High sines are a little softer:** C62 takes 1 dB off the first harmonic at 5 kHz.
+
+**Assumed, because the sheet doesn't say:** current gains of 200; PR17 at 3.5 kΩ, where the sine is purest at SHAPE 5; and that R227, 27 kΩ, has a resistor across it that makes it 18.3 kΩ, where oscillator 2's triangle is even at SHAPE 5. [Hinton](http://www.hinton-instruments.co.uk/ems/essential.html) names R227 among the resistors to pad for that. Without one, the triangle would be even elsewhere on the dial. Oscillator 3 plays as it is drawn, even at SHAPE 4.7; EMS allows half a division.
+**Left out:** C66, and the time that the ramp takes to fall, so high notes of oscillators 2 and 3 differ a little from the circuit's. At 5 kHz the triangle's first harmonic is up to 0.4 dB stronger, and at SHAPE 5 its second is 0.03 V for 0.10. The ramp falls at once here. In ngspice that takes 0.5 µs in oscillators 1 and 2, and some 20 µs in oscillator 3.
+
+## The noise
+
+A transistor's junction in breakdown makes it, and three transistors amplify it. Their feedback keeps that flat: in ngspice (`scripts/vcs3_noise_circuit.py`) within 1 dB from 30 Hz to 16 kHz, or 6 dB down there with the trimmer that sets the loudness near its end. So the plug-in starts with white noise, and COLOUR does the rest:
+the tone network, three resistors of 2.7 kΩ, two capacitors of 47 nF and the knob, is solved from its parts by `crates/synth-dsp/src/matrix_tone.rs`, within 0.3 dB of ngspice. Desk-E71's noise generators and channels have the same one. Decibels against 1 kHz with COLOUR in the middle:
+
+| COLOUR | 100 Hz | 1 kHz | 3 kHz | 8 kHz | 16 kHz |
+|---|---|---|---|---|---|
+| 0 | 1.5 | −2.9 | −13.0 | −30.6 | −38.4 |
+| 2.5 | 1.0 | −1.2 | −2.8 | −3.3 | −3.4 |
+| 5 | 0.1 | 0 | −0.8 | −1.6 | −1.9 |
+| 7.5 | −2.1 | 0.1 | 0.1 | −0.9 | −1.2 |
+| 10 | −18.9 | −3.1 | −1.2 | −1.0 | −1.0 |
+
+**Assumed, because the sheet doesn't say:** how loud the junction is, so the loudness is the Handbook's 3 V peak to peak, taken as six times the RMS; that the level knob is 10 kΩ, as the Synthi 100's; and that C73, whose value could also be read as 4.7 nF, has 47, as its counterpart C74.
 
 ## The filter, part by part
 
@@ -60,3 +105,26 @@ From that simulation, with A at 1 kHz and B at 300 Hz, in decibels below their s
 - **Quiet sounds leave more of the inputs:** with both ten times quieter the sum is a hundred times quieter, but what the trimmers leave of A and B only ten times.
 
 **Assumed, because the sheet doesn't say:** current gains of 200 and, in the chip and the pair, 100. The output transistor's sets the loudness: 80 gives 5 dB less, 500 gives 3 dB more. Also 6 pF at the pair's collectors, and trimmers set where the Handbook's 50 dB are left of either input at 0.75 V. A pin's 2.7 kΩ weakens a sound by 2 dB at its 10 kΩ, however many pins there are. R104 is faded on the scan; we take the 470 Ω that R109 has in the other input.
+
+## The output channels, part by part
+
+A follower drives a [tone network](#the-noise) like the noise's. A sixth of what comes out goes to an amplifier, which makes it as much louder as the field-effect transistor from there to 0 V conducts. That transistor's gate follows the sum of two currents, LEVEL's and the column's.
+`plugins/gride71/src/channel.rs` works that out directly from the parts, with the tone network and C19 as its only memories. An independent simulation in ngspice (`scripts/vcs3_channel_circuit.py`) gives the same loudness to 3 % where it is above a hundredth of the loudest, and the same first three harmonics to 12 % of the first ([F-825](findings.md#grid-e71-based-on-the-ems-synthi-a)).
+From that simulation, at 1 kHz with the output filter in the middle, how much louder the sound comes out than it goes in, behind the pin, whose 2.7 kΩ take 2 dB off before:
+
+| LEVEL | 0 | 2.2 | 3.2 | 5 | 7.1 | 8.7 | 10 |
+|---|---|---|---|---|---|---|---|
+| Times | 0.005 | 0.29 | 0.69 | 2.0 | 4.2 | 6.4 | 7.8 |
+
+| Volts in CHANNEL LEVEL, with LEVEL at 0 | −1 | 0 | 0.25 | 0.5 | 1 | 1.5 |
+|---|---|---|---|---|---|---|
+| Times | 0.005 | 0.005 | 0.62 | 1.4 | 3.0 | 4.6 |
+
+- **Each volt adds as much loudness as the one before.** A volt is worth what LEVEL gives at 6, so with LEVEL up it makes fewer decibels. The formula before went by 15 dB a volt, as the Handbook has it.
+- **It stops at −9.4 and +9.0 V** from where it rests, which a tone of 3 V at the peak reaches with LEVEL at 7.
+- **Shut, it lets loud sounds through a little:** 3 mV of a tone of 1 V, 28 mV of one of 2 V and 0.2 V of one of 4 V, mostly bent. The transistor opens on their peaks.
+- **Its rows in the matrix carry the sound behind the output filter,** as on the sheet.
+- **PAN** is a potentiometer of 1 kΩ: 3 dB down in the middle, and half way to one side the other is 7 dB down.
+
+**Assumed, because the sheet doesn't say:** that LEVEL is an audio taper, and the transistor, which shuts at 3.5 V and has 1 mS wide open. EMS's service manual has the first as 3.5 to 4 V. With the second, its test tone gives the volts it asks for with LEVEL at 5. PR4 is set as that manual says, for the least sound with LEVEL at 0. The sheet has the amplifier's bias at the minus supply, where it couldn't work; we rest it at the 1.8 V of the manual. C16 and C19 are the 22 µF of the manual's board, where the sheet has 16.
+**Left out:** the time the amplifier takes to come back from its limits, so a sound that is much too loud is squarer in the circuit: twice as loud as fits, its third harmonic is 3.2 V where ours is 2.2; that a lower tone draws less from the follower, whose limit is set for 1 kHz; and that a CHANNEL LEVEL column without a pin draws no current, where ours always has a pin's 12.7 kΩ to 0 V. So without one the circuit is 4 dB quieter at LEVEL 2, more below that, and within 1 dB from 3 up.

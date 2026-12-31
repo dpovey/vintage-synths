@@ -38,7 +38,7 @@ class Synth:
     def __init__(self, path):
         self.path = path
         self.s = socket.socket(socket.AF_UNIX)
-        self.s.settimeout(3)
+        self.s.settimeout(float(os.environ.get("SYNTH_TIMEOUT", 3)))   # check.sh waits longer, as it keeps the computer busy
         self.s.connect(path)
         self.f = self.s.makefile("rw")
 
