@@ -5,8 +5,9 @@
   "demo": "36:.22:.05 36:.1:.17 48:.12:.15 43:.3:.1 41:.22:.05 41:.1:.17 39:.5:.4",
   "cables": ["key_pitch > osc1_freq red", "key_pitch > osc2_freq red", "osc1 > filter_in", "osc2 > filter_in", "key_pitch > filter_freq green", "trapezoid > filter_freq green", "filter > env_in", "envelope > ch1"],
   "values": {
+    "tone1": 0.67,
     "osc1_freq": 5.333, "osc1_ramp": 0.777, "osc2_freq": 4.6667, "osc2_square": 0.707, "osc2_shape": 0.407,
     "filter_freq": 6.2, "response": 0.54, "filter_level": 0.55, "attack": 0.004, "on": 0.02, "decay": 0.45,
-    "trapezoid": 0.35, "env_level": 0.8, "level1": 0.822
+    "trapezoid": 0.35, "env_level": 0.8, "level1": 0.683
   }
 }
