@@ -7,7 +7,7 @@
   "values": {
     "osc3_shape": 0.468,
     "osc2_shape": 0.515,
-    "noise_level": 1.0, "noise_colour": 0.55, "filter_freq": 5.039, "response": 0.561, "filter_level": 0.55,
+    "noise_level": 0.919, "noise_colour": 0.69, "filter_freq": 5.039, "response": 0.561, "filter_level": 0.55,
     "osc3_freq": 1.6, "osc3_tri": 0.752, "osc2_freq": 0.25, "osc2_tri": 0.835, "trapezoid": 0.6, "attack": 0.9, "on": 1.0,
     "decay": 3.0, "off": 7.0, "pan1": 0.2, "pan2": 0.8, "level1": 0.917, "level2": 0.928, "range_y": 0.6
   }

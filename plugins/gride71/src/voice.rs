@@ -13,6 +13,7 @@ use synth_dsp::{
     oversample::Decimate2,
     recorder::{Heard, Held, Mode, Recorder},
     springs::Springs,
+    matrix_tone::{Tone, ToneParts},
     tilt::Tilt,
     trapezoid::{Times, Trapezoid, loudness},
 };
@@ -91,7 +92,7 @@ const MIDDLE_KEY: f32 = 60.0;
 const STEADY_HZ: [f32; 3] = [5.0, 3.7, 3.7];
 /// An oscillator slower than this moves what those capacitors hold.
 const SLOW_HZ: f32 = 4.0;
-const NOISE: f32 = 0.87;
+const NOISE: f32 = 1.055;
 /// The filter's own hiss, in volts, which also starts its oscillation.
 const HISS: f32 = 2e-5;
 /// Peak volts from the envelope shaper and the reverb; half the trapezoid's swing; the joystick's; the most the keyboard's dynamics give.
@@ -207,7 +208,8 @@ pub struct Voice {
     /// What the capacitors before the envelope shaper and the channels hold.
     held: [f32; 3],
     white: Noise,
-    colour: Tilt,
+    colour: Tone,
+    colour_parts: ToneParts,
     filter: Filter,
     /// The filter has yet to come to rest where its knobs are.
     fresh: bool,
@@ -358,7 +360,7 @@ impl Voice {
         if self.fresh { self.charge(k, [dt1, dt2, dt3].map(|dt| dt * sr)) }
 
         let white = self.white.next();
-        let coloured = self.colour.next(white, k.colour, self.tone_k);
+        let coloured = self.colour.next(white, k.colour, &self.colour_parts);
         self.put(J::noise, NOISE * coloured * k.noise, RAIL);
 
         let volts = self.at(J::filter_freq);
@@ -527,7 +529,9 @@ impl Engine for Voice {
             three: Other::third(0.31),
             held: [0.0; 3],
             white: Noise::new(0x4b1d_7739),
-            colour: Tilt::default(),
+            colour: Tone::default(),
+            // at its middle it takes 7 dB off; the level knob is taken for 10 k, as the Synthi 100's
+            colour_parts: ToneParts::new(2.0 * sr, 10e3, 2.24),
             filter: Filter::new(2.0 * sr),
             fresh: true,
             ring: Ring::new(2.0 * sr),

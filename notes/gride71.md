@@ -11,7 +11,7 @@ EMS's drawings for the VCS3 are in [YuSynth's scan](http://yusynth.net/VCS3/EMS-
 | Filter: how knob and column set its frequency | 6 | a formula, and C31 |
 | Oscillators 1, 2 and 3: the waves | 1, 2, 3 | from their parts |
 | Oscillators: how knob and column set their frequency | 1, 2, 3 | a formula |
-| Noise | 4 | a formula |
+| Noise | 4 | white noise, and its tone network from its parts |
 | Envelope shaper | 5 | a formula, and the capacitor at its input, which takes out what is below some 5 Hz |
 | Ring modulator | 7 | from its parts |
 | Reverberation | 9 | a formula |
@@ -45,6 +45,21 @@ Oscillator 1's saw goes from −2.0 to 3.0 V and both squares from −2.6 to 2.3
 
 **Assumed, because the sheet doesn't say:** current gains of 200; PR17 at 3.5 kΩ, where the sine is purest at SHAPE 5; and that R227, 27 kΩ, has a resistor across it that makes it 18.3 kΩ, where oscillator 2's triangle is even at SHAPE 5. [Hinton](http://www.hinton-instruments.co.uk/ems/essential.html) names R227 among the resistors to pad for that. Without one, the triangle would be even elsewhere on the dial. Oscillator 3 plays as it is drawn, even at SHAPE 4.7; EMS allows half a division.
 **Left out:** C66, and the time that the ramp takes to fall, so high notes of oscillators 2 and 3 differ a little from the circuit's. At 5 kHz the triangle's first harmonic is up to 0.4 dB stronger, and at SHAPE 5 its second is 0.03 V for 0.10. The ramp falls at once here. In ngspice that takes 0.5 µs in oscillators 1 and 2, and some 20 µs in oscillator 3.
+
+## The noise
+
+A transistor's junction in breakdown makes it, and three transistors amplify it. Their feedback keeps that flat: in ngspice (`scripts/vcs3_noise_circuit.py`) within 1 dB from 30 Hz to 16 kHz, or 6 dB down there with the trimmer that sets the loudness near its end. So the plug-in starts with white noise, and COLOUR does the rest:
+the tone network, three resistors of 2.7 kΩ, two capacitors of 47 nF and the knob, is solved from its parts by `crates/synth-dsp/src/matrix_tone.rs`, within 0.3 dB of ngspice. Desk-E71's noise generators and channels have the same one. Decibels against 1 kHz with COLOUR in the middle:
+
+| COLOUR | 100 Hz | 1 kHz | 3 kHz | 8 kHz | 16 kHz |
+|---|---|---|---|---|---|
+| 0 | 1.5 | −2.9 | −13.0 | −30.6 | −38.4 |
+| 2.5 | 1.0 | −1.2 | −2.8 | −3.3 | −3.4 |
+| 5 | 0.1 | 0 | −0.8 | −1.6 | −1.9 |
+| 7.5 | −2.1 | 0.1 | 0.1 | −0.9 | −1.2 |
+| 10 | −18.9 | −3.1 | −1.2 | −1.0 | −1.0 |
+
+**Assumed, because the sheet doesn't say:** how loud the junction is, so the loudness is the Handbook's 3 V peak to peak, taken as six times the RMS; that the level knob is 10 kΩ, as the Synthi 100's; and that C73, whose value could also be read as 4.7 nF, has 47, as its counterpart C74.
 
 ## The filter, part by part
 
