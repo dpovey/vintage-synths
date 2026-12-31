@@ -1,13 +1,13 @@
-// Every figure at the knobs' ends and with every wire probed: it has to settle and give numbers. node learn/checks/figures.mjs
-// Runs as eight processes; with a job's number as argument, only that one.
+// Every figure at the knobs' ends and with every wire probed: it has to settle and give numbers. node learn/checks/figures.mjs bassr81
+// Runs as eight processes; with a job's number as second argument, only that one.
 import { execFile } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { figures } from '../bassr81/figures.js'; import * as c from '../bassr81/circuits.js'; import { START } from '../bassr81/start.js';
+const on = process.argv[2], mine = process.argv[3], { figures } = await import(`../${on}/figures.js`), c = await import(`../${on}/circuits.js`), { START } = await import(`../${on}/start.js`);
 const JOBS = 8, turned = x => ({ ...START, at: Object.fromEntries(Object.keys(START.at).map(n => [n, x])) });
 const all = Object.keys(figures).flatMap(k => [[k, START], [k, turned(0)], [k, turned(1)], ...(c[k] ? [...new Set(c[k].lineNets)].map(net => [k, START, net]) : [])]);
-if (process.argv[2]) {
+if (mine) {
   let bad = 0;
-  all.forEach(([k, s, net], i) => { if (i % JOBS !== +process.argv[2]) return; const what = `${k} ${net ?? `with TUNING at ${s.at.TUNING}`}`; try { const r = figures[k](s, net), ys = r.sound ? [r.sound] : r.lines.map(l => l.y); if (r.trouble || ys.some(y => !y.length || y.some(v => !Number.isFinite(v)))) { bad++; console.log('FAIL', what, r.trouble); } } catch (e) { bad++; console.log('FAIL', what, e.message); } });
+  all.forEach(([k, s, net], i) => { if (i % JOBS !== +mine) return; const what = `${k} ${net ?? `with the knobs at ${Object.values(s.at)[0]}`}`; try { const r = figures[k](s, net), ys = r.sound ? [r.sound] : r.lines.map(l => l.y); if (r.trouble || ys.some(y => !y.length || y.some(v => !Number.isFinite(v)))) { bad++; console.log('FAIL', what, r.trouble); } } catch (e) { bad++; console.log('FAIL', what, e.message); } });
   process.exit(bad ? 1 : 0);
 }
-let bad = false; await Promise.all([...Array(JOBS).keys()].map(i => new Promise(ok => execFile(process.execPath, [fileURLToPath(import.meta.url), i], (e, out) => { if (e) bad = true; if (out) console.log(out.trim()); ok(); }))));
+let bad = false; await Promise.all([...Array(JOBS).keys()].map(i => new Promise(ok => execFile(process.execPath, [fileURLToPath(import.meta.url), on, i], (e, out) => { if (e) bad = true; if (out) console.log(out.trim()); ok(); }))));
 console.log(bad ? 'FAIL' : `ok  ${all.length} figures`); process.exit(bad ? 1 : 0);

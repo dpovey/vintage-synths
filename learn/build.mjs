@@ -22,10 +22,10 @@ page = page.replace('<!--references-->', `<ol class="refs">${order.map(k => `<li
 const heads = [...page.matchAll(/<h2 id="([\w-]+)">(.*?)<\/h2>/g)]; page = page.replace('<!--contents-->', `<ol>${heads.map(h => `<li><a href="#${h[1]}">${h[2]}</a></li>`).join('')}</ol>`);
 for (const [, id] of page.matchAll(/href="#([\w-]+)"/g)) if (!page.includes(`id="${id}"`)) stop(`nothing is called #${id}`);
 // the program: each module a function, those it needs before it
-const seen = new Map(), bundle = [];
+const seen = new Map(), bundle = [], from = (file, f) => f.startsWith('@/') ? `${dir}/${f.slice(2)}` : resolve(dirname(file), f);
 const take = file => {
   if (seen.has(file)) return seen.get(file); let s = read(file, 'utf8'); const name = `m_${basename(file, '.js')}`, gives = []; seen.set(file, name);
-  s = s.replace(/^import \* as (\w+) from '(.+?)';/gm, (_, n, f) => `const ${n} = ${take(resolve(dirname(file), f))};`).replace(/^import \{(.+?)\} from '(.+?)';/gm, (_, n, f) => `const {${n}} = ${take(resolve(dirname(file), f))};`)
+  s = s.replace(/^import \* as (\w+) from '(.+?)';/gm, (_, n, f) => `const ${n} = ${take(from(file, f))};`).replace(/^import \{(.+?)\} from '(.+?)';/gm, (_, n, f) => `const {${n}} = ${take(from(file, f))};`)
     .replace(/^export (const|function|class) (\w+)/gm, (_, k, n) => { gives.push(n); return `${k} ${n}`; });
   if (/^(import|export) /m.test(s)) stop(`the build doesn't understand an import or export in ${basename(file)}`);
   bundle.push(`const ${name} = (() => {\n${s}\nreturn { ${gives.join(', ')} };\n})();`); return name;
