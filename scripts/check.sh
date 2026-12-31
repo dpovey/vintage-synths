@@ -21,12 +21,16 @@ step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
 P=(plugins/*/bundle.env(:h:t))   # one without a bundle.env isn't ready to be shown: only its tests run
 part=0 app=1 crates=() chosen=() left=()
 (( ! $# )) || { set_by=$(scripts/choose.py "$@") || exit 1; eval $set_by; }
+# A plug-in whose checks are missing, empty or misnamed would pass
+for p in $P; do grep -qsE '^ *use ' plugins/$p/checks.sh || { echo "FAIL $p has no plugins/$p/checks.sh with a line \"use NAME SUBTYPE\""; exit 1; }; done
+for f in plugins/*/*check*(.N); do [[ ${f:t} == checks(|-*).sh ]] || { echo "FAIL $f isn't run: call it checks.sh or checks-WHAT.sh"; exit 1; }; done
 # First everything is compiled: the tests, the plug-ins with the app, and a check for Windows, at the same time. cargo takes a turn from this
 # pipe for each job after its first, as from make, so the three never run more than six between them.
 # A machine that hands out its cores to several such runs says with SYNTH_CORES how many this one has, and may give it a pipe that they share.
-turns=target/check/turns shared=${${(M)MAKEFLAGS:#*jobserver*}:+1}; rm -f $turns; mkfifo $turns
+# (make before 4.4, which is the Mac's own, has another sort of pipe: then this run has its own too.)
+turns=target/check/turns; : ${MAKEFLAGS:=}; shared=${${(M)MAKEFLAGS:#*jobserver-auth=fifo:*}:+1}; rm -f $turns; mkfifo $turns
 if [[ -n $shared ]]; then   # the three have a turn each as it is, and this run has one
-  exec 7<>${${MAKEFLAGS##*fifo:}%% *}; (( SYNTH_CORES < 3 )) || read -k 2 -u 7 kept
+  exec 7<>${${MAKEFLAGS##*fifo:}%% *}; (( ${SYNTH_CORES:-0} < 3 )) || read -k 2 -u 7 kept
 else
   exec 7<>$turns; put 7 $(( ${SYNTH_CORES:-6} - 3 ))
   export MAKEFLAGS="-j${SYNTH_CORES:-6} --jobserver-auth=fifo:$PWD/$turns"
@@ -51,7 +55,7 @@ first=(documents)
 (( part && ! $#crates )) || first+=compile_tests
 (( part && ! $#P && ! app )) || first+=(compile_plugins no_gpl)
 # if Rust has that target (rustup target add x86_64-pc-windows-msvc)
-(( $#first == 1 )) || [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]] && first+=compile_windows || echo "skip Windows: rustup target add x86_64-pc-windows-msvc"
+if (( $#first > 1 )); then [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]] && first+=compile_windows || echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 # runs functions at the same time, and prints what the failed ones said
 together() {
   local j ids=() bad=0

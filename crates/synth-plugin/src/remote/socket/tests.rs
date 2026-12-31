@@ -81,21 +81,21 @@ fn soon(what: &str, mut ok: impl FnMut() -> bool) {
 #[test]
 fn closing_ends_every_thread() {
     // also when something has removed the socket's file, and with a client that says nothing. A host waits for it, so it has to be quick; a busy computer can hold up
-    // one go, but not each of twenty
+    // a few goes, but not most of them
     for remove in [false, true] {
-        let mut quickest = Duration::MAX;
-        for _ in 0..20 {
+        let mut took = Vec::new();
+        for _ in 0..5 {
             let mut r = Rig::new();
             let mut c = r.connect();
             assert_eq!(c.ask(&json!({"cmd": "info"}))["synth"], "Test");
             if remove { fs::remove_file(&r.server.as_ref().unwrap().path).unwrap() }
             let t = Instant::now();
             r.server = None;
-            quickest = quickest.min(t.elapsed());
+            took.push(t.elapsed());
             assert!(r.params.upgrade().is_none(), "a thread is still running, file removed: {remove}");
-            if quickest < Duration::from_secs(1) { break }
         }
-        assert!(quickest < Duration::from_secs(1), "{quickest:?}, file removed: {remove}");
+        took.sort();
+        assert!(took[2] < Duration::from_secs(1), "{took:?}, file removed: {remove}");
     }
 }
 

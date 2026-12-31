@@ -15,7 +15,7 @@ from pathlib import Path
 os.chdir(Path(__file__).resolve().parent.parent)
 HERE = Path.cwd()
 CHECK = "scripts/check.sh"
-OWN = {CHECK, "scripts/choose.py", "scripts/choose_tests.py"}
+OWN = {CHECK, "scripts/choose.py", "scripts/choose_tests.py", "scripts/rustc.sh"}   # every build starts through the last
 # jobs about whatever plug-ins are compiled, and those that don't touch one
 ANY, OTHER = ("formats", "order", "panels"), ("app", "units", "site", "fxmatch", "learn", "reads")
 
@@ -204,6 +204,8 @@ class Choice:
                 self.name(own(f))
         elif f in self.jobs.always:
             self.why_all.append(f)
+        elif f.startswith("scripts/") and not Path(f).exists():   # who used it can't be told from what is there now
+            self.why_all.append(f"{f}, which has gone")
         elif jobs := {j for j, some in self.jobs.scripts.items() if f in some}:
             for j in jobs:
                 self.name(j)
