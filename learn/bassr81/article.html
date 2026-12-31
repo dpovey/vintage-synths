@@ -123,7 +123,7 @@
 <article><h4>Does the filter have three poles or four?</h4><p class="state">Four. Settled</p>
 <p>A pole takes off 6 dB an octave. The filter is often called an 18 dB one, which would be three. Stinchcombe shows that it has four, though the full slope begins late.[^stinchcombe] Our drawing agrees: it loses {slope.near} dB in the first octave above 500 Hz, and {slope.far} dB an octave well above that.[^bench]</p></article>
 <article><h4>How wide is the square?</h4><p class="state">Open</p>
-<p>At the C of 65 Hz our calculation gives {waves.widthLow} % at the oscillator. An earlier simulation of ours gave 48 %,[^findings F-178] and two recorded TB-303s have 47 to 48 % at their outputs.[^findings F-290, F-391] By calculation it narrows as the pitch rises, to {waves.widthHigh} % two octaves up; we have no recording to compare.</p></article>
+<p>At the C of 65 Hz our calculation gives {waves.widthLow} % at the oscillator. Two recorded TB-303s have 47 to 48 % at their outputs.[^findings F-290, F-391] By calculation it narrows as the pitch rises, to {waves.widthHigh} % two octaves up; we have no recording to compare.</p></article>
 <article><h4>How high is the saw?</h4><p class="state">Open</p>
 <p>Roland’s sketch shows it from 5.5 to 12 V.[^notes p. 5] We calculate {waves.sawLow:1} to {waves.sawHigh:1} V.[^bench] C33 can’t quite reach 12 V, as Q27 and Q25 stand in between. The sketch may be rounded.</p></article>
 </div>
@@ -146,18 +146,18 @@
 </div>
 
 <h2 id="ours">How Bass-R81 differs</h2>
-<p>Our plug-in follows this circuit, but doesn’t calculate it part by part as this page does.</p>
+<p>Our plug-in calculates its sound from this circuit too, part by part, as it plays. These are the differences:</p>
 <ul>
-<li><strong>Filter:</strong> a formula from Stinchcombe’s analysis. It is within 2 dB of a calculation of every transistor.[^findings F-602]</li>
-<li><strong>Shortest decay:</strong> 90 ms to about a third of its height, where the parts give 68. The service notes’ 200 ms (to a tenth) and a recorded unit both suggest more than the parts do.[^findings F-300]</li>
-<li><strong>Note start:</strong> ours has no delay; the original’s gate opens some milliseconds late.[^findings F-393]</li>
+<li><strong>C62:</strong> 1.2 µF, where the print has 1. The shortest decay then takes the 200 ms to a tenth that the service notes ask for;[^findings F-684] with 1 µF it takes 168, and on a recorded unit it is longer still.</li>
+<li><strong>The saw’s reset:</strong> too fast to calculate as it plays. The plug-in takes C33’s highest and lowest voltage and the time between from a calculation made beforehand.[^findings F-685]</li>
+<li><strong>Above C5:</strong> the drawn oscillator stops. Ours plays to the end of the keyboard.[^findings F-685]</li>
 <li><strong>Left out:</strong> pattern memories, tracks and sync sockets.</li>
 </ul>
 
 <h2 id="checked">How this page was checked</h2>
 <ul>
 <li>The connections in the calculation are read off the drawing: if a wire is drawn wrong, it is calculated wrong.</li>
-<li>The page’s calculation was compared with ngspice, a widely used circuit simulator, on the same parts. They differed by a 6,000th of the sound in the filter, a 200th of the envelopes, and under a cent in pitch.</li>
+<li>The page’s calculation was compared with ngspice, a widely used circuit simulator, on the same parts. They differed by a 2,500th of the sound at the OUTPUT socket, a 200th of the envelopes, and under a cent in pitch.</li>
 <li>It gives what the service notes say a technician should find: the pitch voltages, the level at Q19, and decays of {decay.min:2} and {decay.max:1} s for Roland’s 0.2 and 2.5. The pitch of 110 Hz and the filter’s 500 Hz are set by trimmers, so they prove nothing.</li>
 <li>A second reader compared all 205 parts and their connections with Roland’s print.</li>
 <li><strong>Not checked:</strong> we have no TB-303 to measure. The transistors’ gain and Early voltage, the two field-effect transistors’ curves and the inside of the BA662A are typical values or ideal, as the parts’ notes say. Andy Sloane measured the filter of a self-built x0xb0x, a copy of these circuits, and found it close to Stinchcombe’s kind of formula plus the coupling capacitors.[^a1k0n]</li>

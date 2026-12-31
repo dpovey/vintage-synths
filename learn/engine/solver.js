@@ -268,7 +268,7 @@ export function run(parts, { seconds, h, probes, every = 1, from = 0, settle = t
 
 /** The same netlist for ngspice, to check against. Functions of time must have a `spice` text. */
 export function spice(parts, { seconds, h, probes, title = 'check', uic = false }) {
-  const o = [`* ${title}`, '.model dio D(IS=2.5e-9 N=1.75)', '.model npn NPN(IS=1e-14 BF=210 BR=4 VAF=100)', '.model pnp PNP(IS=1e-14 BF=210 BR=4 VAF=100)', '.model sw SW(VT=6 VH=0 RON=100 ROFF=1e10)', '.options temp=26.8 tnom=26.8 reltol=1e-5 abstol=1e-13 vntol=1e-8 method=gear maxord=2'];
+  const o = [`* ${title}`, '.model dio D(IS=2.5e-9 N=1.75)', '.model npn NPN(IS=1e-14 BF=210 BR=4 VAF=100)', '.model pnp PNP(IS=1e-14 BF=210 BR=4 VAF=100)', '.model sw SW(VT=6 VH=0 RON=100 ROFF=1e10)', '.options temp=26.8 tnom=26.8 reltol=1e-4 abstol=1e-12 vntol=1e-7 method=gear maxord=2'];
   const n = x => x === 'gnd' ? '0' : x.replace(/[^A-Za-z0-9]/g, c => ({ '~': 'z', '+': 'p' }[c] ?? '_')), num = x => x.toExponential(9);
   for (const p of parts) {
     const a = p.n.map(n), id = n(p.id);
