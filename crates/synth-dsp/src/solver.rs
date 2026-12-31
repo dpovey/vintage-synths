@@ -186,6 +186,22 @@ fn solve<const B: usize, const N: usize>(m: &mut [[f64; B]; B], one: &mut [f64; 
     sign
 }
 
+/// The same without `r`, and for three parts by determinants: one division instead of six that wait for each other.
+#[inline]
+fn solve_quick<const B: usize>(m: &mut [[f64; B]; B], one: &mut [f64; B]) -> f64 {
+    if B != 3 { return solve(m, one, &mut [[]; B]) }
+    let ([a, b, c], [d, e, f], [g, h, i]) = ([m[0][0], m[0][1], m[0][2]], [m[1][0], m[1][1], m[1][2]], [m[2][0], m[2][1], m[2][2]]);
+    let (x, y, z) = (one[0], one[1], one[2]);
+    let (p, q, r) = (e * i - f * h, f * g - d * i, d * h - e * g);
+    let whole = a * p + b * q + c * r;
+    if !(whole.abs() > 1e-30) { return 0.0 }
+    let per = 1.0 / whole;
+    one[0] = (x * p + y * (c * h - b * i) + z * (b * f - c * e)) * per;
+    one[1] = (x * q + y * (a * i - c * g) + z * (c * d - a * f)) * per;
+    one[2] = (x * r + y * (b * g - a * h) + z * (a * e - b * d)) * per;
+    whole.signum()
+}
+
 /// The same for a matrix whose size isn't known before: `m` by rows, and the `w` columns of `x`, by rows too, become the answers.
 pub(crate) fn solve_slices(m: &mut [f64], x: &mut [f64], n: usize, w: usize) -> f64 {
     let mut sign = 1.0f64;
@@ -322,12 +338,47 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     pub fn output(&self, i: usize) -> f64 {
         self.told[i] + dot(&self.per[i], &self.linked)
     }
+    /// The sample as `tell` and `hear` would solve it, if it is one of nearly all that need no holding back; otherwise nothing has changed.
+    /// Most of the time goes here, so it leaves out what only links and held parts need, and works out no output before all is settled. Gives the rounds.
+    #[inline]
+    fn quick(&mut self) -> Option<usize> {
+        // what is left when many samples in a row are hard goes to the thorough way
+        if self.straight || self.breath.rounds() == PATIENT || !self.x.iter().all(|x| x.is_finite()) { return None }
+        let (curves, sizes, near) = (self.curves, self.sizes, self.curves.map(|c| c.near()));
+        let mut v = self.v;
+        for round in 1..=PATIENT {
+            let (mut slope, mut rest) = ([0.0; B], [0.0; B]);
+            for i in 0..B {
+                let (amps, steep) = curves[i].at(v[i]);
+                slope[i] = sizes[i] * steep;
+                rest[i] = sizes[i] * amps - slope[i] * v[i];
+            }
+            let (mut m, mut open) = ([[0.0; B]; B], [0.0; B]);
+            for i in 0..B {
+                for j in 0..B { m[i][j] = (i == j) as u8 as f64 - self.parts.b[i][j] * slope[j] }
+                open[i] = self.open[i] + dot(&self.parts.b[i], &rest);
+            }
+            let sign = solve_quick(&mut m, &mut open);
+            if sign == 0.0 { return None }
+            // not so when one is no number
+            if (0..B).all(|i| (open[i] - v[i]).abs() <= near[i]) {
+                if !(sign * self.flat > 0.0) { return None }
+                (self.solved, self.slope, self.rest) = (open, slope, rest);
+                let amps: [f64; B] = std::array::from_fn(|i| rest[i] + slope[i] * open[i]);
+                for o in 0..O { self.told[o] = self.open_outs[o] + dot(&self.outs.b[o], &amps) }
+                return Some(round);
+            }
+            for i in 0..B { v[i] = curves[i].step(v[i], open[i], round) }
+        }
+        None
+    }
     /// One sample of a module that nothing is linked to.
     #[inline]
     pub fn process(&mut self, x: [f64; E]) -> [f64; O] {
         const { assert!(L == 0) }
         self.x = x;
         self.begin();
+        if let Some(rounds) = self.quick() { self.end(); self.breath.spent(rounds); return self.told }
         for round in 1..=self.breath.rounds() {
             if !self.tell() { break }
             if self.hear(&[]) { self.end(); self.breath.spent(round); return self.told }

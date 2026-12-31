@@ -62,7 +62,7 @@ The hi-hats and the cymbal come out of our circuits up to 1.7 times too loud, by
 
 - **Folding:** the six oscillators' strongest line that comes back from above the sample rate is 66 dB below their loudest; the cow bell's is 51 dB below, close beside its 800 Hz. Hi-hats and
   cymbal are within 3 dB, in each third of an octave down to 30 dB below the strongest, of what they are at eight times the rate.
-- **CPU:** 5 % of one core of an M5 Pro for a beat of bass drum, snare drum and hi-hats, 23 % with every sound on every step at 48 kHz, 0.2 % when nothing sounds. The cymbal is the dearest sound, 8 %, then the snare drum, 4 %.
+- **CPU:** 3.6 % of one core of an M5 Pro for a beat of bass drum, snare drum and hi-hats, 14 % with every sound on every step at 48 kHz, 0.2 % when nothing sounds. The cymbal is the dearest sound, 4.2 %, then the snare drum, 2.4 %.
 - **Loudness:** kits play between −23.1 and −19.3 LUFS, with true peaks up to −1.6 dBTP ([all patches](levels.md)).
 
 ## Not covered
