@@ -270,12 +270,12 @@ skip() { echo "skip $*"; [[ -z ${GITHUB_ACTIONS:-} ]] || { echo "FAIL not on Git
 # the articles about the originals: their drawings, numbers, figures, and the solver against ngspice. All side by side; scripts/articles.py knows which would only repeat themselves
 learn() {
   command -v node > /dev/null || { skip "the articles: brew install node"; return; }
-  local a c bad=0; local -A parts; export CHECK=1 NODE_NO_WARNINGS=1
+  local a c pid bad=0; local -A parts; export CHECK=1 NODE_NO_WARNINGS=1
   for a in $articles; do
     turn node learn/build.mjs $a || { echo "FAIL $a"; bad=1; }
     for c in $kinds; do
       [[ $c != *ngspice* ]] || command -v ngspice > /dev/null || { skip "$a against ngspice: brew install ngspice"; continue; }
-      scripts/articles.py asks $a $c || { about $a $c > target/check/jobs/$a-$c.txt 2>&1 & parts[$a-$c]=$!; }
+      scripts/articles.py asks $a $c || { about $a $c > target/check/jobs/$a-$c.txt 2>&1 & pid=$!; parts[$a-$c]=$pid; }
     done
   done
   for a in ${(k)parts}; do wait $parts[$a] || bad=1; cat target/check/jobs/$a.txt; done
@@ -300,7 +300,7 @@ collect() {
   finish $sysparams[pid]   # a synth that a failed check has left playing
   exit $r
 }
-start() { local j; for j in $@; do ( asked=0 answers=(); trap collect EXIT; $j; : > target/check/jobs/$j.done ) > target/check/$j.txt 2>&1 & ids[$j]=$!; done; }
+start() { local j pid; for j in $@; do ( asked=0 answers=(); trap collect EXIT; $j; : > target/check/jobs/$j.done ) > target/check/$j.txt 2>&1 & pid=$!; ids[$j]=$pid; done; }   # zsh takes $! in ids[$j]=$! for text
 typeset -A ids
 # First everything is compiled: the tests, the plug-ins with the app, and a check for Windows, at the same time. What needs nothing compiled starts beside
 # that, with a quarter of the turns; the rest of them come when the compilers have ended.
