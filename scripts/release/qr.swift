@@ -1,5 +1,5 @@
 // Reads the QR code in a screenshot and passes its text on. It won't show it, since Certum's is as good as the certificate.
-//   swift scripts/release/qr.swift SCREENSHOT | gh secret set CERTUM_OTPAUTH --env windows-signing
+// How to use it: notes/releasing.md, "Once a year: the Windows certificate".
 import Foundation
 import Vision
 

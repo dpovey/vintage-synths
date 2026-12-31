@@ -48,16 +48,16 @@ a certificate only because it is old: nobody could install what it has signed an
 1. **Save the QR code.** Certum shows it when you activate SimplySign, its phone app. Take a screenshot before you scan it. **Whoever has the code and the account's email can sign as you,** so keep the picture
    off every shared or synchronised folder.
 2. **Give both to GitHub.** They go into the environment `windows-signing`, which only `main` can use. In the repository's folder on the Mac, run the two lines below. The first reads the picture and shows nothing; the second asks for the email of
-   the SimplySign account. *It worked if* `gh secret list --env windows-signing` names both. Then delete the picture.
+   the SimplySign account. *It worked if* the first says "one sign-in code read" and `gh secret list --env windows-signing` names both.
 
    ```sh
-   swift scripts/release/qr.swift "PICTURE" | gh secret set CERTUM_OTPAUTH --env windows-signing
+   code=$(swift scripts/release/qr.swift "PICTURE") && printf %s "$code" | gh secret set CERTUM_OTPAUTH --env windows-signing; unset code
    gh secret set CERTUM_EMAIL --env windows-signing
    ```
 3. **Say which certificate is ours.** On GitHub, run Actions > Windows installer with "our certificate". Without `scripts/release/windows-signer.txt` it stops after the sign-in, and says the certificate's thumbprint (40 digits and letters).
-   Compare that with the certificate's page at Certum, put it in that file, and run the workflow again. A new certificate needs a new thumbprint.
+   Compare that with the certificate's page at Certum, put it in that file, and run the workflow again. A new certificate needs a new thumbprint. Once a run has signed in, delete the picture.
 
-If the code leaks, get a new one from Certum ("Recovering access") and repeat steps 1 and 2.
+If the code leaks, get a new one from Certum ("Recovering access"), ask them to confirm that the old one no longer works, and repeat steps 1 and 2. If anything was signed that isn't ours, have the certificate revoked.
 
 ## Before each release
 
