@@ -215,7 +215,9 @@ impl<U: Unit> Outboard<U> {
         let play = |odd: [f32; 4]| {
             let mut s = Self { sound: Some(U::make(48000.0)), sample_rate: 48000.0, ..Self::default() };
             let mut x: Vec<f32> = (0..9600).map(|i| 0.3 * (i as f32 * 0.05).sin()).collect();
+            // one sample of each, and then nothing else for 40 ms
             for (i, odd) in odd.into_iter().enumerate() { x[500 + 700 * i] = odd }
+            for (x, odd) in x[4000..6000].iter_mut().zip(odd.into_iter().cycle()) { *x = odd }
             let mut y = x.clone();
             for (l, r) in x.chunks_mut(100).zip(y.chunks_mut(100)) { s.run(&Song { playing: false, beat: 0.0, tempo: 120.0, beats_in_bar: 4.0 }, l, r) }
             [x, y]

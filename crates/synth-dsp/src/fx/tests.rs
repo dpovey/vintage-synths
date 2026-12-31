@@ -67,6 +67,7 @@ fn a_bad_sample_is_silence_to_every_effect() {
     for info in every() {
         let mut play = |odd: [f32; 4]| {
             for (i, odd) in odd.into_iter().enumerate() { x[500 + 700 * i] = odd }
+            for (x, odd) in x[4000..6000].iter_mut().zip(odd.into_iter().cycle()) { *x = odd }
             run(&mut Slot::new(info, SR), true, &set(info, &[]), &x)
         };
         assert!(play([f32::NAN, f32::INFINITY, -1e30, f32::NEG_INFINITY]) == play([0.0; 4]), "{}", info.name);

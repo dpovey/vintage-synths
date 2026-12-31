@@ -56,6 +56,23 @@ fn all_off_by_default_and_a_note_alone_changes_nothing() {
     assert_eq!(v[STARTS.1], 0.0, "the time knob sets the time");
 }
 
+/// While a synth or another plug-in sends what isn't a number, and after it, the board plays as if that were silence: with each effect, and with all.
+#[test]
+fn bad_samples_do_not_get_through_the_board() {
+    let on = |only: Option<usize>| { let mut v = values(&[]); for e in 0..ALL.len() { v[first(e)] = only.is_none_or(|o| o == e) as u8 as f32 } v };
+    for only in (0..ALL.len()).map(Some).chain([None]) {
+        let play = |odd: [f32; 4]| {
+            let mut chain = Chain::new(SR);
+            let mut l: Vec<f32> = (0..9600).map(|i| 0.3 * (i as f32 * 0.05).sin()).collect();
+            for (x, odd) in l[2000..4000].iter_mut().zip(odd.into_iter().cycle()) { *x = odd }
+            let mut r = l.clone();
+            for (l, r) in l.chunks_mut(100).zip(r.chunks_mut(100)) { chain.process(&on(only), 120.0, l, r) }
+            [l, r]
+        };
+        assert!(play([f32::NAN, f32::INFINITY, -1e30, f32::NEG_INFINITY]) == play([0.0; 4]), "{}", only.map_or("all", |e| ALL[e].name));
+    }
+}
+
 #[test]
 fn a_note_sets_the_echos_time_from_the_tempo_and_free_leaves_it_to_the_knob() {
     let at = |note: &str, tempo| {
