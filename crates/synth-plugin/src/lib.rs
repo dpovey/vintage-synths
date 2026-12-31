@@ -84,8 +84,8 @@ pub trait Engine: Send {
     fn readings(&self) -> [f32; READINGS] { [0.0; READINGS] }
     /// The step of its pattern that plays, from 0, for a panel that shows one.
     fn step(&self) -> Option<usize> { None }
-    /// How far the sound lags behind the notes, in samples of the host, which makes up for it.
-    fn latency(&self) -> f32 { synth_dsp::oversample::Decimate2::DELAY }
+    /// How far the sound lags behind the notes, in samples of the host, which makes up for it. It may change with a setting.
+    fn latency(&self, _: &Self::Patch) -> f32 { synth_dsp::oversample::Decimate2::DELAY }
     /// Fills both channels; at most `BLOCK` samples.
     fn render(&mut self, p: &Self::Patch, left: &mut [f32], right: &mut [f32]);
     /// What the last `render` gave for one of the instrument's `OUTPUTS`, mono.
@@ -978,7 +978,8 @@ impl<I: Instrument> Plugin for Synth<I> {
                 cables: self.params.cables.0.clone(),
             });
         }
-        ctx.set_latency_samples(self.engine.latency().round() as u32);
+        let patch = self.patch();
+        ctx.set_latency_samples(self.engine.latency(&patch).round() as u32);
         true
     }
 
@@ -1001,6 +1002,8 @@ impl<I: Instrument> Plugin for Synth<I> {
     fn process(&mut self, buffer: &mut Buffer, aux: &mut AuxiliaryBuffers, ctx: &mut impl ProcessContext<Self>) -> ProcessStatus {
         let n = buffer.samples();
         let mut patch = self.patch();
+        // the host hears of it only when it has changed
+        ctx.set_latency_samples(self.engine.latency(&patch).round() as u32);
         self.engine.ahead(ctx.process_mode() == ProcessMode::Offline);
         let song = self.song(ctx.transport());
         self.engine.transport(&song);

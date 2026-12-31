@@ -505,7 +505,7 @@ impl Engine for Voices {
         if self.composer.as_ref().is_none_or(|x| !Arc::ptr_eq(x, c)) { self.composer = Some(c.clone()) }
     }
     fn transport(&mut self, t: &Transport) { self.player.follow(t) }
-    fn latency(&self) -> f32 {
+    fn latency(&self, _: &Self::Patch) -> f32 {
         Decimate2::DELAY + Stairs::DELAY / 2.0
     }
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {

@@ -31,6 +31,7 @@ pub mod table;
 pub mod tip;
 pub mod touring;
 mod treadle;
+mod wedge;
 pub mod units;
 pub mod upright;
 
@@ -76,6 +77,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Diagram => diagram::TRAVEL,
         Look::Outboard | Look::Bench | Look::Reels | Look::Units | Look::Fascia | Look::Desktop => 180.0,
         Look::Treadle => treadle::TRAVEL,
+        Look::Wedge => wedge::TRAVEL,
         Look::Console | Look::Spectrum(_) => console::TRAVEL,
         Look::Digital(_) => digital::TRAVEL,
         Look::Rack => rack::TRAVEL,
@@ -97,6 +99,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Outboard => outboard::reach(k),
         Look::Bench => bench::reach(k),
         Look::Treadle => treadle::reach(k),
+        Look::Wedge => wedge::reach(k),
         Look::Reels => reels::reach(k),
         Look::Units => units::reach(k),
         Look::Digital(_) => digital::reach(k),
@@ -477,6 +480,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Outboard => outboard::panel(&p, def, l, ps, v),
         Look::Bench => bench::panel(&p, def, l, ps, v),
         Look::Treadle => treadle::panel(&p, def, l, ps, v),
+        Look::Wedge => wedge::panel(&p, def, l, ps, v),
         Look::Reels => reels::panel(&p, def, l, ps, sh, v),
         Look::Units => units::panel(&p, def, l, ps, sh, v),
         Look::Digital(m) => digital::panel(&p, m, def, l, ps, sh, v, preset, library),

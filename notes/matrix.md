@@ -31,18 +31,18 @@ Any output can feed any input, so a loop has to be computable, bounded and in tu
 **Computable: the modules run in one fixed order, twice for each sample of the host.** Envelope, oscillator 3, oscillator 1, oscillator 2, noise, filter, ring modulator, envelope signal,
 springs, channels. A column whose source runs later in that order reads its value from the step before.
 
-**What that step costs.** It is 10.4 µs at 48 kHz, which turns the phase by 3.75° for each kHz. A loop through the filter and back therefore rings
-a little off. Measured on the filter fed back through the ring modulator, against the same loop at eight times the rate:
+**What that step costs.** It is 10.4 µs at 48 kHz, which turns the phase by 3.75° for each kHz. A loop through the filter and the ring modulator would play 45 to 180 cents flat with it, so before each step of the filter the ring modulator and the envelope shaper
+are worked out from where the filter's sound is about to be, and afterwards again from where it is. Measured on the filter fed back through the ring modulator, against the same loop at eight times the rate:
 
 | Rings at | Exact | Error in the loop | Error of the filter alone |
 |---|---|---|---|
-| 537 Hz | 534 Hz | 11 cents | 8 cents |
-| 1,159 Hz | 1,145 Hz | 22 cents | 15 cents |
-| 2,514 Hz | 2,460 Hz | 38 cents | 30 cents |
+| 549 Hz | 549 Hz | 0 cents | 0 cents |
+| 1,165 Hz | 1,166 Hz | −2 cents | 1 cent |
+| 2,477 Hz | 2,492 Hz | −11 cents | 4 cents |
 
-So the late step itself costs 8 cents at most there. The loop that matters most, the filter's own resonance, is solved without any delay.
+Loops from CHANNEL 1 or 2 or the springs back to the filter, into any frequency, and of the oscillators into each other, still have the late step. The loop that matters most, the filter's own resonance, is solved without any delay.
 
-**Bounded: every row stops at 5 V,** softly for the filter, ring modulator, springs and channels; the keyboard's pitch, the row the sequencer shares with the stick, and the sum in a column stop at 15 V. A value that isn't a finite number becomes 0. All 256 pins
+**Bounded: every row stops at 5 V,** softly for the ring modulator, springs and channels; the filter's stops where [its amplifier](gride71.md#the-filter-part-by-part) does, at −5.9 and +7.4 V; the keyboard's pitch, the row the sequencer shares with the stick, and the sum in a column stop at 15 V. A value that isn't a finite number becomes 0. All 256 pins
 at once drive the channels to their limit and hold them there. The output has no direct current, so that is silence after a thump, until pins come out.
 
 | Other way | Why not |

@@ -5,8 +5,8 @@
   "demo": "60:3.5:.1 65:2.5:.1 57:2",
   "cables": ["noise > filter_in", "osc3_ramp > filter_freq green", "osc2 > filter_freq green", "filter > ch1", "filter > ch2", "osc3_ramp > level1_cv green", "trapezoid > level2_cv green", "key_pitch > filter_freq", "stick_y > filter_freq"],
   "values": {
-    "noise_level": 1.0, "noise_colour": 0.55, "filter_freq": 5.8, "response": 0.47, "filter_level": 0.75,
+    "noise_level": 1.0, "noise_colour": 0.55, "filter_freq": 5.8, "response": 0.561, "filter_level": 0.55,
     "osc3_freq": 1.6, "osc3_tri": 0.9, "osc2_freq": 0.25, "osc2_tri": 0.9, "trapezoid": 0.6, "attack": 0.9, "on": 1.0,
-    "decay": 3.0, "off": 7.0, "pan1": 0.2, "pan2": 0.8, "level1": 0.859, "level2": 0.849, "range_y": 0.6
+    "decay": 3.0, "off": 7.0, "pan1": 0.2, "pan2": 0.8, "level1": 0.933, "level2": 0.923, "range_y": 0.6
   }
 }

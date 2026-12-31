@@ -9,7 +9,7 @@ const REST: Step = Step { time: Time::Rest, ..N };
 fn patch() -> Patch {
     Patch {
         tuning: Cents(0.0), square: false, cutoff: 0.6, resonance: 0.3, env_mod: 0.3, decay: 0.6, accent: 0.8, volume: 1.0, tempo: 120.0,
-        mode: Mode::Keys, run: false, pattern: Pattern { steps: [REST; STEPS], len: STEPS, beats: 0.25 },
+        mode: Mode::Keys, run: false, reported: true, pattern: Pattern { steps: [REST; STEPS], len: STEPS, beats: 0.25 },
     }
 }
 /// These steps, then rests.
@@ -310,5 +310,33 @@ fn the_first_note_is_like_the_tenth() {
             rms(&y)
         }).collect();
         assert!((mean[0] / mean[9] - 1.0).abs() < 0.02, "{square} {ahead}: {mean:?}");
+    } }
+}
+/// What the host is told is when a plain note rises: whoever changes the circuit sees here that it no longer fits.
+#[test]
+fn the_reported_latency_is_when_a_plain_note_is_heard() {
+    for sr in [44100.0, 48000.0, 96000.0] { for (note, square, cutoff, env_mod) in [
+        (48, true, 0.5, 0.5), (60, false, 1.0, 0.0), (72, false, 0.4, 0.8), (84, true, 1.0, 0.0), (96, true, 0.6, 0.3),
+    ] {
+        let p = Patch { square, env_mod, cutoff, ..patch() };
+        let mut v = Voice::new(sr);
+        run(&mut v, &p, 0.1);
+        // milliseconds until it is at a tenth of its height, and at half
+        let [plain, accent] = [0.5, 1.0].map(|velocity| {
+            v.note_on(note, velocity, &p);
+            let y = render(&mut v, &p, (0.06 * sr) as usize, 32, |_| None);
+            v.note_off(note, &p);
+            render(&mut v, &p, sr as usize, 32, |_| None);
+            let cycle = (sr / (440.0 * 2f32.powf((note as f32 - 69.0) / 12.0))) as usize;
+            let loud: Vec<f32> = y.windows(cycle).map(rms).collect();
+            let top = loud.iter().fold(0.0f32, |a, x| a.max(*x));
+            [0.1, 0.5].map(|k| 1000.0 * (loud.iter().position(|x| *x > k * top).unwrap() + cycle / 2) as f32 / sr)
+        });
+        let told = 1000.0 * v.latency(&p) / sr;
+        println!("{sr} {note}: plain {plain:.1?} accent {accent:.1?} told {told:.1}");
+        // half a millisecond is as close as a low note's cycles can tell
+        assert!(plain[0] < told && told < plain[1] + 0.5 && plain[1] - plain[0] < 4.5, "{sr} {note}: {plain:?} {told}");
+        assert!((5.0..9.0).contains(&(plain[1] - accent[1])), "{sr} {note}: {plain:?} {accent:?}");
+        assert!(v.latency(&Patch { reported: false, ..p }) < 20.0);
     } }
 }

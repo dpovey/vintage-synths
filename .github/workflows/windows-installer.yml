@@ -1,60 +1,161 @@
-# Builds the Windows installer with Microsoft's compiler, then installs, checks and uninstalls it on the runner.
-# By hand only: Actions > Windows installer > Run workflow. The installer is unsigned. It is kept with the run for a week,
-# where anyone with a GitHub account can fetch it.
+# Builds the Windows installer with Microsoft's compiler, signs it if asked, then installs, checks and uninstalls it on another runner.
+# By hand only: Actions > Windows installer > Run workflow. The installer is kept with the run for a week, where anyone with a GitHub
+# account can fetch it.
 name: Windows installer
 on:
   workflow_dispatch:
+    inputs:
+      sign:
+        description: Sign with
+        type: choice
+        default: nothing
+        options:
+          - nothing
+          - a stand-in, to test the steps
+          - our certificate, from main only
 permissions:
   contents: read
 concurrency:
   group: windows-installer
   cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
 jobs:
-  installer:
+  build:
     runs-on: windows-2025
     timeout-minutes: 60
     env:
       CARGO_INCREMENTAL: 0
-      # the runner has no graphics card: the panels are drawn with Mesa
-      SOFTWARE_OPENGL: 1
     steps:
       # the scripts must keep their line ends
-      - run: git config --global core.autocrlf false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &lines
+        run: git config --global core.autocrlf false
+      - &source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Find Microsoft's compiler
+      - &compiler
+        name: Find Microsoft's compiler
         shell: cmd
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           for %%v in (INCLUDE LIB LIBPATH) do call echo %%v=%%%%v%%>> "%GITHUB_ENV%"
           for /f "delims=" %%c in ('where cl') do echo %%~dpc>> "%GITHUB_PATH%"
-      - name: Tools
-        shell: bash
+      - &inno
+        name: Inno Setup
         run: |
-          rustc -V; cl 2>&1 | head -1
           work=$(cygpath -u "$RUNNER_TEMP")
           echo "SYNTH_TOOLS=$work/tools" >> "$GITHUB_ENV"; echo "MADE=$work/windows" >> "$GITHUB_ENV"
-          scripts/release/tools.sh "$work/tools"
+          ONLY=innosetup scripts/release/tools.sh "$work/tools"
       - name: Build
-        shell: bash
+        run: rustc -V; cl 2>&1 | head -1; scripts/release/windows.sh "$MADE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built
+          path: ${{ runner.temp }}/windows/built
+          retention-days: 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer
+          path: ${{ runner.temp }}/windows/out/vintage-synths-*
+          retention-days: 7
+
+  # Compiles nothing and runs nothing from the job before: it takes the finished programs, and all else from this repository.
+  sign:
+    if: ${{ inputs.sign != 'nothing' }}
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 30
+    # the environment holds the secrets, and lets only main in
+    environment: ${{ startsWith(inputs.sign, 'our') && 'windows-signing' || '' }}
+    steps:
+      - *lines
+      - *source
+      - *inno
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built
+          path: ${{ runner.temp }}/built
+      - name: A stand-in for the certificate
+        if: ${{ !startsWith(inputs.sign, 'our') }}
+        shell: pwsh
         run: |
-          ONLY_COMPILE=1 scripts/release/check-windows.sh "$MADE/try"   # first, since the build takes minutes
-          scripts/release/windows.sh "$MADE"
+          $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Not a real certificate' -CertStoreLocation Cert:\CurrentUser\My
+          Export-Certificate -Cert $c -FilePath "$env:RUNNER_TEMP\stand-in.cer" | Out-Null
+          "CERT=$($c.Thumbprint)", "TEST=1" >> $env:GITHUB_ENV
+      # with the stand-in too, to test that it still installs
+      - name: Certum's program
+        run: python scripts/release/certum.py test; python scripts/release/certum.py install
+      - name: Sign in to Certum
+        if: ${{ startsWith(inputs.sign, 'our') }}
+        # the only step that sees the secrets
+        env:
+          CERTUM_EMAIL: ${{ secrets.CERTUM_EMAIL }}
+          CERTUM_OTPAUTH: ${{ secrets.CERTUM_OTPAUTH }}
+        run: python scripts/release/certum.py login; echo "CERT=$(cat scripts/release/windows-signer.txt)" >> "$GITHUB_ENV"
+      - name: Sign
+        run: |
+          : "${CERT:?no certificate}"
+          scripts/release/windows-package.sh "$(cygpath -u "$RUNNER_TEMP")/built" "$MADE/out"
+      - name: Sign out
+        if: ${{ always() }}
+        run: python scripts/release/certum.py logout
+      - name: Keep the stand-in, so that the check can trust it
+        if: ${{ env.TEST }}
+        run: cp "$RUNNER_TEMP/stand-in.cer" "$MADE/out/vintage-synths-stand-in.cer"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer
+          path: ${{ runner.temp }}/windows/out/vintage-synths-*
+          retention-days: 7
+          # in place of the unsigned one
+          overwrite: true
+
+  check:
+    needs: [build, sign]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.sign.result) }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      # the runner has no graphics card: the panels are drawn with Mesa
+      SOFTWARE_OPENGL: 1
+    steps:
+      - *lines
+      - *source
+      - *compiler
+      - name: Tools
+        run: |
+          work=$(cygpath -u "$RUNNER_TEMP")
+          echo "SYNTH_TOOLS=$work/tools" >> "$GITHUB_ENV"
+          scripts/release/tools.sh "$work/tools"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-installer
+          path: ${{ runner.temp }}/out
+      - name: Trust the stand-in
+        if: ${{ startsWith(inputs.sign, 'a stand-in') }}
+        shell: pwsh
+        run: |
+          $c = Import-Certificate "$env:RUNNER_TEMP\out\vintage-synths-stand-in.cer" -CertStoreLocation Cert:\LocalMachine\Root
+          "CERT=$($c.Thumbprint)" >> $env:GITHUB_ENV
       - name: A screen of a usual size
         # the runner's is 1024 x 768, too small for the app's window
         shell: powershell
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: Check
-        shell: bash
-        run: scripts/release/check-windows.sh "$MADE/out"
+        env:
+          # what the end of its name must say
+          EXPECT: ${{ startsWith(inputs.sign, 'our') && 'windows' || startsWith(inputs.sign, 'a stand-in') && 'test-signed' || 'unsigned' }}
+        run: |
+          out=$(cygpath -u "$RUNNER_TEMP")/out
+          [[ $(cd "$out" && echo *.exe) == vintage-synths-*-"$EXPECT".exe ]] || { echo "not the installer that was asked for:"; ls "$out"; exit 1; }
+          scripts/release/check-windows.sh "$out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: windows-installer
+          name: checks
           path: |
-            ${{ runner.temp }}/windows/out/*.exe
-            ${{ runner.temp }}/windows/out/*.sha256
-            ${{ runner.temp }}/windows/out/checks/*.txt
-            ${{ runner.temp }}/windows/out/checks/*.bmp
+            ${{ runner.temp }}/out/checks/*.txt
+            ${{ runner.temp }}/out/checks/*.bmp
           retention-days: 7

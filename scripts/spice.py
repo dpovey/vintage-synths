@@ -3,7 +3,7 @@ how it is used. Needs `ngspice` on the path (brew install ngspice).
 
 A netlist is a string without a control part. `ours` gets the one that the solver plays from a test, and `compare` puts it beside the one that was typed from the drawing.
 """
-import collections, math, os, pathlib, re, subprocess, sys, tempfile
+import collections, dataclasses, math, os, pathlib, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
@@ -139,3 +139,45 @@ def compare(theirs, mine, out=None, inputs=(), hertz=(30, 100, 300, 1000, 3000, 
 def outputs(net):
     """What a netlist from `Circuit::netlist` says its outputs are."""
     return [l.split(maxsplit=1)[1].replace(",0)", ")") for l in net.splitlines() if l.startswith("*out ")]
+
+@dataclasses.dataclass
+class Unit:
+    """What `scripts/fxmatch.py` has to know of a pedal or a studio unit. Its script ends with `UNIT = spice.Unit(...)`.
+
+    net       makes the netlist: net(source="AC 1", **knobs). The input is a voltage source that has `source` in it
+    out       where the sound comes out, as "v(o)", or what gives that from the knobs
+    settings  names for settings of the knobs: {"heel": {"travel": 0}}. A knob is a number or a list of them; ngspice and ours get the same
+    plays     (package, test) of the Rust test that calls `bench::play`
+    rate      samples a second at which ours is played: the circuit's own, so double the host's for most
+    alike     knobs of `net` that give ngspice the models that ours has, where the drawing's say more: {"early": ""}
+    listen    seconds until a small click has died away
+    settle    seconds until a loud tone has moved the large capacitors to where they stay
+    volts     how loud a player would have it, for `drive`"""
+    net: object
+    out: object
+    settings: dict
+    plays: tuple = None
+    rate: float = 96_000
+    alike: dict = dataclasses.field(default_factory=dict)
+    listen: float = 1.0
+    settle: float = 1.0
+    volts: tuple = (.01, .03, .1, .3, 1)
+    def output(self, knobs): return self.out if isinstance(self.out, str) else self.out(**knobs)
+
+def played(unit, jobs):
+    """What our solver makes of sounds: for each (knobs, volts at every sample, samples a second) the volts that come out, as the source is now. A knob that ours doesn't ask for is an error."""
+    if not unit.plays: sys.exit("this unit has no test that plays ours: `plays` in its UNIT")
+    package, test = unit.plays
+    with tempfile.TemporaryDirectory() as d:
+        d = pathlib.Path(d)
+        for i, (knobs, x, rate) in enumerate(jobs):
+            lines = [repr(float(rate)), *(f"{name} {' '.join(repr(float(v)) for v in np.atleast_1d(value))}" for name, value in knobs.items())]
+            (d / f"{i}.job").write_text("\n".join(lines) + "\n")
+            np.asarray(x, "<f8").tofile(d / f"{i}.in")
+        done = subprocess.run(["cargo", "test", "-q", "--release", "-p", package, "--lib", "--", "--exact", test], cwd=ROOT, env=os.environ | {"PLAY": str(d)}, capture_output=True, text=True)
+        missing = [i for i in range(len(jobs)) if not (d / f"{i}.out").exists()]
+        if done.returncode or missing: sys.exit(f"{package} {test} didn't play\n{done.stdout[-1500:]}{done.stderr[-1500:]}")
+        out = [np.fromfile(d / f"{i}.out", "<f8") for i in range(len(jobs))]
+    for (knobs, *_), y in zip(jobs, out):
+        if not np.isfinite(y).all(): sys.exit(f"ours gives what is no number, with {knobs}")
+    return out

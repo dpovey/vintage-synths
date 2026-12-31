@@ -80,7 +80,7 @@ Ours as it plays, without the transistors' Early effect, goes from 0.84 to 7.6 H
 
 ## Where the notches are
 
-From the whole circuit in ngspice with [`vibe_circuit.py`](../scripts/vibe_circuit.py), in CHORUS, with all four sensors at the ends of their measured ranges:
+From the whole circuit in ngspice (`scripts/fxmatch.py curve vibe dark mean bright`), in CHORUS, with all four sensors at the ends of their measured ranges:
 
 | Lamp | Lower notch | Upper notch |
 |---|---|---|

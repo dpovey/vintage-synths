@@ -633,6 +633,10 @@ expect 'Cut Off Freq = 0.5*' open drag 447 73 -30 get 'Cut Off Freq'
 expect 'Waveform = 1.0000' open click 178 62 get Waveform
 expect 'Mode = 2.0000' open click 588 247 get Mode
 expect 'Step = 0.0000' open click 300 205 get Step
+# how late its notes start is reported unless REPORT LATENCY is off; the host hears of a change while it plays; and a patch leaves it alone
+got=$(host run .1 info set 'Report Latency=0' midi 90 24 64 run .3 info set 'Report Latency=1' run .3 info | sed -n 's/^latency \(.*\) samples/\1/p; s/^told of another \(.*\) times/\1/p' | tr '\n' ' ')
+[[ $got == '720 0 12 1 720 2 ' ]] && echo "ok   latency" || { echo "FAIL latency: $got"; exit 1; }
+expect 'Report Latency = 0.0000' open click 234 62 click 1163 48 run .1 get 'Report Latency'
 expect 'Run = 1.0000' open click 90 451 get Run
 expect 'Run = 0.0000' open click 90 451 click 90 451 get Run
 # writing: in PITCH MODE a key writes its note and goes on; TIME MODE makes a tie; accents and slides go to the step that is chosen
@@ -1210,6 +1214,32 @@ expect 'Intensity = 0.7000' open drag 344 146 -30 twice 344 146 get Intensity
 expect 'Speed = 0.[6-9]*' open drag 664 196 -60 get Speed
 host open tone 440 .3 shot target/check/phasese68.png
 }
+wahdu82() {
+use Wah-Du82 aufx:Wd82
+# the pedal decides how loud a tone is; off, it goes through unchanged; and it ends after its input
+for SUB in aufx:Wd82 aufx1:Wd82 aufx11:Wd82; do
+  through '*peak 0.4[67]* *' tone 440 .1 set Pedal=0 run .5 run .5
+  through '*peak 0.08* *' tone 440 .1 set Pedal=1 run .5 run .5
+  through '*changed 0.0000000' tone 440 .3 run .5 set On=0 run .5 run .5
+  through '*peak 0.0000 *' tone 440 .3 run .5 tone 0 0 run .5 run .5
+done
+# a foot pedal over MIDI, as controller 11 or 4, on any channel; heard with the window closed too, and kept by a project; the host's own moves win if they come later
+through '*peak 0.4[67]* *' tone 440 .1 run .5 midi B0 0B 00 run .5 run .5
+through '*peak 0.08* *' tone 440 .1 run .5 midi B3 04 7F run .5 run .5
+through '*peak 0.11* *' tone 440 .1 run .5 midi B0 01 7F run .5 run .5   # the modulation wheel is a synth's
+SUB=aufx:Wd82
+host tone 440 .3 run .1 info | grep -qx 'tail 2.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
+host set Pedal=.7 set Level=.3 set On=0 tone 440 .3 run .1 state
+expect 'Pedal = 0.5039' open midi B0 0B 40 run .1 click 30 450 click 30 450 get Pedal
+expect 'Pedal = 0.3000' open midi B0 0B 40 run .1 click 30 450 click 30 450 set Pedal=.3 run .1 click 30 450 get Pedal
+host run .1 midi B0 0B 60 run .1 save target/check/wahdu82.aupreset > /dev/null
+expect 'Pedal = 0.7559' load target/check/wahdu82.aupreset get Pedal
+expect 'Pedal = 0.[78]*' open drag 290 235 -80 get Pedal
+expect 'Pedal = 0.5000' open drag 290 235 -80 twice 290 235 get Pedal
+expect 'On = 0.0000' open click 490 100 get On
+expect 'Level = 0.[6-7]*' open drag 90 364 30 get Level
+host open tone 440 .3 shot target/check/wahdu82.png
+}
 tape70() {
 use Tape-70 aufx:Ta70
 # stopped, the sound goes through unchanged and there is no tail; the host counts the keys as STOP 0, PLAY 1, RECORD 2, SONG 3
@@ -1402,7 +1432,8 @@ for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page
 }
 units() { scripts/tests.py; }
 site() { site/build.py --check; }
-jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 tape70 pitchev75 talke77 talke76 formats order panels closing app units site)
+fxmatch() { command -v ngspice > /dev/null && command -v uv > /dev/null || { echo "skip fxmatch: brew install ngspice uv"; return; }; scripts/fxmatch_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units site fxmatch)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

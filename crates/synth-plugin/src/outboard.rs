@@ -1,6 +1,6 @@
 //! An effect as a plug-in of its own, for any track: an `Effect` names one from `synth_dsp::fx` and describes its parameters
-//! and panel; `Outboard<E>` is the plug-in. It takes mono or stereo, and has no MIDI, presets or control socket. What needs more than
-//! that, such as the song's position, is a `Unit`.
+//! and panel; `Outboard<E>` is the plug-in. It takes mono or stereo, and has no presets or control socket, and no MIDI but
+//! a foot pedal's, if it has a `PEDAL`. What needs more than that, such as the song's position, is a `Unit`.
 
 use nih_plug::prelude::*;
 use nih_plug_egui::EguiState;
@@ -9,7 +9,7 @@ use std::sync::Arc;
 use synth_dsp::fx::{Info, MAX_KNOBS, Slot};
 use synth_dsp::tape::Song;
 use synth_panel::{Editor as PanelEditor, Library, Panel};
-use synth_surface::Shared;
+use synth_surface::{Shared, Surface};
 
 pub trait Effect: 'static {
     const NAME: &'static str;
@@ -22,6 +22,8 @@ pub trait Effect: 'static {
     const INFO: &'static Info;
     /// How long it goes on after its input ends; the host is told, for bounces and freezing.
     const TAIL_S: f32;
+    /// The parameter that a foot pedal moves over MIDI: controller 4 (foot) or 11 (expression), on any channel.
+    const PEDAL: Option<usize> = None;
     type Params: Params + Default;
     fn panel() -> Panel;
     /// Whether it is on, from `read(parameter number)`, which gives plain values; fills in the values of `INFO`'s knobs.
@@ -37,6 +39,8 @@ pub trait Unit: 'static {
     const ADDED: &'static [&'static str] = &[];
     /// Keep the sound's memory when the host starts it again at the same sample rate, and only `clear` it.
     const KEEPS: bool = false;
+    /// As an `Effect`'s.
+    const PEDAL: Option<usize> = None;
     type Params: Params + Default;
     type Sound: Send + 'static;
     fn panel() -> Panel;
@@ -57,6 +61,7 @@ impl<E: Effect> Unit for E {
     const DESCRIPTION: &'static str = <E as Effect>::DESCRIPTION;
     const IDS: &'static [&'static str] = <E as Effect>::IDS;
     const ADDED: &'static [&'static str] = <E as Effect>::ADDED;
+    const PEDAL: Option<usize> = <E as Effect>::PEDAL;
     type Params = <E as Effect>::Params;
     type Sound = Slot;
     fn panel() -> Panel {
@@ -108,12 +113,15 @@ macro_rules! export_effect {
 struct Saved<P: Params> {
     #[persist = "window"]
     size: Arc<EguiState>,
+    /// Where a pedal over MIDI is, if no window was open to tell the host.
+    #[persist = "moves"]
+    moves: crate::Moves,
     #[nested]
     inner: P,
 }
 impl<P: Params + Default> Saved<P> {
-    fn new((w, h): (u32, u32)) -> Self {
-        Self { size: EguiState::from_size(w, h), inner: P::default() }
+    fn new((w, h): (u32, u32), shared: Arc<Shared>) -> Self {
+        Self { size: EguiState::from_size(w, h), moves: crate::Moves::new(shared), inner: P::default() }
     }
 }
 
@@ -123,6 +131,8 @@ pub struct Outboard<U: Unit> {
     /// There once the host has said the sample rate.
     sound: Option<U::Sound>,
     shared: Arc<Shared>,
+    /// Where the host and a pedal over MIDI last had the `PEDAL`.
+    surface: Surface,
     /// One channel comes in and two go out.
     widen: bool,
     sample_rate: f32,
@@ -133,18 +143,37 @@ unsafe impl<U: Unit> Send for Outboard<U> {}
 
 impl<U: Unit> Default for Outboard<U> {
     fn default() -> Self {
-        let params = Arc::new(Saved::new(U::panel().size));
+        let shared = Arc::<Shared>::default();
+        let params = Arc::new(Saved::new(U::panel().size, shared.clone()));
         let map = params.param_map();
         assert!(map.iter().map(|m| m.0.as_str()).eq(U::IDS.iter().copied()), "IDS and Params differ in order");
-        Self { ptrs: map.into_iter().map(|m| m.1).collect(), params, sound: None, shared: Arc::default(), widen: false, sample_rate: 0.0 }
+        let (ids, ptrs): (Vec<_>, Vec<_>) = map.into_iter().map(|m| (m.0, m.1)).unzip();
+        let _ = params.moves.all.set((ids.into(), ptrs.clone()));
+        Self { ptrs, params, sound: None, shared, surface: Surface::default(), widen: false, sample_rate: 0.0 }
     }
 }
 
 impl<U: Unit> Outboard<U> {
     fn run(&mut self, song: &Song, left: &mut [f32], right: &mut [f32]) {
-        let Some(sound) = &mut self.sound else { return };
+        let Self { sound: Some(sound), ptrs, shared, surface, .. } = self else { return };
         // Safety: see `Send` above
-        U::run(sound, &|i| unsafe { self.ptrs[i].preview_plain(self.ptrs[i].modulated_normalized_value()) }, song, &self.shared, left, right);
+        let foot = U::PEDAL.map(|i| (i, unsafe { ptrs[i].preview_plain(surface.value(shared, i, ptrs[i].modulated_normalized_value())) }));
+        let read = |i: usize| match foot {
+            Some((p, v)) if p == i => v,
+            _ => unsafe { ptrs[i].preview_plain(ptrs[i].modulated_normalized_value()) },
+        };
+        U::run(sound, &read, song, shared, left, right);
+    }
+
+    /// A foot pedal has hold of its parameter at once, from wherever it is: unlike a knob it can't be seen, and nobody would look for the place first.
+    fn event(&mut self, e: NoteEvent<()>) {
+        if let (Some(i), NoteEvent::MidiCC { cc: 4 | 11, value, .. }) = (U::PEDAL, e) {
+            if value.is_finite() { self.shared.drive(i, value.clamp(0.0, 1.0), unsafe { self.ptrs[i].modulated_normalized_value() }) }
+        }
+    }
+
+    fn later(&self, song: &mut Song, samples: usize) {
+        song.beat += samples as f64 / self.sample_rate as f64 * song.tempo / 60.0;
     }
 
     fn panel_editor(&self) -> PanelEditor<Saved<U::Params>> {
@@ -191,6 +220,7 @@ impl<U: Unit> Plugin for Outboard<U> {
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
     const AUDIO_IO_LAYOUTS: &'static [AudioIOLayout] = &[layout(2, 2), layout(1, 2), layout(1, 1)];
+    const MIDI_INPUT: MidiConfig = if U::PEDAL.is_some() { MidiConfig::MidiCCs } else { MidiConfig::None };
     type SysExMessage = ();
     type BackgroundTask = ();
 
@@ -215,7 +245,9 @@ impl<U: Unit> Plugin for Outboard<U> {
 
     fn filter_state(state: &mut PluginState) {
         let size = U::panel().size;
-        crate::tidy(state, &Saved::<U::Params>::new(size), &[size]);
+        let all = Saved::<U::Params>::new(size, Arc::default());
+        crate::Moves::settle(state, &all);
+        crate::tidy(state, &all, &[size]);
     }
 
     fn reset(&mut self) {
@@ -224,20 +256,34 @@ impl<U: Unit> Plugin for Outboard<U> {
 
     fn process(&mut self, buffer: &mut Buffer, _: &mut AuxiliaryBuffers, context: &mut impl ProcessContext<Self>) -> ProcessStatus {
         let mut song = song(context.transport());
-        match buffer.as_slice() {
-            [l, r, ..] => {
-                if self.widen { r.copy_from_slice(l) }
-                self.run(&song, l, r);
+        let n = buffer.samples();
+        let mut next = context.next_event();
+        let mut at = 0;
+        let sides = buffer.as_slice();
+        while at < n {
+            while let Some(e) = next.filter(|e| e.timing() as usize <= at) {
+                self.event(e);
+                next = context.next_event();
             }
-            [m] => for m in m.chunks_mut(crate::BLOCK) {
-                let mut r = [0.0; crate::BLOCK];
-                let r = &mut r[..m.len()];
-                r.copy_from_slice(m);
-                self.run(&song, m, r);
-                song.beat += m.len() as f64 / self.sample_rate as f64 * song.tempo / 60.0;
-                m.iter_mut().zip(r).for_each(|(l, r)| *l = 0.5 * (*l + *r));
-            },
-            [] => {}
+            let end = next.map_or(n, |e| (e.timing() as usize).min(n));
+            match sides {
+                [l, r, ..] => {
+                    let (l, r) = (&mut l[at..end], &mut r[at..end]);
+                    if self.widen { r.copy_from_slice(l) }
+                    self.run(&song, l, r);
+                    self.later(&mut song, end - at);
+                }
+                [m] => for m in m[at..end].chunks_mut(crate::BLOCK) {
+                    let mut r = [0.0; crate::BLOCK];
+                    let r = &mut r[..m.len()];
+                    r.copy_from_slice(m);
+                    self.run(&song, m, r);
+                    self.later(&mut song, m.len());
+                    m.iter_mut().zip(r).for_each(|(l, r)| *l = 0.5 * (*l + *r));
+                },
+                [] => {}
+            }
+            at = end;
         }
         match self.sound.as_ref().map(U::tail_s) {
             Some(Some(s)) => ProcessStatus::Tail((s * self.sample_rate).ceil() as u32),

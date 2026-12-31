@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-The first is built: [Phase-Se68](phase-se68.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+The first two are built: [Phase-Se68](phase-se68.md) and [Wah-Du82](wah-du82.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -10,7 +10,7 @@ The first is built: [Phase-Se68](phase-se68.md). The others are research and a p
 | | Based on | Why now | Size | Main risk |
 |---|---|---|---|---|
 | 1, built | Shin-ei Uni-Vibe | the best described phaser: circuit, values and one unit's measured light sensors | S-M | the lamp and sensors have to be fitted to one table and one plot |
-| 2 | Dunlop Cry Baby wah | a paper gives the main circuit's parts and the curves measured on a real one | S | needs a pedal, or something to move it, to be any use |
+| 2, built | Dunlop Cry Baby wah | a paper gives the main circuit's parts and the curves measured on a real one | S | needs a pedal, or something to move it, to be any use |
 | 3 | ProCo Rat, then the Big Muff in its versions, then the FY-2 | the first clipper has recordings of a Rat to check against; the others reuse it | S each | a clipper needs care against aliasing; the recorded Rat is a later version than the drawing |
 | 4 | Teletronix LA-2A | about 20 hours of a real unit, dry and compressed, free to use; its light sensor builds on the first | S-M | the slow end of the release depends on what came before |
 | 5 | Electric Mistress, then the other flangers, choruses and chip echoes | one bucket-brigade delay serves about ten pedals | M, then S each | the Mistress's range is known only from a clone; the A/DA's is on its maker's calibration sheet |
@@ -123,8 +123,8 @@ Our compressor is already modelled on one, the dbx 160 (F-264). It is a clean on
 
 | What | Terms | Use |
 |---|---|---|
-| [SignalTrain](https://huggingface.co/datasets/drscotthawley/SignalTrain-LA2A): an LA-2A at many settings of its main knob, with the dry sound | CC BY 4.0 | the LA-2A. About 20 GB, so fetch single files and not the set |
-| [EGFxSet](https://egfxset.github.io/): 690 single guitar notes, dry and through 12 effects ([paper](https://ccrma.stanford.edu/~iran/papers/Pedroza_et_al_ISMIR_2022.pdf)) | [CC BY 4.0](vintage-choruses.md#ce-3) | ProCo RAT2 (made in 2010, so after the LM308: it can't check that chip's part in the sound), Ibanez Tube Screamer Mini, Boss BD-2, Boss CE-3, MXR Phase 45, and a Mooer E-Lady, a copy of the Electric Mistress. Its echoes are a digital pedal's, its reverbs an amplifier's. Each effect has one setting, and the files' levels were evened out, so it can't show how loud each came out |
+| [SignalTrain](https://huggingface.co/datasets/drscotthawley/SignalTrain-LA2A): an LA-2A at many settings of its main knob, with the dry sound | CC BY 4.0 | the LA-2A. It is one [archive of 20.7 GB](https://zenodo.org/records/3824876), packed so that no single file can be fetched from it |
+| [EGFxSet](https://egfxset.github.io/): 690 single guitar notes, dry and through 12 effects ([paper](https://ccrma.stanford.edu/~iran/papers/Pedroza_et_al_ISMIR_2022.pdf)) | [CC BY 4.0](vintage-choruses.md#ce-3) | ProCo RAT2 (made in 2010, so after the LM308: it can't check that chip's part in the sound), Ibanez Tube Screamer Mini, Boss BD-2, Boss CE-3, MXR Phase 45, and a Mooer E-Lady, a copy of the Electric Mistress. Its echoes are a digital pedal's, its reverbs an amplifier's. `scripts/fxmatch.py fetch` gets single notes. The Phase 45 in it goes round 1.92 times a second and the CE-3 2.16. Each effect has one setting, and the files' levels were evened out, so it can't show how loud each came out |
 
 None were found for the other units here.
 
@@ -145,4 +145,4 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 
 - **Redraws:** General Guitar Gadgets forbids copies of its drawings elsewhere, and Madbean's are copyright too. Link to them, and draw ours from the values. Both adapt a few parts for builders, so check each value against a second source.
 - **Code:** the Fairchild model [wavechild670](https://github.com/praffensperger/wavechild670) is GPL, and so is the [tape model](https://github.com/jatinchowdhury18/AnalogTapeModel) that goes with the tape paper. Work from the papers.
-- **Names:** Uni-Vibe is a trademark of Dunlop. Like all originals' names it stays out of ours: [how we name things](names.md).
+- **Names:** Uni-Vibe and Cry Baby are trademarks of Dunlop. Like all originals' names it stays out of ours: [how we name things](names.md).

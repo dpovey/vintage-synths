@@ -274,7 +274,7 @@ impl<D: Drums> Engine for Kit<D> {
     fn readings(&self) -> [f32; READINGS] {
         [self.drummer.place().map_or(0.0, |p| p.0 as u8 as f32), 0.0, 0.0, 0.0]
     }
-    fn latency(&self) -> f32 {
+    fn latency(&self, _: &Self::Patch) -> f32 {
         Decimate2::DELAY + Stairs::DELAY / 2.0
     }
     fn sounding(&self) -> u128 {

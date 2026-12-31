@@ -28,6 +28,7 @@ scripts/effect_demos.sh               # render the effects', the vocoders' and M
 scripts/pictures.py polys78            # photograph a panel into demo/ and demo/small/; without a name, all of them
 scripts/same_sound.py target/bundle OUT.txt   # a digest of every patch's sound: run before and after a change, and diff the two
 scripts/cycles.py BEFORE target/bundle polys78 # CPU of a synth in two builds; BEFORE is a copy of target/bundle from before the change
+scripts/fxmatch.py -h                 # an effect against its circuit in ngspice and against recordings of a real one: notes/fxmatch.md
 scripts/parameters.sh OUT.txt polys78  # what projects save and hosts show of every parameter: run before and after a change, and diff the two
 ```
 
@@ -75,7 +76,8 @@ Parameters are declared once, in a `settings!` table with types for pitches, tim
 [tables of their own](notes/typed-blocks.md#the-three-without-a-table).
 
 A new effect plug-in implements `outboard::Effect` for an effect in `synth_dsp::fx`, exports itself with
-`synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-R82 is the example to copy.
+`synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-R82 is the example to copy. An effect that a foot plays names a parameter as its `PEDAL`, which
+then follows MIDI controllers 4 and 11; Wah-Du82 does.
 
 An effect that also needs notes, a panel with keys or a side chain is an `Instrument` that says which `INPUTS` it has. Talk-E77 is the
 example. It is also two Audio Units in one bundle, both made from one `Unit<INSERT>`, as are Mono-K78 and Talk-E76. A bundle's second unit

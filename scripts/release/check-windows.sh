@@ -1,9 +1,10 @@
 #!/bin/bash
 # Installs, checks and uninstalls the Windows installer that windows.sh made, on Windows (in Git Bash) or, on a Mac, under Wine.
-#   scripts/release/check-windows.sh FOLDER/out        needs SYNTH_TOOLS (tools.sh); ONLY_COMPILE=1 stops once its test programs are compiled
+#   scripts/release/check-windows.sh FOLDER/out        needs SYNTH_TOOLS (tools.sh)
 # Each installed plug-in goes through clap-validator, scripts/formats.cpp and scripts/winhost.c, and on Windows through Steinberg's
 # validator and pluginval too. Then the app opens every panel, and scripts/winapp.c works its window. On Windows this uses the real
 # folders of whoever runs it: use a computer that has none of these synths, such as GitHub's.
+# Unless its name says "unsigned", every program in it must carry the signature of windows-signer.txt, or of CERT=THUMBPRINT for a test.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${SYNTH_TOOLS:?run scripts/release/tools.sh and export SYNTH_TOOLS}"
@@ -33,7 +34,6 @@ else
   unset MSYS2_ARG_CONV_EXCL
   at_once=3
 fi
-[[ -z "${ONLY_COMPILE:-}" ]] || { echo "ok   the test programs compile"; exit 0; }
 exe=$(cd "$OUT" && echo vintage-synths-*-windows*.exe)
 bad=0; say() { [[ $1 == ok ]] || bad=1; printf '%-4s %s\n' "$1" "$2"; }
 names=(); for env in plugins/*/bundle.env; do . "$env"; names+=("$NAME"); done
@@ -69,6 +69,14 @@ all="$C/Program Files"; old "$all/Common Files"
 win "$OUT/$exe" "${quiet[@]}" /ALLUSERS >> "$L/install.txt" || say FAIL "installing for everyone"
 [[ $(there "$all/Common Files" "$all/Vintage Synths") == "$n 0 1" ]] && say ok "installed for everyone" || say FAIL "for everyone: $(there "$all/Common Files" "$all/Vintage Synths")"; theirs "$all/Common Files"
 [[ -f "$all/Vintage Synths/Licences.txt" ]] && say ok "licences" || say FAIL "no licences"
+
+if [[ $exe != *-unsigned.exe ]]; then
+  signer=${CERT:-$(cat scripts/release/windows-signer.txt)}
+  programs=("$OUT/$exe" "$all/Vintage Synths/Vintage Synths.exe" "$all/Vintage Synths/unins000.exe")
+  while IFS= read -r f; do programs+=("$f"); done < <(find "$all/Common Files/VST3" -name '*.vst3' -type f)
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/signatures.ps1 "$signer" "${programs[@]}" > "$L/signatures.txt" && (( ${#programs[@]} == n + 3 )) \
+    && say ok "${#programs[@]} signatures and their times" || { say FAIL "signatures"; cat "$L/signatures.txt"; }
+fi
 
 mesa=
 # without dxil.dll Mesa ends the program instead of drawing

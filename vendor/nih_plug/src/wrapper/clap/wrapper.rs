@@ -404,15 +404,10 @@ impl<P: ClapPlugin> MainThreadExecutor<Task<P>> for Wrapper<P> {
                 Some(host_latency) => {
                     nih_debug_assert!(is_gui_thread);
 
-                    // XXX: The CLAP docs mention that you should request a restart if this happens
-                    //      while the plugin is activated (which is not entirely the same thing as
-                    //      is processing, but we'll treat it as the same thing). In practice just
-                    //      calling the latency changed function also seems to work just fine.
-                    if self.is_processing.load(Ordering::SeqCst) {
-                        unsafe_clap_call! { &*self.host_callback=>request_restart(&*self.host_callback) };
-                    } else {
-                        unsafe_clap_call! { host_latency=>changed(&*self.host_callback) };
-                    }
+                    // CLAP wants a restart instead while the plugin is activated. clap-wrapper then
+                    // restarts it inside an Audio Unit, which cuts what sounds, and never tells the
+                    // host that the latency is another one.
+                    unsafe_clap_call! { host_latency=>changed(&*self.host_callback) };
                 }
                 None => nih_debug_assert_failure!("Host does not support the latency extension"),
             },
@@ -1760,6 +1755,20 @@ impl<P: ClapPlugin> Wrapper<P> {
         if old_latency != samples {
             let task_posted = self.schedule_gui(Task::LatencyChanged);
             nih_debug_assert!(task_posted, "The task queue is full, dropping task...");
+        }
+    }
+
+    /// Patch (vintage-synths): the same while audio is processed. The host is always told later, even if it processes on its main
+    /// thread, because it may stop the plugin at once; and if the queue is full, the next call tries again.
+    pub fn set_latency_samples_later(&self, samples: u32) {
+        let old_latency = self.current_latency.swap(samples, Ordering::SeqCst);
+        if old_latency != samples {
+            if self.tasks.push(Task::LatencyChanged).is_ok() {
+                let host = &self.host_callback;
+                unsafe_clap_call! { host=>request_callback(&**host) };
+            } else {
+                self.current_latency.store(old_latency, Ordering::SeqCst);
+            }
         }
     }
 

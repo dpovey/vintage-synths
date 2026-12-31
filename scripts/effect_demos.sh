@@ -60,6 +60,23 @@ with wave.open(sys.argv[1], "wb") as w:
 P
 keep $W/throb.wav phasese68-settings
 
+# Wah-Du82: the plucked string as it is, with the pedal rocked slowly, rocked twice a second, and left at 45 %; then the three chords as they are and rocked slowly. The website cuts it into equal parts
+rock() { python3 -c 'import math, sys
+turn, low, high = map(float, sys.argv[1:])
+for i in range(330): print("set", f"Pedal={low + (high - low) * (0.5 - 0.5 * math.cos(2 * math.pi * i * 0.02 / turn)):.3f}", "run", ".02")' $@; }
+host Wah-Du82 aufx:Wd82 set Pedal=0 set Level=0.67 feed target/sounds/guitar.wav ${=$(rock 3.3 0 1)} wav $W/wah1.wav >/dev/null
+host Wah-Du82 aufx:Wd82 set Pedal=0.1 set Level=0.67 feed target/sounds/guitar.wav ${=$(rock .5 .1 .8)} wav $W/wah2.wav >/dev/null
+host Wah-Du82 aufx:Wd82 set Pedal=0.45 set Level=0.67 feed target/sounds/guitar.wav run 6.6 wav $W/wah3.wav
+host Wah-Du82 aufx:Wd82 set Pedal=0 set Level=0.67 feed $W/saws.wav ${=$(rock 3.3 0 1)} wav $W/wah4.wav >/dev/null
+python3 - $W/wah.wav $W/{string,wah1,wah2,wah3,chords,wah4}.wav <<'P'
+import sys, wave
+with wave.open(sys.argv[1], "wb") as w:
+    w.setparams((2, 2, 48000, 0, "NONE", ""))
+    for f in sys.argv[2:]:
+        r = wave.open(f); w.writeframes(r.readframes(int(6.6 * 48000)).ljust(int(6.6 * 48000) * 4, b"\0"))
+P
+keep $W/wah.wav wahdu82-foot
+
 # Tape-70: a bass phrase from Mono-R82, two bars at 120 bpm, and the "gulp" before its notes. It is recorded and turned round, played into
 # our reverb, and that is recorded and turned round again; then it is set 40 ms early against the dry phrase.
 P=(ctl '{"cmd":"patch","name":"Tape Bass","values":{"saw":0.9,"pulse":0.5,"sub":0.6,"range":2,"cutoff":0.42,"resonance":0.25,"env_amt":0.35,"attack":0.002,"decay":0.35,"sustain":0.25,"release":0.08,"volume":0.8}}')

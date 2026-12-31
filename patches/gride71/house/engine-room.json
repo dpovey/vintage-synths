@@ -6,8 +6,8 @@
   "cables": ["osc2 > ring_a", "osc3_ramp > ring_b", "ring > filter_in", "osc1 > filter_in", "osc3_ramp > osc1_freq green", "filter > ch1", "osc2 > reverb_in", "reverb > ch2", "stick_x > filter_freq", "stick_y > osc3_freq", "key_pitch > osc1_freq red", "key_pitch > osc2_freq red"],
   "values": {
     "osc1_freq": 2.7, "osc1_ramp": 0.6, "osc2_freq": 3.34, "osc2_square": 0.7, "osc2_shape": 0.25, "osc3_freq": 6.2,
-    "osc3_tri": 0.6, "osc3_shape": 0.9, "ring_level": 0.75, "filter_freq": 5.4, "response": 0.4, "filter_level": 0.7,
-    "reverb_mix": 0.6, "reverb_level": 0.55, "pan1": 0.42, "pan2": 0.72, "level1": 0.83, "level2": 0.77,
+    "osc3_tri": 0.6, "osc3_shape": 0.9, "ring_level": 0.75, "filter_freq": 5.4, "response": 0.557, "filter_level": 0.51,
+    "reverb_mix": 0.6, "reverb_level": 0.55, "pan1": 0.42, "pan2": 0.72, "level1": 0.841, "level2": 0.781,
     "range_y": 0.5, "range_x": 0.6
   }
 }

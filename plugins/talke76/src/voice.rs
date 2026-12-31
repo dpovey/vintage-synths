@@ -340,7 +340,7 @@ impl Engine for Vocoder {
         let (low, high) = self.listener.levels().split_at(BANDS / 2);
         [lamps as f32, needles as f32, lit(low), lit(high)]
     }
-    fn latency(&self) -> f32 {
+    fn latency(&self, _: &Self::Patch) -> f32 {
         0.0
     }
 

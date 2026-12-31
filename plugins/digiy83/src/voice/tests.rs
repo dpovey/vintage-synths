@@ -384,7 +384,7 @@ fn both_modes_come_as_late_as_the_host_is_told() {
             let (mut l, mut r) = ([0.0; 512], [0.0; 512]);
             s.render(&p, &mut l, &mut r);
             let top = l.iter().fold(0.0f32, |a, x| a.max(x.abs()));
-            (l.iter().position(|x| x.abs() > top * 0.3).unwrap() as f32, s.latency())
+            (l.iter().position(|x| x.abs() > top * 0.3).unwrap() as f32, s.latency(&p))
         };
         let (original, clean) = (start(false), start(true));
         assert!((original.0 - clean.0).abs() <= 3.0 * sr / 48000.0, "{sr}: {original:?} {clean:?}");
