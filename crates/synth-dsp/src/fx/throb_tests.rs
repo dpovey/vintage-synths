@@ -198,14 +198,58 @@ fn the_notches_are_where_the_circuit_has_them() {
 }
 
 const STEP: f32 = 1.0 / 3000.0;
+/// Settled, and then as many steps as asked for: the sensors.
+fn sweep(speed: f32, knob: f32, steps: usize) -> Vec<[f32; 4]> {
+    let mut light = Light::new(STEP);
+    for _ in 0..(5.0 / STEP) as usize { light.step(speed, knob, false) }
+    (0..steps).map(|_| { light.step(speed, knob, false); light.ohms() }).collect()
+}
+/// How many steps a turn takes, from where the first sensor's resistance rises through its middle.
+fn period(of: &[[f32; 4]]) -> f32 {
+    let x: Vec<f32> = of.iter().map(|r| r[0].ln()).collect();
+    let (low, high) = x.iter().fold((f32::MAX, f32::MIN), |(a, b), x| (a.min(*x), b.max(*x)));
+    let middle = 0.5 * (low + high);
+    let ups: Vec<f32> = (1..x.len()).filter(|i| x[i - 1] < middle && x[*i] >= middle).map(|i| i as f32 - (x[i] - middle) / (x[i] - x[i - 1])).collect();
+    (ups[ups.len() - 1] - ups[0]) / (ups.len() - 1) as f32
+}
 /// One turn of the lamp once it has settled: the sensors at 64 moments, turned so that the first one's resistance is at its most at the last but one.
 fn turn(speed: f32, knob: f32) -> Vec<[f32; 4]> {
-    let mut light = Light::new();
-    let steps = 1.0 / (speed * STEP);
-    for _ in 0..(steps * (3.0 * speed).max(4.0).round()) as usize { light.step(speed, knob, false, STEP) }
-    let all: Vec<[f32; 4]> = (0..steps as usize).map(|_| { light.step(speed, knob, false, STEP); light.ohms() }).collect();
+    let all = sweep(speed, knob, (4.5 / (speed * STEP)) as usize);
+    let steps = period(&all);
+    let all = &all[..steps.round() as usize];
     let most = (0..all.len()).max_by(|a, b| all[*a][0].total_cmp(&all[*b][0])).unwrap();
     (0..64).map(|i| all[(most + ((i as f32 - 61.5) / 64.0 * all.len() as f32).round().rem_euclid(all.len() as f32) as usize) % all.len()]).collect()
+}
+/// INTENSITY loads the oscillator, so it moves the speed a little, as on the original.
+#[test]
+fn the_pedal_gives_the_speed_it_says() {
+    for hz in [0.87, 1.0, 1.2, 1.5, 1.9, 2.5, 3.0, 4.0, 5.0, 6.0, 7.0, 7.6] {
+        let [low, full] = [0.4, 1.0].map(|knob| 1.0 / (STEP * period(&sweep(hz, knob, (6.5 / (hz * STEP)) as usize))));
+        println!("{hz} Hz: {low:.3} at INTENSITY 4 and {full:.3} at 10");
+        assert!((full / hz - 1.0).abs() < 0.01 && (0.92..1.01).contains(&(low / full)));
+        assert!(hz < 7.6 || low / full < 0.96);
+    }
+}
+/// `scripts/vibe_circuit.py lamp`: ngspice with the lamp held at 400 ohms. Pedal, INTENSITY, turns a second, and the lamp's least and most milliamperes.
+const NGSPICE_LAMP: [(f64, f32, f32, [f32; 2]); 10] = [
+    (0.0, 0.3, 7.117, [10.51, 24.79]), (0.0, 1.0, 7.607, [0.21, 37.92]), (1e3, 0.7, 5.405, [1.76, 33.52]), (1e3, 1.0, 5.609, [0.21, 37.92]),
+    (4e3, 0.3, 3.306, [10.73, 24.46]), (4e3, 1.0, 3.412, [0.21, 37.92]), (16e3, 0.7, 1.761, [7.19, 27.99]), (16e3, 1.0, 1.761, [0.32, 35.08]),
+    (100e3, 0.3, 0.844, [15.87, 19.41]), (100e3, 1.0, 0.842, [12.39, 22.88]),
+];
+#[test]
+fn the_oscillator_is_the_one_that_ngspice_has() {
+    // at both ends of how often the light is worked out
+    for rate in [2940.0, 3200.0] {
+        for (ohms, knob, hz, ma) in NGSPICE_LAMP {
+            let mut o = Oscillator::new(rate as f64);
+            for _ in 0..((4.0 + 6.0 / hz) * rate) as usize { o.step_at(ohms, knob, false, 400.0); }
+            let x: Vec<f32> = (0..(6.5 / hz * rate) as usize).map(|_| 1e3 * o.step_at(ohms, knob, false, 400.0)).collect();
+            let got = rate / period(&x.iter().map(|x| [*x; 4]).collect::<Vec<_>>());
+            let ends = [x.iter().copied().fold(f32::MAX, f32::min), x.iter().copied().fold(0.0, f32::max)];
+            println!("{ohms} ohms, INTENSITY {knob}: {got:.3} Hz and {ends:.2?} mA; ngspice {hz} and {ma:?}");
+            assert!((got / hz - 1.0).abs() < 0.005 && ends.iter().zip(ma).all(|(a, b)| (a - b).abs() < 0.3));
+        }
+    }
 }
 /// The paper's intensities are the marks on the knob: 1 to 9, and 10 for its end. The minimum it used only to measure the noise.
 fn printed(intensity: f32) -> f32 {
@@ -227,12 +271,12 @@ fn the_sensors_move_as_the_measured_ones() {
         let fall = 1.0 + falls(megohms.iter().copied(), level);
         let rise = 64.0 - falls(megohms.iter().rev().copied(), level);
         println!("at 4 Hz through {level} Mohm: {fall:.1} and {rise:.1}, drawn {drawn_fall} and {drawn_rise}");
-        assert!((fall - drawn_fall).abs() < 2.5 && (rise - drawn_rise).abs() < 2.5);
+        assert!((fall - drawn_fall).abs() < 2.5 && (rise - drawn_rise).abs() < 2.0);
     }
     for (i, drawn) in [0.342, 0.525, 0.669, 0.782, 0.903, 1.009, 1.075, 1.158, 1.198].into_iter().enumerate() {
         let most = turn(4.0, printed(i as f32 + 2.0)).iter().map(|r| r[0] / 1e6).fold(0.0, f32::max);
         println!("at intensity {}: up to {most:.3} Mohm, drawn {drawn}", i + 2);
-        assert!((most / drawn - 1.0).abs() < 0.2);
+        assert!((most / drawn - 1.0).abs() < 0.1);
     }
     let ends = [SPEED[0], 1.3, 2.0, 3.0, 4.5, SPEED[1]].iter().flat_map(|hz| turn(*hz, 1.0)).fold([[f32::MAX, 0.0]; 4], |mut e, r| {
         for (e, r) in e.iter_mut().zip(r) { *e = [e[0].min(r), e[1].max(r)] }
@@ -240,7 +284,7 @@ fn the_sensors_move_as_the_measured_ones() {
     });
     for (i, [low, high]) in ends.into_iter().enumerate() {
         println!("sensor {}: {:.2} k to {:.2} M; measured {:.2} k to {:.2} M", i + 1, low / 1e3, high / 1e6, BRIGHT[i] / 1e3, DARK[i] / 1e6);
-        assert!((0.8..1.45).contains(&(low / BRIGHT[i])) && (high / DARK[i] - 1.0).abs() < 0.2);
+        assert!((low / BRIGHT[i] - 1.0).abs() < 0.05 && (high / DARK[i] - 1.0).abs() < 0.15);
     }
 }
 
@@ -250,20 +294,20 @@ fn the_notch_takes_the_path_of_the_real_ones() {
     let path: Vec<f32> = turn(2.0, printed(7.0)).iter().map(|r| notches(48000.0, *r).last().map_or(0.0, |n| n.0)).collect();
     let top = (0..64).max_by(|a, b| path[*a].total_cmp(&path[*b])).unwrap();
     println!("highest {:.0} Hz; drawn 6860", path[top]);
-    assert!((path[top] / 6860.0 - 1.0).abs() < 0.2);
+    assert!((path[top] / 6860.0 - 1.0).abs() < 0.15);
     let from_top = |step: i32| (0..40).map(move |i| (top as i32 + step * i).rem_euclid(64) as usize);
     for (hz, before, after) in [(627.0, 16.0, 20.0), (1186.0, 14.0, 16.0), (2725.0, 11.0, 11.0), (3792.0, 9.0, 9.0)] {
         let [up, down] = [-1, 1].map(|step| falls(from_top(step).map(|i| path[i]), hz));
         println!("over {hz} Hz from {up:.1} before to {down:.1} after; drawn {before} and {after}, in 64ths of a turn");
-        assert!((up - before).abs() < 4.0 && (down - after).abs() < 2.0);
+        assert!((up - before).abs() < 2.0 && (down - after).abs() < 2.0);
     }
 }
 
 /// The lamp off leaves the sensors to go dark: the notches sink to where only a bass has something for them.
 #[test]
 fn cancel_leaves_one_notch_in_the_bass() {
-    let mut light = Light::new();
-    for _ in 0..(3.0 / STEP) as usize { light.step(4.0, 1.0, true, STEP) }
+    let mut light = Light::new(STEP);
+    for _ in 0..(3.0 / STEP) as usize { light.step(4.0, 1.0, true) }
     println!("{:?}", light.ohms());
     assert!(light.ohms().iter().zip(DARK).all(|(r, dark)| *r > 0.6 * dark) && notches(48000.0, light.ohms()).is_empty());
     let left = notches_from(12.0, 48000.0, light.ohms());

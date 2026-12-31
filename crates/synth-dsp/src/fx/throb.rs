@@ -7,12 +7,15 @@
 use super::*;
 use crate::lamp::{Cell, Lamp, Sensor};
 use crate::oversample::Doubled;
+use oscillator::Oscillator;
 use circuit::{Path, SERIES, THROUGH};
 
 #[path = "throb_circuit.rs"]
 mod circuit;
+#[path = "throb_oscillator.rs"]
+mod oscillator;
 
-/// The slowest is calculated from the oscillator's parts, the fastest was measured.
+/// The fastest was measured, and is where the circuit's pedal ends at full intensity. At its other end the circuit goes at 0.84.
 pub const SPEED: [f32; 2] = [0.87, 7.6];
 
 pub const INFO: Info = Info {
@@ -34,58 +37,43 @@ const EVEN: f32 = 0.75;
 
 /// The light sensor of each stage.
 const CELLS: [Cell; 4] = [
-    Cell { gain: 6.365e5, loss: 19.50, dark: 0.2495, least: 2770.0 },
-    Cell { gain: 2.043e6, loss: 10.96, dark: 0.2080, least: 1620.0 },
-    Cell { gain: 1.972e6, loss: 12.68, dark: 0.1171, least: 1670.0 },
-    Cell { gain: 3.081e6, loss: 11.82, dark: 0.0599, least: 1720.0 },
+    Cell { gain: 9.284e6, loss: 31.72, dark: 0.2865, least: 2284.0 },
+    Cell { gain: 2.178e7, loss: 11.23, dark: 0.05668, least: 2673.0 },
+    Cell { gain: 8.120e7, loss: 47.23, dark: 0.1667, least: 3273.0 },
+    Cell { gain: 7.186e7, loss: 22.02, dark: 0.009899, least: 2965.0 },
 ];
 
-/// The lamp's transistor: volts across its resistor at rest, that resistor, and the supply that the lamp hangs from.
-const REST_V: f32 = 3.19;
-const EMITTER: f32 = 150.0;
-const SUPPLY_V: f32 = 21.0;
-/// What the oscillator adds to those volts at the fastest speed and full intensity, as a peak.
-const SWING_V: f32 = 2.598;
-/// It gets stronger with its speed, as 1 - exp(-speed / this): at the slowest it has 57 % of its strength.
-const RISE_HZ: f32 = 1.029;
-/// Two capacitors on the way to the lamp keep slow movements back, below these corners.
-const COUPLING_HZ: [f32; 2] = [0.3, 0.4];
-/// The end of the intensity knob's travel where nothing moves yet: up to 1.8 on its scale of 10.
-const DEAD: f32 = 0.1794;
-/// The intensity knob is 50 k, and works into 37.
-const LOAD: f32 = 50.0 / 37.0;
-
-/// How far the lamp's volts swing.
-fn swing(speed: f32, intensity: f32) -> f32 {
-    let strength = |hz: f32| 1.0 - (-hz / RISE_HZ).exp();
-    let kept: f32 = COUPLING_HZ.iter().map(|c| speed / speed.hypot(*c)).product();
-    let k = ((intensity - DEAD) / (1.0 - DEAD)).max(0.0);
-    SWING_V * strength(speed) / strength(SPEED[1]) * kept * k / (1.0 + k * (1.0 - k) * LOAD)
-}
+/// The end of the intensity knob's travel where nothing moves yet: up to 1.9 on its scale of 10.
+const DEAD: f32 = 0.1872;
 
 /// The oscillator, the lamp and the four sensors.
-#[derive(Clone)]
 pub(super) struct Light {
-    turn: f32,
+    oscillator: Oscillator,
     lamp: Lamp,
     sensors: [Sensor; 4],
+    seconds: f32,
 }
 impl Light {
-    pub(super) fn new() -> Self {
-        let lamp = Lamp::steady(REST_V / EMITTER);
-        Self { turn: 0.0, lamp, sensors: CELLS.map(|c| Sensor::steady(c, lamp.light())) }
+    /// For steps of so many seconds, a third of a millisecond or so.
+    pub(super) fn new(seconds: f32) -> Self {
+        let mut it = Self { oscillator: Oscillator::new(1.0 / seconds as f64), lamp: Lamp::steady(0.02), sensors: [Sensor::steady(CELLS[0], 0.0); 4], seconds };
+        it.sensors = CELLS.map(|c| Sensor::steady(c, it.lamp.light()));
+        for _ in 0..(1.0 / seconds) as usize { it.step(INFO.knobs[0].default, INFO.knobs[1].default, false) }
+        it
     }
-    pub(super) fn step(&mut self, speed: f32, intensity: f32, cancel: bool, seconds: f32) {
-        self.turn = (self.turn + speed * seconds).fract();
-        let volts = REST_V + swing(speed, intensity) * (std::f32::consts::TAU * self.turn).sin();
-        let most = SUPPLY_V / (self.lamp.ohms() + EMITTER);
-        let amps = if cancel { 0.0 } else { (volts / EMITTER).clamp(0.0, most) };
-        self.lamp.step(amps, seconds);
+    pub(super) fn step(&mut self, speed: f32, intensity: f32, cancel: bool) {
+        let amps = self.oscillator.step(speed, ((intensity - DEAD) / (1.0 - DEAD)).max(0.0), cancel, self.lamp.ohms());
+        self.lamp.step(amps, self.seconds);
         let light = self.lamp.light();
-        for s in &mut self.sensors { s.step(light, seconds) }
+        for s in &mut self.sensors { s.step(light, self.seconds) }
     }
     pub(super) fn ohms(&self) -> [f32; 4] {
         self.sensors.map(|s| s.ohms())
+    }
+    /// As `from` is, without taking memory.
+    fn take_over(&mut self, from: &Self) {
+        self.oscillator.take_over(&from.oscillator);
+        (self.lamp, self.sensors) = (from.lamp, from.sensors);
     }
 }
 
@@ -98,6 +86,8 @@ struct Throb {
     rate: [Doubled; 2],
     path: Path,
     light: Light,
+    /// As it was made.
+    started: Light,
     /// What each sensor and its resistor conduct, and what is added to it each sample until the light moves on.
     siemens: [f64; 4],
     slope: [f64; 4],
@@ -107,14 +97,14 @@ struct Throb {
     /// The intensity, the volume and the switch as they glide.
     set: Option<[f32; 3]>,
     glide: f32,
-    sr: f32,
 }
 impl Throb {
     fn new(sr: f32) -> Self {
-        let light = Light::new();
+        let every = (sr / 3000.0).round().max(1.0) as usize;
+        let [light, started] = [0; 2].map(|_| Light::new(every as f32 / sr));
         Self {
-            rate: Default::default(), path: Path::new(2.0 * sr as f64), siemens: Self::conducted(light.ohms()), light, slope: [0.0; 4],
-            left: 0, every: (sr / 3000.0).round().max(1.0) as usize, set: None, glide: pole(16.0, sr), sr,
+            rate: Default::default(), path: Path::new(2.0 * sr as f64), siemens: Self::conducted(light.ohms()), light, started, slope: [0.0; 4],
+            left: 0, every, set: None, glide: pole(16.0, sr),
         }
     }
     fn conducted(ohms: [f32; 4]) -> [f64; 4] {
@@ -131,7 +121,7 @@ impl Effect for Throb {
             for (now, goal) in set.iter_mut().zip(goal) { *now += (goal - *now) * self.glide }
             let [intensity, volume, vibrato] = *set;
             if self.left == 0 {
-                self.light.step(v[0], intensity, v[4] > 0.5, self.every as f32 / self.sr);
+                self.light.step(v[0], intensity, v[4] > 0.5);
                 let to = Self::conducted(self.light.ohms());
                 self.slope = std::array::from_fn(|i| (to[i] - self.siemens[i]) / self.every as f64);
                 self.left = self.every;
@@ -160,7 +150,7 @@ impl Effect for Throb {
     fn clear(&mut self) {
         for r in &mut self.rate { r.clear() }
         self.path.clear();
-        self.light = Light::new();
+        self.light.take_over(&self.started);
         (self.siemens, self.slope, self.left, self.set) = (Self::conducted(self.light.ohms()), [0.0; 4], 0, None);
     }
 }

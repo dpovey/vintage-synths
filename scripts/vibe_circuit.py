@@ -7,8 +7,8 @@ ngspice shares no code with ours: whole Gummel-Poon transistors, steps as small 
 also has their Early effect, which ours leaves out (`early` has what that changes). Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/vibe_circuit.py            all the tables; the test in throb_tests.rs holds the numbers of `levels` and `harmonics`
-  uv run scripts/vibe_circuit.py NAME...    only these: rest, gains, notches, levels, harmonics, early; and oscillator, the other half of the pedal, as drawn and
-                                            with one part changed at a time
+  uv run scripts/vibe_circuit.py NAME...    only these: rest, gains, notches, levels, harmonics, early; and of the other half of the pedal
+                                            oscillator (as drawn, and with parts changed) and lamp (as we play it: the numbers in throb_tests.rs)
 """
 import subprocess, sys, tempfile, pathlib
 from concurrent.futures import ThreadPoolExecutor
@@ -121,11 +121,16 @@ def early():
             a, b = (20 * np.log10(harmonic(volts, vibrato, early=e)[:3]) for e in ("VAF=100", ""))
             print(f"     {volts} V in: tone, 2nd and 3rd harmonic", np.round(a - b, 2).tolist())
 
-def oscillator_net(pot, farads=1e-6, bias=2.2e6, supply=21, gain=200, series=4.7e3):
+# a 1N4148, and one that drops 0.5 V at 10 uA. No source names the two that hold the swing
+SIGNAL_DIODE, DIODE = "IS=4e-9 N=1.9", "IS=1e-12 N=1.2"
+# what we play: throb_oscillator.rs says why
+PLAYED = {"series": 2.2e3, "gain": 300, "early": "", "diode": DIODE}
+def oscillator_net(pot, farads=1e-6, bias=2.2e6, supply=21, gain=200, series=4.7e3, early="VAF=100", diode=SIGNAL_DIODE, knob=1, lamp_gain=None):
     """Two transistors, three capacitors and a double 100 k pedal; what it drives is the intensity knob and the lamp's transistor."""
     return f"""* the oscillator
-.model q npn(IS=1e-14 BF={gain} BR=4 VAF=100 CJE=8p CJC=4p ISE=1e-14 NE=1.8)
-.model d d(IS=4e-9 N=1.9)
+.model q npn(IS=1e-14 BF={gain} BR=4 {early} CJE=8p CJC=4p ISE=1e-14 NE=1.8)
+.model lit npn(IS=1e-14 BF={lamp_gain or gain} BR=4 {early})
+.model d d({diode})
 V1 vcc 0 {supply}
 R1 vcc bias 3.3k
 R2 bias 0 4.7k
@@ -143,14 +148,14 @@ Q1 vcc x m q
 Q2 vcc m e q
 R8 e 0 4.7k
 C4 e p 10u
-R9 p w 1
-R10 w 0 50k
+R9 p w {max(1, 50e3 * (1 - knob))}
+R10 w 0 {max(1, 50e3 * knob)}
 C5 w y 10u
 R11 y z 4.7k
 Rl lamp vcc 400
 R12 lamp z 100k
 R13 z 0 47k
-Q3 lamp z f q
+Q3 lamp z f lit
 R14 f 0 150
 .ic v(b)=9
 """
@@ -160,13 +165,32 @@ def turns(changed, pot, end=30):
     up = np.flatnonzero((m[:-1] < 0) & (m[1:] >= 0))
     if len(up) < 2 or np.ptp(e) < .05: return "doesn't swing"
     return f"{(len(up) - 1) / (t[up[-1]] - t[up[0]]):.2f} Hz, {np.ptp(e):.2f} V"
+def one_turn(pot, **changed):
+    """The speed that the pedal gives, and one turn of the oscillator's emitter in 256 steps, with INTENSITY at its most."""
+    end = 6 + 6e-4 * pot
+    d = run(oscillator_net(pot, **{**PLAYED, **changed}), f"tran 1m {end} 0 1m", "v(e)")
+    t = np.arange(end / 2, end, 1e-3); e = np.interp(t, d[:, 0], d[:, 1]); m = e - e.mean()
+    up = np.flatnonzero((m[:-1] < 0) & (m[1:] >= 0)); up = up - m[up] / (m[up + 1] - m[up])
+    return 1e3 * (len(up) - 1) / (up[-1] - up[0]), np.interp(up[-2] + np.arange(256) / 256 * (up[-1] - up[-2]), np.arange(len(e)), e)
 def oscillator():
     print("the oscillator, pedal up and pedal down (measured on one unit: up to 7.6 Hz), and how far it swings:")
-    changes = {"as drawn": {}, "2.2 k for the two 4.7 k beside the pedal": dict(series=2.2e3), "1 k there": dict(series=1e3), "0.57 uF for the three 1 uF": dict(farads=.57e-6),
+    changes = {"as drawn": {}, "2.2 k for the two 4.7 k beside the pedal": dict(series=2.2e3), "and diodes that drop 0.5 V at 10 uA for 0.37": dict(series=2.2e3, diode=DIODE), "those diodes alone": dict(diode=DIODE), "1 k beside the pedal": dict(series=1e3), "0.57 uF for the three 1 uF": dict(farads=.57e-6),
                "1 M for the bias resistor of 2.2 M": dict(bias=1e6), "supply of 17 V": dict(supply=17), "transistors with a gain of 50": dict(gain=50)}
     jobs = [(c, pot) for c in changes.values() for pot in (100e3, 0)]
     with ThreadPoolExecutor(6) as pool: found = list(pool.map(lambda j: turns(*j), jobs))
     for i, name in enumerate(changes): print(f"  {name}: {found[2 * i]}; {found[2 * i + 1]}")
+def lamp():
+    """The lamp held at 400 ohms, so that only the circuit is compared."""
+    print("pedal ohms, INTENSITY's travel: turns a second, the lamp's least, mean and most mA")
+    def one(job):
+        pot, knob = job
+        end = 6 + 6e-4 * pot
+        d = run(oscillator_net(pot, knob=knob, lamp_gain=514, **PLAYED), f"tran .5m {end} 0 .5m", "v(e) v(lamp)")
+        t = np.arange(end / 2, end, 5e-4); e, x = (np.interp(t, d[:, 0], y) for y in (d[:, 1], (21 - d[:, 2]) / .4))
+        m = e - e.mean(); up = np.flatnonzero((m[:-1] < 0) & (m[1:] >= 0)); at = up - m[up] / (m[up + 1] - m[up])
+        x = x[up[0]:up[-1]]
+        return f"  ({pot}, {knob}, {2e3 * (len(up) - 1) / (at[-1] - at[0]):.3f}, [{x.min():.2f}, {x.mean():.2f}, {x.max():.2f}]),"
+    with ThreadPoolExecutor(6) as pool: print(*pool.map(one, [(p, k) for p in (0, 1e3, 4e3, 16e3, 100e3) for k in (.3, .7, 1)]), sep="\n")
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ["rest", "gains", "notches", "levels", "harmonics", "early"]: globals()[name]()
