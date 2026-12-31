@@ -76,7 +76,8 @@ Parameters are declared once, in a `settings!` table with types for pitches, tim
 [tables of their own](notes/typed-blocks.md#the-three-without-a-table).
 
 A new effect plug-in implements `outboard::Effect` for an effect in `synth_dsp::fx`, exports itself with
-`synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-R82 is the example to copy.
+`synth_plugin::export_effect!`, and has `KIND=effect` in its `bundle.env`. Chorus-R82 is the example to copy. An effect that a foot plays names a parameter as its `PEDAL`, which
+then follows MIDI controllers 4 and 11; Wah-Du82 does.
 
 An effect that also needs notes, a panel with keys or a side chain is an `Instrument` that says which `INPUTS` it has. Talk-E77 is the
 example. It is also two Audio Units in one bundle, both made from one `Unit<INSERT>`, as are Mono-K78 and Talk-E76. A bundle's second unit

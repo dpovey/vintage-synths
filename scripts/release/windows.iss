@@ -27,6 +27,11 @@ SolidCompression=yes
 Compression=lzma2/ultra64
 ; the plug-ins have most of their code in common
 LZMADictionarySize=131072
+#ifdef Signed
+; signs the uninstaller, then the installer. windows-package.sh says how
+SignTool=certificate
+SignedUninstaller=yes
+#endif
 
 [Messages]
 ; at the foot of every page
