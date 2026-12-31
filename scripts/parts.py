@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""The parts of scripts/check.sh that run side by side on GitHub's computers (.github/workflows/tests.yml), which computer each needs, and what is left for our Mac.
+
+  scripts/parts.py                 the parts, and what is in each
+  scripts/parts.py --set mac-1     what check.sh sets for a part (scripts/check.sh --part mac-1), or for what only our Mac can check (scripts/check.sh --mac)
+  scripts/parts.py --matrix KIND   linux or mac: the parts with their computers, as GitHub's matrix wants them. With --intel, on Macs with Intel
+  scripts/parts.py --system PART   the packages that Ubuntu lacks for it
+  scripts/parts.py --key NAME      under which name GitHub keeps the libraries that a part compiled: all that decides how they are compiled is in it
+  scripts/parts.py --trim          leaves only those libraries in target/, before GitHub keeps it
+  scripts/parts.py --only-documents COMMIT   ends well if nothing but documents changed since then. Without cargo, and in doubt it doesn't
+
+New plug-ins, crates, articles and jobs find their part by themselves; scripts/choose_tests.py fails if the parts and ours together leave anything out.
+"""
+import hashlib, json, os, re, shutil, subprocess, sys, tomllib
+from pathlib import Path
+
+import choose
+from choose import sh
+
+MACS, LINUX = 3, 3   # parts for the plug-ins on Macs, and for the crates' tests on Linux. GitHub runs five Macs at a time for us, and twenty computers
+MAC, INTEL, X64, ARM = "macos-26", "macos-15-intel", "ubuntu-24.04", "ubuntu-24.04-arm"
+# Jobs of check.sh that GitHub's computers can't do, and why. They run on our Mac with scripts/check.sh --mac
+OURS = {}
+# Crates whose tests need a Mac though they don't say so
+MAC_TESTS = {"synth-samples": "a sound has to be made within 60 ms of processor time, and GitHub's Linux takes longer"}
+KINDS = ["claims", "faults", "figures", "against_ngspice"]   # the checks of an article
+# These give the last digits only on a Mac: C's mathematics is another on Linux
+MAC_KINDS = ["claims"]
+# Seconds of processor time, to share the work out evenly. What isn't here is taken as small; a wrong number costs time, never a check
+COST = {"synth-dsp": 290, "frankensynth26": 290, "deske71": 250, "drumk79": 80, "gride71": 65, "hybridr87": 30, "bassr81": 30, "stringa74": 25, "wireom75": 20}
+JOBS = {}
+
+
+def spread(things, bins, cost):
+    """The dearest first, each to the bin that has least."""
+    out = [[] for _ in range(bins)]
+    for t in sorted(things, key=lambda t: (-cost(t), t)):
+        min(out, key=lambda b: sum(map(cost, b))).append(t)
+    return out
+
+
+def needs_a_mac(folder):
+    """Whether some of a crate's tests are only there on a Mac."""
+    files = [*Path(folder).glob("src/**/*.rs"), *Path(folder).glob("tests/**/*.rs")]
+    return any(re.search(r'#!\[cfg\(target_os = "macos"\)\]|#\[cfg\(target_os = "macos"\)\]\s*#\[test\]|#\[test\]\s*#\[cfg\(target_os = "macos"\)\]', f.read_text()) for f in files)
+
+
+def crates():
+    """Every crate of the workspace, with its folder."""
+    t = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]
+    folders = [f for m in t["members"] for f in sorted(Path().glob(m)) if (f / "Cargo.toml").exists()]
+    return {tomllib.loads((f / "Cargo.toml").read_text())["package"]["name"]: f for f in folders}
+
+
+def parts():
+    """Each part as {what check.sh calls it: its value}. `first` is what is compiled or read at the start, `chosen` are the jobs, `on` its computer."""
+    jobs, all_crates = choose.Jobs(), crates()
+    articles = sorted(f.parent.name for f in Path("learn").glob("*/article.html"))
+    mac_tests = {c for c, f in all_crates.items() if needs_a_mac(f)} | set(MAC_TESTS)
+    empty = dict(first=[], P=[], crates=[], chosen=[], app=0, whole=0, hosts=0, articles=articles, kinds=KINDS)
+    out = {"documents": empty | dict(on=X64, first=["documents"], chosen=["site", "tools"])}
+    for i, some in enumerate(spread(set(all_crates) - mac_tests, LINUX, lambda c: COST.get(c, 5))):
+        out[f"tests-{i + 1}"] = empty | dict(on=X64, first=["compile_tests"], crates=sorted(some), chosen=["units", "reads"])
+    out["windows"] = empty | dict(on=X64, first=["compile_windows", "no_gpl"], P=jobs.plugins, app=1, whole=1)
+    out["fxmatch"] = empty | dict(on=X64, chosen=["fxmatch"])
+    for a in articles:
+        out[f"learn-{a}"] = empty | dict(on=ARM, chosen=["learn"], articles=[a], kinds=[k for k in KINDS if k not in MAC_KINDS])
+    out["app"] = empty | dict(on=MAC, first=["compile_plugins"], app=1, chosen=["app"])
+    out["mac-tests"] = empty | dict(on=MAC, first=["compile_tests"], crates=sorted(mac_tests), chosen=["units", "reads"])
+    placed = {j for p in out.values() for j in p["chosen"]} | {"formats", "order", "panels"} | set(OURS)
+    for i, some in enumerate(spread(set(jobs.body) - placed, MACS, lambda j: JOBS.get(j, 5))):
+        plays = set().union(*(jobs.plays[j] for j in some))
+        out[f"mac-{i + 1}"] = empty | dict(on=MAC, first=["compile_plugins"], P=sorted(plays), hosts=1, chosen=["formats", *(j for j in jobs.body if j in some)])
+    # quick, and last: it takes the place of whichever Mac is ready first
+    out["numbers"] = empty | dict(on=MAC, chosen=["learn"], kinds=MAC_KINDS)
+    # a process with all the plug-ins in it, and the last release's list, want them all. The Macs before have made them
+    out["together"] = empty | dict(on=MAC, P=jobs.plugins, hosts=1, chosen=["order", "panels"])
+    return out
+
+
+def ours():
+    """What GitHub can't do."""
+    jobs = choose.Jobs()
+    plays = set().union(*(jobs.plays.get(j, set()) for j in OURS))
+    return dict(first=["compile_plugins"] if plays else [], P=sorted(plays), crates=[], chosen=list(OURS), app=int("app" in OURS), whole=0, hosts=int(bool(plays)))
+
+
+def settings(name):
+    all_of_them = parts()
+    if name == "ours":
+        if not OURS:
+            print("echo 'ok   nothing in check.sh needs our Mac: GitHub does all of it'; exit 0")
+            return
+        left, some = "left=('what GitHub checks')", ours()
+    elif name in all_of_them:
+        left, some = f"left=('the other parts: {' '.join(p for p in all_of_them if p != name)}')", all_of_them[name]
+    else:
+        sys.exit(f"{name} is no part: {' '.join(all_of_them)}")
+    lists = " ".join(f"{k}=({' '.join(v)})" if isinstance(v, list) else f"{k}={v}" for k, v in some.items() if k != "on")
+    print(f"part=1 some={'' if name == 'together' else '--some'} {lists} {left}")
+
+
+def matrix(kind, intel):
+    """`documents` and `together` have jobs of their own in the workflow."""
+    some = {n: p["on"] for n, p in parts().items() if n not in ("documents", "together") and (p["on"] == MAC) == (kind == "mac")}
+    print(json.dumps([{"part": n, "on": INTEL if intel and on == MAC else on} for n, on in some.items()]))
+
+
+# what each kind of part needs on GitHub's Linux, beyond what is there
+PANELS = "libx11-xcb-dev libxcb1-dev libxcb-dri2-0-dev libxcb-icccm4-dev libxcursor-dev libxkbcommon-dev libxkbcommon-x11-dev libgl1-mesa-dev libasound2-dev pkg-config"
+# ngspice comes from Homebrew, as on the Mac: Ubuntu's older one reads x**3 as |x|**3
+SYSTEM = {"tests": PANELS}
+
+
+def key(name):
+    lock = [p for p in tomllib.loads(Path("Cargo.lock").read_text())["package"] if "source" in p]
+    cargo = tomllib.loads(Path("Cargo.toml").read_text())
+    what = [lock, cargo.get("profile"), cargo.get("patch"), cargo["workspace"]["dependencies"], Path(".cargo/config.toml").read_text(), sh("git", "rev-parse", "HEAD:vendor"), sh("rustc", "-vV"),
+            {k: v for k, v in sorted(os.environ.items()) if k.startswith("CARGO_PROFILE")}]
+    return f"{name}-{hashlib.sha256(repr(what).encode()).hexdigest()[:16]}"
+
+
+def trim():
+    """Leaves what cargo made of other people's crates and of vendor/. In its folders as they are since version 1.100: build/CRATE/HASH."""
+    ours, kept = set(crates()), 0
+    for profile in {f.parent.parent.parent.parent for f in Path("target").glob("**/build/*/*/fingerprint")}:
+        for f in (profile / "build").iterdir():
+            if f.name in ours:
+                shutil.rmtree(f)
+            else:
+                kept += 1
+        for f in profile.iterdir():
+            if f.name in ("incremental", "examples", "deps"):
+                shutil.rmtree(f)
+            elif f.is_file() and not f.name.startswith(".cargo"):
+                f.unlink()
+    for f in Path("target").iterdir():
+        if not any(f.glob("**/build/*/*/fingerprint")):
+            shutil.rmtree(f) if f.is_dir() and not f.is_symlink() else f.unlink()
+    if not kept:
+        sys.exit("no libraries in target/: has cargo moved its files again?")
+    print(f"{kept} libraries")
+
+
+def only_documents(files):
+    """A document that a test reads isn't only that, and what GitHub runs isn't either."""
+    return bool(files) and all(re.fullmatch(choose.QUIET, f) and not f.startswith(".github/") and not any(re.fullmatch(r[0], f) for r in choose.READS) for f in files)
+
+
+if __name__ == "__main__":
+    match sys.argv[1:]:
+        case []:
+            for name, p in parts().items():
+                print(f"{name} ({p['on']}): {', '.join(f'{k} {' '.join(v)}' for k, v in p.items() if isinstance(v, list) and v and ('learn' in p['chosen'] or k not in ('articles', 'kinds')))}")
+        case ["--set", name]:
+            settings(name)
+        case ["--matrix", ("linux" | "mac") as kind, *intel]:
+            matrix(kind, intel == ["--intel"])
+        case ["--system", part]:
+            print("zsh", SYSTEM.get(part.split("-")[0], ""))
+        case ["--key", name]:
+            print(key(name))
+        case ["--trim"]:
+            trim()
+        case ["--only-documents", base]:
+            changed = [f for f in sh("git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD").split("\0") if f]
+            sys.exit(not only_documents(changed))
+        case _:
+            sys.exit(__doc__)
