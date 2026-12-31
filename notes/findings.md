@@ -42,6 +42,13 @@ and three effects.
 - **F-619** (2026-12-31, estimate) CLAP can go from the installers without losing a program: each one in `notes/packaging.md` that
   takes CLAP takes VST3 too. Projects saved with a CLAP version lose their synth. That is read from the makers' pages and our
   wrapper, not tried. Affects: the formats we ship.
+- **F-624** (2026-12-31, measured) Without CLAPs, and with 31 plug-ins for 30, the Mac installer is 280 MB (unsigned), and Windows' 23. Both
+  remove the CLAPs of ours that an older version installed and leave another maker's: tried on a Mac with a real 0.3.0 installation for
+  one user, and on GitHub's Windows with stand-in files, for one user and for everyone. Not tried: for everyone on a Mac. From nothing,
+  the Mac build takes 156 s for Apple silicon and 99 s more for Intel, on an M5 Pro with other work running; testing the Intel half takes another 98 s.
+  Evidence: `scripts/release/check-mac.sh`, `check-windows.sh`. Affects: the installers.
+- **F-625** (2026-12-31, unverified) Drum-K79's panel test under Wine ended once with exit 5, after its sound was right, while the Mac was
+  busy. 75 further runs passed, 72 of them side by side with two other synths, and so did GitHub's Windows. Not explained. Affects: Drum-K79 on Windows.
 - **F-76** (2026-12-28, measured) VST3 through clap-wrapper 0.18.0 needs no GPL code: Steinberg's SDK in it is MIT. All five
   synths pass Steinberg's validator (47 of 47) and pluginval at level 10 on a Mac. Affects: the rule in CONTRIBUTING.md that
   nih-plug's `vst3` feature stays off, which still holds.

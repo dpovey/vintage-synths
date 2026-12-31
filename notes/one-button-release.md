@@ -1,6 +1,6 @@
 # One-button releases: the plan
 
-For whoever builds or approves this. Written 31 Dec 2026. Built so far: the installers without CLAP. Until it is, [making a release](releasing.md) holds.
+For whoever builds or approves this. Written 31 Dec 2026. Built so far: the installers without CLAP. Until the rest is, [making a release](releasing.md) holds.
 
 **The result:** GitHub makes a signed build of both installers each night that `main` has changed, or when asked. You download it, try it, and press **Publish release**. Those very files go out, and the website follows by itself.
 
