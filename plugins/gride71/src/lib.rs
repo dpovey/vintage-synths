@@ -9,6 +9,7 @@ mod oscillators;
 mod oscillators_table;
 mod ring;
 mod ring_code;
+mod shaper;
 mod voice;
 
 use nih_plug::prelude::*;
