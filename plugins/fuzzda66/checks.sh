@@ -10,10 +10,11 @@ SUB=aufx11:Fd66; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1
 SUB=aufx:Fd66
 host tone 440 .3 run .1 info | grep -qx 'tail 3.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
 host set Volume=.8 set Fuzz=.4 set Guitar=.6 set Pickup=0 set Circuit=3 set On=0 tone 440 .3 run .1 state
-expect 'Volume = 0.[7-9]*' open drag 168 88 30 get Volume
+expect 'Volume = 0.[89]*' open drag 168 88 -30 get Volume
 expect 'Volume = 0.7000' open drag 168 88 30 twice 168 88 get Volume
-expect 'Fuzz = 0.[4-9]*' open drag 280 88 -30 get Fuzz
-expect 'Guitar = 0.[4-9]*' open drag 392 88 -30 get Guitar
+expect 'Fuzz = 0.[4-9]*' open drag 280 88 30 get Fuzz
+expect 'Guitar = 0.[4-9]*' open drag 392 88 30 get Guitar
 expect 'Pickup = 0.0000' open click 360 194 get Pickup
+expect 'Circuit = [1-3].0000' open drag 168 386 -60 get Circuit
 expect 'On = 0.0000' open click 280 402 get On
 host open tone 440 .3 shot target/check/fuzzda66.png
