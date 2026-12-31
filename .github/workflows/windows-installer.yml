@@ -84,8 +84,8 @@ jobs:
           $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Not a real certificate' -CertStoreLocation Cert:\CurrentUser\My
           Export-Certificate $c -FilePath "$env:RUNNER_TEMP\stand-in.cer" | Out-Null
           "CERT=$($c.Thumbprint)", "TEST=1" >> $env:GITHUB_ENV
+      # with the stand-in too, to test that it still installs
       - name: Certum's program
-        if: ${{ startsWith(inputs.sign, 'our') }}
         run: python scripts/release/certum.py test; python scripts/release/certum.py install
       - name: Sign in to Certum
         if: ${{ startsWith(inputs.sign, 'our') }}
@@ -99,7 +99,7 @@ jobs:
           : "${CERT:?no certificate}"
           scripts/release/windows-package.sh "$(cygpath -u "$RUNNER_TEMP")/built" "$MADE/out"
       - name: Sign out
-        if: ${{ always() && startsWith(inputs.sign, 'our') }}
+        if: ${{ always() }}
         run: python scripts/release/certum.py logout
       - name: Keep the stand-in, so that the check can trust it
         if: ${{ env.TEST }}

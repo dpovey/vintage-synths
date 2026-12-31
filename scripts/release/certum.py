@@ -62,7 +62,7 @@ def install():
     done = subprocess.run(["msiexec", "/i", str(msi), "/qn", "/norestart"]).returncode
     if done not in (0, 3010) or not os.path.exists(EXE):   # 3010: Windows would like to restart
         sys.exit(f"SimplySign Desktop did not install: {done}")
-    print("ok   SimplySign Desktop", VERSION)
+    print("ok   SimplySign Desktop", VERSION, "; certificates here before the sign-in:", len(certificates()))
 
 
 def certificates():
