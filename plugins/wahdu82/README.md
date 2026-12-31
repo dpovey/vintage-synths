@@ -4,6 +4,7 @@ A wah for any track: press the treadle down and one narrow peak moves up through
 
 ![Wah-Du82's panel: a black treadle seen from above, with a switch and a lamp beside it](../../demo/wahdu82.png)
 
+[demo/wahdu82-guitar.m4a](../../demo/wahdu82-guitar.m4a) is an electric guitar, 8 seconds each: clean chords without the pedal and then with it, the foot going down and up once a beat; then an overdriven lead the same way, once in two beats. The amplifier comes after the pedal.
 [demo/wahdu82-foot.m4a](../../demo/wahdu82-foot.m4a) has a plucked string as it is, with the pedal rocked slowly, rocked twice a second, and left at 45 %; then three chords as they are, and with the pedal rocked slowly.
 Not tried in Logic yet.
 
