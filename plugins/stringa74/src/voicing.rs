@@ -3,8 +3,11 @@
 
 use synth_dsp::{
     circuit::{Circuit, Filter, GROUND, Node},
-    solver::{In, Module, Out},
+    solver::{In, Out},
+    steps::Steps,
 };
+
+mod eight_code;
 
 pub const GROUPS: usize = 5;
 /// The capacitor across each group's 10 k, and the resistor to one of two rails; the lowest keys first.
@@ -37,141 +40,117 @@ const EARLY: f64 = 100.0;
 /// How much larger a quiet sound is behind the preamplifier than before it.
 const PREAMP: f64 = 13.2;
 
-const CAPACITORS: usize = 21;
-/// Three transistors, of two parts each.
-const BENDS: usize = 6;
-type Drawn = Module<CAPACITORS, BENDS, 6, 0, 2>;
-
 /// The 8' filters, which start as they are at rest.
 #[derive(Clone)]
 pub struct Eight {
-    net: Drawn,
+    net: Steps<1>,
     rest: [f64; 2],
 }
 
-/// The parts, with or without the capacitors, and between which nodes those are.
-struct Parts {
-    c: Circuit,
-    capacitors: Vec<(Node, Node, f64)>,
-    charged: bool,
-}
-impl Parts {
-    fn capacitor(&mut self, a: Node, b: Node, farads: f64) {
-        self.capacitors.push((a, b, farads));
-        if !self.charged { self.c.capacitor(a, b, farads) }
-    }
-    fn transistor(&mut self, [b, c, e]: [Node; 3], gain: f64, amperes: f64) {
-        self.c.npn(b, c, e, SATURATION, gain, BACK);
-        self.c.resistor(c, e, EARLY / amperes);
-    }
-}
-
-/// Out come the viola and the brass behind its preamplifier. The horn is the trumpet with four more parts switched in. `charged`: as it is once every
-/// capacitor is, and nothing flows into one.
-fn drawn(horn: bool, charged: bool) -> (Parts, [In; 6], [Out; 2]) {
-    let mut p = Parts { c: Circuit::default(), capacitors: Vec::new(), charged };
-    let supply = p.c.source();
-    let rails = [p.c.node(), p.c.node()];
+/// Out come the viola and the brass behind its preamplifier. The horn is the trumpet with four more parts switched in.
+fn drawn(horn: bool) -> (Circuit, [In; 6], [Out; 2]) {
+    let mut c = Circuit::default();
+    let transistor = |c: &mut Circuit, [b, k, e]: [Node; 3], gain: f64, amperes: f64| {
+        c.npn(b, k, e, SATURATION, gain, BACK);
+        c.resistor(k, e, EARLY / amperes);
+    };
+    let supply = c.source();
+    let rails = [c.node(), c.node()];
     let inputs: [Node; GROUPS] = std::array::from_fn(|i| {
         let (farads, ohms) = EIGHT[i];
-        let n = p.c.node();
-        p.c.resistor(n, GROUND, 10e3);
-        p.capacitor(n, GROUND, farads);
-        p.c.resistor(n, rails[(i > 1) as usize], ohms);
+        let n = c.node();
+        c.resistor(n, GROUND, 10e3);
+        c.capacitor(n, GROUND, farads);
+        c.resistor(n, rails[(i > 1) as usize], ohms);
         n
     });
     let [low, high] = rails;
-    let mut n = || p.c.node();
+    let mut n = || c.node();
     let (low2, high2, mix, viola, load) = (n(), n(), n(), n(), n());
     let (t, b4, c4, e4, x, b5, c5, e5, h5, h6) = (n(), n(), n(), n(), n(), n(), n(), n(), n(), n());
     let (m, h8, h9, h12, t1, t2, b6, c6, e6, out) = (n(), n(), n(), n(), n(), n(), n(), n(), n(), n());
-    let switch = if horn { 1.0 } else { 100e3 };
+    // not exactly 1 ohm, for `Steps::by`
+    let switch = if horn { 1.001 } else { 100e3 };
     // the viola
-    p.capacitor(low, low2, 180e-9);
-    p.c.resistor(low2, GROUND, 22e3);
-    p.c.resistor(low2, mix, 10e3);
-    p.capacitor(high, high2, 270e-9);
-    p.c.resistor(high2, GROUND, 22e3);
-    p.c.resistor(high2, mix, 10e3);
-    p.c.resistor(mix, viola, 6.8e3);
-    p.c.resistor(viola, GROUND, 5.6e3 * 2.2e3 / 7.8e3);
-    p.capacitor(viola, GROUND, 1e-9);
-    p.capacitor(viola, load, 220e-9);
-    p.c.resistor(load, GROUND, 11e3);
+    c.capacitor(low, low2, 180e-9);
+    c.resistor(low2, GROUND, 22e3);
+    c.resistor(low2, mix, 10e3);
+    c.capacitor(high, high2, 270e-9);
+    c.resistor(high2, GROUND, 22e3);
+    c.resistor(high2, mix, 10e3);
+    c.resistor(mix, viola, 6.8e3);
+    c.resistor(viola, GROUND, 5.6e3 * 2.2e3 / 7.8e3);
+    c.capacitor(viola, GROUND, 1e-9);
+    c.capacitor(viola, load, 220e-9);
+    c.resistor(load, GROUND, 11e3);
     // the brass: TR4, then TR5 with a resonance of its own
-    p.c.resistor(low, t, 120e3);
-    p.c.resistor(high, t, 120e3);
-    p.capacitor(t, b4, 220e-9);
-    p.c.resistor(b4, supply, 100e3);
-    p.c.resistor(b4, GROUND, 8.2e3);
-    p.c.resistor(c4, supply, 10e3);
-    p.c.resistor(e4, GROUND, 470.0);
-    p.transistor([b4, c4, e4], 350.0, 0.7e-3);
-    p.capacitor(c4, x, 220e-9);
-    p.c.resistor(x, b5, 10e3);
-    p.capacitor(b5, GROUND, 10e-9);
-    p.c.resistor(b5, GROUND, 5.6e3);
-    p.c.resistor(b5, c5, 47e3);
-    p.c.resistor(b5, supply, 27e3);
-    p.c.resistor(b5, h5, switch);
-    p.c.resistor(h5, h6, 2.2e3);
-    p.capacitor(h6, GROUND, 12e-9);
-    p.transistor([b5, c5, e5], 350.0, 3.8e-3);
-    p.c.resistor(e5, GROUND, 470.0);
-    p.capacitor(e5, m, 0.47e-6);
-    p.c.resistor(c5, m, 1e3);
-    p.c.resistor(m, supply, 1e3);
-    p.c.resistor(e5, h8, 220.0);
-    p.capacitor(c5, h8, 47e-9);
-    p.capacitor(c5, h12, 120e-9);
-    p.c.resistor(h8, h12, switch);
-    p.capacitor(h8, GROUND, 47e-9);
-    p.capacitor(h9, GROUND, 120e-9);
-    p.c.resistor(h8, h9, switch);
-    p.capacitor(c5, t1, 100e-9);
-    p.c.resistor(t1, GROUND, 100e3);
-    p.c.resistor(t1, t2, 22e3);
-    p.c.resistor(t2, GROUND, 100e3);
+    c.resistor(low, t, 120e3);
+    c.resistor(high, t, 120e3);
+    c.capacitor(t, b4, 220e-9);
+    c.resistor(b4, supply, 100e3);
+    c.resistor(b4, GROUND, 8.2e3);
+    c.resistor(c4, supply, 10e3);
+    c.resistor(e4, GROUND, 470.0);
+    transistor(&mut c, [b4, c4, e4], 350.0, 0.7e-3);
+    c.capacitor(c4, x, 220e-9);
+    c.resistor(x, b5, 10e3);
+    c.capacitor(b5, GROUND, 10e-9);
+    c.resistor(b5, GROUND, 5.6e3);
+    c.resistor(b5, c5, 47e3);
+    c.resistor(b5, supply, 27e3);
+    c.resistor(b5, h5, switch);
+    c.resistor(h5, h6, 2.2e3);
+    c.capacitor(h6, GROUND, 12e-9);
+    transistor(&mut c, [b5, c5, e5], 350.0, 3.8e-3);
+    c.resistor(e5, GROUND, 470.0);
+    c.capacitor(e5, m, 0.47e-6);
+    c.resistor(c5, m, 1e3);
+    c.resistor(m, supply, 1e3);
+    c.resistor(e5, h8, 220.0);
+    c.capacitor(c5, h8, 47e-9);
+    c.capacitor(c5, h12, 120e-9);
+    c.resistor(h8, h12, switch);
+    c.capacitor(h8, GROUND, 47e-9);
+    c.capacitor(h9, GROUND, 120e-9);
+    c.resistor(h8, h9, switch);
+    c.capacitor(c5, t1, 100e-9);
+    c.resistor(t1, GROUND, 100e3);
+    c.resistor(t1, t2, 22e3);
+    c.resistor(t2, GROUND, 100e3);
     // the preamplifier, TR6, into the input of an op-amp that is held at ground
-    p.capacitor(t2, b6, 1e-6);
-    p.c.resistor(b6, supply, 100e3);
-    p.c.resistor(b6, GROUND, 8.2e3);
-    p.c.resistor(c6, supply, 10e3);
-    p.c.resistor(e6, GROUND, 470.0);
-    p.transistor([b6, c6, e6], 550.0, 0.7e-3);
-    p.capacitor(c6, out, 47e-6);
-    p.c.resistor(out, GROUND, 22e3);
+    c.capacitor(t2, b6, 1e-6);
+    c.resistor(b6, supply, 100e3);
+    c.resistor(b6, GROUND, 8.2e3);
+    c.resistor(c6, supply, 10e3);
+    c.resistor(e6, GROUND, 470.0);
+    transistor(&mut c, [b6, c6, e6], 550.0, 0.7e-3);
+    c.capacitor(c6, out, 47e-6);
+    c.resistor(out, GROUND, 22e3);
+    let net = c;
     let [a, b, c, d, e] = inputs.map(In::Amps);
-    (p, [a, b, c, d, e, In::Volts(supply)], [viola, out].map(|n| Out::Volts(n, GROUND)))
+    (net, [a, b, c, d, e, In::Volts(supply)], [viola, out].map(|n| Out::Volts(n, GROUND)))
 }
 
 impl Eight {
     pub fn new(horn: bool, sample_rate: f32) -> Self {
-        let rate = sample_rate as f64;
-        let (still, inputs, _) = drawn(horn, true);
-        let across: [Out; CAPACITORS] = std::array::from_fn(|i| Out::Volts(still.capacitors[i].0, still.capacitors[i].1));
-        let mut still_net = Module::<0, BENDS, 6, 0, CAPACITORS>::new(&still.c, inputs, [], across, rate);
-        // the solver starts from nothing and may take more than one go
-        let volts = (0..50).fold([0.0; CAPACITORS], |_, _| still_net.process([0.0, 0.0, 0.0, 0.0, 0.0, SUPPLY]));
-        let (p, inputs, outputs) = drawn(horn, false);
-        let mut eight = Self {
-            net: Module::new(&p.c, inputs, [], outputs, rate), rest: [0.0; 2],
-        };
-        for (i, v) in volts.iter().enumerate() { eight.net.charge(i, 2.0 * p.capacitors[i].2 * rate * v) }
-        eight.net.begins_here();
-        eight.rest = eight.net.process([0.0, 0.0, 0.0, 0.0, 0.0, SUPPLY]);
-        eight.settle();
-        eight
+        let (c, inputs, outputs) = drawn(horn);
+        let mut net = Steps::at_rest(Some(eight_code::WRITTEN), &c, &inputs, &outputs, sample_rate as f64, &[0.0, 0.0, 0.0, 0.0, 0.0, SUPPLY]).expect("every node has a way through fixed parts");
+        net.opens_at(1e-7);
+        net.process();
+        let rest = [net.output(0)[0], net.output(1)[0]];
+        net.reset();
+        Self { net, rest }
     }
     /// At rest, as new.
-    pub fn settle(&mut self) { self.net.settle() }
+    pub fn settle(&mut self) { self.net.reset() }
     /// Takes over from the other of the two: the capacitors keep their charge.
     pub fn take_over(&mut self, other: &Self) { self.net.take_over(&other.net) }
     /// From the keys' spikes, a key's being 1 high, the viola and the brass; a quiet brass is as loud as it is before the preamplifier.
     #[inline]
     pub fn process(&mut self, spikes: [f32; GROUPS]) -> [f32; 2] {
-        let [a, b, c, d, e] = spikes.map(|x| -KEY * x as f64);
-        let [viola, brass] = self.net.process([a, b, c, d, e, SUPPLY]);
+        for (i, x) in spikes.into_iter().enumerate() { self.net.input(i, 0, -KEY * x as f64) }
+        self.net.process();
+        let [viola, brass] = [0, 1].map(|i| self.net.output(i)[0]);
         [((self.rest[0] - viola) / KEY) as f32, ((brass - self.rest[1]) / (KEY * PREAMP)) as f32]
     }
 }
@@ -204,6 +183,13 @@ mod tests {
     fn spikes(keys: f32, i: usize) -> [f32; GROUPS] { [0.0, 0.0, keys * (-((220 * i % SR as usize) as f32 / SR) / 0.1).exp(), 0.0, 0.0] }
     fn played(eight: &mut Eight, x: impl Fn(usize) -> [f32; GROUPS], n: usize) -> Vec<[f32; 2]> { (0..n).map(|i| eight.process(x(i))).collect() }
 
+    /// The trumpet's code is the horn's: only four values differ.
+    #[test]
+    fn the_code_is_that_of_the_circuit() {
+        for horn in [false, true] {
+            synth_dsp::bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/voicing/eight_code.rs"), "voicing.rs", |rate| Eight::new(horn, rate as f32).net);
+        }
+    }
     #[test]
     fn it_starts_at_rest_and_stays_there() {
         for horn in [false, true] {
