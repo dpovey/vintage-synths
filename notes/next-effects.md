@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Five are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md) and [Phase-Mx74](phase-mx74.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Six are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Phase-Mx74](phase-mx74.md) and [Phase-Mx75](phase-mx75.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -17,7 +17,7 @@ Five are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc7
 | 4 | Teletronix LA-2A | about 20 hours of a real unit, dry and compressed, free to use; its light sensor builds on the first | S-M | the slow end of the release depends on what came before |
 | 5 | Electric Mistress, then the other flangers, choruses and chip echoes | one bucket-brigade delay serves about ten pedals | M, then S each | the Mistress's range is known only from a clone; the A/DA's is on its maker's calibration sheet |
 | 6 | Maestro FSH-1 and Musitronics Mu-Tron III | two filters that move by themselves; suit synths as much as guitars | S each | the Mu-Tron's light sensor has no measurements |
-| 7, the 90 built | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ. The 45 is a circuit of its own, not a switch on the 90 |
+| 7, built | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ. The 45 is a circuit of its own, not a switch on the 90 |
 | 8 | Roland RE-201 | the tape echo that dub is known for (from memory); its loop then serves the Echoplex and the Echorec | L | tape, motor, three heads and a spring in one |
 | 9 | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its valves and transformers are most of the colour, and least described |
 | 10 | UREI 1176LN, then Fairchild 670 | the fast compressor and the valve one | M, L | no recordings we may use found |
