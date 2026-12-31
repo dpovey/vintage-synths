@@ -39,6 +39,9 @@ and three effects.
   share. The three formats take 122 MiB each and the app 17. The same signed app, Audio Units and VST3s in one solid `tar.xz` with a
   64 MiB window are 32.8 MB, from 921 MB; it takes 104 s to make and 2.75 s to unpack, and the signature still verifies. Not known:
   whether Apple's notary accepts such an archive in an installer. Evidence: `notes/one-button-release.md`. Affects: the Mac installer.
+- **F-626** (2026-12-31, measured) Split by processor, the app, Audio Units and VST3s of 0.3.0 in one solid `tar.xz` each are 17.3 MB
+  for Apple silicon (447 MB installed) and 22.2 MB for Intel (473 MB). The window was 256 MiB, against 64 in F-618. Not made into installers, and their
+  signatures not checked. Evidence: `notes/one-button-release.md`. Affects: the Mac installers.
 - **F-619** (2026-12-31, estimate) CLAP can go from the installers without losing a program: each one in `notes/packaging.md` that
   takes CLAP takes VST3 too. Projects saved with a CLAP version lose their synth. That is read from the makers' pages and our
   wrapper, not tried. Affects: the formats we ship.
