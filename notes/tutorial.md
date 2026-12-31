@@ -1,8 +1,8 @@
-# How to read a synth: the plan for the tutorial
+# How to make music with circuits: the plan for the tutorial
 
-Status, 1 Jan 2027: a plan. Nothing is built until the questions under [Decisions](#decisions) are answered.
+Status, 1 Jan 2027: the first slice, lessons 1, 2, 4, 5 and 6, is built in `learn/guide` (`node learn/build.mjs guide/sound` and `guide/volts`). Next: Dean tries it.
 
-A guide in 25 short lessons, from what a note is to a whole schematic read without help. As a page to click through, with a sample lesson that plays:
+A guide in 25 short lessons, from what a note is to a whole schematic read without help. As a page to click through:
 [tutorial-flow.html](tutorial-flow.html) (download it and open it in a browser).
 
 **Reader.** Somebody who plays or loves synths and knows no electronics. School arithmetic is enough.
@@ -12,7 +12,7 @@ when two or three people who couldn't do this before can do it for one drawing e
 
 ## The path
 
-Worked back from the articles' drawings: each kind of part and each of 86 ideas in them has a lesson. "Opens" means that after this lesson nothing in the drawing is new, or in brackets that a piece of it can be read.
+Worked back from the articles' drawings: each kind of part and each of 87 ideas in them has a lesson. "Opens" means that after this lesson nothing in the drawing is new, or in brackets that a piece of it can be read.
 
 **Sound**
 
@@ -83,9 +83,9 @@ What the articles after these will bring:
 
 ## A lesson
 
-- One figure and about 250 words outside the fold. The sum behind it is folded away, and no lesson depends on one.
+- One to four figures and at most 340 words outside the fold, which `learn/checks/guide.mjs` counts. The sum behind it is folded away, and no lesson depends on one.
 - The figure is a drawing that is its own netlist, as in the articles. The reader turns something, hears it, and sees it on the oscilloscope and the spectrum.
-- A challenge only where it teaches. It measures the circuit, so any right answer counts.
+- A challenge only where it teaches. It measures the circuit, so any right answer counts, once it has been left alone for a moment.
 - Do first, name after. No word that hasn't been explained. From lesson 4 on it ends at a real drawing or a piece of one, linked.
 
 Lesson 6 is written out in full on the page.
@@ -121,24 +121,24 @@ The articles' engine has the drawings, the solver, changed values and the grey c
 
 | New | Why |
 |---|---|
-| Live sound | the solver runs on the browser's sound thread, so a slider is heard as it moves; otherwise it calculates some rounds and loops them |
-| Exact flips | a switch flips between two steps (F-800). Without it lesson 6's oscillator is 34 cents flat at middle C |
+| Live sound | the solver runs on the browser's sound thread, so a slider is heard as it moves; where that isn't allowed, in the page |
+| Exact flips | a switch flips between two steps (F-870). Without it lesson 6's oscillator is 34 cents flat at middle C |
 | Oscilloscope with a trigger and a time base | the articles' scope shows calculated stretches |
 | Spectrum over a keyboard | harmonics as notes |
 | Moving charge | dots move as far as the calculated charge; off for readers who ask for less motion |
 | Two circuits switched in step | equally loud, blind if the reader likes |
 | Challenges that check themselves | |
 
-The page's sample figure has first versions of the first five.
+All but the switched pair are built: `live.js` (sound and exact flips), `instruments.js` (oscilloscope, spectrum) and `guide.js` (the rest) in `learn/engine`.
 
-**Speed.** One small circuit can be solved live, a whole block of an article can't (F-801). Lessons 15 and 16, which compare whole filters, calculate first. The rule: live if it keeps up at a rate where four times finer steps change nothing audible, otherwise calculate, then play. Phones are not measured.
+**Speed.** One small circuit can be solved live, a whole block of an article can't (F-871). Lessons 15 and 16, which compare whole filters, calculate first. The rule: live if it keeps up at a rate where four times finer steps change nothing audible, otherwise calculate, then play. Phones are not measured.
 
 **Always:** no sound before Play, everything from the keyboard and on a phone, light and dark, no colour as the only sign.
 
 ## What keeps it true
 
 - Every figure's circuit goes through ngspice too, with the articles' check. Numbers are calculated by a `claims.mjs`, never typed.
-- A script reads the articles' drawings and our list of the ideas in them. It fails if a drawing comes before a part or idea that it needs, if nothing in a lesson shows an idea, or if a lesson leads nowhere. It passes for this path. The list is ours and can miss something. It moves into `learn/checks` with the first slice.
+- A script reads the articles' drawings and our list of the ideas in them. It fails if a drawing comes before a part or idea that it needs, if nothing in a lesson shows an idea, or if a lesson leads nowhere. It passes for this path. The list is ours and can miss something. It is `learn/checks/path.mjs`.
 - A simplified circuit is called simplified, and links to the real one.
 - Two second readers for each part: one checks electronics and history against the sources, one knows no electronics and says where they got lost.
 - Our own drawings and words. No scans, nothing copied from a manual or textbook.
@@ -161,7 +161,7 @@ It can stop after any step and be whole. Sizes are relative: M is an article lik
 | 6. Machines | 22, 23, 24, 25 | Four lessons, the test, and links back from the articles | M | The test may show gaps in earlier parts |
 | 7. Afterwards | – | The closing page, with the Solina’s article | M | A bucket brigade and FM need figures that aren’t netlists |
 
-Step 1 also repairs how our solver writes an inverter for ngspice (F-800). The MS-20's article isn't merged yet, and steps 3 to 5 lead to its 12 drawings.
+Step 1 is built. The MS-20's article isn't merged yet, and steps 3 to 5 lead to its 12 drawings.
 
 ## Risks
 
@@ -172,8 +172,10 @@ Step 1 also repairs how our solver writes an inverter for ngspice (F-800). The M
 
 ## Decisions
 
-1. Build the first slice, lessons 1, 2, 4, 5 and 6? Recommended. It shows whether the form works, not whether transistors can be taught this way.
-2. Who are the two or three first readers? They play and can't read a schematic. After the slice they get the TR-808's metal drawing without names: find the six oscillators, and say which part makes one lower.
-3. The name. "How to read a synth" is a proposal.
+By Dean, 1 Jan 2027:
 
-Settled unless there is an objection: six pages, one for each part; sums folded away; a line in the articles that leads to each finished lesson.
+1. The first slice is built first. It shows whether the form works, not whether transistors can be taught this way.
+2. He tries it himself. He has read some schematics, so whether a complete beginner can follow is still open.
+3. The name is "How to make music with circuits". "How to read a synth" was too narrow.
+
+Settled with the plan: six pages, one for each part; sums folded away; a line in the articles that leads to each finished lesson.

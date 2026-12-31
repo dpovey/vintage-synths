@@ -1,0 +1,11 @@
+// The numbers in the lessons on sound. `node learn/guide/sound/claims.mjs` writes claims.json.
+import { writeFileSync } from 'node:fs'; import { stamp } from '../../engine/stamp.mjs'; import { note } from '../../engine/instruments.js';
+import { BASE, decibels } from './bench.js';
+const cents = r => 1200 * Math.log2(r), beside = k => { const c = cents(k); return c - 100 * Math.round(c / 100); };
+const all = {
+  steps: { semitone: 100 * (2 ** (1 / 12) - 1), octave: 12 },
+  harmonic: { third: beside(3), fifth: beside(5), seventh: beside(7) },
+  saw: { last: decibels(1 / 16) },
+};
+if (note(BASE).name !== 'A2' || note(BASE * 5).name !== 'C♯5') throw Error('the text’s notes are wrong');
+writeFileSync(new URL('claims.json', import.meta.url), JSON.stringify({ made_from: stamp('guide/sound'), ...all }, null, 1) + '\n');

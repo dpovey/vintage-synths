@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volts: how to make music with circuits</title>
+<meta name="claude:search" content="The second part of How to make music with circuits, a hands-on guide for people who know no electronics. Voltage, resistors, knobs, capacitors, and the simplest oscillator, each as a circuit that can be turned, heard and seen on an oscilloscope, up to the six oscillators of the TR-808.">
+<meta name="description" content="Voltage, resistors, knobs, capacitors and the simplest oscillator, as circuits to turn, hear and see: the second part of a hands-on guide for people who know no electronics.">
+<style>/*style*/</style>
+</head>
+<body>
+<nav class="contents" aria-label="Lessons"><strong><a href="page:sound">How to make music with circuits</a></strong><!--guide--></nav>
+<main id="top">
+<header>
+<p class="which">How to make music with circuits, part 2: Volts</p>
+<h1>Three kinds of part make a tone</h1>
+<p class="lead">Resistors, capacitors and one chip. The third lesson here builds an oscillator from one of each, and then you find six of them in a real drum machine.</p>
+</header>
+
+<section id="volts">
+<p>A <dfn>current</dfn> is electric charge on the move. <dfn>Voltage</dfn> pushes it, <dfn>resistance</dfn> holds it back. Change the two resistors <svg class="sym" viewBox="0 0 40 16" role="img" aria-label="a zigzag"><path d="M0 8H8l2-5 4 10 4-10 4 10 4-10 4 10 2-5h8"/></svg>.</p>
+<figure class="lesson-figure" data-figure="divider"><figcaption>The dots are the current. The stronger a wire’s colour, the higher its voltage, and the bar shows it for the middle.</figcaption></figure>
+<p>At the top are 9 volts (V). At the bottom is <dfn>ground</dfn>, the 0 V that everything else is measured from. The same current runs through both resistors, and the larger one keeps the larger share of the volts. This is a <dfn>divider</dfn>, and every schematic is full of them.[^divider]</p>
+<p>Resistance is counted in ohms (Ω), current in amperes (A). k means a thousand, M a million, m a thousandth. Each part has a letter and a number: R for resistors, C for capacitors, P for knobs.</p>
+<p class="try"><strong>Try it.</strong> Get 3 V in the middle.</p>
+<p><strong>A knob is a divider.</strong> Its arrow is a contact that slides along one resistor, with a part of it above and the rest below. Switch to the knob, then add a load: whatever you connect to the middle. It draws current of its own, and the middle sags from {divider.middle:1} V to {divider.loaded:1} V. Lesson 7 has the cure.</p>
+<h3>Sound is a voltage that wiggles</h3>
+<figure class="lesson-figure" data-figure="volume"><figcaption>A volume knob. Half the volts are 6 dB less.</figcaption></figure>
+<p>Below 0 V the push goes the other way, and the loudspeaker’s cone goes back instead of out.</p>
+<h3>One circuit, three drawings</h3>
+<figure class="lesson-figure" data-figure="ways"><figcaption>All three are the same circuit. Touch a wire.</figcaption></figure>
+<p>A dot joins two wires. Without a dot they only cross. All ground signs are one wire, and so are all wires with the same name.</p>
+<h3>Six switches, {ladder.notes} notes</h3>
+<figure class="lesson-figure" data-figure="ladder"><figcaption>The finished oscillator that you hear is steered by the voltage at the right: 1 V is an octave.</figcaption></figure>
+<p>Each switch puts {ladder.top:2} V or 0 V on the ladder. Every rung halves what comes from its left, so each switch counts twice as much as the one before it.[^ladder] Press them one at a time. Switch 1 is worth {ladder.step:1} mV, a twelfth of a volt: one semitone.</p>
+<p class="try"><strong>Challenge.</strong> With all switches off it plays an A. Play the A an octave higher.</p>
+<details><summary>The sums</summary><p>Current = volts ÷ ohms. 9 V across 20 kΩ is 0.45 mA, thousandths of an ampere.</p><p>The middle of a divider = supply × lower resistor ÷ both together. With a load, first put the load and the lower resistor together: their product ÷ their sum. Two equal ones side by side let twice as much through, so they count as half of one.</p><p>All six switches together would give 63 steps, and a 64th would reach the full {ladder.top:2} V: 64 twelfths of a volt.</p><p>The TB-303’s last resistor goes to {ladder.top:2} V and not to ground, which adds one step to every note.</p></details>
+<p><strong>You can now read</strong> <a href="article:bassr81#pitch">the resistors on the left of the TB-303’s pitch circuit</a>. They are this ladder, with 200 kΩ throughout: where ours has 100 kΩ, Roland put two of them side by side.[^tb]</p>
+</section>
+
+<section id="capacitor">
+<p>Throw the switch, and watch how the voltage gets there. One contact opens as the other closes.</p>
+<figure class="lesson-figure" data-figure="fill"><figcaption>The bar beside C1 is how full it is. The voltage at “curve” steers a finished oscillator, less sensitive than the last one: 5 V is an octave.</figcaption></figure>
+<p>A <dfn>capacitor</dfn> <svg class="sym" viewBox="0 0 24 16" role="img" aria-label="two bars"><path d="M0 8H9M9 1V15M15 1V15M15 8H24"/></svg> holds charge. It fills through the resistor, fast at first. The fuller it is, the less push is left, and the slower it goes. After R × C seconds it is {fill.one:0} % of the way, after three times that {fill.three:0} %, whatever the voltage.[^rc] So the tone doesn’t jump to its new note, it <strong>slides</strong>.</p>
+<p>Capacitors are counted in farads (F), mostly in millionths (µ), billionths (n) or trillionths (p).</p>
+<p class="try"><strong>Challenge.</strong> The TB-303’s slide has an R × C of {slide.ms:0} ms.[^tb] Set it, and let it keep switching.</p>
+<p><strong>Now put the capacitor first.</strong> The jump gets through at once, then the resistor drains it away: a <strong>spike</strong> for each throw, up or down. A capacitor passes changes and stops what stays the same. Circuits use this to make a short pulse from a long one.</p>
+<h3>Two jobs you will see everywhere</h3>
+<figure class="lesson-figure" data-figure="between"><figcaption>Between two parts of a circuit: the tone comes in riding on 5 V.</figcaption></figure>
+<p>One part of a circuit may rest at 5 V, the next at 0. A capacitor between them lets the sound through and keeps the resting volts apart.</p>
+<figure class="lesson-figure" data-figure="store"><figcaption>Beside a supply. The drum’s circuit takes a gulp of current for {dip.gulp:0} ms, and the oscillator’s pitch follows the supply.</figcaption></figure>
+<p>Press Play, then hit the drum. A supply sags when something draws a lot from it: here from {dip.before:1} V to {dip.bare:1} V, and the tone goes with it. With a capacitor beside it, only to {dip.stored:1} V. When a drawing shows a capacitor from a supply straight to ground, this is why.</p>
+<details><summary>The sums</summary><p>R in ohms times C in farads gives seconds: 100,000 Ω × 0.000 002 2 F = 0.22 s. What is left to go shrinks to 37 % in each such time: 37 %, 14 %, 5 %. It never quite arrives, but after five of them it is {fill.five:1} % there.</p></details>
+<p><strong>You can now read</strong> <a href="article:bassr81#pitch">C35 in the same circuit of the TB-303</a>. Seen from C35, the whole ladder acts as one resistor of 100 kΩ. Make C35 larger there, and hear the slides get lazy.</p>
+</section>
+
+<section id="startover">
+<p>Here the resistor is fed by an <dfn>inverter</dfn> <svg class="sym" viewBox="0 0 34 16" role="img" aria-label="a triangle with a step in it and a ring at its tip"><path d="M0 8h6M6 1v14l15-7zM26 8h8M8 10h3V6h3"/><circle cx="23.5" cy="8" r="2.5"/></svg>, a switch that says the opposite of what it sees: low in, 5 V out; high in, 0 V out.</p>
+<figure class="lesson-figure" data-figure="startover"><figcaption>The bar beside C1 is its voltage, with the two marks. The dots stop when it gets too fast to follow.</figcaption></figure>
+<p>It is a <dfn>Schmitt</dfn> inverter, as the step in its triangle says: it calls its input high above 2.7 V and low below 2.1 V.[^tr] In between it doesn’t change its mind.</p>
+<p>Follow the current. The output is high, so the capacitor fills. At 2.7 V the output drops, and the capacitor empties through the same resistor. At 2.1 V it starts over. It can’t come to rest, and that is an <dfn>oscillator</dfn>.</p>
+<p><strong>Press Play and make the capacitor smaller.</strong> The clicks run together, and at some point you stop hearing clicks and start hearing a note.</p>
+<p>Half the capacitor takes half the time: an octave up. The resistor does nearly the same. Mostly odd harmonics come out, so it sounds hollow, like the square of <a href="lesson:harmonics">lesson 2</a>.</p>
+<p class="try"><strong>Challenge.</strong> Start the fork and tune to it by ear. Listen for the beats of <a href="lesson:note">lesson 1</a> to slow down.</p>
+<details><summary>The sums</summary><p>One round takes about {osc.factor:2} × R × C. For 100 kΩ and 47 nF that is {osc.ms:2} ms, or {osc.ideal:0} Hz. The figure says {osc.hz:0}, because the inverter’s own output resists too, by 1 kΩ. That is also why the resistor does only nearly the same as the capacitor.</p><p>Where {osc.factor:2} comes from, with the ln key of a calculator: ln (2.9 ÷ 2.3) on the way up from 2.1 to 2.7 V, towards 5, and ln (2.7 ÷ 2.1) on the way down, towards 0.</p></details>
+<h3>Read one alone</h3>
+<p>This is a real drawing, from the TR-808, with its names taken off. Six oscillators are in it, and its cymbal, hi-hats and cow bell are made from them. Each is what you just built: an inverter, a resistor from its output back to its input, and a capacitor from that input to ground. In two of them a second resistor follows the first, with an arrow: a trimmer, set in the factory. Resistors in a row add up.</p>
+<p>Ignore the two large triangles marked + and −, and what hangs on them.</p>
+<figure class="lesson-figure" data-figure="alone"><figcaption>The values are the TR-808’s. Where the two trimmers stand is our choice.</figcaption></figure>
+<p class="try"><strong>Challenge.</strong> Find all six, then make the marked one lower.</p>
+<p><strong>You can now read</strong> <a href="article:drumr80#metal">the same drawing in our article</a>, with its names, and hear what becomes of the six: they fit no scale, like the bars that you pushed out of line in lesson 2.</p>
+<p><strong>Next:</strong> the op-amp, the large triangle in that drawing, which compares, copies and adds. Still to come.</p>
+</section>
+
+<h2 id="sources">Sources</h2>
+<!--references-->
+<p class="fine">Every number here is calculated from the drawings on this page, and the circuits are checked against ngspice, a circuit simulator that shares no code with ours. The parts are ideal ones, except where the text says otherwise.</p>
+</main>
+<!--program-->
+</body>
+</html>

@@ -1445,6 +1445,19 @@ learn() {
       out=$(node $c ${on[@]} 2>&1) && echo "ok   $a: ${c:t:r}" || { echo "$out"; echo "FAIL $a: ${c:t:r}"; exit 1; }
     done
   done
+  # the guide: a page for each part, and the path through all of them
+  out=$(node learn/checks/path.mjs 2>&1) && echo "ok   the guide's path" || { echo "$out"; echo "FAIL the guide's path"; exit 1; }
+  for a in learn/guide/*/article.html(:h:t); do
+    node learn/build.mjs guide/$a || { echo "FAIL guide/$a"; exit 1; }
+    for c in claims guide faults ngspice; do
+      case $c in
+        claims) out=$(node learn/guide/$a/claims.mjs 2>&1) ;;
+        guide) out=$(node learn/checks/guide.mjs $a 2>&1) ;;
+        faults) [[ -e learn/guide/$a/circuits.js ]] || continue; out=$(node learn/checks/faults.mjs guide/$a 2>&1) ;;
+        ngspice) [[ -e learn/guide/$a/ngspice.mjs ]] && command -v ngspice > /dev/null || continue; out=$(node learn/checks/against_ngspice.mjs guide/$a 2>&1) ;;
+      esac && echo "ok   guide/$a: $c" || { echo "$out"; echo "FAIL guide/$a: $c"; exit 1; }
+    done
+  done
 }
 jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units site fxmatch learn)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
