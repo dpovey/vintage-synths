@@ -97,6 +97,25 @@ host Wah-Du82 aufx:Wd82 set Pedal=0 set Level=0.6 feed demo/guitar-chords.wav ${
 host Wah-Du82 aufx:Wd82 set Pedal=0.1 set Level=0.6 feed demo/guitar-lead.wav ${=$(rock 1.091 .1 1)} wav $W/wah-lead.wav >/dev/null
 guitar wahdu82-guitar $W/wah-{chords,lead}.wav 6
 
+# Fuzz-Eh70: the plucked string as it is, and through each version, with SUSTAIN at half; then the three chords as they are, and with SUSTAIN at 0. The website cuts it into equal parts
+fuzz() { host Fuzz-Eh70 aufx:Fz70 set Version=$2 set Sustain=$3 set Tone=$4 set Volume=$5 feed $1 run ${7:-6.6} wav $W/$6.wav; }
+fuzz target/sounds/guitar.wav 0 0.5 0.5 0.15 fuzz0
+fuzz target/sounds/guitar.wav 1 0.5 0.5 0.3 fuzz1
+fuzz target/sounds/guitar.wav 2 0.5 0.5 0.3 fuzz2
+fuzz target/sounds/guitar.wav 3 0.5 0.5 0.2 fuzz3
+fuzz $W/saws.wav 1 0 0.5 0.4 fuzz4
+python3 - $W/fuzz.wav $W/{string,fuzz0,fuzz1,fuzz2,fuzz3,chords,fuzz4}.wav <<'P'
+import sys, wave
+with wave.open(sys.argv[1], "wb") as w:
+    w.setparams((2, 2, 48000, 0, "NONE", ""))
+    for f in sys.argv[2:]: w.writeframes(wave.open(f).readframes(10**9))
+P
+keep $W/fuzz.wav fuzzeh70-settings
+# the guitar: the chords before a clean amplifier, the lead before an overdriven one
+fuzz demo/guitar-chords.wav 1 0.2 0.5 0.3 fuzz-chords 8
+fuzz demo/guitar-lead.wav 1 0.6 0.5 0.2 fuzz-lead 8
+guitar fuzzeh70-guitar $W/fuzz-{chords,lead}.wav 0
+
 # Drive-Pc79: the plucked string as it is, with DISTORTION at 10, 40 and 100 %, and at 100 % with the FILTER up; then the three chords as they are, and with a little. The website cuts it into equal parts
 drive() { host Drive-Pc79 aufx:Dp79 set Distortion=$2 set Filter=$3 set Volume=$4 feed $1 run ${6:-6.6} wav $W/$5.wav; }
 drive target/sounds/guitar.wav 0.1 0.3 0.76 drive1
