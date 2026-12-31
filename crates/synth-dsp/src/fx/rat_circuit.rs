@@ -1,4 +1,4 @@
-//! The distortion pedal's sound path, part by part, as `rat` plays it: a chip that amplifies up to 2350 times, two diodes that clip what comes out, a filter
+//! The distortion pedal's sound path, part by part, as `rat` plays it: a chip that is asked to amplify 2300 times, two diodes that clip what comes out, a filter
 //! of one pot and one capacitor, and a transistor that follows. `notes/drive-pc79.md` says where each value is from.
 use crate::circuit::{Circuit, GROUND, Node};
 use crate::solver::{In, Out, Which};

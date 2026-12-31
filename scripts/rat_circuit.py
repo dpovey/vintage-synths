@@ -71,6 +71,8 @@ Q24 d24 q l2 s
 Rx15 l2 {vn} 1k
 J23 pb {vn} u j
 """
+# As drawn, `bias` is 6.4 k. Our transistors then take less current than the real ones: the gain is 3 dB under the data sheet's curve and the speed about half the sheet's. 3 k was
+# chosen to bring both nearer. The output's Q18 and Q20 are 4 and 3 times the size of the others, for the sheet's output swing; it gives no sizes.
 def chip(vp="vcc", vn="0", bias=3e3, farads=30e-12): return CHIP.format(vp=vp, vn=vn, bias=bias, farads=farads)
 def simple(hertz=400e3, up=.18e6, down=.25e6, low=1.3, high=8.35, ohms=90, most=5.6e-3):
     """As the solver has it: a pair that charges 30 pF, slower up than down, stops short of the supply, and has a resistor at its output that lets `most` amperes through."""
@@ -142,16 +144,17 @@ def follower_bench(rail, extra, **k): return f"* chip\nVp vp 0 {rail}\nVn vn 0 -
 def chip_():
     """The transistors' version against the data sheet's curves."""
     hz = [10, 100, 1e3, 1e4, 1e5]
-    def one(rail):
-        d = run(follower_bench(rail, "Rl oo 0 10k\nVi ip 0 DC 0 AC 1\nLf oo im 1e9\nCg im 0 1"), "ac dec 1 10 100k", "vdb(oo)")
+    def one(rail, **k):
+        bench = lambda extra: follower_bench(rail, extra, **k)
+        d = run(bench("Rl oo 0 10k\nVi ip 0 DC 0 AC 1\nLf oo im 1e9\nCg im 0 1"), "ac dec 1 10 100k", "vdb(oo)")
         top = 5 if rail > 6 else 2
-        p = run(follower_bench(rail, f"Rl oo 0 10k\nVi i0 0 PULSE({top} -{top} 5u 10n 10n 100u 400u)\nRs i0 ip 10k\nR im oo 10k"), "tran 0.05u 190u", "v(oo)")
+        p = run(bench(f"Rl oo 0 10k\nVi i0 0 PULSE({top} -{top} 5u 10n 10n 100u 400u)\nRs i0 ip 10k\nR im oo 10k"), "tran 0.05u 190u", "v(oo)")
         t, y = p.T; half = top * .5
         when = lambda rising: np.diff([t[np.argmax((t > (1.051e-4 if rising else 5e-6)) & ((y > v) if rising else (y < v)))] for v in ((-half, half) if rising else (half, -half))])[0]
-        amps = -run(follower_bench(rail, "Rl oo 0 10k\nVi ip 0 0\nR im oo 10"), "op", "i(Vp)")[0][1]
-        return f"  at +-{rail} V: gain {' '.join(f'{x:.0f}' for x in d[:, 1])} dB; falls {top * 1e-6 / when(False):.2f} and rises {top * 1e-6 / when(True):.2f} V/us; {1e6 * amps:.0f} uA"
+        amps = -run(bench("Rl oo 0 10k\nVi ip 0 0\nR im oo 10"), "op", "i(Vp)")[0][1]
+        return f"  at +-{rail} V{''.join(f', {n} {v:.0f} ohms' for n, v in k.items())}: gain {' '.join(f'{x:.0f}' for x in d[:, 1])} dB; falls {top * 1e-6 / when(False):.2f} and rises {top * 1e-6 / when(True):.2f} V/us; {1e6 * amps:.0f} uA"
     print(f"the chip; its data sheet at +-15 V: gain 92 73 52 33 15 dB at {hz} Hz; falls .29 and rises .20 V/us; 300 uA")
-    for line in together(one, [(15,), (4.5,)]): print(line)
+    for line in together(lambda rail, bias: one(rail, bias=bias), [(15, 3e3), (4.5, 3e3), (15, 6.4e3)]): print(line)
 def swing():
     print("how far from the supply its output stops, at 0, 1, 2, 3, 4 and 5 mA; the data sheet, either way: .4 .6 .9 1.3 1.6 2.3 V")
     def one(side, ma): return 15 - side * run(follower_bench(15, f"Vi i0 0 {side * .3}\nRi i0 ip 1k\nRm im 0 1k\nIl oo 0 {side * ma * 1e-3}"), "op", "v(oo)")[0][1]

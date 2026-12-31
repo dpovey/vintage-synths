@@ -1,4 +1,4 @@
-//! A distortion pedal of the late 1970s: a slow chip that amplifies up to 2350 times, two diodes that clip what comes out, and a filter that takes the edge
+//! A distortion pedal of the late 1970s: a slow chip that is asked to amplify 2300 times, two diodes that clip what comes out, and a filter that takes the edge
 //! off. After the circuit, solved part by part; `notes/drive-pc79.md` says which value is from where, and what is ours.
 use super::*;
 use crate::{oversample::Doubled, taper::audio_taper};
@@ -27,7 +27,7 @@ const MOST: f32 = 10.0;
 /// How fast a knob follows, in hertz.
 const HAND_HZ: f32 = 16.0;
 
-/// The clipper's edges take a few microseconds, so the circuit runs at 353 kHz or more: each step here doubles the rate.
+/// The clipper's edges take a few microseconds, so the circuit runs at 8 times a host's 44.1 or 48 kHz: each step here doubles the rate.
 #[derive(Clone, Default)]
 struct Raised {
     steps: [Doubled; 3],

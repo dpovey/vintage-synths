@@ -97,7 +97,7 @@ fn code_lists_and_short_cuts_agree() {
     println!("opened elsewhere {other:.1e} V");
     assert!(other < 1e-3);
 }
-/// It amplifies by 2350 at most, and a clipper gives none of that on.
+/// It amplifies 1300 times at most, and a clipper gives none of that on.
 #[test]
 fn a_microvolt_is_not_heard() {
     for ohms in [1.0, 15e3, 100e3] {
@@ -111,7 +111,7 @@ fn a_microvolt_is_not_heard() {
         assert!(most < 1e-3);
     }
 }
-/// Noise far too loud, the knobs jumping, and what is no number: it always finds an answer, and is at rest again after `clear`.
+/// Noise far too loud, of which the effect lets ten times full scale in, the knobs jumping, and what is no number: it always finds an answer, and is at rest again after `clear`.
 #[test]
 fn nothing_throws_it_off() {
     let mut r = Rat::new(48_000.0);
@@ -228,6 +228,8 @@ fn how_loud_it_is() {
             let y = through(&mut Rat::new(48e3), [distortion, 0.5, INFO.knobs[2].default], &x);
             println!("pink noise at {:.1} dB, distortion {distortion}: {:+.1} dB, peak {:.2}", rms(&x), rms(&y) - rms(&x), most(&y));
             assert!(most(&y) < 1.0);
+            // VOLUME starts where music at an ordinary level stays about as loud
+            if (distortion, loud) == (0.5, 1.0) { assert!((rms(&y) - rms(&x)).abs() < 1.5) }
         }
     }
 }
@@ -238,13 +240,14 @@ fn what_it_costs() {
     let mut noise = crate::Noise::new(3);
     let noise: Vec<f32> = (0..96_000).map(|_| noise.next()).collect();
     for (name, loud) in [("chord", 0.0), ("chord", 0.1), ("chord", 0.4), ("chord", 1.0), ("noise", 0.1), ("noise", 1.0)] {
-        for distortion in [0.0, 0.5, 1.0] {
+        for (distortion, moving) in [(0.0, false), (0.5, false), (1.0, false), (0.5, true)] {
             let mut r = Rat::new(48e3);
+            let mut turn = 0.0f32;
             let x: Vec<f32> = (0..96_000).map(|i| loud * if name == "chord" { chord(i) } else { noise[i] }).collect();
             // the Mac does other work too, so each block's own time, sorted
-            let mut times: Vec<f64> = x.chunks(256).map(|x| { let t = std::time::Instant::now(); std::hint::black_box(through(&mut r, [distortion, 0.5, 0.7], x)); t.elapsed().as_secs_f64() * 48e3 / 256.0 }).collect();
+            let mut times: Vec<f64> = x.chunks(256).map(|x| { let t = std::time::Instant::now(); turn += if moving { 0.05 } else { 0.0 }; std::hint::black_box(through(&mut r, [distortion + 0.4 * turn.sin(), 0.5, 0.7], x)); t.elapsed().as_secs_f64() * 48e3 / 256.0 }).collect();
             times.sort_by(f64::total_cmp);
-            println!("{name} {loud}, distortion {distortion}: {:.1} % of a core at a quarter of the blocks, {:.1} at half", 100.0 * times[times.len() / 4], 100.0 * times[times.len() / 2]);
+            println!("{name} {loud}, distortion {distortion}, moving {moving}: {:.1} % of a core at a quarter of the blocks, {:.1} at half", 100.0 * times[times.len() / 4], 100.0 * times[times.len() / 2]);
         }
     }
     let start = std::time::Instant::now();
