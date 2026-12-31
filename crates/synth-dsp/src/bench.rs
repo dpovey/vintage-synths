@@ -5,7 +5,12 @@ use crate::{
     solver::{Curve, In, Out, Which},
     steps::Steps,
 };
-use std::fmt::Write;
+use std::{
+    cell::RefCell,
+    fmt::Write,
+    path::Path,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 
 /// The sample rates that hosts use.
 const HOSTS: [f64; 9] = [22_050.0, 32_000.0, 44_100.0, 48_000.0, 88_200.0, 96_000.0, 176_400.0, 192_000.0, 384_000.0];
@@ -40,6 +45,56 @@ pub fn harmonics<const M: usize>(rate: f64, hz: f64, volts: f64, settle: f64, mu
 /// Writes a netlist where `scripts/spice.py` asked for it. Without it a test that calls this only checks that the netlist can be made.
 pub fn hand_over(netlist: &str) {
     if let Some(file) = std::env::var_os("NETLIST") { std::fs::write(file, netlist).unwrap() }
+}
+
+/// What `scripts/fxmatch.py` wants to hear: so many samples a second, and where the knobs are.
+pub struct Job {
+    pub rate: f64,
+    knobs: Vec<(String, Vec<f64>)>,
+    asked: RefCell<Vec<String>>,
+}
+impl Job {
+    fn read(text: &str) -> Self {
+        let mut lines = text.lines();
+        let numbers = |x: &str| x.split_whitespace().map(|x| x.parse().unwrap()).collect::<Vec<f64>>();
+        let rate = numbers(lines.next().unwrap())[0];
+        Self { rate, knobs: lines.filter_map(|l| l.split_once(' ')).map(|(name, x)| (name.into(), numbers(x))).collect(), asked: Default::default() }
+    }
+    /// A knob that is a list of numbers.
+    pub fn knobs<const N: usize>(&self, name: &str) -> [f64; N] {
+        self.asked.borrow_mut().push(name.into());
+        let (_, x) = self.knobs.iter().find(|k| k.0 == name).unwrap_or_else(|| panic!("the setting has no {name}"));
+        x[..].try_into().unwrap_or_else(|_| panic!("{name} is {} numbers, not {N}", x.len()))
+    }
+    pub fn knob(&self, name: &str) -> f64 {
+        self.knobs::<1>(name)[0]
+    }
+}
+/// Plays what `scripts/fxmatch.py` asks for, up to six sounds at a time: `make` builds the circuit at rest for a job, and what it returns gets volts and gives volts.
+/// Without that script a test that calls this does nothing.
+pub fn play<F: FnMut(f64) -> f64>(make: impl Fn(&Job) -> F + Sync) {
+    if let Some(folder) = std::env::var_os("PLAY") { play_all(Path::new(&folder), &make) }
+}
+fn play_all<F: FnMut(f64) -> f64>(folder: &Path, make: &(impl Fn(&Job) -> F + Sync)) {
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|s| {
+        for _ in 0..6 {
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let file = |kind: &str| folder.join(format!("{i}.{kind}"));
+                    let Ok(text) = std::fs::read_to_string(file("job")) else { return };
+                    let job = Job::read(&text);
+                    let mut circuit = make(&job);
+                    // a knob that does nothing here would pass for one that changes nothing
+                    for (name, _) in &job.knobs { assert!(job.asked.borrow().contains(name), "ours has no knob {name}") }
+                    let sound = std::fs::read(file("in")).unwrap();
+                    let out: Vec<u8> = sound.chunks_exact(8).flat_map(|x| circuit(f64::from_le_bytes(x.try_into().unwrap())).to_le_bytes()).collect();
+                    std::fs::write(file("out"), out).unwrap();
+                }
+            });
+        }
+    });
 }
 
 impl Circuit {
@@ -132,5 +187,24 @@ mod tests {
         let [first, second, third] = harmonics(48_000.0, 1000.0, 0.5, 0.1, |x| x + x * x * x);
         // sin^3 = (3 sin - sin 3) / 4
         assert!((first - (0.5 + 0.125 * 0.75)).abs() < 1e-9 && second < 1e-9 && (third - 0.125 * 0.25).abs() < 1e-9);
+    }
+    #[test]
+    fn it_plays_what_was_asked_for() {
+        let folder = std::env::temp_dir().join(format!("bench-play-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        for i in 0..8 {
+            std::fs::write(folder.join(format!("{i}.job")), format!("48000.0\ngain {i}\nohms 1 2.5\n")).unwrap();
+            std::fs::write(folder.join(format!("{i}.in")), [1.0f64, -0.5].map(f64::to_le_bytes).concat()).unwrap();
+        }
+        let make = |job: &Job| {
+            let (gain, [_, more]) = (job.knob("gain"), job.knobs::<2>("ohms"));
+            move |x: f64| x * gain + more
+        };
+        play_all(&folder, &make);
+        assert_eq!(std::fs::read(folder.join("7.out")).unwrap(), [9.5f64, -1.0].map(f64::to_le_bytes).concat());
+        // one that doesn't ask for `ohms`
+        let hook = std::panic::catch_unwind(|| play_all(&folder, &|job: &Job| { let gain = job.knob("gain"); move |x: f64| x * gain }));
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert!(hook.is_err());
     }
 }

@@ -1428,7 +1428,8 @@ for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page
 }
 units() { scripts/tests.py; }
 site() { site/build.py --check; }
-jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units site)
+fxmatch() { command -v ngspice > /dev/null && command -v uv > /dev/null || { echo "skip fxmatch: brew install ngspice uv"; return; }; scripts/fxmatch_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units site fxmatch)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

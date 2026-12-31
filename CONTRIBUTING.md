@@ -28,6 +28,7 @@ scripts/effect_demos.sh               # render the effects', the vocoders' and M
 scripts/pictures.py polys78            # photograph a panel into demo/ and demo/small/; without a name, all of them
 scripts/same_sound.py target/bundle OUT.txt   # a digest of every patch's sound: run before and after a change, and diff the two
 scripts/cycles.py BEFORE target/bundle polys78 # CPU of a synth in two builds; BEFORE is a copy of target/bundle from before the change
+scripts/fxmatch.py curve vibe mean     # an effect's gain against frequency in ngspice and in ours, by scripts/vibe_circuit.py (needs ngspice and uv)
 scripts/parameters.sh OUT.txt polys78  # what projects save and hosts show of every parameter: run before and after a change, and diff the two
 ```
 

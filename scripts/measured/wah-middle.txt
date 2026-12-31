@@ -1,4 +1,4 @@
-# Holters and Zoelzer, Physical Modelling of a Wah-wah Effect Pedal, DAFx-11, figure 4: what they measured on a Dunlop Cry Baby. Read off the crosses' places in the
+# source: Holters and Zoelzer, Physical Modelling of a Wah-wah Effect Pedal, DAFx-11, figure 4: what they measured on a Dunlop Cry Baby. Read off the crosses' places in the
 # PDF's own vector drawing, so to about 0.05 dB. The pot at 0.570: the share between its live end and its wiper.
 # hertz, dB
 20.2 -24.78

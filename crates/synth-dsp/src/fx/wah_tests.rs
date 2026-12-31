@@ -25,6 +25,15 @@ fn tone(wiper: f64, volts: f64, hz: f64) -> [f64; 3] {
 fn db(x: f64) -> f64 {
     20.0 * x.log10()
 }
+/// `scripts/fxmatch.py` plays it by this.
+#[test]
+fn plays() {
+    bench::play(|job| {
+        let mut path = Path::new(job.rate);
+        path.wiper(job.knob("wiper"));
+        move |volts| path.process([volts; 2])[0]
+    });
+}
 /// The numbers are those that `scripts/wah_circuit.py levels harmonics` prints.
 #[test]
 fn it_is_the_circuit_that_ngspice_has() {

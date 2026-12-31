@@ -153,5 +153,8 @@ def wiring():
     mine = spice.ours("synth-dsp", "fx::wah::tests::netlist")
     spice.compare(net(), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vcc"))
 
+# for `scripts/fxmatch.py`. `wiper` is the share of the pot between its live end and its wiper
+UNIT = spice.Unit(net=net, out="v(o)", settings={name: {"wiper": share} for name, share in SHARES.items()}, plays=("synth-dsp", "fx::wah::tests::plays"), listen=2)
+
 if __name__ == "__main__":
     for name in sys.argv[1:] or ["rest", "measured", "coil", "parts", "loud", "peaks", "levels", "harmonics", "sweep"]: globals()["measured_" if name == "measured" else name]()
