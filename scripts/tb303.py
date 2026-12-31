@@ -15,6 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy.optimize import minimize_scalar
 
+from cores import AT_ONCE
+
 HERE = pathlib.Path(__file__).parent; ROOT = HERE.parent; OUT = ROOT / 'target/tb303'
 MODELS = '''.model dio D(IS=2.5e-9 N=1.75)
 .model npn NPN(IS=1e-14 BF=210 BR=4 VAF=100)
@@ -27,10 +29,10 @@ Vp5_3 p5_3 0 5.333333333
 TOP, BOTTOM, BOW, RESET, RISE = 10.835, 5.343, 0.029, 10e-6, 2.3e-6   # as in oscillator.rs
 
 def spice(name, body, step, seconds, probes, limit=170):
-    """Runs a deck: the times, and each probe."""
+    """Runs a deck, for so many seconds of processor time at the most: the times, and each probe."""
     OUT.mkdir(parents=True, exist_ok=True); (OUT / f'{name}.txt').unlink(missing_ok=True)
     (OUT / f'{name}.cir').write_text(f'* {name}\n{MODELS}{body}\n.control\ntran {step} {seconds} 0 {step}\nset wr_singlescale\nset wr_vecnames\nwrdata {name}.txt {" ".join(probes)}\nquit\n.endc\n.end\n')
-    r = subprocess.run(['ngspice', '-b', f'{name}.cir'], cwd=OUT, capture_output=True, text=True, timeout=limit)
+    r = subprocess.run(['/bin/sh', '-c', f'ulimit -t {limit}; exec ngspice -b "$0"', f'{name}.cir'], cwd=OUT, capture_output=True, text=True)
     if not (OUT / f'{name}.txt').exists(): sys.exit(f'{name}: {r.stdout[-600:]} {r.stderr[-600:]}')
     return np.loadtxt(OUT / f'{name}.txt', skiprows=1).T
 
@@ -108,7 +110,7 @@ def starts(y, sr=48000):
 
 if __name__ == '__main__':
     what, *names = sys.argv[1:] or ['voice']
-    with ThreadPoolExecutor(max_workers=min(9, (os.cpu_count() or 4) // 2)) as pool:
+    with ThreadPoolExecutor(AT_ONCE) as pool:
         if what == 'starts':
             OUT.mkdir(parents=True, exist_ok=True)
             subprocess.run(['cargo', 'test', '--release', '-q', '-p', 'bassr81', 'pattern_of_the_recording', '--', '--ignored'], cwd=ROOT, env=os.environ | {'OUT': str(OUT / 'pattern.f32')}, check=True, capture_output=True)

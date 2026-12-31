@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["app", "web/engine", "web/panel", "crates/synth-dsp", "crates/synth-kit", "crates/synth-panel", "crates/synth-parts", "crates/synth-plugin", "crates/synth-samples", "crates/synth-schematic", "crates/synth-surface", "plugins/bassr81", "plugins/chorusr82", "plugins/deske71", "plugins/digic84", "plugins/digiy83", "plugins/drivepc79", "plugins/drumk79", "plugins/drumr80", "plugins/druml82", "plugins/drumob80", "plugins/duoa78", "plugins/ensemblea74", "plugins/frankensynth26", "plugins/gride71", "plugins/hybridr87", "plugins/monom70", "plugins/monok78", "plugins/monor82", "plugins/octaob80", "plugins/octar81", "plugins/phasecm74", "plugins/phasese68", "plugins/pitchev75", "plugins/polys78", "plugins/polyr82", "plugins/quadr78", "plugins/samplef83", "plugins/stringa74", "plugins/tablep82", "plugins/talke76", "plugins/talke77", "plugins/tape70", "plugins/twiny77", "plugins/wahdu82", "plugins/wireom75"]
+members = ["app", "web/engine", "web/panel", "crates/*", "plugins/*"]
 exclude = ["vendor"]
 
 [workspace.package]
@@ -27,47 +27,24 @@ clap-wrapper = { version = "0.18.0", default-features = false, features = ["auv2
 lto = "thin"
 strip = "symbols"
 
-# the tests measure audio, which is slow unoptimised
-[profile.dev.package.synth-dsp]
+# The tests measure audio, which is slow unoptimised, so what this workspace compiles is optimised: a new plug-in needs no line here. Not what it takes from
+# others, nor the crates below, which make no sound
+[profile.dev]
 opt-level = 3
-[profile.dev.package.bassr81]
-opt-level = 3
-[profile.dev.package.deske71]
-opt-level = 3
-[profile.dev.package.drumk79]
-opt-level = 3
-[profile.dev.package.drumr80]
-opt-level = 3
-[profile.dev.package.synth-kit]
-opt-level = 3
-[profile.dev.package.gride71]
-opt-level = 3
-[profile.dev.package.digiy83]
-opt-level = 3
-[profile.dev.package.digic84]
-opt-level = 3
-[profile.dev.package.hybridr87]
-opt-level = 3
-[profile.dev.package.duoa78]
-opt-level = 3
-[profile.dev.package.monom70]
-opt-level = 3
-[profile.dev.package.monok78]
-opt-level = 3
-[profile.dev.package.monor82]
-opt-level = 3
-[profile.dev.package.octaob80]
-opt-level = 3
-[profile.dev.package.octar81]
-opt-level = 3
-[profile.dev.package.polys78]
-opt-level = 3
-[profile.dev.package.polyr82]
-opt-level = 3
-[profile.dev.package.quadr78]
-opt-level = 3
-[profile.dev.package.samplef83]
-opt-level = 3
+[profile.dev.package."*"]
+opt-level = 0
+[profile.dev.package.synth-app]
+opt-level = 0
+[profile.dev.package.synth-plugin]
+opt-level = 0
+[profile.dev.package.synth-schematic]
+opt-level = 0
+[profile.dev.package.synth-surface]
+opt-level = 0
+[profile.dev.package.web-engine]
+opt-level = 0
+[profile.dev.package.web-panel]
+opt-level = 0
 # a test paints every panel some hundred times
 [profile.dev.package.synth-panel]
 opt-level = 2
@@ -75,20 +52,6 @@ opt-level = 2
 opt-level = 2
 [profile.dev.package.epaint]
 opt-level = 2
-[profile.dev.package.synth-samples]
-opt-level = 3
-[profile.dev.package.tablep82]
-opt-level = 3
-[profile.dev.package.talke76]
-opt-level = 3
-[profile.dev.package.talke77]
-opt-level = 3
-[profile.dev.package.twiny77]
-opt-level = 3
-[profile.dev.package.wireom75]
-opt-level = 3
-[profile.dev.package.stringa74]
-opt-level = 3
 
 # it asks a missing window a question as a panel opens; harmless, but the debug check for null ends the program
 [profile.dev.package.baseview]
@@ -104,7 +67,3 @@ nih_plug_egui = { path = "vendor/nih_plug_egui" }
 egui-baseview = { path = "vendor/egui-baseview" }
 [patch."https://github.com/RustAudio/baseview.git"]
 baseview = { path = "vendor/baseview" }
-[profile.dev.package.synth-parts]
-opt-level = 3
-[profile.dev.package.frankensynth26]
-opt-level = 3

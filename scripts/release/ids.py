@@ -3,6 +3,7 @@
 
   scripts/release/ids.py NEW.txt           compares with scripts/release/ids.txt, the last release's list; fails if one has gone
   scripts/release/ids.py NEW.txt --order   only the order of the Audio Units' parameters, which is all NEW.txt has: for scripts/check.sh
+                                           With --some, NEW.txt may lack Audio Units: scripts/check.sh compiled only a part
   scripts/release/ids.py NEW.txt --keep    after a release: makes NEW.txt that list
 
 check-mac.sh makes NEW.txt. Each line is a plug-in, a kind (au, clap, vst3, parameter, order), the ID and, for a parameter, its name. Names may change.
@@ -39,21 +40,21 @@ def ids(path):
     return kept, orders
 
 
-def compare(now, before):
+def compare(now, before, some=False):
     gone = [f"FAIL gone since the last release: {line}" for key, line in before[0].items() if key not in now[0]]
     moved = []
     for unit, was in before[1].items():
         if unit not in now[1]:
-            moved.append(f"FAIL the new list lacks the order of {unit}'s parameters")
+            some or moved.append(f"FAIL the new list lacks the order of {unit}'s parameters")
         elif now[1][unit][:len(was)] != was:
             moved.append(f"FAIL the parameters of {unit} are not in the last release's order, with new ones after them")
     return gone, moved
 
 
-def main(new, last, keep, order):
+def main(new, last, keep, order, some):
     now = ids(new)
     if order:
-        _, bad = compare(now, ids(last))
+        _, bad = compare(now, ids(last), some)
         if bad or not now[1]:
             sys.exit("\n".join(bad) or "FAIL no Audio Unit in the list")
         print(f"ok   {len(now[1])} Audio Units list the last release's parameters where they were")
@@ -69,4 +70,4 @@ def main(new, last, keep, order):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(__file__).with_name("ids.txt"), "--keep" in sys.argv[2:], "--order" in sys.argv[2:])
+    main(Path(sys.argv[1]), Path(__file__).with_name("ids.txt"), "--keep" in sys.argv[2:], "--order" in sys.argv[2:], "--some" in sys.argv[2:])

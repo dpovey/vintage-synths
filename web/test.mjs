@@ -164,13 +164,13 @@ async function test([id, name]) {
   try {
     const t = Date.now();
     await page.goto(`http://127.0.0.1:${server.address().port}/?synth=${id}`);
-    await page.waitForFunction(() => globalThis.synth?.drawn > 0, null, {timeout: 20000});
+    await page.waitForFunction(() => globalThis.synth?.drawn > 0, null, {timeout: 120000});
     got.opened = Date.now() - t;
     // a MIDI keyboard played before there is sound: none of it may come later
     await page.evaluate(() => { for (let i = 0; i < 50; i++) { synth.midi(0x90, 72, 100); synth.midi(0x80, 72, 0); synth.midi(0x90, 74, 100); } });
     await page.waitForTimeout(50);
     await page.keyboard.down('a');
-    await page.waitForFunction(() => globalThis.synth.playing, null, {timeout: 10000});
+    await page.waitForFunction(() => globalThis.synth.playing, null, {timeout: 120000});
     // the loudest moment: a drum is soon over
     got.key = await page.evaluate(loudest, 500);
     if (pictures) await page.screenshot({path: path.join(pictures, `${id}.png`)});

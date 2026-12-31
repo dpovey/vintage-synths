@@ -28,6 +28,8 @@ else
   s=$'\x1f'; export CARGO_ENCODED_RUSTFLAGS="-Ctarget-feature=+crt-static${s}--remap-path-prefix=$(cygpath -w "$HOME")=/build${s}--remap-path-prefix=$(cygpath -w "$PWD")=/build/synths"
 fi
 # the app is built by itself: it can't hold synths that have a plug-in's entry points
+# a release is compiled from its sources, not from kache; and Windows can't start scripts/rustc.sh
+export RUSTC_WRAPPER=
 CARGO_TARGET_DIR="$D/plugins" cargo build --release --locked -j "${JOBS:-6}" "${packages[@]}" --features "$features" --target $target
 CARGO_TARGET_DIR="$D/app" cargo build --release --locked -j "${JOBS:-6}" -p synth-app --target $target
 

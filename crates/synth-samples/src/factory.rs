@@ -329,16 +329,24 @@ mod tests {
     #[test]
     fn every_name_is_a_sound() {
         for n in NAMES {
-            let t = std::time::Instant::now();
             let s = make(n).unwrap();
-            let ms = t.elapsed().as_secs_f32() * 1000.0;
             let rms = (s.wave.iter().map(|x| level(*x).powi(2)).sum::<f32>() / LENGTH as f32).sqrt();
-            println!("{n:12} {:2} cycles, rms {:5.1} dB, {ms:.1} ms", s.cycles, 20.0 * rms.log10());
+            println!("{n:12} {:2} cycles, rms {:5.1} dB", s.cycles, 20.0 * rms.log10());
             assert!(s.name == *n && tidy_name(n) == *n && n.len() <= NAME);
             assert!(s.wave.iter().any(|x| *x <= 2 || *x >= 254), "{n} isn't full scale");
-            assert!(rms > 0.02 && ms < 60.0, "{n}");
+            assert!(rms > 0.02, "{n}");
         }
         assert_eq!(make("ORCH5"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_sound_is_made_in_a_moment() {
+        for n in NAMES {
+            let ms = 1000.0 * crate::processor_time(|| make(n).unwrap());
+            println!("{n:12} {ms:.1} ms");
+            assert!(ms < 60.0, "{n}: {ms:.1} ms");
+        }
     }
 
     /// The join of each loop is no rougher than the wave around it.
