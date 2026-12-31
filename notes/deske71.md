@@ -66,7 +66,7 @@ sheet of the VCS3's filter, page 6 of [YuSynth's scan](http://yusynth.net/VCS3/E
 ### The low-pass filters, part by part
 
 Filters 1 to 4 play from their parts, solved together for every sample by [`Steps`](circuit-solver.md): the ladder, its input pair, the amplifier's five transistors, and the response transistor with both diodes of its gate. An independent simulation in ngspice
-(`scripts/synthi_lowpass_circuit.py`) gives the same volts to 1 % of the peak, and singing at 1 kHz the same pitch to 0.2 % ([F-660](findings.md#desk-e71-based-on-the-ems-synthi-100)). From that simulation, with the cutoff at 1 kHz:
+(`scripts/synthi_lowpass_circuit.py`) gives the same volts to 1 % of the peak, and singing at 1 kHz the same pitch to 0.2 % ([F-701](findings.md#desk-e71-based-on-the-ems-synthi-100)). From that simulation, with the cutoff at 1 kHz:
 
 | RESPONSE | 0 | 1 | 2 | 3 | 4 | 4.5 | 5 | 5.25 | 5.5 | 5.75 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -78,7 +78,7 @@ Filters 1 to 4 play from their parts, solved together for every sample by [`Step
 - **The output stops a little past 8 V** either way.
 - **A fast sweep from a very low frequency thumps,** with nothing played: 0.7 V from 20 Hz to 1 kHz in 20 ms, because the ladder's capacitors rest at other volts for each frequency. A filter that comes in, or plays after silence, starts at rest where its dial and its column put it.
 
-The ladder's columns share one current, so only their difference is calculated. Its input pair has enough gain in the loop to turn over between two samples; it charges its capacitor with the mean over the sample (`Circuit::switched`), or high notes would lock to whole samples.
+The ladder's columns share one current, so only their difference is calculated. Its input pair has enough gain in the loop to turn over between two samples; it charges its capacitor with the mean over the sample (`Circuit::switched`), or high notes would lock to whole samples. [Grid-E71's filter](gride71.md) is the same code with other values.
 
 ### The high-pass filters, part by part
 
@@ -168,8 +168,8 @@ A column fed from later in that order gets the volts of the step before, [as in 
 | Filter at | Singing alone | Just singing, with a high-pass filter's output added to its input |
 |---|---|---|
 | 300 Hz | in tune | 3 cents flat |
-| 1 kHz | 2 cents sharp | 10 flat |
-| 3 kHz | 9 sharp | 28 flat |
+| 1 kHz | 1 cent sharp | 10 flat |
+| 3 kHz | 4 sharp | 30 flat |
 
 A row stops at 5 V, a keyboard's pitch and a slew limiter at 15 V, a column at 15 V, and a value that isn't a finite number becomes 0. Nothing sounds until a key, an envelope's button or RUN is touched, or the song starts a sequence that goes by it, and a loaded project or patch waits
 for that again.

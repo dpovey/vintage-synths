@@ -2,6 +2,8 @@
 //! the original's, and the glue between host, hardware and voice. The original's inputs for sound from outside are left out, and the
 //! two knobs that set their level set the keyboard's voltages instead, which came in there.
 
+mod filter;
+mod filter_code;
 mod voice;
 
 use nih_plug::prelude::*;
@@ -62,8 +64,8 @@ synth_plugin::settings! {
         pan2: f32 = amount("Channel 2 Pan", 0.5),
         level2: f32 = amount("Channel 2 Level", 0.8),
         filter_freq: f32 = frequency("Filter Frequency", 7.0, filter_hz),
-        response: f32 = amount("Filter Response", 0.2),
-        filter_level: f32 = amount("Filter Level", 0.8),
+        response: f32 = amount("Filter Response", 0.5),
+        filter_level: f32 = amount("Filter Level", 0.5),
         ring_level: f32 = amount("Ring Modulator Level", 0.0),
         attack: Secs = time("Envelope Attack", 0.005, 0.002, 1.0, 3.0),
         on: Secs = time("Envelope On", 0.0, 0.0, 2.5, 2.0),

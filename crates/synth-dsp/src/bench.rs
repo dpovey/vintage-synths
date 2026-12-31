@@ -85,13 +85,11 @@ impl Circuit {
                     for (k, (from, to, x)) in bend.flows.iter().enumerate() { line!("F_{i}_{k} {} {} V__{i} {x:.7e}", name(*from), name(*to)) }
                     continue;
                 }
-                Curve::Pair(volts) | Curve::Mean(volts) => format!("tanh({across}/{volts:.7e})"),
+                Curve::Pair(volts) | Curve::Mean(volts, _) => format!("tanh({across}/{volts:.7e})"),
                 Curve::Square(more) => format!("max({across}+{more:.7e},0)^2"),
                 Curve::Limit(volts) => format!("max(1+({across}/{volts:.7e}-1)*50,0)^2"),
             };
             for (k, (from, to, x)) in bend.flows.iter().enumerate() {
-                // `switched` halved all but its capacitor's
-                let x = if matches!(bend.curve, Curve::Mean(_)) && k > 0 { 2.0 * x } else { *x };
                 line!("B_{i}_{k} {} {} I={:.7e}*{shape}", name(*from), name(*to), x * size);
             }
         }

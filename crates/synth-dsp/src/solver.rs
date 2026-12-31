@@ -47,11 +47,13 @@ impl Circuit {
     }
     /// A pair that may turn over within a sample, as in a loop with much gain: at a sample's end alone, the moment would be lost, and what rings would lock to
     /// whole samples. So the capacitor `charges` gets the mean of its current over the sample, into its first node. The trapezoidal rule would halve that and
-    /// bring the other half a sample late, so it is given twice, and forgotten after it. `flows` are its other ways, such as its bases'. `Steps` solves it.
-    pub fn switched(&mut self, plus: Node, minus: Node, charges: usize, flows: &[(Node, Node, f64)], amperes: f64, volts: f64) -> Which {
+    /// bring the other half a sample late, so it is given twice, and forgotten after it. `Steps` solves it.
+    ///
+    /// What the bases take pulls at their own voltage at once: that is no mean, but a `pair` of its own with those flows. `ohms`: how many volts it pulls down for
+    /// each ampere that the pair divides. They say how the voltage gets from one sample to the next: slowly while the pair turns over, and quickly before and after.
+    pub fn switched(&mut self, plus: Node, minus: Node, charges: usize, ohms: f64, amperes: f64, volts: f64) -> Which {
         let (a, b, _) = self.capacitors[charges];
-        let flows = [(b, a, 1.0)].into_iter().chain(flows.iter().map(|&(from, to, x)| (from, to, 0.5 * x))).collect();
-        let which = self.bend(Curve::Mean(volts), (plus, minus), flows, amperes);
+        let which = self.bend(Curve::Mean(volts, ohms), (plus, minus), vec![(b, a, 1.0)], amperes);
         self.bends[which].charges = Some(charges);
         which
     }
