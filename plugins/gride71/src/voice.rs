@@ -213,6 +213,8 @@ pub struct Voice {
     filter: Filter,
     /// The filter has yet to come to rest where its knobs are.
     fresh: bool,
+    /// Only the envelope shaper hears the filter and the ring modulator: while that is shut, they and the capacitor before it stand still.
+    behind: bool,
     ring: Ring,
     /// There is a pin in the ring modulator's row.
     heard: bool,
@@ -291,6 +293,10 @@ impl Voice {
     fn listen(&mut self) {
         let grid = &self.grid;
         self.waits = [J::ring_a, J::ring_b].iter().any(|c| [&grid.goal, &grid.now].iter().any(|g| g[*c as usize - ROWS][J::filter as usize] != 0.0));
+        let elsewhere = |row: J| [&grid.goal, &grid.now].iter().any(|g| g.iter().enumerate().any(|(c, rows)| {
+            rows[row as usize] != 0.0 && ![J::env_in, J::filter_in, J::ring_a, J::ring_b].iter().any(|own| *own as usize == ROWS + c)
+        }));
+        self.behind = !elsewhere(J::filter) && !elsewhere(J::ring);
         if grid.uses(J::ring) {
             self.heard = true;
         } else if self.heard && grid.moving == 0 {
@@ -368,24 +374,29 @@ impl Voice {
         let hz = hz.clamp(1.0, 21_000.0);
         // the original is never off
         if std::mem::take(&mut self.fresh) { self.filter.settle(hz, k.filter[1]) }
-        // what comes back to it past the ring modulator or the envelope shaper is worked out from where the sounds of the filter and the ring modulator are about to be: with
-        // those a whole step late, such a loop would play flat
-        let was = self.volts;
-        let ahead = |row: J, before: f32| 2.0 * was[row as usize] - before;
-        let next = [ahead(J::filter, self.before[0]), ahead(J::ring, self.before[1])];
-        self.before = [was[J::filter as usize], was[J::ring as usize]];
-        // a ring modulator that doesn't hear the filter needn't wait for it
-        if !self.waits { self.ring(k) }
-        let ring = self.volts[J::ring as usize];
-        self.put(J::filter, next[0], MOST);
-        if self.waits { self.put(J::ring, next[1], MOST) }
-        self.shape(k, height);
-        let y = self.filter.next(Filter::PIN * self.at(J::filter_in) + HISS * self.white.next(), hz, k.filter[1]);
-        // a loop of those two alone takes one step here, not two
-        (self.volts[J::ring as usize], self.volts[J::envelope as usize]) = (ring, was[J::envelope as usize]);
-        self.put(J::filter, y * k.filter[2], MOST);
-        if self.waits { self.ring(k) }
-        self.shape(k, height);
+        let rests = self.behind && height <= 0.0;
+        if rests {
+            self.put(J::envelope, 0.0, RAIL);
+        } else {
+            // what comes back to it past the ring modulator or the envelope shaper is worked out from where the sounds of the filter and the ring modulator are about to be: with
+            // those a whole step late, such a loop would play flat
+            let was = self.volts;
+            let ahead = |row: J, before: f32| 2.0 * was[row as usize] - before;
+            let next = [ahead(J::filter, self.before[0]), ahead(J::ring, self.before[1])];
+            self.before = [was[J::filter as usize], was[J::ring as usize]];
+            // a ring modulator that doesn't hear the filter needn't wait for it
+            if !self.waits { self.ring(k) }
+            let ring = self.volts[J::ring as usize];
+            self.put(J::filter, next[0], MOST);
+            if self.waits { self.put(J::ring, next[1], MOST) }
+            self.shape(k, height);
+            let y = self.filter.next(Filter::PIN * self.at(J::filter_in) + HISS * self.white.next(), hz, k.filter[1]);
+            // a loop of those two alone takes one step here, not two
+            (self.volts[J::ring as usize], self.volts[J::envelope as usize]) = (ring, was[J::envelope as usize]);
+            self.put(J::filter, y * k.filter[2], MOST);
+            if self.waits { self.ring(k) }
+            self.shape(k, height);
+        }
 
         // the springs pass nothing that needs the doubled rate
         let dry = self.at(J::reverb_in);
@@ -399,7 +410,7 @@ impl Voice {
         let y = (dry * (1.0 - mix) + WET * wet * mix) * k.reverb * SHAPER_OUT;
         self.put(J::reverb, SHAPER_OUT * overload(y / SHAPER_OUT), RAIL);
 
-        for (i, column) in [J::env_in, J::ch1, J::ch2].into_iter().enumerate() {
+        for (i, column) in [J::env_in, J::ch1, J::ch2].into_iter().enumerate().skip(rests as usize) {
             self.held[i] += (self.at(column) - self.held[i]) * std::f32::consts::TAU * STEADY_HZ[i] / sr;
         }
         let mut heard = [0.0; 2];
@@ -534,6 +545,7 @@ impl Engine for Voice {
             colour_parts: ToneParts::new(2.0 * sr, 10e3, 2.24),
             filter: Filter::new(2.0 * sr),
             fresh: true,
+            behind: false,
             ring: Ring::new(2.0 * sr),
             heard: false,
             waits: false,
