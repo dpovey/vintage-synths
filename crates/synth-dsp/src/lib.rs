@@ -9,6 +9,7 @@ pub mod chorus;
 pub mod chop;
 pub mod circuit;
 pub mod companded;
+pub mod compander;
 pub mod diode;
 pub mod divider;
 pub mod ensemble;
