@@ -30,7 +30,7 @@ Measured on the published 0.3.0 installers: 399 MB for the Mac, 23 MB for Window
 | **The same, for Apple silicon only** | **17 MB** | 450 MB |
 | **The same, for Intel only** | **20 MB** | 477 MB |
 
-The last two are the finished installers, signed and approved by Apple, with one effect more than 0.3.0 (F-630). A plug-in's Audio Unit and VST3 are nearly the same file, so they stand side by side in the archive.
+The last two are the finished installers, signed and approved by Apple, with one effect more than 0.3.0 (F-638). A plug-in's Audio Unit and VST3 are nearly the same file, so they stand side by side in the archive.
 
 **How:** each installer carries one such archive. A script in it unpacks only the plug-ins and formats that were ticked: each tick installs an empty marker that the script reads. That changes four things:
 
@@ -52,7 +52,7 @@ Decided on 31 Dec 2026: an installer for each, and no date on which Intel ends. 
 
 ### Testing the Intel one
 
-GitHub's Intel Macs have installed it, removed it and opened one synth in Apple's validator (F-631). Every plug-in's full checks still ran under Rosetta only. macOS 27 is [the last with all of Rosetta](https://developer.apple.com/news/?id=w5ngl9k2).
+GitHub's Intel Macs have installed it, removed it and opened one synth in Apple's validator (F-639). Every plug-in's full checks still ran under Rosetta only. macOS 27 is [the last with all of Rosetta](https://developer.apple.com/news/?id=w5ngl9k2).
 
 | When | Where the Intel installer is checked |
 |---|---|
@@ -168,7 +168,7 @@ Steps 1 to 3 don't need the others: the next release can be small even if it is 
 - **GitHub's Macs may not do every check.** They have no Logic, and we haven't tried the tests with windows there. Installing, removing and Apple's `auval` work on both kinds. What fails there stays a step on the Mac before you press.
 - **A Mac build takes longer there.** On ours both installers take about 7 minutes with Apple's answers. On theirs one takes 7 to 10 minutes without signing.
 - **GitHub may refuse the draft.** Its own key [can't make a release](https://docs.github.com/en/rest/releases/releases) on a commit that changes a workflow. Step 5 tries that case. If it is refused, the build waits for the next commit.
-- **Apple doesn't look into the archive.** Its log of our installer names only the installer itself (F-630). That is why the plug-ins are notarised first, in a ZIP, where it names each one.
+- **Apple doesn't look into the archive.** Its log of our installer names only the installer itself (F-638). That is why the plug-ins are notarised first, in a ZIP, where it names each one.
 - **Only you hear it.** The checks compare sound with the last release; none says whether it is good. [The Mac sheet](mac-test.md) stays what you follow when you try a build.
 
 ## To decide
