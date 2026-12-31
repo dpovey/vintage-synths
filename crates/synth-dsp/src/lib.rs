@@ -10,6 +10,7 @@ pub mod circuit;
 pub mod companded;
 pub mod diode;
 pub mod divider;
+pub mod door;
 pub mod ensemble;
 pub mod env;
 pub mod external;

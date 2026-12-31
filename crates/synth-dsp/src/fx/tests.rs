@@ -50,6 +50,35 @@ fn off_is_the_input_to_the_bit_before_and_after_being_on() {
     }
 }
 
+/// It breaks at a sample of 0.5, for good.
+struct Fragile(bool);
+impl Effect for Fragile {
+    fn run(&mut self, _: &[f32], left: &mut [f32], _: &mut [f32]) {
+        self.0 |= left.iter().any(|x| *x > 0.4);
+        if self.0 { left[0] = f32::NAN }
+    }
+    fn levels(&self, _: &[f32]) -> [f32; 2] { [0.0, 1.0] }
+    fn gap_s(&self, _: &[f32]) -> f32 { 0.0 }
+    fn clear(&mut self) { self.0 = false }
+}
+#[test]
+fn a_bad_sample_is_silence_to_every_effect() {
+    let mut x = sounds(0.2)[1].clone();
+    for info in every() {
+        let mut play = |odd: [f32; 4]| {
+            for (i, odd) in odd.into_iter().enumerate() { x[500 + 700 * i] = odd }
+            run(&mut Slot::new(info, SR), true, &set(info, &[]), &x)
+        };
+        assert!(play([f32::NAN, f32::INFINITY, -1e30, f32::NEG_INFINITY]) == play([0.0; 4]), "{}", info.name);
+    }
+    // and one that breaks all the same is heard again after the 32 samples in which it did
+    let mut s = Slot::new(&Info { id: "", name: "", knobs: &[], make: |_| Box::new(Fragile(false)) }, SR);
+    let mut x = vec![0.1; 9600];
+    x[4800] = 0.5;
+    let y = &run(&mut s, true, &[], &x)[0];
+    assert!(y[..4800] == x[..4800] && y[4800..4832] == [0.0; 32] && y[4832..] == x[4832..]);
+}
+
 #[test]
 fn switched_off_at_a_mix_of_0_it_forgets_its_sound() {
     let x = &sounds(0.5)[0];

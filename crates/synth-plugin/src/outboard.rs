@@ -6,6 +6,7 @@ use nih_plug::prelude::*;
 use nih_plug_egui::EguiState;
 use std::num::NonZeroU32;
 use std::sync::Arc;
+use synth_dsp::door;
 use synth_dsp::fx::{Info, MAX_KNOBS, Slot};
 use synth_dsp::tape::Song;
 use synth_panel::{Editor as PanelEditor, Library, Panel};
@@ -162,7 +163,12 @@ impl<U: Unit> Outboard<U> {
             Some((p, v)) if p == i => v,
             _ => unsafe { ptrs[i].preview_plain(ptrs[i].modulated_normalized_value()) },
         };
+        for x in [&mut *left, &mut *right] { door::let_in(x) }
         U::run(sound, &read, song, shared, left, right);
+        if !door::is_sound(left, right) {
+            U::clear(sound);
+            for x in [left, right] { x.fill(0.0) }
+        }
     }
 
     /// A foot pedal has hold of its parameter at once, from wherever it is: unlike a knob it can't be seen, and nobody would look for the place first.
@@ -201,6 +207,20 @@ impl<U: Unit> Outboard<U> {
         on_panel.sort();
         assert_eq!(on_panel, (0..U::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
         U::check(&|i| unsafe { s.ptrs[i].preview_plain(s.ptrs[i].default_normalized_value()) });
+        Self::check_door();
+    }
+
+    /// Whatever another plug-in or the host sends, it goes on as if that had been silence.
+    fn check_door() {
+        let play = |odd: [f32; 4]| {
+            let mut s = Self { sound: Some(U::make(48000.0)), sample_rate: 48000.0, ..Self::default() };
+            let mut x: Vec<f32> = (0..9600).map(|i| 0.3 * (i as f32 * 0.05).sin()).collect();
+            for (i, odd) in odd.into_iter().enumerate() { x[500 + 700 * i] = odd }
+            let mut y = x.clone();
+            for (l, r) in x.chunks_mut(100).zip(y.chunks_mut(100)) { s.run(&Song { playing: false, beat: 0.0, tempo: 120.0, beats_in_bar: 4.0 }, l, r) }
+            [x, y]
+        };
+        assert!(play([f32::NAN, f32::INFINITY, -1e30, f32::NEG_INFINITY]) == play([0.0; 4]), "{}: a bad sample stays in it", U::NAME);
     }
 }
 

@@ -231,10 +231,6 @@ fn pinned(levels: &Levels, pins: &[u32; BANDS]) -> Levels {
         sum
     })
 }
-/// A sound that isn't a number would stay in the filters for good.
-fn safe(x: f32) -> f32 {
-    if x.is_finite() { x.clamp(-8.0, 8.0) } else { 0.0 }
-}
 
 impl Vocoder {
     fn release(&mut self, voices: u32) {
@@ -332,9 +328,7 @@ impl Engine for Vocoder {
         (self.repatch, self.fresh, self.quiet_s) = (1.0, true, 1.0);
     }
     fn hear(&mut self, main: &[f32], side: &[f32]) {
-        for (to, from) in [(&mut self.main, main), (&mut self.side, side)] {
-            for (t, x) in to.iter_mut().zip(from) { *t = safe(*x) }
-        }
+        for (to, from) in [(&mut self.main, main), (&mut self.side, side)] { to[..from.len()].copy_from_slice(from) }
     }
     /// The lamps (1 voiced, 2 unvoiced, 4 frozen); the three needles, seven bits each; and the bands' lamps, two bits each, the lowest band in the
     /// lowest bits, eleven bands in each of the last two. All are whole numbers that a float holds exactly.

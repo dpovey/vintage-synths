@@ -22,6 +22,8 @@ pub mod sweeps;
 pub mod throb;
 pub mod wah;
 
+use crate::door;
+
 /// The effects a synth has, in the order of their parameters: add new ones at the end, so that the others keep their numbers.
 pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO, &phase::INFO, &drive::INFO, &compressor::INFO, &pitch::INFO];
 /// The order a synth runs them in, as places in `ALL`. Tone first, so that it shapes the synth and not the room, and a bass cut
@@ -174,6 +176,7 @@ impl Slot {
             if self.running { self.stop() }
             return;
         }
+        for x in [&mut *left, &mut *right] { door::let_in(x) }
         let peak = |l: &[f32], r: &[f32]| l.iter().chain(r).fold(0.0f32, |m, x| m.max(x.abs()));
         let hushed = peak(left, right) < HUSH;
         let gap = ((self.effect.gap_s(values) + 0.05) * self.sr) as usize;
@@ -192,6 +195,10 @@ impl Slot {
             (l[i], r[i]) = (left[i] * self.feed, right[i] * self.feed);
         }
         self.effect.run(values, &mut l[..n], &mut r[..n]);
+        if !door::is_sound(&l[..n], &r[..n]) {
+            self.effect.clear();
+            (l, r) = ([0.0; RUN], [0.0; RUN]);
+        }
         self.quiet = if hushed && peak(&l[..n], &r[..n]) < HUSH { self.quiet.saturating_add(n) } else { 0 };
         for i in 0..n {
             for (now, goal) in self.now.iter_mut().zip(goal) {

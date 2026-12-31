@@ -658,14 +658,24 @@ impl<I: Instrument> Synth<I> {
         if i == 0 { self.engine.bend(v) } else { self.engine.wheel(v) }
     }
 
+    /// Every key.
+    fn let_go(&mut self) {
+        self.engine.all_off();
+        self.told.clear(&mut self.engine, &self.shared);
+    }
+
     fn event(&mut self, e: NoteEvent<()>, p: &Patch<I>) {
         if !is_real(&e) { return }
         match e {
             NoteEvent::NoteOn { note, velocity, .. } => {
+                let note = note & 127;
                 self.engine.note_on(note, velocity, p);
                 self.told.on(note, velocity, &mut self.engine, &self.shared);
             }
+            // CLAP writes -1 for "every key"
+            NoteEvent::NoteOff { note: 0xff, .. } | NoteEvent::Choke { note: 0xff, .. } => self.let_go(),
             NoteEvent::NoteOff { note, .. } | NoteEvent::Choke { note, .. } => {
+                let note = note & 127;
                 self.engine.note_off(note, p);
                 self.told.off(note, &mut self.engine, &self.shared);
             }
@@ -678,7 +688,8 @@ impl<I: Instrument> Synth<I> {
                 self.shared.press(None, pressure);
             }
             NoteEvent::PolyPressure { note, pressure, .. } => {
-                self.engine.press(note & 127, pressure);
+                let note = note & 127;
+                self.engine.press(note, pressure);
                 self.shared.press(Some(note), pressure);
             }
             NoteEvent::MidiCC { channel, cc, value, .. } => {
@@ -697,8 +708,7 @@ impl<I: Instrument> Synth<I> {
                     1 => if !self.shared.rest_modulation(value) { self.wheel(1, value) },
                     64 => self.engine.pedal(value >= 0.5, p),
                     120 => {
-                        self.engine.all_off();
-                        self.told.clear(&mut self.engine, &self.shared);
+                        self.let_go();
                         self.chain.cut();
                     }
                     // reset all controllers
@@ -711,10 +721,7 @@ impl<I: Instrument> Synth<I> {
                         for note in 0..128 { self.engine.press(note, 0.0) }
                         self.shared.let_up();
                     }
-                    123 => {
-                        self.engine.all_off();
-                        self.told.clear(&mut self.engine, &self.shared);
-                    }
+                    123 => self.let_go(),
                     _ => {}
                 }
             }
@@ -803,6 +810,7 @@ impl<I: Instrument> Synth<I> {
     /// For each synth's tests: the panel shows every parameter once, and presets use real ids and legal values.
     pub fn check_panel_and_presets() {
         Self::check_strikes();
+        Self::check_every_key();
         Self::check_reset();
         Self::default().check_texts();
         // an Audio Unit's places go by this list, so one that isn't there moves the others
@@ -945,11 +953,12 @@ impl<I: Instrument> Synth<I> {
     }
 }
 
-/// The mean of the channels, from sample `at`.
+/// The mean of the channels, from sample `at`, for an engine to hear.
 fn mix_down(to: &mut [f32], from: &[&mut [f32]], at: usize) {
     for c in from {
         for (t, x) in to.iter_mut().zip(c.iter().skip(at)) { *t += x / from.len() as f32 }
     }
+    synth_dsp::door::let_in(to);
 }
 
 impl<I: Instrument> Plugin for Synth<I> {
@@ -1062,8 +1071,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         }
 
         if self.notes.audio_thread() {
-            self.engine.all_off();
-            self.told.clear(&mut self.engine, &self.shared);
+            self.let_go();
             self.chain.cut();
         }
         let Self { engine, told, shared, notes, .. } = self;

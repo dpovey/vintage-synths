@@ -40,6 +40,22 @@ impl<I: Instrument> Synth<I> {
         out
     }
 
+    /// CLAP's note-off for any key lets go of all of them, as MIDI's "all notes off" does. (A drum that was struck sounds on after both.)
+    pub(super) fn check_every_key() {
+        let after = |off: NoteEvent<()>| {
+            let mut s = Self::ready();
+            let patch = s.patch();
+            for note in [48, 60, 200] { s.event(NoteEvent::NoteOn { timing: 0, voice_id: None, channel: 0, note, velocity: 0.8 }, &patch) }
+            s.play(0.01);
+            s.event(off, &patch);
+            let out = s.play(0.02);
+            (s.engine.sounding(), s.told.sounding, out)
+        };
+        let all = after(NoteEvent::MidiCC { timing: 0, channel: 0, cc: 123, value: 0.0 });
+        assert!(all == after(NoteEvent::NoteOff { timing: 0, voice_id: None, channel: 0, note: 0xff, velocity: 0.0 }), "{}: keys are held", I::NAME);
+        assert!(all == after(NoteEvent::Choke { timing: 0, voice_id: None, channel: 0, note: 0xff }), "{}: keys are held", I::NAME);
+    }
+
     /// After a host's reset nothing is heard of what was played, and the next note is a new engine's first: with every patch, and with the wheels, the
     /// pressure and the pedal where the player has them.
     pub(super) fn check_reset() {
