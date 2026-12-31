@@ -5,7 +5,7 @@
   "demo": "40:.7:.05 47:.35:.05 52:.35:.05 50:.7:.05 43:1.4",
   "cables": ["signal > esp_in", "esp_cv > vco2_cv"],
   "values": {
-    "level1": 0.75, "wave2": 1, "level2": 0.76, "scale2": 1, "lp_cutoff": 0.55, "lp_peak": 0.29, "lp_eg": 0.4, "attack": 0.004, "decay": 0.8,
+    "level1": 0.75, "wave2": 1, "level2": 0.76, "scale2": 1, "lp_cutoff": 0.54, "lp_peak": 0.29, "lp_eg": 0.4, "attack": 0.004, "decay": 0.8,
     "sustain": 0.6, "release": 0.2, "volume": 0.52, "esp_level": 0.6, "esp_low": 0.2, "esp_high": 0.3
   }
 }

@@ -104,8 +104,6 @@ const LIMIT: [[f32; 2]; 2] = [[2.28, 1.9], [1.85, 1.85]];
 const FEEDBACK: [(f32, f32); 2] = [(4.0, 0.015), (2.2, 0.0)];
 /// Hiss of each filter, against its diodes' limit. It also starts the oscillation.
 const HISS: [f32; 2] = [3e-4, 1e-4];
-/// The early filter oscillates a little below its cutoff; the service manual tunes it as it oscillates.
-const TRIM: [f32; 2] = [1.04, 1.0];
 /// The narrow pulse of oscillator 2, measured.
 const NARROW: f32 = 0.07;
 /// The pulse and the ring modulator against the saw: 1.57 and 1.23 V at the mixer by the parts, where a saw of 6.3 V gives 2.1.
@@ -130,10 +128,16 @@ const FAINT: f32 = 1e-4;
 const REST_S: f32 = 0.5;
 const OPEN_S: f32 = 0.02;
 
-/// Octaves from 500 Hz for a cutoff knob: 50 Hz at 0, 500 Hz in the middle, 15 kHz at 10.
-fn cutoff_octaves(knob: f32) -> f32 {
-    let u = 2.0 * knob - 1.0;
-    4.114 * u + 0.793 * u * u
+/// Octaves from 500 Hz for a cutoff knob, from the circuit, at each mark from 0 to 10; even in octaves between them. A recorded unit with the late
+/// filter whistles from 27 Hz to 19.2 kHz. Korg's specification says 50 Hz to 15 kHz.
+fn cutoff_octaves(knob: f32, late: bool) -> f32 {
+    const EARLY: [f32; 11] = [13.0, 25.5, 52.5, 111.0, 240.0, 522.0, 1148.0, 2557.0, 5830.0, 13700.0, 30450.0];
+    const LATE: [f32; 11] = [27.0, 38.8, 65.5, 124.5, 252.5, 526.0, 1111.0, 2363.0, 4997.0, 10230.0, 19500.0];
+    let marks = if late { LATE } else { EARLY };
+    let at = 10.0 * knob.clamp(0.0, 1.0);
+    let i = (at as usize).min(9);
+    let [a, b] = [marks[i], marks[i + 1]].map(|hz| (hz / 500.0).log2());
+    a + (b - a) * (at - i as f32)
 }
 /// Feedback, against its most, for a peak knob: from how fast the circuit's ringing dies away or grows. It begins to whistle at 3 in the
 /// early filter, which is 7.3 on the knob, and at 2 in the late one, 9.1 for the low-pass and 9.3 for the high-pass.
@@ -398,7 +402,7 @@ impl Voice {
         let steady = 5.0 * (e2 - k.sustain);
         let hz = |v: &Self, k: &FilterNow, jack: J| {
             let volts = total * k.modulation[0] + v.at(jack, steady) * k.modulation[1];
-            500.0 * TRIM[i] * (cutoff_octaves(k.cutoff) + CUTOFF_PER_VOLT * volts).clamp(-6.0, 5.6).exp2()
+            500.0 * (k.cutoff + CUTOFF_PER_VOLT * volts).clamp(-6.0, 6.3).exp2()
         };
         let cut = [hz(self, &k.high, J::hp_freq), hz(self, &k.low, J::lp_freq)];
         let hiss = [self.noise.next(), self.noise.next()].map(|n| HISS[i] * n);
@@ -531,7 +535,7 @@ impl Engine for Voice {
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
         let (rate, sr) = (self.rate, self.rate.hz());
         let ratio = |s: Semis| Octaves::from(s).ratio();
-        let filter = |f: &FilterKnobs, high| FilterNow { cutoff: f.cutoff, feedback: peak(f.peak, self.late, high), modulation: f.modulation.map(taper) };
+        let filter = |f: &FilterKnobs, high| FilterNow { cutoff: cutoff_octaves(f.cutoff, self.late), feedback: peak(f.peak, self.late, high), modulation: f.modulation.map(taper) };
         let goal = Now {
             // half at 0, nothing at 10
             width: 0.5 * (1.0 - p.width),

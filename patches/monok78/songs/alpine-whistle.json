@@ -9,8 +9,8 @@
   "notes": "On the record it is a voice sent through an MS-20, says a fan site; Gregory owns one. Mono-K78 has no sound input, so this imitates the result with an oscillator. Every setting is ours. Not compared with the record. The phrase is ours, not the tune.",
   "demo": "76:.5:~ 81:.8:~ 79:.4:~ 83:1.2:~ 76:1",
   "values": {
-    "wave1": 0, "level1": 0.85, "scale1": 2, "portamento": 0.6, "fm_mg": 0.13, "mg_freq": 5.8, "hp_cutoff": 0.35,
-    "hp_peak": 0.38, "lp_cutoff": 0.62, "lp_peak": 0.47, "lp_eg": 0.1, "attack": 0.12, "decay": 0.6, "sustain": 0.85,
+    "wave1": 0, "level1": 0.85, "scale1": 2, "portamento": 0.6, "fm_mg": 0.13, "mg_freq": 5.8, "hp_cutoff": 0.4,
+    "hp_peak": 0.38, "lp_cutoff": 0.59, "lp_peak": 0.47, "lp_eg": 0.1, "attack": 0.12, "decay": 0.6, "sustain": 0.85,
     "release": 0.35, "volume": 0.5, "fx_reverb": 1, "fx_reverb_mix": 0.35
   }
 }

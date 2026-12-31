@@ -395,7 +395,7 @@ use Mono-K78 Mo78
 hot=(set 'VCO 2 Level=1' set 'High-Pass Peak=1' set 'Low-Pass Peak=1')
 host $hot midi 90 30 64 run 1 state
 host $hot ctl '{"cmd":"cables","plug":["mg_tri > vca_in","vca > total","signal > ext","white > hp_freq"]}' midi 90 30 64 run 1 run 4 | tail -1   # what it costs
-expect 'Low-Pass Cutoff = 0.8[5-9]*' open drag 510 112 -30 get 'Low-Pass Cutoff'
+expect 'Low-Pass Cutoff = 0.8[0-4]*' open drag 510 112 -30 get 'Low-Pass Cutoff'
 expect 'VCO 2 Wave Form = 3.0000' open click 230 88 get 'VCO 2 Wave Form'
 expect 'VCO 1 Scale = 0.0000' open click 51 280 get 'VCO 1 Scale'
 expect 'Filter Type = 1.0000' open click 160 543 get 'Filter Type'

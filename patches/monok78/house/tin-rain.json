@@ -3,7 +3,7 @@
   "notes": "Noise only: every key sounds the same.",
   "demo": "60:.1:.05 60:.1:.2 60:.1:.05 60:.25:.1 60:.1:.05 60:.1:.2 60:.6",
   "values": {
-    "wave1": 3, "level1": 0.9, "hp_cutoff": 0.62, "hp_peak": 0.58, "lp_cutoff": 0.7, "lp_peak": 0.38, "lp_eg": 0.5,
+    "wave1": 3, "level1": 0.9, "hp_cutoff": 0.59, "hp_peak": 0.58, "lp_cutoff": 0.66, "lp_peak": 0.38, "lp_eg": 0.5,
     "hp_eg": 0.3, "attack": 0.001, "decay": 0.12, "sustain": 0, "release": 0.12, "volume": 1
   }
 }

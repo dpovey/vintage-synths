@@ -3,7 +3,7 @@
   "notes": "The low-pass is close to ringing, so every note ends in a chirp.",
   "demo": "45:.12:.03 57:.12:.03 48:.12:.03 60:.12:.03 52:.12:.03 64:.12:.03 57:.4",
   "values": {
-    "wave1": 2, "width": 0.3, "scale1": 1, "level1": 0.9, "lp_cutoff": 0.3, "lp_peak": 0.7, "lp_eg": 0.75,
-    "hp_cutoff": 0.12, "hp_peak": 0.22, "attack": 0.001, "decay": 0.18, "sustain": 0, "release": 0.1, "volume": 0.98
+    "wave1": 2, "width": 0.3, "scale1": 1, "level1": 0.9, "lp_cutoff": 0.36, "lp_peak": 0.94, "lp_eg": 0.75,
+    "hp_cutoff": 0.26, "hp_peak": 0.22, "attack": 0.001, "decay": 0.18, "sustain": 0, "release": 0.1, "volume": 0.72
   }
 }

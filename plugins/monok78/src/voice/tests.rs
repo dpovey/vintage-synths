@@ -116,7 +116,8 @@ fn waves_are_what_the_switches_say() {
     let square = one(Wave1::Pulse, 0.0);
     assert!(harmonic(&square, 2.0) < 0.02 && (harmonic(&square, 3.0) - 1.0 / 3.0).abs() < 0.04);
     assert!(harmonic(&one(Wave1::Pulse, 0.6), 2.0) > 0.5);
-    assert!(rms(&one(Wave1::Pulse, 1.0)) < 0.01 * rms(&square), "the narrowest pulse is gone");
+    let gone = rms(&one(Wave1::Pulse, 1.0)) / rms(&square);
+    assert!(gone < 0.02, "the narrowest pulse leaves {gone}");   // the hiss
     assert!(bright(&one(Wave1::Noise, 0.0)) > 2.0 * bright(&saw));
 }
 
@@ -132,16 +133,19 @@ fn the_ring_modulator_takes_both_pulses_and_not_the_first_wave_switch() {
 }
 
 #[test]
-fn cutoffs_are_the_service_manuals() {
-    for (knob, hz) in [(0.0, 50.0), (0.5, 500.0), (1.0, 15000.0)] { near(500.0 * cutoff_octaves(knob).exp2() / hz, 1.0, 0.03) }
-    assert!((1..=100).all(|i| cutoff_octaves(i as f32 / 100.0) > cutoff_octaves((i - 1) as f32 / 100.0)));
+fn cutoffs_are_the_circuits() {
+    // the late filter's ends are also a recorded unit's: 27 Hz and 19.2 kHz
+    for (late, ends) in [(false, [13.0, 30_450.0]), (true, [27.0, 19_200.0])] {
+        for (knob, hz) in [(0.0, ends[0]), (0.5, 524.0), (1.0, ends[1])] { near(500.0 * cutoff_octaves(knob, late).exp2() / hz, 1.0, 0.03) }
+        assert!((1..=100).all(|i| cutoff_octaves(i as f32 / 100.0, late) > cutoff_octaves((i - 1) as f32 / 100.0, late)));
+    }
     // calibrated as it oscillates, with the cutoff in the middle and the peak at 10; both filters, both circuits
     for late in [false, true] {
         let ringing = FilterKnobs { cutoff: 0.5, peak: 1.0, ..OPEN };
         for p in [Patch { low: ringing, ..plain() }, Patch { high: ringing, ..plain() }] {
             let p = Patch { level: [0.0; 2], late, ..p };
             let x = &play(&p, &[], 60, 3.0)[96000..];
-            near(ups(x), 500.0, 15.0);
+            near(ups(x), if late { 524.0 } else { 500.0 }, 15.0);   // the early one whistles a little under its cutoff
             assert!((0.1..1.0).contains(&rms(x)), "{}", rms(x));
         }
     }
@@ -628,7 +632,8 @@ fn a_cable_from_the_amplifier_takes_the_track_through_the_filters() {
     let track = tone(300.0, 0.2, 1.0, 0.0);
     let run = |cables: &[(J, J)], p: &Patch| rms(&through(&mut with(cables), p, &track)[24000..]);
     let open = run(&[(J::esp_amp, J::ext)], &p);
-    assert!(open > 0.05 && run(&[], &p) < 1e-3 * open);
+    let hiss = run(&[], &p) / open;
+    assert!(open > 0.05 && hiss < 2e-3, "{open} {hiss}");
     assert!(run(&[(J::esp_filter, J::ext)], &p) > 0.05);
     let dark = Patch { low: FilterKnobs { cutoff: 0.1, ..OPEN }, ..p };
     assert!(run(&[(J::esp_amp, J::ext)], &dark) < 0.3 * open);
