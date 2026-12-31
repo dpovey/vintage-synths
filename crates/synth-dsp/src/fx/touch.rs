@@ -1,0 +1,135 @@
+//! An envelope filter of 1972: how hard you play lights a lamp, and two light sensors tune a filter by it. After its circuit, the sound path solved part by
+//! part; `notes/filter-mu72.md` says which value is from where, and what is ours.
+use super::*;
+use crate::{oversample::Raised, taper::audio_taper};
+use circuit::{Mover, POTS, Path};
+
+#[path = "touch_circuit.rs"]
+mod circuit;
+
+pub const INFO: Info = Info {
+    id: "touch",
+    name: "Filter Touch",
+    knobs: &[
+        Knob { id: "gain", name: "Gain", min: 0.0, max: 1.0, default: 0.6, power: 1.0, unit: Unit::Share },
+        Knob { id: "peak", name: "Peak", min: 0.0, max: 1.0, default: 0.5, power: 1.0, unit: Unit::Share },
+        // low, band, high
+        Knob { id: "mode", name: "Mode", min: 0.0, max: 2.0, default: 1.0, power: 1.0, unit: Unit::Step },
+        // low, high
+        Knob { id: "range", name: "Range", min: 0.0, max: 1.0, default: 0.0, power: 1.0, unit: Unit::Step },
+        // down, up
+        Knob { id: "drive", name: "Drive", min: 0.0, max: 1.0, default: 1.0, power: 1.0, unit: Unit::Step },
+        Knob { id: "sweep", name: "Sweep", min: 0.0, max: 1.0, default: 0.33, power: 1.0, unit: Unit::Share },
+        Knob { id: "level", name: "Level", min: -36.0, max: 12.0, default: -9.0, power: 1.0, unit: Unit::Decibels },
+    ],
+    make: |sr| Box::new(Touch::new(sr)),
+};
+/// How long the circuit takes to come to rest after a loud sound.
+pub const TAIL_S: f32 = 2.0;
+
+/// What digital full scale is at the jack, as for the other pedals here: what a loud pickup gives at its peaks. An assumption.
+const FULL_V: f32 = 1.0;
+/// Nothing louder goes in, so that what a broken plug-in before it sends doesn't get far.
+const MOST: f32 = 10.0;
+const HAND_HZ: f32 = 16.0;
+/// How fast the RANGE switch goes over.
+const SWITCH_HZ: f32 = 60.0;
+const DOUBLINGS: usize = 1;
+/// The resistor under the lamp, which the maker chose for each lamp and wrote no value of: from one that hardly lights it to the smallest that a builder names.
+/// A third of the way is 3.9 k.
+fn under_lamp(sweep: f32) -> f32 {
+    10e3 * (560.0f32 / 10e3).powf(sweep)
+}
+
+struct Touch {
+    rate: Raised,
+    steps: usize,
+    path: Path,
+    mover: Mover,
+    siemens: f32,
+    /// What the first chip gave in the last sample, the mean of both sides.
+    sound: f32,
+    /// Where the hands are: GAIN, PEAK, low, band, high, SWEEP, level; and the RANGE switch.
+    hands: Option<[f32; 7]>,
+    low: f32,
+    glide: f32,
+    switch: f32,
+}
+impl Touch {
+    fn new(sr: f32) -> Self {
+        Self::finer(sr, DOUBLINGS)
+    }
+    fn finer(sr: f32, doublings: usize) -> Self {
+        let rate = Raised::new(sr, doublings);
+        Self {
+            steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover: Mover::new(sr), siemens: 0.0, sound: 0.0, hands: None, low: 0.0,
+            glide: pole(HAND_HZ, sr), switch: pole(SWITCH_HZ, sr),
+        }
+    }
+}
+
+impl Effect for Touch {
+    fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
+        let share = |i: usize| v[i].clamp(0.0, 1.0);
+        let is = |mode: f32| (v[2].round() == mode) as u8 as f32;
+        let to = [share(0), share(1), is(0.0), is(1.0), is(2.0), share(5), 10f32.powf(v[6] / 20.0) / FULL_V];
+        let (low, down) = ((v[3] < 0.5) as u8 as f32, v[4] < 0.5);
+        if self.hands.is_none() {
+            // nothing has played for long: DOWN starts with its lamp lit
+            self.low = low;
+            self.mover.clear(down, under_lamp(to[5]));
+            self.siemens = self.mover.next(0.0, down, under_lamp(to[5]));
+            self.path.range(low as f64);
+        }
+        let hands = self.hands.get_or_insert(to);
+        let pots = |hands: &[f32; 7]| [POTS[0] * audio_taper(1.0 - hands[0]), POTS[1] * audio_taper(hands[1])].map(f64::from);
+        self.path.pots(pots(hands));
+        let mut ohms = under_lamp(hands[5]);
+        for (l, r) in left.iter_mut().zip(right) {
+            if *hands != to {
+                for (h, to) in hands.iter_mut().zip(to) { *h += (to - *h) * self.glide; if (*h - to).abs() < 1e-5 { *h = to } }
+                self.path.pots(pots(hands));
+                ohms = under_lamp(hands[5]);
+            }
+            if self.low != low {
+                self.low += (low - self.low) * self.switch;
+                if (self.low - low).abs() < 1e-3 { self.low = low }
+                self.path.range(self.low as f64);
+            }
+            let was = self.siemens;
+            self.siemens = self.mover.next(self.sound, down, ohms);
+            let (mut step, by) = (0.0, 1.0 / self.steps as f32);
+            let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
+            let (path, now, mut sound) = (&mut self.path, self.siemens, 0.0);
+            let y = self.rate.through(x, |x| {
+                step += by;
+                path.light((was + (now - was) * step) as f64, low > 0.5);
+                let [high, band, below, first] = path.process(x.map(|x| (x * FULL_V) as f64));
+                sound += (first[0] + first[1]) as f32 * 0.5 * by;
+                std::array::from_fn(|l| hands[2] * below[l] as f32 + hands[3] * band[l] as f32 + hands[4] * high[l] as f32)
+            });
+            self.sound = sound;
+            [*l, *r] = y.map(|y| y * hands[6]);
+        }
+    }
+    fn wake(&mut self) {
+        // after such a silence the lamp is at rest too, which `run` sees to
+        self.hands = None;
+    }
+    /// The circuit is all that is heard.
+    fn levels(&self, _: &[f32]) -> [f32; 2] {
+        [0.0, 1.0]
+    }
+    fn gap_s(&self, _: &[f32]) -> f32 {
+        0.0
+    }
+    fn clear(&mut self) {
+        self.rate.clear();
+        self.path.clear();
+        (self.siemens, self.sound, self.hands) = (0.0, 0.0, None);
+    }
+}
+
+#[cfg(test)]
+#[path = "touch_tests.rs"]
+mod tests;

@@ -67,6 +67,12 @@ impl Follower {
     pub fn volts(&self) -> f32 {
         self.volts
     }
+    /// Amperes that it takes from `volts` by `ohms`, for a capacitor before it. The op-amp holds its input at ground, but not once it is out of supply: then only what
+    /// `back` lets through flows. So a loud wave charges such a capacitor by its upper half and doesn't empty it by its lower, and the envelope stays up.
+    #[inline]
+    pub fn takes(&self, volts: f32, ohms: f32) -> f32 {
+        (volts / ohms).max(((volts - self.behind) / (ohms + self.parts.back)).min(0.0))
+    }
     /// With so many volts on its capacitor, as what follows may leave there.
     pub fn clear(&mut self, volts: f32) {
         (self.volts, self.behind, self.through) = (volts, 0.0, 0.0);
@@ -99,5 +105,7 @@ mod tests {
         let mut f = Follower::new(PARTS);
         for _ in 0..96_000 { f.next(-10.0, 22e3, 0.0, 1.0 / 48_000.0); }
         assert!((7.0..7.6).contains(&f.volts()), "{} V", f.volts());
+        // 10 V would drive 0.45 mA through 22 k; all that it gets is what 1 M takes
+        assert!((f.takes(-10.0, 22e3) / (-17.4 / 1022e3) - 1.0).abs() < 0.03 && f.takes(1.0, 22e3) == 1.0 / 22e3);
     }
 }

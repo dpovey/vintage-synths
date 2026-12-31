@@ -22,6 +22,7 @@ pub mod rat;
 pub mod reverb;
 pub mod sweeps;
 pub mod throb;
+pub mod touch;
 pub mod wah;
 
 /// The effects a synth has, in the order of their parameters: add new ones at the end, so that the others keep their numbers.
@@ -34,7 +35,7 @@ pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &touch::INFO])
 }
 
 pub struct Info {
