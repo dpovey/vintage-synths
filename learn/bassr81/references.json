@@ -1,0 +1,19 @@
+{
+ "notes": "Roland, <a href=\"https://archive.org/details/synthmanual-roland-tb-303-service-notes\"><cite>TB-303 Service Notes</cite></a>, first edition, 19 February 1982.",
+ "emm": "Tony Bacon, <a href=\"http://www.muzines.co.uk/articles/roland-tb-303-bass-line/4250\">“Roland TB-303 Bass Line”</a>, <cite>Electronics & Music Maker</cite>, April 1982, p. 20.",
+ "whittle": "Robin Whittle, <a href=\"https://www.firstpr.com.au/rwi/dfish/303-unique.html\">“Investigating some Unique aspects of the TB-303’s sound”</a>, 1 June 1999. He designed the Devil Fish modification of the TB-303.",
+ "slide": "Robin Whittle, <a href=\"https://www.firstpr.com.au/rwi/dfish/303-slide.html\">“Investigating the Slide function of the TB-303”</a>, 31 May 1999.",
+ "stinchcombe": "Tim Stinchcombe, <a href=\"https://www.timstinchcombe.co.uk/index.php?pge=diode\">“Diode Ladder Filters”</a>.",
+ "stinchcombe2": "Tim Stinchcombe, <a href=\"https://www.timstinchcombe.co.uk/index.php?pge=diode2\">“Diode Ladder Filters”, second part</a>, on the filter with its coupling capacitors and feedback.",
+ "a1k0n": "Andy Sloane, <a href=\"https://github.com/a1k0n/303\">a1k0n/303</a>, notes on simulating the TB-303, with measurements of a self-built x0xb0x.",
+ "kikumoto": "<a href=\"https://articles.roland.com/tadao-kikumoto-exclusive-conversation/\">“Tadao Kikumoto: Exclusive Conversation”</a>, Roland Articles, 1 August 2020.",
+ "futuremusic": "Dan Brotman, <a href=\"https://futuremusic.com/?p=15197\">interview with Tadao Kikumoto</a>, <cite>FutureMusic</cite>, 11 November 2022.",
+ "sos": "Gordon Reid, <a href=\"https://www.soundonsound.com/people/history-roland-part-2\">“The History Of Roland: Part 2”</a>, <cite>Sound On Sound</cite>, December 2004.",
+ "roland303": "Roland, <a href=\"https://www.roland.com/us/promos/303day/\">“The 303 Story”</a>.",
+ "attack": "Suddi Raval, <a href=\"https://www.attackmagazine.com/technique/hardware-focus/roland-tb-303/\">“Roland TB-303”</a>, <cite>Attack Magazine</cite>, 20 February 2020.",
+ "pierre": "<a href=\"https://daily.redbullmusicacademy.com/2012/12/dj-pierre-interview\">Interview with DJ Pierre</a>, Red Bull Music Academy Daily, 5 December 2012.",
+ "techtools": "Akhil Kalepu, <a href=\"https://djtechtools.com/2015/12/02/history-tb-303-rolands-accidental-legend\">“History of the TB-303: Roland’s Accidental Legend”</a>, DJ TechTools, 2 December 2015.",
+ "wikipedia": "<a href=\"https://en.wikipedia.org/wiki/Roland_TB-303\">“Roland TB-303”</a>, Wikipedia, read 31 December 2026.",
+ "findings": "Vintage Synths, <a href=\"https://github.com/dpovey/vintage-synths/blob/main/notes/findings.md#bass-r81-based-on-the-roland-tb-303\">findings on Bass-R81</a>. The numbers F-… are those of single findings.",
+ "bench": "This page’s own calculation, from the drawings above. Every such number is worked out again when the page is built."
+}

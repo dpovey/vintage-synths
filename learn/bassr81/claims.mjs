@@ -88,6 +88,18 @@ const all = {
     const peak = m => { const r = control([[0.02, 0.1]], [], { ...at, 'ENV MOD': m }, 0.1, ['Q11.2', 'Q9.3']); return max(r.traces[0].map((v, n) => amps(v, r.traces[1][n]))) * 1e6; };
     o.envLeast = cents(peak(0), o.mid) / 100; o.envMost = cents(peak(1), rest({ 'ENV MOD': 1 })) / 100; return o;
   },
+  bass() {
+    // the lowest harmonic of a saw at 65 Hz at the output: what RESONANCE takes from it, with R122 and without
+    const level = (res, r122) => { const h = 1 / 192000, hz = 64, lead = 0.12, n = Math.round(2 / hz / h), y = voice({ KEY: keys([[0.01, 1]]) , WAVE: step(t => 10.8 - 5.1 * ((t * hz) % 1)) }, lead + n * h + 1e-4, ['LINE'], { h, values: { R122: r122 }, at: { ...knobs, RESONANCE: res, 'ENV MOD': 0 } }).traces[0], k = Math.round(lead / h);
+      let a = 0, b = 0; for (let i = 0; i < n; i++) { const w = 2 * Math.PI * hz * i * h; a += y[k + i] * Math.cos(w); b += y[k + i] * Math.sin(w); } return 20 * Math.log10(Math.hypot(a, b) / n); };
+    return { with: level(1, 100e3) - level(0, 100e3), without: level(1, 1e9) - level(0, 1e9) };
+  },
+  slope() {
+    // how much a sine loses for each octave, just above the cutoff of about 500 Hz and well above it
+    const level = hz => { const h = 1 / 384000, lead = 0.06, n = Math.round(Math.ceil(0.02 * hz) / hz / h), y = voice({ WAVE: step(t => 8 + 2 * Math.sin(2 * Math.PI * hz * t)) }, lead + n * h + 1e-4, ['OUT'], { h, at: { ...knobs, RESONANCE: 0, 'ENV MOD': 0 } }).traces[0], k = Math.round(lead / h);
+      let a = 0, b = 0, m = 0; for (let i = 0; i < n; i++) m += y[k + i] / n; for (let i = 0; i < n; i++) { const w = 2 * Math.PI * hz * i * h; a += (y[k + i] - m) * Math.cos(w); b += (y[k + i] - m) * Math.sin(w); } return 20 * Math.log10(Math.hypot(a, b) / n); };
+    const l = [500, 1000, 4000, 8000].map(level); return { near: l[0] - l[1], far: l[2] - l[3] };
+  },
   ringing() {
     // struck once, at full resonance: how much of a cycle is left in the next
     const left = (r110, tm) => {

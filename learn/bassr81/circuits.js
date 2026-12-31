@@ -15,7 +15,7 @@ const ladder = 'One of seventeen resistors of 200 kΩ, matched to 0.1 %, that we
 const bits = [['R90', 'R88', 'R89'], ['R87', 'R85', 'R86'], ['R79', 'R83', 'R84'], ['R80', 'R76', 'R77'], ['R81', 'R74', 'R75'], ['R82']];
 export const pitch = sheet({
   parts: [
-    ...bits.flatMap(([a, b, e], i) => [r(a, 6, 4 + 4 * i, 200e3, 'h', ladder), ...(b ? [r(b, 11, 6 + 4 * i, 200e3, 'v', ladder), r(e, 17, 6 + 4 * i, 200e3, 'v', ladder)] : [])]),
+    ...bits.flatMap(([a, b, e], i) => [r(a, 6, 4 + 4 * i, 200e3, 'h', ladder), ...(b ? [r(b, 11, 6 + 4 * i, 200e3, 'v', ladder), r(e, 16, 6 + 4 * i, 200e3, 'v', ladder)] : [])]),
     r('R78', 11, 26, 200e3, 'v', 'Ends the ladder at the 5.333 V supply instead of at ground, which adds one semitone to every note.'),
     { id: 'IC11b', t: 'A', x: 33, y: 3, says: 'Repeats the voltage without loading the resistors. It feeds the oscillator and the CV OUT socket.' },
     r('R107', 33, -1, 2.2e3, 'h', 'Feedback of the follower.'),
@@ -29,7 +29,7 @@ export const pitch = sheet({
     r('R92', 38, 12, 100e3, 'v', 'Pulls the other switch on when Q29 lets go.'),
     r('R59', 27, 20, 100e3, 'h', 'Base resistor of Q29.'),
   ],
-  wires: ['8,4 28,4 28,4 30,4', ...[8, 12, 16, 20, 24].map(y => `8,${y} 17,${y}`), '24,4 24,8', '30,2 30,-1 31,-1', '35,-1 36,-1 36,3', '36,3 42,3', '36,3 36,8', '28,8 32,8',
+  wires: ['8,4 28,4 28,4 30,4', ...[8, 12, 16, 20, 24].map(y => `8,${y} 16,${y}`), '24,4 24,8', '30,2 30,-1 31,-1', '35,-1 36,-1 36,3', '36,3 42,3', '36,3 36,8', '28,8 32,8',
     '26,10 24,10 24,12', '20,11 24,11', '27,14 29,14', '33,14 34,14', '34,10 34,18', '34,14 38,14', '29,20 31,20'],
   supplies: [up('+5.3', 11, 28), gnd(30, 12), gnd(24, 16), gnd(34, 22), up('+12', 20, 7), up('+12', 38, 10)],
   tags: [...bits.map((_, i) => tag(`bit${5 - i}`, 4, 4 + 4 * i, 'l', { text: i ? (i === 5 ? 'bit 1 (semitone)' : `bit ${6 - i}`) : 'bit 6' })), tag('CV', 42, 3, 'r', { text: 'CV to the oscillator' }), tag('SLIDE', 25, 20, 'l', { text: 'slide' })],
@@ -140,7 +140,7 @@ export const control = sheet({
     r('R63', 64, 16, 220e3, 'h', 'The envelope’s share at the filter.'),
     { id: 'IC12d', name: 'IC12 (pins 1, 2)', t: 'S', x: 57, y: 30, says: 'Accent: lets the envelope through to the ACCENT knob.' },
     pot('VR7', 62, 32, 50e3, 'B', 'ACCENT', 'ACCENT.'), d('D24', 68, 32, 'h', 'Lets accents charge C13 but not empty it.'), r('R46', 73, 32, 47e3, 'h', 'How fast an accent charges C13.'),
-    pot('VR4b', 78, 30, 50e3, 'B', 'RESONANCE', 'RESONANCE, second half. Turned down, the filter gets the accent directly; turned up, it gets what C13 has made of it: later, rounder, and higher with each accent.', { mx: true, note: 'Printed as 50 kΩ. Whittle writes 100 kΩ.' }),
+    pot('VR4b', 78, 30, 50e3, 'B', 'RESONANCE', 'RESONANCE, second half. Turned down, the filter gets the accent directly; turned up, it gets what C13 has made of it: later, rounder, and higher with each accent.', { mx: true, note: 'Printed as 50 kΩ, and the parts list has “50kB x2” for the double knob. Whittle writes 100 kΩ.' }),
     c('C13', 87, 30, 1e-6, 'v', 'Remembers the last accents. It empties so slowly that a run of accents climbs.'), r('R72', 76, 20, 100e3, 'v', 'The accent’s share at the filter.'),
     r('R71', 69, 19, 2.2e3, 'v', 'Both envelopes add up here, as some tens of millivolts.'),
     pot('VR3', 72, 4, 50e3, 'A', 'CUT OFF FREQ', 'CUT OFF FREQ: a current into Q10.'), r('R47', 72, 9, 10e3, 'v', 'The lowest cutoff.'), r('TM3', 77, 4, 470e3, 'h', 'Trimmer: 500 Hz with CUT OFF FREQ in the middle.', { at: 0.2, trim: true }), r('R73', 82, 4, 100e3, 'h', 'Turns the knob’s voltage into a current.'),

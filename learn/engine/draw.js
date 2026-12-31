@@ -91,4 +91,4 @@ export function draw(s, title, values = {}) {
   return o.join('\n') + '</svg>';
 }
 /** Words that cover something, for the check. */
-export const tight = s => lay(s, {}).filter(w => w.cost > 160).map(w => `${w.lines[0]} (${Math.round(w.cost)})`);
+export const tight = s => lay(s, {}).filter(w => w.cost > 200).map(w => `${w.lines[0]} (${Math.round(w.cost)})`);

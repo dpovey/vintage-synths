@@ -74,6 +74,14 @@
   "envLeast": 9.9412,
   "envMost": 62.931
  },
+ "bass": {
+  "with": -10.215,
+  "without": -17.034
+ },
+ "slope": {
+  "near": 12.899,
+  "far": 23.555
+ },
  "ringing": {
   "mid": 64.258,
   "midHz": 477.32,
