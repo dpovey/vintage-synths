@@ -2,7 +2,7 @@
 
 One article for each original that a synth here is based on: how its circuits work, what makes it special, its history, with sources. The trial is the
 TB-303, in [`learn/bassr81`](../learn/bassr81/article.html); the second is the TR-808, in [`learn/drumr80`](../learn/drumr80/article.html). `node learn/build.mjs bassr81` makes the page, and the checks take the same name. The steps as a diagram:
-[how-it-works-flow.html](how-it-works-flow.html) (download it and open it in a browser).
+[how-it-works-flow.html](how-it-works-flow.html) (download it and open it in a browser). A tutorial that teaches a beginner to read these drawings is planned in [tutorial.md](tutorial.md).
 
 ## What an article has
 
