@@ -156,7 +156,7 @@ Where there is a recording of a real one, hold it against that before its manual
 
 A pedal in a box can take the panel style `STOMP`: give it a colour, up to four knobs and a foot switch.
 
-Besides [what every plug-in needs](../CONTRIBUTING.md#to-add-a-synth-or-an-effect): its demo in `scripts/effect_demos.sh`, its checks beside Phase-Se68's in `scripts/check.sh`, its name in [names](names.md), its row in [the list](next-effects.md), and a line in the notes of the next release. In a demo, change a switch between two notes and not within one: it clips or clicks otherwise.
+Besides [what every plug-in needs](../CONTRIBUTING.md#to-add-a-synth-or-an-effect): its demo in `scripts/effect_demos.sh` (a guitar pedal's has a real guitar, clean and overdriven, by the function `guitar` there), its checks beside Phase-Se68's in `scripts/check.sh`, its name in [names](names.md), its row in [the list](next-effects.md), and a line in the notes of the next release. In a demo, change a switch between two notes and not within one: it clips or clicks otherwise.
 
 If a foot moves the original, name that parameter as the effect's `PEDAL`: it then follows a pedal over MIDI, in hosts that send MIDI to effects.
 

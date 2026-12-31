@@ -4,6 +4,7 @@ A distortion pedal for any track. It goes from slight grit to a thick wall that 
 
 ![Drive-Pc79's panel: a black steel box with three knobs in a row, a lamp and a foot switch](../../demo/drivepc79.png)
 
+[demo/drivepc79-guitar.m4a](../../demo/drivepc79-guitar.m4a) is an electric guitar, 8 seconds each: chords without the pedal and then with DISTORTION at 15 %; then a lead without it and with 75 %. The amplifier after the pedal stays clean.
 [demo/drivepc79-settings.m4a](../../demo/drivepc79-settings.m4a) has a plucked string as it is, with DISTORTION at 10, 40 and 100 %, and at 100 % with the FILTER all the way up; then three chords as they are, and with DISTORTION at 10 %. The parts are about as loud as each other.
 Not tried in Logic yet.
 
