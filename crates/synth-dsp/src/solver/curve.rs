@@ -128,7 +128,17 @@ impl Curve {
                 let w: [f64; N] = std::array::from_fn(|l| (v[l] + more).max(0.0));
                 (std::array::from_fn(|l| w[l] * w[l]), std::array::from_fn(|l| 2.0 * w[l]))
             }
-            Self::Limit(_) | Self::Valve(..) => { let y = v.map(|v| self.at(v)); (y.map(|y| y.0), y.map(|y| y.1)) }
+            Self::Valve(volts, early, power) => {
+                let per = 1.0 / volts;
+                let u: [f64; N] = std::array::from_fn(|l| ((v[l] + early) * per).clamp(-200.0, f64::INFINITY));
+                let e: [f64; N] = exp(std::array::from_fn(|l| -u[l].abs().min(700.0)));
+                let more = ln_1p(e);
+                let w: [f64; N] = std::array::from_fn(|l| volts * (u[l].max(0.0) + more[l]) + 0.0 * u[l]);
+                let up = ln(w);
+                let y: [f64; N] = exp(std::array::from_fn(|l| power * up[l]));
+                (y, std::array::from_fn(|l| power * y[l] / w[l] * if u[l] > 0.0 { 1.0 } else { e[l] } / (1.0 + e[l])))
+            }
+            Self::Limit(_) => { let y = v.map(|v| self.at(v)); (y.map(|y| y.0), y.map(|y| y.1)) }
             Self::Mean(..) => unreachable!("it needs to know where it was"),
             Self::Swept => (*v, [1.0; N]),
         }
@@ -140,6 +150,33 @@ fn ln_cosh(u: f64) -> f64 {
     far + (-2.0 * far).exp().ln_1p() - std::f64::consts::LN_2
 }
 
+/// The logarithm of 1 and each of these, from 0 to 1.
+#[inline]
+fn ln_1p<const N: usize>(x: [f64; N]) -> [f64; N] {
+    std::array::from_fn(|l| {
+        let s = x[l] / (2.0 + x[l]);
+        let t = s * s;
+        let mut y = 1.0 / 33.0;
+        for d in [31.0, 29.0, 27.0, 25.0, 23.0, 21.0, 19.0, 17.0, 15.0, 13.0, 11.0, 9.0, 7.0, 5.0, 3.0, 1.0] { y = y * t + 1.0 / d }
+        2.0 * s * y
+    })
+}
+/// The logarithm of each of these, which are above 0. What is no number stays none.
+#[inline]
+fn ln<const N: usize>(x: [f64; N]) -> [f64; N] {
+    std::array::from_fn(|l| {
+        // so many times 2, and what is left between the root of a half and that of 2
+        const HALF: i64 = 0x3fe6_a09e_667f_3bcd;
+        let bits = x[l].to_bits() as i64;
+        let twos = (bits - HALF) >> 52;
+        let left = f64::from_bits((bits - (twos << 52)) as u64);
+        let s = (left - 1.0) / (left + 1.0);
+        let t = s * s;
+        let mut y = 1.0 / 21.0;
+        for d in [19.0, 17.0, 15.0, 13.0, 11.0, 9.0, 7.0, 5.0, 3.0, 1.0] { y = y * t + 1.0 / d }
+        twos as f64 * std::f64::consts::LN_2 + 2.0 * s * y + (x[l] - x[l])
+    })
+}
 /// e to each of these, within -700 to 700, to about 1 in 10^15. Plain sums, so that the compiler can do several at once.
 #[inline]
 fn exp<const N: usize>(x: [f64; N]) -> [f64; N] {
@@ -199,14 +236,21 @@ mod tests {
 
     #[test]
     fn several_at_once_are_the_same() {
-        for curve in [Curve::Pair(0.0517), Curve::Diode(0.045), Curve::Diode(0.02585)] {
+        for curve in [Curve::Pair(0.0517), Curve::Diode(0.045), Curve::Diode(0.02585), Curve::Valve(0.3037, 0.4648, 1.4534), Curve::Valve(1.47, 0.0, 1.4707)] {
             for i in -4000..4000 {
                 let v = i as f64 * 1e-3;
                 let ((a, b), (c, d)) = (curve.at(v), curve.at_all(&[v, 0.0]));
                 assert!((a - c[0]).abs() <= 1e-13 * (1.0 + a.abs()) && (b - d[0]).abs() <= 1e-13 * (1.0 / curve.volts() + b.abs()), "{curve:?} at {v}: {a} {b}, {c:?} {d:?}");
             }
         }
-        let (amps, slope) = Curve::Diode(0.045).at_all(&[f64::NAN]);
-        assert!(amps[0].is_nan() && slope[0].is_nan());
+        for curve in [Curve::Diode(0.045), Curve::Valve(0.3, 0.5, 1.45)] {
+            let (amps, slope) = curve.at_all(&[f64::NAN]);
+            assert!(amps[0].is_nan() && slope[0].is_nan());
+        }
+        for v in [-1e9, -70.0, 90.0, 1e4] {
+            let (curve, near) = (Curve::Valve(0.3, 0.5, 1.45), |a: f64, b: f64| (a - b).abs() <= 1e-12 * a.abs());
+            let ((a, b), (c, d)) = (curve.at(v), curve.at_all(&[v]));
+            assert!(near(a, c[0]) && near(b, d[0]), "at {v}: {a} {b}, {c:?} {d:?}");
+        }
     }
 }
