@@ -5,40 +5,51 @@
 here="$2" at=${2%/Applications/Vintage Synths} archive="$(cd "$(dirname "$0")" && pwd)/files.tar.xz"
 [ "$at" != "$2" ] || { echo "not the folder that was expected: $2" >&2; exit 1; }
 new="$here/.new" old="$here/.old" list="$here/Installed.txt" wanted=".wanted"
-trap 'rm -rf "$here/.chosen" "$new" "$old"' EXIT
-rm -rf "$new" "$old"
 umask 022
+# App/Vintage Synths.app goes here, Components/X.component and VST3/X.vst3 to the plug-ins
+place() { case "$1" in App/*) echo "$here/${1#App/}" ;; *) echo "$at/Library/Audio/Plug-Ins/$1" ;; esac; }
+# after a run that was cut off, this one or an earlier: what was moved out of the way and not replaced goes back
+clear() {
+  for was in "$old"/App/* "$old"/Components/* "$old"/VST3/*; do
+    [ -e "$was" ] || continue
+    to=$(place "${was#"$old/"}"); [ -e "$to" ] || mv "$was" "$to" || { echo "$to is in $old" >&2; rm -rf "$here/.chosen" "$new"; return 1; }
+  done
+  rm -rf "$here/.chosen" "$new" "$old"
+}
+trap clear EXIT; trap 'exit 1' HUP INT TERM
+chosen=$(cat "$here"/.chosen/* 2>/dev/null)
+clear || exit 1
 mkdir -p "$new" "$old" || exit 1
-cat "$here"/.chosen/* > "$new/$wanted" 2>/dev/null
+[ -z "$chosen" ] || printf '%s\n' "$chosen" > "$new/$wanted"
 
 if [ -s "$new/$wanted" ]; then
   /usr/bin/tar -x -p -o -f "$archive" -C "$new" -T "$new/$wanted" || { echo "the files could not be unpacked; the version that was here stays" >&2; exit 1; }
-  # App/Vintage Synths.app goes here, Components/X.component and VST3/X.vst3 to the plug-ins
-  place() { case "$1" in App/*) echo "$here/${1#App/}" ;; *) echo "$at/Library/Audio/Plug-Ins/$1" ;; esac; }
   while IFS= read -r one; do [ -f "$new/$one/Contents/Info.plist" ] || { echo "$one is not in the archive" >&2; exit 1; }; done < "$new/$wanted"
   failed=0
   while IFS= read -r one; do
     to=$(place "$one"); mkdir -p "$(dirname "$to")" "$(dirname "$old/$one")"
-    if [ -e "$to" ] && ! mv "$to" "$old/$one"; then echo "could not replace $to" >&2; failed=1; continue; fi
-    if mv "$new/$one" "$to"; then echo "$one" >> "$list"
-    else echo "could not install $to" >&2; failed=1; rm -rf "$to"; [ ! -e "$old/$one" ] || mv "$old/$one" "$to"; fi
+    if { [ -e "$to" ] || [ -L "$to" ]; } && ! mv "$to" "$old/$one"; then echo "could not replace $to" >&2; failed=1; continue; fi
+    if mv "$new/$one" "$to"; then echo "$one" >> "$new/.done"
+    else echo "could not install $to" >&2; failed=1; rm -rf "$to"; fi   # clear puts the old one back
   done < "$new/$wanted"
-  sort -u -o "$list" "$list"
+  # a new file in its place, which everyone can read: the uninstaller starts without an administrator's rights. A link there isn't followed
+  { [ -L "$list" ] || cat "$list" 2>/dev/null; cat "$new/.done" 2>/dev/null; } | sort -u > "$new/.list" && mv -f "$new/.list" "$list" || { echo "could not write $list" >&2; exit 1; }
   [ "$failed" = 0 ] || exit 1
 fi
 
 # Versions up to 0.3.0 were a package for each plug-in and format, with macOS's own record. Where the list has the plug-in now, that record goes.
-# They also installed CLAPs. Left there, those would be opened in place of the newer VST3s, so they go too: the record says which are ours.
+# They also installed CLAPs. Left there, those would be opened in place of the newer VST3s, so each goes once its VST3 is here: the record says which are ours.
 for pkg in $(pkgutil --volume "${at:-/}" --pkgs 2>/dev/null | grep -E '^dev\.dpvy\.vintage-synths\.([a-z0-9]+\.(clap|component|vst3)|app)$'); do
   name=$(pkgutil --volume "${at:-/}" --only-dirs --files "$pkg" | grep -E -m 1 '^[^/]+\.(clap|component|vst3|app)$')
   [ -n "$name" ] || continue
   case "$name" in
     *.clap)
+      grep -qxF "VST3/${name%.clap}.vst3" "$list" 2>/dev/null || continue
       f="$at/Library/Audio/Plug-Ins/CLAP/$name"
       if [ -e "$f" ]; then case "$(defaults read "$f/Contents/Info" CFBundleIdentifier 2>/dev/null)" in dev.dpvy.*) rm -rf "$f" ;; esac; fi
       # the record stays with one that couldn't be removed, for the uninstaller
       [ ! -e "$f" ] || continue ;;
-    *) grep -qE "^(App|Components|VST3)/$name\$" "$list" 2>/dev/null || continue ;;
+    *) grep -qxF -e "App/$name" -e "Components/$name" -e "VST3/$name" "$list" 2>/dev/null || continue ;;
   esac
   pkgutil --volume "${at:-/}" --forget "$pkg" >/dev/null 2>&1
 done

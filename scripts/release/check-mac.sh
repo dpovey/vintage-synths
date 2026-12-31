@@ -41,6 +41,17 @@ put_in "$S" $c1.vst3 $c2.component
 [[ "$(cd "$L" && print -l */*)" == "Components/$two.component"$'\n'"VST3/$one.vst3" && ! -e "$S/Applications/Vintage Synths/Vintage Synths.app" ]] && ok "only what was ticked" || fail "not only what was ticked: $(cd "$L" && print -l */*)"
 touch "$L/VST3/$one.vst3/old"; put_in "$S" $c1.vst3 app
 [[ ! -e "$L/VST3/$one.vst3/old" && $(wc -l < "$S/Applications/Vintage Synths/Installed.txt") -eq 3 ]] && ok "an older copy is replaced, and the list keeps what was there" || fail "installing over an older copy"
+[[ "$(stat -f%Lp "$S/Applications/Vintage Synths/Installed.txt")" == 644 ]] && ok "everyone can read the list" || fail "the uninstaller couldn't read the list of an installation for everyone"
+kb=$(grep -o 'installKBytes="[0-9]*"' "$X/Distribution" | tr -dc '0-9\n' | awk '{ s += $1 } END { print s }'); was=$(du -sk "$P" "$A" | awk '{ s += $1 } END { print s }')
+(( kb > was * 9 / 10 && kb < was * 11 / 10 )) && ok "it says that it needs $(( kb / 1000 )) MB" || fail "it says that it needs $kb KB, and takes $was"
+# cut off between taking the old copy away and putting the new one there; then a run with other choices
+mkdir -p "$S/Applications/Vintage Synths/.old/VST3"; mv "$L/VST3/$one.vst3" "$S/Applications/Vintage Synths/.old/VST3/"; put_in "$S" $c2.component
+[[ -e "$L/VST3/$one.vst3/Contents/Info.plist" ]] && ok "a run that was cut off is put right by the next" || fail "a run that was cut off loses a plug-in"
+# a place that can't be written to
+touch "$L/VST3/$one.vst3/old"; chmod 555 "$L/VST3"
+if put_in "$S" $c1.vst3 2>/dev/null; then fail "it says it replaced a plug-in that it couldn't"
+else chmod 755 "$L/VST3"; [[ -e "$L/VST3/$one.vst3/old" ]] && ok "what it can't replace stays" || fail "what it couldn't replace is gone"; fi
+chmod 755 "$L/VST3"
 touch "$L/VST3/$one.vst3/old"; whole="$X/common.pkg/Scripts/files.tar.xz"; mv "$whole" "$X/whole"; head -c 3000000 "$X/whole" > "$whole"
 if put_in "$S" 2>/dev/null; then fail "a damaged archive counts as installed"
 else [[ -e "$L/VST3/$one.vst3/old" && -z "$(print "$S/Applications/Vintage Synths"/.(new|old|chosen)(N))" && ! -e "$L/VST3/$two.vst3" ]] && ok "a damaged archive leaves the older copy" || fail "a damaged archive left a mess"; fi
@@ -48,6 +59,10 @@ mv "$X/whole" "$whole"
 # not ours, though the list has them: another maker's, and one outside the folders
 cp -R "$L/VST3/$one.vst3" "$L/VST3/Theirs.vst3"; plutil -replace CFBundleIdentifier -string com.example.theirs "$L/VST3/Theirs.vst3/Contents/Info.plist"; mkdir "$S/Outside.vst3"
 print -l VST3/Theirs.vst3 VST3/../../../../Outside.vst3 >> "$S/Applications/Vintage Synths/Installed.txt"
+chmod 000 "$S/Applications/Vintage Synths/Installed.txt"
+if HOME="$S" "$S/Applications/Vintage Synths/Uninstall.command" --yes --mine > "$X/uninstall.txt" 2>&1; then fail "the uninstaller says it is done without having read the list"
+else [[ -e "$L/VST3/$one.vst3" && -e "$S/Applications/Vintage Synths/Installed.txt" ]] && ok "without its list the uninstaller leaves everything" || fail "without its list the uninstaller removed something"; fi
+chmod 644 "$S/Applications/Vintage Synths/Installed.txt"
 HOME="$S" "$S/Applications/Vintage Synths/Uninstall.command" --yes --mine > "$X/uninstall.txt" || fail "the uninstaller: $(tail -1 "$X/uninstall.txt")"
 [[ "$(cd "$L" && print -l */*(N))" == VST3/Theirs.vst3 && -d "$S/Outside.vst3" && ! -e "$S/Applications/Vintage Synths" ]] && ok "the uninstaller takes out ours and nothing else" || fail "the uninstaller: $(cat "$X/uninstall.txt")"
 rm -rf "${S:?}"

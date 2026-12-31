@@ -22,6 +22,7 @@ clear_from() {
   local here="${at%/}/Applications/Vintage Synths"
   # a line is App/, Components/ or VST3/ and the name of one bundle: nothing else is touched, whatever is in the list
   if [[ -f "$here/Installed.txt" ]]; then
+    [[ -r "$here/Installed.txt" ]] || { echo "Could not read $here/Installed.txt, so nothing was removed from ${at%/}/."; failed=1; return; }
     while IFS= read -r one; do
       [[ $one =~ '^(App/[^/]+\.app|Components/[^/]+\.component|VST3/[^/]+\.vst3)$' ]] || continue
       [[ $one == App/* ]] && f="$here/${one#App/}" || f="${at%/}/Library/Audio/Plug-Ins/$one"

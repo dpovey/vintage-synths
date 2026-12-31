@@ -19,6 +19,7 @@ D=${1:-target/release-mac}; mkdir -p "$D"; D=${D:A} OUT="${D:A}/out" J=${JOBS:-6
 ID=dev.dpvy.vintage-synths NOTARY_PROFILE=${NOTARY_PROFILE:-vintage-synths}
 SECONDS=0; step() { printf '%-70s %4d s\n' "$1" $SECONDS; }
 v=$(version); plugins=(plugins/*/bundle.env(:h:t))
+command -v xz >/dev/null || { echo "FAIL this needs xz: brew install xz" >&2; exit 1; }
 [[ $v == <->.<->.<-> ]] || { echo "FAIL Cargo.toml's version $v is not three numbers" >&2; exit 1; }
 
 # what there is to sign with
@@ -115,9 +116,11 @@ installer_for() {
   part() {
     mkdir "$W/chosen/$1"; echo "$2" > "$W/chosen/$1/$1"
     pkgbuild --quiet --root "$W/chosen/$1" --identifier "$ID.pick.$1" --version $v --min-os-version 11.0 --install-location "/Applications/Vintage Synths/.chosen" "$W/parts/$1.pkg"
-    # what it takes on the disk is the bundle's size, not the small file's
+    # what it takes on the disk is the bundle's size, not the small file's; productbuild reads it from here
     kb=$(du -sk "$O/$2" | cut -f1)
-    choices+="<pkg-ref id=\"$ID.pick.$1\" version=\"$v\" installKBytes=\"$kb\">$1.pkg</pkg-ref>"
+    pkgutil --expand "$W/parts/$1.pkg" "$W/part"; sed -i '' -E "s/installKBytes=\"[0-9]+\"/installKBytes=\"$kb\"/" "$W/part/PackageInfo"
+    pkgutil --flatten "$W/part" "$W/parts/$1.pkg"; rm -rf "$W/part"
+    choices+="<pkg-ref id=\"$ID.pick.$1\" version=\"$v\">$1.pkg</pkg-ref>"
   }
   choices+="<choice id=\"app\" title=\"Vintage Synths, the app\" description=\"Plays the synths without other music software.\"><pkg-ref id=\"$ID.pick.app\"/></choice>"
   part app "App/Vintage Synths.app"

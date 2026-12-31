@@ -1,0 +1,58 @@
+# Builds both Mac installers, unsigned, and really installs and removes each on a Mac with its processor. Publishes nothing.
+# By hand: Actions > Mac installers > Run workflow. By itself when what makes or unpacks them changes.
+name: Mac installers
+on:
+  push:
+    paths: [scripts/release/mac.sh, scripts/release/mac/**, scripts/bundles.sh, .github/workflows/mac-installers.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mac-installers-${{ github.ref }}
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        arch: [arm64, x86_64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: command -v xz || brew install xz
+      - run: ARCHES=${{ matrix.arch }} SIGN=no JOBS=3 scripts/release/mac.sh "$RUNNER_TEMP/made"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-${{ matrix.arch }}
+          path: ${{ runner.temp }}/made/out/*/*.pkg
+          retention-days: 3
+  install:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { on: macos-26, arch: arm64, other: x86_64 }
+          - { on: macos-15-intel, arch: x86_64, other: arm64 }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: made
+      # kept between runs: each download from the release page counts as a visitor's
+      - id: old
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: old.pkg
+          key: mac-0.3.0
+          enableCrossOsArchive: true
+      - if: steps.old.outputs.cache-hit != 'true'
+        run: curl -sfL -o old.pkg https://github.com/dpovey/vintage-synths/releases/download/v0.3.0/vintage-synths-0.3.0-mac.pkg
+      - run: echo "a2027295171e5af69614746025e2a56ed66828bf79e7d1adfede050d56ca6ab9  old.pkg" | shasum -a 256 -c
+      - run: scripts/release/mac/try.sh made/mac-${{ matrix.arch }}/*/*.pkg old.pkg made/mac-${{ matrix.other }}/*/*.pkg
