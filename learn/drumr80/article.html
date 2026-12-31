@@ -34,15 +34,15 @@
 
 <h2 id="special">What makes it special</h2>
 <ul class="key">
-<li><strong>Drums that ring.</strong> Bass drum, snare, toms, congas, rim shot and claves are all one small circuit with different values. It is struck like a bell and rings by itself; no oscillator runs. <a href="#bass">The circuit</a>.</li>
-<li><strong>A bass drum that can last.</strong> DECAY feeds the ringing back into itself, and stretches it from {bassDecay.least:-1} to {bassDecay.most:-1} ms.[^bench] <a href="#bass">The circuit</a>.</li>
+<li><strong>Drums that ring.</strong> Bass drum, toms, congas, rim shot, claves and the snare’s shell are all one small circuit with different values. It is struck like a bell and rings by itself; no oscillator runs. <a href="#bass">The circuit</a>.</li>
+<li><strong>A bass drum that can last.</strong> DECAY feeds the ringing back into itself, and stretches it from {bassDecay.least:-1} to {bassDecay.most:-1} ms, counted until a tenth is left.[^bench] <a href="#bass">The circuit</a>.</li>
 <li><strong>Metal without metal.</strong> Cymbal and hi-hats are six square waves that fit no scale, filtered until only the clash of their overtones is left. <a href="#metal">The circuit</a>.</li>
-<li><strong>One hiss for everything.</strong> Snare, clap, maracas and low tom share the noise of a single transistor that Roland picked for it. <a href="#noise">The circuit</a>.</li>
+<li><strong>One hiss for all the noise.</strong> Snare, clap, maracas and toms share the noise of a single transistor that Roland picked for it. <a href="#noise">The circuit</a>.</li>
 <li><strong>A hand clap in four strokes.</strong> A saw wave opens the noise again and again within 31 ms, and a second envelope adds the room. <a href="#clap">The circuit</a>.</li>
 </ul>
 
 <h2 id="overview">The whole of it</h2>
-<svg class="blocks" viewBox="0 0 860 330" role="group" aria-label="How the parts are joined: a trigger strikes ringing circuits for bass drum, toms, rim shot and claves; noise feeds snare drum, low tom, hand clap and maracas; six oscillators feed cow bell, cymbal and hi-hats; all go to the mixer">
+<svg class="blocks" viewBox="0 0 860 330" role="group" aria-label="How the parts are joined: a trigger strikes ringing circuits for bass drum, toms, rim shot and claves; noise feeds snare drum, toms, hand clap and maracas; six oscillators feed cow bell, cymbal and hi-hats; all go to the mixer">
 <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
 <path class="hot" d="M142 51H371"/><path class="hot" d="M190 51V139H371"/><path class="hot" d="M190 139V239H371"/><path class="sound" d="M312 171H371"/><path class="sound" d="M342 171V70H371"/><path class="sound" d="M312 271H371"/><path class="sound" d="M602 56H640V155H691"/><path class="sound" d="M602 155H691"/><path class="sound" d="M602 255H640V155H691"/><path class="sound" d="M802 155H834"/>
 <g><a href="#trigger"><rect x="12" y="21" width="130" height="60" rx="4"/><text x="77" y="47">Trigger</text><text x="77" y="66" class="v">pulse, accent</text></a></g>
@@ -61,24 +61,24 @@
 <figure data-sheet="trigger" data-title="Trigger and accent"><figcaption>A plain step, then an accented one. The bass drum’s gate is drawn, Q39 and Q40; each of the eleven channels has its own. IC2 makes a second pulse for the cow bell, the cymbal and the hi-hats.</figcaption></figure>
 
 <h2 id="bass">Bass drum</h2>
-<p>IC12 has two capacitors and a resistor to ground in its feedback, bridged by a large resistor: a <em>bridged T</em>. Such an amplifier is close to oscillating. Struck by a pulse, it rings at one pitch and dies away. The capacitors and the T’s leg to ground set the pitch.</p>
+<p>IC12 has two capacitors and a resistor to ground in its feedback, bridged by a large resistor: a <em>bridged T</em>. Such an amplifier is close to oscillating. Struck by a pulse, it rings at one pitch and dies away. The capacitors and both resistors set the pitch; the drums vary it through the resistor to ground, the T’s leg.</p>
 <p>The bass drum adds three things:</p>
 <ol>
-<li><strong>The attack.</strong> For {bass.held:1} ms Q43 shorts most of the T’s leg, and the pitch starts more than an octave high. When Q43 lets go, a second small blow follows through C39.</li>
+<li><strong>The attack.</strong> For {bass.held:1} ms Q43 shorts most of the T’s leg. A smaller leg means a higher pitch, so the drum starts more than an octave up. When Q43 lets go, a second small blow follows through C39.</li>
 <li><strong>DECAY.</strong> A second amplifier sends the ringing back into the T.</li>
-<li><strong>The sigh.</strong> As the drum fades its pitch sinks, by {sigh.plain:0} semitone at the longest decay and by {sigh.hard:0} when accented.[^bench] While the swing is large, it pulls Q43 into conducting a little, and that shortens the T’s leg.</li>
+<li><strong>The sigh.</strong> As the drum fades its pitch sinks, by {sigh.plain:0} semitone at the longest decay and by {sigh.hard:0} when accented.[^bench] While the swing is large, it pulls Q43 into conducting a little, which makes the leg smaller and the pitch higher.</li>
 </ol>
 <figure data-sheet="bass" data-title="Bass drum"><figcaption>The bass drum. The T is around IC12 at the top. <a href="#bass" data-try='{"fig":"bass","at":{"BASS DECAY":1}}'>Turn DECAY up</a> for the long one, or <a href="#bass" data-try='{"fig":"bass","values":{"R165":100000},"at":{"BASS DECAY":1}}'>make R165 larger</a> to tune it lower.</figcaption></figure>
 <p>TONE is only a treble filter for the click. The original has no knob for pitch.</p>
 
 <h2 id="toms">Toms and congas</h2>
 <p>The same T, with its leg in the player’s hands: TUNING. A switch takes C77 out, and the tom becomes a conga more than an octave higher. The three pairs differ in values; the low one is drawn.[^notes p. 8]</p>
-<p>D80 and D81 shorten the leg while the swing is large. An accented tom starts at {tom.hardStart:0} Hz and settles at {tom.mid:0}.[^bench] They are germanium diodes, which conduct from a few tenths of a volt.</p>
+<p>D80 and D81 make the leg smaller while the swing is large. An accented tom starts at {tom.hardStart:0} Hz and settles at {tom.mid:0}.[^bench] They are germanium diodes, which conduct from a few tenths of a volt.</p>
 <figure data-sheet="tom" data-title="Low tom and low conga"><figcaption>Low tom and low conga. The lower half adds a rumble of noise to the tom, for “artificial reveberation”, as the service notes spell it.[^notes p. 6]</figcaption></figure>
 
 <h2 id="rim">Rim shot and claves</h2>
 <p>The claves are one T at {claves.hz:-1} Hz with extra feedback. The rim shot is two, at {rim.low:0} and {rim.high:-1} Hz,[^bench] and it brings in the machine’s second idea, the chopper.</p>
-<p>Q62 has the tones at its base and an envelope at its collector. It is on or off, with little between: when the tones rise, it pulls the envelope to ground; when they fall, it lets go. What comes out is as loud as the envelope and has hard edges, whatever came in. Roland calls it a “swing type VCA” and wants its “many high harmonic components”.[^notes p. 6] It costs one transistor and a diode. The snare’s wires, the cow bell, the cymbal and the hi-hats all use it.</p>
+<p>Q62 has the tones at its base and an envelope at its collector, which is a voltage that jumps up and dies away. It is on or off, with little between: when the tones rise, it pulls the envelope to ground; when they fall, it lets go. What comes out is as loud as the envelope and has hard edges, whatever came in. Roland calls it a “swing type VCA” and wants its “many high harmonic components”.[^notes p. 5] It costs one transistor and a diode. The snare’s wires, the maracas, the cow bell, the cymbal and the hi-hats all use it.</p>
 <figure data-sheet="rim" data-title="Rim shot and claves"><figcaption>Rim shot and claves. Q74 shorts LEVEL whenever neither plays, so that nothing leaks.</figcaption></figure>
 
 <h2 id="noise">Noise</h2>
@@ -93,11 +93,11 @@
 <h2 id="clap">Hand clap and maracas</h2>
 <p>The noise first goes through a T that hardly rings but favours the range around 1 kHz. Then it takes two ways:</p>
 <ul>
-<li><strong>The hands.</strong> C144 is emptied, fills, and is emptied again: a saw. It opens IC22, which is loudest just after each drop. The drops come at 0, {clap.second:0}, {clap.third:0} and {clap.last:0} ms.[^bench] The last is out of step on purpose: the comparators cut the third stroke short when their 30 ms are over, and the fourth rings out.[^notes p. 6]</li>
+<li><strong>The hands.</strong> The voltage on C144 is pulled down to −15 V, climbs, and is pulled down again: a saw. It opens IC22, which is loudest just after each drop. The drops come at 0, {clap.second:0}, {clap.third:0} and {clap.last:0} ms.[^bench] The last is out of step on purpose: the comparators cut the third stroke short when their 30 ms are over, and the fourth rings out.[^notes p. 6]</li>
 <li><strong>The room.</strong> Q70 lets the same noise through with an envelope that swells and fades behind the hands.</li>
 </ul>
-<figure data-sheet="clap" data-title="Hand clap"><figcaption>The hand clap: sound above, timing below. A larger C144 spreads the hands out.</figcaption></figure>
-<p>The maracas share the clap’s knob and output. Their noise comes in slowly: it swells for about 20 ms and then stops, which is the bead’s swing and its landing.</p>
+<figure data-sheet="clap" data-title="Hand clap"><figcaption>The hand clap: sound above, timing below. A larger C144 spreads the hands out, until one fewer fits into the 30 ms.</figcaption></figure>
+<p>The maracas share the clap’s knob and output. Their noise swells for {maracas.swell:0} ms and then stops, like beads that swing and land.</p>
 <figure data-sheet="maracas" data-title="Maracas"><figcaption>The maracas. C134 is emptied slowly through R341 and filled quickly through D66.</figcaption></figure>
 
 <h2 id="metal">Six oscillators for all the metal</h2>
@@ -106,11 +106,11 @@
 <figure data-sheet="metal" data-title="Six oscillators and two bands"><figcaption>The oscillators and the two bands. Both filters are bridged Ts again.</figcaption></figure>
 
 <h3 id="bell">Cow bell</h3>
-<p>Two of the oscillators, a chopper for each, and a T that brings out the range between. C9 first empties quickly into C34, then both empty slowly: a knock and a ring.</p>
+<p>Two of the oscillators go through a chopper each and then through a T that favours the range just above them. C9 first empties quickly into C34, then both empty slowly: a knock and a ring.</p>
 <figure data-sheet="bell" data-title="Cow bell"><figcaption>The cow bell.</figcaption></figure>
 
 <h3 id="cymbal">Cymbal</h3>
-<p>Three choppers, three envelopes: a short one for the stick and a longer one, both on the high band, and the long ring on the low band. DECAY turns the ring; TONE balances the first against the other two.</p>
+<p>The cymbal has three choppers with an envelope each: a short one for the stick and a longer one, both on the high band, and the long ring on the low band. DECAY sets how long the ring lasts; TONE balances the first against the other two.</p>
 <figure data-sheet="cymbal" data-title="Cymbal"><figcaption>The cymbal. Its three envelopes start together at Q19.</figcaption></figure>
 
 <h3 id="hats">Hi-hats</h3>
@@ -119,7 +119,7 @@
 
 <h2 id="mixer">Mixer</h2>
 <p>A resistor for each voice sets its share. The bass drum’s is the smallest, 22 kΩ, and so its share the largest; the metal voices have 47 and 56 kΩ. Each hangs on a switch in the voice’s own output socket, so a voice with a plug in it leaves the mix.[^notes]</p>
-<figure data-sheet="mixer" data-title="Mixer"><figcaption>The mixer. Left out: the circuit that mutes the output when the power comes and goes.</figcaption></figure>
+<figure data-sheet="mixer" data-title="Mixer"><figcaption>The mixer. Left out: the circuit that mutes the output when the power comes and goes, and two diodes that protect it.</figcaption></figure>
 
 <h2 id="listen">Hear the drawings</h2>
 <div id="hear"><div class="steps" role="group" aria-label="Pattern"></div><p class="go"><button type="button" class="play" aria-pressed="false">Play</button><span class="tell" role="status"></span></p><div class="controls"></div></div>
@@ -127,9 +127,9 @@
 
 <h2 id="history">History</h2>
 <p>Roland’s president Ikutaro Kakehashi and the musician Don Lewis wanted “an inexpensive, realistic-sounding drum machine”, Kikumoto recalls. “I proposed creating a Drum Synthesizer”.[^kikumoto] Kikumoto designed the bass drum and the clap himself;[^cdm] Hiro Nakamura did the voice circuits, modelled at first on a System 700 modular synthesizer.[^story] Lewis had asked for the knobs: “I wanted all of those controls on the outside where you could reach and change them.”[^lewis]</p>
-<p>It was meant for making demos.[^story] Yellow Magic Orchestra had one on stage in Tokyo in December 1980, before its launch.[^ymo][^kikumoto] A British magazine wrote in 1983 that it was “adored by studios because it has separate outputs”, and called its snare “a useless ‘ping’”.[^onetwo]</p>
-<p>In 1982 it carried two hits. Marvin Gaye programmed his for “Sexual Healing”; his engineer remembers first hearing it when “it was literally just the TR-808”.[^gaye] For Afrika Bambaataa’s “Planet Rock”, Arthur Baker answered an advertisement: “Man with drum machine, 20 dollars a session.”[^baker]</p>
-<p>By then Roland had stopped making it, or soon would. Used ones were cheap, and producers found what a long DECAY could do in place of a bass guitar. Several are named as the first (<a href="#disagree">below</a>). Kikumoto says that the long decay had been argued over in the company: “people who preferred acoustic drums said the long decay wasn’t needed.”[^cdm]</p>
+<p>It was meant for making demos.[^story] Yellow Magic Orchestra had one on stage in Tokyo in December 1980,[^ymo][^vinyl] just before it “officially launched”, says Kikumoto.[^kikumoto] A British magazine wrote in 1983 that it was “adored by studios because it has separate outputs”.[^onetwo]</p>
+<p>In 1982 it carried two hits. Marvin Gaye had programmed his with his drummer for “Sexual Healing”; his engineer, Mike Butcher, remembers first hearing the song when “it was literally just the TR-808”.[^gaye] For Afrika Bambaataa’s “Planet Rock”, Arthur Baker answered an advertisement: “Man with drum machine, 20 dollars a session.”[^baker]</p>
+<p>By then Roland had stopped making it, or soon would. Used ones often sold for less than $100,[^wikipedia] and producers found what a long DECAY could do in place of a bass guitar. Several are named as the first (<a href="#disagree">below</a>). Kikumoto says that the long decay had been argued over in the company: “people who preferred acoustic drums said the long decay wasn’t needed.”[^cdm]</p>
 
 <h2 id="disagree">Where the sources disagree</h2>
 <p>What each says, what we took, and what decided it.</p>
@@ -138,53 +138,57 @@
 <article><h4>C140 in the clap: .0027 or .027 µF?</h4><p class="state">.027 µF. Settled</p>
 <p>The schematic prints .0027,[^notes p. 9] and a clone’s parts list copies it.[^clone] Roland’s own text says that R350 and C140 make a pulse 30 ms wide, and its diagram shows the saw starting four times.[^notes p. 6] With .027 we get {clap.window:0} ms and four starts; with .0027, {clap.printedWindow:0} ms and two.[^bench] Synthchaser’s guide to modifying the clap also has 27 nF.[^synthchaser]</p><p><button type="button" data-try='{"fig":"clap","values":{"C140":2.7e-9}}'>Try the printed value</button></p></article>
 <article><h4>R324 in the rim shot: no value printed</h4><p class="state">220 kΩ. Likely</p>
-<p>The schematic draws it without a number.[^notes p. 9] Clones use 220 kΩ,[^clone] which one builder calls a “guess”.[^strip] Roland’s table gives the rim shot 3 V plain and 10 V accented.[^notes p. 14] We get {rim.plain:1} and {rim.accent:1} V with 220 kΩ, {r324.k150:1} and {r324.k150Accent:1} with 150, {r324.k100:1} and {r324.k100Accent:1} with 100.[^bench] That leaves 150 to 220 kΩ. We took 220 because R319 beside it, which does the same for the claves, has it.</p></article>
-<article><h4>Bass drum: 49.5, 56 or 60 Hz?</h4><p class="state">All three, one after the other</p>
+<p>The schematic draws it without a number.[^notes p. 9] A clone uses 220 kΩ,[^clone] and one builder calls that a “guess”.[^strip] Roland’s table gives the rim shot 3 V plain and 10 V accented.[^notes p. 14] We get {rim.plain:1} and {rim.accent:1} V with 220 kΩ, {r324.k150:1} and {r324.k150Accent:1} with 150, {r324.k100:1} and {r324.k100Accent:1} with 100.[^bench] That leaves 150 to 220 kΩ. We took 220 because R319 beside it, which does the same for the claves, has it.</p></article>
+<article><h4>Bass drum: 49.5, 56 or 60 Hz?</h4><p class="state">All three in one stroke, by our calculation</p>
 <p>Werner, Abel and Smith calculate 49.5 Hz,[^bdpaper] Roland’s table has 56,[^notes p. 14] and Kikumoto speaks of a fundamental at 60.[^cdm] In our calculation a plain stroke is at {bass.drop:0} Hz just after the attack, {bass.early:0} after 20 ms, and settles at {bass.late:1}.[^bench] Three recorded machines settle at 50.[^findings F-420]</p></article>
+<article><h4>Does only an accented bass drum start high?</h4><p class="state">No, every one. Likely</p>
+<p>Roland’s text says that the filter’s time constant is halved “when ACCENT is present”, for 4 ms, and that the pitch is then doubled.[^notes p. 5] In the drawing nothing asks for the accent: a plain pulse of {trigger.plain:1} V is enough to turn Q41 on. We get a start at {bass.start:0} Hz for a plain stroke, and {bass.held:1} ms.[^bench] Werner, Abel and Smith have about 6 ms.[^bdpaper]</p></article>
 <article><h4>What makes the bass drum sigh?</h4><p class="state">Q43, helped by R161</p>
 <p>The same authors put it down to leakage through R161, which lets the T’s swing reach Q43.[^bdpaper] For a plain stroke we find the same: without R161 the sigh is gone. For an accented one it isn’t: {sigh.hardCut:1} of its {sigh.hard:1} semitones remain. With Q43 held off, {sigh.hardOff:1} remain.[^bench]</p></article>
 <article><h4>Snare drum: 238 and 476 Hz, or lower?</h4><p class="state">Both: early and late machines. Likely</p>
-<p>Roland’s table has 238 and 476 Hz.[^notes p. 14] A box on page 9 changes C58, C61 and R191.[^notes p. 9] With the values in the drawing we get {snare.oldLow:0} and {snare.oldHigh:0} Hz, with the changed ones {snare.low:0} and {snare.high:0}.[^bench] So the table seems to be older than the change. Three recorded machines have 172 to 186 and 327 to 340,[^findings F-448] so we took the later values.</p><p><button type="button" data-try='{"fig":"snare","values":{"C58":2.7e-8,"C61":6.8e-9,"R191":8200}}'>Try the early snare</button></p></article>
+<p>Roland’s table has 238 and 476 Hz.[^notes p. 14] A box on page 9 changes C58, C61 and R191.[^notes p. 9] With the values in the drawing we get {snare.oldLow:0} and {snare.oldHigh:0} Hz, with the changed ones {snare.low:0} and {snare.high:0}.[^bench] So the table seems to be older than the change. Three recorded machines have 172 to 186 and 327 to 340,[^findings F-620] so we took the later values. The box also removes R200 in the wires’ path, which the button below doesn’t bring back.</p><p><button type="button" data-try='{"fig":"snare","values":{"C58":2.7e-8,"C61":6.8e-9,"R191":8200}}'>Try the early snare</button></p></article>
 <article><h4>How loud is the clap’s accent?</h4><p class="state">Open; probably a misprint</p>
 <p>The table has 6 V plain and 2 V accented,[^notes p. 14] the only voice whose accent is softer. We get {clap.plain:1} and {clap.accent:1} V.[^bench] A lost digit, 12 for 2, would explain it.</p></article>
 <article><h4>How loud are the claves?</h4><p class="state">Open</p>
 <p>The table has 2.5 V plain and 8 accented.[^notes p. 14] We get {claves.plain:1} and {claves.accent:1}.[^bench] The accented stroke drives IC20 to its limits, which narrows the difference. We found no error in the drawing that would explain the plain one.</p></article>
 <article><h4>How long is the cow bell?</h4><p class="state">Open; the table is too short</p>
-<p>The table says 50 ms to a tenth.[^notes p. 14] We get {bell.decay:0},[^bench] and a recorded machine takes 122.[^findings F-384]</p></article>
+<p>The table says 50 ms to a tenth.[^notes p. 14] We get {bell.decay:0},[^bench] and a recorded machine takes 122.[^findings F-420]</p></article>
 <article><h4>R131 in the noise: 300, 330 or 100 kΩ?</h4><p class="state">100 kΩ in later machines</p>
-<p>The schematic has 300 kΩ.[^notes p. 8] The list of changes has 330 kΩ before and 100 kΩ after serial number 010600, and calls it R311,[^notes p. 15] but R311 is in the rim shot and has 10 kΩ. In sound it makes no difference.</p></article>
+<p>The schematic draws the noise twice: with 300 kΩ, and from the sixth lot on with 100.[^notes p. 8] The list of changes has 330 kΩ before and 100 after serial number 010600, and calls it R311,[^notes p. 15] but that is a resistor in the rim shot. In sound it makes no difference.</p></article>
 </div>
 <h3>The history</h3>
 <div class="cases">
-<article><h4>Were the transistors faulty?</h4><p class="state">Selected, says the parts list</p>
-<p>Kakehashi, in the film <cite>808</cite>, calls them “defective”.[^newyorker] Roland now writes: “Although they weren’t faulty, they exhibited some very particular qualities”.[^story] The parts list of 1981 has “2SC828 (R)” with “selected noise”.[^notes] A teardown found other types too: “not every TR-808 used a defective 2SC828 transistor.”[^teardown] They matter for snare, clap, maracas and low tom only.</p></article>
+<article><h4>Were the transistors faulty?</h4><p class="state">Rejects, but selected ones</p>
+<p>Kakehashi, in the film <cite>808</cite>, calls them “defective”.[^newyorker] Roland now writes that they had been “rejected as ‘out of specification’”, and that “they weren’t faulty”.[^story] The parts list of 1981 has “2SC828 (R)” with “selected noise”.[^notes] A teardown found other types too: “not every TR-808 used a defective 2SC828 transistor.”[^teardown] They matter for snare, clap, maracas and toms only.</p></article>
 <article><h4>Why did it end?</h4><p class="state">Open</p>
 <p>When the supply of those transistors ran out, say Roland and Kakehashi.[^story][^newyorker] Roland also says that “it wasn’t considered a commercial success”.[^story]</p></article>
 <article><h4>When was it sold?</h4><p class="state">Open</p>
-<p>Roland: 1980 to 1982.[^story] Wikipedia: 1980 to 1983.[^wikipedia] Chris Carter, who bought one from the first British shipment, says that it was launched in 1981.[^carter] <cite>Music Technology</cite> also has 1981, and its replacement in the winter of 1983.[^goodyer] The service notes are dated 15 June 1981.[^notes p. 1]</p></article>
+<p>Roland: 1980 to 1982.[^story] Wikipedia: 1980 to 1983.[^wikipedia] Werner, Abel and Smith: until 1984.[^bdpaper] Chris Carter, who bought one from the first British shipment, says that it was launched in 1981.[^carter] <cite>Music Technology</cite> also has 1981, and its replacement in the winter of 1983–84.[^goodyer] The service notes are dated 15 June 1981.[^notes p. 1]</p></article>
 <article><h4>Did spilled tea make the cymbal?</h4><p class="state">Doubtful</p>
-<p>Don Lewis told The Verge that Kikumoto spilled tea on a prototype, and that “it took them months to figure out how to reproduce it”.[^verge] Werner, Abel and Smith repeat it as true, on Lewis’s word.[^cypaper] In a later interview with Lewis the editor adds: “[The story is not true]”, and calls it a prank by the engineers.[^lewis] Nothing in the circuit needs an accident: the CR-78’s engineers had made cymbals from oscillators before.[^cdm]</p></article>
+<p>Don Lewis told The Verge that Kikumoto spilled tea on a prototype, and that “it took them months to figure out how to reproduce it”.[^verge] Werner, Abel and Smith repeat it as true, on Lewis’s word.[^cypaper] In a later interview with Lewis the editor adds: “[The story is not true]”, and calls it a prank by the engineers.[^lewis] Kikumoto traces such metallic tones to the engineers of Ace Electronics and of the CR-78, before the TR-808.[^cdm]</p></article>
 <article><h4>Did a reviewer hear “marching anteaters”?</h4><p class="state">Not in this machine. Settled</p>
 <p>The phrase is from a review of the LinnDrum in <cite>Keyboard</cite>, November 1982. Werner read the issue and asked its author, who had meant organ rhythm boxes.[^anteaters]</p></article>
 <article><h4>Did <cite>Keyboard</cite> call it a future standard?</h4><p class="state">No, an advertisement did. Likely</p>
-<p>Wikipedia reports a positive review.[^wikipedia] Werner gives the line, that it “will undoubtedly become the standard for rhythm machines of the future”, as Roland’s own advertisement of 1981.[^anteaters]</p></article>
+<p>Wikipedia reports a positive review.[^wikipedia] Werner gives the line, that it “will undoubtedly become the standard for rhythm machines of the future”, as Roland’s own advertisement of 1981.[^anteaters] Wikipedia’s footnote quotes the same text.</p></article>
 <article><h4>Who first played bass on the bass drum?</h4><p class="state">Open</p>
-<p><cite>The New Yorker</cite> names Strafe’s “Set It Off” of 1984, and describes Rick Rubin stretching the decay for T La Rock.[^newyorker] Kikumoto names Rubin, for playing a sample of it at different pitches.[^cdm] Roland’s own magazine credits Dynamix II, in 1987.[^douglas] These may be three different steps.</p></article>
+<p><cite>The New Yorker</cite> names Strafe’s “Set It Off” of 1984, and describes Rick Rubin stretching the decay for T La Rock.[^newyorker] Kikumoto names Rubin too: he “sampled it, set the pitch, and played it as a bass sound”.[^cdm] Roland’s own magazine credits Dynamix II, in 1987.[^douglas] These may be three different steps.</p></article>
 </div>
 
 <h2 id="ours">How Drum-R80 differs</h2>
 <p>Our plug-in calculates its drums from these circuits too, with some shortcuts. What differs from the drawings here:</p>
 <ul>
-<li><strong>R324:</strong> 100 kΩ, which makes the rim shot about twice as loud as here.</li>
-<li><strong>Hand clap:</strong> shorter than this drawing gives, and than recorded machines.[^findings F-615]</li>
-<li><strong>Snare and closed hi-hat:</strong> C51 and C63 are 0.6 and 0.55 µF where the print has 0.47, chosen to match recorded machines.[^findings F-620]</li>
-<li><strong>Claves:</strong> R313 is 420 kΩ for the printed 390.</li>
-<li><strong>Cymbal and hi-hats:</strong> turned down to 0.7 of what the circuit gives.</li>
+<li><strong>Bass drum:</strong> what Q43 does in the sigh is the formula of Werner, Abel and Smith, not a transistor.[^bdpaper]</li>
+<li><strong>Rim shot:</strong> R324 is 100 kΩ, which makes it about twice as loud as here.[^findings F-616]</li>
+<li><strong>Claves:</strong> R313 is 420 kΩ for the printed 390.[^findings F-616]</li>
+<li><strong>Hand clap:</strong> down to a tenth in 32 ms, where this drawing gives {clap.decay:0} and two recorded machines 66 and about 98.[^findings F-615]</li>
+<li><strong>Snare’s wires:</strong> fitted to a recorded machine. C51 is 0.6 µF for the printed 0.47, and there is some loss before and across it.[^findings F-620]</li>
+<li><strong>Closed hi-hat:</strong> C63 is 0.55 µF for the printed 0.47.[^findings F-615]</li>
+<li><strong>Cymbal and hi-hats:</strong> turned down to 0.7 of what the circuit gives.[^findings F-616]</li>
 <li><strong>Cow bell:</strong> its choppers are a formula.[^findings F-614]</li>
 </ul>
 
 <h2 id="checked">How this page was checked</h2>
-<p>Roland’s table says what a technician should find at each output, with LEVEL full up and the other knobs in the middle; it notes that its values are “typical and variable”.[^notes p. 14] Beside it, what the drawings give. Nothing was adjusted to fit, except the clap’s level and the cow bell’s pitches, which have trimmers, and R324.</p>
+<p>Roland’s table says what a technician should find at each output, with LEVEL and, for an accent, ACCENT full up and the other knobs in the middle; it notes that its values are “typical and variable”.[^notes p. 14] Beside it, what the drawings give. Voltages are from top to bottom. Where there are three numbers, a knob is at its lowest, middle and highest. The middle and high toms aren’t drawn, and so not listed. Set to fit were the plain clap’s level, the noise’s level and the cow bell’s pitches, which have trimmers in the original too, R324, and the oscillators’ thresholds.</p>
 <div class="wide"><table>
 <thead><tr><th scope="col" rowspan="2">Voice</th><th scope="colgroup" colspan="2">Plain / accented, V</th><th scope="colgroup" colspan="2">Pitch, Hz</th><th scope="colgroup" colspan="2">To a tenth, ms</th></tr><tr><th scope="col">Roland</th><th scope="col">Here</th><th scope="col">Roland</th><th scope="col">Here</th><th scope="col">Roland</th><th scope="col">Here</th></tr></thead>
 <tbody>
@@ -203,8 +207,8 @@
 </tbody></table></div>
 <ul>
 <li>The connections in the calculation are read off the drawing: if a wire is drawn wrong, it is calculated wrong.</li>
-<li>Every drum was also calculated with ngspice, a widely used circuit simulator, from the same parts. At the output sockets the two differ by a 100th of the sound or less, when ours takes small enough steps. The figures and the pattern take larger ones, so that you needn’t wait, which dulls the cymbal and hi-hats a little.</li>
-<li>A second reader compared every part and connection with Roland’s print.</li>
+<li>An accented stroke of every drum was also calculated with ngspice, a widely used circuit simulator, from the same parts: its first 12 ms for the cymbal, up to 120 ms for the bass drum. At the output sockets the two differ by a 100th of the sound or less, when ours takes small enough steps; in the hand clap by a 60th, because its strokes start some 10 millionths of a second apart. The figures and the pattern take larger ones, so that you needn’t wait, which dulls the cymbal and hi-hats a little.</li>
+<li>A second reader, also a program, compared every part and connection with Roland’s print, and every sentence with its source. The faults it found are corrected.</li>
 <li><strong>Not checked:</strong> we have no TR-808 to measure. The transistors and op-amps are typical ones, and the germanium diodes’ curve and the noise are our choice. The thresholds of IC1 were chosen to give the pitches that Werner, Abel and Smith published,[^cypaper] so those pitches prove nothing.</li>
 </ul>
 

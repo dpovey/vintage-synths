@@ -7,7 +7,7 @@ const JOBS = 8, turned = x => ({ ...START, at: Object.fromEntries(Object.keys(ST
 const all = Object.keys(figures).flatMap(k => [[k, START], [k, turned(0)], [k, turned(1)], ...(more[k] ?? []).map(s => [k, { ...START, ...s }]), ...(c[k] ? [...new Set(c[k].lineNets)].map(net => [k, START, net]) : [])]);
 if (mine) {
   let bad = 0;
-  all.forEach(([k, s, net], i) => { if (i % JOBS !== +mine) return; const what = `${k} ${net ?? `with the knobs at ${Object.values(s.at)[0]}`}`; try { const r = figures[k](s, net), ys = [...(r.sound ? [r.sound] : []), ...r.lines.map(l => l.y)]; if (r.trouble || (!ys.length && r.sound !== null) || ys.some(y => !y.length || y.some(v => !Number.isFinite(v)))) { bad++; console.log('FAIL', what, r.trouble); } } catch (e) { bad++; console.log('FAIL', what, e.message); } });
+  all.forEach(([k, s, net], i) => { if (i % JOBS !== +mine) return; const what = `${k} ${net ?? `with the knobs at ${Object.values(s.at)[0]}`}`; try { const r = figures[k](s, net), ys = [...(r.sound ? [r.sound] : []), ...(r.lines ?? []).map(l => l.y)]; if (r.trouble || (!ys.length && r.sound !== null) || ys.some(y => !y.length || y.some(v => !Number.isFinite(v)))) { bad++; console.log('FAIL', what, r.trouble); } } catch (e) { bad++; console.log('FAIL', what, e.message); } });
   process.exit(bad ? 1 : 0);
 }
 let bad = false; await Promise.all([...Array(JOBS).keys()].map(i => new Promise(ok => execFile(process.execPath, [fileURLToPath(import.meta.url), on, i], (e, out) => { if (e) bad = true; if (out) console.log(out.trim()); ok(); }))));

@@ -4,7 +4,7 @@ import { run } from '../engine/solver.js';
 import * as c from './circuits.js';
 
 /** A function of time from its corners [seconds, volts], and the same for ngspice. */
-export const corners = list => { let k = 0; const f = t => { if (t < list[k][0]) k = 0; while (k < list.length - 2 && t >= list[k + 1][0]) k++; const [a, u] = list[k], [b, v] = list[k + 1]; return t <= a ? u : t >= b ? v : u + (v - u) * (t - a) / (b - a); }; return Object.assign(f, { spice: `PWL(${list.map(([t, v]) => `${+t.toPrecision(9)} ${+v.toPrecision(6)}`).join('\n+ ')})` }); };
+export const corners = list => { let k = 0; const f = t => { if (t < list[k][0]) k = 0; while (k < list.length - 2 && t >= list[k + 1][0]) k++; const [a, u] = list[k], [b, v] = list[k + 1]; return t <= a ? u : t >= b ? v : u + (v - u) * (t - a) / (b - a); }; return Object.assign(f, { edges: true, spice: `PWL(${list.map(([t, v]) => `${+t.toPrecision(9)} ${+v.toPrecision(6)}`).join('\n+ ')})` }); };
 /** A recorded trace as a source; it rests at `rest` before. */
 export const trace = (y, h, rest = 0) => Object.assign(t => { const x = t / h - 1, i = Math.floor(x); return x <= 0 || i + 1 >= y.length ? rest : y[i] + (y[i + 1] - y[i]) * (x - i); }, { get spice() { return `PWL(0 ${rest}\n+ ${Array.from(y, (v, i) => `${((i + 1) * h).toPrecision(9)} ${v.toPrecision(6)}`).join('\n+ ')})`; } });
 /** Pulses of `v` volts at the times given, `wide` seconds long. */

@@ -238,13 +238,13 @@ export class Solver {
     if (!this.order2) { this.order2 = true; this.rebuild(this.hh, false); }
     return round;
   }
-  /** A step from `t - h` to `t`, in smaller ones if it doesn't settle. */
+  /** A step from `t - h` to `t`, in smaller ones if it doesn't settle, or if a source that has `edges` jumps: the second-order step overshoots after a jump, and a capacitor behind a diode would keep that. */
   advance(t, h = this.h, deep = 0) {
     const x = this.keepX ??= [], v = this.keepV ??= [];
     (x[deep] ??= new Float64Array(this.N)).set(this.x); const kv = v[deep] ??= new Float64Array(2 * this.caps.length), kb = [];
     this.caps.forEach((c, i) => { kv[2 * i] = c.v1; kv[2 * i + 1] = c.v2; }); for (const e of this.bends) kb.push(e.v, e.be, e.bc); const kf = this.flips.map(f => f.high);
-    const was = this.missed; this.step(t, deep < 6 ? 25 : 60);
-    if (this.missed === was || deep === 6) return;
+    const was = this.missed, jump = deep === 0 && this.sources.some(({ v }, i) => v.edges && Math.abs(v(t) - this.src[i + 1]) > 0.1);
+    if (!jump) { this.step(t, deep < 6 ? 25 : 60); if (this.missed === was || deep === 6) return; }
     this.missed = was; this.flips.forEach((f, i) => { f.high = kf[i]; }); this.x.set(x[deep]); this.caps.forEach((c, i) => { c.v1 = kv[2 * i]; c.v2 = kv[2 * i + 1]; }); this.bends.forEach((e, i) => { [e.v, e.be, e.bc] = kb.slice(3 * i, 3 * i + 3); });
     for (let i = 1; i <= 8; i++) { this.order2 = false; this.rebuild(h / 8, true); this.advance(t - h + i * h / 8, h / 8, deep + 1); }
     this.order2 = false; this.rebuild(h, true);
