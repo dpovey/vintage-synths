@@ -24,7 +24,7 @@ simulation 12 to 34 dB more closely than the formula that the plug-in plays (F-6
    filter 3.5 dB off. Give the ones that amplify their Early effect too, a resistor from collector to emitter of the Early voltage over the current: without it this filter rings by itself, as a stock TB-303 doesn't (F-603).
 5. **Test it** against the circuit in one piece, against the formula, and against a simulation that shares no code with it, as
    [`bass_filter_circuit.py`](../scripts/bass_filter_circuit.py) is.
-6. **Say what is emptied within a sample** (`Circuit::emptied`): a capacitor that a transistor shorts. Otherwise its voltage swings from sample to sample and hard strokes sound different (F-619). To find such a place, add a microvolt to the input:
+6. **Say what is emptied within a sample** (`Circuit::emptied`): a capacitor that a transistor shorts. Otherwise its voltage swings from sample to sample and hard strokes sound different (F-621). To find such a place, add a microvolt to the input:
    what comes out must hardly change, as in `a_microvolt_is_not_heard`.
 7. **Leave the formula as it is.** It plays while the parts are stock. Changing over what people hear is a separate decision, by ear.
 
