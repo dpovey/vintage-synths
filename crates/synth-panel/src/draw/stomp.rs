@@ -34,10 +34,11 @@ fn case(p: &Pen, r: Rect, paint: Color32) {
     }
 }
 
-fn knob(p: &Pen, m: Pos2, v: f32, hot: bool, print: Color32) {
+/// `marks`: how many spaces the scale has.
+fn knob(p: &Pen, m: Pos2, v: f32, marks: usize, hot: bool, print: Color32) {
     let g = |x: u8| Color32::from_gray(x + if hot { 16 } else { 0 });
     let dir = |v: f32| { let a = (135.0 + 270.0 * v).to_radians(); vec2(a.cos(), a.sin()) };
-    for i in 0..=10 { let d = dir(i as f32 / 10.0); p.line(m + d * (KNOB + 4.0), m + d * (KNOB + if i % 5 == 0 { 10.0 } else { 7.0 }), 1.4, print) }
+    for i in 0..=marks { let d = dir(i as f32 / marks as f32); p.line(m + d * (KNOB + 4.0), m + d * (KNOB + if i % 5 == 0 || marks < 10 { 10.0 } else { 7.0 }), 1.4, print) }
     p.shadow(Rect::from_center_size(m, Vec2::splat(2.0 * KNOB)), KNOB, 4.0, 10.0, 220);
     p.disc(m, KNOB, g(0x46), g(0x0c));
     // grooves for the fingers, on the skirt
@@ -74,7 +75,8 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
                 p.thin(m + vec2(0.0, SWITCH + 14.0), Align2::CENTER_CENTER, c.label, 12.0, true);
             }
             _ => {
-                knob(p, m, q.value(), hot, p.ink());
+                let marks = if let Kind::Rotary(names) = c.kind { names.len() - 1 } else { 10 };
+                knob(p, m, q.value(), marks, hot, p.ink());
                 p.thin(m + vec2(0.0, KNOB + 20.0), Align2::CENTER_CENTER, c.label, 13.0, true);
                 p.thin(m + vec2(0.0, KNOB + 37.0), Align2::CENTER_CENTER, &q.text(q.value()), 12.0, true);
             }

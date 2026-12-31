@@ -1,5 +1,5 @@
 //! Two samples in, one out: a linear-phase low-pass that removes what lies above the host's Nyquist frequency. And `Doubled`, for effects: there and
-//! back in two chains of all-pass filters, which delay a sound far less but turn its highest pitches.
+//! back in two chains of all-pass filters, which delay a sound far less but turn its highest pitches. `Raised` is up to three of those in a row, for circuits that clip.
 
 #[derive(Clone)]
 pub struct Decimate2 {
@@ -137,6 +137,50 @@ impl Doubled {
     }
 }
 
+/// Left and right up to a rate at which a circuit that clips folds little back, and down again: by `Doubled`, up to three times over.
+#[derive(Clone)]
+pub struct Raised {
+    sides: [[Doubled; Self::MOST]; 2],
+    doublings: usize,
+    hertz: f64,
+}
+impl Raised {
+    pub const MOST: usize = 3;
+    /// `doublings` is how many a host at 44.1 or 48 kHz needs, up to `MOST`. At double that rate it is one fewer and so on, but one is always left.
+    pub fn new(sr: f32, doublings: usize) -> Self {
+        assert!((1..=Self::MOST).contains(&doublings));
+        let fewer = if sr < 50e3 { 0 } else if sr < 100e3 { 1 } else { 2 };
+        let doublings = doublings.saturating_sub(fewer).max(1);
+        Self { sides: Default::default(), doublings, hertz: sr as f64 * (1 << doublings) as f64 }
+    }
+    /// The rate that the circuit runs at.
+    pub fn hertz(&self) -> f64 {
+        self.hertz
+    }
+    /// One sample of the host's, through as many of the circuit's as it takes.
+    #[inline]
+    pub fn through(&mut self, x: [f32; 2], mut play: impl FnMut([f32; 2]) -> [f32; 2]) -> [f32; 2] {
+        let mut v = [[0.0f32; 1 << Self::MOST]; 2];
+        for (steps, (v, x)) in self.sides.iter_mut().zip(v.iter_mut().zip(x)) {
+            v[0] = x;
+            for (d, step) in steps[..self.doublings].iter_mut().enumerate() {
+                let before = *v;
+                for i in 0..1 << d { [v[2 * i], v[2 * i + 1]] = step.up(before[i]) }
+            }
+        }
+        for i in 0..1 << self.doublings { [v[0][i], v[1][i]] = play([v[0][i], v[1][i]]) }
+        for (steps, v) in self.sides.iter_mut().zip(&mut v) {
+            for (d, step) in steps[..self.doublings].iter_mut().enumerate().rev() {
+                for i in 0..1 << d { v[i] = step.down([v[2 * i], v[2 * i + 1]]) }
+            }
+        }
+        [v[0][0], v[1][0]]
+    }
+    pub fn clear(&mut self) {
+        for s in self.sides.iter_mut().flatten() { s.clear() }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,6 +229,27 @@ mod tests {
             let got = [level(&up[N..], at), level(&up[N..], image), level(&back[N / 2..], share), level(&folded[N / 2..], share)];
             println!("{share}: {got:.2?} dB");
             assert!(got[0].abs() < 0.05 && got[1] < -80.0 && got[2].abs() < 0.05 && got[3] < -80.0, "{share}: {got:?}");
+        }
+    }
+    /// What goes up and comes back is as loud as it was, whatever the host's rate, and the two sides don't mix.
+    #[test]
+    fn raised_gives_back_what_goes_in() {
+        for (sr, doublings, times) in [(44.1e3, 3, 8), (48e3, 3, 8), (96e3, 3, 4), (192e3, 3, 2), (48e3, 2, 4), (96e3, 2, 2), (48e3, 1, 2), (192e3, 1, 2)] {
+            let mut r = Raised::new(sr, doublings);
+            assert_eq!(r.hertz(), sr as f64 * times as f64);
+            for share in [0.01, 0.2, 0.4, 0.445] {
+                r.clear();
+                let mut steps = 0;
+                let y: Vec<[f32; 2]> = (0..20_000).map(|i| {
+                    let x = (std::f64::consts::TAU * share * i as f64).sin() as f32;
+                    r.through([x, 0.0], |x| { steps += 1; [x[0], 0.5 * x[0]] })
+                }).collect();
+                assert_eq!(steps, 20_000 * times);
+                for (side, theirs) in [(0, 0.0), (1, -6.02)] {
+                    let got = level(&y[10_000..].iter().map(|y| y[side]).collect::<Vec<_>>(), share);
+                    assert!((got - theirs).abs() < 0.1, "{sr}, {doublings} doublings, {share}: {got} dB");
+                }
+            }
         }
     }
 }

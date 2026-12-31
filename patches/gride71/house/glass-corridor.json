@@ -10,8 +10,8 @@
     "osc3_shape": 0.468,
     "osc2_shape": 0.515,
     "osc1_freq": 6.6667, "osc1_sine": 0.939, "osc1_ramp": 0.136, "osc1_shape": 0.45, "osc2_freq": 7.3333,
-    "osc2_tri": 0.905, "osc3_freq": 4.6, "osc3_tri": 0.669, "attack": 0.06, "on": 0.1, "decay": 2.4, "env_level": 0.383,
-    "reverb_mix": 0.732, "reverb_level": 0.8, "pan1": 0.3, "pan2": 0.65, "level1": 0.404, "level2": 0.316,
+    "osc2_tri": 0.905, "osc3_freq": 4.6, "osc3_tri": 0.669, "attack": 0.024, "on": 0.05, "decay": 0.96, "env_level": 0.638,
+    "reverb_mix": 0.479, "reverb_level": 0.8, "pan1": 0.3, "pan2": 0.65, "level1": 0.404, "level2": 0.316,
     "fx_reverb": 1, "fx_reverb_mix": 0.3
   }
 }
