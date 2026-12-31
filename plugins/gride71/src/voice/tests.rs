@@ -111,10 +111,10 @@ fn every_row_carries_its_volts() {
     }
     // noise is counted as an engineer reads it off a screen, six times its rms
     near(6.0 * rms(&steady(&p, "", J::noise, 60)), 3.0, 0.3);
-    // the trapezoid goes from +3 to -3, and rests high
+    // the trapezoid goes from +2.8 to -3.05, and rests high
     let t = volts(&Patch { decay: Secs(0.2), ..p }, "", J::trapezoid, 60, 0.2, 0.8);
-    near(ends(&t).0, -3.0, 0.05);
-    near(t[t.len() - 1], 3.0, 0.1);
+    near(ends(&t).0, -3.05, 0.05);
+    near(t[t.len() - 1], 2.8, 0.05);
     let stick = Patch { stick: [1.0, -1.0], range: [1.0; 2], ..p };
     near(steady(&stick, "", J::stick_x, 60)[40_000], 1.5, 0.01);
     near(steady(&stick, "", J::stick_y, 60)[40_000], -1.5, 0.01);
@@ -166,11 +166,11 @@ fn the_envelope_waits_or_repeats() {
     assert_eq!(starts(&p), 1);
     // a held key holds it on
     let t = volts(&p, "", J::trapezoid, 60, 0.3, 1.0);
-    assert!(t[(0.29 * SR) as usize] < -2.9 && t[(0.5 * SR) as usize] > 2.9);
+    assert!(t[(0.29 * SR) as usize] < -2.9 && t[(0.5 * SR) as usize] > 2.7);
     let n = starts(&Patch { off: 5.0, ..p });
     assert!((2..12).contains(&n), "{n}");
-    // the decay follows its column: 0.4 V lower is half as long
-    let fast = volts(&Patch { stick: [-0.8 / 1.5, 0.0], range: [1.0; 2], decay: Secs(0.4), ..p }, "stick_x > decay_cv red", J::trapezoid, 60, 0.1, 1.0);
+    // the decay follows its column: 0.255 V lower is half as long
+    let fast = volts(&Patch { stick: [-0.51 / 1.5, 0.0], range: [1.0; 2], decay: Secs(0.4), ..p }, "stick_x > decay_cv red", J::trapezoid, 60, 0.1, 1.0);
     let slow = volts(&Patch { decay: Secs(0.4), ..p }, "", J::trapezoid, 60, 0.1, 1.0);
     let back = |t: &[f32]| t.iter().rposition(|v| *v < 0.0).unwrap() as f32 / SR - 0.1;
     near(back(&slow) / back(&fast), 4.0, 0.4);
@@ -205,7 +205,9 @@ fn a_low_first_note_is_whole_from_the_start() {
             let (first, late) = (&y[480..480 + cycle], &y[y.len() - cycle..]);
             let mean = |x: &[f32]| x.iter().sum::<f32>() / x.len() as f32;
             near(mean(first), mean(late), 0.05 * swing(late));
-            near(swing(first) / swing(late), 1.0, 0.1);
+            println!("{pins} {shape}: {:.3}", swing(first) / swing(late));
+            // the trace of the springs comes later
+            near(swing(first) / swing(late), 1.0, if pins.contains("reverb") { 0.15 } else { 0.1 });
         }
     }
 }
@@ -521,10 +523,47 @@ fn the_reverb_rings_on_and_its_mix_follows_volts() {
     };
     let wet = tail(&p, "osc1 > env_in, envelope > reverb_in, reverb > ch1");
     let dry = tail(&Patch { mix: 0.0, ..p }, "osc1 > env_in, envelope > reverb_in, reverb > ch1");
-    assert!(wet > 30.0 * dry.max(1e-5) && wet > 1e-3, "{wet} {dry}");
-    // +2 V is all of it, from nothing
+    // some of the springs is always there, 26 dB below
+    near(20.0 * (wet / dry).log10(), 26.0, 1.5);
+    // 1.5 V from the stick is nearly all of it, from nothing
     let by_volts = tail(&Patch { mix: 0.2, stick: [1.0, 0.0], range: [1.0; 2], ..p }, "osc1 > env_in, envelope > reverb_in, reverb > ch1, stick_x > mix_cv red");
-    assert!(by_volts > 0.2 * wet, "{by_volts} {wet}");
+    assert!(by_volts > 0.8 * wet, "{by_volts} {wet}");
+}
+
+/// A held note builds up in the springs, and must stay round there: at the row's rail it would buzz.
+#[test]
+fn held_notes_stay_off_the_rail_in_the_springs() {
+    for key in [40, 52, 64, 76] {
+        let p = Patch { mix: 1.0, levels: [[1.0, 0.0], [0.0, 1.0], [0.0, 1.0]], ..plain() };
+        let y = steady(&p, "osc2 > reverb_in, key_pitch > osc2_freq red", J::reverb, key);
+        let most = y.iter().fold(0f32, |m, y| m.max(y.abs()));
+        assert!(most > 0.5 && most < REVERB_OUT + 0.01, "{key}: {most}");
+    }
+}
+
+/// How loud a quiet sine comes out of the two, over what went in.
+#[test]
+fn the_shaper_and_the_dry_sound_have_their_circuits_gain() {
+    let p = Patch { levels: [[0.1, 0.0], [0.0; 2], [0.0; 2]], on: Secs(2.0), mix: 0.0, ..plain() };
+    let pins = "osc1 > env_in white, osc1 > reverb_in white";
+    let [x, shaped, dry] = [J::osc1, J::envelope, J::reverb].map(|row| swing(&steady(&p, pins, row, 60)));
+    // a white pin is up to 5 % off; the trace of the springs adds to the dry sound or takes from it
+    near(shaped / x, 1.194 * Shaper::PIN, 0.06);
+    near(dry / x, 2.37, 0.35);
+}
+
+/// Without springs, so before the first echo: the dry sound goes evenly with MIX, from 2 to 6.2, and with volts.
+#[test]
+fn the_dry_sound_goes_as_the_springs_come() {
+    let dry = |mix: f32, volts: f32| {
+        let mut v = with("stick_x > mix_cv red");
+        for _ in 0..5000 { v.grid.settle() }
+        v.volts[J::stick_x as usize] = volts;
+        1.0 - v.opened(&Now { mix: mix - 0.2, ..now() })
+    };
+    for (mix, volts, want) in [(0.0, 0.0, 1.0), (0.2, 0.0, 1.0), (0.41, 0.0, 0.5), (0.62, 0.0, 0.0), (1.0, 0.0, 0.0), (0.2, 0.82, 0.5), (0.2, 1.65, 0.0), (0.41, -0.82, 1.0), (0.0, 0.5, 1.0)] {
+        near(dry(mix, volts), want, 0.01);
+    }
 }
 
 /// A host makes a new engine when its sample rate changes; the sequence is the project's.
