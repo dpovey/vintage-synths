@@ -35,7 +35,7 @@ The whole sound path is solved part by part at each step: [`wah_circuit.rs`](../
 | Question | The sources | Ours | Why |
 |---|---|---|---|
 | Is there a buffer at the input? | the analysis draws it. The paper leaves it out of its drawing, but says that there is one and puts a simple high-pass in its place | yes | with it the circuit is 0.42, 0.44 and 0.33 dB rms from the measured pedal at heel, middle and toe; without it 0.72, 0.83 and 0.66, with the bass wrong. Boards before 1991 have none |
-| The supply | the analysis: 9 V. The paper: 8.15 V in the table for its model; it doesn't say from where | 8.15 V | closer to the measured curves at heel and toe: 0.42 and 0.33 dB rms against 0.65 and 0.46. At the middle 9 V is as close, and closer near the peak: 0.32 dB against 0.92. So it is for the level at 719 Hz: 0.3 dB low to 1.0 high, against 0.6 to 2.1 low. The measurements don't settle it |
+| The supply | the analysis: 9 V. The paper: 8.15 V in the table for its model; it doesn't say from where | 8.15 V | closer to the measured curves at heel and toe over all frequencies: 0.42 and 0.33 dB rms against 0.65 and 0.46. Its distortion is closer too, at most 1.7 dB off against 2.9. But near the peaks of middle and toe 9 V is closer: 0.32 and 0.29 dB against 0.92 and 0.41. So it is for the level at 719 Hz: 0.3 dB low to 1.0 high, against 0.6 to 2.1 low. The measurements don't settle it |
 | The buffer's transistor | the analysis's drawing: MPSA13. An older version of its parts list: MPSA18 | MPSA13 | it hardly changes the sound: a follower either way |
 | Volts at the buffer's emitter | the analysis: 3 V, with 8.6 V at the collector | 3.6 V at a supply of 9 | both can't be right with its resistors: 8.6 V means 0.4 mA through 1 k, and so near 4 V over 10 k. The collector agrees |
 | Volts elsewhere, at a supply of 9 | the analysis: 4.9 V at the first MPSA18's collector, 4.3 V at the second's base. A real Vox-type one: 4.14 and 3.64 | 4.6 and 4.4 | 4.6 is between the two, 4.4 is 0.1 V above the analysis's |
@@ -64,16 +64,16 @@ That holds for this coil and this pedal. Keen says that the Fasel coils of older
 The pot decides how the pedal feels, and nobody has published a measured one. What the sources say:
 
 - The analysis writes "Log" beside it, and has the peak at 750 Hz with the pot "at mid position".
-- Keen says that a common audio pot, with 15 % left at its middle, "comes close" but isn't quite right, and that the best candidate is "like audio, but not as extreme".
+- Keen says that an audio pot "comes close" but isn't quite right, and that the best candidate is "like audio, but not as extreme".
 
-Both ask for a gentler curve than an ordinary one, and a quarter left at the middle gives 741 Hz there. So ours is logarithmic from the toe with 25 % at the middle. By each eighth of the travel the peak is at:
+Both ask for a gentler curve than an ordinary audio pot's, which has about 15 % left at the middle, and a quarter left at the middle gives 741 Hz there. So ours is logarithmic from the toe with 25 % at the middle. By each eighth of the travel the peak is at:
 
 | Left at the middle | Heel | 1/8 | 1/4 | 3/8 | Middle | 5/8 | 3/4 | 7/8 | Toe |
 |---|---|---|---|---|---|---|---|---|---|
 | **25 %, ours** | 414 | 474 | 545 | 632 | 741 | 888 | 1099 | 1444 | 2204 Hz |
 | 15 %, an ordinary audio pot | 414 | 503 | 610 | 743 | 911 | 1125 | 1397 | 1746 | 2204 Hz |
 
-The second climbs more evenly by ear; ours has more of its movement near the toe. **This is a choice from two descriptions, not a measurement,** and the first thing to change if a real one feels different. It should be settled before a release, because it moves what automation in a project sounds like.
+The second climbs more evenly by ear; ours has more of its movement near the toe. The only evidence from a real pedal, [two recordings](#against-recordings-of-a-real-one), leans weakly the other way. **This is a choice from two descriptions, not a measurement,** and the first thing to change if a real one feels different. It should be settled before a release, because it moves what automation in a project sounds like.
 The ends are the furthest that the measured pedal reached: 0.008 and 0.999 of the pot. The analysis has the sweep from 450 Hz to 1.6 kHz; the measured pedal went to 2.2 kHz.
 
 ## Decisions
@@ -113,9 +113,9 @@ By the tests in `crates/synth-dsp/src/fx/wah_tests.rs`, `scripts/wah_circuit.py`
 - **The measured pedal:** 0.45, 0.44 and 0.35 dB rms from it at heel, middle and toe, from 20 Hz to 20 kHz. Output level at 719 Hz is 0.6 to 2.1 dB lower, if 0 dB in the paper is 1 V rms, which it doesn't say.
 - **ngspice,** a simulator that shares no code with ours: within 0.16 dB from 30 Hz to 8 kHz. The largest gap, at 8 kHz, goes away with finer steps. Tones of 0.05 to 3 V agree in level and in their second and third harmonics, and so does a tone under a pedal that goes from heel to toe in a tenth of a second, within 5 mV of a swing of 2.1 V.
 - **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places, but for the 10 pF that the solver needs inside the MPSA13.
-- **Clicks and zipping:** the pedal alone makes no sound. Rocked over its whole range twice a second by a host that moves it once a block, it puts tones beside the one that plays: 123, 89, 56 and 41 dB below it in blocks of 64, 256, 512 and 1024 samples. A smooth foot does 137, 105, 59 and 50 at the same places, so only the longest blocks add something, and that is faint.
+- **Clicks and zipping:** the pedal alone makes no sound. Rocked over its whole range twice a second by a host that moves it once a block, it puts tones beside the one that plays: 123, 89, 56 and 41 dB below it in blocks of 64, 256, 512 and 1024 samples. A smooth foot does 137, 105, 59 and 50 at the same places, so the steps add a little at every size. Up to 256 samples that stays 89 dB below the tone; at 512 most of it is the movement itself, and at 1024 the steps add 9 dB.
 - **After a silence** the pedal is where the foot went meanwhile, from the first sample.
-- **Rates** from 44.1 to 192 kHz: as loud within 0.15 dB, the foot as quick.
+- **Rates** from 44.1 to 192 kHz: as loud within 0.15 dB at 400, 750 and 2200 Hz, the foot as quick.
 - **Folding,** at full scale and 48 kHz: 93 dB below the tone at worst.
 - **What could throw it off:** noise far over full scale with the pedal jumping, and input that is no number. Every sample was solved, and it came back to rest.
 - **Loudness** with pink noise, from heel to toe: +0.6, +1.0, +1.9, +3.3 and +6.4 dB.
@@ -135,6 +135,6 @@ No recording gives the dry sound too, so none can test the curve. Two of [Skimel
 | a real one, a melody | 414 to 1754 Hz |
 | the same guitar as ours, with no wah | 310 to 439 Hz |
 
-So the method finds a known range nearly right, and a second pedal's lies within ours. Its player was near the toe for more of the time. The low end says less: a guitar alone gives such values too. With distortion after the wah, in a third recording, the method finds nothing useful.
+So the method finds a known range nearly right, and a second pedal's lies within ours. It spends more of its time high up: its player may have stayed near the toe, or its pot may be steeper than ours. With 15 % left at the middle ours gave 465 to 1656 Hz, which is nearer. The recordings can't tell a foot from a pot. The low end says less: a guitar alone gives such values too. With distortion after the wah, in a third recording, the method finds nothing useful.
 
 **Not done:** nobody has heard it against a real one, played it with a real pedal, or tried it in Logic.
