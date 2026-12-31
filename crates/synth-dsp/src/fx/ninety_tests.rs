@@ -131,7 +131,7 @@ fn how_fast_it_turns() {
 #[test]
 fn the_oscillator_is_the_one_that_ngspice_has() {
     let speeds = [
-        (0.0, 10.0713, [3.334, 5.418, -2.0611, -1.9118]), (5000.0, 5.5667, [3.415, 5.327, -2.0940, -1.8799]), (20000.0, 2.4446, [3.480, 5.255, -2.1342, -1.8392]),
+        (0.0, 10.0713, [3.334, 5.418, -2.0611, -1.9118]), (5000.0, 5.5667, [3.415, 5.327, -2.0940, -1.8799]), (5300.0, 5.4247, [3.418, 5.324, -2.0955, -1.8784]), (20000.0, 2.4446, [3.480, 5.255, -2.1342, -1.8392]),
         (100000.0, 0.6282, [3.529, 5.199, -2.1553, -1.8169]), (500000.0, 0.1341, [3.549, 5.178, -2.1582, -1.8137]),
     ];
     // how often it is worked out: 2940 to 3041 a second at the usual sample rates
@@ -147,14 +147,30 @@ fn the_oscillator_is_the_one_that_ngspice_has() {
 fn the_knob_gives_the_speed_it_says() {
     for hz in [SPEED[0], 0.2, 0.35, 0.6, 1.0, 1.7, 3.0, 4.0, SPEED[1]] {
         let mut o = oscillator::Oscillator::new(3000.0, hz);
-        for _ in 0..(1.0 / hz * 3000.0) as usize { o.step(hz); }
-        let x: Vec<f64> = (0..(3.5 / hz * 3000.0) as usize).map(|_| o.step(hz)[0]).collect();
+        for _ in 0..(1.0 / hz * 3000.0) as usize { o.step(hz, 1.0); }
+        let x: Vec<f64> = (0..(3.5 / hz * 3000.0) as usize).map(|_| o.step(hz, 1.0)[0]).collect();
         let middle = 0.5 * (x.iter().fold(f64::MAX, |a, b| a.min(*b)) + x.iter().fold(f64::MIN, |a, b| a.max(*b)));
         let ups: Vec<f64> = (1..x.len()).filter(|i| x[i - 1] < middle && x[*i] >= middle).map(|i| i as f64 - (x[i] - middle) / (x[i] - x[i - 1])).collect();
         let got = 3000.0 * (ups.len() - 1) as f64 / (ups[ups.len() - 1] - ups[0]);
         println!("{hz} Hz: {got:.3}");
         assert!((got / hz as f64 - 1.0).abs() < 0.01);
     }
+}
+
+/// The older version stops at half the speed; and the switch, also at the fastest, leaves the sweep where it is: its volts go on without a step.
+#[test]
+fn the_older_version_is_slower_at_its_fastest() {
+    let mut o = oscillator::Oscillator::new(3000.0, SPEED[1]);
+    let mut play = |block: f32| (0..6000).map(|_| o.step(SPEED[1], block)[0]).collect::<Vec<f64>>();
+    let [older, later, again] = [play(0.0), play(1.0), play(0.0)];
+    let turns = |x: &[f64]| x.windows(2).filter(|x| x[0] < 4.4 && x[1] >= 4.4).count() as f64 / 2.0;
+    let far = |x: &[f64]| x.windows(2).fold(0.0f64, |m, x| m.max((x[1] - x[0]).abs()));
+    let (all, usual) = ([older.clone(), later.clone(), again].concat(), far(&later));
+    println!("{} and {} a second; from one step to the next at most {usual:.4} V, with the switch {:.4}", turns(&older), turns(&later), far(&all));
+    assert!((turns(&older) - OLDER_FASTEST as f64).abs() < 0.6 && (turns(&later) - SPEED[1] as f64).abs() < 0.6 && far(&all) <= usual * 1.001);
+    let (hz, _) = turn(3000.0, oscillator::OLDER_MORE);
+    println!("{hz:.3} Hz");
+    assert!((hz / OLDER_FASTEST as f64 - 1.0).abs() < 0.005);
 }
 
 /// The code and the lists say the same to the last bit, and opening a junction at once changes no more than the rounds leave open.

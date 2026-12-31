@@ -27,6 +27,8 @@ LEAST = 0.02
 # from the trimmer's wiper to the gates: 1 M, and what the trimmer itself comes to where it is set
 TO_WIPER = 1e6 + .2436 * 250e3
 VERSIONS = {"script": dict(stage=22e3, feedback=None), "block": dict(stage=24e3, feedback=24e3)}
+# between the oscillator's chip and its pot, which decides the fastest speed: read off photos of an early board and of a later one (the note's sources)
+SERIES = {"script": 10e3, "block": 4.7e3}
 
 def chip(name, plus, minus, out, ideal=False, hertz=1e6, slew=.5e6, low=LOW, high=HIGH):
     """An op-amp: without limits, or one that is as fast as a 741 and stops short of its supplies."""
@@ -142,7 +144,7 @@ def turns():
     print("the pot's ohms: how it turns. The paper's clone: 0.18 and 4.8 to 5.2 turns a second at its ends")
     speeds = (500e3, 200e3, 50e3, 20e3, 5e3, 0)
     for s, x in zip(speeds, together(say, [(s,) for s in speeds])): print(f"  {s:8.0f}: {x}")
-    changes = {"chip to 0.5 and 8.5 V": dict(swing=(.5, 8.5)), "chip to 1.5 and 7.5 V": dict(swing=(1.5, 7.5)), "half at 5.0 V": dict(half=5.0), "10 uF for 15": dict(farads=10e-6), "10 k for the 4.7 k": dict(series=1e4), "a half that gives way, with its 10 uF": dict(zener=ZENER)}
+    changes = {"chip to 0.5 and 8.5 V": dict(swing=(.5, 8.5)), "chip to 1.5 and 7.5 V": dict(swing=(1.5, 7.5)), "half at 5.0 V": dict(half=5.0), "10 uF for 15": dict(farads=10e-6), "10 k for the 4.7 k, as on the early board": dict(series=1e4), "a half that gives way, with its 10 uF": dict(zener=ZENER)}
     jobs = [(s, k) for k in changes.values() for s in (500e3, 0)]
     found = together(lambda s, k: say(s, **k), jobs)
     for i, n in enumerate(changes): print(f"  {n}:\n    500 k: {found[2 * i]}\n    0:     {found[2 * i + 1]}")
@@ -154,14 +156,14 @@ def wave():
         print(f"  {hz:.3f} Hz:", " ".join(f"{x:.2f}" for x in c[::64])); print("            ", " ".join(f"{x + SHUT:.3f}" for x in g[::64])); print("            ", " ".join(f"{x:.1f}" for x in db(h / h[0])))
 def ends(speed=500e3, **k):
     """The two notches at the ends of a sweep, hertz."""
-    swept = {n: k[n] for n in ("half", "least", "swing", "zener") if n in k}; path = {n: k[n] for n in ("shut", "beta", "stage", "feedback", "shuts", "farads") if n in k}
+    swept = {n: k[n] for n in ("half", "least", "swing", "zener", "series") if n in k}; path = {n: k[n] for n in ("shut", "beta", "stage", "feedback", "shuts", "farads") if n in k}
     _, _, g, _ = one_turn(speed, **swept)
     # the trimmer is set anew for other transistors, but not for four that differ
     return [[(round(hz), round(y)) for hz, y in notches(above=x + SHUT, ideal=True, **path)[0]] for x in (g.min(), g.max())]
 def sweep():
     print("notches at the ends of a turn: hertz and dB")
     jobs = [(v, s) for v in VERSIONS for s in (500e3, 50e3, 0)]
-    for (v, s), e in zip(jobs, together(lambda v, s: ends(s, **VERSIONS[v]), jobs)): print(f"  {v}, {s:.0f} ohms: {e[0]} to {e[1]}")
+    for (v, s), e in zip(jobs, together(lambda v, s: ends(s, series=SERIES[v], **VERSIONS[v]), jobs)): print(f"  {v}, {s:.0f} ohms: {e[0]} to {e[1]}")
 def spread():
     """What one step either way of each uncertain value does, at the slowest speed. With other transistors the trimmer is set anew."""
     print("the older version's notches at the ends of a turn, with one value changed")
@@ -196,7 +198,7 @@ def tested():
     speeds_()
 def speeds_():
     print("// the pot's ohms, turns a second, and the least and most volts of the capacitor and of the gates")
-    speeds = (0, 5e3, 20e3, 100e3, 500e3)
+    speeds = (0, 5e3, 5.3e3, 20e3, 100e3, 500e3)   # 5.3 k more is the older version's fastest
     for s, (hz, c, g, _) in zip(speeds, together(one_turn, [(s,) for s in speeds])): print(f"    ({float(s)}, {hz:.4f}, [{c.min():.3f}, {c.max():.3f}, {g.min():.4f}, {g.max():.4f}]),")
 
 def wiring():
