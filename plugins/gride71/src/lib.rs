@@ -4,6 +4,8 @@
 
 mod filter;
 mod filter_code;
+mod oscillators;
+mod oscillators_table;
 mod ring;
 mod ring_code;
 mod voice;
