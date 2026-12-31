@@ -421,6 +421,16 @@ mod tests {
     }
 
     #[test]
+    fn it_climbs_fewer_octaves_from_the_next_note_on() {
+        let mut a = OctaveArp::new(4, 96, 1);
+        a.on(48);
+        assert_eq!([a.start(Climb::Up), a.next(Climb::Up), a.next(Climb::Up)], [Some(48), Some(60), Some(72)]);
+        a.climb(2);
+        assert_eq!([(); 3].map(|_| a.next(Climb::Up)), [Some(48), Some(60), Some(48)]);
+        a.climb(3);
+        assert_eq!([(); 3].map(|_| a.next(Climb::Up)), [Some(60), Some(72), Some(48)]);
+    }
+    #[test]
     fn octaves_go_over_the_keys_as_they_were_pressed_up_to_the_top_note() {
         assert_eq!(climb(&[48], Climb::Up, 6), [48, 60, 72, 84, 48, 60]);
         assert_eq!(climb(&[48], Climb::Down, 6), [84, 72, 60, 48, 84, 72]);
