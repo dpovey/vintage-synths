@@ -174,7 +174,7 @@ The unit is a 1978 MS-20 that its owner calls "fully working and calibrated". Th
 | Glide down from 460 to 69 Hz at 16' | even to 124 Hz above, then settles; time constant 0.49 s | not recorded | an exponential in semitones, 0.44 s | even to 125 Hz above, then settles; 0.44 s |
 | Low-pass whistling over a triangle and a square, cutoff turned down: over the notes, and its 2nd and 3rd overtones | +1.7, −21.6, −25.4 dB | +4.3, −17.2, −19.4 dB | +0.5, −26.3, −33.6 dB | +1.4, −25.2, −28.2 dB, before its amplifier was set to the next row |
 | The same overtones followed by the whistle's phase, near 1, 3 and 8 kHz: 2nd; 3rd | −31, −33, −22; −26 dB | −27, −29, −23; −25 dB | −34, −39, −35; −27 dB | −32, −30, −23; −27 dB |
-| The lowest and highest it whistles | 27 Hz, 19.2 kHz | 13 Hz, 21 kHz | 50 Hz, 15 kHz | 27 Hz, 19.5 kHz |
+| The lowest and highest it whistles | 27 Hz, 19.2 kHz | 13 Hz, 21 kHz | 50 Hz, 15 kHz | 27 Hz, 19 kHz at a sample rate of 96 kHz, 16 kHz at 48 ([F-789](findings.md#mono-k78-based-on-the-korg-ms-20)) |
 
 The last three rows are Mono-K78 with FILTER TYPE at Late and PEAK at 10. The unit has the later filters: its range and its loss of treble are those of their circuit, not of the early one's ([F-784](findings.md#mono-k78-based-on-the-korg-ms-20)).
 The oscillators' levels in the recording are unknown; ours were set to fit. No recording found tells anything about the early filters.

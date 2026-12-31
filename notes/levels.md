@@ -28,7 +28,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Grid-E71 | 20 | −18.0 (−18.1 to −17.9) | −18.0 (−18.1 to −17.9) | −2.9 | 0 |
 | Hybrid-R87 | 27 | — | −17.5 (−17.8 to −17.0) | −2.9 | 0 |
 | Mono-M70 | 15 | −13.3 (−17.9 to −10.7) | −15.5 (−21.6 to −15.3) | −1.6 | 8 |
-| Mono-K78 | 26 | −14.1 (−22.9 to −9.3) | −17.4 (−24.0 to −9.5) | −4.7 | 9 |
+| Mono-K78 | 26 | −14.1 (−22.9 to −9.3) | −17.4 (−24.0 to −9.4) | −4.9 | 9 |
 | Mono-R82 | 8 | −20.6 (−27.4 to −10.2) | −20.4 (−25.4 to −14.6) | −3.7 | 5 |
 | Octa-Ob80 | 30 | −16.0 (−21.1 to −14.3) | −16.1 (−21.1 to −14.3) | −3.4 | 0 |
 | Octa-R81 | 25 | — | −18.3 (−26.4 to −14.4) | −2.1 | 0 |
@@ -64,10 +64,10 @@ Nine patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bas
 - **Drum-R80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Paper Lanterns (−22.9) stops short of full
   volume to keep its peak under −1.5 dBTP, and so did Marching Ants before its snare drum was corrected. That left it at −24.1, and Rust Belt at −22.3; their volumes were left.
 - **Drum-Ob80** and **Drum-L82** are about 3 dB below the rest too, for the same reason. Drum-L82's Lavender Static (−22.0) stops where its peaks reach −1.8 dBTP.
-- **Bitten Fence** and **Homework Excuse** on Mono-K78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
+- **Bitten Fence** and **Homework Excuse** on Mono-K78 stay at −9.4 and −12.5 LUFS. The first feeds its output back into its filters and the second
   runs into the drive pedal, both after the volume, so the volume is part of their tone.
 - **Alpine Whistle** on Mono-K78 is at −13.9, just over the limit since its triangle was corrected; it was left.
-- **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-Y83; Corner Shop on Drum-R80; Blotting Paper on Frankensynth-26; Cellar Kick and Rotor Wash on
+- **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-Y83; Corner Shop on Drum-R80; Blotting Paper on Frankensynth-26; Rotor Wash and Second Draft on
   Mono-K78; Random Robot, Rubber Bass and Sub Floor on Mono-R82; Growl Bass and Loose Rattle on Poly-S78; Synth, Trumpet and Voice on Quad-R78; Hammered Pipe
   on Table-P82. Most are short or sparse sounds, which this measure reads low.
 
