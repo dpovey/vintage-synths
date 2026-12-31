@@ -4,6 +4,8 @@
 //! The ladder and the amplifier are the same on both sides, so only the difference between the sides is calculated. A part from one side to the other
 //! then counts twice, and one that each side has of its own counts once.
 
+mod loaded_code;
+
 use crate::{
     circuit::{Circuit, GROUND, Node},
     solver::{In, Link, Links, Module, Out},
@@ -83,10 +85,10 @@ fn amplifier(c: &mut Circuit, parts: &Parts, top: Node, collector: Node) {
 }
 
 /// From the amplifier's collector through the follower Q19, the resonance knob and the follower Q18 to one side of the input pair, and the saw's way to
-/// the other. Gives both sides and the output. The knob is two resistors that move, above and below its wiper.
+/// the other. Gives both sides, the output and the knob's wiper. The knob is two resistors that move, above and below its wiper.
 ///
 /// The followers lose 1 or 2 %, which counts: at full resonance the filter is just short of ringing by itself.
-fn way_back(c: &mut Circuit, parts: &Parts, collector: Node, saw: Node) -> (Node, Node, Node) {
+fn way_back(c: &mut Circuit, parts: &Parts, collector: Node, saw: Node) -> [Node; 4] {
     let from = c.node();
     c.resistor(collector, GROUND, parts.collector);
     c.resistor(collector, GROUND, 2.0 * parts.early / parts.tail); // Q21 itself
@@ -115,7 +117,7 @@ fn way_back(c: &mut Circuit, parts: &Parts, collector: Node, saw: Node) -> (Node
     c.resistor(saw, c17, 220e3); // R62
     c.capacitor(c17, plus, 1e-6); // C17
     c.resistor(plus, common, 2.2e3); // R70
-    (plus, minus, out)
+    [plus, minus, out, wiper]
 }
 /// The resonance knob, VR4.
 const KNOB: f64 = 50e3;
@@ -159,7 +161,7 @@ impl Linked {
         let amplifier = Module::new(&c, [], [In::Volts(top)], [Out::Amps(collector), Out::Amps(top)], sample_rate);
         let mut c = Circuit::default();
         let (collector, saw) = (c.node(), c.source());
-        let (plus, minus, out) = way_back(&mut c, &parts, collector, saw);
+        let [plus, minus, out, _] = way_back(&mut c, &parts, collector, saw);
         let way_back = Module::new(&c, [In::Volts(saw)], [In::Amps(collector)], [Out::Volts(plus, minus), Out::Volts(out, GROUND)], sample_rate);
         let links = Links::new([
             Link { from: (2, 0), to: (0, 0), gain: 1.0 },
@@ -183,17 +185,17 @@ impl Linked {
     }
 }
 
-/// In one piece: the circuit, the saw's node and the output.
-fn whole(parts: &Parts) -> (Circuit, Node, Node) {
+/// In one piece: the circuit, the saw's node, the output and the resonance knob's wiper.
+fn whole(parts: &Parts) -> (Circuit, [Node; 3]) {
     let mut c = Circuit::default();
     let (saw, plus, minus) = (c.source(), c.node(), c.node());
     let top = ladder(&mut c, parts, plus, minus);
     let collector = c.node();
     amplifier(&mut c, parts, top, collector);
-    let (p, m, out) = way_back(&mut c, parts, collector, saw);
+    let [p, m, out, wiper] = way_back(&mut c, parts, collector, saw);
     c.amplifier(p, plus, plus);
     c.amplifier(m, minus, minus);
-    (c, saw, out)
+    (c, [saw, out, wiper])
 }
 
 /// In one piece: slower, and what `Linked` is tested against.
@@ -207,7 +209,7 @@ pub struct Whole {
 
 impl Whole {
     pub fn new(parts: Parts, sample_rate: f64) -> Self {
-        let (c, saw, out) = whole(&parts);
+        let (c, [saw, out, _]) = whole(&parts);
         Self { circuit: Module::new(&c, [In::Volts(saw)], [], [Out::Volts(out, GROUND)], sample_rate), per_hz: parts.amperes(1.0), sample_rate, level: 1.0 / parts.volts() }
     }
     #[inline]
@@ -231,7 +233,7 @@ pub struct Together<const N: usize> {
 impl<const N: usize> Together<N> {
     /// Takes memory, so not on the audio thread. None if the parts make no circuit.
     pub fn new(parts: Parts, sample_rate: f64) -> Option<Self> {
-        let (c, saw, out) = whole(&parts);
+        let (c, [saw, out, _]) = whole(&parts);
         Some(Self { circuit: Steps::new(&c, &[In::Volts(saw)], &[Out::Volts(out, GROUND)], sample_rate)?, per_hz: parts.amperes(1.0), sample_rate, level: 1.0 / parts.volts() })
     }
     /// For the next sample of one voice.
@@ -246,6 +248,52 @@ impl<const N: usize> Together<N> {
     pub fn process(&mut self) -> [f64; N] {
         self.circuit.process();
         self.circuit.output(0).map(|y| y * self.level)
+    }
+}
+
+/// One voice as it stands in the synth, in volts and amperes: with the amplifier after it, which takes the output and, past the resonance knob, a second
+/// share of it, so that the bass isn't lost as the resonance goes up.
+#[derive(Clone)]
+pub struct Loaded {
+    pub circuit: Steps<1>,
+    collected: f64,
+    per_hz: f64,
+    sample_rate: f64,
+}
+
+/// Its number among the capacitors of `whole`: after the ladder's four, the amplifier's own, and C14, C15, C22, C23 and C16.
+const C17: usize = 10;
+
+impl Loaded {
+    /// It allocates. None if the parts make no circuit.
+    pub fn new(parts: Parts, sample_rate: f64) -> Option<Self> {
+        let (mut c, [saw, out, wiper]) = whole(&parts);
+        let (c21, c22, plus, minus) = (c.node(), c.node(), c.node(), c.node());
+        c.capacitor(out, c21, 0.01e-6); // C21
+        c.resistor(c21, plus, 220e3); // R121
+        c.capacitor(wiper, c22, 0.01e-6); // the second C22
+        c.resistor(c22, plus, 100e3); // R122
+        c.resistor(plus, minus, 2.2e3); // R124
+        c.resistor(minus, GROUND, 2.2e3); // R126
+        c.capacitor(minus, GROUND, 10e-6); // C37
+        Some(Self { circuit: Steps::by(loaded_code::WRITTEN, &c, &[In::Volts(saw)], &[Out::Volts(plus, minus), Out::Volts(out, GROUND)], sample_rate)?, collected: parts.gain / (parts.gain + 1.0), per_hz: parts.amperes(1.0), sample_rate })
+    }
+    /// Empties it, but for C17, which gets what the oscillator stands at on average: by itself that takes a second, and moves the input pair meanwhile.
+    pub fn rest(&mut self, volts: f64) {
+        self.circuit.reset();
+        self.circuit.charge(C17, 0, volts);
+    }
+    /// Volts across the amplifier's inputs, for those of the oscillator, what is drawn from the input pair's emitters and where the resonance knob stands, 0..1.
+    #[inline]
+    pub fn process(&mut self, volts: f64, amperes: f64, resonance: f64) -> f64 {
+        // the pair's bases give a little of it
+        let amperes = amperes * self.collected;
+        let amperes = self.per_hz * stretched(amperes / self.per_hz, self.sample_rate);
+        for i in 0..LADDER_PAIRS { self.circuit.size(i, 0, amperes) }
+        for (i, g) in knob(resonance).into_iter().enumerate() { self.circuit.size(LADDER_PAIRS + 1 + i, 0, g) }
+        self.circuit.input(0, 0, volts);
+        self.circuit.process();
+        self.circuit.output(0)[0]
     }
 }
 

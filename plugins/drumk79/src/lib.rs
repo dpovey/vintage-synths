@@ -7,7 +7,7 @@ mod voice;
 use beat::{Bar, ROWS, Time};
 use kit::{DRUMS, Drum, Sound};
 use nih_plug::prelude::*;
-use synth_dsp::accent::audio_taper;
+use synth_dsp::taper::audio_taper;
 use synth_panel::{Buttons, Color32, Control, Kind, Panel, Rocker, Section, buttoned};
 use synth_plugin::{Instrument, settings::*};
 use voice::{OWN, Patch, Plays, Skins, Vary, Voice, key_of};

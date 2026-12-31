@@ -2,7 +2,7 @@
   "name": "Puddle Jumper",
   "demo": "33:3.8",
   "values": {
-    "cutoff": 0.3, "resonance": 0.85, "env_mod": 0.62, "decay": 0.3, "accent": 0.8, "tempo": 126, "mode": 1, "volume": 0.88,
+    "cutoff": 0.3, "resonance": 0.85, "env_mod": 0.62, "decay": 0.3, "accent": 0.8, "tempo": 126, "mode": 1, "volume": 0.93,
     "time_1": 1, "octave_3": 1, "accent_3": 1, "time_3": 1, "time_5": 1, "note_6": 3, "slide_6": 1, "time_6": 1, "time_7": 1,
     "note_9": 7, "octave_9": 2, "time_9": 1, "octave_11": 1, "accent_11": 1, "slide_11": 1, "time_11": 1, "note_12": 7,
     "time_12": 1, "time_13": 1, "note_15": 10, "octave_15": 2, "time_15": 1
