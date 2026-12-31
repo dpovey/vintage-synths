@@ -5,8 +5,10 @@
   "demo": "60:3:.05 67:2.5:.05 57:2.5",
   "cables": ["reverb > filter_in", "filter > reverb_in", "osc3_sq > filter_in green", "osc1 > filter_freq green", "filter > ch1", "reverb > ch2", "key_pitch > filter_freq", "stick_y > filter_freq"],
   "values": {
-    "osc3_freq": 3.4, "osc3_square": 0.5, "osc3_shape": 0.1, "osc1_freq": 0.6, "osc1_sine": 0.8, "osc1_ramp": 0,
-    "filter_freq": 5.4, "response": 0.561, "filter_level": 0.46, "reverb_mix": 0.9, "reverb_level": 0.72, "pan1": 0.3,
-    "pan2": 0.7, "level1": 0.632, "level2": 0.602
+    "tone2": 0.67,
+    "tone1": 0.67,
+    "osc3_freq": 3.4, "osc3_square": 0.455, "osc3_shape": 0.133, "osc1_freq": 0.6, "osc1_sine": 0.897, "osc1_ramp": 0.0,
+    "filter_freq": 5.403, "response": 0.561, "filter_level": 0.46, "reverb_mix": 0.567, "reverb_level": 0.72, "pan1": 0.3,
+    "pan2": 0.7, "level1": 0.408, "level2": 0.355
   }
 }

@@ -5,9 +5,10 @@
   "demo": "60:.2:2.6 60:.6:3",
   "cables": ["noise > filter_in", "trapezoid > filter_freq green", "osc3_ramp > filter_freq green", "filter > env_in", "envelope > reverb_in", "reverb > ch1", "reverb > ch2", "noise > osc3_freq green"],
   "values": {
-    "noise_level": 1.0, "noise_colour": 0.1, "filter_freq": 5.4, "response": 0.498, "filter_level": 0.6,
-    "osc3_freq": 4.8, "osc3_tri": 0.8, "trapezoid": 0.5, "attack": 0.02, "on": 0.15, "decay": 6, "env_level": 1.0,
-    "reverb_mix": 0.62, "reverb_level": 1.0, "tone1": 0.35, "tone2": 0.5, "pan1": 0.25, "pan2": 0.75, "level1": 0.755,
-    "level2": 0.695
+    "osc3_shape": 0.468,
+    "noise_level": 0.868, "noise_colour": 0.06, "filter_freq": 4.997, "response": 0.498, "filter_level": 0.6,
+    "osc3_freq": 4.8, "osc3_tri": 0.669, "trapezoid": 0.5, "attack": 0.013, "on": 0.075, "decay": 3.8, "env_level": 1,
+    "reverb_mix": 0.42, "reverb_level": 1, "tone1": 0.4, "tone2": 0.67, "pan1": 0.25, "pan2": 0.75, "level1": 0.568,
+    "level2": 0.469
   }
 }

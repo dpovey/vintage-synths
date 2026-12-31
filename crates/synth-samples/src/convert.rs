@@ -235,12 +235,12 @@ mod tests {
         assert!(off < 1.6, "{off} steps");
     }
 
+    #[cfg(unix)]
     #[test]
     fn ten_seconds_convert_quickly() {
         let a = tone(110.0, 96000.0, 10.0);
-        let t = std::time::Instant::now();
-        convert(&a, "x", &Wish::default()).unwrap();
-        println!("{:?}", t.elapsed());
-        assert!(t.elapsed().as_millis() < 1000);
+        let s = crate::processor_time(|| convert(&a, "x", &Wish::default()).unwrap());
+        println!("{s:.3} s");
+        assert!(s < 1.0);
     }
 }

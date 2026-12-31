@@ -11,6 +11,7 @@ import array, json, math, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from cores import AT_ONCE
 from render import CHORD, render
 
 out, files = Path(sys.argv[1]).resolve(), [Path(a).resolve() for a in sys.argv[2:]]
@@ -35,7 +36,7 @@ def level(f):
     return (folder, "", "init", "", loud, peak, hard) if p is None else (folder, f.parts[-2], p["name"], p["values"].get("volume", ""), loud, peak, hard)
 
 
-with ThreadPoolExecutor(6) as pool:
+with ThreadPoolExecutor(AT_ONCE) as pool:
     rows = list(pool.map(level, files or [*sorted(d for d in Path("patches").iterdir() if d.is_dir()), *sorted(Path("patches").glob("*/*/*.json"))]))
 out.write_text("synth\tbank\tpatch\tvolume\tLUFS\tdBTP\thard\n" + "".join("\t".join(map(str, r)) + "\n" for r in rows))
 loud = [r for r in rows if r[5] > 0]

@@ -126,7 +126,7 @@ if (process.argv[1] === me) {
   const one = process.argv[2];
   if (one) console.log(JSON.stringify(all[one]()));
   else {
-    const got = {}; await Promise.all(Object.keys(all).map(k => new Promise((ok, no) => execFile(process.execPath, [me, k], (e, t) => { if (e) return no(e); got[k] = JSON.parse(t); ok(); }))));
+    const got = {}, todo = Object.keys(all); await Promise.all(Array.from({ length: +(process.env.SYNTH_CORES ?? 8) }, async () => { for (let k; (k = todo.shift());) got[k] = await new Promise((ok, no) => execFile(process.execPath, [me, k], (e, t) => e ? no(e) : ok(JSON.parse(t)))); }));
     const sorted = Object.fromEntries([['made_from', stamp('bassr81')], ...Object.keys(all).map(k => [k, got[k]])]), text = JSON.stringify(sorted, (k, v) => typeof v === 'number' ? +v.toPrecision(5) : v, 1) + '\n';
     if (process.env.CHECK) { if (readFileSync(out, 'utf8') !== text) { console.error('claims.json is out of date: run node learn/bassr81/claims.mjs'); process.exit(1); } } else writeFileSync(out, text);
     if (!process.env.CHECK) console.log(text);

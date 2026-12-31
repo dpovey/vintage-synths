@@ -6,10 +6,9 @@ A netlist is a string without a control part. `ours` gets the one that the solve
 import collections, dataclasses, math, os, pathlib, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+from cores import AT_ONCE   # for those who import this
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# more at a time would take the Mac from whoever works on it
-AT_ONCE = 6
 
 def run(net, control, columns):
     """The columns that `wrdata` gives for `columns` after these commands, time or frequency first."""

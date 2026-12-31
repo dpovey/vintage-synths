@@ -60,3 +60,14 @@ pub fn code(x: f32) -> u8 {
 pub fn level(code: u8) -> f32 {
     (code as f32 - ZERO as f32) / 127.0
 }
+
+/// The seconds of processor time that something takes on this thread, at the least of three goes: a busy computer makes everything late, but hardly dearer.
+#[cfg(all(test, unix))]
+fn processor_time<T>(mut f: impl FnMut() -> T) -> f64 {
+    let now = || {
+        let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+        assert_eq!(unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut t) }, 0);
+        t.tv_sec as f64 + t.tv_nsec as f64 * 1e-9
+    };
+    (0..3).map(|_| { let from = now(); std::hint::black_box(f()); now() - from }).fold(f64::MAX, f64::min)
+}

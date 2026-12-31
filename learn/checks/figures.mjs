@@ -1,9 +1,9 @@
 // Every figure at the knobs' ends and with every wire probed: it has to settle and give numbers. node learn/checks/figures.mjs bassr81
-// Runs as eight processes; with a job's number as second argument, only that one.
+// Runs as eight processes, or as many as SYNTH_CORES says; with a job's number as second argument, only that one.
 import { execFile } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const on = process.argv[2], mine = process.argv[3], { figures } = await import(`../${on}/figures.js`), c = await import(`../${on}/circuits.js`), { START } = await import(`../${on}/start.js`);
 const { more = {} } = await import(`../${on}/start.js`);
-const JOBS = 8, turned = x => ({ ...START, at: Object.fromEntries(Object.keys(START.at).map(n => [n, x])) });
+const JOBS = +(process.env.SYNTH_CORES ?? 8), turned = x => ({ ...START, at: Object.fromEntries(Object.keys(START.at).map(n => [n, x])) });
 const all = Object.keys(figures).flatMap(k => [[k, START], [k, turned(0)], [k, turned(1)], ...(more[k] ?? []).map(s => [k, { ...START, ...s }]), ...(c[k] ? [...new Set(c[k].lineNets)].map(net => [k, START, net]) : [])]);
 if (mine) {
   let bad = 0;

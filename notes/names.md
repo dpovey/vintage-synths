@@ -15,6 +15,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Cm | Countryman | Phase-Cm74 |
 | Du | Dunlop | Wah-Du82 |
 | E | EMS | Desk-E71, Grid-E71, Talk-E76, Talk-E77 |
+| Eh | Electro-Harmonix | Fuzz-Eh70 |
 | Ev | Eventide | Pitch-Ev75 |
 | F | Fairlight | Sample-F83 |
 | K | Korg | Mono-K78, Drum-K79 |
@@ -29,7 +30,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Se | Shin-ei | Phase-Se68 |
 | Y | Yamaha | Twin-Y77, Digi-Y83 |
 
-Kept for makers that may come: Ak Akai, Bu Buchla, Eh Electro-Harmonix, Em E-mu, En Ensoniq, Fa Farfisa, H Hammond, Ho Hohner, Kw Kawai, Kz Kurzweil, Lx Lexicon, Me Mellotron, Mx MXR, N New England Digital, Rh Rhodes, Si Simmons, Vx Vox, W Wurlitzer, Wd Waldorf.
+Kept for makers that may come: Ak Akai, Bu Buchla, Em E-mu, En Ensoniq, Fa Farfisa, H Hammond, Ho Hohner, Kw Kawai, Kz Kurzweil, Lx Lexicon, Me Mellotron, Mx MXR, N New England Digital, Rh Rhodes, Si Simmons, Vx Vox, W Wurlitzer, Wd Waldorf.
 
 ## What a new name must not change
 
