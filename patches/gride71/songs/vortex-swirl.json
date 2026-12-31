@@ -7,9 +7,9 @@
   "demo": "60:4:.1 65:3:.1 57:2.5",
   "cables": ["noise > filter_in", "osc3_ramp > filter_freq green", "osc2 > filter_freq green", "filter > ch1", "filter > reverb_in", "reverb > ch2", "osc3_ramp > level1_cv", "osc3_ramp > ring_a green", "stick_x > ring_b", "ring > level2_cv", "stick_y > osc3_freq", "key_pitch > filter_freq"],
   "values": {
-    "noise_level": 1.0, "noise_colour": 0.65, "filter_freq": 6.8, "response": 0.48, "filter_level": 0.7,
+    "noise_level": 1.0, "noise_colour": 0.65, "filter_freq": 6.8, "response": 0.561, "filter_level": 0.52,
     "osc3_freq": 4.3, "osc3_tri": 0.7, "osc3_shape": 0.4, "osc2_freq": 0.8, "osc2_tri": 0.9, "ring_level": 0.7,
     "stick_x": -1.0, "range_x": 0.5, "range_y": 0.7, "reverb_mix": 0.7, "reverb_level": 0.9, "pan1": 0.1, "pan2": 0.9,
-    "level1": 0.679, "level2": 0.689
+    "level1": 0.748, "level2": 0.758
   }
 }
