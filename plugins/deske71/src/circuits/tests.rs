@@ -162,23 +162,47 @@ fn a_band_is_two_filters_and_every_other_one_is_turned_over() {
     }
 }
 
+/// Against `scripts/synthi_ring_circuit.py`.
 #[test]
-fn a_ring_modulator_is_clean_for_longer_at_b_and_passes_nothing_steady() {
-    let k = Ring::poles(SR);
-    let level = |a: f32, b: f32| {
-        let mut r = Ring::default();
-        let y: Wave = sine(a, 1000.0, 1.0).iter().zip(sine(b, 300.0, 1.0)).map(|(a, b)| r.next([*a, b], &k).1).collect();
-        part(&y, 48_000, 1300.0).0
-    };
-    let few = level(0.05, 0.05);
-    // 1 V already takes 2.4 dB off A and 0.6 dB off B
-    near(db(level(1.0, 0.05) / few / 20.0), -2.4, 0.4);
-    near(db(level(0.05, 1.0) / few / 20.0), -0.6, 0.2);
-    near(db(level(0.05, 2.0) / few / 40.0), -4.2, 0.3);
-    near(db(level(0.05, 3.0) / few / 60.0), -7.5, 0.3);
-    let mut r = Ring::default();
-    let last = sine(0.5, 1000.0, 1.0).iter().map(|x| r.next([*x, 1.0], &k).1).skip(90_000).fold(0f32, |m, y| m.max(y.abs()));
-    assert!(last < 1e-3, "{last}");
+fn a_ring_modulator_is_its_circuit() {
+    for (a, ha, b, hb, want) in [
+        (0.2, 1000.0, 0.2, 300.0, [0.0001, 0.1346, -0.2976, 0.2039, -0.0180, 0.0648, -0.2590, 0.2629, -0.0659]),
+        (1.0, 1000.0, 1.0, 300.0, [-0.0005, 2.7423, -4.7155, 3.7237, -0.4261, 1.4671, -4.3919, 4.4150, -1.4797]),
+        (3.0, 1000.0, 3.0, 300.0, [0.0630, 6.3902, -5.4594, 6.4769, -2.9916, 5.9555, -5.4664, 3.1550, -5.4688]),
+        (8.0, 1000.0, 8.0, 300.0, [-0.7095, 7.1067, -4.8506, 7.1129, -4.8623, -1.8636, -4.8550, -4.8441, -4.8332]),
+        (1.0, 100.0, 2.0, 5000.0, [-0.0030, -1.9490, -3.7037, -4.5345, -5.0091, -5.2343, -3.8683, 0.6578, 4.5360]),
+        (0.0, 1000.0, 2.0, 300.0, [0.0009, -0.0060, -0.0072, -0.0071, -0.0016, 0.0055, -0.0024, -0.0000, 0.0046]),
+        (2.0, 1000.0, 0.0, 300.0, [-0.0002, 0.0046, -0.0030, 0.0063, -0.0026, -0.0037, 0.0058, -0.0028, 0.0051]),
+    ] {
+        let mut r = Ring::new(SR);
+        let y: Wave = sine(a, ha, 0.08).iter().zip(sine(b, hb, 0.08)).map(|(a, b)| r.next([*a, b]) / Ring::LOUD).collect();
+        let most = want.iter().fold(0.0f32, |m, w: &f32| m.max(w.abs()));
+        for (i, w) in want.into_iter().enumerate() { near(y[7200 + 37 * i], w, 0.0005 + 0.0015 * most) }
+    }
+    // the sum in volts, and in decibels below it: A, B, 3A + B and A + 3B
+    for (a, b, sum, below) in [
+        (0.05, 0.05, 0.0095, [-30.6, -30.5, -70.5, -88.5]),
+        (0.4, 0.4, 0.5745, [-48.7, -49.0, -34.8, -51.6]),
+        (1.0, 1.0, 2.6830, [-57.4, -58.1, -20.9, -30.6]),
+        (3.0, 3.0, 4.1769, [-18.2, -15.3, -11.2, -8.4]),
+        (0.05, 3.0, 0.2189, [-18.1, 9.5, -57.5, -8.7]),
+        (3.0, 0.05, 0.1943, [-30.6, -60.9, -11.7, -88.2]),
+        (5.0, 5.0, 2.9770, [-2.7, -0.5, -10.1, -3.9]),
+    ] {
+        let mut r = Ring::new(SR);
+        let y: Wave = sine(a, 1000.0, 0.3).iter().zip(sine(b, 300.0, 0.3)).map(|(a, b)| r.next([*a, b]) / Ring::LOUD).skip(28_800 - 9600).collect();
+        let whole = part(&y, 0, 1300.0).0;
+        near(whole / sum, 1.0, 0.01);
+        for (hz, want) in [1000.0, 300.0, 3300.0, 1900.0].into_iter().zip(below) {
+            let got = db(part(&y, 0, hz).0 / whole);
+            println!("A {a}, B {b}: {hz} Hz {got:.1} dB for {want}");
+            if want > -65.0 { near(got, want, 0.5) } else { assert!(got < -65.0) }
+        }
+    }
+    // a steady voltage at B doesn't pass: only what the trimmers leave of A, and its octave
+    let mut r = Ring::new(SR);
+    let last = sine(0.5, 1000.0, 2.0).iter().map(|x| r.next([*x, 1.0])).skip(180_000).fold(0f32, |m, y| m.max(y.abs()));
+    assert!(last < 2e-3, "{last}");
 }
 
 #[test]

@@ -30,7 +30,8 @@ simulation 12 to 34 dB more closely than the formula that the plug-in plays (F-6
 7. **Let a pair that turns over within a sample charge its capacitor with the mean** (`Circuit::switched`, for `Steps`): a comparator, or an input pair with much gain in its loop. Solved only at the end of each sample, high notes lock to whole samples (F-664).
 8. **Start it at its bias.** A circuit with a supply takes seconds to charge its large capacitors, and thumps. Solve the same circuit without the capacitors once, `charge` each to the volts it would have, and call `begins_here`, so that `settle` goes back there, as `Eight` in [`voicing.rs`](../plugins/stringa74/src/voicing.rs) does.
 9. **Cut an op-amp off where nothing comes back.** Its output doesn't feel what hangs on it, so what follows is a circuit of its own. With Desk-E71's high-pass filters that saved a fifth of the rounds. Give a stage that runs out of volts `Circuit::limited`, not a diode to each supply: with diodes a quarter of the samples of loud noise weren't solved (F-672). Don't call its capacitor `emptied`, though it is far faster than a sample: that takes the treble away (F-673).
-10. **Leave the formula as it is.** It plays while the parts are stock. Changing over what people hear is a separate decision, by ear.
+10. **Give a node that hangs only on transistors its few picofarads.** When all of them shut, nothing else holds it, and its samples are missed. Desk-E71's ring modulators lost a third of loud noise so, and none with 6 pF and `Steps::opens_at` (F-675).
+11. **Leave the formula as it is.** It plays while the parts are stock. Changing over what people hear is a separate decision, by ear.
 
 ## What it costs
 
@@ -57,7 +58,7 @@ touches is done in every round. For Bass-R81's filter that is 76 steps a round, 
 | `Steps::by`, from code written before | a stock circuit, if `Steps` is too slow | about 0.1 | values |
 
 **A stock circuit that is too slow as lists** can go by code: `Steps::write` puts its sums into a Rust file, and `Steps::by` takes that file, if it still fits the circuit, or else the lists. The answers are the same, and it takes about a quarter of the time.
-Phase-Se68 (`throb_written.rs`, 570 sums a round) and Desk-E71's filters (`low_pass_code.rs`, `high_pass_code.rs`) do this; a test of theirs makes the file and fails when it is old. For a circuit that gets overdriven, `Steps::opens_at` lets a transistor that opens go there at once: in a trial there, a sixth as many samples of loud noise went the slow way. The answers are the same where both find one; in one test it found a sample that was missed without it.
+Phase-Se68 (`throb_written.rs`, 570 sums a round) and Desk-E71's filters and ring modulators (`low_pass_code.rs`, `high_pass_code.rs`, `ring_code.rs`) do this; a test of theirs makes the file and fails when it is old. For a circuit that gets overdriven, `Steps::opens_at` lets a transistor that opens go there at once: in a trial there, a sixth as many samples of loud noise went the slow way. The answers are the same where both find one; in one test it found a sample that was missed without it.
 
 To rewire: make the new `Steps` off the audio thread, hand it over, and call `take_over`, which keeps the capacitors' volts. Add new capacitors after the old ones, and set sizes and inputs again. `None` means a node whose voltage isn't determined: each needs a way through fixed resistors or a capacitor, as diodes and moving resistors don't count. No plug-in does this yet.
 
@@ -71,8 +72,8 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 |---|---|---|---|---|
 | 1 | Bass-R81 | the filter's parts on a [schematic page](schematics.md); the amplifier and accent as modules | S | the sound changes slightly, so by ear |
 | 2 | Drum-R80, Drum-K79, String-A74 | their parts already sound through `Circuit`; diodes and choppers, joined by hand, become modules. Done in Drum-R80, but for the cow bell, and in Drum-K79 for the snare drum and the congas. Drum-K79's metal drums stay as they are: their transistors switch many times a sample, and each edge is worked out between samples, where the solver's one step a sample would fold back. Done in String-A74 for the brass, the only part of its filters with transistors that amplify (F-649) | M | must stay the same to the ear; a drum's stroke is a sudden step, the hardest case |
-| done | Desk-E71 | [filters 1 to 4](deske71.md#the-low-pass-filters-part-by-part), about 4 % of a core each, and [5 to 8](deske71.md#the-high-pass-filters-part-by-part), 2 to 4 %, 7 to 8 with loud noise | M | |
-| 3 | Desk-E71, Grid-E71 | Desk-E71's ring modulators and wave shapers, whose values are in `circuits.rs` and `notes/deske71.md`; Grid-E71's ladder | M | Desk-E71 has many modules, so cost; Grid-E71 must keep its sound |
+| done | Desk-E71 | [filters 1 to 4](deske71.md#the-low-pass-filters-part-by-part), about 4 % of a core each, and [5 to 8](deske71.md#the-high-pass-filters-part-by-part), 2 to 4 %, 7 to 8 with loud noise; [ring modulators](deske71.md#the-ring-modulators-part-by-part), 2 to 5 %, 8 with noise | M | |
+| 3 | Desk-E71, Grid-E71 | Desk-E71's wave shapers, whose values are in `circuits.rs` and `notes/deske71.md`; Grid-E71's ladder | M | Desk-E71 has many modules, so cost; Grid-E71 must keep its sound |
 | 4 | Mono-K78, Wire-Om75 | the filters of the MS-20's service manual; the timbre boards | M | the MS-20's early filter is on Korg's own chip, whose inside isn't drawn |
 | 5 | Duo-A78, Twin-Y77 | filters from their service manuals | L | potted or custom chips; Twin-Y77 has sixteen filters, so cost |
 | 6 | Quad-R78, Octa-Ob80, Poly-R82, Mono-R82, Poly-S78, Table-P82, Mono-M70 | what is around the filter chip; the chip itself stays a formula, or a pair for each stage | L | polyphony, so cost; for four of them no schematic is among our sources yet: Mono-M70, Mono-R82, Poly-R82, Poly-S78 |

@@ -51,7 +51,7 @@ themselves are of about 1973, with letters for each issue. They fit the [specifi
 | Triangle and its shape | 32/06 (18) | always the full height | the ramp folded over: the fold moves with SHAPE, and the wave is twice as high at either end | SHAPE at 10: +6 dB |
 | Reverberation's level | 31/12, 32/04 (41, 16) | after the springs | ahead of them, so what is in them rings on when it is turned down; a little of the springs stays at MIX 0 | from the drawing |
 | Channels' and noises' tone | 32/13, 32/07 (26, 20) | one pole either way | two poles towards the left, one towards the right | far left at 16 kHz −23 → −36 dB (channel), −39 dB (noise); half way left at 4 kHz −5 → −2 dB |
-| Ring modulators | 32/00/2 issue C (12) | the Synthi A's, both inputs alike | A bends early, B stays clean to about 1 V, and neither passes a steady voltage | two sines of 1.6 V: +1.2 dB; at 0.4 V, A's third harmonic 45 → 30 dB below the sum |
+| Ring modulators | 32/00/2 issue C (12) | the Synthi A's, both inputs alike | [solved part by part](#the-ring-modulators-part-by-part): A bends early, B stays clean to about 1 V and comes through itself from about 2 V, and neither passes a steady voltage | two sines of 1.6 V: +1.2 dB; at 0.4 V, A's third harmonic 45 → 30 dB below the sum |
 | Pan | 32/14 issue E (27) | equal power | a potentiometer and resistors | middle −3 → −2.5 dB; half way −8 → −6 dB on the far side |
 | Envelope followers | 32/10 issue B (23) | the mean, and then its logarithm | the logarithm, and then its mean, through poles at 37 and 33 Hz | 6 dB still count as one step |
 | Pitch to voltage | 32/09 issue H (22) | no smoothing | two poles at 40 Hz | its voltage glides for about 10 ms |
@@ -94,6 +94,25 @@ ngspice (`scripts/synthi_highpass_circuit.py`) gives the same volts to 0.2 % of 
 - **Louder is a little lower:** from RESPONSE 5.2 to 10 the pitch falls by 14 cents.
 - **An op-amp here** is a pair that charges a small capacitor, with an end to its volts (`Circuit::op_amp`): it amplifies up to 1 MHz, moves by 0.5 V a microsecond and stops at 10.5 V.
 
+### The ring modulators, part by part
+
+All of drawing 32/00/2 plays from its parts: a follower for each input, the four transistors that A turns, the pair that B moves, and the output transistor. ngspice (`scripts/synthi_ring_circuit.py`) gives the same volts to 0.2 % of the peak, up to 8 V, and the same spectrum to 0.5 dB, up to 5 V ([F-674](findings.md#desk-e71-based-on-the-ems-synthi-100)).
+From that simulation, with A at 1 kHz and B at 300 Hz, in decibels below their sum at 1.3 kHz:
+
+| A and B, volts at the peak | A itself | B itself | 3A + B | A + 3B |
+|---|---|---|---|---|
+| 0.4 and 0.4 | −49 | −49 | −35 | −52 |
+| 1 and 1 | −57 | −58 | −21 | −31 |
+| 1.6 and 1.6 | −59 | −61 | −15 | −16 |
+| 3 and 3 | −18 | −15 | −11 | −8 |
+| 5 and 5 | −3 | 0 | −10 | −4 |
+| 0.05 and 3 | −18 | +10 | −58 | −9 |
+
+- **Turn B up past some 2 V and it stops being a ring modulator:** B's own tone comes out, and most at a quiet A. The pair's bases rest at 0 V and its collectors only 0.1 V above, so a loud B leaves it no volts, and it conducts straight through. The formula before stayed balanced at any level. An oscillator at full level gives at most 1.6 V, or 3 with its triangle leaned over; it takes that, two pins or a filter to get there.
+- **Past that, how loud B comes out is an estimate,** to some 10 dB: it depends on how the chip's transistors conduct the wrong way round, for which a gain of 2 is assumed (with 0.1, B is 8 dB louder at 2.5 V and 5 dB at 3 V; with 20, 10 and 4 dB quieter), and the chip's substrate, which takes some of the current then, is left out.
+- **It turns the sound over:** the output is −A × B, as the drawing has it, where the formula before gave +A × B. That matters where a ring modulator is mixed with what went into it, or fed back.
+- **The output is lopsided when loud,** −5.4 against +6.6 V, because the output transistor shuts at one end.
+
 **Without a circuit drawing, and left as they were:** the sequencer's logic and converters, the springs' own data and the meters. The springs' range follows the specification's "useful" 30 Hz to 12 kHz: 2 dB and 7 dB
 down there, against 1 kHz ([F-553](findings.md#desk-e71-based-on-the-ems-synthi-100)). How many decibels "useful" allows, and which tanks EMS bought, isn't known.
 
@@ -108,6 +127,8 @@ down there, against 1 kHz ([F-553](findings.md#desk-e71-based-on-the-ems-synthi-
 
 - The high-pass filters' damping transistor shuts at 1 V, the least its maker allows, and singing starts exactly at the middle of RESPONSE, where a trimmer would put it.
 - Their followers shut at 2.75 V, between the drawing's 2.5 and 3, and carry 6 mA at most, usual for the type; that only moves the pitch, which a trimmer sets so that a filter in full song is at its dial. The 3080s' current gain of 125 is from their data sheet.
+- The ring modulators' trimmers PR10 and PR11 stand a little off their middles, so that 60 dB less of either input is left, as the specification says. PR9 and PR8 stand where the least is left of A's octave and of B's: in their middles, a volt at A would leave its octave 51 dB down. The current gains, 200 for the single transistors and 100 in the chips, are usual ones. The output transistor's sets how loud it is, which the level control takes up: 80 instead of 200 is 5 dB less and 500 is 3 dB more.
+  Where the pair meets the four, 6 pF stand for the chips' own capacitance: they aren't heard, but hold what nothing else does when all are shut. The level control behind the output isn't drawn; 10 kΩ is assumed.
 - The low-pass filters' gain trimmer PR12, which the VCS3 doesn't have, is taken to sit where the VCS3 has a fixed resistor, and to stand at 2 kΩ: there the singing is as pure as the specification's 3 %. Without it the filter couldn't sing at all.
 - Their response transistor shuts at 3 V, the middle of the 2.5 to 3.5 noted beside it on the VCS3's sheet, and has 333 Ω when open, usual for its type. One that shuts anywhere from 1.5 to 5 V puts the start of singing anywhere from 5.4 to 5.9 on the knob.
 - Their pitch trimmer is set so that a filter in full song is at its dial. Where it only just sings it is a semitone sharp, as in the circuit.
@@ -122,11 +143,11 @@ The modules run in one fixed order. What only moves other modules runs once for 
 
 A column fed from later in that order gets the volts of the step before, [as in Grid-E71](matrix.md#loops). Measured against the same patch at eight times the rate:
 
-| Filter at | Singing alone | In a loop through a ring modulator |
+| Filter at | Singing alone | Just singing, with a high-pass filter's output added to its input |
 |---|---|---|
-| 300 Hz | in tune | 4 cents sharp |
-| 1 kHz | 2 cents sharp | 1 flat |
-| 3 kHz | 9 sharp | 9 flat |
+| 300 Hz | in tune | 3 cents flat |
+| 1 kHz | 2 cents sharp | 10 flat |
+| 3 kHz | 9 sharp | 28 flat |
 
 A row stops at 5 V, a keyboard's pitch and a slew limiter at 15 V, a column at 15 V, and a value that isn't a finite number becomes 0. Nothing sounds until a key, an envelope's button or RUN is touched, or the song starts a sequence that goes by it, and a loaded project or patch waits
 for that again.
@@ -139,10 +160,10 @@ for that again.
 |---|---|---|
 | none | 0.5 | |
 | the ten it starts with | 4.8 | 3 |
-| one in every column, so that all modules run | 20 | 6 |
-| every hole | 32 | 15 |
+| one in every column, so that all modules run | 32 | 6 |
+| every hole | 36 | 15 |
 
-The targets are from before the filters were solved part by part, which takes about 4 for each of filters 1 to 4 that is heard, and 2 to 4 for each of 5 to 8, 7 to 8 with loud noise; that is accepted for being the circuit. Of the patches made for it, Long Playing takes 9 with the whole plug-in around it. `cargo test --release -p deske71 cost -- --ignored --nocapture` measures it again.
+The targets are from before the filters and ring modulators were solved part by part, which takes about 4 for each of filters 1 to 4 that is heard, 2 to 4 for each of 5 to 8, 7 to 8 with loud noise, and 2 to 5 for each ring modulator, 8 with the noise generators and 27 with noise of 5 V at both inputs; that is accepted for being the circuit. Of the patches made for it, Long Playing takes 9 with the whole plug-in around it. `cargo test --release -p deske71 cost -- --ignored --nocapture` measures it again.
 
 The open window adds about 15 while the console's meters move, much as Grid-E71's does. Each change of a display draws the whole page, so displays are looked at 25 times a second and no more
 (`EVERY` in `crates/synth-panel/src/studio.rs`), and the small matrices are stripes, not 5,488 dots.

@@ -285,7 +285,9 @@ fn a_ring_modulator_keeps_its_inputs_out() {
     assert!(made > 0.1 && left < made * 0.01, "{left} {made}");
     // the specification has one input alone 60 dB down
     let alone = steady(&p, "osc1_sine > ring2_a", J::ring2, 60);
-    assert!(db(rms(&alone) / rms(&steady(&p, "", J::osc1_sine, 60))) < -55.0);
+    let dry = steady(&p, "", J::osc1_sine, 60);
+    assert!(db(rms(&alone) / rms(&dry)) < -55.0, "{}", db(rms(&alone) / rms(&dry)));
+    near(db((level(&alone, a) / level(&dry, a)) as f32), -60.0, 1.5);
 }
 
 #[test]
@@ -606,26 +608,25 @@ fn any_pins_with_any_knobs_stay_in_bounds() {
 /// What the one late step in a loop costs, against one of an eighth the length. `cargo test -p deske71 late -- --nocapture` prints it.
 #[test]
 fn one_late_step_costs_little_in_a_loop() {
-    // the filter's output turned over by a ring modulator and fed back, with RESPONSE where it just sings: with that it does so at another pitch, which
-    // depends on the delay. Any lower, and the loop dies away as the ring modulator loses its steady volt.
-    // a square wave of a quarter of a hertz is the steady volt the ring modulator needs
+    // the filter's output through a high-pass filter that is far below, and fed back, with RESPONSE where it just sings: with that it does so at another
+    // pitch, which depends on the delay
     let run = |sr: f32, hz: f32, pins: &str, response: f32| {
-        let p = patch(&[("filter1_freq", hz), ("filter1_response", response), ("ring1_level", 0.9), ("osc7_width", 0.0), ("left_x", -1.0), ("left_range_x", 1.0), ("right_x", -1.0), ("right_range_x", 1.0)]);
+        let p = patch(&[("filter1_freq", hz), ("filter1_response", response), ("filter5_freq", 5.0), ("filter5_response", 0.0), ("filter5_level", 0.4)]);
         let mut v = Desk::new(sr);
         v.pins(&board(&format!("filter1 > ch1{pins}")));
         v.note_on(60, 1.0, &p);
-        let skip = (0.3 * sr) as usize;
-        let x: Vec<f32> = (0..(0.6 * sr) as usize).map(|_| { v.render(&p, &mut [0.0], &mut [0.0]); v.volts[J::filter1 as usize] }).skip(skip).collect();
+        let skip = (0.6 * sr) as usize;
+        let x: Vec<f32> = (0..(0.9 * sr) as usize).map(|_| { v.render(&p, &mut [0.0], &mut [0.0]); v.volts[J::filter1 as usize] }).skip(skip).collect();
         let mean = x.iter().sum::<f32>() / x.len() as f32;
         let x: Vec<f32> = x.iter().map(|y| y - mean).collect();
         (hertz(&x) * sr / SR, swing(&x))
     };
-    let turned = ", filter1 > ring1_a, osc7_square > ring1_b, ring1 > filter1_in, left_x > osc7_freq, right_x > osc7_freq";
-    for (hz, pins, response) in [300.0, 1000.0, 3000.0].into_iter().flat_map(|d| [(d, turned, 0.57), (d, "", 0.9)]) {
+    let back = ", filter1 > filter5_in, filter5 > filter1_in";
+    for (hz, pins, response, most) in [(300.0, back, 0.57, 5.0), (1000.0, back, 0.57, 13.0), (3000.0, back, 0.57, 33.0), (300.0, "", 0.9, 5.0), (1000.0, "", 0.9, 5.0), (3000.0, "", 0.9, 12.0)] {
         let (now, short) = (run(SR, hz, pins, response), run(8.0 * SR, hz, pins, response));
         let off = cents(now.0, short.0);
         println!("{hz} Hz, {}: {:.1} Hz {:.2} V against {:.1} Hz {:.2} V, {off:+.0} cents", if pins.is_empty() { "alone" } else { "loop" }, now.0, now.1, short.0, short.1);
-        assert!(short.1 > 0.3 && off.abs() < 25.0);
+        assert!(short.1 > 0.3 && off.abs() < most);
     }
 }
 

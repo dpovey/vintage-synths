@@ -61,8 +61,6 @@ const RAIL: f32 = 5.0;
 const HISS: f32 = 2e-5;
 /// A low-pass filter's frequency moves an octave in no less than this.
 const FILTER_SLEW_S: f32 = 0.002;
-/// How much of each input leaks through a ring modulator.
-const LEAK: f32 = 0.001;
 /// Most volts from a random voltage, a trapezoid, a key; from a joystick; from how fast a key was struck.
 const SLOW: f32 = 2.5;
 const STICK: f32 = 2.0;
@@ -213,7 +211,6 @@ pub struct Desk {
 struct Parts {
     sum: f32,
     high_sum: f32,
-    ring: [f32; 2],
     noise: [f32; 2],
     noise_tone: ToneParts,
     tone: ToneParts,
@@ -227,7 +224,6 @@ impl Parts {
         Self {
             sum: pole(SUM_HZ, two),
             high_sum: pole(HIGH_SUM_HZ, two),
-            ring: Ring::poles(two),
             // 22 nF and 100 k ahead of an amplifier that makes 46 times as much of what is below 21 kHz
             noise: [pole(72.0, two), pole(21e3, two)],
             noise_tone: ToneParts::new(two, 10e3, 2.24),
@@ -504,8 +500,8 @@ impl Desk {
         for i in 0..3 {
             if !self.runs(places::RING + i) { continue }
             let x = [self.col(J::ring1_a, 2 * i), self.col(J::ring1_a, 2 * i + 1)];
-            let ([a, b], y) = self.rings[i].next(x, &self.parts.ring);
-            self.put(J::ring1 as usize + i, (y + LEAK * (a + b)) * taper(k[at(set::RING, i, 0)]), RAIL);
+            let y = self.rings[i].next(x);
+            self.put(J::ring1 as usize + i, y * taper(k[at(set::RING, i, 0)]), RAIL);
         }
         for i in 0..3 {
             if !self.runs(places::ENVELOPE + i) { continue }
@@ -573,7 +569,7 @@ impl Desk {
             m if (FOLLOWER..FOLLOWER + 2).contains(&m) => self.followers[m - FOLLOWER] = Follower::new(self.sr),
             PITCH => (self.timer, self.timed) = (WaveTimer::new(self.sr), [0.0; 2]),
             RANDOM => self.moves = Default::default(),
-            m if (RING..RING + 3).contains(&m) => self.rings[m - RING] = Ring::default(),
+            m if (RING..RING + 3).contains(&m) => self.rings[m - RING].settle(),
             SCOPE => (self.counter, self.hertz, self.scope) = (WaveTimer::new(self.sr), None, Scope::default()),
             m if m < 8 => self.meters[m] = 0.0,
             _ => {}
@@ -643,7 +639,7 @@ impl Engine for Desk {
     type Patch = Patch;
     fn new(sr: f32) -> Self {
         let two = 2.0 * sr;
-        let (low, high) = (LowPass::new(two), HighPass::new(two));
+        let (low, high, ring) = (LowPass::new(two), HighPass::new(two), Ring::new(two));
         Self {
             sr,
             wires: Wires::new(sr),
@@ -664,7 +660,7 @@ impl Engine for Desk {
             pitch: [8.0; 4],
             fresh: [true; 4],
             bank: Bank::new(two),
-            rings: Default::default(),
+            rings: std::array::from_fn(|_| ring.clone()),
             stages: Default::default(),
             heights: [0.0; 3],
             trigger: Default::default(),

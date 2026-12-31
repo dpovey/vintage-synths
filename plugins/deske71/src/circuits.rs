@@ -8,8 +8,11 @@ mod low_pass;
 mod low_pass_code;
 mod high_pass;
 mod high_pass_code;
+mod ring;
+mod ring_code;
 pub use high_pass::HighPass;
 pub use low_pass::LowPass;
+pub use ring::Ring;
 
 /// How far a one-pole filter moves in one sample.
 pub fn pole(hz: f32, sr: f32) -> f32 {
@@ -61,35 +64,6 @@ impl Bank {
         let y = b.next(a.next(x, s).high, t).low;
         // each half raises its corner by its Q, half the root of ten
         if i % 2 == 0 { 0.4 * y } else { -0.4 * y }
-    }
-}
-
-/// A ring modulator (32/00/2): four transistors that take A without anything to soften it, and a pair with a resistor each for B, which is clean for longer.
-/// Both inputs come through capacitors, so a steady voltage doesn't pass.
-#[derive(Clone, Copy, Default)]
-pub struct Ring([f32; 2]);
-impl Ring {
-    /// Makes the sum and the difference of two sines of a volt as loud as in Grid-E71; the original has a trimmer.
-    const LOUD: f32 = 1.158;
-    pub fn poles(sr: f32) -> [f32; 2] {
-        [pole(corner(6.8e3 + 470.0, 2.5e-6), sr), pole(corner(6.8e3 + 2.7e3, 2.5e-6), sr)]
-    }
-    /// The two inputs without what is steady, and what the modulator makes of them.
-    #[inline]
-    pub fn next(&mut self, x: [f32; 2], k: &[f32; 2]) -> ([f32; 2], f32) {
-        let mut y = [0.0; 2];
-        for i in 0..2 {
-            self.0[i] += (x[i] - self.0[i]) * k[i];
-            y[i] = x[i] - self.0[i];
-        }
-        // three quarters of the current that A can turn over for 0.8 V
-        let a = (y[0] / 0.8).clamp(-3.0, 3.0);
-        let a = a * (27.0 + a * a) / (27.0 + 9.0 * a * a);
-        // and all of it for about 1.2 V at B
-        let b = 0.98 * y[1];
-        let q = b * b * b;
-        let b = b / (1.0 + q * q).sqrt().cbrt();
-        (y, Self::LOUD * a * b)
     }
 }
 
