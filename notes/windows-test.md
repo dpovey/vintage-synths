@@ -7,7 +7,7 @@ The developer sends the test kit as one zip, to download inside Windows.
 
 ## The test kit
 
-- `vintage-synths-` and the version, `-windows-unsigned.exe`: the installer. It comes from the run of the [Windows installer workflow](../.github/workflows/windows-installer.yml)
+- `vintage-synths-` and the version, `-windows.exe`, or `-windows-unsigned.exe` without a signature: the installer. It comes from the run of the [Windows installer workflow](../.github/workflows/windows-installer.yml)
 - `software-opengl`, a folder with three files from [Mesa](https://github.com/pal1000/mesa-dist-win): `opengl32.dll`, `libgallium_wgl.dll` and `dxil.dll`, from its x64 folder.
   `scripts/release/tools.sh` fetches them into `mesa/x64`. Always use all three: without `dxil.dll` the program closes when a panel opens
 

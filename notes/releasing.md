@@ -41,6 +41,24 @@ a certificate only because it is old: nobody could install what it has signed an
 
 **From now on `mac.sh` sends each installer to Apple's notary** unless it is run with `SIGN=no`.
 
+## Once a year: the Windows certificate
+
+[Certum's certificate](packaging.md#the-certificate-to-buy) lasts a year. GitHub signs with it, without the phone, once these three things are there.
+
+1. **Save the QR code.** Certum shows it when you activate SimplySign, its phone app. Take a screenshot before you scan it. **Whoever has the code and the account's email can sign as you,** so keep the picture
+   off every shared or synchronised folder.
+2. **Give both to GitHub.** They go into the environment `windows-signing`, which only `main` can use. In the repository's folder on the Mac, run the two lines below. The first reads the picture and shows nothing; the second asks for the email of
+   the SimplySign account. *It worked if* `gh secret list --env windows-signing` names both. Then delete the picture.
+
+   ```sh
+   swift scripts/release/qr.swift "PICTURE" | gh secret set CERTUM_OTPAUTH --env windows-signing
+   gh secret set CERTUM_EMAIL --env windows-signing
+   ```
+3. **Say which certificate is ours.** On GitHub, run Actions > Windows installer with "our certificate". Without `scripts/release/windows-signer.txt` it stops after the sign-in, and says the certificate's thumbprint (40 digits and letters).
+   Compare that with the certificate's page at Certum, put it in that file, and run the workflow again. A new certificate needs a new thumbprint.
+
+If the code leaks, get a new one from Certum ("Recovering access") and repeat steps 1 and 2.
+
 ## Before each release
 
 Write the release notes ([0.3.0's](release-0.3.0.md) as the pattern).
@@ -57,7 +75,7 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
    `all passed`, and Gatekeeper's line must say `accepted`.
    If the wait for Apple's answer breaks off, don't build again. Look with `xcrun notarytool history --keychain-profile vintage-synths` until it says `Accepted`. Then run `xcrun stapler staple` with the `.pkg`, and after that, in its
    folder, `shasum -a 256 NAME.pkg > NAME.pkg.sha256`: stapling changes the file.
-5. **Windows:** on GitHub, Actions > Windows installer > Run workflow. When it is green, download `windows-installer` from the run's page.
+5. **Windows:** on GitHub, Actions > Windows installer > Run workflow, and choose what to sign with: "our certificate" once there is [one](#once-a-year-the-windows-certificate), otherwise "nothing". When it is green, download `windows-installer` from the run's page.
 6. **By hand,** on a Mac and a PC without the synths: install, open a project saved with the last release, play it, run the uninstaller. Follow the [Mac sheet](mac-test.md) and the [Windows sheet](windows-test.md).
    **Publish the very files you tried:** a second build of the same commit is another file. Compare their SHA-256 with the `.sha256` files.
 

@@ -82,7 +82,7 @@ jobs:
         shell: pwsh
         run: |
           $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Not a real certificate' -CertStoreLocation Cert:\CurrentUser\My
-          Export-Certificate $c -FilePath "$env:RUNNER_TEMP\stand-in.cer" | Out-Null
+          Export-Certificate -Cert $c -FilePath "$env:RUNNER_TEMP\stand-in.cer" | Out-Null
           "CERT=$($c.Thumbprint)", "TEST=1" >> $env:GITHUB_ENV
       # with the stand-in too, to test that it still installs
       - name: Certum's program
