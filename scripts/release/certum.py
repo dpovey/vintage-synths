@@ -6,10 +6,10 @@
     certum.py test         checks the calculation of the code, on any system
 
 login reads CERTUM_EMAIL and CERTUM_OTPAUTH, the otpauth:// text in the QR code from Certum. Whoever has both can sign as us: they are
-only in GitHub's environment windows-signing. Certum documents a sign-in by phone only; that its program takes /autologin with a user
-and a code was found by others and is not a promise. Learnt from github.com/maddada/Ghostex (MIT) and Curtion/certsign.
+only in GitHub's environment windows-signing. Certum documents a sign-in by phone only. That its program takes /autologin with a user
+and a code is from github.com/Curtion/certsign, which runs on a PC; github.com/maddada/Ghostex signs on GitHub, but types into the window.
 """
-import base64, hashlib, hmac, os, pathlib, struct, subprocess, sys, time, urllib.parse, urllib.request
+import base64, hashlib, hmac, os, pathlib, re, struct, subprocess, sys, time, urllib.parse, urllib.request
 
 VERSION = "9.4.5.95"
 SHA256 = "6309e8b46f1f4e786288e777aef515a2c30d885165b71a21191e9941badebd6b"
@@ -68,8 +68,17 @@ def install():
 def certificates():
     """Thumbprint and last day of each certificate whose key Windows can use."""
     ask = r"Get-ChildItem Cert:\CurrentUser\My | Where-Object HasPrivateKey | ForEach-Object { $_.Thumbprint + ' ' + $_.NotAfter.ToString('yyyy-MM-dd') }"
+    said = subprocess.run(["powershell", "-NoProfile", "-Command", "$ErrorActionPreference = 'Stop'; " + ask], capture_output=True, text=True)
+    if said.returncode:
+        sys.exit(f"Windows doesn't list its certificates: {said.stderr}")
+    return dict(line.split() for line in said.stdout.splitlines() if line.strip())
+
+
+def windows():
+    """The titles of the open windows, without any that could hold an address or a code."""
+    ask = "Get-Process | Where-Object MainWindowTitle | ForEach-Object { $_.ProcessName + ': ' + $_.MainWindowTitle }"
     said = subprocess.run(["powershell", "-NoProfile", "-Command", ask], capture_output=True, text=True).stdout
-    return dict(line.split() for line in said.splitlines() if line.strip())
+    return [line for line in said.splitlines() if "@" not in line and not re.search(r"\d{4}", line)]
 
 
 def logout():
@@ -82,11 +91,11 @@ def logout():
 
 
 def login():
-    email, otpauth = os.environ.get("CERTUM_EMAIL"), os.environ.get("CERTUM_OTPAUTH")
+    # taken out, so that no program started from here is handed them
+    email, otpauth = os.environ.pop("CERTUM_EMAIL", ""), os.environ.pop("CERTUM_OTPAUTH", "")
     if not email or not otpauth:
         sys.exit("CERTUM_EMAIL and CERTUM_OTPAUTH are missing: they are in the environment windows-signing, which only main can use")
     signer = SIGNER.read_text().strip() if SIGNER.exists() else ""
-    clean = {k: v for k, v in os.environ.items() if not k.startswith("CERTUM_")}
     before = certificates()
     # each code works once. Twice only, so that a wrong secret doesn't lock the account
     for attempt in (1, 2):
@@ -96,7 +105,7 @@ def login():
             now, left = code(otpauth, time.time())
         print(f"::add-mask::{now}", flush=True)
         # free of this step, or GitHub would wait for it to end
-        program = subprocess.Popen([EXE, "/autologin", email, now], env=clean, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        program = subprocess.Popen([EXE, "/autologin", email, now], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                    stderr=subprocess.DEVNULL, creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
         end = time.time() + 90
         while time.time() < end:
@@ -109,7 +118,7 @@ def login():
                 sys.exit(f"signed in. Put the right thumbprint in {SIGNER.name}, by a reviewed change: " + ", ".join(f"{k} until {v}" for k, v in new.items()))
         ended = program.poll()
         print(f"attempt {attempt}: no certificate after 90 s; SimplySign Desktop", "is still running" if ended is None else f"ended with {ended}",
-              "; others there:", ", ".join(new) or "none", flush=True)
+              "; other certificates:", ", ".join(new) or "none", "; windows:", windows(), flush=True)
         logout()
     sys.exit("could not sign in to Certum")
 

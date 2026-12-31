@@ -8,6 +8,7 @@ on:
       sign:
         description: Sign with
         type: choice
+        default: nothing
         options:
           - nothing
           - a stand-in, to test the steps
@@ -94,7 +95,9 @@ jobs:
           CERTUM_OTPAUTH: ${{ secrets.CERTUM_OTPAUTH }}
         run: python scripts/release/certum.py login; echo "CERT=$(cat scripts/release/windows-signer.txt)" >> "$GITHUB_ENV"
       - name: Sign
-        run: scripts/release/windows-package.sh "$(cygpath -u "$RUNNER_TEMP")/built" "$MADE/out"
+        run: |
+          : "${CERT:?no certificate}"
+          scripts/release/windows-package.sh "$(cygpath -u "$RUNNER_TEMP")/built" "$MADE/out"
       - name: Sign out
         if: ${{ always() && startsWith(inputs.sign, 'our') }}
         run: python scripts/release/certum.py logout
@@ -141,7 +144,13 @@ jobs:
         shell: powershell
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: Check
-        run: scripts/release/check-windows.sh "$(cygpath -u "$RUNNER_TEMP")/out"
+        env:
+          # what the end of its name must say
+          EXPECT: ${{ startsWith(inputs.sign, 'our') && 'windows' || startsWith(inputs.sign, 'a stand-in') && 'test-signed' || 'unsigned' }}
+        run: |
+          out=$(cygpath -u "$RUNNER_TEMP")/out
+          [[ $(cd "$out" && echo *.exe) == vintage-synths-*-"$EXPECT".exe ]] || { echo "not the installer that was asked for:"; ls "$out"; exit 1; }
+          scripts/release/check-windows.sh "$out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
