@@ -1,19 +1,61 @@
 #!/bin/sh
 # Runs at the end of an installation, for everyone or for one user. $2 is where the uninstaller went, after "/" or the user's home folder.
-# Versions up to 0.3.0 also installed CLAPs. Left there, they would be opened in place of the newer VST3s, so they go. As in the uninstaller,
-# the installer's own record says which are ours.
-at=${2%/Applications/Vintage Synths}
-if [ "$at" != "$2" ]; then
-  for pkg in $(pkgutil --volume "${at:-/}" --pkgs 2>/dev/null | grep -E '^dev\.dpvy\.vintage-synths\.[a-z0-9]+\.clap$'); do
-    name=$(pkgutil --volume "${at:-/}" --only-dirs --files "$pkg" | grep -E -m 1 '^[^/]+\.clap$')
-    f="$at/Library/Audio/Plug-Ins/CLAP/$name"
-    if [ -n "$name" ] && [ -e "$f" ]; then
-      case "$(defaults read "$f/Contents/Info" CFBundleIdentifier 2>/dev/null)" in dev.dpvy.*) rm -rf "$f" ;; esac
-    fi
-    # the record stays with one that couldn't be removed, for the uninstaller
-    [ -n "$name" ] && [ -e "$f" ] || pkgutil --volume "${at:-/}" --forget "$pkg" >/dev/null 2>&1
+# Each plug-in or app that was ticked left a file in .chosen, with its place in files.tar.xz. Those are unpacked beside the old ones, and
+# change places with them only when all are there: a failure leaves the old version. What we put here is listed in Installed.txt, for the uninstaller.
+here="$2" at=${2%/Applications/Vintage Synths} archive="$(cd "$(dirname "$0")" && pwd)/files.tar.xz"
+[ "$at" != "$2" ] || { echo "not the folder that was expected: $2" >&2; exit 1; }
+new="$here/.new" old="$here/.old" list="$here/Installed.txt" wanted=".wanted"
+umask 022
+# App/Vintage Synths.app goes here, Components/X.component and VST3/X.vst3 to the plug-ins
+place() { case "$1" in App/*) echo "$here/${1#App/}" ;; *) echo "$at/Library/Audio/Plug-Ins/$1" ;; esac; }
+# after a run that was cut off, this one or an earlier: what was moved out of the way and not replaced goes back
+clear() {
+  # only what this script itself put there: not a folder that another user made for an administrator's run to pick up
+  if [ ! -O "$old" ] || [ -L "$old" ]; then rm -rf "$old"; fi
+  for was in "$old"/App/* "$old"/Components/* "$old"/VST3/*; do
+    [ -e "$was" ] || continue
+    to=$(place "${was#"$old/"}"); [ -e "$to" ] || { mkdir -p "$(dirname "$to")" && mv "$was" "$to"; } || { echo "$to is in $old" >&2; rm -rf "$here/.chosen" "$new"; return 1; }
   done
+  rm -rf "$here/.chosen" "$new" "$old"
+}
+trap clear EXIT; trap 'exit 1' HUP INT TERM
+chosen=$(cat "$here"/.chosen/* 2>/dev/null)
+clear || exit 1
+mkdir -p "$new" "$old" || exit 1
+[ -z "$chosen" ] || printf '%s\n' "$chosen" > "$new/$wanted"
+
+if [ -s "$new/$wanted" ]; then
+  /usr/bin/tar -x -p -o -f "$archive" -C "$new" -T "$new/$wanted" || { echo "the files could not be unpacked; the version that was here stays" >&2; exit 1; }
+  while IFS= read -r one; do [ -f "$new/$one/Contents/Info.plist" ] || { echo "$one is not in the archive" >&2; exit 1; }; done < "$new/$wanted"
+  # The list comes first, so that a run that is cut off leaves nothing unlisted; the uninstaller skips what isn't there. It is
+  # a new file in the old one's place, which everyone can read: the uninstaller starts without an administrator's rights. A link there isn't followed
+  { [ -L "$list" ] || cat "$list" 2>/dev/null; cat "$new/$wanted" 2>/dev/null; } | sort -u > "$new/.list" && mv -f "$new/.list" "$list" || { echo "could not write $list" >&2; exit 1; }
+  failed=0
+  while IFS= read -r one; do
+    to=$(place "$one"); mkdir -p "$(dirname "$to")" "$(dirname "$old/$one")"
+    if { [ -e "$to" ] || [ -L "$to" ]; } && ! mv "$to" "$old/$one"; then echo "could not replace $to" >&2; failed=1; continue; fi
+    mv "$new/$one" "$to" || { echo "could not install $to" >&2; failed=1; rm -rf "$to"; }   # clear puts the old one back
+  done < "$new/$wanted"
+  [ "$failed" = 0 ] || exit 1
 fi
+
+# Versions up to 0.3.0 were a package for each plug-in and format, with macOS's own record. Where the list has the plug-in now, that record goes.
+# They also installed CLAPs. Left there, those would be opened in place of the newer VST3s, so each goes once its VST3 is here: the record says which are ours.
+for pkg in $(pkgutil --volume "${at:-/}" --pkgs 2>/dev/null | grep -E '^dev\.dpvy\.vintage-synths\.([a-z0-9]+\.(clap|component|vst3)|app)$'); do
+  name=$(pkgutil --volume "${at:-/}" --only-dirs --files "$pkg" | grep -E -m 1 '^[^/]+\.(clap|component|vst3|app)$')
+  [ -n "$name" ] || continue
+  case "$name" in
+    *.clap)
+      grep -qxF "VST3/${name%.clap}.vst3" "$list" 2>/dev/null || continue
+      f="$at/Library/Audio/Plug-Ins/CLAP/$name"
+      if [ -e "$f" ]; then case "$(defaults read "$f/Contents/Info" CFBundleIdentifier 2>/dev/null)" in dev.dpvy.*) rm -rf "$f" ;; esac; fi
+      # the record stays with one that couldn't be removed, for the uninstaller
+      [ ! -e "$f" ] || continue ;;
+    *) grep -qxF -e "App/$name" -e "Components/$name" -e "VST3/$name" "$list" 2>/dev/null || continue ;;
+  esac
+  pkgutil --volume "${at:-/}" --forget "$pkg" >/dev/null 2>&1
+done
 # macOS then looks for Audio Units again, so that Logic finds the new ones without a restart
-killall -9 AudioComponentRegistrar 2>/dev/null
+# (the check unpacks into a folder of its own, which macOS doesn't look at)
+case "$at" in "" | "$HOME") killall -9 AudioComponentRegistrar 2>/dev/null ;; esac
 exit 0

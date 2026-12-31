@@ -79,9 +79,9 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 **The Mac installer** is signed with the maintainer's Apple Developer ID, and checked by Apple.
 
-**The Windows installer** is not signed yet. We mean to have releases signed through SignPath's programme for open source, if it accepts this project. Then this holds: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+**The Windows installer** is not signed yet. We mean to sign it with a certificate in the maintainer's name.
 
-- **What SignPath would sign:** only the Windows files that GitHub builds from the source in this repository.
+- **What gets signed:** only the plug-ins and the app, built from the source in this repository, and the installer made from them.
 - **Committer, reviewer and approver:** [dpovey](https://github.com/dpovey). Changes that others send are reviewed before they are merged, and each release is approved by hand.
 - **Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 

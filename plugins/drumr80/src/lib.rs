@@ -69,6 +69,7 @@ synth_plugin::settings! {
         fill: bool = button("Fill In", false),
         write: usize = pick("Pattern Write", 0, &PART_NAMES),
         outputs: bool = either("Outputs", false, &["Mix", "Apart"]),
+        quality: bool = either("Quality", false, &["Normal", "Fine"]),
     }
     with { rows: [voice::Rows; PARTS] = rows }
     for { 1: "Pattern A" in "Pattern 1", 2: "Pattern B" in "Pattern 2", 3: "Fill In" in "Pattern 3" }
@@ -117,6 +118,7 @@ impl Instrument for DrumR80 {
     const CLAP_ID: &'static str = "dev.dpvy.drum80";
     const DESCRIPTION: &'static str = "Drum machine with step patterns, based on the Roland TR-808";
     const IDS: &'static [&'static str] = IDS;
+    const ADDED: &'static [&'static str] = &["fx_pitch", "fx_pitch_left", "fx_pitch_right", "fx_pitch_delay", "fx_pitch_repeats", "fx_pitch_mix", "quality"];
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[
         Ix::bd_level as usize, Ix::sd_level as usize, Ix::lt_level as usize, Ix::mt_level as usize, Ix::ht_level as usize,
@@ -129,7 +131,7 @@ impl Instrument for DrumR80 {
     const OUTPUTS: &'static [&'static str] = &[
         "Bass Drum", "Snare Drum", "Low Tom", "Mid Tom", "Hi Tom", "Rim Shot", "Hand Clap", "Cow Bell", "Cymbal", "Open Hihat", "Closed Hihat",
     ];
-    const KEPT: &'static [usize] = &[Ix::start as usize, Ix::outputs as usize];
+    const KEPT: &'static [usize] = &[Ix::start as usize, Ix::outputs as usize, Ix::quality as usize];
     type Params = SynthParams;
     type Engine = Voice;
 
@@ -152,6 +154,7 @@ impl Instrument for DrumR80 {
             .place(228.0, 501.0, c(Ix::scale, "Pre-scale", Switch(&["1", "2", "3", "4"])))
             .place(230.0, 604.0, c(Ix::last, "Last step", Value))
             .place(1116.0, 499.0, c(Ix::outputs, "Outputs", Slide(&[("Mix", 0), ("Apart", 1)])))
+            .place(330.0, 378.0, c(Ix::quality, "Quality", Slide(&[("Normal", 0), ("Fine", 1)])))
             .place(1116.0, 603.0, c(Ix::fill, "Tap", Pad(cream)))
             .place(x(0), Y[0], c(Ix::accent, "Level", Knob));
         for (i, level) in [
@@ -209,6 +212,7 @@ impl Instrument for DrumR80 {
             },
             rows: c.rows,
             apart: c.outputs,
+            fine: c.quality,
         }
     }
 }

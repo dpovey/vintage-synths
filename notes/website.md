@@ -62,8 +62,8 @@ It names the file to change. The likely ones:
 2. Push one commit to main with both:
    - `notes/release-<version>.md`, with the headings of the last one. "Known fault on the Mac", "Windows" and "macOS blocks the installer" are for the releases that need them: without the section, its part of the page
      goes too. The check stops at a heading it doesn't know, so that a warning can't go missing.
-   - `release` in `site/site.json`: `version`, `beta`, and for each file its `tag`, name, `bytes` and `sha256`. The notes must have the same names and numbers. No Windows file: `"windows": null`.
-3. That push starts the run: watch it under Actions > Website. It downloads both files as a visitor would and compares them with `site.json`. If anything differs it stops, and the site stays as it was.
+   - `release` in `site/site.json`: `version`, `beta`, and for each file (`mac` for Apple silicon, `intel`, `windows`) its `tag`, name, `bytes` and `sha256`. The notes must have the same names and numbers. No Windows file: `"windows": null`.
+3. That push starts the run: watch it under Actions > Website. It compares `site.json` with the names, sizes and checksums that GitHub gives for the files. It doesn't download them: that would count as a visitor's download. If anything differs it stops, and the site stays as it was.
    If what you then correct isn't `release` itself, push it and start the workflow by hand on main: no run starts by itself for it.
 
 "unsigned" in the Mac file's name says that macOS will block it; then the notes must have that section, and otherwise not. `"out": false` takes the downloads off the page, but the site isn't published like that.

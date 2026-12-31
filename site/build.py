@@ -278,6 +278,7 @@ def address(d):
 
 def downloads():
     """The part of the page about the release, from its notes; and in a few words what is out."""
+    # "intel" is the Mac installer for Intel; up to 0.3.0 "mac" was for both
     r = SITE["release"]
     notes = f"notes/release-{r['version']}.md"
     heads = re.findall(r"^## (.+)$", Path(notes).read_text(), re.M)
@@ -290,17 +291,19 @@ def downloads():
 
     def told(h):
         text = section(notes, h)
-        for system, mark in (("mac", "PKG"), ("windows", "EXE")):
-            text = text.replace(f"SHA-256 OF THE {mark}", r[system]["sha256"] if r[system] else "")
+        for system, mark in (("mac", "PKG"), ("intel", "INTEL PKG"), ("windows", "EXE")):
+            text = text.replace(f"SHA-256 OF THE {mark}", r[system]["sha256"] if r.get(system) else "")
         return f'<h3 id="{slug(h)}">{h}</h3>\n' + markdown(text, notes, shown)
 
+    macs = [r[m] for m in ("mac", "intel") if r.get(m)]
+    need(len({"unsigned" in m["file"] for m in macs}) == 1, "site/site.json has one Mac file signed and the other not")
     signed = "unsigned" not in r["mac"]["file"]   # then macOS opens it, and there is nothing to say about that
     blocked = maybe("macOS blocks the installer")
     need(signed != bool(blocked), f"{notes} and the file's name in site/site.json disagree on whether it is signed")
     out = {"needs": told("What you need"), "install": blocked + told("Install"), "limits": told("Known limits"), "wrong": told("If something is wrong"), "release": ""}
     fault, windows = maybe("Known fault on the Mac"), maybe("Windows") if r["windows"] else ""
-    for system, text in (("mac", out["install"]), ("windows", windows)):
-        for what in ("file", "sha256") if r[system] else ():
+    for system, text in (("mac", out["install"]), ("intel", out["install"]), ("windows", windows)):
+        for what in ("file", "sha256") if r.get(system) else ():
             need(r[system][what] in text, f"{notes} doesn't have what site/site.json has for {system}: {r[system][what]}")
     # until the release is out there is nothing to link to
     if not r["out"]:
@@ -309,7 +312,10 @@ def downloads():
     button = lambda system, name: (f'<p class="get"><a class="cap" href="{address(r[system])}">Download {r["version"]} for {name}</a> '
                                    f'<span>{beta}Free, {r[system]["bytes"] / 1e6:.0f} MB</span></p>')
     warning = "" if signed else '<p>macOS blocks it until you allow it, <a href="#macos-blocks-the-installer">as explained below</a>.</p>'
-    out["get"] = (f'<div>{button("mac", "Mac")}{warning}' + (f'<div class="fault">{fault}</div>' if fault else "") + "</div>"
+    # a browser doesn't say which processor a Mac has, so the page asks
+    mac = (button("mac", "Mac with Apple silicon") + button("intel", "Mac with Intel") + "<p>Which one? Choose Apple menu &gt; About This Mac. "
+           "“Chip” means Apple silicon, “Processor” means Intel.</p>") if r.get("intel") else button("mac", "Mac")
+    out["get"] = (f'<div>{mac}{warning}' + (f'<div class="fault">{fault}</div>' if fault else "") + "</div>"
                   + (f'<div class="other">{button("windows", "Windows")}{windows}</div>' if windows else ""))
     out["release"] = f'<p><a href="{REPO}/releases/tag/{r["mac"]["tag"]}">Release page, with how to uninstall</a></p>'
     return out, f"Version {r['version']}" + (", a beta" if r["beta"] else "") + (" for Mac and Windows" if windows else " for Mac")
@@ -443,18 +449,18 @@ def hero_source(to):
     run("ffmpeg", "-y", "-i", f"demo/{i}.png", "-filter_complex", ";".join(steps), "-map", f"[{out}]", "-frames:v", "1", to)
 
 
-def fetched(d):
-    """One file of the release, as a visitor gets it."""
-    sum_, size = hashlib.sha256(), 0
+def published(d):
+    """Is the file on the release page, and is it ours? By GitHub's own checksum: a download would count as a visitor's."""
+    api = f"https://api.github.com/repos/{REPO.removeprefix('https://github.com/')}/releases/tags/{d['tag']}"
+    key = os.environ.get("GITHUB_TOKEN")   # without one GitHub answers only so many questions an hour
     try:
-        with urllib.request.urlopen(address(d), timeout=60) as r:
-            while part := r.read(1 << 20):
-                sum_.update(part)
-                size += len(part)
+        with urllib.request.urlopen(urllib.request.Request(api, headers={"Authorization": f"Bearer {key}"} if key else {}), timeout=60) as r:
+            files = {a["name"]: a for a in json.load(r)["assets"] if a["state"] == "uploaded"}
     except OSError as e:
-        sys.exit(f"FAIL site: {address(d)}: {e}")
-    need((size, sum_.hexdigest()) == (d["bytes"], d["sha256"]), f"{address(d)} has {size} bytes and SHA-256 {sum_.hexdigest()}, not what site/site.json says")
-    print(f"ok download: {d['file']}, {size} bytes")
+        sys.exit(f"FAIL site: {api}: {e}")
+    a = need(files.get(d["file"]), f"the release {d['tag']} has no {d['file']}")
+    need((a["size"], a["digest"]) == (d["bytes"], "sha256:" + d["sha256"]), f"{d['file']} has {a['size']} bytes and {a['digest']}, not what site/site.json says")
+    print(f"ok on the release page: {d['file']}, {a['size']} bytes")
 
 
 def playable(all_):
@@ -518,7 +524,7 @@ def build(all_, text, manuals):
 if __name__ == "__main__":
     if "--downloads" in sys.argv[1:]:
         r = SITE["release"]
-        sys.exit(any(fetched(d) for d in (r["mac"], r["windows"]) if d) if r["out"] else "FAIL site: site/site.json says the release isn't out")
+        sys.exit(any(published(d) for d in (r["mac"], r.get("intel"), r["windows"]) if d) if r["out"] else "FAIL site: site/site.json says the release isn't out")
     all_, kinds = instruments()
     for i in all_:
         i["clips"] = parts(i["id"]) if i["id"] in SITE["effects"] else clips(i["id"])

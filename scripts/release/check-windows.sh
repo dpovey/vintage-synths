@@ -41,7 +41,7 @@ n=${#names[@]}
 # how many of ours are there: VST3, CLAP, app. No version after 0.3.0 has a CLAP, and it removes the older one's
 there() { local a b c=0; a=$(find "$1/VST3" -name '*.vst3' -type f 2>/dev/null | wc -l); b=$(find "$1/CLAP" -name '*.clap' ! -name 'Not ours.clap' 2>/dev/null | wc -l); [[ ! -f "$2/Vintage Synths.exe" ]] || c=1; echo $((a)) $((b)) $c; }
 quiet=(/VERYSILENT /SUPPRESSMSGBOXES /NORESTART)
-# what Windows shows of a file under Properties, which SignPath asks for: the product and its version
+# what Windows shows of a file under Properties: the product and its version
 version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([0-9.]*\)".*/\1/p' Cargo.toml)
 details() {
   [[ $C == /c ]] || return 0

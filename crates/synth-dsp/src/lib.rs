@@ -45,6 +45,7 @@ pub mod shifter;
 pub mod sinc;
 pub mod smoothed;
 pub mod solver;
+pub mod stepped;
 pub mod steps;
 pub mod speakers;
 pub mod stairs;

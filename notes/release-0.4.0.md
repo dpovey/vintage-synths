@@ -4,7 +4,11 @@ Not released. What belongs in them so far; the rest follows [0.3.0's](release-0.
 
 **New in 0.4.0:**
 
-- **There is no CLAP version any more.** Bitwig, REAPER, FL Studio and the others that took it take the VST® 3. The installer removes the CLAPs of older versions, if you install the same way as before, for everyone or only for you. **If a project uses one, stay on 0.3.0 until it is finished,** or write down its settings: the project
+- **There is no CLAP version any more.** Bitwig, REAPER, FL Studio and the others that took it take the VST® 3. On a Mac, each VST 3 you install removes the CLAP of the same synth, and on Windows the installer removes them all, if you install the same way as before, for everyone or only for you. **If a project uses one, stay on 0.3.0 until it is finished,** or write down its settings: the project
   won't find the synth, and the VST 3 can't read what the CLAP saved.
+- **The Mac installer is much smaller, and there are two:** one for Apple silicon and one for Intel, each about 20 MB in place of 399. **If you move to a new Mac with Apple silicon** and bring your files along from an Intel one, install the Apple silicon version there.
+- **To remove it from a Mac,** use the `Uninstall.command` that this version installs. An older copy of it doesn't find the new files.
 
-**On the page itself,** a section "Code signing policy" with the text from the [README](../README.md#code-signing-policy): SignPath wants it there.
+**Under "Install",** both file names with `SHA-256 OF THE PKG` (Apple silicon) and `SHA-256 OF THE INTEL PKG`, and how to see which Mac you have: Apple menu > About This Mac says "Chip" for Apple silicon and "Processor" for Intel. If your music software runs under Rosetta, take the Intel one.
+
+**On the page itself,** a section "Code signing policy" with the text from the [README](../README.md#code-signing-policy).

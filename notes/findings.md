@@ -42,6 +42,18 @@ and three effects.
 - **F-626** (2026-12-31, measured) Split by processor, the app, Audio Units and VST3s of 0.3.0 in one solid `tar.xz` each are 17.3 MB
   for Apple silicon (447 MB installed) and 22.2 MB for Intel (473 MB). The window was 256 MiB, against 64 in F-618. Not made into installers, and their
   signatures not checked. Evidence: `notes/one-button-release.md`. Affects: the Mac installers.
+- **F-638** (2026-12-31, measured) Two installers that hold one `tar.xz` each, unpacked by a script, are 16.8 MB for Apple silicon and 20.3 MB
+  for Intel, against 399 MB. Apple's notary accepts both, but its log names only the installer, not what is in the archive; the plug-ins sent
+  first in a ZIP are each named, and carry their own tickets. With 0.3.0's files the order matters: each Audio Unit beside its VST3 gives 16.5 MB
+  with a 64 MiB window, all Audio Units before all VST3s 24.0. Evidence: `scripts/release/mac.sh`, `check-mac.sh`. Affects: the Mac installers.
+- **F-639** (2026-12-31, measured) On GitHub's Macs, one with Apple silicon (macOS 26) and one with Intel (macOS 15), each small installer, unsigned,
+  goes over 0.3.0 and over itself, for everyone and for one user: 63 bundles, no CLAP and none of 0.3.0's records left, Mono-R82 passes auval, and the
+  uninstaller leaves nothing. The Apple silicon one refuses the Intel Mac. No host was opened and nobody listened. Evidence:
+  `scripts/release/mac/try.sh`, `.github/workflows/mac-installers.yml`. Affects: the Mac installers, support for Intel.
+- **F-640** (2026-12-31, measured, on others' files) Certum's €49 certificate for open source can sign on GitHub without a person: Maktaba 0.3.212's installer,
+  published by its workflow on 30 Dec 2026, carries one, valid for 365 days, and shows the holder's name, town, state and country, but no street or email. Its projects
+  calculate the sign-in code from a stored secret, which Certum doesn't document. We have not tried it. Narrows F-82 to which option fits. Evidence:
+  `notes/packaging.md` (The certificate to buy). Affects: signing for Windows.
 - **F-619** (2026-12-31, estimate) CLAP can go from the installers without losing a program: each one in `notes/packaging.md` that
   takes CLAP takes VST3 too. Projects saved with a CLAP version lose their synth. That is read from the makers' pages and our
   wrapper, not tried. Affects: the formats we ship.
@@ -873,6 +885,10 @@ Not read: the same authors' paper on the cow bell (AES 137, 2014), which is sold
 - **F-623** (2026-12-31, measured) At 48 kHz Drum-R80 takes about 14 % of one core of an M5 Pro with every sound on every step, 3.6 % for a beat of bass drum, snare drum and hi-hats, and 0.2 % when nothing sounds; more while the Mac is busy. The cymbal alone takes 4.2 %, the snare drum 2.4 and each hi-hat 1.6. The sound is the same: each sound is at least 166 dB above what differs (`render` in `plugins/drumr80/src/kit/tests.rs`, before and after). `Module` now goes a short way
   for samples that need no holding back, and solves three bending parts by determinants, with one division for six that waited for each other. That was most of it. Two tries, timed once on the same Mac and not kept, saved nothing: the parts' curves worked out together (a third slower than one by one), and one branch a round in place of three. With the formula for the choppers it had been 9 to 10 % with everything.
   Evidence: `cost` in `plugins/drumr80/src/voice/tests.rs`, `the_short_way_gives_what_the_thorough_one_does`. Affects: how many can play at once; what the next synths' circuits will cost.
+- **F-630** (2026-12-31, measured) What steps of a quarter of a 48 kHz sample (QUALITY at FINE) change against the usual half, both compared with an eighth (a bounce), a stroke each of Drum-R80 and Drum-K79. With the usual steps a stroke comes 0.2 to 0.6 of a sample earlier than in a bounce; what follows is without that. A quarter comes 10 to 14 dB closer.
+  Drum-R80's toms and congas differ by −48 to −64 dB at a half and −62 to −75 at a quarter, its bass drum by −44 and −53, and its claves, whose pitch at a half is a little low, by −11 and −25. Drum-K79's bass drum: −57 and −67, toms and congas −49 to −55 and −59 to −65, claves −37 and −50. Metal and most noise can't be compared sample by sample; in level all are
+  within 0.2 dB of a bounce at a quarter. At a half, furthest are Drum-K79's cymbal, 0.9 dB too loud, Drum-R80's maracas, 0.6 too loud, and its hand clap, 0.3 too soft. FINE takes about 1.8 times the processor time, timed on a busy Mac. Whether any of it can be heard has not been tested, and a bounce from Logic has not been tried: the test host asks for one through
+  the same Audio Unit property. Evidence: `finer_steps_come_closer_and_are_as_loud` in both drums' `voice/tests.rs`, `cost`, `finer` in `scripts/check.sh`. Affects: F-629; which synths get the same.
 - **F-614** (2026-12-31, measured) The cow bell keeps the formula. As a whole circuit it is within 0.2 dB of itself at 768 kHz for 400 ms, where the formula gets up to 2.2 dB too loud from 240 ms on. But its oscillators' edges can't be rounded as they are now, because the transistor is then already pulled down as far as it goes: a false line comes to 45 dB below the
   loudest, for 51 with the formula. It also costs several times as much; how many wasn't settled, as the Mac was busy. Evidence: `the_cowbell_folds_back_little`; the commit "Drum-R80: the cow bell as a whole circuit, tried", which is undone. Affects: whether `Swing` can go.
 - **F-612** (2026-12-31, measured) Drum-R80's toms and congas now play from one solved circuit with both diodes and TUNING in it. Before, there were 65 filters, one for each place of the knob, with the diodes joined by hand. The sound is the same: against the
@@ -1217,6 +1233,9 @@ The tests named are in `plugins/stringa74/src/voice/tests.rs` unless a path is g
 - **F-122** (2026-12-29, measured) All 49 keys with every register on take 2.4 % of one core of an M5 Pro at 48 kHz; one key takes 1.6 %. The worst
   alias of the three high keys tested is 76 dB below the note. The patches of the seven synths from Mono-82 to Digi-83, and Chorus-82, render the same as before, byte for byte. Evidence:
   the ignored cost test and the alias test, `scripts/check.sh`.
+- **F-631** (2026-12-31, estimate) String-A74's brass would gain next to nothing from solving its two transistors, which are taken as linear. The drawn filter calculated both ways, with the drawn bias from 13 V, differs by −46 to −56 dB for one key, −47 and −50 for a chord of three and −37 and −42 for six keys (trumpet, horn); no octave from 125 Hz up
+  moves by more than 0.2 dB. With twice the drive it is −32 dB at worst, and 0.3 dB. The drive is an assumption: 0.1 mA a key, as the gate chip is described as transistors with joined bases and collectors, so that 100 kΩ from some 10 V sets it; no data sheet was found. The second transistor rests at 3.8 mA where the synth has 3, which moves the trumpet by 0.6 dB
+  at 4 kHz and the horn by 0.3 at 2 kHz, less than the recordings differ (F-120). The rest of its filters are linear as drawn. Evidence: a one-off calculation outside the repo, not checked by the solver. Affects: which synths move to the solver; not this one.
 - **F-125** (2026-12-29, unverified) String-74's five song patches: the instrument is documented for each
   ([Wikipedia](https://en.wikipedia.org/wiki/ARP_String_Ensemble), and [MusicBrainz](https://musicbrainz.org/instrument/54fc9c17-b16f-4d10-a372-c3f1bb6da70f/recordings)
   for "Heroes"), but no source gives settings, so those are guesses. None has been compared with its record. Evidence: `patches/stringa74/songs/`.
