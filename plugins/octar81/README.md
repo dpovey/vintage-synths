@@ -13,7 +13,7 @@ A synth with eight voices, and two patches at once if you like, based on the Rol
 - **ARPEGGIO** plays the keys you hold, over one to four octaves. Click the lit mode to turn it off. CLOCK at EXT follows the song, in the steps that EXT CLOCK shows: drag it.
 - **Bender:** the sliders over it set how far it bends the oscillators and the filter, up to an octave each. The buttons between them choose which of the two oscillators bend, and whether the filter does.
 - **LFO MOD**, the red button, brings in the LFO by hand, over RISE TIME. The mod wheel does the same by degrees.
-- **HOLD** keeps notes going after you let go.
+- **HOLD** keeps notes going after you let go. In a split, LOWER and UPPER each hold their own keys; otherwise either button holds them all.
 - **VELOCITY** is ours: VCF lets harder keys open the filter further, VCA makes them louder. Both start off, as the original has neither.
 
 ## Two patches at once
@@ -21,7 +21,7 @@ A synth with eight voices, and two patches at once if you like, based on the Rol
 KEY MODE at SPLIT plays one patch below SPLIT POINT and another from it up; at DUAL both play on every key. Each has four voices. At WHOLE, all eight play the patch you see.
 
 - **PANEL MODE** chooses whose controls you see. The headings change colour with it, and a strip over the keys shows who plays where.
-- **BALANCE** turns one patch up and the other down. **OUTPUTS** at APART puts the lower one on the left and the upper one on the right.
+- **BALANCE** turns down one patch or the other. **OUTPUTS** at APART puts the lower one on the left and the upper one on the right. Neither does anything at WHOLE.
 - **The arpeggio** belongs to the lower patch in a split. **PORTAMENTO** can be for the upper patch alone.
 - **In a host** the upper patch's parameters are the ones that start with "Upper".
 

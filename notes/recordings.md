@@ -23,7 +23,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | [Phase-Se68](phase-se68.md#against-a-recording-of-a-real-one) (Uni-Vibe) | how a chord's partials move at 1.4 Hz, one unit: F-611 | the shape of the sweep, with INTENSITY higher than the player's | nothing | other speeds, clipping, why the knobs differ |
 | Poly-S78 (Prophet-5) | nothing: [the only lossless samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Octa-Ob80 (OB-Xa) | nothing: [even the later OB-8's samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
-| Octa-R81 (Jupiter-8) | nothing: [only finished sounds](#looked-at-and-not-used) | — | nothing | everything; its filter agrees with another simulation of the same drawing: F-630 |
+| Octa-R81 (Jupiter-8) | nothing: [only finished sounds](#looked-at-and-not-used) | — | nothing | everything; its filter agrees with another simulation of the same drawing: F-641 |
 | Table-P82 (PPG Wave 2.2) | nothing: [only finished sounds](#looked-at-and-not-used). Its waves are our own, so only filter and envelopes could be compared | — | nothing | everything |
 | [Grid-E71](#grid-e71-and-the-vcs3) (Synthi A) | the filter's slope on noise, an oscillator's sweep | nothing speaks against either | nothing | nearly everything: the recordings give no settings |
 | Desk-E71 (Synthi 100) | nothing: no recording of single sounds found | — | nothing | everything |

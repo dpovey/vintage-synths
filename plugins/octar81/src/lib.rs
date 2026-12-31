@@ -173,7 +173,7 @@ struct OctaR81;
 impl Instrument for OctaR81 {
     const NAME: &'static str = "Octa-R81";
     const CLAP_ID: &'static str = "dev.dpvy.octa81";
-    const DESCRIPTION: &'static str = "Eight voices and two patches at once, based on the Roland Jupiter-8";
+    const DESCRIPTION: &'static str = "Eight-voice synth based on the Roland Jupiter-8";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[

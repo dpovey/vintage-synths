@@ -394,3 +394,221 @@ fn cost() {
         println!("{name}: {:.1} % of a core", 100.0 * best);
     }
 }
+
+/// The largest bend of the wave from one sample to the next, which a click makes.
+fn kink(x: &[f32]) -> f32 {
+    x.windows(3).map(|w| (w[0] - 2.0 * w[1] + w[2]).abs()).fold(0.0, f32::max)
+}
+
+#[test]
+fn a_patch_that_plays_alone_is_in_the_middle() {
+    let mut p = Both::from(plain());
+    p.apart = true;
+    for how in [How::Solo, How::Unison, How::Poly1, How::Poly2] {
+        p.buttons.how = [how; 2];
+        let [l, r] = render(&mut playing(&p, &[48, 55, 64]), &p, 0.2);
+        assert!(rms(&l) > 0.05 && l == r, "{how:?}");
+    }
+}
+
+#[test]
+fn balance_moves_without_a_click() {
+    let mut p = Both::from(Patch { mix: 1.0, second: Second::Sine, ..plain() });
+    p.buttons.play = Play::Split(60);
+    let mut s = playing(&p, &[45]);
+    render(&mut s, &p, 0.2);
+    let still = kink(&render(&mut s, &p, 0.1)[0]);
+    p.balance = 0.5;
+    let moved = kink(&render(&mut s, &p, 0.1)[0]);
+    println!("{still} {moved}");
+    assert!(moved < 0.002, "{moved}, and {still} at rest");
+}
+
+#[test]
+fn a_new_phrase_brings_the_lfo_in_again_without_a_click() {
+    let p = Both::from(Patch { wave: Wave::Triangle, tremolo: 3, lfo_delay: 0.5, lfo_shape: LfoShape::Square, lfo_rate: 0.0, env: [env(0.001, 0.3, 1.0, 8.0); 2], ..plain() });
+    let mut s = playing(&p, &[45]);
+    render(&mut s, &p, 3.0);
+    // the LFO is at its low half by now, so the note is shut off
+    render(&mut s, &p, 9.0);
+    s.note_off(45, &p);
+    assert!(rms(&render(&mut s, &p, 0.1)[0]) < 1e-3);
+    s.note_on(33, 1.0, &p);
+    let [x, _] = render(&mut s, &p, 0.1);
+    assert!(kink(&x) < 0.01 && rms(&x[2400..]) > 0.05, "{} {}", kink(&x), rms(&x[2400..]));
+    // and a note after silence begins without the LFO at once: nothing slides in
+    let q = Both::from(Patch { vco_lfo: 1.0, tremolo: 0, env: plain().env, ..p.halves[0] });
+    let mut s = playing(&q, &[69]);
+    render(&mut s, &q, 3.0);
+    s.note_off(69, &q);
+    render(&mut s, &q, 1.0);
+    assert!(s.silent());
+    s.note_on(69, 1.0, &q);
+    let [x, _] = render(&mut s, &q, 0.03);
+    let got = pitch(&x[144..]);
+    assert!(octaves(got, 440.0).abs() < 0.02, "{got}");
+}
+
+#[test]
+fn each_half_plays_its_own_patch_and_nothing_of_the_other() {
+    let one = Patch {
+        lfo_rate: 0.8, vco_lfo: 0.4, vcf_lfo: 0.5, tremolo: 1, cutoff: 0.5, env_amt: 0.3, resonance: 0.5, wave: Wave::Pulse, pw: 0.6, pw_by: Mover::Lfo, mix: 0.4, hpf: 0.3,
+        env: [env(0.05, 0.1, 0.5, 0.1), env(0.02, 0.2, 0.7, 0.1)], ..plain()
+    };
+    let two = Patch {
+        lfo_rate: 0.6, lfo_delay: 0.3, lfo_shape: LfoShape::Square, vco_env: 0.5, vco_mod: Reach::Two, cross: 0.4, range: [-12.0, 7.0], sync: true, fine: Cents(20.0), second: Second::Pulse,
+        mix: 0.6, cutoff: 0.8, resonance: 0.2, four_pole: false, env_two: true, env_amt: 0.2, follow: 0.5, level: 0.6, env: [env(0.001, 0.3, 0.2, 0.1); 2], env_follow: [true; 2], inverted: true, ..plain()
+    };
+    let split = |halves| {
+        let mut p = Both::from(one);
+        (p.halves, p.buttons.play) = (halves, Play::Split(60));
+        p
+    };
+    for note in [48, 72] {
+        let play = |halves| { let p = split(halves); render(&mut playing(&p, &[note]), &p, 0.5)[0].clone() };
+        let (alike, want) = if note < 60 { ([two; 2], play([one; 2])) } else { ([one; 2], play([two; 2])) };
+        assert!(play([one, two]) == want, "{note}");
+        assert!(play(alike) != want);
+    }
+}
+
+#[test]
+fn portamento_takes_its_time_and_only_where_it_is_switched_to() {
+    // half a second an octave
+    let mut p = Both::from(Patch { wave: Wave::Triangle, ..plain() });
+    (p.glide, p.buttons.how) = (0.5, [How::Solo; 2]);
+    // octaves above the first note a quarter of a second after the second, which is one octave up
+    let quarter = |p: &Both, note: u8| {
+        let mut s = playing(p, &[note]);
+        render(&mut s, p, 0.1);
+        s.note_on(note + 12, 1.0, p);
+        let [x, _] = render(&mut s, p, 0.3);
+        octaves(pitch(&x[10_800..13_200]), note_hz(note as f32) as f64)
+    };
+    let split = Play::Split(60);
+    for (play, glides, note, want) in [
+        (Play::Whole(LOWER), Glide::All, 69, 0.5), (Play::Whole(LOWER), Glide::Upper, 69, 0.5), (Play::Whole(LOWER), Glide::Off, 69, 1.0), (split, Glide::All, 45, 0.5),
+        (split, Glide::Upper, 45, 1.0), (split, Glide::Upper, 69, 0.5), (split, Glide::Off, 69, 1.0),
+    ] {
+        (p.buttons.play, p.glides) = (play, glides);
+        let got = quarter(&p, note);
+        assert!((got - want).abs() < 0.03, "{play:?} {glides:?} {note}: {got}, {want} wanted");
+    }
+}
+
+/// Octaves that `p` moves the cutoff, with the wheel and the bender where they are.
+fn opens(p: &Both, wheel: f32, bend: f32) -> f64 {
+    let sine = |q: &Patch| Patch { mix: 1.0, second: Second::Sine, ..*q };
+    let hz = note_hz(81.0) as f64;
+    let at = |p: &Both, wheel, bend, velocity| {
+        let mut s = Poly::new(SR);
+        (s.wheel(wheel), s.bend(bend));
+        s.note_on(81, velocity, p);
+        let cutoff = level(&render(&mut s, p, 0.7)[0][9600..], hz);
+        cutoff
+    };
+    let mut p = *p;
+    p.halves = p.halves.map(|q| sine(&q));
+    let open = Both::from(Patch { cutoff: 1.0, ..sine(&plain()) });
+    let of = |got: f64| {
+        let share = got / at(&open, 0.0, 0.0, 1.0) * (1.0 + (hz / cutoff_hz(1.0) as f64).powi(2)).powi(-2);
+        hz / (share.powf(-0.5) - 1.0).sqrt()
+    };
+    octaves(of(at(&p, wheel, bend, 0.5)), cutoff_hz(p.halves[0].cutoff) as f64)
+}
+
+#[test]
+fn what_else_moves_the_filter() {
+    let half = Patch { cutoff: 0.4, ..plain() };
+    let near = |what: &str, got: f64, want: f64| assert!((got - want).abs() < 0.06, "{what}: {got} octaves, {want} wanted");
+    let p = Both::from(half);
+    near("nothing", opens(&p, 1.0, 1.0), 0.0);
+    // a slow square is up for its first ten seconds
+    near("LFO", opens(&Both::from(Patch { vcf_lfo: 1.0, lfo_shape: LfoShape::Square, lfo_rate: 0.0, ..half }), 0.0, 0.0), 1.8);
+    let by_hand = Patch { lfo_shape: LfoShape::Square, lfo_rate: 0.0, ..half };
+    let mut p = Both::from(by_hand);
+    p.hand = [0.0, 1.0];
+    near("wheel", opens(&p, 1.0, 0.0), 3.4);
+    p.hand_on = true;
+    near("LFO MOD", opens(&p, 0.0, 0.0), 3.4);
+    p.hands[1] = false;
+    near("LFO MOD off", opens(&p, 0.0, 0.0), 0.0);
+    let mut p = Both::from(half);
+    p.bend = [0.0, 1.0];
+    near("bender", opens(&p, 0.0, 1.0), 1.0);
+    p.bends[2] = false;
+    near("bender off", opens(&p, 0.0, 1.0), 0.0);
+    // played half as hard: 0.15 + 0.85 / 2 of the envelope's
+    let mut p = Both::from(Patch { env_amt: 0.5, cutoff: 0.2, ..plain() });
+    let full = opens(&p, 0.0, 0.0);
+    p.vel_filter = true;
+    near("velocity", opens(&p, 0.0, 0.0), 0.575 * full);
+    assert!(full > 1.5);
+}
+
+#[test]
+fn lfo_mod_comes_in_over_rise_time() {
+    let mut p = Both::from(Patch { lfo_shape: LfoShape::Square, lfo_rate: 0.0, ..plain() });
+    (p.hand, p.hand_on, p.rise) = ([1.0, 0.0], true, 0.5);
+    // up over 0.75 s
+    let [x, _] = render(&mut playing(&p, &[69]), &p, 1.0);
+    for (at, want) in [(0.325, 0.5), (0.9, 1.0)] {
+        let got = 12.0 * octaves(pitch(&x[(at * SR) as usize..][..4800]), 440.0);
+        assert!((got - 2.2 * want).abs() < 0.1, "{at}: {got}");
+    }
+}
+
+#[test]
+fn the_lfo_and_the_envelope_move_the_pulse_width() {
+    // by the second harmonic, which a square has none of
+    let even = |pw_by, sustain| {
+        let p = Patch { wave: Wave::Pulse, pw: 1.0, pw_by, lfo_shape: LfoShape::Square, lfo_rate: 0.45, env: [env(0.001, 0.01, sustain, 0.05), env(0.001, 0.3, 1.0, 0.05)], ..plain() };
+        let x = play(p, 57, 1.0);
+        let all: Vec<f64> = x.chunks_exact(2400).map(|c| db(level(c, 440.0) / level(c, 220.0))).collect();
+        (all.iter().copied().fold(f64::MAX, f64::min), all.iter().copied().fold(f64::MIN, f64::max))
+    };
+    let (low, high) = even(Mover::Lfo, 1.0);
+    assert!(low < -20.0 && high > -3.0, "{low} {high}");
+    assert!(even(Mover::Env, 0.0).1 < -20.0 && even(Mover::Env, 1.0).0 > -3.0);
+}
+
+#[test]
+fn the_delay_begins_again_with_each_phrase() {
+    let p = Both::from(Patch { vco_lfo: 1.0, lfo_delay: 0.4, lfo_shape: LfoShape::Square, lfo_rate: 0.0, ..plain() });
+    let mut s = playing(&p, &[57]);
+    let up = |s: &mut Poly| { let [x, _] = render(s, &p, 0.11); octaves(pitch(&x[480..]), 220.0) };
+    let got = up(&mut s);
+    assert!(got < 0.02, "first {got}");
+    render(&mut s, &p, 2.5);
+    assert!(up(&mut s) > 0.9);
+    // a second key under the first goes on with it, a key after all others starts again
+    s.note_on(57, 1.0, &p);
+    assert!(up(&mut s) > 0.9);
+    s.note_off(57, &p);
+    render(&mut s, &p, 0.3);
+    s.note_on(57, 1.0, &p);
+    let got = up(&mut s);
+    assert!(got < 0.02, "again {got}");
+}
+
+#[test]
+fn velocity_sets_the_level_only_when_asked() {
+    let mut p = Both::from(plain());
+    for (on, want) in [(false, 1.0), (true, 0.1 + 0.9 * 0.25)] {
+        p.vel_level = on;
+        let at = |velocity| {
+            let mut s = Poly::new(SR);
+            s.note_on(57, velocity, &p);
+            rms(&render(&mut s, &p, 0.3)[0])
+        };
+        assert!((at(0.5) / at(1.0) - want).abs() < 0.01, "{on}: {}", at(0.5) / at(1.0));
+    }
+}
+
+#[test]
+fn noise_hisses() {
+    let x = play(Patch { mix: 1.0, second: Second::Noise, ..plain() }, 57, 0.5);
+    // as strong in each part of the range as in the others, and not a tone
+    let parts = [1000.0, 3000.0, 6000.0].map(|f| (0..40).map(|i| level(&x, f + 10.0 * i as f64).powi(2)).sum::<f64>().sqrt());
+    assert!(rms(&x) > 0.02 && parts.iter().all(|p| (db(p / parts[0])).abs() < 6.0), "{} {parts:?}", rms(&x));
+}

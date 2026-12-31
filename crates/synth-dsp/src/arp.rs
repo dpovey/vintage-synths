@@ -144,6 +144,10 @@ impl OctaveArp {
     pub fn keys(&self) -> impl Iterator<Item = (u8, bool)> + use<> {
         self.keys.into_iter().take(self.n)
     }
+    /// The key that the note comes from which `start` or `next` gave last: itself, or one some octaves below.
+    pub fn from(&self) -> u8 {
+        self.keys[self.at.1].0
+    }
     /// The first note of the pattern: the first key, for `Down` the last one that plays in the highest octave.
     pub fn start(&mut self, climb: Climb) -> Option<u8> {
         if self.n == 0 { return None }

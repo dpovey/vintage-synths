@@ -141,6 +141,9 @@ pub struct Keys {
     pedal: bool,
     /// How hard each key was last played, and the last one.
     touch: [f32; 128],
+    /// When each key last went down, as a count of keys.
+    when: [u32; 128],
+    presses: u32,
     velocity: f32,
     arp: OctaveArp,
     /// The arpeggio's note.
@@ -171,6 +174,8 @@ impl Keys {
             holding: [false; 2],
             pedal: false,
             touch: [1.0; 128],
+            when: [0; 128],
+            presses: 0,
             velocity: 1.0,
             arp: OctaveArp::new(1, HIGHEST, 0x3c6e_f372),
             step: None,
@@ -181,6 +186,13 @@ impl Keys {
     }
     pub fn sounding(&self) -> u128 {
         self.slots.iter().filter(|v| v.gate).fold(0, |k, v| k | bit(v.key))
+    }
+    /// These keys, first pressed first.
+    fn in_order(&self, set: u128) -> impl Iterator<Item = u8> + use<> {
+        let (mut all, mut n) = ([0; 128], 0);
+        for key in notes(set) { (all[n], n) = (key, n + 1) }
+        all[..n].sort_unstable_by_key(|k| self.when[*k as usize]);
+        all.into_iter().take(n)
     }
     /// Whether any key can play this half.
     pub fn plays(&self, half: usize) -> bool {
@@ -225,6 +237,8 @@ impl Keys {
         self.settle(b);
         let note = note & 127;
         (self.touch[note as usize], self.velocity) = (velocity, velocity);
+        self.presses = self.presses.wrapping_add(1);
+        self.when[note as usize] = self.presses;
         self.down |= bit(note);
         let mut first = false;
         for h in 0..2 {
@@ -278,7 +292,8 @@ impl Keys {
     }
     /// Takes up a change of the buttons, the split point and the pedal. A half that nothing changed for plays on.
     pub fn settle(&mut self, b: &Buttons) {
-        let hold = b.hold.map(|h| h || self.pedal);
+        // each half has its own HOLD only in a split
+        let hold = if matches!(b.play, Play::Split(_)) { b.hold } else { [b.hold[0] || b.hold[1]; 2] }.map(|h| h || self.pedal);
         for h in 0..2 {
             if hold[h] == self.holding[h] { continue }
             self.holding[h] = hold[h];
@@ -325,9 +340,20 @@ impl Keys {
             }
         }
         for h in (0..2).filter(|h| !drives[*h]) {
-            let new = if kept[h] { after[h] & !before[h] } else { after[h] };
+            let mut new = if kept[h] { after[h] & !before[h] } else { after[h] };
+            if kept[h] && before[h] != after[h] {
+                // keys that had lost their voice get the ones that are free now, the newest first
+                let (_, voices) = b.play.voices(h);
+                let (mut busy, mut sounding) = (new.count_ones() as usize, 0);
+                for v in self.slots.iter().filter(|v| v.gate && v.half == h) { (busy, sounding) = (busy + 1, sounding | bit(v.key)) }
+                let mut lost = after[h] & before[h] & self.down & !sounding;
+                for _ in busy..voices {
+                    let Some(n) = notes(lost).max_by_key(|n| self.when[*n as usize]) else { break };
+                    (lost, new) = (lost & !bit(n), new | bit(n));
+                }
+            }
             // keys that are down come last, as they matter more if voices run short
-            for n in notes(new & !self.down).chain(notes(new & self.down)) {
+            for n in self.in_order(new & !self.down).chain(self.in_order(new & self.down)) {
                 self.velocity = self.touch[n as usize];
                 if kept[h] {
                     let c = self.crews[h].assign.take(n, self.down & bit(n) != 0);
@@ -352,7 +378,7 @@ impl Keys {
         self.arp.clear();
         self.arp.hold(true);
         // together, so that none of them forgets the others
-        notes(keys).for_each(|n| { self.arp.on(n); });
+        self.in_order(keys).for_each(|n| { self.arp.on(n); });
         notes(keys & !self.down).for_each(|n| self.arp.off(n));
         self.arp.hold(self.keeps());
         if keys == 0 || !goes_on { self.end() }
@@ -372,6 +398,7 @@ impl Keys {
     /// The arpeggio's next note; the last one ends where it begins.
     fn play_step(&mut self, n: u8) {
         let last = self.step.replace(n);
+        self.velocity = self.touch[self.arp.from() as usize];
         for h in 0..2 {
             if !self.driven(h) { continue }
             if let Some(last) = last { self.stop(h, last) }

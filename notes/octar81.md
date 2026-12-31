@@ -38,11 +38,11 @@ The chips' insides aren't drawn either. Each amplifier in the filter is taken as
 
 | What | Result | Evidence |
 |---|---|---|
-| **Against another simulation** of the same drawing, without shared code | loudest harmonic within 0.04 dB up to 3.95 times round; the others within 0.15 dB, or 0.7 dB with a cutoff of 4 kHz | [F-630](findings.md#octa-r81-based-on-the-roland-jupiter-8) |
+| **Against another simulation** of the same drawing, without shared code | loudest harmonic within 0.04 dB up to 3.95 times round; the others within 0.15 dB, or 0.7 dB with a cutoff of 4 kHz | [F-641](findings.md#octa-r81-based-on-the-roland-jupiter-8) |
 | **Slope** | within 0.2 dB of four equal stages, and of two at the 12 dB output | `jet_filter/tests.rs` |
 | **Drive** | one oscillator, 10 V from top to bottom, changes the filter by less than 0.05 dB at 100 Hz | the same |
-| **What folds back** with cross-modulation and sync | about the same at twice the host's rate as at 16 times | F-633 |
-| **Cost** on an M5 Pro, not idle | 12 % of a core for eight voices, 3.5 % for one; 18 to 20 % in a browser's engine | F-634 |
+| **What folds back** with cross-modulation and sync | about the same at twice the host's rate as at 16 times | F-644 |
+| **Cost** on an M5 Pro, not idle | 12 % of a core for eight voices, 3.5 % for one; 18 to 20 % in a browser's engine | F-645 |
 
 ## Ranges
 
@@ -57,7 +57,7 @@ Each has a test in `laws.rs` or `voice/tests.rs`.
 | CROSS MOD | 3 octaves at 5, from a square | § 10 |
 | VCO MOD: envelope, LFO | 3 octaves; 1 octave each way | § 8 and 22 |
 | Bender | 1 octave each way | § 25-1 |
-| Pulse width | down to 30 µs at C2 | § 11 |
+| Pulse width | from half of a cycle down to 3.1 %: 30 µs for the C at 1,047 Hz | § 11 |
 | VCO-2 at LOW FREQ | 3 octaves lower | the drawings |
 | Attack; decay and release | 1 ms to 6 s; 1 ms to 10 s | § 20, where p. 1 says 5 s; p. 1 |
 | LFO | 0.05 to 40 Hz; delay to 4 s | p. 1 |

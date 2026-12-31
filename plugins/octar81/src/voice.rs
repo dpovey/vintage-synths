@@ -41,7 +41,7 @@ pub struct Both {
     pub balance: f32,
     pub tune: Cents,
     pub arp_rate: f32,
-    /// The first four voices on the left and the others on the right.
+    /// While two patches play, the lower on the left and the upper on the right.
     pub apart: bool,
     pub glide: f32,
     pub glides: Glide,
@@ -184,6 +184,9 @@ struct Board {
     lfo: Lfo,
     /// Since the first key of a phrase went down.
     phrase_s: f32,
+    /// How far in the LFO is by LFO DELAY, and where that is going: a new phrase starts it again under notes that still ring.
+    faded: f32,
+    fade: f32,
     smooth: Smooth<21>,
     awake: bool,
 }
@@ -201,7 +204,9 @@ pub struct Poly {
     wheel: f32,
     /// How far in the LFO MOD button is.
     hand: f32,
-    common: Smooth<2>,
+    /// Volume, OUTPUTS and the levels of the two halves.
+    common: Smooth<4>,
+    /// Left and right.
     dec: [Decimate2; 2],
 }
 
@@ -227,6 +232,7 @@ struct Now {
 impl Poly {
     /// Takes up what the keys say.
     fn attend(&mut self, p: &Both) {
+        let rang = [0, 1].map(|h| self.voices.iter().zip(&self.keys.slots).any(|(v, s)| s.half == h && v.active()));
         for (i, (v, s)) in self.voices.iter_mut().zip(&mut self.keys.slots).enumerate() {
             if v.gate && !s.gate { v.env.iter_mut().for_each(Env::release) }
             v.gate = s.gate;
@@ -243,7 +249,11 @@ impl Poly {
             // struck and let go in the same moment
             if !s.gate { v.env.iter_mut().for_each(Env::release) }
         }
-        for (b, new) in self.boards.iter_mut().zip(&mut self.keys.phrase) { if std::mem::take(new) { b.phrase_s = 0.0 } }
+        for (h, b) in self.boards.iter_mut().enumerate() {
+            if !std::mem::take(&mut self.keys.phrase[h]) { continue }
+            (b.phrase_s, b.fade) = (0.0, swell(0.0, delay_s(p.halves[h].lfo_delay)));
+            if !rang[h] { b.faded = b.fade }
+        }
     }
 }
 
@@ -262,7 +272,7 @@ impl Engine for Poly {
             keys: Keys::new(),
             voices: std::array::from_fn(Voice::new),
             filters: [filter.clone(), filter],
-            boards: [1, 5].map(|seed| Board { lfo: Lfo::new(seed), phrase_s: 0.0, smooth: Smooth::new(sr), awake: false }),
+            boards: [1, 5].map(|seed| Board { lfo: Lfo::new(seed), phrase_s: 0.0, faded: 0.0, fade: 0.0, smooth: Smooth::new(sr), awake: false }),
             noise: Noise::new(0x2545_f491),
             pink: Pink::default(),
             bend: 0.0,
@@ -346,8 +356,9 @@ impl Engine for Poly {
             ]
         });
         let rates = [0, 1].map(|h| lfo_hz(p.halves[h].lfo_rate));
-        let common = [p.volume * p.volume, on(p.apart, 1.0)];
-        let loud = balance(p.balance);
+        let [lower, upper] = balance(p.balance);
+        let common = [p.volume * p.volume, on(p.apart, 1.0), lower, upper];
+        let fading = 1.0 - (-1.0 / (0.004 * sr)).exp();
         let arp_step = arp_hz(p.arp_rate) / sr;
         let glide = 12.0 / (glide_s(p.glide).max(1e-4) * sr) as f64;
 
@@ -359,7 +370,7 @@ impl Engine for Poly {
             b.awake = plays;
             b.phrase_s += dt;
         }
-        let faded = [0, 1].map(|h| swell(self.boards[h].phrase_s, delay_s(p.halves[h].lfo_delay)));
+        for (b, q) in self.boards.iter_mut().zip(&p.halves) { b.fade = swell(b.phrase_s, delay_s(q.lfo_delay)) }
         for v in &mut self.voices {
             // slow wander, about a second long, spread 1, however long the run is
             for d in &mut v.drift { *d += (6.0 * dt).sqrt() * v.noise.next() - *d * dt }
@@ -369,6 +380,7 @@ impl Engine for Poly {
             self.keys.tick(arp_step, sr);
             if self.keys.slots.iter().any(|s| s.struck) { self.attend(p) }
 
+            let [volume, apart, lower, upper] = self.common.next(&common);
             let white = [self.noise.next(), self.noise.next()];
             let pink = white.map(|w| self.pink.next(w));
             let mut now = [Now::default(); 2];
@@ -379,7 +391,8 @@ impl Engine for Poly {
                     four_pole, level, tremolo,
                 ] = b.smooth.next(&goals[h]);
                 let wave = b.lfo.next(rates[h], q.lfo_shape, sr).0;
-                let lfo = wave * faded[h];
+                b.faded += (b.fade - b.faded) * fading;
+                let lfo = wave * b.faded;
                 now[h] = Now {
                     lfo,
                     pitch: [
@@ -396,13 +409,15 @@ impl Engine for Poly {
                     env_amt,
                     follow,
                     four_pole,
-                    gain: level * (1.0 - tremolo * faded[h] * (0.5 - 0.5 * wave)),
+                    gain: level * (1.0 - tremolo * b.faded * (0.5 - 0.5 * wave)),
                 };
             }
 
             // what goes into the filters, twice for each of the host's samples, and how loud each comes out
             let mut volts = [[0.0f32; VOICES]; 2];
             let mut out = [[0.0f32; VOICES]; 2];
+            // how much of each goes left and right
+            let mut pan = [[1.0f32; VOICES]; 2];
             let mut busy = [false; 2];
             for (i, (v, s)) in self.voices.iter_mut().zip(&self.keys.slots).enumerate() {
                 let Slot { half, key, alone, .. } = *s;
@@ -445,30 +460,28 @@ impl Engine for Poly {
                 let hz = LOWEST_HZ * oct.clamp(-3.0, 10.0).exp2();
                 self.filters[i / LANES].set(i % LANES, volts[0][i] as f64, n.hpf as f64, hz as f64, n.back as f64);
                 let hard = if p.vel_level { 0.1 + 0.9 * s.velocity * s.velocity } else { 1.0 };
-                let gain = n.gain * hard * loudness(two) * if alone { 1.0 } else { loud[half] };
+                let gain = n.gain * hard * loudness(two) * if alone { 1.0 } else { [lower, upper][half] };
+                if !alone { pan[1 - half][i] = 1.0 - apart }
                 out[0][i] = gain * (1.0 - n.four_pole);
                 out[1][i] = gain * n.four_pole;
             }
 
-            let mut sides = [0.0f32; 2];
+            let mut sum = [[0.0f32; 2]; 2];
             for (b, filter) in self.filters.iter_mut().enumerate() {
-                let mut sum = [0.0f32; 2];
-                if busy[b] {
-                    for k in 0..2 {
-                        if k == 1 { for lane in 0..LANES { filter.circuit.input(0, lane, volts[1][b * LANES + lane] as f64) } }
-                        let [two, four] = filter.process();
-                        for lane in 0..LANES {
-                            let i = b * LANES + lane;
-                            if out[0][i] + out[1][i] > 0.0 { sum[k] += out[0][i] * amplifier(two[lane] as f32) + out[1][i] * amplifier(four[lane] as f32) }
-                        }
+                if !busy[b] { continue }
+                for k in 0..2 {
+                    if k == 1 { for lane in 0..LANES { filter.circuit.input(0, lane, volts[1][b * LANES + lane] as f64) } }
+                    let [two, four] = filter.process();
+                    for lane in 0..LANES {
+                        let i = b * LANES + lane;
+                        if out[0][i] + out[1][i] <= 0.0 { continue }
+                        let x = out[0][i] * amplifier(two[lane] as f32) + out[1][i] * amplifier(four[lane] as f32);
+                        for side in 0..2 { sum[side][k] += pan[side][i] * x }
                     }
                 }
-                sides[b] = self.dec[b].process(sum[0], sum[1]);
             }
-            let [volume, apart] = self.common.next(&common);
-            let volume = OUTPUT * volume;
-            *l = volume * (sides[0] + (1.0 - apart) * sides[1]);
-            *r = volume * (sides[1] + (1.0 - apart) * sides[0]);
+            let [x, y] = [0, 1].map(|side| OUTPUT * volume * self.dec[side].process(sum[side][0], sum[side][1]));
+            (*l, *r) = (x, y);
         }
     }
 }

@@ -231,3 +231,83 @@ fn nothing_is_left_behind_whatever_is_pressed() {
         assert_eq!(k.sounding(), 0, "{b:?} {down:?}");
     }
 }
+
+#[test]
+fn outside_a_split_either_hold_button_holds_all() {
+    for play in [Play::Whole(LOWER), Play::Whole(UPPER), Play::Dual] {
+        for hold in [[true, false], [false, true]] {
+            let b = Buttons { play, hold, ..WHOLE };
+            let mut k = playing(&b, &[48, 72]);
+            let sounded = halves(&k);
+            [48, 72].iter().for_each(|n| k.off(*n, &b));
+            assert_eq!(halves(&k), sounded, "{b:?}");
+            k.settle(&Buttons { hold: [false; 2], ..b });
+            assert_eq!(k.sounding(), 0);
+        }
+    }
+    // in a split the upper half has its own again
+    let b = Buttons { hold: [true, false], ..WHOLE };
+    let mut k = playing(&b, &[48, 72]);
+    [48, 72].iter().for_each(|n| k.off(*n, &b));
+    k.settle(&Buttons { play: Play::Split(60), ..b });
+    assert_eq!(halves(&k), [vec![48], vec![]]);
+}
+
+#[test]
+fn a_change_of_mode_keeps_the_order_of_the_keys() {
+    let solo = Buttons { how: [How::Solo; 2], ..WHOLE };
+    let mut k = playing(&WHOLE, &[64, 48]);
+    k.settle(&solo);
+    assert_eq!(of(&k, LOWER), [48]);
+    k.off(48, &solo);
+    assert_eq!(of(&k, LOWER), [64]);
+    let mut k = playing(&WHOLE, &[55, 48, 52]);
+    k.settle(&Buttons { arp: Some(Climb::Up), ..WHOLE });
+    assert_eq!(of(&k, LOWER), [55]);
+    struck(&mut k);
+    assert_eq!(arpeggio(&mut k, 3), [48, 52, 55]);
+}
+
+#[test]
+fn a_key_that_lost_its_voice_gets_one_that_a_split_frees() {
+    let mut k = playing(&DUAL, &[74, 40, 44, 47, 52]);
+    assert_eq!(of(&k, UPPER), [40, 44, 47, 52]);
+    let b = Buttons { play: Play::Split(66), ..DUAL };
+    k.settle(&b);
+    assert_eq!(halves(&k), [vec![40, 44, 47, 52], vec![74]]);
+    [74, 40, 44, 47, 52].iter().for_each(|n| k.off(*n, &b));
+    assert_eq!(k.sounding(), 0);
+    // but none is taken from the keys that sound
+    let mut k = playing(&SPLIT, &[60, 64, 67, 71, 74, 48]);
+    struck(&mut k);
+    k.settle(&Buttons { play: Play::Split(48), ..SPLIT });
+    assert_eq!(halves(&k), [vec![], vec![48, 67, 71, 74]]);
+    assert_eq!(struck(&mut k), 1);
+}
+
+#[test]
+fn each_note_of_an_arpeggio_is_as_loud_as_its_key() {
+    let b = Buttons { arp: Some(Climb::Up), octaves: 2, ..WHOLE };
+    let mut k = Keys::new();
+    k.on(48, 1.0, &b);
+    k.on(55, 0.1, &b);
+    let mut got = vec![];
+    for _ in 0..50 {
+        k.tick(0.1001, 48000.0);
+        if struck(&mut k) > 0 { got.push(k.slots.iter().find(|s| s.gate).map(|s| (s.key, s.velocity)).unwrap()) }
+    }
+    assert_eq!(got[1..5], [(55, 0.1), (60, 1.0), (67, 0.1), (48, 1.0)]);
+}
+
+#[test]
+fn at_ext_the_arpeggio_goes_by_the_song() {
+    let own = Buttons { arp: Some(Climb::Up), ext_step: 0.25, ..WHOLE };
+    for (ext, step, some) in [(true, 0.0, true), (false, 0.0, false), (true, 1e-3, true)] {
+        let mut k = playing(&Buttons { ext, ..own }, &[48, 52]);
+        struck(&mut k);
+        k.follow(&Transport { tempo: 120.0, beat: None });
+        // two seconds at 120 beats a minute, four notes a beat
+        let n: usize = (0..96_100).map(|_| { k.tick(step, 48000.0); struck(&mut k) }).sum();
+        assert_eq!(n, if some { 16 } else { 0 }, "{ext} {step}");
+    }
+}
