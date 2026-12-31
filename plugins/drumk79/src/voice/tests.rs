@@ -187,6 +187,25 @@ fn the_closed_hi_hat_and_stop_end_the_open_one() {
     assert!(peak(&run(&mut v, &p, 0.1).parts[8][2400..]) < 0.01);
 }
 
+/// The original shorts its mixer soon after a stop. What a key struck rings on.
+#[test]
+fn a_stop_silences_the_rhythm_but_not_the_keys() {
+    let mut p = patch();
+    set(&mut p, 0, Low, &[0]);
+    p.run = true;
+    let mut v = Voice::new(SR);
+    run(&mut v, &p, 0.03);
+    v.note_on(48, 0.5, &p);
+    let off = run(&mut v, &Patch { run: false, ..p }, 0.3);
+    let at = |d: Drum, ms: usize| peak(&off.parts[d as usize][ms * 48..(ms + 20) * 48]);
+    assert!(at(Low, 90) > 0.03 && at(Low, 180) < 1e-3 && at(High, 180) > 3e-3, "{} {} {}", at(Low, 90), at(Low, 180), at(High, 180));
+    // and it can be started again at once
+    run(&mut v, &p, 0.03);
+    run(&mut v, &Patch { run: false, ..p }, 0.05);
+    let on = run(&mut v, &p, 0.25);
+    assert!(peak(&on.parts[Low as usize][150 * 48..]) > 3e-3);
+}
+
 #[test]
 fn a_rhythm_says_whether_its_toms_are_congas() {
     let with = |group, skins| congas(&Patch { plays: Plays::Rhythm { group, variation: 0, time: Time::Own }, skins, ..patch() });
