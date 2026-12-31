@@ -20,6 +20,7 @@ a { color: var(--link); text-underline-offset: .16em; text-decoration-thickness:
 .sheet text { font: 400 11px Jost, Futura, sans-serif; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 .sheet .v, .sheet .s { fill: var(--quiet); }
 .sheet .tag { font-weight: 500; font-size: 12px; fill: var(--cool); }
+.sheet .chip { fill: none; stroke: var(--quiet); stroke-width: 1.2; stroke-dasharray: 6 4; } .sheet .chipname { font-weight: 500; font-size: 13px; fill: var(--quiet); }
 .sheet .dot { fill: currentColor; }
 .sheet .sup, .sheet .port { fill: var(--paper); stroke: currentColor; stroke-width: 1.4; }
 .sheet .port { fill: var(--cool); stroke: none; }

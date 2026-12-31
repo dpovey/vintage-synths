@@ -5,7 +5,7 @@
   "hears": "drums",
   "cables": ["button > vco_cv", "white > sh_in", "esp_trig > clock", "sh > lp_freq"],
   "values": {
-    "scale1": 0, "level1": 0.8, "wave2": 1, "scale2": 0, "level2": 0.6, "pitch2": -12, "lp_cutoff": 0.5, "lp_peak": 0.75, "lp_eg": 0.6,
+    "scale1": 0, "level1": 0.8, "wave2": 1, "scale2": 0, "level2": 0.45, "pitch2": -12, "lp_cutoff": 0.5, "lp_peak": 0.64, "lp_eg": 0.6,
     "attack": 0.001, "decay": 0.16, "sustain": 0, "release": 0.12, "volume": 1,
     "esp_level": 0.7, "esp_threshold": 0.8
   }

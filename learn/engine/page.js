@@ -52,11 +52,11 @@ else {
   async function calculate(f) {
     if (f.busy) { f.again = true; if (performance.now() - f.since > 3000) drop(f.k, slow.includes(f.k) ? 1 : 0); return; } f.busy = true; f.since = performance.now(); f.stale = false; f.el.classList.add('busy');
     const mine = { ...state, values: { ...state.values } }, probe = f.probe, w = slow.includes(f.k) ? 1 : 0;
-    const as = JSON.stringify([{ ...mine, values: {} }, probe]), before = () => f.built?.as === as ? f.built.r : ask(f.k, { ...mine, values: {} }, probe ?? undefined, w).then(r => r.dropped ? r : (f.built = { as, r }).r);   // as Roland built it: only the knobs change that
+    const as = JSON.stringify([{ ...mine, values: {} }, probe]), before = () => f.built?.as === as ? f.built.r : ask(f.k, { ...mine, values: {} }, probe ?? undefined, w).then(r => r.dropped ? r : (f.built = { as, r }).r);   // as the maker built it: only the knobs change that
     const [r, was] = await Promise.all([ask(f.k, mine, probe ?? undefined, w), changed() ? before() : null]);
     if (r.dropped || was?.dropped) { f.busy = f.again = false; return calculate(f); }
     f.last = r; f.ghost = was; r.lines.forEach(l => { if (!l.name) l.probe = true; }); f.busy = false; f.el.classList.remove('busy');
-    $('.reads', f.el).textContent = r.trouble ? 'With these values the calculation doesn’t settle. Put a part back.' : r.reads + (was ? ' Grey: as Roland built it.' : '');
+    $('.reads', f.el).textContent = r.trouble ? 'With these values the calculation doesn’t settle. Put a part back.' : r.reads + (was ? ` Grey: as ${START.maker ?? 'Roland'} built it.` : '');
     scope(f); if (f.again) { f.again = false; calculate(f); }
   }
   let timer; const refresh = () => { figs.forEach(f => f.stale = true); clearTimeout(timer); timer = setTimeout(() => figs.filter(f => f.seen).forEach(calculate), 90); };
@@ -69,10 +69,10 @@ else {
     const box = f.el.getBoundingClientRect(), r = el.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight; let x = r.right + 14; if (x + w > innerWidth - 12) x = Math.max(12, r.left - w - 14);
     const y = Math.min(Math.max(r.top - 20, 12), Math.max(12, innerHeight - h - 12)); card.style.left = `${x - box.left}px`; card.style.top = `${y - box.top}px`;
   }
-  const KIND = { R: 'resistor', C: 'capacitor', Q: 'transistor', J: 'field-effect transistor', D: 'diode', P: 'potentiometer', A: 'op-amp', G: 'voltage-controlled amplifier', S: 'switch, 4066', B: 'buffer', K: 'comparator', I: 'Schmitt trigger', W: 'switch' };
+  const KIND = { R: 'resistor', C: 'capacitor', Q: 'transistor', J: 'field-effect transistor', D: 'diode', P: 'potentiometer', A: 'op-amp', G: 'voltage-controlled amplifier', S: 'switch, 4066', B: 'buffer', K: 'comparator', I: 'inverter', N: 'NAND gate', W: 'switch' };
   function open(f, id, keep) {
     const { p } = parts.get(id), el = $(`[data-part="${id}"]`, f.el); if (!keep) opener = () => $(`[data-part="${id}"]`, f.el); $$('.on').forEach(e => e.classList.remove('on')); el.classList.add('on');
-    const v = shown(p, state.values), kind = p.t === 'Q' ? `${p.pnp ? 'PNP' : 'NPN'} ${KIND.Q}` : p.trim ? 'trimmer' : KIND[p.t];
+    const v = shown(p, state.values), kind = p.t === 'Q' ? `${p.pnp ? 'PNP' : 'NPN'} ${KIND.Q}` : p.trim ? 'trimmer' : p.t === 'I' && p.up !== p.down ? 'Schmitt trigger' : KIND[p.t];
     const shut = make('button', { type: 'button', className: 'shut', textContent: '×', onclick: () => close(true) }); shut.setAttribute('aria-label', 'Close');
     card.replaceChildren(shut, make('h4', { textContent: called(p) }), make('p', { className: 'kind', textContent: [kind, v].filter(Boolean).join(', ') }), make('p', { textContent: p.says })); if (p.note) card.append(make('p', { className: 'note', textContent: p.note }));
     const knob = p.knob && state.at[p.knob] !== undefined;
@@ -102,7 +102,7 @@ else {
   const pick = (label, list, key) => { const bs = list.map(([t, v]) => { const b = make('button', { type: 'button', textContent: t, className: 'press' }); b.setAttribute('aria-pressed', state[key] === v); b.onclick = () => { state[key] = v; bs.forEach(o => o.setAttribute('aria-pressed', o === b)); refresh(); }; return b; }); return group(label, ...bs); };
   /** A choice that also moves switches in the drawings: kept in state.set. */
   const throws = [], flip = (key, v) => { state.set[key] = v; figs.forEach(render); throws.forEach(f => f()); refresh(); }, toss = (label, list, key = label) => { const bs = list.map(([t, v]) => { const b = make('button', { type: 'button', textContent: t, className: 'press' }); b.onclick = () => flip(key, v); return [b, v]; }); const show = () => bs.forEach(([b, v]) => b.setAttribute('aria-pressed', state.set[key] === v)); throws.push(show); show(); return group(label, ...bs.map(b => b[0])); };
-  /** What a figure last calculated, once it is up to date; `built`: with Roland's parts. */
+  /** What a figure last calculated, once it is up to date; `built`: with the maker's parts. */
   const latest = async (k, built) => { const f = figs.find(f => f.k === k); if (f.stale) calculate(f); while (f.stale || f.busy) await new Promise(ok => setTimeout(ok, 20)); return built ? f.ghost : f.last; };
   const kit = { state, make, $, $$, group, press, pick, toss, flip, knobRow, refresh, ask, changed, latest }, controls = own(kit);
 

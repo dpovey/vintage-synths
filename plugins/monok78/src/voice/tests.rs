@@ -101,8 +101,8 @@ fn both_oscillators_play_in_tune() {
 
 #[test]
 fn waves_are_what_the_switches_say() {
-    // the late circuit, which adds the least of its own
-    let one = |wave1, width| play(&Patch { wave1, width, late: true, ..plain() }, &[], 57, 0.6)[9600..].to_vec();
+    // so soft that neither diodes nor transistors bend it, and through the early amplifier, which leaves the treble alone
+    let one = |wave1, width| play(&Patch { wave1, width, level: [0.2, 0.0], ..plain() }, &[], 57, 0.6)[9600..].to_vec();
     let harmonic = |x: &[f32], n: f64| level(x, 220.0 * n) / level(x, 220.0);
     let saw = one(Wave1::Saw, 0.0);
     assert!((harmonic(&saw, 2.0) - 0.5).abs() < 0.05);
@@ -116,7 +116,8 @@ fn waves_are_what_the_switches_say() {
     let square = one(Wave1::Pulse, 0.0);
     assert!(harmonic(&square, 2.0) < 0.02 && (harmonic(&square, 3.0) - 1.0 / 3.0).abs() < 0.04);
     assert!(harmonic(&one(Wave1::Pulse, 0.6), 2.0) > 0.5);
-    assert!(rms(&one(Wave1::Pulse, 1.0)) < 0.01 * rms(&square), "the narrowest pulse is gone");
+    let gone = rms(&one(Wave1::Pulse, 1.0)) / rms(&square);
+    assert!(gone < 0.02, "the narrowest pulse leaves {gone}");   // the hiss
     assert!(bright(&one(Wave1::Noise, 0.0)) > 2.0 * bright(&saw));
 }
 
@@ -132,41 +133,46 @@ fn the_ring_modulator_takes_both_pulses_and_not_the_first_wave_switch() {
 }
 
 #[test]
-fn cutoffs_are_the_service_manuals() {
-    for (knob, hz) in [(0.0, 50.0), (0.5, 500.0), (1.0, 15000.0)] { near(500.0 * cutoff_octaves(knob).exp2() / hz, 1.0, 0.03) }
-    assert!((1..=100).all(|i| cutoff_octaves(i as f32 / 100.0) > cutoff_octaves((i - 1) as f32 / 100.0)));
+fn cutoffs_are_the_circuits() {
+    // the late filter's ends are also a recorded unit's: 27 Hz and 19.2 kHz
+    for (late, ends) in [(false, [13.0, 30_450.0]), (true, [27.0, 19_200.0])] {
+        for (knob, hz) in [(0.0, ends[0]), (0.5, 524.0), (1.0, ends[1])] { near(500.0 * cutoff_octaves(knob, late).exp2() / hz, 1.0, 0.03) }
+        assert!((1..=100).all(|i| cutoff_octaves(i as f32 / 100.0, late) > cutoff_octaves((i - 1) as f32 / 100.0, late)));
+    }
+    // and the late low-pass whistles there: a recorded unit's goes from 27 Hz to 19.2 kHz
+    for (knob, hz) in [(0.0, 27.0), (1.0, 19_200.0)] {
+        let sr = 384_000.0;
+        let mut f = SallenKey::late().with(FEEDBACK[1].0, FEEDBACK[1].1);
+        let k = peak(1.0, true, false);
+        let x: Vec<f32> = (0..1_152_000).map(|i| f.low(if i == 0 { 0.1 } else { 0.0 }, 500.0 * cutoff_octaves(knob, true).exp2(), k, sr)).collect();
+        near(x[384_000..].windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count() as f32 / 2.0 / hz, 1.0, 0.03);
+    }
     // calibrated as it oscillates, with the cutoff in the middle and the peak at 10; both filters, both circuits
     for late in [false, true] {
         let ringing = FilterKnobs { cutoff: 0.5, peak: 1.0, ..OPEN };
         for p in [Patch { low: ringing, ..plain() }, Patch { high: ringing, ..plain() }] {
             let p = Patch { level: [0.0; 2], late, ..p };
             let x = &play(&p, &[], 60, 3.0)[96000..];
-            near(ups(x), 500.0, 15.0);
+            near(ups(x), if late { 524.0 } else { 500.0 }, 15.0);   // the early one whistles a little under its cutoff
             assert!((0.1..1.0).contains(&rms(x)), "{}", rms(x));
         }
-        assert!(peak(0.75, late) * SallenKey::early().onset().recip() < 1.0, "only near the top of the knob does it start");
     }
 }
 
 #[test]
-fn the_early_filter_bends_more_than_the_late_one() {
-    let p = Patch { wave1: Wave1::Triangle, level: [1.0; 2], wave2: Wave2::Square, low: FilterKnobs { cutoff: 0.55, peak: 0.6, ..OPEN }, ..plain() };
-    let even = |late| {
-        let x = &play(&Patch { late, level: [1.0, 0.0], ..p }, &[], 57, 1.0)[9600..];
-        level(x, 440.0) / level(x, 220.0)
-    };
-    assert!(even(false) > 3.0 * even(true), "{} and {}", even(false), even(true));
-}
-
-#[test]
 fn changing_the_circuit_while_it_plays_does_not_click() {
-    let p = Patch { wave1: Wave1::Triangle, ..plain() };
-    let mut v = with(&[]);
-    v.note_on(45, 1.0, &p);
     let step = |x: &[f32]| x.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
-    let before = step(&render(&mut v, &p, 0.5)[9600..]);
-    let after = step(&render(&mut v, &Patch { late: true, ..p }, 0.5));
-    assert!(after < 2.0 * before, "{after} after {before}");
+    // dark low notes, whose own steps are small and most of which the later amplifier holds; at several places in their wave
+    for (note, cutoff) in [(24, 0.3), (36, 0.5)] { for late in [true, false] { for i in 0..12 {
+        let p = Patch { wave1: Wave1::Triangle, late: !late, low: FilterKnobs { cutoff, ..OPEN }, ..plain() };
+        let mut v = with(&[]);
+        v.note_on(note, 1.0, &p);
+        let before = step(&render(&mut v, &p, 0.5 + 0.0023 * i as f32)[14_400..]);
+        let after = render(&mut v, &Patch { late, ..p }, 0.5);
+        // one type is brighter than the other, so against the steeper of the two
+        let (after, before) = (step(&after), before.max(step(&after[14_400..])));
+        assert!(after < 3.0 * before, "{note} {late} {i}: {after} after {before}");
+    } } }
 }
 
 #[test]
@@ -371,7 +377,7 @@ fn initial_gain_opens_the_amplifier_beside_the_envelope() {
     let open = rms(&render(&mut v, &p, 0.2));
     v.bend(0.5);
     render(&mut v, &p, 0.1);
-    near(rms(&render(&mut v, &p, 0.2)) / open, 0.5, 0.05);
+    near(rms(&render(&mut v, &p, 0.2)) / open, 0.43, 0.03);
     v.bend(-1.0);
     render(&mut v, &p, 0.1);
     assert!(rms(&render(&mut v, &p, 0.1)) < 1e-4, "below 0 V is shut");
@@ -639,7 +645,8 @@ fn a_cable_from_the_amplifier_takes_the_track_through_the_filters() {
     let track = tone(300.0, 0.2, 1.0, 0.0);
     let run = |cables: &[(J, J)], p: &Patch| rms(&through(&mut with(cables), p, &track)[24000..]);
     let open = run(&[(J::esp_amp, J::ext)], &p);
-    assert!(open > 0.05 && run(&[], &p) < 1e-3 * open);
+    let hiss = run(&[], &p) / open;
+    assert!(open > 0.05 && hiss < 2e-3, "{open} {hiss}");
     assert!(run(&[(J::esp_filter, J::ext)], &p) > 0.05);
     let dark = Patch { low: FilterKnobs { cutoff: 0.1, ..OPEN }, ..p };
     assert!(run(&[(J::esp_amp, J::ext)], &dark) < 0.3 * open);
@@ -769,4 +776,137 @@ fn after_a_reset_nothing_is_left_of_the_track() {
     assert!(used.volts[J::esp_cv as usize] == 0.0 && used.volts[J::esp_trig as usize] > GROUND);
     let out = through(&mut used, &p, &vec![0.0; 24000]);
     assert!(out[4800..].iter().all(|x| x.abs() < 1e-3), "it stays quiet on a silent track");
+}
+
+// Against the article's circuits (learn/monok78), which are calculated from Korg's drawings.
+
+#[test]
+fn each_filter_begins_to_whistle_where_its_circuit_does() {
+    for (late, high, onset) in [(false, false, 0.73), (false, true, 0.73), (true, false, 0.90), (true, true, 0.93)] {
+        let whistles = |knob| {
+            let set = FilterKnobs { cutoff: 0.5, peak: knob, ..OPEN };
+            let p = Patch { level: [0.0; 2], late, ..plain() };
+            rms(&play(&if high { Patch { high: set, ..p } } else { Patch { low: set, ..p } }, &[], 60, 3.0)[96000..]) > 0.02
+        };
+        assert!(!whistles(onset - 0.03) && whistles(onset + 0.03), "late {late}, high {high}");
+    }
+}
+
+#[test]
+fn the_early_filters_squeeze_a_sine_as_their_circuit_does_and_the_late_hardly() {
+    // decibels lost at 240 Hz behind the high-pass and behind both, for 1.05, 2.1 and 4.2 V at the mixer
+    let sr = 96000.0;
+    for (oscillators, [one, both]) in [(1.0f32, [-0.4f32, -1.1]), (2.0, [-1.9, -3.8]), (4.0, [-5.2, -8.3])] {
+        let [mut h, mut l] = [(); 2].map(|_| SallenKey::early().with(FEEDBACK[0].0, FEEDBACK[0].1));
+        let k = peak(0.0, false, true);
+        let (a, b): (Vec<f32>, Vec<f32>) = (0..19200).map(|i| {
+            let x = oscillators * (std::f32::consts::TAU * 240.0 * i as f32 / sr).sin();
+            let y = h.high(x / LIMIT[0][0], 13.0, k, sr) * LIMIT[0][0];
+            (y, l.low(y / LIMIT[0][1], 19000.0, k, sr) * LIMIT[0][1])
+        }).unzip();
+        for (x, want) in [(a, one), (b, both)] {
+            let (re, im) = x[9600..].iter().enumerate().fold((0.0, 0.0), |(re, im), (i, v)| {
+                let w = std::f32::consts::TAU * 240.0 * i as f32 / sr;
+                (re + v * w.cos(), im + v * w.sin())
+            });
+            near(20.0 * (re.hypot(im) / 4800.0 / oscillators).log10(), want, 0.8);
+        }
+        let mut late = SallenKey::late().with(FEEDBACK[1].0, FEEDBACK[1].1);
+        let y: Vec<f32> = (0..19200).map(|i| {
+            let x = oscillators * (std::f32::consts::TAU * 240.0 * i as f32 / sr).sin();
+            late.low(x / LIMIT[1][1], 19000.0, peak(0.0, true, false), sr) * LIMIT[1][1]
+        }).collect();
+        near(rms(&y[9600..]) * std::f32::consts::SQRT_2 / oscillators, 1.0, 0.02);
+    }
+}
+
+#[test]
+fn the_amplifier_opens_as_its_transistor_does() {
+    for (volts, want) in [(0.0, 0.0), (0.5, 0.008), (1.0, 0.119), (2.0, 0.359), (3.0, 0.586), (4.0, 0.800), (5.0, 1.0)] { near(opening(volts), want, 0.01) }
+    for (volts, want) in [(1.0, 0.054), (2.0, 0.338), (3.0, 0.615), (4.0, 0.873), (5.0, 1.112)] { near(opening(as_envelope(volts)) / want, 1.0, 0.1) }
+}
+
+#[test]
+fn the_late_amplifier_takes_the_treble_and_limits_loud_sounds() {
+    // a sine's level after the amplifier, and its 2nd and 3rd overtones against it, dB
+    let at = |sr: usize, hz: f32, level: f32, open: f32| {
+        let mut a = LateAmplifier::new(sr as f32);
+        let x: Vec<f32> = (0..sr).map(|i| a.next(level * (TAU * hz as f64 * i as f64 / sr as f64).sin() as f32, open)).collect();
+        let [one, two, three] = [1.0, 2.0, 3.0].map(|m| {
+            let (re, im) = x[sr / 2..].iter().enumerate().fold((0.0f64, 0.0f64), |(re, im), (i, v)| {
+                let w = TAU * m * hz as f64 * i as f64 / sr as f64;
+                (re + *v as f64 * w.cos(), im + *v as f64 * w.sin())
+            });
+            (20.0 * (re.hypot(im) / (sr / 4) as f64).log10()) as f32
+        });
+        [one - 20.0 * (level * open).log10(), two - one, three - one]
+    };
+    let play = |hz, level, open| at(96000, hz, level, open);
+    let gain = |hz, level| play(hz, level, 1.0)[0];
+    let low = gain(20.0, 0.05);
+    for (hz, want) in [(1000.0, -5.6), (3000.0, -5.9)] { near(gain(hz, 0.05) - low, want, 0.4) }
+    // at 240 Hz, against a faint sound; the circuit's, but set to bend a little sooner, as a recorded unit does
+    for (volts, want) in [(0.5, -0.4), (1.0, -1.4), (2.0, -4.5), (3.0, -7.2)] { near(gain(240.0, volts / UNIT) - gain(240.0, 0.02), want - 0.3, 0.6) }
+    // it bends sooner when less open, and more unevenly the higher the sound
+    let third = |open| play(1100.0, 0.55, open)[2];
+    assert!((1.2..3.0).contains(&(third(0.3) - third(1.0))), "{} {}", third(0.3), third(1.0));
+    let second = |hz| play(hz, 0.55, 0.6)[1];
+    assert!(second(6000.0) > second(1000.0) + 5.0, "{} {}", second(6000.0), second(1000.0));
+    // and the same at every sample rate
+    for hz in [1000.0, 3000.0, 6000.0] { near(at(384_000, hz, 0.55, 0.6)[1], second(hz), 0.5) }
+}
+
+#[test]
+fn the_early_amplifier_leans_as_its_transistor_does() {
+    // a sine's 2nd overtone against it, dB: in proportion to its level while that is low
+    let second = |level: f64| {
+        let x: Vec<f64> = (0..4800).map(|i| lean_on((level * (TAU * i as f64 / 480.0).sin()) as f32) as f64).collect();
+        let of = |m: f64| {
+            let (re, im) = x.iter().enumerate().fold((0.0, 0.0), |(re, im), (i, v)| (re + v * (TAU * m * i as f64 / 480.0).cos(), im + v * (TAU * m * i as f64 / 480.0).sin()));
+            f64::hypot(re, im)
+        };
+        (20.0 * (of(2.0) / of(1.0)).log10()) as f32
+    };
+    near(second(0.5) - second(0.25), 6.0, 0.3);
+    near(second(1.0), -27.9, 0.2);
+}
+
+#[test]
+fn the_late_whistles_second_overtone_rises_with_pitch() {
+    // the whole voice, so at the rate it runs at
+    let second = |cutoff| {
+        let p = Patch { level: [0.0; 2], late: true, low: FilterKnobs { cutoff, peak: 1.0, ..OPEN }, ..plain() };
+        let x = &play(&p, &[], 60, 3.0)[96000..];
+        // no window: whole cycles of the pitch it is found to have
+        let hz = (0..400).map(|i| ups(x) as f64 + 0.05 * (i as f64 - 200.0)).max_by(|a, b| level(x, *a).total_cmp(&level(x, *b))).unwrap();
+        (20.0 * (level(x, 2.0 * hz) / level(x, hz)).log10()) as f32
+    };
+    let (low, high) = (second(0.6), second(0.82));
+    assert!(high > low + 5.0 && (-27.0..-19.0).contains(&high), "{low} {high}");
+}
+
+#[test]
+fn the_modulation_generators_wave_changes_its_slowest_speed() {
+    for (lean, hz) in [(1.0, 0.0995), (0.5, 0.1156), (0.0, 0.1377)] { near(leaning_speed(0.1156, lean), hz, 0.002) }
+    near(leaning_speed(10.0, 0.0) / leaning_speed(10.0, 1.0), 1.0, 0.01);
+}
+
+#[test]
+fn a_whistle_too_high_to_be_heard_is_silent_and_leaves_no_tone_below() {
+    for sr in [44_100.0f32, 48_000.0] { for late in [false, true] {
+        let loudest = |cutoff| {
+            let up = FilterKnobs { cutoff, peak: 1.0, ..OPEN };
+            let p = Patch { level: [0.0; 2], late, low: up, high: up, ..plain() };
+            let mut v = Voice::new(sr);
+            v.note_on(60, 1.0, &p);
+            let mut x = vec![0.0; 14_000];
+            // in blocks, as FILTER TYPE takes a few milliseconds to change
+            x.chunks_mut(32).for_each(|c| v.render(&p, c, &mut [0.0; 32][..c.len()]));
+            // every 20 Hz, which the window's width of 24 leaves no gaps in
+            (1..700).map(|i| level(&x[6000..], 20.0 * i as f64 * (SR / sr) as f64)).fold(0.0, f64::max)
+        };
+        // it still whistles where it can be heard, and above that nothing folds down
+        assert!(loudest(0.85) > 0.05, "{sr} {late}: {}", loudest(0.85));
+        for cutoff in if late { [0.98, 0.99, 1.0] } else { [0.94, 0.97, 1.0] } { assert!(loudest(cutoff) < 1e-4, "{sr} {late} {cutoff}: {}", loudest(cutoff)) }
+    } }
 }

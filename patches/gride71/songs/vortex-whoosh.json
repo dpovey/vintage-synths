@@ -3,13 +3,13 @@
   "after": "Doctor Who theme (1980), Peter Howell: opening whoosh",
   "basis": "guess",
   "sources": ["https://web.archive.org/web/20110106235128/http://markayres.rwsprojects.co.uk/DWTheme.htm"],
-  "notes": "Our choice of instrument: the original's part in this theme is not documented. Noise and a falling oscillator that rush in and go past. On the record it is an older sound and white noise, off a tape machine still running up to speed, so follow it with Tape-70 and its MOTOR. The trapezoid goes through the ring modulator to be turned the right way up for the filter.",
+  "notes": "Our choice of instrument: the original's part in this theme is not documented. Noise and a falling oscillator that rush in and go past. On the record it is an older sound and white noise, off a tape machine still running up to speed, so follow it with Tape-70 and its MOTOR.",
   "demo": "60:1.1:2.6 55:.9:2.4",
-  "cables": ["noise > filter_in", "osc1 > filter_in green", "trapezoid > osc1_freq green", "trapezoid > ring_a green", "stick_x > ring_b", "ring > filter_freq green", "filter > env_in", "envelope > ch1", "envelope > reverb_in", "reverb > ch2", "key_pitch > osc1_freq"],
+  "cables": ["noise > filter_in", "osc1 > filter_in green", "trapezoid > osc1_freq green", "filter > env_in", "envelope > ch1", "envelope > reverb_in", "reverb > ch2", "key_pitch > osc1_freq"],
   "values": {
     "noise_level": 1.0, "noise_colour": 0.55, "osc1_freq": 7.2, "osc1_ramp": 0.9, "osc1_shape": 0.5, "trapezoid": 0.9,
-    "ring_level": 0.95, "stick_x": -1.0, "range_x": 0.5, "filter_freq": 6.4, "response": 0.552, "filter_level": 0.64,
+    "filter_freq": 8.2, "response": 0.552, "filter_level": 0.64,
     "attack": 1.0, "on": 0.25, "decay": 2.6, "env_level": 0.95, "reverb_mix": 0.75, "reverb_level": 0.8, "pan1": 0.35,
-    "pan2": 0.7, "level1": 0.661, "level2": 0.661
+    "pan2": 0.7, "level1": 0.663, "level2": 0.663
   }
 }

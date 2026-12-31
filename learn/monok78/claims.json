@@ -1,0 +1,155 @@
+{
+ "made_from": "3a1b684963fc89b6",
+ "keys": {
+  "low": 1.0465,
+  "second": 2.0954,
+  "third": 4.1944,
+  "top": 8.3861,
+  "off": 2.8813,
+  "same": 68.246
+ },
+ "pitch": {
+  "low": 131.2,
+  "middle": 261.77,
+  "high": 522.41,
+  "top": 1041.4,
+  "sharp": -9.4043,
+  "flat": 4.1756,
+  "tuneUp": 211.08,
+  "tuneDown": -211.77,
+  "trimUp": 3.3753,
+  "trimDown": -0.88052,
+  "modulation": 14.09,
+  "lowest": 32.986
+ },
+ "waves": {
+  "low": 7.4998,
+  "high": 13.573,
+  "swing": 6.0727,
+  "saw": 5.3918,
+  "sawOut": 1.7972,
+  "gain": 0.88787,
+  "reset": 4.4,
+  "pulse": 1.5414,
+  "triangle": 1.7859,
+  "share": 0.85767,
+  "threshold": 2.7049,
+  "narrow": 0,
+  "byWidth": 6.3273,
+  "byHeightLeast": 6.0054,
+  "byHeightMost": 6.7017
+ },
+ "triangle": {
+  "h2": -18.283,
+  "h3": -20.814,
+  "h4": -46.153,
+  "h5": -27.399
+ },
+ "whistle": {
+  "earlyHigh": 502.79,
+  "earlyHighVolts": 0.49418,
+  "earlyLow": 499.41,
+  "earlyLowVolts": 0.49329,
+  "lateHigh": 520.4,
+  "lateHighVolts": 1.8021,
+  "lateLow": 516.08,
+  "lateLowVolts": 1.9086
+ },
+ "begins": {
+  "earlyHigh": 7.3438,
+  "earlyLow": 7.3438,
+  "lateHigh": 9.2969,
+  "lateLow": 9.0625
+ },
+ "range": {
+  "earlyLow": 12.752,
+  "earlyHigh": 37992,
+  "lateLow": 26.486,
+  "lateHigh": 19698,
+  "lateTwin": 18532,
+  "earlyVolt": 1.8645,
+  "lateVolt": 2.2333
+ },
+ "slopes": {
+  "earlyLow": 12.452,
+  "earlyHigh": 6.042,
+  "earlyThrough": -16.86,
+  "earlyThroughLow": 2.0983,
+  "lateLow": 12.301,
+  "lateHigh": 6.0166,
+  "lateThrough": -0.27357,
+  "lateThroughLow": -0.0047384
+ },
+ "growl": {
+  "earlyHalf": -3.3663,
+  "earlyHalfVolts": 0.52064,
+  "earlyOne": -8.0614,
+  "earlyOneVolts": 0.53649,
+  "earlyTwo": -11.385,
+  "earlyTwoVolts": 0.54096,
+  "lateHalf": -1.2191,
+  "lateHalfVolts": 2.2727,
+  "lateOne": -25.776,
+  "lateOneVolts": 1.8968,
+  "lateTwo": -18.008,
+  "lateTwoVolts": 3.7911
+ },
+ "amplifier": {
+  "full": 11.468,
+  "at0": -184.76,
+  "at1": -18.486,
+  "at2": -8.8994,
+  "at3": -4.6357,
+  "at4": -1.9397,
+  "loudLow": -4.2335,
+  "loudHigh": 2.8814
+ },
+ "generator": {
+  "slow": 0.11557,
+  "fast": 20.485,
+  "swing": 5.2615,
+  "rect": 4.9259,
+  "one": 98.722,
+  "other": 0.84444,
+  "differ": 0.7886,
+  "slowDiffer": 38.4
+ },
+ "hold": {
+  "tau": 70,
+  "rest": 4.6875,
+  "follows": 1,
+  "turn": 1.3636
+ },
+ "follower": {
+  "most": 4884.3,
+  "middle": 14.493,
+  "least": 0.00021821,
+  "clip": 13.566,
+  "env": 6.7173,
+  "out": 1.4829,
+  "easy": 1.0696,
+  "hard": 14.113,
+  "fall": 20.57
+ },
+ "tracker": {
+  "width": 279,
+  "volts": 1.7643,
+  "e2": 1.4562,
+  "a3": 1.3768,
+  "a5": -6.4266,
+  "waverE2": 97.039,
+  "waverA3": 12.904,
+  "waverA5": 0.47993,
+  "waverFast": 1172.8,
+  "done": 36.679
+ },
+ "early": {
+  "gain": 58.447,
+  "cutLow": 47.809,
+  "cutHigh": 426.53,
+  "cutVolume": 29.182
+ },
+ "missing": {
+  "louder": 2.9994
+ }
+}

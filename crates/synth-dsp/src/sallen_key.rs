@@ -41,6 +41,10 @@ impl SallenKey {
     pub fn late() -> Self {
         Self { load: 0.0, through: false, skew: 0.0, most: 2.2, s: [0.0; 2], y: 0.0 }
     }
+    /// The same with another most of the feedback and another unevenness of the diodes. `late` needs a feedback under 4, `early` one under 5.
+    pub fn with(self, most: f32, skew: f32) -> Self {
+        Self { most, skew, ..self }
+    }
     pub fn reset(&mut self) {
         (self.s, self.y) = ([0.0; 2], 0.0);
     }
