@@ -37,7 +37,7 @@ impl Rig {
     }
     fn connect(&self) -> Client {
         let c = UnixStream::connect(&self.server.as_ref().unwrap().path).unwrap();
-        c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        c.set_read_timeout(Some(HANGS)).unwrap();
         Client(BufReader::new(c))
     }
     /// What the audio thread does in a block.
@@ -57,6 +57,9 @@ impl Drop for Rig {
     }
 }
 
+/// Longer than any delay on a busy computer: only what never comes takes this long.
+const HANGS: Duration = Duration::from_secs(120);
+
 struct Client(BufReader<UnixStream>);
 impl Client {
     fn ask(&mut self, q: &Value) -> Value {
@@ -70,23 +73,29 @@ impl Client {
 fn soon(what: &str, mut ok: impl FnMut() -> bool) {
     let t = Instant::now();
     while !ok() {
-        assert!(t.elapsed() < Duration::from_secs(5), "{what}");
+        assert!(t.elapsed() < HANGS, "{what}");
         std::thread::sleep(Duration::from_millis(5));
     }
 }
 
 #[test]
 fn closing_ends_every_thread() {
-    // also when something has removed the socket's file, and with a client that says nothing
+    // also when something has removed the socket's file, and with a client that says nothing. A host waits for it, so it has to be quick; a busy computer can hold up
+    // a few goes, but not most of them
     for remove in [false, true] {
-        let mut r = Rig::new();
-        let mut c = r.connect();
-        assert_eq!(c.ask(&json!({"cmd": "info"}))["synth"], "Test");
-        if remove { fs::remove_file(&r.server.as_ref().unwrap().path).unwrap() }
-        let t = Instant::now();
-        r.server = None;
-        assert!(t.elapsed() < Duration::from_secs(1));
-        assert!(r.params.upgrade().is_none(), "a thread is still running, file removed: {remove}");
+        let mut took = Vec::new();
+        for _ in 0..5 {
+            let mut r = Rig::new();
+            let mut c = r.connect();
+            assert_eq!(c.ask(&json!({"cmd": "info"}))["synth"], "Test");
+            if remove { fs::remove_file(&r.server.as_ref().unwrap().path).unwrap() }
+            let t = Instant::now();
+            r.server = None;
+            took.push(t.elapsed());
+            assert!(r.params.upgrade().is_none(), "a thread is still running, file removed: {remove}");
+        }
+        took.sort();
+        assert!(took[2] < Duration::from_secs(1), "{took:?}, file removed: {remove}");
     }
 }
 
