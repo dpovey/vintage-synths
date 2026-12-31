@@ -76,6 +76,14 @@ impl Circuit {
     pub fn limited(&mut self, node: Node, volts: f64, amperes: f64) -> [Which; 2] {
         [(node, GROUND), (GROUND, node)].map(|(a, b)| self.bend(Curve::Limit(volts), (a, b), vec![(a, b, 1.0)], amperes))
     }
+    /// The same for a node that stops at other volts below than above, both from ground, as a chip's output on a single supply does. `supply`: a node, and how
+    /// many volts it is held at.
+    pub fn limited_between(&mut self, node: Node, low: f64, high: f64, supply: (Node, f64), amperes: f64) -> [Which; 2] {
+        [((node, GROUND), high), ((supply.0, node), supply.1 - low)].map(|((a, b), volts)| {
+            let flow = if a == node { (node, GROUND, 1.0) } else { (GROUND, node, 1.0) };
+            self.bend(Curve::Limit(volts), (a, b), vec![flow], amperes)
+        })
+    }
     /// An op-amp that isn't ideal: it amplifies up to `hertz`, moves by no more than `slew` volts a second, and stops at `rail` volts either way. Inside, a
     /// pair of transistors charges a capacitor.
     pub fn op_amp(&mut self, plus: Node, minus: Node, out: Node, hertz: f64, slew: f64, rail: f64) {

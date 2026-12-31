@@ -4,6 +4,8 @@
 
 mod filter;
 mod filter_code;
+mod ring;
+mod ring_code;
 mod voice;
 
 use nih_plug::prelude::*;

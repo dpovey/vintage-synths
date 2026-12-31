@@ -7,6 +7,6 @@
   "values": {
     "osc1_freq": 6, "osc1_sine": 0.95, "osc1_ramp": 0, "osc2_freq": 6.97, "osc2_tri": 0.95, "ring_level": 0.8,
     "attack": 0.002, "decay": 3.2, "env_level": 0.8, "reverb_mix": 0.5, "reverb_level": 0.8, "pan1": 0.3, "pan2": 0.7,
-    "level1": 0.589, "level2": 0.559
+    "level1": 0.593, "level2": 0.563
   }
 }

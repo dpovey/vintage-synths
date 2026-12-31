@@ -6,7 +6,7 @@
 const PINS = {
   R: [[0, -2], [0, 2]], P: [[0, -2], [2, 0], [0, 2]], Q: [[1, -2], [-2, 0], [1, 2]], J: [[1, -2], [-2, 0], [1, 2]],
   A: [[-3, 1], [-3, -1], [3, 0]], G: [[-3, -1], [-3, 1], [0, -2], [3, 0]], B: [[-2, 0], [2, 0]], S: [[-2, 0], [2, 0], [0, 2]],
-  K: [[-3, 1], [-3, -1], [3, 0]], I: [[-2, 0], [2, 0]],
+  K: [[-3, 1], [-3, -1], [3, 0]], I: [[-2, 0], [2, 0]], N: [[-3, -1], [-3, 1], [3, 0]],
 };
 PINS.C = PINS.D = PINS.W = PINS.R;
 
@@ -21,8 +21,8 @@ export function pins(p) {
   return q.map(([x, y]) => [x + p.x, y + p.y]);
 }
 
-/** {parts, wires, marks}: marks are supplies {net, x, y} and tags {tag, x, y, side}, which join what has the same name. */
-export function sheet({ parts, wires, supplies = [], tags = [] }) {
+/** {parts, wires, marks, boxes}: a box {x0, y0, x1, y1, text} only says what is inside one chip. Marks are supplies {net, x, y} and tags {tag, x, y, side}, which join what has the same name. */
+export function sheet({ parts, wires, supplies = [], tags = [], boxes = [] }) {
   const lines = wires.map(w => w.trim().split(/\s+/).map(p => p.split(',').map(Number)));
   const spots = [];   // everything that can be joined
   parts.forEach(p => pins(p).forEach((at, i) => spots.push({ at, p, i })));
@@ -48,7 +48,7 @@ export function sheet({ parts, wires, supplies = [], tags = [] }) {
   lines.forEach((l, i) => { for (const e of [l[0], l[l.length - 1]]) if (!spots.some(s => same(s.at, e)) && !lines.some((o, j) => j !== i && on(e, o))) faults.push(`a wire ends in the air at ${e}`); });
   // no wire may run through a part it isn't part of
   for (const p of parts) {
-    const flat = p.turn === 'h' || p.t === 'S' && p.turn !== 'v', [w, h] = 'RCDPW'.includes(p.t) ? (flat ? [1.2, 0.6] : [0.6, 1.2]) : p.t === 'S' ? (flat ? [1.2, 0.8] : [0.8, 1.2]) : 'AGK'.includes(p.t) ? [2.4, 1.6] : [0.8, 1.2];
+    const flat = p.turn === 'h' || p.t === 'S' && p.turn !== 'v', [w, h] = 'RCDPW'.includes(p.t) ? (flat ? [1.2, 0.6] : [0.6, 1.2]) : p.t === 'S' ? (flat ? [1.2, 0.8] : [0.8, 1.2]) : 'AGKN'.includes(p.t) ? [2.4, 1.6] : [0.8, 1.2];
     for (const l of lines) l.forEach((a, i) => { const b = l[i + 1]; if (b && Math.max(a[0], b[0]) > p.x - w && Math.min(a[0], b[0]) < p.x + w && Math.max(a[1], b[1]) > p.y - h && Math.min(a[1], b[1]) < p.y + h) faults.push(`a wire runs through ${p.id}`); });
     for (const o of parts) if (o !== p && Math.abs(o.x - p.x) < 2 && Math.abs(o.y - p.y) < 2) faults.push(`${p.id} and ${o.id} are on top of each other`);
   }
@@ -56,7 +56,7 @@ export function sheet({ parts, wires, supplies = [], tags = [] }) {
   const dots = new Map();
   const ways = at => lines.reduce((a, l) => { const e = [l[0], l[l.length - 1]].filter(q => same(q, at)).length; return a + (e || (on(at, l) ? 2 : 0)); }, 0) + spots.filter(s => same(s.at, at)).length;
   for (const at of [...spots.map(s => s.at), ...lines.flatMap(l => [l[0], l[l.length - 1]])]) if (ways(at) > 2) dots.set(at.join(), at);
-  return { parts, lines, supplies, tags, dots: [...dots.values()], lineNets: lines.map((_, i) => of(i)), nets, alias, faults };
+  return { parts, lines, supplies, tags, boxes, dots: [...dots.values()], lineNets: lines.map((_, i) => of(i)), nets, alias, faults };
 }
 
 /** The netlist for the solver, from one or more sheets that share tags, with the sources given. `off`: ids to leave out. */
@@ -74,10 +74,12 @@ export function netlist(sheets, sources, { values = {}, at = {}, trims = {}, ext
   }
   // and what leaks through a transistor that is off, where nothing else holds a net
   for (const p of parts.filter(p => p.leak)) parts.push({ id: `${p.id}~leak`, t: 'R', n: [p.n[0], p.n[2]], v: p.leak });
+  // a field-effect transistor's gate is a junction too, which matters where the gate is driven above its ends
+  for (const p of parts.filter(p => p.junction)) for (const [k, i] of [['gd', 0], ['gs', 2]]) parts.push({ id: `${p.id}~${k}`, t: 'D', is: 1e-14, nn: 1, n: [p.n[1], p.n[i]] });
   // where an op-amp's supplies are given, its output goes no further: from its inner net, two diodes to a little inside them
   for (const p of parts.filter(p => p.t === 'A' && p.rails)) parts.push({ id: `${p.id}~hi`, t: 'D', n: [`${p.id}~`, '+rail'] }, { id: `${p.id}~lo`, t: 'D', n: ['-rail', `${p.id}~`] });
   for (const p of parts.filter(p => p.t === 'K')) p.n = [...p.n, '-15'];
   const used = new Set(parts.flatMap(p => p.n));
-  const all = { '+12': 12, '+5.3': 16 / 3, '+15': 15, '-15': -15, '+5': 5, '+rail': 12.9, '-rail': -12.9, ...sources };
+  const all = { '+12': 12, '+5.3': 16 / 3, '+15': 15, '-15': -15, '+18': 18, '+5': 5, '+rail': 12.9, '-rail': -12.9, ...sources };
   return [...parts, ...Object.entries(all).filter(([n]) => used.has(real(n))).map(([n, v]) => ({ id: `V${n}`, t: 'V', n: [real(n)], v }))];
 }

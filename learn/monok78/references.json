@@ -1,0 +1,23 @@
+{
+ "manual": "Korg, <a href=\"https://archive.org/details/korg_MS-20_SERVICE_MANUAL\"><cite>MS-20 Service Manual</cite></a>. Pages are counted from its cover.",
+ "klm": "Korg, circuit drawings of the boards KLM-307 and KLM-127 of later units, at <a href=\"http://machines.hyperreal.org/manufacturers/Korg/MS-synths/schematics/\">Music Machines</a>.",
+ "stinchcombe": "Timothy E. Stinchcombe, <a href=\"http://www.timstinchcombe.co.uk/synth/MS20_study.pdf\"><cite>A Study of the Korg MS10 & MS20 Filters</cite></a>, 30 August 2006, corrected 13 December 2009.",
+ "stinchpage": "Tim Stinchcombe, <a href=\"https://www.timstinchcombe.co.uk/index.php?pge=korg\">page on the Korg filters</a>, with links to the drawings and to Korg’s letter about the KORG35.",
+ "secret": "<a href=\"https://secretlifeofsynthesizers.com/the-korg-35-filter/\">“The Korg 35 filter”</a>, The Secret Life of Synthesizers, 28 May 2016, with a later correction.",
+ "sos": "Norman Fay, <a href=\"https://www.soundonsound.com/reviews/korg-ms20\">“Korg MS20”</a>, <cite>Sound On Sound</cite>, November 1996.",
+ "sosmini": "Gordon Reid, <a href=\"https://www.soundonsound.com/reviews/korg-ms20-mini\">“Korg MS20 Mini”</a>, <cite>Sound On Sound</cite>, May 2013.",
+ "ball": "Alex Ball, <a href=\"https://www.soundonsound.com/music-business/korg-ms-series\">“Korg MS Series”</a>, <cite>Sound On Sound</cite>, May 2024.",
+ "ballpage": "Alex Ball, <a href=\"https://www.alexballmusic.com/korg-ms-series\">“KORG MS Series”</a>.",
+ "attack": "Adam Douglas, <a href=\"https://www.attackmagazine.com/features/interview/fumio-mieda-the-father-of-the-korg-ms-20/\">“Fumio Mieda, The Father Of The Korg MS-20”</a>, <cite>Attack Magazine</cite>, 16 November 2023.",
+ "lecture": "<a href=\"https://www.redbullmusicacademy.com/lectures/korg-hiroaki-nishijima-tatsuya-takahashi/\">“Korg – Hiroaki Nishijima & Tatsuya Takahashi”</a>, a lecture at the Red Bull Music Academy, Tokyo, 2014.",
+ "ps": "Korg, <a href=\"https://www.korg.com/us/products/synthesizers/ps_3300/\">“PS-3300”</a>, with a text by Fumio Mieda.",
+ "history": "Korg, <a href=\"https://www.korg.com/us/products/synthesizers/ms_20mini/page_3.php\">“The History of the MS-20 Monophonic Synthesizer”</a>.",
+ "mini": "Korg, <a href=\"https://www.korg.com/us/products/synthesizers/ms_20mini/page_4.php\">interview with the makers of the MS-20 mini</a>.",
+ "great": "Theo Bloderer, <a href=\"https://greatsynthesizers.com/en/review/korg-ms-20-the-semi-modular-revolution/\">“Korg MS-20 – the semi-modular revolution”</a>, GreatSynthesizers, 18 January 2012.",
+ "serials": "<a href=\"https://zasm.earth/korg-ms20-serials-characteristics\">“Korg MS-20 Serial Numbers and Characteristics”</a>, a list of 336 units collected by electropict, as of 26 November 2026.",
+ "oizo": "Chal Ravens, <a href=\"https://daily.redbullmusicacademy.com/2019/03/key-1999-tracks-mr-oizo-flat-beat/\">“Key 1999 Tracks: Mr. Oizo – ‘Flat Beat’”</a>, Red Bull Music Academy Daily, 22 March 2019.",
+ "ransom": "Rosie Cain, <a href=\"https://www.theransomnote.com/music/featured-music/the-synths-behind-the-songs-korg-ms-20-v/\">“The synths behind the songs: Korg MS-20”</a>, Ransom Note, 11 May 2022.",
+ "wikipedia": "<a href=\"https://en.wikipedia.org/wiki/Korg_MS-20\">“Korg MS-20”</a>, Wikipedia, read 31 December 2026.",
+ "findings": "Vintage Synths, <a href=\"https://github.com/dpovey/vintage-synths/blob/main/notes/findings.md#mono-k78-based-on-the-korg-ms-20\">findings on Mono-K78</a>. The numbers F-… are those of single findings.",
+ "bench": "This page’s own calculation, from the drawings above. Every such number is worked out again when the page is built."
+}

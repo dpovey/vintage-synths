@@ -46,7 +46,7 @@ synth_plugin::settings! {
         hp_peak: f32 = amount("High-Pass Peak", 0.0),
         hp_mg: f32 = amount("High-Pass Mod MG/T.EXT", 0.0),
         hp_eg: f32 = amount("High-Pass Mod EG2/EXT", 0.0),
-        lp_cutoff: f32 = amount("Low-Pass Cutoff", 0.7),
+        lp_cutoff: f32 = amount("Low-Pass Cutoff", 0.65),
         lp_peak: f32 = amount("Low-Pass Peak", 0.2),
         lp_mg: f32 = amount("Low-Pass Mod MG/T.EXT", 0.0),
         lp_eg: f32 = amount("Low-Pass Mod EG2/EXT", 0.4),

@@ -47,7 +47,7 @@ PICTURES = {
     "deske71": ("deske71", "Long Playing", SONG), "deske71-pins": ("deske71", "Long Playing", [*click(330, 19), *click(120, 497), *SONG]),
     "deske71-sequencer": ("deske71", "Long Playing", [*click(547, 19), *SONG]), "stringa74": ("stringa74", "Full Strings", CHORD),
     "wireom75": ("wireom75", "Coil Room", "midi 90 43 64 run 1.2".split()), "chorusr82": ("chorusr82", None, TONE), "ensemblea74": ("ensemblea74", None, TONE),
-    "phasecm74": ("phasecm74", None, TONE), "phasese68": ("phasese68", None, TONE), "wahdu82": ("wahdu82", None, ["set", "Pedal=.7", *TONE]), "talke77": ("talke77", "Broad Daylight", VOICE),
+    "phasecm74": ("phasecm74", None, TONE), "phasese68": ("phasese68", None, TONE), "drivepc79": ("drivepc79", None, TONE), "wahdu82": ("wahdu82", None, ["set", "Pedal=.7", *TONE]), "talke77": ("talke77", "Broad Daylight", VOICE),
     "talke76": ("talke76", "Plain Answer", VOICE),
     "tape70": ("tape70", None, "tone 440 .3 set Key=2 run 6 set Reverse=1 set Key=1 run 1.5".split()),
     "pitchev75": ("pitchev75", None, ["set", "Left Added Delay=12", "set", "Right Added Delay=8", "set", "Right Fine Delay=0.6666667", "set", "Left Manual Pitch=0.4321", "set", "Right Manual Pitch=0.6134",
