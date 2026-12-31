@@ -18,7 +18,8 @@
     "phasecm74": [["phasecm74-explosion", ["Explosion, off", "Explosion, on", "With a fault"]]],
     "phasese68": [["phasese68-settings", ["String, off", "Chorus", "Vibrato", "Chords, off", "Chorus, slow"]]],
     "pitchev75": [["pitchev75-shimmer", ["Arpeggio, off", "Shimmer, clean", "Shimmer, 1975"]], ["pitchev75-settings", ["String, off", "Wide", "A fifth, 1975", "A fifth, clean", "Ladder"]]],
-    "tape70": [["tape70-motor", ["Motor and reverse"]], ["tape70-gulp", ["Backwards reverb"]]]
+    "tape70": [["tape70-motor", ["Motor and reverse"]], ["tape70-gulp", ["Backwards reverb"]]],
+    "wahdu82": [["wahdu82-foot", ["String, off", "Rocked slowly", "Rocked quickly", "Left at 45 %", "Chords, off", "Chords, rocked"]]]
   },
   "videos": []
 }
