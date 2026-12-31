@@ -9,12 +9,42 @@ EMS's drawings for the VCS3 are in [YuSynth's scan](http://yusynth.net/VCS3/EMS-
 |---|---|---|
 | Filter: the sound's way | 6 | from its parts |
 | Filter: how knob and column set its frequency | 6 | a formula, and C31 |
-| Oscillators 1, 2 and 3 | 1, 2, 3 | formulas |
+| Oscillators 1, 2 and 3: the waves | 1, 2, 3 | from their parts |
+| Oscillators: how knob and column set their frequency | 1, 2, 3 | a formula |
 | Noise | 4 | a formula |
-| Envelope shaper | 5 | a formula |
+| Envelope shaper | 5 | a formula, and the capacitor at its input, which takes out what is below some 5 Hz |
 | Ring modulator | 7 | from its parts |
 | Reverberation | 9 | a formula |
-| Output channels | 10 | formulas |
+| Output channels | 10 | formulas, and the capacitors at their inputs, 4 Hz |
+
+## The oscillators, part by part
+
+Each makes a ramp between the two voltages at which a switch turns over. One transistor folds it: it turns the ramp over until it has no volts left, and from there on its collector goes along with its base.
+In oscillators 2 and 3 SHAPE moves that place, and another transistor makes the square of the same voltage. In oscillator 1 a row of diodes rounds the folded ramp to a sine, and SHAPE pushes it off the middle.
+
+Two small capacitors come after the ramp: C62, 1 nF across the sine's diodes, and C66, 330 pF in the amplifier before the fold in oscillators 2 and 3, which is left out. So a test solves the circuits once, for 65 places of SHAPE and every height of the ramp, and the plug-in plays from the table that it writes, `plugins/gride71/src/oscillators_table.rs`. C62 is solved for every sample.
+An independent simulation of the whole oscillators in ngspice (`scripts/vcs3_oscillator_circuit.py`) gives the same first three harmonics and steady voltage to 0.05 V at 262 Hz and, for oscillator 3, at 20 Hz ([F-820](findings.md#grid-e71-based-on-the-ems-synthi-a)).
+
+Volts at the level knobs, from that simulation, lowest / highest / mean:
+
+| SHAPE | 1: sine | 2: triangle | 2: square | 3: triangle | 3: square |
+|---|---|---|---|---|---|
+| 0 | 1.2 / 1.9 / 1.7 | −4.7 / 1.9 / −1.9 | stays down | −4.7 / 2.2 / −1.6 | stays down |
+| 2.5 | −0.5 / 1.8 / 1.1 | −3.4 / 3.0 / 0.3 | up for 22 % | −2.9 / 3.0 / 0.5 | up for 27 % |
+| 5 | −1.6 / 1.6 / 0.0 | −1.1 / 3.0 / 1.0 | up for 52 % | −1.3 / 3.0 / 1.0 | up for 57 % |
+| 7.5 | −1.9 / 0.7 / −1.1 | −3.4 / 3.0 / 0.3 | up for 81 % | −3.7 / 3.0 / 0.1 | up for 88 % |
+| 10 | −2.0 / −1.1 / −1.8 | −5.3 / 2.1 / −2.0 | stays up | −5.4 / 1.6 / −2.4 | stays up |
+
+Oscillator 1's saw goes from −2.0 to 3.0 V and both squares from −2.6 to 2.3 V.
+
+- **Most waves have their middle off 0 V,** above or below it depending on SHAPE; the sine only has it there at SHAPE 5. EMS's [service manual](https://medias.audiofanzine.com/files/ems-synthi-aks-service-manual-481665.pdf) says so of oscillators 2 and 3 too. So an oscillator that moves a frequency also shifts it, up or down. The envelope shaper, the channels and the ring modulator have capacitors at their inputs that keep steady voltages out.
+- **The triangle rises slowly at SHAPE 0 and falls slowly at 10,** and gets taller towards both. The square is narrow at the left. Within about 1 of either end it is gone.
+- **The sine gets quieter towards both ends,** to a quarter of its swing or less, since the diodes hold it.
+- **The two outputs of oscillator 1, and of oscillator 2, share a row,** each through a resistor, so each weakens the other. Alone at full level the sine gives 1.8 V peak to peak there, the saw 2.2, the square 2.4 and the triangle 2.0. Oscillator 3's have a row each, and give 4.8 and 4.2 V.
+- **High sines are a little softer:** C62 takes 1 dB off the first harmonic at 5 kHz.
+
+**Assumed, because the sheet doesn't say:** current gains of 200; PR17 at 3.5 kΩ, where the sine is purest at SHAPE 5; and that R227, 27 kΩ, has a resistor across it that makes it 18.3 kΩ, where oscillator 2's triangle is even at SHAPE 5. [Hinton](http://www.hinton-instruments.co.uk/ems/essential.html) names R227 among the resistors to pad for that. Without one, the triangle would be even elsewhere on the dial. Oscillator 3 plays as it is drawn, even at SHAPE 4.7; EMS allows half a division.
+**Left out:** C66, and the time that the ramp takes to fall, so high notes of oscillators 2 and 3 differ a little from the circuit's. At 5 kHz the triangle's first harmonic is up to 0.4 dB stronger, and at SHAPE 5 its second is 0.03 V for 0.10. The ramp falls at once here. In ngspice that takes 0.5 µs in oscillators 1 and 2, and some 20 µs in oscillator 3.
 
 ## The filter, part by part
 

@@ -19,7 +19,7 @@ trait Waves {
     /// How fast they rise with the height.
     fn slope(&self, height: f32) -> [f32; 2];
     /// Where one of them turns or jumps between its ends: at what height, which one, by how much its slope changes and how far it jumps.
-    fn turns(&self) -> [(f64, usize, f32, f32); 2];
+    fn turns(&self) -> [(f64, usize, f32, f32); 3];
 }
 
 const NEVER: (f64, usize, f32, f32) = (9.0, 0, 0.0, 0.0);
@@ -103,8 +103,8 @@ impl Waves for Rounded<'_> {
         [self.0.at(h).1, 2.0]
     }
     #[inline]
-    fn turns(&self) -> [(f64, usize, f32, f32); 2] {
-        [self.0.turn(), NEVER]
+    fn turns(&self) -> [(f64, usize, f32, f32); 3] {
+        [self.0.turn(), NEVER, NEVER]
     }
 }
 
@@ -124,8 +124,32 @@ impl Waves for Folded<'_> {
         [self.folds.at(h).1, 0.0]
     }
     #[inline]
-    fn turns(&self) -> [(f64, usize, f32, f32); 2] {
-        [self.folds.turn(), (self.from as f64, 1, 0.0, 2.0)]
+    fn turns(&self) -> [(f64, usize, f32, f32); 3] {
+        [self.folds.turn(), (self.from as f64, 1, 0.0, 2.0), NEVER]
+    }
+}
+
+/// Triangle and rectangle that lean together, from one voltage: a transistor turns the rectangle over while that voltage goes from one height of the ramp to another.
+struct Leaned<'a> {
+    folds: &'a Folds,
+    edge: (f32, f32),
+}
+impl Leaned<'_> {
+    #[inline]
+    fn steep(&self) -> f32 { 2.0 / (self.edge.1 - self.edge.0) }
+}
+impl Waves for Leaned<'_> {
+    #[inline]
+    fn at(&self, h: f32) -> [f32; 2] {
+        [self.folds.at(h).0, ((h - self.edge.0) * self.steep() - 1.0).clamp(-1.0, 1.0)]
+    }
+    #[inline]
+    fn slope(&self, h: f32) -> [f32; 2] {
+        [self.folds.at(h).1, if h >= self.edge.0 && h < self.edge.1 { self.steep() } else { 0.0 }]
+    }
+    #[inline]
+    fn turns(&self) -> [(f64, usize, f32, f32); 3] {
+        [self.folds.turn(), (self.edge.0 as f64, 1, self.steep(), 0.0), (self.edge.1 as f64, 1, -self.steep(), 0.0)]
     }
 }
 
@@ -197,6 +221,11 @@ impl SineRamp {
         self.folds.set(shape);
         self.ramp.next(dt, pull, &Rounded(&self.folds))
     }
+    /// The mean over a cycle of what `after` makes of the sine.
+    pub fn mean(&mut self, shape: f32, after: impl Fn(f32) -> f32) -> f32 {
+        self.folds.set(shape);
+        mean(|h| [after(self.folds.at(h).0)])[0]
+    }
 }
 
 /// Oscillators 7 to 12.
@@ -222,6 +251,58 @@ impl Pair {
         let y = self.ramp.next(dt, pull, &waves);
         self.up = self.ramp.height as f32 >= waves.from;
         y
+    }
+}
+
+/// The mean of waves over the ramp's heights.
+pub fn mean<const N: usize>(at: impl Fn(f32) -> [f32; N]) -> [f32; N] {
+    const PLACES: usize = 256;
+    let mut sum = [0.0; N];
+    for i in 0..PLACES {
+        let y = at((i as f32 + 0.5) / PLACES as f32);
+        for w in 0..N { sum[w] += y[w] / PLACES as f32 }
+    }
+    sum
+}
+
+/// For each place of a table's knob, the heights between which the rectangle goes up.
+pub type Edges = [(f32, f32); KNOBS];
+/// A triangle and a rectangle that one knob leans together.
+#[derive(Clone)]
+pub struct LeaningPair {
+    ramp: Ramp,
+    folds: Folds,
+    edges: &'static Edges,
+    edge: (f32, f32),
+    /// Where the ramp was one sample ago, while the edge waits to move.
+    waits: Option<f32>,
+}
+impl LeaningPair {
+    pub fn new(table: &'static Table, edges: &'static Edges, phase: f32) -> Self {
+        Self { ramp: Ramp { height: phase as f64, ..Ramp::default() }, folds: Folds::new(table), edges, edge: edges[KNOBS / 2], waits: None }
+    }
+    /// The means of both over a cycle.
+    pub fn means(&mut self, shape: f32) -> [f32; 2] {
+        self.folds.set(shape);
+        let waves = Leaned { folds: &self.folds, edge: self.between() };
+        mean(|h| waves.at(h))
+    }
+    #[inline]
+    fn between(&self) -> (f32, f32) {
+        let ((a, b), (c, d), x) = (self.edges[self.folds.row], self.edges[self.folds.row + 1], self.folds.part);
+        (a + (c - a) * x, b + (d - b) * x)
+    }
+    /// The triangle as in the table, and the rectangle, -1..1. `shape`: -1..1.
+    #[inline]
+    pub fn next(&mut self, dt: f32, shape: f32) -> [f32; 2] {
+        self.folds.set(shape);
+        let new = self.between();
+        // where the edge is steep, its two corners must both be met by the ramp, so it doesn't move past the ramp but waits until that has gone on, at most to its next start
+        let h = self.ramp.height as f32;
+        let side = |e: (f32, f32)| (h >= e.0, h >= e.1);
+        let round = self.waits.is_some_and(|was| h < was);
+        if side(new) == side(self.edge) || dt < 0.1 * (new.1 - new.0) || round { (self.edge, self.waits) = (new, None) } else { self.waits = Some(h) }
+        self.ramp.next(dt, 0.0, &Leaned { folds: &self.folds, edge: self.edge })
     }
 }
 
