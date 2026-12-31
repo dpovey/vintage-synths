@@ -44,6 +44,10 @@ class Chosen(unittest.TestCase):
         self.assertEqual(after("scripts/measured/wah-toe.txt").tested, {"synth-dsp"})
         self.assertIn("app", after("demo/small/polys78.png").run)
         self.assertEqual(after("demo/small/wahdu82.png").tested, set())
+        kick = after("plugins/druml82/sounds/kick.bin")   # the plug-in's own, and synth-kit's tests read it
+        self.assertLessEqual({"druml82", "synth-kit"}, kick.tested)
+        self.assertIn("druml82", kick.compiled)
+        self.assertNotIn("drumob80", kick.compiled)
 
     def test_a_script_brings_the_job_that_runs_it(self):
         self.assertEqual(after("scripts/fxmatch.py").run, {"fxmatch"})

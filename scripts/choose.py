@@ -28,6 +28,7 @@ READS = [
     (r"scripts/measured/.*", "synth-dsp", "tests"),
     (r"demo/talke77-voice\.wav", "talke76", "crate"), (r"demo/talke77-voice\.wav", "talke77", "crate"),   # their jobs play it too
     (r"notes/(drumr80|octar81)-.*\.html", r"\1", "tests"),
+    (r"plugins/(drumob80|druml82)/(sounds/.*|src/sounds\.rs)", "synth-kit", "tests"),
 ]
 # What no crate reads and no job runs, but for the documents and the website, which are always checked. (Scripts that no job runs belong here too: see place().)
 QUIET = r"(notes|docs|demo|logo|site|\.github|\.claude|web/page)/.*|patches/[^/]*|web/[^/]*|[^/]*\.md|LICENSE|\.gitignore|\.gitattributes|(plugins|crates|vendor)/.*\.md|plugins/\w+/(demo\.sh|pictures\.json)"
@@ -209,6 +210,8 @@ class Choice:
         elif readers := list(self.crates.readers(f)):
             for c, how in readers:
                 (crates if how == "crate" else tests).setdefault(c, f)
+            if c := self.crates.of(f):   # it is another crate's own file as well
+                crates.setdefault(c, f)
         elif re.fullmatch(QUIET, f) or f.startswith("scripts/"):
             pass
         elif f.startswith("learn/"):
