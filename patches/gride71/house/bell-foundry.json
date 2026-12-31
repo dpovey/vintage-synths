@@ -5,8 +5,9 @@
   "demo": "60:.2:.7 67:.2:.7 63:.2:.5 55:.3:2.2",
   "cables": ["key_pitch > osc1_freq red", "key_pitch > osc2_freq red", "osc1 > ring_a", "osc2 > ring_b", "ring > env_in", "envelope > reverb_in", "reverb > ch1", "envelope > ch2"],
   "values": {
-    "osc1_freq": 6, "osc1_sine": 0.95, "osc1_ramp": 0, "osc2_freq": 6.97, "osc2_tri": 0.95, "ring_level": 0.8,
+    "osc2_shape": 0.515,
+    "osc1_freq": 6, "osc1_sine": 1.0, "osc1_ramp": 0.0, "osc2_freq": 6.97, "osc2_tri": 0.871, "ring_level": 0.8,
     "attack": 0.002, "decay": 3.2, "env_level": 0.8, "reverb_mix": 0.5, "reverb_level": 0.8, "pan1": 0.3, "pan2": 0.7,
-    "level1": 0.593, "level2": 0.563
+    "level1": 0.595, "level2": 0.565
   }
 }
