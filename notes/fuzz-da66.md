@@ -120,7 +120,7 @@ In stereo on an M5 Pro, at half of the blocks, measured while the Mac did other 
 | **4** | **6 to 7 %** | **8 to 9 %** | **5 to 6 %** | **16 %** | **3 %** |
 | 8 | 12 to 13 % | 15 to 16 % | 10 to 11 % | 25 % | 6 to 7 % |
 
-Folding is the loudest tone that isn't in the sound, against the tone that went in. With FUZZ all the way up:
+Folding is the loudest tone that isn't in the sound, against the tone itself. With FUZZ all the way up:
 
 | | Steps | 442 Hz | 1.1 kHz | 3.1 kHz | 5 kHz |
 |---|---|---|---|---|---|
@@ -141,9 +141,9 @@ Four steps are the cheapest that keep the germanium ones clean with a guitar. Th
 
 By the tests in `crates/synth-dsp/src/fx/face_tests.rs`, `scripts/face_circuit.py` and the checks in `plugins/fuzzda66/checks.sh`:
 
-- **ngspice,** a simulator that shares no code with ours, from a netlist typed from the drawings with PNP transistors and −9 V. The volts at rest are the same to 1 mV. Small sounds are within 0.05 dB from 30 Hz to 3 kHz and 0.1 at 8 kHz, at nine settings. In 28 tones of 10 mV to 1 V at 262 Hz, 1 and 5 kHz, the first harmonic is within 1 %, and harmonics 2 to 5 are within 0.5 dB or 1 % of the first. The one exception is Silicon at LINE with 5 kHz: 1.2 % off, and half of that or less with steps half as long.
+- **ngspice,** a simulator that shares no code with ours, from a netlist typed from the drawings with PNP transistors and −9 V. The volts at rest are the same to 1 mV. Small sounds are within 0.05 dB from 30 Hz to 3 kHz and 0.1 at 8 kHz, at nine settings. In 28 tones of 10 mV to 1 V at 262 Hz, 1 and 5 kHz, the first harmonic is within 1 %, and harmonics 2 to 5 are within 0.5 dB or 1 % of the first. The one exception is Silicon at LINE with 5 kHz: 1.2 % off, since its 77th harmonic folds back onto the tone at that rate. At four times the rate it is 0.2 % off.
 - **Its transistor isn't quite Ebers and Moll's.** When a junction is reversed by more than about 0.08 V, ngspice replaces the exponential by a cubic, whose slope is larger. Silicon doesn't show that. In a leaky germanium pair it changes the gain for small sounds by up to 0.2 dB. So for small sounds the germanium pairs are compared with their equations, written out for ngspice.
-- **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places, but for resistors of 1 GΩ that the solver needs.
+- **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places, but for resistors of 1 GΩ that the solver needs, and ngspice gives both the same gain to 0.01 dB.
 - **A change of CIRCUIT** in the middle of a clipped tone, each way between the four: no corner in the wave sharper than the two have by themselves. In silence it makes no sound.
 - **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples.
 - **Rates** from 44.1 to 192 kHz: a tone is as loud within 0.1 dB.
