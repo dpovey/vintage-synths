@@ -40,6 +40,10 @@ impl Circuit {
     pub fn capacitors(&self) -> usize {
         self.capacitors.len()
     }
+    /// The nodes of capacitor `i`.
+    pub fn ends(&self, i: usize) -> (Node, Node) {
+        (self.capacitors[i].0, self.capacitors[i].1)
+    }
     pub fn capacitor(&mut self, a: Node, b: Node, farads: f64) {
         self.capacitors.push((a, b, farads));
     }

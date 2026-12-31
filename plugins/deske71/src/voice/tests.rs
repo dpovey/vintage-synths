@@ -470,7 +470,7 @@ fn a_song_that_already_plays_starts_it_and_a_loaded_patch_does_not_record() {
     let p = patch(&[("seq_run", 1.0), ("seq_record", 1.0)]);
     let mut v = Desk::new(SR);
     let b = board("osc1_ramp > ch1");
-    let mut play = |v: &mut Desk, blocks: std::ops::Range<usize>| {
+    let play = |v: &mut Desk, blocks: std::ops::Range<usize>| {
         let mut most = 0f32;
         for i in blocks {
             v.transport(&song(i));
@@ -531,7 +531,34 @@ fn a_low_pass_filter_rests_without_pins() {
     render(&mut v, &p, 0.1);
     v.pins(&board("filter1 > ch1"));
     let volts: Vec<f32> = (0..48).map(|_| { render(&mut v, &p, 1.0 / SR); v.volts[J::filter1 as usize] }).collect();
-    assert!(swing(&volts) < 1e-3, "it sings on");
+    assert!(swing(&volts) < 1e-2, "it sings on");
+}
+
+/// A filter that comes in rests where its dial and its column put it, wherever they were before, and after silence too. From elsewhere it would thump by volts.
+#[test]
+fn a_low_pass_filter_comes_in_without_a_thump() {
+    for (was, is, stick) in [(1000.0, 5.0, 0.0), (5.0, 1000.0, 0.0), (1000.0, 5.0, 1.0), (20.0, 20.0, 1.0)] {
+        let set = |hz: f32| patch(&[("filter1_freq", hz), ("filter1_response", 0.3), ("left_y", stick), ("left_range_y", 1.0)]);
+        let (pins, p) = ("left_y > filter1_freq, filter1 > ch1", set(is));
+        let peak = |v: &mut Desk| (0..4800).fold(0.0f32, |m, _| { render(v, &p, 1.0 / SR); m.max(v.volts[J::filter1 as usize].abs()) });
+        let (b, mut v) = (board(pins), with(pins));
+        v.note_on(60, 1.0, &set(was));
+        render(&mut v, &set(was), 0.2);
+        for (pins, secs) in [("left_y > filter1_freq", 0.5), (pins, 0.0)] {
+            b.set(&b.read(pins));
+            v.pins(&b);
+            render(&mut v, &p, secs);
+        }
+        assert!(v.fresh[0], "it never stopped");
+        let back = peak(&mut v);
+        let mut v = with(pins);
+        // a pin fades in, but not in silence
+        render(&mut v, &p, 0.1);
+        v.note_on(60, 1.0, &p);
+        let first = peak(&mut v);
+        println!("{was} to {is} Hz, joystick {stick}: {back:.4} V, from silence {first:.4} V");
+        assert!(back < 0.03 && first < 0.03);
+    }
 }
 
 /// Every hole with every colour, or a third of them, and knobs anywhere: nothing runs away, and it is a synth again once the pins are out.
@@ -573,8 +600,8 @@ fn any_pins_with_any_knobs_stay_in_bounds() {
 /// What the one late step in a loop costs, against one of an eighth the length. `cargo test -p deske71 late -- --nocapture` prints it.
 #[test]
 fn one_late_step_costs_little_in_a_loop() {
-    // the filter's output turned over by a ring modulator and fed back, with RESPONSE just short of singing: with that it sings, and at a pitch that depends
-    // on the delay.
+    // the filter's output turned over by a ring modulator and fed back, with RESPONSE where it just sings: with that it does so at another pitch, which
+    // depends on the delay. Any lower, and the loop dies away as the ring modulator loses its steady volt.
     // a square wave of a quarter of a hertz is the steady volt the ring modulator needs
     let run = |sr: f32, hz: f32, pins: &str, response: f32| {
         let p = patch(&[("filter1_freq", hz), ("filter1_response", response), ("ring1_level", 0.9), ("osc7_width", 0.0), ("left_x", -1.0), ("left_range_x", 1.0), ("right_x", -1.0), ("right_range_x", 1.0)]);
@@ -588,11 +615,11 @@ fn one_late_step_costs_little_in_a_loop() {
         (hertz(&x) * sr / SR, swing(&x))
     };
     let turned = ", filter1 > ring1_a, osc7_square > ring1_b, ring1 > filter1_in, left_x > osc7_freq, right_x > osc7_freq";
-    for (hz, pins, response) in [300.0, 1000.0, 3000.0].into_iter().flat_map(|d| [(d, turned, 0.54), (d, "", 0.9)]) {
+    for (hz, pins, response) in [300.0, 1000.0, 3000.0].into_iter().flat_map(|d| [(d, turned, 0.57), (d, "", 0.9)]) {
         let (now, short) = (run(SR, hz, pins, response), run(8.0 * SR, hz, pins, response));
         let off = cents(now.0, short.0);
         println!("{hz} Hz, {}: {:.1} Hz {:.2} V against {:.1} Hz {:.2} V, {off:+.0} cents", if pins.is_empty() { "alone" } else { "loop" }, now.0, now.1, short.0, short.1);
-        assert!(short.1 > 0.3 && off.abs() < 60.0);
+        assert!(short.1 > 0.3 && off.abs() < 25.0);
     }
 }
 

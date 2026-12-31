@@ -274,3 +274,76 @@ fn old_code_is_not_used() {
         }
     }
 }
+
+/// A channel conducts as its maker's sheet has it, either way round, and not at all with the gate that far above.
+#[test]
+fn a_p_channel_shuts() {
+    let (most, shut) = (4.5e-3, 3.0);
+    let through = |gate: f64, source: f64| {
+        let mut c = Circuit::default();
+        let (g, s, a) = (c.source(), c.source(), c.node());
+        c.resistor(a, GROUND, 1.0);
+        c.p_channel(g, a, s, most, shut);
+        let mut steps = Steps::<1>::new(&c, &[In::Volts(g), In::Volts(s)], &[Out::Volts(a, GROUND)], SR).unwrap();
+        steps.input(0, 0, gate);
+        steps.input(1, 0, source);
+        for _ in 0..20 { steps.process() }
+        assert!(steps.missed == 0);
+        steps.output(0)[0]
+    };
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 0.01 * most, "{a} {b}");
+    near(through(6.0, 6.0), most);
+    near(through(7.5, 6.0), 0.25 * most);
+    near(through(9.0, 6.0), 0.0);
+    // a few millivolts across it: a resistor, of 333 ohms with the gate at the source
+    near(100.0 * through(0.0, 0.01), 100.0 * 0.01 / 334.0);
+    near(100.0 * through(0.0, -0.01), 100.0 * -0.01 / 334.0);
+    near(through(shut, -6.0), 0.0);
+}
+
+/// A pair that turns over between two samples charges its capacitor as one does that is followed in far shorter steps. A plain one is up to a sample out.
+#[test]
+fn a_switched_pair_turns_over_between_samples() {
+    let play = |switched: bool, times: usize| {
+        let mut c = Circuit::default();
+        let (x, a) = (c.source(), c.node());
+        c.capacitor(a, GROUND, 100e-9);
+        c.resistor(a, GROUND, 10e3);
+        if switched { c.switched(x, GROUND, 0, &[], 1e-3, 0.0517); } else { c.pair(x, GROUND, &[(GROUND, a, 1.0)], 1e-3, 0.0517); }
+        let mut steps = Steps::<1>::new(&c, &[In::Volts(x)], &[Out::Volts(a, GROUND)], SR * times as f64).unwrap();
+        let y: Vec<f64> = (0..2000 * times).map(|i| {
+            steps.input(0, 0, 20.0 * (std::f64::consts::TAU * 2345.6 * i as f64 / (SR * times as f64)).sin());
+            steps.process();
+            steps.output(0)[0]
+        }).skip(1000 * times).step_by(times).collect();
+        assert!(steps.missed == 0);
+        y
+    };
+    let (exact, mean, plain) = (play(false, 256), play(true, 1), play(false, 1));
+    let far = |a: &[f64]| (a.iter().zip(&exact).map(|(a, b)| (a - b).powi(2)).sum::<f64>() / exact.iter().map(|b| b * b).sum::<f64>()).sqrt();
+    println!("{:.5} {:.5}", far(&mean), far(&plain));
+    assert!(far(&mean) < 0.2 * far(&plain));
+}
+
+/// What `begins_here` kept is how every voice starts again.
+#[test]
+fn every_voice_begins_where_it_is_told() {
+    let mut c = Circuit::default();
+    let (plus, a) = (c.source(), c.node());
+    c.resistor(plus, a, 10e3);
+    c.capacitor(a, GROUND, 1e-6);
+    c.diode(a, GROUND, 2.5e-9, 0.045);
+    let mut steps = Steps::<2>::new(&c, &[In::Volts(plus)], &[Out::Volts(a, GROUND)], SR).unwrap();
+    for l in 0..2 { steps.input(0, l, 9.0) }
+    steps.charge(0, 0, 0.5);
+    for _ in 0..96_000 { steps.process() }
+    let rest = steps.output(0)[0];
+    steps.begins_here();
+    for l in 0..2 { steps.input(0, l, 0.0) }
+    for _ in 0..5000 { steps.process() }
+    assert!(steps.output(0)[1] < 0.9 * rest);
+    steps.empty(1);
+    for l in 0..2 { steps.input(0, l, 9.0) }
+    steps.process();
+    assert!((steps.output(0)[1] - rest).abs() < 1e-6 && steps.output(0)[0] < 0.95 * rest);
+}

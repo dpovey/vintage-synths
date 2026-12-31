@@ -9,6 +9,10 @@ pub enum Curve {
     Pair(f64),
     /// exp - 1, in volts for each factor e.
     Diode(f64),
+    /// `Pair`, as twice its mean over the step that ends at this voltage: see `Circuit::switched`. Only `Steps` has it.
+    Mean(f64),
+    /// One end of a field-effect transistor's channel, for a voltage of this much more than what is there: nothing below 0, and from there its square.
+    Square(f64),
     /// A straight line: a resistor whose siemens are the part's `size`.
     Swept,
 }
@@ -16,7 +20,24 @@ impl Curve {
     /// The current for a size of 1, and its slope.
     #[inline]
     pub(crate) fn at(self, v: f64) -> (f64, f64) {
+        self.since(v, v)
+    }
+    /// The same where the voltage was at `was` a step ago.
+    #[inline]
+    pub(crate) fn since(self, was: f64, v: f64) -> (f64, f64) {
         match self {
+            Self::Mean(volts) => {
+                let (u, far) = (v / volts, (v - was) / volts);
+                if far.abs() < 0.02 {
+                    let t = (u - 0.5 * far).tanh();
+                    // the middle, and what the bend adds to it
+                    let s = 1.0 - t * t;
+                    return (2.0 * (t - t * s * far * far / 12.0), (s - t * s * far / 3.0) / volts);
+                }
+                let mean = (ln_cosh(u) - ln_cosh(was / volts)) / far;
+                (2.0 * mean, 2.0 * (u.tanh() - mean) / (far * volts))
+            }
+            Self::Square(more) => { let w = (v + more).max(0.0); (w * w, 2.0 * w) }
             Self::Pair(volts) => { let t = (v / volts).tanh(); (t, (1.0 - t * t) / volts) }
             Self::Diode(volts) => { let e = (v / volts).min(80.0).exp(); (e - 1.0, e / volts) }
             Self::Swept => (v, 1.0),
@@ -34,26 +55,28 @@ impl Curve {
             Self::Diode(volts) if to > from && to > 5.0 * volts && to - from > 2.0 * volts => {
                 if from > 0.0 { from + volts * ((to - from) / volts).ln_1p() } else { volts * (to / volts).ln_1p() }
             }
+            // it hardly bends, but from one side to the other says little
+            Self::Mean(volts) if round > PATIENT => { let far = 4.0 * volts + from.abs(); from + (to - from).clamp(-far, far) }
             _ => to,
         }
     }
     /// How far a part may go in a sample and be expected to go on.
     #[inline]
     pub(crate) fn reach(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Diode(volts) => 0.5 * volts, Self::Swept => 0.0 }
+        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => 0.5 * volts, Self::Square(_) => 0.1, Self::Swept => 0.0 }
     }
     /// How far two answers may differ and still be the same. What is left at the part is about the square of it, and more where a loop amplifies it.
     #[inline]
     pub(crate) fn near(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Diode(volts) => 5e-4 * volts, Self::Swept => f64::INFINITY }
+        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => 5e-4 * volts, Self::Square(_) => 2e-4, Self::Swept => f64::INFINITY }
     }
     /// What its voltages are measured in.
     pub(crate) fn volts(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Diode(volts) => volts, Self::Swept => 0.0 }
+        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => volts, Self::Square(_) => 1.0, Self::Swept => 0.0 }
     }
     /// The steepest slope to expect, for its size: a pair's in the middle, a diode's with 10 mA.
     pub(crate) fn steep(self, size: f64) -> f64 {
-        match self { Self::Pair(volts) => size.abs().max(1e-6) / volts, Self::Diode(volts) => 0.01 / volts, Self::Swept => size }
+        match self { Self::Pair(volts) | Self::Mean(volts) => size.abs().max(1e-6) / volts, Self::Square(more) => 2.0 * size * more.abs().max(1.0), Self::Diode(volts) => 0.01 / volts, Self::Swept => size }
     }
     /// `at` for several voices together.
     #[inline]
@@ -70,9 +93,19 @@ impl Curve {
                 let e: [f64; N] = exp(std::array::from_fn(|l| (v[l] * per).clamp(-700.0, 80.0)));
                 (std::array::from_fn(|l| e[l] - 1.0), std::array::from_fn(|l| e[l] * per))
             }
+            Self::Square(more) => {
+                let w: [f64; N] = std::array::from_fn(|l| (v[l] + more).max(0.0));
+                (std::array::from_fn(|l| w[l] * w[l]), std::array::from_fn(|l| 2.0 * w[l]))
+            }
+            Self::Mean(_) => unreachable!("it needs to know where it was"),
             Self::Swept => (*v, [1.0; N]),
         }
     }
+}
+
+fn ln_cosh(u: f64) -> f64 {
+    let far = u.abs();
+    far + (-2.0 * far).exp().ln_1p() - std::f64::consts::LN_2
 }
 
 /// e to each of these, within -700 to 700, to about 1 in 10^15. Plain sums, so that the compiler can do several at once.

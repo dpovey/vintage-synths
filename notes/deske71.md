@@ -45,7 +45,7 @@ themselves are of about 1973, with letters for each issue. They fit the [specifi
 |---|---|---|---|---|
 | Oscillators' sync | 32/06 issue G (18, 19) | our own: a ramp starts the cycle again | a voltage moves the height at which the ramp turns, by 6 to 7 % for a volt, so an oscillator is pulled into step from a few percent away and otherwise runs on | at 1.5 times the other's pitch the square sounded at the other's 262 Hz → its own 392 Hz; close to twice it, 523 Hz in both |
 | High-pass filters | 32/01 issue J (13) | our own: 18 dB an octave, singing from the middle of RESPONSE | two integrators, 12 dB an octave, damped by a transistor that RESPONSE shuts; hardly a peak below the middle, then it sings, louder with the knob | three octaves below the corner −48 → −36 dB; at the corner with RESPONSE at 4.5, +19 → −4 dB; singing at 6, +10 dB; at 10, +17 dB |
-| Low-pass filters | 33/00 (parts), and the VCS3's filter (connections) | the Synthi A's ladder as others have described it: the ringing grows over the whole lower half of RESPONSE, and it sings from about 5.4 | the same ladder with its own amplifier and response transistor. The lower half of RESPONSE does next to nothing, then the pass band sinks and the filter sings from about 5.6, fully by 6.5; the input bends later and unevenly | at the cutoff with RESPONSE at 4.5, +29 → +4 dB; at 6.5 it sings 10 dB louder and an octave or more below the cutoff loses 20 dB; second harmonic of a loud sine, none → 35 dB below it, third 30 → 41 dB below |
+| Low-pass filters | 33/00 (parts), and the VCS3's filter (connections) | the Synthi A's ladder as others have described it: the ringing grows over the whole lower half of RESPONSE, and it sings from about 5.4 | the same ladder with its own amplifier and response transistor, [solved part by part](#the-low-pass-filters-part-by-part). The lower half of RESPONSE does little, then the pass band sinks and the filter sings from about 5.6, fully by 6.5; the input bends later and unevenly | at the cutoff with RESPONSE at 4.5, +29 → +3 dB; at 6.5 it sings 10 dB louder and an octave or more below the cutoff loses 20 dB |
 | Octave filter bank | 32/05 (17) | the Synthi A has none; one resonant pole pair a band | a high-pass and then a low-pass filter for each band, and every other band turned over | an octave from a band's middle −7 → −15 to −17 dB, two octaves −15 → −30 dB; all bands level: 3.2 to 1.6 dB → +1.6 to −2.3 dB |
 | Sine and its shape | 32/06 (19) | the Synthi A's: always the full height | diodes round a triangle; off centre it becomes arches that get lower, because the shaper runs out | first harmonic with SHAPE at 7.5, −4 dB; at 10, −17 dB |
 | Triangle and its shape | 32/06 (18) | always the full height | the ramp folded over: the fold moves with SHAPE, and the wave is twice as high at either end | SHAPE at 10: +6 dB |
@@ -62,6 +62,23 @@ The drawings confirm what was there for the slew limiters (32/12), the envelopes
 
 **The low-pass filters' own sheet, 32/00 sheet 1, isn't in the scan.** Their circuit is put together from two of EMS's drawings: the layout of the filter board, 33/00, which gives the Synthi 100's parts and is [shown in a film](https://www.youtube.com/watch?v=sIZ5wX58E2M) at 9:28 to 9:35, and the
 sheet of the VCS3's filter, page 6 of [YuSynth's scan](http://yusynth.net/VCS3/EMS-VCS3-schema.pdf), which gives the connections and has the same part numbers. Solved with the VCS3's values, it comes within 0.6 V of every voltage printed on that sheet.
+
+### The low-pass filters, part by part
+
+Filters 1 to 4 play from their parts, solved together for every sample by [`Steps`](circuit-solver.md): the ladder, its input pair, the amplifier's five transistors, and the response transistor with both diodes of its gate. An independent simulation in ngspice
+(`scripts/synthi_lowpass_circuit.py`) gives the same volts to 1 % of the peak, and singing at 1 kHz the same pitch to 0.2 % ([F-660](findings.md#desk-e71-based-on-the-ems-synthi-100)). From that simulation, with the cutoff at 1 kHz:
+
+| RESPONSE | 0 | 1 | 2 | 3 | 4 | 4.5 | 5 | 5.25 | 5.5 | 5.75 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Gain at 50 Hz, dB | 9.3 | 8.7 | 8.1 | 7.4 | 6.5 | 5.9 | 4.3 | 2.9 | 1.1 | sings |
+| Gain at the cutoff, dB | 3.8 | 4.1 | 4.5 | 5.1 | 5.9 | 6.5 | 8.2 | 11 | 18 | sings |
+
+- **The lower half of the knob does a little after all.** The transistor's gate is a diode too, and conducts there, which opens the transistor further, and that takes a little more of the feedback away. The plug-in takes 6 dB off, so the pass band is at 0 dB near 4.5 and 3 dB up at 0.
+- **Low notes sing differently:** at 100 Hz a filter is 44 cents higher against its dial than at 1 kHz, and 7 % quieter, because the amplifier takes its base currents from the ladder, which has little to give there.
+- **The output stops a little past 8 V** either way.
+- **A fast sweep from a very low frequency thumps,** with nothing played: 0.7 V from 20 Hz to 1 kHz in 20 ms, because the ladder's capacitors rest at other volts for each frequency. A filter that comes in, or plays after silence, starts at rest where its dial and its column put it.
+
+The ladder's columns share one current, so only their difference is calculated. Its input pair has enough gain in the loop to turn over between two samples; it charges its capacitor with the mean over the sample (`Circuit::switched`), or high notes would lock to whole samples.
 
 **Without a circuit drawing, and left as they were:** the sequencer's logic and converters, the springs' own data and the meters. The springs' range follows the specification's "useful" 30 Hz to 12 kHz: 2 dB and 7 dB
 down there, against 1 kHz ([F-553](findings.md#desk-e71-based-on-the-ems-synthi-100)). How many decibels "useful" allows, and which tanks EMS bought, isn't known.
@@ -92,9 +109,9 @@ A column fed from later in that order gets the volts of the step before, [as in 
 
 | Filter at | Singing alone | In a loop through a ring modulator |
 |---|---|---|
-| 300 Hz | 1 cent sharp | 6 cents sharp |
-| 1 kHz | 5 sharp | 15 flat |
-| 3 kHz | 17 sharp | 52 flat |
+| 300 Hz | in tune | 4 cents sharp |
+| 1 kHz | 2 cents sharp | 1 flat |
+| 3 kHz | 9 sharp | 9 flat |
 
 A row stops at 5 V, a keyboard's pitch and a slew limiter at 15 V, a column at 15 V, and a value that isn't a finite number becomes 0. Nothing sounds until a key, an envelope's button or RUN is touched, or the song starts a sequence that goes by it, and a loaded project or patch waits
 for that again.
@@ -106,11 +123,11 @@ for that again.
 | Pins | Measured | Target |
 |---|---|---|
 | none | 0.5 | |
-| the ten it starts with | 2.3 | 3 |
-| one in every column, so that all modules run | 6.0 | 6 |
-| every hole | 18 | 15 |
+| the ten it starts with | 4.7 | 3 |
+| one in every column, so that all modules run | 14.5 | 6 |
+| every hole | 27 | 15 |
 
-The last is past its target and nobody's patch. Of the patches made for it, Long Playing takes 4.5 with the whole plug-in around it. `cargo test --release -p deske71 cost -- --ignored --nocapture` measures it again.
+The targets are from before filters 1 to 4 were solved part by part, which takes about 4 for each one that is heard; that is accepted for being the circuit. Of the patches made for it, Long Playing takes 9 with the whole plug-in around it. `cargo test --release -p deske71 cost -- --ignored --nocapture` measures it again.
 
 The open window adds about 15 while the console's meters move, much as Grid-E71's does. Each change of a display draws the whole page, so displays are looked at 25 times a second and no more
 (`EVERY` in `crates/synth-panel/src/studio.rs`), and the small matrices are stripes, not 5,488 dots.

@@ -151,6 +151,8 @@ pub struct Desk {
     high: [HighPass; 4],
     /// Where the low-pass filters' frequencies are, in octaves above 1 Hz.
     pitch: [f32; 4],
+    /// Which of them come in now, and rest where their columns put them.
+    fresh: [bool; 4],
     bank: Bank,
     rings: [Ring; 3],
     stages: [Stages; 3],
@@ -211,7 +213,6 @@ pub struct Desk {
 struct Parts {
     sum: f32,
     high_sum: f32,
-    low_holds: [f32; 2],
     ring: [f32; 2],
     noise: [f32; 2],
     noise_tone: ToneParts,
@@ -226,7 +227,6 @@ impl Parts {
         Self {
             sum: pole(SUM_HZ, two),
             high_sum: pole(HIGH_SUM_HZ, two),
-            low_holds: LowPass::holds(two),
             ring: Ring::poles(two),
             // 22 nF and 100 k ahead of an amplifier that makes 46 times as much of what is below 21 kHz
             noise: [pole(72.0, two), pole(21e3, two)],
@@ -477,11 +477,16 @@ impl Desk {
             let (x, volts) = (self.col(J::filter1_in, i), self.col(J::filter1_freq, i));
             let hiss = HISS * self.hiss.next();
             let y = if i < 4 {
-                let volts = self.summed(12 + i, volts, self.parts.sum);
+                let fresh = std::mem::take(&mut self.fresh[i]);
+                let volts = self.summed(12 + i, volts, if fresh { 1.0 } else { self.parts.sum });
                 let to = (k[s] + volts / OCTAVE).clamp(0.0, 14.3);
+                if fresh {
+                    self.pitch[i] = to;
+                    self.low[i].settle(to.exp2(), k[s + 1]);
+                }
                 let most = 1.0 / (FILTER_SLEW_S * sr);
                 self.pitch[i] += (to - self.pitch[i]).clamp(-most, most);
-                self.low[i].next(x + hiss, self.pitch[i].exp2(), LowPass::feedback(k[s + 1]), self.parts.low_holds, sr)
+                self.low[i].next(x + hiss, self.pitch[i].exp2(), k[s + 1])
             } else {
                 let volts = self.summed(12 + i, volts, self.parts.high_sum);
                 self.high[i - 4].next(x + hiss, (k[s] + volts / OCTAVE).clamp(0.0, 14.3).exp2(), k[s + 1], sr)
@@ -546,6 +551,7 @@ impl Desk {
         let (gone, come) = (self.run & !self.wires.run(), self.wires.run() & !self.run);
         self.run = self.wires.run();
         for i in 0..4 {
+            self.fresh[i] |= come >> (places::FILTER + i) & 1 != 0;
             if come >> (places::FILTER + 4 + i) & 1 != 0 { self.high[i].sing(self.goal[at(set::HIGH, i, 1)]) }
         }
         if gone == 0 { return }
@@ -558,7 +564,6 @@ impl Desk {
         use places::*;
         match module {
             BANK => self.bank.reset(),
-            m if (FILTER..FILTER + 4).contains(&m) => self.low[m - FILTER].reset(),
             m if (ENVELOPE..ENVELOPE + 3).contains(&m) => (self.stages[m - ENVELOPE], self.heights[m - ENVELOPE]) = (Stages::default(), 0.0),
             m if (REVERB..REVERB + 2).contains(&m) => {
                 self.springs[m - REVERB].clear();
@@ -638,6 +643,7 @@ impl Engine for Desk {
     type Patch = Patch;
     fn new(sr: f32) -> Self {
         let two = 2.0 * sr;
+        let low = LowPass::new(two);
         Self {
             sr,
             wires: Wires::new(sr),
@@ -653,9 +659,10 @@ impl Engine for Desk {
             amps: [[0.0; 2]; 2],
             colour: Default::default(),
             hiss: Noise::new(0x1f3d_5b79),
-            low: Default::default(),
+            low: std::array::from_fn(|_| low.clone()),
             high: Default::default(),
             pitch: [8.0; 4],
+            fresh: [true; 4],
             bank: Bank::new(two),
             rings: Default::default(),
             stages: Default::default(),
@@ -801,10 +808,8 @@ impl Engine for Desk {
         if !self.stirred {
             // knobs that moved in silence don't glide
             (self.now, self.gliding) = (self.goal, 0);
-            for i in 0..4 {
-                self.pitch[i] = self.goal[at(set::LOW, 0, 0) + 3 * i];
-                self.high[i].sing(self.goal[at(set::HIGH, i, 1)]);
-            }
+            self.fresh = [true; 4];
+            for i in 0..4 { self.high[i].sing(self.goal[at(set::HIGH, i, 1)]) }
         }
         let sr = self.sr;
         let voltages = !p.on(at(set::METERS, 0, 0));

@@ -28,6 +28,8 @@ pub struct Bend {
     /// Its current flows from the first to the second, times the number.
     pub(crate) flows: Vec<(Node, Node, f64)>,
     pub(crate) size: f64,
+    /// The capacitor that a `Curve::Mean` charges.
+    pub(crate) charges: Option<usize>,
 }
 
 /// Which bending part of a circuit, in the order they were added.
@@ -35,13 +37,33 @@ pub type Which = usize;
 
 impl Circuit {
     fn bend(&mut self, curve: Curve, across: (Node, Node), flows: Vec<(Node, Node, f64)>, size: f64) -> Which {
-        self.bends.push(Bend { curve, across, flows, size });
+        self.bends.push(Bend { curve, across, flows, size, charges: None });
         self.bends.len() - 1
     }
     /// A pair of transistors that divides `amperes` between its two sides as the voltage across its bases says. Each of `flows` is a way that the
     /// difference takes, and how much of it.
     pub fn pair(&mut self, plus: Node, minus: Node, flows: &[(Node, Node, f64)], amperes: f64, volts: f64) -> Which {
         self.bend(Curve::Pair(volts), (plus, minus), flows.to_vec(), amperes)
+    }
+    /// A pair that may turn over within a sample, as in a loop with much gain: at a sample's end alone, the moment would be lost, and what rings would lock to
+    /// whole samples. So the capacitor `charges` gets the mean of its current over the sample, into its first node. The trapezoidal rule would halve that and
+    /// bring the other half a sample late, so it is given twice, and forgotten after it. `flows` are its other ways, such as its bases'. `Steps` solves it.
+    pub fn switched(&mut self, plus: Node, minus: Node, charges: usize, flows: &[(Node, Node, f64)], amperes: f64, volts: f64) -> Which {
+        let (a, b, _) = self.capacitors[charges];
+        let flows = [(b, a, 1.0)].into_iter().chain(flows.iter().map(|&(from, to, x)| (from, to, 0.5 * x))).collect();
+        let which = self.bend(Curve::Mean(volts), (plus, minus), flows, amperes);
+        self.bends[which].charges = Some(charges);
+        which
+    }
+    /// An exponential whose current flows somewhere else than between the nodes that control it: a transistor that never saturates, as its collector's current
+    /// and its base's, or one in a circuit that is only the difference of two sides.
+    pub fn junction(&mut self, plus: Node, minus: Node, flows: &[(Node, Node, f64)], amperes: f64, volts: f64) -> Which {
+        self.bend(Curve::Diode(volts), (plus, minus), flows.to_vec(), amperes)
+    }
+    /// The channel of a p-channel field-effect transistor, without its gate's diodes. `amperes`: with gate and source together; `shut`: the gate's volts above
+    /// the source at which nothing flows. Source and drain may change places.
+    pub fn p_channel(&mut self, gate: Node, drain: Node, source: Node, amperes: f64, shut: f64) -> [Which; 2] {
+        [(source, drain), (drain, source)].map(|(a, b)| self.bend(Curve::Square(shut), (a, gate), vec![(a, b, 1.0)], amperes / (shut * shut)))
     }
     /// `amperes`: its saturation current. `volts`: for each factor e.
     pub fn diode(&mut self, anode: Node, cathode: Node, amperes: f64, volts: f64) -> Which {
@@ -302,6 +324,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     /// `outside`: the inputs that `input` sets. `linked`: those that come from other modules.
     pub fn new(c: &Circuit, outside: [In; E], linked: [In; L], outputs: [Out; O], sample_rate: f64) -> Self {
         assert!(c.capacitors.len() == S && c.bends.len() == B, "{} capacitors and {} bending parts", c.capacitors.len(), c.bends.len());
+        assert!(c.bends.iter().all(|b| b.charges.is_none()), "only `Steps` has `switched` pairs");
         let inputs: Vec<In> = outside.iter().chain(&linked).copied().collect();
         let z = Linear::new(c, &inputs, sample_rate).expect("a node of the circuit goes nowhere");
         let between = |d, a, b| z.between(d, a, b);

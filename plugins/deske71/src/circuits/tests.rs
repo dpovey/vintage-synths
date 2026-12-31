@@ -32,53 +32,60 @@ fn near(got: f32, want: f32, slack: f32) {
     assert!((got - want).abs() <= slack, "{got} for {want}");
 }
 
-/// Half a second of the low-pass filter by itself, once it sings steadily.
-fn sung(knob: f32, hz: f32) -> Wave {
-    let (mut f, mut hiss) = (LowPass::default(), synth_dsp::Noise::new(1));
-    (0..240_000).map(|_| f.next(2e-5 * hiss.next(), hz, LowPass::feedback(knob), LowPass::holds(SR), SR)).skip(192_000).collect()
-}
 fn hertz(y: &[f32]) -> f32 {
     let ups: Vec<f32> = y.windows(2).enumerate().filter(|(_, w)| w[0] <= 0.0 && w[1] > 0.0).map(|(i, w)| i as f32 - w[0] / (w[1] - w[0])).collect();
     (ups.len() - 1) as f32 * SR / (ups[ups.len() - 1] - ups[0])
 }
+/// Every 37th sample from the 7,200th of a sine from rest, and how it sings: volts, hertz of the cutoff, the second and third harmonic. From ngspice, with every
+/// diode of both columns and whole transistors.
 #[test]
-fn the_low_pass_filter_does_as_its_circuit() {
-    let holds = LowPass::holds(SR);
-    let cutoff = 1000.0;
-    // knob, volts in, hertz in, decibels out: the pass band and the skirt, the lower half of the knob doing nothing, the pass band sinking, and loud sounds
-    for (knob, level, hz, want) in [
-        (0.0, 0.3, 50.0, 6.0), (0.0, 0.3, 500.0, 10.0), (0.0, 0.3, 1000.0, 6.8), (0.0, 0.3, 2000.0, -12.0), (0.0, 0.3, 4000.0, -30.4),
-        (0.3, 0.3, 500.0, 9.9), (0.3, 0.3, 1000.0, 6.8), (0.5, 0.3, 50.0, 4.4), (0.5, 0.3, 1000.0, 8.6), (0.525, 0.3, 50.0, 3.0), (0.525, 0.3, 1000.0, 10.8),
-        (0.54, 0.3, 50.0, 2.0), (0.54, 0.3, 1000.0, 12.5), (0.55, 0.3, 50.0, 1.2), (0.55, 0.3, 1000.0, 13.8), (0.55, 0.3, 4000.0, -30.4),
-        (0.2, 1.0, 1000.0, 4.2), (0.2, 2.0, 1000.0, 0.7), (0.2, 4.0, 1000.0, -4.1), (0.2, 4.0, 500.0, 5.7), (0.54, 3.0, 500.0, 5.4),
+fn the_low_pass_filter_is_its_circuit() {
+    for (knob, level, hz, cutoff, want) in [
+        (0.0, 0.3, 100.0, 1000.0, [0.0429, -0.1738, -0.3790, -0.5608, -0.7091, -0.8158, -0.8756, -0.8855, -0.8453]),
+        (0.0, 0.3, 1000.0, 1000.0, [-0.0006, -0.3014, 0.4501, -0.3788, 0.1188, 0.1997, -0.4221, 0.4314, -0.2276]),
+        (0.3, 3.0, 500.0, 1000.0, [7.2207, 3.2969, -3.9419, -6.8075, -0.6650, 6.7302, 4.5524, -2.6259, -7.0711]),
+        (0.5, 0.3, 1000.0, 1000.0, [0.0218, -0.4863, 0.7042, -0.5772, 0.1640, 0.3306, -0.6659, 0.6662, -0.3344]),
+        (0.54, 0.3, 200.0, 1000.0, [-0.0447, 0.1403, 0.2925, 0.3773, 0.3756, 0.2875, 0.1330, -0.0526, -0.2267]),
+        (0.55, 3.0, 500.0, 1000.0, [1.7400, -3.3231, -4.5145, 0.1508, 5.0437, 2.7262, -2.5127, -4.7874, -0.9995]),
+        (0.55, 0.3, 100.0, 100.0, [-0.0923, 0.1894, 0.4602, 0.7026, 0.9009, 1.0429, 1.1206, 1.1308, 1.0746]),
     ] {
-        let mut f = LowPass::default();
-        let got = gain(level, hz, |x| f.next(x, cutoff / LowPass::TUNE, LowPass::feedback(knob), holds, SR)).0 + db(LowPass::PASS);
-        near(got, want, 0.4);
+        let mut f = LowPass::new(SR);
+        f.settle(cutoff / LowPass::TUNE, knob);
+        let y: Wave = sine(level, hz, 0.08).into_iter().map(|x| LowPass::PASS * f.next(x, cutoff / LowPass::TUNE, knob)).collect();
+        let most = want.iter().fold(0.0f32, |m, w: &f32| m.max(w.abs()));
+        for (i, w) in want.into_iter().enumerate() { near(y[7200 + 37 * i], w, 0.01 * most) }
     }
-    // where the amplifier gives out, on either side: the sheet's circuit reaches these volts
-    let mut f = LowPass::default();
-    let y: Wave = sine(5.0, 100.0, 2.0).into_iter().map(|x| LowPass::PASS * f.next(x, cutoff / LowPass::TUNE, LowPass::feedback(0.0), holds, SR)).skip(144_000).collect();
-    near(y.iter().copied().fold(0.0, f32::min), -10.15, 0.4);
-    near(y.iter().copied().fold(0.0, f32::max), 8.74, 0.4);
-    // it begins to sing between 5.5 and 5.6, louder and lower up to 6.5, and from there on nothing changes: volts, hertz of the cutoff, the harmonics
     for (knob, hz, volts, over, second, third, slack) in [
-        (0.575, 1000.0, 1.324, 0.978, -40.6, -43.9, 0.005), (0.6, 1000.0, 1.821, 0.960, -35.9, -37.3, 0.005), (0.7, 1000.0, 2.094, 0.942, -33.9, -32.6, 0.005),
-        (1.0, 1000.0, 2.094, 0.942, -33.9, -32.6, 0.005), (1.0, 100.0, 2.094, 0.942, -33.9, -32.6, 0.001), (1.0, 5000.0, 2.094, 0.942, -33.9, -32.6, 0.02),
+        (0.575, 1000.0, 1.133, 0.9781, -40.6, -46.4, 0.002), (0.6, 1000.0, 1.701, 0.9592, -34.9, -37.9, 0.002), (0.7, 1000.0, 2.000, 0.9389, -32.6, -32.8, 0.002),
+        (1.0, 1000.0, 2.000, 0.9389, -32.6, -32.8, 0.002), (1.0, 100.0, 1.864, 0.9631, -30.4, -32.3, 0.001), (1.0, 5000.0, 2.009, 0.9373, -33.3, -32.8, 0.015),
     ] {
         let y = sung(knob, hz / LowPass::TUNE);
-        let rms = (y.iter().map(|v| v * v).sum::<f32>() / y.len() as f32).sqrt() * LowPass::PASS;
-        let heard = hertz(&y);
+        let mean = y.iter().sum::<f32>() / y.len() as f32;
+        let y: Wave = y.iter().map(|y| (y - mean) * LowPass::PASS).collect();
+        let (rms, heard) = ((y.iter().map(|v| v * v).sum::<f32>() / y.len() as f32).sqrt(), hertz(&y));
         let whole = part(&y, 0, heard).0;
+        let harmonic = |n: f32| db(part(&y, 0, n * heard).0 / whole);
+        println!("{knob} at {hz}: {rms:.3} V, {:.4}, {:.1}, {:.1}", heard / hz, harmonic(2.0), harmonic(3.0));
         near(rms / volts, 1.0, 0.03);
         near(heard / hz, over, slack);
-        near(db(part(&y, 0, 2.0 * heard).0 / whole), second, 2.0);
-        near(db(part(&y, 0, 3.0 * heard).0 / whole), third, 2.5);
+        near(harmonic(2.0), second, 1.5);
+        near(harmonic(3.0), third, 1.5);
     }
+    // from 20 to 1000 Hz in 20 ms, from 5 ms on, with nothing played: what the ladder holds comes out
+    let mut f = LowPass::new(SR);
+    f.settle(20.0 / LowPass::TUNE, 0.3);
+    for _ in 0..200_000 { f.next(0.0, 20.0 / LowPass::TUNE, 0.3); }
+    let y: Wave = (0..5000).map(|i| LowPass::PASS * f.next(0.0, 20.0 * 50f32.powf(((i as f32 / SR - 0.005) / 0.02).clamp(0.0, 1.0)) / LowPass::TUNE, 0.3)).collect();
+    for (i, w) in [-0.4932, -0.6700, -0.1952, -0.0564, -0.0327, -0.0227, -0.0148, -0.0088, -0.0042].into_iter().enumerate() { near(y[960 + 480 * i], w, 0.015) }
     assert!(sung(0.55, 1000.0).iter().all(|y| y.abs() < 0.01), "it sings before its time");
     // the pair switches over between two samples: high notes a little apart don't fall on the same one
     let [a, b] = [5000.0, 5040.0].map(|hz| hertz(&sung(1.0, hz)));
     near(b / a, 1.008, 0.001);
+}
+/// Half a second of it by itself, once it sings steadily.
+fn sung(knob: f32, hz: f32) -> Wave {
+    let (mut f, mut hiss) = (LowPass::new(SR), synth_dsp::Noise::new(1));
+    (0..240_000).map(|_| f.next(2e-5 * hiss.next(), hz, knob)).skip(192_000).collect()
 }
 
 #[test]
