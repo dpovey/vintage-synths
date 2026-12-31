@@ -3,7 +3,7 @@
   "demo": "24:9.18:.05",
   "values": {
     "volume": 0.92, "rs_sound": 1, "cp_sound": 1, "lt_sound": 1, "mt_sound": 1, "ht_sound": 1, "lt_tuning": 0.6,
-    "mt_tuning": 0.6, "ht_tuning": 0.7, "rs_level": 0.6, "cp_level": 0.55, "bd_decay": 0.35, "tempo": 104, "every": 4,
+    "mt_tuning": 0.6, "ht_tuning": 0.7, "rs_level": 0.6, "cp_level": 0.55, "bd_level": 0.85, "bd_decay": 0.35, "tempo": 104, "every": 4,
     "vary": 1, "ac_1": 5193, "rs_1": 5193, "lt_1": 256, "mt_1": 16400, "ht_1": 132, "cp_1": 56797, "bd_1": 16385,
     "ac_2": 5193, "rs_2": 5193, "lt_2": 2305, "mt_2": 16400, "ht_2": 41604, "cp_2": 56797, "bd_2": 16385,
     "ac_3": 5193, "rs_3": 5193, "ht_3": 2323, "mt_3": 12836, "lt_3": 50376, "bd_3": 257
