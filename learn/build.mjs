@@ -22,13 +22,13 @@ page = page.replace('<!--references-->', `<ol class="refs">${order.map(k => `<li
 const heads = [...page.matchAll(/<h2 id="([\w-]+)">(.*?)<\/h2>/g)]; page = page.replace('<!--contents-->', `<ol>${heads.map(h => `<li><a href="#${h[1]}">${h[2]}</a></li>`).join('')}</ol>`);
 for (const [, id] of page.matchAll(/href="#([\w-]+)"/g)) if (!page.includes(`id="${id}"`)) stop(`nothing is called #${id}`);
 // the program: each module a function, those it needs before it
-const seen = new Map(), bundle = [], from = (file, f) => f.startsWith('@/') ? `${dir}/${f.slice(2)}` : resolve(dirname(file), f);
+const seen = new Map(), given = new Map(), bundle = [], from = (file, f) => f.startsWith('@/') ? `${dir}/${f.slice(2)}` : resolve(dirname(file), f);
 const take = file => {
   if (seen.has(file)) return seen.get(file); let s = read(file, 'utf8'); const name = `m_${basename(file, '.js')}`, gives = []; seen.set(file, name);
-  s = s.replace(/^import \* as (\w+) from '(.+?)';/gm, (_, n, f) => `const ${n} = ${take(from(file, f))};`).replace(/^import \{(.+?)\} from '(.+?)';/gm, (_, n, f) => `const {${n.replaceAll(' as ', ': ')}} = ${take(from(file, f))};`)
+  s = s.replace(/^import \* as (\w+) from '(.+?)';/gm, (_, n, f) => `const ${n} = ${take(from(file, f))};`).replace(/^import \{(.+?)\} from '(.+?)';/gm, (_, n, f) => { const m = take(from(file, f)); for (const x of n.split(',').map(x => x.trim().split(' as ')[0])) if (!given.get(m).includes(x)) stop(`${basename(file)} asks ${m} for ${x}, which it doesn't export in a statement of its own`); return `const {${n.replaceAll(' as ', ': ')}} = ${m};`; })
     .replace(/^export (const|function|class) (\w+)/gm, (_, k, n) => { gives.push(n); return `${k} ${n}`; });
   if (/^(import|export) /m.test(s)) stop(`the build doesn't understand an import or export in ${basename(file)}`);
-  bundle.push(`const ${name} = (() => {\n${s}\nreturn { ${gives.join(', ')} };\n})();`); return name;
+  given.set(name, gives); bundle.push(`const ${name} = (() => {\n${s}\nreturn { ${gives.join(', ')} };\n})();`); return name;
 };
 take(`${here}/engine/page.js`); const program = bundle.join('\n'); if (program.includes('</script')) stop('the program would end its own tag');
 const data = (f, type) => `data:${type};base64,${read(f).toString('base64')}`;

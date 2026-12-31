@@ -57,7 +57,9 @@ main { display: flow-root; } .facts img { width: 100%; height: auto; display: bl
 figure { position: relative; clear: both; margin: 1.6rem 0 1.8rem; background: var(--paper); border-radius: 6px; }
 figcaption { padding: .7rem 1.1rem .9rem; font-size: .95rem; color: var(--quiet); max-width: 46rem; }
 .drawing { overflow: auto; padding: 1rem; overscroll-behavior-x: contain; } .drawing .sheet { margin: 0 auto; }
-@media (min-width: 761px) { .drawing .sheet { max-width: max(100%, 66rem); height: auto; } }
+@media (min-width: 761px) { .drawing:not(.full) .sheet { max-width: max(100%, 66rem); height: auto; } }
+.larger { position: absolute; top: .6rem; right: .7rem; z-index: 1; font: inherit; font-size: .85rem; padding: .2rem .6rem; min-height: 32px; }
+#hear .controls { margin-top: 1rem; }
 .swipe { display: none; }
 .sheet .wire.probed path:not(.grip) { stroke: var(--hot); stroke-width: 2.6; }
 .bench { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: .5rem 1.5rem; padding: 1rem 1.1rem .2rem; border-top: 1px solid var(--line); }
@@ -82,3 +84,10 @@ button[aria-pressed=true] { background: var(--cap); border-color: var(--cap-low)
   .card { position: fixed; left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-height: 60vh; overflow: auto; border-radius: 10px 10px 0 0; z-index: 9; } .step select, .step button, .press { min-height: 40px; } .blocks { min-width: 0; }
 }
 @media (prefers-reduced-motion: no-preference) { .scope canvas { transition: opacity .15s; } }
+/* a rhythm: a line for each drum */
+.strike { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.rows { grid-template-columns: none; overflow-x: auto; gap: .3rem; padding-bottom: .3rem; } .line { display: grid; grid-template-columns: 7.2rem repeat(16, minmax(1.5rem, 1fr)); gap: .3rem; align-items: center; } .line .name { position: sticky; left: 0; background: var(--paper); font-size: .92rem; line-height: 1.15; padding-right: .4rem; }
+.line .name button { padding: 0 .4rem; min-height: 32px; width: 100%; text-align: left; font: inherit; } .line > button { padding: 0; min-height: 32px; min-width: 0; } .line > .a:not([aria-pressed=true]) { background: var(--raised); } .line > .b:not([aria-pressed=true]) { background: var(--face); }
+@media (max-width: 760px) { .rows { grid-template-columns: none; gap: .3rem; } .line { grid-template-columns: 6.4rem repeat(16, 2.4rem); } .line > button, .line .name button { min-height: 40px; } }
+.wide { overflow-x: auto; margin-bottom: 1rem; } table { border-collapse: collapse; font-size: .95rem; font-variant-numeric: tabular-nums; } th, td { text-align: left; padding: .3rem .9rem .3rem 0; border-bottom: 1px solid var(--line); white-space: nowrap; } thead th { color: var(--quiet); }
+main > .wide { max-width: 54rem; }

@@ -1,5 +1,6 @@
 // The knobs and choices under each figure, and the pattern to hear. `kit` is what engine/page.js lends.
-export const workers = 2, slow = ['amplifier'];
+export const workers = 2;
+export const slow = ['amplifier'];
 export function controls({ state, $$, group, press, pick, knobRow }) {
   const accents = (from = 0) => group('Accents', ...state.accents.slice(from).map((a, i) => { const b = press(String(i + from + 1), a, v => { state.accents[i + from] = v; $$(`[data-accent="${i + from}"]`).forEach(o => o.setAttribute('aria-pressed', v)); }); b.dataset.accent = i + from; return b; }));
   return {

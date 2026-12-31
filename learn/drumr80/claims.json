@@ -1,0 +1,158 @@
+{
+ "trigger": {
+  "plain": 4.2687,
+  "least": 4.2172,
+  "most": 13.842,
+  "plain2": 6.7479,
+  "most2": 13.466,
+  "db": 10.218
+ },
+ "bass": {
+  "plain": 3.7748,
+  "accent": 11.855,
+  "decay": 307.5,
+  "accentDecay": 262.5,
+  "held": 5.3854,
+  "start": 116.39,
+  "drop": 60.115,
+  "early": 56.391,
+  "late": 49.386,
+  "hardEarly": 53.766,
+  "softEarly": 50.247,
+  "firstDown": 3.8646
+ },
+ "bassDecay": {
+  "least": 52.5,
+  "most": 900
+ },
+ "sigh": {
+  "plain": 0.99184,
+  "hard": 2.1261,
+  "plainCut": 0.000098051,
+  "hardCut": 1.8946,
+  "hardOff": 0.13025
+ },
+ "snare": {
+  "low": 172.69,
+  "high": 333.84,
+  "oldLow": 249.05,
+  "oldHigh": 499.15,
+  "plain": 3.2587,
+  "accent": 12.679,
+  "decay": 62.5,
+  "accentDecay": 77.5
+ },
+ "tom": {
+  "low": 80.031,
+  "mid": 87.985,
+  "high": 98.814,
+  "hardStart": 102.64,
+  "congaLow": 177.24,
+  "congaMid": 194.58,
+  "congaHigh": 218.25,
+  "plain": 3.3179,
+  "accent": 15.687,
+  "decay": 220,
+  "accentDecay": 215
+ },
+ "conga": {
+  "plain": 3.4985,
+  "accent": 15.419,
+  "decay": 220,
+  "accentDecay": 220
+ },
+ "rim": {
+  "low": 446.79,
+  "high": 1773.4,
+  "plain": 2.2856,
+  "accent": 9.2197,
+  "decay": 12,
+  "accentDecay": 15
+ },
+ "claves": {
+  "hz": 2498.9,
+  "plain": 7.0028,
+  "accent": 9.6423,
+  "decay": 37,
+  "accentDecay": 35
+ },
+ "r324": {
+  "k100": 4.8519,
+  "k100Accent": 18.536,
+  "k150": 3.309,
+  "k150Accent": 13.381,
+  "k330": 1.5366,
+  "k330Accent": 6.1911
+ },
+ "clap": {
+  "plain": 5.5602,
+  "accent": 8.996,
+  "decay": 95,
+  "accentDecay": 117.5,
+  "window": 30.677,
+  "count": 4,
+  "second": 13.083,
+  "third": 25.906,
+  "last": 30.823,
+  "printedWindow": 3.9688,
+  "printedCount": 2,
+  "between": 0.50769
+ },
+ "maracas": {
+  "plain": 4.331,
+  "accent": 5.6611,
+  "decay": 32.5,
+  "accentDecay": 42.5,
+  "swell": 19,
+  "end": 23.104
+ },
+ "noise": {
+  "white": 130.02,
+  "pink": 26.519,
+  "corner": 7.2343
+ },
+ "metal": {
+  "o1": 540.1,
+  "o2": 799.79,
+  "o3": 522.7,
+  "o4": 304.4,
+  "o5": 369.62,
+  "o6": 205.35,
+  "high": 6965.8,
+  "low": 3414.3
+ },
+ "bell": {
+  "plain": 3.2143,
+  "accent": 7.1485,
+  "decay": 115,
+  "accentDecay": 145,
+  "half": 15,
+  "third": 22.5
+ },
+ "cymbal": {
+  "plain": 4.2038,
+  "accent": 8.234,
+  "decay": 475,
+  "accentDecay": 940
+ },
+ "cymbalDecay": {
+  "least": 260,
+  "most": 715
+ },
+ "open": {
+  "plain": 4.3695,
+  "accent": 8.2663,
+  "decay": 407.5,
+  "accentDecay": 440
+ },
+ "openDecay": {
+  "least": 95,
+  "most": 540
+ },
+ "closed": {
+  "plain": 2.5418,
+  "accent": 4.5052,
+  "decay": 55,
+  "accentDecay": 55
+ }
+}
