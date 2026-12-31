@@ -95,7 +95,7 @@ So the volts that shut them don't matter once the trimmer is set, what they cond
 
 ## What was checked
 
-By the tests in `crates/synth-dsp/src/fx/ninety_tests.rs`, `scripts/phase_circuit.py` and the check `phasemx74` in `scripts/check.sh`:
+By the tests in `crates/synth-dsp/src/fx/ninety_tests.rs`, `scripts/phase_circuit.py` and `plugins/phasemx74/checks.sh`:
 
 - **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist typed separately: both versions, with the gates 0.02 and 0.15 V above what shuts the transistors. At six pitches from 30 Hz to 8 kHz the loudness of a small sound agrees within 0.03 dB. In 24 tones of 0.1 to 2 V the tone agrees within 0.13 %, and harmonics louder than -60 dB within 0.1 dB.
   Both have ideal chips there; the table above says what a 741's limits change.
