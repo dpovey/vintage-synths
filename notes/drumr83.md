@@ -100,4 +100,6 @@ Loudness is within 0.4 dB everywhere. Most of the rest is timing: the oscillator
 One drum on every step takes 0.7 to 0.8 for hi-hats and cymbals, 1.7 for the clap, 3.0 for the rim shot, 3.5 for the bass drum, 4.4 for the snare and 4.8 to 5.0 for each tom.
 Only a pattern with nearly everything on nearly every step passes 10 %. The circuits after the oscillators of toms and snare take most of that, at every step of 96 kHz; solving fewer of their parts together would make it cheaper.
 
+**In a browser** (`web/test.mjs` in Chrome) it opens, a key is heard, and START/STOP starts and stops the pattern. The metal sounds are made one after another there, because a browser has no threads.
+
 **Not done:** nobody has listened to it. It hasn't been opened in Logic, or compared with a second unit.

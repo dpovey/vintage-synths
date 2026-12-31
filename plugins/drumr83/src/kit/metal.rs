@@ -57,6 +57,8 @@ fn make(s: &Shape) -> Vec<i8> {
     wave.iter().map(|w| (w / most * 32.0).floor().clamp(-32.0, 31.0) as i8).collect()
 }
 static MEMORY: LazyLock<[Vec<i8>; 4]> = LazyLock::new(|| {
+    // a browser has no threads
+    if cfg!(target_family = "wasm") { return SHAPES.each_ref().map(make) }
     std::thread::scope(|s| SHAPES.each_ref().map(|shape| s.spawn(move || make(shape))).map(|t| t.join().expect("a sound is made")))
 });
 
