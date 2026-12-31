@@ -42,7 +42,7 @@ doesn't hear the filter goes before it and needs no guess. Measured on a tone th
 
 Loops from CHANNEL 1 or 2 or the springs back to the filter, from the filter through the envelope shaper and then the ring modulator back to it, into any frequency, and of the oscillators into each other, still have the late step. The loop that matters most, the filter's own resonance, is solved without any delay.
 
-**Bounded: every row stops at 5 V,** softly for the springs and channels; the filter's and the ring modulator's stop where [their](gride71.md#the-filter-part-by-part) [amplifiers](gride71.md#the-ring-modulator-part-by-part) do, at −5.9 and +7.4 V and at about −5 and +6.6 V with tones; the keyboard's pitch, the row the sequencer shares with the stick, and the sum in a column stop at 15 V. A value that isn't a finite number becomes 0. All 256 pins
+**Bounded: every row stops at 5 V,** softly for the springs and channels; the filter's and the ring modulator's stop where [their](gride71.md#the-filter-part-by-part) [amplifiers](gride71.md#the-ring-modulator-part-by-part) do, at −5.9 and +7.4 V and at about −5 and +6.6 V with tones; the oscillators' waves reach −5.4 and +3 V; the keyboard's pitch, the row the sequencer shares with the stick, and the sum in a column stop at 15 V. A value that isn't a finite number becomes 0. All 256 pins
 at once drive the channels to their limit and hold them there. The output has no direct current, so that is silence after a thump, until pins come out.
 
 | Other way | Why not |

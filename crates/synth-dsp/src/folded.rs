@@ -19,7 +19,7 @@ trait Waves {
     /// How fast they rise with the height.
     fn slope(&self, height: f32) -> [f32; 2];
     /// Where one of them turns or jumps between its ends: at what height, which one, by how much its slope changes and how far it jumps.
-    fn turns(&self) -> [(f64, usize, f32, f32); 2];
+    fn turns(&self) -> [(f64, usize, f32, f32); 3];
 }
 
 const NEVER: (f64, usize, f32, f32) = (9.0, 0, 0.0, 0.0);
@@ -103,8 +103,8 @@ impl Waves for Rounded<'_> {
         [self.0.at(h).1, 2.0]
     }
     #[inline]
-    fn turns(&self) -> [(f64, usize, f32, f32); 2] {
-        [self.0.turn(), NEVER]
+    fn turns(&self) -> [(f64, usize, f32, f32); 3] {
+        [self.0.turn(), NEVER, NEVER]
     }
 }
 
@@ -124,8 +124,32 @@ impl Waves for Folded<'_> {
         [self.folds.at(h).1, 0.0]
     }
     #[inline]
-    fn turns(&self) -> [(f64, usize, f32, f32); 2] {
-        [self.folds.turn(), (self.from as f64, 1, 0.0, 2.0)]
+    fn turns(&self) -> [(f64, usize, f32, f32); 3] {
+        [self.folds.turn(), (self.from as f64, 1, 0.0, 2.0), NEVER]
+    }
+}
+
+/// Triangle and rectangle that lean together, from one voltage: a transistor turns the rectangle over while that voltage goes from one height of the ramp to another.
+struct Leaned<'a> {
+    folds: &'a Folds,
+    edge: (f32, f32),
+}
+impl Leaned<'_> {
+    #[inline]
+    fn steep(&self) -> f32 { 2.0 / (self.edge.1 - self.edge.0) }
+}
+impl Waves for Leaned<'_> {
+    #[inline]
+    fn at(&self, h: f32) -> [f32; 2] {
+        [self.folds.at(h).0, ((h - self.edge.0) * self.steep() - 1.0).clamp(-1.0, 1.0)]
+    }
+    #[inline]
+    fn slope(&self, h: f32) -> [f32; 2] {
+        [self.folds.at(h).1, if h >= self.edge.0 && h < self.edge.1 { self.steep() } else { 0.0 }]
+    }
+    #[inline]
+    fn turns(&self) -> [(f64, usize, f32, f32); 3] {
+        [self.folds.turn(), (self.edge.0 as f64, 1, self.steep(), 0.0), (self.edge.1 as f64, 1, -self.steep(), 0.0)]
     }
 }
 
@@ -222,6 +246,28 @@ impl Pair {
         let y = self.ramp.next(dt, pull, &waves);
         self.up = self.ramp.height as f32 >= waves.from;
         y
+    }
+}
+
+/// For each place of a table's knob, the heights between which the rectangle goes up.
+pub type Edges = [(f32, f32); KNOBS];
+/// A triangle and a rectangle that one knob leans together.
+#[derive(Clone)]
+pub struct LeaningPair {
+    ramp: Ramp,
+    folds: Folds,
+    edges: &'static Edges,
+}
+impl LeaningPair {
+    pub fn new(table: &'static Table, edges: &'static Edges, phase: f32) -> Self {
+        Self { ramp: Ramp { height: phase as f64, ..Ramp::default() }, folds: Folds::new(table), edges }
+    }
+    /// The triangle as in the table, and the rectangle, -1..1. `shape`: -1..1.
+    #[inline]
+    pub fn next(&mut self, dt: f32, shape: f32) -> [f32; 2] {
+        self.folds.set(shape);
+        let ((a, b), (c, d), x) = (self.edges[self.folds.row], self.edges[self.folds.row + 1], self.folds.part);
+        self.ramp.next(dt, 0.0, &Leaned { folds: &self.folds, edge: (a + (c - a) * x, b + (d - b) * x) })
     }
 }
 

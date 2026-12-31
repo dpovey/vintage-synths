@@ -99,12 +99,15 @@ fn the_dials_are_marked_as_the_service_notes_say() {
 fn every_row_carries_the_handbooks_volts() {
     let p = plain();
     let one = |first, second| Patch { levels: [[first, second]; 3], ..p };
+    // lowest and highest: no wave has its middle at 0 V. Two outputs share the row of oscillators 1 and 2, and halve each other
     for (row, p, want) in [
-        (J::osc1, one(1.0, 0.0), 2.0), (J::osc1, one(0.0, 1.0), 2.0), (J::osc2, one(1.0, 0.0), 2.0), (J::osc2, one(0.0, 1.0), 1.5),
-        (J::osc3_sq, one(1.0, 0.0), 4.0), (J::osc3_ramp, one(0.0, 1.0), 3.0),
-        (J::osc2, Patch { shape: [1.0; 3], ..one(0.0, 1.0) }, 3.0), (J::osc3_ramp, Patch { shape: [0.0; 3], ..one(0.0, 1.0) }, 6.0),
+        (J::osc1, one(1.0, 0.0), (-0.90, 0.89)), (J::osc1, one(0.0, 1.0), (-0.90, 1.33)), (J::osc2, one(1.0, 0.0), (-1.28, 1.13)), (J::osc2, one(0.0, 1.0), (-0.55, 1.48)),
+        (J::osc3_sq, one(1.0, 0.0), (-2.57, 2.27)), (J::osc3_ramp, one(0.0, 1.0), (-1.28, 2.95)),
+        (J::osc2, Patch { shape: [1.0; 3], ..one(0.0, 1.0) }, (-2.63, 1.07)), (J::osc3_ramp, Patch { shape: [0.0; 3], ..one(0.0, 1.0) }, (-4.74, 2.24)),
     ] {
-        near(swing(&steady(&p, "", row, 60)) / want, 1.0, 0.06);
+        let got = ends(&steady(&p, "", row, 60));
+        near(got.0, want.0, 0.04);
+        near(got.1, want.1, 0.04);
     }
     // noise is counted as an engineer reads it off a screen, six times its rms
     near(6.0 * rms(&steady(&p, "", J::noise, 60)), 3.0, 0.3);

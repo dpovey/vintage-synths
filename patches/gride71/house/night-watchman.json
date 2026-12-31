@@ -5,8 +5,9 @@
   "demo": "67:.4:.05 72:.3:.05 74:.9:.15 71:.4:.05 67:1.2",
   "cables": ["key_pitch > filter_freq red", "noise > filter_in green", "osc3_ramp > filter_freq green", "filter > ch1", "key_touch > level1_cv"],
   "values": {
-    "key_spread": 0.3125, "filter_freq": 6.845, "response": 0.66, "filter_level": 0.45, "noise_level": 0.45,
-    "noise_colour": 0.6, "osc3_freq": 6.9, "osc3_tri": 0.35, "touch": 1.0, "level1": 0.464, "fx_reverb": 1,
+    "osc3_shape": 0.468,
+    "key_spread": 0.3125, "filter_freq": 6.768, "response": 0.66, "filter_level": 0.45, "noise_level": 0.45,
+    "noise_colour": 0.6, "osc3_freq": 6.9, "osc3_tri": 0.293, "touch": 1.0, "level1": 0.46, "fx_reverb": 1,
     "fx_reverb_mix": 0.25
   }
 }

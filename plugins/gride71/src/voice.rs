@@ -3,7 +3,7 @@
 //! to feed a column. Every row carries the volts of the original's handbook. notes/findings.md says what is sourced and what is only
 //! plausible; notes/matrix.md how the pins and the loops work.
 
-use crate::{filter::Filter, ring::Ring};
+use crate::{filter::Filter, oscillators::{First, Other}, ring::Ring};
 use synth_dsp::{
     Noise, Smooth,
     arp::Transport,
@@ -12,7 +12,6 @@ use synth_dsp::{
     overload,
     oversample::Decimate2,
     recorder::{Heard, Held, Mode, Recorder},
-    shapes::{Bent, Leaning},
     springs::Springs,
     tilt::Tilt,
     trapezoid::{Times, Trapezoid, loudness},
@@ -88,11 +87,11 @@ const LONGEST_DECAY_S: f32 = 25.0;
 /// Middle C: at 6 on the dials of oscillators 1 and 2, at 5 on the filter's.
 pub const MIDDLE_C: f32 = 261.626;
 const MIDDLE_KEY: f32 = 60.0;
-/// A square lets this many volts out for each of the ramp's levels, and what a level is worth.
-const SINE: f32 = 1.0;
-const RAMP1: f32 = 1.0;
-const SQUARE: [f32; 2] = [1.0, 2.0];
-const TRIANGLE: [f32; 2] = [0.75, 1.5];
+/// The capacitors that keep steady voltages out of the envelope shaper and of the two output channels: 16 uF each.
+const STEADY_HZ: [f32; 3] = [5.0, 3.7, 3.7];
+/// Theirs, for the first moments after a rest: the original is never off, so there they hold their volts already.
+const CATCH_HZ: f32 = 150.0;
+const CATCH_S: f32 = 0.03;
 const NOISE: f32 = 0.87;
 /// The filter's own hiss, in volts, which also starts its oscillation.
 const HISS: f32 = 2e-5;
@@ -203,8 +202,12 @@ pub struct Voice {
     since_load: f32,
     /// What each row carries, in volts.
     volts: [f32; ROWS],
-    one: Bent,
-    others: [Leaning; 2],
+    one: First,
+    two: Other,
+    three: Other,
+    /// What the capacitors before the envelope shaper and the channels hold, and how long ago everything was at rest.
+    held: [f32; 3],
+    awake_s: f32,
     white: Noise,
     colour: Tilt,
     filter: Filter,
@@ -304,7 +307,7 @@ impl Voice {
     }
     #[inline]
     fn shape(&mut self, k: &Now, height: f32) {
-        let shaped = self.at(J::env_in) * loudness(height) * k.envelope * SHAPER_OUT;
+        let shaped = (self.at(J::env_in) - self.held[0]) * loudness(height) * k.envelope * SHAPER_OUT;
         self.put(J::envelope, SHAPER_OUT * overload(shaped / SHAPER_OUT), RAIL);
     }
 
@@ -323,21 +326,17 @@ impl Voice {
 
         // the slowest oscillator first, since it is the one that moves the others
         let step = |v: &Self, i: usize, c: J| k.hz[i] * (v.at(c) / PER_OCTAVE[i]).clamp(-14.0, 14.0).exp2() / sr;
-        // a ramp has twice a triangle's height
-        let leaning = |v: [f32; 2], i: usize, k: &Now| {
-            let tall = TRIANGLE[i - 1] * (1.0 + (2.0 * k.shape[i] - 1.0).abs());
-            (v[1] * SQUARE[i - 1] * k.levels[i][0], v[0] * tall * k.levels[i][1])
-        };
         let dt = step(self, 2, J::osc3_freq);
-        let three = leaning(self.others[1].next(dt, k.shape[2]), 2, k);
-        self.put(J::osc3_sq, three.0, RAIL);
-        self.put(J::osc3_ramp, three.1, RAIL);
+        let [triangle, square] = self.three.waves(dt, k.shape[2]);
+        self.put(J::osc3_sq, square * k.levels[2][0], MOST);
+        self.put(J::osc3_ramp, triangle * k.levels[2][1], MOST);
         let dt = step(self, 0, J::osc1_freq);
-        let [sine, ramp] = self.one.next(dt, 2.0 * k.shape[0] - 1.0);
-        self.put(J::osc1, SINE * sine * k.levels[0][0] + RAMP1 * ramp * k.levels[0][1], RAIL);
+        let y = self.one.next(dt, k.shape[0], k.levels[0]);
+        self.put(J::osc1, y, MOST);
         let dt = step(self, 1, J::osc2_freq);
-        let two = leaning(self.others[0].next(dt, k.shape[1]), 1, k);
-        self.put(J::osc2, two.0 + two.1, RAIL);
+        let [square, triangle] = k.levels[1];
+        let y = self.two.next(dt, k.shape[1], [triangle, square]);
+        self.put(J::osc2, y, MOST);
 
         let white = self.white.next();
         let coloured = self.colour.next(white, k.colour, self.tone_k);
@@ -380,11 +379,16 @@ impl Voice {
         let y = (dry * (1.0 - mix) + WET * wet * mix) * k.reverb * SHAPER_OUT;
         self.put(J::reverb, SHAPER_OUT * overload(y / SHAPER_OUT), RAIL);
 
+        self.awake_s += 1.0 / sr;
+        for (i, column) in [J::env_in, J::ch1, J::ch2].into_iter().enumerate() {
+            let hz = STEADY_HZ[i] + if self.awake_s < CATCH_S { CATCH_HZ } else { 0.0 };
+            self.held[i] += (self.at(column) - self.held[i]) * std::f32::consts::TAU * hz / sr;
+        }
         let mut heard = [0.0; 2];
         for (i, (sound, cv, row)) in [(J::ch1, J::level1_cv, J::out1), (J::ch2, J::level2_cv, J::out2)].into_iter().enumerate() {
             let db = (k.db[i] + DB_PER_VOLT * self.at(cv)).min(20.0);
             let gain = ((std::f32::consts::LN_10 / 20.0 * db).exp() - 1e-3).max(0.0);
-            self.put(row, RAIL * overload(self.at(sound) * gain / RAIL), RAIL);
+            self.put(row, RAIL * overload((self.at(sound) - self.held[1 + i]) * gain / RAIL), RAIL);
             heard[i] = self.volts[row as usize];
         }
         heard
@@ -410,7 +414,7 @@ impl Voice {
     fn still(&mut self) {
         self.smooth = Smooth::new(self.sr);
         self.springs.clear();
-        (self.fresh, self.before) = (true, [0.0; 2]);
+        (self.fresh, self.before, self.held, self.awake_s) = (true, [0.0; 2], [0.0; 3], 0.0);
         self.ring.settle();
         (self.volts, self.wet, self.wet_in, self.dc, self.stirred) = ([0.0; ROWS], [0.0; 2], 0.0, [(0.0, 0.0); 2], false);
         self.dec.iter_mut().for_each(Decimate2::reset);
@@ -501,8 +505,11 @@ impl Engine for Voice {
             loads: 0,
             since_load: 0.0,
             volts: [0.0; ROWS],
-            one: Bent::at_phase(0.13),
-            others: [0.57, 0.31].map(Leaning::at_phase),
+            one: First::new(2.0 * sr, 0.13),
+            two: Other::second(0.57),
+            three: Other::third(0.31),
+            held: [0.0; 3],
+            awake_s: 0.0,
             white: Noise::new(0x4b1d_7739),
             colour: Tilt::default(),
             filter: Filter::new(2.0 * sr),
@@ -641,10 +648,9 @@ impl Engine for Voice {
         self.listen();
         let sr = self.sr;
         let level = p.levels.map(|l| l.map(taper));
-        let shape = [p.shape[0], 0.02 + 0.96 * p.shape[1], 0.02 + 0.96 * p.shape[2]];
         let goal = [
             oscillator_hz(0, p.freq[0]).log2(), oscillator_hz(1, p.freq[1]).log2(), oscillator_hz(2, p.freq[2]).log2(),
-            shape[0], shape[1], shape[2], level[0][0], level[0][1], level[1][0], level[1][1], level[2][0], level[2][1],
+            p.shape[0], p.shape[1], p.shape[2], level[0][0], level[0][1], level[1][0], level[1][1], level[2][0], level[2][1],
             p.colour, taper(p.noise), filter_hz(p.filter_freq).log2(), p.response, taper(p.filter), taper(p.ring), p.trapezoid,
             taper(p.envelope), (p.mix - 0.2) / 0.8, taper(p.reverb), channel_db(p.level[0]), channel_db(p.level[1]), p.tone[0], p.tone[1],
             p.pan[0], p.pan[1], p.touch,

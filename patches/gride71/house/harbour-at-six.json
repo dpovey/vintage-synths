@@ -5,10 +5,11 @@
   "demo": "60:3:.1 64:2:.1 57:2",
   "cables": ["trapezoid > osc1_freq green", "osc3_ramp > osc1_freq green", "osc1 > env_in", "envelope > reverb_in", "reverb > ch1", "noise > filter_in", "osc2 > filter_freq green", "filter > ch2", "key_pitch > osc1_freq"],
   "values": {
-    "osc1_freq": 9.0, "osc1_sine": 0.8, "osc1_ramp": 0.2, "osc1_shape": 0.8, "osc2_freq": 0.2, "osc2_tri": 0.9,
-    "osc3_freq": 5.7, "osc3_tri": 0.45, "osc3_shape": 0.1, "trapezoid": 0.62, "attack": 0.12, "on": 0.05,
+    "osc2_shape": 0.515,
+    "osc1_freq": 9.013, "osc1_sine": 0.945, "osc1_ramp": 0.184, "osc1_shape": 0.7, "osc2_freq": 0.2, "osc2_tri": 0.835,
+    "osc3_freq": 5.7, "osc3_tri": 0.393, "osc3_shape": 0.781, "trapezoid": 0.62, "attack": 0.12, "on": 0.05,
     "decay": 0.35, "off": 6.9, "env_level": 0.55, "reverb_mix": 0.55, "reverb_level": 0.7, "noise_level": 0.7,
-    "noise_colour": 0.25, "filter_freq": 5.6, "response": 0.523, "filter_level": 0.36, "pan1": 0.65, "pan2": 0.35,
-    "level1": 0.81, "level2": 0.79
+    "noise_colour": 0.25, "filter_freq": 5.349, "response": 0.523, "filter_level": 0.36, "pan1": 0.65, "pan2": 0.35,
+    "level1": 0.821, "level2": 0.801
   }
 }
