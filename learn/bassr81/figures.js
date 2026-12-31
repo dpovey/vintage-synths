@@ -47,7 +47,7 @@ export const figures = {
   listen(s) {
     const steps = s.pattern, h = 1 / 192000, lead = 0.03 /* seconds of rest, so that the first note has a start too */, total = steps.length * BEAT, wave = new Float32Array(Math.ceil(total / h) + 8); let cv = 0, phase = 0;
     const tau = 0.22e-6 * 1e5 * ((s.values.C35 ?? 0.22e-6) / 0.22e-6), held = k => k > 0 && steps[k - 1].slide && steps[k - 1].on && steps[k].on;
-    let note = steps.find(x => x.on).note; cv = note;
+    let note = steps.find(x => x.on)?.note; if (note === undefined) return { sound: new Float32Array(Math.round(total * 48000)), rate: 48000, trouble: 0 }; cv = note;
     for (let i = 0; i < wave.length; i++) {
       const k = Math.min(steps.length - 1, Math.floor(i * h / BEAT)); if (steps[k].on) note = steps[k].note;
       cv = held(k) ? cv + (note - cv) * h / tau : note; phase = (phase + 440 * 2 ** ((cv - 69) / 12) * h) % 1; wave[i] = SAW.top - (SAW.top - SAW.bottom) * phase;

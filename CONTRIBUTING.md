@@ -40,7 +40,7 @@ patches from before as a third argument if they changed too.
 
 The four letters `auval` wants are `SUBTYPE` in the plug-in's `bundle.env`.
 
-Optional: `cargo install kache --locked`. `check.sh` and `bundle.sh` then compile through
+Optional: `brew install node ngspice`, without which `check.sh` skips the articles in `learn`, or their comparison with ngspice. Also `cargo install kache --locked`. `check.sh` and `bundle.sh` then compile through
 [kache](https://github.com/kunobi-ninja/kache), so a second worktree reuses the first one's compiled crates.
 `NO_KACHE=1` turns it off. For direct `cargo` commands, `source scripts/kache.sh` first.
 
@@ -61,6 +61,7 @@ The website: `site/build.py` makes it from the documents, pictures and recording
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`, or for an effect on its own (`outboard`); live control of synths from outside | all of the above |
 | `web` | the synths in a browser ([how to build it](web/README.md), [design](notes/browser.md)) | every synth |
 | `crates/synth-kit` | the voice of a sampled drum machine, from a list of its sounds and circuits; Drum-Ob80 and Drum-L82 are two such lists ([design](notes/sampled-drums.md)) | `synth-dsp`, `synth-plugin` |
+| `learn/<synth>` | an article on how the original works, with its circuits to try, and the program they share ([how](notes/how-it-works.md)) | nothing |
 | `patches/<synth>` | the patch library, built into the synth ([how patches work](patches/README.md)) | nothing |
 | `plugins/<synth>` | parameters, panel layout, voice | all of the above |
 | `plugins/<effect>` | parameters, panel layout | all but `patches` |

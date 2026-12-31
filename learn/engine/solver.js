@@ -252,8 +252,9 @@ export class Solver {
   /** Lets every capacitor find its rest: steps of growing length, with the sources as at time `t`. */
   settle(t = 0, most = 100) {
     for (let h = 1e-7; h < most; h *= 1.6) { this.order2 = false; this.rebuild(h, true); this.stepOnce(t); }
+    this.missed = 0;   // on the way it may miss; at rest it may not
     for (let i = 0; i < 4; i++) { this.order2 = false; this.rebuild(most, true); this.stepOnce(t); }
-    this.missed = 0; for (const c of this.caps) c.v2 = c.v1;
+    for (const c of this.caps) c.v2 = c.v1;
     this.order2 = false; this.rebuild(this.h, true);
     return this;
   }

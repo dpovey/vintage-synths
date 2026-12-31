@@ -22,9 +22,9 @@ No scans, pictures or passages from a manual: facts and our own drawings only.
 ## What keeps it true
 
 - **The drawing is the netlist.** Connections follow from where wires touch, so what is seen is what is calculated. `learn/checks/faults.mjs` finds loose ends, shorts and words on top of each other.
-- **Two simulators.** The page's own solver is compared with ngspice (`learn/checks/against_ngspice.mjs`).
+- **Two simulators.** The page's own solver is compared with ngspice (`learn/checks/against_ngspice.mjs`), and the TR-808's drums at the page's own steps with finer ones.
 - **The manual's test points.** The manual says what a technician should measure. The drawing must give that. A figure that a trimmer sets proves nothing.
-- **Calculated numbers aren't typed.** `claims.mjs` works them out, and the build puts them in the text. `CHECK=1` fails if they are out of date.
+- **Calculated numbers aren't typed.** `claims.mjs` works them out, and the build puts them in the text. The build stops if a drawing, the solver or a figure has changed since. `scripts/check.sh` runs all of `learn/checks`.
 - **The build fails** on a reference that isn't defined or isn't used, and on a link that goes nowhere.
 - **A second reader** compares each drawing with the scan, and each sentence with its source.
 

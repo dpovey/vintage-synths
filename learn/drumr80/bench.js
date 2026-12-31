@@ -22,7 +22,7 @@ export function triggered(accent, seconds, probes, { h = 2e-6, start = 0.5e-3, .
   return { parts, h, ...run(parts, { seconds, h, probes }) };
 }
 /** The heights of the two pulses: on the main board and, behind IC2, on the voicing board. */
-export const heights = (accent, o = {}) => once(`heights ${accent} ${JSON.stringify([mine(o, 'trigger'), accent ? o.at?.ACCENT : 0])}`, () => { const r = triggered(accent, 1.3e-3, ['TRIG', 'TRIG 2'], { values: o.values, at: o.at }); return r.traces.map(y => y[Math.floor(y.length * 0.9)]); });
+export const heights = (accent, o = {}) => once(`heights ${accent} ${JSON.stringify([mine(o, 'trigger'), accent ? o.at?.ACCENT : 0])}`, () => { const r = triggered(accent, 1.3e-3, ['TRIG', 'TRIG 2'], { values: o.values, at: o.at }); return { volts: r.traces.map(y => y[Math.floor(y.length * 0.9)]), missed: r.missed }; });
 
 /** One voice's gate, from the common pulse to the net the drum hangs on. */
 const gate = (name, to, trig, r3) => [
@@ -31,8 +31,8 @@ const gate = (name, to, trig, r3) => [
 ];
 /** Hits [{t, hard}] at the net `to`. */
 function struck(hits, to, name, metal, o) {
-  const v = hits.map(x => heights(!!x.hard, o)[metal ? 1 : 0]);
-  return { parts: gate(name, to, `${name}TRIG`, metal ? 22e3 : 10e3), sources: { [`${name}TRIG`]: pulses(hits.map(x => x.t), v, PULSE), [`${name}DATA`]: pulses(hits.map(x => Math.max(1e-6, x.t - 2e-4)), 5, PULSE + 4e-4) } };
+  const h = hits.map(x => heights(!!x.hard, o)), v = h.map(x => x.volts[metal ? 1 : 0]);
+  return { missed: Math.max(0, ...h.map(x => x.missed)), parts: gate(name, to, `${name}TRIG`, metal ? 22e3 : 10e3), sources: { [`${name}TRIG`]: pulses(hits.map(x => x.t), v, PULSE), [`${name}DATA`]: pulses(hits.map(x => Math.max(1e-6, x.t - 2e-4)), 5, PULSE + 4e-4) } };
 }
 
 /* ---- noise: random, but the same each time ---- */
@@ -43,7 +43,7 @@ export function random(n, seed = 0x80808) { let s = seed >>> 0; const next = () 
 /** WN and PN at 96,000 values a second; o.start picks another stretch of the noise. */
 export const hiss = (seconds, o = {}) => once(`hiss ${seconds.toFixed(3)} ${JSON.stringify([mine(o, 'noise'), o.trims, o.start])}`, () => {
   const y = random(Math.ceil(seconds * RATE) + 4, 0x80808 + Math.round((o.start ?? 0) * 1000) * 7919).map(v => v * HISS), parts = netlist([c.noise], { HISS: trace(y, 1 / RATE) }, { values: o.values, trims: o.trims });
-  return run(parts, { seconds: seconds + 2 / RATE, h: 1 / RATE / 4, every: 4, probes: ['WN', 'PN'] }).traces;
+  return run(parts, { seconds: seconds + 2 / RATE, h: 1 / RATE / 4, every: 4, probes: ['WN', 'PN'] });
 });
 
 /* ---- the six oscillators and their bands ---- */
@@ -59,26 +59,26 @@ export const squares = (h, o) => Object.fromEntries(pitches(o).map((p, i) => [`O
 /** The high and the low band. The oscillators' own parts are left out: their pitch is known. */
 export const bands = (seconds, h, o = {}) => once(`bands ${seconds.toFixed(3)} ${h} ${JSON.stringify([mine(o, 'metal'), o.trims, o.start])}`, () => {
   const own = new Set(RC.flat()), parts = netlist([c.metal], squares(h, o), { values: o.values }).filter(p => p.t !== 'I' && !own.has(p.id));
-  return run(parts, { seconds: seconds + 2 * h, h, probes: ['HIGH', 'LOW'] }).traces;
+  return run(parts, { seconds: seconds + 2 * h, h, probes: ['HIGH', 'LOW'] });
 });
 
 /* ---- a voice, struck ---- */
 /** What each voice needs: its output, what feeds it, and the seconds that must have run before the first blow. The clap is struck once `before`: until it has been, C138 is empty and a plain clap has no tail. */
 export const VOICES = {
   bass: { out: 'BD OUT' }, snare: { out: 'SD OUT', fine: 2, noise: ['WN'], lead: 0.02 }, tom: { out: 'LT OUT', noise: ['PN'], lead: 0.02 }, rim: { out: 'RS OUT', fine: 8 }, clap: { out: 'CP OUT', fine: 2, noise: ['WN'], lead: 0.3, before: true }, maracas: { out: 'MA OUT', fine: 4, noise: ['WN'], lead: 0.05 },
-  bell: { out: 'CB OUT', metal: true, squares: true, lead: 0.05 }, cymbal: { out: 'CY OUT', metal: true, bands: ['HIGH', 'LOW'], fine: 2, lead: 0.08 }, hats: { out: 'OH OUT', metal: true, bands: ['HIGH'], fine: 2, lead: 0.08 },
+  bell: { out: 'CB OUT', metal: true, squares: true, lead: 0.05 }, cymbal: { out: 'CY OUT', metal: true, bands: ['HIGH', 'LOW'], fine: 4, lead: 0.08 }, hats: { out: 'OH OUT', metal: true, bands: ['HIGH'], fine: 4, lead: 0.08 },
 };
 /** Strikes a voice at `hits` [{t, hard, closed}]; the traces begin at 0, after what the voice needs to warm up. o: values, at, trims, set, and start, the time at which noise and oscillators are joined.
  * The traces have 96,000 values a second; between two, `fine` steps are calculated. With h given, that is the step and there is a value for each. */
 export function play(name, hits, seconds, probes, { h: own, fine = VOICES[name].fine ?? 1, extra = [], sources = {}, ...o } = {}) {
-  const v = VOICES[name], every = own ? 1 : fine, h = own ?? 1 / 96000 / fine, lead = v.lead ?? 1e-3, all = lead + seconds, late = [...(v.before ? [{ t: 2e-3, hard: hits[0].hard }] : []), ...hits.map(x => ({ ...x, t: x.t + lead }))], feed = {};
-  if (v.noise) { const n = hiss(all, o); for (const k of v.noise) feed[k] = trace(n[k === 'WN' ? 0 : 1], 1 / RATE); }
+  const v = VOICES[name], every = own ? 1 : fine, h = own ?? 1 / 96000 / fine, lead = v.lead ?? 1e-3, all = lead + seconds, late = [...(v.before ? [{ t: 2e-3, hard: hits[0].hard }] : []), ...hits.map(x => ({ ...x, t: x.t + lead }))], feed = {}; let missed = 0;
+  if (v.noise) { const { traces: n, missed: m } = hiss(all, o); missed += m; for (const k of v.noise) feed[k] = trace(n[k === 'WN' ? 0 : 1], 1 / RATE); }
   if (v.squares) { const s = squares(h, o); feed['OSC 1'] = s['OSC 1']; feed['OSC 2'] = s['OSC 2']; }
-  if (v.bands) { const b = bands(all, h, o); for (const k of v.bands) feed[k] = trace(b[k === 'HIGH' ? 0 : 1], h); }
+  if (v.bands) { const { traces: b, missed: m } = bands(all, h, o); missed += m; for (const k of v.bands) feed[k] = trace(b[k === 'HIGH' ? 0 : 1], h); }
   const on = name === 'hats' ? [struck(late.filter(x => !x.closed), 'OPEN', 'GO', true, o), struck(late.filter(x => x.closed), 'CLOSED', 'GC', true, o)] : [struck(late, 'T', 'G', v.metal, o)];
   const parts = netlist([c[name]], { ...feed, ...Object.assign({}, ...on.map(x => x.sources)), ...sources }, { ...o, extra: [...on.flatMap(x => x.parts), ...extra] });
   const r = run(parts, { seconds: all, h, every, probes }), skip = Math.round(lead / h / every);
-  return { parts, lead, missed: r.missed, traces: r.traces.map(y => y.slice(skip)) };
+  return { parts, lead, missed: r.missed + missed + on.reduce((a, x) => a + x.missed, 0), traces: r.traces.map(y => y.slice(skip)) };
 }
 
 /* ---- reading a trace ---- */

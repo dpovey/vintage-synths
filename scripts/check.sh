@@ -1433,7 +1433,20 @@ for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page
 units() { scripts/tests.py; }
 site() { site/build.py --check; }
 fxmatch() { command -v ngspice > /dev/null && command -v uv > /dev/null || { echo "skip fxmatch: brew install ngspice uv"; return; }; scripts/fxmatch_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
-jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units site fxmatch)
+# the articles about the originals: their drawings, numbers, figures, and the solver against ngspice
+learn() {
+  command -v node > /dev/null || { echo "skip the articles: brew install node"; return; }
+  local a c on out; export CHECK=1 NODE_NO_WARNINGS=1
+  for a in learn/*/article.html(:h:t); do
+    node learn/build.mjs $a || { echo "FAIL $a"; exit 1; }
+    for c in learn/$a/claims.mjs learn/checks/faults.mjs learn/checks/figures.mjs learn/checks/against_ngspice.mjs; do
+      [[ $c != *ngspice* ]] || command -v ngspice > /dev/null || { echo "skip $a against ngspice: brew install ngspice"; continue; }
+      on=($a); [[ $c != *claims* ]] || on=()   # with a name it works out only that number
+      out=$(node $c ${on[@]} 2>&1) && echo "ok   $a: ${c:t:r}" || { echo "$out"; echo "FAIL $a: ${c:t:r}"; exit 1; }
+    done
+  done
+}
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units site fxmatch learn)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

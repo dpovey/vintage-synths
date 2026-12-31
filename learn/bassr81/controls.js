@@ -21,10 +21,10 @@ export function hear(hear, { state, make, $, knobRow, refresh, ask, changed }) {
   });
   const sound = async () => {
     if (busy) { dirty = true; return; } busy = true; dirty = false; tell.textContent = 'Calculating every part, 192,000 times for each second of sound…';
-    const t = performance.now(), r = await ask('listen', state, undefined, 1); busy = false; if (!ctx) return; if (r.trouble) { tell.textContent = 'With these values the calculation doesn’t settle. Put a part back.'; return; }
+    const t = performance.now(), r = await ask('listen', state, undefined, 1); busy = false; if (!ctx) return; if (dirty) return sound(); if (r.trouble) { tell.textContent = 'With these values the calculation doesn’t settle. Put a part back.'; return; }
     const y = r.sound, b = ctx.createBuffer(1, y.length, r.rate), c = b.getChannelData(0), mean = y.reduce((a, v) => a + v, 0) / y.length; let top = 0; for (const v of y) top = Math.max(top, Math.abs(v - mean)); const g = Math.min(9, 0.85 / top), n = y.length; for (let i = 0; i < n; i++) c[i] = (y[i] - mean) * g * Math.min(1, i / 60, (n - i) / 240);
     const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(ctx.destination); const at = node ? (ctx.currentTime - node.t0) % b.duration : 0; node?.s.stop(); s.start(0, at); node = { s, t0: ctx.currentTime - at };
-    tell.textContent = `${(n / r.rate).toFixed(2)} s of sound, calculated in ${((performance.now() - t) / 1e3).toFixed(1)} s${changed() ? ', with your parts' : ''}.`; if (dirty) sound();
+    tell.textContent = `${(n / r.rate).toFixed(2)} s of sound, calculated in ${((performance.now() - t) / 1e3).toFixed(1)} s${changed() ? ', with your parts' : ''}.`;
   };
   play.onclick = () => { if (ctx) { ctx.close(); ctx = node = null; play.textContent = 'Play'; play.setAttribute('aria-pressed', false); tell.textContent = ''; return; } ctx = new AudioContext(); play.textContent = 'Stop'; play.setAttribute('aria-pressed', true); sound(); };
   let last = JSON.stringify([state.values, state.at, state.pattern]); setInterval(() => { const now = JSON.stringify([state.values, state.at, state.pattern]); if (now !== last) { last = now; if (ctx) sound(); } }, 250);

@@ -12,9 +12,11 @@ else {
   const make = (tag, more = {}, ...kids) => { const { data, ...m } = more, e = Object.assign(document.createElement(tag), m); Object.assign(e.dataset, data); e.append(...kids); return e; };
   const code = $('#engine').textContent, waiting = new Map(); let count = 0;
   const hire = () => { try { const w = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); w.onmessage = e => { waiting.get(e.data.id)?.(e.data); waiting.delete(e.data.id); }; return w; } catch { return null; } };
-  const workers = Array.from({ length: many }, hire);
+  const workers = Array.from({ length: many }, hire), jobs = new Map();
   /** Calculates in a worker, or here where the page may not start one. */
-  const ask = (fig, state, probe, w = 0) => new Promise(ok => { const id = ++count, job = { id, fig, state: JSON.parse(JSON.stringify(state)), probe }; if (workers[w]) { waiting.set(id, ok); workers[w].postMessage(job); } else setTimeout(() => ok(figures[fig](job.state, probe))); });
+  const ask = (fig, state, probe, w = 0) => new Promise(done => { const id = ++count, ok = r => { jobs.delete(id); done(r); }, job = { id, fig, state: JSON.parse(JSON.stringify(state)), probe }; if (workers[w]) { waiting.set(id, ok); jobs.set(id, { job, w }); workers[w].postMessage(job); } else setTimeout(() => ok(figures[fig](job.state, probe))); });
+  /** Ends what worker `w` calculates for a figure, whose answer is no longer wanted; its other jobs begin again in a new one. */
+  const drop = (fig, w) => { if (!workers[w]) return; workers[w].terminate(); workers[w] = hire(); for (const [id, x] of [...jobs]) if (x.w === w) { if (x.job.fig === fig) { const ok = waiting.get(id); waiting.delete(id); ok({ dropped: true }); } else workers[w].postMessage(x.job); } };
 
   const state = { set: {}, ...JSON.parse(JSON.stringify(START)) }, parts = new Map(Object.entries(circuits).flatMap(([k, s]) => s.parts.map(p => [p.id, { p, sheet: k }])));
   const figs = $$('figure[data-sheet]').map(el => ({ el, k: el.dataset.sheet, probe: null, ghost: null, seen: false, stale: true }));
@@ -48,10 +50,11 @@ else {
     cv.setAttribute('aria-label', words.join('. '));
   }
   async function calculate(f) {
-    if (f.busy) { f.again = true; return; } f.busy = true; f.stale = false; f.el.classList.add('busy');
+    if (f.busy) { f.again = true; if (performance.now() - f.since > 3000) drop(f.k, slow.includes(f.k) ? 1 : 0); return; } f.busy = true; f.since = performance.now(); f.stale = false; f.el.classList.add('busy');
     const mine = { ...state, values: { ...state.values } }, probe = f.probe, w = slow.includes(f.k) ? 1 : 0;
-    const as = JSON.stringify([{ ...mine, values: {} }, probe]), before = () => f.built?.as === as ? f.built.r : ask(f.k, { ...mine, values: {} }, probe ?? undefined, w).then(r => (f.built = { as, r }).r);   // as Roland built it: only the knobs change that
+    const as = JSON.stringify([{ ...mine, values: {} }, probe]), before = () => f.built?.as === as ? f.built.r : ask(f.k, { ...mine, values: {} }, probe ?? undefined, w).then(r => r.dropped ? r : (f.built = { as, r }).r);   // as Roland built it: only the knobs change that
     const [r, was] = await Promise.all([ask(f.k, mine, probe ?? undefined, w), changed() ? before() : null]);
+    if (r.dropped || was?.dropped) { f.busy = f.again = false; return calculate(f); }
     f.last = r; f.ghost = was; r.lines.forEach(l => { if (!l.name) l.probe = true; }); f.busy = false; f.el.classList.remove('busy');
     $('.reads', f.el).textContent = r.trouble ? 'With these values the calculation doesn’t settle. Put a part back.' : r.reads + (was ? ' Grey: as Roland built it.' : '');
     scope(f); if (f.again) { f.again = false; calculate(f); }
@@ -60,7 +63,7 @@ else {
 
   /* ---- a part's card ---- */
   const card = make('aside', { className: 'card', hidden: true }); card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Part'); let opener;
-  const close = (back = false) => { card.hidden = true; $$('.on').forEach(e => e.classList.remove('on')); if (back) opener?.focus(); };
+  const close = (back = false) => { card.hidden = true; $$('.on').forEach(e => e.classList.remove('on')); if (back) opener?.()?.focus(); };
   function place(f, el) {
     f.el.append(card); card.hidden = false; card.style.left = card.style.top = ''; if (innerWidth < 760) return;
     const box = f.el.getBoundingClientRect(), r = el.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight; let x = r.right + 14; if (x + w > innerWidth - 12) x = Math.max(12, r.left - w - 14);
@@ -68,7 +71,7 @@ else {
   }
   const KIND = { R: 'resistor', C: 'capacitor', Q: 'transistor', J: 'field-effect transistor', D: 'diode', P: 'potentiometer', A: 'op-amp', G: 'voltage-controlled amplifier', S: 'switch, 4066', B: 'buffer', K: 'comparator', I: 'Schmitt trigger', W: 'switch' };
   function open(f, id, keep) {
-    const { p } = parts.get(id), el = $(`[data-part="${id}"]`, f.el); if (!keep) opener = el; $$('.on').forEach(e => e.classList.remove('on')); el.classList.add('on');
+    const { p } = parts.get(id), el = $(`[data-part="${id}"]`, f.el); if (!keep) opener = () => $(`[data-part="${id}"]`, f.el); $$('.on').forEach(e => e.classList.remove('on')); el.classList.add('on');
     const v = shown(p, state.values), kind = p.t === 'Q' ? `${p.pnp ? 'PNP' : 'NPN'} ${KIND.Q}` : p.trim ? 'trimmer' : KIND[p.t];
     const shut = make('button', { type: 'button', className: 'shut', textContent: '×', onclick: () => close(true) }); shut.setAttribute('aria-label', 'Close');
     card.replaceChildren(shut, make('h4', { textContent: called(p) }), make('p', { className: 'kind', textContent: [kind, v].filter(Boolean).join(', ') }), make('p', { textContent: p.says })); if (p.note) card.append(make('p', { className: 'note', textContent: p.note }));

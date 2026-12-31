@@ -3,9 +3,12 @@
 import { readFileSync as read, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stamp } from './engine/stamp.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), synth = process.argv[2], out = resolve(process.argv[3] ?? `${here}/../target/learn/${synth}.html`), dir = `${here}/${synth}`;
 const stop = why => { console.error(`FAIL ${synth}: ${why}`); process.exit(1); };
 const claims = JSON.parse(read(`${dir}/claims.json`, 'utf8')), refs = JSON.parse(read(`${dir}/references.json`, 'utf8')); let page = read(`${dir}/article.html`, 'utf8');
+
+if (claims.made_from !== stamp(synth)) stop(`its numbers are out of date: run node learn/${synth}/claims.mjs`); delete claims.made_from;
 
 // numbers
 const used = new Set();

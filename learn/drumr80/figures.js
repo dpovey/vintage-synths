@@ -29,8 +29,8 @@ function drum(name, s, probe, seconds, out, more, reads, hits = [{ t: 1e-3, hard
 /** The voices of the pattern: sheet, socket, level in the mix (the mixer's resistor). */
 const ROWS = { BD: ['bass', 'BD OUT', 'jR5'], SD: ['snare', 'SD OUT', 'jR4'], LT: ['tom', 'LT OUT', 'jR2'], RS: ['rim', 'RS OUT', 'jR6'], CP: ['clap', 'CP OUT', 'jR7'], CB: ['bell', 'CB OUT', 'jR8'], CY: ['cymbal', 'CY OUT', 'jR9'], OH: ['hats', 'OH OUT', 'jR10'], CH: ['hats', 'CH OUT', 'jR11'] };
 export const TEMPO = 100, STEP = 60 / TEMPO / 4;
-/** Seconds after which a voice is quiet. */
-const TAIL = { BD: 1, SD: 0.3, LT: 0.6, RS: 0.1, CP: 0.5, CB: 0.6, CY: 1.6, OH: 0.8, CH: 0.12 };
+/** Seconds after which a voice is quiet, struck hard with its DECAY at the longest. */
+const TAIL = { BD: 2, SD: 0.3, LT: 0.6, RS: 0.1, CP: 0.5, CB: 0.6, CY: 2.4, OH: 0.8, CH: 0.12 };
 
 export const figures = {
   trigger(s, probe) {

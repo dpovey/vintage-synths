@@ -42,6 +42,25 @@ fn a_diode_takes_the_current_that_its_equation_says() {
     }
 }
 
+/// A pulse that fills a capacitor through a diode in 2 us, a fifth of a sample: the trapezoidal rule goes past the pulse's top and the diode keeps it, unless
+/// the capacitor is `emptied` (F-746).
+#[test]
+fn a_capacitor_that_a_diode_fills_at_once_must_be_emptied() {
+    let filled = |emptied| {
+        let mut c = Circuit::default();
+        let (input, a, top) = (c.source(), c.node(), c.node());
+        c.resistor(input, a, 100.0);
+        c.diode(a, top, 2.5e-9, 0.045);
+        c.capacitor(top, GROUND, 0.02e-6);
+        c.resistor(top, GROUND, 1e9);
+        if emptied { c.emptied(top, GROUND) }
+        let mut m = Module::<1, 1, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(top, GROUND)], SR);
+        (0..200).map(|i| m.process([if (10..106).contains(&i) { 14.0 } else { 0.0 }])[0]).last().unwrap()
+    };
+    let (kept, right) = (filled(false), filled(true));
+    assert!(kept > 15.0 && (13.2..14.0).contains(&right), "{kept} {right}");
+}
+
 /// Its three currents against its equations, from shut, over working, to pulled down as far as it goes.
 #[test]
 fn a_transistor_obeys_its_equations_and_saturates() {

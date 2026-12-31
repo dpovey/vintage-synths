@@ -3,6 +3,7 @@
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { stamp } from '../engine/stamp.mjs';
 import { oscillator, hertz, voice, pulse, step } from './bench.js';
 import { netlist } from '../engine/sheet.js';
 import { run } from '../engine/solver.js';
@@ -126,7 +127,7 @@ if (process.argv[1] === me) {
   if (one) console.log(JSON.stringify(all[one]()));
   else {
     const got = {}; await Promise.all(Object.keys(all).map(k => new Promise((ok, no) => execFile(process.execPath, [me, k], (e, t) => { if (e) return no(e); got[k] = JSON.parse(t); ok(); }))));
-    const sorted = Object.fromEntries(Object.keys(all).map(k => [k, got[k]])), text = JSON.stringify(sorted, (k, v) => typeof v === 'number' ? +v.toPrecision(5) : v, 1) + '\n';
+    const sorted = Object.fromEntries([['made_from', stamp('bassr81')], ...Object.keys(all).map(k => [k, got[k]])]), text = JSON.stringify(sorted, (k, v) => typeof v === 'number' ? +v.toPrecision(5) : v, 1) + '\n';
     if (process.env.CHECK) { if (readFileSync(out, 'utf8') !== text) { console.error('claims.json is out of date: run node learn/bassr81/claims.mjs'); process.exit(1); } } else writeFileSync(out, text);
     if (!process.env.CHECK) console.log(text);
   }
