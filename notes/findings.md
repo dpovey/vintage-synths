@@ -57,6 +57,10 @@ and three effects.
   published by its workflow on 30 Dec 2026, carries one, valid for 365 days, and shows the holder's name, town, state and country, but no street or email. Its projects
   calculate the sign-in code from a stored secret, which Certum doesn't document. We have not tried it. Narrows F-82 to which option fits. Evidence:
   `notes/packaging.md` (The certificate to buy). Affects: signing for Windows.
+- **F-692** (2026-12-31, measured, with a stand-in certificate) The Windows installer can be signed on GitHub in a job that compiles nothing: 32 plug-ins, the app, the uninstaller and the
+  installer, each with a time from Certum's clock. Installed on another of its machines, Windows accepts all 35. The check refuses an unsigned file, a changed one and another
+  certificate's. Certum's program SimplySign Desktop 9.4.5.95 installs there. Not tried: signing in to Certum, for which the program takes `/autologin`; we have no certificate yet.
+  Evidence: `.github/workflows/windows-installer.yml`, `scripts/release/windows-package.sh`, `signatures.ps1`. Affects: signing for Windows.
 - **F-619** (2026-12-31, estimate) CLAP can go from the installers without losing a program: each one in `notes/packaging.md` that
   takes CLAP takes VST3 too. Projects saved with a CLAP version lose their synth. That is read from the makers' pages and our
   wrapper, not tried. Affects: the formats we ship.

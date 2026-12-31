@@ -10,7 +10,7 @@ terms were read at their source on 28 Dec 2026.
 | System | macOS 15 and later; the files allow macOS 11 | Windows 11; the files allow Windows 10 |
 | Installer | `.pkg` | Inno Setup `.exe` |
 | Installs | every synth and effect, or the ones and formats you choose; for everyone or one user | the same |
-| Made by | `scripts/release/mac.sh`, on a Mac | `scripts/release/windows.sh`, through a GitHub workflow started by hand |
+| Made by | `scripts/release/mac.sh`, on a Mac | `scripts/release/windows.sh` and `windows-package.sh`, through a GitHub workflow started by hand |
 | Signing | Developer ID, and notarised by Apple | an unsigned beta first, then a [bought certificate](#the-certificate-to-buy) |
 
 **The first release,** [0.2.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.2.0), came out on 29 Dec 2026 as a beta. In a host only its first Audio Unit to be opened shows its panel ([F-501](findings.md)).
@@ -21,7 +21,7 @@ The [flow diagram](packaging-flow.html) shows each step as it is and as the rele
 ## Decided by the owner, 29 Dec 2026
 
 - **The repository is public,** since that day. That makes GitHub's runners free, and Certum's certificate for open source possible.
-- **A Windows certificate is bought** (31 Dec 2026): [which one](#the-certificate-to-buy). Until it is there, Windows stays unsigned and the
+- **A Windows certificate is bought** (31 Dec 2026): [which one](#the-certificate-to-buy). Until it is issued, Windows stays unsigned and the
   [install page explains the warning](releasing.md#what-the-install-page-says-about-windows).
 - **The owner's legal name may show** on the Mac signature.
 - **The Mac installer of 0.2.0 is signed and notarised.** Windows joins it on the same page as an unsigned beta.
@@ -160,6 +160,8 @@ Decided on 31 Dec 2026: we buy one, and don't apply to SignPath. The one that fi
 - **We sign about 34 files for each build:** every plug-in, the app, the installer and its uninstaller. Certum allows 5,000 signatures a month, so a build every night fits. SSL.com's 240 a year are 7 builds.
 - **Others sign with it on GitHub without a person; we have not tried it.** Certum documents one way only: its program SimplySign Desktop, with a code from its phone app at each sign-in. Other projects run that program on GitHub, keep the secret behind the code there, and calculate the code: [Ghostex describes how](https://github.com/maddada/Ghostex/blob/main/docs/code-signing.md), and a published installer of [Maktaba](https://github.com/Hamza-Labs-Core/Maktaba/releases/tag/v0.3.212) carries such a signature. It can break when that program or GitHub's Windows changes. Then someone types the code for each release.
 - **The secret is as powerful as the certificate.** [Certum's terms](https://www.certum.eu/en/wp-content/uploads/2025/08/Terms-of-use-for-nonqualfied-certificates-1.4.pdf) (5.2) have the holder protect the key and control its use. We found no ban on calculating the code there, nor a word that allows it. The secret gets [a GitHub environment of its own](one-button-release.md#where-the-signing-keys-live), and never goes into the repository.
+- **The signing is built** (31 Dec 2026), in [the Windows installer workflow](../.github/workflows/windows-installer.yml). A job that compiles nothing signs the plug-ins and the app, then the uninstaller and the installer. Another job, without the secret,
+  installs the result and checks each signature and its time. A stand-in certificate has been through all of it; the sign-in to Certum waits for the real one. [What to do once it is there](releasing.md#once-a-year-the-windows-certificate).
 - **Everyone can read the certificate:** the name, usually the town, the state and the country. The ones we looked at hold no street or email address. One has no town, so that may be a choice.
 - **What Certum asks for:** proof of identity (by webcam, a notary or photos of an ID), a utility bill in the same name, and a public page that shows [the applicant's link with the project](https://support.certum.eu/en/code-signing-required-documents/).
 - **It is revoked if the software is sold.**
