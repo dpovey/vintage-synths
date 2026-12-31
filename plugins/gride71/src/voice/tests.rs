@@ -96,15 +96,18 @@ fn the_dials_are_marked_as_the_service_notes_say() {
 }
 
 #[test]
-fn every_row_carries_the_handbooks_volts() {
+fn every_row_carries_its_volts() {
     let p = plain();
     let one = |first, second| Patch { levels: [[first, second]; 3], ..p };
+    // lowest and highest: no wave has its middle at 0 V. Two outputs share the row of oscillators 1 and 2, and halve each other
     for (row, p, want) in [
-        (J::osc1, one(1.0, 0.0), 2.0), (J::osc1, one(0.0, 1.0), 2.0), (J::osc2, one(1.0, 0.0), 2.0), (J::osc2, one(0.0, 1.0), 1.5),
-        (J::osc3_sq, one(1.0, 0.0), 4.0), (J::osc3_ramp, one(0.0, 1.0), 3.0),
-        (J::osc2, Patch { shape: [1.0; 3], ..one(0.0, 1.0) }, 3.0), (J::osc3_ramp, Patch { shape: [0.0; 3], ..one(0.0, 1.0) }, 6.0),
+        (J::osc1, one(1.0, 0.0), (-0.90, 0.89)), (J::osc1, one(0.0, 1.0), (-0.90, 1.33)), (J::osc2, one(1.0, 0.0), (-1.28, 1.13)), (J::osc2, one(0.0, 1.0), (-0.55, 1.48)),
+        (J::osc3_sq, one(1.0, 0.0), (-2.57, 2.27)), (J::osc3_ramp, one(0.0, 1.0), (-1.28, 2.95)),
+        (J::osc2, Patch { shape: [1.0; 3], ..one(0.0, 1.0) }, (-2.63, 1.07)), (J::osc3_ramp, Patch { shape: [0.0; 3], ..one(0.0, 1.0) }, (-4.74, 2.24)),
     ] {
-        near(swing(&steady(&p, "", row, 60)) / want, 1.0, 0.06);
+        let got = ends(&steady(&p, "", row, 60));
+        near(got.0, want.0, 0.04);
+        near(got.1, want.1, 0.04);
     }
     // noise is counted as an engineer reads it off a screen, six times its rms
     near(6.0 * rms(&steady(&p, "", J::noise, 60)), 3.0, 0.3);
@@ -171,6 +174,49 @@ fn the_envelope_waits_or_repeats() {
     let slow = volts(&Patch { decay: Secs(0.4), ..p }, "", J::trapezoid, 60, 0.1, 1.0);
     let back = |t: &[f32]| t.iter().rposition(|v| *v < 0.0).unwrap() as f32 / SR - 0.1;
     near(back(&slow) / back(&fast), 4.0, 0.4);
+}
+
+#[test]
+fn steady_volts_stop_at_the_envelope_shaper_and_the_channels() {
+    let p = Patch { stick: [0.5, 0.0], range: [1.0; 2], attack: Secs(0.002), on: Secs(2.0), ..plain() };
+    // the stick jumps while it sounds: what comes through dies away
+    for (pins, row) in [("stick_x > ch1, noise > ch2 green", J::out1), ("stick_x > ch2", J::out2), ("stick_x > env_in", J::envelope)] {
+        let mut v = with(pins);
+        v.note_on(60, 1.0, &p);
+        render(&mut v, &p, 0.3);
+        near(v.volts[row as usize], 0.0, 0.01);
+        let p = Patch { stick: [-1.0, 0.0], ..p };
+        render(&mut v, &p, 0.012);
+        assert!(v.volts[row as usize] < -0.4, "{pins}: a step comes through, {}", v.volts[row as usize]);
+        render(&mut v, &p, 0.4);
+        near(v.volts[row as usize], 0.0, 0.01);
+    }
+}
+
+#[test]
+fn a_low_first_note_is_whole_from_the_start() {
+    for (pins, row) in [("osc1 > ch1, key_pitch > osc1_freq red", J::out1), ("osc1 > env_in, key_pitch > osc1_freq red", J::envelope), ("osc3_ramp > ch1", J::out1), ("osc3_ramp > reverb_in, reverb > ch1", J::out1)] {
+        for shape in [0.2, 0.5, 0.8] {
+            // only what goes past the springs, and not so loud that it is squashed
+            let p = Patch { shape: [shape; 3], attack: Secs(0.002), on: Secs(2.0), mix: 0.0, reverb: 0.2, ..plain() };
+            let y = volts(&p, pins, row, 31, 2.0, 1.0);
+            // a cycle of 49 Hz, or of oscillator 3's 63
+            let cycle = (SR / if pins.starts_with("osc3") { oscillator_hz(2, 8.0) } else { 49.0 }) as usize;
+            let (first, late) = (&y[480..480 + cycle], &y[y.len() - cycle..]);
+            let mean = |x: &[f32]| x.iter().sum::<f32>() / x.len() as f32;
+            near(mean(first), mean(late), 0.05 * swing(late));
+            near(swing(first) / swing(late), 1.0, 0.1);
+        }
+    }
+}
+
+#[test]
+fn a_slow_oscillator_starts_without_a_step() {
+    for (levels, row) in [([1.0, 0.0], "osc3_sq"), ([0.0, 1.0], "osc3_ramp")] {
+        let p = Patch { freq: [6.0, 6.0, 4.0], levels: [levels; 3], ..plain() };
+        let y = volts(&p, &format!("{row} > ch1"), J::out1, 60, 1.0, 0.002);
+        assert!(y.iter().all(|y| y.abs() < 0.15), "{row}: {:?}", ends(&y));
+    }
 }
 
 #[test]
