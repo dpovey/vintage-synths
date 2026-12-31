@@ -15,6 +15,7 @@ mod shapes_table;
 pub use high_pass::HighPass;
 pub use low_pass::LowPass;
 pub use ring::Ring;
+pub use synth_dsp::matrix_tone::{Tone, ToneParts};
 
 /// How far a one-pole filter moves in one sample.
 pub fn pole(hz: f32, sr: f32) -> f32 {
@@ -66,55 +67,6 @@ impl Bank {
         let y = b.next(a.next(x, s).high, t).low;
         // each half raises its corner by its Q, half the root of ten
         if i % 2 == 0 { 0.4 * y } else { -0.4 * y }
-    }
-}
-
-/// The tone network of the noise generators (32/07) and the channels (32/13): three resistors of 2.7 k, two capacitors of 47 nF and a potentiometer of 10 k
-/// that shorts its bass half to earth at one end and its treble half at the other. Even in its middle, 12 dB an octave towards the left.
-#[derive(Clone)]
-pub struct Tone {
-    s: [f32; 2],
-    knob: f32,
-    a: f32,
-    b: f32,
-    o: f32,
-}
-/// How a tone network is made up: its capacitors for this rate, what loads it, and what brings its middle to 1.
-#[derive(Clone, Copy)]
-pub struct ToneParts {
-    cap: f32,
-    load: f32,
-    gain: f32,
-}
-impl ToneParts {
-    const OHMS: f32 = 2.7e3;
-    /// `load`: ohms at its output. `gain`: at 1 kHz in the middle.
-    pub fn new(sr: f32, load: f32, gain: f32) -> Self {
-        Self { cap: 2.0 * 47e-9 * sr * Self::OHMS, load: Self::OHMS / load, gain }
-    }
-}
-impl Default for Tone {
-    fn default() -> Self {
-        Self { s: [0.0; 2], knob: f32::NAN, a: 0.0, b: 0.0, o: 0.0 }
-    }
-}
-impl Tone {
-    #[inline]
-    pub fn next(&mut self, x: f32, knob: f32, p: &ToneParts) -> f32 {
-        let c = p.cap;
-        if knob != self.knob {
-            // the potentiometer's last few ohms
-            let part = |k: f32| ToneParts::OHMS / (10e3 * k.max(0.0) + 30.0);
-            self.knob = knob;
-            self.a = 1.0 / (2.0 + part(1.0 - knob) + c);
-            self.b = 1.0 / (1.0 + part(knob) + c);
-            self.o = 1.0 / (1.0 + c + p.load - self.a - c * c * self.b);
-        }
-        let [s, t] = self.s;
-        let o = ((x + s) * self.a + c * (x + t) * self.b - t) * self.o;
-        let (a, b) = ((x + s + o) * self.a, (x + t + c * o) * self.b);
-        self.s = [2.0 * c * a - s, 2.0 * c * (b - o) - t];
-        o * p.gain
     }
 }
 
