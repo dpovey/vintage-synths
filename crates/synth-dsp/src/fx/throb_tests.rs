@@ -232,14 +232,14 @@ fn the_pedal_gives_the_speed_it_says() {
 }
 /// `scripts/vibe_circuit.py lamp`: ngspice with the lamp held at 400 ohms. Pedal, INTENSITY, turns a second, and the lamp's least and most milliamperes.
 const NGSPICE_LAMP: [(f64, f32, f32, [f32; 2]); 10] = [
-    (0.0, 0.3, 7.117, [10.51, 24.79]), (0.0, 1.0, 7.607, [0.21, 37.92]), (1e3, 0.7, 5.405, [1.76, 33.52]), (1e3, 1.0, 5.609, [0.21, 37.92]),
-    (4e3, 0.3, 3.306, [10.73, 24.46]), (4e3, 1.0, 3.412, [0.21, 37.92]), (16e3, 0.7, 1.761, [7.19, 27.99]), (16e3, 1.0, 1.761, [0.32, 35.08]),
-    (100e3, 0.3, 0.844, [15.87, 19.41]), (100e3, 1.0, 0.842, [12.39, 22.88]),
+    (0.0, 0.3, 7.117, [10.52, 24.80]), (0.0, 1.0, 7.607, [0.21, 37.92]), (1e3, 0.7, 5.405, [1.76, 33.53]), (1e3, 1.0, 5.609, [0.21, 37.92]),
+    (4e3, 0.3, 3.306, [10.73, 24.47]), (4e3, 1.0, 3.412, [0.21, 37.92]), (16e3, 0.7, 1.761, [7.19, 28.00]), (16e3, 1.0, 1.761, [0.32, 35.09]),
+    (100e3, 0.3, 0.844, [15.88, 19.42]), (100e3, 1.0, 0.842, [12.39, 22.89]),
 ];
 #[test]
 fn the_oscillator_is_the_one_that_ngspice_has() {
-    // at both ends of how often the light is worked out
-    for rate in [2940.0, 3200.0] {
+    // how often the light is worked out: 2940 to 3041 a second at the usual sample rates
+    for rate in [2900.0, 3200.0] {
         for (ohms, knob, hz, ma) in NGSPICE_LAMP {
             let mut o = Oscillator::new(rate as f64);
             for _ in 0..((4.0 + 6.0 / hz) * rate) as usize { o.step_at(ohms, knob, false, 400.0); }
@@ -247,7 +247,7 @@ fn the_oscillator_is_the_one_that_ngspice_has() {
             let got = rate / period(&x.iter().map(|x| [*x; 4]).collect::<Vec<_>>());
             let ends = [x.iter().copied().fold(f32::MAX, f32::min), x.iter().copied().fold(0.0, f32::max)];
             println!("{ohms} ohms, INTENSITY {knob}: {got:.3} Hz and {ends:.2?} mA; ngspice {hz} and {ma:?}");
-            assert!((got / hz - 1.0).abs() < 0.005 && ends.iter().zip(ma).all(|(a, b)| (a - b).abs() < 0.3));
+            assert!((got / hz - 1.0).abs() < 0.005 && ends.iter().zip(ma).all(|(a, b)| (a - b).abs() < 0.1));
         }
     }
 }

@@ -6,6 +6,7 @@
 
   scripts/vibe_lamp.py                how well the values in use agree with what was measured (half a minute)
   scripts/vibe_lamp.py --fit [SEED]   finds them again, from a start that the seed moves away from them (a minute)
+  ... series=4700 diode=1N4148        either of them with other parts in the oscillator: any argument of vibe_circuit.oscillator_net; 2x1N4148 is two in a row
 
 The oscillator that drives them is ngspice's, from `vibe_circuit.py`. Measured: Darabundit, Wedelich and Bischoff, DAFx-19 paper 31. The points of its figures 8 and 9 were read off the drawings by us.
 notes/phase-se68.md has the results and what they mean.
@@ -216,9 +217,11 @@ def cost(x):
 
 
 if __name__ == "__main__":
+    for name, value in (a.split("=", 1) for a in sys.argv[1:] if "=" in a):
+        circuit.PLAYED[name] = {"1N4148": circuit.SIGNAL_DIODE, "2x1N4148": "IS=4e-9 N=3.8"}[value] if name == "diode" else float(value)
     waves()
     if "--fit" in sys.argv:
-        fit(int((sys.argv[sys.argv.index("--fit") + 1:] or ["0"])[0]))
+        fit(int(([a for a in sys.argv[2:] if a.isdigit()] or ["0"])[0]))
     else:
         print(f"misses {cost(pack(*IN_USE)):.1f}")
         report(pack(*IN_USE))

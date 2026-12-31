@@ -10,17 +10,17 @@ const GAIN: f64 = 300.0;
 const LAMP_GAIN: f64 = 514.0;
 const REVERSE: f64 = 4.0;
 const LEAK_A: f64 = 1e-14;
-/// Beside each half of the pedal. Drawn as 4.7 k, which goes no faster than 4.3 Hz; the measured unit reached 7.6, and no other part gives that by itself
-/// and leaves the slowest speed where it is.
+/// Beside each half of the pedal. Drawn as 4.7 k, which goes no faster than 4.3 Hz; the measured unit reached 7.6, and no other part that was tried
+/// gives that and leaves the slowest speed where it is.
 const SERIES: f64 = 2.2e3;
 const PEDAL: f64 = 100e3;
-/// The two diodes that hold the swing: no source names them. These drop 0.5 V at 10 uA. With 0.37, as a 1N4148 does, slow turns are too weak for the notches
-/// that were measured.
+/// The two diodes that hold the swing: the original's are not known, a clone has 1N4148s. These drop 0.5 V at 10 uA. With a 1N4148's 0.37 slow turns are too
+/// weak for the notches that were measured.
 const DIODE: [f64; 2] = [1e-12, 1.2 * 0.02585];
 const INTENSITY: f64 = 50e3;
 
 /// How fast it turns with the pedal at these ohms, as calculated at full INTENSITY: the knob loads the oscillator, and at the pedal's fast end makes it up to
-/// 6 % slower when turned down.
+/// 7 % slower when turned down.
 const TURNS: [(f32, f32); 15] = [
     (0.0, 7.605), (200.0, 7.077), (500.0, 6.428), (1e3, 5.607), (2e3, 4.538), (3e3, 3.869), (4e3, 3.411), (6e3, 2.821),
     (8e3, 2.454), (12e3, 2.017), (16e3, 1.761), (25e3, 1.441), (40e3, 1.182), (60e3, 1.009), (100e3, 0.842),
@@ -97,6 +97,7 @@ impl Oscillator {
         let mut slow = make(500.0);
         for _ in 0..5000 { slow.step(1.9, 0.7, false, 450.0); }
         let mut it = make(rate);
+        // it isn't at rest, so a few millivolts are off at first: `Light::new` lets it run on
         it.steps.take_over(&slow.steps);
         it
     }

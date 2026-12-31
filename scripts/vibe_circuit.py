@@ -121,19 +121,19 @@ def early():
             a, b = (20 * np.log10(harmonic(volts, vibrato, early=e)[:3]) for e in ("VAF=100", ""))
             print(f"     {volts} V in: tone, 2nd and 3rd harmonic", np.round(a - b, 2).tolist())
 
-# a 1N4148, and one that drops 0.5 V at 10 uA. No source names the two that hold the swing
+# a 1N4148, as the clone has, and one that drops 0.5 V at 10 uA. The original's are not known
 SIGNAL_DIODE, DIODE = "IS=4e-9 N=1.9", "IS=1e-12 N=1.2"
 # what we play: throb_oscillator.rs says why
 PLAYED = {"series": 2.2e3, "gain": 300, "early": "", "diode": DIODE}
-def oscillator_net(pot, farads=1e-6, bias=2.2e6, supply=21, gain=200, series=4.7e3, early="VAF=100", diode=SIGNAL_DIODE, knob=1, lamp_gain=None):
+def oscillator_net(pot, farads=1e-6, bias=2.2e6, supply=21, gain=200, series=4.7e3, early="VAF=100", diode=SIGNAL_DIODE, knob=1, lamp_gain=None, upper=3.3e3, lower=4.7e3):
     """Two transistors, three capacitors and a double 100 k pedal; what it drives is the intensity knob and the lamp's transistor."""
     return f"""* the oscillator
 .model q npn(IS=1e-14 BF={gain} BR=4 {early} CJE=8p CJC=4p ISE=1e-14 NE=1.8)
 .model lit npn(IS=1e-14 BF={lamp_gain or gain} BR=4 {early})
 .model d d({diode})
 V1 vcc 0 {supply}
-R1 vcc bias 3.3k
-R2 bias 0 4.7k
+R1 vcc bias {upper}
+R2 bias 0 {lower}
 R3 bias x {bias}
 C1 x b {farads}
 C2 b c {farads}

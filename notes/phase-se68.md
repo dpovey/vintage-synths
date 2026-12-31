@@ -38,15 +38,17 @@ Both halves play from the circuit itself, solved part by part at each step: the 
 | Why a stage's two sides aren't equally loud | the paper measured it, 1.10 to 1.15 between them, and has no reason | the circuit does it by itself: 1.08 to 1.14 | the 100 k and 47 k that set each base's voltage hang on the emitter through 1 µF and load it, and not the collector. So the measured gains aren't put in any more: they check the circuit |
 | Which stage has the 470 pF | Keen's drawing: the last. The paper, and Keen's text: the third | the third | the sensors were measured in the paper's order. Exchanging the two moves the notches by 3 % at most |
 | The supply of the sound's half | Keen 16 V, the Neo-Vibe 15 V, the paper 17 V | 16 V | the other values are Keen's. It decides only how loud a sound may be before it clips, by 3 to 9 % a volt |
+| The supply of the lamp's half | the paper 21 V, Keen's text about 22, his drawing 20 | 21 V | the paper's is of the unit that the rest was measured on |
+| The lamp transistor's emitter | Keen: some units have a trimmer, some only 150 Ω | 150 Ω | without a trimmer nothing has to be set; the transistor's gain takes its place in the fit |
 | The transistors | Keen: 2SC539 and 2SC828 | one kind, with a gain of 300 | from 100 to 500 a stage's two sides change by 1.2 % at most |
 | The voltages at rest | the Neo-Vibe's drawing: 10.9 V at a stage's collector, 4.1 at its emitter, 6.1 and 5.4 in the last | 11.4, 3.7, 6.0 and 5.4 at its 15 V | the last stage agrees. The others are 0.5 V off, not explained: that drawing has 4.1 V at a base and at its emitter, and both can't be right |
 | The resistor beside each half of the pedal | Keen's drawing and the Neo-Vibe's: 4.7 k | **2.2 k** | the drawn one goes no faster than 4.3 Hz, and the measured unit reached 7.6. See [the oscillator](#the-oscillator) |
-| The two diodes that hold the oscillator's swing | none names them | silicon diodes that drop 0.5 V at 10 µA | with a 1N4148's 0.37 V slow turns are too weak for the notches that were measured. See [the oscillator](#the-oscillator) |
+| The two diodes that hold the oscillator's swing | the Neo-Vibe: 1N4148. For the original, none | silicon diodes that drop **0.5 V** at 10 µA | with a 1N4148's 0.37 V slow turns are too weak for the notches that were measured. See [the oscillator](#the-oscillator) |
 | The paper's equation 20 | lacks a factor, the tan() of the corner | not used | as printed the stages are 86 dB too loud at 1 kHz, with the sensors at their mean and at 48 kHz |
 
 ### The oscillator
 
-Two of its parts are not the drawn ones. Both are inferred from measurements of the paper's unit; no source shows either, and we haven't seen inside one.
+Two of its parts are not the ones in the sources. Both are inferred from measurements of the paper's unit, and we haven't seen inside one.
 
 **2.2 k for the 4.7 k beside each half of the pedal.** The drawing, calculated in ngspice (`vibe_circuit.py oscillator`), goes from 0.86 to 4.3 Hz. The paper took its speeds from the oscillator's own signal, so 7.6 Hz is no miscount. Of the changes tried, only this one moves the fast end and leaves the slow one:
 
@@ -62,8 +64,17 @@ Two of its parts are not the drawn ones. Both are inferred from measurements of 
 
 So the measured unit may have had other resistors there, or the drawing is wrong. Keen's drawing and the Neo-Vibe's have the same author, so they count as one source.
 
-**Diodes that drop 0.5 V at 10 µA.** They decide how far a slow turn swings: 4.9 V at the slowest, against 2.7 with diodes like a 1N4148. With the 1N4148's the lamp and the sensors fit worse from every start: at 2 Hz the upper notch gets up to 4.3 kHz at best, where 6.9 was measured. With these it gets to 6.2.
-Two 1N4148s in a row in each direction overshoot, to 7.5 kHz and more, and fit worse too. The diodes hardly touch the speed. We chose the 0.5 V for its result, not from a part we know was there.
+**Diodes that drop 0.5 V at 10 µA.** They decide how far a slow turn swings: 4.9 V at the slowest, against 2.7 with 1N4148s, which drop 0.37. The Neo-Vibe has 1N4148s; what the original of 1968 had we don't know. The lamp and the sensors were fitted to the same measurements with each, from eight starts:
+
+| Diodes | How far off, best and worst start | The upper notch at 2 Hz; 6.9 kHz measured |
+|---|---|---|
+| 1N4148 | 106 to 133 | 3.6 to 4.5 kHz |
+| **0.5 V at 10 µA** | 72 to 104 | 5.3 to 6.6 kHz |
+| two 1N4148s in a row each way | 84 to 121 | 7.5 to 8.3 kHz |
+
+So a 1N4148 is too weak from every start. Two in a row overshoot, but how far off they are overlaps with ours. The starts lie around the values in use, which favours ours a little. The 0.5 V was chosen for its result, not from a part we know was there (`vibe_lamp.py --fit 0 diode=1N4148` repeats a row's start). The diodes hardly touch the speed.
+
+**The two resistors that set its voltage are right as drawn.** Keen's text has about 8.6 V at the base, which 21 V would give if the 3.3 k and the 4.7 k were exchanged; ours has 12.3. But the Neo-Vibe's drawing has 11.7 V between them, as drawn from about 20 V. His 8.6 V would fit a supply of 15.
 
 Ours as it plays, without the transistors' Early effect, goes from 0.84 to 7.6 Hz; the SPEED pedal stops at 0.87. **SPEED's figure is right at full INTENSITY:** that knob loads the oscillator, and turned down to 4 it makes the fastest speed 7 % slower and the slow ones no different.
 
@@ -93,6 +104,7 @@ The values were found by [`vibe_lamp.py`](../scripts/vibe_lamp.py), which moves 
 | Sensor 3 | 7.7 k, 3.32 M | 7.7 k, 3.31 M |
 | Sensor 4 | 6.2 k, 4.16 M | 6.2 k, 4.12 M |
 | Figure 8: sensor 1 at 4 Hz, the most it reaches at INTENSITY 2 to 10 | 0.34 to 1.20 M | within 8 % |
+| The same at INTENSITY 1, where ours stands still | 0.28 M | 15 % less |
 | The same: when it passes four values as it falls, and as it rises | | about 2/64 of a turn too soon; within 1.1/64 |
 | Figure 9: the upper notch's highest point at 2 Hz and INTENSITY 7 | 6.9 kHz | 6.2 kHz; 6.1 through the circuit |
 | **Not fitted:** when that notch passes 627, 1186, 2725 and 3792 Hz, before and after its highest point | | on the way up 0.8 to 1.2/64 of a turn too late, on the way down 0.4 to 1.3/64 too soon |
@@ -101,7 +113,7 @@ The values were found by [`vibe_lamp.py`](../scripts/vibe_lamp.py), which moves 
 - **A first version failed its check.** Fitted to table 1 and figure 8 alone, with all of figure 9 kept out, the notch got up to 2.6 kHz, not 6.9. It has since had a least resistance for each sensor and the oscillator's circuit, and the notch's highest point is part of the fit.
   So that point no longer tests anything, and only the timing does.
 - **Nothing fitted says that these are the real unit's physical values.** From other starting points the fit ends elsewhere, up to 1.6 times as far off (`--fit 1`, `--fit 2`). These are the best of 14 starts, chosen by the fitted figures alone. They are plausible for cadmium sulphide: conductance that grows as the square root of the light, and light of 700 nm, the reddest that the fit was allowed, because such a sensor sees little past it. The lamp's transistor gets a gain of 514, near the top of what 2SC828s were sold with.
-- **What the circuit cost and gained:** the oscillator's strength at each speed was a fitted value before and is now a result, so there are two fewer values to fit. Even so everything fits closer than with a sine whose strength was free, but for the first sensor's darkest, which is 13 % low.
+- **What the circuit cost and gained:** the oscillator's strength at each speed was a fitted value before and is now a result, so the fit has two fewer; but the 2.2 k and the diodes were chosen by hand from the same unit's measurements. By the fit's own measure ours is 67 off, where the sine was 88. The sensors' ranges and the height of the notch got closer. The first sensor at 4 Hz got a little further off, and its darkest is 13 % low.
 - **The least certain part is the speeds between.** Figure 8 is one sensor at 4 Hz and figure 9 is at 2 Hz. The recording below adds 1.4 Hz. Elsewhere only the ends in table 1 hold the model.
 
 ## Decisions
@@ -127,7 +139,7 @@ By the tests in `crates/synth-dsp/src/fx/throb_tests.rs` and the check `phasese6
 
 - **The circuit against ngspice,** a simulator that shares no code with ours, in CHORUS and VIBRATO: within 0.1 dB from 30 Hz to 8 kHz with the sensors at their mean and bright, and 0.5 dB on the flank of the upper notch.
   With a 1 kHz tone of 0.5 to 4 V the tone agrees within 1 %, and its second and third harmonics within 1 dB.
-- **The oscillator against ngspice,** at ten settings of the pedal and INTENSITY: its speed within 0.1 %, the lamp's least and most current within 0.02 mA of up to 38, at both ends of the rates it runs at (2940 and 3200 steps a second).
+- **The oscillator against ngspice,** at ten settings of the pedal and INTENSITY: its speed within 0.1 %, the lamp's least and most current within 0.02 mA of up to 38. It runs at 2940 to 3041 steps a second at the usual sample rates; tested at 2900 and 3200.
 - **Notches,** the sensors held still, at 44.1, 48 and 96 kHz: 439 Hz at the mean, where ngspice has 437; 167 Hz and 9.2 to 9.4 kHz when bright, where it has 168 Hz and 9.5 kHz. The upper one is 16 dB deep and the lower one, when bright, 34.
 - **Folding,** at full scale and 48 kHz: what comes back is 70 dB below a tone of 3.1 kHz, 59 below one of 5 kHz and 50 at 9 and 11 kHz. Little music has tones that high and that loud. Going to double rate and back passes sound evenly up to 0.445 of the host's rate, 21 kHz at 48.
 - **Clicks:** none at any speed at full INTENSITY, with a low note up to full scale and in the silence after it. After a sound 10 dB louder than full scale the preamp takes some seconds to find its rest again: the output drifts, too slowly to be heard as a tone, from 23 dB below full scale after one second. So the host is told of a tail of 6 s, by when the drift is 80 dB below full scale.
