@@ -1222,7 +1222,7 @@ done
 # a foot pedal over MIDI, as controller 11 or 4, on any channel; heard with the window closed too, and kept by a project; the host's own moves win if they come later
 through '*peak 0.4[67]* *' tone 440 .1 run .5 midi B0 0B 00 run .5 run .5
 through '*peak 0.08* *' tone 440 .1 run .5 midi B3 04 7F run .5 run .5
-through '*peak 0.10* *' tone 440 .1 run .5 midi B0 01 7F run .5 run .5   # the modulation wheel is a synth's
+through '*peak 0.11* *' tone 440 .1 run .5 midi B0 01 7F run .5 run .5   # the modulation wheel is a synth's
 SUB=aufx:Wd82
 host tone 440 .3 run .1 info | grep -qx 'tail 2.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
 host set Pedal=.7 set Level=.3 set On=0 tone 440 .3 run .1 state

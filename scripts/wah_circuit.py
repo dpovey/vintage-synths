@@ -19,7 +19,7 @@ SHARES = {"heel": .008, "middle": .57, "toe": .999}
 def measured(name): return np.loadtxt(HERE / "measured" / f"wah-{name}.txt")
 
 def net(source="AC 1", wiper=.57, supply=8.15, wire=55, coil=.5, loss=None, gain=1430, leak=20.3e-15, early="", junctions="", buffer=True, load=None):
-    """The whole pedal. `wire`: the coil's resistance; `loss`: a resistor beside the coil, for its core; without `buffer` it is as the paper calculated it."""
+    """The whole pedal. `wire`: the coil's resistance; `loss`: a resistor beside the coil, for its core; without `buffer` it is the part that the paper analyses."""
     first = """Ci1 in b0 10n
 Ri1 b0 0 2.2meg
 Ci2 b0 0 22p
@@ -97,7 +97,7 @@ def coil():
           | {"wire 55 and a core of 200 k": dict(loss=2e5), "0.512 H, wire 53": dict(coil=.512, wire=53)})
 def parts():
     print("what else could be wrong")
-    table({"as played": {}, "without the input's follower, as the paper calculated it": dict(buffer=False, wire=0), "supply 9 V": dict(supply=9), "gain 500": dict(gain=500), "Early effect, 100 V": dict(early="VAF=100"),
+    table({"as played": {}, "without the input's follower": dict(buffer=False), "supply 9 V": dict(supply=9), "gain 500": dict(gain=500), "Early effect, 100 V": dict(early="VAF=100"),
            "junctions of 6 and 3 pF": dict(junctions="CJE=6p CJC=3p"), "an input of 1 M after it": dict(load=1e6)})
 
 def tone(volts, hz, wiper, turns=20, wait=.6, **changed):
@@ -122,8 +122,8 @@ def peaks():
         d = run(net(wiper=wiper), "ac dec 2000 200 6000", "vm(o)"); f, x = d[:, 0], db(d[:, 1]); i = x.argmax()
         wide = f[x > x[i] - 3]
         return f"  {wiper:.3f}: {f[i]:.0f} Hz, {x[i]:.1f} dB, Q {f[i] / (wide[-1] - wide[0]):.1f}"
-    # the pedal's travel by a pot that is logarithmic from the toe, as in wah.rs
-    share = lambda x: .008 + .991 * (1 - (32.1 ** (1 - x) - 1) / 31.1)
+    # the pedal's travel by a pot that has a quarter left at the middle, as in wah.rs
+    share = lambda x: .008 + .991 * (9 - 9 ** (1 - x)) / 8
     travel = np.arange(0, 1.01, .125)
     print("the peak, by the pedal's travel from the heel, with the pot's share:")
     for x, y in zip(travel, together(one, [(share(x),) for x in travel])): print(f"  {x:.3f}{y}")
@@ -141,7 +141,7 @@ def harmonics():
 
 def sweep():
     """The pedal from heel to toe in a tenth of a second under a tone, with a pot that moves in ngspice too: volts out at some moments."""
-    share = "(0.008+0.991*(1-(pow(32.1,1-min(1,max(0,(time-1)*10)))-1)/31.1))"
+    share = "(0.008+0.991*(9-pow(9,1-min(1,max(0,(time-1)*10))))/8)"
     moving = net(source="SIN(0 0.3 440)").replace(f"Rp1 o p {1e5 * .57}", f"Rp1 o p R='1e5*{share}'").replace(f"Rp2 p 0 {1e5 * (1 - .57)}", f"Rp2 p 0 R='1e5*(1-{share})'")
     assert moving.count("time") == 2
     d = run(moving, "tran 2u 1.2 0.99 2u", "v(o)")

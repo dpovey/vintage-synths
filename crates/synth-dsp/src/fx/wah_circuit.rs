@@ -7,7 +7,7 @@ use crate::steps::Steps;
 #[path = "wah_written.rs"]
 mod written;
 
-/// What the measured pedal had behind its supply's filter, from a battery of 9 V.
+/// The supply in the paper's model of the pedal that it measured. 9 V fits about as well.
 pub(super) const SUPPLY_V: f64 = 8.15;
 /// The two single transistors, MPSA18s: the paper's gain and leakage.
 const GAIN: f64 = 1430.0;

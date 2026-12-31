@@ -78,6 +78,8 @@ pub trait Effect: Send {
     fn gap_s(&self, values: &[f32]) -> f32;
     /// Forgets all sound. Cheap enough for the audio thread.
     fn clear(&mut self);
+    /// Sound comes again after a silence in which it wasn't run: what follows a knob slowly has had the time to get there.
+    fn wake(&mut self) {}
     /// Whether its times follow a tempo, which may drift, and not a knob.
     fn follow(&mut self, _tempo: bool) {}
     /// By how many dB it turns the sound down at the moment, for a meter.
@@ -181,7 +183,7 @@ impl Slot {
             if !on { self.stop() }
             return;
         }
-        self.running = true;
+        if !std::mem::replace(&mut self.running, true) { self.effect.wake() }
         let n = left.len();
         let (mut l, mut r) = ([0.0; RUN], [0.0; RUN]);
         for i in 0..n {

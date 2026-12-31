@@ -29,7 +29,7 @@ fn db(x: f64) -> f64 {
 #[test]
 fn it_is_the_circuit_that_ngspice_has() {
     for (wiper, theirs) in [
-        (0.008, [-21.27, -11.35, 1.74, -10.63, -21.87, -28.87]), (0.57, [-21.05, -11.42, -1.9, -2.16, -15.3, -22.41]), (0.999, [-21.03, -11.62, -4.28, 5.13, 12.74, 1.01]),
+        (0.008, [-21.27, -11.35, 1.75, -10.63, -21.87, -28.87]), (0.57, [-21.05, -11.42, -1.9, -2.16, -15.3, -22.41]), (0.999, [-21.03, -11.61, -4.28, 5.13, 12.74, 1.01]),
     ] {
         for (hz, theirs) in [30.0, 100.0, 300.0, 1000.0, 3000.0, 8000.0].into_iter().zip(theirs) {
             let ours = db(tone(wiper, 1e-3, hz)[0] * 1e3);
@@ -40,15 +40,15 @@ fn it_is_the_circuit_that_ngspice_has() {
     }
     // the pot, hertz and volts in; volts of the first harmonic, and the second and third below it
     for (wiper, hz, volts, theirs) in [
-        (0.008, 414.0, 0.05, [0.4077, -51.3, -85.1]), (0.008, 414.0, 0.2, [1.5466, -38.2, -59.7]), (0.008, 414.0, 0.5, [2.4790, -29.2, -44.8]), (0.008, 414.0, 1.0, [2.6258, -22.5, -35.3]),
-        (0.008, 414.0, 3.0, [2.3430, -11.6, -22.8]), (0.77, 720.0, 0.2, [1.2029, -41.4, -70.9]), (0.77, 720.0, 0.5, [2.3027, -31.8, -53.9]), (0.77, 720.0, 1.0, [2.7060, -23.2, -41.0]),
-        (0.77, 720.0, 3.0, [2.7526, -11.6, -28.8]), (0.999, 2200.0, 0.2, [1.7011, -25.9, -44.0]), (0.999, 2200.0, 0.5, [3.5303, -14.3, -27.8]), (0.999, 2200.0, 1.0, [3.8183, -9.4, -22.4]),
-        (0.999, 2200.0, 3.0, [3.6071, -5.1, -19.6]), (0.77, 200.0, 1.0, [0.4867, -34.4, -63.9]), (0.77, 200.0, 3.0, [1.4262, -23.5, -32.6]),
+        (0.008, 414.0, 0.05, [0.4078, -51.3, -85.1]), (0.008, 414.0, 0.2, [1.5482, -38.2, -59.7]), (0.008, 414.0, 0.5, [2.4815, -29.1, -44.8]), (0.008, 414.0, 1.0, [2.6274, -22.5, -35.3]),
+        (0.008, 414.0, 3.0, [2.3445, -11.6, -22.8]), (0.77, 720.0, 0.2, [1.2045, -41.4, -70.9]), (0.77, 720.0, 0.5, [2.3050, -31.8, -53.9]), (0.77, 720.0, 1.0, [2.7077, -23.2, -41.0]),
+        (0.77, 720.0, 3.0, [2.7543, -11.6, -28.8]), (0.999, 2200.0, 0.2, [1.7017, -25.9, -44.0]), (0.999, 2200.0, 0.5, [3.5311, -14.3, -27.8]), (0.999, 2200.0, 1.0, [3.8188, -9.4, -22.3]),
+        (0.999, 2200.0, 3.0, [3.6074, -5.1, -19.6]), (0.77, 200.0, 1.0, [0.4869, -34.4, -63.9]), (0.77, 200.0, 3.0, [1.4267, -23.5, -32.7]),
     ] {
         let [first, second, third] = tone(wiper, volts, hz);
         let ours = [first, db(second / first), db(third / first)];
         println!("{wiper}, {hz} Hz, {volts} V: {ours:.3?}, ngspice {theirs:?}");
-        assert!((ours[0] / theirs[0] - 1.0).abs() < 0.01);
+        assert!((ours[0] / theirs[0] - 1.0).abs() < 0.003);
         // the softest harmonics are below what ngspice's own steps leave
         for i in 1..3 { if theirs[i] > -70.0 { assert!((ours[i] - theirs[i]).abs() < 1.0) } }
     }
@@ -57,13 +57,13 @@ fn it_is_the_circuit_that_ngspice_has() {
 #[test]
 fn a_quick_foot_does_what_it_does_to_the_circuit() {
     let theirs = [
-        (1.0, 1.4331), (1.013, 0.9716), (1.021, -0.4958), (1.032, -0.3711), (1.043, -0.1793), (1.054, 0.1012), (1.065, 0.2560), (1.076, 0.1842), (1.087, -0.0476), (1.098, -0.2317), (1.103, 0.0130),
-        (1.111, -0.0539), (1.15, -0.2310),
+        (1.0, 1.4331), (1.013, 2.0551), (1.021, 0.1124), (1.032, -0.4189), (1.043, -0.2114), (1.054, 0.1123), (1.065, 0.2814), (1.076, 0.1988), (1.087, -0.0478), (1.098, -0.2322), (1.103, 0.0132),
+        (1.111, -0.0540), (1.15, -0.2314),
     ];
     let mut path = Path::new(RATE);
     let y: Vec<f64> = (0..(1.2 * RATE) as usize).map(|i| {
         let t = i as f64 / RATE;
-        path.wiper(share((10.0 * (t - 1.0)).clamp(0.0, 1.0) as f32));
+        path.wiper(share((10.0 * (t - 1.0)).clamp(0.0, 1.0)));
         path.process([0.3 * (TAU * 440.0 * t).sin(); 2])[0]
     }).collect();
     for (t, theirs) in theirs {
@@ -101,7 +101,7 @@ fn code_lists_and_short_cuts_agree() {
         change(&mut path.steps);
         let mut noise = crate::Noise::new(5);
         let y: Vec<_> = (0..48_000).map(|i| {
-            path.wiper(share((i % 9600) as f32 / 9600.0));
+            path.wiper(share((i % 9600) as f64 / 9600.0));
             path.process([loud * (TAU * 147.0 * i as f64 / RATE).sin(), 0.3 * loud * noise.next() as f64])
         }).collect();
         (y, path.troubles()[1])
@@ -149,7 +149,7 @@ fn nothing_throws_it_off() {
     println!("at rest {rest:.1e}");
     assert!(rest < 1e-6);
 }
-/// The pedal by itself makes no sound, however it is kicked, and under a low note a host's coarse steps can't be told from a smooth foot.
+/// The pedal by itself makes no sound, however it is kicked, and under a tone a host's coarse steps add next to nothing to what a smooth foot does.
 #[test]
 fn the_pedal_neither_clicks_nor_zips() {
     let sr = 48_000.0;
@@ -164,29 +164,71 @@ fn the_pedal_neither_clicks_nor_zips() {
         l
     };
     assert!(kick(&vec![0.0; 96_000], 480).iter().all(|x| x.abs() < 1e-7));
-    let low: Vec<f32> = (0..96_000).map(|i| 0.1 * (TAU * 100.0 * i as f64 / 48e3).sin() as f32).collect();
-    // what is over 1 kHz: the note's own harmonics are far below
-    let hiss = |y: &[f32]| {
-        let (mut a, mut sum) = ([0.0f32; 4], 0.0);
-        let k = pole(1000.0, sr);
-        for (i, y) in y.iter().enumerate() {
-            let mut x = *y;
-            for a in &mut a { *a += (x - *a) * k; x -= *a }
-            if i > 9600 { sum += (x * x) as f64 }
-        }
-        10.0 * (sum / 86_400.0).log10() as f32
+    // 440 Hz is where the pedal changes the loudness most. Steps would put tones beside it, as far off as there are blocks in a second
+    let tone: Vec<f32> = (0..96_000).map(|i| 0.1 * (TAU * 440.0 * i as f64 / 48e3).sin() as f32).collect();
+    let part = |y: &[f32], hz: f64| {
+        let (n, y) = (86_400, &y[9600..]);
+        let (a, b) = (0..n).fold((0.0, 0.0), |(a, b), i| {
+            let (s, c) = (TAU * hz * i as f64 / 48e3).sin_cos();
+            let x = y[i] as f64 * (0.5 - 0.5 * (TAU * i as f64 / n as f64).cos());
+            (a + x * s, b + x * c)
+        });
+        a.hypot(b)
     };
-    let smooth = hiss(&kick(&low, 1));
-    for block in [64, 256, 512, 1024] {
-        let stepped = hiss(&kick(&low, block));
-        println!("in blocks of {block}: {stepped:.1} dB over 1 kHz, {smooth:.1} by a smooth foot");
-        assert!(stepped < -90.0);
+    for (i, block) in [64, 256, 512, 1024].into_iter().enumerate() {
+        let beside = |y: &[f32]| { let by = 48e3 / block as f64; db((part(y, 440.0 + by) + part(y, (440.0 - by).abs())) / part(y, 440.0)) };
+        let (stepped, smooth) = (beside(&kick(&tone, block)), beside(&kick(&tone, 1)));
+        println!("in blocks of {block}: {stepped:.1} dB beside the tone, {smooth:.1} by a smooth foot");
+        // a slow host's steps lie so near that the movement itself is there too
+        assert!(stepped < [-110.0, -80.0, -54.0, -39.0][i]);
+    }
+}
+/// A foot that moves while nothing plays is there when the next note comes.
+#[test]
+fn it_moves_in_silence() {
+    let sr = 48_000.0;
+    let first = |before: f32| {
+        let mut slot = Slot::new(&INFO, sr);
+        let mut play = |pedal: f32, x: &mut [f32]| { let mut r = x.to_vec(); slot.process(true, &[pedal, 0.0], x, &mut r) };
+        play(before, &mut (0..48_000).map(|i| 0.1 * (TAU * 440.0 * i as f64 / 48e3).sin() as f32).collect::<Vec<_>>());
+        play(before, &mut vec![0.0; 144_000]);
+        play(1.0, &mut vec![0.0; 48_000]);
+        let mut x: Vec<f32> = (0..960).map(|i| 0.1 * (TAU * 2200.0 * i as f64 / 48e3).sin() as f32).collect();
+        play(1.0, &mut x);
+        x.iter().map(|x| x * x).sum::<f32>()
+    };
+    let (moved, there) = (first(0.0), first(1.0));
+    println!("moved in silence {moved:.4}, there all the time {there:.4}");
+    assert!((moved / there - 1.0).abs() < 0.001);
+}
+/// At the usual rates it is as loud as at 48 kHz, and the foot is as quick and arrives.
+#[test]
+fn other_rates_agree() {
+    let play = |sr: f64, hz: f64, from: f32, to: f32, wait: f64| {
+        let mut w = Wah::new(sr as f32);
+        let mut x: Vec<f32> = (0..(sr * 0.5) as usize).map(|i| 0.01 * (TAU * hz * i as f64 / sr).sin() as f32).collect();
+        let mut r = x.clone();
+        w.run(&[from, 0.0], &mut x, &mut r);
+        let n = (sr * wait) as usize;
+        let mut x: Vec<f32> = (0..n).map(|i| 0.01 * (TAU * hz * i as f64 / sr).sin() as f32).collect();
+        let mut r = x.clone();
+        w.run(&[to, 0.0], &mut x, &mut r);
+        let last = &x[n - (sr * 0.02) as usize..];
+        (db(last.iter().map(|x| (x * x) as f64).sum::<f64>().sqrt() / (last.len() as f64).sqrt()), w.foot.unwrap()[1])
+    };
+    for (hz, from, to, wait) in [(400.0, 0.0, 0.0, 0.5), (750.0, 0.5, 0.5, 0.5), (2200.0, 1.0, 1.0, 0.5), (750.0, 0.0, 0.8, 0.04), (750.0, 0.1, 0.8, 0.5)] {
+        let (at_48, _) = play(48e3, hz, from, to, wait);
+        for sr in [44.1e3, 88.2e3, 96e3, 192e3] {
+            let (level, foot) = play(sr, hz, from, to, wait);
+            println!("{hz} Hz, {from} to {to}, {wait} s at {sr}: {level:.2} dB, {at_48:.2} at 48 kHz");
+            assert!((level - at_48).abs() < 0.15 && (wait < 0.5 || foot == to as f64));
+        }
     }
 }
 #[test]
 fn clipping_folds_little_back() {
     let sr = 48_000.0;
-    for (hz, most) in [(2100.0f64, -70.0), (3100.0, -60.0), (5100.0, -55.0), (9100.0, -40.0)] {
+    for (hz, most) in [(2100.0f64, -85.0), (3100.0, -95.0), (5100.0, -120.0), (9100.0, -120.0)] {
         for loud in [0.3, 1.0] {
             let mut w = Wah::new(sr as f32);
             let mut l: Vec<f32> = (0..96_000).map(|i| loud * (TAU * hz * i as f64 / sr).sin() as f32).collect();

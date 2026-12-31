@@ -20,7 +20,7 @@ How to cut a circuit up and what the solver can and can't do is in [Circuits fro
 - Look for a recording of an original too, and on Wikimedia Commons as well: the only one of a Uni-Vibe that we may use was there.
 - Write each conflict into a table, with what decided it: [Phase-Se68's](phase-se68.md#where-the-sources-differ-and-what-decided).
 - A graph in a PDF is often a vector drawing: its points can be read from the file itself, far closer than by eye. The wah's are in `scripts/measured/`.
-- A paper may leave out a stage that it doesn't need, though its measurements went through it: the wah's input buffer.
+- A paper may leave out a stage that it doesn't need, though its measurements went through it: the wah's input buffer, which it only names.
 - A part may differ from the drawing where that brings a measured result. Say which, what the drawn one does, which others were tried, and that nobody has looked inside a unit, if so.
 
 ## 2. The drawing in ngspice
