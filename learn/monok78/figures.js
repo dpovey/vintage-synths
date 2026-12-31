@@ -28,8 +28,10 @@ function filters(s, probe, which, out, name) {
 const envelope = (on, up = 0.004, down = 0.12) => { let v = 0, was = 0; return t => { const dt = Math.max(0, t - was); was = t; const to = on(t) ? 5.5 : -0.5; v = Math.min(5, Math.max(0, to + (v - to) * Math.exp(-dt / (on(t) ? up : down)))); return v; }; };
 /** Envelope 2 for the pattern: up to 5 V, down to SUSTAIN while the key is held, and to 0 after it. The filters get it with SUSTAIN taken off. */
 const HELD = 2.5, contour = on => { let v = 0, full = false; return (t, dt) => { const k = on(t); if (!k) full = false; else if (v > 4.9) full = true; const [to, tau] = !k ? [0, 0.06] : full ? [HELD, 0.07] : [5.5, 0.002]; v = Math.min(5, to + (v - to) * Math.exp(-dt / tau)); return v; }; };
-/** The amplifier on the later filters' board is the same but for these, and a second transistor beside Q19 that takes half of its base's current. */
-const LATE = { R123: 3.3e3, R126: 330e3, R118: 100e3 };
+/** The amplifier on the later filters' board (KLM-307), as far as it differs: R38, R45 (for the orange and yellow ranks, as our R126), R41 and C10 have other values, */
+const LATE = { R123: 3.3e3, R126: 240e3, R118: 100e3, C33: 10e-6 };
+/** Q4 beside Q19 takes half of its base's current, and C9 with R42 across R41 halves what is above some 300 Hz. C34 isn't there: a millionth of its value stands for that. */
+const LATE_TOO = [{ id: 'KLM-307 Q4', t: 'Q', n: ['gnd', 'Q19.2', 'Q19.3'] }, { id: 'KLM-307 C9', t: 'C', n: ['IC11b.2', 'KLM-307 C9.2'], v: 0.0047e-6 }, { id: 'KLM-307 R42', t: 'R', n: ['KLM-307 C9.2', 'IC11b.3'], v: 100e3 }], LATE_NOT = { C34: 1e-16 };
 /** Two plucked notes at 147 and 196 Hz. */
 function pluck(t) {
   let y = 0; for (const [from, hz, v] of [[0.03, 147, 0.05], [0.45, 196, 0.03]]) if (t > from && t < from + 0.42) { const x = t - from; for (let k = 1; k < 5; k++) y += v * 0.6 / k * Math.exp(-x * (5 + 4 * k)) * Math.sin(2 * Math.PI * hz * k * x); }
@@ -86,9 +88,9 @@ export const figures = {
     const go = t => { if (t === was) return; const dt = Math.max(0, t - Math.max(0, was)); was = t; if (t >= lead && steps[at(t)].on) note = steps[at(t)].note; const hz = midi(note - 12); p1 = (p1 + dt * hz) % 1; p2 = (p2 + dt * hz * 1.004) % 1; w1 = SAW * (1 - 2 * p1); w2 = SAW * (1 - 2 * p2); env = EG2(t, dt); held = chance(Math.max(0, t - lead)); slow = 2.6 * (4 * Math.abs(((t - lead) / total + 1) % 1 - 0.5) - 1); }   // the modulation generator, once in the whole pattern
     , from = f => step(t => { go(t); return f(); });
     // the first oscillator comes in through R4, its level's track and R75: the same as a share of it behind one resistance
-    const a = audio(s.at['VCO 1 LEVEL']);
-    const loop = s.cable === 'loop', src = { ONE: from(() => w1 * a / 2), 'SAW 2': from(() => w2), 'PULSE 1': 0, 'EG2 VCA': from(() => env), EG2: from(() => env - HELD), TOTAL: from(() => s.cable === 'hold' ? held : slow), ...(loop ? {} : { EXT: 0 }) };
-    const r = through(['ring', late ? 'lateHigh' : 'high', late ? 'lateLow' : 'low', 'amplifier'], src, lead + total, ['OUT'], { h, every: 4, ...set(s), values: late ? { ...LATE, ...s.values } : s.values, at: { ...KNOBS, ...s.at }, set: { ...s.set, 'WAVE 2': 'saw' }, extra: [{ id: 'first oscillator', t: 'R', n: ['ONE', 'MIX'], v: 1e5 + 1e5 * a * (2 - a) / 2 }, ...(late ? [{ id: 'KLM-307 Q4', t: 'Q', n: ['gnd', 'Q19.2', 'Q19.3'] }] : []), ...(loop ? [{ id: 'cable', t: 'R', n: ['OUT', 'EXT'], v: 1 }] : [])] });
+    const a = audio(s.at['VCO 1 LEVEL']), { R4 = 1e5, VR13 = 1e5, R75 = 1e5 } = s.values, low = a * VR13, share = low / (R4 + VR13), behind = R75 + low * (1 - share);
+    const loop = s.cable === 'loop', src = { ONE: from(() => w1 * share), 'SAW 2': from(() => w2), 'PULSE 1': 0, 'EG2 VCA': from(() => env), EG2: from(() => env - HELD), TOTAL: from(() => s.cable === 'hold' ? held : slow), ...(loop ? {} : { EXT: 0 }) };
+    const r = through(['ring', late ? 'lateHigh' : 'high', late ? 'lateLow' : 'low', 'amplifier'], src, lead + total, ['OUT'], { h, every: 4, ...set(s), values: late ? { ...LATE, ...s.values, ...LATE_NOT } : s.values, at: { ...KNOBS, ...s.at }, set: { ...s.set, 'WAVE 2': 'saw' }, extra: [{ id: 'first oscillator', t: 'R', n: ['ONE', 'MIX'], v: behind }, ...(late ? LATE_TOO : []), ...(loop ? [{ id: 'cable', t: 'R', n: ['OUT', 'EXT'], v: 1 }] : [])] });
     return { sound: r.traces[0].slice(Math.round(lead * 48000)), rate: 48000, trouble: r.missed };
   },
 };

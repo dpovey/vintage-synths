@@ -12,6 +12,7 @@ import { step, corners, sine, keyboard, volts, oscillator, hertz, ends, swing, t
 const cents = (a, b) => 1200 * Math.log2(a / b), mean = y => y.reduce((a, v) => a + v, 0) / y.length, sure = r => { if (r.missed) throw Error(`unsettled ${r.missed}`); return r.traces; };
 /** The strength of one frequency in a trace, over whole cycles. */
 const tone = (y, hz, h) => { const n = Math.round(Math.floor(y.length * h * hz) / hz / h), k = y.length - n, m = mean(y.slice(k)); let a = 0, b = 0; for (let i = 0; i < n; i++) { const w = 2 * Math.PI * hz * i * h; a += (y[k + i] - m) * Math.cos(w); b += (y[k + i] - m) * Math.sin(w); } return 2 * Math.hypot(a, b) / n; };
+const part = (s, id) => s.parts.find(p => p.id === id).v;
 const H = 1 / 192000, SHEETS = { early: ['high', 'low'], late: ['lateHigh', 'lateLow'] }, OUT = { 'HIGH-PASS': 'HP OUT', 'LOW-PASS': 'LP OUT' };
 const tap = corners([[0, 0], [1e-3, 0], [1.1e-3, 0.5], [2e-3, 0.5], [2.1e-3, 0]]);
 /** What a filter does by itself after a tap: the last of its sound. */
@@ -35,7 +36,7 @@ const all = {
     const { h, t } = osc(60, 0.02, ['C2.2', 'C1.2', 'R75.1']), o = {}; [o.low, o.high] = ends(t[0]); o.swing = o.high - o.low; o.saw = swing(t[1]); o.sawOut = swing(t[2]); o.gain = o.saw / o.swing;
     const reset = t[0].findIndex((v, i) => i > 10 && t[0][i - 1] < o.low + 0.1 && v > o.low + 0.3); o.reset = 1e6 * h * (t[0].slice(reset - 60, reset + 400).findIndex(v => v > o.high - 0.05) - 60);
     for (const w of ['pulse', 'triangle']) { const y = osc(60, 0.02, ['R75.1'], { set: { 'WAVE 1': w } }).t[0]; o[w] = swing(y); }
-    o.share = o.pulse / o.sawOut; o.threshold = 15 * 22 / 122; o.narrow = 100 * Math.max(0, (o.saw / 2 - o.threshold) / o.saw);
+    o.share = o.pulse / o.sawOut; o.threshold = 15 * part(c.ring, 'R69') / (part(c.ring, 'R69') + part(c.ring, 'R70')); o.narrow = 100 * Math.max(0, (o.saw / 2 - o.threshold) / o.saw);
     // how high the saw would have to be for what was recorded: a narrow pulse of 7.25 % at 131 Hz, and pulses 0.69 to 0.77 of the saw's height
     o.byWidth = o.threshold / (0.5 - 0.0725); o.byHeightLeast = 3 * o.pulse / 0.77; o.byHeightMost = 3 * o.pulse / 0.69; return o;
   },
@@ -48,8 +49,9 @@ const all = {
     const o = {}; for (const kind of ['early', 'late']) for (const [n, f] of [['High', 'HIGH-PASS'], ['Low', 'LOW-PASS']]) { let a = 0, b = 1; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (swing(alone(kind, f, 0.5, m, { seconds: 0.6 }).slice(-4000)) > 0.02) b = m; else a = m; } o[`${kind}${n}`] = 10 * b; } return o;
   },
   range() {
-    const o = {}, at = (kind, k, h, s) => hertz(alone(kind, 'LOW-PASS', k, 1, { h, seconds: s }), h);
+    const o = {}, at = (kind, k, h, s, o) => hertz(alone(kind, 'LOW-PASS', k, 1, { h, seconds: s, ...o }), h);
     for (const kind of ['early', 'late']) { o[`${kind}Low`] = at(kind, 0, 1 / 48000, 2); o[`${kind}High`] = at(kind, 1, 1 / 1536000, 0.03); }
+    o.lateTwin = at('late', 1, 1 / 1536000, 0.03, { values: { kR36: part(c.lateHigh, 'kR17') } });   // with R36 as large as its twin
     // a volt from envelope 2, with its knob full up, near the middle of the range
     for (const kind of ['early', 'late']) { const f = v => hertz(sure(through(SHEETS[kind], { MIXED: tap, EG2: v }, 0.3, ['LP OUT'], { h: 1 / 384000, at: { 'LOW-PASS CUTOFF': 0.4, 'LOW-PASS PEAK': 1, 'LOW-PASS EG2': 1 } }))[0].slice(57600), 1 / 384000); o[`${kind}Volt`] = Math.log2(f(1) / f(0)); } return o;
   },
@@ -71,12 +73,12 @@ const all = {
   },
   generator() {
     const go = (x, shape) => { const s = 3.6 / (20.4 * (1e4 * x + 58) / 10058), h = s / 120000, t = sure(run(netlist([c.generator], {}, { at: { FREQUENCY: x, 'WAVE FORM': shape } }), { seconds: s, h, probes: ['MG', 'MG RECT'], charge: { C22: 0.5 } })); return { hz: hertz(t[0].slice(30000), h), y: t[0].slice(30000), r: t[1].slice(30000) }; };
-    const a = go(0, 0.5), b = go(1, 0.5), l = go(0.5, 0), r = go(0.5, 1), up = g => { let n = 0; for (let i = 1; i < g.y.length; i++) if (g.y[i] > g.y[i - 1]) n++; return 100 * n / g.y.length; };
-    return { slow: a.hz, fast: b.hz, swing: swing(b.y), rect: ends(b.r)[1], one: up(l), other: up(r), differ: 100 * Math.abs(l.hz / r.hz - 1) };
+    const a = go(0, 0.5), b = go(1, 0.5), l = go(0.5, 0), r = go(0.5, 1), sl = go(0, 0), sr = go(0, 1), up = g => { let n = 0; for (let i = 1; i < g.y.length; i++) if (g.y[i] > g.y[i - 1]) n++; return 100 * n / g.y.length; };
+    return { slow: a.hz, fast: b.hz, swing: swing(b.y), rect: ends(b.r)[1], one: up(l), other: up(r), differ: 100 * Math.abs(l.hz / r.hz - 1), slowDiffer: 100 * (Math.max(sl.hz, sr.hz) / Math.min(sl.hz, sr.hz) - 1) };
   },
   hold() {
     const h = 1e-5, r = run(netlist([c.hold], { 'SH IN': 2, CLOCK: corners([[0, 0], [0.1, 0], [0.10001, 5], [0.2, 5], [0.20001, 0], [9, 0]]) }), { seconds: 0.3, h, probes: ['SH OUT'], charge: { sC1: -2 } }), y = sure(r)[0], rise = y.slice(10000);
-    const open = sure(run(netlist([c.hold], { 'SH IN': 1 }), { seconds: 0.01, h, probes: ['CLOCK', 'SH OUT'] })); return { tau: 1e6 * h * rise.findIndex(v => v > 2 - 4 / Math.E), rest: open[0].at(-1), follows: open[1].at(-1), turn: 15 / 11 };
+    const open = sure(run(netlist([c.hold], { 'SH IN': 1 }), { seconds: 0.01, h, probes: ['CLOCK', 'SH OUT'] })); return { tau: 1e6 * h * rise.findIndex(v => v > 2 - 4 / Math.E), rest: open[0].at(-1), follows: open[1].at(-1), turn: 15 * part(c.hold, 'sR9') / (part(c.hold, 'sR6') + part(c.hold, 'sR9')) };
   },
   follower() {
     const go = (level, v, hz = 440) => sure(run(netlist([c.follower], { 'EXT IN': sine(hz, v) }, { at: { 'SIGNAL LEVEL': level, THRESHOLD: 1 } }), { seconds: 0.3, h: 5e-6, probes: ['eIC7b.3', 'ENV', 'AMP OUT'] })).map(y => y.slice(40000)), o = {}, amp = (l, v) => swing(go(l, v)[0]) / 2 / v;

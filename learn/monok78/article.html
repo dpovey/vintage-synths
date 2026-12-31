@@ -111,7 +111,7 @@
 <figure data-sheet="amplifier" data-title="Amplifier and output"><figcaption>One transistor between the filter and SIGNAL OUT. This is the board with the early filters; the later board has its own version of the same circuit, which isn’t drawn.</figcaption></figure>
 
 <h2 id="generator">Modulation generator</h2>
-<p>C22 is filled and emptied through VR26, the WAVE FORM knob. Q17 lets the filling through one side of the knob, and Q18 the emptying through the other. More resistance on a side makes that half of the wave take longer. What one side gains the other loses, so the knob leans the triangle from one saw to the other, and the speed stays the same within {generator.differ:0} %.[^bench] The same knob makes the rectangle narrow or wide. FREQUENCY goes from {generator.slow:2} to {generator.fast:0} Hz.[^bench]</p>
+<p>C22 is filled and emptied through VR26, the WAVE FORM knob. Q17 lets the filling through one side of the knob, and Q18 the emptying through the other. More resistance on a side makes that half of the wave take longer. What one side gains the other loses, so the knob leans the triangle from one saw to the other, and the speed stays the same within {generator.differ:0} % in the middle of FREQUENCY’s range. At its slowest, one end is {generator.slowDiffer:0} % faster than the other.[^bench] The same knob makes the rectangle narrow or wide. FREQUENCY goes from {generator.slow:2} to {generator.fast:0} Hz.[^bench]</p>
 <figure data-sheet="generator" data-title="Modulation generator"><figcaption>The modulation generator, known elsewhere as an LFO. Turn WAVE FORM from end to end.</figcaption></figure>
 
 <h2 id="panel">Patch panel</h2>
@@ -142,12 +142,12 @@
 <figure data-sheet="follower" data-title="Amplifier, envelope follower and trigger"><figcaption>From SIGNAL IN, left, to ENV OUT and TRIG OUT, right. The second, softer note stays below the threshold: turn up THRESHOLD until it triggers too.</figcaption></figure>
 <h3 id="tracker">Pitch</h3>
 <p>A band filter, set by LOW CUT and HIGH CUT, first removes what isn’t the note itself. Then every time the wave crosses zero, up or down, the converter gives one pulse. All pulses are {tracker.width:0} millionths of a second long. Twice as many waves give twice as many pulses, and so twice the average voltage. That is what the MS-20’s oscillators need for an octave, so CV OUT can play them without any conversion. With the trimmer VR2 set for it, a clean sine is right on average within {tracker.a3:1} cents at 220 Hz, and {tracker.a5:0a} cents flat at 880.[^bench]</p>
-<p>The price is in the averaging. Smooth the pulses well and the pitch arrives late; smooth them less and it wavers. LOW CUT sets this too. At 0, a note of 220 Hz comes within half a semitone after {tracker.done:0} ms and wavers by {tracker.waverA3:0} cents each way, but the guitar’s lowest E by {tracker.waverE2:0}. At 10, the converter alone would let the 220 Hz note waver by almost an octave each way, but then the band filter hardly lets it through.[^bench]</p>
+<p>The price is in the averaging. Smooth the pulses well and the pitch arrives late; smooth them less and it wavers. LOW CUT sets this too. At 0, a note of 220 Hz comes within half a semitone after {tracker.done:0} ms and wavers by {tracker.waverA3:0} cents each way, but the guitar’s lowest E by {tracker.waverE2:0}. At 10, the converter alone would let the 220 Hz note waver by almost an octave each way,[^bench] but then the band filter cuts what lies below 2,500 Hz.[^manual p. 2]</p>
 <figure data-sheet="tracker" data-title="Pitch converter"><figcaption>The pitch converter. Watch CV OUT climb from pulse to pulse, then turn up LOW CUT.</figcaption></figure>
 
 <h2 id="listen">Hear the drawings</h2>
 <div id="hear"><div class="steps" role="group" aria-label="Pattern"></div><div class="controls"></div><p class="go"><button type="button" class="play" aria-pressed="false">Play</button><span class="tell" role="status"></span></p></div>
-<p>The mixer, both filters and the amplifier are calculated from the parts above, with your changes. With the later filters, the amplifier has the three resistors and the second transistor of their board. The oscillators’ two saws, the envelope, the modulation generator’s slow sweep and the held steps are generated. The saws are as high as those of a recorded unit appear to be. Every setting is played equally loud, so you hear the difference in tone and not in level. A new setting takes a few seconds to be heard. The pattern is ours.</p>
+<p>The mixer, both filters and the amplifier are calculated from the parts above, with your changes. With the later filters, the amplifier has the parts of their board that differ: four resistors, two capacitors and a second transistor.[^klm] The oscillators’ two saws, the envelope, the modulation generator’s slow sweep and the held steps are generated. The saws are as high as those of a recorded unit appear to be. Every setting is played at the same average level, so you hear the difference in tone and not in loudness; only one that is nearly silent stays softer. VOLUME therefore appears only with the cable from SIGNAL OUT, where it sets how much goes round. A new setting takes a few seconds to be heard. The pattern is ours.</p>
 
 <h2 id="history">History</h2>
 <p>Late in 1977 Fumio Mieda, Korg’s senior engineer, began a series of affordable synthesizers. It was finished by the end of the spring of 1978.[^ball] “At the start of the project, I declared that I would develop several synth models simultaneously within six months. I pushed myself hard”, Mieda recalls, and adds: “There was no time at all for hesitation in planning, design and production.”[^attack] For Hiroaki Nishijima it was the first task at Korg.[^lecture]</p>
@@ -171,7 +171,7 @@
 <article><h4>How far does MASTER TUNE reach?</h4><p class="state">Two semitones each way. Likely</p>
 <p>The specifications say 100 cents each way.[^manual p. 2] The drawn resistors give {pitch.tuneUp:0}.[^bench]</p></article>
 <article><h4>Misprints in the later filter’s drawing</h4><p class="state">Likely</p>
-<p>One trimmer, FC ADJ of the high-pass, has both ends at +15 V and could adjust nothing.[^klm] Its twin in the low-pass goes from +15 to −15 V, and we drew both so. R36 is 3.2 kΩ, which isn’t a value that one could buy; its twin R17 is 8.2 kΩ. That one we left, as it matters only far above hearing.</p></article>
+<p>One trimmer, FC ADJ of the high-pass, has both ends at +15 V and could adjust nothing.[^klm] Its twin in the low-pass goes from +15 to −15 V, and we drew both so. R36 is 3.2 kΩ, which isn’t a value that one could buy; its twin R17 is 8.2 kΩ. That one we left: it only moves the highest cutoff, from about {range.lateTwin:-2} to {range.lateHigh:-2} Hz.[^bench]</p></article>
 </div>
 <h3>The history</h3>
 <div class="cases">
@@ -180,7 +180,7 @@
 <article><h4>Why was the filter changed?</h4><p class="state">Open</p>
 <p>We found no word from Korg. Stinchcombe guesses at the control voltage leaking into the sound, and at the cost of matching the transistors.[^stinchcombe p. 45] The list’s author thinks that it may simply have been a matter of which parts could be had.[^serials]</p></article>
 <article><h4>How many were made?</h4><p class="state">Open</p>
-<p>GreatSynthesizers says more than 20,000.[^great] The list finds serial numbers from 140,001 to 149,999 and a few beyond, and concludes that production “probably stopped at around 10,000”.[^serials] That is the only figure with its evidence shown. Korg’s own 300,000 counts everything with the name, software too.[^history]</p></article>
+<p>GreatSynthesizers says more than 20,000.[^great] The list finds serial numbers only between 140,001 and 149,999, and a few that begin with 439. It concludes that production “probably stopped at around 10,000”.[^serials] That is the only figure with its evidence shown. Korg’s own 300,000 counts everything with the name, software too.[^history]</p></article>
 <article><h4>When did production end?</h4><p class="state">Open</p>
 <p>By 1983 according to Alex Ball,[^ball] Wikipedia,[^wikipedia] Ransom Note[^ransom] and the text of GreatSynthesizers, whose table says 1984.[^great]</p></article>
 <article><h4>Is it on Daft Punk’s “Da Funk”?</h4><p class="state">Open</p>
@@ -188,11 +188,12 @@
 </div>
 
 <h2 id="ours">How Mono-K78 differs</h2>
-<p>Our plug-in calculates its filters from a formula with the diodes’ bend added, not part by part.[^findings F-189] So this page is also a check on it. It differs from the drawings in these points:</p>
+<p>Our plug-in calculates its filters from a formula with the diodes’ bend added, not part by part.[^findings F-775] So this page is also a check on it. It differs from the drawings in these points:</p>
 <ul>
 <li><strong>Range of the cutoffs:</strong> 50 to 15,000 Hz, as Korg’s specifications say. The drawings reach further both ways.</li>
 <li><strong>Where the whistle begins:</strong> at about 8.3 on PEAK with the early filter and 8.7 with the later. The drawings give {begins.earlyLow:1} and {begins.lateLow:1}.[^findings F-768]</li>
 <li><strong>Level of the pulse:</strong> 0.66 of the saw’s height. The drawing gives {waves.share:2}, and a recording 0.69 to 0.77.[^findings F-273]</li>
+<li><strong>Fading notes:</strong> the amplifier follows the envelope evenly, so at 1 V a note is 14 dB down. The drawing gives {amplifier.at1:0a}.[^findings F-769]</li>
 <li><strong>Pitch converter:</strong> also counts zero crossings, and wavers and lags as the drawing does. Its switch PITCH FOLLOW adds a steadier way that the original lacks.[^findings F-259]</li>
 <li><strong>Ours:</strong> one switch for both kinds of filter, and a second plug-in that is played by the track it sits on.</li>
 </ul>

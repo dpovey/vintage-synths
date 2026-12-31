@@ -15,11 +15,15 @@ export function controls({ pick, toss, knobRow }) {
     tracker: () => [pick('Played', [['A, 110 Hz', 110], ['A, 220 Hz', 220], ['A, 880 Hz', 880]], 'play'), knobRow('LOW CUT'), knobRow('CV ADJUST')],
   };
 }
+/** The rms that every setting is played at, and the most that a nearly silent one is made louder. */
+const LOUD = 0.09, MOST = 3;
 export function hear(hear, { state, make, $, knobRow, pick, refresh, ask, changed }) {
   const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'], grid = $('.steps', hear), play = $('.play', hear), tell = $('.tell', hear); let ctx, node, dirty = true, busy = false;
+  // the sound is played at one loudness, so VOLUME is heard only when it sets how much goes round through the cable
+  const volume = knobRow('VOLUME'), show = () => { volume.style.display = state.cable === 'loop' ? '' : 'none'; }; show();
   $('.controls', hear).append(
     pick('Filters', [['Early, KORG35', 'early'], ['Later, LM13600', 'late']], 'filter'), pick('Cable', [['None', 'none'], ['SIGNAL OUT to EXT SIGNAL IN', 'loop'], ['Sample & hold to TOTAL', 'hold']], 'cable'),
-    ...['HIGH-PASS CUTOFF', 'HIGH-PASS PEAK', 'LOW-PASS CUTOFF', 'LOW-PASS PEAK', 'LOW-PASS EG2', 'LOW-PASS MG', 'VCO 1 LEVEL', 'VCO 2 LEVEL', 'VOLUME'].map(knobRow));
+    ...['HIGH-PASS CUTOFF', 'HIGH-PASS PEAK', 'LOW-PASS CUTOFF', 'LOW-PASS PEAK', 'LOW-PASS EG2', 'LOW-PASS MG', 'VCO 1 LEVEL', 'VCO 2 LEVEL'].map(knobRow), volume);
   state.pattern.forEach((p, i) => {
     const sel = make('select', { onchange: () => { p.on = sel.value !== ''; if (p.on) p.note = +sel.value; refresh(); } }, make('option', { value: '', textContent: '–' }), ...[...Array(37).keys()].map(k => make('option', { value: 48 + k, textContent: NAMES[k % 12] + (Math.floor(k / 12) + 3) }))); sel.value = p.on ? p.note : ''; sel.setAttribute('aria-label', `Step ${i + 1}, note`);
     grid.append(make('div', { className: 'step' }, make('span', { textContent: i + 1 }), sel));
@@ -27,10 +31,10 @@ export function hear(hear, { state, make, $, knobRow, pick, refresh, ask, change
   const sound = async () => {
     if (busy) { dirty = true; return; } busy = true; dirty = false; tell.textContent = 'Calculating every part, 192,000 times for each second of sound…';
     const t = performance.now(), r = await ask('listen', state, undefined, 1); busy = false; if (!ctx) return; if (dirty) return sound(); if (r.trouble) { tell.textContent = 'With these values the calculation doesn’t settle. Put a part back.'; return; }
-    const y = r.sound, b = ctx.createBuffer(1, y.length, r.rate), c = b.getChannelData(0); let top = 0; for (const v of y) top = Math.max(top, Math.abs(v)); const g = Math.min(0.9, 0.85 / top), n = y.length; for (let i = 0; i < n; i++) c[i] = y[i] * g * Math.min(1, i / 60, (n - i) / 240);
+    const y = r.sound, b = ctx.createBuffer(1, y.length, r.rate), c = b.getChannelData(0); n = y.length; let top = 0, sum = 0; for (const v of y) { top = Math.max(top, Math.abs(v)); sum += v * v; } const g = Math.min(MOST, LOUD / Math.sqrt(sum / n), 0.9 / top); for (let i = 0; i < n; i++) c[i] = y[i] * g * Math.min(1, i / 60, (n - i) / 240);
     const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(ctx.destination); const at = node ? (ctx.currentTime - node.t0) % b.duration : 0; node?.s.stop(); s.start(0, at); node = { s, t0: ctx.currentTime - at };
     tell.textContent = `${(n / r.rate).toFixed(2)} s of sound, calculated in ${((performance.now() - t) / 1e3).toFixed(1)} s${changed() ? ', with your parts' : ''}.`;
   };
   play.onclick = () => { if (ctx) { ctx.close(); ctx = node = null; play.textContent = 'Play'; play.setAttribute('aria-pressed', false); tell.textContent = ''; return; } ctx = new AudioContext(); play.textContent = 'Stop'; play.setAttribute('aria-pressed', true); sound(); };
-  const now = () => JSON.stringify([state.values, state.at, state.pattern, state.filter, state.cable]); let last = now(); setInterval(() => { const x = now(); if (x !== last) { last = x; if (ctx) sound(); } }, 250);
+  const now = () => JSON.stringify([state.values, state.at, state.pattern, state.filter, state.cable]); let last = now(); setInterval(() => { const x = now(); if (x !== last) { last = x; show(); if (ctx) sound(); } }, 250);
 }

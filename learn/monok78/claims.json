@@ -1,5 +1,5 @@
 {
- "made_from": "7e8970a1c16c0426",
+ "made_from": "3a1b684963fc89b6",
  "keys": {
   "low": 1.0465,
   "second": 2.0954,
@@ -66,6 +66,7 @@
   "earlyHigh": 37992,
   "lateLow": 26.486,
   "lateHigh": 19698,
+  "lateTwin": 18532,
   "earlyVolt": 1.8645,
   "lateVolt": 2.2333
  },
@@ -110,7 +111,8 @@
   "rect": 4.9259,
   "one": 98.722,
   "other": 0.84444,
-  "differ": 0.7886
+  "differ": 0.7886,
+  "slowDiffer": 38.4
  },
  "hold": {
   "tau": 70,
