@@ -7,11 +7,11 @@
   uv run scripts/guitar.py amp IN.wav OUT.wav [--drive DB] [--gain DB]    without --drive the amplifier stays clean
   uv run scripts/guitar.py cut FOLDER       makes demo/guitar-*.wav and scripts/measured/guitar-amp.txt again, from P3_music.zip of the source unpacked in FOLDER
 
-Guitar and amplifier are from Guitar-TECHS (Pedroza, Abreu, Corey and Roman, 2025), CC BY 4.0, https://zenodo.org/records/14963133: a Sire T7, recorded at its output and, at the same time, by
-a microphone some way from the Orange CR-12 it played through. The phrases are cut from that output, before the amplifier, as a pedal hears it; only their last 50 ms are faded.
+Guitar and amplifier are from Guitar-TECHS (Pedroza Villalobos, Taheri, Abreu, Corey and Roman, 2025), CC BY 4.0, https://zenodo.org/records/14963133: a Sire T7, recorded at its output and, at the same time, by
+a microphone at the Orange CR-12 it played through. The phrases are cut from that output, before the amplifier, as a pedal hears it; only their last 50 ms are faded.
 
-The clean amplifier is that Orange's tone: how much louder the microphone heard each pitch than the guitar gave it, averaged over an octave. That takes out the room's reflections, which cut two
-gaps at 1.3 and 4 kHz. The overdrive isn't a model of any amplifier: less bass, one valve-like curve that bends one side sooner than the other, then the same tone.
+The clean amplifier is that Orange's tone: how much louder the microphone heard each pitch than the guitar gave it, averaged over an octave. That fills two narrow
+gaps at 1.3 and 4 kHz, probably reflections on the way to the microphone, which would lie in the wah's range. The overdrive isn't a model of any amplifier: less bass, one valve-like curve that bends one side sooner than the other, then the same tone.
 """
 import argparse
 from pathlib import Path
