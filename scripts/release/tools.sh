@@ -1,11 +1,12 @@
 #!/bin/bash
 # Fetches the tools that build, check and package a release, at the versions in tools.txt, into one folder. Nothing is installed outside it.
 #   scripts/release/tools.sh FOLDER        about 6 GB on a Mac; then export SYNTH_TOOLS=FOLDER
+# ONLY=innosetup fetches that one alone.
 # Run it again to go on after a failure: what is already there is kept. To undo it, delete the folder.
 # On a Mac it also needs Xcode's command line tools, git, python3, Rosetta (for Wine) and rustup, to which it adds three targets. On Windows
 # it runs in Git Bash, with Visual Studio's C++ tools and CMake.
 set -euo pipefail
-(( $# == 1 )) || { sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 1; }
+(( $# == 1 )) || { sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$1/dl"; cd "$1"; T=$(pwd)
 [[ $(uname) == Darwin ]] && os=mac || os=windows
@@ -53,11 +54,12 @@ validator() {
 ids=() bad=0
 while read -r on name sum url; do
   [[ $on == both || $on == "$os" ]] || continue
+  [[ -z ${ONLY:-} || $ONLY == "$name" ]] || continue
   get "$name" "$sum" "$url" & ids+=($!)
 done < <(grep -v '^#' "$here/tools.txt")
-validator > dl/validator.txt 2>&1 & ids+=($!)
+[[ -n ${ONLY:-} ]] || { validator > dl/validator.txt 2>&1 & ids+=($!); }
 for i in "${ids[@]}"; do wait "$i" || bad=1; done
-[[ -e vst3-validator || -e vst3-validator.exe ]] || tail -20 dl/validator.txt
+[[ -n ${ONLY:-} || -e vst3-validator || -e vst3-validator.exe ]] || tail -20 dl/validator.txt
 (( bad == 0 ))
 
 # Inno Setup is a Windows program: on a Mac it goes in a Windows folder of Wine's own
