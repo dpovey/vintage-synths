@@ -105,11 +105,11 @@ def wiper(least):
     """Volts of the trimmer without its load, that let the gates down to so far above what shuts the transistors."""
     gate = HALF - SHUT + least
     return gate - (LOWEST - gate) * TO_WIPER / 3.9e6
-def one_turn(speed, steps=1024, **k):
-    """Turns a second, and a turn of the capacitor's volts and the gates', from the capacitor's lowest."""
-    rough = 2 * 15e-6 * (4.7e3 + speed) * .5 + .15
+def one_turn(speed, steps=1024, made=None, rough=None, **k):
+    """Turns a second, and a turn of the capacitor's volts and the gates', from the capacitor's lowest. `made`: another pedal's oscillator, and `rough` about how long its turn takes."""
+    rough = rough or 2 * 15e-6 * (4.7e3 + speed) * .5 + .15
     end = 4 * rough + .5
-    d = run(turning(speed, **k), f"tran {rough / 4000} {end} 0 {rough / 2000} uic", "v(c) v(gate,half) v(out)")
+    d = run((made or turning)(speed, **k), f"tran {rough / 4000} {end} 0 {rough / 2000} uic", "v(c) v(gate,half) v(out)")
     t = np.linspace(end - 2.7 * rough, end, 40000); c, g, o = (np.interp(t, d[:, 0], y) for y in d.T[1:])
     m = c - (c.max() + c.min()) / 2; up = np.flatnonzero((m[:-1] < 0) & (m[1:] >= 0))
     if len(up) < 2: return 0, None, None, None
@@ -117,14 +117,14 @@ def one_turn(speed, steps=1024, **k):
     c, g, o = (np.interp(at, t, y) for y in (c, g, o)); i = -int(np.argmin(c))
     return 1 / (b - a), np.roll(c, i), np.roll(g, i), np.roll(o, i)
 
-def notches(**k):
-    d = run(net(**k), "ac dec 400 20 20k", "vdb(o)")
+def notches(made=None, **k):
+    d = run((made or net)(**k), "ac dec 400 20 20k", "vdb(o)")
     y = d[:, 1]; i = [n for n in range(1, len(y) - 1) if y[n] < y[n - 1] and y[n] < y[n + 1]]
     return [(float(d[n, 0]), float(y[n])) for n in i], float(y.max())
-def tone(volts, hz=1000, turns=12, wait=.3, steps=300, count=5, **changed):
+def tone(volts, hz=1000, turns=12, wait=.3, steps=300, count=5, made=None, **changed):
     """Volts of the first harmonics that a sine of so many volts peak comes out with."""
     step = 1 / hz / steps
-    d = run(net(source=f"SIN(0 {volts} {hz})", **changed), f"tran {step} {wait + turns / hz} {wait} {step}", "v(o)")
+    d = run((made or net)(source=f"SIN(0 {volts} {hz})", **changed), f"tran {step} {wait + turns / hz} {wait} {step}", "v(o)")
     at = d[0, 0] + np.arange(12000) / 12000 * turns / hz
     return np.abs(np.fft.rfft(np.interp(at, d[:, 0], d[:, 1])))[[turns * k for k in range(1, count + 1)]] / 6000
 
