@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roland TB-303: how it works</title>
+<meta name="claude:search" content="An encyclopedia-style article on the Roland TB-303 bass synthesizer. Its circuits are redrawn as interactive schematics: touch a part to change its value, touch a wire to see its voltage, and hear a pattern calculated from the drawings. With history, numbered references and a section on where the sources disagree.">
 <meta name="description" content="The Roland TB-303's circuits, redrawn so that you can touch every part, change it and see what happens. With its history and sources.">
 <style>/*style*/</style>
 </head>
@@ -15,13 +16,13 @@
 <p class="caption">Our plug-in after it, <a href="https://dpovey.github.io/vintage-synths/bassr81/">Bass-R81</a>, which you can play in a browser.</p>
 <dl>
 <dt>Maker</dt><dd>Roland, Japan</dd>
-<dt>Designer</dt><dd>Tadao Kikumoto[^kikumoto]</dd>
-<dt>Sold</dt><dd>From 1981 or <a href="#disagree">early 1982</a>, for under two years[^sos]</dd>
+<dt>Designer</dt><dd>Tadao Kikumoto[^roland303]</dd>
+<dt>Sold</dt><dd>From 1981 or early 1982, to 1983 or 1984; <a href="#disagree">sources differ</a></dd>
 <dt>Made</dt><dd>10,000 to 20,000; <a href="#disagree">sources differ</a></dd>
-<dt>Price</dt><dd>£215 when announced in the UK;[^emm] $395 in the US[^attack]</dd>
+<dt>Price</dt><dd>£215 expected in the UK;[^emm] $395 in the US[^attack]</dd>
 <dt>Voices</dt><dd>1</dd>
 <dt>Oscillator</dt><dd>Saw or square</dd>
-<dt>Filter</dt><dd>Low-pass, diode ladder, four poles[^stinchcombe]</dd>
+<dt>Filter</dt><dd>Low-pass diode ladder, 24 dB an octave[^stinchcombe]</dd>
 <dt>Envelopes</dt><dd>Two, decay only</dd>
 <dt>Memory</dt><dd>64 patterns of 1 to 16 steps, 7 tracks[^notes p. 1]</dd>
 <dt>Tempo</dt><dd>40 to 300[^notes p. 1]</dd>
@@ -32,15 +33,16 @@
 
 <header>
 <h1>Roland TB-303</h1>
-<p class="lead">The TB-303 Bass Line is a small battery-powered synthesizer with a sequencer, made to stand in for a bass guitarist. It failed at that, sold off cheaply, and gave acid house its sound.[^roland303][^kikumoto] It has one oscillator, one filter, and no way to play it live but its thirteen button-sized keys.</p>
+<p class="lead">The TB-303 Bass Line is a small battery-powered synthesizer with a sequencer, made to stand in for a bass guitarist. It failed at that, sold off cheaply, and gave acid house its sound.[^sos][^roland303] It has one oscillator, one filter, and thirteen button-sized keys.</p>
 </header>
 
 <h2 id="special">What makes it special</h2>
-<p>Four things set it apart, and each is only a handful of parts:</p>
+<p>Five things set it apart, and each is only a handful of parts:</p>
 <ul class="key">
-<li><strong>Accents that climb.</strong> One capacitor remembers the last accents, so a run of them opens the filter further each time. Robin Whittle hears “the cry of a living creature becoming increasingly distressed”.[^whittle] <a href="#control">The circuit</a>.</li>
+<li><strong>Accents that climb.</strong> One capacitor remembers the last accents, so the second and third in a row open the filter further than the first. Robin Whittle hears “the cry of a living creature becoming increasingly distressed”.[^whittle] <a href="#control">The circuit</a>.</li>
 <li><strong>A knob that does two things.</strong> RESONANCE also decides how an accent moves the filter: a sharp stab when it is down, a rounded swoop when it is up. <a href="#control">The circuit</a>.</li>
-<li><strong>Slides that always take the same time.</strong> A semitone or two octaves, a slide is 95 % done after {slide.most} ms.[^bench] <a href="#pitch">The circuit</a>.</li>
+<li><strong>An envelope that reaches down as well as up.</strong> Turn ENV MOD up and the filter also starts lower, by up to {cutoff.modRest:0a} semitones,[^bench] so the sweep stays where the ear notices it. Roland’s service notes explain it at length and call it “a gimmick”.[^notes p. 8] <a href="#control">The circuit</a>.</li>
+<li><strong>Slides that always take the same time.</strong> A semitone or an octave, a slide is 95 % done after {slide.most} ms.[^bench] <a href="#pitch">The circuit</a>.</li>
 <li><strong>A filter that stops just short of whistling.</strong> Kikumoto says that was deliberate: “The one aspect that we consciously limited was self-oscillation with the filter resonance.”[^futuremusic] <a href="#filter">The circuit</a>.</li>
 </ul>
 
@@ -58,83 +60,89 @@
 <g><a href="#amplifier"><rect x="552" y="152" width="130" height="56" rx="4"/><text x="617" y="177">Volume envelope</text><text x="617" y="195" class="v">no knob</text></a></g>
 <text x="225" y="171" class="v">gate</text><text x="225" y="221" class="v hotword">accent</text>
 </svg>
-<p>Sound runs along the top. A processor reads the pattern and sends three things below it: which key, whether the gate is open, and whether the step is accented. The orange lines are the accent’s: it changes the filter’s envelope and adds to the volume.</p>
+<p>Sound runs along the top. A processor reads the pattern and sends out four things: which note, whether it slides, whether it is accented, and the gate, which is the signal that a key is down. The orange lines are the accent’s: it opens the filter further and adds to the volume.</p>
 <p>Below are the five circuits that make the sound, redrawn from page 5 of Roland’s service notes with the values printed there.[^notes p. 5] <strong>Touch a part</strong> to read what it does and to change its value. <strong>Touch a wire</strong> to see its voltage. The curves under each drawing are calculated from the drawing itself, so a changed part changes them, and the grey curve shows how Roland built it. A dotted underline marks a part where we differ from the print or had to choose.</p>
 
 <h2 id="pitch">Pitch and slide</h2>
 <p>The processor sends each note as six bits. Seventeen resistors of 200 kΩ turn them into a voltage, {slide.semitone:1} mV for each semitone and so 1 V for each octave, with the lowest C at {slide.lowC:3} V.[^bench][^notes p. 1]</p>
-<p>During a slide, a switch hangs C35 on this voltage. The resistors, which act as 100 kΩ, must then fill it, and the pitch glides. The voltage covers the same <em>share</em> of what is left in each millisecond, so a long slide moves faster than a short one and both arrive together.</p>
+<p>During a slide, a switch hangs C35 on this voltage. The resistors, which act as 100 kΩ, must then fill it, and the pitch glides. In each millisecond it covers the same <em>share</em> of what is left, so a long slide moves faster than a short one and both arrive together.</p>
 <figure data-sheet="pitch" data-title="Pitch: converter and slide"><figcaption>The converter and the slide. Turn the slide off, or make C35 larger. Left out: IC10’s buffers in front of bits 5 and 6.</figcaption></figure>
 <p>A step marked for a slide keeps its gate open into the next one, which then slides and gets no attack of its own.[^slide]</p>
 
 <h2 id="oscillator">Oscillator</h2>
-<p>C33 is filled in microseconds and emptied at a steady rate: a saw that falls. How fast it empties sets the pitch, and the pair Q26 sets that. A transistor’s current doubles for each 18 mV at its base, so R106 and R100 cut a volt down to about that, and a volt becomes an octave. Over four octaves the calculated error is {pitch.offHigh:0a} cents.[^bench]</p>
+<p>C33 is filled in microseconds and emptied at a steady rate: a saw that falls. How fast it empties sets the pitch, and the pair Q26 sets that. A transistor’s current doubles for each 18 mV at its base, so R106 and R100 cut a volt down to about that, and a volt becomes an octave. Over four octaves it stays within {pitch.offHigh:0a} cents, or hundredths of a semitone, by calculation.[^bench]</p>
 <p>The square is one transistor. The saw overdrives Q8, which is on for part of the cycle and off for the rest. That is why it is not really square: it gets narrower as the pitch goes up, and its top sags.</p>
 <figure data-sheet="oscillator" data-title="Oscillator and square wave"><figcaption>The oscillator and the square’s one transistor. Doubling C33 lowers the pitch by an octave; C10 and C11 shape the square.</figcaption></figure>
 
 <h2 id="filter">Filter</h2>
 <p>Two chains of transistors wired as diodes stand side by side, with capacitors between them. The sound tips the current from one side to the other at the foot. A diode’s resistance falls as its current rises, so more current through the ladder makes it brighter: twice the current, an octave higher.</p>
-<p>Q21 amplifies the difference between the sides, and part of its output returns to the foot of the ladder through RESONANCE. In most filters of the time, enough of that makes a tone by itself. Here it never quite does. At full resonance and full cutoff, each swing keeps {ringing.top} % of the one before; <a href="#filter" data-try='{"fig":"filter","values":{"R110":24000},"at":{"RESONANCE":1,"CUT OFF FREQ":1}}'>raise R110 from 22 to 24 kΩ</a> and it is {ringing.more} %.[^bench]</p>
+<p>Q21 amplifies the difference between the sides, and part of its output returns to the foot of the ladder through RESONANCE. In many synthesizers, enough of that makes the filter sound by itself. Here, by our calculation, it never quite does. With both knobs full up, each swing keeps {ringing.top} % of the one before; <a href="#filter" data-try='{"fig":"filter","values":{"R110":24000},"at":{"RESONANCE":1,"CUT OFF FREQ":1}}'>raise R110 from 22 to 24 kΩ</a> and it is {ringing.more} %.[^bench] It is close enough that some units may differ: at higher cutoffs it depends on a property of the transistors that we had to estimate.[^findings F-603]</p>
 <figure data-sheet="filter" data-title="Filter: the diode ladder"><figcaption>The filter. The ladder is in the middle, from Q12 at its foot to Q22 at its top.</figcaption></figure>
-<p>The coupling capacitors C15, C23, C25 and C27 are part of the sound too: they take resonance away at low cutoffs and thin the bass.[^stinchcombe2]</p>
+<p>C25 and C27, which carry the sound to Q21, shape it too. They take {coupling.bass:0a} dB off the lowest harmonic of a 65 Hz saw,[^bench] and weaken the resonance at low cutoffs. With the other coupling capacitors they make a second, slow resonance near 8 Hz, which Stinchcombe thinks may matter to the sound.[^stinchcombe2]</p>
 
 <h2 id="control">Envelope, accent and cutoff</h2>
-<p>A trigger fills C62 in {decay.trigger:1} ms, and DECAY empties it. That is the filter’s envelope: no attack, no sustain. To a tenth of its height it takes from {decay.min:1} to {decay.max:1} s.[^bench] ENV MOD ends on R61 rather than at zero, so even at its lowest the envelope lifts the cutoff by {cutoff.envLeast} semitones.[^bench]</p>
+<p>A trigger fills C62 in a fraction of a millisecond, and DECAY empties it. That is the filter’s envelope: no attack, no sustain. It falls to a tenth in {decay.min:1} to {decay.max:1} s.[^bench] ENV MOD never turns it off: R61 lets a sixth through, which still lifts the cutoff by {cutoff.envLeast} semitones.[^bench]</p>
 <p>An accent does three things:</p>
 <ol>
 <li>It shorts out DECAY, so the envelope is as short as it can be, whatever the knob says.</li>
 <li>It adds the envelope to the volume, through the ACCENT knob.</li>
 <li>It charges C13 through D24 and R46. C13 empties slowly, so the next accent starts from higher up.</li>
 </ol>
-<p>With RESONANCE down, the filter follows the accent’s envelope and is brightest after {accents.dryWhen} ms. With it up, the filter follows C13 instead, and is brightest after {accents.wetWhen} ms. In a run of accented sixteenths at 130 beats a minute, the second peaks {accents.wetSecond:0} semitones above the first and the sixth {accents.wetLast:0}.[^bench] Whittle described this circuit in 1999 and named it the accent sweep.[^whittle]</p>
+<p>With RESONANCE down, the filter follows the accent’s envelope and is brightest after {accents.dryWhen} ms, before the note can even be heard. With it up, the filter follows C13 instead, and is brightest after {accents.wetWhen} ms. In a run of accented sixteenths at 130 beats a minute, the second peaks {accents.wetSecond:0} semitones above the first and the third {accents.wetThird:0}; then it levels off.[^bench] Whittle named this the accent sweep circuit.[^whittle]</p>
 <figure data-sheet="control" data-title="Gate, envelope, accent and cutoff"><figcaption>From the gate, left, to the ladder’s current, right. Mark more steps as accents and watch C13 climb, or make C13 larger.</figcaption></figure>
 <p>Q10 and Q11 do the last step. The knob sets a current, and each 18 mV from the envelopes doubles it.</p>
 
 <h2 id="amplifier">Amplifier</h2>
-<p>The volume has an envelope of its own, which no knob changes. C42 is emptied at the start of a note and fills slowly through R123. It hardly fades while the gate is open, {volume.after} % is left after 0.45 s,[^bench] so it is the gate that ends a note. The gate opens {decay.open:0} ms late, held back by C72.[^bench]</p>
-<p>An accent adds its envelope to the current that sets the gain. With ACCENT full up that is {volume.louder:0} dB louder by calculation;[^bench] on a recorded TB-303 we measured 7.8.[^findings F-290]</p>
+<p>The volume has an envelope of its own, which no knob changes. C42 is emptied at the start of a note and fills slowly through R123. It hardly fades while the gate is open: {volume.after} % is left after 0.45 s.[^bench] So it is the gate that ends a plain note. An accented one rings on, because the accent’s share goes round the gate:[^slide] 20 ms after the gate has closed, {volume.accentTail:0} % of the current is left, and of a plain note’s nothing.[^bench] The gate opens {decay.open:0} ms late, held back by C72.[^bench]</p>
+<p>An accent adds its envelope to the current that sets the gain. With ACCENT full up that is {volume.louder:0} dB louder by calculation;[^bench] on a recorded TB-303, its knob’s position unknown, we measured 7.8.[^findings F-290]</p>
 <figure data-sheet="amplifier" data-title="Amplifier, volume envelope and output"><figcaption>The volume’s envelope and IC15, then VOLUME and the output. Left out: MIX IN and the headphone amplifier.</figcaption></figure>
 <p>Resonance costs bass: with the knob full up, the lowest harmonic of a 65 Hz saw is {bass.with:0a} dB weaker at the output. Without R122, which sends some of the returning signal there too, it would be {bass.without:0a}.[^bench]</p>
 
 <h2 id="listen">Hear the drawings</h2>
 <div id="hear"><div class="steps" role="group" aria-label="Pattern"></div><div class="controls"></div><p class="go"><button type="button" class="play" aria-pressed="false">Play</button><span class="tell" role="status"></span></p></div>
-<p>This is the filter, envelopes, accent and amplifier drawn above, calculated one part at a time. The saw that goes in is generated, with the ends and slide time calculated for the oscillator. Parts you have changed above are changed here. A new setting takes a few seconds to be heard. The pattern is ours.</p>
+<p>Everything after the oscillator is calculated from the parts above, with your changes. The saw itself is generated, at the voltages and slide time calculated above. A new setting takes a few seconds to be heard. The pattern is ours.</p>
 
 <h2 id="history">History</h2>
-<p>Roland sold the TB-303 with the TR-606 drum machine as a pair, bass and drums in matching silver boxes.[^emm][^roland303] It was for a while marketed as a “computerised bass machine”.[^sos] “The TB-303 was meant to emulate the electric bass guitar sound”, Kikumoto told FutureMusic.[^futuremusic] He also designed the TR-909 drum machine.[^wikipedia]</p>
-<p>The first British preview, in April 1982, found the sounds went “from a reasonably accurate and wooden string bass to much synthier bass runs” and praised the 90-page manual, but warned of “a few seemingly wasteful hours” to learn it.[^emm] In the US the manual came only in Japanese, according to Suddi Raval.[^attack] Production ended in under two years.[^sos][^roland303] Kikumoto recalls “low sales and commercial failure”.[^kikumoto]</p>
+<p>The TB-303 was meant as a partner to the TR-606 drum machine: bass and drums in matching silver boxes.[^emm][^roland303] It was initially marketed as a “computerised bass machine”.[^sos] “The TB-303 was meant to emulate the electric bass guitar sound”, Kikumoto told FutureMusic.[^futuremusic] He also designed the TR-909 drum machine.[^wikipedia]</p>
+<p>A British preview in April 1982 found that the sounds went “from a reasonably accurate and wooden string bass to much synthier bass runs”, and that it took “a few seemingly wasteful hours” to grasp.[^emm] It sold badly and was soon dropped: Kikumoto recalls “low sales and commercial failure”.[^kikumoto]</p>
 <p>Some used it early on. Charanjit Singh played ragas on one in 1982, and Orange Juice’s “Rip It Up” took it into the British top ten in 1983.[^wikipedia]</p>
-<p>In Chicago, Earl “Spanky” Smith bought one for about $40. DJ Pierre recalls: “I started just tweaking knobs and turning stuff.”[^pierre] The tape, as Phuture, went to Ron Hardy at the Music Box, who played it four times in one night until the crowd came round.[^roland303] Trax released it as “Acid Tracks” in 1987.[^wikipedia] Kikumoto’s team heard nothing of it for years: “We did not know anything about ‘Mid-O fever’ in the US and Europe until 1992.”[^kikumoto]</p>
+<p>In Chicago, DJ Pierre’s friend Spanky bought one for about $40. Pierre recalls: “I started just tweaking knobs and turning stuff.”[^pierre] Their tape, under the name Phuture, went to Ron Hardy at the Music Box, who played it four times in one night until the crowd came round.[^roland303] It came out on Trax Records[^roland303] as “Acid Tracks”, in 1987.[^wikipedia] The makers heard late of the craze for their machines, which they called the Mid-O series: “We did not know anything about ‘Mid-O fever’ in the US and Europe until 1992”, says Kikumoto.[^kikumoto]</p>
 <p>To hear the accents at work, Whittle points to Hardfloor’s “Acperience 1”, from 1992.[^whittle]</p>
-<p>Roland’s service notes have a page for shops headed “Preliminary diagnosis”. It asks them to suspect old batteries first, and lists mistakes that owners were likely to report as faults.[^notes p. 7]</p>
+<p>Roland’s service notes have a section for repairers headed “Preliminary diagnosis”. It asks them to suspect old batteries first, and lists mistakes that owners were likely to report as faults.[^notes p. 7]</p>
 
 <h2 id="disagree">Where the sources disagree</h2>
 <p>What each says, what we took, and what decided it.</p>
 <h3>The circuit</h3>
 <div class="cases">
 <article><h4>R110 and R111: 2.2 or 22 kΩ?</h4><p class="state">22 kΩ. Settled</p>
-<p>The service notes print 2.2 kΩ.[^notes p. 5] Roland’s own sketch on the same page shows what a technician should see at Q19: 5.2 to 5.8 V, ringing with a period of 2 ms. We calculated both. With 22 kΩ it is {r110.rightLow:1} to {r110.rightHigh:1} V, ringing at {r110.period:1} ms. With 2.2 kΩ it is {r110.printedLow:1} V and doesn’t ring.[^bench] Stinchcombe reprints Roland’s 2.2 kΩ, but his model amplifies 106 times at this stage,[^stinchcombe2] which takes 22 kΩ; 2.2 kΩ would give a tenth of it.</p><p><button type="button" data-try='{"fig":"filter","values":{"R110":2200,"R111":2200},"at":{"RESONANCE":1,"CUT OFF FREQ":0.5}}'>Try the printed values</button></p></article>
-<article><h4>TUNING: which supply?</h4><p class="state">5.333 V. Settled, with a remainder</p>
-<p>The print has one sign for 12 V and another for 5.333 V, but neither at the top of TUNING.[^notes p. 5] On 12 V, the trimmer for 110 Hz would have to sit at {tuning.twelveTrim} % of its travel, and the knob would reach about {tuning.twelveUp:-2} cents each way. On 5.333 V the trimmer sits at {tuning.refTrim} %, about the middle, and the knob reaches −{tuning.refDown:-1a} to +{tuning.refUp:-1}.[^bench] Roland gives “approx. ±700”,[^notes p. 1] which is still less than that. We don’t know why.</p></article>
+<p>The service notes print 2.2 kΩ.[^notes p. 5] Roland’s own sketch on the same page shows a wave between 5.2 and 5.8 V that rings. With 22 kΩ we get {r110.rightLow:1} to {r110.rightHigh:1} V at Q19, ringing. With 2.2 kΩ it is {r110.printedLow:1} V and doesn’t ring.[^bench] (The sketch’s arrow points behind C14, where the steady voltage is 0, so we take it to mean Q19.) Stinchcombe reprints Roland’s 2.2 kΩ, but his model amplifies 106 times at this stage,[^stinchcombe2] which takes 22 kΩ; 2.2 kΩ would give a tenth of it.</p><p><button type="button" data-try='{"fig":"filter","values":{"R110":2200,"R111":2200},"at":{"RESONANCE":1,"CUT OFF FREQ":0.5}}'>Try the printed values</button></p></article>
+<article><h4>TUNING: which supply?</h4><p class="state">5.333 V. Likely</p>
+<p>The print has one sign for 12 V and another for 5.333 V, but only a short bar at the top of TUNING.[^notes p. 5] On 12 V, the trimmer for 110 Hz would have to sit at {tuning.twelveTrim} % of its travel, and the knob would reach about {tuning.twelveUp:-2} cents each way. On 5.333 V the trimmer sits at {tuning.refTrim} %, about the middle, and the knob reaches −{tuning.refDown:-1a} to +{tuning.refUp:-1}.[^bench] Roland gives “approx. ±700”,[^notes p. 1] which is still less than that. We don’t know why.</p></article>
 <article><h4>RESONANCE’s second half: 50 or 100 kΩ?</h4><p class="state">50 kΩ. Settled</p>
-<p>Whittle writes 100 kΩ.[^whittle] The schematic has 50 kΩ,[^notes p. 5] and the parts list agrees: “50kB x2”.[^notes p. 1]</p></article>
+<p>Whittle writes 100 kΩ.[^whittle] The schematic has 50 kΩ,[^notes p. 5] and the parts list agrees: “50kB x 2”.[^notes p. 8]</p></article>
 <article><h4>Does the filter have three poles or four?</h4><p class="state">Four. Settled</p>
-<p>It is often called an 18 dB filter, which would be three poles. Stinchcombe shows that it has four.[^stinchcombe] Our drawing agrees: it loses {slope.far} dB an octave well above the cutoff. But just above it, where one listens, it is {slope.near} dB,[^bench] which may be where the smaller number comes from.</p></article>
+<p>A pole takes off 6 dB an octave. The filter is often called an 18 dB one, which would be three. Stinchcombe shows that it has four, though the full slope begins late.[^stinchcombe] Our drawing agrees: it loses {slope.near} dB in the first octave above 500 Hz, and {slope.far} dB an octave well above that.[^bench]</p></article>
 <article><h4>How wide is the square?</h4><p class="state">Open</p>
-<p>At the C of 65 Hz our calculation gives {waves.widthLow} % at the oscillator. Two recorded TB-303s have 47 to 48 % at their outputs.[^findings F-290, F-391] Roland’s sketch gives no width.[^notes p. 5] Both agree that it narrows as the pitch rises.</p></article>
+<p>At the C of 65 Hz our calculation gives {waves.widthLow} % at the oscillator. An earlier simulation of ours gave 48 %,[^findings F-178] and two recorded TB-303s have 47 to 48 % at their outputs.[^findings F-290, F-391] By calculation it narrows as the pitch rises, to {waves.widthHigh} % two octaves up; we have no recording to compare.</p></article>
 <article><h4>How high is the saw?</h4><p class="state">Open</p>
 <p>Roland’s sketch shows it from 5.5 to 12 V.[^notes p. 5] We calculate {waves.sawLow:1} to {waves.sawHigh:1} V.[^bench] C33 can’t quite reach 12 V, as Q27 and Q25 stand in between. The sketch may be rounded.</p></article>
 </div>
 <h3>The history</h3>
 <div class="cases">
-<article><h4>1981 or 1982?</h4><p class="state">Both, probably</p>
-<p>Roland and Sound On Sound say 1981;[^roland303][^sos] Attack Magazine and FutureMusic 1982.[^attack][^futuremusic] The two papers from the time that we could read are both from 1982: the service notes, a first edition, are dated 19 February,[^notes p. 1] and in April a reviewer had just seen “the only 303 in the U.K.”[^emm] We found nothing from 1981 to show when it went on sale in Japan.</p></article>
+<article><h4>1981 or 1982?</h4><p class="state">Open</p>
+<p>Roland and Sound On Sound say 1981;[^roland303][^sos] Attack Magazine and FutureMusic 1982.[^attack][^futuremusic] What we could read from the time is from 1982. The service notes, a first edition, are dated 19 February.[^notes p. 1] In April, a reviewer called it “new” at the recent Frankfurt fair, and had seen what was then “the only 303 in the U.K.”[^emm] It may have been on sale in Japan earlier; we found nothing from 1981 to show it.</p></article>
 <article><h4>How many were made?</h4><p class="state">Open</p>
-<p>Roland says about 10,000.[^roland303] So does DJ TechTools.[^techtools] Sound On Sound reports a rumour of nearly 20,000.[^sos] None gives a source.</p></article>
+<p>Roland, the maker, says about 10,000,[^roland303] and so does DJ TechTools.[^techtools] Sound On Sound reports a rumour of nearly 20,000.[^sos] None says how it knows.</p></article>
+<article><h4>Was it meant to sound like a bass guitar?</h4><p class="state">Yes. Settled</p>
+<p>Attack Magazine says that Roland “had no intentions on making this sound like a real bass guitar”.[^attack] Its designer says that it “was meant to emulate the electric bass guitar sound”.[^futuremusic] We take the designer’s word.</p></article>
+<article><h4>Was there an English manual?</h4><p class="state">Yes. From when is open</p>
+<p>Attack Magazine says that the US got one in Japanese only.[^attack] FutureMusic says that a 90-page manual followed a year later.[^futuremusic] But a British reviewer had read “the detailed 90-page owner’s manual” by April 1982.[^emm]</p></article>
+<article><h4>When did production end?</h4><p class="state">Open</p>
+<p>Wikipedia, Attack Magazine and DJ TechTools say 1984.[^wikipedia][^attack][^techtools] Roland and Sound On Sound say that it lasted under two years,[^roland303][^sos] which from 1981 would be 1983.</p></article>
 <article><h4>Which drum machine did Charanjit Singh use?</h4><p class="state">Open</p>
 <p>A TR-808 according to Wikipedia,[^wikipedia] a TR-606 according to DJ TechTools.[^techtools]</p></article>
 <article><h4>Who produced “Acid Tracks”?</h4><p class="state">Told differently</p>
-<p>Marshall Jefferson is often credited. DJ Pierre says that he mixed it and “didn’t add any new sounds to it”.[^pierre]</p></article>
+<p>Wikipedia names Marshall Jefferson.[^acidtracks] DJ Pierre says that he mixed it and “didn’t add any new sounds to it”.[^pierre]</p></article>
 </div>
 
 <h2 id="ours">How Bass-R81 differs</h2>
@@ -149,9 +157,10 @@
 <h2 id="checked">How this page was checked</h2>
 <ul>
 <li>The connections in the calculation are read off the drawing: if a wire is drawn wrong, it is calculated wrong.</li>
-<li>The page’s calculation was compared with ngspice, a widely used circuit simulator, on the same parts. What differed was 75 dB below the sound in the filter and 47 dB below the envelopes, and under a cent in pitch.</li>
-<li>The service notes’ own test points were compared: the pitch voltage, 110 Hz at the key A, the filter’s ringing, and the decay times.</li>
-<li><strong>Not checked:</strong> we have no TB-303 to measure. Transistor gains, the two field-effect transistors’ curves and the inside of the BA662A are typical values or ideal, as the parts’ notes say. Andy Sloane measured the filter of a self-built x0xb0x, a copy of these circuits, and found it close to Stinchcombe’s kind of formula plus the coupling capacitors.[^a1k0n]</li>
+<li>The page’s calculation was compared with ngspice, a widely used circuit simulator, on the same parts. They differed by a 6,000th of the sound in the filter, a 200th of the envelopes, and under a cent in pitch.</li>
+<li>It gives what the service notes say a technician should find: the pitch voltages, the level at Q19, and decays of {decay.min:2} and {decay.max:1} s for Roland’s 0.2 and 2.5. The pitch of 110 Hz and the filter’s 500 Hz are set by trimmers, so they prove nothing.</li>
+<li>A second reader compared all 205 parts and their connections with Roland’s print.</li>
+<li><strong>Not checked:</strong> we have no TB-303 to measure. The transistors’ gain and Early voltage, the two field-effect transistors’ curves and the inside of the BA662A are typical values or ideal, as the parts’ notes say. Andy Sloane measured the filter of a self-built x0xb0x, a copy of these circuits, and found it close to Stinchcombe’s kind of formula plus the coupling capacitors.[^a1k0n]</li>
 </ul>
 
 <h2 id="references">References</h2>

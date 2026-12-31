@@ -12,7 +12,7 @@ TB-303, in [`learn/bassr81`](../learn/bassr81/article.html); `node learn/build.m
 | What makes it special | three or four things, each linked to the circuit that does it |
 | Circuits | our own drawing of the service manual's, one for each block. Touch a part to read what it does and change it; touch a wire to see its voltage |
 | Hear the drawings | a phrase calculated from the drawings, with the reader's changes |
-| History | only what a source that we opened says. Quotes are short and exact |
+| History | only what a source that we opened says. Quotes are short and exact. Papers from the time and people who were there come before later articles; Wikipedia only where nothing better was found |
 | Where the sources disagree | what each says, what we took, what decided it, and whether it is settled or open |
 | How ours differs, how it was checked | including what was not checked |
 | References | numbered, by first use, with the page where one is needed |
@@ -23,14 +23,23 @@ No scans, pictures or passages from a manual: facts and our own drawings only.
 
 - **The drawing is the netlist.** Connections follow from where wires touch, so what is seen is what is calculated. `learn/checks/faults.mjs` finds loose ends, shorts and words on top of each other.
 - **Two simulators.** The page's own solver is compared with ngspice (`learn/checks/against_ngspice.mjs`).
-- **The manual's test points.** Its adjustment section says what a technician should measure. The drawing must give that.
+- **The manual's test points.** The manual says what a technician should measure. The drawing must give that. A figure that a trimmer sets proves nothing.
 - **Calculated numbers aren't typed.** `claims.mjs` works them out, and the build puts them in the text. `CHECK=1` fails if they are out of date.
 - **The build fails** on a reference that isn't defined or isn't used, and on a link that goes nowhere.
 - **A second reader** compares each drawing with the scan, and each sentence with its source.
 
-The trial shows why the last three matter. The scan prints two resistors at a tenth of what the test points need, and leaves out which supply a knob is on. A sentence of ours had credited a value to a source that prints the other one.
+The trial shows why the test points and the second reader matter. The print has two resistors at a tenth of what its own test point needs. The second reader found an amplifier's inputs the wrong way round and about twenty sentences to correct, some credited to the wrong source.
+
+## Risks
+
+- **No originals to measure.** Transistor values are typical ones, and some verdicts hang on them. The article says which.
+- **Scans that can't be read.** Then a value is decided by elimination or by a test point, and marked.
+- **Sources that vanish.** We keep a copy for checking, outside the repository.
+- **Articles that go out of step** when a finding changes. Calculated numbers can't; sentences can, so a finding that changes one names it under "Affects".
 
 ## Three kinds of synth
+
+The names are our plug-ins'; [names.md](names.md) has the originals.
 
 | Kind | What the circuit part shows | Which |
 |---|---|---|

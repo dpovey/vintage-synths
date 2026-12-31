@@ -70,7 +70,7 @@ const all = {
     for (const [k, res] of [['dry', 0], ['wet', 1]]) {
       const r = control(list, [[0.049, 1]], { ...knobs, RESONANCE: res }, 0.05 + 6 * s, ['Q11.2', 'Q9.3', 'VR4b.2']), i = r.traces[0].map((v, n) => amps(v, r.traces[1][n]));
       const top = list.map(([a]) => { const part = Array.from(i.slice(Math.round(a / H), Math.round((a + s) / H))), m = max(part); return [m, part.indexOf(m) * H * 1e3]; });
-      o[`${k}Second`] = cents(top[1][0], top[0][0]) / 100; o[`${k}Last`] = cents(top[5][0], top[0][0]) / 100; o[`${k}When`] = top[0][1];
+      o[`${k}Third`] = cents(top[2][0], top[0][0]) / 100; o[`${k}Second`] = cents(top[1][0], top[0][0]) / 100; o[`${k}Last`] = cents(top[5][0], top[0][0]) / 100; o[`${k}When`] = top[0][1];
     }
     const plain = control([[0.05, 0.12]], [], { ...knobs, RESONANCE: 0 }, 0.15, ['Q11.2', 'Q9.3']), acc = control([[0.05, 0.12]], [[0.049, 1]], { ...knobs, RESONANCE: 0 }, 0.15, ['Q11.2', 'Q9.3']);
     const m = r => max(r.traces[0].map((v, n) => amps(v, r.traces[1][n]))); o.up = cents(m(acc), m(plain)) / 100; return o;
@@ -79,6 +79,8 @@ const all = {
     // the control pin's current, from its voltage: a diode of two junctions
     const pin = v => 1e-14 * (Math.exp(v / 0.0517) - 1) * 1e6, o = {};
     for (const [k, a] of [['plain', []], ['accent', [[0.049, 1]]]]) { const r = control([[0.05, 0.5]], a, knobs, 0.5, ['IC15.3']); o[k] = max(r.traces[0].slice(2500).map(pin)); if (k === 'plain') { const y = Array.from(r.traces[0], pin); o.after = y.at(-1) / o.plain * 100; } }
+    // what is left of the current 20 ms after the gate has closed: an accent goes round the gate
+    for (const [k, a] of [['plainTail', []], ['accentTail', [[0.049, 1]]]]) { const r = control([[0.05, 0.09]], a, { ...knobs, ACCENT: 1 }, 0.13, ['IC15.3', 'GATE']), shut = r.traces[1].findLastIndex(v => v > 6), y = Array.from(r.traces[0], pin); o[k] = 100 * y[shut + 1000] / max(y); }
     o.louder = 20 * Math.log10(o.accent / o.plain); return o;
   },
   cutoff() {
@@ -87,6 +89,13 @@ const all = {
     o.modRest = cents(rest({ 'ENV MOD': 1 }), o.mid) / 100;
     const peak = m => { const r = control([[0.02, 0.1]], [], { ...at, 'ENV MOD': m }, 0.1, ['Q11.2', 'Q9.3']); return max(r.traces[0].map((v, n) => amps(v, r.traces[1][n]))) * 1e6; };
     o.envLeast = cents(peak(0), o.mid) / 100; o.envMost = cents(peak(1), rest({ 'ENV MOD': 1 })) / 100; return o;
+  },
+  coupling() {
+    // C25 and C27 as they are and a hundred times as large, so that they pass everything: the lowest harmonic, and a swing's share of the one before at the lowest cutoff
+    const at = { RESONANCE: 1, 'CUT OFF FREQ': 0, 'ENV MOD': 0, DECAY: 0, ACCENT: 0 }, h = 1 / 96000, o = {};
+    const bass = big => { const hz = 64, lead = big ? 1.5 : 0.1, n = Math.round(1 / hz / h) * 2, y = voice({ WAVE: step(t => 10.8 - 5.1 * ((t * hz) % 1)) }, lead + n * h + 1e-4, ['OUT'], { h, values: big ? { C25: 1e-5, C27: 1e-5 } : {}, at: { ...at, RESONANCE: 0, 'CUT OFF FREQ': 0.5 } }).traces[0], k = Math.round(lead / h);
+      let a = 0, b = 0; for (let i = 0; i < n; i++) { const w = 2 * Math.PI * hz * i * h; a += y[k + i] * Math.cos(w); b += y[k + i] * Math.sin(w); } return 20 * Math.log10(Math.hypot(a, b) / n); };
+    o.bass = bass(false) - bass(true); return o;
   },
   bass() {
     // the lowest harmonic of a saw at 65 Hz at the output: what RESONANCE takes from it, with R122 and without

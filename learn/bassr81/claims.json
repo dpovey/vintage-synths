@@ -51,9 +51,11 @@
   "trigger": 0.1
  },
  "accents": {
+  "dryThird": 4.9903,
   "drySecond": 3.7755,
   "dryLast": 5.5988,
   "dryWhen": 1.22,
+  "wetThird": 5.8957,
   "wetSecond": 4.901,
   "wetLast": 6.1315,
   "wetWhen": 29.1,
@@ -63,6 +65,8 @@
   "plain": 45.677,
   "after": 79.426,
   "accent": 116.03,
+  "plainTail": 7.8787e-11,
+  "accentTail": 28.734,
   "louder": 8.0976
  },
  "cutoff": {
@@ -74,8 +78,11 @@
   "envLeast": 9.9412,
   "envMost": 62.931
  },
+ "coupling": {
+  "bass": -4.2861
+ },
  "bass": {
-  "with": -10.215,
+  "with": -10.214,
   "without": -17.034
  },
  "slope": {

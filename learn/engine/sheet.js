@@ -1,7 +1,7 @@
 // A drawing that is its own netlist. Parts have places, wires have points, and what is connected follows from where they touch:
 // ends on ends, or an end on a wire. Wires that only cross don't touch. So what is drawn is what is calculated.
 //
-// Places are in grid units. Turned: 'v' (default) or 'h'; mx mirrors left and right.
+// Places are in grid units. Turned: 'v' (default) or 'h'; mx mirrors left and right; up has an amplifier's inputs the other way round.
 
 const PINS = {
   R: [[0, -2], [0, 2]], P: [[0, -2], [2, 0], [0, 2]], Q: [[1, -2], [-2, 0], [1, 2]], J: [[1, -2], [-2, 0], [1, 2]],
@@ -12,7 +12,7 @@ PINS.C = PINS.D = PINS.R;
 export function pins(p) {
   let q = PINS[p.t];
   if (p.t === 'Q' && p.pnp) q = [q[2], q[1], q[0]];
-  if (p.t === 'A' && p.up) q = [q[1], q[0], q[2]];
+  if ((p.t === 'A' || p.t === 'G') && p.up) q = [q[1], q[0], ...q.slice(2)];
   if (p.t === 'S' && p.turn === 'v') q = [[0, -2], [0, 2], [-2, 0]];
   else if (p.turn === 'h') q = q.map(([x, y]) => [y, -x]);
   if (p.back) q = [q[1], q[0], ...q.slice(2)];
