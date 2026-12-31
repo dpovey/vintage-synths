@@ -9,14 +9,16 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # more at a time would take the Mac from whoever works on it
-AT_ONCE = 6
+AT_ONCE = min(6, int(os.environ.get("SYNTH_CORES", 6)))
+# a run that hangs ends itself after so many seconds of processor time, also when nobody is left to end it
+SECONDS = 1200
 
 def run(net, control, columns):
     """The columns that `wrdata` gives for `columns` after these commands, time or frequency first."""
     with tempfile.TemporaryDirectory() as d:
         d = pathlib.Path(d)
         (d / "a.cir").write_text(f"{net}\n.control\nset wr_singlescale\n{control}\nwrdata out.data {columns}\nquit\n.endc\n.end\n")
-        done = subprocess.run(["ngspice", "-b", "a.cir"], cwd=d, capture_output=True, text=True)
+        done = subprocess.run(["sh", "-c", f"ulimit -t {SECONDS}; exec ngspice -b a.cir"], cwd=d, capture_output=True, text=True)
         try: return np.loadtxt(d / "out.data", ndmin=2)
         except (OSError, ValueError): sys.exit(done.stdout[-3000:] + done.stderr[-2000:])
 

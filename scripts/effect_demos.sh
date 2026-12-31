@@ -123,6 +123,24 @@ with wave.open(sys.argv[1], "wb") as w:
 P
 keep $W/drive-guitar.wav drivepc79-guitar
 
+# Flange-Eh78: the plucked string as it is, with a slow sweep, a quick and narrow one, and none; then the three chords as they are, and with a slow sweep and much COLOR. The website cuts it into equal parts
+flange() { host Flange-Eh78 aufx:Fl78 set Rate=$2 set Range=$3 set Color=$4 set Mode=$5 feed $1 run ${7:-6.6} wav $W/$6.wav; }
+flange target/sounds/guitar.wav 0.4 0.8 0.6 0 flange1
+flange target/sounds/guitar.wav 0.9 0.3 0.4 0 flange2
+flange target/sounds/guitar.wav 0.4 0.15 0.8 1 flange3
+flange $W/saws.wav 0.3 0.9 0.9 0 flange4
+python3 - $W/flange.wav $W/{string,flange1,flange2,flange3,chords,flange4}.wav <<'P'
+import sys, wave
+with wave.open(sys.argv[1], "wb") as w:
+    w.setparams((2, 2, 48000, 0, "NONE", ""))
+    for f in sys.argv[2:]: w.writeframes(wave.open(f).readframes(10**9))
+P
+keep $W/flange.wav flangeeh78-settings
+# the guitar: a slow and wide sweep under the chords, more COLOR for the lead
+flange demo/guitar-chords.wav 0.4 0.8 0.6 0 flange-chords 8
+flange demo/guitar-lead.wav 0.4 0.8 0.8 0 flange-lead 8
+guitar flangeeh78-guitar $W/flange-{chords,lead}.wav 0
+
 # Tape-70: a bass phrase from Mono-R82, two bars at 120 bpm, and the "gulp" before its notes. It is recorded and turned round, played into
 # our reverb, and that is recorded and turned round again; then it is set 40 ms early against the dry phrase.
 P=(ctl '{"cmd":"patch","name":"Tape Bass","values":{"saw":0.9,"pulse":0.5,"sub":0.6,"range":2,"cutoff":0.42,"resonance":0.25,"env_amt":0.35,"attack":0.002,"decay":0.35,"sustain":0.25,"release":0.08,"volume":0.8}}')

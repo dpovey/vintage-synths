@@ -154,7 +154,9 @@ What may move is any argument of `net`. It says which of them the points don't s
 
 Where there is a recording of a real one, hold it against that before its manual says how near it is: `fxmatch.py pair` for what differs by band, level and time, and `movement` for what moves by itself.
 
-A pedal in a box can take the panel style `STOMP`: give it a colour, up to four knobs and a foot switch.
+A pedal in a box can take the panel style `STOMP`: give it a colour, up to four knobs, a foot switch and, if it has one, a small switch with two positions.
+
+**A delay chip** needs no circuit: [`bucket.rs`](bucket-brigade.md) has four, by their data sheets. What is round it is a circuit, and it gets the chip's output as a source.
 
 Besides [what every plug-in needs](../CONTRIBUTING.md#to-add-a-synth-or-an-effect): its demo in `scripts/effect_demos.sh` (a guitar pedal's has a real guitar, clean and overdriven, by the function `guitar` there), its checks beside Phase-Se68's in `scripts/check.sh`, its name in [names](names.md), its row in [the list](next-effects.md), and a line in the notes of the next release. In a demo, change a switch between two notes and not within one: it clips or clicks otherwise.
 

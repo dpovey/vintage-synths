@@ -44,10 +44,12 @@ impl Chip {
     /// One of the two halves of a Reticon SAD1024; also an SAD512. Its loss is from the curve at 1 MHz; what is left at a slow clock, and the noise, are assumed. The gain is that
     /// without a load, behind 900 ohms.
     pub const SAD1024: Self = Self { stages: 512, gain: 1.254, window: 1.886, corner: 3, lean: 0.0, spill: [0.05, 0.36], hiss: 0.35e-3 };
-    /// Panasonic's of 1024 stages, at 15 V. The MN3207 has as many.
+    /// Panasonic's of 1024 stages, at 15 V.
     pub const MN3007: Self = Self { stages: 1024, gain: 1.04, window: 3.312, corner: 5, lean: 0.0058, spill: [0.1, 0.0], hiss: 0.39e-3 };
     /// 4096 stages, at 15 V.
     pub const MN3005: Self = Self { stages: 4096, gain: 1.13, window: 2.487, corner: 11, lean: 0.0052, spill: [0.11, 0.0], hiss: 0.6e-3 };
+    /// 1024 stages, at 5 V. At 9 V its window is about twice as wide: `Chip { window: 1.9, ..Chip::MN3207 }`.
+    pub const MN3207: Self = Self { stages: 1024, gain: 1.2, window: 0.971, corner: 5, lean: 0.0166, spill: [0.13, 0.0], hiss: 0.17e-3 };
     /// 512 stages, at 5 V.
     pub const MN3204: Self = Self { stages: 512, gain: 1.01, window: 1.376, corner: 5, lean: 0.0134, spill: [0.08, 0.0], hiss: 0.17e-3 };
 
