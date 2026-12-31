@@ -40,8 +40,8 @@ Bx{name}c 0 i{name} I={amps}*max(1+(({SUPPLY}-v(i{name}))/{SUPPLY - low}-1)*50,0
 Ex{name} {out} 0 i{name} 0 1
 """
 
-def net(source="AC 1", above=.1, stage=22e3, feedback=None, beta=BETA, shut=SHUT, gain=100, zener=ZENER, farads=47e-9, shuts=None, ideal=False, **amp):
-    """From the jack to the socket, with the gates held `above` what shuts the transistors. `shuts`: what shuts each of the four, if they aren't alike."""
+def net(source="AC 1", above=.1, stage=22e3, feedback=None, beta=BETA, shut=SHUT, gain=100, zener=ZENER, farads=47e-9, shuts=None, ideal=False, first=False, **amp):
+    """From the jack to the socket, with the gates held `above` what shuts the transistors. `shuts`: what shuts each of the four, if they aren't alike. `ideal`: the stages' op-amps have no limits; `first`: nor has the follower before them."""
     text = f"""* the sound
 .options temp=26.826 tnom=26.826
 .model q pnp(IS=1e-14 BF={gain} BR=4)
@@ -59,7 +59,7 @@ C10 gate half 47n
 R1 in a 10k
 C1 a b 10n
 R2 b half 470k
-{chip('1', 'b', 's0', 's0', **amp)}"""
+{chip('1', 'b', 's0', 's0', first, **amp)}"""
     for i in range(4):
         text += f"""Ra{i} s{i} m{i} 10k
 Rb{i} m{i} s{i + 1} 10k
@@ -184,14 +184,14 @@ def firm():
     for (v, a, z), (n, top) in zip(jobs, together(lambda v, a, z: notches(above=a, zener=z, ideal=True, **VERSIONS[v]), jobs)): print(f"  {v}, gates {a} V, zener {z:.0f} ohms: {[(round(x), round(y, 1)) for x, y in n]}, most {top:.2f} dB")
 
 def tested():
-    """What crates/synth-dsp/src/fx/ninety_tests.rs holds the solver against."""
+    """What crates/synth-dsp/src/fx/ninety_tests.rs holds the solver against. No op-amp has limits here: up to 2 V the first one doesn't come near its own, whose hard corners can bring ngspice to a halt."""
     where = [(v, a) for v in VERSIONS for a in (.02, .15)]
-    curves = together(lambda v, a: run(net(above=a, ideal=True, **VERSIONS[v]), "ac dec 100 10 100k", "vdb(o)"), where)
+    curves = together(lambda v, a: run(net(above=a, ideal=True, first=True, **VERSIONS[v]), "ac dec 100 10 100k", "vdb(o)"), where)
     print("// the later version or not, the gates' volts above what shuts, and dB at 30, 100, 300, 1000, 3000 and 8000 Hz")
     for (v, a), d in zip(where, curves): print(f"    ({str(v == 'block').lower()}, {a}, {[round(float(np.interp(np.log(f), np.log(d[:, 0]), d[:, 1])), 2) for f in (30, 100, 300, 1000, 3000, 8000)]}),")
     jobs = [(v, a, hz, x) for v, a in where for hz, x in ((200, .3), (1000, .1), (1000, .5), (1000, 1), (1000, 2), (3000, 1))]
     print("// the same, hertz and volts in; volts of the first harmonic, and the second to the fifth below it")
-    for (v, a, hz, x), y in zip(jobs, together(lambda v, a, hz, x: tone(x, hz, wait=.4, turns=6, above=a, ideal=True, **VERSIONS[v]), jobs)):
+    for (v, a, hz, x), y in zip(jobs, together(lambda v, a, hz, x: tone(x, hz, wait=.4, turns=6, above=a, ideal=True, first=True, **VERSIONS[v]), jobs)):
         print(f"    ({str(v == 'block').lower()}, {a}, {hz}.0, {float(x)}, [{y[0]:.4f}, {', '.join(f'{z:.1f}' for z in db(y[1:] / y[0]))}]),")
     speeds_()
 def speeds_():
@@ -202,7 +202,7 @@ def speeds_():
 def wiring():
     for name, test in (("script", "older"), ("block", "later")):
         mine = spice.ours("synth-dsp", f"fx::ninety::tests::netlist_of_the_{test}_version")
-        print(f"\n{name}:"); spice.compare(net(above=.1, ideal=True, **VERSIONS[name]), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vcc", "z", "w", "c"))
+        print(f"\n{name}:"); spice.compare(net(above=.1, ideal=True, first=True, **VERSIONS[name]), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vcc", "z", "w", "c"))
     print("\nthe oscillator:"); mine = spice.ours("synth-dsp", "fx::ninety::tests::netlist_of_the_oscillator")
     spice.compare(turning(500e3), mine, inputs=("vcc", "half", "w"))
 
