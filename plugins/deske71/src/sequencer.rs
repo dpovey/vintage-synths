@@ -92,11 +92,19 @@ pub struct Sequencer {
 
 impl Sequencer {
     pub fn new(sr: f32) -> Self {
+        Self::with(Arc::default(), sr)
+    }
+    fn with(tape: Arc<Tape>, sr: f32) -> Self {
         Self {
-            sr, tape: Arc::default(), count: 0, going: 0, fresh: true, phase: 0.0, layers: [Layer { on: None, first: MIDDLE, second: MIDDLE, dip: 0 }; 4], open: None,
+            sr, tape, count: 0, going: 0, fresh: true, phase: 0.0, layers: [Layer { on: None, first: MIDDLE, second: MIDDLE, dip: 0 }; 4], open: None,
             key: false, pulse: 0, tempo: 120.0, beat: 0.0, playing: false, line: 0, jumped: true,
             by: (None, false, false), length: COUNTS, version: None,
         }
+    }
+    /// As a new one with this tape in it, without taking memory.
+    pub fn renew(&mut self) {
+        self.close();
+        *self = Self::with(self.tape.clone(), self.sr);
     }
     pub fn count(&self) -> u16 {
         self.count

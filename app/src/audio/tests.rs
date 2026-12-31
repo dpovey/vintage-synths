@@ -84,6 +84,24 @@ fn every_synth_plays_without_allocating() {
 }
 
 #[test]
+fn a_reset_does_not_allocate() {
+    for e in synths::ALL {
+        let mut s = Synth::new(&e.synth);
+        s.activate(48000.0);
+        s.start();
+        let (mut l, mut r) = ([0.0; 512], [0.0; 512]);
+        s.process(&[[0x90, 48, 100], [0x90, 55, 100]], &mut l, &mut r);
+        // as a host's: the wrapper resets the synth when processing starts again
+        s.stop();
+        COUNT.set(Some(0));
+        s.start();
+        assert_eq!(COUNT.take(), Some(0), "{} allocated", e.id);
+        s.process(&[], &mut l, &mut r);
+        assert!(l.iter().chain(&r).all(|x| *x == 0.0), "{} sounds on", e.id);
+    }
+}
+
+#[test]
 fn changing_synth_leaves_no_note_behind() {
     let mut b = Bench::new();
     for e in synths::ALL {

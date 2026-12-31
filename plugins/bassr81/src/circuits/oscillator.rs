@@ -109,6 +109,11 @@ impl Oscillator {
         }
         sum / self.h
     }
+    pub fn settle(&mut self) {
+        self.steps.reset();
+        self.down.reset();
+        (self.fallen, self.rising) = (0.0, -1.0);
+    }
     /// Gives C17 the wave's mean, as `bass_filter::Loaded::rest` does.
     pub fn rest(&mut self, volts: f64) {
         self.steps.charge(self.c17, 0, volts);

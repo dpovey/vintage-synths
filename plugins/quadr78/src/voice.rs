@@ -351,6 +351,17 @@ impl Engine for Poly {
         self.step = None;
         self.voices.iter_mut().for_each(Voice::release);
     }
+    fn reset(&mut self) {
+        self.voices = std::array::from_fn(Voice::new);
+        (self.assign, self.mode) = (Assigner::new(VOICES, Assign::Rotate), Mode::Keys(Assign::Rotate));
+        (self.arp, self.step, self.fresh_keys) = (OctaveArp::new(ARP_OCTAVES, HIGHEST, 0x3c6e_f372), None, 0);
+        // where the pedal is, the next note finds out
+        self.holding = false;
+        (self.lfo, self.phrase_s, self.trigger, self.clock) = (Lfo::new(1), 0.0, 0.0, Clock::default());
+        (self.noise, self.sh) = (Noise::new(0x2545_f491), SampleHold::default());
+        (self.smooth, self.dec, self.idle_s) = (Smooth::new(self.sr), Default::default(), f32::MAX);
+        self.chorus.renew();
+    }
     fn transport(&mut self, t: &Transport) {
         self.clock.follow(t);
     }

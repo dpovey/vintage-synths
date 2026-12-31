@@ -199,30 +199,35 @@ impl Poly {
     }
 }
 
+/// As they come out of the factory, each a little different.
+fn voices() -> [Voice; VOICES] {
+    let mut n = Noise::new(0x1f83_d9ab);
+    (0..8).for_each(|_| { n.next(); });
+    let mut louder = Noise::new(0x510e_527f);
+    (0..8).for_each(|_| { louder.next(); });
+    let mut layer = || Layer {
+        osc: Osc::at_phase(0.5 + 0.5 * n.next()),
+        high: Svf::default(),
+        low: Svf::default(),
+        contour: Contour::default(),
+        env: Env::default(),
+        own: std::array::from_fn(|_| n.next()),
+        loud: SPREAD_DB * louder.next(),
+        wander: 0.5 + 0.5 * n.next(),
+        pace: 0.08 + 0.04 * n.next(),
+    };
+    std::array::from_fn(|_| Voice {
+        layers: [layer(), layer()], note: 60.0, key: 60, gate: false, cut: false, struck: 0.0, bent: 0.0, pressed: 0.0, ribbon: 1.0,
+    })
+}
+
 impl Engine for Poly {
     type Patch = Patch;
 
     fn new(sr: f32) -> Self {
-        let mut n = Noise::new(0x1f83_d9ab);
-        (0..8).for_each(|_| { n.next(); });
-        let mut louder = Noise::new(0x510e_527f);
-        (0..8).for_each(|_| { louder.next(); });
-        let mut layer = || Layer {
-            osc: Osc::at_phase(0.5 + 0.5 * n.next()),
-            high: Svf::default(),
-            low: Svf::default(),
-            contour: Contour::default(),
-            env: Env::default(),
-            own: std::array::from_fn(|_| n.next()),
-            loud: SPREAD_DB * louder.next(),
-            wander: 0.5 + 0.5 * n.next(),
-            pace: 0.08 + 0.04 * n.next(),
-        };
         Self {
             sr,
-            voices: std::array::from_fn(|_| Voice {
-                layers: [layer(), layer()], note: 60.0, key: 60, gate: false, cut: false, struck: 0.0, bent: 0.0, pressed: 0.0, ribbon: 1.0,
-            }),
+            voices: voices(),
             alloc: Allocator::new(VOICES),
             last: None,
             foot: false,
@@ -305,6 +310,15 @@ impl Engine for Poly {
             v.release();
             v.cut = true;
         }
+    }
+    fn reset(&mut self) {
+        self.alloc.clear();
+        (self.voices, self.last, self.keys) = (voices(), None, [0.0; 128]);
+        (self.sub, self.sub_noise, self.pwm) = (Lfo::new(5), [0.0; 2], [Lfo::new(1), Lfo::new(3)]);
+        (self.noise, self.hiss, self.ring_env, self.ring_phase) = (Noise::new(0x2545_f491), 0.0, Env::default(), 0.0);
+        (self.smooth, self.tone, self.dec) = (Smooth::new(self.sr), [Smooth::new(self.sr), Smooth::new(self.sr)], Default::default());
+        self.rotor.renew();
+        self.idle_s = f32::MAX;
     }
     fn light(&self) -> bool { self.sub.lit() }
     fn sounding(&self) -> u128 {

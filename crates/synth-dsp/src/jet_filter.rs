@@ -97,6 +97,9 @@ impl<const N: usize> JetFilter<N> {
         let circuit = Steps::new(&c, &[In::Volts(mix)], &[Out::Volts(two, GROUND), Out::Volts(four, GROUND)], sample_rate).expect("the drawing is whole");
         Self { circuit, sample_rate }
     }
+    pub fn reset(&mut self) {
+        self.circuit.reset();
+    }
     /// What the pair of a stage needs to turn at `hz`, stretched as the trapezoidal rule squeezes it.
     fn amperes(&self, hz: f64, farads: f64, share: f64) -> f64 {
         let w = 2.0 * self.sample_rate * (std::f64::consts::PI * hz.min(0.45 * self.sample_rate) / self.sample_rate).tan();

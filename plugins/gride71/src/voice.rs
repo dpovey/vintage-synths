@@ -571,8 +571,14 @@ impl Engine for Voice {
     }
     fn reset(&mut self) {
         self.all_off();
-        self.open = 0.0;
         self.still();
+        let sr = self.sr;
+        // the pins are read again
+        (self.grid, self.version, self.loads, self.since_load, self.was) = (Grid::new(sr), None, 0, 0.0, None);
+        (self.one, self.others, self.white, self.dice) = (Bent::at_phase(0.13), [0.57, 0.31].map(Leaning::at_phase), Noise::new(0x4b1d_7739), Noise::new(0x7c15_9e37));
+        (self.colour, self.tones, self.slew, self.trapezoid, self.touch) = Default::default();
+        (self.heard, self.waits, self.song, self.open, self.meter) = (false, false, false, 0.0, 0.0);
+        (self.key, self.velocity, self.played, self.fresh_keys) = (MIDDLE_KEY, 0.0, (MIDDLE_KEY, false), 0);
     }
     fn transport(&mut self, t: &Transport) {
         // a sequence starts with the song

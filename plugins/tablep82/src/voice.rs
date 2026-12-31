@@ -187,9 +187,7 @@ fn envelope() -> Env {
 
 impl Voice {
     fn new(i: usize, sr2: f32) -> Self {
-        let mut n = Noise::new(0x6d2b_79f5_u32.wrapping_mul(2 * i as u32 + 3));
-        for _ in 0..8 { n.next(); }
-        let phase = [0.5 + 0.49 * n.next(), 0.5 + 0.49 * n.next()];
+        let (phase, quirk) = Self::own(i);
         Self {
             stepped: phase.map(Stepped::at_phase),
             clean: phase.map(Clean::at_phase),
@@ -201,12 +199,28 @@ impl Voice {
             velocity: 1.0,
             gate: false,
             group: 0,
-            quirk: 1.0 + 0.015 * n.next(),
+            quirk,
             now: Looked::default(),
             cutoff: 1000.0,
             amp: 0.0,
             at: [0.0; 2],
         }
+    }
+    /// Where its oscillators start, and its quirk.
+    fn own(i: usize) -> ([f32; 2], f32) {
+        let mut n = Noise::new(0x6d2b_79f5_u32.wrapping_mul(2 * i as u32 + 3));
+        for _ in 0..8 { n.next(); }
+        ([0.5 + 0.49 * n.next(), 0.5 + 0.49 * n.next()], 1.0 + 0.015 * n.next())
+    }
+    /// As a new one, without taking memory.
+    fn renew(&mut self, i: usize) {
+        let phase = Self::own(i).0;
+        (self.stepped, self.clean) = (phase.map(Stepped::at_phase), phase.map(Clean::at_phase));
+        self.resample.renew();
+        self.filter.reset();
+        self.env = std::array::from_fn(|_| envelope());
+        (self.lit, self.key, self.velocity, self.gate, self.group) = (false, 60, 1.0, false, 0);
+        (self.now, self.cutoff, self.amp, self.at) = (Looked::default(), 1000.0, 0.0, [0.0; 2]);
     }
     fn release(&mut self, p: &Patch) {
         self.gate = false;
@@ -234,6 +248,10 @@ struct Motion {
     since: f32,
     value: f32,
     fade: f32,
+}
+
+fn motion() -> [Motion; 2] {
+    [1, 3].map(|seed| Motion { lfo: Lfo::new(seed), since: 0.0, value: 0.0, fade: 1.0 })
 }
 
 pub struct Poly {
@@ -434,7 +452,7 @@ impl Engine for Poly {
             voices: std::array::from_fn(|i| Voice::new(i, 2.0 * sr)),
             keys: Keys::new(),
             heard: 0,
-            motion: [1, 3].map(|seed| Motion { lfo: Lfo::new(seed), since: 0.0, value: 0.0, fade: 1.0 }),
+            motion: motion(),
             fresh: 0,
             due: 0.0,
             bend: 0.0,
@@ -502,6 +520,14 @@ impl Engine for Poly {
             v.gate = false;
             v.env.iter_mut().for_each(Env::release);
         }
+    }
+    fn reset(&mut self) {
+        for (i, v) in self.voices.iter_mut().enumerate() { v.renew(i) }
+        self.keys.renew();
+        (self.heard, self.motion, self.fresh, self.due) = (0, motion(), 0, 0.0);
+        (self.pressed, self.velocity, self.fresh_keys) = ([0.0; 128], 1.0, 0);
+        (self.arp, self.clock, self.pattern, self.step, self.again) = (OctaveArp::new(1, 127, 5), Clock::default(), None, None, false);
+        (self.volume, self.last, self.dec) = (0.0, [None; 2], Default::default());
     }
     fn transport(&mut self, t: &Transport) {
         self.clock.follow(t);

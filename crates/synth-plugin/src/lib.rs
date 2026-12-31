@@ -3,6 +3,7 @@
 //! `outboard::Effect` instead.
 
 pub mod apart;
+mod check;
 pub mod controls;
 pub mod effects;
 pub mod outboard;
@@ -53,8 +54,9 @@ pub trait Engine: Send {
     /// How hard it presses, 0..1, for a panel that can tell; comes before `ribbon`.
     fn ribbon_press(&mut self, _: f32) {}
     fn all_off(&mut self);
-    /// The host starts afresh: nothing that has sounded may be heard any more. For an engine that keeps sound besides its notes'.
-    fn reset(&mut self) { self.all_off() }
+    /// The host starts afresh: nothing that has sounded may be heard any more, and the next note is as the first of a new engine. What the player set
+    /// stays as it is: wheels, pressure, pedal, cables, and what is loaded. It comes on the audio thread, so it must not take memory.
+    fn reset(&mut self);
     /// Whether the host renders ahead of time, as for a bounce: an engine may then take longer to come closer, and may take memory in `render`.
     fn ahead(&mut self, _: bool) {}
     /// The host's tempo and position, before the notes and samples they are for.
@@ -635,6 +637,21 @@ impl<I: Instrument> Synth<I> {
         Transport { tempo: self.tempo, beat: at.filter(|_| moving) }
     }
 
+    /// Hands the engine where the song is and what isn't in the patch: cables, sequences and samples.
+    fn connect(&mut self, song: &Transport) {
+        let Self { engine, params, shared, .. } = self;
+        engine.transport(song);
+        if I::MATRIX {
+            engine.pins(&params.cables.0);
+        } else if !I::JACKS.is_empty() {
+            engine.cables(&params.cables.0.now());
+        }
+        engine.score(&shared.score);
+        if let Some(t) = &shared.tape { engine.tape(t) }
+        if let Some(c) = &shared.composer { engine.composer(c) }
+        if let Some(b) = &shared.bank { engine.bank(b) }
+    }
+
     fn wheel(&mut self, i: usize, v: f32) {
         self.shared.show_wheel(i, v);
         if i == 0 { self.engine.bend(v) } else { self.engine.wheel(v) }
@@ -785,6 +802,7 @@ impl<I: Instrument> Synth<I> {
     /// For each synth's tests: the panel shows every parameter once, and presets use real ids and legal values.
     pub fn check_panel_and_presets() {
         Self::check_strikes();
+        Self::check_reset();
         Self::default().check_texts();
         // an Audio Unit's places go by this list, so one that isn't there moves the others
         for id in effects::ADDED { assert!(I::ADDED.contains(id), "{id} is missing among the added parameters of {}", I::NAME) }
@@ -1006,16 +1024,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         ctx.set_latency_samples(self.engine.latency(&patch).round() as u32);
         self.engine.ahead(ctx.process_mode() == ProcessMode::Offline);
         let song = self.song(ctx.transport());
-        self.engine.transport(&song);
-        if I::MATRIX {
-            self.engine.pins(&self.params.cables.0);
-        } else if !I::JACKS.is_empty() {
-            self.engine.cables(&self.params.cables.0.now());
-        }
-        self.engine.score(&self.shared.score);
-        if let Some(t) = &self.shared.tape { self.engine.tape(t) }
-        if let Some(c) = &self.shared.composer { self.engine.composer(c) }
-        if let Some(b) = &self.shared.bank { self.engine.bank(b) }
+        self.connect(&song);
 
         if !self.params.size.is_open() {
             // closed with the mouse still down: nothing else would let these go
@@ -1156,6 +1165,7 @@ mod tests {
         fn bend(&mut self, _: f32) {}
         fn wheel(&mut self, _: f32) {}
         fn all_off(&mut self) { self.keys.clear() }
+        fn reset(&mut self) { self.all_off() }
         fn render(&mut self, _: &(), _: &mut [f32], _: &mut [f32]) {}
         fn sounding(&self) -> u128 { if self.own.is_some() { 1 << 40 } else { self.keys.last().map_or(0, |k| 1 << k) } }
         fn struck(&mut self) -> u128 { if std::mem::take(&mut self.again) { 1 << 40 } else { 0 } }

@@ -637,6 +637,22 @@ impl Desk {
     }
 }
 
+// What never stops, as it is when the desk is switched on.
+fn sines() -> [Sine; 6] {
+    [0.13, 0.41, 0.77, 0.29, 0.63, 0.91].map(Sine::new)
+}
+fn pairs() -> [Pair; 6] {
+    [0.57, 0.31, 0.83, 0.0, 0.0, 0.0].map(|at| Pair::new(&TRIANGLE, at))
+}
+fn whites() -> [Noise; 2] {
+    [Noise::new(0x4b1d_7739), Noise::new(0x2e61_a35b)]
+}
+fn hiss() -> Noise {
+    Noise::new(0x1f3d_5b79)
+}
+fn jumps() -> Jumps {
+    Jumps::new(0x7c15_9e37)
+}
 impl Engine for Desk {
     type Patch = Patch;
     fn new(sr: f32) -> Self {
@@ -650,13 +666,13 @@ impl Engine for Desk {
             since_load: 0.0,
             volts: [0.0; wires::COUNT],
             run: 0,
-            sines: [0.13, 0.41, 0.77, 0.29, 0.63, 0.91].map(Sine::new),
-            pairs: [0.57, 0.31, 0.83, 0.0, 0.0, 0.0].map(|at| Pair::new(&TRIANGLE, at)),
+            sines: sines(),
+            pairs: pairs(),
             bent: [0.0; 20],
-            white: [Noise::new(0x4b1d_7739), Noise::new(0x2e61_a35b)],
+            white: whites(),
             amps: [[0.0; 2]; 2],
             colour: Default::default(),
-            hiss: Noise::new(0x1f3d_5b79),
+            hiss: hiss(),
             low: std::array::from_fn(|_| low.clone()),
             high: std::array::from_fn(|_| high.clone()),
             pitch: [8.0; 4],
@@ -669,7 +685,7 @@ impl Engine for Desk {
             springs: PASS_S.map(|s| Springs::new(sr, s, DIES_S).reaching(REACH_HZ[0], REACH_HZ[1], sr)),
             wet_in: [0.0; 2],
             wet: [[0.0; 2]; 2],
-            jumps: Jumps::new(0x7c15_9e37),
+            jumps: jumps(),
             moves: Default::default(),
             followers: [Follower::new(sr), Follower::new(sr)],
             timer: WaveTimer::new(sr),
@@ -730,9 +746,19 @@ impl Engine for Desk {
         self.song = false;
     }
     fn reset(&mut self) {
-        self.all_off();
-        self.open = 0.0;
+        let sr = self.sr;
+        self.wires.renew();
+        // the pins, the tape and the settings are read again
+        (self.version, self.loads, self.since_load, self.run, self.was) = (None, 0, 0.0, 0, None);
+        (self.patch, self.goal, self.now, self.gliding) = (None, [0.0; COUNT], [0.0; COUNT], 0);
         self.still();
+        (self.sines, self.pairs, self.white, self.hiss, self.jumps) = (sines(), pairs(), whites(), hiss(), jumps());
+        (self.bent, self.amps, self.colour, self.pitch, self.fresh) = ([0.0; 20], [[0.0; 2]; 2], Default::default(), [8.0; 4], [true; 4]);
+        (self.trigger, self.ways, self.armed, self.looped, self.song, self.due) = (Default::default(), Default::default(), false, false, false, false);
+        (self.tones, self.lifts, self.gates) = (Default::default(), Default::default(), [0.0; 8]);
+        self.seq.renew();
+        self.keys.renew(sr);
+        (self.awake, self.open) = (false, 0.0);
     }
     fn transport(&mut self, t: &Transport) {
         let plays = t.beat.is_some();

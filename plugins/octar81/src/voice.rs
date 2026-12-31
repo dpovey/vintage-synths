@@ -191,6 +191,10 @@ struct Board {
     awake: bool,
 }
 
+fn boards(sr: f32) -> [Board; 2] {
+    [1, 5].map(|seed| Board { lfo: Lfo::new(seed), phrase_s: 0.0, faded: 0.0, fade: 0.0, smooth: Smooth::new(sr), awake: false })
+}
+
 pub struct Poly {
     sr: f32,
     keys: Keys,
@@ -272,7 +276,7 @@ impl Engine for Poly {
             keys: Keys::new(),
             voices: std::array::from_fn(Voice::new),
             filters: [filter.clone(), filter],
-            boards: [1, 5].map(|seed| Board { lfo: Lfo::new(seed), phrase_s: 0.0, faded: 0.0, fade: 0.0, smooth: Smooth::new(sr), awake: false }),
+            boards: boards(sr),
             noise: Noise::new(0x2545_f491),
             pink: Pink::default(),
             bend: 0.0,
@@ -307,6 +311,14 @@ impl Engine for Poly {
             v.gate = false;
             v.env.iter_mut().for_each(Env::release);
         }
+    }
+    fn reset(&mut self) {
+        self.keys.renew();
+        self.voices = std::array::from_fn(Voice::new);
+        self.filters.iter_mut().for_each(JetFilter::reset);
+        self.boards = boards(self.sr);
+        (self.noise, self.pink, self.hand) = (Noise::new(0x2545_f491), Pink::default(), 0.0);
+        (self.common, self.dec) = (Smooth::new(self.sr), Default::default());
     }
     fn transport(&mut self, t: &synth_dsp::arp::Transport) {
         self.keys.follow(t);

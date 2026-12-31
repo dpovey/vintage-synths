@@ -521,10 +521,8 @@ impl Engine for Voice {
         self.awake = false;
     }
     fn reset(&mut self) {
-        self.all_off();
-        self.external.reset();
-        self.show(Jacks::REST);
-        (self.track, self.was, self.quiet_s, self.keyed, self.open) = ([0.0; BLOCK], 0.0, 0.0, false, 0.0);
+        self.notes.clear();
+        *self = Self { notes: self.notes.clone(), bend: self.bend, wheel: self.wheel, plugged: self.plugged, insert: self.insert, ..Self::new(self.rate.hz()) };
     }
     /// The host only calls this for the plug-in that goes on a track. Sound wakes it, as a key does the other one.
     fn hear(&mut self, main: &[f32], _: &[f32]) {

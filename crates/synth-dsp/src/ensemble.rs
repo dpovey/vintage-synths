@@ -90,6 +90,11 @@ impl Ensemble {
         self.before.reset();
         self.after.iter_mut().flatten().for_each(LowPass::reset);
     }
+    /// As a new one, without taking memory.
+    pub fn renew(&mut self) {
+        self.clear();
+        (self.at, self.slow, self.fast) = (0, 0.0, 0.0);
+    }
 }
 
 #[cfg(test)]
