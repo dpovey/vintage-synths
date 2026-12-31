@@ -8,7 +8,7 @@
   "notes": "Arthur Baker: a player named Joe \"had an 808, so we paid him to come in and do the beats\", and they took out the snare \"and just having the kick and the handclaps\". That and the machine are documented; no setting is, so the knobs are ours. Not compared with the record. The stored pattern is ours, not the song's: press START/STOP or hold C0 to play it.",
   "demo": "24:7.45:.05",
   "values": {
-    "volume": 1, "bd_decay": 0.6, "bd_tone": 0.55, "cp_level": 0.75, "ch_level": 0.6, "cb_level": 0.5,
+    "volume": 1, "bd_decay": 0.6, "bd_tone": 0.55, "cp_level": 0.67, "ch_level": 0.6, "cb_level": 0.5,
     "oh_level": 0.6, "oh_decay": 0.35, "tempo": 128, "every": 4, "vary": 1, "ac_1": 257, "bd_1": 17473, "cp_1": 4112,
     "ch_1": 23901, "cb_1": 18688, "ac_2": 257, "bd_2": 1089, "cp_2": 36880, "ch_2": 23901, "oh_2": 16384, "lt_2": 64,
     "ac_3": 257, "bd_3": 321, "cp_3": 54288, "cb_3": 173, "ch_3": 349

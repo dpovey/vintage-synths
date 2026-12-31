@@ -371,7 +371,7 @@ fn the_short_way_gives_what_the_thorough_one_does() {
     let mut c = Circuit::default();
     let x = c.node();
     c.capacitor(x, GROUND, 3e-9);
-    let [sound, supply] = crate::chop::Chop { bias: 2e6, farads: 22e-9, source: 0.0 }.wire(&mut c, x);
+    let [sound, supply] = crate::chop::Chop { bias: 2e6, farads: 22e-9, source: 0.0, emitter: crate::chop::Chop::EMITTER }.wire(&mut c, x);
     c.resistor(x, GROUND, 1e6);
     let new = || Module::<3, 3, 3, 0, 1>::new(&c, [sound, supply, In::Amps(x)], [], [Out::Volts(x, GROUND)], 96e3);
     let (mut short, mut quick) = (new(), 0);

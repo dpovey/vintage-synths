@@ -18,7 +18,7 @@ The metal sounds start from the same six square waves, which never stop, so no t
 Each circuit is worked out from the service notes' parts list, as volts and currents, in [steps much shorter than the host's samples](#steps). So accents, a second stroke while the first still rings, and the knobs act on
 it as they do on the parts.
 
-In toms and congas the diodes and TUNING are solved with the rest of the circuit, and in snare drum, rim shot, maracas, hi-hats and cymbal the chopping transistor and its diode ([how](circuit-solver.md)). Only the cow bell
+In toms and congas the diodes and TUNING are solved with the rest of the circuit, in the hand clap the transistors that open it and the one behind its tail, and in snare drum, rim shot, maracas, hi-hats and cymbal the chopping transistor and its diode ([how](circuit-solver.md)). Only the cow bell
 still has a formula for that transistor.
 
 ## Steps
@@ -61,9 +61,9 @@ LEVEL up and the other knobs in the middle.
 | Snare drum | 60 | 73 | 3 | 2.8 |
 | Low, mid, hi tom | 200, 130, 100 | 187, 125, 97 | 3.5, 3, 3.5 | 4.9, 4.6, 5.0 |
 | Low, mid, hi conga | 180, 100, 80 | 213, 103, 103 | 3.5, 3, 3.5 | 3.7, 2.4, 3.8 |
-| Rim shot | 10 | 11 | 3 | 3.8 |
+| Rim shot | 10 | 9 | 3 | 2.6 |
 | Claves | 25 | 31 | 2.5 | 2.8 |
-| Hand clap | 100 | 57 | 6 | 5.0 |
+| Hand clap | 100 | 103 | 6 | 5.3 |
 | Maracas | 25 to 35 | 22 | 3 | 3.8 |
 | Cow bell | 50 | 130 | 3.5 | 4.2 |
 | Cymbal | 800 (350 to 1200) | 512 (244 to 743) | 3.5 | 3.4 |
@@ -79,9 +79,9 @@ The hi-hats and the cymbal come out of our circuits up to 1.7 times too loud, by
 
 - **Folding:** the six oscillators' strongest line that comes back from above the sample rate is 66 dB below their loudest; the cow bell's is 51 dB below, close beside its 800 Hz. Hi-hats and
   cymbal are within 3 dB, in each third of an octave down to 30 dB below the strongest, of what they are at eight times the rate.
-- **CPU:** 3.6 % of one core of an M5 Pro for a beat of bass drum, snare drum and hi-hats, 14 % with every sound on every step at 48 kHz, 0.2 % when nothing sounds. The cymbal is the dearest sound, 4.2 %, then the snare drum, 2.4 %.
-- **Loudness:** kits play between −23.1 and −19.3 LUFS, with true peaks up to −1.6 dBTP ([all patches](levels.md)).
+- **CPU:** 3.6 % of one core of an M5 Pro for a beat of bass drum, snare drum and hi-hats, about 16 % with every sound on every step at 48 kHz, 0.2 % when nothing sounds. The cymbal is the dearest sound, 4.2 %, then the snare drum, 2.4 %.
+- **Loudness:** kits play between −24.1 and −19.4 LUFS, with true peaks up to −0.8 dBTP ([all patches](levels.md)).
 
 ## Not covered
 
-Only its snare drum and closed hi-hat have been listened to, blind and beside recordings; it has not been opened in Logic. [Recordings of three units](recordings.md#drum-r80-and-the-tr-808) show its hand clap too short, which is not corrected yet. Our circuits leave out how parts differ from unit to unit, and how they warm up.
+Only its snare drum and closed hi-hat have been listened to, blind and beside recordings; it has not been opened in Logic. [Recordings of three units](recordings.md#drum-r80-and-the-tr-808) show the end of its hand clap quieter than theirs. Our circuits leave out how parts differ from unit to unit, and how they warm up.

@@ -19,7 +19,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Desk-E71 | 20 | — | −18.0 (−18.1 to −17.9) | −2.6 | 0 |
 | Digi-Y83 | 33 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −2.0 | 3 |
 | Drum-K79 | 16 | — | −21.3 (−24.5 to −19.4) | −1.1 | 0 |
-| Drum-R80 | 19 | — | −20.6 (−23.1 to −19.3) | −1.6 | 0 |
+| Drum-R80 | 19 | — | −20.7 (−24.1 to −19.4) | −0.8 | 0 |
 | Drum-L82 | 10 | — | −21.1 (−22.0 to −21.0) | −1.8 | 0 |
 | Drum-Ob80 | 10 | — | −21.1 (−21.2 to −20.9) | −2.1 | 0 |
 | Duo-A78 | 16 | −14.2 (−19.9 to −5.4) | −15.5 (−19.9 to −14.8) | −4.6 | 8 |
@@ -53,26 +53,26 @@ Talk-E77's row leaves out its fifteenth patch, Borrowed Voice, and Talk-E76's it
 Rule the World Bells, Choir and Click, and Take On Pluck, were still too quiet at full volume, so the level of the EQ in the effects, or Poly-R82's VCA LEVEL,
 does the rest. With the EQ's bass and treble at 0 it changes the level only.
 
-Eleven patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-R81 at −0.5.
+Nine patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bass-R81 at −0.5.
 
 ## Different on purpose
 
 - **Bass-R81** is about 4 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
 - **Drum-K79** is about 3 dB below the rest, and Wet Cobbles (−24.5), Palm Court, Last Dance, Goat Bell, Sunday Shoes, Plain Bread and Plastic Raincoat are under −21.5. Rim shot, snare drum and claves are peaks of a millisecond or two, and the volume of these patches was set so that
   they reach about −2 dBTP. When the cymbal and the congas were then set to a recording, loudness moved by up to 0.5 LUFS and the peaks to between −1.1 and −3.0; the volumes were left.
-- **Drum-R80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Paper Lanterns (−22.8) stops short of full
-  volume to keep its peak under −1.5 dBTP, and so did Marching Ants (−22.0) before its snare drum was corrected; its volume was left.
+- **Drum-R80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Paper Lanterns (−22.9) stops short of full
+  volume to keep its peak under −1.5 dBTP, and so did Marching Ants before its snare drum was corrected. That left it at −24.1, and Rust Belt at −22.3; their volumes were left.
 - **Drum-Ob80** and **Drum-L82** are about 3 dB below the rest too, for the same reason. Drum-L82's Lavender Static (−22.0) stops where its peaks reach −1.8 dBTP.
 - **Bitten Fence** and **Homework Excuse** on Mono-K78 stay at −9.3 and −12.3 LUFS. The first feeds its output back into its filters and the second
   runs into the drive pedal, both after the volume, so the volume is part of their tone.
 - **Alpine Whistle** on Mono-K78 is at −13.9, just over the limit since its triangle was corrected; it was left.
-- **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-Y83; Corner Shop and Slow Tide on Drum-R80; Blotting Paper on Frankensynth-26; Cellar Kick and Rotor Wash on
+- **At the top of the volume already**, and still under −21.5 LUFS: Uneven Whistle on Digi-Y83; Corner Shop on Drum-R80; Blotting Paper on Frankensynth-26; Cellar Kick and Rotor Wash on
   Mono-K78; Random Robot, Rubber Bass and Sub Floor on Mono-R82; Growl Bass and Loose Rattle on Poly-S78; Synth, Trumpet and Voice on Quad-R78; Hammered Pipe
   on Table-P82. Most are short or sparse sounds, which this measure reads low.
 
 ## Chords played as hard as they go
 
-The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127; it is blank for patches that an outside sound plays. 122 patches then go over full scale, by up to
+The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127; it is blank for patches that an outside sound plays. 124 patches then go over full scale, by up to
 11.1 dB. The plug-ins send floating-point samples, so a host's fader takes that back without harm. Leaving room for it would make those
 patches too quiet to play normally.
 

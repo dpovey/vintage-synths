@@ -14,9 +14,11 @@ pub struct Chop {
     /// The sound comes through these.
     pub farads: f64,
     pub source: f64,
+    /// Between its emitter and ground: `EMITTER`, or 0 where there is none.
+    pub emitter: f64,
 }
 impl Chop {
-    /// Its emitter resistor.
+    /// The emitter resistor that most have.
     pub const EMITTER: f64 = swing::EMITTER as f64;
     pub const SUPPLY: f64 = 15.0;
     /// The transistor's saturation current, its gain, and its gain the wrong way round.
@@ -31,12 +33,13 @@ impl Chop {
     /// Its parts, for an envelope at `x`. Returns where the sound comes in, and the supply, which is to be `SUPPLY`. The first capacitor it adds is the
     /// one for `charged`.
     pub fn wire(self, c: &mut Circuit, x: Node) -> [In; 2] {
-        let (sound, supply, base, emitter, collector) = (c.source(), c.source(), c.node(), c.node(), c.node());
+        let (sound, supply, base, collector) = (c.source(), c.source(), c.node(), c.node());
+        let emitter = if self.emitter > 0.0 { c.node() } else { GROUND };
         let a = if self.source > 0.0 { c.node() } else { sound };
         c.capacitor(base, a, self.farads);
         if self.source > 0.0 { c.resistor(a, sound, self.source) }
         c.resistor(supply, base, self.bias);
-        c.resistor(emitter, GROUND, Self::EMITTER);
+        if self.emitter > 0.0 { c.resistor(emitter, GROUND, self.emitter) }
         c.capacitor(collector, base, Self::WITHIN);
         c.emptied(collector, base);
         c.emptied(x, GROUND);
