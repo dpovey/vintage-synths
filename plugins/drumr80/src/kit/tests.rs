@@ -166,6 +166,23 @@ fn the_claves_fade_as_in_a_recorded_unit() {
     }
 }
 
+/// Against one recorded unit with DECAY at 75 and 100 % (notes/recordings.md): 3.0 and 1.64 dB less every tenth of a second. That is what is left of a loss of 57, so it shows the least fault.
+#[test]
+fn the_bass_drum_rings_on_as_in_a_recorded_unit() {
+    let sr = 96e3f32;
+    for (decay, is) in [(0.75, 3.0), (1.0, 1.64)] {
+        let sound = Sound { level: [Knob::new(1.0); CHANNELS], bass_tone: Knob::reversed(0.5), bass_decay: Knob::new(decay), ..Default::default() };
+        let mut kit = Kit::new(sr);
+        kit.hit(Ch::Bass, 14.4, &sound);
+        let y: Vec<f32> = (0..(1.6 * sr) as usize).map(|_| kit.next(&sound, &std::array::from_fn(|i| i == 0))[0]).collect();
+        // two cycles
+        let at = |ms: f32| { let i = (ms * 1e-3 * sr) as usize; y[i..i + (0.0404 * sr) as usize].iter().map(|x| (*x as f64).powi(2)).sum::<f64>().sqrt() };
+        let falls = db(at(100.0), at(900.0)) / 8.0;
+        println!("DECAY {decay}: {falls:.2} dB in 100 ms for {is}");
+        assert!((falls / is - 1.0).abs() < 0.12, "DECAY {decay}: {falls} dB in 100 ms for {is}");
+    }
+}
+
 /// The clap's tail is filled through a diode in a few samples, and to the same height at every rate; and a stroke starts at once though the maracas
 /// have had the channel since the last.
 #[test]

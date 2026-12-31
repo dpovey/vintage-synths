@@ -106,7 +106,9 @@ pub fn bass(sr: f32) -> Drawn<4> {
     b.r("leg", "gnd", 47e3); // R165
     b.c("leg", "gnd", WITHIN);
     b.c("b43", "leg", WITHIN);
-    b.r("back", "mid", 470e3); // R170
+    // R170 is printed as 470k. What it gives back is nearly all that the T loses, so at the end of DECAY one percent of it is a third of the drum's length: 465k rings as
+    // long there as a recorded unit, 1.6 dB less every tenth of a second, where 470k takes 2.2 (F-787)
+    b.r("back", "mid", 465e3);
     let (minus, back) = (b.at("m12"), b.at("back"));
     b.c.amplifier(GROUND, minus, back); // IC12
     b.r("out", "m12", 47e3); // R164
