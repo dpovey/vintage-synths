@@ -22,6 +22,7 @@ simulation 12 to 34 dB more closely than the formula that the plug-in plays (F-6
 3. **Make a knob's part move, not the circuit.** A current is the `size` of a pair, a resistance is `swept`. Building a `Module` allocates, so never while it plays.
 4. **Keep transistors as transistors inside a feedback loop.** Followers taken as perfect lose 1 to 2 % too little. Near ringing, that alone put the
    filter 3.5 dB off. Give the ones that amplify their Early effect too, a resistor from collector to emitter of the Early voltage over the current: without it this filter rings by itself, as a stock TB-303 doesn't (F-603).
+   Where nothing is near ringing but the transistors shut or run out of volts, leave it out: that resistor goes on conducting then, and made the Uni-Vibe's stages clip 0.4 dB too soon (F-658).
 5. **Test it** against the circuit in one piece, against the formula, and against a simulation that shares no code with it, as
    [`bass_filter_circuit.py`](../scripts/bass_filter_circuit.py) is.
 6. **Say what is emptied within a sample** (`Circuit::emptied`): a capacitor that a transistor shorts. Otherwise its voltage swings from sample to sample and hard strokes sound different (F-621). To find such a place, add a microvolt to the input:
@@ -52,6 +53,9 @@ touches is done in every round. For Bass-R81's filter that is 76 steps a round, 
 | `Steps` | several voices; a circuit that is rewired | 0.4 to 0.45 | anything |
 | Compiled for one circuit (a trial, not built) | a stock circuit in a polyphonic synth, if `Steps` is too slow | about 0.1 | values |
 
+**A stock circuit that is too slow as lists** can go by code: `Steps::write` puts its sums into a Rust file, and `Steps::by` takes that file, if it still fits the circuit, or else the lists. The answers are the same, and it takes about a quarter of the time.
+Phase-Se68 does this (`throb_written.rs`, 570 sums a round); its test makes the file and fails when it is old. For a circuit that gets overdriven, `Steps::opens_at` lets a transistor that opens go there at once: in a trial there, a sixth as many samples of loud noise went the slow way.
+
 To rewire: make the new `Steps` off the audio thread, hand it over, and call `take_over`, which keeps the capacitors' volts. Add new capacitors after the old ones, and set sizes and inputs again. `None` means a node whose voltage isn't determined: each needs a way through fixed resistors or a capacitor, as diodes and moving resistors don't count. No plug-in does this yet.
 
 All voices go as many rounds as the slowest needs, but one that is done stays as it is, so the others don't change what it plays.
@@ -68,6 +72,7 @@ Sizes compare the rows with each other.
 | 4 | Mono-K78, Wire-Om75 | the filters of the MS-20's service manual; the timbre boards | M | the MS-20's early filter is on Korg's own chip, whose inside isn't drawn |
 | 5 | Duo-A78, Twin-Y77 | filters from their service manuals | L | potted or custom chips; Twin-Y77 has sixteen filters, so cost |
 | 6 | Quad-R78, Octa-Ob80, Poly-R82, Mono-R82, Poly-S78, Table-P82, Mono-M70 | what is around the filter chip; the chip itself stays a formula, or a pair for each stage | L | polyphony, so cost; for four of them no schematic is among our sources yet: Mono-M70, Mono-R82, Poly-R82, Poly-S78 |
+| done | Phase-Se68 | the whole sound path of the [Uni-Vibe](phase-se68.md), ten transistors, plays from its parts; the lamp and the oscillator are models | M | |
 | – | Phase-Cm74, Chorus-R82, Ensemble-A74, Talk-E76, Talk-E77 | not looked into yet | ? | |
 | no | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80, Pitch-Ev75, Tape-70 | digital or sampled, or a tape machine: the sound isn't in a circuit of parts | | |
 

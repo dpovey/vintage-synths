@@ -56,6 +56,10 @@ impl Circuit {
             self.bend(Curve::Diode(VT), (base, collector), vec![(emitter, collector, 1.0), (base, collector, 1.0 / reverse)], amperes),
         ]
     }
+    /// The same for one whose collector never falls below its base, as with a follower's at the supply: one part instead of two.
+    pub fn npn_follower(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64) -> Which {
+        self.bend(Curve::Diode(0.02585), (base, emitter), vec![(collector, emitter, 1.0), (base, emitter, 1.0 / gain)], amperes)
+    }
     /// The same for a PNP transistor, whose currents and voltages all go the other way.
     pub fn pnp(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64, reverse: f64) -> [Which; 2] {
         const VT: f64 = 0.02585;

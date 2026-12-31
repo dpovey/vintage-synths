@@ -49,6 +49,10 @@ impl Circuit {
     pub fn emptied(&mut self, a: Node, b: Node) {
         self.emptied.push((a, b));
     }
+    /// The same for every capacitor: to let a circuit come to rest in few long steps.
+    pub fn all_emptied(&mut self) {
+        self.emptied = self.capacitors.iter().map(|c| (c.0, c.1)).collect();
+    }
     /// How capacitor `i` steps. With `k` for this, it conducts `g`, `k` times its farads by the sample rate, and after a sample at `v` volts its state is
     /// `k g v` less `k - 1` times what it was. 2 is the trapezoidal rule, 1 backward Euler.
     pub(crate) fn steps(&self, i: usize) -> f64 {

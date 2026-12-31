@@ -22,14 +22,15 @@ For the slow throb: CHORUS, INTENSITY near 9, SPEED near the bottom. It suits gu
 
 ## What differs from the original
 
-The circuit follows [drawings with its values](http://www.geofex.com/Article_Folders/univibe/univtech.htm), and the loudness of each stage and the range of each light sensor are those of
-[one unit measured in 2019](https://ccrma.stanford.edu/~champ/files/DAFx2019_paper_31.pdf). The bulb and the sensors are a model fitted to a table and two drawings in that paper. Even so its highest notch gets up to 5.7 kHz where the real one reached 6.9.
+The sound goes through the original's circuit, calculated part by part from [drawings with its values](http://www.geofex.com/Article_Folders/univibe/univtech.htm); so it distorts as those parts do. The range of each light sensor is that of
+[one unit measured in 2019](https://ccrma.stanford.edu/~champ/files/DAFx2019_paper_31.pdf). The bulb and the sensors are a model fitted to a table and two drawings in that paper. Even so its highest notch gets up to 5.6 kHz where the real one reached 6.9.
 Against [a recording of another original](https://commons.wikimedia.org/wiki/File:Original_Shin-Ei_Univibe_demo_with_Stratocaster_on_clean_amp_%28with_spring_reverb%29.ogg) at 1.4 pulses a second, the notches move much alike once INTENSITY is at 8 to 9. Its player had it at 4 to 5, so try ours higher than you would set a real one.
 Faster speeds are not compared.
 
 - Ours is stereo, with both sides in the same light. The original is mono.
-- It doesn't click or hiss. The original can click as its bulb dims.
-- Nobody published how soon each stage distorts, so that is our choice.
+- It doesn't hiss or click. The original can click as its bulb dims.
+- How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak: there it begins to distort.
+- It uses more of your computer than the other effects: 6 to 7 % of one core of an M5 Pro.
 - When nothing plays, the bulb waits where it was; the original's pulses on.
 - On the original INTENSITY moves the speed a little; here it doesn't.
 
