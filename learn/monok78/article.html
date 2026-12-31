@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Korg MS-20: how it works</title>
+<meta name="claude:search" content="An encyclopedia-style article on the Korg MS-20 synthesizer. Its circuits are redrawn as interactive schematics, with both versions of its filter, sample and hold and the external signal processor: touch a part to change its value, touch a wire to see its voltage, and hear a pattern calculated from the drawings. With history, numbered references and a section on where the sources disagree.">
+<meta name="description" content="The Korg MS-20's circuits, redrawn so that you can touch every part, change it and see what happens. With its history and sources.">
+<style>/*style*/</style>
+</head>
+<body>
+<nav class="contents" aria-label="Contents"><strong>Contents</strong><!--contents--></nav>
+<main>
+<aside class="facts" aria-label="Facts">
+<img src="picture:demo/small/monok78.png" width="480" height="267" alt="An upright black panel with rows of small knobs, a patch panel with two cables at the right, and a three-octave keyboard below">
+<p class="caption">Our plug-in after it, <a href="https://dpovey.github.io/vintage-synths/monok78/">Mono-K78</a>, which you can play in a browser.</p>
+<dl>
+<dt>Maker</dt><dd>Korg, Japan</dd>
+<dt>Designers</dt><dd>Fumio Mieda; Hiroaki Nishijima arranged the circuits[^lecture]</dd>
+<dt>Sold</dt><dd>From 1978[^history] to 1983 or 1984; <a href="#disagree">sources differ</a></dd>
+<dt>Made</dt><dd>About 10,000, or more than 20,000; <a href="#disagree">sources differ</a></dd>
+<dt>Price</dt><dd>US$750[^wikipedia]</dd>
+<dt>Voices</dt><dd>1</dd>
+<dt>Oscillators</dt><dd>Two, with a ring modulator[^manual p. 2]</dd>
+<dt>Filters</dt><dd>High-pass, 6 dB an octave, then low-pass, 12; both whistle[^sosmini]</dd>
+<dt>Envelopes</dt><dd>Two[^manual p. 2]</dd>
+<dt>Keyboard</dt><dd>37 keys[^manual p. 2]</dd>
+<dt>Size</dt><dd>569 × 309 × 249 mm, 7.7 kg[^manual p. 2]</dd>
+</dl>
+</aside>
+
+<header>
+<h1>Korg MS-20</h1>
+<p class="lead">The MS-20 is a small synthesizer for one note at a time, with two filters that scream and a patch panel beside the knobs. Korg wanted “a wall on your desktop”: something of a modular synthesizer, at a price that many could pay.[^history] It can also be played by a guitar or a voice.</p>
+</header>
+
+<h2 id="special">What makes it special</h2>
+<ul class="key">
+<li><strong>Two filters that whistle.</strong> A high-pass and a low-pass stand in a row, and PEAK makes each sound by itself. <a href="#early">The circuit</a>.</li>
+<li><strong>A filter that fights the sound.</strong> In the early version two diodes hold everything to half a volt from top to bottom. The whistle and the notes have to share it, and bend each other. <a href="#early">The circuit</a>.</li>
+<li><strong>Volts that count hertz.</strong> An octave up is twice the voltage, where many other synthesizers add one volt. That keeps the oscillators simple. <a href="#pitch">The circuit</a>.</li>
+<li><strong>It listens.</strong> The external signal processor counts the waves of an outside sound. Because the oscillators take volts that count hertz, the count can play them directly. <a href="#processor">The circuit</a>.</li>
+<li><strong>Cables that replace.</strong> It plays without a cable. A cable in a socket takes the place of the connection behind it. <a href="#panel">The patch panel</a>.</li>
+</ul>
+
+<h2 id="overview">The whole of it</h2>
+<svg class="blocks" viewBox="0 0 860 250" role="group" aria-label="How the parts are joined: keys to two oscillators to high-pass filter to low-pass filter to amplifier to output; the modulation generator and envelope 1 move the oscillators, the modulation generator and envelope 2 move both filters, envelope 2 opens the amplifier; the external signal processor can take the place of the keys by cable">
+<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+<path d="M124 56H161"/><path class="sound" d="M274 56H311"/><path class="sound" d="M424 56H461"/><path class="sound" d="M574 56H611"/><path class="sound" d="M724 56H781"/>
+<path d="M68 170V87"/><path d="M196 170V87"/><path d="M350 170V87"/><path d="M350 118H240V87"/><path d="M350 118H500V87"/>
+<path class="hot" d="M668 170V87"/><path class="hot" d="M668 142H390V87"/><path class="hot" d="M668 142H540V87"/>
+<g><a href="#pitch"><rect x="12" y="26" width="112" height="60" rx="4"/><text x="68" y="52">Keys</text><text x="68" y="71" class="v">volts, trigger</text></a></g>
+<g><a href="#oscillator"><rect x="162" y="26" width="112" height="60" rx="4"/><text x="218" y="52">Oscillators</text><text x="218" y="71" class="v">two, and ring</text></a></g>
+<g><a href="#early"><rect x="312" y="26" width="112" height="60" rx="4"/><text x="368" y="52">High-pass</text><text x="368" y="71" class="v">cuts the lows</text></a></g>
+<g><a href="#early"><rect x="462" y="26" width="112" height="60" rx="4"/><text x="518" y="52">Low-pass</text><text x="518" y="71" class="v">cuts the highs</text></a></g>
+<g><a href="#amplifier"><rect x="612" y="26" width="112" height="60" rx="4"/><text x="668" y="52">Amplifier</text><text x="668" y="71" class="v">one transistor</text></a></g>
+<text x="818" y="60" class="v">output</text>
+<g><a href="#processor"><rect x="12" y="170" width="124" height="60" rx="4"/><text x="74" y="196">Ext. processor</text><text x="74" y="215" class="v">by cable</text></a></g>
+<g><rect class="plain" x="162" y="170" width="112" height="60" rx="4"/><text x="218" y="196">Envelope 1</text><text x="218" y="215" class="v">to pitch</text></g>
+<g><a href="#generator"><rect x="312" y="170" width="112" height="60" rx="4"/><text x="368" y="196">Mod. generator</text><text x="368" y="215" class="v">slow waves</text></a></g>
+<g><rect class="plain" x="612" y="170" width="112" height="60" rx="4"/><text x="668" y="196">Envelope 2</text><text x="668" y="215" class="v hotword">filters, volume</text></g>
+</svg>
+<p>Sound runs along the top, always in that order: “there’s nothing you can do about it”, as Norman Fay put it.[^sos] What the patch panel changes is the control from below. A socket sits in each of those lines but one: envelope 2 always reaches the amplifier, and the socket there can only add to it.[^manual p. 9] The filters get envelope 2 with SUSTAIN taken off. While a key is held, the cutoff settles where its knob stands, and after the key it falls below.[^sosmini]</p>
+<p>Below are twelve circuits, redrawn from Korg’s service manual[^manual p. 4–5] and its drawing of the later filters.[^klm] <strong>Touch a part</strong> to read what it does and to change its value. <strong>Touch a wire</strong> to see its voltage. The curves under each drawing are calculated from the drawing itself, so a changed part changes them, and the grey curve shows how Korg built it. A dotted underline marks a part where we differ from the print or had to choose. Not drawn: both envelopes, PORTAMENTO, the noise source, the modulation amplifier, the processor’s band filter, the headphone amplifier, and the second oscillator’s core, which is like the first’s.</p>
+
+<h2 id="pitch">Keys and pitch</h2>
+<p>The keys tap a chain of small resistors. The four Cs give {keys.low:2}, {keys.second:2}, {keys.third:2} and {keys.top:2} V by our calculation:[^bench] each octave doubles the voltage. So the steps between the keys must grow too. Two values of resistor, 403 and 427 Ω, take turns, and at every second key a third leads to ground.[^manual p. 4] All keys then come within {keys.off:0} cents, or hundredths of a semitone. With 36 equal resistors some would be {keys.same:0} cents out.[^bench]</p>
+<p>IC3 turns the volts into a current, and the SCALE switch chooses through how much resistance. The two transistors Q6 pass that current on to the oscillator. Each has a control input, its base. When both bases are at the same voltage, about the same current comes out as goes in, warm or cold, so a plain note stays in tune. What bends the pitch acts on one base: MASTER TUNE, envelope 1 and the modulation generator. There, every 18 mV is an octave. A trimmer sets the other.</p>
+<figure data-sheet="pitch" data-title="Pitch: volts into current"><figcaption>From the keys, left, to the oscillator’s current, right. Turn up MG/T.EXT for a vibrato, or change the scale. Left out: the chain of the keys and PORTAMENTO.</figcaption></figure>
+<p>One volt for each octave was the more common standard.[^sos] An MS-20’s keyboard can’t play such a machine in tune, nor the other way round, so Korg sold a box to go between, the MS-02.[^ball]</p>
+
+<h2 id="oscillator">First oscillator</h2>
+<p>The current fills C2 at a steady rate, which draws its lower end down from {waves.high:1} to {waves.low:1} V. There Q3 and Q4 latch, like a switch that snaps shut, and empty C2 in {waves.reset:1} millionths of a second.[^bench] That is a saw that falls. Q1 passes it on without draining C2.</p>
+<p>The other waves are made from the saw:</p>
+<ul>
+<li><strong>Pulse:</strong> one half of IC2 compares the saw with the voltage at PW, and is either high or low. At 0 the knob gives a square. At 10 the pulse is so narrow that nothing is left.</li>
+<li><strong>Triangle:</strong> two diodes and the other half of IC2 fold the saw in half. The fold isn’t clean: where the saw jumps, a small spike is left. It gives the triangle a second harmonic, {triangle.h2:0a} dB below the first by calculation, which a perfect one lacks.[^bench] In four recordings of a 1978 unit it is 21 to 27 dB below.[^findings F-271]</li>
+</ul>
+<figure data-sheet="oscillator" data-title="First oscillator and its waves"><figcaption>The oscillator with its switch for four waves. Double C2 and the pitch falls by an octave. Turn PW with the pulse chosen.</figcaption></figure>
+
+<h2 id="ring">Second oscillator, ring and mixer</h2>
+<p>The second oscillator has a saw, a square, a pulse of fixed width, and RING. For RING, four gates in one chip compare both oscillators’ pulses: the result is high when they differ and low when they agree. That is the same as multiplying them. It gives pitches that neither oscillator plays, and clangs unless the two are tuned to a simple interval. The knob PW of the first oscillator changes it too.</p>
+<figure data-sheet="ring" data-title="Second oscillator’s waves, ring and mixer"><figcaption>The second oscillator’s waves and the mixer. Choose how far apart the oscillators are, then compare RING with the others.</figcaption></figure>
+<p>Both of Korg’s circuit diagrams leave out R62. Without it this saw would be {missing.louder:0} times as loud as the first oscillator’s.[^bench] <a href="#disagree">More on that below</a>.</p>
+
+<h2 id="early">Early filters: the KORG35</h2>
+<p>The service manual draws each filter around a box with the name KORG-35 and doesn’t say what is in it.[^manual p. 4] The box is a small module of Korg’s own, made for the PS synthesizers, whose first models came out in 1977.[^ps]</p>
+<p><strong>What is inside, and how we know.</strong> Someone asked Korg, and late in 2000 it sent the drawing, with a warning that it would consider legal action if given cause.[^stinchpage] Tim Stinchcombe redrew and analysed it in 2006.[^stinchcombe p. 5] What stands in the dashed box here is after that drawing: five transistors and six resistors. Another writer who describes the module counts the same.[^secret] So this part is a reconstruction from a second source. It is not from the manual, and we haven’t opened a module.</p>
+<p><strong>How it works.</strong> These are the part names of the low-pass. Q2 and Q3 are used as resistors. Their bases get a little current through R3, and the more they get, the better they conduct and the higher the cutoff. Q1 takes some of that current away: less when CUTOFF FREQUENCY, an envelope or the modulation generator raises the voltage that reaches it. Q4 and Q5 read the voltage behind them without loading it. The control voltage and the sound share those two transistors, which works only while the sound is tiny. So R108 and R109 first cut it to a {early.cutLow:0}th, and IC11 makes it {early.gain:0} times larger afterwards.</p>
+<p><strong>Why it screams.</strong> Around IC11 lie two diodes, D20 and D21. When the sound passes about a quarter of a volt either way, they conduct and hold it there. PEAK returns the held sound to the start. At cutoff 5 the filter whistles by itself from about {begins.earlyLow:0} on that knob.[^bench] Then the notes and the whistle go through the same narrow place:</p>
+<ul>
+<li>With PEAK full up and a sine coming in about as high as one oscillator’s wave, the whistle loses {growl.earlyOne:0a} dB. It still has a pitch of its own beside the note’s, though a lower one than before.</li>
+<li>With a sine twice as high, it has none. What is left of the whistle falls in with the note’s overtones, the strongest of them {growl.earlyTwo:0a} dB below the free whistle. When the note fades, it breaks loose again.</li>
+<li>Both times the sound that leaves the filter is {growl.earlyOneVolts:2} V from top to bottom: louder in changes the tone, not the volume.[^bench]</li>
+</ul>
+<figure data-sheet="low" data-title="Early low-pass filter"><figcaption>The low-pass, with the inside of the KORG35 in the dashed box. Turn PEAK up with nothing going in, then let the saw in.</figcaption></figure>
+<p>The high-pass is the same circuit with the sound let in at another place, the foot of C15. To turn a low-pass fully into a high-pass, one swaps its resistors and capacitors.[^stinchcombe p. 39] Korg’s shortcut costs half the slope: below the cutoff it loses {slopes.earlyHigh:1} dB an octave, where the low-pass loses {slopes.earlyLow:1} above it.[^bench] It is also the quieter one. With the filter wide open and PEAK down, the high-pass weakens the sound by {slopes.earlyThrough:0a} dB, and the low-pass makes it {slopes.earlyThroughLow:0} dB louder.[^bench]</p>
+<figure data-sheet="high" data-title="Early high-pass filter"><figcaption>The high-pass, first in the row. Only the way in differs: through R100 to the foot of C15.</figcaption></figure>
+<p>What we could check by calculation: with Stinchcombe’s module among the manual’s parts, both filters whistle, and the trimmers reach the 500 Hz that Korg asks for at cutoff 5.[^manual p. 10] One volt from envelope 2 moves the cutoff by {range.earlyVolt:1} octaves; Korg says 2.[^manual p. 2]</p>
+
+<h2 id="late">Later filters: the LM13600</h2>
+<p>Other units have the filters on a small board of their own, the KLM-307, with a chip that anyone could buy, the LM13600.[^klm][^serials] Two of its amplifiers with adjustable gain, called OTAs, take the place of the two transistors. A control current sets how fast each can fill its capacitor, and so the cutoff.</p>
+<p>Here the diodes, three in a row each way, sit in the path of PEAK only. They hold what comes back but not the notes on their way through. So the filter is cleaner, and louder: with PEAK full up it gives {growl.lateOneVolts:1} V for the first of those two sines and {growl.lateTwoVolts:1} V for the second, where the early filter stays at {growl.earlyTwoVolts:2}. Yet it gives up its whistle sooner. A loud note goes round the PEAK path too and uses up what the diodes let pass. The first sine is enough: near the cutoff nothing is left within {growl.lateOne:0a} dB of the free whistle, and with the second only overtones, {growl.lateTwo:0a} dB below it.[^bench] The whistle itself begins later, at about {begins.lateLow:0} on PEAK.[^bench]</p>
+<figure data-sheet="lateLow" data-title="Later low-pass filter"><figcaption>The low-pass of the KLM-307. The two IC3 with C4 and C5 are the filter; the diodes D8 to D13 are around IC4, on the way back.</figcaption></figure>
+<figure data-sheet="lateHigh" data-title="Later high-pass filter"><figcaption>The high-pass of the same board. As in the early one, the sound comes in at the foot of the last capacitor.</figcaption></figure>
+<p>This high-pass, too, falls by {slopes.lateHigh:0} dB an octave.[^bench] With its trimmer simply in the middle, it whistles at {whistle.lateHigh:0} Hz, and the low-pass at {whistle.lateLow:0}, close to the 500 that Korg asks for.[^bench][^manual p. 10]</p>
+
+<h2 id="amplifier">Amplifier</h2>
+<p>The volume is one transistor, Q19. It has no supply of its own: like those in the KORG35 it is used as a resistor, and conducts better the more current envelope 2 sends into its base. R123 and R121 cut the sound to a {early.cutVolume:0}th first, and the other half of IC11 restores it.</p>
+<p>From 5 V at the envelope down to 2, the volume falls by {amplifier.at2:0a} dB. At 1 V it is {amplifier.at1:0a} dB down, and at 0 silent.[^bench] The last part of a fading note therefore goes faster than its envelope.</p>
+<figure data-sheet="amplifier" data-title="Amplifier and output"><figcaption>One transistor between the filter and SIGNAL OUT. This is the board with the early filters; the later board has its own version of the same circuit, which isn’t drawn.</figcaption></figure>
+
+<h2 id="generator">Modulation generator</h2>
+<p>C22 is filled and emptied through VR26, the WAVE FORM knob. Q17 lets the filling through one side of the knob, and Q18 the emptying through the other. More resistance on a side makes that half of the wave take longer. What one side gains the other loses, so the knob leans the triangle from one saw to the other, and the speed stays the same within {generator.differ:0} %.[^bench] The same knob makes the rectangle narrow or wide. FREQUENCY goes from {generator.slow:2} to {generator.fast:0} Hz.[^bench]</p>
+<figure data-sheet="generator" data-title="Modulation generator"><figcaption>The modulation generator, known elsewhere as an LFO. Turn WAVE FORM from end to end.</figcaption></figure>
+
+<h2 id="panel">Patch panel</h2>
+<p>Most control inputs have a connection behind their socket. A plug opens that connection, and the cable takes its place, still through the same knob. Gordon Reid adds a trick: a plug pushed only halfway in leaves the connection closed, and both work together.[^sosmini] These are the inputs whose connections matter most:[^manual p. 9]</p>
+<div class="wide"><table>
+<thead><tr><th scope="col">Socket</th><th scope="col">Without a cable</th><th scope="col">What it moves</th><th scope="col">How much</th></tr></thead>
+<tbody>
+<tr><th scope="row">TOTAL</th><td>Modulation generator, triangle</td><td>Both oscillators’ pitch and both cutoffs</td><td>Three MG/T.EXT knobs</td></tr>
+<tr><th scope="row">FREQ</th><td>Envelope 1</td><td>Both oscillators’ pitch</td><td>EG1/EXT</td></tr>
+<tr><th scope="row">CUTOFF FREQ, two</th><td>Envelope 2</td><td>One filter each</td><td>EG2/EXT, one each</td></tr>
+<tr><th scope="row">VCO 1+2 CV IN</th><td>Keys, behind PORTAMENTO</td><td>Both oscillators, in hertz per volt</td><td>All of it</td></tr>
+<tr><th scope="row">EG 1+2 TRIG IN</th><td>Keys</td><td>Both envelopes</td><td>On at 0 V</td></tr>
+<tr><th scope="row">INITIAL GAIN</th><td>Nothing</td><td>Amplifier, along with envelope 2</td><td>All of it</td></tr>
+</tbody></table></div>
+<p>Other sockets do nothing until a cable reaches them: sample and hold, the modulation amplifier (with envelope 1 already at its control input), both noises, the wheel, the button and the external signal processor. Two patches that teach much:</p>
+<ul>
+<li><strong>SIGNAL OUT to EXT SIGNAL IN.</strong> The sound goes round through both filters again, and the notes grow a growl of their own. Choose it as the cable <a href="#listen">below</a>.</li>
+<li><strong>White noise to the IN of sample and hold, the modulation generator’s rectangle to CLOCK, and OUT to TOTAL.</strong> Each clock then gives a new random value, to pitch, brightness or both. The slow sweep of the modulation generator, which went to TOTAL before, is gone. You can hear steps like these <a href="#listen">below</a>: LOW-PASS MG sets how much.</li>
+</ul>
+<h3 id="hold">Sample and hold</h3>
+<p>F1 is a switch, C1 a memory, and IC1 reads C1 without draining it. While CLOCK is above {hold.turn:1} V the switch is closed, and OUT simply follows IN. When it falls, C1 keeps the last value. So with a wide pulse at CLOCK, the output moves along with IN for as long as the pulse lasts, and only then stands still. With nothing in CLOCK it always follows.[^bench]</p>
+<figure data-sheet="hold" data-title="Sample and hold"><figcaption>Sample and hold with noise at IN and eight clocks a second. Try the slow wave to see OUT follow it during each pulse.</figcaption></figure>
+
+<h2 id="processor">External signal processor</h2>
+<p>This lets an outside sound play the MS-20. Alex Ball writes that it was meant to entice guitarists, but “behaved strangely”.[^ball] Fay’s “even tracked an electric guitar reasonably well”, though Fay strongly recommends a compressor.[^sos] It draws three things from the sound: how loud it is, when it starts, and its pitch.</p>
+<h3 id="follower">Loudness and trigger</h3>
+<p>Two amplifiers in a row make the sound up to {follower.most:-2} times larger, and clip at {follower.clip:0} V.[^bench] D4 then fills C1 with the peaks, and R3 empties it. That is ENV OUT, which falls to a third within {follower.fall:0} ms of the sound’s end.[^bench] When it passes the voltage that THRESHOLD sets, TRIG OUT drops to 0, which is what the envelopes take as a key.</p>
+<figure data-sheet="follower" data-title="Amplifier, envelope follower and trigger"><figcaption>From SIGNAL IN, left, to ENV OUT and TRIG OUT, right. The second, softer note stays below the threshold: turn up THRESHOLD until it triggers too.</figcaption></figure>
+<h3 id="tracker">Pitch</h3>
+<p>A band filter, set by LOW CUT and HIGH CUT, first removes what isn’t the note itself. Then every time the wave crosses zero, up or down, the converter gives one pulse. All pulses are {tracker.width:0} millionths of a second long. Twice as many waves give twice as many pulses, and so twice the average voltage. That is what the MS-20’s oscillators need for an octave, so CV OUT can play them without any conversion. With the trimmer VR2 set for it, a clean sine is right on average within {tracker.a3:1} cents at 220 Hz, and {tracker.a5:0a} cents flat at 880.[^bench]</p>
+<p>The price is in the averaging. Smooth the pulses well and the pitch arrives late; smooth them less and it wavers. LOW CUT sets this too. At 0, a note of 220 Hz comes within half a semitone after {tracker.done:0} ms and wavers by {tracker.waverA3:0} cents each way, but the guitar’s lowest E by {tracker.waverE2:0}. At 10, the converter alone would let the 220 Hz note waver by almost an octave each way, but then the band filter hardly lets it through.[^bench]</p>
+<figure data-sheet="tracker" data-title="Pitch converter"><figcaption>The pitch converter. Watch CV OUT climb from pulse to pulse, then turn up LOW CUT.</figcaption></figure>
+
+<h2 id="listen">Hear the drawings</h2>
+<div id="hear"><div class="steps" role="group" aria-label="Pattern"></div><div class="controls"></div><p class="go"><button type="button" class="play" aria-pressed="false">Play</button><span class="tell" role="status"></span></p></div>
+<p>The mixer, both filters and the amplifier are calculated from the parts above, with your changes. With the later filters, the amplifier has the three resistors and the second transistor of their board. The oscillators’ two saws, the envelope, the modulation generator’s slow sweep and the held steps are generated. The saws are as high as those of a recorded unit appear to be. Every setting is played equally loud, so you hear the difference in tone and not in level. A new setting takes a few seconds to be heard. The pattern is ours.</p>
+
+<h2 id="history">History</h2>
+<p>Late in 1977 Fumio Mieda, Korg’s senior engineer, began a series of affordable synthesizers. It was finished by the end of the spring of 1978.[^ball] “At the start of the project, I declared that I would develop several synth models simultaneously within six months. I pushed myself hard”, Mieda recalls, and adds: “There was no time at all for hesitation in planning, design and production.”[^attack] For Hiroaki Nishijima it was the first task at Korg.[^lecture]</p>
+<p>The filter came from the PS-3300 and its sisters, which have a whole synthesizer for each key.[^ps] One PS-3300 holds 144 of the modules.[^secret] That is why it has so few parts. Tatsuya Takahashi, also of Korg, says: “I think this is the VCF that uses the fewest number of components ever. You would never do this kind of thing normally.”[^lecture] Mieda no longer knows where the name KORG35 comes from, but recalls the comic “Golgo 13”, which was very popular then.[^ps]</p>
+<p>It became “the synthesizer of choice for German new wave musicians”.[^ball] D.A.F. used it on “Alles ist gut” in 1981, and Liaisons Dangereuses on “Los Niños Del Parque”.[^ransom] In 1996 a reviewer still found that it “isn’t, by any stretch of the imagination, a ‘classic’ instrument”.[^sos]</p>
+<p>In January 1999 a Levi’s advertisement brought “Flat Beat” by Mr. Oizo to television, a bass line from an MS-20. “It was just a stupid loop I did in two hours”, says Quentin Dupieux, who made it.[^oizo] Asked about the track, Mieda says: “The sound is simple but amazing.”[^attack]</p>
+<p>In 2013 Korg built it again, smaller, as the MS-20 mini, with Mieda and Nishijima at work on it once more. They chose the early filter, for its “more distinctive presence”.[^mini] There had been an ultra-large MS-20 too, the size of a blackboard, for teaching.[^mini] The larger kits and the MS-20 FS that followed have a switch for both.[^great]</p>
+
+<h2 id="disagree">Where the sources disagree</h2>
+<p>What each says, what we took, and what decided it.</p>
+<h3>The circuit</h3>
+<div class="cases">
+<article><h4>High-pass: 12 or 6 dB an octave?</h4><p class="state">6 dB, in both versions. Settled</p>
+<p>It was long described as 12, and some still do.[^great] Gordon Reid suspects that he “contributed to that error”.[^sosmini] Dieter Doepfer noticed 6 while making a copy, and Stinchcombe showed why.[^stinchcombe p. 39] Our drawings give {slopes.earlyHigh:2} and {slopes.lateHigh:2}.[^bench]</p></article>
+<article><h4>Is a resistor missing at the second oscillator’s saw?</h4><p class="state">Yes. Its value is ours</p>
+<p>The manual’s circuit diagram shows a plain wire,[^manual p. 4] and so does that of the later board.[^klm] But the manual’s picture of the board has a resistor R62 just there, without its value.[^manual p. 6] With a wire, this saw would be {missing.louder:0} times too loud.[^bench] We put in 100 kΩ, as the first oscillator has.</p><p><button type="button" data-try='{"fig":"ring","values":{"R62":1},"set":{"WAVE 2":"saw"}}'>Try it as printed</button></p></article>
+<article><h4>How high is the saw?</h4><p class="state">Open</p>
+<p>Korg’s block diagram says 7.5 V from top to bottom.[^manual p. 9] We calculate {waves.swing:1} V on C2, of which {waves.saw:1} arrive behind Q1.[^bench] Recordings of a 1978 unit point between, by two routes. The second oscillator’s narrow pulse lasts while its saw is above a fixed voltage, so its width tells the saw’s height: {waves.byWidth:1} V.[^findings F-270] The pulse’s height is known, so its loudness beside the saw tells it too: {waves.byHeightLeast:1} to {waves.byHeightMost:1} V.[^findings F-273] What we lack is the exact voltage at which the latch opens, and the curve of Q1.</p></article>
+<article><h4>How far does CUTOFF FREQUENCY reach?</h4><p class="state">Open</p>
+<p>Korg says from 50 to 15,000 Hz.[^manual p. 2] The early drawing gives {range.earlyLow:0} to {range.earlyHigh:-3} Hz, and the later {range.lateLow:0} to {range.lateHigh:-2}.[^bench] Korg’s range doesn’t lie evenly around the 500 Hz that it asks for in the middle, so its figures may be rounded, or a promise of the least.</p></article>
+<article><h4>How far does MASTER TUNE reach?</h4><p class="state">Two semitones each way. Likely</p>
+<p>The specifications say 100 cents each way.[^manual p. 2] The drawn resistors give {pitch.tuneUp:0}.[^bench]</p></article>
+<article><h4>Misprints in the later filter’s drawing</h4><p class="state">Likely</p>
+<p>One trimmer, FC ADJ of the high-pass, has both ends at +15 V and could adjust nothing.[^klm] Its twin in the low-pass goes from +15 to −15 V, and we drew both so. R36 is 3.2 kΩ, which isn’t a value that one could buy; its twin R17 is 8.2 kΩ. That one we left, as it matters only far above hearing.</p></article>
+</div>
+<h3>The history</h3>
+<div class="cases">
+<article><h4>Did all early units have the KORG35, and all late ones the LM13600?</h4><p class="state">No. Likely</p>
+<p>The usual story is a change at some time, about 1980 in one account.[^ballpage] A list of 336 serial numbers tells another: the LM13600 board appears among the first thousand, and was “only used intermittently”, while some of the last units have the KORG35.[^serials] Its author warns that only a very few of the entries are clearly demonstrated. A screw on the front panel doesn’t decide it either.[^secret]</p></article>
+<article><h4>Why was the filter changed?</h4><p class="state">Open</p>
+<p>We found no word from Korg. Stinchcombe guesses at the control voltage leaking into the sound, and at the cost of matching the transistors.[^stinchcombe p. 45] The list’s author thinks that it may simply have been a matter of which parts could be had.[^serials]</p></article>
+<article><h4>How many were made?</h4><p class="state">Open</p>
+<p>GreatSynthesizers says more than 20,000.[^great] The list finds serial numbers from 140,001 to 149,999 and a few beyond, and concludes that production “probably stopped at around 10,000”.[^serials] That is the only figure with its evidence shown. Korg’s own 300,000 counts everything with the name, software too.[^history]</p></article>
+<article><h4>When did production end?</h4><p class="state">Open</p>
+<p>By 1983 according to Alex Ball,[^ball] Wikipedia,[^wikipedia] Ransom Note[^ransom] and the text of GreatSynthesizers, whose table says 1984.[^great]</p></article>
+<article><h4>Is it on Daft Punk’s “Da Funk”?</h4><p class="state">Open</p>
+<p>Ransom Note says so, but also that the duo never mentioned it.[^ransom]</p></article>
+</div>
+
+<h2 id="ours">How Mono-K78 differs</h2>
+<p>Our plug-in calculates its filters from a formula with the diodes’ bend added, not part by part.[^findings F-189] So this page is also a check on it. It differs from the drawings in these points:</p>
+<ul>
+<li><strong>Range of the cutoffs:</strong> 50 to 15,000 Hz, as Korg’s specifications say. The drawings reach further both ways.</li>
+<li><strong>Where the whistle begins:</strong> at about 8.3 on PEAK with the early filter and 8.7 with the later. The drawings give {begins.earlyLow:1} and {begins.lateLow:1}.[^findings F-768]</li>
+<li><strong>Level of the pulse:</strong> 0.66 of the saw’s height. The drawing gives {waves.share:2}, and a recording 0.69 to 0.77.[^findings F-273]</li>
+<li><strong>Pitch converter:</strong> also counts zero crossings, and wavers and lags as the drawing does. Its switch PITCH FOLLOW adds a steadier way that the original lacks.[^findings F-259]</li>
+<li><strong>Ours:</strong> one switch for both kinds of filter, and a second plug-in that is played by the track it sits on.</li>
+</ul>
+
+<h2 id="checked">How this page was checked</h2>
+<p>Beside what Korg’s manual says, what the drawings give. The early filters’ 500 Hz isn’t listed, as we set their trimmers for it. Two of Korg’s figures are read with some care. The 8.4 V stands before two resistors that, by the circuit, leave 0.6 of a voltage; it fits only behind them, where we took it. And the 0.1 to 20 Hz are printed beside the wheel, but can only mean the modulation generator.</p>
+<div class="wide"><table>
+<thead><tr><th scope="col">What</th><th scope="col">Korg</th><th scope="col">Here</th></tr></thead>
+<tbody>
+<tr><th scope="row">Highest key, V[^manual p. 9]</th><td>8.4</td><td>{keys.top:1}</td></tr>
+<tr><th scope="row">Slow triangle, V from top to bottom[^manual p. 9]</th><td>5</td><td>{generator.swing:1}</td></tr>
+<tr><th scope="row">Slow rectangle, V[^manual p. 9]</th><td>5</td><td>{generator.rect:1}</td></tr>
+<tr><th scope="row">Slowest and fastest, Hz[^manual p. 2]</th><td>0.1, 20</td><td>{generator.slow:1}, {generator.fast:0}</td></tr>
+<tr><th scope="row">Cutoff, octaves for a volt[^manual p. 2]</th><td>2</td><td>{range.earlyVolt:1} early, {range.lateVolt:1} later</td></tr>
+<tr><th scope="row">Later filters’ whistle at cutoff 5, Hz[^manual p. 10]</th><td>500</td><td>{whistle.lateHigh:0}, {whistle.lateLow:0}</td></tr>
+<tr><th scope="row">Saw, V from top to bottom[^manual p. 9]</th><td>7.5</td><td>{waves.swing:1}</td></tr>
+<tr><th scope="row">MASTER TUNE, cents each way[^manual p. 2]</th><td>100</td><td>{pitch.tuneUp:0}</td></tr>
+</tbody></table></div>
+<ul>
+<li>The connections in the calculation are read off the drawing: if a wire is drawn wrong, it is calculated wrong.</li>
+<li>Two second readers, also programs, compared all 404 parts and their connections with the prints, and a third every sentence with its source. The faults they found are corrected.</li>
+<li>Eight of the page’s calculations were compared with ngspice, a widely used circuit simulator, on the same parts. The early filters differ by a 400th of the sound, everything else by less. Pitches agree within a cent, and the pitch converter within 7.</li>
+<li>The triangle and the narrow pulse were compared with recordings of one 1978 unit.[^findings F-270, F-271] The triangle’s second harmonic is stronger here than in any of them, so the fold is cleaner in the real one. We found no recording of single notes through its filters whose settings are known, so the filters’ sound is compared with none.</li>
+<li><strong>Not checked:</strong> we have no MS-20 to measure. The gains of the transistors and the curves of the field-effect ones are typical values, as the parts’ notes say. In the early filters, how the module’s transistors behave with their current reversed also matters, and that is assumed too.</li>
+</ul>
+
+<h2 id="references">References</h2>
+<!--references-->
+<p class="fine">Not affiliated with Korg. Korg and MS-20 are trademarks of Korg Inc. The drawings are our own; Korg’s are in the service manual.</p>
+</main>
+<div id="changed" role="status" hidden></div>
+<!--program-->
+</body>
+</html>

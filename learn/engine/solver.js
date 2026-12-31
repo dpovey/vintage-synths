@@ -7,6 +7,7 @@
 //   Q a transistor [collector, base, emitter] (pnp: true); J a junction FET [drain, gate, source] with idss and vp
 //   A an op-amp [plus, minus, out] with gbw; G a BA662 [plus, minus, control, out] on a negative supply of `ee`; B its buffer [in, out]
 //   K a comparator [plus, minus, out, negative supply] that only pulls down; I a Schmitt inverter [in, out] with `high`, `up` and `down` volts
+//   N a NAND gate [in, in, out] between ground and `high`, which turns over at `mid` volts
 //   W a contact [one side, other side], closed or open
 // D and Q take `is` and `n` or `beta` of their own.
 
@@ -72,7 +73,7 @@ export class Solver {
     const id = n => known.has(n) ? -1 - known.get(n) : index.get(n);   // -1 ground, -2.. sources
     this.id = id;
     this.stamps = [];
-    this.bends = []; this.moves = []; this.flips = []; this.caps = []; this.fixed = [];
+    this.bends = []; this.moves = []; this.flips = []; this.gates = []; this.caps = []; this.fixed = [];
     const conduct = (a, b) => ({ a, b, aa: a >= 0 ? at(a, a) : -1, bb: b >= 0 ? at(b, b) : -1, ab: a >= 0 && b >= 0 ? at(a, b) : -1, ba: a >= 0 && b >= 0 ? at(b, a) : -1 });
     const cell = (i, j) => i >= 0 && j >= 0 ? at(i, j) : -1;
     for (const p of parts) {
@@ -83,6 +84,7 @@ export class Solver {
       if (p.t === 'S') this.moves.push({ ...conduct(n[0], n[1]), p, on: v => 1e-10 + 1e-2 / (1 + Math.exp(-(v(n[2]) - 6) * 8)) });
       if (p.t === 'K') this.moves.push({ ...conduct(n[2], n[3]), p, on: v => 1e-10 + 2e-2 / (1 + Math.exp(Math.max(-60, Math.min(60, (v(n[0]) - v(n[1])) * 2000)))) });
       if (p.t === 'I') { this.fixed.push({ ...conduct(n[1], -1), g: () => 1e-3 }); this.flips.push({ p, i: n[0], o: n[1], high: true }); }
+      if (p.t === 'N') { this.fixed.push({ ...conduct(n[2], -1), g: () => 1e-3 }); this.gates.push({ p, a: n[0], b: n[1], o: n[2] }); }
       if (p.t === 'D') this.bends.push({ k: 'D', ...conduct(n[0], n[1]), p, v: 0 });
       if (p.t === 'Q') this.bends.push({ k: 'Q', p, n, s: n.map(i => n.map(j => cell(i, j))), be: 0, bc: 0 });
       if (p.t === 'J') this.bends.push({ k: 'J', p, n, s: n.map(i => n.map(j => cell(i, j))) });
@@ -161,6 +163,7 @@ export class Solver {
     }
     for (const s of this.moves) s.g = s.on(vOf);   // as it was a step ago
     for (const f of this.flips) { const v = vOf(f.i); if (v > f.p.up) f.high = false; else if (v < f.p.down) f.high = true; if (f.high && f.o >= 0) b0[f.o] += f.p.high * 1e-3; }
+    for (const g of this.gates) if (g.o >= 0 && !(vOf(g.a) > g.p.mid && vOf(g.b) > g.p.mid)) b0[g.o] += g.p.high * 1e-3;
     // the easy nets' share of the right-hand side is the same in every round
     for (let r = 0; r < easy; r++) { const v = b0[r]; if (v !== 0) for (let q = this.Ls[r]; q < this.Ls[r + 1]; q += 2) b0[this.Li[q]] -= this.easyM[this.Li[q + 1]] * v; }
     let round = 0;
@@ -264,9 +267,11 @@ export class Solver {
 /** The net at a part's pin, written as the notes do: 'Q19.2'. Anything else is a net already. */
 export const net = (parts, name) => { const m = name.match(/^(.+)\.(\d)$/), p = m && parts.find(p => p.id === m[1]); return !p ? name : m[2] === '2' && p.outer ? p.outer : p.n[m[2] - 1]; };
 
-/** Runs a netlist from its rest and records `probes`, every `every` steps. */
-export function run(parts, { seconds, h, probes, every = 1, from = 0, settle = true, most = 100 }) {
+/** Runs a netlist from its rest and records `probes`, every `every` steps. `charge`: volts that capacitors have at the start instead, by name. */
+export function run(parts, { seconds, h, probes, every = 1, from = 0, settle = true, most = 100, charge = {} }) {
   const s = new Solver(parts, h); if (settle) s.settle(from, most);
+  for (const k of s.caps) if (charge[k.p.id] !== undefined) k.v1 = k.v2 = charge[k.p.id];
+  if (Object.keys(charge).length) { s.advance(from, h); s.missed = 0; }   // the jump there may miss, like the settling
   const steps = Math.round(seconds / h), n = Math.floor(steps / every), out = probes.map(() => new Float32Array(n)), ids = probes.map(p => s.id(net(parts, p)));
   for (let i = 0; i < n * every; i++) {
     s.advance(from + (i + 1) * h);
@@ -294,7 +299,8 @@ export function spice(parts, { seconds, h, probes, title = 'check', uic = false 
     if (p.t === 'B') o.push(`E${id} ${id}y 0 ${a[0]} 0 1`, `R${id}o ${id}y ${a[1]} 100`);
     if (p.t === 'G') o.push(`.model g${id} D(IS=1e-14 N=2)`, `V${id}s ${a[2]} ${id}s 0`, `D${id} ${id}s ${id}e g${id}`, `V${id}e ${id}e 0 ${p.ee ?? 0}`, `B${id} 0 ${a[3]} I=I(V${id}s)*tanh((V(${a[0]})-V(${a[1]}))/${num(2 * VT)})`);
     if (p.t === 'K') o.push(`.model k${id} SW(VT=0 VH=0.0005 RON=50 ROFF=1e10)`, `S${id} ${a[2]} ${a[3]} ${a[1]} ${a[0]} k${id}`);
-    if (p.t === 'I') o.push(`.model i${id} SW(VT=${(p.up + p.down) / 2} VH=${(p.up - p.down) / 2} RON=1 ROFF=1e9)`, `V${id} ${id}v 0 ${p.high}`, `R${id}a ${id}v ${id}y 100`, `R${id}b ${id}y ${a[1]} 900`, `S${id} ${id}y 0 ${a[0]} 0 i${id}`);
+    if (p.t === 'N') o.push(`B${id} ${id}y 0 V=${p.high}*(1-u(V(${a[0]})-${p.mid})*u(V(${a[1]})-${p.mid}))`, `R${id}o ${id}y ${a[2]} 1000`);
+    if (p.t === 'I') o.push(`.model i${id} SW(VT=${(p.up + p.down) / 2} VH=${(p.up - p.down) / 2} RON=0.01 ROFF=1e9)`, `V${id} ${id}v 0 ${p.high}`, `R${id}a ${id}v ${id}y 100`, `R${id}b ${id}y ${a[1]} 900`, `S${id} ${id}y 0 ${a[0]} 0 i${id}`);
   }
   o.push('.control', `tran ${num(h * 4)} ${num(seconds)} 0 ${num(h)}${uic ? ' uic' : ''}`, 'set wr_singlescale', 'set wr_vecnames', `wrdata OUTFILE ${probes.map(p => `v(${n(net(parts, p))})`).join(' ')}`, 'quit', '.endc', '.end');
   return o.join('\n');
