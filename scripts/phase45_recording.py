@@ -7,7 +7,7 @@
   scripts/phase45_recording.py FOLDER NOTE [NOTE ...]      a note is Bridge-6-3
 
 Each partial is followed in both files. How much louder or softer it comes through at each moment is held against the two stages with a gate that moves as the oscillator's circuit
-moves it at this speed. Free are: where in its turn each note starts and how much it was turned up or down; and, for all notes alike, what is asked: the lowest volts of the gates, how
+moves it at this speed. Free are: the corner below which the recording loses its lows, where in its turn each note starts and how much it was turned up or down; and, for all notes alike, what is asked: the lowest volts of the gates, how
 far they move, and what the transistors conduct for a volt squared. It fits with each held as we play it, and with all free; then on every note by what the other notes gave.
 For notes/phase-mx75.md.
 """
@@ -50,16 +50,17 @@ def gates(hz):
         else: high = ohms
     return got[0], ohms, got[2] + pedal.SHUT
 
-def through(f, volts, beta, rate, w, hertz):
+def through(f, volts, beta, rate, w, hertz, corner):
     """What comes through at each frequency (rows) as the gates turn, seen through the same window: complex."""
     g = 2 * beta * np.maximum(volts, 0) + 1 / 20e3
     s = 2j * np.pi * f[:, None] * 47e-9 / g
-    y = .75 * (1 + ((s - 1) / (s + 1)) ** 2)
+    # what the output's 47 nF meets in whatever recorded it
+    y = .75 * (1 + ((s - 1) / (s + 1)) ** 2) / (1 - 1j * corner / f[:, None])
     # the window, in steps of a turn
     n = max(1, round(len(w) / rate * hertz * STEPS)); look = np.hanning(n + 2)[1:-1]; look /= look.sum()
     return np.fft.ifft(np.fft.fft(y, axis=1) * np.conj(np.fft.fft(np.roll(np.pad(look, (0, STEPS - n)), -(n // 2)))), axis=1)
 
-FREE = "lowest", "moves", "beta"
+FREE = "lowest", "moves", "beta", "corner"
 def main(folder, *names):
     notes = []
     for name in names:
@@ -69,11 +70,11 @@ def main(folder, *names):
         size = 1 << 19; y = np.abs(np.fft.rfft(dry * np.hanning(len(dry)), size)); at = np.fft.rfftfreq(size, 1 / rate); near = np.abs(at - pitch) < .04 * pitch; pitch = at[near][np.argmax(y[near])]
         notes.append((name, *tracks(dry, wet, rate, pitch), rate))
     hertz = 1.92
-    got, ohms, shape = gates(hertz); own = [shape.min(), np.ptp(shape), pedal.BETA * 1e3]; shape = (shape - shape.min()) / np.ptp(shape)
+    got, ohms, shape = gates(hertz); own = [shape.min(), np.ptp(shape), pedal.BETA * 1e3, 330.]; shape = (shape - shape.min()) / np.ptp(shape)
     print(f"the oscillator with {ohms / 1e3:.1f} k of the pot: {got:.3f} Hz, its gates from {own[0]:.3f} V above what shuts them, over {own[1]:.3f} V")
     def off(note, all3, start, faster, gain):
-        _, f, t, y, w, rate = note; lowest, moves, beta = all3
-        x = 20 * np.log10(np.abs(through(f, lowest + moves * shape, beta * 1e-3, rate, w, hertz)) + 1e-4)
+        _, f, t, y, w, rate = note; lowest, moves, beta, corner = all3
+        x = 20 * np.log10(np.abs(through(f, lowest + moves * shape, beta * 1e-3, rate, w, hertz, corner)) + 1e-4)
         at = (t * (hertz + faster) + start) % 1 * STEPS; i = at.astype(int) % STEPS; part = at - np.floor(at)
         d = np.clip(x[:, i] * (1 - part) + x[:, (i + 1) % STEPS] * part, -28, None) + gain - np.clip(y, gain - 28, None)
         return np.where(np.isfinite(d), d, 0), np.isfinite(d)
@@ -87,7 +88,7 @@ def main(folder, *names):
     def fit(notes, free, held=None):
         base = np.array(held if held is not None else own, float)
         # a coarse look first, as the wrong valley is easily found: added to the lowest volts, and times the others
-        tries = [np.array([low if "lowest" in free else base[0], base[1] * (m if "moves" in free else 1), base[2] * (b if "beta" in free else 1)])
+        tries = [np.array([low if "lowest" in free else base[0], base[1] * (m if "moves" in free else 1), base[2] * (b if "beta" in free else 1), base[3]])
                  for low in ((-.05, 0, .05, .1) if "lowest" in free else (0,)) for m in ((.6, 1) if "moves" in free else (1,)) for b in ((.35, .5, .7, 1, 1.4) if "beta" in free else (1,))]
         base = min(tries, key=lambda v: sum(place(n, v)[0] for n in notes)); places = np.array([[p[1], 0, p[2]] for p in (place(n, base) for n in notes)])
         def own3(p): return [base[i] + .1 * p[free.index(n)] if n == "lowest" and n in free else base[i] * np.exp(p[free.index(n)]) if n in free else base[i] for i, n in enumerate(FREE)]
@@ -97,16 +98,16 @@ def main(folder, *names):
         found = least_squares(left, np.r_[np.zeros(len(free)), places.ravel()], loss="soft_l1", f_scale=.05, x_scale=np.r_[np.full(len(free), .2), np.tile([.05, 1, 1], len(notes))], max_nfev=40)
         q = found.x[len(free):].reshape(-1, 3); rms = [np.sqrt((d ** 2).sum() / use.sum()) for n, (s, h, g) in zip(notes, q) for d, use in [off(n, own3(found.x), s, h * .01, g)]]
         return own3(found.x), rms, q
-    say = lambda title, r: print(f"{title}: lowest {r[0][0]:.3f} V, moves {r[0][1]:.3f} V, {r[0][2]:.2f} mA/V2; dB rms off by note {np.round(r[1], 2).tolist()}")
+    say = lambda title, r: print(f"{title}: lowest {r[0][0]:.3f} V, moves {r[0][1]:.3f} V, {r[0][2]:.2f} mA/V2, {r[0][3]:.0f} Hz; dB rms off by note {np.round(r[1], 2).tolist()}")
     for n in notes: print(f"  {n[0]}: {len(n[1])} partials, {n[1][0]:.0f} to {n[1][-1]:.0f} Hz, move by {np.nanstd(n[3] - np.nanmean(n[3], 1, keepdims=True)):.1f} dB rms")
-    say("as we play it", fit(notes, []))
-    say("the trimmer free", fit(notes, ["lowest"]))
-    say("the trimmer and the transistors free", fit(notes, ["lowest", "beta"]))
-    every = fit(notes, list(FREE)); say("all three free", every)
+    say("as we play it", fit(notes, ["corner"]))
+    say("the trimmer free", fit(notes, ["lowest", "corner"]))
+    say("the trimmer and the transistors free", fit(notes, ["lowest", "beta", "corner"]))
+    every = fit(notes, list(FREE)); say("all free", every)
     print("  notes start at", np.round(every[2][:, 0] % 1, 2).tolist(), "of a turn; Hz faster", np.round(every[2][:, 1] * .01, 4).tolist(), "; dB louder", np.round(every[2][:, 2], 1).tolist())
     r = []
     for i, n in enumerate(notes):
-        others = fit(notes[:i] + notes[i + 1:], ["lowest", "beta"]); r.append((np.round(others[0], 3).tolist(), round(fit([n], [], others[0])[1][0], 2)))
+        others = fit(notes[:i] + notes[i + 1:], ["lowest", "beta", "corner"]); r.append((np.round(others[0], 3).tolist(), round(fit([n], [], others[0])[1][0], 2)))
     print("each note by what the others gave (trimmer and transistors):", r)
     return notes, off, every, shape
 
