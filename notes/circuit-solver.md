@@ -13,6 +13,7 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 | `Links` | the same | joins modules, with the same answer as one circuit |
 | `Steps` | `crates/synth-dsp/src/steps.rs` | a whole circuit for several voices at once, from a list of steps that is made while the plug-in runs |
 | `Linked`, `Whole`, `Together` | `crates/synth-dsp/src/bass_filter.rs` | the example: three modules, the same in one piece to test them against, and as `Steps`; `Loaded` is what Bass-R81 plays |
+| `List`, `Board`, `Player` | `crates/synth-dsp/src/breadboard.rs` | a circuit as data, whose parts are changed while it sounds: [the design](live-circuits.md) |
 | `Circuit::inductor` | `circuit.rs` | a coil, without its wire's resistance and without a core that saturates |
 | `Circuit::netlist`, `code_is_current`, `harmonics` | `crates/synth-dsp/src/bench.rs` | for tests: the circuit for ngspice, whether its generated code is current, and a tone's harmonics |
 
@@ -62,12 +63,13 @@ touches is done in every round. For Bass-R81's filter that is 76 steps a round, 
 |---|---|---|---|
 | `Module`, `Links` | one voice; a circuit in linked pieces | 1 | values that are a part's `size` |
 | `Steps` | several voices; a circuit that is rewired | 0.4 to 0.45 | anything |
-| `Steps::by`, from code written before | a stock circuit, if `Steps` is too slow | about 0.1 | values |
+| `Steps::by`, from code written before | a stock circuit, if `Steps` is too slow | about 0.1 | values, and with a `List` also types, and parts that are out or bridged |
 
 **A stock circuit that is too slow as lists** can go by code: `Steps::write` puts its sums into a Rust file, and `Steps::by` takes that file, if it still fits the circuit, or else the lists. The answers are the same, and it takes about a quarter of the time.
 Phase-Se68 (`throb_written.rs`, 570 sums a round) and Desk-E71's filters and ring modulators (`low_pass_code.rs`, `high_pass_code.rs`, `ring_code.rs`) and all of Bass-R81's circuits do this; a test of theirs makes the file and fails when it is old. For a circuit that gets overdriven, `Steps::opens_at` lets a transistor that opens go there at once: in a trial there, a sixth as many samples of loud noise went the slow way. The answers are the same where both find one; in one test it found a sample that was missed without it.
 
-To rewire: make the new `Steps` off the audio thread, hand it over, and call `take_over`, which keeps the capacitors' volts. Add new capacitors after the old ones, and set sizes and inputs again. `None` means a node whose voltage isn't determined: each needs a way through fixed resistors or a capacitor, as diodes and moving resistors don't count. No plug-in does this yet.
+To rewire while it plays, give the circuit as a `List` of named parts to `Board`, which builds and tries the new one, and hands it to its `Player`: [circuits that change while they sound](live-circuits.md). No plug-in offers that yet.
+`Steps::new` gives `None` where a node's voltage isn't determined: each needs a way through fixed resistors or a capacitor, as diodes and moving resistors don't count. A `List` adds a leak of 1 GΩ there.
 
 All voices go as many rounds as the slowest needs, but one that is done stays as it is, so the others don't change what it plays.
 
