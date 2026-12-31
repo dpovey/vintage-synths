@@ -8,7 +8,7 @@
     "tone2": 0.67,
     "tone1": 0.67,
     "osc3_freq": 3.4, "osc3_square": 0.455, "osc3_shape": 0.133, "osc1_freq": 0.6, "osc1_sine": 0.897, "osc1_ramp": 0.0,
-    "filter_freq": 5.403, "response": 0.561, "filter_level": 0.46, "reverb_mix": 0.9, "reverb_level": 0.72, "pan1": 0.3,
-    "pan2": 0.7, "level1": 0.322, "level2": 0.28
+    "filter_freq": 5.403, "response": 0.561, "filter_level": 0.46, "reverb_mix": 0.567, "reverb_level": 0.72, "pan1": 0.3,
+    "pan2": 0.7, "level1": 0.408, "level2": 0.355
   }
 }
