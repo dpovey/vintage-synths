@@ -8,8 +8,8 @@
   "demo": "62:.12:.08 69:.12:.08 65:.12:.08 72:.12:.08 74:.5",
   "cables": ["kbd_cv > sh_in", "eg1 > clock", "sh > vco2_cv"],
   "values": {
-    "wave1": 2, "width": 0, "wave2": 1, "scale1": 1, "scale2": 0, "level1": 0.8, "level2": 0.8, "lp_cutoff": 0.61,
-    "lp_peak": 0.6, "lp_eg": 0.5, "eg1_attack": 0.01, "eg1_release": 0.05, "attack": 0.001, "decay": 0.25,
-    "sustain": 0, "release": 0.25, "volume": 0.85
+    "wave1": 2, "width": 0, "wave2": 1, "scale1": 1, "scale2": 0, "level1": 0.8, "level2": 0.76, "lp_cutoff": 0.61,
+    "lp_peak": 0.47, "lp_eg": 0.5, "eg1_attack": 0.01, "eg1_release": 0.05, "attack": 0.001, "decay": 0.25,
+    "sustain": 0, "release": 0.25, "volume": 0.72
   }
 }

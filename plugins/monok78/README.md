@@ -11,8 +11,8 @@ sound as it is, then the patches. Bindings, wheels, effects and scripts work [th
 
 ## The panel
 
-- **FILTER TYPE** is ours: EARLY is the circuit of the first units, whose diodes bend everything loud that passes; LATE, that of the later ones, bends
-  mostly the resonance and is cleaner.
+- **FILTER TYPE** is ours: EARLY is the circuit with Korg's own chip, whose diodes bend everything loud that passes. LATE is the other one, whose diodes
+  bend only the resonance; it begins to whistle later on PEAK, and its amplifier is darker and limits two full oscillators.
 - **RING** on VCO 2 multiplies both oscillators' pulses, so PW changes it too.
 - **EG 1** starts after DELAY TIME, rises and falls. **EG 2** keeps its note for HOLD TIME after you let go.
 - **Keys:** the highest key held plays, and its envelopes start again only after you let go of all keys. The wheel beside the keys bends the pitch two
@@ -80,6 +80,7 @@ and VCO 2's pitch. In a host, the MK2's ninth fader [has to be learned](../../do
 
 - **Left out:** the headphone socket.
 - **Ours:** the strip along the foot of the panel, and that Mono-K78 Insert is played by the track without cables. The original needs a cable each for pitch and trigger.
-- Ranges are from the owner's and service manuals, filters from published circuit analyses. The triangle, the narrow pulse and the portamento's
+- Ranges and the level at SIGNAL OUT are from Korg's manuals. Filters, amplifier and levels follow the original's circuit, calculated in
+  [how the MS-20 works](../../learn/monok78/article.html), but by formulas, not part by part. The circuit's cutoffs reach further than Korg's 50 Hz to 15 kHz, and its later filters are some 13 dB louder; both aren't so here. The triangle, the narrow pulse and the portamento's
   curve are [set from recordings](../../notes/recordings.md#mono-k78-and-the-ms-20) of a 1978 unit; filters, envelopes and whole patches have not been compared with one. Where the
   numbers come from: [findings](../../notes/findings.md#mono-k78-based-on-the-korg-ms-20).

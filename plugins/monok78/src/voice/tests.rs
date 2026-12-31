@@ -101,8 +101,8 @@ fn both_oscillators_play_in_tune() {
 
 #[test]
 fn waves_are_what_the_switches_say() {
-    // the late circuit, which adds the least of its own
-    let one = |wave1, width| play(&Patch { wave1, width, late: true, ..plain() }, &[], 57, 0.6)[9600..].to_vec();
+    // so soft that neither diodes nor transistors bend it, and through the early amplifier, which leaves the treble alone
+    let one = |wave1, width| play(&Patch { wave1, width, level: [0.2, 0.0], ..plain() }, &[], 57, 0.6)[9600..].to_vec();
     let harmonic = |x: &[f32], n: f64| level(x, 220.0 * n) / level(x, 220.0);
     let saw = one(Wave1::Saw, 0.0);
     assert!((harmonic(&saw, 2.0) - 0.5).abs() < 0.05);
@@ -144,18 +144,7 @@ fn cutoffs_are_the_service_manuals() {
             near(ups(x), 500.0, 15.0);
             assert!((0.1..1.0).contains(&rms(x)), "{}", rms(x));
         }
-        assert!(peak(0.75, late) * SallenKey::early().onset().recip() < 1.0, "only near the top of the knob does it start");
     }
-}
-
-#[test]
-fn the_early_filter_bends_more_than_the_late_one() {
-    let p = Patch { wave1: Wave1::Triangle, level: [1.0; 2], wave2: Wave2::Square, low: FilterKnobs { cutoff: 0.55, peak: 0.6, ..OPEN }, ..plain() };
-    let even = |late| {
-        let x = &play(&Patch { late, level: [1.0, 0.0], ..p }, &[], 57, 1.0)[9600..];
-        level(x, 440.0) / level(x, 220.0)
-    };
-    assert!(even(false) > 3.0 * even(true), "{} and {}", even(false), even(true));
 }
 
 #[test]
@@ -371,7 +360,7 @@ fn initial_gain_opens_the_amplifier_beside_the_envelope() {
     let open = rms(&render(&mut v, &p, 0.2));
     v.bend(0.5);
     render(&mut v, &p, 0.1);
-    near(rms(&render(&mut v, &p, 0.2)) / open, 0.5, 0.05);
+    near(rms(&render(&mut v, &p, 0.2)) / open, 0.43, 0.03);
     v.bend(-1.0);
     render(&mut v, &p, 0.1);
     assert!(rms(&render(&mut v, &p, 0.1)) < 1e-4, "below 0 V is shut");
@@ -769,4 +758,75 @@ fn after_a_reset_nothing_is_left_of_the_track() {
     assert!(used.volts[J::esp_cv as usize] == 0.0 && used.volts[J::esp_trig as usize] > GROUND);
     let out = through(&mut used, &p, &vec![0.0; 24000]);
     assert!(out[4800..].iter().all(|x| x.abs() < 1e-3), "it stays quiet on a silent track");
+}
+
+// Against the article's circuits (learn/monok78), which are calculated from Korg's drawings.
+
+#[test]
+fn each_filter_begins_to_whistle_where_its_circuit_does() {
+    for (late, high, onset) in [(false, false, 0.73), (false, true, 0.73), (true, false, 0.90), (true, true, 0.93)] {
+        let whistles = |knob| {
+            let set = FilterKnobs { cutoff: 0.5, peak: knob, ..OPEN };
+            let p = Patch { level: [0.0; 2], late, ..plain() };
+            rms(&play(&if high { Patch { high: set, ..p } } else { Patch { low: set, ..p } }, &[], 60, 3.0)[96000..]) > 0.02
+        };
+        assert!(!whistles(onset - 0.03) && whistles(onset + 0.03), "late {late}, high {high}");
+    }
+}
+
+#[test]
+fn the_early_filters_squeeze_a_sine_as_their_circuit_does_and_the_late_hardly() {
+    // decibels lost at 240 Hz behind the high-pass and behind both, for 1.05, 2.1 and 4.2 V at the mixer
+    let sr = 96000.0;
+    for (oscillators, [one, both]) in [(1.0f32, [-0.4f32, -1.1]), (2.0, [-1.9, -3.8]), (4.0, [-5.2, -8.3])] {
+        let [mut h, mut l] = [(); 2].map(|_| SallenKey::early().with(FEEDBACK[0].0, FEEDBACK[0].1));
+        let k = peak(0.0, false, true);
+        let (a, b): (Vec<f32>, Vec<f32>) = (0..19200).map(|i| {
+            let x = oscillators * (std::f32::consts::TAU * 240.0 * i as f32 / sr).sin();
+            let y = h.high(x / LIMIT[0][0], 13.0, k, sr) * LIMIT[0][0];
+            (y, l.low(y / LIMIT[0][1], 19000.0, k, sr) * LIMIT[0][1])
+        }).unzip();
+        for (x, want) in [(a, one), (b, both)] {
+            let (re, im) = x[9600..].iter().enumerate().fold((0.0, 0.0), |(re, im), (i, v)| {
+                let w = std::f32::consts::TAU * 240.0 * i as f32 / sr;
+                (re + v * w.cos(), im + v * w.sin())
+            });
+            near(20.0 * (re.hypot(im) / 4800.0 / oscillators).log10(), want, 0.8);
+        }
+        let mut late = SallenKey::late().with(FEEDBACK[1].0, FEEDBACK[1].1);
+        let y: Vec<f32> = (0..19200).map(|i| {
+            let x = oscillators * (std::f32::consts::TAU * 240.0 * i as f32 / sr).sin();
+            late.low(x / LIMIT[1][1], 19000.0, peak(0.0, true, false), sr) * LIMIT[1][1]
+        }).collect();
+        near(rms(&y[9600..]) * std::f32::consts::SQRT_2 / oscillators, 1.0, 0.02);
+    }
+}
+
+#[test]
+fn the_amplifier_opens_as_its_transistor_does() {
+    for (volts, want) in [(0.0, 0.0), (0.5, 0.008), (1.0, 0.119), (2.0, 0.359), (3.0, 0.586), (4.0, 0.800), (5.0, 1.0)] { near(opening(volts), want, 0.01) }
+    for (volts, want) in [(1.0, 0.054), (2.0, 0.338), (3.0, 0.615), (4.0, 0.873), (5.0, 1.112)] { near(opening(as_envelope(volts)), want, 0.035) }
+}
+
+#[test]
+fn the_late_amplifier_takes_the_treble_and_limits_loud_sounds() {
+    let gain = |hz: f32, level: f32| {
+        let mut a = LateAmplifier::default();
+        let x: Vec<f32> = (0..96000).map(|i| a.shelf(LateAmplifier::squeeze(level * (std::f32::consts::TAU * hz * i as f32 / 96000.0).sin()), 96000.0)).collect();
+        let (re, im) = x[48000..].iter().enumerate().fold((0.0f64, 0.0f64), |(re, im), (i, v)| {
+            let w = std::f64::consts::TAU * hz as f64 * i as f64 / 96000.0;
+            (re + *v as f64 * w.cos(), im + *v as f64 * w.sin())
+        });
+        20.0 * (re.hypot(im) / 24000.0 / level as f64).log10() as f32
+    };
+    let low = gain(20.0, 0.05);
+    for (hz, want) in [(1000.0, -5.6), (3000.0, -5.9)] { near(gain(hz, 0.05) - low, want, 0.4) }
+    // at 240 Hz, against a faint sound
+    for (volts, want) in [(0.5, -0.4), (1.0, -1.4), (2.0, -4.5), (3.0, -7.2)] { near(gain(240.0, volts / 1.02) - gain(240.0, 0.02), want, 0.7) }
+}
+
+#[test]
+fn the_modulation_generators_wave_changes_its_slowest_speed() {
+    for (lean, hz) in [(1.0, 0.0995), (0.5, 0.1156), (0.0, 0.1377)] { near(leaning_speed(0.1156, lean), hz, 0.002) }
+    near(leaning_speed(10.0, 0.0) / leaning_speed(10.0, 1.0), 1.0, 0.01);
 }

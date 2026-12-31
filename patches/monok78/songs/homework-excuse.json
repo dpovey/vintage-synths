@@ -10,8 +10,8 @@
   "demo": "55:.3:.05 55:.15:.05 58:.3:.05 53:.3:.05 55:.3:.05 50:.3:.05 55:.8",
   "cables": ["eg1 > lp_freq"],
   "values": {
-    "wave1": 2, "width": 0, "level1": 0.9, "wave2": 1, "level2": 0.8, "pitch2": -5, "scale2": 1, "hp_cutoff": 0.4,
-    "hp_peak": 0.5, "lp_cutoff": 0.45, "lp_peak": 0.6, "lp_eg": 0.45, "eg1_attack": 0.09, "eg1_release": 0.11,
-    "attack": 0.001, "sustain": 1, "release": 0.05, "volume": 0.7, "fx_drive": 1
+    "wave1": 2, "width": 0, "level1": 0.9, "wave2": 1, "level2": 0.76, "pitch2": -5, "scale2": 1, "hp_cutoff": 0.4,
+    "hp_peak": 0.38, "lp_cutoff": 0.45, "lp_peak": 0.47, "lp_eg": 0.45, "eg1_attack": 0.09, "eg1_release": 0.11,
+    "attack": 0.001, "sustain": 1, "release": 0.05, "volume": 0.51, "fx_drive": 1
   }
 }

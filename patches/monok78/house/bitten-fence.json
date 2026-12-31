@@ -4,8 +4,8 @@
   "demo": "52:.3:.05 52:.3:.05 59:.3:.05 57:.3:.05 52:1.2",
   "cables": ["signal > ext"],
   "values": {
-    "level1": 0.8, "wave2": 1, "level2": 0.6, "scale1": 1, "scale2": 0, "pitch2": 0.05, "hp_cutoff": 0.3,
-    "hp_peak": 0.72, "hp_eg": 0.3, "lp_cutoff": 0.5, "lp_peak": 0.6, "lp_eg": 0.35, "sustain": 0.7, "decay": 0.5,
-    "release": 0.1, "volume": 0.75
+    "level1": 0.8, "wave2": 1, "level2": 0.45, "scale1": 1, "scale2": 0, "pitch2": 0.05, "hp_cutoff": 0.3,
+    "hp_peak": 0.61, "hp_eg": 0.3, "lp_cutoff": 0.5, "lp_peak": 0.47, "lp_eg": 0.35, "sustain": 0.7, "decay": 0.5,
+    "release": 0.1, "volume": 0.71
   }
 }

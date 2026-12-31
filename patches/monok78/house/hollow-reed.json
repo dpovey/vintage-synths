@@ -2,8 +2,8 @@
   "name": "Hollow Reed",
   "demo": "69:.35:~ 72:.35:~ 76:.7:.05 74:.35:~ 71:.35:~ 69:1",
   "values": {
-    "wave1": 2, "width": 0.35, "level1": 0.9, "lp_cutoff": 0.52, "lp_peak": 0.35, "lp_eg": 0.3, "fm_mg": 0.1,
-    "mg_freq": 5.5, "portamento": 0.25, "attack": 0.04, "decay": 0.4, "sustain": 0.7, "release": 0.2, "volume": 0.9,
+    "wave1": 2, "width": 0.35, "level1": 0.9, "lp_cutoff": 0.52, "lp_peak": 0.24, "lp_eg": 0.3, "fm_mg": 0.1,
+    "mg_freq": 5.5, "portamento": 0.25, "attack": 0.04, "decay": 0.4, "sustain": 0.7, "release": 0.2, "volume": 0.78,
     "fx_echo": 1, "fx_echo_mix": 0.18
   }
 }

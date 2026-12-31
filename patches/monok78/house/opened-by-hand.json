@@ -5,7 +5,7 @@
   "hears": "guitar",
   "cables": ["esp_amp > ext", "esp_env > lp_freq", "button > gain"],
   "values": {
-    "level1": 0, "level2": 0, "hp_cutoff": 0.15, "lp_cutoff": 0.25, "lp_peak": 0.72, "lp_eg": 0.85, "volume": 1, "filter_type": 1,
+    "level1": 0, "level2": 0, "hp_cutoff": 0.15, "lp_cutoff": 0.25, "lp_peak": 0.74, "lp_eg": 0.85, "volume": 1, "filter_type": 1,
     "esp_level": 0.6
   }
 }

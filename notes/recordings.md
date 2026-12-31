@@ -52,6 +52,7 @@ Twin-Y77's changed all of its own. Its house patches and three of its song patch
 
 | Patch | Changed | Why |
 |---|---|---|
+| All 26 of Mono-K78 | PEAK, VCO 2 LEVEL, VOLUME | the filters ring as long as before and most patches are as loud; the tone moves by 0.9 to 6.4 dB rms over octave bands ([F-781](findings.md#mono-k78-based-on-the-korg-ms-20)) |
 | Hopscotch, Laundromat, Long Shadow, Night Bakery, Borrowed Machine, Budokan Clap and Seaside Studio, Drum-R80 | hand clap's level down by 0.08 | the clap is as loud as before; it was 1.6 to 3.9 dB louder at the same level |
 | Ghost Train, Long Shadow, Night Bakery, Paper Lanterns, Slow Tide, Budokan Clap and Seaside Studio, Drum-R80 | rim shot's level up by 0.13 or 0.14 | the rim shot is about as loud as before |
 | Hollow Lead, Mono-R82 | SUB 0.25 → 0.48 | sounds as before |

@@ -4,7 +4,7 @@
   "demo": "57:.5:~ 60:.5:~ 64:1.2",
   "cables": ["wheel > lp_freq"],
   "values": {
-    "level1": 0.85, "wave2": 2, "level2": 0.6, "scale2": 1, "portamento": 0.3, "lp_cutoff": 0.55, "lp_peak": 0.8,
-    "lp_eg": 0.5, "attack": 0.01, "sustain": 0.9, "release": 0.15, "volume": 0.61
+    "level1": 0.85, "wave2": 2, "level2": 0.45, "scale2": 1, "portamento": 0.3, "lp_cutoff": 0.55, "lp_peak": 0.7,
+    "lp_eg": 0.5, "attack": 0.01, "sustain": 0.9, "release": 0.15, "volume": 0.53
   }
 }
