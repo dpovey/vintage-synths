@@ -75,3 +75,18 @@ their depths fit MAME's rules if the lines played at 75 and 83 % of full level, 
 | Is TONE MIX there? | no | it plays two stored sounds at once, and a panel here holds one. A second layer in the host does the same |
 | How do you edit an envelope? | numbers to drag, under a drawing that follows | sixteen numbers and two steps fit on the panel for all six, so nothing is hidden behind a button |
 | What do files leave alone? | volume, effects, glide, solo, bend range | the format has no place for them |
+
+## What was checked
+
+By the tests in `phase_distortion.rs` and in the plug-in's crate, `scripts/cz_recording.py`, `scripts/cz_output_circuit.py`, and the check `digic84` in `scripts/check.sh`:
+
+- **The chip:** the same bits as MAME's model with the three waves changed, and within 0.78 dB rms of every recorded note [above](#three-waves-that-the-recordings-correct).
+- **The output circuit against ngspice,** a simulator that shares no code with ours, with the parts typed a second time: within 0.1 dB at nine places from 5 Hz to 18 kHz, and within 1 dB at four from there to 30 kHz. At 40 kHz ours is 4 dB lower.
+- **The follower** adds little: with 0.5 V in, ngspice has its second harmonic at −57 dB and its third at −79.
+- **Images:** what is left at 39 kHz of a 1 kHz tone is at least 75 dB below it.
+- **CLEAN and the original's sound** are equally loud within 0.4 dB, and come at the same time to within a sample.
+- **Files:** 200 random sounds go into a file and come back the same; broken files are refused.
+- **What could throw it off:** 60 patches of random values, with keys and changes at any time. Every sample is a number, and it ends in silence.
+- **Cost:** 1.6 % of one core of an M5 Pro for eight keys of one line, 1.7 % for four keys of two lines, also with ring and noise modulation at full volume. With CLEAN on, 1.9 to 2.1 %. At rest, 0.2 %.
+
+**Not done:** nobody has heard it, played it with a real keyboard, or tried it in Logic. No recording of a CZ-101 was good enough to compare the envelopes' times or the noise. [Frankensynth-26](../plugins/frankensynth26/README.md) doesn't have its parts yet.

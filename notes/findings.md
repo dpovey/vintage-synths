@@ -671,6 +671,9 @@ Sources and decisions are in `notes/digi-c84.md`.
 - **F-1102** (2027-01-01, measured) Ring modulation and pitch modulation by line 1, in one recording each, have the depths of MAME's rules if the lines played at 75 % and 83 % of full level: 0.9 dB apart, so the rules hold at least that well. The noise wasn't compared. Evidence: `notes/digi-c84.md`.
 - **F-1103** (2027-01-01, unverified) The inside of the CZ-101's output filter, the sealed LPF17K, isn't published. Digi-C84 has a ladder of our own for 17 kHz with 60 dB from 22.7 kHz. No recording found reaches high enough to check it. Affects: what is left between 15 and 23 kHz.
 - **F-1104** (2027-01-01, measured) The CZ-1's recordings are tuned to A = 441.8 Hz, which agrees with the 442 that the chip's clock gives. Digi-C84 plays 440 with TUNE at 0. Evidence: `notes/digi-c84.md`.
+- **F-1105** (2027-01-01, measured) Digi-C84's output circuit agrees with ngspice, from parts typed a second time, within 0.1 dB from 5 Hz to 18 kHz. At eight steps a sample the steep edge of its filter had moved down by 1 % and was 1.7 dB off at 18 kHz; its parts are now smaller by as much. Evidence: `the_filter_is_the_one_ngspice_has` in `plugins/digic84/src/output.rs`. Affects: any steep filter worked out in few steps.
+- **F-1106** (2027-01-01, measured) Digi-C84 costs 1.6 to 1.7 % of one core of an M5 Pro with all eight lines sounding, 1.9 to 2.1 % with CLEAN on and 0.2 % at rest. Evidence: `notes/digi-c84.md`.
+- **F-1107** (2027-01-01, measured) In Digi-C84 an attack from silence at a rate of 26 to 36 stays more than 20 dB under its peak for 2 to 3.4 s, because the chip's loudness rises in even steps of dB. By MAME's model, whose bits ours gives, the CZ-101 does the same. Our two slow pads start with a quick step to a level near 60. Affects: patches with slow attacks.
 
 ### Hybrid-R87 (based on the Roland D-50)
 

@@ -579,7 +579,7 @@ host open click 647 166 midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/ch
 }
 digic84() {
 use Digi-C84 Dg84
-# four keys of two lines and eight of one, as the chip has them and clean
+# eight keys of one line as the original has them, and four of two lines clean
 keys=(); for n in 24 30 37 3c 40 43 48 4c; do keys+=(midi 90 $n 64); done
 host $keys run 1 state
 host set "Line Select=2" set Clean=1 $keys run 1

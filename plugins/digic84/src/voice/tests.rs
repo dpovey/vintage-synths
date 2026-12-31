@@ -122,9 +122,9 @@ fn the_warp_adds_harmonics_and_its_key_follow_takes_them_from_high_notes() {
         assert!(third(&q, 57) < -45.0, "{}", third(&q, 57));
         // at full warp half a cosine, whose third harmonic is 11.8 dB below its first
         assert!((third(&p, 57) + 11.8).abs() < 0.5, "{}", third(&p, 57));
-        let (low, high) = (third(&p, 40), third(&p, 89));
+        let (low, high) = (third(&p, 40), third(&p, 96));
         p.lines[0].warp_follow = 9;
-        assert!((third(&p, 40) - low).abs() < 3.0 && third(&p, 89) < high - 15.0, "{low} {high}, {} {}", third(&p, 40), third(&p, 89));
+        assert!((third(&p, 40) - low).abs() < 3.0 && third(&p, 96) < high - 15.0, "{low} {high}, {} {}", third(&p, 40), third(&p, 96));
     });
 }
 

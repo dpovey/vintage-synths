@@ -100,7 +100,7 @@ pub mod scale {
     }
 }
 
-/// How far up the keys a note is, for the key follows: nothing at the F below the lowest C of the original's keys, 127 from five octaves on.
+/// How far up the keys a note is, for the key follows: nothing at the lowest C of the original's keys, 127 from five octaves above it.
 fn height(note: i32) -> i32 {
     const LOW: f64 = 4.095;
     let by = (127.0 / LOW + 1.0).ln() / 60.0;
