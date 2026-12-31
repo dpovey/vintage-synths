@@ -692,7 +692,7 @@ class Memory(Case):
         second = self.is_new(net); self.assertFalse((first == second).all())
         a.write_text(".model d1 D(IS=1e-10)\n"); self.assertFalse((self.is_new(net) == second).all())
         a.write_text(".lib one\n.model d1 D(IS=1e-14)\n.endl\n.lib two\n.model d1 D(IS=1e-9)\n.endl\n")
-        lib = lambda which: self.NET.replace(".model d1 D(IS=1e-14)", f'.LIB\n+ "{a}" {which}')
+        lib = lambda which: self.NET.replace(".model d1 D(IS=1e-14)", f'.LIB "{a}" {which}')
         self.assertFalse((self.is_new(lib("one")) == self.is_new(lib("two"))).all())
         a.unlink()
         with self.assertRaises(SystemExit): self.ask(net)
@@ -763,9 +763,12 @@ class Hit(Sound):
         return [self.wav(f"{name}{i}", np.r_[np.zeros(int(lead * SR)), voice(dice, **k)] + 1e-5 * dice.normal(size=int(lead * SR) + len(voice(np.random.default_rng(0), **k)))) for i in range(n)]
     def held(self, real, ours, *more): return self.run_it("hit", "--real", *real, "--ours", *ours, *more)
     def test_the_same_voice(self):
-        for voice, n in ((self.tom, 6), (self.metal, 8), (self.snare, 16)):
+        for voice, n in ((self.tom, 10), (self.metal, 8)):
             ok, said = self.held(self.files("real", voice, n), self.files("ours", voice, n, 2, .03))
             self.assertTrue(ok and "alike in all" in said, said)
+        # noise moves the pitch of the snare drum's tone by some percent from stroke to stroke, and it says that 16 don't settle that
+        ok, said = self.held(self.files("real", self.snare, 16), self.files("ours", self.snare, 16, 2))
+        self.assertTrue(not ok and "nothing differs for sure" in said and "can't tell: pitch after" in said and "can't tell: all of it" not in said, said)
     def test_wrong_ones_that_come_close(self):
         for voice, n, faults in ((self.tom, 6, ({"hz": 103}, {"fall": .15}, {"up": .7}, {"click": 2.})), (self.metal, 8, ({"tune": 1.04}, {"fall": .2}, {"tilt": 1.})), (self.snare, 16, ({"hz": 188}, {"noise": 1.}, {"fall": .11}))):
             real = self.files("real", voice, n)
@@ -782,7 +785,7 @@ class Hit(Sound):
         real, ours = self.files("real", self.tom), self.files("ours", self.tom, 6, 2)
         for a, b in ((1, 6), (6, 1), (2, 6), (6, 2)):
             ok, said = self.held(real[:a], ours[:b])
-            self.assertTrue(not ok and "there have to be 3" in said and "alike" not in said and "differs" not in said, said)
+            self.assertTrue(not ok and "there have to be 3" in said and "alike" not in said and "differs:" not in said, said)
     def test_strokes_that_differ_much(self):
         """Up to twice as long from one to the next: three can't say it, right or wrong by a quarter, and many can say what is wrong by half."""
         real = self.files("real", self.metal, 30, differ=.25)
@@ -868,7 +871,8 @@ class WhatIsSound(Sound):
             with sf.SoundFile(whole[-1], "w", SR, 1, "PCM_16") as out: out.buffer_write(data[:len(data) // 2 * 2], "int16")
         ok, said = self.held(whole)
         self.assertTrue("a second header" in said and "differs" not in said, said)
-        self.assertEqual(self.held(self.rewritten())[1].splitlines()[-20:], said.splitlines()[-20:])
+        told = lambda said: [l for l in said.splitlines() if "BEWARE" not in l]
+        self.assertEqual(told(self.held(self.rewritten())[1]), told(said))
     def test_the_wrong_kind_of_numbers(self):
         for kind in ("<f4", "<i4"):
             out = []

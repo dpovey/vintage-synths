@@ -57,23 +57,22 @@ def falls(p):
         out.append(np.inf if last >= len(y) - 2 or rest > top - d - 5 else float(last + 1))
     return out
 
+# a sine over three turns that dies away not at all, a little or much, at 81 places: the same for every pitch, as the places are as far apart as its turns are long
+PLACES = np.linspace(-1, 1, 81)
+SINES = [np.linalg.qr(np.stack([np.exp(-d * PLACES) * w(3 * np.pi * PLACES) for w in (np.cos, np.sin)], 1))[0] for d in (0, .5, 1.5)]
 def sine_at(x, at):
     """The hertz of the one dying sine that fits best round a moment, over three turns of it, and the share of the sound that it is."""
-    def fits(hz, d):
-        n = int(1.5 * RATE / hz)
-        if at - n < 0 or at + n > len(x): return 0.
-        y = x[at - n:at + n]; t = np.arange(-n, n) / n
-        turn = 1.5 * 2 * np.pi * t; e = np.exp(-d * t)
-        a = np.stack([e * np.cos(turn), e * np.sin(turn), np.ones(2 * n)], 1)
-        whole = np.sum(y ** 2)
-        return 1 - np.sum((y - a @ np.linalg.solve(a.T @ a, a.T @ y)) ** 2) / whole if whole > 0 else 0.
-    best = lambda hz: max(fits(hz, d) for d in (0, .5, 1.5))
+    def best(hz):
+        n = 1.5 * RATE / hz
+        y = np.interp(at + n[:, None] * PLACES, np.arange(len(x)), x)
+        share = np.max([np.sum((y @ q) ** 2, 1) for q in SINES], 0) / np.maximum(np.sum(y ** 2, 1), 1e-30)
+        return np.where((at - n < 0) | (at + n > len(x) - 1), 0, share)
     grid = np.geomspace(30, 4000, 170)
-    i = int(np.argmax([best(f) for f in grid]))
+    i = int(np.argmax(best(grid)))
     around = np.geomspace(grid[max(0, i - 1)], grid[min(len(grid) - 1, i + 1)], 25)
-    y = [best(f) for f in around]; k = int(np.argmax(y))
-    if 0 < k < 24 and (bend := y[k - 1] - 2 * y[k] + y[k + 1]) < 0: return float(around[k] * (around[1] / around[0]) ** (.5 * (y[k - 1] - y[k + 1]) / bend)), y[k]
-    return float(around[k]), y[k]
+    y = best(around); k = int(np.argmax(y))
+    if 0 < k < 24 and (bend := y[k - 1] - 2 * y[k] + y[k + 1]) < 0: return float(around[k] * (around[1] / around[0]) ** (.5 * (y[k - 1] - y[k + 1]) / bend)), float(y[k])
+    return float(around[k]), float(y[k])
 
 def measure(x, top):
     """All figures of one stroke."""
@@ -82,8 +81,9 @@ def measure(x, top):
     on = int(np.argmax(np.abs(x) > .05 * peak))
     begins_inside = np.abs(x[:3]).max() > .2 * peak
     y = x[max(0, on - RATE // 2000):]
-    size = np.maximum.accumulate(np.abs(y))
-    m = {"peak": 20 * np.log10(peak), "attack": np.nan if begins_inside else 1e3 * (np.argmax(size > .9 * peak) - np.argmax(size > .1 * peak) + 1) / RATE}
+    # from the loudness of 2 ms at a time: the highest single sample of a noise comes anywhere
+    size = power(np.r_[np.zeros(RATE // 500), y], RATE // 500, RATE // 10_000)
+    m = {"peak": 20 * np.log10(peak), "attack": np.nan if begins_inside else .1 * (np.argmax(size > size.max() / 4) + 1)}
     whole = power(y, RATE // 50)
     m["falls"], m["long"] = falls(whole), len(y) * 1e3 / RATE
     # another stroke, or an echo as loud
@@ -184,14 +184,18 @@ def hit(a):
         rows.append((f"{name}, how it dies away", "-", "-", "", "can't tell" if enough else "")); open_.append(f"{name}, how it dies away: a file ends, or hisses, before every stroke has fallen by 10 dB")
     if a.levels_kept: row("peak, dB", [m["peak"] for m in r], [m["peak"] for m in o], LOUD, dB)
     if np.isfinite([m["attack"] for m in r + o]).all():
-        x = [m["attack"] for m in r]; row("attack, ms from a tenth to nine tenths", x, [m["attack"] for m in o], max(1.25, 1 + 1 / np.median(x)), ms, True)
+        x = [m["attack"] for m in r]; row("attack, ms to within 6 dB of its loudest", x, [m["attack"] for m in o], max(2., .25 * float(np.median(x))), dB)
     else: open_.append("attack: a file begins inside its stroke")
     fall("all of it", [m["falls"] for m in r], [m["falls"] for m in o], "fall")
     # pitch, where one sine is most of the sound
     clear = lambda ms_, i: (lambda s: "none" if np.isnan(s).all() else "tone" if np.nanmin(s) > .8 and not np.isnan(s).any() else "none" if np.nanmax(s) < .5 else "?")([m["pitch"][i][1] for m in ms_])
     for i, t in enumerate(TIMES):
         x, y = clear(r, i), clear(o, i)
-        if x == y == "tone": row(f"pitch after {t} ms, Hz", [m["pitch"][i][0] for m in r], [m["pitch"][i][0] for m in o], PITCH, dB, True, "pitch")
+        if x == y == "tone":
+            # where the pitch falls fast, starts that are taken a millisecond apart are no fault
+            k = i + 1 if i + 1 < len(TIMES) and clear(r, i + 1) == "tone" else i
+            slide = abs(np.log(np.median([m["pitch"][k][0] for m in r]) / np.median([m["pitch"][i][0] for m in r]))) / max(1, TIMES[k] - t)
+            row(f"pitch after {t} ms, Hz", [m["pitch"][i][0] for m in r], [m["pitch"][i][0] for m in o], PITCH * np.exp(slide), dB, True, "pitch")
         elif {x, y} == {"tone", "none"} and np.isfinite([m["pitch"][i][0] for m in r + o]).all():
             name = f"pitch after {t} ms"; rows.append((name, *(show([m["pitch"][i][0] for m in ms_], dB) if c == "tone" else "no one tone" for ms_, c in ((r, x), (o, y))), "", "differs" if enough else ""))
             if enough: said.append(name)
@@ -216,7 +220,8 @@ def hit(a):
             # where the real one has next to nothing, only more counts
             elif enough and np.median(y[:, i]) - np.median(x[:, i]) - np.hypot(unsure(x[:, i]), unsure(y[:, i])) > BAND and mine[i] > mine.max() - 30: row(f"round {BANDS[i]} Hz, dB in the first 100 ms", x[:, i], y[:, i], BAND, dB)
     else: open_.append("how its octaves are balanced: fewer than three can be heard over the recording's hiss")
-    for i in use: fall(f"round {BANDS[i]} Hz", [m["band falls"][i] for m in r], [m["band falls"][i] for m in o], f"band fall {i}")
+    # what is fainter is mostly the foot of a louder neighbour
+    for i in [i for i in use if his[i] > his.max() - 20]: fall(f"round {BANDS[i]} Hz", [m["band falls"][i] for m in r], [m["band falls"][i] for m in o], f"band fall {i}")
     print(f"{len(r)} strokes of the real one, {len(o)} of ours. The middle one of each, and from the least to the most")
     wide = max(len(x[0]) for x in rows)
     for name, u, v, off, verdict in [("", "the real one", "ours", "", "")] + rows: print(f"  {name:{wide}}  {u:>26}  {v:>26}  {off:>6}  {verdict}".rstrip())

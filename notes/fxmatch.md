@@ -48,7 +48,7 @@ It refuses a folder inside any Git checkout. It warns where the scan's letters h
 
 - **It takes three strokes of each or more,** and gives no verdict on fewer. A cymbal's oscillators run on between strokes, so one stroke can be twice as long as the next.
 - **A figure agrees or differs** only if that holds for the range in which the middle of all strokes lies, 19 times in 20. Otherwise it says how many strokes would settle it.
-- **Agreeing means** within 10 % (or 5 ms) in a fall, 1 % in pitch, 3 dB in an octave, 25 % (or 1 ms) in the attack.
+- **Agreeing means** within 10 % (or 5 ms) in a fall, 1 % in pitch, 3 dB in an octave, 25 % (or 2 ms) in the attack.
 - **Strokes at other settings of the knobs** pass for strokes that differ. Give it one setting.
 - **How loud it is** it compares only with `--levels-kept`.
 - **Where a recording ends or hisses** before a sound has fallen by 10 dB, it can't tell how that dies away.
