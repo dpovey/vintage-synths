@@ -408,4 +408,136 @@ class Movement(Sound):
         t = np.arange(4 * SR) / SR
         with self.assertRaisesRegex(SystemExit, "5 are needed"): self.run_it("movement", self.wav("few", sum(np.sin(2 * np.pi * f * t) for f in (200, 530, 910, 1500)) * .1))
 
-if __name__ == "__main__": unittest.main()
+FIRST = """* the first stage, by one reader
+Vs vcc 0 15
+C1 in b 1u
+R1 vcc b 1.2meg
+R2 vcc c 6.8k
+R3 e 0 100k
+Q1 c b e 2SC945
+D1 c out 1S1588
+D2 0 out 1S1588
+C2 out 0 47n
+RVR1a out w 5k
+RVR1b w 0 5k
+C3 w o 330p
+"""
+class Readings(Case):
+    """The second reader names the nodes and orders the ends otherwise."""
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); self.d = pathlib.Path(d.name)
+        self.second = """* by another
+Vsupply p15 0 DC 15
+R1 n1 p15 1200k
+C1 input n1 1u
+R2 n2 p15 6800
+Q1 n2 n1 n3 2sc945
+R3 gnd n3 0.1meg
+D1 n2 n4 1S1588
+C2 0 n4 .047u
+D2 0 n4 1S1588
+RVR1a n4 n5 5k
+RVR1b n5 0 5k
+C3 n5 mix 0.33n
+"""
+    def read(self, second=None, first=FIRST):
+        for name, x in (("a", first), ("b", second or self.second)):
+            for file, text in (x if isinstance(x, dict) else {"x.cir": x}).items(): (self.d / name).mkdir(exist_ok=True); (self.d / name / file).write_text(text)
+        ok, said = self.run_it("readings", str(self.d / "a"), str(self.d / "b"))
+        for f in self.d.glob("*/*"): f.unlink()
+        return ok, said
+    def test_the_same_drawing(self):
+        ok, said = self.read()
+        self.assertTrue(ok and "they agree in every part" in said and "in/input" in said, said)
+    def test_one_slip(self):
+        """One line changed in the second: it is found, called what it is, and nothing else is."""
+        for was, now, words in (("6800", "6200", "other value: R2 is 6.8k in a, 6.2k in b"), ("0.33n", "330n", "other value: C3 is 330p in a, 330n in b"), ("1200k", "1201k", "other value: R1"),
+                                ("D1 n2 n4", "D1 n4 n2", "reversed: D1's anode and cathode"), ("D2 0 n4", "D2 n4 0", "reversed: D2"), ("Q1 n2 n1 n3", "Q1 n3 n1 n2", "reversed: Q1's collector and emitter"),
+                                ("R3 gnd n3", "R3 gnd n1", "other connection: R3's one end goes to e (with Q1 emitter) in a, to n1"), ("R3 gnd n3", "R3 p15 n3", "other connection: R3's one end goes to ground"),
+                                ("C2 0 n4", "C2 0 n5", "other connection: C2"), ("D1 n2 n4", "D1 n1 n4", "other connection: D1's anode goes to c"), ("C3 n5 mix", "C3 n4 mix", "other connection: C3"),
+                                ("C2 0 n4 .047u\n", "", "missing: C2 47n is only in a"), ("R3 gnd", "R4 gnd n3 10k\nR3 gnd", "missing: R4 10k is only in b"), ("C3 n5", "C8 n5", "other number: C3 330p in a is where b has C8"),
+                                ("n1 n3 2sc945", "n1 n3 2sa733", "other type: Q1 is 2sc945 in a, 2sa733 in b"), ("DC 15", "DC -15", "other volts"), ("RVR1b n5 0", "RVR1b n5 n5", "other connection: VR1B")):
+            ok, said = self.read(self.second.replace(was, now))
+            self.assertIn(words, said)
+            self.assertTrue(not ok and "\n1 difference:" in said, said)
+    def test_no_two_faults_cancel(self):
+        # two equal parts that changed places: every node still has the same values on it, which `wiring` can't see
+        first = FIRST + "R8 c 0 10k\nR9 e 0 10k\n"
+        self.assertTrue(self.read(self.second + "R8 n2 0 10k\nR9 n3 0 10k\n", first)[0])
+        ok, said = self.read(self.second + "R9 n2 0 10k\nR8 n3 0 10k\n", first)
+        self.assertTrue(not ok and "other connection: R8" in said and "R9" in said, said)
+    def test_a_node_split_in_two(self):
+        ok, said = self.read(self.second.replace("RVR1a n4", "RVR1a n4b").replace("C2 0 n4", "C2 0 n4b"))
+        self.assertTrue(not ok and "other connection" in said, said)
+    def test_values_that_ngspice_misreads(self):
+        """In both, so that nothing differs."""
+        for typed, words in (("1M", "milliohms"), ("4k7", "isn't a number"), ("10kk", "leaves out")):
+            ok, said = self.read(self.second.replace("6800", typed), FIRST.replace("6.8k", typed))
+            self.assertTrue(not ok and said.count(words) == 2, said)
+        ok, said = self.read(self.second.replace("6800", "{rc}"), FIRST.replace("6.8k", "{rc}"))
+        self.assertFalse(ok, said)
+    def test_which_way_round_cannot_be_told(self):
+        """A diode with a resistor across it, and nothing else: turned round it is the same circuit, unless the ends have names that both use."""
+        more = lambda a, b: f"D7 {a} {b} 1S1588\nR7 {a} {b} 1k\n"
+        self.assertTrue(self.read(self.second + more("left", "right"), FIRST + more("left", "right"))[0])
+        ok, said = self.read(self.second + more("right", "left"), FIRST + more("left", "right"))
+        self.assertTrue(not ok and "reversed: D7" in said, said)
+        ok, said = self.read(self.second + more("n8", "n9"), FIRST + more("left", "right"))
+        self.assertTrue(not ok and "can't tell: which way round D7 is" in said, said)
+        # numbers that happen to be the same are no names
+        ok, said = self.read(self.second + more("n9", "n8"), FIRST + more("n8", "n9"))
+        self.assertTrue(not ok and "can't tell: which way round D7 is" in said, said)
+    def test_a_capacitor_with_a_plus(self):
+        ok, said = self.read(self.second.replace("C1 input n1", "C1 n1 input"))
+        self.assertTrue(not ok and "can't tell: C1, 1u: typed with its ends the other way round" in said, said)
+    def test_rails_exchanged(self):
+        """The same parts at two rails that changed names, with no source that says their volts."""
+        first = "* a\nR1 vcc a 1k\nR2 vcc a 2k\nR3 vee a 3k\nR4 vee a 4k\n"
+        for second in (first.replace("vcc", "x").replace("vee", "vcc").replace("x", "vee"),):
+            ok, said = self.read(second.replace("* a", "* b"), first)
+            self.assertTrue(not ok and "exchanged?" in said, said)
+        ok, said = self.read(first.replace("* a", "* b").replace("vcc", "p5"), first.replace("vcc", "+15v"))
+        self.assertTrue(not ok and "other rail" in said, said)
+    def test_several_files(self):
+        """One reader typed one file, the other two, in which `c` is one node and `n1` two."""
+        one = "* all\nR1 in c 1k\nR2 c 0 2k\nR3 c x 3k\nR4 x 0 4k\nR5 in y 5k\nR6 y 0 6k\n"
+        two = {"1.cir": "* one\nR1 in bus 1k\nR2 bus 0 2k\nR5 in n1 5k\nR6 n1 0 6k\n", "2.cir": "* two\nR3 bus n1 3k\nR4 n1 0 4k\n"}
+        ok, said = self.read(two, one)
+        self.assertTrue(ok and "b has bus in several files" in said, said)
+        ok, said = self.read(two | {"2.cir": two["2.cir"].replace("R3 bus", "R3 other")}, one)
+        self.assertTrue(not ok and "other connection: R3" in said, said)
+        # both in two files, so that nobody says whether `bus` is one node
+        ok, said = self.read(two, {k: v.replace("n1", "q").replace("* ", "* also ") for k, v in two.items()})
+        self.assertTrue(not ok and "can't tell: a has bus in several files" in said, said)
+    def test_its_own_table(self):
+        parts = "part,value\nR2,6.8K\nC2,.047\nR1,1.2M\nVR1,10K(B)\n"
+        self.assertTrue(self.read({"x.cir": self.second, "parts.csv": parts})[0])
+        for was, now, words in (("6.8K", "68K", "R2 is 68K in its parts.csv and 6800 in its netlist"), (".047", "47", "can't tell"), ("R1,1.2M", "R1,1.2M\nR77,1K", "in no netlist: R77"), ("part,", "x,", "no columns")):
+            ok, said = self.read({"x.cir": self.second, "parts.csv": parts.replace(was, now)})
+            self.assertTrue(not ok and words in said, said)
+    def test_values_as_drawn(self):
+        for typed, kind, value in (("4K7", "r", 4700), ("3R", "r", 3), ("3.3K", "r", 3300), ("1M", "r", 1e6), ("100", "r", 100), ("47/35", "c", 47e-6), (".0047", "c", 4.7e-9), ("250p", "c", 250e-12), ("0.01uF", "c", 1e-8), ("10K(B)", "r", 1e4),
+                                   ("220", "c", None), ("?20K", "r", None), ("2K2.5", "r", None), ("10m", "l", .01)):
+            got = fxmatch.fxmatch_readings.drawn(typed, kind)
+            self.assertTrue(got is None if value is None else got is not None and abs(got / value - 1) < 1e-9, (typed, got))
+    def test_what_is_no_comparison(self):
+        with self.assertRaisesRegex(SystemExit, "copies"): self.read(FIRST)
+        with self.assertRaisesRegex(SystemExit, "no part in it"): self.read("* nothing\n")
+        ok, said = self.read(self.second.replace("R", "R9").replace("C", "C9").replace("Q1", "Q91").replace("D", "D9"))
+        self.assertTrue(not ok and "too few parts" in said, said)
+        # what it leaves out it says
+        for line in ("B1 x 0 V = v(o)", ".include chip.lib", ".subckt amp a b\nR5 a b 1k\n.ends"):
+            ok, said = self.read(self.second + line + "\n", FIRST + line + "\n")
+            self.assertTrue(not ok and "not compared" in said, said)
+    def test_twice(self):
+        ok, said = self.read(self.second + "R2 n2 p15 6800\n")
+        self.assertTrue(not ok and "R2 is there twice" in said, said)
+
+def some_of(tests, which):
+    """2/3 is the second of three parts, which hold every test between them."""
+    k, n = map(int, which.split("/"))
+    flat = lambda s: [t for x in s for t in flat(x)] if isinstance(s, unittest.TestSuite) else [s]
+    return unittest.TestSuite(flat(tests)[k - 1::n])
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--part": sys.exit(not unittest.TextTestRunner().run(some_of(unittest.defaultTestLoader.loadTestsFromModule(sys.modules["__main__"]), sys.argv[2])).wasSuccessful())
+    unittest.main()

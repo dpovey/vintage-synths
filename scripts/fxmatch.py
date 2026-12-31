@@ -6,12 +6,13 @@
 and what each can't tell.
 
 UNIT is a circuit script's name without `_circuit.py`: `vibe` is scripts/vibe_circuit.py, whose `UNIT` says what there is. A SETTING is one of the names there, with knobs changed
-after commas: `bright` or `bright,vibrato=1`. Needs ngspice (brew install ngspice) for all but `pair`, `movement` and `fetch`.
+after commas: `bright` or `bright,vibrato=1`. Needs ngspice (brew install ngspice) for `curve`, `drive`, `fit` and most `wiring`.
 """
 import argparse, importlib, inspect, pathlib, sys
 import numpy as np
 from scipy.optimize import least_squares
 from scipy.signal import find_peaks
+import fxmatch_readings
 import fxmatch_sound as sound
 import spice
 from spice import db
@@ -351,6 +352,8 @@ def main(words=None):
         return True
     c = command("wiring", wiring, "has the solver's circuit the drawing's parts? It lists what differs, for you to judge")
     c.add_argument("unit")
+    c = command("readings", fxmatch_readings.readings, "two readings of one drawing, typed by two people, part by part: values, connections, polarity, what one left out")
+    c.add_argument("one", help="a netlist, or a folder of them, with the drawing's part numbers"); c.add_argument("other")
     c = command("curve", curve, "gain against frequency for small sounds: ngspice, ours, and a measurement")
     c.add_argument("unit"); c.add_argument("settings", nargs="+")
     c.add_argument("--measured", metavar="FILE", help="points of hertz and dB read off a paper")
