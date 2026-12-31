@@ -178,4 +178,4 @@ each installer_for
 if [[ -z $pkg_id ]]; then echo "UNSIGNED, for testing: macOS blocks them on other Macs until their user allows it. ${missing:+Missing from the keychain: ${(j:, :)missing}.}"
 elif (( ! notary )); then echo "SIGNED BUT NOT NOTARISED, for testing only. Missing from the keychain: ${(j:, :)missing}."
 else echo "Signed as $app_id, and notarised."; fi
-print -l "made "$OUT/*/*.pkg
+for f in "$OUT"/*/*.pkg; do echo "made $f"; done

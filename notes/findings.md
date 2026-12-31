@@ -42,6 +42,10 @@ and three effects.
 - **F-626** (2026-12-31, measured) Split by processor, the app, Audio Units and VST3s of 0.3.0 in one solid `tar.xz` each are 17.3 MB
   for Apple silicon (447 MB installed) and 22.2 MB for Intel (473 MB). The window was 256 MiB, against 64 in F-618. Not made into installers, and their
   signatures not checked. Evidence: `notes/one-button-release.md`. Affects: the Mac installers.
+- **F-630** (2026-12-31, measured) Two installers that hold one `tar.xz` each, unpacked by a script, are 16.8 MB for Apple silicon and 20.3 MB
+  for Intel, against 399 MB. Apple's notary accepts both, but its log names only the installer, not what is in the archive; the plug-ins sent
+  first in a ZIP are each named, and carry their own tickets. With 0.3.0's files the order matters: each Audio Unit beside its VST3 gives 16.5 MB
+  with a 64 MiB window, all Audio Units before all VST3s 24.0. Evidence: `scripts/release/mac.sh`, `check-mac.sh`. Affects: the Mac installers.
 - **F-619** (2026-12-31, estimate) CLAP can go from the installers without losing a program: each one in `notes/packaging.md` that
   takes CLAP takes VST3 too. Projects saved with a CLAP version lose their synth. That is read from the makers' pages and our
   wrapper, not tried. Affects: the formats we ship.

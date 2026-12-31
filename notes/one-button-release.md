@@ -1,6 +1,6 @@
 # One-button releases: the plan
 
-For whoever builds or approves this. Written 31 Dec 2026. Built so far: the installers without CLAP. Until the rest is, [making a release](releasing.md) holds.
+For whoever builds or approves this. Written 31 Dec 2026. Built so far: the installers without CLAP, and the two small ones for the Mac. Until the rest is, [making a release](releasing.md) holds.
 
 **The result:** GitHub makes a signed build of all three installers (Mac with Apple silicon, Mac with Intel, Windows) each night that `main` has changed, or when asked. You download it, try it, and press **Publish release**. Those very files go out, and the website follows by itself.
 
@@ -10,7 +10,7 @@ Three pieces, each useful without the next:
 
 | Piece | What you get | Size | Main unknown |
 |---|---|---|---|
-| 1. Two small Mac installers, one for each processor, without CLAP | 17 or 22 MB in place of 399 MB | M | whether Apple's notary accepts them |
+| 1. Two small Mac installers, one for each processor, without CLAP | 17 or 20 MB in place of 399 MB | M | none left: Apple's notary accepts them |
 | 2. Every push is tested and built for both systems | faults on either system show the same day | M | how much of the Mac check runs on GitHub's Macs |
 | 3. The signed build and the button | releases without the 11 manual steps | L | signing on GitHub |
 
@@ -27,19 +27,19 @@ Measured on the published 0.3.0 installers: 399 MB for the Mac, 23 MB for Window
 | 0.3.0 | 399 MB | 1,359 MB |
 | Without CLAP, otherwise the same | about 271 MB | 921 MB |
 | Without CLAP, compressed together | about 33 MB | 921 MB |
-| **The same, for Apple silicon only** | **about 17 MB** | 447 MB |
-| **The same, for Intel only** | **about 22 MB** | 473 MB |
+| **The same, for Apple silicon only** | **17 MB** | 450 MB |
+| **The same, for Intel only** | **20 MB** | 477 MB |
 
-The last three are measured: the app, Audio Units and VST3s of 0.3.0 in one `tar.xz` (F-618, F-626). The one of 33 MB unpacks in 3 seconds, and its signature still verifies. The installer's own text and pictures come on top.
+The last two are the finished installers, signed and approved by Apple, with one effect more than 0.3.0 (F-630). A plug-in's Audio Unit and VST3 are nearly the same file, so they stand side by side in the archive.
 
 **How:** each installer carries one such archive. A script in it unpacks only the plug-ins and formats that were ticked: each tick installs an empty marker that the script reads. That changes four things:
 
 - Apple asks for [two rounds of notarisation](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow) from custom installers. We do the same: first the plug-ins and the app, then the installer.
-- macOS no longer knows which files belong to us, so the script writes a list, and `Uninstall.command` and `check-mac.sh` read that.
+- macOS no longer knows which files belong to us, so the script writes a list, `Installed.txt`, and `Uninstall.command` reads that.
 - The script must leave the old version in place if unpacking fails, and work for one user as well as for everyone.
 - It clears macOS's records of the older installers' files, so that an old uninstaller's list doesn't count twice.
 
-**If Apple refuses it,** each installer is about half of the 271 MB, since it still holds one processor only. One plug-in file holding all synths would shrink the installed size too, but is a much larger change (L).
+One plug-in file holding all synths would shrink the installed size too, but is a much larger change (L).
 
 ## Apple silicon and Intel apart
 
@@ -91,7 +91,7 @@ Tests, then all three installers unsigned, on GitHub's computers. This costs not
 
 ## The build you try
 
-It starts each night if `main` has changed and its last tests passed, or by hand under Actions. Every push would be too often: Apple allows [75 notarisations a day](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow), and each build needs four: two for each Mac installer.
+It starts each night if `main` has changed and its last tests passed, or by hand under Actions. Every push would be too often: Apple allows [75 notarisations a day](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow), and each build needs three: one for the plug-ins of both processors, and one for each Mac installer.
 
 1. **It gets a number of its own.** The builds are 0.4.1, 0.4.2 and so on: one more than the highest draft or release with the same middle number. Logic and MainStage remember a plug-in by its version, so two different builds must never share one.
    If you publish the third, the release is 0.4.3: gaps are harmless. Numbers from 100 up stay for local installs, so the build stops at 99.
@@ -153,7 +153,7 @@ Each step ends with its check, and the next waits for it.
 
 | | Step | Size | Done when |
 |---|---|---|---|
-| 1 | Try the archive with Apple: 0.3.0's files in a new installer, notarised, not published | S | Apple accepts it, its log names the plug-ins or we know why not, each plug-in carries its own notarisation, and it installs from a download without a warning |
+| 1 | Done. Try the archive with Apple: 0.3.0's files in a new installer, notarised, not published | S | Apple accepts it, its log names the plug-ins or we know why not, each plug-in carries its own notarisation, and it installs from a download without a warning |
 | 2 | The two small installers, without CLAP; the uninstaller, the checks, the notes and the page's two buttons with them; the website compares checksums without a download | M | each under 25 MB; `check-mac.sh` passes for both; installed over 0.3.0, no CLAP is left and an old project opens; the uninstaller leaves nothing; the wrong installer refuses or warns; a build of the website leaves the counts as they were |
 | 3 | The same for Windows: no CLAP. Done | S | `check-windows.sh` passes, over an older CLAP too |
 | 4 | Tests and all unsigned installers on each push, the Intel one checked on `macos-15-intel` | M | a fault put in on purpose turns the run red; the Mac checks that can't run on GitHub are listed, for each processor |
@@ -168,7 +168,7 @@ Steps 1 to 3 don't need the others: the next release can be small even if it is 
 - **GitHub's Macs may not do every check.** They have no Logic, and we haven't tried the tests with windows or Apple's `auval` there, nor anything on their Intel Macs. What fails there stays a step on the Mac before you press.
 - **A Mac build takes longer there.** On ours it is about 5 minutes and as much again for Apple. On theirs it hasn't been measured.
 - **GitHub may refuse the draft.** Its own key [can't make a release](https://docs.github.com/en/rest/releases/releases) on a commit that changes a workflow. Step 5 tries that case. If it is refused, the build waits for the next commit.
-- **Acceptance may prove little.** Apple names disk images, installers and ZIPs as what it reads, not `tar.xz`. It may accept the installer without having looked into the archive. That is why the plug-ins are notarised first.
+- **Apple doesn't look into the archive.** Its log of our installer names only the installer itself (F-630). That is why the plug-ins are notarised first, in a ZIP, where it names each one.
 - **Only you hear it.** The checks compare sound with the last release; none says whether it is good. [The Mac sheet](mac-test.md) stays what you follow when you try a build.
 
 ## To decide
