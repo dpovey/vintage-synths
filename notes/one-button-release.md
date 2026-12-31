@@ -68,7 +68,7 @@ GitHub counts the downloads of each file. The draft of a release lists those of 
 - **They count downloads, not people,** and some take the wrong file.
 - **They are small so far:** 11 to 19 for each file, ours included.
 
-**Proposed: talk about ending Intel** when it is under 5% of the Mac downloads in two releases running, each with at least 100. It ends sooner only if Apple's or Rust's tools can no longer build it.
+**Dean decides when Intel ends,** with the counts to hand and no fixed rule. It ends by itself only if Apple's or Rust's tools can no longer build it.
 
 ## CLAP goes
 
@@ -173,8 +173,6 @@ Steps 1 to 3 don't need the others: the next release can be small even if it is 
 
 ## To decide
 
-**Start with the rest of the small installers (steps 1 and 2)?** Recommended: they help every visitor at once.
-
-**Is under 5% in two releases, each with 100 Mac downloads, the right point to talk about ending Intel?** It is a proposal, and nothing waits for it.
+Nothing now: steps 1 and 2 were approved on 31 Dec 2026.
 
 Before step 5, the Apple account's holder makes the second pair of certificates and a notary key: [steps 1 to 7](releasing.md#once-the-mac-certificates) again. They then go into GitHub's settings.
