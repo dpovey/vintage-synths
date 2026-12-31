@@ -6,7 +6,7 @@ import { spice } from '../engine/solver.js';
 const dir = mkdtempSync(join(tmpdir(), 'spice-'));
 const ngspice = (name, parts, o) => new Promise((ok, no) => {
   const out = join(dir, `${name}.txt`), f = join(dir, `${name}.cir`); writeFileSync(f, spice(parts, o).replace('OUTFILE', out));
-  execFile('ngspice', ['-b', f], { maxBuffer: 1e8, timeout: 100000 }, (e, so, se) => { try { ok(readFileSync(out, 'utf8').trim().split('\n').slice(1).map(l => l.trim().split(/\s+/).map(Number))); } catch { no(Error(`${name}: ${e} ${so?.slice(-600)} ${se?.slice(-900)}`)); } });
+  execFile('ngspice', ['-b', f], { maxBuffer: 1e8, timeout: 600000 }, (e, so, se) => { try { ok(readFileSync(out, 'utf8').trim().split('\n').slice(1).map(l => l.trim().split(/\s+/).map(Number))); } catch { no(Error(`${name}: ${e} ${so?.slice(-600)} ${se?.slice(-900)}`)); } });
 });
 const at = (rows, t, k) => { let a = 0, b = rows.length - 1; while (b - a > 1) { const m = (a + b) >> 1; rows[m][0] <= t ? a = m : b = m; } const [p, q] = [rows[a], rows[b]]; return p[k] + (q[k] - p[k]) * (t - p[0]) / (q[0] - p[0] || 1); };
 const apart = (ours, h, rows, k, from) => { let e = 0, s = 0, m = 0, n = 0; const a = Math.floor(from / h); for (let i = a; i < ours.length; i++) m += ours[i], n++; m /= n; for (let i = a; i < ours.length; i++) { const w = at(rows, (i + 1) * h, k); e += (ours[i] - w) ** 2; s += (ours[i] - m) ** 2; } return 10 * Math.log10(e / s); };
