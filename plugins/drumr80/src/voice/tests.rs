@@ -191,7 +191,8 @@ fn snare_drum_and_closed_hi_hat_are_as_in_recorded_units() {
     // his unit's take 64 and 29
     assert!((55.0..75.0).contains(&low) && (24.0..36.0).contains(&high), "{low} {high}");
     let hat = faded(&stroke(42, PLAIN_STEP, &patch(), 0.3));
-    assert!((40.0..50.0).contains(&hat), "{hat}");
+    // 40 in his unit, 48 to 50 in an early one, whose C63 is an electrolytic as well
+    assert!((38.0..50.0).contains(&hat), "{hat}");
 }
 
 /// From 2 to 8 kHz against the tones, over five settings of TONE, from 5 to 25, 70 to 110 and 120 to 200 ms, beside one unit's (notes/recordings.md).

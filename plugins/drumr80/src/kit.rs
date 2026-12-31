@@ -10,23 +10,21 @@ use synth_dsp::{
     chop::Chop,
     circuit::{Circuit, Filter, GROUND, Node},
     solver::{In, Module, Out, Side},
-    swing::Swing,
 };
 
+pub mod drawn;
 pub mod snare;
+use drawn::Drawn;
 use snare::Snare;
 
 /// A junction that conducts.
 const DIODE: f32 = 0.6;
 /// How far an op-amp's output goes, on supplies of 15 V.
 const AMP: f32 = 13.5;
-/// The hi-hats and the cymbal come out of these circuits louder than the service notes have them, by about this much.
-const METAL_TRIM: f32 = 0.7;
+/// How fast one is: its gain times its bandwidth.
+const OP_AMP_HZ: f64 = 3e6;
 /// How long the original's trigger pulse is.
 const PULSE_S: f32 = 0.001;
-/// C63, which holds the closed hi-hat's envelope and with it chokes the open one: an electrolytic of 0.47 µF, and those are seldom small. With this
-/// value it lasts as long as in two recorded units and the service notes.
-const C63: f32 = 0.55e-6;
 /// Positions of a knob that has a circuit for each. They are close enough that turning one makes no steps.
 const STOPS: usize = 64;
 
@@ -139,15 +137,10 @@ macro_rules! settles {
     })* };
 }
 settles! {
-    Bass { pulse, edges, t, timer, again, slow, tone, dc }
     Tom { pulse, edges, share, body, conga, room, fill, empty, noise, level, dc, parts }
     Rim { pulse, edges, tones, claves, snap, held, level, gate }
     Clap { pulse, band, saw, share, loud, room, tail, high, level }
     Maracas { pulse, on, open, out, level }
-    Bell { pulse, body, vca, dc }
-    Cymbal { pulse, low, high, mid, dull, held, tone, level }
-    OpenHat { pulse, e, timer, hold, out, level }
-    ClosedHat { pulse, body, level, e }
 }
 
 /// The same circuit at every position of a knob.
@@ -222,68 +215,36 @@ fn charge(x: f32, v: f32, ohms: f32) -> f32 {
     ((x - v) / ohms).max(0.0)
 }
 
-/// The bass drum: its pitch jumps up for the first 5 ms and is struck again as it falls back; while it is loud, a transistor that leaks keeps
-/// it a little sharp.
-#[derive(Clone)]
-pub struct Bass {
-    pulse: Trigger,
-    edges: Edges,
-    /// Volts across C41 and C42.
-    t: [f64; 2],
-    /// Across C38, which times the jump, and C39, which strikes again.
-    timer: f32,
-    again: f32,
-    /// Across C43, in the feedback that DECAY sets.
-    slow: f64,
-    tone: Pole,
-    dc: [Pole; 2],
+/// A voice whose whole circuit is one of `drawn`.
+macro_rules! drawn_voice { ($(#[$about:meta])* $name:ident($knobs:literal) $make:expr) => {
+    $(#[$about])*
+    #[derive(Clone)]
+    pub struct $name {
+        pulse: Trigger,
+        all: Drawn<$knobs>,
+        level: Level,
+        /// What else it tells: the closed hi-hat's envelope.
+        e: f32,
+    }
+    impl $name {
+        fn new(sr: f32) -> Self {
+            Self { pulse: Trigger::default(), all: $make(sr), level: Level::new(220e-12), e: 0.0 }
+        }
+        fn settle(&mut self, rest: &Self) {
+            self.all.settle();
+            self.pulse.clone_from(&rest.pulse);
+            self.level.clone_from(&rest.level);
+            self.e = 0.0;
+        }
+    }
+} }
+drawn_voice! {
+    /// The bass drum: its pitch jumps up for the first 5 ms and is struck again as it falls back; while it is loud, a transistor that leaks keeps it a little sharp.
+    Bass(4) drawn::bass
 }
 impl Bass {
-    fn new(sr: f32) -> Self {
-        Self { pulse: Trigger::default(), edges: Edges::new(0.015e-6, 100e3, 4.7e3, true, sr), t: [0.0; 2], timer: 15.0, again: 0.0, slow: 0.0, tone: Pole::default(), dc: Default::default() }
-    }
-    fn next(&mut self, tone: Knob, decay: Knob, level: Knob, sr: f32) -> f32 {
-        const C: f64 = 0.015e-6;
-        let pulse = self.pulse.next();
-        let plus = self.edges.next(pulse) as f64;
-        // Q41 empties C38 while the pulse is there; then it fills through 1M until Q42 conducts, at the voltage of a junction
-        if pulse > 2.0 { self.timer = 0.0 } else { self.timer += (15.0 - self.timer) / (0.1 * sr) }
-        let up = self.timer < DIODE;
-        // C39 is held at a diode's voltage on its other side while Q42 is off; it falls by the supply when that conducts
-        if up { self.again = 14.4 } else { self.again -= self.again / (0.033 * sr) }
-        let again = if up { DIODE as f64 } else { -self.again as f64 };
-
-        let vr = 500e3 * decay.at as f64 + 100.0;
-        let across = 1.0 / (1.0 / 47e3 + 1.0 / vr);
-        let flow = |[a, b]: [f64; 2], slow: f64| {
-            let (mid, out) = (a + plus, a + b + plus);
-            let back = (out / 47e3 + slow / vr) * across;
-            let leg = if up { mid / 6.8e3 } else {
-                const ALPHA: f64 = 14.315;
-                let leak = -(-ALPHA * (mid + 0.556)).min(300.0).exp().ln_1p() * 1.4765e-5 / ALPHA;
-                (mid + 47e3 * leak) / 53.8e3
-            };
-            let i = -(a + b) / 1e6;
-            ([i / C, (i + leg + (mid + back) / 470e3 + (mid - again) / 1e6) / C], (back - slow) / (vr * 33e-6))
-        };
-        let h = 1.0 / sr as f64;
-        let add = |[a, b]: [f64; 2], [x, y]: [f64; 2], k: f64| [a + x * k, b + y * k];
-        let (k1, s1) = flow(self.t, self.slow);
-        let (k2, _) = flow(add(self.t, k1, 0.5 * h), self.slow);
-        let (k3, _) = flow(add(self.t, k2, 0.5 * h), self.slow);
-        let (k4, _) = flow(add(self.t, k3, h), self.slow);
-        for i in 0..2 { self.t[i] += h / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]) }
-        self.slow += h * s1;
-        // its op-amp goes no further than its supply lets it, however often it is struck
-        let stop = AMP as f64 - plus;
-        let far = self.t[0] + self.t[1];
-        self.t[1] += far.clamp(-AMP as f64 - plus, stop) - far;
-
-        let out = (self.t[0] + self.t[1] + plus) as f32;
-        let r = 10e3 * tone.audio + 1.0;
-        let y = self.tone.low(out, (220.0 + r * 10e3 / (r + 10e3)) * 0.1e-6, sr);
-        let [a, b] = &mut self.dc;
-        b.high(a.high(y, 0.047, sr) * level.audio * 100.0 / 182.0, 0.08, sr)
+    fn next(&mut self, tone: Knob, decay: Knob, level: Knob) -> f32 {
+        self.all.bass(self.pulse.next(), tone, decay, level)
     }
 }
 
@@ -417,8 +378,8 @@ impl Rim {
             c.resistor(b, minus, 33e3);
             c.resistor(minus, back, 33e3);
             c.amplifier(GROUND, minus, back);
-            // 390k, and a little more for what the op-amp loses: exactly 390k would never stop ringing
-            if claves { c.resistor(back, mb, 420e3) }
+            // R313 is printed as 390k, but with that the tone grows instead of fading. A recorded unit fades by 0.87 dB a millisecond, which takes 500k (F-770)
+            if claves { c.resistor(back, mb, 500e3) }
             c.resistor(a, mix, 220e3);
             c.resistor(back, mix, 22e3);
             c.resistor(mix, GROUND, 10e3);
@@ -734,7 +695,12 @@ impl Metal {
         let mut c = Circuit::default();
         let sum = c.source();
         let mut band = |farads: f64, ohms: f64, t: f64, leg: f64| {
-            let (mid, out, minus) = bridged_t(&mut c, GROUND, 82e3, t, t);
+            let (minus, mid, out) = (c.node(), c.node(), c.node());
+            // at 7 kHz it counts that an op-amp is only so fast
+            c.slow_amplifier(GROUND, minus, out, OP_AMP_HZ);
+            c.resistor(minus, out, 82e3);
+            c.capacitor(minus, mid, t);
+            c.capacitor(mid, out, t);
             c.resistor(mid, GROUND, leg);
             let a = c.node();
             c.capacitor(sum, a, farads);
@@ -759,235 +725,44 @@ impl Metal {
     }
 }
 
-/// The cowbell: two of the six chop an envelope that falls fast and then slowly.
-#[derive(Clone)]
-pub struct Bell {
-    pulse: Trigger,
-    body: Filter<3, 4>,
-    vca: [Swing; 2],
-    dc: Pole,
-}
-/// The current that an oscillator lets through a transistor. It is on or off, so the edges are rounded here rather than at the base, where they
-/// would come out steep again and fold back.
-#[inline]
-fn chopped(vca: &mut Swing, x: f32, open: f32, ohms: f32) -> f32 {
-    let on = x > 0.0;
-    -vca.next(0.3125 * (on as u8 as f32 - DUTY), open, ohms) * if on { x } else { 1.0 }
+drawn_voice! {
+    /// The cow bell: two of the six chop an envelope that falls fast and then slowly. LEVEL is a divider here.
+    Bell(2) drawn::bell
 }
 impl Bell {
-    fn new(sr: f32) -> Self {
-        let mut c = Circuit::default();
-        let (e, s) = (c.node(), c.node());
-        c.capacitor(e, GROUND, 0.47e-6);
-        c.resistor(e, s, 33e3);
-        c.capacitor(s, GROUND, 1e-6);
-        let (mid, out, _) = bridged_t(&mut c, GROUND, 470e3, 0.01e-6, 0.0033e-6);
-        c.resistor(mid, GROUND, 2.2e3);
-        let x = [0; 2].map(|_| {
-            let (x, a) = (c.node(), c.node());
-            c.resistor(e, x, 100e3);
-            c.resistor(x, a, 10e3);
-            c.capacitor(a, mid, 0.0022e-6);
-            x
-        });
-        Self { pulse: Trigger::default(), body: c.build([e, x[0], x[1]], [e, x[0], x[1], out], sr as f64), vca: [0; 2].map(|_| Swing::new(470e3, 10e-6, 2.1e3, sr)), dc: Pole::default() }
-    }
-    fn next(&mut self, m: Metals, level: Knob, sr: f32) -> f32 {
-        let pulse = self.pulse.next();
-        let mut i = [0.0; 3];
-        let [e, a, _, _] = self.body.outputs(i);
-        i[0] = charge(pulse - DIODE, e, 1e3);
-        i[1] = chopped(&mut self.vca[0], m.bell[0], a, self.body.through(1, 1));
-        let [_, _, b, _] = self.body.outputs(i);
-        i[2] = chopped(&mut self.vca[1], m.bell[1], b, self.body.through(2, 2));
-        let [.., y] = self.body.outputs(i);
-        self.body.advance(i);
-        // LEVEL is a divider here
-        self.dc.high(y * level.audio * 5.0 / 13.2, 0.55e-3, sr)
+    fn next(&mut self, m: Metals, level: Knob) -> f32 {
+        self.all.bell(self.pulse.next(), m.bell, level)
     }
 }
-
-/// What chops the metal, in the cymbal and both hi-hats.
-const METAL: Chop = Chop { bias: 2e6, farads: 0.022e-6, source: 0.0, emitter: Chop::EMITTER };
-
-/// The cymbal: three bands with an envelope each. DECAY is the low one's, and TONE leans from the low ones to the high one.
-#[derive(Clone)]
-pub struct Cymbal {
-    pulse: Trigger,
-    /// C41, which DECAY empties.
-    low: f32,
-    high: Module<8, 3, 4, 0, 2>,
-    mid: Module<7, 3, 4, 0, 2>,
-    dull: Module<6, 3, 3, 0, 1>,
-    /// Volts across the first two's own envelopes.
-    held: [f64; 2],
-    tone: Dial<3, 1>,
-    level: Level,
+drawn_voice! {
+    /// The cymbal: three bands with an envelope each. DECAY is the low one's, and TONE leans from the low ones to the high one.
+    Cymbal(3) drawn::cymbal
 }
 impl Cymbal {
-    fn new(sr: f32) -> Self {
-        // charge at e, a voltage from the low envelope at s, and the transistor at x
-        let high = {
-            let mut c = Circuit::default();
-            let (s, e, x, slow) = (c.source(), c.node(), c.node(), c.node());
-            let [sound, supply] = METAL.wire(&mut c, x);
-            c.capacitor(e, GROUND, 1e-6);
-            c.resistor(e, slow, 22e3);
-            c.capacitor(slow, GROUND, 2.2e-6);
-            c.resistor(e, x, 39e3);
-            c.capacitor(x, GROUND, 0.003e-6);
-            let (p, a, b, minus, out) = (c.node(), c.node(), c.node(), c.node(), c.node());
-            c.capacitor(x, p, 0.0033e-6);
-            c.resistor(p, GROUND, 6.8e3);
-            c.capacitor(p, a, 0.001e-6);
-            c.capacitor(a, b, 0.001e-6);
-            c.resistor(b, GROUND, 18e3);
-            c.resistor(a, out, 18e3);
-            c.resistor(out, minus, 39e3);
-            c.resistor(minus, GROUND, 22e3);
-            c.amplifier(b, minus, out);
-            METAL.charged(Module::new(&c, [sound, supply, In::Volts(s), In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), 0, sr)
-        };
-        let mid = {
-            let mut c = Circuit::default();
-            let (s, e, x, f, d) = (c.source(), c.node(), c.node(), c.node(), c.node());
-            let [sound, supply] = METAL.wire(&mut c, x);
-            c.capacitor(e, GROUND, 1e-6);
-            c.resistor(e, f, 33e3);
-            c.capacitor(f, GROUND, 0.47e-6);
-            c.resistor(f, x, 33e3);
-            c.resistor(s, d, 33e3);
-            c.resistor(d, GROUND, 10e3);
-            c.resistor(d, x, 33e3);
-            c.capacitor(x, GROUND, 0.003e-6);
-            let (a, b, minus, out) = (c.node(), c.node(), c.node(), c.node());
-            c.capacitor(x, a, 0.001e-6);
-            c.capacitor(a, b, 0.001e-6);
-            c.resistor(b, GROUND, 18e3);
-            c.resistor(a, out, 18e3);
-            c.resistor(out, minus, 39e3);
-            c.resistor(minus, GROUND, 39e3);
-            c.amplifier(b, minus, out);
-            METAL.charged(Module::new(&c, [sound, supply, In::Volts(s), In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), 0, sr)
-        };
-        let dull = {
-            let mut c = Circuit::default();
-            // nothing charges this one: its envelope is `low`
-            let (s, x, f) = (c.source(), c.node(), c.node());
-            let [sound, supply] = METAL.wire(&mut c, x);
-            c.resistor(s, f, 33e3);
-            c.capacitor(f, GROUND, 2.2e-6);
-            c.resistor(f, x, 22e3);
-            c.capacitor(x, GROUND, 50e-12);
-            let y = follower_high_pass(&mut c, x, 0.0015e-6, 22e3, 82e3);
-            METAL.charged(Module::new(&c, [sound, supply, In::Volts(s)], [], [Out::Volts(y, GROUND)], sr as f64), 0, sr)
-        };
-        let tone = Dial::new(|tone| {
-            let mut c = Circuit::default();
-            let (h, m, l) = (c.source(), c.source(), c.source());
-            let (h1, m1, l1, l2, a, b, sum) = (c.node(), c.node(), c.node(), c.node(), c.node(), c.node(), c.node());
-            c.capacitor(h, h1, 0.01e-6);
-            c.resistor(h1, a, 22e3);
-            c.resistor(a, GROUND, 20e3 * tone + 1.0);
-            c.resistor(a, sum, 22e3);
-            c.capacitor(m, m1, 0.01e-6);
-            c.resistor(m1, b, 10e3);
-            c.resistor(b, GROUND, 2.2e3 + 20e3 * (1.0 - tone));
-            c.resistor(b, sum, 15e3);
-            c.capacitor(l, l1, 0.01e-6);
-            c.resistor(l1, l2, 100e3);
-            c.capacitor(l2, GROUND, 0.0033e-6);
-            c.resistor(l2, b, 10e3);
-            let out = into_level(&mut c, sum, 0.01e-6, 1.0);
-            c.build([h, m, l], [out], sr as f64)
-        });
-        Self { pulse: Trigger::default(), low: 0.0, high, mid, dull, held: [0.0; 2], tone, level: Level::new(220e-12) }
-    }
     fn next(&mut self, m: Metals, tone: Knob, decay: Knob, level: Knob, sr: f32) -> f32 {
-        // Q19 follows the pulse, and a diode leads to each envelope
-        let top = self.pulse.next() - 2.0 * DIODE;
-        self.low = if top > self.low { self.low + (top - self.low) / (0.1e-3 * sr) } else { self.low * (1.0 - 1.0 / ((470e3 + 2e6 * decay.at) * 1e-6 * sr)) };
-        let slow = (self.low - DIODE).max(0.0);
-        let (sound, slow) = (m.high as f64, slow as f64);
-        let [e, f] = self.held.map(|e| charge(top, e as f32, 100.0) as f64);
-        let (high, mid);
-        [self.held[0], high] = self.high.process([sound, Chop::SUPPLY, slow, e]);
-        [self.held[1], mid] = self.mid.process([sound, Chop::SUPPLY, slow, f]);
-        let [low] = self.dull.process([m.low as f64, Chop::SUPPLY, slow]);
-        let [y] = self.tone.turn(tone.at).process([high, mid, low].map(|y| y as f32));
-        self.level.next(METAL_TRIM * y, level, sr)
+        let y = self.all.cymbal(self.pulse.next(), m, tone, decay);
+        self.level.next(-y, level, sr)
     }
 }
-
-/// The open hi-hat. Its envelope is kept until a timer that DECAY sets, or the closed one, empties it.
-#[derive(Clone)]
-pub struct OpenHat {
-    pulse: Trigger,
-    /// C62, and C60, the timer.
-    e: f32,
-    timer: f32,
-    /// What holds Q23's base through 330k while the closed hi-hat has been struck.
-    hold: f32,
-    out: Module<6, 3, 3, 0, 1>,
-    level: Level,
+drawn_voice! {
+    /// The open hi-hat. Its envelope is kept until a timer that DECAY sets, or the closed one, empties it.
+    OpenHat(1) drawn::open
 }
 impl OpenHat {
-    fn new(sr: f32) -> Self {
-        let mut c = Circuit::default();
-        let (e, x) = (c.source(), c.node());
-        let [sound, supply] = METAL.wire(&mut c, x);
-        c.resistor(e, x, 33e3);
-        c.capacitor(x, GROUND, 0.003e-6);
-        let y = follower_high_pass(&mut c, x, 0.0015e-6, 2.7e3, 68e3);
-        let out = into_level(&mut c, y, 470e-12, 39e3);
-        Self { pulse: Trigger::default(), e: 0.0, timer: 0.0, hold: 0.0, out: METAL.charged(Module::new(&c, [sound, supply, In::Volts(e)], [], [Out::Volts(out, GROUND)], sr as f64), 0, sr), level: Level::new(220e-12) }
-    }
-    /// Every sample, also while it rests: `choke` is the closed hi-hat's envelope.
-    #[inline]
-    fn choke(&mut self, choke: f32, sr: f32) {
-        // C63 empties through 330k, and through 33k while the other transistor conducts: together 55k. Both end at a junction's voltage,
-        // about 0.5 V at so small a current, and until almost there Q23 can still carry the little that is left in C62
-        if choke > 0.65 { self.hold = choke } else if self.hold > 0.53 { self.hold -= (self.hold - 0.5) / (55e3 * C63 * sr) }
-    }
-    fn next(&mut self, m: Metals, decay: Knob, level: Knob, sr: f32) -> f32 {
-        let h = 1.0 / sr;
-        let pulse = self.pulse.next();
-        self.timer = if pulse > 2.0 { 0.0 } else { (self.timer + (15.0 - self.timer) * h / ((100e3 + 2e6 * decay.at) * 10e-6)).min(1.0) };
-        self.e += charge(pulse - DIODE, self.e, 470.0) * h / 0.47e-6;
-        let shut = self.timer > DIODE || self.hold > 0.53;
-        self.e -= self.e * (1.0 / 1e6 + if shut { 1.0 / 100e3 } else { 0.0 }) * h / 0.47e-6;
-        let e = (self.e - DIODE).max(0.0);
-        let [y] = self.out.process([m.high as f64, Chop::SUPPLY, e as f64]);
-        self.level.next(METAL_TRIM * y as f32, level, sr)
+    /// `choke`: the closed hi-hat's envelope.
+    fn next(&mut self, m: Metals, choke: f32, decay: Knob, level: Knob, sr: f32) -> f32 {
+        let y = self.all.open(self.pulse.next(), m, choke, decay);
+        self.level.next(-y, level, sr)
     }
 }
-
-#[derive(Clone)]
-pub struct ClosedHat {
-    pulse: Trigger,
-    body: Module<7, 3, 3, 0, 2>,
-    level: Level,
-    /// C63's voltage, which also chokes the open one.
-    e: f32,
+drawn_voice! {
+    ClosedHat(0) drawn::closed
 }
 impl ClosedHat {
-    fn new(sr: f32) -> Self {
-        let mut c = Circuit::default();
-        let (e, x) = (c.node(), c.node());
-        let [sound, supply] = METAL.wire(&mut c, x);
-        c.capacitor(e, GROUND, C63 as f64);
-        c.resistor(e, GROUND, 330e3);
-        c.resistor(e, x, 33e3);
-        c.capacitor(x, GROUND, 0.003e-6);
-        let y = follower_high_pass(&mut c, x, 0.001e-6, 2.7e3, 68e3);
-        let out = into_level(&mut c, y, 470e-12, 33e3);
-        Self { pulse: Trigger::default(), body: METAL.charged(Module::new(&c, [sound, supply, In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), 0, sr), level: Level::new(220e-12), e: 0.0 }
-    }
     fn next(&mut self, m: Metals, level: Knob, sr: f32) -> f32 {
-        let pulse = self.pulse.next();
-        let [e, y] = self.body.process([m.high as f64, Chop::SUPPLY, charge(pulse - DIODE, self.e, 470.0) as f64]);
-        self.e = e as f32;
-        self.level.next(METAL_TRIM * y as f32, level, sr)
+        let y;
+        [y, self.e] = self.all.closed(self.pulse.next(), m);
+        self.level.next(-y, level, sr)
     }
 }
 
@@ -1048,6 +823,10 @@ impl Kit {
         // the machine has been on for a while: the capacitors before the chopping transistors are charged
         let sound = Sound::default();
         for _ in 0..(0.15 * sr) as usize { kit.next(&sound, &[true; CHANNELS]); }
+        kit.bell.all.begins_here();
+        kit.cymbal.all.begins_here();
+        kit.open.all.begins_here();
+        kit.closed.all.begins_here();
         kit
     }
     /// Everything back to how `rest`, a new one, is; the noise and the oscillators go on.
@@ -1077,7 +856,7 @@ impl Kit {
             Ch::Clap => self.clap.hit(volts, sr),
             // a buffer on the way to the other board raises small pulses more than large ones
             _ => {
-                let volts = (0.824 * volts + 3.57).min(14.0);
+                let volts = 0.672 * volts + 3.79;
                 match c {
                     Ch::Bell => self.bell.pulse.hit(volts, sr),
                     Ch::Cymbal => self.cymbal.pulse.hit(volts, sr),
@@ -1091,7 +870,7 @@ impl Kit {
     #[cfg(test)]
     pub fn missed(&self) -> usize {
         self.toms.iter().flat_map(|t| &t.body).map(|b| b.missed).sum::<usize>() + self.snare.missed() + self.rim.snap.missed + self.clap.share.missed + self.clap.room.missed + self.maracas.out.missed
-            + self.cymbal.high.missed + self.cymbal.mid.missed + self.cymbal.dull.missed + self.open.out.missed + self.closed.body.missed
+            + self.bass.all.steps.missed + self.bell.all.steps.missed + self.cymbal.all.steps.missed + self.open.all.steps.missed + self.closed.all.steps.missed
     }
     /// One sample of each channel that is `awake`, in volts at its own output jack.
     #[inline]
@@ -1101,7 +880,7 @@ impl Kit {
         let level = |c: Channel| s.level[c as usize];
         let mut y = [0.0; CHANNELS];
         let (white, pink) = if awake[1..7].contains(&true) { self.noise.next(sr) } else { (0.0, 0.0) };
-        if on(Ch::Bass) { y[0] = self.bass.next(s.bass_tone, s.bass_decay, level(Ch::Bass), sr) }
+        if on(Ch::Bass) { y[0] = self.bass.next(s.bass_tone, s.bass_decay, level(Ch::Bass)) }
         if on(Ch::Snare) { y[1] = self.snare.next(white, s.snare_tone, s.snappy, level(Ch::Snare), sr) }
         for (i, tom) in self.toms.iter_mut().enumerate() {
             if awake[2 + i] { y[2 + i] = tom.next(pink, s.conga[i], s.tuning[i], s.level[2 + i], sr) }
@@ -1115,13 +894,12 @@ impl Kit {
                 self.maracas.next(white, l, sr)
             } else { self.clap.next(white, l, sr) };
         }
-        self.open.choke(if on(Ch::ClosedHat) { self.closed.e } else { 0.0 }, sr);
         if awake[7] || awake[8] || awake[9] || awake[10] {
             let m = self.metal.next(sr);
-            if on(Ch::Bell) { y[7] = self.bell.next(m, level(Ch::Bell), sr) }
+            if on(Ch::Bell) { y[7] = self.bell.next(m, level(Ch::Bell)) }
             if on(Ch::Cymbal) { y[8] = self.cymbal.next(m, s.cymbal_tone, s.cymbal_decay, level(Ch::Cymbal), sr) }
             if on(Ch::ClosedHat) { y[10] = self.closed.next(m, level(Ch::ClosedHat), sr) }
-            if on(Ch::OpenHat) { y[9] = self.open.next(m, s.open_decay, level(Ch::OpenHat), sr) }
+            if on(Ch::OpenHat) { y[9] = self.open.next(m, if on(Ch::ClosedHat) { self.closed.e } else { 0.0 }, s.open_decay, level(Ch::OpenHat), sr) }
         }
         y
     }

@@ -218,6 +218,8 @@ pub struct Steps<const N: usize> {
     forgets: Vec<(usize, usize)>,
     /// How a voice starts: its capacitors, `v` and `before`, one after the other.
     first: Vec<f64>,
+    /// For `shared`: how the sample began, and the sums.
+    spare: Vec<[f64; N]>,
     slow: Slow,
     /// The divisors that change from round to round. Where an answer lasts, as many are below 0 as when every part is flat, or an even number more or
     /// fewer. `odd`: how it is when all are flat, with the moving resistors as they are.
@@ -392,8 +394,9 @@ impl<const N: usize> Steps<N> {
         let forgets: Vec<_> = c.bends.iter().filter(|b| !matches!(b.curve, Curve::Swept)).enumerate().filter_map(|(i, b)| b.charges.map(|s| (s, i))).collect();
         assert!(forgets.iter().all(|f| c.steps(f.0) == 2.0), "a `switched` pair needs the trapezoidal rule");
         let first = vec![0.0; states.len() + 2 * bends];
+        let spare = vec![[0.0; N]; 2 * (states.len() + bends) + outs];
         Some(Self {
-            moved, sample, round, end, r, parts, sizes, inputs: xs, states, rate, outputs, forgets, first, slow, divisors, odd: [false; N],
+            moved, sample, round, end, r, parts, sizes, inputs: xs, states, rate, outputs, forgets, first, spare, slow, divisors, odd: [false; N],
             v: vec![[0.0; N]; bends], before: vec![[0.0; N]; bends], told: vec![[0.0; N]; outs],
             dirty: true, written: None, order, breath: [Breath::default(); N], silent: [0; N], rounds: 0, strayed: 0, missed: 0,
         })
@@ -574,6 +577,32 @@ impl<const N: usize> Steps<N> {
                 }
             }
         }
+    }
+    /// One sample in which inputs jump at some moment within it. `ways`: what the inputs `which` are, and for which share of the sample. Each is solved for the whole sample from the same
+    /// start, and the capacitors and outputs get the mean. So an edge counts for as long as it lasts, though the parts that it switches bend: at one voltage in
+    /// the middle they would do something else. A share of 0 costs nothing.
+    pub fn shared<const K: usize, const W: usize>(&mut self, which: [usize; K], ways: [([f64; K], f64); W]) {
+        if let Some((x, _)) = ways.iter().find(|w| w.1 == 1.0) {
+            for (i, x) in which.iter().zip(x) { for l in 0..N { self.input(*i, l, *x) } }
+            return self.process();
+        }
+        let (s, b, o) = (self.states.len(), self.v.len(), self.told.len());
+        for (i, (now, _)) in self.states.iter().enumerate() { self.spare[i] = self.r[*now as usize] }
+        self.spare[s..s + b].copy_from_slice(&self.v);
+        self.spare[s + b..s + 2 * b].copy_from_slice(&self.before);
+        self.spare[s + 2 * b..].fill([0.0; N]);
+        for (x, share) in ways.iter().filter(|w| w.1 != 0.0) {
+            for (i, (now, _)) in self.states.iter().enumerate() { self.r[*now as usize] = self.spare[i] }
+            self.v.copy_from_slice(&self.spare[s..s + b]);
+            self.before.copy_from_slice(&self.spare[s + b..s + 2 * b]);
+            for (i, x) in which.iter().zip(x) { for l in 0..N { self.input(*i, l, *x) } }
+            self.process();
+            let sums = &mut self.spare[s + 2 * b..];
+            for (sum, now) in sums.iter_mut().zip(self.states.iter().map(|s| &self.r[s.0 as usize]).chain(&self.told)) { for l in 0..N { sum[l] += share * now[l] } }
+        }
+        let sums = &self.spare[s + 2 * b..];
+        for (i, (now, _)) in self.states.iter().enumerate() { self.r[*now as usize] = sums[i] }
+        self.told.copy_from_slice(&sums[s..s + o]);
     }
     /// Works out what the moving resistors touch.
     fn moved(&mut self) {
