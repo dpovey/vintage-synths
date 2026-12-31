@@ -268,7 +268,8 @@ fn the_filter_bank_has_a_band_for_each_octave() {
         let at = |f: f32| {
             let mut p = patch(&[("osc1_sine", 0.8), ("osc1_freq", f), ("bank_500", 0.0), ("bank_2k", 0.0)]);
             p.0[setting(id)] = 0.8;
-            rms(&steady(&p, "osc1_sine > bank_in", J::bank, 60))
+            // against what the oscillator gives there, whose C52 takes a decibel at 8 kHz
+            rms(&steady(&p, "osc1_sine > bank_in", J::bank, 60)) * (1.0 + (f / 18_700.0).powi(2)).sqrt()
         };
         near(db(at(hz) * 2f32.sqrt()), 0.0, 1.2);
         let off = db(at(if i < 7 { 2.0 * hz } else { 0.5 * hz }) / at(hz));

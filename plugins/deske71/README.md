@@ -54,7 +54,7 @@ the lit FORWARD or REVERSE stops a sequence. A sequence that waits after loading
 
 ## The modules
 
-- **OSCILLATORS 1 to 9** go from 10 Hz to 10 kHz, **10 to 12** from 0.5 to 500 Hz. SHAPE bends the sine into arches, quieter the further it goes, and leans the triangle until it is a ramp, louder the further it goes; for a square it is the width. Each wave has its own level and row.
+- **OSCILLATORS 1 to 9** go from 10 Hz to 10 kHz, **10 to 12** from 0.5 to 500 Hz. SHAPE bends the sine into arches, quieter the further it goes, and leans the triangle until it is a ramp, louder the further it goes, and lower as a voltage to the right; for a square it is the width. Each wave has its own level and row.
 - **FILTERS 1 to 4** let the low part through, **5 to 8** the high part. RESPONSE does its work past its middle; below it, little changes. There filters 1 to 4 first ring and lose some of their low end, whistle by themselves from about 5.6, and from 6.5 on let little else through. Filters 5 to 8 whistle as soon as the knob is past its middle, and louder the further it goes. A keyboard's pitch pinned to their frequency then plays them in tune.
 - **OCTAVE FILTER BANK:** eight bands, each with a level.
 - **ENVELOPE SHAPERS:** a signal goes in and comes out shaped, over DELAY, ATTACK, ON and DECAY. The two TRAPEZOIDS are the same shape as voltages, upside down left of their middle; the second one is a stage late: it rises during the first one's ON. MODE is one

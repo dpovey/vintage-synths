@@ -1,7 +1,7 @@
 //! The circuits that only this synth has, from EMS's drawings for the Synthi 100, with the values of their parts. notes/deske71.md has the drawings' numbers,
 //! and what none of them settles.
 
-use std::f32::consts::{PI, TAU};
+use std::f32::consts::TAU;
 use synth_dsp::multimode::{Svf, Tuned};
 
 mod low_pass;
@@ -10,6 +10,8 @@ mod high_pass;
 mod high_pass_code;
 mod ring;
 mod ring_code;
+pub mod shapes;
+mod shapes_table;
 pub use high_pass::HighPass;
 pub use low_pass::LowPass;
 pub use ring::Ring;

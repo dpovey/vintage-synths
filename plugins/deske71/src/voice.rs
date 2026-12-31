@@ -1,7 +1,7 @@
 //! Desk-E71's sound: every module of the studio, joined only by the pins of two matrices. The rows carry the volts of the original's specification.
 //! notes/findings.md says what is sourced and what is only plausible; notes/deske71.md how it all fits together.
 
-use crate::circuits::{Bank, Follower, HIGH_SUM_HZ, HighPass, Lift, LowPass, Ring, SUM_HZ, Tone, ToneParts, pan, pole};
+use crate::circuits::{Bank, Follower, HIGH_SUM_HZ, HighPass, Lift, LowPass, Ring, SUM_HZ, Tone, ToneParts, pan, pole, shapes::{Sine, TRIANGLE}};
 use crate::keys::{Manuals, Share};
 use crate::places::{self, J, MODULES, PLACES};
 use crate::sequencer::{Halt, Input, Sequencer};
@@ -10,7 +10,7 @@ use crate::wires::{self, MOST, Wires};
 use synth_dsp::{
     Noise,
     arp::Transport,
-    folded::{PULL, Pair, SINE_PULL, SineRamp},
+    folded::{PULL, Pair, SINE_PULL},
     measure::{Jumps, Slew, WaveTimer},
     overload,
     oversample::Decimate2,
@@ -136,7 +136,7 @@ pub struct Desk {
     /// What each row carries, in volts.
     pub volts: [f32; wires::COUNT],
     run: u64,
-    sines: [SineRamp; 6],
+    sines: [Sine; 6],
     pairs: [Pair; 6],
     /// What reaches the oscillators' and the filters' frequencies from their columns.
     bent: [f32; 20],
@@ -211,6 +211,7 @@ pub struct Desk {
 struct Parts {
     sum: f32,
     high_sum: f32,
+    sine: f32,
     noise: [f32; 2],
     noise_tone: ToneParts,
     tone: ToneParts,
@@ -224,6 +225,7 @@ impl Parts {
         Self {
             sum: pole(SUM_HZ, two),
             high_sum: pole(HIGH_SUM_HZ, two),
+            sine: Sine::top(two),
             // 22 nF and 100 k ahead of an amplifier that makes 46 times as much of what is below 21 kHz
             noise: [pole(72.0, two), pole(21e3, two)],
             noise_tone: ToneParts::new(two, 10e3, 2.24),
@@ -453,7 +455,7 @@ impl Desk {
             let volts = self.summed(i, volts, self.parts.sum);
             let hz = (k[s] + volts / OCTAVE).exp2().clamp(0.25, 20_000.0);
             let pull = self.pulled(i);
-            let [sine, ramp] = self.sines[i].next(hz / sr, 2.0 * k[s + 1] - 1.0, pull);
+            let [sine, ramp] = self.sines[i].next(hz / sr, 2.0 * k[s + 1] - 1.0, pull, self.parts.sine);
             self.put(J::osc1_sine as usize + 2 * i, sine * taper(k[s + 2]), RAIL);
             self.put(J::osc1_ramp as usize + 2 * i, ramp * taper(k[s + 3]), RAIL);
         }
@@ -648,8 +650,8 @@ impl Engine for Desk {
             since_load: 0.0,
             volts: [0.0; wires::COUNT],
             run: 0,
-            sines: [0.13, 0.41, 0.77, 0.29, 0.63, 0.91].map(SineRamp::at_phase),
-            pairs: [0.57, 0.31, 0.83, 0.0, 0.0, 0.0].map(Pair::at_phase),
+            sines: [0.13, 0.41, 0.77, 0.29, 0.63, 0.91].map(Sine::new),
+            pairs: [0.57, 0.31, 0.83, 0.0, 0.0, 0.0].map(|at| Pair::new(&TRIANGLE, at)),
             bent: [0.0; 20],
             white: [Noise::new(0x4b1d_7739), Noise::new(0x2e61_a35b)],
             amps: [[0.0; 2]; 2],

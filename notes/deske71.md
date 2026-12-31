@@ -47,8 +47,8 @@ themselves are of about 1973, with letters for each issue. They fit the [specifi
 | High-pass filters | 32/01 issue J (13) | our own: 18 dB an octave, singing from the middle of RESPONSE | two integrators, 12 dB an octave, damped by a transistor that RESPONSE shuts, [solved part by part](#the-high-pass-filters-part-by-part); hardly a peak below the middle, then it sings, louder with the knob | three octaves below the corner −48 → −36 dB; at the corner with RESPONSE at 4.5, +19 → −4 dB; singing at 6, +10 dB; at 10, +17 dB |
 | Low-pass filters | 33/00 (parts), and the VCS3's filter (connections) | the Synthi A's ladder as others have described it: the ringing grows over the whole lower half of RESPONSE, and it sings from about 5.4 | the same ladder with its own amplifier and response transistor, [solved part by part](#the-low-pass-filters-part-by-part). The lower half of RESPONSE does little, then the pass band sinks and the filter sings from about 5.6, fully by 6.5; the input bends later and unevenly | at the cutoff with RESPONSE at 4.5, +29 → +3 dB; at 6.5 it sings 10 dB louder and an octave or more below the cutoff loses 20 dB |
 | Octave filter bank | 32/05 (17) | the Synthi A has none; one resonant pole pair a band | a high-pass and then a low-pass filter for each band, and every other band turned over | an octave from a band's middle −7 → −15 to −17 dB, two octaves −15 → −30 dB; all bands level: 3.2 to 1.6 dB → +1.6 to −2.3 dB |
-| Sine and its shape | 32/06 (19) | the Synthi A's: always the full height | diodes round a triangle; off centre it becomes arches that get lower, because the shaper runs out | first harmonic with SHAPE at 7.5, −4 dB; at 10, −17 dB |
-| Triangle and its shape | 32/06 (18) | always the full height | the ramp folded over: the fold moves with SHAPE, and the wave is twice as high at either end | SHAPE at 10: +6 dB |
+| Sine and its shape | 32/06 (19) | the Synthi A's: always the full height | diodes round a triangle, [solved part by part](#the-wave-shapers-part-by-part); off centre it becomes arches that get lower, because the shaper runs out | first harmonic with SHAPE at 7.5, −5 dB; at 10, −20 dB |
+| Triangle and its shape | 32/06 (18) | always the full height | the ramp folded over, [solved part by part](#the-wave-shapers-part-by-part): the fold moves with SHAPE, and the wave is twice as high at either end | SHAPE at 10: +7 dB |
 | Reverberation's level | 31/12, 32/04 (41, 16) | after the springs | ahead of them, so what is in them rings on when it is turned down; a little of the springs stays at MIX 0 | from the drawing |
 | Channels' and noises' tone | 32/13, 32/07 (26, 20) | one pole either way | two poles towards the left, one towards the right | far left at 16 kHz −23 → −36 dB (channel), −39 dB (noise); half way left at 4 kHz −5 → −2 dB |
 | Ring modulators | 32/00/2 issue C (12) | the Synthi A's, both inputs alike | [solved part by part](#the-ring-modulators-part-by-part): A bends early, B stays clean to about 1 V and comes through itself from about 2 V, and neither passes a steady voltage | two sines of 1.6 V: +1.2 dB; at 0.4 V, A's third harmonic 45 → 30 dB below the sum |
@@ -113,6 +113,24 @@ From that simulation, with A at 1 kHz and B at 300 Hz, in decibels below their s
 - **It turns the sound over:** the output is −A × B, as the drawing has it, where the formula before gave +A × B. That matters where a ring modulator is mixed with what went into it, or fed back.
 - **The output is lopsided when loud,** −5.4 against +6.6 V, because the output transistor shuts at one end.
 
+### The wave shapers, part by part
+
+What makes the sine and the triangle of the ramp (32/06) plays from its parts too, but not solved for every sample. From about 10 Hz up the wave depends only on where the ramp and SHAPE are. A test solves both circuits for 65 places of SHAPE, and `shapes_table.rs` keeps each wave at 57 heights of the ramp. `folded.rs` reads that
+and puts the fold at its exact time between two samples. ngspice (`scripts/synthi_shapes_circuit.py`) gives the same waves: 24 moments of a cycle, at nine places of SHAPE, are within 1.1 % of the height in the middle ([F-678](findings.md#desk-e71-based-on-the-ems-synthi-100)).
+From that simulation, without C52, with the formula's before in brackets. Harmonics are in decibels against the first with SHAPE at 5, and 1 is half the triangle's height there:
+
+| SHAPE | 0 | 2.5 | 5 | 7.5 | 10 |
+|---|---|---|---|---|---|
+| Sine, first harmonic | −23 (−20) | −5 (−6) | 0 | −5 (−6) | −20 (−20) |
+| Sine, second | −37 (−31) | −13 (−13) | −41 (none) | −12 (−13) | −31 (−31) |
+| Sine, third | −39 (−31) | −20 (−20) | −36 (−36) | −20 (−20) | −34 (−31) |
+| Triangle, half its height | 1.98 (2.00) | 1.31 (1.36) | 1 | 1.37 (1.36) | 2.14 (2.00) |
+| Triangle, its steady voltage | +0.09 (0) | +0.01 (0) | 0 | −0.62 (0) | −0.67 (0) |
+
+- **The formulas before were close.** The circuit isn't even, though: left and right of the middle differ, by 3 dB for the first harmonic and 6 dB for the second at the ends, and even in the middle a sine has a second harmonic, 41 dB down.
+- **A triangle leaned to the right sits lower.** Used as a voltage it moves what it controls down as you turn SHAPE. The original has a stage that is meant to correct that, and it does so only on the left.
+- **A capacitor at the sine's output** (C52, 4.7 nF) takes 0.7 dB at 8 kHz and 2 dB at 14 kHz. The triangle has none.
+
 **Without a circuit drawing, and left as they were:** the sequencer's logic and converters, the springs' own data and the meters. The springs' range follows the specification's "useful" 30 Hz to 12 kHz: 2 dB and 7 dB
 down there, against 1 kHz ([F-553](findings.md#desk-e71-based-on-the-ems-synthi-100)). How many decibels "useful" allows, and which tanks EMS bought, isn't known.
 
@@ -121,10 +139,14 @@ down there, against 1 kHz ([F-553](findings.md#desk-e71-based-on-the-ems-synthi-
 - The level knobs' laws, where the original has about 6 dB for each division of the dial, and the dial of oscillators 10 to 12. The scan and the specification disagree about that one by a factor of about 10.
 - The pitch converter's zero, at 320 Hz and not middle C; the sequencer's clock scale.
 - The keyboards' second voltage, which on the original comes about 24 ms late and swings both ways.
-- The reverberations' overload, which depends on a coil that isn't given. A constant voltage that a triangle has off centre, which a trimmer sets.
+- The reverberations' overload, which depends on a coil that isn't given.
 
 **Our choices inside the new circuits:**
 
+- Both wave shapers have a resistor that EMS chose for each oscillator, without a value on the drawing. Here they are the usual values that make the waves most even with SHAPE in the middle: 22 kΩ to +12 V for the sine and 18 kΩ to −12 V for the triangle.
+- The sine's diodes are HS1395, whose data we don't have; they are taken as usual small silicon ones. It is the sine's largest uncertainty: with diodes that conduct more suddenly, its third harmonic would be 30 dB down instead of 36.
+- Both outputs drive a 10 kΩ trimmer on the level control's board (32/15), taken as half way. The steady voltage with SHAPE in the middle is taken away, as if by a trimmer; what SHAPE adds to it stays.
+- Below about 10 Hz two capacitors of 50 µF follow the sine on the original, and it leans: at 1 Hz its second harmonic is 19 dB down. Here a slow sine has the same shape as a fast one. C62, 100 pF in the sine's amplifier, is left out too: 0.2 dB at 10 kHz.
 - The high-pass filters' damping transistor shuts at 1 V, the least its maker allows, and singing starts exactly at the middle of RESPONSE, where a trimmer would put it.
 - Their followers shut at 2.75 V, between the drawing's 2.5 and 3, and carry 6 mA at most, usual for the type; that only moves the pitch, which a trimmer sets so that a filter in full song is at its dial. The 3080s' current gain of 125 is from their data sheet.
 - The ring modulators' trimmers PR10 and PR11 stand a little off their middles, so that 60 dB less of either input is left, as the specification says. PR9 and PR8 stand where the least is left of A's octave and of B's: in their middles, a volt at A would leave its octave 51 dB down. The current gains, 200 for the single transistors and 100 in the chips, are usual ones. The output transistor's sets how loud it is, which the level control takes up: 80 instead of 200 is 5 dB less and 500 is 3 dB more.
