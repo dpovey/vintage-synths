@@ -246,6 +246,8 @@ pub struct Module<const S: usize, const B: usize, const E: usize, const L: usize
     curves: [Curve; B],
     sizes: [f64; B],
     s: [f64; S],
+    /// The capacitors' charges when nothing has happened yet: see `begins_here`.
+    first: [f64; S],
     x: [f64; E],
     /// Volts at each part where its line touches, that line, and the volts it was last solved to.
     v: [f64; B],
@@ -316,13 +318,13 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             states, parts, outs,
             curves: std::array::from_fn(|i| c.bends[i].curve),
             sizes: std::array::from_fn(|i| c.bends[i].size),
-            s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, flat: 1.0, moved: true, breath: Breath::default(), silent: 0, missed: 0, linked: [0.0; L],
+            s: [0.0; S], first: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, flat: 1.0, moved: true, breath: Breath::default(), silent: 0, missed: 0, linked: [0.0; L],
             open: [0.0; B], open_outs: [0.0; O], for_link: [[0.0; L]; B], told: [0.0; O], per: [[0.0; L]; O],
         }
     }
-    /// As new, but for the parts' sizes and the count of what was missed.
+    /// As new, but for the parts' sizes, the count of what was missed and the charges of `begins_here`.
     pub fn settle(&mut self) {
-        (self.s, self.x, self.linked) = ([0.0; S], [0.0; E], [0.0; L]);
+        (self.s, self.x, self.linked) = (self.first, [0.0; E], [0.0; L]);
         for v in [&mut self.v, &mut self.slope, &mut self.rest, &mut self.solved, &mut self.alone, &mut self.before, &mut self.open] { *v = [0.0; B] }
         (self.open_outs, self.told, self.per, self.for_link) = ([0.0; O], [0.0; O], [[0.0; L]; O], [[0.0; L]; B]);
         (self.known, self.round, self.hold, self.sign, self.flat, self.moved) = (false, 0, Hold::default(), 1.0, 1.0, true);
@@ -348,6 +350,14 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     /// `emptied`.
     pub fn charge(&mut self, i: usize, x: f64) {
         self.s[i] = x;
+    }
+    /// The capacitors' charges now are those to `settle` to, for a circuit whose supply charges them.
+    pub fn begins_here(&mut self) {
+        self.first = self.s;
+    }
+    /// Takes over from `other`, the same circuit with some resistors changed: the capacitors keep their charge, and the solver starts from its answer.
+    pub fn take_over(&mut self, other: &Self) {
+        (self.s, self.v, self.solved, self.before) = (other.s, other.v, other.solved, other.before);
     }
     /// What came out in the last sample, with what is linked.
     #[inline]
@@ -439,7 +449,7 @@ impl Breath {
 }
 /// Rounds before the parts are held back: see `Hold`.
 pub(crate) const PATIENT: usize = 12;
-/// Samples in a row without an answer before the capacitors are emptied. They keep their charge until then, so with a steady input every sample is the
+/// Samples in a row without an answer before the capacitors are as at first. They keep their charge until then, so with a steady input every sample is the
 /// same question again.
 pub(crate) const STUCK: usize = 256;
 /// Where parts feed themselves, the straight lines can point the wrong way for ever. After `PATIENT` rounds each starts again from where it was a sample
@@ -605,7 +615,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
         if self.silent >= STUCK || !self.s.iter().all(|s| s.is_finite()) { self.reset() }
     }
     fn reset(&mut self) {
-        (self.s, self.v, self.before) = ([0.0; S], [0.0; B], [0.0; B]);
+        (self.s, self.v, self.before) = (self.first, [0.0; B], [0.0; B]);
         (self.told, self.linked) = ([0.0; O], [0.0; L]);
         self.silent = 0;
     }

@@ -26,7 +26,8 @@ simulation 12 to 34 dB more closely than the formula that the plug-in plays (F-6
    [`bass_filter_circuit.py`](../scripts/bass_filter_circuit.py) is.
 6. **Say what is emptied within a sample** (`Circuit::emptied`): a capacitor that a transistor shorts. Otherwise its voltage swings from sample to sample and hard strokes sound different (F-621). To find such a place, add a microvolt to the input:
    what comes out must hardly change, as in `a_microvolt_is_not_heard`.
-7. **Leave the formula as it is.** It plays while the parts are stock. Changing over what people hear is a separate decision, by ear.
+7. **Start it at its bias.** A circuit with a supply takes seconds to charge its large capacitors, and thumps. Solve the same circuit without the capacitors once, `charge` each to the volts it would have, and call `begins_here`, so that `settle` goes back there, as `Eight` in [`voicing.rs`](../plugins/stringa74/src/voicing.rs) does.
+8. **Leave the formula as it is.** It plays while the parts are stock. Changing over what people hear is a separate decision, by ear.
 
 ## What it costs
 
@@ -58,12 +59,12 @@ All voices go as many rounds as the slowest needs, but one that is done stays as
 
 ## Which synths can have it
 
-Sizes compare the rows with each other.
+A synth moves where its circuit is known, even if it then sounds the same: the aim is the original's circuit, and to learn from it. Sizes compare the rows with each other.
 
 | Step | Synths | What changes | Size | Risk |
 |---|---|---|---|---|
 | 1 | Bass-R81 | the filter's parts on a [schematic page](schematics.md); the amplifier and accent as modules | S | the sound changes slightly, so by ear |
-| 2 | Drum-R80, Drum-K79, String-A74 | their parts already sound through `Circuit`; diodes and choppers, joined by hand, become modules. Done in Drum-R80, but for the cow bell, and in Drum-K79 for the snare drum and the congas. Drum-K79's metal drums stay as they are: their transistors switch many times a sample, and each edge is worked out between samples, where the solver's one step a sample would fold back | M | must stay the same to the ear; a drum's stroke is a sudden step, the hardest case |
+| 2 | Drum-R80, Drum-K79, String-A74 | their parts already sound through `Circuit`; diodes and choppers, joined by hand, become modules. Done in Drum-R80, but for the cow bell, and in Drum-K79 for the snare drum and the congas. Drum-K79's metal drums stay as they are: their transistors switch many times a sample, and each edge is worked out between samples, where the solver's one step a sample would fold back. Done in String-A74 for the brass, the only part of its filters with transistors that amplify (F-649) | M | must stay the same to the ear; a drum's stroke is a sudden step, the hardest case |
 | 3 | Desk-E71, Grid-E71 | the ladder and the filters, whose values are in `circuits.rs` and `notes/deske71.md` | M | Desk-E71 has many modules, so cost; Grid-E71 must keep its sound |
 | 4 | Mono-K78, Wire-Om75 | the filters of the MS-20's service manual; the timbre boards | M | the MS-20's early filter is on Korg's own chip, whose inside isn't drawn |
 | 5 | Duo-A78, Twin-Y77 | filters from their service manuals | L | potted or custom chips; Twin-Y77 has sixteen filters, so cost |
