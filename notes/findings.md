@@ -1834,6 +1834,18 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   builds: M for the Odyssey, Jupiter-4 and tape machine, S for the phase unit, L for the vocoder, XL for the CS-80 and
   Synthi 100. The goal is to show the gear, with the theme as the demo. Evidence: the note's gear table and build order.
 
+## Building and checking
+
+- **F-1000** (2027-01-01, measured) `scripts/check.sh phasese68 wahdu82`, two pedals with their tests, jobs and builds, took 54 s of its own work on a Mac that was also busy with other builds.
+  Evidence: `scripts/check.sh`, `scripts/choose.py`. Affects: how a branch is checked while it is being written.
+- **F-1001** (2027-01-01, measured) cargo's own list of dependencies says enough to choose the checks for a change: a line in `synth-dsp` reaches 44 crates and with them every plug-in, one in `plugins/wahdu82` only that
+  plug-in. What cargo doesn't list is what a crate reads from outside its folder (patches, small pictures, the README, and for `synth-kit`'s tests the sounds of two drum machines); those are named in `scripts/choose.py`, and its `--audit` compares them with the files that rustc and the build scripts
+  report: none is missing. Affects: a new crate that reads a file elsewhere, which the job `reads` finds.
+- **F-1002** (2027-01-01, measured) With other builds on the same Mac, a test's wall-clock time says nothing: `clap::tests::wrong_values_become_right_ones` ran for more than 60 s and passed. Limits that mean speed now count the thread's
+  processor time (the least of three goes, with the same 60 ms and 1 s); limits that mean a hang are 120 s or more. Evidence: `processor_time` in `crates/synth-samples/src/lib.rs`, `crates/synth-plugin/src/remote/socket/tests.rs`.
+- **F-1003** (2027-01-01, measured) A plain `cargo build` in a second worktree also reuses what another has compiled, now that `.cargo/config.toml` starts rustc through `scripts/rustc.sh`: `synth-schematic` with its dependencies takes 3 s
+  with kache and 31 to 35 s without. Not tried on GitHub's machines. Affects: every worktree.
+
 ## History
 
 - **F-473** (2026-12-29, estimate) Fitted by us, not read from the drawing. To a recorded unit, where the drawing says otherwise: the pitches of the six oscillators of cymbal and hi-hats, three parts of the cymbal, the congas' slap capacitor. To the same unit, where it says nothing: the noise's 0.6 and 0.12 V,

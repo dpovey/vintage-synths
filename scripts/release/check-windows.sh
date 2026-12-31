@@ -94,7 +94,7 @@ one() {
   if [[ $C == /c ]]; then
     win "$SYNTH_TOOLS/vst3-validator.exe" "$(native "$vst")" > "$f.vst3.txt" || true
     grep -q ' 0 tests failed' "$f.vst3.txt" && echo "ok   vst3 $1" || echo "FAIL vst3 $1"
-    win "$SYNTH_TOOLS/pluginval-win/pluginval.exe" --strictness-level 10 --timeout-ms 120000 --validate "$(native "$vst")" > "$f.pluginval.txt" || true
+    win "$SYNTH_TOOLS/pluginval-win/pluginval.exe" --strictness-level 10 --timeout-ms 600000 --validate "$(native "$vst")" > "$f.pluginval.txt" || true
     grep -q '^SUCCESS' "$f.pluginval.txt" && echo "ok   pluginval $1" || echo "FAIL pluginval $1"
   fi
   return 0

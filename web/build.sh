@@ -16,7 +16,7 @@ export RUSTFLAGS='-C target-feature=+simd128'
 mkdir -p target/web
 cp web/page/* target/web/
 for id in $ids; do
-  cargo build --release -j 6 --target-dir $B --target $T -p web-engine -p web-panel --features web-engine/$id,web-panel/$id
+  cargo build --release -j ${SYNTH_CORES:-6} --target-dir $B --target $T -p web-engine -p web-panel --features web-engine/$id,web-panel/$id
   mkdir -p target/web/$id
   cp $B/$T/release/web_engine.wasm target/web/$id/engine.wasm
   $bind --target web --no-typescript --out-dir target/web/$id --out-name panel $B/$T/release/web_panel.wasm

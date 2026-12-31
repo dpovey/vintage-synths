@@ -135,7 +135,7 @@ The values were found by [`vibe_lamp.py`](../scripts/vibe_lamp.py), which moves 
 
 ## What was checked
 
-By the tests in `crates/synth-dsp/src/fx/throb_tests.rs` and the check `phasese68` in `scripts/check.sh`:
+By the tests in `crates/synth-dsp/src/fx/throb_tests.rs` and the checks in `plugins/phasese68/checks.sh`:
 
 - **The circuit against ngspice,** a simulator that shares no code with ours, in CHORUS and VIBRATO: within 0.1 dB from 30 Hz to 8 kHz with the sensors at their mean and bright, and 0.5 dB on the flank of the upper notch.
   With a 1 kHz tone of 0.5 to 4 V the tone agrees within 1 %, and its second and third harmonics within 1 dB.

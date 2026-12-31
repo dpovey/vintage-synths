@@ -31,9 +31,9 @@ async function test(id, device) {
   const check = (what, ok, ...n) => { if (!ok) said.push(`${what}: ${n}`); };
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}/#${id}`);
-    await page.waitForFunction(() => globalThis.synth?.drawn > 0, null, {timeout: 20000});
+    await page.waitForFunction(() => globalThis.synth?.drawn > 0, null, {timeout: 120000});
     if (id == 'polys78') await page.tap('#place'); else await page.tap('#start');
-    await page.waitForFunction(() => synth.playing && synth.audio.state == 'running', null, {timeout: 8000});
+    await page.waitForFunction(() => synth.playing && synth.audio.state == 'running', null, {timeout: 120000});
     check('Tap to play goes', !await page.isVisible('#start'));
     if (pictures) await page.screenshot({path: path.join(pictures, `phone-${id}-${device.includes('land') ? 'wide' : 'tall'}.png`)});
     // fingers, as events: two keys at once, then one slides on

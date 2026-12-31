@@ -219,7 +219,7 @@ fn what_is_not_a_number_changes_nothing() {
         // on a thread of its own, or a synth that never comes back would take the test with it
         let (done, wait) = std::sync::mpsc::channel();
         std::thread::spawn(move || { one(e); let _ = done.send(()); });
-        match wait.recv_timeout(std::time::Duration::from_secs(60)) {
+        match wait.recv_timeout(std::time::Duration::from_secs(600)) {
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => panic!("{} hangs", e.id),
             r => assert!(r.is_ok(), "{} failed: see above", e.id),
         }
