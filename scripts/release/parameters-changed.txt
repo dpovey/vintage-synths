@@ -4,3 +4,5 @@ dev.dpvy.mono78	lp_cutoff	default	both cutoffs follow the MS-20's circuit now, o
 dev.dpvy.mono78.insert	lp_cutoff	default	both cutoffs follow the MS-20's circuit now, over 13 Hz to 30 kHz
 dev.dpvy.grid71	filter_level	default	the filter is the VCS3's circuit now, and louder
 dev.dpvy.grid71	response	default	the VCS3's filter does little below the middle of its knob
+dev.dpvy.grid71	level1	default	the output channels are the VCS3's circuit now, and louder
+dev.dpvy.grid71	level2	default	the output channels are the VCS3's circuit now, and louder

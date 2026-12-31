@@ -216,9 +216,10 @@ impl Engine for Voice {
         self.struck = false;
         self.hushed = true;
     }
+    /// Auto repeat waits for the next key, as after "all off".
     fn reset(&mut self) {
         self.keys.clear();
-        *self = Self { keys: self.keys.clone(), bend: self.bend, wheel: self.wheel, ..Self::new(self.sr) };
+        *self = Self { keys: self.keys.clone(), bend: self.bend, wheel: self.wheel, hushed: true, ..Self::new(self.sr) };
     }
     fn sounding(&self) -> u128 {
         if self.keys.gate() { 1 << self.keys.low() | 1 << (self.keys.low() + self.keys.interval()) } else { 0 }
