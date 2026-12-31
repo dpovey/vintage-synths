@@ -1,0 +1,253 @@
+use super::*;
+use crate::{bench, steps::Steps};
+use std::f64::consts::TAU;
+
+/// `rat_written.rs` is the circuit's list of sums as code. After a change to the circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp rat::tests::the_code_is`.
+#[test]
+fn the_code_is_that_of_the_circuit() {
+    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/rat_written.rs"), "rat_circuit.rs", |rate| Path::new(rate).steps);
+}
+/// `scripts/rat_circuit.py wiring` asks for it, and compares it with its own.
+#[test]
+fn netlist() {
+    bench::hand_over(&Path::netlist([100e3, 15e3]));
+}
+/// `scripts/fxmatch.py` plays it by this.
+#[test]
+fn plays() {
+    bench::play(|job| {
+        let mut path = Path::with(job.knob("hertz"), job.rate);
+        path.ohms([job.knob("distortion"), job.knob("filter")]);
+        move |volts| path.process([volts; 2])[0]
+    });
+}
+
+/// What the effect runs the circuit at, from a host at 48 kHz.
+const RATE: f64 = 384_000.0;
+/// The filter at half.
+const HALF: f64 = 15e3;
+fn db(x: f64) -> f64 {
+    20.0 * x.log10()
+}
+fn rms(x: &[f32]) -> f64 {
+    db((x.iter().map(|x| (x * x) as f64).sum::<f64>() / x.len() as f64).sqrt().max(1e-12))
+}
+fn most(x: &[f32]) -> f32 {
+    x.iter().fold(0.0f32, |m, x| m.max(x.abs()))
+}
+fn sine(sr: f64, hz: f64, loud: f64, seconds: f64) -> Vec<f32> {
+    (0..(sr * seconds) as usize).map(|i| (loud * (TAU * hz * i as f64 / sr).sin()) as f32).collect()
+}
+/// The same sound at both sides, with the knobs at `v`; what comes out at the left.
+fn through(r: &mut Rat, v: [f32; 3], x: &[f32]) -> Vec<f32> {
+    let (mut l, mut right) = (x.to_vec(), x.to_vec());
+    r.run(&v, &mut l, &mut right);
+    l
+}
+/// The numbers are those that `scripts/rat_circuit.py tested` prints.
+#[test]
+fn it_is_the_circuit_that_ngspice_has() {
+    for (ohms, theirs) in [
+        (1.0, [-2.14, -1.7, -1.69, -2.09, -4.76, -11.04]), (15e3, [23.0, 30.23, 36.29, 46.51, 38.19, 22.65]), (100e3, [39.41, 47.0, 55.3, 51.78, 37.62, 22.59]),
+    ] {
+        for (hz, theirs) in [30.0, 100.0, 300.0, 1000.0, 3000.0, 8000.0].into_iter().zip(theirs) {
+            let mut path = Path::new(RATE);
+            path.ohms([ohms, HALF]);
+            let [first] = bench::harmonics(RATE, hz, 1e-6, 1.0, |x| path.process([x; 2])[0]);
+            let ours = db(first * 1e6);
+            println!("{ohms} ohms, {hz} Hz: {ours:.2} dB, ngspice {theirs}");
+            assert!((ours - theirs).abs() < 0.05);
+        }
+    }
+    // ohms, hertz and volts in; volts of the first harmonic, and the second to the fifth below it
+    for (ohms, hz, volts, theirs) in [
+        (1.0, 110.0, 0.3, [0.2461, -51.8, -56.3, -103.6, -68.2]), (1.0, 1000.0, 0.1, [0.0786, -61.7, -90.5, -139.2, -120.5]), (1.0, 1000.0, 1.0, [0.3939, -46.0, -22.0, -59.8, -30.7]),
+        (1.0, 2500.0, 0.3, [0.1894, -55.0, -41.1, -81.9, -47.3]), (15e3, 110.0, 0.01, [0.3355, -49.2, -39.9, -81.6, -49.7]), (15e3, 110.0, 0.3, [0.6789, -18.0, -10.2, -18.3, -16.0]),
+        (15e3, 1000.0, 0.003, [0.4844, -46.1, -20.2, -58.6, -47.4]), (15e3, 1000.0, 0.1, [0.6473, -19.4, -12.8, -22.8, -21.5]), (15e3, 1000.0, 1.0, [0.6531, -31.2, -12.2, -34.3, -19.5]),
+        (15e3, 2500.0, 0.3, [0.5231, -22.3, -16.6, -28.1, -26.3]), (100e3, 110.0, 0.01, [0.6513, -50.9, -11.4, -55.6, -17.6]), (100e3, 110.0, 0.3, [0.6794, -18.1, -10.1, -18.5, -15.9]),
+        (100e3, 1000.0, 0.003, [0.5598, -47.4, -15.7, -55.5, -27.8]), (100e3, 1000.0, 0.1, [0.6477, -19.3, -12.8, -22.6, -21.5]), (100e3, 1000.0, 1.0, [0.6534, -31.3, -12.2, -34.5, -19.5]),
+        (100e3, 2500.0, 0.3, [0.5234, -22.3, -16.6, -28.1, -26.3]),
+    ] {
+        let mut path = Path::new(RATE);
+        path.ohms([ohms, HALF]);
+        let y: [f64; 5] = bench::harmonics(RATE, hz, volts, 1.0, |x| path.process([x; 2])[0]);
+        let ours: Vec<f64> = y[1..].iter().map(|x| db(x / y[0])).collect();
+        println!("{ohms} ohms, {hz} Hz, {volts} V: {:.4} {ours:.1?}, ngspice {theirs:?}, {:?}", y[0], path.troubles());
+        assert!((y[0] / theirs[0] - 1.0).abs() < 0.003 && path.troubles()[1] == 0);
+        for (ours, theirs) in ours.iter().zip(&theirs[1..]) { if *theirs > -60.0 { assert!((ours - theirs).abs() < 0.5) } }
+    }
+}
+/// The code and the lists say the same to the last bit, and opening a diode at once changes no more than the rounds leave open.
+#[test]
+fn code_lists_and_short_cuts_agree() {
+    let play = |loud: f64, change: fn(&mut Steps<2>)| {
+        let mut path = Path::new(RATE);
+        change(&mut path.steps);
+        let mut noise = crate::Noise::new(5);
+        let y: Vec<_> = (0..96_000).map(|i| {
+            if i % 4800 == 0 { path.ohms([100e3 * (i as f64 / 96e3), 50e3 - 0.5 * i as f64]) }
+            path.process([loud * (TAU * 147.0 * i as f64 / RATE).sin(), 0.3 * loud * noise.next() as f64])
+        }).collect();
+        (y, path.troubles()[1])
+    };
+    let far = |a: &[[f64; 2]], b: &[[f64; 2]]| a.iter().flatten().zip(b.iter().flatten()).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
+    let (code, missed) = play(1.0, |_| ());
+    assert!(missed == 0 && code == play(1.0, |s| s.by_lists()).0);
+    let other = far(&code, &play(1.0, |s| s.opens_at(1e-6)).0);
+    println!("opened elsewhere {other:.1e} V");
+    assert!(other < 1e-3);
+}
+/// It amplifies by 2350 at most, and a clipper gives none of that on.
+#[test]
+fn a_microvolt_is_not_heard() {
+    for ohms in [1.0, 15e3, 100e3] {
+        let play = |nudge: f64| {
+            let mut path = Path::new(RATE);
+            path.ohms([ohms, HALF]);
+            (0..192_000).map(|i| path.process([0.3 * (TAU * 110.0 * i as f64 / RATE).sin() + if i % 2 == 0 { nudge } else { 0.0 }; 2])[0]).collect::<Vec<f64>>()
+        };
+        let most = play(0.0).iter().zip(play(1e-6)).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
+        println!("{ohms} ohms: {most:.1e} V");
+        assert!(most < 1e-3);
+    }
+}
+/// Noise far too loud, the knobs jumping, and what is no number: it always finds an answer, and is at rest again after `clear`.
+#[test]
+fn nothing_throws_it_off() {
+    let mut r = Rat::new(48_000.0);
+    let mut noise = crate::Noise::new(3);
+    for i in 0..150 {
+        let mut x: Vec<f32> = (0..480).map(|_| 30.0 * noise.next()).collect();
+        let mut y: Vec<f32> = x.iter().map(|x| 0.01 * x).collect();
+        if i % 10 == 0 { (x[7], y[9]) = (f32::NAN, f32::INFINITY) }
+        r.hands = None;
+        r.run(&std::array::from_fn::<_, 3, _>(|_| 0.5 + 0.5 * noise.next()), &mut x, &mut y);
+        assert!(x.iter().chain(&y).all(|x| x.abs() < 5.0));
+    }
+    println!("strayed and missed: {:?}", r.path.troubles());
+    assert_eq!(r.path.troubles()[1], 0);
+    r.clear();
+    let rest = most(&through(&mut r, [1.0, 0.0, 1.0], &[0.0; 4800]));
+    println!("at rest {rest:.1e}");
+    assert!(rest < 1e-6);
+}
+/// A knob by itself makes no sound, and a host's coarse steps add little to what a smooth hand does.
+#[test]
+fn the_knobs_neither_click_nor_zip() {
+    let turn = |x: &[f32], which: usize, block: usize| {
+        let mut r = Rat::new(48e3);
+        let mut out = vec![];
+        for (i, x) in x.chunks(block).enumerate() {
+            let mut v = [0.5, 0.5, 0.5];
+            v[which] = 0.5 - 0.5 * (TAU as f32 * 2.0 * (i * block) as f32 / 48e3).cos();
+            out.extend(through(&mut r, v, x));
+        }
+        out
+    };
+    for which in 0..3 {
+        let silent = most(&turn(&[0.0; 48_000], which, 480));
+        let tone = sine(48e3, 440.0, 0.1, 1.0);
+        let (stepped, smooth) = (turn(&tone, which, 512), turn(&tone, which, 1));
+        let off: Vec<f32> = stepped[4800..].iter().zip(&smooth[4800..]).map(|(a, b)| a - b).collect();
+        // the steps come later than the hand by up to a block; what clicks would be are the quickest changes
+        let quick = |x: &[f32]| most(&x.windows(3).map(|w| w[0] - 2.0 * w[1] + w[2]).collect::<Vec<_>>());
+        println!("knob {which}: silence {silent:.1e}; a tone {:.1} dB off a smooth hand's, bends {:.3} against {:.3}", rms(&off) - rms(&smooth[4800..]), quick(&stepped[4800..]), quick(&smooth[4800..]));
+        assert!(silent < 1e-5 && quick(&stepped[4800..]) < 1.1 * quick(&smooth[4800..]));
+    }
+}
+/// A knob that moves while nothing plays is there when the next note comes.
+#[test]
+fn it_moves_in_silence() {
+    let first = |before: [f32; 3]| {
+        let mut slot = Slot::new(&INFO, 48e3);
+        let mut play = |v: [f32; 3], mut x: Vec<f32>| { let mut r = x.clone(); slot.process(true, &v, &mut x, &mut r); x };
+        play(before, sine(48e3, 440.0, 0.1, 0.5));
+        play(before, vec![0.0; 240_000]);
+        play([0.2, 0.9, 0.5], vec![0.0; 24_000]);
+        rms(&play([0.2, 0.9, 0.5], sine(48e3, 440.0, 0.1, 0.02)))
+    };
+    let (moved, there) = (first([1.0, 0.0, 1.0]), first([0.2, 0.9, 0.5]));
+    println!("moved in silence {moved:.3} dB, there all the time {there:.3}");
+    // the clipper's capacitor keeps some of its charge for 20 seconds, so what was played before is still there by a tenth of a dB
+    assert!((moved - there).abs() < 0.2);
+}
+/// At the usual rates it is as loud as at 48 kHz.
+#[test]
+fn other_rates_agree() {
+    for (hz, loud, v) in [(110.0, 0.1, [1.0, 0.0, 1.0]), (1000.0, 0.1, [0.5, 0.5, 1.0]), (5000.0, 0.3, [1.0, 0.0, 1.0]), (3000.0, 0.01, [0.0, 0.0, 1.0])] {
+        let play = |sr: f64| { let y = through(&mut Rat::new(sr as f32), v, &sine(sr, hz, loud, 1.0)); rms(&y[y.len() / 2..]) };
+        let at_48 = play(48e3);
+        for sr in [44.1e3, 88.2e3, 96e3, 192e3] {
+            let level = play(sr);
+            println!("{hz} Hz, {v:?} at {sr}: {level:.2} dB, {at_48:.2} at 48 kHz");
+            assert!((level - at_48).abs() < 0.1);
+        }
+    }
+}
+/// The worst that it can be asked for: DISTORTION up, FILTER open.
+#[test]
+fn clipping_folds_little_back() {
+    let sr = 48e3;
+    for (hz, limit) in [(441.7, -70.0), (1102.0, -65.0), (3110.0, -60.0), (5002.0, -55.0)] {
+        for loud in [0.1, 0.3, 1.0] {
+            let y = through(&mut Rat::new(sr as f32), [1.0, 0.0, 1.0], &sine(sr, hz, loud, 1.5));
+            let y = &y[24_000..72_000];
+            let level = |f: f64| {
+                let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, x)| { let w = 0.5 - 0.5 * (TAU * i as f64 / 48e3).cos(); let (s, c) = (TAU * f * i as f64 / sr).sin_cos(); (a + *x as f64 * w * s, b + *x as f64 * w * c) });
+                db(a.hypot(b).max(1e-9))
+            };
+            // where the harmonics up to the second image of the circuit's own rate would land
+            let folded = (1..(800e3 / hz) as usize).map(|n| hz * n as f64).filter(|x| *x > 0.5 * sr).map(|x| (x - sr * (x / sr).round()).abs()).filter(|x| *x > 20.0 && *x < 20e3 && (x % hz).min(hz - x % hz) > 20.0);
+            let (first, folded) = (level(hz), folded.map(|f| (level(f), f)).fold((f64::MIN, 0.0), |a, b| if b.0 > a.0 { b } else { a }));
+            println!("{hz} Hz at {loud}: folded {:.1} dB at {:.0} Hz", folded.0 - first, folded.1);
+            assert!(folded.0 - first < limit);
+        }
+    }
+}
+/// The host is told when it has nothing more to say.
+#[test]
+fn it_is_at_rest_when_its_tail_ends() {
+    for (loud, distortion) in [(1.0, 0.0), (1.0, 1.0), (3.0, 1.0)] {
+        let mut r = Rat::new(48e3);
+        let v = [distortion, 0.5, 1.0];
+        through(&mut r, v, &sine(48e3, 110.0, loud, 1.0));
+        let y = through(&mut r, v, &vec![0.0; (TAIL_S * 48e3) as usize]);
+        let left = |s: f32| most(&y[(s * 48e3) as usize - 480..(s * 48e3) as usize]);
+        println!("{loud}, distortion {distortion}: {}", (1..=TAIL_S as usize).map(|s| format!("{:.1e} ", left(s as f32))).collect::<String>());
+        assert!(left(TAIL_S) < 1e-4);
+    }
+}
+/// What a host's meters show, at a few settings.
+#[test]
+fn how_loud_it_is() {
+    let (mut noise, mut pink) = (crate::Noise::new(7), crate::Pink::default());
+    let x: Vec<f32> = (0..96_000).map(|_| 0.3 * pink.next(noise.next())).collect();
+    for distortion in [0.0, 0.25, 0.5, 0.75, 1.0] {
+        for loud in [0.1, 1.0] {
+            let x: Vec<f32> = x.iter().map(|x| loud * x).collect();
+            let y = through(&mut Rat::new(48e3), [distortion, 0.5, INFO.knobs[2].default], &x);
+            println!("pink noise at {:.1} dB, distortion {distortion}: {:+.1} dB, peak {:.2}", rms(&x), rms(&y) - rms(&x), most(&y));
+            assert!(most(&y) < 1.0);
+        }
+    }
+}
+#[test]
+#[ignore = "prints how long it takes"]
+fn what_it_costs() {
+    let chord = |i: usize| [110.0, 164.8, 220.0, 277.2].iter().enumerate().map(|(k, hz)| ((hz * (1.0 + 0.001 * k as f64) * i as f64 / 48000.0).fract() as f32 - 0.5) * 0.5).sum::<f32>();
+    let mut noise = crate::Noise::new(3);
+    let noise: Vec<f32> = (0..96_000).map(|_| noise.next()).collect();
+    for (name, loud) in [("chord", 0.0), ("chord", 0.1), ("chord", 0.4), ("chord", 1.0), ("noise", 0.1), ("noise", 1.0)] {
+        for distortion in [0.0, 0.5, 1.0] {
+            let mut r = Rat::new(48e3);
+            let x: Vec<f32> = (0..96_000).map(|i| loud * if name == "chord" { chord(i) } else { noise[i] }).collect();
+            // the Mac does other work too, so each block's own time, sorted
+            let mut times: Vec<f64> = x.chunks(256).map(|x| { let t = std::time::Instant::now(); std::hint::black_box(through(&mut r, [distortion, 0.5, 0.7], x)); t.elapsed().as_secs_f64() * 48e3 / 256.0 }).collect();
+            times.sort_by(f64::total_cmp);
+            println!("{name} {loud}, distortion {distortion}: {:.1} % of a core at a quarter of the blocks, {:.1} at half", 100.0 * times[times.len() / 4], 100.0 * times[times.len() / 2]);
+        }
+    }
+    let start = std::time::Instant::now();
+    Rat::new(48e3);
+    println!("made in {:?}", start.elapsed());
+}

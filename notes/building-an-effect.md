@@ -46,6 +46,8 @@ print(spice.together(lambda gain: spice.run(net(gain), "op", "v(c)"), [(100,), (
 
 - **Compare the volts at rest first**, with those on the drawing or in a clone's build document. They show a wrong resistor sooner than the sound does.
 - **Try each doubtful value at both ends of its range,** and write down what it changes. A transistor's gain mostly changes nothing.
+- **Hold a chip against its data sheet first,** if it isn't ideal: gain by frequency, speed both ways, and how far its output goes with a load. Each is a plot that ngspice can repeat in a second. The Rat's was wrong in the last one, and that made the wrong harmonics (F-813).
+- **Then try a simpler chip against the full one,** on clipped tones as well as soft ones, and report very loud tones apart: an average over both hid what each of them showed (F-811).
 - **ngspice is at 27 °C and the solver at 26.8:** a sharp peak moves by a hair, and a tone on its flank by 1 %. Put `.options temp=26.826 tnom=26.826` in the netlist.
 - **Let large capacitors settle:** some take seconds (F-679).
 - **Don't fit with a simplified circuit** before it has been held against the whole one. A lamp driver with a perfect transistor was 5 % off, and moved the fit (F-668).
@@ -135,6 +137,7 @@ Every circuit so far has the same tests; copy them from [`throb_tests.rs`](../cr
 - a microvolt more at the input changes nothing that can be heard;
 - noise far too loud, with the knobs jumping: no sample is missed, and it comes back to rest;
 - silence stays silent while the knobs move;
+- a clipper's folding, at each number of steps a sample. A pedal that clips hard needs 8 at 48 kHz: copy `Raised` from [`rat.rs`](../crates/synth-dsp/src/fx/rat.rs) (F-812);
 - `code_is_current`, once the circuit stays as it is: `WRITE=1` makes the file. It takes about a quarter of the time of the lists.
 
 ## 7. What no drawing says
@@ -150,6 +153,8 @@ What may move is any argument of `net`. It says which of them the points don't s
 ## 8. The plug-in
 
 Where there is a recording of a real one, hold it against that before its manual says how near it is: `fxmatch.py pair` for what differs by band, level and time, and `movement` for what moves by itself.
+
+A pedal in a box can take the panel style `STOMP`: give it a colour, up to four knobs and a foot switch.
 
 Besides [what every plug-in needs](../CONTRIBUTING.md#to-add-a-synth-or-an-effect): its demo in `scripts/effect_demos.sh`, its checks beside Phase-Se68's in `scripts/check.sh`, its name in [names](names.md), its row in [the list](next-effects.md), and a line in the notes of the next release. In a demo, change a switch between two notes and not within one: it clips or clicks otherwise.
 

@@ -4,7 +4,7 @@ use super::*;
 
 const CASE: Rect = Rect { min: pos2(182.0, 18.0), max: pos2(398.0, 452.0) };
 const TREAD: Vec2 = vec2(172.0, 384.0);
-const SWITCH: f32 = 25.0;
+pub(super) const SWITCH: f32 = 25.0;
 const KNOB: f32 = 21.0;
 pub const TRAVEL: f32 = 300.0;
 
@@ -72,11 +72,26 @@ fn tread(p: &Pen, r: Rect, v: f32, hot: bool) {
     for x in [0.10, 0.90] { p.disc(on(x, 0.5), 4.2, Color32::from_gray(0xa8), Color32::from_gray(0x3c)) }
 }
 
-fn cable(p: &Pen, y: f32, from: f32, to: f32) {
+pub(super) fn cable(p: &Pen, y: f32, from: f32, to: f32) {
     let points: Vec<Pos2> = (0..=24).map(|i| { let t = i as f32 / 24.0; p.at(pos2(from + (to - from) * t, y + 16.0 * t * t)) }).collect();
     for (wide, c) in [(9.0, 0x06), (6.5, 0x24), (2.0, 0x48)] { p.p.add(Shape::line(points.clone(), Stroke::new(wide * p.s, Color32::from_gray(c)))); }
     let plug = Rect::from_two_pos(pos2(from, y - 7.0), pos2(from + (to - from).signum() * 30.0, y + 7.0));
     p.grad(plug, &[(0.0, Color32::from_gray(0x8c)), (0.3, Color32::from_gray(0xe0)), (1.0, Color32::from_gray(0x50))]);
+}
+
+/// A foot switch in its nut, with a lamp above it.
+pub(super) fn switch(p: &Pen, m: Pos2, on: bool, hot: bool) {
+    let g = |x: u8| Color32::from_gray(x + if hot { 14 } else { 0 });
+    p.shadow(Rect::from_center_size(m, Vec2::splat(2.0 * SWITCH)), SWITCH, 3.0, 8.0, 200);
+    let nut: Vec<Pos2> = (0..6).map(|i| { let a = i as f32 * std::f32::consts::FRAC_PI_3; p.at(m + vec2(a.cos(), a.sin()) * SWITCH) }).collect();
+    p.p.add(Shape::convex_polygon(nut, g(0x8e), Stroke::new(1.0 * p.s, g(0x40))));
+    p.disc(m, SWITCH - 6.0, g(0xc8), g(0x60));
+    p.disc(m, SWITCH - 9.0, g(0xe6), g(0x90));
+    let lamp = m - vec2(0.0, 48.0);
+    let red = if on { Color32::from_rgb(0xf0, 0x2c, 0x34) } else { Color32::from_rgb(0x46, 0x0c, 0x10) };
+    if on { for (r, a) in [(16.0, 0.10), (11.0, 0.18)] { p.p.circle_filled(p.at(lamp), r * p.s, red.gamma_multiply(a)); } }
+    p.disc(lamp, 7.0, Color32::from_gray(0xc0), Color32::from_gray(0x50));
+    p.disc(lamp, 4.8, mix(red, Color32::WHITE, 0.3), mix(red, Color32::BLACK, 0.35));
 }
 
 pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
@@ -102,18 +117,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
                 p.bold(pos2(x, 410.0), Align2::LEFT_CENTER, &q.text(q.value()), 18.0, p.ink());
             }
             Kind::Button => {
-                let on = q.value() > 0.5;
-                let g = |x: u8| Color32::from_gray(x + if hot { 14 } else { 0 });
-                p.shadow(Rect::from_center_size(m, Vec2::splat(2.0 * SWITCH)), SWITCH, 3.0, 8.0, 200);
-                let nut: Vec<Pos2> = (0..6).map(|i| { let a = i as f32 * std::f32::consts::FRAC_PI_3; p.at(m + vec2(a.cos(), a.sin()) * SWITCH) }).collect();
-                p.p.add(Shape::convex_polygon(nut, g(0x8e), Stroke::new(1.0 * p.s, g(0x40))));
-                p.disc(m, SWITCH - 6.0, g(0xc8), g(0x60));
-                p.disc(m, SWITCH - 9.0, g(0xe6), g(0x90));
-                let lamp = m - vec2(0.0, 48.0);
-                let red = if on { Color32::from_rgb(0xf0, 0x2c, 0x34) } else { Color32::from_rgb(0x46, 0x0c, 0x10) };
-                if on { for (r, a) in [(16.0, 0.10), (11.0, 0.18)] { p.p.circle_filled(p.at(lamp), r * p.s, red.gamma_multiply(a)); } }
-                p.disc(lamp, 7.0, Color32::from_gray(0xc0), Color32::from_gray(0x50));
-                p.disc(lamp, 4.8, mix(red, Color32::WHITE, 0.3), mix(red, Color32::BLACK, 0.35));
+                switch(p, m, q.value() > 0.5, hot);
                 p.thin(m + vec2(0.0, SWITCH + 14.0), Align2::CENTER_CENTER, c.label, 12.0, true);
             }
             _ => {

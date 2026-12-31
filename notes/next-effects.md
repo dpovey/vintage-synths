@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-The first two are built: [Phase-Se68](phase-se68.md) and [Wah-Du82](wah-du82.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Three are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md) and [Drive-Pc79](drive-pc79.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -11,7 +11,8 @@ The first two are built: [Phase-Se68](phase-se68.md) and [Wah-Du82](wah-du82.md)
 |---|---|---|---|---|
 | 1, built | Shin-ei Uni-Vibe | the best described phaser: circuit, values and one unit's measured light sensors | S-M | the lamp and sensors have to be fitted to one table and one plot |
 | 2, built | Dunlop Cry Baby wah | a paper gives the main circuit's parts and the curves measured on a real one | S | needs a pedal, or something to move it, to be any use |
-| 3 | ProCo Rat, then the Big Muff in its versions, then the FY-2 | the first clipper has recordings of a Rat to check against; the others reuse it | S each | a clipper needs care against aliasing; the recorded Rat is a later version than the drawing |
+| 3, built | ProCo Rat | the first clipper, with recordings of one to check against | S | a clipper needs care against aliasing: solved with 8 steps a sample; the recorded Rat is a later version than the drawing |
+| 3, next | Big Muff in its versions, then the FY-2 | they reuse the Rat's steps, its panel and its tests | S each | no recordings of a real one found |
 | 4 | Teletronix LA-2A | about 20 hours of a real unit, dry and compressed, free to use; its light sensor builds on the first | S-M | the slow end of the release depends on what came before |
 | 5 | Electric Mistress, then the other flangers, choruses and chip echoes | one bucket-brigade delay serves about ten pedals | M, then S each | the Mistress's range is known only from a clone; the A/DA's is on its maker's calibration sheet |
 | 6 | Maestro FSH-1 and Musitronics Mu-Tron III | two filters that move by themselves; suit synths as much as guitars | S each | the Mu-Tron's light sensor has no measurements |
@@ -69,7 +70,7 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | Interfax Harmonic Percolator | [Steve Albini](https://sonicstate.com/news/2026/06/17/steve-albinis-rare-fuzzbox-revisited/) | none of the maker's found; seen: [a clone's schematic](https://www.madbeanpedals.com/projects/_folders/1590A/pdf/PepperSpray2018.pdf), with two sets of values: Albini's and the usual | S |
 | Octavia, Foxx Tone Machine, Ampeg Scrambler, Maestro Brassmaster | octave fuzzes | seen: redraws of the [Octavia](https://generalguitargadgets.com/pdf/ggg_toct_sc.pdf), [Tone Machine](https://generalguitargadgets.com/pdf/ggg_ftm_sc.pdf), [Scrambler](https://generalguitargadgets.com/pdf/ggg_scramb_sc.pdf) and [Brassmaster](https://generalguitargadgets.com/pdf/ggg_brassm_sc.pdf) | S each |
 | **Overdrive and distortion** | | | |
-| ProCo Rat | [Jeff Beck, Kurt Cobain, Graham Coxon](https://en.wikipedia.org/wiki/Pro_Co_RAT) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_rodent_sc.pdf). Its slow amplifier chip, the LM308, shapes the sound, so the model needs that chip's speed limit. ProCo had changed to the OD07DP by 1996 | S |
+| ProCo Rat | [Jeff Beck, Kurt Cobain, Graham Coxon](https://en.wikipedia.org/wiki/Pro_Co_RAT) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_rodent_sc.pdf); a second one and a clone's parts list agree. Its chip's gain-bandwidth shapes the treble; its famous slowness [decides little](drive-pc79.md#the-chip). ProCo had changed to the OD07DP by 1996 | S |
 | Ibanez Tube Screamer | [Stevie Ray Vaughan](https://en.wikipedia.org/wiki/Ibanez_Tube_Screamer) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_its8_sc.pdf); [stage by stage](https://electrosmash.com/posts/tube-screamer-analysis/) | S |
 | Klon Centaur | its price second-hand (from memory) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_kc_sc.pdf); [stage by stage](https://electrosmash.com/posts/klon-centaur-analysis/) | S |
 | Boss DS-1, MXR Distortion +, Marshall Guv'nor and Bluesbreaker | the everyday ones | stage by stage: [DS-1](https://electrosmash.com/posts/boss-ds1-distortion-analysis/), [Distortion +](https://electrosmash.com/posts/mxr-distortion-plus-analysis/), [Guv'nor](https://electrosmash.com/posts/marshall-guvnor-analysis/); seen: [Bluesbreaker redraw](https://generalguitargadgets.com/pdf/ggg_mbb_sc.pdf) | S each |
@@ -135,8 +136,9 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | Part | First needed by | Then |
 |---|---|---|
 | A lamp and its light sensors, with their lag | Uni-Vibe: built, `lamp.rs` in `synth-dsp` | LA-2A, Mu-Tron III; the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
+| An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the Tube Screamer, the MXR Distortion + |
 | A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
-| A transistor or diode clipper at double rate or more | Rat | every fuzz and overdrive; the 1176's dirt |
+| A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `fx/rat.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |
 | A bucket-brigade delay: a clock that sweeps, the number of stages, its filters, its noise | Electric Mistress | flangers, choruses, DM-2, Memory Man. [Chorus-R82](vintage-choruses.md) has a delay line with the chip's filters to start from |
 | A tape loop with several heads | RE-201 | Echoplex, Echorec, studio tape |
 | A transformer | Pultec | Neve, Fairchild, LA-2A |
