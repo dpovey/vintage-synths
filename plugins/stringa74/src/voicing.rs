@@ -69,8 +69,7 @@ fn drawn(horn: bool) -> (Circuit, [In; 6], [Out; 2]) {
     let (low2, high2, mix, viola, load) = (n(), n(), n(), n(), n());
     let (t, b4, c4, e4, x, b5, c5, e5, h5, h6) = (n(), n(), n(), n(), n(), n(), n(), n(), n(), n());
     let (m, h8, h9, h12, t1, t2, b6, c6, e6, out) = (n(), n(), n(), n(), n(), n(), n(), n(), n(), n());
-    // not exactly 1 ohm, for `Steps::by`
-    let switch = if horn { 1.001 } else { 100e3 };
+    let switch = if horn { 1.0 } else { 100e3 };
     // the viola
     c.capacitor(low, low2, 180e-9);
     c.resistor(low2, GROUND, 22e3);

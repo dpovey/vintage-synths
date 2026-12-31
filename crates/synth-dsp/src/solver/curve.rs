@@ -75,12 +75,12 @@ impl Curve {
             Self::Limit(volts) if from < volts && to > volts => volts,
             // it hardly bends, but from one side to the other says little
             Self::Mean(volts, _) if round > PATIENT => { let far = 4.0 * volts + from.abs(); from + (to - from).clamp(-far, far) }
-            _ => to,
+            Self::Pair(_) | Self::Diode(_) | Self::Limit(_) | Self::Mean(..) | Self::Square(_) | Self::Swept => to,
         }
     }
     /// Of a diode, when `step` surely goes the whole way: if it is no further than the first, or not up to more than the second.
     pub(crate) fn plain(self) -> [f64; 2] {
-        match self { Self::Diode(volts) => [2.0 * volts, 5.0 * volts], _ => [f64::INFINITY; 2] }
+        match self { Self::Diode(volts) => [2.0 * volts, 5.0 * volts], Self::Pair(_) | Self::Mean(..) | Self::Square(_) | Self::Limit(_) | Self::Swept => [f64::INFINITY; 2] }
     }
     /// As long as it stays below this, a straight line anywhere from there is off by no more than so many amperes, if it moves by less than 10 V.
     pub(crate) fn still(self, size: f64, amperes: f64) -> f64 {
@@ -88,7 +88,16 @@ impl Curve {
             Self::Diode(volts) => volts * (amperes / (size.abs() * (1.0 + 10.0 / volts))).ln(),
             Self::Square(more) => -more,
             Self::Limit(volts) => volts * (1.0 - SOFT),
-            _ => f64::NEG_INFINITY,
+            Self::Pair(_) | Self::Mean(..) | Self::Swept => f64::NEG_INFINITY,
+        }
+    }
+    /// The same part taken out, for a size of 0: nothing flows, and nothing that it sees makes a round needed. It stays of its kind, because the parts lie sorted by that: as another
+    /// kind it would get another place, and the circuit's written code wouldn't fit any more.
+    pub fn gone(self) -> Self {
+        const FAR: f64 = 1e6;
+        match self {
+            Self::Pair(_) => Self::Pair(FAR), Self::Diode(_) => Self::Diode(FAR), Self::Mean(_, ohms) => Self::Mean(FAR, ohms), Self::Square(_) => Self::Square(-FAR), Self::Limit(_) => Self::Limit(FAR),
+            Self::Swept => Self::Swept,
         }
     }
     /// How far a part may go in a sample and be expected to go on.
@@ -111,7 +120,7 @@ impl Curve {
     }
     /// What its voltage is multiplied by, and kept between, before `at_power` wants e to that; all 0 if it wants none.
     pub(crate) fn power(self) -> [f64; 3] {
-        match self { Self::Pair(volts) => [2.0 / volts, -40.0, 40.0], Self::Diode(volts) => [1.0 / volts, -700.0, 80.0], Self::Square(more) => [1.0, more, 0.0], Self::Limit(volts) => [1.0 / (SOFT * volts), 1.0 - 1.0 / SOFT, 0.0], _ => [0.0; 3] }
+        match self { Self::Pair(volts) => [2.0 / volts, -40.0, 40.0], Self::Diode(volts) => [1.0 / volts, -700.0, 80.0], Self::Square(more) => [1.0, more, 0.0], Self::Limit(volts) => [1.0 / (SOFT * volts), 1.0 - 1.0 / SOFT, 0.0], Self::Mean(..) | Self::Swept => [0.0; 3] }
     }
 }
 

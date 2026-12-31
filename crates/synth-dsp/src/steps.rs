@@ -41,26 +41,27 @@ impl Step {
     }
 }
 
-/// A number that is known when the list is made, or a register, perhaps with the other sign.
+/// A number that is known when the list is made; 1 where the equations have it, whatever the parts are; or a register. The last two perhaps with the other sign.
+/// A number that only comes out as 1 is `Known`: that hangs on its last bits, and so on the sample rate and the parts' values, and `Written` code has to fit all of them.
 #[derive(Clone, Copy, Debug)]
-enum Val { Known(f64), In(Reg, bool) }
-use Val::{In as Held, Known};
+enum Val { Known(f64), One(bool), In(Reg, bool) }
+use Val::{In as Held, Known, One};
 const NOTHING: Val = Known(0.0);
 impl Val {
     fn is_nothing(self) -> bool {
         matches!(self, Known(x) if x == 0.0)
     }
     fn minus(self) -> Self {
-        match self { Known(x) => Known(-x), Held(r, m) => Held(r, !m) }
+        match self { Known(x) => Known(-x), One(m) => One(!m), Held(r, m) => Held(r, !m) }
+    }
+    fn number(self) -> Option<f64> {
+        match self { Known(x) => Some(x), One(m) => Some(if m { -1.0 } else { 1.0 }), Held(..) => None }
     }
 }
 
 /// States of the bending parts in which a divisor must not vanish: all flat, all steep, and some of each.
 const TRIALS: usize = 5;
 type Trial = [f64; TRIALS];
-
-/// A number that no part changes. One that is 1 but for its last bits is 1, which needs no sum: which way it is rounded depends on the sample rate, and `Written` code has to fit all of them.
-fn known(x: f64) -> Val { Known(if (x.abs() - 1.0).abs() < 1e-12 { x.signum() } else { x }) }
 
 #[derive(Default)]
 struct Maker {
@@ -85,7 +86,8 @@ impl Maker {
     fn hold(&mut self, v: Val) -> (Reg, bool) {
         match v {
             Held(r, m) => (r, m),
-            Known(x) => {
+            Known(_) | One(_) => {
+                let x = v.number().unwrap();
                 if !self.apart && let Some(r) = self.known.get(&x.to_bits()) { return (*r, false) }
                 let r = self.reg(When::Once, [x; TRIALS]);
                 self.known.insert(x.to_bits(), r);
@@ -95,10 +97,10 @@ impl Maker {
         }
     }
     fn trial(&self, v: Val) -> Trial {
-        match v { Known(x) => [x; TRIALS], Held(r, m) => self.trial[r as usize].map(|x| if m { -x } else { x }) }
+        match v { Held(r, m) => self.trial[r as usize].map(|x| if m { -x } else { x }), _ => [v.number().unwrap(); TRIALS] }
     }
     fn when(&self, v: Val) -> When {
-        match v { Known(_) => When::Once, Held(r, _) => self.when[r as usize] }
+        match v { Held(r, _) => self.when[r as usize], _ => When::Once }
     }
     fn step(&mut self, of: &[Reg], trial: Trial, step: impl Fn(Reg) -> Step) -> Reg {
         let when = of.iter().map(|r| self.when[*r as usize]).max().unwrap();
@@ -108,10 +110,9 @@ impl Maker {
     }
     fn mul(&mut self, a: Val, b: Val) -> Val {
         match (a, b) {
-            (Known(x), Known(y)) => known(x * y),
+            (One(m), v) | (v, One(m)) => if m { v.minus() } else { v },
+            (Known(x), Known(y)) => Known(x * y),
             (Known(x), v) | (v, Known(x)) if x == 0.0 => { let _ = v; NOTHING }
-            (Known(x), v) | (v, Known(x)) if x == 1.0 => v,
-            (Known(x), v) | (v, Known(x)) if x == -1.0 => v.minus(),
             _ => {
                 let (t, u) = (self.trial(a), self.trial(b));
                 let ((a, m), (b, n)) = (self.hold(a), self.hold(b));
@@ -121,9 +122,9 @@ impl Maker {
         }
     }
     fn add(&mut self, a: Val, b: Val) -> Val {
-        if let (Known(x), Known(y)) = (a, b) { return known(x + y) }
         if a.is_nothing() { return b }
         if b.is_nothing() { return a }
+        if let (Some(x), Some(y)) = (a.number(), b.number()) { return Known(x + y) }
         let (t, u) = (self.trial(a), self.trial(b));
         let sum: Trial = std::array::from_fn(|i| t[i] + u[i]);
         let ((a, m), (b, n)) = (self.hold(a), self.hold(b));
@@ -138,7 +139,7 @@ impl Maker {
     fn less(&mut self, a: Val, b: Val, c: Val) -> Val {
         // in one step only if the product isn't needed less often than the sum
         let product = self.when(b).max(self.when(c));
-        let whole = [a, b, c].iter().all(|v| !matches!(v, Known(x) if x.abs() == 1.0 || *x == 0.0));
+        let whole = [a, b, c].iter().all(|v| !v.is_nothing() && !matches!(v, One(_)));
         if !whole || product < self.when(a) || product == When::Once {
             let p = self.mul(b, c);
             return self.add(a, p.minus());
@@ -151,7 +152,7 @@ impl Maker {
         Held(r, l)
     }
     fn inverse(&mut self, a: Val) -> Val {
-        if let Known(x) = a { return known(1.0 / x) }
+        match a { Known(x) => return Known(1.0 / x), One(_) => return a, _ => () }
         let (r, m) = self.hold(a);
         let t = self.trial[r as usize].map(|x| 1.0 / x);
         Held(self.step(&[r], t, |d| Step::Inverse(d, r)), m)
@@ -218,7 +219,12 @@ type Lanes = [f64; LANES];
 enum Kind { Diode, Pair, Bent, Mean }
 impl Kind {
     fn of(curve: Curve) -> Self {
-        match curve { Curve::Diode(_) => Self::Diode, Curve::Pair(_) => Self::Pair, Curve::Mean(..) => Self::Mean, _ => Self::Bent }
+        // each by name: one that is taken for another carries the wrong current, and nothing says so
+        match curve {
+            Curve::Diode(_) => Self::Diode, Curve::Pair(_) => Self::Pair, Curve::Mean(..) => Self::Mean, Curve::Square(_) | Curve::Limit(_) => Self::Bent,
+            // its size is a sum's, and no round works it out: only a place that fills up a bunch says so
+            Curve::Swept => Self::Bent,
+        }
     }
 }
 /// `LANES` voices of parts of one kind. Lanes that are left over have a size of 0, see 0 V and stay there.
@@ -348,8 +354,8 @@ impl<const N: usize> Steps<N> {
     pub fn new(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64) -> Option<Self> {
         Self::made(c, inputs, outputs, sample_rate, None)
     }
-    /// The same, going by code that was written from this circuit instead of by the lists. It goes by the lists if the circuit is another one by now, or if a
-    /// part conducts exactly 1 at this sample rate, as 1 uF does at 500 kHz: then a sum less is needed.
+    /// The same, going by code that was written from this circuit instead of by the lists. It goes by the lists if the parts are joined in another way by now.
+    /// Their values and the sample rate can be any.
     pub fn by(written: Written<N>, c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64) -> Option<Self> {
         let made = |order| Self::made(c, inputs, outputs, sample_rate, Some(order));
         match made(written.order) {
@@ -398,7 +404,7 @@ impl<const N: usize> Steps<N> {
             stamp(&mut k, &mut a, (x, y), (x, y), Known(g));
         }
         for &(base, collector, emitter, gm) in &c.transistors { stamp(&mut k, &mut a, (collector, emitter), (base, emitter), Known(gm)) }
-        let leaf = |k: &mut Maker, when, trial| match k.leaf(when, trial) { Held(r, _) => r, Known(_) => unreachable!() };
+        let leaf = |k: &mut Maker, when, trial| match k.leaf(when, trial) { Held(r, _) => r, _ => unreachable!() };
         let into = |k: &mut Maker, b: &mut Vec<Val>, node: Node, x: Val| if node != GROUND { b[node] = k.add(b[node], x) };
         let states: Vec<Reg> = c.capacitors.iter().map(|_| leaf(&mut k, When::Sample, [0.0; TRIALS])).collect();
         for (c, s) in c.capacitors.iter().zip(&states) {
@@ -418,9 +424,10 @@ impl<const N: usize> Steps<N> {
                 (Held(g, false), Held(rest, false))
             };
             for &(from, to, x) in &bend.flows {
-                let g = k.mul(g, Known(x));
+                let x = if x.abs() == 1.0 { One(x < 0.0) } else { Known(x) };
+                let g = k.mul(g, x);
                 stamp(&mut k, &mut a, (from, to), bend.across, g);
-                let rest = k.mul(rest, Known(x));
+                let rest = k.mul(rest, x);
                 into(&mut k, &mut b, from, rest.minus());
                 into(&mut k, &mut b, to, rest);
             }
@@ -434,13 +441,13 @@ impl<const N: usize> Steps<N> {
         }).collect();
         for s in &c.sources {
             a[*s].fill(NOTHING);
-            (a[*s][*s], b[*s]) = (Known(1.0), NOTHING);
+            (a[*s][*s], b[*s]) = (One(false), NOTHING);
         }
         for (i, x) in inputs.iter().zip(&xs) { if let In::Volts(s) = i { assert!(c.sources.contains(s), "volts come in at a source"); b[*s] = Held(*x, false) } }
         for &(plus, minus, out) in &c.amplifiers {
             a[out].fill(NOTHING);
             b[out] = NOTHING;
-            for (node, x) in [(plus, 1.0), (minus, -1.0)] { if node != GROUND { a[out][node] = k.add(a[out][node], Known(x)) } }
+            for (node, minus) in [(plus, false), (minus, true)] { if node != GROUND { a[out][node] = k.add(a[out][node], One(minus)) } }
         }
 
         let (volts, divisors, order) = eliminate(&mut k, a, b, order.unwrap_or(&[]))?;
@@ -505,6 +512,7 @@ impl<const N: usize> Steps<N> {
             while slots.len() * N % LANES != 0 { slots.push(None) }
             slots.len() * N / LANES
         });
+        assert_eq!(slots.iter().flatten().count(), parts.len(), "a kind of part has no place among them");
         let kinds = [ends[0], ends[1], ends[2]];
         let mut to = vec![Reg::MAX; k.when.len()];
         let mut len = 0;

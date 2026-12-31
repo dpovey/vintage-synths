@@ -545,3 +545,36 @@ fn a_still_part_conducts_next_to_nothing() {
         }
     }
 }
+
+/// Which sums a circuit needs hangs on how its parts are joined, not on their values or the sample rate, or its written code wouldn't fit any more: with a part next to not there, as
+/// one that was taken out is left, some numbers come out a hair from 1 and others not.
+#[test]
+fn a_part_that_is_all_but_gone_changes_no_sum() {
+    // a stage that amplifies by two resistors, and two diodes and a pair behind it
+    let make = |out: Option<usize>, sr: f64, order: Option<&[(usize, usize)]>| {
+        let is = |i: usize, value: f64| if out != Some(i) { value } else if value < 1e-3 { 1e-18 } else { 1e12 };
+        let mut c = Circuit::default();
+        let (input, plus, minus, high, b, last) = (c.source(), c.node(), c.node(), c.node(), c.node(), c.node());
+        c.capacitor(input, plus, is(0, 22e-9));
+        c.resistor(plus, GROUND, is(1, 1e6));
+        c.amplifier(plus, minus, high);
+        c.resistor(high, minus, is(2, 100e3));
+        c.capacitor(high, minus, is(3, 100e-12));
+        c.resistor(minus, GROUND, is(4, 1e3));
+        // all but a wire, as one that bridges a part
+        c.resistor(high, b, is(5, 0.1));
+        c.diode(b, GROUND, 2.5e-9, 0.045);
+        c.diode(GROUND, b, 2.5e-9, 0.045);
+        c.pair(b, GROUND, &[(GROUND, b, 1.0)], 1e-6, 0.0517);
+        if let Some(i @ 6..9) = out { let bend = &mut c.bends[i - 6]; (bend.curve, bend.size) = (bend.curve.gone(), 0.0) }
+        c.resistor(b, last, is(9, 1.5e3));
+        c.capacitor(last, GROUND, is(10, 3.3e-9));
+        c.resistor(last, GROUND, is(11, 100e3));
+        Steps::<2>::made(&c, &[In::Volts(input)], &[Out::Volts(last, GROUND)], sr, order).unwrap()
+    };
+    let order = make(None, SR, None).order;
+    let stock = make(None, SR, Some(&order)).mark();
+    for out in (0..12).map(Some).chain([None]) {
+        for sr in [44.1e3, 48e3, 88.2e3, 96e3, 192e3, 384e3] { assert_eq!(make(out, sr, Some(&order)).mark(), stock, "part {out:?} out, at {sr} Hz") }
+    }
+}

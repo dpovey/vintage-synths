@@ -146,6 +146,28 @@ fn the_filter_sings_at_its_dial_and_follows_volts() {
     assert!(swing(&steady(&Patch { filter_freq: 5.0, response: 0.45, ..plain() }, "", J::filter, 60)) < 0.02);
 }
 
+/// A low filter behind a shut envelope follows its input through a pause, as the circuit does: the note after it is the same, to the last bit, as when a channel hears the filter
+/// all the time. One that stood still meanwhile would begin with a thump.
+#[test]
+fn a_note_after_a_pause_finds_a_low_filter_where_it_would_have_gone() {
+    for (dial, response) in [(0.0, 0.1), (2.0, 0.1), (4.0, 0.5)] {
+        let p = Patch { filter_freq: dial, response, on: Secs(0.05), ..plain() };
+        let note = |pins: &str| {
+            let mut v = with(pins);
+            v.note_on(60, 1.0, &p);
+            render(&mut v, &p, 0.3);
+            v.note_off(60, &p);
+            render(&mut v, &p, 4.0);
+            v.note_on(60, 1.0, &p);
+            (0..SR as usize / 5).map(|_| { v.render(&p, &mut [0.0], &mut [0.0]); v.volts[J::envelope as usize] }).collect::<Vec<_>>()
+        };
+        let pins = "osc1 > filter_in, filter > env_in, envelope > ch1";
+        let (alone, heard) = (note(pins), note(&format!("{pins}, filter > ch2")));
+        println!("{dial} {response}: {}", swing(&alone));
+        assert!(swing(&alone) > 1e-3 && alone == heard, "{dial}: {} and {}", swing(&alone), swing(&heard));
+    }
+}
+
 #[test]
 fn the_ring_modulator_keeps_its_inputs_out() {
     // 763 and 262 Hz, both as loud as it takes them: the sum and the difference, and neither input
