@@ -260,9 +260,8 @@ impl<const N: usize> Steps<N> {
         slow.all_emptied();
         // which `switched` can't do; at rest it is the pair that it was made from
         for bend in &mut slow.bends {
-            let Curve::Mean(volts) = bend.curve else { continue };
+            let Curve::Mean(volts, _) = bend.curve else { continue };
             (bend.curve, bend.charges) = (Curve::Pair(volts), None);
-            for flow in bend.flows.iter_mut().skip(1) { flow.2 *= 2.0 }
         }
         let mut slow = make(&slow, 1.0)?;
         for i in 0..400 {
@@ -594,8 +593,8 @@ impl<const N: usize> Steps<N> {
     fn bend(&mut self) {
         for ((p, v), was) in self.parts.iter().zip(&self.v).zip(&self.before) {
             let size = self.r[p.size as usize];
-            let (amps, slope) = if let Curve::Mean(_) = p.curve {
-                let at: [_; N] = std::array::from_fn(|l| p.curve.since(was[l], v[l]));
+            let (amps, slope) = if let Curve::Mean(..) = p.curve {
+                let at: [_; N] = std::array::from_fn(|l| p.curve.since(was[l], v[l], size[l]));
                 (at.map(|a| a.0), at.map(|a| a.1))
             } else { p.curve.at_all(v) };
             let slope: [f64; N] = std::array::from_fn(|l| size[l] * slope[l]);
@@ -752,8 +751,8 @@ impl Slow {
         let mut hold = Hold::all();
         for round in 1..=most {
             for (i, (_, curve, r)) in self.bending.iter().enumerate() {
-                let (amps, slope) = curve.since(self.was[i], self.v[i]);
                 let size = size(*r);
+                let (amps, slope) = curve.since(self.was[i], self.v[i], size);
                 self.slope[i] = size * slope;
                 self.rest[i] = size * amps - self.slope[i] * self.v[i];
             }
