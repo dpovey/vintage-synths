@@ -114,10 +114,17 @@ fn the_waves_stand_where_the_original_s_do() {
 fn a_slide_does_not_jump() {
     let mut o = Oscillator::new(96000.0);
     volts(&mut o, 36.0, false, 1000);
-    let y: Vec<f64> = (0..9600).map(|i| o.next(36.0 + i as f32 * 0.0025, false)).collect();
-    // C33 only falls or is filled: between resets it never rises by more than the filter on the way down makes it
-    let rises = y.windows(2).filter(|w| w[1] > w[0] + 1.0).count();
-    assert!(rises < 40, "{rises}");
+    let note = |i: usize| 36.0 + i as f32 * 0.0025;
+    let y: Vec<f64> = (0..9600).map(|i| o.next(note(i), false)).collect();
+    // C33 is filled as often as the pitch says, and falls evenly between: never further in a step than at the steepest
+    let filled: Vec<usize> = (1..y.len()).filter(|i| y[*i] - y[i - 1] > 0.5).collect();
+    let resets = 1 + filled.windows(2).filter(|w| w[1] - w[0] > 20).count();
+    let cycles: f64 = (0..9600).map(|i| note_hz(note(i)) as f64 / 96000.0).sum();
+    assert!((resets as f64 - cycles).abs() <= 1.0, "{resets} for {cycles}");
+    for i in (1..y.len()).filter(|i| filled.iter().all(|f| i.abs_diff(*f) > 24)) {
+        let fall = (y[i - 1] - y[i]) / (5.5 * note_hz(note(i)) as f64 / 96000.0);
+        assert!((0.5..1.5).contains(&fall), "{fall} at {i}");
+    }
 }
 #[test]
 fn aliases_stay_low() {

@@ -172,15 +172,18 @@ The unit is a 1978 MS-20 that its owner calls "fully working and calibrated". Th
 
 ## Bass-R81 and the TB-303
 
-One channel of a comparison is a real TB-303 (the other is a TT-303 clone, not used), playing C at 130 BPM as a square while its owner turns knobs. Only Bass-R81's CUT OFF FREQ, RESONANCE, ENV MOD, DECAY and ACCENT were fitted.
+The left channel of a comparison is a real TB-303 (the right is a TT-303 clone, not used), playing C at 130 BPM as a square while its owner turns knobs. Only Bass-R81's CUT OFF FREQ, RESONANCE, ENV MOD, DECAY and ACCENT were fitted.
 
 | | TB-303 | Bass-R81 before | Bass-R81 now |
 |---|---|---|---|
-| Square's width at 64.7 Hz | 47.6 % | 48.1 % | the same |
+| Square's width at 64.7 Hz | 47.6 % | 48.1 % | 46.4 % |
 | Accent over a plain note, at its start | 7.8 dB | up to 11, by the knob | up to 11 to 14 |
 | Loudness of an accent, a plain note being 1, after 45, 75, 105 and 135 ms | 2.1, 1.8, 1.6, 1.4 | 2.4, 1.8, 1.4, 1.1 | 2.4, 1.9, 1.5, 1.2 |
 | Shortest decay | 100 to 120 ms from an accent's loudness; service notes 80 | 68 ms | 80 ms |
-| A note's height 1, 2, 3 and 4 ms after it starts, later cycles being 1 | 0.36 to 0.43, 0.52 to 0.66, 0.60 to 0.69, 0.68 to 0.71 | full after 1 | 0.40, 0.54, 0.62, 0.68 |
+| A note's height 1, 2, 3 and 4 ms after it starts, later cycles being 1 | 0.36, 0.52, 0.60, 0.68 | full after 1 | 0.40, 0.54, 0.62, 0.68 |
+| How much earlier an accent starts than its plain neighbours | 7.3 ms | 0 | 5.7 to 8.8 ms, by the knob |
+| Odd harmonics to the 9th, 30 to 75 ms into a note, against the recorded unit's | – | – | within 1.4 dB |
+| Even harmonics to the 10th, the same | – | – | up to 5 dB stronger, as the square is further from half |
 
 A second unit, sampled at C2 with a 1990s sampler by an owner who gives no settings, has both waves with the filter open. Its square is 46.7 % wide. Its saw's 2nd to 5th harmonics are −3.0, −5.3, −7.2 and
 −8.8 dB from the 1st, ours −1.2, −3.9, −6.7 and −9.1. The 1st is 1.8 dB stronger there, in its square too, which may be the sampler; and from the 6th up ours is darker, −18 dB for −13 at the 10th. Where the unit's

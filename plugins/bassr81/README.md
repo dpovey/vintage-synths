@@ -47,6 +47,7 @@ The MK2's PLAY and STOP turn RUN/STOP on and off.
 - **Left out:** its 64 pattern memories, tracks and sync sockets.
 - The mod wheel does nothing.
 - **One part has another value.** All of the sound comes from the service notes' circuit, solved as it plays; the envelope's capacitor is 1.2 µF in place of 1, because the decay is then as long as the same notes say.
+- **Notes start late, as the original's do:** a plain one about 15 ms after its key or step, an accented one after 9. To put a line on the beat, move its track earlier by that much.
 - **It plays on above C5,** where the original's circuit stops, and to the end of the keyboard.
 - The circuit was checked against another simulation of it, and the waves, accents and starts of notes [against recordings](../../notes/recordings.md#bass-r81-and-the-tb-303) of real units; the slide has not been. [How it is made](../../notes/bassr81.md).
 - It takes about 6 % of one core of an M5 Pro.

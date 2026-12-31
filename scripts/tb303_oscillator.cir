@@ -1,4 +1,4 @@
-* The TB-303's oscillator, for tb303.py. {CV} and {TIME} are filled in there.
+* The TB-303's oscillator, for tb303.py, which adds the source for CV and the transistors' models.
 RTM5 CV TM5_2 3.4645e+3
 R106 TM5_2 R106_2 2.7e+4
 R100 R106_2 p5_3 5.6e+2

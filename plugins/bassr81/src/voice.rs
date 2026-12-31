@@ -62,18 +62,26 @@ struct Sound {
     filter: Loaded,
     amplifier: Amplifier,
     square: bool,
+    /// Nothing has sounded since it was settled: C17 is still to get the mean of the wave that comes.
+    fresh: bool,
+}
+impl Sound {
+    fn start(&mut self, square: bool) {
+        let mean = MEAN[square as usize];
+        self.osc.rest(mean);
+        self.filter.rest(mean);
+        (self.square, self.fresh) = (square, false);
+    }
 }
 impl Machine for Sound {
     fn new(sr: f32) -> Self {
         let sr = sr as f64;
-        let mut s = Self { osc: Oscillator::new(sr), filter: Loaded::new(Parts::STOCK, sr).expect("the stock parts make a circuit"), amplifier: Amplifier::new(sr), square: false };
+        let mut s = Self { osc: Oscillator::new(sr), filter: Loaded::new(Parts::STOCK, sr).expect("the stock parts make a circuit"), amplifier: Amplifier::new(sr), square: false, fresh: true };
         s.settle();
         s
     }
     fn settle(&mut self) {
-        let mean = MEAN[self.square as usize];
-        self.osc.rest(mean);
-        self.filter.rest(mean);
+        self.fresh = true;
         self.amplifier.steps.reset();
     }
 }
@@ -206,6 +214,12 @@ impl Engine for Voice {
         self.player.cut();
         self.gate = false;
     }
+    fn reset(&mut self) {
+        self.all_off();
+        self.control.steps.reset();
+        self.sound.settle();
+        (self.amperes, self.quiet, self.idle) = ([0.0; 2], 0, true);
+    }
     fn ahead(&mut self, on: bool) {
         self.sound.ahead(on);
     }
@@ -249,7 +263,9 @@ impl Engine for Voice {
             let shut = !self.gate && self.amperes[1] < SHUT;
             if self.idle && shut {
                 let steps = self.sound.steps();
-                self.sound.machine().osc.pass(pitch, steps);
+                let s = self.sound.machine();
+                s.osc.pass(pitch, steps);
+                s.fresh |= s.square != p.square;
                 *o = 0.0;
                 continue;
             }
@@ -258,6 +274,7 @@ impl Engine for Voice {
             let [y] = self.sound.next(&[true], |s| {
                 at += 1.0 / steps;
                 let [ladder, gain] = [0, 1].map(|i| was[i] + (now[i] - was[i]) * at);
+                if s.fresh { s.start(p.square) }
                 s.square = p.square;
                 let wave = s.osc.next(pitch, p.square);
                 let line = s.amplifier.next(s.filter.process(wave, ladder, resonance as f64), gain, volume);

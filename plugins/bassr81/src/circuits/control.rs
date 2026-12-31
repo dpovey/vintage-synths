@@ -27,7 +27,7 @@ const OFF: f64 = 1e-10;
 /// Keeps nodes that only diodes and knobs lead to in reach of the solver; nothing beside 1 M.
 const LEAK: f64 = 1e10;
 /// C62, which the envelope is on. 1 uF is printed. With that the shortest decay takes 168 ms to a tenth, where the same service notes say 200, and a recorded accent
-/// falls more slowly still (F-300). A fifth more makes it 200.
+/// falls more slowly still (F-684). A fifth more makes it 200.
 const ENVELOPE_FARADS: f64 = 1.2e-6;
 /// The BA662A's control pin: volts for each factor e of its current. No source says what is inside it, and it decides how a note opens: Q32 empties C42 so far that
 /// Q31 has to charge it again before it passes anything on, up to where this pin stands. Two junctions give a recorded TB-303's start, one a much harder one

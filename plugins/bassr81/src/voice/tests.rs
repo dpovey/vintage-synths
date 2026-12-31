@@ -284,3 +284,31 @@ fn pattern_of_the_recording() {
     let y = run(&mut Voice::new(SR), &p, 12.0);
     std::fs::write(std::env::var("OUT").unwrap(), y.iter().flat_map(|y| y.to_le_bytes()).collect::<Vec<_>>()).unwrap();
 }
+
+#[test]
+fn it_starts_afresh_when_the_host_does() {
+    let mut v = Voice::new(SR);
+    v.note_on(36, 1.0, &patch());
+    run(&mut v, &patch(), 0.1);
+    v.reset();
+    assert!(run(&mut v, &patch(), 0.1).iter().all(|y| *y == 0.0));
+}
+/// C17 holds each wave's own mean from the first note on, live and in a bounce.
+#[test]
+fn the_first_note_is_like_the_tenth() {
+    for square in [false, true] { for ahead in [false, true] {
+        let p = Patch { square, ..patch() };
+        let mut v = Voice::new(SR);
+        v.ahead(ahead);
+        let mean: Vec<f32> = (0..10).map(|_| {
+            v.note_on(36, 0.5, &p);
+            run(&mut v, &p, 0.05);
+            // 16 cycles
+            let y = run(&mut v, &p, 0.24463);
+            v.note_off(36, &p);
+            run(&mut v, &p, 0.5);
+            rms(&y)
+        }).collect();
+        assert!((mean[0] / mean[9] - 1.0).abs() < 0.02, "{square} {ahead}: {mean:?}");
+    } }
+}

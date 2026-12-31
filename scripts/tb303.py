@@ -4,7 +4,7 @@
 """The TB-303's circuits in ngspice (brew install ngspice), which shares no code with Bass-R81, to check what the plug-in plays.
 
   uv run scripts/tb303.py reset             C33 through the whole oscillator, by octaves: what plugins/bassr81/src/circuits/oscillator.rs goes by
-  uv run scripts/tb303.py starts FILE       how a recorded TB-303's notes open, and the plug-in's: FILE is vs-resonance.mp3 of notes/recordings.md
+  uv run scripts/tb303.py starts FILE       how a recorded TB-303's notes open, and the plug-in's: FILE is vs-resonance.mp3 of notes/recordings.md, a clone in its right channel
   uv run scripts/tb303.py voice [case ...]  notes from C33 to the OUTPUT socket, and the same from the plug-in's circuits: how far apart they are
 
 The parts and their numbers are the service notes' (tb303_oscillator.cir, tb303_voice.cir). The transistors' gain, Early voltage and the field-effect transistors'
@@ -113,7 +113,7 @@ if __name__ == '__main__':
             OUT.mkdir(parents=True, exist_ok=True)
             subprocess.run(['cargo', 'test', '--release', '-q', '-p', 'bassr81', 'pattern_of_the_recording', '--', '--ignored'], cwd=ROOT, env=os.environ | {'OUT': str(OUT / 'pattern.f32')}, check=True, capture_output=True)
             x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', names[0], '-ar', '48000', '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).T
-            print('left   ', starts(x[0])); print('right  ', starts(x[1])); print('plug-in', starts(np.fromfile(OUT / 'pattern.f32', np.float32)))
+            print('TB-303 ', starts(x[0])); print('TT-303 ', starts(x[1])); print('plug-in', starts(np.fromfile(OUT / 'pattern.f32', np.float32)))
         elif what == 'reset':
             for l in pool.map(reset, [1, 2, 2.75, 3, 4, 5]): print(l)
         else:
