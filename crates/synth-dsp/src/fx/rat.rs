@@ -19,6 +19,8 @@ pub const INFO: Info = Info {
 };
 /// How long the circuit takes to come to rest after a loud sound.
 pub const TAIL_S: f32 = 3.0;
+/// The circuit as data, and the code that was written from it, for whoever wants to change it (`breadboard`).
+pub use circuit::{parts, written::WRITTEN};
 
 /// What digital full scale is at the jack, as for the other pedals here: what a loud pickup gives at its peaks. An assumption.
 const FULL_V: f32 = 1.0;
