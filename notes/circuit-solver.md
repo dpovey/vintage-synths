@@ -86,7 +86,31 @@ All voices go as many rounds as the slowest needs, but one that is done stays as
 - **What a round needs of the parts lies side by side,** sorted by kind, four at a time, and each kind has a loop without a question inside.
 - **Moving resistors go by written code too.**
 
-Not worth it: a looser limit (F-1023), a better order of elimination (F-1024). What helps outside the solver: don't solve what nobody hears. Desk-E71's and Grid-E71's filters stand still while only a shut envelope hears them (F-1026, F-1028).
+Not worth it: a looser limit (F-1023), a better order of elimination (F-1024). Don't stop a filter while nobody hears it: the next note begins with a thump (F-1029).
+
+### Add a new kind of part
+
+A valve, for example. What it does is a `Curve` in `crates/synth-dsp/src/solver/curve.rs`. A part that is taken for another kind carries the wrong current and nothing says so, so every `match` on a `Curve` names all of them: the compiler asks for the new one in each place.
+
+| Where | What it needs |
+|---|---|
+| `Curve::since` | the current and its slope at any voltage, for a size of 1. What is no number has to stay none |
+| `Curve::step` | where to look next, if the straight line leads too far |
+| `reach`, `near`, `volts`, `steep` | how far it goes in a sample, when two answers are the same, its scale in volts, its steepest slope |
+| `Curve::gone` | the same kind, carrying nothing |
+| `Curve::still` | the voltage below which it carries nothing that counts; minus infinity if there is none. If its size moves, `Steps::size` has to work that out again, as it does for diodes |
+| `Kind::of` in `steps.rs` | a `Kind` of its own, unless its sums are exactly another's |
+| `steps.rs`, where `slots` is filled | the new `Kind` in the row. Left out, the circuit isn't made: a check counts the parts |
+| `Steps::bend` | a loop over its bunches. The one for `Kind::Mean` asks `Curve::since` part by part, which is right for every curve and slower |
+| `Steps::compare` | the jumps of its `step`, for the quick rounds |
+| `a_bunch_of_parts_is_as_each_by_itself`, `a_still_part_conducts_next_to_nothing` | the new curve in their lists |
+
+A new kind changes the written code only of the circuits that have one.
+
+### Keep the written code fitting
+
+Code written at one sample rate has to fit at all of them, and with every value of the parts. So the lists may depend on how the parts are joined, never on what a number comes to. A 1 that stands in the equations, as an op-amp's do, needs no multiplication. A number that only comes out as 1 is multiplied like any other (F-1030).
+To take a part out, leave its place: a resistor of 10^12 Ω, a capacitor of 10^-18 F, and `Curve::gone` with a size of 0 for a part that bends. Turned into another kind, it would get another place in the lists, and the code wouldn't fit.
 
 ## Which synths can have it
 
