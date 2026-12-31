@@ -1,9 +1,9 @@
 //! Grid-E71's sound: three oscillators, noise, a filter that oscillates, a ring modulator, a trapezoid envelope, two springs, two output
 //! channels, a joystick and a sequencer, with nothing joined inside. A matrix of 16 rows and 16 columns takes a pin wherever a row is
-//! to feed a column. Every row carries the volts of the original's handbook. notes/findings.md says what is sourced and what is only
+//! to feed a column. Rows carry the volts of the original's handbook, or of its circuits. notes/findings.md says what is sourced and what is only
 //! plausible; notes/matrix.md how the pins and the loops work.
 
-use crate::{filter::Filter, ring::Ring};
+use crate::{channel::{Channel, share}, filter::Filter, oscillators::{First, Other}, ring::Ring};
 use synth_dsp::{
     Noise, Smooth,
     arp::Transport,
@@ -12,9 +12,8 @@ use synth_dsp::{
     overload,
     oversample::Decimate2,
     recorder::{Heard, Held, Mode, Recorder},
-    shapes::{Bent, Leaning},
     springs::Springs,
-    tilt::Tilt,
+    matrix_tone::{Tone, ToneParts},
     trapezoid::{Times, Trapezoid, loudness},
 };
 use synth_dsp::unit::Secs;
@@ -88,12 +87,11 @@ const LONGEST_DECAY_S: f32 = 25.0;
 /// Middle C: at 6 on the dials of oscillators 1 and 2, at 5 on the filter's.
 pub const MIDDLE_C: f32 = 261.626;
 const MIDDLE_KEY: f32 = 60.0;
-/// A square lets this many volts out for each of the ramp's levels, and what a level is worth.
-const SINE: f32 = 1.0;
-const RAMP1: f32 = 1.0;
-const SQUARE: [f32; 2] = [1.0, 2.0];
-const TRIANGLE: [f32; 2] = [0.75, 1.5];
-const NOISE: f32 = 0.87;
+/// The capacitors that keep steady voltages out of the envelope shaper and of the two output channels: 16 uF each.
+const STEADY_HZ: [f32; 3] = [5.0, 3.7, 3.7];
+/// An oscillator slower than this moves what those capacitors hold.
+const SLOW_HZ: f32 = 4.0;
+const NOISE: f32 = 1.055;
 /// The filter's own hiss, in volts, which also starts its oscillation.
 const HISS: f32 = 2e-5;
 /// Peak volts from the envelope shaper and the reverb; half the trapezoid's swing; the joystick's; the most the keyboard's dynamics give.
@@ -105,7 +103,6 @@ const TOUCH: f32 = 3.0;
 const RAIL: f32 = 5.0;
 /// What a column takes at most, whatever is pinned to it.
 const MOST: f32 = 15.0;
-const DB_PER_VOLT: f32 = 15.0;
 /// The springs: how long a note takes through each, and to die away.
 const PASS_S: [f32; 2] = [0.025, 0.030];
 const DIES_S: f32 = 2.0;
@@ -113,8 +110,8 @@ const DIES_S: f32 = 2.0;
 const WET: f32 = 2.0;
 /// The OFF dial: from here on the envelope waits to be started.
 pub const OFF_WAITS: f32 = 8.0;
-/// Full scale of the host for a volt at an output.
-const LOUDNESS: f32 = 0.4;
+/// Full scale of the host for a volt at a channel's output, after PAN.
+const LOUDNESS: f32 = 0.173;
 /// Semitones the pitch wheel bends while there is no pin in the joystick's sideways row.
 const BEND: f32 = 2.0;
 /// What a green pin lets through against a white one: 68 k against 2.7 k, into an oscillator's 13 k.
@@ -144,9 +141,11 @@ pub fn strength(row: usize, column: usize, pin: u8) -> f32 {
 fn taper(knob: f32) -> f32 {
     knob * knob
 }
-/// Decibels of a channel's LEVEL: nothing at 8.
-fn channel_db(knob: f32) -> f32 {
-    80.0 * (knob - 0.8)
+/// What PAN sends to the side it is turned to, 1 with the knob at that end: a 1 k potentiometer behind 1 k, each half of it with 2.33 k to 0 V.
+fn side(knob: f32) -> f32 {
+    let to_ground = knob * 2.33 / (knob + 2.33);
+    let end = 2.33 / 3.33;
+    to_ground / (1.0 + to_ground) * (1.0 + end) / end
 }
 
 /// The matrix as the engine has it: for each column, what each row's pin lets through.
@@ -203,10 +202,14 @@ pub struct Voice {
     since_load: f32,
     /// What each row carries, in volts.
     volts: [f32; ROWS],
-    one: Bent,
-    others: [Leaning; 2],
+    one: First,
+    two: Other,
+    three: Other,
+    /// What the capacitors before the envelope shaper and the channels hold.
+    held: [f32; 3],
     white: Noise,
-    colour: Tilt,
+    colour: Tone,
+    colour_parts: ToneParts,
     filter: Filter,
     /// The filter has yet to come to rest where its knobs are.
     fresh: bool,
@@ -224,8 +227,7 @@ pub struct Voice {
     /// What went into the springs in the first half of a sample, and what came out for the last two.
     wet_in: f32,
     wet: [f32; 2],
-    tones: [Tilt; 2],
-    tone_k: f32,
+    channels: [Channel; 2],
     dec: [Decimate2; 2],
     dc: [(f32, f32); 2],
     smooth: Smooth<33>,
@@ -270,7 +272,7 @@ struct Now {
     envelope: f32,
     mix: f32,
     reverb: f32,
-    db: [f32; 2],
+    level: [f32; 2],
     tone: [f32; 2],
     pan: [f32; 2],
 }
@@ -302,14 +304,28 @@ impl Voice {
         let y = if self.heard { self.ring.next([J::ring_a, J::ring_b].map(|c| Ring::PIN * self.at(c))) } else { 0.0 };
         self.put(J::ring, y * k.ring, MOST);
     }
+    /// After a rest: the original is never off, so the capacitors at the envelope shaper and the channels hold the steady part of what comes in already.
+    fn charge(&mut self, k: &Now, hz: [f32; 3]) {
+        let [square, triangle] = k.levels[1];
+        let third = self.three.middles(k.shape[2]);
+        let middles = [
+            (J::osc1, hz[0], self.one.middle(k.shape[0], k.levels[0])), (J::osc2, hz[1], self.two.middle(k.shape[1], [triangle, square])),
+            (J::osc3_sq, hz[2], third[1] * k.levels[2][0]), (J::osc3_ramp, hz[2], third[0] * k.levels[2][1]),
+        ];
+        let mut volts = self.volts;
+        for (row, hz, middle) in middles { if hz > SLOW_HZ { volts[row as usize] = middle } }
+        let dry = self.grid.sum(J::reverb_in, &volts) * (1.0 - (k.mix + self.at(J::mix_cv) / 4.0).clamp(0.0, 1.0));
+        volts[J::reverb as usize] = SHAPER_OUT * overload(dry * k.reverb);
+        self.held = [J::env_in, J::ch1, J::ch2].map(|c| self.grid.sum(c, &volts));
+    }
     #[inline]
     fn shape(&mut self, k: &Now, height: f32) {
-        let shaped = self.at(J::env_in) * loudness(height) * k.envelope * SHAPER_OUT;
+        let shaped = (self.at(J::env_in) - self.held[0]) * loudness(height) * k.envelope * SHAPER_OUT;
         self.put(J::envelope, SHAPER_OUT * overload(shaped / SHAPER_OUT), RAIL);
     }
 
     /// One step at twice the host's rate: the modules in a fixed order, each with the volts of those before it from this step and of those
-    /// after it from the last. Returns the two channels, before their tone and pan. `second`: of the two steps in a sample.
+    /// after it from the last. Returns the two channels, before their pan. `second`: of the two steps in a sample.
     #[inline]
     fn step(&mut self, p: &Patch, k: &Now, sr: f32, second: bool) -> [f32; 2] {
         // the envelope's voltage goes down as the sound comes up
@@ -323,24 +339,27 @@ impl Voice {
 
         // the slowest oscillator first, since it is the one that moves the others
         let step = |v: &Self, i: usize, c: J| k.hz[i] * (v.at(c) / PER_OCTAVE[i]).clamp(-14.0, 14.0).exp2() / sr;
-        // a ramp has twice a triangle's height
-        let leaning = |v: [f32; 2], i: usize, k: &Now| {
-            let tall = TRIANGLE[i - 1] * (1.0 + (2.0 * k.shape[i] - 1.0).abs());
-            (v[1] * SQUARE[i - 1] * k.levels[i][0], v[0] * tall * k.levels[i][1])
-        };
-        let dt = step(self, 2, J::osc3_freq);
-        let three = leaning(self.others[1].next(dt, k.shape[2]), 2, k);
-        self.put(J::osc3_sq, three.0, RAIL);
-        self.put(J::osc3_ramp, three.1, RAIL);
-        let dt = step(self, 0, J::osc1_freq);
-        let [sine, ramp] = self.one.next(dt, 2.0 * k.shape[0] - 1.0);
-        self.put(J::osc1, SINE * sine * k.levels[0][0] + RAMP1 * ramp * k.levels[0][1], RAIL);
-        let dt = step(self, 1, J::osc2_freq);
-        let two = leaning(self.others[0].next(dt, k.shape[1]), 1, k);
-        self.put(J::osc2, two.0 + two.1, RAIL);
+        let dt3 = step(self, 2, J::osc3_freq);
+        // what they put out is a step old, and there was none before
+        if self.fresh {
+            self.three.waves(dt3, k.shape[2]);
+            self.two.waves(0.0, k.shape[1]);
+            self.one.waves(0.0, k.shape[0]);
+        }
+        let [triangle, square] = self.three.waves(dt3, k.shape[2]);
+        self.put(J::osc3_sq, square * k.levels[2][0], MOST);
+        self.put(J::osc3_ramp, triangle * k.levels[2][1], MOST);
+        let dt1 = step(self, 0, J::osc1_freq);
+        let y = self.one.next(dt1, k.shape[0], k.levels[0]);
+        self.put(J::osc1, y, MOST);
+        let dt2 = step(self, 1, J::osc2_freq);
+        let [square, triangle] = k.levels[1];
+        let y = self.two.next(dt2, k.shape[1], [triangle, square]);
+        self.put(J::osc2, y, MOST);
+        if self.fresh { self.charge(k, [dt1, dt2, dt3].map(|dt| dt * sr)) }
 
         let white = self.white.next();
-        let coloured = self.colour.next(white, k.colour, self.tone_k);
+        let coloured = self.colour.next(white, k.colour, &self.colour_parts);
         self.put(J::noise, NOISE * coloured * k.noise, RAIL);
 
         let volts = self.at(J::filter_freq);
@@ -380,11 +399,14 @@ impl Voice {
         let y = (dry * (1.0 - mix) + WET * wet * mix) * k.reverb * SHAPER_OUT;
         self.put(J::reverb, SHAPER_OUT * overload(y / SHAPER_OUT), RAIL);
 
+        for (i, column) in [J::env_in, J::ch1, J::ch2].into_iter().enumerate() {
+            self.held[i] += (self.at(column) - self.held[i]) * std::f32::consts::TAU * STEADY_HZ[i] / sr;
+        }
         let mut heard = [0.0; 2];
         for (i, (sound, cv, row)) in [(J::ch1, J::level1_cv, J::out1), (J::ch2, J::level2_cv, J::out2)].into_iter().enumerate() {
-            let db = (k.db[i] + DB_PER_VOLT * self.at(cv)).min(20.0);
-            let gain = ((std::f32::consts::LN_10 / 20.0 * db).exp() - 1e-3).max(0.0);
-            self.put(row, RAIL * overload(self.at(sound) * gain / RAIL), RAIL);
+            let (x, volts) = (Channel::PIN * (self.at(sound) - self.held[1 + i]), self.at(cv));
+            let y = self.channels[i].next(x, k.tone[i], k.level[i], volts);
+            self.put(row, y, MOST);
             heard[i] = self.volts[row as usize];
         }
         heard
@@ -414,6 +436,7 @@ impl Voice {
         self.ring.settle();
         (self.volts, self.wet, self.wet_in, self.dc, self.stirred) = ([0.0; ROWS], [0.0; 2], 0.0, [(0.0, 0.0); 2], false);
         self.dec.iter_mut().for_each(Decimate2::reset);
+        self.channels.iter_mut().for_each(Channel::settle);
     }
     /// The keyboard's note is now this, or none.
     fn follow(&mut self, started: bool, p: &Patch) {
@@ -501,10 +524,14 @@ impl Engine for Voice {
             loads: 0,
             since_load: 0.0,
             volts: [0.0; ROWS],
-            one: Bent::at_phase(0.13),
-            others: [0.57, 0.31].map(Leaning::at_phase),
+            one: First::new(2.0 * sr, 0.13),
+            two: Other::second(0.57),
+            three: Other::third(0.31),
+            held: [0.0; 3],
             white: Noise::new(0x4b1d_7739),
-            colour: Tilt::default(),
+            colour: Tone::default(),
+            // at its middle it takes 7 dB off; the level knob is taken for 10 k, as the Synthi 100's
+            colour_parts: ToneParts::new(2.0 * sr, 10e3, 2.24),
             filter: Filter::new(2.0 * sr),
             fresh: true,
             ring: Ring::new(2.0 * sr),
@@ -516,8 +543,7 @@ impl Engine for Voice {
             springs: Springs::new(sr, PASS_S, DIES_S),
             wet_in: 0.0,
             wet: [0.0; 2],
-            tones: Default::default(),
-            tone_k: Tilt::pole(2.0 * sr),
+            channels: std::array::from_fn(|_| Channel::new(2.0 * sr)),
             dec: Default::default(),
             dc: [(0.0, 0.0); 2],
             smooth: Smooth::new(sr),
@@ -638,15 +664,16 @@ impl Engine for Voice {
             return;
         }
         self.stirred = true;
+        // nothing sounds yet, so pins needn't fade in
+        if self.fresh { self.grid.snap() }
         self.listen();
         let sr = self.sr;
         let level = p.levels.map(|l| l.map(taper));
-        let shape = [p.shape[0], 0.02 + 0.96 * p.shape[1], 0.02 + 0.96 * p.shape[2]];
         let goal = [
             oscillator_hz(0, p.freq[0]).log2(), oscillator_hz(1, p.freq[1]).log2(), oscillator_hz(2, p.freq[2]).log2(),
-            shape[0], shape[1], shape[2], level[0][0], level[0][1], level[1][0], level[1][1], level[2][0], level[2][1],
+            p.shape[0], p.shape[1], p.shape[2], level[0][0], level[0][1], level[1][0], level[1][1], level[2][0], level[2][1],
             p.colour, taper(p.noise), filter_hz(p.filter_freq).log2(), p.response, taper(p.filter), taper(p.ring), p.trapezoid,
-            taper(p.envelope), (p.mix - 0.2) / 0.8, taper(p.reverb), channel_db(p.level[0]), channel_db(p.level[1]), p.tone[0], p.tone[1],
+            taper(p.envelope), (p.mix - 0.2) / 0.8, taper(p.reverb), share(p.level[0]), share(p.level[1]), p.tone[0], p.tone[1],
             p.pan[0], p.pan[1], p.touch,
             // with a pin in its row the pitch wheel moves the stick, and otherwise the keyboard's pitch
             STICK * p.range[0] * (p.stick[0] + if self.grid.uses(J::stick_x) { self.bend } else { 0.0 }).clamp(-1.0, 1.0),
@@ -661,7 +688,7 @@ impl Engine for Voice {
             let k = Now {
                 hz: [g[0].exp2(), g[1].exp2(), g[2].exp2()], shape: [g[3], g[4], g[5]], levels: [[g[6], g[7]], [g[8], g[9]], [g[10], g[11]]],
                 colour: g[12], noise: g[13], filter: [g[14].exp2(), g[15], g[16]], ring: g[17], trapezoid: g[18], envelope: g[19],
-                mix: g[20], reverb: g[21], db: [g[22], g[23]], tone: [g[24], g[25]], pan: [g[26], g[27]],
+                mix: g[20], reverb: g[21], level: [g[22], g[23]], tone: [g[24], g[25]], pan: [g[26], g[27]],
             };
             self.grid.settle();
             if self.awake { self.clock(p) }
@@ -680,14 +707,12 @@ impl Engine for Voice {
             self.put(J::stick_y, g[30] + played, MOST);
 
             let steps = [self.step(p, &k, 2.0 * sr, false), self.step(p, &k, 2.0 * sr, true)];
+            let pans = k.pan.map(|pan| [side(1.0 - pan), side(pan)]);
             let mut heard = [[0.0f32; 2]; 2];
             for (to, from) in heard.iter_mut().zip(steps) {
                 for i in 0..2 {
-                    let x = self.tones[i].next(from[i], k.tone[i], self.tone_k);
-                    // even power across the middle
-                    let (s, c) = (k.pan[i] * std::f32::consts::FRAC_PI_2).sin_cos();
-                    to[0] += x * c;
-                    to[1] += x * s;
+                    to[0] += from[i] * pans[i][0];
+                    to[1] += from[i] * pans[i][1];
                 }
             }
             for (side, o) in [l, r].into_iter().enumerate() {

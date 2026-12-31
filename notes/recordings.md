@@ -22,6 +22,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | Chorus-R82, Ensemble-A74 | the Juno-60's chorus and the Solina's ensemble, as in Poly-R82 and String-A74: F-31, F-119 | both | set from these recordings | the other choruses |
 | [Phase-Se68](phase-se68.md#against-a-recording-of-a-real-one) (Uni-Vibe) | how a chord's partials move at 1.4 Hz, one unit: F-611 | the shape of the sweep, with INTENSITY higher than the player's | nothing | other speeds, clipping, why the knobs differ |
 | [Wah-Du82](wah-du82.md#against-recordings-of-a-real-one) (Cry Baby) | how far the peak travels in two clean recordings of one unit, with no dry sound: F-724. Its curve against a measured pedal: F-720 | within our range | nothing | the curve, the low end of the travel, the pot's curve |
+| [Drive-Pc79](drive-pc79.md#against-recordings-of-a-real-one) (Rat) | five guitar notes, dry and through a RAT2 with a later chip, at one setting: F-814 | all: 1.4 to 2.4 dB rms off, 1.2 to 2.1 with the later chip's speed | nothing | other settings, how loud it is, one with an LM308 |
 | Poly-S78 (Prophet-5) | nothing: [the only lossless samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Octa-Ob80 (OB-Xa) | nothing: [even the later OB-8's samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Octa-R81 (Jupiter-8) | nothing: [only finished sounds](#looked-at-and-not-used) | — | nothing | everything; its filter agrees with another simulation of the same drawing: F-641 |

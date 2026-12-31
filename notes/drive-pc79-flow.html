@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drive-Pc79: too much gain, two diodes</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>From the circuit or measured</span><span><i style="color:var(--split)"></i>Ours to fit or choose</span><span><i style="color:var(--unk)"></i>No change of sound</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 740 264" role="group" aria-label="The sound goes through an input stage and a chip that is asked to amplify 2300 times to two clipping diodes, then through a filter, a follower and a volume knob to the output. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,X=[8,196,384,572],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, the original, Drive-Pc79, inputs, outputs, decision, check
+const N=[
+["in",0,0,"Sound in","left and right","unk","One channel from a guitar.","Both sides, each through a circuit of its own, with the same knobs.","The track","Input","Full scale is 1 V at the jack, a loud pickup's peak: our assumption","mono and stereo tracks in the test host"],
+["up",1,0,"8 steps a sample","4 or 2 at higher rates","unk","None: a circuit has no steps.","The sound is raised to 8 times the host's rate, 4 times from 88.2 kHz and twice above 100, and brought down again after the follower.","Sound in","Chip","Clipping makes harmonics far above hearing, which would fold back","at worst 62 dB below the tone with FILTER at half, where 2 steps gave 31; 60 with it open"],
+["chip",2,0,"Amplifier chip","an LM308, asked for 2300 times","split","A chip with 29 transistors, slow, and unable to reach either end of its 9 V.","A simpler model with the same gain-bandwidth, uneven speeds, stops and largest current, inside the original's circuit.","Input, DISTORTION","Diodes","Its data sheet's curves; all 29 transistors would cost too much","its harmonics against a version with all 29, whose models are our own: 0.4 dB odd, 0.9 even, up to half a volt"],
+["clip",3,0,"Two diodes","hold it within 0.65 V","ok","1N914, one each way, behind 1 k and 4.7 uF.","The circuit, solved part by part. Its capacitor remembers loud notes for some seconds, as the original's would.","Chip","Filter","1 GΩ to ground beside them, which only the solver needs","sixteen tones against ngspice, within 0.3 % and 0.5 dB"],
+["filt",3,1,"Filter","32 kHz to 475 Hz","ok","A pot, 1.5 k and 3.3 nF. Up is darker, since 1981.","The same circuit. 2.9 kHz at half.","Diodes, FILTER","Follower","15 k at the middle, as an audio pot has","recordings of a real one fit worse with 8 k or 30 k"],
+["fol",2,1,"Follower","a 2N5458","ok","A field-effect transistor, so that what comes next doesn't change the filter.","The circuit. Its gate rests at 0 V.","Filter","VOLUME","Two drawings have 0 V and one 2.8; it changes the level by 0.4 dB","volts at rest against a builder's: 1.60 and 1.61"],
+["vol",1,1,"VOLUME","an audio pot","ok","A 100 k pot at the output.","A factor by the same curve.","Follower","Sound out","It starts at 70 %, about as loud as what goes in","pink noise at five settings of DISTORTION"],
+["out",0,1,"Sound out","ON","unk","A foot switch that takes the pedal out.","The same; off is the sound unchanged.","VOLUME","The host","A lamp shows it; the first ones had none","unchanged to the last bit when off"],
+["hands",1,2,"Three knobs","glide","split","Pots, turned by hand.","They follow the host in about a twentieth of a second, so steps aren't heard, and go on moving in silence.","Automation, the panel","Chip, filter, VOLUME","One smoothing at 16 Hz","silent by themselves, and no click with a host's steps of 512 samples"],
+];
+const E=[["in","up"],["up","chip"],["chip","clip"],["clip","filt"],["filt","fol"],["fol","vol"],["vol","out"],["hands","vol"]];
+const T={ok:"From the circuit or measured",split:"Ours to fit or choose",unk:"No change of sound"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6]||"Nothing to compare.","Drive-Pc79",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("chip");
+</script>
+</body>
+</html>

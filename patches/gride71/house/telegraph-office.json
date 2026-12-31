@@ -6,9 +6,12 @@
   "sequence": "220: 60 0 4, 60 8 20, 60 24 28, 67 40 52, 60 56 60, 60 64 68, 60 80 92, 63 96 108, 60 112 116, 70 130 134, 60 138 142, 60 146 158, 67 170 174, 60 178 190",
   "cables": ["stick_y > osc1_freq red", "key_pitch > osc1_freq red", "osc1 > ring_a", "osc3_sq > ring_b", "ring > env_in", "osc1 > env_in green", "envelope > ch1", "envelope > reverb_in", "reverb > ch2", "noise > ch2 green"],
   "values": {
-    "osc1_freq": 7.3333, "osc1_sine": 0.9, "osc1_ramp": 0.1, "osc3_freq": 9.0, "osc3_square": 0.6, "ring_level": 0.7,
-    "noise_level": 0.35, "noise_colour": 0.7, "attack": 0.002, "on": 0.01, "decay": 0.05, "env_level": 0.8,
-    "reverb_mix": 0.6, "reverb_level": 0.6, "pan1": 0.4, "pan2": 0.7, "level1": 0.623, "level2": 0.543, "sequencer": 2,
+    "tone2": 0.67,
+    "tone1": 0.67,
+    "osc3_shape": 0.443,
+    "osc1_freq": 7.3333, "osc1_sine": 0.969, "osc1_ramp": 0.092, "osc3_freq": 9.0, "osc3_square": 0.546, "ring_level": 0.7,
+    "noise_level": 0.312, "noise_colour": 0.85, "attack": 0.002, "on": 0.01, "decay": 0.05, "env_level": 0.8,
+    "reverb_mix": 0.6, "reverb_level": 0.6, "pan1": 0.4, "pan2": 0.7, "level1": 0.303, "level2": 0.21, "sequencer": 2,
     "seq_length": 9, "trigger": 1, "range_y": 0
   }
 }
