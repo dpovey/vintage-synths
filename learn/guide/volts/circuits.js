@@ -1,5 +1,6 @@
 // The drawings of the lessons on volts. As in the articles, each is its own netlist.
 import { sheet } from '../../engine/sheet.js';
+import { chain } from './chain.js';
 const r = (id, x, y, v, turn, more) => ({ id, t: 'R', x, y, v, turn, ...more }), c = (id, x, y, v, turn, more) => ({ id, t: 'C', x, y, v, turn, ...more }), at = (net, x, y) => ({ net, x, y }), tag = (tag, x, y, side, text = tag) => ({ tag, x, y, side, text });
 
 /* ---- lesson 4 ---- */
@@ -37,3 +38,24 @@ export const oscillator = sheet({
   parts: [{ id: 'I1', t: 'I', x: 14, y: 4, high: 5, up: 2.7, down: 2.1, label: 'inverter' }, r('R1', 12, 0, 100e3, 'h'), c('C1', 8, 8, 10e-6)],
   wires: ['6,4 8,4', '8,4 12,4', '8,4 8,6', '8,4 8,0 10,0', '14,0 18,0 18,4', '16,4 20,4'], supplies: [at('gnd', 8, 10)], tags: [tag('c', 6, 4, 'l', 'curve'), tag('o', 20, 4, 'r', 'sound')],
 });
+
+/* ---- lesson 7: one triangle, wired in different ways. Its supplies are +15 and -15 V, and it stops a little short of them ---- */
+const up = { up: true }, amp = (x, y, more) => ({ id: 'U1', name: 'op-amp', t: 'A', x, y, rails: true, gbw: 3e6, ...more }), out = tag('out', 23, 6, 'r'), tone = y => tag('in', 4, y, 'l', 'tone');
+const mark = { id: 'P1', t: 'P', x: 6, y: 11, v: 10e3, at: 0.3, knob: 'mark' }, marking = ['8,11 9,11 9,7 11,7', '4,5 11,5'], held = { supplies: [at('+5', 6, 9), at('gnd', 6, 13)], tags: [tone(5), out] };
+export const compare = sheet({ parts: [amp(14, 6, up), mark], wires: [...marking, '17,6 23,6'], ...held });
+export const pull = sheet({ parts: [{ id: 'U1', name: 'op-amp', t: 'K', x: 14, y: 6, up: true }, mark, r('R3', 20, 3, 10e3)], wires: [...marking, '17,6 23,6', '20,5 20,6'], supplies: [...held.supplies, at('+15', 20, 1)], tags: held.tags });
+// In `marks` the op-amp is a slow one, some 0.04 ms from end to end: a faster one would turn over within a single step of the calculation, and that can't be followed.
+const back = v => [r('R1', 14, 10, 100e3, 'h'), r('R2', 9, 13, v)], loop = ['11,7 9,7 9,10 12,10', '9,10 9,11', '16,10 19,10 19,6', '17,6 23,6', '4,5 11,5'], low = [at('gnd', 9, 15)];
+export const marks = sheet({ parts: [amp(14, 6, { gbw: 120e3 }), ...back(10e3)], wires: loop, supplies: low, tags: [tone(5), out] });
+export const copy = sheet({ parts: [amp(14, 6, up)], wires: ['11,7 9,7 9,10 19,10 19,6', '17,6 23,6', '4,5 11,5'], tags: [tone(5), out] });
+export const amplify = sheet({ parts: [amp(14, 6, up), ...back(33e3)], wires: loop, supplies: low, tags: [tone(5), out] });
+const load = (x, y) => r('R3', x, y, 10e3, 'v', { label: 'load' });
+export const cured = sheet({ parts: [knob, amp(18, 8, up), load(25, 11)], wires: ['10,2 10,5', '10,9 10,13', '12,7 15,7', '15,9 13,9 13,12 22,12 22,8', '21,8 25,8 25,9', '25,8 28,8'], supplies: [at('+9', 10, 2), at('gnd', 10, 13), at('gnd', 25, 13)], tags: [tag('out', 28, 8, 'r', 'load')] });
+export const mixer = sheet({
+  parts: [r('R1', 7, 4, 100e3, 'h'), r('R2', 7, 8, 100e3, 'h'), r('R3', 7, 12, 100e3, 'h'), r('R4', 17, 4, 100e3, 'h'), amp(17, 9)],
+  wires: ['3,4 5,4', '3,8 5,8', '3,12 5,12', '9,4 15,4', '11,4 11,8', '11,8 11,12', '9,8 14,8', '9,12 11,12', '19,4 22,4 22,9', '20,9 26,9', '14,10 14,12'], supplies: [at('gnd', 14, 12)], tags: [tag('a', 3, 4, 'l', 'A'), tag('b', 3, 8, 'l', 'C♯'), tag('c', 3, 12, 'l', 'E'), tag('out', 26, 9, 'r')],
+});
+
+/* ---- lesson 8 ---- */
+export const one = chain(1, false, true), swapped = chain(1, true, true), four = chain(4, false, true), loading = chain(4, false, false), fourHigh = chain(4, true, true);
+export const average = sheet({ parts: [r('R1', 9, 5, 100e3, 'h'), c('C1', 14, 9, 1e-6)], wires: ['4,5 7,5', '11,5 18,5', '14,5 14,7'], supplies: [at('gnd', 14, 11)], tags: [tag('in', 4, 5, 'l', 'pulses'), tag('out', 18, 5, 'r', 'level')] });

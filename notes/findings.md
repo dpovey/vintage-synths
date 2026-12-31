@@ -45,6 +45,8 @@ Names: findings of 29 December 2026 and before use the plug-ins' earlier names, 
   the TB-303's filter alone, 52 parts, at 192 kHz 98 and 134 %. So a lesson's circuit can play while a knob turns, and an article's blocks must be calculated first. Phones weren't measured. Evidence: these figures; the script joins `learn/checks` if the tutorial is built. Affects: `notes/tutorial.md`.
 - **F-872** (2027-01-01, measured) The guide's live circuits agree with ngspice: 17 of 17, at rest within 0.05 mV, their waves 106 to 137 dB below the signal, the oscillators' pitches within 0.5 cents. What plays in the page is within 2 cents of the frequency that it writes, from 99 Hz to 9.9 kHz. The inverter's 50 mV low in the netlist for ngspice (F-870) is repaired in `learn/engine/solver.js`.
   Not heard by ear yet, and phones not measured. Evidence: `learn/checks/against_ngspice.mjs guide/volts`, `learn/checks/guide.mjs volts`. Affects: `learn/guide`.
+- **F-873** (2027-01-01, measured) Step 2 of the guide agrees with ngspice too: op-amps as copier, amplifier, clipping amplifier and mixer 107 to 144 dB below the signal, filters of one and four stages 71 to 129 dB below. Comparators turn over within 1 µs of ngspice's, which leaves 26 to 75 dB.
+  What sounds in the browser has the harmonics that the page draws, within 0.2 dB (op-amps, filters, and lesson 3's oscillator, filter and envelope, which are the browser's own). An op-amp with its output led back to + must be slow in the netlist (120 kHz, eight steps a sample): with 3 MHz the solver settles on the unstable middle, because its steps are longer than the turning over. Live, the dearest of these circuits took 27 % of a core on a Mac with a load of 59.
 
 ## Packaging
 

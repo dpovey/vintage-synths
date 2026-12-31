@@ -13,11 +13,11 @@ export function timed(s, h, t = 0) {
 /** The faster it flips, the more steps a sample. */
 export const fineness = hz => Math.min(12, Math.max(1, Math.ceil(hz / 400)));
 
-/** A source that swings: volts `amp` either side of `mid`. Written as data, because functions can't be sent to the sound thread. */
-const swing = v => v?.hz ? t => v.mid + v.amp * Math.sin(2 * Math.PI * v.hz * t) : v;
+/** A source that swings: volts `amp` either side of `mid`, or the volts of `wave`, one round of it. Written as data, because functions can't be sent to the sound thread. */
+export const swing = v => v?.wave ? t => { const n = v.wave.length, x = t * v.hz % 1 * n, i = Math.floor(x), a = v.wave[i]; return a + (v.wave[(i + 1) % n] - a) * (x - i); } : v?.hz ? t => v.mid + v.amp * Math.sin(2 * Math.PI * v.hz * t) : v;
 
 export class Voice {
-  /** job: {parts, out: a net, full: volts that are full level, probes: nets to show, fine, state: where to go on from, steer: {base, octaves}}. With `steer`, `out` doesn't sound itself: it moves a tone from `base` hertz by `octaves` for each volt. */
+  /** job: {parts, out: a net, full: volts that are full level, probes: nets to show, fine, state: where to go on from, steer: {base, octaves}}. With `steer`, `out` doesn't sound itself: it moves a tone from `base` hertz by `octaves` for each volt. `mean`: each sample is the mean of its steps, for a circuit with sharp corners. */
   constructor(job, rate) {
     this.job = job; this.rate = rate; this.parts = job.parts.map(p => ({ ...p })); this.fine = job.fine ?? 1; this.every = Math.max(1, Math.round(rate / 1000));
     for (const p of this.parts) if (p.t === 'V') p.v = swing(p.v);
@@ -37,8 +37,8 @@ export class Voice {
     const { s, job, rate, fine } = this, h = 1 / rate / fine, a = 2 * Math.PI * 12 / rate, full = job.full ?? 1;
     for (let i = 0; i < y.length; i++) {
       if (this.due && this.t >= this.due.t - h / 2) { const x = this.due; this.due = null; this.set(x); }
-      const was = s.volts(job.out); let part = -1; for (let k = 0; k < fine; k++) { this.t += h; const p = timed(s, h, this.t); if (p >= 0) part = (k + p) / fine; }
-      const now = s.volts(job.out);
+      const was = s.volts(job.out); let part = -1, sum = 0; for (let k = 0; k < fine; k++) { this.t += h; const p = timed(s, h, this.t); if (p >= 0) part = (k + p) / fine; if (job.mean) sum += s.volts(job.out); }
+      const now = job.mean ? sum / fine : s.volts(job.out);
       if (job.steer) { this.turn = (this.turn + job.steer.base * 2 ** (job.steer.octaves * now) / rate) % 1; let v = 0; for (let k = 1; k < 7; k++) v += Math.sin(2 * Math.PI * k * this.turn) / k; y[i] = v * 0.55; }
       else {
         let v = this.held, next = now; if (part >= 0) { const d = now - was; v += d * (1 - part) ** 2 / 2; next -= d * part * part / 2; }   // a flip's edge, rounded off over the samples beside it

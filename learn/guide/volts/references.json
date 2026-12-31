@@ -2,6 +2,9 @@
  "divider": "Tony R. Kuphaldt, <cite>Lessons In Electric Circuits</cite>, volume I, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/DC/DC_6.html\">chapter 6, “Divider circuits and Kirchhoff’s laws”</a>. A free textbook; go there for the long way round.",
  "ladder": "Kuphaldt, volume IV, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/DIGI_13.html\">chapter 13, “Digital-analog conversion”</a>, on the R/2R ladder.",
  "rc": "Kuphaldt, volume I, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/DC/DC_16.html\">chapter 16, “RC and L/R time constants”</a>.",
+ "opamp": "Kuphaldt, volume III, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/Semi/SEMI_8.html\">chapter 8, “Operational amplifiers”</a>. It has the comparator, the follower, both amplifiers and the adder, with the sums. It gives a common op-amp’s output as one to two volts short of its supplies; ours stops about 1.5 V short.",
+ "collector": "<a href=\"https://en.wikipedia.org/wiki/Open_collector\">“Open collector”</a>, Wikipedia, read 1 January 2027.",
+ "lowpass": "<a href=\"https://en.wikipedia.org/wiki/Low-pass_filter\">“Low-pass filter”</a>, Wikipedia, read 1 January 2027. Kuphaldt’s <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/AC/AC_8.html\">chapter 8 of volume II, “Filters”</a>, takes the long way round.",
  "tb": "Our article on the <a href=\"article:bassr81\">Roland TB-303</a>, with its own sources. The ladder, its voltage and the slide are read there from Roland’s service notes.",
  "tr": "Our article on the <a href=\"article:drumr80\">Roland TR-808</a>, with its own sources. The two marks at 2.1 and 2.7 V were chosen there so that the oscillators play the pitches that others published; the chips themselves vary. The article’s sums leave out the 1 kΩ that we give the inverter’s output here, so its pitches are up to 12 cents higher."
 }
