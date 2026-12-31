@@ -140,7 +140,7 @@ fn cutoff_octaves(knob: f32, late: bool) -> f32 {
     a + (b - a) * (at - i as f32)
 }
 /// Feedback, against its most, for a peak knob: from how fast the circuit's ringing dies away or grows. It begins to whistle at 3 in the
-/// early filter, which is 7.3 on the knob, and at 2 in the late one, 9.1 for the low-pass and 9.3 for the high-pass.
+/// early filter, which is 7.3 on the knob, and at 2 in the late one: here 9.0 for the low-pass and 9.2 for the high-pass, in the circuit 9.1 and 9.3.
 fn peak(knob: f32, late: bool, high: bool) -> f32 {
     const EARLY: [(f32, f32); 9] = [(0.0, 0.8), (0.1, 1.5), (0.25, 2.2), (0.4, 2.54), (0.5, 2.69), (0.7, 2.955), (0.8, 3.13), (0.9, 3.405), (1.0, 4.0)];
     const LATE: [(f32, f32); 9] = [(0.0, 0.15), (0.1, 0.6), (0.25, 0.95), (0.4, 1.2), (0.5, 1.39), (0.7, 1.69), (0.8, 1.83), (0.9, 1.98), (1.0, 2.155)];
@@ -150,6 +150,13 @@ fn peak(knob: f32, late: bool, high: bool) -> f32 {
     let k = y0 + (y1 - y0) * ((knob - x0) / (x1 - x0)).clamp(0.0, 1.0);
     // the late pair's trimmers in their middle leave the low-pass a little more
     (k + if !late { 0.0 } else if high { -0.02 } else { 0.02 }) / FEEDBACK[late as usize].0
+}
+/// The feedback that is left at this cutoff. A whistle too high to be heard is left out, because its overtones fold down at our sample rates and
+/// can be heard: at 48 kHz the early filters' 30 kHz came out as a tone of 5 kHz. `sr` is the rate the filter runs at.
+#[inline]
+fn hushed(feedback: f32, hz: f32, onset: f32, sr: f32) -> f32 {
+    let top = (0.165 * sr).min(19_000.0);
+    feedback - (feedback - 0.9 * onset).max(0.0) * ((hz / top - 1.0) / 0.12).clamp(0.0, 1.0)
 }
 /// How far `volts` of envelope open the amplifier, 1 at 5 V. It is one transistor used as a resistor: shut below half a volt, then nearly even.
 fn opening(volts: f32) -> f32 {
@@ -167,7 +174,7 @@ fn as_envelope(volts: f32) -> f32 {
 struct LateAmplifier {
     low: f32,
     slow: f32,
-    /// One-pole steps for the two, at this sample rate.
+    /// One-pole steps for the two, at this sample rate. The second is a trapezoid's, so that the overtones are the same at every rate.
     step: [f32; 2],
 }
 impl LateAmplifier {
@@ -178,10 +185,11 @@ impl LateAmplifier {
     /// How unevenly they bend, and how much more the faster the sound moves: the 2nd overtone rises with pitch, up to `CORNER`.
     const UNEVEN: f32 = 0.1;
     const MOVING: f32 = 0.8;
-    const CORNER: f32 = 14_000.0;
+    const CORNER: f32 = 23_000.0;
     /// `sr` is the rate it runs at, twice the host's.
     fn new(sr: f32) -> Self {
-        Self { low: 0.0, slow: 0.0, step: [169.3, Self::CORNER].map(|hz| 1.0 - (-std::f32::consts::TAU * hz / sr).exp()) }
+        let g = std::f32::consts::PI * Self::CORNER / sr;
+        Self { low: 0.0, slow: 0.0, step: [1.0 - (-std::f32::consts::TAU * 169.3 / sr).exp(), g / (1.0 + g)] }
     }
     /// `gain` is from `opening`.
     #[inline]
@@ -189,8 +197,10 @@ impl LateAmplifier {
         let limit = Self::LIMIT * (Self::SHUT + (1.0 - Self::SHUT) * gain.min(1.0));
         let u = x / limit;
         let y = u / (1.0 + u * u).sqrt();
-        self.slow += self.step[1] * (y - self.slow);
-        let x = limit * y * (1.0 - Self::UNEVEN * y - Self::MOVING * (y - self.slow)) * gain;
+        let half = self.step[1] * (y - self.slow);
+        let slow = self.slow + half;
+        self.slow = slow + half;
+        let x = limit * y * (1.0 - Self::UNEVEN * y - Self::MOVING * (y - slow)) * gain;
         self.low += self.step[0] * (x - self.low);
         0.5 * (x + self.low)
     }
@@ -244,8 +254,8 @@ pub struct Voice {
     eg2: Env,
     /// EG 2's trigger was on in the last step.
     was_on: bool,
-    /// Early, late.
     amplifier: LateAmplifier,
+    /// Early, late.
     filters: [Pair; 2],
     /// Which one plays, and how far the change to the other one has faded it: 1 is not at all.
     late: bool,
@@ -419,14 +429,16 @@ impl Voice {
         let cut = [hz(self, &k.high, J::hp_freq), hz(self, &k.low, J::lp_freq)];
         let hiss = [self.noise.next(), self.noise.next()].map(|n| HISS[i] * n);
         let (f, limit) = (&mut self.filters[i], LIMIT[i]);
-        let x = f.high.high(mix / limit[0] + hiss[0], cut[0], k.high.feedback, sr) * limit[0];
-        let x = f.low.low(x / limit[1] + hiss[1], cut[1], k.low.feedback, sr) * limit[1] * self.fade;
+        let [high, low] = [(k.high.feedback, cut[0]), (k.low.feedback, cut[1])].map(|(feedback, hz)| hushed(feedback, hz, f.low.onset(), sr));
+        let x = f.high.high(mix / limit[0] + hiss[0], cut[0], high, sr) * limit[0];
+        let x = f.low.low(x / limit[1] + hiss[1], cut[1], low, sr) * limit[1];
 
         self.open = if self.insert { (self.open + if self.awake { 1.0 } else { -1.0 } / (OPEN_S * sr)).clamp(0.0, 1.0) } else { self.awake as u8 as f32 };
         // the envelope and INITIAL GAIN meet behind a diode, so the higher one counts
         let gain = opening((5.0 * e2).max(self.open * as_envelope(self.at(J::gain, 0.0))));
         let x = if self.late { self.amplifier.next(x, gain) } else { lean_on(x) * gain };
-        let y = CEILING * overload(x / CEILING);
+        // faded behind the amplifier, which holds some of the sound
+        let y = CEILING * overload(x * self.fade / CEILING);
         self.put(J::signal, SIGNAL * y * k.volume);
         y
     }
