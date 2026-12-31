@@ -82,5 +82,5 @@ and VCO 2's pitch. In a host, the MK2's ninth fader [has to be learned](../../do
 - **Ours:** the strip along the foot of the panel, and that Mono-K78 Insert is played by the track without cables. The original needs a cable each for pitch and trigger.
 - Ranges and the level at SIGNAL OUT are from Korg's manuals. Filters, amplifier and levels follow the original's circuit, calculated in
   [how the MS-20 works](../../learn/monok78/article.html), but by formulas, not part by part. The circuit's cutoffs reach further than Korg's 50 Hz to 15 kHz, and its later filters are some 13 dB louder; both aren't so here. The triangle, the narrow pulse and the portamento's
-  curve are [set from recordings](../../notes/recordings.md#mono-k78-and-the-ms-20) of a 1978 unit; filters, envelopes and whole patches have not been compared with one. Where the
+  curve are [set from recordings](../../notes/recordings.md#mono-k78-and-the-ms-20) of a 1978 unit, and the early low-pass's whistle matches one; where on PEAK it starts, envelopes and whole patches have not been compared. Where the
   numbers come from: [findings](../../notes/findings.md#mono-k78-based-on-the-korg-ms-20).

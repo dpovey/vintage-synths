@@ -7,7 +7,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 |---|---|---|---|---|
 | [Mono-R82](#mono-r82-and-the-sh-101) | pulse width and its modulation, self-oscillation, filter, sub, envelope | pulse width; four poles; bass lost to resonance; the envelope's law; its LFO goes faster | sub 6 dB quieter; not yet [the pulse, too loud, and self-oscillation, too clean](#proposed-corrections) | envelopes' times, noise's level |
 | [Duo-A78](#duo-a78-and-the-odyssey) | how steeply the filter falls, a square, a glide | four poles; the glide up | nothing | the glide down, the square's exact width, saw, envelopes, resonance, ranges |
-| [Mono-K78](#mono-k78-and-the-ms-20) | waves, glide | square, PW range | narrow pulse 12 → 7 %; triangle rounded at one tip; glide in volts, with an even fall | filter slope and peak, envelopes, drift |
+| [Mono-K78](#mono-k78-and-the-ms-20) | waves, glide, the low-pass whistling | square, PW range, the whistle and its overtones | narrow pulse 12 → 7 %; triangle rounded at one tip; glide in volts, with an even fall | where on PEAK the whistle starts, filter slope, envelopes, drift |
 | [Bass-R81](#bass-r81-and-the-tb-303) | square, saw, filter, accents, gate | square's width and tone, saw up to its 5th harmonic, filter with and without resonance, accent's height, gate | shortest decay 68 → 80 ms, which is also every accent's; how a note starts | slide, the square at other pitches, how the knobs turn |
 | [Twin-Y77](#twin-y77-and-the-cs-80) | waves, pulse width, noise, resonance, spread, how 14 fixed tones rise and fall | saw, pulse, high-pass at its lowest | resonance's scale, width modulation ±20 → ±40 points, darker noise, sine with harmonics, voices differ in level, the amplifier's decay, 13 fixed tones | release, the filter's envelope, touch, ring modulator, tremolo and chorus |
 | [Drum-K79](#drum-k79-and-the-kr-55) | all twelve sounds, one unit; its loops for steps, swing and balance | pitches within 1.5 % from 50 ms on, but for the snare drum's and the rim shot's, most times, the metal's bands | which way the toms' switch works; the hi-hats' and the cymbal's balance | volts, how the knobs turn, why the cymbal stays loud longer |
@@ -172,6 +172,9 @@ The unit is a 1978 MS-20 that its owner calls "fully working and calibrated". Th
 | Narrow pulse at 131 Hz | 7.25 % | not recorded | 12.0 % | 7.0 % |
 | Triangle, harmonics 2 to 5 against the 1st, at 131 Hz (the mini's at 65 Hz) | −25, −22, −32, −33 dB | −23, −23, −31, −35 dB | none, −19, none, −28 dB | −26, −22, −31, −33 dB |
 | Glide down from 460 to 69 Hz at 16' | even to 124 Hz above, then settles; time constant 0.49 s | not recorded | an exponential in semitones, 0.44 s | even to 125 Hz above, then settles; 0.44 s |
+| Low-pass whistling over a triangle and a square, cutoff turned down: over the notes, and its 2nd and 3rd overtones | +1.7, −21.6, −25.4 dB | +4.3, −17.2, −19.4 dB | +3.2, −22.2, −26.6 dB (PEAK 9) | +0.4, −21.9, −26.2 dB (PEAK 9) |
+
+In that last row the recording's PEAK and levels are unknown, so ours were set to fit: it confirms how the whistle sounds, not where on PEAK it starts ([F-783](findings.md#mono-k78-based-on-the-korg-ms-20)).
 
 ## Bass-R81 and the TB-303
 
@@ -432,7 +435,7 @@ Downloaded on 28 and 29 December 2026. Those from Freesound need an account. "SH
 
 | Recording | From | Terms | Files used, SHA-256 |
 |---|---|---|---|
-| MS-20 and MS-20 mini, uncompressed | [polynominal.com, MS-20 against mini](https://www.polynominal.com/Korg-mini-ms-20/korg-ms-20-vs-mini.htm) | its owner's copyright | `trims20.wav` 177a0db5cc152bd7, `sawms20.wav` 5b751be9fed122cb, `trimini.wav` 733a0bee67ecab0d, `sawmini.wav` 1775589ba1e3acc7 |
+| MS-20 and MS-20 mini, uncompressed | [polynominal.com, MS-20 against mini](https://www.polynominal.com/Korg-mini-ms-20/korg-ms-20-vs-mini.htm) | its owner's copyright | `trims20.wav` 177a0db5cc152bd7, `sawms20.wav` 5b751be9fed122cb, `trimini.wav` 733a0bee67ecab0d, `sawmini.wav` 1775589ba1e3acc7, `lpms20.wav` bbfa25acf55a7084, `lpmini.wav` 621decd7380114df |
 | MS-20 module by module, MP3 | [polynominal.com, MS-20](https://www.polynominal.com/site/studio/gear/synth/korg_ms20/index.html) | its owner's copyright | `XP-osc1waves.mp3` 0700a26f301761a5, `XP-osc2-waves.mp3` dd475a6bd93e1405, `xp-portamento.mp3` 266809b700e8bcfd |
 | TB-303 beside a TT-303, MP3 | [polynominal.com, TT-303](https://www.polynominal.com/Cyclone-Analogic-TT303-Bass-Bot.html/index.html) | its owner's copyright | `vs-accent.mp3` cf93a1ab571e1ce7, `vs-resonance.mp3` 5dee5635e986e04f |
 | SH-101 samples, 24-bit | [MusicRadar, 123 SH-101 samples](https://www.musicradar.com/news/tech/sampleradar-123-free-roland-sh-101-synth-samples-529084) | free to use in music, not to pass on | `SH101 FX 20.wav` a547095e971a3671, `SH101 FX 30.wav` db1e83aa0ea6d12a, `SH101 FX 36.wav` f9e5e33e9a203a5e |
