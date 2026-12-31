@@ -183,39 +183,11 @@ mod tests {
         start(&mut steps, &[RAMP.0, SUPPLY, -SUPPLY]);
         swept(&mut steps, 1).into_iter().map(|y| y[0]).collect()
     }
-    /// Heights next to the fold that are left out, where the transistor runs out of volts little by little: a hundredth of the ramp. The table folds at once.
-    const SOFT: usize = 6;
-    /// A line through what is solved on one side of the fold, bent as that is, on past the fold.
-    fn beyond(y: &[f64], from: usize, back: i64, at: f64) -> f64 {
-        const APART: i64 = 10;
-        let p: [f64; 4] = std::array::from_fn(|i| y[(from as i64 + back * APART * i as i64) as usize]);
-        // Newton's cubic, and no further by it than as far again; then straight on
-        let cubic = |x: f64| p[0] + x * (p[0] - p[1]) + x * (x + 1.0) / 2.0 * (p[0] - 2.0 * p[1] + p[2]) + x * (x + 1.0) * (x + 2.0) / 6.0 * (p[0] - 3.0 * p[1] + 3.0 * p[2] - p[3]);
-        let (x, far) = ((at - from as f64) / (-back * APART) as f64, 3.0);
-        if x <= far { cubic(x) } else { cubic(far) + (x - far) * (cubic(far) - cubic(far - 0.1)) / 0.1 }
-    }
-    /// Where it folds, as a place in `y`, and both sides over the table's heights.
+    /// Where it folds, and both sides over the table's heights.
     fn folded(name: &str, y: &[f64]) -> (f64, [[f64; POINTS]; 2]) {
         // SHAPE doesn't move the sine's fold, but its diodes can bend it more sharply elsewhere
         let near = if name == "SINE" { BELOW + FINE * 2 / 5..BELOW + FINE * 3 / 5 } else { BELOW - 20..BELOW + FINE + 20 };
-        let bend = |i: usize| (y[i + 1] - 2.0 * y[i] + y[i - 1]).abs();
-        let sharp = near.max_by(|a, b| bend(*a).total_cmp(&bend(*b))).unwrap();
-        let (low, high) = (sharp - SOFT, sharp + SOFT);
-        let gap = |x: f64| beyond(y, low, -1, x) - beyond(y, high, 1, x);
-        // both lines cross close by
-        let (mut a, mut b) = (sharp as f64 - 30.0, sharp as f64 + 30.0);
-        assert!(gap(a) * gap(b) < 0.0, "{name}: they don't cross round {sharp}");
-        for _ in 0..50 { let m = 0.5 * (a + b); if gap(a) * gap(m) <= 0.0 { b = m } else { a = m } }
-        let side = |right: bool| std::array::from_fn(|i| {
-            let x = BELOW as f64 + REACH as f64 * i as f64 / (POINTS - 1) as f64 * FINE as f64;
-            let whole = (x as usize).min(y.len() - 2);
-            let there = y[whole] + (y[whole + 1] - y[whole]) * (x - whole as f64);
-            match right {
-                false => if x <= low as f64 { there } else { beyond(y, low, -1, x) },
-                true => if x >= high as f64 { there } else { beyond(y, high, 1, x) },
-            }
-        });
-        (0.5 * (a + b), [side(false), side(true)])
+        synth_dsp::bench::folded(y, near, BELOW, FINE)
     }
     fn place(i: usize) -> f64 { 2.0 * i as f64 / (KNOBS - 1) as f64 - 1.0 }
     fn cycle(y: &[f64]) -> &[f64] { &y[BELOW..BELOW + FINE] }
@@ -239,7 +211,7 @@ mod tests {
             for (y, less, over) in waves {
                 let (fold, sides) = folded(name, &y);
                 let list = |y: &[f64; POINTS]| y.iter().map(|y| format!("{:.5}", (y - less) / over)).collect::<Vec<_>>().join(", ");
-                text += &format!("    ({:.5}, [{}],\n        [{}]),\n", (fold - BELOW as f64) / FINE as f64, list(&sides[0]), list(&sides[1]));
+                text += &format!("    ({:.5}, [{}],\n        [{}]),\n", fold, list(&sides[0]), list(&sides[1]));
             }
             text += "];\n";
         }
