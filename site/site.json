@@ -13,6 +13,7 @@
   },
   "first": { "gride71": "Spring Garden" },
   "effects": {
+    "chorusbo85": [["chorusbo85-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["chorusbo85-settings", ["String, off", "Button 1", "Button 2", "Button 3", "Button 4", "Chords, off", "Chords, button 4"]]],
     "chorusr82": [["chorusr82-settings", ["Off", "I", "II", "I and II"]]],
     "drivepc79": [["drivepc79-guitar", ["Guitar chords, off", "Distortion 15 %", "Guitar lead, off", "Distortion 75 %"]], ["drivepc79-settings", ["String, off", "Distortion 10 %", "40 %", "100 %", "100 %, dark", "Chords, off", "Chords, 10 %"]]],
     "ensemblea74": [["ensemblea74-off-on", ["Strings, off", "Strings, on", "Synth, off", "Synth, on"]]],

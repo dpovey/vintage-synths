@@ -1,7 +1,7 @@
 # The delay chip
 
 For whoever builds a flanger, a chorus or an echo with a bucket-brigade chip: [`bucket.rs`](../crates/synth-dsp/src/bucket.rs) in `synth-dsp`, what it does and doesn't do, and which units it is enough for.
-[Flange-Eh78](flange-eh78.md) is the first to use it.
+[Flange-Eh78](flange-eh78.md) and [Chorus-Bo85](chorus-bo85.md) use it.
 
 A bucket-brigade chip is a row of capacitors. At each tick of a clock every second one hands its charge to the next, so a sound comes out after half as many clock periods as there are stages. The clock sets the delay, and it also decides how high the chip can hear.
 
@@ -18,7 +18,7 @@ chip.put(volts);                                         // then: what goes in
 - **Run it at 84 kHz or more:** it passes what is below 0.21 of its rate. The clock may be far faster or slower than that, and may move at every sample.
 - **The shortest delay is 12.5 samples,** 130 µs at 96 kHz. A faster clock counts as that one.
 - **A clock that moves is heard 6 samples late,** 63 µs at 96 kHz. A steady delay is exact.
-- **Filters, a compander, the feedback and the clock's oscillator are the pedal's,** each as a circuit or a formula of its own.
+- **Filters, the feedback and the clock's oscillator are the pedal's,** each as a circuit or a formula of its own. For a compander round the chip there is [`compander.rs`](compander.md).
 
 ## What it does
 
@@ -50,7 +50,7 @@ Another chip needs seven numbers from its sheet.
 
 ## What other units need
 
-Everything here is a chip that the block has, a circuit that is linear or that [the solver](circuit-solver.md) knows, and a slow oscillator. None is built. "Seen" is what the drawing shows; [the list of effects](next-effects.md) has the drawings.
+Everything here is a chip that the block has, a circuit that is linear or that [the solver](circuit-solver.md) knows, and a slow oscillator. Only the DC-2 is built. "Seen" is what the drawing shows; [the list of effects](next-effects.md) has the drawings.
 
 | Unit | Chip | What else | Only values and wiring? |
 |---|---|---|---|
@@ -59,12 +59,22 @@ Everything here is a chip that the block has, a circuit that is linear or that [
 | Ibanez CS-9 | seen: MN3207 | followers, op-amps, two outputs, and a gate that a level detector closes | yes, and the gate |
 | Boss BF-2 | MN3207 in the clone | feedback, a triangle | yes |
 | Boss CE-3 | MN3207 | two outputs | yes |
-| Boss DC-2 | seen: two MN3207, their clocks moved in opposite directions | two halves of an NE570 before the chips and two after | needs the compander |
-| Roland Dimension D | two MN3007 | an NE570 for each side | needs the compander |
+| Boss DC-2 | seen: two MN3207, their clocks moved in opposite directions | half an NE570 before the chips, and one half after each | built: [Chorus-Bo85](chorus-bo85.md) |
+| Roland Dimension D | two MN3007 | an NE570 for each side | [nearly](#the-three-with-a-compander) |
 | MXR 117 | SAD1024; the clone has an MN3007 | feedback, a wider sweep | yes |
 | A/DA Flanger | SAD1024 | feedback, a very wide sweep, a threshold | probably; its shortest delay isn't checked against the block's |
 | Boss CE-1 | MN3002 | a preamplifier | needs the MN3002's numbers |
-| Boss DM-2 | not checked | feedback and, from memory, a compander | needs the compander |
-| Electro-Harmonix Deluxe Memory Man | two MN3005 in a row | feedback, an NE570 | needs the compander |
+| Boss DM-2 | MN3005, from serial number 182000 an MN3205 | feedback, an NE570 | [nearly](#the-three-with-a-compander) |
+| Electro-Harmonix Deluxe Memory Man | two MN3005 in a row | feedback, an NE570 | [nearly](#the-three-with-a-compander) |
 
-**So a compander is the next part to share:** four of these twelve have one.
+### The three with a compander
+
+[The compander](compander.md) and what Chorus-Bo85 has are enough for these, but for:
+
+| Unit | From | Still needed |
+|---|---|---|
+| Dimension D | [service notes](https://archive.org/details/roland_SDD-320_SERVICE_NOTES) | its filters, and the level and sign of each path into the outputs, read from the drawing; what the fourth mode adds; the MN3007's window at its supply. Its delays and speeds are printed, so its clock needs no guessing, as Chorus-Bo85's does |
+| Boss DM-2 | [service notes](https://archive.org/details/lost_manuals_Boss--DM-2--service--ID10964), both editions | the chip's window at 8 V, where our MN3005 is one at 15 V, or the MN3205's numbers from its sheet; feedback round chip and compander, whose clipping keeps it from running away; the clock, which the notes set to 6.8 kHz at its slowest. That is 300 ms, and the chip then hears nothing above 3.4 kHz |
+| Deluxe Memory Man | a clone's [document](https://madbeanpedals.com/projects/_folders/Delay/pdf/TotalRecall24.pdf) | an input stage that is overdriven on purpose; the second chip fed by the first at the same clock, which `Buckets` can do in two; its clock, a CD4047, and the slow oscillator that moves it; feedback. The clone runs at 15 V, as the MN3005's sheet does |
+
+Both echoes go round and round through the compander, so its errors add up from repeat to repeat. That hasn't been tried.
