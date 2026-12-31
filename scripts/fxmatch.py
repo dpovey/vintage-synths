@@ -61,7 +61,8 @@ def drawing_curve(net, out, a_decade=200):
 CLICKS, FINER = (1e-5, 1e-4, 1e-3, 1e-2), 4
 def our_curves(unit, settings, hz):
     """For each setting the same from ours, once in steps `FINER` times as fine, and what to beware of. It comes from what follows a small click: one up and one down, as half of the
-    difference leaves out what is there at rest. Too large a click bends, and too small a one gets lost in what the solver leaves open; so of four sizes it takes the one that agrees best with the next."""
+    difference leaves out what is there at rest. Too large a click bends, and too small a one gets lost in what the solver leaves open; so of four sizes it takes the two that agree
+    best, and the larger of them: the bass of a click is weak, and weaker for the solver in finer steps."""
     def answers(clicks, rate):
         """For each (setting, volts): what follows, and its spectrum at `hz`."""
         def click(volts):
@@ -77,10 +78,10 @@ def our_curves(unit, settings, hz):
         sizes = [next(all_sizes) for _ in CLICKS]
         apart = [against(hz, db(np.abs(a[1])), db(np.abs(b[1])))[0] for a, b in zip(sizes, sizes[1:])]
         i, beware = int(np.argmin(apart)), []
-        h, y = sizes[i]
+        h, y = sizes[i + 1]
         if apart[i] > .1: beware.append(f"clicks of {CLICKS[i] * 1e3:g} and {CLICKS[i + 1] * 1e3:g} mV give curves {apart[i]:.2f} dB apart, and other sizes more: it bends even a small sound, so this curve is a guess")
         if np.abs(h[-len(h) // 10:]).sum() > .01 * np.median(np.abs(y)): beware.append(f"it still rings {unit.listen:g} s after a click, so this curve is wrong: raise `listen` in the UNIT")
-        found.append((CLICKS[i], y, beware))
+        found.append((CLICKS[i + 1], y, beware))
     fine = answers([(k, v) for k, (v, *_) in zip(settings, found)], FINER * unit.rate)
     return [(y, f, beware) for (_, y, beware), (_, f) in zip(found, fine)]
 
@@ -143,7 +144,7 @@ def curve(a):
             same = alike[0] if alike else theirs
             far, at = against(hz, db(np.abs(same)), db(np.abs(now)))
             off.append(far)
-            print(f"  ours is at most {far:.2f} dB from ngspice{' with the models that ours has' if alike else ''}, at {at:.0f} Hz; in steps {FINER} times as fine {against(hz, db(np.abs(same)), db(np.abs(fine)))[0]:.2f}")
+            print(f"  ours is at most {far:.2f} dB from ngspice{' with the models that ours has' if alike else ''}, at {at:.0f} Hz; in steps {FINER} times as fine {{:.2f}}, at {{:.0f}} Hz".format(*against(hz, db(np.abs(same)), db(np.abs(fine)))))
             if alike: print("  what the drawing's models have besides ({}) changes at most {:.2f} dB, at {:.0f} Hz".format(", ".join(unit.alike), *against(hz, db(np.abs(theirs)), db(np.abs(same)))))
             low = hz < 2000
             if np.sum((now * np.conj(same)).real[low]) < 0:
