@@ -183,8 +183,8 @@ and three effects.
   by the build before, of every synth with random settings and with up to three of its patches, load in the renamed one with the same values and sound. That was in our own host, not in Logic. What finds
   them, the Audio Unit code and the CLAP ID, did not change. Evidence: `notes/names.md`.
 - **F-1013** (2027-01-01, measured, fixed) Nothing checked that a released parameter goes on meaning the same: `scripts/release/ids.py` compares only IDs and their order. Now each plug-in's tests compare its parameters with 0.3.0's: unit, steps,
-  default, and value and text at 41 places. Of the 3,660 that 0.3.0 had in 33 plug-ins (30, and the 3 Inserts), **no value, step, unit or text has changed, and six defaults have:** `lp_cutoff` of Mono-K78 and of its Insert (0.7 to 0.65), and Grid-E71's
-  `response` (0.2 to 0.5), `filter_level` (0.8 to 0.5), `level1` and `level2` (0.8 to 0.6). Projects save every value, so they don't notice. Limits: it can't see that a circuit makes something else of the same value, as Mono-K78's cutoffs do now.
+  default, and value and text at 41 places. Of the 3,660 that 0.3.0 had in 33 plug-ins (30, and the 3 Inserts), **no value, step or unit has changed. One means something else: String-A74's `sustain`,** whose places give other times since it follows the Solina's circuit (0.5 says 222 ms and said 0.68 s, 0.9 says 1.84 s and said 2.15 s); a project of 0.3.0 keeps the place, so its notes end sooner, as the release notes say. Seven defaults differ: that one (0.5 to 0.67), `lp_cutoff` of Mono-K78 and of its Insert (0.7 to 0.65), and Grid-E71's
+  `response` (0.2 to 0.5), `filter_level` (0.8 to 0.5), `level1` and `level2` (0.8 to 0.6). Projects save every value, so they don't notice a default. Limits: it can't see that a circuit makes something else of the same value, as Mono-K78's cutoffs do now.
   Evidence: `crates/synth-plugin/src/released.rs`, `scripts/release/parameters.txt`, `parameters-changed.txt`. Affects: saved projects, automation.
 
 ## Sound

@@ -240,14 +240,14 @@ impl Engine for Strings {
     }
     fn reset(&mut self) {
         (self.clock, self.gate, self.open, self.down, self.pedalled) = (Divider::default(), [0.0; 128], 0, 0, 0);
-        (self.cut_s, self.fade, self.empty_s, self.hush, self.hush_bass, self.levels) = (0.0, 1.0, 0.0, 0, false, [0.0; 2]);
-        (self.bass_note, self.bass_env, self.bass_spike) = (LOWEST, 0.0, [0.0; 2]);
+        (self.cut_s, self.swell, self.hush, self.hush_bass, self.levels) = (0.0, Default::default(), 0, false, [0.0; 2]);
+        (self.bass_note, self.bass_env, self.bass_spike, self.bass_low) = (LOWEST, BASS_OUT_TO, [0.0; 2], Default::default());
         self.bass_filter.reset();
         self.eight.iter_mut().for_each(Eight::settle);
+        (self.now, self.viola) = (0, 0.0);
         self.four.reset();
-        (self.horn, self.low_cut, self.dec) = (false, Default::default(), Default::default());
         self.ensemble.renew();
-        self.low_out = [LowOutput::new(self.sr), LowOutput::new(self.sr)];
+        (self.dec, self.low_out) = (Default::default(), [LowOutput::new(2.0 * self.sr), LowOutput::new(2.0 * self.sr)]);
         (self.smooth, self.vibrato, self.tune, self.idle_s) = (Smooth::new(self.sr), 0.0, f32::NAN, f32::MAX);
     }
     fn sounding(&self) -> u128 {
