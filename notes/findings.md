@@ -1212,6 +1212,9 @@ The tests named are in `plugins/stringa74/src/voice/tests.rs` unless a path is g
 - **F-122** (2026-12-29, measured) All 49 keys with every register on take 2.4 % of one core of an M5 Pro at 48 kHz; one key takes 1.6 %. The worst
   alias of the three high keys tested is 76 dB below the note. The patches of the seven synths from Mono-82 to Digi-83, and Chorus-82, render the same as before, byte for byte. Evidence:
   the ignored cost test and the alias test, `scripts/check.sh`.
+- **F-631** (2026-12-31, estimate) String-A74's brass would gain next to nothing from solving its two transistors, which are taken as linear. The drawn filter calculated both ways, with the drawn bias from 13 V, differs by −46 to −56 dB for one key, −47 and −50 for a chord of three and −37 and −42 for six keys (trumpet, horn); no octave from 125 Hz up
+  moves by more than 0.2 dB. With twice the drive it is −32 dB at worst, and 0.3 dB. The drive is an assumption: 0.1 mA a key, as the gate chip is described as transistors with joined bases and collectors, so that 100 kΩ from some 10 V sets it; no data sheet was found. The second transistor rests at 3.8 mA where the synth has 3, which moves the trumpet by 0.6 dB
+  at 4 kHz and the horn by 0.3 at 2 kHz, less than the recordings differ (F-120). The rest of its filters are linear as drawn. Evidence: a one-off calculation outside the repo, not checked by the solver. Affects: which synths move to the solver; not this one.
 - **F-125** (2026-12-29, unverified) String-74's five song patches: the instrument is documented for each
   ([Wikipedia](https://en.wikipedia.org/wiki/ARP_String_Ensemble), and [MusicBrainz](https://musicbrainz.org/instrument/54fc9c17-b16f-4d10-a372-c3f1bb6da70f/recordings)
   for "Heroes"), but no source gives settings, so those are guesses. None has been compared with its record. Evidence: `patches/stringa74/songs/`.
