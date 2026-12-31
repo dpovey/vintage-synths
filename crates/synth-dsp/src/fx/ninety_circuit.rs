@@ -1,6 +1,6 @@
 //! The phaser's sound path, part by part, as `ninety` plays it: a follower, four stages that each turn the phase by a transistor's resistance, and a mixer of one
 //! transistor. `notes/phase-mx74.md` says where each value is from.
-use super::{HALF_V, SUPPLY_V, ZENER_OHMS};
+use super::{HALF_V, LOAD_A, SUPPLY_V, ZENER_OHMS};
 use crate::circuit::{Circuit, GROUND};
 use crate::solver::{In, Out, Which};
 use crate::steps::Steps;
@@ -74,10 +74,12 @@ fn sound_path(shuts: [f64; 4], beta: f64) -> (Circuit, [In; 5], [Out; 1], Moving
     c.resistor(last, GROUND, 150e3);
     (c, [input, supply, zener, wiper, sweep].map(In::Volts), [Out::Volts(last, GROUND)], Moving { stages, back })
 }
-/// With the gates `above` what shuts the transistors.
-fn given(above: f64) -> [f64; 5] {
-    let gate = HALF_V + above - SHUT;
-    [0.0, SUPPLY_V, HALF_V - (SUPPLY_V - HALF_V) / 10e3 * ZENER_OHMS, gate, gate]
+/// Volts of the wiper and of the oscillator's capacitor that hold the gates `above` what shuts the transistors.
+fn holding(above: f64) -> [f64; 2] {
+    [HALF_V + above - SHUT; 2]
+}
+fn given([wiper, sweep]: [f64; 2]) -> [f64; 5] {
+    [0.0, SUPPLY_V, HALF_V - ((SUPPLY_V - HALF_V) / 10e3 - LOAD_A) * ZENER_OHMS, wiper, sweep]
 }
 
 /// Left and right through one such circuit each, swept by one oscillator.
@@ -86,13 +88,19 @@ pub(super) struct Path {
     moving: Moving,
 }
 impl Path {
-    pub(super) fn new(sample_rate: f64) -> Self {
-        Self::with([SHUT; 4], BETA, 0.1, sample_rate)
+    /// `sweep`: the volts it starts at, as for `Path::sweep`.
+    pub(super) fn new(sweep: [f64; 2], sample_rate: f64) -> Self {
+        Self::with([SHUT; 4], BETA, sweep, sample_rate)
     }
-    /// With other transistors, and the gates held `above` what shuts the usual ones.
-    pub(super) fn with(shuts: [f64; 4], beta: f64, above: f64, sample_rate: f64) -> Self {
+    /// The gates held `above` what shuts the transistors.
+    #[cfg(test)]
+    pub(super) fn held(shut: f64, beta: f64, above: f64, sample_rate: f64) -> Self {
+        // the volts are for the usual transistors
+        Self::with([shut; 4], beta, holding(above + SHUT - shut), sample_rate)
+    }
+    fn with(shuts: [f64; 4], beta: f64, sweep: [f64; 2], sample_rate: f64) -> Self {
         let (c, inputs, outputs, moving) = sound_path(shuts, beta);
-        let mut steps = Steps::at_rest(Some(written::WRITTEN), &c, &inputs, &outputs, sample_rate, &given(above)).expect("every node has a way through fixed parts");
+        let mut steps = Steps::at_rest(Some(written::WRITTEN), &c, &inputs, &outputs, sample_rate, &given(sweep)).expect("every node has a way through fixed parts");
         steps.opens_at(1e-7);
         Self { steps, moving }
     }
@@ -128,7 +136,7 @@ impl Path {
         let (stage, back) = if block { BLOCK } else { SCRIPT };
         for which in moving.stages { c.resize(which, 1.0 / stage) }
         c.resize(moving.back, 1.0 / back);
-        c.netlist(&inputs, &outputs, &given(above))
+        c.netlist(&inputs, &outputs, &given(holding(above)))
     }
     #[cfg(test)]
     pub(super) fn troubles(&self) -> [usize; 2] {

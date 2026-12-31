@@ -1,38 +1,35 @@
-# Drive-Pc79
+# Phase-Mx74
 
-A distortion pedal for any track. It goes from slight grit to a thick wall that is nearly a fuzz, and one FILTER knob takes the edge off. It is based on the ProCo Rat, first sold in 1979 and [known from](https://en.wikipedia.org/wiki/Pro_Co_RAT) Jeff Beck, Kurt Cobain and Graham Coxon.
+A phaser with one knob. Two notches move up and down through the sound together, slowly for a swirl or fast for a wobble. It is based on the MXR Phase 90, sold from 1974, which is [known from](https://en.wikipedia.org/wiki/MXR_Phase_90) Eddie Van Halen's "Eruption".
 
-![Drive-Pc79's panel: a black steel box with three knobs in a row, a lamp and a foot switch](../../demo/drivepc79.png)
+![Phase-Mx74's panel: an orange steel box with one knob, a small slide switch and a foot switch](../../demo/phasemx74.png)
 
-[demo/drivepc79-guitar.m4a](../../demo/drivepc79-guitar.m4a) is an electric guitar, 8 seconds each: chords without the pedal and then with DISTORTION at 15 %; then a lead without it and with 75 %. The amplifier after the pedal stays clean.
-[demo/drivepc79-settings.m4a](../../demo/drivepc79-settings.m4a) has a plucked string as it is, with DISTORTION at 10, 40 and 100 %, and at 100 % with the FILTER all the way up; then three chords as they are, and with DISTORTION at 10 %. The parts are about as loud as each other.
+[demo/phasemx74-guitar.m4a](../../demo/phasemx74-guitar.m4a) is an electric guitar, 8 seconds each: clean chords without the pedal and then with it, as SCRIPT at 0.6 Hz; then an overdriven lead the same way. The amplifier comes after the pedal.
+[demo/phasemx74-settings.m4a](../../demo/phasemx74-settings.m4a) has a plucked string as it is, as SCRIPT and as BLOCK at 0.6 Hz, and as SCRIPT at 4 Hz; then three chords as they are, and at 0.2 Hz as SCRIPT and as BLOCK.
 Not tried in Logic yet.
 
 ## Controls
 
-- **DISTORTION:** how much the sound is amplified before two diodes clip it. At 0 only loud sounds get dirty; from about 50 % nearly every note clips, and turning further adds sustain and bass more than dirt.
-- **FILTER** works backwards, as on the original: **up is darker.** At 0 nothing is taken away, at 50 % what is above 2.9 kHz, at 100 % what is above 475 Hz.
-- **VOLUME:** all the way up is the pedal's full output. At 70 %, where it starts, music at an ordinary level comes out about as loud as it went in with DISTORTION at 50 %.
+- **SPEED** goes from one turn in 7.5 seconds to 10 a second. The faster it turns, the less far the notches move, as on the original.
+- **SCRIPT or BLOCK** is which original: the first ones, with MXR's name in handwriting, or those from about 1977 with it in block letters. BLOCK feeds the last stage back to the second. That makes a peak between the notches, up to 9 dB, and the upper notch shallower, so the sweep is stronger.
 - **ON** is the foot switch. Off, the sound goes through unchanged.
 
 **Things to know:**
 
-- **Soft sounds come up a lot.** With DISTORTION at half, a sound 20 dB softer comes out nearly as loud. Hiss and hum come up with it.
-- **How loud the track is decides how dirty it gets,** most of all with DISTORTION low. Turn the track down before the pedal for less.
-- **Chords get rough quickly:** the notes make new ones between them. Try DISTORTION at 10 to 20 %, or play two notes.
-- **On a synth,** it suits a bass or a lead of one note. A little FILTER takes the fizz off a bright saw.
+- **It isn't quite clean.** The transistors that move the notches bend loud sounds, most of all where the sweep is lowest. Turn the track down before the pedal for less.
+- **It is a little louder than the sound that comes in,** by about 1 dB as SCRIPT and 2 as BLOCK, measured with noise. Single notes can come out 5 to 9 dB louder as the sweep passes them.
+- **It needs treble to work on.** Chords, electric pianos and overdriven guitars show the sweep more than a dark bass does.
 
 ## What differs from the original
 
-The sound goes through the original's circuit, calculated part by part, so it clips as those parts do. Its amplifier chip is a simpler model, set by its maker's data sheet.
-Five guitar notes [recorded through a real one](https://egfxset.github.io/) of 2010 differ from ours by 1.4 to 2.4 dB on average, over all pitches and moments; the clean notes differ from it by 13 to 18.
+The sound and the sweep both come from the original's circuit, calculated part by part. Units differ from each other: their transistors vary, and a small trimmer inside sets how low the sweep goes. Ours has the transistor that [a paper of 2014](https://dafx14.fau.de/papers/dafx14_felix_eichas_physical_modeling_of_the_.pdf) measured in a clone, and the trimmer set for the deepest even sweep.
 
-- Ours is stereo, with one circuit for each side and the same knobs for both. The original is mono, so a wide sound stays wide here.
-- The recorded pedal has a later chip than ours, which has the original's LM308. The difference is small: a little treble.
-- It doesn't hiss or hum by itself.
-- FILTER got its name and its direction in 1981; the first ones had a TONE knob that turned the other way.
-- The lamp is ours.
+- It hasn't been compared with a recording of a real one.
+- Ours is stereo, with both sides in the same sweep. The original is mono.
+- It doesn't hiss, and it doesn't tick when the sweep turns round, as the original can.
+- The original has no lamp and no switch for the version.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It takes 12 to 18 % of one core of an M5 Pro while something plays, because clipping needs very fine steps, and up to 38 % for loud noise. At rest it takes nothing.
+- When nothing plays, the sweep waits where it was; the original's goes on.
+- It takes @@COST.
 
-[Where each value is from, and how well it fits](../../notes/drive-pc79.md).
+[Where each value is from, and how well it fits](../../notes/phase-mx74.md).

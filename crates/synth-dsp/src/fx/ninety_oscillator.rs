@@ -81,7 +81,9 @@ impl Oscillator {
         let mut steps = Steps::new(&c, &inputs, &outputs, rate).expect("every node has a way through fixed parts");
         for (i, x) in given().into_iter().enumerate() { steps.input(i, 0, x) }
         let mut it = Self { steps, speed };
-        for _ in 0..(2.0 * rate) as usize { it.step(hz); }
+        // the slowest setting would take half a minute to get going from an empty capacitor
+        for _ in 0..(2.0 * rate) as usize { it.step_at(0.0); }
+        for _ in 0..(1.5 * rate) as usize { it.step(hz); }
         it
     }
     /// The capacitor's volts, and the gates' above half the supply, one step on.

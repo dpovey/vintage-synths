@@ -16,6 +16,8 @@ from spice import db, run, together
 SUPPLY = 9
 # The zener is a 5.1 V one at 20 mA, and gets 0.47. Two builders' units rest at 4.32 and about 4.4 V. The two points lie 0.78 V apart over a factor of 43 in current, so 0.208 V for each factor e
 HALF, ZENER = 4.32, 0.208 / 0.47e-3
+# what the mixer takes of that, so that half the supply is 4.32 V with it, as it was where it was measured
+LOAD = 38.2e-6
 # the transistor of the DAFx-14 paper's figure 5, within 0.6 V of its source: amperes for a volt squared, and the volts that shut it
 BETA, SHUT = 1.21e-3, 2.18
 # how low and how high a 741 goes: 1 V short of its supplies by its data sheet
@@ -45,7 +47,7 @@ def net(source="AC 1", above=.1, stage=22e3, feedback=None, beta=BETA, shut=SHUT
 .model q pnp(IS=1e-14 BF={gain} BR=4)
 Vs vcc 0 {SUPPLY}
 Vi in 0 DC 0 {source}
-Vz z 0 {HALF - (SUPPLY - HALF) / 10e3 * zener}
+Vz z 0 {HALF - ((SUPPLY - HALF) / 10e3 - LOAD) * zener}
 Rz z half {zener}
 R16 vcc half 10k
 C6 half 0 10u

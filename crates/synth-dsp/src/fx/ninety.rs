@@ -17,6 +17,8 @@ const SUPPLY_V: f64 = 9.0;
 /// Half the supply, as two builders measured it; and how much its zener diode gives way.
 const HALF_V: f64 = 4.32;
 const ZENER_OHMS: f64 = 443.0;
+/// What the mixer takes of half the supply, so that it is `HALF_V` with it, as it was where it was measured.
+const LOAD_A: f64 = 38.2e-6;
 
 /// What the circuit's pot goes from and to.
 pub const SPEED: [f32; 2] = [0.1341, 10.07];
@@ -61,7 +63,7 @@ impl Ninety {
         started.take_over(&oscillator);
         let volts = oscillator.step(INFO.knobs[0].default)[0];
         oscillator.take_over(&started);
-        Self { rate: Default::default(), path: Path::new(2.0 * sr as f64), oscillator, started, volts, slope: 0.0, left: 0, every, block: None, glide: pole(16.0, sr) }
+        Self { rate: Default::default(), path: Path::new([oscillator.wiper(), volts], 2.0 * sr as f64), oscillator, started, volts, slope: 0.0, left: 0, every, block: None, glide: pole(16.0, sr) }
     }
 }
 
