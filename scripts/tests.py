@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the workspace's tests and runs them, six at a time over all crates, those that took longest last time first. cargo runs one crate's
+"""Builds the workspace's tests and runs them, six at a time over all crates (or SYNTH_CORES), those that took longest last time first. cargo runs one crate's
 after the other's, and then waits for the slowest test of each.
 
   scripts/tests.py              all of them
@@ -8,12 +8,14 @@ after the other's, and then waits for the slowest test of each.
 
 Prints how many passed, or what failed.
 """
-import json, os, subprocess, sys, time
+import contextlib, json, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from cores import AT_ONCE
+
 os.chdir(Path(__file__).resolve().parent.parent)
-jobs = [] if "jobserver" in os.environ.get("MAKEFLAGS", "") else ["-j", "6"]
+jobs = [] if "jobserver" in os.environ.get("MAKEFLAGS", "") else ["-j", str(AT_ONCE)]
 crates = [a for a in sys.argv[1:] if a != "--build"]
 which = [w for c in crates for w in ("-p", c)] or ["--workspace"]
 r = subprocess.run(["cargo", "test", "-q", *jobs, "--no-run", *which, "--message-format=json-render-diagnostics"], stdout=subprocess.PIPE, text=True)
@@ -36,9 +38,27 @@ def tests(program):
     return [((exe, "--exact", name), folder) for name in sorted(names() - names("--ignored"))]
 
 
+# where check.sh runs other work too, they share its turns
+turns = os.open(os.environ["CHECK_TURNS"], os.O_RDWR) if "CHECK_TURNS" in os.environ else None
+
+
+@contextlib.contextmanager
+def turn():
+    if turns is not None:
+        os.read(turns, 1)
+    try:
+        yield
+    finally:
+        if turns is not None:
+            os.write(turns, b"+")
+
+
 def run(job):
-    start = time.time()
-    return subprocess.run(job[0], cwd=job[1], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True), time.time() - start
+    with turn():
+        start = time.time()
+        # each program runs one test, and cargo those of the documents one after the other
+        r = subprocess.run(job[0], cwd=job[1], env=os.environ | {"RUST_TEST_THREADS": "1"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        return r, time.time() - start
 
 
 def name(job):
@@ -47,7 +67,7 @@ def name(job):
 
 times = Path("target/test-times.json")
 took = json.loads(times.read_text()) if times.exists() else {}
-with ThreadPoolExecutor(6) as pool:
+with ThreadPoolExecutor(AT_ONCE) as pool:
     todo = [docs][:len(which)] + [*(t for some in pool.map(tests, programs) for t in some)]
     todo.sort(key=lambda job: -took.get(name(job), 1))
     ran = list(pool.map(run, todo))

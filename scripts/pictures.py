@@ -10,6 +10,7 @@ import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from cores import AT_ONCE
 from sounds import sound
 
 os.chdir(Path(__file__).resolve().parent.parent)
@@ -79,6 +80,6 @@ def small(name):
 
 
 if __name__ == "__main__":
-    with ThreadPoolExecutor(6) as pool:
+    with ThreadPoolExecutor(AT_ONCE) as pool:
         for to in pool.map(take, sys.argv[1:] or PICTURES):
             print(to)

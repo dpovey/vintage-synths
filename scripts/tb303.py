@@ -15,6 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy.optimize import minimize_scalar
 
+from cores import AT_ONCE
+
 HERE = pathlib.Path(__file__).parent; ROOT = HERE.parent; OUT = ROOT / 'target/tb303'
 MODELS = '''.model dio D(IS=2.5e-9 N=1.75)
 .model npn NPN(IS=1e-14 BF=210 BR=4 VAF=100)
@@ -108,7 +110,7 @@ def starts(y, sr=48000):
 
 if __name__ == '__main__':
     what, *names = sys.argv[1:] or ['voice']
-    with ThreadPoolExecutor(max_workers=min(9, (os.cpu_count() or 4) // 2)) as pool:
+    with ThreadPoolExecutor(AT_ONCE) as pool:
         if what == 'starts':
             OUT.mkdir(parents=True, exist_ok=True)
             subprocess.run(['cargo', 'test', '--release', '-q', '-p', 'bassr81', 'pattern_of_the_recording', '--', '--ignored'], cwd=ROOT, env=os.environ | {'OUT': str(OUT / 'pattern.f32')}, check=True, capture_output=True)

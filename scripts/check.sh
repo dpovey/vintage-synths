@@ -22,8 +22,14 @@ part=0 app=1 crates=() chosen=() left=()
 (( ! $# )) || { set_by=$(scripts/choose.py "$@") || exit 1; eval $set_by; }
 # First everything is compiled: the tests, the plug-ins with the app, and a check for Windows, at the same time. cargo takes a turn from this
 # pipe for each job after its first, as from make, so the three never run more than six between them.
-turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 7<>$turns; print -nu 7 +++
-export MAKEFLAGS="-j6 --jobserver-auth=fifo:$PWD/$turns"
+# A machine that hands out its cores to several such runs says with SYNTH_CORES how many this one has, and may give it a pipe that they share.
+turns=target/check/turns shared=${${(M)MAKEFLAGS:#*jobserver*}:+1}; rm -f $turns; mkfifo $turns
+if [[ -n $shared ]]; then   # the three have a turn each as it is, and this run has one
+  exec 7<>${${MAKEFLAGS##*fifo:}%% *}; (( SYNTH_CORES < 3 )) || read -k 2 -u 7 kept
+else
+  exec 7<>$turns; print -nu 7 ${(l:$(( SYNTH_CORES ? (SYNTH_CORES > 3 ? SYNTH_CORES - 3 : 0) : 3 ))::+:):-}
+  export MAKEFLAGS="-j${SYNTH_CORES:-6} --jobserver-auth=fifo:$PWD/$turns"
+fi
 compile_tests() { scripts/tests.py --build $crates; }
 compile_plugins() {
   (( ! $#P )) || cargo build --release -p${^P} --features ${(j:,:)${P/%//plugin}} || return 1
@@ -58,14 +64,18 @@ clang -O2 -Wall -fobjc-arc -framework AppKit -framework AudioToolbox -framework 
 clang++ -std=c++17 -O1 -I vendor/clap-wrapper/external/clap/include -I vendor/clap-wrapper/external/vst3sdk scripts/formats.cpp -o target/formats
 fi
 together $first || exit 1
-unset MAKEFLAGS; exec 7>&-
+[[ -n $shared ]] && print -nu 7 ${kept:-} || unset MAKEFLAGS; exec 7>&-
 step "ok   ${${(M)first:#compile_*}:+compiles${${(M)first:#*windows}:+, for Windows too}; }${${(M)first:#no_gpl}:+no GPL code; }documents"
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
-host() { target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
-# Most checks are this one: a synth of its own, and a value read from it at the end. A job goes on while they run, sixteen at a time over all jobs.
+# What works a core hard waits for its turn: there are sixteen over all jobs, or as many as this run has cores
+turn() { local r=0 n=1 t; [[ $1 != <-> ]] || { n=$1; shift; }; read -k $n -u 6 t; "$@" || r=$?; print -nu 6 $t; return $r; }
+# for what starts several of its own. Only one job may ask for half of the turns, or two would each wait for the other's
+one=() half=(); [[ -z ${SYNTH_CORES:-} ]] || { one=(env SYNTH_CORES=1); n=$(( (SYNTH_CORES + 1) / 2 )); half=($n env SYNTH_CORES=$n); }
+host() { turn target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
+# Most checks are this one: a synth of its own, and a value read from it at the end. A job goes on while they run.
 expect() {
   local out=target/check/jobs/$j.$(( ++asked )).txt
-  { read -k 1 -u 6; { asks "$@" || true; } > $out 2>&1; print -nu 6 +; } &
+  { asks "$@" || true; } > $out 2>&1 &
   answers+=($! $out)
 }
 asks() { local want="$1"; shift; local got; got=$(host "$@" | grep ' = ' | tail -1); [[ "$got" == ${~want} ]] && echo "ok   $want" || echo "FAIL $SUB wanted $want, got $got"; }
@@ -1107,7 +1117,7 @@ host open ctl '{"cmd":"patch","name":"rule the world pulse"}' click 878 27 shot 
 formats() {
 echo "-- CLAP and VST3"
 source scripts/bundles.sh
-for p in $P; do named $p; target/formats target/bundle/$NAME.component/Contents/MacOS/$NAME 2>/dev/null | grep -v '^id' || { echo "FAIL $p as CLAP or VST3"; exit 1; }; done
+for p in $P; do named $p; turn target/formats target/bundle/$NAME.component/Contents/MacOS/$NAME 2>/dev/null | grep -v '^id' || { echo "FAIL $p as CLAP or VST3"; exit 1; }; done
 }
 # Logic knows a parameter by its place in the Audio Unit's list: the last release's are where they were
 order() {
@@ -1117,7 +1127,7 @@ for p in $P; do
   named $p; i=0
   while u=$(plutil -extract AudioComponents.$i json -o - target/bundle/$NAME.component/Contents/Info.plist 2>/dev/null); do
     t=$(plutil -extract type raw - <<< $u) s=$(plutil -extract subtype raw - <<< $u)
-    echo "$NAME order $s $(target/auhost target/bundle/$NAME.component/Contents/MacOS/$NAME ${${(M)t:#aumu}:+$s}${${t:#aumu}:+$t:$s@$i} ids 2>/dev/null | tail -1)"; i=$(( i + 1 ))
+    echo "$NAME order $s $(turn target/auhost target/bundle/$NAME.component/Contents/MacOS/$NAME ${${(M)t:#aumu}:+$s}${${t:#aumu}:+$t:$s@$i} ids 2>/dev/null | tail -1)"; i=$(( i + 1 ))
   done
 done > target/check/order-now.txt
 scripts/release/ids.py target/check/order-now.txt --order ${${part:#0}:+--some}
@@ -1127,7 +1137,7 @@ panels() {
 echo "-- all in one host"
 source scripts/bundles.sh
 local p b=(); for p in $P; do named $p; b+=target/bundle/$NAME.component; done
-scripts/own_names.py check $b; target/panels $b 2>/dev/null | grep -v clap-wrapper
+turn $one scripts/own_names.py check $b; turn target/panels $b 2>/dev/null | grep -v clap-wrapper
 }
 closing() {
 use Mono-R82 Mo82
@@ -1448,23 +1458,24 @@ for page in 143 284 425 566 707 848 989 1130; do host open ctl $tram click $page
 units() { scripts/tests.py $crates; }
 reads() { scripts/choose.py --audit && scripts/choose_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
 site() { site/build.py --check; }
-fxmatch() { command -v ngspice > /dev/null && command -v uv > /dev/null || { echo "skip fxmatch: brew install ngspice uv"; return; }; scripts/fxmatch_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
+fxmatch() { command -v ngspice > /dev/null && command -v uv > /dev/null || { echo "skip fxmatch: brew install ngspice uv"; return; }; turn $one scripts/fxmatch_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
 # the articles about the originals: their drawings, numbers, figures, and the solver against ngspice
 learn() {
   command -v node > /dev/null || { echo "skip the articles: brew install node"; return; }
   local a c on out; export CHECK=1 NODE_NO_WARNINGS=1
   for a in learn/*/article.html(:h:t); do
-    node learn/build.mjs $a || { echo "FAIL $a"; exit 1; }
+    turn node learn/build.mjs $a || { echo "FAIL $a"; exit 1; }
     for c in learn/$a/claims.mjs learn/checks/faults.mjs learn/checks/figures.mjs learn/checks/against_ngspice.mjs; do
       [[ $c != *ngspice* ]] || command -v ngspice > /dev/null || { echo "skip $a against ngspice: brew install ngspice"; continue; }
       on=($a); [[ $c != *claims* ]] || on=()   # with a name it works out only that number
-      out=$(node $c ${on[@]} 2>&1) && echo "ok   $a: ${c:t:r}" || { echo "$out"; echo "FAIL $a: ${c:t:r}"; exit 1; }
+      out=$(turn $half node $c ${on[@]} 2>&1) && echo "ok   $a: ${c:t:r}" || { echo "$out"; echo "FAIL $a: ${c:t:r}"; exit 1; }
     done
   done
 }
 jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units reads site fxmatch learn)
 (( ! part )) || jobs=($chosen)
-turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
+turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ${(l:${SYNTH_CORES:-16}::+:):-}
+export CHECK_TURNS=$PWD/$turns   # scripts/tests.py takes its turns there too
 # at the end of a job, also of one that has failed
 collect() {
   local r=$? pid out

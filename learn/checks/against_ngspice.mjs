@@ -13,7 +13,7 @@ const at = (rows, t, k) => { let a = 0, b = rows.length - 1; while (b - a > 1) {
 const apart = (ours, h, rows, k, from) => { let e = 0, s = 0, m = 0, n = 0; const a = Math.floor(from / h); for (let i = a; i < ours.length; i++) m += ours[i], n++; m /= n; for (let i = a; i < ours.length; i++) { const w = at(rows, (i + 1) * h, k); e += (ours[i] - w) ** 2; s += (ours[i] - m) ** 2; } return 10 * Math.log10(e / s); };
 const jobs = (await import(`../${process.argv[2]}/ngspice.mjs`)).jobs({ ngspice, at, apart });
 let bad = 0;
-const one = process.argv[3], todo = one ? [jobs[one]] : Object.values(jobs), done = []; let next = 0;   // five at a time
-await Promise.all(Array.from({ length: 5 }, async () => { while (next < todo.length) { const i = next++; done[i] = (await Promise.allSettled([todo[i]()]))[0]; } }));
+const one = process.argv[3], todo = one ? [jobs[one]] : Object.values(jobs), done = []; let next = 0;   // five at a time, or as many as SYNTH_CORES says
+await Promise.all(Array.from({ length: +(process.env.SYNTH_CORES ?? 5) }, async () => { while (next < todo.length) { const i = next++; done[i] = (await Promise.allSettled([todo[i]()]))[0]; } }));
 for (const d of done) { if (d.status === 'rejected') { console.log(d.reason.message); bad++; continue; } for (const [what, v, unit, limit] of Array.isArray(d.value[0]) ? d.value : [d.value]) { const ok = unit === 'dB' ? v < limit : Math.abs(v) < limit; if (!ok) bad++; console.log(`${ok ? 'ok ' : 'BAD'} ${what}: ${v.toFixed(1)} ${unit}`); } }
 rmSync(dir, { recursive: true }); process.exit(bad ? 1 : 0);
