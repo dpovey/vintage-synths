@@ -59,9 +59,9 @@ From the whole circuit in ngspice with [`vibe_circuit.py`](../scripts/vibe_circu
 | Sensors at their mean | 24 Hz | 437 Hz |
 | Bright | 168 Hz | 9.5 kHz |
 
-So for most of a sweep only one notch is heard, and in the dark only a bass has something for it; and the second comes in from below as the lamp flashes. In the paper's plot of a real unit, at INTENSITY 7 and not at the end, the upper one peaks at 6 to 8 kHz, read by eye.
+So for most of a sweep only one notch is heard, and in the dark only a bass has something for it. The second comes in from below as the lamp flashes. In the paper's plot of a real unit, at INTENSITY 7 and not at the end, the upper one peaks at 6 to 8 kHz, read by eye.
 The formula in the paper, which leaves out what loads each base, puts the notch at the mean at 412 Hz ([`vibe_notches.py`](../scripts/vibe_notches.py)). The lamp and the sensors below were fitted with that formula.
-The upper notch is 16 to 17 dB deep and not bottomless, because a stage's two sides aren't equally loud. The same inequality lifts the wet sound by about 3 dB at the top, and the 1 µF capacitors cut its bass when the lamp is bright: at 50 Hz it is about 3 dB below the dry sound.
+Mean or bright, the upper notch is 16 to 17 dB deep and not bottomless, because a stage's two sides aren't equally loud. The same inequality lifts the wet sound by about 3 dB at the top, and the 1 µF capacitors cut its bass when the lamp is bright: at 50 Hz it is about 3 dB below the dry sound.
 That is the throb.
 
 ## The lamp and the sensors
@@ -112,7 +112,7 @@ By the tests in `crates/synth-dsp/src/fx/throb_tests.rs` and the check `phasese6
   With a 1 kHz tone of 0.5 to 4 V the tone agrees within 1 %, and its second and third harmonics within 1 dB.
 - **Notches,** the sensors held still, at 44.1, 48 and 96 kHz: 439 Hz at the mean, where ngspice has 437; 167 Hz and 9.2 to 9.4 kHz when bright, where it has 168 Hz and 9.5 kHz. The upper one is 16 dB deep and the lower one, when bright, 34.
 - **Folding,** at full scale and 48 kHz: what comes back is 70 dB below a tone of 3.1 kHz, 59 below one of 5 kHz and 50 at 9 and 11 kHz. Little music has tones that high and that loud. Going to double rate and back passes sound evenly up to 0.445 of the host's rate, 21 kHz at 48.
-- **Clicks:** none at any speed at full INTENSITY, with a low note up to full scale and in the silence after it. After a sound 10 dB louder than full scale the preamp takes some seconds to find its rest again: the output drifts, too slowly to be heard as a tone, from 23 dB below full scale after one second. So the host is told of a tail of 6 s, after which 80 dB are gone.
+- **Clicks:** none at any speed at full INTENSITY, with a low note up to full scale and in the silence after it. After a sound 10 dB louder than full scale the preamp takes some seconds to find its rest again: the output drifts, too slowly to be heard as a tone, from 23 dB below full scale after one second. So the host is told of a tail of 6 s, by when the drift is 80 dB below full scale.
 - **What could throw it off:** noise 30 dB over full scale with the sensors jumping, and input that is no number. Every sample was solved.
 - **Loudness** with pink noise: CHORUS 1.8 dB softer than what comes in, VIBRATO as loud.
 - **CANCEL** sends the sensors to 4 to 15 M. In CHORUS one notch stays at about 80 Hz, 17 dB deep, which a bass shows.
