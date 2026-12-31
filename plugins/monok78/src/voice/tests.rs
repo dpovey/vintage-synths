@@ -815,19 +815,43 @@ fn the_amplifier_opens_as_its_transistor_does() {
 
 #[test]
 fn the_late_amplifier_takes_the_treble_and_limits_loud_sounds() {
-    let gain = |hz: f32, level: f32| {
-        let mut a = LateAmplifier::default();
-        let x: Vec<f32> = (0..96000).map(|i| a.shelf(LateAmplifier::squeeze(level * (std::f32::consts::TAU * hz * i as f32 / 96000.0).sin()), 96000.0)).collect();
-        let (re, im) = x[48000..].iter().enumerate().fold((0.0f64, 0.0f64), |(re, im), (i, v)| {
-            let w = std::f64::consts::TAU * hz as f64 * i as f64 / 96000.0;
-            (re + *v as f64 * w.cos(), im + *v as f64 * w.sin())
+    // a sine's level after the amplifier, and its 2nd and 3rd overtones against it, dB
+    let play = |hz: f32, level: f32, open: f32| {
+        let mut a = LateAmplifier::new(96000.0);
+        let x: Vec<f32> = (0..96000).map(|i| a.next(level * (std::f32::consts::TAU * hz * i as f32 / 96000.0).sin(), open)).collect();
+        let [one, two, three] = [1.0, 2.0, 3.0].map(|m| {
+            let (re, im) = x[48000..].iter().enumerate().fold((0.0f64, 0.0f64), |(re, im), (i, v)| {
+                let w = TAU * m * hz as f64 * i as f64 / 96000.0;
+                (re + *v as f64 * w.cos(), im + *v as f64 * w.sin())
+            });
+            (20.0 * (re.hypot(im) / 24000.0).log10()) as f32
         });
-        20.0 * (re.hypot(im) / 24000.0 / level as f64).log10() as f32
+        [one - 20.0 * (level * open).log10(), two - one, three - one]
     };
+    let gain = |hz, level| play(hz, level, 1.0)[0];
     let low = gain(20.0, 0.05);
     for (hz, want) in [(1000.0, -5.6), (3000.0, -5.9)] { near(gain(hz, 0.05) - low, want, 0.4) }
-    // at 240 Hz, against a faint sound
-    for (volts, want) in [(0.5, -0.4), (1.0, -1.4), (2.0, -4.5), (3.0, -7.2)] { near(gain(240.0, volts / 1.02) - gain(240.0, 0.02), want, 0.7) }
+    // at 240 Hz, against a faint sound; the circuit's, but set to bend a little sooner, as a recorded unit does
+    for (volts, want) in [(0.5, -0.4), (1.0, -1.4), (2.0, -4.5), (3.0, -7.2)] { near(gain(240.0, volts / 1.02) - gain(240.0, 0.02), want - 0.3, 0.7) }
+    // it bends sooner when less open, and more unevenly the higher the sound
+    let third = |open| play(1100.0, 0.55, open)[2];
+    assert!((1.2..3.0).contains(&(third(0.3) - third(1.0))), "{} {}", third(0.3), third(1.0));
+    let second = |hz| play(hz, 0.55, 0.6)[1];
+    assert!(second(6000.0) > second(1000.0) + 5.0, "{} {}", second(6000.0), second(1000.0));
+}
+
+#[test]
+fn the_late_whistles_second_overtone_rises_with_pitch() {
+    // the whole voice, so at the rate it runs at
+    let second = |cutoff| {
+        let p = Patch { level: [0.0; 2], late: true, low: FilterKnobs { cutoff, peak: 1.0, ..OPEN }, ..plain() };
+        let x = &play(&p, &[], 60, 3.0)[96000..];
+        // no window: whole cycles of the pitch it is found to have
+        let hz = (0..400).map(|i| ups(x) as f64 + 0.05 * (i as f64 - 200.0)).max_by(|a, b| level(x, *a).total_cmp(&level(x, *b))).unwrap();
+        (20.0 * (level(x, 2.0 * hz) / level(x, hz)).log10()) as f32
+    };
+    let (low, high) = (second(0.6), second(0.82));
+    assert!(high > low + 5.0 && (-27.0..-19.0).contains(&high), "{low} {high}");
 }
 
 #[test]

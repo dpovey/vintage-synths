@@ -161,25 +161,37 @@ fn opening(volts: f32) -> f32 {
 fn as_envelope(volts: f32) -> f32 {
     (1.21 * volts - 0.5).max(0.0)
 }
-/// The later units' amplifier, on the board of their filters: its transistors run out of current for loud sounds, and C9 with R42 takes 6 dB
-/// off what is above some 300 Hz.
-#[derive(Clone, Default)]
+/// The later units' amplifier, on the board of their filters: its transistors run out of current for loud sounds, the sooner the less they are
+/// opened, and C9 with R42 takes 6 dB off what is above some 300 Hz. The bend is from the circuit; its numbers are set to a recorded unit's whistle.
+#[derive(Clone)]
 struct LateAmplifier {
     low: f32,
+    slow: f32,
+    /// One-pole steps for the two, at this sample rate.
+    step: [f32; 2],
 }
 impl LateAmplifier {
-    /// Where the transistors limit, in oscillators at full level.
-    const LIMIT: f32 = 1.27;
-    #[inline]
-    fn squeeze(x: f32) -> f32 {
-        let u = x / Self::LIMIT;
-        let y = u / (1.0 + u * u).sqrt();
-        Self::LIMIT * (y - 0.1 * y * y)
+    /// Where the transistors limit when open, in oscillators at full level. The drawing gives 1.27; the recorded unit bends sooner.
+    const LIMIT: f32 = 1.18;
+    /// What is left of that limit when nearly shut.
+    const SHUT: f32 = 0.866;
+    /// How unevenly they bend, and how much more the faster the sound moves: the 2nd overtone rises with pitch, up to `CORNER`.
+    const UNEVEN: f32 = 0.1;
+    const MOVING: f32 = 0.8;
+    const CORNER: f32 = 14_000.0;
+    /// `sr` is the rate it runs at, twice the host's.
+    fn new(sr: f32) -> Self {
+        Self { low: 0.0, slow: 0.0, step: [169.3, Self::CORNER].map(|hz| 1.0 - (-std::f32::consts::TAU * hz / sr).exp()) }
     }
+    /// `gain` is from `opening`.
     #[inline]
-    fn shelf(&mut self, x: f32, sr: f32) -> f32 {
-        let g = 1.0 - (-std::f32::consts::TAU * 169.3 / sr).exp();
-        self.low += g * (x - self.low);
+    fn next(&mut self, x: f32, gain: f32) -> f32 {
+        let limit = Self::LIMIT * (Self::SHUT + (1.0 - Self::SHUT) * gain.min(1.0));
+        let u = x / limit;
+        let y = u / (1.0 + u * u).sqrt();
+        self.slow += self.step[1] * (y - self.slow);
+        let x = limit * y * (1.0 - Self::UNEVEN * y - Self::MOVING * (y - self.slow)) * gain;
+        self.low += self.step[0] * (x - self.low);
         0.5 * (x + self.low)
     }
 }
@@ -413,7 +425,7 @@ impl Voice {
         self.open = if self.insert { (self.open + if self.awake { 1.0 } else { -1.0 } / (OPEN_S * sr)).clamp(0.0, 1.0) } else { self.awake as u8 as f32 };
         // the envelope and INITIAL GAIN meet behind a diode, so the higher one counts
         let gain = opening((5.0 * e2).max(self.open * as_envelope(self.at(J::gain, 0.0))));
-        let x = if self.late { let bent = LateAmplifier::squeeze(x) * gain; self.amplifier.shelf(bent, sr) } else { lean_on(x) * gain };
+        let x = if self.late { self.amplifier.next(x, gain) } else { lean_on(x) * gain };
         let y = CEILING * overload(x / CEILING);
         self.put(J::signal, SIGNAL * y * k.volume);
         y
@@ -437,7 +449,7 @@ impl Engine for Voice {
             was_on: false,
             filters: [SallenKey::early().with(FEEDBACK[0].0, FEEDBACK[0].1), SallenKey::late().with(FEEDBACK[1].0, FEEDBACK[1].1)]
                 .map(|f| Pair { high: f.clone(), low: f }),
-            amplifier: LateAmplifier::default(),
+            amplifier: LateAmplifier::new(2.0 * sr),
             late: false,
             fade: 1.0,
             dec: Decimate2::default(),
@@ -571,7 +583,7 @@ impl Engine for Voice {
                     (self.fade, self.late) = (0.0, p.late);
                     self.filters[p.late as usize].high.reset();
                     self.filters[p.late as usize].low.reset();
-                    self.amplifier = LateAmplifier::default();
+                    self.amplifier = LateAmplifier::new(2.0 * self.rate.hz());
                 }
             } else {
                 self.fade = (self.fade + fade).min(1.0);
