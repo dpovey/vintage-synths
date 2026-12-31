@@ -3,6 +3,7 @@ pub mod arp;
 pub mod around;
 pub mod bass_filter;
 pub mod bench;
+pub mod bucket;
 pub mod cascade;
 pub mod chorus;
 pub mod chop;

@@ -155,6 +155,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Outboard, _) => outboard::pointed(c, now, at),
         (Look::Bench, _) => bench::pointed(c, at),
         (Look::Treadle, _) => treadle::pointed(c, at),
+        (Look::Stomp, _) => stomp::pointed(c, at),
         (Look::Reels, _) => if dragging { None } else { reels::pointed(c, now, q.steps(), at) },
         (Look::Units, _) => if dragging { None } else { units::pointed(c, now, q.steps(), at) },
         (Look::Console, _) => console::pointed(c, at, dragging),

@@ -3,19 +3,23 @@ how it is used. Needs `ngspice` on the path (brew install ngspice).
 
 A netlist is a string without a control part. `ours` gets the one that the solver plays from a test, and `compare` puts it beside the one that was typed from the drawing.
 """
-import collections, dataclasses, math, os, pathlib, re, subprocess, sys, tempfile
+import collections, dataclasses, math, os, pathlib, re, signal, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from cores import AT_ONCE   # for those who import this
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# a run that hangs ends itself after so many seconds of processor time, also when nobody is left to end it
+SECONDS = 1200
 
 def run(net, control, columns):
     """The columns that `wrdata` gives for `columns` after these commands, time or frequency first."""
     with tempfile.TemporaryDirectory() as d:
         d = pathlib.Path(d)
         (d / "a.cir").write_text(f"{net}\n.control\nset wr_singlescale\n{control}\nwrdata out.data {columns}\nquit\n.endc\n.end\n")
-        done = subprocess.run(["ngspice", "-b", "a.cir"], cwd=d, capture_output=True, text=True)
+        done = subprocess.run(["sh", "-c", f"ulimit -t {SECONDS}; exec ngspice -b a.cir"], cwd=d, capture_output=True, text=True)
+        # which signal stops it depends on the system
+        if done.returncode in (-signal.SIGXCPU, -signal.SIGKILL): sys.exit(f"ngspice was stopped by signal {-done.returncode}: its limit is {SECONDS} s of processor time (spice.SECONDS)\n{net[:200]}")
         try: return np.loadtxt(d / "out.data", ndmin=2)
         except (OSError, ValueError): sys.exit(done.stdout[-3000:] + done.stderr[-2000:])
 

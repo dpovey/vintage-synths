@@ -5,12 +5,20 @@ use super::{*, wedge::{SWITCH, cable, switch}};
 const KNOB: f32 = 30.0;
 /// The part of the box that faces up, between the edges where the steel is folded down.
 const FOLD: f32 = 12.0;
+/// The slot that a small switch slides in.
+const SLOT: Vec2 = vec2(38.0, 14.0);
 
 pub fn reach(k: Kind) -> Vec2 {
     match k {
         Kind::Button => Vec2::splat(2.0 * SWITCH + 6.0),
+        Kind::Switch(_) => SLOT + vec2(12.0, 10.0),
         _ => Vec2::splat(2.0 * KNOB + 8.0),
     }
+}
+
+/// The side of a small switch that was pushed.
+pub(crate) fn pointed(c: &Placed, at: Pos2) -> Option<f32> {
+    matches!(c.kind, Kind::Switch(_)).then_some(if at.x < c.rect.center().x { 0.0 } else { 1.0 })
 }
 
 fn case(p: &Pen, r: Rect, paint: Color32) {
@@ -48,6 +56,18 @@ fn knob(p: &Pen, m: Pos2, v: f32, marks: usize, hot: bool, print: Color32) {
     p.line(m + d * 5.0, m + d * (KNOB - 1.0), 3.0, Color32::from_gray(0xf4));
 }
 
+/// A slide switch with a name at either end.
+fn slide(p: &Pen, m: Pos2, names: &[&str], right: bool, hot: bool) {
+    let slot = Rect::from_center_size(m, SLOT);
+    p.fill(slot.expand(2.0), 3.0, Color32::from_gray(0x86));
+    p.fill(slot, 2.0, Color32::from_gray(0x10));
+    let knob = Rect::from_center_size(m + vec2(if right { 9.0 } else { -9.0 }, 0.0), vec2(18.0, 12.0));
+    p.fill(knob, 2.0, Color32::from_gray(if hot { 0xf0 } else { 0xd6 }));
+    for x in [-4.0, 0.0, 4.0] { p.line(knob.center() + vec2(x, -4.0), knob.center() + vec2(x, 4.0), 1.0, Color32::from_gray(0x70)) }
+    let side = 0.5 * SLOT.x + 12.0;
+    for (name, x, align, on) in [(names[0], -side, Align2::RIGHT_CENTER, !right), (names[1], side, Align2::LEFT_CENTER, right)] { p.thin(m + vec2(x, 0.0), align, name, 12.0, on) }
+}
+
 pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
     let (w, h) = (l.size.x, l.size.y);
     p.grad(Rect::from_min_max(pos2(0.0, 0.0), pos2(w, h)), &[(0.0, def.style.top), (1.0, def.style.bottom)]);
@@ -74,6 +94,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
                 switch(p, m, q.value() > 0.5, hot);
                 p.thin(m + vec2(0.0, SWITCH + 14.0), Align2::CENTER_CENTER, c.label, 12.0, true);
             }
+            Kind::Switch(names) => slide(p, m, names, q.value() > 0.5, hot),
             _ => {
                 let marks = if let Kind::Rotary(names) = c.kind { names.len() - 1 } else { 10 };
                 knob(p, m, q.value(), marks, hot, p.ink());
