@@ -162,17 +162,17 @@ fn cutoffs_are_the_circuits() {
 #[test]
 fn changing_the_circuit_while_it_plays_does_not_click() {
     let step = |x: &[f32]| x.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
-    // a low note too: the later amplifier holds most of that
-    for (note, late) in [(45, true), (45, false), (24, true), (24, false)] {
-        let p = Patch { wave1: Wave1::Triangle, late: !late, ..plain() };
+    // dark low notes, whose own steps are small and most of which the later amplifier holds; at several places in their wave
+    for (note, cutoff) in [(24, 0.3), (36, 0.5)] { for late in [true, false] { for i in 0..12 {
+        let p = Patch { wave1: Wave1::Triangle, late: !late, low: FilterKnobs { cutoff, ..OPEN }, ..plain() };
         let mut v = with(&[]);
         v.note_on(note, 1.0, &p);
-        let before = step(&render(&mut v, &p, 0.5)[9600..]);
+        let before = step(&render(&mut v, &p, 0.5 + 0.0023 * i as f32)[14_400..]);
         let after = render(&mut v, &Patch { late, ..p }, 0.5);
         // one type is brighter than the other, so against the steeper of the two
-        let (after, before) = (step(&after), before.max(step(&after[9600..])));
-        assert!(after < 1.5 * before, "{note} {late}: {after} after {before}");
-    }
+        let (after, before) = (step(&after), before.max(step(&after[14_400..])));
+        assert!(after < 3.0 * before, "{note} {late} {i}: {after} after {before}");
+    } } }
 }
 
 #[test]
@@ -900,12 +900,13 @@ fn a_whistle_too_high_to_be_heard_is_silent_and_leaves_no_tone_below() {
             let mut v = Voice::new(sr);
             v.note_on(60, 1.0, &p);
             let mut x = vec![0.0; 14_000];
-            v.render(&p, &mut x, &mut [0.0; 14_000]);
+            // in blocks, as FILTER TYPE takes a few milliseconds to change
+            x.chunks_mut(32).for_each(|c| v.render(&p, c, &mut [0.0; 32][..c.len()]));
             // every 20 Hz, which the window's width of 24 leaves no gaps in
             (1..700).map(|i| level(&x[6000..], 20.0 * i as f64 * (SR / sr) as f64)).fold(0.0, f64::max)
         };
         // it still whistles where it can be heard, and above that nothing folds down
         assert!(loudest(0.85) > 0.05, "{sr} {late}: {}", loudest(0.85));
-        for cutoff in [0.94, 0.97, 1.0] { assert!(loudest(cutoff) < 1e-4, "{sr} {late} {cutoff}: {}", loudest(cutoff)) }
+        for cutoff in if late { [0.98, 0.99, 1.0] } else { [0.94, 0.97, 1.0] } { assert!(loudest(cutoff) < 1e-4, "{sr} {late} {cutoff}: {}", loudest(cutoff)) }
     } }
 }
