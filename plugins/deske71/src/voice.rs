@@ -489,7 +489,7 @@ impl Desk {
                 self.low[i].next(x + hiss, self.pitch[i].exp2(), k[s + 1])
             } else {
                 let volts = self.summed(12 + i, volts, self.parts.high_sum);
-                self.high[i - 4].next(x + hiss, (k[s] + volts / OCTAVE).clamp(0.0, 14.3).exp2(), k[s + 1], sr)
+                self.high[i - 4].next(x + hiss, (k[s] + volts / OCTAVE).clamp(0.0, 14.3).exp2(), k[s + 1])
             };
             self.put(J::filter1 as usize + i, RAIL * overload(y * taper(k[s + 2]) / RAIL), RAIL);
         }
@@ -643,7 +643,7 @@ impl Engine for Desk {
     type Patch = Patch;
     fn new(sr: f32) -> Self {
         let two = 2.0 * sr;
-        let low = LowPass::new(two);
+        let (low, high) = (LowPass::new(two), HighPass::new(two));
         Self {
             sr,
             wires: Wires::new(sr),
@@ -660,7 +660,7 @@ impl Engine for Desk {
             colour: Default::default(),
             hiss: Noise::new(0x1f3d_5b79),
             low: std::array::from_fn(|_| low.clone()),
-            high: Default::default(),
+            high: std::array::from_fn(|_| high.clone()),
             pitch: [8.0; 4],
             fresh: [true; 4],
             bank: Bank::new(two),

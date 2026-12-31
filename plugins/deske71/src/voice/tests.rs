@@ -249,7 +249,10 @@ fn the_filters_pass_what_they_should() {
     let through = |n: usize, cutoff: f32, hz: f32| {
         let (freq, level) = (format!("filter{n}_freq"), format!("filter{n}_level"));
         let p = patch(&[("osc1_sine", 0.3), ("osc1_freq", hz), (&freq, cutoff), (&level, 0.8), (&format!("filter{n}_response"), 0.0)]);
-        rms(&steady(&p, &format!("osc1_sine > filter{n}_in"), jack(&format!("filter{n}")), 60))
+        // without the little that the amplifiers' input currents put there
+        let x = steady(&p, &format!("osc1_sine > filter{n}_in"), jack(&format!("filter{n}")), 60);
+        let mean = x.iter().sum::<f32>() / x.len() as f32;
+        rms(&x.iter().map(|x| x - mean).collect::<Vec<_>>())
     };
     let drop = |n: usize, cutoff: f32, a: f32, b: f32| db(through(n, cutoff, b) / through(n, cutoff, a));
     near(drop(1, 500.0, 2000.0, 4000.0), -20.0, 3.0);
@@ -536,27 +539,30 @@ fn a_low_pass_filter_rests_without_pins() {
 
 /// A filter that comes in rests where its dial and its column put it, wherever they were before, and after silence too. From elsewhere it would thump by volts.
 #[test]
-fn a_low_pass_filter_comes_in_without_a_thump() {
-    for (was, is, stick) in [(1000.0, 5.0, 0.0), (5.0, 1000.0, 0.0), (1000.0, 5.0, 1.0), (20.0, 20.0, 1.0)] {
-        let set = |hz: f32| patch(&[("filter1_freq", hz), ("filter1_response", 0.3), ("left_y", stick), ("left_range_y", 1.0)]);
-        let (pins, p) = ("left_y > filter1_freq, filter1 > ch1", set(is));
-        let peak = |v: &mut Desk| (0..4800).fold(0.0f32, |m, _| { render(v, &p, 1.0 / SR); m.max(v.volts[J::filter1 as usize].abs()) });
+fn a_filter_comes_in_without_a_thump() {
+    let moves = [(1000.0, 5.0, 0.0), (5.0, 1000.0, 0.0), (1000.0, 5.0, 1.0), (20.0, 20.0, 1.0)];
+    for ((was, is, stick), n) in moves.into_iter().flat_map(|m| [(m, 1), (m, 5)]) {
+        let jack = J::filter1 as usize + n - 1;
+        let set = |hz: f32| patch(&[(&format!("filter{n}_freq"), hz), (&format!("filter{n}_response"), 0.3), ("left_y", stick), ("left_range_y", 1.0)]);
+        let (alone, p) = (format!("left_y > filter{n}_freq"), set(is));
+        let pins = &format!("{alone}, filter{n} > ch1");
+        let peak = |v: &mut Desk| (0..4800).fold(0.0f32, |m, _| { render(v, &p, 1.0 / SR); m.max(v.volts[jack].abs()) });
         let (b, mut v) = (board(pins), with(pins));
         v.note_on(60, 1.0, &set(was));
         render(&mut v, &set(was), 0.2);
-        for (pins, secs) in [("left_y > filter1_freq", 0.5), (pins, 0.0)] {
+        for (pins, secs) in [(&alone, 0.5), (pins, 0.0)] {
             b.set(&b.read(pins));
             v.pins(&b);
             render(&mut v, &p, secs);
         }
-        assert!(v.fresh[0], "it never stopped");
+        assert!(n > 4 || v.fresh[0], "it never stopped");
         let back = peak(&mut v);
         let mut v = with(pins);
         // a pin fades in, but not in silence
         render(&mut v, &p, 0.1);
         v.note_on(60, 1.0, &p);
         let first = peak(&mut v);
-        println!("{was} to {is} Hz, joystick {stick}: {back:.4} V, from silence {first:.4} V");
+        println!("filter {n}, {was} to {is} Hz, joystick {stick}: {back:.4} V, from silence {first:.4} V");
         assert!(back < 0.03 && first < 0.03);
     }
 }

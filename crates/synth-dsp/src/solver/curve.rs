@@ -13,9 +13,14 @@ pub enum Curve {
     Mean(f64),
     /// One end of a field-effect transistor's channel, for a voltage of this much more than what is there: nothing below 0, and from there its square.
     Square(f64),
+    /// Nothing until 2 % before these volts, and there the whole: see `Circuit::limited`. No exponential, which an op-amp's gain makes hard to solve.
+    Limit(f64),
     /// A straight line: a resistor whose siemens are the part's `size`.
     Swept,
 }
+/// How much of its volts a `Limit` takes to stop.
+const SOFT: f64 = 0.02;
+
 impl Curve {
     /// The current for a size of 1, and its slope.
     #[inline]
@@ -38,6 +43,7 @@ impl Curve {
                 (2.0 * mean, 2.0 * (u.tanh() - mean) / (far * volts))
             }
             Self::Square(more) => { let w = (v + more).max(0.0); (w * w, 2.0 * w) }
+            Self::Limit(volts) => { let w = (1.0 + (v / volts - 1.0) / SOFT).max(0.0); (w * w, 2.0 * w / (SOFT * volts)) }
             Self::Pair(volts) => { let t = (v / volts).tanh(); (t, (1.0 - t * t) / volts) }
             Self::Diode(volts) => { let e = (v / volts).min(80.0).exp(); (e - 1.0, e / volts) }
             Self::Swept => (v, 1.0),
@@ -48,13 +54,20 @@ impl Curve {
     pub(crate) fn step(self, from: f64, to: f64, round: usize) -> f64 {
         match self {
             // it is held by then, and knows the way, but not how far the line is good: further where the curve is flat
-            Self::Pair(volts) if round > PATIENT => { let far = 2.0 * volts + from.abs(); from + (to - from).clamp(-far, far) }
+            Self::Pair(volts) if round > PATIENT => {
+                // or it could go from one side to the other and back for ever
+                let shorter = 1 + (round - PATIENT) / 16;
+                let far = (2.0 * volts + from.abs()) / shorter as f64;
+                from + (to - from).clamp(-far, far)
+            }
             // from one flat end it can't tell how far the other is, so it stops at the steepest place
             Self::Pair(volts) if from * to < 0.0 && (to - from).abs() > volts => 0.0,
             // up a steep exponential by the logarithm of the step
             Self::Diode(volts) if to > from && to > 5.0 * volts && to - from > 2.0 * volts => {
                 if from > 0.0 { from + volts * ((to - from) / volts).ln_1p() } else { volts * (to / volts).ln_1p() }
             }
+            // nothing drives it further, and coming back from afar is slow
+            Self::Limit(volts) if from < volts && to > volts => volts,
             // it hardly bends, but from one side to the other says little
             Self::Mean(volts) if round > PATIENT => { let far = 4.0 * volts + from.abs(); from + (to - from).clamp(-far, far) }
             _ => to,
@@ -63,20 +76,20 @@ impl Curve {
     /// How far a part may go in a sample and be expected to go on.
     #[inline]
     pub(crate) fn reach(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => 0.5 * volts, Self::Square(_) => 0.1, Self::Swept => 0.0 }
+        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => 0.5 * volts, Self::Square(_) => 0.1, Self::Limit(_) => 0.1, Self::Swept => 0.0 }
     }
     /// How far two answers may differ and still be the same. What is left at the part is about the square of it, and more where a loop amplifies it.
     #[inline]
     pub(crate) fn near(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => 5e-4 * volts, Self::Square(_) => 2e-4, Self::Swept => f64::INFINITY }
+        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => 5e-4 * volts, Self::Square(_) | Self::Limit(_) => 2e-4, Self::Swept => f64::INFINITY }
     }
     /// What its voltages are measured in.
     pub(crate) fn volts(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => volts, Self::Square(_) => 1.0, Self::Swept => 0.0 }
+        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => volts, Self::Square(_) | Self::Limit(_) => 1.0, Self::Swept => 0.0 }
     }
     /// The steepest slope to expect, for its size: a pair's in the middle, a diode's with 10 mA.
     pub(crate) fn steep(self, size: f64) -> f64 {
-        match self { Self::Pair(volts) | Self::Mean(volts) => size.abs().max(1e-6) / volts, Self::Square(more) => 2.0 * size * more.abs().max(1.0), Self::Diode(volts) => 0.01 / volts, Self::Swept => size }
+        match self { Self::Pair(volts) | Self::Mean(volts) => size.abs().max(1e-6) / volts, Self::Square(more) => 2.0 * size * more.abs().max(1.0), Self::Diode(volts) => 0.01 / volts, Self::Limit(volts) => 2.0 * size / (SOFT * volts), Self::Swept => size }
     }
     /// `at` for several voices together.
     #[inline]
@@ -97,6 +110,7 @@ impl Curve {
                 let w: [f64; N] = std::array::from_fn(|l| (v[l] + more).max(0.0));
                 (std::array::from_fn(|l| w[l] * w[l]), std::array::from_fn(|l| 2.0 * w[l]))
             }
+            Self::Limit(_) => { let y = v.map(|v| self.at(v)); (y.map(|y| y.0), y.map(|y| y.1)) }
             Self::Mean(_) => unreachable!("it needs to know where it was"),
             Self::Swept => (*v, [1.0; N]),
         }

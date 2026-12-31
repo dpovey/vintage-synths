@@ -347,3 +347,45 @@ fn every_voice_begins_where_it_is_told() {
     steps.process();
     assert!((steps.output(0)[1] - rest).abs() < 1e-6 && steps.output(0)[0] < 0.95 * rest);
 }
+
+/// An op-amp that isn't ideal, four times: right and up to its speed when it is quiet, a straight slope when it is hurried, and an end to it.
+#[test]
+fn an_op_amp_is_slow_and_runs_out() {
+    let rate = 20e6;
+    let mut c = Circuit::default();
+    let (x, fed, out) = (c.source(), c.node(), c.node());
+    c.op_amp(x, fed, out, 1e6, 0.5e6, 10.5);
+    c.resistor(out, fed, 30e3);
+    c.resistor(fed, GROUND, 10e3);
+    let mut steps = Steps::<1>::new(&c, &[In::Volts(x)], &[Out::Volts(out, GROUND)], rate).unwrap();
+    let mut play = |volts: f64, n: usize| -> Vec<f64> { steps.input(0, 0, volts); (0..n).map(|_| { steps.process(); steps.output(0)[0] }).collect() };
+    // a millivolt: four times it, by a time constant of 4 / (2 pi 1 MHz)
+    let small = play(1e-3, 200);
+    let tau = 4.0 / (std::f64::consts::TAU * 1e6);
+    let at = (tau * rate).round() as usize - 1;
+    assert!((small[199] - 4e-3).abs() < 1e-5 && (small[at] / 4e-3 - 0.632).abs() < 0.03, "{} {}", small[199], small[at]);
+    // two volts: half a volt a microsecond
+    let large = play(2.0, 1000);
+    assert!(((large[199] - large[99]) / 5e-6 - 0.5e6).abs() < 1e3 && (large[999] - 8.0).abs() < 1e-3);
+    // more than there is
+    for x in [5.0, -5.0] { assert!((play(x, 2000)[1999] - x.signum() * 10.5).abs() < 0.05) }
+}
+
+/// A follower with an n-channel transistor: its source stands where the channel carries what the resistor takes.
+#[test]
+fn an_n_channel_follows() {
+    let (most, shut) = (6e-3, 2.75);
+    let mut c = Circuit::default();
+    let (gate, plus, minus, source) = (c.source(), c.source(), c.source(), c.node());
+    c.n_channel(gate, plus, source, most, shut);
+    c.resistor(source, minus, 10e3);
+    let mut steps = Steps::<1>::new(&c, &[In::Volts(gate), In::Volts(plus), In::Volts(minus)], &[Out::Volts(source, GROUND)], SR).unwrap();
+    for (i, x) in [0.0, 12.0, -12.0].into_iter().enumerate() { steps.input(i, 0, x) }
+    for g in [-5.0, 0.0, 5.0] {
+        steps.input(0, 0, g);
+        for _ in 0..30 { steps.process() }
+        let s = steps.output(0)[0];
+        let channel = most * (1.0 + (g - s) / shut).powi(2);
+        assert!(s > g && s < g + shut && (channel - (s + 12.0) / 10e3).abs() < 1e-6 && steps.missed == 0, "{g}: {s}");
+    }
+}

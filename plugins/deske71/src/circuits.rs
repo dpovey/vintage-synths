@@ -6,6 +6,9 @@ use synth_dsp::multimode::{Svf, Tuned};
 
 mod low_pass;
 mod low_pass_code;
+mod high_pass;
+mod high_pass_code;
+pub use high_pass::HighPass;
 pub use low_pass::LowPass;
 
 /// How far a one-pole filter moves in one sample.
@@ -21,67 +24,6 @@ const fn corner(ohms: f32, farads: f32) -> f32 {
 /// 4.3 k and half a 1 k trimmer, and across 15 k and half a 10 k trimmer.
 pub const SUM_HZ: f32 = corner(4800.0, 10e-9);
 pub const HIGH_SUM_HZ: f32 = corner(20e3, 10e-9);
-
-/// Filters 5 to 8 (32/01): two integrators in a loop, 12 dB an octave, turned over. A p-channel transistor feeds the band back to damp it; RESPONSE shuts it,
-/// and from the middle on, a little feedback the other way makes the filter sing. The transistor opens again by itself once the band swings further than the
-/// knob has shut it, on one side only, and that holds what grows.
-#[derive(Clone, Default)]
-pub struct HighPass {
-    s: [f32; 2],
-    was: [f32; 2],
-}
-impl HighPass {
-    /// Of the input, and of the band's feedback past the damping transistor.
-    const IN: f32 = 0.27;
-    const LIFT: f32 = 0.0225;
-    /// The transistor: its current for a volt squared, times the 15 k beside it; and 27 k over those 15 k.
-    const OPEN: f32 = 30.0;
-    const MOST: f32 = 1.8;
-    /// The voltage that shuts it, the least that its maker allows: RESPONSE at its middle.
-    const SHUT: f32 = 1.0;
-    /// Volts at which the integrators' inputs and the amplifiers give out.
-    const FULL: f32 = 6.4;
-    const RAIL: f32 = 10.5;
-    /// The output amplifier, and what brings the pass band to 1.
-    const OUT: f32 = 4.03;
-
-    /// As it is after it has been left alone with the knob here: a filter that sings needs a second to begin by itself.
-    pub fn sing(&mut self, knob: f32) {
-        *self = Self { s: [2.0 * Self::SHUT * (knob - 0.5).max(0.0), 0.0], was: [0.0; 2] };
-    }
-    /// What the transistor takes from the band at `x` volts, times 27 k, and how fast that grows. `open`: volts by which its gate is short of shutting it.
-    #[inline]
-    fn damp(x: f32, open: f32) -> (f32, f32) {
-        let floor = Self::OPEN * open.max(0.0) * open.max(0.0);
-        let root = 1.0 + 4.0 * Self::OPEN * (x + open + floor);
-        if root <= 1.0 { return (-Self::MOST * floor, 0.0) }
-        let root = root.sqrt();
-        let p = (root - 1.0) / (2.0 * Self::OPEN);
-        (Self::MOST * (Self::OPEN * p * p - floor), Self::MOST * (1.0 - 1.0 / root))
-    }
-    /// Volts in and out. `knob`: RESPONSE, 0..1. Run it oversampled.
-    #[inline]
-    pub fn next(&mut self, x: f32, hz: f32, knob: f32, sr: f32) -> f32 {
-        let g = (PI * hz.clamp(1.0, 0.45 * sr) / sr).tan();
-        let open = 2.0 * Self::SHUT * (0.5 - knob);
-        // the integrators give out a little: by as much as they did a step ago
-        let soft = |v: f32| { let q = (v / Self::FULL).powi(2); (27.0 + q.min(9.0)) / (27.0 + 9.0 * q.min(9.0)) };
-        let (g1, g2) = (g * soft(self.was[0]), g * soft(self.was[1]));
-        // the damping, as a straight line where the band is about to be
-        let guess = self.s[0] + g1 * self.was[0];
-        let (i, k) = Self::damp(guess, open);
-        let k = k - Self::LIFT;
-        let rest = i - (k + Self::LIFT) * guess;
-        let high = (-Self::IN * x - rest - (g2 + k) * self.s[0] - self.s[1]) / (1.0 + g1 * (g2 + k));
-        let high = high.clamp(-Self::RAIL, Self::RAIL);
-        let band = g1 * high + self.s[0];
-        self.s[0] = (g1 * high + band).clamp(-Self::RAIL, Self::RAIL);
-        let low = g2 * band + self.s[1];
-        self.s[1] = (g2 * band + low).clamp(-Self::RAIL, Self::RAIL);
-        self.was = [high, band];
-        (Self::OUT * high).clamp(-Self::RAIL, Self::RAIL) / (Self::OUT * Self::IN)
-    }
-}
 
 /// The octave filter bank (32/05): each band is a high-pass filter and then a low-pass one, 12 dB an octave each, with a small peak; every other band is
 /// turned over.
