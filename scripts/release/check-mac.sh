@@ -47,10 +47,10 @@ kb=$(grep -o 'installKBytes="[0-9]*"' "$X/Distribution" | tr -dc '0-9\n' | awk '
 # cut off between taking the old copy away and putting the new one there; then a run with other choices
 mkdir -p "$S/Applications/Vintage Synths/.old/VST3"; mv "$L/VST3/$one.vst3" "$S/Applications/Vintage Synths/.old/VST3/"; put_in "$S" $c2.component
 [[ -e "$L/VST3/$one.vst3/Contents/Info.plist" ]] && ok "a run that was cut off is put right by the next" || fail "a run that was cut off loses a plug-in"
-# killed in the middle, by an mv that ends the script at its fourth move: two new plug-ins are in, and so have to be in the list
+# killed in the middle, by an mv that ends the script at its fourth move: the app and one plug-in are in, and so have to be in the list
 mkdir "$X/bin"; print -l '#!/bin/sh' 'echo x >> "$COUNT"; [ $(wc -l < "$COUNT") -lt 4 ] || { kill -9 $PPID; exit 1; }; exec /bin/mv "$@"' > "$X/bin/mv"; chmod +x "$X/bin/mv"
 cut="$X/cut"; COUNT="$X/count" PATH="$X/bin:$PATH" put_in "$cut" $c1.vst3 $c2.vst3 app 2>/dev/null && fail "the run wasn't cut off" || true
-there=("$cut/Library/Audio/Plug-Ins"/*/*(N)); missing=(); for b in $there; do grep -qxF "${b:h:t}/${b:t}" "$cut/Applications/Vintage Synths/Installed.txt" || missing+=${b:t}; done
+there=("$cut/Library/Audio/Plug-Ins"/*/*(N) "$cut/Applications/Vintage Synths"/*.app(N)); missing=(); for b in $there; do grep -qE "^[A-Za-z0-9]+/${b:t}\$" "$cut/Applications/Vintage Synths/Installed.txt" || missing+=${b:t}; done
 (( $#there == 2 && ! $#missing )) && ok "a run that is killed leaves nothing unlisted" || fail "a killed run: $#there there, not listed: $missing"
 rm -rf "${cut:?}"
 # a place that can't be written to
