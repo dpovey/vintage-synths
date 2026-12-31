@@ -100,26 +100,14 @@ fn sound_path() -> (Circuit, [In; 2], [Out; 2], Moving) {
 /// Left and right through one such circuit each, in the same light.
 pub(super) struct Path {
     pub(super) steps: Steps<2>,
-    rested: Steps<2>,
     moving: Moving,
 }
 impl Path {
     pub(super) fn new(sample_rate: f64) -> Self {
         let (c, inputs, outputs, moving) = sound_path();
-        let make = |c: &Circuit, rate| Steps::by(written::WRITTEN, c, &inputs, &outputs, rate).expect("every node has a way through fixed parts");
-        // switched on, and left for some minutes at a step a second, with the rule that doesn't swing
-        let mut slow = c.clone();
-        slow.all_emptied();
-        let mut slow = make(&slow, 1.0);
-        for i in 0..400 {
-            for l in 0..2 { slow.input(1, l, SUPPLY_V * (i as f64 / 50.0).min(1.0)) }
-            slow.process();
-        }
-        let mut rested = make(&c, sample_rate);
-        rested.opens_at(1e-6);
-        rested.take_over(&slow);
-        for l in 0..2 { rested.input(1, l, SUPPLY_V) }
-        Self { steps: rested.clone(), rested, moving }
+        let mut steps = Steps::at_rest(Some(written::WRITTEN), &c, &inputs, &outputs, sample_rate, &[0.0, SUPPLY_V]).expect("every node has a way through fixed parts");
+        steps.opens_at(1e-6);
+        Self { steps, moving }
     }
     /// What each sensor and the resistor in series with it conduct, in siemens.
     #[inline]
@@ -140,7 +128,14 @@ impl Path {
     }
     /// As it is when nothing has played for long.
     pub(super) fn clear(&mut self) {
-        self.steps.take_over(&self.rested);
+        self.steps.reset();
+    }
+    #[cfg(test)]
+    pub(super) fn netlist(ohms: [f32; 4]) -> String {
+        let (mut c, inputs, outputs, moving) = sound_path();
+        for (which, ohms) in moving.sensors.into_iter().zip(ohms) { c.resize(which, 1.0 / (ohms as f64 + SERIES)) }
+        c.resize(moving.volume[0], VOLUME);
+        c.netlist(&inputs, &outputs, &[0.0, SUPPLY_V])
     }
     #[cfg(test)]
     pub(super) fn troubles(&self) -> [usize; 2] {

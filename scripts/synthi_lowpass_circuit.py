@@ -11,10 +11,11 @@ Needs `ngspice` on the path (brew install ngspice).
   uv run scripts/synthi_lowpass_circuit.py NAME...    only these: waves, sings and sweep, whose numbers the test in circuits/tests.rs holds; response, the gain at 50 Hz and at
                                                       the cutoff along the knob; limits, how far the output goes
 """
-import pathlib, subprocess, sys, tempfile
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from math import pi, sqrt
 import numpy as np
+import spice
 
 VT, RATE = 0.02585, 96000
 CELSIUS = VT / 8.617333e-5 - 273.15
@@ -91,24 +92,9 @@ rl o 0 10k""")
 def run(knob, level, hz, cutoff, seconds, over=8, kick=0, sweep=None):
     """Volts at the output from rest, 96,000 a second; `over` steps for each. `sweep`: to which cutoff it goes, from when, and in how many seconds."""
     step = 1 / RATE / over
-    with tempfile.TemporaryDirectory() as d:
-        d = pathlib.Path(d)
-        (d / "a.cir").write_text(net(knob, level, hz, cutoff, kick, sweep) + f"""
-.control
-tran {step} {seconds} 0 {step / 2}
-linearize v(o)
-set wr_singlescale
-wrdata out.data v(o)
-quit
-.endc
-.end
-""")
-        done = subprocess.run(["ngspice", "-b", "a.cir"], cwd=d, capture_output=True, text=True)
-        if not (d / "out.data").exists(): sys.exit(done.stdout[-3000:] + done.stderr[-2000:])
-        return np.loadtxt(d / "out.data")[::over, 1]
+    return spice.run(net(knob, level, hz, cutoff, kick, sweep), f"tran {step} {seconds} 0 {step / 2}\nlinearize v(o)", "v(o)")[::over, 1]
 
-def part(y, hz):
-    return 2 * abs(np.mean(y * np.exp(-2j * pi * hz * np.arange(len(y)) / RATE)))
+def part(y, hz): return spice.part(y, hz, RATE)
 
 def waves(p):
     print("RESPONSE, volts, Hz, cutoff, and the volts at every 37th sample from the 7,200th")
@@ -148,5 +134,5 @@ def limits(p):
     print(f"a sine of 8 V: from {y.min():.2f} to {y.max():.2f} V")
 
 if __name__ == "__main__":
-    with ThreadPoolExecutor(6) as p:
+    with ThreadPoolExecutor(spice.AT_ONCE) as p:
         for name in sys.argv[1:] or ["waves", "sings", "response", "sweep", "limits"]: globals()[name](p)

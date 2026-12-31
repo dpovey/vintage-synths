@@ -1,4 +1,4 @@
-//! Made by `the_code_is_the_high_pass_circuit` in `high_pass.rs`: change that instead.
+//! Made from `high_pass.rs` by its test, with WRITE=1: change that instead.
 use synth_dsp::steps::{Written, sums::*};
 
 pub const WRITTEN: Written<1> = Written {

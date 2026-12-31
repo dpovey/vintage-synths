@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-The first is built: [Phase-Se68](phase-se68.md). The others are research and a plan only. "Size" compares the rows with each other.
+The first is built: [Phase-Se68](phase-se68.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -135,6 +135,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | Part | First needed by | Then |
 |---|---|---|
 | A lamp and its light sensors, with their lag | Uni-Vibe: built, `lamp.rs` in `synth-dsp` | LA-2A, Mu-Tron III; the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
+| A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
 | A transistor or diode clipper at double rate or more | Rat | every fuzz and overdrive; the 1176's dirt |
 | A bucket-brigade delay: a clock that sweeps, the number of stages, its filters, its noise | Electric Mistress | flangers, choruses, DM-2, Memory Man. [Chorus-R82](vintage-choruses.md) has a delay line with the chip's filters to start from |
 | A tape loop with several heads | RE-201 | Echoplex, Echorec, studio tape |

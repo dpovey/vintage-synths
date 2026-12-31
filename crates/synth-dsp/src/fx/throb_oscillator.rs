@@ -80,6 +80,14 @@ fn circuit() -> (Circuit, [In; 1], [Out; 1], Moving) {
     (c, [In::Volts(supply)], [Out::Volts(supply, hot)], Moving { pedal, knob, lamp, cancel })
 }
 
+/// With the pedal at 100 k, INTENSITY at its most and the lamp at 400 ohms.
+#[cfg(test)]
+pub(super) fn netlist() -> String {
+    let (mut c, inputs, outputs, moving) = circuit();
+    c.resize(moving.knob[0], 1.0);
+    c.netlist(&inputs, &outputs, &[SUPPLY_V])
+}
+
 pub(super) struct Oscillator {
     steps: Steps<1>,
     moving: Moving,

@@ -13,6 +13,8 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 | `Links` | the same | joins modules, with the same answer as one circuit |
 | `Steps` | `crates/synth-dsp/src/steps.rs` | a whole circuit for several voices at once, from a list of steps that is made while the plug-in runs |
 | `Linked`, `Whole`, `Together` | `crates/synth-dsp/src/bass_filter.rs` | the example: three modules, the same in one piece to test them against, and as `Steps`; `Loaded` is what Bass-R81 plays |
+| `Circuit::inductor` | `circuit.rs` | a coil, without its wire's resistance and without a core that saturates |
+| `Circuit::netlist`, `code_is_current`, `harmonics` | `crates/synth-dsp/src/bench.rs` | for tests: the circuit for ngspice, whether its generated code is current, and a tone's harmonics |
 
 ## Give a circuit its parts
 
@@ -24,11 +26,11 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
    filter 3.5 dB off. Give the ones that amplify their Early effect too, a resistor from collector to emitter of the Early voltage over the current: without it this filter rings by itself, as a stock TB-303 doesn't (F-603).
    Where nothing is near ringing but the transistors shut or run out of volts, leave it out: that resistor goes on conducting then, and made the Uni-Vibe's stages clip 0.4 dB too soon (F-658).
 5. **Test it** against the circuit in one piece, against the formula, and against a simulation that shares no code with it, as
-   [`bass_filter_circuit.py`](../scripts/bass_filter_circuit.py) is.
+   [`bass_filter_circuit.py`](../scripts/bass_filter_circuit.py) is. `scripts/spice.py` says which parts differ from the drawing's: [how to use it](building-an-effect.md#4-the-two-compared).
 6. **Say what is emptied within a sample** (`Circuit::emptied`): a capacitor that a transistor shorts. Otherwise its voltage swings from sample to sample and hard strokes sound different (F-621). To find such a place, add a microvolt to the input:
    what comes out must hardly change, as in `a_microvolt_is_not_heard`.
 7. **Let a pair that turns over within a sample charge its capacitor with the mean** (`Circuit::switched`, for `Steps`): a comparator, or an input pair with much gain in its loop. Solved only at the end of each sample, high notes lock to whole samples (F-664).
-8. **Start it at its bias.** A circuit with a supply takes seconds to charge its large capacitors, and thumps. Solve the same circuit without the capacitors once, `charge` each to the volts it would have, and call `begins_here`, so that `settle` goes back there, as `Eight` in [`voicing.rs`](../plugins/stringa74/src/voicing.rs) does.
+8. **Start it at its bias.** A circuit with a supply takes seconds to charge its large capacitors, and thumps. Solve the same circuit without the capacitors once, `charge` each to the volts it would have, and call `begins_here`, so that `settle` goes back there. `Steps::at_rest` does all of it for a circuit that rests in one place. By hand it is as `Eight` in [`voicing.rs`](../plugins/stringa74/src/voicing.rs) does.
 9. **Cut an op-amp off where nothing comes back.** Its output doesn't feel what hangs on it, so what follows is a circuit of its own. With Desk-E71's high-pass filters that saved a fifth of the rounds. Give a stage that runs out of volts `Circuit::limited`, not a diode to each supply: with diodes a quarter of the samples of loud noise weren't solved (F-672). Don't call its capacitor `emptied`, though it is far faster than a sample: that takes the treble away (F-673).
 10. **Give a node that hangs only on transistors its few picofarads.** When all of them shut, nothing else holds it, and its samples are missed. Desk-E71's ring modulators lost a third of loud noise so, and none with 6 pF and `Steps::opens_at` (F-675).
 11. **Solve once what remembers nothing.** Without a capacitor that is heard, the output depends only on the input and the knob. A test solves the circuit for a grid of both and writes a table, as [`shapes.rs`](../plugins/deske71/src/circuits/shapes.rs) does for Desk-E71's wave shapers; playing it costs a few nanoseconds a sample. Take a corner out of the table and keep its place,

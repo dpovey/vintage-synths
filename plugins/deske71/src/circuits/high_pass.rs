@@ -146,15 +146,16 @@ impl HighPass {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// For `synthi_highpass_circuit.py wiring`.
+    #[test]
+    fn netlist() {
+        let (c, inputs, high, _) = drawn();
+        synth_dsp::bench::hand_over(&c.netlist(&inputs, &[Out::Volts(high, GROUND)], &[0.0, 0.0, 0.0, 0.0, SUPPLY, -SUPPLY]));
+    }
     /// `WRITE=1` writes it anew.
     #[test]
     fn the_code_is_the_high_pass_circuit() {
-        let filter = HighPass::new(96e3);
-        let code = format!("//! Made by `the_code_is_the_high_pass_circuit` in `high_pass.rs`: change that instead.\nuse synth_dsp::steps::{{Written, sums::*}};\n\n{}", filter.net.write());
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/circuits/high_pass_code.rs");
-        if std::env::var_os("WRITE").is_some() { return std::fs::write(path, code).unwrap() }
-        assert!(code == std::fs::read_to_string(path).unwrap().replace('\r', ""), "run this test with WRITE=1");
-        for sr in [44.1e3, 48e3, 88.2e3, 96e3, 176.4e3, 192e3] { assert!(HighPass::new(2.0 * sr).net.is_written(), "{sr} Hz") }
+        synth_dsp::bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/circuits/high_pass_code.rs"), "high_pass.rs", |rate| HighPass::new(rate as f32).net);
     }
     /// Loud noise, with the knobs in steps or moving as fast as a pin's sound can.
     #[test]

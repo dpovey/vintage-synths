@@ -9,10 +9,12 @@ also has their Early effect, which ours leaves out (`early` has what that change
   uv run scripts/vibe_circuit.py            all the tables; the test in throb_tests.rs holds the numbers of `levels` and `harmonics`
   uv run scripts/vibe_circuit.py NAME...    only these: rest, gains, notches, levels, harmonics, early; and of the other half of the pedal
                                             oscillator (as drawn, and with parts changed) and lamp (as we play it: the numbers in throb_tests.rs)
+  uv run scripts/vibe_circuit.py wiring     whether the circuits that the solver plays have the same parts at the same places as those here, and the same gains
 """
-import subprocess, sys, tempfile, pathlib
-from concurrent.futures import ThreadPoolExecutor
+import sys
 import numpy as np
+import spice
+from spice import run, together
 
 # the paper's table 1: each sensor's mean and least, and how loud a stage is by way of the sensor and by way of the capacitor
 MEAN = [.405e6, .233e6, .29e6, .240e6]
@@ -58,14 +60,6 @@ Cb{n} s{n} e{n} 1u""")
     lines.append(f"C17 e4 wet 1u\nR35 dry o 100k\nR36 wet o 100k\nR37 wet v 47k\nR38 v 0 220k\nRvolume {'v' if vibrato else 'o'} 0 100k")
     return "\n".join(lines) + "\n"
 
-def run(body, control, columns):
-    with tempfile.TemporaryDirectory() as d:
-        f = pathlib.Path(d) / "a.cir"
-        f.write_text(body + f".control\nset wr_singlescale\n{control}\nwrdata {d}/out.txt {columns}\n.endc\n.end\n")
-        r = subprocess.run(["ngspice", "-b", str(f)], capture_output=True, text=True)
-        try: return np.loadtxt(f"{d}/out.txt", ndmin=2)
-        except Exception: raise SystemExit(r.stdout[-1500:] + r.stderr[-1500:])
-
 def rest():
     names = ["b1", "k1", "q2e", "b3", "e0", "c0", "g1", "e1", "c1", "g4", "e4"]
     for v in (15, 16, 17):
@@ -75,14 +69,13 @@ def rest():
 def gains():
     print("each stage at 1 kHz: by way of the sensor, by way of the capacitor, and the second over the first")
     print("measured       ", SENSOR_SIDE, CAPACITOR_SIDE, np.round(CAPACITOR_SIDE / SENSOR_SIDE, 3))
-    for split in (3.3e3, 3.9e3):
-        for gain in (100, 300, 500):
-            columns = " ".join(f"vm(e{i}) vm(c{i}) vm(g{i + 1})" for i in range(4)) + " vm(b3)"
-            d = run(net(split=split, gain=gain), "ac lin 1 1k 1k", columns)[0][1:]
-            e, k, g = d[0:12:3], d[1:12:3], d[2:12:3]
-            # the preamplifier's two sides, then three stages' two sides over their bases
-            base = np.r_[e[0], g[:3]]
-            print(f"R {split:.0f} gain {gain}: ", np.round(e / base, 3), np.round(k / base, 3), np.round(k / e, 3), f"preamplifier {e[0]:.3f}")
+    columns = " ".join(f"vm(e{i}) vm(c{i}) vm(g{i + 1})" for i in range(4)) + " vm(b3)"
+    of = [(split, gain) for split in (3.3e3, 3.9e3) for gain in (100, 300, 500)]
+    for (split, gain), d in zip(of, together(lambda split, gain: run(net(split=split, gain=gain), "ac lin 1 1k 1k", columns)[0][1:], of)):
+        e, k, g = d[0:12:3], d[1:12:3], d[2:12:3]
+        # the preamplifier's two sides, then three stages' two sides over their bases
+        base = np.r_[e[0], g[:3]]
+        print(f"R {split:.0f} gain {gain}: ", np.round(e / base, 3), np.round(k / base, 3), np.round(k / e, 3), f"preamplifier {e[0]:.3f}")
 
 def notches():
     for name, ohms in (("dark", DARK), ("mean", MEAN), ("bright", BRIGHT)):
@@ -91,12 +84,16 @@ def notches():
         print(f"notches, {name}:", ", ".join(f"{f[i]:.1f} Hz {x[i]:.1f} dB" for i in at))
 
 HERTZ = [30, 100, 300, 1000, 3000, 8000]
+def answers(ohms=MEAN, vibrato=False, **changed):
+    """How loud a small sine is at each of `HERTZ`."""
+    circuit = net(ohms, vibrato=vibrato, **changed)
+    return [y[0][1] for y in together(run, [(circuit, f"ac lin 1 {f} {f}", "vm(v)" if vibrato else "vm(o)") for f in HERTZ])]
 def levels():
     for junctions in ("", "CJE=10p CJC=3.5p"):
         for name, ohms in (("mean", MEAN), ("bright", BRIGHT)):
             print(f"dB at {HERTZ} Hz, {name}, {junctions or 'no junctions'}:")
             for vibrato in (False, True):
-                y = [run(net(ohms, junctions=junctions, vibrato=vibrato), f"ac lin 1 {f} {f}", "vm(v)" if vibrato else "vm(o)")[0][1] for f in HERTZ]
+                y = answers(ohms, vibrato, junctions=junctions)
                 print("   VIBRATO" if vibrato else "   CHORUS ", np.round(20 * np.log10(y), 2).tolist())
 
 VOLTS = [.2, .5, 1, 1.5, 2, 4]
@@ -107,19 +104,19 @@ def harmonic(volts, vibrato, hz=1000, turns=20, **changed):
     return np.abs(np.fft.rfft(np.interp(at, d[:, 0], d[:, 1])))[[turns * n for n in range(1, 6)]] / 4000
 def harmonics():
     print("a tone of 1 kHz, sensors at their mean: volts, and harmonics 2 to 5 in dB below the first")
-    with ThreadPoolExecutor(6) as pool:
-        for vibrato in (False, True):
-            for volts, x in zip(VOLTS, pool.map(lambda v: harmonic(v, vibrato), VOLTS)):
-                print(f"  {volts} V in, {'VIBRATO' if vibrato else 'CHORUS'}: {x[0]:.4f}", np.round(20 * np.log10(x[1:] / x[0]), 1).tolist())
+    of = [(volts, vibrato) for vibrato in (False, True) for volts in VOLTS]
+    for (volts, vibrato), x in zip(of, together(harmonic, of)):
+        print(f"  {volts} V in, {'VIBRATO' if vibrato else 'CHORUS'}: {x[0]:.4f}", np.round(20 * np.log10(x[1:] / x[0]), 1).tolist())
 
 def early():
     print("what the Early effect changes: dB with it less without it")
+    of = [(volts, vibrato, e) for vibrato in (False, True) for volts in (.5, 1, 2) for e in ("VAF=100", "")]
+    bent = iter(together(lambda volts, vibrato, e: 20 * np.log10(harmonic(volts, vibrato, early=e)[:3]), of))
     for vibrato in (False, True):
-        y = [[run(net(vibrato=vibrato, early=e), f"ac lin 1 {f} {f}", "vm(v)" if vibrato else "vm(o)")[0][1] for f in HERTZ] for e in ("VAF=100", "")]
+        y = [answers(vibrato=vibrato, early=e) for e in ("VAF=100", "")]
         print("   VIBRATO" if vibrato else "   CHORUS ", np.round(20 * np.log10(np.divide(*y)), 2).tolist(), "at", HERTZ, "Hz")
         for volts in (.5, 1, 2):
-            a, b = (20 * np.log10(harmonic(volts, vibrato, early=e)[:3]) for e in ("VAF=100", ""))
-            print(f"     {volts} V in: tone, 2nd and 3rd harmonic", np.round(a - b, 2).tolist())
+            print(f"     {volts} V in: tone, 2nd and 3rd harmonic", np.round(next(bent) - next(bent), 2).tolist())
 
 # a 1N4148, as the clone has, and one that drops 0.5 V at 10 uA. The original's are not known
 SIGNAL_DIODE, DIODE = "IS=4e-9 N=1.9", "IS=1e-12 N=1.2"
@@ -177,20 +174,26 @@ def oscillator():
     changes = {"as drawn": {}, "2.2 k for the two 4.7 k beside the pedal": dict(series=2.2e3), "and diodes that drop 0.5 V at 10 uA for 0.37": dict(series=2.2e3, diode=DIODE), "those diodes alone": dict(diode=DIODE), "1 k beside the pedal": dict(series=1e3), "0.57 uF for the three 1 uF": dict(farads=.57e-6),
                "1 M for the bias resistor of 2.2 M": dict(bias=1e6), "supply of 17 V": dict(supply=17), "transistors with a gain of 50": dict(gain=50)}
     jobs = [(c, pot) for c in changes.values() for pot in (100e3, 0)]
-    with ThreadPoolExecutor(6) as pool: found = list(pool.map(lambda j: turns(*j), jobs))
+    found = together(turns, jobs)
     for i, name in enumerate(changes): print(f"  {name}: {found[2 * i]}; {found[2 * i + 1]}")
 def lamp():
     """The lamp held at 400 ohms, so that only the circuit is compared."""
     print("pedal ohms, INTENSITY's travel: turns a second, the lamp's least, mean and most mA")
-    def one(job):
-        pot, knob = job
+    def one(pot, knob):
         end = 6 + 6e-4 * pot
         d = run(oscillator_net(pot, knob=knob, lamp_gain=514, **PLAYED), f"tran .5m {end} 0 .5m", "v(e) v(lamp)")
         t = np.arange(end / 2, end, 5e-4); e, x = (np.interp(t, d[:, 0], y) for y in (d[:, 1], (21 - d[:, 2]) / .4))
         m = e - e.mean(); up = np.flatnonzero((m[:-1] < 0) & (m[1:] >= 0)); at = up - m[up] / (m[up + 1] - m[up])
         x = x[up[0]:up[-1]]
         return f"  ({pot}, {knob}, {2e3 * (len(up) - 1) / (at[-1] - at[0]):.3f}, [{x.min():.2f}, {x.mean():.2f}, {x.max():.2f}]),"
-    with ThreadPoolExecutor(6) as pool: print(*pool.map(one, [(p, k) for p in (0, 1e3, 4e3, 16e3, 100e3) for k in (.3, .7, 1)]), sep="\n")
+    print(*together(one, [(p, k) for p in (0, 1e3, 4e3, 16e3, 100e3) for k in (.3, .7, 1)]), sep="\n")
+
+def wiring():
+    print("the sound path:")
+    mine = spice.ours("synth-dsp", "fx::throb::tests::netlist_of_the_sound_path")
+    spice.compare(net(early=""), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vcc"))
+    print("the oscillator, pedal at 100 k:")
+    spice.compare(oscillator_net(100e3, lamp_gain=514, **PLAYED), spice.ours("synth-dsp", "fx::throb::tests::netlist_of_the_oscillator"))
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ["rest", "gains", "notches", "levels", "harmonics", "early"]: globals()[name]()
