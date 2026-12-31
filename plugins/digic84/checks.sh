@@ -12,4 +12,4 @@ host ctlbad '{"cmd":"load","file":"f04400007020600000f7"}' | grep -q '"ok":false
 bent '220-220 24[67]-24[67] 220-220 ' run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
 host open hold 420 560 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
 host open ctl '{"cmd":"patch","name":"slow aurora"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run 1 shot target/check/digic84.png
-use Digi-C84 Dg84; has_effects 475 158 577 383
+use Digi-C84 Dg84; has_effects 475 158 1274 383

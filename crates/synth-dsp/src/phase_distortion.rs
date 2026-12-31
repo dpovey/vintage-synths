@@ -1,6 +1,38 @@
 //! Phase distortion: a cosine read from a table by a phase that runs through it unevenly, fast at first and then slowly, or the other way about. One
-//! number, the warp, goes from a sine to a saw, a square, a pulse and so on. `Chip` is NEC's µPD933 to the bit, eight lines at 40,000 samples a second,
-//! as far as the published measurements of it go; `Chip::pure` makes the same shapes without steps, at any rate.
+//! number, the warp, goes from a sine to a saw, a square, a pulse and so on. `Chip` is NEC's µPD933, eight lines at 40,000 samples a second. It is written
+//! after MAME's model of the chip, `src/devices/sound/upd933.cpp`: its tables, its rounding and its registers' meanings are from there, and it gives the same
+//! bits but for three waves, which recordings of the chip showed to be otherwise. `Chip::pure` is ours: the same shapes without steps, at any rate.
+//!
+//! What follows MAME is under its licence, BSD-3-Clause:
+//!
+//! Copyright (c) Devin Acker
+//!
+//! Redistribution and use in source and binary forms, with or without
+//! modification, are permitted provided that the following conditions are
+//! met:
+//!
+//! 1. Redistributions of source code must retain the above copyright
+//!    notice, this list of conditions and the following disclaimer.
+//!
+//! 2. Redistributions in binary form must reproduce the above copyright
+//!    notice, this list of conditions and the following disclaimer in the
+//!    documentation and/or other materials provided with the distribution.
+//!
+//! 3. Neither the name of the copyright holder nor the names of its
+//!    contributors may be used to endorse or promote products derived from
+//!    this software without specific prior written permission.
+//!
+//! THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+//! IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+//! TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+//! PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT
+//! HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+//! SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+//! TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+//! PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+//! LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+//! NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+//! SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 use std::sync::LazyLock;
 
@@ -310,7 +342,11 @@ pub struct Chip {
     noise: u32,
 }
 impl Default for Chip {
-    fn default() -> Self { Self { lines: Default::default(), last: 0, last_pure: 0.0, part: 0.0, count: 0, noise: 1 } }
+    fn default() -> Self {
+        // now rather than in the first note, which must not wait for it
+        LazyLock::force(&TABLES);
+        Self { lines: Default::default(), last: 0, last_pure: 0.0, part: 0.0, count: 0, noise: 1 }
+    }
 }
 
 impl Chip {

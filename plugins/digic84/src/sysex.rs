@@ -1,6 +1,6 @@
 //! Sound files of the original and its relatives: system-exclusive dumps of one tone, or of several in a row. A dump is the 128 bytes that the synth keeps for a
 //! tone, each sent as two half bytes, the lower one first; the later CZ-1 adds a name. A file comes from anywhere, so nothing in it is trusted: framing and sizes
-//! must be right, and values outside a parameter's range are brought into it. There is no checksum.
+//! must be right for every tone, and values outside a parameter's range are brought into it. There is no checksum.
 
 use crate::voice::scale;
 
@@ -47,43 +47,62 @@ const MAX_FILE: usize = 1 << 20;
 /// As many tones as one of the original's banks holds; a file may have more, up to this.
 const MOST: usize = 64;
 
-/// All tones in a file.
+/// Why a message gave no tone.
+enum No {
+    /// It is something else, which a file may hold too.
+    Tone(&'static str),
+    Damaged(&'static str),
+}
+
+/// All tones in a file, or none: a bank with one left out would have the others in the wrong places.
 pub fn read(file: &[u8]) -> Result<Vec<Tone>, String> {
     if file.len() > MAX_FILE { return Err("too long for a tone file".into()) }
-    let (mut tones, mut wrong) = (Vec::new(), None);
+    let (mut tones, mut other) = (Vec::new(), None);
+    // a message as long as a tone that isn't one: another maker's, or a tone with a damaged head if the rest of the file is tones
+    let mut odd = None;
     let mut rest = file;
-    while let Some(start) = rest.iter().position(|b| *b == 0xf0) {
+    loop {
+        let start = rest.iter().position(|b| *b == 0xf0);
+        // the end of a message whose start is gone
+        if rest[..start.unwrap_or(rest.len())].contains(&0xf7) { odd = odd.or(Some(tones.len() + 1)) }
+        let Some(start) = start else { break };
         rest = &rest[start + 1..];
-        let Some(end) = rest.iter().position(|b| *b >= 0x80) else {
-            wrong = wrong.or(Some("the file is cut short"));
-            break;
-        };
-        let (body, whole) = (&rest[..end], rest[end] == 0xf7);
-        rest = &rest[end..];
-        match message(body, whole) {
-            Ok(t) if tones.len() < MOST => tones.push(t),
-            Ok(_) => break,
-            Err(e) => wrong = wrong.or(Some(e)),
+        let end = rest.iter().position(|b| *b >= 0x80);
+        let body = &rest[..end.unwrap_or(rest.len())];
+        match message(body, end.map(|e| rest[e] == 0xf7)) {
+            Ok(_) if tones.len() == MOST => return Err(format!("the file has more than {MOST} tones")),
+            Ok(t) => tones.push(t),
+            Err(No::Damaged(why)) => return Err(format!("tone {}: {why}", tones.len() + 1)),
+            Err(No::Tone(why)) => {
+                other = other.or(Some(why));
+                if [2 * BYTES, 2 * (BYTES + NAME)].iter().any(|n| (n + 4..=n + 6).contains(&body.len())) { odd = odd.or(Some(tones.len() + 1)) }
+            }
         }
+        let Some(end) = end else { break };
+        rest = &rest[end + (rest[end] != 0xf0) as usize..];
     }
-    if tones.is_empty() { return Err(wrong.unwrap_or("no tone dump in the file").into()) }
+    if tones.is_empty() { return Err(other.unwrap_or("no tone dump in the file").into()) }
+    if let Some(n) = odd { return Err(format!("tone {n}: its start is damaged")) }
     for (i, t) in tones.iter_mut().enumerate().filter(|(_, t)| t.name.is_empty()) { t.name = format!("Tone {}", i + 1) }
     Ok(tones)
 }
 
-fn message(body: &[u8], whole: bool) -> Result<Tone, &'static str> {
-    let [0x44, 0, 0, channel, data @ ..] = body else { return Err("no tone dump in the file") };
-    if channel >> 4 != 7 { return Err("no tone dump in the file") }
+/// `ends` is whether the message ends as it should, or `None` if the file ends first.
+fn message(body: &[u8], ends: Option<bool>) -> Result<Tone, No> {
+    const NONE: No = No::Tone("no tone dump in the file");
+    if ends.is_none() { return Err(No::Damaged("the file is cut short")) }
+    let [0x44, 0, 0, channel, data @ ..] = body else { return Err(NONE) };
+    if channel >> 4 != 7 { return Err(NONE) }
     // to the synth it starts with 20 and a place, from the synth with 30, and some programs leave that out
     let data = match data {
         [0x20 | 0x21, _, d @ ..] if d.len() >= 2 * BYTES => d,
         [0x30 | 0x31, d @ ..] if d.len() >= 2 * BYTES => d,
         d if d.len() == 2 * BYTES || d.len() == 2 * (BYTES + NAME) => d,
-        [0x10 | 0x19 | 0x40..=0x42, ..] => return Err("the file holds something else than tones"),
-        _ => return Err("the dump is not as long as a tone"),
+        [0x10 | 0x19 | 0x40..=0x42, ..] => return Err(No::Tone("the file holds something else than tones")),
+        _ => return Err(No::Damaged("the dump is not as long as a tone")),
     };
-    if !whole || data.len() != 2 * BYTES && data.len() != 2 * (BYTES + NAME) { return Err("the dump is not as long as a tone") }
-    if data.iter().any(|b| *b > 15) { return Err("the dump is not in half bytes") }
+    if ends != Some(true) || data.len() != 2 * BYTES && data.len() != 2 * (BYTES + NAME) { return Err(No::Damaged("the dump is not as long as a tone")) }
+    if data.iter().any(|b| *b > 15) { return Err(No::Damaged("the dump is not in half bytes")) }
     let bytes: Vec<u8> = data.chunks_exact(2).map(|p| p[0] | p[1] << 4).collect();
     let (tone, name) = bytes.split_at(BYTES);
     let mut t = unpack(tone);
@@ -276,6 +295,41 @@ mod tests {
         let mut f = good;
         f.insert(50, 0);
         refused(&f, "not as long");
+    }
+
+    /// Part of a bank would put its tones in other places than they had, so it is all or nothing, and the message says where to look.
+    #[test]
+    fn a_damaged_bank_is_refused_whole() {
+        let bank = write(&(0..16).map(tone).collect::<Vec<_>>());
+        let one = bank.len() / 16;
+        let refused = |f: &[u8], n: usize| {
+            let e = read(f).expect_err("damaged");
+            assert!(e.contains(&format!("tone {n}")), "{e} / {n}");
+        };
+        for n in 1..16 {
+            for cut in [1, 5, 6, 7, 100, one - 1] { refused(&bank[..one * n + cut], n + 1) }
+        }
+        assert_eq!(read(&bank[..one * 5]).map(|t| t.len()), Ok(5));
+        // one wrong byte, anywhere in a tone: its frame, its head, its half bytes, its end
+        for n in [0, 5, 15] {
+            for (at, to) in [(0, 0x70), (1, 0x43), (2, 1), (4, 0x10), (100, 0x7f), (100, 0x90), (100, 0xf7), (100, 0xf0), (one - 1, 0), (one - 1, 0xf0)] {
+                let mut f = bank.clone();
+                f[one * n + at] = to;
+                refused(&f, n + 1);
+            }
+        }
+        let mut f = bank.clone();
+        f.remove(one * 3 + 50);
+        refused(&f, 4);
+        // what else a file may hold: other messages before, between and after, and the zeros that fill up a block
+        let mut f = vec![0xf0, 0x43, 0, 9, 0xf7];
+        f.extend(&bank[..one]);
+        f.extend([0xf0, 0x7e, 0x7f, 6, 1, 0xf7]);
+        f.extend(&bank[one..]);
+        f.extend([0; 100]);
+        assert_eq!(read(&f).map(|t| t.len()), Ok(16));
+        let many: Vec<u8> = (0..5).flat_map(|_| bank.clone()).collect();
+        assert!(read(&many).unwrap_err().contains("64"));
     }
 
     #[test]

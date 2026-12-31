@@ -75,7 +75,7 @@ Nine patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on Bas
 
 ## Chords played as hard as they go
 
-The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127; it is blank for patches that an outside sound plays. 124 patches then go over full scale, by up to
+The last column of levels.tsv is the highest sample when eight keys are struck together at velocity 127; it is blank for patches that an outside sound plays. 137 patches then go over full scale, by up to
 11.1 dB. The plug-ins send floating-point samples, so a host's fader takes that back without harm. Leaving room for it would make those
 patches too quiet to play normally.
 

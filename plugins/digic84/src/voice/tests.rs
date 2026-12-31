@@ -179,19 +179,23 @@ fn amplitude_key_follow_makes_high_notes_shorter() {
 }
 
 #[test]
-fn eight_voices_or_four_and_a_ninth_key_waits_for_a_free_one() {
+fn eight_voices_or_four_and_a_ninth_key_takes_the_next_in_turn() {
     both(|p| for (select, most) in [(Select::One, 8), (Select::OneAndTwo, 4)] {
-        let p = Patch { select, ..p };
-        let mut s = Distorted::new(SR);
-        for key in 0..most { s.note_on(50 + key, 1.0, &p) }
-        s.note_on(90, 1.0, &p);
-        run(&mut s, &p, 0.1);
-        assert_eq!(on(&s), 8);
-        assert_eq!(s.sounding(), ((1u128 << most) - 1) << 50);
-        s.note_off(51, &p);
-        s.note_on(90, 1.0, &p);
-        run(&mut s, &p, 0.1);
-        assert!(s.sounding() >> 90 & 1 == 1);
+        for porta in [false, true] {
+            let p = Patch { select, porta, ..p };
+            let mut s = Distorted::new(SR);
+            for key in 0..most { s.note_on(50 + key, 1.0, &p) }
+            let first = (0..most as usize).find(|v| *v == (s.last + 1) % most as usize).map(|v| s.voices[v].note).unwrap();
+            for (n, key) in [90, 92].into_iter().enumerate() {
+                s.note_on(key, 1.0, &p);
+                run(&mut s, &p, 0.1);
+                assert_eq!((on(&s), s.sounding().count_ones(), s.sounding() >> key & 1), (8, most as u32, 1), "{key}");
+                assert_eq!(s.sounding() >> (first + n as u8) & 1, 0, "the key struck longest ago makes way");
+            }
+            // the key that lost its voice changes nothing when it comes up
+            s.note_off(first, &p);
+            assert_eq!(s.sounding().count_ones(), most as u32);
+        }
     });
 }
 
@@ -368,4 +372,123 @@ fn a_panel_change_reaches_a_note_that_sounds() {
         run(&mut s, &q, 0.1);
         assert!((hertz(&run(&mut s, &q, 0.3)) - 440.0).abs() < 1.5);
     });
+}
+
+/// The largest step from one sample to the next.
+fn step(x: &[f32]) -> f32 { x.windows(2).fold(0.0f32, |m, w| m.max((w[1] - w[0]).abs())) }
+
+#[test]
+fn nothing_of_an_old_note_is_left_after_all_off() {
+    both(|p| for wait in 0..4 {
+        let mut slow = p;
+        slow.lines[0].amp.rates[0] = 20;
+        let mut s = Distorted::new(SR);
+        s.note_on(57, 1.0, &p);
+        run(&mut s, &p, 0.3 + 0.0007 * wait as f32);
+        s.all_off();
+        s.note_on(57, 1.0, &slow);
+        let most = run(&mut s, &slow, 0.0092)[..400].iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        assert!(most < 1e-4, "{most}");
+    });
+}
+
+/// These share the lines out anew, or change what the sound goes through. The sound goes down first, as in the original.
+#[test]
+fn a_switch_while_a_note_sounds_makes_no_click() {
+    both(|p| {
+        let paired = Patch { select: Select::OneAndTwo, ..p };
+        for (from, to, goes_on) in [
+            (p, paired, false), (paired, p, false), (p, Patch { solo: true, ..p }, false), (p, Patch { clean: !p.clean, ..p }, true), (p, Patch { clean: !p.clean, ..paired }, false),
+        ] {
+            let mut s = Distorted::new(SR);
+            s.note_on(57, 1.0, &from);
+            let before = run(&mut s, &from, 0.3051);
+            let after = run(&mut s, &to, 0.3);
+            assert!(step(&after) < 1.5 * step(&before[4800..]), "{} {}", step(&after), step(&before[4800..]));
+            let all: Vec<f32> = before[before.len() - 9..].iter().chain(&after[..9]).copied().collect();
+            assert!(step(&all) < 1.5 * step(&before[4800..]));
+            let (was, is) = (rms(&before[4800..]), rms(&after[4800..]));
+            assert!(if goes_on { (db(is) - db(was)).abs() < 0.5 } else { is == 0.0 }, "{was} {is}");
+            s.note_off(57, &to);
+            s.note_on(69, 1.0, &to);
+            let x = run(&mut s, &to, 0.4);
+            assert!((hertz(&x[9600..]) - 440.0).abs() < 1.0);
+        }
+    });
+}
+
+/// A key that comes with the switch sounds, one let go meanwhile doesn't stay, and turning the switch back at once loses nothing.
+#[test]
+fn keys_struck_during_a_switch_are_played_after_it() {
+    both(|p| {
+        let q = Patch { select: Select::OneAndTwo, ..p };
+        let mut s = Distorted::new(SR);
+        s.note_on(50, 1.0, &p);
+        run(&mut s, &p, 0.1);
+        s.note_on(69, 1.0, &q);
+        s.note_on(72, 1.0, &q);
+        run(&mut s, &q, 0.002);
+        s.note_off(72, &q);
+        run(&mut s, &q, 1.0);
+        assert_eq!((s.sounding(), on(&s)), (1 << 69, 2));
+        let mut s = Distorted::new(SR);
+        s.note_on(50, 1.0, &p);
+        run(&mut s, &p, 0.1);
+        run(&mut s, &q, 0.002);
+        s.note_on(69, 1.0, &p);
+        run(&mut s, &p, 0.1);
+        assert_eq!(s.sounding(), 1 << 69 | 1 << 50);
+    });
+}
+
+#[test]
+fn each_vibrato_starts_where_the_original_does() {
+    let cycle = |wave: u8| {
+        let v = Vibrato { on: true, wave, delay: 0, rate: 20, depth: 99 };
+        let mut s = Swing::default();
+        s.start(&v);
+        let mut x = vec![s.tick(&v)];
+        while s.phase != 0 { x.push(s.tick(&v)) }
+        x
+    };
+    let most = 3000;
+    let (triangle, up, down, square) = (cycle(0), cycle(1), cycle(2), cycle(3));
+    let half = up.len() / 2;
+    assert!(triangle[half / 2] > most * 9 / 10 && triangle[half * 3 / 2] < -most * 9 / 10);
+    assert!(up[0] < most / 10 && up[half - 2] > most * 9 / 10 && up[half + 1] < -most * 9 / 10 && up[2 * half - 2] > -most / 10, "{up:?}");
+    assert!(down[0] > most * 9 / 10 && down[half - 2] < most / 10 && down[half + 1] > -most / 10 && down[2 * half - 2] < -most * 9 / 10, "{down:?}");
+    assert!(square[0] == 0 && square[half + 1] > most * 9 / 10);
+    assert!(down[..half - 1].is_sorted_by(|a, b| a >= b) && down[half + 1..2 * half - 1].is_sorted_by(|a, b| a >= b), "{down:?}");
+}
+
+#[test]
+fn a_bend_made_in_silence_is_there_from_the_first_sample() {
+    both(|p| {
+        let p = Patch { bend_range: 12, ..p };
+        let start = |s: &mut Distorted| { s.note_on(93, 1.0, &p); hertz(&run(s, &p, 0.0072)[60..]) };
+        let mut s = Distorted::new(SR);
+        s.bend(-1.0);
+        let hz = start(&mut s);
+        assert!((hz / 880.0 - 1.0).abs() < 0.02, "{hz}");
+        s.note_off(93, &p);
+        run(&mut s, &p, 3.0);
+        assert!(s.silent());
+        s.bend(0.0);
+        run(&mut s, &p, 0.1);
+        let hz = start(&mut s);
+        assert!((hz / 1760.0 - 1.0).abs() < 0.02, "{hz}");
+    });
+}
+
+/// The pitch envelope has less and less room above high notes, and from MIDI's 120 none.
+#[test]
+fn the_pitch_envelope_stays_under_the_chip_s_highest() {
+    let mut p = sine();
+    p.lines[0].pitch = steps([99; 8], [99, 0, 0, 0, 0, 0, 0, 0], 1, 2);
+    for (key, room) in [(60, 94), (100, 74), (112, 68), (113, 56), (116, 32), (119, 8), (120, 0), (127, 0)] {
+        let mut s = Distorted::new(SR);
+        s.note_on(key, 1.0, &p);
+        run(&mut s, &p, 0.5);
+        assert_eq!(s.chip.lines[s.last].glide.now(), pitch_level(room), "{key}");
+    }
 }

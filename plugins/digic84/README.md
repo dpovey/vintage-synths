@@ -31,8 +31,8 @@ Drag a number up or down; the drawing above it follows. Its flat stretch before 
 
 ### Sound files
 
-LOAD takes the original's SysEx files (`.syx`): one tone is played, several go in the cartridge, up to 16. It reads a CZ-1's too, with the name, but not its touch settings. SAVE writes the sound on the panel. From a shell:
-`scripts/synth load FILE.syx`. A damaged file is refused. The files have no room for effects, volume, portamento, solo or bend range, and tones sent as SysEx over MIDI are ignored.
+LOAD takes the original's SysEx files (`.syx`): one tone is played, several go in the cartridge, up to 64. It reads a CZ-1's too, with the name, but not its touch settings. SAVE writes the sound on the panel. From a shell:
+`scripts/synth load FILE.syx`. A file with a damaged tone is refused whole, and the message names the tone. The format has no checksum, so a digit that is only wrong can't be noticed. The files have no room for effects, volume, portamento, solo or bend range, and tones sent as SysEx over MIDI are ignored.
 
 ## Launchkey 61
 
@@ -42,9 +42,9 @@ Faders: line 1's DCW levels 1 and 2 and rate 2, its DCA rates 1 and 2, line 2's 
 ## What differs from the original
 
 - It is in tune at A = 440 Hz; the original's crystal gives 442. Turn TUNE to +8 for that.
-- With the sustain pedal down, a new key takes the place of the oldest that only the pedal holds. A ninth key held down is silent, as on the original.
+- With the sustain pedal down, a new key takes the place of the oldest that only the pedal holds. With eight keys down, or four with two lines, a new one takes the next voice in turn, as on the original.
 - The original's TONE MIX, which plays two stored tones at once, is missing, and so are its four separate MIDI channels.
 
-How hard you press makes no difference, as on the original.
+How hard you press makes no difference, as on the original. LINE SELECT and SOLO let go of the keys you hold, also as there: the sound goes down in a hundredth of a second, and you strike them again.
 
 It is built from the service notes, the chip as others have measured it, and what the original's program does. Where the numbers come from, and how close it is: [how it is made](../../notes/digi-c84.md).

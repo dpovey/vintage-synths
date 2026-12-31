@@ -89,7 +89,8 @@ pub mod scale {
     pub fn warp_level(l: u8) -> u8 { (127 * l.min(99) as u32 / 99) as u8 }
     /// 1/16 semitone a step up to 63, then a jump to a whole tone a step: 66 is an octave.
     pub fn pitch_level(l: u8) -> u8 { let l = l.min(99); if l < 64 { l } else { l + 4 } }
-    /// What the settings of the two key follows, 0 to 9, are worth.
+    /// What the settings of the two key follows, 0 to 9, are worth. Not measured: a sound file has these bytes beside the settings, and the descriptions of the
+    /// format list them (notes/digi-c84.md); the original's program has the same.
     pub const AMP_FOLLOW: [u8; 10] = [0, 8, 17, 26, 36, 47, 58, 69, 82, 95];
     pub const WARP_FOLLOW: [u8; 10] = [0, 31, 44, 57, 70, 83, 96, 110, 146, 255];
     /// Numbers from 0 to 100 that double every 16: how long, how fast and how deep.
@@ -162,7 +163,7 @@ impl Swing {
                 if first { up } else { -up }
             }
             1 => if first { along } else { along - 0xff },
-            2 => if first { -along } else { 0xff - along },
+            2 => if first { 0xff - along } else { -along },
             _ => if first { 0 } else { 0xff },
         };
         (x.abs() * depth >> 8 << 2) * x.signum()
@@ -194,10 +195,14 @@ pub struct Distorted {
     swing: Swing,
     bend: f32,
     wheel: f32,
-    /// What bend and vibrato add to all.
-    moved: i32,
-    /// The patch that the lines were set from.
+    /// What the vibrato adds to all.
+    swung: i32,
+    /// The patch that the lines were set from, and that sounds until a switch is made.
     made: Option<Patch>,
+    /// Keys and pedal that came while the sound goes down for a switch.
+    waiting: Vec<Event>,
+    /// From 1 to 0 for a switch, and back up.
+    gain: f32,
     sample_rate: f64,
     tick: f64,
     output: Output,
@@ -213,13 +218,24 @@ pub struct Distorted {
     volume: synth_dsp::Smooth<1>,
 }
 
+#[derive(Clone, Copy)]
+enum Event { On(u8, f32), Off(u8), Pedal(bool) }
+/// Seconds for the sound to go down before a switch: about as long as the original damps its lines.
+const FADE: f32 = 0.008;
+/// A long line of events during a switch is played at once rather than lost.
+const WAITING: usize = 64;
+
 /// One line at its loudest is an eighth of what the converter takes. With this a line alone comes to half of full scale, and most chords stay below it with
 /// the volume at three quarters.
 const OUTPUT: f32 = 4.0;
 /// Quieter than this the output counts as silent.
 const SILENT: f32 = 1e-6;
+/// With all lines at rest, what is left of the last note may be cut off below this, 67 dB under full scale at the highest volume.
+const FAINT: f32 = 1e-4;
 
 fn paired(p: &Patch) -> bool { p.select.paired() }
+/// Whether the lines are shared out in another way, for which the original lets go of every key.
+fn shared_anew(a: &Patch, b: &Patch) -> bool { a.solo != b.solo || paired(a) != paired(b) }
 /// The lines of a voice.
 fn lines(p: &Patch, v: usize) -> std::ops::Range<usize> { if paired(p) { 2 * v..2 * v + 2 } else { v..v + 1 } }
 fn count(p: &Patch) -> usize { match (p.solo, paired(p)) { (true, _) => 1, (_, true) => LINES / 2, _ => LINES } }
@@ -258,8 +274,8 @@ impl Distorted {
                 l.warp.go(scale::warp_rate(e.rates[k]), warp_level(to.max(least) as u8), down, holds || last);
             }
             _ => {
-                // high notes can't rise as far: the chip has no pitches above
-                let most = if note < 36 { 127 } else { 102 - (note.min(113) - 36) / 2 };
+                // high notes can't rise as far: half the way to the chip's highest pitch, and near it less by half a semitone a key
+                let most = match note { ..36 => 127, 36..106 => 102 - (note - 36) / 2, _ => (8 * (113 - note)).max(0) };
                 let to = if last { 0 } else { (scale::pitch_level(e.levels[k]) as i32).min(most) };
                 l.glide.go(scale::pitch_rate(e.rates[k]), pitch_level(to as u8), down, holds || last);
             }
@@ -332,7 +348,8 @@ impl Distorted {
     }
     fn retune(&mut self, p: &Patch, line: usize) {
         let tune = CONCERT + (p.tune.0 * SEMI as f32 / 100.0).round() as i32;
-        let pitch = (self.running[line].at + self.moved + tune).clamp(0, 0x7100);
+        let bend = (self.bend * p.bend_range as f32 * SEMI as f32).round() as i32;
+        let pitch = (self.running[line].at + self.swung + bend + tune).clamp(0, 0x7100);
         self.chip.lines[line].set_pitch(2 * pitch);
     }
 
@@ -391,14 +408,15 @@ impl Distorted {
         for line in lines(p, v) { self.release(p, line) }
     }
 
-    /// The voice for a key: the next one in turn that is free, or with portamento the first, then the one that only the pedal has held longest. With all keys
-    /// down there is none, as on the original.
-    fn free(&self, p: &Patch, note: u8) -> Option<usize> {
+    /// The voice for a key: the next one in turn that is free, or with portamento the first; then the one that only the pedal has held longest; and with all
+    /// keys down the next in turn, as on the original.
+    fn voice_for(&self, p: &Patch, note: u8) -> usize {
         let n = count(p);
         let same = (0..n).find(|&v| self.voices[v].key != Key::Up && self.voices[v].note == note);
         let from = if p.porta { 0 } else { self.last + 1 };
         same.or_else(|| (0..n).map(|i| (from + i) % n).find(|&v| self.voices[v].key == Key::Up))
             .or_else(|| (0..n).filter(|&v| self.voices[v].key == Key::Pedal).min_by_key(|&v| self.voices[v].since))
+            .unwrap_or((self.last + 1) % n)
     }
 
     /// Everything off at once, for a change of how the lines are shared out.
@@ -412,13 +430,46 @@ impl Distorted {
         self.last = 0;
     }
 
-    /// Brings what sounds up to date with the panel.
-    fn prepare(&mut self, p: &Patch) {
-        if self.made == Some(*p) { return }
-        if let Some(was) = self.made {
-            if was.solo != p.solo || paired(&was) != paired(p) { self.cut() }
-            if was.clean != p.clean { self.clear() }
+    /// Whether the sound has to go down before this patch can be played.
+    fn switching(&self, p: &Patch) -> bool { self.made.is_some_and(|was| was.clean != p.clean || shared_anew(&was, p)) }
+    /// Brings what sounds up to date with the panel, unless that has to wait for the sound to go down: then it is `false`.
+    fn prepare(&mut self, p: &Patch) -> bool {
+        if self.switching(p) {
+            if !self.resting() || self.tail > FAINT { return false }
+            self.switch(p);
         }
+        self.update(p);
+        self.catch_up(p);
+        true
+    }
+    /// The sound is down: shares the lines out anew, or sends them another way.
+    fn switch(&mut self, p: &Patch) {
+        if self.made.is_some_and(|was| shared_anew(&was, p)) { self.cut() }
+        self.clear();
+        // what is held goes on from nothing, and what is struck now is whole
+        self.gain = if self.resting() { 1.0 } else { 0.0 };
+        self.update(p);
+        self.catch_up(p);
+    }
+    /// Plays what came in the meantime.
+    fn catch_up(&mut self, p: &Patch) {
+        for i in 0..self.waiting.len() {
+            match self.waiting[i] {
+                Event::On(note, velocity) => self.press(note, velocity, p),
+                Event::Off(note) => self.let_go(note, p),
+                Event::Pedal(on) => self.tread(on, p),
+            }
+        }
+        self.waiting.clear();
+    }
+    /// Plays an event now, or after the switch that is under way.
+    fn event(&mut self, e: Event, p: &Patch) {
+        if self.waiting.len() == WAITING { self.switch(p) }
+        self.waiting.push(e);
+        self.prepare(p);
+    }
+    fn update(&mut self, p: &Patch) {
+        if self.made == Some(*p) { return }
         self.made = Some(*p);
         for line in 0..LINES {
             if !self.chip.lines[line].on { continue }
@@ -443,8 +494,7 @@ impl Distorted {
         if self.tick < 1.0 { return }
         self.tick -= 1.0;
         // the wheel switches the vibrato on, as MIDI's controller 1 does there
-        let swing = if p.vibrato.on || self.wheel >= 0.5 { self.swing.tick(&p.vibrato) } else { 0 };
-        self.moved = swing + (self.bend * p.bend_range as f32 * SEMI as f32).round() as i32;
+        self.swung = if p.vibrato.on || self.wheel >= 0.5 { self.swing.tick(&p.vibrato) } else { 0 };
         for line in 0..LINES {
             if !self.chip.lines[line].on { continue }
             let r = &mut self.running[line];
@@ -455,6 +505,7 @@ impl Distorted {
 
     fn clear(&mut self) {
         self.output.reset();
+        self.second = None;
         self.resample.reset();
         self.decimate.reset();
         self.late.iter_mut().for_each(|l| l.held.fill(0.0));
@@ -481,8 +532,10 @@ impl Engine for Distorted {
             swing: Swing::default(),
             bend: 0.0,
             wheel: 0.0,
-            moved: 0,
+            swung: 0,
             made: None,
+            waiting: Vec::with_capacity(WAITING),
+            gain: 1.0,
             sample_rate: sr,
             tick: 0.0,
             output: Output::default(),
@@ -497,49 +550,9 @@ impl Engine for Distorted {
         }
     }
 
-    fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
-        self.prepare(p);
-        if self.voices.iter().all(|v| v.key == Key::Up) { self.swing.start(&p.vibrato) }
-        self.clock += 1;
-        if p.solo {
-            let held = self.stack.key_down();
-            self.stack.on(note, velocity);
-            self.voices[0] = Voice { key: Key::Down, note, since: self.clock };
-            self.legato(p, note, held);
-        } else if let Some(v) = self.free(p, note) {
-            self.last = v;
-            self.voices[v] = Voice { key: Key::Down, note, since: self.clock };
-            self.strike(p, v, note, p.porta);
-        }
-    }
-
-    fn note_off(&mut self, note: u8, p: &Patch) {
-        self.prepare(p);
-        if p.solo {
-            self.stack.off(note);
-            self.follow(p);
-            return;
-        }
-        for v in 0..count(p) {
-            if self.voices[v].key == Key::Down && self.voices[v].note == note {
-                if self.pedal { self.voices[v].key = Key::Pedal } else { self.stop(p, v) }
-            }
-        }
-    }
-
-    fn pedal(&mut self, on: bool, p: &Patch) {
-        self.prepare(p);
-        self.pedal = on;
-        self.stack.pedal(on);
-        if on { return }
-        if p.solo {
-            self.follow(p);
-            return;
-        }
-        for v in 0..count(p) {
-            if self.voices[v].key == Key::Pedal { self.stop(p, v) }
-        }
-    }
+    fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) { self.event(Event::On(note, velocity), p) }
+    fn note_off(&mut self, note: u8, p: &Patch) { self.event(Event::Off(note), p) }
+    fn pedal(&mut self, on: bool, p: &Patch) { self.event(Event::Pedal(on), p) }
 
     fn bend(&mut self, v: f32) { self.bend = v }
     fn wheel(&mut self, v: f32) { self.wheel = v }
@@ -547,6 +560,14 @@ impl Engine for Distorted {
     fn all_off(&mut self) {
         self.cut();
         self.clear();
+        // a pedal that has moved stays where it is
+        for e in self.waiting.drain(..) {
+            if let Event::Pedal(on) = e {
+                self.pedal = on;
+                self.stack.pedal(on);
+            }
+        }
+        self.gain = 1.0;
     }
 
     fn latency(&self, _: &Patch) -> f32 {
@@ -555,6 +576,10 @@ impl Engine for Distorted {
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
         self.prepare(p);
+        // until a switch is made, the patch before it
+        let mut now = self.made.unwrap_or(*p);
+        let mut switching = self.switching(p);
+        let fade = 1.0 / (FADE * self.sample_rate as f32);
         if self.silent() {
             if self.tail != 0.0 { self.clear() }
             left.fill(0.0);
@@ -564,6 +589,11 @@ impl Engine for Distorted {
         let mut tail = 0.0f32;
         let twice = 2.0 * self.sample_rate;
         for (l, r) in left.iter_mut().zip(right) {
+            if switching && self.gain <= 0.0 {
+                self.switch(p);
+                (now, switching) = (*p, false);
+            }
+            let p = &now;
             let x = if p.clean {
                 let [a, b] = std::array::from_fn(|_| {
                     self.clock(p, twice);
@@ -588,7 +618,11 @@ impl Engine for Distorted {
                 }
                 self.resample.read()
             };
-            let x = self.late[p.clean as usize].next(x);
+            let mut x = self.late[p.clean as usize].next(x);
+            if switching || self.gain < 1.0 {
+                self.gain = (self.gain + if switching { -fade } else { fade }).clamp(0.0, 1.0);
+                x *= self.gain * self.gain * (3.0 - 2.0 * self.gain);
+            }
             tail = tail.max(x.abs());
             *l = x * self.volume.next(&[p.volume.powi(3) * OUTPUT])[0];
             *r = *l;
@@ -603,6 +637,49 @@ impl Engine for Distorted {
 }
 
 impl Distorted {
+    fn press(&mut self, note: u8, velocity: f32, p: &Patch) {
+        if self.voices.iter().all(|v| v.key == Key::Up) {
+            self.swing.start(&p.vibrato);
+            self.swung = 0;
+        }
+        self.clock += 1;
+        if p.solo {
+            let held = self.stack.key_down();
+            self.stack.on(note, velocity);
+            self.voices[0] = Voice { key: Key::Down, note, since: self.clock };
+            self.legato(p, note, held);
+        } else {
+            let v = self.voice_for(p, note);
+            self.last = v;
+            self.voices[v] = Voice { key: Key::Down, note, since: self.clock };
+            self.strike(p, v, note, p.porta);
+        }
+    }
+    fn let_go(&mut self, note: u8, p: &Patch) {
+        if p.solo {
+            self.stack.off(note);
+            self.follow(p);
+            return;
+        }
+        for v in 0..count(p) {
+            if self.voices[v].key == Key::Down && self.voices[v].note == note {
+                if self.pedal { self.voices[v].key = Key::Pedal } else { self.stop(p, v) }
+            }
+        }
+    }
+    fn tread(&mut self, on: bool, p: &Patch) {
+        self.pedal = on;
+        self.stack.pedal(on);
+        if on { return }
+        if p.solo {
+            self.follow(p);
+            return;
+        }
+        for v in 0..count(p) {
+            if self.voices[v].key == Key::Pedal { self.stop(p, v) }
+        }
+    }
+
     /// One voice for all keys: with the portamento on, a key that comes before the last is let go only moves the pitch.
     fn legato(&mut self, p: &Patch, note: u8, held: bool) {
         if held && p.porta && lines(p, 0).all(|i| self.chip.lines[i].on && self.running[i].next.is_none()) {
