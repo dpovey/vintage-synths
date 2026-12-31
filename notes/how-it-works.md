@@ -1,0 +1,64 @@
+# How each synth works: the articles
+
+One article for each original that a synth here is based on: how its circuits work, what makes it special, its history, with sources. The trial is the
+TB-303, in [`learn/bassr81`](../learn/bassr81/article.html); `node learn/build.mjs bassr81` makes the page. The steps as a diagram:
+[how-it-works-flow.html](how-it-works-flow.html) (download it and open it in a browser).
+
+## What an article has
+
+| Part | Rule |
+|---|---|
+| Lead, facts, contents | as an encyclopedia has them; the article is about the original, not the plug-in |
+| What makes it special | three or four things, each linked to the circuit that does it |
+| Circuits | our own drawing of the service manual's, one for each block. Touch a part to read what it does and change it; touch a wire to see its voltage |
+| Hear the drawings | a phrase calculated from the drawings, with the reader's changes |
+| History | only what a source that we opened says. Quotes are short and exact |
+| Where the sources disagree | what each says, what we took, what decided it, and whether it is settled or open |
+| How ours differs, how it was checked | including what was not checked |
+| References | numbered, by first use, with the page where one is needed |
+
+No scans, pictures or passages from a manual: facts and our own drawings only.
+
+## What keeps it true
+
+- **The drawing is the netlist.** Connections follow from where wires touch, so what is seen is what is calculated. `learn/checks/faults.mjs` finds loose ends, shorts and words on top of each other.
+- **Two simulators.** The page's own solver is compared with ngspice (`learn/checks/against_ngspice.mjs`).
+- **The manual's test points.** Its adjustment section says what a technician should measure. The drawing must give that.
+- **Calculated numbers aren't typed.** `claims.mjs` works them out, and the build puts them in the text. `CHECK=1` fails if they are out of date.
+- **The build fails** on a reference that isn't defined or isn't used, and on a link that goes nowhere.
+- **A second reader** compares each drawing with the scan, and each sentence with its source.
+
+The trial shows why the last three matter. The scan prints two resistors at a tenth of what the test points need, and leaves out which supply a knob is on. A sentence of ours had credited a value to a source that prints the other one.
+
+## Three kinds of synth
+
+| Kind | What the circuit part shows | Which |
+|---|---|---|
+| **Drawn** | every block that makes the sound, from its parts | Bass-R81 (done), Drum-R80, Drum-K79, Mono-K78, String-A74, Grid-E71, Desk-E71, Mono-M70, Phase-Se68, Phase-Cm74, Chorus-R82 |
+| **Chips in the middle** | one voice from its parts; a filter or oscillator chip is drawn from its data sheet, or as what is published of it, and marked so | Duo-A78, Quad-R78, Octa-R81, Octa-Ob80, Mono-R82, Poly-R82, Poly-S78, Twin-Y77, Table-P82 |
+| **Digital** | the algorithm as a diagram that runs, sample by sample; then the converters and filters from their parts | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80 |
+
+Wire-Om75, Talk-E76, Talk-E77, Tape-70 and Pitch-Ev75 come last: parts of their circuits aren't published or their plug-ins aren't of one machine. Frankensynth-26 has no original.
+
+## Order
+
+Sizes are relative to the trial, which was an L because it included the engine: the next one like it is an M.
+
+| Step | Articles | Why then | Size each | What could go wrong |
+|---|---|---|---|---|
+| 1 | TR-808 | the service notes describe the circuits, and our plug-in already sounds from its parts. Ten small circuits, so good for learning | M | many short drawings; noise sources need a random input |
+| 2 | MS-20, Solina, KR-55 | schematics are among our sources; much is already read | M | the MS-20's early filter is on Korg's own chip, whose inside isn't drawn |
+| 3 | Synthi A and Synthi 100 | one article for the shared modules, one for the desk | L | the Synthi 100's drawings are incomplete |
+| 4 | Jupiter-4, Jupiter-8, OB-Xa, Odyssey | one voice each, chips as blocks | M | potted modules in the Odyssey |
+| 5 | Minimoog, Prophet-5, Juno-60, SH-101 | the best known, so worth waiting for good scans: find and check those first | M | [circuit-solver.md](circuit-solver.md) lists no schematic for them among our sources |
+| 6 | DX7, D-50, LinnDrum, DMX, Fairlight CMI, PPG Wave | needs a second kind of figure: an algorithm that runs | L for the first, then M | custom chips known only from outside |
+| 7 | CS-80, the effects, the rest | the CS-80 has the most parts of all | L | custom chips |
+
+## Where it goes
+
+Each article gets a page on the website beside the synth's own, linked from it as "How it works". It goes up with a release, like all else there. The page is one file of about 300 KB that needs no server. `site/build.py` doesn't know about it yet.
+
+## Not decided
+
+- Whether the articles replace the plug-ins' own [schematic pages](schematics.md). Those are drawn from the plug-in's code; these from the manual. For now they stay apart.
+- Whether to fit the articles with sound clips of our plug-in beside the calculated sound.

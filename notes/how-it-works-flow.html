@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From sources to an article on how a synth works</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>Done in the trial</span><span><i style="color:var(--unk)"></i>Not yet</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 776 330" role="group" aria-label="Sources lead to drawings, which are calculated and compared with the manual's test points; what fails goes back to the drawing. Then the article is written, built, read by Dean and put on the website with a release"></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const N=[["find", "Find sources", "manual, analyses, history", 0, 0, "Sources were collected per plug-in, for what the plug-in needed.", "The service manual, published analyses, interviews and tests from the time. Each one is opened and read; one that can't be opened isn't cited.", "Names of the original; notes/findings.md", "A list of sources, with what each is good for", "No source, no sentence"], ["draw", "Redraw the circuits", "circuits.js", 1, 0, "Only Drum-R80's snare is drawn, from the plug-in's code.", "Each block of the manual's schematic, as parts with places and wires with points. What touches is joined.", "The scan of the schematic", "Drawings that are netlists", "faults.mjs: loose ends, shorts, words that cover something. A second reader compares with the scan"], ["solve", "Calculate", "solver.js", 2, 0, "The plug-ins solve circuits in Rust; a reader sees none of it.", "The page solves the drawing itself, every part, in the background. So a changed part changes the curves.", "The netlist; knobs; changed parts", "Voltages at every wire; sound", "ngspice gets the same netlist and must give the same curves"], ["test", "Compare with the manual's test points", "claims.mjs", 2, 1, "Done for some plug-ins, in their tests.", "The adjustment section says what a technician should measure. If the drawing gives something else, the reading or the print is wrong: look again.", "Voltages; the manual's figures", "Values decided, with the evidence", "In the trial this settled two resistors and a supply"], ["write", "Write the article", "article.html", 1, 1, "The plug-in's README says what the plug-in does.", "About the original, short. Numbers and references are filled in by the build. Disagreements get their own section: what each says, what we took, why.", "Sources; decided values; calculated numbers", "The article's text", "doc-review; every quote and figure compared with its source by a second reader"], ["build", "Build the page", "build.mjs", 1, 2, "site/build.py makes the synth's page from its README.", "One file with text, drawings, solver and fonts.", "Text, drawings, claims.json, references.json", "One HTML file", "Fails on a reference or link that is missing, or an old number. A browser test touches parts, wires and knobs on a phone and a desktop"], ["dean", "Dean reads it", "", 2, 2, "", "Reads, touches, says what is too much or too dry.", "The page", "Changes, or yes", "For the first article of each kind at least"], ["site", "Website", "with a release", 3, 2, "A page for each synth, with a synth to play.", "A page “How it works” beside it.", "The page", "What readers see", "Goes up only with a release"]],E=[["find", "draw"], ["draw", "solve"], ["solve", "test"], ["test", "draw"], ["find", "write"], ["test", "write"], ["write", "build"], ["build", "dean"], ["dean", "site"]],P={"find": [8, 30], "draw": [200, 30], "solve": [392, 30], "test": [392, 130], "write": [200, 136], "build": [200, 240], "dean": [392, 240], "site": [584, 240]},D={"find>draw": "M176 59H200", "draw>solve": "M368 59H392", "solve>test": "M476 88V130", "test>draw": "M392 146H380V100H300V88", "find>write": "M92 88V165H200", "test>write": "M392 172H368", "write>build": "M284 194V240", "build>dean": "M368 269H392", "dean>site": "M560 269H584"},short={"test": "Manual’s test points"},later=['dean','site'],W=168,H=58;
+const g=document.getElementById('g'),p=document.getElementById('p');
+let h='<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs>';
+for(const [a,b] of E) h+=`<path class="e${a=='test'&&b=='draw'?' maybe':''}" data-a="${a}" data-b="${b}" marker-end="url(#a)" d="${D[a+'>'+b]}"/>`;
+for(const n of N){const [x,y]=P[n[0]],k=later.includes(n[0])?'unk':'ok';h+=`<g class="n" tabindex="0" role="button" aria-pressed="false" data-k="${n[0]}"><rect class="b" x="${x}" y="${y}" width="${W}" height="${H}" rx="6"/><rect class="bar ${k}" x="${x}" y="${y}" width="4" height="${H}"/><text class="t" x="${x+12}" y="${y+(n[2]?25:34)}">${short[n[0]]??n[1]}</text><text class="s" x="${x+12}" y="${y+43}">${n[2]}</text></g>`}
+g.innerHTML=h;
+function show(k){const n=N.find(n=>n[0]==k),f=later.includes(k);for(const e of g.querySelectorAll('.n'))e.setAttribute('aria-pressed',e.dataset.k==k);for(const e of g.querySelectorAll('.e'))e.classList.toggle('on',e.dataset.a==k||e.dataset.b==k);
+p.innerHTML=`<h2>${n[1]}</h2><p class="st ${f?'unk':'ok'}">${f?'Not yet':'Done in the trial'}</p><div class="two"><div><h3>Before</h3><p>${n[5]||'–'}</p></div><div><h3>For the articles</h3><p>${n[6]}</p></div></div><div class="two"><div><h3>In</h3><p>${n[7]}</p></div><div><h3>Out</h3><p>${n[8]}</p></div></div><div class="miss"><h3>Check</h3><p>${n[9]}</p></div>`}
+g.addEventListener('click',e=>{const n=e.target.closest('.n');if(n)show(n.dataset.k)});
+g.addEventListener('keydown',e=>{const n=e.target.closest('.n');if(n&&(e.key=='Enter'||e.key==' ')){e.preventDefault();show(n.dataset.k)}});
+show('test');
+</script>
+</body>
+</html>
