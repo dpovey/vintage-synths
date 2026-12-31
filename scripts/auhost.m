@@ -148,8 +148,8 @@ static void pump(double s) {
 }
 // Waits for what has to happen, however busy the computer is, and gives up only when it surely never will.
 static void until(const char *what, BOOL (^happened)(void)) {
-  NSDate *t = [NSDate dateWithTimeIntervalSinceNow:30];
-  while (!happened()) { if (t.timeIntervalSinceNow < 0) { fprintf(stderr, "waited 30 s for %s\n", what); exit(1); } pump(.005); }
+  NSDate *t = [NSDate dateWithTimeIntervalSinceNow:120];
+  while (!happened()) { if (t.timeIntervalSinceNow < 0) { fprintf(stderr, "waited 120 s for %s\n", what); exit(1); } pump(.005); }
 }
 // The editor reads the mouse and the keyboard at the start of a pass, so what was sent before it counts from then on.
 static void look(int n) { long to = passes + n; until("the editor", ^{ return (BOOL)(passes >= to); }); }

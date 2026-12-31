@@ -170,10 +170,11 @@ steps $A$E$C$A 4     set Arpeggio=3 set Hold=1 set 'Arpeggio Clock=4' play 0 $ch
 steps $A$A$C$C$E 5   set Arpeggio=1 set 'Arpeggio Clock=4' tempo 70.3125 play 0 $chord
 steps $A$A$C$C$E 5   set Arpeggio=1 set 'Arpeggio Clock=2' $chord
 }
+export SYNTH_TIMEOUT=60
 # waits until the synth in process $pid can be reached; then $s speaks to it
 answers() {
-  local end=$((SECONDS + 30)); s=(scripts/synth --to $pid)
-  until $s get cutoff >/dev/null 2>&1; do kill -0 $pid && ((SECONDS < end)) || { echo "FAIL no synth in process $pid"; exit 1; }; sleep .1; done
+  local end=$((SECONDS + 120)); s=(scripts/synth --to $pid)
+  until $s get cutoff >/dev/null 2>&1; do kill -0 $pid && ((SECONDS < end)) || { echo "FAIL no synth in process $pid"; kill $pid; exit 1; }; sleep .1; done
 }
 poly() {
 use Poly-S78 Po78
@@ -195,7 +196,7 @@ got=$(levels ctlbad '{"cmd":"notes","on":[60]}' run .1 ctl '{"cmd":"notes","on":
 host open click 1079 27 rclick 390 162 shot target/check/list.png
 expect 'Cutoff = 0.3300' open click 1079 27 click 390 243 click 480 60 get Cutoff
 # the command-line tool against a synth running in real time, for as long as the tool needs
-target/auhost $DYLIB $SUB live 60 > target/check/live.txt 2>&1 & local pid=$!
+target/auhost $DYLIB $SUB live 900 > target/check/live.txt 2>&1 & local pid=$!
 answers
 $s patch "warm pad"; $s set cutoff=0.7 track=Full fx_chorus=On fx_chorus_mix=0.3 fx_echo_time='250 ms'; $s play "60+64:.3:.1 67:.2:~ 72:.2"
 rm -f target/check/saved.json; $s save target/check/saved.json; for x in '"cutoff": 0.7' '"fx_chorus": 1.0' '"fx_chorus_mix": 0.3' '"fx_echo_time": 0.25'; do grep -q "$x" target/check/saved.json; done
@@ -1468,6 +1469,7 @@ turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu
 collect() {
   local r=$? pid out
   for pid out in $answers; do wait $pid || true; cat $out; grep -q '^ok' $out || r=1; done
+  finish $sysparams[pid]   # a synth that a failed check has left playing
   exit $r
 }
 ids=()

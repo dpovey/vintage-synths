@@ -27,10 +27,10 @@ Vp5_3 p5_3 0 5.333333333
 TOP, BOTTOM, BOW, RESET, RISE = 10.835, 5.343, 0.029, 10e-6, 2.3e-6   # as in oscillator.rs
 
 def spice(name, body, step, seconds, probes, limit=170):
-    """Runs a deck: the times, and each probe."""
+    """Runs a deck, for so many seconds of processor time at the most: the times, and each probe."""
     OUT.mkdir(parents=True, exist_ok=True); (OUT / f'{name}.txt').unlink(missing_ok=True)
     (OUT / f'{name}.cir').write_text(f'* {name}\n{MODELS}{body}\n.control\ntran {step} {seconds} 0 {step}\nset wr_singlescale\nset wr_vecnames\nwrdata {name}.txt {" ".join(probes)}\nquit\n.endc\n.end\n')
-    r = subprocess.run(['ngspice', '-b', f'{name}.cir'], cwd=OUT, capture_output=True, text=True, timeout=limit)
+    r = subprocess.run(['/bin/sh', '-c', f'ulimit -t {limit}; exec ngspice -b "$0"', f'{name}.cir'], cwd=OUT, capture_output=True, text=True)
     if not (OUT / f'{name}.txt').exists(): sys.exit(f'{name}: {r.stdout[-600:]} {r.stderr[-600:]}')
     return np.loadtxt(OUT / f'{name}.txt', skiprows=1).T
 
