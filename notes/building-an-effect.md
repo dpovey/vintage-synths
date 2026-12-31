@@ -142,7 +142,7 @@ Every circuit so far has the same tests; copy them from [`throb_tests.rs`](../cr
 Lamps, light sensors, a coil's core. Fit them to a measurement, from several starts, and keep some of the measurement out of the fit: if that agrees too, the model is more than a curve through points. Say which was fitted and which wasn't.
 
 ```sh
-scripts/fxmatch.py fit wah heel=scripts/measured/wah-heel.txt --hold toe=scripts/measured/wah-toe.txt --free henries=0.3:0.8 loss=10:100
+scripts/fxmatch.py fit wah heel=scripts/measured/wah-heel.txt --hold toe=scripts/measured/wah-toe.txt --free coil=0.3:0.8 loss=1e4:1e6
 ```
 
 What may move is any argument of `net`. It says which of them the points don't settle.

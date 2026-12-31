@@ -203,8 +203,10 @@ def apart(mine, same):
     far = np.abs(np.maximum(x, -80) - np.maximum(y, -80))[np.maximum(x, y) > -60].max(initial=0)
     turned = ["the tone is upside down"] if (mine[0] * np.conj(same[0])).real < 0 else []
     # against the tone, so that neither a delay nor being upside down counts twice
-    a, b = (h[1:5] / (h[0] / abs(h[0])) ** np.arange(2, 6) for h in (mine, same))
-    for n, p, q in zip(range(2, 6), a * (1 if not turned else (-1.) ** np.arange(1, 5)), b):
+    # up to the 10th and 10 kHz: above that the solver's steps turn them too
+    n = np.arange(2, max(5, min(10, len(same) // 2)) + 1)
+    a, b = (h[n - 1] / (h[0] / abs(h[0])) ** n for h in (mine, same))
+    for n, p, q in zip(n, a * (1 if not turned else (-1.) ** (n - 1)), b):
         if min(abs(p), abs(q)) > .003 * abs(same[0]) and (p * np.conj(q)).real < 0: turned.append(f"harmonic {n} is turned the other way, as if it bent on the other side")
     return abs(float(db(abs(mine[0]) / abs(same[0])))), float(far), turned
 def drive(a):
@@ -295,22 +297,31 @@ def fit(a):
     if not settled: print(f"that is more than {a.within:g} dB: with these parts free the drawing doesn't make these points, so the values below mean little")
     # how far each may go, the others following it, before the fit is a tenth of a dB worse
     def reach(i, side):
-        now = x
-        for step in np.log([1.03, 1.06, 1.1, 1.15, 1.25, 1.5, 2, 3, 5]):
-            to_be = x[i] + side * step
-            if not low[i] <= to_be <= high[i]: return high[i] if side > 0 else low[i]
-            put = lambda y: np.insert(y, i, to_be)
+        now, good = x, 0
+        def worse(step):
+            nonlocal now
+            put = lambda y: np.insert(y, i, x[i] + side * step)
             rest = np.delete(now, i)
             if len(rest): rest = least_squares(lambda y: misses(put(y), to), np.clip(rest, np.delete(low, i) + 1e-9, np.delete(high, i) - 1e-9), bounds=(np.delete(low, i), np.delete(high, i)), diff_step=3e-3, max_nfev=15).x
+            if rms(put(rest), to) > best + .1: return True
             now = put(rest)
-            if rms(now, to) > best + .1: return to_be
-        return to_be
+            return False
+        end = high[i] - x[i] if side > 0 else x[i] - low[i]
+        for step in [*(s for s in np.log([1.01, 1.03, 1.1, 1.25, 1.5, 2, 3, 5]) if s < end), end]:
+            if worse(step): break
+            good = step
+        else: return x[i] + side * end
+        for _ in range(3):
+            middle = (good + step) / 2
+            if worse(middle): step = middle
+            else: good = middle
+        return x[i] + side * good
     ends = iter(spice.together(reach, [(i, side) for i in range(len(names)) for side in (-1, 1)]))
     for i, n in enumerate(names):
         span = [next(ends), next(ends)] + [y[i] for miss, y in found if miss < best + .1]
         a0, a1 = np.exp(min(span)), np.exp(max(span))
         said = f"anything from {spice.short(a0)} to {spice.short(a1)} does as well, to a tenth of a dB"
-        if a1 / a0 > 1.35: said = "NOT SETTLED by these points: " + said; settled = False
+        if a1 / a0 > 1.35 or min(span) < low[i] + 1e-6 or max(span) > high[i] - 1e-6: said = "NOT SETTLED by these points: " + said; settled = False
         if not low[i] + .01 < x[i] < high[i] - .01: said += "; it is at the end of where it may go"; settled = False
         print(f"{n} {spice.short(np.exp(x[i]))}: {said}")
     if sum(miss < best + .1 for miss, _ in found) < 2: settled = False; print("only one start got there: try more, with --starts")

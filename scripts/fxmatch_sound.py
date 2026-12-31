@@ -79,7 +79,10 @@ def levels(x, rate):
 
 def compared(dry, wet, other, rate):
     """`wet` against `other`, both in step: the gain between them, and dB by band, by how loud the dry sound is there and by time, with that gain taken out. None where nothing is to be heard."""
-    (d, _), (w, w_hiss), (o, o_hiss) = (levels(x, rate) for x in (dry, wet, other))
+    (d, d_hiss), (w, w_hiss), (o, o_hiss) = (levels(x, rate) for x in (dry, wet, other))
+    # noise that was sent in loud is the sound itself
+    sent = d_hiss & (d > d.max() - 40)
+    w_hiss, o_hiss = w_hiss & ~sent, o_hiss & ~sent
     # what is 60 dB below the loudest of its octave, or 80 below the loudest of all, isn't looked at
     heard = lambda y, hiss: ~hiss & (y > y.max(1, keepdims=True) - 60) & (y > y.max() - 80)
     use = heard(w, w_hiss) | heard(o, o_hiss)
@@ -93,6 +96,9 @@ def compared(dry, wet, other, rate):
     gain = 10 * np.log10((10 ** (o / 10))[:, playing].sum() / (10 ** (w / 10))[:, playing].sum())
     shared = float(np.median([np.median(row[u]) for row, u in zip(off, use) if u.sum() > 5] or [0]))
     off = off - shared
+    # hiss against hiss counts only where ours has more
+    for row, u, both in zip(off, use, w_hiss & o_hiss & playing & (o > o.max() - 80)):
+        if both.sum() > 5 and np.median(row[both]) > 6: u |= both
     hissing = [int(b) for b, h in zip(BANDS, w_hiss) if h[playing].mean() > .5]
     def over(which): return [float(np.median(row[u & which])) if (u & which).sum() > 5 else None for row, u in zip(off, use)]
     everywhere = np.ones(len(loud), bool)
@@ -137,7 +143,7 @@ def pair(a):
     if ours:
         ours, turns = zip(*[step(dry, y, rate, f"ours with peaks of {v:g} V" if a.unit else "ours") for y, v in zip(ours, volts)])
     dry, wet, *ours = where_all_play(dry, wet, *ours)
-    alone, turned = compared(dry, wet, dry, rate), False
+    alone, turned, unknown = compared(dry, wet, dry, rate), False, False
     if ours:
         found = [compared(dry, wet, y, rate) for y in ours]
         best = int(np.argmin([f["rms"] for f in found]))
@@ -146,8 +152,14 @@ def pair(a):
             all_alike = np.ptp([f["rms"] for f in found]) < .3
             print(f"below: {volts[best]:g} V" + ("; but it makes no difference, so nothing here says how loud it went in" if all_alike else "; the best is the last that was tried, so try further" if best in (0, len(found) - 1) else ""))
         f = found[best]
-        turned = upside is not None and turns[best] is not None and upside != turns[best]
+        # a distorted sound is more like another distorted one than like the dry one, so the two against each other can say what neither says against that
+        _, straight, clear = delay(wet, ours[best], rate)
+        if clear >= 2: turned = straight
+        elif upside is not None and turns[best] is not None: turned = upside != turns[best]
+        else: unknown = True
+        if a.levels_kept: f["rms"] = float(np.hypot(f["rms"], f["shared"]))
         print(f"ours against the real one: {f['rms']:.1f} dB rms off over all bands and moments; the dry sound itself would be {alone['rms']:.1f} off" + (". But ours is UPSIDE DOWN against it" if turned else ""))
+        if unknown: print("can't tell whether ours is upside down against it")
         if f["rms"] > .8 * alone["rms"]: print("so ours is hardly nearer to it than no effect at all")
     else:
         # what the unit does: the real one over the dry sound
@@ -161,8 +173,10 @@ def pair(a):
     print(f"dB by which {'ours has more than the real one' if ours else 'the real one has more than the dry sound'}\n" + f"  {'octave round Hz':15}" + "".join(f"{b:7}" for b in BANDS[:len(f['bands'])]))
     print(row("all", f["bands"]))
     for name, x in {**f["level"], **f["time"]}.items(): print(row(name, x))
+    few = sum(v is not None for v in f["bands"]) < 3
+    if few: print("can't tell: fewer than three octaves could be compared")
     if f["same"] > .8: print("the sound dies away all the time, so what comes from being soft and what from being late can't be told apart here")
-    return a.within is None or (f["rms"] <= a.within and not turned)
+    return a.within is None or (f["rms"] <= a.within and not turned and not few)
 
 # ---- movement
 
@@ -207,7 +221,10 @@ def folded(t, y, hz, which=None):
     turns = t * hz
     moment = (turns % 1 * MOMENTS).astype(int)
     use = np.ones(len(t), bool) if which is None else turns.astype(int) % 2 == which
-    m = np.array([[np.median(e[(moment == k) & use]) for k in range(MOMENTS)] for e in y])
+    # where a turn is a round number of hops, some moments are never looked at
+    seen = np.array([k for k in range(MOMENTS) if ((moment == k) & use).any()])
+    if not len(seen): return np.full((len(y), MOMENTS), np.nan)
+    m = np.array([np.interp(range(MOMENTS), seen, [np.median(e[(moment == k) & use]) for k in seen], period=MOMENTS) for e in y])
     return m - m.mean(1, keepdims=True)
 
 def match(ours, real):
@@ -240,7 +257,9 @@ def move(a):
     if dry is not None: dry, *got = where_all_play(dry, *[step(dry, x, sr, name)[0] for x, name in zip(got, ("the real one", "ours"))])
     f = partials(got[0] if dry is None else dry, sr)
     if len(f) < 5: sys.exit(f"only {len(f)} partials stand apart, and 5 are needed: a chord or a low note that rings on")
-    low = max(.05, 3 / (min(map(len, got)) / sr - .4))
+    long = min(map(len, got)) / sr - .4
+    if long < 1: sys.exit("too short: it takes 1.4 s, and three turns")
+    low = max(.05, 3 / long)
     print(f"partials at {np.round(f).astype(int).tolist()} Hz")
     known = []
     for x, name in zip(got, ("the real one", "ours")):
@@ -251,7 +270,7 @@ def move(a):
         if steady and dry is not None:
             # strings that beat do it with the dry sound too, and an effect that only bends changes how deep they beat
             t, own = movement(dry, sr, f)
-            if rms(folded(t, own, hz, 1) - folded(t, own, hz, 0)) < STEADY * rms(folded(t, own, hz)):
+            if rms(folded(t, own, hz)) > rms(y) / 4 and rms(folded(t, own, hz, 1) - folded(t, own, hz, 0)) < STEADY * rms(folded(t, own, hz)):
                 steady = False
                 print(f"  but the dry sound repeats at that speed too, by {rms(folded(t, own, hz)):.1f} dB: can't tell whether the effect moves or the strings beat")
         known.append((hz, y, steady))
