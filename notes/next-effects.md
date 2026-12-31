@@ -138,7 +138,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | A lamp and its light sensors, with their lag | Uni-Vibe: built, `lamp.rs` in `synth-dsp` | LA-2A, Mu-Tron III; the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
 | An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the Tube Screamer, the MXR Distortion + |
 | A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
-| A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `fx/rat.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |
+| A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `oversample.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |
 | A bucket-brigade delay: a clock that sweeps, the number of stages, its filters, its noise | Electric Mistress | flangers, choruses, DM-2, Memory Man. [Chorus-R82](vintage-choruses.md) has a delay line with the chip's filters to start from |
 | A tape loop with several heads | RE-201 | Echoplex, Echorec, studio tape |
 | A transformer | Pultec | Neve, Fairchild, LA-2A |
