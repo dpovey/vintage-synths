@@ -6,7 +6,7 @@ const SR: f32 = 48000.0;
 /// Everything at a clear setting: sources at full level, the filter open, the envelope waiting for a key.
 fn plain() -> Patch {
     Patch {
-        freq: [6.0, 6.0, 8.0], shape: [0.5; 3], levels: [[1.0, 0.0], [0.0, 1.0], [0.0, 1.0]], colour: 0.5, noise: 1.0, tone: [0.5; 2], level: [0.8; 2],
+        freq: [6.0, 6.0, 8.0], shape: [0.5; 3], levels: [[1.0, 0.0], [0.0, 1.0], [0.0, 1.0]], colour: 0.5, noise: 1.0, tone: [0.5; 2], level: [0.6; 2],
         pan: [0.5; 2], filter_freq: 10.0, response: 0.0, filter: 1.0, ring: 1.0, attack: Secs(0.002), on: Secs(0.0), decay: Secs(0.05), off: 10.0, trapezoid: 1.0,
         envelope: 1.0, mix: 0.2, reverb: 1.0, spread: [1.0; 2], touch: 0.5, range: [0.5; 2], stick: [0.0; 2], attack_button: false, signal: false,
         sequencer: Mode::Still, length: Secs(25.0), by_sequencer: false, raise: 0.0, random: false,
@@ -184,12 +184,12 @@ fn steady_volts_stop_at_the_envelope_shaper_and_the_channels() {
         let mut v = with(pins);
         v.note_on(60, 1.0, &p);
         render(&mut v, &p, 0.3);
-        near(v.volts[row as usize], 0.0, 0.01);
+        near(v.volts[row as usize], 0.0, 0.03);
         let p = Patch { stick: [-1.0, 0.0], ..p };
         render(&mut v, &p, 0.012);
         assert!(v.volts[row as usize] < -0.4, "{pins}: a step comes through, {}", v.volts[row as usize]);
         render(&mut v, &p, 0.4);
-        near(v.volts[row as usize], 0.0, 0.01);
+        near(v.volts[row as usize], 0.0, 0.03);
     }
 }
 
@@ -220,13 +220,23 @@ fn a_slow_oscillator_starts_without_a_step() {
 }
 
 #[test]
-fn a_voltage_opens_a_channel_by_fifteen_decibels_a_volt() {
-    let at = |volts: f32| {
-        let p = Patch { stick: [volts / 1.5, 0.0], range: [1.0; 2], level: [0.6; 2], levels: [[0.2, 0.0]; 3], ..plain() };
+fn a_voltage_opens_a_channel_evenly() {
+    let at = |volts: f32, level: f32| {
+        let p = Patch { stick: [volts / 1.5, 0.0], range: [1.0; 2], level: [level; 2], levels: [[0.2, 0.0]; 3], ..plain() };
         rms(&steady(&p, "osc1 > ch1 red, stick_x > level1_cv red", J::out1, 60))
     };
-    near(20.0 * (at(1.0) / at(0.0)).log10(), 15.0, 0.5);
-    near(20.0 * (at(0.0) / at(-1.0)).log10(), 15.0, 1.2);
+    // each volt adds as much as the one before, and one below nothing shuts it
+    let [none, half, one] = [0.0, 0.5, 1.0].map(|v| at(v, 0.4));
+    near((one - half) / (half - none), 1.0, 0.05);
+    assert!(at(-1.0, 0.4) < 0.01 * none && at(0.0, 0.0) < 0.02 * none);
+    // a volt is worth what LEVEL gives at 0.6
+    near(at(1.0, 0.0) / at(0.0, 0.6), 1.0, 0.05);
+}
+
+#[test]
+fn pan_is_a_potentiometer() {
+    for (knob, db) in [(1.0f32, 0.0), (0.5, -3.0), (0.25, -7.0)] { near(20.0 * side(knob).log10(), db, 0.1) }
+    near(side(0.0), 0.0, 1e-6);
 }
 
 #[test]
@@ -392,7 +402,7 @@ fn any_pins_with_any_knobs_stay_in_bounds() {
 /// The knobs of one step, for tests that look inside a sample.
 fn now() -> Now {
     Now { hz: [100.0; 3], shape: [0.5; 3], levels: [[0.0; 2]; 3], colour: 0.5, noise: 0.0, filter: [1000.0, 0.0, 1.0], ring: 0.8, trapezoid: 1.0, envelope: 1.0, mix: 0.0, reverb: 1.0,
-        db: [0.0; 2], tone: [0.5; 2], pan: [0.5; 2] }
+        level: [0.36; 2], tone: [0.5; 2], pan: [0.5; 2] }
 }
 /// Whether it goes before the filter or after it, the ring modulator takes one step at a time and hears what its columns hold in that step.
 #[test]

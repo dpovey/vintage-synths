@@ -53,6 +53,9 @@ running unless you hold a key.
   for a key or the ATTACK button instead, and a held
   key keeps it on. A signal goes in at the ENVELOPE column and comes out in the ENVELOPE SIGNAL row; TRAPEZOID is the envelope as a voltage.
 - **REVERBERATION** is two springs. MIX does nothing below 2.
+- **NOISE:** COLOUR takes the treble away to the left, down to a rumble, and the bass to the right. The two **output filters** do the same for the channels.
+- **OUTPUT CHANNELS:** a voltage in CH. 1 or 2 LEVEL adds to the knob, as much loudness for each volt; 1 V is worth LEVEL at 6. For a sound that is shut until the voltage comes, turn LEVEL down to 0. Loud sounds still get through a little then, as in
+  the original. The two CHANNEL rows of the matrix carry the sound behind the output filter.
 - **KEYBOARD:** PITCH SPREAD at 5 gives the oscillators an octave for an octave. DYNAMICS is a voltage while a key is held, larger for harder keys. A pin
   from it to CH. 1 LEVEL plays the channel
   without the envelope.
@@ -89,6 +92,6 @@ and reverberation MIX. In a host, the MK2's ninth fader [has to be learned](../.
 - **Pins add up.** In the original, each further pin in a column weakens the others, unless the matrix has been fitted with buffers.
 - **Ours:** silence until the first touch, the held key that keeps the envelope on, velocity, and the sequence starting with the song.
 
-Ranges and most levels are from the maker's handbook and service notes, and [the filter](../../notes/gride71.md#the-filter-part-by-part), [the ring modulator](../../notes/gride71.md#the-ring-modulator-part-by-part) and [the oscillators' waves](../../notes/gride71.md#the-oscillators-part-by-part) are calculated from the parts in its circuit diagrams. The ring modulator passes no steady voltages, so it can't turn a control voltage over. RESPONSE does most between 4 and 6.5, and from about 5.7 the filter sings by itself. It hasn't been
+Ranges and most levels are from the maker's handbook and service notes, and [the filter](../../notes/gride71.md#the-filter-part-by-part), [the ring modulator](../../notes/gride71.md#the-ring-modulator-part-by-part) [the oscillators' waves](../../notes/gride71.md#the-oscillators-part-by-part), [the noise's COLOUR](../../notes/gride71.md#the-noise) and [the output channels](../../notes/gride71.md#the-output-channels-part-by-part) are calculated from the parts in its circuit diagrams. The ring modulator passes no steady voltages, so it can't turn a control voltage over. RESPONSE does most between 4 and 6.5, and from about 5.7 the filter sings by itself. It hasn't been
 compared with a real unit, but for [a recording of a VCS3](../../notes/recordings.md#grid-e71-and-the-vcs3) whose settings aren't known: a ladder of diodes fits its slope. [How the matrix works](../../notes/matrix.md). [Desk-E71](../deske71/README.md) is the full Synthi 100. Where the numbers come from:
 [findings](../../notes/findings.md#grid-e71-based-on-the-ems-synthi-a).
