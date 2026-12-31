@@ -55,3 +55,67 @@ fn a_reset_leaves_the_choppers_charged() {
         assert!((10.0 * (again / first).log10()).abs() < 1.0, "{c:?}: {again} after {first}");
     }
 }
+/// Nothing in them swings from sample to sample: a microvolt more on the pulse changes no stroke by more than a millivolt.
+#[test]
+fn a_microvolt_is_not_heard() {
+    let half = Knob::new(0.5);
+    let sound = Sound { level: [Knob::new(1.0); CHANNELS], bass_tone: half, bass_decay: half, cymbal_tone: half, cymbal_decay: half, open_decay: half, ..Default::default() };
+    let rest = Kit::new(96e3);
+    for c in [Ch::Bass, Ch::Bell, Ch::Cymbal, Ch::OpenHat, Ch::ClosedHat] {
+        for volts in [2.0, 4.4, 9.0, 14.4] {
+            let mut kits = [rest.clone(), rest.clone()];
+            let awake = std::array::from_fn(|i| i == c as usize);
+            for (kit, more) in kits.iter_mut().zip([0.0, 1e-6]) { kit.hit(c, volts + more, &sound); }
+            let mut off = 0.0f32;
+            for _ in 0..9600 { let [a, b] = kits.each_mut().map(|k| k.next(&sound, &awake)[c as usize]); off = off.max((a - b).abs()); }
+            assert!(off < 1e-3, "{c:?} at {volts} V: {off} V");
+        }
+    }
+}
+
+/// What each costs, and why: sums in a sample, in every round and at the end, bending parts, and how many rounds it takes.
+#[test]
+#[ignore = "a tool"]
+fn sums() {
+    let sr = 96e3f32;
+    let half = Knob::new(0.5);
+    let sound = Sound { level: [Knob::new(1.0); CHANNELS], bass_tone: half, bass_decay: half, cymbal_tone: half, cymbal_decay: half, open_decay: half, ..Default::default() };
+    let rest = Kit::new(sr);
+    macro_rules! tell { ($c:expr, $field:ident) => {
+        let awake = std::array::from_fn(|i| i == $c as usize);
+        let mut kit = rest.clone();
+        kit.hit($c, 14.4, &sound);
+        let (mut rounds, mut most) = ([0usize; 4], 0);
+        let n = (0.4 * sr) as usize;
+        for i in 0..n { kit.next(&sound, &awake); let r = kit.$field.all.steps.rounds; rounds[(i * 4 / n).min(3)] += r; most = most.max(r); }
+        let mut kit = rest.clone();
+        kit.hit($c, 14.4, &sound);
+        let start = std::time::Instant::now();
+        for _ in 0..n { kit.next(&sound, &awake); }
+        let cost = start.elapsed().as_secs_f64() / 0.4 * 100.0;
+        println!("{:?}: sums {:?}, {} parts; rounds {:.2?}, at most {most}, {} strayed; {cost:.1} %", $c, rest.$field.all.steps.count(), rest.$field.all.steps.bending(), rounds.map(|r| r as f64 / n as f64 * 4.0), kit.$field.all.steps.strayed);
+    } }
+    let start = std::time::Instant::now();
+    let mut kit = rest.clone();
+    for _ in 0..38400 { kit.next(&sound, &[false; CHANNELS]); }
+    println!("nothing awake: {:.1} %", start.elapsed().as_secs_f64() / 0.4 * 100.0);
+    tell!(Ch::Bass, bass);
+    tell!(Ch::Bell, bell);
+    tell!(Ch::Cymbal, cymbal);
+    tell!(Ch::OpenHat, open);
+    tell!(Ch::ClosedHat, closed);
+}
+/// One voice for 24 s of sound, `VOICE` by its number: to count cycles with `/usr/bin/time -l`, which other work on the computer changes less than the time.
+#[test]
+#[ignore = "a tool"]
+fn long() {
+    let half = Knob::new(0.5);
+    let voice: usize = std::env::var("VOICE").map_or(99, |v| v.parse().unwrap());
+    let sound = Sound { level: [Knob::new(1.0); CHANNELS], bass_tone: half, bass_decay: half, cymbal_tone: half, cymbal_decay: half, open_decay: half, ..Default::default() };
+    let mut kit = Kit::new(96e3);
+    let awake = std::array::from_fn(|i| i == voice);
+    for _ in 0..60 {
+        if let Some(c) = Ch::ALL.get(voice) { kit.hit(*c, 14.4, &sound); }
+        for _ in 0..38400 { std::hint::black_box(kit.next(&sound, &awake)); }
+    }
+}

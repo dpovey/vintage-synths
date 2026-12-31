@@ -450,3 +450,57 @@ fn a_switched_pair_starts_at_rest() {
     for _ in 0..96_000 { steps.process() }
     assert!((steps.output(0)[0] - rest[0]).abs() < 1e-5 && (steps.output(1)[0] - rest[1]).abs() < 1e-5, "{:?}", steps.output(0));
 }
+
+/// A diode that a square wave switches, whose edges fall within samples: with each edge counted for its share the capacitor fills as it does with steps fifty times as fine. It has to be slow against a sample, as when in the sample an edge came isn't told.
+#[test]
+fn an_edge_counts_for_its_share_of_a_sample() {
+    let (hz, high) = (5431.0, 0.37);
+    let make = |sr: f64| {
+        let mut c = Circuit::default();
+        let (input, a, b) = (c.source(), c.node(), c.node());
+        c.resistor(input, a, 1e3);
+        c.diode(a, b, 2.5e-9, 0.045);
+        c.capacitor(b, GROUND, 330e-9);
+        c.resistor(b, GROUND, 47e3);
+        Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(b, GROUND)], sr).unwrap()
+    };
+    // for how much of the time from `t` on, `h` long, the wave is high
+    let share = |t: f64, h: f64| {
+        let sum = |t: f64| { let x = t * hz; x.floor() * high + x.fract().min(high) };
+        ((sum(t + h) - sum(t)) / (h * hz)).clamp(0.0, 1.0)
+    };
+    // 0: as `shared` does it; 1: at the voltage in the middle; 2: whole samples
+    let play = |sr: f64, how: usize| -> Vec<f64> {
+        let mut s = make(sr);
+        let by = (sr / SR).round() as usize;
+        (0..(0.02 * sr) as usize).filter_map(|i| {
+            let on = share(i as f64 / sr, 1.0 / sr);
+            match how {
+                0 => s.shared([0], [([5.0], on), ([0.0], 1.0 - on)]),
+                _ => { s.input(0, 0, if how == 1 { 5.0 * on } else { 5.0 * on.round() }); s.process() }
+            }
+            assert_eq!(s.missed, 0);
+            (i % by == by - 1).then(|| s.output(0)[0])
+        }).collect()
+    };
+    let is = play(50.0 * SR, 0);
+    let mut last = 0.0;
+    let [shared, middle, whole] = [0, 1, 2].map(|how| {
+        let y = play(SR, how);
+        let off = (y.iter().zip(&is).map(|(a, b)| (a - b).powi(2)).sum::<f64>() / is.len() as f64).sqrt();
+        let mean = y.iter().zip(&is).skip(is.len() / 2).map(|(a, b)| a - b).sum::<f64>() / (is.len() / 2) as f64;
+        last = y[y.len() - 1];
+        println!("{how}: off by {:.2} mV, on average by {:+.2}, of {last:.2} V", off * 1e3, mean * 1e3);
+        (off, mean.abs())
+    });
+    assert!(shared.0 < 7e-3 && shared.1 < 2e-3 && shared.0 < 0.7 * middle.0.min(whole.0), "{shared:?}, {middle:?}, {whole:?}");
+    // an edge between samples, or none, is what `process` does
+    let (mut a, mut b) = (make(SR), make(SR));
+    for i in 0..500 {
+        let x = (i / 7 % 2) as f64;
+        a.shared([0], [([5.0], x), ([0.0], 1.0 - x)]);
+        b.input(0, 0, 5.0 * x);
+        b.process();
+        assert_eq!(a.output(0), b.output(0));
+    }
+}
