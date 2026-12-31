@@ -6,7 +6,7 @@ terms were read at their source on 28 Dec 2026.
 | | Mac | Windows |
 |---|---|---|
 | Formats | Audio Unit, VST3, the app | VST3, the app |
-| Processor | one universal file: Apple silicon and Intel | x64 |
+| Processor | a file for Apple silicon and one for Intel | x64 |
 | System | macOS 15 and later; the files allow macOS 11 | Windows 11; the files allow Windows 10 |
 | Installer | `.pkg` | Inno Setup `.exe` |
 | Installs | every synth and effect, or the ones and formats you choose; for everyone or one user | the same |
@@ -94,7 +94,7 @@ The logo is Steinberg's own file, [unchanged](https://github.com/steinbergmedia/
 
 ## Mac
 
-- **Intel:** include it. It built without changes and only makes the files larger. It has an end date: [macOS 26 is the
+- **Intel:** an installer of its own, since 0.4.0. Dean decides when it ends, by [the download counts](one-button-release.md#reading-the-counts). Intel Macs are ending themselves: [macOS 26 is the
   last for Intel](https://developer.apple.com/documentation/macos-release-notes/macos-26_4-release-notes), and Rust already
   gives Intel Macs [its second level of support](https://doc.rust-lang.org/nightly/rustc/platform-support.html).
 - **Oldest macOS:** the files are marked for macOS 11, the oldest Rust supports on Apple silicon. We have run only macOS
@@ -109,8 +109,8 @@ The logo is Steinberg's own file, [unchanged](https://github.com/steinbergmedia/
   Applications.
 - **App:** it plays sound and reads MIDI, and needs no microphone permission while it records nothing. It opens every panel under the hardened runtime that
   notarisation requires, without any exception to it.
-- **Uninstalling:** a `.pkg` has no uninstaller, so ours puts `Uninstall.command` beside the app. It goes by the installer's records, removes only what is
-  still ours, and keeps the record of anything it could not remove.
+- **Uninstalling:** a `.pkg` has no uninstaller, so ours puts `Uninstall.command` beside the app. It goes by `Installed.txt`, a list that our installer writes, and by
+  macOS's records for versions up to 0.3.0. It removes only what is still ours, and keeps the list if it could not remove something.
 - **Rescanning:** Logic checks a plug-in again when its version changes. The installer restarts Apple's plug-in registry, as `bundle.sh` does. Other hosts
   rescan at start or from their settings; none was tried.
 
