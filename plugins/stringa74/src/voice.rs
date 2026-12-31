@@ -2,7 +2,7 @@
 //! the lowest key, a fade-in for the strings, and the ensemble. No key ever takes another's place.
 
 use crate::Patch;
-use crate::voicing::{GROUPS, eight, four};
+use crate::voicing::{Eight, GROUPS, four};
 use std::f32::consts::TAU;
 use synth_dsp::Smooth;
 use synth_dsp::circuit::Filter;
@@ -56,6 +56,8 @@ const PLAIN: f32 = 1.12;
 const BEND: f32 = 2.0;
 const VIBRATO_HZ: f32 = 5.8;
 const VIBRATO: f32 = 0.35;
+/// So long after the last key has closed nothing is calculated any more.
+const REST_S: f32 = 0.25;
 
 /// How long a key sounds after it is let go.
 pub fn tail_s(sustain: f32) -> f32 {
@@ -112,7 +114,7 @@ pub struct Strings {
     bass_spike: [f32; 2],
     bass_filter: LowPass,
     /// The 8' filters without and with the horn's parts.
-    eight: [Filter<GROUPS, 2>; 2],
+    eight: [Eight; 2],
     four: Filter<GROUPS, 1>,
     horn: bool,
     low_cut: HighPass,
@@ -157,7 +159,7 @@ impl Engine for Strings {
             bass_env: 0.0,
             bass_spike: [0.0; 2],
             bass_filter: LowPass::new(BASS_FILTER.0, BASS_FILTER.1, sr2),
-            eight: [eight(false, sr2), eight(true, sr2)],
+            eight: [Eight::new(false, sr2), Eight::new(true, sr2)],
             four: four(sr2),
             horn: false,
             low_cut: Default::default(),
@@ -205,7 +207,7 @@ impl Engine for Strings {
         self.held()
     }
     fn silent(&self) -> bool {
-        self.idle_s > 0.25
+        self.idle_s > REST_S
     }
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
@@ -228,8 +230,8 @@ impl Engine for Strings {
         let bass_to = if low != 0 { (1.0, BASS_IN_S) } else if self.hush_bass { (BASS_OUT_TO, CLOSE_S[0]) } else { (BASS_OUT_TO, BASS_OUT_S) };
         self.idle_s = if self.open != 0 || self.bass_env > 0.0 { 0.0 } else { self.idle_s + dt };
         let resting = self.silent();
-
-        let brass = if p.horn { HORN } else { on(p.trumpet, TRUMPET) };
+        // Many keys leave the brass's large capacitors off their rest, for seconds. Unheard, but it must not end in a step.
+        let brass = if self.idle_s > 0.1 { 0.0 } else if p.horn { HORN } else { on(p.trumpet, TRUMPET) };
         let goal = [
             on(p.viola, VIOLA), on(p.violin, VIOLIN), brass, on(p.contrabass, BASS), on(p.cello, BASS), p.bass * p.bass, p.crescendo,
             OUTPUT * p.volume * p.volume, on(!p.modulation, PLAIN), on(p.modulation, 1.0), on(p.output, 1.0),
@@ -237,6 +239,7 @@ impl Engine for Strings {
         if resting {
             // the clock and the sweeps run on; there is nothing else to hear
             self.clock.advance(2 * n);
+            if self.idle_s - dt <= REST_S { self.eight.iter_mut().for_each(Eight::settle) }
             self.smooth = Smooth::new(sr);
             left.fill(0.0);
             right.fill(0.0);

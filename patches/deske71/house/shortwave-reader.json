@@ -50,10 +50,10 @@
     "osc10_freq": 0,
     "osc10_tri": 0.5,
     "reverb1_mix": 1,
-    "out2_level": 0.586,
-    "out3_level": 0.586,
+    "out2_level": 0.599,
+    "out3_level": 0.599,
     "out1_pan": 0.5,
     "out2_pan": 0.4,
-    "out1_level": 0.786
+    "out1_level": 0.799
   }
 }

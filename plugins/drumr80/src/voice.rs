@@ -3,7 +3,7 @@
 use crate::kit::{CHANNELS, Channel, Kit, Sound};
 use synth_dsp::{
     Smooth,
-    accent::audio_taper,
+    taper::audio_taper,
     arp::Transport,
     overload,
     rhythm::{Drummer, Part, Rhythm},

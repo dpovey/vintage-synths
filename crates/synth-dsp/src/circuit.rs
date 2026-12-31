@@ -25,6 +25,10 @@ pub struct Circuit {
     /// Its two inputs and its output.
     pub(crate) amplifiers: Vec<(Node, Node, Node)>,
     pub(crate) sources: Vec<Node>,
+    /// Its two nodes, its henries, and the capacitor that stands for it: see `inductor`.
+    pub(crate) inductors: Vec<(Node, Node, f64, usize)>,
+    /// The kind, the nodes and the model of each diode and transistor, for a netlist.
+    pub(crate) known: Vec<(&'static str, Vec<Node>, String)>,
     taps: Vec<(&'static str, Node)>,
 }
 
@@ -40,14 +44,36 @@ impl Circuit {
     pub fn capacitors(&self) -> usize {
         self.capacitors.len()
     }
+    /// The nodes of capacitor `i`.
+    pub fn ends(&self, i: usize) -> (Node, Node) {
+        (self.capacitors[i].0, self.capacitors[i].1)
+    }
     pub fn capacitor(&mut self, a: Node, b: Node, farads: f64) {
         self.capacitors.push((a, b, farads));
+    }
+    /// A coil, without its wire's resistance: put that in series. A capacitor of its own stands for it, whose voltage is the coil's current in milliamperes, so
+    /// it counts as one, and `capacitors` tells which. It doesn't saturate. As in any circuit, a coil straight across a source or another coil has no
+    /// steady state.
+    pub fn inductor(&mut self, a: Node, b: Node, henries: f64) {
+        const GM: f64 = 1e-3;
+        let inside = self.node();
+        self.inductors.push((a, b, henries, self.capacitors.len()));
+        self.capacitor(inside, GROUND, henries * GM * GM);
+        // the voltage across it charges the capacitor, and the capacitor's voltage draws the current
+        for (node, gm) in [(a, GM), (b, -GM)] {
+            self.transistors.push((node, inside, GROUND, -gm));
+            self.transistors.push((inside, node, GROUND, gm));
+        }
     }
     /// Says that something changes the charge between these two nodes within a sample, as a transistor does that shorts it. The trapezoidal rule, which is
     /// right for all else, then swings from sample to sample, and a transistor there amplifies the swing until the sound is another one. So the capacitors
     /// between them step by one that only follows (backward Euler).
     pub fn emptied(&mut self, a: Node, b: Node) {
         self.emptied.push((a, b));
+    }
+    /// The same for every capacitor: to let a circuit come to rest in few long steps.
+    pub fn all_emptied(&mut self) {
+        self.emptied = self.capacitors.iter().map(|c| (c.0, c.1)).collect();
     }
     /// How capacitor `i` steps. With `k` for this, it conducts `g`, `k` times its farads by the sample rate, and after a sample at `v` volts its state is
     /// `k g v` less `k - 1` times what it was. 2 is the trapezoidal rule, 1 backward Euler.
@@ -280,6 +306,40 @@ mod tests {
             let got = gain(&mut f, hz, 96000.0);
             assert!((got / want - 1.0).abs() < 0.01, "{hz}: {got} {want}");
         }
+    }
+
+    /// A coil and a capacitor with a resistor, between two nodes that both move: where it turns and how sharp it is, by the textbook. And its direct current.
+    #[test]
+    fn a_coil_rings_with_a_capacitor() {
+        let (l, farads, wire, load) = (0.5, 10e-9, 15.0, 33e3);
+        let mut c = Circuit::default();
+        let (input, a, mid, b) = (c.source(), c.node(), c.node(), c.node());
+        c.resistor(input, a, load);
+        c.inductor(a, mid, l);
+        c.resistor(mid, b, wire);
+        c.capacitor(a, b, farads);
+        c.resistor(b, GROUND, load);
+        let mut f = c.build([input], [a, b], 192_000.0);
+        let w0 = 1.0 / (l * farads).sqrt();
+        for hz in [100.0, 1000.0, w0 / std::f64::consts::TAU, 3500.0] {
+            let w = std::f64::consts::TAU * hz;
+            // coil with its wire beside the capacitor
+            let (re, im) = (1.0 - w * w * l * farads, w * wire * farads);
+            let (x, y) = ((wire * re + w * l * im) / (re * re + im * im), (w * l * re - wire * im) / (re * re + im * im));
+            let want = x.hypot(y) / (2.0 * load + x).hypot(y);
+            f.reset();
+            let (mut p, mut q) = (0.0f64, 0.0f64);
+            for i in 0..384_000 {
+                let (s, k) = (w * i as f64 / 192_000.0).sin_cos();
+                let [u, v] = f.process([s as f32]);
+                if i >= 192_000 { (p, q) = (p + (u - v) as f64 * s, q + (u - v) as f64 * k) }
+            }
+            let got = p.hypot(q) / 96_000.0;
+            println!("{hz:.0} Hz: {got:.5}, by the textbook {want:.5}");
+            assert!((got / want - 1.0).abs() < 0.01);
+        }
+        let [u, v] = (0..400_000).fold([0.0; 2], |_, _| f.process([1.0]));
+        assert!(((u - v) as f64 / (wire / (2.0 * load + wire)) - 1.0).abs() < 0.01);
     }
 
     #[test]

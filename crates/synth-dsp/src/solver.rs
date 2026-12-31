@@ -28,6 +28,8 @@ pub struct Bend {
     /// Its current flows from the first to the second, times the number.
     pub(crate) flows: Vec<(Node, Node, f64)>,
     pub(crate) size: f64,
+    /// The capacitor that a `Curve::Mean` charges.
+    pub(crate) charges: Option<usize>,
 }
 
 /// Which bending part of a circuit, in the order they were added.
@@ -35,7 +37,7 @@ pub type Which = usize;
 
 impl Circuit {
     fn bend(&mut self, curve: Curve, across: (Node, Node), flows: Vec<(Node, Node, f64)>, size: f64) -> Which {
-        self.bends.push(Bend { curve, across, flows, size });
+        self.bends.push(Bend { curve, across, flows, size, charges: None });
         self.bends.len() - 1
     }
     /// A pair of transistors that divides `amperes` between its two sides as the voltage across its bases says. Each of `flows` is a way that the
@@ -43,22 +45,68 @@ impl Circuit {
     pub fn pair(&mut self, plus: Node, minus: Node, flows: &[(Node, Node, f64)], amperes: f64, volts: f64) -> Which {
         self.bend(Curve::Pair(volts), (plus, minus), flows.to_vec(), amperes)
     }
+    /// A pair that may turn over within a sample, as in a loop with much gain: at a sample's end alone, the moment would be lost, and what rings would lock to
+    /// whole samples. So the capacitor `charges` gets the mean of its current over the sample, into its first node. The trapezoidal rule would halve that and
+    /// bring the other half a sample late, so it is given twice, and forgotten after it. `flows` are its other ways, such as its bases'. `Steps` solves it.
+    pub fn switched(&mut self, plus: Node, minus: Node, charges: usize, flows: &[(Node, Node, f64)], amperes: f64, volts: f64) -> Which {
+        let (a, b, _) = self.capacitors[charges];
+        let flows = [(b, a, 1.0)].into_iter().chain(flows.iter().map(|&(from, to, x)| (from, to, 0.5 * x))).collect();
+        let which = self.bend(Curve::Mean(volts), (plus, minus), flows, amperes);
+        self.bends[which].charges = Some(charges);
+        which
+    }
+    /// An exponential whose current flows somewhere else than between the nodes that control it: a transistor that never saturates, as its collector's current
+    /// and its base's, or one in a circuit that is only the difference of two sides.
+    pub fn junction(&mut self, plus: Node, minus: Node, flows: &[(Node, Node, f64)], amperes: f64, volts: f64) -> Which {
+        self.bend(Curve::Diode(volts), (plus, minus), flows.to_vec(), amperes)
+    }
+    /// The channel of a p-channel field-effect transistor, without its gate's diodes. `amperes`: with gate and source together; `shut`: the gate's volts above
+    /// the source at which nothing flows. Source and drain may change places.
+    pub fn p_channel(&mut self, gate: Node, drain: Node, source: Node, amperes: f64, shut: f64) -> [Which; 2] {
+        [(source, drain), (drain, source)].map(|(a, b)| self.bend(Curve::Square(shut), (a, gate), vec![(a, b, 1.0)], amperes / (shut * shut)))
+    }
+    /// The same for an n-channel one, which shuts with its gate that far below the source.
+    pub fn n_channel(&mut self, gate: Node, drain: Node, source: Node, amperes: f64, shut: f64) -> [Which; 2] {
+        [(source, drain), (drain, source)].map(|(a, b)| self.bend(Curve::Square(shut), (gate, a), vec![(b, a, 1.0)], amperes / (shut * shut)))
+    }
+    /// Lets a node go only so many volts either way, where `amperes`, the most that anything drives it with, are held: where an amplifier's output runs out of supply.
+    pub fn limited(&mut self, node: Node, volts: f64, amperes: f64) -> [Which; 2] {
+        [(node, GROUND), (GROUND, node)].map(|(a, b)| self.bend(Curve::Limit(volts), (a, b), vec![(a, b, 1.0)], amperes))
+    }
+    /// An op-amp that isn't ideal: it amplifies up to `hertz`, moves by no more than `slew` volts a second, and stops at `rail` volts either way. Inside, a
+    /// pair of transistors charges a capacitor.
+    pub fn op_amp(&mut self, plus: Node, minus: Node, out: Node, hertz: f64, slew: f64, rail: f64) {
+        const FARADS: f64 = 30e-12;
+        let inside = self.node();
+        self.capacitor(inside, GROUND, FARADS);
+        self.pair(plus, minus, &[(GROUND, inside, 1.0)], slew * FARADS, slew / (std::f64::consts::TAU * hertz));
+        self.limited(inside, rail, slew * FARADS);
+        self.amplifier(inside, out, out);
+    }
     /// `amperes`: its saturation current. `volts`: for each factor e.
     pub fn diode(&mut self, anode: Node, cathode: Node, amperes: f64, volts: f64) -> Which {
+        self.known.push(("diode", vec![anode, cathode], format!("is={amperes:.7e} n={:.7}", volts / 0.02585)));
         self.bend(Curve::Diode(volts), (anode, cathode), vec![(anode, cathode, 1.0)], amperes)
     }
     /// An NPN transistor as a whole, for one that shuts or is pulled down as far as it goes (Ebers and Moll's equations). `amperes`: its saturation
     /// current; `gain`: collector for base current, and `reverse` the same with the transistor the wrong way round. Its two junctions are two parts.
     pub fn npn(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64, reverse: f64) -> [Which; 2] {
         const VT: f64 = 0.02585;
+        self.known.push(("npn", vec![collector, base, emitter], format!("is={amperes:.7e} bf={gain}")));
         [
             self.bend(Curve::Diode(VT), (base, emitter), vec![(collector, emitter, 1.0), (base, emitter, 1.0 / gain)], amperes),
             self.bend(Curve::Diode(VT), (base, collector), vec![(emitter, collector, 1.0), (base, collector, 1.0 / reverse)], amperes),
         ]
     }
+    /// The same for one whose collector never falls below its base, as with a follower's at the supply: one part instead of two.
+    pub fn npn_follower(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64) -> Which {
+        self.known.push(("npn", vec![collector, base, emitter], format!("is={amperes:.7e} bf={gain}")));
+        self.bend(Curve::Diode(0.02585), (base, emitter), vec![(collector, emitter, 1.0), (base, emitter, 1.0 / gain)], amperes)
+    }
     /// The same for a PNP transistor, whose currents and voltages all go the other way.
     pub fn pnp(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64, reverse: f64) -> [Which; 2] {
         const VT: f64 = 0.02585;
+        self.known.push(("pnp", vec![collector, base, emitter], format!("is={amperes:.7e} bf={gain}")));
         [
             self.bend(Curve::Diode(VT), (emitter, base), vec![(emitter, collector, 1.0), (emitter, base, 1.0 / gain)], amperes),
             self.bend(Curve::Diode(VT), (collector, base), vec![(collector, emitter, 1.0), (collector, base, 1.0 / reverse)], amperes),
@@ -246,6 +294,8 @@ pub struct Module<const S: usize, const B: usize, const E: usize, const L: usize
     curves: [Curve; B],
     sizes: [f64; B],
     s: [f64; S],
+    /// The capacitors' charges when nothing has happened yet: see `begins_here`.
+    first: [f64; S],
     x: [f64; E],
     /// Volts at each part where its line touches, that line, and the volts it was last solved to.
     v: [f64; B],
@@ -296,6 +346,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     /// `outside`: the inputs that `input` sets. `linked`: those that come from other modules.
     pub fn new(c: &Circuit, outside: [In; E], linked: [In; L], outputs: [Out; O], sample_rate: f64) -> Self {
         assert!(c.capacitors.len() == S && c.bends.len() == B, "{} capacitors and {} bending parts", c.capacitors.len(), c.bends.len());
+        assert!(c.bends.iter().all(|b| b.charges.is_none()), "only `Steps` has `switched` pairs");
         let inputs: Vec<In> = outside.iter().chain(&linked).copied().collect();
         let z = Linear::new(c, &inputs, sample_rate).expect("a node of the circuit goes nowhere");
         let between = |d, a, b| z.between(d, a, b);
@@ -316,13 +367,13 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             states, parts, outs,
             curves: std::array::from_fn(|i| c.bends[i].curve),
             sizes: std::array::from_fn(|i| c.bends[i].size),
-            s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, flat: 1.0, moved: true, breath: Breath::default(), silent: 0, missed: 0, linked: [0.0; L],
+            s: [0.0; S], first: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, flat: 1.0, moved: true, breath: Breath::default(), silent: 0, missed: 0, linked: [0.0; L],
             open: [0.0; B], open_outs: [0.0; O], for_link: [[0.0; L]; B], told: [0.0; O], per: [[0.0; L]; O],
         }
     }
-    /// As new, but for the parts' sizes and the count of what was missed.
+    /// As new, but for the parts' sizes, the count of what was missed and the charges of `begins_here`.
     pub fn settle(&mut self) {
-        (self.s, self.x, self.linked) = ([0.0; S], [0.0; E], [0.0; L]);
+        (self.s, self.x, self.linked) = (self.first, [0.0; E], [0.0; L]);
         for v in [&mut self.v, &mut self.slope, &mut self.rest, &mut self.solved, &mut self.alone, &mut self.before, &mut self.open] { *v = [0.0; B] }
         (self.open_outs, self.told, self.per, self.for_link) = ([0.0; O], [0.0; O], [[0.0; L]; O], [[0.0; L]; B]);
         (self.known, self.round, self.hold, self.sign, self.flat, self.moved) = (false, 0, Hold::default(), 1.0, 1.0, true);
@@ -348,6 +399,14 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     /// `emptied`.
     pub fn charge(&mut self, i: usize, x: f64) {
         self.s[i] = x;
+    }
+    /// The capacitors' charges now are those to `settle` to, for a circuit whose supply charges them.
+    pub fn begins_here(&mut self) {
+        self.first = self.s;
+    }
+    /// Takes over from `other`, the same circuit with some resistors changed: the capacitors keep their charge, and the solver starts from its answer.
+    pub fn take_over(&mut self, other: &Self) {
+        (self.s, self.v, self.solved, self.before) = (other.s, other.v, other.solved, other.before);
     }
     /// What came out in the last sample, with what is linked.
     #[inline]
@@ -439,7 +498,7 @@ impl Breath {
 }
 /// Rounds before the parts are held back: see `Hold`.
 pub(crate) const PATIENT: usize = 12;
-/// Samples in a row without an answer before the capacitors are emptied. They keep their charge until then, so with a steady input every sample is the
+/// Samples in a row without an answer before the capacitors are as at first. They keep their charge until then, so with a steady input every sample is the
 /// same question again.
 pub(crate) const STUCK: usize = 256;
 /// Where parts feed themselves, the straight lines can point the wrong way for ever. After `PATIENT` rounds each starts again from where it was a sample
@@ -605,7 +664,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
         if self.silent >= STUCK || !self.s.iter().all(|s| s.is_finite()) { self.reset() }
     }
     fn reset(&mut self) {
-        (self.s, self.v, self.before) = ([0.0; S], [0.0; B], [0.0; B]);
+        (self.s, self.v, self.before) = (self.first, [0.0; B], [0.0; B]);
         (self.told, self.linked) = ([0.0; O], [0.0; L]);
         self.silent = 0;
     }

@@ -83,6 +83,8 @@ is always an ordinary effect, named by `SECOND` and `SECOND_SUBTYPE` in `bundle.
 
 ## To add a synth or an effect
 
+For an effect whose circuit is known, start with [Building an effect from its circuit](notes/building-an-effect.md).
+
 - **Naming:** its kind, its maker's letter and its year, as in Drum-L82: [the letters](notes/names.md). Descriptions say "based on the Juno-60". The original's name never goes in the synth's own name, on its
   panel or in a logo.
 - **Look:** the panel follows the original's arrangement, case, controls and style of lettering, closely enough that its

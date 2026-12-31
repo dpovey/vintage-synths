@@ -1,7 +1,7 @@
 //! Desk-E71's sound: every module of the studio, joined only by the pins of two matrices. The rows carry the volts of the original's specification.
 //! notes/findings.md says what is sourced and what is only plausible; notes/deske71.md how it all fits together.
 
-use crate::circuits::{Bank, Follower, HIGH_SUM_HZ, HighPass, Lift, LowPass, Ring, SUM_HZ, Tone, ToneParts, pan, pole};
+use crate::circuits::{Bank, Follower, HIGH_SUM_HZ, HighPass, Lift, LowPass, Ring, SUM_HZ, Tone, ToneParts, pan, pole, shapes::{Sine, TRIANGLE}};
 use crate::keys::{Manuals, Share};
 use crate::places::{self, J, MODULES, PLACES};
 use crate::sequencer::{Halt, Input, Sequencer};
@@ -10,7 +10,7 @@ use crate::wires::{self, MOST, Wires};
 use synth_dsp::{
     Noise,
     arp::Transport,
-    folded::{PULL, Pair, SINE_PULL, SineRamp},
+    folded::{PULL, Pair, SINE_PULL},
     measure::{Jumps, Slew, WaveTimer},
     overload,
     oversample::Decimate2,
@@ -61,8 +61,6 @@ const RAIL: f32 = 5.0;
 const HISS: f32 = 2e-5;
 /// A low-pass filter's frequency moves an octave in no less than this.
 const FILTER_SLEW_S: f32 = 0.002;
-/// How much of each input leaks through a ring modulator.
-const LEAK: f32 = 0.001;
 /// Most volts from a random voltage, a trapezoid, a key; from a joystick; from how fast a key was struck.
 const SLOW: f32 = 2.5;
 const STICK: f32 = 2.0;
@@ -138,7 +136,7 @@ pub struct Desk {
     /// What each row carries, in volts.
     pub volts: [f32; wires::COUNT],
     run: u64,
-    sines: [SineRamp; 6],
+    sines: [Sine; 6],
     pairs: [Pair; 6],
     /// What reaches the oscillators' and the filters' frequencies from their columns.
     bent: [f32; 20],
@@ -151,6 +149,8 @@ pub struct Desk {
     high: [HighPass; 4],
     /// Where the low-pass filters' frequencies are, in octaves above 1 Hz.
     pitch: [f32; 4],
+    /// Which of them come in now, and rest where their columns put them.
+    fresh: [bool; 4],
     bank: Bank,
     rings: [Ring; 3],
     stages: [Stages; 3],
@@ -211,8 +211,7 @@ pub struct Desk {
 struct Parts {
     sum: f32,
     high_sum: f32,
-    low_holds: [f32; 2],
-    ring: [f32; 2],
+    sine: f32,
     noise: [f32; 2],
     noise_tone: ToneParts,
     tone: ToneParts,
@@ -226,8 +225,7 @@ impl Parts {
         Self {
             sum: pole(SUM_HZ, two),
             high_sum: pole(HIGH_SUM_HZ, two),
-            low_holds: LowPass::holds(two),
-            ring: Ring::poles(two),
+            sine: Sine::top(two),
             // 22 nF and 100 k ahead of an amplifier that makes 46 times as much of what is below 21 kHz
             noise: [pole(72.0, two), pole(21e3, two)],
             noise_tone: ToneParts::new(two, 10e3, 2.24),
@@ -457,7 +455,7 @@ impl Desk {
             let volts = self.summed(i, volts, self.parts.sum);
             let hz = (k[s] + volts / OCTAVE).exp2().clamp(0.25, 20_000.0);
             let pull = self.pulled(i);
-            let [sine, ramp] = self.sines[i].next(hz / sr, 2.0 * k[s + 1] - 1.0, pull);
+            let [sine, ramp] = self.sines[i].next(hz / sr, 2.0 * k[s + 1] - 1.0, pull, self.parts.sine);
             self.put(J::osc1_sine as usize + 2 * i, sine * taper(k[s + 2]), RAIL);
             self.put(J::osc1_ramp as usize + 2 * i, ramp * taper(k[s + 3]), RAIL);
         }
@@ -477,14 +475,19 @@ impl Desk {
             let (x, volts) = (self.col(J::filter1_in, i), self.col(J::filter1_freq, i));
             let hiss = HISS * self.hiss.next();
             let y = if i < 4 {
-                let volts = self.summed(12 + i, volts, self.parts.sum);
+                let fresh = std::mem::take(&mut self.fresh[i]);
+                let volts = self.summed(12 + i, volts, if fresh { 1.0 } else { self.parts.sum });
                 let to = (k[s] + volts / OCTAVE).clamp(0.0, 14.3);
+                if fresh {
+                    self.pitch[i] = to;
+                    self.low[i].settle(to.exp2(), k[s + 1]);
+                }
                 let most = 1.0 / (FILTER_SLEW_S * sr);
                 self.pitch[i] += (to - self.pitch[i]).clamp(-most, most);
-                self.low[i].next(x + hiss, self.pitch[i].exp2(), LowPass::feedback(k[s + 1]), self.parts.low_holds, sr)
+                self.low[i].next(x + hiss, self.pitch[i].exp2(), k[s + 1])
             } else {
                 let volts = self.summed(12 + i, volts, self.parts.high_sum);
-                self.high[i - 4].next(x + hiss, (k[s] + volts / OCTAVE).clamp(0.0, 14.3).exp2(), k[s + 1], sr)
+                self.high[i - 4].next(x + hiss, (k[s] + volts / OCTAVE).clamp(0.0, 14.3).exp2(), k[s + 1])
             };
             self.put(J::filter1 as usize + i, RAIL * overload(y * taper(k[s + 2]) / RAIL), RAIL);
         }
@@ -499,8 +502,8 @@ impl Desk {
         for i in 0..3 {
             if !self.runs(places::RING + i) { continue }
             let x = [self.col(J::ring1_a, 2 * i), self.col(J::ring1_a, 2 * i + 1)];
-            let ([a, b], y) = self.rings[i].next(x, &self.parts.ring);
-            self.put(J::ring1 as usize + i, (y + LEAK * (a + b)) * taper(k[at(set::RING, i, 0)]), RAIL);
+            let y = self.rings[i].next(x);
+            self.put(J::ring1 as usize + i, y * taper(k[at(set::RING, i, 0)]), RAIL);
         }
         for i in 0..3 {
             if !self.runs(places::ENVELOPE + i) { continue }
@@ -546,6 +549,7 @@ impl Desk {
         let (gone, come) = (self.run & !self.wires.run(), self.wires.run() & !self.run);
         self.run = self.wires.run();
         for i in 0..4 {
+            self.fresh[i] |= come >> (places::FILTER + i) & 1 != 0;
             if come >> (places::FILTER + 4 + i) & 1 != 0 { self.high[i].sing(self.goal[at(set::HIGH, i, 1)]) }
         }
         if gone == 0 { return }
@@ -558,7 +562,6 @@ impl Desk {
         use places::*;
         match module {
             BANK => self.bank.reset(),
-            m if (FILTER..FILTER + 4).contains(&m) => self.low[m - FILTER].reset(),
             m if (ENVELOPE..ENVELOPE + 3).contains(&m) => (self.stages[m - ENVELOPE], self.heights[m - ENVELOPE]) = (Stages::default(), 0.0),
             m if (REVERB..REVERB + 2).contains(&m) => {
                 self.springs[m - REVERB].clear();
@@ -568,7 +571,7 @@ impl Desk {
             m if (FOLLOWER..FOLLOWER + 2).contains(&m) => self.followers[m - FOLLOWER] = Follower::new(self.sr),
             PITCH => (self.timer, self.timed) = (WaveTimer::new(self.sr), [0.0; 2]),
             RANDOM => self.moves = Default::default(),
-            m if (RING..RING + 3).contains(&m) => self.rings[m - RING] = Ring::default(),
+            m if (RING..RING + 3).contains(&m) => self.rings[m - RING].settle(),
             SCOPE => (self.counter, self.hertz, self.scope) = (WaveTimer::new(self.sr), None, Scope::default()),
             m if m < 8 => self.meters[m] = 0.0,
             _ => {}
@@ -638,6 +641,7 @@ impl Engine for Desk {
     type Patch = Patch;
     fn new(sr: f32) -> Self {
         let two = 2.0 * sr;
+        let (low, high, ring) = (LowPass::new(two), HighPass::new(two), Ring::new(two));
         Self {
             sr,
             wires: Wires::new(sr),
@@ -646,18 +650,19 @@ impl Engine for Desk {
             since_load: 0.0,
             volts: [0.0; wires::COUNT],
             run: 0,
-            sines: [0.13, 0.41, 0.77, 0.29, 0.63, 0.91].map(SineRamp::at_phase),
-            pairs: [0.57, 0.31, 0.83, 0.0, 0.0, 0.0].map(Pair::at_phase),
+            sines: [0.13, 0.41, 0.77, 0.29, 0.63, 0.91].map(Sine::new),
+            pairs: [0.57, 0.31, 0.83, 0.0, 0.0, 0.0].map(|at| Pair::new(&TRIANGLE, at)),
             bent: [0.0; 20],
             white: [Noise::new(0x4b1d_7739), Noise::new(0x2e61_a35b)],
             amps: [[0.0; 2]; 2],
             colour: Default::default(),
             hiss: Noise::new(0x1f3d_5b79),
-            low: Default::default(),
-            high: Default::default(),
+            low: std::array::from_fn(|_| low.clone()),
+            high: std::array::from_fn(|_| high.clone()),
             pitch: [8.0; 4],
+            fresh: [true; 4],
             bank: Bank::new(two),
-            rings: Default::default(),
+            rings: std::array::from_fn(|_| ring.clone()),
             stages: Default::default(),
             heights: [0.0; 3],
             trigger: Default::default(),
@@ -801,10 +806,8 @@ impl Engine for Desk {
         if !self.stirred {
             // knobs that moved in silence don't glide
             (self.now, self.gliding) = (self.goal, 0);
-            for i in 0..4 {
-                self.pitch[i] = self.goal[at(set::LOW, 0, 0) + 3 * i];
-                self.high[i].sing(self.goal[at(set::HIGH, i, 1)]);
-            }
+            self.fresh = [true; 4];
+            for i in 0..4 { self.high[i].sing(self.goal[at(set::HIGH, i, 1)]) }
         }
         let sr = self.sr;
         let voltages = !p.on(at(set::METERS, 0, 0));

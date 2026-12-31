@@ -54,12 +54,12 @@ the lit FORWARD or REVERSE stops a sequence. A sequence that waits after loading
 
 ## The modules
 
-- **OSCILLATORS 1 to 9** go from 10 Hz to 10 kHz, **10 to 12** from 0.5 to 500 Hz. SHAPE bends the sine into arches, quieter the further it goes, and leans the triangle until it is a ramp, louder the further it goes; for a square it is the width. Each wave has its own level and row.
+- **OSCILLATORS 1 to 9** go from 10 Hz to 10 kHz, **10 to 12** from 0.5 to 500 Hz. SHAPE bends the sine into arches, quieter the further it goes, and leans the triangle until it is a ramp, louder the further it goes, and lower as a voltage to the right; for a square it is the width. Each wave has its own level and row.
 - **FILTERS 1 to 4** let the low part through, **5 to 8** the high part. RESPONSE does its work past its middle; below it, little changes. There filters 1 to 4 first ring and lose some of their low end, whistle by themselves from about 5.6, and from 6.5 on let little else through. Filters 5 to 8 whistle as soon as the knob is past its middle, and louder the further it goes. A keyboard's pitch pinned to their frequency then plays them in tune.
 - **OCTAVE FILTER BANK:** eight bands, each with a level.
 - **ENVELOPE SHAPERS:** a signal goes in and comes out shaped, over DELAY, ATTACK, ON and DECAY. The two TRAPEZOIDS are the same shape as voltages, upside down left of their middle; the second one is a stage late: it rises during the first one's ON. MODE is one
   of FREE RUN (it repeats), HOLD ON (a key holds it), SINGLE CYCLE and MULTI CYCLE (it repeats while the key is held).
-- **REVERBERATIONS** are two pairs of springs. **RING MODULATORS** give the sums and differences of what goes into A and B, and nothing for a voltage that stands still. B stays clean with louder sounds than A does.
+- **REVERBERATIONS** are two pairs of springs. **RING MODULATORS** give the sums and differences of what goes into A and B, and nothing for a voltage that stands still. B stays clean with louder sounds than A does, but above about 2 V, more than one oscillator normally gives, it comes through itself.
 - **RANDOM VOLTAGES:** two new ones at each step, with a key. MEAN is the time between steps and VARIANCE how much it varies.
 - **SLEW** makes a voltage slide. **FOLLOWER** turns a sound's loudness into a voltage, **PITCH TO VOLTAGE** its pitch.
 - **CHANNELS** go to the left and right of the one stereo output with PAN. FILTER takes away the top left of its middle and the bottom right of it.

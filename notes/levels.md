@@ -6,7 +6,7 @@ Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo i
 Rule the World Bells, Chords II, Choir and Click, Take On Pluck, Bell and Glass, and all of
 Drum-K79, Drum-R80, Drum-Ob80, Drum-L82, Hybrid-R87, Desk-E71, Wire-Om75, Sample-F83, Talk-E76 and Octa-R81, whose volumes were set as their patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak. Bass-R81 and Mono-K78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-Y77, whose volumes were then set again to within 0.5 LUFS of what they gave.
-Hybrid-R87's were set anew to within 0.2 LUFS of what they gave before. Drum-R80 and Mono-R82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-R82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS
+Bass-R81's were set anew when it changed to the original's circuit on 31 December: four of them moved. Hybrid-R87's were set anew to within 0.2 LUFS of what they gave before. Drum-R80 and Mono-R82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-R82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS
 quieter, with both their sub and their volume at the top. The table has them all as they are now,
 and the list at the end as they were when the volumes changed.
 
@@ -15,7 +15,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 
 | Synth | Patches | Median loudness before (range) | After (range) | Highest true peak, dBTP | Changed |
 |---|---|---|---|---|---|
-| Bass-R81 | 21 | −22.7 (−27.9 to −14.7) | −22.5 (−27.9 to −14.5) | −0.5 | 0 |
+| Bass-R81 | 21 | −22.7 (−27.9 to −14.7) | −20.8 (−24.7 to −15.9) | −0.5 | 4 |
 | Desk-E71 | 20 | — | −18.0 (−18.1 to −17.9) | −2.6 | 0 |
 | Digi-Y83 | 33 | −20.1 (−23.8 to −19.2) | −20.0 (−23.8 to −19.2) | −2.0 | 3 |
 | Drum-K79 | 16 | — | −21.3 (−24.5 to −19.4) | −1.1 | 0 |
@@ -57,7 +57,7 @@ Eleven patches have peaks between −1.5 and 0 dBTP, the highest Rain Gauge on B
 
 ## Different on purpose
 
-- **Bass-R81** is about 6 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
+- **Bass-R81** is about 4 dB below the rest. Its accents are the loud part, and most of its patches already have the volume at its highest.
 - **Drum-K79** is about 3 dB below the rest, and Wet Cobbles (−24.5), Palm Court, Last Dance, Goat Bell, Sunday Shoes, Plain Bread and Plastic Raincoat are under −21.5. Rim shot, snare drum and claves are peaks of a millisecond or two, and the volume of these patches was set so that
   they reach about −2 dBTP. When the cymbal and the congas were then set to a recording, loudness moved by up to 0.5 LUFS and the peaks to between −1.1 and −3.0; the volumes were left.
 - **Drum-R80** is about 3 dB below the rest: its hits are short peaks with gaps between them. Paper Lanterns (−22.8) stops short of full

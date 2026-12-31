@@ -1,0 +1,138 @@
+//! For whoever builds a circuit: what every test of one needs, and the circuit as a netlist, to be simulated and compared with a drawing by `scripts/spice.py`.
+//! `notes/building-an-effect.md` says when to use which. No plug-in calls any of it.
+use crate::{
+    circuit::{Circuit, GROUND, Node},
+    solver::{Curve, In, Out, Which},
+    steps::Steps,
+};
+use std::fmt::Write;
+
+/// The sample rates that hosts use.
+const HOSTS: [f64; 9] = [22_050.0, 32_000.0, 44_100.0, 48_000.0, 88_200.0, 96_000.0, 176_400.0, 192_000.0, 384_000.0];
+
+/// Checks that `file` holds the code of the circuit that `make` builds for a sample rate, and that this code serves at double every rate that a host uses.
+/// With `WRITE=1` it writes the file. `from`: what to change instead of it.
+#[track_caller]
+pub fn code_is_current<const N: usize>(file: &str, from: &str, make: impl Fn(f64) -> Steps<N>) {
+    let home = if file.replace('\\', "/").contains("/synth-dsp/") { "crate" } else { "synth_dsp" };
+    let code = format!("//! Made from `{from}` by its test, with WRITE=1: change that instead.\nuse {home}::steps::{{Written, sums::*}};\n\n{}", make(96_000.0).write());
+    if std::env::var_os("WRITE").is_some() { return std::fs::write(file, code).unwrap() }
+    assert!(std::fs::read_to_string(file).unwrap_or_default().replace('\r', "") == code, "{file} is old: run this test with WRITE=1");
+    for rate in HOSTS { assert!(make(2.0 * rate).is_written(), "{rate} Hz goes by the slow lists") }
+}
+
+/// Volts of the first harmonics that a sine of `volts` comes out with, over half a second after `settle` seconds. `hz` has to be a multiple of 2.
+pub fn harmonics<const M: usize>(rate: f64, hz: f64, volts: f64, settle: f64, mut next: impl FnMut(f64) -> f64) -> [f64; M] {
+    let (from, to) = ((settle * rate) as usize, ((settle + 0.5) * rate) as usize);
+    let mut sums = [[0.0f64; 2]; M];
+    for i in 0..to {
+        let turn = std::f64::consts::TAU * (hz * i as f64 / rate).fract();
+        let y = next(volts * turn.sin());
+        if i < from { continue }
+        for (n, sum) in sums.iter_mut().enumerate() {
+            let (s, c) = ((n + 1) as f64 * turn).sin_cos();
+            *sum = [sum[0] + y * s, sum[1] + y * c];
+        }
+    }
+    sums.map(|[a, b]| 2.0 * a.hypot(b) / (to - from) as f64)
+}
+
+/// Writes a netlist where `scripts/spice.py` asked for it. Without it a test that calls this only checks that the netlist can be made.
+pub fn hand_over(netlist: &str) {
+    if let Some(file) = std::env::var_os("NETLIST") { std::fs::write(file, netlist).unwrap() }
+}
+
+impl Circuit {
+    /// Another size for a part, before anything is built from the circuit.
+    pub fn resize(&mut self, which: Which, size: f64) {
+        self.bends[which].size = size;
+    }
+    /// The circuit for ngspice, just as the solver has it: the same parts and the same curves, so what then differs is the solving. `given`: what the inputs
+    /// are at rest; the first also carries the sound (`AC 1`). The lines with `*part` say
+    /// which nodes its transistors (collector, base, emitter) and diodes are at, and their models.
+    pub fn netlist(&self, inputs: &[In], outputs: &[Out], given: &[f64]) -> String {
+        const VT: f64 = 0.02585;
+        assert_eq!(inputs.len(), given.len());
+        let name = |n: Node| if n == GROUND { "0".into() } else { format!("n{n}") };
+        let mut t = format!("* made by Circuit::netlist\n.options temp={0:.5} tnom={0:.5}\n", VT / 8.617333262e-5 - 273.15);
+        macro_rules! line { ($($x:tt)*) => { writeln!(t, $($x)*).unwrap() } }
+        for (i, (input, x)) in inputs.iter().zip(given).enumerate() {
+            let sound = if i == 0 { " AC 1" } else { "" };
+            match input { In::Volts(n) => line!("V{i} {} 0 DC {x}{sound}", name(*n)), In::Amps(n) => line!("I{i} 0 {} DC {x}{sound}", name(*n)) }
+        }
+        for s in self.sources.iter().filter(|s| !inputs.iter().any(|i| matches!(i, In::Volts(n) if n == *s))) { line!("V_{s} {} 0 0", name(*s)) }
+        for (i, (a, b, g)) in self.resistors.iter().enumerate() { line!("R{i} {} {} {:.7e}", name(*a), name(*b), 1.0 / g) }
+        for (i, (a, b, farads)) in self.capacitors.iter().enumerate() {
+            if !self.inductors.iter().any(|l| l.3 == i) { line!("C{i} {} {} {farads:.7e}", name(*a), name(*b)) }
+        }
+        for (i, (a, b, henries, _)) in self.inductors.iter().enumerate() { line!("L{i} {} {} {henries:.7e}", name(*a), name(*b)) }
+        // those that make up a coil are in it already
+        let coil = |n: Node| self.inductors.iter().any(|l| self.capacitors[l.3].0 == n);
+        for (i, (b, k, e, gm)) in self.transistors.iter().enumerate().filter(|(_, x)| !coil(x.0) && !coil(x.1)) {
+            line!("G{i} {} {} {} {} {gm:.7e}", name(*k), name(*e), name(*b), name(*e));
+        }
+        for (i, (plus, minus, out)) in self.amplifiers.iter().enumerate() {
+            if minus == out { line!("E{i} {} 0 {} 0 1", name(*out), name(*plus)) } else { line!("E{i} {} 0 {} {} 1e7", name(*out), name(*plus), name(*minus)) }
+        }
+        for (i, bend) in self.bends.iter().enumerate() {
+            let ((p, m), size) = (bend.across, bend.size);
+            let across = format!("v({},{})", name(p), name(m));
+            let shape = match bend.curve {
+                Curve::Swept => { line!("R_{i} {} {} {:.7e}", name(p), name(m), 1.0 / size); continue }
+                Curve::Diode(volts) => {
+                    // a junction of its own that sees the same volts, so that ngspice can go up it as it does up any
+                    line!("E_{i} x{i} 0 {} {} 1\nV__{i} x{i} y{i} 0\nD_{i} y{i} 0 junction{i}\n.model junction{i} D(IS={size:.7e} N={:.7})", name(p), name(m), volts / VT);
+                    for (k, (from, to, x)) in bend.flows.iter().enumerate() { line!("F_{i}_{k} {} {} V__{i} {x:.7e}", name(*from), name(*to)) }
+                    continue;
+                }
+                Curve::Pair(volts) | Curve::Mean(volts) => format!("tanh({across}/{volts:.7e})"),
+                Curve::Square(more) => format!("max({across}+{more:.7e},0)^2"),
+                Curve::Limit(volts) => format!("max(1+({across}/{volts:.7e}-1)*50,0)^2"),
+            };
+            for (k, (from, to, x)) in bend.flows.iter().enumerate() {
+                // `switched` halved all but its capacitor's
+                let x = if matches!(bend.curve, Curve::Mean(_)) && k > 0 { 2.0 * x } else { *x };
+                line!("B_{i}_{k} {} {} I={:.7e}*{shape}", name(*from), name(*to), x * size);
+            }
+        }
+        for (kind, nodes, model) in &self.known { line!("*part {kind} {} {model}", nodes.iter().map(|n| name(*n)).collect::<Vec<_>>().join(" ")) }
+        for o in outputs {
+            match o { Out::Volts(a, b) => line!("*out v({},{})", name(*a), name(*b)), Out::Amps(s) => line!("*out amperes from {}", name(*s)) }
+        }
+        t
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_netlist_has_every_part() {
+        let mut c = Circuit::default();
+        let (input, a, b, k, e) = (c.source(), c.node(), c.node(), c.node(), c.node());
+        c.resistor(input, a, 1e3);
+        c.inductor(a, b, 0.5);
+        c.capacitor(b, GROUND, 1e-6);
+        c.npn(b, k, e, 1e-14, 100.0, 2.0);
+        c.pnp(b, GROUND, e, 1e-14, 100.0, 2.0);
+        c.diode(e, GROUND, 1e-9, 0.05);
+        let which = c.swept(k, GROUND, 1e3);
+        c.resize(which, 1e-4);
+        c.op_amp(b, a, e, 1e6, 5e5, 10.0);
+        let t = c.netlist(&[In::Volts(input)], &[Out::Volts(b, GROUND)], &[2.0]);
+        println!("{t}");
+        for line in ["V0 n0 0 DC 2 AC 1", "L0 n1 n2 5.0000000e-1", "*part npn n3 n2 n4 is=1.0000000e-14 bf=100", "*part pnp 0 n2 n4 is=1.0000000e-14 bf=100", "*part diode n4 0 is=1.0000000e-9 n=1.9342360", "R_5 n3 0 1.0000000e4", "E0 n4 0 n6 0 1", "*out v(n2,0)"] {
+            assert!(t.lines().any(|l| l == line), "{line}");
+        }
+        // neither the coil's own capacitor nor what drives it
+        assert!(t.lines().filter(|l| l.starts_with('C')).count() == 2 && !t.lines().any(|l| l.starts_with('G')) && !t.contains("n5 "));
+    }
+    /// A curve whose harmonics are known.
+    #[test]
+    fn harmonics_are_volts() {
+        let [first, second, third] = harmonics(48_000.0, 1000.0, 0.5, 0.1, |x| x + x * x * x);
+        // sin^3 = (3 sin - sin 3) / 4
+        assert!((first - (0.5 + 0.125 * 0.75)).abs() < 1e-9 && second < 1e-9 && (third - 0.125 * 0.25).abs() < 1e-9);
+    }
+}

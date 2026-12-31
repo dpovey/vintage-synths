@@ -254,3 +254,198 @@ fn a_switch_without_an_input_falls_to_a_side() {
     let (s, m) = (steps.output(0)[0], module.output(0));
     assert!(s.abs() > 0.1 && (s - m).abs() < 1e-4 && steps.missed == 0, "{s} {m}");
 }
+
+/// Code that was written from another circuit is left alone.
+#[test]
+fn old_code_is_not_used() {
+    let mut c = Circuit::default();
+    let (input, a) = (c.source(), c.node());
+    c.resistor(input, a, 10e3);
+    c.capacitor(a, GROUND, 1e-6);
+    c.diode(a, GROUND, 2.5e-9, 0.045);
+    let never: fn(&mut [[f64; 1]]) = |_| panic!("the code of another circuit");
+    let (ins, outs) = ([In::Volts(input)], [Out::Volts(a, GROUND)]);
+    for order in [&[][..], &[(0, 0), (1, 1)], &[(1, 1), (0, 0)], &[(5, 5), (6, 6)]] {
+        let (mut old, mut new) = (Steps::by(Written { mark: 1, order: order.to_vec().leak(), lists: [never; 3] }, &c, &ins, &outs, SR).unwrap(), Steps::<1>::new(&c, &ins, &outs, SR).unwrap());
+        assert!(!old.is_written());
+        for i in 0..1000 {
+            for s in [&mut old, &mut new] { s.input(0, 0, (i as f64 * 0.1).sin()); s.process() }
+            assert!((old.output(0)[0] - new.output(0)[0]).abs() < 1e-9);
+        }
+    }
+}
+
+/// A channel conducts as its maker's sheet has it, either way round, and not at all with the gate that far above.
+#[test]
+fn a_p_channel_shuts() {
+    let (most, shut) = (4.5e-3, 3.0);
+    let through = |gate: f64, source: f64| {
+        let mut c = Circuit::default();
+        let (g, s, a) = (c.source(), c.source(), c.node());
+        c.resistor(a, GROUND, 1.0);
+        c.p_channel(g, a, s, most, shut);
+        let mut steps = Steps::<1>::new(&c, &[In::Volts(g), In::Volts(s)], &[Out::Volts(a, GROUND)], SR).unwrap();
+        steps.input(0, 0, gate);
+        steps.input(1, 0, source);
+        for _ in 0..20 { steps.process() }
+        assert!(steps.missed == 0);
+        steps.output(0)[0]
+    };
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 0.01 * most, "{a} {b}");
+    near(through(6.0, 6.0), most);
+    near(through(7.5, 6.0), 0.25 * most);
+    near(through(9.0, 6.0), 0.0);
+    // a few millivolts across it: a resistor, of 333 ohms with the gate at the source
+    near(100.0 * through(0.0, 0.01), 100.0 * 0.01 / 334.0);
+    near(100.0 * through(0.0, -0.01), 100.0 * -0.01 / 334.0);
+    near(through(shut, -6.0), 0.0);
+}
+
+/// A pair that turns over between two samples charges its capacitor as one does that is followed in far shorter steps. A plain one is up to a sample out.
+#[test]
+fn a_switched_pair_turns_over_between_samples() {
+    let play = |switched: bool, times: usize| {
+        let mut c = Circuit::default();
+        let (x, a) = (c.source(), c.node());
+        c.capacitor(a, GROUND, 100e-9);
+        c.resistor(a, GROUND, 10e3);
+        if switched { c.switched(x, GROUND, 0, &[], 1e-3, 0.0517); } else { c.pair(x, GROUND, &[(GROUND, a, 1.0)], 1e-3, 0.0517); }
+        let mut steps = Steps::<1>::new(&c, &[In::Volts(x)], &[Out::Volts(a, GROUND)], SR * times as f64).unwrap();
+        let y: Vec<f64> = (0..2000 * times).map(|i| {
+            steps.input(0, 0, 20.0 * (std::f64::consts::TAU * 2345.6 * i as f64 / (SR * times as f64)).sin());
+            steps.process();
+            steps.output(0)[0]
+        }).skip(1000 * times).step_by(times).collect();
+        assert!(steps.missed == 0);
+        y
+    };
+    let (exact, mean, plain) = (play(false, 256), play(true, 1), play(false, 1));
+    let far = |a: &[f64]| (a.iter().zip(&exact).map(|(a, b)| (a - b).powi(2)).sum::<f64>() / exact.iter().map(|b| b * b).sum::<f64>()).sqrt();
+    println!("{:.5} {:.5}", far(&mean), far(&plain));
+    assert!(far(&mean) < 0.2 * far(&plain));
+}
+
+/// What `begins_here` kept is how every voice starts again.
+#[test]
+fn every_voice_begins_where_it_is_told() {
+    let mut c = Circuit::default();
+    let (plus, a) = (c.source(), c.node());
+    c.resistor(plus, a, 10e3);
+    c.capacitor(a, GROUND, 1e-6);
+    c.diode(a, GROUND, 2.5e-9, 0.045);
+    let mut steps = Steps::<2>::new(&c, &[In::Volts(plus)], &[Out::Volts(a, GROUND)], SR).unwrap();
+    for l in 0..2 { steps.input(0, l, 9.0) }
+    steps.charge(0, 0, 0.5);
+    for _ in 0..96_000 { steps.process() }
+    let rest = steps.output(0)[0];
+    steps.begins_here();
+    for l in 0..2 { steps.input(0, l, 0.0) }
+    for _ in 0..5000 { steps.process() }
+    assert!(steps.output(0)[1] < 0.9 * rest);
+    steps.empty(1);
+    for l in 0..2 { steps.input(0, l, 9.0) }
+    steps.process();
+    assert!((steps.output(0)[1] - rest).abs() < 1e-6 && steps.output(0)[0] < 0.95 * rest);
+}
+
+/// An op-amp that isn't ideal, four times: right and up to its speed when it is quiet, a straight slope when it is hurried, and an end to it.
+#[test]
+fn an_op_amp_is_slow_and_runs_out() {
+    let rate = 20e6;
+    let mut c = Circuit::default();
+    let (x, fed, out) = (c.source(), c.node(), c.node());
+    c.op_amp(x, fed, out, 1e6, 0.5e6, 10.5);
+    c.resistor(out, fed, 30e3);
+    c.resistor(fed, GROUND, 10e3);
+    let mut steps = Steps::<1>::new(&c, &[In::Volts(x)], &[Out::Volts(out, GROUND)], rate).unwrap();
+    let mut play = |volts: f64, n: usize| -> Vec<f64> { steps.input(0, 0, volts); (0..n).map(|_| { steps.process(); steps.output(0)[0] }).collect() };
+    // a millivolt: four times it, by a time constant of 4 / (2 pi 1 MHz)
+    let small = play(1e-3, 200);
+    let tau = 4.0 / (std::f64::consts::TAU * 1e6);
+    let at = (tau * rate).round() as usize - 1;
+    assert!((small[199] - 4e-3).abs() < 1e-5 && (small[at] / 4e-3 - 0.632).abs() < 0.03, "{} {}", small[199], small[at]);
+    // two volts: half a volt a microsecond
+    let large = play(2.0, 1000);
+    assert!(((large[199] - large[99]) / 5e-6 - 0.5e6).abs() < 1e3 && (large[999] - 8.0).abs() < 1e-3);
+    // more than there is
+    for x in [5.0, -5.0] { assert!((play(x, 2000)[1999] - x.signum() * 10.5).abs() < 0.05) }
+}
+
+/// A follower with an n-channel transistor: its source stands where the channel carries what the resistor takes.
+#[test]
+fn an_n_channel_follows() {
+    let (most, shut) = (6e-3, 2.75);
+    let mut c = Circuit::default();
+    let (gate, plus, minus, source) = (c.source(), c.source(), c.source(), c.node());
+    c.n_channel(gate, plus, source, most, shut);
+    c.resistor(source, minus, 10e3);
+    let mut steps = Steps::<1>::new(&c, &[In::Volts(gate), In::Volts(plus), In::Volts(minus)], &[Out::Volts(source, GROUND)], SR).unwrap();
+    for (i, x) in [0.0, 12.0, -12.0].into_iter().enumerate() { steps.input(i, 0, x) }
+    for g in [-5.0, 0.0, 5.0] {
+        steps.input(0, 0, g);
+        for _ in 0..30 { steps.process() }
+        let s = steps.output(0)[0];
+        let channel = most * (1.0 + (g - s) / shut).powi(2);
+        assert!(s > g && s < g + shut && (channel - (s + 12.0) / 10e3).abs() < 1e-6 && steps.missed == 0, "{g}: {s}");
+    }
+}
+
+/// A coil in a loop with a capacitor and a transistor that bends: with the least sound it is what `Circuit::build` makes of it, for the coil and its direct
+/// current, and `at_rest` finds that current.
+#[test]
+fn a_coil_is_solved_and_starts_at_rest() {
+    let mut c = Circuit::default();
+    let (input, supply, a, b, k, e) = (c.source(), c.source(), c.node(), c.node(), c.node(), c.node());
+    c.resistor(supply, a, 100e3);
+    c.inductor(a, b, 0.5);
+    c.resistor(b, GROUND, 47e3);
+    c.capacitor(a, b, 10e-9);
+    c.resistor(input, a, 68e3);
+    c.npn(b, k, e, 1e-14, 300.0, 4.0);
+    c.resistor(supply, k, 22e3);
+    c.resistor(e, GROUND, 10e3);
+    let (ins, outs) = ([In::Volts(input), In::Volts(supply)], [Out::Volts(a, b), Out::Volts(k, GROUND)]);
+    let mut steps = Steps::<1>::at_rest(None, &c, &ins, &outs, SR, &[0.0, 9.0]).unwrap();
+    let mut rest = [0.0; 2];
+    for i in 0..48_000 {
+        steps.process();
+        let now = [steps.output(0)[0], steps.output(1)[0]];
+        if i == 0 { rest = now }
+        assert!(now.iter().zip(rest).all(|(a, b)| (a - b).abs() < 1e-6), "{i}: {now:?} after {rest:?}");
+    }
+    println!("rests at {rest:?}");
+    // no volts across a coil at rest, and the transistor is on
+    assert!(rest[0].abs() < 1e-6 && (1.0..8.0).contains(&rest[1]));
+    // where coil and capacitor turn, what is across them is the greatest
+    let turn = 1.0 / (std::f64::consts::TAU * (0.5f64 * 10e-9).sqrt());
+    let loud = |hz: f64| {
+        let mut steps = steps.clone();
+        steps.reset();
+        crate::bench::harmonics::<1>(SR, hz, 1e-3, 1.0, |x| { steps.input(0, 0, x); steps.process(); steps.output(0)[0] })[0]
+    };
+    let [below, at, above] = [0.8, 1.0, 1.25].map(|x| loud(2.0 * (0.5 * x * turn).round()));
+    println!("{below:.2e} {at:.2e} {above:.2e} V");
+    assert!(at > 5.0 * below && at > 5.0 * above && steps.missed == 0);
+}
+
+/// Also with a pair that charges its capacitor with the mean, which long steps can't have.
+#[test]
+fn a_switched_pair_starts_at_rest() {
+    let mut c = Circuit::default();
+    let (input, supply, plus, held, out) = (c.source(), c.source(), c.node(), c.node(), c.node());
+    c.resistor(input, plus, 10e3);
+    c.resistor(supply, plus, 47e3);
+    c.resistor(plus, GROUND, 47e3);
+    c.capacitor(held, GROUND, 10e-9);
+    c.resistor(held, GROUND, 1e6);
+    c.resistor(held, out, 10e3);
+    c.capacitor(out, GROUND, 1e-6);
+    c.switched(plus, held, 0, &[(plus, GROUND, 0.01)], 1e-4, 0.0517);
+    let mut steps = Steps::<1>::at_rest(None, &c, &[In::Volts(input), In::Volts(supply)], &[Out::Volts(held, GROUND), Out::Volts(plus, GROUND)], SR, &[0.0, 9.0]).unwrap();
+    steps.process();
+    let rest = [steps.output(0)[0], steps.output(1)[0]];
+    println!("rests at {rest:?}");
+    assert!((0.5..5.0).contains(&rest[0]));
+    for _ in 0..96_000 { steps.process() }
+    assert!((steps.output(0)[0] - rest[0]).abs() < 1e-5 && (steps.output(1)[0] - rest[1]).abs() < 1e-5, "{:?}", steps.output(0));
+}
