@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Korg KR-55: how it works</title>
+<meta name="claude:search" content="An encyclopedia-style article on the Korg KR-55 (Rhythm 55) drum machine. Its sound circuits are redrawn as interactive schematics: strike a drum, touch a part to change its value, touch a wire to see its voltage, and hear a rhythm calculated from the drawings. With history, numbered references and a section on where the sources disagree.">
+<meta name="description" content="The Korg KR-55's circuits, redrawn so that you can strike each drum, change any part and hear what happens. With its history and sources.">
+<style>/*style*/</style>
+</head>
+<body>
+<nav class="contents" aria-label="Contents"><strong>Contents</strong><!--contents--></nav>
+<main>
+<aside class="facts" aria-label="Facts">
+<img src="picture:demo/small/drumk79.png" width="480" height="277" alt="A panel with rows of knobs and buttons for the drums and their rhythms">
+<p class="caption">Our plug-in after it, <a href="https://dpovey.github.io/vintage-synths/drumk79/">Drum-K79</a>, which you can play in a browser.</p>
+<dl>
+<dt>Maker</dt><dd>Korg, Japan; the manual names the Keio Electronic Laboratory[^manual]</dd>
+<dt>Other name</dt><dd>Rhythm 55</dd>
+<dt>Sold</dt><dd>From 1979; <a href="#disagree">one source says 1980</a>. The KR-55B followed in 1982[^cherry]</dd>
+<dt>Sounds</dt><dd>12, on 6 knobs[^manual]</dd>
+<dt>Rhythms</dt><dd>48, with 16 intros and 16 fills; none of your own[^manual]</dd>
+<dt>Made of</dt><dd>Analogue circuits only, no recordings</dd>
+<dt>Tempo</dt><dd>38 to 380[^manual]</dd>
+<dt>Size</dt><dd>296 × 81.5 × 258 mm, 2.2 kg[^manual]</dd>
+</dl>
+</aside>
+
+<header>
+<h1>Korg KR-55</h1>
+<p class="lead">The KR-55, or Rhythm 55, is a drum machine that plays 48 built-in rhythms and can’t be programmed. Each of its sounds is made by a circuit. Depeche Mode and Fad Gadget used it on early records,[^cherry] and it plays the beat of Joe Jackson’s “Steppin’ Out”.[^steppin]</p>
+</header>
+
+<h2 id="special">What makes it special</h2>
+<ul class="key">
+<li><strong>Drums that ring.</strong> Bass drum, toms, congas, rim shot, claves and the snare’s shell are one small circuit with different values. It is struck and rings by itself; no oscillator runs. <a href="#bass">The circuit</a>.</li>
+<li><strong>A tom that turns into a conga.</strong> One switch raises the pitch as it strikes and another adds the slap of the hand. <a href="#toms">The circuit</a>.</li>
+<li><strong>Metal from gates.</strong> Digital gates multiply the square waves of eight oscillators, two by two. Two transistors, one on top of the other, turn that into cymbal, hi-hats and cow bell. <a href="#ring">The circuit</a>.</li>
+<li><strong>A hi-hat with a memory.</strong> A latch remembers that the hi-hat is open. The closed one resets it and cuts the sound off. <a href="#hats">The circuit</a>.</li>
+<li><strong>A mixer on the front.</strong> The rhythms are fixed, but with six knobs you decide which drums of them you hear. <a href="#mixer">The circuit</a>.</li>
+</ul>
+
+<h2 id="overview">The whole of it</h2>
+<svg class="blocks" viewBox="0 0 860 330" role="group" aria-label="How the parts are joined: a memory pulls lines down; they strike ringing circuits for bass drum, toms, rim shot and claves; noise feeds the snare drum and the congas; eight oscillators feed cow bell, cymbal and hi-hats; all go to the mixer">
+<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+<path class="hot" d="M142 51H371"/><path class="hot" d="M190 51V139H371"/><path class="hot" d="M190 139V239H371"/><path class="sound" d="M312 171H371"/><path class="sound" d="M312 271H371"/><path class="sound" d="M602 56H640V155H691"/><path class="sound" d="M602 155H691"/><path class="sound" d="M602 255H640V155H691"/><path class="sound" d="M802 155H834"/>
+<g><a href="#lines"><rect x="12" y="21" width="130" height="60" rx="4"/><text x="77" y="47">Memory</text><text x="77" y="66" class="v">lines to the drums</text></a></g>
+<g><a href="#noise"><rect x="212" y="146" width="100" height="50" rx="4"/><text x="262" y="176">Noise</text></a></g>
+<g><a href="#ring"><rect x="212" y="246" width="100" height="50" rx="4"/><text x="262" y="268">Oscillators</text><text x="262" y="286" class="v">eight</text></a></g>
+<g><a href="#bass"><rect x="372" y="26" width="230" height="60" rx="4"/><text x="487" y="52">Struck and ringing</text><text x="487" y="71" class="v">bass drum, toms, rim shot, claves</text></a></g>
+<g><a href="#snare"><rect x="372" y="125" width="230" height="60" rx="4"/><text x="487" y="151">Ringing, with noise</text><text x="487" y="170" class="v">snare drum, congas</text></a></g>
+<g><a href="#ring"><rect x="372" y="225" width="230" height="60" rx="4"/><text x="487" y="251">Metal</text><text x="487" y="270" class="v">cow bell, cymbal, hi-hats</text></a></g>
+<g><a href="#mixer"><rect x="692" y="125" width="110" height="60" rx="4"/><text x="747" y="160">Mixer</text></a></g>
+</svg>
+<p id="lines">The rhythms are in a memory chip with eight outputs. Six strike one drum each, or a pair; the other two are switched by the rhythm between high conga, rim shot, cow bell and claves.[^drawings KLM-198] The line to a drum rests at 5 V. On a step with that drum it goes to ground, and the fall is the blow. There is no accent: every stroke of a drum is as hard as the last.[^drawings KLM-198]</p>
+<p>Below are the sound circuits, redrawn from Korg’s sheets.[^drawings] <strong>Strike</strong> a drum to hear what its drawing gives. <strong>Touch a part</strong> to read what it does and to change it. <strong>Touch a wire</strong> to see its voltage. The grey curve shows how Korg built it. A dotted underline marks a part where we differ from the print or had to choose.</p>
+
+<h2 id="bass">Bass drum</h2>
+<p>IC1 has two capacitors and a resistor to ground in its feedback, bridged by a large resistor: a <em>bridged T</em>. Such an amplifier is close to oscillating. Struck, it rings at one pitch, here {bass.hz:0} Hz, and dies away: after {bass.decay:-1} ms a tenth is left.[^bench]</p>
+<p>C1 and D1 make the blow. When the line falls, C1 passes the fall on as a short dip. When the line rises again, D1 is shut, so the drum is struck once.</p>
+<figure data-sheet="bass" data-title="Bass drum"><figcaption>The bass drum. The T is around IC1. <a href="#bass" data-try='{"fig":"bass","values":{"R6":2200000}}'>Make R6 larger</a> for a longer, lower drum, or <a href="#bass" data-try='{"fig":"bass","values":{"R7":390}}'>R7 smaller</a> for a tom.</figcaption></figure>
+
+<h2 id="noise">Noise</h2>
+<p>Q14 is used the wrong way round: its emitter junction breaks down, and the current through it comes in random bursts. Korg’s sheet asks for a transistor picked for it, “Noise Selected”.[^drawings Noise, Ring] IC2 makes the bursts large enough to use. The snare drum gets the noise as it is, the congas through a low-pass; Korg calls that one PINK NOISE.</p>
+<figure data-sheet="noise" data-title="Noise"><figcaption>The noise. Our figure puts random numbers at Q14, the same ones each time.</figcaption></figure>
+
+<h2 id="snare">Snare drum</h2>
+<p>The shell is a T at {snare.hz:0} Hz.[^bench] The wires are noise that goes through Q1. The transistor doesn’t amplify. It is a resistance between the noise and the output, and the voltage on C7 sets how small it is. The blow pulls C7 to {snare.low:1} V, and as C7 returns to ground Q1 shuts.</p>
+<p>R22 sends some of the shell’s ringing to Q1’s base too, so the wires grow and shrink with the shell’s swing, as they rattle on a real one.</p>
+<figure data-sheet="snare" data-title="Snare drum"><figcaption>The snare drum: shell above, wires below. <a href="#snare" data-try='{"fig":"snare","values":{"C7":1.5e-7}}'>Make C7 larger</a> and the wires last longer.</figcaption></figure>
+
+<h2 id="toms">Toms and congas</h2>
+<p>The T again. D16 and D17 open a second way round it while the swing is large. That raises the pitch: the low tom starts at {tom.start:0} Hz and is at {tom.late:0} after 200 ms.[^bench]</p>
+<p>The rhythm decides whether it plays toms or congas. For congas IC5 closes two switches. One shorts R98, which makes the second way wider: the same drum now starts at {conga.start:0} Hz.[^bench] The other lets the blow through to Q10, which opens for a moment for the pink noise: the slap.</p>
+<figure data-sheet="tom" data-title="Low tom and low conga"><figcaption>Low tom and low conga. The high pair is the same circuit with other values and one more resistor, at {high.then:0} and {highConga.then:0} Hz after 50 ms.[^bench]</figcaption></figure>
+
+<h2 id="rim">Rim shot and claves</h2>
+<p>The rim shot’s T gets its blow through 1 kΩ, where the bass drum has 10 and the toms 47. So its first swings, at {rim.hz:0} Hz,[^bench] run into the op-amp’s limits. D25 and D26 cut them flatter still, and C80 passes only the edges: a crack.</p>
+<p>The claves are two Ts in a row at {claves.hz:-1} Hz.[^bench] D28 and D29 hold back whatever is below half a volt, which ends the sound short.</p>
+<figure data-sheet="rim" data-title="Rim shot and claves"><figcaption>Rim shot above, claves below, and the amplifier that both share with the cow bell.</figcaption></figure>
+
+<h2 id="ring">Eight oscillators and four gates</h2>
+<p>Eight comparators, each with a capacitor and a resistor, make square waves all the time. A trimmer sets each pitch, and Korg’s sheet prints it: {ring.o1:0}, {ring.o2:0}, {ring.o3:0}, {ring.o4:0}, {ring.o5:0}, {ring.o6:0}, {ring.o7:0} and {ring.o8:0} Hz.[^drawings Noise, Ring]</p>
+<p>IC11 takes them in pairs. An exclusive-or gate is high while just one of its two inputs is. For square waves that is multiplication, what a ring modulator does: the two pitches go, and their sum and difference come, with those of all their overtones. A low and a high oscillator in each pair fill the whole top of the range with lines that fit no scale. Korg calls the result RING.</p>
+<figure data-sheet="ring" data-title="Eight oscillators and four gates"><figcaption>The oscillators. Three pairs make RING 1, for cymbal and hi-hats. The fourth makes RING 2, for the cow bell, which also gets its two oscillators straight.</figcaption></figure>
+
+<h3 id="bell">Cow bell</h3>
+<p>All three metal circuits work alike. A comparator, IC10, turns the line’s fall into a pulse of {line.width:1} ms.[^bench] The pulse pulls a capacitor down, here C93, and as it creeps back, Q12 lets less and less current through. Q11 sits on top of Q12 and switches that current as RING 2 says. What reaches R161 is the ring, as loud as the envelope is at that moment. After {bell.decay:0} ms a tenth of the bell is left.[^bench]</p>
+<p>The bell’s pitches are its two oscillators, {ring.o7:0} and {ring.o8:0} Hz, and their sum and difference, {ring.sum:0} and {ring.less:0}.</p>
+<figure data-sheet="bell" data-title="Cow bell"><figcaption>The cow bell. Its amplifier is in the drawing of the rim shot.</figcaption></figure>
+
+<h3 id="cymbal">Cymbal</h3>
+<p>Two such stacks. The upper one gets RING 1 through a small capacitor and then two high-passes: the sizzle. The lower one lasts longer. IC9 lifts what is near 160 Hz in it, which gives the body; the rest goes through too.</p>
+<p>In the upper one D7 helps C24 back: it is half-way after {cymbal.half:0} ms.[^bench] The rest goes slowly, through R38 and through R41 with R42. So the stroke is hard and the tail starts well below it. After {cymbal.decay:-1} ms a tenth of the whole cymbal is left.</p>
+<figure data-sheet="cymbal" data-title="Cymbal"><figcaption>The cymbal, high part above, low part below. <a href="#cymbal" data-try='{"fig":"cymbal","values":{"C24":4.7e-8}}'>Make C24 larger</a> for a longer one.</figcaption></figure>
+
+<h3 id="hats">Hi-hats</h3>
+<p>Both hi-hats are one stack with two envelopes. The closed one is C38, as in the cymbal; it leaves a tenth after {closed.decay:0} ms.[^bench] For the open one a comparator is made into a latch: through R81 its output holds its + input at {latch.off:1} V, above the {latch.other:1} V of the other, or at {latch.on:1} V, below it.[^bench] The open hi-hat’s line pushes it over, and it pulls C49 down, which opens the stack for longer. Left alone, that takes some {open.decay:-1} ms to a tenth. The closed hi-hat’s line pushes the latch back and stops it sooner, as a foot on the pedal would. Stopping the machine does the same.</p>
+<p>The latch stays over when the sound has faded. So a second open stroke does nothing until a closed one has come between.</p>
+<figure data-sheet="hats" data-title="Hi-hats"><figcaption>Closed hi-hat and the common stack above, the latch below.</figcaption></figure>
+
+<h2 id="mixer">Mixer</h2>
+<p>Six knobs, then a resistor for each group: 56 kΩ for the bass drum, 2.2 for the cymbal. So the amplifier makes the bass drum’s 58 Hz {mixer.bass:2} times as large as they went in, and the cymbal {mixer.cymbal:0} times.[^bench]</p>
+<p>All six meet before C102. That makes them share it: with the cymbal’s knob turned down, the bass drum’s first swing is {mixer.first:1} dB smaller than with it up, and what follows {mixer.later:1} dB.[^bench]</p>
+<p>After a stop, C104 empties through R182. {stop.after:-1} ms later IC7 closes and shorts the amplifier’s gain away: whatever still rings is gone.</p>
+<figure data-sheet="mixer" data-title="Mixer"><figcaption>The mixer, with a low tom played through it. Left out: the filter for the supply.</figcaption></figure>
+
+<h2 id="listen">Hear the drawings</h2>
+<div id="hear"><div class="steps" role="group" aria-label="Pattern"></div><p class="go"><button type="button" class="play" aria-pressed="false">Play</button><span class="tell" role="status"></span></p><div class="controls"></div></div>
+<p>A bar at 116 beats a minute. Each drum is calculated from its parts above, with your changes, and goes through the mixer. Touch HIGH TOM or LOW TOM to switch both to congas, as a rhythm does. The high one keeps Korg’s values, since only the low one is drawn. The pattern is ours: Korg’s are in its memory chip, and we have not copied them.</p>
+
+<h2 id="history">History</h2>
+<p>Korg made rhythm boxes from the late 1960s, the Mini Pops. Jean-Michel Jarre used a Mini Pops 7 all through <cite>Oxygène</cite>, in places with two of its rhythms at once.[^minipops] In 1979 the KR-55 replaced the Mini Pops 35 and 120, according to Cherry Audio.[^cherry] It still had presets only. What it offered instead was the mixer, a knob for swing, and 16 intros and 16 fills.[^manual]</p>
+<p>The owner’s manual says why swing has a knob: musicians found it hard to play swing with an ordinary rhythm machine. A switch lets the knob work on the swing rhythms only or on all.[^manual] On the back are a socket for a foot switch and a trigger output for synthesizers and sequencers.[^manual] It can follow the bass drum of the rhythm.[^bonedo]</p>
+<p>WALTZ or BALLAD pressed with another rhythm turns that one to triple time, and 5/4 turns it to five.[^manual] The manual also calls it the first rhythm machine in the world with an intro to start with.[^manual]</p>
+<p>The producer Daniel Miller used one on early records by Depeche Mode and Fad Gadget. According to Cherry Audio, who make a software KR-55, it played most of the percussion there and triggered an ARP 2600 for the bass drum.[^cherry] MusicRadar lists a KR-55 at Blackwing, the studio where Depeche Mode recorded.[^blackwing]</p>
+<p>Joe Jackson played nearly everything on “Steppin’ Out” in 1982 himself. The beat came from a KR-55, with a snare drum and cymbal hits by the drummer Larry Tolfree on top. On his tour of 2019 he used the same machine.[^steppin]</p>
+<p>In 1982 the KR-55B doubled the memory to 96 rhythms, almost none of them the old ones.[^cherry]</p>
+
+<h2 id="disagree">Where the sources disagree</h2>
+<p>What each says, what we took, and what decided it.</p>
+<h3>The circuit</h3>
+<div class="cases">
+<article><h4>C116 in the ring: .0081 or .0018 µF?</h4><p class="state">.0018 µF. Settled</p>
+<p>The sheet prints “.0081”, and 8,529 Hz beside it.[^drawings Noise, Ring] With .0081 the trimmer reaches {ring.misprint:-1} Hz at most; with .0018 it goes from {ring.slowest:-1} to {ring.fastest:-1}.[^bench] The recorded machine’s lines fit an oscillator near 9,000 Hz.[^findings F-1242]</p></article>
+<article><h4>Is the switch closed for toms or for congas?</h4><p class="state">For congas. Settled</p>
+<p>The sheet has two control lines, one the other’s opposite, and draws the switch across R98 on the line that would close it for toms.[^drawings Conga, Tom] Then toms would be sharp and congas flat. A recorded machine’s four drums only fit the other way round, with one trimmer setting for each pair.[^findings F-436]</p></article>
+<article><h4>How do 5 V work that switch?</h4><p class="state">Open</p>
+<p>The sheet drives R98’s switch from 15 V, through Q9, and only the slap’s switches from the line that says “conga”.[^drawings Conga, Tom] If the two are the other way round, as above, R98’s switch gets that line. It comes from the logic, which seems to run on 5 V. The switches are in a 4066, whose supply the sheets don’t show. On 15 V, 5 V would hardly turn one on.</p></article>
+<article><h4>Do the oscillators run on 5 or on 15 V?</h4><p class="state">5 V. Likely</p>
+<p>The sheet writes +15 V at the end of their supply’s line, but +5 V at the terminal that it comes from and at IC12.[^drawings Noise, Ring] The gates are fed with the same squares. We took 5 V. The pitches hardly depend on it, as all of an oscillator’s voltages go with the supply.</p></article>
+<article><h4>Is 15 V really 15 V?</h4><p class="state">A little less. Not in our figures</p>
+<p>The drums’ supply comes through Q13, an emitter follower, which takes some 0.6 V, and through 100 Ω.[^drawings Signal, Mixer] The sheets still write +15 V everywhere behind it. We calculate with 15.</p></article>
+<article><h4>Which part is R149?</h4><p class="state">Misnumbered</p>
+<p>Three resistors of the claves are called R149, one beside them and one pot have no number, and C119 and R75 are two parts each.[^drawings] The values are legible, so nothing in the sound hangs on it.</p></article>
+<article><h4>Printed pitches or measured ones?</h4><p class="state">Printed here</p>
+<p>In one recorded machine the eight oscillators lie from 1 % below to 7 % above what the sheet prints.[^findings F-1245] They have trimmers, and parts age. Our plug-in follows that machine in the cymbal and the hi-hats.</p></article>
+</div>
+<h3>The history</h3>
+<div class="cases">
+<article><h4>1979 or 1980?</h4><p class="state">1979. Likely</p>
+<p>Cherry Audio, MusicRadar, Bonedo and Vintage Synth Explorer have 1979,[^cherry][^musicradar][^bonedo][^vse] Polynominal 1980.[^polynominal] None of them gives a source, and the owner’s manual has no date that we could read.</p></article>
+<article><h4>What did it replace?</h4><p class="state">Open</p>
+<p>The Mini Pops 35 and 120, says Cherry Audio.[^cherry] Polynominal calls it a new design after the KR-33.[^polynominal] Both can be true.</p></article>
+<article><h4>Is it on Jarre’s <cite>Equinoxe</cite>?</h4><p class="state">Doubtful</p>
+<p>Bonedo says so,[^bonedo] and Wikipedia’s list of instruments has it, after the notes of a reissue of 2014.[^equinoxe] But the album was recorded from January to August 1978 and came out that December,[^equinoxe] before the KR-55 was sold. Wikipedia’s page on the Mini Pops names one of those for parts V to VII.[^minipops] The KR-55 is also listed for <cite>Les Chants Magnétiques</cite> of 1981,[^magnetic] where the dates fit. An early unit isn’t impossible.</p></article>
+<article><h4>10 sounds or 12?</h4><p class="state">12. Settled</p>
+<p>Polynominal says 10,[^polynominal] the owner’s manual and Bonedo 12.[^manual][^bonedo] The sheets have 12: bass drum, snare drum, two toms, two congas, rim shot, claves, cow bell, cymbal, open and closed hi-hat.[^drawings]</p></article>
+<article><h4>48 rhythms or 96?</h4><p class="state">Both: two models</p>
+<p>The KR-55 has 48, by its manual.[^manual] Vintage Synth Explorer’s “up to 96” counts the KR-55B.[^vse]</p></article>
+</div>
+
+<h2 id="ours">How Drum-K79 differs</h2>
+<p>Our plug-in calculates its drums from these circuits too, with some shortcuts. What differs from the drawings here:</p>
+<ul>
+<li><strong>Cymbal, hi-hats and cow bell:</strong> the stacks of transistors are formulas that switch between samples. Solved from their parts at a plug-in’s speed they gave false tones.[^findings F-1241]</li>
+<li><strong>Cymbal:</strong> three values are set to a recorded machine.[^findings F-1242]</li>
+<li><strong>Cymbal and hi-hats:</strong> the six oscillators have the recorded machine’s pitches, not the printed ones.[^findings F-1242]</li>
+<li><strong>Congas:</strong> the slap’s transistor is set to the recorded machine.[^findings F-1242]</li>
+<li><strong>Claves:</strong> the second T is 5 % off the first. Alike, as here, they last longer than the recorded ones.[^findings F-1242]</li>
+<li><strong>Stop:</strong> it silences what the rhythm struck. What you strike by keys rings on.[^findings F-1243]</li>
+<li><strong>Open hi-hat:</strong> a second stroke starts it again.[^findings F-444]</li>
+<li><strong>Added:</strong> rhythms of our own in place of Korg’s, tuning, decay and level for each drum, and accents.[^findings F-444]</li>
+</ul>
+
+<h2 id="checked">How this page was checked</h2>
+<p>Korg’s sheets give no levels or times to test the sounds against. The owner’s manual gives 6 V from peak to peak at HIGH OUT and 0.6 V at LOW OUT, and doesn’t say for which drum.[^manual] With all knobs up, the bass drum here reaches {mixer.high:1} and {mixer.low:2} V, and the cymbal {mixer.loudest:1} V at HIGH OUT.[^bench]</p>
+<p>For pitches we compare with single strokes of one machine, recorded in 2019 for a sample pack.[^findings F-1244]</p>
+<div class="wide"><table>
+<thead><tr><th scope="col">Drum</th><th scope="col">Pitch here, Hz</th><th scope="col">Recorded, Hz</th></tr></thead>
+<tbody>
+<tr><th scope="row">Bass drum</th><td>{bass.hz:0}</td><td>58</td></tr>
+<tr><th scope="row">Snare drum’s shell</th><td>{snare.hz:0}</td><td>243</td></tr>
+<tr><th scope="row">Low tom, after 50 ms</th><td>{tom.then:0}</td><td>145</td></tr>
+<tr><th scope="row">High tom, after 50 ms</th><td>{high.then:0}</td><td>197</td></tr>
+<tr><th scope="row">Rim shot</th><td>{rim.hz:0}</td><td>475</td></tr>
+<tr><th scope="row">Claves</th><td>{claves.hz:0}</td><td>2,283</td></tr>
+</tbody></table></div>
+<ul>
+<li>Set to fit that machine were the trimmers of the toms and of the noise, and which way the congas’ switch works. So the toms’ pitches prove less than the others.</li>
+<li>The congas aren’t in the table: on a recording the slap covers the tone, so a pitch read off it means little.</li>
+<li>The connections in the calculation are read off the drawing: if a wire is drawn wrong, it is calculated wrong.</li>
+<li>A stroke of every drum was also calculated with ngspice, a widely used circuit simulator, from the same parts: the first 8 ms for the metal, up to 120 ms for the bass drum. What is left between the two is at most half a per cent of the sound, 2 for cow bell and cymbal and 7 for the hi-hats. The page itself takes larger steps, or you would wait for minutes. That makes its hi-hats up to 3 dB too quiet in the first milliseconds and 1 dB later; the other drums stay within 1 dB.</li>
+<li>A second reader, also a program, compared every part and connection with Korg’s sheets, and every sentence with its source. The faults it found are corrected.</li>
+<li><strong>Not checked:</strong> we have no KR-55 to measure. The transistors, diodes and op-amps are typical ones. We could not listen to the records named here for the machine’s sound; their use of it is what the sources say.</li>
+</ul>
+
+<h2 id="references">References</h2>
+<!--references-->
+<p class="fine">Not affiliated with Korg. Korg is a trademark of Korg Inc. The drawings are our own; Korg’s are in its circuit diagrams.</p>
+</main>
+<div id="changed" role="status" hidden></div>
+<!--program-->
+</body>
+</html>
