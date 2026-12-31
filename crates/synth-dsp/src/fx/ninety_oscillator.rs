@@ -1,0 +1,104 @@
+//! What sweeps the phaser: one op-amp that charges and empties a capacitor through the SPEED pot, and the resistors that take a fifth of that to the gates. Part by
+//! part, as `ninety` plays it. `notes/phase-mx74.md` says where each value is from.
+use super::{HALF_V, SUPPLY_V, circuit::SHUT};
+use crate::circuit::{Circuit, GROUND};
+use crate::solver::{In, Out, Which};
+use crate::steps::Steps;
+
+/// Between the pot's end and the chip; and the pot, whose ohms fall as it is turned up.
+const SERIES: f64 = 4.7e3;
+pub(super) const POT: f64 = 500e3;
+const FARADS: f64 = 15e-6;
+/// How low and how high the chip's output goes: it decides how far the capacitor swings.
+const STOPS: (f64, f64) = (1.0, 8.0);
+/// The trimmer, a quarter of a megohm between half the supply and ground. Where its wiper is was set as a builder does: at the slowest speed the lowest that the
+/// gates go is `LEAST` volts above what shuts the transistors, as deep as the sweep goes without staying at its end.
+const TRIMMER: f64 = 250e3;
+const LEAST: f64 = 0.02;
+/// The capacitor's lowest at the slowest speed, by `scripts/phase_circuit.py turns`; and with it the trimmer's volts, without load.
+const LOWEST: f64 = 3.55;
+/// From the wiper to the gates, with what the trimmer itself comes to near where it is set, and from the oscillator's capacitor.
+pub(super) const TO_WIPER: f64 = 1e6 + 0.2436 * TRIMMER;
+pub(super) const TO_SWEEP: f64 = 3.9e6;
+pub(super) const GATE_FARADS: f64 = 47e-9;
+pub(super) fn wiper(least: f64) -> f64 {
+    let gate = HALF_V - SHUT + least;
+    gate - (LOWEST - gate) * TO_WIPER / TO_SWEEP
+}
+
+/// How fast it turns with the pot at these ohms.
+pub(super) const TURNS: [(f32, f32); 2] = [(0.0, 10.07), (500e3, 0.1341)];
+/// The other way round.
+fn pot(hz: f32) -> f64 {
+    let i = TURNS.iter().skip(1).position(|t| t.1 <= hz).unwrap_or(TURNS.len() - 2);
+    let ((a, fast), (b, slow)) = (TURNS[i], TURNS[i + 1]);
+    // nearly a straight line in what a turn takes
+    let share = ((1.0 / hz - 1.0 / fast) / (1.0 / slow - 1.0 / fast)).clamp(0.0, 1.0) as f64;
+    a as f64 + share * (b - a) as f64
+}
+
+fn circuit() -> (Circuit, [In; 3], [Out; 2], Which) {
+    let mut c = Circuit::default();
+    let [supply, half, wiper] = std::array::from_fn(|_| c.source());
+    let [out, charged, minus, plus, inside, gate] = std::array::from_fn(|_| c.node());
+    let speed = c.swept(out, charged, SERIES + POT);
+    c.capacitor(charged, GROUND, FARADS);
+    c.resistor(charged, minus, 150e3);
+    c.capacitor(minus, out, 10e-9);
+    c.resistor(out, plus, 470e3);
+    c.resistor(plus, half, 150e3);
+    // the chip: far slower than a real one, and still far quicker than what is round it
+    const CHARGE: f64 = 30e-12;
+    const HERTZ: f64 = 20e3;
+    const SLEW: f64 = 0.5e6;
+    c.capacitor(inside, GROUND, CHARGE);
+    c.pair(plus, minus, &[(GROUND, inside, 1.0)], SLEW * CHARGE, SLEW / (std::f64::consts::TAU * HERTZ));
+    c.limited_between(inside, STOPS.0, STOPS.1, (supply, SUPPLY_V), SLEW * CHARGE);
+    c.amplifier(inside, out, out);
+    c.resistor(charged, gate, TO_SWEEP);
+    c.resistor(wiper, gate, TO_WIPER);
+    c.capacitor(gate, half, GATE_FARADS);
+    (c, [In::Volts(supply), In::Volts(half), In::Volts(wiper)], [Out::Volts(charged, GROUND), Out::Volts(gate, half)], speed)
+}
+fn given() -> [f64; 3] {
+    [SUPPLY_V, HALF_V, wiper(LEAST)]
+}
+/// With the pot at its slowest end.
+#[cfg(test)]
+pub(super) fn netlist() -> String {
+    let (c, inputs, outputs, _) = circuit();
+    c.netlist(&inputs, &outputs, &given())
+}
+
+pub(super) struct Oscillator {
+    steps: Steps<1>,
+    speed: Which,
+}
+impl Oscillator {
+    /// Turning, as it has been for a while.
+    pub(super) fn new(rate: f64, hz: f32) -> Self {
+        let (c, inputs, outputs, speed) = circuit();
+        let mut steps = Steps::new(&c, &inputs, &outputs, rate).expect("every node has a way through fixed parts");
+        for (i, x) in given().into_iter().enumerate() { steps.input(i, 0, x) }
+        let mut it = Self { steps, speed };
+        for _ in 0..(2.0 * rate) as usize { it.step(hz); }
+        it
+    }
+    /// The capacitor's volts, and the gates' above half the supply, one step on.
+    pub(super) fn step(&mut self, hz: f32) -> [f64; 2] {
+        self.step_at(pot(hz))
+    }
+    /// With so many ohms of the pot.
+    pub(super) fn step_at(&mut self, ohms: f64) -> [f64; 2] {
+        self.steps.size(self.speed, 0, 1.0 / (SERIES + ohms));
+        self.steps.process();
+        [self.steps.output(0)[0], self.steps.output(1)[0]]
+    }
+    pub(super) fn wiper(&self) -> f64 {
+        wiper(LEAST)
+    }
+    /// As `from` is, without taking memory.
+    pub(super) fn take_over(&mut self, from: &Self) {
+        self.steps.take_over(&from.steps);
+    }
+}

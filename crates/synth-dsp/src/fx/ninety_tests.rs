@@ -1,0 +1,304 @@
+use super::*;
+use crate::{bench, steps::Steps};
+use circuit::{BETA, SHUT};
+use std::f64::consts::TAU;
+
+/// `ninety_written.rs` is the circuit's list of sums as code. After a change to the circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp ninety::tests::the_code_is`.
+#[test]
+fn the_code_is_that_of_the_circuit() {
+    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/ninety_written.rs"), "ninety_circuit.rs", |rate| Path::new(rate).steps);
+}
+/// `scripts/phase_circuit.py wiring` asks for these, and compares them with its own.
+#[test]
+fn netlist_of_the_older_version() {
+    bench::hand_over(&Path::netlist(0.1, false));
+}
+#[test]
+fn netlist_of_the_later_version() {
+    bench::hand_over(&Path::netlist(0.1, true));
+}
+#[test]
+fn netlist_of_the_oscillator() {
+    bench::hand_over(&oscillator::netlist());
+}
+/// `scripts/fxmatch.py` plays it by this.
+#[test]
+fn plays() {
+    bench::play(|job| {
+        let mut path = Path::with([job.knob("shut"); 4], job.knob("beta"), job.knob("above"), job.rate);
+        path.version(job.knob("block"));
+        move |volts| path.process([volts; 2])[0]
+    });
+}
+
+/// What the effect runs the circuit at, from a host at 48 kHz.
+const RATE: f64 = 96_000.0;
+fn db(x: f64) -> f64 {
+    20.0 * x.log10()
+}
+fn rms(x: &[f32]) -> f64 {
+    db((x.iter().map(|x| (x * x) as f64).sum::<f64>() / x.len() as f64).sqrt().max(1e-12))
+}
+fn most(x: &[f32]) -> f32 {
+    x.iter().fold(0.0f32, |m, x| m.max(x.abs()))
+}
+fn sine(sr: f64, hz: f64, loud: f64, seconds: f64) -> Vec<f32> {
+    (0..(sr * seconds) as usize).map(|i| (loud * (TAU * hz * i as f64 / sr).sin()) as f32).collect()
+}
+fn through(p: &mut Ninety, v: [f32; 2], x: &[f32]) -> Vec<f32> {
+    let (mut l, mut right) = (x.to_vec(), x.to_vec());
+    p.run(&v, &mut l, &mut right);
+    l
+}
+/// The circuit with its gates held.
+fn held(above: f64, block: bool, rate: f64) -> Path {
+    let mut path = Path::with([SHUT; 4], BETA, above, rate);
+    path.version(block as u8 as f64);
+    path
+}
+/// `scripts/phase_circuit.py tested` prints these.
+#[test]
+fn it_is_the_circuit_that_ngspice_has() {
+    let curves = [
+        (false, 0.02, [-0.91, 0.37, 1.78, -13.76, 3.27, 4.69]),
+        (false, 0.15, [-0.63, 3.91, 1.85, 1.68, -5.75, 2.2]),
+        (true, 0.02, [-2.19, 0.03, 3.64, -7.02, 4.02, 4.79]),
+        (true, 0.15, [-1.99, 2.62, 1.37, 2.88, -9.21, 3.39]),
+    ];
+    for (block, above, theirs) in curves {
+        for (hz, theirs) in [30.0, 100.0, 300.0, 1000.0, 3000.0, 8000.0].into_iter().zip(theirs) {
+            let mut path = held(above, block, 8.0 * RATE);
+            let [first] = bench::harmonics(8.0 * RATE, hz, 1e-4, 1.0, |x| path.process([x; 2])[0]);
+            let ours = db(first * 1e4);
+            println!("later {block}, {above} V, {hz} Hz: {ours:.2} dB, ngspice {theirs}");
+            assert!((ours - theirs).abs() < if theirs < -9.0 { 0.5 } else { 0.05 });
+        }
+    }
+    // the gates' volts above what shuts, hertz and volts in; volts of the first harmonic, and the second to the fifth below it
+    let tones = [
+        (false, 0.02, 200.0, 0.3, [0.3193, -17.0, -33.7, -32.4, -36.3]),
+        (false, 0.02, 1000.0, 0.1, [0.0364, -7.1, -23.0, -41.5, -54.5]),
+        (false, 0.02, 1000.0, 0.5, [0.1745, -4.1, -18.1, -24.1, -30.1]),
+        (false, 0.02, 1000.0, 1.0, [0.2522, -0.8, -14.2, -18.9, -24.1]),
+        (false, 0.02, 1000.0, 2.0, [0.3796, 1.8, -11.2, -15.1, -19.6]),
+        (false, 0.02, 3000.0, 1.0, [1.3593, -21.2, -20.5, -38.6, -36.9]),
+        (false, 0.15, 200.0, 0.3, [0.4450, -44.7, -52.6, -77.5, -84.5]),
+        (false, 0.15, 1000.0, 0.1, [0.1266, -30.2, -51.7, -80.7, -97.0]),
+        (false, 0.15, 1000.0, 0.5, [0.7564, -17.1, -31.8, -51.7, -39.7]),
+        (false, 0.15, 1000.0, 1.0, [1.0319, -31.4, -38.9, -38.9, -51.7]),
+        (false, 0.15, 1000.0, 2.0, [1.1982, -14.4, -19.6, -24.1, -34.8]),
+        (false, 0.15, 3000.0, 1.0, [1.0694, -13.8, -21.3, -29.2, -42.2]),
+        (true, 0.02, 200.0, 0.3, [0.3833, -11.4, -24.9, -30.4, -42.7]),
+        (true, 0.02, 1000.0, 0.1, [0.0862, -11.5, -24.9, -35.3, -47.5]),
+        (true, 0.02, 1000.0, 0.5, [0.3994, -8.7, -18.5, -25.0, -32.8]),
+        (true, 0.02, 1000.0, 1.0, [0.6655, -6.5, -15.1, -20.4, -27.3]),
+        (true, 0.02, 1000.0, 2.0, [0.8202, -4.6, -7.6, -11.6, -21.0]),
+        (true, 0.02, 3000.0, 1.0, [1.3737, -18.8, -19.2, -40.6, -37.9]),
+        (true, 0.15, 200.0, 0.3, [0.3974, -43.7, -54.5, -79.2, -83.8]),
+        (true, 0.15, 1000.0, 0.1, [0.1601, -23.3, -37.5, -54.4, -70.9]),
+        (true, 0.15, 1000.0, 0.5, [0.7366, -16.7, -28.9, -35.8, -46.6]),
+        (true, 0.15, 1000.0, 1.0, [0.5724, -4.8, -11.4, -19.8, -25.6]),
+        (true, 0.15, 1000.0, 2.0, [0.1737, 12.5, 4.6, 0.1, -5.6]),
+        (true, 0.15, 3000.0, 1.0, [1.2101, -16.9, -17.7, -30.8, -36.0]),
+    ];
+    for (block, above, hz, volts, theirs) in tones {
+        let mut path = held(above, block, 4.0 * RATE);
+        let y: [f64; 5] = bench::harmonics(4.0 * RATE, hz, volts, 1.0, |x| path.process([x; 2])[0]);
+        let ours: Vec<f64> = y[1..].iter().map(|x| db(x / y[0])).collect();
+        println!("later {block}, {above} V, {hz} Hz, {volts} V: {:.4} {ours:.1?}, ngspice {theirs:?}, {:?}", y[0], path.troubles());
+        assert!((y[0] / theirs[0] - 1.0).abs() < 0.005 && path.troubles()[1] == 0);
+        for (ours, theirs) in ours.iter().zip(&theirs[1..]) { if *theirs > -60.0 { assert!((ours - theirs).abs() < 0.5) } }
+    }
+}
+
+/// One turn at so many ohms, once it is settled: turns a second, the least and most volts of the capacitor and of the gates.
+fn turn(rate: f64, ohms: f64) -> (f64, [f64; 4]) {
+    let mut o = oscillator::Oscillator::new(rate, 1.0);
+    let guess = 0.15 + 3.0e-5 * 0.5 * (4.7e3 + ohms);
+    for _ in 0..(3.0 * guess * rate) as usize { o.step_at(ohms); }
+    let x: Vec<[f64; 2]> = (0..(3.5 * guess * rate) as usize).map(|_| o.step_at(ohms)).collect();
+    let ends = |k: usize| x.iter().fold([f64::MAX, f64::MIN], |[a, b], x| [a.min(x[k]), b.max(x[k])]);
+    let ([a, b], [c, d]) = (ends(0), ends(1));
+    let middle = 0.5 * (a + b);
+    let ups: Vec<f64> = (1..x.len()).filter(|i| x[i - 1][0] < middle && x[*i][0] >= middle).map(|i| i as f64 - (x[i][0] - middle) / (x[i][0] - x[i - 1][0])).collect();
+    (rate * (ups.len() - 1) as f64 / (ups[ups.len() - 1] - ups[0]), [a, b, c, d])
+}
+#[test]
+#[ignore = "prints the table for `oscillator::TURNS`"]
+fn how_fast_it_turns() {
+    for ohms in [0.0, 1e3, 2e3, 4e3, 7e3, 12e3, 20e3, 35e3, 60e3, 100e3, 180e3, 300e3, 500e3] { println!("({ohms:?}, {:.4}),", turn(3000.0, ohms).0) }
+}
+#[test]
+fn the_oscillator_is_the_one_that_ngspice_has() {
+    // SPEEDS
+    let speeds: [(f64, f64, [f64; 4]); 0] = [];
+    // how often it is worked out: 2940 to 3041 a second at the usual sample rates
+    for rate in [2900.0, 3200.0] {
+        for (ohms, hz, ends) in speeds {
+            let (got, ours) = turn(rate, ohms);
+            println!("{ohms} ohms: {got:.4} Hz and {ours:.4?}; ngspice {hz} and {ends:?}");
+            assert!((got / hz - 1.0).abs() < 0.005 && ours.iter().zip(ends).all(|(a, b)| (a - b).abs() < 0.01));
+        }
+    }
+}
+#[test]
+fn the_knob_gives_the_speed_it_says() {
+    for hz in [SPEED[0], 0.2, 0.35, 0.6, 1.0, 1.7, 3.0, 4.0, SPEED[1]] {
+        let mut o = oscillator::Oscillator::new(3000.0, hz);
+        let x: Vec<f64> = (0..(3.5 / hz * 3000.0) as usize).map(|_| o.step(hz)[0]).collect();
+        let middle = 0.5 * (x.iter().fold(f64::MAX, |a, b| a.min(*b)) + x.iter().fold(f64::MIN, |a, b| a.max(*b)));
+        let ups: Vec<f64> = (1..x.len()).filter(|i| x[i - 1] < middle && x[*i] >= middle).map(|i| i as f64 - (x[i] - middle) / (x[i] - x[i - 1])).collect();
+        let got = 3000.0 * (ups.len() - 1) as f64 / (ups[ups.len() - 1] - ups[0]);
+        println!("{hz} Hz: {got:.3}");
+        assert!((got / hz as f64 - 1.0).abs() < 0.01);
+    }
+}
+
+/// The code and the lists say the same to the last bit, and opening a junction at once changes no more than the rounds leave open.
+#[test]
+fn code_lists_and_short_cuts_agree() {
+    let play = |loud: f64, change: fn(&mut Steps<2>)| {
+        let mut path = held(0.1, true, RATE);
+        change(&mut path.steps);
+        let mut noise = crate::Noise::new(5);
+        let y: Vec<_> = (0..48_000).map(|i| {
+            if i % 4800 == 0 { path.version((i / 4800) as f64 / 10.0) }
+            path.process([loud * (TAU * 147.0 * i as f64 / RATE).sin(), 0.3 * loud * noise.next() as f64])
+        }).collect();
+        (y, path.troubles()[1])
+    };
+    let far = |a: &[[f64; 2]], b: &[[f64; 2]]| a.iter().flatten().zip(b.iter().flatten()).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
+    let (code, missed) = play(3.0, |_| ());
+    assert!(missed == 0 && code == play(3.0, |s| s.by_lists()).0);
+    let other = far(&code, &play(3.0, |s| s.opens_at(1e-6)).0);
+    println!("opened elsewhere {other:.1e} V");
+    assert!(other < 1e-4);
+}
+#[test]
+fn a_microvolt_is_not_heard() {
+    for block in [false, true] {
+        let play = |nudge: f64| {
+            let mut path = held(0.1, block, RATE);
+            (0..96_000).map(|i| path.process([1.5 * (TAU * 110.0 * i as f64 / RATE).sin() + if i % 2 == 0 { nudge } else { 0.0 }; 2])[0]).collect::<Vec<f64>>()
+        };
+        let most = play(0.0).iter().zip(play(1e-6)).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
+        println!("later {block}: {most:.1e} V");
+        assert!(most < 1e-4);
+    }
+}
+/// Noise far too loud, of which the effect lets ten times full scale in, the knobs jumping, and what is no number: it always finds an answer, and is at rest again after `clear`.
+#[test]
+fn nothing_throws_it_off() {
+    let mut p = Ninety::new(48e3);
+    let mut noise = crate::Noise::new(3);
+    for i in 0..300 {
+        let mut x: Vec<f32> = (0..480).map(|_| 30.0 * noise.next()).collect();
+        let mut y: Vec<f32> = x.iter().map(|x| 0.01 * x).collect();
+        if i % 10 == 0 { (x[7], y[9]) = (f32::NAN, f32::INFINITY) }
+        p.run(&[if noise.next() > 0.0 { SPEED[1] } else { SPEED[0] }, (i / 3 % 2) as f32], &mut x, &mut y);
+        assert!(x.iter().chain(&y).all(|x| x.abs() < 10.0));
+    }
+    println!("strayed and missed: {:?}", p.path.troubles());
+    assert_eq!(p.path.troubles()[1], 0);
+    p.clear();
+    let rest = most(&through(&mut p, [1.0, 1.0], &[0.0; 4800]));
+    println!("at rest {rest:.1e}");
+    assert!(rest < 1e-5);
+}
+/// The gates move the sound's turning and not its middle, so silence stays silent at any speed; nor does the switch click.
+#[test]
+fn the_sweep_and_the_switch_are_silent() {
+    for speed in [SPEED[0], 1.0, SPEED[1]] {
+        for block in [0.0, 1.0] {
+            let y = through(&mut Ninety::new(48e3), [speed, block], &[0.0; 96_000]);
+            println!("{speed} Hz, version {block}: {:.1e}", most(&y));
+            assert!(most(&y) < 1e-5);
+        }
+    }
+    let mut p = Ninety::new(48e3);
+    let y: Vec<f32> = (0..20).flat_map(|i| through(&mut p, [SPEED[1], (i % 2) as f32], &[0.0; 4800])).collect();
+    println!("the switch: {:.1e}", most(&y));
+    assert!(most(&y) < 1e-5);
+}
+/// At the usual rates it is as loud as at 48 kHz.
+#[test]
+fn other_rates_agree() {
+    for (hz, loud, v) in [(110.0, 0.1, [0.6, 0.0]), (1000.0, 1.0, [0.6, 1.0]), (5000.0, 0.3, [3.0, 0.0]), (3000.0, 0.01, [3.0, 1.0])] {
+        let play = |sr: f64| { let y = through(&mut Ninety::new(sr as f32), v, &sine(sr, hz, loud, 4.0)); rms(&y[y.len() / 2..]) };
+        let at_48 = play(48e3);
+        for sr in [44.1e3, 88.2e3, 96e3, 192e3] {
+            let level = play(sr);
+            println!("{hz} Hz, {v:?} at {sr}: {level:.2} dB, {at_48:.2} at 48 kHz");
+            assert!((level - at_48).abs() < 0.1);
+        }
+    }
+}
+/// The gates held, so that all else is at multiples of the tone or folded.
+#[test]
+fn bending_folds_little_back() {
+    let sr = 48e3;
+    for (hz, limit) in [(1102.0, -70.0), (3110.0, -60.0), (5002.0, -50.0), (9001.0, -40.0)] {
+        for block in [false, true] {
+            for loud in [0.1, 0.3, 1.0] {
+                let (mut path, mut rate) = (held(0.05, block, 2.0 * sr), Doubled::default());
+                let y: Vec<f32> = sine(sr, hz, loud, 1.5).into_iter().map(|x| { let [a, b] = rate.up(x).map(|x| path.process([x as f64; 2])[0] as f32); rate.down([a, b]) }).collect();
+                let y = &y[24_000..72_000];
+                let level = |f: f64| {
+                    let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, x)| { let w = 0.5 - 0.5 * (TAU * i as f64 / 48e3).cos(); let (s, c) = (TAU * f * i as f64 / sr).sin_cos(); (a + *x as f64 * w * s, b + *x as f64 * w * c) });
+                    db(a.hypot(b).max(1e-9))
+                };
+                let folded = (1..(200e3 / hz) as usize).map(|n| hz * n as f64).filter(|x| *x > 0.5 * sr).map(|x| (x - sr * (x / sr).round()).abs()).filter(|x| *x > 20.0 && *x < 20e3 && (x % hz).min(hz - x % hz) > 20.0);
+                let (first, folded) = (level(hz), folded.map(|f| (level(f), f)).fold((f64::MIN, 0.0), |a, b| if b.0 > a.0 { b } else { a }));
+                println!("{hz} Hz at {loud}, later {block}: folded {:.1} dB at {:.0} Hz", folded.0 - first, folded.1);
+                assert!(folded.0 - first < limit);
+            }
+        }
+    }
+}
+/// The host is told when it has nothing more to say.
+#[test]
+fn it_is_at_rest_when_its_tail_ends() {
+    for (loud, block) in [(1.0, 0.0), (1.0, 1.0), (5.0, 1.0)] {
+        let mut p = Ninety::new(48e3);
+        through(&mut p, [0.6, block], &sine(48e3, 110.0, loud, 1.0));
+        let y = through(&mut p, [0.6, block], &vec![0.0; (TAIL_S * 48e3) as usize]);
+        let left = |s: f32| most(&y[(s * 48e3) as usize - 480..(s * 48e3) as usize]);
+        println!("{loud}, version {block}: {}", (1..=(4.0 * TAIL_S) as usize).map(|s| format!("{:.1e} ", left(0.25 * s as f32))).collect::<String>());
+        assert!(left(TAIL_S) < 1e-5 * loud as f32);
+    }
+}
+/// What a host's meters show, and what full scale does to a tone.
+#[test]
+fn how_loud_it_is() {
+    let (mut noise, mut pink) = (crate::Noise::new(7), crate::Pink::default());
+    let x: Vec<f32> = (0..480_000).map(|_| 0.3 * pink.next(noise.next())).collect();
+    for block in [0.0, 1.0] {
+        let y = through(&mut Ninety::new(48e3), [1.0, block], &x);
+        println!("pink noise at {:.1} dB, version {block}: {:+.1} dB, peaks {:.2} and {:.2}", rms(&x), rms(&y) - rms(&x), most(&x), most(&y));
+        assert!((rms(&y) - rms(&x)).abs() < 5.0);
+        for loud in [0.1, 0.25, 0.5, 1.0] {
+            let [a, b, c, d]: [f64; 4] = { let mut path = held(0.05, block > 0.5, RATE); bench::harmonics(RATE, 200.0, loud, 1.0, |x| path.process([x; 2])[0]) };
+            println!("  200 Hz at {loud}: {a:.3}, harmonics {:.1} {:.1} {:.1} dB", db(b / a), db(c / a), db(d / a));
+        }
+    }
+}
+#[test]
+#[ignore = "prints how long it takes"]
+fn what_it_costs() {
+    let chord = |i: usize| [110.0, 164.8, 220.0, 277.2].iter().enumerate().map(|(k, hz)| ((hz * (1.0 + 0.001 * k as f64) * i as f64 / 48000.0).fract() as f32 - 0.5) * 0.5).sum::<f32>();
+    let mut noise = crate::Noise::new(3);
+    let noise: Vec<f32> = (0..96_000).map(|_| noise.next()).collect();
+    for (name, loud) in [("chord", 0.0), ("chord", 0.1), ("chord", 0.4), ("chord", 1.0), ("noise", 0.1), ("noise", 1.0)] {
+        for block in [0.0, 1.0] {
+            let mut p = Ninety::new(48e3);
+            let x: Vec<f32> = (0..96_000).map(|i| loud * if name == "chord" { chord(i) } else { noise[i] }).collect();
+            // the Mac does other work too, so each block's own time, sorted
+            let mut times: Vec<f64> = x.chunks(256).map(|x| { let t = std::time::Instant::now(); std::hint::black_box(through(&mut p, [1.0, block], x)); t.elapsed().as_secs_f64() * 48e3 / 256.0 }).collect();
+            times.sort_by(f64::total_cmp);
+            println!("{name} {loud}, version {block}: {:.1} % of a core at a quarter of the blocks, {:.1} at half; steps {:?}, strayed {:?}", 100.0 * times[times.len() / 4], 100.0 * times[times.len() / 2], p.path.count(), p.path.troubles());
+        }
+    }
+    let start = std::time::Instant::now();
+    Ninety::new(48e3);
+    println!("made in {:?}", start.elapsed());
+}

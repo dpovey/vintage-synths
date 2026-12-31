@@ -5,12 +5,19 @@ use super::{*, wedge::{SWITCH, cable, switch}};
 const KNOB: f32 = 30.0;
 /// The part of the box that faces up, between the edges where the steel is folded down.
 const FOLD: f32 = 12.0;
+/// A slide switch of two, in its slot.
+const SLIDE: Vec2 = vec2(44.0, 18.0);
 
 pub fn reach(k: Kind) -> Vec2 {
     match k {
         Kind::Button => Vec2::splat(2.0 * SWITCH + 6.0),
+        Kind::Switch(_) => SLIDE + vec2(8.0, 8.0),
         _ => Vec2::splat(2.0 * KNOB + 8.0),
     }
+}
+/// A switch goes to the side that is clicked.
+pub(crate) fn pointed(c: &Placed, at: Pos2) -> Option<f32> {
+    matches!(c.kind, Kind::Switch(_)).then_some(if at.x < c.rect.center().x { 0.0 } else { 1.0 })
 }
 
 fn case(p: &Pen, r: Rect, paint: Color32) {
@@ -47,6 +54,17 @@ fn knob(p: &Pen, m: Pos2, v: f32, hot: bool, print: Color32) {
     p.line(m + d * 5.0, m + d * (KNOB - 1.0), 3.0, Color32::from_gray(0xf4));
 }
 
+fn slide(p: &Pen, m: Pos2, names: &[&str], right: bool, hot: bool) {
+    let g = |x: u8| Color32::from_gray(x + if hot { 16 } else { 0 });
+    let slot = Rect::from_center_size(m, SLIDE);
+    p.fill(slot.expand(1.5), 3.0, Color32::from_gray(0x8c));
+    p.fill(slot, 2.0, Color32::from_gray(0x0a));
+    let cap = Rect::from_center_size(m + vec2(if right { 11.0 } else { -11.0 }, 0.0), vec2(20.0, 15.0));
+    p.grad(cap, &[(0.0, g(0x5c)), (0.2, g(0x3c)), (1.0, g(0x1e))]);
+    for d in [-4.0, 0.0, 4.0] { p.line(cap.center() + vec2(d, -5.0), cap.center() + vec2(d, 5.0), 1.2, shade(150)) }
+    for (name, x, align) in [(names[0], -32.0, Align2::RIGHT_CENTER), (names[1], 32.0, Align2::LEFT_CENTER)] { p.thin(m + vec2(x, 0.0), align, name, 12.0, true) }
+}
+
 pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
     let (w, h) = (l.size.x, l.size.y);
     p.grad(Rect::from_min_max(pos2(0.0, 0.0), pos2(w, h)), &[(0.0, def.style.top), (1.0, def.style.bottom)]);
@@ -73,6 +91,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
                 switch(p, m, q.value() > 0.5, hot);
                 p.thin(m + vec2(0.0, SWITCH + 14.0), Align2::CENTER_CENTER, c.label, 12.0, true);
             }
+            Kind::Switch(names) => slide(p, m, names, q.value() > 0.5, hot),
             _ => {
                 knob(p, m, q.value(), hot, p.ink());
                 p.thin(m + vec2(0.0, KNOB + 20.0), Align2::CENTER_CENTER, c.label, 13.0, true);

@@ -76,6 +76,24 @@ keep $W/throb.wav phasese68-settings
 for n in chords lead; do host Phase-Se68 aufx:Ps68 set Intensity=0.85 set Speed=0.253 feed demo/guitar-$n.wav run 8 wav $W/throb-$n.wav; done
 guitar phasese68-guitar $W/throb-{chords,lead}.wav 0
 
+# Phase-Mx74: the plucked string as it is, at 0.6 Hz as SCRIPT and as BLOCK, and at 4 Hz; then the three chords as they are, and at 0.2 Hz as each. The website cuts it into equal parts
+phaser() { host Phase-Mx74 aufx:Pm74 set Speed=$2 set Version=$3 feed $1 run ${5:-6.6} wav $W/$4.wav; }
+phaser target/sounds/guitar.wav 0.311 0 phaser1
+phaser target/sounds/guitar.wav 0.311 1 phaser2
+phaser target/sounds/guitar.wav 0.892 0 phaser3
+phaser $W/saws.wav 0.12 0 phaser4
+phaser $W/saws.wav 0.12 1 phaser5
+python3 - $W/phaser.wav $W/{string,phaser1,phaser2,phaser3,chords,phaser4,phaser5}.wav <<'P'
+import sys, wave
+with wave.open(sys.argv[1], "wb") as w:
+    w.setparams((2, 2, 48000, 0, "NONE", ""))
+    for f in sys.argv[2:]: w.writeframes(wave.open(f).readframes(10**9))
+P
+keep $W/phaser.wav phasemx74-settings
+# the guitar, as SCRIPT at 0.6 Hz
+for n in chords lead; do phaser demo/guitar-$n.wav 0.311 0 phaser-$n 8; done
+guitar phasemx74-guitar $W/phaser-{chords,lead}.wav 0
+
 # Wah-Du82: the plucked string as it is, with the pedal rocked slowly, rocked twice a second, and left at 45 %; then the three chords as they are and rocked slowly. The website cuts it into equal parts
 rock() { python3 -c 'import math, sys
 turn, low, high = map(float, sys.argv[1:])

@@ -46,6 +46,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | | Effect | Based on | What it is |
 |---|---|---|---|
 | [<img src="demo/small/phasese68.png" width="200" alt="Phase-Se68">](plugins/phasese68/README.md) | [Phase-Se68](plugins/phasese68/README.md) | Shin-ei Uni-Vibe | the pulsing phaser of the late 1960s, moved by a light bulb that can't quite keep up; newer than the 0.3.0 installers, and not yet tried in Logic |
+| [<img src="demo/small/phasemx74.png" width="200" alt="Phase-Mx74">](plugins/phasemx74/README.md) | [Phase-Mx74](plugins/phasemx74/README.md) | MXR Phase 90 | a phaser with one knob that plays from its circuit, in its older and its later version; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/tape70.png" width="200" alt="Tape-70">](plugins/tape70/README.md) | [Tape-70](plugins/tape70/README.md) | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed |
 | [<img src="demo/small/ensemblea74.png" width="200" alt="Ensemble-A74">](plugins/ensemblea74/README.md) | [Ensemble-A74](plugins/ensemblea74/README.md) | the ensemble in the ARP Solina String Ensemble | three detuned copies of the sound |
 | [<img src="demo/small/phasecm74.png" width="200" alt="Phase-Cm74">](plugins/phasecm74/README.md) | [Phase-Cm74](plugins/phasecm74/README.md) | Countryman 968 | a phaser for any track that follows how loud the sound is, with a recreation of the BBC Radiophonic Workshop's faulty one |

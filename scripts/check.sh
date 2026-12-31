@@ -1214,6 +1214,25 @@ expect 'Intensity = 0.7000' open drag 344 146 -30 twice 344 146 get Intensity
 expect 'Speed = 0.[6-9]*' open drag 664 196 -60 get Speed
 host open tone 440 .3 shot target/check/phasese68.png
 }
+phasemx74() {
+use Phase-Mx74 aufx:Pm74
+# full scale gets through; off, it goes through unchanged; and it ends after its input
+for SUB in aufx:Pm74 aufx1:Pm74 aufx11:Pm74; do
+  through '*peak 0.@@SCRIPT* *' tone 60 .3 set Speed=1 run 2 run .5
+  through '*peak 0.@@BLOCK* *' tone 60 .3 set Speed=1 set Version=1 run 2 run .5
+  through '*changed 0.0000000' tone 440 .3 run .5 set On=0 run .5 run .5
+  through '*peak 0.0000 *' tone 440 .3 run .5 tone 0 0 run 2 run .5
+done
+SUB=aufx11:Pm74; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1
+SUB=aufx:Pm74
+host tone 440 .3 run .1 info | grep -qx 'tail 2.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
+host set Speed=.6 set Version=1 set On=0 tone 440 .3 run .1 state
+expect 'Speed = 0.[6-9]*' open drag 230 100 -30 get Speed
+expect 'Version = 1.0000' open click 240 330 get Version
+expect 'Version = 0.0000' open click 240 330 click 220 330 get Version
+expect 'On = 0.0000' open click 230 402 get On
+host open tone 440 .3 shot target/check/phasemx74.png
+}
 drivepc79() {
 use Drive-Pc79 aufx:Dp79
 # more distortion is louder and then stays; the filter takes the edge off; off, it goes through unchanged; and it ends after its input
@@ -1467,7 +1486,7 @@ learn() {
     done
   done
 }
-jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 drivepc79 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units site fxmatch learn)
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 phasemx74 drivepc79 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units site fxmatch learn)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

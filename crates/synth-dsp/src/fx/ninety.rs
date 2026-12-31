@@ -1,0 +1,114 @@
+//! A phaser of 1974 in a small orange box: four alike stages whose transistors are swept by a slow oscillator of one chip. After the circuit, solved part by part;
+//! `notes/phase-mx74.md` says which value is from where, and what is ours.
+//!
+//! A stage passes every pitch as loud as it came, and turns the high ones over. Mixed with the sound as it came, four of them cancel two pitches, which move up and
+//! down together. The later version feeds the last stage back to the second: one notch is then narrow and the other shallow, with a peak between them.
+use super::*;
+use crate::oversample::Doubled;
+use circuit::Path;
+use oscillator::Oscillator;
+
+#[path = "ninety_circuit.rs"]
+mod circuit;
+#[path = "ninety_oscillator.rs"]
+mod oscillator;
+
+const SUPPLY_V: f64 = 9.0;
+/// Half the supply, as two builders measured it; and how much its zener diode gives way.
+const HALF_V: f64 = 4.32;
+const ZENER_OHMS: f64 = 443.0;
+
+/// What the circuit's pot goes from and to.
+pub const SPEED: [f32; 2] = [0.1341, 10.07];
+
+pub const INFO: Info = Info {
+    id: "ninety",
+    name: "Phase",
+    knobs: &[
+        Knob { id: "speed", name: "Speed", min: SPEED[0], max: SPEED[1], default: 0.6, power: 3.0, unit: Unit::Hertz },
+        Knob { id: "version", name: "Version", min: 0.0, max: 1.0, default: 0.0, power: 1.0, unit: Unit::Step },
+    ],
+    make: |sr| Box::new(Ninety::new(sr)),
+};
+/// How long the circuit takes to come to rest after a loud sound.
+pub const TAIL_S: f32 = 2.0;
+
+/// What digital full scale is at the jack, as for the other pedals here: what a loud pickup gives at its peaks. An assumption.
+const FULL_V: f32 = 1.0;
+/// Nothing louder goes in, so that what a broken plug-in before it sends doesn't get far.
+const MOST: f32 = 10.0;
+
+struct Ninety {
+    rate: [Doubled; 2],
+    path: Path,
+    oscillator: Oscillator,
+    /// As it was made.
+    started: Oscillator,
+    /// The oscillator's volts, and what is added to them each sample until it moves on.
+    volts: f64,
+    slope: f64,
+    /// Samples until then, out of so many.
+    left: usize,
+    every: usize,
+    /// The version, as its switch goes over.
+    block: Option<f32>,
+    glide: f32,
+}
+impl Ninety {
+    fn new(sr: f32) -> Self {
+        let every = (sr / 3000.0).round().max(1.0) as usize;
+        let [mut oscillator, mut started] = [0; 2].map(|_| Oscillator::new((sr / every as f32) as f64, INFO.knobs[0].default));
+        started.take_over(&oscillator);
+        let volts = oscillator.step(INFO.knobs[0].default)[0];
+        oscillator.take_over(&started);
+        Self { rate: Default::default(), path: Path::new(2.0 * sr as f64), oscillator, started, volts, slope: 0.0, left: 0, every, block: None, glide: pole(16.0, sr) }
+    }
+}
+
+impl Effect for Ninety {
+    fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
+        let to = if v[1] < 0.5 { 0.0 } else { 1.0 };
+        for (l, r) in left.iter_mut().zip(right) {
+            if self.block != Some(to) {
+                let mut now = self.block.unwrap_or(to);
+                now += (to - now) * self.glide;
+                if (to - now).abs() < 1e-4 { now = to }
+                self.block = Some(now);
+                self.path.version(now as f64);
+            }
+            if self.left == 0 {
+                self.slope = (self.oscillator.step(v[0])[0] - self.volts) / self.every as f64;
+                self.left = self.every;
+            }
+            self.left -= 1;
+            self.volts += self.slope;
+            self.path.sweep(self.oscillator.wiper(), self.volts);
+            let [a, b] = [(&*l, 0), (&*r, 1)].map(|(x, i)| self.rate[i].up(if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 }));
+            let mut out = [[0.0; 2]; 2];
+            for k in 0..2 {
+                let y = self.path.process([a[k], b[k]].map(|x| (x * FULL_V) as f64));
+                for i in 0..2 { out[i][k] = y[i] as f32 / FULL_V }
+            }
+            (*l, *r) = (self.rate[0].down(out[0]), self.rate[1].down(out[1]));
+        }
+    }
+    /// The mixer is part of the circuit.
+    fn levels(&self, _: &[f32]) -> [f32; 2] {
+        [0.0, 1.0]
+    }
+    fn gap_s(&self, _: &[f32]) -> f32 {
+        0.0
+    }
+    fn clear(&mut self) {
+        for r in &mut self.rate { r.clear() }
+        self.path.clear();
+        self.oscillator.take_over(&self.started);
+        self.volts = self.oscillator.step(INFO.knobs[0].default)[0];
+        self.oscillator.take_over(&self.started);
+        (self.slope, self.left, self.block) = (0.0, 0, None);
+    }
+}
+
+#[cfg(test)]
+#[path = "ninety_tests.rs"]
+mod tests;
