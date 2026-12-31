@@ -104,7 +104,7 @@ The MK2's PLAY and STOP turn START/STOP on and off. Its loop button asks for a f
 - **Left out:** the foot switch and the trigger output.
 - VOLUME goes further up than on the original, so that a rhythm is about as loud as the other synths.
 - Pitch wheel and mod wheel do nothing.
-- Every sound is calculated from Korg's drawings, and the cymbal, the hi-hats and the congas have [some values](../../notes/drumk79.md#what-we-set-to-the-recording) set to a recorded KR-55. Pitches are within about 1 % of a separate calculation of the whole circuit, and most levels within 2 dB; the closed hi-hat and the snare drum's low end
-  are further off. [How each drum compares](../../notes/drumk79.md#how-it-came-out), also with a recorded KR-55.
+- Every sound is calculated from Korg's drawings, and the cymbal, the hi-hats and the congas have [some values](../../notes/drumk79.md#what-we-set-to-the-recording) set to a recorded KR-55. Pitches are within about 1 % of a separate calculation of the whole circuit, and most levels within 2 dB; the closed hi-hat
+  is further off. [How each drum compares](../../notes/drumk79.md#how-it-came-out), also with a recorded KR-55.
 
 How it works: [design](../../notes/drumk79.md). Where the numbers come from: [findings](../../notes/findings.md#drum-k79-based-on-the-korg-kr-55).

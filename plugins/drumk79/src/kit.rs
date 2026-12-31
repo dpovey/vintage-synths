@@ -92,6 +92,10 @@ impl Line {
     fn settle(&mut self) {
         *self = Self { back: self.back, ..Self::default() };
     }
+    /// Is where `other` is, but goes back at its own pace.
+    fn follow(&mut self, other: &Self) {
+        *self = Self { back: self.back, ..other.clone() };
+    }
     fn hit(&mut self, secs: f32, sr: f32) {
         let down = (secs * sr) as u32;
         (self.volts, self.left, self.down, self.since) = (FALL, down, down, 0);
@@ -505,8 +509,14 @@ impl Tom {
     }
     fn hit(&mut self, conga: bool, secs: f32, sr: f32) {
         if conga != self.conga {
-            // the other one's circuit has stood still since it was last struck
-            if conga { self.slap.settle() } else { self.strike.settle() }
+            // the other one's circuit has stood still since it was last struck, but the line is the same
+            if conga {
+                self.slap.settle();
+                self.slap.line.follow(&self.strike.line);
+            } else {
+                self.strike.settle();
+                self.strike.line.follow(&self.slap.line);
+            }
             self.conga = conga;
         }
         if conga { self.slap.hit(secs, sr) } else { self.strike.hit(secs, sr) }

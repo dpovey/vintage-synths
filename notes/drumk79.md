@@ -112,7 +112,7 @@ oscillator pitches, and for the congas and the cymbal with the values set to the
 | Rim shot | −0.9 | 0.1 % | 8, 13, 16, 20 (8, 13, 16, 20) | nothing |
 | Claves | −0.2 | 0.1 % | 9, 11, 12, **17** (9, 11, 13, 20) | the last time, by 3 ms. The first 11 ms are within 0.3 dB; what comes after is 30 dB down |
 | Low conga | 0.0 | 0.7 % | 80, 188, 310, 396 (76, 176, 313, 400) | nothing |
-| High conga | 0.0 | **1.2 %** at 50 ms | **78**, 245, 355, 428 (92, 240, 350, 424) | by chance: other draws of 16 strokes move the drawn first time between 67 and 106 ms and its pitch by 3 %. With the same noise on both sides every octave from 90 Hz to 11 kHz is within 0.4 dB |
+| High conga | 0.0 | **1.2 %** at 50 ms | **78**, 245, 355, 428 (92, 240, 350, 424) | by chance: other draws of 16 strokes move the drawn first time between 67 and 106 ms and its pitch by 3 %. With the same noise on both sides every octave from 90 Hz to 11 kHz is within 0.4 dB (compared once; no script is kept) |
 | Snare drum | +0.6 | 0.1 % | 42, 81, 102, 122 (38, 78, 102, 120) | nothing. With the same noise on both sides, octaves up to 11 kHz are within 0.4 dB, and the one above 0.5 |
 | Cow bell | +0.3 | as printed | 48, 94, 123, **158** (50, 96, 126, 142) | the end fades slower, 40 dB down |
 | Closed hi-hat | +0.7 | as recorded | **34**, 68, **99, 113** (44, 72, 88, 98) | up to 2.5 dB strong at first, so 10 dB below that comes sooner. The recorded unit takes 33 ms |
@@ -130,7 +130,7 @@ The rest was tested in the plug-in:
 - **What folds back:** nothing between the cow bell's lines is louder than −58 dB of its strongest. The hi-hats' and the cymbal's lines are too close together for that; each third of an octave is within 2.4 dB of the same drum at eight times the rate,
   down to 30 dB below the strongest.
 - **Cost** at 48 kHz, of one core of an M5 Pro: 3.2 % for a rhythm and 9.6 % for all ten drums on every step. The snare drum is the dearest, 3.4 %.
-- **The solver** leaves no sample unsolved, at five rates, at the ends of the knobs and down to 3 ms between strokes, and forgets a microvolt of extra noise.
+- **The solver** leaves no sample unsolved, at three rates, at the ends of the knobs and down to 3 ms between strokes, and forgets a microvolt of extra noise.
 
 ### What we fitted
 
