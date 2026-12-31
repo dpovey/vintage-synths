@@ -13,6 +13,7 @@ import pathlib, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from math import pi, sqrt
 import numpy as np
+from cores import AT_ONCE
 import synthi_lowpass_circuit as tools
 
 VT, RATE, CELSIUS = tools.VT, tools.RATE, tools.CELSIUS
@@ -129,5 +130,5 @@ def limits(p):
     print(f"a sine of 8 V: from {y.min():.2f} to {y.max():.2f} V")
 
 if __name__ == "__main__":
-    with ThreadPoolExecutor(6) as p:
+    with ThreadPoolExecutor(AT_ONCE) as p:
         for name in sys.argv[1:] or ["rest", "waves", "sings", "response", "sweep", "limits"]: globals()[name](p)

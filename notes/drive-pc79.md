@@ -86,7 +86,7 @@ This is about a model, held against transistors that we chose ourselves. We have
 
 ## What was checked
 
-By the tests in `crates/synth-dsp/src/fx/rat_tests.rs`, `scripts/rat_circuit.py` and the check `drivepc79` in `scripts/check.sh`:
+By the tests in `crates/synth-dsp/src/fx/rat_tests.rs`, `scripts/rat_circuit.py` and the checks in `plugins/drivepc79/checks.sh`:
 
 - **ngspice,** a simulator that shares no code with ours, given the same simpler chip: soft sounds within 0.05 dB from 30 Hz to 8 kHz at three settings of DISTORTION, and sixteen tones from 3 mV to 1 V within 0.3 % in level and 0.5 dB in every harmonic louder than −60 dB. `scripts/fxmatch.py curve rat full` and `drive rat full` repeat it at a coarser step.
 - **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places, but for 1 GΩ to ground that the solver needs at the diodes.

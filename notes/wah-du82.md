@@ -108,7 +108,7 @@ The original has nothing like it, so it would be ours and marked so on the panel
 
 ## What was checked
 
-By the tests in `crates/synth-dsp/src/fx/wah_tests.rs`, `scripts/wah_circuit.py` and the check `wahdu82` in `scripts/check.sh`:
+By the tests in `crates/synth-dsp/src/fx/wah_tests.rs`, `scripts/wah_circuit.py` and the checks in `plugins/wahdu82/checks.sh`:
 
 - **The measured pedal:** 0.45, 0.44 and 0.35 dB rms from it at heel, middle and toe, from 20 Hz to 20 kHz. Output level at 719 Hz is 0.6 to 2.1 dB lower, if 0 dB in the paper is 1 V rms, which it doesn't say.
 - **ngspice,** a simulator that shares no code with ours: within 0.16 dB from 30 Hz to 8 kHz. The gap grows with the pitch, to 0.28 dB at 20 kHz, and goes away with finer steps. `scripts/fxmatch.py curve wah heel --measured scripts/measured/wah-heel.txt` repeats it for one place of the pedal. Tones of 0.05 to 3 V agree in level and in their second and third harmonics, and so does a tone under a pedal that goes from heel to toe in a tenth of a second, within 5 mV of a swing of 2.1 V.

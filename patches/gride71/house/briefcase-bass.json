@@ -7,7 +7,7 @@
   "values": {
     "tone1": 0.67,
     "osc1_freq": 5.333, "osc1_ramp": 0.777, "osc2_freq": 4.6667, "osc2_square": 0.707, "osc2_shape": 0.407,
-    "filter_freq": 6.2, "response": 0.54, "filter_level": 0.55, "attack": 0.004, "on": 0.02, "decay": 0.45,
-    "trapezoid": 0.35, "env_level": 0.8, "level1": 0.683
+    "filter_freq": 6.2, "response": 0.54, "filter_level": 0.55, "attack": 0.002, "on": 0.01, "decay": 0.28,
+    "trapezoid": 0.35, "env_level": 1, "level1": 0.865
   }
 }
