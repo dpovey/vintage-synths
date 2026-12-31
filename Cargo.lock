@@ -2423,6 +2423,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "phasemx74"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "phasese68"
 version = "0.3.0"
 dependencies = [
