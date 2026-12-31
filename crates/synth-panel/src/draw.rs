@@ -23,6 +23,7 @@ pub mod pinstripe;
 pub mod plated;
 pub mod rack;
 pub mod sparse;
+pub mod spectrum;
 pub mod monitor;
 pub mod studio;
 pub mod suitcase;
@@ -75,7 +76,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Diagram => diagram::TRAVEL,
         Look::Outboard | Look::Bench | Look::Reels | Look::Units | Look::Fascia | Look::Desktop => 180.0,
         Look::Treadle => treadle::TRAVEL,
-        Look::Console => console::TRAVEL,
+        Look::Console | Look::Spectrum(_) => console::TRAVEL,
         Look::Digital(_) => digital::TRAVEL,
         Look::Rack => rack::TRAVEL,
         Look::Touring => touring::travel(r),
@@ -106,6 +107,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Touring => touring::reach(k),
         Look::Cabinet => cabinet::reach(k),
         Look::Pinstripe(_) => pinstripe::reach(k),
+        Look::Spectrum(_) => spectrum::reach(k),
         Look::Plated(_) => plated::reach(k),
         Look::Gridded(_) => gridded::reach(k),
         Look::Buttoned(_) => buttoned::reach(k),
@@ -151,6 +153,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Rack, _) => if dragging { None } else { rack::pointed(c, now, q.steps(), at) },
         (Look::Cabinet, _) => cabinet::pointed(c, at),
         (Look::Pinstripe(_), _) => pinstripe::pointed(c, now, q.steps(), at),
+        (Look::Spectrum(_), _) => spectrum::pointed(c, now, q.steps(), at, dragging),
         (Look::Fascia, _) => fascia::pointed(c, now, at, dragging),
         (Look::Desktop, _) => desktop::pointed(c, now, at, dragging),
         (Look::Touring, _) => touring::pointed(c, at),
@@ -482,6 +485,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Touring => touring::panel(&p, def, l, ps, sh, v, preset),
         Look::Cabinet => cabinet::panel(&p, def, l, ps, sh, v, preset),
         Look::Pinstripe(h) => pinstripe::panel(&p, h, def, l, ps, sh, v, preset),
+        Look::Spectrum(h) => spectrum::panel(&p, h, def, l, ps, sh, v, preset),
         Look::Fascia => fascia::panel(&p, def, l, ps, sh, v, preset),
         Look::Desktop => desktop::panel(&p, def, l, ps, sh, v, preset),
         Look::Plated(w) => plated::panel(&p, w, def, l, ps, sh, v, preset),

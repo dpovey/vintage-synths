@@ -137,10 +137,10 @@ fn title(p: &Pen, at: Pos2, t: &str, half: usize, room: f32) {
 }
 
 /// Bars over the keys that each half plays, the one that the panel shows brighter.
-fn bars(p: &Pen, l: &Layout, mode: usize, split: f32, edit: usize) {
+pub(super) fn bars(p: &Pen, l: &Layout, mode: usize, split: f32, edit: usize, high: Rangef) {
     let across = l.keys.iter().fold(Rect::NOTHING, |r, k| r.union(k.1));
     let at = l.keys.iter().find(|k| k.0 as f32 == split).map_or(across.max.x, |k| k.1.min.x);
-    let (top, foot) = (406.0, 428.0);
+    let (top, foot) = (high.min, high.max);
     for half in 0..2 {
         let r = match (mode, half) {
             (1, 0) => Rect::from_min_max(pos2(across.min.x, top + 4.0), pos2(at - 1.5, foot - 4.0)),
@@ -153,7 +153,7 @@ fn bars(p: &Pen, l: &Layout, mode: usize, split: f32, edit: usize) {
         p.fill(r, 1.5, if on { HALVES[half] } else { mix(HALVES[half], Color32::BLACK, 0.62) });
         if r.width() > 40.0 { p.print(r.center(), NAMES[half], 7.0, if on { Color32::BLACK } else { INK }); }
     }
-    if mode == 1 { p.line(pos2(at, top), pos2(at, KEYS + 4.0), 2.0, INK) }
+    if mode == 1 { p.line(pos2(at, top), pos2(at, foot + 18.0), 2.0, INK) }
 }
 
 /// Lines across a plate, cut by gaps: x, and from where to where.
@@ -273,7 +273,7 @@ pub(super) fn panel(p: &Pen, halves: &Halves, def: &Panel, l: &Layout, ps: &[P1]
             None => caption(p, at, name, TITLE),
         }
     }
-    if mode > 0 { bars(p, l, mode, ps[halves.split].plain(), edit) }
+    if mode > 0 { bars(p, l, mode, ps[halves.split].plain(), edit, Rangef::new(406.0, 428.0)) }
 
     // the block with the levers, and the keys
     p.fill(across(KEYS - 6.0, h), 0.0, g(0x05));

@@ -135,6 +135,11 @@ impl OctaveArp {
     pub fn is_empty(&self) -> bool {
         self.n == 0
     }
+    /// How far it climbs from now on.
+    pub fn climb(&mut self, octaves: usize) {
+        self.octaves = octaves.max(1);
+        self.at.0 = self.at.0.min(self.octaves - 1);
+    }
     /// The chord as it was pressed, and whether each key is still down.
     pub fn keys(&self) -> impl Iterator<Item = (u8, bool)> + use<> {
         self.keys.into_iter().take(self.n)
