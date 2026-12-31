@@ -95,7 +95,7 @@ By the tests in `crates/synth-dsp/src/fx/rat_tests.rs`, `scripts/rat_circuit.py`
 - **Rates** from 44.1 to 192 kHz: as loud within 0.1 dB.
 - **What could throw it off:** noise ten times over full scale, the most that it lets in, with the knobs jumping, and input that is no number. Every sample was solved, and it came back to rest.
 - **Tail:** 3 s, by when it is 98 dB below full scale. After that, the clipper's 4.7 µF still keep some charge for about 20 s, as they would in the original. The next note is then up to 0.1 dB louder for its first moment.
-- **Cost:** in stereo on an M5 Pro, 14 to 18 % of one core for a chord, 12 to 13 for a guitar note, up to 38 for loud white noise. It was measured while the Mac did other work.
+- **Cost:** in stereo on an M5 Pro, about 8 % of one core for a guitar and 26 for white noise at full scale (F-1021), on a busy Mac.
 
 ## Against recordings of a real one
 

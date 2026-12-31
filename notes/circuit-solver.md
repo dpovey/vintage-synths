@@ -32,7 +32,7 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
    The same goes for a capacitor that a diode or transistor fills within about a sample, as a pulse does: it is left with more than the pulse had, 22 V from 14 in the worst case (F-746).
 7. **Let a pair that turns over within a sample charge its capacitor with the mean** (`Circuit::switched`, for `Steps`): a comparator, or an input pair with much gain in its loop. Solved only at the end of each sample, high notes lock to whole samples (F-664).
    Only the capacitor's charge is a mean. What the bases take pulls at the feedback at once, so it is an ordinary `pair` beside it; averaged too, high notes go sharp. Tell `switched` how many ohms that current goes through, because the bases' voltage then lingers while the pair turns over (F-697).
-8. **Start it at its bias.** A circuit with a supply takes seconds to charge its large capacitors, and thumps. Solve the same circuit without the capacitors once, `charge` each to the volts it would have, and call `begins_here`, so that `settle` goes back there. `Steps::at_rest` does all of it for a circuit that rests in one place. By hand it is as `Eight` in [`voicing.rs`](../plugins/stringa74/src/voicing.rs) does.
+8. **Start it at its bias.** A circuit with a supply takes seconds to charge its large capacitors, and thumps. Solve the same circuit without the capacitors once, `charge` each to the volts it would have, and call `begins_here`, so that `settle` goes back there. `Steps::at_rest` does all of it for a circuit that rests in one place, as in `Eight` in [`voicing.rs`](../plugins/stringa74/src/voicing.rs).
 9. **Cut an op-amp off where nothing comes back.** Its output doesn't feel what hangs on it, so what follows is a circuit of its own. With Desk-E71's high-pass filters that saved a fifth of the rounds. Give a stage that runs out of volts `Circuit::limited`, not a diode to each supply: with diodes a quarter of the samples of loud noise weren't solved (F-672). Don't call its capacitor `emptied`, though it is far faster than a sample: that takes the treble away (F-673).
 10. **Give a node that hangs only on transistors its few picofarads.** When all of them shut, nothing else holds it, and its samples are missed. Desk-E71's ring modulators lost a third of loud noise so, and none with 6 pF and `Steps::opens_at` (F-675).
 11. **Solve once what remembers nothing.** Without a capacitor that is heard, the output depends only on the input and the knob. A test solves the circuit for a grid of both and writes a table, as [`shapes.rs`](../plugins/deske71/src/circuits/shapes.rs) does for Desk-E71's wave shapers; playing it costs a few nanoseconds a sample. Take a corner out of the table and keep its place,
@@ -42,16 +42,22 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 
 ## What it costs
 
-One voice at 48 kHz, oversampled twice, in percent of one core of an M5 Pro. The lower figures are from a quiet Mac, the others from a busy one:
+Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the millions of instructions: they repeat to half a percent. The share of one core of an M5 Pro, in brackets, is from a busy Mac, whose cores ran at about 2.3 GHz. "Before" is main at a878e362, "between" the first bunches of parts and voices (F-1021, F-1025, F-1026).
 
-| | Formula | Circuit |
-|---|---|---|
-| Bass-R81, whole plug-in voice: its envelopes, oscillator, filter and amplifier | 0.9 to 1.2 | 6, or 21 as lists |
-| The filter alone, 500 Hz | 0.4 to 0.8 | 1.4 to 1.7 |
-| The filter alone, 2.5 to 8 kHz with full resonance | 0.4 to 0.8 | 2.4 to 2.7 |
-| Eight voices of the filter as `Steps` | 3 to 6 | 5.5 to 9 |
+| | Before | Between | Now, music | Now, everything at once | Now, silent after a note |
+|---|---|---|---|---|---|
+| Drive-Pc79 | 1,825 | 2,131 | 964 (8 %) | 2,853 (26 %) | 16 |
+| Phase-Se68 | 1,325 | 1,092 | 566 (5 %) | 2,325 (21 %) | 16 |
+| Wah-Du82 | 543 | 458 | 226 (2 %) | 570 (6 %) | 16 |
+| Bass-R81 | 1,415 | 1,265 | 945 (8 %) | 1,046 (9 %) | 185 (1.5 %) |
+| Octa-R81 | 1,264 | 1,346 | 696 (5.5 %) | 1,415 (11 %) | 128 (0.9 %) |
+| String-A74 | 886 | 886 | 453 (4 %) | 510 (5 %) | 10 |
+| Desk-E71 | 1,139 | 948 | 707 (6.5 %) | 728 (7 %) | 404 (3 %) |
+| Grid-E71, whose oscillators also changed | 1,166 | 951 | 708 (8 %) | 731 (8 %) | 731 (8 %) |
+| Drum-K79 | 450 | 450 | 397 (4 %) | 1,894 (20 %) | 69 (0.5 %) |
+| Drum-R80, with more whole circuits than before | 56 | 54 | 54 | 3,962 (40 %) | 52 (0.4 %) |
 
-That is with the knobs at rest. With the resonance moving at every sample the last line goes up by about a quarter.
+"Before" and "between" are for music. Drum-R80 opens with an empty pattern, so its everything counts: 3,187 before, 4,508 between.
 
 ## While it runs
 
@@ -65,11 +71,22 @@ touches is done in every round. For Bass-R81's filter that is 76 steps a round, 
 | `Steps::by`, from code written before | a stock circuit, if `Steps` is too slow | about 0.1 | values |
 
 **A stock circuit that is too slow as lists** can go by code: `Steps::write` puts its sums into a Rust file, and `Steps::by` takes that file, if it still fits the circuit, or else the lists. The answers are the same, and it takes about a quarter of the time.
-Phase-Se68 (`throb_written.rs`, 570 sums a round) and Desk-E71's filters and ring modulators (`low_pass_code.rs`, `high_pass_code.rs`, `ring_code.rs`) and all of Bass-R81's circuits do this; a test of theirs makes the file and fails when it is old. For a circuit that gets overdriven, `Steps::opens_at` lets a transistor that opens go there at once: in a trial there, a sixth as many samples of loud noise went the slow way. The answers are the same where both find one; in one test it found a sample that was missed without it.
+Phase-Se68 (`throb_written.rs`, 570 sums a round) and Desk-E71's filters and ring modulators (`low_pass_code.rs`, `high_pass_code.rs`, `ring_code.rs`) and all of Bass-R81's circuits do this; so do Octa-R81's filter, String-A74's 8' filters and Drum-K79's snare drum and congas. A test of theirs makes the file and fails when it is old, or when it doesn't fit at a sample rate that hosts use. For a circuit that gets overdriven, `Steps::opens_at` lets a transistor that opens go there at once: in a trial there, a sixth as many samples of loud noise went the slow way. The answers are the same where both find one; in one test it found a sample that was missed without it.
 
 To rewire: make the new `Steps` off the audio thread, hand it over, and call `take_over`, which keeps the capacitors' volts. Add new capacitors after the old ones, and set sizes and inputs again. `None` means a node whose voltage isn't determined: each needs a way through fixed resistors or a capacitor, as diodes and moving resistors don't count. No plug-in does this yet.
 
 All voices go as many rounds as the slowest needs, but one that is done stays as it is, so the others don't change what it plays.
+
+### What makes a round cheap
+
+[Interactive diagram](solver-round-flow.html): one sample, before and now (download it and open it in a browser). Together these halve what the pedals cost for a guitar (F-1021), and the sound stays the same (F-1022).
+
+- **A shut part asks for no second round.** The volts across a shut diode swing far without any current. If a part is shut before and after a round, so far that it moves no other by more than a nanovolt, it counts as settled (`Curve::still`).
+- **The first guess follows a curve,** if that would have been closer in the last sample, and a straight line if not.
+- **What a round needs of the parts lies side by side,** sorted by kind, four at a time, and each kind has a loop without a question inside.
+- **Moving resistors go by written code too.**
+
+Not worth it: a looser limit (F-1023), a better order of elimination (F-1024). What helps outside the solver: don't solve what nobody hears. Desk-E71's filters stand still while only a shut envelope hears them (F-1026).
 
 ## Which synths can have it
 
@@ -77,16 +94,16 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 
 | Step | Synths | What changes | Size | Risk |
 |---|---|---|---|---|
-| done | Bass-R81 | [the whole voice](bassr81.md), from the gate to the socket, about 6 % of a core. Only the saw's reset is a law, taken from ngspice | M | |
+| done | Bass-R81 | [the whole voice](bassr81.md), from the gate to the socket. Only the saw's reset is a law, taken from ngspice | M | |
 | 2 | Drum-R80, Drum-K79, String-A74 | their parts already sound through `Circuit`; diodes and choppers, joined by hand, become modules. Done in Drum-R80, but for the cow bell, and in Drum-K79 for the snare drum and the congas. Drum-K79's metal drums stay as they are: their transistors switch many times a sample, and each edge is worked out between samples, where the solver's one step a sample would fold back. Done in String-A74 for the brass, the only part of its filters with transistors that amplify (F-649) | M | must stay the same to the ear; a drum's stroke is a sudden step, the hardest case |
-| done | Desk-E71 | [filters 1 to 4](deske71.md#the-low-pass-filters-part-by-part), about 4 % of a core each, and [5 to 8](deske71.md#the-high-pass-filters-part-by-part), 2 to 4 %, 7 to 8 with loud noise; [ring modulators](deske71.md#the-ring-modulators-part-by-part), 2 to 5 %, 8 with noise; [wave shapers](deske71.md#the-wave-shapers-part-by-part), from a table, at hardly any cost | M | |
-| 3 | Grid-E71 | done: [its filter](gride71.md#the-filter-part-by-part), about 6 % of a core, and [its ring modulator](gride71.md#the-ring-modulator-part-by-part), about 3 % while a pin takes its sound; [its oscillators' waves](gride71.md#the-oscillators-part-by-part), from a table, under 1 %. Next: noise, envelope shaper, output channels, reverberation's mix | M | its sound may change (decided 2026-12-31), so its patches are set again |
+| done | Desk-E71 | [filters 1 to 4](deske71.md#the-low-pass-filters-part-by-part) and [5 to 8](deske71.md#the-high-pass-filters-part-by-part); [ring modulators](deske71.md#the-ring-modulators-part-by-part); [wave shapers](deske71.md#the-wave-shapers-part-by-part), from a table, at hardly any cost | M | |
+| 3 | Grid-E71 | done: [its filter](gride71.md#the-filter-part-by-part), and [its ring modulator](gride71.md#the-ring-modulator-part-by-part); [its oscillators' waves](gride71.md#the-oscillators-part-by-part), from a table, under 1 %. Next: noise, envelope shaper, output channels, reverberation's mix | M | its sound may change (decided 2026-12-31), so its patches are set again |
 | 4 | Mono-K78, Wire-Om75 | the filters of the MS-20's service manual; the timbre boards | M | the MS-20's early filter is on Korg's own chip, whose inside isn't drawn |
 | 5 | Duo-A78, Twin-Y77 | filters from their service manuals | L | potted or custom chips; Twin-Y77 has sixteen filters, so cost |
 | 6 | Quad-R78, Octa-Ob80, Poly-R82, Mono-R82, Poly-S78, Table-P82, Mono-M70 | what is around the filter chip; the chip itself stays a formula, or a pair for each stage | L | polyphony, so cost; for four of them no schematic is among our sources yet: Mono-M70, Mono-R82, Poly-R82, Poly-S78 |
 | done | Phase-Se68 | the whole sound path of the [Uni-Vibe](phase-se68.md), ten transistors, plays from its parts, and so do its oscillator and what drives the lamp; the lamp's wire and the light sensors are models | M | |
 | done | Wah-Du82 | the whole sound path of the [Cry Baby](wah-du82.md), four transistors and a coil | S | |
-| done | Drive-Pc79 | the whole sound path of the [Rat](drive-pc79.md), with a simpler model of its chip; 12 to 18 % of a core at 8 steps a sample | S | |
+| done | Drive-Pc79 | the whole sound path of the [Rat](drive-pc79.md), with a simpler model of its chip; 8 steps a sample | S | |
 | – | Phase-Cm74, Chorus-R82, Ensemble-A74, Talk-E76, Talk-E77 | not looked into yet | ? | |
 | no | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80, Pitch-Ev75, Tape-70 | digital or sampled, or a tape machine: the sound isn't in a circuit of parts | | |
 
@@ -106,5 +123,5 @@ amplifiers after the filter, supplies.
 - Bass-R81's amplifier Q21 is a pair, so it doesn't saturate at its loudest. `npn` would. Against ngspice, where it can, the loudest note is within what the transistors' spread does.
 - A resistor or capacitor that isn't `swept` changes only by building the module again.
 - `Steps` has no links: it takes a circuit in one piece.
-- After 12 rounds without an answer, parts are held back and let go step by step until they settle on an answer that lasts. A sample that doesn't settle within 100 more rounds is silent: 148 of 2.4 million in circuits put together by chance (F-605). After 256 of those in a row the voice's capacitors are emptied and it starts afresh. If many are that hard, they get about 16 rounds each on average, and up to 12 more that were tried the short way, so that the cost has a limit. In 200,000 samples of
+- After 12 rounds without an answer, parts are held back and let go step by step until they settle on an answer that lasts. A sample that doesn't settle within 100 more rounds is silent: 148 of 2.4 million in circuits put together by chance (F-605). With the pedal phaser and white noise at full scale it is 156 in 46 million (F-1022). After 256 of those in a row the voice's capacitors are emptied and it starts afresh. If many are that hard, they get about 16 rounds each on average, and up to 12 more that were tried the short way, so that the cost has a limit. In 200,000 samples of
   noise, 32 times the saw's level, with the knobs jumping, none was missed, and none needed more than 7 rounds.

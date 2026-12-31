@@ -120,7 +120,7 @@ The values were found by [`vibe_lamp.py`](../scripts/vibe_lamp.py), which moves 
 
 | Question | Choice | Why |
 |---|---|---|
-| The circuit, or formulas for what it does? | the circuit | its parts are known, and so nothing about the stages' loudness or clipping has to be measured or chosen. It costs about 6 % of a core where the formulas took 1 |
+| The circuit, or formulas for what it does? | the circuit | its parts are known, and so nothing about the stages' loudness or clipping has to be measured or chosen. It costs about 5 % of a core where the formulas took 1 |
 | Measured curves or a model of the lamp? | a model | the curves aren't published, and a model serves the LA-2A and the Mu-Tron III next |
 | How is it fitted? | to table 1, figure 8 and the highest point of figure 9; when its notch is where is kept aside to check it | what a fit was made from can't test it |
 | At what rate does it run? | double the host's, with plain steps | at 48 kHz the third stage's corner reaches 27 kHz, more than a filter there can have. At double rate the highest notch is 3 % low |
@@ -146,7 +146,7 @@ By the tests in `crates/synth-dsp/src/fx/throb_tests.rs` and the check `phasese6
 - **What could throw it off:** noise 30 dB over full scale with the sensors jumping, and input that is no number. Every sample was solved.
 - **Loudness** with pink noise: CHORUS 1.8 dB softer than what comes in, VIBRATO as loud.
 - **CANCEL** sends the sensors to 3 to 36 M in 3 s. In CHORUS one notch stays at about 80 Hz, 16 dB deep, which a bass shows.
-- **Cost:** 5.7 to 7.5 % of one core of an M5 Pro for a chord in stereo, 12 % if that is 10 dB over full scale, 16 % for white noise at full scale and 49 % for white noise 10 dB over it, the worst we found. It runs on for some seconds after a sound, until the circuit is at rest.
+- **Cost:** about 5 % of one core of an M5 Pro for a guitar and 21 % for white noise at full scale (F-1021), on a busy Mac. It runs on for some seconds after a sound, until the circuit is at rest.
 - **Silence:** after 50 ms of it the effect rests and the lamp waits, so the next note starts where the pulse stood.
 
 ## Against a recording of a real one
