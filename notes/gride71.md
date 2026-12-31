@@ -12,7 +12,7 @@ EMS's drawings for the VCS3 are in [YuSynth's scan](http://yusynth.net/VCS3/EMS-
 | Oscillators 1, 2 and 3 | 1, 2, 3 | formulas |
 | Noise | 4 | a formula |
 | Envelope shaper | 5 | a formula |
-| Ring modulator | 7 | a formula |
+| Ring modulator | 7 | from its parts |
 | Reverberation | 9 | a formula |
 | Output channels | 10 | formulas |
 
@@ -38,3 +38,25 @@ From that simulation, with a small sound and the cutoff at 1 kHz:
 
 **Assumed, because the sheet doesn't say:** the response transistor carries 4.5 mA and shuts at 3 V, the middle of the sheet's "2.5–3.5"; current gains of 200 in the ladder and 400 in the amplifier's first pair; an Early voltage of 100 V; and that a pin's 2.7 kΩ weakens a sound by 2 dB at the filter's input, however many pins there are.
 Another response transistor moves the place where singing begins.
+
+## The ring modulator, part by part
+
+A follower for each input, four transistors that A turns from one side to the other, a pair that B moves, and the output transistor, solved for every sample. Desk-E71's is the same circuit with other supplies and resting volts, so both play `crates/synth-dsp/src/matrix_ring.rs`;
+`Parts` in `plugins/gride71/src/ring.rs` has the VCS3's. An independent simulation in ngspice (`scripts/vcs3_ring_circuit.py`) gives the same volts to 0.2 % of the peak, up to 8 V, and the same spectrum to 0.5 dB, up to 5 V ([F-800](findings.md#grid-e71-based-on-the-ems-synthi-a)).
+From that simulation, with A at 1 kHz and B at 300 Hz, in decibels below their sum at 1.3 kHz:
+
+| A and B at its inputs, volts at the peak | The sum, volts | A itself | B itself | 3A + B | A + 3B |
+|---|---|---|---|---|---|
+| 0.05 and 0.05 | 0.013 | −27 | −28 | −71 | −79 |
+| 0.4 and 0.4 | 0.74 | −46 | −47 | −35 | −41 |
+| 0.75 and 0.75 | 2.1 | −52 | −53 | −25 | −27 |
+| 1 and 1 | 2.9 | −56 | −56 | −21 | −19 |
+| 3 and 3 | 4.1 | −47 | −36 | −11 | −10 |
+| 5 and 5 | 3.0 | −7 | −5 | −10 | −4 |
+
+- **It keeps both inputs out up to some 3 V.** Desk-E71's lets B through from 2 V. Here two resistors hold the four transistors' bases at 1.1 V, where the Synthi 100 has a diode with half of that, so the pair below them has room.
+- **No steady voltage gets in.** Each input has a capacitor of 2.5 µF, so it weakens what is below about 10 Hz. A pin from the stick to B doesn't turn a control voltage from A over, which the formula did.
+- **It turns the sound over:** the output is −A × B. That matters where it is mixed with what went into it, or fed back.
+- **Quiet sounds leave more of the inputs:** with both ten times quieter the sum is a hundred times quieter, but what the trimmers leave of A and B only ten times.
+
+**Assumed, because the sheet doesn't say:** current gains of 200 and, in the chip and the pair, 100. The output transistor's sets the loudness: 80 gives 5 dB less, 500 gives 3 dB more. Also 6 pF at the pair's collectors, and trimmers set where the Handbook's 50 dB are left of either input at 0.75 V. A pin's 2.7 kΩ weakens a sound by 2 dB at its 10 kΩ, however many pins there are. R104 is faded on the scan; we take the 470 Ω that R109 has in the other input.

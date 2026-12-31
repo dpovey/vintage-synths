@@ -22,7 +22,7 @@ Build the synth of the Synthi A's size first, with a matrix that any size can us
   other pin in the column. We took what the known buffering modification gives, a true sum.
 - **Rows are in volts,** those of EMS's handbook, and each column reads them at its own scale: 0.32 V an octave for oscillators 1 and 2, 0.26 for oscillator 3, 0.2 for the filter, 15 dB a volt for the channels.
 - **A pin fades in and out** within 30 ms, so it can be moved while the synth sounds.
-- **The cost doesn't depend on the pins:** every column always adds up all 16 rows ([F-233](findings.md#grid-e71-based-on-the-ems-synthi-a)).
+- **The matrix costs the same with any pins:** every column always adds up all 16 rows ([F-233](findings.md#grid-e71-based-on-the-ems-synthi-a)).
 
 ## Loops
 
@@ -31,18 +31,18 @@ Any output can feed any input, so a loop has to be computable, bounded and in tu
 **Computable: the modules run in one fixed order, twice for each sample of the host.** Envelope, oscillator 3, oscillator 1, oscillator 2, noise, filter, ring modulator, envelope signal,
 springs, channels. A column whose source runs later in that order reads its value from the step before.
 
-**What that step costs.** It is 10.4 µs at 48 kHz, which turns the phase by 3.75° for each kHz. A loop through the filter and the ring modulator would play 45 to 180 cents flat with it, so before each step of the filter the ring modulator and the envelope shaper
-are worked out from where the filter's sound is about to be, and afterwards again from where it is. Measured on the filter fed back through the ring modulator, against the same loop at eight times the rate:
+**What that step costs.** It is 10.4 µs at 48 kHz, which turns the phase by 3.75° for each kHz. So before each step of the filter, what comes back to it through the envelope shaper or the ring modulator is worked out from where their sounds are about to be, on a straight line through the last two steps; afterwards both are worked out from where the filter's sound is. A ring modulator that
+doesn't hear the filter goes before it and needs no guess. Measured on a tone through the filter, fed back through the ring modulator with a second tone at B, against the same patch at eight times the rate, for the parts one and two times B's frequency away:
 
-| Rings at | Exact | Error in the loop | Error of the filter alone |
-|---|---|---|---|
-| 549 Hz | 549 Hz | 0 cents | 0 cents |
-| 1,165 Hz | 1,166 Hz | −2 cents | 1 cent |
-| 2,477 Hz | 2,492 Hz | −11 cents | 4 cents |
+| Filter and tone near | With the guess | A step late |
+|---|---|---|
+| 260 Hz | within 0.1 dB, 0.3 dB at the faintest | 0.1 dB, 1.7 dB |
+| 560 Hz | 0.05 dB | 0.6 dB |
+| 1,200 Hz | 0.2 dB | 0.7 dB |
 
 Loops from CHANNEL 1 or 2 or the springs back to the filter, into any frequency, and of the oscillators into each other, still have the late step. The loop that matters most, the filter's own resonance, is solved without any delay.
 
-**Bounded: every row stops at 5 V,** softly for the ring modulator, springs and channels; the filter's stops where [its amplifier](gride71.md#the-filter-part-by-part) does, at −5.9 and +7.4 V; the keyboard's pitch, the row the sequencer shares with the stick, and the sum in a column stop at 15 V. A value that isn't a finite number becomes 0. All 256 pins
+**Bounded: every row stops at 5 V,** softly for the springs and channels; the filter's and the ring modulator's stop where [their](gride71.md#the-filter-part-by-part) [amplifiers](gride71.md#the-ring-modulator-part-by-part) do, at −5.9 and +7.4 V and at about −5 and +6.6 V with tones; the keyboard's pitch, the row the sequencer shares with the stick, and the sum in a column stop at 15 V. A value that isn't a finite number becomes 0. All 256 pins
 at once drive the channels to their limit and hold them there. The output has no direct current, so that is silence after a thump, until pins come out.
 
 | Other way | Why not |

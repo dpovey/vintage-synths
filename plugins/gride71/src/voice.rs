@@ -3,7 +3,7 @@
 //! to feed a column. Every row carries the volts of the original's handbook. notes/findings.md says what is sourced and what is only
 //! plausible; notes/matrix.md how the pins and the loops work.
 
-use crate::filter::Filter;
+use crate::{filter::Filter, ring::Ring};
 use synth_dsp::{
     Noise, Smooth,
     arp::Transport,
@@ -96,11 +96,6 @@ const TRIANGLE: [f32; 2] = [0.75, 1.5];
 const NOISE: f32 = 0.87;
 /// The filter's own hiss, in volts, which also starts its oscillation.
 const HISS: f32 = 2e-5;
-/// Peak volts the ring modulator takes cleanly and gives; how much of each input leaks through; and of what is too loud.
-const RING_IN: f32 = 0.75;
-const RING_OUT: f32 = 3.0;
-const LEAK: f32 = 0.0032;
-const BREAK: f32 = 0.4;
 /// Peak volts from the envelope shaper and the reverb; half the trapezoid's swing; the joystick's; the most the keyboard's dynamics give.
 const SHAPER_OUT: f32 = 2.5;
 const TRAPEZOID: f32 = 3.0;
@@ -215,8 +210,13 @@ pub struct Voice {
     filter: Filter,
     /// The filter has yet to come to rest where its knobs are.
     fresh: bool,
-    /// Its volts a step before those in `volts`.
-    before: f32,
+    ring: Ring,
+    /// There is a pin in the ring modulator's row.
+    heard: bool,
+    /// The filter's sound gets to the ring modulator.
+    waits: bool,
+    /// The volts of the filter and of the ring modulator a step before those in `volts`.
+    before: [f32; 2],
     /// Its control voltage behind C31.
     slew: f32,
     trapezoid: Trapezoid,
@@ -285,15 +285,22 @@ impl Voice {
         self.grid.sum(column, &self.volts)
     }
 
+    /// What the pins ask of the ring modulator. It costs too much to run unheard.
+    fn listen(&mut self) {
+        let grid = &self.grid;
+        self.waits = [J::ring_a, J::ring_b].iter().any(|c| grid.goal[*c as usize - ROWS][J::filter as usize] != 0.0);
+        if grid.uses(J::ring) {
+            self.heard = true;
+        } else if self.heard && grid.moving == 0 {
+            self.heard = false;
+            self.ring.settle();
+        }
+    }
+    /// Once in each step, since it goes on from where it is.
     #[inline]
     fn ring(&mut self, k: &Now) {
-        let (a, b) = (self.at(J::ring_a) / RING_IN, self.at(J::ring_b) / RING_IN);
-        let (sa, sb) = (overload(a), overload(b));
-        // what one input is too loud by goes straight through
-        let through = LEAK * (sa + sb) + BREAK * ((a - a.clamp(-1.0, 1.0)) + (b - b.clamp(-1.0, 1.0)));
-        // two sines of the most it takes come out as high as it gives
-        let product = (sa * sb * std::f32::consts::SQRT_2 + through).clamp(-1.0, 1.0);
-        self.put(J::ring, RING_OUT * product * k.ring, RAIL);
+        let y = if self.heard { self.ring.next([J::ring_a, J::ring_b].map(|c| Ring::PIN * self.at(c))) } else { 0.0 };
+        self.put(J::ring, y * k.ring, MOST);
     }
     #[inline]
     fn shape(&mut self, k: &Now, height: f32) {
@@ -342,18 +349,23 @@ impl Voice {
         let hz = hz.clamp(1.0, 21_000.0);
         // the original is never off
         if std::mem::take(&mut self.fresh) { self.filter.settle(hz, k.filter[1]) }
-        // what comes back to it past the ring modulator or the envelope shaper is worked out from where its own sound is about to be: with that a whole step late,
-        // such a loop would play flat
+        // what comes back to it past the ring modulator or the envelope shaper is worked out from where the sounds of the filter and the ring modulator are about to be: with
+        // those a whole step late, such a loop would play flat
         let was = self.volts;
-        self.put(J::filter, 2.0 * was[J::filter as usize] - self.before, MOST);
-        self.before = was[J::filter as usize];
-        self.ring(k);
+        let ahead = |row: J, before: f32| 2.0 * was[row as usize] - before;
+        let next = [ahead(J::filter, self.before[0]), ahead(J::ring, self.before[1])];
+        self.before = [was[J::filter as usize], was[J::ring as usize]];
+        // a ring modulator that doesn't hear the filter needn't wait for it
+        if !self.waits { self.ring(k) }
+        let ring = self.volts[J::ring as usize];
+        self.put(J::filter, next[0], MOST);
+        if self.waits { self.put(J::ring, next[1], MOST) }
         self.shape(k, height);
         let y = self.filter.next(Filter::PIN * self.at(J::filter_in) + HISS * self.white.next(), hz, k.filter[1]);
         // a loop of those two alone takes one step here, not two
-        for row in [J::ring, J::envelope] { self.volts[row as usize] = was[row as usize] }
+        (self.volts[J::ring as usize], self.volts[J::envelope as usize]) = (ring, was[J::envelope as usize]);
         self.put(J::filter, y * k.filter[2], MOST);
-        self.ring(k);
+        if self.waits { self.ring(k) }
         self.shape(k, height);
 
         // the springs pass nothing that needs the doubled rate
@@ -398,7 +410,8 @@ impl Voice {
     fn still(&mut self) {
         self.smooth = Smooth::new(self.sr);
         self.springs.clear();
-        (self.fresh, self.before) = (true, 0.0);
+        (self.fresh, self.before) = (true, [0.0; 2]);
+        self.ring.settle();
         (self.volts, self.wet, self.wet_in, self.dc, self.stirred) = ([0.0; ROWS], [0.0; 2], 0.0, [(0.0, 0.0); 2], false);
         self.dec.iter_mut().for_each(Decimate2::reset);
     }
@@ -494,7 +507,10 @@ impl Engine for Voice {
             colour: Tilt::default(),
             filter: Filter::new(2.0 * sr),
             fresh: true,
-            before: 0.0,
+            ring: Ring::new(2.0 * sr),
+            heard: false,
+            waits: false,
+            before: [0.0; 2],
             slew: 0.0,
             trapezoid: Trapezoid::default(),
             springs: Springs::new(sr, PASS_S, DIES_S),
@@ -622,6 +638,7 @@ impl Engine for Voice {
             return;
         }
         self.stirred = true;
+        self.listen();
         let sr = self.sr;
         let level = p.levels.map(|l| l.map(taper));
         let shape = [p.shape[0], 0.02 + 0.96 * p.shape[1], 0.02 + 0.96 * p.shape[2]];

@@ -147,13 +147,13 @@ fn the_filter_sings_at_its_dial_and_follows_volts() {
 fn the_ring_modulator_keeps_its_inputs_out() {
     // 763 and 262 Hz, both as loud as it takes them: the sum and the difference, and neither input
     let p = Patch { freq: [7.03, 6.0, 8.0], levels: [[0.87, 0.0], [0.0, 1.0], [0.0, 1.0]], ..plain() };
-    let x = steady(&p, "osc1 > ring_a red, osc2 > ring_b red", J::ring, 60);
+    let x = steady(&p, "osc1 > ring_a red, osc2 > ring_b red, ring > meter", J::ring, 60);
     let (a, b) = (oscillator_hz(0, 7.03) as f64, MIDDLE_C as f64);
     let (made, left) = (level(&x, a + b), level(&x, a).max(level(&x, b)));
-    assert!((3.0..6.5).contains(&swing(&x)), "{}", swing(&x));
+    assert!((4.0..8.0).contains(&swing(&x)), "{}", swing(&x));
     assert!(left < made * 0.01, "{left} {made}");
     // one input alone gives next to nothing
-    assert!(swing(&steady(&p, "osc1 > ring_a red", J::ring, 60)) < 0.06);
+    assert!(swing(&steady(&p, "osc1 > ring_a red, ring > meter", J::ring, 60)) < 0.06);
 }
 
 #[test]
@@ -348,14 +348,33 @@ fn now() -> Now {
     Now { hz: [100.0; 3], shape: [0.5; 3], levels: [[0.0; 2]; 3], colour: 0.5, noise: 0.0, filter: [1000.0, 0.0, 1.0], ring: 0.8, trapezoid: 1.0, envelope: 1.0, mix: 0.0, reverb: 1.0,
         db: [0.0; 2], tone: [0.5; 2], pan: [0.5; 2] }
 }
-/// A ring modulator that feeds itself takes one step at a time, though it is worked out twice: turned over, it flips at every step, and with two it would stick.
+/// Whether it goes before the filter or after it, the ring modulator takes one step at a time and hears what its columns hold in that step.
 #[test]
-fn the_ring_modulators_own_loop_takes_single_steps() {
-    let mut v = with("ring > ring_a red, stick_x > ring_b red");
-    for _ in 0..5000 { v.grid.settle() }
-    (v.volts[J::stick_x as usize], v.volts[J::ring as usize]) = (-0.5, 0.3);
-    let x: Vec<f32> = (0..200).map(|i| { Voice::step(&mut v, &plain(), &now(), 2.0 * SR, i % 2 == 1); v.volts[J::ring as usize] }).collect();
-    assert!(x[100..].windows(2).all(|w| w[0] * w[1] < -1.0), "{:?}", &x[190..]);
+fn the_ring_modulator_takes_single_steps() {
+    for (pins, waits) in [("osc1 > ring_a red, osc2 > ring_b red, ring > filter_in", false), ("filter > ring_a red, osc2 > ring_b red, osc1 > filter_in, ring > filter_in green", true)] {
+        let mut v = with(pins);
+        for _ in 0..5000 { v.grid.settle() }
+        v.listen();
+        assert_eq!((v.heard, v.waits), (true, waits));
+        let (mut alone, mut most) = (Ring::new(2.0 * SR), 0.0f32);
+        let k = Now { hz: [900.0, 310.0, 1.0], levels: [[0.7, 0.0], [0.0, 0.7], [0.0; 2]], ..now() };
+        for i in 0..5000 {
+            Voice::step(&mut v, &plain(), &k, 2.0 * SR, i % 2 == 1);
+            let want = k.ring * alone.next([J::ring_a, J::ring_b].map(|c| Ring::PIN * v.at(c)));
+            near(v.volts[J::ring as usize], want, 1e-6);
+            most = most.max(want.abs());
+        }
+        assert!(most > 0.5, "{most}");
+    }
+}
+/// A steady voltage doesn't get past the capacitors at its inputs.
+#[test]
+fn the_ring_modulator_does_not_turn_a_steady_voltage() {
+    let mut v = with("stick_x > ring_a red, stick_y > ring_b red, ring > meter");
+    let p = Patch { stick: [1.0, 1.0], range: [1.0; 2], ring: 1.0, ..plain() };
+    v.note_on(60, 1.0, &p);
+    render(&mut v, &p, 1.0);
+    near(v.volts[J::ring as usize], 0.0, 0.03);
 }
 
 /// Behind C31 the filter's frequency gets two thirds of the way in 9 ms.
@@ -369,26 +388,52 @@ fn the_filters_frequency_follows_slowly() {
     near(v.slew, 0.632, 0.01);
 }
 
-/// What the one late step in a loop costs, against one of an eighth the length. `cargo test -p gride71 late -- --nocapture` prints it.
+/// What the late step in a loop costs, against one of an eighth the length. `cargo test -p gride71 late -- --nocapture` prints it.
 #[test]
 fn one_late_step_costs_little_in_a_loop() {
-    // the filter's output turned over by the ring modulator and fed back: with that it sings, and at a pitch that depends on the delay
-    let run = |sr: f32, dial: f32, pins: &str, response: f32| {
-        let p = Patch { filter_freq: dial, response, ring: 0.8, stick: [-1.0, 0.0], range: [1.0; 2], ..plain() };
+    // two tones past the filter, whose sound comes back to it turned over by the second at every half cycle; near the filter's frequency, where a delay shows most
+    let run = |sr: f32, dial: f32| {
+        let p = Patch { filter_freq: dial, response: 0.3, filter: 0.3, ring: 0.8, freq: [dial + 1.0, 4.0, 0.0], levels: [[0.4, 0.0], [0.0, 1.0], [0.0; 2]], ..plain() };
         let mut v = Voice::new(sr);
-        v.pins(&board(pins));
+        v.pins(&board("osc1 > filter_in red, filter > ring_a red, osc2 > ring_b red, ring > filter_in red"));
+        v.note_on(60, 1.0, &p);
+        let skip = (0.2 * sr) as usize;
+        let n = (0.4 * sr) as usize;
+        let x: Vec<f64> = (0..skip + n).map(|_| { v.render(&p, &mut [0.0], &mut [0.0]); v.volts[J::filter as usize] as f64 }).skip(skip).collect();
+        let (one, two) = (oscillator_hz(0, dial + 1.0) as f64, oscillator_hz(1, 4.0) as f64);
+        [0.0, -1.0, 1.0, -2.0, 2.0].map(|i| {
+            let (s, c) = x.iter().enumerate().fold((0.0, 0.0), |(s, c), (j, x)| {
+                let window = 1.0 - (std::f64::consts::TAU * j as f64 / n as f64).cos();
+                let turn = (std::f64::consts::TAU * ((one + i * two) * j as f64 / sr as f64).fract()).sin_cos();
+                (s + x * window * turn.0, c + x * window * turn.1)
+            });
+            2.0 * s.hypot(c) / n as f64
+        })
+    };
+    for dial in [5.0, 6.0, 7.0] {
+        let (now, short) = (run(SR, dial), run(8.0 * SR, dial));
+        let off: Vec<f64> = now.iter().zip(short).map(|(a, b)| 20.0 * (a / b).log10()).collect();
+        println!("dial {dial}: {short:.3?} V, off by {off:.2?} dB");
+        assert!(short[0] > 0.005 && short[1] > 0.0005);
+        assert!(off.iter().zip(short).all(|(o, v)| v < 0.0002 || o.abs() < 0.4));
+    }
+}
+/// The same for the filter alone, which sings: in cents.
+#[test]
+fn the_filter_sings_alike_at_every_rate() {
+    let run = |sr: f32, dial: f32| {
+        let p = Patch { filter_freq: dial, response: 0.8, ..plain() };
+        let mut v = Voice::new(sr);
         v.note_on(60, 1.0, &p);
         let skip = (0.3 * sr) as usize;
         let x: Vec<f32> = (0..(0.7 * sr) as usize).map(|_| { v.render(&p, &mut [0.0], &mut [0.0]); v.volts[J::filter as usize] }).skip(skip).collect();
         let mean = x.iter().sum::<f32>() / x.len() as f32;
-        let x: Vec<f32> = x.iter().map(|y| y - mean).collect();
-        (hertz(&x) * sr / SR, swing(&x))
+        hertz(&x.iter().map(|y| y - mean).collect::<Vec<_>>()) * sr / SR
     };
-    for (dial, pins, response) in [6.0, 7.0, 8.0].into_iter().flat_map(|d| [(d, "filter > ring_a red, stick_x > ring_b red, ring > filter_in red", 0.3), (d, "", 0.8)]) {
-        let (now, short) = (run(SR, dial, pins, response), run(8.0 * SR, dial, pins, response));
-        let off = cents(now.0, short.0);
-        println!("dial {dial}, {}: {:.1} Hz {:.2} V against {:.1} Hz {:.2} V, {off:+.0} cents", if pins.is_empty() { "alone" } else { "loop" }, now.0, now.1, short.0, short.1);
-        assert!(short.1 > 0.5 && off.abs() < 12.0);
+    for dial in [6.0, 7.0, 8.0] {
+        let off = cents(run(SR, dial), run(8.0 * SR, dial));
+        println!("dial {dial}: {off:+.1} cents");
+        assert!(off.abs() < 12.0);
     }
 }
 
