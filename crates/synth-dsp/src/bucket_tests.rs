@@ -1,0 +1,200 @@
+use super::*;
+use std::f64::consts::TAU;
+
+const RATE: f64 = 96_000.0;
+/// A chip that does nothing but sample and wait.
+const PURE: Chip = Chip { stages: 1024, gain: 1.0, window: 1e3, corner: 3, lean: 0.0, spill: [0.0; 2], hiss: 0.0 };
+
+fn db(x: f64) -> f64 {
+    20.0 * x.max(1e-12).log10()
+}
+fn play(chip: &mut Buckets<1>, clock: impl Fn(f64) -> f64, x: impl Fn(f64) -> f64, seconds: f64) -> Vec<f32> {
+    (0..(seconds * RATE) as usize).map(|i| {
+        let t = i as f64 / RATE;
+        let y = chip.out(clock(t))[0];
+        chip.put([x(t) as f32]);
+        y
+    }).collect()
+}
+fn sine(hz: f64, volts: f64) -> impl Fn(f64) -> f64 {
+    move |t| volts * (TAU * (hz * t).fract()).sin()
+}
+/// The sine of `hz` in the last half second of `y`, whose neighbours fall by a window: its volts and its phase in turns.
+fn tone(y: &[f32], hz: f64) -> (f64, f64) {
+    let from = y.len() - 48_000;
+    let (s, c) = y[from..].iter().enumerate().fold((0.0, 0.0), |(s, c), (i, y)| {
+        let w = 0.42 - 0.5 * (TAU * i as f64 / 48e3).cos() + 0.08 * (2.0 * TAU * i as f64 / 48e3).cos();
+        let (a, b) = (TAU * (hz * (from + i) as f64 / RATE).fract()).sin_cos();
+        (s + w * *y as f64 * a, c + w * *y as f64 * b)
+    });
+    (s.hypot(c) / (0.42 * 24e3), c.atan2(s) / TAU)
+}
+fn sinc(x: f64) -> f64 {
+    if x == 0.0 { 1.0 } else { ((PI * x).sin() / (PI * x)).abs() }
+}
+
+/// Half as many clock periods as stages, to a fraction of a sample, at clocks slower and faster than the host.
+#[test]
+fn a_sound_takes_half_as_many_periods_as_there_are_stages() {
+    for (chip, clock) in [(Chip::SAD1024, 35_123.0), (Chip::SAD1024, 1.5e6), (Chip::MN3007, 13_300.0), (Chip::MN3007, 96_000.0), (Chip::MN3005, 10_100.0), (Chip::MN3204, 200_300.0)] {
+        for hz in [200.0, 1410.0, 3500.0] {
+            let mut b = Buckets::new(&Chip { spill: [0.0; 2], ..chip }, RATE);
+            let due = b.delay_at(clock);
+            let y = play(&mut b, |_| clock, sine(hz, 0.1), due + 0.6);
+            let off = (-tone(&y, hz).1 - due * hz + 0.5).rem_euclid(1.0) - 0.5;
+            println!("{} stages, {clock} Hz: {:.3} ms, {hz} Hz off by {:.1e} s", chip.stages, 1e3 * due, off / hz);
+            assert!((off / hz).abs() < 1e-7);
+        }
+    }
+}
+/// The hold of a clock period, and what stages leave behind: together the curve of the data sheets, which for the MN3007 falls 4 to 5 dB at half its clock.
+#[test]
+fn the_treble_falls_with_the_clock() {
+    for (chip, clock) in [(PURE, 20e3), (Chip::MN3007, 10e3), (Chip::MN3007, 40e3), (Chip::SAD1024, 35e3), (Chip::SAD1024, 1e6), (Chip::MN3005, 20e3)] {
+        let lost = chip.spill[0] as f64 + chip.spill[1] as f64 * clock * 1e-6;
+        for part in [0.02, 0.1, 0.25, 0.4, 0.48] {
+            let hz = part * clock;
+            if hz > 20e3 { continue }
+            let mut b = Buckets::new(&chip, RATE);
+            let y = play(&mut b, |_| clock, sine(hz, 0.01), 0.8);
+            let (ours, due) = (db(tone(&y, hz).0 / 0.01 / chip.gain as f64), db(sinc(part) * (-lost * (1.0 - (TAU * part).cos())).exp()));
+            println!("{} stages, clock {clock}, {hz:.0} Hz: {ours:.2} dB, theory {due:.2}", chip.stages);
+            assert!((ours - due).abs() < 0.05);
+        }
+    }
+}
+/// What the chip's own sampling makes: a sine above half the clock comes back below it, each image as loud as the hold leaves it. And nothing else: the host's rate adds no fold of its own.
+#[test]
+fn it_folds_at_its_own_clock_and_nowhere_else() {
+    let mut worst = f64::MIN;
+    for (clock, hz) in [(20e3, 7e3), (20e3, 15e3), (20e3, 19e3), (31.3e3, 1e3), (70e3, 10e3), (101.3e3, 1e3), (250e3, 5e3), (333.3e3, 15e3), (1.1e6, 12e3)] {
+        let mut b = Buckets::new(&PURE, RATE);
+        let y = play(&mut b, |_| clock, sine(hz, 1.0), 0.8);
+        let mut lines = vec![hz];
+        for k in 1..40 { lines.extend([k as f64 * clock - hz, k as f64 * clock + hz]) }
+        for at in lines.iter().filter(|x| **x < 20e3) {
+            let (ours, due) = (db(tone(&y, *at).0), db(sinc(at / clock)));
+            println!("clock {clock}, {hz} Hz in, {at} Hz out: {ours:.2} dB, theory {due:.2}");
+            assert!((ours - due).abs() < 0.05);
+        }
+        // every 50 Hz that is none of them
+        let other = (1..400).map(|n| 50.0 * n as f64).filter(|f| lines.iter().all(|l| (l - f).abs() > 45.0)).map(|f| (db(tone(&y, f).0), f)).fold((f64::MIN, 0.0), |a, b| if b.0 > a.0 { b } else { a });
+        println!("clock {clock}, {hz} Hz in: at most {:.1} dB elsewhere, at {} Hz", other.0, other.1);
+        worst = worst.max(other.0);
+    }
+    assert!(worst < -80.0);
+}
+/// A clock that moves: what comes out now went in when the clock had ticked half as often as there are stages less. For a clock of a + bt that is a square root.
+#[test]
+fn a_clock_that_moves_bends_the_pitch() {
+    let (a, b, hz) = (60e3, 80e3, 1000.0);
+    let mut chip = Buckets::new(&PURE, RATE);
+    let y = play(&mut chip, |t| a + b * t, sine(hz, 1.0), 1.0);
+    let ticks = |t: f64| a * t + 0.5 * b * t * t;
+    // the clock is followed by the six samples later that the filter at the output takes
+    let late = 6.0 / RATE;
+    let mut off = 0.0f64;
+    for i in 20_000..96_000 {
+        let t = i as f64 / RATE - late;
+        let then = ((a * a + 2.0 * b * (ticks(t) - 512.0)).sqrt() - a) / b;
+        off = off.max((y[i] as f64 / sinc(hz / (a + b * t)) - (TAU * hz * (then + late)).sin()).abs());
+    }
+    println!("off by {:.1} dB", db(off));
+    assert!(off < 0.03);
+}
+/// Total harmonic distortion, in percent at volts rms, as read off the makers' curves. Those are lines on a logarithmic scale, so a fifth is about what can be read.
+#[test]
+fn it_distorts_as_the_data_sheets_say() {
+    for (name, chip, points) in [
+        ("MN3007", Chip::MN3007, [(0.6, 0.25), (1.0, 0.47), (1.5, 1.2), (1.9, 3.3)]),
+        ("MN3005", Chip::MN3005, [(0.44, 0.175), (0.775, 0.28), (1.0, 0.35), (1.4, 0.62)]),
+        ("MN3204", Chip::MN3204, [(0.3, 0.3), (0.5, 0.65), (0.7, 1.9), (0.83, 4.0)]),
+        ("SAD1024", Chip::SAD1024, [(0.354, 0.45), (0.53, 1.4), (0.636, 2.25), (0.707, 2.75)]),
+    ] {
+        for (volts, sheet) in points {
+            let mut b = Buckets::new(&chip, RATE);
+            let y = play(&mut b, |_| 100e3, sine(1000.0, volts * 2f64.sqrt()), 0.6);
+            let over = (2..8).map(|n| tone(&y, 1000.0 * n as f64).0.powi(2)).sum::<f64>().sqrt();
+            let ours = 100.0 * over / tone(&y, 1000.0).0;
+            println!("{name} at {volts} V: {ours:.2} %, data sheet {sheet}");
+            assert!((0.7..1.4).contains(&(ours / sheet)));
+        }
+    }
+}
+/// The noise is the chip's in volts, white up to half the clock: a faster clock leaves less of it to hear. Without it silence stays silent, off the best bias too.
+#[test]
+fn it_hisses_only_when_asked() {
+    let loud = |clock: f64, on: bool| {
+        let mut b = Buckets::new(&Chip::MN3007, RATE);
+        b.hiss(on);
+        b.bias(0.7);
+        let y = play(&mut b, |_| clock, |_| 0.0, 1.0);
+        let mut low = [0.0f64; 2];
+        let k = 1.0 - (-TAU * 5000.0 / RATE).exp();
+        (y[24_000..].iter().map(|y| { low[0] += k * (*y as f64 - low[0]); low[1] += k * (low[0] - low[1]); low[1] * low[1] }).sum::<f64>() / 72e3).sqrt()
+    };
+    let (slow, fast) = (loud(40e3, true), loud(160e3, true));
+    println!("below 5 kHz: {:.3} mV at 40 kHz, {:.3} at 160", 1e3 * slow, 1e3 * fast);
+    assert!((db(slow / fast) - 6.0).abs() < 1.0 && loud(40e3, false) == 0.0);
+}
+/// Two outputs out of balance give a square wave of the clock.
+#[test]
+fn its_clock_leaks_when_asked() {
+    let mut b = Buckets::new(&PURE, RATE);
+    b.leak(0.01);
+    let y = play(&mut b, |_| 9e3, |_| 0.0, 1.0);
+    let first = tone(&y, 9e3).0;
+    println!("{first:.5} V at the clock, a square wave has {:.5}", 0.04 / PI);
+    assert!((first / (0.04 / PI) - 1.0).abs() < 0.01 && tone(&y, 18e3).0 < 1e-5);
+}
+/// Off its best bias it clips one side first, which the second harmonic shows.
+#[test]
+fn a_wrong_bias_leans() {
+    let second = |bias: f32| {
+        let mut b = Buckets::new(&Chip { lean: 0.0, ..Chip::MN3007 }, RATE);
+        b.bias(bias);
+        let y = play(&mut b, |_| 50e3, sine(500.0, 2.0), 0.8);
+        db(tone(&y, 1000.0).0 / tone(&y, 500.0).0)
+    };
+    println!("{:.1} dB, {:.1} at a volt off", second(0.0), second(1.0));
+    assert!(second(0.0) < -90.0 && second(1.0) > -30.0);
+}
+/// Whatever the clock does, no more comes out than the window lets in, and after `clear` nothing. Both sides of a stereo pair are what one chip alone would be.
+#[test]
+fn a_clock_that_jumps_does_no_harm() {
+    let mut noise = Noise::new(9);
+    let (mut two, mut one) = (Buckets::<2>::new(&Chip::SAD1024, RATE), Buckets::<1>::new(&Chip::SAD1024, RATE));
+    let mut most = 0.0f32;
+    let mut clock = 1e5;
+    for i in 0..400_000 {
+        if i % 50 == 0 { clock = [0.0, 300.0, 2e4, 4e5, 1.5e6, 1e9, f64::NAN][((noise.next() + 1.0) * 3.49) as usize] }
+        let (y, z) = (two.out(clock), one.out(clock));
+        assert!(y[1] == z[0]);
+        most = most.max(y[0].abs()).max(y[1].abs());
+        let x = [30.0 * noise.next(), 5.0 * noise.next()];
+        two.put(x);
+        one.put([x[1]]);
+    }
+    println!("at most {most} V");
+    assert!((1.0..3.5).contains(&most));
+    two.clear();
+    for _ in 0..10_000 { assert_eq!(two.out(1e5), [0.0; 2]); two.put([0.0; 2]); }
+}
+#[test]
+#[ignore = "prints how long it takes"]
+fn what_it_costs() {
+    for (name, chip, clocks) in [("SAD1024", Chip::SAD1024, [35e3, 200e3, 1.5e6]), ("MN3007", Chip::MN3007, [20e3, 100e3, 200e3]), ("MN3005", Chip::MN3005, [10e3, 50e3, 100e3])] {
+        for clock in clocks {
+            let mut noise = Noise::new(3);
+            let x: Vec<f32> = (0..256).map(|_| noise.next()).collect();
+            let mut b = Buckets::<2>::new(&chip, RATE);
+            let mut times: Vec<f64> = (0..2000).map(|_| {
+                let t = std::time::Instant::now();
+                for x in &x { std::hint::black_box(b.out(clock)); b.put([*x; 2]) }
+                t.elapsed().as_secs_f64() * RATE / 256.0
+            }).collect();
+            times.sort_by(f64::total_cmp);
+            println!("{name}, two at {RATE} Hz, clock {clock}: {:.2} % of a core", 100.0 * times[times.len() / 4]);
+        }
+    }
+}
