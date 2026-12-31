@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Four are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md) and [Fuzz-Eh70](fuzz-eh70.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Five are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md) and [Filter-Ma74](filter-ma74.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -16,7 +16,8 @@ Four are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc7
 | 4, next | FY-2 | reuses the same again | S | no recordings of a real one found |
 | 4 | Teletronix LA-2A | about 20 hours of a real unit, dry and compressed, free to use; its light sensor builds on the first | S-M | the slow end of the release depends on what came before |
 | 5 | Electric Mistress, then the other flangers, choruses and chip echoes | one bucket-brigade delay serves about ten pedals | M, then S each | the Mistress's range is known only from a clone; the A/DA's is on its maker's calibration sheet |
-| 6 | Maestro FSH-1 and Musitronics Mu-Tron III | two filters that move by themselves; suit synths as much as guitars | S each | the Mu-Tron's light sensor has no measurements |
+| 6, built | Maestro FSH-1 | a filter that moves by itself; suits synths as much as guitars | S | all its drawings are of one family; a photograph of its board settles two values |
+| 6, next | Musitronics Mu-Tron III | the same | S | its light sensor has no measurements |
 | 7 | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ |
 | 8 | Roland RE-201 | the tape echo that dub is known for (from memory); its loop then serves the Echoplex and the Echorec | L | tape, motor, three heads and a spring in one |
 | 9 | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its valves and transformers are most of the colour, and least described |
@@ -49,7 +50,7 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | **Wahs and moving filters** | | | |
 | Dunlop Cry Baby, Vox V847 | [Jimi Hendrix, "Voodoo Child"; "Theme from Shaft"](https://en.wikipedia.org/wiki/Wah-wah_pedal), for wahs in general | seen: [paper with the main circuit's values and the measured curves](https://www.hsu-hh.de/ant/wp-content/uploads/sites/699/2017/10/Holters-Z%C3%B6lzer-2011-Physical-Modelling-of-a-Wah-wah-Effect-Pedal-as-a-Case-Study-for-Application-of-the-Nodal-DK-Method-to-Circuit.pdf); [stage by stage](https://electrosmash.com/posts/crybaby-gcb-95-analysis/), which has the input stage that the paper leaves out, and puts the peak at 450 Hz to 1.6 kHz; [Vox redraw](https://generalguitargadgets.com/pdf/ggg_wah_vox847_sc.pdf), without the inductor's value | S |
 | Mu-Tron III | [Bootsy Collins](https://www.guitarworld.com/features/the-mu-tron-iii-without-it-there-aint-no-bootsy) | [patent](https://patents.google.com/patent/US3911776A/en); seen in part: [redraw](https://generalguitargadgets.com/pdf/ggg_neutron_sc.pdf) | S |
-| Maestro FSH-1 | Frank Zappa (from memory) | seen: [redraw with every value](https://generalguitargadgets.com/pdf/ggg_fsh_sc_orig.pdf) | S |
+| Maestro FSH-1 | Frank Zappa (from memory) | [built](filter-ma74.md). Seen: [redraw with every value](https://generalguitargadgets.com/pdf/ggg_fsh_sc_orig.pdf), [a photograph of its board](https://www.matrixsynth.com/2022/04/vintage-tom-oberheim-designed-maestro.html) | S |
 | MXR Envelope Filter | a filter that opens with how hard you play; a clock switches its parts on and off to move it | seen: [redraw](https://generalguitargadgets.com/wp-content/uploads/mxr_envelope_filter_sc.gif) | S |
 | Systech Harmonic Energizer | [Frank Zappa, Adrian Belew](https://delicious-audio.com/interchange-noises-on-air/) | seen: [a clone's document with schematic](https://aionfx.com/app/files/docs/parsec_documentation.pdf): one filter, with its frequency, width and gain on knobs | S |
 | **Flangers** | | | |
@@ -141,6 +142,8 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the Tube Screamer, the MXR Distortion + |
 | A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
 | A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `oversample.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |
+| An envelope follower of an op-amp and two diodes | Maestro FSH-1: built, `follower.rs` | Mu-Tron III and other pedals that follow the playing |
+| A clock of one op-amp, and a capacitor that keeps a voltage | Maestro FSH-1: built, `clocked.rs` | other sample-and-holds |
 | A bucket-brigade delay: a clock that sweeps, the number of stages, its filters, its noise | Electric Mistress | flangers, choruses, DM-2, Memory Man. [Chorus-R82](vintage-choruses.md) has a delay line with the chip's filters to start from |
 | A tape loop with several heads | RE-201 | Echoplex, Echorec, studio tape |
 | A transformer | Pultec | Neve, Fairchild, LA-2A |

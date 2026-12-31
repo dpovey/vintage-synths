@@ -1759,6 +1759,12 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Evidence: `clipping_folds_little_back` and `what_it_costs` in `crates/synth-dsp/src/fx/muff_tests.rs`, with `DOUBLINGS=1`, `2` or `3`. Affects: Fuzz-Eh70; the FY-2 and other fuzzes.
 - **F-1064** (2027-01-01, estimate) A recording of a Big Muff of a version not said (ToneTwist, SUSTAIN at 5) differs from Fuzz-Eh70's Ram's Head and late 1970s versions by 2.0 to 2.4 dB rms over octaves and moments in two stretches of 8 s, from the Triangle and the Green Russian by 3.1 to 3.7; the dry sound differs by 17 to 24. TONE was all the way up. Fitted: the volts that went in, SUSTAIN, TONE, and a high-pass of 160 to 400 Hz behind the pedal, without which it is 4.4 to 8.4 dB.
   The high-pass may be the input that the pedal was plugged into: 10 k behind 0.1 µF is 160 Hz. Not tested: any other TONE or SUSTAIN, and level. Evidence: `scripts/muff_recording.py`, `notes/fuzz-eh70.md` (Against recordings). Affects: Fuzz-Eh70; that no recordings of a Big Muff were known is no longer so.
+- **F-1200** (2027-01-01, measured) Filter-Ma74 plays from the Maestro FSH-1's circuit. Against ngspice with the same models: the filter's curve within 0.3 dB with its peak up to 3 kHz and 0.8 at 15 kHz, loud tones within 0.1 dB, the envelope's current within 2.5 % but for the start of a loud 3 kHz tone, held voltages within 1 mV.
+  Not compared with a real one: no recording with its dry sound was found. Evidence: `crates/synth-dsp/src/fx/hold_tests.rs`, `scripts/hold_circuit.py`, `notes/filter-ma74.md`. Affects: Filter-Ma74.
+- **F-1201** (2027-01-01, sourced) The FSH-1 is of 1974 by its designer's own list. All drawings found are of one family, and most show builders' changes. A photograph of a real board shows 27 nF where the redraw has 0.03 µF, and 150 nF at the clock where most copies have 330.
+  Evidence: `notes/filter-ma74.md` (Where the sources differ). Affects: the name; any copy built from those drawings.
+- **F-1202** (2027-01-01, measured) The FSH-1's filter is a band-pass, though its sources call it a low-pass: a peak of 19 dB, as narrow at every frequency. At rest it is at about 320 Hz. Evidence: `scripts/hold_circuit.py curves`. Affects: how the manual describes it.
+- **F-1203** (2027-01-01, estimate) How loud the FSH-1's noise is and where its two trimmers stood isn't known, so how far its sample-and-hold jumps is a guess in Filter-Ma74, and two knobs. Evidence: `notes/filter-ma74.md` (What isn't known). Affects: S/H SPREAD and S/H MIDDLE.
 
 ## Vocoder
 
