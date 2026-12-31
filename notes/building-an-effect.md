@@ -88,6 +88,35 @@ the parts differ:
 - Where a circuit is solved in pieces, only the piece is compared, and the rest is listed as missing.
 - **It can't tell whether the drawing was read right,** if both were typed by the same reader. A reviewer who starts from the drawing can: in the ring modulators of Desk-E71 that found trimmers left in the middle.
 
+**Then the curve,** at each setting of the knobs, and against the points of a paper's figure if there is one:
+
+```text
+$ scripts/fxmatch.py curve vibe mean
+mean, dB
+  ngspice:  dip 24.05 Hz -12.5 dB Q 5.11; peak 76.97 Hz 5.1 dB Q 0.58; dip 437.6 Hz -11.7 dB Q 2.69
+  ours:     dip 24.02 Hz -12.6 dB Q 5.20; peak 76.85 Hz 5.1 dB Q 0.58; dip 437.5 Hz -11.5 dB Q 2.63
+  ...
+  ours is at most 0.25 dB from ngspice, at 438 Hz
+```
+
+It finds the unit by the `UNIT` at the end of its script, which says which knobs `net` has and which test plays ours:
+
+```python
+UNIT = spice.Unit(net=net, out="v(o)", settings={"heel": {"travel": 0}, "toe": {"travel": 1}}, plays=("synth-dsp", "fx::wah::tests::plays"))
+```
+```rust
+#[test]
+fn plays() {
+    bench::play(|job| {
+        let mut path = Path::new(job.rate);
+        path.travel(job.knob("travel"));
+        move |volts| path.process(volts)
+    })
+}
+```
+
+Points read off a figure go in `scripts/measured/NAME.txt`: lines of hertz and dB, a line `# source: ...`, and `# level: relative` where the figure's 0 dB isn't volts out over volts in. Then `--measured scripts/measured/NAME.txt`.
+
 ## 5 and 6. Loud sounds, and the cost
 
 Every circuit so far has the same tests; copy them from [`throb_tests.rs`](../crates/synth-dsp/src/fx/throb_tests.rs):
