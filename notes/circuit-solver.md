@@ -88,6 +88,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Wah-Du82 | the whole sound path of the [Cry Baby](wah-du82.md), four transistors and a coil | S | |
 | done | Drive-Pc79 | the whole sound path of the [Rat](drive-pc79.md), with a simpler model of its chip; 12 to 18 % of a core at 8 steps a sample | S | |
 | done | Fuzz-Eh70 | the whole sound path of the [Big Muff](fuzz-eh70.md) in four versions, which share one list of steps; 12 to 15 % of a core for a chord, at 4 steps a sample | S | |
+| done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 7 to 10 % of a core for a chord, at 4 steps a sample | S | |
 | – | Phase-Cm74, Chorus-R82, Ensemble-A74, Talk-E76, Talk-E77 | not looked into yet | ? | |
 | no | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80, Pitch-Ev75, Tape-70 | digital or sampled, or a tape machine: the sound isn't in a circuit of parts | | |
 

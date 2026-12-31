@@ -14,6 +14,6 @@ with wave.open(sys.argv[1], "wb") as w:
 P
 keep $W/over.wav driveib79-settings
 # the guitar: the chords before a clean amplifier, the lead before an overdriven one
-over demo/guitar-chords.wav 0 0.4 0.5 0.7 over-chords 8
-over demo/guitar-lead.wav 0 0.7 0.6 0.8 over-lead 8
+over demo/guitar-chords.wav 0 0.4 0.5 0.42 over-chords 8
+over demo/guitar-lead.wav 0 0.7 0.6 0.45 over-lead 8
 guitar driveib79-guitar $W/over-{chords,lead}.wav 0
