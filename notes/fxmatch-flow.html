@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fxmatch: an effect against its circuit and a real one</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:680px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>A command</span><span><i style="color:var(--split)"></i>You bring it</span><span><i style="color:var(--unk)"></i>What it is for</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 740 440" role="group" aria-label="The typed drawing, our solver, points of a figure and recordings go into six commands: wiring, curve, drive, fit, pair and movement. Their results go into tests, fitted parts and the effect's note. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=190,H=54,X=[8,275,542],R=i=>10+i*74;
+// id, column, row, title, subtitle, kind, before, now, inputs, outputs, decision, check
+const N=[
+["net", 0, 0, "The drawing, typed", "net() in a circuit script", "split", "A script of its own for each circuit, with its own tables.", "The same script, with a UNIT at its end that names its knobs and settings.", "A schematic, its parts list", "wiring, curve, drive, fit", "Typed twice, once for ngspice and once for the solver, so that a slip in either shows", "A reader who starts from the drawing: no tool can tell whether it was read right"],
+["ours", 0, 1.5, "Our solver", "a test calls bench::play", "split", "Each test had its own tones and its own numbers.", "One test plays whatever sound the script sends, at any rate, with the knobs that it names.", "The circuit in Rust", "wiring, curve, drive, pair", "A knob that ours doesn't ask for is an error: it would pass for one that changes nothing", "A Rust test of the exchange itself"],
+["fig", 0, 3, "A paper's figure", "points of hertz and dB", "split", "Numbers typed into a fitting script.", "A small text file with its source in it, which says whether its 0 dB means anything.", "A figure, read by eye or with a plot reader", "curve, fit", "Without a source it is refused", "Points in kilohertz, or too few, are refused"],
+["rec", 0, 4.5, "Recordings", "dry, and through a real one", "split", "Fetched by hand.", "fetch takes single notes out of EGFxSet's archives of 430 MB. Its files' levels were evened out.", "EGFxSet, or your own", "pair, movement", "Only recordings under a licence that allows it", "The notes come with their dry twins"],
+["wiring", 1, 0, "wiring", "the same parts?", "ok", "In spice.py since the wah's preparation.", "The same, by this command.", "Drawing, our solver", "Parts that differ, by name", "Parts, not sound: two wrongs can't cancel", "Two faults put in on purpose were both named"],
+["curve", 1, 1, "curve", "gain against frequency", "ok", "A table for each circuit, typed into its test.", "Peaks with their Q, notches, the greatest difference, and whether the steps, the models or a fault make it.", "Drawing, our solver, a figure", "Step 4", "A dip has no Q, as that would follow from its depth", "Phase-Se68's four known notches; a coil from the textbook"],
+["drive", 1, 2, "drive", "harmonics against level", "ok", "One tone of the Uni-Vibe, in a script for it alone.", "Any tones and levels, as rows for a test, and what folds back.", "Drawing, our solver", "Steps 5 and 6", "Folding is measured with 3110 and 5002 Hz: with 1000 Hz it hides among the harmonics", "A curve whose harmonics are known; Phase-Se68's numbers"],
+["fit", 1, 3, "fit", "parts nobody wrote down", "ok", "A script for one lamp.", "Any argument of net(), from several starts, with some curves held back.", "Drawing, a figure", "Step 7", "It says which part the points don't settle", "A coil it has to find; two parts of which only the product shows"],
+["pair", 1, 4, "pair", "what differs, and where", "ok", "Nothing.", "dB by octave, by level and by time, with delay and one gain taken out.", "Dry and wet recordings, our solver or a file", "The report", "Loudness is told only if the files kept their levels", "A band, a moment and a level changed on purpose; an unrelated sound"],
+["move", 1, 5, "movement", "what moves by itself", "ok", "A script for the Uni-Vibe's recording.", "Speed, one turn, and whether ours moves alike, against wrong movements with the same freedom.", "A recording, with the dry sound if there is one; ours", "The report", "\"Can't tell\" where the turns don't repeat", "A Phase 45 and a CE-3: the same speed from four notes each. A RAT: can't tell"],
+["test", 2, 1.5, "Tests in Rust", "hold ngspice's numbers", "unk", "Numbers copied from a script's table.", "Rows of drive and curve, ready to copy.", "curve, drive", "scripts/check.sh", "ngspice isn't needed to run them", "The tests themselves"],
+["parts", 2, 3, "Fitted parts", "with what isn't settled", "unk", "A note's table.", "The same, with the values that do as well.", "fit", "The circuit, the note's table of sources", "A part may differ from the drawing where that brings a measured result; the note says why", "The curves held back"],
+["note", 2, 4.5, "The effect's note", "how near it is", "unk", "Written from one-off scripts.", "Written from pair and movement, with what they can't tell.", "pair, movement", "The manual, the findings", "One unit isn't all units", "A reviewer"],
+];
+const E=[["net", "wiring"], ["net", "curve"], ["net", "drive"], ["net", "fit"], ["ours", "wiring"], ["ours", "curve"], ["ours", "drive"], ["ours", "pair"], ["fig", "curve"], ["fig", "fit"], ["rec", "pair"], ["rec", "move"], ["curve", "test"], ["drive", "test"], ["fit", "parts"], ["pair", "note"], ["move", "note"]];
+const T={ok:"A command",split:"You bring it",unk:"What it is for"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("Before",n[6],"With fxmatch",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("curve");
+</script>
+</body>
+</html>

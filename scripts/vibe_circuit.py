@@ -4,10 +4,11 @@
 """The Uni-Vibe's sound path in ngspice, transistor by transistor, to hold `crates/synth-dsp/src/fx/throb_circuit.rs` against.
 
 ngspice shares no code with ours: whole Gummel-Poon transistors, steps as small as it needs. It shares the parts' values and the transistors' gain. It
-also has their Early effect, which ours leaves out (`early` has what that changes). Needs `ngspice` on the path (brew install ngspice).
+also has their Early effect, which ours leaves out (fxmatch.py says what that changes). Needs `ngspice` on the path (brew install ngspice).
 
-  uv run scripts/vibe_circuit.py            all the tables; the test in throb_tests.rs holds the numbers of `levels` and `harmonics`
-  uv run scripts/vibe_circuit.py NAME...    only these: rest, gains, notches, levels, harmonics, early; and of the other half of the pedal
+  scripts/fxmatch.py curve vibe dark mean bright     where the notches are, and how loud small sounds are
+  scripts/fxmatch.py drive vibe mean mean,vibrato=1  the harmonics of loud ones; the test in throb_tests.rs holds the numbers of both
+  uv run scripts/vibe_circuit.py NAME...    rest, gains, and levels, also with the junctions' capacitors; and of the other half of the pedal
                                             oscillator (as drawn, and with parts changed) and lamp (as we play it: the numbers in throb_tests.rs)
   uv run scripts/vibe_circuit.py wiring     whether the circuits that the solver plays have the same parts at the same places as those here, and the same gains
 """
@@ -77,12 +78,6 @@ def gains():
         base = np.r_[e[0], g[:3]]
         print(f"R {split:.0f} gain {gain}: ", np.round(e / base, 3), np.round(k / base, 3), np.round(k / e, 3), f"preamplifier {e[0]:.3f}")
 
-def notches():
-    for name, ohms in (("dark", DARK), ("mean", MEAN), ("bright", BRIGHT)):
-        d = run(net(ohms), "ac dec 400 5 20k", "vm(o)"); f, x = d[:, 0], 20 * np.log10(d[:, 1] / 2.52 * 3 / 2)
-        at = [i for i in range(20, len(x) - 20) if x[i] < -6 and x[i] == x[i - 20:i + 21].min()]
-        print(f"notches, {name}:", ", ".join(f"{f[i]:.1f} Hz {x[i]:.1f} dB" for i in at))
-
 HERTZ = [30, 100, 300, 1000, 3000, 8000]
 def answers(ohms=MEAN, vibrato=False, **changed):
     """How loud a small sine is at each of `HERTZ`."""
@@ -97,27 +92,6 @@ def levels():
                 print("   VIBRATO" if vibrato else "   CHORUS ", np.round(20 * np.log10(y), 2).tolist())
 
 VOLTS = [.2, .5, 1, 1.5, 2, 4]
-def harmonic(volts, vibrato, hz=1000, turns=20, **changed):
-    step = 1 / hz / 400
-    d = run(net(source=f"SIN(0 {volts} {hz})", vibrato=vibrato, **changed), f"tran {step} {3 + turns / hz} 3 {step}", "v(v)" if vibrato else "v(o)")
-    at = d[0, 0] + np.arange(8000) / 8000 * turns / hz
-    return np.abs(np.fft.rfft(np.interp(at, d[:, 0], d[:, 1])))[[turns * n for n in range(1, 6)]] / 4000
-def harmonics():
-    print("a tone of 1 kHz, sensors at their mean: volts, and harmonics 2 to 5 in dB below the first")
-    of = [(volts, vibrato) for vibrato in (False, True) for volts in VOLTS]
-    for (volts, vibrato), x in zip(of, together(harmonic, of)):
-        print(f"  {volts} V in, {'VIBRATO' if vibrato else 'CHORUS'}: {x[0]:.4f}", np.round(20 * np.log10(x[1:] / x[0]), 1).tolist())
-
-def early():
-    print("what the Early effect changes: dB with it less without it")
-    of = [(volts, vibrato, e) for vibrato in (False, True) for volts in (.5, 1, 2) for e in ("VAF=100", "")]
-    bent = iter(together(lambda volts, vibrato, e: 20 * np.log10(harmonic(volts, vibrato, early=e)[:3]), of))
-    for vibrato in (False, True):
-        y = [answers(vibrato=vibrato, early=e) for e in ("VAF=100", "")]
-        print("   VIBRATO" if vibrato else "   CHORUS ", np.round(20 * np.log10(np.divide(*y)), 2).tolist(), "at", HERTZ, "Hz")
-        for volts in (.5, 1, 2):
-            print(f"     {volts} V in: tone, 2nd and 3rd harmonic", np.round(next(bent) - next(bent), 2).tolist())
-
 # a 1N4148, as the clone has, and one that drops 0.5 V at 10 uA. The original's are not known
 SIGNAL_DIODE, DIODE = "IS=4e-9 N=1.9", "IS=1e-12 N=1.2"
 # what we play: throb_oscillator.rs says why
@@ -199,4 +173,4 @@ UNIT = spice.Unit(net=net, out=lambda vibrato=False, **_: "v(v)" if vibrato else
                   plays=("synth-dsp", "fx::throb::tests::plays"), alike={"early": ""}, settle=3, volts=tuple(VOLTS))
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["rest", "gains", "notches", "levels", "harmonics", "early"]: globals()[name]()
+    for name in sys.argv[1:] or ["rest", "gains", "levels"]: globals()[name]()

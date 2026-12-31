@@ -18,6 +18,13 @@ Names: findings of 29 December 2026 and before use the plug-ins' earlier names, 
 
 ## Circuit solver
 
+- **F-710** (2026-12-31, measured) Phase-Se68's solver and ngspice agree better than its tests say once both have the same transistors: within 0.03 dB for small sounds from 10 Hz to 20 kHz, dark and at the mean, and within 0.2 dB in every harmonic louder than −60 dB, for a tone of 1 kHz from 0.2 to 4 V in VIBRATO.
+  What is left against the drawing is the Early effect, which ours leaves out: up to 0.8 dB, beside a notch, and 0.9 dB in a harmonic. With the sensors bright the step at 96,000 samples a second costs up to 1.4 dB, at 20 kHz, and puts the upper notch 3 % low; four times as fine, 0.09 dB.
+  Evidence: `scripts/fxmatch.py curve vibe dark mean bright`, `drive vibe mean,vibrato=1 --hz 1000`. Affects: Phase-Se68; how to read a difference from ngspice.
+- **F-711** (2026-12-31, measured) EGFxSet's recordings can be used note by note, and they show how a real unit moves: its MXR Phase 45 goes round 1.92 times a second and its Boss CE-3 2.16, each the same in four notes, with rates given as 120 bpm. A RAT, which doesn't move, gives no speed, nor does the Mooer E-Lady, too slow or too uneven for notes of 5 s. Dry and wet start within 10 samples of each other.
+  Evidence: `scripts/fxmatch.py movement`, `notes/fxmatch.md`. Affects: the Phase 45, the CE-3 and the Rat in `notes/next-effects.md`; narrows F-570.
+- **F-712** (2026-12-31, negative) Single files of SignalTrain can't be fetched: it is one compressed archive of 20.7 GB, and the copy on Hugging Face has only a description. Evidence: the file list of [its record](https://zenodo.org/records/3824876). Affects: the LA-2A in `notes/next-effects.md`; F-564.
+
 - **F-575** (2026-12-30, measured) Modules solved each on its own and linked give the same answer as the circuit in one piece: with a tight limit to 1e-12, with the one used to 2e-5 V of 4.9, for two stages with diodes and transistors that load each other. Evidence: `linked_modules_are_the_whole_circuit` in
   `crates/synth-dsp/src/solver/tests.rs`, `notes/circuit-solver.md`.
 - **F-604** (2026-12-31, measured) Eight voices of Bass-R81's whole filter as a list of steps, made while the plug-in runs (`crates/synth-dsp/src/steps.rs`), take 5.5 to 9 % of one core of an M5 Pro, 0.4 to 0.45 of the general code's time, and differ from it by 1e-11. Making the list takes 0.5 ms. That is with the knobs at rest: with the resonance moving at every sample they took 10.3 % where they had taken 8.3.

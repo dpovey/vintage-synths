@@ -1,17 +1,18 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# dependencies = ["numpy", "scipy"]
+# dependencies = ["numpy", "scipy", "soundfile"]
 # ///
-"""Holds an effect against its circuit and against the real one.
+"""Holds an effect against its circuit and against a real one: `fxmatch.py -h` lists the commands, `fxmatch.py curve -h` the options of one. notes/fxmatch.md says which answers what,
+and what each can't tell.
 
-  scripts/fxmatch.py curve UNIT SETTING... [--measured FILE] [--within DB]
-
-UNIT is a circuit script's name without `_circuit.py`: `vibe` is scripts/vibe_circuit.py, and its `UNIT` says what there is. A SETTING is one of the names there, with knobs changed after commas:
-`bright` or `bright,vibrato=1`. notes/building-an-effect.md says when to use it, and what it can't tell. Needs ngspice (brew install ngspice).
+UNIT is a circuit script's name without `_circuit.py`: `vibe` is scripts/vibe_circuit.py, whose `UNIT` says what there is. A SETTING is one of the names there, with knobs changed
+after commas: `bright` or `bright,vibrato=1`. Needs ngspice (brew install ngspice) for all but `pair`, `movement` and `fetch`.
 """
 import argparse, importlib, pathlib, sys
 import numpy as np
+from scipy.optimize import least_squares
 from scipy.signal import find_peaks
+import fxmatch_sound as sound
 import spice
 from spice import db
 
@@ -134,7 +135,7 @@ def curve(a):
                 print(f"  {who} against {len(f)} measured points: at most {far:.1f} dB off, at {at:.0f} Hz; rms {np.sqrt(np.mean((there - level - shift) ** 2)):.1f}" + (f"; its 0 dB taken as {shift:+.1f}, so how loud it is isn't checked" if relative else ""))
             print(f"  measured: {in_words(turning(f, level))}")
         for who, y in rows.items(): print(f"  {who + ':':9} {in_words(turning(hz, y))}")
-        at = [30, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+        at = [30, 60, 100, 200, 300, 600, 1000, 2000, 3000, 5000, 8000, 16000]
         print("  " + f"{'Hz':9}" + "".join(f"{x:8}" for x in at))
         for who, y in rows.items(): print("  " + f"{who:9}" + "".join(f"{x:8.2f}" for x in np.interp(np.log(at), np.log(hz), y)))
         if mine:
@@ -152,14 +153,177 @@ def curve(a):
             if any("this curve is" in x for x in beware): off.append(np.inf)
     return a.within is None or all(x <= a.within for x in off)
 
+# ---- drive
+
+TURNS, LISTENS = 20, .5
+def drawing_tone(net, out, hz, settle, points=200):
+    """Volts of the first five harmonics of a tone through a netlist, once it has settled."""
+    step = 1 / hz / points
+    d = spice.run(net, f"tran {step} {settle + TURNS / hz} {settle} {step}", out)
+    at = d[0, 0] + np.arange(8000) / 8000 * TURNS / hz
+    return np.abs(np.fft.rfft(np.interp(at, d[:, 0], d[:, 1])))[[TURNS * n for n in range(1, 6)]] / 4000
+
+def our_tones(unit, jobs):
+    """For each (knobs, hertz, volts) the same from ours, and the loudest thing that is no harmonic: its hertz and volts, up to 20 kHz."""
+    rate, n = unit.rate, int(unit.rate * LISTENS)
+    skip = int(np.ceil(unit.settle * rate))
+    sounds = [(k, volts * np.sin(2 * np.pi * hz * np.arange(skip + n) / rate), rate) for k, hz, volts in jobs]
+    found = []
+    # a few at a time: a second of sound is 0.8 MB, there and back
+    for i in range(0, len(sounds), 24):
+        for y, (_, hz, _) in zip(spice.played(unit, sounds[i:i + 24]), jobs[i:i + 24]):
+            y = y[skip:]
+            tone = np.abs(np.fft.rfft(y))[[int(hz * k * LISTENS) for k in range(1, 6) if hz * k < rate / 2]] * 2 / n
+            # a window that keeps loud harmonics out of the lines beside them
+            w = np.blackman(n)
+            y = np.abs(np.fft.rfft((y - y.mean()) * w)) * 2 / w.sum()
+            f = np.arange(len(y)) / LISTENS
+            near = np.abs(f - hz * np.round(f / hz)) <= 3 / LISTENS
+            y[near | (f < 30) | (f > 20_000)] = 0
+            found.append((np.r_[tone, np.zeros(5 - len(tone))], f[np.argmax(y)], y.max()))
+    return found
+
+def as_row(volts, tone): return f"({volts:g}, [{tone[0]:.4f}, {', '.join(f'{x:.1f}' for x in db(tone[1:] / tone[0]))}])"
+def drive(a):
+    unit, off = unit_of(a.unit), []
+    settings, volts, tones = [knobs_of(unit, s) for s in a.settings], a.volts or unit.volts, a.hz
+    for hz in tones:
+        if hz % 2: sys.exit(f"{hz} Hz: a tone has to be a multiple of 2 Hz")
+    if a.within is not None and not unit.plays: sys.exit("nothing to compare: the UNIT has no `plays`")
+    jobs = [(k, hz, v) for k in settings for hz in tones for v in volts]
+    drawn = lambda more: spice.together(lambda k, hz, v: drawing_tone(unit.net(source=f"SIN(0 {v} {hz})", **{**k, **more}), unit.output(k), hz, unit.settle), jobs)
+    theirs = drawn({})
+    alike = drawn(unit.alike) if unit.alike and unit.plays else theirs
+    ours = our_tones(unit, jobs) if unit.plays else []
+    # tones that no sample rate is a multiple of: what folds back would hide among the harmonics of the others
+    odd = [(k, hz, v) for k in settings for hz in (3110, 5002) for v in volts] if unit.plays else []
+    folds = iter(our_tones(unit, odd))
+    print("volts in, then volts out and harmonics 2 to 5 in dB below that")
+    rows = iter(zip(jobs, theirs, alike, ours or theirs))
+    for name in a.settings:
+        for hz in tones:
+            print(f"{name}, {hz} Hz")
+            for _ in volts:
+                (_, _, v), one, same, mine = next(rows)
+                print(f"  ngspice {as_row(v, one)},")
+                if not ours: continue
+                mine, _, _ = mine
+                x, y = db(mine / mine[0])[1:], db(same / same[0])[1:]
+                clear = np.maximum(x, y) > -60
+                far = [abs(float(db(mine[0] / same[0]))), float(np.abs(np.maximum(x, -80) - np.maximum(y, -80))[clear].max(initial=0))]
+                off += far
+                print(f"  ours    {as_row(v, mine)},   {far[0]:.2f} dB off, its harmonics {far[1]:.1f}")
+        if ours:
+            print(f"{name}: the loudest thing that is no harmonic, in dB below the tone (what folds back at the circuit's own {unit.rate:g} samples a second)")
+            for hz in (3110, 5002): print(f"  {hz} Hz: " + ", ".join(f"{v:g} V {db(y / tone[0]):.0f}" for v, (tone, _, y) in zip(volts, folds)))
+    if ours: print(f"ours is at most {max(off[::2]):.2f} dB off in the tone and {max(off[1::2]):.1f} in a harmonic louder than -60 dB, against ngspice{' with the models that ours has' if unit.alike else ''}")
+    if alike is not theirs:
+        changes = [float(np.abs(x - y)[np.maximum(x, y) > -60].max(initial=0)) for x, y in ((db(p / p[0]), db(q / q[0])) for p, q in zip(theirs, alike))]
+        print(f"what the drawing's models have besides ({', '.join(unit.alike)}) changes a harmonic by at most {max(changes):.1f} dB")
+    return a.within is None or all(x <= a.within for x in off)
+
+# ---- fit
+
+def fit(a):
+    """Moves parts of the drawing until its curves go through measured points."""
+    unit = unit_of(a.unit)
+    def curves(words):
+        out = []
+        for word in words:
+            setting, _, file = word.partition("=") if word.count("=") == 1 else word.rpartition("=")
+            if not file: sys.exit(f"{word}: SETTING=FILE")
+            out.append((setting, knobs_of(unit, setting), measured(file)))
+        return out
+    to, held = curves(a.curves), curves(a.hold or [])
+    if {w.rpartition("=")[2] for w in a.curves} & {w.rpartition("=")[2] for w in a.hold or []}: sys.exit("what is held back can't be fitted to as well")
+    free = {}
+    for word in a.free:
+        try: name, low, high = (word.partition("=")[0], *map(float, word.partition("=")[2].split(":")))
+        except ValueError: sys.exit(f"{word}: a part that may move is --free name=low:high")
+        if not 0 < low < high: sys.exit(f"{word}: from a low to a higher number, both above nothing")
+        free[name] = low, high
+    names, (low, high) = list(free), np.log(np.array(list(free.values()))).T
+    def misses(x, of):
+        moved, out = dict(zip(names, map(float, np.exp(x)))), []
+        for _, knobs, (f, level, relative) in of:
+            hz, y = drawing_curve(unit.net(**(knobs | moved)), unit.output(knobs | moved), 60)
+            miss = np.interp(np.log(f), np.log(hz), db(np.abs(y))) - level
+            out.append(miss - miss.mean() if relative else miss)
+        return np.concatenate(out)
+    points = sum(len(c[2][0]) for c in to)
+    if points <= len(names): sys.exit(f"{points} points can't settle {len(names)} parts")
+    rms = lambda x, of: float(np.sqrt(np.mean(misses(x, of) ** 2)))
+    dice = np.random.default_rng(a.seed)
+    starts = (np.stack([dice.permutation(a.starts) for _ in names], 1) + .5) / a.starts * (high - low) + low
+    def one(x):
+        s = least_squares(misses, x, bounds=(low, high), args=(to,), diff_step=3e-3, x_scale=np.maximum(high - low, 1e-9), max_nfev=40)
+        return rms(s.x, to), s.x
+    found = sorted(spice.together(one, [(x,) for x in starts]), key=lambda x: x[0])
+    best, x = found[0]
+    print(f"fitted to {points} points of {', '.join(c[0] for c in to)}; from {len(found)} starts, best first:")
+    for miss, y in found: print(f"  {miss:6.2f} dB rms off: " + ", ".join(f"{n} {spice.short(v)}" for n, v in zip(names, np.exp(y))))
+    # as good as the best, within what a figure can be read to
+    good = np.array([y for miss, y in found if miss < best + .1])
+    settled = True
+    for n, v, a0, a1, lo, hi in zip(names, np.exp(x), np.exp(good.min(0)), np.exp(good.max(0)), np.exp(low), np.exp(high)):
+        said = []
+        if a1 / a0 > 1.05: said.append(f"not settled by these points: {spice.short(a0)} to {spice.short(a1)} do as well")
+        # how far it can go by itself before it shows
+        i = names.index(n); wide = []
+        for side in (-1, 1):
+            y = x.copy(); y[i] += side * np.log(1.1)
+            wide.append(rms(np.clip(y, low, high), to) - best)
+        if max(wide) < .1 and not said: said.append("10 % more or less of it changes nothing that these points show")
+        if v < lo * 1.01 or v > hi / 1.01: said.append("at the end of where it may go")
+        settled &= not said
+        print(f"{n} {spice.short(v)}" + (": " + "; ".join(said) if said else ""))
+    if len(good) < 2: settled = False; print("only one start got there: try more, with --starts")
+    if held:
+        out = rms(x, held)
+        fair = out < max(2 * best, best + .5)
+        print(f"held back, {', '.join(c[0] for c in held)}: {out:.2f} dB rms off" + ("" if fair else ", so the fit doesn't hold where it wasn't fitted"))
+        settled &= fair
+    else: print("nothing was held back (--hold), so this shows only that the circuit can be bent to these points")
+    return bool(settled)
+
+# ---- the command line
+
 def main(words=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     of = p.add_subparsers(dest="command", required=True)
-    c = of.add_parser("curve", help="gain against frequency: ngspice, ours, and a measurement")
+    def command(name, do, about):
+        c = of.add_parser(name, help=about, description=about)
+        c.set_defaults(do=do)
+        return c
+    within = dict(type=float, metavar="DB", help="end with 1 if anything is further off than this")
+    c = command("wiring", lambda a: (importlib.import_module(f"{a.unit}_circuit").wiring(), True)[1], "has the solver's circuit the drawing's parts?")
+    c.add_argument("unit")
+    c = command("curve", curve, "gain against frequency for small sounds: ngspice, ours, and a measurement")
     c.add_argument("unit"); c.add_argument("settings", nargs="+")
-    c.add_argument("--measured", help="points of hertz and dB read off a paper")
-    c.add_argument("--within", type=float, help="end with 1 if anything is further off than so many dB")
-    c.set_defaults(do=curve)
+    c.add_argument("--measured", metavar="FILE", help="points of hertz and dB read off a paper")
+    c.add_argument("--within", **within)
+    c = command("drive", drive, "harmonics of tones, from soft to loud, in ngspice and ours, and what folds back in ours")
+    c.add_argument("unit"); c.add_argument("settings", nargs="+")
+    c.add_argument("--hz", type=int, nargs="+", default=[110, 1000])
+    c.add_argument("--volts", type=float, nargs="+", help="instead of the UNIT's")
+    c.add_argument("--within", **within)
+    c = command("fit", fit, "values for parts that no drawing gives, from measured curves; ends with 1 if they don't settle them")
+    c.add_argument("unit"); c.add_argument("curves", nargs="+", metavar="SETTING=FILE")
+    c.add_argument("--free", nargs="+", required=True, metavar="NAME=LOW:HIGH", help="what of `net` may move, and how far")
+    c.add_argument("--hold", nargs="+", metavar="SETTING=FILE", help="curves that aren't fitted, to check with")
+    c.add_argument("--starts", type=int, default=6); c.add_argument("--seed", type=int, default=0)
+    c = command("pair", sound.pair, "a recording of a real unit against the dry sound that went in, and against ours")
+    c.add_argument("dry"); c.add_argument("wet"); c.add_argument("ours", nargs="?", help="a file; or --unit")
+    c.add_argument("--unit", help="play the dry sound through this one of ours"); c.add_argument("--setting", nargs="+")
+    c.add_argument("--volts", type=float, nargs="+", default=[.03, .1, .3, 1], help="how loud the dry sound's highest peak may have been at the jack; the nearest counts")
+    c.add_argument("--levels-kept", action="store_true", help="the files are as loud as they came, so say how loud the unit is")
+    c.add_argument("--within", **within)
+    c = command("movement", sound.move, "what moves by itself: speed, one turn of it, and whether ours moves alike")
+    c.add_argument("real"); c.add_argument("ours", nargs="?")
+    c.add_argument("--dry", help="the sound that went in, to take its own movement out")
+    c.add_argument("--start", type=float, default=0); c.add_argument("--seconds", type=float)
+    c = command("fetch", sound.fetch, "notes of EGFxSet, dry and through an effect: RAT, TubeScreamer, BluesDriver, Chorus, Phaser or Flanger")
+    c.add_argument("effect"); c.add_argument("notes", nargs="+", metavar="NOTE", help="Bridge/6-3: pickup, string, fret"); c.add_argument("--folder", default="reference/egfxset")
     a = p.parse_args(words)
     return a.do(a)
 
