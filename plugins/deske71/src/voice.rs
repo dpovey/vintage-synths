@@ -136,6 +136,9 @@ pub struct Desk {
     /// What each row carries, in volts.
     pub volts: [f32; wires::COUNT],
     run: u64,
+    /// The modules that somebody hears now. Of the others that run, those that are solved stand still: a filter whose sound ends at a shut envelope goes on from
+    /// where it was when that opens.
+    heard: u64,
     sines: [Sine; 6],
     pairs: [Pair; 6],
     /// What reaches the oscillators' and the filters' frequencies from their columns.
@@ -372,6 +375,7 @@ impl Desk {
         for i in 0..3 {
             if self.runs(places::OSC + 9 + i) { self.pair(3 + i, k, sr) }
         }
+        let mut shut = 0;
         for i in 0..3 {
             if !self.runs(places::ENVELOPE + i) { continue }
             let (s, c) = (at(set::ENV, i, 0), 5 * i);
@@ -381,9 +385,11 @@ impl Desk {
             if self.trigger[i].next(x).is_some() { self.stages[i].trigger() }
             let times = std::array::from_fn(|n| (k[s + 1 + n] + self.col(J::env1_delay, c + n) / OCTAVE).exp2().clamp(0.001, LONGEST_S));
             let heights = self.stages[i].next(mode, key, times, sr);
-            self.heights[i] = loudness(heights[0]);
+            shut |= ((heights[0] <= 0.0) as usize) << i;
+            self.heights[i] = if heights[0] <= 0.0 { 0.0 } else { loudness(heights[0]) };
             for n in 0..2 { self.put(J::env1_t1 as usize + 2 * i + n, SLOW * heights[n] * square(k[s + 5 + n]), RAIL) }
         }
+        self.heard = self.wires.heard(shut);
     }
 
     #[inline]
@@ -474,6 +480,7 @@ impl Desk {
             let s = at(set::LOW, 0, 0) + 3 * i;
             let (x, volts) = (self.col(J::filter1_in, i), self.col(J::filter1_freq, i));
             let hiss = HISS * self.hiss.next();
+            let heard = self.heard >> (places::FILTER + i) & 1 != 0;
             let y = if i < 4 {
                 let fresh = std::mem::take(&mut self.fresh[i]);
                 let volts = self.summed(12 + i, volts, if fresh { 1.0 } else { self.parts.sum });
@@ -484,14 +491,16 @@ impl Desk {
                 }
                 let most = 1.0 / (FILTER_SLEW_S * sr);
                 self.pitch[i] += (to - self.pitch[i]).clamp(-most, most);
+                if !heard { continue }
                 self.low[i].next(x + hiss, self.pitch[i].exp2(), k[s + 1])
             } else {
                 let volts = self.summed(12 + i, volts, self.parts.high_sum);
+                if !heard { continue }
                 self.high[i - 4].next(x + hiss, (k[s] + volts / OCTAVE).clamp(0.0, 14.3).exp2(), k[s + 1])
             };
             self.put(J::filter1 as usize + i, RAIL * overload(y * taper(k[s + 2]) / RAIL), RAIL);
         }
-        if self.runs(places::BANK) {
+        if self.heard >> places::BANK & 1 != 0 {
             let (x, s) = (self.col(J::bank_in, 0), at(set::BANK, 0, 0));
             let mut sum = 0.0;
             for i in 0..8 {
@@ -500,7 +509,7 @@ impl Desk {
             self.put(J::bank as usize, RAIL * overload(sum / RAIL), RAIL);
         }
         for i in 0..3 {
-            if !self.runs(places::RING + i) { continue }
+            if self.heard >> (places::RING + i) & 1 == 0 { continue }
             let x = [self.col(J::ring1_a, 2 * i), self.col(J::ring1_a, 2 * i + 1)];
             let y = self.rings[i].next(x);
             self.put(J::ring1 as usize + i, y * taper(k[at(set::RING, i, 0)]), RAIL);
@@ -650,6 +659,7 @@ impl Engine for Desk {
             since_load: 0.0,
             volts: [0.0; wires::COUNT],
             run: 0,
+            heard: 0,
             sines: [0.13, 0.41, 0.77, 0.29, 0.63, 0.91].map(Sine::new),
             pairs: [0.57, 0.31, 0.83, 0.0, 0.0, 0.0].map(|at| Pair::new(&TRIANGLE, at)),
             bent: [0.0; 20],

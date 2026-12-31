@@ -540,6 +540,26 @@ fn a_low_pass_filter_rests_without_pins() {
     assert!(swing(&volts) < 1e-2, "it sings on");
 }
 
+/// Behind a shut envelope a filter stands still, unless something else hears it, and the next note is as loud as the first.
+#[test]
+fn a_filter_stands_still_while_only_a_shut_envelope_hears_it() {
+    let p = patch(&[("filter1_freq", 2000.0), ("env1_decay", 0.02)]);
+    let pins = "osc1_ramp > filter1_in, filter1 > env1_in, upper_gate > env1_key, env1 > ch1";
+    let moves = |pins: &str| {
+        let mut v = with(pins);
+        v.note_on(60, 1.0, &p);
+        let first = rms(&render(&mut v, &p, 0.3));
+        v.note_off(60, &p);
+        render(&mut v, &p, 2.0);
+        let still: Vec<f32> = (0..480).map(|_| { v.render(&p, &mut [0.0], &mut [0.0]); v.volts[J::filter1 as usize] }).collect();
+        v.note_on(60, 1.0, &p);
+        near(rms(&render(&mut v, &p, 0.3)) / first, 1.0, 0.05);
+        swing(&still)
+    };
+    assert_eq!(moves(pins), 0.0);
+    assert!(moves(&format!("{pins}, filter1 > ch2")) > 0.1, "channel 2 hears it");
+}
+
 /// A filter that comes in rests where its dial and its column put it, wherever they were before, and after silence too. From elsewhere it would thump by volts.
 #[test]
 fn a_filter_comes_in_without_a_thump() {

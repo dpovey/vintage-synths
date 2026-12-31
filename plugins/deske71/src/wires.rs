@@ -9,6 +9,7 @@ pub const COUNT: usize = JACKS.len();
 const HOLES: usize = 47 * 54 + 50 * 59;
 /// What a column takes at most, whatever is pinned to it.
 pub const MOST: f32 = 15.0;
+pub const ENVELOPES: usize = 3;
 /// What a pin lets through: a white one's resistor is the one the gains are counted for; a red one is the same, to mark a path.
 pub const fn strength(pin: u8) -> f32 {
     match pin { 0 | 1 => 1.0, _ => 0.2 }
@@ -31,8 +32,8 @@ pub struct Wires {
     moving: u32,
     k: f32,
     settle: u32,
-    /// The modules that run, as bits.
-    run: u64,
+    /// The modules that something heard or shown hangs on, as bits, when some of the envelopes let no sound through: those of the index's bits.
+    heard: [u64; 1 << ENVELOPES],
     /// The rows that have a pin.
     used: [bool; COUNT],
 }
@@ -46,7 +47,7 @@ impl Wires {
             moving: 0,
             k: 1.0 - (-1.0 / (0.002 * sr)).exp(),
             settle: (0.03 * sr) as u32,
-            run: 0,
+            heard: [0; 1 << ENVELOPES],
             used: [false; COUNT],
         }
     }
@@ -70,19 +71,29 @@ impl Wires {
     fn index(&mut self) {
         (self.from, self.used) = ([0; COUNT + 1], [false; COUNT]);
         let mut feeds = [0u64; places::MODULES.len()];
+        // what goes through an envelope, which only counts while it is open
+        let mut through = [0u64; ENVELOPES];
         for p in &self.pins {
             self.from[p.column as usize + 1] += 1;
             self.used[p.row as usize] |= p.goal > 0.0;
-            feeds[PLACES[p.column as usize].module as usize] |= 1 << PLACES[p.row as usize].module;
+            let from = 1 << PLACES[p.row as usize].module;
+            match (p.column as usize).checked_sub(J::env1_in as usize) {
+                Some(i) if i < ENVELOPES => through[i] |= from,
+                _ => feeds[PLACES[p.column as usize].module as usize] |= from,
+            }
         }
         for c in 0..COUNT { self.from[c + 1] += self.from[c] }
         // from what is heard or shown back to everything it hangs on
-        self.run = 0;
-        let mut left: u64 = [places::SEQUENCER, places::SCOPE].into_iter().chain(places::OUT..places::OUT + 8).filter(|m| feeds[*m] != 0).map(|m| 1 << m).sum();
-        while left != 0 {
-            let m = left.trailing_zeros() as usize;
-            self.run |= 1 << m;
-            left = (left | feeds[m]) & !self.run;
+        let roots: u64 = [places::SEQUENCER, places::SCOPE].into_iter().chain(places::OUT..places::OUT + 8).filter(|m| feeds[*m] != 0).map(|m| 1 << m).sum();
+        for (shut, run) in self.heard.iter_mut().enumerate() {
+            let mut left = roots;
+            *run = 0;
+            while left != 0 {
+                let m = left.trailing_zeros() as usize;
+                *run |= 1 << m;
+                let open = m.checked_sub(places::ENVELOPE).filter(|i| *i < ENVELOPES && shut >> i & 1 == 0);
+                left = (left | feeds[m] | open.map_or(0, |i| through[i])) & !*run;
+            }
         }
     }
     /// Once for each sample of the host: pins go in and out without a click. True when which modules run may have changed.
@@ -121,7 +132,13 @@ impl Wires {
     pub fn uses(&self, row: J) -> bool {
         self.used[row as usize]
     }
+    /// The modules that run.
     pub fn run(&self) -> u64 {
-        self.run
+        self.heard[0]
+    }
+    /// Those of them that something hangs on while these envelopes are shut.
+    #[inline]
+    pub fn heard(&self, shut: usize) -> u64 {
+        self.heard[shut]
     }
 }
