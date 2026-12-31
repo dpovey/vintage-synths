@@ -195,5 +195,8 @@ def wiring():
     print("the oscillator, pedal at 100 k:")
     spice.compare(oscillator_net(100e3, lamp_gain=514, **PLAYED), spice.ours("synth-dsp", "fx::throb::tests::netlist_of_the_oscillator"))
 
+UNIT = spice.Unit(net=net, out=lambda vibrato=False, **_: "v(v)" if vibrato else "v(o)", settings={name: {"ohms": ohms, "vibrato": 0} for name, ohms in (("dark", DARK), ("mean", MEAN), ("bright", BRIGHT))},
+                  plays=("synth-dsp", "fx::throb::tests::plays"), alike={"early": ""}, settle=3, volts=tuple(VOLTS))
+
 if __name__ == "__main__":
     for name in sys.argv[1:] or ["rest", "gains", "notches", "levels", "harmonics", "early"]: globals()[name]()

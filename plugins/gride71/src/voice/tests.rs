@@ -132,10 +132,11 @@ fn a_column_adds_up_what_is_pinned_to_it() {
 
 #[test]
 fn the_filter_sings_at_its_dial_and_follows_volts() {
-    for (dial, stick, want) in [(5.0, 0.0, 261.6), (7.0, 0.0, 1202.0), (5.0, 0.4 / 1.5, 1046.5)] {
+    // higher up it is half a semitone flat of its dial, as the circuit is: filter.rs
+    for (dial, stick, want) in [(5.0, 0.0, 261.6), (7.0, 0.0, 1163.0), (5.0, 0.4 / 1.5, 1013.0)] {
         let p = Patch { filter_freq: dial, response: 1.0, stick: [stick, 0.0], range: [1.0; 2], ..plain() };
         let x = steady(&p, "stick_x > filter_freq red", J::filter, 60);
-        near(cents(hertz(&x), want), 0.0, 45.0);
+        near(cents(hertz(&x), want), 0.0, 15.0);
         assert!((1.0..6.0).contains(&swing(&x)), "{}", swing(&x));
     }
     // below the middle it only rings
@@ -342,6 +343,32 @@ fn any_pins_with_any_knobs_stay_in_bounds() {
     }
 }
 
+/// The knobs of one step, for tests that look inside a sample.
+fn now() -> Now {
+    Now { hz: [100.0; 3], shape: [0.5; 3], levels: [[0.0; 2]; 3], colour: 0.5, noise: 0.0, filter: [1000.0, 0.0, 1.0], ring: 0.8, trapezoid: 1.0, envelope: 1.0, mix: 0.0, reverb: 1.0,
+        db: [0.0; 2], tone: [0.5; 2], pan: [0.5; 2] }
+}
+/// A ring modulator that feeds itself takes one step at a time, though it is worked out twice: turned over, it flips at every step, and with two it would stick.
+#[test]
+fn the_ring_modulators_own_loop_takes_single_steps() {
+    let mut v = with("ring > ring_a red, stick_x > ring_b red");
+    for _ in 0..5000 { v.grid.settle() }
+    (v.volts[J::stick_x as usize], v.volts[J::ring as usize]) = (-0.5, 0.3);
+    let x: Vec<f32> = (0..200).map(|i| { Voice::step(&mut v, &plain(), &now(), 2.0 * SR, i % 2 == 1); v.volts[J::ring as usize] }).collect();
+    assert!(x[100..].windows(2).all(|w| w[0] * w[1] < -1.0), "{:?}", &x[190..]);
+}
+
+/// Behind C31 the filter's frequency gets two thirds of the way in 9 ms.
+#[test]
+fn the_filters_frequency_follows_slowly() {
+    let mut v = with("stick_x > filter_freq red");
+    for _ in 0..5000 { v.grid.settle() }
+    Voice::step(&mut v, &plain(), &now(), 2.0 * SR, false);
+    v.volts[J::stick_x as usize] = 1.0;
+    for i in 0..(0.009 * 2.0 * SR) as usize { Voice::step(&mut v, &plain(), &now(), 2.0 * SR, i % 2 == 1); }
+    near(v.slew, 0.632, 0.01);
+}
+
 /// What the one late step in a loop costs, against one of an eighth the length. `cargo test -p gride71 late -- --nocapture` prints it.
 #[test]
 fn one_late_step_costs_little_in_a_loop() {
@@ -361,7 +388,7 @@ fn one_late_step_costs_little_in_a_loop() {
         let (now, short) = (run(SR, dial, pins, response), run(8.0 * SR, dial, pins, response));
         let off = cents(now.0, short.0);
         println!("dial {dial}, {}: {:.1} Hz {:.2} V against {:.1} Hz {:.2} V, {off:+.0} cents", if pins.is_empty() { "alone" } else { "loop" }, now.0, now.1, short.0, short.1);
-        assert!(short.1 > 0.5 && off.abs() < 45.0);
+        assert!(short.1 > 0.5 && off.abs() < 12.0);
     }
 }
 

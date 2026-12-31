@@ -99,6 +99,16 @@ fn netlist_of_the_sound_path() {
 fn netlist_of_the_oscillator() {
     bench::hand_over(&oscillator::netlist());
 }
+/// `scripts/fxmatch.py` plays it by this.
+#[test]
+fn plays() {
+    bench::play(|job| {
+        let (mut path, vibrato) = (Path::new(job.rate), job.knob("vibrato"));
+        path.sensors(Throb::conducted(job.knobs("ohms").map(|x| x as f32)));
+        path.switch(vibrato);
+        move |volts| path.process([volts; 2])[vibrato as usize][0]
+    });
+}
 /// The code and the lists say the same to the last bit, also when overdriven. Opening transistors at once changes no more than the rounds leave open; in
 /// noise it is what finds every sample.
 #[test]

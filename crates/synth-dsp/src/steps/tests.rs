@@ -309,7 +309,7 @@ fn a_switched_pair_turns_over_between_samples() {
         let (x, a) = (c.source(), c.node());
         c.capacitor(a, GROUND, 100e-9);
         c.resistor(a, GROUND, 10e3);
-        if switched { c.switched(x, GROUND, 0, &[], 1e-3, 0.0517); } else { c.pair(x, GROUND, &[(GROUND, a, 1.0)], 1e-3, 0.0517); }
+        if switched { c.switched(x, GROUND, 0, 0.0, 1e-3, 0.0517); } else { c.pair(x, GROUND, &[(GROUND, a, 1.0)], 1e-3, 0.0517); }
         let mut steps = Steps::<1>::new(&c, &[In::Volts(x)], &[Out::Volts(a, GROUND)], SR * times as f64).unwrap();
         let y: Vec<f64> = (0..2000 * times).map(|i| {
             steps.input(0, 0, 20.0 * (std::f64::consts::TAU * 2345.6 * i as f64 / (SR * times as f64)).sin());
@@ -440,7 +440,8 @@ fn a_switched_pair_starts_at_rest() {
     c.resistor(held, GROUND, 1e6);
     c.resistor(held, out, 10e3);
     c.capacitor(out, GROUND, 1e-6);
-    c.switched(plus, held, 0, &[(plus, GROUND, 0.01)], 1e-4, 0.0517);
+    c.pair(plus, held, &[(plus, GROUND, 0.01)], 1e-4, 0.0517);
+    c.switched(plus, held, 0, 70.0, 1e-4, 0.0517);
     let mut steps = Steps::<1>::at_rest(None, &c, &[In::Volts(input), In::Volts(supply)], &[Out::Volts(held, GROUND), Out::Volts(plus, GROUND)], SR, &[0.0, 9.0]).unwrap();
     steps.process();
     let rest = [steps.output(0)[0], steps.output(1)[0]];

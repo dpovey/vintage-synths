@@ -3,10 +3,10 @@
 //! to feed a column. Every row carries the volts of the original's handbook. notes/findings.md says what is sourced and what is only
 //! plausible; notes/matrix.md how the pins and the loops work.
 
+use crate::filter::Filter;
 use synth_dsp::{
     Noise, Smooth,
     arp::Transport,
-    diode::{EvenLadder, even_feedback},
     env::Ar,
     notes::NoteStack,
     overload,
@@ -81,6 +81,8 @@ pub struct Patch {
 const OCTAVE: f32 = 0.32;
 const PER_OCTAVE: [f32; 3] = [OCTAVE, OCTAVE, 0.26];
 const FILTER_OCTAVE: f32 = 0.2;
+/// C31, 10 µF behind some 900 ohms, slows the filter's control voltage.
+const FILTER_SLEW_HZ: f32 = 17.7;
 const DECAY_DOUBLES: f32 = 0.4;
 const LONGEST_DECAY_S: f32 = 25.0;
 /// Middle C: at 6 on the dials of oscillators 1 and 2, at 5 on the filter's.
@@ -92,9 +94,7 @@ const RAMP1: f32 = 1.0;
 const SQUARE: [f32; 2] = [1.0, 2.0];
 const TRIANGLE: [f32; 2] = [0.75, 1.5];
 const NOISE: f32 = 0.87;
-/// Volts that reach the filter's diodes as one.
-const FILTER_IN: f32 = 0.7;
-/// The filter's own hiss, which also starts its oscillation.
+/// The filter's own hiss, in volts, which also starts its oscillation.
 const HISS: f32 = 2e-5;
 /// Peak volts the ring modulator takes cleanly and gives; how much of each input leaks through; and of what is too loud.
 const RING_IN: f32 = 0.75;
@@ -212,7 +212,13 @@ pub struct Voice {
     others: [Leaning; 2],
     white: Noise,
     colour: Tilt,
-    ladder: EvenLadder,
+    filter: Filter,
+    /// The filter has yet to come to rest where its knobs are.
+    fresh: bool,
+    /// Its volts a step before those in `volts`.
+    before: f32,
+    /// Its control voltage behind C31.
+    slew: f32,
     trapezoid: Trapezoid,
     springs: Springs,
     /// What went into the springs in the first half of a sample, and what came out for the last two.
@@ -279,6 +285,22 @@ impl Voice {
         self.grid.sum(column, &self.volts)
     }
 
+    #[inline]
+    fn ring(&mut self, k: &Now) {
+        let (a, b) = (self.at(J::ring_a) / RING_IN, self.at(J::ring_b) / RING_IN);
+        let (sa, sb) = (overload(a), overload(b));
+        // what one input is too loud by goes straight through
+        let through = LEAK * (sa + sb) + BREAK * ((a - a.clamp(-1.0, 1.0)) + (b - b.clamp(-1.0, 1.0)));
+        // two sines of the most it takes come out as high as it gives
+        let product = (sa * sb * std::f32::consts::SQRT_2 + through).clamp(-1.0, 1.0);
+        self.put(J::ring, RING_OUT * product * k.ring, RAIL);
+    }
+    #[inline]
+    fn shape(&mut self, k: &Now, height: f32) {
+        let shaped = self.at(J::env_in) * loudness(height) * k.envelope * SHAPER_OUT;
+        self.put(J::envelope, SHAPER_OUT * overload(shaped / SHAPER_OUT), RAIL);
+    }
+
     /// One step at twice the host's rate: the modules in a fixed order, each with the volts of those before it from this step and of those
     /// after it from the last. Returns the two channels, before their tone and pan. `second`: of the two steps in a sample.
     #[inline]
@@ -314,21 +336,25 @@ impl Voice {
         let coloured = self.colour.next(white, k.colour, self.tone_k);
         self.put(J::noise, NOISE * coloured * k.noise, RAIL);
 
-        let hz = k.filter[0] * (self.at(J::filter_freq) / FILTER_OCTAVE).clamp(-14.0, 14.0).exp2();
-        let x = self.at(J::filter_in) / FILTER_IN + HISS * self.white.next();
-        let y = FILTER_IN * self.ladder.process(x, hz.clamp(1.0, 21_000.0), k.filter[1], sr);
-        self.put(J::filter, RAIL * overload(y * k.filter[2] / RAIL), RAIL);
-
-        let (a, b) = (self.at(J::ring_a) / RING_IN, self.at(J::ring_b) / RING_IN);
-        let (sa, sb) = (overload(a), overload(b));
-        // what one input is too loud by goes straight through
-        let through = LEAK * (sa + sb) + BREAK * ((a - a.clamp(-1.0, 1.0)) + (b - b.clamp(-1.0, 1.0)));
-        // two sines of the most it takes come out as high as it gives
-        let product = (sa * sb * std::f32::consts::SQRT_2 + through).clamp(-1.0, 1.0);
-        self.put(J::ring, RING_OUT * product * k.ring, RAIL);
-
-        let shaped = self.at(J::env_in) * loudness(height) * k.envelope * SHAPER_OUT;
-        self.put(J::envelope, SHAPER_OUT * overload(shaped / SHAPER_OUT), RAIL);
+        let volts = self.at(J::filter_freq);
+        self.slew += (volts - self.slew) * if self.fresh { 1.0 } else { std::f32::consts::TAU * FILTER_SLEW_HZ / sr };
+        let hz = k.filter[0] * (self.slew / FILTER_OCTAVE).clamp(-14.0, 14.0).exp2();
+        let hz = hz.clamp(1.0, 21_000.0);
+        // the original is never off
+        if std::mem::take(&mut self.fresh) { self.filter.settle(hz, k.filter[1]) }
+        // what comes back to it past the ring modulator or the envelope shaper is worked out from where its own sound is about to be: with that a whole step late,
+        // such a loop would play flat
+        let was = self.volts;
+        self.put(J::filter, 2.0 * was[J::filter as usize] - self.before, MOST);
+        self.before = was[J::filter as usize];
+        self.ring(k);
+        self.shape(k, height);
+        let y = self.filter.next(Filter::PIN * self.at(J::filter_in) + HISS * self.white.next(), hz, k.filter[1]);
+        // a loop of those two alone takes one step here, not two
+        for row in [J::ring, J::envelope] { self.volts[row as usize] = was[row as usize] }
+        self.put(J::filter, y * k.filter[2], MOST);
+        self.ring(k);
+        self.shape(k, height);
 
         // the springs pass nothing that needs the doubled rate
         let dry = self.at(J::reverb_in);
@@ -372,7 +398,7 @@ impl Voice {
     fn still(&mut self) {
         self.smooth = Smooth::new(self.sr);
         self.springs.clear();
-        self.ladder.reset();
+        (self.fresh, self.before) = (true, 0.0);
         (self.volts, self.wet, self.wet_in, self.dc, self.stirred) = ([0.0; ROWS], [0.0; 2], 0.0, [(0.0, 0.0); 2], false);
         self.dec.iter_mut().for_each(Decimate2::reset);
     }
@@ -466,7 +492,10 @@ impl Engine for Voice {
             others: [0.57, 0.31].map(Leaning::at_phase),
             white: Noise::new(0x4b1d_7739),
             colour: Tilt::default(),
-            ladder: EvenLadder::default(),
+            filter: Filter::new(2.0 * sr),
+            fresh: true,
+            before: 0.0,
+            slew: 0.0,
             trapezoid: Trapezoid::default(),
             springs: Springs::new(sr, PASS_S, DIES_S),
             wet_in: 0.0,
@@ -599,7 +628,7 @@ impl Engine for Voice {
         let goal = [
             oscillator_hz(0, p.freq[0]).log2(), oscillator_hz(1, p.freq[1]).log2(), oscillator_hz(2, p.freq[2]).log2(),
             shape[0], shape[1], shape[2], level[0][0], level[0][1], level[1][0], level[1][1], level[2][0], level[2][1],
-            p.colour, taper(p.noise), filter_hz(p.filter_freq).log2(), even_feedback(p.response), taper(p.filter), taper(p.ring), p.trapezoid,
+            p.colour, taper(p.noise), filter_hz(p.filter_freq).log2(), p.response, taper(p.filter), taper(p.ring), p.trapezoid,
             taper(p.envelope), (p.mix - 0.2) / 0.8, taper(p.reverb), channel_db(p.level[0]), channel_db(p.level[1]), p.tone[0], p.tone[1],
             p.pan[0], p.pan[1], p.touch,
             // with a pin in its row the pitch wheel moves the stick, and otherwise the keyboard's pitch

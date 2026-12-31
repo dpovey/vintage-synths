@@ -9,8 +9,9 @@ pub enum Curve {
     Pair(f64),
     /// exp - 1, in volts for each factor e.
     Diode(f64),
-    /// `Pair`, as twice its mean over the step that ends at this voltage: see `Circuit::switched`. Only `Steps` has it.
-    Mean(f64),
+    /// `Pair`, as twice its mean over the step that ends at this voltage, and the ohms its own current goes through on its way to it: see `Circuit::switched`.
+    /// Only `Steps` has it.
+    Mean(f64, f64),
     /// One end of a field-effect transistor's channel, for a voltage of this much more than what is there: nothing below 0, and from there its square.
     Square(f64),
     /// Nothing until 2 % before these volts, and there the whole: see `Circuit::limited`. No exponential, which an op-amp's gain makes hard to solve.
@@ -25,22 +26,26 @@ impl Curve {
     /// The current for a size of 1, and its slope.
     #[inline]
     pub(crate) fn at(self, v: f64) -> (f64, f64) {
-        self.since(v, v)
+        self.since(v, v, 1.0)
     }
-    /// The same where the voltage was at `was` a step ago.
+    /// The same where the voltage was at `was` a step ago, for a part of this size.
     #[inline]
-    pub(crate) fn since(self, was: f64, v: f64) -> (f64, f64) {
+    pub(crate) fn since(self, was: f64, v: f64, size: f64) -> (f64, f64) {
         match self {
-            Self::Mean(volts) => {
-                let (u, far) = (v / volts, (v - was) / volts);
+            Self::Mean(volts, ohms) => {
+                // what drives it goes from one end to the other in a straight line, and is this much of the current ahead of what is there
+                let (u, far, ahead) = (v / volts, (v - was) / volts, ohms * size / volts);
                 if far.abs() < 0.02 {
                     let t = (u - 0.5 * far).tanh();
-                    // the middle, and what the bend adds to it
+                    // the middle, and what the bends add to it
                     let s = 1.0 - t * t;
-                    return (2.0 * (t - t * s * far * far / 12.0), (s - t * s * far / 3.0) / volts);
+                    let bent = t * s * (1.0 + 2.0 * ahead * s / (1.0 + ahead * s));
+                    return (2.0 * (t - bent * far * far / 12.0), (s - bent * far / 3.0) / volts);
                 }
-                let mean = (ln_cosh(u) - ln_cosh(was / volts)) / far;
-                (2.0 * mean, 2.0 * (u.tanh() - mean) / (far * volts))
+                let (t, before) = (u.tanh(), (was / volts).tanh());
+                let far = far + ahead * (t - before);
+                let mean = (ln_cosh(u) - ln_cosh(was / volts) + 0.5 * ahead * (t * t - before * before)) / far;
+                (2.0 * mean, 2.0 * (t - mean) * (1.0 + ahead * (1.0 - t * t)) / (far * volts))
             }
             Self::Square(more) => { let w = (v + more).max(0.0); (w * w, 2.0 * w) }
             Self::Limit(volts) => { let w = (1.0 + (v / volts - 1.0) / SOFT).max(0.0); (w * w, 2.0 * w / (SOFT * volts)) }
@@ -69,27 +74,27 @@ impl Curve {
             // nothing drives it further, and coming back from afar is slow
             Self::Limit(volts) if from < volts && to > volts => volts,
             // it hardly bends, but from one side to the other says little
-            Self::Mean(volts) if round > PATIENT => { let far = 4.0 * volts + from.abs(); from + (to - from).clamp(-far, far) }
+            Self::Mean(volts, _) if round > PATIENT => { let far = 4.0 * volts + from.abs(); from + (to - from).clamp(-far, far) }
             _ => to,
         }
     }
     /// How far a part may go in a sample and be expected to go on.
     #[inline]
     pub(crate) fn reach(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => 0.5 * volts, Self::Square(_) => 0.1, Self::Limit(_) => 0.1, Self::Swept => 0.0 }
+        match self { Self::Pair(volts) | Self::Mean(volts, _) | Self::Diode(volts) => 0.5 * volts, Self::Square(_) => 0.1, Self::Limit(_) => 0.1, Self::Swept => 0.0 }
     }
     /// How far two answers may differ and still be the same. What is left at the part is about the square of it, and more where a loop amplifies it.
     #[inline]
     pub(crate) fn near(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => 5e-4 * volts, Self::Square(_) | Self::Limit(_) => 2e-4, Self::Swept => f64::INFINITY }
+        match self { Self::Pair(volts) | Self::Mean(volts, _) | Self::Diode(volts) => 5e-4 * volts, Self::Square(_) | Self::Limit(_) => 2e-4, Self::Swept => f64::INFINITY }
     }
     /// What its voltages are measured in.
     pub(crate) fn volts(self) -> f64 {
-        match self { Self::Pair(volts) | Self::Mean(volts) | Self::Diode(volts) => volts, Self::Square(_) | Self::Limit(_) => 1.0, Self::Swept => 0.0 }
+        match self { Self::Pair(volts) | Self::Mean(volts, _) | Self::Diode(volts) => volts, Self::Square(_) | Self::Limit(_) => 1.0, Self::Swept => 0.0 }
     }
     /// The steepest slope to expect, for its size: a pair's in the middle, a diode's with 10 mA.
     pub(crate) fn steep(self, size: f64) -> f64 {
-        match self { Self::Pair(volts) | Self::Mean(volts) => size.abs().max(1e-6) / volts, Self::Square(more) => 2.0 * size * more.abs().max(1.0), Self::Diode(volts) => 0.01 / volts, Self::Limit(volts) => 2.0 * size / (SOFT * volts), Self::Swept => size }
+        match self { Self::Pair(volts) | Self::Mean(volts, _) => size.abs().max(1e-6) / volts, Self::Square(more) => 2.0 * size * more.abs().max(1.0), Self::Diode(volts) => 0.01 / volts, Self::Limit(volts) => 2.0 * size / (SOFT * volts), Self::Swept => size }
     }
     /// `at` for several voices together.
     #[inline]
@@ -111,7 +116,7 @@ impl Curve {
                 (std::array::from_fn(|l| w[l] * w[l]), std::array::from_fn(|l| 2.0 * w[l]))
             }
             Self::Limit(_) => { let y = v.map(|v| self.at(v)); (y.map(|y| y.0), y.map(|y| y.1)) }
-            Self::Mean(_) => unreachable!("it needs to know where it was"),
+            Self::Mean(..) => unreachable!("it needs to know where it was"),
             Self::Swept => (*v, [1.0; N]),
         }
     }
@@ -142,6 +147,28 @@ fn exp<const N: usize>(x: [f64; N]) -> [f64; N] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Against its sum in small pieces, near and far, and its slope against a small step.
+    #[test]
+    fn the_mean_is_a_mean() {
+        let (volts, size) = (0.05, 1e-3);
+        for ohms in [0.0, 100.0] {
+            let of = |v: f64| (v / volts).tanh();
+            let ahead = |v: f64| v + ohms * size * of(v);
+            let curve = Curve::Mean(volts, ohms);
+            for was in [-0.3, -0.04, 0.0, 0.02] {
+                for v in [-0.2, -0.0395, 0.0005, 0.03, 0.4] {
+                    let n = 20_000;
+                    let at = |i: usize| was + (v - was) * i as f64 / n as f64;
+                    let sum: f64 = (0..n).map(|i| of(0.5 * (at(i) + at(i + 1))) * (ahead(at(i + 1)) - ahead(at(i)))).sum();
+                    let (amps, slope) = curve.since(was, v, size);
+                    assert!((amps - 2.0 * sum / (ahead(v) - ahead(was))).abs() < 1e-6, "{was} to {v}");
+                    let by = (curve.since(was, v + 1e-6, size).0 - curve.since(was, v - 1e-6, size).0) / 2e-6;
+                    assert!((slope - by).abs() < 1e-3 / volts, "{was} to {v}: {slope} for {by}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn several_at_once_are_the_same() {
