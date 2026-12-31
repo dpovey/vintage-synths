@@ -2,8 +2,8 @@
   "name": "Rust Belt",
   "demo": "24:6.91:.05",
   "values": {
-    "volume": 0.8, "accent": 1, "bd_tone": 0.9, "bd_decay": 0.25, "sd_tone": 0.7, "sd_snappy": 0.85, "ch_level": 0.5,
-    "cb_level": 0.55, "tempo": 138, "every": 4, "vary": 1, "ac_1": 4369, "bd_1": 19789, "sd_1": 4112, "ch_1": 65535,
+    "volume": 0.8, "accent": 1, "bd_level": 0.83, "bd_tone": 0.9, "bd_decay": 0.25, "sd_tone": 0.7, "sd_snappy": 0.85, "ch_level": 0.45,
+    "cb_level": 0.58, "tempo": 138, "every": 4, "vary": 1, "ac_1": 4369, "bd_1": 19789, "sd_1": 4112, "ch_1": 65535,
     "cb_1": 49152, "ac_2": 4369, "bd_2": 26957, "sd_2": 37008, "ch_2": 65535, "ac_3": 37449, "bd_3": 37449,
     "sd_3": 28086, "ch_3": 1
   }
