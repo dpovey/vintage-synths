@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Three are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md) and [Drive-Pc79](drive-pc79.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Four are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md) and [Comp-Te65](comp-te65.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -13,7 +13,7 @@ Three are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md) and [Drive
 | 2, built | Dunlop Cry Baby wah | a paper gives the main circuit's parts and the curves measured on a real one | S | needs a pedal, or something to move it, to be any use |
 | 3, built | ProCo Rat | the first clipper, with recordings of one to check against | S | a clipper needs care against aliasing: solved with 8 steps a sample; the recorded Rat is a later version than the drawing |
 | 3, next | Big Muff in its versions, then the FY-2 | they reuse the Rat's steps, its panel and its tests | S each | no recordings of a real one found |
-| 4 | Teletronix LA-2A | about 20 hours of a real unit, dry and compressed, free to use; its light sensor builds on the first | S-M | the slow end of the release depends on what came before |
+| 4, built | Teletronix LA-2A | recordings of two real units, dry and compressed, free to use | S-M | the slow end of the release depends on what came before |
 | 5 | Electric Mistress, then the other flangers, choruses and chip echoes | one bucket-brigade delay serves about ten pedals | M, then S each | the Mistress's range is known only from a clone; the A/DA's is on its maker's calibration sheet |
 | 6 | Maestro FSH-1 and Musitronics Mu-Tron III | two filters that move by themselves; suit synths as much as guitars | S each | the Mu-Tron's light sensor has no measurements |
 | 7 | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ |
@@ -125,6 +125,8 @@ Our compressor is already modelled on one, the dbx 160 (F-264). It is a clean on
 | What | Terms | Use |
 |---|---|---|
 | [SignalTrain](https://huggingface.co/datasets/drscotthawley/SignalTrain-LA2A): an LA-2A at many settings of its main knob, with the dry sound | CC BY 4.0 | the LA-2A. It is one [archive of 20.7 GB](https://zenodo.org/records/3824876), packed so that no single file can be fetched from it |
+| [An LA-2A and a CL 1B](https://www.kaggle.com/datasets/riccardosimionato/optical-dynamic-range-compressors-la-2a-cl-1b), dry and compressed, at 11 places of the knob, 1.2 GB | CC BY-SA 4.0 | the LA-2A's light cell is fitted to it |
+| [Five excerpts of SignalTrain](https://csteinmetz1.github.io/tcn-audio-effects/), 10 s each | CC BY 4.0 | the check of Comp-Te65 |
 | [EGFxSet](https://egfxset.github.io/): 690 single guitar notes, dry and through 12 effects ([paper](https://ccrma.stanford.edu/~iran/papers/Pedroza_et_al_ISMIR_2022.pdf)) | [CC BY 4.0](vintage-choruses.md#ce-3) | ProCo RAT2 (made in 2010, so after the LM308: it can't check that chip's part in the sound), Ibanez Tube Screamer Mini, Boss BD-2, Boss CE-3, MXR Phase 45, and a Mooer E-Lady, a copy of the Electric Mistress. Its echoes are a digital pedal's, its reverbs an amplifier's. `scripts/fxmatch.py fetch` gets single notes. The Phase 45 in it goes round 1.92 times a second and the CE-3 2.16. Each effect has one setting, and the files' levels were evened out, so it can't show how loud each came out |
 
 None were found for the other units here.
@@ -135,13 +137,16 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 
 | Part | First needed by | Then |
 |---|---|---|
-| A lamp and its light sensors, with their lag | Uni-Vibe: built, `lamp.rs` in `synth-dsp` | LA-2A, Mu-Tron III; the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
+| A lamp and its light sensors, with their lag | Uni-Vibe: built, `lamp.rs` in `synth-dsp` | Mu-Tron III; the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
 | An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the Tube Screamer, the MXR Distortion + |
+| A panel that glows with the sound, and its light sensor, which remembers | LA-2A: built, `glow.rs` | other compressors with a light cell |
+| Valves | LA-2A: built, `Circuit::triode` and `pentode`, for the 12AX7A, 12BH7A and 6AQ5A | Fairchild, Pultec, Fender's tremolos |
+| A VU meter's needle | LA-2A: built, `vu.rs` | 1176, Fairchild |
 | A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
 | A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `fx/rat.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |
 | A bucket-brigade delay: a clock that sweeps, the number of stages, its filters, its noise | Electric Mistress | flangers, choruses, DM-2, Memory Man. [Chorus-R82](vintage-choruses.md) has a delay line with the chip's filters to start from |
 | A tape loop with several heads | RE-201 | Echoplex, Echorec, studio tape |
-| A transformer | Pultec | Neve, Fairchild, LA-2A |
+| A transformer whose iron saturates | Pultec | Neve, Fairchild. The LA-2A's are ideal but for the bass of one |
 
 ## Rules for these sources
 

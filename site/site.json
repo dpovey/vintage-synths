@@ -14,6 +14,7 @@
   "first": { "gride71": "Spring Garden" },
   "effects": {
     "chorusr82": [["chorusr82-settings", ["Off", "I", "II", "I and II"]]],
+    "compte65": [["compte65-levels", ["Bass, off", "Compress", "Limit, hard", "Voice, off", "Voice, on"]]],
     "drivepc79": [["drivepc79-guitar", ["Guitar chords, off", "Distortion 15 %", "Guitar lead, off", "Distortion 75 %"]], ["drivepc79-settings", ["String, off", "Distortion 10 %", "40 %", "100 %", "100 %, dark", "Chords, off", "Chords, 10 %"]]],
     "ensemblea74": [["ensemblea74-off-on", ["Strings, off", "Strings, on", "Synth, off", "Synth, on"]]],
     "phasecm74": [["phasecm74-explosion", ["Explosion, off", "Explosion, on", "With a fault"]]],

@@ -1,0 +1,103 @@
+# Comp-Te65: how it is made
+
+A leveling amplifier based on the Teletronix LA-2A: a glowing panel beside a light sensor turns the sound down. How to use it is in the [manual](../plugins/compte65/README.md).
+The name: Te for Teletronix, 65 for December 1965, the date on the drawing that it follows. Diagram: [comp-te65-flow.html](comp-te65-flow.html); select a box for what the original does and what ours does.
+
+## Sources
+
+| Source | Gives |
+|---|---|
+| Teletronix, [manual of the LA-2A](https://tile.loc.gov/storage-services/master/mbrs/recording_preservation/manuals/Teletronix%20Model%20LA-2A%20Leveling%20Amplifier.pdf), 1966, with the drawing S-1014-1: "the drawing" | every part of the circuit, volts at rest, distortion, frequency response, how fast it is said to be |
+| General Electric's data sheets ET-T3030, ET-T985 and ET-T1288A | the curves of the valves 12AX7A, 12BH7A and 6AQ5A |
+| Norman Koren, [Improved vacuum tube models for SPICE simulations](https://www.normankoren.com/Audio/Tubemodspice_article.html) | the valves' equation |
+| Simionato and Fasciani, [recordings of an LA-2A](https://www.kaggle.com/datasets/riccardosimionato/optical-dynamic-range-compressors-la-2a-cl-1b), CC BY-SA 4.0: "the recorded unit" | dry and compressed sound at 11 places of PEAK REDUCTION, in COMPRESS and LIMIT. The light cell is fitted to four of them |
+| Steinmetz and Reiss, [examples from the test set of SignalTrain](https://csteinmetz1.github.io/tcn-audio-effects/), CC BY 4.0 | five pairs of 10 seconds, as MP3, recorded by others: a check only |
+
+No published measurement of a T4 cell by itself was found, in papers or in the patent (US 3,258,707). So the cell is fitted to a whole unit's sound, by way of our model of the rest.
+
+## The circuit
+
+| Part | Values | Ours |
+|---|---|---|
+| Input | a transformer, 600 Ω to 60 kΩ | an exact 1:10 |
+| Divider | 68 k, then the sensor to ground, with GAIN and PEAK REDUCTION, 100 k each, beside it; LIMIT puts 2.7 k between the side chain's tap and the sensor | a formula |
+| Amplifier | both halves of a 12AX7A, then a 12BH7A as a follower of two halves; feedback over all, with the trimmer C4 | solved part by part: [`leveler_circuit.rs`](../crates/synth-dsp/src/fx/leveler_circuit.rs) |
+| Output | a transformer, 15 kΩ to 600 Ω | an exact 5:1 into 600 Ω, with 300 H across the primary |
+| Side chain | a 12AX7A with its halves in parallel, R37 for less bass, then a 6AQ5A, which drives the panel | solved part by part |
+| T4 cell | a glowing panel, and a light sensor for the sound. A second sensor for the meter | [`glow.rs`](../crates/synth-dsp/src/glow.rs): [the cell](#the-cell) |
+| Meter | OUTPUT +10, GAIN REDUCTION, OUTPUT +4 | the needle of the standard: 99 % after 0.3 s, 1.25 % too far. It reads the first cell |
+
+Both circuits are solved by [the circuit solver](circuit-solver.md) at twice the host's rate. The loop round the light closes once in a sample of the host's, 21 µs at 48 kHz; the sensor takes milliseconds.
+
+**The transformers** are taken as ideal but for the output's 300 H, a typical size, not a measured one. Their iron doesn't saturate. The recorded unit shows how much that leaves out: with a tone at 8 to 10 dB below digital full scale its third harmonic is 0.1 % of the tone at 30 Hz, 0.04 % at 50 and 0.01 % at 100 and above. We don't know how it behaves with more volts.
+
+**The valves** are new in the solver, as `Circuit::triode` and `pentode` in [`valves.rs`](../crates/synth-dsp/src/solver/valves.rs). The equation is Koren's with one change: how softly a valve opens is a number of volts, not a share of the plate's. Our values are within 1 % of full scale of General Electric's curves for the 12AX7A, about 12 % for the 12BH7A and 5 % for the 6AQ5A. Koren's own 12AX7 puts the first stage's plate at 130 V; ours has 110, and the drawing 115.
+
+### Where the sources differ, and what decided
+
+| Question | The sources | Ours | Why |
+|---|---|---|---|
+| Which is LIMIT? | the drawing has R7 in the circuit for LIMIT. Red handwriting on the scan says the opposite | R7 in the circuit for LIMIT | with it the side chain hears more than the amplifier gets, so the sound is held more firmly. The recorded unit does the same in the mode that its makers call LIMIT |
+| How large is R7? | the drawing: 2.7 k. The recorded unit behaves as with about 1.2 k | 2.7 k | the drawing. From 10 dB down, our LIMIT turns down 1 to 4 dB more than that unit |
+| How fast does it answer? | the manual says 10 µs in one place and about 10 ms in another | about 2 ms | the recorded unit falls by 8 dB within 3 ms |
+| How long does it hold on? | 0.5 to 5 s, or 1 to 15 | half in under 0.1 s, 1 dB left after half a second | [the recorded unit](#the-cell) |
+| C11, from the last valve to the panel | the drawing: 0.01 µF. The reissue: 0.1 | 0.01 | the drawing |
+| Where stands C4? | a trimmer, 50 to 380 pF | 100 pF | flat within 0.2 dB from 20 Hz to 15 kHz; the manual asks for 0.1. The recorded unit fits 180 pF, which is darker at the very top |
+| Which year? | encyclopaedias give 1962, the maker of the reissue "mid 1960s", the drawing December 1965 | 65 | what we follow is the drawing |
+
+## The cell
+
+The panel is an electroluminescent sheet, a capacitor that glows as its voltage swings. In ours the light grows with the power of 4.5 of the volts, and gets weaker below 240 Hz. The sensor is a photoresistor: light frees charges in it, which find each other within about 25 ms or fall into traps, and a trap gives its charge back within about 200 ms. So a short flash is forgotten at once, and after much light the last of it takes seconds.
+
+**How it was fitted.** The recorded unit's gain was measured every millisecond. Its output, taken back through the amplifier's curve, gives the volts at the sensor, and our side chain, fed with those, gives the volts at the panel. So the cell could be fitted without its loop.
+
+- **In the fit:** COMPRESS with PEAK REDUCTION at 4, 6, 8 and 10, from the set's training file. Free were the light's power, its corner and the steady part, five numbers of the sensor, and the level at each of the four places. The panel's capacitance was tried at 0.2, 1, 2 and 4 nF; 1 nF is best.
+- **Kept out:** the places 3, 5, 7 and 9, all of LIMIT, the set's test file, and SignalTrain.
+
+**What came of it,** with the whole loop closed, compared in blocks of 10 ms with a steady difference in level taken out. The first table is the set's test file, one minute, with our knob at the same mark as theirs:
+
+| dB rms from the recorded gain, PEAK REDUCTION at | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|
+| COMPRESS | 0.55 | 0.59 | 0.54 | 0.48 | 0.47 | 0.48 | 0.76 | 0.93 |
+| LIMIT, with R7 as drawn | 0.56 | 0.56 | 0.54 | 0.45 | 0.52 | 0.80 | 1.21 | 1.81 |
+| LIMIT, with 1.2 k | 0.58 | 0.59 | 0.59 | 0.47 | 0.51 | 0.58 | 0.94 | 1.26 |
+| COMPRESS, if ours didn't level at all | 0.76 | 1.44 | 2.14 | 2.79 | 3.59 | 4.30 | 5.35 | 5.93 |
+
+| SignalTrain's five, our knob where it fits best | Mode | Our mark | dB rms from the recorded gain | Without any leveling |
+|---|---|---|---|---|
+| electric guitar, PEAK REDUCTION 65 of 100 | COMPRESS | 0.42 | 0.86 | 1.38 |
+| piano, 65 | COMPRESS | 0.42 | 0.41 | 1.86 |
+| song, 80 | LIMIT | 0.50 | 0.48 | 1.91 |
+| another piano, 80 | LIMIT | 0.54 | 0.35 | 2.69 |
+| acoustic guitar, 65 | LIMIT | 0.38 | 0.26 | 0.53 |
+
+What is left of SignalTrain's sound after ours is taken away is 21 to 27 dB below it. `scripts/leveler_match.py DRY COMPRESSED --reduction fit --volts 2.49 --c4 180` does the same for any pair of files.
+
+**Where it is off:** at PEAK REDUCTION 9 and 10 loud bass is turned down up to 6 dB too much, and at 3 the gain moves half as much as the recorded one.
+**It forgets sooner than the manual says.** After five seconds that were turned down by 18 dB, half of the decibels are back after 45 ms, 1 dB is left after 0.7 s and 0.3 dB after 1.4 s; after a hundredth of a second it is 15 ms, 0.4 s and 1.1 s. The recorded unit is as quick. A real cell also remembers for minutes, by what is said of it; the recordings are too short to show that.
+
+## Decisions
+
+| Question | Choice | Why |
+|---|---|---|
+| Digital full scale is how loud? | a sine's peak of 13.8 V, so that +4 dBu is at −18 dB | how studios often set their converters. The recorded unit's converters gave about 2.5 V, so with the knobs at the same marks ours works harder |
+| The pots | both rise by about the same number of decibels for each mark, with 7 % left in the middle | the recorded unit's PEAK REDUCTION does, within 1 dB from 4 to 10. For GAIN it is an assumption: the drawing has the same 100 k |
+| The amplifier: solved, or a table? | solved | DECIDE |
+| Mono or stereo? | two units; LINK joins them, as a terminal on the original's back does. On at first | otherwise a loud sound at one side pulls the picture to the other |
+| Emphasis | on the panel | on the original it is a screwdriver's trimmer on the back |
+| Hum and hiss | none | nobody asks for them |
+| On the effects board of every synth? | no, a plug-in only | another effect [wouldn't fit](pitch-shifter.md#decisions) |
+
+## What was checked
+
+By the tests in `crates/synth-dsp/src/fx/leveler_tests.rs`, `glow.rs` and `vu.rs`, `scripts/leveler_circuit.py` and the check `compte65` in `scripts/check.sh`:
+
+- **ngspice,** a simulator that shares no code with ours, with a netlist typed from the drawing: gains of both circuits within 0.03 dB from 20 Hz to 15 kHz, and eleven tones, far into clipping, within 0.3 % in level and 0.5 dB in every harmonic louder than −80 dB.
+- **The manual's figures.** Distortion is 0.07 % at +9 dBm and 0.14 % at +15; the manual allows 0.35 % at +10 and 0.75 % at +16. Volts at rest are within 5 % of the drawing's at the plates, and within 0.1 V at the cathodes of the 12AX7A.
+- **Folding,** at 48 kHz: FOLDING
+- **Knobs** make no sound of their own above 80 dB below full scale, and a host's steps of 512 samples add little to what a smooth hand does.
+- **Rates** from 44.1 to 192 kHz: as loud, and as much turned down, within 0.1 dB.
+- **What could throw it off:** noise ten times over full scale, the most that it lets in, with the knobs jumping, and input that is no number. Every sample was solved, and it came back to rest.
+- **Cost:** COST
+
+**Not done:** nobody has heard it, set it beside a real one, or tried it in Logic. All of SignalTrain, 20 hours in one archive, was not fetched.
