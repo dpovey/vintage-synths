@@ -6,8 +6,8 @@
 //   P a pot [top, wiper, bottom] with `at` 0..1 and `taper` 'A' (audio) or 'B'; S a 4066 switch [one side, other side, control], on above 6 V
 //   Q a transistor [collector, base, emitter] (pnp: true); J a junction FET [drain, gate, source] with idss and vp
 //   A an op-amp [plus, minus, out] with gbw; G a BA662 [plus, minus, control, out] on a negative supply of `ee`; B its buffer [in, out]
-//   K a comparator [plus, minus, out, negative supply] that only pulls down; I a Schmitt inverter [in, out] with `high`, `up` and `down` volts
-//   N a NAND gate [in, in, out] between ground and `high`, which turns over at `mid` volts
+//   K a comparator [plus, minus, out, negative supply] that only pulls down (`edges`: into a capacitor or a diode, so its turning over is a jump); I a Schmitt inverter [in, out] with `high`, `up` and `down` volts
+//   N a NAND gate [in, in, out] between ground and `high`, which turns over at `mid` volts; with `xor` an exclusive-or gate
 //   W a contact [one side, other side], closed or open
 // D and Q take `is` and `n` or `beta` of their own.
 
@@ -163,7 +163,7 @@ export class Solver {
     }
     for (const s of this.moves) s.g = s.on(vOf);   // as it was a step ago
     for (const f of this.flips) { const v = vOf(f.i); if (v > f.p.up) f.high = false; else if (v < f.p.down) f.high = true; if (f.high && f.o >= 0) b0[f.o] += f.p.high * 1e-3; }
-    for (const g of this.gates) if (g.o >= 0 && !(vOf(g.a) > g.p.mid && vOf(g.b) > g.p.mid)) b0[g.o] += g.p.high * 1e-3;
+    for (const g of this.gates) if (g.o >= 0 && (g.p.xor ? vOf(g.a) > g.p.mid !== vOf(g.b) > g.p.mid : !(vOf(g.a) > g.p.mid && vOf(g.b) > g.p.mid))) b0[g.o] += g.p.high * 1e-3;
     // the easy nets' share of the right-hand side is the same in every round
     for (let r = 0; r < easy; r++) { const v = b0[r]; if (v !== 0) for (let q = this.Ls[r]; q < this.Ls[r + 1]; q += 2) b0[this.Li[q]] -= this.easyM[this.Li[q + 1]] * v; }
     let round = 0;
@@ -241,12 +241,12 @@ export class Solver {
     if (!this.order2) { this.order2 = true; this.rebuild(this.hh, false); }
     return round;
   }
-  /** A step from `t - h` to `t`, in smaller ones if it doesn't settle, or if a source that has `edges` jumps: the second-order step overshoots after a jump, and a capacitor behind a diode would keep that. */
+  /** A step from `t - h` to `t`, in smaller ones if it doesn't settle, or if a source or a comparator that has `edges` jumps: the second-order step overshoots after a jump, and a capacitor behind a diode would keep that. */
   advance(t, h = this.h, deep = 0) {
     const x = this.keepX ??= [], v = this.keepV ??= [];
     (x[deep] ??= new Float64Array(this.N)).set(this.x); const kv = v[deep] ??= new Float64Array(2 * this.caps.length), kb = [];
     this.caps.forEach((c, i) => { kv[2 * i] = c.v1; kv[2 * i + 1] = c.v2; }); for (const e of this.bends) kb.push(e.v, e.be, e.bc); const kf = this.flips.map(f => f.high);
-    const was = this.missed, jump = deep === 0 && this.sources.some(({ v }, i) => v.edges && Math.abs(v(t) - this.src[i + 1]) > 0.1);
+    const was = this.missed, jump = deep === 0 && (this.sources.some(({ v }, i) => v.edges && Math.abs(v(t) - this.src[i + 1]) > 0.1) || this.moves.some(m => m.p.edges && m.g && Math.abs(Math.log(m.on(i => i >= 0 ? this.x[i] : this.src[-1 - i]) / m.g)) > 2));
     if (!jump) { this.step(t, deep < 6 ? 25 : 60); if (this.missed === was || deep === 6) return; }
     this.missed = was; this.flips.forEach((f, i) => { f.high = kf[i]; }); this.x.set(x[deep]); this.caps.forEach((c, i) => { c.v1 = kv[2 * i]; c.v2 = kv[2 * i + 1]; }); this.bends.forEach((e, i) => { [e.v, e.be, e.bc] = kb.slice(3 * i, 3 * i + 3); });
     for (let i = 1; i <= 8; i++) { this.order2 = false; this.rebuild(h / 8, true); this.advance(t - h + i * h / 8, h / 8, deep + 1); }
@@ -292,14 +292,14 @@ export function spice(parts, { seconds, h, probes, title = 'check', uic = false 
     if (p.t === 'C') o.push(`C${id} ${a[0]} ${a[1]} ${num(p.v)}`);
     if (p.t === 'V') o.push(`V${id} ${a[0]} 0 ${typeof p.v === 'function' ? p.v.spice : num(p.v)}`);
     if (p.t === 'D') o.push(...(p.is ? [`.model d${id} D(IS=${p.is} N=${p.nn})`] : []), `D${id} ${a[0]} ${a[1]} ${p.is ? `d${id}` : 'dio'}`);
-    if (p.t === 'Q') o.push(`Q${id} ${a[0]} ${a[1]} ${a[2]} ${p.pnp ? 'pnp' : 'npn'}`);
+    if (p.t === 'Q') o.push(...(p.beta ? [`.model q${id} ${p.pnp ? 'PNP' : 'NPN'}(IS=1e-14 BF=${p.beta} BR=4 VAF=100)`] : []), `Q${id} ${a[0]} ${a[1]} ${a[2]} ${p.beta ? `q${id}` : p.pnp ? 'pnp' : 'npn'}`);
     if (p.t === 'S') o.push(`S${id} ${a[0]} ${a[1]} ${a[2]} 0 sw`);
     if (p.t === 'J') o.push(`.model j${id} NJF(VTO=${p.vp} BETA=${num(p.idss / p.vp ** 2)} LAMBDA=0.01 IS=1e-16)`, `J${id} ${a[0]} ${a[1]} ${a[2]} j${id}`);
     if (p.t === 'A') o.push(`G${id} 0 ${id}z ${a[0]} ${a[1]} ${num(2 * Math.PI * (p.gbw ?? GBW) * 1e-9)}`, `C${id} ${id}z 0 1e-9`, `R${id} ${id}z 0 1e9`, `E${id} ${id}y 0 ${id}z 0 1`, `R${id}o ${id}y ${a[2]} 100`);
     if (p.t === 'B') o.push(`E${id} ${id}y 0 ${a[0]} 0 1`, `R${id}o ${id}y ${a[1]} 100`);
     if (p.t === 'G') o.push(`.model g${id} D(IS=1e-14 N=2)`, `V${id}s ${a[2]} ${id}s 0`, `D${id} ${id}s ${id}e g${id}`, `V${id}e ${id}e 0 ${p.ee ?? 0}`, `B${id} 0 ${a[3]} I=I(V${id}s)*tanh((V(${a[0]})-V(${a[1]}))/${num(2 * VT)})`);
     if (p.t === 'K') o.push(`.model k${id} SW(VT=0 VH=0.0005 RON=50 ROFF=1e10)`, `S${id} ${a[2]} ${a[3]} ${a[1]} ${a[0]} k${id}`);
-    if (p.t === 'N') o.push(`B${id} ${id}y 0 V=${p.high}*(1-u(V(${a[0]})-${p.mid})*u(V(${a[1]})-${p.mid}))`, `R${id}o ${id}y ${a[2]} 1000`);
+    if (p.t === 'N') o.push(`B${id} ${id}y 0 V=${p.high}*${p.xor ? `abs(u(V(${a[0]})-${p.mid})-u(V(${a[1]})-${p.mid}))` : `(1-u(V(${a[0]})-${p.mid})*u(V(${a[1]})-${p.mid}))`}`, `R${id}o ${id}y ${a[2]} 1000`);
     if (p.t === 'I') o.push(`.model i${id} SW(VT=${(p.up + p.down) / 2} VH=${(p.up - p.down) / 2} RON=0.01 ROFF=1e9)`, `V${id} ${id}v 0 ${p.high}`, `R${id}a ${id}v ${id}y 100`, `R${id}b ${id}y ${a[1]} 900`, `S${id} ${id}y 0 ${a[0]} 0 i${id}`);
   }
   o.push('.control', `tran ${num(h * 4)} ${num(seconds)} 0 ${num(h)}${uic ? ' uic' : ''}`, 'set wr_singlescale', 'set wr_vecnames', `wrdata OUTFILE ${probes.map(p => `v(${n(net(parts, p))})`).join(' ')}`, 'quit', '.endc', '.end');

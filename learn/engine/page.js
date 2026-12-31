@@ -72,7 +72,7 @@ else {
   const KIND = { R: 'resistor', C: 'capacitor', Q: 'transistor', J: 'field-effect transistor', D: 'diode', P: 'potentiometer', A: 'op-amp', G: 'voltage-controlled amplifier', S: 'switch, 4066', B: 'buffer', K: 'comparator', I: 'inverter', N: 'NAND gate', W: 'switch' };
   function open(f, id, keep) {
     const { p } = parts.get(id), el = $(`[data-part="${id}"]`, f.el); if (!keep) opener = () => $(`[data-part="${id}"]`, f.el); $$('.on').forEach(e => e.classList.remove('on')); el.classList.add('on');
-    const v = shown(p, state.values), kind = p.t === 'Q' ? `${p.pnp ? 'PNP' : 'NPN'} ${KIND.Q}` : p.trim ? 'trimmer' : p.t === 'I' && p.up !== p.down ? 'Schmitt trigger' : KIND[p.t];
+    const v = shown(p, state.values), kind = p.xor ? 'exclusive-or gate' : p.t === 'Q' ? `${p.pnp ? 'PNP' : 'NPN'} ${KIND.Q}` : p.trim ? 'trimmer' : p.t === 'I' && p.up !== p.down ? 'Schmitt trigger' : KIND[p.t];
     const shut = make('button', { type: 'button', className: 'shut', textContent: '×', onclick: () => close(true) }); shut.setAttribute('aria-label', 'Close');
     card.replaceChildren(shut, make('h4', { textContent: called(p) }), make('p', { className: 'kind', textContent: [kind, v].filter(Boolean).join(', ') }), make('p', { textContent: p.says })); if (p.note) card.append(make('p', { className: 'note', textContent: p.note }));
     const knob = p.knob && state.at[p.knob] !== undefined;
