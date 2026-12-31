@@ -30,7 +30,7 @@ READS = [
     (r"notes/(drumr80|octar81)-.*\.html", r"\1", "tests"),
 ]
 # What no crate reads and no job runs, but for the documents and the website, which are always checked. (Scripts that no job runs belong here too: see place().)
-QUIET = r"(notes|docs|demo|logo|site|\.github|\.claude|web/page)/.*|patches/[^/]*|web/[^/]*|[^/]*\.md|LICENSE|\.gitignore|\.gitattributes|(plugins|crates|vendor)/.*\.md"
+QUIET = r"(notes|docs|demo|logo|site|\.github|\.claude|web/page)/.*|patches/[^/]*|web/[^/]*|[^/]*\.md|LICENSE|\.gitignore|\.gitattributes|(plugins|crates|vendor)/.*\.md|plugins/\w+/(demo\.sh|pictures\.json)"
 
 
 def sh(*words):
@@ -90,6 +90,12 @@ def bodies(text):
     return found, re.sub(r"^jobs=\(.*\)$", "", text, flags=re.M)
 
 
+def own(file):
+    """The job that a plug-in's file of checks is: plugins/ID/checks-midi.sh is ID-midi."""
+    m = re.fullmatch(r"plugins/(\w+)/checks(.*)\.sh", file)
+    return m and m[1] + m[2]
+
+
 def scripts_in(text):
     """The files of scripts/ that a text names, and those that they name."""
     seen, todo = set(), [text]
@@ -108,6 +114,8 @@ def scripts_in(text):
 class Jobs:
     def __init__(self):
         self.body, self.rest = bodies(Path(CHECK).read_text())
+        for f in sorted(Path("plugins").glob("*/checks*.sh")):
+            self.body[own(str(f))] = f.read_text()
         self.plugins = sorted(p.parent.name for p in Path("plugins").glob("*/bundle.env"))
         named = {p: re.search(r"^NAME=(.*)$", Path("plugins", p, "bundle.env").read_text(), re.M)[1].strip('"') for p in self.plugins}
         # the plug-ins a job plays
@@ -190,6 +198,9 @@ class Choice:
         elif f == "Cargo.lock":
             locked = lambda t: {(p["name"], p["version"], json.dumps(p, sort_keys=True)) for p in tomllib.loads(t).get("package", [])}
             crates |= {name: f for name, *_ in locked(before()) ^ locked(now) if name in self.crates.name.values()}
+        elif own(f):
+            if own(f) in self.jobs.body:   # or it has gone
+                self.name(own(f))
         elif f in self.jobs.always:
             self.why_all.append(f)
         elif jobs := {j for j, some in self.jobs.scripts.items() if f in some}:

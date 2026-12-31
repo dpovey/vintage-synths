@@ -50,8 +50,12 @@ class Chosen(unittest.TestCase):
         self.assertEqual(after("learn/engine/solver.js").run, {"learn"})
         self.assertTrue(after("scripts/auhost.m").why_all)
 
+    def test_a_plug_ins_own_checks_run_when_they_change(self):
+        self.assertEqual(after("plugins/monor82/checks-midi.sh").run, {"monor82-midi"})
+        self.assertLessEqual({"monor82", "monor82-midi", "glow"}, after("plugins/monor82/src/lib.rs").run)
+
     def test_documents_bring_nothing_and_the_unknown_everything(self):
-        c = after("notes/names.md", "plugins/wahdu82/README.md", "demo/wahdu82.png")
+        c = after("notes/names.md", "plugins/wahdu82/README.md", "plugins/wahdu82/demo.sh", "plugins/wahdu82/pictures.json", "demo/wahdu82.png")
         self.assertFalse(c.why_all or c.compiled or c.tested or c.run)
         self.assertTrue(after("somewhere/new.xyz").why_all)
         self.assertTrue(after("plugins/gone/src/lib.rs").why_all)

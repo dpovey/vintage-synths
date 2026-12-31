@@ -179,7 +179,8 @@ def clips(id):
     need(Path(reel).exists(), f"no {reel}: record it with scripts/demo.py --reel {id}, or name an effect's recordings in site/site.json")
     # AAC rounds up to whole packets; more than that and the reel is older than the patches
     need(0 <= length(reel) - at / RATE < .1, f"{reel} doesn't match patches/{id}: record it again with scripts/demo.py --reel {id}")
-    shown = need(re.search(rf'"{id}": \("{id}", "([^"]+)"', Path("scripts/pictures.py").read_text()), f"no picture of {id}")[1]
+    taken = Path("plugins", id, "pictures.json")
+    shown = need(taken.exists() and json.loads(taken.read_text()).get(id), f"no picture of {id} in {taken}")[0]
     first = SITE["first"].get(id, shown)
     need(any(c["name"] == first for c in out), f"{id} has no house patch {first}")
     return sorted(out, key=lambda c: c["name"] != first)
