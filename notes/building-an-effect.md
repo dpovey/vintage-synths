@@ -91,18 +91,22 @@ the parts differ:
 **Then the curve,** at each setting of the knobs, and against the points of a paper's figure if there is one:
 
 ```text
-$ scripts/fxmatch.py curve vibe mean
-mean, dB
-  ngspice:  dip 24.05 Hz -12.5 dB Q 5.11; peak 76.97 Hz 5.1 dB Q 0.58; dip 437.6 Hz -11.7 dB Q 2.69
-  ours:     dip 24.02 Hz -12.6 dB Q 5.20; peak 76.85 Hz 5.1 dB Q 0.58; dip 437.5 Hz -11.5 dB Q 2.63
+$ scripts/fxmatch.py curve vibe bright
+bright, dB
+  ngspice:  dip 167.7 Hz -29.1 dB; peak 1375 Hz 5.0 dB Q 0.46; dip 9505 Hz -12.0 dB
+  ours:     dip 167.6 Hz -29.9 dB; peak 1375 Hz 5.0 dB Q 0.46; dip 9212 Hz -11.8 dB
   ...
-  ours is at most 0.25 dB from ngspice, at 438 Hz
+  ours is at most 1.42 dB from ngspice with the models that ours has, at 20000 Hz; in steps 4 times as fine 0.09
+  what the drawing's models have besides (early) changes at most 0.81 dB, at 168 Hz
 ```
+
+So here the solver plays the circuit it was given, its steps put the upper notch 3 % low, and leaving out the transistors' Early effect costs 0.8 dB in the depth of a notch.
 
 It finds the unit by the `UNIT` at the end of its script, which says which knobs `net` has and which test plays ours:
 
 ```python
-UNIT = spice.Unit(net=net, out="v(o)", settings={"heel": {"travel": 0}, "toe": {"travel": 1}}, plays=("synth-dsp", "fx::wah::tests::plays"))
+UNIT = spice.Unit(net=net, out="v(o)", settings={"heel": {"travel": 0}, "toe": {"travel": 1}},
+                  plays=("synth-dsp", "fx::wah::tests::plays"), alike={"early": ""})   # alike: what gives ngspice the models that ours has
 ```
 ```rust
 #[test]
@@ -115,7 +119,12 @@ fn plays() {
 }
 ```
 
-Points read off a figure go in `scripts/measured/NAME.txt`: lines of hertz and dB, a line `# source: ...`, and `# level: relative` where the figure's 0 dB isn't volts out over volts in. Then `--measured scripts/measured/NAME.txt`.
+Points read off a figure go in `scripts/measured/NAME.txt`: lines of hertz and dB, a line `# source: ...`, and `# level: relative` where the figure's 0 dB isn't volts out over volts in. Then `--measured scripts/measured/NAME.txt`. `--within 0.5` ends with an error if anything is further off than that.
+
+- **It is about small sounds** and knobs that stand still.
+- **Only a peak has a Q,** and only if it stands 3 dB clear of its neighbours. A dip's would follow from its depth.
+- **The greatest difference is often beside a notch,** where a few hertz are many dB. Compare the dips' frequencies and depths too.
+- **It says `BEWARE`** where its own curve isn't to be believed: a circuit that rings for longer than it listened, or bends even the smallest sound. It also says if ours comes out upside down.
 
 ## 5 and 6. Loud sounds, and the cost
 
