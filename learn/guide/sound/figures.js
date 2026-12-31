@@ -40,14 +40,14 @@ export const figures = {
     const read = make('strong', { className: 'reading' }), more = make('span', { className: 'more' });
     const change = () => {
       const f = two(), beats = Math.abs(f - A * ratio); osc?.frequency.setTargetAtTime(f, osc.context.currentTime, .01);
-      if (hidden !== null) { if (Math.abs(off + hidden) < 2) tell(`In tune: they differ by ${Math.abs(two() - A).toFixed(1)} Hz, less than two cents.`, true, () => { off = +(off + hidden).toFixed(2); hidden = null; fine.value = off; won = true; change(); }); else tell(''); } else if (won) won = false; else tell('');
+      if (hidden !== null) { if (!play.on) tell('Press Play: this one is for your ears.'); else if (Math.abs(off + hidden) < 2) tell(`In tune: they differ by ${Math.abs(two() - A).toFixed(1)} Hz, less than two cents.`, true, () => { off = +(off + hidden).toFixed(2); hidden = null; fine.value = off; won = true; change(); }); else tell(''); } else if (won) won = false; else tell('');
       if (hidden !== null) { read.textContent = 'By ear'; more.textContent = 'Turn until it stops beating'; } else { read.textContent = `${A} and ${say(f)}`; const r = { 1: 'the same note', 1.5: 'a fifth, 3 to 2', 2: 'an octave, 2 to 1' }[ratio]; more.textContent = beats < .05 ? r[0].toUpperCase() + r.slice(1) : ratio === 1 ? `${beats.toFixed(1)} beats a second` : `Nearly ${r}`; }
       fine.el.classList.toggle('secret', hidden !== null); close.paint(); sum.paint();
     };
     const fine = kit.slider({ label: 'Second tone', min: -50, max: 50, step: .25, value: off, show: x => hidden !== null ? '' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)} cents`, on: x => { off = x; change(); } });
     const which = kit.choice('The second tone is near', [['the same note', 1], ['a fifth up', 1.5], ['an octave up', 2]], ratio, x => { ratio = x; hidden = null; fine.told(); change(); });
-    const play = kit.player(() => (at, out) => { const a = new OscillatorNode(at, { frequency: A }), g = new GainNode(at, { gain: .5 }); o = osc = new OscillatorNode(at, { frequency: two() }); a.connect(g); o.connect(g).connect(out); a.start(); o.start(); return () => { a.stop(); o.stop(); if (osc === o) osc = null; }; });
-    const go = kit.button('Put it out of tune', () => { ratio = 1; which.set(1); off = 0; hidden = (Math.random() < .5 ? -1 : 1) * (18 + 22 * Math.random()); fine.value = 0; tell(''); change(); play.start(); });
+    const play = kit.player(() => (at, out) => { const a = new OscillatorNode(at, { frequency: A }), g = new GainNode(at, { gain: .5 }); o = osc = new OscillatorNode(at, { frequency: two() }); a.connect(g); o.connect(g).connect(out); a.start(); o.start(); return () => { a.stop(); o.stop(); if (osc === o) osc = null; }; }, { told: () => { if (hidden !== null) change(); } });
+    const go = kit.button('Put it out of tune', () => { ratio = 1; which.set(1); off = 0; hidden = (Math.random() < .5 ? -1 : 1) * (18 + 22 * Math.random()); fine.value = 0; play.start(); change(); });
     return { shape: 'side', players: [play], start: change, parts: [make('div', { className: 'controls' }, make('div', { className: 'go' }, play.el, go), which.el, fine.el, make('div', { className: 'nudges' }, kit.button('A touch lower', () => { off = Math.max(-50, off - .5); fine.value = off; change(); }), kit.button('A touch higher', () => { off = Math.min(50, off + .5); fine.value = off; change(); })), make('p', { className: 'now' }, read, more)), make('div', { className: 'stack' }, close.el, sum.el)] };
   },
 
@@ -68,7 +68,7 @@ export const figures = {
       bars.paint(); trace.paint();
     };
     const set = (i, db) => { const sign = Math.sign(amps[i - 1]) || 1; amps[i - 1] = db <= FLOOR + .5 ? 0 : sign * 10 ** (Math.min(0, db) / 20); if (noise()) return; hand = true; change(); };
-    const which = kit.choice('Start from', [['Pure', 'sine'], ['Saw', 'saw'], ['Square', 'square'], ['Triangle', 'triangle'], ['Noise', 'noise']], name, x => { const was = noise(); name = x; hand = false; tell(''); if (!noise()) amps = shape(x); change(); if (play.on && (was || noise())) { play.stop(); play.start(); } });
+    const which = kit.choice('Start from', [['Pure', 'sine'], ['Saw', 'saw'], ['Square', 'square'], ['Triangle', 'triangle'], ['Noise', 'noise']], name, x => { const was = noise(); if (!play.on) kit.quiet(); name = x; hand = false; tell(''); if (!noise()) amps = shape(x); change(); if (play.on && (was || noise())) { play.stop(); play.start(); } });
     const strength = kit.slider({ label: 'Strength of harmonic 1', min: FLOOR, max: 0, step: 1, value: 0, show: x => x <= FLOOR ? 'off' : x ? `−${-x} dB` : '0 dB', on: x => set(picked, x) });
     const pick = i => { picked = Math.min(COUNT, Math.max(1, i)); change(); }, before = kit.button('◂ Lower one', () => pick(picked - 1)), after = kit.button('Higher one ▸', () => pick(picked + 1));
     const line = kit.slider({ label: 'Pushed out of line', min: 0, max: .15, step: .005, value: 0, show: x => x ? `harmonic 2 at × ${(2 ** (1 + x)).toFixed(2)}` : 'in line', on: x => { push = x; change(); } });

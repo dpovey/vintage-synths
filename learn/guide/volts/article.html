@@ -20,13 +20,13 @@
 <section id="volts">
 <p>A <dfn>current</dfn> is electric charge on the move. <dfn>Voltage</dfn> pushes it, <dfn>resistance</dfn> holds it back. Change the two resistors <svg class="sym" viewBox="0 0 40 16" role="img" aria-label="a zigzag"><path d="M0 8H8l2-5 4 10 4-10 4 10 4-10 4 10 2-5h8"/></svg>.</p>
 <figure class="lesson-figure" data-figure="divider"><figcaption>The dots are the current. The stronger a wire’s colour, the higher its voltage, and the bar shows it for the middle.</figcaption></figure>
-<p>At the top are 9 volts (V). At the bottom is <dfn>ground</dfn>, the 0 V that everything else is measured from. The same current runs through both resistors, and the larger one keeps the larger share of the volts. This is a <dfn>divider</dfn>, and every schematic is full of them.[^divider]</p>
-<p>Resistance is counted in ohms (Ω), current in amperes (A). k means a thousand, M a million, m a thousandth. Each part has a letter and a number: R for resistors, C for capacitors, P for knobs.</p>
+<p>At the top are 9 volts (V) from the <dfn>supply</dfn>, here a battery. At the bottom is <dfn>ground</dfn>, the 0 V that everything else is measured from. The same current runs through both resistors, and the larger one keeps the larger share of the volts. This is a <dfn>divider</dfn>, and schematics are full of them.[^divider]</p>
+<p>Resistance is counted in ohms (Ω), current in amperes (A). k means a thousand, M a million, m a thousandth. In a drawing, R is a resistor, C a capacitor, P a knob.</p>
 <p class="try"><strong>Try it.</strong> Get 3 V in the middle.</p>
-<p><strong>A knob is a divider.</strong> Its arrow is a contact that slides along one resistor, with a part of it above and the rest below. Switch to the knob, then add a load: whatever you connect to the middle. It draws current of its own, and the middle sags from {divider.middle:1} V to {divider.loaded:1} V. Lesson 7 has the cure.</p>
+<p><strong>A knob is a divider.</strong> Its arrow is a contact that slides along one resistor, with a part of it above and the rest below. Switch to the knob, then add a load: whatever you connect to the middle. It draws current of its own, and the middle sags from {divider.middle:1} V to {divider.loaded:1} V. Lesson 7, still to come, has the cure.</p>
 <h3>Sound is a voltage that wiggles</h3>
 <figure class="lesson-figure" data-figure="volume"><figcaption>A volume knob. Half the volts are 6 dB less.</figcaption></figure>
-<p>Below 0 V the push goes the other way, and the loudspeaker’s cone goes back instead of out.</p>
+<p>Below 0 V the push goes the other way, and the loudspeaker’s cone goes back, not out.</p>
 <h3>One circuit, three drawings</h3>
 <figure class="lesson-figure" data-figure="ways"><figcaption>All three are the same circuit. Touch a wire.</figcaption></figure>
 <p>A dot joins two wires. Without a dot they only cross. All ground signs are one wire, and so are all wires with the same name.</p>
@@ -62,7 +62,7 @@
 <p><strong>Press Play and make the capacitor smaller.</strong> The clicks run together, and at some point you stop hearing clicks and start hearing a note.</p>
 <p>Half the capacitor takes half the time: an octave up. The resistor does nearly the same. Mostly odd harmonics come out, so it sounds hollow, like the square of <a href="lesson:harmonics">lesson 2</a>.</p>
 <p class="try"><strong>Challenge.</strong> Start the fork and tune to it by ear. Listen for the beats of <a href="lesson:note">lesson 1</a> to slow down.</p>
-<details><summary>The sums</summary><p>One round takes about {osc.factor:2} × R × C. For 100 kΩ and 47 nF that is {osc.ms:2} ms, or {osc.ideal:0} Hz. The figure says {osc.hz:0}, because the inverter’s own output resists too, by 1 kΩ. That is also why the resistor does only nearly the same as the capacitor.</p><p>Where {osc.factor:2} comes from, with the ln key of a calculator: ln (2.9 ÷ 2.3) on the way up from 2.1 to 2.7 V, towards 5, and ln (2.7 ÷ 2.1) on the way down, towards 0.</p></details>
+<details><summary>The sums</summary><p>One round takes about {osc.factor:3} × R × C. For 100 kΩ and 47 nF that is {osc.ms:2} ms, or {osc.ideal:0} Hz. The figure says {osc.hz:0}, because we give the inverter’s own output 1 kΩ as well: a real one resists too, though not by exactly that. That is also why the resistor does only nearly the same as the capacitor.</p><p>Where {osc.factor:2} comes from, with the ln key of a calculator: ln (2.9 ÷ 2.3) on the way up from 2.1 to 2.7 V, towards 5, and ln (2.7 ÷ 2.1) on the way down, towards 0.</p></details>
 <h3>Read one alone</h3>
 <p>This is a real drawing, from the TR-808, with its names taken off. Six oscillators are in it, and its cymbal, hi-hats and cow bell are made from them. Each is what you just built: an inverter, a resistor from its output back to its input, and a capacitor from that input to ground. In two of them a second resistor follows the first, with an arrow: a trimmer, set in the factory. Resistors in a row add up.</p>
 <p>Ignore the two large triangles marked + and −, and what hangs on them.</p>

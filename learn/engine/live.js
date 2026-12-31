@@ -21,12 +21,12 @@ export class Voice {
   constructor(job, rate) {
     this.job = job; this.rate = rate; this.parts = job.parts.map(p => ({ ...p })); this.fine = job.fine ?? 1; this.every = Math.max(1, Math.round(rate / 1000));
     for (const p of this.parts) if (p.t === 'V') p.v = swing(p.v);
-    this.s = new Solver(this.parts, 1 / rate / this.fine); if (job.settle) this.s.settle(0, 10); if (job.state) this.resume(job.state);
-    this.t = this.n = this.turn = 0; this.feed = []; this.held = this.low = this.s.volts(job.out);
+    this.s = new Solver(this.parts, 1 / rate / this.fine); if (job.settle) this.s.settle(0, 10);
+    this.t = this.n = this.turn = 0; this.feed = []; this.held = this.low = this.s.volts(job.out); if (job.state) this.resume(job.state);
   }
-  /** What has to be known to go on from here: the capacitors' volts and whether the inverter is up. */
-  get state() { return { caps: this.s.caps.map(c => c.v1), high: this.s.flips[0]?.high }; }
-  resume({ caps, high }) { this.s.caps.forEach((c, i) => { c.v1 = c.v2 = caps[i]; }); for (const f of this.s.flips) { f.high = high; if (f.i >= 0) this.s.x[f.i] = caps[0]; } this.s.order2 = false; this.s.rebuild(1 / this.rate / this.fine, true); }
+  /** What has to be known to go on from here: the capacitors' volts, whether the inverter is up, and what is held closed for how much longer. */
+  get state() { return { caps: this.s.caps.map(c => c.v1), high: this.s.flips[0]?.high, hold: this.due && Object.fromEntries(Object.keys(this.due.closed).map(k => [k, this.due.t - this.t])) }; }
+  resume({ caps, high, hold }) { this.s.caps.forEach((c, i) => { c.v1 = c.v2 = caps[i]; }); for (const f of this.s.flips) { f.high = high; if (f.i >= 0) this.s.x[f.i] = caps[0]; } this.set({ hold }); }
   /** Changes values, knobs, contacts or steps: {values: {R1: 1000}, at: {P1: 0.3}, closed: {W1: true}, fine}. `hold`: contacts to close for some seconds, {W1: 0.04}. */
   set({ values = {}, at = {}, closed = {}, hold, fine }) {
     if (hold) { this.due = { closed: Object.fromEntries(Object.keys(hold).map(k => [k, false])), t: this.t + Math.max(...Object.values(hold)) }; for (const k in hold) closed = { ...closed, [k]: true }; }

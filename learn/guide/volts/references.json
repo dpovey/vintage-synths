@@ -3,5 +3,5 @@
  "ladder": "Kuphaldt, volume IV, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/DIGI_13.html\">chapter 13, “Digital-analog conversion”</a>, on the R/2R ladder.",
  "rc": "Kuphaldt, volume I, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/DC/DC_16.html\">chapter 16, “RC and L/R time constants”</a>.",
  "tb": "Our article on the <a href=\"article:bassr81\">Roland TB-303</a>, with its own sources. The ladder, its voltage and the slide are read there from Roland’s service notes.",
- "tr": "Our article on the <a href=\"article:drumr80\">Roland TR-808</a>, with its own sources. The two marks at 2.1 and 2.7 V were chosen there so that the oscillators play the pitches that others published; the chips themselves vary."
+ "tr": "Our article on the <a href=\"article:drumr80\">Roland TR-808</a>, with its own sources. The two marks at 2.1 and 2.7 V were chosen there so that the oscillators play the pitches that others published; the chips themselves vary. The article’s sums leave out the 1 kΩ that we give the inverter’s output here, so its pitches are up to 12 cents higher."
 }
