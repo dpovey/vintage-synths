@@ -33,6 +33,12 @@ impl Step {
             Self::Inverse(d, a) => (d, [Some(a), None, None]),
         }
     }
+    fn with(self, n: impl Fn(Reg) -> Reg) -> Self {
+        match self {
+            Self::Add(d, a, b) => Self::Add(n(d), n(a), n(b)), Self::Sub(d, a, b) => Self::Sub(n(d), n(a), n(b)), Self::Mul(d, a, b) => Self::Mul(n(d), n(a), n(b)),
+            Self::Less(d, a, b, c) => Self::Less(n(d), n(a), n(b), n(c)), Self::More(d, a, b, c) => Self::More(n(d), n(a), n(b), n(c)), Self::Inverse(d, a) => Self::Inverse(n(d), n(a)),
+        }
+    }
 }
 
 /// A number that is known when the list is made, or a register, perhaps with the other sign.
@@ -52,6 +58,9 @@ impl Val {
 /// States of the bending parts in which a divisor must not vanish: all flat, all steep, and some of each.
 const TRIALS: usize = 5;
 type Trial = [f64; TRIALS];
+
+/// A number that no part changes. One that is 1 but for its last bits is 1, which needs no sum: which way it is rounded depends on the sample rate, and `Written` code has to fit all of them.
+fn known(x: f64) -> Val { Known(if (x.abs() - 1.0).abs() < 1e-12 { x.signum() } else { x }) }
 
 #[derive(Default)]
 struct Maker {
@@ -99,7 +108,7 @@ impl Maker {
     }
     fn mul(&mut self, a: Val, b: Val) -> Val {
         match (a, b) {
-            (Known(x), Known(y)) => Known(x * y),
+            (Known(x), Known(y)) => known(x * y),
             (Known(x), v) | (v, Known(x)) if x == 0.0 => { let _ = v; NOTHING }
             (Known(x), v) | (v, Known(x)) if x == 1.0 => v,
             (Known(x), v) | (v, Known(x)) if x == -1.0 => v.minus(),
@@ -112,7 +121,7 @@ impl Maker {
         }
     }
     fn add(&mut self, a: Val, b: Val) -> Val {
-        if let (Known(x), Known(y)) = (a, b) { return Known(x + y) }
+        if let (Known(x), Known(y)) = (a, b) { return known(x + y) }
         if a.is_nothing() { return b }
         if b.is_nothing() { return a }
         let (t, u) = (self.trial(a), self.trial(b));
@@ -142,7 +151,7 @@ impl Maker {
         Held(r, l)
     }
     fn inverse(&mut self, a: Val) -> Val {
-        if let Known(x) = a { return Known(1.0 / x) }
+        if let Known(x) = a { return known(1.0 / x) }
         let (r, m) = self.hold(a);
         let t = self.trial[r as usize].map(|x| 1.0 / x);
         Held(self.step(&[r], t, |d| Step::Inverse(d, r)), m)
@@ -159,6 +168,8 @@ struct Part {
     solved: Reg,
     /// See `opens_at`.
     knee: f64,
+    /// Which of the circuit's bending parts and moving resistors, or None for one that fills up a bunch.
+    index: Option<usize>,
 }
 
 /// The circuit's equations solved in whole for what the parts see, for one voice whose rounds go astray.
@@ -170,9 +181,10 @@ struct Slow {
     by_state: Vec<Vec<f64>>,
     by_part: Vec<Vec<f64>>,
     by_input: Vec<Vec<f64>>,
-    /// Of those, the moving resistors, and the bending parts in the order of `Steps::parts`.
+    /// Of those, the moving resistors, and the bending parts; `slots`: where these are in `Steps::parts`.
     moving: Vec<(usize, Reg)>,
     bending: Vec<(usize, Curve, Reg)>,
+    slots: Vec<usize>,
     /// The parts' currents, as columns, and what the capacitors and inputs give, when the moving resistors have done their part.
     folded: Vec<f64>,
     a: Vec<f64>,
@@ -191,54 +203,98 @@ pub struct Written<const N: usize> {
     pub mark: u64,
     /// The equation and the node that each step of the elimination took. Left to itself it may choose otherwise at another sample rate.
     pub order: &'static [(usize, usize)],
-    /// In a sample, in every round, and when all is settled.
-    pub lists: [fn(&mut [[f64; N]]); 3],
+    /// In a sample, in every round, when all is settled, and when a resistor moved.
+    pub lists: [fn(&mut [[f64; N]]); 4],
 }
 
-/// So many parts, or voices of them, are worked out together.
-const LANES: usize = 8;
+/// Volts that a shut part may move any other by without being asked again.
+const NOTHING_V: f64 = 1e-9;
+/// So many parts, or voices of them, are worked out together. What the rounds need of every part lies side by side in `r`: see `Side`.
+const LANES: usize = 4;
 type Lanes = [f64; LANES];
 
-/// What the rounds need of `LANES` parts, each voice of each in a lane of its own. Lanes that are left over see 0 V and stay there.
+/// Parts whose sums are the same.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+enum Kind { Diode, Pair, Bent, Mean }
+impl Kind {
+    fn of(curve: Curve) -> Self {
+        match curve { Curve::Diode(_) => Self::Diode, Curve::Pair(_) => Self::Pair, Curve::Mean(..) => Self::Mean, _ => Self::Bent }
+    }
+}
+/// `LANES` voices of parts of one kind. Lanes that are left over have a size of 0, see 0 V and stay there.
 #[derive(Clone)]
 struct Bunch {
-    /// Nothing but diodes and junctions, which are most of what there is.
-    diodes: bool,
-    /// `Curve::power`: what the volts are multiplied by, and between what that is kept.
+    /// `Curve::power`: what the volts are multiplied by, and between what that is kept. Of a `Kind::Bent`, what is added to it.
     power: [Lanes; 3],
     /// 1 over the volts that two answers may differ by, and `Curve::plain`, and the parts' `knee`.
     near: Lanes,
     far: Lanes,
     high: Lanes,
     knee: Lanes,
-    /// Where these are among all registers of all voices.
-    size: [u32; LANES],
-    slope: [u32; LANES],
-    rest: [u32; LANES],
-    solved: [u32; LANES],
-    /// What the parts came to in this round.
-    to: Lanes,
+    /// Below this a part conducts next to nothing, wherever it goes: see `Curve::still`.
+    still: Lanes,
+    /// `Curve::reach`.
+    reach: Lanes,
 }
+#[inline(always)]
+fn each(f: impl Fn(usize) -> f64) -> Lanes { std::array::from_fn(f) }
 impl Bunch {
-    /// `nothing` is a register that stays 0, and what is written to the one after it is not read.
-    fn all<const N: usize>(parts: &[Part], nothing: usize) -> Vec<Self> {
-        let lanes: Vec<(&Part, usize)> = parts.iter().flat_map(|p| (0..N).map(move |l| (p, l))).collect();
-        lanes.chunks(LANES).map(|c| {
-            let each = |f: &dyn Fn(&Part) -> f64, or: f64| std::array::from_fn(|i| c.get(i).map_or(or, |p| f(p.0)));
-            let at = |f: &dyn Fn(&Part) -> Reg, or: usize| std::array::from_fn(|i| c.get(i).map_or(or * N, |p| f(p.0) as usize * N + p.1) as u32);
+    /// `Curve::at` of each, for one kind: what flows, and the slope.
+    #[inline(always)]
+    fn diodes(&self, v: &Lanes) -> (Lanes, Lanes) {
+        let e = self.powers(v);
+        (each(|l| e[l] - 1.0), each(|l| e[l] * self.power[0][l]))
+    }
+    #[inline(always)]
+    fn pairs(&self, v: &Lanes) -> (Lanes, Lanes) {
+        let e = self.powers(v);
+        let t = each(|l| (e[l] - 1.0) / (e[l] + 1.0));
+        (t, each(|l| (1.0 - t[l] * t[l]) * 0.5 * self.power[0][l]))
+    }
+    #[inline(always)]
+    fn bent(&self, v: &Lanes) -> (Lanes, Lanes) {
+        let [per, add, _] = &self.power;
+        let w = each(|l| (v[l] * per[l] + add[l]).max(0.0));
+        (each(|l| w[l] * w[l]), each(|l| 2.0 * w[l] * per[l]))
+    }
+    #[inline(always)]
+    fn powers(&self, v: &Lanes) -> Lanes {
+        let [per, lo, hi] = &self.power;
+        exp(each(|l| (v[l] * per[l]).max(lo[l]).min(hi[l])))
+    }
+    fn all<const N: usize>(parts: &[Part], still: &[[f64; N]]) -> Vec<Self> {
+        (0..parts.len() * N / LANES).map(|k| {
+            let of = |f: &dyn Fn(&Part) -> f64| each(|l| f(&parts[(k * LANES + l) / N]));
             Self {
-                diodes: c.iter().all(|p| matches!(p.0.curve, Curve::Diode(_))),
-                power: std::array::from_fn(|i| each(&|p| p.curve.power()[i], 0.0)),
-                near: each(&|p| 1.0 / p.curve.near(), 0.0), far: each(&|p| p.curve.plain()[0], f64::INFINITY), high: each(&|p| p.curve.plain()[1], f64::INFINITY), knee: each(&|p| p.knee, f64::INFINITY),
-                size: at(&|p| p.size, nothing), slope: at(&|p| p.slope, nothing + 1), rest: at(&|p| p.rest, nothing + 1), solved: at(&|p| p.solved, nothing), to: [0.0; LANES],
+                power: std::array::from_fn(|i| of(&|p| p.curve.power()[i])),
+                near: of(&|p| 1.0 / p.curve.near()), far: of(&|p| p.curve.plain()[0]), high: of(&|p| p.curve.plain()[1]), knee: of(&|p| p.knee),
+                still: each(|l| still[(k * LANES + l) / N][(k * LANES + l) % N]), reach: of(&|p| p.curve.reach()),
             }
         }).collect()
     }
 }
+/// A straight line through each of these parts, where it is: its slope, and what flows at 0 V.
+#[inline(always)]
+fn lines(bunches: &[Bunch], [v, size]: [&[Lanes]; 2], [slope, rest]: [&mut [Lanes]; 2], at: impl Fn(usize, &Bunch, &Lanes, &Lanes) -> (Lanes, Lanes)) {
+    for (i, ((((b, v), size), slope), rest)) in bunches.iter().zip(v).zip(size).zip(slope).zip(rest).enumerate() {
+        let (amps, steep) = at(i, b, v, size);
+        *slope = each(|l| size[l] * steep[l]);
+        *rest = each(|l| plus(size[l] * amps[l], -slope[l], v[l]));
+    }
+}
+/// Where in `r` the parts' numbers begin, a register for each part in the order of `Steps::parts`: size, slope, rest, and what is solved for. Then the
+/// capacitors' as they are, and as they will be, and the divisors.
+#[derive(Clone, Copy, Default)]
+struct Side { slope: usize, rest: usize, solved: usize, now: usize, next: usize, divisors: usize, end: usize }
+
+
 
 /// `N` voices of a circuit.
 #[derive(Clone)]
 pub struct Steps<const N: usize> {
+    /// How many volts an ampere of each part makes anywhere, at most, with all others flat.
+    most: Vec<f64>,
+    side: Side,
     moved: Vec<Step>,
     sample: Vec<Step>,
     round: Vec<Step>,
@@ -246,6 +302,8 @@ pub struct Steps<const N: usize> {
     r: Vec<[f64; N]>,
     parts: Vec<Part>,
     bunches: Vec<Bunch>,
+    /// Where the diodes end among them, the pairs, and what bends as a square does. The rest are `Kind::Mean`.
+    kinds: [usize; 3],
     /// The size's register, for every bending part in the order of the circuit, and if it is a moving resistor.
     sizes: Vec<(Reg, bool)>,
     inputs: Vec<Reg>,
@@ -256,6 +314,9 @@ pub struct Steps<const N: usize> {
     /// Where each part is thought to be, and where it was a sample ago; with some to spare at the end, so that whole bunches fit.
     v: Vec<[f64; N]>,
     before: Vec<[f64; N]>,
+    /// How far each part went in the last sample, and how much further than in the one before.
+    gone: Vec<[f64; N]>,
+    more: Vec<[f64; N]>,
     told: Vec<[f64; N]>,
     /// Which part's current a capacitor forgets after each sample: `Circuit::switched`.
     forgets: Vec<(usize, usize)>,
@@ -353,7 +414,7 @@ impl<const N: usize> Steps<N> {
                 let steep = bend.curve.steep(bend.size);
                 let g = leaf(&mut k, When::Round, [0.0, steep, if i % 2 == 0 { steep } else { 0.0 }, if i % 3 == 0 { 0.0 } else { steep }, 0.3 * steep]);
                 let rest = leaf(&mut k, When::Round, [0.0; TRIALS]);
-                parts.push((i, Part { curve: bend.curve, size, slope: g, rest, solved: 0, knee: f64::INFINITY }));
+                parts.push((i, Part { curve: bend.curve, size, slope: g, rest, solved: 0, knee: if let Curve::Limit(volts) = bend.curve { volts } else { f64::INFINITY }, index: Some(i) }));
                 (Held(g, false), Held(rest, false))
             };
             for &(from, to, x) in &bend.flows {
@@ -393,9 +454,18 @@ impl<const N: usize> Steps<N> {
             Held(r, true) => { let (z, _) = k.hold(NOTHING); let t = k.trial[r as usize].map(|x| -x); k.step(&[z, r], t, |d| Step::Sub(d, z, r)) }
             v => k.hold(v).0,
         };
+        // each of what the rounds read, and of the capacitors' next, has a register of its own, which a sum writes
+        let alone = |k: &mut Maker, v: Val, taken: &mut Vec<Reg>| {
+            let r = own(k, v);
+            let made = k.steps.iter().any(|(_, s)| s.parts().0 == r);
+            let r = if made && !taken.contains(&r) { r } else { let (z, _) = k.hold(NOTHING); let t = k.trial[r as usize]; k.step(&[r, z], t, |d| Step::Add(d, r, z)) };
+            taken.push(r);
+            r
+        };
+        let mut taken = divisors.clone();
         for (i, p) in &mut parts {
             let v = between(&mut k, c.bends[*i].across);
-            p.solved = own(&mut k, v);
+            p.solved = alone(&mut k, v, &mut taken);
         }
         let damping = |i| c.steps(i);
         let states: Vec<(Reg, Reg)> = c.capacitors.iter().zip(&states).zip(&rate).enumerate().map(|(i, ((c, s), g))| {
@@ -403,7 +473,7 @@ impl<const N: usize> Steps<N> {
             let v = k.mul(v, Known(steps * g));
             let was = if steps == 2.0 { Held(*s, true) } else { k.mul(Held(*s, true), Known(steps - 1.0)) };
             let next = k.add(v, was);
-            (*s, own(&mut k, next))
+            (*s, alone(&mut k, next, &mut taken))
         }).collect();
         let outputs: Vec<Reg> = outputs.iter().zip(delivered).map(|(o, (row, given))| {
             let v = match o {
@@ -428,21 +498,52 @@ impl<const N: usize> Steps<N> {
             match when { When::Once | When::Moved => &mut moved, When::Sample => &mut sample, When::Round if o => &mut round, When::Round => &mut end }.push(*step);
         }
         for list in [&mut moved, &mut sample, &mut round, &mut end] { list.reverse() }
+        // what the rounds need lies side by side, parts of one kind together
+        let mut slots: Vec<Option<Part>> = vec![];
+        let ends = [Kind::Diode, Kind::Pair, Kind::Bent, Kind::Mean].map(|kind| {
+            slots.extend(parts.iter().filter(|p| Kind::of(p.curve) == kind).map(|p| Some(*p)));
+            while slots.len() * N % LANES != 0 { slots.push(None) }
+            slots.len() * N / LANES
+        });
+        let kinds = [ends[0], ends[1], ends[2]];
+        let mut to = vec![Reg::MAX; k.when.len()];
+        let mut len = 0;
+        let mut place = |all: &[Option<Reg>]| -> usize { let at = len; for r in all { if let Some(r) = r { to[*r as usize] = len as Reg } len += 1 } at };
+        let of = |f: fn(&Part) -> Reg| -> Vec<Option<Reg>> { slots.iter().map(|p| p.as_ref().map(f)).collect() };
+        place(&of(|p| p.size));
+        let side = Side {
+            slope: place(&of(|p| p.slope)), rest: place(&of(|p| p.rest)), solved: place(&of(|p| p.solved)),
+            now: place(&states.iter().map(|s| Some(s.0)).collect::<Vec<_>>()), next: place(&states.iter().map(|s| Some(s.1)).collect::<Vec<_>>()),
+            divisors: place(&divisors.iter().map(|d| Some(*d)).collect::<Vec<_>>()), end: 0,
+        };
+        let side = Side { end: len, ..side };
+        for r in &mut to { if *r == Reg::MAX { *r = len as Reg; len += 1 } }
+        let new = |r: Reg| to[r as usize];
+        for list in [&mut moved, &mut sample, &mut round, &mut end] { for step in list.iter_mut() { *step = step.with(new) } }
+        let parts: Vec<Part> = slots.iter().enumerate().map(|(i, p)| {
+            let at = |from: usize| (from + i) as Reg;
+            Part { size: at(0), slope: at(side.slope), rest: at(side.rest), solved: at(side.solved), ..p.unwrap_or(Part { curve: Curve::Swept, size: 0, slope: 0, rest: 0, solved: 0, knee: f64::INFINITY, index: None }) }
+        }).collect();
+        for (_, r) in &mut k.values.iter_mut().map(|(r, x)| (x, r)) { *r = new(*r) }
+        for (r, _) in &mut sizes { *r = new(*r) }
+        let [xs, outputs, divisors] = [xs, outputs, divisors].map(|all| all.into_iter().map(new).collect::<Vec<Reg>>());
+        let states: Vec<(Reg, Reg)> = states.into_iter().map(|(a, b)| (new(a), new(b))).collect();
 
-        // two more for `Bunch`
-        let mut r = vec![[0.0; N]; k.when.len() + 2];
+        let mut r = vec![[0.0; N]; len];
         for (at, x) in &k.values { r[*at as usize] = [*x; N] }
         for (s, bend) in sizes.iter().zip(&c.bends) { r[s.0 as usize] = [bend.size; N] }
-        let slow = Slow::new(c, inputs, &sizes, sample_rate)?;
-        let bunches = Bunch::all::<N>(&parts, k.when.len());
-        let (bends, outs) = ((bunches.len() * LANES).div_ceil(N), outputs.len());
-        let forgets: Vec<_> = c.bends.iter().filter(|b| !matches!(b.curve, Curve::Swept)).enumerate().filter_map(|(i, b)| b.charges.map(|s| (s, i))).collect();
+        let slow = Slow::new(c, inputs, &sizes, &parts, sample_rate)?;
+        let most: Vec<f64> = (0..c.bends.len()).map(|j| slow.by_part.iter().map(|row| row[j].abs()).fold(0.0, f64::max)).collect();
+        let still: Vec<[f64; N]> = parts.iter().map(|p| [p.index.map_or(f64::INFINITY, |i| p.curve.still(c.bends[i].size, NOTHING_V / most[i])); N]).collect();
+        let bunches = Bunch::all(&parts, &still);
+        let (bends, outs) = (parts.len(), outputs.len());
+        let forgets: Vec<_> = parts.iter().enumerate().filter_map(|(at, p)| c.bends[p.index?].charges.map(|s| (s, at))).collect();
         assert!(forgets.iter().all(|f| c.steps(f.0) == 2.0), "a `switched` pair needs the trapezoidal rule");
         let first = vec![0.0; states.len() + 2 * bends];
-        let spare = vec![[0.0; N]; 2 * (states.len() + bends) + outs];
+        let spare = vec![[0.0; N]; 2 * states.len() + 4 * bends + outs];
         Some(Self {
-            moved, sample, round, end, r, parts, bunches, sizes, inputs: xs, states, rate, outputs, forgets, first, spare, slow, divisors, odd: [false; N],
-            v: vec![[0.0; N]; bends], before: vec![[0.0; N]; bends], told: vec![[0.0; N]; outs],
+            most, side, moved, sample, round, end, r, parts, bunches, kinds, sizes, inputs: xs, states, rate, outputs, forgets, first, spare, slow, divisors, odd: [false; N],
+            v: vec![[0.0; N]; bends], before: vec![[0.0; N]; bends], gone: vec![[0.0; N]; bends], more: vec![[0.0; N]; bends], told: vec![[0.0; N]; outs],
             dirty: true, written: None, order, breath: [Breath::default(); N], silent: [0; N], rounds: 0, strayed: 0, missed: 0,
         })
     }
@@ -452,11 +553,11 @@ impl<const N: usize> Steps<N> {
     }
     /// How many bending parts.
     pub fn bending(&self) -> usize {
-        self.parts.len()
+        self.parts.iter().filter(|p| p.index.is_some()).count()
     }
     /// What tells these lists from any others: which sums, of which registers, in which order. The parts' values aren't in it.
     pub fn mark(&self) -> u64 {
-        let text = format!("{:?}{:?}{:?}", self.sample, self.round, self.end);
+        let text = format!("{:?}{:?}{:?}{:?}", self.sample, self.round, self.end, self.moved);
         text.bytes().fold(0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3))
     }
     /// A diode or junction that opens goes to the volts at which it conducts so much at once, instead of creeping up to them: for a circuit that is overdriven,
@@ -464,7 +565,7 @@ impl<const N: usize> Steps<N> {
     /// and call it again if their sizes change.
     pub fn opens_at(&mut self, amperes: f64) {
         for p in &mut self.parts { if let Curve::Diode(volts) = p.curve { p.knee = volts * (amperes / self.r[p.size as usize][0]).ln() } }
-        self.bunches = Bunch::all::<N>(&self.parts, self.r.len() - 2);
+        for (b, parts) in self.bunches.iter_mut().zip(0..) { b.knee = std::array::from_fn(|l| self.parts[(parts * LANES + l) / N].knee) }
     }
     pub fn is_written(&self) -> bool {
         self.written.is_some()
@@ -475,15 +576,16 @@ impl<const N: usize> Steps<N> {
     }
     /// The lists as Rust code, to go into a file: for a circuit that is always the same, and too slow otherwise.
     pub fn write(&self) -> String {
-        let lists = [("sample", &self.sample), ("round", &self.round), ("end", &self.end)];
-        let mut out = format!("pub const WRITTEN: Written<{N}> = Written {{\n    mark: {:#x},\n    order: &{:?},\n    lists: [sample, round, end],\n}};\n", self.mark(), self.order);
+        let lists = [("sample", &self.sample), ("round", &self.round), ("end", &self.end), ("moved", &self.moved)];
+        let mut out = format!("pub const WRITTEN: Written<{N}> = Written {{\n    mark: {:#x},\n    order: &{:?},\n    lists: [sample, round, end, moved],\n}};\n", self.mark(), self.order);
         // what anything but the list itself reads has to go back into the registers
         let read: Vec<Reg> = self.parts.iter().map(|p| p.solved).chain(self.divisors.iter().copied()).chain(self.outputs.iter().copied()).chain(self.states.iter().map(|s| s.1)).collect();
         for (i, (name, list)) in lists.iter().enumerate() {
             let elsewhere: std::collections::HashSet<Reg> = lists.iter().enumerate().filter(|(k, _)| *k != i)
                 .flat_map(|(_, l)| l.1.iter().flat_map(|s| s.parts().1)).flatten().chain(read.iter().copied()).collect();
             let made: std::collections::HashSet<Reg> = list.iter().map(|s| s.parts().0).collect();
-            out += &format!("\nfn {name}(r: &mut [[f64; {N}]]) {{\n    let r: &mut [[f64; {N}]; {}] = r.first_chunk_mut().unwrap();\n", self.r.len() - 2);
+            if list.is_empty() { out += &format!("\nfn {name}(_: &mut [[f64; {N}]]) {{}}\n"); continue }
+            out += &format!("\nfn {name}(r: &mut [[f64; {N}]]) {{\n    let r: &mut [[f64; {N}]; {}] = r.first_chunk_mut().unwrap();\n", self.r.len());
             let from = |x: Reg| if made.contains(&x) { format!("x{x}") } else { format!("r[{x}]") };
             for step in list.iter() {
                 let (d, sum) = match *step {
@@ -503,12 +605,12 @@ impl<const N: usize> Steps<N> {
         }
         out
     }
-    /// One of the lists: 0 in a sample, 1 in every round, 2 when all is settled.
+    /// One of the lists: 0 in a sample, 1 in every round, 2 when all is settled, 3 when a resistor moved.
     #[inline]
     fn go(&mut self, which: usize) {
         match &self.written {
             Some(w) => (w.lists[which])(&mut self.r),
-            None => walk([&self.sample, &self.round, &self.end][which], &mut self.r),
+            None => walk([&self.sample, &self.round, &self.end, &self.moved][which], &mut self.r),
         }
     }
     /// As `Module::size`, for one voice.
@@ -516,8 +618,11 @@ impl<const N: usize> Steps<N> {
     pub fn size(&mut self, which: usize, voice: usize, size: f64) {
         let (r, swept) = self.sizes[which];
         let old = &mut self.r[r as usize][voice];
-        self.dirty |= swept && *old != size;
+        if *old == size { return }
         *old = size;
+        if swept { self.dirty = true; return }
+        let at = r as usize * N + voice;
+        if at / LANES < self.kinds[0] { self.bunches[at / LANES].still[at % LANES] = self.parts[r as usize].curve.still(size, NOTHING_V / self.most[which]) }
     }
     #[inline]
     pub fn input(&mut self, i: usize, voice: usize, x: f64) {
@@ -535,9 +640,11 @@ impl<const N: usize> Steps<N> {
             let x = self.rate[i] / old.rate[i];
             self.r[self.states[i].0 as usize] = old.r[old.states[i].0 as usize].map(|s| s * x);
         }
-        if self.v.len() == old.v.len() {
-            self.v.copy_from_slice(&old.v);
-            self.before.copy_from_slice(&old.before);
+        if self.sizes.len() == old.sizes.len() {
+            for (i, p) in self.parts.iter().enumerate().filter(|(_, p)| p.index.is_some()) {
+                let Some(j) = old.parts.iter().position(|q| q.index == p.index) else { continue };
+                (self.v[i], self.before[i], self.gone[i], self.more[i]) = (old.v[j], old.before[j], [0.0; N], [0.0; N]);
+            }
         }
     }
     pub fn reset(&mut self) {
@@ -558,7 +665,7 @@ impl<const N: usize> Steps<N> {
         let (states, volts) = self.first.split_at(self.states.len());
         for (s, x) in self.states.iter().zip(states) { self.r[s.0 as usize][voice] = *x }
         for (v, x) in self.v.iter_mut().chain(&mut self.before).zip(volts) { v[voice] = *x }
-        for x in &mut self.told { x[voice] = 0.0 }
+        for x in self.told.iter_mut().chain(&mut self.gone).chain(&mut self.more) { x[voice] = 0.0 }
         self.silent[voice] = 0;
     }
 
@@ -572,8 +679,7 @@ impl<const N: usize> Steps<N> {
             self.rounds = round;
             self.bend();
             self.go(1);
-            self.compare(&mut going, round);
-            if going == [false; N] { break }
+            if self.compare(&mut going) { break }
         }
         // an answer that doesn't last is none
         let odd = self.odd();
@@ -596,22 +702,27 @@ impl<const N: usize> Steps<N> {
         }
         for (told, o) in self.told.iter_mut().zip(&self.outputs) { *told = self.r[*o as usize] }
         // the next sample starts from where this one was heading, unless that is far
-        for ((p, v), before) in self.parts.iter().zip(&mut self.v).zip(&mut self.before) {
-            let (now, reach) = (self.r[p.solved as usize], p.curve.reach());
-            for l in 0..N {
-                let far = now[l] - before[l];
-                v[l] = now[l] + if far.abs() < reach { far } else { 0.0 };
-            }
-            *before = now;
+        let (side, caps) = (self.side, self.states.len());
+        let solved = self.r[side.solved..side.now].as_flattened().as_chunks::<LANES>().0;
+        let [v, before, gone, more] = [&mut self.v, &mut self.before, &mut self.gone, &mut self.more].map(|x| x.as_flattened_mut().as_chunks_mut::<LANES>().0);
+        for (((((b, v), before), gone), more), now) in self.bunches.iter().zip(v).zip(before).zip(gone).zip(more).zip(solved) {
+            // on in a straight line, or in a curve if that would have been closer the last time
+            let far = each(|l| now[l] - before[l]);
+            let new = each(|l| far[l] - gone[l]);
+            let to = each(|l| far[l] + if (new[l] - more[l]).abs() < new[l].abs() { new[l] } else { 0.0 });
+            *v = each(|l| now[l] + if to[l].abs() < b.reach[l] { to[l] } else { 0.0 });
+            (*before, *gone, *more) = (*now, far, new);
+        }
+        const ALL: u64 = 0x7ff0_0000_0000_0000;
+        let odd = |x: &[f64]| x.iter().fold(0, |odd, x| odd | (x.to_bits() & ALL == ALL) as u64) != 0;
+        if lost == [false; N] && !odd(self.r[side.next..side.next + caps].as_flattened()) && !odd(self.told.as_flattened()) {
+            self.r.copy_within(side.next..side.next + caps, side.now);
+            self.silent = [0; N];
+            return;
         }
         // a sum over all is a number only if each is
         let mut sum = [0.0; N];
         for r in self.states.iter().map(|s| s.1).chain(self.outputs.iter().copied()) { for l in 0..N { sum[l] += self.r[r as usize][l] * 0.0 } }
-        if lost == [false; N] && sum == [0.0; N] {
-            for (s, next) in &self.states { self.r[*s as usize] = self.r[*next as usize] }
-            self.silent = [0; N];
-            return;
-        }
         for l in 0..N {
             if !lost[l] && sum[l] == 0.0 {
                 for (s, next) in &self.states { self.r[*s as usize][l] = self.r[*next as usize][l] }
@@ -621,7 +732,7 @@ impl<const N: usize> Steps<N> {
                 self.missed += 1;
                 self.silent[l] += 1;
                 if self.silent[l] < STUCK && self.states.iter().all(|s| self.r[s.0 as usize][l].is_finite()) {
-                    for x in self.v.iter_mut().chain(&mut self.before).chain(&mut self.told) { x[l] = 0.0 }
+                    for x in self.v.iter_mut().chain(&mut self.before).chain(&mut self.gone).chain(&mut self.more).chain(&mut self.told) { x[l] = 0.0 }
                 } else {
                     self.empty(l);
                 }
@@ -636,28 +747,25 @@ impl<const N: usize> Steps<N> {
             for (i, x) in which.iter().zip(x) { for l in 0..N { self.input(*i, l, *x) } }
             return self.process();
         }
-        let (s, b, o) = (self.states.len(), self.v.len(), self.told.len());
-        for (i, (now, _)) in self.states.iter().enumerate() { self.spare[i] = self.r[*now as usize] }
-        self.spare[s..s + b].copy_from_slice(&self.v);
-        self.spare[s + b..s + 2 * b].copy_from_slice(&self.before);
-        self.spare[s + 2 * b..].fill([0.0; N]);
+        let (s, b, o, side) = (self.states.len(), self.v.len(), self.told.len(), self.side);
+        let sums = s + 4 * b;
+        self.spare[..s].copy_from_slice(&self.r[side.now..side.now + s]);
+        for (kept, x) in self.spare[s..sums].chunks_mut(b.max(1)).zip([&self.v, &self.before, &self.gone, &self.more]) { kept.copy_from_slice(x) }
+        self.spare[sums..].fill([0.0; N]);
         for (x, share) in ways.iter().filter(|w| w.1 != 0.0) {
-            for (i, (now, _)) in self.states.iter().enumerate() { self.r[*now as usize] = self.spare[i] }
-            self.v.copy_from_slice(&self.spare[s..s + b]);
-            self.before.copy_from_slice(&self.spare[s + b..s + 2 * b]);
+            self.r[side.now..side.now + s].copy_from_slice(&self.spare[..s]);
+            for (kept, x) in self.spare[s..sums].chunks(b.max(1)).zip([&mut self.v, &mut self.before, &mut self.gone, &mut self.more]) { x.copy_from_slice(kept) }
             for (i, x) in which.iter().zip(x) { for l in 0..N { self.input(*i, l, *x) } }
             self.process();
-            let sums = &mut self.spare[s + 2 * b..];
-            for (sum, now) in sums.iter_mut().zip(self.states.iter().map(|s| &self.r[s.0 as usize]).chain(&self.told)) { for l in 0..N { sum[l] += share * now[l] } }
+            for (sum, now) in self.spare[sums..].iter_mut().zip(self.r[side.now..side.now + s].iter().chain(&self.told)) { for l in 0..N { sum[l] += share * now[l] } }
         }
-        let sums = &self.spare[s + 2 * b..];
-        for (i, (now, _)) in self.states.iter().enumerate() { self.r[*now as usize] = sums[i] }
-        self.told.copy_from_slice(&sums[s..s + o]);
+        self.r[side.now..side.now + s].copy_from_slice(&self.spare[sums..sums + s]);
+        self.told.copy_from_slice(&self.spare[sums + s..sums + s + o]);
     }
     /// Works out what the moving resistors touch.
     fn moved(&mut self) {
         self.dirty = false;
-        walk(&self.moved, &mut self.r);
+        self.go(3);
         for p in &self.parts { (self.r[p.slope as usize], self.r[p.rest as usize]) = ([0.0; N], [0.0; N]) }
         self.go(1);
         self.odd = self.odd();
@@ -665,66 +773,84 @@ impl<const N: usize> Steps<N> {
     /// Which voices have an odd number of divisors below 0.
     #[inline]
     fn odd(&self) -> [bool; N] {
-        self.divisors.iter().fold([false; N], |odd, d| { let d = &self.r[*d as usize]; std::array::from_fn(|l| odd[l] ^ (d[l] < 0.0)) })
+        self.r[self.side.divisors..self.side.end].iter().fold([0; N], |odd, d| std::array::from_fn(|l| odd[l] ^ d[l].to_bits())).map(|b: u64| b >> 63 == 1)
     }
     /// A straight line through every part, where it was.
     #[inline]
     fn bend(&mut self) {
-        let (r, v) = (self.r.as_flattened_mut(), self.v.as_flattened());
-        for (i, (b, v)) in self.bunches.iter().zip(v.as_chunks::<LANES>().0).enumerate() {
-            let [per, lo, hi] = &b.power;
-            let e: Lanes = exp(std::array::from_fn(|l| (v[l] * per[l]).max(lo[l]).min(hi[l])));
-            let size: Lanes = std::array::from_fn(|l| r[b.size[l] as usize]);
-            let (amps, slope): (Lanes, Lanes) = if b.diodes { (std::array::from_fn(|l| e[l] - 1.0), std::array::from_fn(|l| e[l] * per[l])) } else {
-                let (mut amps, mut slope) = ([0.0; LANES], [0.0; LANES]);
-                for l in 0..LANES {
-                    let at = i * LANES + l;
-                    let Some(p) = self.parts.get(at / N) else { break };
-                    (amps[l], slope[l]) = match p.curve { Curve::Mean(..) => p.curve.since(self.before[at / N][at % N], v[l], size[l]), curve => curve.at_power(v[l], e[l]) };
-                }
-                (amps, slope)
-            };
-            let slope: Lanes = std::array::from_fn(|l| size[l] * slope[l]);
-            let rest: Lanes = std::array::from_fn(|l| size[l] * amps[l] - slope[l] * v[l]);
-            for l in 0..LANES { (r[b.slope[l] as usize], r[b.rest[l] as usize]) = (slope[l], rest[l]) }
-        }
+        let side = self.side;
+        let n = side.slope * N;
+        let (size, r) = self.r.as_flattened_mut().split_at_mut(n);
+        let (slope, r) = r.split_at_mut(n);
+        let (size, slope, rest) = (size.as_chunks().0, slope.as_chunks_mut().0, r[..n].as_chunks_mut().0);
+        let v = self.v.as_flattened().as_chunks().0;
+        let [a, b, c] = self.kinds;
+        // a loop for each kind: what they have in common stays in the processor's registers
+        macro_rules! kind { ($range:expr, $at:expr) => { lines(&self.bunches[$range], [&v[$range], &size[$range]], [&mut slope[$range], &mut rest[$range]], $at) } }
+        kind!(..a, |_, b, v, _| b.diodes(v));
+        kind!(a..b, |_, b, v, _| b.pairs(v));
+        kind!(b..c, |_, b, v, _| b.bent(v));
+        kind!(c.., |i, _, v, size| {
+            let at: [(f64, f64); LANES] = std::array::from_fn(|l| {
+                let at = (c + i) * LANES + l;
+                let p = &self.parts[at / N];
+                if p.index.is_none() { (0.0, 0.0) } else { p.curve.since(self.before[at / N][at % N], v[l], size[l]) }
+            });
+            (at.map(|a| a.0), at.map(|a| a.1))
+        });
     }
-    /// Which voices have a part that moved, and moves those.
+    /// Which voices have a part that moved, and moves those; and whether there are none.
     #[inline]
-    fn compare(&mut self, going: &mut [bool; N], round: usize) {
-        let r = self.r.as_flattened();
+    fn compare(&mut self, going: &mut [bool; N]) -> bool {
+        const { assert!(LANES % N == 0 || N % LANES == 0, "every bunch has the same voices, or a voice's are all in others") }
+        let solved = self.r[self.side.solved..self.side.now].as_flattened().as_chunks::<LANES>().0;
         let v = self.v.as_flattened_mut().as_chunks_mut::<LANES>().0;
+        // how many bunches until the voices come round again
+        let turns = N.div_ceil(LANES);
         let mut there = [true; N];
-        for (i, (b, v)) in self.bunches.iter_mut().zip(&*v).enumerate() {
-            b.to = std::array::from_fn(|l| r[b.solved[l] as usize]);
-            let off: Lanes = std::array::from_fn(|l| (b.to[l] - v[l]).abs() * b.near[l]);
-            // so that what is no number is far
-            if N == 1 { there[0] &= off.iter().fold(0, |n, d| n + (*d <= 1.0) as u64) == LANES as u64 } else { for l in 0..LANES { there[(i * LANES + l) % N] &= off[l] <= 1.0 } }
+        for turn in 0..turns {
+            let mut far = [0u64; LANES];
+            for ((b, v), to) in self.bunches.iter().zip(&*v).zip(solved).skip(turn).step_by(turns) {
+                // so that what is no number is far
+                let near: [u64; LANES] = std::array::from_fn(|l| ((to[l] - v[l]).abs() * b.near[l] <= 1.0) as u64);
+                let still: [u64; LANES] = std::array::from_fn(|l| (to[l] <= b.still[l]) as u64 & (v[l] <= b.still[l]) as u64);
+                far = std::array::from_fn(|l| far[l] | ((near[l] | still[l]) ^ 1));
+            }
+            for l in 0..LANES { there[(turn * LANES + l) % N] &= far[l] == 0 }
         }
         for l in 0..N { going[l] &= !there[l] }
-        if *going == [false; N] { return }
-        for (i, (b, v)) in self.bunches.iter().zip(v).enumerate() {
-            // nearly always a part goes the whole way
-            let plain = |from: f64, to: f64, l: usize| ((to - from <= b.far[l]) | (to <= b.high[l])) & !((from < b.knee[l]) & (to > b.knee[l]));
-            if N == 1 && (0..LANES).fold(0, |n, l| n + plain(v[l], b.to[l], l) as u64) == LANES as u64 { *v = b.to; continue }
-            for l in (0..LANES).filter(|l| going[(i * LANES + l) % N]) {
-                let (from, to) = (v[l], b.to[l]);
-                v[l] = if plain(from, to, l) { to } else if from < b.knee[l] && to > b.knee[l] { b.knee[l] } else { self.parts[(i * LANES + l) / N].curve.step(from, to, round) };
-            }
+        if *going == [false; N] { return true }
+        let [a, b, _] = self.kinds;
+        for (i, ((bunch, v), to)) in self.bunches.iter().zip(v).zip(solved).enumerate() {
+            let goes: [bool; LANES] = std::array::from_fn(|l| going[(i * LANES + l) % N]);
+            let from = *v;
+            let to = if (a..b).contains(&i) {
+                // from one flat end of a pair to the other: see `Curve::step`
+                each(|l| if (from[l] * to[l] < 0.0) & ((to[l] - from[l]).abs() * bunch.power[0][l] > 2.0) { 0.0 } else { to[l] })
+            } else {
+                each(|l| if (from[l] < bunch.knee[l]) & (to[l] > bunch.knee[l]) { bunch.knee[l] } else { to[l] })
+            };
+            *v = each(|l| if goes[l] { to[l] } else { from[l] });
+            if i >= a { continue }
+            // nearly always a diode goes the whole way
+            let steep: [u64; LANES] = std::array::from_fn(|l| (to[l] - from[l] > bunch.far[l]) as u64 & (to[l] > bunch.high[l]) as u64);
+            if steep == [0; LANES] { continue }
+            for l in (0..LANES).filter(|l| goes[*l] && to[*l] != bunch.knee[*l]) { v[l] = self.parts[(i * LANES + l) / N].curve.step(from[l], to[l], 1) }
         }
+        false
     }
     /// Finds where one voice's parts come to rest, or false.
     #[cold]
     fn slowly(&mut self, voice: usize) -> bool {
         let r = &self.r;
         let at = |i: Reg| r[i as usize][voice];
-        for ((v, was), before) in self.slow.v.iter_mut().zip(&mut self.slow.was).zip(&self.before) { (*v, *was) = (before[voice], before[voice]) }
+        for ((v, was), at) in self.slow.v.iter_mut().zip(&mut self.slow.was).zip(&self.slow.slots) { let before = self.before[*at][voice]; (*v, *was) = (before, before) }
         let most = self.breath[voice].rounds();
         let whole = self.slow.fold(self.states.iter().map(|s| at(s.0)), self.inputs.iter().map(|x| at(*x)), at);
         let found = if whole { self.slow.solve(at, most) } else { None };
         // the quick rounds before are not counted while there is little left, or it would never get more
         self.breath[voice].spent(if most <= PATIENT { PATIENT } else { PATIENT + found.unwrap_or(most) });
-        for (v, found) in self.v.iter_mut().zip(&self.slow.v) { v[voice] = *found }
+        for (at, found) in self.slow.slots.iter().zip(&self.slow.v) { self.v[*at][voice] = *found }
         found.is_some()
     }
 }
@@ -811,7 +937,7 @@ fn walk<const N: usize>(steps: &[Step], r: &mut [[f64; N]]) {
 
 impl Slow {
     /// None if a node hangs on nothing but bending parts and moving resistors.
-    fn new(c: &Circuit, inputs: &[In], sizes: &[(Reg, bool)], sample_rate: f64) -> Option<Self> {
+    fn new(c: &Circuit, inputs: &[In], sizes: &[(Reg, bool)], parts: &[Part], sample_rate: f64) -> Option<Self> {
         let z = Linear::new(c, inputs, sample_rate)?;
         let (s, all) = (c.capacitors.len(), c.bends.len());
         let row = |i: usize, from: usize, n: usize| (from..from + n).map(|d| z.between(d, c.bends[i].across.0, c.bends[i].across.1)).collect::<Vec<f64>>();
@@ -823,6 +949,7 @@ impl Slow {
             by_part: (0..all).map(|i| row(i, s, all)).collect(),
             by_input: (0..all).map(|i| row(i, s + all, inputs.len())).collect(),
             moving: (0..all).filter(|i| sizes[*i].1).map(|i| (i, sizes[i].0)).collect(),
+            slots: bending.iter().map(|b| parts.iter().position(|p| p.index == Some(b.0)).expect("each has one")).collect(),
             bending,
             folded: vec![0.0; all * (b + 1)], a: vec![0.0; all * all],
             v: vec![0.0; b], was: vec![0.0; b], slope: vec![0.0; b], rest: vec![0.0; b], x: vec![0.0; b], m: vec![0.0; b * b],

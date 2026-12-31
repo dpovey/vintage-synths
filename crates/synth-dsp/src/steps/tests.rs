@@ -266,7 +266,7 @@ fn old_code_is_not_used() {
     let never: fn(&mut [[f64; 1]]) = |_| panic!("the code of another circuit");
     let (ins, outs) = ([In::Volts(input)], [Out::Volts(a, GROUND)]);
     for order in [&[][..], &[(0, 0), (1, 1)], &[(1, 1), (0, 0)], &[(5, 5), (6, 6)]] {
-        let (mut old, mut new) = (Steps::by(Written { mark: 1, order: order.to_vec().leak(), lists: [never; 3] }, &c, &ins, &outs, SR).unwrap(), Steps::<1>::new(&c, &ins, &outs, SR).unwrap());
+        let (mut old, mut new) = (Steps::by(Written { mark: 1, order: order.to_vec().leak(), lists: [never; 4] }, &c, &ins, &outs, SR).unwrap(), Steps::<1>::new(&c, &ins, &outs, SR).unwrap());
         assert!(!old.is_written());
         for i in 0..1000 {
             for s in [&mut old, &mut new] { s.input(0, 0, (i as f64 * 0.1).sin()); s.process() }
@@ -502,5 +502,46 @@ fn an_edge_counts_for_its_share_of_a_sample() {
         b.input(0, 0, 5.0 * x);
         b.process();
         assert_eq!(a.output(0), b.output(0));
+    }
+}
+
+/// Parts by the bunch, as the rounds work them out, against `Curve::at`: every kind but `Curve::Mean`, which has no other way.
+#[test]
+fn a_bunch_of_parts_is_as_each_by_itself() {
+    let bunch = |curve: Curve| {
+        let part = Part { curve, size: 0, slope: 0, rest: 0, solved: 0, knee: f64::INFINITY, index: Some(0) };
+        Bunch::all::<1>(&[part; LANES], &[[0.0]; LANES]).remove(0)
+    };
+    for curve in [Curve::Pair(0.0517), Curve::Diode(0.045), Curve::Diode(0.02585), Curve::Square(3.0), Curve::Square(-2.1), Curve::Limit(4.2)] {
+        let b = bunch(curve);
+        for i in -1500..1500 {
+            let v: Lanes = std::array::from_fn(|l| i as f64 * 4e-3 + l as f64 * 1e-3);
+            let (amps, slope) = match Kind::of(curve) { Kind::Diode => b.diodes(&v), Kind::Pair => b.pairs(&v), _ => b.bent(&v) };
+            for l in 0..LANES {
+                let (a, s) = curve.at(v[l]);
+                assert!((a - amps[l]).abs() <= 1e-12 * (1.0 + a.abs()) && (s - slope[l]).abs() <= 1e-12 * (1.0 / curve.volts() + s.abs()), "{curve:?} at {}: {a} {s}, {} {}", v[l], amps[l], slope[l]);
+            }
+        }
+        // what is no number stays none
+        let (v, size, mut slope, mut rest) = ([[f64::NAN; LANES]], [[1e-9; LANES]], [[0.0; LANES]], [[0.0; LANES]]);
+        lines(std::slice::from_ref(&b), [&v, &size], [&mut slope, &mut rest], |_, b, v, _| match Kind::of(curve) { Kind::Diode => b.diodes(v), Kind::Pair => b.pairs(v), _ => b.bent(v) });
+        assert!(rest[0].iter().all(|x| x.is_nan()), "{curve:?}: {rest:?}");
+    }
+}
+/// A part that is still may be left where it was: the line through it is off by no more than was asked for, wherever it was and goes below that.
+#[test]
+fn a_still_part_conducts_next_to_nothing() {
+    for (curve, size) in [(Curve::Diode(0.02585), 1e-14), (Curve::Diode(0.045), 2.5e-9), (Curve::Square(3.0), 1e-3), (Curve::Limit(4.2), 0.1)] {
+        for amperes in [1e-15, 1e-12] {
+            let still = curve.still(size, amperes);
+            assert!(still.is_finite());
+            for (from, to) in [(0.0, 0.0), (0.0, 10.0), (10.0, 0.0), (0.01, 0.0), (3.0, 1.0)] {
+                let (from, to) = (still - from, still - to);
+                let (a, s) = curve.at(from);
+                // a shut junction's own leak is in both, and no error
+                let off = size * (a + s * (to - from) - curve.at(to).0);
+                assert!(off.abs() <= 1.0001 * amperes, "{curve:?} {from} to {to}: off by {off:e} of {amperes:e}");
+            }
+        }
     }
 }

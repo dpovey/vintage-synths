@@ -78,9 +78,18 @@ impl Curve {
             _ => to,
         }
     }
-    /// When `step` surely goes the whole way: if it is no further than the first, or not up to more than the second.
+    /// Of a diode, when `step` surely goes the whole way: if it is no further than the first, or not up to more than the second.
     pub(crate) fn plain(self) -> [f64; 2] {
-        match self { Self::Diode(volts) => [2.0 * volts, 5.0 * volts], Self::Square(_) | Self::Swept => [f64::INFINITY; 2], _ => [f64::NEG_INFINITY; 2] }
+        match self { Self::Diode(volts) => [2.0 * volts, 5.0 * volts], _ => [f64::INFINITY; 2] }
+    }
+    /// As long as it stays below this, a straight line anywhere from there is off by no more than so many amperes, if it moves by less than 10 V.
+    pub(crate) fn still(self, size: f64, amperes: f64) -> f64 {
+        match self {
+            Self::Diode(volts) => volts * (amperes / (size.abs() * (1.0 + 10.0 / volts))).ln(),
+            Self::Square(more) => -more,
+            Self::Limit(volts) => volts * (1.0 - SOFT),
+            _ => f64::NEG_INFINITY,
+        }
     }
     /// How far a part may go in a sample and be expected to go on.
     #[inline]
@@ -102,16 +111,7 @@ impl Curve {
     }
     /// What its voltage is multiplied by, and kept between, before `at_power` wants e to that; all 0 if it wants none.
     pub(crate) fn power(self) -> [f64; 3] {
-        match self { Self::Pair(volts) => [2.0 / volts, -40.0, 40.0], Self::Diode(volts) => [1.0 / volts, -700.0, 80.0], _ => [0.0; 3] }
-    }
-    /// `at`, given e to its `power`: that takes most of the time, and `exp` does it for several parts at once.
-    #[inline]
-    pub(crate) fn at_power(self, v: f64, e: f64) -> (f64, f64) {
-        match self {
-            Self::Pair(volts) => { let t = (e - 1.0) / (e + 1.0); (t, (1.0 - t * t) * (1.0 / volts)) }
-            Self::Diode(volts) => (e - 1.0, e * (1.0 / volts)),
-            _ => self.at(v),
-        }
+        match self { Self::Pair(volts) => [2.0 / volts, -40.0, 40.0], Self::Diode(volts) => [1.0 / volts, -700.0, 80.0], Self::Square(more) => [1.0, more, 0.0], Self::Limit(volts) => [1.0 / (SOFT * volts), 1.0 - 1.0 / SOFT, 0.0], _ => [0.0; 3] }
     }
 }
 
@@ -172,20 +172,5 @@ mod tests {
                 }
             }
         }
-    }
-
-    #[test]
-    fn several_at_once_are_the_same() {
-        let at = |curve: Curve, v: f64| { let [per, lo, hi] = curve.power(); curve.at_power(v, exp([(v * per).clamp(lo, hi), 0.0])[0]) };
-        for curve in [Curve::Pair(0.0517), Curve::Diode(0.045), Curve::Diode(0.02585)] {
-            
-            for i in -4000..4000 {
-                let v = i as f64 * 1e-3;
-                let ((a, b), (c, d)) = (curve.at(v), at(curve, v));
-                assert!((a - c).abs() <= 1e-13 * (1.0 + a.abs()) && (b - d).abs() <= 1e-13 * (1.0 / curve.volts() + b.abs()), "{curve:?} at {v}: {a} {b}, {c:?} {d:?}");
-            }
-        }
-        let (amps, slope) = at(Curve::Diode(0.045), f64::NAN);
-        assert!(amps.is_nan() && slope.is_nan());
     }
 }
