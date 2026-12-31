@@ -124,7 +124,7 @@ impl<P: ClapPlugin> ProcessContext<P> for WrapperProcessContext<'_, P> {
     }
 
     fn set_latency_samples(&self, samples: u32) {
-        self.wrapper.set_latency_samples(samples)
+        self.wrapper.set_latency_samples_later(samples)
     }
 
     fn set_current_voice_capacity(&self, capacity: u32) {

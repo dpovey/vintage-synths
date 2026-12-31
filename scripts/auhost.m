@@ -406,6 +406,7 @@ int main(int c, char **v) { @autoreleasepool {
     NSString *a = @(v[i]);
 #define ARG (i + 1 < c ? v[++i] : (fprintf(stderr, "%s needs more\n", a.UTF8String), exit(2), ""))
     if ([a isEqual:@"info"]) {
+      CFRunLoopRunInMode(kCFRunLoopDefaultMode, .1, false);   // what the plug-in has to say it says from here
       AudioUnitParameterID q[MOST]; UInt32 n = ids(au, q); printf("%u parameters\n", n);
       for (UInt32 k = 0; k < n; k++) { AudioUnitParameterInfo f = pinfo(au, q[k]); printf("  %-14s %g..%g now %g\n", ((__bridge NSString *)f.cfNameString).UTF8String, f.minValue, f.maxValue, val(au, q[k])); }
       Float64 t; UInt32 z = sizeof t; CK(AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &t, &z)); printf("latency %.0f samples\ntold of another %d times\noutputs %u\n", t * SR, latencies, buses);

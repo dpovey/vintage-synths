@@ -1758,6 +1758,20 @@ impl<P: ClapPlugin> Wrapper<P> {
         }
     }
 
+    /// Patch (vintage-synths): the same while audio is processed. The host is always told later, even if it processes on its main
+    /// thread, because it may stop the plugin at once; and if the queue is full, the next call tries again.
+    pub fn set_latency_samples_later(&self, samples: u32) {
+        let old_latency = self.current_latency.swap(samples, Ordering::SeqCst);
+        if old_latency != samples {
+            if self.tasks.push(Task::LatencyChanged).is_ok() {
+                let host = &self.host_callback;
+                unsafe_clap_call! { host=>request_callback(&**host) };
+            } else {
+                self.current_latency.store(old_latency, Ordering::SeqCst);
+            }
+        }
+    }
+
     pub fn set_current_voice_capacity(&self, capacity: u32) {
         match P::CLAP_POLY_MODULATION_CONFIG {
             Some(config) => {

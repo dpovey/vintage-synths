@@ -315,7 +315,9 @@ fn the_first_note_is_like_the_tenth() {
 /// What the host is told is when a plain note rises: whoever changes the circuit sees here that it no longer fits.
 #[test]
 fn the_reported_latency_is_when_a_plain_note_is_heard() {
-    for sr in [44100.0, 48000.0, 96000.0] { for (note, square, cutoff, env_mod) in [(60, false, 1.0, 0.0), (72, false, 0.4, 0.8), (96, true, 0.6, 0.3)] {
+    for sr in [44100.0, 48000.0, 96000.0] { for (note, square, cutoff, env_mod) in [
+        (48, true, 0.5, 0.5), (60, false, 1.0, 0.0), (72, false, 0.4, 0.8), (84, true, 1.0, 0.0), (96, true, 0.6, 0.3),
+    ] {
         let p = Patch { square, env_mod, cutoff, ..patch() };
         let mut v = Voice::new(sr);
         run(&mut v, &p, 0.1);
@@ -332,7 +334,8 @@ fn the_reported_latency_is_when_a_plain_note_is_heard() {
         });
         let told = 1000.0 * v.latency(&p) / sr;
         println!("{sr} {note}: plain {plain:.1?} accent {accent:.1?} told {told:.1}");
-        assert!(plain[0] < told && told < plain[1] && plain[1] - plain[0] < 4.5, "{sr} {note}: {plain:?} {told}");
+        // half a millisecond is as close as a low note's cycles can tell
+        assert!(plain[0] < told && told < plain[1] + 0.5 && plain[1] - plain[0] < 4.5, "{sr} {note}: {plain:?} {told}");
         assert!((5.0..9.0).contains(&(plain[1] - accent[1])), "{sr} {note}: {plain:?} {accent:?}");
         assert!(v.latency(&Patch { reported: false, ..p }) < 20.0);
     } }
