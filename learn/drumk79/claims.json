@@ -1,0 +1,107 @@
+{
+ "made_from": "39fdba0b230623f0",
+ "line": {
+  "width": 3.8854,
+  "back": 1.9375
+ },
+ "bass": {
+  "volts": 11.213,
+  "decay": 114,
+  "hz": 58.188
+ },
+ "snare": {
+  "volts": 8.2287,
+  "decay": 104,
+  "hz": 256.13,
+  "low": -2.5518,
+  "noise": 129.71
+ },
+ "tom": {
+  "volts": 7.1198,
+  "decay": 169,
+  "start": 143.96,
+  "then": 142.9,
+  "late": 134.67
+ },
+ "conga": {
+  "volts": 6.9848,
+  "decay": 199,
+  "start": 153.1,
+  "then": 151.45,
+  "late": 136.85
+ },
+ "high": {
+  "volts": 3.8281,
+  "decay": 139,
+  "start": 192.46,
+  "then": 191.08,
+  "late": 183.88
+ },
+ "highConga": {
+  "volts": 4.2469,
+  "decay": 229,
+  "start": 246.74,
+  "then": 237.91,
+  "late": 205.25
+ },
+ "noise": {
+  "white": 0.59854,
+  "low": 0.11987
+ },
+ "rim": {
+  "volts": 7.9236,
+  "decay": 8,
+  "hz": 493.41
+ },
+ "claves": {
+  "volts": 4.7893,
+  "decay": 22,
+  "hz": 2304.3,
+  "first": 9
+ },
+ "ring": {
+  "o1": 272,
+  "o2": 8529,
+  "o3": 633,
+  "o4": 9073,
+  "o5": 1458,
+  "o6": 13500,
+  "o7": 731,
+  "o8": 3946,
+  "sum": 4677,
+  "less": 3215,
+  "misprint": 2243.3,
+  "slowest": 6713.2,
+  "fastest": 10095
+ },
+ "bell": {
+  "volts": 0.84975,
+  "decay": 104
+ },
+ "cymbal": {
+  "volts": 1.1019,
+  "decay": 154
+ },
+ "closed": {
+  "volts": 3.4584,
+  "decay": 74
+ },
+ "open": {
+  "volts": 3.5867,
+  "decay": 234
+ },
+ "latch": {
+  "off": 9.2683,
+  "on": 5.6454,
+  "other": 6.7584
+ },
+ "stop": {
+  "after": 125.56,
+  "down": 45.691
+ },
+ "mixer": {
+  "bass": 1.8531,
+  "least": 0.58929,
+  "most": 15
+ }
+}
