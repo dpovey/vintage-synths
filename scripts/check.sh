@@ -262,7 +262,7 @@ exec 8>&-; wait $pid
 through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
 units() { scripts/tests.py $crates; }
 reads() { scripts/choose.py --audit && scripts/choose_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
-tools() { scripts/public_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; scripts/articles_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
+tools() { local t; for t in public articles tested; do scripts/${t}_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; done; }
 site() { site/build.py --check; }
 fxmatch() { command -v ngspice > /dev/null && command -v uv > /dev/null || { skip "fxmatch: brew install ngspice uv"; return; }; turn $one scripts/fxmatch_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
 # what a run on GitHub must not leave out is there, or it fails
