@@ -97,7 +97,7 @@ It starts each night if `main` has changed and its last tests passed, or by hand
    If you publish the third, the release is 0.4.3: gaps are harmless. Numbers from 100 up stay for local installs, so the build stops at 99.
    A script sets the number in the build's own copy of `Cargo.toml` and `Cargo.lock`. The source at the tag goes on saying 0.4.0, and the script makes the same build from it.
 2. **It is built** on a Mac and a Windows computer, from the same commit.
-3. **A separate job signs and notarises the two for the Mac.** It compiles nothing and runs no library's code. Windows stays unsigned until SignPath has accepted us.
+3. **A separate job signs and notarises the two for the Mac.** It compiles nothing and runs no library's code. Another job signs for Windows, once there is [a certificate](packaging.md#the-certificate-to-buy).
 4. **The finished files are checked,** in jobs without the keys, since signing changes them. Each Mac installer is checked on a Mac with its own processor. `ids.py` fails if a saved project would lose its synth. `same_sound.py` compares each patch with the last release's published Audio Units, played on the same computer.
    A different sound doesn't stop the build; the patches that changed are listed in the draft.
 5. **The three files go into a draft release,** with the notes, the checksums, the list of changed sounds and the last release's download counts. [Only people who can push](https://docs.github.com/en/rest/releases/releases) see drafts in the list. The newest three stay, so the one you are trying doesn't vanish overnight.
@@ -125,8 +125,6 @@ It runs on `main` and is told the tag. GitHub lets only `main` publish our websi
 
 **When a release turns out bad:** put the last version back in `site.json`, which rebuilds the website from that tag. Then fix the fault on `main` and publish the next build. That build has everything merged since, so "only the last number rises for a repair" no longer holds.
 
-**Later, one more press:** SignPath wants [each release approved by hand](https://signpath.org/terms.html). It comes before you try the build, since signing changes the file.
-
 ## Where the signing keys live
 
 Decided on 31 Dec 2026: on GitHub, as a second pair. They are needed at step 5.
@@ -142,8 +140,9 @@ If on GitHub:
 
 - **Give it a pair of certificates of its own.** Revoking those leaves everything signed on the Mac working.
 - **It needs a notary key as well,** also its own. If that leaks, revoke it in App Store Connect; released installers don't depend on it.
-- Keep them in a GitHub environment that [only `main` can use](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments), and only the signing job names it.
-- That job uses GitHub's own actions only, fixed to exact versions, and [a temporary keychain](https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/sign-xcode-applications).
+- Keep them in a GitHub environment that [only `main` can use](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments), and only the signing job names it. The Windows secret has another, so neither job can reach the other's keys.
+- The Windows job also installs Certum's program, whose checksum is fixed.
+- The Mac job uses GitHub's own actions only, fixed to exact versions, and [a temporary keychain](https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/sign-xcode-applications).
 
 GitHub could also start jobs on our own Mac, but advises that this ["should almost never be used for public repositories"](https://docs.github.com/en/actions/reference/security/secure-use).
 
@@ -176,3 +175,5 @@ Steps 1 to 3 don't need the others: the next release can be small even if it is 
 Nothing now: steps 1 and 2 were approved on 31 Dec 2026.
 
 Before step 5, the Apple account's holder makes the second pair of certificates and a notary key: [steps 1 to 7](releasing.md#once-the-mac-certificates) again. They then go into GitHub's settings.
+
+The Windows certificate is to be bought from [Certum](packaging.md#the-certificate-to-buy). Its sign-in secret goes into GitHub's settings too, in an environment of its own.

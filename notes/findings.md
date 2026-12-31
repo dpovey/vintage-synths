@@ -50,6 +50,10 @@ and three effects.
   goes over 0.3.0 and over itself, for everyone and for one user: 63 bundles, no CLAP and none of 0.3.0's records left, Mono-R82 passes auval, and the
   uninstaller leaves nothing. The Apple silicon one refuses the Intel Mac. No host was opened and nobody listened. Evidence:
   `scripts/release/mac/try.sh`, `.github/workflows/mac-installers.yml`. Affects: the Mac installers, support for Intel.
+- **F-640** (2026-12-31, measured, on others' files) Certum's €49 certificate for open source can sign on GitHub without a person: Maktaba 0.3.212's installer,
+  published by its workflow on 30 Dec 2026, carries one, valid for 365 days, and shows the holder's name, town, state and country, but no street or email. Its projects
+  calculate the sign-in code from a stored secret, which Certum doesn't document. We have not tried it. Narrows F-82 to which option fits. Evidence:
+  `notes/packaging.md` (The certificate to buy). Affects: signing for Windows.
 - **F-619** (2026-12-31, estimate) CLAP can go from the installers without losing a program: each one in `notes/packaging.md` that
   takes CLAP takes VST3 too. Projects saved with a CLAP version lose their synth. That is read from the makers' pages and our
   wrapper, not tried. Affects: the formats we ship.

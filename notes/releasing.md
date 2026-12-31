@@ -77,5 +77,5 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
 
 The text is in the [release notes](release-0.3.0.md#windows).
 
-Once SignPath has accepted the project and the files are signed, it changes: Windows then names SignPath Foundation as the publisher, and can still warn until enough people have
-installed that version.
+Once the files are signed, it changes: Windows then shows "Open Source Developer" and the maintainer's name. It can still warn until enough people have installed
+files with that certificate.
