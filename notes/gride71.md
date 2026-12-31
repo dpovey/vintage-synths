@@ -23,7 +23,7 @@ Each makes a ramp between the two voltages at which a switch turns over. One tra
 In oscillators 2 and 3 SHAPE moves that place, and another transistor makes the square of the same voltage. In oscillator 1 a row of diodes rounds the folded ramp to a sine, and SHAPE pushes it off the middle.
 
 Two small capacitors come after the ramp: C62, 1 nF across the sine's diodes, and C66, 330 pF in the amplifier before the fold in oscillators 2 and 3, which is left out. So a test solves the circuits once, for 65 places of SHAPE and every height of the ramp, and the plug-in plays from the table that it writes, `plugins/gride71/src/oscillators_table.rs`. C62 is solved for every sample.
-An independent simulation of the whole oscillators in ngspice (`scripts/vcs3_oscillator_circuit.py`) gives the same first three harmonics and steady voltage to 0.04 V at 262 Hz and, for oscillator 3, at 20 Hz ([F-820](findings.md#grid-e71-based-on-the-ems-synthi-a)).
+An independent simulation of the whole oscillators in ngspice (`scripts/vcs3_oscillator_circuit.py`) gives the same first three harmonics and steady voltage to 0.05 V at 262 Hz and, for oscillator 3, at 20 Hz ([F-820](findings.md#grid-e71-based-on-the-ems-synthi-a)).
 
 Volts at the level knobs, from that simulation, lowest / highest / mean:
 
@@ -44,7 +44,7 @@ Oscillator 1's saw goes from −2.0 to 3.0 V and both squares from −2.6 to 2.3
 - **High sines are a little softer:** C62 takes 1 dB off the first harmonic at 5 kHz.
 
 **Assumed, because the sheet doesn't say:** current gains of 200; PR17 at 3.5 kΩ, where the sine is purest at SHAPE 5; and that R227, 27 kΩ, has a resistor across it that makes it 18.3 kΩ, where oscillator 2's triangle is even at SHAPE 5. [Hinton](http://www.hinton-instruments.co.uk/ems/essential.html) names R227 among the resistors to pad for that. Without one, the triangle would be even elsewhere on the dial. Oscillator 3 plays as it is drawn, even at SHAPE 4.7; EMS allows half a division.
-**Left out:** C66, and the time that the ramp takes to fall, so high notes of oscillators 2 and 3 are a little brighter than the circuit's. At 5 kHz the triangle's first harmonic is up to 0.4 dB stronger, and at SHAPE 5 its second is 0.03 V for 0.10. The ramp falls at once here. In ngspice that takes 0.5 µs in oscillators 1 and 2, and some 20 µs in oscillator 3.
+**Left out:** C66, and the time that the ramp takes to fall, so high notes of oscillators 2 and 3 differ a little from the circuit's. At 5 kHz the triangle's first harmonic is up to 0.4 dB stronger, and at SHAPE 5 its second is 0.03 V for 0.10. The ramp falls at once here. In ngspice that takes 0.5 µs in oscillators 1 and 2, and some 20 µs in oscillator 3.
 
 ## The filter, part by part
 

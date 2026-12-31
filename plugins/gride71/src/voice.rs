@@ -313,6 +313,8 @@ impl Voice {
         ];
         let mut volts = self.volts;
         for (row, hz, middle) in middles { if hz > SLOW_HZ { volts[row as usize] = middle } }
+        let dry = self.grid.sum(J::reverb_in, &volts) * (1.0 - (k.mix + self.at(J::mix_cv) / 4.0).clamp(0.0, 1.0));
+        volts[J::reverb as usize] = SHAPER_OUT * overload(dry * k.reverb);
         self.held = [J::env_in, J::ch1, J::ch2].map(|c| self.grid.sum(c, &volts));
     }
     #[inline]
@@ -337,6 +339,12 @@ impl Voice {
         // the slowest oscillator first, since it is the one that moves the others
         let step = |v: &Self, i: usize, c: J| k.hz[i] * (v.at(c) / PER_OCTAVE[i]).clamp(-14.0, 14.0).exp2() / sr;
         let dt3 = step(self, 2, J::osc3_freq);
+        // what they put out is a step old, and there was none before
+        if self.fresh {
+            self.three.waves(dt3, k.shape[2]);
+            self.two.waves(0.0, k.shape[1]);
+            self.one.waves(0.0, k.shape[0]);
+        }
         let [triangle, square] = self.three.waves(dt3, k.shape[2]);
         self.put(J::osc3_sq, square * k.levels[2][0], MOST);
         self.put(J::osc3_ramp, triangle * k.levels[2][1], MOST);

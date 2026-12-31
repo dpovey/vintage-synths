@@ -367,6 +367,18 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn the_square_follows_shape_when_it_jumps() {
+        for hz in [262.0, 1047.0, 4187.0] { for (from, to) in [(0.0, 1.0), (1.0, 0.0), (0.05, 0.95), (0.0, 0.9), (0.3, 0.7)] {
+            let mean = |o: &mut Other| (0..9600).map(|_| o.waves(hz / 96000.0, to)[1]).sum::<f32>() / 9600.0;
+            let (mut jumps, mut stays) = (Other::second(0.0), Other::second(0.0));
+            for _ in 0..1000 { jumps.waves(hz / 96000.0, from); stays.waves(hz / 96000.0, to); }
+            // a cycle of 262 Hz to get there
+            for _ in 0..400 { jumps.waves(hz / 96000.0, to); }
+            let (a, b) = (mean(&mut jumps), mean(&mut stays));
+            assert!((a - b).abs() < 0.06, "{from} to {to} at {hz} Hz: {a} V for {b}");
+        } }
+    }
     /// C62 takes a high sine's edge off: ngspice's first two harmonics at 5 kHz.
     #[test]
     fn a_high_sine_is_softer() {

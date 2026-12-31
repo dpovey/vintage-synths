@@ -195,9 +195,10 @@ fn steady_volts_stop_at_the_envelope_shaper_and_the_channels() {
 
 #[test]
 fn a_low_first_note_is_whole_from_the_start() {
-    for (pins, row) in [("osc1 > ch1, key_pitch > osc1_freq red", J::out1), ("osc1 > env_in, key_pitch > osc1_freq red", J::envelope), ("osc3_ramp > ch1", J::out1)] {
+    for (pins, row) in [("osc1 > ch1, key_pitch > osc1_freq red", J::out1), ("osc1 > env_in, key_pitch > osc1_freq red", J::envelope), ("osc3_ramp > ch1", J::out1), ("osc3_ramp > reverb_in, reverb > ch1", J::out1)] {
         for shape in [0.2, 0.5, 0.8] {
-            let p = Patch { shape: [shape; 3], attack: Secs(0.002), on: Secs(2.0), ..plain() };
+            // only what goes past the springs, and not so loud that it is squashed
+            let p = Patch { shape: [shape; 3], attack: Secs(0.002), on: Secs(2.0), mix: 0.0, reverb: 0.2, ..plain() };
             let y = volts(&p, pins, row, 31, 2.0, 1.0);
             // a cycle of 49 Hz, or of oscillator 3's 63
             let cycle = (SR / if pins.starts_with("osc3") { oscillator_hz(2, 8.0) } else { 49.0 }) as usize;
@@ -206,6 +207,15 @@ fn a_low_first_note_is_whole_from_the_start() {
             near(mean(first), mean(late), 0.05 * swing(late));
             near(swing(first) / swing(late), 1.0, 0.1);
         }
+    }
+}
+
+#[test]
+fn a_slow_oscillator_starts_without_a_step() {
+    for (levels, row) in [([1.0, 0.0], "osc3_sq"), ([0.0, 1.0], "osc3_ramp")] {
+        let p = Patch { freq: [6.0, 6.0, 4.0], levels: [levels; 3], ..plain() };
+        let y = volts(&p, &format!("{row} > ch1"), J::out1, 60, 1.0, 0.002);
+        assert!(y.iter().all(|y| y.abs() < 0.15), "{row}: {:?}", ends(&y));
     }
 }
 
