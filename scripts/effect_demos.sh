@@ -45,6 +45,19 @@ host Phase-Cm74 aufx:Ph74 set Output=0 feed $W/explosion.wav run 5.4 \
   set Fault=1 feed $W/explosion.wav run 5.4 wav $W/phase.wav
 keep $W/phase.wav phasecm74-explosion
 
+# A real guitar for the pedals: demo/guitar-chords.wav stays clean, demo/guitar-lead.wav is overdriven, each without the pedal and then with it. The amplifier (scripts/guitar.py) comes after
+# the pedal. guitar NAME CHORDS LEAD DB: the pedal's two sounds, and by how much its Level took them down, which the amplifier gives back
+guitar() { local n=$1 k p=(); shift
+  for k in demo/guitar-chords.wav:0 $1:$3; do p+=($W/$n-clean${#p}.wav); uv run -q scripts/guitar.py amp ${k%:*} $p[-1] --gain $(( 2 + ${k##*:} )); done
+  for k in demo/guitar-lead.wav:0 $2:$3; do p+=($W/$n-driven${#p}.wav); uv run -q scripts/guitar.py amp ${k%:*} $p[-1] --drive $(( 28 + ${k##*:} )) --gain -9; done
+  python3 - $W/$n.wav $p <<'P'
+import sys, wave
+with wave.open(sys.argv[1], "wb") as w:
+    w.setparams((2, 2, 48000, 0, "NONE", ""))
+    for f in sys.argv[2:]: w.writeframes(wave.open(f).readframes(8 * 48000).ljust(8 * 48000 * 4, b"\0"))
+P
+  keep $W/$n.wav $n; }
+
 # Phase-Se68: the plucked string of target/sounds as it is, in CHORUS at 1.3 Hz and in VIBRATO at 4.5 Hz; then the three chords as they are, and in CHORUS at its slowest. The website cuts it into equal parts
 python3 -c 'import sys; sys.path.insert(0, "scripts"); from sounds import sound; sound("guitar")'
 host Chorus-R82 aufx:Ch82 set Chorus=0 feed target/sounds/guitar.wav run 6.6 wav $W/string.wav
@@ -59,11 +72,14 @@ with wave.open(sys.argv[1], "wb") as w:
     for f in sys.argv[2:]: w.writeframes(wave.open(f).readframes(10**9))
 P
 keep $W/throb.wav phasese68-settings
+# the guitar, in CHORUS at 1.3 Hz
+for n in chords lead; do host Phase-Se68 aufx:Ps68 set Intensity=0.85 set Speed=0.253 feed demo/guitar-$n.wav run 8 wav $W/throb-$n.wav; done
+guitar phasese68-guitar $W/throb-{chords,lead}.wav 0
 
 # Wah-Du82: the plucked string as it is, with the pedal rocked slowly, rocked twice a second, and left at 45 %; then the three chords as they are and rocked slowly. The website cuts it into equal parts
 rock() { python3 -c 'import math, sys
 turn, low, high = map(float, sys.argv[1:])
-for i in range(330): print("set", f"Pedal={low + (high - low) * (0.5 - 0.5 * math.cos(2 * math.pi * i * 0.02 / turn)):.3f}", "run", ".02")' $@; }
+for i in range(375): print("set", f"Pedal={low + (high - low) * (0.5 - 0.5 * math.cos(2 * math.pi * i * 1024 / 48000 / turn)):.3f}", "run", ".021")' $@; }   # the host runs whole blocks of 1024
 host Wah-Du82 aufx:Wd82 set Pedal=0 set Level=0.67 feed target/sounds/guitar.wav ${=$(rock 3.3 0 1)} wav $W/wah1.wav >/dev/null
 host Wah-Du82 aufx:Wd82 set Pedal=0.1 set Level=0.67 feed target/sounds/guitar.wav ${=$(rock .5 .1 .8)} wav $W/wah2.wav >/dev/null
 host Wah-Du82 aufx:Wd82 set Pedal=0.45 set Level=0.67 feed target/sounds/guitar.wav run 6.6 wav $W/wah3.wav
@@ -76,6 +92,10 @@ with wave.open(sys.argv[1], "wb") as w:
         r = wave.open(f); w.writeframes(r.readframes(int(6.6 * 48000)).ljust(int(6.6 * 48000) * 4, b"\0"))
 P
 keep $W/wah.wav wahdu82-foot
+# the guitar: the foot goes down and up once a beat under the chords, and once in two beats under the lead
+host Wah-Du82 aufx:Wd82 set Pedal=0 set Level=0.6 feed demo/guitar-chords.wav ${=$(rock .667 0 .9)} wav $W/wah-chords.wav >/dev/null
+host Wah-Du82 aufx:Wd82 set Pedal=0.1 set Level=0.6 feed demo/guitar-lead.wav ${=$(rock 1.091 .1 1)} wav $W/wah-lead.wav >/dev/null
+guitar wahdu82-guitar $W/wah-{chords,lead}.wav 6
 
 # Tape-70: a bass phrase from Mono-R82, two bars at 120 bpm, and the "gulp" before its notes. It is recorded and turned round, played into
 # our reverb, and that is recorded and turned round again; then it is set 40 ms early against the dry phrase.

@@ -25,6 +25,7 @@ auval -v aufx Ch82 Dpvy               # for an effect, and for the inserts of Ta
 auval -v aumf Tk77 Dpvy               # for Talk-E77 itself, and Talk-E76 (Tk76)
 scripts/demo.py --reel polys78         # record a synth's patches into demo/; without a name, every synth's
 scripts/effect_demos.sh               # render the effects', the vocoders' and Mono-K78 Insert's demos into demo/
+scripts/guitar.py -h                  # the guitar and the amplifier in the pedals' demos
 scripts/pictures.py polys78            # photograph a panel into demo/ and demo/small/; without a name, all of them
 scripts/same_sound.py target/bundle OUT.txt   # a digest of every patch's sound: run before and after a change, and diff the two
 scripts/cycles.py BEFORE target/bundle polys78 # CPU of a synth in two builds; BEFORE is a copy of target/bundle from before the change
