@@ -10,9 +10,11 @@ umask 022
 place() { case "$1" in App/*) echo "$here/${1#App/}" ;; *) echo "$at/Library/Audio/Plug-Ins/$1" ;; esac; }
 # after a run that was cut off, this one or an earlier: what was moved out of the way and not replaced goes back
 clear() {
+  # only what this script itself put there: not a folder that another user made for an administrator's run to pick up
+  if [ ! -O "$old" ] || [ -L "$old" ]; then rm -rf "$old"; fi
   for was in "$old"/App/* "$old"/Components/* "$old"/VST3/*; do
     [ -e "$was" ] || continue
-    to=$(place "${was#"$old/"}"); [ -e "$to" ] || mv "$was" "$to" || { echo "$to is in $old" >&2; rm -rf "$here/.chosen" "$new"; return 1; }
+    to=$(place "${was#"$old/"}"); [ -e "$to" ] || { mkdir -p "$(dirname "$to")" && mv "$was" "$to"; } || { echo "$to is in $old" >&2; rm -rf "$here/.chosen" "$new"; return 1; }
   done
   rm -rf "$here/.chosen" "$new" "$old"
 }
@@ -25,15 +27,15 @@ mkdir -p "$new" "$old" || exit 1
 if [ -s "$new/$wanted" ]; then
   /usr/bin/tar -x -p -o -f "$archive" -C "$new" -T "$new/$wanted" || { echo "the files could not be unpacked; the version that was here stays" >&2; exit 1; }
   while IFS= read -r one; do [ -f "$new/$one/Contents/Info.plist" ] || { echo "$one is not in the archive" >&2; exit 1; }; done < "$new/$wanted"
+  # The list comes first, so that a run that is cut off leaves nothing unlisted; the uninstaller skips what isn't there. It is
+  # a new file in the old one's place, which everyone can read: the uninstaller starts without an administrator's rights. A link there isn't followed
+  { [ -L "$list" ] || cat "$list" 2>/dev/null; cat "$new/$wanted" 2>/dev/null; } | sort -u > "$new/.list" && mv -f "$new/.list" "$list" || { echo "could not write $list" >&2; exit 1; }
   failed=0
   while IFS= read -r one; do
     to=$(place "$one"); mkdir -p "$(dirname "$to")" "$(dirname "$old/$one")"
     if { [ -e "$to" ] || [ -L "$to" ]; } && ! mv "$to" "$old/$one"; then echo "could not replace $to" >&2; failed=1; continue; fi
-    if mv "$new/$one" "$to"; then echo "$one" >> "$new/.done"
-    else echo "could not install $to" >&2; failed=1; rm -rf "$to"; fi   # clear puts the old one back
+    mv "$new/$one" "$to" || { echo "could not install $to" >&2; failed=1; rm -rf "$to"; }   # clear puts the old one back
   done < "$new/$wanted"
-  # a new file in its place, which everyone can read: the uninstaller starts without an administrator's rights. A link there isn't followed
-  { [ -L "$list" ] || cat "$list" 2>/dev/null; cat "$new/.done" 2>/dev/null; } | sort -u > "$new/.list" && mv -f "$new/.list" "$list" || { echo "could not write $list" >&2; exit 1; }
   [ "$failed" = 0 ] || exit 1
 fi
 

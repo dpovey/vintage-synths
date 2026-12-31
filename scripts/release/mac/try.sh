@@ -24,7 +24,7 @@ round() {
     [[ -z "$(records "$at" | grep -vE '\.(pick\..*|common)$')" ]] && ok "$who, time $n: the records of 0.3.0 are gone" || fail "$who: left of 0.3.0's records: $(records "$at" | grep -v pick)"
     [[ -z "$(print "$at/Applications/Vintage Synths"/.*(N))" ]] || fail "$who: left over: $(ls -A "$at/Applications/Vintage Synths")"
   done
-  auval -v aumu Mo82 Dpvy > auval.txt 2>&1 && ok "$who: Apple's validator opens Mono-R82" || echo "     $who: auval: $(tail -2 auval.txt)"
+  auval -v aumu Mo82 Dpvy > auval.txt 2>&1 && ok "$who: Apple's validator opens Mono-R82" || fail "$who: auval: $(tail -2 auval.txt)"
   "$at/Applications/Vintage Synths/Uninstall.command" --yes > un.txt 2>&1 || fail "$who: the uninstaller: $(tail -2 un.txt)"
   [[ -z "$(ours "$at")$(records "$at")" && ! -e "$at/Applications/Vintage Synths" ]] && ok "$who: the uninstaller leaves nothing" || fail "$who: left behind: $(ours "$at" | head -3) $(records "$at" | head -3)"
 }
