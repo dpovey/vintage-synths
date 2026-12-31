@@ -376,3 +376,11 @@ fn the_slap_softens_the_stroke() {
     // calculated: -2.4 V after 5 us
     assert!((conga + 2.4).abs() < 0.15 && tom < -4.0);
 }
+
+/// The snare drum's circuit and the congas': the code of one conga is the other's, whose resistors are others.
+#[test]
+fn the_code_is_that_of_the_circuits() {
+    use synth_dsp::bench::code_is_current;
+    code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/kit/wires_code.rs"), "kit.rs", |rate| Wires::new(rate as f32).net);
+    for high in [false, true] { code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/kit/slap_code.rs"), "kit.rs", |rate| Tom::new(high, rate as f32).slap.net) }
+}
