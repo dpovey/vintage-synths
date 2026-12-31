@@ -5,7 +5,7 @@ A filter for any track that moves by itself: each note opens it as far as it is 
 ![Filter-Ma74's panel: a wide black box with a white frame, a foot switch between two fields of coloured bars, and a white column with two knobs and a slide switch; below the box, four small knobs](../../demo/filterma74.png)
 
 [demo/filterma74-guitar.m4a](../../demo/filterma74-guitar.m4a) is an electric guitar, 8 seconds each: chords without the pedal and then with S/H in eighths, through a clean amplifier; then a lead without it and with FILTER, through an overdriven one.
-[demo/filterma74-settings.m4a](../../demo/filterma74-settings.m4a) has a plucked string as it is, and with FILTER RANGE at 15, 40 and 100 %; then three chords as they are, with S/H at its own speed, and with S/H in eighths.
+[demo/filterma74-settings.m4a](../../demo/filterma74-settings.m4a) has a plucked string as it is, and with FILTER RANGE at 10, 30 and 60 %, the last with LEVEL turned up; then three chords as they are, with S/H at its own speed, and with S/H in eighths.
 Not tried in Logic yet.
 
 ## Controls

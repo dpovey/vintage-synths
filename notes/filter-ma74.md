@@ -69,7 +69,7 @@ What these change in the filter is little: `scripts/hold_circuit.py doubts` has 
 |---|---|---|
 | Mono or stereo? | two sound paths, moved by one envelope and one clock | with an envelope each, the picture would lean to and fro. The original is mono |
 | What does the envelope hear? | the mean of both sides | as if they had been mixed into the original |
-| A model of the CA3080 | a pair of transistors, and mirrors that lose nothing | with the chip's eleven transistors in ngspice the peak is 3.5 to 5 % higher and as narrow. The same for both of its chips' currents, so it is a matter of where the filter stands, under a semitone |
+| A model of the CA3080 | a pair of transistors, and mirrors that lose nothing | with the chip's eleven transistors in ngspice the peak is 3.5 to 5 % higher, less than a semitone, and as high and as narrow |
 | How often is what moves the filter worked out? | once a sample; the filter glides from one to the next | against four times as often, it is at most 2 cents apart for tones of 110 and 440 Hz at 0.3 V, and 98 cents at the start of a 3 kHz tone at full scale |
 | Can the clock follow the song? | yes, SONG SYNC, off at first | ours. The chips step on the beat; while the song stands still, its tempo goes on |
 | The changes that builders make | left out: no DECAY, ATTACK or RESONANCE | the original has none of them |
