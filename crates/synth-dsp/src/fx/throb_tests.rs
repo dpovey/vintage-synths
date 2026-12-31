@@ -1,5 +1,5 @@
 use super::*;
-use crate::steps::Steps;
+use crate::{bench, steps::Steps};
 use std::f64::consts::TAU;
 
 /// The ends of the sensors' ranges and their means, as the paper measured them: its table 1.
@@ -47,16 +47,14 @@ fn notches_from(lowest: f32, sr: f32, ohms: [f32; 4]) -> Vec<(f32, f32)> {
     (6..y.len() - 6).filter(|i| y[*i] < -6.0 && y[i - 6..i + 7].iter().all(|x| *x >= y[*i])).map(|i| (at(i as i32), y[i])).collect()
 }
 
-/// The circuit at double 48 kHz with a tone in it: volts of its first three harmonics over the last 0.5 s, its sensors at these resistances.
+/// The circuit at double 48 kHz with a tone in it: volts of its first three harmonics, its sensors at these resistances.
 fn tone(ohms: [f32; 4], vibrato: usize, volts: f64, hz: f64) -> [f32; 3] {
-    const SR: f64 = 96_000.0;
-    let mut path = Path::new(SR);
+    let mut path = Path::new(96_000.0);
     path.sensors(Throb::conducted(ohms));
     path.switch(vibrato as f64);
-    let out: Vec<f32> = (0..(4.5 * SR) as usize).map(|i| path.process([volts * (TAU * hz * i as f64 / SR).sin(); 2])[vibrato][0] as f32).collect();
+    let harmonics = bench::harmonics(96_000.0, hz, volts, 4.0, |x| path.process([x; 2])[vibrato][0]);
     assert_eq!(path.troubles()[1], 0);
-    let last = &out[4 * SR as usize..];
-    [1.0, 2.0, 3.0].map(|n| 10f32.powf(level(last, SR as f32, n * hz as f32) / 20.0) * 2.0 / last.len() as f32)
+    harmonics.map(|x| x as f32)
 }
 /// `scripts/vibe_circuit.py` has the same circuit in ngspice, which shares no code with ours: these numbers are its `levels` and `harmonics`.
 #[test]
@@ -90,15 +88,16 @@ fn it_is_the_circuit_that_ngspice_has() {
 /// `throb_written.rs` is the circuit's list of sums as code. After a change to the circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp the_code_is`.
 #[test]
 fn the_code_is_that_of_the_circuit() {
-    let path = Path::new(96_000.0);
-    let code = format!("//! Made by `the_code_is_that_of_the_circuit` in `throb_tests.rs`: change `throb_circuit.rs` instead.\nuse crate::steps::{{Written, sums::*}};\n\n{}", path.steps.write());
-    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/throb_written.rs");
-    if std::env::var_os("WRITE").is_some() { return std::fs::write(file, code).unwrap() }
-    assert!(std::fs::read_to_string(file).unwrap().replace('\r', "") == code, "throb_written.rs is old");
-    // no sample rate has to go by the slow lists
-    for rate in [22_050.0, 32_000.0, 44_100.0, 48_000.0, 88_200.0, 96_000.0, 176_400.0, 192_000.0, 384_000.0] {
-        assert!(Path::new(2.0 * rate).steps.is_written(), "{rate}");
-    }
+    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/throb_written.rs"), "throb_circuit.rs", |rate| Path::new(rate).steps);
+}
+/// `scripts/vibe_circuit.py wiring` asks for these, and compares them with its own.
+#[test]
+fn netlist_of_the_sound_path() {
+    bench::hand_over(&Path::netlist(MEAN));
+}
+#[test]
+fn netlist_of_the_oscillator() {
+    bench::hand_over(&oscillator::netlist());
 }
 /// The code and the lists say the same to the last bit, also when overdriven. Opening transistors at once changes no more than the rounds leave open; in
 /// noise it is what finds every sample.

@@ -85,12 +85,14 @@ impl Circuit {
     }
     /// `amperes`: its saturation current. `volts`: for each factor e.
     pub fn diode(&mut self, anode: Node, cathode: Node, amperes: f64, volts: f64) -> Which {
+        self.known.push(("diode", vec![anode, cathode], format!("is={amperes:.7e} n={:.7}", volts / 0.02585)));
         self.bend(Curve::Diode(volts), (anode, cathode), vec![(anode, cathode, 1.0)], amperes)
     }
     /// An NPN transistor as a whole, for one that shuts or is pulled down as far as it goes (Ebers and Moll's equations). `amperes`: its saturation
     /// current; `gain`: collector for base current, and `reverse` the same with the transistor the wrong way round. Its two junctions are two parts.
     pub fn npn(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64, reverse: f64) -> [Which; 2] {
         const VT: f64 = 0.02585;
+        self.known.push(("npn", vec![collector, base, emitter], format!("is={amperes:.7e} bf={gain}")));
         [
             self.bend(Curve::Diode(VT), (base, emitter), vec![(collector, emitter, 1.0), (base, emitter, 1.0 / gain)], amperes),
             self.bend(Curve::Diode(VT), (base, collector), vec![(emitter, collector, 1.0), (base, collector, 1.0 / reverse)], amperes),
@@ -98,11 +100,13 @@ impl Circuit {
     }
     /// The same for one whose collector never falls below its base, as with a follower's at the supply: one part instead of two.
     pub fn npn_follower(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64) -> Which {
+        self.known.push(("npn", vec![collector, base, emitter], format!("is={amperes:.7e} bf={gain}")));
         self.bend(Curve::Diode(0.02585), (base, emitter), vec![(collector, emitter, 1.0), (base, emitter, 1.0 / gain)], amperes)
     }
     /// The same for a PNP transistor, whose currents and voltages all go the other way.
     pub fn pnp(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64, reverse: f64) -> [Which; 2] {
         const VT: f64 = 0.02585;
+        self.known.push(("pnp", vec![collector, base, emitter], format!("is={amperes:.7e} bf={gain}")));
         [
             self.bend(Curve::Diode(VT), (emitter, base), vec![(emitter, collector, 1.0), (emitter, base, 1.0 / gain)], amperes),
             self.bend(Curve::Diode(VT), (collector, base), vec![(collector, emitter, 1.0), (collector, base, 1.0 / reverse)], amperes),

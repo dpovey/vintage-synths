@@ -1,4 +1,4 @@
-//! Made by `the_code_is_the_ring_modulator` in `ring.rs`: change that instead.
+//! Made from `ring.rs` by its test, with WRITE=1: change that instead.
 use synth_dsp::steps::{Written, sums::*};
 
 pub const WRITTEN: Written<1> = Written {

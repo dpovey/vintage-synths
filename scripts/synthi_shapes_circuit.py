@@ -9,9 +9,10 @@ the select-on-test resistors. The ramp itself is given. Needs `ngspice` on the p
   uv run scripts/synthi_shapes_circuit.py            all the tables
   uv run scripts/synthi_shapes_circuit.py NAME...    only these: sines, triangles, further, even
 """
-import pathlib, subprocess, sys, tempfile
+import sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+import spice
 
 VT = 0.02585
 CELSIUS = VT / 8.617333e-5 - 273.15
@@ -108,21 +109,7 @@ rload out 0 {LOAD}
 def run(net, hz, cycles, skip, node="out", points=400):
     """The last cycle's volts, `points` of them from the ramp's start on."""
     step = 1 / hz / (500 if skip else 2000)
-    with tempfile.TemporaryDirectory() as d:
-        d = pathlib.Path(d)
-        (d / "a.cir").write_text(net + f"""
-.control
-tran {step} {cycles / hz} {(cycles - 1) / hz} {step} {"uic" if skip else ""}
-linearize v({node})
-set wr_singlescale
-wrdata out.data v({node})
-quit
-.endc
-.end
-""")
-        done = subprocess.run(["ngspice", "-b", "a.cir"], cwd=d, capture_output=True, text=True)
-        if not (d / "out.data").exists(): sys.exit(done.stdout[-3000:] + done.stderr[-2000:])
-        t, y = np.loadtxt(d / "out.data").T
+    t, y = spice.run(net, f"tran {step} {cycles / hz} {(cycles - 1) / hz} {step} {'uic' if skip else ''}\nlinearize v({node})", f"v({node})").T
     return np.interp((np.arange(points) + .5) / points / hz + t[0], t, y)
 
 PLACES = -1, -.97, -.6, -.25, 0, .3, .7, .97, 1
@@ -167,5 +154,5 @@ def even(p):
             print(f.__name__, ohms, "second %.1f dB, third %.1f dB" % tuple(20 * np.log10(a[2:4] / a[1])))
 
 if __name__ == "__main__":
-    with ThreadPoolExecutor(6) as p:
+    with ThreadPoolExecutor(spice.AT_ONCE) as p:
         for name in sys.argv[1:] or ["sines", "triangles", "further", "even"]: globals()[name](p)
