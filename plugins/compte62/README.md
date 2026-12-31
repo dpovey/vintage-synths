@@ -33,7 +33,7 @@ Not tried in Logic yet.
 The side chain's valves are calculated part by part from the circuit in the maker's manual. The amplifier in the sound's path is so clean that ours is its calculated curve and frequency response, which agree with the circuit to about 45 dB below the sound. In the last 2 dB below full scale, where it starts to clip, they differ more.
 The light cell is fitted to [recordings of a real unit](https://www.kaggle.com/datasets/riccardosimionato/optical-dynamic-range-compressors-la-2a-cl-1b). In five excerpts from [another one](https://csteinmetz1.github.io/tcn-audio-effects/), ours turns down by the same amount within 0.3 to 0.9 dB on average, once PEAK REDUCTION is set to match.
 
-- At PEAK REDUCTION 30 it does less than the recorded unit: there the loudness moved by 2.2 dB, with ours by 1.0. From 40 on they agree.
+- At low settings it does less than the recorded unit. At PEAK REDUCTION 30 that turned the loud parts down by 2.2 dB and ours does by 1.0, at 40 by 4.3 and 2.9. From 60 on they are within 0.6 dB.
 - After two seconds ours has forgotten all it heard. A real light sensor is said to remember for minutes.
 - At the highest settings, loud bass is turned down up to 6 dB more than in the recorded unit, and so are loud sounds in LIMIT, up to 4 dB.
 - Ours is stereo. The original is mono, and two could be joined.

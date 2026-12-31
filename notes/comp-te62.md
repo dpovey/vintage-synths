@@ -88,9 +88,9 @@ The panel is an electroluminescent sheet, a capacitor that glows as its voltage 
 | another piano, 80 | LIMIT | 0.54 | 0.35 | 2.69 |
 | acoustic guitar, 65 | LIMIT | 0.38 | 0.27 | 0.53 |
 
-What is left of SignalTrain's sound after ours is taken away is 21 to 27 dB below it. For the test file above it is 9 to 14 dB; we haven't found out what makes the difference. `scripts/leveler_match.py DRY COMPRESSED --reduction fit --volts 2.49` does the same for any pair of files.
+What is left of SignalTrain's sound after ours is taken away is 22 to 28 dB below it. For the test file above it is 9 to 14 dB; we haven't found out what makes the difference. `scripts/leveler_match.py DRY COMPRESSED --reduction fit --volts 2.49` does the same for any pair of files.
 
-**Where it is off:** at PEAK REDUCTION 9 and 10 loud bass is turned down up to 6 dB too much. At 3 the gain moves by 1.0 dB, the recorded one by 2.2.
+**Where it is off:** at PEAK REDUCTION 9 and 10 loud bass is turned down up to 6 dB too much. At low settings it does too little: at 3 the gain moves by 1.0 dB and the recorded one by 2.2, at 4 by 2.9 and 4.3, at 5 by 5.4 and 6.4. From 6 on they are within 0.6 dB in COMPRESS.
 
 Something in the recorded unit may run out at the top: where it turns down most, a tenth of the test file, its LIMIT adds only 0.4 to 2 dB to COMPRESS from 6 up. We tried three causes on the open loop, each fitted anew to the same four places:
 
