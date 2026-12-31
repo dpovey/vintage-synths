@@ -78,7 +78,7 @@ Against ngspice, where the netlist was typed a second time from the drawing and 
 | their third harmonic, 20 to 58 dB below | within 0.1 dB |
 | The clock's control volts, slowest to fastest | within 0.01 V and 0.1 % of the speed |
 
-Beside that (`flange_tests.rs`): a microvolt changes the output by a microvolt at most; noise far too loud with the knobs jumping stays within bounds at 22 to 192 kHz and leaves nothing behind; what folds back is more than 120 dB below the tone, beside its harmonics; the usual rates agree within 0.01 dB; knobs neither click nor zip; after 3 s it is silent.
+Beside that (`flange_tests.rs`): a microvolt at the input changes the output by about a microvolt; noise far too loud with the knobs jumping stays within bounds at 22 to 192 kHz and leaves nothing behind; what folds back is more than 120 dB below the tone, beside its harmonics; the usual rates agree within 0.01 dB; knobs neither click nor zip; after 3 s it is silent.
 
 It takes 2.0 to 3.6 % of one core of an M5 Pro while a chord or loud noise plays, and 0.2 % at rest, at 48 kHz, as the plug-in. The chip's part grows with its clock: at 1.5 MHz, where the widest sweep is for a moment, it takes 5 % by itself.
 

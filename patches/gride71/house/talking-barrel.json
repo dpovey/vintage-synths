@@ -5,8 +5,10 @@
   "demo": "60:.08:.24 60:.08:.08 67:.08:.24 55:.08:.24 72:.08:.08 72:.08:.08 60:.08:.6",
   "cables": ["key_pitch > osc1_freq", "trapezoid > osc1_freq green", "osc1 > env_in", "noise > env_in green", "envelope > ch1", "envelope > reverb_in", "reverb > ch2"],
   "values": {
-    "osc1_freq": 5.4, "osc1_sine": 1.0, "osc1_ramp": 0, "osc1_shape": 0.42, "noise_level": 0.8, "noise_colour": 0.3,
+    "tone2": 0.67,
+    "tone1": 0.67,
+    "osc1_freq": 5.4, "osc1_sine": 1.0, "osc1_ramp": 0.0, "osc1_shape": 0.42, "noise_level": 0.691, "noise_colour": 0.25,
     "trapezoid": 0.62, "attack": 0.002, "decay": 0.3, "off": 10, "env_level": 1.0, "reverb_mix": 0.9,
-    "reverb_level": 0.6, "pan2": 0.65, "level1": 0.706, "level2": 0.566
+    "reverb_level": 0.6, "pan2": 0.65, "level1": 0.446, "level2": 0.234
   }
 }

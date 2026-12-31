@@ -5,8 +5,10 @@
   "demo": "72:.3:.05 70:.15:.05 67:.6:.1 65:.3:.05 67:.15:.05 63:1.2",
   "cables": ["key_pitch > osc1_freq red", "key_pitch > osc2_freq red", "osc1 > filter_in", "filter > ch1", "osc2 > ch2", "key_touch > level1_cv", "key_touch > level2_cv", "osc3_ramp > osc2_freq green", "key_pitch > filter_freq green", "key_touch > filter_freq green"],
   "values": {
-    "osc1_freq": 6, "osc1_ramp": 0.7, "osc2_freq": 6.012, "osc2_square": 0.6, "osc2_shape": 0.35, "osc3_freq": 6.8,
-    "osc3_tri": 0.14, "filter_freq": 6.8, "response": 0.556, "filter_level": 0.58, "touch": 1.0, "tone2": 0.42,
-    "pan1": 0.12, "pan2": 0.88, "level1": 0.368, "level2": 0.349, "fx_echo": 1, "fx_echo_mix": 0.2
+    "tone1": 0.67,
+    "osc3_shape": 0.468,
+    "osc1_freq": 6, "osc1_ramp": 0.728, "osc2_freq": 6.006, "osc2_square": 0.355, "osc2_shape": 0.366, "osc3_freq": 6.8,
+    "osc3_tri": 0.117, "filter_freq": 6.8, "response": 0.556, "filter_level": 0.342, "touch": 1.0, "tone2": 0.55,
+    "pan1": 0.12, "pan2": 0.88, "level1": 0, "level2": 0, "fx_echo": 1, "fx_echo_mix": 0.2
   }
 }

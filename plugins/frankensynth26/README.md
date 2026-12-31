@@ -23,7 +23,7 @@ plate for the next part, and the module takes on that synth's face and the contr
   own filters aren't here: the filter slot takes their place.
 - **Table-P82 as an oscillator** has six of its wavetables: Opens, Synced, Folds, Vowels, Choir and Bells. PLACE IN TABLE chooses the wave, and PLACE LFO or
   the matrix's Width moves it.
-- **Grid-E71 as an oscillator** has a SHAPE for each wave: the sine bends into a row of arches, the triangle leans until it is a saw, and the pulse narrows.
+- **Grid-E71 as an oscillator** has a SHAPE for each wave: the sine bends into a row of arches, the triangle leans until it is a saw, the other way than in Grid-E71, and the pulse narrows.
   The saw has none.
 - **Changing a part keeps the settings.** The cutoff stays at the same frequency, and a control the new part lacks comes back with
   the old one. Notes go on sounding.

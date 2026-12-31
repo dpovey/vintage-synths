@@ -6,7 +6,7 @@ const SR: f32 = 48000.0;
 /// Everything at a clear setting: sources at full level, the filter open, the envelope waiting for a key.
 fn plain() -> Patch {
     Patch {
-        freq: [6.0, 6.0, 8.0], shape: [0.5; 3], levels: [[1.0, 0.0], [0.0, 1.0], [0.0, 1.0]], colour: 0.5, noise: 1.0, tone: [0.5; 2], level: [0.8; 2],
+        freq: [6.0, 6.0, 8.0], shape: [0.5; 3], levels: [[1.0, 0.0], [0.0, 1.0], [0.0, 1.0]], colour: 0.5, noise: 1.0, tone: [0.5; 2], level: [0.6; 2],
         pan: [0.5; 2], filter_freq: 10.0, response: 0.0, filter: 1.0, ring: 1.0, attack: Secs(0.002), on: Secs(0.0), decay: Secs(0.05), off: 10.0, trapezoid: 1.0,
         envelope: 1.0, mix: 0.2, reverb: 1.0, spread: [1.0; 2], touch: 0.5, range: [0.5; 2], stick: [0.0; 2], attack_button: false, signal: false,
         sequencer: Mode::Still, length: Secs(25.0), by_sequencer: false, raise: 0.0, random: false,
@@ -96,15 +96,18 @@ fn the_dials_are_marked_as_the_service_notes_say() {
 }
 
 #[test]
-fn every_row_carries_the_handbooks_volts() {
+fn every_row_carries_its_volts() {
     let p = plain();
     let one = |first, second| Patch { levels: [[first, second]; 3], ..p };
+    // lowest and highest: no wave has its middle at 0 V. Two outputs share the row of oscillators 1 and 2, and halve each other
     for (row, p, want) in [
-        (J::osc1, one(1.0, 0.0), 2.0), (J::osc1, one(0.0, 1.0), 2.0), (J::osc2, one(1.0, 0.0), 2.0), (J::osc2, one(0.0, 1.0), 1.5),
-        (J::osc3_sq, one(1.0, 0.0), 4.0), (J::osc3_ramp, one(0.0, 1.0), 3.0),
-        (J::osc2, Patch { shape: [1.0; 3], ..one(0.0, 1.0) }, 3.0), (J::osc3_ramp, Patch { shape: [0.0; 3], ..one(0.0, 1.0) }, 6.0),
+        (J::osc1, one(1.0, 0.0), (-0.90, 0.89)), (J::osc1, one(0.0, 1.0), (-0.90, 1.33)), (J::osc2, one(1.0, 0.0), (-1.28, 1.13)), (J::osc2, one(0.0, 1.0), (-0.55, 1.48)),
+        (J::osc3_sq, one(1.0, 0.0), (-2.57, 2.27)), (J::osc3_ramp, one(0.0, 1.0), (-1.28, 2.95)),
+        (J::osc2, Patch { shape: [1.0; 3], ..one(0.0, 1.0) }, (-2.63, 1.07)), (J::osc3_ramp, Patch { shape: [0.0; 3], ..one(0.0, 1.0) }, (-4.74, 2.24)),
     ] {
-        near(swing(&steady(&p, "", row, 60)) / want, 1.0, 0.06);
+        let got = ends(&steady(&p, "", row, 60));
+        near(got.0, want.0, 0.04);
+        near(got.1, want.1, 0.04);
     }
     // noise is counted as an engineer reads it off a screen, six times its rms
     near(6.0 * rms(&steady(&p, "", J::noise, 60)), 3.0, 0.3);
@@ -174,13 +177,66 @@ fn the_envelope_waits_or_repeats() {
 }
 
 #[test]
-fn a_voltage_opens_a_channel_by_fifteen_decibels_a_volt() {
-    let at = |volts: f32| {
-        let p = Patch { stick: [volts / 1.5, 0.0], range: [1.0; 2], level: [0.6; 2], levels: [[0.2, 0.0]; 3], ..plain() };
+fn steady_volts_stop_at_the_envelope_shaper_and_the_channels() {
+    let p = Patch { stick: [0.5, 0.0], range: [1.0; 2], attack: Secs(0.002), on: Secs(2.0), ..plain() };
+    // the stick jumps while it sounds: what comes through dies away
+    for (pins, row) in [("stick_x > ch1, noise > ch2 green", J::out1), ("stick_x > ch2", J::out2), ("stick_x > env_in", J::envelope)] {
+        let mut v = with(pins);
+        v.note_on(60, 1.0, &p);
+        render(&mut v, &p, 0.3);
+        near(v.volts[row as usize], 0.0, 0.03);
+        let p = Patch { stick: [-1.0, 0.0], ..p };
+        render(&mut v, &p, 0.012);
+        assert!(v.volts[row as usize] < -0.4, "{pins}: a step comes through, {}", v.volts[row as usize]);
+        render(&mut v, &p, 0.4);
+        near(v.volts[row as usize], 0.0, 0.03);
+    }
+}
+
+#[test]
+fn a_low_first_note_is_whole_from_the_start() {
+    for (pins, row) in [("osc1 > ch1, key_pitch > osc1_freq red", J::out1), ("osc1 > env_in, key_pitch > osc1_freq red", J::envelope), ("osc3_ramp > ch1", J::out1), ("osc3_ramp > reverb_in, reverb > ch1", J::out1)] {
+        for shape in [0.2, 0.5, 0.8] {
+            // only what goes past the springs, and not so loud that it is squashed
+            let p = Patch { shape: [shape; 3], attack: Secs(0.002), on: Secs(2.0), mix: 0.0, reverb: 0.2, ..plain() };
+            let y = volts(&p, pins, row, 31, 2.0, 1.0);
+            // a cycle of 49 Hz, or of oscillator 3's 63
+            let cycle = (SR / if pins.starts_with("osc3") { oscillator_hz(2, 8.0) } else { 49.0 }) as usize;
+            let (first, late) = (&y[480..480 + cycle], &y[y.len() - cycle..]);
+            let mean = |x: &[f32]| x.iter().sum::<f32>() / x.len() as f32;
+            near(mean(first), mean(late), 0.05 * swing(late));
+            near(swing(first) / swing(late), 1.0, 0.1);
+        }
+    }
+}
+
+#[test]
+fn a_slow_oscillator_starts_without_a_step() {
+    for (levels, row) in [([1.0, 0.0], "osc3_sq"), ([0.0, 1.0], "osc3_ramp")] {
+        let p = Patch { freq: [6.0, 6.0, 4.0], levels: [levels; 3], ..plain() };
+        let y = volts(&p, &format!("{row} > ch1"), J::out1, 60, 1.0, 0.002);
+        assert!(y.iter().all(|y| y.abs() < 0.15), "{row}: {:?}", ends(&y));
+    }
+}
+
+#[test]
+fn a_voltage_opens_a_channel_evenly() {
+    let at = |volts: f32, level: f32| {
+        let p = Patch { stick: [volts / 1.5, 0.0], range: [1.0; 2], level: [level; 2], levels: [[0.2, 0.0]; 3], ..plain() };
         rms(&steady(&p, "osc1 > ch1 red, stick_x > level1_cv red", J::out1, 60))
     };
-    near(20.0 * (at(1.0) / at(0.0)).log10(), 15.0, 0.5);
-    near(20.0 * (at(0.0) / at(-1.0)).log10(), 15.0, 1.2);
+    // each volt adds as much as the one before, and one below nothing shuts it
+    let [none, half, one] = [0.0, 0.5, 1.0].map(|v| at(v, 0.4));
+    near((one - half) / (half - none), 1.0, 0.05);
+    assert!(at(-1.0, 0.4) < 0.01 * none && at(0.0, 0.0) < 0.02 * none);
+    // a volt is worth what LEVEL gives at 0.6
+    near(at(1.0, 0.0) / at(0.0, 0.6), 1.0, 0.05);
+}
+
+#[test]
+fn pan_is_a_potentiometer() {
+    for (knob, db) in [(1.0f32, 0.0), (0.5, -3.0), (0.25, -7.0)] { near(20.0 * side(knob).log10(), db, 0.1) }
+    near(side(0.0), 0.0, 1e-6);
 }
 
 #[test]
@@ -346,7 +402,7 @@ fn any_pins_with_any_knobs_stay_in_bounds() {
 /// The knobs of one step, for tests that look inside a sample.
 fn now() -> Now {
     Now { hz: [100.0; 3], shape: [0.5; 3], levels: [[0.0; 2]; 3], colour: 0.5, noise: 0.0, filter: [1000.0, 0.0, 1.0], ring: 0.8, trapezoid: 1.0, envelope: 1.0, mix: 0.0, reverb: 1.0,
-        db: [0.0; 2], tone: [0.5; 2], pan: [0.5; 2] }
+        level: [0.36; 2], tone: [0.5; 2], pan: [0.5; 2] }
 }
 /// Whether it goes before the filter or after it, the ring modulator takes one step at a time and hears what its columns hold in that step.
 #[test]
