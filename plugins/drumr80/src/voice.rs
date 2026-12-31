@@ -114,8 +114,13 @@ const MAKE_UP: f32 = 2.5;
 const QUIET: f32 = 3e-5;
 /// The same for what is chopped: the noise and the six oscillators never stop, and 0.1 to 0.25 mV of them always gets through the choppers' own capacitance.
 const QUIET_CHOPPED: f32 = 3e-4;
+/// The hand clap's tail ends ever more slowly, as one over the time: this is 75 dB below its peak, and comes some seconds after it.
+const QUIET_CLAP: f32 = 1e-3;
 const CHOPPED: [Channel; 4] = [Channel::Snare, Channel::Cymbal, Channel::OpenHat, Channel::ClosedHat];
 const QUIET_S: f32 = 0.06;
+fn quiet(c: Channel) -> f32 {
+    match c { Channel::Clap => QUIET_CLAP, c if CHOPPED.contains(&c) => QUIET_CHOPPED, _ => QUIET }
+}
 const LONGEST_S: f32 = 6.0;
 /// The time in which a sound's loudness follows a soft or a hard stroke, and in which one that is stopped fades.
 const TURN_S: f32 = 0.001;
@@ -344,7 +349,7 @@ impl Engine for Voice {
                     s.gain += (s.goal - s.gain) * if s.goal > 0.0 { turn } else { fade };
                     let x = y[c].clamp(-RAIL, RAIL);
                     v = s.gain * x;
-                    (s.struck, s.quiet) = (s.struck.saturating_add(1), if x.abs() > if CHOPPED.contains(&Channel::ALL[c]) { QUIET_CHOPPED } else { QUIET } { 0 } else { s.quiet + 1 });
+                    (s.struck, s.quiet) = (s.struck.saturating_add(1), if x.abs() > quiet(Channel::ALL[c]) { 0 } else { s.quiet + 1 });
                     if s.quiet > if sound.level[c].audio > 1e-3 { still } else { longest } {
                         s.awake = false;
                         self.kit.quiet(c);

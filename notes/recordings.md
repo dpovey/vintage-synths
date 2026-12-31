@@ -11,7 +11,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | [Bass-R81](#bass-r81-and-the-tb-303) | square, saw, filter, accents, gate | square's width and tone, saw up to its 5th harmonic, filter with and without resonance, accent's height, gate | shortest decay 68 → 80 ms, which is also every accent's; how a note starts | slide, the square at other pitches, how the knobs turn |
 | [Twin-Y77](#twin-y77-and-the-cs-80) | waves, pulse width, noise, resonance, spread, how 14 fixed tones rise and fall | saw, pulse, high-pass at its lowest | resonance's scale, width modulation ±20 → ±40 points, darker noise, sine with harmonics, voices differ in level, the amplifier's decay, 13 fixed tones | release, the filter's envelope, touch, ring modulator, tremolo and chorus |
 | [Drum-K79](#drum-k79-and-the-kr-55) | all twelve sounds, one unit; its loops for steps, swing and balance | pitches within 1.5 % from 50 ms on, but for the snare drum's and the rim shot's, most times, the metal's bands | which way the toms' switch works; the hi-hats' and the cymbal's balance | volts, how the knobs turn, why the cymbal stays loud longer |
-| [Drum-R80](#drum-r80-and-the-tr-808) | all sixteen sounds at up to 25 settings, three units | bass drum, toms, rim shot, maracas, cymbal, accents | snare drum's tones, wires and length, closed hi-hat; not yet [the hand clap](#proposed-corrections) | volts, the noise's own spectrum, how the knobs turn |
+| [Drum-R80](#drum-r80-and-the-tr-808) | all sixteen sounds at up to 25 settings, three units | bass drum, toms, rim shot, maracas, cymbal, accents | snare drum's tones, wires and length, closed hi-hat, hand clap | volts, the noise's own spectrum, how the knobs turn |
 | [Hybrid-R87](#hybrid-r87-and-the-d-550) | the factory bank's settings, eight factory patches made of waves only, one unit | patch files, pitches, harmonics of open waves, length of times | the filter, the level envelope, touch on the level, partial balance, ring modulator, LFOs, Chorus 1 and 2 and Dimension, Tremolo's rate, the sides of output modes 2 to 4 | reverb, half of the chorus types, vibrato by lever and touch; its sampled sounds are our own |
 | [Quad-R78](#quad-r78-and-the-jupiter-4) | saw, square and pulse on 18 keys; spread, glide and arpeggio | saw, square, spread, glide | nothing | why the pulse's width follows the keys there, filter, envelopes |
 | [String-A74](#string-a74-and-the-solina) | tuning, 26 keys' harmonics, ensemble, release, crescendo | all five, the highest keys apart | set from these recordings | bass cut and bass level, stereo |
@@ -39,7 +39,6 @@ None of these is made yet. "Certainty" is high where two units or two kinds of s
 |---|---|---|---|---|
 | Mono-R82, self-oscillation | 3rd harmonic 55 dB below the 1st at the top of RESONANCE, less below it | 37 to 40 dB below at 500 to 300 Hz, 43 to 51 at 120, in 13 sweeps of one unit; 41 in one of two other samples and 57 in the other | low: the recordings disagree, and it isn't known what part makes it | a whistling filter with a little more edge, hardly audible alone |
 | Mono-R82, pulse | as high as the saw | about 0.68 of it, from the resistors (680 kΩ for 470) and [measurements by others](#mono-r82-and-the-sh-101) on three units; not measured by us | medium | the pulse 3 dB quieter |
-| Drum-R80, hand clap | a tenth after 32 ms; 26 dB below the whole at 500 Hz | 66 and about 98 ms in two units; 17 to 18 dB below. Of the parts printed under "portion changed", ours lacks 10 kΩ from −15 V to the emitter of Q70, so try that first | medium | a thicker clap with more tail |
 
 Frankensynth-26's Mono-R82 oscillator still has its sub as high as the saw, because its patches were balanced with it.
 
@@ -53,6 +52,8 @@ Twin-Y77's changed all of its own. Its house patches and three of its song patch
 
 | Patch | Changed | Why |
 |---|---|---|
+| Hopscotch, Laundromat, Long Shadow, Night Bakery, Borrowed Machine, Budokan Clap and Seaside Studio, Drum-R80 | hand clap's level down by 0.08 | the clap is as loud as before; it was 1.6 to 3.9 dB louder at the same level |
+| Ghost Train, Long Shadow, Night Bakery, Paper Lanterns, Slow Tide, Budokan Clap and Seaside Studio, Drum-R80 | rim shot's level up by 0.13 or 0.14 | the rim shot is about as loud as before |
 | Hollow Lead, Mono-R82 | SUB 0.25 → 0.48 | sounds as before |
 | Rubber Bass, Mono-R82 | SUB 0.7 → 1, its highest | the sub is still 2.6 dB weaker against the saw, and the patch 1.9 LUFS quieter |
 | Sub Floor, Mono-R82 | volume 0.95 → 1, its highest; SUB was at its highest already | the patch is 4.6 LUFS quieter |
@@ -274,7 +275,7 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
 | Open hi-hat, DECAY at 75 % | 471 ms | 646 ms | the same |
 | Cymbal, TONE and DECAY both at 50, 75 and 100 % | 563, 527, 293 ms | 604, 506, 246 ms | the same |
 | Cymbal, TONE at 0, DECAY at 50 % | 773 ms | 995 ms | the same |
-| Hand clap | 66 ms; the early unit mostly 92 to 102 | 32 ms | the same |
+| Hand clap | 66 ms; the early unit mostly 92 to 102, the third 71 | 32 ms | 74 ms |
 
 - **The snare drum changed in production.** The service notes' page 9 prints other parts for it than the main schematic under "portion changed": C58 0.056 µF, C61 0.015 µF, R191 10 kΩ and R200 0 Ω, which calculate to 173 and 336 Hz. All three units sound like those, so Drum-R80 now has them.
 - **SNAPPY.** The drum's tones and its wires were measured apart, in octaves from 1 to 16 kHz over time, with LEVEL full as on his unit. With the printed parts the wires were 13 dB too loud with SNAPPY at 25 %, and 4 to 6 dB weak from 40 ms on with it further up.
@@ -286,7 +287,10 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
 - **The tones of cow bell, hats and cymbal** differ between units by up to 10 %, so ours stay. So does the cymbal's length: within 16 % with both knobs alike, up to 42 % long at low TONE and 24 % short at full.
 - **The open hi-hat** is longer in ours than in Fischer's, but the service notes give 450 ms for the middle and the early unit reaches about 730 at full. It stays.
 - **The bass drum** starts a little differently: in Fischer's strokes the third half-cycle is as tall as the first, in ours 0.71 to 0.76 of it. With DECAY in the middle his lasts longer than ours, which has the service notes' 300 ms.
-- **The snare's wires and the hand clap** are brighter in ours at 16 kHz: 1 to 4.4 dB for the wires, and 5 to 9 for the clap.
+- **The hand clap** plays from its circuit since 31 December. Set to the same height, a plain clap is within 8 dB of his and of the third unit in each stretch of 10 or 20 ms up to 100 ms, louder in most; from 130 ms on its tail is 2 to 9 dB quieter, and an accented one up to 6. It isn't known whether theirs are accented. At 500 Hz it is 5 to 6 dB weak, at 16 kHz 2 to 6 dB strong.
+  The 10 kΩ that the service notes add behind the tail in later units makes no more than 2 dB of difference. Drum-R80 had emptied the capacitor that opens the clap too fast.
+- **The rim shot** has the wiring and the resistor of the drawing since the same day, and is 3 to 6 dB quieter. From 250 Hz to 16 kHz each octave is within 3 dB of his.
+- **The snare's wires** are brighter in ours at 16 kHz, by 1 to 4.4 dB.
 
 ## Hybrid-R87 and the D-550
 

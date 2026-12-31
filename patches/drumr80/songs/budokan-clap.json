@@ -8,8 +8,8 @@
   "notes": "Roland says the TR-808 was first heard live in this song, at the Budokan in 1980, that it was crucial to the album BGM, and praises the band's \"kick and clap syncopation\". No setting is documented, so the knobs are ours. Not compared with the record. The stored pattern is ours, not the song's: press START/STOP or hold C0 to play it.",
   "demo": "24:8.23:.05",
   "values": {
-    "volume": 1, "bd_decay": 0.45, "bd_tone": 0.5, "cp_level": 0.8, "ch_level": 0.55, "oh_level": 0.55,
-    "oh_decay": 0.4, "rs_level": 0.5, "tempo": 116, "every": 4, "vary": 1, "ac_1": 257, "bd_1": 1289, "cp_1": 4240,
+    "volume": 1, "bd_decay": 0.45, "bd_tone": 0.5, "cp_level": 0.72, "ch_level": 0.55, "oh_level": 0.55,
+    "oh_decay": 0.4, "rs_level": 0.63, "tempo": 116, "every": 4, "vary": 1, "ac_1": 257, "bd_1": 1289, "cp_1": 4240,
     "ch_1": 21845, "ac_2": 257, "bd_2": 17673, "cp_2": 53392, "ch_2": 5461, "oh_2": 16384, "rs_2": 548, "ac_3": 257,
     "bd_3": 265, "cp_3": 62672, "ch_3": 1365
   }

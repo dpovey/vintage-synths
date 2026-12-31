@@ -1,5 +1,5 @@
 //! The original's sound circuits, part by part: volts, ohms, farads and seconds, with the parts numbered as in its service notes.
-//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-326, F-612 to F-616, F-620, F-621, F-623).
+//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-326, F-612 to F-614, F-620, F-621, F-623, F-747, F-748, F-750, F-751).
 //!
 //! A bridged T around an op-amp rings when it is struck: the drums. A transistor chops an envelope with a sound: everything with noise
 //! or metal in it. That is `Chop`, which is solved with the circuit around it, or in the cowbell the formula `Swing`.
@@ -142,7 +142,7 @@ settles! {
     Bass { pulse, edges, t, timer, again, slow, tone, dc }
     Tom { pulse, edges, share, body, conga, room, fill, empty, noise, level, dc, parts }
     Rim { pulse, edges, tones, claves, snap, held, level, gate }
-    Clap { pulse, band, window, saw, loud, tail, high, low, level }
+    Clap { pulse, band, saw, share, loud, room, tail, high, level }
     Maracas { pulse, on, open, out, level }
     Bell { pulse, body, vca, dc }
     Cymbal { pulse, low, high, mid, dull, held, tone, level }
@@ -191,13 +191,17 @@ fn bridged_t(c: &mut Circuit, plus: Node, r: f64, a: f64, b: f64) -> (Node, Node
 }
 /// A high-pass of two capacitors and a transistor that follows them (Sallen and Key's). Returns its output.
 fn follower_high_pass(c: &mut Circuit, x: Node, farads: f64, back: f64, down: f64) -> Node {
+    followed_high_pass(c, x, farads, back, down).1
+}
+/// The same, with the transistor's base before its output.
+fn followed_high_pass(c: &mut Circuit, x: Node, farads: f64, back: f64, down: f64) -> (Node, Node) {
     let (a, b, out) = (c.node(), c.node(), c.node());
     c.capacitor(x, a, farads);
     c.capacitor(a, b, farads);
     c.resistor(a, out, back);
     c.resistor(b, GROUND, down);
     c.amplifier(b, out, out);
-    out
+    (b, out)
 }
 /// Through a capacitor and a resistor into a `Level`, in volts for 100k, right way up.
 fn into_level(c: &mut Circuit, x: Node, farads: f64, ohms: f64) -> Node {
@@ -393,7 +397,7 @@ pub struct Rim {
     /// The rim shot's tones and the claves'.
     tones: [Filter<2, 2>; 2],
     claves: bool,
-    snap: Module<7, 3, 3, 0, 2>,
+    snap: Module<6, 4, 3, 0, 2>,
     /// Volts across the envelope's capacitor.
     held: f64,
     level: Level,
@@ -422,19 +426,28 @@ impl Rim {
             c.build([pa, pb], [mix, out], sr as f64)
         });
         let mut c = Circuit::default();
-        let (e, x) = (c.node(), c.node());
-        let chop = Chop { bias: 2.2e6, farads: 10e-6, source: 6.5e3 };
-        let [sound, supply] = chop.wire(&mut c, x);
+        let (sound, supply, e, f, x, base, a) = (c.source(), c.source(), c.node(), c.node(), c.node(), c.node(), c.node());
+        // the chopper of this one is wired otherwise: D63 is before its collector and what follows, which can swing above the envelope
+        let chop = Chop { bias: 2.2e6, farads: 10e-6, source: 6.5e3, emitter: 0.0 };
+        c.capacitor(base, a, chop.farads);
+        c.resistor(a, sound, chop.source);
+        c.resistor(supply, base, chop.bias);
+        c.capacitor(x, base, Chop::WITHIN);
+        c.emptied(x, base);
+        let [amperes, gain, reverse] = Chop::TRANSISTOR;
+        c.npn(base, x, GROUND, amperes, gain, reverse);
         c.capacitor(e, GROUND, 0.47e-6);
-        c.resistor(e, x, 10e3);
-        c.capacitor(x, GROUND, 100e-12);
-        let y = follower_high_pass(&mut c, x, 0.0047e-6, 10e3, 330e3);
-        // R324's value can't be read in the scan: this one gives the level in the notes' table
-        let out = into_level(&mut c, y, 0.01e-6, 100e3);
+        c.resistor(e, f, 10e3);
+        c.diode(f, x, Chop::DIODE[0], Chop::DIODE[1]);
+        let (b, y) = followed_high_pass(&mut c, x, 0.0047e-6, 10e3, 330e3);
+        // an accent drives Q63 up to the supply, where its base lets go of it
+        c.diode(b, supply, amperes, 0.02585);
+        // R324 is drawn without a value: this is what R319 beside it has, and with it the levels are near the notes' table
+        let out = into_level(&mut c, y, 0.01e-6, 230e3);
         Self {
             pulse: Trigger::default(),
             edges: [Edges::new(0.01e-6, 1e9, 36.3e3, false, sr), Edges::new(0.001e-6, 1e9, 14.5e3, false, sr)],
-            tones, claves: false, snap: chop.charged(Module::new(&c, [sound, supply, In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), 0, sr),
+            tones, claves: false, snap: chop.charged(Module::new(&c, [In::Volts(sound), In::Volts(supply), In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64), 0, sr),
             held: 0.0, level: Level::new(22e-12), gate: 0.0,
         }
     }
@@ -467,30 +480,122 @@ const PINCH: f32 = 2.5;
 pub struct Clap {
     pulse: Trigger,
     band: Filter<1, 1>,
-    /// Seconds left of the 30 ms in which the bursts repeat.
-    window: f32,
-    /// Across C144, which each burst sets to -15 V, and C143, which makes accents louder.
-    saw: f32,
+    saw: Saw,
+    /// Q71 and Q72: how much of their current passes on to the amplifier.
+    share: Module<0, 2, 4, 0, 1>,
+    /// Across C143, which makes accents louder.
     loud: f32,
-    /// C139 and C138: the tail's envelope.
-    tail: [f32; 2],
-    high: [Pole; 3],
-    low: Pole,
+    room: Module<5, 2, 3, 0, 2>,
+    /// Across C139, which holds the tail's envelope.
+    tail: f64,
+    high: [Pole; 2],
     level: Level,
 }
+/// C144, which Q73 pulls down to the supply and which then climbs: each fall is a hand.
+#[derive(Clone)]
+struct Saw {
+    volts: f32,
+    /// Seconds left of the 30 ms in which it starts again whenever it has climbed far enough, and of Q73's being on.
+    window: f32,
+    on: f32,
+}
+impl Saw {
+    const FARADS: f32 = 0.47e-6;
+    /// Q73 pulls down through R367; R368 and what follows it hang on the transistor's side, so that they are down at once.
+    const LOW: f32 = -14.93;
+    const FALL: f32 = 330.0 * Self::FARADS;
+    /// Where the comparator turns Q73 on, and how long C142 keeps it on after that; at the end of the 30 ms C141 does it once more, for less long.
+    const TOP: f32 = -10.0;
+    const HOLD: f32 = 0.35e-3;
+    const LAST: f32 = 0.219e-3;
+    fn hit(&mut self) {
+        self.window = PULSE_S + 0.02967;
+    }
+    /// Volts where R368 begins.
+    #[inline]
+    fn next(&mut self, sr: f32) -> f32 {
+        let h = 1.0 / sr;
+        let mut amps = -self.volts / (470e3 + 15e3);
+        if self.window > 0.0 {
+            self.window -= h;
+            if self.volts > Self::TOP { self.on = Self::HOLD }
+            if self.window <= 0.0 { self.on = Self::LAST }
+            // through R365 and D71
+            amps += (-0.5 - self.volts).max(0.0) / 82e3;
+        }
+        self.volts += amps * h / Self::FARADS;
+        if self.on > 0.0 {
+            self.on -= h;
+            self.volts += (Self::LOW - self.volts) * (1.0 - (-h / Self::FALL).exp());
+            Self::LOW
+        } else { self.volts }
+    }
+}
 impl Clap {
+    /// A small transistor: its saturation current, and collector for base current.
+    const TRANSISTOR: [f64; 2] = [1e-14, 210.0];
+    /// What is left across C139 and C138 long after a stroke: too little for Q70 to pass anything on. A clap on empty ones has no tail unless it is
+    /// accented, but that is only the first after the machine was built.
+    const LEFT: f64 = 0.32;
     fn new(sr: f32) -> Self {
+        let rate = sr as f64;
         let mut c = Circuit::default();
         let n = c.source();
         let (mid, out, _) = bridged_t(&mut c, GROUND, 100e3, 0.0047e-6, 0.0047e-6);
         c.resistor(n, mid, 27e3);
         c.capacitor(n, mid, 0.0018e-6);
         c.resistor(mid, GROUND, 10e3);
-        Self { pulse: Trigger::default(), band: c.build([n], [out], sr as f64), window: 0.0, saw: 0.0, loud: 0.0, tail: [-DIODE; 2], high: Default::default(), low: Pole::default(), level: Level::new(220e-12) }
+        let band = c.build([n], [out], rate);
+
+        let share = {
+            let mut c = Circuit::default();
+            let [saw, loud, plus, trimmer] = [0; 4].map(|_| c.source());
+            let (e, a, b, y) = (c.node(), c.node(), c.node(), c.node());
+            c.resistor(plus, e, 15e3);
+            c.resistor(a, GROUND, 2.2e3);
+            c.resistor(loud, a, 330e3);
+            // R370 and what TM3 adds
+            c.resistor(trimmer, a, 47e3 + 2.2e3);
+            c.resistor(saw, b, 470e3);
+            c.resistor(b, GROUND, 15e3);
+            // R374's end at the amplifier's control pin is some volts further down, which such a transistor doesn't mind
+            c.resistor(y, GROUND, 10e3);
+            let [amperes, gain] = Self::TRANSISTOR;
+            const VT: f64 = 0.02585;
+            c.junction(e, a, &[(e, GROUND, 1.0), (e, a, 1.0 / gain)], amperes, VT);
+            c.junction(e, b, &[(e, y, 1.0), (e, b, 1.0 / gain)], amperes, VT);
+            Module::new(&c, [saw, loud, plus, trimmer].map(In::Volts), [], [Out::Volts(y, GROUND)], rate)
+        };
+
+        let mut c = Circuit::default();
+        let (x, plus) = (c.source(), c.source());
+        let (first, second, a, base, coll, e, over, sum, out) = (c.node(), c.node(), c.node(), c.node(), c.node(), c.node(), c.node(), c.node(), c.node());
+        c.capacitor(first, GROUND, 0.018e-6);
+        c.capacitor(second, GROUND, 0.047e-6);
+        c.resistor(first, second, 1e6);
+        c.resistor(second, base, 1e6);
+        c.resistor(x, a, 15e3);
+        c.resistor(a, GROUND, 680.0);
+        c.capacitor(base, a, 0.033e-6);
+        c.resistor(plus, coll, 10e3);
+        c.capacitor(coll, GROUND, 0.018e-6);
+        c.resistor(e, GROUND, 330.0);
+        c.capacitor(coll, over, 0.0047e-6);
+        c.resistor(over, sum, 47e3);
+        c.resistor(sum, out, 100e3);
+        c.amplifier(GROUND, sum, out);
+        let [amperes, gain] = Self::TRANSISTOR;
+        c.npn(base, coll, e, amperes, gain, 4.0);
+        let mut room = Module::new(&c, [In::Volts(x), In::Volts(plus), In::Amps(first)], [], [Out::Volts(first, GROUND), Out::Volts(out, GROUND)], rate);
+        for (i, farads, volts) in [(0, 0.018e-6, Self::LEFT), (1, 0.047e-6, Self::LEFT), (2, 0.033e-6, Self::LEFT), (3, 0.018e-6, 15.0), (4, 0.0047e-6, 15.0)] {
+            room.charge(i, 2.0 * farads * rate * volts);
+        }
+        room.begins_here();
+        Self { pulse: Trigger::default(), band, saw: Saw { volts: 0.0, window: 0.0, on: 0.0 }, share, loud: 0.0, room, tail: Self::LEFT, high: Default::default(), level: Level::new(220e-12) }
     }
     fn hit(&mut self, volts: f32, sr: f32) {
         self.pulse.hit(volts, sr);
-        (self.window, self.saw) = (0.030, -15.0);
+        self.saw.hit();
     }
     fn next(&mut self, noise: f32, level: Knob, sr: f32) -> f32 {
         const VT: f32 = 0.02585;
@@ -498,40 +603,24 @@ impl Clap {
         let pulse = self.pulse.next();
         let [x] = self.band.process([noise]);
 
-        // C144 fills through R365 while the bursts repeat, and starts again at the comparator's -10.1 V; at the end of the 30 ms once more
-        let mut i = -self.saw * (1.0 / 485e3 + 1.0 / 1e6);
-        if self.window > 0.0 {
-            i += (-0.5 - self.saw).max(0.0) / 82e3;
-            self.window -= h;
-            if self.saw > -10.1 || self.window <= 0.0 { self.saw = -15.0 }
-        }
-        self.saw += i * h / 0.47e-6;
-        let top = (pulse - 2.0 * DIODE).max(0.0);
-        self.loud = if top > self.loud { self.loud + (top - self.loud) * h / 0.1e-3 } else { self.loud * (1.0 - h / 0.33) };
-        // Q71 and Q72 share a current by the difference of their bases
-        let share = 1.0 / (1.0 + ((self.saw * 15.0 / 485.0 - (OFFSET + 0.0063 * self.loud)) / VT).exp());
-        let [a, b, c] = &mut self.high;
+        // Q69 and then a diode each on the way to C143 and C139
+        self.loud += (pulse - 1.06 - self.loud).max(0.0) * (h / 0.02e-3).min(1.0) - self.loud * h / 0.33;
+        let [volts] = self.share.process([self.saw.next(sr) as f64, self.loud as f64, 15.0, TRIMMER]);
+        // the BA662: its control pin's current, and the noise between its inputs
+        let amps = volts as f32 / 10e3;
+        let [a, b] = &mut self.high;
         let v = a.high(x, 0.88e-3, sr) / 40.0;
-        let y = 82e3 * 0.96e-3 * share * (v / (2.0 * VT)).tanh();
+        let y = 82e3 * amps * (v / (2.0 * VT)).tanh();
         let clap = b.high(y.clamp(-13.0, 13.0), 0.1e-3, sr);
 
-        let [p, q] = &mut self.tail;
-        // both from the junction's 0.6 V, towards which they fall, as they would get stuck on the way there otherwise
-        let peak = top - DIODE;
-        if peak > *p { *p += (peak - *p) * h / 0.02e-3 }
-        let across = (*p - *q) / 1e6;
-        let base = q.max(0.0) / 1e6;
-        *p -= across * h / 0.018e-6;
-        *q += (across - base) * h / 0.047e-6;
-        // Q70, with 330 ohms at its emitter
-        let ic = 300.0 * base;
-        let current = (ic * (1.0 + 0.043 * x / (VT + 330.0 * ic))).clamp(0.0, 1.45e-3);
-        let room = c.high(self.low.low(10e3 * current, 0.18e-3, sr), 0.27e-3, sr) * 100.0 / 57.0;
-        self.level.next(clap - room, level, sr)
+        let fill = (pulse as f64 - 0.95 - self.tail).max(0.0) * 0.018e-6 * (sr as f64).min(5e4);
+        let room;
+        [self.tail, room] = self.room.process([x as f64, 15.0, fill]);
+        self.level.next(clap + room as f32, level, sr)
     }
 }
-/// The hand clap's trimmer, set as the notes say: for 6 V from peak to peak with the level turned up.
-const OFFSET: f32 = -0.47;
+/// The hand clap's trimmer, set as the notes say: for 6 V from peak to peak with the level turned up. Volts at its wiper.
+const TRIMMER: f64 = -9.75;
 
 /// The maracas: chopped noise that swells for as long as C135 keeps Q67 on, and then stops.
 #[derive(Clone)]
@@ -547,7 +636,7 @@ impl Maracas {
     fn new(sr: f32) -> Self {
         let mut c = Circuit::default();
         let (e, x, p) = (c.source(), c.node(), c.node());
-        let chop = Chop { bias: 1e6, farads: 0.047e-6, source: 6.8e3 };
+        let chop = Chop { bias: 1e6, farads: 0.047e-6, source: 6.8e3, emitter: Chop::EMITTER };
         let [sound, supply] = chop.wire(&mut c, x);
         c.resistor(e, x, 10e3);
         c.capacitor(x, GROUND, 50e-12);
@@ -717,7 +806,7 @@ impl Bell {
 }
 
 /// What chops the metal, in the cymbal and both hi-hats.
-const METAL: Chop = Chop { bias: 2e6, farads: 0.022e-6, source: 0.0 };
+const METAL: Chop = Chop { bias: 2e6, farads: 0.022e-6, source: 0.0, emitter: Chop::EMITTER };
 
 /// The cymbal: three bands with an envelope each. DECAY is the low one's, and TONE leans from the low ones to the high one.
 #[derive(Clone)]
@@ -999,7 +1088,7 @@ impl Kit {
     /// Samples that found no answer, and were silent.
     #[cfg(test)]
     pub fn missed(&self) -> usize {
-        self.toms.iter().flat_map(|t| &t.body).map(|b| b.missed).sum::<usize>() + self.snare.missed() + self.rim.snap.missed + self.maracas.out.missed
+        self.toms.iter().flat_map(|t| &t.body).map(|b| b.missed).sum::<usize>() + self.snare.missed() + self.rim.snap.missed + self.clap.share.missed + self.clap.room.missed + self.maracas.out.missed
             + self.cymbal.high.missed + self.cymbal.mid.missed + self.cymbal.dull.missed + self.open.out.missed + self.closed.body.missed
     }
     /// One sample of each channel that is `awake`, in volts at its own output jack.

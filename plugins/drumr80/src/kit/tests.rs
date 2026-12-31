@@ -116,6 +116,38 @@ fn a_tom_is_as_it_is_at_a_far_higher_rate() {
     }
 }
 
+/// The hand clap and the rim shot against the same circuits as `learn/drumr80` calculates them, every transistor and op-amp a part: volts from
+/// top to bottom, and milliseconds until 20 or 4 of them swing less than a tenth of the most. The clap is noise, so both are means over twelve strokes.
+#[test]
+fn clap_and_rim_shot_are_as_their_circuits_calculate() {
+    let sr = 192e3;
+    let swing = |x: &[f32]| x.iter().fold(f32::MIN, |a, x| a.max(*x)) - x.iter().fold(f32::MAX, |a, x| a.min(*x));
+    let tenth = |x: &[f32], ms: f32| {
+        let n = (ms * 1e-3 * sr) as usize;
+        let s: Vec<f32> = x.windows(n).step_by(n / 4).map(swing).collect();
+        let top = s.iter().fold(0.0f32, |a, x| a.max(*x));
+        (s.iter().rposition(|x| *x > 0.1 * top).unwrap() * (n / 4) + n / 2) as f32 / sr * 1e3
+    };
+    let sound = Sound { level: [Knob::new(1.0); CHANNELS], ..Default::default() };
+    let mut kit = Kit::new(sr);
+    // plain steps are 4.4 V high and the hardest accents 14.4
+    for (c, volts, strokes, over, is, long) in [
+        (Ch::Clap, 4.4, 12, 20.0, 6.1, 103.0), (Ch::Clap, 14.4, 12, 20.0, 9.2, 121.0), (Ch::Rim, 4.4, 1, 4.0, 2.28, 12.0), (Ch::Rim, 14.4, 1, 4.0, 9.2, 15.0),
+    ] {
+        let (mut v, mut ms) = (0.0, 0.0);
+        for _ in 0..strokes {
+            kit.hit(c, volts, &sound);
+            let awake = std::array::from_fn(|i| i == c as usize);
+            let y: Vec<f32> = (0..(0.3 * sr) as usize).map(|_| kit.next(&sound, &awake)[c as usize]).collect();
+            v += swing(&y) / strokes as f32;
+            ms += tenth(&y, over) / strokes as f32;
+        }
+        println!("{c:?} at {volts} V: {v:.2} V for {is}, {ms:.0} ms for {long}");
+        assert!(db((v / is) as f64, 1.0).abs() < 1.3 && (ms / long - 1.0).abs() < 0.1, "{c:?} at {volts} V: {v} V for {is}, {ms} ms for {long}");
+    }
+    assert_eq!(kit.missed(), 0);
+}
+
 /// Writes every sound to a file, to compare one version with another: `KIT=folder`, and `RATE` if not 96000. Prints what each costs.
 #[test]
 #[ignore = "a tool"]

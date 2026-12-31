@@ -2,8 +2,8 @@
   "name": "Long Shadow",
   "demo": "24:13.66:.05",
   "values": {
-    "volume": 0.85, "bd_decay": 0.95, "bd_tone": 0.25, "bd_level": 0.85, "cp_level": 0.7, "ch_level": 0.5,
-    "oh_level": 0.5, "oh_decay": 0.4, "rs_level": 0.55, "tempo": 70, "every": 4, "vary": 1, "ac_1": 257, "bd_1": 1153,
+    "volume": 0.85, "bd_decay": 0.95, "bd_tone": 0.25, "bd_level": 0.85, "cp_level": 0.62, "ch_level": 0.5,
+    "oh_level": 0.5, "oh_decay": 0.4, "rs_level": 0.68, "tempo": 70, "every": 4, "vary": 1, "ac_1": 257, "bd_1": 1153,
     "cp_1": 256, "ch_1": 24407, "ac_2": 257, "bd_2": 17537, "cp_2": 256, "ch_2": 5621, "oh_2": 16384, "rs_2": 16392,
     "ac_3": 257, "bd_3": 129, "cp_3": 18688, "ch_3": 65399, "rs_3": 72
   }

@@ -124,7 +124,7 @@ pub struct Chopper {
 }
 impl Chopper {
     pub fn chop(&self) -> Chop {
-        Chop { bias: self.bias.value, farads: self.couple.value, source: 0.0 }
+        Chop { bias: self.bias.value, farads: self.couple.value, source: 0.0, emitter: self.emitter.value }
     }
 }
 /// The amplifier at a voice's output. Its − input, which is where the line ends, stays at 0 V, and its knob is its feedback.

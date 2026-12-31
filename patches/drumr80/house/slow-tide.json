@@ -3,7 +3,7 @@
   "demo": "24:15.95:.05",
   "values": {
     "volume": 1, "cp_sound": 1, "cy_decay": 1, "cy_tone": 0.3, "cy_level": 0.55, "bd_decay": 0.8, "bd_tone": 0.2,
-    "rs_level": 0.55, "lt_tuning": 0.2, "mt_tuning": 0.3, "ht_tuning": 0.3, "oh_decay": 0.9, "oh_level": 0.45,
+    "rs_level": 0.68, "lt_tuning": 0.2, "mt_tuning": 0.3, "ht_tuning": 0.3, "oh_decay": 0.9, "oh_level": 0.45,
     "tempo": 60, "every": 4, "vary": 1, "ac_1": 1, "bd_1": 2049, "cy_1": 1, "rs_1": 256, "lt_1": 16448, "ht_1": 128,
     "cp_1": 17476, "ac_2": 1, "bd_2": 2049, "oh_2": 4096, "rs_2": 256, "mt_2": 16448, "lt_2": 128, "cp_2": 17476,
     "ac_3": 1, "bd_3": 2049, "cy_3": 257, "ht_3": 1024, "mt_3": 4096, "lt_3": 16384
