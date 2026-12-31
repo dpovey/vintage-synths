@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Four are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md) and [Comp-Te65](comp-te65.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Five are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md) and [Comp-Te65](comp-te65.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -12,8 +12,9 @@ Four are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc7
 | 1, built | Shin-ei Uni-Vibe | the best described phaser: circuit, values and one unit's measured light sensors | S-M | the lamp and sensors have to be fitted to one table and one plot |
 | 2, built | Dunlop Cry Baby wah | a paper gives the main circuit's parts and the curves measured on a real one | S | needs a pedal, or something to move it, to be any use |
 | 3, built | ProCo Rat | the first clipper, with recordings of one to check against | S | a clipper needs care against aliasing: solved with 8 steps a sample; the recorded Rat is a later version than the drawing |
-| 3, next | Big Muff in its versions, then the FY-2 | they reuse the Rat's steps, its panel and its tests | S each | no recordings of a real one found |
+| 4, built | Big Muff in four versions | reuses the Rat's steps, its panel and its tests | S | which version and which TONE the recorded one had isn't said |
 | 4, built | Teletronix LA-2A | recordings of two real units, dry and compressed, free to use | S-M | the slow end of the release depends on what came before |
+| 4, next | FY-2 | reuses the same again | S | no recordings of a real one found |
 | 5 | Electric Mistress, then the other flangers, choruses and chip echoes | one bucket-brigade delay serves about ten pedals | M, then S each | the Mistress's range is known only from a clone; the A/DA's is on its maker's calibration sheet |
 | 6 | Maestro FSH-1 and Musitronics Mu-Tron III | two filters that move by themselves; suit synths as much as guitars | S each | the Mu-Tron's light sensor has no measurements |
 | 7 | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ |
@@ -64,7 +65,7 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | Electro-Harmonix Small Clone | [Kurt Cobain, "Come As You Are"](https://catalinbread.com/blogs/kulas-cabinet/electro-harmonix-small-clone) | seen: [a clone's schematic](https://www.madbeanpedals.com/projects/_folders/FilterMod/pdf/Touchstone24.pdf), with the MN3007. Units had either of two delay chips, by the page on the left | S |
 | Ibanez CS-9 | stereo chorus | seen: [schematic](https://generalguitargadgets.com/wp-content/uploads/IbanezCS9.gif) | S |
 | **Fuzz** | | | |
-| Electro-Harmonix Big Muff | [Carlos Santana, David Gilmour](https://en.wikipedia.org/wiki/Big_Muff); [J Mascis](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part2.html) | seen: redraws of the [Triangle](https://generalguitargadgets.com/pdf/ggg_bmp_tri_sc.pdf), [Ram's Head](https://generalguitargadgets.com/pdf/ggg_bmp_ram_sc.pdf), [late 1970s](https://generalguitargadgets.com/pdf/ggg_bmp_l70_sc.pdf) and [Green Russian](https://generalguitargadgets.com/pdf/ggg_bmp_rusg_sc.pdf), which are one circuit with other values; [stage by stage](https://electrosmash.com/posts/big-muff-pi-analysis/); [the versions' history](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part1.html) | S for all four |
+| Electro-Harmonix Big Muff | [Carlos Santana, David Gilmour](https://en.wikipedia.org/wiki/Big_Muff); [J Mascis](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part2.html) | seen: redraws of the [Triangle](https://generalguitargadgets.com/pdf/ggg_bmp_tri_sc.pdf), [Ram's Head](https://generalguitargadgets.com/pdf/ggg_bmp_ram_sc.pdf), [late 1970s](https://generalguitargadgets.com/pdf/ggg_bmp_l70_sc.pdf) and [Green Russian](https://generalguitargadgets.com/pdf/ggg_bmp_rusg_sc.pdf), which are one circuit with other values; [stage by stage](https://electrosmash.com/posts/big-muff-pi-analysis/); [the versions' history](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part1.html), with traces of real ones, by which the late 1970s redraw is [the odd one out](fuzz-eh70.md#where-the-sources-differ-and-what-decided). Not built: the [op-amp version](fuzz-eh70.md#the-op-amp-version), another circuit | S for all four |
 | Dallas Arbiter Fuzz Face, Rangemaster | Jimi Hendrix; Brian May (from memory) | seen: [Fuzz Face redraw](https://generalguitargadgets.com/pdf/ggg_ff5_sc_pnp.pdf); stage by stage: [Fuzz Face](https://electrosmash.com/posts/fuzz-face-analysis/), [Rangemaster](https://electrosmash.com/posts/dallas-rangemaster-analysis/) | S each |
 | Shin-ei FY-2 | [William Reid of The Jesus and Mary Chain](https://en.wikipedia.org/wiki/Shin-ei_Companion_FY-2) | [redraw](https://generalguitargadgets.com/pdf/ggg_secf_sc.pdf) | S |
 | Interfax Harmonic Percolator | [Steve Albini](https://sonicstate.com/news/2026/06/17/steve-albinis-rare-fuzzbox-revisited/) | none of the maker's found; seen: [a clone's schematic](https://www.madbeanpedals.com/projects/_folders/1590A/pdf/PepperSpray2018.pdf), with two sets of values: Albini's and the usual | S |
@@ -128,6 +129,7 @@ Our compressor is already modelled on one, the dbx 160 (F-264). It is a clean on
 | [An LA-2A and a CL 1B](https://www.kaggle.com/datasets/riccardosimionato/optical-dynamic-range-compressors-la-2a-cl-1b), dry and compressed, at 11 places of the knob, 1.2 GB | CC BY-SA 4.0 | the LA-2A's light cell is fitted to it |
 | [Five excerpts of SignalTrain](https://csteinmetz1.github.io/tcn-audio-effects/), 10 s each | CC BY 4.0 | the check of Comp-Te65 |
 | [EGFxSet](https://egfxset.github.io/): 690 single guitar notes, dry and through 12 effects ([paper](https://ccrma.stanford.edu/~iran/papers/Pedroza_et_al_ISMIR_2022.pdf)) | [CC BY 4.0](vintage-choruses.md#ce-3) | ProCo RAT2 (made in 2010, so after the LM308: it can't check that chip's part in the sound), Ibanez Tube Screamer Mini, Boss BD-2, Boss CE-3, MXR Phase 45, and a Mooer E-Lady, a copy of the Electric Mistress. Its echoes are a digital pedal's, its reverbs an amplifier's. `scripts/fxmatch.py fetch` gets single notes. The Phase 45 in it goes round 1.92 times a second and the CE-3 2.16. Each effect has one setting, and the files' levels were evened out, so it can't show how loud each came out |
+| ToneTwist: a [Big Muff Pi](https://zenodo.org/records/10891515) of a version not said, and a [home-made one](https://zenodo.org/records/10797916), guitar and bass, dry and through it | CC BY-NC 4.0: to measure with, not to pass on | the [Big Muff](fuzz-eh70.md#against-recordings-of-a-real-one), at one setting of SUSTAIN |
 
 None were found for the other units here.
 
@@ -143,7 +145,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | Valves | LA-2A: built, `Circuit::triode` and `pentode`, for the 12AX7A, 12BH7A and 6AQ5A | Fairchild, Pultec, Fender's tremolos |
 | A VU meter's needle | LA-2A: built, `vu.rs` | 1176, Fairchild |
 | A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
-| A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `fx/rat.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |
+| A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `oversample.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |
 | A bucket-brigade delay: a clock that sweeps, the number of stages, its filters, its noise | Electric Mistress | flangers, choruses, DM-2, Memory Man. [Chorus-R82](vintage-choruses.md) has a delay line with the chip's filters to start from |
 | A tape loop with several heads | RE-201 | Echoplex, Echorec, studio tape |
 | A transformer whose iron saturates | Pultec | Neve, Fairchild. The LA-2A's are ideal but for the bass of one |

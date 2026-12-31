@@ -368,7 +368,7 @@ pub const WEDGE: Style = Style {
     top: Color32::from_rgb(0x4a, 0x3c, 0x32), bottom: Color32::from_rgb(0x34, 0x29, 0x22), ink: Color32::from_rgb(0xf2, 0xee, 0xe6), look: Look::Wedge,
 };
 /// A pedal in a folded steel box on a dark floor, seen from above, for a panel of any size: the section's accent is its paint and its size the box, whose jacks are at
-/// its sides. The plug-in's name is printed in the middle of it. Up to four `Knob`s at the top, and a `Button` that is the foot switch, with a lamp.
+/// its sides. The plug-in's name is printed in the middle of it. Up to four `Knob`s at the top, or a `Rotary` with a mark for each position, and a `Button` that is the foot switch, with a lamp.
 pub const STOMP: Style = Style { look: Look::Stomp, ..WEDGE };
 /// A professional tape recorder, for the tape machine's own plug-in, of 940 by 610. The reels turn and the display speaks from the readings
 /// `[state, place, length, 0]`: a `synth_dsp::tape::State` as a number, and seconds. It knows its controls by their labels.
