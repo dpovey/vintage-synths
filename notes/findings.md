@@ -661,6 +661,17 @@ Tests named are in `plugins/digiy83/src/voice/tests.rs` or `crates/synth-dsp/src
 - **F-111** (2026-12-29, unverified) The host is told of a change of parameters only, so after STORE or LOAD Digi-83 also sets one parameter to the
   value it has, for the project to count as changed. Whether Logic then asks to save has not been tried.
 
+### Digi-C84 (based on the Casio CZ-101)
+
+Sources and decisions are in `notes/digi-c84.md`.
+
+- **F-1100** (2027-01-01, measured) Three waves of MAME's model of the µPD933 differ from recordings of a CZ-1, which has the same chip: the resonance goes round warp/64 times and not once more, the pulse stands in the middle of the cycle, and the double pulse goes a quarter of a cosine up and back.
+  With those changed, 440 recorded notes agree to 0.42 dB rms at the median and 0.78 at most, with nothing fitted but the loudness; with MAME's three, 1.45 and 14.1. All at one note and full warp. Evidence: `scripts/cz_recording.py`. Affects: Digi-C84; worth telling MAME's authors.
+- **F-1101** (2027-01-01, measured) Our chip and MAME's model with those three waves changed give the same bits in eight random programs of 200 stretches each, modulations included; before the change it did with MAME's as it is. Evidence: `the_same_bits_as_mames_model_with_three_waves_changed` in `crates/synth-dsp/src/phase_distortion.rs`.
+- **F-1102** (2027-01-01, measured) Ring modulation and pitch modulation by line 1, in one recording each, have the depths of MAME's rules if the lines played at 75 % and 83 % of full level: 0.9 dB apart, so the rules hold at least that well. The noise wasn't compared. Evidence: `notes/digi-c84.md`.
+- **F-1103** (2027-01-01, unverified) The inside of the CZ-101's output filter, the sealed LPF17K, isn't published. Digi-C84 has a ladder of our own for 17 kHz with 60 dB from 22.7 kHz. No recording found reaches high enough to check it. Affects: what is left between 15 and 23 kHz.
+- **F-1104** (2027-01-01, measured) The CZ-1's recordings are tuned to A = 441.8 Hz, which agrees with the 442 that the chip's clock gives. Digi-C84 plays 440 with TUNE at 0. Evidence: `notes/digi-c84.md`.
+
 ### Hybrid-R87 (based on the Roland D-50)
 
 Sources:

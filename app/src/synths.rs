@@ -72,6 +72,7 @@ synths! {
     polyr82 Polyphonic,
     tablep82 Digital,
     digiy83 Digital,
+    digic84 Digital,
     samplef83 Digital,
     hybridr87 Digital,
     frankensynth26 Patching,

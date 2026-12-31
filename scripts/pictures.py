@@ -33,7 +33,7 @@ PICTURES = {
     "octaob80": ("octaob80", "Strings and a Signal", [*CHORD, "midi", "90", "48", "64", "run", ".1"]), "monok78": ("monok78", "Late Arrival", CHORD),
     "monok78-insert": ("monok78", "Second Player", ["feed", sound("guitar"), "run", ".12"]), "twiny77": ("twiny77", "Lean In", CHORD),
     "twiny77-memories": ("twiny77", "Lean In", [*click(183, 276), *CHORD]), "digiy83": ("digiy83", "Tine Piano", CHORD),
-    "digiy83-editor": ("digiy83", "Tine Piano", [*click(1288, 251), *CHORD]), "samplef83": ("samplef83", "Night Choir", [*click(989, 39), *CHORD, "run", ".6"]),
+    "digiy83-editor": ("digiy83", "Tine Piano", [*click(1288, 251), *CHORD]), "digic84": ("digic84", "Slow Aurora", CHORD), "samplef83": ("samplef83", "Night Choir", [*click(989, 39), *CHORD, "run", ".6"]),
     "samplef83-sounds": ("samplef83", "Lumber Room", ["midi", "90", "24", "64", "run", ".2"]), "samplef83-harmonics": ("samplef83", "Tin Telescope", [*click(284, 39), *CHORD]),
     "samplef83-composer": ("samplef83", "Clockwork Tram", [*click(1130, 39), "tempo", "112", "play", "0", "run", "1.3"]), "hybridr87": ("hybridr87", "Struck and Sung", CHORD),
     "hybridr87-editor": ("hybridr87", "Struck and Sung", [*click(406, 137), *CHORD]), "bassr81": ("bassr81", "First Light", BASS),

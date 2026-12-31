@@ -577,6 +577,21 @@ host open hold 300 420 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   p
 expect 'OP1 Coarse = 1[0-9].0000' open click 1288 251 run .1 drag 85 711 -60 get 'OP1 Coarse'
 host open click 647 166 midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/digiy83_folded.png click 1288 251 run .1 shot target/check/digiy83.png
 }
+digic84() {
+use Digi-C84 Dg84
+# four keys of two lines and eight of one, as the chip has them and clean
+keys=(); for n in 24 30 37 3c 40 43 48 4c; do keys+=(midi 90 $n 64); done
+host $keys run 1 state
+host set "Line Select=2" set Clean=1 $keys run 1
+expect 'Line Select = 2.0000' open click 399 276 get 'Line Select'
+expect 'Solo = 1.0000' open click 168 90 get Solo
+expect 'DCW1 Level 1 = [1-7]?.0000' open drag 825 175 40 get 'DCW1 Level 1'
+# a file with a wrong end is refused and says why
+host ctlbad '{"cmd":"load","file":"f04400007020600000f7"}' | grep -q '"ok":false' && echo "ok   a broken file is refused" || { echo "FAIL a broken file was taken"; exit 1; }
+bent '220-220 24[67]-24[67] 220-220 ' run .3 run .5 midi E0 7F 7F run .3 run .5 midi E0 00 40 run .3 run .5
+host open hold 420 560 0 0 run .3 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel key" || { echo "FAIL panel key is silent"; exit 1; }
+host open ctl '{"cmd":"patch","name":"slow aurora"}' midi 90 30 64 midi 90 37 64 midi 90 40 64 run 1 shot target/check/digic84.png
+}
 hybridr87() {
 use Hybrid-R87 Hy87
 # all 32 partials, sixteen voices of one tone and eight of both, as the original computes them and clean
@@ -1467,7 +1482,7 @@ learn() {
     done
   done
 }
-jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 drivepc79 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units site fxmatch learn)
+jobs=(mono mono_midi glow arpeggio poly three polyr82 duoa78 quadr78 octaob80 octar81 monok78 gride71 deske71 twiny77 digiy83 digic84 samplef83 hybridr87 bassr81 drumk79 drumr80 drumob80 druml82 tablep82 frankensynth26 stringa74 wireom75 effects chorusr82 ensemblea74 phasecm74 phasese68 drivepc79 wahdu82 tape70 pitchev75 talke77 talke76 formats order panels closing app units site fxmatch learn)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; print -nu 6 ++++++++++++++++
 # at the end of a job, also of one that has failed
 collect() {

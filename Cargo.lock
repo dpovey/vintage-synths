@@ -679,6 +679,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "digic84"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "digiy83"
 version = "0.3.0"
 dependencies = [
@@ -2937,6 +2948,7 @@ dependencies = [
  "cpal",
  "crossbeam-queue",
  "deske71",
+ "digic84",
  "digiy83",
  "drumk79",
  "druml82",
@@ -3519,6 +3531,7 @@ version = "0.3.0"
 dependencies = [
  "bassr81",
  "deske71",
+ "digic84",
  "digiy83",
  "drumk79",
  "druml82",
@@ -3550,6 +3563,7 @@ version = "0.3.0"
 dependencies = [
  "bassr81",
  "deske71",
+ "digic84",
  "digiy83",
  "drumk79",
  "druml82",

@@ -40,6 +40,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/tablep82.png" width="200" alt="Table-P82">](plugins/tablep82/README.md) | [Table-P82](plugins/tablep82/README.md) | PPG Wave 2.2 | eight voices; sweeps through 31 wavetables of our own |
 | [<img src="demo/small/digiy83.png" width="200" alt="Digi-Y83">](plugins/digiy83/README.md) | [Digi-Y83](plugins/digiy83/README.md) | Yamaha DX7 | sixteen voices of FM; loads the original's patch files |
 | [<img src="demo/small/samplef83.png" width="200" alt="Sample-F83">](plugins/samplef83/README.md) | [Sample-F83](plugins/samplef83/README.md) | Fairlight CMI Series IIx | eight voices of 8-bit samples: your own files, or sounds you draw; and a pattern sequencer |
+| [<img src="demo/small/digic84.png" width="200" alt="Digi-C84">](plugins/digic84/README.md) | [Digi-C84](plugins/digic84/README.md) | Casio CZ-101 | eight voices of one line or four of two; phase distortion; loads and saves the original's sound files; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/hybridr87.png" width="200" alt="Hybrid-R87">](plugins/hybridr87/README.md) | [Hybrid-R87](plugins/hybridr87/README.md) | Roland D-50 | sixteen voices, or eight of two layers: short sampled attacks joined to digital waves; loads the original's patch files |
 | [<img src="demo/small/frankensynth26.png" width="200" alt="Frankensynth-26">](plugins/frankensynth26/README.md) | [Frankensynth-26](plugins/frankensynth26/README.md) | no original: parts of the other synths | eight voices; you choose which synth's oscillators, filter, envelopes and other parts it is made of, and patch cables between them |
 
@@ -139,9 +140,8 @@ Click a panel's display for its patches. [Using the synths](docs/using.md) cover
 
 The next synths, in this order ([why, and what there is to work from](notes/next-synths.md)):
 
-1. one based on the Casio CZ-101
-2. a drum machine based on the Roland TR-909
-3. one based on the Mellotron M400, for tape recordings you download yourself
+1. a drum machine based on the Roland TR-909
+2. one based on the Mellotron M400, for tape recordings you download yourself
 
 Also planned, in no order yet:
 
