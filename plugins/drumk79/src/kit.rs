@@ -5,10 +5,11 @@ mod metal;
 mod parts;
 
 use metal::{BELL, Base, HAT, LOW, Metal, Stack, Stretches, junction};
-use parts::{AMP, Junction, Ring, Tee, VT, Valve};
+use parts::{AMP, Junction, Ring, SPEED, Tee, VT};
 use synth_dsp::{
     Noise,
     circuit::{Circuit, Filter, GROUND, Node},
+    solver::{In, Module, Out},
 };
 
 /// The ten drums, in the order of the panel's rows.
@@ -88,6 +89,9 @@ impl Line {
     fn new(farads: f32, sr: f32) -> Self {
         Self { back: (-1.0 / (22e3 * farads * sr)).exp(), ..Self::default() }
     }
+    fn settle(&mut self) {
+        *self = Self { back: self.back, ..Self::default() };
+    }
     fn hit(&mut self, secs: f32, sr: f32) {
         let down = (secs * sr) as u32;
         (self.volts, self.left, self.down, self.since) = (FALL, down, down, 0);
@@ -99,16 +103,35 @@ impl Line {
         self.volts
     }
 }
+/// A capacitor on a line.
+#[derive(Clone)]
+struct Fall {
+    /// What it holds when it is charged all the way, and the samples it takes for that to change by a factor e.
+    full: f32,
+    slow: f32,
+}
+impl Fall {
+    /// `farads` lead to what `down` ties to ground.
+    fn new(farads: f32, down: f32, sr: f32) -> Self {
+        Self { full: 2.0 * farads * sr * FALL, slow: farads * (down + 22e3) * sr }
+    }
+    /// The original's steps leave the line up for as long as it was down. A key can come sooner; then the line is taken to have been down for the first half
+    /// of the time and up for the second, so that it falls again. Gives what the capacitor is to be charged with then.
+    fn charge(&self, line: &Line) -> Option<f32> {
+        (line.since < 2 * line.down).then(|| {
+            let left = (-0.5 * line.since as f32 / self.slow).exp();
+            self.full * (1.0 - left) * left
+        })
+    }
+}
 /// A capacitor and a diode that hand on a line's fall but not its rise, and what they charge.
 #[derive(Clone)]
 struct Strike {
     line: Line,
+    fall: Fall,
     net: Filter<3, 3>,
     diode: Junction,
     ohms: f32,
-    /// What the line's capacitor holds when it is charged all the way, and the samples it takes for that to change by a factor e.
-    full: f32,
-    slow: f32,
 }
 impl Strike {
     /// `farads` lead to `a`, which `down` ties to ground; the diode comes from `b`. `after` draws what is at `b` and regate the node that is asked for.
@@ -121,21 +144,15 @@ impl Strike {
         let out = after(&mut c, b);
         let net = c.build([line, a, b], [a, b, out], sr as f64);
         let ohms = net.through(0, 1) + net.through(1, 2) - net.through(0, 2) - net.through(1, 1);
-        let (farads, down) = (farads as f32, down as f32);
-        Self { line: Line::new(farads, sr), net, diode: Junction::diode(), ohms, full: 2.0 * farads * sr * FALL, slow: farads * (down + 22e3) * sr }
+        Self { line: Line::new(farads as f32, sr), fall: Fall::new(farads as f32, down as f32, sr), net, diode: Junction::diode(), ohms }
     }
     fn settle(&mut self) {
         self.net.reset();
-        self.line = Line { back: self.line.back, ..Line::default() };
+        self.line.settle();
     }
-    /// The original's steps leave the line up for as long as it was down. A key can come sooner; then the line is taken to have been down for the first half
-    /// of the time and up for the second, so that it falls again.
     fn hit(&mut self, secs: f32, sr: f32) {
-        if self.line.since < 2 * self.line.down {
-            let left = (-0.5 * self.line.since as f32 / self.slow).exp();
-            // the first of its capacitors is the line's
-            self.net.charge(0, self.full * (1.0 - left) * left);
-        }
+        // the first of its capacitors is the line's
+        if let Some(charge) = self.fall.charge(&self.line) { self.net.charge(0, charge) }
         self.line.hit(secs, sr);
     }
     /// Volts at `b` and at the node asked for. `load`: a current into `b`.
@@ -260,85 +277,200 @@ fn bias(c: &mut Circuit, plus: Node) {
     c.capacitor(v, GROUND, 47e-6);
 }
 
+/// A small silicon diode: its current at rest, and the volts by which that grows by a factor e.
+const DIODE: [f64; 2] = [2.5e-9, 1.75 * 0.02585];
+/// A small signal transistor: its saturation current and its gain.
+const PNP: [f64; 2] = [1e-14, 400.0];
+
+/// An output amplifier as slow as it is: its gain is 1 MHz / f. Behind a transistor that matters, as its input is no ground to noise then: with 470k and
+/// 68 pF back from the output, it is some 2k with 75 mH across. `sum` is that input; gives the output. A follower and an integrator make the gain.
+fn slow(c: &mut Circuit, sum: Node) -> Node {
+    let (same, minus, volts) = (c.node(), c.node(), c.node());
+    c.amplifier(sum, same, same);
+    c.resistor(same, minus, 1e3);
+    c.capacitor(minus, volts, 1.0 / (std::f64::consts::TAU * SPEED * 1e3));
+    c.amplifier(GROUND, minus, volts);
+    volts
+}
+
+/// The snare drum as one circuit, but for its ringing filter: the line that strikes that and the wires, the capacitor that it empties through a diode, and
+/// the transistor whose base that and the filter pull down, so that noise gets through it. Both hang on the line's 300 ohms, so each slows the other.
+#[derive(Clone)]
+struct Wires {
+    line: Line,
+    falls: [Fall; 2],
+    net: Module<9, 4, 4, 0, 4>,
+    /// Out of the capacitor into the base.
+    load: f64,
+}
+impl Wires {
+    fn new(sr: f32) -> Self {
+        let mut c = Circuit::default();
+        let (line, noise, body) = (c.source(), c.source(), c.source());
+        let (x, a, b, e, base) = (c.node(), c.node(), c.node(), c.node(), c.node());
+        c.resistor(line, x, 300.0);
+        // the first two are the line's, as `hit` has it
+        c.capacitor(x, a, WIRES as f64);
+        let (f, g, h, plus) = (c.node(), c.node(), c.node(), c.node());
+        c.capacitor(x, f, WIRES as f64);
+        c.resistor(a, GROUND, 33e3);
+        c.diode(b, a, DIODE[0], DIODE[1]);
+        c.resistor(b, e, 100.0);
+        c.capacitor(e, GROUND, 0.047e-6);
+        c.resistor(e, base, 1e6);
+        c.resistor(body, base, 2.2e6);
+        // to the filter
+        c.resistor(f, GROUND, 47e3);
+        c.diode(g, f, DIODE[0], DIODE[1]);
+        c.resistor(g, GROUND, 47e3);
+        c.capacitor(g, h, 0.033e-6);
+        c.resistor(h, plus, 47e3);
+        bias(&mut c, plus);
+        // the noise
+        let (n, hiss, out) = (c.node(), c.node(), c.node());
+        c.capacitor(noise, n, 0.01e-6);
+        c.resistor(n, hiss, 15e3);
+        c.resistor(hiss, GROUND, 1e3);
+        c.pnp(base, hiss, out, PNP[0], PNP[1], BACK);
+        c.resistor(out, GROUND, 100e3);
+        let sum = c.node();
+        c.capacitor(out, sum, 0.022e-6);
+        c.resistor(body, sum, 1.5e6);
+        let volts = slow(&mut c, sum);
+        c.resistor(sum, volts, 470e3);
+        c.capacitor(sum, volts, 68e-12);
+        let outs = [plus, volts, e, base].map(|n| Out::Volts(n, GROUND));
+        let net = Module::new(&c, [In::Volts(line), In::Volts(noise), In::Volts(body), In::Amps(e)], [], outs, sr as f64);
+        Self { line: Line::new(2.0 * WIRES, sr), falls: [33e3, 47e3].map(|down| Fall::new(WIRES, down, sr)), net, load: 0.0 }
+    }
+    fn settle(&mut self) {
+        self.line.settle();
+        self.net.settle();
+        self.load = 0.0;
+    }
+    fn hit(&mut self, secs: f32, sr: f32) {
+        for (i, fall) in self.falls.iter().enumerate() {
+            if let Some(charge) = fall.charge(&self.line) { self.net.charge(i, charge as f64) }
+        }
+        self.line.hit(secs, sr);
+    }
+    /// Volts for the filter, and those of the output amplifier, which has the filter's `body` as well. `long`: how many times as long as drawn the
+    /// capacitor takes to empty, so as much less flows from it.
+    #[inline]
+    fn next(&mut self, noise: f32, body: f32, long: f32) -> (f32, f32) {
+        let back = self.load * (1.0 - 1.0 / long as f64);
+        let [plus, out, e, base] = self.net.process([self.line.next() as f64, noise as f64, body as f64, back]);
+        self.load = (e - base) / 1e6;
+        (plus as f32, out as f32)
+    }
+}
+/// The two capacitors on the line.
+const WIRES: f32 = 0.068e-6;
+
 /// The snare drum: a ringing filter, and wires of noise that an envelope and the filter itself let through.
 #[derive(Clone)]
 struct Snare {
-    body: Strike,
-    wires: Strike,
-    /// The current from the base into the wires' capacitor.
-    load: f32,
+    wires: Wires,
     ring: Tuned,
     loud: Loud,
-    base: Junction,
-    hiss: Through,
-    valve: Valve,
     dc: Through,
-    treble: f32,
+    /// The filter's volts, now and a sample ago.
+    body: [f32; 2],
     out: Through,
 }
 impl Snare {
     fn new(sr: f32) -> Self {
-        let body = Strike::new(0.068e-6, 47e3, sr, |c, b| {
-            let (x, plus) = (c.node(), c.node());
-            c.resistor(b, GROUND, 47e3);
-            c.capacitor(b, x, 0.033e-6);
-            c.resistor(x, plus, 47e3);
-            bias(c, plus);
-            plus
-        });
-        let wires = Strike::new(0.068e-6, 33e3, sr, |c, b| {
-            let e = c.node();
-            c.resistor(b, e, 100.0);
-            c.capacitor(e, GROUND, 0.047e-6);
-            e
-        });
         Self {
-            body, wires, load: 0.0, ring: Tuned::new(Tee { r: 1e6, c: 0.033e-6, leg: 470.0, rest: 7.92 }, sr), loud: Loud::new(2.2e6, 2.2e6), base: Junction::base(BACK),
-            hiss: Through::new(0.01e-6 * 16e3, sr), valve: Valve::new(940.0, 0.022e-6, BACK), dc: Through::new(0.09, sr), treble: 0.0, out: Through::new(11e-3, sr),
+            wires: Wires::new(sr), ring: Tuned::new(Tee { r: 1e6, c: 0.033e-6, leg: 470.0, rest: 7.92 }, sr), loud: Loud::new(2.2e6, 2.2e6), dc: Through::new(0.09, sr), body: [0.0; 2], out: Through::new(11e-3, sr),
         }
     }
     fn settle(&mut self) {
-        self.body.settle();
         self.wires.settle();
         self.ring.ring.settle();
-        self.valve.settle();
-        for z in [&mut self.load, &mut self.loud.v, &mut self.dc.z, &mut self.treble, &mut self.out.z] { *z = 0.0 }
+        self.body = [0.0; 2];
+        for z in [&mut self.loud.v, &mut self.dc.z, &mut self.out.z] { *z = 0.0 }
     }
     #[inline]
     fn next(&mut self, noise: f32, tune: f32, decay: f32, sr: f32) -> f32 {
-        let (_, plus) = self.body.next(0.0);
+        // DECAY has the wires' capacitor empty as much more slowly as the filter. What the filter gives now takes what strikes it now, so it goes on
+        // as it went
+        let (plus, y) = self.wires.next(noise, 2.0 * self.body[0] - self.body[1], self.ring.long);
         let up = self.loud.next(self.ring.ring.across(), sr);
-        let y = self.dc.next(self.ring.next(plus, up, tune, decay));
-        let noise = self.hiss.next(noise) / 16.0;
-        // both pull at the base, through 1M and 2.2M, and the noise moves it
-        let (_, e) = self.wires.next(self.load);
-        let open = (e / 1e6 + y / 2.2e6) * 687.5e3;
-        let base = self.base.through(noise - open, 687.5e3).max(0.0);
-        // DECAY has the wires' capacitor empty as much more slowly as the filter
-        self.load = (open + base * 687.5e3 - e) / 1e6 / self.ring.long;
-        let i = self.valve.next(noise, base, sr) + y / 1.5e6;
-        // 470k with 68 pF across
-        self.treble += (amp(-470e3 * i) - self.treble) / (0.5 + 470e3 * 68e-12 * sr);
-        self.out.next(self.treble)
+        self.body = [self.dc.next(self.ring.next(plus, up, tune, decay)), self.body[0]];
+        self.out.next(amp(y))
     }
 }
 
 /// The gain backwards of the transistors that are used as resistors: an ordinary one for the snare drum's, and for the congas' the one that agrees
 /// with a recorded unit.
-const BACK: f32 = 4.0;
-const SLAP: f32 = 12.0;
+const BACK: f64 = 4.0;
+const SLAP: f64 = 12.0;
+
+/// What strikes a conga, and its slap, as one circuit like the snare drum's. Both hang on the line's 300 ohms, so the slap softens the stroke.
+#[derive(Clone)]
+struct Slap {
+    line: Line,
+    falls: [Fall; 2],
+    net: Module<7, 4, 2, 0, 3>,
+}
+impl Slap {
+    /// `strike` draws what the line's diode pulls down and gives the filter's input.
+    fn new(strike: impl Fn(&mut Circuit, Node) -> Node, sr: f32) -> Self {
+        let mut c = Circuit::default();
+        let (line, noise) = (c.source(), c.source());
+        let (x, a, b, y, t, e, base) = (c.node(), c.node(), c.node(), c.node(), c.node(), c.node(), c.node());
+        c.resistor(line, x, 300.0);
+        // the first two are the line's, as `hit` has it
+        c.capacitor(x, a, STRIKE.0);
+        c.resistor(x, y, 300.0);
+        c.capacitor(y, t, 0.15e-6);
+        c.resistor(a, GROUND, STRIKE.1);
+        c.diode(b, a, DIODE[0], DIODE[1]);
+        let plus = strike(&mut c, b);
+        c.resistor(t, GROUND, 470e3);
+        c.diode(e, t, DIODE[0], DIODE[1]);
+        // drawn is 0.22 µF; this agrees with a recorded unit
+        c.capacitor(e, GROUND, 0.264e-6);
+        c.resistor(e, GROUND, 2.2e6);
+        c.resistor(e, base, 1e6);
+        let (hiss, out, sum) = (c.node(), c.node(), c.node());
+        c.resistor(noise, hiss, 2.2e3);
+        c.resistor(hiss, GROUND, 1.5e3);
+        c.pnp(base, hiss, out, PNP[0], PNP[1], SLAP);
+        c.resistor(out, GROUND, 100e3);
+        c.capacitor(out, sum, 1e-6);
+        let volts = slow(&mut c, sum);
+        c.resistor(sum, volts, 330e3);
+        let falls = [Fall::new(STRIKE.0 as f32, STRIKE.1 as f32, sr), Fall::new(0.15e-6, 470e3, sr)];
+        let net = Module::new(&c, [In::Volts(line), In::Volts(noise)], [], [b, plus, volts].map(|n| Out::Volts(n, GROUND)), sr as f64);
+        Self { line: Line::new(STRIKE.0 as f32 + 0.15e-6, sr), falls, net }
+    }
+    fn settle(&mut self) {
+        self.line.settle();
+        self.net.settle();
+    }
+    fn hit(&mut self, secs: f32, sr: f32) {
+        for (i, fall) in self.falls.iter().enumerate() {
+            if let Some(charge) = fall.charge(&self.line) { self.net.charge(i, charge as f64) }
+        }
+        self.line.hit(secs, sr);
+    }
+    /// Volts at the diode and for the filter, and those of the output amplifier.
+    #[inline]
+    fn next(&mut self, noise: f32) -> [f32; 3] {
+        self.net.process([self.line.next() as f64, noise as f64]).map(|x| x as f32)
+    }
+}
+/// The toms' and congas' capacitor on the line, and what ties it to ground.
+const STRIKE: (f64, f64) = (0.01e-6, 1e6);
 
 /// A tom, which a switch makes a conga: that is shorter while it is loud, and has a slap of low noise.
 #[derive(Clone)]
 struct Tom {
     strike: Strike,
-    slap: Strike,
-    /// The base's current.
-    load: f32,
+    slap: Slap,
     ring: Tuned,
     loud: [Loud; 2],
-    base: Junction,
-    valve: Valve,
     /// The strike itself and the filter on their way to the output amplifier.
     click: (Through, f32),
     body: (Through, f32),
@@ -347,7 +479,7 @@ struct Tom {
 }
 impl Tom {
     fn new(high: bool, sr: f32) -> Self {
-        let strike = Strike::new(0.01e-6, 1e6, sr, |c, b| {
+        let strike = |c: &mut Circuit, b: Node| {
             let (x, plus) = (c.node(), c.node());
             c.resistor(b, GROUND, 100e3);
             c.resistor(b, GROUND, if high { 680e3 } else { 330e3 });
@@ -355,45 +487,39 @@ impl Tom {
             c.resistor(x, plus, 47e3);
             bias_of(c, plus, 2.2e3, 14.7e3);
             plus
-        });
-        let slap = Strike::new(0.15e-6, 470e3, sr, |c, b| {
-            // drawn is 0.22 µF; this agrees with a recorded unit
-            c.capacitor(b, GROUND, 0.264e-6);
-            c.resistor(b, GROUND, 2.2e6);
-            b
-        });
+        };
         // the trimmers in the resistors to ground are where they agree with a recorded unit
         let (tee, conga, across) = if high { (Tee { r: 1.5e6, c: 0.056e-6, leg: 196.0, rest: 7.85 }, 1e6, 2.2e6) } else { (Tee { r: 1.5e6, c: 0.068e-6, leg: 240.0, rest: 7.85 }, 2.2e6, 1e12) };
         let into = |ohms: f32| (Through::new(ohms * 0.01e-6, sr), 330e3 / ohms);
         Self {
-            strike, slap, load: 0.0, ring: Tuned::new(tee, sr), loud: [Loud::new(3.2e6, across), Loud::new(conga, across)], base: Junction::base(SLAP), valve: Valve::new(892.0, 1e-6, SLAP),
+            strike: Strike::new(STRIKE.0, STRIKE.1, sr, strike), slap: Slap::new(strike, sr), ring: Tuned::new(tee, sr), loud: [Loud::new(3.2e6, across), Loud::new(conga, across)],
             click: into(if high { 680e3 } else { 330e3 }), body: into(if high { 1e6 } else { 430e3 }), out: Through::new(0.11, sr), conga: false,
         }
     }
     fn settle(&mut self) {
         self.strike.settle();
         self.slap.settle();
-        self.load = 0.0;
         self.ring.ring.settle();
-        self.valve.settle();
         for l in &mut self.loud { l.v = 0.0 }
         for t in [&mut self.click.0, &mut self.body.0, &mut self.out] { t.z = 0.0 }
     }
+    fn hit(&mut self, conga: bool, secs: f32, sr: f32) {
+        if conga != self.conga {
+            // the other one's circuit has stood still since it was last struck
+            if conga { self.slap.settle() } else { self.strike.settle() }
+            self.conga = conga;
+        }
+        if conga { self.slap.hit(secs, sr) } else { self.strike.hit(secs, sr) }
+    }
     #[inline]
     fn next(&mut self, rumble: f32, tune: f32, decay: f32, sr: f32) -> f32 {
-        let (l, plus) = self.strike.next(0.0);
+        let [l, plus, slap] = if self.conga { self.slap.next(rumble) } else { let (l, plus) = self.strike.next(0.0); [l, plus, 0.0] };
         let across = self.ring.ring.across();
         let [tom, conga] = &mut self.loud;
         let up = if self.conga { let i = conga.next(across, sr); tom.v = conga.v; i } else { let i = tom.next(across, sr); conga.v = tom.v; i };
         let y = self.ring.next(plus, up, tune, decay);
-        let mut x = self.click.1 * self.click.0.next(l) + self.body.1 * self.body.0.next(y);
-        if self.conga {
-            let (_, e) = self.slap.next(self.load);
-            let rumble = rumble * 1.5 / 3.7;
-            self.load = self.base.through(rumble - e, 1e6).max(0.0);
-            x += 330e3 * self.valve.next(rumble, self.load, sr);
-        }
-        self.out.next(amp(-x))
+        let x = self.click.1 * self.click.0.next(l) + self.body.1 * self.body.0.next(y);
+        self.out.next(amp(slap - x))
     }
 }
 /// What holds an op-amp in the middle: 4.7k and 10k, behind a resistor and 10 µF that others share.
@@ -846,16 +972,11 @@ impl Kit {
         let sr = self.sr;
         match d {
             Drum::Bass => self.bass.strike.hit(secs, sr),
-            Drum::Snare => {
-                self.snare.body.hit(secs, sr);
-                self.snare.wires.hit(secs, sr);
-            }
+            Drum::Snare => self.snare.wires.hit(secs, sr),
             Drum::Low | Drum::High => {
                 let i = (d == Drum::High) as usize;
                 let tom = &mut self.toms[i];
-                tom.conga = sound.conga[i];
-                tom.strike.hit(secs, sr);
-                if tom.conga { tom.slap.hit(secs, sr) }
+                tom.hit(sound.conga[i], secs, sr);
             }
             Drum::Rim => self.rim.strike.hit(secs, sr),
             Drum::Claves => self.claves.strike.hit(secs, sr),

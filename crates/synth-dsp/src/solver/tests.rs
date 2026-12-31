@@ -69,6 +69,45 @@ fn a_transistor_obeys_its_equations_and_saturates() {
     assert!((0.01..0.2).contains(&lowest), "{lowest}");
 }
 
+/// Everything the other way round.
+#[test]
+fn a_pnp_transistor_mirrors_an_npn() {
+    let build = |pnp: bool| {
+        let mut c = Circuit::default();
+        let (supply, drive, base, collector, emitter) = (c.source(), c.source(), c.node(), c.node(), c.node());
+        c.resistor(supply, collector, 20e3);
+        c.resistor(drive, base, 100e3);
+        c.resistor(emitter, GROUND, 100.0);
+        if pnp { c.pnp(base, collector, emitter, 1e-14, 300.0, 4.0) } else { c.npn(base, collector, emitter, 1e-14, 300.0, 4.0) };
+        Module::<0, 2, 2, 0, 3>::new(&c, [In::Volts(supply), In::Volts(drive)], [], [base, collector, emitter].map(|n| Out::Volts(n, GROUND)), SR)
+    };
+    let (mut npn, mut pnp) = (build(false), build(true));
+    for supply in [-1.0, 0.05, 5.0, 15.0] {
+        for drive in [-5.0, 0.6, 1.0, 15.0] {
+            for _ in 0..3 { npn.process([supply, drive]); pnp.process([-supply, -drive]); }
+            let (n, p) = (npn.process([supply, drive]), pnp.process([-supply, -drive]));
+            for (n, p) in n.iter().zip(p) { assert!((n + p).abs() < 1e-6, "{supply} {drive}: {n} {p}") }
+        }
+    }
+}
+
+/// After `settle` a module gives what a new one does.
+#[test]
+fn a_settled_module_is_as_new() {
+    let mut c = Circuit::default();
+    let input = c.source();
+    let a = stages(&mut c, input);
+    let out = loads(&mut c, a);
+    let new = Module::<3, 4, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(out, GROUND)], SR);
+    let (mut used, mut fresh, mut noise) = (new.clone(), new, Noise::new(3));
+    for _ in 0..1000 { used.process([5.0 * noise.next() as f64]); }
+    used.settle();
+    for _ in 0..1000 {
+        let x = [5.0 * noise.next() as f64];
+        assert_eq!(used.process(x), fresh.process(x));
+    }
+}
+
 #[test]
 fn a_swept_resistor_is_a_resistor() {
     let build = |swept: bool| {

@@ -56,6 +56,14 @@ impl Circuit {
             self.bend(Curve::Diode(VT), (base, collector), vec![(emitter, collector, 1.0), (base, collector, 1.0 / reverse)], amperes),
         ]
     }
+    /// The same for a PNP transistor, whose currents and voltages all go the other way.
+    pub fn pnp(&mut self, base: Node, collector: Node, emitter: Node, amperes: f64, gain: f64, reverse: f64) -> [Which; 2] {
+        const VT: f64 = 0.02585;
+        [
+            self.bend(Curve::Diode(VT), (emitter, base), vec![(emitter, collector, 1.0), (emitter, base, 1.0 / gain)], amperes),
+            self.bend(Curve::Diode(VT), (collector, base), vec![(collector, emitter, 1.0), (collector, base, 1.0 / reverse)], amperes),
+        ]
+    }
     /// A resistor that moves while it sounds: its size is in siemens.
     pub fn swept(&mut self, a: Node, b: Node, ohms: f64) -> Which {
         self.bend(Curve::Swept, (a, b), vec![(a, b, 1.0)], 1.0 / ohms)
@@ -311,6 +319,14 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
             s: [0.0; S], x: [0.0; E], v: [0.0; B], slope: [0.0; B], rest: [0.0; B], solved: [0.0; B], alone: [0.0; B], before: [0.0; B], straight: c.bends.iter().all(|b| matches!(b.curve, Curve::Swept)), known: false, round: 0, hold: Hold::default(), sign: 1.0, flat: 1.0, moved: true, breath: Breath::default(), silent: 0, missed: 0, linked: [0.0; L],
             open: [0.0; B], open_outs: [0.0; O], for_link: [[0.0; L]; B], told: [0.0; O], per: [[0.0; L]; O],
         }
+    }
+    /// As new, but for the parts' sizes and the count of what was missed.
+    pub fn settle(&mut self) {
+        (self.s, self.x, self.linked) = ([0.0; S], [0.0; E], [0.0; L]);
+        for v in [&mut self.v, &mut self.slope, &mut self.rest, &mut self.solved, &mut self.alone, &mut self.before, &mut self.open] { *v = [0.0; B] }
+        (self.open_outs, self.told, self.per, self.for_link) = ([0.0; O], [0.0; O], [[0.0; L]; O], [[0.0; L]; B]);
+        (self.known, self.round, self.hold, self.sign, self.flat, self.moved) = (false, 0, Hold::default(), 1.0, 1.0, true);
+        (self.breath, self.silent) = (Breath::default(), 0);
     }
     /// The parts' equations with all flat but the moving resistors.
     fn resistors(&self) -> [[f64; B]; B] {

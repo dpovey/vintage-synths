@@ -1,4 +1,4 @@
-//! What the drums that aren't metal are made of: diodes, a filter that rings, and a transistor used as a resistor.
+//! What the drums that aren't metal are made of: diodes, and a filter that rings.
 
 /// A junction's thermal voltage at room temperature.
 pub const VT: f32 = 0.02585;
@@ -33,10 +33,6 @@ impl Junction {
     pub fn diode() -> Self {
         Self::new(1.75 * VT, 2.5e-9)
     }
-    /// The base of a transistor whose emitter and collector are at the same voltage, where the current gain is `back` backwards and 400 forwards.
-    pub fn base(back: f32) -> Self {
-        Self::new(VT, 1e-14 * (1.0 / back + 1.0 / 400.0))
-    }
     /// The current that `v` volts send through it and `ohms`.
     #[inline]
     pub fn through(&self, v: f32, ohms: f32) -> f32 {
@@ -70,7 +66,7 @@ pub struct Tee {
     pub rest: f64,
 }
 /// The op-amp's gain times its bandwidth, in Hz, and its gain for what does not move.
-const SPEED: f64 = 1e6;
+pub const SPEED: f64 = 1e6;
 const GAIN: f64 = 1e4;
 impl Tee {
     /// How it rings: s = -decay ± i·turn, in 1/s, with the op-amp's own slowness in it.
@@ -99,14 +95,17 @@ impl Tee {
 #[derive(Clone)]
 pub struct Ring {
     tee: Tee,
-    /// The parts with which steps of this length, and an op-amp without delay, give the same ringing.
+    /// The parts with which steps of this length give the ringing that is asked for.
     r: f64,
     leg: f64,
-    /// What is between the inputs is the output through the gain; this is gain / (1 + gain).
-    g: f64,
+    /// The op-amp's output is `gain` times what is between its inputs and `slow` times what it was one and two steps ago.
+    gain: f64,
+    slow: [f64; 2],
     h: f64,
     /// From the minus input to the middle, and from there to the output.
     v: [f64; 2],
+    /// The output, if its supply let it, and what it was a step before.
+    out: f64,
     was: f64,
     up: f64,
     /// Of the middle, when the output is held.
@@ -114,12 +113,12 @@ pub struct Ring {
 }
 impl Ring {
     pub fn new(tee: Tee, sr: f32) -> Self {
-        let mut ring = Self { tee, r: 0.0, leg: 0.0, g: 0.0, h: 1.0 / sr as f64, v: [0.0; 2], was: 0.0, up: 0.0, settles: 0.0 };
+        let mut ring = Self { tee, r: 0.0, leg: 0.0, gain: 0.0, slow: [0.0; 2], h: 1.0 / sr as f64, v: [0.0; 2], out: 0.0, was: 0.0, up: 0.0, settles: 0.0 };
         ring.tune(1.0, 1.0);
         ring
     }
     pub fn settle(&mut self) {
-        (self.v, self.was, self.up) = ([0.0; 2], 0.0, 0.0);
+        (self.v, self.out, self.was, self.up) = ([0.0; 2], 0.0, 0.0, 0.0);
     }
     /// Rings so many times as long and as high as drawn; the capacitors keep their charge.
     pub fn tune(&mut self, long: f64, high: f64) {
@@ -127,20 +126,34 @@ impl Ring {
         let (decay, turn) = tee.rings();
         let (decay, turn) = (decay / long, turn * high);
         // the drawn op-amp's gain allows little more ringing than there is, so for more of it a better one takes its place
-        let gain = GAIN * (long * high).powi(2).max(1.0);
-        self.g = gain / (1.0 + gain);
-        // what the trapezoidal rule takes for exp(s·h) is at 2/h·tanh(s·h/2)
-        let (a, b) = (-decay * self.h, turn * self.h);
-        let d = a.cosh() + b.cos();
-        let s = (2.0 / self.h * a.sinh() / d, 2.0 / self.h * b.sin() / d);
-        // with q = r·C, l = leg·C and that gain: q·l = p and 2l + q/g = d
-        let (p, g) = (1.0 / (s.0 * s.0 + s.1 * s.1), gain + 1.0);
-        let d = -2.0 * s.0 * p;
-        let root = (d * d - 8.0 * p / g).max(0.0).sqrt();
-        let q = [(d - root) * g / 2.0, (d + root) * g / 2.0].into_iter().min_by(|x, y| (x / tee.c - tee.r * long).abs().total_cmp(&(y / tee.c - tee.r * long).abs())).unwrap();
-        self.r = q / tee.c;
-        self.leg = p / (q * tee.c);
-        self.settles = (-self.h / (self.leg * tee.c)).exp();
+        let better = (long * high).powi(2).max(1.0);
+        let (gain, speed) = (GAIN * better, std::f64::consts::TAU * SPEED * better * self.h);
+        // (1.5 out - 2 was + 0.5 before) / speed + out / gain = plus - minus, where minus is the output and what is across the two capacitors. It is
+        // far faster than a step, so the trapezoidal rule would have it ring.
+        let whole = 1.5 + speed * (1.0 + 1.0 / gain);
+        self.slow = [2.0 / whole, -0.5 / whole];
+        self.gain = speed / whole;
+        // Of one step, exp(-decay·h ± i·turn·h) is to be the root z. The trapezoidal rule takes s = 2/h (z - 1)/(z + 1) from it, and the op-amp
+        // e = (1.5 - 2/z + 0.5/z²) / speed + 1/gain, so that with q = r·C and l = leg·C: (1 + e)(1 + 2l·s + q·l·s²) + e·q·s = 0
+        let mul = |a: (f64, f64), b: (f64, f64)| (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0);
+        let over = |a: (f64, f64), b: (f64, f64)| { let m = b.0 * b.0 + b.1 * b.1; let (x, y) = mul(a, (b.0, -b.1)); (x / m, y / m) };
+        let (size, angle) = ((-decay * self.h).exp(), turn * self.h);
+        let z = (size * angle.cos(), size * angle.sin());
+        let s = over((2.0 / self.h * (z.0 - 1.0), 2.0 / self.h * z.1), (z.0 + 1.0, z.1));
+        let last = over((1.0, 0.0), z);
+        let before = mul(last, last);
+        let e = ((1.5 - 2.0 * last.0 + 0.5 * before.0) / speed + 1.0 / gain, (0.5 * before.1 - 2.0 * last.1) / speed);
+        // over (1 + e): 1 + 2l·s + q·l·s² + q·w = 0
+        let (s2, w) = (mul(s, s), over(mul(e, s), (1.0 + e.0, e.1)));
+        // Its two parts are linear in l, which leaves a square in q. Of the two answers the nearer to the drawn parts is ours.
+        let (a, b) = (2.0 * s.1 * (s.0 * s.0 + s.1 * s.1), w.0 * s2.1 - w.1 * s2.0);
+        let square = [b * s2.1, s2.1 * s2.1 + 2.0 * s.1 * b - a * w.1, 2.0 * s.1 * s2.1];
+        let root = (square[1] * square[1] - 4.0 * square[0] * square[2]).max(0.0).sqrt();
+        let drawn = tee.r * tee.c * long;
+        let q = [2.0 * square[2] / (-square[1] - root), 2.0 * square[2] / (-square[1] + root)].into_iter().min_by(|x, y| (x - drawn).abs().total_cmp(&(y - drawn).abs())).unwrap();
+        let l = -(s2.1 + q * b) / a;
+        (self.r, self.leg) = (q / tee.c, l / tee.c);
+        self.settles = (-self.h / l).exp();
     }
     /// Volts from the minus input to the output: what a part between the two sees.
     pub fn across(&self) -> f32 {
@@ -150,63 +163,31 @@ impl Ring {
     #[inline]
     pub fn next(&mut self, plus: f32, up: f32) -> f32 {
         let Tee { c, rest, .. } = self.tee;
-        let plus = plus as f64;
         // from this moment to halfway through the step
         let up = 1.5 * up as f64 - 0.5 * std::mem::replace(&mut self.up, up as f64);
         let [lo, hi] = AMP.map(|x| x as f64 - rest);
         let [a, b] = self.v;
-        let was = self.was;
-        let g = self.g;
-        let free = |a: f64, b: f64, p: f64| g * (p - a - b);
-        let now = free(a, b, was);
-        if (lo..=hi).contains(&now) {
+        let g = self.gain;
+        let out = self.out.clamp(lo, hi);
+        // but for what is across the capacitors
+        let given = g * plus as f64 + self.slow[0] * out + self.slow[1] * self.was;
+        self.was = out;
+        if out == self.out {
             // d/dt a = i/C, d/dt b = (i - mid/leg)/C with i = -(a + b)/r - up and mid = out + b, by the trapezoidal rule
             let (k, l, m) = (self.h / (2.0 * c * self.r), self.h / (2.0 * c * self.leg), self.h / c * up);
-            let (ra, rb) = (a - k * (a + b) - m, b - k * (a + b) - l * (now + b) - m - l * g * plus);
+            let (ra, rb) = (a - k * (a + b) - m, b - k * (a + b) - l * (out + b) - m - l * given);
             // (1 + k)a + k b = ra, x a + y b = rb
             let (x, y) = (k - l * g, 1.0 + k + l * (1.0 - g));
             let det = (1.0 + k) * y - k * x;
             self.v = [(y * ra - k * rb) / det, ((1.0 + k) * rb - x * ra) / det];
         } else {
             // the output is held: the middle falls back to ground, and the minus input drifts
-            let out = now.clamp(lo, hi);
             let i = -(a + b) / self.r - up;
             let mid = i * self.leg;
             self.v = [a + i * self.h / c, mid - out + (b + out - mid) * self.settles];
         }
-        self.was = plus;
-        free(self.v[0], self.v[1], plus).clamp(lo, hi) as f32
-    }
-}
-
-/// A transistor between a sound and a capacitor that leads to an amplifier's input. Its base's current decides how much of the sound gets through,
-/// and crookedly: with as much voltage on either side of it, it is a diode that lets at most that current times the
-/// gain backwards pass one way.
-#[derive(Clone)]
-pub struct Valve {
-    /// Ohms of what the sound comes from, and the capacitor.
-    source: f32,
-    farads: f32,
-    /// Its current gain backwards.
-    back: f32,
-    v: f32,
-}
-impl Valve {
-    pub fn new(source: f32, farads: f32, back: f32) -> Self {
-        Self { source, farads, back, v: 0.0 }
-    }
-    pub fn settle(&mut self) {
-        self.v = 0.0;
-    }
-    /// The current that reaches the amplifier.
-    #[inline]
-    pub fn next(&mut self, x: f32, base: f32, sr: f32) -> f32 {
-        let c = self.farads * sr;
-        let i = if base < 1e-12 { 0.0 } else { -Junction::new(VT, self.back * base).through(self.v - x, self.source + 1.0 / c) };
-        // 100k holds the capacitor's side to ground
-        let i = i - self.v / 100e3;
-        self.v += i / c;
-        i
+        self.out = given - g * (self.v[0] + self.v[1]);
+        self.out.clamp(lo, hi) as f32
     }
 }
 
@@ -236,6 +217,36 @@ mod tests {
                 let per = std::f64::consts::TAU / turn;
                 let got = (top(per, 2.0 * per) / top(5.0 * per, 6.0 * per)).ln() / (4.0 * per);
                 assert!((got / decay - 1.0).abs() < 0.03, "{got} {decay}");
+            }
+        }
+    }
+    /// Calculated apart from this: the high tom's filter by itself, and with 1.7M beside, which is where the op-amp's slowness counts for less.
+    #[test]
+    fn the_op_amp_is_as_slow_whatever_is_beside_the_ring() {
+        for sr in [88200.0f32, 192000.0] {
+            for (beside, hz) in [(1e15f32, 164.54), (1.7e6, 225.74)] {
+                let mut ring = Ring::new(Tee { r: 1.5e6, c: 0.056e-6, leg: 196.0, rest: 7.85 }, sr);
+                let x: Vec<f32> = (0..(0.12 * sr) as usize).map(|i| { let up = ring.across() / beside; ring.next(if i < 100 { 0.02 } else { 0.0 }, up) }).collect();
+                let zeros: Vec<f64> = (300..x.len()).filter(|i| x[i - 1] < 0.0 && x[*i] >= 0.0).map(|i| i as f64 - x[i] as f64 / (x[i] - x[i - 1]) as f64).collect();
+                let got = (zeros.len() - 1) as f64 / (zeros[zeros.len() - 1] - zeros[0]) * sr as f64;
+                assert!((got / hz - 1.0).abs() < 2e-3, "{sr} {beside}: {got} for {hz}");
+            }
+        }
+    }
+    /// At every place of both knobs, for the slowest and the fastest filter: the parts are found, and it dies away.
+    #[test]
+    fn a_ring_dies_away_wherever_its_knobs_are() {
+        for sr in [88200.0f32, 96000.0, 192000.0] {
+            for tee in [Tee { r: 470e3, c: 0.1e-6, leg: 1.6e3, rest: 7.92 }, Tee { r: 1e6, c: 0.0033e-6, leg: 390.0, rest: 7.85 }] {
+                for i in 0..121 {
+                    let (long, high) = ((i % 11) as f64 / 2.5 - 2.0, (i / 11) as f64 / 5.0 - 1.0);
+                    let mut ring = Ring::new(tee, sr);
+                    ring.tune(long.exp2(), high.exp2());
+                    let x: Vec<f32> = (0..(0.1 * sr) as usize).map(|i| ring.next(if i < 20 { -1e-4 } else { 0.0 }, 0.0)).collect();
+                    let top = |x: &[f32]| x.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+                    let (all, end) = (top(&x), top(&x[9 * x.len() / 10..]));
+                    assert!(end.is_finite() && end < all, "{sr} {long} {high}: {end} of {all}");
+                }
             }
         }
     }

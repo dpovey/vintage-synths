@@ -63,7 +63,7 @@ Sizes compare the rows with each other.
 | Step | Synths | What changes | Size | Risk |
 |---|---|---|---|---|
 | 1 | Bass-R81 | the filter's parts on a [schematic page](schematics.md); the amplifier and accent as modules | S | the sound changes slightly, so by ear |
-| 2 | Drum-R80, Drum-K79, String-A74 | their parts already sound through `Circuit`; diodes and choppers, joined by hand, become modules. Done in Drum-R80, but for the cow bell | M | must stay the same to the ear; a drum's stroke is a sudden step, the hardest case |
+| 2 | Drum-R80, Drum-K79, String-A74 | their parts already sound through `Circuit`; diodes and choppers, joined by hand, become modules. Done in Drum-R80, but for the cow bell, and in Drum-K79 for the snare drum and the congas. Drum-K79's metal drums stay as they are: their transistors switch many times a sample, and each edge is worked out between samples, where the solver's one step a sample would fold back | M | must stay the same to the ear; a drum's stroke is a sudden step, the hardest case |
 | 3 | Desk-E71, Grid-E71 | the ladder and the filters, whose values are in `circuits.rs` and `notes/deske71.md` | M | Desk-E71 has many modules, so cost; Grid-E71 must keep its sound |
 | 4 | Mono-K78, Wire-Om75 | the filters of the MS-20's service manual; the timbre boards | M | the MS-20's early filter is on Korg's own chip, whose inside isn't drawn |
 | 5 | Duo-A78, Twin-Y77 | filters from their service manuals | L | potted or custom chips; Twin-Y77 has sixteen filters, so cost |
