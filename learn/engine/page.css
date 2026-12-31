@@ -23,6 +23,7 @@ a { color: var(--link); text-underline-offset: .16em; text-decoration-thickness:
 .sheet .dot { fill: currentColor; }
 .sheet .sup, .sheet .port { fill: var(--paper); stroke: currentColor; stroke-width: 1.4; }
 .sheet .port { fill: var(--cool); stroke: none; }
+.sheet circle.body { stroke: currentColor; stroke-width: 1.4; }
 .sheet .grip { stroke: transparent; stroke-width: 11; }
 .sheet .hit { fill: transparent; }
 .sheet .wire, .sheet .part { cursor: pointer; }

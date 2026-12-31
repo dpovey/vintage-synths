@@ -7,12 +7,13 @@ const near = (x, unit) => `${+x.toPrecision(3)} ${unit}`;
 /** A part's value as the drawing writes it; `values` has the reader's. */
 export function shown(p, values = {}) {
   const v = values[p.id] ?? (p.trim && p.t === 'R' ? ohms(p) : p.v); if (!v || 'QJDW'.includes(p.t)) return '';
-  if (p.t === 'C') return v >= 0.99e-8 ? near(v * 1e6, 'µF') : near(v * 1e9, 'nF');
+  if (p.t === 'C') return v >= 0.99e-8 ? near(v * 1e6, 'µF') : v >= 0.99e-9 ? near(v * 1e9, 'nF') : near(v * 1e12, 'pF');
   return v >= 0.999e6 ? near(v / 1e6, 'MΩ') : v >= 999 ? near(v / 1e3, 'kΩ') : near(v, 'Ω');
 }
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 export const called = p => p.name ?? p.id.replace(/([A-Z]\d+)[ab]$/, '$1');
 
+const signs = p => p.up ? '<path d="M-21-13H-14M-21 13H-14M-17.5-9.5V-16.5"/>' : '<path d="M-21-13H-14M-21 13H-14M-17.5 9.5V16.5"/>';   // + and −
 function symbol(p, on) {
   const L = (...a) => `<path d="${a.join('')}"/>`, dot = (x, y, c = 'fill') => `<path class="${c}" d="M${x} ${y}"/>`;
   const zig = 'M0-26V-15L5-12.5-5-7.5 5-2.5-5 2.5 5 7.5-5 12.5 0 15V26', turn = s => `<g transform="rotate(-90)">${s}</g>`;
@@ -25,9 +26,9 @@ function symbol(p, on) {
   if (p.t === 'Q') { const e = p.pnp ? -1 : 1; s = L('M-26 0H-7') + `<path class="thick" d="M-7-13V13"/>` + L(`M-7 ${-5 * e}L13 ${-16 * e}V${-26 * e}M-7 ${5 * e}L13 ${16 * e}V${26 * e}`) + (p.pnp ? tri(-4, -6.6, 151) : tri(9, 13.8, 29)); }
   if (p.t === 'J') s = L('M-26 0H-7') + `<path class="thick" d="M-7-13V13"/>` + L('M-7-8H13V-26M-7 8H13V26') + tri(-8, 0, 0);
   if (p.t === 'A' || p.t === 'G') {
-    s = `<path class="body" d="M-26-26V26L26 0z"/>` + L('M-39-13H-26M-39 13H-26M26 0H39') + (p.t === 'G' ? L('M0-26V-13') : `<path d="M-21-13H-14M-21 13H-14M-17.5 9.5V16.5"/>`);
+    s = `<path class="body" d="M-26-26V26L26 0z"/>` + L('M-39-13H-26M-39 13H-26M26 0H39') + (p.t === 'G' ? L('M0-26V-13') : signs(p));
   }
-  if (p.t === 'K') s = `<path class="body" d="M-26-26V26L26 0z"/>` + L('M-39-13H-26M-39 13H-26M26 0H39') + `<path d="M-21-13H-14M-21 13H-14M-17.5 9.5V16.5M0-5V5M0-5H5M0 5H-5"/>`;
+  if (p.t === 'K') s = `<path class="body" d="M-26-26V26L26 0z"/>` + L('M-39-13H-26M-39 13H-26M26 0H39') + signs(p) + '<path d="M0-5V5M0-5H5M0 5H-5"/>';
   if (p.t === 'I') s = `<path class="body" d="M-14-13V13L10 0z"/>` + L('M-26 0H-14M16 0H26') + `<circle class="body" cx="13" cy="0" r="3"/><path d="M-11 4H-5V-4H0"/>`;
   if (p.t === 'W') s = L('M0-26V-10M0 26V10') + (on ? L('M0-10V10') : L('M0 10L-9-9')) + '<circle class="fill" cx="0" cy="-10" r="2"/><circle class="fill" cx="0" cy="10" r="2"/>';
   if (p.t === 'B') s = `<path class="body" d="M-14-13V13L14 0z"/>` + L('M-26 0H-14M14 0H26');
@@ -44,7 +45,7 @@ const PX = 6.1, LINE = 12;
 const box = (x, y, w, h) => [x, y, x + w, y + h];
 const cover = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 /** Text of some lines whose middle or edge is at x, y (the first line's foot). */
-const text = (lines, x, y, anchor) => { const w = Math.max(...lines.map(l => l.length)) * PX, x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2; return { lines, x, y, anchor, box: box(x0 - 2, y - 10, w + 4, LINE * lines.length + 2) }; };
+const text = (lines, x, y, anchor, px = PX) => { const w = Math.max(...lines.map(l => l.length)) * px, x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2; return { lines, x, y, anchor, box: box(x0 - 2, y - 10, w + 4, LINE * lines.length + 2) }; };
 
 function places(p, lines) {
   const n = lines.length, h = LINE * (n - 1), X = p.x * G, Y = p.y * G, at = (x, y, a) => text(lines, X + x, Y + y, a);
@@ -52,7 +53,7 @@ function places(p, lines) {
   const above = y => [0, -12, 12].map(d => at(d, -y - h, 'middle')), below = y => [0, -12, 12].map(d => at(d, y + 9, 'middle'));
   const flat = p.turn === 'h' || p.t === 'S' && p.turn !== 'v';
   if ('AGK'.includes(p.t)) return [at(4, -20 - h, 'start'), at(4, 28, 'start')];
-  if (p.t === 'B' || p.t === 'I' || flat) return [...above(13), ...below(13)];
+  if (p.t === 'B' || p.t === 'I' || flat) return p.under ? [...below(13), ...above(13)] : [...above(13), ...below(13)];
   if (p.t === 'P') return p.mx ? [...right(11), ...left(24)] : [...left(11), ...right(24)];
   if (p.t === 'Q' || p.t === 'J') return p.mx ? [...left(18), ...right(12)] : [...right(18), ...left(12)];
   return [...right(12), ...left(12)];
@@ -63,7 +64,7 @@ function lay(s, values) {
   for (const p of s.parts) { const flat = p.turn === 'h' || p.t === 'S' && p.turn !== 'v', big = 'AGK'.includes(p.t), [w, h] = big ? [26, 22] : p.t === 'Q' || p.t === 'J' ? [13, 20] : flat ? [24, 8] : [8, 24]; solid.push([box(p.x * G - w, p.y * G - h, 2 * w, 2 * h), 3, p]); }
   for (const u of s.supplies) solid.push([box(u.x * G - 8, u.y * G - 4, 16, u.net === 'gnd' ? 18 : 8), 3]);
   const words = [
-    ...s.tags.map(t => { const X = t.x * G, Y = t.y * G, a = { l: [-7, 4, 'end'], r: [7, 4, 'start'], u: [0, -8, 'middle'], d: [0, 16, 'middle'] }[t.side]; return { c: 'tag', of: [text([t.text ?? t.tag], X + a[0], Y + a[1], a[2])] }; }),
+    ...s.tags.map(t => { const X = t.x * G, Y = t.y * G, a = { l: [-7, 4, 'end'], r: [7, 4, 'start'], u: [0, -8, 'middle'], d: [0, 16, 'middle'] }[t.side]; return { c: 'tag', of: [text([t.text ?? t.tag], X + a[0], Y + a[1], a[2], /^[A-Z ]+$/.test(t.text ?? t.tag) ? 8.6 : PX)] }; }),
     ...s.supplies.filter(u => u.net !== 'gnd').map(u => { const X = u.x * G, Y = u.y * G, l = [`${{ '+5.3': '+5.33' }[u.net] ?? u.net.replace('-', '−')} V`]; return { c: 's', of: [text(l, X, Y - 7, 'middle'), text(l, X + 7, Y + 4, 'start'), text(l, X - 7, Y + 4, 'end'), text(l, X, Y + 16, 'middle')] }; }),
     ...s.parts.map(p => ({ p, c: 'p', of: places(p, [called(p).replace(/ \(.*/, ''), shown(p, values), p.label ?? p.knob ?? ''].filter(Boolean)) })),
   ];
