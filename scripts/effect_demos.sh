@@ -49,7 +49,7 @@ keep $W/phase.wav phasecm74-explosion
 # the pedal. guitar NAME CHORDS LEAD DB: the pedal's two sounds, and by how much its Level took them down, which the amplifier gives back
 guitar() { local n=$1 k p=(); shift
   for k in demo/guitar-chords.wav:0 $1:$3; do p+=($W/$n-clean${#p}.wav); uv run -q scripts/guitar.py amp ${k%:*} $p[-1] --gain $(( 2 + ${k##*:} )); done
-  for k in demo/guitar-lead.wav:0 $2:$3; do p+=($W/$n-driven${#p}.wav); uv run -q scripts/guitar.py amp ${k%:*} $p[-1] --drive $(( 28 + ${k##*:} )) --gain -9; done
+  for k in demo/guitar-lead.wav:0 $2:$3; do p+=($W/$n-driven${#p}.wav); uv run -q scripts/guitar.py amp ${k%:*} $p[-1] --drive $(( 19 + ${k##*:} )) --gain -6; done
   python3 - $W/$n.wav $p <<'P'
 import sys, wave
 with wave.open(sys.argv[1], "wb") as w:
