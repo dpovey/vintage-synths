@@ -5,7 +5,7 @@
 
 ngspice shares no code with ours, only the parts' values and what is assumed about them (notes/gride71.md). The 741 and its two germanium transistors are an ideal amplifier that
 stops 1.3 V short of either supply; its bias, which the drawing has at the minus supply, stands where the output rests at the 1.8 V of EMS's service manual. The trimmer PR4 is
-set as that manual says: least sound with LEVEL at 0. Needs `ngspice` on the path.
+set as that manual says: least sound with LEVEL at 0. C16 and C19 are the 22 uF of its board, where the sheet has 16. Needs `ngspice` on the path.
 
   uv run scripts/vcs3_channel_circuit.py          all the tables
   uv run scripts/vcs3_channel_circuit.py NAME...  only these: rest, level, loud, pitch

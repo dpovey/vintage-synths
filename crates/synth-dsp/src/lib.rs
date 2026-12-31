@@ -57,7 +57,6 @@ pub mod svf;
 pub mod swing;
 pub mod tape;
 pub mod taper;
-pub mod tilt;
 pub mod trapezoid;
 pub mod unit;
 pub mod value;

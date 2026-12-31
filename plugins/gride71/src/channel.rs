@@ -30,7 +30,7 @@ const OPEN: f32 = 1.0e-3;
 const PART: f32 = 3.0 / 18.0;
 const AROUND: f32 = 470e3;
 const BACK: f32 = 100e3;
-/// C19.
+/// C19, 16 uF on the sheet and 22 in the parts of the service manual's board.
 const C19: f32 = 22e-6;
 /// Where the follower stops: R35 to the 9 V supply can't draw more from C16 and the tone network behind it.
 const FOLLOWS: f32 = -4.6;
@@ -122,9 +122,11 @@ mod tests {
     use synth_dsp::bench;
 
     fn played(volts: f64, hz: f64, tone: f32, level: f32, control: f32) -> [f64; 3] {
-        const SR: f64 = 192e3;
-        let mut c = Channel::new(SR as f32);
-        bench::harmonics(SR, hz, volts, 0.6, |x| c.next(x as f32, tone, level, control) as f64)
+        at(192e3, volts, hz, tone, level, control)
+    }
+    fn at(sr: f64, volts: f64, hz: f64, tone: f32, level: f32, control: f32) -> [f64; 3] {
+        let mut c = Channel::new(sr as f32);
+        bench::harmonics(sr, hz, volts, 0.6, |x| c.next(x as f32, tone, level, control) as f64)
     }
     /// Against ngspice (`scripts/vcs3_channel_circuit.py`): the output over the input for 0.1 V at 1 kHz.
     #[test]
@@ -133,9 +135,12 @@ mod tests {
             (0.05, 0.0, 0.291), (0.1, 0.0, 0.688), (0.25, 0.0, 1.958), (0.5, 0.0, 4.151), (0.75, 0.0, 6.374), (1.0, 0.0, 7.845), (0.0, 0.25, 0.622), (0.0, 0.5, 1.388),
             (0.0, 1.0, 2.982), (0.0, 1.5, 4.605), (0.1, 0.5, 2.250), (0.1, 1.5, 5.494),
         ] {
-            let got = played(0.1, 1000.0, 0.5, level, volts)[0] / 0.1;
-            println!("{level} {volts}: {got:.3} for {want}");
-            assert!((got / want - 1.0).abs() < 0.08 || (got - want).abs() < 0.05, "LEVEL {level}, {volts} V: {got:.3} for {want}");
+            // the plug-in's rate for a host at 44.1 kHz, and a fine one
+            for sr in [88_200.0, 192e3] {
+                let got = at(sr, 0.1, 1000.0, 0.5, level, volts)[0] / 0.1;
+                println!("{level} {volts}: {got:.3} for {want}");
+                assert!((got / want - 1.0).abs() < 0.03, "LEVEL {level}, {volts} V: {got:.3} for {want}");
+            }
         }
         for (level, volts) in [(0.0, 0.0), (0.0, -1.0), (0.1, -1.0)] { assert!(played(0.1, 1000.0, 0.5, level, volts)[0] < 1e-3) }
     }
@@ -152,8 +157,25 @@ mod tests {
             assert!(got.iter().zip(want).all(|(g, w)| (g - w).abs() < slack), "{volts} V, LEVEL {level}: {got:.3?} for {want:?}");
         }
     }
+    /// A loud sound through a shut channel charges C19, which is heard as a thump when the channel opens, and `settle` takes that away.
+    #[test]
+    fn a_loud_sound_charges_c19() {
+        let mut c = Channel::new(96e3);
+        let run = |c: &mut Channel, secs: f32, volts: f32, level: f32| {
+            let n = (96e3 * secs) as usize;
+            (0..n).map(|i| c.next(volts * (std::f32::consts::TAU * (i % 96) as f32 / 96.0).sin(), 0.5, level, 0.0)).sum::<f32>() / n as f32
+        };
+        run(&mut c, 3.0, 2.0, 0.0);
+        let mut fresh = c.clone();
+        let thump = run(&mut c, 0.01, 0.0, 0.25).abs();
+        assert!(thump > 0.3, "{thump}");
+        assert!(run(&mut c, 1.0, 0.0, 0.25).abs() < 0.1 && run(&mut c, 0.01, 0.0, 0.25).abs() < 0.01);
+        fresh.settle();
+        assert!(run(&mut fresh, 0.01, 0.0, 0.25).abs() < 1e-3);
+    }
     #[test]
     fn its_filter_is_the_network() {
+        // the numbers are from before the trimmer was set finely, all 0.7 % louder
         for (tone, hz, want) in [(0.0, 100.0, 2.488), (0.0, 1000.0, 1.404), (0.0, 8000.0, 0.055), (0.5, 100.0, 2.114), (0.5, 8000.0, 1.589), (1.0, 100.0, 0.229), (1.0, 1000.0, 1.377), (1.0, 8000.0, 1.715)] {
             let got = played(0.1, hz, tone, 0.25, 0.0)[0] / 0.1;
             println!("{tone} {hz}: {got:.3} for {want}");
