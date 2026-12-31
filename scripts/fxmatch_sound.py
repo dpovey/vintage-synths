@@ -7,22 +7,29 @@ import spice
 
 def level(x): return 20 * np.log10(np.abs(x) + 1e-7)
 
-def load(file, start=0., seconds=None):
-    """One channel of a sound, as the mean of all, and its rate."""
+def load(file, start=0., seconds=None, channel=None):
+    """One channel of a sound, or the mean of all, and its rate."""
     try: rate = sf.info(file).samplerate
     except (OSError, RuntimeError) as e: sys.exit(f"{file}: {e}")
     x, _ = sf.read(file, start=int(start * rate), stop=int((start + seconds) * rate) if seconds else None, always_2d=True)
     if len(x) < rate / 2: sys.exit(f"{file}: less than half a second there")
+    if channel is not None:
+        if not 1 <= channel <= x.shape[1]: sys.exit(f"{file} has {x.shape[1]} channels")
+        return x[:, channel - 1], rate
+    if x.shape[1] > 1 and np.ptp(x, 1).std() > .03 * x.std(): print(f"BEWARE: {file} isn't the same on both sides, and this is their mean, which may hide what the effect does: --channel 1 or 2")
     return x.mean(1), rate
 
 def loads(files, **where):
     got = [load(f, **where) for f in files]
     if len({r for _, r in got}) > 1: sys.exit("the files have different sample rates: " + ", ".join(f"{f} {r}" for f, (_, r) in zip(files, got)))
+    for f, (x, _) in zip(files, got):
+        if np.abs(x).max() < 1e-6: sys.exit(f"{f} is silent")
     return [x for x, _ in got], got[0][1]
 
 # ---- pair
 
-def delay(x, y, rate, most=.05):
+MOST = .5
+def delay(x, y, rate, most=MOST):
     """Samples by which y is behind x, whether it is upside down, and how far the best place stands above any other that isn't next to it. Every frequency counts the same,
     or the note's own turns would do as well as the right place."""
     size = 1 << int(np.ceil(np.log2(len(x) + len(y))))
@@ -36,40 +43,57 @@ def delay(x, y, rate, most=.05):
     return i - n, bool(c[i] < 0), float(np.abs(c[i]) / other.max())
 
 def shifted(x, by, length):
-    """x later by so many samples, and as long as this."""
-    out = np.zeros(length)
+    """x later by so many samples, and as long as this, with NaN where it has nothing."""
+    out = np.full(length, np.nan)
     a, b = max(0, by), min(length, len(x) + by)
     if b > a: out[a:b] = x[a - by:b - by]
     return out
 
-BANDS = np.array([63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000])
-SIZE = 2048
-def levels(x, rate):
-    """dB in each octave (rows) over time, 10 ms apart."""
-    f, _, z = signal.stft(x, rate, nperseg=SIZE, noverlap=SIZE - rate // 100, boundary=None)
-    p = np.abs(z) ** 2
-    return np.array([10 * np.log10(p[(f >= b / 2 ** .5) & (f < b * 2 ** .5)].sum(0) + 1e-14) for b in BANDS if b * 2 ** .5 < rate / 2 + 1])
+def where_all_play(*sounds):
+    """Without the ends that one of them hasn't: a file that is late stops early."""
+    there = np.flatnonzero(~np.isnan(sum(sounds)))
+    if not len(there): sys.exit("they don't overlap")
+    return [x[there[0]:there[-1] + 1] for x in sounds]
 
-def heard(y, floor=10, span=60):
-    """Where a band is above its own noise by so many dB, and not further than `span` below its loudest."""
-    quiet = np.percentile(y, 2, axis=1, keepdims=True)
-    top = y.max(1, keepdims=True)
-    return (y > np.where(top - quiet > 20, quiet + floor, -np.inf)) & (y > top - span) & (y > y.max() - 80)
+BANDS = np.array([63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000])
+SIZE, LONG = 2048, 8192
+def levels(x, rate):
+    """dB in each octave (rows) over time, 10 ms apart, and where nothing but hiss is to be heard: hiss fills an octave evenly, and notes don't."""
+    f, _, z = signal.stft(x, rate, nperseg=SIZE, noverlap=SIZE - rate // 100, boundary=None)
+    p, y, hiss = np.abs(z) ** 2 + 1e-20, [], []
+    # the overtones of a low note stand closer than the short look can tell apart, and would pass for hiss: so four times as long a one, about the same moments
+    g, _, z = signal.stft(np.pad(x, (LONG - SIZE) // 2), rate, nperseg=LONG, noverlap=LONG - rate // 100, boundary=None, padded=False)
+    fine = np.abs(z[:, :p.shape[1]]) ** 2 + 1e-20
+    fine = np.pad(fine, ((0, 0), (0, p.shape[1] - fine.shape[1])), "edge")
+    for b in BANDS:
+        if b * 2 ** .5 > rate / 2 + 1: continue
+        q = p[(f >= b / 2 ** .5) & (f < b * 2 ** .5)]
+        y.append(10 * np.log10(q.sum(0) + 1e-14))
+        # white noise has 0.56 here, the overtones of a low E less than 0.1. Fewer than eight lines can't say
+        q = fine[(g >= b / 2 ** .5) & (g < b * 2 ** .5)]
+        flat = np.exp(np.log(q).mean(0)) / q.mean(0) if len(q) >= 8 else np.zeros(q.shape[1])
+        noisy = signal.medfilt(flat, 9) > .4
+        quiet = np.median(y[-1][noisy]) if noisy.mean() > .1 else -np.inf
+        hiss.append(y[-1] < quiet + 6)
+    return np.array(y), np.array(hiss)
 
 def compared(dry, wet, other, rate):
     """`wet` against `other`, both in step: the gain between them, and dB by band, by how loud the dry sound is there and by time, with that gain taken out. None where nothing is to be heard."""
-    d, w, o = (levels(x, rate) for x in (dry, wet, other))
-    use = heard(w) | heard(o)
-    use &= (w > w.max() - 80) | (o > o.max() - 80)
-    # whoever has nothing in a band counts as being at the bottom of what can be heard
+    (d, _), (w, w_hiss), (o, o_hiss) = (levels(x, rate) for x in (dry, wet, other))
+    # what is 60 dB below the loudest of its octave, or 80 below the loudest of all, isn't looked at
+    heard = lambda y, hiss: ~hiss & (y > y.max(1, keepdims=True) - 60) & (y > y.max() - 80)
+    use = heard(w, w_hiss) | heard(o, o_hiss)
     low = lambda y: np.maximum(y, y.max() - 80)
     off = low(o) - low(w)
     loud = 10 * np.log10((10 ** (d / 10)).sum(0))
     playing = loud > loud.max() - 60
     use &= playing
-    # by energy, as an ear would set it
+    if not use.any(): sys.exit("nothing but hiss is to be heard in them at the same time")
+    # how much louder it is as a whole, and what most octaves and moments share: a fault in the loudest octave moves the first and would be laid to all the others
     gain = 10 * np.log10((10 ** (o / 10))[:, playing].sum() / (10 ** (w / 10))[:, playing].sum())
-    off = off - gain
+    shared = float(np.median([np.median(row[u]) for row, u in zip(off, use) if u.sum() > 5] or [0]))
+    off = off - shared
+    hissing = [int(b) for b, h in zip(BANDS, w_hiss) if h[playing].mean() > .5]
     def over(which): return [float(np.median(row[u & which])) if (u & which).sum() > 5 else None for row, u in zip(off, use)]
     everywhere = np.ones(len(loud), bool)
     parts = np.percentile(loud[playing], [0, 33, 67, 100])
@@ -79,55 +103,66 @@ def compared(dry, wet, other, rate):
     # a note that dies is soft when it is late
     ranks = lambda x: np.argsort(np.argsort(x))
     same = abs(np.corrcoef(ranks(loud[playing]), ranks(t))[0, 1])
-    return {"gain": float(gain), "rms": float(np.sqrt(np.mean(off[use] ** 2))), "bands": over(everywhere), "level": by_level, "time": by_time, "same": float(same)}
+    return {"gain": float(gain), "shared": shared, "hiss": hissing, "rms": float(np.sqrt(np.mean(off[use] ** 2))), "bands": over(everywhere), "level": by_level, "time": by_time, "same": float(same)}
 
 def row(name, x): return f"  {name:15}" + "".join(f"{'.' if v is None else f'{v:+.1f}':>7}" for v in x)
 
-def step(dry, x, rate, name):
+def step(dry, x, rate, name, late=None):
+    """x moved to where the dry sound is, and whether it is upside down: None if that can't be told."""
     by, upside, clear = delay(dry, x, rate)
-    if clear < 1.2: print(f"{name}: can't tell how late it is (the best place is {clear:.2f} times as good as another), so it is taken as it is"); by = 0
-    else: print(f"{name}: {f'{abs(by)} samples ({1e3 * abs(by) / rate:.2f} ms) ' + ('behind' if by > 0 else 'ahead of') if by else 'in step with'} the dry sound, {clear:.1f} times as clear as any other place{'; upside down' if upside else ''}")
-    return shifted(x, -by, len(dry))
+    if late is not None: print(f"{name}: taken as {late} samples behind the dry sound, as you say"); return shifted(x, -late, len(dry)), upside if clear >= 2 and by == late else None
+    where = f"{abs(by)} samples ({1e3 * abs(by) / rate:.2f} ms) {'behind' if by > 0 else 'ahead of'}" if by else "in step with"
+    if clear < 1.2: print(f"{name}: can't tell how late it is (the best place within {MOST:g} s is {clear:.2f} times as clear as another), so it is taken as it is"); return shifted(x, 0, len(dry)), None
+    print(f"{name}: {where} the dry sound, {clear:.1f} times as clear as any other place within {MOST:g} s" + (". DOUBTFUL below 2: sounds that don't belong together get there too. If you know it, say --late" if clear < 2 else "; upside down" if upside else ""))
+    return shifted(x, -by, len(dry)), upside if clear >= 2 else None
 
 def pair(a):
+    if not a.unit and (a.setting or a.volts): sys.exit("--setting and --volts are for --unit")
+    if a.unit and a.ours: sys.exit("ours is a file or a --unit, not both")
     files = [a.dry, a.wet] + ([a.ours] if a.ours else [])
-    (dry, wet, *ours), rate = loads(files)
+    (dry, wet, *ours), rate = loads(files, channel=a.channel)
+    volts = a.volts or [.03, .1, .3, 1]
     if a.unit:
         from fxmatch import knobs_of, unit_of
-        unit = unit_of(a.unit); name, *settings = a.setting or [next(iter(unit.settings))]
-        if settings: sys.exit("one --setting")
-        knobs, volts = knobs_of(unit, name), a.volts
+        unit = unit_of(a.unit)
+        knobs = knobs_of(unit, a.setting or next(iter(unit.settings)))
         up = round(unit.rate / rate) or 1
         if abs(up * rate / unit.rate - 1) > .1: sys.exit(f"a file at {rate} Hz can't be played at about {unit.rate:g}")
         x = signal.resample_poly(dry, up, 1) / np.abs(dry).max()
         ours = [signal.resample_poly(y, 1, up) for y in spice.played(unit, [(knobs, v * x, up * rate) for v in volts])]
+        if min(np.abs(y).max() for y in ours) < 1e-9: sys.exit("ours is silent")
     n = min(map(len, (dry, wet)))
-    dry, wet = dry[:n], step(dry[:n], wet, rate, "the real one")
-    alone = compared(dry, wet, dry, rate)
+    dry = dry[:n]
+    wet, upside = step(dry, wet, rate, "the real one", a.late)
     if ours:
-        ours = [step(dry, y, rate, f"ours with peaks of {v:g} V" if a.unit else "ours") for y, v in zip(ours, a.volts)]
+        ours, turns = zip(*[step(dry, y, rate, f"ours with peaks of {v:g} V" if a.unit else "ours") for y, v in zip(ours, volts)])
+    dry, wet, *ours = where_all_play(dry, wet, *ours)
+    alone, turned = compared(dry, wet, dry, rate), False
+    if ours:
         found = [compared(dry, wet, y, rate) for y in ours]
         best = int(np.argmin([f["rms"] for f in found]))
         if len(found) > 1:
-            print("the recording doesn't say how many volts went in. Tried: " + ", ".join(f"{v:g} V {f['rms']:.1f} dB off" for v, f in zip(a.volts, found)))
+            print("the recording doesn't say how many volts went in. Tried: " + ", ".join(f"{v:g} V {f['rms']:.1f} dB off" for v, f in zip(volts, found)))
             all_alike = np.ptp([f["rms"] for f in found]) < .3
-            print(f"below: {a.volts[best]:g} V" + ("; but it makes no difference, so nothing here says how loud it went in" if all_alike else "; the best is the last that was tried, so try further" if best in (0, len(found) - 1) else ""))
+            print(f"below: {volts[best]:g} V" + ("; but it makes no difference, so nothing here says how loud it went in" if all_alike else "; the best is the last that was tried, so try further" if best in (0, len(found) - 1) else ""))
         f = found[best]
-        print(f"ours against the real one: {f['rms']:.1f} dB rms off over all bands and moments; the dry sound itself would be {alone['rms']:.1f} off")
+        turned = upside is not None and turns[best] is not None and upside != turns[best]
+        print(f"ours against the real one: {f['rms']:.1f} dB rms off over all bands and moments; the dry sound itself would be {alone['rms']:.1f} off" + (". But ours is UPSIDE DOWN against it" if turned else ""))
         if f["rms"] > .8 * alone["rms"]: print("so ours is hardly nearer to it than no effect at all")
     else:
         # what the unit does: the real one over the dry sound
-        f = {k: (-v if k == "gain" else v) for k, v in alone.items()}
+        f = {k: (-v if k in ("gain", "shared") else v) for k, v in alone.items()}
         turn = lambda x: [None if v is None else -v for v in x]
         f |= {"bands": turn(f["bands"]), "level": {k: turn(v) for k, v in f["level"].items()}, "time": {k: turn(v) for k, v in f["time"].items()}}
         print(f"the real one against the dry sound: it changes it by {f['rms']:.1f} dB rms over all bands and moments")
-    if a.levels_kept: print(f"{'ours' if ours else 'the real one'} is {f['gain']:+.1f} dB louder, which is taken out below")
-    else: print("one gain is taken out. How loud it is can't be told unless the files kept their levels (--levels-kept; EGFxSet's didn't)")
+    if a.levels_kept: print(f"{'ours' if ours else 'the real one'} is {f['gain']:+.1f} dB louder as a whole. Below, {f['shared']:+.1f} dB that most octaves share are taken out")
+    else: print("the gain that most octaves share is taken out. How loud it is can't be told unless the files kept their levels (--levels-kept; EGFxSet's didn't)")
+    if f["hiss"]: print(f"the recording has little but hiss round {', '.join(map(str, f['hiss']))} Hz: that isn't compared, unless ours is louder than it there")
     print(f"dB by which {'ours has more than the real one' if ours else 'the real one has more than the dry sound'}\n" + f"  {'octave round Hz':15}" + "".join(f"{b:7}" for b in BANDS[:len(f['bands'])]))
     print(row("all", f["bands"]))
     for name, x in {**f["level"], **f["time"]}.items(): print(row(name, x))
     if f["same"] > .8: print("the sound dies away all the time, so what comes from being soft and what from being late can't be told apart here")
-    return a.within is None or f["rms"] <= a.within
+    return a.within is None or (f["rms"] <= a.within and not turned)
 
 # ---- movement
 
@@ -151,14 +186,21 @@ def movement(x, sr, hz, dry=None):
     t, y = t[keep], y[:, keep]
     return t, np.array([e - np.polyval(np.polyfit(t, e, 3), t) for e in y])
 
+FASTEST = 30
 def speed(t, y, low=.8, high=8):
-    def left(hz):
+    # five looks a turn at the fastest overtone are enough to find it
+    few = max(1, round(1 / (t[1] - t[0]) / (5 * 4 * high)))
+    def left(hz, t=t[::few], y=y[:, ::few]):
         a = np.stack([g(2 * np.pi * k * hz * t) for k in (1, 2, 3, 4) for g in (np.cos, np.sin)], 1)
         return np.sum((y.T - a @ np.linalg.lstsq(a, y.T, rcond=None)[0]) ** 2)
-    rough = min(np.arange(low, high, .02), key=left)
-    # half the speed has all of its overtones too
-    while 2 * rough < high and left(2 * rough) < 1.1 * left(rough): rough *= 2
-    return min(np.arange(rough - .02, rough + .02, .002), key=left)
+    # a long sound tells speeds apart that a short one can't
+    step = min(.02, .1 / (t[-1] - t[0]))
+    whole = lambda hz: left(hz, t, y)
+    fine = lambda hz: min(hz + step * np.arange(-1, 1, .1), key=whole)
+    hz = fine(min(np.arange(low, high, step), key=left))
+    # half and a third of the speed have its overtones too
+    while more := [k * hz for k in (2, 3, 4) if k * hz < FASTEST and whole(fine(k * hz)) < 1.1 * whole(hz)]: hz = fine(more[-1])
+    return hz
 
 def folded(t, y, hz, which=None):
     """All turns laid over each other: the median at each moment. `which`: only every other turn."""
@@ -173,13 +215,18 @@ def match(ours, real):
     off, k = min((np.sqrt(np.mean((np.roll(ours, k, 1) - real) ** 2)), k) for k in range(MOMENTS))
     return off, np.corrcoef(np.roll(ours, k, 1).ravel(), real.ravel())[0, 1]
 
-def controls(models, real):
-    """The best correlation that wrong models get with the same freedom: run backwards, and with their partials exchanged at random, a hundred times."""
+def controls(models, real, all_move=False):
+    """The best correlation that wrong models get with the same freedom: run backwards, and with their partials exchanged at random, a hundred times. `all_move`: none stays in its place,
+    as with few partials half of them often would."""
     most = lambda ys: max(match(y, real)[1] for y in ys)
-    dice = np.random.default_rng(0)
-    return most(y[:, ::-1] for y in models), [most(y[p] for y in models) for p in (dice.permutation(len(real)) for _ in range(100))]
+    dice, n, orders = np.random.default_rng(0), len(real), []
+    while len(orders) < 100:
+        p = dice.permutation(n)
+        if not (all_move and (p == np.arange(n)).any()): orders.append(p)
+    return most(y[:, ::-1] for y in models), [most(y[p] for y in models) for p in orders]
 
 def rms(e): return np.sqrt(np.nanmean(e ** 2))
+STEADY = .55
 def turns_of(x, sr, f, dry=None, low=.8):
     """Its speed, one turn of it, and how far its odd turns are from its even ones."""
     t, y = movement(x, sr, f, dry)
@@ -188,36 +235,45 @@ def turns_of(x, sr, f, dry=None, low=.8):
 
 def move(a):
     files = [a.real] + ([a.ours] if a.ours else []) + ([a.dry] if a.dry else [])
-    got, sr = loads(files, start=a.start, seconds=a.seconds)
+    got, sr = loads(files, start=a.start, seconds=a.seconds, channel=a.channel)
     dry = got.pop()[:min(map(len, got))] if a.dry else None
-    if dry is not None: got = [step(dry, x, sr, name) for x, name in zip(got, ("the real one", "ours"))]
+    if dry is not None: dry, *got = where_all_play(dry, *[step(dry, x, sr, name)[0] for x, name in zip(got, ("the real one", "ours"))])
     f = partials(got[0] if dry is None else dry, sr)
-    if len(f) < 3: sys.exit(f"only {len(f)} partials stand apart: a chord or a low note that rings on is needed")
-    low = max(.1, 3 / (len(got[0]) / sr - .4))
+    if len(f) < 5: sys.exit(f"only {len(f)} partials stand apart, and 5 are needed: a chord or a low note that rings on")
+    low = max(.05, 3 / (min(map(len, got)) / sr - .4))
     print(f"partials at {np.round(f).astype(int).tolist()} Hz")
     known = []
     for x, name in zip(got, ("the real one", "ours")):
         hz, y, apart = turns_of(x, sr, f, dry, low)
-        steady = apart < .55 * rms(y)
+        steady = apart < STEADY * rms(y)
         print(f"{name}: {hz:.2f} turns a second; the partials move by {rms(y):.1f} dB rms, and odd turns differ from even ones by {apart:.1f}" if steady else
-              f"{name}: can't tell. Nothing repeats clearly at any speed from {low:.1f} to 8 a second: at the best one the partials move by {rms(y):.1f} dB rms, and odd turns differ from even ones by {apart:.1f}")
+              f"{name}: can't tell. Nothing repeats clearly at any speed from {low:.2f} to 8 a second: at the best one the partials move by {rms(y):.1f} dB rms, and odd turns differ from even ones by {apart:.1f}")
+        if steady and dry is not None:
+            # strings that beat do it with the dry sound too, and an effect that only bends changes how deep they beat
+            t, own = movement(dry, sr, f)
+            if rms(folded(t, own, hz, 1) - folded(t, own, hz, 0)) < STEADY * rms(folded(t, own, hz)):
+                steady = False
+                print(f"  but the dry sound repeats at that speed too, by {rms(folded(t, own, hz)):.1f} dB: can't tell whether the effect moves or the strings beat")
         known.append((hz, y, steady))
+    if dry is None: print("without the dry sound (--dry), strings that beat with each other pass for an effect that moves")
     if len(known) == 1: return known[0][2]
     (hz, real, a_turns), (ours_hz, ours, b_turns) = known
+    if not (a_turns and b_turns): print("can't tell whether they move alike"); return False
     off, alike = match(ours, real)
-    backwards, mixed = controls([ours], real)
-    # a sweep that is as quick up as down is itself backwards
-    even = match(ours[:, ::-1], ours)[1] > .9
-    print(f"one turn of ours against one of the real one: {off:.1f} dB off, correlation {alike:.2f}. Ours backwards {backwards:.2f}{', which says nothing as it goes up as it goes down' if even else ''}; its partials exchanged {np.median(mixed):.2f}, at most {max(mixed):.2f} of 100")
-    if not (a_turns and b_turns): print("can't tell, as one of them doesn't repeat"); return False
-    good = alike > max(-1 if even else backwards, *mixed) + .05
-    print("they move alike" if good else "can't tell: a wrong movement would do about as well")
-    if abs(ours_hz / hz - 1) > .03: print(f"but ours is {ours_hz / hz:.2f} times as fast")
-    return good
+    backwards, mixed = controls([ours], real, all_move=True)
+    # sweeps that are as quick up as down are their own backwards
+    even = min(match(y[:, ::-1], y)[1] for y in (ours, real)) > .9
+    print(f"one turn of ours against one of the real one: {off:.1f} dB off, correlation {alike:.2f}. Ours backwards {backwards:.2f}{', which says nothing as both go up as they go down' if even else ''}; its partials exchanged {np.median(mixed):.2f}, at most {max(mixed):.2f} of 100")
+    if alike < max(-1 if even else backwards, *mixed) + .05: print("can't tell: a wrong movement would do about as well"); return False
+    depth, fast = rms(ours) / rms(real), ours_hz / hz
+    but = [f"ours is {depth:.2f} times as deep"] * (not bool(.75 < depth < 1.33)) + [f"ours is {fast:.2f} times as fast"] * bool(abs(fast - 1) > .03) + [f"one turn is {off:.1f} dB off where the real one moves by {rms(real):.1f}"] * bool(off > .5 * rms(real))
+    print("they move alike" if not but else "they have something in common, but " + "; ".join(but))
+    return not but
 
 # ---- EGFxSet
 
 EGFXSET = "https://zenodo.org/api/records/7044411/files/{}.zip/content"
+EFFECTS = "RAT", "TubeScreamer", "BluesDriver", "Chorus", "Phaser", "Flanger", "TapeEcho", "Sweep-Echo", "Digital-Delay", "Plate-Reverb", "Hall-Reverb", "Spring-Reverb"
 class Far(io.RawIOBase):
     """A file on a server that gives parts of it. This one fails now and then."""
     def __init__(self, url):
@@ -230,7 +286,7 @@ class Far(io.RawIOBase):
                     if r.status != 206: raise OSError("the server gives only the whole file")
                     return r.read(), r.headers
             except Exception as e:
-                if again == 7: sys.exit(f"{self.url}: {e}")
+                if getattr(e, "code", None) == 404 or again == 7: sys.exit(f"{self.url}: {e}")
                 time.sleep(1 + 2 * again)
     def seekable(self): return True
     def readable(self): return True
@@ -245,6 +301,7 @@ class Far(io.RawIOBase):
 
 def fetch(a):
     """Single notes out of archives of 430 MB each."""
+    if a.effect not in EFFECTS: sys.exit(f"no {a.effect}: there are {', '.join(EFFECTS)}")
     folder = pathlib.Path(a.folder); folder.mkdir(parents=True, exist_ok=True)
     for effect in ("Clean", a.effect):
         if all((folder / f"{effect}-{n.replace('/', '-')}.wav").exists() for n in a.notes): continue
