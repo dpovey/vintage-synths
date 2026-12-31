@@ -57,6 +57,7 @@ Twin-Y77's changed all of its own. Its house patches and three of its song patch
 | All 26 of Mono-K78 | both cutoffs, PEAK, VCO 2 LEVEL, VOLUME | the cutoffs are at the same frequencies, the filters ring about as before ([F-785](findings.md#mono-k78-based-on-the-korg-ms-20)) and most patches are as loud; the tone moves by 0.9 to 6.4 dB rms over octave bands ([F-781](findings.md#mono-k78-based-on-the-korg-ms-20)) |
 | Hopscotch, Laundromat, Long Shadow, Night Bakery, Borrowed Machine, Budokan Clap and Seaside Studio, Drum-R80 | hand clap's level down by 0.08 | the clap is as loud as before; it was 1.6 to 3.9 dB louder at the same level |
 | Ghost Train, Long Shadow, Night Bakery, Paper Lanterns, Slow Tide, Budokan Clap and Seaside Studio, Drum-R80 | rim shot's level up by 0.13 or 0.14 | the rim shot is about as loud as before |
+| All 17 of String-A74 | SUSTAIN LENGTH | notes end as fast as before; the slider now follows the original's ([F-843](findings.md#string-a74-based-on-the-arp-solina-string-ensemble)) |
 | Hollow Lead, Mono-R82 | SUB 0.25 → 0.48 | sounds as before |
 | Rubber Bass, Mono-R82 | SUB 0.7 → 1, its highest | the sub is still 2.6 dB weaker against the saw, and the patch 1.9 LUFS quieter |
 | Sub Floor, Mono-R82 | volume 0.95 → 1, its highest; SUB was at its highest already | the patch is 4.6 LUFS quieter |
@@ -376,7 +377,7 @@ Nothing in the service notes explains a width that follows the keys, or a pulse 
 ## String-A74 and the Solina
 
 Two units: every key of one, with the ensemble on, and clips of one made in 1976, by MFbay. F-117 to F-120 have tuning, release, ensemble and harmonics. With the crescendo at its longest a chord reaches a quarter, half and
-0.71 of its top after 0.18, 0.42 and 0.74 s there, and after 0.16, 0.38 and 0.68 here.
+0.71 of its top after 0.18, 0.42 and 0.74 s there, and after 0.16, 0.38 and 0.68 in 0.3.0. Since 1 January 2027 String-A74 follows the original's drawings, and F-840 to F-843 have the comparisons with both units.
 
 ## Sample-F83 and the Fairlight CMI
 
