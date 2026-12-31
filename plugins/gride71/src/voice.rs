@@ -193,6 +193,13 @@ impl Grid {
     }
 }
 
+/// Where the oscillators start, each at its own place, and the two rows of random numbers.
+const ONE: f32 = 0.13;
+const TWO: f32 = 0.57;
+const THREE: f32 = 0.31;
+const WHITE: u32 = 0x4b1d_7739;
+const DICE: u32 = 0x7c15_9e37;
+
 pub struct Voice {
     sr: f32,
     grid: Grid,
@@ -524,11 +531,11 @@ impl Engine for Voice {
             loads: 0,
             since_load: 0.0,
             volts: [0.0; ROWS],
-            one: First::new(2.0 * sr, 0.13),
-            two: Other::second(0.57),
-            three: Other::third(0.31),
+            one: First::new(2.0 * sr, ONE),
+            two: Other::second(TWO),
+            three: Other::third(THREE),
             held: [0.0; 3],
-            white: Noise::new(0x4b1d_7739),
+            white: Noise::new(WHITE),
             colour: Tone::default(),
             // at its middle it takes 7 dB off; the level knob is taken for 10 k, as the Synthi 100's
             colour_parts: ToneParts::new(2.0 * sr, 10e3, 2.24),
@@ -555,7 +562,7 @@ impl Engine for Voice {
             bend: 0.0,
             wheel: 0.0,
             random: None,
-            dice: Noise::new(0x7c15_9e37),
+            dice: Noise::new(DICE),
             was: None,
             recorder: Recorder::default(),
             unsaved: false,
@@ -601,8 +608,10 @@ impl Engine for Voice {
         let sr = self.sr;
         // the pins are read again
         (self.grid, self.version, self.loads, self.since_load, self.was) = (Grid::new(sr), None, 0, 0.0, None);
-        (self.one, self.others, self.white, self.dice) = (Bent::at_phase(0.13), [0.57, 0.31].map(Leaning::at_phase), Noise::new(0x4b1d_7739), Noise::new(0x7c15_9e37));
-        (self.colour, self.tones, self.slew, self.trapezoid, self.touch) = Default::default();
+        self.one.renew(ONE);
+        (self.two, self.three, self.held) = (Other::second(TWO), Other::third(THREE), [0.0; 3]);
+        (self.white, self.dice) = (Noise::new(WHITE), Noise::new(DICE));
+        (self.colour, self.slew, self.trapezoid, self.touch) = Default::default();
         (self.heard, self.waits, self.song, self.open, self.meter) = (false, false, false, 0.0, 0.0);
         (self.key, self.velocity, self.played, self.fresh_keys) = (MIDDLE_KEY, 0.0, (MIDDLE_KEY, false), 0);
     }
