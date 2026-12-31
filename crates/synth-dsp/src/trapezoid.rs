@@ -28,7 +28,13 @@ pub struct Trapezoid {
     v: f32,
     /// Seconds spent on or off.
     spent: f64,
+    /// This round was started from outside, or held.
+    pressed: bool,
 }
+
+/// How much longer it stays on after a key or a button than when it starts itself: in the VCS3 a capacitor runs down from the supply then, and otherwise from where the switch
+/// turned over. ngspice has 1.8 to 2.0, EMS's service manual 5 s for 2.5.
+const LONGER: f64 = 2.0;
 
 /// What the slopes cover as loudness.
 const RANGE_DB: f32 = 60.0;
@@ -43,7 +49,7 @@ pub fn loudness(v: f32) -> f32 {
 impl Trapezoid {
     /// A new round, from where it is.
     pub fn trigger(&mut self) {
-        (self.part, self.spent) = (Part::Attack, 0.0);
+        (self.part, self.spent, self.pressed) = (Part::Attack, 0.0, true);
     }
     /// Down at once, and not starting again.
     pub fn rest(&mut self) {
@@ -56,7 +62,7 @@ impl Trapezoid {
     pub fn lit(&self) -> bool {
         matches!(self.part, Part::Attack | Part::On)
     }
-    /// The height, 0..1. `hold` keeps it up for as long as it is true.
+    /// The height, 0..1. `hold` keeps it up for as long as it is true, and then for the time on.
     #[inline]
     pub fn next(&mut self, t: &Times, hold: bool, sr: f32) -> f32 {
         let step = 1.0 / sr;
@@ -68,7 +74,8 @@ impl Trapezoid {
             }
             Part::On => {
                 self.spent += step as f64;
-                if !hold && self.spent >= t.on_s as f64 { self.part = Part::Decay }
+                if hold { (self.spent, self.pressed) = (0.0, true) }
+                if self.spent >= t.on_s as f64 * if self.pressed { LONGER } else { 1.0 } && !hold { self.part = Part::Decay }
             }
             Part::Decay => {
                 self.v -= step / t.decay_s.max(step);
@@ -76,7 +83,10 @@ impl Trapezoid {
             }
             Part::Off => {
                 self.spent += step as f64;
-                if t.off_s.is_some_and(|s| self.spent >= s as f64) { self.trigger() }
+                if t.off_s.is_some_and(|s| self.spent >= s as f64) {
+                    self.trigger();
+                    self.pressed = false;
+                }
             }
         }
         self.v
@@ -101,7 +111,8 @@ mod tests {
         e.trigger();
         let x = run(&mut e, &T, false, 3.0);
         let at = |s: f32| x[(s * SR) as usize];
-        for (s, want) in [(0.05, 0.5), (0.2, 1.0), (0.45, 0.5), (0.8, 0.0), (1.05, 0.5), (2.05, 0.5), (2.2, 1.0)] {
+        // the first time on is the longer one: 0.4 s
+        for (s, want) in [(0.05, 0.5), (0.4, 1.0), (0.65, 0.5), (1.0, 0.0), (1.25, 0.5), (2.25, 0.5), (2.35, 1.0)] {
             assert!((at(s) - want).abs() < 0.01, "{} at {s} for {want}", at(s));
         }
     }
@@ -112,11 +123,11 @@ mod tests {
         let once = Times { off_s: None, ..T };
         e.trigger();
         let x = run(&mut e, &once, false, 10.0);
-        assert!(x[(0.61 * SR) as usize..].iter().all(|v| *v == 0.0) && e.part() == Part::Off && !e.lit());
+        assert!(x[(0.82 * SR) as usize..].iter().all(|v| *v == 0.0) && e.part() == Part::Off && !e.lit());
         e.trigger();
         assert!(e.lit());
         assert!(run(&mut e, &once, true, 5.0).last() == Some(&1.0), "held up");
-        assert!((run(&mut e, &once, false, 0.15).last().unwrap() - 0.5).abs() < 0.01, "and falls once let go");
+        assert!((run(&mut e, &once, false, 0.55).last().unwrap() - 0.5).abs() < 0.01, "and falls once let go and the time on is over");
         e.trigger();
         assert!((e.next(&once, false, SR) - 0.5).abs() < 0.01, "a new round starts from where it is, so it doesn't click");
         e.rest();
