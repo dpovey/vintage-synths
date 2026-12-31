@@ -641,7 +641,7 @@ host open ctl '{"cmd":"patch","name":"first light"}' midi 90 24 64 run .9 shot t
 host open ctl '{"cmd":"patch","name":"hot wire"}' click 1069 92 run .1 midi 90 24 64 run .9 shot target/check/bassr81-pattern.png
 }
 # finer steps, chosen by QUALITY or by the host for a bounce, as Logic asks for one: without a new start, and whatever QUALITY says. "$@" plays something
-finer() { local d=target/check/$NAME-finer; mkdir -p $d
+finer() { local d=target/check/$j-finer; mkdir -p $d
   host "$@" run .3 raw $d/live > /dev/null; host set Quality=1 "$@" run .3 raw $d/fine > /dev/null
   host offline 1 "$@" run .3 raw $d/ahead > /dev/null; host offline 1 set Quality=1 "$@" run .3 raw $d/both > /dev/null
   host offline 1 offline 0 "$@" run .3 raw $d/again > /dev/null
@@ -1381,8 +1381,9 @@ collect() {
   exit $r
 }
 ids=()
-for j in $jobs; do ( asked=0 answers=(); trap collect EXIT; $j ) > target/check/$j.txt 2>&1 & ids+=$!; done
-failed=(); for j in $jobs; do wait ${ids[1]} || failed+=$j; shift ids; done
+for j in $jobs; do ( asked=0 answers=(); trap collect EXIT; $j; : > target/check/jobs/$j.done ) > target/check/$j.txt 2>&1 & ids+=$!; done
+failed=(); # one that stopped early may still end well: an unset variable ends zsh's subshell so
+for j in $jobs; do wait ${ids[1]} && [[ -e target/check/jobs/$j.done ]] || failed+=$j; shift ids; done
 for j in $jobs; do cat target/check/$j.txt; done
-(( $#failed == 0 )) || { grep FAIL target/check/${^failed}.txt || true; echo "failed: $failed"; exit 1; }
+(( $#failed == 0 )) || { for j in $failed; do grep FAIL target/check/$j.txt || { echo "FAIL $j stopped early:"; tail -3 target/check/$j.txt; }; done; echo "failed: $failed"; exit 1; }
 step "all checks passed"

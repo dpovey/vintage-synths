@@ -51,7 +51,7 @@ PATTERN at the top opens all twelve rows at once. PATTERN CLEAR empties the patt
 | TAP | makes the next bar the fill |
 | PRE-SCALE | how long a step is: 1 is an eighth triplet, 2 a sixteenth triplet, 3 a sixteenth, 4 a thirty-second |
 | LAST STEP | how many steps a bar has: drag it, 1 to 16 |
-| QUALITY | FINE: the circuits are calculated in finer steps, which comes a little closer to them and takes about twice the processor time. A bounce always has steps finer still, whatever this says, so it can differ very slightly from what you heard live. Changing it cuts short what still rings |
+| QUALITY | FINE: the circuits are calculated in finer steps, which comes a little closer to them and takes nearly twice the processor time. When a host says that it renders ahead of time, as for a bounce, the steps are finer still, whatever this says, so a bounce can differ very slightly from what you heard live. At 88.2 kHz and above FINE changes nothing, and from 176.4 kHz neither does a bounce. Changing it cuts short what still rings |
 
 A bar has as many steps as LAST STEP, so with 12 or 14 it drifts against a song in 4/4. The patterns are saved with the project and in patches. Loading a patch replaces all three
 and turns START/STOP off, but leaves START BY, OUTPUTS and QUALITY where they are.

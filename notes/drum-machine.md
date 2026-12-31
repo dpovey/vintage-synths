@@ -31,9 +31,9 @@ A calculated circuit comes closer to the real one the shorter its steps are. Dru
 | Live, QUALITY at FINE | 4 | 2 | 2 |
 | While the host renders ahead of time, as for a bounce | 8 | 4 | 2 |
 
-- **The delay stays the same,** so a host needs no new one. The filter that leads down to the host's rate is as long in time and as bright whatever the steps.
+- **The reported delay stays the same.** The filter that leads down to the host's rate is as long in time and as bright whatever the steps. With the longest steps a stroke itself comes 0.2 to 0.6 of a sample earlier than in a bounce.
 - **The noise is the same,** drawn at 88.2 or 96 kHz and held between: finer steps change what the circuits do with it.
-- **What rings when the steps change is cut short,** within some 5 ms. Each step size has a kit of its own, and carrying the charges from one to the other would gain nothing: a host changes them before a bounce starts.
+- **What rings when the steps change is cut short:** it fades with a time constant of 5 ms. Each step size has a kit of its own, and carrying the charges from one to the other would gain nothing: a host changes them before a bounce starts.
 - **Live never waits for a kit to be made.** That takes up to 60 ms, so the two for live playing are made at the start and the finest one when the first bounce begins.
 
 [What it changes](findings.md#drum-r80-based-on-the-roland-tr-808): F-630.

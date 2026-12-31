@@ -14,7 +14,7 @@ pub trait Machine {
 /// The highest rates worth solving at, live and ahead of time. A host whose own rate is high needs fewer steps to a sample.
 const FINE_HZ: f32 = 200e3;
 const FINEST_HZ: f32 = 400e3;
-/// Once the size of the steps changes, what still rang dies away in this time.
+/// Once the size of the steps changes, what still rang fades to a third in this time.
 const GONE_S: f32 = 0.005;
 
 struct Stage<M, const N: usize> {

@@ -608,15 +608,20 @@ fn finer_steps_come_closer_and_are_as_loud() {
     for (c, second) in Channel::ALL.into_iter().flat_map(|c| [(c, false), (c, true)]).filter(|(c, second)| !second || matches!(c, LowTom | MidTom | HighTom | Rim | Clap)) {
         let best = stepped(c, second, false, true);
         let far = |y: &[f32]| {
+            // with longer steps a circuit answers a stroke a little earlier: by how much, in samples, and what differs besides
+            let slope: Vec<f32> = (0..best.len()).map(|i| 0.5 * (best[(i + 1).min(best.len() - 1)] - best[i.saturating_sub(1)])).collect();
             let off: Vec<f32> = y.iter().zip(&best).map(|(a, b)| a - b).collect();
-            [(&off[..], &best[..]), (y, &best), (&treble(y), &treble(&best))].map(|(a, b)| 10.0 * (power(a) / power(b)).log10())
+            let late = -off.iter().zip(&slope).map(|(o, s)| (o * s) as f64).sum::<f64>() / power(&slope);
+            let off: Vec<f32> = off.iter().zip(&slope).map(|(o, s)| o + late as f32 * s).collect();
+            let [a, b, c] = [(&off[..], &best[..]), (y, &best), (&treble(y), &treble(&best))].map(|(a, b)| 10.0 * (power(a) / power(b)).log10());
+            [a, b, c, late]
         };
         let (plain, fine) = (far(&stepped(c, second, false, false)), far(&stepped(c, second, true, false)));
-        println!("{c:?} {second}: from eight steps, two are {:.1} dB and four {:.1}; louder by {:.2} and {:.2}, in the treble by {:.2} and {:.2}", plain[0], fine[0], plain[1], fine[1], plain[2], fine[2]);
+        println!("{c:?} {second}: from eight steps, two are {:.1} dB and four {:.1}; louder by {:.2} and {:.2}, in the treble by {:.2} and {:.2}; earlier by {:.2} and {:.2} of a sample", plain[0], fine[0], plain[1], fine[1], plain[2], fine[2], -plain[3], -fine[3]);
         assert!(plain[1].abs() < 1.2 && fine[1].abs() < 0.25 && plain[2].abs() < 1.2 && fine[2].abs() < 0.5, "{c:?} {second}");
         // noise and what never stops are never twice the same
         let chance = matches!(c, Snare | Clap | Bell | Cymbal | OpenHat | ClosedHat);
-        assert!(chance || fine[0] < plain[0] - 6.0 && fine[0] < -20.0, "{c:?} {second}");
+        assert!(chance || fine[0] < plain[0] - 6.0 && fine[0] < -20.0 && plain[3].abs() < 1.0, "{c:?} {second}");
     }
 }
 #[test]

@@ -347,15 +347,20 @@ fn finer_steps_come_closer_and_are_as_loud() {
     for (d, conga) in Drum::ALL.into_iter().map(|d| (d, false)).chain([(Drum::Low, true), (Drum::High, true)]) {
         let best = stepped(d, conga, false, true);
         let far = |y: &[f32]| {
+            // with longer steps a circuit answers a stroke a little earlier: by how much, in samples, and what differs besides
+            let slope: Vec<f32> = (0..best.len()).map(|i| 0.5 * (best[(i + 1).min(best.len() - 1)] - best[i.saturating_sub(1)])).collect();
             let off: Vec<f32> = y.iter().zip(&best).map(|(a, b)| a - b).collect();
-            [(&off[..], &best[..]), (y, &best), (&treble(y), &treble(&best))].map(|(a, b)| 10.0 * (power(a) / power(b)).log10())
+            let late = -off.iter().zip(&slope).map(|(o, s)| (o * s) as f64).sum::<f64>() / power(&slope);
+            let off: Vec<f32> = off.iter().zip(&slope).map(|(o, s)| o + late as f32 * s).collect();
+            let [a, b, c] = [(&off[..], &best[..]), (y, &best), (&treble(y), &treble(&best))].map(|(a, b)| 10.0 * (power(a) / power(b)).log10());
+            [a, b, c, late]
         };
         let (plain, fine) = (far(&stepped(d, conga, false, false)), far(&stepped(d, conga, true, false)));
-        println!("{d:?} {conga}: from eight steps, two are {:.1} dB and four {:.1}; louder by {:.2} and {:.2}, in the treble by {:.2} and {:.2}", plain[0], fine[0], plain[1], fine[1], plain[2], fine[2]);
+        println!("{d:?} {conga}: from eight steps, two are {:.1} dB and four {:.1}; louder by {:.2} and {:.2}, in the treble by {:.2} and {:.2}; earlier by {:.2} and {:.2} of a sample", plain[0], fine[0], plain[1], fine[1], plain[2], fine[2], -plain[3], -fine[3]);
         assert!(plain[1].abs() < 1.2 && fine[1].abs() < 0.25 && plain[2].abs() < 1.2 && fine[2].abs() < 0.5, "{d:?} {conga}");
         // noise and what never stops are never twice the same
         let chance = matches!(d, Drum::Snare | Drum::Bell | Drum::Cymbal | Drum::Open | Drum::Closed) || conga;
-        assert!(chance || fine[0] < plain[0] - 6.0 && fine[0] < -20.0, "{d:?} {conga}");
+        assert!(chance || fine[0] < plain[0] - 6.0 && fine[0] < -20.0 && plain[3].abs() < 1.0, "{d:?} {conga}");
     }
 }
 #[test]
