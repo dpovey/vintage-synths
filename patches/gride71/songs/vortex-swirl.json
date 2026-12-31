@@ -10,9 +10,9 @@
     "tone2": 0.67,
     "tone1": 0.67,
     "osc2_shape": 0.515,
-    "noise_level": 0.901, "noise_colour": 0.81, "filter_freq": 6.242, "response": 0.561, "filter_level": 0.508,
+    "noise_level": 0.901, "noise_colour": 0.81, "filter_freq": 6.242, "response": 0.561, "filter_level": 0.513,
     "osc3_freq": 4.3, "osc3_tri": 0.611, "osc3_shape": 0.548, "osc2_freq": 0.8, "osc2_tri": 0.835,
-    "range_y": 0.7, "reverb_mix": 0.7, "reverb_level": 0.9, "pan1": 0.1, "pan2": 0.9,
+    "range_y": 0.7, "reverb_mix": 0.462, "reverb_level": 0.9, "pan1": 0.1, "pan2": 0.9,
     "level1": 0.45, "level2": 0.508
   }
 }
