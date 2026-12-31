@@ -536,13 +536,39 @@ C3 n5 mix 0.33n
         a = {"x.cir": FIRST.replace("2SC945", "q2sc945") + model("npn", 200), "parts.csv": table.format("10K(B)", "clear")}
         b = lambda kind="npn", value="10K", sure="likely": {"x.cir": self.second.replace("2sc945", "q2sc945").replace("n5 5k", "n5 7k").replace("n5 0 5k", "n5 0 3k") + model(kind, 400), "parts.csv": table.format(value, sure)}
         ok, said = self.read(b(), a)
-        self.assertTrue(ok and "VR1A is turned to 5k in a, 7k in b" in said and "differ for 2SC945" in said and "b wasn't sure of VR1 (smudged)" in said, said)
+        self.assertTrue(ok and "stand otherwise in a and in b: VR1A (5k, 7k)" in said and "differ for 2SC945" in said and "b wasn't sure of VR1 (smudged)" in said, said)
         self.assertIn("other type: Q1", self.read(b("pnp"), a)[1])
         ok, said = self.read(b(value="100K"), a)
         self.assertTrue(not ok and "other value: VR1 is 10K(B) in the parts.csv of a, 100K" in said, said)
+    def test_a_table_with_other_heads(self):
+        """And a number that two parts on the drawing share, told apart in three ways."""
+        a = {"x.cir": FIRST + "R8b c 0 9k\nL1 c z 1m\n", "parts.csv": "part,printed,SI,sure,why\nVR1,10K,1e4,clear,\nQ1,2SC945,,clear,\nR8 (bass),9K,9e3,clear,\nL1,3R,,clear,\n"}
+        table = "part,value_as_printed,value_SI,place,how_sure,why,block\nVR1,10K,10k,p1,clear,,x\nQ1,2SC945 (p12 list),,p1,clear,,x\nR8_B,9K,9k,p1,likely,thin,x\nL1,3R (coil no. 33),,p1,clear,,x\n"
+        b = {"x.cir": self.second.replace("n5 5k", "n5 7k").replace("n5 0 5k", "n5 0 3k") + "R8_B 0 n2 9k\nL1 n2 z 1m\n", "parts.csv": table}
+        ok, said = self.read(b, a)
+        self.assertTrue("no difference found" in said and "VR1A (5k, 7k)" in said and "b wasn't sure of R8B (thin)" in said and "Q1" not in said and "in no netlist" not in said, said)
+        # a potentiometer listed by its halves, each with the whole's value
+        self.assertIn("VR1A (5k, 7k)", self.read(b | {"parts.csv": table.replace("VR1,10K,10k,p1,clear,,x", "VR1a,10KB,7k,p1,clear,,x\nVR1b,10KB,3k,p1,clear,,x")}, a)[1])
+        ok, said = self.read(b | {"x.cir": b["x.cir"].replace("z 1m", "z 40m")}, a)
+        self.assertTrue(not ok and "can't tell: L1 is 1m in a, 40m in b, where both read only '3R'" in said and "other value" not in said, said)
+        self.assertIn("other value: VR1 is 10K", self.read(b | {"parts.csv": table.replace("VR1,10K", "VR1,100K")}, a)[1])
+    def test_chips(self):
+        """One chip as a block in both is compared pin by pin; built in two ways, or left out by one, it is said."""
+        sub = "\n.subckt amp plus minus out\n.ends\n"
+        first = FIRST + "R8 in c 9k\nXIC1 in c o amp" + sub
+        second = self.second + "R8 input n2 9k\n"
+        plain = lambda pins: second + f"XIC1 {pins} amp" + sub
+        self.assertIn("no difference found", self.read(plain("input n2 mix"), first)[1])
+        self.assertIn("reversed: IC1's plus and minus", self.read(plain("n2 input mix"), first)[1])
+        ok, said = self.read(second + "BIC1 mix 0 V=v(input)-v(n2)\nDIC1in 0 input 1S1588\n", first)
+        self.assertTrue(not ok and "can't tell: IC1: built otherwise" in said and "missing" not in said, said)
+        # what is around it still counts
+        ok, said = self.read(second.replace("R8 input", "R8 n1") + "BIC1 mix 0 V=v(input)-v(n2)\n", first)
+        self.assertTrue("other connection: R8" in said, said)
+        self.assertIn("missing: IC1 amp is only in a", self.read(second, first)[1])
     def test_values_as_drawn(self):
         for typed, kind, value in (("4K7", "r", 4700), ("3R", "r", 3), ("3.3K", "r", 3300), ("1M", "r", 1e6), ("100", "r", 100), ("47/35", "c", 47e-6), (".0047", "c", 4.7e-9), ("250p", "c", 250e-12), ("0.01uF", "c", 1e-8), ("10K(B)", "r", 1e4),
-                                   ("220", "c", None), ("?20K", "r", None), ("2K2.5", "r", None), ("10m", "l", .01)):
+                                   ("220", "c", None), ("?20K", "r", None), ("2K2.5", "r", None), ("10m", "l", .01), ("50KB", "r", 5e4), ("1K (p16 list)", "r", 1e3), ("none: not on the list", "r", None)):
             got = fxmatch.fxmatch_readings.drawn(typed, kind)
             self.assertTrue(got is None if value is None else got is not None and abs(got / value - 1) < 1e-9, (typed, got))
     def test_what_is_no_comparison(self):
