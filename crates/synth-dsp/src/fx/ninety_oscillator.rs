@@ -5,8 +5,9 @@ use crate::circuit::{Circuit, GROUND};
 use crate::solver::{In, Out, Which};
 use crate::steps::Steps;
 
-/// Between the pot's end and the chip; and the pot, whose ohms fall as it is turned up.
+/// Between the pot's end and the chip, in the later version; what the older one has there more, which stops it at half the speed; and the pot, whose ohms fall as it is turned up.
 const SERIES: f64 = 4.7e3;
+pub(super) const OLDER_MORE: f64 = 10e3 - SERIES;
 pub(super) const POT: f64 = 500e3;
 const FARADS: f64 = 15e-6;
 /// How low and how high the chip's output goes: it decides how far the capacitor swings.
@@ -85,14 +86,15 @@ impl Oscillator {
         let mut it = Self { steps, speed };
         // the slowest setting would take half a minute to get going from an empty capacitor
         for _ in 0..(2.0 * rate) as usize { it.step_at(0.0); }
-        for _ in 0..(1.5 * rate) as usize { it.step(hz); }
+        for _ in 0..(1.5 * rate) as usize { it.step(hz, 1.0); }
         it
     }
-    /// The capacitor's volts, and the gates' above half the supply, one step on.
-    pub(super) fn step(&mut self, hz: f32) -> [f64; 2] {
-        self.step_at(pot(hz))
+    /// The capacitor's volts, and the gates' above half the supply, one step on. `block`: 0 for the older version, which is no faster than its resistor lets it, 1 for the later. Only what
+    /// charges the capacitor changes with either, so it goes on from where it is.
+    pub(super) fn step(&mut self, hz: f32, block: f32) -> [f64; 2] {
+        self.step_at(pot(hz).max(OLDER_MORE * (1.0 - block as f64)))
     }
-    /// With so many ohms of the pot.
+    /// With so many ohms of the pot, in the later version.
     pub(super) fn step_at(&mut self, ohms: f64) -> [f64; 2] {
         self.steps.size(self.speed, 0, 1.0 / (SERIES + ohms));
         self.steps.process();

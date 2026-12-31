@@ -10,8 +10,8 @@ Not tried in Logic yet.
 
 ## Controls
 
-- **SPEED** goes from one turn in 7.5 seconds to 10 a second. The faster it turns, the less far the notches move, as on the original.
-- **SCRIPT or BLOCK** is which original: the first ones, with MXR's name in handwriting, or those from about 1977 with it in block letters. BLOCK feeds the last stage back to the second. That makes a peak between the notches, up to 9 dB, and the upper notch shallower, so the sweep is stronger.
+- **SPEED** goes from one turn in 7.5 seconds to 10 a second as BLOCK, and to 5.4 as SCRIPT: turned up further, that stays at 5.4. The faster it turns, the less far the notches move, as on the original.
+- **SCRIPT or BLOCK** is which original: the first ones, with MXR's name in handwriting, or the first of those from about 1977 with it in block letters. Later ones changed again. BLOCK feeds the last stage back to the second. That makes a peak between the notches, up to 9 dB, and the upper notch shallower, so the sweep is stronger.
 - **ON** is the foot switch. Off, the sound goes through unchanged.
 
 **Things to know:**
@@ -30,6 +30,6 @@ The sound and the sweep both come from the original's circuit, calculated part b
 - The original has no lamp and no switch for the version.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
 - When nothing plays, the sweep waits where it was; the original's goes on.
-- It takes 4 to 6 % of one core of an M5 Pro while something plays, up to 9 with loud noise.
+- It takes 4 to 6 % of one core of an M5 Pro while something plays, up to 10 with loud noise.
 
 [Where each value is from, and how well it fits](../../notes/phase-mx74.md).
