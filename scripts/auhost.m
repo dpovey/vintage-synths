@@ -13,6 +13,7 @@
 //     get NAME           print a parameter
 //     midi S D1 D2       send a MIDI message (hex) before the next block
 //     tempo BPM | play BEAT | stop    the host's tempo; play its song from this beat; stop it
+//     offline 1 | offline 0    say that it renders ahead of time from here on, as Logic does around a bounce; or live again
 //     run SECONDS        render; prints peak, RMS, the render's CPU share, and the shortest and longest gap between
 //                        rising zero crossings as pitches; for an effect also how far the output is from the input
 //     live SECONDS       the same in real time, so another process can play the synth meanwhile; SIGTERM ends it early
@@ -418,6 +419,7 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"tempo"]) tempo = atof(ARG);
     else if ([a isEqual:@"play"]) { beat = atof(ARG); playing = YES; }
     else if ([a isEqual:@"stop"]) playing = NO;
+    else if ([a isEqual:@"offline"]) { UInt32 on = atoi(ARG); CK(AudioUnitSetProperty(au, kAudioUnitProperty_OfflineRender, kAudioUnitScope_Global, 0, &on, sizeof on)); }
     else if ([a isEqual:@"run"]) run(atof(ARG), NO);
     else if ([a isEqual:@"live"]) run(atof(ARG), YES);
     else if ([a isEqual:@"wav"]) wav(@(ARG));

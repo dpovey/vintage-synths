@@ -51,9 +51,10 @@ PATTERN at the top opens all twelve rows at once. PATTERN CLEAR empties the patt
 | TAP | makes the next bar the fill |
 | PRE-SCALE | how long a step is: 1 is an eighth triplet, 2 a sixteenth triplet, 3 a sixteenth, 4 a thirty-second |
 | LAST STEP | how many steps a bar has: drag it, 1 to 16 |
+| QUALITY | FINE: the circuits are calculated in finer steps, which comes a little closer to them and takes about twice the processor time. A bounce always has steps finer still, whatever this says, so it can differ very slightly from what you heard live. Changing it cuts short what still rings |
 
 A bar has as many steps as LAST STEP, so with 12 or 14 it drifts against a song in 4/4. The patterns are saved with the project and in patches. Loading a patch replaces all three
-and turns START/STOP off, but leaves START BY and OUTPUTS where they are.
+and turns START/STOP off, but leaves START BY, OUTPUTS and QUALITY where they are.
 
 In a script a row is text, a letter for each step: `scripts/synth set bd_1="x...x...x...x..." ch_1="x.x.x.x.x.x.x.x."`. `_1` is A, `_2` B and `_3` the fill.
 
@@ -74,7 +75,7 @@ The MK2's PLAY and STOP turn START/STOP on and off. Its loop button asks for a f
 
 - **Left out:** its memory of twelve rhythms and four fills, chains of patterns for a whole song, the second half of a 32-step pattern, writing by tapping along, and its trigger outputs and sync
   socket. Swing is left out because it had none.
-- **Added:** velocity below a plain step, LAST STEP as a number, START BY, separate outputs in the host, and the effects.
+- **Added:** velocity below a plain step, LAST STEP as a number, START BY, separate outputs in the host, QUALITY, and the effects.
 - MASTER VOLUME goes further up than its mixer did, so that a kit is about as loud as the other synths.
 - SNAPPY brings in no wires on a plain step until it is about a fifth of the way up.
 - Pitch wheel and mod wheel do nothing.

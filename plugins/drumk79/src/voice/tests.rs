@@ -25,7 +25,7 @@ static A: Counting = Counting;
 fn patch() -> Patch {
     Patch {
         sound: Sound::default(), level: [1.0; DRUMS], accent: 1.0, touch: false, volume: 1.0, tempo: 120.0, run: false, with_song: false, fill: false, every: 0,
-        swing: 0.5, swing_all: false, plays: Plays::Own { rows: [[0; ROWS]; OWN], len: 16, beats: 0.25, vary: Vary::A }, skins: Skins::ByRhythm, apart: true,
+        swing: 0.5, swing_all: false, plays: Plays::Own { rows: [[0; ROWS]; OWN], len: 16, beats: 0.25, vary: Vary::A }, skins: Skins::ByRhythm, apart: true, fine: false,
     }
 }
 fn set(p: &mut Patch, part: usize, d: Drum, steps: &[usize]) {
@@ -326,5 +326,68 @@ fn cost() {
     }
     if let Plays::Own { rows, .. } = &mut p.plays { *rows = [[0xffff; ROWS]; OWN] }
     time("everything on every step", &p, 10.0);
-    time("a rhythm", &Patch { plays: Plays::Rhythm { group: 7, variation: 0, time: Time::Own }, ..p }, 10.0);
+    let rhythm = Patch { plays: Plays::Rhythm { group: 7, variation: 0, time: Time::Own }, ..p };
+    time("a rhythm", &rhythm, 10.0);
+    time("a rhythm in fine steps", &Patch { fine: true, ..rhythm }, 10.0);
+    time("everything in fine steps", &Patch { fine: true, ..p }, 10.0);
+}
+
+/// What a stroke is with these steps, by its own output.
+fn stepped(d: Drum, conga: bool, fine: bool, ahead: bool) -> Vec<f32> {
+    let p = Patch { fine, ..patch() };
+    let mut v = Voice::new(SR);
+    v.ahead(ahead);
+    v.note_on(key_of(d, conga), 1.0, &p);
+    render(&mut v, &p, 24_000, BLOCK, |_| None).parts.swap_remove(d as usize)
+}
+#[test]
+fn finer_steps_come_closer_and_are_as_loud() {
+    let treble = |x: &[f32]| x.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>();
+    let power = |x: &[f32]| x.iter().map(|x| (*x as f64).powi(2)).sum::<f64>();
+    for (d, conga) in Drum::ALL.into_iter().map(|d| (d, false)).chain([(Drum::Low, true), (Drum::High, true)]) {
+        let best = stepped(d, conga, false, true);
+        let far = |y: &[f32]| {
+            let off: Vec<f32> = y.iter().zip(&best).map(|(a, b)| a - b).collect();
+            [(&off[..], &best[..]), (y, &best), (&treble(y), &treble(&best))].map(|(a, b)| 10.0 * (power(a) / power(b)).log10())
+        };
+        let (plain, fine) = (far(&stepped(d, conga, false, false)), far(&stepped(d, conga, true, false)));
+        println!("{d:?} {conga}: from eight steps, two are {:.1} dB and four {:.1}; louder by {:.2} and {:.2}, in the treble by {:.2} and {:.2}", plain[0], fine[0], plain[1], fine[1], plain[2], fine[2]);
+        assert!(plain[1].abs() < 1.2 && fine[1].abs() < 0.25 && plain[2].abs() < 1.2 && fine[2].abs() < 0.5, "{d:?} {conga}");
+        // noise and what never stops are never twice the same
+        let chance = matches!(d, Drum::Snare | Drum::Bell | Drum::Cymbal | Drum::Open | Drum::Closed) || conga;
+        assert!(chance || fine[0] < plain[0] - 6.0 && fine[0] < -20.0, "{d:?} {conga}");
+    }
+}
+#[test]
+fn quality_can_change_while_it_plays() {
+    let mut p = Patch { run: true, tempo: 300.0, ..patch() };
+    p.plays = Plays::Own { rows: [[0xffff; ROWS]; OWN], len: 16, beats: 0.25, vary: Vary::A };
+    let mut v = Voice::new(SR);
+    let (mut l, mut r) = ([0.0; BLOCK], [0.0; BLOCK]);
+    let mut go = |v: &mut Voice, p: &Patch, blocks: usize| {
+        let mut top = 0.0f32;
+        for _ in 0..blocks {
+            v.transport(&Transport::default());
+            v.render(p, &mut l, &mut r);
+            for i in 0..DRUMS { top = v.part(i).iter().fold(top, |m, x| m.max(x.abs())) }
+        }
+        top
+    };
+    let usual = go(&mut v, &p, 1500);
+    COUNT.with(|c| c.set(0));
+    for i in 0..60 {
+        p.fine = !p.fine;
+        // so that it changes at another place in the sounds each time
+        let top = go(&mut v, &p, 7 + i % 5);
+        assert!(top < 1.5 * usual, "{top} for {usual}");
+    }
+    assert_eq!(COUNT.with(Cell::get), 0, "memory taken or given back while it plays");
+    v.ahead(true);
+    go(&mut v, &p, 1);
+    assert_eq!(v.kit.steps(), 8);
+    v.ahead(false);
+    p.fine = false;
+    COUNT.with(|c| c.set(0));
+    let after = go(&mut v, &p, 1500);
+    assert!(v.kit.steps() == 2 && COUNT.with(Cell::get) == 0 && (0.8..1.25).contains(&(after / usual)), "{after} for {usual}");
 }

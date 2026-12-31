@@ -310,3 +310,50 @@
      param_ptr_forward!(pub(crate) unsafe fn modulate_value(&self, modulation_offset: f32) -> bool);
      param_ptr_forward!(pub(crate) unsafe fn update_smoother(&self, sample_rate: f32, reset: bool));
  
+--- upstream/src/context/process.rs
++++ vendor/nih_plug/src/context/process.rs
+@@ -1,7 +1,7 @@
+ //! A context passed during the process function.
+ 
+ use super::PluginApi;
+-use crate::prelude::{Plugin, PluginNoteEvent};
++use crate::prelude::{Plugin, PluginNoteEvent, ProcessMode};
+ 
+ /// Contains both context data and callbacks the plugin can use during processing. Most notably this
+ /// is how a plugin sends and receives note events, gets transport information, and accesses
+@@ -39,6 +39,12 @@
+ 
+     /// Get information about the current transport position and status.
+     fn transport(&self) -> &Transport;
++
++    /// Patch (vintage-synths): whether the host renders live or ahead of time. It may change between
++    /// two calls without a new `Plugin::initialize()`: an Audio Unit host sets it around a bounce.
++    fn process_mode(&self) -> ProcessMode {
++        ProcessMode::Realtime
++    }
+ 
+     /// Returns the next note event, if there is one. Use
+     /// [`NoteEvent::timing()`][crate::prelude::NoteEvent::timing()] to get the event's timing
+--- upstream/src/wrapper/clap/context.rs
++++ vendor/nih_plug/src/wrapper/clap/context.rs
+@@ -9,7 +9,7 @@
+ use super::wrapper::{OutputParamEvent, Task, Wrapper};
+ use crate::event_loop::EventLoop;
+ use crate::prelude::{
+-    ClapPlugin, GuiContext, InitContext, ParamPtr, PluginApi, PluginNoteEvent, ProcessContext,
++    ClapPlugin, GuiContext, InitContext, ParamPtr, PluginApi, PluginNoteEvent, ProcessContext, ProcessMode,
+     RemoteControlsContext, RemoteControlsPage, RemoteControlsSection, Transport,
+ };
+ use crate::wrapper::util::strlcpy;
+@@ -110,6 +110,11 @@
+         &self.transport
+     }
+ 
++    // Patch (vintage-synths): see `ProcessContext::process_mode()`
++    fn process_mode(&self) -> ProcessMode {
++        self.wrapper.current_process_mode.load()
++    }
++
+     fn next_event(&mut self) -> Option<PluginNoteEvent<P>> {
+         self.input_events_guard.pop_front()
+     }

@@ -55,6 +55,8 @@ pub trait Engine: Send {
     fn all_off(&mut self);
     /// The host starts afresh: nothing that has sounded may be heard any more. For an engine that keeps sound besides its notes'.
     fn reset(&mut self) { self.all_off() }
+    /// Whether the host renders ahead of time, as for a bounce: an engine may then take longer to come closer, and may take memory in `render`.
+    fn ahead(&mut self, _: bool) {}
     /// The host's tempo and position, before the notes and samples they are for.
     fn transport(&mut self, _: &Transport) {}
     /// The tempo it keeps by itself, in beats a minute, if it now goes by that instead of the song's: the echo then follows it too.
@@ -784,6 +786,8 @@ impl<I: Instrument> Synth<I> {
     pub fn check_panel_and_presets() {
         Self::check_strikes();
         Self::default().check_texts();
+        // an Audio Unit's places go by this list, so one that isn't there moves the others
+        for id in effects::ADDED { assert!(I::ADDED.contains(id), "{id} is missing among the added parameters of {}", I::NAME) }
         let s = Self::default();
         s.load_bindings(true);
         let volume = s.shared.binds(0, 7).expect("a volume");
@@ -952,6 +956,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         if !RATES.contains(&config.sample_rate) { return false }
         self.channels_in = io.main_input_channels.map_or(0, |n| n.get() as usize);
         self.engine = I::Engine::new(config.sample_rate);
+        self.engine.ahead(config.process_mode == ProcessMode::Offline);
         self.told = Told::default();
         self.shared.set_sounding(0);
         self.chain = effects::Chain::new(config.sample_rate);
@@ -996,6 +1001,7 @@ impl<I: Instrument> Plugin for Synth<I> {
     fn process(&mut self, buffer: &mut Buffer, aux: &mut AuxiliaryBuffers, ctx: &mut impl ProcessContext<Self>) -> ProcessStatus {
         let n = buffer.samples();
         let mut patch = self.patch();
+        self.engine.ahead(ctx.process_mode() == ProcessMode::Offline);
         let song = self.song(ctx.transport());
         self.engine.transport(&song);
         if I::MATRIX {

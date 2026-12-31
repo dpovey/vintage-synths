@@ -2,7 +2,7 @@
 
 use crate::beat::{Bar, Leader, Part, Score, Time, VARIATIONS, groups, has};
 use crate::kit::{DRUMS, Drum, GROUPS, Kit, Sound, mixer_seconds};
-use synth_dsp::{Smooth, accent::audio_taper, arp::Transport, oversample::Decimate2};
+use synth_dsp::{Smooth, accent::audio_taper, arp::Transport, stepped::{Machine, Stepped}};
 use synth_plugin::{BLOCK, Engine, READINGS};
 
 /// Own steps: patterns A and B and the fill.
@@ -48,6 +48,8 @@ pub struct Patch {
     pub skins: Skins,
     /// Each drum has an output of its own and is out of the mix.
     pub apart: bool,
+    /// Its circuits are solved in finer steps than live playing needs.
+    pub fine: bool,
 }
 
 /// The keys that run the rhythm while they are down, and ask for the intro or a fill.
@@ -131,7 +133,6 @@ const LIGHT_S: f32 = 0.09;
 
 #[derive(Clone, Default)]
 struct Strip {
-    dec: Decimate2,
     awake: bool,
     /// Samples since it was struck, and since it was last heard.
     struck: u32,
@@ -145,9 +146,14 @@ struct Strip {
     held: f32,
 }
 
+impl Machine for Kit {
+    fn new(sr: f32) -> Self { Kit::new(sr) }
+    fn settle(&mut self) { Kit::settle(self) }
+}
+
 pub struct Voice {
     sr: f32,
-    kit: Kit,
+    kit: Stepped<Kit, DRUMS>,
     strips: [Strip; DRUMS],
     /// The keys it has struck since the panel last asked.
     fresh_keys: u128,
@@ -199,7 +205,7 @@ impl Voice {
         (s.awake, s.struck, s.quiet, s.conga, s.goal) = (true, 0, 0, conga, loud);
         self.fresh_keys |= 1 << key_of(d, conga);
         let sound = self.switched(p);
-        self.kit.hit(d, secs, &sound);
+        self.kit.machine().hit(d, secs, &sound);
     }
     /// The panel's knobs, with the toms' switches as the last strokes had them.
     fn switched(&self, p: &Patch) -> Sound {
@@ -236,7 +242,7 @@ impl Voice {
         if on { self.leader.start(&self.score) } else {
             self.leader.stop();
             // the same line stops the rhythm and lets go of the open hi-hat
-            self.kit.choke();
+            self.kit.machine().choke();
         }
     }
 }
@@ -246,12 +252,14 @@ impl Engine for Voice {
     fn new(sr: f32) -> Self {
         let first = Plays::Rhythm { group: 0, variation: 0, time: Time::Own };
         Self {
-            sr, kit: Kit::new(2.0 * sr), strips: Default::default(), fresh_keys: 0, leader: Leader::default(), score: score(&first), made: Some(first), news: None, tempo: 120.0,
+            sr, kit: Stepped::new(sr), strips: Default::default(), fresh_keys: 0, leader: Leader::default(), score: score(&first), made: Some(first), news: None, tempo: 120.0,
             playing: false, own: false, run_key: false, fill_was: false, smooth: Smooth::new(sr), held: 0.0, parts: [[0.0; BLOCK]; DRUMS],
         }
     }
 
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
+        // before the stroke, or a change of steps would silence it
+        self.kit.fine(p.fine);
         match note {
             RUN_KEY => self.run_key = true,
             FILL_KEY => self.leader.fill(),
@@ -284,6 +292,7 @@ impl Engine for Voice {
         self.held = 0.0;
         for s in &mut self.strips { *s = Strip::default() }
     }
+    fn ahead(&mut self, on: bool) { self.kit.ahead(on) }
     fn transport(&mut self, t: &Transport) {
         self.news = Some(*t);
     }
@@ -321,6 +330,7 @@ impl Engine for Voice {
     }
 
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
+        self.kit.fine(p.fine);
         self.settle(p);
         let mut goal = [0.0; KNOBS];
         let own = &p.sound;
@@ -345,19 +355,19 @@ impl Engine for Voice {
             let follow = 1.0 / (0.5 + mixer_seconds(&sound.balance) * self.sr);
 
             let awake = self.strips.each_ref().map(|s| s.awake);
-            let y = [0; 2].map(|_| self.kit.next(&sound, &awake));
+            let y = self.kit.next(&awake, |kit| kit.next(&sound, &awake));
             let mut mix = 0.0;
             for (d, s) in self.strips.iter_mut().enumerate() {
                 let mut v = 0.0;
                 if s.awake {
                     s.gain += (s.goal - s.gain) * if s.goal > 0.0 { turn } else { fade };
-                    let x = s.dec.process(y[0][d], y[1][d]);
+                    let x = y[d];
                     v = s.gain * level[d] * x;
                     (s.struck, s.quiet) = (s.struck.saturating_add(1), if x.abs() > QUIET { 0 } else { s.quiet + 1 });
                     if s.quiet > if sound.balance[Drum::ALL[d].group()] > 1e-3 { still } else { longest } {
                         s.awake = false;
-                        s.dec.reset();
-                        self.kit.rest(Drum::ALL[d]);
+                        self.kit.quiet(d);
+                        self.kit.machine().rest(Drum::ALL[d]);
                     }
                 }
                 s.held += (v - s.held) * follow;

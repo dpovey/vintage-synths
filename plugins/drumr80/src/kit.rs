@@ -572,9 +572,12 @@ impl Maracas {
 #[derive(Clone)]
 struct Hiss {
     source: Noise,
+    /// A draw is held for so many samples: finer steps are to change what the circuits do with the noise, not the noise.
+    hold: (u32, u32),
     white: Pole,
-    /// What makes the white 130 mV, as its trimmer is set.
+    /// What makes the white 130 mV, as its trimmer is set, and what it is now.
     gain: f32,
+    level: f32,
     pink: Filter<1, 1>,
     dc: Pole,
 }
@@ -589,13 +592,19 @@ impl Hiss {
         c.capacitor(b, GROUND, 0.018e-6);
         c.amplifier(b, out, out);
         // three even draws have a mean square of 1; a pole keeps k / (2 - k) of it
-        let k = 1.0 / (0.5 + Self::TAU * sr);
-        Self { source: Noise::new(0x80808), white: Pole::default(), gain: 0.13 * ((2.0 - k) / k).sqrt(), pink: c.build([w], [out], sr as f64), dc: Pole::default() }
+        let hold = (sr / 96000.0).round().max(1.0);
+        let k = 1.0 / (0.5 + Self::TAU * sr / hold);
+        Self { source: Noise::new(0x80808), hold: (0, hold as u32), white: Pole::default(), gain: 0.13 * ((2.0 - k) / k).sqrt(), level: 0.0, pink: c.build([w], [out], sr as f64), dc: Pole::default() }
     }
     #[inline]
     fn next(&mut self, sr: f32) -> (f32, f32) {
-        let x = self.source.next() + self.source.next() + self.source.next();
-        let white = self.gain * self.white.low(x, Self::TAU, sr);
+        if self.hold.0 == 0 {
+            self.hold.0 = self.hold.1;
+            let x = self.source.next() + self.source.next() + self.source.next();
+            self.level = self.gain * self.white.low(x, Self::TAU, sr / self.hold.1 as f32);
+        }
+        self.hold.0 -= 1;
+        let white = self.level;
         let [pink] = self.pink.process([white]);
         // C71 and what follows it
         (white, self.dc.high(pink, 1.7e-3, sr))

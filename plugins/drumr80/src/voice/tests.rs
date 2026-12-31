@@ -33,7 +33,7 @@ fn patch() -> Patch {
         },
         accent: 1.0, volume: 1.0, tempo: 120.0, run: false, with_song: false, fill: false,
         rhythm: Rhythm { len: 16, beats: 0.25, vary: Vary::A, every: 0 },
-        rows: [[0; ROWS]; PARTS], apart: true,
+        rows: [[0; ROWS]; PARTS], apart: true, fine: false,
     }
 }
 fn set(p: &mut Patch, part: Part, c: Channel, steps: &[usize]) {
@@ -492,7 +492,7 @@ fn anything_goes_without_blowing_up_allocating_or_going_on_for_ever() {
             match dice(60) { 0 => v.all_off(), 1 => v.reset(), 2 => v.press(49, 1.0), 3 => v.note_off(RUN_KEY, &p), _ => {} }
             let (mut l, mut r) = ([0.0; 32], [0.0; 32]);
             v.render(&p, &mut l, &mut r);
-            assert_eq!(v.kit.missed(), 0, "samples without an answer at {i}, {sr} Hz");
+            assert_eq!(v.kit.machine().kit.missed(), 0, "samples without an answer at {i}, {sr} Hz");
             for x in l.iter().chain((0..CHANNELS).flat_map(|c| v.part(c))) {
                 assert!(x.is_finite() && x.abs() <= MAKE_UP, "{x} at {i}, {sr} Hz");
                 loudest = loudest.max(x.abs());
@@ -568,6 +568,8 @@ fn cost() {
     time("bass, snare and hats in a usual beat", &beat, 10.0);
     p.rows = [[0xffff; ROWS]; PARTS];
     time("everything on every step", &p, 20.0);
+    time("the usual beat in fine steps", &Patch { fine: true, ..beat }, 10.0);
+    time("everything in fine steps", &Patch { fine: true, ..p }, 10.0);
 }
 
 #[test]
@@ -589,4 +591,64 @@ fn the_panel_hears_of_every_stroke_and_how_hard_a_step_was() {
     // by a key that isn't on the panel
     v.note_on(35, 1.0, &p);
     assert_eq!(v.struck(), 1 << 36);
+}
+
+/// What a stroke is with these steps, by its own output.
+fn stepped(c: Channel, second: bool, fine: bool, ahead: bool) -> Vec<f32> {
+    let p = Patch { fine, ..patch() };
+    let mut v = Voice::new(SR);
+    v.ahead(ahead);
+    v.note_on(key_of(c, second), 1.0, &p);
+    render(&mut v, &p, 24_000, BLOCK, |_| None).parts.swap_remove(c as usize)
+}
+#[test]
+fn finer_steps_come_closer_and_are_as_loud() {
+    let treble = |x: &[f32]| x.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>();
+    let power = |x: &[f32]| x.iter().map(|x| (*x as f64).powi(2)).sum::<f64>();
+    for (c, second) in Channel::ALL.into_iter().flat_map(|c| [(c, false), (c, true)]).filter(|(c, second)| !second || matches!(c, LowTom | MidTom | HighTom | Rim | Clap)) {
+        let best = stepped(c, second, false, true);
+        let far = |y: &[f32]| {
+            let off: Vec<f32> = y.iter().zip(&best).map(|(a, b)| a - b).collect();
+            [(&off[..], &best[..]), (y, &best), (&treble(y), &treble(&best))].map(|(a, b)| 10.0 * (power(a) / power(b)).log10())
+        };
+        let (plain, fine) = (far(&stepped(c, second, false, false)), far(&stepped(c, second, true, false)));
+        println!("{c:?} {second}: from eight steps, two are {:.1} dB and four {:.1}; louder by {:.2} and {:.2}, in the treble by {:.2} and {:.2}", plain[0], fine[0], plain[1], fine[1], plain[2], fine[2]);
+        assert!(plain[1].abs() < 1.2 && fine[1].abs() < 0.25 && plain[2].abs() < 1.2 && fine[2].abs() < 0.5, "{c:?} {second}");
+        // noise and what never stops are never twice the same
+        let chance = matches!(c, Snare | Clap | Bell | Cymbal | OpenHat | ClosedHat);
+        assert!(chance || fine[0] < plain[0] - 6.0 && fine[0] < -20.0, "{c:?} {second}");
+    }
+}
+#[test]
+fn quality_can_change_while_it_plays() {
+    let mut p = Patch { run: true, tempo: 300.0, ..patch() };
+    p.rows = [[0xffff; ROWS]; PARTS];
+    let mut v = Voice::new(SR);
+    let (mut l, mut r) = ([0.0; BLOCK], [0.0; BLOCK]);
+    let mut go = |v: &mut Voice, p: &Patch, blocks: usize| {
+        let mut top = 0.0f32;
+        for _ in 0..blocks {
+            v.transport(&Transport::default());
+            v.render(p, &mut l, &mut r);
+            for i in 0..CHANNELS { top = v.part(i).iter().fold(top, |m, x| m.max(x.abs())) }
+        }
+        top
+    };
+    let usual = go(&mut v, &p, 1500);
+    COUNT.with(|c| c.set(0));
+    for i in 0..60 {
+        p.fine = !p.fine;
+        // so that it changes at another place in the sounds each time
+        let top = go(&mut v, &p, 7 + i % 5);
+        assert!(top < 1.5 * usual, "{top} for {usual}");
+    }
+    assert_eq!(COUNT.with(Cell::get), 0, "memory taken or given back while it plays");
+    v.ahead(true);
+    go(&mut v, &p, 1);
+    assert_eq!(v.kit.steps(), 8);
+    v.ahead(false);
+    p.fine = false;
+    COUNT.with(|c| c.set(0));
+    let after = go(&mut v, &p, 1500);
+    assert!(v.kit.steps() == 2 && COUNT.with(Cell::get) == 0 && (0.8..1.25).contains(&(after / usual)), "{after} for {usual}");
 }

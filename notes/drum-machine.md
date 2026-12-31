@@ -15,11 +15,28 @@ The snare drum's circuit can be [looked at while it sounds](drumr80-snare-schema
 
 The metal sounds start from the same six square waves, which never stop, so no two strokes are the same.
 
-Each circuit is worked out from the service notes' parts list, as volts and currents, at twice the host's sample rate. So accents, a second stroke while the first still rings, and the knobs act on
+Each circuit is worked out from the service notes' parts list, as volts and currents, in [steps much shorter than the host's samples](#steps). So accents, a second stroke while the first still rings, and the knobs act on
 it as they do on the parts.
 
 In toms and congas the diodes and TUNING are solved with the rest of the circuit, and in snare drum, rim shot, maracas, hi-hats and cymbal the chopping transistor and its diode ([how](circuit-solver.md)). Only the cow bell
 still has a formula for that transistor.
+
+## Steps
+
+A calculated circuit comes closer to the real one the shorter its steps are. Drum-R80 and Drum-K79 both choose them by what the time allows (`Stepped`, in `crates/synth-dsp`):
+
+| | Steps to a sample at 44.1 or 48 kHz | At 88.2 or 96 kHz | At 176.4 or 192 kHz |
+|---|---|---|---|
+| Live | 2 | 2 | 2 |
+| Live, QUALITY at FINE | 4 | 2 | 2 |
+| While the host renders ahead of time, as for a bounce | 8 | 4 | 2 |
+
+- **The delay stays the same,** so a host needs no new one. The filter that leads down to the host's rate is as long in time and as bright whatever the steps.
+- **The noise is the same,** drawn at 88.2 or 96 kHz and held between: finer steps change what the circuits do with it.
+- **What rings when the steps change is cut short,** within some 5 ms. Each step size has a kit of its own, and carrying the charges from one to the other would gain nothing: a host changes them before a bounce starts.
+- **Live never waits for a kit to be made.** That takes up to 60 ms, so the two for live playing are made at the start and the finest one when the first bounce begins.
+
+[What it changes](findings.md#drum-r80-based-on-the-roland-tr-808): F-630.
 
 ## Decisions
 
