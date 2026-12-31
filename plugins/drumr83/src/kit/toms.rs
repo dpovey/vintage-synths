@@ -2,7 +2,7 @@
 //!
 //! Divided as the snare drum is: `control` makes the envelopes, `Triangle` the oscillators, `body` rounds them, and `Hiss` is the noise that all three get.
 
-use super::drawn::{Drawn, S, SWING, Triangle, WITHIN, into_level, round, takes, track, turns_down};
+use super::drawn::{Control, Drawn, S, SWING, Triangle, WITHIN, into_level, round, takes, track, turns_down};
 use synth_dsp::{board::{Board, TRANSISTOR}, circuit::GROUND};
 
 mod body_code;
@@ -103,7 +103,12 @@ fn body(sr: f64) -> Drawn<0> {
 
 /// The toms' noise. R194 and C54 as they are from serial number 426700 on; before, 47k and 2200p.
 #[derive(Clone)]
-pub struct Hiss(Drawn<0>);
+pub struct Hiss {
+    circuit: Drawn<0>,
+    /// Samples since a gate was open, and how many of those it goes on for. Shut it still lets some noise through, which is heard until the toms' third envelope is over: that falls with 26 ms.
+    shut: u32,
+    rests: u32,
+}
 impl Hiss {
     pub fn new(sr: f64) -> Self {
         let mut b = Board::new(&[("+15", 15.0)]);
@@ -130,17 +135,21 @@ impl Hiss {
         b.c("c34", "gnd", WITHIN);
         turns_down(&mut b, "y", "b33", "sum", S); // Q33
         into_level(&mut b, "sum", 22e3); // IC27a, R193
-        Self(Drawn::new(b, hiss_code::WRITTEN, 1, &[("noise", 7.5), ("g", 0.0), ("trig", 0.0)], &["out"], [], sr))
+        let circuit = Drawn::new(b, hiss_code::WRITTEN, 1, &[("noise", 7.5), ("g", 0.0), ("trig", 0.0)], &["out"], [], sr);
+        Self { circuit, shut: 0, rests: (0.08 * sr) as u32 }
     }
     /// Volts of noise for the toms. `gate`: the highest of their `Tom::gate`, and `trigger` of their triggers.
     #[inline]
     pub fn next(&mut self, noise: f64, gate: f64, trigger: f64) -> f64 {
-        let [y] = self.0.next([noise, gate, (trigger - 0.6).max(0.0)]);
+        // half a volt opens nothing behind D26
+        self.shut = if gate > 0.5 || trigger > 0.0 { 0 } else { self.shut.saturating_add(1) };
+        if self.shut > self.rests { return 0.0 }
+        let [y] = self.circuit.next([noise, gate, (trigger - 0.6).max(0.0)]);
         y
     }
-    pub fn settle(&mut self) { self.0.settle() }
+    pub fn settle(&mut self) { (self.shut, _) = (0, self.circuit.settle()) }
     #[cfg(test)]
-    pub fn missed(&self) -> usize { self.0.steps.missed }
+    pub fn missed(&self) -> usize { self.circuit.steps.missed }
 }
 
 /// The knobs as shares of their tracks.
@@ -149,7 +158,7 @@ pub struct Knobs { pub tune: f32, pub decay: f32 }
 
 #[derive(Clone)]
 pub struct Tom {
-    control: Drawn<1>,
+    control: Control<1, 8>,
     waves: [Triangle; 3],
     body: Drawn<0>,
     /// What an oscillator's integrator goes in a sample for each volt, and the share of the way it goes while it is held.
@@ -164,7 +173,7 @@ impl Tom {
     pub fn new(sr: f64, which: usize) -> Self {
         let p = &TOMS[which];
         Self {
-            control: control(sr, p), waves: Default::default(), body: body(sr),
+            control: Control::new(|sr| control(sr, p), sr), waves: Default::default(), body: body(sr),
             each: p.waves.map(|c| 1.0 / ((47e3 + INVERTER) * c * sr)), held: p.waves.map(|c| 1.0 - (-1.0 / (10e3 * c * sr)).exp()), gate: 0.0, before: 0.0,
         }
     }
@@ -181,8 +190,7 @@ impl Tom {
     /// Volts at the output with LEVEL open. `accent`: at the emitters of the transistors that charge the envelopes; `hiss`: what `Hiss` gave last.
     #[inline]
     pub fn next(&mut self, trigger: f64, accent: f64, hiss: f64, k: Knobs) -> f64 {
-        self.control.turn([track(500e3, k.decay)]);
-        let [pulse, slow, fast, open, env1, env2, env3, gate] = self.control.next([trigger, self.charge(trigger, accent)]);
+        let [pulse, slow, fast, open, env1, env2, env3, gate] = self.control.next([trigger, self.charge(trigger, accent)], [track(500e3, k.decay)]);
         (self.before, self.gate) = (self.gate, gate);
         // the inverters' supplies: R113, VR10 and R112, and that turned over with the envelopes added by R60, R61, R64 and R66
         let above = 15.0 * (10e3 + 10e3 * k.tune as f64) / 88e3;
@@ -206,7 +214,7 @@ impl Tom {
         (self.gate, self.before) = (0.0, 0.0);
     }
     #[cfg(test)]
-    pub fn missed(&self) -> usize { self.control.steps.missed + self.body.steps.missed }
+    pub fn missed(&self) -> usize { self.control.missed() + self.body.steps.missed }
 }
 
 #[cfg(test)]

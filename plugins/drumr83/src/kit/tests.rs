@@ -127,3 +127,42 @@ fn any_stroke_can_follow_any_other() {
         assert_eq!(kit.missed(), 0, "{sr} Hz");
     }
 }
+
+/// What the steps' size and folding do: each drum as the plug-in solves it (96 kHz, 192 with FINE) against eight times as fine, both up to 20 kHz. Its harmonics fold about half the rate,
+/// so what comes back into hearing is in the difference too.
+#[test]
+fn finer_steps_come_closer() {
+    const LENGTH: usize = 1 << 13;
+    // spectrum up to 20 kHz of the first 85 ms, from every `each`th of the finest samples' mean
+    let heard = |voice: usize, times: usize| {
+        let sr = 96e3 * times as f64;
+        let mut next = drum(voice, sr, 5.0, |n| if n == "attack" { 1.0 } else { 0.5 });
+        let tone = |i: i32| 7.5 + 7.5 * (TAU * 1100.0 * i as f64 / sr).sin();
+        for i in -(sr as i32 / 1000)..0 { next(0.0, tone(i)); }
+        let y: Vec<f64> = (0..LENGTH * times).map(|i| next(trigger(i, sr), tone(i as i32))).collect();
+        // straight sums at 40 Hz to 20 kHz: bins of 11.7 Hz, every 13th
+        (3..1700).step_by(13).map(|k| {
+            let (mut re, mut im) = (0.0, 0.0);
+            let (sin, cos) = (TAU * k as f64 / y.len() as f64).sin_cos();
+            let (mut c, mut s) = (1.0, 0.0);
+            for (i, y) in y.iter().enumerate() {
+                let w = 0.5 - 0.5 * (TAU * i as f64 / y_len(times) as f64).cos();
+                re += w * y * c;
+                im += w * y * s;
+                (c, s) = (c * cos - s * sin, c * sin + s * cos);
+            }
+            [re / times as f64, im / times as f64]
+        }).collect::<Vec<_>>()
+    };
+    fn y_len(times: usize) -> usize { (1 << 13) * times }
+    let mut wrong = vec![];
+    for (voice, name) in ["bass", "snare", "low", "mid", "high", "rim", "clap"].iter().enumerate() {
+        let finest = heard(voice, 8);
+        let all: f64 = finest.iter().flatten().map(|x| x * x).sum();
+        let [plain, fine] = [1, 2].map(|t| 10.0 * (heard(voice, t).iter().flatten().zip(finest.iter().flatten()).map(|(a, b)| (a - b).powi(2)).sum::<f64>() / all).log10());
+        println!("STEPS {name}: {plain:.1} dB, fine {fine:.1}");
+        // below that it is the moment at which the trigger ends that differs
+        if plain > -20.0 || fine > plain.max(-45.0) { wrong.push(name) }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}

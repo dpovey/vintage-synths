@@ -4,6 +4,7 @@ deske71		init		-9.6	-2.3	-4.0
 digiy83		init		-15.9	-6.0	-1.7
 drumk79		init		-18.7	-2.3	-2.8
 drumr80		init		-27.8	-9.6	-4.4
+drumr83		init		-31.0	-16.6	-10.5
 druml82		init		-26.0	-12.8	-8.0
 drumob80		init		-26.7	-11.6	-5.6
 duoa78		init		-18.9	-8.6	-8.7
@@ -133,6 +134,20 @@ drumr80	house	Tin Garden	0.92	-21.4	-1.8	-2.5
 drumr80	songs	Borrowed Machine	1	-19.7	-2.1	-0.7
 drumr80	songs	Budokan Clap	1	-19.5	-3.3	-0.7
 drumr80	songs	Seaside Studio	1	-21.4	-3.3	-0.7
+drumr83	house	Brass Kettle	0.91	-22.6	-1.9	-7.1
+drumr83	house	Coal Chute	0.85	-20.8	-1.6	-8.2
+drumr83	house	Freight Lift	0.89	-23.4	-1.6	-7.2
+drumr83	house	Glasshouse	0.92	-22.7	-1.8	-8.3
+drumr83	house	Lantern Room	1	-24.2	-5.5	-7.5
+drumr83	house	Night Ferry	0.91	-22.5	-1.7	-7.6
+drumr83	house	Paper Round	0.84	-23.2	-1.9	-9.3
+drumr83	house	Parade Rest	0.84	-20.0	-3.0	-9.3
+drumr83	house	Signal Box	0.95	-20.2	-1.8	-5.9
+drumr83	house	Six Eight Kettle	1	-20.5	-2.1	-4.3
+drumr83	house	Slow Tide Gate	0.97	-25.0	-1.6	-6.9
+drumr83	house	Tall Ships	0.95	-23.7	-1.6	-6.7
+drumr83	house	Tin Mine	0.89	-22.4	-1.7	-7.8
+drumr83	house	Two Left Feet	0.95	-20.3	-1.6	-5.9
 druml82	house	Borrowed Bicycle	0.79	-21.2	-3.1	-8.2
 druml82	house	Late Ferry	0.83	-21.0	-5.4	-7.1
 druml82	house	Lavender Static	0.77	-22.0	-1.8	-8.8

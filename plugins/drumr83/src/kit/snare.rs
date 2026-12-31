@@ -3,7 +3,7 @@
 //! `control` makes the envelopes, `Triangle` the oscillators, `body` rounds them and `snares` has the noise. All that is heard ends at the input of one amplifier, which stays at
 //! ground, so the two add up as numbers, and SNAPPY and LEVEL are numbers too. What the transistors' bases take is in `control` as well: a junction to ground for each.
 
-use super::drawn::{Drawn, S, SWING, Triangle, WITHIN, into_level, round, takes, track, turns_down};
+use super::drawn::{Control, Drawn, S, SWING, Triangle, WITHIN, into_level, round, takes, track, turns_down};
 use synth_dsp::{board::Board, circuit::GROUND};
 
 mod body_code;
@@ -141,7 +141,7 @@ pub struct Knobs { pub tune: f32, pub tone: f32, pub snappy: f32 }
 
 #[derive(Clone)]
 pub struct Snare {
-    control: Drawn<2>,
+    control: Control<2, 6>,
     waves: [Triangle; 2],
     body: Drawn<0>,
     snares: Drawn<0>,
@@ -163,7 +163,7 @@ fn threshold(down: f64) -> f64 {
 impl Snare {
     pub fn new(sr: f64) -> Self {
         Self {
-            control: control(sr), waves: Default::default(), body: body(sr), snares: snares(sr),
+            control: Control::new(control, sr), waves: Default::default(), body: body(sr), snares: snares(sr),
             each: FARADS.map(|c| 1.0 / ((47e3 + INVERTER) * c * sr)), held: FARADS.map(|c| 1.0 - (-1.0 / (10e3 * c * sr)).exp()),
         }
     }
@@ -171,8 +171,7 @@ impl Snare {
     #[inline]
     pub fn next(&mut self, trigger: f64, accent: f64, noise: f64, k: Knobs) -> f64 {
         let [above, below] = wiper(k.tune);
-        self.control.turn([track(500e3, k.tone), 1.0 / (100e3 + beside([above, below]))]);
-        let [pulse, cv, env4, env5, f3, f2] = self.control.next([trigger, accent, 15.0 * below / (above + below), -0.1 * accent]);
+        let [pulse, cv, env4, env5, f3, f2] = self.control.next([trigger, accent, 15.0 * below / (above + below), -0.1 * accent], [track(500e3, k.tone), 1.0 / (100e3 + beside([above, below]))]);
         let struck = pulse > 1.0;
         let down = self.waves.map(|w| w.down as u8 as f64);
         let low = threshold(down[0] + down[1]);
@@ -196,7 +195,7 @@ impl Snare {
         self.waves = Default::default();
     }
     #[cfg(test)]
-    pub fn missed(&self) -> usize { self.control.steps.missed + self.body.steps.missed + self.snares.steps.missed }
+    pub fn missed(&self) -> usize { self.control.missed() + self.body.steps.missed + self.snares.steps.missed }
 }
 
 #[cfg(test)]

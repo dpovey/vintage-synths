@@ -3,7 +3,7 @@
 //! Three pieces that only look at each other's voltages: `control` makes the envelopes, `Triangle` the oscillator, and `sound` all that is heard. What the
 //! envelopes' transistors take is in both: `control` has their bases at a junction to ground, where the amplifier's input holds their emitters.
 
-use super::drawn::{Drawn, S, SWING, Triangle, WITHIN, into_level, round, takes, track, turns_down};
+use super::drawn::{Control, Drawn, S, SWING, Triangle, WITHIN, into_level, round, takes, track, turns_down};
 use synth_dsp::{board::{Board, TRANSISTOR}, circuit::GROUND};
 
 mod control_code;
@@ -131,7 +131,7 @@ const LEVEL: f64 = 100e3;
 
 #[derive(Clone)]
 pub struct Bass {
-    control: Drawn<2>,
+    control: Control<2, 5>,
     wave: Triangle,
     sound: Drawn<1>,
     each: f64,
@@ -144,13 +144,12 @@ pub struct Knobs { pub tune: f32, pub attack: f32, pub decay: f32 }
 
 impl Bass {
     pub fn new(sr: f64) -> Self {
-        Self { control: control(sr), wave: Triangle::default(), sound: sound(sr), each: 1.0 / sr, held: 1.0 - (-1.0 / (2.2e3 * 0.033e-6 * sr)).exp() }
+        Self { control: Control::new(control, sr), wave: Triangle::default(), sound: sound(sr), each: 1.0 / sr, held: 1.0 - (-1.0 / (2.2e3 * 0.033e-6 * sr)).exp() }
     }
     /// Volts at the output with LEVEL open. `trigger` in volts, and `accent` at the emitters of the transistors that charge the envelopes.
     #[inline]
     pub fn next(&mut self, trigger: f64, accent: f64, noise: f64, k: Knobs) -> f64 {
-        self.control.turn([track(100e3, k.tune), track(1e6, k.decay)]);
-        let c: [f64; 5] = self.control.next([trigger, accent]);
+        let c: [f64; 5] = self.control.next([trigger, accent], [track(100e3, k.tune), track(1e6, k.decay)]);
         // IC12a adds up R26 and R27 on R28; IC12b turns that over as the Schmitt trigger says, for IC13a with R59 and C14
         let bend = 150e3 / 330e3 * c[E3] + 150e3 / 1.5e6 * 15.0;
         let slope = bend / (47e3 * 0.033e-6) * self.each;
@@ -169,7 +168,7 @@ impl Bass {
         self.wave = Triangle::default();
     }
     #[cfg(test)]
-    pub fn missed(&self) -> usize { self.control.steps.missed + self.sound.steps.missed }
+    pub fn missed(&self) -> usize { self.control.missed() + self.sound.steps.missed }
 }
 
 #[cfg(test)]

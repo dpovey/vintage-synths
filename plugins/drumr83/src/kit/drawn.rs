@@ -75,6 +75,71 @@ impl<const K: usize> Drawn<K> {
     }
 }
 
+/// The circuit that makes a drum's envelopes, with the trigger as its first input. While that lasts, and until its edges have settled, it is solved at each sample. After that its capacitors
+/// only run down, over tens of milliseconds, so the same circuit is solved `SLOW_HZ` times a second, with straight lines between.
+#[derive(Clone)]
+pub struct Control<const K: usize, const O: usize> {
+    pub quick: Drawn<K>,
+    slow: Drawn<K>,
+    /// Samples since the trigger ended, and how many until `slow` takes over; how many it stands for, and how many of those have passed.
+    since: u32,
+    settled: u32,
+    each: u32,
+    at: u32,
+    from: [f64; O],
+    to: [f64; O],
+}
+const SLOW_HZ: f64 = 12e3;
+const SETTLED_S: f64 = 0.01;
+/// `at` before there is anything to go on from.
+const AT_REST: u32 = u32::MAX;
+/// `at` when `slow` has just taken over.
+const HANDED: u32 = u32::MAX - 1;
+impl<const K: usize, const O: usize> Control<K, O> {
+    pub fn new(circuit: impl Fn(f64) -> Drawn<K>, sr: f64) -> Self {
+        let each = (sr / SLOW_HZ).round().max(1.0);
+        let settled = (SETTLED_S * sr) as u32;
+        Self { quick: circuit(sr), slow: circuit(sr / each), since: settled + 1, settled, each: each as u32, at: AT_REST, from: [0.0; O], to: [0.0; O] }
+    }
+    #[inline]
+    pub fn next<const E: usize>(&mut self, x: [f64; E], knobs: [f64; K]) -> [f64; O] {
+        if x[0] > 0.0 {
+            if self.since > self.settled { self.quick.steps.take_over(&self.slow.steps) }
+            self.since = 0;
+        } else { self.since = self.since.saturating_add(1) }
+        if self.since <= self.settled {
+            self.quick.turn(knobs);
+            self.to = self.quick.next(x);
+            if self.since == self.settled {
+                self.slow.steps.take_over(&self.quick.steps);
+                self.at = HANDED;
+            }
+            return self.to;
+        }
+        if self.at >= self.each {
+            self.slow.turn(knobs);
+            let to = self.slow.next(x);
+            // What a capacitor hands over is its volts without its current, which is where it stood half a step before: so the first step ends after half of one
+            (self.at, self.from) = match self.at {
+                AT_REST => (0, to),
+                HANDED => (self.each / 2, std::array::from_fn(|i| 2.0 * self.to[i] - to[i])),
+                _ => (0, self.to),
+            };
+            self.to = to;
+        }
+        self.at += 1;
+        let share = self.at as f64 / self.each as f64;
+        std::array::from_fn(|i| self.from[i] + (self.to[i] - self.from[i]) * share)
+    }
+    pub fn settle(&mut self) {
+        self.quick.settle();
+        self.slow.settle();
+        (self.since, self.at) = (self.settled + 1, AT_REST);
+    }
+    #[cfg(test)]
+    pub fn missed(&self) -> usize { self.quick.steps.missed + self.slow.steps.missed }
+}
+
 /// A Schmitt trigger and an integrator that chase each other: straight up to one threshold and straight down to the other. Between them there is nothing to solve, so the moment it turns falls
 /// between two samples, where the solver would round it to one.
 #[derive(Clone, Copy, Debug, Default)]
