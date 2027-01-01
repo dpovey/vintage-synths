@@ -32,6 +32,6 @@ Faster speeds are not compared.
 - It doesn't hiss or click. The original can click as its bulb dims.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak: there it begins to distort.
 - It takes about 5 % of one core of an M5 Pro for a guitar, and up to 23 % for loud noise.
-- When nothing plays, the bulb waits where it was; the original's pulses on.
+- Switched off, the bulb goes back to where it starts. While the plug-in is on it pulses on through rests, as the original's does, unless your music software stops a plug-in that has nothing to play.
 
 [Where each value is from, and how well it fits](../../notes/phase-se68.md).

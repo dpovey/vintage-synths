@@ -16,6 +16,7 @@ pub mod ensemble;
 pub mod eq;
 pub mod face;
 pub mod flange;
+pub mod fortyfive;
 pub mod hold;
 pub mod muff;
 pub mod ninety;
@@ -38,7 +39,7 @@ pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &flange::INFO, &ninety::INFO, &face::INFO, &overdrive::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &flange::INFO, &ninety::INFO, &fortyfive::INFO, &face::INFO, &overdrive::INFO])
 }
 
 pub struct Info {
@@ -87,6 +88,8 @@ pub trait Effect: Send {
     fn clear(&mut self);
     /// Sound comes again after a silence in which it wasn't run: what follows a knob slowly has had the time to get there.
     fn wake(&mut self) {}
+    /// It is on, but rests for so many samples: a sweep that never stops in the original goes on, and nothing else is worked out.
+    fn rest(&mut self, _values: &[f32], _samples: usize) {}
     /// Whether its times follow a tempo, which may drift, and not a knob.
     fn follow(&mut self, _tempo: bool) {}
     /// By how many dB it turns the sound down at the moment, for a meter.
@@ -187,7 +190,7 @@ impl Slot {
             // resting: nothing to fade either
             self.now = goal;
             self.running = false;
-            if !on { self.stop() }
+            if on { self.effect.rest(values, left.len()) } else { self.stop() }
             return;
         }
         if !std::mem::replace(&mut self.running, true) { self.effect.wake() }

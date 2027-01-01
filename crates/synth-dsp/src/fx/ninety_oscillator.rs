@@ -27,17 +27,31 @@ pub(super) fn wiper(least: f64) -> f64 {
     gate - (LOWEST - gate) * TO_WIPER / TO_SWEEP
 }
 
+/// Ohms of the pot, and turns a second with them: from the fastest to the slowest.
+pub(in crate::fx) type Turns = [(f32, f32); 13];
 /// How fast it turns with the pot at these ohms, as the test `how_fast_it_turns` prints it.
-pub(super) const TURNS: [(f32, f32); 13] = [
+pub(super) const TURNS: Turns = [
+   
     (0.0, 10.0747), (1000.0, 8.6404), (2000.0, 7.5780), (4000.0, 6.1025), (7000.0, 4.7423), (12000.0, 3.4743), (20000.0, 2.4444), (35000.0, 1.5786), (60000.0, 0.9963), (100e3, 0.6281), (180e3, 0.3618), (300e3, 0.2212), (500e3, 0.1340),
 ];
 /// The other way round.
-fn pot(hz: f32) -> f64 {
-    let i = TURNS.iter().skip(1).position(|t| t.1 <= hz).unwrap_or(TURNS.len() - 2);
-    let ((a, fast), (b, slow)) = (TURNS[i], TURNS[i + 1]);
+fn pot(turns: &Turns, hz: f32) -> f64 {
+    let i = turns.iter().skip(1).position(|t| t.1 <= hz).unwrap_or(turns.len() - 2);
+    let ((a, fast), (b, slow)) = (turns[i], turns[i + 1]);
     // nearly a straight line in what a turn takes
     let share = ((1.0 / hz - 1.0 / fast) / (1.0 / slow - 1.0 / fast)).clamp(0.0, 1.0) as f64;
     a as f64 + share * (b - a) as f64
+}
+
+/// The oscillator's chip, from its two inputs by a node of its own to its output: far slower than a real one, and still far quicker than what is round it. `stops`: how low and how high it goes.
+pub(in crate::fx) fn chip(c: &mut Circuit, [plus, minus, inside, out]: [usize; 4], stops: (f64, f64), supply: usize) {
+    const CHARGE: f64 = 30e-12;
+    const HERTZ: f64 = 20e3;
+    const SLEW: f64 = 0.5e6;
+    c.capacitor(inside, GROUND, CHARGE);
+    c.pair(plus, minus, &[(GROUND, inside, 1.0)], SLEW * CHARGE, SLEW / (std::f64::consts::TAU * HERTZ));
+    c.limited_between(inside, stops.0, stops.1, (supply, SUPPLY_V), SLEW * CHARGE);
+    c.amplifier(inside, out, out);
 }
 
 fn circuit() -> (Circuit, [In; 3], [Out; 2], Which) {
@@ -50,14 +64,7 @@ fn circuit() -> (Circuit, [In; 3], [Out; 2], Which) {
     c.capacitor(minus, out, 10e-9);
     c.resistor(out, plus, 470e3);
     c.resistor(plus, half, 150e3);
-    // the chip: far slower than a real one, and still far quicker than what is round it
-    const CHARGE: f64 = 30e-12;
-    const HERTZ: f64 = 20e3;
-    const SLEW: f64 = 0.5e6;
-    c.capacitor(inside, GROUND, CHARGE);
-    c.pair(plus, minus, &[(GROUND, inside, 1.0)], SLEW * CHARGE, SLEW / (std::f64::consts::TAU * HERTZ));
-    c.limited_between(inside, STOPS.0, STOPS.1, (supply, SUPPLY_V), SLEW * CHARGE);
-    c.amplifier(inside, out, out);
+    chip(&mut c, [plus, minus, inside, out], STOPS, supply);
     c.resistor(charged, gate, TO_SWEEP);
     c.resistor(wiper, gate, TO_WIPER);
     c.capacitor(gate, half, GATE_FARADS);
@@ -73,17 +80,33 @@ pub(super) fn netlist() -> String {
     c.netlist(&inputs, &outputs, &given())
 }
 
-pub(super) struct Oscillator {
+/// What an oscillator of this kind is made of: its circuit, whose outputs are the capacitor's volts and the gates' above half the supply, the volts of its inputs, of which the last is the
+/// trimmer's wiper, and the resistor that the speed changes, with the ohms it has besides the pot's.
+pub(in crate::fx) struct Made {
+    pub(in crate::fx) circuit: (Circuit, [In; 3], [Out; 2], Which),
+    pub(in crate::fx) given: [f64; 3],
+    pub(in crate::fx) series: f64,
+    pub(in crate::fx) turns: &'static Turns,
+}
+
+pub(in crate::fx) struct Oscillator {
     steps: Steps<1>,
     speed: Which,
+    series: f64,
+    turns: &'static Turns,
+    wiper: f64,
 }
 impl Oscillator {
     /// Turning, as it has been for a while.
     pub(super) fn new(rate: f64, hz: f32) -> Self {
-        let (c, inputs, outputs, speed) = circuit();
+        Self::of(Made { circuit: circuit(), given: given(), series: SERIES, turns: &TURNS }, rate, hz)
+    }
+    /// Another pedal's.
+    pub(in crate::fx) fn of(made: Made, rate: f64, hz: f32) -> Self {
+        let (c, inputs, outputs, speed) = made.circuit;
         let mut steps = Steps::new(&c, &inputs, &outputs, rate).expect("every node has a way through fixed parts");
-        for (i, x) in given().into_iter().enumerate() { steps.input(i, 0, x) }
-        let mut it = Self { steps, speed };
+        for (i, x) in made.given.into_iter().enumerate() { steps.input(i, 0, x) }
+        let mut it = Self { steps, speed, series: made.series, turns: made.turns, wiper: made.given[2] };
         // the slowest setting would take half a minute to get going from an empty capacitor
         for _ in 0..(2.0 * rate) as usize { it.step_at(0.0); }
         for _ in 0..(1.5 * rate) as usize { it.step(hz, 1.0); }
@@ -91,17 +114,17 @@ impl Oscillator {
     }
     /// The capacitor's volts, and the gates' above half the supply, one step on. `block`: 0 for the older version, which is no faster than its resistor lets it, 1 for the later. Only what
     /// charges the capacitor changes with either, so it goes on from where it is.
-    pub(super) fn step(&mut self, hz: f32, block: f32) -> [f64; 2] {
-        self.step_at(pot(hz).max(OLDER_MORE * (1.0 - block as f64)))
+    pub(in crate::fx) fn step(&mut self, hz: f32, block: f32) -> [f64; 2] {
+        self.step_at(pot(self.turns, hz).max(OLDER_MORE * (1.0 - block as f64)))
     }
     /// With so many ohms of the pot, in the later version.
-    pub(super) fn step_at(&mut self, ohms: f64) -> [f64; 2] {
-        self.steps.size(self.speed, 0, 1.0 / (SERIES + ohms));
+    pub(in crate::fx) fn step_at(&mut self, ohms: f64) -> [f64; 2] {
+        self.steps.size(self.speed, 0, 1.0 / (self.series + ohms));
         self.steps.process();
         [self.steps.output(0)[0], self.steps.output(1)[0]]
     }
     pub(super) fn wiper(&self) -> f64 {
-        wiper(LEAST)
+        self.wiper
     }
     /// As `from` is, without taking memory.
     pub(super) fn take_over(&mut self, from: &Self) {

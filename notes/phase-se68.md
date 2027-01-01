@@ -147,7 +147,7 @@ By the tests in `crates/synth-dsp/src/fx/throb_tests.rs` and the checks in `plug
 - **Loudness** with pink noise: CHORUS 1.8 dB softer than what comes in, VIBRATO as loud.
 - **CANCEL** sends the sensors to 3 to 36 M in 3 s. In CHORUS one notch stays at about 80 Hz, 16 dB deep, which a bass shows.
 - **Cost:** about 5 % of one core of an M5 Pro for a guitar and 23 % for white noise at full scale (F-1021), on a busy Mac. It runs on for some seconds after a sound, until the circuit is at rest.
-- **Silence:** after 50 ms of it the effect rests and the lamp waits, so the next note starts where the pulse stood.
+- **Rests:** once the tail is over the sound path is no longer worked out, and the oscillator, the lamp and the sensors go on, for about 0.4 % of a core. Notes with 3 s of silence between them are the same within -98 dB as when a hiss keeps everything running.
 
 ## Against a recording of a real one
 

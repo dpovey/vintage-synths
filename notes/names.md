@@ -24,7 +24,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | L | Linn | Drum-L82 |
 | M | Moog | Mono-M70 |
 | Ma | Maestro | Filter-Ma74 |
-| Mx | MXR | Phase-Mx74 |
+| Mx | MXR | Phase-Mx74, Phase-Mx75 |
 | Ob | Oberheim | Drum-Ob80, Octa-Ob80 |
 | Om | ondes Martenot | Wire-Om75 |
 | P | PPG | Table-P82 |
