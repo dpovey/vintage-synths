@@ -98,6 +98,11 @@ class Parts(unittest.TestCase):
 
     def test_every_check_of_every_article(self):
         said = [(a, k) for p in self.all.values() if "learn" in p["chosen"] for a in p["articles"] for k in p["kinds"]]
+        # a check that is shared out counts once all its shares are there
+        for a, n in parts.SHARES.items():
+            shares = [(a, f"against_ngspice.{i + 1}of{n}") for i in range(n)]
+            self.assertLessEqual(set(shares), set(said))
+            said = [s for s in said if s not in shares] + [(a, "against_ngspice")]
         self.assertEqual(sorted(said), sorted((f.parent.name, k) for f in Path("learn").glob("*/article.html") for k in parts.KINDS))
         self.assertIn(f"kinds=({' '.join(parts.KINDS)})", Path("scripts/check.sh").read_text())
 

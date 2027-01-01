@@ -1,5 +1,5 @@
 // Circuits of an article, in our solver and in ngspice, which shares no code with it: the same netlist, the same transistors, how far apart?
-//   node learn/checks/against_ngspice.mjs bassr81     a job's name after it runs only that one. Needs `brew install ngspice`; fails if they are further apart than the page says
+//   node learn/checks/against_ngspice.mjs bassr81     a job's name after it runs only that one, and 2of3 the second third of them. Needs `brew install ngspice`; fails if they are further apart than the page says
 import { execFile } from 'node:child_process'; import { writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import { spice } from '../engine/solver.js';
 
@@ -13,7 +13,7 @@ const at = (rows, t, k) => { let a = 0, b = rows.length - 1; while (b - a > 1) {
 const apart = (ours, h, rows, k, from) => { let e = 0, s = 0, m = 0, n = 0; const a = Math.floor(from / h); for (let i = a; i < ours.length; i++) m += ours[i], n++; m /= n; for (let i = a; i < ours.length; i++) { const w = at(rows, (i + 1) * h, k); e += (ours[i] - w) ** 2; s += (ours[i] - m) ** 2; } return 10 * Math.log10(e / s); };
 const jobs = (await import(`../${process.argv[2]}/ngspice.mjs`)).jobs({ ngspice, at, apart });
 let bad = 0;
-const one = process.argv[3], todo = one ? [jobs[one]] : Object.values(jobs), done = []; let next = 0;   // five at a time, or as many as SYNTH_CORES says
+const one = process.argv[3], share = /^(\d+)of(\d+)$/.exec(one), todo = share ? Object.values(jobs).filter((_, i) => i % share[2] === share[1] - 1) : one ? [jobs[one]] : Object.values(jobs), done = []; let next = 0;   // five at a time, or as many as SYNTH_CORES says
 await Promise.all(Array.from({ length: +(process.env.SYNTH_CORES ?? 5) }, async () => { while (next < todo.length) { const i = next++; done[i] = (await Promise.allSettled([todo[i]()]))[0]; } }));
 for (const d of done) { if (d.status === 'rejected') { console.log(d.reason.message); bad++; continue; } for (const [what, v, unit, limit] of Array.isArray(d.value[0]) ? d.value : [d.value]) { const ok = unit === 'dB' ? v < limit : Math.abs(v) < limit; if (!ok) bad++; console.log(`${ok ? 'ok ' : 'BAD'} ${what}: ${v.toFixed(1)} ${unit}`); } }
 rmSync(dir, { recursive: true }); process.exit(bad ? 1 : 0);

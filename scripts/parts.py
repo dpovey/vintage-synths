@@ -26,6 +26,8 @@ MAC_TESTS = {"synth-samples": "a sound has to be made within 60 ms of processor 
 KINDS = ["claims", "faults", "figures", "against_ngspice"]   # the checks of an article
 # These give the last digits only on a Mac: C's mathematics is another on Linux
 MAC_KINDS = ["claims"]
+# Articles with so many circuits that their comparison with ngspice is shared out over this many computers
+SHARES = {"drumr80": 3, "drumk79": 3}
 # Seconds of processor time on GitHub, to share the work out evenly: of a crate's tests, and of a job. What isn't here is taken as small; a wrong number costs time, never a check
 COST = {"frankensynth26": 680, "synth-dsp": 580, "talke76": 200, "deske71": 180, "stringa74": 170, "drumk79": 100, "gride71": 80, "hybridr87": 70, "bassr81": 40, "octaob80": 40, "talke77": 40, "tablep82": 35, "wireom75": 30, "monok78": 20}
 JOBS = {"frankensynth26": 171, "deske71": 152, "samplef83": 152, "hybridr87": 150, "monok78": 140, "monor82": 122, "talke76": 62, "talke77": 61, "octaob80": 59, "effects": 56, "bassr81": 49, "drumob80": 47, "druml82": 47,
@@ -66,7 +68,10 @@ def parts():
     out["windows"] = empty | dict(on=X64, first=["compile_windows", "no_gpl"], P=jobs.plugins, app=1, whole=1)
     out["fxmatch"] = empty | dict(on=X64, chosen=["fxmatch"])
     for a in articles:
-        out[f"learn-{a}"] = empty | dict(on=ARM, chosen=["learn"], articles=[a], kinds=[k for k in KINDS if k not in MAC_KINDS])
+        n, kinds = SHARES.get(a, 0), [k for k in KINDS if k not in MAC_KINDS]
+        out[f"learn-{a}"] = empty | dict(on=ARM, chosen=["learn"], articles=[a], kinds=[k for k in kinds if not n or k != "against_ngspice"])
+        for i in range(n):
+            out[f"learn-{a}-ngspice-{i + 1}"] = empty | dict(on=ARM, chosen=["learn"], articles=[a], kinds=[f"against_ngspice.{i + 1}of{n}"])
     out["app"] = empty | dict(on=MAC, first=["compile_plugins"], app=1, chosen=["app"])
     out["mac-tests"] = empty | dict(on=MAC, first=["compile_tests"], crates=sorted(mac_tests), chosen=["units", "reads"])
     placed = {j for p in out.values() for j in p["chosen"]} | {"formats", "order", "panels"} | set(OURS)
