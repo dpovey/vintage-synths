@@ -70,7 +70,8 @@ fn ends(kind: &str) -> std::ops::RangeInclusive<usize> {
         "resistor" | "capacitor" | "coil" | "diode" | "contact" | "light-sensor" | "buffer" | "inverter" => 2..=2,
         // wired as a resistor, or with its wiper
         "pot" => 2..=3,
-        "transformer" => 5..=5,
+        // with a third coil, whose tap is used too: three ends more
+        "transformer" => 5..=8,
         "npn" | "pnp" | "n-channel" | "p-channel" | "op-amp" | "comparator" | "nand" | "xor" | "switch" | "triode" => 3..=3,
         "ota" | "chip" | "pentode" => 4..=4,
         "delay-line" => 4..=5,

@@ -34,6 +34,7 @@ pub mod ladder;
 pub mod lamp;
 pub mod led_cell;
 pub mod lfo;
+pub mod iron;
 pub mod made;
 pub mod matrix_filter;
 pub mod matrix_ring;

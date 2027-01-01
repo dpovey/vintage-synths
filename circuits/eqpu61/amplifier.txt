@@ -1,0 +1,34 @@
+# Eq-Pu61's amplifier: Pulse Techniques' drawing E-72,658-2 of the EQP-1A. It gives its parts no numbers, so the names are ours.
+input grid-a GRID-A
+input grid-b GRID-B
+output out OUTPUT
+
+# the first valve, and like parts for its other half
+V1a triode 12AX7 grid-a plate-a cathode-a
+V1b triode 12AX7 grid-b plate-b cathode-b
+R6 resistor 820 cathode-a cathode-b
+R7 resistor 200k +250 plate-a
+R8 resistor 200k +250 plate-b
+C2 capacitor 20p plate-a plate-b
+
+# the second, whose grids stand at 31 V
+C6 capacitor 0.25u plate-a driven-a
+C7 capacitor 0.25u plate-b driven-b
+R9 resistor 1M driven-a bias
+R10 resistor 1M driven-b bias
+R11 resistor 470k +250 bias
+R12 resistor 62k bias ground
+V2a triode 12AU7 driven-a end-a cathode-c
+V2b triode 12AU7 driven-b end-b cathode-d
+R13 resistor 4.7k cathode-c ground
+R14 resistor 4.7k cathode-d ground
+C8 capacitor 50u cathode-c ground
+C9 capacitor 50u cathode-d ground
+
+# the loads' winding, the plates', and the third, which feeds back to the first valve's cathodes
+T3 transformer S-217-D out ground end-a +290 end-b back-a back-tap back-b
+C10 capacitor 3n out damp
+R15 resistor 620 damp ground
+R16 resistor 1k back-tap ground
+R17 resistor 360 back-a cathode-a
+R18 resistor 360 back-b cathode-b
