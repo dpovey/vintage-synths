@@ -47,8 +47,12 @@ B4 out 0 I=1e-4*max(1+(v(out)/7-1)*50,0)^2
 B5 0 out I=1e-4*max(1+(-v(out)/7.5-1)*50,0)^2
 .ends
 """
-def sound(source="AC 1", amps=50e-6, ota=OTA, C5="27n", R7="1Meg", supply=8, early="VAF=80", jfet="VTO=-3 BETA=.78m LAMBDA=.01", gain=200):
-    """The sound path, with each chip given `amps`."""
+def pot(turned):
+    """The range pot's two ends, in ohms."""
+    return max(1, 1e5 * (1 - turned)), max(1, 1e5 * turned)
+def sound(source="AC 1", amps=50e-6, turned=.4, ota=OTA, C5="27n", R7="1Meg", supply=8, early="VAF=80", jfet="VTO=-3 BETA=.78m LAMBDA=.01", gain=200):
+    """The sound path, with each chip given `amps`. The range pot's wiper sees 22 k to where the envelope's op-amp holds its input."""
+    top, low = pot(turned)
     return f"""* filter, from the jack to the output
 {LIMIT}.model qn npn(IS=1e-14 BF={gain} BR=4 {early})
 .model jf njf({jfet})
@@ -62,7 +66,10 @@ R1 b0 b 10k
 Q1 vp b e qn
 R3 e vn 22k
 C2 e s 150n
-R15 s 0 100k
+R15a s w {top}
+R15b w 0 {low}
+R16 w fo 22k
+Vfo fo 0 0
 R4 s m1 100k
 R5 m1 0 3.3k
 R7 m1 y {R7}
@@ -114,23 +121,51 @@ D9 p2 z2 db
 Vz1 z1 vq 0
 Vz2 z2 vq 0
 """
-def follower(volts, hz, turned=1.0, stop=.3):
-    """FILTER: `turned` of the range pot, driven by what the input's transistor gives."""
-    top, low = max(1, 1e5 * (1 - turned)), max(1, 1e5 * turned)
-    return f"""* the envelope follower
+def pedal(volts, hz, turned=1.0, stop=.3):
+    """All of it in FILTER, from the jack: the sound path, the envelope that loads it, and the current that tunes it."""
+    top, low = pot(turned)
+    return f"""* the whole pedal
 {MOVES}
-Bi s 0 V=time<{stop} ? {volts}*sin(6.283185307*{hz}*time) : 0
+.model qn npn(IS=1e-14 BF=200 BR=4)
+{SIMPLE.replace("ca3080", "ota").replace("dn", "dq")}
+Vh vh 0 8
+Bi in 0 V=time<{stop} ? {volts}*sin(6.283185307*{hz}*time) : 0
+C1 in b0 47n
+R2 b0 0 100k
+R1 b0 b 10k
+Q1 vh b e qn
+R3 e vq 22k
+C2 e s 150n
 Ra s w {top}
 Rb w 0 {low}
 R16 w m 22k
-X1 0 m o lm741
+X5 0 m o lm741
 D2 m o dd
 D3 o k dd
 R17 k m 1Meg
 R18 k ctl 3.3k
 C6 vp ctl 4.7u
 R19 ctl 0 100k
-{BIAS}"""
+R21 vp e3 1Meg
+R22 e3 ctl 22k
+Q3 c 0 e3 qp
+R20 c 0 2.7Meg
+C7 c 0 150n
+R6 c p1 22k
+R13 c q2 22k
+R4 s m1 100k
+R5 m1 0 3.3k
+R7 m1 y 1Meg
+X1 v2 m1 g1 p1 vh vq ota
+C3 g1 0 1n
+J1 vh g1 y jf
+R8 y vq 12k
+R9 y m2 100k
+R10 m2 0 3.3k
+R12 p2 0 3.3k
+X2 p2 m2 v2 q2 vh vq ota
+C5 v2 0 27n
+"""
 def holder(ohms=330e3, wiper=.5, offset=.5, source="SIN(0 2 7)"):
     """S/H, with a known wave in the noise's place. `ohms`: what is left of the speed pot and R29."""
     return f"""* the clock, the switch and what holds
@@ -172,15 +207,15 @@ def doubts():
     for name, k in {"usual": {}, "30 n": dict(C5="30n"), "33 n": dict(C5="33n"), "8.7 V": dict(supply=8.7), "gain 100": dict(gain=100), "J201": dict(jfet="VTO=-.8 BETA=1.0m"), "2N5457": dict(jfet="VTO=-1.8 BETA=.93m")}.items():
         print(name, "%.0f Hz %.2f dB Q %.2f" % peak(**k))
 
-FOLLOWED = [(1, 110, .02), (1, 110, .1), (1, 1000, .3), (.3, 440, .3), (.1, 440, 1), (1, 3000, 1)]
+FOLLOWED = [(1, 41, .3), (1, 82, .1), (1, 110, .02), (1, 110, .3), (.4, 82, .3), (1, 1000, .3), (.3, 440, .3), (.1, 440, 1), (1, 3000, 1)]
 def moves():
-    """FILTER: a tone for 0.3 s, then silence. Volts on C6 and microamperes of one chip at these seconds."""
+    """FILTER, the whole pedal: a tone for 0.3 s, then silence. Volts on C6 and microamperes of one chip at these seconds."""
     at = (.01, .03, .1, .29, .4, .8, 1.5)
     print("range, Hz, V: volts at", at, "s; microamperes")
     def one(turned, hz, volts):
-        d = run(follower(volts, hz, turned), "tran 20u 1.55 0 20u", "v(ctl) i(vz1) i(vz2)")
+        d = run(pedal(volts, hz, turned), "tran 20u 1.55 0 20u", "v(ctl) i(v.x1.vz)")
         return [np.interp(at, d[:, 0], y) for y in d[:, 1:].T]
-    for k, (v, a, b) in zip(FOLLOWED, together(one, FOLLOWED)): print(f"  ({k[0]:.1f}, {k[1]:.1f}, {k[2]}, {[round(float(x), 4) for x in v]}, {[round(float(x) * 1e6, 3) for x in a]}),")
+    for k, (v, a) in zip(FOLLOWED, together(one, FOLLOWED)): print(f"  ({k[0]:.1f}, {k[1]:.1f}, {k[2]}, {[round(float(x), 4) for x in v]}, {[round(float(x) * 1e6, 3) for x in a]}),")
 def clocks():
     """S/H: when the clock turns, and what is held, with a slow sine in the noise's place."""
     def one(ohms):
@@ -194,7 +229,7 @@ def clocks():
         print("  held, given on, microamperes:", " | ".join(" ".join(f"{x:.3f}" for x in held[i:i + 3]) for i in range(0, 12, 3)))
 def tone(volts, hz, amps, turns=12, wait=.4, count=5, ota=SIMPLE, **k):
     step = 1 / hz / 250
-    d = run(sound(f"SIN(0 {volts} {hz})", amps, ota, **k), f"tran {step} {wait + turns / hz} {wait} {step}", "v(o)")
+    d = run(sound(f"SIN(0 {volts} {hz})", amps, ota=ota, **k), f"tran {step} {wait + turns / hz} {wait} {step}", "v(o)")
     at = d[0, 0] + np.arange(12000) / 12000 * turns / hz
     return np.abs(np.fft.rfft(np.interp(at, d[:, 0], d[:, 1])))[[turns * n for n in range(1, count + 1)]] / 6000
 LOUD = [(1000, .01, 10e-6), (1000, .1, 10e-6), (1000, .3, 10e-6), (1000, 1, 10e-6), (220, 1, 5e-6), (440, 1, 50e-6), (2500, .3, 30e-6)]
@@ -219,7 +254,7 @@ def wiring():
     """The one part that differs is the diode at the chips' bias pins, which here takes a current that ours is told as a number."""
     mine = spice.ours("synth-dsp", "fx::hold::tests::netlist")
     theirs = sound(amps=3e-5, **ALIKE)
-    spice.compare(theirs, mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vp", "vn"))
+    spice.compare(theirs, mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vp", "vn", "fo"))
 
 # for `scripts/fxmatch.py`, with the filter standing still at `ua` microamperes in each chip
 UNIT = spice.Unit(net=lambda source="SIN(0 0 1)", ua=10, **k: sound(source, amps=ua * 1e-6, **k), out="v(o)", settings={name: {"ua": ua} for name, ua in (("rest", 3.1), ("middle", 20), ("high", 60))},

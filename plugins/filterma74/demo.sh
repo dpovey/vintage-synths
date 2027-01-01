@@ -14,6 +14,6 @@ with wave.open(sys.argv[1], "wb") as w:
 P
 keep $W/moving.wav filterma74-settings
 # the guitar: SAMPLE/HOLD in eighths under the chords, whose tempo is 90; FILTER for the lead
-moving demo/guitar-chords.wav moving-chords set Mode=1 set 'Song Sync=5' set Level=0.6 tempo 90 play 0 run 1.4
+moving demo/guitar-chords.wav moving-chords set Mode=1 set 'Song Sync=5' set Level=0.58 tempo 90 play 0 run 1.4
 moving demo/guitar-lead.wav moving-lead set 'Filter Range=0.4' set Level=0.6 run 1.4
 guitar filterma74-guitar $W/moving-{chords,lead}.wav 0

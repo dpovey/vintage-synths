@@ -17,7 +17,7 @@ pub const INFO: Info = Info {
         Knob { id: "noise", name: "Noise", min: 0.0, max: 1.0, default: 0.4, power: 1.0, unit: Unit::Share },
         Knob { id: "offset", name: "Offset", min: 0.0, max: 1.0, default: 0.2, power: 1.0, unit: Unit::Share },
         Knob { id: "level", name: "Level", min: -24.0, max: 12.0, default: -3.0, power: 1.0, unit: Unit::Decibels },
-        // how long a beat of something else's clock is, or 0 for its own; and how far into one it is at the first sample
+        // how long a beat of something else's clock is, or 0 for its own; and how far into one it is at the first sample. As long as both stay the same it goes on by itself
         Knob { id: "beat", name: "Beat", min: 0.0, max: 60.0, default: 0.0, power: 1.0, unit: Unit::Seconds },
         Knob { id: "place", name: "Place", min: 0.0, max: 1.0, default: 0.0, power: 1.0, unit: Unit::Share },
     ],
@@ -46,13 +46,16 @@ struct Hold {
     noise: Noise,
     hiss: Hiss,
     amperes: f32,
-    /// What the range pot had in the last sample, of both sides.
-    sound: f32,
-    /// Where the beat is that comes from outside.
-    place: Option<f32>,
+    /// What was at the range pot's wiper in the last sample, of both sides.
+    wiper: f32,
+    /// Volts at the follower's op-amp, which each side's pot leads to.
+    ground: [f64; 2],
+    /// The beat that comes from outside.
+    beat: Beat,
     level: Option<f32>,
-    /// The offset, which would step the filter with the host.
+    /// What would step with the host: the offset, and the range pot, which the sound goes past.
     offset: Option<f32>,
+    range: f32,
     glide: f32,
 }
 impl Hold {
@@ -64,8 +67,41 @@ impl Hold {
         let mover = Mover::new(sr);
         Self {
             steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover, noise: Noise::new(0x1974), hiss: Hiss::new(sr),
-            amperes: circuit::REST, sound: 0.0, place: None, level: None, offset: None, glide: pole(HAND_HZ, sr),
+            amperes: circuit::REST, wiper: 0.0, ground: [0.0; 2], beat: Beat::default(), level: None, offset: None, range: -1.0, glide: pole(HAND_HZ, sr),
         }
+    }
+}
+
+fn by(v: &[f32]) -> By {
+    if v[2] > 0.5 { By::Chance } else { By::Playing }
+}
+
+/// Follows a beat that is told once for each of a host's blocks, though `run` gets a block in pieces: what it was told last isn't news.
+struct Beat {
+    told: [f32; 2],
+    place: f32,
+    /// Far enough from the last beat for another: where the host's place and ours differ by a hair, one beat isn't to count twice.
+    armed: bool,
+}
+impl Default for Beat {
+    fn default() -> Self {
+        // a beat that begins with the first sample counts too
+        Self { told: [0.0; 2], place: 1.0, armed: true }
+    }
+}
+impl Beat {
+    /// `told`: how long a beat is, and how far into one the next sample is. Gives that place if it is news.
+    fn hear(&mut self, told: [f32; 2]) -> Option<f32> {
+        if told[0] <= 0.0 { *self = Self::default(); return None }
+        (self.told != told).then(|| { self.told = told; told[1].clamp(0.0, 1.0) })
+    }
+    /// Whether a beat begins with this sample, which is at `place`.
+    #[inline]
+    fn begins(&mut self, place: f32) -> bool {
+        let begins = self.armed && place < self.place - 0.5;
+        self.armed = !begins && (self.armed || (0.25..0.75).contains(&place));
+        self.place = place;
+        begins
     }
 }
 
@@ -97,50 +133,55 @@ impl Hiss {
 impl Effect for Hold {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
         let share = |i: usize| v[i].clamp(0.0, 1.0);
-        let mut knobs = Knobs { by: if v[2] > 0.5 { By::Chance } else { By::Playing }, range: share(0), speed: share(1), noise: share(3), offset: share(4) };
+        let mut knobs = Knobs { by: by(v), speed: share(1), noise: share(3), offset: share(4) };
         let to = 10f32.powf(v[5] / 20.0) / FULL_V;
         let mut level = *self.level.get_or_insert(to);
         knobs.offset = *self.offset.get_or_insert(share(4));
+        if self.range < 0.0 { self.range = share(0); self.path.range(self.range as f64) }
         let turn = if v[6] > 0.0 { 1.0 / (v[6] * self.rate.hertz() as f32 / self.steps as f32) } else { 0.0 };
-        // a beat that begins with the first sample counts too
-        let mut place = share(7);
-        let mut before = self.place.unwrap_or(1.0);
+        let mut news = self.beat.hear([v[6], v[7]]);
         for (l, r) in left.iter_mut().zip(right) {
-            let told = (turn > 0.0).then_some(place < before - 0.5);
-            before = place;
-            place += turn;
-            if place >= 1.0 { place -= 1.0 }
+            let told = (turn > 0.0).then(|| {
+                let on = self.beat.place + turn;
+                self.beat.begins(news.take().unwrap_or(if on >= 1.0 { on - 1.0 } else { on }))
+            });
 
             let noise = self.hiss.next(self.noise.next());
             knobs.offset += (share(4) - knobs.offset) * self.glide;
+            if self.range != share(0) {
+                self.range += (share(0) - self.range) * self.glide;
+                if (self.range - share(0)).abs() < 1e-5 { self.range = share(0) }
+                self.path.range(self.range as f64);
+            }
             let was = self.amperes;
-            self.amperes = self.mover.next(&knobs, self.sound, noise, told);
+            self.amperes = self.mover.next(&knobs, self.wiper, noise, told);
             let (mut step, by) = (0.0, 1.0 / self.steps as f32);
             let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
-            let (path, now, mut sound) = (&mut self.path, self.amperes, 0.0);
+            let (path, mover, now, ground, mut wiper) = (&mut self.path, &self.mover, self.amperes, &mut self.ground, 0.0);
             let y = self.rate.through(x, |x| {
                 step += by;
                 path.tune((was + (now - was) * step) as f64);
-                let [out, pot] = path.process(x.map(|x| (x * FULL_V) as f64));
-                sound += (pot[0] + pot[1]) as f32 * 0.5 * by;
+                let [out, pot] = path.process(x.map(|x| (x * FULL_V) as f64), *ground);
+                *ground = pot.map(|x| mover.ground(x));
+                wiper += (pot[0] + pot[1]) as f32 * 0.5 * by;
                 out.map(|y| y as f32)
             });
-            self.sound = sound;
+            self.wiper = wiper;
             level += (to - level) * self.glide;
             [*l, *r] = y.map(|y| y * level);
         }
-        self.place = (turn > 0.0).then_some(before);
         (self.level, self.offset) = (Some(level), Some(knobs.offset));
     }
     fn wake(&mut self) {
-        (self.level, self.offset, self.place) = (None, None, None);
+        (self.level, self.offset, self.range, self.beat) = (None, None, -1.0, Beat::default());
     }
     /// The circuit is all that is heard.
     fn levels(&self, _: &[f32]) -> [f32; 2] {
         [0.0, 1.0]
     }
-    fn gap_s(&self, _: &[f32]) -> f32 {
-        0.0
+    /// The filter goes on closing after the sound has ended: stopped before, it would still be open for the next note.
+    fn gap_s(&self, v: &[f32]) -> f32 {
+        if self.mover.rests(by(v)) { 0.0 } else { 10.0 }
     }
     fn clear(&mut self) {
         self.rate.clear();
@@ -148,7 +189,7 @@ impl Effect for Hold {
         self.mover.clear();
         self.noise = Noise::new(0x1974);
         (self.hiss.band, self.hiss.low) = (0.0, 0.0);
-        (self.amperes, self.sound, self.place, self.level, self.offset) = (circuit::REST, 0.0, None, None, None);
+        (self.amperes, self.wiper, self.ground, self.beat, self.level, self.offset, self.range) = (circuit::REST, 0.0, [0.0; 2], Beat::default(), None, None, -1.0);
     }
 }
 
