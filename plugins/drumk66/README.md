@@ -1,0 +1,81 @@
+# Drum-K66
+
+A drum machine with fifteen voices and twenty rhythms, based on the Korg Mini Pops 7 of 1966. Every voice plays from the original's circuit, calculated part by part.
+**The rhythms are our own,** in the styles that its keys name, and not copied from Korg's drawing. **How long its bells, drums and sticks ring is an assumption:** no source says what its coils lose, and no recording of this model was found to measure.
+
+![A silver-green plate between wooden cheeks: five sliders with blue and yellow caps, a large tempo knob and two switches, two rows of rhythms' names over ten white keys, and behind it a brown board with eleven blue trimmers](../../demo/drumk66.png)
+
+[Hear every patch](../../demo/drumk66-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
+
+## Play a rhythm
+
+1. Push one of the ten white keys, then START. Each key has two names above it: ROW chooses whether the upper black one or the lower gold one counts.
+2. TEMPO sets the speed, unless the song plays: then the rhythm goes by the song's tempo and position.
+3. PUSHED TOGETHER WITH adds a second key's rhythm to the first. On the original you push two keys at once.
+
+Another rhythm begins with the next measure.
+
+| Control | What it does |
+|---|---|
+| QUIJADA, GUIRO, TAMBOURINE | how loud these three are, in any rhythm that has them. A quijada is a donkey's jawbone, whose teeth rattle; a guiro is a gourd with notches that a stick scrapes |
+| VOLUME | of everything |
+| BALANCE | down: more bass drum, and softer hi-hat and cymbals; up: the other way round, by about 4 dB each. The other voices stay |
+| TEMPO | 34 to 410 beats a minute |
+| START BY | SONG: it also runs whenever the song plays |
+| QUALITY | FINE calculates the circuits in finer steps, for up to twice the processor time. A bounce always uses the finest |
+
+## The trimmers behind it
+
+The original has eleven small screws inside, set once in the factory. Ours are on the board behind the plate. Korg's drawing doesn't say how they stood, so ours start in the middle, and PREAMP low.
+
+| Trimmer | What it does |
+|---|---|
+| CYMBAL 1, CYMBAL 2, HI-HAT, SNARE 1, SNARE 2, TAMBOURINE | how loud each voice is, and for some how long |
+| NOISE | how loud the hiss is that these six are made from. Up, they get rougher |
+| QUIJADA SPEED, GUIRO SPEED | how fast the teeth rattle, and how close the notches are |
+| QUIJADA TONE | how loud and sharp the rattle is |
+| PREAMP | how hard the voices push the last amplifier. Far up, it distorts |
+
+## Play it from keys and pads
+
+The notes are General MIDI's. The names along the bottom of the panel play the voices too.
+
+| Notes (C1 is 36) | Voice |
+|---|---|
+| 35, **36** | Bass drum |
+| **38**, **40** | Snare 1 and snare 2 |
+| **37** | Rim shot |
+| **42**, 44, 46 | Hi-hat; the original has only one |
+| **49**, 52, 55, 57 | Cymbal 1, the longer one |
+| **51**, 53, 59 | Cymbal 2 |
+| **56** | Cow bell |
+| 62, 63, **64** | Conga |
+| **60**, **61** | Small and large bongo |
+| **75** | Claves |
+| **58** | Quijada |
+| **74**, 73 | Guiro, long and short |
+| **54** | Tambourine |
+
+- **Velocity:** from 90 up it plays like the rhythm. Below 90 it gets quieter, which the original can't do.
+- **Quijada, guiro and tambourine** are silent while their sliders are down.
+- **The guiro** scrapes for eleven or five of the rhythm's clocks, of which a beat has twelve, so it follows the tempo.
+- **C0 (24)** runs the rhythm while you hold it.
+
+## Launchkey 61
+
+Faders 1 to 5 are QUIJADA, GUIRO, TAMBOURINE, VOLUME and BALANCE. The knobs are TEMPO and the trimmers from CYMBAL 1 to NOISE. The sixteen pads play notes 36 to 51.
+The MK2's PLAY and STOP turn START on and off; REWIND and FAST FORWARD load the patch before and the next.
+
+## What differs from the original
+
+- **Rhythms** are ours, as above.
+- **How long it rings** is assumed: 100 ohms of wire for each henry of a coil, the same for all. A small sketch on Korg's drawing of the bass drum's wave fits about that.
+- **Two voices miss the pitch that Korg printed,** because the parts that Korg printed do. The rim shot rings at 1557 Hz and not 860, and the snares' coils at about 3.0 kHz and not 5.5. [Why we follow the parts](../../notes/drum-k66.md#what-the-drawing-doesnt-settle).
+- **Added:** keys and pads, softer strokes, START BY, and the effects.
+- **Left out:** the quieter of its two output jacks, its lamps and the foot switch's socket.
+- Pitch wheel and mod wheel do nothing.
+- **Nobody has listened to it yet,** nor opened it in Logic.
+
+COST
+
+How it works, with the measurements: [design](../../notes/drum-k66.md). Where the numbers come from: [findings](../../notes/findings.md#drum-k66-based-on-the-korg-mini-pops-7).

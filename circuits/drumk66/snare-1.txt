@@ -1,0 +1,27 @@
+# Snare drum 1 (SD1): noise through a transistor that a charge opens, with a coil as its load. The sheet prints 5500 Hz; 250 mH and 10 n, both plain to read, give 3184
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+input trigger SD1
+input hiss WHITE-NOISE-OUT
+output emitters TG-EMITTA
+output bus PRE-IN
+
+# the pulse shuts the first transistor and a capacitor charges, which then opens the second for the noise; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+RSD11 resistor 100k trigger ground
+CSD11 capacitor 22n trigger snare-1-edge
+RSD12 resistor 33k snare-1-edge snare-1-gate-base
+RSD13 resistor 220k +15 snare-1-gate-base
+RSD14 resistor 10k +15 snare-1-gate
+QSD11 npn 2SC828 snare-1-gate-base snare-1-gate ground
+DSD11 diode SG9150 snare-1-gate snare-1-hold
+VRSD1 pot 50kB snare-1-gate ground at 0.5
+CSD12 capacitor 33n snare-1-hold ground
+RSD15 resistor 820k snare-1-hold snare-1-held
+CSD13 capacitor 10n snare-1-hold snare-1-held
+RSD16 resistor 820k snare-1-held snare-1-base
+CSD14 capacitor 4.7n snare-1-base hiss
+QSD12 npn 2SC828 snare-1-base snare-1-collector emitters
+CSD15 capacitor 10n +15 snare-1-collector
+LSD1 coil 250m +15 snare-1-wire
+RLSD1 resistor 25 snare-1-wire snare-1-collector printed nothing
+CSD16 capacitor 4.7n snare-1-collector snare-1-through
+RSD17 resistor 680k snare-1-through bus

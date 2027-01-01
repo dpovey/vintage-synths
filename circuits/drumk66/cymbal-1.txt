@@ -1,0 +1,25 @@
+# Cymbal 1 (CY1): noise through a transistor that a charge opens
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+input trigger CY1
+input hiss WHITE-NOISE-OUT
+output emitters TG-EMITTA
+output cymbals-coil TANK
+
+# the pulse shuts the first transistor and a capacitor charges, which then opens the second for the noise
+RCY11 resistor 100k trigger ground
+CCY11 capacitor 22n trigger cymbal-1-edge
+RCY12 resistor 33k cymbal-1-edge cymbal-1-gate-base
+RCY13 resistor 220k +15 cymbal-1-gate-base
+RCY14 resistor 10k +15 cymbal-1-gate
+QCY11 npn 2SC828 cymbal-1-gate-base cymbal-1-gate ground
+DCY11 diode SG9150 cymbal-1-gate cymbal-1-hold
+CCY12 capacitor 33n cymbal-1-hold ground
+RCY15 resistor 2.2M cymbal-1-hold cymbal-1-held
+CCY13 capacitor 15n cymbal-1-hold cymbal-1-held
+RCY16 resistor 820k cymbal-1-held cymbal-1-base
+CCY14 capacitor 33n cymbal-1-base hiss
+QCY12 npn 2SC828 cymbal-1-base cymbal-1-collector emitters
+RCY17 resistor 2.2k cymbal-1-fed cymbal-1-collector
+VRCY1 pot 5kB +15 cymbal-1-fed falls at 0.5
+CCY15 capacitor 3.3n cymbal-1-collector cymbal-1-through
+RCY18 resistor 33k cymbal-1-through cymbals-coil

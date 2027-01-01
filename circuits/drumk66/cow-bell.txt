@@ -1,0 +1,30 @@
+# The cow bell (CB): two struck coils, the lower with a follower that gives back a part of what it loses
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+input trigger CB
+output bus PRE-IN
+
+# the falling trigger pulls a charge through the diode; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+CCB1 capacitor 3.3n trigger ground
+RCB1 resistor 4.7k trigger pulled
+RCB2 resistor 470k pulled ground
+DCB1 diode SG9150 struck pulled
+CCB2 capacitor 15n struck ground
+RCB3 resistor 1M struck ground
+CCB3 capacitor 6.8n struck tank
+LCB1 coil 100m tank wire
+RLCB1 resistor 10 wire +13.5 printed nothing
+CCB4 capacitor 330n tank +13.5
+CCB5 capacitor 15n tank middle
+CCB6 capacitor 15n middle +13.5
+RCB4 resistor 6.8k follower middle
+QCB1 npn 2SC828 tank +13.5 follower
+RCB5 resistor 10k follower ground
+CCB7 capacitor 4.7u follower through
+RCB6 resistor 82k through bus
+CCB8 capacitor 3.3n struck high-tank
+LCB2 coil 100m high-tank high-wire
+RLCB2 resistor 10 high-wire ground printed nothing
+CCB9 capacitor 6.8n high-tank ground
+CCB10 capacitor 3.3n high-tank high-through
+CCB11 capacitor 3.3n high-through ground
+RCB7 resistor 68k high-through bus

@@ -1,0 +1,37 @@
+# The quijada (QUI): two transistors that never stop switching each other, 25 times a second, and a gate that lets their edges strike a coil
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+input trigger QUI
+output emitters TG-EMITTA
+output quijada-out QUI-OUT
+
+# the two, with their pitch and the tone pot
+RQUI1 resistor 68k +13.5 quijada-left
+QQUI1 npn 2SC828 quijada-left-base quijada-left ground
+RQUI2 resistor 220k +13.5 quijada-left-base
+CQUI1 capacitor 47n quijada-left quijada-right-base
+VRQUI pot 500kB +13.5 quijada-tuned falls at 0.5
+RQUI3 resistor 100k quijada-tuned quijada-right-base
+QQUI2 npn 2SC828 quijada-right-base quijada-right ground
+RQUI4 resistor 68k +13.5 quijada-right
+CQUI2 capacitor 1u quijada-right quijada-left-base
+RQUI5 resistor 100k quijada-right quijada-tone-top
+
+# the gate, and the coil; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+VRQT pot 100kB quijada-tone-top quijada-edges ground at 0.5
+CQUI3 capacitor 22n quijada-edges quijada-base
+RQUI6 resistor 100k trigger ground
+CQUI4 capacitor 22n trigger quijada-edge
+RQUI7 resistor 33k quijada-edge quijada-gate-base
+RQUI8 resistor 220k +13.5 quijada-gate-base
+RQUI9 resistor 10k +13.5 quijada-gate
+QQUI3 npn 2SC828 quijada-gate-base quijada-gate ground
+DQUI1 diode SG9150 quijada-gate quijada-hold
+CQUI5 capacitor 15n quijada-hold ground
+RQUI10 resistor 2.2M quijada-hold quijada-base
+QQUI4 npn 2SC828 quijada-base quijada-collector emitters
+RQUI11 resistor 100k +13.5 quijada-collector
+CQUI6 capacitor 2.2n quijada-collector quijada-tank
+LQUI1 coil 300m quijada-tank quijada-wire
+RLQUI1 resistor 30 quijada-wire ground printed nothing
+CQUI7 capacitor 10n quijada-tank ground
+CQUI8 capacitor 3.3n quijada-tank quijada-out

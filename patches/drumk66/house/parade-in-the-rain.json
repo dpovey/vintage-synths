@@ -1,0 +1,15 @@
+{
+  "name": "Parade in the Rain",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "rhythm": 8,
+    "row": 1,
+    "tempo": 116,
+    "volume": 0.68,
+    "balance": 0.55,
+    "quijada": 0,
+    "guiro": 0,
+    "tambourine": 0.5
+  }
+}

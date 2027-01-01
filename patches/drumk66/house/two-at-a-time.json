@@ -1,0 +1,16 @@
+{
+  "name": "Two at a Time",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "rhythm": 3,
+    "and": 2,
+    "row": 1,
+    "tempo": 112,
+    "volume": 0.78,
+    "balance": 0.5,
+    "quijada": 0.5,
+    "guiro": 0.5,
+    "tambourine": 0.4
+  }
+}

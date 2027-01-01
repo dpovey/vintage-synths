@@ -63,6 +63,7 @@ synths! {
     wireom75 Monophonic,
     twiny77 Polyphonic,
     drumr78 Drums,
+    drumk66 Drums,
     duoa78 Duophonic,
     monok78 Monophonic,
     polys78 Polyphonic,

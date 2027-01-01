@@ -1,0 +1,23 @@
+# The conga (CO): a coil, and a follower that gives back a part of what the coil loses
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+input trigger CO
+output bus PRE-IN
+
+# the falling trigger pulls a charge through the diode; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+CCO1 capacitor 3.3n trigger ground
+RCO1 resistor 10k trigger pulled
+RCO2 resistor 470k pulled ground
+DCO1 diode SG9150 struck pulled
+CCO2 capacitor 15n struck ground
+RCO3 resistor 1M struck ground
+CCO3 capacitor 4.7n struck tank
+LCO1 coil 4 tank wire
+RLCO1 resistor 400 wire +13.5 printed nothing
+CCO4 capacitor 150n tank +13.5
+CCO5 capacitor 22n tank middle
+CCO6 capacitor 22n middle +13.5
+RCO4 resistor 47k follower middle
+QCO1 npn 2SC828 tank +13.5 follower
+RCO5 resistor 10k follower ground
+CCO7 capacitor 4.7u follower through
+RCO6 resistor 100k through bus

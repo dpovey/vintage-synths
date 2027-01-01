@@ -1,0 +1,23 @@
+# Cymbal 2 (CY2): noise through a transistor that a charge opens
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+input trigger CY2
+input hiss WHITE-NOISE-OUT
+output emitters TG-EMITTA
+output cymbals-coil TANK
+
+# the pulse shuts the first transistor and a capacitor charges, which then opens the second for the noise
+RCY21 resistor 100k trigger ground
+CCY21 capacitor 22n trigger cymbal-2-edge
+RCY22 resistor 33k cymbal-2-edge cymbal-2-gate-base
+RCY23 resistor 220k +15 cymbal-2-gate-base
+RCY24 resistor 10k +15 cymbal-2-gate
+QCY21 npn 2SC828 cymbal-2-gate-base cymbal-2-gate ground
+DCY21 diode SG9150 cymbal-2-gate cymbal-2-hold
+CCY22 capacitor 18n cymbal-2-hold ground
+RCY25 resistor 2.2M cymbal-2-hold cymbal-2-base
+CCY23 capacitor 22n cymbal-2-base hiss
+QCY22 npn 2SC828 cymbal-2-base cymbal-2-collector emitters
+RCY26 resistor 2.2k cymbal-2-fed cymbal-2-collector
+VRCY2 pot 5kB +15 cymbal-2-fed falls at 0.5
+CCY24 capacitor 3.3n cymbal-2-collector cymbal-2-through
+RCY27 resistor 47k cymbal-2-through cymbals-coil

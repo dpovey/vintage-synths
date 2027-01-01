@@ -1,0 +1,15 @@
+{
+  "name": "Last Coach Home",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "rhythm": 5,
+    "row": 1,
+    "tempo": 72,
+    "volume": 0.8,
+    "balance": 0.4,
+    "quijada": 0,
+    "guiro": 0,
+    "tambourine": 0.6
+  }
+}

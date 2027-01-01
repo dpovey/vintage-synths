@@ -92,3 +92,10 @@ transformer octavia turns=3 henries=1 first=180 second=1600
 
 # Drive-Ib79's. Its usual numbers, with a gain of 300
 npn 2SC1815 is=1e-14 gain=300 reverse=4
+
+# Drum-K66's. The sheet names the types and prints no numbers. Of the 2SC828 it wants rank R, which has a gain of 180 to 360 by a later maker's data sheet; the 2SC644, its sister for small
+# signals, counts as the same. The 2SA564's gain is assumed. The diode stands for any silicon one
+npn 2SC828 is=1e-14 gain=250 reverse=4
+npn 2SC644 is=1e-14 gain=250 reverse=4
+pnp 2SA564 is=1e-14 gain=120 reverse=4
+diode SG9150 is=2.5e-9 slope=1.75
