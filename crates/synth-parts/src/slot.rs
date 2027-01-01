@@ -43,6 +43,11 @@ impl<T: Part + ?Sized> Slot<T> {
     pub fn new<Has>(list: &[Info<T, Has>], make: &Make, rate: f32) -> Self {
         Self { parts: list.iter().map(|i| (i.make)(make)).collect(), now: 0, was: 0, t: 1.0, step: 1.0 / (FADE_S * rate) }
     }
+    /// As a new one, without taking memory. `make`: what it was made with.
+    pub fn renew(&mut self, make: &Make) {
+        self.parts.iter_mut().for_each(|p| p.renew(make));
+        (self.now, self.was, self.t) = (0, 0, 1.0);
+    }
     /// Takes up this part, if it isn't there yet. While a change is under way another one waits: ask again. `at_once` when nothing
     /// sounds.
     #[inline]
@@ -84,6 +89,11 @@ pub struct EnvelopeSlot {
 impl EnvelopeSlot {
     pub fn new(make: &Make) -> Self {
         Self { parts: ENVELOPES.iter().map(|i| (i.make)(make)).collect(), now: 0 }
+    }
+    /// As a new one, without taking memory.
+    pub fn renew(&mut self) {
+        self.parts.iter_mut().for_each(|p| p.resume((0.0, synth_dsp::env::Stage::Idle)));
+        self.now = 0;
     }
     #[inline]
     pub fn choose(&mut self, part: usize) {

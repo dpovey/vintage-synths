@@ -1,0 +1,30 @@
+// A page of the guide: its lessons are as short as promised, every figure and challenge has its other half, and what plays is what is shown. node learn/checks/guide.mjs volts
+import { readFileSync } from 'node:fs';
+const part = process.argv[2], at = f => new URL(`../guide/${part}/${f}`, import.meta.url), page = readFileSync(at('article.html'), 'utf8'), bad = [], say = x => bad.push(x), MOST = 340;
+const { figures } = await import(at('figures.js')), shown = [...page.matchAll(/data-figure="(\w+)"/g)].map(m => m[1]), counts = [];
+for (const f of shown) if (!figures[f]) say(`there is no figure ${f}`); for (const f of Object.keys(figures)) if (!shown.includes(f)) say(`the figure ${f} is on no page`); for (const [, f] of page.matchAll(/data-for="(\w+)"/g)) if (!shown.includes(f)) say(`a challenge for ${f}, which isn't there`);
+for (const [, id, s] of page.matchAll(/<section id="([\w-]+)">([\s\S]*?)<\/section>/g)) { const n = s.replace(/<(details|figure)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>|\[\^[^\]]+\]/g, ' ').trim().split(/\s+/).length; counts.push(`${id} ${n}`); if (n > MOST) say(`${id} has ${n} words, more than ${MOST}`); }
+const { listen } = await import('../guide/volts/bench.js'), fine = (what, job, seconds = .3) => { const { y, voice } = listen(job, seconds); if (voice.s.missed || y.some(v => !Number.isFinite(v)) || Math.max(...y.map(Math.abs)) > 2.5) say(`${what} doesn't settle, or is too loud: ${Math.max(...y.map(Math.abs))}`); return y; };
+if (part === 'silicon') {
+  const b = await import(at('bench.js'));
+  for (const kind in b.GATES) for (const hz of [1, 12]) fine(`the gate, ${kind}`, b.jobs.gate(kind, hz)); for (const high of [true, false]) fine('the pitch circuit', b.jobs.slide(27, high)); for (const place of ['c', 'e']) for (const wave of ['pure', 'saw']) for (const R1 of [4e4, 7e4, 2.5e5]) for (const amp of [.01, 3]) fine(`the amplifier, ${place} ${wave} ${R1} ${amp}`, b.jobs.stage(place, R1, amp, wave), .1);
+  // the lamp stays lit only with the way back to Q1, and is lit from the start with the one to Q2
+  for (const [to, want] of [['none', '0 1 0 0 0'], ['Q1', '0 1 1 0 0'], ['Q2', '1 1 1 1 1']]) { const l = b.latch(to), got = [l.lamp, l.hand({ W1: true }), l.hand({}), l.hand({ W2: true }), l.hand({})].map(a => +(a > .001)).join(' '); if (got !== want) say(`the lamp with a way back to ${to}: ${got}, not ${want}`); }
+  if (String(b.follow(true)) !== 'true,false,false,true' || String(b.follow(false)) !== 'false,true,true,false') say('the four switches of the pitch circuit');
+  // the challenge can be done, and not by the loudness or the rest alone
+  const passes = (R1, amp) => { const x = b.worked('c', R1, amp); return x.size >= b.WANTED.size && x.bent < b.WANTED.bent; }, rests = [55e3, 6e4, 66e3, 7e4, 74e3, 8e4, 1e5]; if (!passes(7e4, .38) || !passes(68e3, .38) || rests.filter(r => [.3, .36, .4, .5].some(a => passes(r, a))).length > 4) say('the challenge in lesson 11 is too hard or too easy');
+  for (const x of Object.values((await import('../drumr80/circuits.js')).trigger.parts.filter(p => p.t === 'Q'))) if (!['Q31', 'Q32', 'Q33', 'Q34', 'Q39', 'Q40'].includes(x.id)) say(`nothing is said about ${x.id}`);
+}
+if (part === 'volts') {
+  const b = await import(at('bench.js')), { fineness } = await import('../engine/live.js'), c = await import(at('circuits.js'));
+  // the pitch that sounds, counted from its rises, against the one that is written
+  for (const [R1, C1] of [[2e4, 1e-8], [1e5, 1e-8], [1e5, 47e-9], [5e5, 1e-8], [2e4, 1e-6]]) { const { hz } = b.rhythm(b.beating({ R1, C1 })), y = fine(`the oscillator at ${hz.toFixed(0)} Hz`, b.jobs.oscillator({ R1, C1 }, fineness(hz)), .6), up = []; for (let i = 9600; i < y.length; i++) if (y[i - 1] < 0 && y[i] >= 0) up.push(i - y[i] / (y[i] - y[i - 1])); const off = 1200 * Math.log2((up.length - 1) / (up.at(-1) - up[0]) * 48000 / hz); if (!(Math.abs(off) < 2)) say(`it writes ${hz.toFixed(1)} Hz and plays ${off.toFixed(1)} cents beside it`); }
+  for (const swapped of [false, true]) for (const R1 of [1e4, 1e6]) for (const C1 of [1e-8, 1e-5]) fine('the slide', b.jobs.fill(swapped, 'up', { R1, C1 })); for (const x of [0, .5, 1]) fine('the volume knob', b.jobs.volume(x)); for (let n = 0; n < 64; n += 21) fine('the ladder', b.jobs.ladder([...'012345'].map(i => n >> i & 1)));
+  for (let n = 0; n < 64; n++) { const v = b.rest(c.ladder, b.bits([...'012345'].map(i => n >> i & 1)))('out'); if (Math.abs(12 * v - n) > .01) say(`the ladder gives ${v} V for ${n}`); }
+  // lessons 7 and 8: every wiring settles, and what is calculated for a filter's harmonics is what its circuit gives
+  for (const kind in b.WIRED) for (const amp of [.5, 5]) for (const R2 of [3300, 1e5]) fine(`the op-amp, ${kind}`, b.jobs.opamp(kind, amp, { R2 }, .3), .15); for (const R1 of [1e4, 1e6]) fine('the mixer', b.jobs.mixer({ R1 }), .15);
+  for (const [n, high, copied, R] of [[1, false, true, 16e3], [4, false, true, 4e5], [4, false, false, 1500], [3, true, true, 16e3]]) { const y = fine(`the filter of ${n}`, b.jobs.filter(n, high, copied, R), .4).slice(4800), rounds = Math.floor(y.length * b.LOW / 48000), N = Math.round(rounds * 48000 / b.LOW), of = k => { let p = 0, q = 0; for (let i = 0; i < N; i++) { const w = 2 * Math.PI * k * b.LOW * i / 48000; p += y[i] * Math.cos(w); q += y[i] * Math.sin(w); } return Math.hypot(p, q); }, want = k => Math.hypot(...b.passes(b.stages(n, high, copied, R), k * b.LOW)) * b.sawing(k); for (const k of [2, 5, 20]) { const off = b.dB(of(k) / of(1)) - b.dB(want(k) / want(1)); if (want(k) / want(1) > .003 && Math.abs(off) > .5) say(`the filter of ${n}, harmonic ${k}, sounds ${off.toFixed(2)} dB beside what is shown`); } }
+  for (const [hz, R] of [[10, 1e4], [150, 1e6]]) fine('the average', b.jobs.average(hz, R));
+  const { metal } = await import('../drumr80/circuits.js'); if (b.oscillators(metal).length !== 6 || b.oscillators(metal).some(o => o.parts.some(p => !p))) say('the six oscillators aren’t found');
+}
+console.log(bad.length ? bad.join('\n') : `ok  ${shown.length} figures; words: ${counts.join(', ')}`); process.exit(bad.length ? 1 : 0);

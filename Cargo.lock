@@ -429,6 +429,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "compte62"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "concurrent-queue"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -768,6 +780,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
+name = "driveib79"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "drivepc79"
 version = "0.3.0"
 dependencies = [
@@ -821,6 +844,17 @@ dependencies = [
  "synth-panel",
  "synth-plugin",
  "synth-schematic",
+]
+
+[[package]]
+name = "drumr83"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
 ]
 
 [[package]]
@@ -1153,6 +1187,17 @@ dependencies = [
  "futures-task",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "fuzzda66"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
 ]
 
 [[package]]
@@ -1783,6 +1828,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -2446,6 +2492,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "phasemx75"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "phasese68"
 version = "0.3.0"
 dependencies = [
@@ -2488,6 +2545,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -2689,6 +2747,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
 dependencies = [
  "bitflags 2.13.2",
+]
+
+[[package]]
+name = "review-host"
+version = "0.3.0"
+dependencies = [
+ "clap-sys",
+ "nih_plug",
+ "serde_json",
 ]
 
 [[package]]
@@ -2998,6 +3065,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "eframe",
  "frankensynth26",
@@ -3133,6 +3201,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -3144,6 +3213,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -3155,6 +3225,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -3599,6 +3670,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "frankensynth26",
  "gride71",
@@ -3631,6 +3703,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "egui_glow",
  "frankensynth26",

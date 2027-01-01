@@ -33,6 +33,6 @@ Five guitar notes [recorded through a real one](https://egfxset.github.io/) of 2
 - FILTER got its name and its direction in 1981; the first ones had a TONE knob that turned the other way.
 - The lamp is ours.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It takes 12 to 18 % of one core of an M5 Pro while something plays, because clipping needs very fine steps, and up to 38 % for loud noise. At rest it takes nothing.
+- It takes about 8 % of one core of an M5 Pro for a guitar, because clipping needs very fine steps, and up to 28 % for loud noise. At rest it takes nothing.
 
 [Where each value is from, and how well it fits](../../notes/drive-pc79.md).

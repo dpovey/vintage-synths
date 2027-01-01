@@ -83,19 +83,26 @@ fn drawing() -> (Circuit, Node, [Node; 2]) {
     (c, at("mix"), [at("two"), at("four")])
 }
 
-/// `N` voices of it. Run it oversampled.
+mod code;
+
+/// How many voices one of them plays.
+pub const VOICES: usize = 4;
+/// `VOICES` of it. Run it oversampled.
 #[derive(Clone)]
-pub struct JetFilter<const N: usize> {
-    pub circuit: Steps<N>,
+pub struct JetFilter {
+    pub circuit: Steps<VOICES>,
     sample_rate: f64,
 }
 
-impl<const N: usize> JetFilter<N> {
+impl JetFilter {
     /// Takes memory, so not on the audio thread.
     pub fn new(sample_rate: f64) -> Self {
         let (c, mix, [two, four]) = drawing();
-        let circuit = Steps::new(&c, &[In::Volts(mix)], &[Out::Volts(two, GROUND), Out::Volts(four, GROUND)], sample_rate).expect("the drawing is whole");
+        let circuit = Steps::by(code::WRITTEN, &c, &[In::Volts(mix)], &[Out::Volts(two, GROUND), Out::Volts(four, GROUND)], sample_rate).expect("the drawing is whole");
         Self { circuit, sample_rate }
+    }
+    pub fn reset(&mut self) {
+        self.circuit.reset();
     }
     /// What the pair of a stage needs to turn at `hz`, stretched as the trapezoidal rule squeezes it.
     fn amperes(&self, hz: f64, farads: f64, share: f64) -> f64 {
@@ -114,7 +121,7 @@ impl<const N: usize> JetFilter<N> {
     }
     /// After two stages, and after four, in volts.
     #[inline]
-    pub fn process(&mut self) -> [[f64; N]; 2] {
+    pub fn process(&mut self) -> [[f64; VOICES]; 2] {
         self.circuit.process();
         [self.circuit.output(0), self.circuit.output(1)]
     }

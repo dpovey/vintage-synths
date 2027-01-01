@@ -279,6 +279,19 @@ learn() {
       out=$(turn $half node $c ${on[@]} 2>&1) && echo "ok   $a: ${c:t:r}" || { echo "$out"; echo "FAIL $a: ${c:t:r}"; exit 1; }
     done
   done
+  # the guide: a page for each part, and the path through all of them
+  out=$(turn node learn/checks/path.mjs 2>&1) && echo "ok   the guide's path" || { echo "$out"; echo "FAIL the guide's path"; exit 1; }
+  for a in learn/guide/*/article.html(:h:t); do
+    turn node learn/build.mjs guide/$a || { echo "FAIL guide/$a"; exit 1; }
+    for c in claims guide faults ngspice; do
+      case $c in
+        claims) out=$(turn node learn/guide/$a/claims.mjs 2>&1) ;;
+        guide) out=$(turn node learn/checks/guide.mjs $a 2>&1) ;;
+        faults) [[ -e learn/guide/$a/circuits.js ]] || continue; out=$(turn node learn/checks/faults.mjs guide/$a 2>&1) ;;
+        ngspice) [[ -e learn/guide/$a/ngspice.mjs ]] && command -v ngspice > /dev/null || continue; out=$(turn $half node learn/checks/against_ngspice.mjs guide/$a 2>&1) ;;
+      esac && echo "ok   guide/$a: $c" || { echo "$out"; echo "FAIL guide/$a: $c"; exit 1; }
+    done
+  done
 }
 # a plug-in's own stand beside it: plugins/ID/checks.sh is the job ID, and checks-midi.sh there the job ID-midi. A function above works too, if it is named here
 jobs=(glow effects formats order panels closing app units reads site fxmatch learn)

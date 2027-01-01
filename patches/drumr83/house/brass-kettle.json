@@ -1,0 +1,11 @@
+{
+  "name": "Brass Kettle",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "vary": 1, "every": 4, "bd_tune": 0.25, "bd_decay": 0.6, "bd_attack": 0.45, "sd_tune": 0.25, "sd_snappy": 0.7,
+    "sd_tone": 0.6, "flam": 5, "shuffle": 2, "ch_decay": 0.35, "a_bd": 1409, "a_sd": 4112, "a_ch": 21845, "a_ac": 4369,
+    "a_fl": 4096, "b_bd": 9609, "b_sd": 4112, "b_ch": 5461, "b_oh": 16384, "b_ac": 4369, "b_fl": 4096, "f_bd": 129,
+    "f_sd": 55568, "f_ac": 20496, "f_fl": 4368, "tempo": 96, "volume": 0.91
+  }
+}

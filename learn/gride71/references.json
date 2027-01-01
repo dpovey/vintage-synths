@@ -1,0 +1,20 @@
+{
+ "manual": "EMS, <a href=\"https://medias.audiofanzine.com/files/ems-synthi-aks-service-manual-481665.pdf\">service manual of the Synthi AKS</a>, with the circuits, tests and specifications of the VCS3 and Synthi A. Pages are counted from the file’s first.",
+ "scan": "EMS, <a href=\"http://yusynth.net/VCS3/EMS-VCS3-schema.pdf\">circuit drawings of the VCS3</a>, ten sheets, scanned by YuSynth.",
+ "gardner": "James Gardner, <a href=\"https://doi.org/10.1017/S1355771817000127\">“The Don Banks Music Box to The Putney: The genesis and development of the VCS3 synthesiser”</a>, <cite>Organised Sound</cite>, 2017.",
+ "reid1": "Gordon Reid, <a href=\"https://www.soundonsound.com/music-business/all-about-ems-part-1\">“All About EMS: Part 1”</a>, <cite>Sound On Sound</cite>, November 2000.",
+ "reid2": "Gordon Reid, <a href=\"https://www.soundonsound.com/music-business/all-about-ems-part-2\">“All About EMS: Part 2”</a>, <cite>Sound On Sound</cite>, December 2000.",
+ "morgan": "Frances Morgan, <a href=\"https://researchonline.rca.ac.uk/4730/1/FrancesMorgan-LibrarySubmission-RedactedCopy.pdf\"><cite>Electronic Music Studios London Ltd (EMS), the Synthi 100 synthesizer and the construction of electronic music histories</cite></a>, doctoral thesis, Royal College of Art, 2020.",
+ "quietus": "Bobby Barry, <a href=\"https://thequietus.com/interviews/adrian-utley-peter-zinovieff-interview/\">“Adrian Utley And Peter Zinovieff In Conversation”</a>, <cite>The Quietus</cite>.",
+ "hinton": "Hinton Instruments, <a href=\"http://www.hinton-instruments.co.uk/ems/essential.html\">“EMS Modifications – Essential Modifications”</a>.",
+ "usson": "Yves Usson, <a href=\"https://electro-music.org/forum/topic-24482.html\">message of 5 March 2008</a> on the forum electro-music.com.",
+ "pin": "PIN Electronics, <a href=\"https://pinelectronics.com/2012/12/19/slewunslew-filter-mod/\">“slew/unslew filter mod.”</a>, 19 December 2012.",
+ "wikiaks": "<a href=\"https://en.wikipedia.org/wiki/EMS_Synthi_AKS\">“EMS Synthi AKS”</a>, Wikipedia, read 1 January 2027.",
+ "townshend": "<a href=\"https://thewho.net/whotabs/gear/guitar/lowrey.html\">“Lowrey Berkshire Deluxe TBO-1 organ”</a>, Whotabs, with a statement by Pete Townshend.",
+ "parsons": "Alan Parsons in <a href=\"https://www.pinkfloydz.com/?p=3034\">an interview</a> with <cite>Keyboard</cite>, April 2009, an extract on a fans’ site.",
+ "shine": "Richard Buskin, <a href=\"https://www.soundonsound.com/techniques/classic-tracks-pink-floyd-shine-you-crazy-diamond\">“Classic Tracks: Pink Floyd ‘Shine On You Crazy Diamond’”</a>, <cite>Sound On Sound</cite>, December 2014.",
+ "heroes": "Richard Buskin, <a href=\"https://www.soundonsound.com/techniques/classic-tracks-david-bowie-heroes\">“Classic Tracks: David Bowie ‘Heroes’”</a>, <cite>Sound On Sound</cite>, October 2004, with Tony Visconti.",
+ "jarre": "<a href=\"https://www.musicradar.com/news/pioneers-jean-michel-jarre\">“Pioneers: Jean Michel Jarre”</a>, MusicRadar.",
+ "findings": "Vintage Synths, <a href=\"https://github.com/dpovey/vintage-synths/blob/main/notes/findings.md#grid-e71-based-on-the-ems-synthi-a\">findings on Grid-E71</a>. The numbers F-… are those of single findings.",
+ "bench": "This page’s own calculation, from the drawings above. Every such number is worked out again when the page is built."
+}

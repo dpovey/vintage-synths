@@ -100,6 +100,11 @@ impl Eight {
         self.line.clear();
         (self.now, self.last) = (None, 0.0);
     }
+    /// As a new one, without taking memory.
+    pub fn renew(&mut self) {
+        self.clear();
+        self.phase = [0.0; 2];
+    }
     #[inline]
     pub fn next(&mut self, m: &Motion, x: f32) -> [f32; 2] {
         let kind = &KINDS[m.kind.min(7)];
