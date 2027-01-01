@@ -31,4 +31,5 @@ impl Effect for Section {
     fn clear(&mut self) {
         self.0.clear();
     }
+    fn renew(&mut self) { self.0.renew() }
 }

@@ -218,6 +218,10 @@ and three effects.
 - **F-482** (2026-12-29, measured) A plug-in can be renamed without losing projects: 24 were, with the maker's code put in the name. All 508 renders of `same_sound.py` are the same to the bit, and states saved
   by the build before, of every synth with random settings and with up to three of its patches, load in the renamed one with the same values and sound. That was in our own host, not in Logic. What finds
   them, the Audio Unit code and the CLAP ID, did not change. Evidence: `notes/names.md`.
+- **F-1013** (2027-01-01, measured, fixed) Nothing checked that a released parameter goes on meaning the same: `scripts/release/ids.py` compares only IDs and their order. Now each plug-in's tests compare its parameters with 0.3.0's: unit, steps,
+  default, and value and text at 41 places. Of the 3,660 that 0.3.0 had in 33 plug-ins (30, and the 3 Inserts), **no value, step or unit has changed. One means something else: String-A74's `sustain`,** whose places give other times since it follows the Solina's circuit (0.5 says 222 ms and said 0.68 s, 0.9 says 1.84 s and said 2.15 s); a project of 0.3.0 keeps the place, so its notes end sooner, as the release notes say. Seven defaults differ: that one (0.5 to 0.67), `lp_cutoff` of Mono-K78 and of its Insert (0.7 to 0.65), and Grid-E71's
+  `response` (0.2 to 0.5), `filter_level` (0.8 to 0.5), `level1` and `level2` (0.8 to 0.6). Projects save every value, so they don't notice a default. Limits: it can't see that a circuit makes something else of the same value, as Mono-K78's cutoffs do now.
+  Evidence: `crates/synth-plugin/src/released.rs`, `scripts/release/parameters.txt`, `parameters-changed.txt`. Affects: saved projects, automation.
 
 ## Sound
 
@@ -1523,6 +1527,11 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
 - **F-374** (2026-12-29, unverified) Neither the Launchkey nor the microKEY has been checked for sending aftertouch, so nothing in Wire-75 depends on it.
 - **F-375** (2026-12-29, unverified, sourced) Wire-75's panel has the original's table, wire with ring, dimples and studs, keyboard, left-hand drawer and four speakers. Ours: EASY, ATTACK, FALL, FEEL, vibrato, section, VALVES, and
   that the transposition buttons latch. Evidence: `demo/wireom75.png`.
+- **F-1010** (2027-01-01, measured, fixed) A host's reset was silent in 11 of 24 synths. In the other 13, 192 of 278 patches were still louder than -40 dB a tenth of a second later, up to 4 s: `Engine::reset` had a default that only let the notes go. It has none now.
+  **After a reset nothing is heard, and the next notes are a new synth's first,** with every patch and with the wheels and the pedal where the player has them: to the last bit, but for a trace under -140 dB in Bass-R81, Desk-E71 and Wire-Om75, whose
+  circuits rest only nearly where they began. In Grid-E71 a loop of two oscillators made more of such a trace: 2e-6 mostly, and once 1.7e-3, until its filter and ring modulator kept a copy of how they begin. The effects start anew too, also one that rests while its sweep
+  goes on: before, a chorus was up to 0.47 off and the ensemble 0.26. No reset takes memory. Four things stay on purpose: RECORD, if it is down, in Grid-E71 and Desk-E71, as a host may reset when its song starts; what the vocoders' FREEZE holds; the sounds and recordings a player has loaded; and Duo-A78's AUTO REPEAT, which plays without a key, waits for one as after "all notes off". Talk-E76's frequency shifter leaks its carrier, after a reset as when new.
+  Not tried: when Logic sends a reset. Evidence: `check_reset` in `crates/synth-plugin/src/check.rs` and `outboard.rs`, `after_a_reset_it_is_as_a_new_one`, `a_reset_leaves_record_as_it_is`, `a_reset_does_not_allocate` in the app. Affects: every synth.
 
 ## Controllers
 
@@ -1559,6 +1568,10 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
   volume, so there it is the ninth fader's control. In a host it stays unbound (F-488). Evidence: `load_bindings` in `crates/synth-plugin`, `a_volume_slider_works` in `app`. Affects: `docs/using.md`.
 - **F-109** (2026-12-29, measured) Channel aftertouch reaches a synth as a pressure of every note, not as channel pressure, in the same way as pitch bend
   (F-22). `synth-plugin` handles both. Tested in the offline host; neither Launchkey nor any other keyboard has been checked for sending it. Evidence: `scripts/check.sh` (`digiy83`).
+- **F-1014** (2027-01-01, measured, fixed) CLAP's note-off for any key (-1) reached the engines as key 255, which nobody holds, so the notes sounded on. It now does what MIDI's "all notes off" does, and so does a choke; other keys above 127 are taken as
+  keys 0 to 127 in that one place. With a note's number beside the -1 it ends that note alone. No host was seen to send one. Evidence: `check_every_key` in `crates/synth-plugin/src/check.rs`, for every synth.
+- **F-1012** (2027-01-01, measured) A parameter that the host automates moves in steps of the host's block, as `SAMPLE_ACCURATE_AUTOMATION` is off. A one-second filter sweep with a value every 64 samples differs from the one in blocks of 64 by 47 to 49 dB under the sound with blocks of 128, 30 to 32 dB
+  with 512 and 10 to 13 dB with 4,096 (Mono-R82, Poly-R82, Quad-R78). MIDI controllers aren't affected. Open: whether Logic sends more than one value in a block; if not, turning it on gains nothing there.
 
 ## Sample-F83, based on the Fairlight CMI Series IIx
 
@@ -1727,6 +1740,8 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   before the change, but for moving lights that differ as much between two runs of one build; with it on, only what plays is lit, on every synth and drum machine, in every state of the panel. Counting strikes on the audio thread costs less than can be measured: the difference is within 0.02 % of a core, inside the spread between runs.
   Its brightness goes up in even steps: 0.012 to 0.016 in OKLab for every 22 of velocity on a white key. Photographed and filmed in our own host with simulated messages; not tried with a keyboard connected, nor in Logic.
   Evidence: `crates/synth-panel/src/check.rs`, `crates/synth-panel/src/glow.rs`, the glow job of `scripts/check.sh`.
+- **F-1330** (2027-01-01, measured) Listing the pins of a matrix (`Board::cables`) looked at every pair of jacks. It now looks at the holes there are, and Desk-E71's panel asks once a picture instead of up to four times. For two matrices of 60 by 60 with 60 pins, one list takes 6 to 7 µs
+  instead of 61 to 67 in a release build, and 0.13 to 0.18 ms instead of 3.0 to 5.6 in a test build. Evidence: `a_matrix_takes_a_pin_in_every_hole` and `a_pin_stays_within_its_matrix` show the same lists in the same order; pictures of Desk-E71 and Grid-E71 with the 16 patches of most pins are the same to the byte.
 
 ## Effects
 
@@ -1825,6 +1840,11 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   It is off by default. Its curve and its slight lean, which adds even harmonics, are ours and follow no particular pedal. Evidence: `crates/synth-dsp/src/fx/tests.rs`.
 - **F-184** (2026-12-29, measured) The other synths and Talk-77 are unchanged by Bass-81's shared parts and the Drive pedal: their 197 patches with a demo phrase render the same
   files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
+- **F-1011** (2027-01-01, measured, fixed) One sample that isn't a number silenced eight of the 13 effects there were until a reset and stopped the compressor compressing (0.200 at the peak instead of 0.119); one of 1e30 left an echo 60 dB too loud after 20 s. Now whatever isn't a number, or is
+  louder than 1,000 times full scale, is silence to every effect and to every synth that hears a track, and an effect that breaks all the same is cleared. All of them, and Fuzz-Eh70 since, then play as if the sample had been silence, to the last bit, also while bad samples last.
+  The same goes for a synth's engine: if what it gives isn't a sound, it is silent for that block and starts anew. A note's velocity, and pressure, count as 1 at most: one of 1e30 had made Poly-R82, Poly-S78, Frankensynth-26 and Wire-Om75 give no numbers until a reset.
+  14 guards of single effects went; the pedals' limits of 10 times full scale and Mono-K78 Insert's of 14 stay, as their circuits are solved within those. 130 renders of ordinary sounds, ten settings of each effect, are the same to the last bit.
+  Evidence: `crates/synth-dsp/src/door.rs`, `a_bad_sample_is_silence_to_every_effect`, `check_door` for each effect's plug-in. Affects: every new effect, which needs no guard of its own.
 
 ## Vintage choruses
 

@@ -373,6 +373,33 @@ fn a_project_with_record_down_keeps_its_sequence() {
     assert_eq!((s.len(), s.note(0).key), (1, 64));
 }
 
+/// A host resets when its song starts, and so after RECORD has been pressed.
+#[test]
+fn a_reset_leaves_record_as_it_is() {
+    let rec = Patch { sequencer: Mode::Record, ..plain() };
+    let keys = |v: &mut Voice, s: &Score| {
+        for key in [48, 52, 55] {
+            v.note_on(key, 1.0, &rec);
+            play_on(v, &rec, s, 0.1);
+            v.note_off(key, &rec);
+            play_on(v, &rec, s, 0.1);
+        }
+        play_on(v, &plain(), s, 0.1);
+        (0..s.len()).map(|i| s.note(i).key).collect::<Vec<_>>()
+    };
+    let (mut v, s) = (Voice::new(SR), Score::default());
+    play_on(&mut v, &plain(), &s, 1.0);
+    play_on(&mut v, &rec, &s, 0.1);
+    v.reset();
+    assert_eq!(keys(&mut v, &s), [48, 52, 55]);
+    // and pressed soon after one it isn't taken for what a project brought
+    s.clear();
+    v.reset();
+    play_on(&mut v, &plain(), &s, 0.1);
+    play_on(&mut v, &rec, &s, 0.1);
+    assert_eq!(keys(&mut v, &s), [48, 52, 55]);
+}
+
 #[test]
 fn the_sequencer_can_start_the_envelope_instead_of_the_keys() {
     let s = Score::default();

@@ -437,6 +437,14 @@ impl Effects {
         self.chorus.iter_mut().for_each(Eight::clear);
         self.rooms.clear();
     }
+    /// As a new one, without taking memory. `rate`: what it was made for.
+    fn renew(&mut self, rate: f32) {
+        self.equal = [0, 1].map(|_| Equal::new(rate));
+        self.chorus.iter_mut().for_each(Eight::renew);
+        self.rooms.choose(0);
+        self.rooms.clear();
+        self.levels = Smooth::new(rate);
+    }
     fn set(&mut self, s: &Settings) {
         for (e, b) in self.equal.iter_mut().zip(&s.bands) { e.set(b) }
         self.rooms.choose(s.room);
@@ -844,13 +852,18 @@ impl Engine for Hybrid {
         self.voices = Default::default();
     }
     fn reset(&mut self) {
-        self.all_off();
-        self.chip.clear();
-        self.pure.clear();
-        self.resample.iter_mut().for_each(Resample::reset);
-        self.decimate.iter_mut().for_each(Decimate2::reset);
+        // the next patch that comes sets up the rest, as in a new one
+        self.made = None;
+        self.voices = Default::default();
+        (self.keys, self.due) = ([Keys::new(0, 16, false), Keys::new(16, 0, false)], [None; QUEUE]);
+        (self.noise, self.until, self.length, self.fresh_keys) = (Noise::new(0x1987), 0, 32, 0);
+        self.chip.renew(CHIP);
+        self.pure.renew(self.sample_rate);
+        self.resample.iter_mut().for_each(Resample::renew);
+        self.decimate = Default::default();
         self.late.fill([0.0; 2]);
-        (self.offset, self.tail) = ([0.0; 2], 0.0);
+        self.late_at = 0;
+        (self.volume, self.offset, self.tail) = (Smooth::new(self.sample_rate), [0.0; 2], 0.0);
     }
 
     fn latency(&self, _: &Self::Patch) -> f32 {

@@ -304,8 +304,6 @@ impl Machine {
     }
     fn write(&mut self, x: [f32; 2]) {
         if self.edge > 0 {
-            // or one bad sample would stay on the tape
-            let x = x.map(|x| if x.is_finite() { x } else { 0.0 });
             if let Some((at, end)) = self.writing {
                 let share = if self.joined == 0 { 1.0 } else { ((at - self.joined + 1) as f32 / self.edge as f32).min(1.0) };
                 self.put(at + self.edge, x, share);

@@ -112,6 +112,11 @@ impl Control {
         self.glides.iter_mut().for_each(|g| (g.stage, g.down) = (3, false));
     }
 
+    /// As a new one, but for what the player's hands and feet do.
+    pub fn renew(&mut self) {
+        *self = Self { bend: self.bend, inputs: self.inputs, porta_pedal: self.porta_pedal, pedal: self.pedal, ..Self::default() };
+    }
+
     /// Above A4 in 1/4096 octave, modulation apart.
     pub fn pitch(&self, v: usize) -> i32 {
         let g = &self.glides[v];
