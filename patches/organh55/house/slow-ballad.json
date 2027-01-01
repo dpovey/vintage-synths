@@ -18,6 +18,7 @@
     "fast": 0,
     "third": 1,
     "rotor": 1,
-    "drive": 0.45
+    "drive": 0.45,
+    "level": 0.955
   }
 }

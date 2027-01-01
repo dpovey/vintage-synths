@@ -16,6 +16,8 @@
     "rotor": 1,
     "shake": 1,
     "kind": 3,
-    "drive": 0.5
+    "drive": 0.5,
+    "volume": 0.8,
+    "level": 1
   }
 }

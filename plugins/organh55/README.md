@@ -56,11 +56,28 @@ With **CABINET** off you hear the organ's own output.
 
 ## Patches to start from
 
-PATCHES
+| Patch | What it is |
+|---|---|
+| First Three | the first three drawbars, percussion on the third harmonic, chorus |
+| Long Blue Pad | low and plain, for long chords |
+| Slow Ballad | soft, with a slow percussion |
+| Stopped Flute | like a wooden pipe; the rotor stands still |
+| Thin Reed | the middle drawbars, V-2 |
+| Outer Two | only the lowest and the highest drawbar, chorus |
+| Shouting Chords | four low ones and the highest, rotor fast |
+| Everything Out | all nine, rotor fast |
+| Growl | the cabinet far up |
+| Close Microphones | two microphones near the cabinet, one on either side |
+| Pedals and Manual | pedals under the left hand |
+| Straight from the Line | no cabinet; chorus and our reverb |
+
+Switching PERCUSSION while keys are down makes a small thump, as in the original's circuit.
 
 ## Launchkey 61
 
 Faders: the nine drawbars. Knobs: EXPRESSION, CAB. VOLUME, MIC DISTANCE, MIC WIDTH, TONE, TUNING and LEVEL. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+
+**Cost:** 7 to 9 % of one core of an M5 Pro while something plays, and up to 15 % with every key down and everything on. Next to nothing when silent.
 
 ## What differs from the original
 

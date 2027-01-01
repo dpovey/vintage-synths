@@ -17,6 +17,8 @@
     "third": 0,
     "fast": 1,
     "rotor": 2,
-    "drive": 0.95
+    "drive": 0.95,
+    "volume": 1,
+    "level": 0.84
   }
 }

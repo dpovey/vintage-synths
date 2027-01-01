@@ -3,7 +3,7 @@
 //! At rest every bending part is a slope. With those the whole circuit is linear, and a sample of it is one matrix, as in `circuit::Filter`. What a part carries more or less than
 //! its slope says is a current of its own, which comes from a table and reaches everything else through the same matrix. It depends on the voltage that it changes, so that
 //! small system, of only the bending parts, is solved by Newton's method in each sample. This is the same calculation as `Steps` does, to where that stops. `Steps` is the
-//! better one for a circuit whose parts switch, or for several voices; this one took a twentieth of the time for a preamplifier with 18 capacitors.
+//! better one for a circuit whose parts switch, or for several voices; this one took less than half the time for each stage of an organ's preamplifier.
 //!
 //! Everything in it is counted from the rest: an input or an output of 0 is what it was there, so supplies never appear. Nothing allocates after `new`.
 use crate::{

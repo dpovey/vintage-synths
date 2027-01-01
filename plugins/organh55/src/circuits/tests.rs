@@ -18,6 +18,12 @@ fn they_are_as_the_solver() {
         }
         let far = db((off / all).sqrt());
         println!("{name}: {far:.1} dB below the sound");
+        let took = |f: &mut dyn FnMut(f64) -> f64| {
+            let (start, mut sum) = (std::time::Instant::now(), 0.0);
+            for i in 0..19_200 { sum += f(size * (TAU * 220.0 * i as f64 / RATE).sin()) }
+            (start.elapsed().as_secs_f64() * 500.0, sum)
+        };
+        println!("{name}: {:.1} % of a core by the solver, {:.1} % from its tangent", took(b).0, took(a).0);
         assert!(far < -85.0, "{name}");
     };
     // the load that the circuits are drawn with, so that the solver rests in the same place

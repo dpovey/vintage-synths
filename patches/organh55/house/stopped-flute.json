@@ -13,6 +13,9 @@
     "feet135": 0,
     "feet113": 0,
     "feet1": 0,
-    "rotor": 0
+    "rotor": 0,
+    "volume": 1,
+    "level": 1,
+    "drive": 1
   }
 }

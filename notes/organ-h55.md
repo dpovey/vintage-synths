@@ -97,7 +97,40 @@ Turns a second after the switch, in the recording of a cabinet and in ours:
 
 ## What was checked
 
-CHECKED
+By the tests of [`plugins/organh55`](../plugins/organh55/src), [`rotary_tests.rs`](../crates/synth-dsp/src/rotary_tests.rs) and [`tangent_tests.rs`](../crates/synth-dsp/src/tangent_tests.rs). ngspice had a [netlist of its own](../scripts/tonewheel_circuit.py), typed from the drawings.
+
+| What | Result |
+|---|---|
+| The organ from contacts to line, against ngspice, pedal down or half down | within 0.6 dB at 34 Hz, 0.25 dB from 66 Hz to 3 kHz and 0.45 dB at 6 kHz |
+| The same with the pedal up | within 0.9 dB: our network of the pedal is worked out for the middle of its way |
+| The vibrato's line alone, at six places | within 0.15 dB up to 3 kHz, 0.9 dB at 6 kHz |
+| The cabinet's amplifier, up to 30 V in | level within 0.1 dB, harmonics 3 and 5 within 0.3 dB |
+| Played [from its tangent](circuit-solver.md#amplifiers-with-valves), against the circuit solver | the same to 125 dB below the sound or better; no sample missed, also with 10 kV of noise |
+| The shops' rule: key 25 with four drawbars gives 3 to 5 V on the line | 4.48 V |
+| Folding, for the worst of the loud notes tried | 76 dB below the sound on the line, 71 from the cabinet |
+| All 73 keys, all drawbars, the cabinet at full | peak 1.15; no key takes another's place |
+| Blocks of any size | the same within a millionth |
+| 44.1, 96 and 192 kHz | three tones of a key within 0.01 dB |
+| A reset | as a new one |
+
+**A step that is the circuit's own:** PERCUSSION switched on or off under held keys makes a small thump, as the switch moves a valve's rest. The other tablets and the drawbars get there within 1.3 ms and never raise the peak.
+
+## How it stays quick
+
+The valves never switch, they bend a little around one place, so each circuit is [played from its tangent there](circuit-solver.md#amplifiers-with-valves). The circuits of the organ took 2.3 to 2.7 times as long by the solver. An input transformer is drawn as a winding that holds no steady volts, or the load of the contacts would move the valves' rest.
+
+What it costs in the plug-in at 48 kHz, in % of one core of an M5 Pro. Counted in the processor's cycles, at 4.5 GHz:
+
+| What plays | Cost |
+|---|---|
+| nothing | 0.6 |
+| one key, with the cabinet | 6 |
+| ten keys, without it | 4 |
+| ten keys, with it | 7 |
+| ten keys, the cabinet and the chorus; percussion adds nothing more | 9 |
+| all 73 keys, all drawbars, chorus, percussion, the cabinet at full | 15 |
+
+One key costs nearly as much as ten: all wheels turn in any case, and the valves and the cabinet take the rest.
 
 ## Recordings
 

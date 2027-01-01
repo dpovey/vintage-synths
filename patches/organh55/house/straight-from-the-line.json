@@ -17,6 +17,7 @@
     "shake": 1,
     "kind": 5,
     "fx_reverb": 1,
-    "fx_reverb_mix": 0.25
+    "fx_reverb_mix": 0.25,
+    "level": 0.26
   }
 }

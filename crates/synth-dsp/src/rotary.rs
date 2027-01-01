@@ -113,7 +113,7 @@ impl Way {
 #[derive(Clone, Copy)]
 struct Soft { k: f32, z: f32 }
 impl Soft {
-    fn new(hz: f32, sr: f32) -> Self { let g = (0.5 * TAU * hz / sr).tan(); Self { k: g / (1.0 + g), z: 0.0 } }
+    fn new(hz: f32, sr: f32) -> Self { let g = (0.5 * TAU * hz.min(0.45 * sr) / sr).tan(); Self { k: g / (1.0 + g), z: 0.0 } }
     #[inline]
     fn next(&mut self, x: f32) -> f32 { let v = self.k * (x - self.z); let y = v + self.z; self.z = y + v; y }
 }
