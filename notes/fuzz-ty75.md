@@ -184,7 +184,7 @@ Three of the volts stand there twice, 1 V apart, one over the other. Only the lo
 
 #### Its first transistor
 
-**Its gain is fitted to those volts: 8.** A base at −4.3 draws 1.6 µA more than the resistors there give by themselves, and only about ten times that flows at the collector. Why, the drawing doesn't say: a poor transistor, or one put in the wrong way round after all. For the sound it is the same. Its emitter at the 1 k with a gain of 8, or at the 220 k with a gain backwards of 8, differ by 0.5 dB at most at any frequency or loudness tried. We have it as drawn.
+**Its gain is fitted to those volts: 8.** A base at −4.3 draws 1.6 µA more than the resistors there give by themselves, and only about eight times that flows at the collector. Why, the drawing doesn't say: a poor transistor, or one put in the wrong way round after all. For the sound it is the same. Its emitter at the 1 k with a gain of 8, or at the 220 k with a gain backwards of 8, differ by 0.5 dB at most at any frequency or loudness tried. We have it as drawn.
 
 With a gain of 850 instead, as a copy with a new transistor would have, the treble is louder with BOOST full, by 9 dB at 2 kHz and 14 at 4, and the octave is clearer: +47 dB and not +35 at 1 kHz with BOOST at 20 %.
 
@@ -226,12 +226,12 @@ Percent of one core of an M5 Pro, in stereo, for the circuit with its change of 
 
 | From a host at | | 48 kHz | 96 | 192 |
 |---|---|---|---|---|
-| The demo's guitar | mean, BOOST 20 % to full | 9 to 10 | 9 | 16 |
-| | 99 of 100 blocks are under | 12 | 12 | 20 |
-| White noise at full scale | mean, BOOST 20 % to full | 24 to 26 | 43 to 45 | 64 to 69 |
-| | 99 of 100 blocks are under | 36 | 76 | 102 |
+| The demo's guitar | mean, BOOST 20 % to full | 5 to 6 | 5 to 6 | 10 |
+| | 99 of 100 blocks are under | 7 | 7 | 12 |
+| White noise at full scale | mean, BOOST 20 % to full | 14 to 16 | 23 to 29 | 35 to 45 |
+| | 99 of 100 blocks are under | 24 | 50 | 72 |
 
-So a guitar is just within the 10 % that we aim for at the usual rates, and noise at full scale isn't at any. Noise costs more at 96 and 192 kHz because it then has sound far above hearing, which the circuit follows. Silence costs about 4 % for the first 3 s, and next to nothing after that.
+These are for the dearer of the two circuits; the older one costs the same or a little less. A guitar is within the 10 % that we aim for, and noise at full scale isn't at any rate. Noise costs more at 96 and 192 kHz because it then has sound far above hearing, which the circuit follows. It goes on for 3 s of silence, and costs next to nothing after that.
 
 Folding is the loudest tone that isn't in the sound, against the louder of the tone and its octave. With BOOST all the way up, which is the worst:
 
