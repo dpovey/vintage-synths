@@ -43,9 +43,9 @@ Volts are from half the supply, where the sound path rests. [`hundred_path.rs`](
 | Mixer | 6.2 k from the input amplifier and from the last stage, 1 µF, 150 k | the circuit, and 1 M for what follows |
 | Sweep | one op-amp fills and empties 15 µF through the SPEED pot; four transistors turn its volts into a current for three LEDs in a row | the circuit, with the op-amp's stops |
 
-**Five notches:** ten stages turn a pitch five times over. With the sensors at 10 k the notches lie at 189, 625, 1277, 2576 and 7781 Hz. The fixed stages hold the lowest and the highest nearly still, and the ones between move. Between notches a pitch comes out 3.1 dB louder than it went in at most; with feedback, up to 12.5.
+**Five notches:** ten stages turn the highest pitches five times round, and where the sum is half a turn too many a pitch cancels. With the sensors at 10 k the notches lie at 189, 625, 1277, 2576 and 7781 Hz. The fixed stages hold the lowest and the highest nearly still, and the ones between move. Between notches a pitch comes out 3.1 dB louder than it went in at most; with feedback, up to 12.5.
 
-**It is clean up to full scale.** An op-amp stops 2.5 V from the middle, by the data sheet's 26 V out of 30. At 1 V in, every harmonic is 110 dB or more below the tone. At 2 V the third is 6 to 29 dB below it.
+**Without feedback it is clean up to full scale.** An op-amp stops 2.5 V from the middle, by the data sheet's 26 V out of 30, and a tone of 1 V gets no stage that far. With feedback a tone on a peak does from 0.6 V at 3 kHz and 1 V at 200 Hz. At 2 V the third harmonic of 1 kHz is 6 to 29 dB below the tone.
 
 ### The light and its sensors
 
@@ -57,7 +57,7 @@ Volts are from half the supply, where the sound path rests. [`hundred_path.rs`](
 | The same below 1 mA | nobody has measured one | on as the curve of the VTL5C3's data sheet goes, which warns that a unit may conduct far less at 1 mA and below |
 | How quickly it follows | the sheet's four curves for light that goes on and off at 10 and 40 mA | in the light it conducts 3.3 µS more every millisecond for each milliampere; in the dark it loses `0.0188 * µS^1.577` a millisecond. That is 0.64 to 2.1 times what the curves say, mostly within a third |
 
-**This is the least certain part,** because the pedal's LEDs get 0.27 to 1.35 mA, mostly below what anyone measured. It sets how far the sweep goes.
+**This is the least certain part,** because the pedal's LEDs get 0.28 to 1.35 mA, mostly below what anyone measured. It sets how far the sweep goes.
 The sensors in one pedal differ from each other too; ours are alike.
 
 ### The sweep
@@ -84,7 +84,8 @@ SPEED goes from 0.095 to 8.15 turns a second. At the fastest the wide sweep goes
 
 By the tests in `crates/synth-dsp/src/fx/hundred_tests.rs`, `led_cell.rs` and `parts.rs`, `scripts/phase100_circuit.py` and `plugins/phasemx76/checks.sh`:
 
-- **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist that was typed from the drawing before the lists of parts were: with the sensors at 1, 10 and 100 k, with and without feedback, at six pitches from 30 Hz to 8 kHz, a small sound is as loud within 0.08 dB, or in a notch within 1 % of what went in. At the plug-in's own rate the top notch lies about half a percent lower. Tones at full scale agree within 1 %. At twice that, where op-amps are at their ends, the tone is within 5 % and the louder harmonics within 2 dB: the formulas leave out the 100 Ω of an op-amp's output.
+- **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist that was typed from the drawing before the lists of parts were: with the sensors at 1, 10 and 100 k, with and without feedback, at six pitches from 30 Hz to 8 kHz, a small sound is as loud within 0.08 dB, or in a notch within 1 % of what went in. At the plug-in's own rate the top notch lies about half a percent lower. Tones at full scale agree within 1 %. At twice that, where op-amps are at their ends, the tone is within 2 % of what went in and the louder harmonics within 2 dB: the formulas leave out the 100 Ω of an op-amp's output.
+- **The list of parts against that netlist,** both in ngspice: at most 0.02 dB apart, and 0.3 in a notch of 24 dB.
 - **The formulas against the circuit solver,** which has only the list of parts, with the light moving and the feedback going on and off: within 0.06 % until an op-amp comes to its end.
 - **The sweep against ngspice,** at both ends and the middle of SPEED, wide and narrow: the speed is within 0.5 %, and the LEDs' current at eight moments of a turn too.
 - **Folding,** a tone at full scale without feedback: nothing above -150 dB. With feedback, from half of full scale an op-amp can come to its end, and then a tone of 5 kHz on a peak brings back -58 dB, one of 1 kHz -84.
