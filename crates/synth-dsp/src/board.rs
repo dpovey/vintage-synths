@@ -28,6 +28,10 @@ impl Board {
         for (name, _) in supplies { b.source(name); }
         b
     }
+    /// How many supplies it has, which come before the other inputs.
+    pub fn supplied(&self) -> usize {
+        self.supplies.len()
+    }
     pub fn at(&mut self, name: &'static str) -> Node {
         let c = &mut self.c;
         *self.nodes.entry(name).or_insert_with(|| c.node())

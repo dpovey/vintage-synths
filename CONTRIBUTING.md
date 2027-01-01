@@ -166,7 +166,7 @@ For an effect whose circuit is known, start with [Building an effect from its ci
   owner would know where everything is. Name, nameplate and artwork are ours; no logos or copied graphics.
 - **Parts:** oscillators, filters, envelopes and effects go in `synth-dsp` as blocks that know nothing about the synth
   they came from, with cutoff in Hz, times in seconds and levels as plain numbers. Frankensynth-26 mixes parts from
-  different ones: [add the new synth's](notes/modular.md#to-add-a-part) to `synth-parts`. The plug-in holds only the wiring, the ranges and the panel.
+  different ones, from `synth-parts`. Its lists can't grow now that it is released: [why](notes/modular.md#to-add-a-part). The plug-in holds only the wiring, the ranges and the panel.
 
 Copy the crate of a similar one (Poly-S78 is the shortest with a table of parameters), set its names and an unused four-letter `SUBTYPE` in `bundle.env`. Cargo, `check.sh` and the scripts for pictures and demos find what is in its folder, so
 none of them needs a line about it. It also needs:

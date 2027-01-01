@@ -1,6 +1,6 @@
 //! Drum-R80's engine: which key or step strikes which sound and how hard, what each of the eleven channels then gives, and their mix.
 
-use crate::kit::{CHANNELS, Channel, Kit, Sound};
+use crate::kit::{CHANNELS, Channel, Kit, MIX, Sound};
 use synth_dsp::{
     Smooth,
     taper::audio_taper,
@@ -103,8 +103,6 @@ fn strike(velocity: f32, accent: f32) -> (f32, f32) {
     (PLAIN + MORE * accent * over, under * under)
 }
 
-/// How loud a channel is in the mix, from the resistors that lead there: volts there for a volt at its own output.
-const MIX: [f32; CHANNELS] = [33.0 / 22.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 33.0 / 47.0, 33.0 / 47.0, 33.0 / 56.0, 33.0 / 47.0];
 /// The mixer's amplifier can go no further than this many volts, and that is full scale here.
 const RAIL: f32 = 13.0;
 /// The mixer then has much to spare: a drum's peaks are far above how loud it seems. This makes a kit about as loud as the other synths.

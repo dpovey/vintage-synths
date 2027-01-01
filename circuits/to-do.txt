@@ -26,18 +26,6 @@ drawing drumk79/rim
 drawing drumk79/ring
 drawing drumk79/snare
 drawing drumk79/tom
-drawing drumr80/bell
-drawing drumr80/clap
-drawing drumr80/cymbal
-drawing drumr80/hats
-drawing drumr80/maracas
-drawing drumr80/metal
-drawing drumr80/mixer
-drawing drumr80/noise
-drawing drumr80/rim
-drawing drumr80/snare
-drawing drumr80/tom
-drawing drumr80/trigger
 drawing gride71/amplifier
 drawing gride71/board
 drawing gride71/channel
@@ -74,7 +62,6 @@ drawing stringa74/tabs
 drawing stringa74/trigger
 
 typed crates/synth-dsp/src/chip_echo/circuits.rs 48
-typed crates/synth-dsp/src/chop.rs 7
 typed crates/synth-dsp/src/fx/crossed_circuit.rs 67
 typed crates/synth-dsp/src/fx/dimension_circuit.rs 55
 typed crates/synth-dsp/src/fx/face_circuit.rs 23
@@ -115,9 +102,6 @@ typed plugins/drumr78/src/kit/scrape.rs 18
 typed plugins/drumr78/src/kit/struck.rs 47
 typed plugins/drumr78/src/kit/swell.rs 13
 typed plugins/drumr78/src/kit/tones.rs 21
-typed plugins/drumr80/src/kit.rs 91
-typed plugins/drumr80/src/kit/drawn.rs 118
-typed plugins/drumr80/src/kit/snare.rs 2
 typed plugins/drumr83/src/kit/bass.rs 84
 typed plugins/drumr83/src/kit/clap.rs 17
 typed plugins/drumr83/src/kit/drawn.rs 7
@@ -140,3 +124,7 @@ kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in
 kept crates/synth-dsp/src/bass_filter.rs 4 the Early effect of three transistors as resistors, and two followers in the place of the input pair's bases
 kept plugins/bassr81/src/circuits/control.rs 1 the BA662A's control pin, whose inside no drawing has
 kept plugins/bassr81/src/circuits/oscillator.rs 2 the WAVEFORM switch, which the drawing leaves out
+kept crates/synth-dsp/src/chop.rs 9 it wires a chopper whose values its caller takes from a list, with the transistor and the diode that all of them share
+kept plugins/drumr80/src/kit.rs 6 LEVEL's amplifier as 100 kΩ, which `Level` counts in, turned over by two of 10 kΩ, and a mix of two tones as a source with the resistance that it has
+kept plugins/drumr80/src/kit/drawn.rs 2 LEVEL's amplifier as 100 kΩ, which `Level` counts in
+kept plugins/drumr80/src/kit/snare.rs 1 a leak that was fitted to a recorded machine, and is no part of the original
