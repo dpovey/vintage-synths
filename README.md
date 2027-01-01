@@ -50,6 +50,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/fuzzeh70.png" width="200" alt="Fuzz-Eh70">](plugins/fuzzeh70/README.md) | [Fuzz-Eh70](plugins/fuzzeh70/README.md) | Electro-Harmonix Big Muff | a fuzz pedal with a long sustain that plays from its circuit, in four versions; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/tape70.png" width="200" alt="Tape-70">](plugins/tape70/README.md) | [Tape-70](plugins/tape70/README.md) | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed |
 | [<img src="demo/small/ensemblea74.png" width="200" alt="Ensemble-A74">](plugins/ensemblea74/README.md) | [Ensemble-A74](plugins/ensemblea74/README.md) | the ensemble in the ARP Solina String Ensemble | three detuned copies of the sound |
+| [<img src="demo/small/filterma74.png" width="200" alt="Filter-Ma74">](plugins/filterma74/README.md) | [Filter-Ma74](plugins/filterma74/README.md) | Maestro FSH-1 Filter/Sample Hold | a filter that opens with each note, or jumps to a new place at each beat, and plays from its circuit; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/phasecm74.png" width="200" alt="Phase-Cm74">](plugins/phasecm74/README.md) | [Phase-Cm74](plugins/phasecm74/README.md) | Countryman 968 | a phaser for any track that follows how loud the sound is, with a recreation of the BBC Radiophonic Workshop's faulty one |
 | [<img src="demo/small/phasemx74.png" width="200" alt="Phase-Mx74">](plugins/phasemx74/README.md) | [Phase-Mx74](plugins/phasemx74/README.md) | MXR Phase 90 | a phaser with one knob that plays from its circuit, in its older and its later version; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/pitchev75.png" width="200" alt="Pitch-Ev75">](plugins/pitchev75/README.md) | [Pitch-Ev75](plugins/pitchev75/README.md) | Eventide H910 Harmonizer | two pitch shifters with delay and feedback: widens, shimmers and climbs; not yet tried in Logic |
@@ -62,7 +63,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 
 ## How close to the originals
 
-Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-K79, Drum-R80, Hybrid-R87, Sample-F83, Chorus-R82, Ensemble-A74 and Phase-Se68 have been
+Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-K79, Drum-R80, Hybrid-R87, Sample-F83, Chorus-R82, Ensemble-A74, Digi-C84, Phase-Cm74, Phase-Se68, Fuzz-Eh70, Wah-Du82, Drive-Pc79 and Flange-Eh78 have been
 [checked against recordings of the originals](notes/recordings.md), and the drums of Drum-Ob80 and Drum-L82 fitted to measurements of the originals' sounds. The rest have not been compared with an original, and no synth has been patch by patch. The end of each manual says what was measured and
 what was left out. Frankensynth-26 has no original to compare with.
 
@@ -101,7 +102,7 @@ Rust older than 1.88 can't build it.
 3. Get the code and build the app, which takes a few minutes:
 
 ```sh
-git clone --depth 1 https://github.com/dpovey/vintage-synths.git    # without --depth 1 every old version comes too, 200 MB more
+git clone --depth 1 https://github.com/dpovey/vintage-synths.git    # without --depth 1 every old version comes too, 300 MB more
 cd vintage-synths
 scripts/app.sh                          # builds the app; warnings are normal
 open "target/Vintage Synths.app"
@@ -162,7 +163,7 @@ designs, and [the findings](notes/findings.md) with their evidence.
 - Code, presets and [our logo](logo/README.md) here: MIT.
 - The sound chip in Digi-C84 is written after [MAME's model](https://github.com/mamedev/mame/blob/master/src/devices/sound/upd933.cpp) by Devin Acker: BSD-3-Clause.
 - The sounds of Drum-Ob80 and Drum-L82: ours, MIT, and free recordings of drums, CC0 ([Drum-Ob80's](plugins/drumob80/SOURCES.md), [Drum-L82's](plugins/druml82/SOURCES.md)).
-- The guitar in `demo/guitar-chords.wav` and `demo/guitar-lead.wav`, cut from [Guitar-TECHS](https://zenodo.org/records/14963133) by Pedroza Villalobos, Taheri, Abreu, Corey and Roman (2025), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); and the recordings of Phase-Se68, Fuzz-Eh70, Phase-Mx74, Wah-Du82, Drive-Pc79 and Flange-Eh78 with it, changed by those effects and an amplifier.
+- The guitar in `demo/guitar-chords.wav` and `demo/guitar-lead.wav`, cut from [Guitar-TECHS](https://zenodo.org/records/14963133) by Pedroza Villalobos, Taheri, Abreu, Corey and Roman (2025), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); and the recordings of Phase-Se68, Fuzz-Eh70, Filter-Ma74, Phase-Mx74, Wah-Du82, Drive-Pc79 and Flange-Eh78 with it, changed by those effects and an amplifier.
 - The voice in `demo/talke77-voice.wav`, and in the recordings of Talk-E76 and Talk-E77, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
   editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,

@@ -11,6 +11,7 @@ publish = false
 
 [workspace.dependencies]
 synth-dsp = { path = "crates/synth-dsp" }
+synth-host = { path = "crates/synth-host" }
 synth-kit = { path = "crates/synth-kit" }
 synth-panel = { path = "crates/synth-panel" }
 synth-parts = { path = "crates/synth-parts" }
@@ -34,6 +35,8 @@ opt-level = 3
 [profile.dev.package."*"]
 opt-level = 0
 [profile.dev.package.synth-app]
+opt-level = 0
+[profile.dev.package.synth-host]
 opt-level = 0
 [profile.dev.package.synth-plugin]
 opt-level = 0

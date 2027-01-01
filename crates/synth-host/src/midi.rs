@@ -1,9 +1,16 @@
 //! MIDI in: every keyboard that is connected, now or later, except those turned off. Each message goes to the audio thread as
 //! it comes, whole: notes, bend, wheel, pedal, controls and both kinds of aftertouch.
 
-use crate::audio::Link;
 use midir::{Ignore, MidiInput, MidiInputConnection};
 use std::sync::Arc;
+
+/// Where the messages go.
+pub trait Listener: Send + Sync + 'static {
+    /// From any thread.
+    fn send(&self, message: [u8; 3]);
+    /// Lets go of whatever a keyboard was holding when it was unplugged or turned off.
+    fn release(&self);
+}
 
 pub struct Keyboard {
     id: String,
@@ -13,7 +20,9 @@ pub struct Keyboard {
 }
 
 pub struct Midi {
-    link: Arc<Link>,
+    link: Arc<dyn Listener>,
+    /// What other programs see it as.
+    name: &'static str,
     /// Lists what is there. Made once: on a Mac the list is only kept up to date for a client that lives.
     list: Option<MidiInput>,
     pub keyboards: Vec<Keyboard>,
@@ -21,8 +30,12 @@ pub struct Midi {
 
 impl Midi {
     /// Main thread: on a Mac, news of keyboards arrives through its run loop.
-    pub fn new(link: Arc<Link>) -> Self {
-        Self { link, list: MidiInput::new("Vintage Synths").ok(), keyboards: Vec::new() }
+    pub fn new(link: Arc<impl Listener>) -> Self {
+        Self::named("Vintage Synths", link)
+    }
+
+    pub fn named(name: &'static str, link: Arc<impl Listener>) -> Self {
+        Self { link, name, list: MidiInput::new(name).ok(), keyboards: Vec::new() }
     }
 
     /// Call it about once a second: `off` names the keyboards not to listen to.
@@ -43,7 +56,7 @@ impl Midi {
             if off.contains(&k.name) {
                 if k.open.take().is_some() { self.link.release() }
             } else if k.open.is_none() {
-                k.open = connect(&port, self.link.clone());
+                k.open = connect(&port, self.name, self.link.clone());
             }
         }
     }
@@ -53,8 +66,8 @@ impl Midi {
     }
 }
 
-fn connect(port: &midir::MidiInputPort, link: Arc<Link>) -> Option<MidiInputConnection<()>> {
-    let mut input = MidiInput::new("Vintage Synths").ok()?;
+fn connect(port: &midir::MidiInputPort, name: &str, link: Arc<dyn Listener>) -> Option<MidiInputConnection<()>> {
+    let mut input = MidiInput::new(name).ok()?;
     input.ignore(Ignore::All); // clock, active sensing and system exclusive
     let pass = move |_: u64, m: &[u8], _: &mut ()| {
         if let [status @ 0x80..=0xEF, a, rest @ ..] = m { link.send([*status, *a, rest.first().copied().unwrap_or(0)]) }
