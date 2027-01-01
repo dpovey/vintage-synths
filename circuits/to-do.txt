@@ -110,7 +110,6 @@ typed plugins/drumr80/src/kit/snare.rs 2
 typed plugins/drumr83/src/kit/clap.rs 17
 typed plugins/drumr83/src/kit/drawn.rs 7
 typed plugins/drumr83/src/kit/metal.rs 7
-typed plugins/drumr83/src/kit/snare.rs 68
 typed plugins/drumr83/src/kit/toms.rs 66
 typed plugins/organvo66/src/circuits/card.rs 39
 typed plugins/organvo66/src/circuits/preamp.rs 23
@@ -122,3 +121,4 @@ kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in
 kept crates/synth-dsp/src/bass_filter.rs 4 the Early effect of three transistors as resistors, and two followers in the place of the input pair's bases
 kept plugins/bassr81/src/circuits/control.rs 1 the BA662A's control pin, whose inside no drawing has
 kept plugins/bassr81/src/circuits/oscillator.rs 2 the WAVEFORM switch, which the drawing leaves out
+kept plugins/drumr83/src/kit/snare.rs 1 what three transistors' bases are to the line of the pulse, as one resistor made of the list's six (F-1710)
