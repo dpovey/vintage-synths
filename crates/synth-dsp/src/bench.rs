@@ -177,6 +177,11 @@ impl Circuit {
                 }
                 Curve::Pair(volts) | Curve::Mean(volts, _) => format!("tanh({across}/{volts:.7e})"),
                 Curve::Square(more) => format!("max({across}+{more:.7e},0)^2"),
+                // without e to a large number, which ngspice can't take
+                Curve::Valve(volts, early, power) => {
+                    let u = format!("(({across}+{early:.7e})/{volts:.7e})");
+                    format!("({volts:.7e}*(max({u},0)+ln(1+exp(-abs({u})))))^{power:.7e}")
+                }
                 Curve::Limit(volts) => format!("max(1+({across}/{volts:.7e}-1)*50,0)^2"),
             };
             for (k, (from, to, x)) in bend.flows.iter().enumerate() {

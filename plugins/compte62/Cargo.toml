@@ -1,0 +1,23 @@
+[package]
+name = "compte62"
+description = "Comp-Te62: a leveling amplifier with a light sensor and seven valves, based on the Teletronix LA-2A."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "../../crates/synth-plugin/plugin_build.rs"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# the plug-in's entry points; `scripts/bundle.sh` turns it on
+plugin = ["dep:clap-wrapper"]
+
+[dependencies]
+synth-dsp.workspace = true
+synth-panel.workspace = true
+synth-plugin.workspace = true
+synth-surface.workspace = true
+nih_plug.workspace = true
+clap-wrapper = { workspace = true, optional = true }
