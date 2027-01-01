@@ -8,6 +8,7 @@
 //! else to take it out. Right-click a control, then move a hardware knob, to bind it; Shift-right-click removes the binding.
 
 mod boxed;
+mod slabs;
 mod buttons;
 mod cables;
 pub mod check;
@@ -36,6 +37,8 @@ use clock::Instant;
 use synth_surface::{Shared, cables::Board};
 
 pub use boxed::Boxed;
+pub use slabs::Slabs;
+pub use draw::slabs::CAPS as SLAB_CAPS;
 pub use buttons::Buttons;
 pub use circuit::{Circuit, Ready, Wiring};
 pub use deck::Membrane;
@@ -229,6 +232,8 @@ enum Look {
     /// A black face with white print in a dark wooden box: knobs with printed positions, ivory sliders, and two rows of coloured buttons that choose a rhythm. A drawer has the
     /// programs.
     Boxed(&'static Boxed),
+    /// A silver-green plate between wooden cheeks, with flat sliders and two rows of names over ten white slabs of keys, and a board with trimmers behind it.
+    Slabs(&'static Slabs),
     /// A sampled drum machine in one of two cases: a black one with faders, buttons in columns and a keypad, or a brown one with a mixer.
     /// A drawer below has the whole pattern.
     Machines(&'static Machine),
@@ -532,6 +537,10 @@ pub const fn buttoned(b: &'static Buttons) -> Style {
 /// See `draw/boxed.rs`.
 pub const fn boxed(b: &'static Boxed) -> Style {
     draw::boxed::style(b)
+}
+/// See `draw/slabs.rs`.
+pub const fn slabs(b: &'static Slabs) -> Style {
+    draw::slabs::style(b)
 }
 
 /// See `draw/machines.rs`.
@@ -902,6 +911,7 @@ impl Look {
             Look::Gridded(_) => draw::gridded::frame(w),
             Look::Buttoned(_) => draw::buttoned::frame(w),
             Look::Boxed(_) => draw::boxed::frame(w),
+            Look::Slabs(_) => draw::slabs::frame(w),
             Look::Machines(m) => draw::machines::frame(m),
             Look::Patchbay => draw::patchbay::frame(w, h),
             Look::Suitcase => draw::suitcase::frame(w, h),
@@ -966,7 +976,7 @@ enum Hit {
     Deck(deck::Part),
     /// A button of the `plated` look.
     Write(writer::Part),
-    /// A button of the `gridded`, the `buttoned` or the `boxed` look.
+    /// A button of the `gridded`, the `buttoned`, the `boxed` or the `slabs` look.
     Grid(grid::Part),
     /// A button of the `machines` look.
     Machines(machines::Part),
@@ -1170,6 +1180,7 @@ impl Layout {
         if let Look::Gridded(g) = look && let Some(part) = grid::at(p, self.size.y >= g.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Buttoned(b) = look && let Some(part) = buttons::at(p, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Boxed(b) = look && let Some(part) = boxed::at(p, b, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
+        if let Look::Slabs(b) = look && let Some(part) = slabs::at(p, b) { return Some(Hit::Grid(part)) }
         if let Look::Machines(m) = look && let Some(part) = machines::at(p, m, self.size.y >= m.open as f32) { return Some(Hit::Machines(part)) }
         if let Look::Keyed(_) = look && let Some(part) = keypad::at(p) { return Some(Hit::Keypad(part)) }
         if let Look::Sparse(_) = look && let Some(part) = menu::at(p) { return Some(Hit::Menu(part)) }
@@ -1779,6 +1790,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 Look::Gridded(g) => grid::press(s, ed, g, ps, l, &mut v.chosen, part),
                 Look::Buttoned(b) => buttons::press(s, ed, b, ps, l, &mut v.chosen, part),
                 Look::Boxed(b) => boxed::press(s, ed, b, ps, l, &mut v.chosen, part),
+                Look::Slabs(b) => slabs::press(ed, b, part),
                 _ => {}
             },
             Hit::Machines(part) => if let Look::Machines(m) = ed.panel.style.look { machines::press(s, ed, m, ps, l, &mut v.drums, part) }

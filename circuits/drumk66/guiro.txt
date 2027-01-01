@@ -1,0 +1,34 @@
+# The guiro (GUI): while its pin is down, a PNP and an NPN that switch each other on empty a capacitor some 60 times a second into a coil
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+input scrape B
+output guiro-out GUI-OUT
+
+# what pulls the pin down: two pairs of the clock's outputs and a transistor, on the pulse board
+DGD1 diode SG9150 either scrape
+DGD2 diode SG9150 either scrape-too
+DGD3 diode SG9150 or or-a
+DGD4 diode SG9150 or or-b
+RGD1 resistor 68k +15 either
+RGD2 resistor 68k +15 or
+DGD5 diode SG9150 either on-base
+DGD6 diode SG9150 or on-base
+CGD1 capacitor 10n on-base +0.6
+RGD3 resistor 10k on-base +0.6
+QGD1 npn 2SC828 on-base on +0.6
+RGD4 resistor 4.7k pin on
+RGD5 resistor 22k +15 pin
+
+# the capacitor that charges and is emptied. QGUI1's arrow is drawn as an NPN's, but its double ring is the 2SA564's, a PNP; as an NPN it could not fire; of a coil's wire the sheet says nothing: 100 ohms a henry, as in most of them (notes/drum-k66.md)
+RGUI1 resistor 22k +13.5 divided
+RGUI2 resistor 15k divided ground
+VRGUI pot 500kB divided tuned falls at 0.5
+RGUI3 resistor 470k tuned ramp
+CGUI1 capacitor 22n ramp ground
+QGUI1 pnp 2SA564 pin fires ramp
+QGUI2 npn 2SC828 fires pin ground
+CGUI2 capacitor 4.7n ramp tank
+RGUI4 resistor 10k tank ground
+CGUI3 capacitor 10n tank ground
+LGUI1 coil 100m tank wire
+RLGUI1 resistor 10 wire ground printed nothing
+CGUI4 capacitor 2.2n tank guiro-out
