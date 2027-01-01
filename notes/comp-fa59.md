@@ -107,7 +107,7 @@ Written before this run. The limits are those of the first table, unchanged. Wha
 | Curve 4 | 0.89 dB at worst | +1.11 dB at 0 dBm in, −1.01 at 25 | **fails, stop** |
 | Curve 5 | 0.69 dB | 0.54 dB | passes |
 | E, positions 1 to 4 | 0.29, 0.84, 2.48, 4.97 s | 0.25, 0.74, 2.18, 4.36 s | passes |
-| C2 | under 0.5 dB | none rises by more than 0.2 dB; 3, 4 and 5 fall by 0.1 to 0.3 | passes |
+| C2 | under 0.5 dB | none rises; they fall by 0.1 to 0.3 dB | passes |
 | C3, DC THRESHOLD for 3, 4 and 5 | 0.60, 0.92, 0.12 | 0.61, 0.91, 0.13 | passes |
 | Curve 2, no test at 24 | 1.74 dB | 0.76 dB, AC THRESHOLD at 0.42 | |
 | Curve 3, no test at 24 | 0.55 dB | 0.96 dB | |
