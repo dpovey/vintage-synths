@@ -86,6 +86,11 @@ pub(super) fn every_part(p: Patch) -> Vec<(String, Patch)> {
     add("chorus", CHORUSES.len(), &|p, i| p.chorus = i);
     all
 }
+/// The same, each patch once: in every slot there is one part that `p` has already, which makes the same patch again.
+pub(super) fn each_part(p: Patch) -> Vec<(String, Patch)> {
+    let mut seen = std::collections::HashSet::new();
+    every_part(p).into_iter().filter(|(_, p)| seen.insert(format!("{p:?}"))).collect()
+}
 /// Everything at work, a little.
 pub(super) fn busy() -> Patch {
     let p = plain();
@@ -113,7 +118,7 @@ fn it_is_in_tune_with_every_oscillator() {
 
 #[test]
 fn every_part_in_every_slot_sounds_at_a_sensible_level() {
-    for (what, p) in every_part(plain()).into_iter().chain(every_part(busy())) {
+    for (what, p) in each_part(plain()).into_iter().chain(each_part(busy())) {
         for note in [28, 60, 96] {
             let x = play(&p, note, 0.5);
             assert!(x.iter().all(|v| v.is_finite()), "{what}");
@@ -145,7 +150,7 @@ fn it_never_blows_up() {
         (Origin::Osc1, Target::Pitch2, 1.0), (Origin::Osc2, Target::Pitch1, 1.0), (Origin::Noise, Target::Cutoff, 1.0),
         (Origin::Held, Target::HighPass, -1.0), (Origin::Osc2, Target::Resonance, 1.0), (Origin::Osc1, Target::Amp, 1.0),
     ];
-    for (what, p) in every_part(p) {
+    for (what, p) in each_part(p) {
         let mut s = Frankensynth::new(SR);
         for n in 0..9 { s.note_on(24 + 11 * n, 1.0, &p) }
         s.wheel(1.0);

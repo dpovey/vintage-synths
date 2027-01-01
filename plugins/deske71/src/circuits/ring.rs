@@ -4,7 +4,7 @@
 //! hardly above. Past some 2 V at B it conducts straight through, and B itself comes out.
 
 use super::ring_code;
-use synth_dsp::matrix_ring::{MatrixRing, Parts};
+use synth_dsp::{made::Made, matrix_ring::{MatrixRing, Parts}};
 
 static PARTS: Parts = Parts {
     minus: 12.0,
@@ -28,7 +28,8 @@ impl Ring {
     pub const LOUD: f32 = 0.188;
 
     pub fn new(sample_rate: f32) -> Self {
-        Self(MatrixRing::new(&PARTS, sample_rate))
+        static MADE: Made<MatrixRing> = Made::new();
+        Self(MADE.at(sample_rate, |rate| MatrixRing::new(&PARTS, rate)))
     }
     /// As it is after a while with nothing at its inputs.
     pub fn settle(&mut self) {
@@ -45,6 +46,30 @@ impl Ring {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// After a reset a copy is as a new one after its own, and it is as one that came to rest by itself at odd rates too.
+    #[test]
+    fn copies_start_anew_and_at_odd_rates() {
+        let alone = |sr: f32| Ring(MatrixRing::new(&PARTS, sr));
+        let play = |f: &mut Ring| -> Vec<f32> {
+            let mut noise = synth_dsp::Noise::new(7);
+            (0..3000).map(|i| f.next([5.0 * noise.next(), (0.05 * i as f32).sin()])).collect()
+        };
+        for sr in [2e3, 22.05e3, 96001.5, 1.536e6] {
+            let (mut a, mut b) = (alone(sr), Ring::new(sr));
+            assert!(play(&mut a) == play(&mut b), "{sr}");
+            a.renew();
+            b.renew();
+            assert!(play(&mut a) == play(&mut b) && play(&mut Ring::new(sr)) == play(&mut alone(sr)), "{sr} after a reset");
+        }
+    }
+    /// A copy is as one that came to rest by itself.
+    #[test]
+    fn copies_are_fresh() {
+        synth_dsp::bench::copies_are_fresh(&[88.2e3, 96e3, 192e3], |sr| Ring(MatrixRing::new(&PARTS, sr)), Ring::new, |r| {
+            let mut noise = synth_dsp::Noise::new(7);
+            (0..5000).map(|i| r.next([5.0 * noise.next(), (0.05 * i as f32).sin()])).collect()
+        });
+    }
     /// For `synthi_ring_circuit.py wiring`.
     #[test]
     fn netlist() {
