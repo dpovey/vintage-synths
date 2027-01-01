@@ -768,6 +768,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
+name = "driveib79"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "drivepc79"
 version = "0.3.0"
 dependencies = [
@@ -1164,6 +1175,17 @@ dependencies = [
  "futures-task",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "fuzzda66"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
 ]
 
 [[package]]
@@ -2447,6 +2469,17 @@ dependencies = [
 
 [[package]]
 name = "phasemx74"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "phasemx75"
 version = "0.3.0"
 dependencies = [
  "clap-wrapper",

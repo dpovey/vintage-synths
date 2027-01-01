@@ -38,6 +38,10 @@ impl Effect for Pedal {
     fn gap_s(&self, _: &[f32]) -> f32 {
         Chorus::TAIL_S
     }
+    fn rest(&mut self, v: &[f32], samples: usize) {
+        // one by one, or it would round otherwise than while it plays
+        for _ in 0..samples { self.chorus.rest(1, v[0]) }
+    }
     fn clear(&mut self) {
         self.chorus.clear();
         self.far_s = None;

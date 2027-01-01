@@ -53,3 +53,18 @@ synth_plugin::export_effect!(EnsembleA74);
 fn the_panel_shows_every_parameter() {
     synth_plugin::outboard::Outboard::<EnsembleA74>::check_panel();
 }
+
+#[cfg(test)]
+#[test]
+fn it_sounds_at_every_rate() {
+    for sr in synth_plugin::rates::RATES {
+        let (mut e, mut noise) = ((ensemble::INFO.make)(sr), synth_dsp::Noise::new(1));
+        for at in 0..(0.5 * sr) as usize / 32 + 20 {
+            let mut x = [[0.0f32; 32]; 2];
+            x.iter_mut().flatten().for_each(|x| *x = if at % 9 < 6 { noise.next() } else { 0.0 });
+            let [l, r] = &mut x;
+            e.run(&[1.0], l, r);
+            assert!(x.iter().flatten().all(|x| x.abs() < 20.0), "{sr} Hz, block {at}: {x:?}");
+        }
+    }
+}

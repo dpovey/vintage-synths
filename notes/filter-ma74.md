@@ -97,7 +97,7 @@ By the tests in `crates/synth-dsp/src/fx/hold_tests.rs`, `scripts/hold_circuit.p
 - **What could throw it off:** noise ten times over full scale with all knobs jumping, and input that is no number. Every sample was solved, and it came back to rest.
 - **A microvolt** more or less at the input changes a loud tone by less than a microvolt.
 - **Loudness** with pink noise, LEVEL at −3 dB: 1.3 to 2.2 dB softer than what goes in, in either mode.
-- **Cost:** 3.0 to 3.8 % of one core of an M5 Pro for a chord in stereo, 3.8 to 5.4 % for white noise, measured while the Mac was busy with other work. At rest it costs nothing.
+- **Cost:** about 2 % of one core of an M5 Pro for a guitar and 4 % for white noise at full scale (F-1021), on a busy Mac. At rest it costs nothing.
 - **Tail:** 2 s, by when it has long been silent.
 
 **Not done:** no recording of a real one with its dry sound was found, so nothing here says how near it is to one. Nobody has heard it, or tried it in Logic.

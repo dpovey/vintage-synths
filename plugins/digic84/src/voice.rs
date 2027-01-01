@@ -234,8 +234,8 @@ const SILENT: f32 = 1e-6;
 const FAINT: f32 = 1e-4;
 
 fn paired(p: &Patch) -> bool { p.select.paired() }
-/// Whether the lines are shared out in another way, for which the original lets go of every key.
-fn shared_anew(a: &Patch, b: &Patch) -> bool { a.solo != b.solo || paired(a) != paired(b) }
+/// Whether LINE SELECT or SOLO has moved, for which the original lets go of every key, also between two choices that share the lines out alike.
+fn shared_anew(a: &Patch, b: &Patch) -> bool { a.solo != b.solo || a.select != b.select }
 /// The lines of a voice.
 fn lines(p: &Patch, v: usize) -> std::ops::Range<usize> { if paired(p) { 2 * v..2 * v + 2 } else { v..v + 1 } }
 fn count(p: &Patch) -> usize { match (p.solo, paired(p)) { (true, _) => 1, (_, true) => LINES / 2, _ => LINES } }
