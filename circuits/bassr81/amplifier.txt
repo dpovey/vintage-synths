@@ -1,0 +1,61 @@
+# The TB-303's amplifier, the volume's envelope, and the mixer at its output: page 5 of Roland's service notes of 19 February 1982. How to read this: circuits/README.md
+input trig TRIG
+input gate GATE
+input push PUSH
+input out OUT
+input res RES
+output line LINE
+supply +5.3 5.333333333333333
+
+# the volume's envelope: the trigger empties C42, and Q31 turns what the gate has above it into a current
+D36 diode small trig d36
+R134 resistor 22k d36 b32
+C41 capacitor 100n b32 ground
+Q32 npn small b32 c32 e32
+R130 resistor 100 e32 ground
+R132 resistor 100 c32 c42
+R123 resistor 1.5M +12 c42
+C42 capacitor 1u c42 ground
+D35 diode small gate d35
+R133 resistor 2.2k d35 r133
+R131 resistor 220k r133 e31
+Q31 pnp small c42 gain e31
+# the accent's share. D27b is the second of two that the schematic calls D27
+R119 resistor 47k push c36
+C36 capacitor 33n c36 ground
+R120 resistor 22k c36 r120
+D27b diode small r120 gain
+# the amplifier whose gain is a current. C22b is the second of two that the schematic calls C22
+C21 capacitor 10n out c21
+R121 resistor 220k c21 in15
+C22b capacitor 10n res c22b
+R122 resistor 100k c22b in15
+R124 resistor 2.2k in15 bias15
+R125 resistor 2.2k idle15 bias15
+R126 resistor 2.2k +5.3 bias15
+C37 capacitor 10u bias15 ground
+IC15 ota IC15 in15 idle15 gain ic15
+R127 resistor 47k ic15 r127
+R129 resistor 22k r127 c40
+R128 resistor 220k ic15 c40
+R162 resistor 2.2k c40 +5.3
+C40 capacitor 10u c40 ground
+IC15b buffer IC15-(buffer) ic15 buffer
+C38 capacitor 1u buffer vr8
+VR8 pot 50kA vr8 level ground
+# the mixer, which adds what is plugged into MIX IN
+R155 resistor 47k level r155
+C59 capacitor 1u r155 e34
+Q34 npn small b34 c34 e34
+R157 resistor 10k b34 +5.3
+C52 capacitor 10u b34 ground
+R154 resistor 100k mixer-rail c34
+R158 resistor 10k c34 b33
+Q33 pnp small b33 mixed mixer-rail
+R160 resistor 10k mixed ground
+R153 resistor 100k e34 mixed
+R136 resistor 100 +12 mixer-rail
+C53 capacitor 47u mixer-rail ground
+C56 capacitor 1u mixed c56
+R161 resistor 1k c56 line
+R165 resistor 100k line ground

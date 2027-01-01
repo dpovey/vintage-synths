@@ -4,9 +4,7 @@
 # typed: a file that calls for so many parts itself, where it should take them from a list.
 # kept: the same, for good, and why.
 
-drawing bassr81/amplifier
 drawing bassr81/control
-drawing bassr81/filter
 drawing bassr81/oscillator
 drawing bassr81/pitch
 drawing deske71/bank
@@ -78,7 +76,6 @@ drawing stringa74/sweeps
 drawing stringa74/tabs
 drawing stringa74/trigger
 
-typed crates/synth-dsp/src/bass_filter.rs 33
 typed crates/synth-dsp/src/chop.rs 7
 typed crates/synth-dsp/src/fx/crossed_circuit.rs 67
 typed crates/synth-dsp/src/fx/dimension_circuit.rs 55
@@ -117,3 +114,4 @@ typed plugins/drumr83/src/kit/toms.rs 66
 typed plugins/stringa74/src/voicing.rs 66
 
 kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in the app has as data, and types no value
+kept crates/synth-dsp/src/bass_filter.rs 4 the Early effect of three transistors as resistors, and two followers in the place of the input pair's bases
