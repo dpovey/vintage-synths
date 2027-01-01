@@ -44,7 +44,8 @@ To let them ring, set SAME CARD to RINGS. The hi-hats still stop each other.
 
 ![The pattern drawer open: a row of steps for each drum](../../demo/drumob80-pattern.png)
 
-1. Push a drum's button. The sixteen lamps along the front now show its steps.
+1. Push a drum's button. The sixteen lamps along the front now show its steps. Toms 2, 4 and 6 and the low clave have no row of their own:
+   their buttons show the row of tom 1, 3 or 5, or of the high clave, and that is the drum a step there plays.
 2. Click a lamp to put a stroke there or take it out. It works while the pattern plays.
 3. OPEN PATTERN shows all rows at once. Strokes under ACCENT are louder, and the closed hi-hat then plays its accented sound.
 
