@@ -3,9 +3,9 @@
 use super::super::table::Table;
 use crate::{
     board::Board,
-    circuit::{Circuit, GROUND, Node},
+    circuit::{Circuit, Node},
     parts::{LeftOut, Part, Parts},
-    solver::{In, Out},
+    solver::In,
     steps::Steps,
 };
 
