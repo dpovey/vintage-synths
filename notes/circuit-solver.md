@@ -161,6 +161,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Fuzz-Eh70 | the whole sound path of the [Big Muff](fuzz-eh70.md) in four versions, which share one list of steps; 4 steps a sample | S | |
 | done | Filter-Ma74 | the whole sound path of the [Maestro FSH-1](filter-ma74.md), a follower and two CA3080s; its envelope follower, clock and sample-and-hold are formulas, worked out once a sample | S | |
 | done | Filter-Mu72 | the whole sound path of the [Mu-Tron III](filter-mu72.md), four op-amps; its envelope follower, lamp and light sensors are formulas, worked out once a sample | S | |
+| done | Organ-Vo66 | the [Vox Continental's](organ-vo66.md) generator cards, 14 transistors each, solved beforehand at 8 million steps a second, and played from their harmonics; its preamplifiers and its vibrato as you play. | M | |
 | done | Flange-Eh78 | the sound path of the [Deluxe Electric Mistress](flange-eh78.md) round its delay chip, which is a [block of its own](bucket-brigade.md); nothing in it bends, so it is a linear circuit | S | |
 | done | Chorus-Bo85 | the sound path of the [Boss DC-2](chorus-bo85.md) round its two delay chips and its [compander](compander.md), both blocks of their own; the rest is linear | S | |
 | done | Chorus-R79 | the sound path of the [Roland Dimension D](chorus-r79.md), both sides, round the same two blocks; the rest is linear | S | |

@@ -126,6 +126,9 @@ typed plugins/organh55/src/circuits/mixer.rs 34
 typed plugins/organh55/src/circuits/output.rs 26
 typed plugins/organh55/src/circuits/percussion.rs 24
 typed plugins/organh55/src/circuits/vibrato.rs 22
+typed plugins/organvo66/src/circuits/card.rs 39
+typed plugins/organvo66/src/circuits/preamp.rs 23
+typed plugins/organvo66/src/circuits/vibrato.rs 14
 typed plugins/stringa74/src/voicing.rs 66
 
 kept crates/synth-dsp/src/breadboard/build.rs 19 it builds whatever circuit a list has as data, and types no value

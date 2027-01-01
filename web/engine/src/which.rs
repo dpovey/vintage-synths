@@ -2,6 +2,8 @@
 pub fn halves() -> synth_plugin::apart::Halves {
     #[cfg(feature = "organh55")]
     return organh55::APART;
+    #[cfg(feature = "organvo66")]
+    return organvo66::APART;
     #[cfg(feature = "monom70")]
     return monom70::APART;
     #[cfg(feature = "deske71")]

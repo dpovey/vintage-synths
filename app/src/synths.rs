@@ -54,6 +54,7 @@ macro_rules! synths {
 
 synths! {
     organh55 Organ,
+    organvo66 Organ,
     monom70 Monophonic,
     deske71 Patching,
     gride71 Patching,

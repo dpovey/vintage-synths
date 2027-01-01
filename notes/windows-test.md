@@ -60,6 +60,7 @@ Write down:
 | Poly-S78 | | | | |
 | Organ-H55 | | | | |
 | Mono-M70 | | | | |
+| Organ-Vo66 | | | | |
 | Poly-R82 | | | | |
 | Duo-A78 | | | | |
 | Quad-R78 | | | | |
