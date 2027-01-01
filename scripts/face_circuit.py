@@ -47,14 +47,18 @@ def net(source="AC 1", version=0, fuzz=1, guitar=1, pickup=1, q1=None, q2=None, 
     p |= parts
     share = lambda x, ohms: ohms * min(max(x, 1e-4), 1 - 1e-4)
     models = "\n".join(f".model q{i} {kind}({' '.join(f'{k}={v}' for k, v in m[0].items())} {early})" for i, m in ((1, one), (2, two)))
-    # what plays: a guitar's sound as a high-impedance input takes it down is what its jack would give with nothing in it, so the coil and the cable are only in the way
+    # what plays: a guitar's sound as a high-impedance input takes it down is what its jack would give with nothing in it, so the coil is only in the way; the pot and the cable after it were in that sound too, and two currents make up for what they draw
     plays = f"""Vi in 0 DC 0 {source}
 Rcoil in l {'6k' if pickup else '10'}
 Lcoil l top {'2.5' if pickup else '1n'}
-Ccable in top {'630p' if pickup else '1f'}
+Cturns in top {'130p' if pickup else '1f'}
 Bpot 0 top I=V(in)/250k
+Cas in as 500p
+Vas as 0 0
+Fcable 0 top Vas 1
 Rg1 top j {share(1 - guitar, 250e3)}
-Rg2 j 0 {share(guitar, 250e3)}"""
+Rg2 j 0 {share(guitar, 250e3)}
+Ccable j 0 500p"""
     small = lambda i, m, c, b, e: f"Ccb{i} {c} {b} {m[1]}\nCbe{i} {b} {e} {m[2]}" if caps else ""
     if version < 3: circuit = f"""C1 j b1 {p['C1']}
 Q1 c1 b1 0 q1
@@ -89,9 +93,9 @@ Vs vcc 0 {sign * supply}
 {circuit}
 {extra}
 """
-HERTZ = (30, 100, 300, 1000, 3000, 8000)
+HERTZ = (30, 100, 300, 1000, 2000, 3000, 4000, 5000, 8000)
 def gains(hertz=HERTZ, **k):
-    got = run(net(**k), "ac dec 60 10 20k", "vdb(o)")
+    got = run(net(**k), "ac dec 300 10 20k", "vdb(o)")
     return np.interp(np.log(hertz), np.log(got[:, 0]), got[:, 1])
 def tone(volts, hz, turns=8, wait=.4, steps=200, count=7, **changed):
     """Volts of the first harmonics that a sine of so many volts peak comes out with."""
@@ -105,6 +109,7 @@ def bias(**k):
 
 TRIES = {"selected, 75 and 120, 100 uA": {}, "no leakage": dict(q1=ac128(75, 24.5e-6), q2=ac128(120, 24.5e-6)), "200 uA": dict(q1=ac128(75, 2e-4), q2=ac128(120, 2e-4)), "300 uA": dict(q1=ac128(75, 3e-4), q2=ac128(120, 3e-4)),
     "40 and 40": dict(q1=ac128(40), q2=ac128(40)), "110 and 110": dict(q1=ac128(110), q2=ac128(110)), "180 and 180": dict(q1=ac128(180), q2=ac128(180)), "120 and 75": dict(q1=ac128(120), q2=ac128(75)),
+    "50 and 50, next to no leakage": dict(q1=ac128(50, 24.5e-6), q2=ac128(50, 24.5e-6)), "40 and 40, next to none": dict(q1=ac128(40, 24.5e-6), q2=ac128(40, 24.5e-6)),
     "as measured by Holmes": dict(version=1),
     "silicon": dict(version=2), "silicon 200": dict(version=2, q1=bc108c(200), q2=bc108c(200)), "silicon 800": dict(version=2, q1=bc108c(800), q2=bc108c(800)), "booster": dict(version=3)}
 def rest():
@@ -135,8 +140,8 @@ def fine():
         for k in ({}, dict(steps=600), dict(wait=.8)): y = tone(v, hz, version=i, **k); print(f"  {VERSIONS[i]}, {hz} Hz {v} V {k}: {y[0]:.4f}", " ".join(f"{db(x / y[0]):.2f}" for x in y[1:5]), flush=True)
 def guitar(): harmonics(GUITAR, GUITAR)
 
-KNOBS = [(0, 1, 1, 1), (0, 0, 1, 0), (0, .5, .125, 1), (1, 1, 1, 1), (2, 1, 1, 1), (2, 0, 1, 0), (2, .5, .125, 1), (3, 0, 1, 1), (3, 0, .125, 0)]
-ROWS = [(i, f, 1, p, hz, v) for i in range(4) for f, p, hz, v in ((1, 1, 262, .01), (1, 1, 262, .1), (1, 1, 262, 1), (0, 1, 262, .3), (.5, 0, 1000, .1), (1, 0, 5000, .03), (1, 1, 5000, .3)) if i < 3 or f == 1] + [(0, 1, .02, 1, 262, .3), (2, 1, .02, 1, 262, .3)]
+KNOBS = [(0, 1, 1, 1), (0, 0, 1, 0), (0, .5, .125, 1), (1, 1, 1, 1), (2, 1, 1, 1), (2, 0, 1, 0), (2, .5, .125, 1), (3, 0, 1, 1), (3, 0, .125, 0), (0, 1, .125, 1), (0, 1, .008, 1), (1, 1, .125, 1), (2, 1, .125, 1), (2, 1, .008, 1), (3, 0, .125, 1), (3, 0, .008, 1)]
+ROWS = [(i, f, 1, p, hz, v) for i in range(4) for f, p, hz, v in ((1, 1, 262, .01), (1, 1, 262, .1), (1, 1, 262, 1), (0, 1, 262, .3), (.5, 0, 1000, .1), (1, 0, 5000, .03), (1, 1, 5000, .3)) if i < 3 or f == 1] + [(i, 1, .02, 1, 262, .3) for i in (0, 2)] + [(i, 1, .125, 1, hz, .1) for i in (0, 2, 3) for hz in (262, 3000)]
 def named(i, f, g, p): return dict(version=i, fuzz=f, guitar=g, pickup=p)
 def small():
     """The rows for small sounds that `face_tests.rs` holds the solver to: the germanium fuzzes by their equations, which ngspice doesn't solve for loud ones."""
@@ -144,15 +149,15 @@ def small():
 def loud():
     """The rows for tones."""
     for k, y in zip(ROWS, together(lambda *k: tone(k[5], k[4], steps=400, **named(*k[:4])), ROWS)):
-        print(f"        ({k[0]}, {', '.join(f'{x:.2f}' for x in k[1:4])}, {k[4]:.1f}, {float(k[5])}, [{y[0]:.4f}, {', '.join(f'{db(x / y[0]):.1f}' for x in y[1:5])}]),", flush=True)
+        print(f"        ({k[0]}, {', '.join(f'{x:.3f}' for x in k[1:4])}, {k[4]:.1f}, {float(k[5])}, [{y[0]:.4f}, {', '.join(f'{db(x / y[0]):.1f}' for x in y[1:5])}]),", flush=True)
 
 def tested(): small(); loud()
 def wiring():
     for i, name in enumerate(VERSIONS):
         print(name)
         mine = spice.ours("synth-dsp", f"fx::face::tests::netlist_{i}")
-        # the solver's netlist has no way to follow the sound with a current, so what makes up for the pot is left out of both
-        spice.compare(net(version=i, fuzz=.5, guitar=.5, turned=1).replace("I=V(in)/250k", "I=0"), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in",))
+        # the solver's netlist has no way to follow the sound with a current, so what makes up for the pot and the cable is left out of both
+        spice.compare(net(version=i, fuzz=.5, guitar=.5, turned=1).replace("I=V(in)/250k", "I=0").replace("Cas in as 500p\nVas as 0 0\nFcable 0 top Vas 1\n", ""), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in",))
 
 # for `scripts/fxmatch.py`
 UNIT = spice.Unit(net=net, out="v(o)", settings={"germanium": dict(version=0, fuzz=1, guitar=1, pickup=1), "unsorted": dict(version=1, fuzz=1, guitar=1, pickup=1), "silicon": dict(version=2, fuzz=1, guitar=1, pickup=1), "booster": dict(version=3, fuzz=1, guitar=1, pickup=1)},

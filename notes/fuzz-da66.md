@@ -41,7 +41,7 @@ The germanium ones and the booster have PNP transistors, with ground at the plus
 
 | Transistor | Used in | Gain | Leakage, collector to emitter | From |
 |---|---|---|---|---|
-| AC128 | Germanium | 75 and 120 | 100 µA each | the paper's shape of its curves; gain and leakage picked by Keen's and ElectroSmash's advice |
+| AC128 | Germanium | 75 and 120 | 100 µA each | the paper's shape of its curves; gains from ElectroSmash's advice, the leakage that Keen found common |
 | AC128 | Unsorted | 45 both | 262 µA | the paper: one that its authors measured |
 | BC108C | Silicon | 420 and 480 | next to none | the data sheet: 270 at 10 µA, 520 at 2 mA |
 | OC44 | Booster | 108 | 28 µA | the paper: one that its authors measured |
@@ -50,7 +50,7 @@ The germanium ones and the booster have PNP transistors, with ground at the plus
 
 ### Gain and leakage are part of CIRCUIT, not knobs
 
-Real units do vary. Keen measured gains from 16 to about 180, commonly 100 µA of leakage, often 200, and more than 300 in some that he suspects are faulty; and he heard only a few good pedals in a case of fifty. In ngspice both move the same thing, the volts at which the second transistor rests:
+Real units do vary. Keen measured gains from 16 to about 180, commonly 100 µA of leakage, often 200, and more than 300 in some that he suspects are faulty; and he passes on from people who sold the pedals that only a few in a case of fifty sounded really good. In ngspice both move the same thing, the volts at which the second transistor rests:
 
 | Germanium pair | Second collector rests at |
 |---|---|
@@ -58,11 +58,21 @@ Real units do vary. Keen measured gains from 16 to about 180, commonly 100 µA o
 | the same without leakage | −5.7 |
 | the same with 200 µA, 300 µA | −7.6, −8.2 |
 | gains 40 and 40; 180 and 180; 100 µA | −5.2; −7.6 |
+| gains 40 and 40; 50 and 50; next to no leakage | −3.9; −4.6 |
+| ElectroSmash's models of an AC128, gains 85 and 120 | −4.4 |
 | Unsorted | −7.9 |
 
-No original has a knob for either: whoever built one chose the transistors, or a resistor. So one position has a picked pair and one a poor one that was really measured, and there are no knobs that would only move this voltage.
+No original has a knob for either: whoever built one chose the transistors, or a resistor. So one position has an ordinary pair and one a poor one that was really measured, and there are no knobs that would only move this voltage.
 
-ElectroSmash and Keen aim for −4.5 V. With 8.2 k as drawn, no pair of ordinary gains gets there; builders trim the resistor to about 15 k. Ours keeps the drawing's. With 15 k the output would be 5 dB softer and its wave more even.
+**Our default pair is a leaky one, biased cold.** [ElectroSmash](https://electrosmash.com/posts/fuzz-face-analysis/) aims for −4.5 V, [Fuzz Central](https://fuzzcentral.ssguitar.com/fuzzface.php) for −4.5 to −5, and pairs that leak little get there with the 8.2 k of the drawings. Ours rests 2 V further down, for two reasons: its 100 µA of leakage, and its saturation current of 23.75 µA, which is the paper's, from a specimen that leaks much. That current is a third thing that varies from one transistor to the next. It is heard as a more lopsided wave for soft notes. The second harmonic at 196 Hz, against the first:
+
+| In | Ours, −6.5 V | ElectroSmash's pair, −4.4 V |
+|---|---|---|
+| 10 mV | −5.9 dB | −19.0 |
+| 30 mV | −9.0 | −21.5 |
+| 0.1 V | −19.1 | −15.9 |
+
+**Warmth** moves it too, and ours doesn't follow: it stays at 27 °C. With leakage that doubles every 10 °C, the same pair would rest at −6.0 V at 20 °C and at −7.4 at 35.
 
 ### Where the sources differ, and what decided
 
@@ -80,7 +90,7 @@ What was left out: the germanium transistors' Early effect, up to 0.4 dB in the 
 
 ### The guitar
 
-The track is taken as what the coil gives with nothing on it. Ours then puts a coil and a cable in series and across it, 6 k, 2.5 H and 630 pF, and a 250 k audio pot: about a Stratocaster's pickup and a few metres of cable. The recording already has the resonance of its own guitar, so ours takes out what the unloaded coil and pot would add once more, and only what the pedal's load does is heard.
+The track is taken as what the guitar gives with nothing in its jack. Ours then puts a guitar before the pedal: 6 k and 2.5 H with 130 pF of its own, then a 250 k audio pot, then a cable of 500 pF: about a Stratocaster's pickup and five metres of cable at 100 pF each. The recording already has what its own guitar, pot and cable do with the knob all the way up. So ours gives the coil back what they draw there: with nothing in the jack, the sound comes out as it went in, within 0.01 dB. Only what the pedal and the knob change is heard.
 
 | | 100 Hz | 300 Hz | 1 kHz |
 |---|---|---|---|
@@ -90,6 +100,7 @@ The track is taken as what the coil gives with nothing on it. Ours then puts a c
 **PICKUP is on to begin with, and assumes** that the track is an electric guitar recorded through an input that barely loads it, at 1 V for full scale. For a synth or an amplifier's recording, or behind another pedal, LINE is nearer: the source then has next to no resistance, as a buffer has. There the fuzz is stronger and has more bass. GUITAR works in both.
 
 GUITAR changes the fuzz more than the loudness, as on the real one: 10 mV at 262 Hz have a second harmonic 5.8 dB below the first with it full, 21.7 at half the volts and 27.1 at a fifth. The silicon one is cleaner still, 46.6 dB at half.
+Turned down, the pot also stands between the coil and the cable. So the two no longer take the highest treble away together, and a softer sound comes out brighter: with the knob at 50 %, small sounds at 8 kHz come out of Germanium 2 dB below those at 1 kHz, against 23 with it full.
 
 ### FUZZ doesn't thump
 
@@ -105,7 +116,7 @@ As drawn, FUZZ's capacitor has no steady volts when its wiper is at ground and 0
 | Digital full scale is how loud? | 1 V at the jack, an assumption | as [Phase-Se68](phase-se68.md#decisions): what a loud pickup gives at its peaks |
 | VOLUME and GUITAR | audio pots, an eighth at half | usual ones are at 10 to 15 % there |
 | Where does VOLUME start? | 70 % | a compromise: with everything up, pink noise at −18 dB comes out 6 dB softer, and at −38 dB 14 dB louder |
-| The booster is much louder than the fuzz | left so | it is a booster: it gives up to 4 V where the fuzz gives 0.3. VOLUME takes it down |
+| The booster gives ten times the volts of the fuzz | it comes out 10 dB lower than its circuit has it | so that a guitar's track stays under full scale where VOLUME starts. It is still the louder one. The circuit is as drawn |
 | On the effects board of every synth? | no, a plug-in only | another effect [wouldn't fit](pitch-shifter.md#decisions) |
 
 A change of CIRCUIT works as [Fuzz-Eh70's VERSION](fuzz-eh70.md#version).
@@ -117,8 +128,10 @@ In stereo on an M5 Pro, at half of the blocks, measured while the Mac did other 
 | Steps a sample at 48 kHz | Chord, Germanium | Silicon | Booster | White noise, the worst of them | Silence in a song |
 |---|---|---|---|---|---|
 | 2 | 3 to 4 % of a core | 4 % | 3 % | 9 % | 1 to 2 % |
-| **4** | **6 to 7 %** | **8 to 9 %** | **5 to 6 %** | **16 %** | **3 %** |
+| **4** | **6 to 7 %** | **7 to 9 %** | **5 to 6 %** | **16 %** | **3 %** |
 | 8 | 12 to 13 % | 15 to 16 % | 10 to 11 % | 25 % | 6 to 7 % |
+
+Single blocks take longer: with 4 steps the slowest took 25 % for noise at full scale into Silicon, and 12 % for a chord.
 
 Folding is the loudest tone that isn't in the sound, against the tone itself. With FUZZ all the way up:
 
@@ -132,8 +145,10 @@ Folding is the loudest tone that isn't in the sound, against the tone itself. Wi
 | Silicon, PICKUP, 0.1 V | 2 | −46 | −38 | −31 | −25 |
 | | **4** | **−53** | **−47** | **−38** | **−33** |
 | | 8 | −67 | −56 | −51 | −42 |
+| Silicon, PICKUP, 1 V | **4** | **−52** | **−44** | **−37** | **−26** |
 | Silicon, LINE, 1 V | **4** | **−43** | **−35** | **−26** | **−23** |
 | Booster, PICKUP, 1 V | **4** | **−97** | **−82** | **−74** | **−71** |
+| Booster, LINE, 1 V | **4** | **−96** | **−67** | **−45** | **−37** |
 
 Four steps are the cheapest that keep the germanium ones clean with a guitar. The silicon one has much steeper edges, since its transistors are fast and nothing in the circuit slows them, so high notes fold back most there, above all at LINE: a bright synth can show it. Eight steps would better that by 6 to 16 dB for nearly twice the cost.
 
@@ -141,8 +156,10 @@ Four steps are the cheapest that keep the germanium ones clean with a guitar. Th
 
 By the tests in `crates/synth-dsp/src/fx/face_tests.rs`, `scripts/face_circuit.py` and the checks in `plugins/fuzzda66/checks.sh`:
 
-- **ngspice,** a simulator that shares no code with ours, from a netlist typed from the drawings with PNP transistors and −9 V. The volts at rest are the same to 1 mV. Small sounds are within 0.05 dB from 30 Hz to 3 kHz and 0.1 at 8 kHz, at nine settings. In 28 tones of 10 mV to 1 V at 262 Hz, 1 and 5 kHz, the first harmonic is within 1 %, and harmonics 2 to 5 are within 0.5 dB or 1 % of the first. The one exception is Silicon at LINE with 5 kHz: 1.2 % off, since its 77th harmonic folds back onto the tone at that rate. At four times the rate it is 0.2 % off.
+- **ngspice,** a simulator that shares no code with ours, from a netlist typed from the drawings with PNP transistors and −9 V. The volts at rest are the same to 1 mV. Small sounds are within 0.05 dB from 30 Hz to 4 kHz and 0.15 at 5 and 8, at 16 settings, with the guitar's knob at 100, 50 and 20 % among them. In 34 tones of 10 mV to 1 V at 262 Hz, 1 and 5 kHz, the first harmonic is within 1 %, and harmonics 2 to 5 are within 0.5 dB or 1 % of the first. The one exception is Silicon at LINE with 5 kHz: 1.2 % off, since its 77th harmonic folds back onto the tone at that rate. At four times the rate it is 0.2 % off.
 - **Its transistor isn't quite Ebers and Moll's.** When a junction is reversed by more than about 0.08 V, ngspice replaces the exponential by a cubic, whose slope is larger. Silicon doesn't show that. In a leaky germanium pair it changes the gain for small sounds by up to 0.2 dB. So for small sounds the germanium pairs are compared with their equations, written out for ngspice.
+- **The guitar's jack** with nothing in it gives back what came in, within 0.01 dB from 30 Hz to 12 kHz.
+- **The pots:** VOLUME at half is 18.1 dB down, and so is GUITAR, where the pedal hardly loads it.
 - **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places, but for resistors of 1 GΩ that the solver needs, and ngspice gives both the same gain to 0.01 dB.
 - **A change of CIRCUIT** in the middle of a clipped tone, each way between the four: no corner in the wave sharper than the two have by themselves. In silence it makes no sound.
 - **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples.

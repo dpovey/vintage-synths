@@ -2,7 +2,7 @@
 //! part by part; `notes/fuzz-da66.md` says which value is from where, and what is ours.
 use super::*;
 use crate::oversample::Raised;
-use circuit::{CIRCUITS, Path};
+use circuit::{BOOSTER, CIRCUITS, Path};
 
 #[path = "face_circuit.rs"]
 mod circuit;
@@ -33,6 +33,9 @@ const DOUBLINGS: usize = 2;
 const ALONG_S: f32 = 0.06;
 const CROSS_S: f32 = 0.03;
 
+/// The booster gives ten times the volts of the fuzz. So that a guitar's track stays under full scale, it comes out 10 dB lower than the circuit has it.
+const BOOSTER_DOWN: f64 = 0.316;
+
 /// An audio pot, as the guitar's and the pedal's volume are: an eighth at half. The usual ones are at 10 to 15 % there.
 fn audio(turned: f64) -> f64 {
     turned * turned * turned
@@ -42,6 +45,8 @@ struct Face {
     rate: Raised,
     /// One of each, made beforehand. Only the one that is heard runs, but for a moment after a change.
     paths: [Path; CIRCUITS],
+    /// What each is taken down by at the end.
+    share: [f64; CIRCUITS],
     now: usize,
     /// The one that comes, and for how many of the host's samples it has run.
     next: Option<(usize, usize)>,
@@ -59,7 +64,8 @@ impl Face {
     fn finer(sr: f32, doublings: usize) -> Self {
         let rate = Raised::new(sr, doublings);
         let paths = std::array::from_fn(|i| Path::new(i, rate.hertz()));
-        Self { rate, paths, now: 0, next: None, along: (ALONG_S * sr) as usize, cross: (CROSS_S * sr) as usize, hands: None, glide: pole(HAND_HZ, sr) }
+        let share = std::array::from_fn(|i| if i == BOOSTER { BOOSTER_DOWN } else { 1.0 });
+        Self { rate, paths, share, now: 0, next: None, along: (ALONG_S * sr) as usize, cross: (CROSS_S * sr) as usize, hands: None, glide: pole(HAND_HZ, sr) }
     }
     fn turn(&mut self, hands: [f32; 4], which: usize) {
         let [_, fuzz, guitar, pickup] = hands.map(|x| x as f64);
@@ -97,17 +103,18 @@ impl Effect for Face {
             let volts = |x: [f32; 2]| x.map(|x| (x * FULL_V) as f64);
             let y = match self.next {
                 None => {
-                    let path = &mut self.paths[self.now];
-                    self.rate.through(x, |x| path.process(volts(x)).map(|y| y as f32))
+                    let (path, share) = (&mut self.paths[self.now], self.share[self.now]);
+                    self.rate.through(x, |x| path.process(volts(x)).map(|y| (y * share) as f32))
                 }
                 Some((next, ran)) => {
                     let [old, new] = self.paths.get_disjoint_mut([self.now, next]).expect("it changes to another one");
                     let turn = (ran.saturating_sub(self.along) as f32 / self.cross as f32).min(1.0);
                     // without a corner at either end
-                    let share = (turn * turn * (3.0 - 2.0 * turn)) as f64;
+                    let (from, to) = (self.share[self.now], self.share[next]);
+                    let over = (turn * turn * (3.0 - 2.0 * turn)) as f64;
                     let y = self.rate.through(x, |x| {
                         let (a, b) = (old.process(volts(x)), new.process(volts(x)));
-                        [0, 1].map(|i| (a[i] + (b[i] - a[i]) * share) as f32)
+                        [0, 1].map(|i| (a[i] * from * (1.0 - over) + b[i] * to * over) as f32)
                     });
                     if turn == 1.0 { (self.now, self.next) = (next, None) } else { self.next = Some((next, ran + 1)) }
                     y
