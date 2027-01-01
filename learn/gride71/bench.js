@@ -14,8 +14,8 @@ export const played = (y, dt) => step(t => { const x = t / dt - 1, i = Math.floo
 const SOFT = 8.5;
 // Q40 has to do so down to a microampere, and much more sharply than such a diode can: but as its base is always near 0 V, a second transistor does it, whose base is held that much above 0 V.
 const zeners = parts => parts.flatMap(p => p.breaks ? [{ id: `${p.id}~f`, t: 'D', is: 1e-14, nn: 1, n: [p.n[1], p.n[2]] }, ...(p.id === 'Q40' ? [{ id: `${p.id}~z`, t: 'Q', pnp: true, beta: 1000, n: [p.n[1], 'BROKEN', p.n[2]] }, { id: 'VBROKEN', t: 'V', n: ['BROKEN'], v: p.breaks - 0.655 }] : [{ id: `${p.id}~z`, t: 'D', is: 1e-3 / Math.exp(p.breaks / (SOFT * VT)), nn: SOFT, n: [p.n[2], p.n[1]] }])] : [p]);
-/** The same circuit with every voltage's sign turned: the solver knows no P-channel transistor, and a P-channel circuit is an N-channel one turned over. */
-const mirrored = parts => parts.map(p => p.t === 'V' ? { ...p, v: typeof p.v === 'function' ? p.v.flip() : -p.v } : p.t === 'Q' ? { ...p, pnp: !p.pnp } : p.t === 'D' ? { ...p, n: [p.n[1], p.n[0]] } : p);
+/** The same circuit with every voltage's sign turned: a P-channel circuit is an N-channel one turned over. */
+const mirrored = parts => parts.map(p => p.t === 'V' ? { ...p, v: typeof p.v === 'function' ? p.v.flip() : -p.v } : p.t === 'Q' ? { ...p, pnp: !p.pnp } : p.t === 'D' ? { ...p, n: [p.n[1], p.n[0]] } : p.pch ? { ...p, pch: false } : p);
 /** The netlist of some sheets. `without`: parts left out; `breaks`: another breakdown voltage; `over`: turned over, for the sheet with the P-channel transistor. */
 export function build(sheets, sources, { without = [], breaks = null, over = false, ...o } = {}) {
   const parts = netlist(sheets.map(k => typeof k === 'string' ? c[k] : k), { '-9': -9, '-7.8': -7.8, ...sources }, o).filter(p => !without.includes(p.id)).map(p => p.breaks && breaks ? { ...p, breaks } : p);

@@ -25,6 +25,7 @@ const all = {
     return { ...both('bass', 0.9, 'BD OUT', {}, 0.03), held: q.findLastIndex(v => v > 0.55) * H * ms - 1, start: near(0.004), drop: near(0.009), early: near(0.02), late: near(0.3), hardEarly: k[Math.round(0.081 / H)], softEarly: near(0.08), firstDown: low * H * ms };
   },
   bassDecay() { const d = x => ms * tenth(hit('bass', x ? 1.8 : 0.4, ['BD OUT'], { at: { 'BASS DECAY': x } })[0], H, 0.03); return { least: d(0), most: d(1) }; },
+  r170() { const d = tenth(hit('bass', 1.8, ['BD OUT'], { at: { 'BASS DECAY': 1 }, values: { R170: 470e3 } })[0], H, 0.03); return { most: ms * d }; },   // the longest ring with the printed value
   sigh() {   // semitones that the pitch sinks at the longest decay, plain and accented; without R161; and with Q43 kept off
     const f = (hard, o = {}) => { const [t] = hit('bass', 0.9, ['IC12a.3'], { at: { 'BASS DECAY': 1 }, hard, ...o }); return 12 * Math.log2(hertz(t, H, 0.05, 0.1) / hertz(t, H, 0.6, 0.85)); }, cut = { values: { R161: 1e9 } }, off = { move: { 'Q43.1': 'gnd' } };
     return { plain: f(false), hard: f(true), plainCut: f(false, cut), hardCut: f(true, cut), hardOff: f(true, off) };

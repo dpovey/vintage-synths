@@ -12,6 +12,7 @@ fn main() {
         ("conga_low", Drum::Low, true), ("conga_high", Drum::High, true), ("rim", Drum::Rim, false), ("claves", Drum::Claves, false),
         ("bell", Drum::Bell, false), ("hat", Drum::Closed, false), ("hat_open", Drum::Open, false), ("cymbal", Drum::Cymbal, false),
     ] {
+        if std::env::var("ONLY").is_ok_and(|o| !o.split(',').any(|o| o == name)) { continue }
         let mut kit = Kit::new(sr);
         let sound = Sound { conga: [conga; 2], ..Default::default() };
         let mut awake = [false; DRUMS];

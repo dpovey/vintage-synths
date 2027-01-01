@@ -292,6 +292,19 @@ fn it_is_at_rest_when_its_tail_ends() {
         assert!(left(TAIL_S) < 1e-4);
     }
 }
+/// PICKUP comes out 10 dB over its circuit, and LINE 6 dB less than that.
+#[test]
+fn line_is_taken_down_by_half() {
+    for (pickup, share) in [(1.0f32, 1.0), (0.0, 0.5)] {
+        let mut path = Path::new(RATE);
+        path.turn(1.0, 1.0, 1.0, pickup as f64);
+        let [circuit] = bench::harmonics(RATE, 330.0, 0.1, 0.3, |x| path.process([x; 2])[0]);
+        let mut r = Scoop::new(48e3);
+        let [heard] = bench::harmonics(48e3, 330.0, 0.1, 0.3, |x| through(&mut r, [1.0, 1.0, 1.0, 1.0, pickup], &[x as f32])[0] as f64);
+        println!("pickup {pickup}: {:.3} dB over the circuit", db(heard / circuit));
+        assert!((heard / circuit / (3.2 * share) - 1.0).abs() < 0.01);
+    }
+}
 /// What a host's meters show, at a few settings: with a track as loud as they come it stays under full scale where the knobs start.
 #[test]
 fn how_loud_it_is() {

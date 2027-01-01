@@ -4,8 +4,9 @@
 """The Rat's sound path in ngspice, with all 29 transistors of its chip or with the simpler chip that `crates/synth-dsp/src/fx/rat_circuit.rs` has, and that circuit
 against either. notes/drive-pc79.md has the sources. Needs `ngspice` on the path (brew install ngspice).
 
-  uv run scripts/rat_circuit.py            all the tables but `wiring`
+  uv run scripts/rat_circuit.py            all the tables but `changed` and `wiring`
   uv run scripts/rat_circuit.py NAME...    only these: rest, chip, swing, stage, speed, follower, tested
+  uv run scripts/rat_circuit.py changed    the same circuit with some of its parts changed, as `breadboard/tests.rs` changes them
   uv run scripts/rat_circuit.py wiring     whether the circuit that the solver plays has the same parts at the same places as this one, and the same gains
 """
 import sys
@@ -192,6 +193,37 @@ def tested():
     rows = [(d, hz, v) for d in (1, 15e3, 1e5) for hz, v in ((110, .01), (110, .3), (1000, .003), (1000, .1), (1000, 1), (2500, .3))]
     for (d, hz, v), y in zip(rows, together(lambda d, hz, v: tone(v, hz, wait=1.0, steps=1000, distortion=d, **alike), rows)):
         print(f"  ({d:.0f}.0, {hz:.0f}.0, {v}, [{y[0]:.4f}, {', '.join(f'{db(x / y[0]):.1f}' for x in y[1:5])}]),")
+
+CHANGED = {   # what `breadboard/tests.rs` does to the list of parts, done to this netlist: lines that go, and lines that come. The D1 of the list is the D2 here
+    "D1 = red-LED, D2 = red-LED": (["D1", "D2"], ["D1 0 k x", "D2 k 0 x", ".model x d(IS=4e-18 N=2)"]),
+    "D1 = 1N34A, D2 = 1N34A": (["D1", "D2"], ["D1 0 k x", "D2 k 0 x", ".model x d(IS=2.4u N=2.58414)"]),
+    "D1 = red-LED": (["D2"], ["D2 k 0 x", ".model x d(IS=4e-18 N=2)"]),
+    "D1 out": (["D2"], []),
+    "D1 out, D2 out": (["D1", "D2"], ["Rl k 0 1g"]),
+    "C8 = 10n": (["C8"], ["C8 f 0 10n"]),
+    "R5 out": (["R5"], ["Rl s2 0 1g"]),
+    "C3 out": (["C3"], []),
+    "R8 bridged": (["R8"], ["R8 f0 f 0.1"]),
+    "U1 = OP07": ([], []),
+    "J1 = J201": (["J1"], ["J1 vcc g s x", ".model x njf(VTO=-0.8 BETA=0.9375m)"]),
+    "X1 + capacitor 47n clipped ground": ([], ["Cx1 k 0 47n"]),
+    "D1.1 > x, X1 + diode 1N914 clipped x": (["D2"], ["D2 y 0 d", "Dx1 k y d"]),
+}
+def changed():
+    """The rows that `breadboard/tests.rs` holds the changed circuits to: volts of the first harmonic and dB of the next four, at 15 k of both pots."""
+    def one(change, hz, volts):
+        away, new = CHANGED[change]
+        k = dict(hertz=6e5, up=.3e6, down=.3e6) if "OP07" in change else {}
+        whole = net(source=f"SIN(0 {volts} {hz})", distortion=15e3, whole=False, caps="", **k)
+        lines = [l for l in whole.splitlines() if l.split(" ")[0] not in away]
+        if len(lines) != len(whole.splitlines()) - len(away): sys.exit(f"{change}: not all of {away} are there")
+        step, turns = 1 / hz / 1000, 12
+        d = run("\n".join(lines + new), f"tran {step} {1 + turns / hz} 1 {step}", "v(o)")
+        at = d[0, 0] + np.arange(12000) / 12000 * turns / hz
+        return np.abs(np.fft.rfft(np.interp(at, d[:, 0], d[:, 1])))[[turns * n for n in range(1, 6)]] / 6000
+    rows = [(change, hz, volts) for change in CHANGED for hz, volts in ((110, .3), (1000, .1))]
+    for (change, hz, volts), y in zip(rows, together(one, rows)):
+        print(f'  ("{change}", {hz:.0f}.0, {volts}, [{y[0]:.4f}, {", ".join(f"{db(x / y[0]):.1f}" for x in y[1:])}]),')
 
 def wiring():
     mine = spice.ours("synth-dsp", "fx::rat::tests::netlist")

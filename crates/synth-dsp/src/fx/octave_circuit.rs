@@ -19,12 +19,14 @@ const DIODE_OHMS: [f64; 2] = [1.0, 1e9];
 struct Transistor {
     amperes: f64,
     gain: f64,
+    /// The gain with collector and emitter the other way round.
+    back: f64,
     /// Farads from collector to base and from base to emitter.
     farads: [f64; 2],
 }
-const REVERSE: f64 = 4.0;
-const MPSA18: Transistor = Transistor { amperes: 7.6e-14, gain: 850.0, farads: [1.7e-12, 9e-12] };
-const MPS6519: Transistor = Transistor { amperes: 2e-14, gain: 350.0, farads: [4e-12, 10e-12] };
+/// The maker's drawing has the first transistor the wrong way round, and so its gain that way counts. No sheet gives it: 12 is fitted to the four volts on his drawing.
+const MPSA18: Transistor = Transistor { amperes: 7.6e-14, gain: 850.0, back: 12.0, farads: [1.7e-12, 9e-12] };
+const MPS6519: Transistor = Transistor { amperes: 2e-14, gain: 350.0, back: 4.0, farads: [4e-12, 10e-12] };
 /// A germanium diode: amperes, and volts for each e-fold of its current.
 const GERMANIUM: (f64, f64) = (2e-7, 1.3 * 0.02585);
 
@@ -62,31 +64,32 @@ fn pedal() -> (Circuit, Vec<In>, [Out; 1], Moves, Node) {
     let (mut inputs, jack, guitar) = guitar_with_tone(&mut c);
     let supply = c.source();
     inputs.push(In::Volts(supply));
-    let [base, half, first, tamed, emitter, loop_, wiper, second, third, collector, primary, other, out] = std::array::from_fn(|_| c.node());
+    let [base, half, first, tamed, foot, loop_, wiper, second, third, collector, primary, other, out] = std::array::from_fn(|_| c.node());
     c.capacitor(jack, base, 0.1e-6);
     c.capacitor(base, GROUND, 150e-12);
     c.resistor(base, GROUND, 680e3);
     c.resistor(base, half, 820e3);
     c.resistor(half, supply, 180e3);
     c.capacitor(half, GROUND, 33e-6);
-    c.npn(base, first, emitter, MPSA18.amperes, MPSA18.gain, REVERSE);
+    // its emitter at the 220 k, as drawn
+    c.npn(base, foot, first, MPSA18.amperes, MPSA18.gain, MPSA18.back);
     c.resistor(first, GROUND, 220e3);
     c.resistor(first, tamed, 220.0);
     c.capacitor(tamed, GROUND, 1e-9);
-    c.resistor(emitter, loop_, 1e3);
+    c.resistor(foot, loop_, 1e3);
     c.capacitor(loop_, wiper, 100e-6);
     let boost = c.swept(wiper, GROUND, 0.5 * BOOST.0);
     // the solver needs a way for a steady current that isn't a pot or a switch
     for n in [wiper, other] { c.resistor(n, GROUND, 1e9) }
     c.resistor(loop_, collector, 47e3);
-    c.pnp(first, supply, second, MPS6519.amperes, MPS6519.gain, REVERSE);
+    c.pnp(first, supply, second, MPS6519.amperes, MPS6519.gain, MPS6519.back);
     c.resistor(second, GROUND, 22e3);
-    c.pnp(second, collector, third, MPS6519.amperes, MPS6519.gain, REVERSE);
+    c.pnp(second, collector, third, MPS6519.amperes, MPS6519.gain, MPS6519.back);
     c.resistor(third, GROUND, 470.0);
     c.capacitor(third, GROUND, 220e-6);
     c.resistor(collector, supply, 1.2e3);
     c.capacitor(collector, primary, 33e-6);
-    for (t, [b, k, e]) in [(&MPSA18, [base, first, emitter]), (&MPS6519, [first, supply, second]), (&MPS6519, [second, collector, third])] {
+    for (t, [b, k, e]) in [(&MPSA18, [base, foot, first]), (&MPS6519, [first, supply, second]), (&MPS6519, [second, collector, third])] {
         c.capacitor(k, b, t.farads[0]);
         c.capacitor(b, e, t.farads[1]);
     }

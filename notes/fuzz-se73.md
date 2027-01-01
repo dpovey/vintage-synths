@@ -10,11 +10,11 @@ The name: Se for Shin-ei, 73 for the one dated pedal that was found: [Tym Guitar
 | Source | Gives |
 |---|---|
 | General Guitar Gadgets' [redraw](https://generalguitargadgets.com/pdf/ggg_secf_sc.pdf) and [instructions](https://generalguitargadgets.com/pdf/ggg_secf_instruct.pdf) | every part; the volts of a copy; that the originals have C536 transistors |
-| S. Castledine's [redraw](https://elektrotanya.com/shin-ei_fy-2_fuzzmaster_sch.pdf/download.html) of 2002 | the same values, every one |
+| S. Castledine's [redraw](https://elektrotanya.com/shin-ei_fy-2_fuzzmaster_sch.pdf/download.html) of 2002 | the same drawing, older |
 | [Fredric Effects](https://www.fredric.co.uk/blog/121-Shin-ei-FY-2-Companion-Fuzz), from an original | both pots are 50 k and linear; it is quieter on than off; FUZZ changes the tone, not how much fuzz there is |
 | Tagboard Effects' [layout](https://tagboardeffects.blogspot.com/2014/03/shin-ei-fy-2-companion-fuzz-with-mods.html) | which way FUZZ turns; the change that makes SCOOP |
 
-The maker's own drawing wasn't found. Nothing here says whether the two redraws were made from one pedal or two.
+The maker's own drawing wasn't found. The two redraws have the same layout down to the wires, so the later one was made after the other or both after a third: that they agree on every value is no second witness. All of the circuit rests on one redraw.
 
 ## The circuit
 
