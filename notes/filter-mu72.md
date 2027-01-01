@@ -39,7 +39,7 @@ The sound path is solved part by part at double the host's rate: [`touch_circuit
 - **PEAK adds as much as it narrows.** With GAIN full up in BP, the peak is 39 dB high with PEAK at 0, 46 at a tenth of the pot, and 62 to 64 at the end, by ngspice.
 - **GAIN amplifies up to 36 times,** by 34 dB at low notes in LP. So a loud note clips the amplifier before the filter, which then has more harmonics to sweep over.
 - **The lamp's top is fixed.** However hard you play, the chip runs out of supply at about 1.6 mA in the lamp, and the filter stops at the same place.
-- **It doesn't let go at once.** The 4.7 µF empties through 47 k to the lower battery, in about an eighth of a second from full. The sensors get dark more slowly the darker they are. And very loud notes leave a charge on the 2.2 µF, which holds the lamp lit for up to a second more.
+- **It doesn't let go at once.** The 4.7 µF empties through 47 k to the lower battery, in about an eighth of a second from full. The sensors get dark more slowly the darker they are. And very loud notes leave a charge on the 2.2 µF, which holds the lamp lit for about a second more.
 - **Where it rests** is at about 400 Hz with RANGE at HIGH and 185 Hz at LOW: that is the 220 k beside each sensor.
 
 ### Where the sources differ, and what decided
@@ -59,7 +59,7 @@ The drawing is for later units. What the first 2050 had may differ, and no drawi
 **What isn't known, and is an assumption here:**
 
 - **How fast the sensors are.** No measurement of this pedal's was found. The data sheet, as read by others, has 4 ms to get light and 6 ms to get dark at 20 mA, far brighter than here. Ours follow the law that fits Phase-Se68's sensors, with one speed for both ways between those times: slower in less light, as such sensors are. After a note that lit the lamp fully has stopped, the filter has come down one octave in 0.1 s, two and a half in 0.3 s, 3.4 in 0.9 s, of four; the last semitone takes ten seconds.
-- **The lamp's resistor.** With 3.9 k the filter gets to about 7 kHz at HIGH and 3.2 kHz at LOW. It is the middle of what the copies name; nothing shows what the maker put in.
+- **The lamp's resistor.** With 3.9 k the filter gets to about 7 kHz at HIGH and 3.2 kHz at LOW. It is within what the copies name; nothing shows what the maker put in.
 - **Both sensors alike.** In a real one they differ, which makes the peak a little lower and wider.
 - **The lamp:** a red LED with 1.8 V at 10 mA.
 - **The 4558:** 3 MHz, 1 V a microsecond, and it stops at 8 V. Its input current is left out.
@@ -81,6 +81,21 @@ The drawing is for later units. What the first 2050 had may differ, and no drawi
 
 ## What was checked
 
-CHECKED
+By the tests in `crates/synth-dsp/src/fx/touch_tests.rs`, `scripts/touch_circuit.py` and the checks in `plugins/filtermu72/checks.sh`:
+
+- **ngspice,** a simulator that shares no code with ours, with the same models of the chips:
+  - **The sound path:** small sounds are within 0.2 dB from 30 Hz to 3 kHz and 0.45 dB at 8 kHz, in five settings of the pots and sensors. With the peak at 19 kHz, which only SWEEP turned far up reaches, HP is 2.4 dB low: that comes from putting the peak right at so coarse a step. Of seven tones from 0.1 to 1 V, five are within 0.02 dB, and two that HP leaves at a tenth of a volt or less within 0.33 dB. Harmonics 2 to 5 that are above −50 dB are within 0.1 dB.
+  - **The light,** from the first chip's output to a sensor's resistance: eight tones of 0.3 s, and the silence after them. At nine moments the sensor puts the filter within 30 cents of ngspice's place in UP, and 60 in DOWN. Both have our law for the sensors, so this says nothing about that law.
+- **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places. Ours has 10 Ω for the closed RANGE switch.
+- **Silence:** after a loud note and 0.2 to 4 s of digital silence, a soft note starts as loud as after a trace of hiss. The effect runs on until the filter is within a semitone of its rest: ten seconds in UP.
+- **Both sides** move together: a loud right side moves the left side's filter.
+- **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples.
+- **Rates** from 44.1 to 192 kHz: as loud in each twentieth of a second within 0.3 dB.
+- **Folding** at 48 kHz: 56 dB or more below the loudest harmonic for tones of 442 to 3110 Hz at up to 0.3 V with GAIN at 0.9. At full scale with GAIN full up, which asks 36 V of a chip that has 8, 53 dB or more, but for the 3110 Hz tone: 21 to 32. Four steps a sample instead of two would bring that to 35 to 37, at nearly twice the cost.
+- **What could throw it off:** noise ten times over full scale with all knobs jumping, and input that is no number. Every sample was solved, and it came back to rest.
+- **A microvolt** more or less at the input changes a loud tone by less than a tenth of a millivolt at full GAIN.
+- **Loudness** with pink noise and the knobs where they start: within 1 dB of what goes in, in BP and HP, and 2 dB louder in LP.
+- **Cost:** COSTLINE
+- **Tail:** 2 s, by when it has long been silent.
 
 **Not done:** no recording of a real one with its dry sound was found, so nothing here says how near it is to one. Nobody has heard it, or tried it in Logic.

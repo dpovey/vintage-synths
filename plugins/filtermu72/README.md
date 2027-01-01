@@ -29,7 +29,7 @@ Below the box is what the original has inside or not at all:
 
 - **How loud the track is decides how far the filter goes.** With GAIN too low it stays shut, and too high it opens at once and stays open. Play the loudest and the softest note, and set GAIN between.
 - **A compressor before it** makes all notes sweep it alike.
-- **A long loud passage** holds the filter open for up to a second after it ends. The original's circuit does that too.
+- **A long loud passage** holds the filter open for about a second after it ends. The original's circuit does that too.
 - **Turn LEVEL down when you turn PEAK or GAIN up.** With both full up, pink noise comes out about 27 dB louder than it went in.
 
 ## What differs from the original

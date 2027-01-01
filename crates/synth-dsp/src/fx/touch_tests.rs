@@ -301,7 +301,7 @@ fn bending_folds_little_back() {
     for mode in [0.0, 1.0, 2.0] {
         for hz in [441.7, 1102.0, 3110.0] {
             for (loud, gain) in [(0.1, 0.6), (0.3, 0.9), (1.0, 1.0)] {
-                // the last is a tone 36 times past where the first chip clips, nearly a square wave
+                // the last asks 36 V of a chip that has 8: nearly a square wave
                 let limit = match (gain == 1.0, hz == 3110.0) { (true, true) => -20.0, (true, _) => -50.0, _ => -55.0 };
                 let y = through(&mut Touch::finer(sr as f32, finer), with(PLAYING, &[(0, gain), (2, mode)]), &sine(sr, hz, loud, 1.5));
                 let y = &y[24_000..72_000];
