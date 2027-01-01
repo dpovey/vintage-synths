@@ -69,7 +69,7 @@ No source says these. Each is the first thing to change when one does.
 
 | Question | Choice | Why |
 |---|---|---|
-| A plug-in or two? | the cabinet is a block in `synth-dsp`, and the organ uses it | without it few would know the organ. As a block it can become an effect for guitars and the pedalboard without a change |
+| A plug-in or two? | the organ has its cabinet inside, and [Rotor-Le63](rotor-le63.md) is the same cabinet for any other track. Both run one block of `synth-dsp` | without it few would know the organ |
 | Mono or stereo? | the organ is mono, as it is; the two microphones make it stereo | |
 | How many manuals? | one, and an octave of pedals below it | a host plays one keyboard. A second Organ-H55 is the other manual |
 | The pedals' keys | MIDI notes 24 to 35 | where they lie on a long keyboard; drawn with the colours the wrong way round, as the original's preset keys there are |
@@ -79,7 +79,7 @@ No source says these. Each is the first thing to change when one does.
 
 ## The cabinet
 
-[`rotary.rs`](../crates/synth-dsp/src/rotary.rs) has the amplifier, the crossover and what turns.
+[`rotary.rs`](../crates/synth-dsp/src/rotary.rs) has the amplifier, the crossover and what turns. The amplifier's parts are in [a list](../circuits/rotorle63/amplifier.txt), which [Rotor-Le63](rotor-le63.md) shares.
 
 - **The horn** has its measured loudness by angle in three bands, from the 25 curves of the paper's figure 7, and its mean response. The fit is 1.9 dB rms from 500 Hz to 6.3 kHz.
 - **Doppler:** the way from the horn's mouth, 18 cm from the axis, to each microphone gets longer and shorter, so the pitch goes up and down. So do four ways off the walls.

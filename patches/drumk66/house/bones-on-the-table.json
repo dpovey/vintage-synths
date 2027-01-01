@@ -1,0 +1,17 @@
+{
+  "name": "Bones on the Table",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "rhythm": 3,
+    "row": 0,
+    "tempo": 108,
+    "volume": 1,
+    "balance": 0.5,
+    "quijada": 1,
+    "guiro": 0.2,
+    "tambourine": 0.2,
+    "rattle": 0.75,
+    "edge": 0.8
+  }
+}

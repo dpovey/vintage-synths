@@ -1,0 +1,29 @@
+# The hi-hat (HH): noise through a transistor that a charge opens
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+input trigger HH
+input hiss WHITE-NOISE-OUT
+output emitters TG-EMITTA
+output treble CT
+
+# the pulse shuts the first transistor and a capacitor charges, which then opens the second for the noise; of a coil's wire the sheet says nothing: 100 ohms a henry, as in most of them (notes/drum-k66.md)
+RHH1 resistor 100k trigger ground
+CHH1 capacitor 22n trigger hat-edge
+RHH2 resistor 33k hat-edge hat-gate-base
+RHH3 resistor 220k +15 hat-gate-base
+RHH4 resistor 10k +15 hat-gate
+QHH1 npn 2SC828 hat-gate-base hat-gate ground
+DHH1 diode SG9150 hat-gate hat-hold
+VRHH pot 50kB hat-gate ground at 0.5
+CHH2 capacitor 4.7n hat-hold ground
+RHH5 resistor 820k hat-hold hat-held
+CHH3 capacitor 6.8n hat-held ground
+RHH6 resistor 820k hat-held hat-base
+RHH7 resistor 2.2M hat-base ground
+CHH4 capacitor 10n hat-base hiss
+QHH2 npn 2SC828 hat-base hat-collector emitters
+RHH8 resistor 6.8k +15 hat-collector
+CHH5 capacitor 3.3n +15 hat-collector
+LHH1 coil 100m +15 hat-wire
+RLHH1 resistor 10 hat-wire hat-collector printed nothing
+CHH6 capacitor 1n hat-collector hat-through
+RHH9 resistor 330k hat-through treble

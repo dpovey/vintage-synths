@@ -1,0 +1,42 @@
+# Where all voices meet: BALANCE, the volumes of quijada, guiro and tambourine, the preamplifier, VOLUME and the two jacks
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+input bus PRE-IN
+input treble CT
+input bass-end BT
+input quijada-out QUI-OUT
+input guiro-out GUI-OUT
+input tambourine-out TAM-OUT
+output high HIGH
+output low LOW
+
+# the knobs
+VRBAL pot 50kB treble bus bass-end
+VRVQ pot 50kB quijada-out quijada-wiper ground
+RVQ1 resistor 33k quijada-wiper bus
+VRVG pot 50kB guiro-out guiro-wiper ground
+RVG1 resistor 68k guiro-wiper bus
+VRVT pot 50kB tambourine-out tambourine-wiper ground
+RVT1 resistor 100k tambourine-wiper bus
+VRVOL pot 50kA out high ground
+RVOL1 resistor 47k high low
+RVOL2 resistor 4.7k low ground
+
+# the preamplifier. Its output and its feedback are joined to QPRE2's collector, where the sheet has no dot: without that nothing would come out
+VRPRE pot 10kB bus wiper ground at 0.1
+CPRE1 capacitor 100n wiper first-base
+RPRE1 resistor 470k first-base foot
+QPRE1 npn 2SC644 first-base first first-foot
+RPRE2 resistor 47k ten first
+CPRE2 capacitor 47u ten ground
+RPRE3 resistor 33k fifteen ten
+CPRE3 capacitor 100u fifteen ground
+RPRE4 resistor 3.3k +19 fifteen
+RPRE5 resistor 1k first-foot ground
+QPRE2 npn 2SC644 first second second-foot
+RPRE6 resistor 10k fifteen second
+RPRE7 resistor 100 second-foot foot
+RPRE8 resistor 1.5k foot ground
+CPRE4 capacitor 10u foot ground
+CPRE5 capacitor 4.7u second back
+RPRE9 resistor 180k back first-foot
+CPRE6 capacitor 4.7u second out

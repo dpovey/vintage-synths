@@ -9,12 +9,12 @@ use crate::steps::Steps;
 mod written;
 
 /// What the 2N5952s conduct, amperes for a volt squared, as fitted to recordings of one real pedal by `scripts/phase45_recording.py`: `ninety`'s come from another's.
-pub(super) const BETA: f64 = 0.5e-3;
+pub(super) const BETA: f64 = 0.41e-3;
 /// Half the supply, as a builder measured it, and how much its zener diode gives way.
 const HALF_V: f64 = 4.0;
 const ZENER_OHMS: f64 = 388.0;
-/// How low and how high a TL072 goes with 10 k on it.
-const STOPS: (f64, f64) = (1.5, 7.5);
+/// How low and how high a TL072 goes on 9 V with 10 k on it, by a figure in its data sheet.
+const STOPS: (f64, f64) = (1.0, 8.0);
 
 /// From the oscillator's capacitor to the gates; from the trimmer's wiper, with what the trimmer itself comes to near where it is set; and what holds the two together's volts.
 const TO_SWEEP: f64 = 3.9e6;
@@ -22,7 +22,7 @@ const TO_WIPER: f64 = 1e6 + 60e3;
 const GATE_FARADS: f64 = 47e-9;
 /// How far above what shuts the transistors the trimmer lets the gates down, as fitted to the same recordings: a little below it, so the notch rests at its lowest for a moment; and the capacitor's lowest at the slowest speed, by `scripts/phase45_circuit.py turns`.
 const LEAST: f64 = -0.03;
-const LOWEST: f64 = 3.545;
+const LOWEST: f64 = 3.328;
 fn wiper() -> f64 {
     let gate = HALF_V - SHUT + LEAST;
     gate - (LOWEST - gate) * TO_WIPER / TO_SWEEP
@@ -91,7 +91,7 @@ pub(super) fn path(sweep: [f64; 2], rate: f64) -> Path {
 
 /// How fast it turns with the pot at these ohms, as the test `how_fast_it_turns` prints it.
 const TURNS: Turns = [
-    (0.0, 7.8805), (1000.0, 7.0756), (2000.0, 6.4236), (4000.0, 5.4287), (7000.0, 4.4123), (12000.0, 3.3696), (20000.0, 2.4505), (35000.0, 1.6251), (60000.0, 1.0427), (100e3, 0.6633), (180e3, 0.3836), (300e3, 0.2341), (500e3, 0.1405),
+    (0.0, 7.7788), (1000.0, 6.9827), (2000.0, 6.3358), (4000.0, 5.3526), (7000.0, 4.3478), (12000.0, 3.3186), (20000.0, 2.4116), (35000.0, 1.5983), (60000.0, 1.0250), (100e3, 0.6516), (180e3, 0.3768), (300e3, 0.2302), (500e3, 0.1386),
 ];
 const SERIES: f64 = 7.5e3;
 const POT: f64 = 500e3;

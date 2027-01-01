@@ -849,6 +849,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "drumk66"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "drumk79"
 version = "0.4.0"
 dependencies = [
@@ -2966,6 +2977,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rotorle63"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "rustc-demangle"
 version = "0.1.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3268,6 +3291,7 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",
@@ -3360,6 +3384,61 @@ name = "synth-parts"
 version = "0.4.0"
 dependencies = [
  "synth-dsp",
+]
+
+[[package]]
+name = "synth-pedalboard"
+version = "0.4.0"
+dependencies = [
+ "atomic_refcell",
+ "block2 0.6.2",
+ "chorusbo79",
+ "chorusbo85",
+ "chorusr79",
+ "chorusr82",
+ "compad72",
+ "compte62",
+ "crossbeam-queue",
+ "driveib79",
+ "drivepc79",
+ "echobo81",
+ "echoeh78",
+ "echor77",
+ "eframe",
+ "ensemblea74",
+ "filterma74",
+ "filtermu72",
+ "flangeeh78",
+ "fuzzda66",
+ "fuzzeh70",
+ "fuzzse73",
+ "fuzzty75",
+ "libc",
+ "nih_plug",
+ "objc2 0.6.5",
+ "objc2-core-audio",
+ "objc2-core-audio-types",
+ "objc2-core-foundation",
+ "phasecm74",
+ "phaseeh74",
+ "phasemu75",
+ "phasemx74",
+ "phasemx75",
+ "phasemx76",
+ "phasese68",
+ "pitchev75",
+ "plateet57",
+ "png",
+ "rotorle63",
+ "serde",
+ "serde_json",
+ "synth-dsp",
+ "synth-host",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+ "tape70",
+ "wahdu82",
 ]
 
 [[package]]
@@ -3883,6 +3962,7 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",
@@ -3920,6 +4000,7 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",

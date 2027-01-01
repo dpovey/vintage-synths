@@ -108,6 +108,8 @@ With 280 pF the two chips give 40 to 520 ms. How fast the CD4047's gates are is 
 | What BLEND leaves of the dry sound up to 15 kHz, and of the echo up to 3.2 kHz, at five places | within 0.16 dB |
 | Eight echoes, 60 ms apart, at four settings of FEEDBACK | within 0.5 dB for the first four, 1.3 dB for the eighth, for echoes above a millivolt |
 
+**How it starts.** In silence it stays silent at any setting: new, after a reset, and after a rest. It starts at rest, with the compressor at the small voltage that the NE570's offset gives it, and a sound starts a runaway. The original starts from its own hiss.
+
 **Runaway.** Each setting was judged from its 50th to its 100th round, as a dying echo can still grow at the tenth. The echo goes on by itself from 91 to 93 % of FEEDBACK's turn. All the way up it settles between −0.5 and +2.4 dBFS rms, with tops of up to +4.1, and DELAY moves that point more than the pitch of the sound does. Below it, the host is told a length of tail; the echoes are 60 dB down after about half to two thirds of it.
 
 **Delay:** noise comes back after 40.5, 100.4, 317.4 and 520.4 ms where 40, 100, 317 and 520 were set; the 0.4 ms are the filters'. With DEPTH at 30, 60, 75 and 100 %, pulses sent at 23 places of the swing come back after 499.5 to 500.1 ms on average for 500, and after 519.5 to 520.1 for 520.

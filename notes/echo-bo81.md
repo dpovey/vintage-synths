@@ -47,9 +47,9 @@ The chip block has the MN3205 at 5 V. Its sheet also has curves over the supply,
 
 | | 5 V | 9 V | Ours at 9 V |
 |---|---|---|---|
-| Input at 2.5 % of distortion | 0.5 V rms | 1.0 V | 4.0 % at 1.0 V, as it takes exactly twice the level |
-| 3 dB down with a clock of 40 kHz | 8.3 kHz | 11.2 kHz | 11.2 kHz |
-| Gain | 0 dB | 1.0 dB | 0.9 dB |
+| Input at 2.5 % of distortion | 0.5 V rms | 1.0 V | 4.0 % at 1.0 V: its clipping is moved to twice the level, but not what makes its even harmonics, and so the whole fits the sheet's curve over the supply best |
+| 3 dB down with a clock of 40 kHz | 8.3 kHz | 11.2 kHz, drawn on from where the curve ends, at 8.3 V and 10.9 kHz | 11.2 kHz |
+| Gain | 0 dB by the table; the curve over the supply reads 0.6 dB | 1.0 dB | 0.9 dB |
 
 ## Assumed
 
@@ -114,6 +114,8 @@ A pitch of 1.4 to 1.7 kHz runs away first, as the filters let it through loudest
 | at full scale | +9.4 |
 | at 4 and at 30 times full scale | +11.1 |
 | noise at 30 times, every knob jumping, at a host's 8 kHz | +12.0 |
+
+A low note held longer gets higher: a square wave of 30 to 45 Hz for 1.5 s, with a delay of 22 ms, +5.9, +8.1 and +10.4 for the three loudnesses up to full scale. The manual has these, rounded.
 
 The chip's clipping and the compander's amplifiers hold the echo, and the last amplifier's ends, at 3.5 V, hold the sum.
 
