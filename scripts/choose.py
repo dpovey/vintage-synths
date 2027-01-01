@@ -279,7 +279,7 @@ def audit():
     for d in Path("target/debug/deps").glob("*.d"):
         if crate := by_file.get(d.stem.rpartition("-")[0]):
             text = d.read_text()
-            how = "crate" if re.search(r"^\S+\.(rlib|rmeta|dylib):", text, re.M) else "tests"
+            how = "crate" if re.search(r"^\S+\.(rlib|dylib):", text, re.M) else "tests"
             for file in re.findall(r"^(\S.*):$", text, re.M):
                 saw(crate, HERE / file, how)
     for o in Path("target/debug/build").glob("*/output"):
