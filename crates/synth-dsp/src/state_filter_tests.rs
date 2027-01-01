@@ -42,7 +42,7 @@ fn loud_sounds() {
         for ((h, n), them) in harmonics(hz, volts, cutoff, r).iter().zip(["L", "B"]).zip([low, band]) {
             println!("{volts} {hz} {r} {n} {:.2} dBV | {} || {them:?}", db(h[0]), h[1..].iter().map(|x| format!("{:.1} ", db(x / h[0]))).collect::<String>());
             // where a small sound rings most, a little of the frequency is a lot of the level
-            assert!((db(h[0]) - them[0]).abs() < if r == 1.0 { 0.35 } else { 0.1 }, "{volts} V, {hz} Hz, RES {r}, {n}: {}", db(h[0]));
+            assert!((db(h[0]) - them[0]).abs() < if r == 1.0 { 0.25 } else { 0.1 }, "{volts} V, {hz} Hz, RES {r}, {n}: {}", db(h[0]));
             // the second and the third; the higher ones are fainter than what ngspice's steps leave
             for (i, want) in them[1..3].iter().enumerate().filter(|x| *x.1 > -60.0) {
                 let got = db(h[i + 1] / h[0]);

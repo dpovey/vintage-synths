@@ -134,7 +134,8 @@ fn modulation_moves_pitch_and_width_by_the_circuits_amounts() {
 #[test]
 fn a_note_doesnt_begin_with_the_ring_of_one_long_ago() {
     for many in [false, true] {
-        let p = Patch { many, resonance: 1.0, cutoff: 0.35, env: [Contour::new(0.0, 0.0, 1.0); 2], ..plain() };
+        // so low, it takes a second to die away by a factor of ten
+        let p = Patch { many, resonance: 1.0, cutoff: 0.2, env: [Contour::new(0.0, 0.0, 1.0); 2], ..plain() };
         let none = Patch { level: [0.0; 3], ..p };
         let peak = |x: &[f32]| x.iter().fold(0.0f32, |a, x| a.max(x.abs()));
         let keys: &[u8] = if many { &[41, 48, 53, 57] } else { &[41] };

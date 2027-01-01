@@ -61,14 +61,14 @@ Octa-Ob80 and Twin-Y77 have formulas for a filter of this kind. Both set to the 
 | RES, oscillators | Octa-Ob80's formula: each harmonic, on average | the one on the peak | Twin-Y77's: on average | the one on the peak |
 |---|---|---|---|---|
 | 0, one | 0.1 dB | +0.1 dB | 0.1 dB | +0.1 dB |
-| 8, one | 0.3 | +0.5 | 0.4 | +0.6 |
-| 8, three | 0.7 | +0.8 | 1.0 | +1.5 |
-| 9.5, one | 0.3 | +1.2 | 0.4 | +1.6 |
-| 9.5, three | 0.9 | +2.3 | 1.2 | +4.2 |
-| 10, one | 0.3 | +4.7 | 0.4 | +12.7 |
-| 10, three | 3.2 | +6.1 | 3.5 | +19.3 |
+| 8, one | 0.3 | +0.4 | 0.3 | +0.6 |
+| 8, three | 0.7 | +0.8 | 1.0 | +1.4 |
+| 9.5, one | 0.3 | +1.1 | 0.4 | +1.5 |
+| 9.5, three | 0.9 | +2.2 | 1.2 | +4.2 |
+| 10, one | 0.3 | +4.6 | 0.4 | +12.6 |
+| 10, three | 3.3 | +6.0 | 3.6 | +19.2 |
 
-A plus is how much louder the formula is. **With one oscillator and RES up to 8 the difference is 0.6 dB at most,** too little to expect anyone to hear it; nobody has listened. Above that the circuit holds its peak down harder than either formula does. Octa-Ob80's has diodes of its own, and stays within about 6 dB; Twin-Y77's filter is linear, as its formula means it to be, and doesn't. Octa-Ob80 is another circuit, with a filter chip, so this says nothing about how well it fits its own original.
+A plus is how much louder the formula is. **With one oscillator and RES up to 8 the difference is 0.6 dB at most,** too little to expect anyone to hear it; nobody has listened. Above that the circuit holds its peak down harder than either formula does. Octa-Ob80's has diodes of its own, and stays within 6 dB; Twin-Y77's filter is linear, as its formula means it to be, and doesn't. Octa-Ob80 is another circuit, with a filter chip, so this says nothing about how well it fits its own original.
 
 ## The rest
 
@@ -104,12 +104,12 @@ Why formulas: none of these stages bends the sound in a way that depends on the 
 
 By `crates/synth-dsp/src/state_filter_tests.rs`, the tests in `plugins/monoob74/src/voice/` and `scripts/sem_circuit.py`, whose netlist was typed from the drawings apart from the Rust code:
 
-- **Small sounds:** the band-pass's peak at 105, 438, 1051, 5213 and 14958 Hz with RES at 0, 5, 8, 9.5 and 10. Heights within 0.1 dB, 0.3 at RES 10. From RES 8 up the frequency is within 0.3 %, 1 % at the highest.
-- **Loud sounds:** tones of 0.5 to 10 V at eleven settings, low-pass and band-pass: levels within 0.1 dB, 0.35 at RES 10. Second and third harmonics over −60 dB are within 1.7 dB, but for 10 V on the peak with RES 10: there the second is up to 2.3 dB high and one third harmonic 5 dB, −44 for −49.
+- **Small sounds:** the band-pass's peak at 105, 438, 1051, 5213 and 14958 Hz with RES at 0, 5, 8, 9.5 and 10. Heights within 0.1 dB, 0.3 at RES 10. From RES 8 up the frequency is within 0.3 %, 0.7 % at the highest.
+- **Loud sounds:** tones of 0.5 to 10 V at eleven settings, low-pass and band-pass: levels within 0.1 dB, 0.2 at RES 10. Second and third harmonics over −60 dB are within 1.7 dB, but for 10 V on the peak with RES 10: there the second is up to 2.3 dB high and one third harmonic 5 dB, −44 for −49.
 - **A microvolt** comes through as loud as a volt would. Silence stays within a microvolt.
 - **What could throw it off:** noise of 30 V with both knobs jumping a thousand times a second, and the whole synth with every knob jumping. Every sample was solved.
 - **Folding:** 10 V at 7 kHz leaves at most −67 dB. In the synth at 48 kHz, a C7: −69 dB for a saw, −72 dB for a pulse, −55 dB for two saws with RES at 10.
-- **Cost:** one key takes 6 % of one core of an M5 Pro at 48 kHz, 9 % with everything in use and RES at 10, four keys 33 %; at rest 0.5 %. The filter is most of it: alone 1.8 % at rest, 6 to 7 % with music and 14 % with noise of 15 V, more than the mixer can send. Measured on a busy Mac, so these are upper figures.
+- **Cost:** one key takes about 4 % of one core of an M5 Pro at 48 kHz, 5 to 6 % with everything in use and RES at 10, four such keys 22 to 24 %; at rest 0.5 %. The filter alone takes 1.2 to 1.5 % at rest, 2 to 6 % with music and 8 to 10 % with noise of 15 V, more than the mixer can send. Taking the signal back from the FETs, as drawn, makes the filter about a fifth dearer with a saw than taking it after A14 and A16. Measured while other work ran on the Mac.
 - **Levels:** the 12 patches play their demo phrases at −18.2 to −17.7 LUFS, with true peaks of at most −1.8 dBTP.
 
 **Not done:** nobody has heard it, neither beside a real one nor by itself. It hasn't been tried in Logic.
