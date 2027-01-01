@@ -5,7 +5,7 @@
 Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/octave_circuit.py            all the tables but `wiring`
-  uv run scripts/octave_circuit.py NAME...    only these: rest, doubts (doubts_low: only those at a low BOOST), neck, fine, tested (small and loud)
+  uv run scripts/octave_circuit.py NAME...    only these: rest, doubts (doubts_low: only those at a low BOOST), peaks, neck, fine, tested (small and loud)
   uv run scripts/octave_circuit.py wiring     whether the circuit that the solver plays has the same parts at the same places as this one
 """
 import sys
@@ -14,17 +14,19 @@ import spice
 from spice import db, run, together
 
 POT, TONE, TONE_F = 250e3, 250e3, 22e-9
+# Q1's gain the wrong way round, which is how the maker's drawing has it: fitted to the four voltages on it
+BACK = 12
 # Saturation current, gain, gain the wrong way round; collector to base and base to emitter, farads
-def mpsa18(gain=850): return dict(IS=7.6e-14, BF=gain, BR=4), 1.7e-12, 9e-12
+def mpsa18(gain=850, back=BACK): return dict(IS=7.6e-14, BF=gain, BR=back), 1.7e-12, 9e-12
 def pnp(gain): return dict(IS=2e-14, BF=gain, BR=4), 4e-12, 10e-12
 DIODE = dict(IS=2e-7, N=1.3)
 # The transformer: turns of the whole centre-tapped winding for one of the other, henries and ohms of the other, ohms of the centre-tapped one
 DRAWN = dict(turns=3, henries=1, ohms=(180, 1600))
 XICON = dict(turns=1.725, henries=.3, ohms=(45, 65))
 
-def net(source="AC 1", boost=1, octave=1, guitar=1, tone=1, q1=None, q2=None, q3=None, diode=None, turns=3, henries=1, ohms=(180, 1600), leak=0, farads=0, load="500k", solved=0, bare=0, caps=1, early="", extra="", supply=-9, **parts):
+def net(source="AC 1", boost=1, octave=1, guitar=1, tone=1, q1=None, q2=None, q3=None, diode=None, turns=3, henries=1, ohms=(180, 1600), leak=0, farads=0, load="500k", solved=0, bare=0, caps=1, early="", extra="", supply=-9, forward=0, **parts):
     """`boost`: 0 to 1, what its pot lacks of its kilohm. `guitar`: what its volume pot lets through; `tone`: the share of the tone pot that is in. `octave`: whether the second
-    diode is connected. `leak`: the share of the coils' henries that they don't have in common. `bare`: a source with no ohms in place of the guitar."""
+    diode is connected. `leak`: the share of the coils' henries that they don't have in common. `bare`: a source with no ohms in place of the guitar. `forward`: Q1 the way round that the redraws have it, its emitter at R6 and not at R4."""
     one, two, three = q1 or mpsa18(), q2 or pnp(350), q3 or pnp(350)
     p = dict(C1="0.1u", C2="150p", R1="680k", R2="820k", R3="180k", C3="33u", R4="220k", R5="220", C4="1n", R6="1k", C5="100u", R7="47k", R8="22k", R9="470", C6="220u", R10="1.2k", C7="33u") | parts
     share = lambda x, whole: whole * min(max(x, 1e-4), 1 - 1e-4)
@@ -82,15 +84,15 @@ R1 b1 0 {p['R1']}
 R2 b1 h {p['R2']}
 R3 h vcc {p['R3']}
 C3 h 0 {p['C3']}
-Q1 c1 b1 e1 q1
-R4 c1 0 {p['R4']}
-R5 c1 s {p['R5']}
+Q1 {'d1 b1 f1' if forward else 'f1 b1 d1'} q1
+R4 d1 0 {p['R4']}
+R5 d1 s {p['R5']}
 C4 s 0 {p['C4']}
-R6 e1 f {p['R6']}
+R6 f1 f {p['R6']}
 C5 f w {p['C5']}
 Rb w 0 {1e3 * (1 - boost) + 1}
 R7 f c3 {p['R7']}
-Q2 vcc c1 b3 q2
+Q2 vcc d1 b3 q2
 R8 b3 0 {p['R8']}
 Q3 c3 b3 e3 q3
 R9 e3 0 {p['R9']}
@@ -102,8 +104,8 @@ D1 x o da
 Rs y y2 {1 if octave else '1g'}
 D2 y2 o da
 Rv o 0 {load}
-{small(1, one, 'c1', 'b1', 'e1')}
-{small(2, two, 'vcc', 'c1', 'b3')}
+{small(1, one, *(('d1', 'b1', 'f1') if forward else ('f1', 'b1', 'd1')))}
+{small(2, two, 'vcc', 'd1', 'b3')}
 {small(3, three, 'c3', 'b3', 'e3')}
 {extra}
 """
@@ -122,10 +124,10 @@ def tone(volts, hz, waves=8, wait=.4, steps=200, count=7, at="o", **changed):
     y = np.abs(np.fft.rfft(np.interp(at, d[:, 0], d[:, 1])))[[waves * k for k in range(count + 1)]] / 6000
     y[0] /= 2
     return y
-def bias(**k): return run(net(**k), "op", "v(b1) v(e1) v(c1) v(b3) v(e3) v(c3)")[0][1:]
-TRIES = {"as built": {}, "2N6519, gain 100": dict(q2=pnp(100), q3=pnp(100)), "MPS6519 250": dict(q2=pnp(250), q3=pnp(250)), "MPS6519 500": dict(q2=pnp(500), q3=pnp(500)), "MPSA18 500": dict(q1=mpsa18(500)), "MPSA18 1150": dict(q1=mpsa18(1150)), "9.4 V": dict(supply=-9.4)}
+def bias(**k): return run(net(**k), "op", "v(b1) v(f1) v(d1) v(b3) v(e3) v(c3)")[0][1:]
+TRIES = {"as built": {}, "2N6519, gain 100": dict(q2=pnp(100), q3=pnp(100)), "MPS6519 250": dict(q2=pnp(250), q3=pnp(250)), "MPS6519 500": dict(q2=pnp(500), q3=pnp(500)), "MPSA18 500": dict(q1=mpsa18(500)), "MPSA18 1150": dict(q1=mpsa18(1150)), "9.4 V": dict(supply=-9.4), "Q1 forward": dict(forward=1), "Q1 forward, 9.4 V": dict(forward=1, supply=-9.4)} | {f"Q1's gain backwards {b}": dict(q1=mpsa18(back=b)) for b in (4, 5.8, 8, 10, 14, 20)}
 def rest():
-    print("volts at rest: base, emitter and collector of Q1, base, emitter and collector of Q3")
+    print("volts at rest: base of Q1, its collector at R6 and emitter at R4, base, emitter and collector of Q3")
     print("  on the maker's drawing: -4.1 . -2.8 -2.2 -1.6 .")
     for (name, k), v in zip(TRIES.items(), together(lambda n: bias(**TRIES[n]), [(n,) for n in TRIES])): print(f"  {name}:", " ".join(f"{x:.3f}" for x in v))
 LOUD = [(110, .1), (330, .01), (330, .1), (330, .5), (1000, .1), (1000, .01)]
@@ -140,9 +142,22 @@ def harmonics(tries):
             print(f"     {hz} Hz {v} V: {y.max():.3f} V;", " ".join(f"{db(x / y.max()):.1f}" for x in y[:6]))
 DOUBTS = {"as built": {}, "boost 0": dict(boost=0), "a copy's transformer": XICON, "1:1.725 only": dict(turns=1.725), "0.3 H": dict(henries=.3), "0.5 H": dict(henries=.5), "4 H": dict(henries=4), "leaks 1 %": dict(leak=.01), "300 pF across": dict(farads=300e-12, leak=.01), "no ohms": dict(ohms=(1, 1)),
     "gain 100": dict(q2=pnp(100), q3=pnp(100)), "diode 2 uA": dict(diode=dict(IS=2e-6, N=1.3)), "diode 20 nA": dict(diode=dict(IS=2e-8, N=1.3)), "silicon diodes": dict(diode=dict(IS=2.5e-9, N=1.75)), "Early": dict(early="VAF=100"), "no capacitors": dict(caps=0), "load 250k": dict(load="250k"), "bare": dict(bare=1),
-    "boost 20 %, 1 H": dict(boost=.488), "boost 20 %, 0.3 H": dict(boost=.488, henries=.3), "boost 20 %, 4 H": dict(boost=.488, henries=4), "boost 20 %, a copy's transformer": dict(boost=.488, **XICON), "boost 20 %, gain 100": dict(boost=.488, q2=pnp(100), q3=pnp(100)), "boost 20 %, bare": dict(boost=.488, bare=1)}
+    "boost 20 %, 1 H": dict(boost=.488), "boost 20 %, 0.3 H": dict(boost=.488, henries=.3), "boost 20 %, 4 H": dict(boost=.488, henries=4), "boost 20 %, a copy's transformer": dict(boost=.488, **XICON), "boost 20 %, gain 100": dict(boost=.488, q2=pnp(100), q3=pnp(100)), "boost 20 %, bare": dict(boost=.488, bare=1),
+    "forward": dict(forward=1), "boost 20 %, forward": dict(boost=.488, forward=1), "gain backwards 5.8": dict(q1=mpsa18(back=5.8)), "boost 20 %, gain backwards 5.8": dict(boost=.488, q1=mpsa18(back=5.8)), "boost 20 %, gain backwards 20": dict(boost=.488, q1=mpsa18(back=20))}
+DOUBTS |= {f"boost 20 %, {h} H": dict(boost=.488, henries=h) for h in (.1, 3, 10)}
 def doubts(only=""): harmonics({k: v for k, v in DOUBTS.items() if only in k})
 def doubts_low(): doubts("boost 20 %")
+
+def peaks():
+    """What the ideal coil lets out, and how far Q1's junctions are pushed backwards: its sheet promises 6.5 V for the emitter's."""
+    jobs = [(hz, v, b, h) for b in (.488, 1) for h in (.1, .3, 1, 3) for hz, v in ((110, .1), (110, .5), (330, 1))]
+    jobs += [(hz, v, b, 1) for b in (.488, 1) for hz, v in ((110, 1), (110, 2), (110, 3))]
+    def most(hz, v, b, h):
+        end = .5
+        d = run(net(source=f"SIN(0 {v} {hz})", boost=b, henries=h), f"tran 10u {end} 0 10u", "v(o) v(c3) v(d1,b1) v(f1,b1)")
+        assert d[-1, 0] > end * .9999, "ngspice stopped on the way"
+        return d[:, 1].max(), d[:, 2].min(), d[:, 2].max(), d[:, 3].max(), d[:, 4].max()
+    for (hz, v, b, h), y in zip(jobs, together(most, jobs)): print(f"  {hz} Hz {v} V, boost {b}, {h} H: out {y[0]:.1f} V, Q3's collector {y[1]:.1f} to {y[2]:.1f}; backwards, Q1's emitter to its base {y[3]:.1f} V, its collector {y[4]:.1f}", flush=True)
 
 NECK = [(hz, tone, v) for tone in (1, .008, 1e-4) for v in (.3, .03) for hz in (82.4, 196, 330, 660, 1047)]
 def neck():
