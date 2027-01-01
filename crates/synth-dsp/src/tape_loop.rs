@@ -286,6 +286,8 @@ impl<const H: usize> Heads<H> {
         let length = 2 * half + 1;
         let row = length.next_multiple_of(LANES);
         let span = [path.slowest.ln(), (path.fastest / path.slowest).ln()];
+        // made here, and not when the sound first asks for it
+        LazyLock::force(&READ);
         let mut tables = vec![0.0f32; row * SPEEDS];
         for (i, row) in tables.chunks_exact_mut(row).enumerate() {
             filter(head, (span[0] + span[1] * i as f64 / (SPEEDS - 1) as f64).exp(), rate, &mut row[..length]);
