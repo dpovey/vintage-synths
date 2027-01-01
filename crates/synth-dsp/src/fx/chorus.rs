@@ -42,4 +42,8 @@ impl Effect for Pedal {
         self.chorus.clear();
         self.far_s = None;
     }
+    fn renew(&mut self) {
+        self.chorus.renew();
+        self.far_s = None;
+    }
 }

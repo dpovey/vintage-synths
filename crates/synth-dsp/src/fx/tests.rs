@@ -50,6 +50,26 @@ fn off_is_the_input_to_the_bit_before_and_after_being_on() {
     }
 }
 
+/// Whatever was played, and however the knobs were.
+#[test]
+fn after_a_reset_it_is_as_a_new_one() {
+    let x = &sounds(0.25)[0];
+    for info in every() {
+        let v = set(info, &[]);
+        let moved: Vec<f32> = info.knobs.iter().zip(&v).map(|(k, v)| if v - k.min < 0.5 * (k.max - k.min) { k.max } else { k.min }).collect();
+        let first = run(&mut Slot::new(info, SR), true, &v, x);
+        let mut s = Slot::new(info, SR);
+        run(&mut s, true, &moved, &x[..7001]);
+        run(&mut s, true, &v, &x[..3001]);
+        s.clear();
+        let again = run(&mut s, true, &v, x);
+        let off = (0..2).flat_map(|i| first[i].iter().zip(&again[i])).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+        println!("{}: {off:e}", info.name);
+        // what is solved in steps comes back to its rest only as near as it was to begin with
+        assert!(off < 1e-6, "{}: {off:e} off a new one's", info.name);
+    }
+}
+
 /// It breaks at a sample of 0.5, for good.
 struct Fragile(bool);
 impl Effect for Fragile {
