@@ -16,7 +16,7 @@ Not tried in Logic yet.
 - **GUITAR:** the volume knob of the guitar. Turned down, it brings the octave out, as a lower BOOST does.
 - **TONE:** the tone knob of the guitar. Turned down, high notes played softly get a clearer octave. For low notes it only takes off the edge.
 - **OCTAVE:** off, one of the two diodes that make the octave is disconnected. What is left is a fuzz with the note itself on top.
-- **NEWER / OLDER:** two pedals. NEWER is the Tycobrahe. OLDER is one that came to Tycobrahe for repair, and that its own was made after. Its BOOST goes down much further, so low notes and louder ones get a clear octave too. With BOOST all the way up the two sound nearly alike.
+- **NEWER / OLDER:** two pedals. NEWER is the Tycobrahe. OLDER is one that came to Tycobrahe for repair, and that its own was made after. Its BOOST goes down much further, so with BOOST low, soft and medium notes get a much clearer octave, low ones too. In notes played hard the octave goes under, as in NEWER. With BOOST all the way up the two sound nearly alike.
 - **ON** is the foot switch. Off, the sound goes through unchanged.
 
 **To get the octave:** play single notes high on the neck, with TONE down and BOOST at 20 % or less. If the track is loud, turn GUITAR down too.
@@ -25,7 +25,7 @@ Not tried in Logic yet.
 
 | | BOOST | GUITAR | TONE | VOLUME | OCTAVE |
 |---|---|---|---|---|---|
-| Octave lead: the octave is louder than the note, but for the lowest notes played hard | 0 % | 100 % | 0 % | 80 % | on |
+| Octave lead: play soft to medium, from the open A string up, and the octave is louder than the note. Played hard, the note is louder | 0 % | 100 % | 0 % | 80 % | on |
 | Fuzz with an octave that comes as a note dies away | 50 % | 100 % | 100 % | 70 % | on |
 
 **Things to know:**
@@ -39,7 +39,7 @@ The sound goes through the original's circuit, calculated part by part, with the
 
 - **How clear the octave is rests on a guess.** What transformer the original had isn't known. Ours has the number of turns that the drawing suggests, but its inductance is guessed, and that decides how clear the octave is for all but soft notes, also where the knobs start. For a note of medium loudness the octave is a little louder than the note with our guess; with a third of that inductance it would be clearly softer.
 - The first transistor is the wrong way round, as on the maker's drawing. Most copies have it the other way, which gives a clearer octave up high.
-- **OLDER is one pedal, as Tycobrahe drew it** when it was on the bench. Who owned it is told in three ways, and the pedal was thrown away. The drawing names no transistors, no diodes and no transformer, so those are the Tycobrahe's here too. How much its first transistor amplifies is worked out from the voltages written on the drawing.
+- **OLDER is one pedal, as Tycobrahe drew it** when it was on the bench. Who owned it is told in three ways, and the pedal was thrown away. The drawing names no transistors, no diodes and no transformer, so those are the Tycobrahe's here too. Its voltages can be explained by a first transistor that amplifies little, and that is what we took. A leaky transistor or an aged resistor explains them as well. Either would sound nearly the same with BOOST up to half, and brighter above that.
 - The original has two knobs, VOLUME and BOOST. OCTAVE is a change that builders make to it, and the switch between two pedals is ours. GUITAR and TONE stand for the guitar's own.
 - Ours is stereo, with one circuit for each side and the same knobs for both. The original is mono, so a wide sound stays wide here.
 - It doesn't hiss or hum by itself.

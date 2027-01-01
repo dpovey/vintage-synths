@@ -73,9 +73,9 @@ From ngspice, 0.4 s into a plain sine. So for these sines the tone knob helps hi
 |---|---|
 | A forum's member who traced three originals; an owner of Chicago Iron's reissue, who measured it | emitter at the 220 k |
 | Volts of copies with the emitter at the 1 k, turned to a supply below ground | the first base at −3.6, as ours would be. At 9.4 V General Guitar Gadgets' copy has 1.7 and 5.0 V at the third transistor's emitter and collector, and ngspice 1.73 and 4.97 |
-| The pedal that Tycobrahe traced, whose transistors were taken out and measured | emitter at the 1 k. But its first base was at −4.3, so that transistor amplified little too: about [8 times](#its-first-transistor) |
+| The pedal that Tycobrahe traced, whose transistors were taken out and measured | emitter at the 1 k. Its first base was at −4.3, which a transistor that amplifies 8 times would explain, [and other things too](#its-first-transistor) |
 
-So the two drawings disagree about the arrow, and their volts say the same of both pedals: a first transistor that amplifies little.
+So the two drawings disagree about the arrow. In both pedals the first base is lower than an ordinary transistor would leave it, if nothing else is amiss.
 
 **The gain backwards is fitted.** No data sheet has it. From 10 to 20 all four volts are within 0.2 V, and the first base, which depends on it most, asks for 11 to 12. National's model of the type has 5.8, which would put that base at −4.47.
 
@@ -140,7 +140,7 @@ WC6W writes that a member of Jeff Beck's crew brought it, in a flimsy metal case
 
 All the other values are the same.
 
-**What you hear of it is BOOST.** Turned down, it leaves more ohms in the way, so the sound is amplified less and the octave is clearer. All the way up, the two are nearly one pedal. From ngspice, in volts of all that comes out and the octave against the note:
+**What you hear of it is BOOST.** Turned down, it leaves more ohms in the way, so the sound is amplified less and the octave is clearer. That holds for soft and medium notes; in loud ones the octave goes under in both. All the way up, the two are nearly one pedal. From ngspice, in volts of all that comes out and the octave against the note:
 
 | BOOST | | 330 Hz, 30 mV | 330 Hz, 0.1 V | 330 Hz, 0.3 V | 1 kHz, 0.1 V |
 |---|---|---|---|---|---|
@@ -152,6 +152,25 @@ All the other values are the same.
 | | the older one | 1.11 V, +42 | 1.86 V, +3 | 2.19 V, −11 | 1.47 V, 0 |
 | full | Tycobrahe's | 2.00 V, −4 | 2.14 V, −11 | 2.21 V, −13 | 1.56 V, −7 |
 | | the older one | 2.10 V, −6 | 2.23 V, −12 | 2.34 V, −12 | 1.66 V, −7 |
+
+**How clear the octave is falls fast as a note gets louder.** 330 Hz with BOOST at 20 %, the octave against the note:
+
+| | 0.1 V | 0.15 V | 0.2 V | 0.3 V | 0.5 V | 1 V |
+|---|---|---|---|---|---|---|
+| Tycobrahe's | +3 dB | −3 | −7 | −11 | −12 | −10 |
+| the older one | +44 | +19 | +10 | +2 | −6 | −11 |
+
+**The +44 also needs a perfect transformer.** Its two halves are exactly alike here. With their turns 1 % apart it is +35 dB, at 3 % +28 and at 10 % +18. In all of these the octave is far louder than the note, so the other large figures say no more than that either.
+
+**With BOOST and TONE at 0,** the manual's first setting, the older one's octave against the note:
+
+| | 82 Hz | 110 Hz | 196 Hz | 330 Hz | 660 Hz | 1,046 Hz |
+|---|---|---|---|---|---|---|
+| 0.1 V | +8 dB | +14 | +43 | +48 | +45 | +55 |
+| 0.2 V | +2 | +4 | +10 | +13 | +11 | +47 |
+| 0.3 V | −1 | +1 | +3 | +5 | +3 | +38 |
+| 0.5 V | −4 | −4 | −3 | −1 | −3 | +11 |
+| 1 V | −12 | −12 | −11 | −8 | −4 | −1 |
 
 **The levels aren't matched,** because loud notes need no matching: from BOOST at 20 % up, a note of 0.3 V is as loud from both within 1 dB. Softer ones come out of the older pedal up to 12 dB softer at the same BOOST. That is its own doing: it has more room before it clips. The plucked string and the lead guitar of the demo come out 2 dB softer where the knobs start.
 
@@ -168,9 +187,11 @@ The tracing was read twice, the second time from pieces enlarged six times, and 
 | Third base | −3.0, and something struck out beside it | the struck one | the same |
 | Third emitter | −1.3 or −2.3, written over | −1.3 | −2.3 would be 4.9 mA through its 470 Ω, and so −3.1 at the collector, where −5.3 is written |
 | The small capacitor at the first collector | 1000 pF, over something blotted out | 1 nF | Tycobrahe's has the same |
+| The third collector | written over something that can't be read | −5.3 | the resistors give −5.42, and the −4.8 at the feedback goes with it |
+| Which lead of the first transistor is the emitter | the upper one, to the 1 k, is thin and ends in a clear arrow. The lower one, to the 220 k, is thickened and ends in a block like an arrow | the upper one | not certain. At the other two transistors the blotted lead is the one that was replaced and the clear arrow the later one. At a gain of 8 it makes 0.5 dB at most |
 | The second and third transistor's upper leads | arrows, blotted out | collectors | an open arrow is drawn at each lower lead instead. WC6W says that the changes are from measuring them |
 
-Three of the volts stand there twice, 1 V apart, one over the other. Only the lower three go together with the other volts and the resistors:
+Four of the volts are written over. In three of them both figures can be read, 1 V apart. Only the lower three go together with the other volts and the resistors:
 
 | Volts at | The tracing | Ours | With an ordinary first transistor, gain 850 |
 |---|---|---|---|
@@ -184,7 +205,22 @@ Three of the volts stand there twice, 1 V apart, one over the other. Only the lo
 
 #### Its first transistor
 
-**Its gain is fitted to those volts: 8.** A base at −4.3 draws 1.6 µA more than the resistors there give by themselves, and only about eight times that flows at the collector. Why, the drawing doesn't say: a poor transistor, or one put in the wrong way round after all. For the sound it is the same. Its emitter at the 1 k with a gain of 8, or at the 220 k with a gain backwards of 8, differ by 0.5 dB at most at any frequency or loudness tried. We have it as drawn.
+**We gave it a gain of 8, which is one explanation of those volts, not the only one.** A base at −4.3 takes more current than an ordinary transistor would draw. The drawing doesn't say where it goes. These fit equally well:
+
+| | First base | First collector | Third collector |
+|---|---|---|---|
+| The tracing | −4.3 | −2.6 | −5.3 |
+| Gain 8, as built | −4.27 | −2.64 | −5.42 |
+| Gain 850, and a leak of 300 k from base to emitter | −4.31 | −2.63 | −5.46 |
+| Gain 850, and the 680 k aged to 910 k | −4.29 | −2.66 | −5.38 |
+| Gain 6, and a meter of 10 MΩ that loads the base while it is read | −4.29 | −2.62 | −5.47 |
+
+What the leaky and the aged one would sound like, against ours; the two are within 2 dB of each other:
+
+- **BOOST up to half:** small sounds within 1.5 dB to 8 kHz. At 20 % and 0.1 V the octave of 1 kHz would be clearer, +41 to +42 dB and not +35, and a note of 330 Hz at 0.3 V about 2 dB softer.
+- **BOOST full:** brighter. Small sounds are 2 to 3 dB louder at 1 kHz, 6 to 7 at 2 kHz and 10 to 12 at 3 to 4 kHz.
+
+**Which way round it is** matters little at such a gain. Its emitter at the 1 k with a gain of 8, or at the 220 k with a gain backwards of 8, differ by 0.5 dB at most at any frequency or loudness tried. We have it as drawn.
 
 With a gain of 850 instead, as a copy with a new transistor would have, the treble is louder with BOOST full, by 9 dB at 2 kHz and 14 at 4, and the octave is clearer: +47 dB and not +35 at 1 kHz with BOOST at 20 %.
 

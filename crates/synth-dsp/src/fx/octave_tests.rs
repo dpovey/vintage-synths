@@ -35,7 +35,8 @@ fn it_rests_where_the_makers_did() {
 }
 
 /// On the tracing of the older pedal stand more: -4.3 V at the first base, -4.8 behind its emitter, and -5.3 at the last collector. Three more are written over, and can be read as
-/// -2.6 or -3.6, as -3.0 or something else, and as -1.3 or -2.3. Only the lower ones fit the resistors beside them, and all of it only if the first transistor amplifies little.
+/// -2.6 or -3.6, as -3.0 or something else, and as -1.3 or -2.3. Only the lower ones fit the resistors beside them, and with an ordinary first transistor and nothing else amiss the
+/// first base doesn't. One that amplifies little is what we took; a leaky one or an aged resistor would fit as well: `notes/fuzz-ty75.md` has what each would sound like.
 #[test]
 fn the_older_one_rests_where_its_tracing_says() {
     let v = Path::at_rest(OLDER);
@@ -355,6 +356,69 @@ fn the_other_circuit_comes_without_a_click() {
                 assert!(r.now == to && r.next.is_none() && rms(&ends) - rms(&fresh[24_000..]) < -60.0);
             }
         }
+    }
+}
+/// How far `x` is from `y` from 0.3 s on, in dB of `y`. By then the filters that both circuits share have forgotten what was before: they do so by 30 dB and more in each tenth of a second.
+fn apart(x: &[f32], y: &[f32]) -> f64 {
+    let off: Vec<f32> = x.iter().zip(y).skip(14400).map(|(a, b)| a - b).collect();
+    rms(&off) - rms(&y[14400..])
+}
+/// There, back and there again, and there again after a rest: it always comes from rest, however loud it was played the last time.
+#[test]
+fn the_other_circuit_forgets_the_last_time() {
+    let (v, loud, soft) = ([1.0, 0.2, 1.0, 1.0, 1.0], sine(48e3, 110.0, 1.0, 0.5), sine(48e3, 330.0, 0.05, 0.5));
+    for c in 0..CIRCUITS {
+        let other = 1 - c;
+        let fresh = through(&mut Octave::new(48e3), c, v, &soft);
+        for wakes in [false, true] {
+            let mut r = Octave::new(48e3);
+            for at in [other, c, other] { through(&mut r, at, v, &loud); }
+            if wakes { r.wake() }
+            let off = apart(&through(&mut r, c, v, &soft), &fresh);
+            println!("circuit {c}, after a rest {wakes}: {off:.1} dB from a fresh one");
+            assert!(off < -60.0 && r.now == c);
+        }
+    }
+}
+/// A knob that turns as the switch does: until the other circuit has run in, the one that played is heard as if nothing came, to the bit, and the other follows the knob too.
+#[test]
+fn a_knob_may_turn_through_the_change() {
+    let tone = sine(48e3, 330.0, 0.1, 1.0);
+    // a short way is at its end before the change is, and then nothing would put right what was missed
+    for (from, to) in [(0.5, 0.5), (0.5, 0.55), (0.2, 0.8)] {
+        for c in 0..CIRCUITS {
+            let [a, b] = [from, to].map(|boost| [1.0, boost, 1.0, 1.0, 1.0]);
+            let [mut r, mut stays, mut alone] = [1 - c, 1 - c, c].map(|c| { let mut r = Octave::new(48e3); through(&mut r, c, a, &[0.0]); r });
+            let (y, stays, alone) = (through(&mut r, c, b, &tone), through(&mut stays, 1 - c, b, &tone), through(&mut alone, c, b, &tone));
+            let along = (ALONG_S * 48e3) as usize;
+            // each 10 ms of the first 100
+            let level = |x: &[f32]| -> Vec<f64> { x[..4800].chunks(480).map(rms).collect() };
+            let over = level(&y).iter().zip(level(&stays)).zip(level(&alone)).fold(f64::MIN, |m, ((y, a), b)| m.max(y - a.max(b)));
+            println!("to circuit {c}, boost {from} to {to}: {:.1} dB from one that played alone; in the first 100 ms at most {over:+.1} dB over the louder of the two", apart(&y, &alone));
+            assert!(y[..along] == stays[..along] && y[..4800] != stays[..4800] && over < 1.0 && apart(&y, &alone) < -60.0);
+        }
+    }
+}
+/// A rest drops a change that is under way: what the switch says then is heard at once.
+#[test]
+fn a_rest_ends_a_change() {
+    let (v, tone, short) = ([1.0, 0.2, 1.0, 1.0, 1.0], sine(48e3, 330.0, 0.1, 0.5), sine(48e3, 330.0, 0.1, 0.02));
+    for c in 0..CIRCUITS {
+        // turned back during the rest: as if it had never been turned. Otherwise the other one, from rest
+        let [mut back, mut never, mut on] = [1 - c, c, 1 - c].map(|next| {
+            let mut r = Octave::new(48e3);
+            through(&mut r, c, v, &tone);
+            through(&mut r, next, v, &short);
+            assert!(r.now == c && r.next.is_some() == (next != c));
+            r.wake();
+            r
+        });
+        assert!(through(&mut back, c, v, &tone) == through(&mut never, c, v, &tone));
+        let first = through(&mut on, 1 - c, v, &tone[..1]);
+        assert!(on.now == 1 - c && on.next.is_none() && first[0].is_finite());
+        let (y, fresh) = (through(&mut on, 1 - c, v, &tone[1..]), through(&mut Octave::new(48e3), 1 - c, v, &tone));
+        println!("from circuit {c}: {:.1} dB from a fresh one", apart(&y, &fresh[1..]));
+        assert!(apart(&y, &fresh[1..]) < -60.0);
     }
 }
 /// The switch jumps about with the knobs and noise far too loud, also before a change is done: it always finds an answer, and ends at the one asked for.

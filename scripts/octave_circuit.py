@@ -6,7 +6,7 @@ Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/octave_circuit.py            all the tables but `wiring`
   uv run scripts/octave_circuit.py NAME...    only these: rest, doubts (doubts_low: only those at a low BOOST), peaks, neck, fine, tested (small and loud);
-                                              traced_rest, traced_beside and traced_tested for the older pedal
+                                              traced_rest, traced_beside, traced_octave and traced_tested for the older pedal
   uv run scripts/octave_circuit.py wiring     whether the circuit that the solver plays has the same parts at the same places as this one
 """
 import sys
@@ -47,8 +47,8 @@ Ct t 0 {TONE_F}
 Rg1 top j {share(1 - guitar, POT)}
 Rg2 j 0 {share(guitar, POT)}
 Ccable j 0 500p"""
-def coils(turns, henries, ohms, leak, farads, solved):
-    """The transformer, from `p` to `x` and `y`."""
+def coils(turns, henries, ohms, leak, farads, solved, apart=0):
+    """The transformer, from `p` to `x` and `y`. `apart`: by what share the turns of the two halves differ."""
     half = henries * (turns / 2) ** 2
     k = 1 - leak / 2
     # coils that share all of their field, as the solver has them: one coil, and sources behind ohms, which are symmetric and so can be resistors, some of them below zero
@@ -63,8 +63,8 @@ Rmy m y {-1 / (n * g)}
 Ry y 0 {1 / (g + n * g)}"""
     return f"""Rw p p1 {ohms[0]}
 L1 p1 0 {henries}
-L2 x1 0 {half}
-L3 0 y1 {half}
+L2 x1 0 {half * (1 + apart / 2) ** 2}
+L3 0 y1 {half * (1 - apart / 2) ** 2}
 K12 L1 L2 {k}
 K13 L1 L3 {k}
 K23 L2 L3 {k}
@@ -72,7 +72,7 @@ Rx x1 x {ohms[1] / 2}
 Ry y1 y {ohms[1] / 2}
 {f"Cx x y {farads}" if farads else ""}"""
 def small_ones(i, m, c, b, e): return f"Ccb{i} {c} {b} {m[1]}\nCbe{i} {b} {e} {m[2]}"
-def older(source="AC 1", boost=1, octave=1, guitar=1, tone=1, q1=None, q2=None, q3=None, diode=None, turns=3, henries=1, ohms=(180, 1600), leak=0, farads=0, load="400k", solved=0, bare=0, caps=1, supply=-9, backwards=0, **parts):
+def older(source="AC 1", boost=1, octave=1, guitar=1, tone=1, q1=None, q2=None, q3=None, diode=None, turns=3, henries=1, ohms=(180, 1600), leak=0, farads=0, load="400k", solved=0, bare=0, caps=1, supply=-9, backwards=0, apart=0, extra="", **parts):
     """The pedal that came to Tycobrahe for repair, typed from its tracing and not from circuits/fuzzty75/traced.txt. Values as in `net`; `backwards`: its first transistor the way
     round that Tycobrahe's own has it. The tracing has no types and no numbers at the transformer, so those are Tycobrahe's."""
     one, two, three = q1 or mpsa18(LOW, 4), q2 or pnp(350), q3 or pnp(350)
@@ -108,12 +108,13 @@ Cq e3 0 {p['Cq']}
 Rr e3 0 {p['Rr']}
 Rk c3 vcc {p['Rk']}
 Cp c3 p {p['Cp']}
-{coils(turns, henries, ohms, leak, farads, solved)}
+{coils(turns, henries, ohms, leak, farads, solved, apart)}
 D1 x o da
 Rsw y y2 {1 if octave else '1g'}
 D2 y2 o da
 Rv o 0 {load}
 {chr(10).join([small_ones(1, one, *q), small_ones(2, two, 'vcc', 'c1', 'b3'), small_ones(3, three, 'c3', 'b3', 'e3')]) if caps else ""}
+{extra}
 """
 
 def net(source="AC 1", boost=1, octave=1, guitar=1, tone=1, q1=None, q2=None, q3=None, diode=None, turns=3, henries=1, ohms=(180, 1600), leak=0, farads=0, load="500k", solved=0, bare=0, caps=1, early="", extra="", supply=-9, forward=0, **parts):
@@ -235,7 +236,8 @@ def loud(make=net):
 def tested(): small(); loud()
 def traced_tested(): small(older); loud(older)
 NODES = "v(h) v(b1) v(e1) v(f) v(c1) v(b3) v(e3) v(c3)"
-FIRSTS = {"gain 8, as built": {}, "gain 850": dict(q1=mpsa18(850, 4)), "gain 12": dict(q1=mpsa18(12, 4)), "gain 6": dict(q1=mpsa18(6, 4)), "the other way round, gain backwards 8": dict(q1=mpsa18(850, 8), backwards=1), "Q2 and Q3 100": dict(q2=pnp(100), q3=pnp(100)), "190 k": dict(Rs="190k")}
+FIRSTS = {"gain 8, as built": {}, "gain 850": dict(q1=mpsa18(850, 4)), "gain 12": dict(q1=mpsa18(12, 4)), "gain 6": dict(q1=mpsa18(6, 4)), "the other way round, gain backwards 8": dict(q1=mpsa18(850, 8), backwards=1), "gain 850, 300 k from base to emitter": dict(q1=mpsa18(850, 4), extra="Rleak b1 e1 300k"), "gain 850, the 680 k aged to 910 k": dict(q1=mpsa18(850, 4), Rb="910k"),
+    "gain 6, with a meter of 10 M at the base": dict(q1=mpsa18(6, 4), extra="Rmeter b1 0 10meg"), "gain 8, with that meter": dict(extra="Rmeter b1 0 10meg"), "Q2 and Q3 100": dict(q2=pnp(100), q3=pnp(100)), "190 k": dict(Rs="190k")}
 def traced_rest():
     print("volts at rest, behind R3, base, emitter, feedback, Q1's collector, Q3's base, emitter and collector\n  on the tracing: -8 -4.3 -4.? -4.8 -2.6 or -3.6, ? or -3.0, -1.3 or -2.3, -5.3")
     for n, k in FIRSTS.items(): print(f"  {n}:", " ".join(f"{x:.2f}" for x in run(older(**k), "op", NODES)[0][1:]))
@@ -250,6 +252,16 @@ def traced_beside():
     print("dB at", HERTZ, "Hz; then", tones)
     for n in tries:
         for b in BOOSTS: print(f"  {n}, boost {b}:", " ".join(f"{x:.1f}" for x in got[n, b, None]), "|", "  ".join(f"{np.sqrt((y[1:] ** 2).sum() / 2):.2f} V {db(y[2] / y[1]):+.1f} dB" for y in (got[n, b, t] for t in tones)), flush=True)
+def traced_octave():
+    """How far the octave stands over the note: as the sound gets louder, as the transformer's halves differ, and up the neck with BOOST and TONE at 0, the manual's first setting."""
+    jobs = [("BOOST 20 %, 330 Hz", v, dict(hz=330, boost=.488, make=m)) for m in (net, older) for v in (.1, .15, .2, .3, .5, 1)]
+    jobs += [(f"halves {a:.0%} apart", .1, dict(hz=330, boost=.488, make=older, apart=a)) for a in (.01, .03, .1)]
+    jobs += [(f"BOOST 0, TONE 0, {hz} Hz", v, dict(hz=hz, boost=0, tone=1e-4, make=older)) for v in (.1, .2, .3, .5, 1) for hz in (82.4, 110, 196, 330, 660, 1046)]
+    def over(name, volts, k):
+        k = dict(k); hz, make, pot = k.pop("hz"), k.pop("make"), k.pop("tone", 1)
+        y = tone(volts, hz, make=lambda **j: make(tone=pot, **j), **k)
+        return db(y[2] / y[1])
+    for (name, v, k), x in zip(jobs, together(over, jobs)): print(f"  {'older' if k['make'] is older else 'Tycobrahe'}, {name}, {v} V: {x:+.1f} dB", flush=True)
 # the solver's netlist has no way to follow the sound with a current, so what makes up for the pots and the cable is left out of both
 def without_currents(text): return text.replace(f"I=V(in)/{POT:.0f}", "I=0").replace("Cas in as 500p\nVas as 0 0\nFcable 0 top Vas 1\n", "").replace(f"Rat in at {TONE:.0f}\nCat at au {TONE_F}\nVau au 0 0\nFtone 0 top Vau 1\n", "")
 def wiring():
@@ -260,4 +272,4 @@ def wiring():
 WIPER = {net: .501, older: .5002}
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["rest", "doubts", "neck", "fine", "tested", "traced_rest", "traced_beside", "traced_tested"]: globals()[name]()
+    for name in sys.argv[1:] or ["rest", "doubts", "neck", "fine", "tested", "traced_rest", "traced_beside", "traced_octave", "traced_tested"]: globals()[name]()
