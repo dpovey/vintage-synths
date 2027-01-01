@@ -42,8 +42,9 @@ const MOTOR: Motor = Motor { lag_s: 0.15, up: 0.085, down: 0.070 };
 /// The tape's volume for a volt at the recording head, and the trimmers of the three heads: see `the_levels_are_those_of_the_service_notes`.
 const ONTO_TAPE: f32 = 0.64;
 const PLAYED: f32 = 2.357;
-/// How loud a head is when as many play together, as they share one resistor network.
-const SHARED: [f32; 4] = [1.0, 1.0, 0.674, 0.509];
+/// How loud a head is when as many play together, as they share one resistor network: each gives through 84 k with its trimmer in the middle and has 330 k to ground before its
+/// switch (R100, R106, R114), and behind the switches are 330 k and twice 220 k.
+const SHARED: [f32; 4] = [1.0, 1.0, 0.644, 0.475];
 /// What the spring and its two transducers leave of the sound.
 const SPRING: f32 = 0.00195;
 

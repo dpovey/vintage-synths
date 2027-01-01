@@ -4,7 +4,7 @@ use Echo-R77 aufx:Er77
 for SUB in aufx:Er77 aufx1:Er77 aufx11:Er77; do
   through '*peak 0.0000 *' set Direct=0 set 'Single Delay=1' tone 440 .2 run .2 run .1
   through '*peak 0.09* *' set Direct=0 set 'Single Delay=1' tone 440 .2 run .4 run .2
-  through '*peak 0.[12]* *' set Echo=0 tone 440 .2 run .5 run .5
+  through '*peak 0.(199|200)* *' set Echo=0 tone 440 .2 run .5 run .5
   through '*peak 0.0000 *' set 'Single Delay=1' tone 440 .2 run .5 tone 0 0 run 1 run .5
 done
 SUB=aufx11:Er77; through '*L-R 0.0000 *' set Chorus=1 set 'Reverb Volume=.5' tone 440 .2 run .5 run 1
@@ -22,10 +22,10 @@ tail_is '<1000->.*' set 'Sound On Sound=1'
 comes() { local want="$1"; shift; local a=() i; for ((i = 0; i < 40; i++)); do a+=(run .02133); done
   local got=$(host set Direct=0 set 'Single Delay=1' "$@" tone 440 .3 $a | sed -n 's/^run 0.02.*peak \([^ ]*\).*/\1/p' | awk '$1 > 0.02 {print NR; exit}')
   [[ $got == ${~want} ]] && echo "ok   comes back in step $got" || { echo "FAIL wanted step $want, got $got"; exit 1; }; }
-comes 1[56]                                                # 320 ms
-comes 1[01] set 'Repeat Time=0'                            # 210 ms
-comes 1[23] set Sync=6 tempo 120                           # an eighth, 250 ms, from the third head
-comes 1[23] set Sync=6 set Mode=1 tempo 120                # and from the second
+comes '1[56]'                                              # 320 ms
+comes '1[01]' set 'Repeat Time=0'                            # 210 ms
+comes '1[23]' set Sync=6 tempo 120                           # an eighth, 250 ms, from the third head
+comes '1[23]' set Sync=6 set Mode=1 tempo 120                # and from the second
 # the same sound each time, as Logic renders it ahead and live
 same() { local d=target/check/echor77; mkdir -p $d; host "$@" raw $d/1 >/dev/null; host offline 1 "$@" raw $d/2 >/dev/null; cmp -s $d/1 $d/2 && [[ -s $d/1 ]] && echo "ok   the same twice" || { echo "FAIL not the same twice"; exit 1; }; }
 same set Chorus=1 set 'Reverb Volume=.5' set Wear=1 set Mode=5 tone 440 .3 run .3 tone 0 0 run 2

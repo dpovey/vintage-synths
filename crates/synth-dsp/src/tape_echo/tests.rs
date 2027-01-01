@@ -157,9 +157,21 @@ fn the_levels_are_those_of_the_service_notes() {
     assert!((chorus - db(65.0 / 88.0)).abs() < 2.0);
 }
 
-/// The service notes set VR18 so that the first head alone runs away by itself from 6 to 7 of INTENSITY's ten on.
+/// Adjustment 2-8 of the service notes sets VR18 so that with MODE at 1 and INTENSITY at the drawing's point A, 7.4 of its ten, it oscillates by itself, as loud as the direct
+/// sound. How loud it gets is up to the tape's overload, which no source gives: so this speaks for the one we assume.
 #[test]
-fn it_runs_away_by_itself_from_six_or_seven_on() {
+fn it_oscillates_as_loud_as_the_direct_sound_at_point_a() {
+    let rate = 48_000.0;
+    let mut noise = Noise::new(5);
+    let hiss: Vec<f32> = (0..20 * 48_000).map(|i| if i < 4800 { 0.5 * VU * noise.next() } else { 0.0 }).collect();
+    let y = &play(&Settings { intensity: 0.74, single: false, mode: Mode::One, ..ONE }, rate, &hiss, 512)[0];
+    let [before, last] = [12, 16].map(|t| db((rms(&y[t * 48_000..(t + 4) * 48_000]) / 0.2) as f64));
+    println!("{last:.2} dB against the direct sound at 0 VU, 4 s before {before:.2}");
+    assert!(last.abs() < 1.0 && (last - before).abs() < 0.1);
+}
+/// Where it starts to, and that `tail_s` is right to say that it ends by itself below that.
+#[test]
+fn it_runs_away_by_itself_from_two_thirds_on() {
     let rate = 48_000.0;
     let mut noise = Noise::new(5);
     let hiss: Vec<f32> = (0..10 * 48_000).map(|i| if i < 4800 { 0.1 * VU * noise.next() } else { 0.0 }).collect();
@@ -370,5 +382,51 @@ fn what_folds_back_is_soft() {
         let off = folded.map(|f| db(at(f) / tone));
         println!("{rate} Hz: folded to {folded:.0?} Hz at {off:.1?} dB");
         assert!(off.iter().all(|x| *x < -40.0));
+    }
+}
+/// The fastest and the slowest that the motor is asked to run over four seconds, as a share either way.
+fn sway(s: Settings) -> f32 {
+    let (mut it, mut times) = (TapeEcho::new(48_000.0), vec![]);
+    for _ in 0..800 { again(&mut it, &s, &[0.0; 256], 256); times.push(it.reading()[2]); }
+    let (least, most) = times.iter().fold((f32::MAX, 0.0f32), |(a, b), t| (a.min(*t), b.max(*t)));
+    0.5 * (most / least - 1.0)
+}
+/// IC11b sways the motor always, by what is left of 0.23 % behind its lag. The chorus does much more, but Q14 stops it as long as there are repeats or sound on sound.
+#[test]
+fn the_motor_sways_a_little_and_with_the_chorus_only_for_a_single_delay() {
+    let fast = Settings { mode: Mode::One, chorus: true, chorus_rate: 1.0, ..ONE };
+    let [plain, deep, repeats, again] = [ONE, fast, Settings { single: false, ..fast }, Settings { sound_on_sound: true, ..fast }].map(sway);
+    println!("plain {:.3} %, chorus with a single delay {:.3} %, with repeats {:.3} %, with sound on sound {:.3} %", plain * 100.0, deep * 100.0, repeats * 100.0, again * 100.0);
+    assert!([plain, repeats, again].iter().all(|x| (0.0008..0.0025).contains(x)) && deep > 0.005);
+}
+/// With hardly a sound the gates shut the effects' treble out, and with a sound they let it through.
+#[test]
+fn the_noise_gates_shut_in_silence() {
+    let rate = 48_000.0;
+    let level = |high: f32| { let y = &play(&ONE, rate, &sine(3000.0, high, 1.5, rate), 512)[0]; db((rms(&y[48_000..]) / high) as f64) };
+    let (loud, soft) = (level(0.3 * VU), level(1e-5));
+    println!("3 kHz: {loud:.1} dB, and {soft:.1} when it is as soft as noise");
+    assert!(loud - soft > 8.0);
+}
+/// A low note while each switch is thrown to and fro: from one sample to the next it goes no further than a switch that glides lets it.
+#[test]
+fn switches_glide() {
+    let rate = 48_000.0;
+    let on = Settings { direct: true, chorus: true, single: false, intensity: 0.3, mode: Mode::One, reverb: 0.5, ..ONE };
+    let thrown: [(&str, Settings); 6] = [
+        ("DIRECT", Settings { direct: false, ..on }), ("CHORUS", Settings { chorus: false, ..on }), ("ECHO", Settings { echo: false, ..on }),
+        ("SINGLE DELAY", Settings { single: true, ..on }), ("MODE", Settings { mode: Mode::Three, ..on }), ("OUTPUTS", Settings { split: true, ..on }),
+    ];
+    for (name, off) in thrown {
+        let (mut it, sound) = (TapeEcho::new(rate), sine(100.0, VU, 3.0, rate));
+        let mut steepest = [0.0f32; 2];
+        let mut was = 0.0;
+        for (i, x) in sound.chunks(1111).enumerate() {
+            // the first second without, to compare
+            let y = &again(&mut it, if i > 43 && i % 2 == 1 { &off } else { &on }, x, 1111)[0];
+            for y in y { let s = &mut steepest[(i > 43) as usize]; if i > 20 { *s = s.max((y - was).abs()) } was = *y; }
+        }
+        println!("{name}: {:.4} of 0 VU a sample, and {:.4} while it is thrown", steepest[0] / VU, steepest[1] / VU);
+        assert!(steepest[1] < 0.06 * VU);
     }
 }
