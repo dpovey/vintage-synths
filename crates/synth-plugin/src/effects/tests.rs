@@ -56,6 +56,23 @@ fn all_off_by_default_and_a_note_alone_changes_nothing() {
     assert_eq!(v[STARTS.1], 0.0, "the time knob sets the time");
 }
 
+/// While a synth or another plug-in sends what isn't a number, and after it, the board plays as if that were silence: with each effect, and with all.
+#[test]
+fn bad_samples_do_not_get_through_the_board() {
+    let on = |only: Option<usize>| { let mut v = values(&[]); for e in 0..ALL.len() { v[first(e)] = only.is_none_or(|o| o == e) as u8 as f32 } v };
+    for only in (0..ALL.len()).map(Some).chain([None]) {
+        let play = |odd: [f32; 4]| {
+            let mut chain = Chain::new(SR);
+            let mut l: Vec<f32> = (0..9600).map(|i| 0.3 * (i as f32 * 0.05).sin()).collect();
+            for (x, odd) in l[2000..4000].iter_mut().zip(odd.into_iter().cycle()) { *x = odd }
+            let mut r = l.clone();
+            for (l, r) in l.chunks_mut(100).zip(r.chunks_mut(100)) { chain.process(&on(only), 120.0, l, r) }
+            [l, r]
+        };
+        assert!(play([f32::NAN, f32::INFINITY, -1e30, f32::NEG_INFINITY]) == play([0.0; 4]), "{}", only.map_or("all", |e| ALL[e].name));
+    }
+}
+
 #[test]
 fn a_note_sets_the_echos_time_from_the_tempo_and_free_leaves_it_to_the_knob() {
     let at = |note: &str, tempo| {
@@ -84,6 +101,24 @@ fn the_compressor_shows_how_much_it_turns_down() {
     assert!((chain.shows()[0] - 30.0).abs() < 0.1, "{}", chain.shows()[0]);
 }
 
+/// Every level of the EQ and the compressor at its top would be 36 dB over full scale and more.
+#[test]
+fn no_setting_is_far_louder_than_full_scale_and_usual_sounds_pass_to_the_bit() {
+    let loud = values(&[("fx_eq", 1.0), ("fx_eq_bass", 12.0), ("fx_eq_treble", 12.0), ("fx_eq_level", 6.0), ("fx_comp", 1.0), ("fx_comp_ratio", 0.0), ("fx_comp_level", 20.0)]);
+    let peak = |x: &[f32]| x.iter().fold(0.0, |m: f32, x| if x.is_finite() { m.max(x.abs()) } else { f32::INFINITY });
+    let got = peak(&beep(&loud, 0.1, |_| 120.0).0);
+    assert!(got > CLEAN && got <= SUPPLY, "{got}");
+
+    // the compressor at 1:1 and 0 dB is a wire, so what differs is the bound
+    let wire = values(&[("fx_comp", 1.0), ("fx_comp_ratio", 0.0), ("fx_comp_level", 0.0)]);
+    for (v, height, same) in [(&wire, 3.99, true), (&wire, 4.5, false), (&values(&[]), 20.0, true)] {
+        let x: Vec<f32> = (0..4800).map(|i| height * (i as f32 * 0.05).sin()).collect();
+        let (mut l, mut r) = (x.clone(), x.clone());
+        Chain::new(SR).process(v, 120.0, &mut l, &mut r);
+        assert!(l == r && (l == x) == same, "{height}");
+    }
+}
+
 #[test]
 fn ratios_read_as_on_the_unit_and_can_be_typed() {
     for (s, text) in [(0.0, "1.0:1"), (0.5, "2.0:1"), (0.75, "4.0:1"), (0.95, "20:1"), (1.0, "∞:1")] {
@@ -91,4 +126,27 @@ fn ratios_read_as_on_the_unit_and_can_be_typed() {
         assert!((share(text).unwrap() - s).abs() < 1e-3, "{text}");
     }
     assert_eq!((share("4"), share("inf"), share("0.5"), share("x")), (Some(0.75), Some(1.0), None, None));
+}
+
+/// After the host's reset a song that is rendered again sounds the same, with any pedal on and with all of them.
+#[test]
+fn a_cleared_board_is_as_new() {
+    let switches: Vec<&str> = ALL.iter().map(|e| e.id).collect();
+    let all: Vec<Vec<&str>> = switches.iter().map(|s| vec![*s]).chain([switches.clone()]).collect();
+    let mut other = vec![];
+    for on in all {
+        let names: Vec<String> = on.iter().map(|s| format!("fx_{s}")).collect();
+        let v = values(&names.iter().map(|n| (n.as_str(), 1.0)).collect::<Vec<_>>());
+        let play = |c: &mut Chain, hz: f32| {
+            let mut l: Vec<f32> = (0..24000).map(|i| 0.3 * (i as f32 * hz * std::f32::consts::TAU / SR).sin()).collect();
+            let mut r = l.clone();
+            for (l, r) in l.chunks_mut(32).zip(r.chunks_mut(32)) { c.process(&v, 120.0, l, r) }
+            [l, r]
+        };
+        let mut c = Chain::new(SR);
+        play(&mut c, 330.0);
+        c.clear();
+        if play(&mut c, 220.0) != play(&mut Chain::new(SR), 220.0) { other.push(on) }
+    }
+    assert!(other.is_empty(), "{other:?}");
 }

@@ -301,11 +301,10 @@ impl Engine for Voice {
         for s in &mut self.strips { s.goal = 0.0 }
     }
     fn reset(&mut self) {
-        self.run_key = false;
         self.kit.settle();
-        self.held = 0.0;
-        self.mute = None;
-        for s in &mut self.strips { *s = Strip::default() }
+        self.strips = Default::default();
+        (self.leader, self.news, self.tempo, self.playing, self.own, self.mute) = (Leader::default(), None, 120.0, false, false, None);
+        (self.run_key, self.fill_was, self.fresh_keys, self.smooth, self.held) = (false, false, 0, Smooth::new(self.sr), 0.0);
     }
     fn ahead(&mut self, on: bool) { self.kit.ahead(on) }
     fn transport(&mut self, t: &Transport) {

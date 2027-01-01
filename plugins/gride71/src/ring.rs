@@ -34,6 +34,7 @@ impl Ring {
     pub fn settle(&mut self) {
         self.0.settle();
     }
+    pub fn renew(&mut self) { self.0.renew() }
     /// Volts at A and B, and at the top of its level knob. Run it oversampled.
     #[inline]
     pub fn next(&mut self, x: [f32; 2]) -> f32 {

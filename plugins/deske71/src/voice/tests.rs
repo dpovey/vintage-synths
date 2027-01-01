@@ -448,6 +448,33 @@ fn the_sequencer_records_the_keys_through_its_pins_and_plays_them_back_in_tune()
     assert_eq!(v.sounding(), 1 << 67);
 }
 
+/// A host resets when its song starts, and so after RECORD has been pressed.
+#[test]
+fn a_reset_leaves_record_as_it_is() {
+    let own = [("seq_clock", 0.0), ("seq_rate", 0.8), ("seq_run", 1.0)];
+    let (still, rec) = (patch(&own), patch(&[&own[..], &[("seq_record", 1.0)]].concat()));
+    let b = board(RECORDS);
+    for resets in [[true, false], [false, true], [true, true]] {
+        let mut v = Desk::new(SR);
+        v.pins(&b);
+        render(&mut v, &still, 0.6);
+        if resets[0] { v.reset() }
+        v.pins(&b);
+        render(&mut v, &still, 0.1);
+        render(&mut v, &rec, 0.1);
+        if resets[1] { v.reset() }
+        v.pins(&b);
+        for key in [60, 64, 67] {
+            v.note_on(key, 0.5, &rec);
+            render(&mut v, &rec, 0.2);
+            v.note_off(key, &rec);
+            render(&mut v, &rec, 0.2);
+        }
+        render(&mut v, &still, 0.1);
+        assert_eq!(v.seq.tape.events().iter().map(|e| e.first).collect::<Vec<_>>(), [24, 28, 31], "{resets:?}");
+    }
+}
+
 #[test]
 fn a_loop_through_the_reset_keeps_time_and_the_song_starts_it() {
     let tape = Arc::new(Tape::default());
@@ -538,6 +565,27 @@ fn a_low_pass_filter_rests_without_pins() {
     v.pins(&board("filter1 > ch1"));
     let volts: Vec<f32> = (0..48).map(|_| { render(&mut v, &p, 1.0 / SR); v.volts[J::filter1 as usize] }).collect();
     assert!(swing(&volts) < 1e-2, "it sings on");
+}
+
+/// A low filter behind a shut envelope follows its input through a pause, as the circuit does: the note after it is the same, to the last bit, as when another channel hears the
+/// filter all the time. One that stood still meanwhile would begin with a thump.
+#[test]
+fn a_note_after_a_pause_finds_a_low_filter_where_it_would_have_gone() {
+    for filter in ["filter1", "filter5"] {
+        let p = patch(&[(&*format!("{filter}_freq"), 60.0), (&*format!("{filter}_response"), 0.0), ("env1_attack", 0.002), ("env1_decay", 0.05)]);
+        let pins = format!("osc1_ramp > {filter}_in, {filter} > env1_in, upper_gate > env1_key, env1 > ch1");
+        let note = |pins: &str| {
+            let mut v = with(pins);
+            v.note_on(60, 1.0, &p);
+            render(&mut v, &p, 0.3);
+            v.note_off(60, &p);
+            render(&mut v, &p, 4.0);
+            v.note_on(60, 1.0, &p);
+            (0..SR as usize / 5).map(|_| { v.render(&p, &mut [0.0], &mut [0.0]); v.volts[J::env1 as usize] }).collect::<Vec<_>>()
+        };
+        let (alone, heard) = (note(&pins), note(&format!("{pins}, {filter} > ch2")));
+        assert!(swing(&alone) > 1e-3 && alone == heard, "{filter}: {} and {}", swing(&alone), swing(&heard));
+    }
 }
 
 /// A filter that comes in rests where its dial and its column put it, wherever they were before, and after silence too. From elsewhere it would thump by volts.

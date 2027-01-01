@@ -161,6 +161,10 @@ A pedal in a box can take the panel style `STOMP`: give it a colour, up to four 
 
 Besides [what every plug-in needs](../CONTRIBUTING.md#to-add-a-synth-or-an-effect): its demo in `plugins/<id>/demo.sh` (a guitar pedal's has a real guitar, clean and overdriven, by the function `guitar` in `scripts/effect_demos.sh`), its checks in `plugins/<id>/checks.sh`, after [Phase-Se68's](../plugins/phasese68/checks.sh), its name in [names](names.md), its row in [the list](next-effects.md), and a line in the notes of the next release. In a demo, change a switch between two notes and not within one: it clips or clicks otherwise.
 
+**What isn't a number never reaches an effect:** `door.rs` in `synth-dsp` makes silence of it, and of whatever is louder than 1,000 times full scale. An effect needs no guard, only the limit within which its circuit can be solved.
+
+**A host's reset makes the effect as new.** `clear` forgets the sound; if something goes on without a sound, such as a sweep, write `renew` too, which also starts that from its beginning. `check_panel` compares it with a new one.
+
 If a foot moves the original, name that parameter as the effect's `PEDAL`: it then follows a pedal over MIDI, in hosts that send MIDI to effects.
 
 Move what the next effect will need too into `synth-dsp` when you build it: [what they share](next-effects.md#what-they-share).

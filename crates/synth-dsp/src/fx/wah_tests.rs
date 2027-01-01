@@ -144,7 +144,7 @@ fn nothing_throws_it_off() {
     for i in 0..400 {
         let mut l: Vec<f32> = (0..480).map(|_| 30.0 * noise.next()).collect();
         let mut r: Vec<f32> = l.iter().map(|x| 0.01 * x).collect();
-        if i % 10 == 0 { (l[7], r[9]) = (f32::NAN, f32::INFINITY) }
+        if i % 10 == 0 { (l[7], r[9]) = (crate::door::MOST, -crate::door::MOST) }
         w.foot = None;
         w.run(&[0.5 + 0.5 * noise.next(), 0.0], &mut l, &mut r);
         assert!(l.iter().chain(&r).all(|x| x.abs() < 10.0));

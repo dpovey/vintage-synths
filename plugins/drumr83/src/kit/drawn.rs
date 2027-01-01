@@ -187,6 +187,7 @@ impl Bits {
     pub fn new(sr: f64) -> Self {
         Self { stages: 0x2a5b_31c7, clock: 0.0, each: CLOCK_HZ / sr }
     }
+    pub fn renew(&mut self) { *self = Self { each: self.each, ..Self::new(1.0) } }
     /// Volts, 0 or 15, as the mean over one sample.
     #[inline]
     pub fn next(&mut self) -> f64 {

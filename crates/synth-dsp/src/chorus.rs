@@ -117,6 +117,11 @@ impl Chorus {
         }
     }
 
+    /// Moves the sweep on over silence, as it never stops in the originals.
+    pub fn rest(&mut self, samples: usize, hz: f32) {
+        self.hz = hz;
+        self.phase = (self.phase + samples as f32 * hz / self.sr).fract();
+    }
     /// Forgets all sound.
     pub fn clear(&mut self) {
         for s in &mut self.sides {
@@ -124,6 +129,15 @@ impl Chorus {
             (s.pole, s.low) = (0.0, 0.0);
             s.before.iter_mut().chain(&mut s.after).for_each(LowPass::reset);
         }
+    }
+
+    /// As a new one, without taking memory.
+    pub fn renew(&mut self) {
+        self.clear();
+        let start = Sweep::SLOW;
+        (self.at, self.phase, self.hz, self.wet) = (0, 0.0, start.hz, 0.0);
+        (self.middle, self.width) = (0.5 * (start.far_s + start.near_s) * self.sr, 0.5 * (start.far_s - start.near_s) * self.sr);
+        (self.right, self.apart, self.sine) = (-1.0, start.apart_s * self.sr, 0.0);
     }
 
     /// One sample of each side in, one of each out. `None`: off.

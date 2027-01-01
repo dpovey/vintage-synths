@@ -119,7 +119,7 @@ fn nothing_throws_it_off() {
     for i in 0..150 {
         let mut x: Vec<f32> = (0..480).map(|_| 30.0 * noise.next()).collect();
         let mut y: Vec<f32> = x.iter().map(|x| 0.01 * x).collect();
-        if i % 10 == 0 { (x[7], y[9]) = (f32::NAN, f32::INFINITY) }
+        if i % 10 == 0 { (x[7], y[9]) = (crate::door::MOST, -crate::door::MOST) }
         r.hands = None;
         r.run(&std::array::from_fn::<_, 3, _>(|_| 0.5 + 0.5 * noise.next()), &mut x, &mut y);
         assert!(x.iter().chain(&y).all(|x| x.abs() < 5.0));

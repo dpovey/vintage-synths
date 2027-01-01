@@ -54,10 +54,10 @@ export const LIMIT = 13.5;   // about as far as the output goes
 const through = (values, at) => ({ values, at: { mark: at } });
 /** An op-amp's drawing as a netlist, for a tone of `amp` volts, the resistors' `values` and the knob. */
 export const wired = (kind, amp, values = {}, at = .3) => netlist([WIRED[kind]], { in: { hz: PURE, amp, mid: 0 } }, through(values, at));
-/** What goes in and comes out, once it has settled: two and a bit rounds of the tone, from where it rises, a value each `h` seconds, and a whole number of rounds for its harmonics. `from`: volts that its capacitors start with, where settling would take the first moment for the rest. */
-export function traces(parts, nets, hz, seconds, fine = 8, from) {
+/** What goes in and comes out, once it has settled: two and a bit rounds of the tone, from where it rises, a value each `h` seconds, and a whole number of rounds for its harmonics. `from`: volts that its capacitors start with, where settling would take the first moment for the rest. `rounds`: how many go by first. */
+export function traces(parts, nets, hz, seconds, fine = 8, from, rounds = 3) {
   const n = Math.round(48000 * fine / hz), h = 1 / hz / n, s = new Solver(parts.map(p => ({ ...p, v: p.t === 'V' ? swing(p.v) : p.v })), h); let t = 0; const ys = nets.map(() => []); if (from === undefined) s.settle(0, 1); else for (const k of s.caps) k.v1 = k.v2 = from;
-  for (let i = 0; i < 3 * n; i++) s.step(t += h); for (let i = 0; i <= Math.max(n, Math.ceil(seconds / h)); i++) { nets.forEach((x, j) => ys[j].push(s.volts(x))); s.step(t += h); } return { h, n, ys, missed: s.missed };
+  for (let i = 0; i < rounds * n; i++) s.step(t += h); for (let i = 0; i <= Math.max(n, Math.ceil(seconds / h)); i++) { nets.forEach((x, j) => ys[j].push(s.volts(x))); s.step(t += h); } return { h, n, ys, missed: s.missed };
 }
 /** The strength of harmonic k of the first `n` values. */
 export const harmonic = (y, n, k) => { let a = 0, b = 0; for (let i = 0; i < n; i++) { const q = 2 * Math.PI * k * i / n; a += y[i] * Math.cos(q); b += y[i] * Math.sin(q); } return 2 * Math.hypot(a, b) / n; };

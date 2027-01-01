@@ -131,8 +131,8 @@ pub struct Machine {
     key: Option<Key>,
     full: bool,
     phase: Phase,
-    /// What the phase was worked out from, and the beat at which the next block should start.
-    plan: Option<([u32; 3], f64, f64)>,
+    /// What the phase was worked out from, the beat at which the last block started, its length, and the beat at which the next one should start.
+    plan: Option<([u32; 3], f64, f64, usize, f64)>,
 }
 
 impl Machine {
@@ -258,7 +258,12 @@ impl Machine {
         let play = bar(s.play_bar.max(1) - 1).max(end);
         let length = (((end - record) * beat_len).round() as usize).min(self.tape.len() - 2 * self.edge);
         let what = [s.record_bar, s.bars, s.play_bar];
-        let went_on = self.plan.is_some_and(|(w, b, due)| w == what && b == song.beats_in_bar && ((song.beat - due) * beat_len).abs() < 0.005 * self.sr);
+        let went_on = self.plan.is_some_and(|(w, b, from, n, due)| {
+            // a new tempo may have come anywhere in the last block: then the song is between where the old one and the new one would have taken it
+            let (due, other) = (due, from + n as f64 / beat_len);
+            let off = (song.beat - due.max(other)).max(due.min(other) - song.beat);
+            w == what && b == song.beats_in_bar && off * beat_len < 0.005 * self.sr
+        });
         if !went_on {
             self.finish();
             (self.rolling, self.mend) = (false, true);
@@ -274,7 +279,7 @@ impl Machine {
                 Phase::Playing
             };
         }
-        self.plan = Some((what, song.beats_in_bar, song.beat + n as f64 / beat_len));
+        self.plan = Some((what, song.beats_in_bar, song.beat, n, song.beat + n as f64 / beat_len));
         let at = |b: f64| ((b - song.beat) * beat_len - SAME).ceil().max(0.0) as usize;
         [if self.phase == Phase::Before { at(record) } else { usize::MAX }, if self.phase != Phase::Playing { at(play) } else { usize::MAX }, length]
     }
@@ -304,8 +309,6 @@ impl Machine {
     }
     fn write(&mut self, x: [f32; 2]) {
         if self.edge > 0 {
-            // or one bad sample would stay on the tape
-            let x = x.map(|x| if x.is_finite() { x } else { 0.0 });
             if let Some((at, end)) = self.writing {
                 let share = if self.joined == 0 { 1.0 } else { ((at - self.joined + 1) as f32 / self.edge as f32).min(1.0) };
                 self.put(at + self.edge, x, share);

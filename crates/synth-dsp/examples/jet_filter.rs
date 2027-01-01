@@ -21,7 +21,7 @@ fn main() {
         (5.0, 300.0, 3.75, 10.0, 110.0), (5.0, 4000.0, 3.75, 5.0, 220.0), (600.0, 2500.0, 3.5, 5.0, 110.0), (5.0, 1000.0, 3.95, 5.0, 110.0), (5.0, 1000.0, 4.2, 5.0, 110.0),
     ];
     for (i, (high, hz, back, x, pitch)) in list.into_iter().enumerate() {
-        let mut f = JetFilter::<1>::new(SR);
+        let mut f = JetFilter::new(SR);
         let y: Vec<u8> = (0..(SECS * SR) as usize).flat_map(|i| {
             f.set(0, saw(i as f64 / SR, pitch, x), high, hz, back);
             f.process()

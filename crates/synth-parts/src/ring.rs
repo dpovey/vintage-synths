@@ -47,6 +47,9 @@ impl Part for Swept {
     fn clear(&mut self) {
         self.phase = 0.0;
     }
+    fn renew(&mut self, _: &Make) {
+        (self.env, self.phase) = (Env::default(), 0.0);
+    }
 }
 impl RingMod for Swept {
     fn key(&mut self) {

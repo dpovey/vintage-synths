@@ -50,6 +50,12 @@ impl Wires {
             used: [false; COUNT],
         }
     }
+    /// As a new one, without taking memory.
+    pub fn renew(&mut self) {
+        self.pins.clear();
+        (self.moving, self.run) = (0, 0);
+        self.index();
+    }
     pub fn set(&mut self, b: &Board) {
         std::mem::swap(&mut self.pins, &mut self.spare);
         self.pins.clear();
