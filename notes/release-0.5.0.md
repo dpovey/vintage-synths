@@ -5,11 +5,11 @@ The website takes some of these sections by their headings. The links are whole 
 
 ---
 
-Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 30 synths and 31 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows; on the Mac also an app to play a guitar through the effects. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme), or [play the synths in your browser](https://dpovey.github.io/vintage-synths/play/) before you install anything.
+Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 30 synths and 32 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows; on the Mac also an app to play a guitar through the effects. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme), or [play the synths in your browser](https://dpovey.github.io/vintage-synths/play/) before you install anything.
 
 An independent project, not made or endorsed by the makers of the originals.
 
-New since 0.3.0 are seven synths, 24 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
+New since 0.3.0 are seven synths, 25 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
 
 ### Before you install it over an older version
 
@@ -34,7 +34,7 @@ The two organs and Mono-Ob74 haven't been compared with a real one.
 
 **Turn your speakers down before you turn up the feedback of Echo-Bo81, Echo-Eh78, Echo-R77 or Pitch-Ev75.** Past a point the echo grows by itself, and its peaks go beyond full scale. Echo-Eh78 with FEEDBACK at 100 % howls without any sound going in, also in a project that you have just opened.
 
-Each is calculated part by part from its original's circuit, apart from some parts that are models, which the manuals name: the steel sheet of Plate-Et57 and the tape of Echo-R77 among them. "Processor" is the share of one core of an M5 Pro that music takes, such as a guitar; loud noise takes up to five times as much.
+Each is calculated part by part from its original's circuit, apart from some parts that are models, which the manuals name: the steel sheet of Plate-Et57, the tape of Echo-R77 and the turning horn and drum of Rotor-Le63 among them. "Processor" is the share of one core of an M5 Pro that music takes, such as a guitar; loud noise takes up to five times as much.
 
 | Effect | Based on | What it is | Processor |
 |---|---|---|---|
@@ -50,6 +50,7 @@ Each is calculated part by part from its original's circuit, apart from some par
 | [Echo-R77](https://github.com/dpovey/vintage-synths/blob/main/plugins/echor77/README.md) | Roland RE-301 | a tape echo with three heads, sound on sound, a chorus and a spring, in milliseconds or by the song's tempo | 5 to 8 % |
 | [Echo-Eh78](https://github.com/dpovey/vintage-synths/blob/main/plugins/echoeh78/README.md) | Electro-Harmonix Deluxe Memory Man | a dark echo of 40 to 520 ms with a chorus and a vibrato | 3 to 4 % |
 | [Echo-Bo81](https://github.com/dpovey/vintage-synths/blob/main/plugins/echobo81/README.md) | Boss DM-2 | a short, dark echo of 18 to 299 ms | 4 to 5 % |
+| [Rotor-Le63](https://github.com/dpovey/vintage-synths/blob/main/plugins/rotorle63/README.md) | Leslie 122 | Organ-H55's rotating loudspeaker for any track: a horn and a drum that turn, each in its own time, behind a valve amplifier that goes from clean to a growl | 4 % |
 | [Plate-Et57](https://github.com/dpovey/vintage-synths/blob/main/plugins/plateet57/README.md) | EMT 140 | a plate reverb that plays all 26,500 resonances of the steel sheet | 3 to 4 % |
 | [Wah-Du82](https://github.com/dpovey/vintage-synths/blob/main/plugins/wahdu82/README.md) | Dunlop Cry Baby | a wah: drag its treadle, automate it, or use a foot pedal over MIDI | 2 % |
 | [Filter-Ma74](https://github.com/dpovey/vintage-synths/blob/main/plugins/filterma74/README.md) | Maestro FSH-1 | a filter that opens with each note, or jumps at each beat of a clock | 2 % |
@@ -69,7 +70,7 @@ As far as we know, Logic Pro sends no MIDI to effects: assign Wah-Du82's pedal t
 
 ### Vintage Pedalboard, for the Mac
 
-[Vintage Pedalboard](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md) is an app to play an electric guitar through 29 of the effects, all but the two vocoders, without other music software. They stand on a board as pedals: change their order, hide them and add more while you play. You need an audio interface or a mixer with an instrument input, and an amplifier or something that sounds like one, as the app has none.
+[Vintage Pedalboard](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md) is an app to play an electric guitar through 30 of the effects, all but the two vocoders, without other music software. They stand on a board as pedals: change their order, hide them and add more while you play. You need an audio interface or a mixer with an instrument input, and an amplifier or something that sounds like one, as the app has none.
 
 - **macOS asks whether it may use the microphone,** because to macOS every sound input is one. The app records nothing but what you put on Tape-70, and sends nothing anywhere.
 - **Start with the volume low and the headphones off your ears.** If the sound comes back into its own input it howls. The app listens for that and turns itself off, but it can take some seconds and doesn't catch every case, so use headphones. It doesn't protect your hearing. [What it misses](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md#if-it-howls).
@@ -180,7 +181,7 @@ The end of each manual says what was measured and what was left out.
 
 ## Windows
 
-**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 30 synths and 31 effects, as VST® 3, and the app for the synths. Vintage Pedalboard is for the Mac only.
+**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 30 synths and 32 effects, as VST® 3, and the app for the synths. Vintage Pedalboard is for the Mac only.
 
 It is meant for Windows 11 on an Intel or AMD processor. [Live control](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md) doesn't work there yet, and Digi-Y83, Digi-C84 and Hybrid-R87 can't load or save patch files there.
 

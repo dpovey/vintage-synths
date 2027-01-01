@@ -26,6 +26,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Ib | Ibanez | Drive-Ib79 |
 | K | Korg | Mono-K78, Drum-K79 |
 | L | Linn | Drum-L82 |
+| Le | Leslie (Electro Music) | Rotor-Le63 |
 | M | Moog | Mono-M70 |
 | Ma | Maestro | Filter-Ma74 |
 | Mu | Musitronics | Filter-Mu72, Phase-Mu75 |
