@@ -10,7 +10,7 @@ The name: If for Interfax, 75 for "the mid-1970s", which is all that [Aion FX](h
 | Source | Gives |
 |---|---|
 | madbeanpedals' [Pepper Spray](https://www.madbeanpedals.com/projects/_folders/1590A/pdf/PepperSpray2019.pdf), a copy's document | a drawing with both sets of values, and the volts at rest of a copy of each |
-| Aion FX's [Particle](https://aionfx.com/app/files/docs/particle_documentation.pdf), another | both sets, each drawn out. It agrees on every part but the first capacitor, 47 nF for 50. Maker, place and age |
+| Aion FX's [Particle](https://aionfx.com/app/files/docs/particle_documentation.pdf), another | both sets, each drawn out. It agrees on every part. Maker, place and age |
 | [freestompboxes.org](https://www.freestompboxes.org/viewtopic.php?t=6675&start=180) | an original taken apart: what each part says and what it measures. It is the set called Albini's in the copies' documents. Read in a search engine's extract only, as the forum refuses automated fetches |
 | [diystompboxes.com](https://www.diystompboxes.com/smfforum/index.php?topic=133400.0) | that six originals were traced, with different values; the usual set is George Giblet's trace. Read the same way |
 | A [layout](http://dirtboxlayouts.blogspot.com/2019/06/interfax-hp-1-harmonic-percolator.html) after Giblet's drawing | where the usual set is told otherwise |
@@ -48,7 +48,7 @@ In ngspice, against the values above:
 |---|---|---|
 | Between the transistors | 1 µF | 0.1 µF in the layout: small sounds lose 14 dB at 30 Hz and 3 at 100 Hz |
 | First collector to ground | 20 k | 22 k in the layout: 0.2 dB. 91 k, as in the other set: 1.5 dB softer |
-| Into the first base | 50 nF | 47 nF in Aion FX's drawings, for both sets: the nearest value that is made today |
+| Into the first base | 50 nF, as madbeanpedals' page 8 says: "C2 is 50n in all versions" | 47 nF in the drawings of both copies, its own too: the nearest value that is made today |
 | Capacitor beside it | 1 nF | none in the layout: 0.1 dB |
 
 ## The transistors
@@ -64,7 +64,22 @@ Both types say little: an original's measured 47 and 263 on a hand tester. They 
 
 That gives gains of 26 and 161, a saturation current of 1.1 µA and a leak of 0.16 µA.
 
-**Only the second gain, about 161, is firm.** The volts don't settle the first transistor: a gain of 15 with a leak of 1.92 µA and one of 20 with 0.88 are both off by 0.04 V at most, and ours by 0.05. So every leak up to about 2 µA fits as well. Gains of 35 and up don't fit: 0.11 V off and more.
+**Only the second gain, about 161, is firm.** The volts don't settle the first transistor: every gain from 6 to 30 fits all ten within 0.05 V, each with its own leak. Gains of 35 and up don't fit. `scripts/percolator_circuit.py held` works this out from its own solution of the circuit at rest, without ngspice. The last two columns are ngspice's, at 330 Hz:
+
+| First gain | Leak, µA | Worst of ten, V | Small sounds at MEASURED, against ours | Even harmonics lead at MEASURED from |
+|---|---|---|---|---|
+| 6 | 7.5 | 0.05 | 16 to 17 dB softer | 0.2 to 0.3 V |
+| 8 | 5.3 | 0.05 | 12 to 13 dB softer | 0.1 to 0.2 V |
+| 10 | 3.9 | 0.04 | 9 to 10 dB softer | 50 mV to 0.1 V |
+| 15 | 1.9 | 0.04 | 4 to 5 dB softer | 20 to 30 mV |
+| 20 | 0.9 | 0.04 | 1 to 2 dB softer | 3 to 10 mV |
+| 26, near ours | 0.14 | 0.04 | the same | 3 to 10 mV |
+| 30 | 0.01 | 0.05 | 0.3 dB louder | 3 to 10 mV |
+| 35 | 0.002 | 0.11 | doesn't fit | |
+
+At USUAL the even ones lead from 3 to 10 mV up with every one of them.
+
+**Its data sheet rules out the two lowest,** and no more. The [2N404's](https://cdn.shopify.com/s/files/1/0268/7746/0673/files/2N404_Datasheet.pdf) leaks 5 µA at most, at 12 V and 25 °C. The gain it promises is 30 at 12 mA, but the pedal runs it at about 0.04 mA, where a transistor amplifies less and the sheet says nothing. We took the 2N404A to be the same but for the volts it bears; its own sheet wasn't read.
 
 A hand tester reads a germanium transistor higher, as its leak counts too, so 47 and 26 don't contradict each other. The volts of a third copy fit no pair better than 0.08 V, and its supply isn't told.
 
@@ -74,13 +89,13 @@ What another pair would change, in ngspice:
 |---|---|---|
 | Gains of 47 and 263 | 0.5 dB louder at MEASURED, 2 to 4 at USUAL | little |
 | A leak of 0.05 or 0.5 µA | 1 dB at most | little |
-| A leak of 2 µA | 8 to 9 dB softer at MEASURED, next to nothing at USUAL | at MEASURED odd harmonics lead up to 0.1 V |
+| A leak of 2 µA and our gain, which misses the volts by 0.33 V | 8 to 9 dB softer at MEASURED, next to nothing at USUAL | at MEASURED odd harmonics lead up to 0.1 V |
 | A first gain of 15 | 4 dB softer at USUAL | little |
 | Diodes that conduct ten times as much | 7 to 10 dB softer | 3 dB softer |
 | 7.5 V from a flat battery | 2 dB softer | little |
 | Four times the capacitance, or an Early voltage of 50 V | 0.8 dB at most, at 8 kHz | nothing |
 
-The data sheets allow all of these leaks, and so do the ten volts. So a pedal with a leaky first transistor is another pedal, at MEASURED most of all. Aion FX's document says otherwise: that the circuit is "pretty tolerant of leakage", up to 150 to 300 µA. That may be about whether it works; here it is about how it sounds.
+So a pedal with a leaky first transistor is another pedal, at MEASURED most of all. Aion FX's document says otherwise: that the circuit is "pretty tolerant of leakage", up to 150 to 300 µA. That may be about whether it works; here it is about how it sounds.
 
 ## Are they even harmonics?
 
@@ -95,7 +110,7 @@ It is known for even harmonics, and for holding odd ones back. Here are all even
 | 0.1 V | −8 | −14 | −4 | −11 |
 | 1 V | −6 | −12 | −3 | −9 |
 
-- **Even ones lead from 10 to 30 mV up,** the octave first of all. It is 10 with our first transistor, and about 20 at MEASURED with the leakiest that fits. At 110 Hz and 1 V at MEASURED the two are alike.
+- **Even ones lead from about 10 mV up,** the octave first of all. At MEASURED that depends on the first transistor: with the leakiest that its data sheet allows it is 50 mV to 0.1 V (see [the transistors](#the-transistors)). At 110 Hz and 1 V at MEASURED the two are alike.
 - **Odd ones lead in softer notes, and are never held back:** they stay 7 to 20 dB under the note.
 - **It is the transistors, not the lopsided diodes.** Without the diodes the even ones lead just as they do with them, and with both diodes straight to ground there are slightly more.
 
@@ -156,7 +171,7 @@ By the tests in `crates/synth-dsp/src/fx/percolator_tests.rs`, `scripts/percolat
 - **What could throw it off:** noise ten times over full scale with the knobs jumping. Every sample was solved, and it came back to rest.
 - **A microvolt** more or less at the input isn't heard.
 - **Tail:** 6 s is reported. What is left then is below −80 dB after a sound up to full scale, and −69 after a 440 Hz tone of more than that.
-- **Louder than full scale,** at MEASURED: from about 1.4 times on, a tone can leave it silent and then bring a thump of −15 to −18 dB, 1.5 to 6 s later. ngspice does the same, as the second base comes back through 3.9 M for seconds. So it was left in.
+- **Louder than full scale,** at MEASURED: from about 1.4 times on, a tone can leave it silent and then bring a thump of −15 to −18 dB, about half a second to 8 s later. The louder the tone, the later. ngspice does the same, as the second base comes back through 3.9 M for seconds. So it was left in.
 
 ## Recordings
 

@@ -1,6 +1,6 @@
 # Fuzz-If75's sound path, after the Interfax Harmonic Percolator, in two sets of values. `measured` is an original that somebody took apart, writing down what each part says and what
-# it measures; the values are those on the parts. `usual` is what clones are mostly built with. Parts are numbered as in madbeanpedals' and Aion FX's drawings, which agree but
-# for C2: Aion FX has 47 nF. notes/fuzz-if75.md says where the values are from. The guitar before it isn't a part of the pedal: crates/synth-dsp/src/fx/guitar.rs.
+# it measures; the values are those on the parts. `usual` is what clones are mostly built with. Parts are numbered as in madbeanpedals' and Aion FX's drawings, which agree;
+# both have 47 nF for C2, and the 50 is from madbeanpedals' page 8: "C2 is 50n in all versions". notes/fuzz-if75.md says where the values are from. The guitar before it isn't a part of the pedal: crates/synth-dsp/src/fx/guitar.rs.
 versions measured usual
 input input IN
 output output OUT

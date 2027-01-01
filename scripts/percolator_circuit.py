@@ -1,10 +1,10 @@
 # /// script
-# dependencies = ["numpy"]
+# dependencies = ["numpy", "scipy"]
 # ///
 """The Interfax Harmonic Percolator in ngspice, in two sets of values, and the circuit in `crates/synth-dsp/src/fx/percolator_circuit.rs` against it. notes/fuzz-if75.md has the sources.
 Needs `ngspice` on the path (brew install ngspice).
 
-  uv run scripts/percolator_circuit.py NAME...   fit, doubts, even, conflicts, fine, tested (small and loud), wiring
+  uv run scripts/percolator_circuit.py NAME...   fit, held, doubts, even, conflicts, fine, tested (small and loud), wiring
 """
 import sys
 import numpy as np
@@ -119,6 +119,40 @@ def fit():
     for (names, *k), (x, y, v) in zip(jobs, together(fitted, jobs)):
         print(f"{' and '.join(names)}{', gains held at %d and %d' % k[1] if len(k) > 1 else ''}: gains {10 ** x[0]:.0f} and {10 ** x[1]:.0f}, {10 ** x[2] * 1e6:.2f} uA, leak {10 ** x[3] * 1e6:.3f} uA, supply {x[4]:.2f}; off by {y:.3f} V")
         for n, got in zip(names, v): print("   told", " ".join(f"{t:.2f}" for t in TOLD[n][2]), "  fitted", " ".join(f"{t:.2f}" for t in got), flush=True)
+def at_rest(version, one, two, supply, meter):
+    """The five volts of NODES with the meter on one of them: our own solution of the circuit at rest, without ngspice. `one`, `two`: as `germanium` and `silicon` give them."""
+    from scipy.optimize import least_squares
+    p = {k: float(v.replace("k", "e3").replace("meg", "e6")) for k, v in SETS[version].items() if k[0] == "R"}
+    on = lambda volts: np.expm1(np.minimum(volts / .02585, 80))
+    def left(x):
+        """The microamperes that go into each node and don't come out of it."""
+        c1, b1, e, c2, b2 = x
+        def currents(q, be, bc):
+            there, back = q["IS"] * on(be), q["IS"] * on(bc)
+            return there - back - back / q["BR"], there / q["BF"] + back / q["BR"]
+        (i1, j1), (i2, j2) = currents(one[0], e - b1, c1 - b1), currents(two[0], b2 - e, b2 - c2)
+        r1, r3 = (c1 - b1) / p["R1"], (c2 - b2) / p["R3"]
+        y = np.array([i1 - r1 - c1 / p["R2"], j1 + r1, i2 + j2 - i1 - j1, (supply - c2) / 91e3 - i2 - r3, r3 - j2])
+        y[meter] -= x[meter] / 10e6
+        return y * 1e6
+    return min((least_squares(left, TOLD[list(TOLD)[version]][2] + np.array(d), x_scale=.1, xtol=1e-13, ftol=1e-13, gtol=1e-13) for d in ((0, 0, 0, 0, 0), (0, 0, .05, 0, .5))), key=lambda q: q.cost).x
+def first(gain):
+    """The transistors that explain the ten volts best, by `at_rest`, when the first one's gain is given: saturation current, leak, the second's gain, and how far the worst of the ten is off."""
+    from scipy.optimize import least_squares
+    def off(x): return np.concatenate([[at_rest(s, germanium(gain, 10 ** x[0], 10 ** x[1]), silicon(10 ** x[2]), 9.23, n)[n] - TOLD[name][2][n] for n in range(5)] for s, name in enumerate(list(TOLD)[:2])])
+    tries = [least_squares(off, np.log10(x), diff_step=1e-3, bounds=([-9, -9.5, 1], [-4, -5, 3.3]), max_nfev=40) for x in ((1e-6, 1e-7, 160), (1e-7, 1.5e-6, 165), (3e-6, 5e-7, 160))]
+    best = min(tries, key=lambda q: abs(q.fun).max())
+    return *10 ** best.x, abs(best.fun).max()
+def held():
+    """Which first transistors fit the volts, gain by gain, in a solution that owes nothing to ngspice; then, in ngspice, how each that fits sounds: small sounds, and the even and odd harmonics as `even` has them."""
+    from concurrent.futures import ProcessPoolExecutor
+    each = (6, 8, 10, 15, 20, 26, 30, 35, 47)
+    with ProcessPoolExecutor(2) as pool: found = dict(zip(each, pool.map(first, each)))
+    for gain, (amperes, leak, two, worst) in found.items(): print(f"gain {gain}: {amperes * 1e6:.2f} uA, leak {leak * 1e6:.3f} uA, second gain {two:.0f}; the worst of ten is {worst:.3f} V off", flush=True)
+    fits = {"ours": {}} | {f"gain {g}": dict(q1=germanium(g, a, l), q2=silicon(two)) for g, (a, l, two, worst) in found.items() if worst < .055}
+    jobs = [(s, n, v) for s in (0, 1) for n in fits for v in (None, .003, .01, .02, .03, .05, .1, .2, .3)]
+    for (s, n, v), y in zip(jobs, together(lambda s, n, v: gains(version=s, **fits[n]) if v is None else tone(v, 330, version=s, count=15, **fits[n])[1:], jobs)):
+        print(f"  set {s}, {n}: small " + " ".join(f"{x:.1f}" for x in y) if v is None else f"     {v} V: even {db(np.hypot.reduce(y[1::2]) / y[0]):+.1f}, odd {db(np.hypot.reduce(y[2::2]) / y[0]):+.1f}", flush=True)
 LOUD = [(110, .1), (330, .01), (330, .1), (330, .5), (1000, .1)]
 def harmonics(tries):
     """Small sounds, and tones: volts of the strongest harmonic, and dB of the first six against it."""

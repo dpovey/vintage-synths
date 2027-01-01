@@ -25,11 +25,11 @@ Not tried in Logic yet.
 
 The sound goes through the original's circuit, calculated part by part. The maker's own drawing wasn't found: the values are those that somebody read in one original, and those of the copies. No usable recording of a real one was found, so it was only checked against its circuit.
 
-- **How much its transistors amplify, and how much the germanium one leaks,** differ from one pedal to the next. Ours fit the voltages that a maker of copies measured in two of them. One that leaks ten times as much fits those voltages as well. It would give up to 9 dB less for soft notes at MEASURED, and fewer even harmonics.
+- **How much its transistors amplify, and how much the germanium one leaks,** differ from one pedal to the next. Ours fit the voltages that a maker of copies measured in two of them. A germanium one that leaks twelve times as much and amplifies 15 times, not 26, fits them as well. At MEASURED it would make soft notes 4 to 5 dB softer, with fewer even harmonics. The leakiest that fits and that its data sheet allows would make them 9 to 10 dB softer.
 - The original has two knobs, HARMONICS and BALANCE. DIODES is a change that many copies offer. The switch between two sets of values is ours, and so is LINE / PICKUP, which stands for the guitar.
 - Ours comes out 6 dB louder than its circuit does, and 12 dB softer with DIODES off.
 - **It makes soft sounds far louder,** as its circuit does: by 38 to 49 dB as it starts, and up to 61 with BALANCE all the way up. Hiss in the recording comes up as much. The guitar of the demo comes out 8 and 11.5 dB louder.
-- **Keep what goes in under full scale.** After a sound of 1.4 times that or more, MEASURED can go quiet and then thump, 1.5 to 6 seconds later. The circuit does that.
+- **Keep what goes in under full scale.** After a sound of 1.4 times that or more, MEASURED can go quiet and then thump, about half a second to 8 seconds later. The circuit does that.
 - Ours is stereo, with one circuit for each side and the same knobs for both. The original is mono, so a wide sound stays wide here.
 - It doesn't hiss or hum by itself.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
