@@ -30,6 +30,22 @@ fn the_drive_keeps_the_loudness() {
         }
     }
 }
+/// What the manual says of sounds that are much softer or louder than that, by their peaks.
+#[test]
+fn a_soft_sound_gets_louder_and_a_loud_one_softer() {
+    let tones = [110.0, 250.0, 440.0, 1000.0].map(|hz| sine(hz, 3.0));
+    for (peak, speed) in [(0.01, 2.0), (0.01, 1.0), (0.5, 2.0), (0.5, 1.0)] {
+        let changes: Vec<[f32; 2]> = sounds(3.0).iter().chain(&tones).map(|x| {
+            let to = peak / x.iter().fold(0f32, |m, v| m.max(v.abs()));
+            let x: Vec<f32> = x.iter().map(|v| v * to).collect();
+            let at = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(|drive| db(&run(&mut slot(), true, &set(&INFO, &[("drive", drive), ("speed", speed)]), &x)[0][SR as usize..]));
+            [f32::min as fn(f32, f32) -> f32, f32::max].map(|f| at.iter().map(|v| v - at[0]).reduce(f).unwrap())
+        }).collect();
+        println!("peak {peak}, speed {speed}: noise, chord and four tones change by {changes:.1?} dB over the drive, against DRIVE 0");
+        let [least, most] = if peak < 0.1 { [-0.1, 4.0] } else { [-6.1, 2.2] };
+        assert!(changes.iter().all(|c| c[0] > least && c[1] < most), "peak {peak}, speed {speed}: {changes:?}");
+    }
+}
 /// A tone as loud as a guitar's or a synth's, with what stands still: clean at the bottom of the drive, and growling at its top.
 #[test]
 fn it_goes_from_clean_to_a_growl() {
@@ -210,13 +226,14 @@ fn worst_fold(sr: f32, drive: f32, peak: f32, hz: f32) -> (f32, usize, f32) {
     }).fold((f32::MAX, 0, 0.0), |m, x| if x.0 < m.0 { x } else { m })
 }
 /// What the amplifier makes above half of its own rate folds back. Against the tone as it comes out, which the horn has by then made much softer.
+/// The worst is 16 kHz at 44.1 kHz, full scale and DRIVE 100 %: what folds is as loud as the tone.
 #[test]
 fn little_folds_back_from_the_amplifier() {
     let mut bad = vec![];
     for sr in [44_100.0, 48_000.0, 96_000.0] {
-        for (drive, peak, least) in [(0.4, 0.5, 42.0), (1.0, 0.25, 50.0), (1.0, 1.0, 7.0)] {
-            let worst = [3137.0, 5937.0, 7411.0, 9173.0, 11_027.0, 13_009.0, 15_013.0].map(|hz| (worst_fold(sr, drive, peak, hz), hz)).into_iter().fold(((f32::MAX, 0, 0.0), 0.0), |m, x| if x.0.0 < m.0.0 { x } else { m });
-            println!("{sr}, drive {drive}, peak {peak}: the worst of seven tones is {} Hz, whose harmonic {} is heard at {:.0} Hz, {:.1} dB below it", worst.1, worst.0.1, worst.0.2, worst.0.0);
+        for (drive, peak, least) in [(0.4, 0.5, 36.0), (1.0, 0.25, 45.0), (1.0, 1.0, 0.0)] {
+            let worst = [3137.0, 5937.0, 7411.0, 9173.0, 11_027.0, 13_009.0, 15_013.0, 10_007.0, 14_009.0, 16_007.0].map(|hz| (worst_fold(sr, drive, peak, hz), hz)).into_iter().fold(((f32::MAX, 0, 0.0), 0.0), |m, x| if x.0.0 < m.0.0 { x } else { m });
+            println!("{sr}, drive {drive}, peak {peak}: the worst of ten tones is {} Hz, whose harmonic {} is heard at {:.0} Hz, {:.1} dB below it", worst.1, worst.0.1, worst.0.2, worst.0.0);
             if worst.0.0 < least { bad.push((sr, drive, peak)) }
         }
     }

@@ -13,7 +13,7 @@ It is the same cabinet that [Organ-H55](../organh55/README.md) plays through, wi
 ## Controls
 
 - **SPEED** is the switch beside an organist's hand. At SLOW the sound sways, at FAST it trembles, and at STOP it stands still wherever the horn came to rest. The way between them is half the effect: the light horn gets to FAST in about two seconds and the heavy drum in about ten. Automate it in your host.
-- **DRIVE** turns up the valve amplifier inside the cabinet, from clean to a growl. A sound of ordinary loudness stays about as loud whatever it is at; a soft one gets up to 3 dB louder on the way up, and a loud one up to 4 dB softer.
+- **DRIVE** turns up the valve amplifier inside the cabinet, from clean to a growl. A sound of ordinary loudness stays about as loud whatever it is at; a soft one gets up to 4 dB louder on the way up, and a loud one up to 6 dB softer.
 - **DISTANCE** is how far the two microphones are from the middle of the cabinet, from 30 cm to 3 m. Near, the horn swings deeper.
 - **WIDTH** is how far they are apart: 0° has both in one place and is mono, 180° has one on either side.
 - **BALANCE** goes from the drum alone to the horn alone. In the middle both are as loud as in Organ-H55's cabinet.
@@ -45,6 +45,7 @@ The window shows the cabinet from above with the front towards you. The bright b
 - **Assumed,** as no source we found says it: how deep the drum's tremolo is, how loud the horn is against the drum, the crossover's exact shape, how the cabinet's walls reflect, and the amplifier's output transformer. [The list](../../notes/rotor-le63.md#assumed).
 - **Left out:** the motors' and the wind's noise, the room, and any microphone's own colour.
 - **Ours:** BALANCE, the microphones, and that the loudness is held as DRIVE goes up.
-- It takes about 4 % of one core of an M5 Pro at 48 kHz for a guitar, up to 13 % for the loudest noise, and 0.1 % in silence.
+- At a host rate of 44.1 kHz and DRIVE 100 %, a tone of 16 kHz at full scale by itself brings a false low tone as loud as itself. At DRIVE 40 % and half of full scale that is 38 dB softer than the tone, at worst.
+- It takes about 4 % of one core of an M5 Pro at 48 kHz for a guitar, up to 13 % for the loudest noise, and 0.1 % in silence. At 192 kHz it takes about twice as much.
 
 [How it is made](../../notes/rotor-le63.md).
