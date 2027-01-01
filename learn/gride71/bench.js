@@ -29,6 +29,8 @@ export function hertz(y, h) {
 }
 export const ends = y => { let a = Infinity, b = -Infinity; for (const v of y) { if (v < a) a = v; if (v > b) b = v; } return [a, b]; };
 export const swing = y => { const [a, b] = ends(y); return b - a; };
+/** The same for a sawtooth, without what rings in the first twentieth of each round. `from`: the time at which `y` begins. */
+export const swingOfSaw = (y, h, hz, from) => swing(y.filter((_, i) => (from + (i + 1) * h) * hz % 1 > 0.05));
 export const mean = y => y.reduce((a, v) => a + v, 0) / y.length;
 
 /* ---- oscillators: long steps up the ramp, short ones while it falls ---- */

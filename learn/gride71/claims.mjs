@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stamp } from '../engine/stamp.mjs';
 import * as c from './circuits.js';
-import { sine, oscillator, hertz, ends, swing, mean, trapezoid, turns, filter, ring, shaper, channel, reverb, noise, corners, stepFor, build, HISS } from './bench.js';
+import { step, sine, oscillator, hertz, ends, swing, swingOfSaw, mean, trapezoid, turns, filter, ring, shaper, channel, reverb, noise, corners, stepFor, build, HISS } from './bench.js';
 import { figures } from './figures.js'; import { START } from './start.js';
 import { run } from '../engine/solver.js';
 
@@ -42,7 +42,7 @@ const all = {
   two() {
     const o = {}, up = (q, [a, b] = ends(q)) => b - a < 1 ? (mean(q) > 0 ? 100 : 0) : 100 * q.reduce((n, v) => n + (v > (a + b) / 2), 0) / q.length, whole = (x, n) => x.slice(-Math.round(3 / n.hz / n.h));
     const at = (n, near, x, more = {}) => { const a = osc(n, near, ['VR16.1', 'VR17.1'], { ...more, at: { 'FREQUENCY 1': n === 3 ? 0.8 : 0.6, 'SHAPE 2': x } }); return { hz: a.hz, triangle: a.t[0], square: whole(a.t[1], a) }; };
-    const m = at(2, 261, 0.5); o.at6 = m.hz; [o.triLow, o.triHigh] = ends(m.triangle); [o.sqLow, o.sqHigh] = ends(m.square); o.up5 = up(m.square); o.up25 = up(at(2, 261, 0.25).square); o.up75 = up(at(2, 261, 0.75).square); o.asPrinted = up(at(2, 261, 0.5, { values: { R227: 27e3 } }).square);
+    const m = at(2, 261, 0.5); o.at6 = m.hz; [o.triLow, o.triHigh] = ends(m.triangle); [o.sqLow, o.sqHigh] = ends(m.square); o.up5 = up(m.square); o.up25 = up(at(2, 261, 0.25).square); o.up75 = up(at(2, 261, 0.75).square); o.asPrinted = up(at(2, 261, 0.5, { values: { R227: 27e3 } }).square); o.older = up(at(2, 261, 0.5, { values: { R225: 12e3, R227: 15e3 } }).square);
     const t = at(3, 63, 0.5); o.threeAt8 = t.hz; o.threeUp = up(t.square); o.threeAt10 = pitch(3, 520, dial(10)); o.threeSlow = 1 / hertz(sure(oscillator(3, 130, ['RAMP'], { all: false, h: 1e-3, ...dial(0) }))[0].slice(5000), 1e-3); o.twoAt10 = pitch(2, 18000, dial(10)); o.octaves = Math.log2(pitch(2, 2100, dial(8)) / o.at6); return o;
   },
   noise() {
@@ -66,8 +66,8 @@ const all = {
     const off = Object.keys(print).map((k, i) => Math.abs(r[i].at(-1) - print[k])); return { how: off.length, worst: Math.max(...off), typical: off.sort((a, b) => a - b)[off.length >> 1] };
   },
   ring() {
-    const o = {}, go = (A, B, probes = ['ROW 13'], more) => sure(ring({ 'COL E': A, 'COL F': B }, 0.15, probes, { h: H, ...more }))[0], hz = [440, 110], y = go(sine(440, 0.6), sine(110, 0.6)), k = 10;
-    const line = f => tone(y, f, H, f / 110 * k); o.sum = line(550); o.difference = line(330); o.A = -dB(line(440) / o.sum); o.B = -dB(line(110) / o.sum); const two = (a, b) => { const y = go(sine(440, a), sine(110, b)); return tone(y, 550, H, 50); };
+    const o = {}, go = (A, B, probes = ['ROW 13'], more) => sure(ring({ 'COL E': A, 'COL F': B }, 0.15, probes, { h: H, ...more }))[0], y = go(sine(440, 0.6), sine(130, 0.6));   // whole cycles of 10 Hz fit them all
+    const line = f => tone(y, f, H, f / 10); o.sum = line(570); o.difference = line(310); o.A = -dB(line(440) / o.sum); o.B = -dB(line(130) / o.sum); const two = (a, b) => { const y = go(sine(440, a), sine(130, b)); return tone(y, 570, H, 57); };
     o.halfA = dB(o.sum / two(0.3, 0.6)); o.halfB = dB(o.sum / two(0.6, 0.3)); o.half = dB(o.sum / two(0.3, 0.3)); const s = go(sine(440, 0.6), sine(440, 0.6)); o.octave = dB(tone(s, 880, H, 40) / tone(s, 440, H, 20));
     o.leakA = 1e3 * swing(go(sine(1000, 0.75), 0).slice(-9600)); o.leakB = 1e3 * swing(go(0, sine(1000, 0.75)).slice(-9600)); o.most = swing(go(sine(1000, 0.75), sine(70, 0.75)).slice(-19200)); return o;
   },
@@ -90,8 +90,8 @@ const all = {
   },
   inside() { const r = trapezoid(0.4, ['OUT T'], { at: { ATTACK: 0.1, ON: 0.1, DECAY: 0, OFF: 0.1 } }), [low, high] = ends(sure(r)[0].slice(4000)); return { low, high }; },
   channel() {
-    const o = {}, go = (L, v = 0.75, more = {}) => sure(channel({ 'COL A': sine(1000, v), ...more.sources }, 0.3, ['A3.3', 'LEFT OUT'], { h: 1 / 96000, at: { 'OUTPUT LEVEL': L, ...more.at } })).map(y => y.slice(-9600));
-    const m = go(0.5); o.rest = mean(m[0]); o.five = swing(m[1]); o.ten = swing(go(1, 0.2)[1]) / swing(go(0.5, 0.2)[1]); o.shut = 1e3 * swing(go(0)[1]); const volt = v => tone(go(0, 0.05, { sources: { 'COL O': v }, values: { R302: 12700 } })[1], 1000, 1 / 96000, 20) / 0.05; [o.volt1, o.volt2] = [1, 2].map(volt);
+    const o = {}, go = (L, v = 0.75, more = {}) => sure(channel({ 'COL A': sine(1000, v), ...more.sources }, 0.3, ['A3.3', 'LEFT OUT'], { h: 1 / 96000, values: more.values, at: { 'OUTPUT LEVEL': L } })).map(y => y.slice(-9600));
+    const m = go(0.5); o.rest = mean(m[0]); const ramp = step(t => 0.75 * (2 * ((t * 261) % 1) - 1), null, true), test = values => swingOfSaw(sure(channel({ 'COL A': ramp }, 0.16, ['LEFT OUT'], { h: H, values }))[0].slice(Math.round(0.148 / H)), H, 261, 0.148); o.five = test(); o.five150 = test({ R47: 150e3 }); o.rest150 = mean(go(0.5, 0, { values: { R47: 150e3 }, sources: { '-7.8': -7.2 } })[0]); o.ten = swing(go(1, 0.2)[1]) / swing(go(0.5, 0.2)[1]); o.shut = 1e3 * swing(go(0)[1]); const volt = v => tone(go(0, 0.05, { sources: { 'COL O': v } })[1], 1000, 1 / 96000, 20) / 0.05; [o.volt1, o.volt2] = [1, 2].map(volt); o.upHigh = dB(o.volt2 / o.volt1); o.upLow = dB(volt(0.5) / volt(0.25));   // the voltage is the column's own
     const tone2 = (T, hz) => { const y = sure(channel({ 'COL A': sine(hz, 0.2) }, 0.3, ['LEFT OUT'], { h: 1 / 192000, at: { TONE: T } }))[0]; return dB(tone(y, hz, 1 / 192000, 8)); }; for (const [n, T] of [['Left', 0], ['Mid', 0.5], ['Right', 1]]) { const k = tone2(T, 1000); o[`bass${n}`] = tone2(T, 100) - k; o[`treble${n}`] = tone2(T, 8000) - k; }
     return o;
   },

@@ -1,15 +1,15 @@
 {
- "made_from": "dd06f0cbf7a4c405",
+ "made_from": "d6ed675454a8e155",
  "count": {
   "sheets": 12,
-  "parts": 405
+  "parts": 407
  },
  "board": {
-  "one": 0.64931,
-  "two": 0.55498,
-  "mixed": 0.39369,
-  "loses": 1.3634,
-  "losesMixed": 4.346
+  "one": 0.38771,
+  "two": 0.35199,
+  "mixed": 0.22431,
+  "loses": 0.83957,
+  "losesMixed": 4.7529
  },
  "one": {
   "at6": 260.68,
@@ -44,6 +44,7 @@
   "up25": 24.219,
   "up75": 86.163,
   "asPrinted": 90.581,
+  "older": 47.757,
   "threeAt8": 62.764,
   "threeUp": 59.489,
   "threeAt10": 521.53,
@@ -90,13 +91,13 @@
   "typical": 0.1799
  },
  "ring": {
-  "sum": 1.7292,
-  "difference": 1.7293,
-  "A": 52.92,
-  "B": 32.511,
+  "sum": 1.73,
+  "difference": 1.7301,
+  "A": 51.433,
+  "B": 64.658,
   "halfA": 5.3257,
-  "halfB": 5.5673,
-  "half": 10.899,
+  "halfB": 5.5667,
+  "half": 10.898,
   "octave": 53.217,
   "leakA": 29.217,
   "leakB": 10.229,
@@ -133,11 +134,15 @@
  },
  "channel": {
   "rest": 1.7429,
-  "five": 0.98369,
+  "five": 0.97774,
+  "five150": 0.97743,
+  "rest150": 1.7432,
   "ten": 8.1088,
   "shut": 2.5513,
   "volt1": 2.5555,
   "volt2": 5.2972,
+  "upHigh": 6.3316,
+  "upLow": 7.6177,
   "bassLeft": 4.8877,
   "trebleLeft": -24.896,
   "bassMid": 0.59153,

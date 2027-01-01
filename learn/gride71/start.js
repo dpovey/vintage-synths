@@ -1,6 +1,6 @@
 // What the article's figures start with.
 export const START = {
-  maker: 'EMS', values: {},
+  maker: 'EMS', grey: 'as we drew it', values: {},
   at: {
     'FREQUENCY 1': 0.6, 'SHAPE 1': 0.5, 'SINE LEVEL': 0.7, 'SAW LEVEL': 0, 'SHAPE 2': 0.5, 'TRIANGLE LEVEL': 0.7, 'SQUARE LEVEL': 0,
     'NOISE COLOUR': 0.5, 'NOISE LEVEL': 1, 'FILTER FREQUENCY': 0.6, RESPONSE: 0.4, 'FILTER LEVEL': 0.7, 'RING LEVEL': 0.8,

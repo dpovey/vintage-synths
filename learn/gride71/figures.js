@@ -2,7 +2,7 @@
 import { netlist } from '../engine/sheet.js';
 import { run } from '../engine/solver.js';
 import * as c from './circuits.js';
-import { step, sine, played, corners, oscillator, hertz, ends, swing, trapezoid, turns, filter, ring, shaper, channel, reverb, noise, hiss, stepFor } from './bench.js';
+import { step, sine, played, corners, oscillator, hertz, ends, swing, swingOfSaw, trapezoid, turns, filter, ring, shaper, channel, reverb, noise, hiss, stepFor } from './bench.js';
 
 const line = (name, unit, y, h, more) => ({ name, unit, y: Array.from(y), h, ...more });
 const of = s => ({ values: s.values, at: s.at }), extra = probe => probe ? [probe] : [];
@@ -61,8 +61,8 @@ export const figures = {
     return { lines: [line('Between the two sides', 'mV', y[0].map((v, i) => 1e3 * (v - y[1][i])), h), line('After two pairs', 'V', y[2], h), line('On row 10', 'V', y[3], h, { main: true }), ...(probe ? [line('', 'V', y[4], h)] : [])], reads: 'With a sawtooth at 131 Hz into the filter, and its knobs as above.', trouble: r.missed };
   },
   ring(s, probe) {
-    const h = 1 / 192000, A = sine(440, 0.6), B = s.pair === 'none' ? 0 : s.pair === 'same' ? sine(440, 0.6) : sine(110, 0.6), r = ring({ 'COL E': A, 'COL F': B }, 0.12, ['COL E', 'COL F', 'ROW 13', ...extra(probe)], { h, ...of(s) }), y = r.traces.map(t => t.slice(Math.round(0.1018 / h)));
-    return { lines: [line('A', 'V', y[0], h), line('B', 'V', y[1], h), line('On row 13', 'V', y[2], h, { main: true }), ...(probe ? [line('', 'V', y[3], h)] : [])], reads: s.pair === 'none' ? 'A alone: what comes out is what leaks through.' : s.pair === 'same' ? 'The same 440 Hz into both: out comes the octave.' : '440 Hz into A and 110 into B: out come 330 and 550.', trouble: r.missed };
+    const h = 1 / 192000, A = sine(440, 0.6), B = s.pair === 'none' ? 0 : s.pair === 'same' ? sine(440, 0.6) : sine(130, 0.6), r = ring({ 'COL E': A, 'COL F': B }, 0.12, ['COL E', 'COL F', 'ROW 13', ...extra(probe)], { h, ...of(s) }), y = r.traces.map(t => t.slice(Math.round(0.1018 / h)));
+    return { lines: [line('A', 'V', y[0], h), line('B', 'V', y[1], h), line('On row 13', 'V', y[2], h, { main: true }), ...(probe ? [line('', 'V', y[3], h)] : [])], reads: s.pair === 'none' ? 'A alone: what comes out is what leaks through.' : s.pair === 'same' ? 'The same 440 Hz into both: out comes the octave.' : '440 Hz into A and 130 into B: out come 310 and 570.', trouble: r.missed };
   },
   trapezoid(s, probe) {
     const e = envelope(s, ['GATE', 'C48.2', 'TRAP', ...extra(probe)]), h = e.h * 10, y = e.traces.map(t => thin(t, 10)), x = hold(e.t);
@@ -74,7 +74,7 @@ export const figures = {
   },
   channel(s, probe) {
     const h = 1 / 192000, r = channel({ 'COL A': saw(261, 0.75), 'COL O': s.level }, 0.16, ['COL A', 'Q14.2', 'LEFT OUT', 'RIGHT OUT', ...extra(probe)], { h, ...of(s) }), y = r.traces.map(t => t.slice(Math.round(0.148 / h)));
-    return { lines: [line('In: column A', 'V', y[0], h), line('At Q14’s gate', 'V', y[1], h), line('Left output', 'V', y[2], h, { main: true }), line('Right output', 'V', y[3], h, { main: true }), ...(probe ? [line('', 'V', y[4], h)] : [])], reads: `A sawtooth at 261 Hz goes in, ${swing(y[0]).toFixed(1)} V from peak to peak. ${swing(y[2]).toFixed(2)} V come out on the left.`, trouble: r.missed };
+    return { lines: [line('In: column A', 'V', y[0], h), line('At Q14’s gate', 'V', y[1], h), line('Left output', 'V', y[2], h, { main: true }), line('Right output', 'V', y[3], h, { main: true }), ...(probe ? [line('', 'V', y[4], h)] : [])], reads: `A sawtooth at 261 Hz goes in, ${swing(y[0]).toFixed(1)} V from peak to peak. ${swingOfSaw(y[2], h, 261, Math.round(0.148 / h) * h).toFixed(2)} V come out on the left, apart from the short ringing.`, trouble: r.missed };
   },
   reverb(s, probe) {
     const h = 1 / 48000, burst = t => t > 0.01 && t < 0.05 ? 0.5 * Math.sin(2 * Math.PI * 330 * t) : 0, springs = t => { let y = 0; for (const [d, v] of [[0.033, 4e-3], [0.041, 3e-3], [0.099, 2e-3], [0.123, 1.5e-3]]) y += v * burst(t - d); return y; };
