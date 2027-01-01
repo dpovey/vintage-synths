@@ -144,7 +144,7 @@ The patches that come with these synths are set again where they needed it. Your
 ### New on the website
 
 - **[How to make music with circuits](https://dpovey.github.io/vintage-synths/learn/sound/),** a hands-on guide for people who know no electronics. Its first thirteen lessons go from what a note is to an oscillator that stays in tune, with circuits you can turn, hear and see on an oscilloscope.
-- **How five originals work:** the TB-303, TR-808, KR-55, MS-20 and Solina. Touch a part of the circuit, change it and hear what happens; their history, well-known songs and sources are there too. Each is linked from the page of our synth after it, such as [Bass-R81's](https://dpovey.github.io/vintage-synths/bassr81/how-it-works/).
+- **How seven originals work, circuit by circuit:** the TB-303, TR-808, KR-55, MS-20 and Solina, the EMS VCS3 with the Synthi A, and the Synthi 100. Touch a part of the circuit, change it and hear what happens; their history, well-known songs and sources are there too. Each is linked from the page of our synth after it, such as [Bass-R81's](https://dpovey.github.io/vintage-synths/bassr81/how-it-works/).
 
 ## What you need
 
