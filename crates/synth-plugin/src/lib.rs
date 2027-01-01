@@ -850,6 +850,7 @@ impl<I: Instrument> Synth<I> {
 
     /// For each synth's tests: the panel shows every parameter once, and presets use real ids and legal values.
     pub fn check_panel_and_presets() {
+        Self::check_stack();
         Self::check_strikes();
         Self::check_every_key();
         Self::check_reset();
