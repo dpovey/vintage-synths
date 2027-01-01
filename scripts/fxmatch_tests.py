@@ -734,7 +734,8 @@ class Sheet(Case):
         self.drawing().save(self.d / "scan.png")
         root = pathlib.Path(__file__).resolve().parent.parent
         (self.d / "link").symlink_to(root / "notes")
-        for out in (root / "new" / "deeper", root, self.d / "link", self.d / "link" / "x", str(root).upper() + "/x"):
+        loud = pathlib.Path(str(root).upper())   # the same folder where a disk doesn't tell capitals apart, as a Mac's; elsewhere another one
+        for out in [root / "new" / "deeper", root, self.d / "link", self.d / "link" / "x"] + [loud / "x"] * loud.exists():
             with self.assertRaisesRegex(SystemExit, "never be committed"): self.run_it("sheet", str(self.d / "scan.png"), "--out", str(out))
         self.assertFalse((root / "new").exists())
     def test_what_is_no_scan(self):

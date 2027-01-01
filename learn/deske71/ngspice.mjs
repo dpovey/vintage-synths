@@ -10,16 +10,18 @@ export const jobs = ({ ngspice: simulator, at, apart }) => {
     const r = go(seconds, probes, h), w = await ngspice(name, r.parts, { seconds, h: step, probes }); return probes.map((p, k) => [`${words}: what differs at ${p}, below the sound`, apart(r.traces[k], h, w, k + 1, from), 'dB', limit]);
   };
   const again = (w, seconds, h, k) => new Float32Array(Math.floor(seconds / h)).map((_, i) => at(w, (i + 1) * h, k)), cents = (a, b, h) => 1200 * Math.log2(hertz(a, h) / hertz(b, h));
-  /** Circuits that go round by themselves: their pace and their two ends. */
-  const round = (name, go, seconds, h, probe, words, { step = 1e-6, from = 0.3, pace = 15, off = 80, uic } = {}) => async () => {
+  /** Circuits that go round by themselves: their pace and their two ends. A tip that lasts less than a step is there in one run and not in the next, so `tips` leaves out what the voltage is
+      below, and above, for that share of the time. */
+  const round = (name, go, seconds, h, probe, words, { step = 1e-6, from = 0.3, pace = 15, off = 80, uic, tips = 0 } = {}) => async () => {
+    const ends = y => { const s = Float32Array.from(y).sort(), k = Math.round(s.length * tips); return [s[k], s.at(-1 - k)]; };
     const r = go(seconds, [probe], h), w = await ngspice(name, r.parts, { seconds, h: step, probes: [probe], uic }), cut = y => y.slice(Math.floor(y.length * from)), a = cut(r.traces[0]), b = cut(again(w, seconds, h, 1)); if (!hertz(b, h)) throw Error(`${name}: it stands still in ngspice`);
     return [[`${words}: its pace`, cents(a, b, h), 'cents', pace], ['its lowest voltage', 1e3 * (ends(a)[0] - ends(b)[0]), 'mV', off], ['its highest', 1e3 * (ends(a)[1] - ends(b)[1]), 'mV', off]];
   };
   const KEY = corners([[0, 0], [2e-3, 0], [2.1e-3, 2]]), zero = { DELAY: 0, ATTACK: 0, ON: 0, DECAY: 0 };
   return {
     column: () => same('column', (s, p, h) => column({ KEYS: sine(50, 0.5), SLOW: sine(120, 0.3) }, s, p, { h }), 0.06, ['CV'], 'an oscillator’s column'),
-    ramp: round('ramp', (s, p, h) => oscillator(s, p, { h }), 0.025, stepFor(320), 'RAMP', 'the ramp'),
-    pulled: round('pulled', (s, p, h) => oscillator(s, p, { h, sync: sine(331.3, 1) }), 0.12, 4e-7, 'RAMP', 'the ramp in step with 331.3 Hz', { from: 0.6 }),   // in fine steps and at an odd pitch: the ramp's lowest tip lasts 0.1 µs
+    ramp: round('ramp', (s, p, h) => oscillator(s, p, { h }), 0.025, stepFor(320), 'RAMP', 'the ramp', { tips: 0.005 }),
+    pulled: round('pulled', (s, p, h) => oscillator(s, p, { h, sync: sine(331.3, 1) }), 0.12, 4e-7, 'RAMP', 'the ramp in step with 331.3 Hz', { from: 0.6, tips: 0.005 }),   // the ramp's lowest tip lasts 0.1 µs
     highpass: () => same('highpass', (s, p, h) => highpass({ SOUND: saw(110, 0.5) }, s, p, { h, at: { 'FILTER FREQUENCY': 0.6, RESPONSE: 0.45 } }), 0.06, ['hT5.3', 'OUT'], 'the high-pass filter with a sawtooth at 110 Hz'),
     sings: round('sings', (s, p, h) => highpass({ SOUND: corners([[0, 0], [1e-3, 0], [1.1e-3, 0.3], [2e-3, 0.3], [2.1e-3, 0]]) }, s, p, { h, at: { 'FILTER FREQUENCY': 0.6, RESPONSE: 1 } }), 0.15, 1 / 384000, 'OUT', 'the high-pass filter as it sings', { step: 2e-6, from: 0.5, pace: 5, off: 200 }),
     bank: () => same('bank', (s, p, h) => bank(saw(110, 0.5), s, p, { h }), 0.06, ['OUT'], 'two bands of the octave bank'),
