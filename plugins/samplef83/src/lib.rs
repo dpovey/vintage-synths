@@ -23,6 +23,7 @@ impl Instrument for SampleF83 {
     const FADERS: &'static [usize] = &[
         of(0, Of::level), of(1, Of::level), of(2, Of::level), of(3, Of::level), of(4, Of::level), of(5, Of::level), of(6, Of::level), of(7, Of::level), all(Global::volume),
     ];
+    const RUN: Option<usize> = Some(all(Global::run));
     const KNOBS: &'static [usize] = &[
         all(Global::filter), of(0, Of::filter), of(0, Of::attack), of(0, Of::damping), of(0, Of::loop_start), of(0, Of::loop_length), of(0, Of::start), all(Global::speed),
     ];

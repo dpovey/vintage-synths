@@ -23,6 +23,7 @@ pub mod folded;
 pub mod follower;
 pub mod freq_shift;
 pub mod fx;
+pub mod glow;
 pub mod highpass;
 pub mod hybrid;
 pub mod jet_filter;
@@ -68,6 +69,7 @@ pub mod unit;
 pub mod value;
 pub mod vco;
 pub mod vocoder;
+pub mod vu;
 pub mod wavetable;
 
 /// White noise in -1..1 (xorshift32).

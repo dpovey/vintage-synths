@@ -784,8 +784,11 @@ struct Open {
 /// 0.22 µF in the drawing. A little more makes up for what this model leaves out of the latch and its diode.
 const OPEN_FARADS: f32 = 0.23e-6;
 impl Open {
+    /// `base` and `drop` before the first stroke.
+    const REST: (f32, f32) = (0.5, 0.2);
     fn new(sr: f32) -> Self {
-        Self { g: 0.0, base: 0.5, drop: 0.2, stack: Stack::new(HAT_BASE), out: Sizzle::new(sr) }
+        let (base, drop) = Self::REST;
+        Self { g: 0.0, base, drop, stack: Stack::new(HAT_BASE), out: Sizzle::new(sr) }
     }
     #[inline]
     fn next(&mut self, gate: &Stretches, decay: f32, sr: f32) -> f32 {
@@ -975,6 +978,7 @@ impl Kit {
         self.noise.settle();
         self.metal.clone_from(&self.rested);
         for d in Drum::ALL { self.rest(d) }
+        (self.open.base, self.open.drop) = Open::REST;
     }
     pub fn rest(&mut self, d: Drum) {
         match d {

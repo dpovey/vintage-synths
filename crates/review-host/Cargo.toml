@@ -1,0 +1,12 @@
+[package]
+name = "review-host"
+description = "For tests: plays a plug-in through CLAP with sound at its input and at its side, MIDI, automation and a song, as a host does."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nih_plug.workspace = true
+serde_json = "1"
+clap-sys = { git = "https://github.com/micahrj/clap-sys.git", rev = "25d7f53fdb6363ad63fbd80049cb7a42a97ac156" }
