@@ -1,0 +1,23 @@
+{
+  "name": "Straight from the Line",
+  "basis": "our own",
+  "notes": "Without the cabinet, as a recording desk would hear the organ: with the chorus, and our reverb.",
+  "demo": "48+60+64+67:.8 50+62+65+69:.8 52+64+67+71:.8 48+60+67+72:1.6",
+  "values": {
+    "feet16": 8,
+    "feet513": 8,
+    "feet8": 8,
+    "feet4": 0,
+    "feet223": 0,
+    "feet2": 0,
+    "feet135": 0,
+    "feet113": 0,
+    "feet1": 0,
+    "cabinet": 0,
+    "shake": 1,
+    "kind": 5,
+    "fx_reverb": 1,
+    "fx_reverb_mix": 0.25,
+    "level": 0.26
+  }
+}

@@ -312,7 +312,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     let (w, h) = (l.size.x, l.size.y);
     let sounding = sh.sounding();
     let foot = h - UNDER;
-    let boxed = def.style.look == Look::Boxed;
+    let boxed = def.style.look == Look::Ivory;
 
     // the panel leans back: its top is further from the light
     let plate = Rect::from_min_max(pos2(SIDE, TOP), pos2(w - SIDE, foot));

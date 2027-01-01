@@ -1,0 +1,66 @@
+# The TR-808's snare drum: page 9 of Roland's service notes, with the values of its note "portion changed" for C58, C61, R191 and R200, which is now a wire and left out.
+# How to read this: circuits/README.md
+input pulse T
+input white WN
+output socket SD-OUT
+
+# the low shell: an op-amp with a bridged T in its feedback, which rings
+C57 capacitor 6.8n pulse plusa
+R189 resistor 100k pulse plusa
+R190 resistor 680 plusa ground
+IC14a op-amp 3M plusa minusa low
+R197 resistor 820k minusa low
+C58 capacitor 56n minusa mida
+C59 capacitor 27n mida low
+R196 resistor 680 mida ground
+C63 capacitor 47n low c63
+# the high shell
+R191 resistor 10k pulse plusb
+R192 resistor 220 plusb ground
+IC14b op-amp 3M plusb minusb high
+R198 resistor 1M minusb high
+C60 capacitor 6.8n minusb midb
+C61 capacitor 15n midb high
+R195 resistor 2.2k midb ground
+C65 capacitor 47n high c65
+# TONE, from the one to the other
+VR8 pot 100kB c65 tone c63
+R204 resistor 100k tone minus
+# the wires' envelope: SNAPPY's share of the pulse charges C51
+VR9 pot 10kB pulse vr9 r199
+R199 resistor 1k r199 ground
+R186 resistor 33k vr9 b47
+Q47 npn small b47 c47 envelope
+R187 resistor 330 charge c47
+C55 capacitor 47u charge ground
+R193 resistor 100 +15 charge
+# with the printed 0.47u the wires were gone too soon beside a recorded unit, and a quarter more is within an old electrolytic's tolerance (F-620)
+C51 capacitor 600n envelope ground printed 470n
+R184 resistor 15k envelope c52
+C52 capacitor 100n c52 ground
+R185 resistor 15k c52 chopped
+# the noise chops it
+D54 diode small chopped c48
+Q48 npn small b48 c48 e48
+R188 resistor 100 e48 ground
+C53 capacitor 1n chopped ground
+C54 capacitor 2.7n c48 ground
+R194 resistor 2.2M +15 b48
+C56 capacitor 22n white b48
+# a high-pass
+C66 capacitor 1.8n chopped c66
+R201 resistor 22k c66 e49
+C67 capacitor 1.8n c66 b49
+R202 resistor 47k b49 ground
+Q49 npn small b49 +15 e49
+R203 resistor 22k e49 -15
+C69 capacitor 10n e49 c69
+R205 resistor 27k c69 minus
+# the amplifier with LEVEL
+IC13a op-amp 3M plus minus out
+R210 resistor 470k minus out
+C70 capacitor 220p minus out
+VR7 pot 100kA minus vr7
+C68 capacitor 33u vr7 out
+R206 resistor 47k plus ground
+R207 resistor 1k out socket

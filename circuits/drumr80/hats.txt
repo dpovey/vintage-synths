@@ -1,0 +1,91 @@
+# The TR-808's open and closed hi-hat: page 13 of Roland's service notes, on the voicing board. How to read this: circuits/README.md
+input opens OPEN
+input closes CLOSED
+input high HIGH
+output choke CHOKE
+output charge CHARGE
+output open-socket OH-OUT
+output closed-socket CH-OUT
+
+# what fills both envelopes
+R136 resistor 100 +15 charge
+C61 capacitor 47u charge ground
+# the open one's envelope
+R137 resistor 470 charge c24
+R135 resistor 10k opens b24
+Q24 npn small b24 c24 ring
+C62 capacitor 470n ring ground
+R139 resistor 1M ring ground
+# what ends it: the clock with DECAY, or the closed one's envelope
+R134 resistor 100k ring stop
+Q22 npn small b22 stop ground
+Q23 npn small b23 stop ground
+R173 resistor 330k choke b23
+R133 resistor 10k c60 b22
+R131 resistor 22k opens b21
+R130 resistor 10k b21 ground
+Q21 npn small b21 c60 ground
+C60 capacitor 10u c60 ground
+R132 resistor 100k c60 vr3
+VR3 pot 2MB vr3 +15
+# the high band chops it
+R140 resistor 33k ring b29
+Q29 npn small b29 +15 e29
+R143 resistor 33k e29 ground
+R144 resistor 33k e29 chopped
+D13 diode small chopped c27
+Q27 npn small b27 c27 e27
+R145 resistor 100 e27 ground
+R148 resistor 1M +15 r148
+R149 resistor 1M r148 b27
+C67 capacitor 22n high b27
+C64 capacitor 1.5n chopped ground
+C65 capacitor 1.5n c27 ground
+C66 capacitor 1.5n chopped c66
+C68 capacitor 1.5n c66 b26
+R147 resistor 2.7k c66 e26
+R146 resistor 68k b26 ground
+Q26 npn small b26 +15 e26
+R156 resistor 22k e26 -15
+C80 capacitor 470p e26 c80
+R160 resistor 39k c80 minus
+# the amplifier with LEVEL
+IC7a op-amp 3M plus minus out
+R159 resistor 470k minus out
+C79 capacitor 220p minus out
+VR7 pot 100kA vr7 out
+C81 capacitor 33u minus vr7
+R158 resistor 47k plus ground
+R169 resistor 1k out open-socket
+
+# the closed one
+R13 resistor 22k closes ground
+R138 resistor 470 charge c28
+R141 resistor 33k closes b28
+Q28 npn small b28 c28 choke
+C63 capacitor 470n choke ground
+R142 resistor 33k choke closed
+D14 diode small closed c30
+Q30 npn small b30 c30 e30
+R152 resistor 100 e30 ground
+R150 resistor 1M b30 r150
+R151 resistor 1M r150 +15
+C71 capacitor 22n high b30
+C69 capacitor 1.5n closed ground
+C70 capacitor 1.5n c30 ground
+C72 capacitor 1n closed c72
+C73 capacitor 1n c72 b31
+R153 resistor 2.7k c72 e31
+R155 resistor 68k b31 ground
+Q31 npn small b31 +15 e31
+R154 resistor 22k e31 -15
+C74 capacitor 470p e31 c74
+R162 resistor 33k c74 minusb
+# its amplifier with LEVEL
+IC7b op-amp 3M plusb minusb outb
+R161 resistor 470k minusb outb
+C82 capacitor 220p minusb outb
+VR8 pot 100kA vr8 outb
+C83 capacitor 33u minusb vr8
+R157 resistor 47k plusb ground
+R172 resistor 1k outb closed-socket

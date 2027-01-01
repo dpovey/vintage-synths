@@ -1,5 +1,7 @@
 /// The synth that this is built for.
 pub fn halves() -> synth_plugin::apart::Halves {
+    #[cfg(feature = "organh55")]
+    return organh55::APART;
     #[cfg(feature = "organvo66")]
     return organvo66::APART;
     #[cfg(feature = "monom70")]
@@ -48,6 +50,8 @@ pub fn halves() -> synth_plugin::apart::Halves {
     return digic84::APART;
     #[cfg(feature = "digiy83")]
     return digiy83::APART;
+    #[cfg(feature = "drumr78")]
+    return drumr78::APART;
     #[cfg(feature = "drumr83")]
     return drumr83::APART;
     #[cfg(feature = "samplef83")]

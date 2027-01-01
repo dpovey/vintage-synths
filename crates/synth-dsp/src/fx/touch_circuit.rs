@@ -12,6 +12,8 @@ mod written;
 
 /// Half a 4558 on 9 V either way: how often a second it could go round at a gain of one, volts a second, and where it stops.
 const CHIP: (f64, f64, f64) = (3e6, 1e6, 8.0);
+/// Amperes of the pair in each.
+const CHARGES: f64 = CHIP.1 * Circuit::INSIDE;
 /// Each integrator: its capacitor, the one that LOW adds, and the resistor beside its light sensor.
 const FARADS: f64 = 1.8e-9;
 const MORE_FARADS: f64 = 2.2e-9;
@@ -27,6 +29,7 @@ struct Moved {
     peak: Which,
     range: [Which; 2],
     cells: [Which; 2],
+    chips: [Which; 3],
 }
 fn sound_path() -> (Circuit, [In; 1], [Out; 4], Moved) {
     let mut c = Circuit::default();
@@ -51,7 +54,7 @@ fn sound_path() -> (Circuit, [In; 1], [Out; 4], Moved) {
     let peak = c.swept(pot, adds, 15e3);
     c.resistor(high, less, 22e3);
     c.resistor(low, less, 22e3);
-    c.op_amp(adds, less, high, hertz, slew, rail);
+    let adder = c.op_amp(adds, less, high, hertz, slew, rail);
 
     // and two that each charge a capacitor through a light sensor
     let mut integrator = |from, to| {
@@ -61,17 +64,27 @@ fn sound_path() -> (Circuit, [In; 1], [Out; 4], Moved) {
         c.capacitor(minus, to, FARADS);
         let range = c.swept(minus, more, 1.0 / SHUT);
         c.capacitor(more, to, MORE_FARADS);
-        c.op_amp(GROUND, minus, to, hertz, slew, rail);
-        (cell, range)
+        let pair = c.op_amp(GROUND, minus, to, hertz, slew, rail);
+        (cell, range, pair)
     };
     let (one, two) = (integrator(high, band), integrator(band, low));
     let outputs = [high, band, low, first].map(|n| Out::Volts(n, GROUND));
-    (c, [In::Volts(input)], outputs, Moved { gain, peak, range: [one.1, two.1], cells: [one.0, two.0] })
+    (c, [In::Volts(input)], outputs, Moved { gain, peak, range: [one.1, two.1], cells: [one.0, two.0], chips: [adder, one.2, two.2] })
 }
 const GIVEN: [f64; 1] = [0.0];
 
-/// Nothing may put the peak higher than this, with RANGE at HIGH. By ngspice too, chips of 3 MHz lag so much from 43 kHz up that the filter howls with PEAK full; the lamp gets it to
-/// 32 at most, but `light` has to ask for more than that.
+/// Ours, not the circuit's. After something loud a 4558 can't keep up with a high and narrow peak, and the filter goes on howling by itself as loud as the chips go: in ngspice with PEAK full
+/// from 22 kHz up, at 20.5 kHz. Solved at the ends of steps as long as ours, the same begins at 15.5 kHz and lands at 11 to 19 kHz, where it can be heard. So from the first of these hertz
+/// up the filter's three chips get faster, by their own speed again for each time the second, up to `FASTEST`.
+/// Twice as fast isn't enough above 23 kHz, and at four times the solver misses a few samples of the wildest noise.
+const QUICKENS: [f64; 2] = [14e3, 3e3];
+const FASTEST: f64 = 3.0;
+fn quicker(hertz: f64) -> f64 {
+    (1.0 + (hertz - QUICKENS[0]) / QUICKENS[1]).clamp(1.0, FASTEST)
+}
+
+/// `light` asks for no higher a peak than this, with RANGE at HIGH. The lamp gets it to 32 at most, where nobody hears it, and at 44.1 kHz asking for all that this takes would make HP
+/// 11 dB too soft.
 const HIGHEST: f64 = 36e3;
 
 /// Where the filter's peak is with so many siemens in each sensor.
@@ -105,16 +118,18 @@ impl Path {
         let x = if low <= 0.0 { OPEN } else { OPEN * (SHUT / OPEN).powf(low) };
         for which in self.moved.range { for l in 0..2 { self.steps.size(which, l, x) } }
     }
-    /// Siemens of each sensor. Steps of this length would leave the peak a little low, so it gets as much more as that takes, up to `HIGHEST`: at 44.1 kHz it then stays at 25 kHz,
-    /// where nobody hears it.
+    /// Siemens of each sensor. Steps of this length would leave the peak a little low, so it gets as much more as that takes, up to `HIGHEST`: at 44.1 kHz it then stays
+    /// at 25 kHz.
     #[inline]
     pub(super) fn light(&mut self, siemens: f64, low: bool) {
-        let turn = (PI * peak_hz(siemens, low) / self.rate).min(1.2);
+        let hertz = peak_hz(siemens, low);
+        let turn = (PI * hertz / self.rate).min(1.2);
         // tan(x) / x, to 0.1 % up to 0.8
         let q = turn * turn;
         let more = 1.0 + q * (1.0 / 3.0 + q * (2.0 / 15.0 + q * (17.0 / 315.0 + q * 0.035)));
         let x = ((siemens + 1.0 / BESIDE) * more).min(TAU * HIGHEST * FARADS) - 1.0 / BESIDE;
         for which in self.moved.cells { for l in 0..2 { self.steps.size(which, l, x) } }
+        for which in self.moved.chips { for l in 0..2 { self.steps.size(which, l, CHARGES * quicker(hertz)) } }
     }
     /// Volts at the jack, left and right; what comes out high, in the band and low, and what the first chip gives.
     #[inline]
@@ -204,6 +219,10 @@ impl Mover {
         let faster = if 1e6 * lit(self.amperes) < 1e6 / self.sensor.ohms() - FORGETS.dark { DARKER } else { 1.0 };
         self.sensor.step(Self::light(self.amperes), faster * self.seconds);
         1.0 / self.sensor.ohms()
+    }
+    /// What comes from the first chip stands so many volts higher from now on, and the envelope is to hear nothing of it.
+    pub(super) fn shift(&mut self, volts: f32) {
+        self.held += volts;
     }
     fn light(amperes: f32) -> f32 {
         Sensor::light_for(1e6 * lit(amperes))

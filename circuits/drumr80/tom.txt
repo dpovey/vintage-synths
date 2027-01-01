@@ -1,0 +1,60 @@
+# The TR-808's three toms, each of which is also a conga: page 9 of Roland's service notes. The parts are called as in the low one. How to read this: circuits/README.md
+versions low mid high
+input pulse T
+input pink PN
+output socket LT-OUT
+
+# the pulse's rising edge, smaller, and smaller still for the conga
+R215 resistor 4.7k pulse ground
+C73 capacitor 6.8n/2.7n/2.7n pulse c73
+D56 diode small ground c73
+R226 resistor 22k c73 plus
+R225 resistor 4.7k/6.8k/5.6k plus ground
+R224 resistor 1.5k/2.2k/1.5k plus r224
+CONGA contact LOW=conga r224 ground
+# an op-amp with a bridged T in its feedback, which rings; the tom has more capacitors. C89 is only in the mid one, under that name
+IC15b op-amp 3M plus minus ring
+R228 resistor 820k minus ring
+C76 capacitor 56n/27n/27n minus mid
+C89 capacitor none/8.2n/none minus c89
+TOM2 contact none/LOW=tom/none c89 mid
+C78 capacitor 12n/12n/5.6n mid ring
+C77 capacitor 47n/27n/22n mid c77
+TOM contact LOW=tom c77 ring
+# turned upside down, and a little of it sent back into the T
+R229 resistor 33k ring minus2
+R227 resistor 33k minus2 back
+IC15a op-amp 3M ground minus2 back
+R230 resistor 820k back mid
+# the T's leg with TUNING, which two germanium diodes short in part while the swing is large
+R231 resistor 1k mid r231
+VR11 pot 500B ground r231 end
+D80 diode 1S188FM mid end
+D81 diode 1S188FM end mid
+# the noise behind the tom, as long as C72 feeds Q52's base
+R219 resistor 4.7k pulse r219
+D55 diode small r219 c72
+C72 capacitor 39n/33n/33n c72 ground
+R218 resistor 2.2M c72 fed
+C71 capacitor 47n fed c71
+R216 resistor 15k pink c71
+R217 resistor 3.3k c71 ground
+R220 resistor 33k fed b52
+Q52 npn small b52 c52 ground
+R221 resistor 4.7k +15 c52
+C74 capacitor 47n/33n/27n c52 c74
+R223 resistor 22k c74 ground
+R222 resistor 22k c74 c75
+C75 capacitor 18n/15n/10n c75 ground
+TAIL contact LOW=tom c75 tail
+# their sum, and the amplifier with LEVEL
+R232 resistor 100k tail sum
+R233 resistor 100k back sum
+C81 capacitor 47n/39n/33n sum minus3
+IC13b op-amp 3M plus3 minus3 out
+R235 resistor 470k minus3 out
+C83 capacitor 1n minus3 out
+VR10 pot 100kA minus3 vr10
+C82 capacitor 33u vr10 out
+R234 resistor 47k plus3 ground
+R238 resistor 1k out socket
