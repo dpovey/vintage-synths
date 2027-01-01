@@ -711,7 +711,11 @@ struct Sizzle {
     net: Filter<3, 2>,
     junction: Junction,
     ohms: f32,
+    /// What came out of it in the last two samples.
+    last: [f32; 2],
 }
+/// Where it rings. The trapezoidal rule would put that 7 % too low at 96 kHz, and take 2 dB off all above.
+const RINGS_HZ: f32 = 12_000.0;
 /// The transistor's current at rest and its gain.
 const REST: f32 = 1.41e-3;
 const GAIN: f32 = 400.0;
@@ -728,15 +732,25 @@ impl Sizzle {
         c.resistor(col, GROUND, 4.7e3);
         c.capacitor(col, out, 0.015e-6);
         c.resistor(out, GROUND, 10e3 * 22e3 / 32e3);
-        let net = c.build([x, col, b], [b, out], sr as f64);
+        // so the rule gets steps with which it is right there, as far as that is well below half the rate
+        let turn = std::f32::consts::PI * RINGS_HZ.min(0.35 * sr);
+        let net = c.build([x, col, b], [b, out], (turn / (turn / sr).tan()) as f64);
         let ohms = net.through(0, 1) + net.through(0, 2) / GAIN;
-        Self { net, junction: Junction::new(VT, REST), ohms }
+        Self { net, junction: Junction::new(VT, REST), ohms, last: [0.0; 2] }
+    }
+    fn settle(&mut self) {
+        self.net.reset();
+        self.last = [0.0; 2];
     }
     #[inline]
     fn next(&mut self, x: f32) -> f32 {
         let [b, _] = self.net.outputs([x, 0.0, 0.0]);
         let i = self.junction.through(b, self.ohms);
-        self.net.process([x, -i, -i / GAIN])[1]
+        let y = self.net.process([x, -i, -i / GAIN])[1];
+        // what the rule still takes off above that, given back: w^2/12 for a slope of 6 dB an octave. A sample late
+        let [y1, y2] = self.last;
+        self.last = [y, y1];
+        y1 + (2.0 * y1 - y - y2) / 12.0
     }
 }
 #[derive(Clone)]
@@ -746,7 +760,7 @@ struct Closed {
     out: Sizzle,
 }
 /// What the hi-hats' lower transistor has at its base.
-const HAT_BASE: Base = Base { ohms: 9.6e3, farads: 109e-12, fills: 180e-6, slow: 7e-6 };
+const HAT_BASE: Base = Base { ohms: 9.6e3, farads: 230e-12, fills: 155e-6, slow: 0.0 };
 impl Closed {
     fn new(sr: f32) -> Self {
         let envelope = Envelope::new(EnvelopeParts { farads: 0.015e-6, quick: Some((15.0 / 1.22 - 15.0, 180.3e3)), ohms: 3.3e6, near: None, shuts: 3.3e6 });
@@ -769,7 +783,7 @@ struct Open {
     out: Sizzle,
 }
 /// 0.22 µF in the drawing. A little more makes up for what this model leaves out of the latch and its diode.
-const OPEN_FARADS: f32 = 0.23e-6;
+const OPEN_FARADS: f32 = 0.235e-6;
 impl Open {
     fn new(sr: f32) -> Self {
         Self { g: 0.0, base: 0.5, drop: 0.2, stack: Stack::new(HAT_BASE), out: Sizzle::new(sr) }
@@ -967,12 +981,12 @@ impl Kit {
             Drum::Open => {
                 self.open.g = 0.0;
                 self.open.stack.reset();
-                self.open.out.net.reset();
+                self.open.out.settle();
             }
             Drum::Closed => {
                 self.closed.envelope.settle();
                 self.closed.stack.reset();
-                self.closed.out.net.reset();
+                self.closed.out.settle();
             }
         }
     }
