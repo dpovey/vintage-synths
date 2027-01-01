@@ -72,6 +72,10 @@ impl Effect for Flange {
             [*l, *r] = y.map(|y| y / FULL_V);
         }
     }
+    fn rest(&mut self, v: &[f32], samples: usize) {
+        let (ohms, range, matrix) = (ohms(v[0]), v[1].clamp(0.0, 1.0) as f64, v[3] > 0.5);
+        for _ in 0..samples { self.modulator.step(ohms, range, matrix); }
+    }
     /// The knobs moved on while nothing played, and are there when the next note comes.
     fn wake(&mut self) {
         self.color = None;

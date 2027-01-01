@@ -85,7 +85,8 @@ fn steps(beta: f64, sweep: [f64; 2], rate: f64) -> Steps<2> {
 }
 /// `sweep`: the volts of the trimmer's wiper and of the oscillator's capacitor that it starts at.
 pub(super) fn path(sweep: [f64; 2], rate: f64) -> Path {
-    Path::of(steps(BETA, sweep, rate))
+    // the 47 nF, and the 10 nF at each gate, whose other end rests at half the supply
+    Path::of(steps(BETA, sweep, rate), &[(1, 1.0), (4, -1.0), (6, -1.0)])
 }
 
 /// How fast it turns with the pot at these ohms, as the test `how_fast_it_turns` prints it.

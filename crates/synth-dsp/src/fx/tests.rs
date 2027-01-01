@@ -634,3 +634,56 @@ fn echoes_do_not_flutter_while_a_song_slows_down() {
     println!("softest {gentle:.2} and {coarse:.2} dB");
     assert!(gentle > -0.5 && coarse > -4.5, "{gentle} {coarse}");
 }
+
+/// Short notes with rests between them, and the same with a hiss at -109 dB that keeps the effect awake: what turns in it is as far on at every note.
+#[test]
+fn sweeps_go_on_through_rests() {
+    // the pitch shifter has no sweep: where it splices depends on when it last woke, and that is no standard to hold it to
+    for info in every().filter(|i| i.id != "pitch") {
+        for gap in [0.4, 3.1] {
+            let v = set(info, &[]);
+            let note: Vec<f32> = sine(330.0, 0.2).iter().zip(sine(1210.0, 0.2)).map(|(a, b)| 0.1 * (a + b)).collect();
+            let rest = (gap * SR) as usize;
+            let (mut slot, mut awake, mut hiss) = (Slot::new(info, SR), Slot::new(info, SR), Noise::new(5));
+            let (mut off, mut all, mut rested) = (0.0f64, 0.0f64, 0);
+            for i in 0..8 {
+                let [a, b] = [(&mut slot, 0.0), (&mut awake, 1.0)].map(|(s, loud)| {
+                    let y = run(s, true, &v, &note);
+                    if loud == 0.0 {
+                        run(s, true, &v, &vec![0.0; rest]);
+                        rested += !s.sounding() as usize;
+                    } else {
+                        let x: Vec<f32> = (0..rest).map(|_| 5e-6 * hiss.next()).collect();
+                        run(s, true, &v, &x);
+                    }
+                    y
+                });
+                // the first note comes before any rest
+                if i > 0 {
+                    for (a, b) in a.iter().flatten().zip(b.iter().flatten()) { (off, all) = (off + (a - b).powi(2) as f64, all + b.powi(2) as f64) }
+                }
+            }
+            let off = 10.0 * (off / all).max(1e-20).log10();
+            println!("{}, {gap} s between notes: {off:.0} dB, rested {rested} times of 8", info.id);
+            assert!(off < -30.0, "{}: {off}", info.name);
+        }
+    }
+}
+
+#[test]
+#[ignore = "prints how long it takes"]
+fn what_resting_costs() {
+    for info in every() {
+        let (mut s, v) = (Slot::new(info, SR), set(info, &[]));
+        let (mut l, mut r) = ([0.0; 256], [0.0; 256]);
+        // to rest
+        for _ in 0..3000 { s.process(true, &v, &mut l, &mut r); (l, r) = ([0.0; 256], [0.0; 256]) }
+        assert!(!s.sounding(), "{}", info.name);
+        let best = (0..20).map(|_| {
+            let from = std::time::Instant::now();
+            for _ in 0..188 { s.process(true, &v, &mut l, &mut r) }
+            from.elapsed().as_secs_f64() / (188.0 * 256.0 / SR as f64)
+        }).fold(1.0, f64::min);
+        println!("{}: {:.3} % of a core at rest", info.id, 100.0 * best);
+    }
+}

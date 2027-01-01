@@ -17,10 +17,13 @@ pub const INFO: Info = Info {
     make: |sr| Box::new(Sweeps(Chorus::new(sr))),
 };
 
+fn chosen(v: &[f32]) -> &'static Sweep {
+    &SWEEPS[(v[0].round() as usize).min(2)]
+}
 struct Sweeps(Chorus);
 impl Effect for Sweeps {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
-        let sweep = &SWEEPS[(v[0].round() as usize).min(2)];
+        let sweep = chosen(v);
         for (l, r) in left.iter_mut().zip(right) {
             (*l, *r) = self.0.delayed(*l, *r, Some(sweep));
         }
@@ -30,6 +33,10 @@ impl Effect for Sweeps {
     }
     fn gap_s(&self, _: &[f32]) -> f32 {
         Chorus::TAIL_S
+    }
+    fn rest(&mut self, v: &[f32], samples: usize) {
+        // one by one, or it would round otherwise than while it plays
+        for _ in 0..samples { self.0.rest(1, chosen(v).hz) }
     }
     fn clear(&mut self) {
         self.0.clear();

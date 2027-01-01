@@ -88,11 +88,13 @@ pub(in crate::fx) struct Path {
     pub(in crate::fx) steps: Steps<2>,
     /// What the switch moves, if there is one.
     moving: Option<Moving>,
+    /// Which of its capacitors hold the gates' volts above half the supply, and which way round.
+    gates: &'static [(usize, f64)],
 }
 impl Path {
     /// Another pedal's sound path without a switch, whose inputs are in the same order: the sound, the supply, the zener diode, the trimmer's wiper and the oscillator's capacitor.
-    pub(in crate::fx) fn of(steps: Steps<2>) -> Self {
-        Self { steps, moving: None }
+    pub(in crate::fx) fn of(steps: Steps<2>, gates: &'static [(usize, f64)]) -> Self {
+        Self { steps, moving: None, gates }
     }
     /// `sweep`: the volts it starts at, as for `Path::sweep`.
     pub(super) fn new(sweep: [f64; 2], sample_rate: f64) -> Self {
@@ -108,7 +110,7 @@ impl Path {
         let (c, inputs, outputs, moving) = sound_path(shuts, beta);
         let mut steps = Steps::at_rest(Some(written::WRITTEN), &c, &inputs, &outputs, sample_rate, &given(sweep)).expect("every node has a way through fixed parts");
         steps.opens_at(1e-7);
-        Self { steps, moving: Some(moving) }
+        Self { steps, moving: Some(moving), gates: &[(1, 1.0)] }
     }
     /// 0 for the older version, 1 for the later, and between them only as the switch goes over.
     pub(super) fn version(&mut self, block: f64) {
@@ -126,6 +128,10 @@ impl Path {
             self.steps.input(3, l, wiper);
             self.steps.input(4, l, sweep);
         }
+    }
+    /// The gates are so far above half the supply after a silence in which only the oscillator went on. Nothing else in the path depends on where they are while it is silent.
+    pub(super) fn gates(&mut self, volts: f64) {
+        for l in 0..2 { for &(i, sign) in self.gates { self.steps.charge(i, l, sign * volts) } }
     }
     /// Volts at the jack, left and right; and what comes out.
     #[inline]

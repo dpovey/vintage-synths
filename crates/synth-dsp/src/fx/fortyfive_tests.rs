@@ -23,7 +23,7 @@ fn netlist_of_the_oscillator() {
 fn plays() {
     bench::play(|job| {
         assert_eq!(job.knob("shut"), SHUT);
-        let mut path = Path::of(held::steps(job.knob("beta"), job.knob("above"), job.rate));
+        let mut path = Path::of(held::steps(job.knob("beta"), job.knob("above"), job.rate), &[]);
         move |volts| path.process([volts; 2])[0]
     });
 }
@@ -49,7 +49,7 @@ fn through(p: &mut Ninety, speed: f32, x: &[f32]) -> Vec<f32> {
 }
 /// The circuit with its gates held.
 fn standing(above: f64, rate: f64) -> Path {
-    Path::of(held::steps(BETA, above, rate))
+    Path::of(held::steps(BETA, above, rate), &[])
 }
 //TABLES
 const CURVES: [(f64, [f64; 6]); 3] = [
@@ -194,6 +194,21 @@ fn nothing_throws_it_off() {
     println!("at rest {rest:.1e}");
     assert!(rest < 2e-5);
 }
+/// The notch passes a pitch twice in every turn, on its way up and down.
+#[test]
+fn the_notch_goes_by_at_the_speed_that_the_knob_says() {
+    for (speed, seconds) in [(SPEED[0], 22.0), (SPEED[1], 3.0)] {
+        let y = through(&mut new(48e3), speed, &sine(48e3, 700.0, 0.1, seconds));
+        // of 5 ms each, from where the filters have settled
+        let level: Vec<f64> = y[4800..].chunks_exact(240).map(rms).collect();
+        let loudest = level.iter().fold(-200.0f64, |m, x| m.max(*x));
+        let passes = level.windows(2).filter(|w| w[0] > loudest - 12.0 && w[1] <= loudest - 12.0).count() as f64;
+        let due = 2.0 * speed as f64 * (seconds - 0.1);
+        println!("{speed} Hz: {passes} passes in {seconds} s, {due:.1} due");
+        assert!((passes - due).abs() <= 1.0);
+    }
+}
+
 /// The gates move the sound's turning and not its middle, so silence stays silent at any speed: what comes through is below hearing, and is shut off after the tail so that the effect can rest.
 #[test]
 fn the_sweep_is_silent() {
