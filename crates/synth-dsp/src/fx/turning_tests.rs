@@ -288,9 +288,9 @@ fn a_sound_after_a_pause_has_todays_knobs() {
     println!("{off:e} from a new one");
     assert!(off < 2e-3, "{off}");
 }
-/// Nothing of the last sound is left in the air after a host's reset; and without one all of its tail is heard, to the end.
+/// Nothing of the last sound is left in the air after a host's reset, nor after it was switched off and on again; and without those all of its tail is heard, to the end.
 #[test]
-fn the_tail_is_whole_and_a_reset_ends_it() {
+fn the_tail_is_whole_and_ends_with_a_reset_and_the_switch() {
     let v = set(&INFO, &[("distance", 1.0), ("speed", 1.0), ("drive", 1.0)]);
     let noise: Vec<f32> = sounds(0.5)[0].clone();
     let silence = vec![0.0; 2 * SR as usize];
@@ -304,11 +304,17 @@ fn the_tail_is_whole_and_a_reset_ends_it() {
     let off = tail.iter().zip(&l).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
     let last = l.iter().rposition(|y| y.abs() > 1e-5).unwrap() as f32 / SR;
     println!("the tail is {off:e} off; the last above -100 dB comes after {last:.3} s");
-    assert!(off < 1e-6 && last > 0.07, "{off}, {last}");
+    assert!(off < 1e-9 && last > 0.07, "{off}, {last}");
 
     run(&mut s, true, &v, &noise);
     s.clear();
     let left = run(&mut s, true, &v, &[0.0; 4800]).iter().flatten().fold(0.0f32, |m, y| m.max(y.abs()));
     println!("{left:e} after a reset");
+    assert!(left < 1e-6);
+
+    run(&mut s, true, &v, &noise);
+    run(&mut s, false, &v, &silence);
+    let left = run(&mut s, true, &v, &[0.0; 4800]).iter().flatten().fold(0.0f32, |m, y| m.max(y.abs()));
+    println!("{left:e} after off and on again");
     assert!(left < 1e-6);
 }
