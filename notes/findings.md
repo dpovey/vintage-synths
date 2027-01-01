@@ -976,6 +976,37 @@ Not read: the same authors' paper on the cow bell (AES 137, 2014), which is sold
   place the machine on the record and give no setting. A fourth, I Wanna Dance with Somebody, was dropped: the magazine interview about its recording names no drum machine. Evidence: `patches/drumr80/songs`.
 - **F-428** (2026-12-29, measured) Drum-80 passes `auval -v aumu Dr80 Dpvy`, as installed, with no warnings. Its snare drum and closed hi-hat have been listened to, blind and beside recordings (F-426, F-422). The rest has not, and it has not been opened in Logic or MainStage or played from a keyboard or pads. Evidence: `auval`.
 
+### Drum-R83 (based on the Roland TR-909)
+
+Sources: *the notes*, [Roland TR-909 Service Notes, 15 June 1984](https://archive.org/details/synth_Roland_TR-909_service_notes); *the recordings*, [160 sounds of one unit](https://aminet.net/package/mods/smpl/tr-909), 1995;
+the [owner's manual](https://archive.org/details/synthmanual-roland-tr-909-owners-manual). Tests named are in `plugins/drumr83/src`. The design is in [drumr83.md](drumr83.md).
+
+- **F-1120** (2027-01-01, unverified, sourced) The TR-909 has eleven sounds on ten channels: bass drum, snare, three toms, rim shot and hand clap from analogue circuits, and hi-hats (one voice), crash and ride from memory chips of 32,768 samples of 6 bits. Source: the notes.
+- **F-1121** (2027-01-01, estimate) An accent is a voltage from a converter in each voice, 5 V for an accented stroke. A plain one is about 1.65 V for the analogue drums and 4.04 V for the metal ones, by the heights in the notes' oscilloscope pictures. With ACCENT at its top a step with accent is 8.7 dB louder for bass drum,
+  snare and toms, 6.0 for the rim shot, 5.7 for the clap, 4.6 for the hi-hats, 6.5 for crash and ride. Evidence: the accent test in `voice/tests.rs`.
+- **F-1122** (2027-01-01, estimate) The transistors that turn these drums down work backwards for half of every wave, so their gain that way round sets how loud they are. Two gains are fitted to the recorded snare: 3.3 for the ones marked (S), by its balance of noise and body, and 60 for Q47 and Q48, by how the noise holds and falls
+  (20 to 100 fit about equally). All are 2SD1469, so one gain should do, and why it doesn't is unknown. The volts in the notes' pictures need 1.1, with which all but the clap are about 2.7 times as loud.
+  The two don't agree, and one unit's transistors don't tell another's. Used: 3.3.
+- **F-1123** (2027-01-01, measured) Bass drum: against ngspice from a netlist typed on its own, what differs is 15.6 to 19.2 dB below the sound at eight settings. Against 23 recordings its octave bands are 0.3 dB off (median, those within 20 dB of the loudest), its length 7 % shorter and its pitch 7 to 15 % higher. The printed
+  C14 and R59 give our pitch. Evidence: `every_drum_is_its_drawing_in_ngspice`, `scripts/drumr83_recordings.py`.
+- **F-1124** (2027-01-01, measured) Snare: 14.7 to 17.3 dB against ngspice at six settings; against 52 recordings bands 1.0 dB off, length +2 %, pitch −1 % (medians). With SNAPPY at 3 of 10 its noise is 3 to 5 dB too loud above 2.5 kHz and lasts up to 40 % longer. Evidence: as F-1123.
+- **F-1125** (2027-01-01, measured) Toms: 14.9 to 20.5 dB against ngspice at 18 settings; against 48 recordings bands 0.6 to 0.8 dB off, lengths −5 to +2 %, pitches 0 to 4 % lower (medians), at worst 6 %. Evidence: as F-1123.
+- **F-1126** (2027-01-01, measured) Hand clap: 21.2 dB against ngspice; against the one recording of an accented clap its bands are 0.3 dB off, its length −9 %. The notes draw a dot where the wire from R226 crosses the one to R222. With that joint the fourth burst can't come, and every recording has it, so it is an error in the drawing.
+  Struck again after 30 to 80 ms it starts 14 to 22 dB quieter in ngspice and 12 to 21 in ours (first 3 ms), so that belongs to the circuit: `scripts/drumr83_circuits.py twice clap`.
+  Evidence: as F-1123.
+- **F-1127** (2027-01-01, measured) Rim shot: 19.6 and 21.1 dB against ngspice. Against the one recording its pitch is 1 % and its length 11 % off, and its bands above 1.3 kHz 2 to 4 dB, but it has 13 dB less from 80 to 160 Hz and 6 dB more from 640 to 1280 Hz. R417 is 3.3 k, as from serial number 415300 on. With the earlier 12 k the bands from 320 Hz to 5 kHz are within 2.3 dB, so the recorded unit may be older. Evidence: as F-1123.
+- **F-1128** (2027-01-01, unverified, calculated) Hi-hats, crash and ride: the memory's clock is 30 kHz for the hi-hats and 28.8 to 71 kHz by TUNE for the cymbals; the hi-hats fade by a capacitor, the cymbals by a staircase of 64 steps from the memory's address. Our sounds are calculated; only their level in thirds of an octave and
+  their fall, in whole decibels, are measured from the recordings. Evidence: `tune_is_the_clock`, `the_memory_is_full`.
+- **F-1129** (2027-01-01, unverified, calculated) One generator makes the noise for snare, bass drum, toms and clap: 31 stages of shift register, clocked at 455 kHz by R184 and C47, so 0 or 15 V, white far beyond hearing. Evidence: `the_noise_is_even`.
+- **F-1130** (2027-01-01, unverified, calculated) The mixer's capacitors, 1 uF against all voices' resistors side by side, take away what is below about 127 Hz from the mix; the separate outputs keep it. The notes' two pages name left and right the other way round. Used: the page with the output sockets, which has low tom and ride on the left.
+- **F-1131** (2027-01-01, unverified) Shuffle in 24ths of an eighth, 0 to 6, and flams from 16 to 48 ms are from [the manual of a software emulation](https://lemusdev.org/ro-drums-909/guide), not measured on a TR-909. By the owner's manual (p. 26 and 27) 1/32 has four distinct shuffles, and flams are for bass drum, snare and toms only; ours has seven and flams rim shot and clap too.
+- **F-1132** (2027-01-01, measured) An envelope circuit can be solved at 12 kHz from 10 ms after its trigger ends, with straight lines between: what differs from ngspice changes by at most 0.1 dB, and a beat costs less than half. Handing over a capacitor's volts loses its current, which is the same as being half a step
+  late, so the first slow step has to be half as long; without that the bass drum's difference grew by 1 dB. Affects: every drum with a circuit for its envelope. Evidence: `Control` in `plugins/drumr83/src/kit/drawn.rs`.
+- **F-1133** (2027-01-01, measured) A transistor that charges capacitors through diodes, solved whole, can leave the solver without an answer when they are already charged higher than its emitter: up to 4000 samples in 12 s of random strokes at 384 kHz. A source with the transistor's limit of current and its emitter's resistor
+  has the same envelopes within 0.2 dB and misses none. Evidence: `any_stroke_can_follow_any_other`, `Tom::charge`.
+- **F-1134** (2027-01-01, measured) Drum-R83 takes 0.4 % of a core at 4 GHz with nothing sounding, 3.5 % for bass drum, clap and hi-hats, 9.0 % with snare and toms, 24 % with every drum on every step (48 kHz; cycles of the plug-in, least of three runs). One tom on every step takes 5 %, the dearest drum.
+  Evidence: [drumr83.md](drumr83.md#what-was-checked).
+
 ### Drum-Ob80 and Drum-L82 (based on the Oberheim DMX and the Linn LinnDrum)
 
 Sources, linked in [sampled-drums.md](sampled-drums.md#sources): *DMX manual* and *DMX service manual*; *LinnDrum manual* and *LinnDrum service notes*; *MAME*, its two drivers and panel layouts, read for values only.

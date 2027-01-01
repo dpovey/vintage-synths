@@ -1,0 +1,10 @@
+{
+  "name": "Six Eight Kettle",
+  "basis": "our own",
+  "demo": "24:4.24:.05",
+  "values": {
+    "scale": 1, "last": 12, "vary": 1, "every": 4, "bd_decay": 0.5, "sd_snappy": 0.5, "rd_tune": 0.45, "rd_level": 0.6,
+    "a_bd": 257, "a_sd": 64, "a_rd": 2665, "a_ch": 520, "a_ac": 65, "b_bd": 289, "b_sd": 64, "b_rd": 2665, "b_ch": 520,
+    "b_rs": 132, "b_ac": 65, "f_bd": 65, "f_ht": 4, "f_mt": 48, "f_lt": 3456, "f_ac": 576, "tempo": 112, "volume": 1
+  }
+}
