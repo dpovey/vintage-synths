@@ -2,7 +2,7 @@
 
 A filter for any track that follows how hard you play: each note sweeps it up, or down, and back. Funk bass and guitar are what it is known for. It is based on the Musitronics Mu-Tron III of 1972, designed by Mike Beigel.
 
-![Filter-Mu72's panel: a blue box with a sloping front, three knobs in a column for MODE, PEAK and GAIN, two slide switches for RANGE and DRIVE beside them, and a foot switch below; under the box, two small knobs](../../demo/filtermu72.png)
+![Filter-Mu72's panel: a brushed metal box with knobs for MODE, PEAK and GAIN on a blue field, slide switches for RANGE and DRIVE on a black one beside it, and a foot switch below; under the box, two small knobs](../../demo/filtermu72.png)
 
 [demo/filtermu72-guitar.m4a](../../demo/filtermu72-guitar.m4a) is an electric guitar, 8 seconds each: chords without the pedal and then with LP, through a clean amplifier; then a lead without it and with BP, through an overdriven one.
 [demo/filtermu72-settings.m4a](../../demo/filtermu72-settings.m4a) has a plucked string as it is, in BP, LP and HP, and in LP with DRIVE at DOWN; then three chords as they are, and in BP.
