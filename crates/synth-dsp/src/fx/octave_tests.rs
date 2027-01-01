@@ -1,0 +1,306 @@
+use super::*;
+use crate::{bench, steps::Steps};
+use std::f64::consts::TAU;
+
+/// `octave_written.rs` is the circuit's list of sums as code. After a change to the circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp octave::tests::the_code_is`.
+#[test]
+fn the_code_is_that_of_the_circuit() {
+    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/octave_written.rs"), "octave_circuit.rs", |rate| Path::new(rate).steps);
+}
+/// `scripts/octave_circuit.py wiring` asks for it, and compares it with its own.
+#[test]
+fn netlist() { bench::hand_over(&Path::netlist()) }
+/// `scripts/fxmatch.py` plays it by this.
+#[test]
+fn plays() {
+    bench::play(|job| {
+        let mut path = Path::new(job.rate);
+        path.turn(job.knob("boost"), job.knob("guitar"), job.knob("tone"), job.knob("octave"));
+        move |volts| path.process([volts; 2])[0]
+    });
+}
+/// Those that are on the maker's drawing: -4.1, -2.8, -2.2 and -1.6 V. A meter loads them a little, and its builder's transistors weren't these.
+#[test]
+fn it_rests_where_the_makers_did() {
+    let v = Path::at_rest();
+    println!("collector, base and emitter of each: {v:.2?}");
+    for (ours, theirs) in [(v[1], -4.1), (v[0], -2.8), (v[5], -2.2), (v[8], -1.6)] { assert!((ours - theirs as f64).abs() < 0.3) }
+}
+
+/// What the effect runs the circuit at, from a host at 48 kHz.
+const RATE: f64 = 48_000.0 * (1 << DOUBLINGS) as f64;
+fn db(x: f64) -> f64 {
+    20.0 * x.log10()
+}
+fn rms(x: &[f32]) -> f64 {
+    db((x.iter().map(|x| (x * x) as f64).sum::<f64>() / x.len() as f64).sqrt().max(1e-12))
+}
+fn most(x: &[f32]) -> f32 {
+    x.iter().fold(0.0f32, |m, x| m.max(x.abs()))
+}
+fn sine(sr: f64, hz: f64, loud: f64, seconds: f64) -> Vec<f32> {
+    (0..(sr * seconds) as usize).map(|i| (loud * (TAU * hz * i as f64 / sr).sin()) as f32).collect()
+}
+/// The same sound at both sides, with the knobs at `v`; what comes out at the left.
+fn through(r: &mut Octave, v: [f32; 5], x: &[f32]) -> Vec<f32> {
+    let (mut l, mut right) = (x.to_vec(), x.to_vec());
+    r.run(&v, &mut l, &mut right);
+    l
+}
+
+/// The numbers are those that `scripts/octave_circuit.py tested` prints.
+#[test]
+fn a_small_sound_is_as_loud_as_ngspice_has_it() {
+    let mut far = 0;
+    for (boost, guitar, tone, theirs) in GAINS {
+        for (hz, theirs) in [30.0, 100.0, 300.0, 1000.0, 2000.0, 3000.0, 4000.0, 5000.0, 8000.0].into_iter().zip(theirs) {
+            let mut path = Path::before_the_transformer(RATE);
+            path.turn(boost, guitar, tone, 1.0);
+            let [first] = bench::harmonics(RATE, hz, 1e-6, 0.6, |x| path.process([x; 2])[0]);
+            let ours = db(first * 1e6);
+            println!("{boost} {guitar} {tone}, {hz} Hz: {ours:.2} dB, ngspice {theirs}");
+            // a step's straight line puts the treble a little lower, which shows where the pickup's resonance makes the curve steep
+            far += ((ours - theirs).abs() > if hz > 4.5e3 { 0.15 } else { 0.05 }) as usize;
+        }
+    }
+    assert_eq!(far, 0);
+}
+#[test]
+fn it_folds_a_tone_as_ngspice_does() {
+    let mut far = 0;
+    for (boost, guitar, tone, octave, hz, volts, loudest, theirs) in TONES {
+        let mut path = Path::new(RATE);
+        path.turn(boost, guitar, tone, octave);
+        let y: [f64; 6] = bench::harmonics(RATE, hz, volts, 0.6, |x| path.process([x; 2])[0]);
+        let most = y.iter().fold(0.0f64, |m, x| m.max(*x));
+        let ours: Vec<f64> = y.iter().map(|x| db(x / most)).collect();
+        // one that all but cancels is far off in dB and still next to nothing: so by what share of the strongest it is off, too
+        let off = ours.iter().zip(&theirs).filter(|x| *x.1 > -50.0).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
+        let share = ours.iter().zip(&theirs).fold(0.0f64, |m, (a, b)| m.max((10f64.powf(a / 20.0) - 10f64.powf(b / 20.0)).abs()));
+        println!("{boost} {guitar} {tone} {octave}, {hz} Hz, {volts} V: {most:.4} {ours:.1?}, ngspice {loudest} {theirs:?}, off {:.2} %, {off:.2} dB, {:.2} % of the strongest, {:?}", 100.0 * (most / loudest - 1.0), 100.0 * share, path.troubles());
+        far += (path.troubles()[1] > 0 || (most / loudest - 1.0).abs() > 0.01 || (off > 0.5 && share > 0.01)) as usize;
+    }
+    assert_eq!(far, 0);
+}
+/// What it is for: an octave up is the loudest of what comes out, and not without the second diode.
+#[test]
+fn the_octave_is_loudest() {
+    for (octave, hz) in [(1.0, 330.0), (1.0, 660.0), (0.0, 330.0)] {
+        let mut path = Path::new(RATE);
+        path.turn(0.5, 1.0, 1e-4, octave);
+        let y: [f64; 4] = bench::harmonics(RATE, hz, 0.1, 0.5, |x| path.process([x; 2])[0]);
+        println!("octave {octave}, {hz} Hz: {:.1} dB over the note", db(y[1] / y[0]));
+        assert!((y[1] > 3.0 * y[0]) == (octave == 1.0));
+    }
+}
+/// The guitar's sound is what its jack gives with nothing in it, so nothing may happen to it there with both its pots all the way up.
+#[test]
+fn an_open_jack_gives_back_what_came_in() {
+    for hz in [30.0, 300.0, 1000.0, 3000.0, 4000.0, 5000.0, 8000.0, 12_000.0] {
+        let [first] = bench::harmonics(RATE, hz, 1.0, 0.1, guitar::open_jack(1.0, Some(1.0), RATE));
+        println!("{hz} Hz: {:+.4} dB", db(first));
+        assert!(db(first).abs() < 0.01);
+    }
+}
+/// VOLUME and GUITAR are audio pots, an eighth at half.
+#[test]
+fn half_way_up_an_audio_pot_is_an_eighth() {
+    let level = |v| { let y = through(&mut Octave::new(48e3), v, &sine(48e3, 200.0, 0.1, 1.0)); rms(&y[24_000..]) };
+    let volume = level([0.5, 0.5, 1.0, 1.0, 1.0]) - level([1.0, 0.5, 1.0, 1.0, 1.0]);
+    // a tone at an eighth of the volts with the guitar's pot all the way up, against that pot at half
+    let mut path = [Path::before_the_transformer(RATE), Path::before_the_transformer(RATE)];
+    path[0].turn(0.5, audio(0.5), 1.0, 1.0);
+    path[1].turn(0.5, 1.0, 1.0, 1.0);
+    let [half, full] = path.map(|mut p| { let [y] = bench::harmonics(RATE, 200.0, 1e-5, 0.6, |x| p.process([x; 2])[0]); db(y) });
+    println!("VOLUME at half {volume:.2} dB, GUITAR at half {:.2}", half - full);
+    assert!((volume + 18.06).abs() < 0.02 && (half - full + 18.06).abs() < 1.0);
+}
+/// The code and the lists say the same to the last bit, and opening a junction at once changes no more than the rounds leave open.
+#[test]
+fn code_lists_and_short_cuts_agree() {
+    let play = |change: fn(&mut Steps<2>)| {
+        let mut path = Path::new(RATE);
+        change(&mut path.steps);
+        let mut noise = crate::Noise::new(5);
+        let y: Vec<_> = (0..48_000).map(|i| {
+            let t = i as f64 / 48e3;
+            if i % 4800 == 0 { path.turn(t, 1.0 - 0.5 * t, 1.0 - 0.9 * t, (i / 4800 % 2) as f64) }
+            path.process([(TAU * 147.0 * i as f64 / RATE).sin(), 0.3 * noise.next() as f64])
+        }).collect();
+        (y, path.troubles()[1])
+    };
+    let (code, missed) = play(|_| ());
+    assert!(missed == 0 && code == play(|s| s.by_lists()).0);
+    let other = code.iter().flatten().zip(play(|s| s.opens_at(1e-5)).0.iter().flatten()).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
+    println!("opened elsewhere {other:.1e} V");
+    assert!(other < 1e-3);
+}
+#[test]
+fn a_microvolt_is_not_heard() {
+    for boost in [0.0, 0.5, 1.0] {
+        let play = |nudge: f64| {
+            let mut path = Path::new(RATE);
+            path.turn(boost, 1.0, 1.0, 1.0);
+            (0..96_000).map(|i| path.process([0.3 * (TAU * 110.0 * i as f64 / RATE).sin() + if i % 2 == 0 { nudge } else { 0.0 }; 2])[0]).collect::<Vec<f64>>()
+        };
+        let most = play(0.0).iter().zip(play(1e-6)).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
+        println!("boost {boost}: {most:.1e} V");
+        assert!(most < 1e-2);
+    }
+}
+/// Noise far too loud, of which the effect lets ten times full scale in, the knobs jumping, and the loudest samples that are let in: it always finds an answer, and is at rest again after `clear`.
+#[test]
+fn nothing_throws_it_off() {
+    let mut r = Octave::new(48_000.0);
+    let mut noise = crate::Noise::new(3);
+    for i in 0..200 {
+        let mut x: Vec<f32> = (0..480).map(|_| 30.0 * noise.next()).collect();
+        let mut y: Vec<f32> = x.iter().map(|x| 0.01 * x).collect();
+        if i % 10 == 0 { (x[7], y[9]) = (1e3, -1e3) }
+        // half of the time the knobs turn as they would by hand, and half of the time all jump
+        if i % 40 < 20 { r.hands = None }
+        let [a, b, c, d, e] = std::array::from_fn(|_| 0.5 + 0.5 * noise.next());
+        r.run(&[a, b, c, d, e.round()], &mut x, &mut y);
+        assert!(x.iter().chain(&y).all(|x| x.abs() < 12.0));
+    }
+    println!("strayed and missed: {:?}", r.path.troubles());
+    assert_eq!(r.path.troubles()[1], 0);
+    r.clear();
+    let rest = most(&through(&mut r, [1.0; 5], &[0.0; 9600]));
+    println!("at rest {rest:.1e}");
+    assert!(rest < 1e-6);
+}
+/// A knob by itself makes no sound, and a host's coarse steps add little to what a smooth hand does.
+#[test]
+fn the_knobs_neither_click_nor_zip() {
+    let turn = |x: &[f32], which: usize, block: usize| {
+        let mut r = Octave::new(48e3);
+        let mut out = vec![];
+        for (i, x) in x.chunks(block).enumerate() {
+            let mut v = [0.7, 0.5, 1.0, 1.0, 1.0];
+            v[which] = 0.5 - 0.5 * (TAU as f32 * 2.0 * (i * block) as f32 / 48e3).cos();
+            out.extend(through(&mut r, v, x));
+        }
+        out
+    };
+    for which in 0..5 {
+        let silent = most(&turn(&[0.0; 48_000], which, 480));
+        let tone = sine(48e3, 440.0, 0.03, 1.0);
+        let (stepped, smooth) = (turn(&tone, which, 512), turn(&tone, which, 1));
+        let quick = |x: &[f32]| most(&x.windows(3).map(|w| w[0] - 2.0 * w[1] + w[2]).collect::<Vec<_>>());
+        println!("knob {which}: silence {silent:.1e}; a tone bends {:.4} against {:.4}", quick(&stepped[4800..]), quick(&smooth[4800..]));
+        assert!(silent < 1e-5 && quick(&stepped[4800..]) < 1.15 * quick(&smooth[4800..]));
+    }
+}
+/// A knob that moves while nothing plays is there when the next note comes.
+#[test]
+fn it_moves_in_silence() {
+    let there = [0.5, 0.9, 0.8, 0.6, 1.0];
+    let first = |before: [f32; 5]| {
+        let mut slot = Slot::new(&INFO, 48e3);
+        let mut play = |v: [f32; 5], mut x: Vec<f32>| { let mut r = x.clone(); slot.process(true, &v, &mut x, &mut r); x };
+        play(before, sine(48e3, 440.0, 0.1, 0.5));
+        play(before, vec![0.0; 240_000]);
+        play(there, vec![0.0; 24_000]);
+        rms(&play(there, sine(48e3, 440.0, 0.1, 0.02)))
+    };
+    let (moved, there) = (first([1.0, 0.0, 1.0, 0.1, 0.0]), first(there));
+    println!("moved in silence {moved:.3} dB, there all the time {there:.3}");
+    assert!((moved - there).abs() < 0.2);
+}
+/// At the usual rates the octave comes out as loud as at 48 kHz. By itself, as more of its harmonics fit under a higher rate.
+#[test]
+fn other_rates_agree() {
+    for (hz, loud, v) in [(110.0, 0.1, [1.0, 0.5, 1.0, 1.0, 1.0]), (1000.0, 0.1, [1.0, 1.0, 1.0, 0.0, 1.0]), (3000.0, 0.3, [1.0, 1.0, 1.0, 1.0, 1.0]), (1000.0, 0.03, [1.0, 0.0, 1.0, 1.0, 0.0])] {
+        let play = |sr: f64| { let y = through(&mut Octave::new(sr as f32), v, &sine(sr, hz, loud, 1.0));
+            let half = y.len() / 2;
+            let (a, b) = y[half..].iter().enumerate().fold((0.0, 0.0), |(a, b), (i, x)| { let (s, c) = (TAU * 2.0 * hz * i as f64 / sr).sin_cos(); (a + *x as f64 * s, b + *x as f64 * c) });
+            db(a.hypot(b) / half as f64 * 2.0)
+        };
+        let at_48 = play(48e3);
+        for sr in [44.1e3, 88.2e3, 96e3, 192e3] {
+            let level = play(sr);
+            println!("{hz} Hz, {v:?} at {sr}: {level:.2} dB, {at_48:.2} at 48 kHz");
+            assert!((level - at_48).abs() < 0.1);
+        }
+    }
+}
+/// The worst that it can be asked for: BOOST all the way up.
+#[test]
+fn clipping_folds_little_back() {
+    let sr = 48e3;
+    let mut far = false;
+    let finer = std::env::var("DOUBLINGS").map_or(DOUBLINGS, |x| x.parse().unwrap());
+    for (hz, limit) in [(441.7, LIMITS[0]), (1102.0, LIMITS[1]), (3110.0, LIMITS[2]), (5002.0, LIMITS[3])] {
+        for loud in [0.1, 1.0] {
+            let y = through(&mut Octave::finer(sr as f32, finer), [1.0; 5], &sine(sr, hz, loud, 1.5));
+            let y = &y[24_000..72_000];
+            let level = |f: f64| {
+                let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, x)| { let w = 0.5 - 0.5 * (TAU * i as f64 / 48e3).cos(); let (s, c) = (TAU * f * i as f64 / sr).sin_cos(); (a + *x as f64 * w * s, b + *x as f64 * w * c) });
+                db(a.hypot(b).max(1e-9))
+            };
+            // where the harmonics up to the second image of the circuit's own rate would land
+            let folded = (1..(800e3 / hz) as usize).map(|n| hz * n as f64).filter(|x| *x > 0.5 * sr).map(|x| (x - sr * (x / sr).round()).abs()).filter(|x| *x > 20.0 && *x < 20e3 && (x % hz).min(hz - x % hz) > 20.0);
+            let (loudest, folded) = (level(hz).max(level(2.0 * hz)), folded.map(|f| (level(f), f)).fold((f64::MIN, 0.0), |a, b| if b.0 > a.0 { b } else { a }));
+            println!("{hz} Hz at {loud}: folded {:.1} dB at {:.0} Hz", folded.0 - loudest, folded.1);
+            far |= folded.0 - loudest > limit;
+        }
+    }
+    assert!(!far);
+}
+const LIMITS: [f64; 4] = [-30.0; 4];
+/// The host is told when it has nothing more to say.
+#[test]
+fn it_is_at_rest_when_its_tail_ends() {
+    for (loud, boost) in [(1.0, 0.0), (3.0, 1.0)] {
+        let mut r = Octave::new(48e3);
+        let v = [1.0, boost, 1.0, 1.0, 1.0];
+        through(&mut r, v, &sine(48e3, 110.0, loud, 1.0));
+        let y = through(&mut r, v, &vec![0.0; (TAIL_S * 48e3) as usize]);
+        let left = |s: f32| most(&y[(s * 48e3) as usize - 480..(s * 48e3) as usize]);
+        println!("{loud}, boost {boost}: {}", (1..=TAIL_S as usize).map(|s| format!("{:.1e} ", left(s as f32))).collect::<String>());
+        assert!(left(TAIL_S) < 1e-4);
+    }
+}
+/// What a host's meters show, at a few settings.
+#[test]
+fn how_loud_it_is() {
+    let (mut noise, mut pink) = (crate::Noise::new(7), crate::Pink::default());
+    let x: Vec<f32> = (0..48_000).map(|_| 0.3 * pink.next(noise.next())).collect();
+    for boost in [0.0, 0.5, 1.0] {
+        for (volume, loud) in [(INFO.knobs[0].default, 0.1), (INFO.knobs[0].default, 1.0), (1.0, 1.0), (1.0, 10.0)] {
+            let x: Vec<f32> = x.iter().map(|x| loud * x).collect();
+            let y = through(&mut Octave::new(48e3), [volume, boost, 1.0, 1.0, 1.0], &x);
+            println!("pink noise at {:.1} dB, boost {boost}, volume {volume}: {:+.1} dB, peak {:.2}", rms(&x), rms(&y) - rms(&x), most(&y));
+            assert!(most(&y) < 1.5);
+        }
+    }
+}
+#[test]
+#[ignore = "prints how long it takes"]
+fn what_it_costs() {
+    let chord = |i: usize| [110.0, 164.8, 220.0, 277.2].iter().enumerate().map(|(k, hz)| ((hz * (1.0 + 0.001 * k as f64) * i as f64 / 48000.0).fract() as f32 - 0.5) * 0.5).sum::<f32>();
+    let finer = std::env::var("DOUBLINGS").map_or(DOUBLINGS, |x| x.parse().unwrap());
+    let mut noise = crate::Noise::new(3);
+    let noise: Vec<f32> = (0..48_000).map(|_| noise.next()).collect();
+    for (name, loud) in [("chord", 0.0), ("chord", 0.1), ("chord", 1.0), ("noise", 0.1), ("noise", 1.0)] {
+        for (boost, moving) in [(0.5, false), (1.0, false), (1.0, true)] {
+            let mut r = Octave::finer(48e3, finer);
+            let mut turn = 0.0f32;
+            let x: Vec<f32> = (0..48_000).map(|i| loud * if name == "chord" { chord(i) } else { noise[i] }).collect();
+            // the Mac does other work too, so each block's own time, sorted
+            let mut times: Vec<f64> = x.chunks(256).map(|x| { let t = std::time::Instant::now(); turn += if moving { 0.05 } else { 0.0 }; std::hint::black_box(through(&mut r, [0.7, boost - 0.4 * turn.sin().abs(), 1.0, 1.0, 1.0], x)); t.elapsed().as_secs_f64() * 48e3 / 256.0 }).collect();
+            times.sort_by(f64::total_cmp);
+            println!("{name} {loud}, boost {boost}, moving {moving}: {:.1} % of a core at a quarter of the blocks, {:.1} at half, {:.1} at 99 of 100, {:.1} the slowest", 100.0 * times[times.len() / 4], 100.0 * times[times.len() / 2], 100.0 * times[times.len() * 99 / 100], 100.0 * times[times.len() - 1]);
+        }
+    }
+    let start = std::time::Instant::now();
+    let r = Octave::new(48e3);
+    println!("made in {:?}; sums {:?}", start.elapsed(), r.path.steps.count());
+}
+/// The boost pot's share that is out of the way, the guitar's volume and its tone; dB before the transformer at 30, 100, 300, 1000, 2000, 3000, 4000, 5000 and 8000 Hz
+const GAINS: [(f64, f64, f64, [f64; 9]); 0] = [
+];
+/// The same three and the octave; hertz and volts in; volts of the strongest harmonic, and the first to the sixth below it in dB
+const TONES: [(f64, f64, f64, f64, f64, f64, f64, [f64; 6]); 0] = [
+];

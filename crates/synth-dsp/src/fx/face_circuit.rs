@@ -5,6 +5,7 @@
 use crate::circuit::{Circuit, GROUND, Node};
 use crate::solver::{In, Out, Which};
 use crate::steps::Steps;
+use super::super::guitar::{GUITAR_POT, Unload, guitar, halves, past};
 
 #[path = "face_written.rs"]
 mod face_written;
@@ -13,12 +14,6 @@ mod booster_written;
 
 pub(super) const SUPPLY_V: f64 = 9.0;
 const VT: f64 = 0.02585;
-/// The guitar: the pickup's wire and coil, the coil's own capacitance, the volume pot, and the cable after it. And the ohms beside the coil, with it and without.
-const COIL: (f64, f64) = (6e3, 2.5);
-const TURNS: f64 = 130e-12;
-const CABLE: f64 = 500e-12;
-const GUITAR_POT: f64 = 250e3;
-const PAST: [f64; 2] = [1e9, 10.0];
 const FUZZ_POT: f64 = 1e3;
 
 /// By Ebers and Moll's equations, with the leakage that is in them: from the collector to the base flow about `amperes / reverse`.
@@ -74,41 +69,6 @@ struct Moves {
     /// The same of FUZZ.
     fuzz: Option<[Which; 2]>,
 }
-/// Up to the pedal's jack.
-///
-/// What a guitar gives into an input of a megohm is what its jack would give with nothing in it, and that is what comes in here. So the coil stands only in its way, with its
-/// own capacitance beside it. The pot and the cable were in that sound too, so a current makes up for what they draw with the pot all the way up (`Unload`), and the open jack
-/// then has just what came in. Turned down, the pot stands between the coil and the cable, as in a guitar.
-fn guitar(c: &mut Circuit) -> (Vec<In>, Node, Which, [Which; 2]) {
-    let input = c.source();
-    let [coil, live, jack] = std::array::from_fn(|_| c.node());
-    c.resistor(input, coil, COIL.0);
-    c.inductor(coil, live, COIL.1);
-    c.capacitor(input, live, TURNS);
-    let past = c.swept(input, live, PAST[0]);
-    let pot = [c.swept(live, jack, 0.5 * GUITAR_POT), c.swept(jack, GROUND, 0.5 * GUITAR_POT)];
-    c.capacitor(jack, GROUND, CABLE);
-    (vec![In::Volts(input), In::Amps(live)], jack, past, pot)
-}
-/// What the pot and the cable draw from a guitar that is all the way up, as the solver would step them: by the trapezoidal rule. By itself that would swing on for ever after a
-/// jump, so it forgets a hundredth each time, which nothing below 20 kHz shows.
-#[derive(Clone, Copy, Default)]
-struct Unload {
-    siemens: f64,
-    before: [f64; 2],
-    cable: [f64; 2],
-}
-impl Unload {
-    const KEEPS: f64 = 0.99;
-    fn new(sample_rate: f64) -> Self {
-        Self { siemens: (1.0 + Self::KEEPS) * sample_rate * CABLE, ..Self::default() }
-    }
-    fn amperes(&mut self, l: usize, volts: f64) -> f64 {
-        self.cable[l] = self.siemens * (volts - self.before[l]) - Self::KEEPS * self.cable[l];
-        self.before[l] = volts;
-        self.cable[l] + volts / GUITAR_POT
-    }
-}
 /// If `still`, FUZZ's capacitor stands on the volts that its wiper has at rest, and so never has to be charged when it turns, which thumps. What sounds is the same. The
 /// inputs are the sound, the current for the guitar's pot, the supply, and those volts. Also gives the second emitter.
 fn fuzz(which: usize, still: bool) -> (Circuit, Vec<In>, [Out; 1], Moves, Node) {
@@ -152,12 +112,6 @@ fn booster() -> (Circuit, Vec<In>, [Out; 1], Moves) {
     c.resistor(out, GROUND, 1e6);
     (c, inputs, [Out::Volts(out, GROUND)], Moves { past, guitar, fuzz: None })
 }
-/// What the halves of a pot conduct whose wiper is at this share.
-fn halves(share: f64, ohms: f64) -> [f64; 2] {
-    let s = share.clamp(1e-4, 1.0 - 1e-4);
-    [1.0 - s, s].map(|x| 1.0 / (ohms * x))
-}
-
 /// Left and right through one such circuit each, with the same knobs.
 pub(super) struct Path {
     pub(super) steps: Steps<2>,
@@ -193,8 +147,7 @@ impl Path {
         let mut set = |which: [Which; 2], sizes: [f64; 2]| for (w, x) in which.into_iter().zip(sizes) { for l in 0..2 { self.steps.size(w, l, x) } };
         set(self.moves.guitar, halves(guitar, GUITAR_POT));
         if let Some(pot) = self.moves.fuzz { set(pot, halves(fuzz, FUZZ_POT)) }
-        // by even factors, as it goes over eight decades
-        let past = 1.0 / (PAST[1] * (PAST[0] / PAST[1]).powf(pickup));
+        let past = past(pickup);
         for l in 0..2 {
             self.steps.size(self.moves.past, l, past);
             if let Some(level) = self.rests { self.steps.input(3, l, level * fuzz.clamp(1e-4, 1.0 - 1e-4)) }
@@ -214,7 +167,7 @@ impl Path {
     /// As it is when nothing has played for long.
     pub(super) fn clear(&mut self) {
         self.steps.reset();
-        (self.unload.before, self.unload.cable) = ([0.0; 2], [0.0; 2]);
+        self.unload.clear();
     }
     /// As it is drawn.
     #[cfg(test)]
@@ -222,21 +175,6 @@ impl Path {
         let (c, inputs, outputs, moves, _) = fuzz(which, false);
         let steps = Steps::at_rest(None, &c, &inputs, &outputs, sample_rate, &[0.0, 0.0, SUPPLY_V]).unwrap();
         Self { steps, moves, rests: None, unload: Unload::new(sample_rate), sign: if which == SILICON { 1.0 } else { -1.0 } }
-    }
-    /// The guitar with nothing in its jack, whose volts come out; its pot lets through this share.
-    #[cfg(test)]
-    pub(super) fn open_jack(share: f64, sample_rate: f64) -> impl FnMut(f64) -> f64 {
-        let mut c = Circuit::default();
-        let (inputs, jack, _, pot) = guitar(&mut c);
-        let mut steps = Steps::<1>::new(&c, &inputs, &[Out::Volts(jack, GROUND)], sample_rate).unwrap();
-        for (w, x) in pot.into_iter().zip(halves(share, GUITAR_POT)) { steps.size(w, 0, x) }
-        let mut unload = Unload::new(sample_rate);
-        move |x| {
-            steps.input(0, 0, x);
-            steps.input(1, 0, unload.amperes(0, x));
-            steps.process();
-            steps.output(0)[0]
-        }
     }
     #[cfg(test)]
     pub(super) fn netlist(which: usize) -> String {
