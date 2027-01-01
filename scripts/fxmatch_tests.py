@@ -854,6 +854,10 @@ class Hit(Sound):
         real = [self.wav(f"cut{i}", np.r_[sf.read(f)[0], np.zeros(SR)]) for i, f in enumerate(real)]
         ok, said = self.held(real, self.files("ours", self.tom, 6, 2, fall=.12))
         self.assertTrue(not ok and "BEWARE" in said and "breaks off" in said, said)
+        # several in one file: said once
+        one = self.wav("row", np.concatenate([np.r_[sf.read(f)[0], np.zeros(SR)][:SR // 2] for f in real]))
+        _, said = self.held([one], self.files("ours", self.tom, 6, 2, fall=.12), "--real-every", ".5")
+        self.assertEqual(said.count("breaks off"), 1, said); self.assertIn("strokes 1, 2, 3", said)
     def test_one_that_never_stops(self):
         real, dice = self.files("real", self.tom), np.random.default_rng(4)
         ours = [self.wav(f"hum{i}", self.tom(dice) + .15 * np.sin(2 * np.pi * 100 * np.arange(int(.8 * SR)) / SR + i)) for i in range(6)]

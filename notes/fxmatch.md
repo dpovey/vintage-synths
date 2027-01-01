@@ -36,12 +36,13 @@ What it can't be sure of, such as random numbers or a command that reads a file,
 **`sheet`** makes pictures of at most 1400 pixels, enlarged so that the drawing's small letters are 18 pixels tall. `index.md` says what each shows, in thousandths of the sheet's width and height, and `overview.png` shows them all. Neighbours share a fifth.
 It refuses a folder inside any Git checkout. It warns where the scan's letters have fewer than 9 dots, and where it can't tell how tall they are. It doesn't read: a smudged digit stays smudged.
 
-**`readings`** takes two netlists, or two folders with a netlist for each part of the machine and perhaps a `parts.csv` (columns `part` and `printed` or `value`; `sure` and `why` if you like). Parts need the drawing's numbers. SPICE wants the kind first, so VR51 is `RVR51a` and `RVR51b`. Nodes may have any names.
+**`readings`** takes two netlists, or two folders with a netlist for each part of the machine and perhaps a `parts.csv` (columns `part` and `printed` or `value`, and `sure` and `why` for what was hard to read). Parts need the drawing's numbers. SPICE wants the kind first, so VR51 is `RVR51a` and `RVR51b`. Nodes may have any names.
 
 - **It names** each part with another value, type or connection, one that is turned round, one that only one reader has, and one with another number at the same place.
 - **It also finds** what ngspice reads otherwise than it was meant: `1M` is a thousandth of an ohm and `4k7` is 4 k, even if both readers typed that.
 - **It can't tell** what both misread alike or both left out, so give the two readers nothing of each other's.
-- **It doesn't compare** what stands for the inside of a chip, and says which lines those are. It compares a transistor's type, not the numbers of its model, which no drawing gives.
+- **It doesn't compare** what stands for the inside of a chip that the two built in different ways, and names the chip. It compares a transistor's type, not the numbers of its model, which no drawing gives.
+- **Knobs may stand anywhere** if both have the potentiometer's whole value in their `parts.csv`. Without that, another setting shows as another value.
 - **It can't tell which way round** a capacitor of 1 µF or more is, as SPICE has no plus, and says so where the two typed its ends in other orders.
 
 **`hit`** measures each stroke by itself and compares the middle one of ours with the middle one of the real: attack, how long all of it and each octave take to fall by 10, 20 or 30 dB, pitch from 10 to 320 ms, the lines that every stroke has, and how the octaves are balanced over the first 100 ms.
@@ -102,6 +103,10 @@ A fit that is more than 0.5 dB off (`--within`) means that the drawing doesn't m
 | the same through a CE-3 | "120 bpm" | 2.16 in each |
 | the same through a RAT, which doesn't move | none | can't tell, in each |
 | `pair`, a RAT | its files are cut to start together | 1 to 4 samples apart in four notes, marked as doubtful, as a RAT leaves little of the shape |
+| `readings`, two readings of Roland's CR-78, 443 and 478 parts | not known: this was its trial | 58 differences. 43 are parts that only one has, five of them at D350, and 7 are connections, such as R650 and R651 at each other's pin of IC502. C565 is 27 pF in one and 47 in the other |
+| `readings`, one of the two against a copy with other node names, other order and one slip | 160 slips: 40 values, 40 parts left out, 40 turned round, 40 moved to another node | 159 found by name, with nothing else. The other was inside a chip, which it says it doesn't compare. Without a slip it finds nothing |
+| `sheet`, page 13 of the CR-78's service notes | the page's print | six pictures, in which the small values can be read |
+| `hit`, 7 cymbal strokes out of a real KR-55's loops against 16 of [Drum-K79](drumk79.md)'s | not known | the same four lines within 2 Hz, the same fall at 8 and 16 kHz; ours has 3.6 dB more at 16 kHz and rings 1.7 times as long at 4 kHz. 93 strokes would settle the rest |
 
 EGFxSet (Pedroza, Meza-de la Rosa, Roman and others, 2022) is under [CC BY 4.0](https://zenodo.org/records/7044411).
 

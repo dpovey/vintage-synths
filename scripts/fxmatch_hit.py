@@ -12,9 +12,15 @@ BANDS = sound.BANDS
 TIMES = (10, 20, 40, 80, 160, 320)   # ms after the start at which the pitch is looked at
 FALL, BAND, PITCH, LOUD = 1.1, 3., 1.01, 2.   # how far ours may be off: times, dB, times, dB
 
+def beware(found):
+    """Each warning once a file: (file, stroke, what is wrong)."""
+    by = {}
+    for word, stroke, what in found: by.setdefault((word, what), []).append(stroke)
+    for (word, what), which in by.items(): print(f"BEWARE: {word}{', stroke' + 's' * (len(which) > 1) + ' ' + ', '.join(map(str, which)) if which[0] else ''}: {what}")
+
 def strokes(words, every, channel, recorded):
     """Each FILE, or FILE@FROM-TO in seconds, cut into pieces of `every` seconds if that is given: (name, sound at RATE, the file's own rate)."""
-    out, spans = [], []
+    out, spans, short = [], [], []
     for word in words:
         found = re.fullmatch(r"(.+)@([\d.]+)-([\d.]+)", word)
         file, a, b = (found[1], float(found[2]), float(found[3])) if found else (word, 0., None)
@@ -36,9 +42,10 @@ def strokes(words, every, channel, recorded):
             end = int(np.flatnonzero(x)[-1]) + 1
             # what was filled up with nothing would pass for a drum that stops dead. In ours nothing is silence
             if recorded and end < len(x) - rate // 100 and np.abs(x[max(0, end - rate // 200):end]).max() > .01 * np.abs(x).max():
-                print(f"BEWARE: {name} breaks off after {1e3 * end / rate:.0f} ms, and is nothing at all from there on: taken as its end"); x = x[:end]
+                short.append((word, i + 1 if n > 1 else 0, "breaks off while it can still be heard, and is nothing at all from there on: taken as its end")); x = x[:end]
             g = np.gcd(RATE, rate)
             out.append((name, signal.resample_poly(x, RATE // g, rate // g) if rate != RATE else x, rate))
+    beware(short)
     return out
 
 def power(x, window, hop=RATE // 1000):
@@ -141,11 +148,14 @@ def hit(a):
         elif same: sys.exit(f"{same[0][0]} and {same[0][1]} are the same recording: a stroke counts once")
     r, o = ([measure(x, top) for _, x, _ in xs] for xs in (real, ours))
     enough = min(len(r), len(o)) >= FEWEST
+    found = []
     for ms, xs in ((r, real), (o, ours)):
         for m, (name, x, _) in zip(ms, xs):
-            if m["again"]: print(f"BEWARE: {name} grows loud again after it had fallen. If that is a second stroke, cut it off: FILE@FROM-TO, or --real-every, --ours-every")
+            word, _, i = name.partition(" stroke ")
+            if m["again"]: found.append((word, i, "grows loud again after it had fallen. If that is a second stroke, cut it off: FILE@FROM-TO, or --real-every, --ours-every"))
             flat = np.abs(x) > .999 * np.abs(x).max()
-            if (flat[3:] & flat[2:-1] & flat[1:-2] & flat[:-3]).any(): print(f"BEWARE: the tops of {name} are flat: it was clipped, so its attack and level are doubtful")
+            if (flat[3:] & flat[2:-1] & flat[1:-2] & flat[:-3]).any(): found.append((word, i, "its tops are flat: it was clipped, so its attack and level are doubtful"))
+    beware(found)
     rows, said, open_, most = [], [], [], 0
     kinds = set()
     show = lambda v, form: f"{form(np.median(v)):>7} ({form(np.min(v))} to {form(np.max(v))})"
@@ -222,7 +232,7 @@ def hit(a):
     else: open_.append("how its octaves are balanced: fewer than three can be heard over the recording's hiss")
     # what is fainter is mostly the foot of a louder neighbour
     for i in [i for i in use if his[i] > his.max() - 20]: fall(f"round {BANDS[i]} Hz", [m["band falls"][i] for m in r], [m["band falls"][i] for m in o], f"band fall {i}")
-    print(f"{len(r)} strokes of the real one, {len(o)} of ours. The middle one of each, and from the least to the most")
+    print(f"{len(r)} stroke{'s' * (len(r) > 1)} of the real one, {len(o)} of ours. The middle one of each, and from the least to the most")
     wide = max(len(x[0]) for x in rows)
     for name, u, v, off, verdict in [("", "the real one", "ours", "", "")] + rows: print(f"  {name:{wide}}  {u:>26}  {v:>26}  {off:>6}  {verdict}".rstrip())
     print("lines that stand out in every stroke, Hz: the real one " + (", ".join(f"{f:.0f}" for f in p) or "none") + "; ours " + (", ".join(f"{f:.0f}" for f in q) or "none"))
