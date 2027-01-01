@@ -47,7 +47,7 @@ Not tried in Logic yet.
 - **It is one machine with one input, so left and right are added together.** To keep a stereo track wide, put Echo-R77 on a send with DIRECT off.
 - **The same song gives the same sound each time.** The tape's wavering starts from the same place whenever playback starts.
 - **A short time sounds brighter than a long one,** as the tape runs faster.
-- It takes 5 to 6 % of one core of an M5 Pro, also in silence, because the tape keeps running.
+- It takes 5 to 7 % of one core of an M5 Pro, also in silence, because the tape keeps running.
 
 ## What differs from the original
 

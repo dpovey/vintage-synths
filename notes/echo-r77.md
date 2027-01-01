@@ -136,6 +136,6 @@ By the tests in `crates/synth-dsp/src/tape_echo/tests.rs` and `tape_loop_tests.r
 - **Runaway:** it settles in about half a minute at about −9 dB and stays there.
 - **What could throw it off:** noise 30 times over full scale with all knobs jumping, and input that is no number. It stays finite and recovers.
 - **A microvolt** more at the input changes the output by less than −130 dB. **Folding** of a loud 7.1 kHz tone: below −100 dB.
-- **Cost:** 4.8 % of one core of an M5 Pro at rest, 5.0 with a guitar as it starts, 5.6 with everything on, 6.2 with loud noise. The slowest of 600 blocks of 256 samples took 7.7 % of its time.
+- **Cost:** 4.8 % of one core of an M5 Pro at rest, 5.0 with a guitar as it starts, 5.6 with everything on, 6.2 with loud noise. A second run gave 5.6 to 5.9 as it starts and 6.2 to 6.6 with everything on, and the silence after a sound cost no more than the sound. The slowest of 600 blocks of 256 samples took 7.7 % of its time.
 
 **Not done:** it wasn't compared with a real RE-301, nobody has heard it, and it wasn't tried in Logic.
