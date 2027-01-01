@@ -181,6 +181,14 @@ impl Parts {
         pieces
     }
 
+    /// All of them, in the list's order.
+    pub fn all(&self) -> &[Part] {
+        &self.all
+    }
+    /// The nets that are held at so many volts, the highest first.
+    pub fn supplies(&self) -> &[(&'static str, f64)] {
+        &self.supplies
+    }
     /// A board with the circuit's supplies, the highest first.
     pub fn board(&self) -> Board {
         Board::new(&self.supplies)

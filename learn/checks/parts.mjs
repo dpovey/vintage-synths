@@ -78,7 +78,9 @@ function listed(where, text, version) {
     if (each.length > 1 && each.length !== l.versions.length) fault(`${where}: ${name} has ${each.length} values for ${l.versions.length} versions`);
     for (const v of each) if (v !== 'none' && (['resistor', 'capacitor', 'coil', 'op-amp', 'switch'].includes(kind) ? !(number(v) > 0) : kind === 'pot' ? !(number(v.replace(/[ABC]$/, '')) > 0) : /^(diode|npn|pnp|[np]-channel|inverter|nand|xor|delay-line)$/.test(kind) && !TYPES.has(`${kind} ${v}`))) fault(`${where}: ${name} is a ${kind} of ${v}, which is no number, or no type in circuits/types.txt`);
     const v = each[each.length > 1 ? Math.max(0, column) : 0];
-    if (v !== 'none') l.parts.set(name, { kind, value: v, nets: nets.map(earth), falls, at, printed });
+    // one for each version too, where some are as they are printed
+    const all_printed = printed?.split('/') ?? [], p = all_printed.length > 1 && all_printed.length === l.versions.length ? all_printed[Math.max(0, column)] : printed;
+    if (v !== 'none') l.parts.set(name, { kind, value: v, nets: nets.map(earth), falls, at, printed: p === v ? null : p });
   }
   return l;
 }

@@ -49,7 +49,7 @@ The drawing's name is its tag, with `-` for a space. The check asks for a line i
 
 **Types** are in [`types.txt`](types.txt), with their numbers and where these are from. The plug-in takes them from there, and the check fails if the drawing's are others. `small` is any small silicon transistor or diode. Where two of one type have other numbers, as transistors picked by hand, each has a line with its name after a colon: `2N5163:Q10`.
 
-**Versions** of one circuit share a list. Its first line names them, and a value that differs is given for each, `none` for a part that one hasn't got. The drawing is the first, or the one that it names after it is made: `filter.version = 'block'`.
+**Versions** of one circuit share a list. Its first line names them, and a value that differs is given for each, `none` for a part that one hasn't got. `printed` may have one for each too. The drawing is the first, or the one that it names after it is made: `filter.version = 'block'`.
 
 ```text
 versions script block

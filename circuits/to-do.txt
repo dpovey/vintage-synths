@@ -82,7 +82,6 @@ typed crates/synth-dsp/src/fx/fortyfive_circuit.rs 39
 typed crates/synth-dsp/src/fx/guitar.rs 10
 typed crates/synth-dsp/src/fx/hold_circuit.rs 22
 typed crates/synth-dsp/src/fx/leveler_circuit.rs 49
-typed crates/synth-dsp/src/fx/muff_circuit.rs 32
 typed crates/synth-dsp/src/fx/ninety_circuit.rs 26
 typed crates/synth-dsp/src/fx/ninety_oscillator.rs 11
 typed crates/synth-dsp/src/fx/octave_circuit.rs 33
