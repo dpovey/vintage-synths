@@ -66,7 +66,7 @@ const FADE_S: f64 = 20e-3;
 const HUSH: f32 = 2e-6;
 const PATIENCE_S: f64 = 0.7;
 /// FEEDBACK's share of its resistance from which the echo may go on by itself.
-const ONSET: f32 = 0.60;
+const ONSET: f32 = 0.70;
 
 /// The knobs as they are now, on their way to where they are turned.
 #[derive(Clone, Copy)]
@@ -88,8 +88,13 @@ pub struct ChipEcho {
     resting: bool,
     quiet: usize,
     input: Input,
-    /// Up once more for the first amplifier, which bends the most.
+    /// Up once more for all that comes before the chips, where two amplifiers and the compressor cut a loud sound off. What goes into the chips has no treble left, so it needs no way
+    /// down.
     sharp: Doubled,
+    /// The volts at FEEDBACK's wiper a sample ago, what the 10 uF before BLEND holds, and what the expander gives in silence, which its offset makes.
+    wiper: f32,
+    held: f32,
+    rest: f32,
     joined: Filter<2, 1>,
     squeezed: Filter<1, 1>,
     compressor: Compressor,
@@ -125,11 +130,14 @@ impl ChipEcho {
             resting: false,
             quiet: 0,
             input: Input::default(),
-            sharp: Doubled::default(),
-            joined: circuits::joined(rate),
-            squeezed: circuits::squeezed(rate),
-            compressor: Compressor::new(&SQUEEZE, rate),
-            before: circuits::before(rate),
+            sharp: Default::default(),
+            wiper: 0.0,
+            held: 0.0,
+            rest: Expander::new(&SPREAD, rate).process(0.0),
+            joined: circuits::joined(2.0 * rate),
+            squeezed: circuits::squeezed(2.0 * rate),
+            compressor: Compressor::new(&SQUEEZE, 2.0 * rate),
+            before: circuits::before(2.0 * rate),
             chips: Buckets::new(&BOTH, rate),
             after: circuits::after(rate),
             expander: Expander::new(&SPREAD, rate),
@@ -155,6 +163,7 @@ impl ChipEcho {
     fn silence(&mut self) {
         if let Some(d) = &mut self.doubled { d.iter_mut().for_each(Doubled::clear) }
         self.sharp.clear();
+        (self.wiper, self.held) = (0.0, 0.0);
         self.input = Input::default();
         self.joined.reset();
         for f in [&mut self.squeezed, &mut self.before, &mut self.after, &mut self.back, &mut self.last] { f.reset() }
@@ -204,30 +213,38 @@ impl ChipEcho {
         n.blend += (goal.blend - n.blend) * ease;
         n.back += (goal.back - n.back) * ease;
         let (level, seconds) = (n.level, (0.5 / self.rate) as f32);
-        let dry = self.sharp.up(volts).map(|x| self.input.next(x, level, seconds));
-        let dry = self.sharp.down(dry);
-
         // what comes out of the chips now went in long ago, so nothing here waits for itself
         self.period[0] += self.period[1];
         let [late] = self.chips.out(1.0 / self.period[0]);
         // the trimmers after both chips take back what the second gives more, so its gain is counted in `after`
         let [late] = self.after.process([ONE.gain * late]);
-        let big = LOUDER * self.expander.process(late);
+        let big = LOUDER * (self.expander.process(late) - self.rest);
         let [top] = self.back.process([big]);
-        let [wet] = self.last.process([big]);
+        let out = self.last.process([big])[0].clamp(-RAIL, RAIL);
+        self.held += (out - self.held) * (1.0 / (circuits::TO_BLEND_S * self.rate)) as f32;
+        let wet = out - self.held;
 
-        let [up] = self.joined.process([dry, top * self.now.back]);
-        let [x] = self.squeezed.process([up.clamp(-RAIL, RAIL)]);
-        let small = self.compressor.process(BESIDE * x);
-        self.peak = self.peak.max(small.abs());
-        let [into] = self.before.process([small]);
+        let wiper = top * self.now.back;
+        // nothing that comes back lies above 5 kHz, so a straight line will do between its samples
+        let back = [0.5 * (self.wiper + wiper), wiper];
+        self.wiper = wiper;
+        let dry = self.sharp.up(volts).map(|x| self.input.next(x, level, seconds));
+        let [mut x, mut small, mut into] = [0.0; 3];
+        for (dry, back) in dry.into_iter().zip(back) {
+            let [up] = self.joined.process([dry, back]);
+            [x] = self.squeezed.process([up.clamp(-RAIL, RAIL)]);
+            small = self.compressor.process(BESIDE * x);
+            [into] = self.before.process([small]);
+            self.peak = self.peak.max(small.abs());
+        }
+        let dry = self.sharp.down(dry);
         // the first chip, and the amplifier between both that turns the sound over; `put` has the second
         self.chips.put([-ONE.bend(into)]);
 
         #[cfg(test)]
         { self.seen = [dry, x, small, into, late, big, wet] }
 
-        self.quiet = if volts.abs().max(dry.abs()).max(big.abs()).max(wet.abs()) > HUSH { 0 } else { self.quiet + 1 };
+        self.quiet = if volts.abs().max(dry.abs()).max(wet.abs()) > HUSH { 0 } else { self.quiet + 1 };
         for (x, on) in self.fades.iter_mut().zip([self.settings.on, self.settings.split]) { *x = (*x + if on { fade } else { -fade }).clamp(0.0, 1.0) }
         let [on, split] = self.fades;
         let main = -(dry + on * self.now.blend * (wet - dry));
@@ -272,8 +289,8 @@ impl ChipEcho {
         let s = &self.settings;
         let again = circuits::wiper(audio_taper(s.feedback)) / circuits::wiper(ONSET);
         if again > 0.97 { return None }
-        // the slow oscillator makes it a little longer at times; until it is 72 dB softer, and what the compressor's capacitors still hold
-        Some(0.3 + 1.1 * s.time.clamp(TIMES[0], TIMES[1]) as f32 * (1.0 + if again > 0.01 { -8.3 / again.ln() } else { 0.0 }))
+        // until it is 72 dB softer; what the amplifiers' capacitors still hold; and the slow oscillator makes it a little longer at times
+        Some(1.5 + 1.1 * s.time.clamp(TIMES[0], TIMES[1]) as f32 * (1.0 + if again > 0.01 { -8.3 / again.ln() } else { 0.0 }))
     }
     /// How bright the overload lamp is, 0 to 1: it begins at 1.4 V from top to bottom behind the compressor and is full at 2.3. And the delay as the clock runs now, in seconds.
     pub fn reading(&self) -> [f32; 2] {

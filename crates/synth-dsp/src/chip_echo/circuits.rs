@@ -75,6 +75,8 @@ pub fn back(rate: f64) -> Filter<1, 1> {
 pub fn wiper(share: f32) -> f32 {
     share * BACK / (BACK + POT as f32 * share * (1.0 - share))
 }
+/// 10 uF before BLEND's 10 k.
+pub const TO_BLEND_S: f64 = 0.1;
 /// The second amplifier: the dry sound, with more treble, and what comes back.
 pub fn joined(rate: f64) -> Filter<2, 1> {
     let mut c = Circuit::default();
@@ -134,11 +136,11 @@ pub fn after(rate: f64) -> Filter<1, 1> {
     let out = smooth(&mut c, low, [15e3, 16e3, 15e3, 39e3], Some(5e-6));
     c.build([late], [out], rate)
 }
-/// From the expander to BLEND, with the 10 uF and the 10 k of the knob.
+/// The last amplifier, which the expander's sound goes through on its way to BLEND.
 pub fn last(rate: f64) -> Filter<1, 1> {
     let mut c = Circuit::default();
     let big = c.source();
-    let [minus, plus, d, out, wet] = std::array::from_fn(|_| c.node());
+    let [minus, plus, d, out] = std::array::from_fn(|_| c.node());
     c.resistor(big, minus, 240e3);
     c.resistor(minus, out, 180e3);
     c.resistor(minus, d, 330e3);
@@ -147,7 +149,5 @@ pub fn last(rate: f64) -> Filter<1, 1> {
     c.resistor(big, plus, 100e3);
     c.capacitor(plus, GROUND, 1e-6);
     c.amplifier(plus, minus, out);
-    c.capacitor(out, wet, 10e-6);
-    c.resistor(wet, GROUND, 10e3);
-    c.build([big], [wet], rate)
+    c.build([big], [out], rate)
 }
