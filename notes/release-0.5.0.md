@@ -203,6 +203,7 @@ If Smart App Control is on, Windows blocks the installer without offering *Run a
 - **Novation Launchkey MK3 and MK4:** their knobs and faders are bound by the numbers in Novation's guides, and not tried on either keyboard. The MK2's are what one really sends, but its transport buttons haven't been tried with the synths yet, and may start your music software's song instead. [Any controller's can be learned](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md#controllers).
 - **Changing format:** a project saved with the Audio Unit doesn't find its settings in the VST 3.
 - **The app** plays one synth at a time and has no sound input, so the vocoders and Mono-K78 Insert are plug-ins only, and on Windows all effects.
+- **A bounce with another buffer size isn't an exact copy** in 17 of our 33 synths and vocoders. The notes stay where they are; drift, noise and slow sweeps fall a little differently.
 
 ## If something is wrong
 
