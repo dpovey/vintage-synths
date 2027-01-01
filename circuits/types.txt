@@ -22,3 +22,8 @@ npn 2N5088 is=5.9e-15 gain=600 reverse=1.3
 
 # Fuzz-Se73's. A maker's sheet gives the 2SC536 of its rank a gain of 160 to 320; its farads are assumed, and change 0.4 dB at most
 npn 2SC536 is=1e-14 gain=200 reverse=4 cb=3e-12 be=10e-12
+
+# Wah-Du82's. The MPSA13 is two transistors in one case, sold with a gain of 5000 or more together: these are the numbers of each half. The MPSA18's gain and leakage are those
+# that the paper on this pedal gives
+npn MPSA13 is=1e-14 gain=100 reverse=4
+npn MPSA18:wah is=20.3e-15 gain=1430 reverse=4

@@ -1,0 +1,40 @@
+# Wah-Du82's sound path, after the Dunlop Cry Baby GCB-95. Names and values are those of ElectroSmash's drawing. notes/wah-du82.md says what decided where sources differ.
+input input IN
+output output OUT
+# a battery of 9 V. 8.15 is in the table of the paper that measured a pedal, and comes closer to its curves at the heel and the toe
+supply +9 8.15
+
+# the input's follower. Q0 is two transistors in one case, and each half has a line here
+Cin1 capacitor 10n input base0
+Rin1 resistor 2.2M base0 ground
+Cin2 capacitor 22p base0 ground
+Rin2 resistor 1.8M base0 collector0
+Rin3 resistor 1k +9 collector0
+Q0a npn MPSA13 base0 collector0 between0
+Q0b npn MPSA13 between0 collector0 emitter0
+Rin4 resistor 10k emitter0 ground
+
+# the stage that amplifies. Its base gets its volts through the coil, from a point that a large capacitor holds still
+R1 resistor 68k emitter0 coupled1
+C1 capacitor 10n coupled1 base1
+Q1 npn MPSA18:wah base1 collector1 emitter1
+R3 resistor 22k +9 collector1
+R4 resistor 390 emitter1 ground
+R6 resistor 470k collector1 still
+C3 capacitor 4.7u still ground
+R8 resistor 82k still ground
+L1 coil 500m still coil-wire
+# the ohms of the coil's own wire, fitted to the height of the peaks that were measured on a pedal: the only fitted value here
+L1-wire resistor 55 coil-wire tuned printed nothing
+R7 resistor 33k still tuned
+R2 resistor 1.5k base1 tuned
+
+# the pedal's pot and the follower: as much as the pot lets through drives C2, which so acts as a larger capacitor
+C5 capacitor 220n collector1 output
+VR1 pot 100kA output pedal ground
+C4 capacitor 220n pedal base2
+R5 resistor 470k collector1 base2
+Q2 npn MPSA18:wah base2 collector2 emitter2
+R9 resistor 1k +9 collector2
+R10 resistor 10k emitter2 ground
+C2 capacitor 10n emitter2 tuned

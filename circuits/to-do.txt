@@ -92,7 +92,6 @@ typed crates/synth-dsp/src/fx/stone_circuit.rs 29
 typed crates/synth-dsp/src/fx/throb_circuit.rs 35
 typed crates/synth-dsp/src/fx/throb_oscillator.rs 25
 typed crates/synth-dsp/src/fx/touch_circuit.rs 20
-typed crates/synth-dsp/src/fx/wah_circuit.rs 30
 typed crates/synth-dsp/src/jet_filter.rs 3
 typed crates/synth-dsp/src/matrix_filter.rs 43
 typed crates/synth-dsp/src/matrix_ring.rs 44
