@@ -7,6 +7,7 @@ pub mod control;
 mod control_code;
 pub mod oscillator;
 mod oscillator_code;
+pub mod pitch;
 
 use synth_dsp::{board::{END, halves}, parts::Parts};
 

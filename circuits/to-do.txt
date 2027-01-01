@@ -4,7 +4,6 @@
 # typed: a file that calls for so many parts itself, where it should take them from a list.
 # kept: the same, for good, and why.
 
-drawing bassr81/pitch
 drawing deske71/bank
 drawing deske71/buffer
 drawing deske71/clock

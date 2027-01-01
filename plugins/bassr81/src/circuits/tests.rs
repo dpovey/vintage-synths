@@ -207,3 +207,10 @@ fn the_code_is_that_of_the_circuits() {
     if std::env::var_os("WRITE").is_some() { return }
     for sr in [44.1e3, 48e3, 88.2e3, 96e3, 176.4e3, 192e3] { for (name, steps) in all(sr) { assert!(steps.is_written(), "{name}, {sr} Hz") } }
 }
+
+/// 100 kΩ and 0.22 µF.
+#[test]
+fn a_slide_takes_the_converter_s_resistance_and_c35() {
+    let s = super::pitch::slide_s();
+    assert!((s / 0.022 - 1.0).abs() < 1e-12, "{s}");
+}
