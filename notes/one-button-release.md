@@ -85,9 +85,29 @@ No program in [our table](packaging.md#formats) needs it: Bitwig, REAPER and FL 
 
 Tests, which run now, then all three installers unsigned, which are still to be built. All on GitHub's computers. This costs nothing: the repository is public, so [its minutes are free](https://docs.github.com/en/actions/concepts/billing-and-usage).
 
-- One run at a time. While it goes, only the newest push waits; those between are skipped. `main` got about 147 changes in three days, so a run for each would never catch up, and stopping a run at each push would mean that none finishes.
+- **On `main` one run at a time.** While it goes, only the newest push waits; those between are skipped. `main` got about 147 changes in three days, so a run for each would never catch up, and stopping a run at each push would mean that none finishes.
+- **On a pull request** the same tests run on the branch as it would be merged, and a new push stops the older run. [How a branch is checked and merged](../CONTRIBUTING.md#checked-by-github).
 - A change to documents only checks the documents.
 - These runs have no access to the signing keys. Pull requests from others neither.
+
+[The workflow](../.github/workflows/tests.yml) splits `scripts/check.sh` into parts that run side by side:
+
+| Part | Checks | Computer |
+|---|---|---|
+| `documents` | documents, the website's sources, the tools' own tests | Linux |
+| `tests-1` to `tests-3` | the crates' tests | Linux |
+| `windows` | everything compiles for Windows; no GPL code | Linux |
+| `fxmatch` | the tool that compares effects with their circuits | Linux |
+| `learn-NAME`, one for each article | its drawings, figures, and the solver against ngspice | Linux, ARM |
+| `mac-1` to `mac-3` | the plug-ins: built, their panels, their sound, CLAP against VST3 | Mac |
+| `mac-tests` | the crates whose tests need a Mac | Mac |
+| `app` | the app and every synth's panel in it | Mac |
+| `numbers` | every number in the articles | Mac |
+| `together` | all plug-ins in one process, and the order of their parameters | Mac |
+
+### What GitHub can't check
+
+INTEL_TABLE
 
 ## The build you try
 
@@ -155,7 +175,7 @@ Each step ends with its check, and the next waits for it.
 | 1 | Done. Try the archive with Apple: 0.3.0's files in a new installer, notarised, not published | S | Apple accepts it, its log names the plug-ins or we know why not, each plug-in carries its own notarisation, and it installs from a download without a warning |
 | 2 | Built and tested, except that an old project is still to be opened in Logic. The two small installers, without CLAP; the uninstaller, the checks, the notes and the page's two buttons with them; the website compares checksums without a download | M | each under 25 MB; `check-mac.sh` passes for both; installed over 0.3.0, no CLAP is left and an old project opens; the uninstaller leaves nothing; the wrong installer refuses or warns; a build of the website leaves the counts as they were |
 | 3 | The same for Windows: no CLAP. Done | S | `check-windows.sh` passes, over an older CLAP too |
-| 4 | Tests and all unsigned installers on each push, the Intel one checked on `macos-15-intel` | M | a fault put in on purpose turns the run red; the Mac checks that can't run on GitHub are listed, for each processor |
+| 4 | The tests are done. Still to come: all unsigned installers on each push, the Intel one checked on `macos-15-intel` | M | a fault put in on purpose turns the run red; the Mac checks that can't run on GitHub are listed, for each processor |
 | 5 | Numbers, notes for each middle number, signing, the draft | M | a downloaded draft passes `check-mac.sh`, and its number is right in Logic |
 | 6 | What follows the button | M | a run that publishes nothing shows the right website and the right commit, with newer work on `main` left out; an older draft is refused |
 | 7 | The first release with it | S | you try, press, and nobody does anything else |
@@ -164,7 +184,7 @@ Steps 1 to 3 don't need the others: the next release can be small even if it is 
 
 ## What could go wrong
 
-- **GitHub's Macs may not do every check.** They have no Logic, and we haven't tried the tests with windows there. Installing, removing and Apple's `auval` work on both kinds. What fails there stays a step on the Mac before you press.
+- **GitHub's Macs have no Logic, no graphics processor and no ears.** [What that leaves for our Mac](#what-github-cant-check) stays a step before you press.
 - **A Mac build takes longer there.** On ours both installers take about 7 minutes with Apple's answers. On theirs one takes 7 to 10 minutes without signing.
 - **GitHub may refuse the draft.** Its own key [can't make a release](https://docs.github.com/en/rest/releases/releases) on a commit that changes a workflow. Step 5 tries that case. If it is refused, the build waits for the next commit.
 - **Apple doesn't look into the archive.** Its log of our installer names only the installer itself (F-638). That is why the plug-ins are notarised first, in a ZIP, where it names each one.

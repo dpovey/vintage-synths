@@ -1857,6 +1857,20 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   processor time (the least of three goes, with the same 60 ms and 1 s); limits that mean a hang are 120 s or more. Evidence: `processor_time` in `crates/synth-samples/src/lib.rs`, `crates/synth-plugin/src/remote/socket/tests.rs`.
 - **F-1003** (2027-01-01, measured) A plain `cargo build` in a second worktree also reuses what another has compiled, now that `.cargo/config.toml` starts rustc through `scripts/rustc.sh`: `synth-schematic` with its dependencies takes 3 s
   with kache and 31 to 35 s without. Not tried on GitHub's machines. Affects: every worktree.
+- **F-1401** (2027-01-01, measured) The same check can give other digits on another computer. `claims.json` of all articles comes out byte for byte the same on GitHub's M1 Macs with node 24 as on ours; on Linux with an ARM processor one value of
+  Mono-K78 differs in its last digit, on Linux x64 several do. So the claims run on Macs and the articles' other checks on Linux. `a_sound_is_made_in_a_moment` needs more than its 60 ms of processor time on GitHub's Linux x64; its crate is tested
+  on a Mac, with the limit as it was. Ubuntu 24.04's ngspice 45.2 takes `x**3` for |x|³ and fails two tests of `fxmatch`; Homebrew's 47 passes on Linux too. Evidence: `scripts/parts.py` (`MAC_KINDS`, `MAC_TESTS`), GitHub's runs 53055818044 and 53056606682.
+  Affects: which computer a new check runs on.
+- **F-1402** (2027-01-01, measured) GitHub's Macs are virtual and have no accelerated OpenGL: baseview asked for it and ended the host ("Could not create OpenGL context"), so no panel opened there. Now it asks again without acceleration, and Apple's
+  software draws. With that all plug-ins' panel checks and the app's tour of every synth pass there (run 53058030490). On a Mac with a graphics processor nothing changes: the first request succeeds. Evidence: `vendor/baseview/src/gl/macos.rs`. Affects: the
+  plug-ins as well, which now open a slow panel where they ended the host before.
+- **F-1405** (2027-01-01, measured) cargo 1.100 puts what it makes for each crate into a folder of its own, `build/CRATE/HASH`. `scripts/choose.py --audit` looked in the old places, read no file, and passed. It knows both now, and fails if it has read nothing.
+  Affects: the Mac, as soon as its Rust is newer than 1.99.
+- **F-1408** (2027-01-01, sourced) GitHub tests a pull request as a trial merge with `main` at that moment. It makes no new one when `main` moves, and running it again takes the old one. A job that was skipped counts as passed for a required check. Merge queues, which
+  would test each merge in turn, are only for organisations' repositories, not for a person's like this one. Evidence:
+  [merge queues](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue),
+  [events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request),
+  [required checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks). Affects: `scripts/tested.py`, CONTRIBUTING.md.
 
 ## History
 
