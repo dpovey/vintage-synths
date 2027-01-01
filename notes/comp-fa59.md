@@ -2,6 +2,8 @@
 
 After the Fairchild 670 of 1959. This note holds the first step: one channel in ngspice against what the maker printed. Nothing is built yet.
 
+**In short:** three of the five printed curves come out within 0.9 dB, and so does the order of the knobs for them. Curve 2, the gain and the attack miss what was set as a pass. Two of those three hang on one assumed current.
+
 ## What counts as a pass
 
 Written before the first run of the circuit, on 2 January 2027. "Limiting" is how far the output is under what it would be without the control amplifier.
@@ -22,3 +24,50 @@ the chart's words have it. The input attenuator is set once, for curve 1. Nothin
 run again at other values to show what hangs on it.
 
 Seen but no part of the pass: the control voltage at 10 dB of limiting (38 V, written on a later redrawing), and distortion, which needs the iron.
+
+## What came out
+
+Run on 2 January 2027 with [`variable_mu_circuit.py`](../scripts/variable_mu_circuit.py), one channel, ideal transformers.
+
+| | Result | |
+|---|---|---|
+| A | fails at three of six points. At 250 V and 10 mA the chart has 1.32 mA/V, ours about 0.85 to 1.0 | fails |
+| B1 | 11.65 dB | fails, by 0.65 |
+| B2 | straight within 0.14 dB up to 20 dBm | passes |
+| C1, curve 3 | within 0.55 dB | passes |
+| C1, curve 4 | within 0.89 dB | passes |
+| C1, curve 5 | within 0.69 dB | passes |
+| C1, curve 2 | −1.19 to +1.74 dB | fails |
+| C2 | curves 3, 4 and 5 rise by less than 0.5 dB | passes |
+| C3 | DC THRESHOLD at 0.60, 0.92 and 0.12 for curves 3, 4 and 5: the chart's order. AC THRESHOLD at 0.36 for curve 2, where "a little" was to be under 0.25 | fails for curve 2 |
+| D | 1.22 ms in position 1, 1.72 in position 3; the book has 0.2 and 0.4 | fails |
+| E, positions 1 to 4 | 0.29, 0.84, 2.48 and 4.97 s; the book has 0.3, 0.8, 2 and 5 | passes |
+| E, positions 5 and 6 after a peak of 20 ms | 4.44 and 0.67 s; the book has 2 and 0.3 | fails |
+
+**The valve was fitted twice.** The first 6386, three triodes side by side, bent about twice as much as General Electric's points. Four triodes come within 2.3 % rms of 279 points on its plate and transfer curves. That second fit was made after the first run, to the data sheet and not to the limiter's curves.
+
+### Why some of it fails
+
+- **A: the data sheet contradicts itself.** Its transconductance chart lies up to half above the slopes of its own plate and transfer curves, except at 5 to 7 mA, where they agree. Ours follows the curves.
+- **B1 and curve 2 hang on the idle current.** The book gives it only as a zero on a meter, which we took for 28 mA in each half; 28 to 38 can be argued from the meter. But then ZERO stands at the very end of its track, where nobody would design it. At 24 mA the gain is 10.4 dB and curves 2 and 3 are within 0.8 and 0.9 dB, and ZERO has room. That was seen after the curves, so it isn't counted as a pass.
+- **Curve 2** also comes within 0.4 dB with DC THRESHOLD at 0.95 instead of all the way up. AC THRESHOLD is then at 0.52, further from "a little".
+- **D can't be what the book means.** The two 6973 give at most about 150 mA, and the control line's smallest capacitor is 2 µF: 75 V in a millisecond at best. Ours reaches 11.8 V in 0.2 ms and 53 V in 1 ms when driven as hard as it goes, and 10 dB of limiting takes 57 V. So no unit to this drawing gets to 63 % of it in 0.2 ms. The book also gives 0.4 ms for both position 3 (4 µF) and position 4 (8 µF). Its figures must be for a smaller step, or counted otherwise; it doesn't say.
+- **E, positions 5 and 6:** how long these take after a peak hangs on how long the peak was, which the book doesn't say. We took 20 ms.
+
+### What hangs on what we assumed
+
+| Assumed | Otherwise | Changes |
+|---|---|---|
+| 28 mA in each half | 24 mA | gain 10.4 dB; curve 2 within 0.8, curve 3 within 0.9 |
+| R115, the track of AC THRESHOLD, 180 kΩ: three times in the book, 100 kΩ once | 100 kΩ | curve 3 within 0.6, curve 2 as before; DC THRESHOLD at 0.70 and AC at 0.32. The knobs' marks shift, the sound hardly |
+| its fixed tap in the middle | a quarter, three quarters | little |
+| R101 and R102, 180 Ω | 150 Ω, as on the redrawing | gain 10.6 dB |
+| −7 V at C303 | −12 V | curve 2 up to 2.1 dB off |
+| the transformers' ohms | twice as much | gain 11.0 dB |
+
+**Control volts:** 10 dB of limiting takes 57 V here, and 38 V on a later redrawing. Not explained.
+**Distortion** without limiting, and without iron: 0.37 % at 18 dBm; the manual has under 1 %.
+
+### What is assumed about the iron
+
+Nothing yet: the transformers are ideal. When they get losses, their values come only from the chart's end without limiting; the rest of the chart stays a test.
