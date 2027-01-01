@@ -128,6 +128,9 @@ pub(crate) const LONGEST_S: f32 = 8.0;
 /// The time in which a sound's loudness follows a soft or a hard stroke, and in which one that is stopped fades.
 const TURN_S: f32 = 0.001;
 const FADE_S: f32 = 0.01;
+/// After a stop the original shorts its mixer's amplifier, once a capacitor of 0.082 µF has emptied through 2.2M to where that switch closes. Ours silences what the
+/// rhythm struck and leaves what keys strike.
+const MUTE_S: f32 = 0.12;
 /// How long a drum's light stays on.
 const LIGHT_S: f32 = 0.09;
 
@@ -139,6 +142,8 @@ struct Strip {
     quiet: u32,
     /// Its tom circuit was last struck as a conga.
     conga: bool,
+    /// The rhythm struck it, and not a key.
+    own: bool,
     /// How loud that is to be, and is.
     goal: f32,
     gain: f32,
@@ -167,6 +172,8 @@ pub struct Voice {
     playing: bool,
     /// The rhythm has run at the TEMPO knob's tempo since the song last played.
     own: bool,
+    /// Samples until a stop silences what the rhythm struck.
+    mute: Option<u32>,
     run_key: bool,
     fill_was: bool,
     smooth: Smooth<KNOBS>,
@@ -201,8 +208,9 @@ pub fn congas(p: &Patch) -> bool {
 impl Voice {
     fn strike(&mut self, d: Drum, conga: bool, loud: f32, secs: f32, p: &Patch) {
         let s = &mut self.strips[d as usize];
-        if !s.awake { s.gain = loud }
-        (s.awake, s.struck, s.quiet, s.conga, s.goal) = (true, 0, 0, conga, loud);
+        // also when a stop had silenced it and it still rings: a stroke begins whole
+        if !s.awake || s.goal == 0.0 { s.gain = loud }
+        (s.awake, s.struck, s.quiet, s.conga, s.own, s.goal) = (true, 0, 0, conga, false, loud);
         self.fresh_keys |= 1 << key_of(d, conga);
         let sound = self.switched(p);
         self.kit.machine().hit(d, secs, &sound);
@@ -218,7 +226,9 @@ impl Voice {
         let congas = congas(p);
         // the closed hi-hat comes last: on the same step it stops the open one
         for d in Drum::ALL {
-            if has(&bar, Some(d), step) { self.strike(d, congas && matches!(d, Drum::Low | Drum::High), loud, secs.clamp(LINE_S[0], LINE_S[1]), p) }
+            if !has(&bar, Some(d), step) { continue }
+            self.strike(d, congas && matches!(d, Drum::Low | Drum::High), loud, secs.clamp(LINE_S[0], LINE_S[1]), p);
+            self.strips[d as usize].own = true;
         }
     }
 }
@@ -239,10 +249,11 @@ impl Voice {
         let on = p.run || self.run_key || p.with_song && self.playing;
         self.own = !self.playing && (self.own || on);
         if on == self.leader.running() { return }
+        self.mute = (!on).then_some((MUTE_S * self.sr) as u32);
         if on { self.leader.start(&self.score) } else {
             self.leader.stop();
-            // the same line stops the rhythm and lets go of the open hi-hat
-            self.kit.machine().choke();
+            // the same line stops the rhythm and lets go of the open hi-hat, but not of one that a key struck
+            if self.strips[Drum::Open as usize].own { self.kit.machine().choke() }
         }
     }
 }
@@ -253,7 +264,7 @@ impl Engine for Voice {
         let first = Plays::Rhythm { group: 0, variation: 0, time: Time::Own };
         Self {
             sr, kit: Stepped::new(sr), strips: Default::default(), fresh_keys: 0, leader: Leader::default(), score: score(&first), made: Some(first), news: None, tempo: 120.0,
-            playing: false, own: false, run_key: false, fill_was: false, smooth: Smooth::new(sr), held: 0.0, parts: [[0.0; BLOCK]; DRUMS],
+            playing: false, own: false, mute: None, run_key: false, fill_was: false, smooth: Smooth::new(sr), held: 0.0, parts: [[0.0; BLOCK]; DRUMS],
         }
     }
 
@@ -289,7 +300,7 @@ impl Engine for Voice {
     fn reset(&mut self) {
         self.kit.settle();
         self.strips = Default::default();
-        (self.leader, self.news, self.tempo, self.playing, self.own) = (Leader::default(), None, 120.0, false, false);
+        (self.leader, self.news, self.tempo, self.playing, self.own, self.mute) = (Leader::default(), None, 120.0, false, false, None);
         (self.run_key, self.fill_was, self.fresh_keys, self.smooth, self.held) = (false, false, 0, Smooth::new(self.sr), 0.0);
     }
     fn ahead(&mut self, on: bool) { self.kit.ahead(on) }
@@ -342,6 +353,13 @@ impl Engine for Voice {
             if let Some(place) = self.leader.next(&self.score, p.every, self.sr) {
                 self.step(place, p);
                 sound = self.switched(p);
+            }
+            if let Some(left) = &mut self.mute {
+                *left = left.saturating_sub(1);
+                if *left == 0 {
+                    self.mute = None;
+                    for s in self.strips.iter_mut().filter(|s| s.own) { s.goal = 0.0 }
+                }
             }
             let k = self.smooth.next(&goal);
             let (balance, rest) = k.split_at(GROUPS);

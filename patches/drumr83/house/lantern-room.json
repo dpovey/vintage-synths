@@ -1,0 +1,11 @@
+{
+  "name": "Lantern Room",
+  "basis": "our own",
+  "demo": "24:7.69:.05",
+  "values": {
+    "vary": 0, "every": 4, "bd_tune": 0.3, "bd_level": 0.75, "bd_attack": 0.15, "bd_decay": 0.7, "cp_level": 0.65,
+    "hh_level": 0.55, "oh_decay": 0.7, "ch_decay": 0.15, "cr_level": 0.5, "rd_level": 0.45, "rd_tune": 0.2,
+    "shuffle": 1, "accent": 0.4, "a_bd": 4369, "a_oh": 17476, "a_ch": 43688, "a_rd": 4681, "a_ac": 1028, "f_bd": 4369,
+    "f_cp": 4096, "f_oh": 17476, "f_cr": 1, "f_rd": 4681, "f_ac": 4096, "tempo": 124, "volume": 1
+  }
+}

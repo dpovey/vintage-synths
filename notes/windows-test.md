@@ -66,6 +66,7 @@ Write down:
 | Octa-R81 | | | | |
 | Twin-Y77 | | | | |
 | Digi-Y83 | | | | |
+| Digi-C84 | | | | |
 | Hybrid-R87 | | | | |
 | Table-P82 | | | | |
 | Grid-E71 | | | | |

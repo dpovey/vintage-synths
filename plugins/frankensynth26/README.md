@@ -14,7 +14,7 @@ plate for the next part, and the module takes on that synth's face and the contr
   chorus or tremolo, Bass-R81 its
   filter, Grid-E71 its oscillators' shapes and its filter, and Mono-K78 both versions of its low-pass and high-pass. That high-pass is the only one in its slot
   with a resonance.
-- **Parts** come from Mono-R82, Poly-S78, Mono-M70, Poly-R82, Duo-A78 and Quad-R78, and those just named. [All of them, slot by slot](../../notes/modular.md#slots-and-their-parts).
+- **Parts** come from Mono-R82, Poly-S78, Mono-M70, Poly-R82, Duo-A78, Quad-R78, Digi-Y83, String-A74 and Table-P82, and those just named. [All of them, slot by slot](../../notes/modular.md#slots-and-their-parts).
 - **Digi-Y83 as an oscillator** is two of its operators: one plays the note, the other modulates it. RATIO sets the second one's
   pitch, INDEX how far it bends the first and so how bright the sound is, and FEEDBACK roughens it. The index has its own attack, decay and
   sustain. Route Velocity to Index 1 or 2 for a sound that opens with touch.
@@ -67,4 +67,4 @@ input.
 
 ## Launchkey 61
 
-Faders: both envelopes and volume. Knobs: the filter's cutoff, resonance and envelope amount, drive, both oscillators' levels, ring modulator and LFO rate. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
+Faders: both envelopes and volume. Knobs: the filter's cutoff, resonance and envelope amount, drive, both oscillators' levels, the mixer's RING MOD and LFO rate. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).

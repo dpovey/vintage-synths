@@ -80,7 +80,7 @@ The MK2's PLAY and STOP turn START/STOP on and off. Its loop button asks for a f
 - SNAPPY brings in no wires on a plain step until it is about a fifth of the way up.
 - Pitch wheel and mod wheel do nothing.
 - Every sound is calculated from the service notes' circuits. Read as on a scope, how long each lasts, how loud and how high it is comes near the notes' table, except that the cymbal falls sooner and the cow bell later
-  ([figures](../../notes/drum-machine.md#against-the-service-notes)). Against [recordings of three real units](../../notes/recordings.md#drum-r80-and-the-tr-808), bass drum, snare drum, toms, rim shot,
-  maracas, closed hi-hat and cymbal agree; the cow bell and the open hi-hat are a little long. The hand clap is as long as theirs, but weaker around 500 Hz and in its tail.
+  ([figures](../../notes/drum-machine.md#against-the-service-notes)). Against [recordings of three real units](../../notes/recordings.md#drum-r80-and-the-tr-808), bass drum, snare drum, toms, rim shot, claves,
+  maracas, closed hi-hat and cymbal agree, but with DECAY in the middle the bass drum is a third shorter; the cow bell is a quarter longer and the open hi-hat a tenth. The hand clap is as long as theirs, but weaker around 500 Hz and in its tail.
 
 How it works: [design](../../notes/drum-machine.md). Where the numbers come from: [findings](../../notes/findings.md#drum-r80-based-on-the-roland-tr-808).

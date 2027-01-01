@@ -679,6 +679,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "digic84"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "digiy83"
 version = "0.3.0"
 dependencies = [
@@ -810,6 +821,17 @@ dependencies = [
  "synth-panel",
  "synth-plugin",
  "synth-schematic",
+]
+
+[[package]]
+name = "drumr83"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
 ]
 
 [[package]]
@@ -1017,10 +1039,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "filterma74"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
+
+[[package]]
+name = "flangeeh78"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
 
 [[package]]
 name = "flate2"
@@ -2402,6 +2447,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "phasemx74"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "phasese68"
 version = "0.3.0"
 dependencies = [
@@ -2955,15 +3011,16 @@ version = "0.3.0"
 dependencies = [
  "atomic_refcell",
  "bassr81",
- "clap-sys",
  "cpal",
  "crossbeam-queue",
  "deske71",
+ "digic84",
  "digiy83",
  "drumk79",
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "eframe",
  "frankensynth26",
@@ -2987,17 +3044,34 @@ dependencies = [
  "serde",
  "serde_json",
  "stringa74",
+ "synth-host",
  "synth-plugin",
  "tablep82",
  "twiny77",
  "winapi",
- "winit",
  "wireom75",
 ]
 
 [[package]]
 name = "synth-dsp"
 version = "0.3.0"
+
+[[package]]
+name = "synth-host"
+version = "0.3.0"
+dependencies = [
+ "clap-sys",
+ "eframe",
+ "midir",
+ "objc2 0.5.3",
+ "objc2-app-kit 0.2.2",
+ "objc2-foundation 0.2.2",
+ "raw-window-handle 0.6.2",
+ "serde_json",
+ "synth-plugin",
+ "winapi",
+ "winit",
+]
 
 [[package]]
 name = "synth-kit"
@@ -3545,11 +3619,13 @@ version = "0.3.0"
 dependencies = [
  "bassr81",
  "deske71",
+ "digic84",
  "digiy83",
  "drumk79",
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "frankensynth26",
  "gride71",
@@ -3576,11 +3652,13 @@ version = "0.3.0"
 dependencies = [
  "bassr81",
  "deske71",
+ "digic84",
  "digiy83",
  "drumk79",
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "egui_glow",
  "frankensynth26",

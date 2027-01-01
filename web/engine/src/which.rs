@@ -40,8 +40,12 @@ pub fn halves() -> synth_plugin::apart::Halves {
     return polyr82::APART;
     #[cfg(feature = "tablep82")]
     return tablep82::APART;
+    #[cfg(feature = "digic84")]
+    return digic84::APART;
     #[cfg(feature = "digiy83")]
     return digiy83::APART;
+    #[cfg(feature = "drumr83")]
+    return drumr83::APART;
     #[cfg(feature = "samplef83")]
     return samplef83::APART;
     #[cfg(feature = "hybridr87")]

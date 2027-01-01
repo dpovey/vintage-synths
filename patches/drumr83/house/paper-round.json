@@ -1,0 +1,11 @@
+{
+  "name": "Paper Round",
+  "basis": "our own",
+  "demo": "24:7.57:.05",
+  "values": {
+    "vary": 1, "every": 4, "bd_level": 0.7, "bd_decay": 0.25, "bd_attack": 0.4, "rs_level": 0.7, "cp_level": 0.6,
+    "ch_decay": 0.1, "hh_level": 0.7, "shuffle": 5, "a_bd": 4369, "a_rs": 38052, "a_ch": 65535, "a_ac": 17476,
+    "b_bd": 4369, "b_rs": 38052, "b_cp": 4112, "b_ch": 65535, "b_ac": 17476, "f_bd": 273, "f_rs": 60781, "f_cp": 53248,
+    "f_ac": 4096, "tempo": 126, "volume": 0.84
+  }
+}
