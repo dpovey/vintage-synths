@@ -1,7 +1,7 @@
 //! A distortion pedal of the late 1970s: a slow chip that is asked to amplify 2300 times, two diodes that clip what comes out, and a filter that takes the edge
 //! off. After the circuit, solved part by part; `notes/drive-pc79.md` says which value is from where, and what is ours.
 use super::*;
-use crate::{oversample::Doubled, taper::audio_taper};
+use crate::{oversample::Raised, taper::audio_taper};
 use circuit::{POT, Path};
 
 #[path = "rat_circuit.rs"]
@@ -29,43 +29,11 @@ const MOST: f32 = 10.0;
 /// How fast a knob follows, in hertz.
 const HAND_HZ: f32 = 16.0;
 
-/// The clipper's edges take a few microseconds, so the circuit runs at 8 times a host's 44.1 or 48 kHz: each step here doubles the rate.
-#[derive(Clone, Default)]
-struct Raised {
-    steps: [Doubled; 3],
-}
-impl Raised {
-    /// How many doublings a host's rate needs.
-    fn needs(sr: f32) -> usize {
-        if sr < 50e3 { 3 } else if sr < 100e3 { 2 } else { 1 }
-    }
-    /// `x` through `play` at the higher rate, which goes over the samples in place.
-    #[inline]
-    fn through(sides: &mut [Self; 2], doublings: usize, x: [f32; 2], mut play: impl FnMut([f32; 2]) -> [f32; 2]) -> [f32; 2] {
-        let mut v = [[0.0f32; 8]; 2];
-        for (side, (v, x)) in sides.iter_mut().zip(v.iter_mut().zip(x)) {
-            v[0] = x;
-            for (d, step) in side.steps[..doublings].iter_mut().enumerate() {
-                let before = *v;
-                for i in 0..1 << d { [v[2 * i], v[2 * i + 1]] = step.up(before[i]) }
-            }
-        }
-        for i in 0..1 << doublings { [v[0][i], v[1][i]] = play([v[0][i], v[1][i]]) }
-        for (side, v) in sides.iter_mut().zip(&mut v) {
-            for (d, step) in side.steps[..doublings].iter_mut().enumerate().rev() {
-                for i in 0..1 << d { v[i] = step.down([v[2 * i], v[2 * i + 1]]) }
-            }
-        }
-        [v[0][0], v[1][0]]
-    }
-    fn clear(&mut self) {
-        for s in &mut self.steps { s.clear() }
-    }
-}
+/// The clipper's edges take a few microseconds, so the circuit runs at 8 times a host's 44.1 or 48 kHz.
+const DOUBLINGS: usize = 3;
 
 struct Rat {
-    rate: [Raised; 2],
-    doublings: usize,
+    rate: Raised,
     path: Path,
     /// Where the three knobs are on their way to.
     hands: Option<[f32; 3]>,
@@ -73,8 +41,8 @@ struct Rat {
 }
 impl Rat {
     fn new(sr: f32) -> Self {
-        let doublings = Raised::needs(sr);
-        Self { rate: Default::default(), doublings, path: Path::new(sr as f64 * (1 << doublings) as f64), hands: None, glide: pole(HAND_HZ, sr) }
+        let rate = Raised::new(sr, DOUBLINGS);
+        Self { path: Path::new(rate.hertz()), rate, hands: None, glide: pole(HAND_HZ, sr) }
     }
 }
 
@@ -96,7 +64,7 @@ impl Effect for Rat {
             let level = audio_taper(hands[2]) / FULL_V;
             let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
             let path = &mut self.path;
-            let y = Raised::through(&mut self.rate, self.doublings, x, |x| path.process(x.map(|x| (x * FULL_V) as f64)).map(|y| y as f32));
+            let y = self.rate.through(x, |x| path.process(x.map(|x| (x * FULL_V) as f64)).map(|y| y as f32));
             [*l, *r] = y.map(|y| y * level);
         }
     }
@@ -112,7 +80,7 @@ impl Effect for Rat {
         0.0
     }
     fn clear(&mut self) {
-        for r in &mut self.rate { r.clear() }
+        self.rate.clear();
         self.path.clear();
         self.hands = None;
     }
