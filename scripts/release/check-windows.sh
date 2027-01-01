@@ -81,6 +81,16 @@ fi
 mesa=
 # without dxil.dll Mesa ends the program instead of drawing
 if [[ -n "${SOFTWARE_OPENGL:-}" ]]; then mesa=1; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl,dxil}.dll "$L/"; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl,dxil}.dll "$all/Vintage Synths/"; fi
+# clap_fine NAME REPORT: no test failed. Bass-R81 may fail for one reason only: REPORT LATENCY tells the host of a new latency while it
+# runs, which CLAP forbids and the Audio Unit needs (vendor/README.md). We ship no CLAP. Each failed test must have that one message.
+clap_fine() {
+  grep -q 'tests run, .* 0 failed' "$2" && return 0
+  [[ $1 == Bass-R81 ]] && grep -q 'tests run, ' "$2" || return 1
+  # a test's own line is "┌─ NAME"; a reason stands in a box that opens with "┌─" alone; the verdict comes last
+  awk '/┌─ +[a-z]/ { boxes = 0; why = "" } /┌─ *$/ { boxes++; first = 1; next } first { why = $0; first = 0 }
+    / tests run, / { total = $0; sub(/.* passed, /, "", total) }
+    /FAILED/ { n++; if (boxes != 1 || why !~ /clap_host_latency::changed *$/) bad = 1 } END { exit bad || !n || total + 0 != n }' "$2"
+}
 one() {
   local vst="$all/Common Files/VST3/$1.vst3" clap="$L/$1.clap" f="$L/$1"
   # the installed file is a CLAP as well, by another name
@@ -88,7 +98,7 @@ one() {
   details "$vst/Contents/x86_64-win/$1.vst3" || echo "FAIL the name and version of $1"
   win "$L/formats.exe" "$(native "$vst/Contents/x86_64-win/$1.vst3")" --ids > "$f.formats.txt" && echo "ok   formats $1" || echo "FAIL formats $1"
   win "$(find "$SYNTH_TOOLS/clap-validator-win" -name clap-validator.exe | head -1)" validate "$(native "$clap")" | sed $'s/\x1b\\[[0-9;]*m//g' > "$f.clap.txt" || true
-  grep -q ' 0 failed' "$f.clap.txt" && echo "ok   clap $1" || echo "FAIL clap $1"
+  clap_fine "$1" "$f.clap.txt" && echo "ok   clap $1" || echo "FAIL clap $1"
   win "$L/winhost.exe" "$(native "$clap")" "$(native "$f.bmp")" > "$f.winhost.txt" && echo "ok   winhost $1" || echo "FAIL winhost $1, exit $?: $(tail -1 "$f.winhost.txt")"
   win "$L/winhost.exe" "$(native "$clap")" "$(native "$f.none.bmp")" no-context > "$f.no-opengl.txt" && echo "ok   without OpenGL $1" || echo "FAIL without OpenGL $1, exit $?: $(tail -1 "$f.no-opengl.txt")"
   if [[ $C == /c ]]; then
