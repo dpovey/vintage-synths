@@ -35,7 +35,7 @@ Diagram: [drum-k66-flow.html](drum-k66-flow.html); select a box for what the ori
 
 | Question | The sources | Ours | Why |
 |---|---|---|---|
-| How much do the coils lose? | the sheet doesn't say | 100 ohms for each henry; the bass drum 50, the small bongo 25 | the recording: [below](#against-a-recording). 100 is a middle: it leaves the conga 19 % too short, the large bongo 12, and the cow bell's two tones 36 and 81 % too long. The coils that the recording doesn't settle have it too. These numbers stand for everything that a voice loses, not for the wire alone: bass drum, conga, both bongos and rim shot are all drawn with a 4 H coil, which would be one part with one wire, and have 200, 400, 400, 100 and 400 ohms here (F-1863) |
+| How much do the coils lose? | the sheet doesn't say | 100 ohms for each henry; the bass drum 50, the small bongo 25 | the recording: [below](#against-a-recording). 100 is a middle: it leaves the conga 19 % too short, the large bongo 12, and the cow bell's two tones 36 and 81 % too long. The coils that the recording doesn't settle have it too. These numbers stand for everything that a voice loses, not for the wire alone: bass drum, conga, both bongos and rim shot are all drawn with a 4 H coil, which would be one part with one wire, and have 200, 400, 400, 100 and 400 ohms here (F-2021) |
 | The snares' coils | the sheet prints 5.5 kHz, and 250 mH with 10 nF, which ring at 3.2 if nothing is lost. Only these two coils are drawn with the lines of a laminated core | the parts, and such a core | see below (F-1864) |
 | The rim shot's pitch | the sheet prints 860 Hz, and parts that ring at about 1.55 kHz | the parts | the recorded unit has 1578 Hz. 860 is printed for the cow bell too, and two owners who refitted the rim shot used these parts |
 | The guiro's transistor | drawn as an NPN, with the double ring of the 2SA564, a PNP | a PNP | the table of symbols counts one, and as an NPN the pair doesn't fire |
@@ -108,7 +108,7 @@ One stroke of each, from a netlist typed from the sheet apart from our lists, wi
 | Large bongo | 26.7 | +0.05 dB | -0.08 dB |
 | Cymbal 1 | 24.7 | -0.09 dB | -0.42 dB |
 | Cymbal 2 | 24.6 | 0.00 dB | -0.48 dB |
-| Rim shot | 22.0 | -0.06 dB | -1.57 dB |
+| Rim shot | 22.0 | -0.06 dB | -0.54 dB |
 | Small bongo | 21.8 | +0.11 dB | -0.09 dB |
 | Tambourine | 21.0 | -0.27 dB | -0.47 dB |
 | Hi-hat | 20.2 | -0.85 dB | too soft to count |
@@ -147,8 +147,9 @@ Where each coil gives the most volts for a small current into it, with all that 
 - **Strokes** of any strength and length after any other, knobs that jump, and noise from a microvolt to 30 V: every sample had an answer. From true rest a stroke is as loud as on a voice long awake, within 0.3 dB, wherever NOISE stands.
 - **Hosts from 8 to 384 kHz:** from 44.1 kHz up each voice is as loud as at 48, within 1.5 dB; the cymbals are 1.2 and 1.5 dB softer at 384. At 8 and 11 kHz most of the noise is above what the host can carry.
 - **Finer steps:** at 48 kHz the circuits are solved at 96, with FINE at 192. Against 384, no third of an octave within 25 dB of the loudest is off by more than 1 dB, or 0.2 with FINE.
-- **Another computer:** the noise a billionth louder changes no voice, alone or with others, by more than a 600,000th of its height. So the last digit, which differs between kinds of processor, can't be heard. Two voices need rules of their own in the solver for that, the tambourine and the quijada (F-1873).
-- **Without noise** the tambourine's coil rings on alone for some 25 ms, at 96 kHz within 2 dB of 768 in each 5 ms.
+- **Another computer:** kinds of processor differ in a number's last digit, about a part in 10^16. To see whether that can grow, the noise was made a billionth louder, ten million times as much. With the test's noise of sixty tones no voice, alone or with others, then changes by more than a 600,000th of its height. With the plug-in's own hiss a tenth of a second of the tambourine alone rarely changes more: at most by -102 dB at 88 and 96 kHz, -81 at 192, and -58 at 384, which only a bounce or a host at a high rate asks for. A last digit itself then stays near -200 dB, which nobody hears. Two voices need rules of their own in the solver for that, the tambourine and the quijada (F-2020).
+- **Without noise** the tambourine's coil rings on alone for some 25 ms, at 96 kHz within 2.1 dB of 768 in each 5 ms.
+- **A soft stroke of one cymbal** while the other sounds takes at most 1.6 dB from that, in each 5 ms: a second transistor then draws on the two diodes that all stand on, as in the original (F-2018).
 - **The tambourine's end** is softer at 96 kHz than at 768: 1.3 dB at 75 ms and 2.7 at 85, over sixty strokes with noise of their own.
 - **The snares at 768 kHz,** which only a host at 384 asks for: with noise 0.3 and 0.4 dB louder than at 96 in their first 30 ms, with a tone the same.
 - **The trimmers:** each moves its own voice, up for louder or faster, and no other.

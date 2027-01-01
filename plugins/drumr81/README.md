@@ -65,10 +65,10 @@ The MK2's PLAY and STOP turn START/STOP on and off; REWIND and FAST FORWARD load
 - **How long the open hi-hat lasts** hangs on how much charge a tick of the clock carries. That is calculated from the drawing and could be off by a factor of two. [How](../../notes/drum-r81.md#what-the-drawing-doesnt-settle).
 - **The metal** of cymbal and hi-hats has the tuning that Roland gave it from serial number 148400 on.
 - **Added:** softer strokes, patterns A, B and a fill, LAST STEP, START BY, and the effects.
-- **Left out:** the original's pattern memory, tracks and tap writing, its sockets for triggers and sync, and the headphones' amplifier.
+- **Left out:** the original's pattern memory, tracks and tap writing, its sockets for triggers and sync, and the headphones' output.
 - Pitch wheel and mod wheel do nothing.
 - **Nobody has listened to it yet,** nor opened it in Logic.
 
-**What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, 11 to 17 % with the patches' patterns, and up to 24 % with every drum struck eight times a second. The metal is the dear part.
+**What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, 11 to 16 % with the patches' patterns, and up to 22 % with every drum struck eight times a second. The metal is the dear part.
 
 How it works, with the measurements: [design](../../notes/drum-r81.md). Where the numbers come from: [findings](../../notes/findings.md#drum-r81-based-on-the-roland-tr-606).

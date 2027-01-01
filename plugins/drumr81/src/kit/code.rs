@@ -2,6 +2,7 @@
 pub mod bass;
 pub mod cymbal;
 pub mod hats;
+pub mod level;
 pub mod mixer;
 pub mod snare;
 pub mod swell;

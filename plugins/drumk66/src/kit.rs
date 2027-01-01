@@ -156,6 +156,8 @@ impl Kit {
     /// A stroke that lasts so many seconds. `loud`: 1 as the original plays it.
     pub fn hit(&mut self, d: Drum, seconds: f64, loud: f32) {
         let i = d as usize;
+        // what has been told to end is over when the next stroke comes, or that would begin as softly as the other ends
+        if self.life[i].awake && self.goal[i] == 0.0 { self.rest(d) }
         let life = &mut self.life[i];
         if !life.awake { self.loud[i] = loud as f64 }
         *life = Life { awake: true, quiet: 0 };
@@ -195,13 +197,9 @@ impl Kit {
             if let Some(x) = self.tone { hiss = x }
             let edges = if self.life[Drum::Quijada as usize].awake { self.quijada.next(k[12] as f64) } else { EDGES };
             self.edges = edges;
-            let [cymbals, hat, snare1, snare2, tambourine, quijada] = self.noises.next(open, hiss, edges, &set.moves);
             let of = |d: Drum| loud[d as usize];
-            // the two share their coil, so each counts for its part in what comes out of it
-            let [one, two] = [open[0].max(0.0), open[1].max(0.0)];
-            let (one, two) = (one / (one + two + 1e-15), two / (one + two + 1e-15));
-            sends[Drum::Cymbal1 as usize] = one * of(Drum::Cymbal1) * cymbals;
-            sends[Drum::Cymbal2 as usize] = two * of(Drum::Cymbal2) * cymbals;
+            let [cymbals, hat, snare1, snare2, tambourine, quijada] = self.noises.next(open, hiss, edges, &set.moves, [of(Drum::Cymbal1), of(Drum::Cymbal2)]);
+            sends[Drum::Cymbal1 as usize] = cymbals;
             sends[Drum::Hat as usize] = of(Drum::Hat) * hat;
             sends[Drum::Snare1 as usize] = of(Drum::Snare1) * snare1;
             sends[Drum::Snare2 as usize] = of(Drum::Snare2) * snare2;

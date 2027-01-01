@@ -60,7 +60,7 @@ const MIDDLE: f32 = 64.0 / 127.0;
 /// The tempo's clock ticks this often in a beat.
 const TICK: f64 = 1.0 / 48.0;
 /// Full scale in volts at the jack, which makes a kit about as loud as the other synths.
-pub const FULL: f32 = 1.5;
+pub const FULL: f32 = 1.3;
 /// How long a drum's light stays on.
 const LIGHT_S: f32 = 0.09;
 

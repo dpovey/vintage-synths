@@ -43,7 +43,7 @@ impl Set {
 
 /// How long the trigger lasts: PI2 as the CPU's clock and program make it (F-1866).
 const PULSE_S: f64 = 1.17e-3;
-/// A tick of the tempo's clock lets this much through D1 and R6 into C41: for so many seconds, from so many volts behind them (F-1867).
+/// A tick of the tempo's clock lets this much through D1 and R6 into C41: for so many seconds, from so many volts behind them (F-2016).
 const TICK_S: f64 = 2.9e-6;
 const TICK_V: f64 = 4.2;
 /// A circuit rests after this long below so many amperes into the mixer: of a few microvolts at the jack, and for those that are chopped of what always gets through the choppers.
@@ -63,10 +63,23 @@ struct Life {
     /// How long the stroke of each of its data lines still lasts, and the trigger's volts.
     left: [f64; 2],
     volts: f64,
-    goal: f64,
-    loud: f64,
+    /// How loud each line's drum is to be, and is. 1: as the original plays it.
+    goal: [f64; 2],
+    loud: [f64; 2],
 }
-const STILL: Life = Life { awake: false, quiet: 0, left: [0.0; 2], volts: 0.0, goal: 1.0, loud: 1.0 };
+const STILL: Life = Life { awake: false, quiet: 0, left: [0.0; 2], volts: 0.0, goal: [1.0; 2], loud: [1.0; 2] };
+/// How loud a sound is that two drums have made together: each as its own stroke, by its part in what opens the way for it.
+#[inline]
+fn shared(loud: [f64; 2], of: [f64; 2]) -> f64 {
+    if loud[0] == loud[1] { return loud[0] }
+    let [a, b] = of.map(|x| x.max(1e-9));
+    (a * loud[0] + b * loud[1]) / (a + b)
+}
+/// How fast the envelope of the toms' noise falls, by its parts: C313, and what it runs down through.
+fn room_s() -> f64 {
+    let l = listed("swell");
+    l.part("C313").number() * (l.part("R338").number() + l.part("R339").number())
+}
 
 #[derive(Clone)]
 pub struct Kit {
@@ -77,10 +90,16 @@ pub struct Kit {
     set: Set,
     bass: Drawn<2>,
     snare: Drawn<2>,
-    toms: Drawn<2>,
+    toms: Drawn<0>,
+    level: Drawn<2>,
+    /// Volts at their op-amps with nothing struck.
+    stands: [f64; 2],
     swell: Drawn<0>,
     /// What the toms' gates gave in the sample before.
     struck: [f64; 2],
+    /// How much of each one's stroke is left in the envelope of the noise that they share, and how fast that goes.
+    room: [f64; 2],
+    fades: f64,
     cymbal: Drawn<2>,
     hats: Drawn<2>,
     /// Volts at C41, and whether the clock has ticked.
@@ -115,9 +134,12 @@ impl Kit {
         };
         let plain = height(0.0, 0.5);
         let accents = std::array::from_fn(|i| height(5.0, i as f64 / PLACES as f64));
+        let mut toms = voices::toms(rate);
+        let [low, high, _, _] = toms.next([0.0; 4]);
+        toms.settle();
         let mut kit = Self {
             dt: 1.0 / rate, settled: (QUIET_S * rate) as u32, turn: 1.0 - (-1.0 / (TURN_S * rate)).exp(), set: Set::new(&HALF, &loads), loads,
-            bass: voices::bass(rate), snare: voices::snare(rate), toms: voices::toms(rate), swell: voices::swell(rate), struck: [0.0; 2], cymbal: voices::cymbal(rate), hats: voices::hats(rate),
+            bass: voices::bass(rate), snare: voices::snare(rate), toms, level: voices::level(rate), stands: [low, high], swell: voices::swell(rate), struck: [0.0; 2], room: [0.0; 2], fades: (-1.0 / (room_s() * rate)).exp(), cymbal: voices::cymbal(rate), hats: voices::hats(rate),
             counted: 0.0, ticked: false, hiss: Hiss::new(rate), metal: Metal::new(rate), mixer: mixer::mixer(rate), by, plain, accents, awake: false, quiet: 0, life: [STILL; VOICES],
             #[cfg(test)]
             tone: None,
@@ -128,7 +150,7 @@ impl Kit {
             let [_] = kit.snare.next([0.0, 0.0, white]);
             let [_, _] = kit.swell.next([0.0, 0.0, NOISE_RESTS + white]);
             let [_] = kit.cymbal.next([0.0, 0.0, high, low]);
-            let [_, _] = kit.hats.next([0.0, 0.0, 0.0, high, 0.0]);
+            let [_, _, _, _] = kit.hats.next([0.0, 0.0, 0.0, high, 0.0]);
         }
         for s in [&mut kit.snare.steps, &mut kit.swell.steps, &mut kit.cymbal.steps, &mut kit.hats.steps] { s.begins_here() }
         kit.hiss.renew();
@@ -148,18 +170,21 @@ impl Kit {
     /// A stroke by a trigger of so many volts. `loud`: 1 as the original plays it.
     pub fn hit(&mut self, d: Drum, volts: f64, loud: f32) {
         let (of, line) = d.line();
+        // what has been told to end is over when the next stroke comes, or that would begin as softly as the other ends
+        if self.life[of as usize].goal == [0.0; 2] { self.rest(of as usize) }
         let life = &mut self.life[of as usize];
-        if !life.awake { life.loud = loud as f64 }
-        (life.awake, life.quiet, life.goal, life.volts) = (true, 0, loud as f64, volts);
+        if !life.awake { (life.goal, life.loud) = ([loud as f64; 2], [loud as f64; 2]) }
+        life.goal[line] = loud as f64;
+        (life.awake, life.quiet, life.volts) = (true, 0, volts);
         life.left[line] = PULSE_S;
         (self.awake, self.quiet) = (true, 0);
     }
     /// The tempo's clock, 48 times a beat, which is what ends an open hi-hat.
     pub fn tick(&mut self) { self.ticked = true }
     /// Ends all that sounds, within a few milliseconds.
-    pub fn silence(&mut self) { for l in &mut self.life { l.goal = 0.0 } }
+    pub fn silence(&mut self) { for l in &mut self.life { l.goal = [0.0; 2] } }
     /// The same for what shares a knob with this drum.
-    pub fn end(&mut self, d: Drum) { self.life[d.line().0 as usize].goal = 0.0 }
+    pub fn end(&mut self, d: Drum) { self.life[d.line().0 as usize].goal = [0.0; 2] }
     /// Whether anything sounds.
     pub fn awake(&self) -> bool { self.awake }
     /// One sample at the output jack.
@@ -173,7 +198,7 @@ impl Kit {
         // each circuit's data lines and trigger, and how much of it is heard
         let mut lines = [[0.0; 3]; VOICES];
         for (l, x) in self.life.iter_mut().zip(&mut lines) {
-            l.loud += (l.goal - l.loud) * turn;
+            for (loud, goal) in l.loud.iter_mut().zip(l.goal) { *loud += (goal - *loud) * turn }
             let pulses = l.left.each_mut().map(|left| { let on = *left > 0.5 * dt; *left = (*left - dt).max(0.0); on });
             *x = [pulses[0] as u8 as f64 * DATA, pulses[1] as u8 as f64 * DATA, if pulses[0] || pulses[1] { l.volts } else { 0.0 }];
         }
@@ -183,7 +208,7 @@ impl Kit {
         let tone = None;
         let white = if on(Of::Snare, &self.life) || on(Of::Toms, &self.life) { tone.unwrap_or_else(|| self.hiss.next()) } else { 0.0 };
         let [high, low] = if on(Of::Cymbal, &self.life) || on(Of::Hats, &self.life) { match tone { Some(x) => self.metal.filtered(x), None => self.metal.next() } } else { [0.0; 2] };
-        let mut volts = [0.0; VOICES];
+        let (mut volts, mut loud) = ([0.0; VOICES], self.life.map(|l| l.loud[0]));
         if on(Of::Bass, &self.life) {
             let [data, _, trigger] = lines[Of::Bass as usize];
             self.bass.turn(set.levels[Of::Bass as usize]);
@@ -197,8 +222,13 @@ impl Kit {
         if on(Of::Toms, &self.life) {
             let [low, high, trigger] = lines[Of::Toms as usize];
             let [swell, room] = self.swell.next([self.struck[0], self.struck[1], NOISE_RESTS + white]);
-            self.toms.turn(set.levels[Of::Toms as usize]);
-            [volts[2], self.struck[0], self.struck[1]] = self.toms.next([low, high, trigger, swell, room]);
+            let [l, h, a, b] = self.toms.next([low, high, trigger, swell]);
+            self.struck = [a, b];
+            for (r, line) in self.room.iter_mut().zip([low, high]) { *r = if line > 0.0 { 1.0 } else { *r * self.fades } }
+            let of = self.life[Of::Toms as usize].loud;
+            self.level.turn(set.levels[Of::Toms as usize]);
+            [volts[2]] = self.level.next([(l - self.stands[0]) * of[0], (h - self.stands[1]) * of[1], room * shared(of, self.room)]);
+            loud[2] = 1.0;
         }
         if on(Of::Cymbal, &self.life) {
             let [data, _, trigger] = lines[Of::Cymbal as usize];
@@ -209,18 +239,22 @@ impl Kit {
             let [open, closed, trigger] = lines[Of::Hats as usize];
             let charge = if ticked { (TICK_V - self.counted).max(0.0) / CLOCK_R * TICK_S } else { 0.0 };
             self.hats.turn(set.levels[Of::Hats as usize]);
-            [volts[4], self.counted] = self.hats.next([open, closed, trigger, high, charge / dt]);
+            let (opened, shut);
+            [volts[4], self.counted, opened, shut] = self.hats.next([open, closed, trigger, high, charge / dt]);
+            // the circuit adds them up: either is as loud as its envelope is above the half volt that its diode keeps back
+            let of = self.life[Of::Hats as usize].loud;
+            loud[4] = if of[0] == of[1] { of[0] } else { shared(of, [opened, shut].map(|x| (1.0 + ((x - 0.5) / 0.04).min(100.0).exp()).ln())) };
         }
         let mut sum = 0.0;
         for i in 0..VOICES {
             let l = &mut self.life[i];
             if !l.awake { continue }
             let amperes = volts[i] * self.by[i];
-            sum += amperes * l.loud;
+            sum += amperes * loud[i];
             // a knob that is down hides what sounds
             let (sounds, struck) = (amperes.abs() > QUIET_A[i] * (self.set.of[i] as f64).max(1e-3), l.left != [0.0; 2]);
             l.quiet = if sounds || struck { 0 } else { l.quiet + 1 };
-            if l.goal == 0.0 && l.loud < ENDED || l.quiet > self.settled { self.rest(i) }
+            if l.goal == [0.0; 2] && l.loud.iter().all(|l| *l < ENDED) || l.quiet > self.settled { self.rest(i) }
         }
         self.mixer.turn(set.out);
         let [y] = self.mixer.next([sum]);
@@ -234,7 +268,7 @@ impl Kit {
         match i {
             0 => self.bass.settle(),
             1 => self.snare.settle(),
-            2 => { self.toms.settle(); self.swell.settle(); self.struck = [0.0; 2] }
+            2 => { self.toms.settle(); self.level.settle(); self.swell.settle(); (self.struck, self.room) = ([0.0; 2], [0.0; 2]) }
             3 => self.cymbal.settle(),
             _ => { self.hats.settle(); self.counted = 0.0 }
         }
@@ -253,7 +287,7 @@ impl Kit {
     }
     /// Samples that the solver found no answer for.
     #[cfg(test)]
-    pub fn missed(&self) -> [usize; 7] { [&self.bass.steps, &self.snare.steps, &self.toms.steps, &self.swell.steps, &self.cymbal.steps, &self.hats.steps, &self.mixer.steps].map(|s| s.missed) }
+    pub fn missed(&self) -> [usize; 8] { [&self.bass.steps, &self.snare.steps, &self.toms.steps, &self.level.steps, &self.swell.steps, &self.cymbal.steps, &self.hats.steps, &self.mixer.steps].map(|s| s.missed) }
 }
 /// R6.
 const CLOCK_R: f64 = 15e3;

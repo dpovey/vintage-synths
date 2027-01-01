@@ -167,7 +167,8 @@ fn the_open_hat_is_as_long_as_the_tempo_has_it() {
     };
     let (slow, usual, fast, song) = (lasts(60.0, None), lasts(120.0, None), lasts(240.0, None), lasts(60.0, Some(0.0)));
     println!("OPEN HAT: {slow} ms at 60, {usual} at 120, {fast} at 240, {song} in a song at 240");
-    assert!(slow > usual + 100 && usual > fast + 100 && song.abs_diff(fast) < 30);
+    // what 48 ticks to a beat make of it
+    for (ms, want) in [(slow, 790), (usual, 460), (fast, 255), (song, 255)] { assert!(ms.abs_diff(want) * 10 < want, "{ms} ms for {want}") }
 }
 
 /// A hand on the cymbal's edge stops that one alone, and all-notes-off stops what sounds but not the pattern.
@@ -192,6 +193,28 @@ fn what_sounds_can_be_stopped() {
     set(&mut p, Part::A, Snare, &[0, 4, 8, 12]);
     v.all_off();
     assert!(peak(&run(&mut v, &p, 1.0)) > 0.05);
+}
+
+/// A stroke while all-notes-off still takes effect begins as sharply as any.
+#[test]
+fn a_stroke_after_a_stop_begins_whole() {
+    let p = patch();
+    for d in Drum::ALL {
+        let fresh = stroke(key_of(d), MIDDLE, &p, 0.05);
+        for ms in [1, 3, 6] {
+            let mut v = Voice::new(SR);
+            v.note_on(key_of(d), MIDDLE, &p);
+            run(&mut v, &p, 0.1);
+            v.all_off();
+            let n = ms * 48;
+            render(&mut v, &p, n, 32, |_| None);
+            v.note_on(key_of(d), MIDDLE, &p);
+            let (new, want) = (run(&mut v, &p, 0.05), &fresh);
+            let first = |x: &[f32]| 10.0 * power(&x[..192]).log10();
+            println!("AFTER A STOP {d:?}, {ms} ms: {:.2} dB in its first 4 ms", first(&new) - first(want));
+            assert!((first(&new) - first(want)).abs() < 1.5, "{d:?} {ms}");
+        }
+    }
 }
 
 /// All drums accented at once with everything up is at full scale and no further.
@@ -230,7 +253,7 @@ fn anything_goes_without_blowing_up_allocating_or_going_on_for_ever() {
             v.transport(&Transport { tempo: 120.0, beat: (i % 300 > 200).then_some(i as f64 / 50.0) });
             let (mut l, mut r) = ([0.0; 32], [0.0; 32]);
             v.render(&p, &mut l, &mut r);
-            assert_eq!(v.kit.machine().missed(), [0; 7], "samples without an answer at {i}, {sr} Hz");
+            assert_eq!(v.kit.machine().missed(), [0; 8], "samples without an answer at {i}, {sr} Hz");
             for x in l { assert!(x.abs() <= 1.0, "{x} at {i}, {sr} Hz"); loudest = loudest.max(x.abs()) }
         }
         assert_eq!(COUNT.get(), before, "it allocates at {sr} Hz");

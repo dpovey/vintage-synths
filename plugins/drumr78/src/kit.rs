@@ -53,6 +53,7 @@ impl Default for Fades { fn default() -> Self { Self { up: true, each: [0; 2] } 
 /// What sleeps and wakes together: hi-hat, cymbal and maracas share their sound.
 const GROUPS: usize = 12;
 const HATS: usize = 3;
+const HATTED: [Drum; 3] = [Drum::Hat, Drum::Cymbal, Drum::Maracas];
 const fn group(d: Drum) -> usize {
     match d { Drum::Bass => 0, Drum::Snare => 1, Drum::Rim => 2, Drum::Hat | Drum::Cymbal | Drum::Maracas => HATS, d => d as usize - 2 }
 }
@@ -73,6 +74,14 @@ const QUIET_V: f64 = 1e-5;
 const TURN_S: f64 = 0.001;
 /// Its share of a stroke when it has been told to end and has.
 const ENDED: f64 = 1e-4;
+/// How loud hi-hat, cymbal and maracas are together, when each has its own loudness: for each the amperes with which it opens the transistor that they share, and that loudness. A softer one adds
+/// only what a louder one leaves it to add, since the transistor soon gives all it can: so a soft stroke takes nothing from what still sounds.
+fn shared(mut of: [(f64, f64); 3]) -> f64 {
+    if of[0].1 == of[1].1 && of[1].1 == of[2].1 { return of[0].1 }
+    of.sort_unstable_by(|a, b| b.1.total_cmp(&a.1));
+    let sums = [of[0].0, of[0].0 + of[1].0, of[0].0 + of[1].0 + of[2].0].map(tones::through);
+    ((of[0].1 - of[1].1) * sums[0] + (of[1].1 - of[2].1) * sums[1]) / sums[2].max(1e-200) + of[2].1
+}
 
 #[derive(Clone)]
 pub struct Kit {
@@ -107,6 +116,12 @@ pub struct Kit {
     goal: [f64; DRUMS],
     loud: [f64; DRUMS],
     life: [Life; GROUPS],
+    /// Amperes with which hi-hat, cymbal and maracas each open their transistor.
+    parts: [f64; 3],
+    /// Which of them were struck since all were silent. The others' charge only follows that transistor's base.
+    joined: [bool; 3],
+    /// How loud the loudest of them has been since then.
+    most: f64,
     /// Volts in place of the noise, the bells and the squares.
     #[cfg(test)]
     tone: Option<f64>,
@@ -133,7 +148,7 @@ impl Kit {
             snare: Sounds::new(sr, T::Snare), jingles: Sounds::new(sr, T::Jingles), guiro: Sounds::new(sr, T::Scrape), bell: Sounds::new(sr, T::Bell), metal: Sounds::new(sr, T::Metal),
             scrape: Scrape::new(sr), bells: Bells::new(sr), squares: Squares::new(sr), ways: Box::new(std::array::from_fn(|_| Way::new(sr))), past: [false; DRUMS],
             left: [0.0; DRUMS], soft: 0.0, fast: false, accent: [0.0; 2], goal: [1.0; DRUMS], loud: [1.0; DRUMS],
-            life: [Life { awake: false, quiet: 0 }; GROUPS],
+            life: [Life { awake: false, quiet: 0 }; GROUPS], parts: [0.0; 3], joined: [false; 3], most: 0.0,
             #[cfg(test)]
             tone: None,
         }
@@ -141,8 +156,13 @@ impl Kit {
     /// A trigger that lasts so many seconds. `second`: the tambourine's soft stroke, and the guiro's fast scrape. `loud`: 1 as the original plays it. `past`: past the fades.
     pub fn hit(&mut self, d: Drum, second: bool, seconds: f64, loud: f32, past: bool) {
         let i = d as usize;
+        // what has been told to end is over when the next stroke comes, or that would begin as softly as the other ends
+        if self.life[group(d)].awake && Drum::ALL.iter().all(|o| group(*o) != group(d) || self.goal[*o as usize] == 0.0) { self.rest(group(d)) }
         let life = &mut self.life[group(d)];
-        if !life.awake { self.loud[i] = loud as f64 }
+        // what is no longer heard has the new loudness at once; among those that share their sound that may be while another goes on
+        let hatted = HATTED.iter().position(|h| *h == d);
+        if !life.awake || hatted.is_some_and(|h| self.parts[h] < 1e-6) { self.loud[i] = loud as f64 }
+        if let Some(h) = hatted { self.joined[h] = true }
         *life = Life { awake: true, quiet: 0 };
         self.goal[i] = loud as f64;
         if let Some(gate) = GATED.iter().position(|g| *g == d) { self.gates[gate].strike() }
@@ -228,14 +248,17 @@ impl Kit {
         if awake[HATS] {
             let goes = self.hats.goes();
             let [[hat, _], [short, long], [maracas, _]] = std::array::from_fn(|i| self.gates[i].next(pin(GATED[i]), goes));
-            // they share their sound, so each counts for its part in what opens it
-            let parts = [(hat / 1.5e6, Drum::Hat), (short / 470e3 + long / 4.7e6, Drum::Cymbal), (maracas / 1e6, Drum::Maracas)];
-            let (all, turned, apart) = parts.iter().fold((1e-12, 1e-12, 0.0), |(a, t, p), (x, d)| {
-                let y = x.max(0.0) * of(*d);
-                (a + x.max(0.0), t + y, p + if self.past[*d as usize] { y } else { 0.0 })
-            });
-            past[HATS] = apart / turned;
-            bus[HATS] = turned / all * self.hats.next([hat, short, long, maracas], hiss[0], to_hats);
+            // one that has run down stands at the 0.7 V of that transistor's base, and sends nothing
+            let over = |volts: f64| (volts - 0.7).max(0.0);
+            self.parts = [over(hat) / 1.5e6, over(short) / 470e3 + over(long) / 4.7e6, over(maracas) / 1e6];
+            for (x, joined) in self.parts.iter_mut().zip(self.joined) { if !joined { *x = 0.0 } }
+            let parts: [_; 3] = std::array::from_fn(|i| (self.parts[i], if self.joined[i] { of(HATTED[i]) } else { 0.0 }, self.past[HATTED[i] as usize]));
+            // as loud as the loudest since they last were silent; those that are softer open the transistor less
+            self.most = if HATTED.iter().all(|d| self.goal[*d as usize] == 0.0) { self.most * (1.0 - self.turn) } else { parts.iter().fold(self.most, |m, p| m.max(p.1)) };
+            let [turned, apart] = [shared(parts.map(|(x, loud, _)| (x, loud))), shared(parts.map(|(x, loud, past)| (x, if past { loud } else { 0.0 })))];
+            past[HATS] = if turned > 0.0 { (apart / turned).min(1.0) } else { 0.0 };
+            let less = (turned < self.most).then(|| (self.parts.iter().sum(), turned / self.most));
+            bus[HATS] = self.most * self.hats.next([hat, short, long, maracas], hiss[0], to_hats, less);
             sounds[HATS] = self.hats.open();
         }
         // a slider is a divider for the small current that a voice's last capacitor lets through
@@ -298,7 +321,7 @@ impl Kit {
         for (i, d) in GATED.into_iter().enumerate() { if group(d) == g { self.gates[i].settle() } }
         match g {
             SNARE => { self.body.settle(); self.snare.settle() }
-            HATS => self.hats.settle(),
+            HATS => { self.hats.settle(); (self.parts, self.joined, self.most) = ([0.0; 3], [false; 3], 0.0) }
             BELL => self.bell.settle(),
             METAL => self.metal.settle(),
             JINGLES => { self.soft = 0.0; self.jingle_gate.settle(); self.jingles.settle() }

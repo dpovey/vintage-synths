@@ -164,7 +164,8 @@ The claves and the rim shot are higher there than the drawing gives. The bongos 
 - **Accent:** 0, 7.7 and 13.3 dB with ACCENT at 0, half and full.
 - **Keys while the rhythm fades:** they play at full loudness, through a second amplifier that the fades don't move, and neither cuts the other off. The original has one amplifier and no keys.
 - **A key's trigger** lasts 5 ms at any tempo, so a second stroke 12 ms after the first is heard. The guiro's keys last 11 and 5 clocks.
-- **All notes off** ends what sounds within 20 ms, and the rhythm runs on.
+- **All notes off** ends what sounds within 20 ms, and the rhythm runs on. A stroke right after it begins as loud as any.
+- **A soft stroke beside another voice:** hi-hat, cymbal and maracas open one transistor. At a velocity of 10 one of them changes what another still sounds by 1.3 dB or less in each 5 ms, until that has fallen by 12 dB. The soft one opens the transistor less far (F-2018).
 - **Fades:** with FADE OUT off the sound is gone 0.1 s after STOP, with SHORT after 3.6 s and with LONG after 8.7 s.
 - **The guiro** scrapes for 0.48 s at 120 beats a minute in the test's rhythm and 0.94 s at 60. Every other voice changes by less than 0.1 dB from 40 to 300.
 

@@ -16,3 +16,4 @@ pub mod noises;
 pub mod quijada;
 pub mod rim;
 pub mod small_bongo;
+pub mod tank;

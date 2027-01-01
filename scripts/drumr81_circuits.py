@@ -7,6 +7,9 @@
   uv run scripts/drumr81_circuits.py drawing [drum ...]   the drawing alone: pitch, loudness, and how it dies away
   uv run scripts/drumr81_circuits.py parts                what is soldered to what, in this netlist and in the plug-in's lists
   uv run scripts/drumr81_circuits.py recording FOLDER    the plug-in beside recorded hits, named as in the set that notes/drum-r81.md names
+  uv run scripts/drumr81_circuits.py clock               what a tick of the tempo's clock brings to C41, by page 4, for the thresholds that an HD14584 may have
+  uv run scripts/drumr81_circuits.py supply              the trigger's volts if the logic had 5.9 V for 5
+  uv run scripts/drumr81_circuits.py level               each drum's volts at the jack, set as Roland's table on page 1 has it
   uv run scripts/drumr81_circuits.py numbers              writes what the plug-in's tests compare with
 
 Noise and the six oscillators are a tone here, for two noises can't be compared.
@@ -18,10 +21,10 @@ BLOCKS = {
 # the common trigger and what an accent adds to it
 "trigger": """Vpi pi 0 {pulse}
 D7 ac1 pi dsi
-Vac ac 0 {accent*5}
+Vac ac 0 {accent*logic}
 D12 ac1 ac dsi
 R41 v5 ac1 47k
-Vcc v5 0 5
+Vcc v5 0 {logic}
 R42 ac1 0 33k
 Q10 ac2 ac1 0 qn
 R40 ac2 ac3 22k
@@ -322,6 +325,9 @@ XIC14a x3 x1 x2 v15 o2904
 C87 x2 x4 2.2u
 RVR8a x4 x5 {(1-volume)*50k+1}
 RVR8b x5 0 {volume*50k+1}
+C327 x5 p1 2.2u
+R354 p1 p2 33k
+Ric13 p2 0 15k
 R191 x5 x6 22k
 C83 x6 x7 2.2u
 R190 x7 x8 33k
@@ -368,7 +374,7 @@ VOICES = {"bass": ("bass", "dbd", None), "snare": ("snare", "dsd", ("white", 250
 # VOLUME at three quarters, where its audio taper leaves this much
 KNOB = .75
 SHARE = (32.1 ** KNOB - 1) / 31.1
-USUAL = dict(accent=0, level=.5, up=.5, volume=SHARE, length=1.17e-3)
+USUAL = dict(accent=0, logic=5, level=.5, up=.5, volume=SHARE, length=1.17e-3)
 def net(names, tone=True, white=None, metal=None, models=MODELS, strokes=None, clock="0", **how):
     t = {**USUAL, **how}; length = t.pop("length")
     strokes = strokes or {n: [0] for n in names}
@@ -383,10 +389,14 @@ def net(names, tone=True, white=None, metal=None, models=MODELS, strokes=None, c
     text = text.replace("{pulse}", "PWL(0 0 " + " ".join(f"{T0+a-2e-6} 0 {T0+a} 5 {T0+a+length} 5 {T0+a+length+2e-6} 0" for a in all_) + ")").replace("{metal}", metal or "0").replace("{clock}", clock)
     data = "".join(f"V{d} {d} 0 {wave(n)}\n" for n, (_, d, _) in VOICES.items())
     return f"* {' '.join(names)}\n{models}.param " + " ".join(f"{k}={v}" for k, v in t.items()) + f"\n{text}{data}V15 v15 0 15\nVwhite white 0 {white or 7.5}\n.options method=trap rshunt=1e12 reltol=1e-4 abstol=1e-12 vntol=1e-6\n"
-def drawn(names, ms, node="v(jack)", step="2u", **how):
+def drawn(names, ms, node="v(jack)", **how):
     """Volts from the stroke on, at RATE, without what it has at rest."""
     if isinstance(names, str): names = [names]
-    x = spice.run(net(names, **how), f"tran {step} {T0 + ms / 1e3} 0 {step}", node)
+    # at some steps ngspice gets stuck in the stroke's edge, and at others not
+    for step in ("2u", "1.9u", "1.7u", "1.5u"):
+        x = spice.run(net(names, **how), f"tran {step} {T0 + ms / 1e3} 0 {step}", node)
+        if x[-1, 0] > T0 + ms / 1e3 - 1e-5: break
+    else: sys.exit(f"ngspice stopped at {x[-1, 0]} s: {names}, {how}")
     t = T0 + np.arange(int(ms * RATE / 1e3)) / RATE
     return np.array([np.interp(t, x[:, 0], x[:, i]) - np.interp(T0 - 1e-4, x[:, 0], x[:, i]) for i in range(1, x.shape[1])]).squeeze()
 
@@ -408,7 +418,7 @@ def ours(jobs):
     asked = []
     for voice, ms, how in jobs:
         before, n = int(T0 * RATE), int(ms * RATE / 1e3); hz = (VOICES[voice][2] or (0, 0))[1]
-        knobs = dict(voice=DRUMS[voice], before=before, accent=how.get("accent", 0), own=how.get("own", 0), ticks=how.get("ticks", 0), up=how.get("up", .5), volume=how.get("knob", KNOB))
+        knobs = dict(voice=DRUMS[voice], before=before, accent=how.get("accent", 0), at=how.get("at", .5), own=how.get("own", 0), ticks=how.get("ticks", 0), up=how.get("up", .5), volume=how.get("knob", KNOB))
         asked.append(({k: float(v) for k, v in knobs.items()}, size(voice) * np.sin(2 * np.pi * hz * np.arange(before + n) / RATE), RATE))
     return [y[int(T0 * RATE):] for y in spice.played(Unit(), asked)]
 def far(a, b):
@@ -462,6 +472,44 @@ def parts(names):
         found = spice.differences(text + models, "\n".join(lines + [f"v{n} {n} 0 {v}" for n, v in rails.items()]) + "\n" + models)
         print(f"{block}: " + ("the same" if not found else "\n  " + "\n  ".join(found)))
 
+# the tempo's clock on page 4, typed from there: two of IC1's inverters, and Q2, which charges C8 again. An inverter is two switches that turn where its thresholds are, behind its delay
+CLOCK = """V5 p5 0 5
+C8 a 0 39n IC=2.3
+Rtempo a 0 {tempo}
+D4 d c dsi
+C10 d 0 1n IC=5
+R13 d q 47k
+R22 p5 q 47k
+Q2 a q p5 qp
+D1 b e dsi
+R6 e f 15k
+V41 f 0 {c41}
+"""
+def inverter(n, x, y): return f"R{n}d {x} {n}d 10k\nC{n}d {n}d 0 {{delay/10k}}\nS{n}n {y} 0 {n}d 0 low\nS{n}p p5 {y} 0 {n}d high\n"
+def clock(names):
+    """The thresholds are typical, then the data sheet's limits; gain is Q2's. What the plug-in has is TICK_S and TICK_V in its kit.rs."""
+    def tick(up, down, delay, gain, c41):
+        wide = (up - down) / 2; middle = (up + down) / 2
+        models = MODELS.replace("BF=300", f"BF={gain}") + f".model low sw(vt={middle} vh={wide} ron=450 roff=1e9)\n.model high sw(vt={-middle} vh={wide} ron=450 roff=1e9)\n"
+        x = spice.run(f"* clock\n{models}.param tempo=150k c41={c41} delay={delay}\n{CLOCK}{inverter('u', 'a', 'b')}{inverter('v', 'b', 'c')}.options method=gear reltol=1e-4\n", "tran 20n 12m 0 20n uic", "v(b) i(V41)")
+        t, b, i = x[:, 0], x[:, 1], x[:, 2]; begins = t[1:][(b[1:] > 2.5) & (b[:-1] <= 2.5) & (t[1:] > 1e-3)]
+        # one tick, and nothing of the next
+        k = (t > begins[0] - 1e-6) & (t < begins[0] + 1e-4); return np.trapezoid((b[k] > 2.5).astype(float), t[k]), np.trapezoid(i[k], t[k])
+    jobs = [(up, down, delay, gain, c41) for up, down, delay, gain in ((2.7, 2.1, 125e-9, 300), (2.7, 2.1, 125e-9, 200), (2.7, 2.1, 250e-9, 300), (2.4, 2.1, 125e-9, 400), (3.1, 2.1, 250e-9, 200)) for c41 in (0, .6)]
+    for (up, down, delay, gain, c41), (w, q) in zip(jobs, spice.together(tick, jobs)):
+        print(f"up at {up} V, down at {down}, {delay * 1e9:.0f} ns late, gain {gain}, C41 at {c41} V: {w * 1e6:.2f} us, {q * 1e9:.2f} nC", flush=True)
+def supply(names):
+    """The trigger on 10k, about what one drum is to it."""
+    for volts in (5, 5.9):
+        def high(accent, level):
+            pulse = f"PWL(0 0 {T0 - 2e-6} 0 {T0} {volts} {T0 + 1.17e-3} {volts} {T0 + 1.172e-3} 0)"
+            x = spice.run(f"* trigger\n{MODELS}.param accent={accent} level={level} logic={volts}\n{BLOCKS['trigger'].replace('{pulse}', pulse)}V15 v15 0 15\n", "tran 2u 32m 0 2u", "v(trig)"); return np.interp(T0 + 8e-4, x[:, 0], x[:, 1])
+        print(f"logic at {volts} V: a plain step {high(0, 0):.2f} V; an accented one, ACCENT at 0, a half and 1: " + ", ".join(f"{high(1, a):.2f}" for a in (0, .5, 1)), flush=True)
+def level(names):
+    """Roland: 2 V from peak to peak with ACCENT lowest and 6 with it highest, VOLUME full, the drums' knobs in the middle."""
+    jobs = [(v, a) for a in (0, 1) for v in VOICES]; got = ours([(v, MS[v], dict(own=1, accent=1, at=a, knob=1)) for v, a in jobs])
+    for a in (0, 1): print(f"ACCENT {'highest' if a else 'lowest'}, volts from peak to peak: " + ", ".join(f"{v} {np.ptp(y):.2f}" for (v, b), y in zip(jobs, got) if b == a), flush=True)
+
 # the recordings' names of the drums
 RECORDED = {"bass": "bass", "snare": "snare", "low": "ltom", "high": "htom", "cymbal": "cymbal", "open": "ohat", "closed": "chat"}
 THIRDS = [200, 252, 317, 400, 504, 635, 800, 1000, 1260, 1587, 2000, 2520, 3175, 4000, 5040, 6350, 8000, 10080, 12700]
@@ -474,25 +522,16 @@ def fades(y, rate, db):
     """Milliseconds from its loudest 5 to so many dB below them."""
     b = int(.005 * rate); e = np.array([np.sqrt(np.mean(y[i:i+b] ** 2)) for i in range(0, len(y) - b, b)]); k = int(e.argmax()); under = np.nonzero(e[k:] < e[k] * 10 ** (-db / 20))[0]
     return 5 * under[0] if len(under) else np.nan
-def tones(y, rate, many):
-    """Its strongest tones, at least a third of an octave apart: hertz, and the milliseconds in which each falls to a third, from 2 to 20 dB below its top."""
-    from scipy.signal import butter, hilbert, sosfiltfilt
-    n = 1 << 19; f = np.fft.rfftfreq(n, 1 / rate); p = np.abs(np.fft.rfft(y * np.hanning(2 * len(y))[len(y):], n)); p[f < 40] = 0; found = []
-    for _ in range(many):
-        hz = f[int(p.argmax())]; p[(f > hz / 1.26) & (f < hz * 1.26)] = 0
-        e = 20 * np.log10(np.abs(hilbert(sosfiltfilt(butter(2, [hz * .75, min(hz * 1.25, .49 * rate)], "band", fs=rate, output="sos"), np.r_[y, np.zeros(2000)])))[:len(y)] + 1e-9)
-        k = int(e.argmax()); t = np.arange(len(y)) / rate; end = k + np.argmax(np.r_[e[k:], -999] < e[k] - 20); used = np.arange(len(y)); used = (used > k + rate / hz) & (used < end) & (e < e[k] - 2)
-        found.append((hz, -8686 / np.polyfit(t[used], e[used], 1)[0] if used.sum() > 20 else np.nan))
-    return sorted(found)
 def recording(names):
     import wave
     folder, *names = names
     jobs = [(v, a) for v in names or RECORDED for a in (0, 1)]
-    for (v, a), y in zip(jobs, ours([(v, 1400 if v in ("cymbal", "open") else 500, dict(own=1, accent=a)) for v, a in jobs])):
+    # its accented strokes die away as its plain ones do, so its ACCENT stood near its lowest
+    for (v, a), y in zip(jobs, ours([(v, 1400 if v in ("cymbal", "open") else 500, dict(own=1, accent=a, at=0)) for v, a in jobs])):
         with wave.open(f"{folder}/606{RECORDED[v]}{'acc' if a else ''}.wav") as w: x, rate = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768, w.getframerate()
         x = x[np.argmax(np.abs(x) > np.abs(x).max() / 50):]; what = f"{v:7} {'accent' if a else 'plain ':6}"
         if v in ("bass", "low", "high"):
-            say = lambda y, rate: ", ".join(f"{hz:.0f} Hz {ms:.1f} ms" for hz, ms in tones(y, rate, 2 if v == "bass" else 1))
+            say = lambda y, rate: ", ".join(f"{hz:.0f} Hz {ms:.1f} ms" for hz, ms in spice.tones(y, rate, 2 if v == "bass" else 1))
             print(f"{what} recorded {say(x, rate)}; ours {say(y, RATE)}", flush=True)
         else:
             p, q = thirds(x, rate), thirds(y, RATE); near = p > p.max() - 20; off = q - p; off -= np.mean(off[near])
@@ -500,7 +539,7 @@ def recording(names):
                   f"ms to -10, -20 and -30 dB: recorded {' '.join(f'{fades(x, rate, d):.0f}' for d in (10, 20, 30))}, ours {' '.join(f'{fades(y, RATE, d):.0f}' for d in (10, 20, 30))}", flush=True)
 
 if __name__ == "__main__":
-    does = {"drawing": drawing, "numbers": numbers, "parts": parts, "recording": recording}
+    does = {"drawing": drawing, "numbers": numbers, "parts": parts, "recording": recording, "clock": clock, "supply": supply, "level": level}
     names = sys.argv[1:]
     if names[:1] and names[0] in does: does[names[0]](names[1:])
     else: compare(names)

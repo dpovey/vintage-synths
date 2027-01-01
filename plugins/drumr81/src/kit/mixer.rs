@@ -57,6 +57,7 @@ pub struct Hiss {
     turn: f64,
     gain: f64,
     low: f64,
+    before: f64,
 }
 impl Hiss {
     pub fn new(sr: f64) -> Self {
@@ -66,16 +67,17 @@ impl Hiss {
         list.spent();
         let hold = (sr / 96e3).round().max(1.0);
         let turn = 1.0 / (0.5 + tau * sr / hold);
-        // three even draws have a mean square of 1; the pole keeps turn / (2 - turn) of it
-        Self { source: Noise::new(SEED), hold: [0, hold as u32], turn, gain: NOISE_V * ((2.0 - turn) / turn).sqrt(), low: 0.0 }
+        // three even draws have a mean square of 1, of which the mean of two and the pole keep turn / 2. Without that mean the noise had 1 dB too much at 7 kHz
+        Self { source: Noise::new(SEED), hold: [0, hold as u32], turn, gain: NOISE_V * (2.0 / turn).sqrt(), low: 0.0, before: 0.0 }
     }
-    pub fn renew(&mut self) { (self.source, self.hold[0], self.low) = (Noise::new(SEED), 0, 0.0) }
+    pub fn renew(&mut self) { (self.source, self.hold[0], self.low, self.before) = (Noise::new(SEED), 0, 0.0, 0.0) }
     #[inline]
     pub fn next(&mut self) -> f64 {
         if self.hold[0] == 0 {
             self.hold[0] = self.hold[1];
             let x = (self.source.next() + self.source.next() + self.source.next()) as f64;
-            self.low += (x - self.low) * self.turn;
+            self.low += (0.5 * (x + self.before) - self.low) * self.turn;
+            self.before = x;
         }
         self.hold[0] -= 1;
         self.low * self.gain

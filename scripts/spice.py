@@ -146,6 +146,19 @@ def part(y, hz, rate):
     """Volts of the sine of `hz` in `y`, which should hold whole turns of it."""
     return 2 * abs(np.mean(y * np.exp(-2j * np.pi * hz * np.arange(len(y)) / rate)))
 
+def tones(y, rate, many):
+    """The strongest tones of something that rings, at least a third of an octave apart: hertz, and the milliseconds in which each falls to a third, from 2 to 20 dB below its top."""
+    from scipy.signal import butter, find_peaks, hilbert, sosfiltfilt
+    n = 1 << 19; f = np.fft.rfftfreq(n, 1 / rate); p = np.abs(np.fft.rfft(y * np.hanning(2 * len(y))[len(y):], n)); found = []
+    # a tone stands out on both sides: the slope of a stronger one is none
+    peaks = [k for k in find_peaks(20 * np.log10(p + 1e-30), prominence=1.5)[0] if f[k] >= 40]
+    for _ in range(many):
+        if not peaks: break
+        hz = f[max(peaks, key=lambda k: p[k])]; peaks = [k for k in peaks if not hz / 1.26 < f[k] < hz * 1.26]
+        e = 20 * np.log10(np.abs(hilbert(sosfiltfilt(butter(2, [hz * .75, min(hz * 1.25, .49 * rate)], "band", fs=rate, output="sos"), np.r_[y, np.zeros(2000)])))[:len(y)] + 1e-9)
+        k = int(e.argmax()); t = np.arange(len(y)) / rate; end = k + np.argmax(np.r_[e[k:], -999] < e[k] - 20); used = np.arange(len(y)); used = (used > k + rate / hz) & (used < end) & (e < e[k] - 2)
+        found.append((hz, -8686 / np.polyfit(t[used], e[used], 1)[0] if used.sum() > 20 else np.nan))
+    return sorted(found)
 def db(x): return 20 * np.log10(np.maximum(x, 1e-12))
 
 def ours(package, test, where="--lib"):

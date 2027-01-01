@@ -11,6 +11,7 @@ fn the_code_is_that_of_the_circuits() {
         "snare" "../voices.rs" voices::snare;
         "swell" "../voices.rs" voices::swell;
         "toms" "../voices.rs" voices::toms;
+        "level" "../voices.rs" voices::level;
         "cymbal" "../voices.rs" voices::cymbal;
         "hats" "../voices.rs" voices::hats;
         "mixer" "../mixer.rs" mixer::mixer;
@@ -30,7 +31,7 @@ fn plays_for_a_script() {
     bench::play(|job: &Job| {
         let mut kit = Kit::new(job.rate as f32);
         let (d, before, accent) = (Drum::ALL[job.knob("voice") as usize], job.knob("before") as usize, job.knob("accent"));
-        let own = job.knob("own") > 0.0;
+        let (own, at) = (job.knob("own") > 0.0, job.knob("at") as f32);
         let every = job.knob("ticks");
         let mut k = [job.knob("up") as f32; KNOBS];
         k[VOICES] = job.knob("volume") as f32;
@@ -40,7 +41,7 @@ fn plays_for_a_script() {
             if !own { kit.tone = Some(x) }
             if i < before { kit.wake() }
             if i == before {
-                let [plain, loud] = kit.trigger(0.5);
+                let [plain, loud] = kit.trigger(at);
                 for l in &mut kit.life { *l = STILL }
                 kit.hit(d, if accent > 0.0 { loud } else { plain }, 1.0);
             }
@@ -65,7 +66,7 @@ fn most(name: &str) -> (f64, f64, f64) {
         "high" => (-30.5, 0.1, 0.15),
         "cymbal" => (-21.5, 0.15, 0.15),
         "open" => (-25.5, 0.25, 0.3),
-        "closed" => (-24.0, 0.4, 0.6),
+        "closed" => (-23.5, 0.4, 0.6),
         _ => panic!("{name}"),
     }
 }
@@ -98,7 +99,7 @@ fn every_drum_is_its_drawing_in_ngspice() {
         println!("NGSPICE {name} {accent}: what differs is {far:.1} dB, louder by {loud:.2} dB, in the middle third by {middle:.2}");
         let (apart, louder, third) = most(name);
         if far > apart || loud.abs() > louder || middle.abs() > third { wrong.push((name, accent)) }
-        assert_eq!(kit.missed(), [0; 7], "{name}");
+        assert_eq!(kit.missed(), [0; 8], "{name}");
     }
     assert!(NGSPICE.lines().count() == 2 * DRUMS && wrong.is_empty(), "{wrong:?}");
 }
@@ -118,7 +119,7 @@ fn nothing_upsets_the_circuits() {
                 let y = kit.next(&k);
                 assert!(y.is_finite() && y.abs() < 15.0, "{y} at {i}");
             }
-            assert_eq!(kit.missed(), [0; 7], "{sr} Hz with {volts:?}");
+            assert_eq!(kit.missed(), [0; 8], "{sr} Hz with {volts:?}");
         }
     }
 }
@@ -141,7 +142,7 @@ fn any_stroke_can_follow_any_other() {
             wait -= 1;
             kit.next(&USUAL);
         }
-        assert_eq!(kit.missed(), [0; 7], "{sr} Hz");
+        assert_eq!(kit.missed(), [0; 8], "{sr} Hz");
     }
 }
 #[test]
@@ -209,8 +210,8 @@ fn finer_steps_come_closer() {
     }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
-/// Power from 40 Hz to 20 kHz by thirds of an octave.
-fn thirds(y: &[f64], sr: f64) -> Vec<f64> {
+/// The power in each bin of a Hann window over all of it.
+fn spectrum(y: &[f64]) -> Vec<f64> {
     fn fft(x: &mut Vec<(f64, f64)>) {
         let n = x.len();
         if n == 1 { return }
@@ -227,10 +228,14 @@ fn thirds(y: &[f64], sr: f64) -> Vec<f64> {
     assert!(n.is_power_of_two());
     let mut x: Vec<_> = y.iter().enumerate().map(|(i, y)| (y * (0.5 - 0.5 * (TAU * i as f64 / n as f64).cos()), 0.0)).collect();
     fft(&mut x);
+    x[..n / 2].iter().map(|(re, im)| (re * re + im * im) / (n as f64 * n as f64)).collect()
+}
+/// Power from 40 Hz to 20 kHz by thirds of an octave.
+fn thirds(y: &[f64], sr: f64) -> Vec<f64> {
     let mut all = vec![1e-30; 28];
-    for (k, (re, im)) in x[1..n / 2].iter().enumerate() {
-        let band = ((k + 1) as f64 * sr / n as f64 / 40.0).log2() * 3.0;
-        if (0.0..27.0).contains(&band) { all[band as usize] += (re * re + im * im) / (n as f64 * n as f64) }
+    for (k, p) in spectrum(y).into_iter().enumerate().skip(1) {
+        let band = (k as f64 * sr / y.len() as f64 / 40.0).log2() * 3.0;
+        if (0.0..27.0).contains(&band) { all[band as usize] += p }
     }
     all
 }
@@ -303,6 +308,70 @@ fn what_never_stops_is_as_its_parts_say() {
         for (hz, want) in hz.iter().zip([202.9, 246.4, 308.0, 367.0, 440.4, 627.2]) { assert!((hz / want - 1.0).abs() < 1e-3) }
     }
 }
+/// The six oscillators' sum, as ngspice has both its bands, from the same square waves into the drawing: how loud they are, and that hardly anything folds back between the squares' own harmonics.
+#[test]
+fn the_metal_is_as_loud_as_drawn_and_clean() {
+    for sr in [88.2e3, 96e3, 192e3] {
+        let mut m = Metal::new(sr);
+        for _ in 0..sr as usize / 10 { m.next(); }
+        let all: Vec<[f64; 2]> = (0..1 << 17).map(|_| m.next()).collect();
+        let [high, low] = [0, 1].map(|i| 1e3 * (sum(all.iter().map(|y| y[i])) / all.len() as f64).sqrt());
+        // where no harmonic is within 20 Hz, up to 16 kHz
+        let (mut between, mut whole) = (0.0, 0.0);
+        for (k, p) in spectrum(&all.iter().map(|y| y[0]).collect::<Vec<_>>()).into_iter().enumerate().skip(1) {
+            let hz = k as f64 * sr / all.len() as f64;
+            if hz > 16e3 { break }
+            whole += p;
+            if m.pitches().iter().all(|f| (hz / f - (hz / f).round()).abs() * f > 20.0) { between += p }
+        }
+        let between = db(between, whole);
+        println!("METAL {sr} Hz: bands of {high:.1} and {low:.1} mV, between the harmonics {between:.1} dB");
+        assert!((42.0..44.5).contains(&high) && (64.5..68.0).contains(&low) && between < -36.0);
+    }
+}
+/// The noise loses its top where its amplifier does, by R116 and C36: 3 dB at 7.2 kHz.
+#[test]
+fn the_noise_falls_off_where_its_parts_say() {
+    for sr in [88.2e3, 96e3, 192e3] {
+        let mut h = Hiss::new(sr);
+        let n = 1 << 18;
+        let p = spectrum(&(0..n).map(|_| h.next()).collect::<Vec<_>>());
+        let within = |from: f64, to: f64| { let (a, b) = ((from * n as f64 / sr) as usize, (to * n as f64 / sr) as usize); p[a..b].iter().sum::<f64>() / (b - a) as f64 };
+        let (corner, above) = (db(within(6500.0, 8000.0), within(200.0, 2000.0)), db(within(13500.0, 15500.0), within(200.0, 2000.0)));
+        println!("NOISE {sr} Hz: {corner:.2} dB at 7.2 kHz and {above:.2} at 14.5");
+        assert!((corner + 3.0).abs() < 0.5 && (above + 7.0).abs() < 1.0);
+    }
+}
+/// A soft stroke of one drum leaves what its neighbour in the circuit still sounds, as loud as without it. Only a closed hi-hat ends the open one, as its circuit has it.
+#[test]
+fn a_soft_stroke_spares_its_neighbour() {
+    use Drum::*;
+    let sr = 96e3;
+    let mut wrong = vec![];
+    for (rings, soft, wait) in [(LowTom, HighTom, 0.02), (HighTom, LowTom, 0.02), (ClosedHat, OpenHat, 0.01)] {
+        let play = |strokes: &[(Drum, f64, f32)]| -> Vec<f64> {
+            let mut kit = Kit::new(sr as f32);
+            (0..(0.1 * sr) as usize).map(|i| {
+                for (d, at, loud) in strokes { if i == (at * sr) as usize { kit.hit(*d, kit.trigger(0.5)[0], *loud) } }
+                kit.next(&USUAL) as f64
+            }).collect()
+        };
+        // the fortieth part of a plain stroke's volts, as at a velocity of 10
+        let (alone, both, loud) = (play(&[(rings, 0.0, 1.0)]), play(&[(rings, 0.0, 1.0), (soft, wait, 0.025)]), play(&[(soft, wait, 1.0)]));
+        let after = |y: &[f64], from: f64| sum(y[((wait + from) * sr) as usize..((wait + from + 0.01) * sr) as usize].iter().copied());
+        let line: Vec<f64> = [0.0, 0.01, 0.02, 0.03].iter().map(|f| db(after(&both, *f), after(&alone, *f))).collect();
+        println!("SOFT {soft:?} while {rings:?} sounds: {line:.2?} dB beside it alone in each 10 ms; a plain stroke would be {:.1}", db(after(&loud, 0.0), after(&alone, 0.0)));
+        // while the open hi-hat's envelope holds the chopper, the closed one's capacitor runs down more slowly, so its end is longer: that is the circuit's doing
+        let most = if soft == OpenHat { [3.5, 3.5, 8.0, 8.0] } else { [1.5; 4] };
+        if line.iter().zip(most).any(|(x, most)| *x < -1.5 || *x > most) { wrong.push((rings, soft)) }
+    }
+    // and by itself it is as soft as ever, also when its neighbour has long died away
+    for d in [LowTom, HighTom, OpenHat, ClosedHat] {
+        let of = |loud: f32| { let mut kit = Kit::new(sr as f32); kit.hit(d, 4.0, loud); sum((0..4800).map(|_| kit.next(&USUAL) as f64)) };
+        assert!((db(of(0.025), of(1.0)) + 32.04).abs() < 0.1, "{d:?}");
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
 /// The tempo's clock fills C41 until Q20 ends the open hi-hat: about a beat after its stroke, so that it is long at a slow tempo and short at a fast one.
 #[test]
 fn the_clock_ends_an_open_hat_after_a_beat() {
@@ -324,7 +393,7 @@ fn the_clock_ends_an_open_hat_after_a_beat() {
     println!("OPEN HAT: {free} ms without a clock, {slow} at 60, {usual} at 120, {fast} at 240");
     assert!(free > 800.0 && (400.0..650.0).contains(&usual) && (200.0..330.0).contains(&fast) && slow > 1.2 * usual);
 }
-/// The circuits forget what is a little off: a stroke a billionth harder is the same stroke. Otherwise each kind of computer plays another sound (F-1873).
+/// The circuits forget what is a little off: a stroke a billionth harder is the same stroke. Otherwise each kind of computer plays another sound (F-2020).
 #[test]
 fn a_last_digit_does_not_grow() {
     let mut wrong = vec![];
