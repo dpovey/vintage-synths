@@ -33,22 +33,17 @@ struct Dimension {
     sound: Sound,
     modulator: Modulator,
     started: Modulator,
-    stereo: bool,
 }
 impl Dimension {
     fn new(sr: f32) -> Self {
         let (doubled, modulator) = (sr < 80e3, Modulator::new(sr as f64));
-        Self { rate: Default::default(), doubled, sound: Sound::new(sr as f64 * if doubled { 2.0 } else { 1.0 }), modulator, started: modulator, stereo: true }
+        Self { rate: Default::default(), doubled, sound: Sound::new(sr as f64 * if doubled { 2.0 } else { 1.0 }), modulator, started: modulator }
     }
 }
 
 impl Effect for Dimension {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
         let (mode, stereo) = (v[0].round().clamp(0.0, 3.0) as usize, v[1] < 0.5);
-        if stereo != self.stereo {
-            self.sound.plug(stereo);
-            self.stereo = stereo;
-        }
         for (l, r) in left.iter_mut().zip(right) {
             // half the clock periods that there are stages, in this time
             let clocks = self.modulator.step(mode).map(|s| 512.0 / s);
@@ -58,8 +53,7 @@ impl Effect for Dimension {
                 let y = self.rate[0].up(x).map(|x| self.sound.process(x, clocks, stereo));
                 std::array::from_fn(|i| self.rate[i].down([y[0][i], y[1][i]]))
             } else { self.sound.process(x, clocks, stereo) };
-            // with one plug, that output is what both sides get
-            [*l, *r] = [y[0], y[stereo as usize]].map(|y| y / FULL_V);
+            [*l, *r] = y.map(|y| y / FULL_V);
         }
     }
     /// The circuit has the dry sound in it.

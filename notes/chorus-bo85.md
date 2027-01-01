@@ -27,7 +27,7 @@ We found no recording of a DC-2 or a Dimension D beside its dry sound that we ma
 | Two MN3207 | 1024 stages each, on clocks that go in opposite directions | [the chip block](bucket-brigade.md), at the pedal's 6.7 V |
 | Two more low-passes, two expanders | the two halves of another NE570 stretch each copy again | the circuit and the block |
 | Two outputs | each adds the dry sound, the dry bass once more and one copy, and takes the treble back that was lifted; and it gets the other output's treble, upside down | the circuit |
-| With one plug | a transistor lets the second copy into the first output too | the MONO switch |
+| With one plug | a transistor lets the second copy into the first output too | the MONO switch, which fades in 20 ms |
 | Triangle and clocks | [below](#the-clocks) | the triangle step by step; the clock as a curve |
 
 It runs at double the host's rate up to 48 kHz, and at the host's own above 80.
@@ -105,7 +105,7 @@ Against ngspice, where the netlist was typed a second time from the drawing, wit
 | their second and third harmonics | within 1 dB where they are less than 50 dB below, and 3.5 dB down to 60 |
 | The control volts, all four buttons | within 0.01 V, and 0.4 % of the speed |
 
-Beside that (`dimension_tests.rs`): a microvolt at the input changes the output by less than a microvolt; noise far too loud with the buttons jumping stays within 11 V at 22 to 192 kHz and leaves nothing behind; the usual rates agree within 0.01 dB; changing buttons bends a steady tone 1.3 times as sharply as the sweep alone, and is silent by itself; after 2 s it is silent.
+Beside that (`dimension_tests.rs`): a microvolt at the input changes the output by less than a microvolt; noise far too loud with the buttons jumping stays within 11 V at 22 to 192 kHz and leaves nothing behind; the usual rates agree within 0.01 dB; changing buttons bends a steady tone up to twice as sharply as the sweep alone, and the MONO switch no more than it; both are silent by themselves; after 2 s it is silent.
 What folds back from loud, high tones is 76 dB below them or lower.
 
 It takes 3.2 to 4.0 % of one core of an M5 Pro for a guitar, a chord or loud noise, and 0.2 % at rest, at 48 kHz, as the plug-in.

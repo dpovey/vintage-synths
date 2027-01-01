@@ -43,7 +43,7 @@ fn the_clocks_are_moved_as_in_ngspice() {
 fn still(delays: [f64; 2], stereo: bool) -> impl FnMut(f64) -> [f64; 2] {
     let mut sound = Sound::new(RATE);
     let clocks = delays.map(|d| sound.clock_for(d));
-    move |volts| sound.process(volts as f32, clocks, stereo).map(|y| y as f64)
+    move |volts| sound.jacks(volts as f32, clocks, stereo).map(|y| y as f64)
 }
 /// What `scripts/dimension_circuit.py small` prints: 0.1 V in, 5 and 7 ms, volts at both outputs with a plug in both and in one.
 #[test]
@@ -134,18 +134,26 @@ fn nothing_throws_it_off() {
 /// The buttons by themselves make no sound, and hardly click under a tone: a clock that jumps bends the pitch, and leaves the wave whole.
 #[test]
 fn the_buttons_do_not_click() {
-    let play = |x: &[f32], jumps: bool| {
+    let play = |x: &[f32], place: &dyn Fn(usize) -> [f32; 2], side: usize| {
         let mut d = Dimension::new(48e3);
         let mut out = vec![];
-        for (i, x) in x.chunks(4800).enumerate() { out.extend(through(&mut d, [if jumps { (i % 4) as f32 } else { 0.0 }, 0.0], x)[0].iter()) }
+        for (i, x) in x.chunks(4800).enumerate() { out.extend(through(&mut d, place(i), x)[side].iter()) }
         out
     };
-    let silent = most(&play(&[0.0; 96_000], true));
     let tone = sine(48e3, 440.0, 0.1, 2.0);
     let quick = |x: &[f32]| most(&x.windows(3).map(|w| w[0] - 2.0 * w[1] + w[2]).collect::<Vec<_>>());
-    let (jumping, steady) = (quick(&play(&tone, true)[9600..]), quick(&play(&tone, false)[9600..]));
-    println!("silence {silent:.1e}, a tone bends {jumping:.5} against {steady:.5}");
-    assert!(silent < 1e-4 && jumping < 2.0 * steady);
+    let (mode, switch) = (|i: usize| (i % 4) as f32, |i: usize| (i / 3 % 2) as f32);
+    let silent = most(&play(&[0.0; 96_000], &|i| [mode(i), switch(i)], 0));
+    assert!(silent < 1e-4);
+    for side in [0, 1] {
+        // the same with nothing pressed, in either position of the switch
+        let steady = [0.0, 1.0].map(|o| quick(&play(&tone, &|_| [0.0, o], side)[9600..]));
+        for (name, place) in [("MODE", &(|i| [mode(i), 0.0]) as &dyn Fn(usize) -> [f32; 2]), ("MODE in MONO", &|i| [mode(i), 1.0]), ("STEREO / MONO", &|i| [0.0, switch(i)]), ("both", &|i| [mode(i), switch(i)])] {
+            let pressed = quick(&play(&tone, place, side)[9600..]);
+            println!("side {side}, {name}: silence {silent:.1e}, a tone bends {pressed:.5} against {steady:.5?}");
+            assert!(pressed < 2.0 * steady[0].max(steady[1]));
+        }
+    }
 }
 /// At the usual rates it is as loud as at 48 kHz.
 #[test]

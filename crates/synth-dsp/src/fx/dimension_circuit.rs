@@ -151,6 +151,9 @@ impl Limiter {
     }
 }
 
+/// Seconds from STEREO to MONO.
+const FADE_S: f64 = 0.02;
+
 /// From the jack to both outputs.
 pub(super) struct Sound {
     before: Filter<1, 2>,
@@ -160,8 +163,10 @@ pub(super) struct Sound {
     chips: [Buckets<1>; 2],
     after: [Filter<1, 1>; 2],
     expanders: [Expander; 2],
-    /// Without and with a plug in the second jack.
+    /// With and without a plug in the second jack, how much is heard of the one without, and how far that gets in a sample. Nobody pulls the original's plug without a crack.
     mixed: [Filter<3, 2>; 2],
+    together: f32,
+    fade: f32,
 }
 impl Sound {
     pub(super) fn new(rate: f64) -> Self {
@@ -173,13 +178,32 @@ impl Sound {
             chips: [0; 2].map(|_| Buckets::new(&CHIP, rate)),
             after: [0; 2].map(|_| after(rate)),
             expanders: [0; 2].map(|_| Expander::new(&PARTS, rate)),
-            mixed: [true, false].map(|together| mixed(together, rate)),
+            mixed: [false, true].map(|together| mixed(together, rate)),
+            together: 0.0,
+            fade: (1.0 / (FADE_S * rate)) as f32,
         }
     }
+    /// Left and right: the two outputs, or the first of them twice when it has both delayed sounds.
     #[inline]
     pub(super) fn process(&mut self, jack: f32, clocks: [f64; 2], stereo: bool) -> [f32; 2] {
         let [dry, wet] = self.apart(jack, clocks);
-        self.mixed[stereo as usize].process([dry[0], wet[0], wet[1]])
+        let x = [dry[0], wet[0], wet[1]];
+        let goal = if stereo { 0.0 } else { 1.0 };
+        if self.together != goal {
+            // the one that starts goes on from where the other's capacitors are
+            let [two, one] = &mut self.mixed;
+            if self.together == 0.0 { one.take_over(two) } else if self.together == 1.0 { two.take_over(one) }
+            self.together = if stereo { (self.together - self.fade).max(0.0) } else { (self.together + self.fade).min(1.0) };
+        }
+        let apart = if self.together < 1.0 { self.mixed[0].process(x) } else { [0.0; 2] };
+        let [one, _] = if self.together > 0.0 { self.mixed[1].process(x) } else { [0.0; 2] };
+        apart.map(|y| y + self.together * (one - y))
+    }
+    /// What is at the two jacks, for the tests.
+    #[cfg(test)]
+    pub(super) fn jacks(&mut self, jack: f32, clocks: [f64; 2], stereo: bool) -> [f32; 2] {
+        let [dry, wet] = self.apart(jack, clocks);
+        self.mixed[!stereo as usize].process([dry[0], wet[0], wet[1]])
     }
     /// The dry sound, twice, and the two delayed ones.
     #[inline]
@@ -196,11 +220,6 @@ impl Sound {
             self.expanders[i].process(out)
         });
         [[dry; 2], wet]
-    }
-    /// The other jack, or none, from here on: that circuit's capacitors go on from where the first one's are.
-    pub(super) fn plug(&mut self, stereo: bool) {
-        let [a, b] = &mut self.mixed;
-        if stereo { b.take_over(a) } else { a.take_over(b) }
     }
     pub(super) fn clear(&mut self) {
         self.before.reset();
