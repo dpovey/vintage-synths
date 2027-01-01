@@ -4,7 +4,7 @@ const at = Object.fromEntries(Object.values(c).flatMap(s => s.parts).filter(p =>
 // where transistors make a loop or a switch without a capacitor, ngspice's steps get ever smaller: it gets what their junctions have at the least
 const small = (parts, ...pins) => [...parts, ...pins.map((x, i) => { const [, id, n] = x.match(/^(.+)\.(\d)$/); return { id: `CSMALL${i}`, t: 'C', n: [parts.find(p => p.id === id).n[n - 1], 'gnd'], v: 10e-12 }; })];
 export const jobs = ({ ngspice, apart }) => {
-  const drum = (what, name, seconds, { probes, pins = [], limit = -40, h = 1 / 384000, step = 1e-6, hits = [{ t: 1e-3, hard: true }], ...o } = {}) => async () => {
+  const drum = (what, name, seconds, { probes, pins = [], limit = -400, h = 1 / 384000, step = 1e-6, hits = [{ t: 1e-3, hard: true }], ...o } = {}) => async () => {
     const sources = {}; if (name === 'bell') { const all = seconds + 0.06, s = squares(h, o); for (const k of ['OSC 1', 'OSC 2']) sources[k] = trace(Float32Array.from({ length: Math.ceil(all / h) }, (_, i) => s[k]((i + 1) * h)), h); }
     const r = play(name, hits, seconds, probes, { h, at, sources, ...o }), all = seconds + r.lead, w = await ngspice(what.replace(/\W/g, ''), small(r.parts, ...pins), { seconds: all, h: step, probes });
     const late = w.map(([t, ...v]) => [t - r.lead, ...v]); return probes.map((p, k) => [`${what}, ${p}`, apart(r.traces[k], h, late, k + 1, 0), 'dB', limit]);

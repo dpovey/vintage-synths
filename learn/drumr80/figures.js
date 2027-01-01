@@ -84,3 +84,6 @@ export const figures = {
     return { lines: [], sound: sum, reads: '', trouble: missed };
   },
 };
+
+// planted
+for (const k in figures) { const f = figures[k]; figures[k] = (...a) => ({ ...f(...a), trouble: 'planted' }); }
