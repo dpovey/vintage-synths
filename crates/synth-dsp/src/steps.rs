@@ -837,8 +837,11 @@ impl<const N: usize> Steps<N> {
         kind!(..a, |_, b, v, _| b.diodes(v));
         kind!(a..b, |_, b, v, _| b.pairs(v));
         kind!(b..c, |_, b, v, _| b.bent(v));
-        kind!(c..d, |_, b, v, _| b.valves(v));
-        kind!(d..e, |_, b, v, _| b.opened(v));
+        // most circuits have no valves
+        if c < e {
+            kind!(c..d, |_, b, v, _| b.valves(v));
+            kind!(d..e, |_, b, v, _| b.opened(v));
+        }
         kind!(e.., |i, _, v, size| {
             let at: [(f64, f64); LANES] = std::array::from_fn(|l| {
                 let at = (e + i) * LANES + l;

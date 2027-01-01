@@ -40,6 +40,6 @@ The light cell is fitted to [recordings of a real unit](https://www.kaggle.com/d
 - EMPHASIS is a screwdriver's trimmer on the original's back, and LINK a terminal there.
 - It doesn't hum or hiss, and its transformers don't distort in the bass.
 - How loud a sound the original gets is up to the studio. Ours takes −18 dB in your music software as its usual level, +4 dBu.
-- It takes 5 to 6 % of one core of an M5 Pro for a chord, and up to 10 % for loud noise. Twenty seconds after the sound ends it takes nothing.
+- It takes 3 to 4 % of one core of an M5 Pro for a guitar, and about 6 % for loud noise. Twenty seconds after the sound ends it takes nothing.
 
 [Where each value is from, and how well it fits](../../notes/comp-te62.md).
