@@ -451,6 +451,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "compad72"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "compte62"
 version = "0.4.0"
 dependencies = [

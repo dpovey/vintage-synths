@@ -17,6 +17,7 @@
     "chorusbo85": [["chorusbo85-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["chorusbo85-settings", ["String, off", "Button 1", "Button 2", "Button 3", "Button 4", "Chords, off", "Chords, button 4"]]],
     "chorusr79": [["chorusr79-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["chorusr79-settings", ["Chords, off", "Button 1", "Button 2", "Button 3", "Button 4", "2 and 4"]]],
     "chorusr82": [["chorusr82-settings", ["Off", "I", "II", "I and II"]]],
+    "compad72": [["compad72-settings", ["Drums, off", "Compress", "Limit", "Gate", "Voice, off", "Voice, on"]]],
     "compte62": [["compte62-levels", ["Bass, off", "Compress", "Limit, hard", "Voice, off", "Voice, on"]]],
     "driveib79": [["driveib79-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["driveib79-settings", ["String, off", "Drive 30 %", "100 %", "60 %, 1982", "60 %, Uneven", "Chords, off", "Chords, Drive 20 %"]]],
     "drivepc79": [["drivepc79-guitar", ["Guitar chords, off", "Distortion 15 %", "Guitar lead, off", "Distortion 75 %"]], ["drivepc79-settings", ["String, off", "Distortion 10 %", "40 %", "100 %", "100 %, dark", "Chords, off", "Chords, 10 %"]]],

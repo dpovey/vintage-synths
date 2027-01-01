@@ -26,6 +26,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | Chorus-R82, Ensemble-A74 | the Juno-60's chorus and the Solina's ensemble, as in Poly-R82 and String-A74: F-31, F-119 | both | set from these recordings | the other choruses |
 | [Phase-Se68](phase-se68.md#against-a-recording-of-a-real-one) (Uni-Vibe) | how a chord's partials move at 1.4 Hz, one unit: F-611 | the shape of the sweep, with INTENSITY higher than the player's | nothing | other speeds, clipping, why the knobs differ |
 | [Comp-Te62](comp-te62.md#the-cell) (LA-2A) | how the gain moves, two units | COMPRESS within 0.5 to 0.9 dB rms at eight places of PEAK REDUCTION; five excerpts of the second unit within 0.3 to 0.9 | nothing | how it behaves for minutes, and at the highest settings with loud bass, where ours turns down too much |
+| Comp-Ad72 (F760X) | nothing: no recording that we may use was found (F-1551) | — | nothing | everything |
 | [Phase-Cm74](phase-unit.md#what-the-film-says) (Countryman 968) | FIREWORKS only, the fault of the BBC Radiophonic Workshop's unit, in three hits of a 1982 film: F-523 | the third hit, kept aside, within 3.7 dB over eight bands | set from the other two | the healthy unit's sound; after 1.1 s ours whistles more often |
 | Phase-Mx74 (Phase 90) | nothing: EGFxSet's phaser is a Phase 45, another circuit | — | nothing | everything |
 | Phase-Eh74 (Small Stone) | nothing: no recording with its dry sound and a licence was found | — | nothing | everything |
