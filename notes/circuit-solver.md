@@ -51,6 +51,7 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Fuzz-Eh70, whose "before" is main at 6ad4b5ae | 1,488 | | 612 (7 %) | 1,433 (16 %) | 16 |
 | Phase-Se68 | 1,325 | 1,092 | 566 (5 %) | 2,322 (23 %) | 16 |
 | Phase-Mx74 | | 706 | 287 (3 %) | 745 (8 %) | 16 |
+| Filter-Ma74 | | 366 | 239 (2 %) | 469 (4 %) | 17 |
 | Flange-Eh78, which has no part that bends | | 272 | 274 (2 %) | 292 (2 %) | 16 |
 | Wah-Du82 | 543 | 458 | 226 (2 %) | 570 (6 %) | 16 |
 | Bass-R81 | 1,415 | 1,265 | 945 (8 %) | 1,046 (9 %) | 185 (1.5 %) |
