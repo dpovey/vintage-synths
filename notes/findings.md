@@ -1386,6 +1386,10 @@ The tests named are in `plugins/stringa74/src/voice/tests.rs` unless a path is g
 - **F-1411** (2027-01-01, measured) For a viola note of String-A74 to fall by 20 dB in the time it did in 0.3.0, SUSTAIN LENGTH's 0.2 becomes about 0.5, 0.3 about 0.6, 0.5 about 0.69, 0.7 about 0.73 and 0.9 about 0.86
   (C3, C4 and C5, and a violin's C4; by 40 dB: 0.56, 0.62, 0.66, 0.71 and 0.95). The patches were moved to 0.41, 0.53, 0.67, 0.72 and 0.8, so at the ends of that list their notes die away sooner than they did, by 11 to 20 % to 20 dB.
   Evidence: renders of v0.3.0 and of bb141dea's `Strings`, by a measurement that isn't in the repository. Affects: release 0.4.0's notes, `notes/recordings.md` (Patches set anew), `patches/stringa74/`.
+  What it says of the patches is superseded by F-1414 (2027-01-01).
+- **F-1414** (2027-01-01, measured) String-A74's 17 patches and the setting it opens with now fall by 20 dB in 0.97 to 1.05 of the time they did in 0.3.0, each with its own registers (C4, G4, C5 and C6, modulation off), where before
+  it was 0.80 to 0.95. Their SUSTAIN LENGTH is 0.45 to 0.94. The fade has another shape than it had, so by 40 dB they take 0.79 to 1.47 of the old time. Evidence: renders of v0.3.0 and of bb141dea's `Strings`, by a measurement
+  that isn't in the repository. Affects: release 0.4.0's notes, `notes/recordings.md` (Patches set anew).
 - **F-125** (2026-12-29, unverified) String-74's five song patches: the instrument is documented for each
   ([Wikipedia](https://en.wikipedia.org/wiki/ARP_String_Ensemble), and [MusicBrainz](https://musicbrainz.org/instrument/54fc9c17-b16f-4d10-a372-c3f1bb6da70f/recordings)
   for "Heroes"), but no source gives settings, so those are guesses. None has been compared with its record. Evidence: `patches/stringa74/songs/`.

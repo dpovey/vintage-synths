@@ -61,7 +61,7 @@ Twin-Y77's changed all of its own. Its house patches and three of its song patch
 | Hopscotch, Laundromat, Long Shadow, Night Bakery, Borrowed Machine, Budokan Clap and Seaside Studio, Drum-R80 | hand clap's level down by 0.08 | the clap is as loud as before; it was 1.6 to 3.9 dB louder at the same level |
 | Ghost Train, Long Shadow, Night Bakery, Paper Lanterns, Slow Tide, Budokan Clap and Seaside Studio, Drum-R80 | rim shot's level up by 0.13 or 0.14 | the rim shot is about as loud as before |
 | All 19 of Drum-R80 | bass drum's level up by 0.08 to 0.1, cow bell's by 0.02 to 0.04; cymbal's and hi-hats' down by 0.04 to 0.08 | each drum is about as loud as before; the kits are within 0.8 LUFS |
-| All 17 of String-A74 | SUSTAIN LENGTH | notes end as fast as before; the slider now follows the original's ([F-843](findings.md#string-a74-based-on-the-arp-solina-string-ensemble)) |
+| All 17 of String-A74 | SUSTAIN LENGTH | notes fall by 20 dB in the time they did ([F-1414](findings.md#string-a74-based-on-the-arp-solina-string-ensemble)); the slider now follows the original's ([F-843](findings.md#string-a74-based-on-the-arp-solina-string-ensemble)) |
 | Hollow Lead, Mono-R82 | SUB 0.25 → 0.48 | sounds as before |
 | Rubber Bass, Mono-R82 | SUB 0.7 → 1, its highest | the sub is still 2.6 dB weaker against the saw, and the patch 1.9 LUFS quieter |
 | Sub Floor, Mono-R82 | volume 0.95 → 1, its highest; SUB was at its highest already | the patch is 4.6 LUFS quieter |
