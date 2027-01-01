@@ -41,6 +41,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/digiy83.png" width="200" alt="Digi-Y83">](plugins/digiy83/README.md) | [Digi-Y83](plugins/digiy83/README.md) | Yamaha DX7 | sixteen voices of FM; loads the original's patch files |
 | [<img src="demo/small/drumr83.png" width="200" alt="Drum-R83">](plugins/drumr83/README.md) | [Drum-R83](plugins/drumr83/README.md) | Roland TR-909 | seven drums that play from their circuits, and hi-hats and cymbals of our own, from keys and pads or a sixteen-step pattern with flams and shuffle; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/samplef83.png" width="200" alt="Sample-F83">](plugins/samplef83/README.md) | [Sample-F83](plugins/samplef83/README.md) | Fairlight CMI Series IIx | eight voices of 8-bit samples: your own files, or sounds you draw; and a pattern sequencer |
+| [<img src="demo/small/digic84.png" width="200" alt="Digi-C84">](plugins/digic84/README.md) | [Digi-C84](plugins/digic84/README.md) | Casio CZ-101 | eight voices of one line or four of two; phase distortion; loads and saves the original's sound files; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/hybridr87.png" width="200" alt="Hybrid-R87">](plugins/hybridr87/README.md) | [Hybrid-R87](plugins/hybridr87/README.md) | Roland D-50 | sixteen voices, or eight of two layers: short sampled attacks joined to digital waves; loads the original's patch files |
 | [<img src="demo/small/frankensynth26.png" width="200" alt="Frankensynth-26">](plugins/frankensynth26/README.md) | [Frankensynth-26](plugins/frankensynth26/README.md) | no original: parts of the other synths | eight voices; you choose which synth's oscillators, filter, envelopes and other parts it is made of, and patch cables between them |
 
@@ -51,9 +52,11 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/tape70.png" width="200" alt="Tape-70">](plugins/tape70/README.md) | [Tape-70](plugins/tape70/README.md) | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed |
 | [<img src="demo/small/ensemblea74.png" width="200" alt="Ensemble-A74">](plugins/ensemblea74/README.md) | [Ensemble-A74](plugins/ensemblea74/README.md) | the ensemble in the ARP Solina String Ensemble | three detuned copies of the sound |
 | [<img src="demo/small/phasecm74.png" width="200" alt="Phase-Cm74">](plugins/phasecm74/README.md) | [Phase-Cm74](plugins/phasecm74/README.md) | Countryman 968 | a phaser for any track that follows how loud the sound is, with a recreation of the BBC Radiophonic Workshop's faulty one |
+| [<img src="demo/small/phasemx74.png" width="200" alt="Phase-Mx74">](plugins/phasemx74/README.md) | [Phase-Mx74](plugins/phasemx74/README.md) | MXR Phase 90 | a phaser with one knob that plays from its circuit, in its older and its later version; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/pitchev75.png" width="200" alt="Pitch-Ev75">](plugins/pitchev75/README.md) | [Pitch-Ev75](plugins/pitchev75/README.md) | Eventide H910 Harmonizer | two pitch shifters with delay and feedback: widens, shimmers and climbs; not yet tried in Logic |
 | [<img src="demo/small/talke76.png" width="200" alt="Talk-E76">](plugins/talke76/README.md) | [Talk-E76](plugins/talke76/README.md) | EMS Vocoder (5000) | a bigger vocoder: 22 bands, a patchboard of many pins, a pitch extractor and a frequency shifter; not yet tried in Logic |
 | [<img src="demo/small/talke77.png" width="200" alt="Talk-E77">](plugins/talke77/README.md) | [Talk-E77](plugins/talke77/README.md) | EMS Vocoder 2000 | makes a chord or another synth speak with a voice; not yet tried in Logic |
+| [<img src="demo/small/flangeeh78.png" width="200" alt="Flange-Eh78">](plugins/flangeeh78/README.md) | [Flange-Eh78](plugins/flangeeh78/README.md) | Electro-Harmonix Deluxe Electric Mistress | a flanger with the original's delay chip and circuit, that sweeps or stands still; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/drivepc79.png" width="200" alt="Drive-Pc79">](plugins/drivepc79/README.md) | [Drive-Pc79](plugins/drivepc79/README.md) | ProCo Rat | a distortion pedal, from slight grit to nearly a fuzz, that plays from its circuit; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/wahdu82.png" width="200" alt="Wah-Du82">](plugins/wahdu82/README.md) | [Wah-Du82](plugins/wahdu82/README.md) | Dunlop Cry Baby GCB-95 | a wah that plays from its circuit, moved by the mouse, automation or a foot pedal over MIDI; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/chorusr82.png" width="200" alt="Chorus-R82">](plugins/chorusr82/README.md) | [Chorus-R82](plugins/chorusr82/README.md) | the chorus in the Roland Juno-60 | a slow or a faster stereo chorus |
@@ -139,10 +142,7 @@ Click a panel's display for its patches. [Using the synths](docs/using.md) cover
 
 ## Roadmap
 
-The next synths, in this order ([why, and what there is to work from](notes/next-synths.md)):
-
-1. one based on the Casio CZ-101
-2. one based on the Mellotron M400, for tape recordings you download yourself
+The next synth is based on the Mellotron M400, for tape recordings you download yourself ([why, and what there is to work from](notes/next-synths.md)).
 
 Also planned, in no order yet:
 
@@ -158,8 +158,9 @@ designs, and [the findings](notes/findings.md) with their evidence.
 ## Licences
 
 - Code, presets and [our logo](logo/README.md) here: MIT.
+- The sound chip in Digi-C84 is written after [MAME's model](https://github.com/mamedev/mame/blob/master/src/devices/sound/upd933.cpp) by Devin Acker: BSD-3-Clause.
 - The sounds of Drum-Ob80 and Drum-L82: ours, MIT, and free recordings of drums, CC0 ([Drum-Ob80's](plugins/drumob80/SOURCES.md), [Drum-L82's](plugins/druml82/SOURCES.md)).
-- The guitar in `demo/guitar-chords.wav` and `demo/guitar-lead.wav`, cut from [Guitar-TECHS](https://zenodo.org/records/14963133) by Pedroza Villalobos, Taheri, Abreu, Corey and Roman (2025), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); and the recordings of Phase-Se68, Fuzz-Eh70, Wah-Du82 and Drive-Pc79 with it, changed by those effects and an amplifier.
+- The guitar in `demo/guitar-chords.wav` and `demo/guitar-lead.wav`, cut from [Guitar-TECHS](https://zenodo.org/records/14963133) by Pedroza Villalobos, Taheri, Abreu, Corey and Roman (2025), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); and the recordings of Phase-Se68, Fuzz-Eh70, Phase-Mx74, Wah-Du82, Drive-Pc79 and Flange-Eh78 with it, changed by those effects and an amplifier.
 - The voice in `demo/talke77-voice.wav`, and in the recordings of Talk-E76 and Talk-E77, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
   editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,

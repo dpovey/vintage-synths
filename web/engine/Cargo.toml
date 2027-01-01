@@ -31,6 +31,7 @@ druml82 = ["dep:druml82"]
 monor82 = ["dep:monor82"]
 polyr82 = ["dep:polyr82"]
 tablep82 = ["dep:tablep82"]
+digic84 = ["dep:digic84"]
 digiy83 = ["dep:digiy83"]
 drumr83 = ["dep:drumr83"]
 samplef83 = ["dep:samplef83"]
@@ -59,6 +60,7 @@ druml82 = { path = "../../plugins/druml82", optional = true }
 monor82 = { path = "../../plugins/monor82", optional = true }
 polyr82 = { path = "../../plugins/polyr82", optional = true }
 tablep82 = { path = "../../plugins/tablep82", optional = true }
+digic84 = { path = "../../plugins/digic84", optional = true }
 digiy83 = { path = "../../plugins/digiy83", optional = true }
 drumr83 = { path = "../../plugins/drumr83", optional = true }
 samplef83 = { path = "../../plugins/samplef83", optional = true }

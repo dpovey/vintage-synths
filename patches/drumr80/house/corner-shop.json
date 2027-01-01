@@ -2,9 +2,9 @@
   "name": "Corner Shop",
   "demo": "24:9.95:.05",
   "values": {
-    "volume": 1, "bd_decay": 0.4, "sd_snappy": 0.6, "sd_tone": 0.55, "ch_level": 0.6, "oh_level": 0.6,
+    "volume": 1, "bd_level": 0.85, "bd_decay": 0.4, "sd_snappy": 0.6, "sd_tone": 0.55, "ch_level": 0.54, "oh_level": 0.56,
     "oh_decay": 0.3, "tempo": 96, "every": 4, "vary": 1, "ac_1": 257, "bd_1": 1033, "sd_1": 4112, "ch_1": 21845,
-    "oh_1": 16384, "ac_2": 257, "bd_2": 9225, "sd_2": 36880, "ch_2": 5461, "oh_2": 16384, "cb_2": 64, "bd_3": 329,
+    "oh_1": 16384, "ac_2": 257, "bd_2": 9225, "sd_2": 36880, "ch_2": 5461, "oh_2": 16384, "cb_level": 0.79, "cb_2": 64, "bd_3": 329,
     "sd_3": 62736, "ht_3": 512, "lt_3": 2048
   }
 }

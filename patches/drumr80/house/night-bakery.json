@@ -2,9 +2,9 @@
   "name": "Night Bakery",
   "demo": "24:7.82:.05",
   "values": {
-    "volume": 1, "bd_decay": 0.45, "bd_tone": 0.45, "oh_decay": 0.4, "oh_level": 0.65, "rs_level": 0.63,
+    "volume": 1, "bd_level": 0.85, "bd_decay": 0.45, "bd_tone": 0.45, "oh_decay": 0.4, "oh_level": 0.59, "rs_level": 0.63,
     "cp_level": 0.62, "lt_tuning": 0.3, "every": 5, "tempo": 122, "vary": 1, "ac_1": 17476, "bd_1": 4369, "cp_1": 4112,
     "oh_1": 17476, "rs_1": 2120, "ac_2": 17476, "bd_2": 37137, "cp_2": 4112, "oh_2": 17476, "rs_2": 18504,
-    "lt_2": 32896, "ac_3": 61441, "bd_3": 273, "sd_3": 62720, "cy_3": 1
+    "lt_2": 32896, "ac_3": 61441, "bd_3": 273, "sd_3": 62720, "cy_level": 0.67, "cy_3": 1
   }
 }

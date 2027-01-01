@@ -525,12 +525,17 @@ def noise(ms, seed=1):
     """The shift register's bits, 0 or 15 V, as means over 8 us."""
     v = 15 * np.random.default_rng(seed).binomial(4, .5, int(ms / 8e-3)) / 4
     return "PWL(" + "\n+ ".join(" ".join(f"{i * 8e-6:.7g} {x:.4g}" for i, x in list(enumerate(v))[k:k + 8]) for k in range(0, len(v), 8)) + ")"
+def tran(net, step, ms, columns):
+    """`spice.run` from rest for `ms`, which also fails if ngspice stopped before the end: its exit code doesn't tell."""
+    r = spice.run(net, f"tran {step} {ms}m 0 {step}", columns)
+    if r[-1, 0] < (ms - .1) * 1e-3: sys.exit(f"ngspice stopped at {r[-1, 0] * 1e3:.2f} of {ms} ms: {net[:60]}")
+    return r
 def drawn(voice, ms, loud, accent=ACCENT, **knobs):
     """Volts at the voice's output with LEVEL open, `ms` from the trigger on."""
     net = {"bass": bass, "snare": snare, "rim": rim, "clap": clap}.get(voice) or (lambda **k: tom(voice, **k))
     net = net(level=1, accent=accent, **knobs)
     if loud: net = net.replace("Bn noise 0 V=0", "Vn noise 0 " + noise(ms + 1))
-    r = spice.run(net, f"tran 10u {ms + 1}m 0 10u", "v(out)")
+    r = tran(net, "10u", ms + 1, "v(out)")
     return np.interp(np.arange(int(ms * RATE / 1000)) / RATE + 1e-3, r[:, 0], r[:, 1])
 def played(jobs):
     """The same from the plug-in's own code."""
@@ -556,7 +561,7 @@ def numbers():
     def stroke(voice, k):
         net = {"bass": bass, "snare": snare, "rim": rim, "clap": clap}.get(voice) or (lambda **k: tom(voice, **k))
         net = net(level=1, **k).replace("Bn noise 0 V=0", f"Bn noise 0 V=7.5+7.5*sin({2 * np.pi * TONE}*(time-1m))")
-        r = spice.run(net, "tran 5u 61m 0 5u", "v(out)")
+        r = tran(net, "5u", 61, "v(out)")
         return np.interp(np.arange(120) * .5e-3 + 1e-3, r[:, 0], r[:, 1])
     lines = [f"{v} {' '.join(f'{n}={x}' for n, x in k.items())}: {' '.join(f'{x:.4g}' for x in y)}\n" for (v, k), y in zip(jobs, spice.together(stroke, jobs))]
     (spice.ROOT / "plugins/drumr83/src/kit/ngspice.txt").write_text("".join(lines))
@@ -579,7 +584,7 @@ def twice(voice):
         net = {"bass": bass, "snare": snare, "rim": rim, "clap": clap}.get(voice) or (lambda **k: tom(voice, **k))
         pulses = f"Vt trig 0 PWL(0 0 1m 0 1.001m 5 3.001m 5 3.002m 0 {gap + 1}m 0 {gap + 1.001}m 5 {gap + 3.001}m 5 {gap + 3.002}m 0)\n"
         net = net(level=1, **knobs).replace(trigger(), pulses).replace("Bn noise 0 V=0", "Vn noise 0 " + noise(gap + 42))
-        r = spice.run(net, f"tran 10u {gap + 41}m 0 10u", "v(out)")
+        r = tran(net, "10u", gap + 41, "v(out)")
         return np.interp(np.arange((gap + 40) * RATE // 1000) / RATE + 1e-3, r[:, 0], r[:, 1])
     def more(y, gap):
         loud = lambda at: np.array([10 * np.log10(np.mean(y[(at + k) * RATE // 1000:(at + k + 3) * RATE // 1000] ** 2) + 1e-9) for k in range(0, 36, 3)])

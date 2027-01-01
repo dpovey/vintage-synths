@@ -16,5 +16,10 @@
  "wikipedia": "<a href=\"https://en.wikipedia.org/wiki/Roland_TB-303\">“Roland TB-303”</a>, Wikipedia, read 31 December 2026.",
  "acidtracks": "<a href=\"https://en.wikipedia.org/wiki/Acid_Tracks\">“Acid Tracks”</a>, Wikipedia, read 31 December 2026.",
  "findings": "Vintage Synths, <a href=\"https://github.com/dpovey/vintage-synths/blob/main/notes/findings.md#bass-r81-based-on-the-roland-tb-303\">findings on Bass-R81</a>. The numbers F-… are those of single findings.",
- "bench": "This page’s own calculation, from the drawings above. Every such number is worked out again when the page is built."
+ "bench": "This page’s own calculation, from the drawings above. Every such number is worked out again when the page is built.",
+ "oj": "<a href=\"https://www.electronicsound.co.uk/features/landmarks/orange-juice-rip-it-up/\">“Orange Juice ‘Rip It Up’”</a>, <cite>Electronic Sound</cite>, 13 June 2019. Edwyn Collins tells the story.",
+ "needs": "Kris Needs, <a href=\"https://www.electronicsound.co.uk/columns/needs-must/the-roland-tb-303/\">“The Roland TB-303”</a>, <cite>Electronic Sound</cite>.",
+ "shannon": "Vivian Host, <a href=\"https://daily.redbullmusicacademy.com/2015/09/key-tracks-shannon-let-the-music-play\">“Key Tracks: Shannon’s ‘Let the Music Play’”</a>, Red Bull Music Academy Daily, 22 September 2015.",
+ "dafunk": "<a href=\"https://reverbmachine.com/blog/daft-punk-homework-synth-sounds/\">“Daft Punk’s Homework Synth Sounds”</a>, Reverb Machine, 20 January 2022. It quotes the duo from <cite>Muzik</cite>, 1997.",
+ "wink": "<a href=\"https://mixmag.net/feature/josh-wink-tells-us-how-he-really-made-higher-state-of-consciousness\">“Josh Wink tells us how he really made ‘Higher State Of Consciousness’”</a>, <cite>Mixmag</cite>, 8 October 2018."
 }

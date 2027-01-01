@@ -74,6 +74,7 @@ synths! {
     digiy83 Digital,
     drumr83 Drums,
     samplef83 Digital,
+    digic84 Digital,
     hybridr87 Digital,
     frankensynth26 Patching,
 }

@@ -131,6 +131,18 @@
 <p>In 1982 it carried two hits. Marvin Gaye had programmed his with his drummer for “Sexual Healing”; his engineer, Mike Butcher, remembers first hearing the song when “it was literally just the TR-808”.[^gaye] For Afrika Bambaataa’s “Planet Rock”, Arthur Baker answered an advertisement: “Man with drum machine, 20 dollars a session.”[^baker]</p>
 <p>By then Roland had stopped making it, or soon would. Used ones often sold for less than $100,[^wikipedia] and producers found what a long DECAY could do in place of a bass guitar. Several are named as the first (<a href="#disagree">below</a>). Kikumoto says that the long decay had been argued over in the company: “people who preferred acoustic drums said the long decay wasn’t needed.”[^cdm]</p>
 
+<h2 id="songs">Well-known songs</h2>
+<p>Records with a TR-808, each named by a source. The titles lead to the recordings on YouTube.</p>
+<ul class="songs">
+<li><a href="https://www.youtube.com/watch?v=9J3lwZjHenA">“Planet Rock”</a>, Afrika Bambaataa &amp; the Soulsonic Force, 1982. The drums.[^baker] “You didn’t know it was there, and then it would just blow up a speaker”, Arthur Baker says of the low end.[^rs8]</li>
+<li><a href="https://www.youtube.com/watch?v=rjlSiASsUIs">“Sexual Healing”</a>, Marvin Gaye, 1982. The drums. The record credits Gaye with congas, bells and cymbals, all of them names on the panel.[^gaye]</li>
+<li><a href="https://www.youtube.com/watch?v=xGccP6N2xP4">“Psycho Killer”</a>, Talking Heads, live in <cite>Stop Making Sense</cite>, 1984. David Byrne alone with a guitar and the TR-808, which seems to play from a boombox.[^psycho]</li>
+<li><a href="https://www.youtube.com/watch?v=zKVq-P3z5Vg">“One More Night”</a>, Phil Collins, 1985. The chorus came to him as he was playing with the machine.[^mr808][^onemore]</li>
+<li><a href="https://www.youtube.com/watch?v=kdfF0cOC50w">“Paul Revere”</a>, Beastie Boys, 1986. A beat recorded and played backwards, which was Adam Yauch’s idea.[^revere]</li>
+<li><a href="https://www.youtube.com/watch?v=eH3giaIzONA">“I Wanna Dance with Somebody”</a>, Whitney Houston, 1987. The percussion and hand claps that start the song, beside a drummer.[^whitney]</li>
+</ul>
+<p>On hip-hop records, later ones above all, it is often hard to say whether a TR-808 was used, or a sample or an imitation of one.[^mr808]</p>
+
 <h2 id="disagree">Where the sources disagree</h2>
 <p>What each says, what we took, and what decided it.</p>
 <h3>The circuit</h3>
@@ -149,8 +161,8 @@
 <p>Roland’s table has 238 and 476 Hz.[^notes p. 14] A box on page 9 changes C58, C61 and R191.[^notes p. 9] With the values in the drawing we get {snare.oldLow:0} and {snare.oldHigh:0} Hz, with the changed ones {snare.low:0} and {snare.high:0}.[^bench] So the table seems to be older than the change. Three recorded machines have 172 to 186 and 327 to 340,[^findings F-620] so we took the later values. The box also removes R200 in the wires’ path, which the button below doesn’t bring back.</p><p><button type="button" data-try='{"fig":"snare","values":{"C58":2.7e-8,"C61":6.8e-9,"R191":8200}}'>Try the early snare</button></p></article>
 <article><h4>How loud is the clap’s accent?</h4><p class="state">Open; probably a misprint</p>
 <p>The table has 6 V plain and 2 V accented,[^notes p. 14] the only voice whose accent is softer. We get {clap.plain:1} and {clap.accent:1} V.[^bench] A lost digit, 12 for 2, would explain it.</p></article>
-<article><h4>How loud are the claves?</h4><p class="state">Open</p>
-<p>The table has 2.5 V plain and 8 accented.[^notes p. 14] We get {claves.plain:1} and {claves.accent:1}.[^bench] The accented stroke drives IC20 to its limits, which narrows the difference. We found no error in the drawing that would explain the plain one.</p></article>
+<article><h4>R313 in the claves: 390 kΩ?</h4><p class="state">More, about 500 kΩ. Likely</p>
+<p>The schematic prints 390 kΩ.[^notes p. 9] With that a plain stroke doesn’t fade: the tone grows by {r313.grows:2} dB a millisecond until Q74 shuts it off. It would be {r313.plain:1} V plain and {r313.accent:1} accented, where Roland’s table has 2.5 and 8.[^notes p. 14] A recorded machine fades by 0.87 dB a millisecond.[^findings F-893] With 500 kΩ ours fades by {r313.fades:2} and gives {claves.plain:1} and {claves.accent:1} V, and falls to a tenth in {claves.decay:0} ms, for 25 in the table.[^bench] The emulator Lemus, fitted to the same machine, has 500 kΩ too.[^lemus] We don’t know whether the print is wrong or other parts there make up for it.</p><p><button type="button" data-try='{"fig":"rim","values":{"R313":390000},"set":{"RIM":"claves"}}'>Try the printed value</button></p></article>
 <article><h4>How long is the cow bell?</h4><p class="state">Open; the table is too short</p>
 <p>The table says 50 ms to a tenth.[^notes p. 14] We get {bell.decay:0},[^bench] and a recorded machine takes 122.[^findings F-420]</p></article>
 <article><h4>R131 in the noise: 300, 330 or 100 kΩ?</h4><p class="state">100 kΩ in later machines</p>
@@ -175,19 +187,15 @@
 </div>
 
 <h2 id="ours">How Drum-R80 differs</h2>
-<p>Our plug-in calculates its drums from these circuits too, with some shortcuts. What differs from the drawings here:</p>
+<p>Our plug-in calculates its drums from these circuits too, with the transistors and diodes in them. What differs from the drawings here:</p>
 <ul>
-<li><strong>Bass drum:</strong> what Q43 does in the sigh is the formula of Werner, Abel and Smith, not a transistor.[^bdpaper]</li>
-<li><strong>Claves:</strong> R313 is 420 kΩ for the printed 390.[^findings F-750]</li>
-<li><strong>Hand clap:</strong> the moments at which the saw falls are a table of times taken from this drawing, not comparators.[^findings F-747]</li>
+<li><strong>Bass drum:</strong> R170 is 465 kΩ for the printed 470. The long ring hangs on it: 1 % less makes it about a third longer. With 465 it fades as in a recorded machine.[^findings F-892]</li>
+<li><strong>Hand clap:</strong> the moments at which the saw falls are a table of times taken from this drawing, not comparators, and two diodes lose a fixed voltage.[^findings F-747]</li>
 <li><strong>Snare’s wires:</strong> fitted to a recorded machine. C51 is 0.6 µF for the printed 0.47, and there is some loss before and across it.[^findings F-620]</li>
-<li><strong>Closed hi-hat:</strong> C63 is 0.55 µF for the printed 0.47.[^findings F-751]</li>
-<li><strong>Cymbal and hi-hats:</strong> turned down to 0.7 of what the circuit gives.[^findings F-750]</li>
-<li><strong>Cow bell:</strong> its choppers are a formula.[^findings F-614]</li>
 </ul>
 
 <h2 id="checked">How this page was checked</h2>
-<p>Roland’s table says what a technician should find at each output, with LEVEL and, for an accent, ACCENT full up and the other knobs in the middle; it notes that its values are “typical and variable”.[^notes p. 14] Beside it, what the drawings give. Voltages are from top to bottom. Where there are three numbers, a knob is at its lowest, middle and highest. The middle and high toms aren’t drawn, and so not listed. Set to fit were the plain clap’s level, the noise’s level and the cow bell’s pitches, which have trimmers in the original too, R324, and the oscillators’ thresholds.</p>
+<p>Roland’s table says what a technician should find at each output, with LEVEL and, for an accent, ACCENT full up and the other knobs in the middle; it notes that its values are “typical and variable”.[^notes p. 14] Beside it, what the drawings give. Voltages are from top to bottom. Where there are three numbers, a knob is at its lowest, middle and highest. The middle and high toms aren’t drawn, and so not listed. Set to fit were the plain clap’s level, the noise’s level and the cow bell’s pitches, which have trimmers in the original too, R324, R313, and the oscillators’ thresholds.</p>
 <div class="wide"><table>
 <thead><tr><th scope="col" rowspan="2">Voice</th><th scope="colgroup" colspan="2">Plain / accented, V</th><th scope="colgroup" colspan="2">Pitch, Hz</th><th scope="colgroup" colspan="2">To a tenth, ms</th></tr><tr><th scope="col">Roland</th><th scope="col">Here</th><th scope="col">Roland</th><th scope="col">Here</th><th scope="col">Roland</th><th scope="col">Here</th></tr></thead>
 <tbody>
@@ -207,6 +215,7 @@
 <ul>
 <li>The connections in the calculation are read off the drawing: if a wire is drawn wrong, it is calculated wrong.</li>
 <li>An accented stroke of every drum was also calculated with ngspice, a widely used circuit simulator, from the same parts: its first 12 ms for the cymbal, up to 120 ms for the bass drum. At the output sockets the two differ by a 100th of the sound or less, when ours takes small enough steps; in the hand clap by a 60th, because its strokes start some 10 millionths of a second apart. The figures and the pattern take larger ones, so that you needn’t wait, which dulls the cymbal and hi-hats a little.</li>
+<li>Cow bell, cymbal and hi-hats are never twice the same, as their oscillators run on between the strokes. The table has one stroke of each.</li>
 <li>A second reader, also a program, compared every part and connection with Roland’s print, and every sentence with its source. The faults it found are corrected.</li>
 <li><strong>Not checked:</strong> we have no TR-808 to measure. The transistors and op-amps are typical ones, and the germanium diodes’ curve and the noise are our choice. The thresholds of IC1 were chosen to give the pitches that Werner, Abel and Smith published,[^cypaper] so those pitches prove nothing.</li>
 </ul>

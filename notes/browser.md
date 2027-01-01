@@ -43,7 +43,7 @@ A synth is 0.2 to 0.35 MB of engine and about 2.2 MB of panel to download, compr
 |---|---|---|
 | One panel download for all | S | it would spare visitors 2.2 MB for each further synth |
 | Keep patches and bindings when the page is closed | S | the browser's storage |
-| Files into Digi-Y83 and Sample-F83 | M | a file button on the page, and reading without paths or threads |
+| Files into Digi-Y83, Digi-C84 and Sample-F83 | M | a file button on the page, and reading without paths or threads |
 | Sound input, for the synths that take some | M | the microphone's permission, and a second input to the engine |
 | Panels for a phone | M | they are made for a wide screen: a phone has to zoom in, and nobody has tried a real one |
 | A web panel inside a plug-in | L | a web view in the plug-in's window, with the plug-in's own engine behind the same messages |

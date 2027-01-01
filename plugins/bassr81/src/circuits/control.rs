@@ -1,6 +1,6 @@
 //! From the gate to two currents: the ladder's, which is the cutoff, and the amplifier's, which is the volume. With the envelope, the accent and its memory.
 
-use super::{control_code, Board, END, SATURATION, VT, halves};
+use super::{control_code, board, END, SATURATION, VT, halves};
 use synth_dsp::{
     circuit::GROUND,
     solver::{In, Out, Which},
@@ -78,7 +78,7 @@ impl Control {
         Self::trimmed(TRIM, ENVELOPE_FARADS, sample_rate)
     }
     pub fn trimmed(trim: f64, envelope: f64, sample_rate: f64) -> Self {
-        let mut b = Board::new();
+        let mut b = board();
         let (key, tail) = (b.source("key"), b.source("tail"));
         // the gate, and a short trigger from its edge
         b.r("key", "b37", 22e3); // R146
