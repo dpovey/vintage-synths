@@ -1,6 +1,6 @@
 # The website
 
-For whoever changes the site, or a document, picture or recording that it shows. `site/build.py` makes a front page, and a page for each synth and effect, from what the repository already has, so a synth's name, picture, description and sounds are changed
+For whoever changes the site, or a document, picture or recording that it shows. `site/build.py` makes a front page, a page for each synth and effect, the guide and the articles on the originals, from what the repository already has, so a synth's name, picture, description and sounds are changed
 where they always were, and the site follows. [Interactive diagram](website-flow.html) from the sources to the page (download it and open it in a browser).
 
 It is at [dpovey.github.io/vintage-synths](https://dpovey.github.io/vintage-synths/), and [changes with a release](#publishing), not with each change on main.
@@ -8,10 +8,10 @@ It is at [dpovey.github.io/vintage-synths](https://dpovey.github.io/vintage-synt
 ## To build and see it
 
 ```sh
-brew install ffmpeg webp
+brew install ffmpeg webp node
 web/build.sh               # the synths for a browser, into target/web: web/README.md says what it needs
 site/build.py              # writes target/site, in about 40 seconds
-site/build.py --check      # only fills in the page: under a second, and part of scripts/check.sh
+site/build.py --check      # only fills in the pages: about a second, and part of scripts/check.sh
 python3 -m http.server -d target/site
 ```
 
@@ -23,6 +23,7 @@ python3 -m http.server -d target/site
 | Types and their order | the app's menu, `app/src/synths.rs` |
 | Pictures and their descriptions for screen readers | `demo/<id>.png`, and the picture's text in the synth's manual |
 | A synth's own page, `<id>/`: its manual, and its panel to play where the picture is | `plugins/<id>/README.md`, in `site/manual.html` |
+| The guide, `learn/<part>/`, and the articles, `<id>/how-it-works/` | [`learn/`](how-it-works.md); `learn` in `site/site.json` says which are published |
 | Sound clips | `demo/<id>-presets.m4a`, cut into its patches; for the effects, the recordings named in `site/site.json` |
 | How close each is to the original, the makers' names, licences | [README.md](../README.md#how-close-to-the-originals) |
 | What you need, installing, known faults and limits, Windows | `notes/release-<version>.md` |
@@ -40,6 +41,8 @@ It names the file to change. The likely ones:
 - **The README's sentence on recordings has changed:** the page's lists of what was compared with an original are read from it. Change `closeness()` with it.
 
 - **A manual has a picture or code where the site doesn't expect it:** the pages know paragraphs, lists, tables and pictures of `demo/` in a paragraph of their own. Move the picture, or teach `manual()` in `site/build.py`.
+- **A page of `learn/` links to one that isn't published:** a page names an article, or the guide's contents a part, that `learn` in `site/site.json` leaves out. Add it there, or take the link out.
+- **A page of `learn/` has something the site doesn't publish:** a recording, a frame, or a path on somebody's computer. The articles link to records and hold none of their sound.
 - **A manual has no link to play it:** each synth's has one, for readers on GitHub. The synth's own page leaves it out.
 
 ## The clips
