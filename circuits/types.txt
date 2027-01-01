@@ -109,3 +109,13 @@ diode VTL5C3-2 is=4.8e-18 slope=1.7
 # Echo-Bo81's. The transistors by their usual numbers, with a gain of 300 from the middle of the rank GR, 200 to 400
 npn 2SC732TM is=1e-14 gain=300 reverse=4
 diode 1S2473 is=2.5e-9 slope=1.75
+
+# Comp-Ur70's. The maker picked the 13-0027, and the drawing says no more of it: these numbers, which are within the data sheet of a 2N5457, bring the limiter nearest to the four curves printed in the
+# manual (F-1922). The bipolar ones by the middle of their data sheets. The transformers' turns are those of the replacements that Sowter makes; the henries and the output's ohms are a guess
+n-channel 13-0027 amperes=1.62e-3 shut=1.8
+npn 2N3391A is=1e-14 gain=400 reverse=4
+npn 2N3707 is=1e-14 gain=250 reverse=4
+npn 2N3053 is=1e-13 gain=150 reverse=4
+transformer O-12 turns=0.632911392405 henries=10 first=50 second=20
+transformer UA-5002 turns=1 henries=2 first=40 second=40
+transformer UA-5002:fourth turns=0.046547466812 henries=2 first=40 second=0.5
