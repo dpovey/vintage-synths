@@ -41,11 +41,9 @@ The sound goes through the original's circuit, calculated part by part, and so d
 - **Very high up it can't howl.** With RANGE at HIGH and SWEEP past about 0.6 the filter opens above 14 kHz. There the original's chips are too slow, and a loud sound could set it howling by itself at full volume. Ours get faster there, which makes a narrow peak 1.5 to 5 dB lower.
 - **With the filter open above 12 kHz, HP and BP are softer than the original's** in a project at 44.1 or 48 kHz: by 1 dB at first, and by up to 6 in HP and 4.5 in BP with the peak at 25 kHz. At 96 kHz it is under 2 dB but near the peak.
 - Ours is stereo. Both sides go through filters of their own that move together.
-- **The foot switch** differs in two ways:
-  - Off, the original still sends the sound through GAIN, so GAIN changes how loud it is, and far up distorts it. Ours lets the sound through unchanged. You hear this the whole time it is off.
-  - The original's lamp goes on following your playing while it is off. Ours starts from rest when you switch it on. You hear this only if you switch it on under a sounding note: with DRIVE at UP the filter opens within a few hundredths of a second, as at the start of a note, and with DOWN it starts open and takes some tenths of a second to close.
+- **The foot switch:** off, the original still sends the sound through GAIN, so GAIN changes how loud it is, and far up distorts it. Ours lets the sound through unchanged. As in the original, the lamp goes on following your playing while the effect is off, so switched on under a note, the filter is already where that note has it.
 - LEVEL is ours, and ours doesn't hiss.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It takes about 3 % of one core of an M5 Pro for a guitar, and up to 10 % for white noise at full scale with GAIN full up. At rest it takes nothing.
+- It takes about 3 % of one core of an M5 Pro for a guitar, and up to 10 % for white noise at full scale with GAIN full up. Off, following your playing takes 0.2 %. At rest it takes nothing.
 
 [Where each value is from, and how well it fits](../../notes/filter-mu72.md).
