@@ -1,15 +1,26 @@
 //! The whole sound path of an octave fuzz of the 1970s, part by part, as `octave` plays it: three transistors with a feedback loop round them, a transformer with a tap in the
-//! middle, and a diode at each of its ends, which between them turn every swing of the sound the same way up. Before it stands the guitar. Its parts are in `circuits/fuzzty75/sound.txt`,
-//! and `notes/fuzz-ty75.md` says where each value is from.
+//! middle, and a diode at each of its ends, which between them turn every swing of the sound the same way up. Before it stands the guitar. Its parts are in `circuits/fuzzty75/sound.txt`.
+//! Those of an older pedal, which it was made after, are in `traced.txt` there. `notes/fuzz-ty75.md` says where each value is from.
 use super::super::guitar::{GUITAR_POT, Unload, guitar_with_tone, halves, tone};
 use crate::{board::Board, circuit::GROUND, parts::{Part, Parts}};
 #[cfg(test)]
 use crate::circuit::Node;
 use crate::solver::{In, Out, Which};
-use crate::steps::Steps;
+use crate::made::Made;
+use crate::steps::{Steps, Written};
 
 #[path = "octave_written.rs"]
 mod octave_written;
+#[path = "traced_written.rs"]
+mod traced_written;
+
+/// The list of each, and its sums as code.
+const LISTS: [(&str, Written<2>); 2] = [
+    (include_str!("../../../../circuits/fuzzty75/sound.txt"), octave_written::WRITTEN), (include_str!("../../../../circuits/fuzzty75/traced.txt"), traced_written::WRITTEN),
+];
+pub(super) const CIRCUITS: usize = LISTS.len();
+#[cfg(test)]
+pub(super) const OLDER: usize = 1;
 
 /// The ohm that is left of the boost pot when it is all the way up.
 const BOOSTED: f64 = 1.0;
@@ -45,6 +56,7 @@ fn transformer(b: &mut Board, t: &Part) {
 }
 
 /// What of it moves: the guitar's volume pot and its tone pot, the boost, and the second diode's way.
+#[derive(Clone)]
 struct Moves {
     guitar: [Which; 3],
     boost: Which,
@@ -61,8 +73,8 @@ struct Drawn {
     /// The boost pot's.
     ohms: f64,
 }
-fn pedal() -> Drawn {
-    let list = Parts::read(include_str!("../../../../circuits/fuzzty75/sound.txt"));
+fn pedal(which: usize) -> Drawn {
+    let list = Parts::read(LISTS[which].0);
     let (mut b, supply) = (list.board(), list.supplies()[0]);
     let (mut inputs, jack, guitar) = guitar_with_tone(&mut b.c);
     b.call(list.edge("IN"), jack);
@@ -87,6 +99,7 @@ fn pedal() -> Drawn {
 }
 
 /// Left and right through one such circuit each, with the same knobs.
+#[derive(Clone)]
 pub(super) struct Path {
     pub(super) steps: Steps<2>,
     moves: Moves,
@@ -94,9 +107,15 @@ pub(super) struct Path {
     unload: Unload,
 }
 impl Path {
-    pub(super) fn new(sample_rate: f64) -> Self {
-        let d = pedal();
-        let mut steps = Steps::at_rest(Some(octave_written::WRITTEN), &d.board.c, &d.inputs, &[d.out], sample_rate, &d.given).expect("every node has a way through fixed parts");
+    /// At rest, a copy of one that came to rest once.
+    pub(super) fn at(which: usize, sample_rate: f64) -> Self {
+        static MADE: [Made<Path>; CIRCUITS] = [Made::new(), Made::new()];
+        const MAKE: [fn(f32) -> Path; CIRCUITS] = [|rate| Path::new(0, rate as f64), |rate| Path::new(1, rate as f64)];
+        MADE[which].at(sample_rate as f32, MAKE[which])
+    }
+    pub(super) fn new(which: usize, sample_rate: f64) -> Self {
+        let d = pedal(which);
+        let mut steps = Steps::at_rest(Some(LISTS[which].1), &d.board.c, &d.inputs, &[d.out], sample_rate, &d.given).expect("every node has a way through fixed parts");
         steps.opens_at(1e-5);
         Self { steps, moves: d.moves, ohms: d.ohms, unload: Unload::with_tone(sample_rate) }
     }
@@ -129,21 +148,21 @@ impl Path {
     }
     /// The same circuit, heard before the transformer, where a small sound is still one.
     #[cfg(test)]
-    pub(super) fn before_the_transformer(sample_rate: f64) -> Self {
-        let mut d = pedal();
+    pub(super) fn before_the_transformer(which: usize, sample_rate: f64) -> Self {
+        let mut d = pedal(which);
         let primary = d.board.volts("primary");
         let steps = Steps::at_rest(None, &d.board.c, &d.inputs, &[primary], sample_rate, &d.given).unwrap();
         Self { steps, moves: d.moves, ohms: d.ohms, unload: Unload::with_tone(sample_rate) }
     }
     #[cfg(test)]
-    pub(super) fn netlist() -> String {
-        let d = pedal();
+    pub(super) fn netlist(which: usize) -> String {
+        let d = pedal(which);
         d.board.c.netlist(&d.inputs, &[d.out], &d.given)
     }
     /// Volts at rest: collector, base and emitter of each transistor.
     #[cfg(test)]
-    pub(super) fn at_rest() -> Vec<f64> {
-        let d = pedal();
+    pub(super) fn at_rest(which: usize) -> Vec<f64> {
+        let d = pedal(which);
         let c = &d.board.c;
         let nodes: Vec<Node> = c.known.iter().filter(|k| k.1.len() == 3).flat_map(|k| k.1.clone()).collect();
         let outputs: Vec<Out> = nodes.iter().map(|n| Out::Volts(*n, GROUND)).collect();
