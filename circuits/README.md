@@ -33,7 +33,8 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 | `switch` | ohms when it is on | two sides, control |
 | `light-sensor` | type; its numbers are in [`led_cell.rs`](../crates/synth-dsp/src/led_cell.rs), and its LED is a `diode` of its own | two |
 | `contact` | the switch and its position, as `RIM=claves` | two sides |
-| `delay-line` | type | input, two clocks, output |
+| `delay-line` | type | input, two clocks, output; or two outputs |
+| `compander` | the chip's name | half of one: its averaging capacitor, the rectifier's input, the gain cell's, the amplifier's − input, the resistor to that, its output, and the trim for distortion |
 
 `ground` and the supplies (`+15`, `-15`) are nets by these names; the others have any name. A supply whose name isn't its voltage has a line of its own, `supply +5.3 5.333`; the check allows a thousandth. Call the battery of a circuit that players can change `supply`, as in `supply supply 9`: they can change its volts, and then a name such as `+9` would be wrong. Where the original has two parts of one name, on two boards, the article's names keep them apart.
 

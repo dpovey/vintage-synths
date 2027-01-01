@@ -43,6 +43,7 @@ pnp BC260B is=1e-14 gain=350 reverse=4
 npn BC173B:select is=1e-14 gain=350 reverse=3.4
 # its delay line. The number of stages is the one in Eminent's patent
 delay-line TCA350Y stages=185
+delay-line MN3205 stages=4096
 
 # the TR-909's transistors that turn its drums down. They work backwards for half of every wave, and no source gives their gain that way: 3.3 is fitted to the balance of noise and body in a recorded
 # snare drum, and 60 for the two that open its noise to how that holds and then falls, where 20 to 100 do about equally. Why one type should need both isn't known (F-1122)
@@ -56,6 +57,8 @@ pnp 2SA798 is=1e-14 gain=300 reverse=4
 diode RD18JB2 is=1e-14 slope=1
 # its inverters, whose two supplies move with the pitch, so that they have no volts of their own
 inverter 4069UBP
+inverter MN3102
+compander NE570
 # its gates on 5 V, which turn at half of that
 nand 4011UBP high=5 turns=2.5
 
@@ -99,3 +102,7 @@ npn 2SC1815 is=1e-14 gain=300 reverse=4
 # program uses it. Its LEDs by the curve on the data sheet of the VTL5C3: 1.48 V at 2 mA and 1.6 at 20
 chip TL022 hertz=0.5e6 rising=0.5e6 falling=0.5e6 bottom=2 top=2 output=100 most=6e-3 input=1e6 gain=1e4
 diode VTL5C3-2 is=4.8e-18 slope=1.7
+
+# Echo-Bo81's. The transistors by their usual numbers, with a gain of 300 from the middle of the rank GR, 200 to 400
+npn 2SC732TM is=1e-14 gain=300 reverse=4
+diode 1S2473 is=2.5e-9 slope=1.75

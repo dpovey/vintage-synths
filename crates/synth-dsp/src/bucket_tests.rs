@@ -3,7 +3,7 @@ use std::f64::consts::TAU;
 
 const RATE: f64 = 96_000.0;
 /// A chip that does nothing but sample and wait.
-const PURE: Chip = Chip { stages: 1024, gain: 1.0, window: 1e3, corner: 3, lean: 0.0, spill: [0.0; 2], hiss: 0.0 };
+const PURE: Chip = Chip { stages: 1024, gain: 1.0, window: 1e3, corner: 3, lean: 0.0, spill: [0.0; 2], lag: [0.0; 2], hiss: 0.0 };
 
 fn db(x: f64) -> f64 {
     20.0 * x.max(1e-12).log10()
@@ -63,6 +63,24 @@ fn the_treble_falls_with_the_clock() {
         }
     }
 }
+/// The MN3205 loses its treble in a shelf that begins at a thirtieth of the clock: both curves of its sheet, in dB by kilohertz.
+#[test]
+fn the_mn3205_loses_treble_early() {
+    let mut worst = 0.0f64;
+    for (clock, curve) in [
+        (10e3, &[(0.3, 0.87), (0.5, 0.53), (0.75, 0.0), (1.0, -0.5), (1.3, -1.0), (2.0, -2.0), (3.0, -3.1), (4.0, -4.15), (4.8, -4.95)][..]),
+        (40e3, &[(1.0, 0.78), (2.0, 0.27), (2.7, 0.0), (4.0, -0.6), (5.0, -1.05), (7.5, -2.0), (10.0, -3.0), (14.0, -4.0), (19.0, -5.2)]),
+    ] {
+        for (khz, sheet) in curve {
+            let mut b = Buckets::new(&Chip::MN3205, RATE);
+            let ours = db(tone(&play(&mut b, |_| clock, sine(1e3 * khz, 0.01), 0.8), 1e3 * khz).0 / 0.01);
+            println!("clock {clock}, {khz} kHz: {ours:.2} dB, data sheet {sheet}");
+            worst = worst.max((ours - sheet).abs());
+        }
+    }
+    println!("at most {worst:.2} dB off");
+    assert!(worst < 0.65);
+}
 /// What the chip's own sampling makes: a sine above half the clock comes back below it, each image as loud as the hold leaves it. And nothing else: the host's rate adds no fold of its own.
 #[test]
 fn it_folds_at_its_own_clock_and_nowhere_else() {
@@ -110,6 +128,7 @@ fn it_distorts_as_the_data_sheets_say() {
         ("MN3005", Chip::MN3005, [(0.44, 0.175), (0.775, 0.28), (1.0, 0.35), (1.4, 0.62)]),
         ("MN3207", Chip::MN3207, [(0.3, 0.4), (0.4, 0.8), (0.45, 1.35), (0.5, 2.1)]),
         ("MN3204", Chip::MN3204, [(0.3, 0.3), (0.5, 0.65), (0.7, 1.9), (0.83, 4.0)]),
+        ("MN3205", Chip::MN3205, [(0.25, 0.8), (0.35, 1.32), (0.45, 2.25), (0.6, 5.2)]),
         ("SAD1024", Chip::SAD1024, [(0.354, 0.45), (0.53, 1.4), (0.636, 2.25), (0.707, 2.75)]),
     ] {
         for (volts, sheet) in points {
