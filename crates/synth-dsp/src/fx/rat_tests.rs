@@ -1,5 +1,6 @@
 use super::*;
-use crate::{bench, breadboard::{Chip, Kind, List}, steps::Steps};
+use crate::{bench, breadboard::{Change, Chip, Kind, List}, steps::Steps};
+use std::sync::Mutex;
 use std::f64::consts::TAU;
 
 /// The circuit by itself, as the effect plays it: volts at the jack, left and right, and what comes to the live end of the volume pot.
@@ -305,22 +306,59 @@ fn a_changed_circuit_begins_in_silence() {
         assert!(loud < 1e-4);
     }
 }
-/// The balance of these moves with DISTORTION. A reset just after it was turned, before anybody has worked out where it rests there, is no louder than the turn.
+/// The thread is done.
+fn made(bench: &Workbench) {
+    while bench.look().busy { std::thread::sleep(std::time::Duration::from_millis(1)) }
+}
+/// The balance of these moves with DISTORTION. A reset just after it was turned, before anybody has worked out where it rests there, is no louder than the turn: in a project's circuit, and in one
+/// that was made while it played.
 #[test]
 fn a_reset_after_a_turn_is_no_louder_than_the_turn() {
     let mut louder = vec![];
     for text in ["C5 bridged", "C5 bridged\nD1 out\nD2 out", "C6 bridged"] { for (from, to) in [(0.1, 1.0), (1.0, 0.1), (0.5, 0.6), (0.5, 0.45)] {
-        let [turned, reset] = [false, true].map(|reset| {
-            let (bench, mut pedal) = changed(text, [from, 0.0, 1.0]);
-            alone(&mut *pedal, [from, 0.0, 1.0], 0.1);
-            if reset { pedal.clear() }
+        let [turned, reset, edited] = ["", "reset", "edit, reset"].map(|what| {
+            let v = [from, 0.0, 1.0];
+            let (bench, mut pedal) = changed(text, v);
+            if what == "edit, reset" { for step in [Workbench::original, Workbench::undo] { step(&bench); made(&bench); alone(&mut *pedal, v, 0.1); } }
+            alone(&mut *pedal, v, 0.1);
+            if !what.is_empty() { pedal.clear() }
             let loud = alone(&mut *pedal, [to, 0.0, 1.0], 1.0);
             bench.stop();
             db(loud as f64)
         });
-        println!("{text:?}, {from} to {to}: {turned:.1} dB, after a reset {reset:.1}");
-        if reset > turned { louder.push((text, from, to)) }
+        println!("{text:?}, {from} to {to}: {turned:.1} dB, after a reset {reset:.1}, and when it was edited {edited:.1}");
+        if reset.max(edited) > turned { louder.push((text, from, to)) }
     } }
+    assert!(louder.is_empty(), "{louder:?}");
+}
+/// Nor is an edit beside that turn: with no reset, made before the first block after one, and while the knobs are on their way.
+#[test]
+fn an_edit_beside_a_turn_is_no_louder_than_the_turn() {
+    let mut louder = vec![];
+    for text in ["C5 bridged", "C5 bridged\nD1 out\nD2 out", "C6 bridged"] { for (from, to) in [(0.1, 1.0), (1.0, 0.1)] { for stock in [true, false] {
+        // how long after the turn, and whether that came with a reset
+        let all = [None, Some((0.0, false)), Some((0.0, true)), Some((0.01, true)), Some((0.027, true))].map(|edit| {
+            let (bench, mut pedal) = changed(text, [from, 0.0, 1.0]);
+            let hand = Arc::new(Mutex::new([from, 0.0, 1.0]));
+            let asked = hand.clone();
+            bench.follow(Some(Box::new(move || turns(&*asked.lock().unwrap()))));
+            alone(&mut *pedal, [from, 0.0, 1.0], 0.1);
+            let to = [to, 0.0, 1.0];
+            *hand.lock().unwrap() = to;
+            let mut loud = 0.0f32;
+            if let Some((after, reset)) = edit {
+                if reset { pedal.clear() }
+                loud = alone(&mut *pedal, to, after);
+                if stock { bench.original() } else { bench.change("R2", Change::Be(Kind::Resistor(2e3)), true); }
+                made(&bench);
+            }
+            loud = loud.max(alone(&mut *pedal, to, 0.6));
+            bench.stop();
+            db(loud as f64)
+        });
+        println!("{text:?}, {from} to {to}, {}: the turn {:.1} dB; with the edit {:.1}; after a reset at once, 10 and 27 ms later {:.1?}", if stock { "STOCK" } else { "R2 = 2k" }, all[0], all[1], &all[2..]);
+        if all[1..].iter().any(|loud| *loud > all[0] + 0.1) { louder.push((text, from, to, stock)) }
+    } } }
     assert!(louder.is_empty(), "{louder:?}");
 }
 #[test]
