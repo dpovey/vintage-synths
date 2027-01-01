@@ -104,6 +104,13 @@ transformer octavia turns=3 henries=1 first=180 second=1600
 # Drive-Ib79's. Its usual numbers, with a gain of 300
 npn 2SC1815 is=1e-14 gain=300 reverse=4
 
+# Drum-K66's. The sheet names the types and prints no numbers. Of the 2SC828 it wants rank R, which has a gain of 180 to 360 by a later maker's data sheet; the 2SC644, its sister for small
+# signals, counts as the same. The 2SA564's gain is assumed. The diode stands for any silicon one
+npn 2SC828 is=1e-14 gain=250 reverse=4
+npn 2SC644 is=1e-14 gain=250 reverse=4
+pnp 2SA564 is=1e-14 gain=120 reverse=4
+diode SG9150 is=2.5e-9 slope=1.75
+
 # Rotor-Le63's, and so Organ-H55's. Each valve is for the volts that it has there: the 12AU7 is a sixth from General Electric's sheet, and a third more or less below 1 mA; the 6550 a twentieth from Tung-Sol's. The output transformer isn't
 # described on the drawing: with 6.6 kOhm from plate to plate for 16 Ohm the pair gives the 40 W that the cabinet was sold for, and its henries and its wire are assumed, for 1 dB less at 30 Hz
 triode 12AU7 amperes=5.978e-4 gain=15.865 soft=1.6278 early=0 power=1.4642 grid=1000

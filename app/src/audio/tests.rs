@@ -71,7 +71,7 @@ fn every_synth_plays_without_allocating() {
         b.put(e);
         assert!(b.play(0.2) < 1e-3, "{} is not silent at first", e.id);
         // a tom on most drum machines, but the CR-78 has none
-        let key = if e.id == "drumr78" { 36 } else { 48 };
+        let key = if ["drumr78", "drumk66"].contains(&e.id) { 36 } else { 48 };
         b.link.send([0x90, key, 100]);
         assert!(b.play(0.5) > 0.02, "{} is silent", e.id);
         for m in [[0xE0, 0, 100], [0xB0, 1, 90], [0xB0, 74, 30], [0xB0, 64, 127], [0xD0, 80, 0], [0xA0, key, 80], [0x80, key, 0]] { b.link.send(m) }

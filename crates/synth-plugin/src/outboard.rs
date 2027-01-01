@@ -4,7 +4,8 @@
 
 use nih_plug::params::persist::PersistentField;
 use nih_plug::prelude::*;
-use nih_plug_egui::EguiState;
+use nih_plug_egui::{EguiState, egui};
+use crate::{Wrapper, clap_plugin};
 use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::collections::BTreeMap;
@@ -116,15 +117,95 @@ impl<E: Effect> Unit for E {
     }
 }
 
-#[doc(hidden)]
-pub const fn named<U: Unit>() {}
+/// An effect for a program that hosts it and draws its panel itself, in whatever it draws with, as a pedalboard does.
+#[derive(Clone, Copy)]
+pub struct Fitted {
+    pub linked: crate::Linked,
+    /// Its panel. Main thread, after its `init` and before it plays; drop it before the plug-in is destroyed.
+    ///
+    /// # Safety
+    /// The plug-in is one that `linked` made.
+    pub face: unsafe fn(plugin: *const clap_plugin) -> Box<dyn Drawn>,
+    /// The pedal or the unit itself, and the size of the whole panel, at its usual scale.
+    pub shape: fn() -> (egui::Rect, egui::Vec2),
+}
+
+impl Fitted {
+    pub const fn new<U: Unit>() -> Self {
+        unsafe fn face<U: Unit>(plugin: *const clap_plugin) -> Box<dyn Drawn> {
+            // Safety: `create` made it from such an `Arc`, and points to it
+            let wrapper = unsafe {
+                let it = (*plugin).plugin_data as *const Wrapper<Outboard<U>>;
+                Arc::increment_strong_count(it);
+                Arc::from_raw(it)
+            };
+            let (editor, params) = wrapper.with_plugin(|p| (p.panel_editor(), p.params.clone()));
+            Box::new(Face::<U> { canvas: synth_panel::Canvas::new(editor), params, host: wrapper.gui_context() })
+        }
+        fn shape<U: Unit>() -> (egui::Rect, egui::Vec2) {
+            let p = U::panel();
+            (p.body(), egui::vec2(p.size.0 as f32, p.size.1 as f32))
+        }
+        Self { linked: crate::Linked::effect::<U>(), face: face::<U>, shape: shape::<U> }
+    }
+}
+
+/// An effect's panel without a window of its own.
+pub trait Drawn {
+    /// Once, before the first `show`, on a context that nothing else is drawn with.
+    fn dress(&self, ctx: &egui::Context);
+    /// Inside a pass of egui's. `Canvas::show` says when it draws nothing.
+    fn show(&self, ctx: &egui::Context);
+    /// The mouse has hold of a control.
+    fn held(&self, ctx: &egui::Context) -> bool;
+    /// A parameter's plain value, by its id; none if it hasn't got that one.
+    fn get(&self, id: &str) -> Option<f32>;
+    /// As if a control had been moved there: it takes effect when the plug-in next plays, or is asked to flush.
+    fn set(&self, id: &str, plain: f32);
+}
+
+struct Face<U: Unit> {
+    canvas: synth_panel::Canvas<Saved<U::Params>>,
+    params: Arc<Saved<U::Params>>,
+    host: Arc<dyn GuiContext>,
+}
+
+impl<U: Unit> Face<U> {
+    fn find(&self, id: &str) -> Option<ParamPtr> {
+        self.params.param_map().into_iter().find(|p| p.0 == id).map(|p| p.1)
+    }
+}
+
+impl<U: Unit> Drawn for Face<U> {
+    fn dress(&self, ctx: &egui::Context) {
+        synth_panel::Canvas::<Saved<U::Params>>::dress(ctx);
+    }
+    fn show(&self, ctx: &egui::Context) {
+        self.canvas.show(ctx, &ParamSetter::new(&*self.host));
+    }
+    fn held(&self, ctx: &egui::Context) -> bool {
+        self.canvas.held(ctx)
+    }
+    fn get(&self, id: &str) -> Option<f32> {
+        // Safety: it points into `params`
+        self.find(id).map(|p| unsafe { p.unmodulated_plain_value() })
+    }
+    fn set(&self, id: &str, plain: f32) {
+        let Some(p) = self.find(id) else { return };
+        // Safety: as above
+        unsafe {
+            self.host.raw_begin_set_parameter(p);
+            self.host.raw_set_parameter_normalized(p, p.preview_normalized(plain));
+            self.host.raw_end_set_parameter(p);
+        }
+    }
+}
 
 /// Exports an effect as a plug-in, if the crate's `plugin` feature is on.
 #[macro_export]
 macro_rules! export_effect {
     ($effect:ident) => {
-        // the entry points below are left out of an ordinary build, and then nothing else would name it
-        const _: () = $crate::outboard::named::<$effect>();
+        pub const EFFECT: $crate::outboard::Fitted = $crate::outboard::Fitted::new::<$effect>();
         #[cfg(feature = "plugin")]
         use $crate::outboard::Outboard;
         #[cfg(feature = "plugin")]

@@ -156,7 +156,7 @@ const fn parted(outputs: u32, parts: &'static [&'static str]) -> AudioIOLayout {
 pub const BLOCK: usize = 32;
 
 /// The plug-ins with a `RUN`, which every one's tests compare with this. So does a test the list in docs/using.md.
-const PLAY_AND_STOP: [&str; 10] = ["Drum-K79", "Drum-L82", "Drum-Ob80", "Drum-R78", "Drum-R80", "Drum-R83", "Bass-R81", "Sample-F83", "Table-P82", "Desk-E71"];
+const PLAY_AND_STOP: [&str; 11] = ["Drum-K66", "Drum-K79", "Drum-L82", "Drum-Ob80", "Drum-R78", "Drum-R80", "Drum-R83", "Bass-R81", "Sample-F83", "Table-P82", "Desk-E71"];
 
 pub trait Instrument: 'static {
     const NAME: &'static str;
@@ -245,12 +245,16 @@ pub struct Linked {
 
 impl Linked {
     pub const fn new<I: Instrument>() -> Self {
-        unsafe fn create<I: Instrument>(host: *const clap_host) -> *const clap_plugin {
-            ALONE.store(true, Relaxed);
-            unsafe { (*Arc::into_raw(Wrapper::<Synth<I>>::new(host))).clap_plugin.as_ptr() }
-        }
-        Self { id: I::CLAP_ID, name: I::NAME, about: I::DESCRIPTION, create: create::<I> }
+        Self { id: I::CLAP_ID, name: I::NAME, about: I::DESCRIPTION, create: create::<Synth<I>> }
     }
+    pub const fn effect<U: outboard::Unit>() -> Self {
+        Self { id: U::CLAP_ID, name: U::NAME, about: U::DESCRIPTION, create: create::<outboard::Outboard<U>> }
+    }
+}
+
+unsafe fn create<P: ClapPlugin>(host: *const clap_host) -> *const clap_plugin {
+    ALONE.store(true, Relaxed);
+    unsafe { (*Arc::into_raw(Wrapper::<P>::new(host))).clap_plugin.as_ptr() }
 }
 
 /// Exports an instrument, and others that go in the same bundle: `SYNTH`, the first of them, for a program that links the crate and, with the crate's `plugin` feature, the entry

@@ -8,6 +8,7 @@
 //! else to take it out. Right-click a control, then move a hardware knob, to bind it; Shift-right-click removes the binding.
 
 mod boxed;
+mod slabs;
 mod buttons;
 mod cables;
 pub mod check;
@@ -36,6 +37,8 @@ use clock::Instant;
 use synth_surface::{Shared, cables::Board};
 
 pub use boxed::Boxed;
+pub use slabs::Slabs;
+pub use draw::slabs::CAPS as SLAB_CAPS;
 pub use buttons::Buttons;
 pub use circuit::{Circuit, Ready, Wiring};
 pub use deck::Membrane;
@@ -231,6 +234,8 @@ enum Look {
     /// A black face with white print in a dark wooden box: knobs with printed positions, ivory sliders, and two rows of coloured buttons that choose a rhythm. A drawer has the
     /// programs.
     Boxed(&'static Boxed),
+    /// A silver-green plate between wooden cheeks, with flat sliders and two rows of names over ten white slabs of keys, and a board with trimmers behind it.
+    Slabs(&'static Slabs),
     /// A sampled drum machine in one of two cases: a black one with faders, buttons in columns and a keypad, or a brown one with a mixer.
     /// A drawer below has the whole pattern.
     Machines(&'static Machine),
@@ -540,6 +545,10 @@ pub const fn buttoned(b: &'static Buttons) -> Style {
 pub const fn boxed(b: &'static Boxed) -> Style {
     draw::boxed::style(b)
 }
+/// See `draw/slabs.rs`.
+pub const fn slabs(b: &'static Slabs) -> Style {
+    draw::slabs::style(b)
+}
 
 /// See `draw/machines.rs`.
 pub const fn machine(m: &'static Machine) -> Style {
@@ -793,6 +802,17 @@ impl Panel {
         let there = |s: &&Section| s.when.as_ref().is_none_or(|(i, steps)| steps.contains(&step(*i))) && seen(s);
         self.rows.iter().map(|r| r.iter().filter(there).collect()).collect()
     }
+    /// The thing itself, without what is drawn around it, in design points: a foot pedal's box with its knobs, or the whole panel.
+    pub fn body(&self) -> egui::Rect {
+        let all = egui::Rect::from_min_size(pos2(0.0, 0.0), vec2(self.size.0 as f32, self.size.1 as f32));
+        let mut places = self.rows.iter().flatten().filter_map(|s| s.place);
+        match self.style.look {
+            Look::Stomp => places.next().unwrap_or(all),
+            // with the row of small knobs below its box, whose title starts at the very edge
+            Look::Framed => places.reduce(|a, b| a.union(b)).map_or(all, |r| r.expand(8.0)),
+            _ => all,
+        }
+    }
     pub fn jacks(&self) -> impl Iterator<Item = &Socket> {
         self.rows.iter().flatten().flat_map(|s| &s.jacks)
     }
@@ -909,6 +929,7 @@ impl Look {
             Look::Gridded(_) => draw::gridded::frame(w),
             Look::Buttoned(_) => draw::buttoned::frame(w),
             Look::Boxed(_) => draw::boxed::frame(w),
+            Look::Slabs(_) => draw::slabs::frame(w),
             Look::Machines(m) => draw::machines::frame(m),
             Look::Patchbay => draw::patchbay::frame(w, h),
             Look::Suitcase => draw::suitcase::frame(w, h),
@@ -973,7 +994,7 @@ enum Hit {
     Deck(deck::Part),
     /// A button of the `plated` look.
     Write(writer::Part),
-    /// A button of the `gridded`, the `buttoned` or the `boxed` look.
+    /// A button of the `gridded`, the `buttoned`, the `boxed` or the `slabs` look.
     Grid(grid::Part),
     /// A button of the `machines` look.
     Machines(machines::Part),
@@ -1177,6 +1198,7 @@ impl Layout {
         if let Look::Gridded(g) = look && let Some(part) = grid::at(p, self.size.y >= g.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Buttoned(b) = look && let Some(part) = buttons::at(p, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Boxed(b) = look && let Some(part) = boxed::at(p, b, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
+        if let Look::Slabs(b) = look && let Some(part) = slabs::at(p, b) { return Some(Hit::Grid(part)) }
         if let Look::Machines(m) = look && let Some(part) = machines::at(p, m, self.size.y >= m.open as f32) { return Some(Hit::Machines(part)) }
         if let Look::Keyed(_) = look && let Some(part) = keypad::at(p) { return Some(Hit::Keypad(part)) }
         if let Look::Sparse(_) = look && let Some(part) = menu::at(p) { return Some(Hit::Menu(part)) }
@@ -1376,6 +1398,10 @@ impl<P: Params> Canvas<P> {
     pub fn dress(ctx: &egui::Context) {
         ctx.set_visuals(egui::Visuals::dark());
         ctx.set_fonts(draw::fonts());
+    }
+    /// The mouse has hold of something.
+    pub fn held(&self, ctx: &egui::Context) -> bool {
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<View>>>(egui::Id::new("panel")).clone()).lock().is_ok_and(|v| v.drag.is_some())
     }
     /// Takes the input and draws. A pass that would show what the last one did gives no shapes: the picture is then to stay.
     pub fn show(&self, ctx: &egui::Context, setter: &ParamSetter) {
@@ -1786,6 +1812,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 Look::Gridded(g) => grid::press(s, ed, g, ps, l, &mut v.chosen, part),
                 Look::Buttoned(b) => buttons::press(s, ed, b, ps, l, &mut v.chosen, part),
                 Look::Boxed(b) => boxed::press(s, ed, b, ps, l, &mut v.chosen, part),
+                Look::Slabs(b) => slabs::press(ed, b, part),
                 _ => {}
             },
             Hit::Machines(part) => if let Look::Machines(m) = ed.panel.style.look { machines::press(s, ed, m, ps, l, &mut v.drums, part) }
