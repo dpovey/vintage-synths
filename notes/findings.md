@@ -29,7 +29,7 @@ Names: findings of 29 December 2026 and before use the plug-ins' earlier names, 
 
   All six play the same bits as before, live at 48 and 44.1 kHz and in a bounce. Of the other plug-ins Desk-E71 needs the most, 226, and Sample-F83 198. As VST3 or Audio Unit each takes at most 2 kB more than as CLAP. All 63, with the three Inserts, run on 512 kB in all three formats.
   For Intel, under Rosetta, Drum-R80 needs 293, Drum-K66 277 and Drum-R78 245. 0.3.0, the last release, has no `Stepped` yet, and its Drum-R80 needs 126. Not measured: Windows; a panel that opens; a host's own share.
-  Evidence: `scripts/release/small-stack.sh`. Affects: every plug-in with `Stepped`. Each one's tests now open it on a small stack too (`check_stack`), and what is large in an engine belongs in a `Box`.
+  Evidence: `scripts/release/small-stack.sh`. Affects: every plug-in with `Stepped`. Each plug-in's tests now open it on 512 kB too (`check_stack`), where as they are compiled Drum-K66 needs the most, about 320; and what is large in an engine belongs in a `Box`.
 
 ## Circuit solver
 
