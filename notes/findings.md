@@ -70,6 +70,10 @@ and three effects.
   installer, each with a time from Certum's clock. Installed on another of its machines, Windows accepts all 35. The check refuses an unsigned file, a changed one and another
   certificate's. Certum's program SimplySign Desktop 9.4.5.95 installs there. Not tried: signing in to Certum, for which the program takes `/autologin`; we have no certificate yet.
   Evidence: `.github/workflows/windows-installer.yml`, `scripts/release/windows-package.sh`, `signatures.ps1`. Affects: signing for Windows.
+- **F-1570** (2027-01-01, measured) The Windows installer of main at bb141dea builds, installs, opens every panel and uninstalls on GitHub, and all 38 of its plug-ins pass Steinberg's validator and
+  pluginval at level 10. Through clap-validator, which reaches the CLAP inside each VST 3 (F-619: none is shipped), two fail. Bass-R81 tells the host of REPORT LATENCY's change while it runs, which CLAP forbids
+  and the Audio Unit needs (`vendor/README.md`); `check-windows.sh` now lets that one reason pass, for that one synth. String-A74 gives a NaN at a host rate of 12,345.68 Hz; the other rates tried were sound. Evidence:
+  GitHub's run 53064150153. Affects: the release, String-A74 (not fixed here).
 - **F-619** (2026-12-31, estimate) CLAP can go from the installers without losing a program: each one in `notes/packaging.md` that
   takes CLAP takes VST3 too. Projects saved with a CLAP version lose their synth. That is read from the makers' pages and our
   wrapper, not tried. Affects: the formats we ship.
