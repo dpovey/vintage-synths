@@ -156,9 +156,8 @@ mod tests {
     /// One code for all four: only the values of five parts differ.
     #[test]
     fn the_code_is_that_of_the_circuit() {
-        for (horn, alone) in [(false, false), (true, false), (false, true), (true, true)] {
-            synth_dsp::bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/voicing/eight_code.rs"), "voicing.rs", |rate| Eight::new(horn, alone, rate as f32).net);
-        }
+        let all = [(false, false), (true, false), (false, true), (true, true)].map(|(horn, alone)| move |rate| Eight::new(horn, alone, rate as f32).net);
+        synth_dsp::bench::code_is_current_for(concat!(env!("CARGO_MANIFEST_DIR"), "/src/voicing/eight_code.rs"), "voicing.rs", all);
     }
     /// `STEADY`, which the Early effect hangs on.
     #[test]

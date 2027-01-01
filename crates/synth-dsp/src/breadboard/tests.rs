@@ -516,7 +516,11 @@ fn what_would_take_too_long_is_refused() {
     println!("{} resistors in a chain: {:?} in {:.2} s", changes.len(), board.set(changes).map(|r| r.sums), start.elapsed().as_secs_f64());
     // a way back there always is
     board.dearest(1.0);
-    assert!(board.set(vec![]).is_ok() && matches!(board.change("C8", Change::Be(Kind::Capacitor(1e-8))).unwrap_err().why, Why::TooDear(x) if x > 50.0));
+    assert!(board.set(vec![]).is_ok());
+    let fault = board.change("C8", Change::Be(Kind::Capacitor(1e-8))).unwrap_err();
+    println!("with one sum allowed: {fault:?}");
+    // some 150 sums before it is tried, and those of written code count for a third
+    assert!(matches!(fault.why, Why::TooDear(x) if x > 35.0 && x < 80.0));
 }
 
 /// One that the trial allows, and that loud noise then makes too dear, gives way, though not one sample is without an answer.

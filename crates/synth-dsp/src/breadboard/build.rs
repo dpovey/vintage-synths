@@ -33,7 +33,7 @@ const BENDS: usize = 48;
 /// A circuit may take so many times as long as the trial allows on average while loud and bright sound goes through it, in the trial's noise and when it plays.
 pub(super) const LATER: f64 = 2.0;
 /// What a sum takes of the time of a list's, by code that was written for the circuit: `examples/breadboard.rs` measures it, and what the slow way takes (`Steps::slow_sums`).
-const BY_CODE: f64 = 0.4;
+const BY_CODE: f64 = 0.31;
 /// So often a project's circuit is tried while what can't be played of it is looked for. Then the rest is left out.
 const TRIES: usize = 10;
 /// So many of the changes are looked at, the latest first, when a circuit that has played fails.

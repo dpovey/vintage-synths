@@ -6,6 +6,8 @@ use crate::{
     solver::{Curve, In, Out, Which},
     steps::Steps,
 };
+#[cfg(debug_assertions)]
+use crate::steps::{MARGIN, search};
 use std::{
     cell::RefCell,
     fmt::Write,
@@ -14,17 +16,40 @@ use std::{
 };
 
 /// The sample rates that hosts use.
-const HOSTS: [f64; 9] = [22_050.0, 32_000.0, 44_100.0, 48_000.0, 88_200.0, 96_000.0, 176_400.0, 192_000.0, 384_000.0];
+const HOSTS: [f64; 12] = [8_000.0, 11_025.0, 16_000.0, 22_050.0, 32_000.0, 44_100.0, 48_000.0, 88_200.0, 96_000.0, 176_400.0, 192_000.0, 384_000.0];
 
-/// Checks that `file` holds the code of the circuit that `make` builds for a sample rate, and that this code serves at double every rate that a host uses.
-/// With `WRITE=1` it writes the file. `from`: what to change instead of it.
+/// Checks that `file` holds the code of the circuit that `make` builds for a sample rate, that this code serves at double every rate that a host uses, and that its divisors stay
+/// clear of 0 and keep their signs with the moving resistors at either end: nothing looks at that while it plays. With `WRITE=1` it writes the file. `from`: what to change instead of it.
 #[track_caller]
 pub fn code_is_current<const N: usize>(file: &str, from: &str, make: impl Fn(f64) -> Steps<N>) {
+    code_is_current_for(file, from, [make]);
+}
+/// The same for several circuits that one code serves, because only the values of their parts differ.
+#[track_caller]
+pub fn code_is_current_for<const N: usize, const K: usize>(file: &str, from: &str, makes: [impl Fn(f64) -> Steps<N>; K]) {
     let home = if file.replace('\\', "/").contains("/synth-dsp/") { "crate" } else { "synth_dsp" };
-    let code = format!("//! Made from `{from}` by its test, with WRITE=1: change that instead.\nuse {home}::steps::{{Written, sums::*}};\n\n{}", make(96_000.0).write());
-    if std::env::var_os("WRITE").is_some() { return std::fs::write(file, code).unwrap() }
-    assert!(std::fs::read_to_string(file).unwrap_or_default().replace('\r', "") == code, "{file} is old: run this test with WRITE=1");
-    for rate in HOSTS { assert!(make(2.0 * rate).is_written(), "{rate} Hz goes by the slow lists") }
+    let code = |s: &Steps<N>| format!("//! Made from `{from}` by its test, with WRITE=1: change that instead.\nuse {home}::steps::{{Shape, Side, Written, sums::*}};\n\n{}", s.write());
+    #[cfg(debug_assertions)]
+    let sound = makes.each_ref().map(|make| make(96_000.0).soundness());
+    // some circuits that feed themselves have no order whose divisors keep their signs at every slope; then the solver's own doesn't either
+    #[cfg(debug_assertions)]
+    let enough = sound.iter().all(|(_, is, own)| is[1] >= MARGIN && (is[0] >= MARGIN || own[0] <= 0.0));
+    if std::env::var_os("WRITE").is_some() {
+        let first = makes[0](96_000.0);
+        #[cfg(debug_assertions)]
+        let first = if first.is_written() && enough { first } else { search(sound.iter().map(|s| s.0.clone()).collect(), || makes[0](96_000.0)) };
+        return std::fs::write(file, code(&first)).unwrap();
+    }
+    let now = std::fs::read_to_string(file).unwrap_or_default().replace('\r', "");
+    for make in &makes {
+        assert!(now == code(&make(96_000.0)), "{file} is old: run scripts/written.py");
+        for rate in HOSTS { assert!(make(2.0 * rate).is_written(), "{rate} Hz goes by the slow lists") }
+    }
+    #[cfg(debug_assertions)]
+    {
+        for (_, is, own) in &sound { println!("{file}: every divisor at least {:.1e} of the largest with the knobs anywhere, {:.1e} if its sign may go with the slopes; the solver's own order {:.1e} and {:.1e}", is[0], is[1], own[0], own[1]) }
+        assert!(enough, "{file}: a divisor comes too near 0, or has another sign, with a knob at its end: run scripts/written.py");
+    }
 }
 
 /// Checks a part that `made` hands out as copies: at each rate, and whatever became of the copies before it, each plays what one plays that came to rest by

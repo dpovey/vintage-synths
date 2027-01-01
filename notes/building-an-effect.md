@@ -139,7 +139,7 @@ Every circuit so far has the same tests; copy them from [`throb_tests.rs`](../cr
 - noise far too loud, with the knobs jumping: no sample is missed, and it comes back to rest;
 - silence stays silent while the knobs move;
 - a clipper's folding, at each number of steps a sample: `bench::heard` tells how much there is of each of a thousand frequencies without working out a sine for each sample. A pedal that clips hard needs 8 at 48 kHz: `Raised` in [`oversample.rs`](../crates/synth-dsp/src/oversample.rs) does that (F-812);
-- `code_is_current`, once the circuit stays as it is: `WRITE=1` makes the file. It takes about a quarter of the time of the lists.
+- `code_is_current`, once the circuit stays as it is: `scripts/written.py synth-dsp` makes the file, once an empty one is there: copy `EMPTY` from that script, and name the test `the_code_is…`. It takes about a quarter of the time of the lists. If the test says that a divisor comes too near 0, [say how far the knobs go](circuit-solver.md#keep-the-written-code-fitting).
 
 ## 7. What no drawing says
 

@@ -125,7 +125,7 @@ impl<const N: usize> Board<N> {
     pub fn report(&self) -> Report {
         self.made.last().unwrap().2
     }
-    /// The most sums that a step of the solver may take, as `Report::sums` counts them for one that goes by lists. Written code may take two and a half times as many, in the same time.
+    /// The most sums that a step of the solver may take, as `Report::sums` counts them for one that goes by lists. Written code may take three times as many, in the same time.
     pub fn dearest(&mut self, sums: f64) {
         self.dearest = sums;
     }

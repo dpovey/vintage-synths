@@ -1,11 +1,14 @@
 //! Made from `overdrive_circuit.rs` by its test, with WRITE=1: change that instead.
-use crate::steps::{Written, sums::*};
+use crate::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<2> = Written {
     mark: 0x177237478ecf31a9,
     order: &[(2, 5), (5, 2), (0, 0), (1, 1), (6, 6), (3, 3), (4, 4)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 56, bunches: 0, kinds: [0, 0, 0, 0, 0], side: Side { slope: 0, rest: 0, solved: 0, now: 0, next: 4, divisors: 8, end: 8 }, outputs: 2 };
 
 fn sample(r: &mut [[f64; 2]]) {
     let r: &mut [[f64; 2]; 56] = r.first_chunk_mut().unwrap();

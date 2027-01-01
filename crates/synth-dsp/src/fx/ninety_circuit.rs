@@ -57,12 +57,14 @@ fn sound_path(shuts: [f64; 4], beta: f64) -> (Circuit, [In; 5], [Out; 1], Moving
         c.resistor(m, out, 10e3);
         c.capacitor(at, p, FARADS);
         let beside = c.swept(p, half, SCRIPT.0);
+        c.goes(beside, [1.0 / SCRIPT.0, 1.0 / BLOCK.0]);
         c.n_channel(gate, p, half, beta * shuts[i] * shuts[i], shuts[i]);
         c.amplifier(p, m, out);
         (at, minus[i]) = (out, m);
         beside
     });
     let back = c.swept(at, minus[1], SCRIPT.1);
+    c.goes(back, [1.0 / SCRIPT.1, 1.0 / BLOCK.1]);
 
     let [base, collector, last] = std::array::from_fn(|_| c.node());
     c.resistor(at, base, 150e3);

@@ -12,13 +12,14 @@ const HOST: f64 = 48_000.0;
 const BLOCK: usize = 256;
 /// DISTORTION and FILTER in the middle.
 const HALF: [f64; 2] = [0.15, 0.15];
-const CHANGES: [(&str, &str); 9] = [
+const CHANGES: [(&str, &str); 10] = [
     ("stock", ""),
     ("C8 10 nF", "C8 = 10n"),
     ("red LEDs", "D1 = red-LED\nD2 = red-LED"),
     ("germanium", "D1 = 1N34A\nD2 = 1N34A"),
     ("no diodes", "D1 out\nD2 out"),
     ("R5 out", "R5 out"),
+    ("a resistor beside", "X1 + resistor 100k clipped ground"),
     ("a capacitor more", "X1 + capacitor 47n clipped ground"),
     ("a diode more", "D1.2 > x\nX1 + diode 1N914 x ground"),
     ("C7 cut off", "C7.2 > nowhere"),

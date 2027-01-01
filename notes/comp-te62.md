@@ -111,7 +111,7 @@ The numbers are dB rms on the test file; an open loop shows a larger error than 
 |---|---|---|
 | Digital full scale is how loud? | a sine's peak of 13.8 V, so that +4 dBu is at −18 dB | how studios often set their converters. The recorded unit's converters gave about 2.5 V, so with the knobs at the same marks ours works harder |
 | The pots | both rise by about the same number of decibels for each mark, with 7 % left in the middle | the recorded unit's PEAK REDUCTION does, within 1 dB from 4 to 10. For GAIN it is an assumption: the drawing has the same 100 k |
-| The amplifier: solved, or a table? | a table with two filters | the whole plug-in then takes 3 to 4 % of a core for a chord, and below clipping [nothing is lost](#the-amplifier) |
+| The amplifier: solved, or a table? | a table with two filters | the whole plug-in then takes about 3 % of a core for a chord, and below clipping [nothing is lost](#the-amplifier) |
 | Mono or stereo? | two units; LINK joins them, as a terminal on the original's back does. On at first | otherwise a loud sound at one side pulls the picture to the other |
 | Emphasis | on the panel | on the original it is a screwdriver's trimmer on the back |
 | Hum and hiss | none | nobody asks for them |
@@ -130,6 +130,6 @@ By the tests in `crates/synth-dsp/src/fx/leveler_tests.rs`, `glow.rs` and `vu.rs
 - **Knobs** make no sound of their own above 80 dB below full scale, and a host's steps of 512 samples add little to what a smooth hand does.
 - **Rates** from 44.1 to 192 kHz: as loud, and as much turned down, within 0.1 dB up to 1 kHz. High tones are turned down less by a slow host, whose few steps blunt the side chain: 0.4 dB at 10 kHz with little to turn down, and with a loud one of 12 kHz and PEAK REDUCTION at 70, 22.9 dB at 44.1 kHz against 24.8 at 96.
 - **What could throw it off:** noise ten times over full scale, the most that it lets in, with the knobs jumping, and input that is no number. Every sample was solved, and it came back to rest.
-- **Cost:** 3.5 % of one core of an M5 Pro for a guitar in stereo, 5.8 % for white noise at full scale, 2 % while its tail lasts, and nothing at rest.
+- **Cost:** 3 % of one core of an M5 Pro for a guitar in stereo, 5 % for white noise at full scale, 2 % while its tail lasts, and nothing at rest.
 
 **Not done:** nobody has heard it, set it beside a real one, or tried it in Logic. All of SignalTrain, 20 hours in one archive, was not fetched.

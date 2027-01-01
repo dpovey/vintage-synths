@@ -111,7 +111,9 @@ impl Control {
         list.place(&mut b, &[]);
         // transistors short most of its capacitors, and the shortest time here is many samples
         b.c.all_emptied();
-        let still = Knobs { cutoff: 0.5, resonance: 0.5, env_mod: 0.5, decay: 0.5, accent: 0.5 };
+        let all = |at: f32| Knobs { cutoff: at, resonance: at, env_mod: at, decay: at, accent: at };
+        for ((which, least), (_, most)) in moving.sizes(&all(0.0), false).into_iter().zip(moving.sizes(&all(1.0), true)) { b.c.goes(which, [least, most]) }
+        let still = all(0.5);
         let mut steps = b.rested(control_code::WRITTEN, &[(In::Volts(key), 0.0), (In::Volts(tail), FOOT)], &outputs, &moving.sizes(&still, false), sample_rate);
         steps.process();
         let edge_volts = steps.output(5)[0];

@@ -417,7 +417,7 @@ fn a_strike_fills_its_capacitors_as_far_as_it_should() {
 /// The snare drum's circuit and the congas': the code of one conga is the other's, whose resistors are others.
 #[test]
 fn the_code_is_that_of_the_circuits() {
-    use synth_dsp::bench::code_is_current;
+    use synth_dsp::bench::{code_is_current, code_is_current_for};
     code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/kit/wires_code.rs"), "kit.rs", |rate| Wires::new(rate as f32).net);
-    for high in [false, true] { code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/kit/slap_code.rs"), "kit.rs", |rate| Tom::new(high, rate as f32).slap.net) }
+    code_is_current_for(concat!(env!("CARGO_MANIFEST_DIR"), "/src/kit/slap_code.rs"), "kit.rs", [false, true].map(|high| move |rate| Tom::new(high, rate as f32).slap.net));
 }

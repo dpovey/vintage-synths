@@ -30,6 +30,6 @@ The sound and the sweep both come from the original's circuit, calculated part b
 - The original has no lamp and no switch for the version.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
 - Switched off, the sweep goes back to where it starts. While the plug-in is on it goes on through rests, as the original's does, unless your music software stops a plug-in that has nothing to play.
-- It takes about 3 % of one core of an M5 Pro for a guitar, and up to 8 % for loud noise.
+- It takes about 2 % of one core of an M5 Pro for a guitar, and up to 6 % for loud noise.
 
 [Where each value is from, and how well it fits](../../notes/phase-mx74.md).
