@@ -174,6 +174,17 @@ fn the_table_is_of_these_parts() {
     assert_eq!(["R68", "R69", "C29"].map(|n| list.part(n).number()), [47.0, 1e6, 51e-12]);
     assert_eq!(["opens", "amperes"].map(|n| list.part("IC5").of_type(n)), [1.5, 0.4e-3]);
     assert_eq!(["high", "up", "down"].map(|n| list.part("IC6").of_type(n)), [15.0, 7.5, 7.5]);
+    // and no number mistyped: each is where its four neighbours put it, within 3 %
+    let at: Vec<f64> = (0..93).map(|i| sweep::clock(1.0 + 0.125 * i as f64).ln()).collect();
+    for a in at.windows(5) { assert!((a[2] - (4.0 * (a[1] + a[3]) - a[0] - a[4]) / 6.0).abs() < 0.03, "{a:?}") }
+}
+/// With a short delay a low note comes back nearly as it went in: EVEN adds it, ODD takes it away.
+#[test]
+fn even_adds_and_odd_takes_away() {
+    let x = sine(48e3, 100.0, 0.1, 1.0);
+    let [even, odd] = [0.0, 1.0].map(|odd| { let y = through(&mut Widest::new(48e3), knobs(1.0, 0.0, odd), &x); rms(&y[24_000..]) - rms(&x[24_000..]) });
+    println!("100 Hz at 0.4 ms: {even:+.1} dB at EVEN, {odd:+.1} at ODD");
+    assert!(even - odd > 3.0);
 }
 
 /// The delayed sound takes as long as the clock says, and comes once: a click, and when it comes back.

@@ -16,7 +16,7 @@ const FROM: f64 = 1.0;
 const EVERY: f64 = 0.125;
 /// Turns a second of the clock. Between two of the table a curve through their neighbours too, in what a turn takes, by its logarithm.
 pub(super) fn clock(volts: f64) -> f64 {
-    static LOGS: LazyLock<Vec<f64>> = LazyLock::new(|| TURNS.iter().map(|k| (*k as f64 * 1e3).ln()).collect());
+    static LOGS: LazyLock<[f64; 93]> = LazyLock::new(|| TURNS.map(|k| (k as f64 * 1e3).ln()));
     let at = ((volts - FROM) / EVERY).clamp(0.0, TURNS.len() as f64 - 1.0);
     let i = (at as usize).clamp(1, TURNS.len() - 3);
     let (t, [a, b, c, d]) = (at - i as f64, [0, 1, 2, 3].map(|k| LOGS[i + k - 1]));
@@ -106,6 +106,8 @@ pub(super) struct Sweep {
 impl Sweep {
     pub(super) fn new(sample_rate: f64) -> Self {
         let values = Values::read();
+        // so that the table is made here, and not while it plays
+        clock(FROM);
         Self { values, seconds: 1.0 / sample_rate, parts: (40e3 / sample_rate).ceil() as usize, triangle: values.half, held: values.ends[1] - values.turns, control: None }
     }
     /// SPEED's ohms for so many turns a second. Twice a turn the comparator takes some milliseconds to go over, as its capacitor holds it back.

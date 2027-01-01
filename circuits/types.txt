@@ -8,7 +8,7 @@
 #               transistors that keep its inputs together
 # nand, xor     high: its output's volts. turns: those at its inputs at which it turns over
 # inverter      high: its output's volts. up, down: those at its input at which it turns over, going up and going down
-# n-channel, p-channel   amperes: with gate and source together. shut: how many volts from the source its gate shuts it
+# n-channel, p-channel   amperes: with gate and source together. shut: how many volts from the source its gate shuts it. One that isn't open by itself has `opens` instead: how many volts that takes
 # transformer   turns: of the second coil, with its tap, for each one of the first. henries: of the first. first, second: the coils' ohms. Or, for one between two valves' plates, half: the
 #               henries of half the second coil, shared: how much of them both halves share, wire: the ohms of a half, load: what the plates see of the loudspeakers, in ohms
 # triode, pentode   amperes: at one volt open. gain: how many of the plate's volts, or a pentode's screen's, do as much as one of the grid's. soft, early, in volts, and power: how it opens.

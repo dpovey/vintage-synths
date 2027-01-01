@@ -25,6 +25,7 @@
     "echoeh78": [["echoeh78-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["echoeh78-settings", ["String, off", "A few echoes", "Many quick ones", "Chorus on long echoes", "Chords, off", "Vibrato", "Chorus"]], ["echoeh78-runaway", ["Running away"]]],
     "ensemblea74": [["ensemblea74-off-on", ["Strings, off", "Strings, on", "Synth, off", "Synth, on"]]],
     "flangeeh78": [["flangeeh78-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["flangeeh78-settings", ["String, off", "Slow sweep", "Quick and narrow", "Filter matrix", "Chords, off", "Slow, much color"]]],
+    "flangean79": [["flangean79-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["flangean79-settings", ["String, off", "Whole sweep, even", "Whole sweep, odd", "Standing still", "Chords, off", "Whole sweep, much enhance", "Chorus"]]],
     "phasecm74": [["phasecm74-explosion", ["Explosion, off", "Explosion, on", "With a fault"]]],
     "phasemx74": [["phasemx74-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["phasemx74-settings", ["String, off", "Script", "Block", "Script, fast", "Chords, off", "Script, slow", "Block, slow"]]],
     "phaseeh74": [["phaseeh74-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["phaseeh74-settings", ["String, off", "0.5 Hz", "0.5 Hz, Color", "3 Hz", "Chords, off", "0.15 Hz", "0.15 Hz, Color"]]],
