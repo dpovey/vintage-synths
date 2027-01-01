@@ -76,8 +76,8 @@ fn nothing_clicks() {
     }
 }
 
-/// The strongest partial of a steady sine, against what the pitch is set to. F-515 is measured with sines that turn a whole number of times in a splice; here one that does and two that don't.
-/// FAULT, printed and not asserted: F-1437, a claim that needs its condition.
+/// The strongest partial of a steady sine, against what the pitch is set to. F-515 is measured with sines that turn a whole number of times in a splice; here one that does and two that don't,
+/// whose strongest partial is some other one (F-1437).
 #[test]
 fn the_strongest_partial() {
     for (sound, fits) in [("1975", 12.0 * 33500.0 / 1024.0), ("Clean", 400.0)] {
@@ -94,6 +94,7 @@ fn the_strongest_partial() {
                     let l = level_at(&y, SR, want * (c as f64 / 1200.0).exp2());
                     if l > best { (best, at) = (l, c as f64) }
                 }
+                if hz == fits { assert!(at.abs() <= 1.0, "{sound} {cents}") }
                 row += &format!(" {cents:+}: {at:+} ct at {:.1} dB,", db(best / 0.3));
             }
             println!("PARTIAL {sound}, {hz:.1} Hz:{row}");
