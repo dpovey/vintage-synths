@@ -1028,6 +1028,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "filterma74"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
