@@ -22,7 +22,7 @@ fn main() {
     let times: usize = std::env::args().nth(2).map_or(7, |a| a.parse().unwrap());
     let dir = std::env::temp_dir().join(format!("pedalboard-cost-{}", std::process::id()));
     println!("percent of one core, blocks of {frames} at 48 kHz          mean   1 in 100   1 in 1000   slowest");
-    let hot: &[(&str, f32)] = &[("distortion", 1.0), ("sustain", 1.0), ("volume", 1.0)];
+    let hot: &[(&str, f32)] = &[("distortion", 1.0), ("sustain", 1.0), ("drive", 1.0), ("fuzz", 1.0), ("volume", 1.0)];
     let all: Vec<&str> = pedals::ALL.iter().map(|k| k.id).collect();
     for (name, board, set, state) in [
         ("nothing on the board", &[][..], &[][..], ""),

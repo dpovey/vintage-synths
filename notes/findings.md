@@ -1687,10 +1687,13 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   in `pedalboard/src/rig/tests.rs`. Affects: every effect with a delay, echoes and reverbs most.
 - **F-1387** (2027-01-01, measured) At 48 kHz in blocks of 64 samples, with a guitar at 0.85 V, the slowest block takes 32 % of one core of an M5 Pro for wah, distortion, phaser and chorus, 67 for all eleven effects, and 78 for all eleven with the distortions all the way up. Drive-Pc79 into Phase-Se68 takes 37 at most, so a distortion doesn't drive Phase-Se68 into its slow region.
   Pedals that are off or hidden take 0.2 or less for all eleven. Evidence: `pedalboard/examples/cost.rs`, the quickest of seven runs for each block, on a busy machine. Affects: how many pedals fit; the load warning.
+  Superseded by F-1390 (2027-01-01): the circuits have become quicker and there are more effects.
 - **F-1388** (2027-01-01, measured) One Core Audio callback keeps time at 64 samples on three outputs without an input, and on an aggregate device of two: about 750 calls a second with none reported late, with silence. Their own reports give 200 to 704 samples between the two time stamps, far more than two blocks on a monitor's HDMI output.
   Evidence: `silent_outputs_are_called_in_time` in `pedalboard/src/mac.rs`, run by hand. Limits: no input has ever been opened. Affects: the delay that the bar shows is the device's own.
 - **F-1389** (2027-01-01, unverified, sourced) A Zoom LiveTrak L-12's Hi-Z input is full at about +10 dBu and an L12next's at +14 dBu, worked out from the gain ranges in Zoom's manuals, which don't state it. The L-12 sends the computer each channel before its fader, and its main mix as inputs 13 and 14. Its Hi-Z channels, 1 and 2, have no PAD.
   Evidence: `notes/pedalboard.md` (Input level). Affects: the rows for both mixers, and the manual.
+- **F-1390** (2027-01-01, measured) At 48 kHz in blocks of 64 samples, with a guitar at 0.85 V, the slowest block takes 18 % of one core of an M5 Pro for wah, distortion, phaser and chorus, 72 for all sixteen effects, and 89 for all sixteen with the distortions all the way up. Drive-Pc79 into Phase-Se68 takes 22 at most.
+  Sixteen that are off or hidden take 0.4 or less. Evidence: `pedalboard/examples/cost.rs`, the quickest of seven runs for each block, on a busy machine; a run just before gave 17, 69 and, with Drive-Ib79 at half, 85. Affects: how many pedals fit; the load warning.
 
 ## In a browser
 

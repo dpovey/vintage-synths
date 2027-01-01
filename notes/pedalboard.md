@@ -116,19 +116,19 @@ An interface's own report can be wrong by a few milliseconds; only a cable from 
 
 ## Cost
 
-Percent of one core of an M5 Pro, in blocks of 64 samples at 48 kHz, with the demos' guitar at 0.85 V (F-1387). The slowest block counts, for that is what crackles.
+Percent of one core of an M5 Pro, in blocks of 64 samples at 48 kHz, with the demos' guitar at 0.85 V (F-1390). The slowest block counts, for that is what crackles.
 
 | Board | Mean | Slowest block |
 |---|---|---|
-| Wah, distortion, phaser, chorus | 27 | 32 |
-| Drive-Pc79 into Phase-Se68 | 28 | 34 |
-| the same, distortion and volumes all the way up | 28 | 37 |
-| All eleven | 56 | 67 |
-| All eleven, distortions and volumes all the way up | 65 | 78 |
-| All eleven, off | 0.2 | 0.2 |
-| All eleven, hidden | 0.1 | 0.1 |
+| Wah, distortion, phaser, chorus | 14 | 18 |
+| Drive-Pc79 into Phase-Se68 | 16 | 21 |
+| the same, distortion and volumes all the way up | 17 | 22 |
+| All sixteen | 61 | 72 |
+| All sixteen, distortions and volumes all the way up | 68 | 89 |
+| All sixteen, off | 0.3 | 0.4 |
+| All sixteen, hidden | 0.1 | 0.1 |
 
-- Distortions decide it: Drive-Pc79 alone takes 16, and 22 in its slowest block. A second one on a full board may be too many.
+- Distortions decide it: Drive-Pc79 alone takes 9, and 13 in its slowest block. A second one on a full board may be too many.
 - A distortion in front of Phase-Se68 doesn't drive it into the slow region that loud noise does.
 - A slower Mac has less room; nobody has measured one.
 
