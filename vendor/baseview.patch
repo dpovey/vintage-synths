@@ -1,7 +1,25 @@
 diff -ruN upstream/baseview/src/gl/macos.rs vendor/baseview/src/gl/macos.rs
---- upstream/baseview/src/gl/macos.rs	2026-12-02 00:05:29
-+++ vendor/baseview/src/gl/macos.rs	2026-12-29 15:31:55
-@@ -91,7 +91,8 @@
+--- upstream/baseview/src/gl/macos.rs	2027-01-01 09:41:56
++++ vendor/baseview/src/gl/macos.rs	2027-01-01 09:41:56
+@@ -76,9 +76,16 @@
+ 
+         attrs.push(0);
+ 
+-        let pixel_format = NSOpenGLPixelFormat::alloc(nil).initWithAttributes_(&attrs);
++        let mut pixel_format = NSOpenGLPixelFormat::alloc(nil).initWithAttributes_(&attrs);
+ 
++        // Patch (vintage-synths): a Mac without a graphics processor for OpenGL, as in a virtual machine, draws with Apple's software. The caller panics
++        // where there is no context, and that ends the host.
+         if pixel_format == nil {
++            attrs.retain(|a| *a != NSOpenGLPFAAccelerated as u32);
++            pixel_format = NSOpenGLPixelFormat::alloc(nil).initWithAttributes_(&attrs);
++        }
++
++        if pixel_format == nil {
+             return Err(GlError::CreationFailed(()));
+         }
+ 
+@@ -91,7 +98,8 @@
  
          view.setWantsBestResolutionOpenGLSurface_(YES);
  
