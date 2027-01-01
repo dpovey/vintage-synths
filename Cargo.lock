@@ -3426,6 +3426,8 @@ dependencies = [
  "synth-surface",
  "tape70",
  "wahdu82",
+ "windows 0.62.2",
+ "windows-core",
 ]
 
 [[package]]

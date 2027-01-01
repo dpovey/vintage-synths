@@ -143,8 +143,24 @@ jobs:
         # the runner's is 1024 x 768, too small for the app's window
         shell: powershell
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: A sound cable
+        # the runner has no sound device. This one plays into its own input
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\cable"; New-Item -ItemType Directory $d | Out-Null
+          Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack45.zip -OutFile "$d.zip"
+          if ((Get-FileHash "$d.zip" -Algorithm SHA256).Hash -ne 'b950e39f01af1d04ea623c8f6d8eb9b6ea5c477c637295fabf20631c85116bfb') { throw 'another file than the one we know' }
+          Expand-Archive "$d.zip" $d
+          # without its maker among those we trust, Windows would ask somebody
+          $c = (Get-AuthenticodeSignature "$d\vbaudio_cable64_win10.cat").SignerCertificate
+          Export-Certificate -Cert $c -FilePath "$d.cer" | Out-Null
+          Import-Certificate "$d.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+          Start-Process "$d\VBCABLE_Setup_x64.exe" -ArgumentList '-i', '-h' -Wait
+          Start-Service Audiosrv
+          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
       - name: Check
         env:
+          CABLE: 1
           # what the end of its name must say
           EXPECT: ${{ startsWith(inputs.sign, 'our') && 'windows' || startsWith(inputs.sign, 'a stand-in') && 'test-signed' || 'unsigned' }}
         run: |
@@ -158,4 +174,5 @@ jobs:
           path: |
             ${{ runner.temp }}/out/checks/*.txt
             ${{ runner.temp }}/out/checks/*.bmp
+            ${{ runner.temp }}/out/checks/*.png
           retention-days: 7

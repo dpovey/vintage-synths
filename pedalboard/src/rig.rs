@@ -24,6 +24,8 @@ const BEGIN: Duration = Duration::from_secs(15);
 const HARD: Duration = Duration::from_secs(5);
 /// A device that hasn't called for so long won't; one that leaves the orders lying for so long while they pile up won't either.
 const STALLED: Duration = Duration::from_secs(3);
+/// A stream that is lost so soon after its start may never run.
+const SOON: Duration = Duration::from_secs(2);
 const FULL: Duration = Duration::from_millis(500);
 /// The longest that a change of device waits for the sound to fade out.
 const FADED: Duration = Duration::from_millis(500);
@@ -138,6 +140,8 @@ pub struct Rig {
     /// Why the player has to turn it on again, also after a device was away: `Asked` or `Howled`.
     off: Option<Silence>,
     tried: Instant,
+    /// How often in a row it couldn't be opened, or was lost as soon as it ran: it is tried less and less often.
+    failed: u32,
     /// Another device or block was chosen, and waits since then for the sound to have faded out.
     opening: Option<Instant>,
     /// `Link::calls` when it last changed, and when that was.
@@ -183,7 +187,7 @@ impl Rig {
         let ears = Arc::new(Ears { link: link.clone(), steps: ArrayQueue::new(256) });
         let mut r = Self {
             store, system, kept: settings.clone(), settings, link, player: Arc::default(), stream: None, clock: None, devices: Vec::new(), silence: Some(Silence::First), off: None,
-            tried: Instant::now(), opening: None, called: (0, Instant::now()), items: Vec::new(), order: Places::default(), past: Vec::new(), next: Vec::new(), sent: Vec::new(), last_id: 0, hand: None,
+            tried: Instant::now(), failed: 0, opening: None, called: (0, Instant::now()), items: Vec::new(), order: Places::default(), past: Vec::new(), next: Vec::new(), sent: Vec::new(), last_id: 0, hand: None,
             midi: Midi::named("Vintage Pedalboard", ears.clone()), ears, learning: None, news: wrong.into_iter().collect(), unsaved: None, saved: None, named: None,
             looked: Instant::now(), hears_midi: true, measuring: None, began: None, found: None,
         };
@@ -532,6 +536,13 @@ impl Rig {
     pub fn device(&self, id: &Option<String>) -> Option<&Device> {
         self.devices.iter().find(|d| Some(&d.id) == id.as_ref())
     }
+    /// The output to go with a newly chosen input: the same interface's, unless the player has the sound go elsewhere than where the guitar came in, to something that is there.
+    pub fn partner(&self, input: &Device, was: &Option<String>, output: &Option<String>) -> Option<String> {
+        let unit = |id: &Option<String>| self.device(id).map(|d| d.unit.as_str());
+        let free = self.device(output).is_none() || was == output || unit(was).is_some() && unit(was) == unit(output);
+        let of = || self.devices.iter().find(|d| d.id == input.id && !d.outputs.is_empty()).or_else(|| self.devices.iter().find(|d| d.unit == input.unit && !d.outputs.is_empty()));
+        if free { of().map(|d| d.id.clone()).or_else(|| output.clone()) } else { output.clone() }
+    }
     /// The input's number, counted from 0.
     pub fn channel(&self) -> u32 {
         self.settings.input.as_ref().and_then(|i| self.settings.channels.get(i)).copied().unwrap_or(0)
@@ -598,11 +609,16 @@ impl Rig {
 
     /// The device says nothing, but doesn't call any more.
     fn stall(&mut self) {
+        let name = self.device(&self.settings.output).map_or("the device".into(), |d| d.name.clone());
+        self.give_up(format!("{name} has stopped answering"));
+    }
+
+    /// The board goes on without the device, which is tried again later.
+    fn give_up(&mut self, why: String) {
         (self.stream, self.clock, self.opening) = (None, None, None);
         self.hear_of_howling();
         self.keep_off();
-        let name = self.device(&self.settings.output).map_or("the device".into(), |d| d.name.clone());
-        self.silence = Some(Silence::Trouble(format!("{name} has stopped answering")));
+        self.silence = Some(Silence::Trouble(why));
         self.tried = Instant::now();
         self.speak();
         self.on_the_clock();
@@ -634,6 +650,9 @@ impl Rig {
             },
         };
         if self.stream.is_none() { self.on_the_clock() }
+        // opening may have taken long
+        self.tried = Instant::now();
+        if matches!(why, Some(Silence::Trouble(_))) { self.failed += 1 } else if self.stream.is_none() { self.failed = 0 }
         let [(_, input), _] = &chosen;
         self.silence = why.or_else(|| {
             let d = input.as_ref()?;
@@ -837,8 +856,13 @@ impl Rig {
         if self.stream.is_none() || calls != self.called.0 { self.called = (calls, Instant::now()) }
         if self.opening.is_some_and(|t| t.elapsed() > FADED || self.faded()) { self.open() }
         else if self.called.1.elapsed() > STALLED { self.stall() }
-        let waited = self.tried.elapsed() > Duration::from_secs(1);
-        if self.stream.as_ref().is_some_and(|s| s.lost()) { self.open() }
+        let waited = self.tried.elapsed() > Duration::from_secs(1 << self.failed.saturating_sub(1).min(5));
+        let runs = self.tried.elapsed() > SOON;
+        if self.stream.is_some() && runs { self.failed = 0 }
+        if self.stream.as_ref().is_some_and(|s| s.lost()) {
+            if !runs { self.failed += 1 }
+            if self.failed < 3 { self.open() } else { self.give_up("the device stops as soon as it starts".into()) }
+        }
         else if waited && self.stream.is_none() && self.settings.input.is_some() {
             // whatever was missing may be back
             self.tried = Instant::now();

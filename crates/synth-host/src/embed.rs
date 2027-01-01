@@ -141,7 +141,7 @@ mod system {
     /// The app can't start. It has no console here to say why.
     pub fn complain(why: &str) {
         let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<_>>();
-        unsafe { MessageBoxW(null_mut(), wide(why).as_ptr(), wide("Vintage Synths").as_ptr(), MB_ICONERROR) };
+        unsafe { MessageBoxW(null_mut(), wide(why).as_ptr(), wide("It can't start").as_ptr(), MB_ICONERROR) };
     }
 
     /// eframe makes its own context current every time on Windows.

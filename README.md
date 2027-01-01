@@ -102,7 +102,7 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 - **On a Mac it needs** macOS 15 or later. We have run it on macOS 27.2 with Apple silicon only, and the Intel version under Rosetta.
 - **Only tried briefly in Logic so far,** with 0.2.1's Bass-R81 and Wire-Om75, whose panels opened. Saving and reopening a project there is untried, and so are the others. All plug-ins pass Apple's validator.
 - **On Windows,** Digi-Y83, Digi-C84 and Hybrid-R87 can't load or save patch files yet.
-- **It installs** every synth and effect as VST 3, on a Mac also as an Audio Unit, and the app; on a Mac also [Vintage Pedalboard](#play-a-guitar-through-the-effects). The installer lists them all, so you can untick what you don't want.
+- **It installs** every synth and effect as VST 3, on a Mac also as an Audio Unit, the app, and [Vintage Pedalboard](#play-a-guitar-through-the-effects). The installer lists them all, so you can untick what you don't want.
 - **To remove it** from a Mac, open `Uninstall.command` in Applications > Vintage Synths, in your home folder if you installed only for yourself. Your settings stay.
 
 <img src="docs/vst-compatible.png" width="100" alt="VST Compatible">
@@ -157,7 +157,7 @@ The [installer](#download) brings the app; [building](#build-and-hear-one) makes
 
 ## Play a guitar through the effects
 
-[Vintage Pedalboard](pedalboard/README.md) is a Mac program with the effects as pedals on a board: drag them into another order, hide them, add more, while you play. It needs an audio interface. The [Mac installer](#download) brings it; [building](pedalboard/README.md#get-it) makes it too.
+[Vintage Pedalboard](pedalboard/README.md) is a program for Mac and Windows with the effects as pedals on a board: drag them into another order, hide them, add more, while you play. It needs an audio interface. The [installer](#download) brings it; [building](pedalboard/README.md#get-it) makes it too.
 
 ## Play
 
