@@ -1,5 +1,5 @@
 // The figures of the lessons on volts.
-import { scope, spectrum, note, say, tune, nice, eng, colours, volts, heat } from '../../engine/instruments.js';
+import { scope, spectrum, note, say, tune, nice, eng, colours, volts, heat, tape } from '../../engine/instruments.js';
 import { Voice, fineness } from '../../engine/live.js';
 import { netlist } from '../../engine/sheet.js';
 import { ohms, net as pin } from '../../engine/solver.js';
@@ -10,7 +10,6 @@ import { rest, NINE, TOP, TUNE, TONE, RIDING, GULP, jobs, bits, rhythm, beating,
 
 const both = x => x < .99e-8 || x >= .999e-6 ? eng(x, 'F') : `${eng(x, 'F')} = ${+(x * 1e6).toPrecision(3)} µF`, whole = x => Math.round(x).toLocaleString('en');
 /** What the probes read, the last twenty seconds of it, a thousand times a second. */
-const tape = n => { let ys = Array.from({ length: n }, () => []); return { get ys() { return ys; }, get length() { return ys[0].length; }, cut: 0, add(feed) { for (let i = 0; i < feed.length; i++) ys[i % n].push(feed[i]); if (ys[0].length > 24000) { const d = ys[0].length - 16000; ys = ys.map(y => y.slice(d)); this.cut += d; } }, last: k => ys[k].at(-1) ?? 0 }; };
 
 export const figures = {
   /* ---- lesson 4 ---- */
