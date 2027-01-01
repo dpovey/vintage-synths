@@ -1,12 +1,19 @@
 # The TR-909's hi-hats from the converters behind their memory on: page 11 of Roland's service notes of 15 June 1984, with C134 as it is from serial number 415300 on. Before that come chips: the memory with
-# its address counters, and the converters, each a chain of resistors (RM0621) that lists have no kind for. At DAC and ACCENT its volts come through 5k. How to read this: circuits/README.md
+# its address counters and flip-flops, and the converters, each a chain of resistors (RM0621) that lists have no kind for. At DAC and ACCENT its volts come through 5k. How to read this: circuits/README.md
 input dac DAC
 input accent ACCENT
 input run RUN
 input trig TRIG
 input closed CLOSED
+output clock CLOCK
 output out OUT
 
+# the memory's clock, which two flip-flops halve. By these values it would be about 40 kHz, where the notes' text gives 30, which the plug-in has (F-1714)
+IC72c nand 4011UBP gate gate turned-over
+IC72d nand 4011UBP run turned-over clock
+R492 resistor 12k turned-over r492
+R493 resistor 33k r492 gate
+C160 capacitor 470p r492 clock
 # the staircase, and Q85 turns it down
 C157 capacitor 10u dac stairs
 R482 resistor 22 stairs ground

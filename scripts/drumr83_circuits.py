@@ -7,14 +7,21 @@
   uv run scripts/drumr83_circuits.py twice clap                         a second stroke 30 to 120 ms after the first, in both
   uv run scripts/drumr83_circuits.py numbers                            ngspice's volts for the tests, into plugins/drumr83/src/kit/ngspice.txt
   uv run scripts/drumr83_circuits.py metal                              the same for hi-hats, crash and ride from their converters on, into plugins/drumr83/src/kit/metal/ngspice.txt
+  uv run scripts/drumr83_circuits.py real                               what op-amps as fast as an M5218 change in those, where the plug-in's are ideal
+  python3 scripts/drumr83_circuits.py parts                             are the values here those of the lists in circuits/drumr83? Needs no ngspice, and no uv
 
 `PLAIN` and `ACCENT` are what the accent converter gives; every knob is 0..1 along its travel.
 """
-import sys
-import numpy as np
-import spice
+import pathlib, re, sys
+if sys.argv[1:] != ["parts"]:   # that one runs where there is no numpy
+    import numpy as np
+    import spice
 
 PLAIN, ACCENT = 1.65, 5.0
+# the accent's amplifiers that are worked out here and not solved, and what times the cymbals' clock
+TIMES = {"tom": dict(R119=10e3, R120=4.7e3, R118=220e3), "clap": dict(R212=10e3, R206=4.7e3, R496=100e3), "rim": dict(R406=10e3, R397=4.7e3)}
+CLOCK = dict(R443=6.8e3, VR25=10e3, C131=470e-12)
+def height(accent, back, ground, below=None): return min(accent * (1 + back / ground) + (15 * back / below if below else 0), SWING)
 # small transistors (2SC2603-F, 2SA1115-F), diodes (1SS133), and the ones marked (S), 2SD1469-R, that turn the drums down
 MODELS = """.options temp=26.826 tnom=26.826 reltol=1e-4 abstol=1e-13 method=gear
 .model q npn(IS=1e-14 BF=300 BR=4)
@@ -305,7 +312,7 @@ TOMS = {"low": ("0.022u", "0.033u", "0.012u", "0.01u", "0.22u", "0.056u", "0.68u
 def tom(which="low", tune=.5, decay=.5, level=.5, accent=ACCENT, br=3.3, noise="0", r194="100k", c54="0.0047u", mix=12e3):
     c18, c19, c20, c24, c22, c25, c21 = TOMS[which]
     return f"""* a tom and the noise that all three share
-{models(br)}{trigger()}Vacc acc 0 {min(accent * (1 + 10 / 4.7) + 15 * 10 / 220, SWING)}
+{models(br)}{trigger()}Vacc acc 0 {height(accent, *TIMES["tom"].values())}
 Bn noise 0 V={noise}
 R93 trig b16 22k
 R94 b16 0 10k
@@ -404,7 +411,7 @@ R197 b34 0 10k
 def clap(level=.5, accent=ACCENT, br=3.3, noise="0", trim=0.468):
     """`trim`: volts that TM leaves at the second base of the pair, below ground."""
     return f"""* hand clap
-{models(br)}{trigger()}Vacc acc 0 {min(accent * (1 + 10 / 4.7) + 1.5, SWING)}
+{models(br)}{trigger()}Vacc acc 0 {height(accent, *TIMES["clap"].values())}
 Bn noise 0 V={noise}
 R215 trig b35 22k
 R216 b35 0 10k
@@ -488,7 +495,7 @@ RV20 mo out {pot(50e3, level)}
 def rim(level=.5, accent=ACCENT, br=3.3, r417="3.3k"):
     def ring(n, r, c, leg, out): return f"X{n} b m{n} o{n} amp\nRa{n} m{n} o{n} {r}\nCa{n} m{n} t{n} {c}\nCb{n} t{n} o{n} {c}\nRl{n} t{n} 0 {leg}\nRo{n} o{n} x {out}\n"
     return f"""* rim shot
-{models(br)}{trigger()}Vacc acc 0 {min(accent * (1 + 10 / 4.7), SWING)}
+{models(br)}{trigger()}Vacc acc 0 {height(accent, *TIMES["rim"].values())}
 C111 trig a 0.018u
 D89 a a2 d
 R396 a2 b 22k
@@ -580,11 +587,11 @@ def steps(volts, hz):
     at = [f"0 {volts[0]:.6g}"]
     for i, (a, b) in enumerate(zip(volts, volts[1:])): at.append(f"{1e-3 + i / hz - 5e-8:.9g} {a:.6g} {1e-3 + i / hz + 5e-8:.9g} {b:.6g}")
     return "PWL(" + "\n+ ".join(at) + ")"
-def turned_down(hz, accent, hold, current):
+def turned_down(hz, accent, hold, current, slow):
     """What the three have alike: a converter of 5 V behind 5k, the transistor that turns it down, the pair that makes its current, two low-passes and LEVEL. `current`: the parts that lead to `mi`.
-    The op-amps are a thousand times faster than an M5218, as the plug-in takes them for ideal: a real one is some 50 kHz wide behind Q85, which shows in the crash above 8 kHz."""
+    `slow`: what makes an op-amp slow. 0.2p is 800 MHz, about 110 times an M5218, as the plug-in takes them for ideal. `real` has what an M5218's 7 MHz change."""
     return f"""* memory voice
-{models().replace("C1 x 0 100p", "C1 x 0 0.2p")}Vlo five 0 5
+{models().replace("C1 x 0 100p", f"C1 x 0 {slow}")}Vlo five 0 5
 Vdac dac0 0 {steps([2.5] + [5 * n / 64 for n in dice(int(.061 * hz))], hz)}
 Rdac dac0 dac 5k
 Cin dac k 10u
@@ -617,7 +624,7 @@ Rq2 e2 vee 10k
 Xl 0 mo out amp
 RVl mo out {pot(50e3, 1)}
 """
-def hat(accent, open, closed=None):
+def hat(accent, open, closed=None, slow="0.2p"):
     """`open` and `closed`: how much of VR23's and VR21's track is in; without `closed` the open one sounds. The trigger has just ended."""
     return turned_down(30e3, accent, 150, f"""Vt trig 0 PULSE(5 0 1m 1u 1u 1 2)
 R454 trig b74 22k
@@ -640,26 +647,117 @@ Qb cb bb ee p
 R485 cb b85 10k
 Q85 k b85 me s
 C134 e2 c134 0.01u
-R444 c134 mo 22k""")
-def cymbal(accent, tune, envelope):
+R444 c134 mo 22k""", slow)
+def cymbal(accent, tune, envelope, slow="0.2p"):
     """`tune`: how much of VR25's track is out. The clock is 1 / 2.2 RC, halved, which gives the notes' 28.8 to 71 kHz. `envelope`: 270k in the crash, 470k in the ride."""
-    hz = 1 / (2.2 * (6.8e3 + 10e3 * (1 - tune)) * 470e-12) / 2
+    hz = 1 / (2.2 * (CLOCK["R443"] + CLOCK["VR25"] * (1 - tune)) * CLOCK["C131"]) / 2
     return turned_down(hz, accent, 220, f"""Vfall fall0 0 {steps([5 * n / 64 for n in [0, *range(64)]], hz / 512)}
 Rfall fall0 fall 5k
 R432 fall mi {envelope}
 Qb b71 bb ee p
 Q71 k b71 me s
 C132 e2 c132 10u
-R445 c132 mo 22k""")
+R445 c132 mo 22k""", slow)
+METAL = [("hat", hat, dict(accent=5.0, open=.3)), ("hat", hat, dict(accent=5.0, open=0.0)), ("hat", hat, dict(accent=5.0, open=1.0)),
+         ("hat", hat, dict(accent=4.04, open=1.0, closed=.5)), ("hat", hat, dict(accent=5.0, open=0.0, closed=0.0)),
+         # so soft that what the resistors at the pair's base do is heard
+         ("hat", hat, dict(accent=1.65, open=1.0)), ("ride", cymbal, dict(accent=1.65, tune=0.0, envelope="470k")),
+         ("crash", cymbal, dict(accent=5.0, tune=1.0, envelope="270k")), ("ride", cymbal, dict(accent=4.04, tune=.25, envelope="470k"))]
+# not half a millisecond: that is 15 of the hats' addresses, so each reading would be at the same place of a step
+EACH = .49e-3
+def strokes(each=EACH, **more):
+    """Each of `METAL` with its name and its volts, one every `each` seconds for 120 times `EACH` from the first address on."""
+    def stroke(_, net, k):
+        t = tran(net(**k, **more), "1u", 61, "v(out)")
+        return np.interp(np.arange(round(120 * EACH / each)) * each + 1e-3, t[:, 0], t[:, 1])
+    return [(f"{v} {' '.join(f'{n}={x}' for n, x in k.items() if n != 'envelope')}", y) for (v, _, k), y in zip(METAL, spice.together(stroke, METAL))]
 def metal():
-    """One line for each stroke, as in `numbers`, from the first address on."""
-    jobs = [("hat", hat, dict(accent=5.0, open=.3)), ("hat", hat, dict(accent=4.04, open=1.0, closed=.5)), ("hat", hat, dict(accent=5.0, open=0.0, closed=0.0)),
-            ("crash", cymbal, dict(accent=5.0, tune=1.0, envelope="270k")), ("ride", cymbal, dict(accent=4.04, tune=.25, envelope="470k"))]
-    def stroke(name, net, k):
-        r = tran(net(**k), "1u", 61, "v(out)")
-        return np.interp(np.arange(120) * .5e-3 + 1e-3, r[:, 0], r[:, 1])
-    lines = [f"{v} {' '.join(f'{n}={x}' for n, x in k.items() if n != 'envelope')}: {' '.join(f'{x:.5g}' for x in y)}\n" for (v, _, k), y in zip(jobs, spice.together(stroke, jobs))]
-    (spice.ROOT / "plugins/drumr83/src/kit/metal/ngspice.txt").write_text("".join(lines))
+    """One line for each stroke, as in `numbers`."""
+    (spice.ROOT / "plugins/drumr83/src/kit/metal/ngspice.txt").write_text("".join(f"{head}: {' '.join(f'{x:.5g}' for x in y)}\n" for head, y in strokes()))
+def real():
+    """Both from ngspice, so that only the op-amps differ: 22.7p is 7 MHz. Read every microsecond; once as it is, and once of what is below 20 kHz."""
+    def below(y):
+        f = np.fft.rfft(y)
+        f[np.fft.rfftfreq(len(y), 1e-6) > 20e3] = 0
+        return np.fft.irfft(f, len(y))
+    for (head, a), (_, b) in zip(strokes(1e-6), strokes(1e-6, slow="22.7p")):
+        told = [f"{spice.db(np.std(y) / np.std(x)):+.2f} dB in level, and what differs is {spice.db(np.std(y - x) / np.std(x)):.1f} dB" for x, y in ((a, b), (below(a), below(b)))]
+        print(f"{head}: an M5218 makes {told[0]}; up to 20 kHz {told[1]}")
+
+# What the netlists call parts that they make more than once, and the lists' names for them
+def called(here, there): return dict(zip(here.split(), there.split(), strict=True))
+def oscillators(*names): return {k: v for i, n in enumerate(names, 1) for k, v in called(" ".join(f"{x}{i}" for x in "Dp Rp Rg Rf Ri Rt Ct Qr Rb Rr Xs Xi".split()), n).items()}
+def rings(*names): return {k: v for i, n in enumerate(names, 1) for k, v in called(f"X{i} Ra{i} Ca{i} Cb{i} Rl{i} Ro{i}", n).items()}
+MEMORY = "Cin Rin Ra Rh Rrun Rb Qa Qb Xi Ci Re Xo Rf R1 R2 C1 C2 Q1 Rq1 R3 R4 C3 C4 Q2 Rq2 Xl RVl"
+NAMES = {
+    "bass": {}, "clap": called("Xa Xb Xc Xd", "IC29a IC29b IC29c IC29d"),
+    "snare": called("RVt1 RVt2", "VR6 VR6") | oscillators("D62 R275 R262 R260 R269 R261 C69 Q44 R258 R263 IC37a IC37b", "D63 R274 R271 R272 R273 R264 C71 Q45 R267 R268 IC38a IC38b"),
+    "tom": called("RVt1 RVt2", "VR10 VR10") | oscillators("D13 R62 R67 R69 R63 R73 C18 Q13 R72 R71 IC15a IC15b", "D33 R89 R79 R81 R82 R78 C19 Q14 R74 R77 IC17a IC17b", "D32 R88 R85 R86 R87 R75 C20 Q22 R76 R84 IC19a IC19b"),
+    "rim": rings("IC48a R407 C113 C112 R394 R408", "IC49a R414 C116 C115 R411 R415", "IC49b R416 C118 C117 R404 R417"),
+    "hat": called(MEMORY, "C157 R482 R481 R489 R488 R490 Q84a Q84b IC67a C156 R484 IC67b R483 R480 R475 C149 C148 Q80 R476 R477 R479 C151 C150 Q81 R478 IC65b VR22"),
+    "cymbal": called(MEMORY, "C127 R431 R426 R428 R427 R429 Q70a Q70b IC52b C126 R430 IC51b R425 R456 R457 C137 C136 Q75 R458 R459 R461 C139 C138 Q76 R460 IC65a VR24"),
+}
+# Parts that only one side names, and why. What isn't here and has no partner is a fault, and so is what is here and has one.
+OURS = {"Rj Cj Rm1 Rm2 C154 X66 RVm": "the jack and the mixer, which no list has"}
+ACCENTS = "the op-amp that TIMES stands for"
+ALONE = {   # the netlist's, then the list's
+    "bass": (OURS, {}),
+    "snare": (OURS | {"Ro1 Ro2": "the inverters' ohms, an estimate", "Rg": "a gigaohm, for ngspice"}, {"R259 R270 IC36a IC36b IC36c IC36d IC36e IC36f": "the inverters are a source with their ohms"}),
+    "tom": (OURS | {"Ro1 Ro2 Ro3": "the inverters' ohms, an estimate"},
+            {"R70 R80 R83 IC16a IC16b IC16c IC16d IC16e IC16f": "the inverters are a source with their ohms", "IC18b": ACCENTS, "D44 D45 D2 D3": "the other two toms', which aren't struck"}),
+    "rim": (OURS, {"IC48b": ACCENTS}),
+    "clap": (OURS | {"Dctl": "the pin of IC30 that gets the current"}, {"IC26a": ACCENTS, "IC30": "a source with its law", "TM R230 R494": "a source with the volts that they give, `trim`"}),
+    "hat": ({"Rdac Racc": "what the converters' chains of resistors have in series"}, {"IC72c IC72d R492 R493 C160": "the clock is the notes' 30 kHz (F-1714)"}),
+    "cymbal": ({"Rdac Racc Rfall": "what the converters' chains of resistors have in series"}, {"IC59b IC59c R442": "the clock is a rule, with CLOCK"}),
+}
+TYPES = {"q": "npn small", "p": "pnp small", "s": "npn 2SD1469", "m": "npn 2SD1469:", "d": "diode small", "z": "diode RD18JB2"}
+def value(text):
+    m = re.fullmatch(r"([\d.]+(?:e-?\d+)?)(meg|[pnumkgMG]?)", text)
+    return float(m[1]) * {"": 1, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "meg": 1e6, "M": 1e6, "g": 1e9, "G": 1e9}[m[2]]
+def typed(net, names, times):
+    """Each part of a netlist by its list's name: its number, or its type. A pot that is two resistors is their sum, and the 10 ohms that `pot` adds to each are taken off."""
+    parts = dict(times)
+    for line in re.sub(r"(?s)\.subckt.*?\.ends", "", net).splitlines()[1:]:
+        if not line or line[0] not in "RCDQX": continue
+        name, *words = line.split()
+        name = names.get(name) or re.sub(r"^RV(?=\d)", "VR", re.sub(r"^X(?=\d+[ab]$)", "IC", name))
+        if name.startswith(("R", "C", "VR")) and not name.startswith("RV"): parts[name] = parts.get(name, 0) + value(words[-1]) - (10 if name.startswith("VR") else 0)
+        elif name in parts: sys.exit(f"{name} is in a netlist twice")
+        else: parts[name] = TYPES.get(words[-1], words[-1])
+    return parts
+def listed(files, version=0):
+    parts = {}
+    for file in files:
+        for line in pathlib.Path(__file__).parents[1].joinpath(f"circuits/drumr83/{file}.txt").read_text().splitlines():
+            w = line.split()
+            if not w or w[0][0] == "#" or w[0] in ("input", "output", "versions"): continue
+            each = w[2].split("/")
+            parts[w[0]] = (w[1], each[version if len(each) > 1 else 0])
+    return parts
+def parts():
+    """Every value typed here against the same part's in its list, by name. The knobs are where each pot has all its ohms."""
+    jobs = [("bass", bass(1, 0, 1, 1), ["bass"], 0, {}), ("snare", snare(1, 1, 1, 1), ["snare"], 0, {}), ("rim", rim(1), ["rim"], 0, TIMES["rim"]), ("clap", clap(1), ["clap"], 0, TIMES["clap"]),
+            *(("tom", tom(t, 1, 1, 1), ["tom", "tom-noise"], i, TIMES["tom"]) for i, t in enumerate(TOMS)),
+            ("hat", hat(5, 1, 1), ["hats"], 0, {}), *(("cymbal", cymbal(5, 1, e), ["cymbals"], i, CLOCK) for i, e in enumerate(("270k", "470k")))]
+    wrong, held = [], 0
+    for which, net, files, version, times in jobs:
+        say = lambda what: wrong.append(f"{'/'.join(files)}{f', version {version + 1}' if which in ('tom', 'cymbal') else ''}: {what}")
+        here, there = typed(net, NAMES[which], times), listed(files, version)
+        for side, other, known, whose in ((here, there, ALONE[which][0], "the netlist"), (there, here, ALONE[which][1], "the list")):
+            alone, known = {n for n in side if n not in other}, set(" ".join(known).split())
+            for n in sorted(alone - known): say(f"only {whose} has {n}")
+            for n in sorted(known - alone): say(f"{n} is in ALONE as only {whose}'s, and isn't")
+        for n in here.keys() & there.keys():
+            kind, text = there[n]
+            if kind in ("resistor", "capacitor", "pot"): same = isinstance(here[n], float) and abs(value(re.sub("[ABC]$", "", text) if kind == "pot" else text) / here[n] - 1) < 1e-9
+            elif kind in ("op-amp", "comparator"): same = here[n] == {"op-amp": "amp", "comparator": "cmp"}[kind]
+            # the pairs are typed as small transistors: what differs is their gain
+            else: same = here[n] == re.sub("(?<=:).*", "", f"{kind} {text}".replace("2SA798", "small"))
+            held += 1
+            if not same: say(f"{n} is a {kind} of {text}, and in the netlist {here[n] if isinstance(here[n], str) else format(here[n], '.6g')}")
+    for w in wrong: print("FAIL", w)
+    if wrong: sys.exit(1)
+    print(f"ok   {held} values in circuits/drumr83 are those typed for ngspice, versions counted each")
 
 def table(voice):
     """Without noise: how much of the drawing's sound is left when ours is taken away, and peaks. With it, the bands' levels, for no two bursts are the same."""
@@ -689,9 +787,9 @@ def twice(voice):
 
 if __name__ == "__main__":
     import os
-    spice.AT_ONCE = int(os.environ.get("SYNTH_CORES", 4))
+    if sys.argv[1:] != ["parts"]: spice.AT_ONCE = int(os.environ.get("SYNTH_CORES", 4))
     if sys.argv[1:] == ["numbers"]: numbers()
-    elif sys.argv[1:] == ["metal"]: metal()
+    elif sys.argv[1:] in (["metal"], ["real"], ["parts"]): globals()[sys.argv[1]]()
     elif sys.argv[1:2] == ["twice"]:
         for v in sys.argv[2:] or VOICES: twice(v)
     else:

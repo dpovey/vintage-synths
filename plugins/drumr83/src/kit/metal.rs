@@ -165,8 +165,12 @@ impl Cymbal {
             let moves = Moves::Hats { farads: of("C135"), open: [of("R452"), of("VR23")], closed: [of("R451"), of("VR21")] };
             let law = Law::of(&list, ["R482", "R481", "R489", "R488", "R453", "Q85", "R483", "VR22", "R444"], moves);
             (law, filter(sr, list, ["Q80", "Q81"], ["C134", "R444"], &[
-                ("C157 R482 R485 Q85 IC67b R483", "the staircase and what turns it down are sums: `next`"),
-                ("R454 R455 Q74 C135 R452 VR23 R447 R448 Q72 R449 R450 Q73 R451 VR21 R453 IC67a C156 R484 Q84a Q84b R490 R489 R481 R488", "the envelope is a sum: `hit` and `next`"),
+                ("IC72c IC72d R492 R493 C160", "the clock is typed, as `HAT_HZ`: by these it would be a third faster than the notes' text says (F-1714)"),
+                ("R482 Q85 R483", "the staircase and what turns it down are sums: `next`"),
+                ("C157 R485 IC67b", "no sum has them: C157 only cuts below 3 Hz, a current is the same behind R485, and the op-amp is ideal"),
+                ("C135 R452 VR23 R451 VR21 R453 R489 R481 R488", "the envelope is a sum: `hit` and `next`"),
+                ("R454 R455 Q74 R447 R448 Q72 R449 R450 Q73", "no sum has them: they are switches, which `hit` turns"),
+                ("IC67a C156 R484 Q84a Q84b R490", "no sum has them: the pair goes by its law alone, and next to no current flows in R490"),
                 ("R476 R478", "they load followers, whose outputs are ideal"), ("IC65b VR22", "LEVEL is a number"),
             ]))
         } else {
@@ -175,9 +179,12 @@ impl Cymbal {
             let moves = Moves::Clock { ohms: [of("R443"), of("VR25")], farads: of("C131") };
             let law = Law::of(&list, ["R431", "R426", "R428", "R427", "R432", "Q71", "R425", "VR24", "R445"], moves);
             (law, filter(sr, list, ["Q75", "Q76"], ["C132", "R445"], &[
-                ("R442 IC59c VR25 R443 IC59b C131", "the clock goes by its law: `next`"),
-                ("C127 R431 Q71 IC51b R425", "the staircase and what turns it down are sums: `next`"),
-                ("R432 IC52b C126 R430 Q70a Q70b R429 R428 R426 R427", "the envelope is a sum: `hit` and `next`"),
+                ("VR25 R443 C131", "the clock goes by its law: `next`"),
+                ("R442 IC59c IC59b", "the clock's law has no number of theirs: gates turn at half their supply, and next to no current flows in R442"),
+                ("R431 Q71 R425", "the staircase and what turns it down are sums: `next`"),
+                ("C127 IC51b", "no sum has them: C127 only cuts below 3 Hz, and the op-amp is ideal"),
+                ("R432 R428 R426 R427", "the envelope is a sum: `hit` and `next`"),
+                ("IC52b C126 R430 Q70a Q70b R429", "no sum has them: the pair goes by its law alone, and next to no current flows in R429"),
                 ("R458 R460", "they load followers, whose outputs are ideal"), ("IC65a VR24", "LEVEL is a number"),
             ]))
         };
@@ -273,13 +280,13 @@ mod tests {
             (seed >> 16 & 63) as i8 - 32
         }).collect());
         // so fine that how a step falls between two samples doesn't count
-        let (each, mut wrong) = (768, vec![]);
+        let (each, mut expected, mut wrong) = (768, EXPECTED.iter(), vec![]);
         for line in include_str!("metal/ngspice.txt").lines() {
             let (head, volts) = line.split_once(": ").unwrap();
             let want: Vec<f64> = volts.split(' ').map(|x| x.parse().unwrap()).collect();
             let knob = |n: &str| head.split(' ').find_map(|w| w.strip_prefix(n)?.strip_prefix('=')).map(|x| x.parse::<f64>().unwrap());
             let kind = match &head[..3] { "hat" => Metal::Hat, "cra" => Metal::Crash, _ => Metal::Ride };
-            let mut c = Cymbal::new(each as f64 / 0.5e-3, kind);
+            let mut c = Cymbal::new(each as f64 / 0.49e-3, kind);
             c.hit(knob("accent").unwrap(), knob("closed").is_some());
             c.memory = memory;
             let k = Knobs { tune: knob("tune").unwrap_or(0.0) as f32, open: knob("open").unwrap_or(0.0) as f32, closed: knob("closed").unwrap_or(0.0) as f32 };
@@ -292,12 +299,12 @@ mod tests {
             let times = both / all;
             let (loud, far) = (20.0 * times.abs().log10(), 10.0 * (sum(&mut got.iter().zip(&want).map(|(a, b)| (a / times - b).powi(2))) / all).log10());
             println!("{head}: {loud:.2} dB louder, and what differs then is {far:.1} dB");
-            if far > MOST || !LOUDER.contains(&loud) || times < 0.0 { wrong.push(head) }
+            let (more, most) = expected.next().unwrap();
+            if far > *most || (loud - more).abs() > 0.1 || times < 0.0 { wrong.push(head) }
         }
-        assert!(wrong.is_empty(), "{wrong:?}");
+        assert!(wrong.is_empty() && expected.next().is_none(), "{wrong:?}");
     }
-    /// What may differ, in decibels below the sound: just more than what does.
-    const MOST: f64 = -30.0;
-    /// Ours are 0.28 to 0.72 dB louder, for two things that the sums leave out: what the third transistor takes loads the 22 ohms at the converter, and the converter of crash's and ride's envelope has 5k of its own.
-    const LOUDER: std::ops::Range<f64> = 0.2..0.8;
+    /// For each stroke, in decibels: how much louder ours is, and what may differ besides, which is just more than what does. Louder it is mostly for two things that the sums leave out (F-1699):
+    /// what the third transistor takes loads the 22 ohms at the converter, and the converter of crash's and ride's envelope has 5k of its own. 0.1 to 0.2 of it isn't explained.
+    const EXPECTED: [(f64, f64); 9] = [(0.48, -36.0), (0.43, -35.5), (0.50, -36.0), (0.28, -37.0), (0.36, -34.0), (0.16, -39.5), (0.20, -35.5), (0.68, -30.0), (0.29, -35.5)];
 }

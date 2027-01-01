@@ -24,7 +24,7 @@ Each analogue voice is split where the original has a point that nothing after i
 | Rim shot | all of it: three filters that ring, and the diodes that bend them | nothing | [`rim.rs`](../plugins/drumr83/src/kit/rim.rs) |
 | Hand clap | the noise's filters, the room, output | four comparators and the capacitors that they switch; the amplifier's law | [`clap.rs`](../plugins/drumr83/src/kit/clap.rs) |
 
-The parts, their values and how they are joined are in [`circuits/drumr83`](../circuits/README.md), one list for each drawing. The code reads them, for the sums too. Not in a list: the noise generator's shift register, the converters' chains of resistors and the mixer.
+The parts, their values and how they are joined are in [`circuits/drumr83`](../circuits/README.md), one list for each drawing. The code reads them, for the sums too, and `python3 scripts/drumr83_circuits.py parts` holds their values against the netlists for ngspice, which were typed on their own. Not in a list: the noise generator's shift register, the converters' chains of resistors and the mixer.
 
 **The oscillators** are a Schmitt trigger and an integrator that chase each other. Between two turns there is nothing to solve, so ours turns between two samples, where the solver would round the moment to one.
 
@@ -76,7 +76,7 @@ By the tests in `plugins/drumr83/src`, the checks in `plugins/drumr83/checks.sh`
 | 15.6 to 19.2 dB | 14.7 to 17.3 dB | 17.2 to 20.3 dB | 16.3 to 20.1 dB | 14.9 to 20.5 dB | 19.6 to 21.1 dB | 21.2 dB |
 
 Loudness is within 0.4 dB everywhere. Most of the rest is timing: the oscillators' periods differ by a fraction of a percent. For the clap two readings are left out, at the trigger and where its window shuts, because it jumps there by 10 V within microseconds.
-Hi-hats, crash and ride, from their converters on and with dice in place of the memory's sounds: ours are 0.3 to 0.7 dB louder, mostly because the sums leave out that the transistor that turns them down loads the converter's 22 Ω (R482, R431). With that taken out, what differs is 30 to 40 dB below the sound. Op-amps are ideal in both.
+Hi-hats, crash and ride, from their converters on and with dice in place of the memory's sounds: ours are 0.3 to 0.7 dB louder, mostly because the sums leave out that the transistor that turns them down loads the converter's 22 Ω (F-1699). With that taken out, what differs is 30 to 40 dB below the sound. Op-amps are ideal in both; real ones would change the crash most, by 13 dB below it (F-1700).
 
 A second netlist, typed by another reader of the notes, agrees on every part and on loudness within 0.25 dB. At other knob positions it puts the high tom's difference at 10.6 dB, nearly all of it timing. The transistors' forward gain is 210 in the solver and 300 in ngspice.
 
