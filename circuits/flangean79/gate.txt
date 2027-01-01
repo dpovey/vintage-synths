@@ -1,0 +1,23 @@
+# THRESHOLD of an A/DA Flanger: what opens the way for the delayed sound while something plays. Drawing and names as in sound.txt.
+supply ic-supply 15
+supply half 7.5
+input first FIRST
+output gate GATE
+
+C16 capacitor 0.1u first detect
+R29 resistor 68k detect half
+# 130 to 13000 times as loud, had it the speed for that
+IC3A chip LM324 detect loud-minus loud ic-supply
+R28 resistor 1.3M loud-minus loud
+R27 resistor 100 loud-minus threshold
+P2 pot 10kB threshold threshold-end falls
+C15 capacitor 4.7u threshold-end ground
+# the same upside down, and two diodes that take the lower of both
+R30 resistor 100k loud over-minus
+R31 resistor 100k over-minus over
+IC3B chip LM324 half over-minus over ic-supply
+D5 diode 1N914 lower loud
+D6 diode 1N914 lower over
+R32 resistor 22k lower half
+R33 resistor 22k lower gate
+C17 capacitor 2.2u gate ground

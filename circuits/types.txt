@@ -119,3 +119,14 @@ diode VTL5C3-2 is=4.8e-18 slope=1.7
 # Echo-Bo81's. The transistors by their usual numbers, with a gain of 300 from the middle of the rank GR, 200 to 400
 npn 2SC732TM is=1e-14 gain=300 reverse=4
 diode 1S2473 is=2.5e-9 slope=1.75
+
+# Flange-An79. The op-amps by their data sheets; how far their outputs go on 15 V is read off figures for other supplies. The 2N4393 is a middling one of its sheet, which has 5 to 30 mA and 0.5 to 3 V.
+# The chip's other numbers are in crates/synth-dsp/src/bucket.rs. The CD4007's transistor isn't open by itself: `opens` are the volts that it takes, and it then conducts `amperes` for each volt squared, halved.
+# They fit the sheet's 6.8 mA; the clock's two trimmers take up most of what another one would change
+chip RC3403 hertz=1e6 rising=0.6e6 falling=0.6e6 bottom=1 top=1.5 output=75 most=20e-3 input=1e6 gain=2e5
+chip LM324 hertz=1e6 rising=0.5e6 falling=0.5e6 bottom=0.6 top=1.5 output=100 most=20e-3 input=1e6 gain=1e5
+chip MC1458 hertz=1e6 rising=0.5e6 falling=0.5e6 bottom=1 top=1 output=75 most=20e-3 input=1e6 gain=2e5
+n-channel 2N4393 amperes=10e-3 shut=1.5
+p-channel CD4007 opens=1.5 amperes=0.4e-3
+inverter CD4047 high=15 up=7.5 down=7.5
+delay-line MN3010 stages=512
