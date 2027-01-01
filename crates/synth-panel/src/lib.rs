@@ -422,7 +422,7 @@ pub const WEDGE: Style = Style {
 };
 /// A pedal in a folded steel box on a dark floor, seen from above, for a panel of any size: the section's accent is its paint and its size the box, whose jacks are at
 /// its sides. The plug-in's name is printed in the middle of it. Up to four `Knob`s at the top, or a `Rotary` with a mark for each position, a `Switch` with two positions that slides, and a `Button` that is the foot switch, with a lamp.
-/// A `Section::light` is as bright as the first reading, and has the section's title under it.
+/// A `Section::light` is as bright as the first reading, and has the section's title under it. A `Section::block` is a light plate, and what stands on it is printed in black.
 pub const STOMP: Style = Style { look: Look::Stomp, ..WEDGE };
 /// A wide black pedal with a white frame on the same floor, for a panel of any size: the first section is the box, whose accent is the colour of one of the two fields
 /// beside its `Button`, the foot switch. In the white column at its right, 113 from the box's right edge, are `Knob`s and a `Slide` with two positions. The second section is a row below the box,
