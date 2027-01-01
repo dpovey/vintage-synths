@@ -139,7 +139,7 @@ fn the_oscillator_is_the_one_that_ngspice_has() {
         for (ohms, hz, ends) in speeds {
             let (got, ours) = turn(rate, ohms);
             println!("{ohms} ohms: {got:.4} Hz and {ours:.4?}; ngspice {hz} and {ends:?}");
-            assert!((got / hz - 1.0).abs() < 0.005 && ours.iter().zip(ends).all(|(a, b)| (a - b).abs() < 0.01));
+            assert!((got / hz - 1.0).abs() < 0.005 && ours.iter().zip(ends).all(|(a, b)| (a - b).abs() < 0.004));
         }
     }
 }

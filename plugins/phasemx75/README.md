@@ -21,7 +21,7 @@ Not tried in Logic yet.
 
 ## What differs from the original
 
-The sound and the sweep both come from the original's circuit, calculated part by part. Units differ from each other: their transistors vary, and a small trimmer inside sets how low the sweep goes. We set both by recordings of one real pedal, built in 1980, from [EGFxSet](https://egfxset.github.io/) (Pedroza, Meza-de la Rosa, Roman and others, 2022; CC BY 4.0). Eight guitar notes recorded through it differ from ours by 0.6 to 1.7 dB on average; five of the eight set it.
+The sound and the sweep both come from the original's circuit, calculated part by part. Units differ from each other: their transistors vary, and a small trimmer inside sets how low the sweep goes. We set both by recordings of one real pedal, built in 1980, from [EGFxSet](https://egfxset.github.io/) (Pedroza, Meza-de la Rosa, Roman and others, 2022; CC BY 4.0). Eight guitar notes recorded through it differ from ours by 0.6 to 1.6 dB on average; five of the eight set it.
 
 - Those recordings have one speed and no word on how loud the guitar was, so other speeds and the way loud sounds bend rest on the circuit alone.
 - Ours is stereo, with both sides in the same sweep. The original is mono.

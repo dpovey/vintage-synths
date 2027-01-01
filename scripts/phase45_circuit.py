@@ -157,6 +157,8 @@ def tested():
     jobs = [(a, hz, x) for a in where for hz, x in ((200, .3), (1000, .1), (1000, .5), (1000, 1), (3000, 1))]
     print("// the same, hertz and volts in; volts of the first harmonic, and the second to the fifth below it")
     for (a, hz, x), y in zip(jobs, together(lambda a, hz, x: tone(x, hz, wait=.4, turns=6, above=a, ideal=True, first=True), jobs)): print(f"    ({a}, {hz}.0, {float(x)}, [{y[0]:.4f}, {', '.join(f'{z:.1f}' for z in db(y[1:] / y[0]))}]),")
+    print("// 3 V with the gates 0.3 V above what shuts, where the input's chip stops at once: hertz, volts of the first harmonic, and the second and third below it")
+    for hz, y in zip((200, 1000), together(lambda hz: tone(3, hz, wait=.4, turns=6, above=.3, ideal=True, sharp=True), [(200,), (1000,)])): print(f"    ({hz}.0, [{y[0]:.4f}, {', '.join(f'{z:.1f}' for z in db(y[1:3] / y[0]))}]),")
     print("// the pot's ohms, turns a second, and the least and most volts of the capacitor and of the gates")
     speeds = (0, 5e3, 20e3, 100e3, 500e3)
     for s, (hz, c, g, _) in zip(speeds, together(one_turn, [(s,) for s in speeds])): print(f"    ({float(s)}, {hz:.4f}, [{c.min():.3f}, {c.max():.3f}, {g.min():.4f}, {g.max():.4f}]),")

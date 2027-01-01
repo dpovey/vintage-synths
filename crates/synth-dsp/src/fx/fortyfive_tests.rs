@@ -105,6 +105,18 @@ fn it_is_the_circuit_that_ngspice_has() {
     }
 }
 
+/// At 3 V the input's chip stops: ngspice has one there that is as fast as a TL072 and stops at once, 1 V from either end. With 1.5 V the first harmonic is 10 and 23 % smaller.
+#[test]
+fn the_input_stops_where_a_tl072_does() {
+    for (hz, theirs) in [(200.0, [3.4224, -24.4, -27.3]), (1000.0, [0.9555, -19.2, -12.0])] {
+        let mut path = standing(0.3, 4.0 * RATE);
+        let y: [f64; 3] = bench::harmonics(4.0 * RATE, hz, 3.0, 1.0, |x| path.process([x; 2])[0]);
+        let ours = [y[0], db(y[1] / y[0]), db(y[2] / y[0])];
+        println!("{hz} Hz, 3 V: {ours:.4?}, ngspice {theirs:?}");
+        assert!((ours[0] / theirs[0] - 1.0).abs() < 0.03 && (1..3).all(|k| (ours[k] - theirs[k]).abs() < 1.0) && path.troubles()[1] == 0);
+    }
+}
+
 /// One turn at so many ohms, once it is settled: turns a second, the least and most volts of the capacitor and of the gates.
 fn turn(rate: f64, ohms: f64) -> (f64, [f64; 4]) {
     let mut o = oscillator(rate, 1.0);
@@ -129,7 +141,7 @@ fn the_oscillator_is_the_one_that_ngspice_has() {
         for (ohms, hz, ends) in SPEEDS {
             let (got, ours) = turn(rate, ohms);
             println!("{ohms} ohms: {got:.4} Hz and {ours:.4?}; ngspice {hz} and {ends:?}");
-            assert!((got / hz - 1.0).abs() < 0.005 && ours.iter().zip(ends).all(|(a, b)| (a - b).abs() < 0.01));
+            assert!((got / hz - 1.0).abs() < 0.005 && ours.iter().zip(ends).all(|(a, b)| (a - b).abs() < 0.005));
         }
     }
 }

@@ -22,7 +22,7 @@ The two drawings agree on every value of the sound path and the oscillator. No p
 
 | Part | Values | Ours |
 |---|---|---|
-| Input | 10 nF, 10 k, 470 k to half the supply; a chip that amplifies 1.5 times, by 10 k and 20 k | the circuit; the chip is ideal but for where it stops, 1.5 and 7.5 V |
+| Input | 10 nF, 10 k, 470 k to half the supply; a chip that amplifies 1.5 times, by 10 k and 20 k | the circuit; the chip is ideal but for where it stops, 1 and 8 V |
 | Two stages, both alike | 10 k and 10 k round a chip; 47 nF against a 2N5952 used as a resistor | the circuit, with ideal chips |
 | Beside each transistor | 10 k and 10 k in a row to half the supply, and 10 nF from their middle to the gate | the circuit |
 | Mixer | 10 k from the first chip and 10 k from the last stage, then 47 nF and 150 k | the circuit |
@@ -50,7 +50,7 @@ At the slowest it rises for 55 % of the turn and falls for 45: the 3.9 M to the 
 |---|---|---|---|
 | Half the supply | the redraw's builder: 4.0 V. The Smoothie, built: 3.6 V | 4.0 V | the first has the drawing's 1N5230. The Smoothie's parts list suggests a 1 W type, which falls further short of 4.7 V at half a milliampere. At 3.6 V the sweep is the same once the trimmer is set |
 | How firm that is | not said; the two builders' volts give 0.194 V for each factor e in current | 388 Ω | from those two points |
-| What the transistors conduct | the data sheet: 4 to 8 mA, shut by 1.3 to 3.5 V | 0.41 mA for a volt squared, shut by 2.18 V | [fitted to recordings](#against-recordings-of-a-real-one). With the 2.18 V, which is the Phase 90 transistor's, it makes 1.9 mA with gate and source together, less than the data sheet has; with 3 V it makes 3.7, still a little less |
+| What the transistors conduct | the data sheet: 4 to 8 mA, shut by 1.3 to 3.5 V | 0.41 mA for a volt squared, shut by 2.18 V | [fitted to recordings](#against-recordings-of-a-real-one). With the 2.18 V, which is the Phase 90 transistor's, it makes 1.9 mA with gate and source together, less than half of the data sheet's least; with 3 V it makes 3.7, still a little less |
 | The trimmer | both builders set it by ear, and the Smoothie's until the sweep rises and falls equally long | 0.03 V below what shuts the transistors, at the slowest speed | fitted to the same recordings of one unit of 1980 |
 | Which chips | TL072s, or others that fit | stops of a TL072 at the input and in the oscillator, ideal in the stages | with TL072s everywhere tones up to 1.5 V are no different. It stops 1 V from either end of 9 V: figure 5-44 of [TI's data sheet](https://www.ti.com/lit/ds/symlink/tl072.pdf), with 10 k on it. At ±15 V it is 1.5 |
 
@@ -93,7 +93,7 @@ So the top of the sweep follows the transistors and the bottom stays where the 2
 
 A note is its pickup, string and fret. The three that weren't fitted have only two or three partials each that can be followed, so they are a weak test.
 
-**How sure 0.41 mA is:** each time one note is left out, the others give 0.39 to 0.42. With the 1.21 mA of the Phase 90's transistor the first five are 1.1 to 6.9 dB off. Only the product with the gates' swing can be told: a pedal whose oscillator swings further would have a smaller number, and how far it swings hangs on where its chip stops.
+**How sure 0.41 mA is:** each time one note is left out, the others give 0.39 to 0.42. With the 1.21 mA of the Phase 90's transistor the first five are 1.1 to 6.9 dB off. Only the product with the gates' swing can be told: a pedal whose oscillator swings further would have a smaller number, and how far it swings hangs on where its chip stops. The recordings don't decide that stop: with 1.5 and 7.5 V, a swing of 0.316 V and 0.50 mA, the five notes are as far off, 0.63, 0.67, 0.69, 1.67 and 1.51 dB. So 1 V rests on the chip's data sheet alone, and it takes the transistors a little further from theirs.
 
 **Checked with our own sound:** the same dry notes through the plug-in, read by the same script, give 0.41 mA and 0.030 V, and 0.21 to 0.40 dB off. So the method finds what is there.
 
@@ -140,8 +140,8 @@ All of these are from the drawings alone. `phase45_recording.py --doubts` prints
 
 By the tests in `crates/synth-dsp/src/fx/fortyfive_tests.rs`, `scripts/phase45_circuit.py` and `plugins/phasemx75/checks.sh`:
 
-- **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist typed separately, with the gates 0.02, 0.1 and 0.3 V above what shuts the transistors. At six pitches from 30 Hz to 8 kHz the loudness of a small sound agrees within 0.02 dB. In 15 tones of 0.1 to 1 V the tone agrees within 0.02 %, and harmonics louder than -60 dB within 0.1 dB.
-- **The oscillator against ngspice,** at five settings of the pot, with a chip there that stops at once: its speed within 0.2 %, its volts within 3.3 mV. The knob gives the speed it shows within 0.1 %.
+- **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist typed separately, with the gates 0.02, 0.1 and 0.3 V above what shuts the transistors. At six pitches from 30 Hz to 8 kHz the loudness of a small sound agrees within 0.02 dB. In 15 tones of 0.1 to 1 V the tone agrees within 0.02 %, and harmonics louder than -60 dB within 0.1 dB. At 3 V, where the input's chip stops, two tones agree within 0.7 % and their second and third harmonics within 0.6 dB.
+- **The oscillator against ngspice,** at five settings of the pot, with a chip there that stops at once: its speed within 0.2 %, its volts within 4.1 mV, the gates' within 0.7. The knob gives the speed it shows within 0.1 %.
 - **Folding,** at full scale and 48 kHz: what comes back is 105 dB below a tone of 1.1 kHz, 88 below 3.1 kHz, 79 below 5 kHz and 65 below 9 kHz.
 - **What could throw it off:** noise far over full scale with the knob jumping. Every sample was solved.
 - **Sample rates:** as loud within 0.01 dB at 44.1 to 192 kHz.
