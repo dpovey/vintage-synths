@@ -1,4 +1,4 @@
-# What lights Phase-Mu75's sensors, after Musitronics' Mu-Tron Bi-Phase: phasor A's driver, from the second of ARP's drawings. Phasor B's is the same; the scan cuts off its last two parts, R116 and R132
+# What lights Phase-Mu75's sensors, after Musitronics' Mu-Tron Bi-Phase: phasor A's driver, from the second of ARP's drawings. Phasor B's is the same; the scan cuts off R116 and its trimmer R132, which are taken to be as R100 and R129, and R117, as R101 here, reads 220 at the cut
 input sweep SWEEP
 output cathode CATHODE
 R97 resistor 47k sweep wants

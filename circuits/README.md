@@ -19,7 +19,6 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 |---|---|---|
 | `resistor`, `capacitor`, `coil` | ohms, farads, henries | two |
 | `pot` | ohms and taper, as `500kB`: `A` logarithmic, `B` linear (also without a letter), `C` the reverse of `A` | top, wiper, bottom; or two, if it is wired as a resistor, and then `falls` after them if it gets less as the knob goes up. A trimmer: also `at` and where it stands, 0 to 1 |
-| `sensor` | a light sensor: ohms in the dark | two |
 | `transformer` | type | the first coil's two ends, the second's first end, tap and last end |
 | `diode` | type | anode, cathode |
 | `npn`, `pnp` | type | base, collector, emitter |
@@ -32,6 +31,7 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 | `inverter` | type | input, output |
 | `nand`, `xor` | type | two inputs, output |
 | `switch` | ohms when it is on | two sides, control |
+| `light-sensor` | type; its numbers are in [`lamp.rs`](../crates/synth-dsp/src/lamp.rs), and its LED is a `diode` of its own | two |
 | `contact` | the switch and its position, as `RIM=claves` | two sides |
 | `delay-line` | type | input, two clocks, output |
 

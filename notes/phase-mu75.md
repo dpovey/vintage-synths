@@ -9,9 +9,9 @@ The name: Mu for Musitronics, 75 for 1975. [Its maker](https://mu-tron.com/vinta
 
 | Source | Gives |
 |---|---|
-| ARP Instruments' drawings of its boards, on [Bareille's page](http://m.bareille.free.fr/biphase/the_vintage.htm): 77204 (board 1), a second whose title is cut off (board 2) and 77206, dated 1/11/79 (the supply). "The drawings" | every part with its value, but for the last parts of board 2, which the scan cuts off |
+| ARP Instruments' drawings of its boards, on [Bareille's page](http://m.bareille.free.fr/biphase/the_vintage.htm): 77204 (board 1), a second whose title is cut off (board 2) and 77206, dated 1/11/79 (the supply). "The drawings" | every part with its value, but for two at the bottom of board 2, which the scan cuts off |
 | [The owner's manual](https://mu-tron.com/wp-content/uploads/2017/12/Bi-Phase-Owners-Manual-Complete.pdf) | the controls, 0.1 to 18 Hz, less than 1 dB lost, how loud a sound it takes |
-| [PedalPCB's Duophase](https://www.pedalpcb.com), a clone's parts list | both halves alike; the taper of FEEDBACK |
+| [PedalPCB's Duophase](https://docs.pedalpcb.com/project/DuoPhase.pdf), a clone's parts list | both halves alike; FEEDBACK's 10 k logarithmic pot |
 | [A photo of a unit](https://commons.wikimedia.org/wiki/File:Mu-Tron_Bi-Phase.jpg) on Wikimedia Commons | the panel |
 | [Polyphony, February 1978](https://www.muzines.co.uk/articles/modifying-the-mu-tron-bi-phase/12300), and [the maker's page on its C-100 controller](https://mu-tron.com/vintage-musitronics/mu-tron-c-100-opti-pot-control-pedal/) | the pedal's volts: 0 to 5 and 0 to 10 |
 
@@ -49,7 +49,7 @@ The sound path is [`twofold_circuit.rs`](../crates/synth-dsp/src/fx/twofold_circ
 
 | Question | The sources | Ours | Why |
 |---|---|---|---|
-| The second phasor's LED driver | the scan of board 2 ends above its last parts, R116 and R132 | as the first's: 220 Ω and a 1 k trimmer | the list on the drawing ends with R132; the clone has both alike |
+| The second phasor's LED driver | the scan of board 2 cuts off R116 and the trimmer R132; R117 reads 220 Ω at the cut | 68 k and 1 k, as in phasor A | the list on the drawing ends with R132; the clone has both halves alike |
 | R113, in the second driver | 3.6 k, its twin 3.9 k | 3.9 k | the clone has 3.9 k in both |
 | R2, before the first chip | reads 39 k, its twin 3.9 k | 3.9 k | no difference in the sound: nothing flows there |
 | SHAPE of generator 1 | its two contacts are named the other way round from how they are wired | by the wiring | generator 2 is named as it is wired, and the capacitor that rounds the square is at the contact called SINE |
@@ -67,7 +67,8 @@ The sound path is [`twofold_circuit.rs`](../crates/synth-dsp/src/fx/twofold_circ
   - for how the sounds mix, where both have 12 kΩ on their way, so that the notches are deepest.
 - **The taper of FEEDBACK:** logarithmic, as the clone's.
 - **The 4558s** have no limit to their speed. In ngspice chips of 3 MHz change a phasor's curve by 0.7 dB at most, and of 2 MHz by 1.
-- **Their supply.** Two of the four chips in the generators get 0.6 V less on the upper side, through a diode. That isn't in ours.
+- **Their supply.** Z12, Z13 and Z14, the chips of the two generators, get 0.6 V less on the upper side, through CR6 and CR7. Ours have the same 13.3 V both ways. By the sums, the triangles of the original end 4.5 % sooner on one side.
+- **When the chip that turns the sound back over clips,** with square waves of 10 to 13 V at the jack, its input no longer stays at ground. Ours takes it to stay there, and is then 41 to 49 dB below the sound away from the solver.
 
 ## Decisions
 
@@ -101,6 +102,7 @@ By the tests in `crates/synth-dsp/src/fx/twofold_tests.rs`, `scripts/biphase_cir
 - **A microvolt** more or less at the input changes the output by less than a microvolt.
 - **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples. SHAPE at SQUARE and SYNC are as quick as the light lets them be.
 - **Loudness** with pink noise: 4.3 dB quieter as it starts, as six notches take their share, and 3.8 dB louder with both FEEDBACKs full up. With both foot switches off it changes a sound by less than 1 dB between 30 Hz and 8 kHz.
+- **The light** follows every switch, DEPTH, the pedal and the foot switches within 71 cents of a sum that was written a second time, and goes on in silence.
 - **Tail:** a second after a loud note nothing is left.
 - **Cost:** 3.4 % of one core of an M5 Pro for both phasors in stereo with a guitar or a chord, 4 % for noise at ten times full scale, 0.2 % in silence. Written code isn't needed.
 

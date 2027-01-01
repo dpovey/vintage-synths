@@ -21,6 +21,8 @@ const BESIDE: f64 = 220e3;
 /// The switch that adds a capacitor, in siemens.
 const SHUT: f64 = 1.0 / 10.0;
 const OPEN: f64 = 1e-10;
+/// What stands before the first chip beside GAIN, its capacitor, and the resistor from its output back.
+const FIRST: (f64, f64, f64) = (3.3e3, 4.7e-6, 120e3);
 /// The GAIN and PEAK pots.
 pub(super) const POTS: [f32; 2] = [1e6, 150e3];
 
@@ -39,9 +41,9 @@ fn sound_path() -> (Circuit, [In; 1], [Out; 4], Moved) {
     // the first chip turns the sound round and amplifies it, by the pot from an eighth to 36 times
     let [turned, held, minus, plus, first] = std::array::from_fn(|_| c.node());
     let gain = c.swept(input, turned, 100e3);
-    c.resistor(turned, held, 3.3e3);
-    c.capacitor(held, minus, 4.7e-6);
-    c.resistor(minus, first, 120e3);
+    c.resistor(turned, held, FIRST.0);
+    c.capacitor(held, minus, FIRST.1);
+    c.resistor(minus, first, FIRST.2);
     c.capacitor(minus, first, 10e-12);
     c.resistor(plus, GROUND, 120e3);
     c.capacitor(plus, GROUND, 100e-9);
@@ -170,6 +172,34 @@ const DOWN_V: f32 = 2.0 * BATTERY_V * 120.0 / 300.0;
 const LAMP: Diode = Diode(7.6e-18, 2.0 * 0.02585);
 /// The resistors round the chip that drives it, from the envelope and back from the lamp.
 const ROUND: f32 = 120e3;
+/// The first chip by itself, for the lamp while the effect is off. It holds its input at ground until its output is at the rail; that it takes time matters to no envelope.
+#[derive(Clone, Copy)]
+pub(super) struct First {
+    /// On its capacitor, left and right.
+    held: [f32; 2],
+    /// Of a sample, by the capacitor.
+    step: f32,
+}
+impl First {
+    pub(super) fn new(sample_rate: f32) -> Self {
+        Self { held: [0.0; 2], step: 1.0 / (sample_rate * FIRST.1 as f32) }
+    }
+    /// Volts at the jack and ohms of GAIN; what it gives.
+    #[inline]
+    pub(super) fn next(&mut self, volts: [f32; 2], gain: f32) -> [f32; 2] {
+        let (before, back) = (gain + FIRST.0 as f32, FIRST.2 as f32);
+        std::array::from_fn(|l| {
+            let over = volts[l] - self.held[l];
+            let y = (-over * back / before).clamp(-RAIL_V, RAIL_V);
+            self.held[l] += self.step * (over - y) / (before + back);
+            y
+        })
+    }
+    pub(super) fn clear(&mut self) {
+        self.held = [0.0; 2];
+    }
+}
+
 /// The envelope follower, what drives the lamp, and a sensor. Both sensors are taken to be alike.
 #[derive(Clone)]
 pub(super) struct Mover {
@@ -236,5 +266,8 @@ impl Mover {
     /// Of the envelope; milliamperes in the lamp; kiloohms of a sensor.
     pub(super) fn shows(&self) -> [f32; 3] {
         [self.follower.volts(), self.amperes * 1e3, self.sensor.ohms() * 1e-3]
+    }
+    pub(super) fn siemens(&self) -> f32 {
+        1.0 / self.sensor.ohms()
     }
 }

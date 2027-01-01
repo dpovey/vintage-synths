@@ -23,54 +23,54 @@ C5 capacitor 3.3n back ground
 R6 resistor 4.7k back ground
 R7 resistor 6.2k back feedback-wiper
 
-# six stages that turn the phase. The PM3s are the six light sensors round one LED: what they are in the dark
+# six stages that turn the phase. The PM3s are the six light sensors round one LED. The drawing gives no type: P873-13 is an assumption
 R8 resistor 4.7k stage0 minus1
 R9 resistor 4.7k minus1 stage1
 C6 capacitor 6.8n stage0 plus1
 R10 resistor 220k plus1 ground
-PM3A sensor 10M plus1 ground
+PM3A light-sensor P873-13 plus1 ground
 Z1A op-amp 3M plus1 minus1 stage1
 R11 resistor 4.7k stage1 minus2
 R12 resistor 4.7k minus2 stage2
 C7 capacitor 6.8n stage1 plus2
 R13 resistor 220k plus2 ground
-PM3B sensor 10M plus2 ground
+PM3B light-sensor P873-13 plus2 ground
 Z1B op-amp 3M plus2 minus2 stage2
 R14 resistor 4.7k stage2 minus3
 R15 resistor 4.7k minus3 stage3
 C8 capacitor 6.8n stage2 plus3
 R16 resistor 220k plus3 ground
-PM3C sensor 10M plus3 ground
+PM3C light-sensor P873-13 plus3 ground
 Z2A op-amp 3M plus3 minus3 stage3
 R17 resistor 4.7k stage3 minus4
 R18 resistor 4.7k minus4 stage4
 C9 capacitor 6.8n stage3 plus4
 R19 resistor 220k plus4 ground
-PM3D sensor 10M plus4 ground
+PM3D light-sensor P873-13 plus4 ground
 Z2B op-amp 3M plus4 minus4 stage4
 R20 resistor 4.7k stage4 minus5
 R21 resistor 4.7k minus5 stage5
 C10 capacitor 6.8n stage4 plus5
 R22 resistor 220k plus5 ground
-PM3E sensor 10M plus5 ground
+PM3E light-sensor P873-13 plus5 ground
 Z3A op-amp 3M plus5 minus5 stage5
 R23 resistor 4.7k stage5 minus6
 R24 resistor 4.7k minus6 stage6
 C11 capacitor 6.8n stage5 plus6
 R25 resistor 220k plus6 ground
-PM3F sensor 10M plus6 ground
+PM3F light-sensor P873-13 plus6 ground
 Z3B op-amp 3M plus6 minus6 stage6
 C12 capacitor 470n stage6 turned
 
 # the FEEDBACK pot. The drawing doesn't give its taper; PedalPCB's clone has a logarithmic one
 R133 pot 10kA turned feedback-wiper ground
 
-# turned over again, and mixed with the sound as it came. PM1 is the light sensor by which the foot switch lets this side through: what it is in the dark
+# turned over again, and mixed with the sound as it came. PM1 is the light sensor by which the foot switch lets this side through
 R26 resistor 4.7k turned minus-wet
 R27 resistor 4.7k minus-wet wet
 C13 capacitor 1n minus-wet wet
 Z9B op-amp 3M ground minus-wet wet
-PM1 sensor 10M wet lit
+PM1 light-sensor P873-13 wet lit printed P873-12
 # the LED that lights it, while the foot switch has its other end at ground
 R30 resistor 2.7k foot-switch lamp
 PM1-lamp diode LED:red lamp -15

@@ -29,7 +29,7 @@ fn board(list: &'static str) -> Board {
     for p in l.all() {
         match (p.kind, &p.ends[..]) {
             ("op-amp", _) => l.ideal(&mut b, p.name),
-            ("sensor", &[x, y]) => { l.take(p.name); b.r(x, y, if p.name == "PM1" { 4870.0 } else { 7e3 }) }
+            ("light-sensor", &[x, y]) => { l.take(p.name); b.r(x, y, if p.name == "PM1" { 4870.0 } else { 7e3 }) }
             ("contact", &[x, y]) => { l.take(p.name); b.r(x, y, 1.0) }
             ("pot", &[top, wiper, bottom]) if p.at.is_none() => {
                 l.take(p.name);
@@ -81,7 +81,7 @@ impl Solved {
             match (p.kind, &p.ends[..]) {
                 ("op-amp", _) if !stops => l.ideal(&mut b, p.name),
                 ("op-amp", &[plus, minus, out]) => { l.take(p.name); let [x, y, z] = [plus, minus, out].map(|n| b.at(n)); b.c.op_amp(x, y, z, 30e6, 40e6, RAIL); }
-                ("sensor", &[x, y]) => { l.take(p.name); let w = b.moving(x, y); if p.name == "PM1" { lets = w } else { sensors.push(w) } }
+                ("light-sensor", &[x, y]) => { l.take(p.name); let w = b.moving(x, y); if p.name == "PM1" { lets = w } else { sensors.push(w) } }
                 _ => {}
             }
         }
@@ -429,6 +429,14 @@ fn the_phasors_are_joined_as_the_switch_says() {
         assert!((rms(&l[9600..]) - rms(&x)).abs() < 1.0);
         assert!(if input == 0 { (rms(&r[9600..]) - rms(&x)).abs() < 1.0 } else { most(&r) < 1e-9 });
     }
+    // each foot switch is its own phasor's: side by side, the left is as with both off when A is off, and the right as with both on
+    let side_by_side = |a: f32, b: f32| sides(&with(&[("input_b", 0.0), ("on_a", a), ("on_b", b)]), 1.0, 1.0);
+    let (on, off, a, b) = (side_by_side(1.0, 1.0), side_by_side(0.0, 0.0), side_by_side(1.0, 0.0), side_by_side(0.0, 1.0));
+    assert!(on.0 != off.0 && on.1 != off.1);
+    assert!(a.0 == on.0 && a.1 == off.1 && b.0 == off.0 && b.1 == on.1);
+    // and both sides of a stereo sound go into both
+    let [l, r] = [(1.0, 0.0), (0.0, 1.0)].map(|(l, r)| sides(&with(&[("input_b", 0.0)]), l, r));
+    assert!(l == r && most(&l.0) > 0.01 && most(&l.1) > 0.01);
     // side by side: what A does isn't heard on the right, nor what B does on the left
     for (knob, side) in [("depth_a", 1), ("depth_b", 0)] {
         let [p, q] = [0.2, 1.0].map(|x| sides(&with(&[("input_b", 0.0), (knob, x)]), 1.0, 1.0));
@@ -438,6 +446,115 @@ fn the_phasors_are_joined_as_the_switch_says() {
         let [p, q] = [0.2, 1.0].map(|x| sides(&with(&[("input_b", 1.0), (knob, x)]), 1.0, 1.0));
         assert!(p.0 != q.0 && p.1 != q.1, "{knob}");
         assert!(p.0 == p.1, "the two sides of a sound in the middle stay alike in a row");
+    }
+}
+/// The switch before phasor B glides: no step from one sample to the next is a large part of all that it changes.
+#[test]
+fn the_switch_before_b_glides() {
+    let x = sine(48e3, 82.0, 0.3, 0.6);
+    for (from, to) in [(0.0, 1.0), (1.0, 0.0), (1.0, 2.0), (2.0, 1.0), (0.0, 2.0), (2.0, 0.0)] {
+        let play = |to: f32| {
+            let (mut r, mut all) = (Twofold::new(48e3), [vec![], vec![]]);
+            for (x, input) in [(&x[..14_500], from), (&x[14_500..], to)] {
+                let (mut a, mut b) = (x.to_vec(), x.iter().map(|x| 0.3 * x).collect::<Vec<_>>());
+                r.run(&with(&[("input_b", input), ("depth_a", 0.3)]), &mut a, &mut b);
+                all[0].extend(a);
+                all[1].extend(b);
+            }
+            all
+        };
+        let (turned, still) = (play(to), play(from));
+        for side in 0..2 {
+            let by: Vec<f32> = turned[side].iter().zip(&still[side]).map(|(a, b)| a - b).collect();
+            let step = most(&by.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>()) / most(&by);
+            println!("INPUT B {from} to {to}, side {side}: changes {:.3}, by at most {:.1} % of that in a sample", most(&by), 100.0 * step);
+            assert!(step < 0.05);
+        }
+    }
+}
+/// What the knobs should mean for what moves the light: typed here again, not read from `twofold`.
+struct Means { s: Switches, h: Hands, on: [bool; 2] }
+fn means(rate_by_foot: bool, square: bool, a_by_foot: bool, b_by: usize, reversed: bool, depth: [f64; 2], foot: f64, on: [bool; 2]) -> Means {
+    Means { s: Switches { rate_by_foot, square: [square, false], a_by_foot, b_by, reversed }, h: Hands { hertz: [3.0, 1.1], depth, foot }, on }
+}
+/// The sensors follow the knobs as a sum of its own has them, worked out with every sample: hands that glide at 16 Hz, the volts at the drivers, the LED's current and each sensor's own way there.
+#[test]
+fn the_light_goes_where_the_knobs_send_it() {
+    let still = [0.5, 0.7];
+    let both = [true; 2];
+    let knobs: [[f32; 10]; 8] = [
+        // rate_by, shape_1, sweep_a, sweep_b, sync, depth_a, depth_b, pedal, on_a, on_b
+        [0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.7, 0.0, 1.0, 1.0],
+        [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0],
+        [0.0, 1.0, 0.0, 1.0, 1.0, 0.5, 0.7, 0.0, 0.0, 1.0],
+        [0.0, 0.0, 1.0, 0.0, 1.0, 0.5, 0.7, 1.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0, 2.0, 0.0, 0.5, 0.7, 0.1, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 2.0, 1.0, 0.5, 0.7, 0.9, 1.0, 1.0],
+        [1.0, 0.0, 0.0, 1.0, 0.0, 0.5, 0.7, 0.9, 1.0, 1.0],
+        [1.0, 1.0, 0.0, 0.0, 1.0, 0.5, 0.7, 0.3, 1.0, 1.0],
+    ];
+    let meant = [
+        means(false, false, false, 0, false, still, 0.0, both),
+        means(false, false, false, 0, false, [1.0, 0.0], 0.0, both),
+        means(false, true, false, 1, true, still, 0.0, [false, true]),
+        means(false, false, true, 0, true, still, 1.0, [true, false]),
+        means(false, false, true, 2, false, still, 0.1, [false; 2]),
+        means(false, false, true, 2, true, still, 0.9, both),
+        means(true, false, false, 1, false, still, 0.9, both),
+        means(true, true, false, 0, true, still, 0.3, both),
+    ];
+    let d = Drawn::get();
+    let (mut r, mut sweep) = (Twofold::new(48e3), Sweep::new(48e3));
+    let mut h = meant[0].h;
+    let mut cells = sweep.clone().driven(&meant[0].s, &h).map(|v| Coupled::steady(d.amperes(v)));
+    // the foot switch's LED by ngspice's sort of sum: 15 V less 1.763 over 2.7 k
+    let foot = |on: bool| if on { 4.903e-3 } else { 0.0 };
+    let mut feet = meant[0].on.map(|on| Coupled::steady(foot(on)));
+    let (glide, mut far) = (1.0 - (-TAU * 16.0 / 48e3).exp(), false);
+    for (row, (k, m)) in knobs.iter().zip(&meant).enumerate() {
+        let names = ["rate_by", "shape_1", "sweep_a", "sweep_b", "sync", "depth_a", "depth_b", "pedal", "on_a", "on_b"];
+        let mut v: Vec<(&str, f32)> = names.into_iter().zip(*k).collect();
+        v.extend([("rate_1", 3.0), ("rate_2", 1.1)]);
+        let v = with(&v);
+        let mut off = [0.0f64; 4];
+        for _ in 0..4000 {
+            both_sides_of_nothing(&mut r, &v);
+            for _ in 0..8 {
+                for (x, to) in h.depth.iter_mut().zip(m.h.depth) { *x += (to - *x) * glide }
+                h.foot += (m.h.foot - h.foot) * glide;
+                let volts = sweep.driven(&m.s, &h);
+                for (c, v) in cells.iter_mut().zip(volts) { c.step(d.amperes(v), 1.0 / 48e3) }
+                for (c, on) in feet.iter_mut().zip(m.on) { c.step(foot(on), 1.0 / 48e3) }
+            }
+            for (i, c) in cells.iter().chain(&feet).enumerate() {
+                let way = |siemens: f64| 1200.0 * (siemens + 1.0 / 220e3).log2();
+                off[i] = off[i].max((way(r.light[i]) - way(1.0 / c.ohms() as f64)).abs());
+            }
+        }
+        println!("row {row}: at most {off:.0?} cents apart");
+        // at the edges of a quick square, ours takes larger steps
+        far |= off.iter().any(|x| *x > if row == 7 { 100.0 } else { 30.0 });
+    }
+    assert!(!far);
+}
+fn both_sides_of_nothing(r: &mut Twofold, v: &[f32; KNOBS]) { r.run(v, &mut [0.0; 8], &mut [0.0; 8]) }
+/// While nothing sounds, the sweep goes on.
+#[test]
+fn the_sweep_goes_on_in_silence() {
+    let v = with(&[("rate_1", 1.3), ("sweep_b", 1.0), ("rate_2", 0.7)]);
+    for seconds in [0.1, 0.77, 1.7, 3.1] {
+        let after = |rests: bool| {
+            let mut r = Twofold::new(48e3);
+            through(&mut r, &v, &sine(48e3, 440.0, 0.3, 0.5));
+            let n = (seconds * 48e3) as usize;
+            if rests { r.rest(&v, n); r.wake() } else { through(&mut r, &v, &vec![0.0; n]); }
+            through(&mut r, &v, &sine(48e3, 440.0, 0.3, 0.02));
+            r.light
+        };
+        let (a, b) = (after(false), after(true));
+        let off = a.iter().zip(b).fold(0.0f64, |m, (a, b)| m.max(1200.0 * (a / b).log2().abs()));
+        println!("{seconds} s of silence: the sensors at most {off:.1} cents from where they are without a rest");
+        assert!(off < 30.0);
     }
 }
 /// What a host's meters show.
