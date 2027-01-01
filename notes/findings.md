@@ -15,6 +15,21 @@ Names: findings of 29 December 2026 and before use the plug-ins' earlier names, 
   latency and passes the offline host. Evidence: `crates/synth-plugin/src/outboard.rs`,
   `scripts/check.sh` (`chorusr82`). It passes auval, with a warning that the wrapper accepts MIDI though an `aufx` takes none.
   Affects: a vocoder and a flanger. Not tried in Logic.
+- **F-2024** (2027-01-02, measured) Four drum machines on main at 9a365dad needed more stack to open than a thread on macOS has unless its maker asks for more, 512 kB, and ended the host there. The three stages that `synth_dsp::stepped` solves a machine in lay side by side in the
+  plug-in, tens of kilobytes each, and were moved over the stack several times as it was made. Each now has memory of its own. In kB, of a release build on Apple silicon, as CLAP: to make it / to start it at a rate or load a state / its first block of a bounce.
+
+  | | Before | After |
+  |---|---|---|
+  | Drum-R80 | 907 / 469 / 263 | 298 / 225 / 263 |
+  | Drum-R78 | 824 / 446 / 213 | 244 / 213 / 212 |
+  | Drum-K66 | 801 / 458 / 248 | 279 / 249 / 248 |
+  | Drum-R83 | 639 / 367 / 127 | 164 / 129 / 127 |
+  | Drum-K79 | 312 / 169 / 83 | 119 / 73 / 83 |
+  | Bass-R81 | 142 / 73 / 37 | 74 / 39 / 37 |
+
+  All six play the same bits as before, live at 48 and 44.1 kHz and in a bounce. Of the other plug-ins Desk-E71 needs the most, 226, and Sample-F83 198. As VST3 or Audio Unit each takes at most 2 kB more than as CLAP. All 63, with the three Inserts, run on 512 kB in all three formats.
+  For Intel, under Rosetta, Drum-R80 needs 293, Drum-K66 277 and Drum-R78 245. 0.3.0, the last release, has no `Stepped` yet, and its Drum-R80 needs 126. Not measured: Windows; a panel that opens; a host's own share.
+  Evidence: `scripts/release/small-stack.sh`. Affects: every plug-in with `Stepped`. Each one's tests now open it on a small stack too (`check_stack`), and what is large in an engine belongs in a `Box`.
 
 ## Circuit solver
 
