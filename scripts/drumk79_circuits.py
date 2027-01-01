@@ -252,7 +252,7 @@ def claves(secs=0.08,level=1.0,low=0.06,r83=68e3,dio=(2.5e-9,1.75),off=1.0,**k):
     return n.run(secs,['o','o2','s','mix'],H)
 # legs of 240 and 196 ohms
 TRIMS=(.70,.48)
-def drum(secs=0.7,level=1.0,low=0.06,high=False,conga=False,trim=0.5,hiss=1.0,seed=1,slap=.22e-6,br=4.0,**k):
+def drum(secs=0.7,level=1.0,low=0.06,high=False,conga=False,trim=0.5,hiss=1.0,seed=1,slap=.22e-6,br=4.0,vr10=3.7e3,**k):
     n=Net(); n.v('v1',15.0); n.r('v1','v10',2.2e3); n.c('v10','0',10e-6); n.r('v10','x',4.7e3); n.r('x','0',10e3); rom(n,'in',low)
     n.c('in','a',.01e-6); n.r('a','0',1e6); n.d('l','a'); n.r('l','0',100e3); n.c('l','c',1e-6); n.r('c','+',47e3)
     n.r('v10','+',4.7e3); n.r('+','0',10e3); c=(.056 if high else .068)*1e-6
@@ -262,7 +262,7 @@ def drum(secs=0.7,level=1.0,low=0.06,high=False,conga=False,trim=0.5,hiss=1.0,se
     # The switches are labelled the other way round, closed for toms. All four recorded drums fit only as it is here (notes/drumk79.md)
     n.r('l','l2',680e3 if high else 330e3); n.c('l2','j',.01e-6); n.r('o','o3',1e6 if high else 430e3); n.c('o3','j',.01e-6)
     if conga:
-        n.v('p',pink(secs,hiss,seed)); n.r('p','pk',2.2e3); n.r('pk','0',1.5e3)
+        n.v('p',pink(secs,hiss,seed)); n.r('p','pk',2.2e3+vr10); n.r('pk','0',1.5e3)
         n.r('in','sw',300.0); n.c('sw','t',.15e-6); n.r('t','0',470e3); n.d('N','t'); n.c('N','0',slap); n.r('N','0',2.2e6); n.r('N','q',1e6)
         n.q('pk','q','em',br=br); n.r('em','0',100e3); n.c('em','j',1e-6)
     n.v('v5',15.0); n.r('v5','p5',10e3); n.r('p5','0',10e3); n.amp('p5','j','s',**k); n.r('j','s',330e3)
@@ -339,11 +339,11 @@ def lines(x, sr, a, b, n=6):
 def to48(x):
     y=x[-1].astype(np.float64); y=y-y[:900].mean(); return resample_poly(decimate(y,5,ftype='fir'),6,25)
 # Choices that the drawing leaves open; notes/drumk79.md says where they come from.
-WHITE,PINK,CLAVES=.6,.3,1.05
+WHITE,CLAVES=.6,1.05
 # What the plug-in has otherwise than drawn.
-OURS=dict(hz=UNIT[:6]+PRINTED[6:],hiss=.12,conga=dict(slap=.264e-6,br=12.0),cymbal=dict(cs=(.0177e-6,.0585e-6),low=23e3))
+OURS=dict(hz=UNIT[:6]+PRINTED[6:],conga=dict(br=12.0,vr10=12e3),cymbal=dict(cs=(.0177e-6,.0585e-6),low=23e3))
 def drums(hz,seed,ours=False):
-    c=dict(hz=hz,seed=seed+2); g=dict(conga=True,hiss=OURS['hiss'] if ours else PINK,seed=seed,**(OURS['conga'] if ours else {})); y=OURS['cymbal'] if ours else {}
+    c=dict(hz=hz,seed=seed+2); g=dict(conga=True,hiss=WHITE,seed=seed,**(OURS['conga'] if ours else {})); y=OURS['cymbal'] if ours else {}
     return {'bass':bass,'snare':lambda:snare(hiss=WHITE,seed=seed),'snare_body':lambda:snare(hiss=0),'rim':rim,'claves':lambda:claves(off=CLAVES),
         'tom_low':lambda:drum(trim=TRIMS[0]),'tom_high':lambda:drum(high=True,trim=TRIMS[1]),
         'conga_low':lambda:drum(trim=TRIMS[0],**g),'conga_high':lambda:drum(high=True,trim=TRIMS[1],**g),

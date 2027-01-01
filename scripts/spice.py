@@ -3,7 +3,7 @@ how it is used. Needs `ngspice` on the path (brew install ngspice).
 
 A netlist is a string without a control part. `ours` gets the one that the solver plays from a test, and `compare` puts it beside the one that was typed from the drawing.
 """
-import collections, dataclasses, math, os, pathlib, re, subprocess, sys, tempfile
+import collections, dataclasses, math, os, pathlib, re, signal, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from cores import AT_ONCE   # for those who import this
@@ -18,8 +18,8 @@ def run(net, control, columns):
         d = pathlib.Path(d)
         (d / "a.cir").write_text(f"{net}\n.control\nset wr_singlescale\n{control}\nwrdata out.data {columns}\nquit\n.endc\n.end\n")
         done = subprocess.run(["sh", "-c", f"ulimit -t {SECONDS}; exec ngspice -b a.cir"], cwd=d, capture_output=True, text=True)
-        # 24 is SIGXCPU, and a shell that waited for it says 128 more
-        if done.returncode in (-24, 152): sys.exit(f"ngspice was stopped after {SECONDS} s of processor time: {net.splitlines()[0]}, {control}")
+        # which signal stops it depends on the system
+        if done.returncode in (-signal.SIGXCPU, -signal.SIGKILL): sys.exit(f"ngspice was stopped by signal {-done.returncode}: its limit is {SECONDS} s of processor time (spice.SECONDS)\n{net[:200]}")
         try: return np.loadtxt(d / "out.data", ndmin=2)
         except (OSError, ValueError): sys.exit(done.stdout[-3000:] + done.stderr[-2000:])
 
@@ -37,7 +37,7 @@ def ours(package, test, where="--lib"):
     """The netlist that a Rust test hands over with `synth_dsp::bench::hand_over`, as the source is now."""
     with tempfile.TemporaryDirectory() as d:
         file = pathlib.Path(d) / "ours.cir"
-        done = subprocess.run(["cargo", "test", "-q", "--release", "-p", package, where, "--", "--exact", test], cwd=ROOT, env=os.environ | {"NETLIST": str(file)}, capture_output=True, text=True)
+        done = subprocess.run(["cargo", "test", "-q", "-p", package, where, "--", "--exact", test], cwd=ROOT, env=os.environ | {"NETLIST": str(file)}, capture_output=True, text=True)
         if not file.exists(): sys.exit(f"no netlist from {package} {test}\n{done.stdout[-1500:]}{done.stderr[-1500:]}")
         return file.read_text()
 
@@ -177,7 +177,7 @@ def played(unit, jobs):
             lines = [repr(float(rate)), *(f"{name} {' '.join(repr(float(v)) for v in np.atleast_1d(value))}" for name, value in knobs.items())]
             (d / f"{i}.job").write_text("\n".join(lines) + "\n")
             np.asarray(x, "<f8").tofile(d / f"{i}.in")
-        done = subprocess.run(["cargo", "test", "-q", "--release", "-p", package, "--lib", "--", "--exact", test], cwd=ROOT, env=os.environ | {"PLAY": str(d)}, capture_output=True, text=True)
+        done = subprocess.run(["cargo", "test", "-q", "-p", package, "--lib", "--", "--exact", test], cwd=ROOT, env=os.environ | {"PLAY": str(d)}, capture_output=True, text=True)
         missing = [i for i in range(len(jobs)) if not (d / f"{i}.out").exists()]
         if done.returncode or missing: sys.exit(f"{package} {test} didn't play\n{done.stdout[-1500:]}{done.stderr[-1500:]}")
         out = [np.fromfile(d / f"{i}.out", "<f8") for i in range(len(jobs))]

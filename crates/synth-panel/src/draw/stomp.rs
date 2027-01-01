@@ -5,17 +5,18 @@ use super::{*, wedge::{SWITCH, cable, switch}};
 const KNOB: f32 = 30.0;
 /// The part of the box that faces up, between the edges where the steel is folded down.
 const FOLD: f32 = 12.0;
-/// A slide switch of two, in its slot.
-const SLIDE: Vec2 = vec2(44.0, 18.0);
+/// The slot that a small switch slides in.
+const SLOT: Vec2 = vec2(38.0, 14.0);
 
 pub fn reach(k: Kind) -> Vec2 {
     match k {
         Kind::Button => Vec2::splat(2.0 * SWITCH + 6.0),
-        Kind::Switch(_) => SLIDE + vec2(8.0, 8.0),
+        Kind::Switch(_) => SLOT + vec2(12.0, 10.0),
         _ => Vec2::splat(2.0 * KNOB + 8.0),
     }
 }
-/// A switch goes to the side that is clicked.
+
+/// The side of a small switch that was pushed.
 pub(crate) fn pointed(c: &Placed, at: Pos2) -> Option<f32> {
     matches!(c.kind, Kind::Switch(_)).then_some(if at.x < c.rect.center().x { 0.0 } else { 1.0 })
 }
@@ -55,15 +56,16 @@ fn knob(p: &Pen, m: Pos2, v: f32, marks: usize, hot: bool, print: Color32) {
     p.line(m + d * 5.0, m + d * (KNOB - 1.0), 3.0, Color32::from_gray(0xf4));
 }
 
+/// A slide switch with a name at either end.
 fn slide(p: &Pen, m: Pos2, names: &[&str], right: bool, hot: bool) {
-    let g = |x: u8| Color32::from_gray(x + if hot { 16 } else { 0 });
-    let slot = Rect::from_center_size(m, SLIDE);
-    p.fill(slot.expand(1.5), 3.0, Color32::from_gray(0x8c));
-    p.fill(slot, 2.0, Color32::from_gray(0x0a));
-    let cap = Rect::from_center_size(m + vec2(if right { 11.0 } else { -11.0 }, 0.0), vec2(20.0, 15.0));
-    p.grad(cap, &[(0.0, g(0x5c)), (0.2, g(0x3c)), (1.0, g(0x1e))]);
-    for d in [-4.0, 0.0, 4.0] { p.line(cap.center() + vec2(d, -5.0), cap.center() + vec2(d, 5.0), 1.2, shade(150)) }
-    for (name, x, align) in [(names[0], -32.0, Align2::RIGHT_CENTER), (names[1], 32.0, Align2::LEFT_CENTER)] { p.thin(m + vec2(x, 0.0), align, name, 12.0, true) }
+    let slot = Rect::from_center_size(m, SLOT);
+    p.fill(slot.expand(2.0), 3.0, Color32::from_gray(0x86));
+    p.fill(slot, 2.0, Color32::from_gray(0x10));
+    let knob = Rect::from_center_size(m + vec2(if right { 9.0 } else { -9.0 }, 0.0), vec2(18.0, 12.0));
+    p.fill(knob, 2.0, Color32::from_gray(if hot { 0xf0 } else { 0xd6 }));
+    for x in [-4.0, 0.0, 4.0] { p.line(knob.center() + vec2(x, -4.0), knob.center() + vec2(x, 4.0), 1.0, Color32::from_gray(0x70)) }
+    let side = 0.5 * SLOT.x + 12.0;
+    for (name, x, align, on) in [(names[0], -side, Align2::RIGHT_CENTER, !right), (names[1], side, Align2::LEFT_CENTER, right)] { p.thin(m + vec2(x, 0.0), align, name, 12.0, on) }
 }
 
 pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {

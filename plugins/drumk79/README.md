@@ -11,7 +11,7 @@ and the rhythms are our own, not Korg's.
 
 1. Press one of the sixteen buttons.
 2. A, B and C choose between its three rhythms. Their names are printed above or below the button in the same colour.
-3. START/STOP, or hold C0 (24) on a keyboard. The light above TEMPO blinks while it runs.
+3. START/STOP, or hold C0 (24) on a keyboard. The light above TEMPO blinks while it runs. About 0.12 s after a stop, what the rhythm struck falls silent, as on the original; drums played by keys ring on.
 
 | Control | What it does |
 |---|---|

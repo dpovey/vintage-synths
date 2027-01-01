@@ -1,0 +1,18 @@
+{
+ "drawings": "Korg, <a href=\"https://archive.org/details/47904227-korg-kr-55-schematics\">circuit diagrams of the KR-55</a>: the logic board KLM-198 and the sound board. We name a sheet by its title.",
+ "manual": "Keio Electronic Laboratory, <cite>Korg Rhythm 55 (KR-55) Owner’s Manual</cite>.",
+ "cherry": "Cherry Audio, <a href=\"https://docs.cherryaudio.com/cherry-audio/instruments/kr-55c/getting-started\">manual of the KR-55C</a>, a software version of the KR-55.",
+ "musicradar": "<a href=\"https://www.musicradar.com/music-tech/cherry-audio-steps-out-with-an-emulation-of-two-underrated-80s-korg-drum-machines-used-by-joe-jackson-and-depeche-mode\">On Cherry Audio’s KR-55C</a>, MusicRadar.",
+ "blackwing": "<a href=\"https://www.musicradar.com/artists/depeche-mode-get-enough-repub-synth-week\">On Depeche Mode’s “Just Can’t Get Enough”</a>, MusicRadar.",
+ "bonedo": "<a href=\"https://www.bonedo.de/artikel/vintage-drum-machine-korg-kr-55-rhythm-55\">“Vintage Drum Machine: Korg KR-55 Rhythm 55”</a>, Bonedo, in German.",
+ "vse": "<a href=\"https://www.vintagesynth.com/korg/rhythm-55-kr-55\">“Korg Rhythm 55 (KR-55)”</a>, Vintage Synth Explorer.",
+ "polynominal": "<a href=\"https://www.polynominal.com/site/studio/gear/drum/korg_kr55b/index.html\">“Korg Rhythm KR-55 / KR-55b”</a>, Polynominal.",
+ "minipops": "<a href=\"https://en.wikipedia.org/wiki/Korg_Mini_Pops\">“Korg Mini Pops”</a>, Wikipedia, read 1 January 2027.",
+ "steppin": "<a href=\"https://en.wikipedia.org/wiki/Steppin%27_Out_(Joe_Jackson_song)\">“Steppin’ Out”</a>, Wikipedia, read 1 January 2027.",
+ "equinoxe": "<a href=\"https://en.wikipedia.org/wiki/Equinoxe\">“Equinoxe”</a>, Wikipedia, read 1 January 2027.",
+ "magnetic": "<a href=\"https://en.wikipedia.org/wiki/Les_Chants_Magn%C3%A9tiques\">“Les Chants Magnétiques”</a>, Wikipedia, read 1 January 2027.",
+ "findings": "Vintage Synths, <a href=\"https://github.com/dpovey/vintage-synths/blob/main/notes/findings.md#drum-k79-based-on-the-korg-kr-55\">findings on Drum-K79</a>. The numbers F-… are those of single findings.",
+ "bench": "This page’s own calculation, from the drawings above. Every such number is worked out again when the page is built.",
+ "jarre": "<a href=\"https://www.electricityclub.co.uk/globe-trotter-the-legacy-of-jean-michel-jarre/\">“Globe Trotter: The Legacy Of Jean-Michel Jarre”</a>, Electricity Club, 24 August 2026.",
+ "enough": "<a href=\"https://en.wikipedia.org/wiki/Just_Can%27t_Get_Enough_(Depeche_Mode_song)\">“Just Can’t Get Enough”</a>, Wikipedia, read 1 January 2027, for the credits."
+}

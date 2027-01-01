@@ -3,6 +3,7 @@ pub mod banded;
 pub mod bench;
 pub mod cabinet;
 mod cables;
+pub mod compact;
 pub mod console;
 pub mod reels;
 pub mod diagram;
@@ -87,6 +88,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Sparse(_) => sparse::TRAVEL,
         Look::Studio(_) => studio::TRAVEL,
         Look::Table => table::TRAVEL,
+        Look::Compact => compact::TRAVEL,
         Look::Monitor(_) => monitor::TRAVEL,
         Look::Machines(_) => machines::travel(r),
         // these have no faders
@@ -124,6 +126,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Keyed(_) => keyed::reach(k),
         Look::Sparse(_) => sparse::reach(k),
         Look::Table => table::reach(k),
+        Look::Compact => compact::reach(k),
         _ => upright::reach(k),
     }
 }
@@ -169,6 +172,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Machines(_), _) => machines::pointed(c, now, q.steps(), at, dragging),
         (Look::Keyed(_), _) => keyed::pointed(c, at, dragging),
         (Look::Table, _) => table::pointed(c, at),
+        (Look::Compact, _) => if dragging { None } else { compact::pointed(c, q.steps(), at) },
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
     }
@@ -506,6 +510,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Monitor(m) => monitor::panel(&p, m, def, l, ps, sh, v, preset),
         Look::Keyed(k) => keyed::panel(&p, k, def, l, ps, sh, v, preset, library),
         Look::Table => table::panel(&p, def, l, ps, sh, v, preset),
+        Look::Compact => compact::panel(&p, def, l, ps, sh, v, preset),
         Look::Sparse(m) => sparse::panel(&p, m, def, l, ps, sh, v, preset, library),
     }
     if v.glow.on { glow::keys(&p, def.style.look, l, v) }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the documents: every link leads somewhere, every plug-in has a manual, a picture and a row in the README, and no two findings share a number."""
+"""Check the documents: every link leads somewhere, every plug-in has a manual, a picture and a row in the README, the guitar's credit names each recording with it, and no two findings share a number."""
 import collections, os, re, subprocess, sys
 from pathlib import Path
 
@@ -34,6 +34,12 @@ for crate in sorted(p.parent.name for p in Path("plugins").glob("*/bundle.env"))
     bad += [f"{crate}: no {need}" for need in (manual, f"demo/{crate}.png", f"demo/small/{crate}.png") if need not in known]
     if f"]({manual})" not in readme:
         bad.append(f"{crate}: not in README.md")
+# the licence of the guitar in the pedals' demos asks for a credit, which names each of them
+credit = next(line for line in readme.split("\n") if "Guitar-TECHS" in line)
+for crate in re.findall(r"^demo/(\w+)-guitar\.m4a$", "\n".join(sorted(listed)), re.M):
+    name = re.search(rf"\[([\w-]+)\]\(plugins/{crate}/README\.md\)", readme)
+    if name and name[1] not in credit:
+        bad.append(f"README.md: the credit for the guitar (Guitar-TECHS) leaves out {name[1]}")
 
 numbers = collections.Counter(re.findall(r"^- \*\*(F-\d+)\*\*", Path("notes/findings.md").read_text(), re.M))
 bad += [f"notes/findings.md: {f} is there {n} times" for f, n in numbers.items() if n > 1]
