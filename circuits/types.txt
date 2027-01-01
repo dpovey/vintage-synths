@@ -44,3 +44,6 @@ npn MPSA18:octavia is=7.6e-14 gain=850 reverse=12 cb=1.7e-12 be=9e-12
 pnp MPS6519 is=2e-14 gain=350 reverse=4 cb=4e-12 be=10e-12
 diode 1N270 is=2e-7 slope=1.3
 transformer octavia turns=3 henries=1 first=180 second=1600
+
+# Drive-Ib79's. Its usual numbers, with a gain of 300
+npn 2SC1815 is=1e-14 gain=300 reverse=4
