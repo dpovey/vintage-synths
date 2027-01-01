@@ -2,8 +2,8 @@
 use synth_dsp::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<1> = Written {
-    mark: 0x6df6c5cb900a8f14,
-    order: &[(10, 10), (8, 9), (1, 1), (5, 5), (9, 8), (0, 0), (2, 2), (7, 7), (4, 3), (6, 4), (3, 6)],
+    mark: 0xe96616de44d0fa21,
+    order: &[(10, 10), (8, 9), (1, 1), (5, 5), (9, 8), (0, 0), (2, 2), (7, 7), (4, 3), (3, 4), (6, 6)],
     lists: [sample, round, end, moved],
     shape: SHAPE,
     play: |s| s.play(SHAPE, sample, round, end),
@@ -61,38 +61,38 @@ fn round(r: &mut [[f64; 1]]) {
     let x130 = more(x107, x127, x124);
     let x131 = mul(r[8], x126);
     let x136 = mul(x111, r[135]);
-    let x138 = less(r[137], x136, x128);
-    let x63 = sub(r[8], r[9]);
-    let x70 = sub(x63, x68);
-    let x132 = more(x70, x131, x64);
-    let x39 = less(x132, r[142], x128);
-    let x62 = add(r[61], r[9]);
-    let x69 = add(r[80], r[117]);
-    let x81 = add(x68, x62);
-    let x118 = add(x69, x81);
-    let x133 = less(x118, x131, r[9]);
-    let x143 = more(x133, r[142], x129);
-    let x65 = sub(r[16], r[17]);
-    let x74 = sub(r[119], r[96]);
-    let x97 = sub(x65, x73);
-    let x120 = add(x74, x97);
-    let x134 = more(x120, x131, x124);
-    let x144 = less(x134, r[142], x130);
-    let x145 = inverse(x39);
-    let x146 = mul(x138, x145);
-    let x139 = more(r[112], x136, x129);
-    let x40 = less(x139, x146, x143);
+    let x39 = less(r[137], x136, x128);
+    let x138 = more(r[112], x136, x129);
     let x43 = add(r[32], r[20]);
     let x48 = sub(r[101], r[21]);
     let x102 = more(r[113], r[13], r[83]);
     let x114 = less(x43, x44, r[85]);
     let x121 = add(x48, x102);
     let x125 = add(x114, x121);
-    let x140 = less(x125, x136, x130);
-    let x147 = less(x140, x146, x144);
+    let x139 = less(x125, x136, x130);
+    let x63 = sub(r[8], r[9]);
+    let x70 = sub(x63, x68);
+    let x132 = more(x70, x131, x64);
+    let x142 = less(x132, r[141], x128);
+    let x145 = inverse(x39);
+    let x146 = mul(x142, x145);
+    let x62 = add(r[61], r[9]);
+    let x69 = add(r[80], r[117]);
+    let x81 = add(x68, x62);
+    let x118 = add(x69, x81);
+    let x133 = less(x118, x131, r[9]);
+    let x143 = more(x133, r[141], x129);
+    let x40 = less(x143, x146, x138);
+    let x65 = sub(r[16], r[17]);
+    let x74 = sub(r[119], r[96]);
+    let x97 = sub(x65, x73);
+    let x120 = add(x74, x97);
+    let x134 = more(x120, x131, x124);
+    let x144 = less(x134, r[141], x130);
+    let x147 = less(x144, x146, x139);
     let x148 = inverse(x40);
     let x149 = mul(x147, x148);
-    let x150 = less(x144, x143, x149);
+    let x150 = less(x139, x138, x149);
     let x151 = mul(x150, x145);
     let x152 = more(x130, x129, x149);
     let x153 = less(x152, x128, x151);
@@ -157,7 +157,7 @@ fn moved(r: &mut [[f64; 1]]) {
     let x115 = mul(r[80], x108);
     let x116 = mul(x115, x89);
     let x117 = mul(x115, x91);
-    let x142 = mul(x116, r[141]);
+    let x141 = mul(x116, r[140]);
     r[82] = x82;
     r[89] = x89;
     r[91] = x91;
@@ -167,5 +167,5 @@ fn moved(r: &mut [[f64; 1]]) {
     r[112] = x112;
     r[115] = x115;
     r[117] = x117;
-    r[142] = x142;
+    r[141] = x141;
 }

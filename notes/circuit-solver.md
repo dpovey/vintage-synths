@@ -99,8 +99,11 @@ All voices go as many rounds as the slowest needs, but one that is done stays as
 - **The first guess follows a curve,** if that would have been closer in the last sample, and a straight line if not.
 - **What a round needs of the parts lies side by side,** sorted by kind, four at a time, and each kind has a loop without a question inside.
 - **Moving resistors go by written code too.**
+- **Written code works out the whole sample,** not only the sums: every loop over parts, voices and capacitors then has a length that the compiler knows, and runs without asking (F-1033).
+- **Few sums wait for each other.** A round takes as long as its longest chain of sums that each need the one before, rather than as long as there are sums. So a long sum is added in pairs, and the test that writes the code tries 300 orders of divisors and keeps the one with the shortest chain among those that are sound (F-1034).
+- **The same goes for what is round the circuit.** A filter that adds 47 products one after the other waits 47 times. The halving filters and the springs' all-passes took more of Desk-E71 and Grid-E71 than their circuits did (F-1035).
 
-Not worth it: a looser limit (F-1023), a better order of elimination (F-1024). Don't stop a filter while nobody hears it: the next note begins with a thump (F-1029).
+Not worth it: a looser limit (F-1023). Don't stop a filter while nobody hears it: the next note begins with a thump (F-1029).
 
 ### Add a new kind of part
 
@@ -119,12 +122,14 @@ A valve, for example. What it does is a `Curve` in `crates/synth-dsp/src/solver/
 | `Steps::compare` | the jumps of its `step`, for the quick rounds |
 | `a_bunch_of_parts_is_as_each_by_itself`, `a_still_part_conducts_next_to_nothing` | the new curve in their lists |
 
-A new kind changes the written code only of the circuits that have one.
+Then `scripts/written.py`: the code of every circuit says how many kinds there are.
 
 ### Keep the written code fitting
 
 Code written at one sample rate has to fit at all of them, and with every value of the parts. So the lists may depend on how the parts are joined, never on what a number comes to. A 1 that stands in the equations, as an op-amp's do, needs no multiplication. A number that only comes out as 1 is multiplied like any other (F-1030).
 To take a part out, leave its place: a resistor of 10^12 Ω, a capacitor of 10^-18 F, and `Curve::gone` with a size of 0 for a part that bends. Turned into another kind, it would get another place in the lists, and the code wouldn't fit.
+**To write it anew,** after a change to a circuit or to the solver, or for code from an older branch: `scripts/written.py`, with the names of crates or without. Code that still fits its circuit stays as it is; for the rest it looks for an order of divisors and writes the code. `--new` searches all of them again. The search runs only in a build with debug assertions, so not with `--release`.
+
 Code also says which divisor to take next, and one that was large in the circuit as drawn may be next to nothing once a part is out. `Steps::by` then goes by the lists in the solver's own order: as exact, and slower (F-1031).
 
 ## Which synths can have it

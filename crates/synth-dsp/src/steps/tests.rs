@@ -647,6 +647,7 @@ fn sums_in_pairs_give_the_same() {
 }
 
 /// An order of divisors that the search for quick code may find gives what the solver's own order gives, at every host's rate, and its rounds are no longer.
+#[cfg(debug_assertions)]
 #[test]
 fn a_quick_order_gives_the_same() {
     let mut quicker = 0;
